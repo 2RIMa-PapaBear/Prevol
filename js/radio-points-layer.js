@@ -24,7 +24,7 @@ import {
 } from './radio-points.js';
 import {
     RADIONAV_BLUE, RADIONAV_KINDS, RADIONAV_KIND_LABEL,
-    radionavMarkerHtml, radionavMapSize,
+    radionavMarkerHtml, radionavMapSize, radionavSymbolSvg,
 } from './oaci-radionav.js';
 
 // Présentation OACI 27/09 (planche validée) : les 4 kinds radio au bleu
@@ -360,31 +360,59 @@ export function createRadioPointsController(map, deps = {}) {
     function _menuHtml() {
         const fr = isFr();
         // UNE seule mise en forme pour TOUTES les cases (retour pilote 28/09 :
-        // groupes d'espaces et points radio IDENTIQUES — police, taille,
-        // coche 14 px, marges) ; les groupes portent en plus la pastille
-        // couleur de famille à droite.
-        const row = (attrs, label, color, chip = false) => `
+        // police, taille, coche 14 px, marges). Emplacement 16 px AVANT le nom
+        // (retour pilote 05/10) : pastille couleur pour les groupes d'espaces,
+        // SYMBOLE DE LA CARTE pour les points radio. Icônes en BLANC en mode
+        // sombre (le bleu OACI se perdait sur fond sombre), couleur d'origine
+        // en mode clair — piloté par currentColor + --rp-ic (css/style.css).
+        // NDB en 24 px : ses 3 couronnes de points deviennent lisibles.
+        const row = (attrs, label, color, slot = null) => `
             <label style="display:flex;align-items:center;gap:8px;padding:5px 8px;border-radius:6px;cursor:pointer;white-space:nowrap;">
                 <input type="checkbox" ${attrs} style="accent-color:${color};width:14px;height:14px;cursor:pointer;">
+                ${slot || ''}
                 <span>${label}</span>
-                ${chip ? `<span style="width:8px;height:8px;border-radius:2px;background:${color};opacity:.8;margin-left:auto;border:1px solid rgba(255,255,255,.75);"></span>` : ''}
             </label>`;
+        // Icônes à 24 px UNIFORMÉMENT (essai pilote 05/10 — le NDB y gagne
+        // ses couronnes) ; pastilles des groupes centrées dans le même
+        // emplacement pour garder les noms alignés.
+        const chip = (color) => `<span class="rp-menu-ic"><span style="width:18px;height:18px;border-radius:3px;background:${color};opacity:.9;border:1px solid rgba(255,255,255,.55);"></span></span>`;
+        const icon = (kind) => {
+            const svg = kind === 'vrp'
+                ? `<svg viewBox="0 0 18 18" style="display:block;width:100%;height:100%">`
+                    + `<path d="M9 1.5 L16 14 L2 14 Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>`
+                    + `<path d="M9 5.2 L13.3 12.4 L4.7 12.4 Z" fill="currentColor" opacity="0.5"/></svg>`
+                : kind === 'obstacle'
+                    ? `<svg viewBox="0 0 18 18" style="display:block;width:100%;height:100%">`
+                        + `<path d="M9 7.5 L9 16.5" stroke="currentColor" stroke-width="1.6"/>`
+                        + `<path d="M9 7 L9 1.5 M9 7 L4 10 M9 7 L14 10" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>`
+                        + `<circle cx="9" cy="7" r="1.3" fill="currentColor"/></svg>`
+                    // Symbole OACI de la carte, sa couleur remplacée par
+                    // currentColor (blanc en sombre / --rp-ic en clair).
+                    : (radionavSymbolSvg(kind) || '').replaceAll(RADIONAV_BLUE, 'currentColor');
+            return `<span class="rp-menu-ic" style="--rp-ic:${COLORS[kind]};">${svg}</span>`;
+        };
         // PAS de case maîtresse « Espaces aériens » (retour pilote 28/09 :
         // sans intérêt — chaque groupe affiche directement, la couche
         // s'active d'elle-même au premier coche).
         let html = '';
         for (const [g, def] of Object.entries(AIRSPACE_GROUPS)) {
-            html += row(`data-rp-airgroup="${g}"`, fr ? def.label : def.en, def.color, true);
+            // « Planeurs & autres » RETIRÉ du menu (retour pilote 05/10 :
+            // la case ne parlait pas — zones openAIP planeurs/voltige/
+            // autres, jamais demandées). La définition du groupe reste en
+            // code mais sans case il ne s'active plus (état mémoire, non
+            // persisté).
+            if (g === 'autres') continue;
+            html += row(`data-rp-airgroup="${g}"`, fr ? def.label : def.en, def.color, chip(def.color));
         }
         return html
-            + row('data-rp-kind="vor"', 'VOR', COLORS.vor)
-            + row('data-rp-kind="vor-dme"', 'VOR-DME', COLORS['vor-dme'])
-            + row('data-rp-kind="ndb"', 'NDB', COLORS.ndb)
-            + row('data-rp-kind="dme"', fr ? 'DME ENR' : 'ENR DME', COLORS.dme)
-            + row('data-rp-kind="tacan"', 'TACAN', COLORS.tacan)
-            + row('data-rp-kind="vor-tacan"', 'VOR-TACAN', COLORS['vor-tacan'])
-            + row('data-rp-kind="vrp"', fr ? 'Points VFR' : 'VFR points', COLORS.vrp)
-            + row('data-rp-kind="obstacle"', fr ? 'Obstacles' : 'Obstacles', COLORS.obstacle)
+            + row('data-rp-kind="vor"', 'VOR', COLORS.vor, icon('vor'))
+            + row('data-rp-kind="vor-dme"', 'VOR-DME', COLORS['vor-dme'], icon('vor-dme'))
+            + row('data-rp-kind="ndb"', 'NDB', COLORS.ndb, icon('ndb'))
+            + row('data-rp-kind="dme"', fr ? 'DME ENR' : 'ENR DME', COLORS.dme, icon('dme'))
+            + row('data-rp-kind="tacan"', 'TACAN', COLORS.tacan, icon('tacan'))
+            + row('data-rp-kind="vor-tacan"', 'VOR-TACAN', COLORS['vor-tacan'], icon('vor-tacan'))
+            + row('data-rp-kind="vrp"', fr ? 'Points VFR' : 'VFR points', COLORS.vrp, icon('vrp'))
+            + row('data-rp-kind="obstacle"', fr ? 'Obstacles' : 'Obstacles', COLORS.obstacle, icon('obstacle'))
             // La source ne concerne que les POINTS RADIO (VOR/NDB/VRP/
             // obstacles — openAIP) : les ZONES aériennes, elles, viennent
             // du SIA (retour pilote 28/09 : la mention prêtait à confusion).
