@@ -33,9 +33,13 @@ let _currentIcao = null;
 let _runwayLayer = null;
 let _neighborRunwayLayer = null;   // pistes des VOISINS (même représentation que l'actif — retour pilote 27/09).
 
-// ═══ DEBUG — badge niveau de zoom (demande pilote 27/09, REMIS 05/10 pour
-// régler les étiquettes SIV ; DEBUG_ZOOM=false le neutralise) ═══
-const DEBUG_ZOOM = true;
+// ═══ DEBUG — badge niveau de zoom (demande pilote 27/09, remis 05/10 pour
+// régler les étiquettes SIV). RÈGLE PILOTE 05/10 : OUTIL DE RÉGLAGE — actif
+// UNIQUEMENT en local (localhost/127.0.0.1) ou sur le canal /test/, JAMAIS
+// en production (détection automatique par hôte/chemin). ═══
+const DEBUG_ZOOM = typeof location !== 'undefined'
+    && (/^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/.test(location.hostname)
+        || location.pathname.startsWith('/test/'));
 function _mountDebugZoomBadge() {
     if (!DEBUG_ZOOM || !_map) return;
     const el = document.createElement('div');

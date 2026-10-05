@@ -276,6 +276,8 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 
 ## Journal des versions
 <!-- debut journal -->
+- **2026-10-05** — AIRAC: fréquences eAIP + sup AIP (2026-10-05)
+- **2026-10-05** — openAIP: fréquences eAIP + radio-points + sup AIP (2026-10-05)
 - **2026-10-05** — Menu Espaces + étiquettes SIV sur la carte (pilote 05/10) — MENU « Espaces » : icône 24 px devant chaque catégorie de points, REPRENANT LE…
 - **2026-10-05** — Mobile (retour pilote 03/10) : la définition SERA.2010 nuit aéronautique ne déborde plus du cadre — nowrap retiré (retour à la ligne…
 - **2026-10-03** — URGENT — boucle infinie de recalculs coupant le zoom de la carte régionale (retour pilote 03/10 soir : « zoom dézoom en permanence ») : le…
@@ -289,8 +291,8 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 - **2026-10-01** — W11 + P4 mineurs (audit 27/09, clôture) : W11 DÉCODEUR MÉTAR UNIQUE js/metar.js (vent/visi/plafond/RVR purs, core re-exporte,…
 - **2026-10-01** — Rapport audit 01/10 : plan de correction §8 exécuté (M1+m3 hier, m2/m4/m5/o1/o3/o5 aujourd'hui — o3 requalifié anomalie réelle : balisage…
 - **2026-10-01** — Plan de correction audit 01/10 (m2-m5+o3-o5) : m2 caches VRP/obstacles ancrés par CYCLE AIRAC (airacCacheOk, marqueurs portés au cache,…
-- **2026-10-01** — Journal des versions (2) : repli ancré sur la DATE de la plus récente entrée — un pull --rebase de pub réécrit les SHA et tuait lastSha à…
-- **2026-10-01** — Journal des versions : SHA mort après filter-repo (d204aeb0 disparu) → update-docs repliait en silence « déjà à jour » (même panne que le…
+
+
 
 
 
@@ -301,7 +303,7 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 
 
 <!-- fin journal -->
-<!-- docs:lastSha=d5d2af38d38a78b899f1de15e70be97743134b35 -->
+<!-- docs:lastSha=60d1b7213bb0b241222d476746609a1a618f9a9b -->
 
 
 
