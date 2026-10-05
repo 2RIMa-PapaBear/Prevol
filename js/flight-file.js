@@ -179,7 +179,7 @@ export async function collectFileInputs() {
         const min = parseInt(document.getElementById('wb-local-min')?.value, 10);
         if (Number.isFinite(min) && min > 0) {
             // Vol local : devis PARTAGÉ (flight-planner.js) — durée + roulage
-            // 10 min + réserve finale légale 20 min / 15 ULM (+perso) +
+            // 10 min + réserve finale légale 30 min / 15 ULM (+perso) +
             // inutilisable du manuel de vol. Fiche 26 : plus aucune copie de
             // la formule ici, le rendu complet et le refresh à la frappe ne
             // peuvent plus diverger (le refresh oubliait l'inutilisable).

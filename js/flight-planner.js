@@ -79,9 +79,10 @@ async function loadRouteAirspaces(elevProfile, cruiseAltFt) {
 }
 
 // Réserve de base du devis NAVIGATION (fiche 7, 27/09) : avion certifié
-// 30 min jour / 45 nuit (arrêté du 24/07/1991 modifié — minimum réglementaire
-// 20/45, l'app reste volontairement au-dessus) ; ULM 15 min de jour (arrêté
-// du 17/02/2025, art. 4.1.4) via le drapeau isULM de la flotte. ULM la nuit :
+// 30 min jour / 45 nuit — minimum le plus strict des deux textes applicables
+// (arrêté du 24/07/1991 §5.6.3 : 20 min jour avec destination ; Part-NCO
+// NCO.OP.125 : 30 min jour partout) ; ULM 15 min de jour (arrêté du
+// 17/02/2025, art. 4.1.4) via le drapeau isULM de la flotte. ULM la nuit :
 // 45 min par prudence (vol de nuit ULM non courant).
 const RESERVE_MIN_DAY = 30;
 const RESERVE_MIN_NIGHT = 45;
@@ -101,16 +102,20 @@ export const TAXI_MIN_ARR = 5;
 export const INTEGRATION_MIN = 5;
 const GROUND_MIN = TAXI_MIN_DEP + TAXI_MIN_ARR + INTEGRATION_MIN;
 
-// Réserve finale d'un VOL LOCAL en vue du terrain (F1, audits 26+27/09 —
-// AVANT : 10 min forfaitaires) : arrêté du 24/07/1991 modifié le 17/02/2025
-// → avion 20 min de jour / 45 de nuit ; ULM 15 min de jour (art. 4.1.4 de
-// l'arrêté du 17/02/2025 — identique à la navigation, cf.
-// regulatoryReserveMin ; l'avion certifié, lui, reste volontairement
-// au-dessus du minimum EN NAVIGATION : 30/45). Le devis local est celui
-// d'un vol de JOUR en vue du terrain : la valeur nuit (45) ne joue que si
-// le pilote déborde sur la nuit — signalé par ailleurs (bannière
-// crépuscules civils + go-nogo).
-export const LOCAL_RESERVE_MIN_DAY = 20;
+// Réserve finale d'un VOL LOCAL au voisinage du lieu de départ (F1, audits
+// 26+27/09 — AVANT : 10 min forfaitaires ; CORRECTION PILOTE 05/10 : 20 →
+// 30) : arrêté du 24/07/1991 §5.6.4 (texte consolidé en vigueur au
+// 01/10/2026) → « Nul ne peut entreprendre un vol local au voisinage de son
+// lieu de départ si ne sont embarquées les quantités de carburant
+// nécessaires pour voler : en V.F.R. de jour, pendant trente minutes » ;
+// 45 min IFR/VFR de nuit. Le « vingt minutes » du §5.6.3 ne vise que les
+// vols AVEC destination (rejoindre + réserver) — en navigation, Part-NCO
+// exige 30 partout, d'où RESERVE_MIN_DAY=30 aussi. ULM : 15 min de jour
+// (art. 4.1.4 de l'arrêté du 17/02/2025, identique en local et en nav, cf.
+// regulatoryReserveMin). Le devis local est celui d'un vol de JOUR en vue
+// du terrain : la valeur nuit (45) ne joue que si le pilote déborde sur la
+// nuit — signalé par ailleurs (bannière crépuscules civils + go-nogo).
+export const LOCAL_RESERVE_MIN_DAY = 30;
 export const LOCAL_RESERVE_MIN_NIGHT = 45;
 export function localReserveMin(ac = {}, isNight = false) {
     if (isNight) return LOCAL_RESERVE_MIN_NIGHT;
@@ -122,7 +127,7 @@ export function localReserveMin(ac = {}, isNight = false) {
  *  le vol local reste dans le circuit) + réserve finale locale majorée
  *  de la réserve perso de l'avion + carburant INUTILISABLE du manuel de
  *  vol, jamais consommable mais embarqué (ex. avion à 18 L/h, réserve
- *  jour 20 min : 1 h requiert 18 + 3 + 6 + 6 = 33 L embarqués — trip +
+ *  jour 30 min : 1 h requiert 18 + 3 + 9 + 6 = 36 L embarqués — trip +
  *  2×roulage + réserve + inutilisable 6 L). Source UNIQUE du devis
  *  local — widget Centrage (wb-ui), tuile Carburant du dossier de vol et
  *  son refresh à la frappe, log PDF local (fiche 26 : le refresh recodait

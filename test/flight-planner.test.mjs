@@ -398,21 +398,21 @@ describe('regulatoryReserveMin (fiche 7 — ULM vs avion certifié)', () => {
 });
 
 describe('computeLocalFuelDevis — devis vol local partagé (fiche 26 : le refresh de la tuile Carburant oubliait l\u2019inutilisable)', () => {
-    test('avion : 1 h à 18 L/h + inutilisable 6 L → 18 + 3 + 6 + 6 = 33 L (F1 : réserve jour avion 20 min)', () => {
+    test('avion : 1 h à 18 L/h + inutilisable 6 L → 18 + 3 + 9 + 6 = 36 L (correction pilote 05/10 : réserve jour avion 30 min, arrêté 24/07/1991 §5.6.4)', () => {
         const d = computeLocalFuelDevis(60, { fuelBurnLph: 18, unusableFuelL: 6 });
         assert.equal(d.local, true);
         assert.equal(d.tripMin, 60);
         assert.equal(d.tripFuelL, 18);
         assert.equal(d.groundMin, TAXI_MIN_DEP + TAXI_MIN_ARR);
         assert.equal(d.groundL, 3);
-        assert.equal(d.reserveMin, 20);
-        assert.equal(d.reserveL, 6);
+        assert.equal(d.reserveMin, 30);
+        assert.equal(d.reserveL, 9);
         assert.equal(d.unusableL, 6);
-        assert.equal(d.totalL, 33);
+        assert.equal(d.totalL, 36);
     });
 
-    test('localReserveMin (F1, audits 26+27/09) : 20 avion jour / 15 ULM jour / 45 nuit', () => {
-        assert.equal(localReserveMin({}), 20);
+    test('localReserveMin (F1 + correction pilote 05/10) : 30 avion jour / 15 ULM jour / 45 nuit', () => {
+        assert.equal(localReserveMin({}), 30);
         assert.equal(localReserveMin({ isULM: true }), 15);
         assert.equal(localReserveMin({}, true), 45);
         assert.equal(localReserveMin({ isULM: true }, true), 45);
@@ -426,31 +426,31 @@ describe('computeLocalFuelDevis — devis vol local partagé (fiche 26 : le refr
     test("l'inutilisable est TOUJOURS dans le total (0 si absent/nul) — cœur de la fiche 26", () => {
         const sans = computeLocalFuelDevis(60, {});
         assert.equal(sans.unusableL, 0);
-        assert.equal(sans.totalL, 52.5); // 35 + 5,8 + 11,7 (conso repli 35 L/h, réserve 20 min)
+        assert.equal(sans.totalL, 58.3); // 35 + 5,8 + 17,5 (conso repli 35 L/h, réserve 30 min)
         const avec = computeLocalFuelDevis(60, { unusableFuelL: 6.25 });
         assert.equal(avec.unusableL, 6.3); // arrondi au dixième
-        assert.equal(avec.totalL, Math.round((52.5 + 6.3) * 10) / 10);
+        assert.equal(avec.totalL, Math.round((58.3 + 6.3) * 10) / 10);
     });
 
     test('réserve perso de l\u2019avion majorée (reserveExtraMin)', () => {
         const d = computeLocalFuelDevis(60, { fuelBurnLph: 35, reserveExtraMin: 5 });
-        assert.equal(d.reserveMin, 25);
-        assert.equal(d.reserveL, 14.6);
-        assert.equal(d.reserveBaseMin, 20);
+        assert.equal(d.reserveMin, 35);
+        assert.equal(d.reserveL, 20.4);
+        assert.equal(d.reserveBaseMin, 30);
         assert.equal(d.reserveExtraMin, 5);
-        assert.equal(d.totalL, 55.4); // 35 + 5,8 + 14,6
+        assert.equal(d.totalL, 61.2); // 35 + 5,8 + 20,4
     });
 
     test('arrondi au dixième OLIVE PAR OLIVE (plus d\u2019écart 0,1 L entre rendu complet et refresh à la frappe)', () => {
         // 45 min à 25 L/h : trip 18,75 → 18,8 ; roulage 4,1667 → 4,2 ;
-        // réserve 20 min 8,3333 → 8,3 ; + inutilisable 2 → 33,3.
+        // réserve 30 min 12,5 → 12,5 ; + inutilisable 2 → 37,5.
         // Le total EST la somme des olives publiées (source unique fiche 26) :
         // l\u2019ancienne copie du rendu complet arrondissait tout d\u2019un bloc.
         const d = computeLocalFuelDevis(45, { fuelBurnLph: 25, unusableFuelL: 2 });
         assert.equal(d.tripFuelL, 18.8);
         assert.equal(d.groundL, 4.2);
-        assert.equal(d.reserveL, 8.3);
-        assert.equal(d.totalL, 33.3);
+        assert.equal(d.reserveL, 12.5);
+        assert.equal(d.totalL, 37.5);
         assert.equal(d.totalL, Math.round((d.tripFuelL + d.groundL + d.reserveL + d.unusableL) * 10) / 10);
     });
 });
