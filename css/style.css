@@ -331,9 +331,12 @@ canvas { background-color: transparent; display: block; transition: opacity 0.3s
 .legend-bar { display: flex; justify-content: center; flex-wrap: wrap; gap: 15px; padding: 12px; font-size: 0.85rem; background: var(--panel-bg); border-top: 1px solid var(--border-color); }
 .legend-item { display: flex; align-items: center; gap: 8px; color: var(--text-color); }
 .aero-legend-bar { display: flex; justify-content: center; padding: 10px; font-size: 0.9rem; font-weight: 500; color: var(--text-muted); background-color: var(--inner-bg); border-bottom: 1px solid var(--border-color); margin-bottom: -15px; border-radius: 8px 8px 0 0; }
-/* Libellé nuit aéronautique sur UNE ligne (pilote 29/09) — la définition
- * SERA.2010 clarifiée est longue : police réduite + sans retour. */
-.aero-legend-bar #lbl-aero-hours { font-size: 12px; white-space: nowrap; }
+/* Libellé nuit aéronautique (pilote 29/09 : une ligne en desktop) — la
+ * définition SERA.2010 clarifiée est longue. Retour à la ligne AUTORISÉ
+ * (pilote 03/10) : le nowrap faisait DÉBORDER le cadre sur téléphone ;
+ * en desktop la phrase tient et reste sur une ligne, en mobile elle se
+ * replie proprement (répartition équilibrée des deux lignes). */
+.aero-legend-bar #lbl-aero-hours { font-size: 12px; text-align: center; line-height: 1.45; overflow-wrap: break-word; text-wrap: balance; }
 .tag-cloud { font-family: 'DM Mono', monospace; font-weight:500; background-color: rgba(74, 222, 128, 0.12); color: #4ADE80; padding: 3px 8px; border-radius: 4px; border: 1px solid rgba(74, 222, 128, 0.25); font-size: 12px;}
 .tag-ceil { background-color: rgba(248, 113, 113, 0.12); color: #F87171; border: 1px solid rgba(248, 113, 113, 0.25); }
 
