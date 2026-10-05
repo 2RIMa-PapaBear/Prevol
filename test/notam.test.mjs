@@ -173,3 +173,20 @@ test('clampRadiusNm : defaut 20, bornes 10-40', () => {
     assert.equal(clampRadiusNm('abc'), 20);
     assert.equal(clampRadiusNm(null), 20);
 });
+
+// XSS (CodeQL js/xss-through-dom 05/10) : le rendu du dossier passe par
+// innerHTML — tout ce qui vient de la SAISIE (codes de route, noms de
+// repères libres exclus) doit être échappé, l'annexe PDF (doc.text)
+// reste en texte brut.
+import { _renderPib } from '../js/notam.js';
+
+test('_renderPib : codes de route et noms de repères échappés au rendu HTML', () => {
+    const html = _renderPib({ listnotams: {} },
+        ['<img src=x onerror=alert(1)>', 'LFRV'],
+        { excludedDetails: ['repère libre <script>alert(1)</script>'] });
+    assert.ok(!html.includes('<img src=x'), 'code de départ rendu échappé');
+    assert.ok(html.includes('&lt;img src=x'), 'code de départ sous forme d’entité');
+    assert.ok(!html.includes('<script>'), 'nom de repère libre exclu échappé');
+    assert.ok(html.includes('&lt;script&gt;'), 'exclusion sous forme d’entité');
+    assert.ok(html.includes('LFRV'), 'code OACI ordinaire inchangé');
+});

@@ -366,7 +366,7 @@ function _notamHtml(n) {
     </li>`;
 }
 
-function _renderPib(pib, planRoute = [], opts = {}) {
+export function _renderPib(pib, planRoute = [], opts = {}) {
     const local = !!opts.local;
     const t = isFr();
     const aucun = t ? 'aucun NOTAM VFR' : 'no VFR NOTAM';
@@ -385,9 +385,11 @@ function _renderPib(pib, planRoute = [], opts = {}) {
         ${pib.nbNotams ?? '?'} NOTAM · ${t ? 'valide du' : 'valid from'} ${fmtPibDate(pib.validFrom, t ? 'à' : 'at')} ${t ? 'au' : 'to'} ${fmtPibDate(pib.validTo, t ? 'à' : 'at')} (UTC)
     </p>`;
     if (!local && opts.excludedDetails?.length) {
+        // Noms de repères libres (saisie libre / import) rendus via innerHTML :
+        // échappés — dernier maillon CodeQL xss-through-dom (05/10).
         html += `<p style="font-size:11px;color:var(--text-muted);margin:0 0 6px;">${t
-            ? `Non interrogé${opts.excludedDetails.length > 1 ? 's' : ''} (terrain${opts.excludedDetails.length > 1 ? 's' : ''} inconnu${opts.excludedDetails.length > 1 ? 's' : ''} de SOFIA) : ${opts.excludedDetails.join(' · ')}`
-            : `Skipped (unknown to SOFIA): ${opts.excludedDetails.join(' · ')}`}</p>`;
+            ? `Non interrogé${opts.excludedDetails.length > 1 ? 's' : ''} (terrain${opts.excludedDetails.length > 1 ? 's' : ''} inconnu${opts.excludedDetails.length > 1 ? 's' : ''} de SOFIA) : ${escapeHtml(opts.excludedDetails.join(' · '))}`
+            : `Skipped (unknown to SOFIA): ${escapeHtml(opts.excludedDetails.join(' · '))}`}</p>`;
     }
     const cats = { ...CATS(), ...CATS_FIR() }, groups = local ? GROUPS_LOCAL() : GROUPS();
     // Ordre du VOL (retour pilote 10/09) : Départ → Points de passage → Arrivée
@@ -411,7 +413,7 @@ function _renderPib(pib, planRoute = [], opts = {}) {
             wpHtml += `<details style="margin:2px 0;">
                 <summary style="cursor:pointer;font-size:11px;font-weight:600;color:var(--primary);display:flex;align-items:center;gap:6px;">
                     <input type="checkbox" checked class="notam-cat-ckb" style="accent-color:#38BDF8;" ${tot2 ? '' : 'disabled'}>
-                    <span>${icao} — ${tot2 || aucun}</span>
+                    <span>${escapeHtml(icao)} — ${tot2 || aucun}</span>
                 </summary>
                 ${tot2 ? `<ul style="list-style:none;padding-left:2px;">${Object.values(vfr2).flat().map(_notamHtml).join('')}</ul>` : ''}
             </details>`;
@@ -446,8 +448,11 @@ function _renderPib(pib, planRoute = [], opts = {}) {
         for (const kept of Object.values(vfr))
             for (const n of kept) { n._grp = gLabel; n._icao = n.sectionCode || ''; }
         const toujours = !local && (gKey === 'ADDep' || gKey === 'ADDes');
+        // gLabel porte les codes de route SAISIS (champ arrivée / affichage
+        // départ / plan importé) : échappé ICI (innerHTML) — _grp ci-dessous
+        // reste brut, l'annexe PDF dessine du texte (doc.text, pas de HTML).
         if (!total && !toujours) continue;
-        html += `<h4 style="font-size:12px;margin:10px 0 4px;">${gLabel} — ${total || aucun}</h4>`;
+        html += `<h4 style="font-size:12px;margin:10px 0 4px;">${escapeHtml(gLabel)} — ${total || aucun}</h4>`;
         for (const [cat, list] of Object.entries(vfr)) {
             html += `<details style="margin:2px 0;">
                 <summary style="cursor:pointer;font-size:11px;font-weight:600;color:var(--primary);display:flex;align-items:center;gap:6px;">
