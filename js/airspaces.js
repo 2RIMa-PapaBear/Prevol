@@ -827,6 +827,77 @@ export function _limitTxt(lim) {
     return `${ft} ft AMSL`;
 }
 
+/* ---- Étiquette SIV sur la limite (retour pilote 05/10) --------------------
+ * Une étiquette PAR zone SIV : posée au MILIEU du tronçon le plus long de
+ * l'anneau, CÔTÉ INTÉRIEUR (vers le centre de gravité), tournée de l'angle
+ * ÉCRAN du tronçon (Mercator — stable au zoom, jamais à l'envers).
+ * Pures et exportées pour les tests (test/siv-label.test.mjs).
+ * Les anneaux de la carte sont des paires [lat, lon] ; lesLatLng {lat,lng}
+ * (tests) sont acceptés également. */
+const _ptLat = (p) => (Array.isArray(p) ? p[0] : p?.lat);
+const _ptLng = (p) => (Array.isArray(p) ? p[1] : p?.lng);
+// Métrique Web Mercator en radians (choix du tronçon le plus long).
+const _prjX = (lng) => lng * Math.PI / 180;
+const _prjY = (lat) => Math.log(Math.tan(Math.PI / 4 + Math.max(-85, Math.min(85, lat)) * Math.PI / 360));
+
+/**
+ * Choix géométrique POUR l'étiquette SIV : tronçon le plus long de
+ * l'anneau (en métrique Mercator) + son milieu + le centroïde de
+ * l'anneau. L'angle écran et le côté intérieur sont calculés à part
+ * (sivLabelScreen) sur des points PROJETÉS — fiable, sans conversion
+ * d'unités.
+ * @param {Array} ring Anneau ([lat, lon] ou LatLng).
+ * @returns {{alat,alng,blat,blng,mlat,mlng,clat,clng}|null}
+ */
+export function sivLabelEdge(ring) {
+    if (!Array.isArray(ring) || ring.length < 3) return null;
+    let best = null, bestD2 = -1;
+    for (let i = 0; i < ring.length; i++) {
+        const a = ring[i], b = ring[(i + 1) % ring.length];
+        const alat = _ptLat(a), alng = _ptLng(a), blat = _ptLat(b), blng = _ptLng(b);
+        if (alat == null || blat == null || alng == null || blng == null) continue;
+        const dx = _prjX(blng) - _prjX(alng);
+        const dy = _prjY(blat) - _prjY(alat);
+        const d2 = dx * dx + dy * dy;
+        if (d2 > bestD2) { bestD2 = d2; best = { alat, alng, blat, blng }; }
+    }
+    if (!best || bestD2 <= 0) return null;
+    let cx = 0, cy = 0;
+    for (const p of ring) {
+        if (_ptLat(p) == null || _ptLng(p) == null) continue;
+        cx += _ptLng(p); cy += _ptLat(p);
+    }
+    const n = ring.length || 1;
+    return {
+        ...best,
+        mlat: (best.alat + best.blat) / 2,
+        mlng: (best.alng + best.blng) / 2,
+        clat: cy / n, clng: cx / n,
+    };
+}
+
+/**
+ * Angle et côté INTÉRIEUR en ESPACE ÉCRAN — reçoit les points PROJETÉS
+ * (Leaflet latLngToLayerPoint ou tout repère pixel x-est/y-sud).
+ * Fiable par construction (retour pilote 05/10 : les maths manuelles en
+ * Mercator se trompaient de côté selon le sens de parcours du tronçon).
+ * @param {{x:number,y:number}} pa début du tronçon · pb fin · pc centroïde
+ * @returns {{angle:number, side:number}} angle CSS ±90 (jamais à l'envers) ;
+ *   side = ±1 : +1 = l'intérieur est SOUS le texte dans le repère tourné.
+ */
+export function sivLabelScreen(pa, pb, pc) {
+    if (!pa || !pb || !pc) return { angle: 0, side: 1 };
+    let ex = pb.x - pa.x, ey = pb.y - pa.y;
+    let angle = Math.atan2(ey, ex) * 180 / Math.PI;
+    // Texte jamais à l'envers : retournement de 180° si l'angle sort de
+    // ±90 — le vecteur de lecture est inversé AVEC l'angle.
+    if (angle > 90 || angle < -90) { ex = -ex; ey = -ey; angle += angle > 0 ? -180 : 180; }
+    // Côté du centroïde par rapport au sens de LECTURE du texte (repère
+    // écran, y vers le bas) : cross > 0 → intérieur à droite → local +Y.
+    const cross = ex * (pc.y - pa.y) - ey * (pc.x - pa.x);
+    return { angle, side: cross > 0 ? 1 : -1 };
+}
+
 function _baseFt(as) {
     return _limitFt(as.lowerLimit ?? as.lower) ?? 0;
 }
@@ -1182,12 +1253,14 @@ export function createAirspaceController(map) {
                 ${as.activity ? `<span style="font-style:italic;">${escapeHtml(as.activity)}</span><br>` : ''}${as.hor ? `<span style="font-style:italic;">${escapeHtml(horLabel(as.hor, isFr, as.horTxt))}</span><br>` : ''}${_activationLine(as, isFr)}${isFr ? 'Alt.' : 'Alt.'}: ${lower} → ${upper}
                 ${freqTxt ? `<br><span style="font-family:'DM Mono',monospace;">${freqTxt}</span>` : ''}`;
 
+            // Étiquette SIV : posée avec le PREMIER anneau réellement
+            // tracé de la zone (une seule — cf. boucle).
+            let sivLabelDone = false;
             rings.forEach((ring, ringIdx) => {
                 if (ring.length < 2) return;
                 const sig = ringSig(ring);
                 if (kind.kind === 'SIV' && ringSigs.has(sig)) return;   // doublon : déjà tracé
-                ringSigs.add(sig);
-                // Pointillé du jour (zones actives) : SIV court, CTR LONG ;
+                ringSigs.add(sig);                // Pointillé du jour (zones actives) : SIV court, CTR LONG ;
                 // zone NON active ce jour → pointillé court « 8 5 » (B2 v2).
                 const finalDash = activeToday ? st.dashArray : (st.dashArray || '8 5');
                 // HALO SOUS POINTILLÉ SUPPRIMÉ (retour pilote 27/09 : « on
@@ -1278,6 +1351,55 @@ export function createAirspaceController(map) {
                 });
                 layerGroup.addLayer(poly);
                 count++;
+
+                // Étiquette SIV (retour pilote 05/10) : UNE par zone, posée
+                // sur la limite la plus longue, CÔTÉ INTÉRIEUR, suivant
+                // l'angle du tronçon — nom (+ fréquence) puis limites :
+                //   SIV IROISE 1 (135.830)
+                //          SFC → FL115
+                // Affichée à partir de z9 SEULEMENT (retour pilote 05/10
+                // soir : pas d'étiquette aux zooms inférieurs — décharge
+                // visuelle). Tout dérive de la base chargée (nom, « f »,
+                // limites du lot AIRAC courant) : l'étiquette suit chaque
+                // changement de lot.
+                if (kind.kind === 'SIV' && !sivLabelDone && ring.length >= 3 && map.getZoom() >= 9) {
+                    sivLabelDone = true;
+                    const own = (Array.isArray(as.frequencies) ? as.frequencies : [])
+                        .find((f) => f && f.value);
+                    const fq = own ? String(own.name ? (getServiceFreq(own.name) || own.value) : own.value) : null;
+                    const nom = /^SIV\b/i.test(name) ? name : `SIV ${name}`;
+                    const e = sivLabelEdge(ring);
+                    // Angle + côté en ESPACE ÉCRAN par projection réelle
+                    // (retour pilote 05/10 : NANTES 1/RENNES SUD A se
+                    // retrouvaient dehors — les maths manuelles en
+                    // Mercator se trompaient de côté).
+                    const sc = e ? sivLabelScreen(
+                        map.latLngToLayerPoint([e.alat, e.alng]),
+                        map.latLngToLayerPoint([e.blat, e.blng]),
+                        map.latLngToLayerPoint([e.clat, e.clng]),
+                    ) : null;
+                    if (e && sc) {
+                        // Écart à la limite : 5 px (retour pilote 05/10
+                        // soir) ; le décalage couvre TOUTE la hauteur du
+                        // bloc encadré (2 lignes + padding + bordure
+                        // ≈ 35 px) pour rester DANS la zone.
+                        const ty = sc.side > 0 ? 5 : -(5 + 35);
+                        const lab = L.marker([e.mlat, e.mlng], {
+                            icon: L.divIcon({
+                                className: 'siv-lab-pin',
+                                iconSize: [0, 0],
+                                html: `<div class="siv-lab" style="transform: rotate(${sc.angle.toFixed(1)}deg) translate(-50%, ${ty}px);">`
+                                    + `<span>${escapeHtml(nom)}${fq ? ` <span class="siv-lab-f">(${escapeHtml(fq)})</span>` : ''}</span>`
+                                    + `<span class="siv-lab-lim">${escapeHtml(lower)} → ${escapeHtml(upper)}</span>`
+                                    + `</div>`,
+                            }),
+                            interactive: false,
+                            keyboard: false,
+                            zIndexOffset: -300,
+                        });
+                        layerGroup.addLayer(lab);
+                    }
+                }
             });
         });
 

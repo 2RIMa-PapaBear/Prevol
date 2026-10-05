@@ -32,12 +32,12 @@ let _currentIcao = null;
 
 let _runwayLayer = null;
 let _neighborRunwayLayer = null;   // pistes des VOISINS (même représentation que l'actif — retour pilote 27/09).
-let _currentRunwayPts = null;      // extrémités géo des pistes de l'actif (répulsion d'étiquette).
-const RUNWAY_MIN_ZOOM = 11;
 
-// ═══ DEBUG LOCAL — badge niveau de zoom (jamais commité) ═══
+// ═══ DEBUG — badge niveau de zoom (demande pilote 27/09, REMIS 05/10 pour
+// régler les étiquettes SIV ; DEBUG_ZOOM=false le neutralise) ═══
+const DEBUG_ZOOM = true;
 function _mountDebugZoomBadge() {
-    if (!_map) return;
+    if (!DEBUG_ZOOM || !_map) return;
     const el = document.createElement('div');
     el.className = 'debug-zoom-badge';
     el.textContent = 'z' + _map.getZoom();
@@ -45,7 +45,9 @@ function _mountDebugZoomBadge() {
     const maj = () => { el.textContent = 'z' + _map.getZoom(); };
     _map.on('zoom zoomend', maj);
 }
-// ═══ FIN DEBUG LOCAL ═══
+// ═══ FIN DEBUG ═══
+let _currentRunwayPts = null;      // extrémités géo des pistes de l'actif (répulsion d'étiquette).
+const RUNWAY_MIN_ZOOM = 11;
 
 // Étiquettes aérodromes « carte OACI » (légende SCAN-OACI 1/500 000) :
 // code OACI / nom / altitude ft + fréquence Tour-AFIS-A/A, à droite du
@@ -242,6 +244,7 @@ function _ensureMapReady(lat, lon) {
             _map = L.map(el, { zoomControl: true, attributionControl: true, maxZoom: 19, rotate: true }).setView([lat, lon], 7);
             registerMap(_map);
             window.__regionalMap = _map;
+            _mountDebugZoomBadge();   // DEBUG — badge zoom (pilote 05/10)
 
             // Fond de carte : mémorisé dans localStorage, IGN Plan par défaut
             // (pilote 30/09 — Licence Ouverte, lisible pour le repérage VFR).
