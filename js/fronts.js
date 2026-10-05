@@ -190,8 +190,13 @@ function showFrontsViewer(type, utc, src) {
         <div class="fronts-viewer-bar">
             <span></span>
             <button title="${isFr ? 'Fermer (Échap)' : 'Close (Esc)'}" aria-label="${isFr ? 'Fermer' : 'Close'}"><i data-lucide="x" style="width:16px;height:16px;"></i></button>
-        </div>
-        <img src="${src}" alt="Fronts ${utc}">`;
+        </div>`;
+    // Image posée en PROPRIÉTÉS DOM (src/alt) : jamais réinterprétée en
+    // HTML, contrairement à une interpolation dans innerHTML (CodeQL 05/10).
+    const img = document.createElement('img');
+    img.src = src;
+    img.alt = `Fronts ${utc}`;
+    _viewer.appendChild(img);
     document.body.appendChild(_viewer);
     if (window.lucide) window.lucide.createIcons({ root: _viewer });
     const lab = temsiLabels(utc);

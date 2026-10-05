@@ -1,0 +1,11 @@
+# ============================================================================
+# CONFIG CODEQL — périmètre d'analyse.
+#
+# test/ : harnais QA locaux (intercepteurs Puppeteer, serveurs de fichiers
+#   depuis argv) — 82 des 89 alertes de la 1ʳᵉ analyse (05/10) venaient de
+#   là : faux positifs, ces fichiers ne tournent jamais en production.
+# scripts/dev-notam-relay.mjs : relais de développement local uniquement.
+# ============================================================================
+paths_exclude:
+  - test/**
+  - scripts/dev-notam-relay.mjs

@@ -694,7 +694,12 @@ const _relaisInFlight = new Map();   // url → promesse partagée
 
 export async function fetchAvecRelais(url, type = 'text', ttlSec = null) {
 
-    if (url.includes('nominatim.openstreetmap.org')) {
+    // Nominatim : en direct, hors relais. Comparaison sur le NOM D'HÔTE —
+    // un includes() se laisse abuser par un chemin qui CONTIENT le domaine
+    // sans y être (alerte CodeQL du 05/10).
+    let nominatimDirect = false;
+    try { nominatimDirect = new URL(url, typeof location !== 'undefined' ? location.href : undefined).hostname === 'nominatim.openstreetmap.org'; } catch { /* URL non analysable → via le relais */ }
+    if (nominatimDirect) {
         try {
             const res = await fetch(url);
             if (!res.ok) throw new Error("Erreur de l'API de recherche de ville");
