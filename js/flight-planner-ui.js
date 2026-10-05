@@ -1056,7 +1056,7 @@ function _leg2InnerHtml(plan, isFr, isNight, tas, burn) {
                     <span>${t('2ᵉ étape (OACI)', '2nd leg (ICAO)')}</span>
                     <input type="text" id="fp-leg2-icao" value="${escapeHtml(c.saved.icao || '')}" placeholder="LFRD" class="fp-input" style="font-family:'DM Mono',monospace; text-transform:uppercase;" maxlength="8">
                 </label>
-                <label class="fp-input-label" title="${t('Étape 2 LOCALE : durée estimée en minutes (réserve finale légale 20 min, 15 en ULM)', 'LOCAL 2nd leg: estimated duration in minutes (final legal reserve 20 min, 15 for microlights)')}">
+                <label class="fp-input-label" title="${t('Étape 2 LOCALE : durée estimée en minutes (réserve finale légale 30 min, 15 en ULM)', 'LOCAL 2nd leg: estimated duration in minutes (final legal reserve 30 min, 15 for microlights)')}">
                     <span>${t('ou durée locale (min)', 'or local duration (min)')}</span>
                     <input type="number" id="fp-leg2-min" value="${c.saved.min != null && c.saved.min !== '' ? escapeHtml(String(c.saved.min)) : ''}" placeholder="30" min="0" max="600" step="5" class="fp-input">
                 </label>

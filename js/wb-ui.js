@@ -32,7 +32,7 @@ let _fuelWarnActive = false;
 
 /** Carburant requis. En navigation : plan actif {totalL, tripFuelL, reserveL}.
  *  En vol local (A4) : devis partagé computeLocalFuelDevis (flight-planner.js)
- *  — durée + roulage + réserve finale légale 20 min / 15 ULM (+perso) +
+ *  — durée + roulage + réserve finale légale 30 min / 15 ULM (+perso) +
  *  INUTILISABLE du manuel de vol — null sans durée. */
 function _requiredFuel() {
     if (getFlightMode() === 'nav') {
@@ -134,18 +134,13 @@ function _render(body, ac, isFr) {
     const unusableL = (ac.unusableFuelL > 0) ? ac.unusableFuelL : 0;
     const usableL = usableFuelOf(ac);
     const fuelMaxL = usableL;
+    // Infobulle réduite à l'essentiel (retour pilote 05/10 : « trop d'info,
+    // le reste n'est pas utile ») — le plafond se lit dans le « Max » du
+    // libellé et le blocage au-delà se voit au flash ambre.
     const fuelCell = fuelSt ? `
         <label class="wb-load wb-load-fuel" title="${isFr
-            ? (isNav
-                ? 'Quantité totale embarquée au décollage — pré-remplie du plan de nav (trajet + réserve), modifiable.'
-                : 'Quantité totale embarquée au décollage — saisie libre, mémorisée pour cet avion.')
-            : (isNav
-                ? 'Total fuel at takeoff — pre-filled from the nav plan (trip + reserve), editable.'
-                : 'Total fuel at takeoff — free entry, saved for this aircraft.')}${unusableL > 0 && fuelSt?.maxKg && unusableL < fuelSt.maxKg ? (isFr
-                ? ` Inutilisable du manuel de vol : ${unusableL} L — plafond = capacité ${fuelSt.maxKg} − ${unusableL} = ${usableL} L utilisables.`
-                : ` Unusable fuel from the POH: ${unusableL} L — cap = capacity ${fuelSt.maxKg} − ${unusableL} = ${usableL} L usable.`) : ''}${fuelMaxL ? (isFr
-                ? ' Blocage (pilote 03/10) : toute saisie au-delà de ce plafond est ramenée au max.'
-                : ' Hard cap (pilot 03/10): any entry beyond this limit snaps back to the max.') : ''}">
+            ? 'Quantité embarquée au décollage.'
+            : 'Fuel on board at takeoff.'}">
             <span class="wb-load-lab"><span class="lab">${isFr ? 'Carburant embarqué (L)' : 'Fuel on board (L)'}</span>${fuelMaxL ? ` <span class="val">Max ${fuelMaxL}</span>` : ''}</span>
             <input type="number" step="any" min="0"${fuelMaxL ? ` max="${fuelMaxL}"` : ''} id="wb-fuel-l" data-key="fuel" data-max="${fuelMaxL || ''}" value="${loads.fuelL || ''}" placeholder="0">
             <input type="range" name="wb-load-range" aria-label="Réglage de la masse" class="wb-load-range" data-key="fuel" min="0" max="${fuelMaxL ? Math.max(1, Math.round(fuelMaxL)) : 200}" step="1" value="${Math.round(loads.fuelL || 0)}">
@@ -167,7 +162,7 @@ function _render(body, ac, isFr) {
     let savedMin = '';
     try { savedMin = String(parseInt(localStorage.getItem('wb-local-min'), 10) || ''); } catch {   }
     const durationGroup = (fuelSt && !isNav) ? `
-        <div class="wb-duration-group" title="${isFr ? 'Carburant requis = durée de vol prévue + roulage 10 min (départ et arrivée) + réserve finale légale 20 min, 15 min en ULM (vol local de jour en vue du terrain) + réserve perso et carburant inutilisable de l\u2019avion (fenêtre Flotte).' : 'Required fuel = planned duration + 10 min taxi (out and in) + final legal reserve 20 min, 15 min for microlights (day local flight in sight of the field) + the aircraft\u2019s personal reserve and unusable fuel (Fleet window).'}">
+        <div class="wb-duration-group" title="${isFr ? 'Carburant requis = durée de vol prévue + roulage 10 min (départ et arrivée) + réserve finale légale 30 min, 15 min en ULM (vol local de jour en vue du terrain) + réserve perso et carburant inutilisable de l\u2019avion (fenêtre Flotte).' : 'Required fuel = planned duration + 10 min taxi (out and in) + final legal reserve 30 min, 15 min for microlights (day local flight in sight of the field) + the aircraft\u2019s personal reserve and unusable fuel (Fleet window).'}">
             <div class="wb-duration-head">
                 <span class="lab">${isFr ? 'Durée de vol prévue (min)' : 'Planned flight duration (min)'}</span>
                 <div class="wb-duration-ctl">
@@ -217,7 +212,7 @@ function _render(body, ac, isFr) {
             ${isFr
                 ? (isNav
                     ? 'Carburant embarqué pré-rempli du plan de nav (modifiable) ; essence consommée = trajet du plan de vol (non modifiable). Point Arrivée = carburant embarqué − essence consommée. Enveloppe, postes et masse à vide : fenêtre Flotte.'
-                    : 'Durée prévue → devis carburant = durée estimée + roulage 10 min + réserve finale légale 20 min (15 min en ULM) + réserve perso + inutilisable du manuel de vol (fenêtre Flotte) ; le champ embarqué passe en rouge s\u2019il est insuffisant. Enveloppe, postes et masse à vide : fenêtre Flotte.')
+                    : 'Durée prévue → devis carburant = durée estimée + roulage 10 min + réserve finale légale 30 min (15 min en ULM) + réserve perso + inutilisable du manuel de vol (fenêtre Flotte) ; le champ embarqué passe en rouge s\u2019il est insuffisant. Enveloppe, postes et masse à vide : fenêtre Flotte.')
                 : (isNav
                     ? 'Fuel on board pre-filled from the nav plan (editable); fuel burned = flight plan trip (read-only). Landing point = fuel on board − fuel burned. Envelope, stations and empty weight: Fleet window.'
                     : 'Planned duration → required fuel (duration + taxi + reserve + unusable fuel from the POH); the fuel field turns red when short. Envelope, stations and empty weight: Fleet window.')}
@@ -380,7 +375,7 @@ function _recalc(body, ac, isFr) {
         fuelIn.classList.toggle('wb-under', under);
         if (!under) _fuelWarnActive = false;
         // Vol local (18/09) : DEVIS détaillé sous la durée — durée + roulage
-        // 10 min + réserve finale légale 20 min / 15 ULM (+perso) +
+        // 10 min + réserve finale légale 30 min / 15 ULM (+perso) +
         // inutilisable du manuel de vol (19/09), comme les olives du devis
         // de navigation.
         const devisEl = body.querySelector('#wb-local-devis');

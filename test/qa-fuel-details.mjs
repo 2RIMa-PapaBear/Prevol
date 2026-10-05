@@ -158,8 +158,8 @@ const leg2d = await page.evaluate(() => ({
 console.log('après changement de destination :', JSON.stringify(leg2d));
 (leg2d.icao === '' ? ok : ko)('2ᵉ étape remise à vide quand la route change');
 
-// ② LOCAL : réserve 10 min + inutilisable 6 L (devis 5 cellules) + plafond
-// Max 113 (capacité 119 − 6 inutilisables).
+// ② LOCAL : réserve légale 30 min (+5 perso) + inutilisable 6 L (devis
+// 5 cellules) + plafond Max 113 (capacité 119 − 6 inutilisables).
 await page.goto('http://127.0.0.1:8662/index.html?icao=LFRV', { waitUntil: 'domcontentloaded', timeout: 30000 });
 await page.waitForFunction(() => document.getElementById('wb-local-min'), { timeout: 30000 });
 await page.evaluate(() => {
@@ -177,9 +177,9 @@ console.log('devis local :', JSON.stringify(local.cells), '· max embarqué :', 
 (local.cells.length === 5 ? ok : ko)('devis local : 5 cellules (Durée / Roulage / Réserve / Inutilisable / Total)');
 (/9 L/.test(local.cells[0] || '') ? ok : ko)('cellule Durée = 9 L (30 min à 18 L/h)');
 (/Roulage.*10 min.*3 L/.test(local.cells[1] || '') ? ok : ko)('cellule Roulage = 3 L (10 min)');
-(/Réserve.*15 min.*4[.,]5 L/.test(local.cells[2] || '') ? ok : ko)('cellule Réserve = 4,5 L (10 + 5 perso)');
+(/Réserve.*35 min.*10[.,]5 L/.test(local.cells[2] || '') ? ok : ko)('cellule Réserve = 10,5 L (30 légale + 5 perso)');
 (/Inutilisable.*6 L/.test(local.cells[3] || '') ? ok : ko)('cellule Inutilisable = 6 L (manuel de vol)');
-(/22[.,]5 L/.test(local.cells[4] || '') ? ok : ko)('Total requis = 22,5 L (9 + 3 + 4,5 + 6)');
+(/28[.,]5 L/.test(local.cells[4] || '') ? ok : ko)('Total requis = 28,5 L (9 + 3 + 10,5 + 6)');
 (local.fuelMax === '113' ? ok : ko)(`plafond embarqué = 113 L (capacité 119 − 6 inutilisables)`);
 (pageErrors.length === 0 ? ok : ko)('zéro erreur JS' + (pageErrors.length ? ' — ' + pageErrors[0] : ''));
 server.close(); await browser.close();
