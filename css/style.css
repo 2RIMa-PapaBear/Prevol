@@ -938,8 +938,9 @@ body.mode-local #alternates-container { display: none !important; }
 .siv-lab-lim { font-weight: 500; font-size: 10px; padding-left: 14px; opacity: 0.92; }
 
 /* ═══ DEBUG — badge niveau de zoom (pilote 27/09, remis 05/10 pour régler
- * les étiquettes SIV ; à retirer avec le bloc DEBUG_ZOOM de
- * regional-map.js) ═══ */
+ * les étiquettes SIV). Règle pilote : actif UNIQUEMENT en local ou sur le
+ * canal /test/ — JAMAIS en production (détection dans regional-map.js,
+ * le badge n'y est même pas monté). ═══ */
 .debug-zoom-badge {
     position: absolute;
     bottom: 22px;
