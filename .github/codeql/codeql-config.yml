@@ -6,6 +6,7 @@
 #   là : faux positifs, ces fichiers ne tournent jamais en production.
 # scripts/dev-notam-relay.mjs : relais de développement local uniquement.
 # ============================================================================
-paths_exclude:
+paths_ignore:
+  - test
   - test/**
   - scripts/dev-notam-relay.mjs
