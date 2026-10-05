@@ -70,7 +70,7 @@ export default {
             try {
                 return await pibNotam(request);
             } catch (e) {
-                return reponse(502, JSON.stringify({ error: String(e.message || e).slice(0, 200) }), 'application/json');
+                return reponse(502, JSON.stringify({ error: String(e && e.message || 'erreur amont').slice(0, 200) }), 'application/json');
             }
         }
         // B3 v2 (16/09) — TEMSI/WinTEM France (AEROWEB, compte du pilote).
@@ -88,7 +88,7 @@ export default {
             try {
                 return await sigmetFrance(request, env, ctx);
             } catch (e) {
-                return reponse(502, JSON.stringify({ error: String(e.message || e).slice(0, 200) }), 'application/json');
+                return reponse(502, JSON.stringify({ error: String(e && e.message || 'erreur amont').slice(0, 200) }), 'application/json');
             }
         }
         return handleGet(request, env, ctx);

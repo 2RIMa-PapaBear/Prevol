@@ -1,0 +1,35 @@
+# ============================================================================
+# CODEQL — analyse de sécurité du code (advanced setup).
+#
+# Remplace le « default setup » activé le 05/10 : même analyse CodeQL
+# (javascript-typescript, à chaque push sur Version-2.0 + hebdo), mais avec
+# la config .github/codeql/codeql-config.yml qui EXCLUT test/ (82 faux
+# positifs de harnais QA sur la 1ʳᵉ analyse) et le relais de dev. Les
+# versions de l'action sont maintenues à jour par Dependabot
+# (cf. .github/dependabot.yml, écosystème github-actions).
+# ============================================================================
+name: CodeQL
+
+on:
+  push:
+    branches: [Version-2.0]
+  schedule:
+    - cron: '17 3 * * 1'   # lundi 03:17 UTC (05:17 Paris), creux trafic
+
+jobs:
+  analyze:
+    name: Analyser (javascript-typescript)
+    runs-on: ubuntu-latest
+    permissions:
+      security-events: write
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@v5
+      - uses: github/codeql-action/init@v4
+        with:
+          languages: javascript-typescript
+          config-file: ./.github/codeql/codeql-config.yml
+      - uses: github/codeql-action/analyze@v4
+        with:
+          category: '/language:javascript-typescript'
