@@ -276,6 +276,8 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 
 ## Journal des versions
 <!-- debut journal -->
+- **2026-10-05** — CI : actions GitHub débarrassées de Node 20 déprécié — actions/checkout et actions/setup-node passées de v4 à v5 dans health-check,…
+- **2026-10-05** — openAIP: maj automatique espaces (crawl) (2026-10-05)
 - **2026-10-05** — AIRAC: fréquences eAIP + sup AIP (2026-10-05)
 - **2026-10-05** — openAIP: fréquences eAIP + radio-points + sup AIP (2026-10-05)
 - **2026-10-05** — Menu Espaces + étiquettes SIV sur la carte (pilote 05/10) — MENU « Espaces » : icône 24 px devant chaque catégorie de points, REPRENANT LE…
@@ -289,8 +291,8 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 - **2026-10-02** — AIRAC: fréquences eAIP + sup AIP (2026-10-02)
 - **2026-10-02** — Bug flotte (retour pilote 02/10) : la re-sélection d un profil sur un avion EXISTANT n avait AUCUN effet — _applySuggestion ne remplissait…
 - **2026-10-01** — W11 + P4 mineurs (audit 27/09, clôture) : W11 DÉCODEUR MÉTAR UNIQUE js/metar.js (vent/visi/plafond/RVR purs, core re-exporte,…
-- **2026-10-01** — Rapport audit 01/10 : plan de correction §8 exécuté (M1+m3 hier, m2/m4/m5/o1/o3/o5 aujourd'hui — o3 requalifié anomalie réelle : balisage…
-- **2026-10-01** — Plan de correction audit 01/10 (m2-m5+o3-o5) : m2 caches VRP/obstacles ancrés par CYCLE AIRAC (airacCacheOk, marqueurs portés au cache,…
+
+
 
 
 
@@ -303,7 +305,7 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 
 
 <!-- fin journal -->
-<!-- docs:lastSha=60d1b7213bb0b241222d476746609a1a618f9a9b -->
+<!-- docs:lastSha=f941f021f6ae4904e46cf463dfb2f01227ed3bac -->
 
 
 
