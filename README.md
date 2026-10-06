@@ -276,6 +276,8 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 
 ## Journal des versions
 <!-- debut journal -->
+- **2026-10-06** — SÉCURITÉ/CONFORMITÉ SERA (doc SIA « SERA et suppléments nationaux » v2.3 du 17/01/2026, 319 p. — audit complet) : seuil 8 km au FL100,…
+- **2026-10-06** — AIRAC: fréquences eAIP + sup AIP (2026-10-06)
 - **2026-10-05** — Réserve vol local 20→30 min (retour pilote 05/10, texte consolidé arrêté 24/07/1991 en vigueur 01/10/2026) : le §5.6.4 impose 30 min de…
 - **2026-10-05** — SÉCURITÉ : XSS dossier NOTAM — échappement des textes SAISIS au rendu (CodeQL js/xss-through-dom, dernière alerte ouverte) — le chemin…
 - **2026-10-05** — Bump the actions group with 2 updates (#1)
@@ -289,8 +291,8 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 - **2026-10-05** — openAIP: fréquences eAIP + radio-points + sup AIP (2026-10-05)
 - **2026-10-05** — Menu Espaces + étiquettes SIV sur la carte (pilote 05/10) — MENU « Espaces » : icône 24 px devant chaque catégorie de points, REPRENANT LE…
 - **2026-10-05** — Mobile (retour pilote 03/10) : la définition SERA.2010 nuit aéronautique ne déborde plus du cadre — nowrap retiré (retour à la ligne…
-- **2026-10-03** — URGENT — boucle infinie de recalculs coupant le zoom de la carte régionale (retour pilote 03/10 soir : « zoom dézoom en permanence ») : le…
-- **2026-10-03** — Centrage & carburant (pilote 03/10, 9 correctifs) — carburant embarqué BLOQUÉ au plafond utilisable de la fiche avion : toute valeur…
+
+
 
 
 
@@ -312,7 +314,7 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 
 
 <!-- fin journal -->
-<!-- docs:lastSha=0fbdd324e45a6a83ecedc832ef981108280e150e -->
+<!-- docs:lastSha=955877992afb64b105c14953812275145c83fbde -->
 
 
 

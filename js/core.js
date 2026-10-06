@@ -485,10 +485,16 @@ export function parseMetarQnhOat(raw) {
  *  - espace NON CONTRÔLÉ (F/G, sous la surface S) : visi ≥ 1500 m et
  *    plafond > 500 ft ; plafond 0–500 ft avec visi tenue : LÉGAL mais
  *    très bas → MARGINAL (fiche n°8 : la classe G n'a PAS de plafond
- *    numérique — « hors nuages, en vue de la surface » — la garde
- *    500 ft relève de SERA.3105, hauteur minimale) ; la réduction à
- *    1500 m est JOUR SEULEMENT
+ *    numérique — « hors nuages, en vue de la surface » — la garde 500 ft
+ *    relève de SERA.3105, hauteur minimale) ; la réduction à 1500 m
+ *    est JOUR SEULEMENT
  *    (SERA.5005(b)(2)) : de nuit, la visi de table (5 km) s'applique.
+ *  - À PARTIR DU FL100 (altFt ≥ 10 000 ft) : la visi de table passe à
+ *    8 km, en contrôlé COMME en classe G au-dessus de 3000 ft/1000 ft
+ *    (Tableau 3-1 du §3.9 des règles de l'air, arrêté du 3 mars 2006 =
+ *    SERA Appendice 1) ; et le VFR spécial, concept de CTR, n'y a plus
+ *    lieu → sous 8 km c'est IMC sec (correctif 06/10 : le couloir de
+ *    route évalue désormais à l'altitude de croisière du plan).
  * null = donnée INCONNUE (jamais 10 km implicite — ré-audit 26/09) :
  * le critère absent ne juge pas, l'autre décide seul.
  * ---------------------------------------------------------------- */
@@ -496,6 +502,8 @@ export function parseMetarQnhOat(raw) {
 /** Minima VMC — source unique (vfr-minima.js délègue). */
 export const VMC_MINIMA = {
     CTRL_VISI_M: 5000,          // contrôlé sous FL100 (dérogation FR, sinon 8 km)
+    CTRL_VISI_M_HIGH: 8000,     // contrôlé À PARTIR du FL100 (Tableau 3-1 §3.9)
+    HIGH_VISI_ALT_FT: 10000,    // seuil FL100 : altFt ≥ 10000 → visi de table 8 km
     CTRL_CEIL_FT: 1500,
     CTRL_CLEARANCE_FT: 2500,    // règle pilote : base − 1000 ≥ 1500 (clearance D)
     SP_VISI_M: 1500,            // VFR spécial (clairance, hors nuit)
@@ -509,12 +517,18 @@ const VMC_RANK = { ok: 0, caution: 1, danger: 2 };
 /**
  * Évaluation VMC PURE (SERA.5005) pour un point et une classe d'espace.
  * @param {{controlled:boolean, visiM?:number|null, ceilingFt?:number|null,
- *          isNight?:boolean}} p
+ *          isNight?:boolean, altFt?:number|null}} p altFt = altitude du vol
+ *          (croisière) ; à partir du FL100 la visi de table passe à 8 km
+ *          (Tableau 3-1 §3.9) et le VFR spécial disparaît.
  * @returns {{vmc:'VMC'|'MARGINAL'|'IMC', level:'ok'|'caution'|'danger', key:string}}
  */
-export function evaluateVmc({ controlled, visiM = null, ceilingFt = null, isNight = false }) {
+export function evaluateVmc({ controlled, visiM = null, ceilingFt = null, isNight = false, altFt = null }) {
+    // Tableau 3-1 (§3.9) : la ligne « 8 km à partir du FL100 / 5 km en
+    // dessous » vaut pour C/D/E comme pour F/G au-dessus de 3000 ft/1000 ft.
+    const above = altFt != null && altFt >= VMC_MINIMA.HIGH_VISI_ALT_FT;
+    const ctrlVisiM = above ? VMC_MINIMA.CTRL_VISI_M_HIGH : VMC_MINIMA.CTRL_VISI_M;
     if (controlled) {
-        const visiOkCtrl = visiM == null || visiM >= VMC_MINIMA.CTRL_VISI_M;
+        const visiOkCtrl = visiM == null || visiM >= ctrlVisiM;
         const visiOkSp = visiM == null || visiM >= VMC_MINIMA.SP_VISI_M;
         const ceilOkCtrl = ceilingFt == null || ceilingFt >= VMC_MINIMA.CTRL_CEIL_FT;
         const ceilOkSp = ceilingFt == null || ceilingFt >= VMC_MINIMA.SP_CEIL_FT;
@@ -524,7 +538,8 @@ export function evaluateVmc({ controlled, visiM = null, ceilingFt = null, isNigh
         if (visiOkCtrl && ceilOkCtrl) {
             return { vmc: 'MARGINAL', level: 'caution', key: 'ctrl_clearance' };
         }
-        if (visiOkSp && ceilOkSp) {
+        // Le VFR spécial est un concept de CTR : pas au FL100+.
+        if (!above && visiOkSp && ceilOkSp) {
             return isNight
                 ? { vmc: 'IMC', level: 'danger', key: 'sp_night' }
                 : { vmc: 'MARGINAL', level: 'caution', key: 'sp_needed' };
@@ -532,8 +547,9 @@ export function evaluateVmc({ controlled, visiM = null, ceilingFt = null, isNigh
         return { vmc: 'IMC', level: 'danger', key: 'ctrl_below' };
     }
     // Non contrôlé : la réduction de visi à 1500 m (Vi ≤ 140 kt) est jour
-    // seulement — de nuit, on retombe sur la visi de table 5 km.
-    const minVisiM = isNight ? VMC_MINIMA.CTRL_VISI_M : VMC_MINIMA.UNCTRL_VISI_M;
+    // seulement — de nuit, on retombe sur la visi de table 5 km ; et dès le
+    // FL100 la visi de table est 8 km (Tableau 3-1), jour comme nuit.
+    const minVisiM = above ? VMC_MINIMA.CTRL_VISI_M_HIGH : (isNight ? VMC_MINIMA.CTRL_VISI_M : VMC_MINIMA.UNCTRL_VISI_M);
     const visiOk = visiM == null || visiM >= minVisiM;
     const ceilOk = ceilingFt == null || ceilingFt > VMC_MINIMA.UNCTRL_CEIL_FT;
     if (visiOk && ceilOk) return { vmc: 'VMC', level: 'ok', key: 'unctrl_ok' };
@@ -554,20 +570,22 @@ const CAT_CLASS = { VMC: 'cat-vmc', MARGINAL: 'cat-marginal', IMC: 'cat-imc' };
  * retirés : vocabulaire européen VMC/MARGINAL/IMC).
  * @param {number|null} visiM visibilité en mètres (null = inconnue).
  * @param {number} ceilHundFt plafond en CENTAINES de ft (999 = illimité).
- * @param {{controlled?:boolean, isNight?:boolean}|null} [ctx] classe de
- *   l'espace du terrain affiché (state._airspaceCtx par défaut). SANS
+ * @param {{controlled?:boolean, isNight?:boolean, altFt?:number}|null} [ctx] classe de
+ *   l'espace du terrain affiché (state._airspaceCtx par défaut) + altitude
+ *   de vol éventuelle (≥ FL100 → visi de table 8 km). SANS
  *   contexte : pire-cas des deux interprétations (contrôlé/non contrôlé)
  *   — jamais de verdict optimiste en attendant la classe réelle.
  * @returns {{cat:'VMC'|'MARGINAL'|'IMC', class:string, verdict:object}}
  */
 export function getFlightCategory(visiM, ceilHundFt, ctx = state._airspaceCtx ?? null) {
     const ceilingFt = ceilHundFt == null ? null : (ceilHundFt >= 999 ? 99999 : ceilHundFt * 100);
+    const altFt = ctx?.altFt ?? null;
     let v;
     if (ctx && typeof ctx.controlled === 'boolean') {
-        v = evaluateVmc({ controlled: ctx.controlled, visiM, ceilingFt, isNight: !!ctx.isNight });
+        v = evaluateVmc({ controlled: ctx.controlled, visiM, ceilingFt, isNight: !!ctx.isNight, altFt });
     } else {
-        const c = evaluateVmc({ controlled: true, visiM, ceilingFt });
-        const u = evaluateVmc({ controlled: false, visiM, ceilingFt });
+        const c = evaluateVmc({ controlled: true, visiM, ceilingFt, altFt });
+        const u = evaluateVmc({ controlled: false, visiM, ceilingFt, altFt });
         v = (VMC_RANK[c.level] > VMC_RANK[u.level]) ? c : u;
     }
     return { cat: v.vmc, class: CAT_CLASS[v.vmc], verdict: v };
