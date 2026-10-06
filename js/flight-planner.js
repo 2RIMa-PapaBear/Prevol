@@ -122,6 +122,46 @@ export function localReserveMin(ac = {}, isNight = false) {
     return ac?.isULM ? RESERVE_MIN_DAY_ULM : LOCAL_RESERVE_MIN_DAY;
 }
 
+/** Marge de franchissement d'obstacles RÉGLEMENTAIRE : 1000 ft le jour
+ * (SERA.5005 f) 2)) ; la NUIT, la mise en œuvre française exige 1500 ft
+ * au-dessus de l'obstacle le plus élevé (8 km), hors itinéraire publié et
+ * hors abords d'aérodrome (FRA.5005 c) 5) ii) — document SERA/FR v2.3
+ * p. 54 ; 2000 ft en région montagneuse, NON zonée dans l'app : à la
+ * charge du pilote). Alimente evaluateClearance, la Z sécu du log de nav
+ * et les libellés marge (écran + PDF). */
+export function clearanceMinFt(isNight = false) {
+    return isNight ? 1500 : 1000;
+}
+
+/* Altitude de transition France (uniforme) — SERA.3110 : au-dessus, la
+ * croisière s'exprime en NIVEAU DE VOL, calage 1013,2 hPa (déf. 78 SERA). */
+export const TRANSITION_ALT_FT = 3000;
+
+/** Niveau de croisière semi-circulaire VFR le plus proche d'une altitude
+ * saisie (appendice 3 SERA, route magnétique) : 000-179° → FL impairs+500
+ * (FL035, 055, … 195) ; 180-359° → FL pairs+500 (FL045, 065, … 185).
+ * Équidistance → le PLUS HAUT (marge). Rien sous l'altitude de transition
+ * (altitude QNH) ni au-dessus du plafond VFR FL195 (SERA.5005 d) 2)).
+ * AIDE au choix, pas une contrainte : à re-vérifier par tronçon si la
+ * route change de bande de cap.
+ * @returns {{flFt:number, label:string, band:'000-179'|'180-359'}|null} */
+export function vfrCruiseLevel(cruiseAltFt, trackDeg) {
+    if (!Number.isFinite(cruiseAltFt) || cruiseAltFt < TRANSITION_ALT_FT
+        || !Number.isFinite(trackDeg)) return null;
+    const odd = (((trackDeg % 360) + 360) % 360) < 180;   // 000-179 → impair
+    const base = Math.floor(cruiseAltFt / 1000);
+    const cands = [];
+    for (let n = base - 2; n <= base + 2; n++) {
+        if (n < 3 || n > 19) continue;   // VFR : de FL035 à FL195 seulement
+        if (n % 2 === (odd ? 1 : 0)) cands.push(n * 1000 + 500);
+    }
+    if (!cands.length) return null;
+    // Équidistance (ex. 4500 ft sur routes 000-179° : FL035/FL055 à égale
+    // distance) → le PLUS HAUT des deux, plus de marge de survol.
+    const flFt = cands.reduce((a, b) => (Math.abs(b - cruiseAltFt) <= Math.abs(a - cruiseAltFt) ? b : a));
+    return { flFt, label: 'FL' + String(flFt / 100).padStart(3, '0'), band: odd ? '000-179' : '180-359' };
+}
+
 /** Devis carburant d'un VOL LOCAL (pure — exportée pour les tests) :
  *  durée estimée + forfaits roulage départ/arrivée (sans intégration,
  *  le vol local reste dans le circuit) + réserve finale locale majorée
@@ -490,8 +530,10 @@ export async function computeFlightPlan(fromIcao, toIcao, params) {
         { lat: toLat, lon: toLon, elevFt: _officialElevFt(toIcao, toApt) ?? 0 },
     ]);
     const routeObstacles = await _routeObstacles(elevReal);
+    // Marge réglementaire : 1000 ft jour / 1500 ft NUIT (FRA.5005 c) 5)).
+    const clearanceRegFt = clearanceMinFt(params.isNight);
     const clearance = elevReal
-        ? evaluateClearance(elevProfile, params.cruiseAltFt, 1000, routeObstacles)
+        ? evaluateClearance(elevProfile, params.cruiseAltFt, clearanceRegFt, routeObstacles)
         : null;
     const routeAirspaces = await loadRouteAirspaces(elevProfile, params.cruiseAltFt);
 
@@ -515,6 +557,7 @@ export async function computeFlightPlan(fromIcao, toIcao, params) {
         elevationProfile: elevProfile,
         obstacles: routeObstacles,
         clearance,
+        clearanceRegFt,
         routeAirspaces,
     };
 }
@@ -644,7 +687,9 @@ export async function computeMultiLegFlightPlan(route, params) {
     const elevProfile = elevReal ?? _fallbackProfile(
         waypoints.map(w => ({ lat: w.lat, lon: w.lon, elevFt: w.elevFt ?? 0 })));
     const routeObstacles = await _routeObstacles(elevReal);
-    const clearance = elevReal ? evaluateClearance(elevProfile, params.cruiseAltFt, 1000, routeObstacles) : null;
+    // Marge réglementaire : 1000 ft jour / 1500 ft NUIT (FRA.5005 c) 5)).
+    const clearanceRegFt = clearanceMinFt(params.isNight);
+    const clearance = elevReal ? evaluateClearance(elevProfile, params.cruiseAltFt, clearanceRegFt, routeObstacles) : null;
     const routeAirspaces = await loadRouteAirspaces(elevProfile, params.cruiseAltFt);
 
     const totalReserveL = (reserveMin / 60) * params.fuelBurnLph;
@@ -693,6 +738,7 @@ export async function computeMultiLegFlightPlan(route, params) {
         elevationProfile: elevProfile,
         obstacles: routeObstacles,
         clearance,
+        clearanceRegFt,
         routeAirspaces,
         isMultiLeg: true,
     };

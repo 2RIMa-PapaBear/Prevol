@@ -82,9 +82,10 @@ describe('evaluateVfrMinima (matrice réglementaire)', () => {
         assert.equal(evaluateVfrMinima({ controlled: false, visiM: NaN, ceilingFt: 1000 }).level, 'unknown');
     });
 
-    test('constantes réglementaires intouchées', () => {
+    test('constantes réglementaires intouchées (8 km dès le FL100 ajouté 06/10)', () => {
         assert.deepEqual(VFR_MINIMA, {
-            CTRL_VISI_M: 5000, CTRL_CEIL_FT: 1500, CTRL_CLEARANCE_FT: 2500,
+            CTRL_VISI_M: 5000, CTRL_VISI_M_HIGH: 8000, HIGH_VISI_ALT_FT: 10000,
+            CTRL_CEIL_FT: 1500, CTRL_CLEARANCE_FT: 2500,
             SP_VISI_M: 1500, SP_CEIL_FT: 600,
             UNCTRL_VISI_M: 1500, UNCTRL_CEIL_FT: 500,
         });

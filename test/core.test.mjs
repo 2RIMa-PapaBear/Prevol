@@ -200,6 +200,8 @@ describe('getFlightCategory (VMC/IMC — SERA.5005, fiche n°3 audit 27/09)', ()
 describe('evaluateVmc (table SERA.5005 pure — source unique)', () => {
     test('les constantes minima ne bougent pas (vfr-minima délègue)', () => {
         assert.equal(VMC_MINIMA.CTRL_VISI_M, 5000);
+        assert.equal(VMC_MINIMA.CTRL_VISI_M_HIGH, 8000);
+        assert.equal(VMC_MINIMA.HIGH_VISI_ALT_FT, 10000);
         assert.equal(VMC_MINIMA.CTRL_CLEARANCE_FT, 2500);
         assert.equal(VMC_MINIMA.SP_VISI_M, 1500);
         assert.equal(VMC_MINIMA.SP_CEIL_FT, 600);
@@ -211,6 +213,40 @@ describe('evaluateVmc (table SERA.5005 pure — source unique)', () => {
         assert.deepEqual(
             evaluateVmc({ controlled: true, visiM: 10000, ceilingFt: 99999 }),
             { vmc: 'VMC', level: 'ok', key: 'ctrl_ok' });
+    });
+});
+
+describe('FL100 → visi de table 8 km (Tableau 3-1 §3.9, arrêté 3/3/2006 = SERA Appendice 1 ; correctif 06/10)', () => {
+    test('contrôlé : 6 km VMC sous FL100, IMC au FL105 — pas de VFR spécial là-haut', () => {
+        // 5 km suffisent sous FL100 en C/D/E ; à partir du FL100 c'est 8 km,
+        // et la piste « VFR spécial » (concept de CTR) ne doit plus apparaître.
+        assert.equal(getFlightCategory(6000, 50, { controlled: true }).cat, 'VMC');
+        const fl105 = getFlightCategory(6000, 50, { controlled: true, altFt: 10500 });
+        assert.equal(fl105.cat, 'IMC');
+        assert.equal(fl105.verdict.key, 'ctrl_below');
+        assert.equal(getFlightCategory(9999, 50, { controlled: true, altFt: 10500 }).cat, 'VMC'); // ≥ 8 km
+    });
+
+    test('borne exacte : 8 km dès 10 000 ft (FL100 inclus)', () => {
+        assert.equal(getFlightCategory(6000, 50, { controlled: true, altFt: 9999 }).cat, 'VMC');
+        assert.equal(getFlightCategory(6000, 50, { controlled: true, altFt: 10000 }).cat, 'IMC');
+    });
+
+    test('classe G : la réduction 1500 m (jour) ne tient plus au FL105 — 8 km requis', () => {
+        // 3 km en G jour basse altitude = VMC (Vi ≤ 140 kt) ; au FL105 : IMC.
+        assert.equal(getFlightCategory(3000, 50, { controlled: false }).cat, 'VMC');
+        assert.equal(getFlightCategory(3000, 50, { controlled: false, altFt: 10500 }).cat, 'IMC');
+        assert.equal(getFlightCategory(8000, 50, { controlled: false, altFt: 10500 }).cat, 'VMC');
+        // Nuit : 5 km sous FL100 → 8 km à partir du FL100.
+        assert.equal(getFlightCategory(5000, 50, { controlled: false, isNight: true }).cat, 'VMC');
+        assert.equal(getFlightCategory(5000, 50, { controlled: false, isNight: true, altFt: 10500 }).cat, 'IMC');
+    });
+
+    test('SANS classe (couloir de route, pire-cas) : altFt seul fait passer le verdict à 8 km', () => {
+        assert.equal(getFlightCategory(6000, 999, { altFt: 10500 }).cat, 'IMC');
+        assert.equal(getFlightCategory(8000, 999, { altFt: 10500 }).cat, 'VMC');
+        // Sans altitude connue : comportement inchangé (5 km / 1500 m).
+        assert.equal(getFlightCategory(6000, 999, null).cat, 'VMC');
     });
 });
 

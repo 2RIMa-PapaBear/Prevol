@@ -41,6 +41,19 @@ describe('evaluateClearance avec obstacles (A6)', () => {
         assert.equal(r.worstObstacle, null);
     });
 
+    test('NUIT (FRA.5005 c) 5)) : marge exigée 1500 ft — 1300 ft de marge passe de OK à CAUTION', () => {
+        // Le même vol de nuit : croisière 2500, relief 1200 → +1300 ft.
+        // Jour (SERA.5005 f) 2)) : OK ; nuit, mise en œuvre française : sous
+        // les 1500 ft → prudence (clearanceMinFt(true) alimente ce seuil).
+        const jour = evaluateClearance(PROF, 2500, 1000);
+        const nuit = evaluateClearance(PROF, 2500, 1500);
+        assert.equal(jour.level, 'ok');
+        assert.equal(nuit.level, 'caution');
+        assert.equal(nuit.minClearanceFt, 1300);
+        // À 1500 ft de marge exactement : borne incluse → OK la nuit.
+        assert.equal(evaluateClearance(PROF, 2700, 1500).level, 'ok');
+    });
+
     test('entrées invalides', () => {
         const r = evaluateClearance(null, 2500, 1000, [{ topFt: 2600 }]);
         assert.equal(r.minClearanceFt, null);

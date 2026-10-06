@@ -16,6 +16,9 @@
 //   - bloc gauche : pilote, heures, horomètres, distance, temps de vol
 //     (valeurs collées après le libellé : « Distance : 142 NM »)
 //   - bloc transpondeur vert (7500/7600/7700/7000) + fréquences (121.5 rouge)
+//   - rappel plan de vol ATS en 2 lignes 7 pt (dépôt ≥ 60 min si frontière ou
+//     vol contrôlé / ≥ 30 min vol VFR intérieur — FRA.4001(d) · clôture
+//     obligatoire par compte rendu d'arrivée — SERA.4020)
 //   - Notes : 1re ligne = METAR de départ en code, puis lignes vierges
 //   - tableau de nav (RM/CM élargie, HEA/HRA égalisées) :
 //     FROM/TO · Dist restante · Distance · Z sécu · Z retenue · RM/CM · Tsv/Tav · HEA · HRA
@@ -486,9 +489,40 @@ export function drawNavLogPdf(jsPDFCtor, d) {
         doc.text(lab, 334, y);
     });
 
+    // ---- Rappel « Plan de vol ATS » (dépôt/clôture — SERA.4001(d)+FRA.4001(d)
+    // et SERA.4020) : dépôt ≥ 60 min si frontière ou vol contrôlé, ≥ 30 min
+    // pour un vol VFR INTÉRIEUR (FRA.4001(d) — l'inverse était écrit avant
+    // relecture du document SERA/FR v2.3) ; clôture par compte rendu d'arrivée.
+    // Deux lignes 7 pt SANS cadre dans le couloir libre entre les blocs
+    // (bas à 148,8) et le titre Notes. Correctif 06/10 d'après le juge
+    // visuel : le cadre vert ne tenait pas dans ces ~19 pt (il entamait le
+    // titre Notes) — le titre descend de 2,5 pt pour la clairance.
+    // ----
+    // NB : PAS de « ≥ » ici — absent de l'encodage WinAnsi d'Helvetica/jsPDF
+    // (glyphe corrompu au rendu ET largeur mesurée fausse → débordement,
+    // juge visuel 06/10).
+    const FPL_LINES = fr
+        ? [
+            ['Plan de vol ATS : ', 'dépôt au moins 60 min avant départ (frontière ou vol contrôlé) · 30 min en VFR intérieur'],
+            ['Clôture obligatoire : ', 'compte rendu d\u2019arrivée dès l\u2019atterrissage — sinon déclenchement des recherches'],
+        ]
+        : [
+            ['ATS flight plan: ', 'file at least 60 min before departure (border/controlled) · 30 min domestic VFR'],
+            ['Mandatory closure: ', 'arrival report right after landing — otherwise search and rescue'],
+        ];
+    FPL_LINES.forEach(([lead, rest], i) => {
+        const yLine = [158, 166.6][i];
+        let x = 17.9;
+        doc.setFont('helvetica', 'bold'); doc.setFontSize(7); _setInk(doc, GREEN_INK);
+        doc.text(lead, x, yLine);
+        x += doc.getTextWidth(lead) + 1.5;
+        doc.setFont('helvetica', 'normal');
+        doc.text(rest, x, yLine);
+    });
+
     // ---- Notes : METAR de départ en 1re ligne, puis lignes vierges ----
     doc.setFont('helvetica', 'bold'); doc.setFontSize(SZ.title); _setInk(doc, INK);
-    doc.text(fr ? 'Notes :' : 'Notes:', 18.2, 175.4);
+    doc.text(fr ? 'Notes :' : 'Notes:', 18.2, 177.9);
     doc.setFont('courier', 'normal'); doc.setFontSize(7.5); _setInk(doc, INK);
     const noteLines = d.metarRaw ? _wrap(doc, d.metarRaw, 380) : [];
     noteLines.slice(0, 2).forEach((l, i) => doc.text(l, 17.9, 184.5 + i * 13));
@@ -716,10 +750,13 @@ function _drawCalcPage(doc, c) {
         y += 33;
         if (cl.level !== 'ok') {
             const danger = cl.level === 'danger';
+            // Marge réglementaire portée par le plan : 1000 ft jour /
+            // 1500 ft NUIT (FRA.5005 c) 5)) — le seuil suit.
+            const reg = cl.clearanceRegFt ?? 1000;
             y = _alertBanner(doc, L, R, W, y, danger,
                 danger
                     ? (fr ? 'Altitude de croisière SOUS le relief — augmentez l\'altitude' : 'Cruise altitude BELOW terrain — climb higher')
-                    : (fr ? 'Marge de franchissement réduite (< 1000 ft)' : 'Reduced terrain clearance (< 1000 ft)')) - 2;
+                    : (fr ? `Marge de franchissement réduite (< ${reg} ft)` : `Reduced terrain clearance (< ${reg} ft)`)) - 2;
         }
     }
 

@@ -257,10 +257,14 @@ async function _loadCorridorMetars(map, routePoints, opts = {}) {
         });
 
         const catColors = CAT_COLORS;
+        // Altitude de croisière du plan (couloir = vol EN ROUTE) : dès le
+        // FL100 la visi de table passe à 8 km (Tableau 3-1 §3.9, correctif
+        // 06/10) — sans plan connu, on reste sur l'évaluation basse.
+        const cruiseAltFt = state._lastNavPlan?.plan?.cruiseAltFt ?? null;
         corridorStations.forEach(s => {
             const raw = metarByCode[s.icaoId.toUpperCase()];
             if (!raw) return;
-            const cat = _categoryFromMetar(raw);
+            const cat = _categoryFromMetar(raw, cruiseAltFt);
             const color = catColors[cat] || '#94A3B8';
 
             const marker = L.circleMarker([s.lat, s.lon], {
@@ -450,7 +454,7 @@ function _clearRoute(map) {
     _legLabelMarkers = [];
 }
 
-function _categoryFromMetar(raw) {
+function _categoryFromMetar(raw, altFt = null) {
     // Fiche n°15 (audit 27/09) : ancre vent aux 3 unités OACI (KT/MPS/KMH).
     const visiMatch = raw.match(/(?:KT|MPS|KMH)(?:\s+\d{3}V\d{3})?\s+(\d{4})\b/);
     // Visi absente du groupe = null (pas de 10 km implicite — ré-audit 26/09).
@@ -469,5 +473,6 @@ function _categoryFromMetar(raw) {
     // Couloir = tendance comparative : table SERA.5005 en pire-cas contrôlé
     // (fiche n°3, audit 27/09) — la classe réelle par tronçon n'est pas
     // modélisée ici, le go-nogo/minima par terrain portent l'évaluation.
-    return getFlightCategory(visiM, ceilHund, null).cat;
+    // altFt = croisière du plan : ≥ FL100 la visi requise passe à 8 km.
+    return getFlightCategory(visiM, ceilHund, altFt != null ? { altFt } : null).cat;
 }
