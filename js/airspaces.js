@@ -831,6 +831,11 @@ export function _limitTxt(lim) {
  * Une étiquette PAR zone SIV : posée au MILIEU du tronçon le plus long de
  * l'anneau, CÔTÉ INTÉRIEUR (vers le centre de gravité), tournée de l'angle
  * ÉCRAN du tronçon (Mercator — stable au zoom, jamais à l'envers).
+ * Règle pilote 07/10 : le tronçon est le plus long PARMI CEUX DONT LE
+ * MILIEU EST DANS LA VUE COURANTE (recalcul à chaque déplacement — un
+ * secteur géant ancre son étiquette près de là où regarde le pilote).
+ * Lisibilité (option 05/10 actée 07/10) : dans chaque réserve, un
+ * tronçon >45° cède au plus long des ≤45° ≥65 % de sa longueur.
  * Pures et exportées pour les tests (test/siv-label.test.mjs).
  * Les anneaux de la carte sont des paires [lat, lon] ; lesLatLng {lat,lng}
  * (tests) sont acceptés également. */
@@ -839,6 +844,35 @@ const _ptLng = (p) => (Array.isArray(p) ? p[1] : p?.lng);
 // Métrique Web Mercator en radians (choix du tronçon le plus long).
 const _prjX = (lng) => lng * Math.PI / 180;
 const _prjY = (lat) => Math.log(Math.tan(Math.PI / 4 + Math.max(-85, Math.min(85, lat)) * Math.PI / 360));
+// Lisibilité (option pilote 05/10, actée 07/10) : sur une limite très
+// verticale le texte se lit presque penché — un tronçon incliné à moins
+// de 45° (lecture confortable) est préféré AU PLUS LONG s'il fait au
+// moins 65 % de sa longueur (« alternative assez longue »).
+const SIV_FLAT_MAX_DEG = 45;
+const SIV_FLAT_MIN_RATIO = 0.65;
+// Inclinaison de lecture d'un tronçon (angle écran équivalent, Mercator
+// conforme = angle écran) : 0° = horizontal, 90° = vertical.
+const _segInclDeg = (dx, dy) => {
+    let a = Math.atan2(dy, dx) * 180 / Math.PI;
+    if (a > 90) a -= 180; else if (a < -90) a += 180;
+    return Math.abs(a);
+};
+// Intersection segment ∩ rectangle (Liang-Barsky, repère Mercator) :
+// fractions {t0, t1} du tronçon visibles dans le rectangle, ou null.
+export function _clipSegRect(ax, ay, bx, by, x0, x1, y0, y1) {
+    let t0 = 0, t1 = 1;
+    const dx = bx - ax, dy = by - ay;
+    const p = [-dx, dx, -dy, dy], q = [ax - x0, x1 - ax, ay - y0, y1 - ay];
+    for (let i = 0; i < 4; i++) {
+        if (p[i] === 0) { if (q[i] < 0) return null; }
+        else {
+            const r = q[i] / p[i];
+            if (p[i] < 0) { if (r > t1) return null; if (r > t0) t0 = r; }
+            else { if (r < t0) return null; if (r < t1) t1 = r; }
+        }
+    }
+    return t1 > t0 ? { t0, t1 } : null;
+}
 
 /**
  * Choix géométrique POUR l'étiquette SIV : tronçon le plus long de
@@ -846,34 +880,112 @@ const _prjY = (lat) => Math.log(Math.tan(Math.PI / 4 + Math.max(-85, Math.min(85
  * l'anneau. L'angle écran et le côté intérieur sont calculés à part
  * (sivLabelScreen) sur des points PROJETÉS — fiable, sans conversion
  * d'unités.
+ * Règle pilote 07/10 (« SIV NANTES 2.1 jamais visible ») : quand le
+ * centre de la vue est fourni avec ses demi-étendues, le plus long est
+ * pris PARMI LES PARTIES DE TRONÇONS VISIBLES DANS LA VUE (tronçon
+ * clippé au rectangle de la vue, {rx, ry} Mercator radians, marge
+ * incluse — le MILIEU DE LA PARTIE VISIBLE sert d'ancre : une limite
+ * qui TRAVERSE le cadre sans y avoir son milieu — longue limite droite
+ * dont le milieu est plus loin — ancre quand même son étiquette sur la
+ * partie visible, retour pilote 07/10 : RENNES SUD A/NORD invisibles).
+ * Une zone entièrement cadrée garde donc son tronçon le plus long
+ * (choix inchangé) ; à défaut un nombre est accepté (rayon circulaire,
+ * tests). Sans candidat dans la vue : repli circulaire (diagonale de la
+ * vue — zone à cheval sur le bord), puis sur le plus long global.
+ * LISIBILITÉ (option 05/10 actée 07/10) : DANS CHAQUE RÉSERVE (vue,
+ * cercle, global), un tronçon incliné de plus de 45° cède sa place au
+ * plus long des tronçons ≤45° s'il en existe un d'au moins 65 % de sa
+ * longueur — l'alternative lisible reste TOUJOURS dans la même réserve
+ * (un horizontal hors-vue ne détrône pas un vertical dans le cadre).
  * @param {Array} ring Anneau ([lat, lon] ou LatLng).
- * @returns {{alat,alng,blat,blng,mlat,mlng,clat,clng}|null}
+ * @param {{lat,lng}|[number,number]|null} [center] Centre de la vue courante.
+ * @param {{rx:number,ry:number}|number|null} [view] Demi-étendues de la
+ *   vue (radians Mercator) ou rayon circulaire ; absent = règle 05/10 pure.
+ * @returns {{alat,alng,blat,blng,mlat,mlng,mt,clat,clng}|null} mt =
+ *   fraction du tronçon où ancrer (milieu de la partie visible, 0,5 sinon).
  */
-export function sivLabelEdge(ring) {
-    if (!Array.isArray(ring) || ring.length < 3) return null;
-    let best = null, bestD2 = -1;
+export function sivLabelEdge(ring, center = null, view = null) {
+    return sivLabelEdgeAll(ring, center, view, 1)[0] || null;
+}
+
+/**
+ * Classement des tronçons candidats pour la pose (la pose peut essayer
+ * les SUIVANTS quand le gagnant ne peut pas héberger le cadre entièrement
+ * dans la zone — pointe trop fine, retour pilote 07/10 RENNES SUD A).
+ * Ordre : réserve VUE (parties visibles, les plus longues d'abord, la
+ * règle de lisibilité ±45°/65 % appliquée à la tête), puis cercle, puis
+ * global ; @max limite la liste.
+ * @returns {Array<{alat,alng,blat,blng,mlat,mlng,mt,clat,clng,r2}>}
+ */
+export function sivLabelEdgeAll(ring, center = null, view = null, max = 4) {
+    if (!Array.isArray(ring) || ring.length < 3) return [];
+    const clat = center == null ? null : _ptLat(center);
+    const clng = center == null ? null : _ptLng(center);
+    const rect = view && typeof view === 'object' && view.rx > 0 && view.ry > 0 ? view : null;
+    const circR = typeof view === 'number' && view > 0 ? view
+        : rect ? Math.hypot(rect.rx, rect.ry) : 0;
+    const near = clat != null && clng != null && circR > 0
+        ? { x: _prjX(clng), y: _prjY(clat) } : null;
+    // Chaque réserve porte r2 = métrique de classement (partie visible²
+    // pour la vue, longueur totale² ailleurs) + mt = fraction d'ancrage.
+    const tiers = { global: [], circ: [], rect: [] };
     for (let i = 0; i < ring.length; i++) {
         const a = ring[i], b = ring[(i + 1) % ring.length];
         const alat = _ptLat(a), alng = _ptLng(a), blat = _ptLat(b), blng = _ptLng(b);
         if (alat == null || blat == null || alng == null || blng == null) continue;
-        const dx = _prjX(blng) - _prjX(alng);
-        const dy = _prjY(blat) - _prjY(alat);
-        const d2 = dx * dx + dy * dy;
-        if (d2 > bestD2) { bestD2 = d2; best = { alat, alng, blat, blng }; }
+        const ax = _prjX(alng), ay = _prjY(alat);
+        const bx2 = _prjX(blng), by2 = _prjY(blat);
+        const d2 = (bx2 - ax) ** 2 + (by2 - ay) ** 2;
+        if (d2 <= 0) continue;   // segment dégénéré (points confondus)
+        const flat = _segInclDeg(bx2 - ax, by2 - ay) <= SIV_FLAT_MAX_DEG;
+        const seg = { alat, alng, blat, blng, flat };
+        tiers.global.push({ ...seg, r2: d2, mt: 0.5 });
+        if (near) {
+            if (Math.hypot((ax + bx2) / 2 - near.x, (ay + by2) / 2 - near.y) <= circR) {
+                tiers.circ.push({ ...seg, r2: d2, mt: 0.5 });
+            }
+            if (rect) {
+                // Partie VISIBLE du tronçon : une limite qui traverse le
+                // cadre sans y avoir son milieu reste candidate, ancre au
+                // milieu de son intersection avec le cadre.
+                const cl = _clipSegRect(ax, ay, bx2, by2,
+                    near.x - rect.rx, near.x + rect.rx, near.y - rect.ry, near.y + rect.ry);
+                if (cl && cl.t1 > cl.t0 + 1e-9) {
+                    tiers.rect.push({ ...seg, r2: d2 * (cl.t1 - cl.t0) ** 2, mt: (cl.t0 + cl.t1) / 2 });
+                }
+            }
+        }
     }
-    if (!best || bestD2 <= 0) return null;
+    for (const k of Object.keys(tiers)) tiers[k].sort((x, y) => y.r2 - x.r2);
+    // Lisibilité (±45° / 65 %) : dans chaque réserve, un tronçon >45°
+    // cède au plus long des ≤45° s'il atteint au moins 65 % de sa longueur.
+    const R2 = SIV_FLAT_MIN_RATIO * SIV_FLAT_MIN_RATIO;
+    const withHead = (tier) => {
+        if (!tier.length) return [];
+        const flat = tier.filter(c => c.flat);
+        const head = (flat[0] && flat[0].r2 >= R2 * tier[0].r2) ? flat[0] : tier[0];
+        return [head, ...tier.filter(c => c !== head)];
+    };
+    const out = [];
+    for (const tier of [withHead(tiers.rect), withHead(tiers.circ), withHead(tiers.global)]) {
+        for (const c of tier) {
+            if (out.length >= max) break;
+            if (!out.some(o => o.alat === c.alat && o.alng === c.alng && o.blat === c.blat && o.blng === c.blng)) out.push(c);
+        }
+    }
+    if (!out.length || !tiers.global.length) return [];
     let cx = 0, cy = 0;
     for (const p of ring) {
         if (_ptLat(p) == null || _ptLng(p) == null) continue;
         cx += _ptLng(p); cy += _ptLat(p);
     }
     const n = ring.length || 1;
-    return {
-        ...best,
-        mlat: (best.alat + best.blat) / 2,
-        mlng: (best.alng + best.blng) / 2,
+    return out.map(seg => ({
+        ...seg,
+        mlat: seg.alat + seg.mt * (seg.blat - seg.alat),
+        mlng: seg.alng + seg.mt * (seg.blng - seg.alng),
         clat: cy / n, clng: cx / n,
-    };
+    }));
 }
 
 /**
@@ -1026,6 +1138,11 @@ export function createAirspaceController(map) {
     // Croix « XXX » des zones P : [{ poly, ring }] — mêmes règles de
     // recalcul au zoom que les bandes (updateCrosses).
     let crossLayers = [];
+    // Étiquettes SIV (règle 07/10) : descripteurs par zone (posés au
+    // rendu) + marqueurs posés pour la vue COURANTE, ré-posés à chaque
+    // moveend/zoomend (_placeSivLabels).
+    let sivLabelZones = [];
+    let sivLabelMarkers = [];
 
     let _loadEpoch = 0;   // annule les rendus d'un chargement dépassé (pan rapide)
 
@@ -1182,6 +1299,8 @@ export function createAirspaceController(map) {
         polyMeta.clear();
         bandLayers = [];
         crossLayers = [];
+        sivLabelZones = [];
+        sivLabelMarkers = [];   // clearLayers les a déjà retirés de la carte
         highlighted = null;
         if (!Array.isArray(items)) return;
 
@@ -1362,52 +1481,221 @@ export function createAirspaceController(map) {
                 // visuelle). Tout dérive de la base chargée (nom, « f »,
                 // limites du lot AIRAC courant) : l'étiquette suit chaque
                 // changement de lot.
-                if (kind.kind === 'SIV' && !sivLabelDone && ring.length >= 3 && map.getZoom() >= 9) {
+                // Règle 07/10 (« SIV NANTES 2.1 jamais dans le cadre ») :
+                // le tronçon est choisi PAR RAPPORT À LA VUE COURANTE
+                // (plus long DANS la vue — cf. _placeSivLabels), et
+                // re-choisi à chaque déplacement : ici on n'enregistre
+                // qu'un DESCRIPTEUR par zone ; la pose effective (et son
+                // rafraîchissement moveend/zoomend) vit dans
+                // _placeSivLabels.
+                if (kind.kind === 'SIV' && !sivLabelDone && ring.length >= 3) {
                     sivLabelDone = true;
                     const own = (Array.isArray(as.frequencies) ? as.frequencies : [])
                         .find((f) => f && f.value);
                     const fq = own ? String(own.name ? (getServiceFreq(own.name) || own.value) : own.value) : null;
                     const nom = /^SIV\b/i.test(name) ? name : `SIV ${name}`;
-                    const e = sivLabelEdge(ring);
-                    // Angle + côté en ESPACE ÉCRAN par projection réelle
-                    // (retour pilote 05/10 : NANTES 1/RENNES SUD A se
-                    // retrouvaient dehors — les maths manuelles en
-                    // Mercator se trompaient de côté).
-                    const sc = e ? sivLabelScreen(
-                        map.latLngToLayerPoint([e.alat, e.alng]),
-                        map.latLngToLayerPoint([e.blat, e.blng]),
-                        map.latLngToLayerPoint([e.clat, e.clng]),
-                    ) : null;
-                    if (e && sc) {
-                        // Écart à la limite : 5 px (retour pilote 05/10
-                        // soir) ; le décalage couvre TOUTE la hauteur du
-                        // bloc encadré (2 lignes + padding + bordure
-                        // ≈ 35 px) pour rester DANS la zone.
-                        const ty = sc.side > 0 ? 5 : -(5 + 35);
-                        const lab = L.marker([e.mlat, e.mlng], {
-                            icon: L.divIcon({
-                                className: 'siv-lab-pin',
-                                iconSize: [0, 0],
-                                html: `<div class="siv-lab" style="transform: rotate(${sc.angle.toFixed(1)}deg) translate(-50%, ${ty}px);">`
-                                    + `<span>${escapeHtml(nom)}${fq ? ` <span class="siv-lab-f">(${escapeHtml(fq)})</span>` : ''}</span>`
-                                    + `<span class="siv-lab-lim">${escapeHtml(lower)} → ${escapeHtml(upper)}</span>`
-                                    + `</div>`,
-                            }),
-                            interactive: false,
-                            keyboard: false,
-                            zIndexOffset: -300,
-                        });
-                        layerGroup.addLayer(lab);
-                    }
+                    sivLabelZones.push({ ring, nom, fq, lower, upper });
                 }
             });
         });
+
+        _placeSivLabels();
 
         if (controlsEl) {
             const badge = controlsEl.querySelector('.airspace-count');
             if (badge) {
                 badge.textContent = count > 0 ? `${count}` : '';
                 badge.style.display = count > 0 ? 'inline-block' : 'none';
+            }
+        }
+    }
+
+    // Étiquettes SIV posées/ré-posées pour la vue COURANTE (règle pilote
+    // 07/10) : une zone entièrement cadrée garde son tronçon le plus long
+    // (choix 05/10 inchangé) ; un secteur géant qui déborde de la vue
+    // (SIV NANTES 2.1 : 3° de longitude, ancre à 90 km de Nantes) ancre
+    // son étiquette près du centre de la vue. Rejouée à chaque moveend /
+    // zoomend via onMapMove — loadForBounds sort tôt quand la bbox
+    // quantifiée au degré n'a pas changé, un re-rendu complet ne suivrait
+    // donc PAS les pans fins : c'est ce re-placement dédié qui fait
+    // « suivre » l'étiquette (même mécanisme que updateBands/updateCrosses).
+    function _placeSivLabels() {
+        for (const m of sivLabelMarkers) layerGroup.removeLayer(m);
+        sivLabelMarkers = [];
+        if (!sivLabelZones.length || map.getZoom() < 9) return;
+        const ctr = map.getCenter();
+        const b = map.getBounds();
+        // Rayon de qualification = demi-étendues de la vue + 20 % de
+        // marge PAR AXE (une carte large et basse doit préférer un
+        // tronçon DANS le cadre — même plus court — à un tronçon plus
+        // long mais hors champ au nord/sud).
+        const halfLon = (_prjX(b.getEast()) - _prjX(b.getWest())) / 2;
+        const halfLat = (_prjY(b.getNorth()) - _prjY(b.getSouth())) / 2;
+        const VIEW = { rx: 1.2 * halfLon, ry: 1.2 * halfLat };
+        // Effet de bord de la règle 07/10 : une vue posée ENTRE deux
+        // secteurs voisins attire leurs étiquettes sur les limites proches
+        // — qui se superposent (constaté QA : IROISE 1 + NANTES 1 empilées
+        // autour de Vannes ; NANTES 2.1 + RENNES SUD A à 17 px sur leur
+        // frontière commune au nord de Nantes). Anti-collision : posées de
+        // la plus PROCHE du centre vers la plus lointaine, les étiquettes
+        // en collision GLISSENT LE LONG de leur propre tronçon (voir la
+        // boucle ci-dessous) plutôt que de disparaître — un secteur sans
+        // nom est pire qu'une étiquette légèrement décalée.
+        const centerPt = map.latLngToContainerPoint(ctr);
+        const cands = [];
+        for (const z of sivLabelZones) {
+            // Classement des tronçons (vue → cercle → global, lisibilité
+            // appliquée en tête) : la pose essaie les SUIVANTS quand le
+            // gagnant ne peut pas héberger le cadre dans la zone.
+            const edges = sivLabelEdgeAll(z.ring, ctr, VIEW, 4);
+            if (!edges.length) continue;
+            let sc = null, pt = null;
+            for (const e of edges) {
+                // Angle + côté en ESPACE ÉCRAN par projection réelle
+                // (retour pilote 05/10 : NANTES 1/RENNES SUD A se
+                // retrouvaient dehors — les maths manuelles en
+                // Mercator se trompaient de côté).
+                sc = sivLabelScreen(
+                    map.latLngToLayerPoint([e.alat, e.alng]),
+                    map.latLngToLayerPoint([e.blat, e.blng]),
+                    map.latLngToLayerPoint([e.clat, e.clng]),
+                );
+                pt = map.latLngToContainerPoint([e.mlat, e.mlng]);
+                break;
+            }
+            if (!sc || !pt) continue;
+            cands.push({
+                z, edges, sc0: sc, pt0: pt,
+                dCenter: Math.hypot(pt.x - centerPt.x, pt.y - centerPt.y),
+            });
+        }
+        cands.sort((a, c) => a.dCenter - c.dCenter);
+        const placed = [];
+        for (const c of cands) {
+            const z = c.z;
+            // Pose provisoire sur le tronçon gagnant pour MESURER le bloc
+            // réel (largeur/hauteur selon le texte), puis recherche — sur
+            // les tronçons du classement × COULISSEMENT LE LONG du tronçon
+            // — de la position qui garde les 4 COINS DU CADRE DANS LA
+            // ZONE **ET DANS LE CADRE DE LA CARTE** (retour pilote 07/10
+            // 17:54 : l'étiquette de RENNES SUD A restait collée à sa
+            // limite ouest en se laissant couper par le bord au lieu de
+            // sauter sur une limite encore visible), l'écart aux voisines
+            // ensuite. Priorités : contenu dans sa zone > contenu dans le
+            // cadre > tronçon mieux classé > loin des voisines (≥150 px).
+            // RÈGLE PILOTE 07/10 (17:37) : le cadre reste COLLÉ À SA
+            // LIGNE DE RÉFÉRENCE (5 px) et COULISSE LE LONG — JAMAIS de
+            // retrait perpendiculaire qui l'en décolle. En dernier
+            // recours, la position la moins sortie l'emporte quand même :
+            // un secteur sans nom est pire qu'un cadre légèrement en
+            // surplomb.
+            const first = c.edges[0];
+            let sc = c.sc0;
+            let lab = L.marker([first.mlat, first.mlng], {
+                icon: L.divIcon({
+                    className: 'siv-lab-pin', iconSize: [0, 0],
+                    html: `<div class="siv-lab" style="transform: rotate(${sc.angle.toFixed(1)}deg) translate(-50%, ${sc.side > 0 ? 5 : -(5 + 35)}px);">`
+                        + `<span>${escapeHtml(z.nom)}${z.fq ? ` <span class="siv-lab-f">(${escapeHtml(z.fq)})</span>` : ''}</span>`
+                        + `<span class="siv-lab-lim">${escapeHtml(z.lower)} → ${escapeHtml(z.upper)}</span>`
+                        + `</div>`,
+                }),
+                interactive: false,
+                keyboard: false,
+                zIndexOffset: -300,
+            });
+            layerGroup.addLayer(lab);
+            sivLabelMarkers.push(lab);
+            // Garde-fou : une zone aux données surprenantes ne doit JAMAIS
+            // interrompre la pose des autres (l'étiquette provisoire déjà
+            // posée reste affichée).
+            try {
+            const el = lab.getElement()?.querySelector('.siv-lab');
+            const W = el ? el.offsetWidth : (z.nom.length * 8 + 46);
+            const H = el ? el.offsetHeight : 34;
+            const iconHtml = (deg, ty) => `<div class="siv-lab" style="transform: rotate(${deg.toFixed(1)}deg) translate(-50%, ${ty}px);">`
+                + `<span>${escapeHtml(z.nom)}${z.fq ? ` <span class="siv-lab-f">(${escapeHtml(z.fq)})</span>` : ''}</span>`
+                + `<span class="siv-lab-lim">${escapeHtml(z.lower)} → ${escapeHtml(z.upper)}</span>`
+                + `</div>`;
+            let pick = null;
+            const sz = map.getSize();
+            // Comparaison : SOMME des défauts (coins hors zone + coins hors
+            // cadre) — lisibilité et appartenance pèsent égal : une
+            // étiquette 100 % dans sa zone mais coupée à 90 % par le bord
+            // (illusible, « absente » pour le pilote, 07/10 18:07) perd
+            // contre une étiquette entièrement lisible qui dépasse un peu
+            // de la pointe de sa zone. Ensuite : le moins coupé par le
+            // bord, puis le tronçon le mieux classé, puis l'écart aux
+            // voisines.
+            const badness = (c) => c.out + c.frame;
+            const better = (a, b) => !b || badness(a) < badness(b)
+                || (badness(a) === badness(b) && a.frame < b.frame)
+                || (badness(a) === badness(b) && a.frame === b.frame && a.k < b.k)
+                || (badness(a) === badness(b) && a.frame === b.frame && a.k === b.k && a.gap > b.gap);
+            search: for (let k = 0; k < c.edges.length; k++) {
+                const e = c.edges[k];
+                const sc2 = sivLabelScreen(
+                    map.latLngToLayerPoint([e.alat, e.alng]),
+                    map.latLngToLayerPoint([e.blat, e.blng]),
+                    map.latLngToLayerPoint([e.clat, e.clng]),
+                );
+                if (!sc2) continue;
+                // Écart à la limite FIXE : 5 px (retour pilote 05/10 soir,
+                // repris 07/10 17:37 — le cadre ne s'en décolle jamais).
+                const ty = sc2.side > 0 ? 5 : -(5 + 35);
+                const th = sc2.angle * Math.PI / 180, cos = Math.cos(th), sin = Math.sin(th);
+                const pinAt = (t) => {
+                    const lat = e.alat + t * (e.blat - e.alat);
+                    const lng = e.alng + t * (e.blng - e.alng);
+                    const p = map.latLngToContainerPoint([lat, lng]);
+                    return { lat, lng, x: p.x, y: p.y };
+                };
+                // Coins écran du cadre (transform-origin 0 0 à l'ancre,
+                // css .siv-lab) : hors zone (via lat/lng) ET hors cadre
+                // de la carte (px vs taille de la carte).
+                const cornersOut = (pin) => {
+                    let out = 0, frame = 0;
+                    for (const [x, y] of [[0, 0], [W, 0], [W, H], [0, H]]) {
+                        const lx = x - W / 2, ly = y + ty;
+                        const px = pin.x + lx * cos - ly * sin;
+                        const py = pin.y + lx * sin + ly * cos;
+                        if (px < 0 || px > sz.x || py < 0 || py > sz.y) frame++;
+                        const ll = map.containerPointToLatLng({ x: px, y: py });
+                        if (!_pointInRing(ll.lat, ll.lng, z.ring)) out++;
+                    }
+                    return { out, frame };
+                };
+                // Coulissement fin autour de l'ancre visible (mt = milieu
+                // de la partie visible du tronçon — pas forcément 0,5).
+                const tGrid = [...new Set([0, 0.05, -0.05, 0.1, -0.1, 0.15, -0.15, 0.2, -0.2, 0.25, -0.25,
+                    0.3, -0.3, 0.35, -0.35, 0.4, -0.4, 0.45, -0.45]
+                    .map(o => Math.min(0.96, Math.max(0.04, e.mt + o))))];
+                for (const t of tGrid) {
+                    const pin = pinAt(t);
+                    const { out, frame } = cornersOut(pin);
+                    const gap = placed.length
+                        ? Math.min(...placed.map(p => Math.hypot(p.x - pin.x, p.y - pin.y)))
+                        : Infinity;
+                    if (out === 0 && frame === 0 && gap >= 150) { pick = { k, t, out, frame, gap, pin, deg: sc2.angle, ty }; break search; }
+                    const cand = { k, t, out, frame, gap, pin, deg: sc2.angle, ty };
+                    if (better(cand, pick)) pick = cand;
+                }
+            }
+            // Cadre coupé à ≥3 coins par le bord de la carte = lambeau
+            // illisible (retour pilote 07/10 : « lisible ou rien ») : on ne
+            // pose PAS l'étiquette à ce cadrage — elle revient dès que la
+            // limite de la zone redevient visible.
+            if (pick.frame >= 3) {
+                layerGroup.removeLayer(lab);
+                sivLabelMarkers.pop();
+                continue;
+            }
+            if (pick.k !== 0 || pick.t !== first.mt) {
+                lab.setLatLng([pick.pin.lat, pick.pin.lng]);
+                lab.setIcon(L.divIcon({ className: 'siv-lab-pin', iconSize: [0, 0], html: iconHtml(pick.deg, pick.ty) }));
+            }
+            placed.push(pick.pin);
+            } catch (err) {
+                console.error('étiquette SIV', z.nom, ':', err?.message || err);
             }
         }
     }
@@ -1524,6 +1812,11 @@ export function createAirspaceController(map) {
         if (visible && map.getZoom() >= MIN_ZOOM) {
             loadForBounds(map.getBounds());
         }
+        // Règle 07/10 : l'étiquette SIV suit la vue — même quand la bbox
+        // quantifiée n'a pas changé (loadForBounds sort tôt, aucun
+        // re-rendu). Re-posage idempotent : sans effet si _render vient de
+        // le faire, correct sinon.
+        _placeSivLabels();
     }
 
     function onMapClick() {
