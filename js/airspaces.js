@@ -1620,10 +1620,10 @@ export function createAirspaceController(map) {
                 + `</div>`;
         };
         // Étiquette TMA EN ARC : chemine l'anneau autour de l'ancre sur la
-        // longueur du texte, écrit le long (SVG textPath) avec capsule
-        // courbe — retour pilote 07/10 : « faire suivre au texte les
-        // limites arrondies, écrire en arc de cercle si besoin ». Null si
-        // la limite est droite (bloc droit) ou si l'arc sort de la zone.
+        // longueur du texte et écrit le long (SVG textPath), SANS FOND ni
+        // capsule (retour pilote 07/10 ~20:00 : l'arrière-plan masque la
+        // carte) — le halo du texte assure la lisibilité. Null si la
+        // limite est droite (bloc droit) ou si l'arc sort de la zone.
         let _arcUid = 0;
         const tmaArcIcon = (z, e, t, side, W) => {
             const n = z.ring.length;
@@ -1678,19 +1678,21 @@ export function createAirspaceController(map) {
             const offset = (d) => chain.map((p, j) => ({
                 x: p.x + normals[j].x * d, y: p.y + normals[j].y * d,
             }));
-            // métriques du bloc droit (bordure 1, padding 2/3, lignes 13+12)
-            const dC = 5 + 17.5, d1 = 5 + 11.5, d2 = 5 + 27;
-            const capC = offset(dC), line1 = offset(d1), line2 = offset(d2);
+            // métriques du bloc droit (lignes 13+12) — l'ARRIERE-PLAN EST
+            // SUPPRIMÉ (retour pilote 07/10 ~20:00) : plus de capsule, le
+            // texte nu suit la courbe avec son halo (paint-order).
+            const d1 = 5 + 11.5, d2 = 5 + 27;
+            const line1 = offset(d1), line2 = offset(d2);
             // sécurité containment : milieux + extrémités de la ligne 1 dans la zone
             for (const q of [line1[0], line1[Math.floor(line1.length / 2)], line1[line1.length - 1]]) {
                 const ll = map.containerPointToLatLng(q);
                 if (!_pointInRing(ll.lat, ll.lng, z.ring)) return null;
             }
-            const m = 21;   // capsule (rayon 18.5) + marge
+            const m = 10;   // texte + halo
             let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
-            for (const p of capC) { x0 = Math.min(x0, p.x - m); y0 = Math.min(y0, p.y - m); x1 = Math.max(x1, p.x + m); y1 = Math.max(y1, p.y + m); }
+            for (const p of [...line1, ...line2]) { x0 = Math.min(x0, p.x - m); y0 = Math.min(y0, p.y - m); x1 = Math.max(x1, p.x + m); y1 = Math.max(y1, p.y + m); }
             const w = Math.ceil(x1 - x0), h = Math.ceil(y1 - y0);
-            const to = (pts) => pts.map((p, j) => `${j ? 'L' : 'M'}${(p.x - x0).toFixed(1)},${(p.y - y0).toFixed(1)}`).join('') + (pts.length > 2 ? '' : '');
+            const to = (pts) => pts.map((p, j) => `${j ? 'L' : 'M'}${(p.x - x0).toFixed(1)},${(p.y - y0).toFixed(1)}`).join('');
             const uid = 'tmaArc' + (++_arcUid);
             const tl = map.containerPointToLatLng({ x: x0, y: y0 });
             return {
@@ -1699,8 +1701,6 @@ export function createAirspaceController(map) {
                     className: 'siv-lab-pin',
                     iconSize: [w, h], iconAnchor: [0, 0],
                     html: `<svg class="tma-arc" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">`
-                        + `<path class="cap-border" d="${to(capC)}" fill="none"/>`
-                        + `<path class="cap" d="${to(capC)}" fill="none"/>`
                         + `<path id="${uid}1" d="${to(line1)}" fill="none"/>`
                         + `<path id="${uid}2" d="${to(line2)}" fill="none"/>`
                         + `<text class="t1"><textPath href="#${uid}1" startOffset="50%" text-anchor="middle">${escapeHtml(z.l1)}</textPath></text>`
