@@ -269,6 +269,7 @@ export function _expandFileItem(c) {
         : null);
     return {
         _id: c.i, name: c.n, type: c.ty, icaoClass: c.ic,
+        cl: c.cl,   // classe OACI SIA (« D », « E »…) — lue par _decodeIcaoClass (A5) et les étiquettes TMA (« [D] TMA … », 07/10)
         lowerLimit: lim(c.lo), upperLimit: lim(c.up),
         frequencies: c.f || [], radius: Array.isArray(c.r) ? { value: c.r[0] } : null,
         activity: c.act || null,   // activité officielle des zones R/D/P (« Parachutage »)
@@ -344,7 +345,7 @@ async function _loadSiaItems() {
         // v6 : le cache emporte l'AIRAC — un cache du cycle précédent se
         // re-télécharge LE JOUR de la bascule (retour pilote 01/10 : le
         // TTL de 7 j seul laissait des zones périmées après la bascule).
-        const cached = await _idbGet('sia:airspaces:v6');
+        const cached = await _idbGet('sia:airspaces:v7');
         const frais = cached?.data?.items?.length
             && Date.now() - cached.ts < CELL_TTL_MS
             && !(cached.data.airac && cached.data.airac < airacInForce());
@@ -355,7 +356,7 @@ async function _loadSiaItems() {
             const d = await res.json();
             _siaItems = stamp(d.items.map(_expandFileItem));
             _siaOk = true;
-            _idbPut('sia:airspaces:v6', { items: _siaItems, airac: d.airac });
+            _idbPut('sia:airspaces:v7', { items: _siaItems, airac: d.airac });
         } catch {
             // Échec réseau : repli sur le cache IDB s'il existe (base alors
             // encore disponible, périmée mais consultable) — sinon la base
@@ -873,6 +874,34 @@ export function _clipSegRect(ax, ay, bx, by, x0, x1, y0, y1) {
     }
     return t1 > t0 ? { t0, t1 } : null;
 }
+
+/* ---- Étiquettes TMA (retour pilote 07/10 soir, « même principe que les
+ * SIV ») : « [D] TMA NANTES 4 » puis, CENTRÉ dessous, « FL055 - FL065 »
+ * (ALTITUDE LA PLUS BASSE EN PREMIER — retour pilote 07/10 19:20,
+ * unités compactes). Le texte SUIVRA les limites arrondies — écriture en
+ * arc de cercle quand la limite courbe (arcs DME densifiés par le SIA). */
+/** Textes d'une étiquette TMA à partir des bornes formatées (_limitTxt).
+ *  Pures et exportées pour les tests. */
+export function _tmaLabelText(cls, name, lowerTxt, upperTxt) {
+    const l1 = /^[A-G]$/.test(cls || '') ? `[${cls}] ${name}` : String(name || '');
+    const k = (s) => String(s || '').replace(/\s*ft\s*(AMSM|AMSL|sol)?\s*$/i, '');
+    return { l1, l2: `${k(lowerTxt)} - ${k(upperTxt)}` };
+}
+/** Rotation nette d'une chaîne de points écran (degrés) : au-delà de
+ *  ~18° sur la longueur de l'étiquette, la limite est un ARC — le texte
+ *  la suivra (textPath) plutôt qu'un bloc droit posé sur une corde. */
+export function _netTurnDeg(pts) {
+    if (!Array.isArray(pts) || pts.length < 3) return 0;
+    const n = pts.length;
+    const a = Math.atan2(pts[1].y - pts[0].y, pts[1].x - pts[0].x) * 180 / Math.PI;
+    const b = Math.atan2(pts[n - 1].y - pts[n - 2].y, pts[n - 1].x - pts[n - 2].x) * 180 / Math.PI;
+    let t = b - a;
+    while (t > 180) t -= 360;
+    while (t < -180) t += 360;
+    return t;
+}
+// Arc net ≥ 18° ?
+export const _isArcPts = (pts) => Math.abs(_netTurnDeg(pts)) >= 18;
 
 /**
  * Choix géométrique POUR l'étiquette SIV : tronçon le plus long de
@@ -1471,16 +1500,17 @@ export function createAirspaceController(map) {
                 layerGroup.addLayer(poly);
                 count++;
 
-                // Étiquette SIV (retour pilote 05/10) : UNE par zone, posée
-                // sur la limite la plus longue, CÔTÉ INTÉRIEUR, suivant
-                // l'angle du tronçon — nom (+ fréquence) puis limites :
-                //   SIV IROISE 1 (135.830)
-                //          SFC → FL115
-                // Affichée à partir de z9 SEULEMENT (retour pilote 05/10
-                // soir : pas d'étiquette aux zooms inférieurs — décharge
-                // visuelle). Tout dérive de la base chargée (nom, « f »,
-                // limites du lot AIRAC courant) : l'étiquette suit chaque
-                // changement de lot.
+                // Étiquettes SIV (retour pilote 05/10) et TMA (retour pilote
+                // 07/10 soir, « même principe ») : UNE par zone, posée sur
+                // la limite la plus longue VISIBLE, CÔTÉ INTÉRIEUR, suivant
+                // l'angle du tronçon. SIV : nom (+ fréquence) puis limites
+                // (« SIV IROISE 1 (135.830) » / « SFC → FL115 »). TMA :
+                // « [D] TMA RENNES » puis « FL065 - 3500 » centré (plafond
+                // - plancher, unités compactes — _tmaLabelText), le texte
+                // ÉCRIT EN ARC quand la limite courbe (arcs DME densifiés).
+                // Affichées à partir de z9 SEULEMENT (retour pilote 05/10
+                // soir). Tout dérive de la base chargée : l'étiquette suit
+                // chaque changement de lot AIRAC.
                 // Règle 07/10 (« SIV NANTES 2.1 jamais dans le cadre ») :
                 // le tronçon est choisi PAR RAPPORT À LA VUE COURANTE
                 // (plus long DANS la vue — cf. _placeSivLabels), et
@@ -1488,13 +1518,18 @@ export function createAirspaceController(map) {
                 // qu'un DESCRIPTEUR par zone ; la pose effective (et son
                 // rafraîchissement moveend/zoomend) vit dans
                 // _placeSivLabels.
-                if (kind.kind === 'SIV' && !sivLabelDone && ring.length >= 3) {
+                if ((kind.kind === 'SIV' || kind.kind === 'TMA') && !sivLabelDone && ring.length >= 3) {
                     sivLabelDone = true;
-                    const own = (Array.isArray(as.frequencies) ? as.frequencies : [])
-                        .find((f) => f && f.value);
-                    const fq = own ? String(own.name ? (getServiceFreq(own.name) || own.value) : own.value) : null;
-                    const nom = /^SIV\b/i.test(name) ? name : `SIV ${name}`;
-                    sivLabelZones.push({ ring, nom, fq, lower, upper });
+                    if (kind.kind === 'SIV') {
+                        const own = (Array.isArray(as.frequencies) ? as.frequencies : [])
+                            .find((f) => f && f.value);
+                        const fq = own ? String(own.name ? (getServiceFreq(own.name) || own.value) : own.value) : null;
+                        const nom = /^SIV\b/i.test(name) ? name : `SIV ${name}`;
+                        sivLabelZones.push({ ring, nom, fq, lower, upper, type: 'SIV' });
+                    } else {
+                        const { l1, l2 } = _tmaLabelText(cls, name, lower, upper);
+                        sivLabelZones.push({ ring, l1, l2, type: 'TMA' });
+                    }
                 }
             });
         });
@@ -1570,6 +1605,110 @@ export function createAirspaceController(map) {
             });
         }
         cands.sort((a, c) => a.dCenter - c.dCenter);
+        // HTML du bloc droit (SIV : nom+fréquence / limites fléchées ;
+        // TMA : « [D] TMA RENNES » / « FL065 - 3500 » centré).
+        const labelHtml = (z, deg, ty) => {
+            if (z.type === 'TMA') {
+                return `<div class="siv-lab tma-lab" style="transform: rotate(${deg.toFixed(1)}deg) translate(-50%, ${ty}px);">`
+                    + `<span>${escapeHtml(z.l1)}</span>`
+                    + `<span class="siv-lab-lim tma-lab-lim">${escapeHtml(z.l2)}</span>`
+                    + `</div>`;
+            }
+            return `<div class="siv-lab" style="transform: rotate(${deg.toFixed(1)}deg) translate(-50%, ${ty}px);">`
+                + `<span>${escapeHtml(z.nom)}${z.fq ? ` <span class="siv-lab-f">(${escapeHtml(z.fq)})</span>` : ''}</span>`
+                + `<span class="siv-lab-lim">${escapeHtml(z.lower)} → ${escapeHtml(z.upper)}</span>`
+                + `</div>`;
+        };
+        // Étiquette TMA EN ARC : chemine l'anneau autour de l'ancre sur la
+        // longueur du texte, écrit le long (SVG textPath) avec capsule
+        // courbe — retour pilote 07/10 : « faire suivre au texte les
+        // limites arrondies, écrire en arc de cercle si besoin ». Null si
+        // la limite est droite (bloc droit) ou si l'arc sort de la zone.
+        let _arcUid = 0;
+        const tmaArcIcon = (z, e, t, side, W) => {
+            const n = z.ring.length;
+            let idx = -1;
+            for (let i = 0; i < n; i++) {
+                const a = z.ring[i], b = z.ring[(i + 1) % n];
+                if (_ptLat(a) === e.alat && _ptLng(a) === e.alng
+                    && _ptLat(b) === e.blat && _ptLng(b) === e.blng) { idx = i; break; }
+            }
+            if (idx < 0) return null;
+            const P = z.ring.map(p => map.latLngToContainerPoint([_ptLat(p), _ptLng(p)]));
+            const anchorPx = map.latLngToContainerPoint([
+                e.alat + t * (e.blat - e.alat), e.alng + t * (e.blng - e.alng),
+            ]);
+            // chaîne de sommets symétrique autour de l'ancre, COUPÉE À LA
+            // DISTANCE EXACTE (W+16)/2 de chaque côté — les sommets entiers
+            // d'une limite aux segments longs étalaient la capsule sur des
+            // centaines de px de plus que le texte (retour pilote 19:21 :
+            // « longs traits épais bleus »).
+            const half = (W + 16) / 2;
+            const walk = (startIdx, dir) => {
+                const pts = [];
+                let need = half, i = startIdx, cur = anchorPx, guard = 0;
+                while (need > 0 && guard++ <= n) {
+                    const p = P[i];
+                    const d = Math.hypot(p.x - cur.x, p.y - cur.y);
+                    if (d <= need) {
+                        pts.push(p);
+                        need -= d; cur = p; i = (i + dir + n) % n;
+                    } else {
+                        const r = need / d;
+                        pts.push({ x: cur.x + (p.x - cur.x) * r, y: cur.y + (p.y - cur.y) * r });
+                        need = 0;
+                    }
+                }
+                return pts;
+            };
+            const back = walk(idx, -1).reverse();
+            const fwd = walk((idx + 1) % n, 1);
+            const chain = [...back, anchorPx, ...fwd];
+            if (chain.length < 3 || !_isArcPts(chain)) return null;   // limite droite → bloc droit
+            // sens de lecture (jamais à l'envers)
+            const c0 = chain[0], c1 = chain[chain.length - 1];
+            const head = Math.atan2(c1.y - c0.y, c1.x - c0.x) * 180 / Math.PI;
+            if (head > 90 || head < -90) chain.reverse();
+            // normales intérieures (côté du centroïde au droit de la lecture)
+            const normals = chain.map((p, j) => {
+                const a = chain[Math.max(0, j - 1)], b = chain[Math.min(chain.length - 1, j + 1)];
+                const dx = b.x - a.x, dy = b.y - a.y, l = Math.hypot(dx, dy) || 1;
+                return { x: -dy / l * side, y: dx / l * side };
+            });
+            const offset = (d) => chain.map((p, j) => ({
+                x: p.x + normals[j].x * d, y: p.y + normals[j].y * d,
+            }));
+            // métriques du bloc droit (bordure 1, padding 2/3, lignes 13+12)
+            const dC = 5 + 17.5, d1 = 5 + 11.5, d2 = 5 + 27;
+            const capC = offset(dC), line1 = offset(d1), line2 = offset(d2);
+            // sécurité containment : milieux + extrémités de la ligne 1 dans la zone
+            for (const q of [line1[0], line1[Math.floor(line1.length / 2)], line1[line1.length - 1]]) {
+                const ll = map.containerPointToLatLng(q);
+                if (!_pointInRing(ll.lat, ll.lng, z.ring)) return null;
+            }
+            const m = 21;   // capsule (rayon 18.5) + marge
+            let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+            for (const p of capC) { x0 = Math.min(x0, p.x - m); y0 = Math.min(y0, p.y - m); x1 = Math.max(x1, p.x + m); y1 = Math.max(y1, p.y + m); }
+            const w = Math.ceil(x1 - x0), h = Math.ceil(y1 - y0);
+            const to = (pts) => pts.map((p, j) => `${j ? 'L' : 'M'}${(p.x - x0).toFixed(1)},${(p.y - y0).toFixed(1)}`).join('') + (pts.length > 2 ? '' : '');
+            const uid = 'tmaArc' + (++_arcUid);
+            const tl = map.containerPointToLatLng({ x: x0, y: y0 });
+            return {
+                tl: [tl.lat, tl.lng],
+                icon: L.divIcon({
+                    className: 'siv-lab-pin',
+                    iconSize: [w, h], iconAnchor: [0, 0],
+                    html: `<svg class="tma-arc" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">`
+                        + `<path class="cap-border" d="${to(capC)}" fill="none"/>`
+                        + `<path class="cap" d="${to(capC)}" fill="none"/>`
+                        + `<path id="${uid}1" d="${to(line1)}" fill="none"/>`
+                        + `<path id="${uid}2" d="${to(line2)}" fill="none"/>`
+                        + `<text class="t1"><textPath href="#${uid}1" startOffset="50%" text-anchor="middle">${escapeHtml(z.l1)}</textPath></text>`
+                        + `<text class="t2"><textPath href="#${uid}2" startOffset="50%" text-anchor="middle">${escapeHtml(z.l2)}</textPath></text>`
+                        + `</svg>`,
+                }),
+            };
+        };
         const placed = [];
         for (const c of cands) {
             const z = c.z;
@@ -1594,10 +1733,7 @@ export function createAirspaceController(map) {
             let lab = L.marker([first.mlat, first.mlng], {
                 icon: L.divIcon({
                     className: 'siv-lab-pin', iconSize: [0, 0],
-                    html: `<div class="siv-lab" style="transform: rotate(${sc.angle.toFixed(1)}deg) translate(-50%, ${sc.side > 0 ? 5 : -(5 + 35)}px);">`
-                        + `<span>${escapeHtml(z.nom)}${z.fq ? ` <span class="siv-lab-f">(${escapeHtml(z.fq)})</span>` : ''}</span>`
-                        + `<span class="siv-lab-lim">${escapeHtml(z.lower)} → ${escapeHtml(z.upper)}</span>`
-                        + `</div>`,
+                    html: labelHtml(z, sc.angle, sc.side > 0 ? 5 : -(5 + 35)),
                 }),
                 interactive: false,
                 keyboard: false,
@@ -1610,12 +1746,8 @@ export function createAirspaceController(map) {
             // posée reste affichée).
             try {
             const el = lab.getElement()?.querySelector('.siv-lab');
-            const W = el ? el.offsetWidth : (z.nom.length * 8 + 46);
+            const W = el ? el.offsetWidth : ((z.type === 'TMA' ? z.l1.length : z.nom.length) * 8 + 46);
             const H = el ? el.offsetHeight : 34;
-            const iconHtml = (deg, ty) => `<div class="siv-lab" style="transform: rotate(${deg.toFixed(1)}deg) translate(-50%, ${ty}px);">`
-                + `<span>${escapeHtml(z.nom)}${z.fq ? ` <span class="siv-lab-f">(${escapeHtml(z.fq)})</span>` : ''}</span>`
-                + `<span class="siv-lab-lim">${escapeHtml(z.lower)} → ${escapeHtml(z.upper)}</span>`
-                + `</div>`;
             let pick = null;
             const sz = map.getSize();
             // Comparaison : SOMME des défauts (coins hors zone + coins hors
@@ -1675,9 +1807,9 @@ export function createAirspaceController(map) {
                     const gap = placed.length
                         ? Math.min(...placed.map(p => Math.hypot(p.x - pin.x, p.y - pin.y)))
                         : Infinity;
-                    if (out === 0 && frame === 0 && gap >= 150) { pick = { k, t, out, frame, gap, pin, deg: sc2.angle, ty }; break search; }
-                    const cand = { k, t, out, frame, gap, pin, deg: sc2.angle, ty };
-                    if (better(cand, pick)) pick = cand;
+                    const base = { k, t, out, frame, gap, pin, deg: sc2.angle, ty, edge: e, side: sc2.side };
+                    if (out === 0 && frame === 0 && gap >= 150) { pick = base; break search; }
+                    if (better(base, pick)) pick = base;
                 }
             }
             // Cadre coupé à ≥3 coins par le bord de la carte = lambeau
@@ -1691,7 +1823,16 @@ export function createAirspaceController(map) {
             }
             if (pick.k !== 0 || pick.t !== first.mt) {
                 lab.setLatLng([pick.pin.lat, pick.pin.lng]);
-                lab.setIcon(L.divIcon({ className: 'siv-lab-pin', iconSize: [0, 0], html: iconHtml(pick.deg, pick.ty) }));
+                lab.setIcon(L.divIcon({ className: 'siv-lab-pin', iconSize: [0, 0], html: labelHtml(z, pick.deg, pick.ty) }));
+            }
+            // TMA : limite courbe → l'étiquette ÉPAUSE la courbe (textPath
+            // + capsule en arc) au lieu du bloc droit posé sur la corde.
+            if (z.type === 'TMA') {
+                const arc = tmaArcIcon(z, pick.edge, pick.t, pick.side, W);
+                if (arc) {
+                    lab.setLatLng(arc.tl);
+                    lab.setIcon(arc.icon);
+                }
             }
             placed.push(pick.pin);
             } catch (err) {

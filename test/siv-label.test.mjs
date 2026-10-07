@@ -213,8 +213,42 @@ test('sivLabelScreen : points manquants → repli neutre', () => {
     assert.deepEqual(sivLabelScreen(null, { x: 1, y: 1 }, { x: 0, y: 0 }), { angle: 0, side: 1 });
 });
 
-// ---- CONTRÔLE AIRAC : la base courante doit étiqueter CHAQUE SIV -------
-// (nom « SIV … », fréquence VHF 118–137 MHz à 3 décimales, limites
+// ---- Étiquettes TMA (retour pilote 07/10 soir) --------------------------
+test('_tmaLabelText : « [D] TMA NANTES 4 » + « FL055 - FL065 » (ALTITUDE LA PLUS BASSE EN PREMIER, unités compactes)', async () => {
+    const { _tmaLabelText } = await import('../js/airspaces.js');
+    const t = _tmaLabelText('D', 'TMA RENNES 2', '3500 ft AMSL', 'FL065');
+    assert.equal(t.l1, '[D] TMA RENNES 2');
+    assert.equal(t.l2, '3500 - FL065');
+    // Exemple pilote 07/10 19:20 : NANTES 4, FL055 → FL065.
+    const x = _tmaLabelText('D', 'TMA NANTES 4', 'FL055', 'FL065');
+    assert.equal(x.l2, 'FL055 - FL065');
+    // Sans classe publiée : pas de crochet.
+    const u = _tmaLabelText(null, 'TMA NANTES 1', '1500 ft AMSL', '2500 ft AMSL');
+    assert.equal(u.l1, 'TMA NANTES 1');
+    assert.equal(u.l2, '1500 - 2500');
+    const v = _tmaLabelText('D', 'TMA X', 'SFC', 'FL115');
+    assert.equal(v.l2, 'SFC - FL115');
+});
+
+test('_netTurnDeg / _isArcPts : limite courbe vs droite (écriture en arc « si besoin »)', async () => {
+    const { _netTurnDeg, _isArcPts } = await import('../js/airspaces.js');
+    // Droite : 0°.
+    assert.ok(Math.abs(_netTurnDeg([{ x: 0, y: 0 }, { x: 10, y: 0 }, { x: 20, y: 0 }])) < 0.01);
+    assert.equal(_isArcPts([{ x: 0, y: 0 }, { x: 10, y: 0 }, { x: 20, y: 0 }]), false);
+    // Arc de cercle ~45° de virage net : texte en arc.
+    const arc = [];
+    for (let i = -3; i <= 3; i++) {
+        const a = i * 8 * Math.PI / 180;
+        arc.push({ x: 100 + 100 * Math.sin(a), y: 100 - 100 * Math.cos(a) });
+    }
+    assert.ok(Math.abs(_netTurnDeg(arc) - 40) < 1, `virage attendu ~40°, reçu ${_netTurnDeg(arc).toFixed(1)}`);
+    assert.equal(_isArcPts(arc), true);
+    // Entrées invalides → 0 (droite).
+    assert.equal(_netTurnDeg(null), 0);
+    assert.equal(_netTurnDeg([{ x: 0, y: 0 }, { x: 1, y: 1 }]), 0);
+});
+
+// ---- CONTRÔLE AIRAC : la base courante doit étiqueter CHAQUE SIV -------// (nom « SIV … », fréquence VHF 118–137 MHz à 3 décimales, limites
 // présentes). Un lot qui perd ces champs casse ce test AVANT de mentir
 // sur la carte.
 test('AIRAC : chaque SIV de la base porte nom, fréquence VHF et limites', () => {
