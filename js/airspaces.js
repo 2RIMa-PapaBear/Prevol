@@ -1737,7 +1737,10 @@ export function createAirspaceController(map) {
                 }),
                 interactive: false,
                 keyboard: false,
-                zIndexOffset: -300,
+                // DEVANT tout (retour pilote 07/10 soir) : au-dessus des
+                // pastilles terrain/GPS (zIndexOffset 1000) et des points
+                // radio — l'ancien -300 les passait dessous.
+                zIndexOffset: 1200,
             });
             layerGroup.addLayer(lab);
             sivLabelMarkers.push(lab);
