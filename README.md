@@ -276,6 +276,7 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 
 ## Journal des versions
 <!-- debut journal -->
+- **2026-10-07** — CARTE/ÉTIQUETTES TMA (retour pilote 07/10 soir) : « [D] TMA RENNES » + ligne 2 CENTRÉE « FL055 - FL065 » (altitude la plus basse en…
 - **2026-10-07** — CARTE/ÉTIQUETTES SIV (retours pilote 07/10, 4 rondes) : tronçon porteur = le plus long PROCHE DE LA VUE (parties visibles clippées au cadre…
 - **2026-10-07** — AIRAC: fréquences eAIP + sup AIP (2026-10-07)
 - **2026-10-06** — SÉCURITÉ/CONFORMITÉ SERA (doc SIA « SERA et suppléments nationaux » v2.3 du 17/01/2026, 319 p. — audit complet) : seuil 8 km au FL100,…
@@ -290,7 +291,7 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 - **2026-10-05** — CI : actions GitHub débarrassées de Node 20 déprécié — actions/checkout et actions/setup-node passées de v4 à v5 dans health-check,…
 - **2026-10-05** — openAIP: maj automatique espaces (crawl) (2026-10-05)
 - **2026-10-05** — AIRAC: fréquences eAIP + sup AIP (2026-10-05)
-- **2026-10-05** — openAIP: fréquences eAIP + radio-points + sup AIP (2026-10-05)
+
 
 
 
@@ -316,7 +317,7 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 
 
 <!-- fin journal -->
-<!-- docs:lastSha=42faa94bfa144ed39c63b87d1b9607d01c6abbc1 -->
+<!-- docs:lastSha=7786308b30706f914ec66520b3973c73aee5a67d -->
 
 
 
