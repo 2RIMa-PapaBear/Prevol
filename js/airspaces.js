@@ -69,6 +69,12 @@ const TYPE_MAP = {
     36: 'CTR',        // MCTR
 };
 
+// Étiquettes TMA (retour pilote 07/10 soir) : mises de CÔTÉ sur demande —
+// tout le moteur reste en place (format _tmaLabelText « [D] TMA … / basse -
+// haute », écriture en arc SVG, CSS .tma-lab/.tma-arc) ; la remise en
+// route = repasser ce drapeau à true.
+const TMA_LABELS_ON = false;
+
 // Numérotation PRIVÉE de la base SIA (scripts/fetch-sia-airac.mjs TYPE_NUM)
 // — elle COLLISIONNE avec openAIP (5=TMA ici vs TMZ là, 6=ATZ vs RMZ,
 // 14=planeurs vs MATZ…) d'où un décodage source-aware : les items SIA sont
@@ -1518,7 +1524,7 @@ export function createAirspaceController(map) {
                 // qu'un DESCRIPTEUR par zone ; la pose effective (et son
                 // rafraîchissement moveend/zoomend) vit dans
                 // _placeSivLabels.
-                if ((kind.kind === 'SIV' || kind.kind === 'TMA') && !sivLabelDone && ring.length >= 3) {
+                if ((kind.kind === 'SIV' || (TMA_LABELS_ON && kind.kind === 'TMA')) && !sivLabelDone && ring.length >= 3) {
                     sivLabelDone = true;
                     if (kind.kind === 'SIV') {
                         const own = (Array.isArray(as.frequencies) ? as.frequencies : [])
