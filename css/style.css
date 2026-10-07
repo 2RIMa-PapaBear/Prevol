@@ -933,7 +933,6 @@ body.mode-local #alternates-container { display: none !important; }
     /* ARRIÈRE-PLAN SUPPRIMÉ (retour pilote 07/10 : masquait la carte) —
        le halo du texte assure la lisibilité. */
     background: transparent;
-    text-shadow: 0 0 3px rgba(11, 18, 32, 0.9), 0 1px 2px rgba(11, 18, 32, 0.9);
 }
 .theme-light .siv-lab { color: #2B5D34; text-shadow: none; background: transparent; }
 .siv-lab-f { font-family: 'DM Mono', monospace; font-weight: 500; }
@@ -943,20 +942,19 @@ body.mode-local #alternates-container { display: none !important; }
    BLEU (famille TMA de la carte OACI), ligne 2 CENTRÉE :
      [D] TMA RENNES
        FL065 - 3500   */
-.tma-lab { color: #7FB3F7; text-shadow: 0 0 3px rgba(11,18,32,0.9), 0 1px 2px rgba(11,18,32,0.9); align-items: center; }
+.tma-lab { color: #7FB3F7; align-items: center; }
 .tma-lab span { text-align: center; }
 .tma-lab .tma-lab-lim { padding-left: 0; }
 .theme-light .tma-lab { color: #1D4ED8; text-shadow: none; background: transparent; }
 
 /* Variante EN ARC (limites arrondies des TMA) : SVG textPath, deux lignes
-   écrites le long de la limite — SANS FOND NI CAPSULE (retour pilote
-   07/10 : l'arrière-plan masque la carte), halo stroke pour la lisibilité. */
+   écrites le long de la limite — SANS FOND NI CAPSULE NI HALO (retours
+   pilote 07/10) : texte nu sur la courbe. */
 .tma-arc { color: #7FB3F7; overflow: visible; pointer-events: none; }
 .theme-light .tma-arc { color: #1D4ED8; }
 .tma-arc text { fill: currentColor; font-family: 'DM Sans', Verdana, sans-serif; font-weight: 700; }
-.tma-arc .t1 { font-size: 10.5px; paint-order: stroke; stroke: rgba(11,18,32,0.9); stroke-width: 2px; stroke-linejoin: round; }
-.tma-arc .t2 { font-size: 10px; font-weight: 500; paint-order: stroke; stroke: rgba(11,18,32,0.9); stroke-width: 2px; stroke-linejoin: round; }
-.theme-light .tma-arc .t1, .theme-light .tma-arc .t2 { stroke: rgba(255,255,255,0.85); }
+.tma-arc .t1 { font-size: 10.5px; }
+.tma-arc .t2 { font-size: 10px; font-weight: 500; }
 
 /* ═══ DEBUG — badge niveau de zoom (pilote 27/09, remis 05/10 pour régler
  * les étiquettes SIV). Règle pilote : actif UNIQUEMENT en local ou sur le
