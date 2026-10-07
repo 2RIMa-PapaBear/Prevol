@@ -59,6 +59,7 @@ telechargement AIRAC/*.xml
 data/airspaces/cells/
 
 # Captures QA locales (rendu navigateur — régénérables)
+tmp-qa/
 test/render/
 test/*.png
 
