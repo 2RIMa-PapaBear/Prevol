@@ -276,6 +276,7 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 
 ## Journal des versions
 <!-- debut journal -->
+- **2026-10-07** — CARTE/ÉTIQUETTES SIV+TMA : HALO SUPPRIMÉ sous le texte (retour pilote 07/10 soir) — text-shadow retiré des blocs .siv-lab/.tma-lab (deux…
 - **2026-10-07** — CARTE/ÉTIQUETTES SIV+TMA : ARRIÈRE-PLAN SUPPRIMÉ (retour pilote 07/10) — blocs SIV/TMA transparents (bordure 1 px conservée, les deux…
 - **2026-10-07** — CARTE/ÉTIQUETTES TMA (retour pilote 07/10 soir) : « [D] TMA RENNES » + ligne 2 CENTRÉE « FL055 - FL065 » (altitude la plus basse en…
 - **2026-10-07** — CARTE/ÉTIQUETTES SIV (retours pilote 07/10, 4 rondes) : tronçon porteur = le plus long PROCHE DE LA VUE (parties visibles clippées au cadre…
@@ -290,7 +291,7 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 - **2026-10-05** — SÉCURITÉ : durcissements CodeQL (1ʳᵉ analyse 05/10) + advanced setup excluant test/ — core.js : routage Nominatim par NOM D'HÔTE (new…
 - **2026-10-05** — CI : Dependabot activé — mises à jour hebdo des actions GitHub (une PR groupée par semaine) ; npm non couvert (lockfile non tracé par…
 - **2026-10-05** — CI : actions GitHub débarrassées de Node 20 déprécié — actions/checkout et actions/setup-node passées de v4 à v5 dans health-check,…
-- **2026-10-05** — openAIP: maj automatique espaces (crawl) (2026-10-05)
+
 
 
 
@@ -318,7 +319,7 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 
 
 <!-- fin journal -->
-<!-- docs:lastSha=528f943bd6c47026a14a7e1cfec3e5698fc306c1 -->
+<!-- docs:lastSha=ad89496638e4da559d7b8bf89b3ce535662d2c5b -->
 
 
 
