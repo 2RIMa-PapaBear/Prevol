@@ -924,7 +924,7 @@ body.mode-local #alternates-container { display: none !important; }
     white-space: nowrap; pointer-events: none;
     font-family: 'DM Sans', Verdana, sans-serif; font-weight: 700;
     font-size: 10.5px; line-height: 1.25;
-    color: #7ED08C;
+    color: #000;
     /* Encadré (retour pilote 05/10) : cadre vert + fond semi-opaque pour
        détacher l'étiquette du fond de carte. */
     border: 1px solid currentColor;
@@ -934,7 +934,7 @@ body.mode-local #alternates-container { display: none !important; }
        le halo du texte assure la lisibilité. */
     background: transparent;
 }
-.theme-light .siv-lab { color: #2B5D34; text-shadow: none; background: transparent; }
+.theme-light .siv-lab { color: #000; background: transparent; }
 .siv-lab-f { font-family: 'DM Mono', monospace; font-weight: 500; }
 .siv-lab-lim { font-weight: 500; font-size: 10px; padding-left: 14px; opacity: 0.92; }
 
@@ -942,16 +942,16 @@ body.mode-local #alternates-container { display: none !important; }
    BLEU (famille TMA de la carte OACI), ligne 2 CENTRÉE :
      [D] TMA RENNES
        FL065 - 3500   */
-.tma-lab { color: #7FB3F7; align-items: center; }
+.tma-lab { color: #000; align-items: center; }
 .tma-lab span { text-align: center; }
 .tma-lab .tma-lab-lim { padding-left: 0; }
-.theme-light .tma-lab { color: #1D4ED8; text-shadow: none; background: transparent; }
+.theme-light .tma-lab { color: #000; background: transparent; }
 
 /* Variante EN ARC (limites arrondies des TMA) : SVG textPath, deux lignes
    écrites le long de la limite — SANS FOND NI CAPSULE NI HALO (retours
    pilote 07/10) : texte nu sur la courbe. */
-.tma-arc { color: #7FB3F7; overflow: visible; pointer-events: none; }
-.theme-light .tma-arc { color: #1D4ED8; }
+.tma-arc { color: #000; overflow: visible; pointer-events: none; }
+.theme-light .tma-arc { color: #000; }
 .tma-arc text { fill: currentColor; font-family: 'DM Sans', Verdana, sans-serif; font-weight: 700; }
 .tma-arc .t1 { font-size: 10.5px; }
 .tma-arc .t2 { font-size: 10px; font-weight: 500; }
