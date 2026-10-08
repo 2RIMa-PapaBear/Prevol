@@ -276,6 +276,7 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 
 ## Journal des versions
 <!-- debut journal -->
+- **2026-10-08** — SEO/Search Console (2ᵉ retour : « autre page avec balise canonique correcte ») : statut INFORMATIF — les doublons (hébergement double hôte…
 - **2026-10-08** — SEO/Search Console (retour pilote : pages « exclues par noindex ») : le noindex historique de mentions-legales/confidentialité avait déjà…
 - **2026-10-07** — CARTE/ÉTIQUETTES TMA : SUPPRIMÉES de la carte sur demande pilote (07/10 soir) et mises DE CÔTÉ — moteur complet conservé derrière le…
 - **2026-10-07** — CARTE/ÉTIQUETTES SIV+TMA : DEVANT TOUT (retour pilote 07/10 soir) — zIndexOffset -300 → 1200, au-dessus des pastilles terrain/GPS (1000) et…
@@ -290,7 +291,6 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 - **2026-10-05** — Réserve vol local 20→30 min (retour pilote 05/10, texte consolidé arrêté 24/07/1991 en vigueur 01/10/2026) : le §5.6.4 impose 30 min de…
 - **2026-10-05** — SÉCURITÉ : XSS dossier NOTAM — échappement des textes SAISIS au rendu (CodeQL js/xss-through-dom, dernière alerte ouverte) — le chemin…
 - **2026-10-05** — Bump the actions group with 2 updates (#1)
-- **2026-10-05** — CI : config CodeQL — la clé est paths-ignore (tiret) : paths_exclude PUIS paths_ignore toutes deux rejetées par CodeQL 2.27 (« Invalid…
 
 
 
@@ -319,7 +319,7 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 
 
 <!-- fin journal -->
-<!-- docs:lastSha=b1ae9989f524bce5d103d236c6faf5d0d340f2a2 -->
+<!-- docs:lastSha=ec9fbdd680fd641ba0309348ed288056e490ada5 -->
 
 
 
