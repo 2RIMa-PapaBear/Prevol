@@ -276,6 +276,7 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 
 ## Journal des versions
 <!-- debut journal -->
+- **2026-10-08** — SEO/Search Console (retour pilote : pages « exclues par noindex ») : le noindex historique de mentions-legales/confidentialité avait déjà…
 - **2026-10-07** — CARTE/ÉTIQUETTES TMA : SUPPRIMÉES de la carte sur demande pilote (07/10 soir) et mises DE CÔTÉ — moteur complet conservé derrière le…
 - **2026-10-07** — CARTE/ÉTIQUETTES SIV+TMA : DEVANT TOUT (retour pilote 07/10 soir) — zIndexOffset -300 → 1200, au-dessus des pastilles terrain/GPS (1000) et…
 - **2026-10-07** — CARTE/ÉTIQUETTES SIV+TMA : TEXTES EN NOIR (retour pilote 07/10 soir) — .siv-lab/.tma-lab/.tma-arc en color:#000 dans les deux thèmes (la…
@@ -290,7 +291,6 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 - **2026-10-05** — SÉCURITÉ : XSS dossier NOTAM — échappement des textes SAISIS au rendu (CodeQL js/xss-through-dom, dernière alerte ouverte) — le chemin…
 - **2026-10-05** — Bump the actions group with 2 updates (#1)
 - **2026-10-05** — CI : config CodeQL — la clé est paths-ignore (tiret) : paths_exclude PUIS paths_ignore toutes deux rejetées par CodeQL 2.27 (« Invalid…
-- **2026-10-05** — CI : config CodeQL — la clé d'exclusion est paths_ignore (CodeQL 2.27 rejetait paths_exclude : « Invalid property specified in the…
 
 
 
@@ -319,7 +319,7 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 
 
 <!-- fin journal -->
-<!-- docs:lastSha=caf8da422f6495c674c9d16fadf9089fa97cc819 -->
+<!-- docs:lastSha=b1ae9989f524bce5d103d236c6faf5d0d340f2a2 -->
 
 
 
