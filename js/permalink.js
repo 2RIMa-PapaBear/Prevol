@@ -35,7 +35,7 @@
  * logique de dessin.
  * ================================================================ */
 
-import { state } from './core.js';
+import { state, escapeHtml } from './core.js';
 import { parseWaypointsField } from './flight-planner-ui.js';
 
 /**

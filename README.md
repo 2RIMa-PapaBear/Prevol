@@ -286,6 +286,9 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 
 ## Journal des versions
 <!-- debut journal -->
+- **2026-10-08** — FIX Partager (permalink) : import escapeHtml manquant — la déduplication de l'audit 26-27/09 avait supprimé la copie locale sans ajouter…
+- **2026-10-08** — Update README.md
+- **2026-10-08** — AIRAC: fréquences eAIP + sup AIP (2026-10-08)
 - **2026-10-08** — CARTE : route en magenta #E6007E plein 4,5px + trace GPS blanche 5px sur liseré #1E293B 8px (choix pilote 07-08/10, validés visuellement…
 - **2026-10-08** — DOC : README et notices FR/EN remis à jour (retour pilote 08/10) — README : ligne version (carte OACI + étiquettes SIV + réserve 30 min),…
 - **2026-10-08** — SEO : retrait des liens http://papabear56.free.fr du README (retour pilote) — seule l'adresse HTTPS pages-perso est publiée (accueil +…
@@ -298,9 +301,9 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 - **2026-10-07** — CARTE/ÉTIQUETTES SIV+TMA : ARRIÈRE-PLAN SUPPRIMÉ (retour pilote 07/10) — blocs SIV/TMA transparents (bordure 1 px conservée, les deux…
 - **2026-10-07** — CARTE/ÉTIQUETTES TMA (retour pilote 07/10 soir) : « [D] TMA RENNES » + ligne 2 CENTRÉE « FL055 - FL065 » (altitude la plus basse en…
 - **2026-10-07** — CARTE/ÉTIQUETTES SIV (retours pilote 07/10, 4 rondes) : tronçon porteur = le plus long PROCHE DE LA VUE (parties visibles clippées au cadre…
-- **2026-10-07** — AIRAC: fréquences eAIP + sup AIP (2026-10-07)
-- **2026-10-06** — SÉCURITÉ/CONFORMITÉ SERA (doc SIA « SERA et suppléments nationaux » v2.3 du 17/01/2026, 319 p. — audit complet) : seuil 8 km au FL100,…
-- **2026-10-06** — AIRAC: fréquences eAIP + sup AIP (2026-10-06)
+
+
+
 
 
 
@@ -332,7 +335,7 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 
 
 <!-- fin journal -->
-<!-- docs:lastSha=80702cc4501d2ac8307dd9cc2b9a3415f7fb9263 -->
+<!-- docs:lastSha=e7ff24489701248ab7b960f09a1ae62c7dd1a082 -->
 
 
 
