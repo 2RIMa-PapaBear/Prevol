@@ -6,7 +6,7 @@ dans une PWA installable qui fonctionne aussi hors ligne.
 
 🌐 **Application en ligne :** <https://papabear56.pages-perso.free.fr/> (HTTPS — PWA installable, suivi GPS actif)
 
-📦 **Version actuelle : 3.1** — fiabilité décisionnelle issue de la campagne d'audit 27-28/09/2026 (vents de croisière isobariques à l'heure de vol, minima SERA.5005, crépuscules civils, réserve carburant réglementaire, POH Robin, zones ASFC converties avec le relief, filtre géographique SIGMET…) — journal complet en bas de page.
+📦 **Version actuelle : 3.1** — fiabilité décisionnelle (vents de croisière isobariques à l'heure de vol, minima SERA.5005, crépuscules civils, réserve carburant réglementaire — 30 min en vol local, POH Robin, zones ASFC converties avec le relief, filtre géographique SIGMET…), **carte régionale « carte OACI »** (bandes intérieures des espaces contrôlés, croix XXX des zones P, hachures R/D, étiquettes d'aérodromes code·nom·altitude·fréquence Tour, symboles radionav) et **étiquettes SIV** sur les limites des secteurs — journal complet en bas de page.
 
 ## Captures d'écran
 
@@ -29,7 +29,8 @@ dans une PWA installable qui fonctionne aussi hors ligne.
   **givrage carburateur** (zones à risque), niveau de congélation, vents en
   altitude, plafond & visibilité.
 - **SIGMET / AIRMET** actifs autour du terrain : évalués pour le GO/NO-GO
-  (plus tracés sur la carte — retour pilote). Les PIREP ont été retirés.
+  et tracés sur la carte régionale (bouton « SIGMET », polygones du
+  phénomène rafraîchis avec le verdict). Les PIREP ont été retirés.
 - **Radar de précipitations** (RainViewer) en superposition carte.
 - **Fenêtre de vol jour VFR** avec alerte de nuit (crépuscules calculés).
 - **Mode cockpit** (briefing express ultra-lisible) et **thème clair /
@@ -59,6 +60,15 @@ dans une PWA installable qui fonctionne aussi hors ligne.
   (cap / distance / temps), étiquettes de points de passage supprimables
   d'un clic (« × »), espaces aériens — **base officielle SIA (XML
   AIRAC) en priorité**, complétée par openAIP (ATZ, reste du monde), radar.
+  Représentation « **carte OACI** » : bandes intérieures collées aux
+  limites des espaces contrôlés, zones **P** marquées de croix « XXX »,
+  zones **R/D** hachurées, étiquettes d'aérodromes (code · nom ·
+  altitude · fréquence Tour) et **étiquettes SIV** sur les limites des
+  secteurs (nom + fréquence + limites verticales, à partir de z9 —
+  l'étiquette suit le cadrage et se pose sur la limite visible la plus
+  longue). Rangée météo de la barre d'outils : **vent** (ventes en
+  altitude), **cartes TEMSI** et **fronts** du dossier SIGWX, SIGMET,
+  radar de précipitations.
 - **Suivi GPS** (mobile, HTTPS) : position de l'avion sur la carte
   régionale avec cercle de précision et **trace du trajet**, orientation
   « Nord / Route » (la carte tourne pour placer votre cap vers le haut),
@@ -68,8 +78,8 @@ dans une PWA installable qui fonctionne aussi hors ligne.
   vols, rejoue leur trace et les exporte en **GPX / KML**. Tapez l'avion
   pour afficher à la demande vitesse sol, altitude GPS, cap et temps de vol ;
   le chrono de vol démarre au décollage réel (VR de l'avion actif de la
-  flotte − 5 kt, sans avion : 50 kt). Actif sur
-  <https://papabear56.pages-perso.free.fr/> ; grisé sur l'adresse HTTP.
+  flotte − 5 kt, sans avion : 50 kt). Actif sur l'adresse HTTPS officielle
+  (contexte sécurisé exigé par les navigateurs pour la géolocalisation).
 - **Dossier NOTAM officiel (SOFIA-Briefing, SIA)** : dans le panneau
   « NOTAM (SOFIA) » — en navigation, le dossier suit le **plan** (départ,
   FIR, points de passage vérifiés un à un — même sans NOTAM, arrivée) ; en
@@ -169,7 +179,8 @@ Prérequis : **Node.js ≥ 18** (tests `node --test`).
 
 ```bash
 npm install     # devDependencies (basic-ftp pour le déploiement)
-npm test        # suite complète (~250 tests : cœur, plan de vol, perfs, centrage…)
+npm test        # suite complète (822 tests × 2 fuseaux : cœur, plan de vol,
+                # perfs, centrage, étiquettes, AIRAC…)
 ```
 
 - `index.html` — application (vanilla JS, modules ES, aucun framework).
@@ -275,6 +286,7 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 
 ## Journal des versions
 <!-- debut journal -->
+- **2026-10-08** — DOC : README et notices FR/EN remis à jour (retour pilote 08/10) — README : ligne version (carte OACI + étiquettes SIV + réserve 30 min),…
 - **2026-10-08** — SEO : retrait des liens http://papabear56.free.fr du README (retour pilote) — seule l'adresse HTTPS pages-perso est publiée (accueil +…
 - **2026-10-08** — SEO/Search Console (2ᵉ retour : « autre page avec balise canonique correcte ») : statut INFORMATIF — les doublons (hébergement double hôte…
 - **2026-10-08** — SEO/Search Console (retour pilote : pages « exclues par noindex ») : le noindex historique de mentions-legales/confidentialité avait déjà…
@@ -289,7 +301,7 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 - **2026-10-06** — SÉCURITÉ/CONFORMITÉ SERA (doc SIA « SERA et suppléments nationaux » v2.3 du 17/01/2026, 319 p. — audit complet) : seuil 8 km au FL100,…
 - **2026-10-06** — AIRAC: fréquences eAIP + sup AIP (2026-10-06)
 - **2026-10-05** — Réserve vol local 20→30 min (retour pilote 05/10, texte consolidé arrêté 24/07/1991 en vigueur 01/10/2026) : le §5.6.4 impose 30 min de…
-- **2026-10-05** — SÉCURITÉ : XSS dossier NOTAM — échappement des textes SAISIS au rendu (CodeQL js/xss-through-dom, dernière alerte ouverte) — le chemin…
+
 
 
 
@@ -319,7 +331,7 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 
 
 <!-- fin journal -->
-<!-- docs:lastSha=897c264816f149405acf3f227d0d2f014be35d24 -->
+<!-- docs:lastSha=89f777cc516eb7c4218185912315ff8854037898 -->
 
 
 
