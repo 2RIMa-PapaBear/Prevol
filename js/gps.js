@@ -39,7 +39,13 @@ import { getRegisteredMap } from './map-registry.js';
 
 const ROT_OFFSET = -45;          // glyphe Lucide orienté NE → rotation = cap − 45°
 const TRACE_MAX = 2000;          // au-delà : décimation ×2 (mémoire bornée)
-const TRACE_COLOR = '#D946EF';   // magenta EFB, distinct de la route (#38BDF8)
+const TRACE_COLOR = '#FFFFFF';   // blanc pur (pilote 07/10), cohérent avec le
+                                 // cercle de précision ; l'ancien magenta EFB
+                                 // #D946EF se confondait avec la route passée
+                                 // au magenta #E6007E (route-weather.js)
+const TRACE_CASING = '#1E293B';  // liseré sombre SOUS le blanc (pilote 07/10) :
+                                 // le blanc seul se noyait sur les fonds clairs
+                                 // (IGN Plan, OSM, OpenTopoMap)
 // Chrono de vol (item ⑤ 09/09) : seuil DÉRIVÉ DE LA FLOTTE — VR de l'avion
 // actif moins 5 kt (décollage réel, pas roulage) ; sans avion → 55−5 = 50 kt.
 let ftStartMs = chronoThresholdKt(55) / 1.94384;
@@ -215,7 +221,7 @@ let btn = null, recBtn = null, errBox = null, errTimer = null;
 let rotBtn = null, volsBtn = null, volsCount = null, volsPanel = null;
 let mode = 'off';                 // off | follow | recenter
 let watchId = null, wakeLock = null;
-let marker = null, circle = null, traceLine = null, trace = [];
+let marker = null, circle = null, traceLine = null, traceCasing = null, trace = [];
 let lastFix = null, lastFixT = 0, lastHdg = 0, haveHdg = false;
 let lastAcc = 8;
 let lastSpd = null, lastAltM = null;   // pour les infos vol au tap sur l'avion
@@ -226,7 +232,7 @@ let curBearing = 0;               // bearing réellement appliqué à la carte
 let curVol = null;                // { id, startedAt, endedAt, flightStartT, pts[] }
 let panelOpen = false;
 let gpsSaveTimer = null;          // autosave périodique du vol en cours
-let replayLine = null, replayVolId = null;   // trace d'un vol sauvegardé rejouée à l'écran
+let replayLine = null, replayCasing = null, replayVolId = null;   // trace d'un vol sauvegardé rejouée à l'écran
 
 function rotationWanted() { try { return localStorage.getItem(ROT_KEY) === '1'; } catch (e) { return false; } }
 function rotationStore(v) { try { localStorage.setItem(ROT_KEY, v ? '1' : '0'); } catch (e) { /* indisponible */ } }
@@ -265,15 +271,18 @@ function clearMarker() {
 function resetTrace() {
     trace = [];
     if (traceLine && activeMap) activeMap.removeLayer(traceLine);
-    traceLine = null;
+    if (traceCasing && activeMap) activeMap.removeLayer(traceCasing);
+    traceLine = null; traceCasing = null;
 }
 
 function appendTrace(ll) {
     trace.push(ll);
     if (trace.length > TRACE_MAX) trace = trace.filter((_, i) => i % 2 === 0);
     if (!traceLine) {
-        traceLine = L.polyline(trace, { color: TRACE_COLOR, weight: 3, opacity: .85, interactive: false, className: 'gps-trace-path' }).addTo(activeMap);
+        traceCasing = L.polyline(trace, { color: TRACE_CASING, weight: 8, opacity: .9, interactive: false }).addTo(activeMap);
+        traceLine = L.polyline(trace, { color: TRACE_COLOR, weight: 5, opacity: .95, interactive: false, className: 'gps-trace-path' }).addTo(activeMap);
     } else {
+        traceCasing.setLatLngs(trace);
         traceLine.setLatLngs(trace);
     }
 }
@@ -334,15 +343,18 @@ function replayMap() { return getRegisteredMap() || activeMap; }
 function resetReplay() {
     const map = replayMap();
     if (replayLine && map) map.removeLayer(replayLine);
-    replayLine = null; replayVolId = null;
+    if (replayCasing && map) map.removeLayer(replayCasing);
+    replayLine = null; replayCasing = null; replayVolId = null;
 }
 function toggleReplay(v) {
     const map = replayMap();
     if (!map) return;
     if (replayVolId === v.id) { resetReplay(); return; }
     resetReplay();
-    replayLine = L.polyline(v.pts.map(p => [p.lat, p.lon]), {
-        color: TRACE_COLOR, weight: 3, opacity: .7, dashArray: '6 6',
+    const replayPts = v.pts.map(p => [p.lat, p.lon]);
+    replayCasing = L.polyline(replayPts, { color: TRACE_CASING, weight: 8, opacity: .8, interactive: false }).addTo(map);
+    replayLine = L.polyline(replayPts, {
+        color: TRACE_COLOR, weight: 5, opacity: .8, dashArray: '6 6',
         interactive: false, className: 'gps-replay-path',
     }).addTo(map);
     replayVolId = v.id;

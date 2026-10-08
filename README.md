@@ -286,6 +286,7 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 
 ## Journal des versions
 <!-- debut journal -->
+- **2026-10-08** — CARTE : route en magenta #E6007E plein 4,5px + trace GPS blanche 5px sur liseré #1E293B 8px (choix pilote 07-08/10, validés visuellement…
 - **2026-10-08** — DOC : README et notices FR/EN remis à jour (retour pilote 08/10) — README : ligne version (carte OACI + étiquettes SIV + réserve 30 min),…
 - **2026-10-08** — SEO : retrait des liens http://papabear56.free.fr du README (retour pilote) — seule l'adresse HTTPS pages-perso est publiée (accueil +…
 - **2026-10-08** — SEO/Search Console (2ᵉ retour : « autre page avec balise canonique correcte ») : statut INFORMATIF — les doublons (hébergement double hôte…
@@ -300,7 +301,7 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 - **2026-10-07** — AIRAC: fréquences eAIP + sup AIP (2026-10-07)
 - **2026-10-06** — SÉCURITÉ/CONFORMITÉ SERA (doc SIA « SERA et suppléments nationaux » v2.3 du 17/01/2026, 319 p. — audit complet) : seuil 8 km au FL100,…
 - **2026-10-06** — AIRAC: fréquences eAIP + sup AIP (2026-10-06)
-- **2026-10-05** — Réserve vol local 20→30 min (retour pilote 05/10, texte consolidé arrêté 24/07/1991 en vigueur 01/10/2026) : le §5.6.4 impose 30 min de…
+
 
 
 
@@ -331,7 +332,7 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 
 
 <!-- fin journal -->
-<!-- docs:lastSha=89f777cc516eb7c4218185912315ff8854037898 -->
+<!-- docs:lastSha=80702cc4501d2ac8307dd9cc2b9a3415f7fb9263 -->
 
 
 
