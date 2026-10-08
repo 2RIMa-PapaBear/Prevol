@@ -741,7 +741,7 @@ export function setLanguage(l) {
         'btn-add-favorite': tr.btnAddFavorite,
         'lbl-favoris-title': tr.favorisTitle, 'footer-warning': tr.footerWarning,
         'leg-clr': tr.legClr, 'leg-few': tr.legFew, 'leg-sct': tr.legSct, 'leg-bkn': tr.legBkn, 'leg-ovc': tr.legOvc, 'leg-vv': tr.legVv,
-        'ui-title': tr.uiTitle, 'lbl-notice': tr.noticeBtn,
+        'ui-title': tr.uiTitle, 'ui-subtitle': tr.uiSubtitle, 'lbl-notice': tr.noticeBtn,
         'seg-local': tr.flightModeLocal, 'seg-nav': tr.flightModeNav,
         'search-history-title': tr.searchRecentTitle, 'history-title-text': tr.historyTitle,
         'lbl-alternates': tr.alternatesTitle, 'lbl-regional-map': tr.regionalMapTitle,

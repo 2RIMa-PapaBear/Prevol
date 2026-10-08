@@ -8,6 +8,7 @@ import { _distToSegmentNm } from './alternates.js';
 let _routeLayer = null;
 let _routeMarkers = [];
 let _waypointMarkers = [];
+let _routeChevrons = [];        // chevrons de sens de vol (retour pilote 08/10)
 let _lastFitKey = null;
 let _wpActionsBound = false;   // handlers popupopen des waypoints de route
 
@@ -103,6 +104,46 @@ export async function showRouteWeather(map, fromIcao, toIcao, opts = {}) {
         weight: 4.5,
         opacity: 1,
     }).addTo(map);
+
+    // Chevrons de SENS DE VOL (retour pilote 08/10) : un chevron tous les
+    // 10 NM le long de chaque tronçon, orienté selon la direction ÉCRAN du
+    // tronçon (Web Mercator conforme : l'angle entre deux points fixes est
+    // stable au zoom). JAMAIS posé à moins de 2,5 NM d'un point de repère
+    // du plan (départ, waypoints, arrivée — « il ne doit jamais être
+    // au-dessus d'un point de repère du plan de vol »). Tronçons plus
+    // courts que l'espacement : aucun chevron (le sens reste lisible aux
+    // étiquettes de tronçons).
+    const _toRad = Math.PI / 180;
+    const CHEV_SPACING_NM = 10, CHEV_EXCL_NM = 2.5;
+    const distNm = (lat1, lon1, lat2, lon2) => Math.hypot(
+        (lat2 - lat1) * 60,
+        (lon2 - lon1) * 60 * Math.cos((lat1 + lat2) / 2 * _toRad),
+    );
+    _routeChevrons = [];
+    for (let i = 0; i + 1 < routePoints.length; i++) {
+        const a = routePoints[i], b = routePoints[i + 1];
+        const lenNm = distNm(a[0], a[1], b[0], b[1]);
+        if (lenNm < CHEV_SPACING_NM + CHEV_EXCL_NM) continue;
+        const pa = map.latLngToLayerPoint([a[0], a[1]]);
+        const pb = map.latLngToLayerPoint([b[0], b[1]]);
+        const deg = Math.atan2(pb.y - pa.y, pb.x - pa.x) * 180 / Math.PI;
+        for (let d = CHEV_SPACING_NM; d <= lenNm - CHEV_EXCL_NM; d += CHEV_SPACING_NM) {
+            const f = d / lenNm;
+            const clat = a[0] + (b[0] - a[0]) * f;
+            const clon = a[1] + (b[1] - a[1]) * f;
+            if (routePoints.some(w => distNm(clat, clon, w[0], w[1]) < CHEV_EXCL_NM)) continue;
+            _routeChevrons.push(L.marker([clat, clon], {
+                icon: L.divIcon({
+                    className: 'route-chev-pin',
+                    iconSize: [0, 0],
+                    html: `<svg class="route-chev" style="transform: rotate(${deg.toFixed(1)}deg);" width="14" height="10" viewBox="0 0 14 10"><path d="M3 1.2 L11 5 L3 8.8" fill="none" stroke="#E6007E" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+                }),
+                interactive: false,
+                keyboard: false,
+                zIndexOffset: -400,
+            }).addTo(map));
+        }
+    }
 
     // Aller-retour (départ = arrivée, retour pilote 25/09) : l'arrivée se
     // dessine en ANNEAU autour du départ, étiquette à gauche — les deux
@@ -448,6 +489,8 @@ function _clearRoute(map) {
         map.removeLayer(_routeLayer);
         _routeLayer = null;
     }
+    _routeChevrons.forEach(m => map.removeLayer(m));
+    _routeChevrons = [];
     _routeMarkers.forEach(m => map.removeLayer(m));
     _routeMarkers = [];
     _waypointMarkers.forEach(m => map.removeLayer(m));

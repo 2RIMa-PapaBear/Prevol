@@ -154,6 +154,7 @@ export const I18N = {
 
         // --- Interface statique (index.html → setLanguage) ---
         uiTitle: "Prévol",
+        uiSubtitle: "Briefing VFR complet<br><span class='sub-l2'>de la météo au dossier de vol</span>",
         noticeBtn: "Notice",
         noticeBtnTitle: "Ouvrir la notice complète",
         flightModeTitle: "Basculer entre vol local et navigation",
@@ -309,6 +310,7 @@ export const I18N = {
 
         // --- Interface statique (index.html → setLanguage) ---
         uiTitle: "Prévol",
+        uiSubtitle: "Complete VFR briefing<br><span class='sub-l2'>from weather to flight file</span>",
         noticeBtn: "Manual",
         noticeBtnTitle: "Open the full manual",
         flightModeTitle: "Switch between local flight and navigation",
