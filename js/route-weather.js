@@ -92,14 +92,16 @@ export async function showRouteWeather(map, fromIcao, toIcao, opts = {}) {
     }
     if (routePoints.length < 2) { _clearRoute(map); return; }
 
-    // Polyline principale (A→B ou multi-points) — même bleu que la ligne
-    // d'altitude de croisière du profil d'élévation (#38BDF8), cohérence
-    // visuelle route ↔ profil.
+    // Polyline principale (A→B ou multi-points) — magenta plein (pilote
+    // 07/10, validé sur les 5 fonds) : l'ancien bleu #38BDF8 se noyait
+    // sur les fonds clairs (IGN Plan, OSM, OpenTopoMap) ET se confondait
+    // avec les CTR/TMA #3B82F6 ; le magenta n'est porté par aucune couche
+    // (zones R/P/D rouges, ATZ/D ambre, waypoints ambre). Le profil
+    // d'élévation reste bleu #38BDF8 (fond sombre, pas de confusion).
     _routeLayer = L.polyline(routePoints.map(p => [p[0], p[1]]), {
-        color: '#38BDF8',
-        weight: 3,
-        opacity: 0.8,
-        dashArray: '8, 6',
+        color: '#E6007E',
+        weight: 4.5,
+        opacity: 1,
     }).addTo(map);
 
     // Aller-retour (départ = arrivée, retour pilote 25/09) : l'arrivée se
