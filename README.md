@@ -6,7 +6,7 @@ dans une PWA installable qui fonctionne aussi hors ligne.
 
 🌐 **Application en ligne :** <https://papabear56.pages-perso.free.fr/> (HTTPS — PWA installable, suivi GPS actif)
 
-📦 **Version actuelle : 3.1** — fiabilité décisionnelle (vents de croisière isobariques à l'heure de vol, minima SERA.5005, crépuscules civils, réserve carburant réglementaire — 30 min en vol local, POH Robin, zones ASFC converties avec le relief, filtre géographique SIGMET…), **carte régionale « carte OACI »** (bandes intérieures des espaces contrôlés, croix XXX des zones P, hachures R/D, étiquettes d'aérodromes code·nom·altitude·fréquence Tour, symboles radionav) et **étiquettes SIV** sur les limites des secteurs — journal complet en bas de page.
+📦 **Version actuelle : 3.1** — fiabilité décisionnelle (vents de croisière isobariques à l'heure de vol, minima SERA.5005, crépuscules civils, réserve carburant réglementaire — 30 min en vol local, zones ASFC converties avec le relief, filtre géographique SIGMET…), **carte régionale « carte type OACI »** et **étiquettes SIV** sur les limites des secteurs — journal complet en bas de page.
 
 ## Captures d'écran
 
