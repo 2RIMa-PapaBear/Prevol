@@ -25,7 +25,7 @@
 <meta name="twitter:image" content="https://papabear56.pages-perso.free.fr/og-image.png">
 <link rel="icon" href="favicon.ico" type="image/x-icon">
 <link rel="stylesheet" href="css/fonts.css?v=1.0">
-<link rel="stylesheet" href="css/chart.css?v=1.371">
+<link rel="stylesheet" href="css/chart.css?v=1.372">
 
 
 </head>
@@ -59,18 +59,10 @@
     </div>
 
     <div class="acc-shots">
-        <figure class="acc-shot" style="margin:0;">
-            <div class="acc-shot-bar"><i></i><i></i><i></i><span>carte régionale · LFRV → LFOO</span></div>
-            <img src="assets/accueil/carte.jpg" alt="Carte régionale : route, pastilles VFR et espaces aériens">
-        </figure>
-        <div class="acc-col">
+        <div class="acc-row acc-row--hero">
             <figure class="acc-shot" style="margin:0;">
-                <div class="acc-shot-bar"><i></i><i></i><i></i><span>calcul de navigation</span></div>
-                <img src="assets/accueil/plan.jpg" alt="Calcul de navigation : devis carburant et minima VFR">
-            </figure>
-            <figure class="acc-shot" style="margin:0;">
-                <div class="acc-shot-bar"><i></i><i></i><i></i><span>dossier de vol</span></div>
-                <img src="assets/accueil/dossier.jpg" alt="Dossier de vol : tuiles météo, NOTAM, VAC, carburant">
+                <div class="acc-shot-bar"><i></i><i></i><i></i><span>carte régionale · LFRS → LFRZ → LFRH → LFRV</span></div>
+                <img src="assets/accueil/carte-regionale.jpg" alt="Carte régionale : nav multi-étapes, étiquettes SIV, espaces aériens et pastilles VFR" decoding="async">
             </figure>
         </div>
     </div>
@@ -122,9 +114,32 @@
         </div>
     </div>
 
-    <figure class="acc-band">
-        <img src="assets/accueil/golfe.jpg" alt="Vue aérienne du Golfe du Morbihan" loading="lazy" decoding="async">
-    </figure>
+    <div class="acc-shots">
+        <div class="acc-row acc-row--trio">
+            <figure class="acc-shot" style="margin:0;">
+                <div class="acc-shot-bar"><i></i><i></i><i></i><span>calcul de navigation · 4 étapes</span></div>
+                <img src="assets/accueil/calcul-navigation.png" alt="Calcul de navigation multi-étapes : tronçons, caps, temps" loading="lazy" decoding="async">
+            </figure>
+            <figure class="acc-shot" style="margin:0;">
+                <div class="acc-shot-bar"><i></i><i></i><i></i><span>centrage &amp; centrogramme</span></div>
+                <img src="assets/accueil/centrage.png" alt="Masse et centrage : centrogramme avec enveloppe" loading="lazy" decoding="async">
+            </figure>
+            <figure class="acc-shot" style="margin:0;">
+                <div class="acc-shot-bar"><i></i><i></i><i></i><span>log de nav · avant impression</span></div>
+                <img src="assets/accueil/avant-impression.png" alt="Log de navigation prêt à imprimer" loading="lazy" decoding="async">
+            </figure>
+        </div>
+        <div class="acc-row acc-row--duo">
+            <figure class="acc-shot" style="margin:0;">
+                <div class="acc-shot-bar"><i></i><i></i><i></i><span>dossier de vol · météo · NOTAM · VAC · carburant</span></div>
+                <img src="assets/accueil/dossier-de-vol.png" alt="Dossier de vol : tuiles météo, NOTAM, VAC, carburant" loading="lazy" decoding="async">
+            </figure>
+            <figure class="acc-shot" style="margin:0;">
+                <div class="acc-shot-bar"><i></i><i></i><i></i><span>dossier NOTAM (SOFIA)</span></div>
+                <img src="assets/accueil/dossier-notam.png" alt="Dossier NOTAM officiel SOFIA filtré VFR" loading="lazy" decoding="async">
+            </figure>
+        </div>
+    </div>
 
     <h2 class="acc-h2">Trois étapes, un dossier prêt</h2>
     <p class="acc-h2sub">De l'idée du vol au PDF dans la poche.</p>
@@ -182,6 +197,35 @@
         a.href = 'ma' + 'ilto:' + addr;
         a.textContent = addr;
     });
+</script>
+<script>
+/* Visionneuse : un clic sur une capture l’agrandit (clic ou Échap pour fermer). */
+(function () {
+    var lb = document.createElement('div');
+    lb.className = 'acc-lightbox';
+    lb.setAttribute('role', 'dialog');
+    lb.setAttribute('aria-modal', 'true');
+    lb.setAttribute('aria-label', 'Capture agrandie');
+    var st = document.createElement('style');
+    st.textContent = '.acc-lightbox{position:fixed;inset:0;z-index:2000;display:none;align-items:center;justify-content:center;padding:24px;background:rgba(15,23,42,.82);cursor:zoom-out}.acc-lightbox.on{display:flex}.acc-lightbox img{max-width:94vw;max-height:90vh;border:1px solid rgba(255,255,255,.55);box-shadow:0 18px 60px rgba(0,0,0,.55)}';
+    document.head.appendChild(st);
+    var img = document.createElement('img');
+    img.alt = '';
+    lb.appendChild(img);
+    document.body.appendChild(lb);
+    lb.addEventListener('click', function () { lb.classList.remove('on'); });
+    document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape') lb.classList.remove('on');
+    });
+    document.addEventListener('click', function (e) {
+        var shot = e.target.closest && e.target.closest('.acc-shot img');
+        if (!shot) return;
+        e.preventDefault();
+        img.src = shot.currentSrc || shot.src;
+        img.alt = shot.alt || '';
+        lb.classList.add('on');
+    });
+})();
 </script>
 </body>
 </html>
