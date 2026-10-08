@@ -286,6 +286,7 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 
 ## Journal des versions
 <!-- debut journal -->
+- **2026-10-08** — ACCUEIL (retours pilote 08/10) : nouvelle vitrine à partir des 6 captures fournies — carte régionale en HÉROS pleine largeur (recadrée 1.9,…
 - **2026-10-08** — FIX Partager (permalink) : import escapeHtml manquant — la déduplication de l'audit 26-27/09 avait supprimé la copie locale sans ajouter…
 - **2026-10-08** — Update README.md
 - **2026-10-08** — AIRAC: fréquences eAIP + sup AIP (2026-10-08)
@@ -300,7 +301,7 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 - **2026-10-07** — CARTE/ÉTIQUETTES SIV+TMA : HALO SUPPRIMÉ sous le texte (retour pilote 07/10 soir) — text-shadow retiré des blocs .siv-lab/.tma-lab (deux…
 - **2026-10-07** — CARTE/ÉTIQUETTES SIV+TMA : ARRIÈRE-PLAN SUPPRIMÉ (retour pilote 07/10) — blocs SIV/TMA transparents (bordure 1 px conservée, les deux…
 - **2026-10-07** — CARTE/ÉTIQUETTES TMA (retour pilote 07/10 soir) : « [D] TMA RENNES » + ligne 2 CENTRÉE « FL055 - FL065 » (altitude la plus basse en…
-- **2026-10-07** — CARTE/ÉTIQUETTES SIV (retours pilote 07/10, 4 rondes) : tronçon porteur = le plus long PROCHE DE LA VUE (parties visibles clippées au cadre…
+
 
 
 
@@ -335,7 +336,7 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 
 
 <!-- fin journal -->
-<!-- docs:lastSha=e7ff24489701248ab7b960f09a1ae62c7dd1a082 -->
+<!-- docs:lastSha=994aafad83ad9a9cfd2649c886e63dc106dc366e -->
 
 
 
