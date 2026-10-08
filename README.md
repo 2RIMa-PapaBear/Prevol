@@ -136,10 +136,9 @@ dans une PWA installable qui fonctionne aussi hors ligne.
   <https://papabear56.pages-perso.free.fr/> (service worker actif,
   installation mobile / bureau, shell hors ligne, **suivi GPS** —
   géolocalisation exigée par les navigateurs en contexte sécurisé).
-- L'adresse historique <http://papabear56.free.fr/> (HTTP seul) sert les
-  mêmes fichiers : l'application y fonctionne comme un site classique
-  (cache navigateur IndexedDB, versions rafraîchies au rechargement), le
-  suivi GPS y est grisé.
+  C'est la seule adresse publiée : l'ancienne forme `http://…free.fr`
+  (HTTP seul, même espace Free) n'est plus reliée — Search Console
+  consolide ses éventuels crawls vers la canonique HTTPS.
 - Le miroir GitHub Pages (metar-taf-pwa) a été retiré le 09/09/2026 —
   l'adresse HTTPS officielle est celle de Free ci-dessus.
 - **Interface française / anglaise**, thème sombre / clair.
@@ -231,9 +230,9 @@ npm run deploy:test -- --dry-run     # montre le delta sans rien envoyer
 npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disparus
 ```
 
-- **URL** : <https://papabear56.pages-perso.free.fr/test/> (et
-  <http://papabear56.free.fr/test/>) — version affichée `vtest.<horodatage>`
-  au footer, manifeste suffixé « — TEST » (icône distincte si installée).
+- **URL** : <https://papabear56.pages-perso.free.fr/test/> — version
+  affichée `vtest.<horodatage>` au footer, manifeste suffixé « — TEST »
+  (icône distincte si installée).
 - Publie le **working dir, modifications non commitées incluses** (c'est tout
   son but) ; identifiants de `deploy.config.json`, comme `npm run cells`.
 - `data/airspaces/cells/` (257 Mo) et `data/vac-sia/` (123 Mo) ne sont **pas**
@@ -276,6 +275,7 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 
 ## Journal des versions
 <!-- debut journal -->
+- **2026-10-08** — SEO : retrait des liens http://papabear56.free.fr du README (retour pilote) — seule l'adresse HTTPS pages-perso est publiée (accueil +…
 - **2026-10-08** — SEO/Search Console (2ᵉ retour : « autre page avec balise canonique correcte ») : statut INFORMATIF — les doublons (hébergement double hôte…
 - **2026-10-08** — SEO/Search Console (retour pilote : pages « exclues par noindex ») : le noindex historique de mentions-legales/confidentialité avait déjà…
 - **2026-10-07** — CARTE/ÉTIQUETTES TMA : SUPPRIMÉES de la carte sur demande pilote (07/10 soir) et mises DE CÔTÉ — moteur complet conservé derrière le…
@@ -290,7 +290,7 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 - **2026-10-06** — AIRAC: fréquences eAIP + sup AIP (2026-10-06)
 - **2026-10-05** — Réserve vol local 20→30 min (retour pilote 05/10, texte consolidé arrêté 24/07/1991 en vigueur 01/10/2026) : le §5.6.4 impose 30 min de…
 - **2026-10-05** — SÉCURITÉ : XSS dossier NOTAM — échappement des textes SAISIS au rendu (CodeQL js/xss-through-dom, dernière alerte ouverte) — le chemin…
-- **2026-10-05** — Bump the actions group with 2 updates (#1)
+
 
 
 
@@ -319,7 +319,7 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 
 
 <!-- fin journal -->
-<!-- docs:lastSha=ec9fbdd680fd641ba0309348ed288056e490ada5 -->
+<!-- docs:lastSha=897c264816f149405acf3f227d0d2f014be35d24 -->
 
 
 
