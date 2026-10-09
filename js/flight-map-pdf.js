@@ -49,7 +49,7 @@ const INK = [17, 24, 39];
 const MUTED = [100, 116, 139];
 const SUB_INK = [51, 65, 85];        // #334155 — bornes des zones : lisibles sur relief
 const LINE = [148, 163, 184];
-const ROUTE = [3, 105, 161];        // #0369A1 — la route domine les zones
+const ROUTE = [230, 0, 126];        // #E6007E — IDENTIQUE à la carte régionale (pilote 07/10, harmonisation PDF 08/10)
 const AMBER = [180, 83, 9];         // #B45309 — waypoints / dégagement
 const PAPER = [253, 252, 248];      // fond blanc cassé (repli sans tuiles)
 const MIL_RED = [224, 48, 32];      // #E03020 = OACI_STYLES.militaire — étiquettes terrain militaire (pilote 30/09)
@@ -519,9 +519,17 @@ export function drawFlightMapPage(doc, d) {
         labelCands.push({ cx, cy, zone, area: (maxX - minX) * (maxY - minY) });
     }
 
-    // ---- Route : liseré blanc PUIS trait plein — domine le fond relief.
+    // ---- Route : liseré blanc PUIS trait plein magenta — IDENTIQUE à la
+    // carte régionale (couleur + chevrons de sens de vol, retour pilote
+    // 08/10). Chevrons : un tous les 10 NM par tronçon, jamais à moins de
+    // 2,5 NM d'un point du plan (même règle que js/route-weather.js) ;
+    // l'angle se calcule dans l'espace page (Mercator conforme).
     const rp = (d.route || []).filter((p) => Number.isFinite(p.lat) && Number.isFinite(p.lon));
     const rPts = rp.map((p) => xy(p.lat, p.lon));
+    const _distNm = (a, b) => {
+        const toRad = Math.PI / 180;
+        return Math.hypot((b.lat - a.lat) * 60, (b.lon - a.lon) * 60 * Math.cos((a.lat + b.lat) / 2 * toRad));
+    };
     if (rPts.length >= 2) {
         doc.setLineJoin('round');
         doc.setLineCap('round');
@@ -533,6 +541,28 @@ export function drawFlightMapPage(doc, d) {
                 seg.push([rPts[i][0] - rPts[i - 1][0], rPts[i][1] - rPts[i - 1][1]]);
             }
             doc.lines(seg, rPts[0][0], rPts[0][1], [1, 1], 'S', false);
+        }
+        // Chevrons de sens de vol (identiques à l'écran).
+        const CHEV_SPACING_NM = 10, CHEV_EXCL_NM = 2.5;
+        for (let i = 0; i + 1 < rp.length; i++) {
+            const a = rp[i], b = rp[i + 1];
+            const lenNm = _distNm(a, b);
+            if (lenNm < CHEV_SPACING_NM + CHEV_EXCL_NM) continue;
+            const ang = Math.atan2(rPts[i + 1][1] - rPts[i][1], rPts[i + 1][0] - rPts[i][0]);
+            const ux = Math.cos(ang), uy = Math.sin(ang);       // direction de vol
+            const nx = -uy, ny = ux;                             // normale
+            for (let s = CHEV_SPACING_NM; s <= lenNm - CHEV_EXCL_NM; s += CHEV_SPACING_NM) {
+                const f = s / lenNm;
+                const clat = a.lat + (b.lat - a.lat) * f, clon = a.lon + (b.lon - a.lon) * f;
+                if (rp.some((w) => _distNm({ lat: clat, lon: clon }, w) < CHEV_EXCL_NM)) continue;
+                const [cx, cy] = xy(clat, clon);
+                doc.setDrawColor(...ROUTE);
+                doc.setLineWidth(1.1);
+                doc.lines([
+                    [(-3.4 * ux + 2.0 * nx) - (-0.6 * ux), (-3.4 * uy + 2.0 * ny) - (-0.6 * uy)],
+                    [(-3.4 * ux - 2.0 * nx) - (-0.6 * ux), (-3.4 * uy - 2.0 * ny) - (-0.6 * uy)],
+                ], cx - 0.6 * ux, cy - 0.6 * uy, [1, 1], 'S', false);
+            }
         }
     }
 
@@ -826,7 +856,7 @@ export function drawFlightMapPage(doc, d) {
     doc.setFontSize(7);
     doc.text(
         `${isFr ? 'Échelle' : 'Scale'} 1:${denom.toLocaleString('fr-FR').replace(/\u202f|\u00a0/g, ' ')}`
-            + (hasTiles ? ` · ${isFr ? 'fond' : 'base'} OpenTopoMap` : ''),
+            + (hasTiles ? ` · ${isFr ? 'fond' : 'base'} ${d.tiles.label || 'OpenTopoMap'}` : ''),
         rx, M + 14, { align: 'right' });
     doc.text(String(d.generatedLabel || ''), rx, M + 26, { align: 'right' });
 
