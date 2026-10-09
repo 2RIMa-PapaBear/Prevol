@@ -765,15 +765,35 @@ document.addEventListener('DOMContentLoaded', async function () {
     // AUTO-RESIZE du champ message (15/09) : hauteur minimale par défaut
     // (une ligne), s'agrandit au fil du message — plus de zone vide de
     // 120 px pour un METAR court. Le conteneur suit (grid stack).
+    // Pilote 09/10 : la fenêtre s'ajuste au CONTENU UTILE — les lignes
+    // vides en tête/queue (collage rembourré : un METAR d'une ligne
+    // mesurait 1976 px) ne comptent plus, et la hauteur est plafonnée au
+    // max-height CSS du conteneur (280 px — au-delà, défilement interne).
     const _tafInput = document.getElementById('tafInput');
     const _editorContainer = document.querySelector('.editor-container');
     function _autoResizeEditor() {
         if (!_tafInput || !_editorContainer) return;
+        // MESURE HORS ÉTIREMENT : le champ est un item de grille empilé avec
+        // le fond surligné (#highlights) — sa hauteur auto est tirée par la
+        // plus grande des deux couches (l'ancien contenu du fond figeait la
+        // mesure : 280 px pour un message vide). align-self:start pendant
+        // la lecture de scrollHeight → hauteur intrinsèque du champ SEUL.
         _tafInput.style.height = 'auto';
-        const h = Math.max(40, _tafInput.scrollHeight + 4);
+        _tafInput.style.alignSelf = 'start';
+        _editorContainer.style.height = 'auto';
+        const cs = getComputedStyle(_tafInput);
+        const lhPx = parseFloat(cs.lineHeight) || 22.4;   // 14 px × 1.6
+        const cap = parseFloat(getComputedStyle(_editorContainer).maxHeight) || 280;
+        // Lignes vides en tête/queue (collage rembourré — pilote 09/10 : un
+        // METAR d'une ligne mesurait 1976 px) : elles ne gonflent pas la
+        // fenêtre. Plancher 48 px = une ligne (22,4) + padding (24).
+        const vides = ((_tafInput.value.match(/^\s+|\s+$/g) || []).join('').match(/\n/g) || []).length;
+        const h = Math.min(cap, Math.max(48, _tafInput.scrollHeight + 4 - vides * lhPx));
+        _tafInput.style.alignSelf = '';
         _tafInput.style.height = h + 'px';
         _editorContainer.style.height = h + 'px';
     }
+    _tafInput.setAttribute('rows', '1');   // intrinsèque compact à vide (mesure auto)
     _tafInput.addEventListener('input', _autoResizeEditor);
     // Resize initial + après chaque chargement de message (le champ est
     // rempli par telechargerMessage, pas seulement par saisie manuelle).
