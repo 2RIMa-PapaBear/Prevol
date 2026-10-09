@@ -31,6 +31,18 @@ const ROW_LFMK = ROW_208
     .replace('Création de 10 zones réglementées temporaires (ZRT) pour l&rsquo;exercice BACCARAT 2026.',
         'Création de trois Zones Réglementées Temporaires (ZRT) pour une manifestation aérienne à Carcassonne – Salvaza (LFMK)');
 
+// Sup 206/2026 telle que la page du 16/09 la mélait : l'OBJET cite des
+// dates ISO (« du 2026-09-10 au 2026-09-17 ») AVANT la validité réelle
+// « Valide du 2026-09-24 au 2026-10-17 » — l'ancien parseur prenait le
+// premier « au » libre de la ligne et lisait une fin 09-17 AVANT le
+// début 09-24 (Sup invisible à jamais dans le filtre « en vigueur »).
+const ROW_TRAP = ROW_208
+    .replace('208/2026', '206/2026')
+    .replace('15082869', '15082865')
+    .replace(/Valide du [^<]*/, 'Valide du 2026-09-24 au 2026-10-17')
+    .replace('Création de 10 zones réglementées temporaires (ZRT) pour l&rsquo;exercice BACCARAT 2026.',
+        'manifestation aérienne du 2026-09-10 au 2026-09-17 à Carcassonne – Salvaza (LFMK), reprise du 24 septembre');
+
 test('parseSupRows : numéro, objet nettoyé, validité, tags cochés, PDF', () => {
     const items = parseSupRows(ROW_208 + ROW_LFMK);
     equal(items.length, 2);
@@ -57,6 +69,21 @@ test('supActiveOn : bornes incluses, champs absents tolérés', () => {
     equal(supActiveOn(s, '2026-09-21'), false);
     equal(supActiveOn(s, '2026-09-09'), false);
     equal(supActiveOn({ start: null, end: null }, '2026-01-01'), true, 'sans bornes = toujours');
+});
+
+test('parseSupRows : dates ISO citées dans l OBJET ne volent plus la fin (206/2026, 16/09)', () => {
+    const items = parseSupRows(ROW_TRAP);
+    equal(items.length, 1);
+    const a = items[0];
+    equal(a.start, '2026-09-24', 'début pris sur l ancre « Valide du »');
+    equal(a.end, '2026-10-17', 'fin prise DANS la phrase de validité — pas le premier « au » libre');
+});
+
+test('supActiveOn : bornes inversées → Sup JAMAIS masquée (blindage 206/2026)', () => {
+    const inverse = { start: '2026-09-24', end: '2026-09-17' };
+    equal(supActiveOn(inverse, '2026-09-18'), true, 'jour entre les bornes inversées');
+    equal(supActiveOn(inverse, '2026-12-31'), true, 'après : visible aussi — ZRT vue trop longtemps < ZRT oubliée');
+    equal(supActiveOn(inverse, '2026-01-01'), true, 'avant : visible aussi');
 });
 
 test('supMatches : ICAO du plan cités dans l objet (mise en avant « votre vol »)', () => {
