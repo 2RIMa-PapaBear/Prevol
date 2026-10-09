@@ -49,9 +49,17 @@ export function parseSupRows(html) {
             .trim();
         const num = (txt.match(/\b(\d{2,4})\/(\d{4})\b/) || [])[0] || '';
         if (!num) continue;
-        // Validité : « Valide du YYYY-MM-DD au YYYY-MM-DD ».
-        const start = (txt.match(/Valide du (\d{4}-\d{2}-\d{2})/) || [])[1] || null;
-        const end = (txt.match(/au (\d{4}-\d{2}-\d{2})/) || [])[1] || null;
+        // Validité : « Valide du YYYY-MM-DD au YYYY-MM-DD » — les deux dates
+        // sont prises DANS LA MÊME phrase (ancre « Valide du »), jamais le
+        // premier « au » libre de la ligne : l'OBJET d'une Sup peut citer
+        // une date ISO (phase d'exercice, remplacement d'une Sup antérieure)
+        // qui volait la place de la fin — Sup 206/2026 du 16/09 : fin lue
+        // « 2026-09-17 » (cité dans l'objet) pour un début 2026-09-24 →
+        // bornes inversées, Sup invisible à jamais dans le filtre « en
+        // vigueur ». supActiveOn blinde le résiduel côté app.
+        const validite = txt.match(/Valide du (\d{4}-\d{2}-\d{2})(?:\D{0,10}au (\d{4}-\d{2}-\d{2}))?/) || [];
+        const start = validite[1] || null;
+        const end = validite[2] || null;
         // Objet : tout ce qui suit le numéro, jusqu'à « Valide du ».
         const subject = (txt.replace(num, '').split(/Valide du /)[0] || '').replace(/^[\s:–-]+/, '').trim();
         // Tags : cochés = présence de « checked » dans la rangée ; les libellés

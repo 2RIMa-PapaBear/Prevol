@@ -79,9 +79,14 @@ export async function loadSupSia() {
     }
 }
 
-/** La Sup est-elle en vigueur à la date donnée (bornes incluses) ? */
+/** La Sup est-elle en vigueur à la date donnée (bornes incluses) ?
+ *  Bornes INVERSÉES (donnée SIA ambiguë ou phrase piégée — 206/2026) :
+ *  on ne masque JAMAIS une Sup sur cette anomalie — une ZRT affichée
+ *  trop longtemps vaut mieux qu'une zone temporaire oubliée du briefing. */
 export function supActiveOn(sup, dayIso) {
-    return (!sup.start || sup.start <= dayIso) && (!sup.end || sup.end >= dayIso);
+    const s = sup.start || null, e = sup.end || null;
+    if (s && e && s > e) return true;
+    return (!s || s <= dayIso) && (!e || e >= dayIso);
 }
 
 /** Terrains du plan cités dans l'objet d'une Sup (LFxx en clair). */

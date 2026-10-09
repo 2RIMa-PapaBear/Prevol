@@ -286,6 +286,7 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 
 ## Journal des versions
 <!-- debut journal -->
+- **2026-10-09** — SUP AIP : parseur SIA — dates de validité prises dans la phrase ancrée « Valide du » (une date ISO citée dans l OBJET volait la fin : 206/2026 finie avant d avoir commencé) + supActiveOn blindé : bornes inversées = Sup jamais masquée
 - **2026-10-08** — ACCUEIL+APP (retours pilote 08/10) : grille de fonctions complétée à 9 cartes (3×3 — ajout Obstacles & radiophares, Fiches terrain & cartes…
 - **2026-10-08** — ACCUEIL : retrait de la ligne de crédits « Photos d'illustration : Wikimedia Commons… » (retour pilote — la photo golfe a été retirée de la…
 - **2026-10-08** — ACCUEIL (retours pilote 08/10) : nouvelle vitrine à partir des 6 captures fournies — carte régionale en HÉROS pleine largeur (recadrée 1.9,…
@@ -338,7 +339,7 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 
 
 <!-- fin journal -->
-<!-- docs:lastSha=e99fbb0ba224efa958e662e39346d56fda229562 -->
+<!-- docs:lastSha=0fa372f8c1d8b230be84798a3b7e4b60109bd674 -->
 
 
 
