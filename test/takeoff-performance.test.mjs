@@ -20,9 +20,9 @@ describe('correctedTakeoffDistance — MÉTHODE RÉFÉRENCE', () => {
         assert.equal(c.paFactor, 1);
         assert.equal(c.tempFactor, 1);
         assert.equal(c.surfaceFactor, 1);
-        // C172 par défaut : groundRoll 830, fiftyFt 1400
-        assert.equal(c.groundRoll, 830);
-        assert.equal(c.fiftyFt, 1400);
+        // DR400/120 par défaut (flotte vierge, 12/10) : 935 / 2 083 ft
+        assert.equal(c.groundRoll, 935);
+        assert.equal(c.fiftyFt, 2083);
     });
 
     test('Zp 2000 ft ISA : ×1,15² (facteur référence par 1000 ft Zp)', () => {
@@ -30,7 +30,7 @@ describe('correctedTakeoffDistance — MÉTHODE RÉFÉRENCE', () => {
         assert.ok(Math.abs(c.paFactor - 1.3225) < 0.01, `paFactor ${c.paFactor}`);
         assert.equal(c.tempFactor, 1);   // ISA → pas de correction T°
         // distance totale ×1,3225 (arrondi pt près par Math.round sur 1.32249…)
-        assert.ok(Math.abs(c.fiftyFt - 1400 * 1.3225) <= 1, `fiftyFt ${c.fiftyFt} ≈ 1851`);
+        assert.ok(Math.abs(c.fiftyFt - 2083 * 1.3225) <= 1, `fiftyFt ${c.fiftyFt} ≈ 2755`);
     });
 
     test('T° +20 °C au-dessus d\'ISA : ×1,10² (par tranches de 10 °C)', () => {
@@ -44,7 +44,7 @@ describe('correctedTakeoffDistance — MÉTHODE RÉFÉRENCE', () => {
         const c = correctedTakeoffDistance(2000, isa2000 + 20, {});
         const attendu = 1.3225 * 1.21;
         assert.ok(Math.abs(c.factor - attendu) < 0.01, `factor ${c.factor} ≈ ${attendu}`);
-        assert.equal(c.fiftyFt, Math.round(1400 * attendu));
+        assert.equal(c.fiftyFt, Math.round(2083 * attendu));
     });
 
     test('REVÊTEMENT référence : herbe sèche ×1,20, mouillée ×1,30', () => {
@@ -172,7 +172,7 @@ describe('Pente — signe différencié décollage/atterrissage (fiche 6)', () =
     test('DÉCOLLAGE descendante 2 % : ×1,00 — plus de fausse pénalité', () => {
         const c = correctedTakeoffDistance(0, 15, { slopePct: -2 });
         assert.equal(c.slopeFactor, 1);
-        assert.equal(c.fiftyFt, 1400);
+        assert.equal(c.fiftyFt, 2083);
     });
     test('DÉCOLLAGE pente négligeable |≤0,05 %| : ×1,00 des deux côtés', () => {
         assert.equal(correctedTakeoffDistance(0, 15, { slopePct: 0.04 }).slopeFactor, 1);
@@ -199,8 +199,8 @@ describe('Vent — décollage (fiche 14)', () => {
     test('vent ARRIÈRE 10 kt : ×1,50 (règle +10 % par 2 kt)', () => {
         const c = correctedTakeoffDistance(0, 15, { headwindKt: -10 });
         assert.equal(c.windFactor, 1.5);
-        assert.equal(c.fiftyFt, 2100);   // 1400 × 1,5
-        assert.equal(c.groundRoll, Math.round(830 * 1.5));
+        assert.equal(c.fiftyFt, Math.round(2083 * 1.5));   // 2083 × 1,5
+        assert.equal(c.groundRoll, Math.round(935 * 1.5));
     });
     test('vent ARRIÈRE 2 kt : ×1,10 — palier minimal de la règle', () => {
         const c = correctedTakeoffDistance(0, 15, { headwindKt: -2 });
@@ -209,7 +209,7 @@ describe('Vent — décollage (fiche 14)', () => {
     test('vent DE FACE 15 kt : ×1,00 — PAS de crédit, marge conservée', () => {
         const c = correctedTakeoffDistance(0, 15, { headwindKt: 15 });
         assert.equal(c.windFactor, 1);
-        assert.equal(c.fiftyFt, 1400);
+        assert.equal(c.fiftyFt, 2083);
     });
     test('headwindKt absent ou null : ×1,00 (compatibilité appelants)', () => {
         assert.equal(correctedTakeoffDistance(0, 15, {}).windFactor, 1);
@@ -218,7 +218,7 @@ describe('Vent — décollage (fiche 14)', () => {
     test('vent arrière × pente montante se MULTIPLIENT (10 kt + 2 %)', () => {
         const c = correctedTakeoffDistance(0, 15, { headwindKt: -10, slopePct: 2 });
         const attendu = 1.5 * Math.pow(1.05, 2);
-        assert.ok(Math.abs(c.fiftyFt - 1400 * attendu) <= 1, `fiftyFt ${c.fiftyFt}`);
+        assert.ok(Math.abs(c.fiftyFt - 2083 * attendu) <= 1, `fiftyFt ${c.fiftyFt}`);
     });
 });
 

@@ -23,23 +23,22 @@
  * ================================================================ */
 
 import { DEFAULT_STATION_MAX_KG } from './wb-core.js';
+import { AIRCRAFT_DB } from './aircraft-database.js';
 
 const LS_FLEET = 'ac-fleet';
 const LS_ACTIVE = 'ac-active-id';
 
-// Avion de référence par défaut (C172 SP, niveau mer / ISA).
-const DEFAULT_C172 = {
-    name: 'Cessna 172 SP',
-    registration: '',
-    type: 'C172',
-    groundRoll: 830,
-    fiftyFt: 1400,
-    safetyMargin: 20,
-    cruiseSpeedKt: 110,   // vitesse de croisière TAS (planificateur de nav)
-    fuelBurnLph: 35,      // consommation horaire en croisière (L/h)
-    ldgRoll: 725,         // atterrissage POH : roulement (ft)
-    ldgFifty: 1400,       // atterrissage POH : franchissement 50 ft (ft)
-};
+// Avion par défaut à l'ouverture (flotte vierge, choix pilote 12/10) :
+// DR400/120 « Petit Prince », fiche complète POH gravée en base le même
+// jour (distances SL/ISA à 900 kg, centrage embarqué → le centrogramme
+// fonctionne dès le premier lancement). Copie profonde : la fiche de la
+// base ne doit JAMAIS être mutée via la flotte.
+const DEFAULT_AIRCRAFT = (() => {
+    const card = AIRCRAFT_DB.find(a => a.type === 'DR400-120');
+    const def = { registration: '', ...card };
+    if (def.wb) def.wb = structuredClone(def.wb);
+    return def;
+})();
 
 /**
  * Génère un identifiant unique simple.
@@ -62,7 +61,7 @@ export function getFleet() {
         if (oldRef && typeof oldRef.groundRoll === 'number') {
             const migrated = {
                 id: _uid(),
-                ...DEFAULT_C172,
+                ...DEFAULT_AIRCRAFT,
                 name: 'Mon avion',
                 groundRoll: oldRef.groundRoll,
                 fiftyFt: oldRef.fiftyFt,
@@ -74,10 +73,10 @@ export function getFleet() {
         }
     }
 
-    // Flotte vide → on crée l'avion par défaut (C172) pour ne jamais
-    // laisser le pilote sans référence.
+    // Flotte vide → on crée l'avion par défaut (DR400/120, fiche POH
+    // complète) pour ne jamais laisser le pilote sans référence.
     if (fleet.length === 0) {
-        const def = { id: _uid(), ...DEFAULT_C172 };
+        const def = { id: _uid(), ...structuredClone(DEFAULT_AIRCRAFT) };
         fleet = [def];
         _writeLs(LS_FLEET, fleet);
         _writeLs(LS_ACTIVE, def.id);
@@ -491,8 +490,8 @@ function _sanitize(data) {
         name: String(data.name || 'Avion').slice(0, 40),
         registration: String(data.registration || '').slice(0, 12).toUpperCase(),
         type: String(data.type || '').slice(0, 20),
-        groundRoll: isNaN(gr) || gr <= 0 ? DEFAULT_C172.groundRoll : gr,
-        fiftyFt: isNaN(ft) || ft <= 0 ? DEFAULT_C172.fiftyFt : ft,
+        groundRoll: isNaN(gr) || gr <= 0 ? DEFAULT_AIRCRAFT.groundRoll : gr,
+        fiftyFt: isNaN(ft) || ft <= 0 ? DEFAULT_AIRCRAFT.fiftyFt : ft,
         safetyMargin: isNaN(sm) ? 20 : Math.max(0, Math.min(50, sm)),
         cruiseSpeedKt: isNaN(cs) || cs <= 0 ? null : cs,
         fuelBurnLph: isNaN(fb) || fb <= 0 ? null : fb,
