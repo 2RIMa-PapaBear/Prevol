@@ -60,10 +60,130 @@ export const AIRCRAFT_DB = [
     // ≤ 160 ch / ≤ 1 000 kg → ancre 135 CDI ; ≥ 180 ch / ≥ 1 100 kg →
     // ancre AOPA /180. CAP 10, Rallye et ATL : POH non publiés en ligne,
     // PLANCHER conservateur = ancre 135 CDI en attendant les manuels.
+    // (12/10 : le DR400-120 puis le DR400-140B ont quitté ce régime
+    // d'ancre — POHs du pilote, fiches complètes ci-dessous.)
     // (« Robin ATR.72 » était un libellé erroné : R2120 = ATL, Avion Très
     // Léger 2 places école.)
-    { name: 'Robin DR400-120', type: 'DR400-120', groundRoll: 787, fiftyFt: 1444 },
-    { name: 'Robin DR400-140', type: 'DR400-140', groundRoll: 787, fiftyFt: 1444 },   // = POH 135 CDI
+    // Fiche COMPLÈTE du DR400/120 « Petit Prince » (12/10) — sourcée sur le
+    // manuel de vol fourni par le pilote : « Manuel de Vol DR 400/120 »
+    // (compilé Ed.1 27/01/1975 → Ed.6 Sept.80 Rev.8 Fév.89, Avions Pierre
+    // Robin, 92 p. SCAN sans couche texte : OCR RapidOCR + relecture des
+    // planches-tableaux) — Lycoming O-235-L2A 118 cv, hélice SENSENICH
+    // 72CK56-0-56 Ø 1,83 m (SEULE autorisée, limitation acoustique Ed.5
+    // 1980 : 2700 tr/min en utilisation normale), catégories N et U.
+    //   Supplément hélice p.7.10 DÉCOLLAGE (vent nul, volets 1er cran,
+    //   900 kg, SL/Std) : roulement 285 m (935 ft) béton / 320 m herbe ;
+    //   distance 15 m 635 m (2 083 ft) béton / 675 m herbe. Vent de face :
+    //   ×0,78 (10 kt) ×0,63 (20) ×0,52 (30). Recoupé par le tableau
+    //   McCauley 71-47 Ed.1 p.5.2 (375/800 m à 900 kg : encore plus long,
+    //   le Sensenich fait mieux) — l'ancre 135 CDI (787/1 444 ft à 980 kg,
+    //   appareil des années 80 surmotorisé) est donc REMPLACÉE par le POH
+    //   du type, qui reste au-dessus : le Petit Prince est réputé long à
+    //   décoller à pleine masse.
+    //   p.7.14 ATTERRISSAGE (vent nul, volets 2e cran, 900 kg, SL/Std) :
+    //   roulement 210 m (690 ft) béton / 235 m herbe ; distance 15 m
+    //   500 m (1 640 ft) béton / 535 m herbe (freinage).
+    //   p.7.12 croisière INDICATIVE ~75 % : 192 km/h Vi (104 kt) à
+    //   2 420 tr/min, 25 L/h (SL) ; finesse 10 à 135 km/h moteur coupé.
+    //   p.2.x limitations (Ed.5 1980) : VNE 308 km/h (166 kt), VNO 260,
+    //   VA 215, VFE 170 ; arc vert dès 95 km/h (Vs 900 kg), arc blanc
+    //   dès 85 km/h (Vs0 83 km/h p.5.1) ; MTOW = MLW = 900 kg, bagages
+    //   40 kg (plaque), traversier DÉMONTRÉ 40 km/h = 22 kt ; essence
+    //   100/130 mini (AVGAS 100LL selon plaquettes Ed.6) ; réservoir AR
+    //   unique 110 L dont les 10 derniers utilisables SEULEMENT en vol
+    //   horizontal (p.1.6) → 100 L exploitables ; option +50 L dans la
+    //   soute (bras 1,61 m, vidange manuelle, p.7.1). VFR jour et nuit
+    //   (suppl. 7.5 Ed.6, équipement requis).
+    //   W&B (référence = bord d'attaque de la partie rectangulaire,
+    //   corde 1,71 m ; bras p.4.1) : passagers AV 0,410 m, banquette AR
+    //   1,190 m, essence AR 1,120 m, bagages 1,900 m ; domaine (p.2.2 +
+    //   graphique) : limite AV 205 mm jusqu'à 750 kg puis rampe droite à
+    //   428 mm à 900 kg, AR 564 mm toutes masses, de 540 à 900 kg.
+    //   À VIDE 541 kg / CG 309 mm (18 %) = l'EXEMPLE p.4.1bis Ed.1 → À
+    //   REMPLACER par la fiche de pesée de l'appareil du pilote.
+    {
+        name: 'Robin DR400-120 Petit Prince', type: 'DR400-120',
+        groundRoll: 935, fiftyFt: 2083,
+        safetyMargin: 15, cruiseSpeedKt: 104, fuelBurnLph: 25,
+        unusableFuelL: 10,
+        xwindLimitKt: 22, reserveExtraMin: 0,
+        ldgRoll: 690, ldgFifty: 1640,
+        wb: {
+            units: { mass: 'kg', arm: 'm' },
+            emptyMassKg: 541, emptyArmMm: 309,
+            mtowKg: 900, refMassKg: 900,   // distances POH mesurées à 900 kg
+            fuelDensity: 0.72,
+            envelope: [
+                [540, 205], [750, 205], [900, 428], [900, 564], [540, 564],
+            ],
+            stations: [
+                { name: 'Pilote', armMm: 410, maxKg: null, fuel: false },
+                { name: 'Passager', armMm: 410, maxKg: null, fuel: false },
+                { name: 'Banquette AR', armMm: 1190, maxKg: null, fuel: false },
+                { name: 'Bagages', armMm: 1900, maxKg: 40, fuel: false },
+                { name: 'Carburant', armMm: 1120, maxKg: 110, fuel: true },
+            ],
+        },
+    },
+    // Fiche COMPLÈTE du DR400/140B (12/10) — sourcée sur le manuel de vol
+    // fourni par le pilote : « Manuel de Vol DR400/140B » (C.E.A.P.R. Darois,
+    // Éd.6 avril 1992, rév. 6 nov. 2010, 100 p. SCAN sans couche texte :
+    // OCR RapidOCR + relecture image des tableaux/centrogramme) — Lycoming
+    // O-320-D2A 140 cv, catégories N (1000 kg) et U (910 kg), VFR jour.
+    //   Supplément 7.24 TABLEAU (rev. 1995) DÉCOLLAGE 1000 kg SL/Std vent
+    //   nul volets 1er cran (ft IMPRIMÉS dans le manuel) : roulement
+    //   245 m = 804 ft, passage 15 m 435 m = 1 428 ft ; herbe sèche +15 % ;
+    //   vent de face ×0,79 (10 kt) ×0,64 (20) ×0,53 (30), arrière +10 %
+    //   par 2 kt (7.24/5.07). Vitesse de décollage 100 km/h (54 kt),
+    //   passage 15 m à 120 km/h.
+    //   Charte 5.07 ATTERRISSAGE (dur sec plat, Std, gaz réduits, volets
+    //   2e cran, passage 15 m à 87 km/h) à 1000 kg SL/vent nul :
+    //   roulement ≈ 180 m (591 ft), distance 15 m ≈ 445 m (1 460 ft) —
+    //   lecture calibrée sur l'exemple imprimé (950 kg : 170/425 m) et
+    //   cohérente avec les specs publiées du DR400.
+    //   7.25 montée : 4,3 m/s (847 ft/min) SL à 1000 kg volets 1er cran
+    //   (Vy 145 km/h, Vx 130), plafond pratique 14 000 ft ; finesse 9,3
+    //   à 145 km/h. 7.26 croisière mixture optimale : 2 400 tr/min =
+    //   216 km/h (116 kt) à 25 L/h (plein riche 2 700 tr/min : 39 L/h).
+    //   §2 (2.03/2.06/2.07) : VNE 308 km/h (166 kt), VNO 140, VA 116,
+    //   VFE 92 kt ; arc vert dès 99 km/h (Vs 54 kt à 1000 kg), arc blanc
+    //   dès 87 km/h (Vs0 47 kt) ; AVGAS 100 LL, réservoir principal
+    //   110 L dont 109 CONSOMMABLES / 1 L inutilisable (EXPLICITE) ;
+    //   option +50 L (bras 1,61 m, max 36 kg) → 160/159 L ; huile 7,5 L ;
+    //   traversier DÉMONTRÉ 40 km/h = 22 kt ; sièges AV/AR 2×77 kg,
+    //   bagages 40 kg.
+    //   W&B (référence = BA partie rectangulaire, corde 1,71 m) : sièges
+    //   AV bras 0,36-0,41 m réglable (410 mm = valeur de l'exemple 6.7),
+    //   sièges AR 1,190 m, essence principale 1,120 m (max 78,5 kg),
+    //   bagages 1,900 m ; domaine (2.04 + diagramme 6.6) : AV 205 mm
+    //   jusqu'à 750 kg puis rampe droite à 428 mm à 1000 kg, AR 564 mm
+    //   de 650 à 1000 kg ; 1 L AVGAS = 0,72 kg (6.5 explicite).
+    //   À VIDE 600 kg / moment 214 m·kg = CG 357 mm (21 %) = l'EXEMPLE
+    //   6.5/6.7 → À REMPLACER par la fiche de pesée de l'appareil.
+    {
+        name: 'Robin DR400-140B', type: 'DR400-140',
+        groundRoll: 804, fiftyFt: 1428,
+        safetyMargin: 15, cruiseSpeedKt: 116, fuelBurnLph: 25,
+        unusableFuelL: 1,
+        xwindLimitKt: 22, reserveExtraMin: 0,
+        ldgRoll: 591, ldgFifty: 1460,
+        wb: {
+            units: { mass: 'kg', arm: 'm' },
+            emptyMassKg: 600, emptyArmMm: 357,
+            mtowKg: 1000, refMassKg: 1000,  // distances POH mesurées à 1000 kg
+            fuelDensity: 0.72,
+            envelope: [
+                [650, 205], [750, 205], [1000, 428], [1000, 564], [650, 564],
+            ],
+            stations: [
+                { name: 'Pilote', armMm: 410, maxKg: 77, fuel: false },
+                { name: 'Passager', armMm: 410, maxKg: 77, fuel: false },
+                { name: 'Sièges AR', armMm: 1190, maxKg: 77, fuel: false },
+                { name: 'Bagages', armMm: 1900, maxKg: 40, fuel: false },
+                { name: 'Carburant', armMm: 1120, maxKg: 110, fuel: true },
+            ],
+        },
+    },
     { name: 'Robin DR400-160', type: 'DR400-160', groundRoll: 787, fiftyFt: 1444 },
     { name: 'Robin DR400-180', type: 'DR400-180', groundRoll: 1034, fiftyFt: 2001 },  // = AOPA 1994
     { name: 'Robin DR400-200', type: 'DR400-200', groundRoll: 1034, fiftyFt: 2001 },
@@ -74,7 +194,63 @@ export const AIRCRAFT_DB = [
     { name: 'Robin Cap 10', type: 'CAP10', groundRoll: 787, fiftyFt: 1444 },
 
     // --- Diamond ---
-    { name: 'Diamond DA20 Katana', type: 'DA20', groundRoll: 560, fiftyFt: 1080 },
+    // Fiche COMPLÈTE du DA20-A1-100 « Katana 100 » (12/10) — sourcée sur le
+    // manuel de vol fourni par le pilote : « Manuel de Vol DA20-A1-100 »
+    // (doc DA202-100-VLA-F, éd. 20/12/2000, rév. 18/11/2003 + 19/03/2004,
+    // trad. Aérosport, 132 p.) — Rotax 912 S3 100 cv, hélice Hoffmann
+    // HO-V352F À PAS VARIABLE (régulateur Woodward), certifié JAR-VLA,
+    // VFR de jour, catégorie normale. L'ancienne ligne générique
+    // 560/1 080 ft était optimiste d'un facteur ≈2 sur le roulement
+    // (même pathologie que la famille Robin, audit 27/09).
+    //   §5.3.5 DÉCOLLAGE (revêtu plat, volets T/O 15°, décollage 53 KIAS,
+    //   passage 15 m à 57 KIAS) : le diagramme fig. 5.5 est un SCAN —
+    //   lecture 750 kg / SL / ISA / sans vent ≈ 340 m (1 115 ft) de
+    //   roulement et ≈ 490 m (1 608 ft) au 50 ft, recoupée par l'exemple
+    //   imprimé du POH (312/434 m à 725 kg, 3 000 ft, 10 kt de face) et
+    //   par les specs publiées (GlobalAir : 341 m au niveau mer).
+    //   §5.3.11 ATTERRISSAGE (fig. 5.11 TABLEAU — 750 kg, approche 57 kt,
+    //   volets LDG 40°, freiné, SL/ISA) : roulement 241 m = 790 ft,
+    //   distance sur 50 ft 467 m = 1 532 ft ; herbe rase sèche +10/+15/+25 %
+    //   (§5.3.5/§5.3.11).
+    //   §5.3.6 montée à 65 KIAS volets T/O : ≈ 650 ft/min SL/ISA/750 kg
+    //   (charte fig. 5.6), plafond pratique 17 600 ft.
+    //   §5.3.2 conso SL/ISA : 55 % = 13,6 / 65 % = 15,6 / 75 % = 18 /
+    //   85 % = 22 L/h ; croisière retenue 110 kt / 15,6 L/h (65 % — TAS
+    //   charte fig. 5.8 : 65 % SL ≈ 117 kt, 110 = marge de planification).
+    //   §2.2 vitesses : VA 104 / VFE 81 / VNO 118 / VNE 161 kt ;
+    //   §5.3.3 décrochage 750 kg CG avant : UP 41 / T/O 39 / LDG 37 KIAS.
+    //   §2.16 traversier DÉMONTRÉ 15 kt. §2.14 + §7.10 carburant :
+    //   RÉSERVOIR UNIQUE derrière les sièges, 76 L dont 74 utilisables /
+    //   2 inutilisables ; AVGAS 100LL ou SP95 (95 RON/91 AKI).
+    //   W&B §6.4 (référence = bord d'attaque à l'emplanture) : bras
+    //   pilote+passager +143 mm, bagages +824 mm (20 kg MAXI, filet
+    //   obligatoire §2.7), carburant +824 mm à 0,72 kg/L ; domaine en
+    //   vol 250-390 mm du RP entre 560 et 750 kg (§2.8 + fig. 6.5).
+    //   À VIDE 520 kg / CG 285 mm = l'EXEMPLE du §6.4 (charte 6.4) → À
+    //   REMPLACER par la fiche de pesée de l'appareil du pilote.
+    {
+        name: 'Diamond DA20-A1 Katana', type: 'DA20',
+        groundRoll: 1115, fiftyFt: 1608,
+        safetyMargin: 15, cruiseSpeedKt: 110, fuelBurnLph: 15.6,
+        unusableFuelL: 2,
+        xwindLimitKt: 15, reserveExtraMin: 0,
+        ldgRoll: 790, ldgFifty: 1532,
+        wb: {
+            units: { mass: 'kg', arm: 'm' },
+            emptyMassKg: 520, emptyArmMm: 285,
+            mtowKg: 750, refMassKg: 750,   // distances POH (fig. 5.5/5.11) à 750 kg
+            fuelDensity: 0.72,
+            envelope: [
+                [560, 250], [750, 250], [750, 390], [560, 390],
+            ],
+            stations: [
+                { name: 'Pilote', armMm: 143, maxKg: null, fuel: false },
+                { name: 'Passager', armMm: 143, maxKg: null, fuel: false },
+                { name: 'Bagages', armMm: 824, maxKg: 20, fuel: false },
+                { name: 'Carburant', armMm: 824, maxKg: 74, fuel: true },
+            ],
+        },
+    },
     { name: 'Diamond DA20 C1 Eclipse', type: 'DA20-C1', groundRoll: 640, fiftyFt: 1200 },
     { name: 'Diamond DA40 Star', type: 'DA40', groundRoll: 840, fiftyFt: 1550 },
     { name: 'Diamond DA40 NG', type: 'DA40NG', groundRoll: 950, fiftyFt: 1700 },
@@ -302,9 +478,9 @@ export const VR_KT = {
     C206: 63, C210: 65, C310: 75,
     'PA28-140': 55, 'PA28-150': 55, 'PA28-160': 56, 'PA28-180': 58, 'PA28-181': 59,
     PA28R: 67, 'PA28-161': 57, PA32: 65, PA34: 75, PA38: 50, PA44: 75, PA18: 45,
-    'DR400-120': 50, 'DR400-140': 52, 'DR400-160': 53, 'DR400-180': 55,
+    'DR400-120': 51, 'DR400-140': 54, 'DR400-160': 53, 'DR400-180': 55,
     'DR400-200': 57, 'DR400-220': 58, DR401: 56, DR500: 60, R2120: 52, CAP10: 60,
-    DA20: 49, 'DA20-C1': 55, DA40: 60, DA40NG: 68, DA42: 78,
+    DA20: 53, 'DA20-C1': 55, DA40: 60, DA40NG: 68, DA42: 78,
     SR20: 70, SR22: 75, SR22T: 80,
     TB9: 60, TB10: 62, TB20: 71, TB21: 75, MS880: 45, MS883: 50, MS893: 52,
     TBM700: 85, TBM850: 90, TBM900: 90,

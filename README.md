@@ -286,6 +286,13 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 
 ## Journal des versions
 <!-- debut journal -->
+- **2026-10-13** — FLOTTE : avion par défaut à l'ouverture = DR400/120 Petit Prince (choix pilote 12/10) — DEFAULT_C172 supprimé, la flotte vierge ouvre sur…
+- **2026-10-13** — AIRAC: fréquences eAIP + sup AIP (2026-10-13)
+- **2026-10-12** — openAIP: maj automatique espaces (crawl) (2026-10-12)
+- **2026-10-12** — AIRAC: fréquences eAIP + sup AIP (2026-10-12)
+- **2026-10-12** — openAIP: fréquences eAIP + radio-points + sup AIP (2026-10-12)
+- **2026-10-11** — AIRAC: fréquences eAIP + sup AIP (2026-10-11)
+- **2026-10-10** — AIRAC: fréquences eAIP + sup AIP (2026-10-10)
 - **2026-10-09** — CARTE DU DOSSIER PDF = COPIE CONFORME du paramétrage de la carte de l'appli (retour pilote 08-09/10, TOUT doit être identique) : (1) FOND…
 - **2026-10-09** — Champ message : hauteur ajustée au contenu UTILE — lignes vides de tête/queue ignorées (collage rembourré : un METAR d'une ligne mesurait…
 - **2026-10-09** — SUP AIP : parseur SIA — dates de validité prises dans la phrase ancrée « Valide du » (une date ISO citée dans l OBJET volait la fin :…
@@ -294,13 +301,13 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 - **2026-10-09** — SUP AIP : parseur SIA — dates de validité prises dans la phrase ancrée « Valide du » (une date ISO citée dans l OBJET volait la fin : 206/2026 finie avant d avoir commencé) + supActiveOn blindé : bornes inversées = Sup jamais masquée
 - **2026-10-08** — ACCUEIL+APP (retours pilote 08/10) : grille de fonctions complétée à 9 cartes (3×3 — ajout Obstacles & radiophares, Fiches terrain & cartes…
 - **2026-10-08** — ACCUEIL : retrait de la ligne de crédits « Photos d'illustration : Wikimedia Commons… » (retour pilote — la photo golfe a été retirée de la…
-- **2026-10-08** — ACCUEIL (retours pilote 08/10) : nouvelle vitrine à partir des 6 captures fournies — carte régionale en HÉROS pleine largeur (recadrée 1.9,…
-- **2026-10-08** — FIX Partager (permalink) : import escapeHtml manquant — la déduplication de l'audit 26-27/09 avait supprimé la copie locale sans ajouter…
-- **2026-10-08** — Update README.md
-- **2026-10-08** — AIRAC: fréquences eAIP + sup AIP (2026-10-08)
-- **2026-10-08** — CARTE : route en magenta #E6007E plein 4,5px + trace GPS blanche 5px sur liseré #1E293B 8px (choix pilote 07-08/10, validés visuellement…
-- **2026-10-08** — DOC : README et notices FR/EN remis à jour (retour pilote 08/10) — README : ligne version (carte OACI + étiquettes SIV + réserve 30 min),…
-- **2026-10-08** — SEO : retrait des liens http://papabear56.free.fr du README (retour pilote) — seule l'adresse HTTPS pages-perso est publiée (accueil +…
+
+
+
+
+
+
+
 
 
 
@@ -344,7 +351,7 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 
 
 <!-- fin journal -->
-<!-- docs:lastSha=ff626e21c834cc06fe41db0bf8beb4281e5329d8 -->
+<!-- docs:lastSha=f49f59e8e37bb98148f3c8bde1d716d671546f2d -->
 
 
 

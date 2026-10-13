@@ -17,10 +17,16 @@ const acdb = await import('../js/aircraft-database.js');
 beforeEach(() => { _store.clear(); });
 
 describe('flotte — vitesse/conso de croisière', () => {
-    test('avion par défaut (C172) : champs perf présents', () => {
+    test('avion par défaut (DR400/120, fiche POH 12/10) : champs perf présents', () => {
         const ac = fleet.getActiveAircraft();
-        assert.equal(ac.cruiseSpeedKt, 110);
-        assert.equal(ac.fuelBurnLph, 35);
+        assert.equal(ac.name, 'Robin DR400-120 Petit Prince');
+        assert.equal(ac.type, 'DR400-120');
+        assert.equal(ac.cruiseSpeedKt, 104);   // POH 75 % : 192 km/h
+        assert.equal(ac.fuelBurnLph, 25);
+        assert.equal(ac.groundRoll, 935);
+        assert.equal(ac.fiftyFt, 2083);
+        assert.ok(ac.wb, 'centrage embarqué dès le 1er lancement');
+        assert.equal(ac.wb.mtowKg, 900);
     });
 
     test('addAircraft enregistre la perf ; valeurs invalides → null', () => {
@@ -130,7 +136,7 @@ describe('flotte — export / import', () => {
         assert.ok(norm);
         assert.match(norm.fleet[0].id, /^ac_/);
         assert.equal(norm.activeId, norm.fleet[0].id);
-        assert.equal(norm.fleet[0].groundRoll, 830, 'défaut C172 comblé');
+        assert.equal(norm.fleet[0].groundRoll, 935, 'défaut DR400/120 comblé');
     });
 
     test('importFleetData : remplace flotte + actif (aller-retour avec exportFleetData)', () => {
@@ -276,10 +282,10 @@ describe('flotte — limites par avion (A3)', () => {
         assert.equal(fleet.usableFuelOf(fleet.addAircraft({ name: 'noWb', groundRoll: 1, fiftyFt: 2 })), null);
     });
 
-    test('références atterrissage optionnelles ; C172 par défaut les porte (POH)', () => {
-        const def = fleet.getActiveAircraft();   // flotte neuve → C172 par défaut
-        assert.equal(def.ldgRoll, 725);
-        assert.equal(def.ldgFifty, 1400);
+    test('références atterrissage optionnelles ; le défaut DR400/120 les porte (POH)', () => {
+        const def = fleet.getActiveAircraft();   // flotte neuve → DR400/120 par défaut
+        assert.equal(def.ldgRoll, 690);
+        assert.equal(def.ldgFifty, 1640);
         const sans = fleet.addAircraft({ name: 'DR400', groundRoll: 500, fiftyFt: 1100 });
         assert.equal(sans.ldgRoll, null);
         assert.equal(sans.ldgFifty, null);
@@ -294,7 +300,11 @@ describe('flotte — limites par avion (A3)', () => {
 describe('base avions — B2 : famille Robin/CAP/Rallye ≥ ancres POH (plus de ÷2)', () => {
     test('tous les types visés par l\u2019audit A1 du volet 4 dépassent l\u2019ancre POH 135 CDI', () => {
         const byType = Object.fromEntries(acdb.AIRCRAFT_DB.map(a => [a.type, a]));
-        for (const t of ['DR400-120', 'DR400-140', 'DR400-160', 'DR400-180',
+        // 12/10 : DR400-120 et DR400-140B retirés de la liste — ils ont
+        // désormais LEUR POH (fiches complètes ci-dessous), le plancher
+        // d'ancre ne s'applique plus (le 140B POH donne 1 428 ft au 50 ft,
+        // 16 ft sous l'ancre 1 444 — valeurs imprimées du manuel).
+        for (const t of ['DR400-160',
                          'DR400-200', 'DR400-220', 'DR401', 'DR500',
                          'R2120', 'CAP10', 'MS880', 'MS883', 'MS893']) {
             const a = byType[t];
@@ -302,11 +312,183 @@ describe('base avions — B2 : famille Robin/CAP/Rallye ≥ ancres POH (plus de 
             assert.ok(a.groundRoll >= 787, `${t} : roulement ${a.groundRoll} ft ≥ ancre 787`);
             assert.ok(a.fiftyFt >= 1444, `${t} : 50 ft ${a.fiftyFt} ft ≥ ancre 1 444`);
         }
-        // Les deux ancres sourcées, telles quelles :
-        assert.equal(byType['DR400-140'].groundRoll, 787);
-        assert.equal(byType['DR400-140'].fiftyFt, 1444);
+        // L'ancre sourcée AOPA, telle quelle :
         assert.equal(byType['DR400-180'].groundRoll, 1034);
         assert.equal(byType['DR400-180'].fiftyFt, 2001);
+    });
+});
+
+// ---- Base avions (js/aircraft-database.js) : fiche complète DA20-A1 ----
+// Intégrée le 12/10 depuis le Manuel de Vol DA20-A1-100 du pilote (doc
+// DA202-100-VLA-F, éd. 20/12/2000, rév. 2003/2004, trad. Aérosport) :
+// Rotax 912 S3 100 cv, JAR-VLA, MTOW 750 kg. Remplace la ligne générique
+// 560/1 080 ft (roulement optimiste d'un facteur ≈2, cf. famille Robin).
+describe('base avions — Diamond DA20-A1 Katana (fiche complète POH)', () => {
+    test('recherche « da20 » : la fiche A1 est trouvée et intègre tous les champs', () => {
+        const res = acdb.searchAircraft('da20');
+        const a1 = res.find(a => a.type === 'DA20');
+        assert.ok(a1, 'DA20-A1 trouvé');
+        assert.equal(a1.name, 'Diamond DA20-A1 Katana');
+        // §5.3.5 décollage (fig. 5.5 SCAN, lecture 750 kg SL/ISA sans vent
+        // ≈ 340 m / 490 m, recoupée par l'exemple POH 312/434 m à 725 kg
+        // 3 000 ft 10 kt de face + specs publiées 341 m) :
+        assert.equal(a1.groundRoll, 1115);
+        assert.equal(a1.fiftyFt, 1608);
+        // §5.3.11 atterrissage (TABLEAU fig. 5.11 : 241 m / 467 m à 750 kg
+        // SL/ISA, approche 57 kt, volets LDG) :
+        assert.equal(a1.ldgRoll, 790);
+        assert.equal(a1.ldgFifty, 1532);
+        assert.equal(a1.xwindLimitKt, 15);      // §2.16 traversier démontré
+        assert.equal(a1.safetyMargin, 15);
+        assert.equal(a1.cruiseSpeedKt, 110);    // 65 % SL ≈ 117 kt TAS (fig. 5.8), marge planning
+        assert.equal(a1.fuelBurnLph, 15.6);     // §5.3.2 : 65 % SL = 15,6 L/h
+        assert.equal(a1.unusableFuelL, 2);      // §2.14 : 76 L dont 74 utilisables
+        const st = n => a1.wb.stations.find(s => s.name === n);
+        assert.equal(st('Bagages').maxKg, 20);  // §2.7 avec filet
+        assert.equal(st('Carburant').maxKg, 74, 'capacité = 74 L utilisables (§2.14)');
+        assert.equal(acdb.VR_KT.DA20, 53, 'POH §5.3.5 : décollage à 53 KIAS');
+    });
+
+    test('bloc centrage : référence emplanture, enveloppe 250-390 mm, 4 postes, MTOW 750', () => {
+        const a1 = acdb.AIRCRAFT_DB.find(a => a.type === 'DA20');
+        assert.ok(a1.wb);
+        assert.equal(a1.wb.emptyMassKg, 520);   // EXEMPLE §6.4 — pesée à faire
+        assert.equal(a1.wb.emptyArmMm, 285);
+        assert.equal(a1.wb.mtowKg, 750);
+        assert.equal(a1.wb.refMassKg, 750, 'distances POH mesurées à 750 kg');
+        assert.equal(a1.wb.fuelDensity, 0.72);
+        assert.deepEqual(a1.wb.envelope, [[560, 250], [750, 250], [750, 390], [560, 390]]);
+        assert.equal(a1.wb.stations.length, 4);
+        const st = n => a1.wb.stations.find(s => s.name === n);
+        assert.equal(st('Pilote').armMm, 143);      // §6.4 : pilote+passager +143 mm
+        assert.equal(st('Bagages').armMm, 824);
+        assert.equal(st('Carburant').armMm, 824);
+        assert.ok(a1.wb.stations.some(s => s.fuel), 'poste carburant présent');
+        // La fiche doit passer telle quelle le sanitize flotte (ajout réel).
+        const ac = fleet.addAircraft({ ...a1 });
+        assert.equal(ac.wb.mtowKg, 750);
+        assert.equal(ac.wb.stations.length, 4);
+        assert.equal(ac.ldgRoll, 790);
+        // Sanitize : sièges sans max POH → garde-fou standard 130 kg
+        assert.equal(ac.wb.stations.find(s => s.name === 'Pilote').maxKg, 130);
+    });
+});
+
+// ---- Base avions (js/aircraft-database.js) : fiche complète DR400/120 ----
+// Intégrée le 12/10 depuis le Manuel de Vol DR 400/120 « Petit Prince » du
+// pilote (compilé Ed.1 1975 → Ed.6 Sept.80 Rev.8 Fév.89, SCAN : OCR +
+// relecture des planches). Lycoming O-235-L2A 118 cv, MTOW 900 kg, hélice
+// Sensenich (limitation acoustique Ed.5 1980). Remplace l'ancre 135 CDI —
+// reste AU-DESSUS (Petit Prince réputé long à décoller).
+describe('base avions — Robin DR400-120 Petit Prince (fiche complète POH)', () => {
+    test('recherche « dr400 120 » : la fiche est trouvée et intègre tous les champs', () => {
+        const res = acdb.searchAircraft('dr400 120');
+        const dr = res.find(a => a.type === 'DR400-120');
+        assert.ok(dr, 'DR400/120 trouvé');
+        assert.equal(dr.name, 'Robin DR400-120 Petit Prince');
+        // Supplément hélice p.7.10, 900 kg SL/Std vent nul volets 1er cran :
+        // roulement 285 m = 935 ft, 15 m 635 m = 2 083 ft (béton) ;
+        // recoupé par le tableau McCauley Ed.1 (375/800 m, encore plus long).
+        assert.equal(dr.groundRoll, 935);
+        assert.equal(dr.fiftyFt, 2083);
+        // p.7.14 atterrissage 900 kg SL/Std volets 2e cran : 210 m = 690 ft
+        // roulement, 500 m = 1 640 ft sur 15 m (béton).
+        assert.equal(dr.ldgRoll, 690);
+        assert.equal(dr.ldgFifty, 1640);
+        assert.equal(dr.xwindLimitKt, 22);      // p.5.1 : 40 km/h démontré
+        assert.equal(dr.safetyMargin, 15);
+        assert.equal(dr.cruiseSpeedKt, 104);    // p.7.12 : 192 km/h ~75 %
+        assert.equal(dr.fuelBurnLph, 25);       // p.7.12 : 25 L/h à 75 %
+        assert.equal(dr.unusableFuelL, 10);     // p.1.6 : 10 derniers L = vol horizontal seulement
+        const st = n => dr.wb.stations.find(s => s.name === n);
+        assert.equal(st('Bagages').maxKg, 40);  // plaque « Soute à bagages 40 kg »
+        assert.equal(st('Carburant').maxKg, 110, 'réservoir AR unique 110 L (p.1.6)');
+        assert.equal(acdb.VR_KT['DR400-120'], 51, 'POH p.4.8 : décoller vers 90-100 km/h');
+    });
+
+    test('bloc centrage : référence BA partie rectangulaire, enveloppe à rampe AV, 5 postes', () => {
+        const dr = acdb.AIRCRAFT_DB.find(a => a.type === 'DR400-120');
+        assert.ok(dr.wb);
+        assert.equal(dr.wb.emptyMassKg, 541);   // EXEMPLE p.4.1bis — pesée à faire
+        assert.equal(dr.wb.emptyArmMm, 309);
+        assert.equal(dr.wb.mtowKg, 900);
+        assert.equal(dr.wb.refMassKg, 900, 'distances POH mesurées à 900 kg');
+        assert.equal(dr.wb.fuelDensity, 0.72);
+        // p.2.2 + graphique : AV 205 mm jusqu'à 750 kg puis rampe à 428 mm
+        // à 900 kg ; AR 564 mm toutes masses ; de 540 à 900 kg.
+        assert.deepEqual(dr.wb.envelope,
+            [[540, 205], [750, 205], [900, 428], [900, 564], [540, 564]]);
+        assert.equal(dr.wb.stations.length, 5);
+        const st = n => dr.wb.stations.find(s => s.name === n);
+        assert.equal(st('Pilote').armMm, 410);       // p.4.1 : passagers AV
+        assert.equal(st('Banquette AR').armMm, 1190);
+        assert.equal(st('Carburant').armMm, 1120);   // essence AR
+        assert.ok(dr.wb.stations.some(s => s.fuel), 'poste carburant présent');
+        // La fiche doit passer telle quelle le sanitize flotte (ajout réel).
+        const ac = fleet.addAircraft({ ...dr });
+        assert.equal(ac.wb.mtowKg, 900);
+        assert.equal(ac.wb.stations.length, 5);
+        assert.equal(ac.ldgRoll, 690);
+        assert.equal(ac.wb.stations.find(s => s.name === 'Pilote').maxKg, 130,
+            'sièges sans max POH → garde-fou standard');
+    });
+});
+
+// ---- Base avions (js/aircraft-database.js) : fiche complète DR400/140B ----
+// Intégrée le 12/10 depuis le Manuel de Vol DR400/140B du pilote (C.E.A.P.R.,
+// Éd.6 1992 rév.6 nov. 2010, SCAN : OCR + relecture image). Lycoming O-320-D2A
+// 140 cv, MTOW 1000 kg (cat. N). Remplace l'ancre 135 CDI.
+describe('base avions — Robin DR400-140B (fiche complète POH)', () => {
+    test('recherche « dr400 140 » : la fiche est trouvée et intègre tous les champs', () => {
+        const res = acdb.searchAircraft('dr400 140');
+        const dr = res.find(a => a.type === 'DR400-140');
+        assert.ok(dr, 'DR400/140B trouvé');
+        assert.equal(dr.name, 'Robin DR400-140B');
+        // Supplément 7.24 TABLEAU (ft imprimés) : 1000 kg SL/Std vent nul
+        // volets 1er cran — roulement 245 m = 804 ft, 15 m 435 m = 1 428 ft.
+        assert.equal(dr.groundRoll, 804);
+        assert.equal(dr.fiftyFt, 1428);
+        // Charte 5.07 (calibrée sur l'exemple imprimé 950 kg = 170/425 m) :
+        // 1000 kg SL/vent nul ≈ 180 m = 591 ft / ≈ 445 m = 1 460 ft.
+        assert.equal(dr.ldgRoll, 591);
+        assert.equal(dr.ldgFifty, 1460);
+        assert.equal(dr.xwindLimitKt, 22);      // p.4.x : 40 km/h démontré
+        assert.equal(dr.safetyMargin, 15);
+        assert.equal(dr.cruiseSpeedKt, 116);   // 7.26 : 216 km/h à 2 400 tr/min
+        assert.equal(dr.fuelBurnLph, 25);      // 7.26 : mixture optimale 25 L/h
+        assert.equal(dr.unusableFuelL, 1);     // 2.06 : 110 L dont 109 consommables
+        const st = n => dr.wb.stations.find(s => s.name === n);
+        assert.equal(st('Bagages').maxKg, 40);        // 2.07
+        assert.equal(st('Pilote').maxKg, 77);         // 2.05 : sièges 2×77 kg
+        assert.equal(st('Carburant').maxKg, 110, 'réservoir principal 110 L (2.06)');
+        assert.equal(acdb.VR_KT['DR400-140'], 54, '7.24 : décollage à 100 km/h (54 kt)');
+    });
+
+    test('bloc centrage : enveloppe à rampe AV jusqu\u2019à 1000 kg, 5 postes, densité POH', () => {
+        const dr = acdb.AIRCRAFT_DB.find(a => a.type === 'DR400-140');
+        assert.ok(dr.wb);
+        assert.equal(dr.wb.emptyMassKg, 600);   // EXEMPLE 6.5/6.7 — pesée à faire
+        assert.equal(dr.wb.emptyArmMm, 357);
+        assert.equal(dr.wb.mtowKg, 1000);
+        assert.equal(dr.wb.refMassKg, 1000, 'distances POH mesurées à 1000 kg');
+        assert.equal(dr.wb.fuelDensity, 0.72);  // 6.5 : 1 L AVGAS = 0,72 kg
+        // 2.04 + diagramme 6.6 : AV 205 mm jusqu'à 750 kg puis rampe à
+        // 428 mm à 1000 kg ; AR 564 mm constant ; de 650 à 1000 kg.
+        assert.deepEqual(dr.wb.envelope,
+            [[650, 205], [750, 205], [1000, 428], [1000, 564], [650, 564]]);
+        assert.equal(dr.wb.stations.length, 5);
+        const st = n => dr.wb.stations.find(s => s.name === n);
+        assert.equal(st('Pilote').armMm, 410);       // 6.6 : 0,360-0,410 réglable
+        assert.equal(st('Sièges AR').armMm, 1190);
+        assert.equal(st('Carburant').armMm, 1120);
+        assert.ok(dr.wb.stations.some(s => s.fuel), 'poste carburant présent');
+        // La fiche doit passer telle quelle le sanitize flotte (ajout réel).
+        const ac = fleet.addAircraft({ ...dr });
+        assert.equal(ac.wb.mtowKg, 1000);
+        assert.equal(ac.wb.stations.length, 5);
+        assert.equal(ac.ldgRoll, 591);
+        assert.equal(ac.wb.stations.find(s => s.name === 'Pilote').maxKg, 77,
+            'max par siège POH conservé (pas le garde-fou 130)');
     });
 });
 
