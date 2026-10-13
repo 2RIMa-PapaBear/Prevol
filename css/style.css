@@ -715,6 +715,11 @@ header.card > .flight-window {
 }
 .route-planner input:focus { border-color: var(--primary); }
 .route-planner .route-to-wrapper { flex: 1 1 170px; max-width: 320px; }
+/* Champ Départ saisissable : même gabarit que la destination, un cran plus
+   étroit (le code y tient toujours — retour pilote 13/10). La classe
+   .autocomplete-wrapper ajoutée par le JS porte un flex plus faible en
+   spécificité : cette règle prime. */
+.route-planner .route-from-wrapper { flex: 1 1 150px; max-width: 260px; min-width: 120px; }
 /* Nom du terrain destination (confirmation visuelle du code saisi). */
 .route-to-name {
     flex-basis: 100%;

@@ -763,6 +763,7 @@ export function setLanguage(l) {
         'btn-fetch-metar': { 'aria-label': tr.fetchMetarAria },
         'btn-fetch-taf': { 'aria-label': tr.fetchTafAria },
         'route-to-input': { placeholder: tr.routeToPlaceholder },
+        'route-from-input': { placeholder: tr.routeFromPlaceholder },
     };
     Object.entries(attrs).forEach(([id, map]) => {
         const el = document.getElementById(id);

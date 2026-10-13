@@ -581,7 +581,7 @@ function _routeFromApp() {
     let arr = hasPlanner
         ? (Array.isArray(state.route) && state.route.length
             ? state.route
-            : [document.getElementById('route-from-display')?.textContent, document.getElementById('route-to-input')?.value])
+            : [document.getElementById('route-from-input')?.value, document.getElementById('route-to-input')?.value])
         : [];
     arr = arr.map(c => String(c || '').trim()).filter(c => c && c !== '—' && c !== '-');
     if (arr.length === 1 && state.requestedIcao) arr = [state.requestedIcao, arr[0]];

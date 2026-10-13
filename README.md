@@ -286,6 +286,7 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 
 ## Journal des versions
 <!-- debut journal -->
+- **2026-10-13** — NAV : Départ SAISISSABLE dans la barre Départ → Destination (retour pilote 13/10) — le code OACI s'y tape directement et DÈS qu'il est…
 - **2026-10-13** — FLOTTE : avion par défaut à l'ouverture = DR400/120 Petit Prince (choix pilote 12/10) — DEFAULT_C172 supprimé, la flotte vierge ouvre sur…
 - **2026-10-13** — AIRAC: fréquences eAIP + sup AIP (2026-10-13)
 - **2026-10-12** — openAIP: maj automatique espaces (crawl) (2026-10-12)
@@ -300,7 +301,7 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 - **2026-10-09** — Champ message : hauteur ajustée au contenu UTILE — lignes vides de tête/queue ignorées (collage rembourré : un METAR d'une ligne mesurait 1976 px), mesure hors étirement de grille (le fond surligné figeait 280 px à vide), plafond 280 px avec défilement (pilote 09/10)
 - **2026-10-09** — SUP AIP : parseur SIA — dates de validité prises dans la phrase ancrée « Valide du » (une date ISO citée dans l OBJET volait la fin : 206/2026 finie avant d avoir commencé) + supActiveOn blindé : bornes inversées = Sup jamais masquée
 - **2026-10-08** — ACCUEIL+APP (retours pilote 08/10) : grille de fonctions complétée à 9 cartes (3×3 — ajout Obstacles & radiophares, Fiches terrain & cartes…
-- **2026-10-08** — ACCUEIL : retrait de la ligne de crédits « Photos d'illustration : Wikimedia Commons… » (retour pilote — la photo golfe a été retirée de la…
+
 
 
 
@@ -351,7 +352,7 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 
 
 <!-- fin journal -->
-<!-- docs:lastSha=f49f59e8e37bb98148f3c8bde1d716d671546f2d -->
+<!-- docs:lastSha=eec114fadb78d2dfae0d06dd17cc35c9cf8ac0f0 -->
 
 
 
