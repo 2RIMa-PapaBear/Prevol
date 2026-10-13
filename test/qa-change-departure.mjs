@@ -207,7 +207,7 @@ nearOld === 0 ? ok('ancien départ LFRV n\u2019est plus un sommet du tracé') : 
 // Fenêtre « Calcul de navigation » : waypoints purgés eux aussi.
 const nav = await page.evaluate(() => ({
     icaoInput: (document.getElementById('icaoInput')?.value || '').trim().toUpperCase(),
-    fromDisplay: (document.getElementById('route-from-display')?.textContent || '').trim().toUpperCase(),
+    fromDisplay: (document.getElementById('route-from-input')?.value || '').trim().toUpperCase(),
     fpHead: (document.querySelector('#flight-planner-panel .fp-route')?.textContent || '').replace(/\s+/g, ' ').trim(),
     wp: (document.getElementById('fp-waypoints')?.value || '').trim().toUpperCase(),
     wpRows: document.querySelectorAll('#fp-waypoint-list .fp-wp-row').length,

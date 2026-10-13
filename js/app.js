@@ -516,8 +516,11 @@ export function telechargerMessage(typeMessage) {
         // carte régionale ni au route planner : le trajet reste départ→destination.
         if (!_viewingDest) {
             showRegionalMapFor(codeOaciFinal);
-            const routeFromDisplay = document.getElementById('route-from-display');
-            if (routeFromDisplay) routeFromDisplay.textContent = codeOaciFinal;
+            const routeFromInput = document.getElementById('route-from-input');
+            // Le champ Départ est saisissable : on n'écrase pas un code en
+            // cours de frappe (le focus est dedans) — le sien reste jusqu'à
+            // validation, la synchro repartira au prochain chargement.
+            if (routeFromInput && document.activeElement !== routeFromInput) routeFromInput.value = codeOaciFinal;
         }
         if (depForNav && getFlightMode() === 'nav') {
             showAlternates(depForNav);
@@ -953,6 +956,60 @@ document.addEventListener('DOMContentLoaded', async function () {
         routeToInput.addEventListener('input', () => {
             routeToInput.value = routeToInput.value.toUpperCase();
             handleDestinationChange();
+        });
+    }
+
+    // Départ SAISISSABLE dans la barre Départ → Destination (retour pilote
+    // 13/10) : le code OACI s'y tape directement. Dès qu'il est valide
+    // (4 caractères), il est reporté dans la case de recherche météo et le
+    // METAR est téléchargé — même chemin que « Définir comme départ » de la
+    // carte : carte régionale, plan de nav, dossier… suivent le nouveau
+    // départ sans code dédié.
+    const routeFromInput = document.getElementById('route-from-input');
+    const _applyDepartureFromField = () => {
+        const code = routeFromInput.value.trim().toUpperCase();
+        if (!/^[A-Z][A-Z0-9]{3}$/.test(code)) return;
+        const input = document.getElementById('icaoInput');
+        if (input) input.value = code;
+        // On édite le DÉPART : on revient côté départ (le toggle
+        // Départ/Destination ne doit pas rester sur « Destination »).
+        _depIcao = null;
+        _viewingDest = false;
+        document.querySelectorAll('.dep-dest-btn').forEach(b => b.classList.toggle('active', b.dataset.side === 'dep'));
+        telechargerMessage('metar');
+    };
+    if (routeFromInput) {
+        // Un clic suffit : le code existant est sélectionné au focus, la
+        // frappe le remplace (champ « code », pas texte libre).
+        routeFromInput.addEventListener('focus', () => routeFromInput.select());
+        routeFromInput.addEventListener('input', () => {
+            routeFromInput.value = routeFromInput.value.toUpperCase();
+            // « Dès que le code est valide » : déclenché au 4ᵉ caractère.
+            if (/^[A-Z][A-Z0-9]{3}$/.test(routeFromInput.value.trim())) _applyDepartureFromField();
+        });
+        routeFromInput.addEventListener('keydown', (e) => {
+            // Entrée = validation explicite (code retouché, saisie collée…) ;
+            // le throttle de telechargerMessage dédoublonne avec le
+            // déclenchement automatique du 4ᵉ caractère.
+            if (e.key === 'Enter') _applyDepartureFromField();
+        });
+        routeFromInput.addEventListener('blur', () => {
+            // Sortie de champ sans code valide : rien n'a été appliqué — on
+            // restaure le départ réel pour ne pas laisser un code fantôme.
+            if (!/^[A-Z][A-Z0-9]{3}$/.test(routeFromInput.value.trim())) {
+                routeFromInput.value = _navDepRef() || '';
+            }
+        });
+        // Même autocomplétion que la destination : code OACI ou nom de
+        // terrain (LFNV ou « Vannes »), résultats priorisés par distance.
+        initAutocomplete('route-from-input', (icao) => {
+            routeFromInput.value = icao.toUpperCase();
+            _applyDepartureFromField();
+        }, {
+            formatItem: _formatDestItem,
+            filterList: _sortDestMatches,
+            requireIcao: true,   // le départ doit être un code OACI exploitable
+            preferLocal: true,   // base locale (codes + distances) prime sur le live
         });
     }
 

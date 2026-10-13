@@ -191,11 +191,13 @@
     <!-- Barre de navigation Départ → Destination : carte autonome, visible
          dès l'activation du mode Navigation (plus besoin d'ouvrir la carte). -->
     <aside id="route-planner" class="card route-planner" aria-label="Route de navigation">
-        <div style="font-size:11px;color:var(--text-muted);font-weight:600;display:flex;align-items:center;gap:6px;white-space:nowrap;">
+        <label for="route-from-input" style="font-size:11px;color:var(--text-muted);font-weight:600;display:flex;align-items:center;gap:6px;white-space:nowrap;">
             <i data-lucide="plane-takeoff" style="width:14px;height:14px;"></i>
             <span id="lbl-route-from">Départ</span>
+        </label>
+        <div class="route-from-wrapper">
+            <input type="text" id="route-from-input" placeholder="ex : LFRV ou Vannes" autocomplete="off" aria-autocomplete="list" aria-label="Départ de la navigation" style="text-transform:uppercase;font-family:'DM Mono',monospace;font-size:14px;font-weight:700;background:var(--input-bg);border:1px solid var(--border-color);color:var(--secondary);border-radius:6px;padding:6px 10px;width:100%;outline:none;">
         </div>
-        <span id="route-from-display" style="font-family:'DM Mono',monospace;font-weight:700;color:var(--secondary);font-size:14px;">—</span>
         <i data-lucide="arrow-right" style="width:16px;height:16px;color:var(--text-muted);flex-shrink:0;"></i>
         <label for="route-to-input" style="font-size:11px;color:var(--text-muted);font-weight:600;display:flex;align-items:center;gap:6px;white-space:nowrap;">
             <i data-lucide="plane-landing" style="width:14px;height:14px;"></i>
