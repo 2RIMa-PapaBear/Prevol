@@ -132,7 +132,14 @@ await page.click('#route-from-input');
 await page.keyboard.down('Control'); await page.keyboard.press('KeyA'); await page.keyboard.up('Control');
 await page.type('#route-from-input', 'LFRO', { delay: 40 });
 await page.keyboard.press('Enter');
-await page.waitForFunction(() => (document.getElementById('tafInput')?.value || '').includes('METAR LFRO'), { timeout: 20000 });
+try {
+    await page.waitForFunction(() => (document.getElementById('tafInput')?.value || '').includes('METAR LFRO'), { timeout: 20000 });
+} catch (e) {
+    let alive = 'inconnu';
+    try { await page.evaluate(() => document.title); alive = 'page VIVANTE'; } catch { alive = 'page GELÉE'; }
+    console.log(`diagnostic étape 5 : ${alive} ; tafInput = ${JSON.stringify(await page.evaluate(() => (document.getElementById('tafInput')?.value || '').slice(0, 60)).catch(() => '(injoignable)'))} ; icaoInput = ${JSON.stringify(await page.evaluate(() => document.getElementById('icaoInput')?.value).catch(() => '(injoignable)'))}`);
+    throw e;
+}
 ok('Entrée : METAR de LFRO téléchargé');
 const icaoEnter = await page.evaluate(() => (document.getElementById('icaoInput')?.value || '').trim());
 icaoEnter === 'LFRO' ? ok('case de recherche météo = LFRO') : ko(`case recherche = ${icaoEnter}`);
