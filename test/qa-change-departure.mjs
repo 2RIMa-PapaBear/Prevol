@@ -120,6 +120,13 @@ const pinScreenPos = (code) => page.evaluate((c) => {
 
 await page.goto('http://127.0.0.1:8661/index.html?icao=LFRV&mode=nav&dest=LFRC', { waitUntil: 'domcontentloaded', timeout: 30000 });
 await page.waitForFunction(() => document.querySelector('#regional-map .leaflet-pane'), { timeout: 60000 });
+// Stabilisation du boot : attendre que le METAR du permalien soit TRAITÉ
+// (case Départ remplie par traiterSucces) AVANT de demander le planificateur
+// — saisir/attendre pendant la cascade de démarrage exposait des courses de
+// reconstruction de carte (voir enquête gel 13-14/10) qui gelait l'onglet
+// avant la création du planner.
+await page.waitForFunction(() => /^LFRV$/.test((document.getElementById('route-from-input')?.value || '').trim()), { timeout: 60000 });
+await new Promise(r => setTimeout(r, 3000));
 
 // 1) Waypoint intermédiaire LFRQ par le chemin officiel (popup « + Waypoint »
 //    / clic droit pastille → event add-waypoint → insertion intelligente).

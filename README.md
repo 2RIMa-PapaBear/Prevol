@@ -286,6 +286,9 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 
 ## Journal des versions
 <!-- debut journal -->
+- **2026-10-15** — ANTI-GEL onglet au changement de départ (enquête 13-14/10) — 2 correctifs défensifs contre la boucle de microtâches qui bloquait le thread…
+- **2026-10-15** — AIRAC: fréquences eAIP + sup AIP (2026-10-15)
+- **2026-10-14** — AIRAC: fréquences eAIP + sup AIP (2026-10-14)
 - **2026-10-13** — NAV : Départ SAISISSABLE dans la barre Départ → Destination (retour pilote 13/10) — le code OACI s'y tape directement et DÈS qu'il est…
 - **2026-10-13** — FLOTTE : avion par défaut à l'ouverture = DR400/120 Petit Prince (choix pilote 12/10) — DEFAULT_C172 supprimé, la flotte vierge ouvre sur…
 - **2026-10-13** — AIRAC: fréquences eAIP + sup AIP (2026-10-13)
@@ -298,9 +301,9 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 - **2026-10-09** — Champ message : hauteur ajustée au contenu UTILE — lignes vides de tête/queue ignorées (collage rembourré : un METAR d'une ligne mesurait…
 - **2026-10-09** — SUP AIP : parseur SIA — dates de validité prises dans la phrase ancrée « Valide du » (une date ISO citée dans l OBJET volait la fin :…
 - **2026-10-09** — AIRAC: fréquences eAIP + sup AIP (2026-10-09)
-- **2026-10-09** — Champ message : hauteur ajustée au contenu UTILE — lignes vides de tête/queue ignorées (collage rembourré : un METAR d'une ligne mesurait 1976 px), mesure hors étirement de grille (le fond surligné figeait 280 px à vide), plafond 280 px avec défilement (pilote 09/10)
-- **2026-10-09** — SUP AIP : parseur SIA — dates de validité prises dans la phrase ancrée « Valide du » (une date ISO citée dans l OBJET volait la fin : 206/2026 finie avant d avoir commencé) + supActiveOn blindé : bornes inversées = Sup jamais masquée
-- **2026-10-08** — ACCUEIL+APP (retours pilote 08/10) : grille de fonctions complétée à 9 cartes (3×3 — ajout Obstacles & radiophares, Fiches terrain & cartes…
+
+
+
 
 
 
@@ -352,7 +355,7 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 
 
 <!-- fin journal -->
-<!-- docs:lastSha=eec114fadb78d2dfae0d06dd17cc35c9cf8ac0f0 -->
+<!-- docs:lastSha=c0ff2ed2bff86a6d20cae61a632b325026f9bee7 -->
 
 
 

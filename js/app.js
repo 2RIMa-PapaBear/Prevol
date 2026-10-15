@@ -262,7 +262,17 @@ export function genererGraphique() {
         showFlightWindow(state.requestedIcao);
         // Met à jour la carte régionale UNIQUEMENT si on n'est pas en train de
         // consulter la destination (sinon le trajet reste départ→destination).
-        if (!_viewingDest) {
+        // Garde anti-course (enquête gel 13-14/10) : pendant une RECHERCHE,
+        // telechargerMessage bascule state.requestedVers le NOUVEAU terrain
+        // AVANT l'arrivée du message — l'écran affiche encore l'ancien METAR.
+        // Un re-rendu d'arrière-plan (tendance QNH, SIGMET…) déclenchait alors
+        // la reconstruction de la carte pour un terrain pas encore chargé, en
+        // pleine transition : c'est la fenêtre où l'onglet a été pris à geler
+        // (boucle de microtâches). On ne rafraîchit donc la carte que si le
+        // message AFFICHÉ est bien celui du terrain demandé (chemin « collage
+        // manuel ») ; la recherche passe par traiterSucces, qui met la carte à
+        // jour à l'arrivée réelle du message.
+        if (!_viewingDest && (res.code || '').toUpperCase() === (state.requestedIcao || '').toUpperCase()) {
             showRegionalMapFor(state.requestedIcao);
         }
 
@@ -298,7 +308,15 @@ export function genererGraphique() {
                         memo.qnh = d.current ? d.current.pressure_msl : null;
                         tzPut(res.code, { name: memo.name, lat: memo.lat, lon: memo.lon, tzOffset: memo.tzOffset });
                         const next = `${memo.tzOffset}|${memo.temperature}|${memo.qnh}`;
-                        if (prev !== next) { state.lastRenderState = null; genererGraphique(); }
+                        // Re-rendu en MACROTÂCHE obligatoire (enquête gel
+                        // 13-14/10) : le cache 5 min de fetchOpenMeteo résout
+                        // en microtâche — relancer le rendu directement depuis
+                        // ce .then permet à un cycle rendu→fetch→.then de
+                        // s'auto-alimenter en microtâches PURES et de geler
+                        // l'onglet sans jamais rendre la main (timers, rAF et
+                        // même DevTools compris). Le saut par setTimeout(0)
+                        // rend tout cycle éventuel non bloquant (et visible).
+                        if (prev !== next) { state.lastRenderState = null; setTimeout(() => genererGraphique(), 0); }
                     } else if (memo.tzOffset === 'FETCHING') {
                         memo.tzOffset = -(new Date().getTimezoneOffset() / 60);
                     }
