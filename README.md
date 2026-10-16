@@ -286,6 +286,8 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 
 ## Journal des versions
 <!-- debut journal -->
+- **2026-10-16** — ATTERRISSAGE destination suit l'AVION ACTIF (retour pilote 15/10) — en mode Navigation, changer d'avion dans « Performances piste » ne…
+- **2026-10-16** — AIRAC: fréquences eAIP + sup AIP (2026-10-16)
 - **2026-10-15** — ANTI-GEL onglet au changement de départ (enquête 13-14/10) — 2 correctifs défensifs contre la boucle de microtâches qui bloquait le thread…
 - **2026-10-15** — AIRAC: fréquences eAIP + sup AIP (2026-10-15)
 - **2026-10-14** — AIRAC: fréquences eAIP + sup AIP (2026-10-14)
@@ -299,8 +301,7 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 - **2026-10-10** — AIRAC: fréquences eAIP + sup AIP (2026-10-10)
 - **2026-10-09** — CARTE DU DOSSIER PDF = COPIE CONFORME du paramétrage de la carte de l'appli (retour pilote 08-09/10, TOUT doit être identique) : (1) FOND…
 - **2026-10-09** — Champ message : hauteur ajustée au contenu UTILE — lignes vides de tête/queue ignorées (collage rembourré : un METAR d'une ligne mesurait…
-- **2026-10-09** — SUP AIP : parseur SIA — dates de validité prises dans la phrase ancrée « Valide du » (une date ISO citée dans l OBJET volait la fin :…
-- **2026-10-09** — AIRAC: fréquences eAIP + sup AIP (2026-10-09)
+
 
 
 
@@ -355,7 +356,7 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 
 
 <!-- fin journal -->
-<!-- docs:lastSha=c0ff2ed2bff86a6d20cae61a632b325026f9bee7 -->
+<!-- docs:lastSha=42095c3fe0ebb0de7618156ee001b202dcb5239e -->
 
 
 
