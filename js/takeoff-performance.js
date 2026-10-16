@@ -846,8 +846,11 @@ export function evaluateLandingFromRaw(icao, metar) {
     return _landingVerdict(icao, daResult, corr, headwindKt, activeName, true, { crosswindKt, crosswindSide });
 }
 
-// Cache session des atterrissages de destination (10 min) — le widget se
-// re-rend à chaque chargement METAR du départ, inutile de re-fetch l'arrivée.
+// Cache session des METARs d'arrivée (10 min) — le widget se re-rend à
+// chaque chargement METAR du départ ET à chaque changement d'avion, inutile
+// de re-fetch l'arrivée : seules les données MÉTÉO sont cachées (retour
+// pilote 15/10 : cacher le résultat complet figeait l'atterrissage sur
+// l'avion précédent — les distances dépendent de l'avion actif).
 const _destLdgCache = new Map();
 const _DEST_TTL_MS = 10 * 60 * 1000;
 
@@ -933,32 +936,40 @@ export async function fetchTafWithFallback(icao) {
  * Performance d'atterrissage de la DESTINATION du plan, SANS consultation :
  * METAR de l'arrivée récupéré au relais (format=raw), piste prévue d'après
  * son vent. Arrivée SANS METAR propre sur la source : météo de la station
- * émettrice la plus proche (marquée metarFrom/metarDistNm). Seuls les
- * SUCCÈS sont cachés (10 min) — un échec est retenté au prochain rendu.
+ * émettrice la plus proche (marquée metarFrom/metarDistNm).
+ * CACHE = le METAR de l'arrivée SEULEMENT (10 min) — le fetch est l'unique
+ * poste lent. Les distances sont RECALCULÉES à chaque appel :
+ * evaluateLandingFromRaw lit l'AVION ACTIF (retour pilote 15/10 — changer
+ * d'avion dans « Performances piste » laissait l'atterrissage de destination
+ * figé sur les chiffres du précédent, ce cache ayant avalé le résultat
+ * complet). Seuls les SUCCÈS sont cachés — un échec est retenté au
+ * prochain rendu.
  */
 export async function evaluateLandingAtDestination(destIcao) {
     try {
         const code = String(destIcao || '').toUpperCase();
         if (!/^[A-Z][A-Z0-9]{3}$/.test(code)) return null;
-        const cached = _destLdgCache.get(code);
-        if (cached && Date.now() - cached.ts < _DEST_TTL_MS) return cached.landing;
 
-        let raw = '';
-        let metarFrom = null, metarDistNm = null;
-        const fb = await fetchMetarWithFallback(code);
-        if (fb) { raw = fb.raw; metarFrom = fb.from; metarDistNm = fb.distNm; }
+        let hit = _destLdgCache.get(code);
+        if (!hit || Date.now() - hit.ts >= _DEST_TTL_MS) {
+            let raw = '', metarFrom = null, metarDistNm = null;
+            const fb = await fetchMetarWithFallback(code);
+            if (fb) { raw = fb.raw; metarFrom = fb.from; metarDistNm = fb.distNm; }
+            if (!raw) return null;   // échec : pas de cache, retenté au prochain rendu
+            hit = { ts: Date.now(), raw, metarFrom, metarDistNm };
+            _destLdgCache.set(code, hit);
+        }
 
         // QNH/OAT via l'extracteur UNIQUE de core (fiche n°9, audit 27/09) :
         // les METAR nord-américains publient l'altimètre en inHg (A2992) —
         // l'ancien parsing « Q uniquement » laissait les performances
         // d'atterrissage à destination vides sans aucun signal.
-        const { qnh, oat } = parseMetarQnhOat(raw);
+        const { qnh, oat } = parseMetarQnhOat(hit.raw);
         let landing = null;
         if (qnh != null && oat != null) {
             const elevFt = getSiaAirfield(code)?.elevFt ?? getAirportByICAO(code)?.elevation ?? 0;
-            landing = evaluateLandingFromRaw(code, { raw, qnh, oat, elevationFt: elevFt });
-            if (landing && metarFrom) { landing.metarFrom = metarFrom; landing.metarDistNm = metarDistNm; }
-            _destLdgCache.set(code, { ts: Date.now(), landing });
+            landing = evaluateLandingFromRaw(code, { raw: hit.raw, qnh, oat, elevationFt: elevFt });
+            if (landing && hit.metarFrom) { landing.metarFrom = hit.metarFrom; landing.metarDistNm = hit.metarDistNm; }
         }
         return landing;
     } catch { return null; }
