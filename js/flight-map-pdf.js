@@ -542,7 +542,11 @@ export function drawFlightMapPage(doc, d) {
             }
             doc.lines(seg, rPts[0][0], rPts[0][1], [1, 1], 'S', false);
         }
-        // Chevrons de sens de vol (identiques à l'écran).
+        // Chevrons de sens de vol (identiques à l'écran). PIÈGE jsPDF : 
+        // doc.lines() trace une POLYLIGNE (chaque segment part de la fin du
+        // précédent) — deux bras de chevron y devenaient un zigzag tourné
+        // (retour pilote 09/10 « flèches tournées de 90° »). Deux traits
+        // SÉPARÉS via doc.line(x1,y1,x2,y2), pointe vers l'avant.
         const CHEV_SPACING_NM = 10, CHEV_EXCL_NM = 2.5;
         for (let i = 0; i + 1 < rp.length; i++) {
             const a = rp[i], b = rp[i + 1];
@@ -556,12 +560,12 @@ export function drawFlightMapPage(doc, d) {
                 const clat = a.lat + (b.lat - a.lat) * f, clon = a.lon + (b.lon - a.lon) * f;
                 if (rp.some((w) => _distNm({ lat: clat, lon: clon }, w) < CHEV_EXCL_NM)) continue;
                 const [cx, cy] = xy(clat, clon);
+                const tipX = cx + 1.4 * ux, tipY = cy + 1.4 * uy;
+                const backX = cx - 1.6 * ux, backY = cy - 1.6 * uy;
                 doc.setDrawColor(...ROUTE);
                 doc.setLineWidth(1.1);
-                doc.lines([
-                    [(-3.4 * ux + 2.0 * nx) - (-0.6 * ux), (-3.4 * uy + 2.0 * ny) - (-0.6 * uy)],
-                    [(-3.4 * ux - 2.0 * nx) - (-0.6 * ux), (-3.4 * uy - 2.0 * ny) - (-0.6 * uy)],
-                ], cx - 0.6 * ux, cy - 0.6 * uy, [1, 1], 'S', false);
+                doc.line(tipX, tipY, backX + 2.2 * nx, backY + 2.2 * ny);
+                doc.line(tipX, tipY, backX - 2.2 * nx, backY - 2.2 * ny);
             }
         }
     }
@@ -707,12 +711,27 @@ export function drawFlightMapPage(doc, d) {
     // ---- Radiophares OACI (VOR / VOR-DME / NDB / DME ENR) : symboles +
     // annotations à l'identique de la carte régionale (pilote 28/09),
     // posés AVANT les étiquettes de zones (route et terrains priment).
+    // (retour pilote 09/10) : le SYMBOLE est TOUJOURS réservé dans le
+    // placeur — une annotation refusée laissait le symbole nu, qu'une
+    // étiquette suivante recouvrait (superpositions de la capture) ; et
+    // l'ANNOTATION n'a pas le droit de chevaucher la LIGNE DE ROUTE
+    // (bande de 5 pt le long de chaque tronçon — comme l'exigence écran).
+    const routeStrips = [];
+    for (let i = 0; i + 1 < rPts.length; i++) {
+        const [x1, y1] = rPts[i], [x2, y2] = rPts[i + 1];
+        routeStrips.push({
+            x: Math.min(x1, x2) - 5, y: Math.min(y1, y2) - 5,
+            w: Math.abs(x2 - x1) + 10, h: Math.abs(y2 - y1) + 10,
+        });
+    }
+    const crossesRoute = (r) => routeStrips.some((s) => _rectsOverlap(s, r));
     for (const n of d.navaids || []) {
         if (!Number.isFinite(n.lat) || !Number.isFinite(n.lon)) continue;
         const [x, y] = xy(n.lat, n.lon);
         _rnSymbol(doc, n.kind, x, y);
+        place({ x: x - 5, y: y - 5, w: 10, h: 10 });   // symbole réservé, refus ou pas
         const freqTxt = radionavFreqText(n.freq, n.kind);
-        _rnAnnotation(doc, n, x, y, freqTxt, place);
+        _rnAnnotation(doc, n, x, y, freqTxt, (r) => !crossesRoute(r) && place(r));
     }
 
     // ---- Étiquettes de zones (grandes d'abord, sans chevauchement).

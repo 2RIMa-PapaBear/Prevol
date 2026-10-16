@@ -121,8 +121,57 @@ test('drawFlightMapPage : page ajoutée, contenus rendus, images embarquées', (
     ok(doc.output('arraybuffer').byteLength > 6000);
 });
 
-test('fréquences A/A-AFIS des terrains : ligne posée sous le code (22/09)', () => {
-    const doc = new jsPDF({ unit: 'pt', format: 'a5' });
+// Chevrons de sens de vol (régression 09/10 puis 16/10 « ne indiquent pas
+// la direction ») : l'ancien tracé passait par doc.lines() — une POLYLIGNE
+// dont chaque segment part de la fin du précédent — les deux bras du
+// chevron y devenaient un zigzag tourné (flèches à 90°). Les bras sont
+// désormais deux doc.line() SÉPARÉS partageant leur POINTE. Vérifié sur un
+// tronçon EST-OUEST puis NORD-SUD : la pointe est TOUJOURS côté destination
+// dans l'espace page (y vers le bas).
+test('chevrons de sens : deux traits distincts, pointe vers la destination (16/10)', () => {
+    const drawSpy = (route) => {
+        const doc = new jsPDF({ unit: 'pt', format: 'a5' });
+        const calls = [];
+        const origLine = doc.line.bind(doc);
+        doc.line = (x1, y1, x2, y2) => { calls.push([x1, y1, x2, y2]); return origLine(x1, y1, x2, y2); };
+        const b = computeMapBounds(route);
+        drawFlightMapPage(doc, { isFr: true, routeLabel: 'TEST', bounds: b, tiles: null, route, alternates: [], zones: [] });
+        return calls;
+    };
+    // Tronçon EST : deux points à même latitude, ~66 NM → chevrons présents.
+    const est = [{ lat: 47.7, lon: -2.7, code: 'A', role: 'dep' }, { lat: 47.7, lon: -1.5, code: 'B', role: 'dest' }];
+    const callsEst = drawSpy(est);
+    // Les bras du chevron sont les SEULS traits ROUTE fins tracés par doc.line
+    // (la route elle-même passe par doc.lines) : on en veut au moins 2×2.
+    ok(callsEst.length >= 4, `bras de chevrons tracés (${callsEst.length} doc.line)`);
+    // Paires : deux traits consécutifs partagent une extrémité (la POINTE,
+    // première extrémité de chaque doc.line(tipX, tipY, …)).
+    const paire = [callsEst[0], callsEst[1]];
+    const tip = [paire[0][0], paire[0][1]];
+    const heelA = [paire[0][2], paire[0][3]];
+    const heelB = [paire[1][2], paire[1][3]];
+    ok(Math.abs(paire[1][0] - tip[0]) < 1e-6 && Math.abs(paire[1][1] - tip[1]) < 1e-6,
+        'les deux bras partagent leur pointe');
+    // Sur un tronçon EST (page : +x), la pointe doit être À DROITE des deux
+    // talons — le chevron « > » pointe vers la destination.
+    ok(tip[0] > heelA[0] && tip[0] > heelB[0],
+        `pointe (x=${tip[0].toFixed(1)}) à droite des talons (${heelA[0].toFixed(1)}/${heelB[0].toFixed(1)}) sur un tronçon est`);
+    // Tronçon NORD : latitude croissante → page y DÉCROISSANT, la pointe doit
+    // être AU-DESSUS des talons (y plus petit).
+    const nord = [{ lat: 47.0, lon: -2.0, code: 'A', role: 'dep' }, { lat: 48.2, lon: -2.0, code: 'B', role: 'dest' }];
+    const callsNord = drawSpy(nord);
+    ok(callsNord.length >= 4, `bras présents sur tronçon nord (${callsNord.length})`);
+    const pn = [callsNord[0], callsNord[1]];
+    const tipN = [pn[0][0], pn[0][1]];
+    const heelNA = [pn[0][2], pn[0][3]];
+    const heelNB = [pn[1][2], pn[1][3]];
+    ok(Math.abs(pn[1][0] - tipN[0]) < 1e-6 && Math.abs(pn[1][1] - tipN[1]) < 1e-6,
+        'bras nord partageant la pointe');
+    ok(tipN[1] < heelNA[1] && tipN[1] < heelNB[1],
+        `pointe (y=${tipN[1].toFixed(1)}) au-dessus des talons (${heelNA[1].toFixed(1)}/${heelNB[1].toFixed(1)}) sur un tronçon nord`);
+});
+
+test('fréquences A/A-AFIS des terrains : ligne posée sous le code (22/09)', () => {    const doc = new jsPDF({ unit: 'pt', format: 'a5' });
     const b = computeMapBounds([LFRV, LFOO]);
     drawFlightMapPage(doc, {
         isFr: true, routeLabel: 'LFRV - LFOO', bounds: b, tiles: null,
