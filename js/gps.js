@@ -29,11 +29,18 @@
 //     trace réelle (waypoints GPX / ligne KML). Vitesse/altitude/temps de
 //     vol ne sont PAS affichés à l'écran (souhait pilote) : ils vivent dans
 //     les exports, avec précision GPS et vario dérivé par point.
+//   13/10 — VECTEUR « MINUTES DE VOL » : trait gradué (une graduation par
+//     minute, 5 max, la dernière doublée) DANS L'AXE de l'avion, devant
+//     lui. Longueur = vitesse sol × 5 min (lissée EMA) : il s'ajuste à la
+//     vitesse. Affiché SEULEMENT une fois le décollage détecté (même
+//     détection que le chrono : flightStartT, hystérésis N8) — SAUF canal
+//     /test/ où il s'affiche aussi À L'ARRÊT à vitesse de démo (validation
+//     de la représentation par le pilote avant mise en service).
 // ============================================================================
 import { state } from './core.js';
 import { vrForType, chronoThresholdKt } from './aircraft-database.js';
 import { getActiveAircraft } from './aircraft-fleet.js';
-import { volSave, volAll, volDel, volDurMs, volName, toGpx, toKml, toG1000Csv, download, deriveKinematics, DERIVE_MAX_MS } from './gps-vols.js';
+import { volSave, volAll, volDel, volDurMs, volName, toGpx, toKml, toG1000Csv, download, deriveKinematics, flightVectorGeom, DERIVE_MAX_MS } from './gps-vols.js';
 import { readCurrentPlan, planPoints } from './flight-plan-io.js';
 import { getRegisteredMap } from './map-registry.js';
 
@@ -46,6 +53,18 @@ const TRACE_COLOR = '#FFFFFF';   // blanc pur (pilote 07/10), cohérent avec le
 const TRACE_CASING = '#1E293B';  // liseré sombre SOUS le blanc (pilote 07/10) :
                                  // le blanc seul se noyait sur les fonds clairs
                                  // (IGN Plan, OSM, OpenTopoMap)
+// Vecteur « minutes de vol » (pilote 13/10) : même langue visuelle que la
+// trace (blanc + liseré sombre) pour rester dans la famille « mon vol », le
+// magenta restant réservé à la route PRÉVUE.
+const VECTOR_MAX_MIN = 5;        // 5 minutes de vol maximum
+const VECTOR_MIN_MS = 5;         // < ~10 kt : vecteur retiré (segment dégénéré)
+const VECTOR_EMA = 0.35;         // lissage de la vitesse sol (absorbe les fixes bruités)
+// CANAL TEST UNIQUEMENT (règle pilote « debug = jamais la prod ») : pour
+// valider la représentation du vecteur AVANT sa mise en service, il s'affiche
+// aussi À L'ARRÊT / AVANT DÉCOLLAGE, à vitesse de démonstration (~107 kt →
+// 16,5 km). La prod (racine) garde le comportement réel : en vol seulement.
+const VECTOR_DEMO_MS = 55;
+const VEC_DEBUG = typeof location !== 'undefined' && location.pathname.startsWith('/test');
 // Chrono de vol (item ⑤ 09/09) : seuil DÉRIVÉ DE LA FLOTTE — VR de l'avion
 // actif moins 5 kt (décollage réel, pas roulage) ; sans avion → 55−5 = 50 kt.
 let ftStartMs = chronoThresholdKt(55) / 1.94384;
@@ -233,6 +252,8 @@ let curVol = null;                // { id, startedAt, endedAt, flightStartT, pts
 let panelOpen = false;
 let gpsSaveTimer = null;          // autosave périodique du vol en cours
 let replayLine = null, replayCasing = null, replayVolId = null;   // trace d'un vol sauvegardé rejouée à l'écran
+let vectorCasing = null, vectorLine = null, vectorTicks = [];     // vecteur minutes-de-vol (en vol seulement)
+let vecSpdEma = null;                // vitesse sol lissée du vecteur (m/s)
 
 function rotationWanted() { try { return localStorage.getItem(ROT_KEY) === '1'; } catch (e) { return false; } }
 function rotationStore(v) { try { localStorage.setItem(ROT_KEY, v ? '1' : '0'); } catch (e) { /* indisponible */ } }
@@ -266,6 +287,46 @@ function clearMarker() {
     if (marker && activeMap) activeMap.removeLayer(marker);
     if (circle && activeMap) activeMap.removeLayer(circle);
     marker = null; circle = null;
+}
+
+// ---- Vecteur « minutes de vol » (pilote 13/10) --------------------------------
+// Dessiné DANS L'AXE de l'avion, devant lui : polylignes géographiques du
+// panneau tournant — en mode « Route haut » la carte tourne et le vecteur
+// reste dans l'axe, exactement comme la trace.
+function clearVector() {
+    if (vectorCasing && activeMap) activeMap.removeLayer(vectorCasing);
+    if (vectorLine && activeMap) activeMap.removeLayer(vectorLine);
+    vectorTicks.forEach(t => { if (t && activeMap) activeMap.removeLayer(t); });
+    vectorCasing = null; vectorLine = null; vectorTicks = [];
+}
+function updateVector() {
+    if (!activeMap) return;
+    // Visible SEULEMENT en vol (décollage détecté par le chrono, hystérésis
+    // N8) avec cap et vitesse exploitables — la vitesse lissée évite les
+    // ressauts de longueur fix à fix.
+    const airborne = !!(curVol && curVol.flightStartT);
+    const reel = airborne && haveHdg && vecSpdEma != null && vecSpdEma >= VECTOR_MIN_MS;
+    if (!reel && !VEC_DEBUG) { clearVector(); return; }
+    // Canal test : à l'arrêt ou avant décollage, vitesse de DÉMO (le cap réel
+    // est conservé s'il existe — sinon le nord) pour juger la représentation.
+    const g = flightVectorGeom(lastFix, haveHdg ? lastHdg : 0,
+        reel ? vecSpdEma : VECTOR_DEMO_MS, VECTOR_MAX_MIN, 1);
+    if (!g) { clearVector(); return; }
+    if (!vectorLine) {
+        vectorCasing = L.polyline([g.axis, ...g.ticks], {
+            color: TRACE_CASING, weight: 6, opacity: .9, interactive: false, className: 'gps-vector-casing',
+        }).addTo(activeMap);
+        vectorLine = L.polyline(g.axis, {
+            color: TRACE_COLOR, weight: 3.5, opacity: .95, interactive: false, className: 'gps-vector-line',
+        }).addTo(activeMap);
+        vectorTicks = g.ticks.map(seg => L.polyline(seg, {
+            color: TRACE_COLOR, weight: 2.5, opacity: .95, interactive: false, className: 'gps-vector-tick',
+        }).addTo(activeMap));
+    } else {
+        vectorCasing.setLatLngs([g.axis, ...g.ticks]);
+        vectorLine.setLatLngs(g.axis);
+        vectorTicks.forEach((poly, i) => poly.setLatLngs(g.ticks[i]));
+    }
 }
 
 function resetTrace() {
@@ -443,6 +504,10 @@ function onFix(pos) {
     } else if (kin || Number.isFinite(c.speed) || Number.isFinite(c.heading)) staleWarned = false;
     lastFix = ll; lastFixT = t;
     lastSpd = Number.isFinite(spd) ? spd : null;
+    // Vitesse lissée du vecteur minutes-de-vol : EMA initialisée à la
+    // première vitesse exploitable, puis corrigée d'un facteur VECTOR_EMA
+    // par fixation (un fix isolé bruité ne fait pas bondir la longueur).
+    if (Number.isFinite(spd)) vecSpdEma = vecSpdEma == null ? spd : vecSpdEma + VECTOR_EMA * (spd - vecSpdEma);
     lastAltM = Number.isFinite(c.altitude) ? c.altitude : null;
     lastAcc = Math.max(Number.isFinite(c.accuracy) ? c.accuracy : 0, 8);
     // Enregistrement automatique du vol
@@ -476,6 +541,7 @@ function onFix(pos) {
     appendTrace(ll);
     if (mode === 'follow' && activeMap) activeMap.panTo(ll, { animate: true, duration: .25 });
     updateBearing();
+    updateVector();
 }
 
 function onErr(err) {
@@ -499,6 +565,8 @@ function start() {
     resetTrace();
     resetReplay();          // une nouvelle session repart d'une carte propre
     clearMarker();
+    clearVector();
+    vecSpdEma = null;
     lastFix = null; lastFixT = 0; haveHdg = false; lastHdg = 0; staleWarned = false;
     // Enregistrement automatique de la session — écrit EN BASE dès le départ,
     // puis autosave toutes les 3 MIN (réglage pilote) + sauvegarde immédiate
@@ -527,6 +595,7 @@ function stop() {
     if (activeMap) activeMap.off('dragstart', onUserDrag);
     releaseWakeLock();
     clearMarker();          // la trace reste affichée après l'arrêt
+    clearVector();          // le vecteur minutes-de-vol disparaît avec l'avion
     // Clôture du vol : conservé seulement si ≥ 2 points ET ≥ durée minimale
     // (les autosaves incrémentaux l'ont déjà écrit : on le RETIRE sinon).
     if (curVol) {
@@ -800,7 +869,25 @@ function mount() {
 // Plein cadre) │ Navigation (GPS · Recentrer · Nord/Route · Vols).
 // Le CSS (nowrap + défilement horizontal) est déjà injecté avec le style du
 // module : la barre ne se replie plus jamais en vrac sur un écran étroit.
-const api = { start, stop, get mode() { return mode; } };
+const api = {
+    start, stop, get mode() { return mode; },
+    // Injection QA (harnais test/qa-gps.mjs) : simule une fixation GPS avec
+    // horodatage, vitesse et cap CAPTIFS — l'override CDP de Puppeteer livre
+    // les fixes réels avec des délais erratiques (jusqu'à 15 s sur une page
+    // chargée), inutilisables pour piloter chrono de décollage et longueur
+    // du vecteur au test. Passe par le MÊME onFix que la vraie API. Aucun
+    // effet hors harnais : rien d'autre ne l'appelle.
+    _qaFix: (f) => onFix({
+        coords: {
+            latitude: f.lat, longitude: f.lon,
+            altitude: Number.isFinite(f.alt) ? f.alt : null,
+            accuracy: Number.isFinite(f.acc) ? f.acc : 10,
+            speed: Number.isFinite(f.spd) ? f.spd : null,
+            heading: Number.isFinite(f.hdg) ? f.hdg : null,
+        },
+        timestamp: f.t || Date.now(),
+    }),
+};
 
 // La barre est créée à l'ouverture de la carte : on attend qu'elle existe.
 // Double mécanisme (retour pilote 20/09 : la carte ouverte plus de 2 min

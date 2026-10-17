@@ -1,7 +1,15 @@
 // GPS-VOLS — exports et utilitaires purs (extrait de gps.js, item ⑥ 09/09).
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { volName, toGpx, toKml, toG1000Csv, volDurMs, exportPts, deriveKinematics, derivableDt, bearingDeg, DERIVE_MAX_MS } from '../js/gps-vols.js';
+import { volName, toGpx, toKml, toG1000Csv, volDurMs, exportPts, deriveKinematics, derivableDt, bearingDeg, destPointM, flightVectorGeom, DERIVE_MAX_MS } from '../js/gps-vols.js';
+
+// Haversine locale (même sphère R = 6 371 km que le module) pour vérifier
+// les distances produites par la géométrie du vecteur.
+const distM = (a, b) => {
+    const rad = Math.PI / 180, R = 6371000;
+    const s = Math.sin((b[0] - a[0]) * rad / 2) ** 2 + Math.cos(a[0] * rad) * Math.cos(b[0] * rad) * Math.sin((b[1] - a[1]) * rad / 2) ** 2;
+    return 2 * R * Math.asin(Math.sqrt(s));
+};
 
 const VOL = {
     id: Date.UTC(2026, 8, 9, 14, 30),
@@ -224,4 +232,70 @@ test('bearingDeg : caps cardinaux exacts', () => {
     assert.ok(Math.abs(bearingDeg(O, [O[0], O[1] + d]) - 90) < 0.01, 'est → 90°');
     assert.ok(Math.abs(bearingDeg(O, [O[0] - d, O[1]]) - 180) < 0.01, 'sud → 180°');
     assert.ok(Math.abs(bearingDeg(O, [O[0], O[1] - d]) - 270) < 0.01, 'ouest → 270°');
+});
+
+// Vecteur « minutes de vol » (pilote 13/10) : destPointM est l'inverse local
+// de bearingDeg/_distM ; flightVectorGeom produit l'axe + les graduations.
+test('destPointM : points cardinaux à distance exacte', () => {
+    const O = [48.769, 2.105];
+    const nord = destPointM(O, 0, 10000);
+    assert.ok(Math.abs(distM(O, nord) - 10000) < 2, 'distance conservée (nord)');
+    assert.ok(Math.abs(nord[0] - O[0] - 10000 / 6371000 * 180 / Math.PI) < 1e-6, 'Δlat = δ/R (nord)');
+    assert.ok(Math.abs(nord[1] - O[1]) < 1e-6, 'longitude inchangée vers le nord');
+    const est = destPointM(O, 90, 10000);
+    assert.ok(Math.abs(distM(O, est) - 10000) < 2, 'distance conservée (est)');
+    assert.ok(Math.abs(est[0] - O[0]) < 1e-4, 'latitude inchangée vers l est');
+    assert.ok(est[1] > O[1], 'longitude croissante vers l est');
+    // Cap retour = cap inverse + convergence orthodromique (aller 120° sur
+    // 25 km → retour 300° + ~0,2° de convergence à cette latitude).
+    const p = destPointM(O, 120, 25000);
+    const retour = bearingDeg(p, O);
+    assert.ok(Math.abs(retour - 300) < 0.5, `cap retour ${retour.toFixed(2)}° ≈ 300° (convergence incluse)`);
+    // Cap négatif / > 360 accepté (hdg + 90 des graduations peut déborder).
+    assert.ok(Math.abs(distM(O, destPointM(O, -90, 5000)) - 5000) < 2, 'cap −90° ≡ ouest');
+});
+
+test('flightVectorGeom : axe = vitesse × 5 min dans le cap, 5 graduations/minute', () => {
+    const O = [48.769, 2.105];
+    const g = flightVectorGeom(O, 90, 51.4444);   // 100 kt vers l'est
+    assert.ok(g, 'vitesse valide → géométrie');
+    const total = 51.4444 * 5 * 60;               // ≈ 15 433 m ≈ 8,33 NM
+    assert.ok(Math.abs(distM(g.axis[0], g.axis[1]) - total) < 3, `axe ≈ ${(total / 1000).toFixed(1)} km`);
+    assert.equal(g.axis[0], O, 'l axe part de la position avion');
+    // Cap est → grand cercle : la latitude s'écarte de ~0,0002° sur 15 km
+    // (arc vers l'équateur), négligeable à l'écran.
+    assert.ok(g.axis[1][0] > O[0] - 5e-4 && g.axis[1][0] < O[0] + 5e-4, 'cap est → latitude quasi constante');
+    assert.ok(g.axis[1][1] > O[1], 'cap est → l axe part vers l est');
+    assert.equal(g.ticks.length, 5, 'une graduation par minute (5 max)');
+    // Chaque graduation est PERPENDICULAIRE à l'axe : cap est → segment
+    // nord-sud (longitude constante), centré à vitesse × minute.
+    g.ticks.forEach((tk, i) => {
+        const min = i + 1;
+        const centre = [(tk[0][0] + tk[1][0]) / 2, (tk[0][1] + tk[1][1]) / 2];
+        assert.ok(Math.abs(distM(O, centre) - 51.4444 * min * 60) < 3, `graduation ${min} min à vitesse × ${min} min`);
+        assert.ok(Math.abs(tk[0][1] - tk[1][1]) < 1e-6, `graduation ${min} : longitude constante (perpendiculaire)`);
+        const longM = distM(tk[0], tk[1]);
+        const attendu = (min === 5 ? 2 : 1) * total * 0.015 * 2;
+        assert.ok(Math.abs(longM - attendu) < 1, `graduation ${min} : ${min === 5 ? 'double (repère 5 min)' : 'taille normale'}`);
+    });
+    // Cap quelconque (310°) : les graduations restent perpendiculaires à
+    // l'axe — cap du segment ≡ hdg+90 OU hdg−90 (selon l'ordre des bouts).
+    const g310 = flightVectorGeom(O, 310, 30);
+    const perp = bearingDeg(g310.ticks[2][0], g310.ticks[2][1]);
+    const ecart = [((310 + 90) % 360), ((310 + 90 + 180) % 360)].map(c => {
+        let d2 = Math.abs(perp - c); return Math.min(d2, 360 - d2);
+    });
+    assert.ok(Math.min(...ecart) < 0.5, `graduation perpendiculaire au cap 310° (lu ${perp.toFixed(1)}°)`);
+});
+
+test('flightVectorGeom : vitesse inutilisable → null ; longueur proportionnelle à la vitesse', () => {
+    const O = [48.769, 2.105];
+    assert.equal(flightVectorGeom(O, 90, 0), null, 'vitesse nulle → pas de vecteur');
+    assert.equal(flightVectorGeom(O, 90, -5), null, 'vitesse négative → pas de vecteur');
+    assert.equal(flightVectorGeom(O, 90, NaN), null, 'vitesse NaN → pas de vecteur');
+    assert.equal(flightVectorGeom(O, 90, null), null, 'vitesse absente → pas de vecteur');
+    // Le vecteur S AJUSTE à la vitesse : ×2 vitesse → longueur ×2 (55 kt et
+    // 110 kt, caps identiques).
+    const l = (spd) => distM(O, flightVectorGeom(O, 65, spd).axis[1]);
+    assert.ok(Math.abs(l(28.29) / l(56.58) - 0.5) < 0.001, 'vitesse doublée → longueur doublée');
 });
