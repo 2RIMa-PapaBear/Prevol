@@ -33,9 +33,7 @@
 //     minute, 5 max, la dernière doublée) DANS L'AXE de l'avion, devant
 //     lui. Longueur = vitesse sol × 5 min (lissée EMA) : il s'ajuste à la
 //     vitesse. Affiché SEULEMENT une fois le décollage détecté (même
-//     détection que le chrono : flightStartT, hystérésis N8) — SAUF canal
-//     /test/ où il s'affiche aussi À L'ARRÊT à vitesse de démo (validation
-//     de la représentation par le pilote avant mise en service).
+//     détection que le chrono : flightStartT, hystérésis N8).
 // ============================================================================
 import { state } from './core.js';
 import { vrForType, chronoThresholdKt } from './aircraft-database.js';
@@ -59,12 +57,6 @@ const TRACE_CASING = '#1E293B';  // liseré sombre SOUS le blanc (pilote 07/10) 
 const VECTOR_MAX_MIN = 5;        // 5 minutes de vol maximum
 const VECTOR_MIN_MS = 5;         // < ~10 kt : vecteur retiré (segment dégénéré)
 const VECTOR_EMA = 0.35;         // lissage de la vitesse sol (absorbe les fixes bruités)
-// CANAL TEST UNIQUEMENT (règle pilote « debug = jamais la prod ») : pour
-// valider la représentation du vecteur AVANT sa mise en service, il s'affiche
-// aussi À L'ARRÊT / AVANT DÉCOLLAGE, à vitesse de démonstration (~107 kt →
-// 16,5 km). La prod (racine) garde le comportement réel : en vol seulement.
-const VECTOR_DEMO_MS = 55;
-const VEC_DEBUG = typeof location !== 'undefined' && location.pathname.startsWith('/test');
 // Chrono de vol (item ⑤ 09/09) : seuil DÉRIVÉ DE LA FLOTTE — VR de l'avion
 // actif moins 5 kt (décollage réel, pas roulage) ; sans avion → 55−5 = 50 kt.
 let ftStartMs = chronoThresholdKt(55) / 1.94384;
@@ -305,12 +297,8 @@ function updateVector() {
     // N8) avec cap et vitesse exploitables — la vitesse lissée évite les
     // ressauts de longueur fix à fix.
     const airborne = !!(curVol && curVol.flightStartT);
-    const reel = airborne && haveHdg && vecSpdEma != null && vecSpdEma >= VECTOR_MIN_MS;
-    if (!reel && !VEC_DEBUG) { clearVector(); return; }
-    // Canal test : à l'arrêt ou avant décollage, vitesse de DÉMO (le cap réel
-    // est conservé s'il existe — sinon le nord) pour juger la représentation.
-    const g = flightVectorGeom(lastFix, haveHdg ? lastHdg : 0,
-        reel ? vecSpdEma : VECTOR_DEMO_MS, VECTOR_MAX_MIN, 1);
+    const g = (airborne && haveHdg && vecSpdEma != null && vecSpdEma >= VECTOR_MIN_MS)
+        ? flightVectorGeom(lastFix, lastHdg, vecSpdEma, VECTOR_MAX_MIN, 1) : null;
     if (!g) { clearVector(); return; }
     if (!vectorLine) {
         vectorCasing = L.polyline([g.axis, ...g.ticks], {
