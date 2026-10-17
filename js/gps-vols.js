@@ -166,6 +166,36 @@ export function deriveKinematics(prev, cur) {
     return { spdMs: _distM(prev.ll, cur.ll) / (dtMs / 1000), hdg: bearingDeg(prev.ll, cur.ll) };
 }
 
+// ---- Vecteur « minutes de vol » (devant l'avion — demande pilote 13/10) -----
+// Géométrie pure ; le dessin (Leaflet) reste dans js/gps.js.
+
+/** Point destination : départ ll, cap vrai hdgDeg (°), distance distM (m) —
+ *  sphère R = 6 371 km, cohérente avec _distM. Inverse local de bearingDeg. */
+export function destPointM(ll, hdgDeg, distM) {
+    const rad = Math.PI / 180, R = 6371000;
+    const φ1 = ll[0] * rad, λ1 = ll[1] * rad, θ = hdgDeg * rad, δ = distM / R;
+    const φ2 = Math.asin(Math.sin(φ1) * Math.cos(δ) + Math.cos(φ1) * Math.sin(δ) * Math.cos(θ));
+    const λ2 = λ1 + Math.atan2(Math.sin(θ) * Math.sin(δ) * Math.cos(φ1), Math.cos(δ) - Math.sin(φ1) * Math.sin(φ2));
+    return [φ2 / rad, ((λ2 / rad + 540) % 360) - 180];
+}
+
+/** Géométrie du vecteur minutes-de-vol : axe [position, position à maxMin] +
+ *  une graduation PERPENDICULAIRE à l'axe chaque stepMin (la dernière est
+ *  doublée : repère du maximum). Longueur totale = spdMs × maxMin × 60 —
+ *  le vecteur s'ajuste à la vitesse sol. null si vitesse inutilisable. */
+export function flightVectorGeom(ll, hdgDeg, spdMs, maxMin = 5, stepMin = 1) {
+    if (!Number.isFinite(spdMs) || spdMs <= 0) return null;
+    const totalM = spdMs * maxMin * 60;
+    const halfM = totalM * 0.015;   // graduation ≈ 3 % de la longueur : lisible à toute vitesse
+    const ticks = [];
+    for (let m = stepMin; m <= maxMin; m += stepMin) {
+        const c = destPointM(ll, hdgDeg, spdMs * m * 60);
+        const h = (m === maxMin ? 2 : 1) * halfM;
+        ticks.push([destPointM(c, hdgDeg + 90, h), destPointM(c, hdgDeg - 90, h)]);
+    }
+    return { axis: [ll, destPointM(ll, hdgDeg, totalM)], ticks };
+}
+
 /** Vario dérivé (m/s) : moyenne des pentes d'altitude sur une fenêtre ±2
  *  points — lissée pour un profil lisible dans les lecteurs de traces. */
 function varioMs(pts) {

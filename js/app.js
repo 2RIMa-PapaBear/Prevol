@@ -489,11 +489,15 @@ export function telechargerMessage(typeMessage) {
         // geste « changer de terrain »).
         const tafConsult = typeMessage === 'taf' && estSubstitut;
         document.getElementById('icaoInput').value = estSubstitut ? codeDemandeInitial : codeOaciFinal;
-        addToHistory(codeOaciFinal);
+        // Historique + restauration : le terrain DEMANDÉ (LFKH), pas le
+        // substitut météo (LFLB) — la même fuite family que la carte : au
+        // prochain ouverture, on restaurait Chambéry alors que le pilote
+        // avait consulté Saint-Jean-d'Avelanne.
+        addToHistory(state.requestedIcao || codeOaciFinal);
         renderSearchHistory('search-history-list', _selectAndFetch);
 
         // Mémorise le dernier terrain consulté pour le restaurer au prochain ouverture.
-        try { localStorage.setItem('last-icao', codeOaciFinal); } catch { /* quota */ }
+        try { localStorage.setItem('last-icao', state.requestedIcao || codeOaciFinal); } catch { /* quota */ }
         
         if (estSubstitut) {
             state.warningMessage = tr.warnClosest.replace('{type}', typeMessage.toUpperCase()).replace('{req}', codeDemandeInitial).replace('{found}', codeOaciFinal);
@@ -546,9 +550,10 @@ export function telechargerMessage(typeMessage) {
         // Affiche les fréquences radio du terrain (alimenté par OpenAIP).
         showFrequenciesWidget(state.requestedIcao);
         // Le comparateur d'alternates et le calcul de navigation utilisent le
-        // DÉPART (_depIcao si on consulte la destination, sinon codeOaciFinal ;
-        // consultation TAF substituée : le départ d'avant requête).
-        const depForNav = _viewingDest ? _depIcao : (tafConsult ? navDepAvant : codeOaciFinal);
+        // DÉPART (_depIcao si on consulte la destination ; consultation TAF
+        // substituée : le départ d'avant requête ; sinon le terrain DEMANDÉ —
+        // substitué météo ou pas, le départ est là où le pilote vole).
+        const depForNav = _viewingDest ? _depIcao : (tafConsult ? navDepAvant : (state.requestedIcao || codeOaciFinal));
         // Le départ vient de changer (carte « Définir comme départ », favori,
         // historique…) : le plan repart à zéro AVANT tout re-rendu — sinon
         // state.route garde l'ancien départ en tête et prime sur le départ
@@ -559,12 +564,18 @@ export function telechargerMessage(typeMessage) {
         // Consultation TAF substituée : pareil — le message s'affiche, le
         // départ (champ + carte) ne bouge pas.
         if (!_viewingDest && !tafConsult) {
-            showRegionalMapFor(codeOaciFinal);
+            // La carte régionale suit le terrain DEMANDÉ (ex. LFKH) même si
+            // la météo vient d'un terrain voisin (ex. LFLB) — comme la
+            // fenêtre de vol et les fiches terrain ci-dessus. Elle recevait
+            // le SUBSTITUT : centrée à 20 NM du terrain demandé, le calque
+            // « Circuit VAC » s'y dessinait (retour pilote 17/10 — il
+            // croyait la VAC absente pour LFKH).
+            showRegionalMapFor(state.requestedIcao || codeOaciFinal);
             const routeFromInput = document.getElementById('route-from-input');
             // Le champ Départ est saisissable : on n'écrase pas un code en
             // cours de frappe (le focus est dedans) — le sien reste jusqu'à
             // validation, la synchro repartira au prochain chargement.
-            if (routeFromInput && document.activeElement !== routeFromInput) routeFromInput.value = codeOaciFinal;
+            if (routeFromInput && document.activeElement !== routeFromInput) routeFromInput.value = state.requestedIcao || codeOaciFinal;
         }
         if (depForNav && getFlightMode() === 'nav') {
             showAlternates(depForNav);
