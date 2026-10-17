@@ -12,7 +12,7 @@
  * jet sur herbe...).
  * ================================================================ */
 
-import { state, surfaceLabel as _surfaceLabel, SOFT_SURFACES } from './core.js';
+import { state, surfaceLabel as _surfaceLabel, SOFT_SURFACES, refineSiaSurfaceCode } from './core.js';
 import { getAirportByICAO } from './ui-module.js';
 import { selectBestRunway } from './engine.js';
 import { siaRunwayFor, siaSurfaceCode } from './sia-data.js';
@@ -45,27 +45,19 @@ export function getRunwaySurface(icao, rwyName) {
     // (« revêtue », « macadam », « herbe »…) traduit en code standard.
     const activeName = rwyName || (apt ? _resolveActiveRunwayName(apt) : null);
     const siaRw = siaRunwayFor(icao, activeName);
-    if (siaRw && siaRw.surf) {
-        const code = siaSurfaceCode(siaRw.surf);
-        if (code) return code;
-    }
+    const siaCode = siaRw && siaRw.surf ? siaSurfaceCode(siaRw.surf) : null;
+    // Classe SIA nette → le SIA tranche seul (openAIP ne contredit jamais).
+    if (siaCode && siaCode !== 'GRV') return siaCode;
+    if (!apt) return siaCode || null;
 
-    if (!apt) return null;
-
-    // Si un numéro de piste est fourni, on l'utilise directement.
-    if (rwyName && apt.runwaySurfaces) {
-        return apt.runwaySurfaces[rwyName.toUpperCase()] || null;
-    }
-
-    // Sinon, on résout la piste active via la rose des vents.
-    if (apt.runwaySurfaces) {
-        const activeName = _resolveActiveRunwayName(apt);
-        if (activeName) {
-            return apt.runwaySurfaces[activeName] || null;
-        }
-    }
-    // Fallback : surface dominante du terrain.
-    return apt.surface || null;
+    // openAIP n'intervient que pour affiner : le « non revêtue » SIA
+    // (GRV) est ambigu (herbe/terre/gravier) — openAIP précise DANS la
+    // famille douce si possible (retour pilote 16/10 : LFRV 08/26
+    // « non revêtue » = herbe), sinon pour combler un SIA silencieux.
+    const refine = (oaci) => refineSiaSurfaceCode(siaCode, oaci);
+    if (rwyName && apt.runwaySurfaces) return refine(apt.runwaySurfaces[rwyName.toUpperCase()] || null);
+    if (apt.runwaySurfaces && activeName) return refine(apt.runwaySurfaces[activeName] || null);
+    return refine(apt.surface || null);
 }
 
 /**
