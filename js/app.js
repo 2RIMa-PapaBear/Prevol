@@ -428,6 +428,12 @@ export function telechargerMessage(typeMessage) {
     const textarea = document.getElementById('tafInput');
     const activeBtn = typeMessage === 'metar' ? document.getElementById('btn-fetch-metar') : document.getElementById('btn-fetch-taf');
 
+    // Départ de navigation AVANT la requête : consulter le TAF d'un terrain
+    // SANS TAF (substitution d'un voisin, ou aucun message) ne doit PAS
+    // déplacer le point de départ (retour pilote 16/10) — seul le message
+    // s'affiche. Le METAR reste le geste qui change de terrain.
+    const navDepAvant = _navDepRef();
+
     state.forcedRunway = null;
     state.manualTargetHour = null;
     state.requestedIcao = icao;
@@ -455,6 +461,16 @@ export function telechargerMessage(typeMessage) {
         updateHighlights();
     }
 
+    // TAF en ÉCHEC (aucun message nulle part, réseau…) : le départ de
+    // navigation reprend sa valeur d'avant requête — la consultation ne
+    // déplace pas le terrain de référence (l'écran continue d'afficher
+    // l'ancien message, requestedIcao doit rester cohérent avec lui).
+    function restaurerDepartSurEchecTaf() {
+        if (typeMessage !== 'taf') return;
+        state.requestedIcao = navDepAvant || icao;
+        document.dispatchEvent(new CustomEvent('airport-changed', { detail: { icao: state.requestedIcao } }));
+    }
+
     function traiterSucces(codeOaciFinal, texteMeteo, codeDemandeInitial, stationActuelle) {
         // On mémorise le terrain demandé pour que les pistes affichées soient
         // celles du terrain d'atterrissage réel (LFEA), même si la météo vient
@@ -465,6 +481,13 @@ export function telechargerMessage(typeMessage) {
         // On conserve le code demandé (LFEA) dans le champ de recherche quand la
         // météo vient d'un autre terrain (LFRH). Sinon, on affiche le code trouvé.
         const estSubstitut = codeDemandeInitial && codeOaciFinal !== codeDemandeInitial.toUpperCase();
+        // CONSULTATION TAF d'un terrain sans TAF propre (retour pilote
+        // 16/10) : le message du terrain voisin s'affiche avec son
+        // avertissement, mais le DÉPART de navigation ne doit pas suivre le
+        // substitut — ni le champ Départ, ni la carte, ni le plan. La
+        // substitution METAR garde son rôle historique (le METAR reste LE
+        // geste « changer de terrain »).
+        const tafConsult = typeMessage === 'taf' && estSubstitut;
         document.getElementById('icaoInput').value = estSubstitut ? codeDemandeInitial : codeOaciFinal;
         addToHistory(codeOaciFinal);
         renderSearchHistory('search-history-list', _selectAndFetch);
@@ -523,16 +546,19 @@ export function telechargerMessage(typeMessage) {
         // Affiche les fréquences radio du terrain (alimenté par OpenAIP).
         showFrequenciesWidget(state.requestedIcao);
         // Le comparateur d'alternates et le calcul de navigation utilisent le
-        // DÉPART (_depIcao si on consulte la destination, sinon codeOaciFinal).
-        const depForNav = _viewingDest ? _depIcao : codeOaciFinal;
+        // DÉPART (_depIcao si on consulte la destination, sinon codeOaciFinal ;
+        // consultation TAF substituée : le départ d'avant requête).
+        const depForNav = _viewingDest ? _depIcao : (tafConsult ? navDepAvant : codeOaciFinal);
         // Le départ vient de changer (carte « Définir comme départ », favori,
         // historique…) : le plan repart à zéro AVANT tout re-rendu — sinon
         // state.route garde l'ancien départ en tête et prime sur le départ
         // passé au planificateur et à la carte dès qu'elle a ≥ 3 étapes.
         _resetRouteOnDepartureChange(depForNav);
-        // Quand on consulte la destination via le toggle, on ne touche PAS à la
-        // carte régionale ni au route planner : le trajet reste départ→destination.
-        if (!_viewingDest) {
+        // Quand on consulte la destination via le toggle, on ne touche PAS à
+        // carte régionale ni route planner : le trajet reste départ→destination.
+        // Consultation TAF substituée : pareil — le message s'affiche, le
+        // départ (champ + carte) ne bouge pas.
+        if (!_viewingDest && !tafConsult) {
             showRegionalMapFor(codeOaciFinal);
             const routeFromInput = document.getElementById('route-from-input');
             // Le champ Départ est saisissable : on n'écrase pas un code en
@@ -564,8 +590,9 @@ export function telechargerMessage(typeMessage) {
 
     function chercherParallel(listeCodes, codeDemandeInitial) {
         // On récupère jusqu'aux 30 aéroports les plus proches pour être sûr d'en trouver un !
-        const topN = listeCodes.slice(0, 30); 
+        const topN = listeCodes.slice(0, 30);
         if (topN.length === 0) {
+            restaurerDepartSurEchecTaf();
             textarea.value = tr.errNoMsgNear.replace('{type}', typeMessage.toUpperCase()).replace('{req}', codeDemandeInitial);
             nettoyerUI(); state.lastRenderState=null; genererGraphique(); return;
         }
@@ -597,6 +624,7 @@ export function telechargerMessage(typeMessage) {
                 
                 if (gagnant) traiterSucces(gagnant.code, gagnantTexte, codeDemandeInitial, gagnant);
                 else {
+                    restaurerDepartSurEchecTaf();
                     textarea.value = tr.errNoMsgNear.replace('{type}', typeMessage.toUpperCase()).replace('{req}', codeDemandeInitial);
                     nettoyerUI(); state.lastRenderState=null; genererGraphique();
                 }
@@ -604,6 +632,7 @@ export function telechargerMessage(typeMessage) {
             .catch((err) => {
                 // Affiche le message précis du relais si disponible (timeout, 504…),
                 // sinon le message réseau générique.
+                restaurerDepartSurEchecTaf();
                 const detail = (err && err.message && !err.message.includes('fetch'))
                     ? err.message
                     : tr.errNetwork;
@@ -641,11 +670,11 @@ export function telechargerMessage(typeMessage) {
                 
                 if (aerosTries.length > 0) chercherParallel(aerosTries, targetIcao || targetName || aerosTries[0].code);
                 else if (targetIcao) chercherParallel([{ code: targetIcao, lat, lon }], targetIcao);
-                else { textarea.value = tr.errZone; nettoyerUI(); }
+                else { restaurerDepartSurEchecTaf(); textarea.value = tr.errZone; nettoyerUI(); }
             })
             .catch(() => {
                 if (targetIcao) chercherParallel([{ code: targetIcao, lat, lon }], targetIcao);
-                else { textarea.value = tr.errDb; nettoyerUI(); }
+                else { restaurerDepartSurEchecTaf(); textarea.value = tr.errDb; nettoyerUI(); }
             });
     }
 
