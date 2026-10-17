@@ -9,7 +9,7 @@
 // Pur — testé sous Node. `npm test`.
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
-import { analyserMETAR } from '../js/engine.js';
+import { analyserMETAR, renderWindCompass, runwaySurfacePaint, runwayTdzMarksSvg } from '../js/engine.js';
 import { parseWindLoose } from '../js/metar.js';   // W11 : décodeur unique
 
 const ventBase = (metar) => analyserMETAR(metar).base.vent[0].val;
@@ -84,5 +84,124 @@ describe('_parseVent → parseWindLoose — round-trip KT/MPS/KMH', () => {
     test('sans vent lisible : chaîne vide, pas de couche vent fantôme', () => {
         const v = ventBase('LFRB 270800Z 9999 FEW030 18/07 Q1013 NOSIG');
         assert.equal(v, '');
+    });
+});
+
+/* ================================================================
+ * Piste de la rose des vents PAR REVÊTEMENT (16/10) — maquette
+ * « piste-revetements-rose v4 » validée par le pilote : le rectangle
+ * 24×170 uniforme laisse place à une peinture par famille (herbe =
+ * candidate B : grain + bande centrale usée + ornières jumelles), avec
+ * traces de touche aux DEUX seuils — gomme sombre sur durs, USURE
+ * BRUNE sur l'herbe, gris sur neige, AUCUNE sur l'eau (retour pilote).
+ * Revêtement inconnu (U/null) : aspect d'origine strict.
+ * ================================================================ */
+
+// Hôte DOM minimal : renderWindCompass ne fait qu'écrire innerHTML.
+function roseHost() {
+    const hosts = new Map();
+    globalThis.document = {
+        getElementById: (id) => hosts.get(id) || null,
+        documentElement: { classList: { contains: () => false } },   // thème sombre
+    };
+    globalThis.window = {};
+    const host = { innerHTML: '' };
+    hosts.set('wind-compass-container', host);
+    return host;
+}
+
+describe('runwaySurfacePaint — familles visuelles', () => {
+    test('herbe GRS = candidate B : vert grainé, bande usée centrale, ornières, usure BRUNE', () => {
+        const p = runwaySurfacePaint('GRS', 130, 140, 't1');
+        assert.equal(p.fill, '#3E7D4C');
+        assert.ok(p.over.includes('t1-rw-grain'));
+        assert.ok(p.defs.includes('t1-rw-grain') && p.defs.includes('t1-rw-worn'));
+        // Candidate B : bande centrale pâlie + deux ornières jumelles.
+        assert.ok(p.extra.includes('url(#t1-rw-worn)'));
+        assert.equal((p.extra.match(/#9A8B57/g) || []).length, 2);
+        assert.equal(p.edge, false);          // pas de lignes de bord sur l'herbe
+        assert.equal(p.tdz, '#5E4F2C');       // usure brune, pas de gomme
+    });
+
+    test('durs balisés : ASP dégradé, CON joints, MEM reflet — bords blancs + gomme', () => {
+        const asp = runwaySurfacePaint('ASP', 130, 140, 't2');
+        assert.equal(asp.fill, 'url(#t2-rw-asph)');
+        assert.equal(asp.edge, true);
+        assert.equal(asp.tdz, '#0B0E14');
+        const con = runwaySurfacePaint('CON', 130, 140, 't3');
+        assert.equal(con.fill, '#4A5261');
+        assert.ok(con.over.includes('t3-rw-joints'));
+        assert.equal(con.edge, true);
+        const mem = runwaySurfacePaint('MEM', 130, 140, 't4');
+        assert.ok(mem.over.includes('t4-rw-sheen'));
+        assert.equal(mem.edge, true);
+    });
+
+    test('SIA « non revêtu » GRV → famille terre tassée (comme GRE/CLA/SAN)', () => {
+        assert.equal(runwaySurfacePaint('GRV', 130, 140, 't5').fill, '#6E5C42');
+        assert.equal(runwaySurfacePaint('GRE', 130, 140, 't5').fill, '#6E5C42');
+    });
+
+    test('eau WAT : vaguelettes, AUCUNE trace de touche (retour pilote)', () => {
+        const p = runwaySurfacePaint('WAT', 130, 140, 't6');
+        assert.equal(p.fill, '#2C5B8F');
+        assert.ok(p.over.includes('t6-rw-waves'));
+        assert.equal(p.tdz, null);
+    });
+
+    test('neige SNO et glace ICE : traces grisées', () => {
+        assert.equal(runwaySurfacePaint('SNO', 130, 140, 't7').tdz, '#5A6B7D');
+        assert.equal(runwaySurfacePaint('ICE', 130, 140, 't7').tdz, '#5A6B7D');
+    });
+
+    test('inconnu (U, null, code hors liste) : null = aspect d\'origine strict', () => {
+        assert.equal(runwaySurfacePaint('U', 130, 140, 't8'), null);
+        assert.equal(runwaySurfacePaint(null, 130, 140, 't8'), null);
+        assert.equal(runwaySurfacePaint('ZZZ', 130, 140, 't8'), null);
+    });
+});
+
+describe('runwayTdzMarksSvg — traces aux deux seuils', () => {
+    test('20 traits (12 seuil en service + 8 opposé), couleur imposée, pas de NaN', () => {
+        const svg = runwayTdzMarksSvg(130, 140, '#5E4F2C');
+        assert.equal((svg.match(/<line /g) || []).length, 20);
+        assert.equal((svg.match(/stroke="#5E4F2C"/g) || []).length, 20);
+        assert.ok(!svg.includes('NaN'));
+        // Conversion maquette 190 → rose 170 : 1er trait bas [55.5,138] →
+        // x=130+(55.5-60)=125.5, y=140+(138-105)×(170/190)=169.5.
+        assert.ok(svg.includes('x1="125.5"') && svg.includes('y1="169.5"'));
+    });
+});
+
+describe('renderWindCompass — intégration peinture', () => {
+    test('GRS via apt.runwaySurfaces : piste candidate B + 20 traits bruns + QFU vert', () => {
+        const host = roseHost();
+        renderWindCompass('wind-compass-container', '220° 10KT', ['04/22'], null,
+            { runwaySurfaces: { '22': 'GRS' } });
+        const html = host.innerHTML;
+        assert.ok(html.includes('fill="#3E7D4C"'));
+        assert.ok(html.includes('url(#') && html.includes('-rw-worn'));
+        assert.equal((html.match(/stroke="#5E4F2C"/g) || []).length, 20);
+        assert.ok(html.includes('fill="#4ADE80"'));            // QFU en service
+        assert.ok(html.includes('rotate('));                    // piste pivotée au cap
+    });
+
+    test('revêtement inconnu : rectangle d\'origine, AUCUN motif ni trace', () => {
+        const host = roseHost();
+        renderWindCompass('wind-compass-container', '220° 10KT', ['04/22'], null, {});
+        const html = host.innerHTML;
+        assert.ok(html.includes('fill="#1E293B"'));
+        assert.ok(!html.includes('-rw-'));                      // aucun motif injecté
+        assert.ok(!html.includes('#5E4F2C') && !html.includes('stroke="#0B0E14"'));
+    });
+
+    test('WAT : vaguelettes présentes, zéro trace de gomme', () => {
+        const host = roseHost();
+        renderWindCompass('wind-compass-container', '220° 10KT', ['04/22'], null,
+            { runwaySurfaces: { '22': 'WAT' } });
+        const html = host.innerHTML;
+        assert.ok(html.includes('fill="#2C5B8F"') && html.includes('-rw-waves'));
+        assert.ok(!html.includes('stroke="#0B0E14"'));
+        assert.ok(!html.includes('#5E4F2C'));
     });
 });
