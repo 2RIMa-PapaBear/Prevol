@@ -665,6 +665,7 @@ export const SURFACE_LABELS = {
     COR: { fr: 'Corail', en: 'Coral' },
     GRE: { fr: 'Terre tassée', en: 'Graded dirt' },
     GRS: { fr: 'Herbe', en: 'Grass' },
+    GRV: { fr: 'Non revêtue', en: 'Unpaved' },
     GVL: { fr: 'Gravier', en: 'Gravel' },
     ICE: { fr: 'Glace', en: 'Ice' },
     LAT: { fr: 'Latérite', en: 'Laterite' },
@@ -680,13 +681,31 @@ export const SURFACE_LABELS = {
     WAT: { fr: 'Eau (hydravion)', en: 'Water' },
 };
 
-export const SOFT_SURFACES = new Set(['GRE', 'GRS', 'GVL', 'CLA', 'SAN', 'LAT']);
+export const SOFT_SURFACES = new Set(['GRE', 'GRS', 'GRV', 'GVL', 'CLA', 'SAN', 'LAT']);
 
 export function surfaceLabel(code, lang) {
     const l = lang || (state.lang) || 'fr';
     const info = SURFACE_LABELS[code];
     if (!info) return code || '—';
     return l === 'fr' ? info.fr : info.en;
+}
+
+/**
+ * Arbitrage SIA ↔ openAip pour le revêtement d'une piste (retour pilote
+ * 16/10 : « LFRV 08/26 est plutôt en herbe »). Le « non revêtue » du SIA
+ * (→ GRV) est ambigu — herbe, terre, gravier ou sable ; openAIP porte la
+ * finesse PAR PISTE : il AFFINE dans la famille douce (GRS/GRE/GVL…),
+ * mais ne peut jamais contredire la classe officielle — un SIA
+ * « revêtue » reste ASP quel que soit openAIP, et un openAIP « asphalte »
+ * ne durcit pas un « non revêtue » SIA. Règle pilote : SIA d'abord,
+ * openAIP ne fait que compléter.
+ * @param {string|null} siaCode Code du SIA ('GRS'/'GRV'/'ASP') ou null.
+ * @param {string|null} oaciCode Code openAIP de la même piste ou null.
+ * @returns {string|null} Code final.
+ */
+export function refineSiaSurfaceCode(siaCode, oaciCode) {
+    if (siaCode === 'GRV' && oaciCode && SOFT_SURFACES.has(oaciCode)) return oaciCode;
+    return siaCode || oaciCode || null;
 }
 
 /**

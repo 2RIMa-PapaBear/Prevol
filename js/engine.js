@@ -5,7 +5,7 @@
 
 import { I18N, PALETTE, UNIFIED_RED, REGEX_BLOCKS_PATTERN, sunCacheGet, sunCacheSet } from './core.js';
 import { state } from './core.js';
-import { parseVisiToMeters, parseWindGroupToKt, getCeiling, getFlightCategory, getWeatherIcon, inferStartYear, traduireCode, findActiveValueAtHour, surfaceLabel, SOFT_SURFACES, memoGet, escapeHtml } from './core.js';
+import { parseVisiToMeters, parseWindGroupToKt, getCeiling, getFlightCategory, getWeatherIcon, inferStartYear, traduireCode, findActiveValueAtHour, surfaceLabel, SOFT_SURFACES, refineSiaSurfaceCode, memoGet, escapeHtml } from './core.js';
 import { parseWindLoose, parseRvr } from './metar.js';
 import { getDeclinationForIcao } from './magvar.js';
 import { themeTokens } from './night-mode.js';
@@ -920,12 +920,17 @@ export function renderWindCompass(containerId, windStr, runways = null, forcedId
 
     // Revêtement de la piste active : OFFICIEL SIA en priorité (France),
     // sinon openAIP (si l'objet terrain est passé par l'appelant).
+    // « Non revêtue » SIA (GRV) = ambigu : openAIP affine dans la famille
+    // douce (retour pilote 16/10 : LFRV 08/26 « non revêtue » = herbe),
+    // sans jamais contredire la classe officielle.
     let surfCode = null;
     if (bestRwy) {
         const siaRw = siaRunwayFor(state.requestedIcao || state.lastParsed?.code, bestRwy.name);
-        surfCode = (siaRw && siaSurfaceCode(siaRw.surf))
-            || (apt && apt.runwaySurfaces ? (apt.runwaySurfaces[bestRwy.name] || apt.surface) : null)
-            || null;
+        const siaCode = siaRw ? siaSurfaceCode(siaRw.surf) : null;
+        const oaciCode = apt && apt.runwaySurfaces
+            ? (apt.runwaySurfaces[bestRwy.name] || apt.surface || null)
+            : null;
+        surfCode = refineSiaSurfaceCode(siaCode, oaciCode);
     }
     let surfHtml = '';
     if (bestRwy && surfCode) {

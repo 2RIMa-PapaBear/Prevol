@@ -10,7 +10,18 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { analyserMETAR, renderWindCompass, runwaySurfacePaint, runwayTdzMarksSvg } from '../js/engine.js';
+import { refineSiaSurfaceCode, surfaceLabel, state } from '../js/core.js';
+import { _importForTests } from '../js/sia-data.js';
 import { parseWindLoose } from '../js/metar.js';   // W11 : décodeur unique
+
+// Stub localStorage : la résolution LFRV touche la déclinaison magnétique
+// (cache localStorage côté magvar).
+const _ls = new Map();
+globalThis.localStorage = {
+    getItem: (k) => (_ls.has(k) ? _ls.get(k) : null),
+    setItem: (k, v) => _ls.set(k, String(v)),
+    removeItem: (k) => _ls.delete(k),
+};
 
 const ventBase = (metar) => analyserMETAR(metar).base.vent[0].val;
 
@@ -203,5 +214,84 @@ describe('renderWindCompass — intégration peinture', () => {
         assert.ok(html.includes('fill="#2C5B8F"') && html.includes('-rw-waves'));
         assert.ok(!html.includes('stroke="#0B0E14"'));
         assert.ok(!html.includes('#5E4F2C'));
+    });
+});
+
+/* ================================================================
+ * « NON REVÊTUE » SIA (GRV) AMBIGU → openAIP AFFINE (retour pilote
+ * 16/10 : « la piste 08/26 est plutôt en herbe à LFRV »). Le SIA ne
+ * dit qu'une classe (revêtue / non revêtue / herbe) ; openAIP porte
+ * la finesse par piste. Il affine DANS la famille douce, sans jamais
+ * contredire le SIA (règle : SIA d'abord, openAIP ne complète que).
+ * ================================================================ */
+
+describe('refineSiaSurfaceCode — arbitrage SIA/openAIP', () => {
+    test('GRV + openAIP herbe → GRS (cas LFRV 08/26)', () => {
+        assert.equal(refineSiaSurfaceCode('GRV', 'GRS'), 'GRS');
+        assert.equal(refineSiaSurfaceCode('GRV', 'GRE'), 'GRE');
+        assert.equal(refineSiaSurfaceCode('GRV', 'GVL'), 'GVL');
+    });
+    test('GRV + openAIP dur ou absent → GRV (jamais durci, jamais inventé)', () => {
+        assert.equal(refineSiaSurfaceCode('GRV', 'ASP'), 'GRV');
+        assert.equal(refineSiaSurfaceCode('GRV', null), 'GRV');
+    });
+    test('Classe SIA nette : le SIA tranche seul, openAIP ne contredit pas', () => {
+        assert.equal(refineSiaSurfaceCode('ASP', 'GRS'), 'ASP');
+        assert.equal(refineSiaSurfaceCode('GRS', 'ASP'), 'GRS');
+    });
+    test('SIA silencieux → openAIP, les deux muets → null', () => {
+        assert.equal(refineSiaSurfaceCode(null, 'GRE'), 'GRE');
+        assert.equal(refineSiaSurfaceCode(null, null), null);
+    });
+    test('GRV étiqueté et compté mou : « Non revêtue » + alerte herbe mouillée', () => {
+        assert.equal(surfaceLabel('GRV'), 'Non revêtue');
+    });
+});
+
+describe('renderWindCompass — LFRV 08/26 « non revêtue » (SIA réel injecté)', () => {
+    const RWY_LFRV = ['04 (039°)/22 (219°)', '08 (082°)/26 (262°)'];
+    const VENT_26 = '260° 08KT';   // face au 26 → piste active 26
+
+    test('openAIP dit herbe → la rose peint l\'herbe B avec usure brune', () => {
+        _importForTests({ LFRV: [{ d: '08/26', len: 995, wid: 60, surf: 'non revêtue', main: false }] });
+        const prev = state.requestedIcao;
+        state.requestedIcao = 'LFRV';
+        try {
+            const host = roseHost();
+            renderWindCompass('wind-compass-container', VENT_26, RWY_LFRV, null,
+                { runwaySurfaces: { '22': 'ASP', '26': 'GRS', '04': 'ASP', '08': 'GRS' } });
+            const html = host.innerHTML;
+            assert.ok(html.includes('fill="#3E7D4C"'), 'herbe candidate B');
+            assert.equal((html.match(/stroke="#5E4F2C"/g) || []).length, 20, 'usure brune aux 2 seuils');
+            assert.ok(html.includes('Herbe'), 'libellé affiché');
+        } finally { state.requestedIcao = prev; }
+    });
+
+    test('openAIP muet → GRV : peint terre tassée, libellé « Non revêtue »', () => {
+        _importForTests({ LFRV: [{ d: '08/26', len: 995, wid: 60, surf: 'non revêtue', main: false }] });
+        const prev = state.requestedIcao;
+        state.requestedIcao = 'LFRV';
+        try {
+            const host = roseHost();
+            renderWindCompass('wind-compass-container', VENT_26, RWY_LFRV, null, {});
+            const html = host.innerHTML;
+            assert.ok(html.includes('fill="#6E5C42"'), 'terre tassée (GRV)');
+            assert.ok(!html.includes('#3E7D4C'));
+            assert.ok(html.includes('Non revêtue'));
+        } finally { state.requestedIcao = prev; }
+    });
+
+    test('SIA « revêtue » reste ASP même si openAIP dit herbe (SIA d\'abord)', () => {
+        _importForTests({ LFRV: [{ d: '08/26', len: 995, wid: 60, surf: 'revêtue', main: false }] });
+        const prev = state.requestedIcao;
+        state.requestedIcao = 'LFRV';
+        try {
+            const host = roseHost();
+            renderWindCompass('wind-compass-container', VENT_26, RWY_LFRV, null,
+                { runwaySurfaces: { '26': 'GRS', '08': 'GRS' } });
+            const html = host.innerHTML;
+            assert.ok(html.includes('-rw-asph'), 'enrobé SIA conservé');
+            assert.ok(!html.includes('#3E7D4C'));
+        } finally { state.requestedIcao = prev; }
     });
 });
