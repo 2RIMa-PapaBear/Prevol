@@ -10,6 +10,7 @@ import { createAirspaceController } from './airspaces.js';
 import { createRadioPointsController } from './radio-points-layer.js';
 import { getRunwayThresholds } from './runways-geo.js';
 import { hasVac, openVac } from './vac-viewer.js';
+import { mountCircuitVacButton, getPilotCalibratedList } from './vac-circuits.js';
 import { registerMap } from './map-registry.js';
 import { mountWindLayer } from './wind-layer.js';
 import { mountTemsiButton, closeTemsiViewer } from './temsi.js';
@@ -22,6 +23,7 @@ let _precip = null;
 let _airspaces = null;
 let _radioPoints = null;   // couches VOR/NDB/points VFR (menu « Espaces »).
 let _sigmetLayer = null;   // polygones SIGMET/AIRMET (calque OFF par défaut — retour 20/09).
+let _vacCircuits = null;   // couche circuits de piste VAC (bouton après « Terrain », retour pilote 10/10).
 let _currentBaseLayer = null;
 let _airportMarkers = [];
 let _neighborMarkers = [];
@@ -49,8 +51,69 @@ function _mountDebugZoomBadge() {
     const maj = () => { el.textContent = 'z' + _map.getZoom(); };
     _map.on('zoom zoomend', maj);
 }
+// ═══ DEBUG — coche ✓ sur les terrains au calage circuit VAC VALIDÉ par le
+// pilote (étiquettes OACI + infobulles + popups). Local/canal test
+// UNIQUEMENT — JAMAIS en production (même règle que le badge zoom). ═══
+let _pilotCalibrated = new Set();
+function _refreshPilotCalibrated() {
+    if (!DEBUG_ZOOM) return;
+    getPilotCalibratedList().then(list => {
+        _pilotCalibrated = new Set(list.map(x => String(x).toUpperCase()));
+        for (const [mk, info] of _oaciLabelMarkers) {
+            const el = mk.getElement?.();
+            if (el) el.innerHTML = _oaciLabelHtml(info.icao, info.name, null, info.sym);
+        }
+    }).catch(() => {});
+}
+function _calageCoche(icao) { return ''; }   // badge ✓ retiré (pilote 11/10)
+
+// ═══ MASQUAGE DES TERRAINS CALÉS (coche debug, retour pilote 11/10) ═══
+// La coche du panneau debug fait disparaître de la carte, à TOUT zoom,
+// les aérodromes déjà calés (anneaux, étiquettes OACI, symboles, pistes).
+let _pilotHidden = new Set();
+
+/** Masque/rétablit les éléments d'UN terrain par code OACI : anneaux,
+ *  symboles OACI, étiquettes ET traits de piste (voisins). */
+function _hideOne(icao, hide) {
+    const c = String(icao || '').toUpperCase();
+    for (const m of [..._oaciSymMarkers, ..._airportMarkers, ..._neighborMarkers]) {
+        if (String(m.icao || '').toUpperCase() !== c) continue;
+        m.setOpacity?.(hide ? 0 : 1);
+        try { m.setStyle?.({ opacity: hide ? 0 : 1 }); } catch { }
+        m.oaciIcon?.setOpacity?.(hide ? 0 : 1);
+        m.oaciLabel?.setOpacity?.(hide ? 0 : 1);
+    }
+    for (const [mk, info] of _oaciLabelMarkers) {
+        if (String(info.icao || '').toUpperCase() === c) mk.setOpacity?.(hide ? 0 : 1);
+    }
+    // traits de piste des voisins (polylines taguées .icao)
+    if (_neighborRunwayLayer) {
+        _neighborRunwayLayer.eachLayer(pl => {
+            if (String(pl.icao || '').toUpperCase() === c) {
+                pl.setStyle?.({ opacity: hide ? 0 : (pl.options?.dashArray ? .95 : .85) });
+            }
+        });
+    }
+}
+
+/** Applique l'état de masquage à TOUS les terrains calés + re-synchronise. */
+function _applyCalibratedHide() {
+    if (!_map) return;
+    const hide = _pilotHidden.size > 0;
+    for (const c of _pilotCalibrated) _hideOne(c, hide);
+    // pistes du terrain courant si calé
+    if (hide && _pilotHidden.has(String(_currentIcao || '').toUpperCase())) {
+        if (_map.hasLayer(_runwayLayer)) _map.removeLayer(_runwayLayer);
+        for (const d of _currentDesignators || []) d.mk?.setOpacity?.(0);
+    } else if (!hide) {
+        _updateRunwayVisibility();
+        _updateRunwayDesignatorVisibility();
+    }
+}
+// ═══ FIN MASQUAGE ═══
 // ═══ FIN DEBUG ═══
 let _currentRunwayPts = null;      // extrémités géo des pistes de l'actif (répulsion d'étiquette).
+let _currentDesignators = [];      // désignateurs de piste {end, mk} — masqués près de la ligne de route (09/10).
 const RUNWAY_MIN_ZOOM = 11;
 
 // Étiquettes aérodromes « carte OACI » (légende SCAN-OACI 1/500 000) :
@@ -249,6 +312,14 @@ function _ensureMapReady(lat, lon) {
             registerMap(_map);
             window.__regionalMap = _map;
             _mountDebugZoomBadge();   // DEBUG — badge zoom (pilote 05/10)
+            _refreshPilotCalibrated();   // DEBUG — coches ✓ calages pilote
+            _loadCircuitsAnchors().then(() => {
+                // re-rendre les étiquettes avec les badges de priorité
+                for (const [mk, info] of _oaciLabelMarkers) {
+                    const el = mk.getElement?.();
+                    if (el) el.innerHTML = _oaciLabelHtml(info.icao, info.name, null, info.sym);
+                }
+            });
 
             // Fond de carte : mémorisé dans localStorage, IGN Plan par défaut
             // (pilote 30/09 — Licence Ouverte, lisible pour le repérage VFR).
@@ -258,6 +329,32 @@ function _ensureMapReady(lat, lon) {
             el.dataset.baseLayer = baseKey;
 
             _initLayerControls();
+
+            // Masque « Circuit VAC » (retour pilote 11/10) : quand le bouton
+            // est actif, trait d'axe + numéros + icône terrain s'effacent
+            // sous le raster VAC — et reviennent à la désactivation.
+            // 'zoom' ET 'zoomend' : le masque doit tenir PENDANT l'animation
+            // et survivre aux mises à jour concurrentes (symboles par zoom).
+            _map.on('zoom zoomend', _applyVacCircuitMask);
+            document.addEventListener('vac-circuits-active', (e) => {
+                _vacCircuitOn = !!(e?.detail?.active);
+                _applyVacCircuitMask();
+            });
+
+            // « Masquer terrains calés » (debug) — l'état persiste et
+            // s'applique aussi aux marqueurs créés APRÈS le basculement.
+            document.addEventListener('vac-circuits-hide-calibrated', (e) => {
+                _pilotHidden = new Set((e?.detail?.icaos || []).map(x => String(x).toUpperCase()));
+                _applyCalibratedHide();
+                // re-rendre les étiquettes des non-calés avec leur badge
+                // de priorité (vert/jaune/rouge) — retour pilote 12/10
+                setTimeout(() => {
+                    for (const [mk, info] of _oaciLabelMarkers) {
+                        const el = mk.getElement?.();
+                        if (el) el.innerHTML = _oaciLabelHtml(info.icao, info.name, null, info.sym);
+                    }
+                }, 100);
+            });
 
             // Carte ET barre prêtes : les modules en attente (suivi GPS) peuvent
             // se monter. Remplace leur sondage à expiration fixe (120 s) : ouvert
@@ -282,6 +379,11 @@ function _ensureMapReady(lat, lon) {
             // (classe CSS sur le conteneur — pas de re-création de marqueurs).
             _map.on('zoomend', _updateOaciLabelVisibility);
             _map.on('zoomend', _updateAirportSymByZoom);
+            // Désignateurs de piste vs ligne de route (09/10) : le test est
+            // en px écran → recalcul à chaque déplacement/zoom et à chaque
+            // nouveau tracé de route (événement 'route-drawn').
+            _map.on('moveend zoomend', _updateRunwayDesignatorVisibility);
+            document.addEventListener('route-drawn', () => setTimeout(_updateRunwayDesignatorVisibility, 400));
             _updateOaciLabelVisibility();
 
             // Boutons des popups METAR : le contenu du popup est recréé à chaque
@@ -397,7 +499,10 @@ async function _initOrRefresh() {
     const etaitPremiereInit = !_map;
     if (!(await _ensureMapReady(lat, lon))) return;
     if (myToken !== _refreshToken) return;   // dépassé pendant la création
-    if (!etaitPremiereInit) _map.setView([lat, lon], 7);
+    // Retour pilote 12/10 : PLUS de dézoom à 7 au chargement d'un terrain —
+    // on garde le zoom courant et on PANSE sur le nouveau terrain (le calque
+    // Circuit VAC et les pistes restent lisibles sans yoyo visuel).
+    if (!etaitPremiereInit) _map.panTo([lat, lon], { animate: true });
 
 
     _clearAirportMarkers();
@@ -407,6 +512,7 @@ async function _initOrRefresh() {
     resetRouteFit();
     _addAirportMarker(lat, lon, _currentIcao, apt?.name || _currentIcao, null, true);
     await _drawRunways(lat, lon, apt);
+    if (_vacCircuits) _vacCircuits.refresh(_currentIcao);   // couche circuits ouverte → nouveau terrain
 
     // Voisins : la zone RÉELLEMENT VISIBLE dès le premier rendu (bounds
     // capées), pas un carré ±2° autour du départ — toute la carte visible
@@ -487,6 +593,23 @@ function _initLayerControls() {
     });
 
     _mountZoomAirfieldButton(row1);
+
+    // Circuits de piste VAC (retour pilote 10/10) : juste APRÈS le bouton
+    // « Terrain » — zoome au 11 et trace les circuits publiés (couche
+    // visible zoom ≥ 11, masquée en dessous).
+    try {
+        _vacCircuits = mountCircuitVacButton(row1, {
+            getMap: () => _map,
+            getIcao: () => _currentIcao,
+            getAirportLatLon: () => {
+                const apt = _currentIcao ? getAirportByICAO(_currentIcao) : null;
+                const memo = _currentIcao ? memoGet(_currentIcao) : null;
+                const lat = memo?.lat ?? apt?.lat ?? null;
+                const lon = memo?.lon ?? apt?.lon ?? null;
+                return (lat != null && lon != null) ? { lat, lon } : null;
+            },
+        });
+    } catch (e) { console.error('vac circuits button failed:', e.message); }
     _wireFreeWaypointShortcuts();
     _mountFitPlanButton(row2);   // promené ensuite dans le paquet flottant (gps.js)
     _mountFullscreenButton(row2);
@@ -1415,19 +1538,20 @@ function _updateAirportSymByZoom() {
     });
     for (const m of _oaciSymMarkers) {
         if (!m?.oaciIcon) continue;
+        const cache = _pilotHidden.has(String(m.icao || '').toUpperCase());
         if (olives) {
-            // olive météo : pastille pleine identique aux terrains non-OACI
             m.oaciIcon.setOpacity(0);
             m.setStyle({ fill: true, fillOpacity: 0.85, radius: 8, weight: 1.5, color: '#fff', fillColor: m.oaciColor || '#94A3B8' });
         } else {
-            // anneau météo fin autour du badge — SA TAILLE SUIT le badge
-            // (pilote 29/09) : 17 px pour 30 px de badge, proportionnel.
             const r = sizeCls === 's7' ? 10.2 : (sizeCls === 's8' ? 11.9 : 17);
             const wgt = sizeCls === 's7' ? 2 : (sizeCls === 's8' ? 2.5 : 3.5);
-            m.oaciIcon.setOpacity(1);
-            m.setStyle({ fill: false, radius: r, weight: wgt, color: m.oaciColor || '#FBBF24' });
+            m.oaciIcon.setOpacity(cache ? 0 : 1);   // terrains calés masqués (11/10)
+            m.setStyle({ fill: false, radius: r, weight: wgt, color: m.oaciColor || '#FBBF24', opacity: cache ? 0 : 1 });
         }
     }
+    // Le setStyle ci-dessus réapplique l'opacité des options : réaffirmer
+    // le masque « Circuit VAC » en dernier (terrain courant caché si actif).
+    _applyVacCircuitMask();
 }
 
 function _applyAirportSymbol(marker, lat, lon, icao, sym) {
@@ -1512,13 +1636,47 @@ export function _oaciLabelHtml(icao, name, apt, sym = null) {
     const elev = Number.isFinite(rec?.elevation) ? String(Math.round(rec.elevation)) : '';
     const data = [elev, _oaciFreqText(icao)].filter(Boolean).join(' ');
     const mil = String(sym?.icon || '').startsWith('militaire') ? ' oaci-mil' : '';
-    // .oaci-in : enveloppe positionnelle (ancrage bas-gauche constant,
-    // cf. CSS) — les 3 lignes restent centrées entre elles comme la carte.
+    // Badge de priorité pour les NON-calés (debug — retour pilote 12/10) :
+    // quand la coche « Masquer terrains calés » est active, chaque non-calé
+    // affiche un puce colorée selon son type d'ancrage auto :
+    //   🟢 T1 graduations = fiable, skip
+    //   🟡 T2 barreau = vérifier d'un coup d'œil
+    //   🔴 T3/T4 = à caler sérieusement
+    const prio = (DEBUG_ZOOM && _pilotHidden.size > 0 && !_pilotCalibrated.has(String(icao || '').toUpperCase()))
+        ? _vacPrioBadge(icao) : '';
     return `<div class="oaci-in${mil}">`
-        + `<div class="oaci-code">${escapeHtml(icao)}</div>`
+        + `<div class="oaci-code">${prio}${escapeHtml(icao)}</div>`
         + (name ? `<div class="oaci-name">${escapeHtml(name)}</div>` : '')
         + (data ? `<div class="oaci-data">${data}</div>` : '')
         + `</div>`;
+}
+
+/** Badge de priorité d'un terrain non-calé (couleur selon son ancrage auto). */
+function _vacPrioBadge(icao) {
+    const anchor = _vacCircuitsAnchor.get(String(icao || '').toUpperCase()) || '';
+    if (anchor.startsWith('T1')) {
+        return '<span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:#2DD4BF;margin-right:3px;vertical-align:middle;" title="T1 graduations — souvent bon mais VÉRIFIER quand même"></span>';
+    } else if (anchor.startsWith('T2')) {
+        return '<span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:#FBBF24;margin-right:3px;vertical-align:middle;" title="T2 barreau — vérifier"></span>';
+    } else if (anchor) {
+        return '<span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:#EF4444;margin-right:3px;vertical-align:middle;" title="À caler manuellement"></span>';
+    }
+    return '';
+}
+const _vacCircuitsAnchor = new Map();
+
+/** Charge les types d'ancrage du dataset circuits (debug priorisation). */
+async function _loadCircuitsAnchors() {
+    if (!DEBUG_ZOOM) return;
+    try {
+        const r = await fetch('data/vac-circuits.json', { cache: 'no-store' });
+        if (!r.ok) return;
+        const d = await r.json();
+        for (const [icao, ad] of Object.entries(d.items || {})) {
+            const a = ad?.overlay?.anchor || '';
+            if (a) _vacCircuitsAnchor.set(String(icao).toUpperCase(), a);
+        }
+    } catch { }
 }
 
 function _addOaciLabel(lat, lon, icao, name, sym = null) {
@@ -1643,6 +1801,7 @@ function _addAirportMarker(lat, lon, icao, name, cat, isCurrent, rawMetar = null
         opacity: 1,
         fillOpacity: 0.85,
     }).addTo(_map);
+    marker.icao = String(icao || '').toUpperCase();   // masque Circuit VAC par code (11/10)
 
     if (sym) {
         marker.oaciColor = color;
@@ -1659,6 +1818,10 @@ function _addAirportMarker(lat, lon, icao, name, cat, isCurrent, rawMetar = null
 
     // Bloc identification « carte OACI » à droite de la pastille.
     marker.oaciLabel = _addOaciLabel(lat, lon, icao, name, sym);
+    // masquage « terrains calés » : cacher l'étiquette dès sa création
+    if (_pilotHidden.has(String(icao || '').toUpperCase())) {
+        marker.oaciLabel?.setOpacity?.(0);
+    }
 
     // Pistes des VOISINS (retour pilote 27/09 : même représentation que le
     // terrain actif) — tracé approximé LOCALEMENT depuis la base (caps/
@@ -1687,20 +1850,28 @@ function _addAirportMarker(lat, lon, icao, name, cat, isCurrent, rawMetar = null
             rws.forEach(rw => {
                 const rwColor = _runwayColorForSurface(
                     _resolveRunwaySurface(apt, rw.desigAtEndB) || _resolveRunwaySurface(apt, rw.desigAtEndA));
-                L.polyline([rw.endA, rw.endB], { color: rwColor, weight: 3, opacity: .85, lineCap: 'round' }).addTo(_neighborRunwayLayer);
-                L.polyline([rw.endA, rw.endB], { color: '#1E293B', weight: 1.5, opacity: .95, lineCap: 'round', dashArray: '8,6' }).addTo(_neighborRunwayLayer);
+                const cache = _pilotHidden.has(icao.toUpperCase());
+                const pl1 = L.polyline([rw.endA, rw.endB], { color: rwColor, weight: 3, opacity: cache ? 0 : .85, lineCap: 'round' }).addTo(_neighborRunwayLayer);
+                const pl2 = L.polyline([rw.endA, rw.endB], { color: '#1E293B', weight: 1.5, opacity: cache ? 0 : .95, lineCap: 'round', dashArray: '8,6' }).addTo(_neighborRunwayLayer);
+                pl1.icao = pl2.icao = icao;   // masquage « terrains calés » (11/10)
             });
             _updateOaciLabelOffsets();
         })();
     }
 
+    const coche = _calageCoche(icao);
     const label = isCurrent
-        ? `<strong>${escapeHtml(icao)}</strong>${name ? ' — ' + escapeHtml(name) : ''}<br><em>${state.lang === 'fr' ? 'Terrain courant' : 'Current airport'}</em>`
+        ? `<strong>${coche}${escapeHtml(icao)}</strong>${name ? ' — ' + escapeHtml(name) : ''}<br><em>${state.lang === 'fr' ? 'Terrain courant' : 'Current airport'}</em>`
         : (cat && !sub)
-            ? `<strong>${escapeHtml(icao)}</strong>${name ? ' — ' + escapeHtml(name) : ''}<br><span style="color:${color};font-weight:700;">${cat.cat}</span>`
-            : `<strong>${escapeHtml(icao)}</strong>${name ? ' — ' + escapeHtml(name) : ''}<br><span style="color:#94A3B8;font-weight:700;">${state.lang === 'fr' ? 'Sans METAR' : 'No METAR'}</span>`;
+            ? `<strong>${coche}${escapeHtml(icao)}</strong>${name ? ' — ' + escapeHtml(name) : ''}<br><span style="color:${color};font-weight:700;">${cat.cat}</span>`
+            : `<strong>${coche}${escapeHtml(icao)}</strong>${name ? ' — ' + escapeHtml(name) : ''}<br><span style="color:#94A3B8;font-weight:700;">${state.lang === 'fr' ? 'Sans METAR' : 'No METAR'}</span>`;
 
     hit.bindTooltip(label, { permanent: false, direction: 'top' });
+    if (isCurrent) { _currentAptMarker = marker; _applyVacCircuitMask(); }
+    // masquage des terrains calés (coche debug) : cacher dès la création
+    if (_pilotHidden.has(String(icao || '').toUpperCase())) {
+        _hideOne(icao, true);
+    }
 
     // Popup au clic (voisins — le terrain courant est déjà dans l'app).
     // Avec METAR : détail décodé + message brut. Sans METAR : popup réduit,
@@ -1828,6 +1999,7 @@ async function _drawRunways(lat, lon, apt) {
     if (!_map || !_runwayLayer) return;
     _runwayLayer.clearLayers();
     _currentRunwayPts = null;
+    _currentDesignators = [];
     if (!apt) return;
 
     const realThresholds = await getRunwayThresholds(_currentIcao);
@@ -1872,12 +2044,42 @@ async function _drawRunways(lat, lon, apt) {
             html: `<span>${escapeHtml(txt)}</span>`,
             iconSize: [26, 14], iconAnchor: [13, 7],
         });
-        if (rw.desigAtEndA) L.marker(rw.endA, { icon: mkIcon(rw.desigAtEndA) }).addTo(_runwayLayer);
-        if (rw.desigAtEndB) L.marker(rw.endB, { icon: mkIcon(rw.desigAtEndB) }).addTo(_runwayLayer);
+        // Désignateurs stockés avec leur extrémité géo : masqués à
+        // proximité de la LIGNE DE ROUTE (retour pilote 09/10 — aucune
+        // étiquette ne doit se superposer au PDV ; le départ/arrivée sont
+        // SUR le terrain, leurs numéros de piste croiseraient la ligne).
+        if (rw.desigAtEndA) _currentDesignators.push({ end: rw.endA, mk: L.marker(rw.endA, { icon: mkIcon(rw.desigAtEndA) }).addTo(_runwayLayer) });
+        if (rw.desigAtEndB) _currentDesignators.push({ end: rw.endB, mk: L.marker(rw.endB, { icon: mkIcon(rw.desigAtEndB) }).addTo(_runwayLayer) });
     });
 
     _updateRunwayVisibility();
     _updateOaciLabelOffsets();
+    _updateRunwayDesignatorVisibility();
+}
+
+/** Désignateurs de piste vs LIGNE DE ROUTE (retour pilote 09/10) : tout
+ *  numéro à ≤ 16 px d'un tronçon du plan de vol est masqué — il revient
+ *  dès que la route s'éloigne (recalcul sur moveend/zoomend/route-drawn).
+ *  Repose sur window.__routePts (posé par route-weather.js). */
+function _updateRunwayDesignatorVisibility() {
+    if (!_map) return;
+    const pts = (Array.isArray(window.__routePts) ? window.__routePts : [])
+        .map(p => _map.latLngToContainerPoint(p));
+    const segs = [];
+    for (let i = 0; i + 1 < pts.length; i++) segs.push([pts[i], pts[i + 1]]);
+    const nearRoute = (pt) => {
+        for (const [a, b] of segs) {
+            const dx = b.x - a.x, dy = b.y - a.y;
+            const l2 = dx * dx + dy * dy || 1;
+            const t = Math.max(0, Math.min(1, ((pt.x - a.x) * dx + (pt.y - a.y) * dy) / l2));
+            if (Math.hypot(pt.x - a.x - t * dx, pt.y - a.y - t * dy) <= 16) return true;
+        }
+        return false;
+    };
+    for (const d of _currentDesignators) {
+        if (_vacCircuitShown()) { d.mk.setOpacity(0); continue; }   // masque Circuit VAC (11/10)
+        d.mk.setOpacity(segs.length && nearRoute(_map.latLngToContainerPoint(d.end)) ? 0 : 1);
+    }
 }
 
 function _computeRunwaysFromCentroid(lat, lon, apt) {
@@ -1930,7 +2132,10 @@ function _computeRunwaysFromCentroid(lat, lon, apt) {
 
 function _updateRunwayVisibility() {
     if (!_map || !_runwayLayer) return;
-    const show = _map.getZoom() >= RUNWAY_MIN_ZOOM;
+    // Calque Circuit VAC actif et visible : le raster VAC montre DÉJÀ la
+    // piste — le trait d'axe de l'app resterait dessous en doublon
+    // (retour pilote 11/10 : numéros + axe + icône terrain s'effacent).
+    const show = _map.getZoom() >= RUNWAY_MIN_ZOOM && !_vacCircuitShown();
     if (show && !_map.hasLayer(_runwayLayer)) _runwayLayer.addTo(_map);
     else if (!show && _map.hasLayer(_runwayLayer)) _map.removeLayer(_runwayLayer);
     // Pistes des voisins : même règle de visibilité que celles de l'actif.
@@ -1939,6 +2144,35 @@ function _updateRunwayVisibility() {
         else if (!show && _map.hasLayer(_neighborRunwayLayer)) _map.removeLayer(_neighborRunwayLayer);
     }
 }
+
+// ═══ MASQUE « Circuit VAC actif » : les doublons visuels de l'app disparaissent
+// sous le raster VAC (trait d'axe + numéros de piste + icône du terrain
+// COURANT) et reviennent à la désactivation — retour pilote 11/10. ═══
+let _vacCircuitOn = false;
+let _currentAptMarker = null;
+function _vacCircuitShown() {
+    return _vacCircuitOn && _map && _map.getZoom() >= RUNWAY_MIN_ZOOM;
+}
+function _applyVacCircuitMask() {
+    if (!_map) return;
+    _updateRunwayVisibility();
+    // numéros de piste (designators) de l'actif
+    for (const d of _currentDesignators || []) d.mk?.setOpacity?.(_vacCircuitShown() ? 0 : 1);
+    // Terrain COURANT ciblé PAR CODE OACI (la référence directe devient
+    // périmée quand l'app recrée les marqueurs — retour pilote 11/10) :
+    // pastille/anneau + symbole OACI + étiquette OACI.
+    const on = _vacCircuitShown();
+    const code = String(_currentIcao || '').toUpperCase();
+    const cibles = [..._oaciSymMarkers, ..._airportMarkers, _currentAptMarker].filter(m =>
+        m && String(m.icao || '').toUpperCase() === code);
+    for (const m of cibles) {
+        m.setOpacity?.(on ? 0 : 1);
+        try { m.setStyle?.({ opacity: on ? 0 : 1 }); } catch { }
+        m.oaciIcon?.setOpacity?.(on ? 0 : 1);
+        m.oaciLabel?.setOpacity?.(on ? 0 : 1);
+    }
+}
+// ═══ FIN MASQUE ═══
 
 // escapeHtml (18 usages, CONTEXTES ATTRIBUT compris) vient de core.js —
 // la copie locale div/innerHTML (guillemets non échappés) laissait sortir
