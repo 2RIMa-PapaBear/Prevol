@@ -469,6 +469,9 @@ export function mountCircuitVacButton(row, ctx) {
                 <input type="number" min="2" max="60" step="0.5" value="12" class="vadj-num vadj-eraser-num" style="width:54px;">
             </div>
             <div class="vadj-row">
+                <button type="button" class="vadj-validate" title="${isFr() ? 'Valider le calage ACTUEL sans modification — le terrain passe en « calé par le pilote » et le badge disparaît' : 'Validate the CURRENT calibration as-is — marks it pilot-calibrated'}" style="background:rgba(45,212,191,.15);border-color:rgba(45,212,191,.4);font-weight:800;flex:1;">✓ ${isFr() ? 'Valider ce calage' : '✓ Validate'}</button>
+            </div>
+            <div class="vadj-row">
                 <button type="button" class="vadj-export" title="${isFr() ? 'Copie tes réglages circuits dans le presse-papiers — utile seulement depuis un AUTRE appareil (ex. téléphone canal test) pour me les transmettre' : 'Copy my circuit adjustments to the clipboard'}">⤓ ${isFr() ? 'Copier' : 'Copy'}</button>
                 <button type="button" class="vadj-import" title="${isFr() ? 'Coller des réglages exportés (JSON)' : 'Paste exported adjustments'}">⥷ ${isFr() ? 'Importer' : 'Import'}</button>
             </div>
@@ -623,6 +626,35 @@ export function mountCircuitVacButton(row, ctx) {
             }
         }, v => v.toFixed(1));
         try { const r = Number(localStorage.getItem('vac-eraser-r')); if (r) { wEsz?.sync(r); st.eraserR = r; } } catch { }
+
+        // « ✓ Valider ce calage » (retour pilote 12/10 — valider sans
+        // modifier) : écrit l'overlay ACTUEL du dataset en localStorage
+        // comme si le pilote l'avait calé → le prochain « sauv » grave
+        // anchor=calage-pilote + hash + badge effacé.
+        panel.querySelector('.vadj-validate')?.addEventListener('click', async (e) => {
+            if (!st.icao) return;
+            const b = e.currentTarget;
+            b.disabled = true;
+            try {
+                const r = await fetch(bigDataUrl('data/vac-circuits.json'), { cache: 'no-store' });
+                const d = await r.json();
+                const ov = d?.items?.[st.icao]?.overlay;
+                if (!ov) { b.disabled = false; return; }
+                _saveAdj(st.icao, {
+                    bounds: ov.bounds,
+                    crop: ov.rect.map(v => Math.round(v * 10) / 10),
+                    rotation: ov.rotation ?? 0,
+                    zoomPct: ov.zoomPct ?? 100,
+                });
+                b.textContent = isFr() ? '✓ Validé — « sauv » le gravera' : '✓ Validated';
+                b.style.background = 'rgba(45,212,191,.35)';
+                setTimeout(() => {
+                    b.textContent = isFr() ? '✓ Valider ce calage' : '✓ Validate';
+                    b.style.background = '';
+                    b.disabled = false;
+                }, 2000);
+            } catch { b.disabled = false; }
+        });
 
         // « Masquer terrains calés »
         const hideCal = panel.querySelector('.vadj-hide-cal');
@@ -1468,8 +1500,11 @@ export function mountCircuitVacButton(row, ctx) {
             // rotation fine mémorisée — pivot centre réaffirmé
             st.rotation = Number(adj.rotation ?? ov.rotation) || 0;
             _applyRotation();
-            // zoom mémorisé (curseur) : synchroniser l'affichage SANS re-scaler
-            st._zoomPct = Number(adj.zoomPct) || 100;
+            // zoom mémorisé (curseur) : synchroniser l'affichage SANS re-scaler.
+            // Retomber sur ov.zoomPct comme la rotation ci-dessus : un calage
+            // gravé zoomé (ex. 135 %) sinon amorcerait le curseur à 100 →
+            // premier geste du pilote sur-zoomé (f = v/100).
+            st._zoomPct = Number(adj.zoomPct ?? ov.zoomPct) || 100;
             const zr = st.panel?.querySelector('.vadj-zoom-range');
             if (zr) zr.value = st._zoomPct;
             const zl = st.panel?.querySelector('.vadj-zoom-val');

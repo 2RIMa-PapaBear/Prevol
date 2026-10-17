@@ -1,6 +1,9 @@
 # Dépendances
 node_modules/
 
+# Python (scripts/fetch-vac-circuits.py — extraction circuits VAC)
+__pycache__/
+
 # Wrangler / Cloudflare
 .wrangler/
 .dev.vars

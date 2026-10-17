@@ -55,6 +55,21 @@ export const MIXTE_OVERRIDES = new Set([
 // tort).
 export const MILITARY_OVERRIDES = new Set([
     'LFRH',   // Lorient Lann-Bihoué (base d'aéronautique navale)
+    // Bases militaires SANS entrée sia-airfields (pas de VAC, pas de
+    // statut MIL exporté) — retour pilote 12/10 : elles s'affichaient
+    // comme des terrains accessibles à la CAP.
+    'LFBC',   // Cazaux (base aérienne 120)
+    'LFBM',   // Mont-de-Marsan (base aérienne 118)
+    'LFKS',   // Solenzara (base aérienne 126)
+    'LFMO',   // Orange Caritat (base aérienne 115)
+    'LFOE',   // Évreux Fauville (base aérienne 105)
+    'LFPV',   // Villacoublay (base aérienne 217)
+    'LFSI',   // Saint-Dizier Robinson (base aérienne 113)
+    'LFSO',   // Nancy Ochey (base aérienne 133)
+    'LFSX',   // Luxeuil Saint-Sauveur (base aérienne 116)
+    'LFXQ',   // Coëtquidan (camp militaire)
+    'LFPI',   // Issy-les-Moulineaux (base aérienne Paris)
+    'LFPY',   // Brétigny-sur-Orge (CEV)
 ]);
 
 function _mainRunway(rws) {
@@ -224,6 +239,14 @@ export function classifyOaciSymbol(icao, siaAf = null, siaRws = null, apt = null
     // généralisation des symboles aux étrangers est abandonnée ;
     // classifyForeignSymbolOa reste en réserve au cas où).
     if (!code.startsWith('LF')) return null;
+    // MILITARY_OVERRIDES AVANT le contrôle sia-airfields : ces bases n'y
+    // figurent pas (pas d'export SIA) mais doivent porter le symbole
+    // militaire — retour pilote 12/10.
+    if (MILITARY_OVERRIDES.has(code)) {
+        const main = _mainRunway(siaRws ?? getSiaRunways(code));
+        const surface = (main?.surf && SOFT.test(main.surf)) ? 'bande' : 'piste-dur';
+        return { icon: 'militaire-' + surface, statut: 'MIL (saisie pilote)', surf: main?.surf || null };
+    }
     const af = siaAf ?? getSiaAirfield(code);
     if (!af) return null;
     const main = _mainRunway(siaRws ?? getSiaRunways(code));

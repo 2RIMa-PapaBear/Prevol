@@ -286,6 +286,10 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 
 ## Journal des versions
 <!-- debut journal -->
+- **2026-10-17** — CIRCUITS VAC SUR LA CARTE RÉGIONALE — GÉNÉRALISATION 420/420 TERRAINS (feat complète, feu vert pilote 17/10) : bouton « Circuit VAC » après…
+- **2026-10-17** — CIRCUITS VAC — PERF placement (retour pilote 17/10 « grosses lenteurs de chargement ») : le drag des poignées de bord ré-encodait TOUT le…
+- **2026-10-17** — GPS + SUBSTITUTION : ① VECTEUR « MINUTES DE VOL » (demande pilote 13/10, canal /test/) — trait gradué DANS L'AXE de l'avion, devant lui : 5…
+- **2026-10-17** — AIRAC: fréquences eAIP + sup AIP (2026-10-17)
 - **2026-10-17** — ROSE/PERFS : « non revêtue » SIA ambigu → openAIP AFFINE dans la famille douce (retour pilote : « la piste 08/26 est plutôt en herbe à LFRV…
 - **2026-10-17** — ROSE DES VENTS : la piste s'habille selon son REVÊTEMENT + traces de touche aux deux seuils (retour pilote 16/10) — le rectangle bleu-gris…
 - **2026-10-17** — TAF CONSULTÉ sans bouger le DÉPART de navigation (retour pilote 16/10) — en mode Nav, demander le TAF d'un terrain SANS TAF ne doit pas…
@@ -297,10 +301,6 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 - **2026-10-14** — AIRAC: fréquences eAIP + sup AIP (2026-10-14)
 - **2026-10-13** — NAV : Départ SAISISSABLE dans la barre Départ → Destination (retour pilote 13/10) — le code OACI s'y tape directement et DÈS qu'il est…
 - **2026-10-13** — FLOTTE : avion par défaut à l'ouverture = DR400/120 Petit Prince (choix pilote 12/10) — DEFAULT_C172 supprimé, la flotte vierge ouvre sur…
-- **2026-10-13** — AIRAC: fréquences eAIP + sup AIP (2026-10-13)
-- **2026-10-12** — openAIP: maj automatique espaces (crawl) (2026-10-12)
-- **2026-10-12** — AIRAC: fréquences eAIP + sup AIP (2026-10-12)
-- **2026-10-12** — openAIP: fréquences eAIP + radio-points + sup AIP (2026-10-12)
 
 
 
@@ -356,7 +356,7 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 
 
 <!-- fin journal -->
-<!-- docs:lastSha=549bd3fec0156c82a48b740e5cb73b468395c5c2 -->
+<!-- docs:lastSha=2cdae0579f1d4fa3d03f5ff70579841e4f3a6e12 -->
 
 
 
