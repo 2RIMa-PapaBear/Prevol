@@ -710,6 +710,178 @@ export function isAeroNight(lat, lon, dateUTC) {
     return (t < times.sunrise.getTime() - 30 * 60000 || t > times.sunset.getTime() + 30 * 60000);
 }
 
+// Familles visuelles de la piste de la rose, par code de revêtement —
+// mêmes regroupements que la carte régionale. SIA ne produit que
+// GRS/GRV/ASP (« herbe » / « non revêtu » / « revêtu »), openAIP apporte
+// la finesse (BIT, CLA, GVL…). Maquette « piste-revetements-rose v4 »
+// validée par le pilote le 16/10.
+const RWY_FILL_FAMILIES = {
+    ASP: 'asph', BIT: 'asph', MAC: 'asph', MIX: 'asph',
+    CON: 'con', PEM: 'con', PER: 'con', COM: 'con', COP: 'con',
+    MEM: 'mem', GRS: 'grs',
+    GRE: 'gre', GRV: 'gre', CLA: 'gre', SAN: 'gre', COR: 'cor',
+    LAT: 'lat', GVL: 'gvl', BRI: 'bri', PSP: 'psp',
+    SNO: 'sno', ICE: 'sno', WAT: 'wat',
+};
+
+/**
+ * Peinture de la piste de la rose selon son revêtement (rect 24×170
+ * centré sur (cx, cy), repère déjà pivoté du cap de piste).
+ * Herbe = candidate « B » validée : grain organique + bande centrale
+ * pâlie (usure) + ornières jumelles de roues. Traces de touche :
+ * gomme sombre sur durs, USURE BRUNE sur l'herbe (la gomme ne se
+ * dépose pas), gris sur neige, AUCUNE sur l'eau (retour pilote 16/10).
+ * @param {string|null} surfCode Code surface ('GRS', 'ASP'…) ou null.
+ * @param {number} cx Centre X du rectangle piste.
+ * @param {number} cy Centre Y du rectangle piste.
+ * @param {string} uid Préfixe d'unicité des ids SVG (multiple roses).
+ * @returns {{defs:string, fill:string, over:string, extra:string, edge:boolean, tdz:string|null}|null}
+ *          null = revêtement inconnu (U, code absent…) : aspect
+ *          d'origine strict — ni remplissage ni traces.
+ */
+export function runwaySurfacePaint(surfCode, cx, cy, uid) {
+    const fam = surfCode ? RWY_FILL_FAMILIES[surfCode] : null;
+    if (!fam) return null;
+    const X0 = cx - 12, Y0 = cy - 85, X1 = cx + 12, Y1 = cy + 85;
+    // Motif répétable ancré au coin de la piste (le repère est déjà
+    // pivoté : les lignes restent perpendiculaires à l'axe de piste).
+    const pat = (id, w, h, inner) =>
+        `<pattern id="${uid}-rw-${id}" x="${X0}" y="${Y0}" width="${w}" height="${h}" patternUnits="userSpaceOnUse">${inner}</pattern>`;
+    switch (fam) {
+        case 'asph':
+            return {
+                defs: `<linearGradient id="${uid}-rw-asph" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#23272E"/><stop offset="50%" stop-color="#333944"/><stop offset="100%" stop-color="#23272E"/></linearGradient>`,
+                fill: `url(#${uid}-rw-asph)`, over: '', extra: '', edge: true, tdz: '#0B0E14',
+            };
+        case 'con':
+            return {
+                defs: pat('joints', 24, 26,
+                    `<line x1="${X0}" y1="${Y0}" x2="${X1}" y2="${Y0}" stroke="#2E3644" stroke-width="1.6" opacity="0.9"/>`),
+                fill: '#4A5261', over: `url(#${uid}-rw-joints)`, extra: '', edge: true, tdz: '#0B0E14',
+            };
+        case 'mem':
+            return {
+                defs: `<linearGradient id="${uid}-rw-sheen" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#0D0F16" stop-opacity="0"/><stop offset="42%" stop-color="#8B87A0" stop-opacity="0.28"/><stop offset="58%" stop-color="#8B87A0" stop-opacity="0.28"/><stop offset="100%" stop-color="#0D0F16" stop-opacity="0"/></linearGradient>`,
+                fill: '#3A3542', over: `url(#${uid}-rw-sheen)`, extra: '', edge: true, tdz: '#0B0E14',
+            };
+        case 'grs':
+            return {
+                defs: pat('grain', 13, 13,
+                        `<circle cx="${X0 + 3}" cy="${Y0 + 3}" r="0.8" fill="#5FA76F" opacity="0.5"/>` +
+                        `<circle cx="${X0 + 9}" cy="${Y0 + 7}" r="0.7" fill="#2C5C39" opacity="0.55"/>` +
+                        `<circle cx="${X0 + 6}" cy="${Y0 + 11}" r="0.6" fill="#7CBD87" opacity="0.4"/>` +
+                        `<circle cx="${X0 + 12}" cy="${Y0 + 1.5}" r="0.6" fill="#2C5C39" opacity="0.45"/>`) +
+                    `<linearGradient id="${uid}-rw-worn" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#C7B678" stop-opacity="0"/><stop offset="50%" stop-color="#C7B678" stop-opacity="0.55"/><stop offset="100%" stop-color="#C7B678" stop-opacity="0"/></linearGradient>`,
+                fill: '#3E7D4C', over: `url(#${uid}-rw-grain)`,
+                // Candidate B : bande centrale usée + ornières jumelles.
+                extra: `<rect x="${X0}" y="${Y0}" width="24" height="170" rx="2" fill="url(#${uid}-rw-worn)"/>` +
+                    `<line x1="${cx - 5}" y1="${cy - 81}" x2="${cx - 5}" y2="${cy + 81}" stroke="#9A8B57" stroke-width="1.1" opacity="0.35"/>` +
+                    `<line x1="${cx + 5}" y1="${cy - 81}" x2="${cx + 5}" y2="${cy + 81}" stroke="#9A8B57" stroke-width="1.1" opacity="0.35"/>`,
+                edge: false, tdz: '#5E4F2C',   // usure brune, pas de gomme
+            };
+        case 'gre':
+            return {
+                defs: pat('speckfin', 14, 14,
+                        `<circle cx="${X0 + 3}" cy="${Y0 + 3}" r="0.9" fill="#C9BFA8" opacity="0.5"/>` +
+                        `<circle cx="${X0 + 10}" cy="${Y0 + 6}" r="0.7" fill="#3E3428" opacity="0.6"/>` +
+                        `<circle cx="${X0 + 6}" cy="${Y0 + 11}" r="0.8" fill="#C9BFA8" opacity="0.4"/>` +
+                        `<circle cx="${X0 + 12}" cy="${Y0 + 12}" r="0.6" fill="#3E3428" opacity="0.5"/>`),
+                fill: '#6E5C42', over: `url(#${uid}-rw-speckfin)`, extra: '', edge: false, tdz: '#0B0E14',
+            };
+        case 'cor':
+            return {
+                defs: pat('speckfin', 14, 14,
+                        `<circle cx="${X0 + 3}" cy="${Y0 + 3}" r="0.9" fill="#C9BFA8" opacity="0.5"/>` +
+                        `<circle cx="${X0 + 10}" cy="${Y0 + 6}" r="0.7" fill="#3E3428" opacity="0.6"/>` +
+                        `<circle cx="${X0 + 6}" cy="${Y0 + 11}" r="0.8" fill="#C9BFA8" opacity="0.4"/>` +
+                        `<circle cx="${X0 + 12}" cy="${Y0 + 12}" r="0.6" fill="#3E3428" opacity="0.5"/>`),
+                fill: '#9C8271', over: `url(#${uid}-rw-speckfin)`, extra: '', edge: false, tdz: '#0B0E14',
+            };
+        case 'lat':
+            return {
+                defs: pat('specklat', 12, 12,
+                        `<circle cx="${X0 + 3}" cy="${Y0 + 4}" r="0.8" fill="#B07A5A" opacity="0.55"/>` +
+                        `<circle cx="${X0 + 9}" cy="${Y0 + 9}" r="0.7" fill="#4E2C1C" opacity="0.55"/>` +
+                        `<circle cx="${X0 + 8}" cy="${Y0 + 2}" r="0.6" fill="#D9A884" opacity="0.45"/>`),
+                fill: '#7A4A32', over: `url(#${uid}-rw-specklat)`, extra: '', edge: false, tdz: '#0B0E14',
+            };
+        case 'gvl':
+            return {
+                defs: pat('speckgvl', 16, 16,
+                        `<circle cx="${X0 + 4}" cy="${Y0 + 4}" r="1.5" fill="#93897C" opacity="0.55"/>` +
+                        `<circle cx="${X0 + 12}" cy="${Y0 + 9}" r="1.3" fill="#57503F" opacity="0.6"/>` +
+                        `<circle cx="${X0 + 7}" cy="${Y0 + 13}" r="1.2" fill="#A79D8E" opacity="0.5"/>`),
+                fill: '#7C7268', over: `url(#${uid}-rw-speckgvl)`, extra: '', edge: false, tdz: '#0B0E14',
+            };
+        case 'bri':
+            return {
+                defs: pat('bricks', 24, 14,
+                        `<line x1="${X0}" y1="${Y0 + 0.5}" x2="${X1}" y2="${Y0 + 0.5}" stroke="#4A271B" stroke-width="1.4"/>` +
+                        `<line x1="${X0 + 6}" y1="${Y0 + 0.5}" x2="${X0 + 6}" y2="${Y0 + 14}" stroke="#4A271B" stroke-width="1.2" opacity="0.8"/>` +
+                        `<line x1="${X0 + 18}" y1="${Y0 + 0.5}" x2="${X0 + 18}" y2="${Y0 + 14}" stroke="#4A271B" stroke-width="1.2" opacity="0.8"/>`),
+                fill: '#6B3B2C', over: `url(#${uid}-rw-bricks)`, extra: '', edge: false, tdz: '#0B0E14',
+            };
+        case 'psp':
+            return {
+                defs: pat('rivets', 9, 9,
+                    `<circle cx="${X0 + 4.5}" cy="${Y0 + 4.5}" r="1.1" fill="#39424E"/>`),
+                fill: '#5B6673', over: `url(#${uid}-rw-rivets)`, extra: '', edge: false, tdz: '#0B0E14',
+            };
+        case 'sno':
+            return {
+                defs: pat('sparkle', 18, 18,
+                        `<circle cx="${X0 + 4}" cy="${Y0 + 5}" r="0.7" fill="#FFFFFF" opacity="0.75"/>` +
+                        `<circle cx="${X0 + 13}" cy="${Y0 + 11}" r="0.6" fill="#FFFFFF" opacity="0.55"/>` +
+                        `<circle cx="${X0 + 9}" cy="${Y0 + 15}" r="0.5" fill="#EAF4FC" opacity="0.5"/>`),
+                fill: '#D7E6F0', over: `url(#${uid}-rw-sparkle)`, extra: '', edge: false, tdz: '#5A6B7D',
+            };
+        case 'wat':
+            return {
+                defs: pat('waves', 22, 12,
+                    `<path d="M ${X0 + 2} ${Y0 + 6} q3 -3 6 0 t6 0 t6 0" fill="none" stroke="#7FA8D9" stroke-width="1.1" opacity="0.5"/>`),
+                fill: '#2C5B8F', over: `url(#${uid}-rw-waves)`, extra: '', edge: false, tdz: null,
+            };
+    }
+    return null;
+}
+
+// Traces de touche aux DEUX seuils (retour pilote 16/10 : chaque QFU est
+// un jour le seuil en service). Géométrie de la maquette validée (repère
+// piste 190 px) convertie au 24×170 de la rose : côté seuil en service,
+// 12 traits plus denses ; côté opposé, 8 traits plus légers (usure
+// ancienne). [x, y, longueur, opacité, épaisseur] en repère maquette.
+const TDZ_BAS = [
+    [55.5, 138, 14, 0.50, 2.6], [58.2, 148, 11, 0.40, 2.2],
+    [61.8, 142, 13, 0.45, 2.4], [64.5, 152, 10, 0.38, 2.2],
+    [53.6, 154, 9, 0.34, 2.0], [66.6, 140, 12, 0.42, 2.2],
+    [57.0, 162, 9, 0.30, 2.0], [63.0, 165, 8, 0.28, 2.0],
+    [60.0, 158, 10, 0.33, 2.4], [54.8, 168, 7, 0.26, 1.8],
+    [65.2, 172, 7, 0.24, 1.8], [59.0, 175, 6, 0.22, 1.8],
+];
+const TDZ_HAUT = [
+    [56.2, 48, 11, 0.34, 2.2], [59.4, 56, 9, 0.30, 2.0],
+    [62.6, 50, 10, 0.32, 2.0], [54.4, 60, 8, 0.26, 1.8],
+    [65.4, 58, 8, 0.26, 1.8], [61.0, 66, 7, 0.24, 1.8],
+    [57.8, 70, 6, 0.22, 1.8], [63.8, 74, 6, 0.20, 1.8],
+];
+const TDZ_SCALE = 170 / 190;
+
+/**
+ * Traces de touche (gomme/usure) de la zone de seuil, aux DEUX QFU.
+ * @param {number} cx Centre X du rectangle piste.
+ * @param {number} cy Centre Y du rectangle piste.
+ * @param {string} color Couleur (gomme sombre, brun d'usure, gris neige).
+ * @returns {string} Groupe SVG (20 traits verticaux, 12 + 8).
+ */
+export function runwayTdzMarksSvg(cx, cy, color) {
+    const one = ([mx, my, len, o, w]) => {
+        const x = cx + (mx - 60);
+        const y = cy + (my - 105) * TDZ_SCALE;
+        return `<line x1="${x.toFixed(1)}" y1="${y.toFixed(1)}" x2="${x.toFixed(1)}" y2="${(y + len * TDZ_SCALE).toFixed(1)}" stroke="${color}" stroke-width="${(w * TDZ_SCALE).toFixed(1)}" opacity="${o}" stroke-linecap="round"/>`;
+    };
+    return `<g>${TDZ_BAS.map(one).join('')}${TDZ_HAUT.map(one).join('')}</g>`;
+}
+
 export function renderWindCompass(containerId, windStr, runways = null, forcedId = null, apt = null) {
     const host = document.getElementById(containerId);
     if (!host) return;
@@ -793,14 +965,26 @@ export function renderWindCompass(containerId, windStr, runways = null, forcedId
         return `<text x="${x}" y="${y}" text-anchor="middle" fill="${fill}" font-size="${fontSize}" font-weight="${fontWeight}" font-family="system-ui">${l}</text>`;
     }).join('');
 
+    // Peinture du tarmac selon revêtement (maquette validée 16/10) ;
+    // null = revêtement inconnu : aspect d'origine strict.
+    const paint = runwaySurfacePaint(surfCode, CX, CY, uid);
+    const rwDefs = paint ? `<defs>${paint.defs}</defs>` : '';
+    const rwEdgeSvg = paint && paint.edge ? `
+            <line x1="${CX - 11.2}" y1="${CY - 81}" x2="${CX - 11.2}" y2="${CY + 81}" stroke="#E8EDF4" stroke-width="0.9" opacity="0.75"/>` +
+        `
+            <line x1="${CX + 11.2}" y1="${CY - 81}" x2="${CX + 11.2}" y2="${CY + 81}" stroke="#E8EDF4" stroke-width="0.9" opacity="0.75"/>` : '';
     const runwaySvg = bestRwy ? `
-        <g transform="rotate(${bestRwy.hdg}, ${CX}, ${CY})">
-            <rect x="${CX - 12}" y="${CY - 85}" width="24" height="170" fill="#1E293B" rx="2" stroke="${T.grid}"/>
+        ${rwDefs}<g transform="rotate(${bestRwy.hdg}, ${CX}, ${CY})">
+            <rect x="${CX - 12}" y="${CY - 85}" width="24" height="170" fill="${paint ? paint.fill : '#1E293B'}" rx="2" stroke="${T.grid}"/>
+            ${paint && paint.over ? `<rect x="${CX - 12}" y="${CY - 85}" width="24" height="170" rx="2" fill="${paint.over}"/>` : ''}
+            ${paint ? paint.extra : ''}
+            ${rwEdgeSvg}
             <line x1="${CX}" y1="${CY - 50}" x2="${CX}" y2="${CY + 50}" stroke="#94A3B8" stroke-width="2" stroke-dasharray="10,8" opacity="0.6" />
             <line x1="${CX - 9}" y1="${CY - 78}" x2="${CX + 9}" y2="${CY - 78}" stroke="#94A3B8" stroke-width="2" opacity="0.7" />
             <text x="${CX}" y="${CY - 60}" text-anchor="middle" fill="#94A3B8" font-size="13" font-weight="800" font-family="system-ui" opacity="0.7" transform="rotate(180, ${CX}, ${CY - 64})">${bestRwy.oppositeName}</text>
             <line x1="${CX - 9}" y1="${CY + 78}" x2="${CX + 9}" y2="${CY + 78}" stroke="#4ADE80" stroke-width="3" opacity="0.9" />
             <text x="${CX}" y="${CY + 75}" text-anchor="middle" fill="#4ADE80" font-size="13" font-weight="900">${bestRwy.name}</text>
+            ${paint && paint.tdz ? runwayTdzMarksSvg(CX, CY, paint.tdz) : ''}
         </g>` : '';
 
     let arrowSvg = '';

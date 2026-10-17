@@ -286,6 +286,7 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 
 ## Journal des versions
 <!-- debut journal -->
+- **2026-10-17** — ROSE DES VENTS : la piste s'habille selon son REVÊTEMENT + traces de touche aux deux seuils (retour pilote 16/10) — le rectangle bleu-gris…
 - **2026-10-17** — TAF CONSULTÉ sans bouger le DÉPART de navigation (retour pilote 16/10) — en mode Nav, demander le TAF d'un terrain SANS TAF ne doit pas…
 - **2026-10-16** — CHEVRONS de la carte PDF : le sens de vol est enfin lisible en prod (retour pilote 16/10 « les chevrons du tracé n'indiquent pas la…
 - **2026-10-16** — ATTERRISSAGE destination suit l'AVION ACTIF (retour pilote 15/10) — en mode Navigation, changer d'avion dans « Performances piste » ne…
@@ -300,7 +301,6 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 - **2026-10-12** — AIRAC: fréquences eAIP + sup AIP (2026-10-12)
 - **2026-10-12** — openAIP: fréquences eAIP + radio-points + sup AIP (2026-10-12)
 - **2026-10-11** — AIRAC: fréquences eAIP + sup AIP (2026-10-11)
-- **2026-10-10** — AIRAC: fréquences eAIP + sup AIP (2026-10-10)
 
 
 
@@ -356,7 +356,7 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 
 
 <!-- fin journal -->
-<!-- docs:lastSha=7cc7937ce58b9d266631ca2b5cb817eadfe74e5e -->
+<!-- docs:lastSha=eb2800f958047c97fec5bff8d82b746e9281162e -->
 
 
 
