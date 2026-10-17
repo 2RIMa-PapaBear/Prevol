@@ -315,6 +315,16 @@ export function mountCircuitVacButton(row, ctx) {
                     any = true;
                     _syncPanel(true, icao, !!adj?.bounds || ad.overlay.auto !== false);
                     // Une pastille discrète au nord : source + badge.
+                    // RÈGLE PILOTE 17/10 : les badges de RECALAGE (⚠ VAC
+                    // modifiée — détection AIRAC, « à positionner », « à
+                    // vérifier ») sont des infos de travail pilote — canal
+                    // test/local UNIQUEMENT, JAMAIS en prod (le calque et
+                    // l'étiquette source restent visibles partout).
+                    const badges = DEBUG_TOOLS
+                        ? `${ad.overlay.stale ? `<span class="vac-badge" style="background:#EF4444;color:#FFF;">${isFr() ? '⚠ VAC modifiée — recalier' : '⚠ VAC changed'}</span>` : ''}` +
+                          `${(ad.overlay.auto === false && !_loadAdj(icao)?.bounds) ? `<span class="vac-badge">${isFr() ? 'à positionner' : 'position me'}</span>` : ''}` +
+                          `${(ad.patterns || []).every(p => p.verified) ? '' : `<span class="vac-badge">${isFr() ? 'à vérifier' : 'check'}</span>`}`
+                        : '';
                     const [[, w], [n2, e]] = bounds;
                     const mid = [n2, (w + e) / 2];
                 L.marker(mid, {
@@ -322,9 +332,7 @@ export function mountCircuitVacButton(row, ctx) {
                         className: 'vac-circuit-lbl-pin', iconSize: [0, 0],
                         html: `<div class="vac-circuit-label${!document.documentElement?.classList?.contains('theme-light') ? ' dark' : ''}">` +
                             `<span>${escapeHtmlS(icao)} · ${isFr() ? 'tracé VAC' : 'VAC trace'}</span>` +
-                            `${ad.overlay.stale ? `<span class="vac-badge" style="background:#EF4444;color:#FFF;">${isFr() ? '⚠ VAC modifiée — recalier' : '⚠ VAC changed'}</span>` : ''}` +
-                            `${(ad.overlay.auto === false && !_loadAdj(icao)?.bounds) ? `<span class="vac-badge">${isFr() ? 'à positionner' : 'position me'}</span>` : ''}` +
-                            `${(ad.patterns || []).every(p => p.verified) ? '' : `<span class="vac-badge">${isFr() ? 'à vérifier' : 'check'}</span>`}</div>`,
+                            `${badges}</div>`,
                     }),
                     interactive: false, keyboard: false, zIndexOffset: 500,
                     pane: _uiPane(map),
