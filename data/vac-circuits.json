@@ -135,26 +135,26 @@
       "overlay": {
         "page": 1,
         "rect": [
-          56.8,
-          140.1,
-          290.4,
-          318.6
+          79.8,
+          133,
+          339.8,
+          367
         ],
         "bounds": [
           [
-            48.49453999877554,
-            -2.951889038085938
+            48.518765,
+            -2.887336
           ],
           [
-            48.592050872804194,
-            -2.759628295898438
+            48.557765,
+            -2.821889
           ]
         ],
-        "anchor": "calage-pilote",
+        "anchor": "T3-nominal",
         "auto": true,
-        "mPerPt": 60.63,
+        "mPerPt": null,
         "deltaDeg": 0,
-        "note": "calage validé par le pilote (10/10) — gravé depuis ses réglages",
+        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
         "vacHash": "6c16c0e30cfdd5f0",
         "vacAirac": "2026-10-01"
       }
@@ -191,26 +191,26 @@
       "overlay": {
         "page": 1,
         "rect": [
-          116.8,
-          179.4,
-          355.1,
-          431.6
+          76.3,
+          216.7,
+          376.3,
+          486.7
         ],
         "bounds": [
           [
-            49.422964,
-            2.784979
+            49.412257,
+            2.768539
           ],
           [
-            49.446407,
-            2.818967
+            49.451265,
+            2.835064
           ]
         ],
-        "anchor": "calage-pilote",
+        "anchor": "T2-barreau",
         "auto": true,
-        "mPerPt": 10.32,
+        "mPerPt": 16.06,
         "deltaDeg": 0,
-        "note": "calage validé par le pilote (10/10) — gravé depuis ses réglages",
+        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
         "vacHash": "8cbd73038ab4be90",
         "vacAirac": "2026-10-01"
       }
@@ -381,27 +381,26 @@
       "overlay": {
         "page": 2,
         "rect": [
-          14.7,
-          58.3,
-          370.5,
-          263.8
+          104.8,
+          0,
+          404.8,
+          253.8
         ],
         "bounds": [
           [
-            43.56153726471517,
-            3.927700710296631
+            43.566199,
+            3.948664
           ],
           [
-            43.58923201316675,
-            3.993785190582275
+            43.591128,
+            3.989267
           ]
         ],
-        "anchor": "calage-pilote",
+        "anchor": "T2-barreau",
         "auto": true,
-        "mPerPt": 14.96,
+        "mPerPt": 10.92,
         "deltaDeg": 0,
-        "note": "calage validé par le pilote (10/10) — gravé depuis ses réglages",
-        "zoomPct": 140.5,
+        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
         "vacHash": "d68475159238aca7",
         "vacAirac": "2026-10-01"
       }
@@ -412,26 +411,28 @@
       "overlay": {
         "page": 2,
         "rect": [
-          15.2,
-          43.5,
-          364.8,
-          331.4
+          31.8,
+          257.7,
+          331.8,
+          527.7
         ],
         "bounds": [
           [
-            45.75530752680575,
-            3.1012062728405
+            45.781934,
+            3.162375
           ],
           [
-            45.82891886624116,
-            3.229389041662216
+            45.791488,
+            3.17757
           ]
         ],
-        "anchor": "calage-pilote",
+        "anchor": "T2-barreau",
         "auto": true,
-        "mPerPt": 28.41,
+        "mPerPt": 3.93,
         "deltaDeg": 0,
-        "note": "calage validé par le pilote (10/10) — gravé depuis ses réglages",
+        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
+        "vacHash": "cea511d50748ff92",
+        "vacAirac": "2026-10-01",
         "eraser": [
           [
             283.57609656108593,
@@ -496,10 +497,7 @@
             436.3088314608201,
             12.5
           ]
-        ],
-        "zoomPct": 177,
-        "vacHash": "cea511d50748ff92",
-        "vacAirac": "2026-10-01"
+        ]
       }
     },
     "LFBL": {
@@ -545,19 +543,19 @@
         ],
         "bounds": [
           [
-            45.601825,
-            5.848486
+            45.63021,
+            5.878815
           ],
           [
-            45.674272,
-            5.91196
+            45.645887,
+            5.892526
           ]
         ],
-        "anchor": "calage-pilote",
+        "anchor": "T2-barreau",
         "auto": true,
-        "mPerPt": 29.82,
+        "mPerPt": 6.45,
         "deltaDeg": 0,
-        "note": "calage validé par le pilote (10/10) — gravé depuis ses réglages",
+        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
         "vacHash": "b41c33ca12b8edec",
         "vacAirac": "2026-10-01"
       }
@@ -712,19 +710,19 @@
         ],
         "bounds": [
           [
-            49.852992,
-            2.995016
+            49.866114,
+            3.021227
           ],
           [
-            49.885064,
-            3.063873
+            49.873781,
+            3.037662
           ]
         ],
-        "anchor": "calage-pilote",
+        "anchor": "T2-barreau",
         "auto": true,
-        "mPerPt": 16.44,
+        "mPerPt": 3.93,
         "deltaDeg": 0,
-        "note": "calage validé par le pilote (10/10) — gravé depuis ses réglages",
+        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
         "vacHash": "7cd7209e1454421d",
         "vacAirac": "2026-10-01"
       }
@@ -802,19 +800,19 @@
         ],
         "bounds": [
           [
-            51.016953,
-            2.513529
+            51.032768,
+            2.537075
           ],
           [
-            51.061933,
-            2.58411
+            51.046118,
+            2.557987
           ]
         ],
-        "anchor": "calage-pilote",
+        "anchor": "T2-barreau",
         "auto": true,
-        "mPerPt": 18.51,
+        "mPerPt": 5.5,
         "deltaDeg": 0,
-        "note": "calage validé par le pilote (10/10) — gravé depuis ses réglages",
+        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
         "vacHash": "7273994d4a5f3cb3",
         "vacAirac": "2026-10-01"
       }
@@ -982,19 +980,19 @@
         ],
         "bounds": [
           [
-            49.654468,
-            2.533461
+            49.670124,
+            2.563242
           ],
           [
-            49.689854,
-            2.602039
+            49.674784,
+            2.572258
           ]
         ],
-        "anchor": "calage-pilote",
+        "anchor": "T2-barreau",
         "auto": true,
-        "mPerPt": 16.44,
+        "mPerPt": 2.16,
         "deltaDeg": 0,
-        "note": "calage validé par le pilote (10/10) — gravé depuis ses réglages",
+        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
         "vacHash": "cc6186a04aa151d5",
         "vacAirac": "2026-10-01"
       }
@@ -1065,26 +1063,26 @@
       "overlay": {
         "page": 1,
         "rect": [
-          128.5,
+          79.8,
           133,
-          393.6,
-          444
+          339.8,
+          367
         ],
         "bounds": [
           [
-            49.609222165825855,
-            -1.84449277818203
+            49.603572,
+            -1.864392
           ],
           [
-            49.637411593600774,
-            -1.8074068799614909
+            49.642572,
+            -1.7975
           ]
         ],
-        "anchor": "calage-pilote",
+        "anchor": "T3-nominal",
         "auto": true,
-        "mPerPt": 10.07,
+        "mPerPt": null,
         "deltaDeg": 0,
-        "note": "calage validé par le pilote (10/10) — gravé depuis ses réglages",
+        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
         "vacHash": "07069240db989366",
         "vacAirac": "2026-10-01"
       }
@@ -1328,30 +1326,29 @@
       "overlay": {
         "page": 2,
         "rect": [
-          19.7,
+          64.8,
           152.7,
-          366.4,
-          413.2
+          324.8,
+          386.7
         ],
         "bounds": [
           [
-            44.81321861520969,
-            0.49908399581909185
+            44.787059,
+            0.460189
           ],
           [
-            44.833987758203904,
-            0.5379771262407304
+            44.861985,
+            0.577352
           ]
         ],
-        "anchor": "calage-pilote",
+        "anchor": "T1-graduations+barreau",
         "auto": true,
-        "mPerPt": 8.85,
+        "mPerPt": 35.58,
         "deltaDeg": 0,
-        "note": "calage validé par le pilote (10/10) — gravé depuis ses réglages",
-        "rotation": 0.9,
-        "zoomPct": 103,
+        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
         "vacHash": "4fce2780cb3708c3",
-        "vacAirac": "2026-10-01"
+        "vacAirac": "2026-10-01",
+        "rotation": 0.9
       }
     },
     "LFBF": {
@@ -1511,26 +1508,26 @@
       "overlay": {
         "page": 1,
         "rect": [
-          54.4,
-          110.2,
-          395.5,
-          360
+          72.2,
+          45.3,
+          372.2,
+          315.3
         ],
         "bounds": [
           [
-            45.886030822252856,
-            0.8759109056890012
+            45.899514,
+            0.913815
           ],
           [
-            45.92734011586136,
-            0.9569632135927678
+            45.904927,
+            0.922446
           ]
         ],
-        "anchor": "calage-pilote",
+        "anchor": "T2-barreau",
         "auto": true,
-        "mPerPt": 18.37,
+        "mPerPt": 2.23,
         "deltaDeg": 0,
-        "note": "calage validé par le pilote (10/10) — gravé depuis ses réglages",
+        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
         "vacHash": "5b62a8a6c3b982aa",
         "vacAirac": "2026-10-01"
       }
@@ -1679,26 +1676,28 @@
       "overlay": {
         "page": 2,
         "rect": [
-          0,
-          0,
-          379.4,
-          441.9
+          21.8,
+          72.5,
+          321.8,
+          342.5
         ],
         "bounds": [
           [
-            43.35869836463847,
-            -0.44327848866666664
+            43.36788,
+            -0.440892
           ],
           [
-            43.40088760185185,
-            -0.3935337066650391
+            43.394275,
+            -0.400611
           ]
         ],
-        "anchor": "calage-pilote",
+        "anchor": "T2-barreau",
         "auto": true,
-        "mPerPt": 10.6,
+        "mPerPt": 10.86,
         "deltaDeg": 0,
-        "note": "calage validé par le pilote (10/10) — gravé depuis ses réglages",
+        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
+        "vacHash": "6759d0b9ab8db2db",
+        "vacAirac": "2026-10-01",
         "eraser": [
           [
             75.38302741420739,
@@ -1973,9 +1972,7 @@
             261.6,
             2
           ]
-        ],
-        "vacHash": "6759d0b9ab8db2db",
-        "vacAirac": "2026-10-01"
+        ]
       }
     },
     "LFBR": {
@@ -1984,27 +1981,26 @@
       "overlay": {
         "page": 2,
         "rect": [
-          22.9,
-          121,
+          26.8,
+          95.1,
           326.8,
-          317.1
+          365.1
         ],
         "bounds": [
           [
-            43.442263302481884,
-            1.2468624114990234
+            43.446077,
+            1.258984
           ],
           [
-            43.45784101808342,
-            1.2801184051602303
+            43.452237,
+            1.268393
           ]
         ],
-        "anchor": "calage-pilote",
+        "anchor": "T2-barreau",
         "auto": true,
-        "mPerPt": 8.83,
+        "mPerPt": 2.54,
         "deltaDeg": 0,
-        "note": "calage validé par le pilote (10/10) — gravé depuis ses réglages",
-        "zoomPct": 55,
+        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
         "vacHash": "bb9e6eec6bb86e78",
         "vacAirac": "2026-10-01"
       }
@@ -2015,26 +2011,28 @@
       "overlay": {
         "page": 2,
         "rect": [
-          16.9,
-          52.5,
-          358.9,
-          329.5
+          41.6,
+          198.3,
+          341.6,
+          468.3
         ],
         "bounds": [
           [
-            44.34054743171772,
-            -1.1669111251831057
+            44.365359,
+            -1.136722
           ],
           [
-            44.383747221908365,
-            -1.0922813415527346
+            44.370994,
+            -1.127978
           ]
         ],
-        "anchor": "calage-pilote",
+        "anchor": "T2-barreau",
         "auto": true,
-        "mPerPt": 17.33,
+        "mPerPt": 2.32,
         "deltaDeg": 0,
-        "note": "calage validé par le pilote (10/10) — gravé depuis ses réglages",
+        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
+        "vacHash": "2e4430d9d18c50a3",
+        "vacAirac": "2026-10-01",
         "eraser": [
           [
             77.96549971500372,
@@ -2050,10 +2048,7 @@
             294.2,
             5
           ]
-        ],
-        "zoomPct": 108,
-        "vacHash": "2e4430d9d18c50a3",
-        "vacAirac": "2026-10-01"
+        ]
       }
     },
     "LFBT": {
@@ -2063,26 +2058,25 @@
         "page": 2,
         "rect": [
           52.6,
-          46.3,
-          364.9,
-          452.7
+          187,
+          352.6,
+          457
         ],
         "bounds": [
           [
-            43.163376793109876,
-            -0.02176779335298539
+            43.150315,
+            -0.049406
           ],
           [
-            43.19666646371235,
-            0.013246524225139627
+            43.206932,
+            0.036706
           ]
         ],
-        "anchor": "calage-pilote",
+        "anchor": "T2-barreau",
         "auto": true,
-        "mPerPt": 9.09,
+        "mPerPt": 23.31,
         "deltaDeg": 0,
-        "note": "calage validé par le pilote (10/10) — gravé depuis ses réglages",
-        "zoomPct": 40,
+        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
         "vacHash": "93e2776c1fe4f4d8",
         "vacAirac": "2026-10-01"
       }
@@ -2093,29 +2087,29 @@
       "overlay": {
         "page": 2,
         "rect": [
-          16.9,
-          49.6,
-          367.1,
-          377.1
+          29.8,
+          277.8,
+          329.8,
+          547.8
         ],
         "bounds": [
           [
-            45.69946573221641,
-            0.1714897155761719
+            45.718498,
+            0.200794
           ],
           [
-            45.76692422863731,
-            0.27465820312500006
+            45.740588,
+            0.235892
           ]
         ],
-        "anchor": "calage-pilote",
+        "anchor": "T2-barreau",
         "auto": true,
-        "mPerPt": 22.87,
+        "mPerPt": 9.09,
         "deltaDeg": 0,
-        "note": "calage validé par le pilote (10/10) — gravé depuis ses réglages",
-        "rotation": 0.35,
+        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
         "vacHash": "4f6715573997d1b1",
-        "vacAirac": "2026-10-01"
+        "vacAirac": "2026-10-01",
+        "rotation": 0.35
       }
     },
     "LFBX": {
@@ -2170,30 +2164,29 @@
       "overlay": {
         "page": 2,
         "rect": [
-          15.4,
-          46.8,
-          367.1,
-          329.9
+          0,
+          33.6,
+          252.9,
+          303.6
         ],
         "bounds": [
           [
-            43.64918081206062,
-            -1.1214637756347658
+            43.683001,
+            -1.074518
           ],
           [
-            43.70933073631136,
-            -1.0181021690368655
+            43.695696,
+            -1.058105
           ]
         ],
-        "anchor": "calage-pilote",
+        "anchor": "T2-barreau",
         "auto": true,
-        "mPerPt": 23.61,
+        "mPerPt": 5.22,
         "deltaDeg": 0,
-        "note": "calage validé par le pilote (10/10) — gravé depuis ses réglages",
-        "rotation": 0.95,
-        "zoomPct": 124,
+        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
         "vacHash": "4a125b4dec672e36",
-        "vacAirac": "2026-10-01"
+        "vacAirac": "2026-10-01",
+        "rotation": 0.95
       }
     },
     "LFBZ": {
@@ -2291,26 +2284,26 @@
       "overlay": {
         "page": 1,
         "rect": [
-          51.6,
-          119.1,
-          395,
-          410.7
+          0.7,
+          219.4,
+          300.7,
+          489.4
         ],
         "bounds": [
           [
-            46.739683539167565,
-            0.5134598625288497
+            46.770441,
+            0.530714
           ],
           [
-            46.820972191136974,
-            0.6529998779296876
+            46.79484,
+            0.570231
           ]
         ],
-        "anchor": "calage-pilote",
+        "anchor": "T2-barreau",
         "auto": true,
-        "mPerPt": 30.95,
+        "mPerPt": 10.05,
         "deltaDeg": 0,
-        "note": "calage validé par le pilote (10/10) — gravé depuis ses réglages",
+        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
         "vacHash": "91374e4de548b536",
         "vacAirac": "2026-10-01"
       }
@@ -2321,27 +2314,26 @@
       "overlay": {
         "page": 2,
         "rect": [
-          17.8,
-          104.7,
-          368.4,
-          519.1
+          193.4,
+          291.1,
+          419.5,
+          525.1
         ],
         "bounds": [
           [
-            42.78174340259744,
-            0.574100725352764
+            42.762932,
+            0.544353
           ],
           [
-            42.81494791003914,
-            0.6123281642794608
+            42.837857,
+            0.642856
           ]
         ],
-        "anchor": "calage-pilote",
+        "anchor": "T1-graduations+barreau",
         "auto": true,
-        "mPerPt": 8.9,
+        "mPerPt": 35.58,
         "deltaDeg": 0,
-        "note": "calage validé par le pilote (10/10) — gravé depuis ses réglages",
-        "zoomPct": 25,
+        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
         "vacHash": "8bc7e30ca3fb8112",
         "vacAirac": "2026-10-01"
       }
@@ -2623,25 +2615,27 @@
         "page": 1,
         "rect": [
           79.8,
-          119.5,
-          400.2,
+          133,
+          339.8,
           367
         ],
         "bounds": [
           [
-            44.68488306944974,
-            -1.1692071064194318
+            44.734936,
+            -1.094205
           ],
           [
-            44.782839995539945,
-            -0.9905867278575899
+            44.773936,
+            -1.033184
           ]
         ],
-        "anchor": "calage-pilote",
+        "anchor": "T3-nominal",
         "auto": true,
-        "mPerPt": 43.99,
+        "mPerPt": null,
         "deltaDeg": 0,
-        "note": "calage validé par le pilote (10/10) — gravé depuis ses réglages",
+        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
+        "vacHash": "060f5fa1eabd55fa",
+        "vacAirac": "2026-10-01",
         "eraser": [
           [
             254.32370799277436,
@@ -2658,10 +2652,7 @@
             5
           ]
         ],
-        "rotation": -0.3,
-        "zoomPct": 237.5,
-        "vacHash": "060f5fa1eabd55fa",
-        "vacAirac": "2026-10-01"
+        "rotation": -0.3
       }
     },
     "LFCE": {
@@ -2700,27 +2691,26 @@
       "overlay": {
         "page": 1,
         "rect": [
-          86.9,
-          135.9,
-          372.3,
+          95.1,
+          173.1,
+          355.1,
           407.1
         ],
         "bounds": [
           [
-            44.663032999999984,
-            1.7724037170410158
+            44.634946,
+            1.729522
           ],
           [
-            44.68476556953858,
-            1.8045043945312502
+            44.709871,
+            1.846378
           ]
         ],
-        "anchor": "calage-pilote",
+        "anchor": "T1-graduations+barreau",
         "auto": true,
-        "mPerPt": 8.9,
+        "mPerPt": 35.58,
         "deltaDeg": 0,
-        "note": "calage validé par le pilote (10/10) — gravé depuis ses réglages",
-        "zoomPct": 25,
+        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
         "vacHash": "2febdcf7f796d83c",
         "vacAirac": "2026-10-01"
       }
@@ -2793,26 +2783,28 @@
       "overlay": {
         "page": 1,
         "rect": [
-          110.4,
-          190.3,
-          392.3,
-          380.7
+          95.7,
+          363.8,
+          355.7,
+          595.3
         ],
         "bounds": [
           [
-            43.89412193742258,
-            2.0755724608898176
+            43.82245,
+            1.967843
           ],
           [
-            43.93189817337114,
-            2.1530775725841518
+            44.00599,
+            2.253482
           ]
         ],
-        "anchor": "calage-pilote",
+        "anchor": "T1-graduations+barreau",
         "auto": true,
-        "mPerPt": 22.03,
+        "mPerPt": 88.1,
         "deltaDeg": 0,
-        "note": "calage validé par le pilote (10/10) — gravé depuis ses réglages",
+        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
+        "vacHash": "ec6516d29e24c376",
+        "vacAirac": "2026-10-01",
         "eraser": [
           [
             391.7088380742088,
@@ -3045,10 +3037,7 @@
             267.7,
             2
           ]
-        ],
-        "zoomPct": 25,
-        "vacHash": "ec6516d29e24c376",
-        "vacAirac": "2026-10-01"
+        ]
       }
     },
     "LFCJ": {
@@ -3334,26 +3323,28 @@
       "overlay": {
         "page": 1,
         "rect": [
-          184.5,
-          260.2,
-          402.1,
-          484.3
+          0,
+          186.1,
+          232.7,
+          456.1
         ],
         "bounds": [
           [
-            43.53386504915072,
-            2.265364229679108
+            43.549481,
+            2.283425
           ],
           [
-            43.57560308065681,
-            2.3212909698486333
+            43.562991,
+            2.299466
           ]
         ],
-        "anchor": "calage-pilote",
+        "anchor": "T2-barreau",
         "auto": true,
-        "mPerPt": 20.7,
+        "mPerPt": 5.56,
         "deltaDeg": 0,
-        "note": "calage validé par le pilote (10/10) — gravé depuis ses réglages",
+        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
+        "vacHash": "6a30fba48feb0ab7",
+        "vacAirac": "2026-10-01",
         "eraser": [
           [
             217.96262499999997,
@@ -3496,9 +3487,7 @@
             2
           ]
         ],
-        "rotation": -0.85,
-        "vacHash": "6a30fba48feb0ab7",
-        "vacAirac": "2026-10-01"
+        "rotation": -0.85
       }
     },
     "LFCL": {
@@ -3507,26 +3496,28 @@
       "overlay": {
         "page": 2,
         "rect": [
-          21.2,
-          41.3,
-          365.7,
-          425
+          0,
+          191.2,
+          274.5,
+          461.2
         ],
         "bounds": [
           [
-            43.56092360923774,
-            1.4617941012033469
+            43.571388,
+            1.478679
           ],
           [
-            43.64575878894656,
-            1.566753387451172
+            43.603139,
+            1.523165
           ]
         ],
-        "anchor": "calage-pilote",
+        "anchor": "T2-barreau",
         "auto": true,
-        "mPerPt": 24.54,
+        "mPerPt": 13.07,
         "deltaDeg": 0,
-        "note": "calage validé par le pilote (10/10) — gravé depuis ses réglages",
+        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
+        "vacHash": "73100b0d74b59065",
+        "vacAirac": "2026-10-01",
         "eraser": [
           [
             57.827671179304545,
@@ -3584,10 +3575,7 @@
             45.2,
             2
           ]
-        ],
-        "zoomPct": 192.5,
-        "vacHash": "73100b0d74b59065",
-        "vacAirac": "2026-10-01"
+        ]
       }
     },
     "LFCM": {
@@ -3596,27 +3584,26 @@
       "overlay": {
         "page": 1,
         "rect": [
-          53.6,
-          112.2,
-          402.6,
-          415.2
+          79.8,
+          133,
+          339.8,
+          367
         ],
         "bounds": [
           [
-            43.89862996755062,
-            2.977879643440246
+            43.969841,
+            3.152884
           ],
           [
-            44.10065977144919,
-            3.3012896776199336
+            44.008841,
+            3.213113
           ]
         ],
-        "anchor": "calage-pilote",
+        "anchor": "T3-nominal",
         "auto": true,
-        "mPerPt": 74.08,
+        "mPerPt": null,
         "deltaDeg": 0,
-        "note": "calage validé par le pilote (10/10) — gravé depuis ses réglages",
-        "zoomPct": 400,
+        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
         "vacHash": "004c59ec2124282e",
         "vacAirac": "2026-10-01"
       }
@@ -3815,27 +3802,26 @@
       "overlay": {
         "page": 1,
         "rect": [
-          56,
-          127.6,
-          387.7,
-          345.1
+          76.7,
+          426.8,
+          376.7,
+          595.3
         ],
         "bounds": [
           [
-            43.74821517558093,
-            1.9535880625247959
+            43.767799,
+            2.00641
           ],
           [
-            43.80116007885912,
-            2.0653829634189615
+            43.771265,
+            2.014938
           ]
         ],
-        "anchor": "calage-pilote",
+        "anchor": "T2-barreau",
         "auto": true,
-        "mPerPt": 27.05,
+        "mPerPt": 2.28,
         "deltaDeg": 0,
-        "note": "calage validé par le pilote (10/10) — gravé depuis ses réglages",
-        "zoomPct": 168.5,
+        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
         "vacHash": "e30f2c9513e635bc",
         "vacAirac": "2026-10-01"
       }
@@ -3877,27 +3863,26 @@
       "overlay": {
         "page": 1,
         "rect": [
-          136.6,
-          162.7,
-          345.7,
-          338.9
+          79.8,
+          133,
+          339.8,
+          367
         ],
         "bounds": [
           [
-            44.66547863101648,
-            -0.6447601318359376
+            44.679702,
+            -0.627626
           ],
           [
-            44.73478401305022,
-            -0.5290603637695314
+            44.718702,
+            -0.566662
           ]
         ],
-        "anchor": "calage-pilote",
+        "anchor": "T3-nominal",
         "auto": true,
-        "mPerPt": 43.71,
+        "mPerPt": null,
         "deltaDeg": 0,
-        "note": "calage validé par le pilote (10/10) — gravé depuis ses réglages",
-        "zoomPct": 236,
+        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
         "vacHash": "e3bb2269c99f397d",
         "vacAirac": "2026-10-01"
       }
@@ -3909,25 +3894,27 @@
         "page": 1,
         "rect": [
           79.8,
-          214.1,
-          402.3,
-          427.3
+          133,
+          339.8,
+          367
         ],
         "bounds": [
           [
-            46.952342177258345,
-            -0.171561671604175
+            46.922434,
+            -0.215409
           ],
           [
-            46.96807089955558,
-            -0.13677120208740237
+            46.998905,
+            -0.091138
           ]
         ],
-        "anchor": "calage-pilote",
+        "anchor": "T3-graduations-placement",
         "auto": true,
-        "mPerPt": 8.19,
+        "mPerPt": 36.31,
         "deltaDeg": 0,
-        "note": "calage validé par le pilote (10/10) — gravé depuis ses réglages",
+        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
+        "vacHash": "eb8701cac5f16058",
+        "vacAirac": "2026-10-01",
         "eraser": [
           [
             202.03063180828008,
@@ -3943,9 +3930,7 @@
             387.9,
             2
           ]
-        ],
-        "vacHash": "eb8701cac5f16058",
-        "vacAirac": "2026-10-01"
+        ]
       }
     },
     "LFCU": {
@@ -4213,26 +4198,28 @@
       "overlay": {
         "page": 1,
         "rect": [
-          53.6,
-          117.1,
-          400.2,
-          464.9
+          51.5,
+          183.3,
+          311.5,
+          417.3
         ],
         "bounds": [
           [
-            44.012506285182575,
-            1.3638900965452192
+            43.988394,
+            1.320176
           ],
           [
-            44.04037403749734,
-            1.4024423807859419
+            44.063319,
+            1.435749
           ]
         ],
-        "anchor": "calage-pilote",
+        "anchor": "T1-graduations+barreau",
         "auto": true,
-        "mPerPt": 8.9,
+        "mPerPt": 35.58,
         "deltaDeg": 0,
-        "note": "calage validé par le pilote (10/10) — gravé depuis ses réglages",
+        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
+        "vacHash": "e4b33689d01e6075",
+        "vacAirac": "2026-10-01",
         "eraser": [
           [
             125.39307530291741,
@@ -4255,10 +4242,7 @@
             379.9,
             10.5
           ]
-        ],
-        "zoomPct": 25,
-        "vacHash": "e4b33689d01e6075",
-        "vacAirac": "2026-10-01"
+        ]
       }
     },
     "LFDC": {
@@ -4298,26 +4282,28 @@
       "overlay": {
         "page": 1,
         "rect": [
-          55.1,
-          116,
-          400.4,
-          398.6
+          88.8,
+          207.7,
+          388.8,
+          477.7
         ],
         "bounds": [
           [
-            45.38330100705088,
-            2.0138980150222783
+            45.412999,
+            2.055595
           ],
           [
-            45.44544517456429,
-            2.1218805313110356
+            45.42829,
+            2.079758
           ]
         ],
-        "anchor": "calage-pilote",
+        "anchor": "T2-barreau",
         "auto": true,
-        "mPerPt": 24.41,
+        "mPerPt": 6.3,
         "deltaDeg": 0,
-        "note": "calage validé par le pilote (10/10) — gravé depuis ses réglages",
+        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
+        "vacHash": "e2979675310a68f1",
+        "vacAirac": "2026-10-01",
         "eraser": [
           [
             215.19720282424475,
@@ -4382,10 +4368,7 @@
             256.8,
             2
           ]
-        ],
-        "zoomPct": 397.5,
-        "vacHash": "e2979675310a68f1",
-        "vacAirac": "2026-10-01"
+        ]
       }
     },
     "LFDF": {
@@ -4394,30 +4377,29 @@
       "overlay": {
         "page": 1,
         "rect": [
-          58.9,
-          141.9,
-          403.7,
-          462.9
+          82.3,
+          378.6,
+          382.3,
+          595.3
         ],
         "bounds": [
           [
-            44.83846481045337,
-            0.15655517578125003
+            44.849809,
+            0.168963
           ],
           [
-            44.86349886219188,
-            0.19449234008789065
+            44.856576,
+            0.182159
           ]
         ],
-        "anchor": "calage-pilote",
+        "anchor": "T2-barreau",
         "auto": true,
-        "mPerPt": 8.67,
+        "mPerPt": 3.47,
         "deltaDeg": 0,
-        "note": "calage validé par le pilote (10/10) — gravé depuis ses réglages",
-        "rotation": -0.2,
-        "zoomPct": 54,
+        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
         "vacHash": "d986b9d52f190567",
-        "vacAirac": "2026-10-01"
+        "vacAirac": "2026-10-01",
+        "rotation": -0.2
       }
     },
     "LFDG": {
@@ -4618,25 +4600,27 @@
         "page": 1,
         "rect": [
           75.7,
-          113.1,
+          383.5,
           375.7,
-          373.3
+          595.3
         ],
         "bounds": [
           [
-            43.05295935467392,
-            1.641500787855602
+            43.088002,
+            1.691003
           ],
           [
-            43.134512562039994,
-            1.770265230617069
+            43.095171,
+            1.704883
           ]
         ],
-        "anchor": "calage-pilote",
+        "anchor": "T2-barreau",
         "auto": true,
-        "mPerPt": 34.83,
+        "mPerPt": 3.76,
         "deltaDeg": 0,
-        "note": "calage validé par le pilote (10/10) — gravé depuis ses réglages",
+        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
+        "vacHash": "abb4e4da3615797a",
+        "vacAirac": "2026-10-01",
         "eraser": [
           [
             343.3251639759995,
@@ -4666,10 +4650,7 @@
             370.6,
             25.5
           ]
-        ],
-        "zoomPct": 217,
-        "vacHash": "abb4e4da3615797a",
-        "vacAirac": "2026-10-01"
+        ]
       }
     },
     "LFDK": {
@@ -4708,26 +4689,26 @@
       "overlay": {
         "page": 1,
         "rect": [
-          52.9,
-          198.5,
-          402,
-          418.8
+          77.1,
+          426.7,
+          377.1,
+          595.3
         ],
         "bounds": [
           [
-            47.02738682767261,
-            0.08078328293577282
+            47.035269,
+            0.096358
           ],
           [
-            47.04469535702267,
-            0.12102679389699851
+            47.038733,
+            0.105386
           ]
         ],
-        "anchor": "calage-pilote",
+        "anchor": "T2-barreau",
         "auto": true,
-        "mPerPt": 8.73,
+        "mPerPt": 2.28,
         "deltaDeg": 0,
-        "note": "calage validé par le pilote (10/10) — gravé depuis ses réglages",
+        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
         "vacHash": "2c140b5353817e1f",
         "vacAirac": "2026-10-01"
       }
@@ -4870,29 +4851,29 @@
       "overlay": {
         "page": 1,
         "rect": [
-          52.2,
-          135.4,
-          400.9,
-          408.5
+          77,
+          373.4,
+          377,
+          595.3
         ],
         "bounds": [
           [
-            45.941362020083936,
-            -1.369398459792137
+            45.955406,
+            -1.316936
           ],
           [
-            45.989686733868304,
-            -1.2806495279073717
+            45.96125,
+            -1.305592
           ]
         ],
-        "anchor": "calage-pilote",
+        "anchor": "T2-barreau",
         "auto": true,
-        "mPerPt": 19.66,
+        "mPerPt": 2.93,
         "deltaDeg": 0,
-        "note": "calage validé par le pilote (10/10) — gravé depuis ses réglages",
-        "rotation": 0.9,
+        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
         "vacHash": "57e6bd45d7bbbd5c",
-        "vacAirac": "2026-10-01"
+        "vacAirac": "2026-10-01",
+        "rotation": 0.9
       }
     },
     "LFDQ": {
@@ -4901,27 +4882,26 @@
       "overlay": {
         "page": 1,
         "rect": [
-          84.5,
+          149.2,
           123.4,
-          400.1,
-          446.9
+          409.2,
+          357.4
         ],
         "bounds": [
           [
-            43.267761689769834,
-            0.5051510325118674
+            43.239232,
+            0.461283
           ],
           [
-            43.294188613817205,
-            0.5405081519440044
+            43.315627,
+            0.577664
           ]
         ],
-        "anchor": "calage-pilote",
+        "anchor": "T1-graduations+barreau",
         "auto": true,
-        "mPerPt": 9.07,
+        "mPerPt": 36.27,
         "deltaDeg": 0,
-        "note": "calage validé par le pilote (10/10) — gravé depuis ses réglages",
-        "zoomPct": 25,
+        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
         "vacHash": "48faecd0abce88f1",
         "vacAirac": "2026-10-01"
       }
@@ -4932,27 +4912,26 @@
       "overlay": {
         "page": 1,
         "rect": [
-          62.8,
-          197,
-          398.2,
-          374.2
+          63.8,
+          154,
+          363.8,
+          424
         ],
         "bounds": [
           [
-            44.55921660215231,
-            -0.0762780547142029
+            44.551447,
+            -0.081385
           ],
           [
-            44.57372397522597,
-            -0.03780702352523802
+            44.58245,
+            -0.033118
           ]
         ],
-        "anchor": "calage-pilote",
+        "anchor": "T2-barreau",
         "auto": true,
-        "mPerPt": 9.09,
+        "mPerPt": 12.76,
         "deltaDeg": 0,
-        "note": "calage validé par le pilote (10/10) — gravé depuis ses réglages",
-        "zoomPct": 73,
+        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
         "vacHash": "c7020c6a0850b7f1",
         "vacAirac": "2026-10-01"
       }
@@ -5501,26 +5480,28 @@
       "overlay": {
         "page": 1,
         "rect": [
-          52.7,
+          28.6,
           156.8,
-          401.2,
-          455.9
+          328.6,
+          426.8
         ],
         "bounds": [
           [
-            45.1805158146959,
-            -0.90787410736084
+            45.192586,
+            -0.889982
           ],
           [
-            45.20929952593777,
-            -0.8602727940949285
+            45.201456,
+            -0.876021
           ]
         ],
-        "anchor": "calage-pilote",
+        "anchor": "T2-barreau",
         "auto": true,
-        "mPerPt": 10.69,
+        "mPerPt": 3.65,
         "deltaDeg": 0,
-        "note": "calage validé par le pilote (10/10) — gravé depuis ses réglages",
+        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
+        "vacHash": "02f252d9eb92a786",
+        "vacAirac": "2026-10-01",
         "eraser": [
           [
             391.5000512808728,
@@ -5537,9 +5518,7 @@
             5
           ]
         ],
-        "rotation": -0.55,
-        "vacHash": "02f252d9eb92a786",
-        "vacAirac": "2026-10-01"
+        "rotation": -0.55
       }
     },
     "LFDV": {
@@ -5548,26 +5527,26 @@
       "overlay": {
         "page": 1,
         "rect": [
-          130.7,
-          117.5,
-          360,
-          463.2
+          95.4,
+          149.8,
+          395.4,
+          419.8
         ],
         "bounds": [
           [
-            46.25774588045686,
-            0.17681121826171875
+            46.247971,
+            0.15223
           ],
           [
-            46.28454086225429,
-            0.20247459411621097
+            46.293079,
+            0.224603
           ]
         ],
-        "anchor": "calage-pilote",
+        "anchor": "T2-barreau",
         "auto": true,
-        "mPerPt": 8.6,
+        "mPerPt": 18.57,
         "deltaDeg": 0,
-        "note": "calage validé par le pilote (10/10) — gravé depuis ses réglages",
+        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
         "vacHash": "3a902bdab4f6b733",
         "vacAirac": "2026-10-01"
       }
@@ -5655,27 +5634,26 @@
       "overlay": {
         "page": 1,
         "rect": [
-          84.7,
+          79.8,
           133,
-          363.7,
+          339.8,
           367
         ],
         "bounds": [
           [
-            44.87036584238854,
-            -0.4975175857543946
+            44.856847,
+            -0.5122
           ],
           [
-            44.88947584238869,
-            -0.46537399291992193
+            44.895847,
+            -0.45105
           ]
         ],
-        "anchor": "calage-pilote",
+        "anchor": "T3-nominal",
         "auto": true,
-        "mPerPt": 9.07,
+        "mPerPt": null,
         "deltaDeg": 0,
-        "note": "calage validé par le pilote (10/10) — gravé depuis ses réglages",
-        "zoomPct": 49,
+        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
         "vacHash": "5272c037c2b3533f",
         "vacAirac": "2026-10-01"
       }
@@ -5777,25 +5755,25 @@
         "page": 1,
         "rect": [
           76.9,
-          164.5,
+          360.9,
           376.9,
-          376.5
+          595.3
         ],
         "bounds": [
           [
-            48.049790460387165,
-            -2.940614504961928
+            48.054032,
+            -2.927427
           ],
           [
-            48.067609924292334,
-            -2.902881664523162
+            48.0605,
+            -2.915062
           ]
         ],
-        "anchor": "calage-pilote",
+        "anchor": "T2-barreau",
         "auto": true,
-        "mPerPt": 9.34,
+        "mPerPt": 3.06,
         "deltaDeg": 0,
-        "note": "calage validé par le pilote (10/10) — gravé depuis ses réglages",
+        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
         "vacHash": "5d08d30d4f5e1b1b",
         "vacAirac": "2026-10-01"
       }
@@ -5889,19 +5867,19 @@
         ],
         "bounds": [
           [
-            47.459873,
-            2.360475
+            47.474179,
+            2.383932
           ],
           [
-            47.50003,
-            2.426141
+            47.485724,
+            2.402781
           ]
         ],
-        "anchor": "calage-pilote",
+        "anchor": "T2-barreau",
         "auto": true,
-        "mPerPt": 16.53,
+        "mPerPt": 4.75,
         "deltaDeg": 0,
-        "note": "calage validé par le pilote (10/10) — gravé depuis ses réglages",
+        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
         "vacHash": "7b4c82435963bd6e",
         "vacAirac": "2026-10-01"
       }
@@ -6500,19 +6478,19 @@
         ],
         "bounds": [
           [
-            48.705962,
-            6.173846
+            48.720284,
+            6.201976
           ],
           [
-            48.738877,
-            6.241118
+            48.725681,
+            6.212988
           ]
         ],
-        "anchor": "calage-pilote",
+        "anchor": "T2-barreau",
         "auto": true,
-        "mPerPt": 16.44,
+        "mPerPt": 2.69,
         "deltaDeg": 0,
-        "note": "calage validé par le pilote (10/10) — gravé depuis ses réglages",
+        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
         "vacHash": "1bf0cf516d40570a",
         "vacAirac": "2026-10-01"
       }
@@ -6740,19 +6718,19 @@
         ],
         "bounds": [
           [
-            48.367537,
-            5.109957
+            48.383368,
+            5.139502
           ],
           [
-            48.402746,
-            5.176782
+            48.387451,
+            5.147237
           ]
         ],
-        "anchor": "calage-pilote",
+        "anchor": "T2-barreau",
         "auto": true,
-        "mPerPt": 16.44,
+        "mPerPt": 1.9,
         "deltaDeg": 0,
-        "note": "calage validé par le pilote (10/10) — gravé depuis ses réglages",
+        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
         "vacHash": "9000ddc9dc6a55fb",
         "vacAirac": "2026-10-01"
       }
@@ -6763,26 +6741,26 @@
       "overlay": {
         "page": 1,
         "rect": [
-          51.6,
-          157.2,
-          402.5,
-          396.8
+          97.1,
+          379.1,
+          357.1,
+          595.3
         ],
         "bounds": [
           [
-            46.432828960757426,
-            -0.8108465373516084
+            46.4092,
+            -0.854134
           ],
           [
-            46.45137098857262,
-            -0.7715018838644029
+            46.478413,
+            -0.733541
           ]
         ],
-        "anchor": "calage-pilote",
+        "anchor": "T1-graduations+barreau",
         "auto": true,
-        "mPerPt": 8.59,
+        "mPerPt": 35.58,
         "deltaDeg": 0,
-        "note": "calage validé par le pilote (10/10) — gravé depuis ses réglages",
+        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
         "vacHash": "ffb460bb31e4c725",
         "vacAirac": "2026-10-01"
       }
@@ -6823,29 +6801,28 @@
       "overlay": {
         "page": 1,
         "rect": [
-          51.7,
-          158.8,
-          403.3,
+          152,
+          189,
+          412,
           423
         ],
         "bounds": [
           [
-            48.41184996318541,
-            4.440752016858796
+            48.380599,
+            4.390597
           ],
           [
-            48.44853895785866,
-            4.514213757616333
+            48.480499,
+            4.557583
           ]
         ],
-        "anchor": "calage-pilote",
+        "anchor": "T1-graduations+barreau",
         "auto": true,
-        "mPerPt": 15.42,
+        "mPerPt": 47.44,
         "deltaDeg": 0,
-        "note": "calage validé par le pilote (10/10) — gravé depuis ses réglages",
+        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
         "vacHash": "0baf01fcb33b6485",
-        "vacAirac": "2026-10-01",
-        "zoomPct": 32.5
+        "vacAirac": "2026-10-01"
       }
     },
     "LFFO": {
@@ -6855,33 +6832,33 @@
         "page": 1,
         "rect": [
           108.1,
-          118,
-          402.2,
+          81.2,
+          408.1,
           351.2
         ],
         "bounds": [
           [
-            46.8765187322776,
-            -2.1327221196902646
+            46.8859,
+            -2.096565
           ],
           [
-            46.92706738932988,
-            -2.039442951740121
+            46.895522,
+            -2.080949
           ]
         ],
-        "anchor": "calage-pilote",
+        "anchor": "T2-barreau",
         "auto": true,
-        "mPerPt": 24.08,
+        "mPerPt": 3.96,
         "deltaDeg": 0,
-        "note": "calage validé par le pilote (10/10) — gravé depuis ses réglages",
+        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
+        "vacHash": "790ef4560dc345ce",
+        "vacAirac": "2026-10-01",
         "colors": [
           "#00b9f2",
           "#2fc6f4",
           "#e5f8fe",
           "#73d9f8"
-        ],
-        "vacHash": "790ef4560dc345ce",
-        "vacAirac": "2026-10-01"
+        ]
       }
     },
     "LFFP": {
@@ -6927,19 +6904,19 @@
         ],
         "bounds": [
           [
-            48.478686,
-            2.303343
+            48.493418,
+            2.328063
           ],
           [
-            48.518628,
-            2.370318
+            48.503896,
+            2.345598
           ]
         ],
-        "anchor": "calage-pilote",
+        "anchor": "T2-barreau",
         "auto": true,
-        "mPerPt": 16.44,
+        "mPerPt": 4.31,
         "deltaDeg": 0,
-        "note": "calage validé par le pilote (10/10) — gravé depuis ses réglages",
+        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
         "vacHash": "5dcd8ac8f36f8986",
         "vacAirac": "2026-10-01"
       }
@@ -7017,19 +6994,19 @@
         ],
         "bounds": [
           [
-            46.854441,
-            2.343226
+            46.868586,
+            2.371124
           ],
           [
-            46.886026,
-            2.408143
+            46.87303,
+            2.380245
           ]
         ],
-        "anchor": "calage-pilote",
+        "anchor": "T2-barreau",
         "auto": true,
-        "mPerPt": 16.44,
+        "mPerPt": 2.31,
         "deltaDeg": 0,
-        "note": "calage validé par le pilote (10/10) — gravé depuis ses réglages",
+        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
         "vacHash": "db8df0626cc78169",
         "vacAirac": "2026-10-01"
       }
@@ -7352,21 +7329,19 @@
         ],
         "bounds": [
           [
-            48.523578,
-            7.743937
+            48.54939,
+            7.770246
           ],
           [
-            48.583883,
-            7.810985
+            48.558071,
+            7.779882
           ]
         ],
-        "anchor": "calage-pilote",
+        "anchor": "T2-barreau",
         "auto": true,
         "mPerPt": 3.57,
         "deltaDeg": 0,
-        "note": "calage validé par le pilote (17/10) — gravé depuis ses réglages",
-        "rotation": 0,
-        "zoomPct": 100,
+        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
         "vacHash": "d790a23a62e95dd5",
         "vacAirac": "2026-10-01"
       }
@@ -7594,19 +7569,19 @@
         ],
         "bounds": [
           [
-            46.655155,
-            5.436781
+            46.670962,
+            5.462391
           ],
           [
-            46.695098,
-            5.501463
+            46.679291,
+            5.475853
           ]
         ],
-        "anchor": "calage-pilote",
+        "anchor": "T2-barreau",
         "auto": true,
-        "mPerPt": 16.44,
+        "mPerPt": 3.43,
         "deltaDeg": 0,
-        "note": "calage validé par le pilote (10/10) — gravé depuis ses réglages",
+        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
         "vacHash": "a0deb6d0ade410a3",
         "vacAirac": "2026-10-01"
       }
@@ -7624,19 +7599,19 @@
         ],
         "bounds": [
           [
-            46.590702,
-            4.305862
+            46.602368,
+            4.333051
           ],
           [
-            46.615673,
-            4.370457
+            46.606324,
+            4.343268
           ]
         ],
-        "anchor": "calage-pilote",
+        "anchor": "T2-barreau",
         "auto": true,
-        "mPerPt": 16.44,
+        "mPerPt": 2.6,
         "deltaDeg": 0,
-        "note": "calage validé par le pilote (10/10) — gravé depuis ses réglages",
+        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
         "vacHash": "d95dabb22393c624",
         "vacAirac": "2026-10-01"
       }
@@ -7684,19 +7659,19 @@
         ],
         "bounds": [
           [
-            48.271504,
-            3.211947
+            48.285668,
+            3.235619
           ],
           [
-            48.311446,
-            3.278651
+            48.297282,
+            3.254979
           ]
         ],
-        "anchor": "calage-pilote",
+        "anchor": "T2-barreau",
         "auto": true,
-        "mPerPt": 16.44,
+        "mPerPt": 4.78,
         "deltaDeg": 0,
-        "note": "calage validé par le pilote (10/10) — gravé depuis ses réglages",
+        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
         "vacHash": "c4bab8a9c50131c5",
         "vacAirac": "2026-10-01"
       }
@@ -7834,19 +7809,19 @@
         ],
         "bounds": [
           [
-            49.468045,
-            5.537749
+            49.481794,
+            5.566456
           ],
           [
-            49.499127,
-            5.606062
+            49.486761,
+            5.577355
           ]
         ],
-        "anchor": "calage-pilote",
+        "anchor": "T2-barreau",
         "auto": true,
-        "mPerPt": 16.44,
+        "mPerPt": 2.63,
         "deltaDeg": 0,
-        "note": "calage validé par le pilote (10/10) — gravé depuis ses réglages",
+        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
         "vacHash": "418b792e0c359b88",
         "vacAirac": "2026-10-01"
       }
@@ -8114,27 +8089,26 @@
       "overlay": {
         "page": 1,
         "rect": [
-          68.4,
-          106,
-          326.6,
-          473
+          253.6,
+          95.9,
+          419.5,
+          365.9
         ],
         "bounds": [
           [
-            44.35896032812693,
-            4.679145812988282
+            44.382398,
+            4.694393
           ],
           [
-            44.42495366933076,
-            4.744033813476563
+            44.414161,
+            4.721668
           ]
         ],
-        "anchor": "calage-pilote",
+        "anchor": "T2-barreau",
         "auto": true,
-        "mPerPt": 19.97,
+        "mPerPt": 13.08,
         "deltaDeg": 0,
-        "note": "calage validé par le pilote (10/10) — gravé depuis ses réglages",
-        "zoomPct": 156.5,
+        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
         "vacHash": "43e4e0d7ed8f2fe2",
         "vacAirac": "2026-10-01"
       }
@@ -8145,27 +8119,26 @@
       "overlay": {
         "page": 1,
         "rect": [
-          115.7,
-          161.7,
-          400.5,
-          413.1
+          170.4,
+          180,
+          419.5,
+          450
         ],
         "bounds": [
           [
-            45.052908289275614,
-            5.079803466796876
+            45.057503,
+            5.090411
           ],
           [
-            45.07849070036453,
-            5.120830535888673
+            45.069341,
+            5.105846
           ]
         ],
-        "anchor": "calage-pilote",
+        "anchor": "T2-barreau",
         "auto": true,
-        "mPerPt": 11.31,
+        "mPerPt": 4.87,
         "deltaDeg": 0,
-        "note": "calage validé par le pilote (10/10) — gravé depuis ses réglages",
-        "zoomPct": 58.5,
+        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
         "vacHash": "12d0a0a8154e4c00",
         "vacAirac": "2026-10-01"
       }
@@ -8418,26 +8391,28 @@
       "overlay": {
         "page": 1,
         "rect": [
-          55,
-          119.5,
-          398.7,
-          464.3
+          0,
+          380.1,
+          200.8,
+          595.3
         ],
         "bounds": [
           [
-            44.51977666342563,
-            4.343964904546739
+            44.532871,
+            4.361966
           ],
           [
-            44.56948706246135,
-            4.413359016180039
+            44.563125,
+            4.4015
           ]
         ],
-        "anchor": "calage-pilote",
+        "anchor": "T2-barreau",
         "auto": true,
-        "mPerPt": 16.01,
+        "mPerPt": 15.63,
         "deltaDeg": 0,
-        "note": "calage validé par le pilote (10/10) — gravé depuis ses réglages",
+        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
+        "vacHash": "96e7cd16fb7e4c29",
+        "vacAirac": "2026-10-01",
         "eraser": [
           [
             364.6466205962206,
@@ -8446,10 +8421,7 @@
             434.7,
             9.5
           ]
-        ],
-        "zoomPct": 105,
-        "vacHash": "96e7cd16fb7e4c29",
-        "vacAirac": "2026-10-01"
+        ]
       }
     },
     "LFHP": {
@@ -8536,24 +8508,26 @@
         "rect": [
           79.8,
           133,
-          372.4,
-          447.9
+          339.8,
+          367
         ],
         "bounds": [
           [
-            45.308096486585185,
-            3.3443955993507015
+            45.300702,
+            3.331031
           ],
           [
-            45.33381668015399,
-            3.378381729125977
+            45.339703,
+            3.392658
           ]
         ],
-        "anchor": "calage-pilote",
+        "anchor": "T3-nominal",
         "auto": true,
-        "mPerPt": 9.08,
+        "mPerPt": null,
         "deltaDeg": 0,
-        "note": "calage validé par le pilote (10/10) — gravé depuis ses réglages",
+        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
+        "vacHash": "a5bcaf029d49dab2",
+        "vacAirac": "2026-10-01",
         "eraser": [
           [
             180.57516127938436,
@@ -8598,10 +8572,7 @@
             2
           ]
         ],
-        "rotation": -1.05,
-        "zoomPct": 49,
-        "vacHash": "a5bcaf029d49dab2",
-        "vacAirac": "2026-10-01"
+        "rotation": -1.05
       }
     },
     "LFHS": {
@@ -8617,19 +8588,19 @@
         ],
         "bounds": [
           [
-            46.177582,
-            5.259755
+            46.196186,
+            5.286866
           ],
           [
-            46.225968,
-            5.323878
+            46.210699,
+            5.306069
           ]
         ],
-        "anchor": "calage-pilote",
+        "anchor": "T2-barreau",
         "auto": true,
-        "mPerPt": 24.6,
+        "mPerPt": 7.38,
         "deltaDeg": 0,
-        "note": "calage validé par le pilote (10/10) — gravé depuis ses réglages",
+        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
         "vacHash": "2857d6f704f587db",
         "vacAirac": "2026-10-01"
       }
@@ -8851,26 +8822,28 @@
       "overlay": {
         "page": 1,
         "rect": [
-          84.3,
+          79.8,
           133,
-          396.6,
-          375
+          339.8,
+          367
         ],
         "bounds": [
           [
-            43.898943790957624,
-            0.3676986694335938
+            43.890025,
+            0.355115
           ],
           [
-            43.918708976545936,
-            0.4031038284301758
+            43.929025,
+            0.415263
           ]
         ],
-        "anchor": "calage-pilote",
+        "anchor": "T3-nominal",
         "auto": true,
-        "mPerPt": 9.08,
+        "mPerPt": null,
         "deltaDeg": 0,
-        "note": "calage validé par le pilote (10/10) — gravé depuis ses réglages",
+        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
+        "vacHash": "4f4450f710cbdcb9",
+        "vacAirac": "2026-10-01",
         "eraser": [
           [
             256.3755626410741,
@@ -8956,10 +8929,7 @@
             151.4,
             10.5
           ]
-        ],
-        "zoomPct": 49,
-        "vacHash": "4f4450f710cbdcb9",
-        "vacAirac": "2026-10-01"
+        ]
       }
     },
     "LFIF": {
@@ -8999,30 +8969,29 @@
       "overlay": {
         "page": 1,
         "rect": [
-          56.8,
-          184.3,
+          97,
+          374.1,
           357,
-          435.5
+          595.3
         ],
         "bounds": [
           [
-            44.166068027078985,
-            2.4947405487627985
+            44.144662,
+            2.452364
           ],
           [
-            44.18659193442816,
-            2.528877586181164
+            44.216876,
+            2.570508
           ]
         ],
-        "anchor": "calage-pilote",
+        "anchor": "T1-graduations+barreau",
         "auto": true,
-        "mPerPt": 9.07,
+        "mPerPt": 36.27,
         "deltaDeg": 0,
-        "note": "calage validé par le pilote (10/10) — gravé depuis ses réglages",
-        "rotation": 1.5,
-        "zoomPct": 25,
+        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
         "vacHash": "6d0b8e43a4f6773f",
-        "vacAirac": "2026-10-01"
+        "vacAirac": "2026-10-01",
+        "rotation": 1.5
       }
     },
     "LFIH": {
@@ -9152,26 +9121,26 @@
       "overlay": {
         "page": 1,
         "rect": [
-          51.1,
-          106.5,
-          402.2,
-          459
+          76.5,
+          427,
+          376.5,
+          595.3
         ],
         "bounds": [
           [
-            42.77688553384249,
-            0.3988981246948243
+            42.79633,
+            0.434276
           ],
           [
-            42.827796007044185,
-            0.4680293798446656
+            42.798333,
+            0.439137
           ]
         ],
-        "anchor": "calage-pilote",
+        "anchor": "T2-barreau",
         "auto": true,
-        "mPerPt": 16.05,
+        "mPerPt": 1.32,
         "deltaDeg": 0,
-        "note": "calage validé par le pilote (10/10) — gravé depuis ses réglages",
+        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
         "vacHash": "c82e9278b4d80036",
         "vacAirac": "2026-10-01"
       }
@@ -9242,27 +9211,26 @@
       "overlay": {
         "page": 1,
         "rect": [
-          53.5,
+          103.7,
           192.7,
-          385.2,
-          420.1
+          363.7,
+          426.7
         ],
         "bounds": [
           [
-            43.600688035374034,
-            1.7054128646850588
+            43.57375,
+            1.666748
           ],
           [
-            43.61999959554348,
-            1.7442512512207033
+            43.648675,
+            1.781522
           ]
         ],
-        "anchor": "calage-pilote",
+        "anchor": "T1-graduations+barreau",
         "auto": true,
-        "mPerPt": 9.43,
+        "mPerPt": 35.58,
         "deltaDeg": 0,
-        "note": "calage validé par le pilote (10/10) — gravé depuis ses réglages",
-        "zoomPct": 26.5,
+        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
         "vacHash": "c9a271d20e8e2857",
         "vacAirac": "2026-10-01"
       }
@@ -9382,27 +9350,26 @@
       "overlay": {
         "page": 1,
         "rect": [
-          102.1,
-          187.6,
-          367.1,
-          348.5
+          79.8,
+          133,
+          339.8,
+          367
         ],
         "bounds": [
           [
-            43.33224586138522,
-            -1.4371269196271896
+            43.31694,
+            -1.453166
           ],
           [
-            43.344982540504105,
-            -1.4082824438810349
+            43.35594,
+            -1.393587
           ]
         ],
-        "anchor": "calage-pilote",
+        "anchor": "T3-nominal",
         "auto": true,
-        "mPerPt": 8.8,
+        "mPerPt": null,
         "deltaDeg": 0,
-        "note": "calage validé par le pilote (10/10) — gravé depuis ses réglages",
-        "zoomPct": 47.5,
+        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
         "vacHash": "5ac1c1ecdebeca6b",
         "vacAirac": "2026-10-01"
       }
@@ -9413,26 +9380,28 @@
       "overlay": {
         "page": 1,
         "rect": [
-          53,
-          120,
-          401.2,
-          424.9
+          88.9,
+          323.4,
+          388.9,
+          593.4
         ],
         "bounds": [
           [
-            45.947210849469116,
-            -0.5651863664388658
+            45.956956,
+            -0.537515
           ],
           [
-            46.00089681276469,
-            -0.47712408006191265
+            45.973447,
+            -0.511201
           ]
         ],
-        "anchor": "calage-pilote",
+        "anchor": "T2-barreau",
         "auto": true,
-        "mPerPt": 19.55,
+        "mPerPt": 6.79,
         "deltaDeg": 0,
-        "note": "calage validé par le pilote (10/10) — gravé depuis ses réglages",
+        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
+        "vacHash": "404c53afab394634",
+        "vacAirac": "2026-10-01",
         "eraser": [
           [
             146.676677036223,
@@ -9511,9 +9480,7 @@
             279.6,
             5
           ]
-        ],
-        "vacHash": "404c53afab394634",
-        "vacAirac": "2026-10-01"
+        ]
       }
     },
     "LFJA": {
@@ -9701,28 +9668,27 @@
         "page": 1,
         "rect": [
           54,
-          116.6,
+          164.6,
           354,
-          441.2
+          434.6
         ],
         "bounds": [
           [
-            46.02919958057205,
-            5.447776814004569
+            46.038021,
+            5.490607
           ],
           [
-            46.07218170209169,
-            5.504997744004576
+            46.043059,
+            5.498657
           ]
         ],
-        "anchor": "calage-pilote",
+        "anchor": "T2-barreau",
         "auto": true,
-        "mPerPt": 14.71,
+        "mPerPt": 2.08,
         "deltaDeg": 0,
-        "note": "calage validé par le pilote (10/10) — gravé depuis ses réglages",
+        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
         "vacHash": "4c68f35e81bc130d",
-        "vacAirac": "2026-10-01",
-        "zoomPct": 89.5
+        "vacAirac": "2026-10-01"
       }
     },
     "LFJE": {
@@ -9731,27 +9697,26 @@
       "overlay": {
         "page": 1,
         "rect": [
-          55.2,
-          115.5,
-          397.8,
-          476.4
+          79.8,
+          133,
+          339.8,
+          367
         ],
         "bounds": [
           [
-            44.45302119295827,
-            5.329055786132813
+            44.475543,
+            5.371801
           ],
           [
-            44.520989167323734,
-            5.419521331787109
+            44.514543,
+            5.432551
           ]
         ],
-        "anchor": "calage-pilote",
+        "anchor": "T3-nominal",
         "auto": true,
-        "mPerPt": 20.93,
+        "mPerPt": null,
         "deltaDeg": 0,
-        "note": "calage validé par le pilote (10/10) — gravé depuis ses réglages",
-        "zoomPct": 113,
+        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
         "vacHash": "416c182e2db4147c",
         "vacAirac": "2026-10-01"
       }
@@ -9793,26 +9758,26 @@
       "overlay": {
         "page": 1,
         "rect": [
-          51.3,
-          123,
-          402.2,
-          392.4
+          76.8,
+          347.9,
+          376.8,
+          595.3
         ],
         "bounds": [
           [
-            43.18452667513764,
-            1.0062964260578158
+            43.198345,
+            1.043196
           ],
           [
-            43.22344135264466,
-            1.0758233070373537
+            43.204008,
+            1.052602
           ]
         ],
-        "anchor": "calage-pilote",
+        "anchor": "T2-barreau",
         "auto": true,
-        "mPerPt": 16.05,
+        "mPerPt": 2.54,
         "deltaDeg": 0,
-        "note": "calage validé par le pilote (10/10) — gravé depuis ses réglages",
+        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
         "vacHash": "37b8428ee6c92b3a",
         "vacAirac": "2026-10-01"
       }
@@ -9825,24 +9790,26 @@
         "rect": [
           79.8,
           133,
-          343.5,
-          407.3
+          339.8,
+          367
         ],
         "bounds": [
           [
-            45.814144553339595,
-            -1.0943818299562407
+            45.804354,
+            -1.108347
           ],
           [
-            45.83738666743611,
-            -1.0623264312744143
+            45.843354,
+            -1.046164
           ]
         ],
-        "anchor": "calage-pilote",
+        "anchor": "T3-nominal",
         "auto": true,
-        "mPerPt": 9.41,
+        "mPerPt": null,
         "deltaDeg": 0,
-        "note": "calage validé par le pilote (10/10) — gravé depuis ses réglages",
+        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
+        "vacHash": "5c0d2bdbb893fca8",
+        "vacAirac": "2026-10-01",
         "eraser": [
           [
             216.24103679817938,
@@ -10551,9 +10518,7 @@
             198.17430974079014,
             2
           ]
-        ],
-        "vacHash": "5c0d2bdbb893fca8",
-        "vacAirac": "2026-10-01"
+        ]
       }
     },
     "LFJL": {
@@ -10712,27 +10677,26 @@
       "overlay": {
         "page": 1,
         "rect": [
-          73.1,
-          173.3,
-          316.2,
-          372.6
+          79.8,
+          133,
+          339.8,
+          367
         ],
         "bounds": [
           [
-            43.418234601851616,
-            -0.29684543609619146
+            43.406151,
+            -0.315579
           ],
           [
-            43.43384966782414,
-            -0.2706241607666016
+            43.445152,
+            -0.255913
           ]
         ],
-        "anchor": "calage-pilote",
+        "anchor": "T3-nominal",
         "auto": true,
-        "mPerPt": 8.71,
+        "mPerPt": null,
         "deltaDeg": 0,
-        "note": "calage validé par le pilote (10/10) — gravé depuis ses réglages",
-        "zoomPct": 47,
+        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
         "vacHash": "fdb1f481e7ec5081",
         "vacAirac": "2026-10-01"
       }
@@ -10907,29 +10871,28 @@
       "overlay": {
         "page": 2,
         "rect": [
-          107,
-          58.1,
+          27.5,
+          217.9,
           327.5,
-          436.6
+          487.9
         ],
         "bounds": [
           [
-            45.23918246069941,
-            6.787748336791992
+            45.235068,
+            6.771555
           ],
           [
-            45.269618927067896,
-            6.812892715177237
+            45.272752,
+            6.830926
           ]
         ],
-        "anchor": "calage-pilote",
+        "anchor": "T2-barreau",
         "auto": true,
-        "mPerPt": 8.93,
+        "mPerPt": 15.51,
         "deltaDeg": 0,
-        "note": "calage validé par le pilote (10/10) — gravé depuis ses réglages",
+        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
         "vacHash": "12391ee224592008",
-        "vacAirac": "2026-10-01",
-        "zoomPct": 59
+        "vacAirac": "2026-10-01"
       }
     },
     "LFKE": {
@@ -10938,27 +10901,26 @@
       "overlay": {
         "page": 1,
         "rect": [
-          117.4,
+          79.8,
           133,
-          393.7,
-          425.4
+          339.8,
+          367
         ],
         "bounds": [
           [
-            45.01599975112545,
-            5.297212600708009
+            45.006937,
+            5.278492
           ],
           [
-            45.03865912557578,
-            5.327510833740235
+            45.045937,
+            5.339803
           ]
         ],
-        "anchor": "calage-pilote",
+        "anchor": "T3-nominal",
         "auto": true,
-        "mPerPt": 8.61,
+        "mPerPt": null,
         "deltaDeg": 0,
-        "note": "calage validé par le pilote (10/10) — gravé depuis ses réglages",
-        "zoomPct": 46.5,
+        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
         "vacHash": "ab5ac80faa566ee8",
         "vacAirac": "2026-10-01"
       }
@@ -10999,26 +10961,28 @@
       "overlay": {
         "page": 1,
         "rect": [
-          51.8,
-          109.5,
-          402.3,
-          425.8
+          0,
+          309.9,
+          200.6,
+          579.9
         ],
         "bounds": [
           [
-            42.04192149874256,
-            9.382014182209963
+            42.044403,
+            9.396014
           ],
           [
-            42.06617325592742,
-            9.418212416768084
+            42.060436,
+            9.412029
           ]
         ],
-        "anchor": "calage-pilote",
+        "anchor": "T2-barreau",
         "auto": true,
-        "mPerPt": 8.52,
+        "mPerPt": 6.59,
         "deltaDeg": 0,
-        "note": "calage validé par le pilote (10/10) — gravé depuis ses réglages",
+        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
+        "vacHash": "f51c44daeb93ae1b",
+        "vacAirac": "2026-10-01",
         "eraser": [
           [
             339.3627734207795,
@@ -11182,10 +11146,7 @@
             2
           ]
         ],
-        "rotation": -2.05,
-        "zoomPct": 35.5,
-        "vacHash": "f51c44daeb93ae1b",
-        "vacAirac": "2026-10-01"
+        "rotation": -2.05
       }
     },
     "LFKH": {
@@ -11277,19 +11238,19 @@
         ],
         "bounds": [
           [
-            45.685378,
-            4.66487
+            45.707483,
+            4.694147
           ],
           [
-            45.735922,
-            4.728427
+            45.71517,
+            4.703798
           ]
         ],
-        "anchor": "calage-pilote",
+        "anchor": "T2-barreau",
         "auto": true,
-        "mPerPt": 24.55,
+        "mPerPt": 3.74,
         "deltaDeg": 0,
-        "note": "calage validé par le pilote (10/10) — gravé depuis ses réglages",
+        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
         "vacHash": "3d00062ad971c12b",
         "vacAirac": "2026-10-01"
       }
@@ -11300,26 +11261,28 @@
       "overlay": {
         "page": 1,
         "rect": [
-          57.4,
+          0,
           117.3,
-          398.4,
-          399.2
+          268.2,
+          387.3
         ],
         "bounds": [
           [
-            45.595122391106514,
-            4.267158508300782
+            45.602505,
+            4.300238
           ],
           [
-            45.62495224759675,
-            4.318742752075196
+            45.610067,
+            4.310956
           ]
         ],
-        "anchor": "calage-pilote",
+        "anchor": "T2-barreau",
         "auto": true,
-        "mPerPt": 11.76,
+        "mPerPt": 3.11,
         "deltaDeg": 0,
-        "note": "calage validé par le pilote (10/10) — gravé depuis ses réglages",
+        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
+        "vacHash": "f8916f43b1323812",
+        "vacAirac": "2026-10-01",
         "eraser": [
           [
             157.54844832694013,
@@ -11328,10 +11291,7 @@
             376.5,
             15.5
           ]
-        ],
-        "zoomPct": 65.5,
-        "vacHash": "f8916f43b1323812",
-        "vacAirac": "2026-10-01"
+        ]
       }
     },
     "LFKO": {
@@ -11340,30 +11300,29 @@
       "overlay": {
         "page": 1,
         "rect": [
-          52.9,
-          199.3,
-          419.5,
-          426.4
+          97,
+          421.4,
+          357,
+          595.3
         ],
         "bounds": [
           [
-            41.65123849991886,
-            8.870687484741213
+            41.642392,
+            8.834142
           ],
           [
-            41.66943191393475,
-            8.90994003882936
+            41.698061,
+            8.945372
           ]
         ],
-        "anchor": "calage-pilote",
+        "anchor": "T1-graduations+barreau",
         "auto": true,
-        "mPerPt": 8.9,
+        "mPerPt": 35.58,
         "deltaDeg": 0,
-        "note": "calage validé par le pilote (10/10) — gravé depuis ses réglages",
-        "rotation": -1.8,
-        "zoomPct": 25,
+        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
         "vacHash": "3090c69d173b31fe",
-        "vacAirac": "2026-10-01"
+        "vacAirac": "2026-10-01",
+        "rotation": -1.8
       }
     },
     "LFKP": {
@@ -11403,28 +11362,27 @@
         "page": 1,
         "rect": [
           96.5,
-          136.6,
+          274.3,
           356.5,
-          465
+          508.3
         ],
         "bounds": [
           [
-            45.34949263684474,
-            6.260690541574475
+            45.310402,
+            6.172795
           ],
           [
-            45.39588167147816,
-            6.31287579157448
+            45.442473,
+            6.381328
           ]
         ],
-        "anchor": "calage-pilote",
+        "anchor": "T1-graduations+barreau",
         "auto": true,
-        "mPerPt": 15.68,
+        "mPerPt": 62.72,
         "deltaDeg": 0,
-        "note": "calage validé par le pilote (10/10) — gravé depuis ses réglages",
+        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
         "vacHash": "39122e639bcf5636",
-        "vacAirac": "2026-10-01",
-        "zoomPct": 25
+        "vacAirac": "2026-10-01"
       }
     },
     "LFKT": {
@@ -11464,29 +11422,28 @@
       "overlay": {
         "page": 1,
         "rect": [
-          54.9,
-          105.5,
-          402.8,
-          458.2
+          100.2,
+          103.7,
+          400.2,
+          373.7
         ],
         "bounds": [
           [
-            45.38904807591622,
-            6.526079508662224
+            45.403335,
+            6.57096
           ],
           [
-            45.442006785604136,
-            6.600478407740595
+            45.411732,
+            6.584226
           ]
         ],
-        "anchor": "calage-pilote",
+        "anchor": "T2-barreau",
         "auto": true,
-        "mPerPt": 16.68,
+        "mPerPt": 3.46,
         "deltaDeg": 0,
-        "note": "calage validé par le pilote (10/10) — gravé depuis ses réglages",
+        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
         "vacHash": "96c28ae7f5d5d266",
-        "vacAirac": "2026-10-01",
-        "zoomPct": 101.5
+        "vacAirac": "2026-10-01"
       }
     },
     "LFKY": {
@@ -11502,19 +11459,19 @@
         ],
         "bounds": [
           [
-            45.667254,
-            5.659824
+            45.689469,
+            5.68794
           ],
           [
-            45.72106,
-            5.723362
+            45.698845,
+            5.698993
           ]
         ],
-        "anchor": "calage-pilote",
+        "anchor": "T2-barreau",
         "auto": true,
-        "mPerPt": 22.14,
+        "mPerPt": 3.86,
         "deltaDeg": 0,
-        "note": "calage validé par le pilote (10/10) — gravé depuis ses réglages",
+        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
         "vacHash": "7a0a4139ef23d725",
         "vacAirac": "2026-10-01"
       }
@@ -11615,29 +11572,28 @@
       "overlay": {
         "page": 2,
         "rect": [
-          17.1,
+          6.9,
           58.7,
-          365.5,
-          325.1
+          306.9,
+          328.7
         ],
         "bounds": [
           [
-            45.1936513315257,
-            5.788593292236329
+            45.212187,
+            5.839028
           ],
           [
-            45.264196343438556,
-            5.919570922851563
+            45.224208,
+            5.857955
           ]
         ],
-        "anchor": "calage-pilote",
+        "anchor": "T2-barreau",
         "auto": true,
-        "mPerPt": 29.42,
+        "mPerPt": 4.95,
         "deltaDeg": 0,
-        "note": "calage validé par le pilote (10/10) — gravé depuis ses réglages",
+        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
         "vacHash": "f29af4c7b88160c1",
-        "vacAirac": "2026-10-01",
-        "zoomPct": 179
+        "vacAirac": "2026-10-01"
       }
     },
     "LFLH": {
@@ -11706,29 +11662,28 @@
       "overlay": {
         "page": 1,
         "rect": [
-          54.5,
-          97.2,
-          402.9,
-          487.8
+          97.9,
+          141.7,
+          397.9,
+          411.7
         ],
         "bounds": [
           [
-            45.38464693407718,
-            6.594516634941104
+            45.385066,
+            6.615293
           ],
           [
-            45.44622628357059,
-            6.672595739364625
+            45.409973,
+            6.654635
           ]
         ],
-        "anchor": "calage-pilote",
+        "anchor": "T2-barreau",
         "auto": true,
-        "mPerPt": 17.5,
+        "mPerPt": 10.25,
         "deltaDeg": 0,
-        "note": "calage validé par le pilote (10/10) — gravé depuis ses réglages",
+        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
         "vacHash": "1753e4a087530178",
-        "vacAirac": "2026-10-01",
-        "zoomPct": 175
+        "vacAirac": "2026-10-01"
       }
     },
     "LFLL": {
@@ -11905,26 +11860,28 @@
       "overlay": {
         "page": 1,
         "rect": [
-          52.8,
-          127.9,
-          393.1,
-          474.5
+          109.4,
+          119,
+          409.4,
+          389
         ],
         "bounds": [
           [
-            44.56546221206716,
-            4.716405048966409
+            44.554301,
+            4.698608
           ],
           [
-            44.593538461455324,
-            4.755028858780862
+            44.60638,
+            4.779706
           ]
         ],
-        "anchor": "calage-pilote",
+        "anchor": "T2-barreau",
         "auto": true,
-        "mPerPt": 8.99,
+        "mPerPt": 21.43,
         "deltaDeg": 0,
-        "note": "calage validé par le pilote (10/10) — gravé depuis ses réglages",
+        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
+        "vacHash": "296f02ff291bf9fb",
+        "vacAirac": "2026-10-01",
         "eraser": [
           [
             118.73423956550315,
@@ -11940,10 +11897,7 @@
             405.3,
             9.5
           ]
-        ],
-        "zoomPct": 43,
-        "vacHash": "296f02ff291bf9fb",
-        "vacAirac": "2026-10-01"
+        ]
       }
     },
     "LFLR": {
@@ -11953,25 +11907,27 @@
         "page": 1,
         "rect": [
           102.7,
-          118,
+          171.6,
           402.7,
-          463.6
+          441.6
         ],
         "bounds": [
           [
-            45.237607655643245,
-            4.807517908687212
+            45.231241,
+            4.793094
           ],
           [
-            45.265040450420294,
-            4.841284208687207
+            45.27265,
+            4.858334
           ]
         ],
-        "anchor": "calage-pilote",
+        "anchor": "T2-barreau",
         "auto": true,
-        "mPerPt": 8.81,
+        "mPerPt": 17.04,
         "deltaDeg": 0,
-        "note": "calage validé par le pilote (10/10) — gravé depuis ses réglages",
+        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
+        "vacHash": "0c62db4d2fc7ecd3",
+        "vacAirac": "2026-10-01",
         "eraser": [
           [
             320.53116417972615,
@@ -12008,10 +11964,7 @@
             97.2,
             15.5
           ]
-        ],
-        "zoomPct": 53,
-        "vacHash": "0c62db4d2fc7ecd3",
-        "vacAirac": "2026-10-01"
+        ]
       }
     },
     "LFLS": {
@@ -12027,19 +11980,19 @@
         ],
         "bounds": [
           [
-            45.342973,
-            5.297792
+            45.359779,
+            5.324377
           ],
           [
-            45.382915,
-            5.360956
+            45.366109,
+            5.334371
           ]
         ],
-        "anchor": "calage-pilote",
+        "anchor": "T2-barreau",
         "auto": true,
-        "mPerPt": 16.44,
+        "mPerPt": 2.6,
         "deltaDeg": 0,
-        "note": "calage validé par le pilote (10/10) — gravé depuis ses réglages",
+        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
         "vacHash": "e0853f1aea6958ef",
         "vacAirac": "2026-10-01"
       }
@@ -12253,27 +12206,26 @@
       "overlay": {
         "page": 1,
         "rect": [
-          55.4,
-          114.2,
+          65.6,
+          74.1,
           365.6,
-          380.2
+          344.1
         ],
         "bounds": [
           [
-            45.69143238616862,
-            4.17283058166504
+            45.682185,
+            4.158304
           ],
           [
-            45.71744665139346,
-            4.216199099259193
+            45.730909,
+            4.235688
           ]
         ],
-        "anchor": "calage-pilote",
+        "anchor": "T2-barreau",
         "auto": true,
-        "mPerPt": 10.86,
+        "mPerPt": 20.05,
         "deltaDeg": 0,
-        "note": "calage validé par le pilote (10/10) — gravé depuis ses réglages",
-        "zoomPct": 55.5,
+        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
         "vacHash": "a28c78146682fd16",
         "vacAirac": "2026-10-01"
       }
@@ -12284,27 +12236,26 @@
       "overlay": {
         "page": 2,
         "rect": [
-          31.9,
-          52.5,
-          363.8,
-          393.7
+          70,
+          37.6,
+          370,
+          307.6
         ],
         "bounds": [
           [
-            43.47497187114492,
-            5.3441619873046875
+            43.499011,
+            5.356575
           ],
           [
-            43.53436272220042,
-            5.423812866210938
+            43.512578,
+            5.37732
           ]
         ],
-        "anchor": "calage-pilote",
+        "anchor": "T2-barreau",
         "auto": true,
-        "mPerPt": 19.34,
+        "mPerPt": 5.58,
         "deltaDeg": 0,
-        "note": "calage validé par le pilote (10/10) — gravé depuis ses réglages",
-        "zoomPct": 120.5,
+        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
         "vacHash": "dd87ab5fd5747424",
         "vacAirac": "2026-10-01"
       }
@@ -12315,30 +12266,29 @@
       "overlay": {
         "page": 2,
         "rect": [
-          14.8,
-          48,
-          367.2,
-          402.1
+          40.8,
+          404.2,
+          340.8,
+          595.3
         ],
         "bounds": [
           [
-            43.368928440181485,
-            6.367329373955733
+            43.383409,
+            6.382827
           ],
           [
-            43.39706074687086,
-            6.405850186944003
+            43.387342,
+            6.391309
           ]
         ],
-        "anchor": "calage-pilote",
+        "anchor": "T2-barreau",
         "auto": true,
-        "mPerPt": 8.83,
+        "mPerPt": 2.28,
         "deltaDeg": 0,
-        "note": "calage validé par le pilote (10/10) — gravé depuis ses réglages",
-        "rotation": -1.75,
-        "zoomPct": 55,
+        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
         "vacHash": "774cfcaf42554b02",
-        "vacAirac": "2026-10-01"
+        "vacAirac": "2026-10-01",
+        "rotation": -1.75
       }
     },
     "LFMD": {
@@ -12347,26 +12297,28 @@
       "overlay": {
         "page": 2,
         "rect": [
-          17.2,
-          47.3,
-          366.6,
-          455.9
+          217.4,
+          275.7,
+          419.5,
+          545.7
         ],
         "bounds": [
           [
-            43.52294899861694,
-            6.915647006034841
+            43.540493,
+            6.940224
           ],
           [
-            43.624147145668076,
-            7.035004878044144
+            43.554593,
+            6.954759
           ]
         ],
-        "anchor": "calage-pilote",
+        "anchor": "T2-barreau",
         "auto": true,
-        "mPerPt": 27.51,
+        "mPerPt": 5.81,
         "deltaDeg": 0,
-        "note": "calage validé par le pilote (10/10) — gravé depuis ses réglages",
+        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
+        "vacHash": "b848c682b1bac12a",
+        "vacAirac": "2026-10-01",
         "eraser": [
           [
             254.2309363744855,
@@ -12382,10 +12334,7 @@
             405.3,
             9.5
           ]
-        ],
-        "zoomPct": 115.5,
-        "vacHash": "b848c682b1bac12a",
-        "vacAirac": "2026-10-01"
+        ]
       }
     },
     "LFME": {
@@ -12456,27 +12405,26 @@
       "overlay": {
         "page": 1,
         "rect": [
-          90.2,
-          126.5,
-          399.2,
-          443.9
+          253.2,
+          343.3,
+          419.5,
+          595.3
         ],
         "bounds": [
           [
-            43.39694050834221,
-            1.9733333587646484
+            43.40545,
+            1.984075
           ],
           [
-            43.42175691463938,
-            2.006592750549317
+            43.409286,
+            1.987555
           ]
         ],
-        "anchor": "calage-pilote",
+        "anchor": "T2-barreau",
         "auto": true,
-        "mPerPt": 8.69,
+        "mPerPt": 1.69,
         "deltaDeg": 0,
-        "note": "calage validé par le pilote (10/10) — gravé depuis ses réglages",
-        "zoomPct": 30,
+        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
         "vacHash": "5a181dd53b789485",
         "vacAirac": "2026-10-01"
       }
@@ -12630,27 +12578,26 @@
       "overlay": {
         "page": 2,
         "rect": [
-          15,
-          47.4,
-          366.2,
-          441.8
+          55.9,
+          148.1,
+          315.9,
+          382.1
         ],
         "bounds": [
           [
-            43.638562636246526,
-            7.192323513804598
+            43.61087,
+            7.146018
           ],
           [
-            43.67677810726767,
-            7.23927929204829
+            43.701477,
+            7.284918
           ]
         ],
-        "anchor": "calage-pilote",
+        "anchor": "T1-graduations+barreau",
         "auto": true,
-        "mPerPt": 10.76,
+        "mPerPt": 43.03,
         "deltaDeg": 0,
-        "note": "calage validé par le pilote (10/10) — gravé depuis ses réglages",
-        "zoomPct": 25,
+        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
         "vacHash": "3a43149c4b7e0d13",
         "vacAirac": "2026-10-01"
       }
@@ -12772,27 +12719,26 @@
       "overlay": {
         "page": 1,
         "rect": [
-          53.1,
-          115.9,
+          77,
           400.9,
-          427.8
+          377,
+          595.3
         ],
         "bounds": [
           [
-            44.375895083949125,
-            6.589651107788087
+            44.385939,
+            6.604875
           ],
           [
-            44.40202390088684,
-            6.630420684814454
+            44.390006,
+            6.613641
           ]
         ],
-        "anchor": "calage-pilote",
+        "anchor": "T2-barreau",
         "auto": true,
-        "mPerPt": 9.31,
+        "mPerPt": 2.32,
         "deltaDeg": 0,
-        "note": "calage validé par le pilote (10/10) — gravé depuis ses réglages",
-        "zoomPct": 58,
+        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
         "vacHash": "d114aeed776b59b2",
         "vacAirac": "2026-10-01"
       }
@@ -12833,27 +12779,26 @@
       "overlay": {
         "page": 2,
         "rect": [
-          15.4,
-          77.3,
-          365.4,
-          387.9
+          40.8,
+          150,
+          340.8,
+          420
         ],
         "bounds": [
           [
-            43.311564373668034,
-            3.33460807800293
+            43.316342,
+            3.343995
           ],
           [
-            43.336290870041076,
-            3.3728456497192387
+            43.330364,
+            3.365375
           ]
         ],
-        "anchor": "calage-pilote",
+        "anchor": "T2-barreau",
         "auto": true,
-        "mPerPt": 8.84,
+        "mPerPt": 5.78,
         "deltaDeg": 0,
-        "note": "calage validé par le pilote (10/10) — gravé depuis ses réglages",
-        "zoomPct": 157,
+        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
         "vacHash": "4ae44d4e95404c7c",
         "vacAirac": "2026-10-01"
       }
@@ -12894,26 +12839,28 @@
       "overlay": {
         "page": 1,
         "rect": [
-          76.4,
+          97,
           169.6,
-          364.5,
-          429.4
+          357,
+          403.6
         ],
         "bounds": [
           [
-            43.300040637452426,
-            1.9053983688354492
+            43.273301,
+            1.864703
           ],
           [
-            43.32085687898524,
-            1.937069892883301
+            43.348226,
+            1.978908
           ]
         ],
-        "anchor": "calage-pilote",
+        "anchor": "T1-graduations+barreau",
         "auto": true,
-        "mPerPt": 8.9,
+        "mPerPt": 35.58,
         "deltaDeg": 0,
-        "note": "calage validé par le pilote (10/10) — gravé depuis ses réglages",
+        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
+        "vacHash": "4d617bf01f454175",
+        "vacAirac": "2026-10-01",
         "eraser": [
           [
             80.54469324477157,
@@ -12929,10 +12876,7 @@
             415.3,
             25.5
           ]
-        ],
-        "zoomPct": 25,
-        "vacHash": "4d617bf01f454175",
-        "vacAirac": "2026-10-01"
+        ]
       }
     },
     "LFMX": {
@@ -12972,27 +12916,26 @@
       "overlay": {
         "page": 2,
         "rect": [
-          21.6,
-          46.4,
+          40.7,
+          367.5,
           340.7,
-          439.2
+          595.3
         ],
         "bounds": [
           [
-            43.59077342294297,
-            5.092763900756837
+            43.60531,
+            5.104512
           ],
           [
-            43.62141330990602,
-            5.12714292447522
+            43.609949,
+            5.112935
           ]
         ],
-        "anchor": "calage-pilote",
+        "anchor": "T2-barreau",
         "auto": true,
-        "mPerPt": 8.67,
+        "mPerPt": 2.26,
         "deltaDeg": 0,
-        "note": "calage validé par le pilote (10/10) — gravé depuis ses réglages",
-        "zoomPct": 54,
+        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
         "vacHash": "af52c7a77d3c806a",
         "vacAirac": "2026-10-01"
       }
@@ -13058,27 +13001,26 @@
       "overlay": {
         "page": 2,
         "rect": [
-          19.7,
-          49.4,
-          339,
-          448.1
+          91.2,
+          138.1,
+          391.2,
+          408.1
         ],
         "bounds": [
           [
-            44.428979786214335,
-            6.022106073796748
+            44.449772,
+            6.030668
           ],
           [
-            44.47073735961731,
-            6.068951524794101
+            44.457311,
+            6.042382
           ]
         ],
-        "anchor": "calage-pilote",
+        "anchor": "T2-barreau",
         "auto": true,
-        "mPerPt": 11.64,
+        "mPerPt": 3.1,
         "deltaDeg": 0,
-        "note": "calage validé par le pilote (10/10) — gravé depuis ses réglages",
-        "zoomPct": 72.5,
+        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
         "vacHash": "e5ff022678a9ad14",
         "vacAirac": "2026-10-01"
       }
@@ -13120,27 +13062,26 @@
       "overlay": {
         "page": 1,
         "rect": [
-          61,
-          120.3,
-          399.6,
-          465.4
+          173.4,
+          209.2,
+          419.5,
+          479.2
         ],
         "bounds": [
           [
-            44.68821675817957,
-            6.5849239875872945
+            44.689787,
+            6.582345
           ],
           [
-            44.71694328019384,
-            6.624514187375701
+            44.711377,
+            6.609989
           ]
         ],
-        "anchor": "calage-pilote",
+        "anchor": "T1-graduations+barreau",
         "auto": true,
-        "mPerPt": 9.24,
+        "mPerPt": 8.88,
         "deltaDeg": 0,
-        "note": "calage validé par le pilote (10/10) — gravé depuis ses réglages",
-        "zoomPct": 104,
+        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
         "vacHash": "05d587bf2fc77cc7",
         "vacAirac": "2026-10-01"
       }
@@ -13151,27 +13092,26 @@
       "overlay": {
         "page": 2,
         "rect": [
-          15.4,
-          46.9,
-          360.1,
-          404.6
+          39.9,
+          329.6,
+          339.9,
+          595.3
         ],
         "bounds": [
           [
-            43.640804117249566,
-            4.993222832679748
+            43.654155,
+            5.005382
           ],
           [
-            43.669221727920736,
-            5.031082749366763
+            43.663002,
+            5.019162
           ]
         ],
-        "anchor": "calage-pilote",
+        "anchor": "T2-barreau",
         "auto": true,
-        "mPerPt": 8.83,
+        "mPerPt": 3.7,
         "deltaDeg": 0,
-        "note": "calage validé par le pilote (10/10) — gravé depuis ses réglages",
-        "zoomPct": 55,
+        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
         "vacHash": "265535b3cfd825d1",
         "vacAirac": "2026-10-01"
       }
@@ -13229,26 +13169,28 @@
       "overlay": {
         "page": 1,
         "rect": [
-          53.9,
-          124.9,
-          402.2,
-          372.2
+          79.8,
+          133,
+          339.8,
+          367
         ],
         "bounds": [
           [
-            43.560739899995994,
-            3.995590209960938
+            43.402726,
+            3.75239
           ],
           [
-            43.670354999132734,
-            4.208450317382813
+            43.817619,
+            4.387933
           ]
         ],
-        "anchor": "calage-pilote",
+        "anchor": "T3-graduations-placement",
         "auto": true,
-        "mPerPt": 49.21,
+        "mPerPt": 197.02,
         "deltaDeg": 0,
-        "note": "calage validé par le pilote (10/10) — gravé depuis ses réglages",
+        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
+        "vacHash": "34b8559b264864b5",
+        "vacAirac": "2026-10-01",
         "eraser": [
           [
             320.5107498453404,
@@ -13292,10 +13234,7 @@
             334.4,
             9.5
           ]
-        ],
-        "zoomPct": 25,
-        "vacHash": "34b8559b264864b5",
-        "vacAirac": "2026-10-01"
+        ]
       }
     },
     "LFNH": {
@@ -13444,26 +13383,28 @@
       "overlay": {
         "page": 1,
         "rect": [
-          56.9,
-          137.3,
-          388.1,
-          442
+          142.2,
+          217.7,
+          419.5,
+          487.7
         ],
         "bounds": [
           [
-            42.529305411309316,
-            2.10231781303883
+            42.515753,
+            2.078385
           ],
           [
-            42.553428037995076,
-            2.137848284840581
+            42.571167,
+            2.155508
           ]
         ],
-        "anchor": "calage-pilote",
+        "anchor": "T2-barreau",
         "auto": true,
-        "mPerPt": 8.79,
+        "mPerPt": 22.8,
         "deltaDeg": 0,
-        "note": "calage validé par le pilote (10/10) — gravé depuis ses réglages",
+        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
+        "vacHash": "08eae77bc1c0e673",
+        "vacAirac": "2026-10-01",
         "eraser": [
           [
             371.7461370890315,
@@ -13479,10 +13420,7 @@
             139.8,
             25.5
           ]
-        ],
-        "zoomPct": 39.5,
-        "vacHash": "08eae77bc1c0e673",
-        "vacAirac": "2026-10-01"
+        ]
       }
     },
     "LFNR": {
@@ -13492,26 +13430,25 @@
         "page": 1,
         "rect": [
           76.9,
-          157.7,
-          402,
-          439.9
+          407.5,
+          376.9,
+          595.3
         ],
         "bounds": [
           [
-            43.52092085416909,
-            5.150429759188817
+            43.53527,
+            5.173779
           ],
           [
-            43.55414668767556,
-            5.203227996826173
+            43.540602,
+            5.18551
           ]
         ],
-        "anchor": "calage-pilote",
+        "anchor": "T2-barreau",
         "auto": true,
-        "mPerPt": 13.08,
+        "mPerPt": 3.15,
         "deltaDeg": 0,
-        "note": "calage validé par le pilote (10/10) — gravé depuis ses réglages",
-        "zoomPct": 81.5,
+        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
         "vacHash": "b77642744d776b1d",
         "vacAirac": "2026-10-01"
       }
@@ -13554,29 +13491,28 @@
         "page": 1,
         "rect": [
           72,
-          123.9,
-          401.2,
-          435.8
+          159.5,
+          372,
+          429.5
         ],
         "bounds": [
           [
-            43.98361320012979,
-            4.737887683684707
+            43.989495,
+            4.743911
           ],
           [
-            44.007941054475175,
-            4.77358102798462
+            44.002988,
+            4.764714
           ]
         ],
-        "anchor": "calage-pilote",
+        "anchor": "T2-barreau",
         "auto": true,
-        "mPerPt": 8.67,
+        "mPerPt": 5.55,
         "deltaDeg": 0,
-        "note": "calage validé par le pilote (10/10) — gravé depuis ses réglages",
-        "rotation": -1.3,
-        "zoomPct": 54,
+        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
         "vacHash": "b8ba9856008a131e",
-        "vacAirac": "2026-10-01"
+        "vacAirac": "2026-10-01",
+        "rotation": -1.3
       }
     },
     "LFNU": {
@@ -13585,27 +13521,26 @@
       "overlay": {
         "page": 1,
         "rect": [
-          62.2,
-          123.3,
-          398.4,
-          464.9
+          0,
+          380.4,
+          200.7,
+          595.3
         ],
         "bounds": [
           [
-            44.065386786862234,
-            4.364318847656251
+            44.072129,
+            4.385239
           ],
           [
-            44.108049358556904,
-            4.422683715820313
+            44.098808,
+            4.41987
           ]
         ],
-        "anchor": "calage-pilote",
+        "anchor": "T1-graduations+barreau",
         "auto": true,
-        "mPerPt": 13.87,
+        "mPerPt": 13.8,
         "deltaDeg": 0,
-        "note": "calage validé par le pilote (10/10) — gravé depuis ses réglages",
-        "zoomPct": 100.5,
+        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
         "vacHash": "f18d8737431e7e7c",
         "vacAirac": "2026-10-01"
       }
@@ -13623,20 +13558,19 @@
         ],
         "bounds": [
           [
-            44.32459167307976,
-            4.890659297110925
+            44.298257,
+            4.848784
           ],
           [
-            44.3437164180797,
-            4.920315287110912
+            44.373182,
+            4.964966
           ]
         ],
-        "anchor": "calage-pilote",
+        "anchor": "T1-graduations+barreau",
         "auto": true,
-        "mPerPt": 9.07,
+        "mPerPt": 35.58,
         "deltaDeg": 0,
-        "note": "calage validé par le pilote (10/10) — gravé depuis ses réglages",
-        "zoomPct": 25.5,
+        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
         "vacHash": "66e0f42b748f34a3",
         "vacAirac": "2026-10-01"
       }
@@ -13678,27 +13612,26 @@
       "overlay": {
         "page": 1,
         "rect": [
-          51.8,
-          114,
-          367.3,
-          415.6
+          0,
+          373.1,
+          200.5,
+          595.3
         ],
         "bounds": [
           [
-            43.6119025248166,
-            3.109002240747214
+            43.632486,
+            3.138838
           ],
           [
-            43.662143274693335,
-            3.1815047778189185
+            43.651111,
+            3.162025
           ]
         ],
-        "anchor": "calage-pilote",
+        "anchor": "T2-barreau",
         "auto": true,
-        "mPerPt": 18.5,
+        "mPerPt": 9.32,
         "deltaDeg": 0,
-        "note": "calage validé par le pilote (10/10) — gravé depuis ses réglages",
-        "zoomPct": 203.5,
+        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
         "vacHash": "13ed865ae7b1c832",
         "vacAirac": "2026-10-01"
       }
@@ -13830,26 +13763,26 @@
       "overlay": {
         "page": 1,
         "rect": [
-          52.6,
-          143.3,
-          396.4,
-          393.7
+          97.1,
+          396.7,
+          357.1,
+          595.3
         ],
         "bounds": [
           [
-            47.238802105454404,
-            -0.15810012817382815
+            47.204591,
+            -0.237488
           ],
           [
-            47.28027712813545,
-            -0.07432937622070314
+            47.331758,
+            0.007388
           ]
         ],
-        "anchor": "calage-pilote",
+        "anchor": "T1-graduations+barreau",
         "auto": true,
-        "mPerPt": 18.39,
+        "mPerPt": 71.16,
         "deltaDeg": 0,
-        "note": "calage validé par le pilote (10/10) — gravé depuis ses réglages",
+        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
         "vacHash": "fe6dd6ddeb04992c",
         "vacAirac": "2026-10-01"
       }
@@ -14073,25 +14006,25 @@
         "page": 1,
         "rect": [
           79.8,
-          120.1,
-          402.6,
-          413
+          133,
+          339.8,
+          367
         ],
         "bounds": [
           [
-            49.19334365774749,
-            -1.5233835791511916
+            49.164617,
+            -1.5702
           ],
           [
-            49.216924337606734,
-            -1.4836800098419192
+            49.242616,
+            -1.437794
           ]
         ],
-        "anchor": "calage-pilote",
+        "anchor": "T3-graduations-placement",
         "auto": true,
-        "mPerPt": 8.94,
+        "mPerPt": 37.04,
         "deltaDeg": 0,
-        "note": "calage validé par le pilote (10/10) — gravé depuis ses réglages",
+        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
         "vacHash": "51dd8a62bf2d0ad6",
         "vacAirac": "2026-10-01"
       }
@@ -14132,26 +14065,26 @@
       "overlay": {
         "page": 1,
         "rect": [
-          52.3,
-          116.8,
-          401.9,
-          360.2
+          98.7,
+          122.3,
+          358.7,
+          356.3
         ],
         "bounds": [
           [
-            46.46553180111552,
-            -1.7463111877441406
+            46.438199,
+            -1.785347
           ],
           [
-            46.48568778051118,
-            -1.7043399810791018
+            46.513123,
+            -1.664676
           ]
         ],
-        "anchor": "calage-pilote",
+        "anchor": "T1-graduations+barreau",
         "auto": true,
-        "mPerPt": 9.19,
+        "mPerPt": 35.58,
         "deltaDeg": 0,
-        "note": "calage validé par le pilote (10/10) — gravé depuis ses réglages",
+        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
         "vacHash": "ed57951b805534b5",
         "vacAirac": "2026-10-01"
       }
@@ -14245,19 +14178,19 @@
         ],
         "bounds": [
           [
-            48.436955,
-            1.486381
+            48.453983,
+            1.514918
           ],
           [
-            48.476898,
-            1.553302
+            48.45987,
+            1.524765
           ]
         ],
-        "anchor": "calage-pilote",
+        "anchor": "T2-barreau",
         "auto": true,
-        "mPerPt": 16.44,
+        "mPerPt": 2.43,
         "deltaDeg": 0,
-        "note": "calage validé par le pilote (10/10) — gravé depuis ses réglages",
+        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
         "vacHash": "bdeadec112cfa051",
         "vacAirac": "2026-10-01",
         "eraser": [
@@ -14374,26 +14307,26 @@
       "overlay": {
         "page": 1,
         "rect": [
-          53.8,
-          116,
-          393.6,
-          397.7
+          38.1,
+          171.7,
+          338.1,
+          441.7
         ],
         "bounds": [
           [
-            47.989629256156,
-            -0.8188247680664064
+            48.022819,
+            -0.760506
           ],
           [
-            48.05694036638024,
-            -0.697610695725852
+            48.042365,
+            -0.728085
           ]
         ],
-        "anchor": "calage-pilote",
+        "anchor": "T2-barreau",
         "auto": true,
-        "mPerPt": 26.53,
+        "mPerPt": 8.05,
         "deltaDeg": 0,
-        "note": "calage validé par le pilote (10/10) — gravé depuis ses réglages",
+        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
         "vacHash": "f3ffe54e90852b32",
         "vacAirac": "2026-10-01"
       }
@@ -14799,19 +14732,19 @@
         ],
         "bounds": [
           [
-            48.876382,
-            2.572155
+            48.893598,
+            2.601262
           ],
           [
-            48.916324,
-            2.639662
+            48.899108,
+            2.610555
           ]
         ],
-        "anchor": "calage-pilote",
+        "anchor": "T2-barreau",
         "auto": true,
-        "mPerPt": 16.44,
+        "mPerPt": 2.26,
         "deltaDeg": 0,
-        "note": "calage validé par le pilote (10/10) — gravé depuis ses réglages",
+        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
         "vacHash": "4d810d7e320ab991",
         "vacAirac": "2026-10-01"
       }
@@ -14829,19 +14762,19 @@
         ],
         "bounds": [
           [
-            48.825099,
-            2.980759
+            48.836131,
+            3.005066
           ],
           [
-            48.85004,
-            3.048186
+            48.843103,
+            3.023879
           ]
         ],
-        "anchor": "calage-pilote",
+        "anchor": "T2-barreau",
         "auto": true,
-        "mPerPt": 16.44,
+        "mPerPt": 4.6,
         "deltaDeg": 0,
-        "note": "calage validé par le pilote (10/10) — gravé depuis ses réglages",
+        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
         "vacHash": "cae14999a40bb7a9",
         "vacAirac": "2026-10-01",
         "eraser": [
@@ -14875,21 +14808,19 @@
         ],
         "bounds": [
           [
-            48.801075,
-            2.592331
+            48.815617,
+            2.616888
           ],
           [
-            48.841017,
-            2.659736
+            48.826475,
+            2.635179
           ]
         ],
-        "anchor": "calage-pilote",
+        "anchor": "T2-barreau",
         "auto": true,
-        "mPerPt": 4.47,
+        "mPerPt": 4.46,
         "deltaDeg": 0,
-        "note": "calage validé par le pilote (17/10) — gravé depuis ses réglages",
-        "rotation": 0,
-        "zoomPct": 100,
+        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
         "vacHash": "56d43a347a217409",
         "vacAirac": "2026-10-01"
       }
@@ -14983,19 +14914,19 @@
         ],
         "bounds": [
           [
-            49.087844,
-            2.702176
+            49.104352,
+            2.729211
           ],
           [
-            49.129814,
-            2.769971
+            49.113306,
+            2.743651
           ]
         ],
-        "anchor": "calage-pilote",
+        "anchor": "T2-barreau",
         "auto": true,
-        "mPerPt": 17.27,
+        "mPerPt": 3.69,
         "deltaDeg": 0,
-        "note": "calage validé par le pilote (10/10) — gravé depuis ses réglages",
+        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
         "vacHash": "62d7e9158bb08d42",
         "vacAirac": "2026-10-01"
       }
@@ -15013,19 +14944,19 @@
         ],
         "bounds": [
           [
-            48.683887,
-            2.869721
+            48.702275,
+            2.897962
           ],
           [
-            48.728918,
-            2.936973
+            48.71053,
+            2.910264
           ]
         ],
-        "anchor": "calage-pilote",
+        "anchor": "T2-barreau",
         "auto": true,
-        "mPerPt": 18.53,
+        "mPerPt": 3.4,
         "deltaDeg": 0,
-        "note": "calage validé par le pilote (10/10) — gravé depuis ses réglages",
+        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
         "vacHash": "66a3725a5d6a54ad",
         "vacAirac": "2026-10-01"
       }
@@ -15259,19 +15190,19 @@
         ],
         "bounds": [
           [
-            48.302148,
-            3.983169
+            48.316147,
+            4.006579
           ],
           [
-            48.342091,
-            4.049912
+            48.328092,
+            4.026502
           ]
         ],
-        "anchor": "calage-pilote",
+        "anchor": "T2-barreau",
         "auto": true,
-        "mPerPt": 16.44,
+        "mPerPt": 4.92,
         "deltaDeg": 0,
-        "note": "calage validé par le pilote (10/10) — gravé depuis ses réglages",
+        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
         "vacHash": "90f1024906d2346f",
         "vacAirac": "2026-10-01"
       }
@@ -15529,19 +15460,19 @@
         ],
         "bounds": [
           [
-            50.449805,
-            2.784481
+            50.464448,
+            2.814695
           ],
           [
-            50.482514,
-            2.854203
+            50.468815,
+            2.823989
           ]
         ],
-        "anchor": "calage-pilote",
+        "anchor": "T2-barreau",
         "auto": true,
-        "mPerPt": 16.44,
+        "mPerPt": 2.19,
         "deltaDeg": 0,
-        "note": "calage validé par le pilote (10/10) — gravé depuis ses réglages",
+        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
         "vacHash": "336b948db09aa47f",
         "vacAirac": "2026-10-01"
       }
@@ -15589,19 +15520,19 @@
         ],
         "bounds": [
           [
-            50.716236,
-            2.196794
+            50.72817,
+            2.228194
           ],
           [
-            50.741178,
-            2.266906
+            50.730775,
+            2.235506
           ]
         ],
-        "anchor": "calage-pilote",
+        "anchor": "T2-barreau",
         "auto": true,
-        "mPerPt": 16.44,
+        "mPerPt": 1.72,
         "deltaDeg": 0,
-        "note": "calage validé par le pilote (10/10) — gravé depuis ses réglages",
+        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
         "vacHash": "5f9541a11eca3213",
         "vacAirac": "2026-10-01"
       }
@@ -15785,19 +15716,19 @@
         ],
         "bounds": [
           [
-            47.621537,
-            6.167949
+            47.636518,
+            6.195581
           ],
           [
-            47.656286,
-            6.233815
+            47.642122,
+            6.206183
           ]
         ],
-        "anchor": "calage-pilote",
+        "anchor": "T2-barreau",
         "auto": true,
-        "mPerPt": 16.44,
+        "mPerPt": 2.65,
         "deltaDeg": 0,
-        "note": "calage validé par le pilote (10/10) — gravé depuis ses réglages",
+        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
         "vacHash": "d2fe44e582adef5f",
         "vacAirac": "2026-10-01"
       }
@@ -15900,26 +15831,26 @@
       "overlay": {
         "page": 1,
         "rect": [
-          50.5,
-          116.5,
-          400.1,
-          365.3
+          68.9,
+          289,
+          368.9,
+          559
         ],
         "bounds": [
           [
-            49.59830529953935,
-            -1.572898328304291
+            49.63474,
+            -1.496666
           ],
           [
-            49.692037737622584,
-            -1.3698229193687441
+            49.665563,
+            -1.443862
           ]
         ],
-        "anchor": "calage-pilote",
+        "anchor": "T2-barreau",
         "auto": true,
-        "mPerPt": 41.83,
+        "mPerPt": 12.69,
         "deltaDeg": 0,
-        "note": "calage validé par le pilote (10/10) — gravé depuis ses réglages",
+        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
         "vacHash": "1fff1a0504dc4e00",
         "vacAirac": "2026-10-01"
       }
@@ -15930,26 +15861,26 @@
       "overlay": {
         "page": 2,
         "rect": [
-          15.5,
-          47.6,
-          365.6,
-          431.1
+          40.2,
+          98,
+          340.2,
+          368
         ],
         "bounds": [
           [
-            48.56928106081329,
-            -2.1055555343627934
+            48.587135,
+            -2.082149
           ],
           [
-            48.606184571856105,
-            -2.0546150207519536
+            48.589554,
+            -2.07809
           ]
         ],
-        "anchor": "calage-pilote",
+        "anchor": "T2-barreau",
         "auto": true,
-        "mPerPt": 10.69,
+        "mPerPt": 0.99,
         "deltaDeg": 0,
-        "note": "calage validé par le pilote (10/10) — gravé depuis ses réglages",
+        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
         "vacHash": "dd20b6bd7dd55361",
         "vacAirac": "2026-10-01"
       }
@@ -15960,26 +15891,28 @@
       "overlay": {
         "page": 1,
         "rect": [
-          56.6,
-          171.8,
-          295.4,
-          375.2
+          79.8,
+          133,
+          339.8,
+          367
         ],
         "bounds": [
           [
-            47.28120877787294,
-            -2.380943298339844
+            47.197626,
+            -2.495182
           ],
           [
-            47.32195239486326,
-            -2.310562133789063
+            47.379021,
+            -2.198579
           ]
         ],
-        "anchor": "calage-pilote",
+        "anchor": "T3-graduations-placement",
         "auto": true,
-        "mPerPt": 22.23,
+        "mPerPt": 86.14,
         "deltaDeg": 0,
-        "note": "calage validé par le pilote (10/10) — gravé depuis ses réglages",
+        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
+        "vacHash": "f53ac36be0115c6e",
+        "vacAirac": "2026-10-01",
         "eraser": [
           [
             121.33122508933926,
@@ -15995,9 +15928,7 @@
             374.3,
             12
           ]
-        ],
-        "vacHash": "f53ac36be0115c6e",
-        "vacAirac": "2026-10-01"
+        ]
       }
     },
     "LFRF": {
@@ -16191,26 +16122,28 @@
       "overlay": {
         "page": 1,
         "rect": [
-          51.7,
-          154,
-          402.6,
-          559.3
+          8.1,
+          111.9,
+          268.1,
+          345.9
         ],
         "bounds": [
           [
-            48.34027693997802,
-            -4.383544921875001
+            48.106744,
+            -4.861046
           ],
           [
-            48.69503964272377,
-            -3.9207458496093754
+            48.953722,
+            -3.442501
           ]
         ],
-        "anchor": "calage-pilote",
+        "anchor": "T1-graduations+barreau",
         "auto": true,
-        "mPerPt": 97.17,
+        "mPerPt": 402.21,
         "deltaDeg": 0,
-        "note": "calage validé par le pilote (10/10) — gravé depuis ses réglages",
+        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
+        "vacHash": "45fbf11062732902",
+        "vacAirac": "2026-10-01",
         "eraser": [
           [
             394.0188455139204,
@@ -16271,9 +16204,7 @@
           "#b74389",
           "#759cce",
           "#c55d99"
-        ],
-        "vacHash": "45fbf11062732902",
-        "vacAirac": "2026-10-01"
+        ]
       }
     },
     "LFRK": {
@@ -16282,26 +16213,26 @@
       "overlay": {
         "page": 2,
         "rect": [
-          14.5,
-          108.5,
-          365.2,
-          434
+          31.5,
+          131.9,
+          291.5,
+          365.9
         ],
         "bounds": [
           [
-            49.161726231320344,
-            -0.473012924194336
+            49.138561,
+            -0.519351
           ],
           [
-            49.18692081123004,
-            -0.4315567016601563
+            49.213486,
+            -0.392235
           ]
         ],
-        "anchor": "calage-pilote",
+        "anchor": "T1-graduations+barreau",
         "auto": true,
-        "mPerPt": 8.59,
+        "mPerPt": 35.58,
         "deltaDeg": 0,
-        "note": "calage validé par le pilote (10/10) — gravé depuis ses réglages",
+        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
         "vacHash": "9b7399671295b8bd",
         "vacAirac": "2026-10-01"
       }
@@ -16312,26 +16243,28 @@
       "overlay": {
         "page": 1,
         "rect": [
-          67.1,
-          100.4,
-          402.3,
-          416.1
+          227.3,
+          168.4,
+          419.5,
+          438.4
         ],
         "bounds": [
           [
-            48.25886283755048,
-            -4.403457641601563
+            48.266791,
+            -4.469861
           ],
           [
-            48.43529411040485,
-            -4.121932983398438
+            48.296773,
+            -4.437843
           ]
         ],
-        "anchor": "calage-pilote",
+        "anchor": "T2-barreau",
         "auto": true,
-        "mPerPt": 62.06,
+        "mPerPt": 12.34,
         "deltaDeg": 0,
-        "note": "calage validé par le pilote (10/10) — gravé depuis ses réglages",
+        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
+        "vacHash": "7e6af2e0dd0b0e48",
+        "vacAirac": "2026-10-01",
         "eraser": [
           [
             69.20434022980955,
@@ -16347,9 +16280,7 @@
             432.3,
             12
           ]
-        ],
-        "vacHash": "7e6af2e0dd0b0e48",
-        "vacAirac": "2026-10-01"
+        ]
       }
     },
     "LFRM": {
@@ -16388,26 +16319,26 @@
       "overlay": {
         "page": 1,
         "rect": [
-          106.4,
-          147.9,
-          392.5,
-          371.2
+          57.8,
+          304.7,
+          357.8,
+          574.7
         ],
         "bounds": [
           [
-            48.672372950277826,
-            -3.606948852539063
+            48.743451,
+            -3.490773
           ],
           [
-            48.849354525964365,
-            -3.263626098632813
+            48.765418,
+            -3.453816
           ]
         ],
-        "anchor": "calage-pilote",
+        "anchor": "T2-barreau",
         "auto": true,
-        "mPerPt": 87.99,
+        "mPerPt": 9.04,
         "deltaDeg": 0,
-        "note": "calage validé par le pilote (10/10) — gravé depuis ses réglages",
+        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
         "vacHash": "8b288bf25ac03920",
         "vacAirac": "2026-10-01"
       }
@@ -16418,26 +16349,26 @@
       "overlay": {
         "page": 1,
         "rect": [
-          52.3,
-          157.6,
-          399.8,
-          394.5
+          76.6,
+          376.7,
+          376.6,
+          595.3
         ],
         "bounds": [
           [
-            47.99281897130438,
-            -2.3990872539897783
+            48.000109,
+            -2.383739
           ],
           [
-            48.01143634514988,
-            -2.3582835085372125
+            48.004648,
+            -2.374444
           ]
         ],
-        "anchor": "calage-pilote",
+        "anchor": "T2-barreau",
         "auto": true,
-        "mPerPt": 8.73,
+        "mPerPt": 2.3,
         "deltaDeg": 0,
-        "note": "calage validé par le pilote (10/10) — gravé depuis ses réglages",
+        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
         "vacHash": "27d4397661fa1dae",
         "vacAirac": "2026-10-01"
       }
@@ -16448,26 +16379,28 @@
       "overlay": {
         "page": 2,
         "rect": [
-          0,
-          114.1,
-          396.9,
-          429.5
+          40.7,
+          427.3,
+          340.7,
+          595.3
         ],
         "bounds": [
           [
-            47.95895232179795,
-            -4.192944440221196
+            47.972411,
+            -4.189035
           ],
           [
-            47.98446606908901,
-            -4.1450898349285135
+            47.985982,
+            -4.152904
           ]
         ],
-        "anchor": "calage-pilote",
+        "anchor": "T1-graduations+barreau",
         "auto": true,
-        "mPerPt": 8.98,
+        "mPerPt": 8.97,
         "deltaDeg": 0,
-        "note": "calage validé par le pilote (10/10) — gravé depuis ses réglages",
+        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
+        "vacHash": "44843dd556c0c991",
+        "vacAirac": "2026-10-01",
         "eraser": [
           [
             168.5,
@@ -16602,9 +16535,7 @@
             158.6,
             22
           ]
-        ],
-        "vacHash": "44843dd556c0c991",
-        "vacAirac": "2026-10-01"
+        ]
       }
     },
     "LFRS": {
@@ -16613,26 +16544,26 @@
       "overlay": {
         "page": 2,
         "rect": [
-          20.2,
-          47.2,
-          294.6,
-          346
+          0,
+          0,
+          256.5,
+          258.5
         ],
         "bounds": [
           [
-            47.116200115046,
-            -1.6806030562545773
+            47.126035,
+            -1.642262
           ],
           [
-            47.19261274537273,
-            -1.5775680541992188
+            47.177686,
+            -1.567025
           ]
         ],
-        "anchor": "calage-pilote",
+        "anchor": "T2-barreau",
         "auto": true,
-        "mPerPt": 28.4,
+        "mPerPt": 22.21,
         "deltaDeg": 0,
-        "note": "calage validé par le pilote (10/10) — gravé depuis ses réglages",
+        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
         "vacHash": "972ab388bec071b1",
         "vacAirac": "2026-10-01"
       }
@@ -16643,26 +16574,26 @@
       "overlay": {
         "page": 1,
         "rect": [
-          52.2,
-          129.4,
-          389.6,
-          439.1
+          77,
+          427.3,
+          377,
+          595.3
         ],
         "bounds": [
           [
-            48.5855073306162,
-            -3.840064331889152
+            48.600166,
+            -3.837192
           ],
           [
-            48.61468316416509,
-            -3.7920849770307536
+            48.615976,
+            -3.794575
           ]
         ],
-        "anchor": "calage-pilote",
+        "anchor": "T1-graduations+barreau",
         "auto": true,
         "mPerPt": 10.46,
         "deltaDeg": 0,
-        "note": "calage validé par le pilote (10/10) — gravé depuis ses réglages",
+        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
         "vacHash": "e5c834b84f3f2678",
         "vacAirac": "2026-10-01"
       }
@@ -17063,26 +16994,26 @@
       "overlay": {
         "page": 1,
         "rect": [
-          102.7,
-          190.7,
-          382.3,
-          400.6
+          78.1,
+          380.7,
+          378.1,
+          595.3
         ],
         "bounds": [
           [
-            47.78311558107514,
-            -1.6531848907470703
+            47.789825,
+            -1.642816
           ],
           [
-            47.79960743526535,
-            -1.6204833984375002
+            47.79412,
+            -1.633893
           ]
         ],
-        "anchor": "calage-pilote",
+        "anchor": "T2-barreau",
         "auto": true,
-        "mPerPt": 8.73,
+        "mPerPt": 2.22,
         "deltaDeg": 0,
-        "note": "calage validé par le pilote (10/10) — gravé depuis ses réglages",
+        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
         "vacHash": "6a9791e75f14d9ff",
         "vacAirac": "2026-10-01"
       }
@@ -17160,19 +17091,19 @@
         ],
         "bounds": [
           [
-            48.575916,
-            6.02713
+            48.596599,
+            6.056725
           ],
           [
-            48.627179,
-            6.094242
+            48.608459,
+            6.072226
           ]
         ],
-        "anchor": "calage-pilote",
+        "anchor": "T2-barreau",
         "auto": true,
-        "mPerPt": 24.67,
+        "mPerPt": 5.7,
         "deltaDeg": 0,
-        "note": "calage validé par le pilote (10/10) — gravé depuis ses réglages",
+        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
         "vacHash": "796cbf46f800bbfe",
         "vacAirac": "2026-10-01"
       }
@@ -17190,19 +17121,19 @@
         ],
         "bounds": [
           [
-            48.985701,
-            4.052577
+            49.001138,
+            4.079036
           ],
           [
-            49.025288,
-            4.120231
+            49.009776,
+            4.093772
           ]
         ],
-        "anchor": "calage-pilote",
+        "anchor": "T2-barreau",
         "auto": true,
-        "mPerPt": 16.44,
+        "mPerPt": 3.58,
         "deltaDeg": 0,
-        "note": "calage validé par le pilote (10/10) — gravé depuis ses réglages",
+        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
         "vacHash": "72375f9ecf2b7b4e",
         "vacAirac": "2026-10-01"
       }
@@ -17213,26 +17144,26 @@
       "overlay": {
         "page": 1,
         "rect": [
-          52.9,
-          122.1,
-          323.9,
-          396.5
+          0,
+          382.4,
+          200.5,
+          595.3
         ],
         "bounds": [
           [
-            46.329910321521275,
-            -1.4864530289762383
+            46.357249,
+            -1.433486
           ],
           [
-            46.39119348078173,
-            -1.3988685607910158
+            46.374899,
+            -1.409434
           ]
         ],
-        "anchor": "calage-pilote",
+        "anchor": "T2-barreau",
         "auto": true,
-        "mPerPt": 24.8,
+        "mPerPt": 9.22,
         "deltaDeg": 0,
-        "note": "calage validé par le pilote (10/10) — gravé depuis ses réglages",
+        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
         "vacHash": "f2b314e0b7fd7e25",
         "vacAirac": "2026-10-01"
       }
@@ -17243,27 +17174,26 @@
       "overlay": {
         "page": 2,
         "rect": [
-          18.4,
-          84.1,
-          361.6,
-          310.5
+          41.1,
+          259.5,
+          341.1,
+          529.5
         ],
         "bounds": [
           [
-            43.228444654157364,
-            6.078529357910156
+            43.237017,
+            6.110389
           ],
           [
-            43.275955536274076,
-            6.177234649658204
+            43.258466,
+            6.143052
           ]
         ],
-        "anchor": "calage-pilote",
+        "anchor": "T2-barreau",
         "auto": true,
-        "mPerPt": 23.3,
+        "mPerPt": 8.83,
         "deltaDeg": 0,
-        "note": "calage validé par le pilote (10/10) — gravé depuis ses réglages",
-        "zoomPct": 270.5,
+        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
         "vacHash": "7846b54950848747",
         "vacAirac": "2026-10-01"
       }
@@ -17274,27 +17204,26 @@
       "overlay": {
         "page": 1,
         "rect": [
-          50.3,
-          0,
-          398.5,
-          565.7
+          79.8,
+          133,
+          339.8,
+          367
         ],
         "bounds": [
           [
-            43.00158711037599,
-            5.94532549381256
+            43.080809,
+            6.121407
           ],
           [
-            43.37869341413196,
-            6.263242363929751
+            43.119809,
+            6.180754
           ]
         ],
-        "anchor": "calage-pilote",
+        "anchor": "T3-nominal",
         "auto": true,
-        "mPerPt": 74.02,
+        "mPerPt": null,
         "deltaDeg": 0,
-        "note": "calage validé par le pilote (10/10) — gravé depuis ses réglages",
-        "zoomPct": 400,
+        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
         "vacHash": "6270c83a35ffb9c8",
         "vacAirac": "2026-10-01"
       }
@@ -17305,27 +17234,26 @@
       "overlay": {
         "page": 1,
         "rect": [
-          77.6,
-          117.3,
-          400.3,
-          440.1
+          18.6,
+          199.7,
+          318.6,
+          469.7
         ],
         "bounds": [
           [
-            44.446359503296925,
-            5.715111681818964
+            44.451478,
+            5.71816
           ],
           [
-            44.472232678987076,
-            5.751362702250482
+            44.463061,
+            5.736157
           ]
         ],
-        "anchor": "calage-pilote",
+        "anchor": "T2-barreau",
         "auto": true,
-        "mPerPt": 8.91,
+        "mPerPt": 4.76,
         "deltaDeg": 0,
-        "note": "calage validé par le pilote (10/10) — gravé depuis ses réglages",
-        "zoomPct": 55.5,
+        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
         "vacHash": "a343057fd30a1e7a",
         "vacAirac": "2026-10-01"
       }
@@ -17337,26 +17265,25 @@
         "page": 1,
         "rect": [
           60.9,
-          118.3,
+          52.9,
           360.9,
-          436.7
+          322.9
         ],
         "bounds": [
           [
-            44.231536234602984,
-            3.992526537519452
+            44.225176,
+            3.983586
           ],
           [
-            44.257187506273965,
-            4.026202162519456
+            44.260815,
+            4.038761
           ]
         ],
-        "anchor": "calage-pilote",
+        "anchor": "T2-barreau",
         "auto": true,
-        "mPerPt": 8.94,
+        "mPerPt": 14.66,
         "deltaDeg": 0,
-        "note": "calage validé par le pilote (10/10) — gravé depuis ses réglages",
-        "zoomPct": 62.5,
+        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
         "vacHash": "3732a377b3f9708a",
         "vacAirac": "2026-10-01"
       }
@@ -17367,27 +17294,26 @@
       "overlay": {
         "page": 1,
         "rect": [
-          54,
-          109.6,
-          399.5,
-          418.7
+          46.1,
+          340.5,
+          346.1,
+          595.3
         ],
         "bounds": [
           [
-            43.82833512436628,
-            6.111831665039063
+            43.861487,
+            6.150678
           ],
           [
-            43.905313639187,
-            6.230964660644531
+            43.877733,
+            6.177166
           ]
         ],
-        "anchor": "calage-pilote",
+        "anchor": "T2-barreau",
         "auto": true,
-        "mPerPt": 27.65,
+        "mPerPt": 7.09,
         "deltaDeg": 0,
-        "note": "calage validé par le pilote (10/10) — gravé depuis ses réglages",
-        "zoomPct": 400,
+        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
         "vacHash": "5001b2233cf5ddb8",
         "vacAirac": "2026-10-01"
       }
@@ -17398,26 +17324,26 @@
       "overlay": {
         "page": 1,
         "rect": [
-          52.4,
-          124.1,
-          401.7,
-          379.7
+          135.7,
+          0,
+          419.5,
+          269.3
         ],
         "bounds": [
           [
-            47.71153572506022,
-            -1.2356476256489808
+            47.735062,
+            -1.197623
           ],
           [
-            47.76626720970035,
-            -1.1244146755099251
+            47.74402,
+            -1.183607
           ]
         ],
-        "anchor": "calage-pilote",
+        "anchor": "T2-barreau",
         "auto": true,
-        "mPerPt": 23.8,
+        "mPerPt": 3.7,
         "deltaDeg": 0,
-        "note": "calage validé par le pilote (10/10) — gravé depuis ses réglages",
+        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
         "vacHash": "6900a9a41133387b",
         "vacAirac": "2026-10-01"
       }
@@ -17565,28 +17491,26 @@
       "overlay": {
         "page": 2,
         "rect": [
-          16.8,
-          46.9,
+          79.8,
+          133,
           339.8,
-          353.5
+          367
         ],
         "bounds": [
           [
-            48.94962359173714,
-            1.8896858016798543
+            48.978946,
+            1.909726
           ],
           [
-            49.018606131297275,
-            2.0004663047023565
+            49.017946,
+            1.975774
           ]
         ],
-        "anchor": "calage-pilote",
+        "anchor": "T3-nominal",
         "auto": true,
         "mPerPt": null,
         "deltaDeg": 0,
-        "note": "calage validé par le pilote (17/10) — gravé depuis ses réglages",
-        "rotation": 0,
-        "zoomPct": 135,
+        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
         "vacHash": "d5fee950b50435f5",
         "vacAirac": "2026-10-01"
       }
@@ -17634,19 +17558,19 @@
         ],
         "bounds": [
           [
-            47.297505,
-            1.657163
+            47.314375,
+            1.684823
           ],
           [
-            47.337447,
-            1.722628
+            47.320577,
+            1.694968
           ]
         ],
-        "anchor": "calage-pilote",
+        "anchor": "T2-barreau",
         "auto": true,
-        "mPerPt": 16.44,
+        "mPerPt": 2.55,
         "deltaDeg": 0,
-        "note": "calage validé par le pilote (10/10) — gravé depuis ses réglages",
+        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
         "vacHash": "af108ee094358a60",
         "vacAirac": "2026-10-01"
       }
@@ -17710,19 +17634,19 @@
         ],
         "bounds": [
           [
-            49.61737,
-            0.694206
+            49.632107,
+            0.717918
           ],
           [
-            49.65918,
-            0.762735
+            49.644443,
+            0.738106
           ]
         ],
-        "anchor": "calage-pilote",
+        "anchor": "T2-barreau",
         "auto": true,
-        "mPerPt": 17.21,
+        "mPerPt": 5.08,
         "deltaDeg": 0,
-        "note": "calage validé par le pilote (10/10) — gravé depuis ses réglages",
+        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
         "vacHash": "d295f4f47df94414",
         "vacAirac": "2026-10-01"
       }
