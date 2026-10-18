@@ -399,12 +399,32 @@ export function mountCircuitVacButton(row, ctx) {
     }
 
     const LS_ADJ = 'vac-circuit-ovl';
+    // Version du SCHÉMA des réglages locaux. Les calages gravés dans le
+    // dataset (data/vac-circuits.json, 420/420 validés) font FOI : un
+    // localStorage posé par une version antérieure du code (conventions de
+    // bornes/cadrage/zoom ayant évolué au fil des sessions de calage)
+    // écrasait le calage gravé et décalait le calque — retour pilote 18/10 :
+    // « la mise en place n'est pas correcte / les dernières sessions ne sont
+    // pas prises en compte ». Tout réglage local sans CETTE version est
+    // ignoré puis purgé : le dataset reprend la main.
+    const ADJ_SCHEMA = 2;
 
     function _loadAdj(icao) {
         try {
             const m = JSON.parse(localStorage.getItem(LS_ADJ) || '{}');
-            const a = m[String(icao).toUpperCase()] || null;
+            const k = String(icao).toUpperCase();
+            const a = m[k] || null;
             if (!a) return null;
+            if (a.schema !== ADJ_SCHEMA) {   // réglage périmé → ARCHIVÉ (récupérable pour un re-bake) puis ignoré
+                try {
+                    const arch = JSON.parse(localStorage.getItem(LS_ADJ + '-archive-v1') || '{}');
+                    arch[k] = a;
+                    localStorage.setItem(LS_ADJ + '-archive-v1', JSON.stringify(arch));
+                } catch { /* archive impossible → simple oubli */ }
+                delete m[k];
+                localStorage.setItem(LS_ADJ, JSON.stringify(m));
+                return null;
+            }
             // bornes sérialisées [[s,w],[n,e]] (jamais l'objet Leaflet brut)
             if (a.bounds && !(Array.isArray(a.bounds) && Array.isArray(a.bounds[0]))) a.bounds = null;
             return a;
@@ -418,7 +438,7 @@ export function mountCircuitVacButton(row, ctx) {
     function _saveAdj(icao, patch) {
         try {
             const m = JSON.parse(localStorage.getItem(LS_ADJ) || '{}');
-            m[String(icao).toUpperCase()] = Object.assign(_loadAdj(icao) || {}, patch);
+            m[String(icao).toUpperCase()] = Object.assign(_loadAdj(icao) || {}, patch, { schema: ADJ_SCHEMA });
             localStorage.setItem(LS_ADJ, JSON.stringify(m));
         } catch { /* localStorage indisponible */ }
     }
