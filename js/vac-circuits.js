@@ -176,6 +176,11 @@ const DEBUG_TOOLS = typeof location !== 'undefined'
  * @returns {{refresh:function}} refresh(icao) — nouveau terrain courant.
  */
 export function mountCircuitVacButton(row, ctx) {
+    // PROD : PAS de bouton « Circuit VAC » (règle pilote 18/10 — calages en
+    // revalidation après le bug du curseur zoom) ; la fonctionnalité reste
+    // travaillée sur localhost + /test/ (même porte DEBUG_TOOLS que le
+    // panneau de réglage). Rien ne s'active sans ce bouton.
+    if (!DEBUG_TOOLS) return { refresh() { } };
     const isFr = () => state.lang === 'fr';
     const group = document.createElement('div');
     group.className = 'precip-control-group';
