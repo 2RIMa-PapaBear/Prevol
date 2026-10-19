@@ -1267,28 +1267,28 @@
       "name": "LFBE",
       "patterns": [],
       "overlay": {
-        "page": 2,
+        "page": 1,
         "rect": [
-          64.8,
-          152.7,
-          324.8,
-          386.7
+          50.3,
+          119.1,
+          405.8,
+          487.1
         ],
         "bounds": [
           [
-            44.787059,
-            0.460189
+            44.794957,
+            0.504247
           ],
           [
-            44.861985,
-            0.577352
+            44.852743,
+            0.582658
           ]
         ],
-        "anchor": "T1-graduations+barreau",
+        "anchor": "recette-att",
         "auto": true,
-        "mPerPt": 35.58,
+        "mPerPt": 17.45,
         "deltaDeg": 0,
-        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
+        "note": "vague 6 19/10 — doutes vision une-par-une (vision+structure) : QA 1.44, m=17.45. A verifier.",
         "vacHash": "4fce2780cb3708c3",
         "vacAirac": "2026-10-01",
         "rotation": 0.9
@@ -1741,28 +1741,28 @@
       "name": "LFBU",
       "patterns": [],
       "overlay": {
-        "page": 2,
+        "page": 1,
         "rect": [
-          29.8,
-          277.8,
-          329.8,
-          547.8
+          50.9,
+          121.6,
+          403.4,
+          561.7
         ],
         "bounds": [
           [
-            45.718498,
-            0.200794
+            45.715711,
+            0.20594
           ],
           [
-            45.740588,
-            0.235892
+            45.75507,
+            0.25094
           ]
         ],
-        "anchor": "T2-barreau",
+        "anchor": "recette-att",
         "auto": true,
-        "mPerPt": 9.09,
+        "mPerPt": 9.94,
         "deltaDeg": 0,
-        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
+        "note": "vague 6 19/10 — doutes vision une-par-une (vision symbole=structurel 1) : QA 1.14, m=9.94. A verifier.",
         "vacHash": "4f6715573997d1b1",
         "vacAirac": "2026-10-01",
         "rotation": 0.35
@@ -1969,28 +1969,28 @@
       "name": "LFCB",
       "patterns": [],
       "overlay": {
-        "page": 2,
+        "page": 1,
         "rect": [
-          193.4,
-          291.1,
-          419.5,
-          525.1
+          46.6,
+          113.9,
+          399.5,
+          565.3
         ],
         "bounds": [
           [
-            42.762932,
-            0.544353
+            42.78348,
+            0.578923
           ],
           [
-            42.837857,
-            0.642856
+            42.825739,
+            0.623769
           ]
         ],
-        "anchor": "T1-graduations+barreau",
+        "anchor": "recette-att",
         "auto": true,
-        "mPerPt": 35.58,
+        "mPerPt": 10.4,
         "deltaDeg": 0,
-        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
+        "note": "vague 6 19/10 — doutes vision une-par-une (vision+structure) : QA 1.30, m=10.40. A verifier.",
         "vacHash": "8bc7e30ca3fb8112",
         "vacAirac": "2026-10-01"
       }
@@ -8363,26 +8363,26 @@
       "overlay": {
         "page": 1,
         "rect": [
-          79.8,
-          133,
-          339.8,
-          367
+          50.8,
+          116.4,
+          403.3,
+          468.5
         ],
         "bounds": [
           [
-            43.31694,
-            -1.453166
+            43.322718,
+            -1.442576
           ],
           [
-            43.35594,
-            -1.393587
+            43.350607,
+            -1.40434
           ]
         ],
-        "anchor": "T3-nominal",
+        "anchor": "recette-att",
         "auto": true,
-        "mPerPt": null,
+        "mPerPt": 8.8,
         "deltaDeg": 0,
-        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
+        "note": "vague 6 19/10 — doutes vision une-par-une (symbole sur barre structurelle) : QA 2.30, m=8.80. A verifier.",
         "vacHash": "5ac1c1ecdebeca6b",
         "vacAirac": "2026-10-01"
       }
@@ -11144,72 +11144,28 @@
       "overlay": {
         "page": 1,
         "rect": [
-          79.8,
-          133,
-          339.8,
-          367
+          50.8,
+          116.2,
+          403.4,
+          483.6
         ],
         "bounds": [
           [
-            43.402726,
-            3.75239
+            43.600387,
+            4.056201
           ],
           [
-            43.817619,
-            4.387933
+            43.624163,
+            4.087593
           ]
         ],
-        "anchor": "T3-graduations-placement",
+        "anchor": "recette-att",
         "auto": true,
-        "mPerPt": 197.02,
+        "mPerPt": 7.19,
         "deltaDeg": 0,
-        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
+        "note": "vague 6 19/10 — doutes vision une-par-une (vision (bas cadre elargi 483.6)) : QA 1.46, m=7.19. A verifier.",
         "vacHash": "34b8559b264864b5",
-        "vacAirac": "2026-10-01",
-        "eraser": [
-          [
-            320.5107498453404,
-            163.59820479779563,
-            320.5,
-            163.6,
-            9.5
-          ],
-          [
-            320.5,
-            163.6,
-            322.8,
-            177.7,
-            9.5
-          ],
-          [
-            59.82999634005504,
-            346.97350133651986,
-            59.8,
-            347,
-            9.5
-          ],
-          [
-            59.8,
-            347,
-            97.8,
-            348.1,
-            9.5
-          ],
-          [
-            92.97690249697774,
-            336.87300254644487,
-            93,
-            336.9,
-            9.5
-          ],
-          [
-            93,
-            336.9,
-            69.4,
-            334.4,
-            9.5
-          ]
-        ]
+        "vacAirac": "2026-10-01"
       }
     },
     "LFNH": {
@@ -13790,26 +13746,26 @@
       "overlay": {
         "page": 1,
         "rect": [
-          68.9,
-          289,
-          368.9,
-          559
+          48.6,
+          115.6,
+          400.8,
+          373.4
         ],
         "bounds": [
           [
-            49.63474,
-            -1.496666
+            49.628673,
+            -1.517575
           ],
           [
-            49.665563,
-            -1.443862
+            49.668077,
+            -1.434673
           ]
         ],
-        "anchor": "T2-barreau",
+        "anchor": "recette-att",
         "auto": true,
-        "mPerPt": 12.69,
+        "mPerPt": 17.0,
         "deltaDeg": 0,
-        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
+        "note": "vague 6 19/10 — doutes vision une-par-une (vision panneau haut) : QA 1.99, m=17.00. A verifier.",
         "vacHash": "1fff1a0504dc4e00",
         "vacAirac": "2026-10-01"
       }
@@ -14820,26 +14776,26 @@
       "overlay": {
         "page": 1,
         "rect": [
-          0,
-          364.4,
-          199.9,
-          595.3
+          49.9,
+          110.1,
+          402.4,
+          437.1
         ],
         "bounds": [
           [
-            48.596599,
-            6.056725
+            48.59193,
+            6.044388
           ],
           [
-            48.608459,
-            6.072226
+            48.614161,
+            6.080513
           ]
         ],
-        "anchor": "T2-barreau",
+        "anchor": "recette-att",
         "auto": true,
-        "mPerPt": 5.7,
+        "mPerPt": 7.56,
         "deltaDeg": 0,
-        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
+        "note": "vague 6 19/10 — doutes vision une-par-une (vision=structurel) : QA 1.76, m=7.56. A verifier.",
         "vacHash": "796cbf46f800bbfe",
         "vacAirac": "2026-10-01"
       }
