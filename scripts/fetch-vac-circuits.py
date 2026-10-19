@@ -5,6 +5,27 @@
 #   python scripts/fetch-vac-circuits.py prepare [--icao=LFRV,LFRZ] [--all]
 #   python scripts/fetch-vac-circuits.py merge   --results=chemin.json
 #
+# CONSIGNE PILOTE (18/10, précisée « la partie basse ne doit pas être
+# positionnée ») — pour tout (re)calage de calque VAC :
+#   * TOUJOURS prendre la page « ATTERRISSAGE A VUE » (ATT) du PDF ;
+#   * point d'ancrage = le symbole géoréférencé imprimé SUR la carte : cercle
+#     + croix sur l'axe de piste (il matérialise l'ARP de l'en-tête, vérifié
+#     LFAC : ~110 m de l'ARP officiel SIA) ;
+#   * échelle = celle du PANNEAU GARDÉ : réglette graphique et/ou graduations
+#     de grille lat/lon de ce panneau (LFAC : 8,85 m/pt réglette = gravé à
+#     1,7 % près) ;
+#   * cadre bleu = la CARTE DE MANŒUVRE (la piste DANS SON CONTEXTE, avec ses
+#     abords), SANS les blocs de texte/tables latéraux, et SURTOUT PAS le
+#     grand plan rapproché de piste quand la page en contient un séparé
+#     (LFLI : carte de manœuvre 35 m/pt vs plan bas 7,1 m/pt — le plan bas
+#     ne doit JAMAIS être positionné) ;
+#   * le recadrage doit serrer AU PLUS PRÈS le CADRE NOIR dessiné autour de
+#     la zone conservée (retour pilote 18/10 soir, LFLI validé : prendre la
+#     ligne centrale du trait, bbox rentrée de l'épaisseur/2).
+#   Piège détection : le titre « ATTERRISSAGE A VUE » se décode en charabia
+#   sur ~67 PDF (polices non-MT) — ne pas identifier la page ATT par son seul
+#   titre décodé.
+#
 # PRÉPARER (prepare) — part déterministe :
 #   1. décode le texte des VAC (les polices « Gen_Helvetica » du générateur
 #      SIA n'ont pas de ToUnicode : chaque glyphe se nomme MT<n>, n = point

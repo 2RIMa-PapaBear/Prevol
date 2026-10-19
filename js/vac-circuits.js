@@ -251,6 +251,153 @@ export function mountCircuitVacButton(row, ctx) {
             border:1px solid rgba(255,255,255,.5);margin-left:4px;cursor:pointer;vertical-align:middle; }`;
     document.head.appendChild(_style);
 
+    // REPÈRES PETIT ZOOM (retour pilote 18/10 nuit) : sous le zoom 11 le calque
+    // VAC ne s'affiche pas — des pastilles bleues balisent alors les terrains
+    // « calage à vérifier » (anchor recette-att), pour les repérer en survolant
+    // la France. Disparaissent dès que le vrai calque devient visible.
+    // Même porte DEBUG_TOOLS que les autres badges de recalage (jamais prod).
+    let recetteLayer = null;
+    const _syncRecetteLayer = () => {
+        const map = ctx.getMap?.();
+        if (!map || !recetteLayer) return;
+        const show = map.getZoom() < MIN_ZOOM;
+        if (show && !map.hasLayer(recetteLayer)) recetteLayer.addTo(map);
+        if (!show && map.hasLayer(recetteLayer)) map.removeLayer(recetteLayer);
+    };
+    if (DEBUG_TOOLS) {
+        loadCircuits().then(d => {
+            const map = ctx.getMap?.();
+            const items = d?.items || {};
+            if (!map || !Object.keys(items).length) return;
+            const pins = Object.entries(items)
+                .filter(([, v]) => v?.overlay?.anchor === 'recette-att')
+                .map(([icao, v]) => {
+                    const b = v.overlay.bounds;
+                    const mid = [(b[0][0] + b[1][0]) / 2, (b[0][1] + b[1][1]) / 2];
+                    return L.marker(mid, {
+                        icon: L.divIcon({
+                            className: 'vac-circuit-lbl-pin', iconSize: [0, 0],
+                            html: `<div class="vac-circuit-label dark" style="padding:1px 2px;">` +
+                                  `<span style="background:#0284C7;color:#FFF;border-radius:4px;padding:1px 5px;">${icao}</span></div>`,
+                        }),
+                        interactive: false, keyboard: false, pane: _uiPane(map),
+                    });
+                });
+            if (!pins.length) return;
+            recetteLayer = L.layerGroup(pins);
+            map.on('zoomend', _syncRecetteLayer);
+            map.on('moveend', _syncRecetteLayer);
+            _syncRecetteLayer();
+        }).catch(() => { });
+    }
+
+    // MODE « TOUTES LES CARTES » (retour pilote 18/10 nuit) : bouton Circuit
+    // VAC actif → dès le zoom 11, les calques VAC des terrains VOISINS
+    // s'affichent aussi — chargés paresseusement (vue + marge uniquement),
+    // rendu léger (rect du dataset, blanc→transparent, couleurs globales du
+    // dataset), sans panneau d'édition. Le terrain courant garde SON rendu
+    // complet (réglages, pipette, gomme). « Masquer calés » masque aussi les
+    // voisins calés ; les voisins en recette portent le badge bleu.
+    const allSt = { layer: null, imgs: new Map(), pending: new Set(), cache: new Map() };
+
+    async function _allThumbUrl(icao, ov) {
+        const key = icao + '|' + (ov.vacHash || '') + '|' + (ov.rect || []).join(',');
+        if (allSt.cache.has(key)) return allSt.cache.get(key);
+        const [x0, y0, x1, y1] = ov.rect;
+        const scale = Math.min(5, Math.max(1, 1600 / Math.max(x1 - x0, y1 - y0)));
+        const src = await _renderVacPage(icao, ov.page || 1, scale);
+        if (!src) return null;
+        const cv = document.createElement('canvas');
+        cv.width = Math.ceil((x1 - x0) * scale);
+        cv.height = Math.ceil((y1 - y0) * scale);
+        const c2 = cv.getContext('2d');
+        c2.drawImage(src[0], x0 * scale, y0 * scale, cv.width, cv.height, 0, 0, cv.width, cv.height);
+        const im = c2.getImageData(0, 0, cv.width, cv.height);
+        const px = im.data;
+        for (let i = 0; i < px.length; i += 4) {
+            if (px[i] >= 246 && px[i + 1] >= 246 && px[i + 2] >= 246) px[i + 3] = 0;
+        }
+        c2.putImageData(im, 0, 0);
+        for (const chex of getRemoveColors()) _removeColor(c2, cv.width, cv.height, chex);
+        const url = cv.toDataURL('image/png');
+        if (allSt.cache.size > 32) allSt.cache.delete(allSt.cache.keys().next().value);
+        allSt.cache.set(key, url);
+        return url;
+    }
+
+    function _syncAllOverlays() {
+        const map = ctx.getMap?.();
+        if (!map || !st.active || !allSt.layer) return;
+        if (map.getZoom() < MIN_ZOOM) {
+            if (map.hasLayer(allSt.layer)) map.removeLayer(allSt.layer);
+            for (const [, e] of allSt.imgs) {
+                allSt.layer.removeLayer(e.img);
+                if (e.lbl) allSt.layer.removeLayer(e.lbl);
+            }
+            allSt.imgs.clear();
+            return;
+        }
+        const PANE = 'vac-circuits-img';
+        if (!map.getPane(PANE)) {
+            const pane = map.createPane(PANE);
+            pane.style.zIndex = 800;
+            pane.style.pointerEvents = 'none';
+        }
+        if (!map.hasLayer(allSt.layer)) allSt.layer.addTo(map);
+        const vb = map.getBounds().pad(0.35);
+        const hideCal = st.panel?.querySelector('.vadj-hide-cal')?.checked;
+        const cur = ctx.getIcao?.();
+        const items = _dataset?.items || {};
+        const wanted = new Set();
+        for (const [icao, v] of Object.entries(items)) {
+            const ov = v?.overlay;
+            if (!ov?.bounds || !ov?.rect) continue;
+            if (icao === cur) continue;
+            if (hideCal && ov.anchor === 'calage-pilote') continue;
+            const [[S, W], [N, E]] = ov.bounds;
+            if (E < vb.getWest() || W > vb.getEast() || S > vb.getNorth() || N < vb.getSouth()) continue;
+            wanted.add(icao);
+            if (allSt.imgs.has(icao) || allSt.pending.has(icao)) continue;
+            if (allSt.pending.size >= 2) continue;   // rendus séquentiels (pdf.js)
+            allSt.pending.add(icao);
+            _allThumbUrl(icao, ov).then(url => {
+                allSt.pending.delete(icao);
+                if (!url || !st.active) return;
+                const img = L.imageOverlay(url, ov.bounds, { pane: PANE, interactive: false, opacity: 0.9, className: 'vac-circuit-img vac-circuit-thumb' });
+                const badges = ov.anchor === 'recette-att'
+                    ? `<span class="vac-badge" style="background:#0284C7;color:#FFF;">${isFr() ? 'calage à vérifier' : 'check fit'}</span>` : '';
+                const lbl = L.marker([ov.bounds[1][0], (ov.bounds[0][1] + ov.bounds[1][1]) / 2], {
+                    icon: L.divIcon({
+                        className: 'vac-circuit-lbl-pin', iconSize: [0, 0],
+                        html: `<div class="vac-circuit-label${!document.documentElement?.classList?.contains('theme-light') ? ' dark' : ''}">` +
+                              `<span>${escapeHtmlS(icao)} · ${isFr() ? 'tracé VAC' : 'VAC trace'}</span>${badges}</div>`,
+                    }),
+                    interactive: false, keyboard: false, zIndexOffset: 400,
+                    pane: _uiPane(map),
+                });
+                allSt.layer.addLayer(img);
+                allSt.layer.addLayer(lbl);
+                allSt.imgs.set(icao, { img, lbl });
+                _syncAllOverlays();   // enchaîner la file + élaguer les lointains
+            }).catch(() => { allSt.pending.delete(icao); });
+        }
+        for (const [icao, e] of [...allSt.imgs]) {
+            if (!wanted.has(icao)) {
+                allSt.layer.removeLayer(e.img);
+                if (e.lbl) allSt.layer.removeLayer(e.lbl);
+                allSt.imgs.delete(icao);
+            }
+        }
+    }
+
+    function _disposeAllOverlays() {
+        const map = ctx.getMap?.();
+        if (map && allSt.layer && map.hasLayer(allSt.layer)) map.removeLayer(allSt.layer);
+        allSt.imgs.clear();
+        allSt.pending.clear();
+        allSt.layer = null;
+    }
+
     function _chevron(a, b, map) {
         // Angle ÉCRAN du tronçon (Web Mercator conforme — stable au zoom).
         const pa = map.latLngToLayerPoint(a), pb = map.latLngToLayerPoint(b);
@@ -327,6 +474,7 @@ export function mountCircuitVacButton(row, ctx) {
                     // l'étiquette source restent visibles partout).
                     const badges = DEBUG_TOOLS
                         ? `${ad.overlay.stale ? `<span class="vac-badge" style="background:#EF4444;color:#FFF;">${isFr() ? '⚠ VAC modifiée — recalier' : '⚠ VAC changed'}</span>` : ''}` +
+                          `${ad.overlay.anchor === 'recette-att' ? `<span class="vac-badge" style="background:#0284C7;color:#FFF;">${isFr() ? 'calage à vérifier' : 'check fit'}</span>` : ''}` +
                           `${(ad.overlay.auto === false && !_loadAdj(icao)?.bounds) ? `<span class="vac-badge">${isFr() ? 'à positionner' : 'position me'}</span>` : ''}` +
                           `${(ad.patterns || []).every(p => p.verified) ? '' : `<span class="vac-badge">${isFr() ? 'à vérifier' : 'check'}</span>`}`
                         : '';
@@ -669,17 +817,20 @@ export function mountCircuitVacButton(row, ctx) {
             const b = e.currentTarget;
             b.disabled = true;
             try {
-                const r = await fetch(bigDataUrl('data/vac-circuits.json'), { cache: 'no-store' });
-                const d = await r.json();
-                const ov = d?.items?.[st.icao]?.overlay;
-                if (!ov) { b.disabled = false; return; }
+                // Retour pilote 18/10 soir : le bouton staging (valeurs du
+                // dataset) ÉCRASAIT le calage manuel à l'écran (« rien ne se
+                // passe »). On valide désormais le calage ACTUELLEMENT AFFICHÉ
+                // (fenêtre + bornes + rotation/zoom courants).
+                const cur = st.dispRect || (st.R ? [...st.R] : null);
+                const gb = st.img?.getBounds?.();
+                if (!cur || !gb) { b.disabled = false; return; }
                 _saveAdj(st.icao, {
-                    bounds: ov.bounds,
-                    crop: ov.rect.map(v => Math.round(v * 10) / 10),
-                    rotation: ov.rotation ?? 0,
-                    zoomPct: ov.zoomPct ?? 100,
+                    bounds: _boundsArr(gb),
+                    crop: cur.map(v => Math.round(v * 10) / 10),
+                    rotation: st.rotation ?? 0,
+                    zoomPct: st._zoomPct ?? 100,
                 });
-                b.textContent = isFr() ? '✓ Validé — « sauv » le gravera' : '✓ Validated';
+                b.textContent = isFr() ? '✓ Calage enregistré' : '✓ Saved';
                 b.style.background = 'rgba(45,212,191,.35)';
                 setTimeout(() => {
                     b.textContent = isFr() ? '✓ Valider ce calage' : '✓ Validate';
@@ -1407,7 +1558,10 @@ export function mountCircuitVacButton(row, ctx) {
         st.cropH = cv.height;
         st.R = R;
         st.scale = scale;
-        for (const chex of [...getRemoveColors(), ...(_loadAdj(icao)?.colors || [])]) {
+        // couleurs retirées : globales du dataset + PIPETTES GRAVÉES du
+        // terrain (st.ovColors — retour pilote 18/10 : retirer les gris des
+        // tableaux à la teinte près, aplats préservés) + locales du terrain.
+        for (const chex of [...getRemoveColors(), ...(st.ovColors || []), ...(_loadAdj(icao)?.colors || [])]) {
             _removeColor(cctx, cv.width, cv.height, chex);
         }
         _replayEraser(cctx, R, scale, icao);
@@ -1466,6 +1620,7 @@ export function mountCircuitVacButton(row, ctx) {
             if (x1 - x0 < 10 || y1 - y0 < 10) return false;
             st.ovPage = ov.page;
             st.ovEraser = Array.isArray(ov.eraser) ? ov.eraser : [];
+            st.ovColors = Array.isArray(ov.colors) ? ov.colors : [];
             const adj = _loadAdj(icao) || {};
             // fenêtre mémorisée éventuelle — le rendu couvre SON UNION avec
             // le recadrage du dataset (le cadre peut avoir été ÉLARGI).
@@ -1571,6 +1726,11 @@ export function mountCircuitVacButton(row, ctx) {
         if (ll) map.setView([ll.lat, ll.lon], 13, { animate: true });
         map.on('zoomend', _applyVisibility);
         map.on('zoomend', _applyRotation);   // pivot centre réaffirmé après zoom (Leaflet déplace transform-origin)
+        // « toutes les cartes » : les voisins visibles dès z≥11
+        if (!allSt.layer) allSt.layer = L.layerGroup();
+        map.on('moveend', _syncAllOverlays);
+        map.on('zoomend', _syncAllOverlays);
+        _syncAllOverlays();
         _draw(icao);
     }
 
@@ -1585,8 +1745,11 @@ export function mountCircuitVacButton(row, ctx) {
         const map = ctx.getMap?.();
         if (map) {
             map.off('zoomend', _applyVisibility);
+            map.off('moveend', _syncAllOverlays);
+            map.off('zoomend', _syncAllOverlays);
             if (st.layer) map.removeLayer(st.layer);
         }
+        _disposeAllOverlays();
     }
 
     btn.addEventListener('click', () => { st.active ? _deactivate() : _activate(); });
