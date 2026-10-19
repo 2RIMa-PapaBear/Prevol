@@ -257,6 +257,7 @@ export function mountCircuitVacButton(row, ctx) {
     // la France. Disparaissent dès que le vrai calque devient visible.
     // Même porte DEBUG_TOOLS que les autres badges de recalage (jamais prod).
     let recetteLayer = null;
+    const recettePins = new Map();   // icao -> pastille (retrait immediat a la validation)
     const _syncRecetteLayer = () => {
         const map = ctx.getMap?.();
         if (!map || !recetteLayer) return;
@@ -270,11 +271,11 @@ export function mountCircuitVacButton(row, ctx) {
             const items = d?.items || {};
             if (!map || !Object.keys(items).length) return;
             const pins = Object.entries(items)
-                .filter(([, v]) => v?.overlay?.anchor === 'recette-att')
+                .filter(([icao, v]) => v?.overlay?.anchor === 'recette-att' && !_loadAdj(icao)?.validated)
                 .map(([icao, v]) => {
                     const b = v.overlay.bounds;
                     const mid = [(b[0][0] + b[1][0]) / 2, (b[0][1] + b[1][1]) / 2];
-                    return L.marker(mid, {
+                    const mk = L.marker(mid, {
                         icon: L.divIcon({
                             className: 'vac-circuit-lbl-pin', iconSize: [0, 0],
                             html: `<div class="vac-circuit-label dark" style="padding:1px 2px;">` +
@@ -282,6 +283,8 @@ export function mountCircuitVacButton(row, ctx) {
                         }),
                         interactive: false, keyboard: false, pane: _uiPane(map),
                     });
+                    recettePins.set(icao, mk);
+                    return mk;
                 });
             if (!pins.length) return;
             recetteLayer = L.layerGroup(pins);
@@ -364,7 +367,7 @@ export function mountCircuitVacButton(row, ctx) {
                 allSt.pending.delete(icao);
                 if (!url || !st.active) return;
                 const img = L.imageOverlay(url, ov.bounds, { pane: PANE, interactive: false, opacity: 0.9, className: 'vac-circuit-img vac-circuit-thumb' });
-                const badges = ov.anchor === 'recette-att'
+                const badges = ov.anchor === 'recette-att' && !_loadAdj(icao)?.validated
                     ? `<span class="vac-badge" style="background:#0284C7;color:#FFF;">${isFr() ? 'calage à vérifier' : 'check fit'}</span>` : '';
                 const lbl = L.marker([ov.bounds[1][0], (ov.bounds[0][1] + ov.bounds[1][1]) / 2], {
                     icon: L.divIcon({
@@ -474,7 +477,7 @@ export function mountCircuitVacButton(row, ctx) {
                     // l'étiquette source restent visibles partout).
                     const badges = DEBUG_TOOLS
                         ? `${ad.overlay.stale ? `<span class="vac-badge" style="background:#EF4444;color:#FFF;">${isFr() ? '⚠ VAC modifiée — recalier' : '⚠ VAC changed'}</span>` : ''}` +
-                          `${ad.overlay.anchor === 'recette-att' ? `<span class="vac-badge" style="background:#0284C7;color:#FFF;">${isFr() ? 'calage à vérifier' : 'check fit'}</span>` : ''}` +
+                          `${(ad.overlay.anchor === 'recette-att' && !_loadAdj(icao)?.validated) ? `<span class="vac-badge" style="background:#0284C7;color:#FFF;">${isFr() ? 'calage à vérifier' : 'check fit'}</span>` : ''}` +
                           `${(ad.overlay.auto === false && !_loadAdj(icao)?.bounds) ? `<span class="vac-badge">${isFr() ? 'à positionner' : 'position me'}</span>` : ''}` +
                           `${(ad.patterns || []).every(p => p.verified) ? '' : `<span class="vac-badge">${isFr() ? 'à vérifier' : 'check'}</span>`}`
                         : '';
@@ -829,8 +832,16 @@ export function mountCircuitVacButton(row, ctx) {
                     crop: cur.map(v => Math.round(v * 10) / 10),
                     rotation: st.rotation ?? 0,
                     zoomPct: st._zoomPct ?? 100,
+                    validated: true,   // le badge/pastille s'efface AVANT le gravage dataset
                 });
                 b.textContent = isFr() ? '✓ Calage enregistré' : '✓ Saved';
+                // pastille petit zoom : retrait IMMEDIAT (le calque n'est
+                // reconstruit qu'au chargement de la page)
+                const pin = recettePins.get(st.icao);
+                if (pin && recetteLayer) {
+                    recetteLayer.removeLayer(pin);
+                    recettePins.delete(st.icao);
+                }
                 b.style.background = 'rgba(45,212,191,.35)';
                 setTimeout(() => {
                     b.textContent = isFr() ? '✓ Valider ce calage' : '✓ Validate';

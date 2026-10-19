@@ -198,21 +198,23 @@
         ],
         "bounds": [
           [
-            49.423838,
-            2.78393
+            49.420517004587815,
+            2.776952175459427
           ],
           [
-            49.44695,
-            2.819374
+            49.45183376458774,
+            2.8249787954594225
           ]
         ],
-        "anchor": "recette-att",
+        "anchor": "calage-pilote",
         "auto": true,
         "mPerPt": 7.29,
         "deltaDeg": 0,
-        "note": "vague 4 19/10 (retour LFRO : cadre BAS rejete) — panneau valide CARTE DE MANOEUVRE : piste alignee 35% du cadre, echelle 7.29 m/pt, QA 2.30 (marge 2.30).",
+        "note": "VALIDE pilote 19/10 (bouton Valider — graves tel quel, curseur 135.5%).",
         "vacHash": "8cbd73038ab4be90",
-        "vacAirac": "2026-10-01"
+        "vacAirac": "2026-10-01",
+        "rotation": 0,
+        "zoomPct": 135.5
       }
     },
     "LFAE": {
@@ -653,13 +655,15 @@
             3.055893
           ]
         ],
-        "anchor": "recette-att",
+        "anchor": "calage-pilote",
         "auto": true,
         "mPerPt": 10.79,
         "deltaDeg": 0,
-        "note": "vague 4 19/10 (retour LFRO : cadre BAS rejete) — panneau valide CARTE DE MANOEUVRE : piste alignee 36% du cadre, echelle 10.79 m/pt, QA 2.30 (marge 2.30).",
+        "note": "VALIDE pilote 19/10 (bouton Valider — graves tel quel).",
         "vacHash": "7cd7209e1454421d",
-        "vacAirac": "2026-10-01"
+        "vacAirac": "2026-10-01",
+        "rotation": 0,
+        "zoomPct": 100
       }
     },
     "LFAI": {
@@ -728,28 +732,30 @@
       "overlay": {
         "page": 1,
         "rect": [
-          51.0,
-          275.0,
+          51,
+          275,
           403.6,
           563.2
         ],
         "bounds": [
           [
-            51.031679,
-            2.532657
+            51.03064545616942,
+            2.530420095047076
           ],
           [
-            51.048907,
-            2.566088
+            51.05028537616942,
+            2.568531435047072
           ]
         ],
-        "anchor": "recette-att",
+        "anchor": "calage-pilote",
         "auto": true,
         "mPerPt": 6.65,
         "deltaDeg": 0,
-        "note": "vague 4 19/10 (retour LFRO : cadre BAS rejete) — panneau valide CARTE DE MANOEUVRE : piste alignee 27% du cadre, echelle 6.65 m/pt, QA 1.72 (marge 1.72).",
+        "note": "VALIDE pilote 19/10 (bouton Valider — graves tel quel, curseur 114%).",
         "vacHash": "7273994d4a5f3cb3",
-        "vacAirac": "2026-10-01"
+        "vacAirac": "2026-10-01",
+        "rotation": 0,
+        "zoomPct": 114
       }
     },
     "LFAL": {
@@ -915,21 +921,23 @@
         ],
         "bounds": [
           [
-            49.658653,
-            2.548474
+            49.657786140021614,
+            2.546997847316392
           ],
           [
-            49.68671,
-            2.59175
+            49.68584314002162,
+            2.5902738473163924
           ]
         ],
-        "anchor": "recette-att",
+        "anchor": "calage-pilote",
         "auto": true,
         "mPerPt": 8.86,
         "deltaDeg": 0,
-        "note": "vague 4 19/10 (retour LFRO : cadre BAS rejete) — panneau valide CARTE DE MANOEUVRE : piste alignee 24% du cadre, echelle 8.86 m/pt, QA 1.44 (marge 1.44).",
+        "note": "VALIDE pilote 19/10 (bouton Valider — graves tel quel).",
         "vacHash": "cc6186a04aa151d5",
-        "vacAirac": "2026-10-01"
+        "vacAirac": "2026-10-01",
+        "rotation": 0,
+        "zoomPct": 100
       }
     },
     "LFAS": {
@@ -1450,21 +1458,23 @@
         ],
         "bounds": [
           [
-            45.885968,
-            0.891508
+            45.87538492346381,
+            0.8741028808913617
           ],
           [
-            45.918134,
-            0.943625
+            45.92797633346369,
+            0.9593141758913607
           ]
         ],
-        "anchor": "recette-att",
+        "anchor": "calage-pilote",
         "auto": true,
         "mPerPt": 11.47,
         "deltaDeg": 0,
-        "note": "vague 4 19/10 (retour LFRO : cadre BAS rejete) — panneau valide CARTE DE MANOEUVRE : piste alignee 14% du cadre, echelle 11.47 m/pt, QA 1.87 (marge 1.87).",
+        "note": "VALIDE pilote 19/10 (bouton Valider — graves tel quel, curseur 163.5%).",
         "vacHash": "5b62a8a6c3b982aa",
-        "vacAirac": "2026-10-01"
+        "vacAirac": "2026-10-01",
+        "rotation": 0,
+        "zoomPct": 163.5
       }
     },
     "LFBK": {
@@ -1671,28 +1681,30 @@
       "overlay": {
         "page": 2,
         "rect": [
-          15.1,
-          44.9,
-          367.8,
-          561.1
+          18.1,
+          46.8,
+          365.1,
+          321.5
         ],
         "bounds": [
           [
-            44.348166,
-            -1.143145
+            44.33989892510732,
+            -1.168875396415987
           ],
           [
-            44.373251,
-            -1.11926
+            44.38595931778119,
+            -1.0878224628319306
           ]
         ],
-        "anchor": "recette-att",
+        "anchor": "calage-pilote",
         "auto": true,
         "mPerPt": 5.4,
         "deltaDeg": 0,
-        "note": "vague 4 19/10 (retour LFRO : cadre BAS rejete) — panneau valide CARTE DE MANOEUVRE : piste alignee 42% du cadre, echelle 5.40 m/pt, QA 2.30 (marge 0.71).",
+        "note": "VALIDE pilote 19/10 (bouton Valider — graves tel quel, curseur 345%).",
         "vacHash": "2e4430d9d18c50a3",
-        "vacAirac": "2026-10-01"
+        "vacAirac": "2026-10-01",
+        "rotation": 0,
+        "zoomPct": 345
       }
     },
     "LFBT": {
@@ -1811,26 +1823,27 @@
           14.4,
           45.9,
           367.6,
-          440.8
+          321.1
         ],
         "bounds": [
           [
-            43.686303,
-            -1.081952
+            43.64883080272099,
+            -1.123467202500234
           ],
           [
-            43.709477,
-            -1.053401
+            43.71020552695702,
+            -1.0149734025002386
           ]
         ],
-        "anchor": "recette-att",
+        "anchor": "calage-pilote",
         "auto": true,
         "mPerPt": 6.52,
         "deltaDeg": 0,
-        "note": "vague 4 19/10 (retour LFRO : cadre BAS rejete) — panneau valide CARTE DE MANOEUVRE : piste alignee 35% du cadre, echelle 6.52 m/pt, QA 2.01 (marge 2.01).",
+        "note": "VALIDE pilote 19/10 (bouton Valider — graves tel quel, rot 0.95°, curseur 380%).",
         "vacHash": "4a125b4dec672e36",
         "vacAirac": "2026-10-01",
-        "rotation": 0.95
+        "rotation": 0.95,
+        "zoomPct": 380
       }
     },
     "LFBZ": {
@@ -3372,21 +3385,23 @@
         ],
         "bounds": [
           [
-            44.671875,
-            -0.642353
+            44.641243864829946,
+            -0.6929803534068854
           ],
           [
-            44.725679,
-            -0.550501
+            44.75557736482985,
+            -0.49779485340688534
           ]
         ],
-        "anchor": "recette-att",
+        "anchor": "calage-pilote",
         "auto": true,
         "mPerPt": 20.66,
         "deltaDeg": 0,
-        "note": "vague 4 19/10 (retour LFRO : cadre BAS rejete) — panneau valide CARTE DE MANOEUVRE : piste alignee 11% du cadre, echelle 20.66 m/pt, QA 2.30 (marge 2.30).",
+        "note": "VALIDE pilote 19/10 (bouton Valider — graves tel quel, curseur 212.5%).",
         "vacHash": "e3bb2269c99f397d",
-        "vacAirac": "2026-10-01"
+        "vacAirac": "2026-10-01",
+        "rotation": 0,
+        "zoomPct": 212.5
       }
     },
     "LFCT": {
@@ -3798,22 +3813,23 @@
         ],
         "bounds": [
           [
-            44.83848,
-            0.156632
+            44.83795354714423,
+            0.15586237543391154
           ],
           [
-            44.865404,
-            0.194255
+            44.86595450714422,
+            0.19499029543391147
           ]
         ],
-        "anchor": "recette-att",
+        "anchor": "calage-pilote",
         "auto": true,
         "mPerPt": 8.44,
         "deltaDeg": 0,
-        "note": "vague 4 19/10 (retour LFRO : cadre BAS rejete) — panneau valide CARTE DE MANOEUVRE : piste alignee 40% du cadre, echelle 8.44 m/pt, QA 2.01 (marge 2.01).",
+        "note": "VALIDE pilote 19/10 (bouton Valider — graves tel quel, rot -0.20°, curseur 104%).",
         "vacHash": "d986b9d52f190567",
         "vacAirac": "2026-10-01",
-        "rotation": -0.2
+        "rotation": -0.2,
+        "zoomPct": 104
       }
     },
     "LFDG": {
@@ -4088,13 +4104,15 @@
             0.121753
           ]
         ],
-        "anchor": "recette-att",
+        "anchor": "calage-pilote",
         "auto": true,
         "mPerPt": 8.95,
         "deltaDeg": 0,
-        "note": "vague 4 19/10 (retour LFRO : cadre BAS rejete) — panneau valide CARTE DE MANOEUVRE : piste alignee 25% du cadre, echelle 8.95 m/pt, QA 2.30 (marge 2.30).",
+        "note": "VALIDE pilote 19/10 (bouton Valider — graves tel quel).",
         "vacHash": "2c140b5353817e1f",
-        "vacAirac": "2026-10-01"
+        "vacAirac": "2026-10-01",
+        "rotation": 0,
+        "zoomPct": 100
       }
     },
     "LFDM": {
@@ -4311,13 +4329,15 @@
             -0.03736
           ]
         ],
-        "anchor": "recette-att",
+        "anchor": "calage-pilote",
         "auto": true,
         "mPerPt": 8.92,
         "deltaDeg": 0,
-        "note": "vague 4 19/10 (retour LFRO : cadre BAS rejete) — panneau valide CARTE DE MANOEUVRE : piste alignee 31% du cadre, echelle 8.92 m/pt, QA 1.10 (marge 1.10).",
+        "note": "VALIDE pilote 19/10 (bouton Valider — graves tel quel).",
         "vacHash": "c7020c6a0850b7f1",
-        "vacAirac": "2026-10-01"
+        "vacAirac": "2026-10-01",
+        "rotation": 0,
+        "zoomPct": 100
       }
     },
     "LFDS": {
@@ -4871,22 +4891,23 @@
         ],
         "bounds": [
           [
-            45.182749,
-            -0.90359
+            45.18220538388595,
+            -0.9047178560799235
           ],
           [
-            45.210859,
-            -0.863801
+            45.21186143388601,
+            -0.8627404610799231
           ]
         ],
-        "anchor": "recette-att",
+        "anchor": "calage-pilote",
         "auto": true,
         "mPerPt": 8.87,
         "deltaDeg": 0,
-        "note": "vague 4 19/10 (retour LFRO : cadre BAS rejete) — panneau valide CARTE DE MANOEUVRE : piste alignee 29% du cadre, echelle 8.87 m/pt, QA 1.72 (marge 1.72).",
+        "note": "VALIDE pilote 19/10 (bouton Valider — graves tel quel, rot -0.55°, curseur 105.5%).",
         "vacHash": "02f252d9eb92a786",
         "vacAirac": "2026-10-01",
-        "rotation": -0.55
+        "rotation": -0.55,
+        "zoomPct": 105.5
       }
     },
     "LFDV": {
@@ -4910,13 +4931,15 @@
             0.208116
           ]
         ],
-        "anchor": "recette-att",
+        "anchor": "calage-pilote",
         "auto": true,
         "mPerPt": 8.9,
         "deltaDeg": 0,
-        "note": "vague 4 19/10 (retour LFRO : cadre BAS rejete) — panneau valide CARTE DE MANOEUVRE : piste alignee 33% du cadre, echelle 8.90 m/pt, QA 1.53 (marge 1.53).",
+        "note": "VALIDE pilote 19/10 (bouton Valider — graves tel quel).",
         "vacHash": "3a902bdab4f6b733",
-        "vacAirac": "2026-10-01"
+        "vacAirac": "2026-10-01",
+        "rotation": 0,
+        "zoomPct": 100
       }
     },
     "LFDW": {
@@ -5009,21 +5032,23 @@
         ],
         "bounds": [
           [
-            44.862927,
-            -0.498457
+            44.86205096514591,
+            -0.5008256577333139
           ],
           [
-            44.891086,
-            -0.460539
+            44.8902099651459,
+            -0.4629076577333137
           ]
         ],
-        "anchor": "recette-att",
+        "anchor": "calage-pilote",
         "auto": true,
         "mPerPt": 8.87,
         "deltaDeg": 0,
-        "note": "vague 4 19/10 (retour LFRO : cadre BAS rejete) — panneau valide CARTE DE MANOEUVRE : piste alignee 23% du cadre, echelle 8.87 m/pt, QA 1.00 (marge 1.00).",
+        "note": "VALIDE pilote 19/10 (bouton Valider — graves tel quel).",
         "vacHash": "5272c037c2b3533f",
-        "vacAirac": "2026-10-01"
+        "vacAirac": "2026-10-01",
+        "rotation": 0,
+        "zoomPct": 100
       }
     },
     "LFEA": {
@@ -5245,13 +5270,15 @@
             2.413186
           ]
         ],
-        "anchor": "recette-att",
+        "anchor": "calage-pilote",
         "auto": true,
         "mPerPt": 8.94,
         "deltaDeg": 0,
-        "note": "vague 4 19/10 (retour LFRO : cadre BAS rejete) — panneau valide CARTE DE MANOEUVRE : piste alignee 32% du cadre, echelle 8.94 m/pt, QA 2.30 (marge 2.30).",
+        "note": "VALIDE pilote 19/10 (bouton Valider — graves tel quel).",
         "vacHash": "7b4c82435963bd6e",
-        "vacAirac": "2026-10-01"
+        "vacAirac": "2026-10-01",
+        "rotation": 0,
+        "zoomPct": 100
       }
     },
     "LFEI": {
@@ -6082,27 +6109,29 @@
         "page": 1,
         "rect": [
           46.4,
-          117.0,
+          117,
           399.1,
           469.6
         ],
         "bounds": [
           [
-            48.372458,
-            5.122631
+            48.37245795564107,
+            5.1224765712921
           ],
           [
-            48.400552,
-            5.164813
+            48.40055195564105,
+            5.1646585712921
           ]
         ],
-        "anchor": "recette-att",
+        "anchor": "calage-pilote",
         "auto": true,
         "mPerPt": 8.86,
         "deltaDeg": 0,
-        "note": "vague 4 19/10 (retour LFRO : cadre BAS rejete) — panneau valide CARTE DE MANOEUVRE : piste alignee 21% du cadre, echelle 8.86 m/pt, QA 2.30 (marge 2.30).",
+        "note": "VALIDE pilote 19/10 (bouton Valider — graves tel quel).",
         "vacHash": "9000ddc9dc6a55fb",
-        "vacAirac": "2026-10-01"
+        "vacAirac": "2026-10-01",
+        "rotation": 0,
+        "zoomPct": 100
       }
     },
     "LFFK": {
@@ -6118,21 +6147,23 @@
         ],
         "bounds": [
           [
-            46.426814,
-            -0.810526
+            46.4268493493933,
+            -0.8109379888762943
           ],
           [
-            46.454101,
-            -0.771088
+            46.4541363493933,
+            -0.7714999888762945
           ]
         ],
-        "anchor": "recette-att",
+        "anchor": "calage-pilote",
         "auto": true,
         "mPerPt": 8.6,
         "deltaDeg": 0,
-        "note": "vague 4 19/10 (retour LFRO : cadre BAS rejete) — panneau valide CARTE DE MANOEUVRE : piste alignee 32% du cadre, echelle 8.60 m/pt, QA 2.30 (marge 2.30).",
+        "note": "VALIDE pilote 19/10 (bouton Valider — graves tel quel).",
         "vacHash": "ffb460bb31e4c725",
-        "vacAirac": "2026-10-01"
+        "vacAirac": "2026-10-01",
+        "rotation": 0,
+        "zoomPct": 100
       }
     },
     "LFFL": {
@@ -6171,28 +6202,30 @@
       "overlay": {
         "page": 1,
         "rect": [
-          51.0,
+          51,
           112.8,
           403.4,
           465.4
         ],
         "bounds": [
           [
-            48.41282,
-            4.456699
+            48.41112287649737,
+            4.453328285848666
           ],
           [
-            48.446875,
-            4.507832
+            48.4487536514974,
+            4.5098302508486485
           ]
         ],
-        "anchor": "recette-att",
+        "anchor": "calage-pilote",
         "auto": true,
         "mPerPt": 10.74,
         "deltaDeg": 0,
-        "note": "vague 4 19/10 (retour LFRO : cadre BAS rejete) — panneau valide CARTE DE MANOEUVRE : piste alignee 34% du cadre, echelle 10.74 m/pt, QA 2.30 (marge 2.30).",
+        "note": "VALIDE pilote 19/10 (bouton Valider — graves tel quel, curseur 110.5%).",
         "vacHash": "0baf01fcb33b6485",
-        "vacAirac": "2026-10-01"
+        "vacAirac": "2026-10-01",
+        "rotation": 0,
+        "zoomPct": 110.5
       }
     },
     "LFFO": {
@@ -6204,11 +6237,11 @@
           50.4,
           109.6,
           402.9,
-          486.6
+          375.4
         ],
         "bounds": [
           [
-            46.848139,
+            46.87168376373273,
             -2.149233
           ],
           [
@@ -6216,11 +6249,11 @@
             -2.040428
           ]
         ],
-        "anchor": "recette-att",
+        "anchor": "calage-pilote",
         "auto": true,
         "mPerPt": 23.53,
         "deltaDeg": 0,
-        "note": "vague 4 19/10 (retour LFRO : cadre BAS rejete) — panneau valide CARTE DE MANOEUVRE : piste alignee 8% du cadre, echelle 23.53 m/pt, QA 2.30 (marge 1.44).",
+        "note": "VALIDE pilote 19/10 (bouton Valider — graves tel quel).",
         "vacHash": "790ef4560dc345ce",
         "vacAirac": "2026-10-01",
         "colors": [
@@ -6228,7 +6261,9 @@
           "#2fc6f4",
           "#e5f8fe",
           "#73d9f8"
-        ]
+        ],
+        "rotation": 0,
+        "zoomPct": 100
       }
     },
     "LFFP": {
@@ -6270,11 +6305,11 @@
           15.2,
           45.1,
           367.8,
-          497.8
+          378.7
         ],
         "bounds": [
           [
-            48.440296,
+            48.45965822178096,
             2.296674
           ],
           [
@@ -6282,13 +6317,15 @@
             2.38292
           ]
         ],
-        "anchor": "recette-att",
+        "anchor": "calage-pilote",
         "auto": true,
         "mPerPt": 18.08,
         "deltaDeg": 0,
-        "note": "vague 4 19/10 (retour LFRO : cadre BAS rejete) — panneau valide CARTE DE MANOEUVRE : piste alignee 16% du cadre, echelle 18.08 m/pt, QA 2.30 (marge 0.31).",
+        "note": "VALIDE pilote 19/10 (bouton Valider — graves tel quel).",
         "vacHash": "5dcd8ac8f36f8986",
-        "vacAirac": "2026-10-01"
+        "vacAirac": "2026-10-01",
+        "rotation": 0,
+        "zoomPct": 100
       }
     },
     "LFFR": {
@@ -6364,21 +6401,23 @@
         ],
         "bounds": [
           [
-            46.858127,
-            2.355537
+            46.85721156761152,
+            2.353957983029064
           ],
           [
-            46.886602,
-            2.396965
+            46.885686567611536,
+            2.3953859830290636
           ]
         ],
-        "anchor": "recette-att",
+        "anchor": "calage-pilote",
         "auto": true,
         "mPerPt": 8.96,
         "deltaDeg": 0,
-        "note": "vague 4 19/10 (retour LFRO : cadre BAS rejete) — panneau valide CARTE DE MANOEUVRE : piste alignee 25% du cadre, echelle 8.96 m/pt, QA 1.17 (marge 1.17).",
+        "note": "VALIDE pilote 19/10 (bouton Valider — graves tel quel).",
         "vacHash": "db8df0626cc78169",
-        "vacAirac": "2026-10-01"
+        "vacAirac": "2026-10-01",
+        "rotation": 0,
+        "zoomPct": 100
       }
     },
     "LFFV": {
@@ -6695,25 +6734,27 @@
           50.8,
           109.1,
           403.2,
-          504.0
+          504
         ],
         "bounds": [
           [
-            48.540731,
-            7.766157
+            48.53652896829609,
+            7.762131649071828
           ],
           [
-            48.566087,
-            7.800234
+            48.57037922829608,
+            7.807624444071828
           ]
         ],
-        "anchor": "recette-att",
+        "anchor": "calage-pilote",
         "auto": true,
         "mPerPt": 7.14,
         "deltaDeg": 0,
-        "note": "vague 4 19/10 (retour LFRO : cadre BAS rejete) — panneau valide CARTE DE MANOEUVRE : piste alignee 33% du cadre, echelle 7.14 m/pt, QA 2.10 (marge 2.10).",
+        "note": "VALIDE pilote 19/10 (bouton Valider — graves tel quel, curseur 133.5%).",
         "vacHash": "d790a23a62e95dd5",
-        "vacAirac": "2026-10-01"
+        "vacAirac": "2026-10-01",
+        "rotation": 0,
+        "zoomPct": 133.5
       }
     },
     "LFGE": {
@@ -6935,11 +6976,11 @@
           50.8,
           116.5,
           403.3,
-          561.8
+          462.1
         ],
         "bounds": [
           [
-            46.649795,
+            46.66120755870931,
             5.43843
           ],
           [
@@ -6947,13 +6988,15 @@
             5.49706
           ]
         ],
-        "anchor": "recette-att",
+        "anchor": "calage-pilote",
         "auto": true,
         "mPerPt": 12.73,
         "deltaDeg": 0,
-        "note": "vague 4 19/10 (retour LFRO : cadre BAS rejete) — panneau valide CARTE DE MANOEUVRE : piste alignee 25% du cadre, echelle 12.73 m/pt, QA 2.30 (marge 0.58).",
+        "note": "VALIDE pilote 19/10 (bouton Valider — graves tel quel).",
         "vacHash": "a0deb6d0ade410a3",
-        "vacAirac": "2026-10-01"
+        "vacAirac": "2026-10-01",
+        "rotation": 0,
+        "zoomPct": 100
       }
     },
     "LFGM": {
@@ -7023,7 +7066,7 @@
         "page": 1,
         "rect": [
           50.7,
-          112.0,
+          112,
           403.2,
           464.8
         ],
@@ -7037,13 +7080,15 @@
             3.273452
           ]
         ],
-        "anchor": "recette-att",
+        "anchor": "calage-pilote",
         "auto": true,
         "mPerPt": 16.02,
         "deltaDeg": 0,
-        "note": "vague 4 19/10 (retour LFRO : cadre BAS rejete) — panneau valide CARTE DE MANOEUVRE : piste alignee 17% du cadre, echelle 16.02 m/pt, QA 2.30 (marge 2.30).",
+        "note": "VALIDE pilote 19/10 (bouton Valider — graves tel quel).",
         "vacHash": "c4bab8a9c50131c5",
-        "vacAirac": "2026-10-01"
+        "vacAirac": "2026-10-01",
+        "rotation": 0,
+        "zoomPct": 100
       }
     },
     "LFGP": {
@@ -7905,21 +7950,23 @@
         ],
         "bounds": [
           [
-            46.178877,
-            5.272005
+            46.1713548287563,
+            5.266455446353159
           ],
           [
-            46.216986,
-            5.32686
+            46.220324893756434,
+            5.336944121353135
           ]
         ],
-        "anchor": "recette-att",
+        "anchor": "calage-pilote",
         "auto": true,
         "mPerPt": 12.01,
         "deltaDeg": 0,
-        "note": "vague 4 19/10 (retour LFRO : cadre BAS rejete) — panneau valide CARTE DE MANOEUVRE : piste alignee 27% du cadre, echelle 12.01 m/pt, QA 2.30 (marge 1.65).",
+        "note": "VALIDE pilote 19/10 (bouton Valider — graves tel quel, curseur 128.5%).",
         "vacHash": "2857d6f704f587db",
-        "vacAirac": "2026-10-01"
+        "vacAirac": "2026-10-01",
+        "rotation": 0,
+        "zoomPct": 128.5
       }
     },
     "LFHT": {
@@ -8626,13 +8673,15 @@
             -0.476776
           ]
         ],
-        "anchor": "recette-att",
+        "anchor": "calage-pilote",
         "auto": true,
         "mPerPt": 19.51,
         "deltaDeg": 0,
-        "note": "vague 4 19/10 (retour LFRO : cadre BAS rejete) — panneau valide CARTE DE MANOEUVRE : piste alignee 12% du cadre, echelle 19.51 m/pt, QA 2.30 (marge 1.68).",
+        "note": "VALIDE pilote 19/10 (bouton Valider — graves tel quel).",
         "vacHash": "404c53afab394634",
-        "vacAirac": "2026-10-01"
+        "vacAirac": "2026-10-01",
+        "rotation": 0,
+        "zoomPct": 100
       }
     },
     "LFJA": {
@@ -8955,13 +9004,15 @@
             -1.05633
           ]
         ],
-        "anchor": "recette-att",
+        "anchor": "calage-pilote",
         "auto": true,
         "mPerPt": 8.85,
         "deltaDeg": 0,
-        "note": "vague 4 19/10 (retour LFRO : cadre BAS rejete) — panneau valide CARTE DE MANOEUVRE : piste alignee 25% du cadre, echelle 8.85 m/pt, QA 2.30 (marge 2.30).",
+        "note": "VALIDE pilote 19/10 (bouton Valider — graves tel quel).",
         "vacHash": "5c0d2bdbb893fca8",
-        "vacAirac": "2026-10-01"
+        "vacAirac": "2026-10-01",
+        "rotation": 0,
+        "zoomPct": 100
       }
     },
     "LFJL": {
@@ -12193,13 +12244,15 @@
             -1.483336
           ]
         ],
-        "anchor": "recette-att",
+        "anchor": "calage-pilote",
         "auto": true,
         "mPerPt": 9.11,
         "deltaDeg": 0,
-        "note": "vague 4 19/10 (retour LFRO : cadre BAS rejete) — panneau valide CARTE DE MANOEUVRE : piste alignee 39% du cadre, echelle 9.11 m/pt, QA 2.30 (marge 2.30).",
+        "note": "VALIDE pilote 19/10 (bouton Valider — graves tel quel).",
         "vacHash": "51dd8a62bf2d0ad6",
-        "vacAirac": "2026-10-01"
+        "vacAirac": "2026-10-01",
+        "rotation": 0,
+        "zoomPct": 100
       }
     },
     "LFON": {
@@ -12241,25 +12294,27 @@
           49.7,
           113.8,
           402.4,
-          485.8
+          391.3
         ],
         "bounds": [
           [
-            46.459629,
-            -1.741693
+            46.4621837834751,
+            -1.7477762744715954
           ],
           [
-            46.483724,
-            -1.708635
+            46.48627133147095,
+            -1.703478554471597
           ]
         ],
-        "anchor": "recette-att",
+        "anchor": "calage-pilote",
         "auto": true,
         "mPerPt": 7.2,
         "deltaDeg": 0,
-        "note": "vague 4 19/10 (retour LFRO : cadre BAS rejete) — panneau valide CARTE DE MANOEUVRE : piste alignee 28% du cadre, echelle 7.20 m/pt, QA 2.30 (marge 1.65).",
+        "note": "VALIDE pilote 19/10 (bouton Valider — graves tel quel, curseur 134%).",
         "vacHash": "ed57951b805534b5",
-        "vacAirac": "2026-10-01"
+        "vacAirac": "2026-10-01",
+        "rotation": 0,
+        "zoomPct": 134
       }
     },
     "LFOP": {
@@ -12495,13 +12550,15 @@
             -0.698279
           ]
         ],
-        "anchor": "recette-att",
+        "anchor": "calage-pilote",
         "auto": true,
         "mPerPt": 27.99,
         "deltaDeg": 0,
-        "note": "vague 4 19/10 (retour LFRO : cadre BAS rejete) — panneau valide CARTE DE MANOEUVRE : piste alignee 18% du cadre, echelle 27.99 m/pt, QA 2.30 (marge 2.30).",
+        "note": "VALIDE pilote 19/10 (bouton Valider — graves tel quel).",
         "vacHash": "f3ffe54e90852b32",
-        "vacAirac": "2026-10-01"
+        "vacAirac": "2026-10-01",
+        "rotation": 0,
+        "zoomPct": 100
       }
     },
     "LFOW": {
@@ -12901,25 +12958,27 @@
           13.4,
           40.6,
           366.1,
-          485.1
+          371.8
         ],
         "bounds": [
           [
-            48.894063,
-            2.596348
+            48.87481346301551,
+            2.580858888758986
           ],
           [
-            48.913129,
-            2.619289
+            48.910757766650846,
+            2.6388996187590075
           ]
         ],
-        "anchor": "recette-att",
+        "anchor": "calage-pilote",
         "auto": true,
         "mPerPt": 4.77,
         "deltaDeg": 0,
-        "note": "vague 4 19/10 (retour LFRO : cadre BAS rejete) — panneau valide CARTE DE MANOEUVRE : piste alignee 36% du cadre, echelle 4.77 m/pt, QA 2.28 (marge 2.28).",
+        "note": "VALIDE pilote 19/10 (bouton Valider — graves tel quel, curseur 253%).",
         "vacHash": "4d810d7e320ab991",
-        "vacAirac": "2026-10-01"
+        "vacAirac": "2026-10-01",
+        "rotation": 0,
+        "zoomPct": 253
       }
     },
     "LFPK": {
@@ -12935,21 +12994,23 @@
         ],
         "bounds": [
           [
-            48.813763,
-            2.964427
+            48.81332239392515,
+            2.9630200522050205
           ],
           [
-            48.876108,
-            3.0578
+            48.87722601892517,
+            3.05872737720502
           ]
         ],
-        "anchor": "recette-att",
+        "anchor": "calage-pilote",
         "auto": true,
         "mPerPt": 19.41,
         "deltaDeg": 0,
-        "note": "vague 4 19/10 (retour LFRO : cadre BAS rejete) — panneau valide CARTE DE MANOEUVRE : piste alignee 23% du cadre, echelle 19.41 m/pt, QA 2.30 (marge 2.30).",
+        "note": "VALIDE pilote 19/10 (bouton Valider — graves tel quel, curseur 102.5%).",
         "vacHash": "cae14999a40bb7a9",
-        "vacAirac": "2026-10-01"
+        "vacAirac": "2026-10-01",
+        "rotation": 0,
+        "zoomPct": 102.5
       }
     },
     "LFPL": {
@@ -12961,25 +13022,27 @@
           14.2,
           45.2,
           367.1,
-          441.6
+          240.3
         ],
         "bounds": [
           [
-            48.813718,
-            2.607636
+            48.80589188303203,
+            2.569908182536652
           ],
           [
-            48.84391,
-            2.648334
+            48.84319577728995,
+            2.6720601625366602
           ]
         ],
-        "anchor": "recette-att",
+        "anchor": "calage-pilote",
         "auto": true,
         "mPerPt": 8.47,
         "deltaDeg": 0,
-        "note": "vague 4 19/10 (retour LFRO : cadre BAS rejete) — panneau valide CARTE DE MANOEUVRE : piste alignee 23% du cadre, echelle 8.47 m/pt, QA 2.30 (marge 2.30).",
+        "note": "VALIDE pilote 19/10 (bouton Valider — graves tel quel, curseur 251%).",
         "vacHash": "56d43a347a217409",
-        "vacAirac": "2026-10-01"
+        "vacAirac": "2026-10-01",
+        "rotation": 0,
+        "zoomPct": 251
       }
     },
     "LFPM": {
@@ -13097,25 +13160,27 @@
           14.1,
           45.5,
           366.7,
-          474.1
+          400.1
         ],
         "bounds": [
           [
-            48.702836,
-            2.847121
+            48.65633353897715,
+            2.8392012296529017
           ],
           [
-            48.788939,
-            2.954126
+            48.729704464199926,
+            2.949416379652899
           ]
         ],
-        "anchor": "recette-att",
+        "anchor": "calage-pilote",
         "auto": true,
         "mPerPt": 22.34,
         "deltaDeg": 0,
-        "note": "vague 4 19/10 (retour LFRO : cadre BAS rejete) — panneau valide CARTE DE MANOEUVRE : piste alignee 9% du cadre, echelle 22.34 m/pt, QA 2.30 (marge 2.30).",
+        "note": "VALIDE pilote 19/10 (bouton Valider — graves tel quel, curseur 103%).",
         "vacHash": "66a3725a5d6a54ad",
-        "vacAirac": "2026-10-01"
+        "vacAirac": "2026-10-01",
+        "rotation": 0,
+        "zoomPct": 103
       }
     },
     "LFPR": {
@@ -13677,21 +13742,23 @@
         ],
         "bounds": [
           [
-            50.720439,
-            2.220093
+            50.71535252799591,
+            2.2117546276528315
           ],
           [
-            50.737499,
-            2.247085
+            50.742563227996065,
+            2.254806867652834
           ]
         ],
-        "anchor": "recette-att",
+        "anchor": "calage-pilote",
         "auto": true,
         "mPerPt": 5.39,
         "deltaDeg": 0,
-        "note": "vague 4 19/10 (retour LFRO : cadre BAS rejete) — panneau valide CARTE DE MANOEUVRE : piste alignee 31% du cadre, echelle 5.39 m/pt, QA 2.16 (marge 2.16).",
+        "note": "VALIDE pilote 19/10 (bouton Valider — graves tel quel, curseur 159.5%).",
         "vacHash": "5f9541a11eca3213",
-        "vacAirac": "2026-10-01"
+        "vacAirac": "2026-10-01",
+        "rotation": 0,
+        "zoomPct": 159.5
       }
     },
     "LFQO": {
@@ -14051,25 +14118,27 @@
           50.2,
           117.1,
           403.2,
-          416.0
+          416
         ],
         "bounds": [
           [
-            47.281147,
-            -2.363839
+            47.27342328941955,
+            -2.3818674562524396
           ],
           [
-            47.309296,
-            -2.314994
+            47.33169171941983,
+            -2.280758306252451
           ]
         ],
-        "anchor": "recette-att",
+        "anchor": "calage-pilote",
         "auto": true,
         "mPerPt": 10.47,
         "deltaDeg": 0,
-        "note": "vague 4 19/10 (retour LFRO : cadre BAS rejete) — panneau valide CARTE DE MANOEUVRE : piste alignee 26% du cadre, echelle 10.47 m/pt, QA 2.16 (marge 1.92).",
+        "note": "VALIDE pilote 19/10 (bouton Valider — graves tel quel, curseur 207%).",
         "vacHash": "f53ac36be0115c6e",
-        "vacAirac": "2026-10-01"
+        "vacAirac": "2026-10-01",
+        "rotation": 0,
+        "zoomPct": 207
       }
     },
     "LFRF": {
@@ -14275,21 +14344,23 @@
         ],
         "bounds": [
           [
-            49.144098,
-            -0.506425
+            49.160874232425186,
+            -0.474044872417769
           ],
           [
-            49.218227,
-            -0.404796
+            49.192379057425086,
+            -0.43085254741776885
           ]
         ],
-        "anchor": "recette-att",
+        "anchor": "calage-pilote",
         "auto": true,
         "mPerPt": 21.02,
         "deltaDeg": 0,
-        "note": "vague 4 19/10 (retour LFRO : cadre BAS rejete) — panneau valide CARTE DE MANOEUVRE : piste alignee 26% du cadre, echelle 21.02 m/pt, QA 2.30 (marge 2.30).",
+        "note": "VALIDE pilote 19/10 (bouton Valider — graves tel quel, curseur 42.5%).",
         "vacHash": "9b7399671295b8bd",
-        "vacAirac": "2026-10-01"
+        "vacAirac": "2026-10-01",
+        "rotation": 0,
+        "zoomPct": 42.5
       }
     },
     "LFRL": {
@@ -14421,13 +14492,15 @@
             -2.357898
           ]
         ],
-        "anchor": "recette-att",
+        "anchor": "calage-pilote",
         "auto": true,
         "mPerPt": 8.86,
         "deltaDeg": 0,
-        "note": "vague 4 19/10 (retour LFRO : cadre BAS rejete) — panneau valide CARTE DE MANOEUVRE : piste alignee 26% du cadre, echelle 8.86 m/pt, QA 1.29 (marge 1.29).",
+        "note": "VALIDE pilote 19/10 (bouton Valider — graves tel quel).",
         "vacHash": "27d4397661fa1dae",
-        "vacAirac": "2026-10-01"
+        "vacAirac": "2026-10-01",
+        "rotation": 0,
+        "zoomPct": 100
       }
     },
     "LFRQ": {
@@ -14935,13 +15008,15 @@
             -1.617766
           ]
         ],
-        "anchor": "recette-att",
+        "anchor": "calage-pilote",
         "auto": true,
         "mPerPt": 8.82,
         "deltaDeg": 0,
-        "note": "vague 4 19/10 (retour LFRO : cadre BAS rejete) — panneau valide CARTE DE MANOEUVRE : piste alignee 25% du cadre, echelle 8.82 m/pt, QA 1.86 (marge 1.86).",
+        "note": "VALIDE pilote 19/10 (bouton Valider — graves tel quel).",
         "vacHash": "6a9791e75f14d9ff",
-        "vacAirac": "2026-10-01"
+        "vacAirac": "2026-10-01",
+        "rotation": 0,
+        "zoomPct": 100
       }
     },
     "LFST": {
@@ -15073,25 +15148,27 @@
           50.7,
           120.4,
           403.2,
-          487.4
+          396.3
         ],
         "bounds": [
           [
-            46.346038,
-            -1.448401
+            46.32724607643846,
+            -1.4918911568502764
           ],
           [
-            46.374828,
-            -1.408468
+            46.39379965820152,
+            -1.3690971818502724
           ]
         ],
-        "anchor": "recette-att",
+        "anchor": "calage-pilote",
         "auto": true,
         "mPerPt": 8.72,
         "deltaDeg": 0,
-        "note": "vague 4 19/10 (retour LFRO : cadre BAS rejete) — panneau valide CARTE DE MANOEUVRE : piste alignee 26% du cadre, echelle 8.72 m/pt, QA 2.16 (marge 2.16).",
+        "note": "VALIDE pilote 19/10 (bouton Valider — graves tel quel, curseur 307.5%).",
         "vacHash": "f2b314e0b7fd7e25",
-        "vacAirac": "2026-10-01"
+        "vacAirac": "2026-10-01",
+        "rotation": 0,
+        "zoomPct": 307.5
       }
     },
     "LFTF": {
@@ -15424,11 +15501,11 @@
           13.9,
           45.2,
           366.8,
-          481.2
+          349.8
         ],
         "bounds": [
           [
-            48.918309,
+            48.94883791095207,
             1.886799
           ],
           [
@@ -15436,13 +15513,15 @@
             2.0114
           ]
         ],
-        "anchor": "recette-att",
+        "anchor": "calage-pilote",
         "auto": true,
         "mPerPt": 25.84,
         "deltaDeg": 0,
-        "note": "vague 4 19/10 (retour LFRO : cadre BAS rejete) — panneau valide CARTE DE MANOEUVRE : piste alignee 21% du cadre, echelle 25.84 m/pt, QA 2.30 (marge 0.88).",
+        "note": "VALIDE pilote 19/10 (bouton Valider — graves tel quel).",
         "vacHash": "d5fee950b50435f5",
-        "vacAirac": "2026-10-01"
+        "vacAirac": "2026-10-01",
+        "rotation": 0,
+        "zoomPct": 100
       }
     },
     "LFYG": {
@@ -15488,21 +15567,23 @@
         ],
         "bounds": [
           [
-            47.304765,
-            1.671159
+            47.303903159109886,
+            1.6697519089598358
           ],
           [
-            47.334076,
-            1.712892
+            47.333214159109865,
+            1.7114849089598356
           ]
         ],
-        "anchor": "recette-att",
+        "anchor": "calage-pilote",
         "auto": true,
         "mPerPt": 8.95,
         "deltaDeg": 0,
-        "note": "vague 4 19/10 (retour LFRO : cadre BAS rejete) — panneau valide CARTE DE MANOEUVRE : piste alignee 35% du cadre, echelle 8.95 m/pt, QA 1.29 (marge 1.29).",
+        "note": "VALIDE pilote 19/10 (bouton Valider — graves tel quel).",
         "vacHash": "af108ee094358a60",
-        "vacAirac": "2026-10-01"
+        "vacAirac": "2026-10-01",
+        "rotation": 0,
+        "zoomPct": 100
       }
     },
     "LFYS": {
@@ -15557,28 +15638,30 @@
       "overlay": {
         "page": 1,
         "rect": [
-          51.0,
-          115.8,
+          51,
+          130,
           403.4,
-          499.3
+          383.5
         ],
         "bounds": [
           [
-            49.637587,
-            0.713357
+            49.620336061705494,
+            0.6788203621212081
           ],
           [
-            49.654586,
-            0.737407
+            49.66528799800832,
+            0.775020362121212
           ]
         ],
-        "anchor": "recette-att",
+        "anchor": "calage-pilote",
         "auto": true,
         "mPerPt": 4.93,
         "deltaDeg": 0,
-        "note": "vague 4 19/10 (retour LFRO : cadre BAS rejete) — panneau valide CARTE DE MANOEUVRE : piste alignee 40% du cadre, echelle 4.93 m/pt, QA 1.16 (marge 1.16).",
+        "note": "VALIDE pilote 19/10 (bouton Valider — graves tel quel, curseur 400%).",
         "vacHash": "d295f4f47df94414",
-        "vacAirac": "2026-10-01"
+        "vacAirac": "2026-10-01",
+        "rotation": 0,
+        "zoomPct": 400
       }
     },
     "LFHB": {
