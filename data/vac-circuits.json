@@ -3161,44 +3161,28 @@
       "overlay": {
         "page": 1,
         "rect": [
-          79.8,
-          133,
-          339.8,
-          367
+          50.9,
+          112.5,
+          403.4,
+          465.3
         ],
         "bounds": [
           [
-            46.922434,
-            -0.215409
+            46.950741,
+            -0.172907
           ],
           [
-            46.998905,
-            -0.091138
+            46.976256,
+            -0.13568
           ]
         ],
-        "anchor": "T3-graduations-placement",
+        "anchor": "recette-att",
         "auto": true,
-        "mPerPt": 36.31,
+        "mPerPt": 8.04,
         "deltaDeg": 0,
-        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
+        "note": "vague 6 19/10 — grille QA symbole x echelle : meilleur couple structural (241,5;310,4) + 8,04 m/pt, QA 0,71. A verifier.",
         "vacHash": "eb8701cac5f16058",
-        "vacAirac": "2026-10-01",
-        "eraser": [
-          [
-            202.03063180828008,
-            386.8136709186406,
-            202,
-            386.8,
-            2
-          ],
-          [
-            202,
-            386.8,
-            199.2,
-            387.9,
-            2
-          ]
-        ]
+        "vacAirac": "2026-10-01"
       }
     },
     "LFCU": {
