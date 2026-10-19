@@ -191,26 +191,26 @@
       "overlay": {
         "page": 1,
         "rect": [
-          76.3,
-          216.7,
-          376.3,
-          486.7
+          50.9,
+          112.6,
+          403.6,
+          465.2
         ],
         "bounds": [
           [
-            49.412257,
-            2.768539
+            49.423838,
+            2.78393
           ],
           [
-            49.451265,
-            2.835064
+            49.44695,
+            2.819374
           ]
         ],
-        "anchor": "T2-barreau",
+        "anchor": "recette-att",
         "auto": true,
-        "mPerPt": 16.06,
+        "mPerPt": 7.29,
         "deltaDeg": 0,
-        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
+        "note": "vague 4 19/10 (retour LFRO : cadre BAS rejete) — panneau valide CARTE DE MANOEUVRE : piste alignee 35% du cadre, echelle 7.29 m/pt, QA 2.30 (marge 2.30).",
         "vacHash": "8cbd73038ab4be90",
         "vacAirac": "2026-10-01"
       }
@@ -381,26 +381,26 @@
       "overlay": {
         "page": 2,
         "rect": [
-          104.8,
-          0,
-          404.8,
-          253.8
+          15.2,
+          56.8,
+          367.8,
+          451.8
         ],
         "bounds": [
           [
-            43.566199,
-            3.948664
+            43.555796,
+            3.92561
           ],
           [
-            43.591128,
-            3.989267
+            43.645529,
+            4.035757
           ]
         ],
-        "anchor": "T2-barreau",
+        "anchor": "recette-att",
         "auto": true,
-        "mPerPt": 10.92,
+        "mPerPt": 25.24,
         "deltaDeg": 0,
-        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
+        "note": "vague 4 19/10 (retour LFRO : cadre BAS rejete) — panneau valide CARTE DE MANOEUVRE : piste alignee 29% du cadre, echelle 25.24 m/pt, QA 2.25 (marge 2.25).",
         "vacHash": "d68475159238aca7",
         "vacAirac": "2026-10-01"
       }
@@ -411,93 +411,28 @@
       "overlay": {
         "page": 2,
         "rect": [
-          31.8,
-          257.7,
-          331.8,
-          527.7
+          14.1,
+          43.2,
+          366.7,
+          478.6
         ],
         "bounds": [
           [
-            45.781934,
-            3.162375
+            45.769425,
+            3.124885
           ],
           [
-            45.791488,
-            3.17757
+            45.86348,
+            3.233721
           ]
         ],
-        "anchor": "T2-barreau",
+        "anchor": "recette-att",
         "auto": true,
-        "mPerPt": 3.93,
+        "mPerPt": 24.01,
         "deltaDeg": 0,
-        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
+        "note": "vague 4 19/10 (retour LFRO : cadre BAS rejete) — panneau valide CARTE DE MANOEUVRE : piste alignee 36% du cadre, echelle 24.01 m/pt, QA 2.30 (marge 2.30).",
         "vacHash": "cea511d50748ff92",
-        "vacAirac": "2026-10-01",
-        "eraser": [
-          [
-            283.57609656108593,
-            471.8296449801699,
-            294,
-            465,
-            12.5
-          ],
-          [
-            296.4913064259707,
-            463.48740960693857,
-            296.4913064259707,
-            463.48740960693857,
-            12.5
-          ],
-          [
-            302.1417107418566,
-            453.79982660685323,
-            333.3,
-            456.7,
-            12.5
-          ],
-          [
-            325.0123948775825,
-            455.9526066504835,
-            325,
-            456,
-            12.5
-          ],
-          [
-            325,
-            456,
-            306.6,
-            459.7,
-            12.5
-          ],
-          [
-            311.5590512683331,
-            444.38152261461914,
-            311.5590512683331,
-            444.38152261461914,
-            12.5
-          ],
-          [
-            323.93612738884514,
-            437.11609472606244,
-            323.93612738884514,
-            437.11609472606244,
-            12.5
-          ],
-          [
-            329.58653170473104,
-            426.35269141746943,
-            329.58653170473104,
-            426.35269141746943,
-            12.5
-          ],
-          [
-            322.0526592835498,
-            436.3088314608201,
-            322.0526592835498,
-            436.3088314608201,
-            12.5
-          ]
-        ]
+        "vacAirac": "2026-10-01"
       }
     },
     "LFBL": {
@@ -536,26 +471,26 @@
       "overlay": {
         "page": 2,
         "rect": [
-          0,
-          70.8,
-          165.4,
-          340.8
+          15.2,
+          45.2,
+          367.8,
+          472.2
         ],
         "bounds": [
           [
-            45.63021,
-            5.878815
+            45.596329,
+            5.840861
           ],
           [
-            45.645887,
-            5.892526
+            45.664445,
+            5.92102
           ]
         ],
-        "anchor": "T2-barreau",
+        "anchor": "recette-att",
         "auto": true,
-        "mPerPt": 6.45,
+        "mPerPt": 17.73,
         "deltaDeg": 0,
-        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
+        "note": "vague 4 19/10 (retour LFRO : cadre BAS rejete) — panneau valide CARTE DE MANOEUVRE : piste alignee 32% du cadre, echelle 17.73 m/pt, QA 2.30 (marge 2.30).",
         "vacHash": "b41c33ca12b8edec",
         "vacAirac": "2026-10-01"
       }
@@ -703,26 +638,26 @@
       "overlay": {
         "page": 1,
         "rect": [
-          77,
-          378.5,
-          377,
-          595.3
+          50.8,
+          116.2,
+          403.4,
+          468.4
         ],
         "bounds": [
           [
-            49.866114,
-            3.021227
+            49.853698,
+            3.002977
           ],
           [
-            49.873781,
-            3.037662
+            49.887865,
+            3.055893
           ]
         ],
-        "anchor": "T2-barreau",
+        "anchor": "recette-att",
         "auto": true,
-        "mPerPt": 3.93,
+        "mPerPt": 10.79,
         "deltaDeg": 0,
-        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
+        "note": "vague 4 19/10 (retour LFRO : cadre BAS rejete) — panneau valide CARTE DE MANOEUVRE : piste alignee 36% du cadre, echelle 10.79 m/pt, QA 2.30 (marge 2.30).",
         "vacHash": "7cd7209e1454421d",
         "vacAirac": "2026-10-01"
       }
@@ -793,26 +728,26 @@
       "overlay": {
         "page": 1,
         "rect": [
-          153.1,
-          185.3,
-          419.5,
-          455.3
+          51.0,
+          275.0,
+          403.6,
+          563.2
         ],
         "bounds": [
           [
-            51.032768,
-            2.537075
+            51.031679,
+            2.532657
           ],
           [
-            51.046118,
-            2.557987
+            51.048907,
+            2.566088
           ]
         ],
-        "anchor": "T2-barreau",
+        "anchor": "recette-att",
         "auto": true,
-        "mPerPt": 5.5,
+        "mPerPt": 6.65,
         "deltaDeg": 0,
-        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
+        "note": "vague 4 19/10 (retour LFRO : cadre BAS rejete) — panneau valide CARTE DE MANOEUVRE : piste alignee 27% du cadre, echelle 6.65 m/pt, QA 1.72 (marge 1.72).",
         "vacHash": "7273994d4a5f3cb3",
         "vacAirac": "2026-10-01"
       }
@@ -913,26 +848,26 @@
       "overlay": {
         "page": 1,
         "rect": [
-          79.8,
-          133,
-          339.8,
-          367
+          50.8,
+          116.4,
+          403.3,
+          468.4
         ],
         "bounds": [
           [
-            49.461601,
-            4.329958
+            49.466058,
+            4.341879
           ],
           [
-            49.500601,
-            4.396656
+            49.494669,
+            4.385848
           ]
         ],
         "anchor": "calage-pilote",
         "auto": true,
-        "mPerPt": 18.52,
+        "mPerPt": 9.04,
         "deltaDeg": 0,
-        "note": "calage validé par le pilote (10/10) — gravé depuis ses réglages",
+        "note": "vague 1 18/10 — recette ATT : symbole cercle+croix <-> ARP SIA, echelle imprimee, cadre vectoriel du panneau ; nord en haut ; . VALIDE pilote 18/10 nuit (vague 1).",
         "vacHash": "4dab2eb3bdcd791c",
         "vacAirac": "2026-10-01"
       }
@@ -973,26 +908,26 @@
       "overlay": {
         "page": 1,
         "rect": [
-          77,
-          356.1,
-          377,
-          595.3
+          50.8,
+          116.2,
+          403.4,
+          468.4
         ],
         "bounds": [
           [
-            49.670124,
-            2.563242
+            49.658653,
+            2.548474
           ],
           [
-            49.674784,
-            2.572258
+            49.68671,
+            2.59175
           ]
         ],
-        "anchor": "T2-barreau",
+        "anchor": "recette-att",
         "auto": true,
-        "mPerPt": 2.16,
+        "mPerPt": 8.86,
         "deltaDeg": 0,
-        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
+        "note": "vague 4 19/10 (retour LFRO : cadre BAS rejete) — panneau valide CARTE DE MANOEUVRE : piste alignee 24% du cadre, echelle 8.86 m/pt, QA 1.44 (marge 1.44).",
         "vacHash": "cc6186a04aa151d5",
         "vacAirac": "2026-10-01"
       }
@@ -1508,26 +1443,26 @@
       "overlay": {
         "page": 1,
         "rect": [
-          72.2,
-          45.3,
-          372.2,
-          315.3
+          49.7,
+          109.4,
+          402.4,
+          421.1
         ],
         "bounds": [
           [
-            45.899514,
-            0.913815
+            45.885968,
+            0.891508
           ],
           [
-            45.904927,
-            0.922446
+            45.918134,
+            0.943625
           ]
         ],
-        "anchor": "T2-barreau",
+        "anchor": "recette-att",
         "auto": true,
-        "mPerPt": 2.23,
+        "mPerPt": 11.47,
         "deltaDeg": 0,
-        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
+        "note": "vague 4 19/10 (retour LFRO : cadre BAS rejete) — panneau valide CARTE DE MANOEUVRE : piste alignee 14% du cadre, echelle 11.47 m/pt, QA 1.87 (marge 1.87).",
         "vacHash": "5b62a8a6c3b982aa",
         "vacAirac": "2026-10-01"
       }
@@ -1676,303 +1611,28 @@
       "overlay": {
         "page": 2,
         "rect": [
-          21.8,
-          72.5,
-          321.8,
-          342.5
+          14.2,
+          44.4,
+          367.5,
+          439.2
         ],
         "bounds": [
           [
-            43.36788,
-            -0.440892
+            43.34701,
+            -0.454454
           ],
           [
-            43.394275,
-            -0.400611
+            43.406248,
+            -0.381807
           ]
         ],
-        "anchor": "T2-barreau",
+        "anchor": "recette-att",
         "auto": true,
-        "mPerPt": 10.86,
+        "mPerPt": 16.67,
         "deltaDeg": 0,
-        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
+        "note": "vague 4 19/10 (retour LFRO : cadre BAS rejete) — panneau valide CARTE DE MANOEUVRE : piste alignee 42% du cadre, echelle 16.67 m/pt, QA 2.30 (marge 2.30).",
         "vacHash": "6759d0b9ab8db2db",
-        "vacAirac": "2026-10-01",
-        "eraser": [
-          [
-            75.38302741420739,
-            418.3779982318584,
-            75.4,
-            418.4,
-            10
-          ],
-          [
-            75.4,
-            418.4,
-            25.5,
-            282.2,
-            10
-          ],
-          [
-            11.888784470719832,
-            175.92640869567563,
-            11.9,
-            175.9,
-            10
-          ],
-          [
-            11.9,
-            175.9,
-            5.8,
-            295.8,
-            10
-          ],
-          [
-            193.86197558710688,
-            436.67998683614627,
-            193.9,
-            436.7,
-            10
-          ],
-          [
-            193.9,
-            436.7,
-            383.8,
-            434.1,
-            10
-          ],
-          [
-            248.84668081651918,
-            397.4620852197701,
-            248.8,
-            397.5,
-            10
-          ],
-          [
-            248.8,
-            397.5,
-            323.8,
-            395.6,
-            10
-          ],
-          [
-            373.2168474068552,
-            416.41710214277913,
-            373.2,
-            416.4,
-            10
-          ],
-          [
-            373.2,
-            416.4,
-            371.6,
-            301.4,
-            10
-          ],
-          [
-            369.9439482860569,
-            49.182639089832584,
-            369.9,
-            49.2,
-            10
-          ],
-          [
-            369.9,
-            49.2,
-            374.1,
-            249.1,
-            10
-          ],
-          [
-            13.19794411903959,
-            50.489146803611526,
-            13.2,
-            50.5,
-            10
-          ],
-          [
-            13.2,
-            50.5,
-            9.1,
-            115.4,
-            10
-          ],
-          [
-            19.74374236063582,
-            18.48048201155437,
-            19.7,
-            18.5,
-            10
-          ],
-          [
-            19.7,
-            18.5,
-            18.1,
-            33.4,
-            10
-          ],
-          [
-            105.49369932555243,
-            40.037160396179196,
-            105.5,
-            40,
-            10
-          ],
-          [
-            105.5,
-            40,
-            -19.4,
-            45.2,
-            10
-          ],
-          [
-            145.4230685992916,
-            39.38391696053034,
-            145.4,
-            39.4,
-            10
-          ],
-          [
-            145.4,
-            39.4,
-            380.4,
-            36.8,
-            10
-          ],
-          [
-            374.52600705517455,
-            19.78692652567871,
-            374.5,
-            19.8,
-            10
-          ],
-          [
-            374.5,
-            19.8,
-            254.6,
-            17.2,
-            10
-          ],
-          [
-            127.98209601884989,
-            43.466699463506885,
-            128,
-            43.5,
-            2
-          ],
-          [
-            128,
-            43.5,
-            138,
-            43.9,
-            2
-          ],
-          [
-            119.22709087071478,
-            43.87497915856668,
-            119.2,
-            43.9,
-            2
-          ],
-          [
-            119.2,
-            43.9,
-            105.2,
-            43.8,
-            2
-          ],
-          [
-            13.594271746948337,
-            160.32706650052876,
-            13.3,
-            167.3,
-            2
-          ],
-          [
-            13.266981834868504,
-            150.60829837322888,
-            13.3,
-            150.6,
-            2
-          ],
-          [
-            13.3,
-            150.6,
-            13.5,
-            123.6,
-            2
-          ],
-          [
-            11.888784470719832,
-            300.7349424405424,
-            11.9,
-            300.7,
-            2
-          ],
-          [
-            11.9,
-            300.7,
-            15.5,
-            302.4,
-            2
-          ],
-          [
-            150.0741650842386,
-            439.0494792534077,
-            150.1,
-            439,
-            2
-          ],
-          [
-            150.1,
-            439,
-            128.1,
-            439,
-            2
-          ],
-          [
-            160.0565074026735,
-            438.64094544783165,
-            160.1,
-            438.6,
-            2
-          ],
-          [
-            160.1,
-            438.6,
-            174.9,
-            440.7,
-            2
-          ],
-          [
-            368.13106900742764,
-            276.392085911796,
-            368.1,
-            276.4,
-            2
-          ],
-          [
-            368.1,
-            276.4,
-            368.4,
-            289.4,
-            2
-          ],
-          [
-            368.5568015883752,
-            266.5490145030911,
-            368.6,
-            266.5,
-            2
-          ],
-          [
-            368.6,
-            266.5,
-            368.1,
-            261.6,
-            2
-          ]
-        ]
+        "vacAirac": "2026-10-01"
       }
     },
     "LFBR": {
@@ -1981,26 +1641,26 @@
       "overlay": {
         "page": 2,
         "rect": [
-          26.8,
-          95.1,
-          326.8,
-          365.1
+          14.3,
+          45.3,
+          367.6,
+          440.2
         ],
         "bounds": [
           [
-            43.446077,
-            1.258984
+            43.432404,
+            1.245978
           ],
           [
-            43.452237,
-            1.268393
+            43.463861,
+            1.28459
           ]
         ],
-        "anchor": "T2-barreau",
+        "anchor": "recette-att",
         "auto": true,
-        "mPerPt": 2.54,
+        "mPerPt": 8.85,
         "deltaDeg": 0,
-        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
+        "note": "vague 4 19/10 (retour LFRO : cadre BAS rejete) — panneau valide CARTE DE MANOEUVRE : piste alignee 35% du cadre, echelle 8.85 m/pt, QA 2.30 (marge 2.30).",
         "vacHash": "bb9e6eec6bb86e78",
         "vacAirac": "2026-10-01"
       }
@@ -2011,44 +1671,28 @@
       "overlay": {
         "page": 2,
         "rect": [
-          41.6,
-          198.3,
-          341.6,
-          468.3
+          15.1,
+          44.9,
+          367.8,
+          561.1
         ],
         "bounds": [
           [
-            44.365359,
-            -1.136722
+            44.348166,
+            -1.143145
           ],
           [
-            44.370994,
-            -1.127978
+            44.373251,
+            -1.11926
           ]
         ],
-        "anchor": "T2-barreau",
+        "anchor": "recette-att",
         "auto": true,
-        "mPerPt": 2.32,
+        "mPerPt": 5.4,
         "deltaDeg": 0,
-        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
+        "note": "vague 4 19/10 (retour LFRO : cadre BAS rejete) — panneau valide CARTE DE MANOEUVRE : piste alignee 42% du cadre, echelle 5.40 m/pt, QA 2.30 (marge 0.71).",
         "vacHash": "2e4430d9d18c50a3",
-        "vacAirac": "2026-10-01",
-        "eraser": [
-          [
-            77.96549971500372,
-            299.3495485640593,
-            78,
-            299.3,
-            5
-          ],
-          [
-            78,
-            299.3,
-            63.9,
-            294.2,
-            5
-          ]
-        ]
+        "vacAirac": "2026-10-01"
       }
     },
     "LFBT": {
@@ -2057,26 +1701,26 @@
       "overlay": {
         "page": 2,
         "rect": [
-          52.6,
-          187,
-          352.6,
-          457
+          14.4,
+          45.3,
+          367.5,
+          452.7
         ],
         "bounds": [
           [
-            43.150315,
-            -0.049406
+            43.129534,
+            -0.060943
           ],
           [
-            43.206932,
-            0.036706
+            43.212886,
+            0.037743
           ]
         ],
-        "anchor": "T2-barreau",
+        "anchor": "recette-att",
         "auto": true,
-        "mPerPt": 23.31,
+        "mPerPt": 22.73,
         "deltaDeg": 0,
-        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
+        "note": "vague 4 19/10 (retour LFRO : cadre BAS rejete) — panneau valide CARTE DE MANOEUVRE : piste alignee 37% du cadre, echelle 22.73 m/pt, QA 2.30 (marge 2.30).",
         "vacHash": "93e2776c1fe4f4d8",
         "vacAirac": "2026-10-01"
       }
@@ -2164,26 +1808,26 @@
       "overlay": {
         "page": 2,
         "rect": [
-          0,
-          33.6,
-          252.9,
-          303.6
+          14.4,
+          45.9,
+          367.6,
+          440.8
         ],
         "bounds": [
           [
-            43.683001,
-            -1.074518
+            43.686303,
+            -1.081952
           ],
           [
-            43.695696,
-            -1.058105
+            43.709477,
+            -1.053401
           ]
         ],
-        "anchor": "T2-barreau",
+        "anchor": "recette-att",
         "auto": true,
-        "mPerPt": 5.22,
+        "mPerPt": 6.52,
         "deltaDeg": 0,
-        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
+        "note": "vague 4 19/10 (retour LFRO : cadre BAS rejete) — panneau valide CARTE DE MANOEUVRE : piste alignee 35% du cadre, echelle 6.52 m/pt, QA 2.01 (marge 2.01).",
         "vacHash": "4a125b4dec672e36",
         "vacAirac": "2026-10-01",
         "rotation": 0.95
@@ -2691,26 +2335,26 @@
       "overlay": {
         "page": 1,
         "rect": [
-          95.1,
-          173.1,
-          355.1,
-          407.1
+          50.7,
+          115.9,
+          403.8,
+          468.1
         ],
         "bounds": [
           [
-            44.634946,
-            1.729522
+            44.658308,
+            1.768521
           ],
           [
-            44.709871,
-            1.846378
+            44.686421,
+            1.808005
           ]
         ],
-        "anchor": "T1-graduations+barreau",
+        "anchor": "recette-att",
         "auto": true,
-        "mPerPt": 35.58,
+        "mPerPt": 8.87,
         "deltaDeg": 0,
-        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
+        "note": "vague 4 19/10 (retour LFRO : cadre BAS rejete) — panneau valide CARTE DE MANOEUVRE : piste alignee 29% du cadre, echelle 8.87 m/pt, QA 2.30 (marge 2.30).",
         "vacHash": "2febdcf7f796d83c",
         "vacAirac": "2026-10-01"
       }
@@ -3323,170 +2967,28 @@
       "overlay": {
         "page": 1,
         "rect": [
-          0,
-          186.1,
-          232.7,
-          456.1
+          50.2,
+          112.2,
+          403.3,
+          484.6
         ],
         "bounds": [
           [
-            43.549481,
-            2.283425
+            43.532553,
+            2.226473
           ],
           [
-            43.562991,
-            2.299466
+            43.606796,
+            2.323227
           ]
         ],
-        "anchor": "T2-barreau",
+        "anchor": "recette-att",
         "auto": true,
-        "mPerPt": 5.56,
+        "mPerPt": 22.15,
         "deltaDeg": 0,
-        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
+        "note": "vague 4 19/10 (retour LFRO : cadre BAS rejete) — panneau valide CARTE DE MANOEUVRE : piste alignee 23% du cadre, echelle 22.15 m/pt, QA 2.30 (marge 1.22).",
         "vacHash": "6a30fba48feb0ab7",
         "vacAirac": "2026-10-01",
-        "eraser": [
-          [
-            217.96262499999997,
-            479.6224832324924,
-            218,
-            479.6,
-            17.5
-          ],
-          [
-            218,
-            479.6,
-            185.5,
-            450.2,
-            17.5
-          ],
-          [
-            331.1886249999999,
-            329.9569218801638,
-            331.2,
-            330,
-            17.5
-          ],
-          [
-            331.2,
-            330,
-            422.5,
-            381.9,
-            17.5
-          ],
-          [
-            350.8946249999999,
-            393.7567678484428,
-            350.9,
-            393.8,
-            17.5
-          ],
-          [
-            350.9,
-            393.8,
-            410.8,
-            444.8,
-            17.5
-          ],
-          [
-            334.7634687499999,
-            398.2666570001627,
-            291.8,
-            362.3,
-            2
-          ],
-          [
-            287.5116015624999,
-            360.1016165848825,
-            287.5116015624999,
-            360.1016165848825,
-            2
-          ],
-          [
-            285.0066015624999,
-            360.1016165848825,
-            285.0066015624999,
-            360.1016165848825,
-            2
-          ],
-          [
-            288.2631015624999,
-            351.87626200137015,
-            288.3,
-            351.9,
-            2
-          ],
-          [
-            288.3,
-            351.9,
-            295.3,
-            346.3,
-            2
-          ],
-          [
-            311.2503906249999,
-            331.6269145820868,
-            297.8,
-            345,
-            2
-          ],
-          [
-            316.8266249999999,
-            300.5664612753508,
-            316.8,
-            300.6,
-            2
-          ],
-          [
-            316.8,
-            300.6,
-            330.6,
-            312.2,
-            2
-          ],
-          [
-            323.7753906249999,
-            313.59144957940583,
-            312.8,
-            314.6,
-            2
-          ],
-          [
-            302.9003906249999,
-            313.59144957940583,
-            302.9,
-            313.6,
-            2
-          ],
-          [
-            302.9,
-            313.6,
-            311.8,
-            312.6,
-            2
-          ],
-          [
-            304.82089062499995,
-            315.5953404829762,
-            310.7,
-            314.2,
-            2
-          ],
-          [
-            316.42739062499993,
-            289.7127049808775,
-            316.4,
-            289.7,
-            2
-          ],
-          [
-            316.4,
-            289.7,
-            341.4,
-            290.7,
-            2
-          ]
-        ],
         "rotation": -0.85
       }
     },
@@ -3802,26 +3304,26 @@
       "overlay": {
         "page": 1,
         "rect": [
-          76.7,
-          426.8,
-          376.7,
-          595.3
+          50.4,
+          108.9,
+          403.2,
+          397.6
         ],
         "bounds": [
           [
-            43.767799,
-            2.00641
+            43.742336,
+            1.963799
           ],
           [
-            43.771265,
-            2.014938
+            43.797786,
+            2.057267
           ]
         ],
-        "anchor": "T2-barreau",
+        "anchor": "recette-att",
         "auto": true,
-        "mPerPt": 2.28,
+        "mPerPt": 21.34,
         "deltaDeg": 0,
-        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
+        "note": "vague 4 19/10 (retour LFRO : cadre BAS rejete) — panneau valide CARTE DE MANOEUVRE : piste alignee 13% du cadre, echelle 21.34 m/pt, QA 2.30 (marge 2.30).",
         "vacHash": "e30f2c9513e635bc",
         "vacAirac": "2026-10-01"
       }
@@ -3863,26 +3365,26 @@
       "overlay": {
         "page": 1,
         "rect": [
-          79.8,
-          133,
-          339.8,
-          367
+          50.4,
+          109.4,
+          402.9,
+          398.8
         ],
         "bounds": [
           [
-            44.679702,
-            -0.627626
+            44.671875,
+            -0.642353
           ],
           [
-            44.718702,
-            -0.566662
+            44.725679,
+            -0.550501
           ]
         ],
-        "anchor": "T3-nominal",
+        "anchor": "recette-att",
         "auto": true,
-        "mPerPt": null,
+        "mPerPt": 20.66,
         "deltaDeg": 0,
-        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
+        "note": "vague 4 19/10 (retour LFRO : cadre BAS rejete) — panneau valide CARTE DE MANOEUVRE : piste alignee 11% du cadre, echelle 20.66 m/pt, QA 2.30 (marge 2.30).",
         "vacHash": "e3bb2269c99f397d",
         "vacAirac": "2026-10-01"
       }
@@ -4198,51 +3700,28 @@
       "overlay": {
         "page": 1,
         "rect": [
-          51.5,
-          183.3,
-          311.5,
-          417.3
+          50.8,
+          116.2,
+          403.4,
+          468.4
         ],
         "bounds": [
           [
-            43.988394,
-            1.320176
+            44.012761,
+            1.363833
           ],
           [
-            44.063319,
-            1.435749
+            44.040307,
+            1.402039
           ]
         ],
-        "anchor": "T1-graduations+barreau",
+        "anchor": "recette-att",
         "auto": true,
-        "mPerPt": 35.58,
+        "mPerPt": 8.69,
         "deltaDeg": 0,
-        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
+        "note": "vague 4 19/10 (retour LFRO : cadre BAS rejete) — panneau valide CARTE DE MANOEUVRE : piste alignee 32% du cadre, echelle 8.69 m/pt, QA 2.30 (marge 2.30).",
         "vacHash": "e4b33689d01e6075",
-        "vacAirac": "2026-10-01",
-        "eraser": [
-          [
-            125.39307530291741,
-            447.60069809305224,
-            129.6,
-            450.7,
-            10.5
-          ],
-          [
-            105.81711577587046,
-            380.3627039045217,
-            105.8,
-            380.4,
-            10.5
-          ],
-          [
-            105.8,
-            380.4,
-            63.8,
-            379.9,
-            10.5
-          ]
-        ]
+        "vacAirac": "2026-10-01"
       }
     },
     "LFDC": {
@@ -4282,93 +3761,28 @@
       "overlay": {
         "page": 1,
         "rect": [
-          88.8,
-          207.7,
-          388.8,
-          477.7
+          50.8,
+          111.9,
+          403.4,
+          483.1
         ],
         "bounds": [
           [
-            45.412999,
-            2.055595
+            45.410376,
+            2.013846
           ],
           [
-            45.42829,
-            2.079758
+            45.492705,
+            2.124858
           ]
         ],
-        "anchor": "T2-barreau",
+        "anchor": "recette-att",
         "auto": true,
-        "mPerPt": 6.3,
+        "mPerPt": 24.65,
         "deltaDeg": 0,
-        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
+        "note": "vague 4 19/10 (retour LFRO : cadre BAS rejete) — panneau valide CARTE DE MANOEUVRE : piste alignee 9% du cadre, echelle 24.65 m/pt, QA 1.73 (marge 1.73).",
         "vacHash": "e2979675310a68f1",
-        "vacAirac": "2026-10-01",
-        "eraser": [
-          [
-            215.19720282424475,
-            144.0555017961755,
-            215.2,
-            144.1,
-            15.5
-          ],
-          [
-            215.2,
-            144.1,
-            116.4,
-            242.5,
-            15.5
-          ],
-          [
-            217.83085442393485,
-            116.38926321562136,
-            217.83085442393485,
-            116.38926321562136,
-            15.5
-          ],
-          [
-            62.346755340602144,
-            277.49794177056975,
-            62.346755340602144,
-            277.49794177056975,
-            15.5
-          ],
-          [
-            80.50672677413299,
-            267.01458363785565,
-            80.5,
-            267,
-            2
-          ],
-          [
-            80.5,
-            267,
-            73.9,
-            269.5,
-            2
-          ],
-          [
-            81.9479432847126,
-            268.4877094374986,
-            81.9479432847126,
-            268.4877094374986,
-            2
-          ],
-          [
-            84.96763502116508,
-            265.54146628572494,
-            85,
-            265.5,
-            2
-          ],
-          [
-            85,
-            265.5,
-            107.3,
-            256.8,
-            2
-          ]
-        ]
+        "vacAirac": "2026-10-01"
       }
     },
     "LFDF": {
@@ -4377,26 +3791,26 @@
       "overlay": {
         "page": 1,
         "rect": [
-          82.3,
-          378.6,
-          382.3,
-          595.3
+          56.1,
+          113.9,
+          408.6,
+          468.4
         ],
         "bounds": [
           [
-            44.849809,
-            0.168963
+            44.83848,
+            0.156632
           ],
           [
-            44.856576,
-            0.182159
+            44.865404,
+            0.194255
           ]
         ],
-        "anchor": "T2-barreau",
+        "anchor": "recette-att",
         "auto": true,
-        "mPerPt": 3.47,
+        "mPerPt": 8.44,
         "deltaDeg": 0,
-        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
+        "note": "vague 4 19/10 (retour LFRO : cadre BAS rejete) — panneau valide CARTE DE MANOEUVRE : piste alignee 40% du cadre, echelle 8.44 m/pt, QA 2.01 (marge 2.01).",
         "vacHash": "d986b9d52f190567",
         "vacAirac": "2026-10-01",
         "rotation": -0.2
@@ -4599,58 +4013,28 @@
       "overlay": {
         "page": 1,
         "rect": [
-          75.7,
-          383.5,
-          375.7,
-          595.3
+          49.2,
+          111.6,
+          401.9,
+          374.6
         ],
         "bounds": [
           [
-            43.088002,
-            1.691003
+            43.058578,
+            1.64027
           ],
           [
-            43.095171,
-            1.704883
+            43.12813,
+            1.767486
           ]
         ],
-        "anchor": "T2-barreau",
+        "anchor": "recette-att",
         "auto": true,
-        "mPerPt": 3.76,
+        "mPerPt": 29.38,
         "deltaDeg": 0,
-        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
+        "note": "vague 4 19/10 (retour LFRO : cadre BAS rejete) — panneau valide CARTE DE MANOEUVRE : piste alignee 13% du cadre, echelle 29.38 m/pt, QA 2.30 (marge 2.30).",
         "vacHash": "abb4e4da3615797a",
-        "vacAirac": "2026-10-01",
-        "eraser": [
-          [
-            343.3251639759995,
-            345.27395972345454,
-            343.3,
-            345.3,
-            25.5
-          ],
-          [
-            343.3,
-            345.3,
-            394.3,
-            343.8,
-            25.5
-          ],
-          [
-            76.96325241342241,
-            307.2651722300968,
-            77,
-            307.3,
-            25.5
-          ],
-          [
-            77,
-            307.3,
-            84.3,
-            370.6,
-            25.5
-          ]
-        ]
+        "vacAirac": "2026-10-01"
       }
     },
     "LFDK": {
@@ -4689,26 +4073,26 @@
       "overlay": {
         "page": 1,
         "rect": [
-          77.1,
-          426.7,
-          377.1,
-          595.3
+          50.8,
+          120.6,
+          403.4,
+          473.2
         ],
         "bounds": [
           [
-            47.035269,
-            0.096358
+            47.022884,
+            0.080243
           ],
           [
-            47.038733,
-            0.105386
+            47.05127,
+            0.121753
           ]
         ],
-        "anchor": "T2-barreau",
+        "anchor": "recette-att",
         "auto": true,
-        "mPerPt": 2.28,
+        "mPerPt": 8.95,
         "deltaDeg": 0,
-        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
+        "note": "vague 4 19/10 (retour LFRO : cadre BAS rejete) — panneau valide CARTE DE MANOEUVRE : piste alignee 25% du cadre, echelle 8.95 m/pt, QA 2.30 (marge 2.30).",
         "vacHash": "2c140b5353817e1f",
         "vacAirac": "2026-10-01"
       }
@@ -4851,26 +4235,26 @@
       "overlay": {
         "page": 1,
         "rect": [
-          77,
-          373.4,
-          377,
-          595.3
+          50.8,
+          116.4,
+          403.3,
+          409.3
         ],
         "bounds": [
           [
-            45.955406,
-            -1.316936
+            45.942515,
+            -1.365595
           ],
           [
-            45.96125,
-            -1.305592
+            45.99095,
+            -1.282046
           ]
         ],
-        "anchor": "T2-barreau",
+        "anchor": "calage-pilote",
         "auto": true,
-        "mPerPt": 2.93,
+        "mPerPt": 18.38,
         "deltaDeg": 0,
-        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
+        "note": "vague 1 18/10 — recette ATT : symbole cercle+croix <-> ARP SIA, echelle imprimee, cadre vectoriel du panneau ; nord en haut ; . VALIDE pilote 18/10 nuit (vague 1).",
         "vacHash": "57e6bd45d7bbbd5c",
         "vacAirac": "2026-10-01",
         "rotation": 0.9
@@ -4882,26 +4266,26 @@
       "overlay": {
         "page": 1,
         "rect": [
-          149.2,
-          123.4,
-          409.2,
-          357.4
+          50.8,
+          116.2,
+          403.4,
+          468.4
         ],
         "bounds": [
           [
-            43.239232,
-            0.461283
+            43.266417,
+            0.501881
           ],
           [
-            43.315627,
-            0.577664
+            43.294378,
+            0.540178
           ]
         ],
-        "anchor": "T1-graduations+barreau",
+        "anchor": "recette-att",
         "auto": true,
-        "mPerPt": 36.27,
+        "mPerPt": 8.82,
         "deltaDeg": 0,
-        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
+        "note": "vague 4 19/10 (retour LFRO : cadre BAS rejete) — panneau valide CARTE DE MANOEUVRE : piste alignee 24% du cadre, echelle 8.82 m/pt, QA 2.30 (marge 2.30).",
         "vacHash": "48faecd0abce88f1",
         "vacAirac": "2026-10-01"
       }
@@ -4912,26 +4296,26 @@
       "overlay": {
         "page": 1,
         "rect": [
-          63.8,
-          154,
-          363.8,
-          424
+          50.8,
+          116.1,
+          403.4,
+          468.1
         ],
         "bounds": [
           [
-            44.551447,
-            -0.081385
+            44.551888,
+            -0.076938
           ],
           [
-            44.58245,
-            -0.033118
+            44.580144,
+            -0.03736
           ]
         ],
-        "anchor": "T2-barreau",
+        "anchor": "recette-att",
         "auto": true,
-        "mPerPt": 12.76,
+        "mPerPt": 8.92,
         "deltaDeg": 0,
-        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
+        "note": "vague 4 19/10 (retour LFRO : cadre BAS rejete) — panneau valide CARTE DE MANOEUVRE : piste alignee 31% du cadre, echelle 8.92 m/pt, QA 1.10 (marge 1.10).",
         "vacHash": "c7020c6a0850b7f1",
         "vacAirac": "2026-10-01"
       }
@@ -4942,26 +4326,26 @@
       "overlay": {
         "page": 1,
         "rect": [
-          83.4,
-          121.4,
-          402.6,
-          341
+          50.6,
+          120.5,
+          403.2,
+          473.4
         ],
         "bounds": [
           [
-            44.77824052666441,
-            1.1921882629394531
+            44.761329,
+            1.221529
           ],
           [
-            44.81484538771907,
-            1.2671452760696413
+            44.80782,
+            1.28674
           ]
         ],
         "anchor": "calage-pilote",
         "auto": true,
-        "mPerPt": 18.52,
+        "mPerPt": 14.64,
         "deltaDeg": 0,
-        "note": "calage validé par le pilote (10/10) — gravé depuis ses réglages",
+        "note": "vague 1 18/10 — recette ATT : symbole cercle+croix <-> ARP SIA, echelle imprimee, cadre vectoriel du panneau ; nord en haut ; . VALIDE pilote 18/10 nuit (vague 1).",
         "vacHash": "88b2e181f13230a7",
         "vacAirac": "2026-10-01"
       }
@@ -5480,44 +4864,28 @@
       "overlay": {
         "page": 1,
         "rect": [
-          28.6,
-          156.8,
-          328.6,
-          426.8
+          50.8,
+          113.9,
+          403.4,
+          466.1
         ],
         "bounds": [
           [
-            45.192586,
-            -0.889982
+            45.182749,
+            -0.90359
           ],
           [
-            45.201456,
-            -0.876021
+            45.210859,
+            -0.863801
           ]
         ],
-        "anchor": "T2-barreau",
+        "anchor": "recette-att",
         "auto": true,
-        "mPerPt": 3.65,
+        "mPerPt": 8.87,
         "deltaDeg": 0,
-        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
+        "note": "vague 4 19/10 (retour LFRO : cadre BAS rejete) — panneau valide CARTE DE MANOEUVRE : piste alignee 29% du cadre, echelle 8.87 m/pt, QA 1.72 (marge 1.72).",
         "vacHash": "02f252d9eb92a786",
         "vacAirac": "2026-10-01",
-        "eraser": [
-          [
-            391.5000512808728,
-            431.25064304644246,
-            391.5,
-            431.3,
-            5
-          ],
-          [
-            391.5,
-            431.3,
-            374.2,
-            413.2,
-            5
-          ]
-        ],
         "rotation": -0.55
       }
     },
@@ -5527,26 +4895,26 @@
       "overlay": {
         "page": 1,
         "rect": [
-          95.4,
-          149.8,
-          395.4,
-          419.8
+          50.8,
+          116.2,
+          403.4,
+          468.4
         ],
         "bounds": [
           [
-            46.247971,
-            0.15223
+            46.257193,
+            0.167418
           ],
           [
-            46.293079,
-            0.224603
+            46.285392,
+            0.208116
           ]
         ],
-        "anchor": "T2-barreau",
+        "anchor": "recette-att",
         "auto": true,
-        "mPerPt": 18.57,
+        "mPerPt": 8.9,
         "deltaDeg": 0,
-        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
+        "note": "vague 4 19/10 (retour LFRO : cadre BAS rejete) — panneau valide CARTE DE MANOEUVRE : piste alignee 33% du cadre, echelle 8.90 m/pt, QA 1.53 (marge 1.53).",
         "vacHash": "3a902bdab4f6b733",
         "vacAirac": "2026-10-01"
       }
@@ -5634,26 +5002,26 @@
       "overlay": {
         "page": 1,
         "rect": [
-          79.8,
-          133,
-          339.8,
-          367
+          50.7,
+          120.4,
+          388.6,
+          473.2
         ],
         "bounds": [
           [
-            44.856847,
-            -0.5122
+            44.862927,
+            -0.498457
           ],
           [
-            44.895847,
-            -0.45105
+            44.891086,
+            -0.460539
           ]
         ],
-        "anchor": "T3-nominal",
+        "anchor": "recette-att",
         "auto": true,
-        "mPerPt": null,
+        "mPerPt": 8.87,
         "deltaDeg": 0,
-        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
+        "note": "vague 4 19/10 (retour LFRO : cadre BAS rejete) — panneau valide CARTE DE MANOEUVRE : piste alignee 23% du cadre, echelle 8.87 m/pt, QA 1.00 (marge 1.00).",
         "vacHash": "5272c037c2b3533f",
         "vacAirac": "2026-10-01"
       }
@@ -5754,28 +5122,30 @@
       "overlay": {
         "page": 1,
         "rect": [
-          76.9,
-          360.9,
-          376.9,
-          595.3
+          50.8,
+          120.5,
+          403.2,
+          473.2
         ],
         "bounds": [
           [
-            48.054032,
-            -2.927427
+            48.04148768516972,
+            -2.944092411980359
           ],
           [
-            48.0605,
-            -2.915062
+            48.07145926016971,
+            -2.899433346980367
           ]
         ],
-        "anchor": "T2-barreau",
+        "anchor": "calage-pilote",
         "auto": true,
-        "mPerPt": 3.06,
+        "mPerPt": 8.9,
         "deltaDeg": 0,
-        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
+        "note": "VALIDE pilote 19/10 (bouton Valider — valeurs graves telles quelles, curseur 46.5%).",
         "vacHash": "5d08d30d4f5e1b1b",
-        "vacAirac": "2026-10-01"
+        "vacAirac": "2026-10-01",
+        "rotation": 0,
+        "zoomPct": 46.5
       }
     },
     "LFEF": {
@@ -5860,26 +5230,26 @@
       "overlay": {
         "page": 1,
         "rect": [
-          0,
-          250.9,
-          298.4,
-          520.9
+          50.4,
+          109.6,
+          402.9,
+          462.2
         ],
         "bounds": [
           [
-            47.474179,
-            2.383932
+            47.46565,
+            2.371386
           ],
           [
-            47.485724,
-            2.402781
+            47.494003,
+            2.413186
           ]
         ],
-        "anchor": "T2-barreau",
+        "anchor": "recette-att",
         "auto": true,
-        "mPerPt": 4.75,
+        "mPerPt": 8.94,
         "deltaDeg": 0,
-        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
+        "note": "vague 4 19/10 (retour LFRO : cadre BAS rejete) — panneau valide CARTE DE MANOEUVRE : piste alignee 32% du cadre, echelle 8.94 m/pt, QA 2.30 (marge 2.30).",
         "vacHash": "7b4c82435963bd6e",
         "vacAirac": "2026-10-01"
       }
@@ -6471,26 +5841,26 @@
       "overlay": {
         "page": 1,
         "rect": [
-          77,
-          372.8,
-          377,
-          595.3
+          50.7,
+          112.2,
+          403.4,
+          464.9
         ],
         "bounds": [
           [
-            48.720284,
-            6.201976
+            48.70992,
+            6.18462
           ],
           [
-            48.725681,
-            6.212988
+            48.737608,
+            6.226462
           ]
         ],
-        "anchor": "T2-barreau",
+        "anchor": "calage-pilote",
         "auto": true,
-        "mPerPt": 2.69,
+        "mPerPt": 8.73,
         "deltaDeg": 0,
-        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
+        "note": "vague 1 18/10 — recette ATT : symbole cercle+croix <-> ARP SIA, echelle imprimee, cadre vectoriel du panneau ; nord en haut ; a valider visuellement. VALIDE pilote 18/10 soir.",
         "vacHash": "1bf0cf516d40570a",
         "vacAirac": "2026-10-01"
       }
@@ -6711,26 +6081,26 @@
       "overlay": {
         "page": 1,
         "rect": [
-          72.7,
-          357.3,
-          372.7,
-          595.3
+          46.4,
+          117.0,
+          399.1,
+          469.6
         ],
         "bounds": [
           [
-            48.383368,
-            5.139502
+            48.372458,
+            5.122631
           ],
           [
-            48.387451,
-            5.147237
+            48.400552,
+            5.164813
           ]
         ],
-        "anchor": "T2-barreau",
+        "anchor": "recette-att",
         "auto": true,
-        "mPerPt": 1.9,
+        "mPerPt": 8.86,
         "deltaDeg": 0,
-        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
+        "note": "vague 4 19/10 (retour LFRO : cadre BAS rejete) — panneau valide CARTE DE MANOEUVRE : piste alignee 21% du cadre, echelle 8.86 m/pt, QA 2.30 (marge 2.30).",
         "vacHash": "9000ddc9dc6a55fb",
         "vacAirac": "2026-10-01"
       }
@@ -6741,26 +6111,26 @@
       "overlay": {
         "page": 1,
         "rect": [
-          97.1,
-          379.1,
-          357.1,
-          595.3
+          50.9,
+          120.9,
+          403.4,
+          473.6
         ],
         "bounds": [
           [
-            46.4092,
-            -0.854134
+            46.426814,
+            -0.810526
           ],
           [
-            46.478413,
-            -0.733541
+            46.454101,
+            -0.771088
           ]
         ],
-        "anchor": "T1-graduations+barreau",
+        "anchor": "recette-att",
         "auto": true,
-        "mPerPt": 35.58,
+        "mPerPt": 8.6,
         "deltaDeg": 0,
-        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
+        "note": "vague 4 19/10 (retour LFRO : cadre BAS rejete) — panneau valide CARTE DE MANOEUVRE : piste alignee 32% du cadre, echelle 8.60 m/pt, QA 2.30 (marge 2.30).",
         "vacHash": "ffb460bb31e4c725",
         "vacAirac": "2026-10-01"
       }
@@ -6801,26 +6171,26 @@
       "overlay": {
         "page": 1,
         "rect": [
-          152,
-          189,
-          412,
-          423
+          51.0,
+          112.8,
+          403.4,
+          465.4
         ],
         "bounds": [
           [
-            48.380599,
-            4.390597
+            48.41282,
+            4.456699
           ],
           [
-            48.480499,
-            4.557583
+            48.446875,
+            4.507832
           ]
         ],
-        "anchor": "T1-graduations+barreau",
+        "anchor": "recette-att",
         "auto": true,
-        "mPerPt": 47.44,
+        "mPerPt": 10.74,
         "deltaDeg": 0,
-        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
+        "note": "vague 4 19/10 (retour LFRO : cadre BAS rejete) — panneau valide CARTE DE MANOEUVRE : piste alignee 34% du cadre, echelle 10.74 m/pt, QA 2.30 (marge 2.30).",
         "vacHash": "0baf01fcb33b6485",
         "vacAirac": "2026-10-01"
       }
@@ -6831,26 +6201,26 @@
       "overlay": {
         "page": 1,
         "rect": [
-          108.1,
-          81.2,
-          408.1,
-          351.2
+          50.4,
+          109.6,
+          402.9,
+          486.6
         ],
         "bounds": [
           [
-            46.8859,
-            -2.096565
+            46.848139,
+            -2.149233
           ],
           [
-            46.895522,
-            -2.080949
+            46.927935,
+            -2.040428
           ]
         ],
-        "anchor": "T2-barreau",
+        "anchor": "recette-att",
         "auto": true,
-        "mPerPt": 3.96,
+        "mPerPt": 23.53,
         "deltaDeg": 0,
-        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
+        "note": "vague 4 19/10 (retour LFRO : cadre BAS rejete) — panneau valide CARTE DE MANOEUVRE : piste alignee 8% du cadre, echelle 23.53 m/pt, QA 2.30 (marge 1.44).",
         "vacHash": "790ef4560dc345ce",
         "vacAirac": "2026-10-01",
         "colors": [
@@ -6897,26 +6267,26 @@
       "overlay": {
         "page": 2,
         "rect": [
-          21.1,
-          187,
-          321.1,
-          457
+          15.2,
+          45.1,
+          367.8,
+          497.8
         ],
         "bounds": [
           [
-            48.493418,
-            2.328063
+            48.440296,
+            2.296674
           ],
           [
-            48.503896,
-            2.345598
+            48.513901,
+            2.38292
           ]
         ],
-        "anchor": "T2-barreau",
+        "anchor": "recette-att",
         "auto": true,
-        "mPerPt": 4.31,
+        "mPerPt": 18.08,
         "deltaDeg": 0,
-        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
+        "note": "vague 4 19/10 (retour LFRO : cadre BAS rejete) — panneau valide CARTE DE MANOEUVRE : piste alignee 16% du cadre, echelle 18.08 m/pt, QA 2.30 (marge 0.31).",
         "vacHash": "5dcd8ac8f36f8986",
         "vacAirac": "2026-10-01"
       }
@@ -6987,26 +6357,26 @@
       "overlay": {
         "page": 1,
         "rect": [
-          77.1,
-          381.8,
-          377.1,
-          595.3
+          50.8,
+          117.9,
+          403.4,
+          471.2
         ],
         "bounds": [
           [
-            46.868586,
-            2.371124
+            46.858127,
+            2.355537
           ],
           [
-            46.87303,
-            2.380245
+            46.886602,
+            2.396965
           ]
         ],
-        "anchor": "T2-barreau",
+        "anchor": "recette-att",
         "auto": true,
-        "mPerPt": 2.31,
+        "mPerPt": 8.96,
         "deltaDeg": 0,
-        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
+        "note": "vague 4 19/10 (retour LFRO : cadre BAS rejete) — panneau valide CARTE DE MANOEUVRE : piste alignee 25% du cadre, echelle 8.96 m/pt, QA 1.17 (marge 1.17).",
         "vacHash": "db8df0626cc78169",
         "vacAirac": "2026-10-01"
       }
@@ -7322,26 +6692,26 @@
       "overlay": {
         "page": 1,
         "rect": [
-          220.8,
-          158.7,
-          419.5,
-          428.7
+          50.8,
+          109.1,
+          403.2,
+          504.0
         ],
         "bounds": [
           [
-            48.54939,
-            7.770246
+            48.540731,
+            7.766157
           ],
           [
-            48.558071,
-            7.779882
+            48.566087,
+            7.800234
           ]
         ],
-        "anchor": "T2-barreau",
+        "anchor": "recette-att",
         "auto": true,
-        "mPerPt": 3.57,
+        "mPerPt": 7.14,
         "deltaDeg": 0,
-        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
+        "note": "vague 4 19/10 (retour LFRO : cadre BAS rejete) — panneau valide CARTE DE MANOEUVRE : piste alignee 33% du cadre, echelle 7.14 m/pt, QA 2.10 (marge 2.10).",
         "vacHash": "d790a23a62e95dd5",
         "vacAirac": "2026-10-01"
       }
@@ -7562,26 +6932,26 @@
       "overlay": {
         "page": 1,
         "rect": [
-          62.2,
-          232.6,
-          362.2,
-          502.6
+          50.8,
+          116.5,
+          403.3,
+          561.8
         ],
         "bounds": [
           [
-            46.670962,
-            5.462391
+            46.649795,
+            5.43843
           ],
           [
-            46.679291,
-            5.475853
+            46.700789,
+            5.49706
           ]
         ],
-        "anchor": "T2-barreau",
+        "anchor": "recette-att",
         "auto": true,
-        "mPerPt": 3.43,
+        "mPerPt": 12.73,
         "deltaDeg": 0,
-        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
+        "note": "vague 4 19/10 (retour LFRO : cadre BAS rejete) — panneau valide CARTE DE MANOEUVRE : piste alignee 25% du cadre, echelle 12.73 m/pt, QA 2.30 (marge 0.58).",
         "vacHash": "a0deb6d0ade410a3",
         "vacAirac": "2026-10-01"
       }
@@ -7592,26 +6962,26 @@
       "overlay": {
         "page": 1,
         "rect": [
-          77.2,
-          426.5,
-          377.2,
-          595.3
+          50.8,
+          113.2,
+          403.6,
+          322.8
         ],
         "bounds": [
           [
-            46.602368,
-            4.333051
+            46.585404,
+            4.285015
           ],
           [
-            46.606324,
-            4.343268
+            46.620889,
+            4.371651
           ]
         ],
-        "anchor": "T2-barreau",
+        "anchor": "calage-pilote",
         "auto": true,
-        "mPerPt": 2.6,
+        "mPerPt": 18.82,
         "deltaDeg": 0,
-        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
+        "note": "vague 1 18/10 — recette ATT : symbole cercle+croix <-> ARP SIA, echelle imprimee, cadre vectoriel du panneau ; nord en haut ; . VALIDE pilote 18/10 nuit (vague 1).",
         "vacHash": "d95dabb22393c624",
         "vacAirac": "2026-10-01"
       }
@@ -7652,26 +7022,26 @@
       "overlay": {
         "page": 1,
         "rect": [
-          85.1,
-          228.8,
-          385.1,
-          498.8
+          50.7,
+          112.0,
+          403.2,
+          464.8
         ],
         "bounds": [
           [
-            48.285668,
-            3.235619
+            48.259622,
+            3.197368
           ],
           [
-            48.297282,
-            3.254979
+            48.310449,
+            3.273452
           ]
         ],
-        "anchor": "T2-barreau",
+        "anchor": "recette-att",
         "auto": true,
-        "mPerPt": 4.78,
+        "mPerPt": 16.02,
         "deltaDeg": 0,
-        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
+        "note": "vague 4 19/10 (retour LFRO : cadre BAS rejete) — panneau valide CARTE DE MANOEUVRE : piste alignee 17% du cadre, echelle 16.02 m/pt, QA 2.30 (marge 2.30).",
         "vacHash": "c4bab8a9c50131c5",
         "vacAirac": "2026-10-01"
       }
@@ -8089,26 +7459,26 @@
       "overlay": {
         "page": 1,
         "rect": [
-          253.6,
-          95.9,
-          419.5,
-          365.9
+          50.8,
+          102.8,
+          403.4,
+          484.6
         ],
         "bounds": [
           [
-            44.382398,
-            4.694393
+            44.359043,
+            4.677214
           ],
           [
-            44.414161,
-            4.721668
+            44.423879,
+            4.760699
           ]
         ],
-        "anchor": "T2-barreau",
+        "anchor": "recette-att",
         "auto": true,
-        "mPerPt": 13.08,
+        "mPerPt": 18.87,
         "deltaDeg": 0,
-        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
+        "note": "vague 4 19/10 (retour LFRO : cadre BAS rejete) — panneau valide CARTE DE MANOEUVRE : piste alignee 17% du cadre, echelle 18.87 m/pt, QA 1.29 (marge 1.29).",
         "vacHash": "43e4e0d7ed8f2fe2",
         "vacAirac": "2026-10-01"
       }
@@ -8119,26 +7489,26 @@
       "overlay": {
         "page": 1,
         "rect": [
-          170.4,
-          180,
-          419.5,
-          450
+          50.7,
+          107.4,
+          403.6,
+          451.2
         ],
         "bounds": [
           [
-            45.057503,
-            5.090411
+            45.048033,
+            5.068496
           ],
           [
-            45.069341,
-            5.105846
+            45.085218,
+            5.122336
           ]
         ],
-        "anchor": "T2-barreau",
+        "anchor": "recette-att",
         "auto": true,
-        "mPerPt": 4.87,
+        "mPerPt": 12.02,
         "deltaDeg": 0,
-        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
+        "note": "vague 4 19/10 (retour LFRO : cadre BAS rejete) — panneau valide CARTE DE MANOEUVRE : piste alignee 21% du cadre, echelle 12.02 m/pt, QA 1.96 (marge 1.96).",
         "vacHash": "12d0a0a8154e4c00",
         "vacAirac": "2026-10-01"
       }
@@ -8391,37 +7761,28 @@
       "overlay": {
         "page": 1,
         "rect": [
-          0,
-          380.1,
-          200.8,
-          595.3
+          50.8,
+          116.2,
+          403.4,
+          468.4
         ],
         "bounds": [
           [
-            44.532871,
-            4.361966
+            44.518734,
+            4.342698
           ],
           [
-            44.563125,
-            4.4015
+            44.570586,
+            4.415254
           ]
         ],
-        "anchor": "T2-barreau",
+        "anchor": "recette-att",
         "auto": true,
-        "mPerPt": 15.63,
+        "mPerPt": 16.36,
         "deltaDeg": 0,
-        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
+        "note": "vague 4 19/10 (retour LFRO : cadre BAS rejete) — panneau valide CARTE DE MANOEUVRE : piste alignee 25% du cadre, echelle 16.36 m/pt, QA 2.30 (marge 2.30).",
         "vacHash": "96e7cd16fb7e4c29",
-        "vacAirac": "2026-10-01",
-        "eraser": [
-          [
-            364.6466205962206,
-            436.3928712969233,
-            383.6,
-            434.7,
-            9.5
-          ]
-        ]
+        "vacAirac": "2026-10-01"
       }
     },
     "LFHP": {
@@ -8506,72 +7867,28 @@
       "overlay": {
         "page": 1,
         "rect": [
-          79.8,
-          133,
-          339.8,
-          367
+          50.8,
+          116.2,
+          403.4,
+          468.4
         ],
         "bounds": [
           [
-            45.300702,
-            3.331031
+            45.308573,
+            3.343325
           ],
           [
-            45.339703,
-            3.392658
+            45.33364,
+            3.378888
           ]
         ],
-        "anchor": "T3-nominal",
+        "anchor": "recette-att",
         "auto": true,
-        "mPerPt": null,
+        "mPerPt": 7.91,
         "deltaDeg": 0,
-        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
+        "note": "vague 4 19/10 (retour LFRO : cadre BAS rejete) — panneau valide CARTE DE MANOEUVRE : piste alignee 31% du cadre, echelle 7.91 m/pt, QA 2.16 (marge 2.16).",
         "vacHash": "a5bcaf029d49dab2",
         "vacAirac": "2026-10-01",
-        "eraser": [
-          [
-            180.57516127938436,
-            386.58758652584515,
-            180.6,
-            386.6,
-            2
-          ],
-          [
-            180.6,
-            386.6,
-            147.3,
-            393.5,
-            2
-          ],
-          [
-            187.78048426060172,
-            388.06572720161586,
-            187.8,
-            388.1,
-            2
-          ],
-          [
-            187.8,
-            388.1,
-            165.7,
-            397.5,
-            2
-          ],
-          [
-            207.17943074849472,
-            359.4273120753625,
-            207.2,
-            359.4,
-            2
-          ],
-          [
-            207.2,
-            359.4,
-            201.3,
-            363.3,
-            2
-          ]
-        ],
         "rotation": -1.05
       }
     },
@@ -8581,26 +7898,26 @@
       "overlay": {
         "page": 1,
         "rect": [
-          0,
-          376.7,
-          200.5,
-          595.3
+          50.6,
+          109.2,
+          403.2,
+          461.9
         ],
         "bounds": [
           [
-            46.196186,
-            5.286866
+            46.178877,
+            5.272005
           ],
           [
-            46.210699,
-            5.306069
+            46.216986,
+            5.32686
           ]
         ],
-        "anchor": "T2-barreau",
+        "anchor": "recette-att",
         "auto": true,
-        "mPerPt": 7.38,
+        "mPerPt": 12.01,
         "deltaDeg": 0,
-        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
+        "note": "vague 4 19/10 (retour LFRO : cadre BAS rejete) — panneau valide CARTE DE MANOEUVRE : piste alignee 27% du cadre, echelle 12.01 m/pt, QA 2.30 (marge 1.65).",
         "vacHash": "2857d6f704f587db",
         "vacAirac": "2026-10-01"
       }
@@ -8822,114 +8139,28 @@
       "overlay": {
         "page": 1,
         "rect": [
-          79.8,
-          133,
-          339.8,
-          367
+          50.8,
+          116.2,
+          403.2,
+          499.6
         ],
         "bounds": [
           [
-            43.890025,
-            0.355115
+            43.889314,
+            0.364478
           ],
           [
-            43.929025,
-            0.415263
+            43.919748,
+            0.403156
           ]
         ],
-        "anchor": "T3-nominal",
+        "anchor": "recette-att",
         "auto": true,
-        "mPerPt": null,
+        "mPerPt": 8.82,
         "deltaDeg": 0,
-        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
+        "note": "vague 4 19/10 (retour LFRO : cadre BAS rejete) — panneau valide CARTE DE MANOEUVRE : piste alignee 27% du cadre, echelle 8.82 m/pt, QA 2.30 (marge 1.22).",
         "vacHash": "4f4450f710cbdcb9",
-        "vacAirac": "2026-10-01",
-        "eraser": [
-          [
-            256.3755626410741,
-            351.92527388710835,
-            256.4,
-            351.9,
-            10.5
-          ],
-          [
-            256.4,
-            351.9,
-            219.7,
-            350.5,
-            10.5
-          ],
-          [
-            351.02296216741956,
-            336.02256671435396,
-            351,
-            336,
-            10.5
-          ],
-          [
-            351,
-            336,
-            396.3,
-            322.4,
-            10.5
-          ],
-          [
-            181.41482221620845,
-            348.5175217181433,
-            181.4,
-            348.5,
-            10.5
-          ],
-          [
-            181.4,
-            348.5,
-            140,
-            341.6,
-            10.5
-          ],
-          [
-            390.77486996848415,
-            211.08479548004678,
-            390.8,
-            211.1,
-            10.5
-          ],
-          [
-            390.8,
-            211.1,
-            348.8,
-            209.2,
-            10.5
-          ],
-          [
-            255.23979384675792,
-            142.94594690826543,
-            255.2,
-            142.9,
-            10.5
-          ],
-          [
-            255.2,
-            142.9,
-            229.3,
-            147.2,
-            10.5
-          ],
-          [
-            91.68908746523248,
-            148.62394092181307,
-            91.7,
-            148.6,
-            10.5
-          ],
-          [
-            91.7,
-            148.6,
-            81.6,
-            151.4,
-            10.5
-          ]
-        ]
+        "vacAirac": "2026-10-01"
       }
     },
     "LFIF": {
@@ -8969,26 +8200,26 @@
       "overlay": {
         "page": 1,
         "rect": [
-          97,
-          374.1,
-          357,
-          595.3
+          50.8,
+          116.2,
+          403.4,
+          468.4
         ],
         "bounds": [
           [
-            44.144662,
-            2.452364
+            44.163773,
+            2.494937
           ],
           [
-            44.216876,
-            2.570508
+            44.191888,
+            2.534033
           ]
         ],
-        "anchor": "T1-graduations+barreau",
+        "anchor": "recette-att",
         "auto": true,
-        "mPerPt": 36.27,
+        "mPerPt": 8.87,
         "deltaDeg": 0,
-        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
+        "note": "vague 4 19/10 (retour LFRO : cadre BAS rejete) — panneau valide CARTE DE MANOEUVRE : piste alignee 34% du cadre, echelle 8.87 m/pt, QA 2.30 (marge 2.30).",
         "vacHash": "6d0b8e43a4f6773f",
         "vacAirac": "2026-10-01",
         "rotation": 1.5
@@ -9121,26 +8352,26 @@
       "overlay": {
         "page": 1,
         "rect": [
-          76.5,
-          427,
-          376.5,
-          595.3
+          50.2,
+          105.8,
+          402.8,
+          458.9
         ],
         "bounds": [
           [
-            42.79633,
-            0.434276
+            42.785258,
+            0.413967
           ],
           [
-            42.798333,
-            0.439137
+            42.815009,
+            0.454292
           ]
         ],
-        "anchor": "T2-barreau",
+        "anchor": "recette-att",
         "auto": true,
-        "mPerPt": 1.32,
+        "mPerPt": 9.36,
         "deltaDeg": 0,
-        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
+        "note": "vague 4 19/10 (retour LFRO : cadre BAS rejete) — panneau valide CARTE DE MANOEUVRE : piste alignee 14% du cadre, echelle 9.36 m/pt, QA 1.73 (marge 1.73).",
         "vacHash": "c82e9278b4d80036",
         "vacAirac": "2026-10-01"
       }
@@ -9211,26 +8442,26 @@
       "overlay": {
         "page": 1,
         "rect": [
-          103.7,
-          192.7,
-          363.7,
-          426.7
+          50.8,
+          120.4,
+          403.6,
+          472.9
         ],
         "bounds": [
           [
-            43.57375,
-            1.666748
+            43.602284,
+            1.712699
           ],
           [
-            43.648675,
-            1.781522
+            43.620115,
+            1.73725
           ]
         ],
-        "anchor": "T1-graduations+barreau",
+        "anchor": "recette-att",
         "auto": true,
-        "mPerPt": 35.58,
+        "mPerPt": 5.62,
         "deltaDeg": 0,
-        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
+        "note": "vague 4 19/10 (retour LFRO : cadre BAS rejete) — panneau valide CARTE DE MANOEUVRE : piste alignee 35% du cadre, echelle 5.62 m/pt, QA 2.16 (marge 2.16).",
         "vacHash": "c9a271d20e8e2857",
         "vacAirac": "2026-10-01"
       }
@@ -9380,107 +8611,28 @@
       "overlay": {
         "page": 1,
         "rect": [
-          88.9,
-          323.4,
-          388.9,
-          593.4
+          50.7,
+          116.2,
+          403.2,
+          430.2
         ],
         "bounds": [
           [
-            45.956956,
-            -0.537515
+            45.946474,
+            -0.565474
           ],
           [
-            45.973447,
-            -0.511201
+            46.00159,
+            -0.476776
           ]
         ],
-        "anchor": "T2-barreau",
+        "anchor": "recette-att",
         "auto": true,
-        "mPerPt": 6.79,
+        "mPerPt": 19.51,
         "deltaDeg": 0,
-        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
+        "note": "vague 4 19/10 (retour LFRO : cadre BAS rejete) — panneau valide CARTE DE MANOEUVRE : piste alignee 12% du cadre, echelle 19.51 m/pt, QA 2.30 (marge 1.68).",
         "vacHash": "404c53afab394634",
-        "vacAirac": "2026-10-01",
-        "eraser": [
-          [
-            146.676677036223,
-            127.4671857767606,
-            146.7,
-            127.5,
-            18
-          ],
-          [
-            146.7,
-            127.5,
-            132.1,
-            279.8,
-            18
-          ],
-          [
-            106.62634781270913,
-            330.68947734860376,
-            106.6,
-            330.7,
-            18
-          ],
-          [
-            106.6,
-            330.7,
-            96.2,
-            447.2,
-            18
-          ],
-          [
-            115.69229561562187,
-            305.4489004569047,
-            119.3,
-            285.8,
-            5
-          ],
-          [
-            112.12849513386851,
-            315.8667454812105,
-            112.12849513386851,
-            315.8667454812105,
-            5
-          ],
-          [
-            201.79891246381874,
-            296.471196974558,
-            201.8,
-            296.5,
-            5
-          ],
-          [
-            201.8,
-            296.5,
-            143.6,
-            206.1,
-            5
-          ],
-          [
-            395.157512487817,
-            231.25402724204753,
-            395.2,
-            231.3,
-            5
-          ],
-          [
-            395.2,
-            231.3,
-            400.1,
-            222.6,
-            5
-          ],
-          [
-            201.13506792153996,
-            286.64171283772225,
-            198.7,
-            279.6,
-            5
-          ]
-        ]
+        "vacAirac": "2026-10-01"
       }
     },
     "LFJA": {
@@ -9697,26 +8849,26 @@
       "overlay": {
         "page": 1,
         "rect": [
-          79.8,
-          133,
-          339.8,
-          367
+          51.2,
+          107.8,
+          405.2,
+          411.2
         ],
         "bounds": [
           [
-            44.475543,
-            5.371801
+            44.471058,
+            5.342901
           ],
           [
-            44.514543,
-            5.432551
+            44.516736,
+            5.417337
           ]
         ],
-        "anchor": "T3-nominal",
+        "anchor": "recette-att",
         "auto": true,
-        "mPerPt": null,
+        "mPerPt": 16.73,
         "deltaDeg": 0,
-        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
+        "note": "vague 4 19/10 (retour LFRO : cadre BAS rejete) — panneau valide CARTE DE MANOEUVRE : piste alignee 9% du cadre, echelle 16.73 m/pt, QA 2.30 (marge 2.30).",
         "vacHash": "416c182e2db4147c",
         "vacAirac": "2026-10-01"
       }
@@ -9758,26 +8910,26 @@
       "overlay": {
         "page": 1,
         "rect": [
-          76.8,
-          347.9,
-          376.8,
-          595.3
+          50.3,
+          114.4,
+          403.2,
+          343.7
         ],
         "bounds": [
           [
-            43.198345,
-            1.043196
+            43.191528,
+            1.00569
           ],
           [
-            43.204008,
-            1.052602
+            43.225129,
+            1.07635
           ]
         ],
-        "anchor": "T2-barreau",
+        "anchor": "recette-att",
         "auto": true,
-        "mPerPt": 2.54,
+        "mPerPt": 16.28,
         "deltaDeg": 0,
-        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
+        "note": "vague 4 19/10 (retour LFRO : cadre BAS rejete) — panneau valide CARTE DE MANOEUVRE : piste alignee 15% du cadre, echelle 16.28 m/pt, QA 2.30 (marge 2.30).",
         "vacHash": "37b8428ee6c92b3a",
         "vacAirac": "2026-10-01"
       }
@@ -9788,737 +8940,28 @@
       "overlay": {
         "page": 1,
         "rect": [
-          79.8,
-          133,
-          339.8,
-          367
+          50.8,
+          116.2,
+          403.4,
+          469.1
         ],
         "bounds": [
           [
-            45.804354,
-            -1.108347
+            45.809835,
+            -1.096474
           ],
           [
-            45.843354,
-            -1.046164
+            45.837935,
+            -1.05633
           ]
         ],
-        "anchor": "T3-nominal",
+        "anchor": "recette-att",
         "auto": true,
-        "mPerPt": null,
+        "mPerPt": 8.85,
         "deltaDeg": 0,
-        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
+        "note": "vague 4 19/10 (retour LFRO : cadre BAS rejete) — panneau valide CARTE DE MANOEUVRE : piste alignee 25% du cadre, echelle 8.85 m/pt, QA 2.30 (marge 2.30).",
         "vacHash": "5c0d2bdbb893fca8",
-        "vacAirac": "2026-10-01",
-        "eraser": [
-          [
-            216.24103679817938,
-            367.0789248764559,
-            216.2,
-            367.1,
-            5
-          ],
-          [
-            216.2,
-            367.1,
-            232.5,
-            378.7,
-            5
-          ],
-          [
-            303.42748945835064,
-            374.1393804703731,
-            303.4,
-            374.1,
-            5
-          ],
-          [
-            303.4,
-            374.1,
-            339.8,
-            383.2,
-            5
-          ],
-          [
-            164.3527431097374,
-            283.7712769067326,
-            164.4,
-            283.8,
-            5
-          ],
-          [
-            164.4,
-            283.8,
-            119.9,
-            277,
-            5
-          ],
-          [
-            116.34724690818561,
-            316.5988773077837,
-            116.3,
-            316.6,
-            5
-          ],
-          [
-            116.3,
-            316.6,
-            103.4,
-            377.7,
-            5
-          ],
-          [
-            167.52957741719302,
-            239.6507416449844,
-            164.2,
-            243.4,
-            5
-          ],
-          [
-            219.77085269535235,
-            242.47436716030052,
-            219.8,
-            242.5,
-            5
-          ],
-          [
-            219.8,
-            242.5,
-            174.8,
-            241.8,
-            5
-          ],
-          [
-            185.17865690305766,
-            238.94483716206383,
-            156.4,
-            288.7,
-            5
-          ],
-          [
-            230.20311327270014,
-            328.95377532427824,
-            230.2,
-            329,
-            5
-          ],
-          [
-            230.2,
-            329,
-            257.6,
-            326.8,
-            5
-          ],
-          [
-            340.84353796838366,
-            330.3657784595583,
-            340.8,
-            330.4,
-            5
-          ],
-          [
-            340.8,
-            330.4,
-            357.5,
-            280.6,
-            5
-          ],
-          [
-            267.0703857174695,
-            181.41617171311879,
-            267.1,
-            181.4,
-            5
-          ],
-          [
-            267.1,
-            181.4,
-            289.7,
-            188.8,
-            5
-          ],
-          [
-            289.7,
-            188.8,
-            230.9,
-            226.9,
-            5
-          ],
-          [
-            340.7387465589363,
-            217.06217440256052,
-            346.7,
-            212.5,
-            5
-          ],
-          [
-            331.7377160211454,
-            237.0036037460692,
-            331.7,
-            237,
-            5
-          ],
-          [
-            331.7,
-            237,
-            317.6,
-            232,
-            5
-          ],
-          [
-            312.1472377918356,
-            230.47404253138671,
-            312.1,
-            230.5,
-            5
-          ],
-          [
-            312.1,
-            230.5,
-            289.8,
-            228.3,
-            5
-          ],
-          [
-            292.2037779728086,
-            227.82694160800122,
-            292.2,
-            227.8,
-            5
-          ],
-          [
-            292.2,
-            227.8,
-            290.8,
-            235.2,
-            5
-          ],
-          [
-            295.5571030751229,
-            223.2386586069882,
-            291.3,
-            225.9,
-            5
-          ],
-          [
-            293.29857243466614,
-            201.2682860444899,
-            293.3,
-            201.3,
-            5
-          ],
-          [
-            293.3,
-            201.3,
-            275.7,
-            219,
-            5
-          ],
-          [
-            327.62603203467285,
-            187.85701416856696,
-            327.6,
-            187.9,
-            5
-          ],
-          [
-            327.6,
-            187.9,
-            300.3,
-            190.8,
-            5
-          ],
-          [
-            307.41783602335784,
-            206.82698557054266,
-            307.4,
-            206.8,
-            5
-          ],
-          [
-            307.4,
-            206.8,
-            341.4,
-            236.4,
-            5
-          ],
-          [
-            329.92041236783524,
-            186.26885536798653,
-            331,
-            188.5,
-            5
-          ],
-          [
-            289.6805111400639,
-            225.1798513503614,
-            289.7,
-            225.2,
-            5
-          ],
-          [
-            289.7,
-            225.2,
-            286,
-            228.6,
-            5
-          ],
-          [
-            278.6498364613985,
-            238.50364724572256,
-            278.6498364613985,
-            238.50364724572256,
-            5
-          ],
-          [
-            266.0307446290053,
-            231.53288588731408,
-            266.0307446290053,
-            231.53288588731408,
-            5
-          ],
-          [
-            302.38784836988646,
-            191.82742796874774,
-            283.1,
-            211.5,
-            5
-          ],
-          [
-            246.85529553448038,
-            249.7982024002232,
-            246.9,
-            249.8,
-            5
-          ],
-          [
-            246.9,
-            249.8,
-            231.3,
-            241.7,
-            5
-          ],
-          [
-            278.93249750003935,
-            251.6512338962997,
-            278.9,
-            251.7,
-            5
-          ],
-          [
-            278.9,
-            251.7,
-            285.1,
-            256,
-            5
-          ],
-          [
-            265.58951764185866,
-            256.5926767704261,
-            265.58951764185866,
-            256.5926767704261,
-            5
-          ],
-          [
-            132.8410768144475,
-            406.9469891734809,
-            132.8,
-            406.9,
-            5
-          ],
-          [
-            132.8,
-            406.9,
-            118.3,
-            403.2,
-            5
-          ],
-          [
-            131.42892451049866,
-            334.7602591699076,
-            127,
-            349.1,
-            5
-          ],
-          [
-            172.557860363008,
-            385.4136872965209,
-            172.6,
-            385.4,
-            5
-          ],
-          [
-            172.6,
-            385.4,
-            183.4,
-            391.6,
-            5
-          ],
-          [
-            331.000245622078,
-            372.3528479419018,
-            331,
-            372.4,
-            5
-          ],
-          [
-            331,
-            372.4,
-            346.1,
-            363.5,
-            5
-          ],
-          [
-            283.3401053638054,
-            185.9994214981195,
-            283.3,
-            186,
-            5
-          ],
-          [
-            283.3,
-            186,
-            155.3,
-            273.4,
-            5
-          ],
-          [
-            221.91148014203173,
-            251.28769358381098,
-            285.3,
-            198.5,
-            5
-          ],
-          [
-            292.5190953394727,
-            192.70440449565513,
-            292.5,
-            192.7,
-            5
-          ],
-          [
-            292.5,
-            192.7,
-            172.8,
-            201.1,
-            5
-          ],
-          [
-            275.6449785512718,
-            260.1109307577031,
-            275.6,
-            260.1,
-            5
-          ],
-          [
-            275.6,
-            260.1,
-            276.8,
-            265,
-            5
-          ],
-          [
-            281.1170687290734,
-            249.17013429487895,
-            295.2,
-            219.9,
-            5
-          ],
-          [
-            342.1926558748599,
-            221.99539595919234,
-            342.2,
-            222,
-            5
-          ],
-          [
-            342.2,
-            222,
-            341.1,
-            217.1,
-            5
-          ],
-          [
-            328.9537280253397,
-            228.52428893533207,
-            329,
-            228.5,
-            5
-          ],
-          [
-            329,
-            228.5,
-            311.6,
-            231.1,
-            5
-          ],
-          [
-            284.8239685269391,
-            234.17095140685012,
-            274.9,
-            241.8,
-            5
-          ],
-          [
-            272.64415490538056,
-            216.52529234422065,
-            272.6,
-            216.5,
-            5
-          ],
-          [
-            272.6,
-            216.5,
-            251.7,
-            244.6,
-            5
-          ],
-          [
-            340.25094645693025,
-            196.40981920064505,
-            340.3,
-            196.4,
-            5
-          ],
-          [
-            340.3,
-            196.4,
-            336.3,
-            190,
-            5
-          ],
-          [
-            304.5596244076145,
-            207.96731839314822,
-            305.39808983808405,
-            206.9527206269342,
-            5
-          ],
-          [
-            310.2964931424065,
-            202.89434523389957,
-            310.0758443449145,
-            201.83564273328219,
-            5
-          ],
-          [
-            310.8260502563873,
-            204.21772575924518,
-            310.8260502563873,
-            204.21772575924518,
-            5
-          ],
-          [
-            297.05756529288635,
-            216.08415694098153,
-            297.05756529288635,
-            216.08415694098153,
-            5
-          ],
-          [
-            298.07254976134953,
-            197.9537481638912,
-            294.1,
-            202.1,
-            5
-          ],
-          [
-            286.113384937283,
-            210.74644203902992,
-            286.1,
-            210.7,
-            5
-          ],
-          [
-            286.1,
-            210.7,
-            282.3,
-            214,
-            5
-          ],
-          [
-            303.98593753413525,
-            192.17506124406592,
-            303.98593753413525,
-            192.17506124406592,
-            5
-          ],
-          [
-            327.1540612707955,
-            190.2782514297817,
-            327.2,
-            190.3,
-            5
-          ],
-          [
-            327.2,
-            190.3,
-            322.2,
-            190.8,
-            5
-          ],
-          [
-            310.1641038639113,
-            201.70330504066277,
-            310.1641038639113,
-            201.70330504066277,
-            5
-          ],
-          [
-            305.83938743306805,
-            206.3351401451913,
-            305.83938743306805,
-            206.3351401451913,
-            5
-          ],
-          [
-            301.7794495592152,
-            210.74644203902992,
-            301.7794495592152,
-            210.74644203902992,
-            5
-          ],
-          [
-            296.61626769790234,
-            216.304724605662,
-            296.61626769790234,
-            216.304724605662,
-            5
-          ],
-          [
-            282.4064851394173,
-            227.42143083722686,
-            282.4,
-            230.4,
-            2
-          ],
-          [
-            290.34984184912946,
-            219.74558976421815,
-            290.3,
-            219.7,
-            2
-          ],
-          [
-            290.3,
-            219.7,
-            282.2,
-            227.1,
-            2
-          ],
-          [
-            278.6113258225549,
-            233.86214829850985,
-            278.6113258225549,
-            233.86214829850985,
-            2
-          ],
-          [
-            275.12507482218126,
-            236.02377310652656,
-            275.1,
-            236,
-            2
-          ],
-          [
-            275.1,
-            236,
-            273.1,
-            236.2,
-            2
-          ],
-          [
-            271.1533964673252,
-            238.7147853581247,
-            271.2,
-            238.7,
-            2
-          ],
-          [
-            271.2,
-            238.7,
-            272.3,
-            227.8,
-            2
-          ],
-          [
-            280.72955427847813,
-            219.87793109179586,
-            277.5,
-            223.7,
-            2
-          ],
-          [
-            342.29056877874694,
-            204.79119148137204,
-            342.3,
-            204.8,
-            2
-          ],
-          [
-            342.3,
-            204.8,
-            339.1,
-            209.9,
-            2
-          ],
-          [
-            336.1565322084693,
-            214.27550488437163,
-            336.1565322084693,
-            214.23139148181673,
-            2
-          ],
-          [
-            331.5670372206356,
-            220.67197961717662,
-            331.6,
-            220.7,
-            2
-          ],
-          [
-            331.6,
-            220.7,
-            328.6,
-            221.3,
-            2
-          ],
-          [
-            326.4479851188211,
-            217.9810412774866,
-            326.4,
-            218,
-            2
-          ],
-          [
-            326.4,
-            218,
-            316.8,
-            209.2,
-            2
-          ],
-          [
-            315.415545244221,
-            198.04197278603027,
-            315.4,
-            198,
-            2
-          ],
-          [
-            315.4,
-            198,
-            319.03418552308983,
-            199.49768075647717,
-            2
-          ],
-          [
-            324.2856269033995,
-            198.17430974079014,
-            324.2856269033995,
-            198.17430974079014,
-            2
-          ]
-        ]
+        "vacAirac": "2026-10-01"
       }
     },
     "LFJL": {
@@ -10677,26 +9120,26 @@
       "overlay": {
         "page": 1,
         "rect": [
-          79.8,
-          133,
-          339.8,
-          367
+          50.5,
+          122.7,
+          403.4,
+          488.6
         ],
         "bounds": [
           [
-            43.406151,
-            -0.315579
+            43.411592,
+            -0.297419
           ],
           [
-            43.445152,
-            -0.255913
+            43.435831,
+            -0.265357
           ]
         ],
-        "anchor": "T3-nominal",
+        "anchor": "recette-att",
         "auto": true,
-        "mPerPt": null,
+        "mPerPt": 7.36,
         "deltaDeg": 0,
-        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
+        "note": "vague 4 19/10 (retour LFRO : cadre BAS rejete) — panneau valide CARTE DE MANOEUVRE : piste alignee 24% du cadre, echelle 7.36 m/pt, QA 2.30 (marge 2.30).",
         "vacHash": "fdb1f481e7ec5081",
         "vacAirac": "2026-10-01"
       }
@@ -10871,26 +9314,26 @@
       "overlay": {
         "page": 2,
         "rect": [
-          27.5,
-          217.9,
-          327.5,
-          487.9
+          14.9,
+          46.2,
+          265.9,
+          441.2
         ],
         "bounds": [
           [
-            45.235068,
-            6.771555
+            45.23885,
+            6.777343
           ],
           [
-            45.272752,
-            6.830926
+            45.270482,
+            6.805792
           ]
         ],
-        "anchor": "T2-barreau",
+        "anchor": "recette-att",
         "auto": true,
-        "mPerPt": 15.51,
+        "mPerPt": 8.9,
         "deltaDeg": 0,
-        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
+        "note": "vague 4 19/10 (retour LFRO : cadre BAS rejete) — panneau valide CARTE DE MANOEUVRE : piste alignee 32% du cadre, echelle 8.90 m/pt, QA 1.60 (marge 1.60).",
         "vacHash": "12391ee224592008",
         "vacAirac": "2026-10-01"
       }
@@ -10901,26 +9344,26 @@
       "overlay": {
         "page": 1,
         "rect": [
-          79.8,
-          133,
-          339.8,
-          367
+          50.8,
+          116.2,
+          403.4,
+          469.2
         ],
         "bounds": [
           [
-            45.006937,
-            5.278492
+            45.015078,
+            5.293375
           ],
           [
-            45.045937,
-            5.339803
+            45.037472,
+            5.324906
           ]
         ],
-        "anchor": "T3-nominal",
+        "anchor": "recette-att",
         "auto": true,
-        "mPerPt": null,
+        "mPerPt": 7.05,
         "deltaDeg": 0,
-        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
+        "note": "vague 4 19/10 (retour LFRO : cadre BAS rejete) — panneau valide CARTE DE MANOEUVRE : piste alignee 27% du cadre, echelle 7.05 m/pt, QA 2.30 (marge 2.30).",
         "vacHash": "ab5ac80faa566ee8",
         "vacAirac": "2026-10-01"
       }
@@ -10961,192 +9404,30 @@
       "overlay": {
         "page": 1,
         "rect": [
-          0,
-          309.9,
-          200.6,
-          579.9
+          50.7,
+          108.6,
+          403.3,
+          420.6
         ],
         "bounds": [
           [
-            42.044403,
-            9.396014
+            42.04175164926228,
+            9.381119802008628
           ],
           [
-            42.060436,
-            9.412029
+            42.06767545267154,
+            9.42041680200863
           ]
         ],
-        "anchor": "T2-barreau",
+        "anchor": "calage-pilote",
         "auto": true,
-        "mPerPt": 6.59,
+        "mPerPt": 9.23,
         "deltaDeg": 0,
-        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
+        "note": "VALIDE pilote 19/10 nuit (bouton Valider — bounds/crop/rotation/zoom graves tels quels, rotation -2.05°).",
         "vacHash": "f51c44daeb93ae1b",
         "vacAirac": "2026-10-01",
-        "eraser": [
-          [
-            339.3627734207795,
-            396.7897074157046,
-            339.4,
-            396.8,
-            12.5
-          ],
-          [
-            339.4,
-            396.8,
-            219.6,
-            432.6,
-            12.5
-          ],
-          [
-            204.72769019420514,
-            423.3925140716055,
-            108.8,
-            427.9,
-            2
-          ],
-          [
-            199.325665249929,
-            423.1846763345483,
-            207.3,
-            422.6,
-            2
-          ],
-          [
-            205.70485936982237,
-            426.71792495212924,
-            205.7,
-            426.7,
-            2
-          ],
-          [
-            205.7,
-            426.7,
-            195.8,
-            427.7,
-            2
-          ],
-          [
-            204.66600841900004,
-            426.9257635752185,
-            202.7,
-            426.8,
-            2
-          ],
-          [
-            204.8737786091645,
-            427.5492797571603,
-            204.9,
-            427.5,
-            2
-          ],
-          [
-            106.20403994098143,
-            429.3678713013249,
-            106.2,
-            429.4,
-            2
-          ],
-          [
-            106.2,
-            429.4,
-            97.8,
-            431,
-            2
-          ],
-          [
-            92.95869031797949,
-            430.09530903634953,
-            93,
-            430.1,
-            2
-          ],
-          [
-            93,
-            430.1,
-            94,
-            431.8,
-            2
-          ],
-          [
-            81.89492769173883,
-            430.8747073179976,
-            81.9,
-            430.9,
-            2
-          ],
-          [
-            81.9,
-            430.9,
-            64.9,
-            431.1,
-            2
-          ],
-          [
-            49.15002108089676,
-            428.4845549102668,
-            49.2,
-            428.5,
-            2
-          ],
-          [
-            49.2,
-            428.5,
-            80.1,
-            430.1,
-            2
-          ],
-          [
-            64.21335986782059,
-            429.83550977192647,
-            64.2,
-            429.8,
-            6.5
-          ],
-          [
-            64.2,
-            429.8,
-            48,
-            430.2,
-            6.5
-          ],
-          [
-            78.34173279900432,
-            429.1080722648737,
-            65.3,
-            429,
-            6.5
-          ],
-          [
-            79.79612413015559,
-            429.52375076221034,
-            79.8,
-            429.5,
-            6.5
-          ],
-          [
-            79.8,
-            429.5,
-            66.9,
-            428.2,
-            6.5
-          ],
-          [
-            80.00389432032006,
-            429.1080722648737,
-            80.00389432032006,
-            429.1080722648737,
-            6.5
-          ],
-          [
-            107.74121470727636,
-            428.79631352863123,
-            106.9,
-            429.7,
-            2
-          ]
-        ],
-        "rotation": -2.05
+        "rotation": -2.05,
+        "zoomPct": 100
       }
     },
     "LFKH": {
@@ -11231,26 +9512,26 @@
       "overlay": {
         "page": 1,
         "rect": [
-          0,
-          366.5,
-          200.9,
-          595.3
+          50.9,
+          104.6,
+          403.6,
+          441.2
         ],
         "bounds": [
           [
-            45.707483,
-            4.694147
+            45.697702,
+            4.676812
           ],
           [
-            45.71517,
-            4.703798
+            45.724473,
+            4.71684
           ]
         ],
-        "anchor": "T2-barreau",
+        "anchor": "recette-att",
         "auto": true,
-        "mPerPt": 3.74,
+        "mPerPt": 8.84,
         "deltaDeg": 0,
-        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
+        "note": "vague 4 19/10 (retour LFRO : cadre BAS rejete) — panneau valide CARTE DE MANOEUVRE : piste alignee 14% du cadre, echelle 8.84 m/pt, QA 2.08 (marge 2.08).",
         "vacHash": "3d00062ad971c12b",
         "vacAirac": "2026-10-01"
       }
@@ -11261,37 +9542,28 @@
       "overlay": {
         "page": 1,
         "rect": [
-          0,
-          117.3,
-          268.2,
-          387.3
+          50.8,
+          113.1,
+          403.4,
+          491.2
         ],
         "bounds": [
           [
-            45.602505,
-            4.300238
+            45.585585,
+            4.266591
           ],
           [
-            45.610067,
-            4.310956
+            45.625353,
+            4.319411
           ]
         ],
-        "anchor": "T2-barreau",
+        "anchor": "recette-att",
         "auto": true,
-        "mPerPt": 3.11,
+        "mPerPt": 11.69,
         "deltaDeg": 0,
-        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
+        "note": "vague 4 19/10 (retour LFRO : cadre BAS rejete) — panneau valide CARTE DE MANOEUVRE : piste alignee 16% du cadre, echelle 11.69 m/pt, QA 2.30 (marge 0.86).",
         "vacHash": "f8916f43b1323812",
-        "vacAirac": "2026-10-01",
-        "eraser": [
-          [
-            157.54844832694013,
-            376.4690365207712,
-            157.5,
-            376.5,
-            15.5
-          ]
-        ]
+        "vacAirac": "2026-10-01"
       }
     },
     "LFKO": {
@@ -11361,26 +9633,26 @@
       "overlay": {
         "page": 1,
         "rect": [
-          96.5,
-          274.3,
-          356.5,
-          508.3
+          50.8,
+          116.2,
+          226.1,
+          468.4
         ],
         "bounds": [
           [
-            45.310402,
-            6.172795
+            45.349693,
+            6.252837
           ],
           [
-            45.442473,
-            6.381328
+            45.397292,
+            6.28644
           ]
         ],
-        "anchor": "T1-graduations+barreau",
+        "anchor": "recette-att",
         "auto": true,
-        "mPerPt": 62.72,
+        "mPerPt": 15.02,
         "deltaDeg": 0,
-        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
+        "note": "vague 4 19/10 (retour LFRO : cadre BAS rejete) — panneau valide CARTE DE MANOEUVRE : piste alignee 32% du cadre, echelle 15.02 m/pt, QA 2.30 (marge 2.30).",
         "vacHash": "39122e639bcf5636",
         "vacAirac": "2026-10-01"
       }
@@ -11422,26 +9694,26 @@
       "overlay": {
         "page": 1,
         "rect": [
-          100.2,
-          103.7,
-          400.2,
-          373.7
+          50.8,
+          104.9,
+          403.4,
+          458.2
         ],
         "bounds": [
           [
-            45.403335,
-            6.57096
+            45.392214,
+            6.534147
           ],
           [
-            45.411732,
-            6.584226
+            45.436337,
+            6.596642
           ]
         ],
-        "anchor": "T2-barreau",
+        "anchor": "recette-att",
         "auto": true,
-        "mPerPt": 3.46,
+        "mPerPt": 13.88,
         "deltaDeg": 0,
-        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
+        "note": "vague 4 19/10 (retour LFRO : cadre BAS rejete) — panneau valide CARTE DE MANOEUVRE : piste alignee 8% du cadre, echelle 13.88 m/pt, QA 2.30 (marge 2.30).",
         "vacHash": "96c28ae7f5d5d266",
         "vacAirac": "2026-10-01"
       }
@@ -11452,26 +9724,26 @@
       "overlay": {
         "page": 1,
         "rect": [
-          0,
-          249.2,
-          222.7,
-          519.2
+          50.8,
+          116.2,
+          403.4,
+          468.4
         ],
         "bounds": [
           [
-            45.689469,
-            5.68794
+            45.685525,
+            5.673953
           ],
           [
-            45.698845,
-            5.698993
+            45.713633,
+            5.714094
           ]
         ],
-        "anchor": "T2-barreau",
+        "anchor": "recette-att",
         "auto": true,
-        "mPerPt": 3.86,
+        "mPerPt": 8.87,
         "deltaDeg": 0,
-        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
+        "note": "vague 4 19/10 (retour LFRO : cadre BAS rejete) — panneau valide CARTE DE MANOEUVRE : piste alignee 20% du cadre, echelle 8.87 m/pt, QA 2.30 (marge 0.74).",
         "vacHash": "7a0a4139ef23d725",
         "vacAirac": "2026-10-01"
       }
@@ -11572,26 +9844,26 @@
       "overlay": {
         "page": 2,
         "rect": [
-          6.9,
-          58.7,
-          306.9,
-          328.7
+          14.9,
+          45.2,
+          367.6,
+          474.8
         ],
         "bounds": [
           [
-            45.212187,
-            5.839028
+            45.201013,
+            5.832397
           ],
           [
-            45.224208,
-            5.857955
+            45.231318,
+            5.867589
           ]
         ],
-        "anchor": "T2-barreau",
+        "anchor": "recette-att",
         "auto": true,
-        "mPerPt": 4.95,
+        "mPerPt": 7.84,
         "deltaDeg": 0,
-        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
+        "note": "vague 4 19/10 (retour LFRO : cadre BAS rejete) — panneau valide CARTE DE MANOEUVRE : piste alignee 33% du cadre, echelle 7.84 m/pt, QA 2.30 (marge 0.93).",
         "vacHash": "f29af4c7b88160c1",
         "vacAirac": "2026-10-01"
       }
@@ -11632,26 +9904,26 @@
       "overlay": {
         "page": 2,
         "rect": [
-          34.8,
-          68.3,
-          334.8,
-          338.3
+          29.05,
+          44.1,
+          380.88,
+          330.61
         ],
         "bounds": [
           [
-            46.175686,
-            6.242385
+            46.126674,
+            6.190421
           ],
           [
-            46.208208,
-            6.294493
+            46.217098,
+            6.350537
           ]
         ],
         "anchor": "calage-pilote",
-        "auto": true,
-        "mPerPt": 13.37,
+        "auto": false,
+        "mPerPt": 35.07,
         "deltaDeg": 0,
-        "note": "calage validé par le pilote (10/10) — gravé depuis ses réglages",
+        "note": "VALIDE pilote 18/10 au soir — recette : symbole georeference <-> ARP + echelle 35,07 ; cadre = cadre de page ATT (haut 44,1 / gauche 29,05 / droite 380,88) + diviseur bas 330,61 (plan bas jamais positionne). Pipette des gris des tableaux : ABANDONNEE (pilote 18/10 nuit).",
         "vacHash": "2cec0263a2fceb17",
         "vacAirac": "2026-10-01"
       }
@@ -11662,26 +9934,26 @@
       "overlay": {
         "page": 1,
         "rect": [
-          97.9,
-          141.7,
-          397.9,
-          411.7
+          50.7,
+          96.9,
+          403.3,
+          488.2
         ],
         "bounds": [
           [
-            45.385066,
-            6.615293
+            45.387916,
+            6.605308
           ],
           [
-            45.409973,
-            6.654635
+            45.431363,
+            6.660858
           ]
         ],
-        "anchor": "T2-barreau",
+        "anchor": "recette-att",
         "auto": true,
-        "mPerPt": 10.25,
+        "mPerPt": 12.34,
         "deltaDeg": 0,
-        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
+        "note": "vague 4 19/10 (retour LFRO : cadre BAS rejete) — panneau valide CARTE DE MANOEUVRE : piste alignee 12% du cadre, echelle 12.34 m/pt, QA 2.30 (marge 2.30).",
         "vacHash": "1753e4a087530178",
         "vacAirac": "2026-10-01"
       }
@@ -11860,44 +10132,28 @@
       "overlay": {
         "page": 1,
         "rect": [
-          109.4,
-          119,
-          409.4,
-          389
+          50.6,
+          120.6,
+          403.2,
+          473.3
         ],
         "bounds": [
           [
-            44.554301,
-            4.698608
+            44.56568,
+            4.716303
           ],
           [
-            44.60638,
-            4.779706
+            44.594245,
+            4.756246
           ]
         ],
-        "anchor": "T2-barreau",
+        "anchor": "calage-pilote",
         "auto": true,
-        "mPerPt": 21.43,
+        "mPerPt": 9.0,
         "deltaDeg": 0,
-        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
+        "note": "CORRIGE pilote 18/10 soir (vague 1) : recette juste en cadre/echelle mais SYMBOLE FAUX — le candidat structurel 'unique' (120.9;310.8) n'etait PAS l'ARP (vrai symbole ~ (252;293), vu par vision puis ecarte a tort) ; correction = translation ~131 pt ouest + ~18 pt sud, meme cadrage, meme echelle 9 m/pt. LECON : vision vs structure en desaccord -> arbitrage par QA seuils/piste, jamais par 'candidat unique'.",
         "vacHash": "296f02ff291bf9fb",
-        "vacAirac": "2026-10-01",
-        "eraser": [
-          [
-            118.73423956550315,
-            406.91755993153515,
-            118.7,
-            406.9,
-            9.5
-          ],
-          [
-            118.7,
-            406.9,
-            90.3,
-            405.3,
-            9.5
-          ]
-        ]
+        "vacAirac": "2026-10-01"
       }
     },
     "LFLR": {
@@ -11906,65 +10162,28 @@
       "overlay": {
         "page": 1,
         "rect": [
-          102.7,
-          171.6,
-          402.7,
-          441.6
+          50.8,
+          116.2,
+          403.4,
+          468.4
         ],
         "bounds": [
           [
-            45.231241,
-            4.793094
+            45.237026,
+            4.801622
           ],
           [
-            45.27265,
-            4.858334
+            45.265136,
+            4.841451
           ]
         ],
-        "anchor": "T2-barreau",
+        "anchor": "recette-att",
         "auto": true,
-        "mPerPt": 17.04,
+        "mPerPt": 8.87,
         "deltaDeg": 0,
-        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
+        "note": "vague 4 19/10 (retour LFRO : cadre BAS rejete) — panneau valide CARTE DE MANOEUVRE : piste alignee 29% du cadre, echelle 8.87 m/pt, QA 0.71 (marge 0.71).",
         "vacHash": "0c62db4d2fc7ecd3",
-        "vacAirac": "2026-10-01",
-        "eraser": [
-          [
-            320.53116417972615,
-            393.96084730121845,
-            328.1,
-            380.5,
-            15.5
-          ],
-          [
-            386.493569476343,
-            379.496011647452,
-            386.5,
-            379.5,
-            15.5
-          ],
-          [
-            386.5,
-            379.5,
-            351.6,
-            260.5,
-            15.5
-          ],
-          [
-            354.31068351063453,
-            244.3781176072123,
-            354.3,
-            244.4,
-            15.5
-          ],
-          [
-            354.3,
-            244.4,
-            357.6,
-            97.2,
-            15.5
-          ]
-        ]
+        "vacAirac": "2026-10-01"
       }
     },
     "LFLS": {
@@ -12206,26 +10425,26 @@
       "overlay": {
         "page": 1,
         "rect": [
-          65.6,
-          74.1,
-          365.6,
-          344.1
+          50.8,
+          110.3,
+          403.5,
+          490.9
         ],
         "bounds": [
           [
-            45.682185,
-            4.158304
+            45.681447,
+            4.172836
           ],
           [
-            45.730909,
-            4.235688
+            45.717573,
+            4.220605
           ]
         ],
-        "anchor": "T2-barreau",
+        "anchor": "recette-att",
         "auto": true,
-        "mPerPt": 20.05,
+        "mPerPt": 10.55,
         "deltaDeg": 0,
-        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
+        "note": "vague 4 19/10 (retour LFRO : cadre BAS rejete) — panneau valide CARTE DE MANOEUVRE : piste alignee 25% du cadre, echelle 10.55 m/pt, QA 2.30 (marge 2.30).",
         "vacHash": "a28c78146682fd16",
         "vacAirac": "2026-10-01"
       }
@@ -12236,26 +10455,26 @@
       "overlay": {
         "page": 2,
         "rect": [
-          70,
-          37.6,
-          370,
-          307.6
+          14.2,
+          45.2,
+          367.2,
+          440.2
         ],
         "bounds": [
           [
-            43.499011,
-            5.356575
+            43.471511,
+            5.343135
           ],
           [
-            43.512578,
-            5.37732
+            43.531809,
+            5.417136
           ]
         ],
-        "anchor": "T2-barreau",
+        "anchor": "recette-att",
         "auto": true,
-        "mPerPt": 5.58,
+        "mPerPt": 16.96,
         "deltaDeg": 0,
-        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
+        "note": "vague 4 19/10 (retour LFRO : cadre BAS rejete) — panneau valide CARTE DE MANOEUVRE : piste alignee 27% du cadre, echelle 16.96 m/pt, QA 2.30 (marge 1.00).",
         "vacHash": "dd87ab5fd5747424",
         "vacAirac": "2026-10-01"
       }
@@ -12297,44 +10516,30 @@
       "overlay": {
         "page": 2,
         "rect": [
-          217.4,
-          275.7,
-          419.5,
-          545.7
+          14.8,
+          45.6,
+          367.3,
+          455.1
         ],
         "bounds": [
           [
-            43.540493,
-            6.940224
+            43.52105604504268,
+            6.91297737746812
           ],
           [
-            43.554593,
-            6.954759
+            43.62813112069099,
+            7.039642377468101
           ]
         ],
-        "anchor": "T2-barreau",
+        "anchor": "calage-pilote",
         "auto": true,
         "mPerPt": 5.81,
         "deltaDeg": 0,
-        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
+        "note": "VALIDE pilote 19/10 nuit (bouton Valider — bounds/crop/rotation/zoom graves tels quels, curseur 500% (correction d'echelle de la recette)).",
         "vacHash": "b848c682b1bac12a",
         "vacAirac": "2026-10-01",
-        "eraser": [
-          [
-            254.2309363744855,
-            453.30320951084394,
-            254.2,
-            453.3,
-            9.5
-          ],
-          [
-            254.2,
-            453.3,
-            274.8,
-            405.3,
-            9.5
-          ]
-        ]
+        "rotation": 0,
+        "zoomPct": 500
       }
     },
     "LFME": {
@@ -12405,26 +10610,26 @@
       "overlay": {
         "page": 1,
         "rect": [
-          253.2,
-          343.3,
-          419.5,
-          595.3
+          50.4,
+          120.8,
+          403.2,
+          473.4
         ],
         "bounds": [
           [
-            43.40545,
-            1.984075
+            43.394302,
+            1.968753
           ],
           [
-            43.409286,
-            1.987555
+            43.422452,
+            2.00737
           ]
         ],
-        "anchor": "T2-barreau",
+        "anchor": "recette-att",
         "auto": true,
-        "mPerPt": 1.69,
+        "mPerPt": 8.87,
         "deltaDeg": 0,
-        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
+        "note": "vague 4 19/10 (retour LFRO : cadre BAS rejete) — panneau valide CARTE DE MANOEUVRE : piste alignee 16% du cadre, echelle 8.87 m/pt, QA 2.30 (marge 2.30).",
         "vacHash": "5a181dd53b789485",
         "vacAirac": "2026-10-01"
       }
@@ -12578,26 +10783,26 @@
       "overlay": {
         "page": 2,
         "rect": [
-          55.9,
-          148.1,
-          315.9,
-          382.1
+          14.2,
+          45.7,
+          366.8,
+          442.4
         ],
         "bounds": [
           [
-            43.61087,
-            7.146018
+            43.570618,
+            7.134078
           ],
           [
-            43.701477,
-            7.284918
+            43.706367,
+            7.300223
           ]
         ],
-        "anchor": "T1-graduations+barreau",
+        "anchor": "recette-att",
         "auto": true,
-        "mPerPt": 43.03,
+        "mPerPt": 38.02,
         "deltaDeg": 0,
-        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
+        "note": "vague 4 19/10 (retour LFRO : cadre BAS rejete) — panneau valide CARTE DE MANOEUVRE : piste alignee 22% du cadre, echelle 38.02 m/pt, QA 2.22 (marge 0.23).",
         "vacHash": "3a43149c4b7e0d13",
         "vacAirac": "2026-10-01"
       }
@@ -12719,26 +10924,26 @@
       "overlay": {
         "page": 1,
         "rect": [
-          77,
-          400.9,
-          377,
-          595.3
+          50.8,
+          107.1,
+          403.2,
+          491.2
         ],
         "bounds": [
           [
-            44.385939,
-            6.604875
+            44.374177,
+            6.593761
           ],
           [
-            44.390006,
-            6.613641
+            44.399445,
+            6.626077
           ]
         ],
-        "anchor": "T2-barreau",
+        "anchor": "recette-att",
         "auto": true,
-        "mPerPt": 2.32,
+        "mPerPt": 7.31,
         "deltaDeg": 0,
-        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
+        "note": "vague 4 19/10 (retour LFRO : cadre BAS rejete) — panneau valide CARTE DE MANOEUVRE : piste alignee 31% du cadre, echelle 7.31 m/pt, QA 2.30 (marge 2.30).",
         "vacHash": "d114aeed776b59b2",
         "vacAirac": "2026-10-01"
       }
@@ -12779,26 +10984,26 @@
       "overlay": {
         "page": 2,
         "rect": [
-          40.8,
-          150,
-          340.8,
-          420
+          14.2,
+          45.4,
+          367.1,
+          437.9
         ],
         "bounds": [
           [
-            43.316342,
-            3.343995
+            43.26612,
+            3.285952
           ],
           [
-            43.330364,
-            3.365375
+            43.378925,
+            3.424816
           ]
         ],
-        "anchor": "T2-barreau",
+        "anchor": "recette-att",
         "auto": true,
-        "mPerPt": 5.78,
+        "mPerPt": 31.93,
         "deltaDeg": 0,
-        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
+        "note": "vague 4 19/10 (retour LFRO : cadre BAS rejete) — panneau valide CARTE DE MANOEUVRE : piste alignee 18% du cadre, echelle 31.93 m/pt, QA 2.30 (marge 2.30).",
         "vacHash": "4ae44d4e95404c7c",
         "vacAirac": "2026-10-01"
       }
@@ -12839,44 +11044,28 @@
       "overlay": {
         "page": 1,
         "rect": [
-          97,
-          169.6,
-          357,
-          403.6
+          50.8,
+          116.2,
+          403.4,
+          468.4
         ],
         "bounds": [
           [
-            43.273301,
-            1.864703
+            43.296659,
+            1.902322
           ],
           [
-            43.348226,
-            1.978908
+            43.325159,
+            1.941378
           ]
         ],
-        "anchor": "T1-graduations+barreau",
+        "anchor": "recette-att",
         "auto": true,
-        "mPerPt": 35.58,
+        "mPerPt": 8.99,
         "deltaDeg": 0,
-        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
+        "note": "vague 4 19/10 (retour LFRO : cadre BAS rejete) — panneau valide CARTE DE MANOEUVRE : piste alignee 26% du cadre, echelle 8.99 m/pt, QA 2.30 (marge 2.30).",
         "vacHash": "4d617bf01f454175",
-        "vacAirac": "2026-10-01",
-        "eraser": [
-          [
-            80.54469324477157,
-            335.45263868656264,
-            80.5,
-            335.5,
-            25.5
-          ],
-          [
-            80.5,
-            335.5,
-            225.8,
-            415.3,
-            25.5
-          ]
-        ]
+        "vacAirac": "2026-10-01"
       }
     },
     "LFMX": {
@@ -12916,26 +11105,26 @@
       "overlay": {
         "page": 2,
         "rect": [
-          40.7,
+          14.4,
+          45.4,
           367.5,
-          340.7,
-          595.3
+          440.3
         ],
         "bounds": [
           [
-            43.60531,
-            5.104512
+            43.573734,
+            5.069139
           ],
           [
-            43.609949,
-            5.112935
+            43.648055,
+            5.160549
           ]
         ],
-        "anchor": "T2-barreau",
+        "anchor": "recette-att",
         "auto": true,
-        "mPerPt": 2.26,
+        "mPerPt": 20.91,
         "deltaDeg": 0,
-        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
+        "note": "vague 4 19/10 (retour LFRO : cadre BAS rejete) — panneau valide CARTE DE MANOEUVRE : piste alignee 27% du cadre, echelle 20.91 m/pt, QA 2.30 (marge 2.30).",
         "vacHash": "af52c7a77d3c806a",
         "vacAirac": "2026-10-01"
       }
@@ -13001,26 +11190,26 @@
       "overlay": {
         "page": 2,
         "rect": [
-          91.2,
-          138.1,
-          391.2,
-          408.1
+          14.1,
+          45.1,
+          367.2,
+          478.2
         ],
         "bounds": [
           [
-            44.449772,
-            6.030668
+            44.432803,
+            6.025045
           ],
           [
-            44.457311,
-            6.042382
+            44.466828,
+            6.06376
           ]
         ],
-        "anchor": "T2-barreau",
+        "anchor": "recette-att",
         "auto": true,
-        "mPerPt": 3.1,
+        "mPerPt": 8.73,
         "deltaDeg": 0,
-        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
+        "note": "vague 4 19/10 (retour LFRO : cadre BAS rejete) — panneau valide CARTE DE MANOEUVRE : piste alignee 31% du cadre, echelle 8.73 m/pt, QA 2.30 (marge 2.30).",
         "vacHash": "e5ff022678a9ad14",
         "vacAirac": "2026-10-01"
       }
@@ -13062,26 +11251,26 @@
       "overlay": {
         "page": 1,
         "rect": [
-          173.4,
-          209.2,
-          419.5,
-          479.2
+          127.5,
+          117.8,
+          402.9,
+          470.6
         ],
         "bounds": [
           [
-            44.689787,
-            6.582345
+            44.688391,
+            6.592975
           ],
           [
-            44.711377,
-            6.609989
+            44.716424,
+            6.623646
           ]
         ],
-        "anchor": "T1-graduations+barreau",
+        "anchor": "recette-att",
         "auto": true,
-        "mPerPt": 8.88,
+        "mPerPt": 8.83,
         "deltaDeg": 0,
-        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
+        "note": "vague 4 19/10 (retour LFRO : cadre BAS rejete) — panneau valide CARTE DE MANOEUVRE : piste alignee 35% du cadre, echelle 8.83 m/pt, QA 2.30 (marge 2.30).",
         "vacHash": "05d587bf2fc77cc7",
         "vacAirac": "2026-10-01"
       }
@@ -13383,44 +11572,28 @@
       "overlay": {
         "page": 1,
         "rect": [
-          142.2,
-          217.7,
-          419.5,
-          487.7
+          50.6,
+          109.4,
+          403.2,
+          500.6
         ],
         "bounds": [
           [
-            42.515753,
-            2.078385
+            42.52506,
+            2.102022
           ],
           [
-            42.571167,
-            2.155508
+            42.555382,
+            2.138965
           ]
         ],
-        "anchor": "T2-barreau",
+        "anchor": "recette-att",
         "auto": true,
-        "mPerPt": 22.8,
+        "mPerPt": 8.61,
         "deltaDeg": 0,
-        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
+        "note": "vague 4 19/10 (retour LFRO : cadre BAS rejete) — panneau valide CARTE DE MANOEUVRE : piste alignee 34% du cadre, echelle 8.61 m/pt, QA 1.10 (marge 1.10).",
         "vacHash": "08eae77bc1c0e673",
-        "vacAirac": "2026-10-01",
-        "eraser": [
-          [
-            371.7461370890315,
-            233.55034108356278,
-            371.7,
-            233.6,
-            25.5
-          ],
-          [
-            371.7,
-            233.6,
-            250.9,
-            139.8,
-            25.5
-          ]
-        ]
+        "vacAirac": "2026-10-01"
       }
     },
     "LFNR": {
@@ -13429,26 +11602,26 @@
       "overlay": {
         "page": 1,
         "rect": [
-          76.9,
-          407.5,
-          376.9,
-          595.3
+          50.7,
+          143.2,
+          403.4,
+          460.4
         ],
         "bounds": [
           [
-            43.53527,
-            5.173779
+            43.508317,
+            5.128758
           ],
           [
-            43.540602,
-            5.18551
+            43.566559,
+            5.21774
           ]
         ],
-        "anchor": "T2-barreau",
+        "anchor": "recette-att",
         "auto": true,
-        "mPerPt": 3.15,
+        "mPerPt": 20.4,
         "deltaDeg": 0,
-        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
+        "note": "vague 4 19/10 (retour LFRO : cadre BAS rejete) — panneau valide CARTE DE MANOEUVRE : piste alignee 15% du cadre, echelle 20.40 m/pt, QA 2.30 (marge 2.30).",
         "vacHash": "b77642744d776b1d",
         "vacAirac": "2026-10-01"
       }
@@ -13521,26 +11694,26 @@
       "overlay": {
         "page": 1,
         "rect": [
-          0,
-          380.4,
-          200.7,
-          595.3
+          50.8,
+          116.6,
+          403.3,
+          468.6
         ],
         "bounds": [
           [
-            44.072129,
-            4.385239
+            44.064978,
+            4.362123
           ],
           [
-            44.098808,
-            4.41987
+            44.109202,
+            4.423539
           ]
         ],
-        "anchor": "T1-graduations+barreau",
+        "anchor": "recette-att",
         "auto": true,
-        "mPerPt": 13.8,
+        "mPerPt": 13.96,
         "deltaDeg": 0,
-        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
+        "note": "vague 4 19/10 (retour LFRO : cadre BAS rejete) — panneau valide CARTE DE MANOEUVRE : piste alignee 22% du cadre, echelle 13.96 m/pt, QA 2.30 (marge 2.30).",
         "vacHash": "f18d8737431e7e7c",
         "vacAirac": "2026-10-01"
       }
@@ -13551,26 +11724,26 @@
       "overlay": {
         "page": 1,
         "rect": [
-          81.2,
-          206.3,
-          341.2,
-          440.3
+          50.8,
+          116.2,
+          403.4,
+          468.4
         ],
         "bounds": [
           [
-            44.298257,
-            4.848784
+            44.32269,
+            4.887719
           ],
           [
-            44.373182,
-            4.964966
+            44.350677,
+            4.926744
           ]
         ],
-        "anchor": "T1-graduations+barreau",
+        "anchor": "recette-att",
         "auto": true,
-        "mPerPt": 35.58,
+        "mPerPt": 8.83,
         "deltaDeg": 0,
-        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
+        "note": "vague 4 19/10 (retour LFRO : cadre BAS rejete) — panneau valide CARTE DE MANOEUVRE : piste alignee 33% du cadre, echelle 8.83 m/pt, QA 2.30 (marge 2.30).",
         "vacHash": "66e0f42b748f34a3",
         "vacAirac": "2026-10-01"
       }
@@ -13612,26 +11785,26 @@
       "overlay": {
         "page": 1,
         "rect": [
-          0,
-          373.1,
-          200.5,
-          595.3
+          50.7,
+          113.0,
+          403.2,
+          455.0
         ],
         "bounds": [
           [
-            43.632486,
-            3.138838
+            43.607822,
+            3.111296
           ],
           [
-            43.651111,
-            3.162025
+            43.660859,
+            3.186537
           ]
         ],
-        "anchor": "T2-barreau",
+        "anchor": "recette-att",
         "auto": true,
-        "mPerPt": 9.32,
+        "mPerPt": 17.23,
         "deltaDeg": 0,
-        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
+        "note": "vague 4 19/10 (retour LFRO : cadre BAS rejete) — panneau valide CARTE DE MANOEUVRE : piste alignee 16% du cadre, echelle 17.23 m/pt, QA 2.30 (marge 2.30).",
         "vacHash": "13ed865ae7b1c832",
         "vacAirac": "2026-10-01"
       }
@@ -14005,26 +12178,26 @@
       "overlay": {
         "page": 1,
         "rect": [
-          79.8,
-          133,
-          339.8,
-          367
+          50.8,
+          116.2,
+          403.4,
+          468.4
         ],
         "bounds": [
           [
-            49.164617,
-            -1.5702
+            49.188506,
+            -1.527408
           ],
           [
-            49.242616,
-            -1.437794
+            49.217357,
+            -1.483336
           ]
         ],
-        "anchor": "T3-graduations-placement",
+        "anchor": "recette-att",
         "auto": true,
-        "mPerPt": 37.04,
+        "mPerPt": 9.11,
         "deltaDeg": 0,
-        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
+        "note": "vague 4 19/10 (retour LFRO : cadre BAS rejete) — panneau valide CARTE DE MANOEUVRE : piste alignee 39% du cadre, echelle 9.11 m/pt, QA 2.30 (marge 2.30).",
         "vacHash": "51dd8a62bf2d0ad6",
         "vacAirac": "2026-10-01"
       }
@@ -14035,26 +12208,26 @@
       "overlay": {
         "page": 1,
         "rect": [
-          79.8,
-          133,
-          339.8,
-          367
+          50.8,
+          116.5,
+          403.4,
+          468.6
         ],
         "bounds": [
           [
-            48.686355,
-            1.328433
+            48.691387,
+            1.338315
           ],
           [
-            48.725355,
-            1.394097
+            48.72001,
+            1.381614
           ]
         ],
         "anchor": "calage-pilote",
         "auto": true,
-        "mPerPt": 18.52,
+        "mPerPt": 9.04,
         "deltaDeg": 0,
-        "note": "calage validé par le pilote (10/10) — gravé depuis ses réglages",
+        "note": "vague 1 18/10 — recette ATT : symbole cercle+croix <-> ARP SIA, echelle imprimee, cadre vectoriel du panneau ; nord en haut ; . VALIDE pilote 18/10 nuit (vague 1).",
         "vacHash": "aaff7771618a6e0f",
         "vacAirac": "2026-10-01"
       }
@@ -14065,26 +12238,26 @@
       "overlay": {
         "page": 1,
         "rect": [
-          98.7,
-          122.3,
-          358.7,
-          356.3
+          49.7,
+          113.8,
+          402.4,
+          485.8
         ],
         "bounds": [
           [
-            46.438199,
-            -1.785347
+            46.459629,
+            -1.741693
           ],
           [
-            46.513123,
-            -1.664676
+            46.483724,
+            -1.708635
           ]
         ],
-        "anchor": "T1-graduations+barreau",
+        "anchor": "recette-att",
         "auto": true,
-        "mPerPt": 35.58,
+        "mPerPt": 7.2,
         "deltaDeg": 0,
-        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
+        "note": "vague 4 19/10 (retour LFRO : cadre BAS rejete) — panneau valide CARTE DE MANOEUVRE : piste alignee 28% du cadre, echelle 7.20 m/pt, QA 2.30 (marge 1.65).",
         "vacHash": "ed57951b805534b5",
         "vacAirac": "2026-10-01"
       }
@@ -14217,26 +12390,26 @@
       "overlay": {
         "page": 1,
         "rect": [
-          46.8,
-          165.3,
-          346.8,
-          435.3
+          50.4,
+          110.8,
+          403.0,
+          463.1
         ],
         "bounds": [
           [
-            49.82458,
-            0.637203
+            49.81106,
+            0.618973
           ],
           [
-            49.846034,
-            0.674097
+            49.861042,
+            0.696307
           ]
         ],
         "anchor": "calage-pilote",
         "auto": true,
-        "mPerPt": 8.82,
+        "mPerPt": 15.78,
         "deltaDeg": 0,
-        "note": "calage validé par le pilote (10/10) — gravé depuis ses réglages",
+        "note": "vague 1 18/10 — recette ATT : symbole cercle+croix <-> ARP SIA, echelle imprimee, cadre vectoriel du panneau ; nord en haut ; . VALIDE pilote 18/10 nuit (vague 1).",
         "vacHash": "24f4117bd8144776",
         "vacAirac": "2026-10-01"
       }
@@ -14307,26 +12480,26 @@
       "overlay": {
         "page": 1,
         "rect": [
-          38.1,
-          171.7,
-          338.1,
-          441.7
+          50.6,
+          115.4,
+          385.8,
+          397.8
         ],
         "bounds": [
           [
-            48.022819,
-            -0.760506
+            47.987241,
+            -0.824055
           ],
           [
-            48.042365,
-            -0.728085
+            48.058329,
+            -0.698279
           ]
         ],
-        "anchor": "T2-barreau",
+        "anchor": "recette-att",
         "auto": true,
-        "mPerPt": 8.05,
+        "mPerPt": 27.99,
         "deltaDeg": 0,
-        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
+        "note": "vague 4 19/10 (retour LFRO : cadre BAS rejete) — panneau valide CARTE DE MANOEUVRE : piste alignee 18% du cadre, echelle 27.99 m/pt, QA 2.30 (marge 2.30).",
         "vacHash": "f3ffe54e90852b32",
         "vacAirac": "2026-10-01"
       }
@@ -14725,26 +12898,26 @@
       "overlay": {
         "page": 2,
         "rect": [
-          117.8,
-          118.4,
-          417.8,
-          388.4
+          13.4,
+          40.6,
+          366.1,
+          485.1
         ],
         "bounds": [
           [
-            48.893598,
-            2.601262
+            48.894063,
+            2.596348
           ],
           [
-            48.899108,
-            2.610555
+            48.913129,
+            2.619289
           ]
         ],
-        "anchor": "T2-barreau",
+        "anchor": "recette-att",
         "auto": true,
-        "mPerPt": 2.26,
+        "mPerPt": 4.77,
         "deltaDeg": 0,
-        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
+        "note": "vague 4 19/10 (retour LFRO : cadre BAS rejete) — panneau valide CARTE DE MANOEUVRE : piste alignee 36% du cadre, echelle 4.77 m/pt, QA 2.28 (marge 2.28).",
         "vacHash": "4d810d7e320ab991",
         "vacAirac": "2026-10-01"
       }
@@ -14755,44 +12928,28 @@
       "overlay": {
         "page": 2,
         "rect": [
-          40.8,
-          426.7,
-          340.8,
-          595.3
+          14.1,
+          45.3,
+          367.3,
+          402.5
         ],
         "bounds": [
           [
-            48.836131,
-            3.005066
+            48.813763,
+            2.964427
           ],
           [
-            48.843103,
-            3.023879
+            48.876108,
+            3.0578
           ]
         ],
-        "anchor": "T2-barreau",
+        "anchor": "recette-att",
         "auto": true,
-        "mPerPt": 4.6,
+        "mPerPt": 19.41,
         "deltaDeg": 0,
-        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
+        "note": "vague 4 19/10 (retour LFRO : cadre BAS rejete) — panneau valide CARTE DE MANOEUVRE : piste alignee 23% du cadre, echelle 19.41 m/pt, QA 2.30 (marge 2.30).",
         "vacHash": "cae14999a40bb7a9",
-        "vacAirac": "2026-10-01",
-        "eraser": [
-          [
-            89.8587958477682,
-            375.82068377053423,
-            89.9,
-            375.8,
-            15.5
-          ],
-          [
-            89.9,
-            375.8,
-            -2.6,
-            365.4,
-            15.5
-          ]
-        ]
+        "vacAirac": "2026-10-01"
       }
     },
     "LFPL": {
@@ -14801,26 +12958,26 @@
       "overlay": {
         "page": 2,
         "rect": [
-          49.6,
-          222.6,
-          349.6,
-          492.6
+          14.2,
+          45.2,
+          367.1,
+          441.6
         ],
         "bounds": [
           [
-            48.815617,
-            2.616888
+            48.813718,
+            2.607636
           ],
           [
-            48.826475,
-            2.635179
+            48.84391,
+            2.648334
           ]
         ],
-        "anchor": "T2-barreau",
+        "anchor": "recette-att",
         "auto": true,
-        "mPerPt": 4.46,
+        "mPerPt": 8.47,
         "deltaDeg": 0,
-        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
+        "note": "vague 4 19/10 (retour LFRO : cadre BAS rejete) — panneau valide CARTE DE MANOEUVRE : piste alignee 23% du cadre, echelle 8.47 m/pt, QA 2.30 (marge 2.30).",
         "vacHash": "56d43a347a217409",
         "vacAirac": "2026-10-01"
       }
@@ -14937,26 +13094,26 @@
       "overlay": {
         "page": 2,
         "rect": [
-          0,
-          70.7,
-          266.1,
-          340.7
+          14.1,
+          45.5,
+          366.7,
+          474.1
         ],
         "bounds": [
           [
-            48.702275,
-            2.897962
+            48.702836,
+            2.847121
           ],
           [
-            48.71053,
-            2.910264
+            48.788939,
+            2.954126
           ]
         ],
-        "anchor": "T2-barreau",
+        "anchor": "recette-att",
         "auto": true,
-        "mPerPt": 3.4,
+        "mPerPt": 22.34,
         "deltaDeg": 0,
-        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
+        "note": "vague 4 19/10 (retour LFRO : cadre BAS rejete) — panneau valide CARTE DE MANOEUVRE : piste alignee 9% du cadre, echelle 22.34 m/pt, QA 2.30 (marge 2.30).",
         "vacHash": "66a3725a5d6a54ad",
         "vacAirac": "2026-10-01"
       }
@@ -15453,26 +13610,26 @@
       "overlay": {
         "page": 1,
         "rect": [
-          77,
-          374.2,
-          377,
-          595.3
+          50.8,
+          112.2,
+          403.3,
+          489.7
         ],
         "bounds": [
           [
-            50.464448,
-            2.814695
+            50.440564,
+            2.774466
           ],
           [
-            50.468815,
-            2.823989
+            50.486615,
+            2.841834
           ]
         ],
-        "anchor": "T2-barreau",
+        "anchor": "calage-pilote",
         "auto": true,
-        "mPerPt": 2.19,
+        "mPerPt": 13.57,
         "deltaDeg": 0,
-        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
+        "note": "vague 1 18/10 — recette ATT : symbole cercle+croix <-> ARP SIA, echelle imprimee, cadre vectoriel du panneau ; nord en haut ; a valider visuellement. VALIDE pilote 18/10 soir.",
         "vacHash": "336b948db09aa47f",
         "vacAirac": "2026-10-01"
       }
@@ -15513,26 +13670,26 @@
       "overlay": {
         "page": 1,
         "rect": [
-          76.5,
-          426.7,
-          376.5,
-          595.3
+          49.7,
+          119.8,
+          403.3,
+          471.9
         ],
         "bounds": [
           [
-            50.72817,
-            2.228194
+            50.720439,
+            2.220093
           ],
           [
-            50.730775,
-            2.235506
+            50.737499,
+            2.247085
           ]
         ],
-        "anchor": "T2-barreau",
+        "anchor": "recette-att",
         "auto": true,
-        "mPerPt": 1.72,
+        "mPerPt": 5.39,
         "deltaDeg": 0,
-        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
+        "note": "vague 4 19/10 (retour LFRO : cadre BAS rejete) — panneau valide CARTE DE MANOEUVRE : piste alignee 31% du cadre, echelle 5.39 m/pt, QA 2.16 (marge 2.16).",
         "vacHash": "5f9541a11eca3213",
         "vacAirac": "2026-10-01"
       }
@@ -15709,26 +13866,26 @@
       "overlay": {
         "page": 1,
         "rect": [
-          77.1,
-          360.4,
-          377.1,
-          595.3
+          50.9,
+          119.9,
+          403.4,
+          472.8
         ],
         "bounds": [
           [
-            47.636518,
-            6.195581
+            47.623034,
+            6.180639
           ],
           [
-            47.642122,
-            6.206183
+            47.653473,
+            6.225615
           ]
         ],
-        "anchor": "T2-barreau",
+        "anchor": "calage-pilote",
         "auto": true,
-        "mPerPt": 2.65,
+        "mPerPt": 9.59,
         "deltaDeg": 0,
-        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
+        "note": "vague 2 19/10 — recette ATT : calage pilote local (bas de page, plan rapproche) REMPLACE ; symbole unique (235,3;292,2) <-> ARP, echelle 9,59 m/pt (piste dessinee 147 pt = 1408 m), piste projetee a 3 pt des bouts dessines (verif vision). VALIDE pilote 18/10 nuit.",
         "vacHash": "d2fe44e582adef5f",
         "vacAirac": "2026-10-01"
       }
@@ -15891,44 +14048,28 @@
       "overlay": {
         "page": 1,
         "rect": [
-          79.8,
-          133,
-          339.8,
-          367
+          50.2,
+          117.1,
+          403.2,
+          416.0
         ],
         "bounds": [
           [
-            47.197626,
-            -2.495182
+            47.281147,
+            -2.363839
           ],
           [
-            47.379021,
-            -2.198579
+            47.309296,
+            -2.314994
           ]
         ],
-        "anchor": "T3-graduations-placement",
+        "anchor": "recette-att",
         "auto": true,
-        "mPerPt": 86.14,
+        "mPerPt": 10.47,
         "deltaDeg": 0,
-        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
+        "note": "vague 4 19/10 (retour LFRO : cadre BAS rejete) — panneau valide CARTE DE MANOEUVRE : piste alignee 26% du cadre, echelle 10.47 m/pt, QA 2.16 (marge 1.92).",
         "vacHash": "f53ac36be0115c6e",
-        "vacAirac": "2026-10-01",
-        "eraser": [
-          [
-            121.33122508933926,
-            374.4634567170152,
-            121.3,
-            374.5,
-            12
-          ],
-          [
-            121.3,
-            374.5,
-            85.3,
-            374.3,
-            12
-          ]
-        ]
+        "vacAirac": "2026-10-01"
       }
     },
     "LFRF": {
@@ -16119,93 +14260,7 @@
     "LFRJ": {
       "name": "LFRJ",
       "patterns": [],
-      "overlay": {
-        "page": 1,
-        "rect": [
-          8.1,
-          111.9,
-          268.1,
-          345.9
-        ],
-        "bounds": [
-          [
-            48.106744,
-            -4.861046
-          ],
-          [
-            48.953722,
-            -3.442501
-          ]
-        ],
-        "anchor": "T1-graduations+barreau",
-        "auto": true,
-        "mPerPt": 402.21,
-        "deltaDeg": 0,
-        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
-        "vacHash": "45fbf11062732902",
-        "vacAirac": "2026-10-01",
-        "eraser": [
-          [
-            394.0188455139204,
-            367.2074485620726,
-            394,
-            367.2,
-            12
-          ],
-          [
-            394,
-            367.2,
-            207.6,
-            476.4,
-            12
-          ],
-          [
-            337.8008923465585,
-            231.22049466983458,
-            337.8,
-            231.2,
-            12
-          ],
-          [
-            337.8,
-            231.2,
-            383.9,
-            315.4,
-            12
-          ],
-          [
-            377.8822108084744,
-            215.15161249690496,
-            377.9,
-            215.2,
-            12
-          ],
-          [
-            377.9,
-            215.2,
-            399.2,
-            236.2,
-            12
-          ]
-        ],
-        "colors": [
-          "#a9468d",
-          "#2c6cb6",
-          "#5d95cd",
-          "#ea3579",
-          "#a6498e",
-          "#bd4387",
-          "#bf629c",
-          "#c85895",
-          "#e74282",
-          "#2c73bb",
-          "#bb4287",
-          "#9e488f",
-          "#b74389",
-          "#759cce",
-          "#c55d99"
-        ]
-      }
+      "note": "CARTE VAC RETIREE sur demande pilote 19/10 (calage invérifiable — pool des 23 doutes). Circuits conservés en mode vectoriel (seuils SIA). Ancien overlay sauvegardé dans tmp-lfrj-overlay-backup.json."
     },
     "LFRK": {
       "name": "LFRK",
@@ -16213,26 +14268,26 @@
       "overlay": {
         "page": 2,
         "rect": [
-          31.5,
-          131.9,
-          291.5,
-          365.9
+          14.2,
+          45.4,
+          366.8,
+          437.6
         ],
         "bounds": [
           [
-            49.138561,
-            -0.519351
+            49.144098,
+            -0.506425
           ],
           [
-            49.213486,
-            -0.392235
+            49.218227,
+            -0.404796
           ]
         ],
-        "anchor": "T1-graduations+barreau",
+        "anchor": "recette-att",
         "auto": true,
-        "mPerPt": 35.58,
+        "mPerPt": 21.02,
         "deltaDeg": 0,
-        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
+        "note": "vague 4 19/10 (retour LFRO : cadre BAS rejete) — panneau valide CARTE DE MANOEUVRE : piste alignee 26% du cadre, echelle 21.02 m/pt, QA 2.30 (marge 2.30).",
         "vacHash": "9b7399671295b8bd",
         "vacAirac": "2026-10-01"
       }
@@ -16319,28 +14374,30 @@
       "overlay": {
         "page": 1,
         "rect": [
-          57.8,
-          304.7,
-          357.8,
-          574.7
+          50.7,
+          127.8,
+          403.6,
+          354.7
         ],
         "bounds": [
           [
-            48.743451,
-            -3.490773
+            48.683544706084106,
+            -3.679035403049475
           ],
           [
-            48.765418,
-            -3.453816
+            48.86897670608336,
+            -3.2429474030494627
           ]
         ],
-        "anchor": "T2-barreau",
+        "anchor": "calage-pilote",
         "auto": true,
-        "mPerPt": 9.04,
+        "mPerPt": 11.36,
         "deltaDeg": 0,
-        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
+        "note": "VALIDE pilote 19/10 via bouton Valider — cadre maneuvre (retour cadre bas corrige), MAIS echelle reglette-vision 8x trop petite : corrigee au curseur 800 % (emprise reelle ~20,6 x 30 km — grande carte). LA REGLETTE LUE A LA VISION EST PEUT FIABLE : toujours recouper avant de graver.",
         "vacHash": "8b288bf25ac03920",
-        "vacAirac": "2026-10-01"
+        "vacAirac": "2026-10-01",
+        "rotation": 0,
+        "zoomPct": 800
       }
     },
     "LFRP": {
@@ -16349,26 +14406,26 @@
       "overlay": {
         "page": 1,
         "rect": [
-          76.6,
-          376.7,
-          376.6,
-          595.3
+          49.9,
+          114.2,
+          403.2,
+          466.3
         ],
         "bounds": [
           [
-            48.000109,
-            -2.383739
+            47.986987,
+            -2.399837
           ],
           [
-            48.004648,
-            -2.374444
+            48.015044,
+            -2.357898
           ]
         ],
-        "anchor": "T2-barreau",
+        "anchor": "recette-att",
         "auto": true,
-        "mPerPt": 2.3,
+        "mPerPt": 8.86,
         "deltaDeg": 0,
-        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
+        "note": "vague 4 19/10 (retour LFRO : cadre BAS rejete) — panneau valide CARTE DE MANOEUVRE : piste alignee 26% du cadre, echelle 8.86 m/pt, QA 1.29 (marge 1.29).",
         "vacHash": "27d4397661fa1dae",
         "vacAirac": "2026-10-01"
       }
@@ -16379,163 +14436,30 @@
       "overlay": {
         "page": 2,
         "rect": [
-          40.7,
-          427.3,
-          340.7,
-          595.3
+          14.4,
+          42.8,
+          367.1,
+          437.5
         ],
         "bounds": [
           [
-            47.972411,
-            -4.189035
+            47.958315,
+            -4.190948
           ],
           [
-            47.985982,
-            -4.152904
+            47.990121,
+            -4.14863
           ]
         ],
-        "anchor": "T1-graduations+barreau",
+        "anchor": "calage-pilote",
         "auto": true,
         "mPerPt": 8.97,
         "deltaDeg": 0,
-        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
+        "note": "VALIDE pilote 19/10 (bouton Valider — valeurs graves telles quelles).",
         "vacHash": "44843dd556c0c991",
         "vacAirac": "2026-10-01",
-        "eraser": [
-          [
-            168.5,
-            409.3,
-            175.9,
-            412.7,
-            2
-          ],
-          [
-            175.9,
-            412.7,
-            138.4,
-            480,
-            2
-          ],
-          [
-            20.599480624777488,
-            427.55724483197935,
-            9.4,
-            275,
-            18
-          ],
-          [
-            326.4138662386336,
-            406.40810408348716,
-            326.4,
-            406.4,
-            16
-          ],
-          [
-            326.4,
-            406.4,
-            383.1,
-            309.8,
-            16
-          ],
-          [
-            394.5474960879708,
-            295.8194977045764,
-            394.5474960879708,
-            295.8194977045764,
-            28
-          ],
-          [
-            393.657660092877,
-            293.15555012510504,
-            393.657660092877,
-            293.15555012510504,
-            28
-          ],
-          [
-            393.4796928938582,
-            289.603637310419,
-            393.4796928938582,
-            289.24844711604777,
-            28
-          ],
-          [
-            393.3017256948395,
-            275.21859249774036,
-            393.3017256948395,
-            275.21859249774036,
-            28
-          ],
-          [
-            391.1661193066144,
-            261.54422079105825,
-            391.2,
-            261.5,
-            26
-          ],
-          [
-            391.2,
-            261.5,
-            389.8,
-            235.6,
-            26
-          ],
-          [
-            383.65256662304125,
-            210.17082537423244,
-            383.7,
-            210.2,
-            22
-          ],
-          [
-            383.7,
-            210.2,
-            383.2,
-            78.2,
-            22
-          ],
-          [
-            1.7738878535746234,
-            259.7683498521758,
-            1.7738878535746234,
-            259.7683498521758,
-            24
-          ],
-          [
-            3.7315270427809475,
-            258.52524313463516,
-            3.7315270427809475,
-            258.52524313463516,
-            24
-          ],
-          [
-            16.82880059556758,
-            206.89128155606414,
-            16.8,
-            206.9,
-            20
-          ],
-          [
-            16.8,
-            206.9,
-            9.1,
-            235.9,
-            20
-          ],
-          [
-            13.269456615192443,
-            177.77011556572137,
-            13.269456615192443,
-            177.77011556572137,
-            20
-          ],
-          [
-            14.90453025617727,
-            125.6516508754613,
-            13.9,
-            158.6,
-            22
-          ]
-        ]
+        "rotation": 0,
+        "zoomPct": 100
       }
     },
     "LFRS": {
@@ -16574,28 +14498,30 @@
       "overlay": {
         "page": 1,
         "rect": [
-          77,
-          427.3,
-          377,
-          595.3
+          50.4,
+          124.2,
+          403.7,
+          442.6
         ],
         "bounds": [
           [
-            48.600166,
-            -3.837192
+            48.58506389552001,
+            -3.8404476227712627
           ],
           [
-            48.615976,
-            -3.794575
+            48.615271895519996,
+            -3.789919622771263
           ]
         ],
-        "anchor": "T1-graduations+barreau",
+        "anchor": "calage-pilote",
         "auto": true,
         "mPerPt": 10.46,
         "deltaDeg": 0,
-        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
+        "note": "VALIDE pilote 19/10 (bouton Valider — valeurs graves telles quelles).",
         "vacHash": "e5c834b84f3f2678",
-        "vacAirac": "2026-10-01"
+        "vacAirac": "2026-10-01",
+        "rotation": 0,
+        "zoomPct": 100
       }
     },
     "LFRW": {
@@ -16904,26 +14830,26 @@
       "overlay": {
         "page": 2,
         "rect": [
-          60.4,
-          114.2,
-          360.4,
-          384.2
+          16.3,
+          44.7,
+          369.5,
+          439.5
         ],
         "bounds": [
           [
-            47.478906,
-            6.778701
+            47.464912,
+            6.758717
           ],
           [
-            47.49441,
-            6.804149
+            47.510009,
+            6.818223
           ]
         ],
         "anchor": "calage-pilote",
         "auto": true,
-        "mPerPt": 6.38,
+        "mPerPt": 12.7,
         "deltaDeg": 0,
-        "note": "calage validé par le pilote (10/10) — gravé depuis ses réglages",
+        "note": "vague 1 18/10 — recette ATT : symbole cercle+croix <-> ARP SIA, echelle imprimee, cadre vectoriel du panneau ; nord en haut ; a valider visuellement. VALIDE pilote 18/10 soir.",
         "vacHash": "8fafbf5423b6c003",
         "vacAirac": "2026-10-01"
       }
@@ -16994,26 +14920,26 @@
       "overlay": {
         "page": 1,
         "rect": [
-          78.1,
-          380.7,
-          378.1,
-          595.3
+          51.1,
+          116.6,
+          405.2,
+          470.2
         ],
         "bounds": [
           [
-            47.789825,
-            -1.642816
+            47.777634,
+            -1.65944
           ],
           [
-            47.79412,
-            -1.633893
+            47.805684,
+            -1.617766
           ]
         ],
-        "anchor": "T2-barreau",
+        "anchor": "recette-att",
         "auto": true,
-        "mPerPt": 2.22,
+        "mPerPt": 8.82,
         "deltaDeg": 0,
-        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
+        "note": "vague 4 19/10 (retour LFRO : cadre BAS rejete) — panneau valide CARTE DE MANOEUVRE : piste alignee 25% du cadre, echelle 8.82 m/pt, QA 1.86 (marge 1.86).",
         "vacHash": "6a9791e75f14d9ff",
         "vacAirac": "2026-10-01"
       }
@@ -17144,26 +15070,26 @@
       "overlay": {
         "page": 1,
         "rect": [
-          0,
-          382.4,
-          200.5,
-          595.3
+          50.7,
+          120.4,
+          403.2,
+          487.4
         ],
         "bounds": [
           [
-            46.357249,
-            -1.433486
+            46.346038,
+            -1.448401
           ],
           [
-            46.374899,
-            -1.409434
+            46.374828,
+            -1.408468
           ]
         ],
-        "anchor": "T2-barreau",
+        "anchor": "recette-att",
         "auto": true,
-        "mPerPt": 9.22,
+        "mPerPt": 8.72,
         "deltaDeg": 0,
-        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
+        "note": "vague 4 19/10 (retour LFRO : cadre BAS rejete) — panneau valide CARTE DE MANOEUVRE : piste alignee 26% du cadre, echelle 8.72 m/pt, QA 2.16 (marge 2.16).",
         "vacHash": "f2b314e0b7fd7e25",
         "vacAirac": "2026-10-01"
       }
@@ -17174,26 +15100,26 @@
       "overlay": {
         "page": 2,
         "rect": [
-          41.1,
-          259.5,
-          341.1,
-          529.5
+          14.1,
+          45.4,
+          366.2,
+          562.1
         ],
         "bounds": [
           [
-            43.237017,
-            6.110389
+            43.213417,
+            6.076147
           ],
           [
-            43.258466,
-            6.143052
+            43.319782,
+            6.17526
           ]
         ],
-        "anchor": "T2-barreau",
+        "anchor": "recette-att",
         "auto": true,
-        "mPerPt": 8.83,
+        "mPerPt": 22.87,
         "deltaDeg": 0,
-        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
+        "note": "vague 4 19/10 (retour LFRO : cadre BAS rejete) — panneau valide CARTE DE MANOEUVRE : piste alignee 24% du cadre, echelle 22.87 m/pt, QA 2.30 (marge 2.30).",
         "vacHash": "7846b54950848747",
         "vacAirac": "2026-10-01"
       }
@@ -17202,30 +15128,32 @@
       "name": "LFTH",
       "patterns": [],
       "overlay": {
-        "page": 1,
+        "page": 2,
         "rect": [
-          79.8,
-          133,
-          339.8,
-          367
+          14.5,
+          45.8,
+          366.5,
+          376.8
         ],
         "bounds": [
           [
-            43.080809,
-            6.121407
+            43.08341255762139,
+            6.12955096830353
           ],
           [
-            43.119809,
-            6.180754
+            43.110138462621286,
+            6.168318538303527
           ]
         ],
-        "anchor": "T3-nominal",
+        "anchor": "calage-pilote",
         "auto": true,
-        "mPerPt": null,
+        "mPerPt": 10.37,
         "deltaDeg": 0,
-        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
+        "note": "VALIDE pilote 19/10 nuit (bouton Valider — bounds/crop/rotation/zoom graves tels quels, curseur 86.5% (correction d'echelle de la recette)).",
         "vacHash": "6270c83a35ffb9c8",
-        "vacAirac": "2026-10-01"
+        "vacAirac": "2026-10-01",
+        "rotation": 0,
+        "zoomPct": 86.5
       }
     },
     "LFTM": {
@@ -17234,26 +15162,26 @@
       "overlay": {
         "page": 1,
         "rect": [
-          18.6,
-          199.7,
-          318.6,
-          469.7
+          50.8,
+          116.2,
+          403.4,
+          488.4
         ],
         "bounds": [
           [
-            44.451478,
-            5.71816
+            44.442421,
+            5.712271
           ],
           [
-            44.463061,
-            5.736157
+            44.472199,
+            5.751642
           ]
         ],
-        "anchor": "T2-barreau",
+        "anchor": "recette-att",
         "auto": true,
-        "mPerPt": 4.76,
+        "mPerPt": 8.89,
         "deltaDeg": 0,
-        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
+        "note": "vague 4 19/10 (retour LFRO : cadre BAS rejete) — panneau valide CARTE DE MANOEUVRE : piste alignee 21% du cadre, echelle 8.89 m/pt, QA 1.03 (marge 1.03).",
         "vacHash": "a343057fd30a1e7a",
         "vacAirac": "2026-10-01"
       }
@@ -17264,26 +15192,26 @@
       "overlay": {
         "page": 1,
         "rect": [
-          60.9,
-          52.9,
-          360.9,
-          322.9
+          50.8,
+          116.2,
+          403.4,
+          468.4
         ],
         "bounds": [
           [
-            44.225176,
-            3.983586
+            44.229161,
+            3.99142
           ],
           [
-            44.260815,
-            4.038761
+            44.257466,
+            4.030824
           ]
         ],
-        "anchor": "T2-barreau",
+        "anchor": "recette-att",
         "auto": true,
-        "mPerPt": 14.66,
+        "mPerPt": 8.93,
         "deltaDeg": 0,
-        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
+        "note": "vague 4 19/10 (retour LFRO : cadre BAS rejete) — panneau valide CARTE DE MANOEUVRE : piste alignee 25% du cadre, echelle 8.93 m/pt, QA 2.15 (marge 2.15).",
         "vacHash": "3732a377b3f9708a",
         "vacAirac": "2026-10-01"
       }
@@ -17294,28 +15222,30 @@
       "overlay": {
         "page": 1,
         "rect": [
-          46.1,
-          340.5,
-          346.1,
-          595.3
+          50.2,
+          105.9,
+          402.8,
+          428.4
         ],
         "bounds": [
           [
-            43.861487,
-            6.150678
+            43.831437532528646,
+            6.117097839994368
           ],
           [
-            43.877733,
-            6.177166
+            43.9017349275286,
+            6.223295874994341
           ]
         ],
-        "anchor": "T2-barreau",
+        "anchor": "calage-pilote",
         "auto": true,
-        "mPerPt": 7.09,
+        "mPerPt": 15.09,
         "deltaDeg": 0,
-        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
+        "note": "VALIDE pilote 19/10 nuit (bouton Valider — bounds/crop/rotation/zoom graves tels quels, curseur 160.5% (correction d'echelle de la recette)).",
         "vacHash": "5001b2233cf5ddb8",
-        "vacAirac": "2026-10-01"
+        "vacAirac": "2026-10-01",
+        "rotation": 0,
+        "zoomPct": 160.5
       }
     },
     "LFTQ": {
@@ -17491,26 +15421,26 @@
       "overlay": {
         "page": 2,
         "rect": [
-          79.8,
-          133,
-          339.8,
-          367
+          13.9,
+          45.2,
+          366.8,
+          481.2
         ],
         "bounds": [
           [
-            48.978946,
-            1.909726
+            48.918309,
+            1.886799
           ],
           [
-            49.017946,
-            1.975774
+            49.019616,
+            2.0114
           ]
         ],
-        "anchor": "T3-nominal",
+        "anchor": "recette-att",
         "auto": true,
-        "mPerPt": null,
+        "mPerPt": 25.84,
         "deltaDeg": 0,
-        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
+        "note": "vague 4 19/10 (retour LFRO : cadre BAS rejete) — panneau valide CARTE DE MANOEUVRE : piste alignee 21% du cadre, echelle 25.84 m/pt, QA 2.30 (marge 0.88).",
         "vacHash": "d5fee950b50435f5",
         "vacAirac": "2026-10-01"
       }
@@ -17551,26 +15481,26 @@
       "overlay": {
         "page": 1,
         "rect": [
-          37.5,
-          104.1,
-          337.5,
-          374.1
+          50.2,
+          115.1,
+          402.8,
+          479.2
         ],
         "bounds": [
           [
-            47.314375,
-            1.684823
+            47.304765,
+            1.671159
           ],
           [
-            47.320577,
-            1.694968
+            47.334076,
+            1.712892
           ]
         ],
-        "anchor": "T2-barreau",
+        "anchor": "recette-att",
         "auto": true,
-        "mPerPt": 2.55,
+        "mPerPt": 8.95,
         "deltaDeg": 0,
-        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
+        "note": "vague 4 19/10 (retour LFRO : cadre BAS rejete) — panneau valide CARTE DE MANOEUVRE : piste alignee 35% du cadre, echelle 8.95 m/pt, QA 1.29 (marge 1.29).",
         "vacHash": "af108ee094358a60",
         "vacAirac": "2026-10-01"
       }
@@ -17627,26 +15557,26 @@
       "overlay": {
         "page": 1,
         "rect": [
-          132.9,
-          230.7,
-          419.5,
-          500.7
+          51.0,
+          115.8,
+          403.4,
+          499.3
         ],
         "bounds": [
           [
-            49.632107,
-            0.717918
+            49.637587,
+            0.713357
           ],
           [
-            49.644443,
-            0.738106
+            49.654586,
+            0.737407
           ]
         ],
-        "anchor": "T2-barreau",
+        "anchor": "recette-att",
         "auto": true,
-        "mPerPt": 5.08,
+        "mPerPt": 4.93,
         "deltaDeg": 0,
-        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
+        "note": "vague 4 19/10 (retour LFRO : cadre BAS rejete) — panneau valide CARTE DE MANOEUVRE : piste alignee 40% du cadre, echelle 4.93 m/pt, QA 1.16 (marge 1.16).",
         "vacHash": "d295f4f47df94414",
         "vacAirac": "2026-10-01"
       }
