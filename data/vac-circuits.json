@@ -1015,23 +1015,23 @@
         ],
         "bounds": [
           [
-            49.60824610528643,
-            -1.8539097684353794
+            49.607424230900136,
+            -1.8547746732590864
           ],
           [
-            49.63811829028641,
-            -1.8078825984353808
+            49.63841837590013,
+            -1.807018783259087
           ]
         ],
         "anchor": "calage-pilote",
         "auto": true,
         "mPerPt": 8.86,
         "deltaDeg": 0,
-        "note": "VALIDE/corrige pilote 19/10 (valeurs telles quelles, curseur 106.5%).",
+        "note": "VALIDE pilote 19/10 (2e tour d'ajustements, curseur 110.5%).",
         "vacHash": "07069240db989366",
         "vacAirac": "2026-10-01",
         "rotation": 0,
-        "zoomPct": 106.5
+        "zoomPct": 110.5
       }
     },
     "LFAV": {
@@ -1948,26 +1948,26 @@
           51,
           110.3,
           403.6,
-          399
+          406.6
         ],
         "bounds": [
           [
-            46.75272522881566,
-            0.5223278710888141
+            46.7507576932927,
+            0.521868692097664
           ],
           [
-            46.81375382273224,
-            0.6308018710888138
+            46.813403847543725,
+            0.6303426920976639
           ]
         ],
         "anchor": "calage-pilote",
         "auto": true,
         "mPerPt": 23.5,
         "deltaDeg": 0,
-        "note": "VALIDE/corrige pilote 19/10 (valeurs telles quelles, rot -0.65°).",
+        "note": "VALIDE pilote 19/10 (2e tour d'ajustements).",
         "vacHash": "91374e4de548b536",
         "vacAirac": "2026-10-01",
-        "rotation": -0.65,
+        "rotation": 0,
         "zoomPct": 100
       }
     },
@@ -2284,19 +2284,19 @@
         ],
         "bounds": [
           [
-            44.671466303460576,
-            -1.1861718891540842
+            44.67135677177786,
+            -1.1863827097349169
           ],
           [
-            44.784617303460564,
-            -0.9873618891540843
+            44.78450777177785,
+            -0.987572709734917
           ]
         ],
         "anchor": "calage-pilote",
         "auto": true,
         "mPerPt": 44.7,
         "deltaDeg": 0,
-        "note": "VALIDE/corrige pilote 19/10 (valeurs telles quelles, rot -0.30°).",
+        "note": "VALIDE pilote 19/10 (2e tour d'ajustements, rot -0.30°).",
         "vacHash": "060f5fa1eabd55fa",
         "vacAirac": "2026-10-01",
         "rotation": -0.3,
@@ -6922,7 +6922,7 @@
         "auto": true,
         "mPerPt": 11.35,
         "deltaDeg": 0,
-        "note": "VALIDE/corrige pilote 19/10 (valeurs telles quelles).",
+        "note": "VALIDE pilote 19/10 (2e tour d'ajustements).",
         "vacHash": "418b792e0c359b88",
         "vacAirac": "2026-10-01",
         "rotation": 0,
@@ -11640,19 +11640,19 @@
         ],
         "bounds": [
           [
-            47.23866063554046,
-            -0.1563743333843574
+            47.238661,
+            -0.156546
           ],
           [
-            47.28443263554046,
-            -0.07394133338435739
+            47.284433,
+            -0.074113
           ]
         ],
         "anchor": "calage-pilote",
         "auto": true,
         "mPerPt": 17.7,
         "deltaDeg": 0,
-        "note": "VALIDE/corrige pilote 19/10 (valeurs telles quelles).",
+        "note": "VALIDE pilote 19/10 (2e tour d'ajustements).",
         "vacHash": "fe6dd6ddeb04992c",
         "vacAirac": "2026-10-01",
         "rotation": 0,
@@ -13060,7 +13060,7 @@
         "auto": true,
         "mPerPt": 8.82,
         "deltaDeg": 0,
-        "note": "VALIDE/corrige pilote 19/10 (valeurs telles quelles).",
+        "note": "VALIDE pilote 19/10 (2e tour d'ajustements).",
         "vacHash": "90f1024906d2346f",
         "vacAirac": "2026-10-01",
         "rotation": 0,
@@ -13742,7 +13742,7 @@
         "auto": true,
         "mPerPt": 10.8,
         "deltaDeg": 0,
-        "note": "VALIDE/corrige pilote 19/10 (valeurs telles quelles).",
+        "note": "VALIDE pilote 19/10 (2e tour d'ajustements).",
         "vacHash": "dd20b6bd7dd55361",
         "vacAirac": "2026-10-01",
         "rotation": 0,
@@ -14159,7 +14159,7 @@
         "auto": true,
         "mPerPt": 28.5,
         "deltaDeg": 0,
-        "note": "VALIDE/corrige pilote 19/10 (valeurs telles quelles).",
+        "note": "VALIDE pilote 19/10 (2e tour d'ajustements).",
         "vacHash": "972ab388bec071b1",
         "vacAirac": "2026-10-01",
         "rotation": 0,
@@ -14723,23 +14723,23 @@
         ],
         "bounds": [
           [
-            48.97966501635216,
-            4.055741072586133
+            48.97773987886663,
+            4.053808380857306
           ],
           [
-            49.02448292135196,
-            4.1238348125861455
+            49.02578916886668,
+            4.126811700857323
           ]
         ],
         "anchor": "calage-pilote",
         "auto": true,
         "mPerPt": 8.86,
         "deltaDeg": 0,
-        "note": "VALIDE/corrige pilote 19/10 (valeurs telles quelles, curseur 159.5%).",
+        "note": "VALIDE pilote 19/10 (2e tour d'ajustements, curseur 171%).",
         "vacHash": "72375f9ecf2b7b4e",
         "vacAirac": "2026-10-01",
         "rotation": 0,
-        "zoomPct": 159.5
+        "zoomPct": 171
       }
     },
     "LFTA": {
@@ -14937,23 +14937,23 @@
           51,
           118.8,
           403.6,
-          378.4
+          380.7
         ],
         "bounds": [
           [
-            47.71268577047276,
-            -1.2345547555675023
+            47.712257069660396,
+            -1.235276
           ],
           [
-            47.76685764255279,
-            -1.1255087555675025
+            47.766904,
+            -1.12623
           ]
         ],
         "anchor": "calage-pilote",
         "auto": true,
         "mPerPt": 23.2,
         "deltaDeg": 0,
-        "note": "VALIDE/corrige pilote 19/10 (valeurs telles quelles).",
+        "note": "VALIDE pilote 19/10 (2e tour d'ajustements).",
         "vacHash": "6900a9a41133387b",
         "vacAirac": "2026-10-01",
         "rotation": 0,
