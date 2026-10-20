@@ -135,28 +135,30 @@
       "overlay": {
         "page": 1,
         "rect": [
-          79.8,
-          133,
-          339.8,
-          367
+          55.5,
+          120,
+          395.4,
+          347
         ],
         "bounds": [
           [
-            48.518765,
-            -2.887336
+            48.48028660483103,
+            -2.950053218875055
           ],
           [
-            48.557765,
-            -2.821889
+            48.60116827289257,
+            -2.6766963363616587
           ]
         ],
-        "anchor": "T3-nominal",
+        "anchor": "calage-pilote",
         "auto": true,
         "mPerPt": null,
         "deltaDeg": 0,
-        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
+        "note": "VALIDE/corrige pilote 19/10 (valeurs telles quelles, curseur 319.5%).",
         "vacHash": "6c16c0e30cfdd5f0",
-        "vacAirac": "2026-10-01"
+        "vacAirac": "2026-10-01",
+        "rotation": 0,
+        "zoomPct": 319.5
       }
     },
     "LFAD": {
@@ -1013,21 +1015,23 @@
         ],
         "bounds": [
           [
-            49.608869,
-            -1.852265
+            49.60824610528643,
+            -1.8539097684353794
           ],
           [
-            49.636918,
-            -1.809047
+            49.63811829028641,
+            -1.8078825984353808
           ]
         ],
-        "anchor": "recette-att",
+        "anchor": "calage-pilote",
         "auto": true,
         "mPerPt": 8.86,
         "deltaDeg": 0,
-        "note": "vague 5 19/10 — candidat curate du diagnostic des doutes : cadre fixe, echelle 8.86 m/pt (barre alignee sur le symbole), QA 1.53 (marge 1.53). A verifier.",
+        "note": "VALIDE/corrige pilote 19/10 (valeurs telles quelles, curseur 106.5%).",
         "vacHash": "07069240db989366",
-        "vacAirac": "2026-10-01"
+        "vacAirac": "2026-10-01",
+        "rotation": 0,
+        "zoomPct": 106.5
       }
     },
     "LFAV": {
@@ -1941,28 +1945,30 @@
       "overlay": {
         "page": 1,
         "rect": [
-          51.0,
+          51,
           110.3,
           403.6,
-          492.8
+          399
         ],
         "bounds": [
           [
-            46.770131,
-            0.471185
+            46.75272522881566,
+            0.5223278710888141
           ],
           [
-            46.850989,
-            0.579659
+            46.81375382273224,
+            0.6308018710888138
           ]
         ],
-        "anchor": "recette-att",
+        "anchor": "calage-pilote",
         "auto": true,
         "mPerPt": 23.5,
         "deltaDeg": 0,
-        "note": "vague 5 19/10 — candidat curate du diagnostic des doutes : cadre fixe, echelle 23.50 m/pt (barre alignee sur le symbole), QA 1.02 (marge 1.02). A verifier.",
+        "note": "VALIDE/corrige pilote 19/10 (valeurs telles quelles, rot -0.65°).",
         "vacHash": "91374e4de548b536",
-        "vacAirac": "2026-10-01"
+        "vacAirac": "2026-10-01",
+        "rotation": -0.65,
+        "zoomPct": 100
       }
     },
     "LFCB": {
@@ -2271,29 +2277,30 @@
       "overlay": {
         "page": 1,
         "rect": [
-          51.0,
+          51,
           116.3,
           403.3,
           397.6
         ],
         "bounds": [
           [
-            44.671052,
-            -1.186893
+            44.671466303460576,
+            -1.1861718891540842
           ],
           [
-            44.784203,
-            -0.988083
+            44.784617303460564,
+            -0.9873618891540843
           ]
         ],
-        "anchor": "recette-att",
+        "anchor": "calage-pilote",
         "auto": true,
         "mPerPt": 44.7,
         "deltaDeg": 0,
-        "note": "vague 5 19/10 — candidat curate du diagnostic des doutes : cadre fixe, echelle 44.70 m/pt (barre alignee sur le symbole), QA 2.30 (marge 2.30). A verifier.",
+        "note": "VALIDE/corrige pilote 19/10 (valeurs telles quelles, rot -0.30°).",
         "vacHash": "060f5fa1eabd55fa",
         "vacAirac": "2026-10-01",
-        "rotation": -0.3
+        "rotation": -0.3,
+        "zoomPct": 100
       }
     },
     "LFCE": {
@@ -2762,86 +2769,30 @@
       "overlay": {
         "page": 2,
         "rect": [
-          0,
+          18,
           191.2,
           274.5,
-          461.2
+          426
         ],
         "bounds": [
           [
-            43.571388,
-            1.478679
+            43.56083389900197,
+            1.4609827396190969
           ],
           [
-            43.603139,
-            1.523165
+            43.6126085901113,
+            1.5389120554021376
           ]
         ],
-        "anchor": "T2-barreau",
+        "anchor": "calage-pilote",
         "auto": true,
         "mPerPt": 13.07,
         "deltaDeg": 0,
-        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
+        "note": "VALIDE/corrige pilote 19/10 (valeurs telles quelles, curseur 187.5%).",
         "vacHash": "73100b0d74b59065",
         "vacAirac": "2026-10-01",
-        "eraser": [
-          [
-            57.827671179304545,
-            402.2272521956821,
-            57.827671179304545,
-            402.2272521956821,
-            25.5
-          ],
-          [
-            363.89478026318454,
-            48.554532102203304,
-            363.9,
-            48.6,
-            25.5
-          ],
-          [
-            363.9,
-            48.6,
-            211.3,
-            37.2,
-            25.5
-          ],
-          [
-            97.38353256615484,
-            41.53071832830447,
-            97.38353256615484,
-            41.53071832830447,
-            25.5
-          ],
-          [
-            148.71459195098345,
-            45.042602521243765,
-            148.7,
-            45,
-            2
-          ],
-          [
-            148.7,
-            45,
-            169.4,
-            41.5,
-            2
-          ],
-          [
-            140.8263097781334,
-            45.32355521752213,
-            140.8,
-            45.3,
-            2
-          ],
-          [
-            140.8,
-            45.3,
-            16.8,
-            45.2,
-            2
-          ]
-        ]
+        "rotation": 0,
+        "zoomPct": 187.5
       }
     },
     "LFCM": {
@@ -6967,13 +6918,15 @@
             5.594324
           ]
         ],
-        "anchor": "recette-att",
+        "anchor": "calage-pilote",
         "auto": true,
         "mPerPt": 11.35,
         "deltaDeg": 0,
-        "note": "vague 5 19/10 — candidat curate du diagnostic des doutes : cadre fixe, echelle 11.35 m/pt (barre alignee sur le symbole), QA 2.22 (marge 2.22). A verifier.",
+        "note": "VALIDE/corrige pilote 19/10 (valeurs telles quelles).",
         "vacHash": "418b792e0c359b88",
-        "vacAirac": "2026-10-01"
+        "vacAirac": "2026-10-01",
+        "rotation": 0,
+        "zoomPct": 100
       }
     },
     "LFGT": {
@@ -11067,28 +11020,30 @@
       "overlay": {
         "page": 2,
         "rect": [
-          39.9,
-          329.6,
-          339.9,
-          595.3
+          14.1,
+          49.2,
+          365,
+          422.7
         ],
         "bounds": [
           [
-            43.654155,
-            5.005382
+            43.63949251454107,
+            4.993350218063283
           ],
           [
-            43.663002,
-            5.019162
+            43.6689031509623,
+            5.0314680348055445
           ]
         ],
-        "anchor": "T2-barreau",
+        "anchor": "calage-pilote",
         "auto": true,
         "mPerPt": 3.7,
         "deltaDeg": 0,
-        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
+        "note": "VALIDE/corrige pilote 19/10 (valeurs telles quelles, curseur 236.5%).",
         "vacHash": "265535b3cfd825d1",
-        "vacAirac": "2026-10-01"
+        "vacAirac": "2026-10-01",
+        "rotation": 0,
+        "zoomPct": 236.5
       }
     },
     "LFNF": {
@@ -11685,21 +11640,23 @@
         ],
         "bounds": [
           [
-            47.238661,
-            -0.156546
+            47.23866063554046,
+            -0.1563743333843574
           ],
           [
-            47.284433,
-            -0.074113
+            47.28443263554046,
+            -0.07394133338435739
           ]
         ],
-        "anchor": "recette-att",
+        "anchor": "calage-pilote",
         "auto": true,
         "mPerPt": 17.7,
         "deltaDeg": 0,
-        "note": "vague 5 19/10 — candidat curate du diagnostic des doutes : cadre fixe, echelle 17.70 m/pt (barre alignee sur le symbole), QA 2.30 (marge 2.30). A verifier.",
+        "note": "VALIDE/corrige pilote 19/10 (valeurs telles quelles).",
         "vacHash": "fe6dd6ddeb04992c",
-        "vacAirac": "2026-10-01"
+        "vacAirac": "2026-10-01",
+        "rotation": 0,
+        "zoomPct": 100
       }
     },
     "LFOF": {
@@ -12090,44 +12047,30 @@
       "overlay": {
         "page": 1,
         "rect": [
-          77.3,
-          235.5,
-          377.3,
-          505.5
+          52.8,
+          113.7,
+          399.7,
+          367.9
         ],
         "bounds": [
           [
-            48.453983,
-            1.514918
+            48.440468673056,
+            1.4599912871831455
           ],
           [
-            48.45987,
-            1.524765
+            48.48757852414657,
+            1.556778643866582
           ]
         ],
-        "anchor": "T2-barreau",
+        "anchor": "calage-pilote",
         "auto": true,
         "mPerPt": 2.43,
         "deltaDeg": 0,
-        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
+        "note": "VALIDE/corrige pilote 19/10 (valeurs telles quelles, curseur 850%).",
         "vacHash": "bdeadec112cfa051",
         "vacAirac": "2026-10-01",
-        "eraser": [
-          [
-            72.4083484178094,
-            346.85184927896825,
-            72.4,
-            346.9,
-            15.5
-          ],
-          [
-            72.4,
-            346.9,
-            118.9,
-            348.8,
-            15.5
-          ]
-        ]
+        "rotation": 0,
+        "zoomPct": 850
       }
     },
     "LFOS": {
@@ -12818,28 +12761,30 @@
       "overlay": {
         "page": 2,
         "rect": [
-          0,
-          119.4,
-          285.5,
-          389.4
+          17.5,
+          174,
+          305.6,
+          409.9
         ],
         "bounds": [
           [
-            49.104352,
-            2.729211
+            49.09249047684357,
+            2.6982255997577065
           ],
           [
-            49.113306,
-            2.743651
+            49.12966053059935,
+            2.7674322607283983
           ]
         ],
-        "anchor": "T2-barreau",
+        "anchor": "calage-pilote",
         "auto": true,
         "mPerPt": 3.69,
         "deltaDeg": 0,
-        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
+        "note": "VALIDE/corrige pilote 19/10 (valeurs telles quelles, curseur 475%).",
         "vacHash": "62d7e9158bb08d42",
-        "vacAirac": "2026-10-01"
+        "vacAirac": "2026-10-01",
+        "rotation": 0,
+        "zoomPct": 475
       }
     },
     "LFPQ": {
@@ -13111,13 +13056,15 @@
             4.036361
           ]
         ],
-        "anchor": "recette-att",
+        "anchor": "calage-pilote",
         "auto": true,
         "mPerPt": 8.82,
         "deltaDeg": 0,
-        "note": "vague 5 19/10 — candidat curate du diagnostic des doutes : cadre fixe, echelle 8.82 m/pt (barre alignee sur le symbole), QA 2.30 (marge 2.30). A verifier.",
+        "note": "VALIDE/corrige pilote 19/10 (valeurs telles quelles).",
         "vacHash": "90f1024906d2346f",
-        "vacAirac": "2026-10-01"
+        "vacAirac": "2026-10-01",
+        "rotation": 0,
+        "zoomPct": 100
       }
     },
     "LFQC": {
@@ -13791,13 +13738,15 @@
             -2.054292
           ]
         ],
-        "anchor": "recette-att",
+        "anchor": "calage-pilote",
         "auto": true,
         "mPerPt": 10.8,
         "deltaDeg": 0,
-        "note": "vague 5 19/10 — candidat curate du diagnostic des doutes : cadre fixe, echelle 10.80 m/pt (barre alignee sur le symbole), QA 2.30 (marge 2.30). A verifier.",
+        "note": "VALIDE/corrige pilote 19/10 (valeurs telles quelles).",
         "vacHash": "dd20b6bd7dd55361",
-        "vacAirac": "2026-10-01"
+        "vacAirac": "2026-10-01",
+        "rotation": 0,
+        "zoomPct": 100
       }
     },
     "LFRE": {
@@ -14057,48 +14006,7 @@
     "LFRL": {
       "name": "LFRL",
       "patterns": [],
-      "overlay": {
-        "page": 1,
-        "rect": [
-          227.3,
-          168.4,
-          419.5,
-          438.4
-        ],
-        "bounds": [
-          [
-            48.266791,
-            -4.469861
-          ],
-          [
-            48.296773,
-            -4.437843
-          ]
-        ],
-        "anchor": "T2-barreau",
-        "auto": true,
-        "mPerPt": 12.34,
-        "deltaDeg": 0,
-        "note": "recalage auto 18/10 — réparation bug curseur zoom, à re-valider",
-        "vacHash": "7e6af2e0dd0b0e48",
-        "vacAirac": "2026-10-01",
-        "eraser": [
-          [
-            69.20434022980955,
-            241.046976012788,
-            69.2,
-            241,
-            12
-          ],
-          [
-            69.2,
-            241,
-            155.9,
-            432.3,
-            12
-          ]
-        ]
-      }
+      "note": "CARTE VAC RETIREE 19/10 (retour pilote : « ce n'est pas la carte atterrissage a vue mais transit VFR ») — le PDF LFRL ne contient qu'UNE page, de transit : PAS de page ATT. Circuits conservés en mode vectoriel (seuils SIA). Overlay backupé dans tmp-lfrl-overlay-backup.json."
     },
     "LFRM": {
       "name": "LFRM",
@@ -14247,13 +14155,15 @@
             -1.550096
           ]
         ],
-        "anchor": "recette-att",
+        "anchor": "calage-pilote",
         "auto": true,
         "mPerPt": 28.5,
         "deltaDeg": 0,
-        "note": "vague 5 19/10 — candidat curate du diagnostic des doutes : cadre fixe, echelle 28.50 m/pt (barre alignee sur le symbole), QA 2.30 (marge 2.30). A verifier.",
+        "note": "VALIDE/corrige pilote 19/10 (valeurs telles quelles).",
         "vacHash": "972ab388bec071b1",
-        "vacAirac": "2026-10-01"
+        "vacAirac": "2026-10-01",
+        "rotation": 0,
+        "zoomPct": 100
       }
     },
     "LFRU": {
@@ -14813,21 +14723,23 @@
         ],
         "bounds": [
           [
-            48.988813,
-            4.066656
+            48.97966501635216,
+            4.055741072586133
           ],
           [
-            49.016912,
-            4.109348
+            49.02448292135196,
+            4.1238348125861455
           ]
         ],
-        "anchor": "recette-att",
+        "anchor": "calage-pilote",
         "auto": true,
         "mPerPt": 8.86,
         "deltaDeg": 0,
-        "note": "vague 5 19/10 — candidat curate du diagnostic des doutes : cadre fixe, echelle 8.86 m/pt (barre alignee sur le symbole), QA 2.30 (marge 2.30). A verifier.",
+        "note": "VALIDE/corrige pilote 19/10 (valeurs telles quelles, curseur 159.5%).",
         "vacHash": "72375f9ecf2b7b4e",
-        "vacAirac": "2026-10-01"
+        "vacAirac": "2026-10-01",
+        "rotation": 0,
+        "zoomPct": 159.5
       }
     },
     "LFTA": {
@@ -15022,28 +14934,30 @@
       "overlay": {
         "page": 1,
         "rect": [
-          51.0,
+          51,
           118.8,
           403.6,
-          471.3
+          378.4
         ],
         "bounds": [
           [
-            47.693351,
-            -1.235276
+            47.71268577047276,
+            -1.2345547555675023
           ],
           [
-            47.766904,
-            -1.12623
+            47.76685764255279,
+            -1.1255087555675025
           ]
         ],
-        "anchor": "recette-att",
+        "anchor": "calage-pilote",
         "auto": true,
         "mPerPt": 23.2,
         "deltaDeg": 0,
-        "note": "vague 5 19/10 — candidat curate du diagnostic des doutes : cadre fixe, echelle 23.20 m/pt (barre alignee sur le symbole), QA 2.30 (marge 2.30). A verifier.",
+        "note": "VALIDE/corrige pilote 19/10 (valeurs telles quelles).",
         "vacHash": "6900a9a41133387b",
-        "vacAirac": "2026-10-01"
+        "vacAirac": "2026-10-01",
+        "rotation": 0,
+        "zoomPct": 100
       }
     },
     "LFTW": {
