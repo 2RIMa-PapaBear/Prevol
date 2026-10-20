@@ -2799,28 +2799,28 @@
       "name": "LFCM",
       "patterns": [],
       "overlay": {
-        "page": 2,
+        "page": 1,
         "rect": [
-          14.3,
-          45.5,
-          367.5,
-          440.2
+          50.7,
+          110.2,
+          403.3,
+          421.2
         ],
         "bounds": [
           [
-            43.970549,
-            3.163291
+            43.968224,
+            3.131205
           ],
           [
-            44.001809,
-            3.202021
+            44.021684,
+            3.215124
           ]
         ],
         "anchor": "recette-att",
         "auto": true,
-        "mPerPt": 8.8,
+        "mPerPt": 19.1,
         "deltaDeg": 0,
-        "note": "vague 5 19/10 — doutes : symbole A (vision, conf 85) = structural ; QA 1.41. A verifier.",
+        "note": "vague 7 20/10 — CORRECTION PAGE (retour pilote : « n'est pas la carte atterrissage ») : l'ancien calage etait sur p2 = page de TEXTE (Consignes particulieres) ; la vraie page ATT = p1 (panneau carte de maneuvre confirme vision, cadre raster 110,2-421,2). QA 1.84, m=19.10. A verifier.",
         "vacHash": "004c59ec2124282e",
         "vacAirac": "2026-10-01"
       }
