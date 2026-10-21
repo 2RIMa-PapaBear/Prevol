@@ -386,27 +386,29 @@
         "page": 2,
         "rect": [
           15.2,
-          56.8,
-          367.8,
-          451.8
+          57.6,
+          364.4,
+          264.3
         ],
         "bounds": [
           [
-            43.555796,
-            3.92561
+            43.54587323900292,
+            3.893432588884943
           ],
           [
-            43.645529,
-            4.035757
+            43.5933067660766,
+            4.0036134182204215
           ]
         ],
-        "anchor": "recette-att",
+        "anchor": "calage-pilote",
         "auto": true,
         "mPerPt": 25.24,
         "deltaDeg": 0,
-        "note": "vague 4 19/10 (retour LFRO : cadre BAS rejete) — panneau valide CARTE DE MANOEUVRE : piste alignee 29% du cadre, echelle 25.24 m/pt, QA 2.25 (marge 2.25).",
+        "note": "VALIDE pilote 20/10 (3e tour, curseur 101%).",
         "vacHash": "d68475159238aca7",
-        "vacAirac": "2026-10-01"
+        "vacAirac": "2026-10-01",
+        "rotation": 0,
+        "zoomPct": 101
       }
     },
     "LFLC": {
@@ -417,26 +419,28 @@
         "rect": [
           14.1,
           43.2,
-          366.7,
-          478.6
+          419.6,
+          327.7
         ],
         "bounds": [
           [
-            45.769425,
-            3.124885
+            45.75613637401659,
+            3.099281751583416
           ],
           [
-            45.86348,
-            3.233721
+            45.83050236953952,
+            3.250718557239671
           ]
         ],
-        "anchor": "recette-att",
+        "anchor": "calage-pilote",
         "auto": true,
         "mPerPt": 24.01,
         "deltaDeg": 0,
-        "note": "vague 4 19/10 (retour LFRO : cadre BAS rejete) — panneau valide CARTE DE MANOEUVRE : piste alignee 36% du cadre, echelle 24.01 m/pt, QA 2.30 (marge 2.30).",
+        "note": "VALIDE pilote 20/10 (3e tour, curseur 121%).",
         "vacHash": "cea511d50748ff92",
-        "vacAirac": "2026-10-01"
+        "vacAirac": "2026-10-01",
+        "rotation": 0,
+        "zoomPct": 121
       }
     },
     "LFBL": {
@@ -1632,21 +1636,23 @@
         ],
         "bounds": [
           [
-            43.34701,
-            -0.454454
+            43.35927907033028,
+            -0.44128587866275776
           ],
           [
-            43.406248,
-            -0.381807
+            43.396599010330284,
+            -0.395518268662758
           ]
         ],
-        "anchor": "recette-att",
+        "anchor": "calage-pilote",
         "auto": true,
         "mPerPt": 16.67,
         "deltaDeg": 0,
-        "note": "vague 4 19/10 (retour LFRO : cadre BAS rejete) — panneau valide CARTE DE MANOEUVRE : piste alignee 42% du cadre, echelle 16.67 m/pt, QA 2.30 (marge 2.30).",
+        "note": "VALIDE pilote 20/10 (3e tour, curseur 63%).",
         "vacHash": "6759d0b9ab8db2db",
-        "vacAirac": "2026-10-01"
+        "vacAirac": "2026-10-01",
+        "rotation": 0,
+        "zoomPct": 63
       }
     },
     "LFBR": {
@@ -1670,13 +1676,15 @@
             1.28459
           ]
         ],
-        "anchor": "recette-att",
+        "anchor": "calage-pilote",
         "auto": true,
         "mPerPt": 8.85,
         "deltaDeg": 0,
-        "note": "vague 4 19/10 (retour LFRO : cadre BAS rejete) — panneau valide CARTE DE MANOEUVRE : piste alignee 35% du cadre, echelle 8.85 m/pt, QA 2.30 (marge 2.30).",
+        "note": "VALIDE pilote 20/10 (3e tour).",
         "vacHash": "bb9e6eec6bb86e78",
-        "vacAirac": "2026-10-01"
+        "vacAirac": "2026-10-01",
+        "rotation": 0,
+        "zoomPct": 100
       }
     },
     "LFBS": {
@@ -1718,27 +1726,29 @@
         "page": 2,
         "rect": [
           14.4,
-          45.3,
+          46,
           367.5,
           452.7
         ],
         "bounds": [
           [
-            43.129534,
-            -0.060943
+            43.162393225325324,
+            -0.02682361632144927
           ],
           [
-            43.212886,
-            0.037743
+            43.19651171105857,
+            0.013637643678550717
           ]
         ],
-        "anchor": "recette-att",
+        "anchor": "calage-pilote",
         "auto": true,
         "mPerPt": 22.73,
         "deltaDeg": 0,
-        "note": "vague 4 19/10 (retour LFRO : cadre BAS rejete) — panneau valide CARTE DE MANOEUVRE : piste alignee 37% du cadre, echelle 22.73 m/pt, QA 2.30 (marge 2.30).",
+        "note": "VALIDE pilote 20/10 (3e tour, curseur 41%).",
         "vacHash": "93e2776c1fe4f4d8",
-        "vacAirac": "2026-10-01"
+        "vacAirac": "2026-10-01",
+        "rotation": 0,
+        "zoomPct": 41
       }
     },
     "LFBU": {
@@ -1984,21 +1994,23 @@
         ],
         "bounds": [
           [
-            42.78348,
-            0.578923
+            42.674030902122425,
+            0.4227163712854448
           ],
           [
-            42.825739,
-            0.623769
+            43.01210290212198,
+            0.7814843712854319
           ]
         ],
-        "anchor": "recette-att",
+        "anchor": "calage-pilote",
         "auto": true,
         "mPerPt": 10.4,
         "deltaDeg": 0,
-        "note": "vague 6 19/10 — doutes vision une-par-une (vision+structure) : QA 1.30, m=10.40. A verifier.",
+        "note": "VALIDE pilote 20/10 (3e tour, curseur 800%).",
         "vacHash": "8bc7e30ca3fb8112",
-        "vacAirac": "2026-10-01"
+        "vacAirac": "2026-10-01",
+        "rotation": 0,
+        "zoomPct": 800
       }
     },
     "LFCC": {
@@ -2433,26 +2445,28 @@
         "rect": [
           49.4,
           108.8,
-          402.0,
-          461.4
+          402,
+          382
         ],
         "bounds": [
           [
-            43.907615,
-            2.061171
+            43.89388668463176,
+            2.0590446788034433
           ],
           [
-            43.97743,
-            2.157709
+            43.94797357617043,
+            2.155582678803444
           ]
         ],
-        "anchor": "recette-att",
+        "anchor": "calage-pilote",
         "auto": true,
         "mPerPt": 22.0,
         "deltaDeg": 0,
-        "note": "vague 5 19/10 — doutes : symbole B (vision, conf 90) ; QA 2.30. A verifier.",
+        "note": "VALIDE pilote 20/10 (3e tour).",
         "vacHash": "ec6516d29e24c376",
-        "vacAirac": "2026-10-01"
+        "vacAirac": "2026-10-01",
+        "rotation": 0,
+        "zoomPct": 100
       }
     },
     "LFCJ": {
@@ -2745,22 +2759,23 @@
         ],
         "bounds": [
           [
-            43.532553,
-            2.226473
+            43.53298845339875,
+            2.227112036297798
           ],
           [
-            43.606796,
-            2.323227
+            43.60723145339875,
+            2.323866036298799
           ]
         ],
-        "anchor": "recette-att",
+        "anchor": "calage-pilote",
         "auto": true,
         "mPerPt": 22.15,
         "deltaDeg": 0,
-        "note": "vague 4 19/10 (retour LFRO : cadre BAS rejete) — panneau valide CARTE DE MANOEUVRE : piste alignee 23% du cadre, echelle 22.15 m/pt, QA 2.30 (marge 1.22).",
+        "note": "VALIDE pilote 20/10 (3e tour, rot -0.85°).",
         "vacHash": "6a30fba48feb0ab7",
         "vacAirac": "2026-10-01",
-        "rotation": -0.85
+        "rotation": -0.85,
+        "zoomPct": 100
       }
     },
     "LFCL": {
@@ -2801,28 +2816,30 @@
       "overlay": {
         "page": 1,
         "rect": [
-          50.7,
-          110.2,
-          403.3,
-          421.2
+          0,
+          0,
+          419.6,
+          595.3
         ],
         "bounds": [
           [
-            43.968224,
-            3.131205
+            43.958266808697054,
+            3.161722939411099
           ],
           [
-            44.021684,
-            3.215124
+            44.00541257233342,
+            3.2077381558851537
           ]
         ],
-        "anchor": "recette-att",
+        "anchor": "calage-pilote",
         "auto": true,
         "mPerPt": 19.1,
         "deltaDeg": 0,
-        "note": "vague 7 20/10 — CORRECTION PAGE (retour pilote : « n'est pas la carte atterrissage ») : l'ancien calage etait sur p2 = page de TEXTE (Consignes particulieres) ; la vraie page ATT = p1 (panneau carte de maneuvre confirme vision, cadre raster 110,2-421,2). QA 1.84, m=19.10. A verifier.",
+        "note": "VALIDE pilote 20/10 (3e tour).",
         "vacHash": "004c59ec2124282e",
-        "vacAirac": "2026-10-01"
+        "vacAirac": "2026-10-01",
+        "rotation": 0,
+        "zoomPct": 100
       }
     },
     "LFCN": {
@@ -3026,21 +3043,23 @@
         ],
         "bounds": [
           [
-            43.742336,
-            1.963799
+            43.73705527792835,
+            1.9550245338089751
           ],
           [
-            43.797786,
-            2.057267
+            43.80387252792838,
+            2.0676534738089756
           ]
         ],
-        "anchor": "recette-att",
+        "anchor": "calage-pilote",
         "auto": true,
         "mPerPt": 21.34,
         "deltaDeg": 0,
-        "note": "vague 4 19/10 (retour LFRO : cadre BAS rejete) — panneau valide CARTE DE MANOEUVRE : piste alignee 13% du cadre, echelle 21.34 m/pt, QA 2.30 (marge 2.30).",
+        "note": "VALIDE pilote 20/10 (3e tour, curseur 120.5%).",
         "vacHash": "e30f2c9513e635bc",
-        "vacAirac": "2026-10-01"
+        "vacAirac": "2026-10-01",
+        "rotation": 0,
+        "zoomPct": 120.5
       }
     },
     "LFCR": {
@@ -3416,13 +3435,15 @@
             1.402039
           ]
         ],
-        "anchor": "recette-att",
+        "anchor": "calage-pilote",
         "auto": true,
         "mPerPt": 8.69,
         "deltaDeg": 0,
-        "note": "vague 4 19/10 (retour LFRO : cadre BAS rejete) — panneau valide CARTE DE MANOEUVRE : piste alignee 32% du cadre, echelle 8.69 m/pt, QA 2.30 (marge 2.30).",
+        "note": "VALIDE pilote 20/10 (3e tour).",
         "vacHash": "e4b33689d01e6075",
-        "vacAirac": "2026-10-01"
+        "vacAirac": "2026-10-01",
+        "rotation": 0,
+        "zoomPct": 100
       }
     },
     "LFDC": {
@@ -3465,25 +3486,27 @@
           50.8,
           111.9,
           403.4,
-          483.1
+          400
         ],
         "bounds": [
           [
-            45.410376,
-            2.013846
+            45.382682741581185,
+            2.012301382883549
           ],
           [
-            45.492705,
-            2.124858
+            45.44658366671644,
+            2.123313382883549
           ]
         ],
-        "anchor": "recette-att",
+        "anchor": "calage-pilote",
         "auto": true,
         "mPerPt": 24.65,
         "deltaDeg": 0,
-        "note": "vague 4 19/10 (retour LFRO : cadre BAS rejete) — panneau valide CARTE DE MANOEUVRE : piste alignee 9% du cadre, echelle 24.65 m/pt, QA 1.73 (marge 1.73).",
+        "note": "VALIDE pilote 20/10 (3e tour).",
         "vacHash": "e2979675310a68f1",
-        "vacAirac": "2026-10-01"
+        "vacAirac": "2026-10-01",
+        "rotation": 0,
+        "zoomPct": 100
       }
     },
     "LFDF": {
@@ -3722,21 +3745,23 @@
         ],
         "bounds": [
           [
-            43.058578,
-            1.64027
+            43.049972004721376,
+            1.6259664741981876
           ],
           [
-            43.12813,
-            1.767486
+            43.13830304472136,
+            1.7875307941981895
           ]
         ],
-        "anchor": "recette-att",
+        "anchor": "calage-pilote",
         "auto": true,
         "mPerPt": 29.38,
         "deltaDeg": 0,
-        "note": "vague 4 19/10 (retour LFRO : cadre BAS rejete) — panneau valide CARTE DE MANOEUVRE : piste alignee 13% du cadre, echelle 29.38 m/pt, QA 2.30 (marge 2.30).",
+        "note": "VALIDE pilote 20/10 (3e tour, curseur 127%).",
         "vacHash": "abb4e4da3615797a",
-        "vacAirac": "2026-10-01"
+        "vacAirac": "2026-10-01",
+        "rotation": 0,
+        "zoomPct": 127
       }
     },
     "LFDK": {
@@ -3985,13 +4010,15 @@
             0.540178
           ]
         ],
-        "anchor": "recette-att",
+        "anchor": "calage-pilote",
         "auto": true,
         "mPerPt": 8.82,
         "deltaDeg": 0,
-        "note": "vague 4 19/10 (retour LFRO : cadre BAS rejete) — panneau valide CARTE DE MANOEUVRE : piste alignee 24% du cadre, echelle 8.82 m/pt, QA 2.30 (marge 2.30).",
+        "note": "VALIDE pilote 20/10 (3e tour).",
         "vacHash": "48faecd0abce88f1",
-        "vacAirac": "2026-10-01"
+        "vacAirac": "2026-10-01",
+        "rotation": 0,
+        "zoomPct": 100
       }
     },
     "LFDR": {
@@ -7877,11 +7904,11 @@
           50.8,
           116.2,
           403.2,
-          499.6
+          412.3
         ],
         "bounds": [
           [
-            43.889314,
+            43.896242717437616,
             0.364478
           ],
           [
@@ -7889,13 +7916,15 @@
             0.403156
           ]
         ],
-        "anchor": "recette-att",
+        "anchor": "calage-pilote",
         "auto": true,
         "mPerPt": 8.82,
         "deltaDeg": 0,
-        "note": "vague 4 19/10 (retour LFRO : cadre BAS rejete) — panneau valide CARTE DE MANOEUVRE : piste alignee 27% du cadre, echelle 8.82 m/pt, QA 2.30 (marge 1.22).",
+        "note": "VALIDE pilote 20/10 (3e tour).",
         "vacHash": "4f4450f710cbdcb9",
-        "vacAirac": "2026-10-01"
+        "vacAirac": "2026-10-01",
+        "rotation": 0,
+        "zoomPct": 100
       }
     },
     "LFIF": {
@@ -7911,22 +7940,23 @@
         ],
         "bounds": [
           [
-            43.81325577318068,
-            2.7292254567146315
+            43.81306999829673,
+            2.72930894047022
           ],
           [
-            43.83475415134799,
-            2.7676776051521315
+            43.83456837646404,
+            2.76776108890772
           ]
         ],
         "anchor": "calage-pilote",
         "auto": true,
         "mPerPt": 8.82,
         "deltaDeg": 0,
-        "note": "calage validé par le pilote (10/10) — gravé depuis ses réglages",
-        "rotation": 0.9,
+        "note": "VALIDE pilote 20/10 (3e tour).",
+        "rotation": 0,
         "vacHash": "406914629d69f8eb",
-        "vacAirac": "2026-10-01"
+        "vacAirac": "2026-10-01",
+        "zoomPct": 100
       }
     },
     "LFIG": {
@@ -8094,21 +8124,23 @@
         ],
         "bounds": [
           [
-            42.785258,
-            0.413967
+            42.7805631096075,
+            0.4064916450929644
           ],
           [
-            42.815009,
-            0.454292
+            42.822065754607394,
+            0.4627450200929637
           ]
         ],
-        "anchor": "recette-att",
+        "anchor": "calage-pilote",
         "auto": true,
         "mPerPt": 9.36,
         "deltaDeg": 0,
-        "note": "vague 4 19/10 (retour LFRO : cadre BAS rejete) — panneau valide CARTE DE MANOEUVRE : piste alignee 14% du cadre, echelle 9.36 m/pt, QA 1.73 (marge 1.73).",
+        "note": "VALIDE pilote 20/10 (3e tour, curseur 139.5%).",
         "vacHash": "c82e9278b4d80036",
-        "vacAirac": "2026-10-01"
+        "vacAirac": "2026-10-01",
+        "rotation": 0,
+        "zoomPct": 139.5
       }
     },
     "LFIR": {
@@ -8184,21 +8216,23 @@
         ],
         "bounds": [
           [
-            43.602284,
-            1.712699
+            43.596174850888886,
+            1.7052267306911062
           ],
           [
-            43.620115,
-            1.73725
+            43.626130930888635,
+            1.746472410891111
           ]
         ],
-        "anchor": "recette-att",
+        "anchor": "calage-pilote",
         "auto": true,
         "mPerPt": 5.62,
         "deltaDeg": 0,
-        "note": "vague 4 19/10 (retour LFRO : cadre BAS rejete) — panneau valide CARTE DE MANOEUVRE : piste alignee 35% du cadre, echelle 5.62 m/pt, QA 2.16 (marge 2.16).",
+        "note": "VALIDE pilote 20/10 (3e tour, curseur 168%).",
         "vacHash": "c9a271d20e8e2857",
-        "vacAirac": "2026-10-01"
+        "vacAirac": "2026-10-01",
+        "rotation": 0,
+        "zoomPct": 168
       }
     },
     "LFIV": {
@@ -8331,13 +8365,15 @@
             -1.40434
           ]
         ],
-        "anchor": "recette-att",
+        "anchor": "calage-pilote",
         "auto": true,
         "mPerPt": 8.8,
         "deltaDeg": 0,
-        "note": "vague 6 19/10 — doutes vision une-par-une (symbole sur barre structurelle) : QA 2.30, m=8.80. A verifier.",
+        "note": "VALIDE pilote 20/10 (3e tour).",
         "vacHash": "5ac1c1ecdebeca6b",
-        "vacAirac": "2026-10-01"
+        "vacAirac": "2026-10-01",
+        "rotation": 0,
+        "zoomPct": 100
       }
     },
     "LFIY": {
@@ -8662,13 +8698,15 @@
             1.07635
           ]
         ],
-        "anchor": "recette-att",
+        "anchor": "calage-pilote",
         "auto": true,
         "mPerPt": 16.28,
         "deltaDeg": 0,
-        "note": "vague 4 19/10 (retour LFRO : cadre BAS rejete) — panneau valide CARTE DE MANOEUVRE : piste alignee 15% du cadre, echelle 16.28 m/pt, QA 2.30 (marge 2.30).",
+        "note": "VALIDE pilote 20/10 (3e tour).",
         "vacHash": "37b8428ee6c92b3a",
-        "vacAirac": "2026-10-01"
+        "vacAirac": "2026-10-01",
+        "rotation": 0,
+        "zoomPct": 100
       }
     },
     "LFJI": {
@@ -8866,21 +8904,23 @@
         ],
         "bounds": [
           [
-            43.411592,
-            -0.297419
+            43.4092312698274,
+            -0.29920185681875305
           ],
           [
-            43.435831,
-            -0.265357
+            43.437833289827594,
+            -0.26136869681875136
           ]
         ],
-        "anchor": "recette-att",
+        "anchor": "calage-pilote",
         "auto": true,
         "mPerPt": 7.36,
         "deltaDeg": 0,
-        "note": "vague 4 19/10 (retour LFRO : cadre BAS rejete) — panneau valide CARTE DE MANOEUVRE : piste alignee 24% du cadre, echelle 7.36 m/pt, QA 2.30 (marge 2.30).",
+        "note": "VALIDE pilote 20/10 (3e tour, curseur 118%).",
         "vacHash": "fdb1f481e7ec5081",
-        "vacAirac": "2026-10-01"
+        "vacAirac": "2026-10-01",
+        "rotation": 0,
+        "zoomPct": 118
       }
     },
     "LFJY": {
@@ -9326,14 +9366,15 @@
             8.907286
           ]
         ],
-        "anchor": "recette-att",
+        "anchor": "calage-pilote",
         "auto": true,
         "mPerPt": 8.86,
         "deltaDeg": 0,
-        "note": "vague 5 19/10 — candidat curate du diagnostic des doutes : cadre fixe, echelle 8.86 m/pt (barre alignee sur le symbole), QA 2.30 (marge 2.30). A verifier.",
+        "note": "VALIDE pilote 20/10 (3e tour, rot -1.80°).",
         "vacHash": "3090c69d173b31fe",
         "vacAirac": "2026-10-01",
-        "rotation": -1.8
+        "rotation": -1.8,
+        "zoomPct": 100
       }
     },
     "LFKP": {
@@ -10201,21 +10242,23 @@
         ],
         "bounds": [
           [
-            43.471511,
-            5.343135
+            43.46709358683411,
+            5.340208516280709
           ],
           [
-            43.531809,
-            5.417136
+            43.53523032683408,
+            5.4238296462807085
           ]
         ],
-        "anchor": "recette-att",
+        "anchor": "calage-pilote",
         "auto": true,
         "mPerPt": 16.96,
         "deltaDeg": 0,
-        "note": "vague 4 19/10 (retour LFRO : cadre BAS rejete) — panneau valide CARTE DE MANOEUVRE : piste alignee 27% du cadre, echelle 16.96 m/pt, QA 2.30 (marge 1.00).",
+        "note": "VALIDE pilote 20/10 (3e tour, curseur 113%).",
         "vacHash": "dd87ab5fd5747424",
-        "vacAirac": "2026-10-01"
+        "vacAirac": "2026-10-01",
+        "rotation": 0,
+        "zoomPct": 113
       }
     },
     "LFMC": {
@@ -10224,29 +10267,30 @@
       "overlay": {
         "page": 2,
         "rect": [
-          14.3,
-          45.5,
-          367.5,
-          440.2
+          20.1,
+          47.2,
+          361.8,
+          426.7
         ],
         "bounds": [
           [
-            43.366203,
-            6.367154
+            43.36733341470849,
+            6.368126530932439
           ],
           [
-            43.397467,
-            6.405496
+            43.397395029374294,
+            6.405220312657211
           ]
         ],
-        "anchor": "recette-att",
+        "anchor": "calage-pilote",
         "auto": true,
         "mPerPt": 8.8,
         "deltaDeg": 0,
-        "note": "vague 5 19/10 — candidat curate du diagnostic des doutes : cadre fixe, echelle 8.80 m/pt (barre alignee sur le symbole), QA 2.30 (marge 0.43). A verifier.",
+        "note": "VALIDE pilote 20/10 (3e tour, rot -1.75°).",
         "vacHash": "774cfcaf42554b02",
         "vacAirac": "2026-10-01",
-        "rotation": -1.75
+        "rotation": -1.75,
+        "zoomPct": 100
       }
     },
     "LFMD": {
@@ -10364,13 +10408,15 @@
             2.00737
           ]
         ],
-        "anchor": "recette-att",
+        "anchor": "calage-pilote",
         "auto": true,
         "mPerPt": 8.87,
         "deltaDeg": 0,
-        "note": "vague 4 19/10 (retour LFRO : cadre BAS rejete) — panneau valide CARTE DE MANOEUVRE : piste alignee 16% du cadre, echelle 8.87 m/pt, QA 2.30 (marge 2.30).",
+        "note": "VALIDE pilote 20/10 (3e tour).",
         "vacHash": "5a181dd53b789485",
-        "vacAirac": "2026-10-01"
+        "vacAirac": "2026-10-01",
+        "rotation": 0,
+        "zoomPct": 100
       }
     },
     "LFMH": {
@@ -10522,28 +10568,30 @@
       "overlay": {
         "page": 2,
         "rect": [
-          14.2,
-          45.7,
-          366.8,
-          442.4
+          17.5,
+          46.6,
+          360,
+          440.8
         ],
         "bounds": [
           [
-            43.570618,
-            7.134078
+            43.63951741144845,
+            7.193602804644716
           ],
           [
-            43.706367,
-            7.300223
+            43.67661941983267,
+            7.237982118196601
           ]
         ],
-        "anchor": "recette-att",
+        "anchor": "calage-pilote",
         "auto": true,
         "mPerPt": 38.02,
         "deltaDeg": 0,
-        "note": "vague 4 19/10 (retour LFRO : cadre BAS rejete) — panneau valide CARTE DE MANOEUVRE : piste alignee 22% du cadre, echelle 38.02 m/pt, QA 2.22 (marge 0.23).",
+        "note": "VALIDE pilote 20/10 (3e tour, curseur 27.5%).",
         "vacHash": "3a43149c4b7e0d13",
-        "vacAirac": "2026-10-01"
+        "vacAirac": "2026-10-01",
+        "rotation": 0,
+        "zoomPct": 27.5
       }
     },
     "LFMP": {
@@ -10730,21 +10778,23 @@
         ],
         "bounds": [
           [
-            43.26612,
-            3.285952
+            43.30772993585292,
+            3.3348692977743624
           ],
           [
-            43.378925,
-            3.424816
+            43.33875131085291,
+            3.3730568997743586
           ]
         ],
-        "anchor": "recette-att",
+        "anchor": "calage-pilote",
         "auto": true,
         "mPerPt": 31.93,
         "deltaDeg": 0,
-        "note": "vague 4 19/10 (retour LFRO : cadre BAS rejete) — panneau valide CARTE DE MANOEUVRE : piste alignee 18% du cadre, echelle 31.93 m/pt, QA 2.30 (marge 2.30).",
+        "note": "VALIDE pilote 20/10 (3e tour, curseur 27.5%).",
         "vacHash": "4ae44d4e95404c7c",
-        "vacAirac": "2026-10-01"
+        "vacAirac": "2026-10-01",
+        "rotation": 0,
+        "zoomPct": 27.5
       }
     },
     "LFMV": {
@@ -10798,13 +10848,15 @@
             1.941378
           ]
         ],
-        "anchor": "recette-att",
+        "anchor": "calage-pilote",
         "auto": true,
         "mPerPt": 8.99,
         "deltaDeg": 0,
-        "note": "vague 4 19/10 (retour LFRO : cadre BAS rejete) — panneau valide CARTE DE MANOEUVRE : piste alignee 26% du cadre, echelle 8.99 m/pt, QA 2.30 (marge 2.30).",
+        "note": "VALIDE pilote 20/10 (3e tour).",
         "vacHash": "4d617bf01f454175",
-        "vacAirac": "2026-10-01"
+        "vacAirac": "2026-10-01",
+        "rotation": 0,
+        "zoomPct": 100
       }
     },
     "LFMX": {
@@ -10851,21 +10903,23 @@
         ],
         "bounds": [
           [
-            43.573734,
-            5.069139
+            43.59056360184421,
+            5.09140947252273
           ],
           [
-            43.648055,
-            5.160549
+            43.622150026844295,
+            5.130258722047743
           ]
         ],
-        "anchor": "recette-att",
+        "anchor": "calage-pilote",
         "auto": true,
         "mPerPt": 20.91,
         "deltaDeg": 0,
-        "note": "vague 4 19/10 (retour LFRO : cadre BAS rejete) — panneau valide CARTE DE MANOEUVRE : piste alignee 27% du cadre, echelle 20.91 m/pt, QA 2.30 (marge 2.30).",
+        "note": "VALIDE pilote 20/10 (3e tour, curseur 42.5%).",
         "vacHash": "af52c7a77d3c806a",
-        "vacAirac": "2026-10-01"
+        "vacAirac": "2026-10-01",
+        "rotation": 0,
+        "zoomPct": 42.5
       }
     },
     "LFMZ": {
@@ -11099,28 +11153,30 @@
       "overlay": {
         "page": 1,
         "rect": [
-          50.8,
-          116.2,
-          403.4,
-          483.6
+          79.8,
+          133,
+          339.8,
+          367
         ],
         "bounds": [
           [
-            43.600387,
-            4.056201
+            43.564235301780876,
+            4.012493116993826
           ],
           [
-            43.624163,
-            4.087593
+            43.66588408678087,
+            4.16820115199383
           ]
         ],
-        "anchor": "recette-att",
+        "anchor": "calage-pilote",
         "auto": true,
         "mPerPt": 7.19,
         "deltaDeg": 0,
-        "note": "vague 6 19/10 — doutes vision une-par-une (vision (bas cadre elargi 483.6)) : QA 1.46, m=7.19. A verifier.",
+        "note": "VALIDE pilote 20/10 (3e tour, curseur 24.5%).",
         "vacHash": "34b8559b264864b5",
-        "vacAirac": "2026-10-01"
+        "vacAirac": "2026-10-01",
+        "rotation": 0,
+        "zoomPct": 24.5
       }
     },
     "LFNH": {
@@ -11284,13 +11340,15 @@
             2.138965
           ]
         ],
-        "anchor": "recette-att",
+        "anchor": "calage-pilote",
         "auto": true,
         "mPerPt": 8.61,
         "deltaDeg": 0,
-        "note": "vague 4 19/10 (retour LFRO : cadre BAS rejete) — panneau valide CARTE DE MANOEUVRE : piste alignee 34% du cadre, echelle 8.61 m/pt, QA 1.10 (marge 1.10).",
+        "note": "VALIDE pilote 20/10 (3e tour).",
         "vacHash": "08eae77bc1c0e673",
-        "vacAirac": "2026-10-01"
+        "vacAirac": "2026-10-01",
+        "rotation": 0,
+        "zoomPct": 100
       }
     },
     "LFNR": {
@@ -11306,21 +11364,23 @@
         ],
         "bounds": [
           [
-            43.508317,
-            5.128758
+            43.51832270544515,
+            5.145856026029475
           ],
           [
-            43.566559,
-            5.21774
+            43.556180005445135,
+            5.203694326929475
           ]
         ],
-        "anchor": "recette-att",
+        "anchor": "calage-pilote",
         "auto": true,
         "mPerPt": 20.4,
         "deltaDeg": 0,
-        "note": "vague 4 19/10 (retour LFRO : cadre BAS rejete) — panneau valide CARTE DE MANOEUVRE : piste alignee 15% du cadre, echelle 20.40 m/pt, QA 2.30 (marge 2.30).",
+        "note": "VALIDE pilote 20/10 (3e tour, curseur 65%).",
         "vacHash": "b77642744d776b1d",
-        "vacAirac": "2026-10-01"
+        "vacAirac": "2026-10-01",
+        "rotation": 0,
+        "zoomPct": 65
       }
     },
     "LFNS": {
@@ -11483,9 +11543,9 @@
         "page": 1,
         "rect": [
           50.7,
-          113.0,
+          113,
           403.2,
-          455.0
+          455
         ],
         "bounds": [
           [
@@ -11497,13 +11557,15 @@
             3.186537
           ]
         ],
-        "anchor": "recette-att",
+        "anchor": "calage-pilote",
         "auto": true,
         "mPerPt": 17.23,
         "deltaDeg": 0,
-        "note": "vague 4 19/10 (retour LFRO : cadre BAS rejete) — panneau valide CARTE DE MANOEUVRE : piste alignee 16% du cadre, echelle 17.23 m/pt, QA 2.30 (marge 2.30).",
+        "note": "VALIDE pilote 20/10 (3e tour).",
         "vacHash": "13ed865ae7b1c832",
-        "vacAirac": "2026-10-01"
+        "vacAirac": "2026-10-01",
+        "rotation": 0,
+        "zoomPct": 100
       }
     },
     "LFNZ": {
@@ -14783,25 +14845,27 @@
           14.1,
           45.4,
           366.2,
-          562.1
+          319.9
         ],
         "bounds": [
           [
-            43.213417,
-            6.076147
+            43.22702386309006,
+            6.078541542098043
           ],
           [
-            43.319782,
-            6.17526
+            43.28353289234831,
+            6.177654542098046
           ]
         ],
-        "anchor": "recette-att",
+        "anchor": "calage-pilote",
         "auto": true,
         "mPerPt": 22.87,
         "deltaDeg": 0,
-        "note": "vague 4 19/10 (retour LFRO : cadre BAS rejete) — panneau valide CARTE DE MANOEUVRE : piste alignee 24% du cadre, echelle 22.87 m/pt, QA 2.30 (marge 2.30).",
+        "note": "VALIDE pilote 20/10 (3e tour).",
         "vacHash": "7846b54950848747",
-        "vacAirac": "2026-10-01"
+        "vacAirac": "2026-10-01",
+        "rotation": 0,
+        "zoomPct": 100
       }
     },
     "LFTH": {
