@@ -162,11 +162,10 @@ const MIN_ZOOM = 11;   // réglages DÉFAUT pilote 10/10 : visible z≥11, opaci
 
 // RÈGLE PILOTE 11/10 : le PANNEAU de réglage (opacité, cadre, rotation,
 // pipette, gomme, export/import) est un OUTIL DE DEBUG — présent à l'écran
-// UNIQUEMENT en local (localhost/127.0.0.1) ou sur le canal /test/,
-// JAMAIS en production (même détection hôte que le badge zoom régional-map).
+// UNIQUEMENT en local (localhost/127.0.0.1), JAMAIS en production NI sur le
+// canal /test/ (règle pilote 22/10 : le debug se fait uniquement en local).
 const DEBUG_TOOLS = typeof location !== 'undefined'
-    && (/^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/.test(location.hostname)
-        || location.pathname.startsWith('/test/'));
+    && (/^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/.test(location.hostname));
 
 /**
  * Monte le bouton « Circuit VAC » (appelé par regional-map juste après
