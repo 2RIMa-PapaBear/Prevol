@@ -1755,28 +1755,28 @@
       "name": "LFBU",
       "patterns": [],
       "overlay": {
-        "page": 1,
+        "page": 2,
         "rect": [
-          50.9,
-          121.6,
-          403.4,
-          561.7
+          14.2,
+          378.0,
+          367.4,
+          478.4
         ],
         "bounds": [
           [
-            45.715711,
-            0.20594
+            45.724324,
+            0.19969
           ],
           [
-            45.75507,
-            0.25094
+            45.732219,
+            0.239335
           ]
         ],
         "anchor": "recette-att",
         "auto": true,
-        "mPerPt": 9.94,
+        "mPerPt": 8.74,
         "deltaDeg": 0,
-        "note": "vague 6 19/10 — doutes vision une-par-une (vision symbole=structurel 1) : QA 1.14, m=9.94. A verifier.",
+        "note": "vague 8 20/10 — CORRECTION PAGE (retour pilote : « la carte ATT c'est la page deux ») : PDF a 7 pages, l'ATT est le panneau du BAS de p2 (14,2/378,0-367,4/478,4), symbole (187,6;412,9) + piste dessinee 212,7 pt = 1860 m -> 8,74 m/pt. QA 2.30. A verifier.",
         "vacHash": "4f6715573997d1b1",
         "vacAirac": "2026-10-01",
         "rotation": 0.35
