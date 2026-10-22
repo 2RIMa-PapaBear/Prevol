@@ -294,7 +294,7 @@ export function createPrecipController(map) {
         const tmp = document.createElement('div');
         tmp.innerHTML = `
             <div class="precip-control-group">
-                <button class="precip-toggle precip-toggle-radar" data-layer="radar" aria-pressed="false" title="${isFr ? 'Couches radar' : 'Radar layers'}">
+                <button class="precip-toggle precip-toggle-radar" data-layer="radar" aria-pressed="false" title="${isFr ? 'Couches radar — LibreWXR (EUMETNET OPERA), secours RainViewer' : 'Radar layers — LibreWXR (EUMETNET OPERA), RainViewer fallback'}">
                     <i data-lucide="cloud-rain" style="width:14px;height:14px;"></i>
                     <span>${isFr ? 'Radar' : 'Radar'}</span>
                 </button>
