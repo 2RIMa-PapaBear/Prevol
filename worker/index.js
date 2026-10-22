@@ -74,13 +74,23 @@ export default {
             }
         }
         // B3 v2 (16/09) — TEMSI/WinTEM France (AEROWEB, compte du pilote).
+        // try/catch comme /sigmet et /notam : sans lui, un AEROWEB couché
+        // faisait planter le Worker (500 « error code 1101 », incident 22/10).
         if (request.method === 'GET' && url.pathname === '/temsi') {
-            return await temsiFrance(request, env, ctx);
+            try {
+                return await temsiFrance(request, env, ctx);
+            } catch (e) {
+                return reponse(502, JSON.stringify({ error: String(e && e.message || 'erreur amont').slice(0, 200) }), 'application/json');
+            }
         }
         // ⑤ (17/09) — CARTES DES FRONTS (situation générale du briefing,
         // AEROWEB compte du pilote) : analyse + prévisions toutes les 6 h.
         if (request.method === 'GET' && url.pathname === '/fronts') {
-            return await frontsFrance(request, env, ctx);
+            try {
+                return await frontsFrance(request, env, ctx);
+            } catch (e) {
+                return reponse(502, JSON.stringify({ error: String(e && e.message || 'erreur amont').slice(0, 200) }), 'application/json');
+            }
         }
         // C1 (14/09) : SIGMET/GAMET/AIRMET France via le compte AEROWEB du
         // pilote (secrets AEROWEB_USER/AEROWEB_PASS — jamais dans le repo).
@@ -114,7 +124,10 @@ async function aerowebLogin(env) {
     // Session valide en mémoire ?
     if (_aeroSession.cookie && Date.now() - _aeroSession.ts < AERO_SESSION_TTL_MS) return _aeroSession.cookie;
 
-    const page = await fetch(AEROWEB + '/login.php');
+    // AEROWEB couché = connexions qui pendent ~20 s (incident 22/10) : on
+    // coupe à 6 s pour que SIGMET/TEMSI/fronts échouent VITE — l'app réessaie
+    // de son côté et ne doit pas rester bloquée sur chaque lecture.
+    const page = await fetch(AEROWEB + '/login.php', { signal: AbortSignal.timeout(6000) });
     const baseCookie = (page.headers.get('set-cookie') || '').split(';')[0];
     if (!baseCookie) throw new Error('AEROWEB: pas de cookie de session');
 
@@ -124,6 +137,7 @@ async function aerowebLogin(env) {
         method: 'POST',
         headers: { 'content-type': 'application/x-www-form-urlencoded', cookie: baseCookie },
         body: 'login=' + encodeURIComponent(env.AEROWEB_USER) + '&password=' + md5(env.AEROWEB_PASS),
+        signal: AbortSignal.timeout(6000),
     });
     const t = await r.text();
     if (t.trim() !== 'ok') throw new Error('AEROWEB: login refusé (' + t.trim().slice(0, 40) + ')');
