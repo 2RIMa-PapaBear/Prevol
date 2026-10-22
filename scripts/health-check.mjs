@@ -73,5 +73,15 @@ try {
     else info(`upstream direct répond HTTP ${r.status} (informatif seulement)`);
 } catch { info('upstream direct injoignable depuis ce réseau (informatif seulement)'); }
 
+// ---- 5. Route AEROWEB /sigmet (critique) ------------------------------------
+// À la demande du pilote après l'incident 22/10 : AEROWEB (Météo-France) est
+// resté couché une journée complète SANS que ce contrôle le voie — il ne
+// testait que le proxy NOAA. Un 502 ici = SIGMET/TEMSI/fronts France coupés.
+try {
+    const r = await get(WORKER + 'sigmet?codes=' + encodeURIComponent('LFFF'));
+    r.ok ? ok(`route AEROWEB /sigmet vivante (source SIGMET France)`)
+         : ko(`route /sigmet répond HTTP ${r.status} — SIGMET/TEMSI/fronts France indisponibles (AEROWEB couché ?) : ${r.text.slice(0, 80)}`);
+} catch (e) { ko(`route /sigmet injoignable (${e.name === 'AbortError' ? 'timeout 15 s' : e.message}) — SIGMET France indisponible`); }
+
 console.log(failures === 0 ? '\nHEALTH-CHECK : TOUT OK' : `\nHEALTH-CHECK : ${failures} ÉCHEC(S) — notification GitHub si exécuté par le cron`);
 process.exit(failures === 0 ? 0 : 1);

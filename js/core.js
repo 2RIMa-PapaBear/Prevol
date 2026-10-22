@@ -760,11 +760,25 @@ export async function fetchAvecRelais(url, type = 'text', ttlSec = null) {
     const pending = _relaisInFlight.get(url);
     if (pending) return pending;
 
-    const task = _relaisQueue.then(() => _viaRelais(url, type, ttlSec));
+    // Routes NATIVES du relais (/sigmet, /temsi…) : HORS file. La file ne
+    // sérialise que pour le relai Apps Script (/exec, perte de clés echo en
+    // concurrence) ; les routes natives sont de simples fetch Cloudflare,
+    // concurrentiels par nature. Les y laisser avait un coût mesuré le 22/10 :
+    // un /sigmet condamné (AEROWEB couché, tentatives mortes en série)
+    // bloquait ~50 s TOUS les METAR/TAF alignés derrière lui.
+    let routeNatif = false;
+    try {
+        routeNatif = !!config.PROXY_URL
+            && new URL(url).origin === new URL(config.PROXY_URL).origin;
+    } catch { routeNatif = false; }
+
+    const task = routeNatif
+        ? _viaRelais(url, type, ttlSec)
+        : _relaisQueue.then(() => _viaRelais(url, type, ttlSec));
     _relaisInFlight.set(url, task);
     // La file continue même si la requête échoue (l'erreur reste portée par
     // `task`, le catch ici ne fait qu'empêcher un rejet de bloquer la chaîne).
-    _relaisQueue = task.catch(() => {});
+    if (!routeNatif) _relaisQueue = task.catch(() => {});
     try {
         return await task;
     } finally {
@@ -772,8 +786,9 @@ export async function fetchAvecRelais(url, type = 'text', ttlSec = null) {
     }
 }
 
-// Corps réel de l'appel relai : proxy, tentatives, gestion d'erreurs. Toujours
-// invoqué via la file de _fetchAvecRelais (jamais en parallèle d'un autre).
+// Corps réel de l'appel relai : proxy, tentatives, gestion d'erreurs. Invoqué
+// via la file de fetchAvecRelais pour les URLs proxy, en direct pour les
+// routes natives (qui n'ont pas la contrainte de concurrence Apps Script).
 async function _viaRelais(url, type, ttlSec) {
 
     // Route NATIVE du relais (/sigmet, /temsi…) : JAMAIS emballée dans le
@@ -787,9 +802,13 @@ async function _viaRelais(url, type, ttlSec) {
     } catch { _memeOrigine = false; }
     if (_memeOrigine) {
         let lastErr = null;
-        for (let attempt = 0; attempt < 3; attempt++) {
+        // 2 essais seulement, timeout 8 s : le Worker coupe AEROWEB à 6 s
+        // (abort côté worker, incident 22/10) — ces 8 s lui laissent la
+        // marge ; un AEROWEB couché coûte ~17 s NON bloquantes (hors file)
+        // au lieu de ~50 s qui figeaient toute la météo derrière.
+        for (let attempt = 0; attempt < 2; attempt++) {
             try {
-                const res = await fetch(url, { cache: 'no-store', signal: AbortSignal.timeout(15000) });
+                const res = await fetch(url, { cache: 'no-store', signal: AbortSignal.timeout(8000) });
                 if (res.ok) {
                     const raw = await res.text();
                     return type === 'json' ? (raw.trim() === '' ? [] : JSON.parse(raw)) : raw;
