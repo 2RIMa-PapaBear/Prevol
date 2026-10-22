@@ -5,17 +5,30 @@
  * FONCTIONNALITÉ
  * --------------
  * Remplace l'ancien radar statique de regional-map.js par un
- * contrôleur animé reposant sur RainViewer :
+ * contrôleur animé (sources ci-dessous) :
  *
  *   RADAR (précipitations) :
- *      - Frames passées (dernières ~2h, par pas de 10 min).
+ *      - Frames passées (dernières ~2h, par pas de 10 min) + frames
+ *        de nowcast quand la source en fournit (« prév. »).
  *      - Animation en boucle, lecture/pause, slider temporel.
  *
  * SOURCE
  * ------
- * RainViewer — https://api.rainviewer.com/public/weather-maps.json
- * Gratuit, sans clé, CORS natif. API v2 : le manifeste renvoie
- * l'hôte tuile + des chemins de base hash (ex. /v2/radar/3aa62ff1a7da)
+ * Deux manifestes v2 interchangeables (même format), essayés dans
+ * l'ordre — cf. SOURCES :
+ *   1. LibreWXR — https://api.librewxr.net/public/weather-maps.json
+ *      Gratuit, sans clé, CORS *. Composites EUMETNET OPERA (~155
+ *      radars, 24 pays — Météo-France inclus), 12 frames passées +
+ *      6 de nowcast, tuiles réelles jusqu'au zoom 12 (z13+ = HTTP
+ *      400 → maxNativeZoom 12), données CC-BY 4.0. Testé 22/10/2026.
+ *   2. RainViewer (secours) — gratuit mais bridé depuis le 01/01/2026 :
+ *      zoom max 7 (au-delà, vignette placeholder identique à tous les
+ *      zooms, SANS données → maxNativeZoom 7), nowcast et satellite
+ *      supprimés, 100 req/IP/min, cadre « personnel/éducatif »
+ *      (rainviewer.com/api/transition-faq.html).
+ *
+ * Format commun v2 : le manifeste renvoie l'hôte tuile + des chemins
+ * de base (ex. /v2/radar/3aa62ff1a7da ou /v2/radar/1792646400)
  * auxquels on suffixe /{size}/{z}/{x}/{y}/{color}/{smooth}_1.png.
  *
  * ARCHITECTURE
@@ -32,7 +45,24 @@
 
 import { state } from './core.js';
 
-const MANIFEST_URL = 'https://api.rainviewer.com/public/weather-maps.json';
+// Sources du manifeste radar, par ordre de préférence (cf. en-tête).
+// maxNativeZoom = dernier niveau réellement servi par la source : au-delà,
+// Leaflet agrandit ces tuiles au lieu d'en demander d'inutilisables
+// (400 chez LibreWXR, placeholders vides chez RainViewer).
+const SOURCES = [
+    {
+        name: 'LibreWXR',
+        url: 'https://api.librewxr.net/public/weather-maps.json',
+        attribution: '© LibreWXR (EUMETNET OPERA) CC-BY 4.0',
+        maxNativeZoom: 12,   // z13+ = HTTP 400 (testé 22/10/2026)
+    },
+    {
+        name: 'RainViewer',
+        url: 'https://api.rainviewer.com/public/weather-maps.json',
+        attribution: '© RainViewer',
+        maxNativeZoom: 7,    // z8+ = placeholders sans données depuis le 01/01/2026
+    },
+];
 const MANIFEST_TTL_MS = 10 * 60 * 1000;      // rafraîchi toutes les 10 min
 const DEFAULT_SPEED_MS = 600;                 // ms entre frames à vitesse normale
 const TILE_SIZE = 256;
@@ -44,26 +74,38 @@ const RADAR_SMOOTH = 1;
 // Cache du manifeste (partagé entre contrôleurs d'une même session).
 let _manifest = null;
 let _manifestTs = 0;
+let _source = null;      // source ayant répondu (attribution + maxNativeZoom)
 
 /**
- * Charge le manifeste RainViewer, avec cache session de 10 min.
- * Timeout de 12s : un fetch qui pend indéfiniment laisse la carte vide
- * sans feedback. On échoue vite pour pouvoir réessayer au prochain toggle.
- * @returns {Promise<Object>} Manifeste RainViewer.
+ * Charge le manifeste (LibreWXR, puis RainViewer en secours), avec cache
+ * session de 10 min. Timeout de 12s par source : un fetch qui pend
+ * indéfiniment laisse la carte vide sans feedback. On échoue vite pour
+ * pouvoir réessayer au prochain toggle.
+ * @returns {Promise<Object>} Manifeste v2 (host + radar.past/nowcast).
  */
 async function _loadManifest() {
     if (_manifest && Date.now() - _manifestTs < MANIFEST_TTL_MS) return _manifest;
-    const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 12000);
-    try {
-        const res = await fetch(MANIFEST_URL, { signal: controller.signal });
-        if (!res.ok) throw new Error('RainViewer HTTP ' + res.status);
-        _manifest = await res.json();
-        _manifestTs = Date.now();
-        return _manifest;
-    } finally {
-        clearTimeout(timeoutId);
+    let lastErr = null;
+    for (const src of SOURCES) {
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), 12000);
+        try {
+            const res = await fetch(src.url, { signal: controller.signal });
+            if (!res.ok) throw new Error(src.name + ' HTTP ' + res.status);
+            const mf = await res.json();
+            if (!mf?.radar?.past?.length) throw new Error(src.name + ' : aucune frame radar');
+            _manifest = mf;
+            _manifestTs = Date.now();
+            _source = src;
+            return _manifest;
+        } catch (e) {
+            lastErr = e;
+            console.warn('Manifeste radar ' + src.name + ' indisponible :', e.message);
+        } finally {
+            clearTimeout(timeoutId);
+        }
     }
+    throw lastErr || new Error('Aucun manifeste radar disponible');
 }
 
 /**
@@ -161,7 +203,8 @@ export function createPrecipController(map) {
         radarLayer = L.tileLayer(url, {
             opacity: 0.65,
             tileSize: TILE_SIZE,
-            attribution: '© RainViewer',
+            attribution: _source?.attribution || '© RainViewer',
+            maxNativeZoom: _source?.maxNativeZoom,  // agrandit les tuiles du dernier niveau servi
             zIndex: 400,    // au-dessus du fond de carte, sous les marqueurs
         }).addTo(map);
         _updateFrameLabel();
