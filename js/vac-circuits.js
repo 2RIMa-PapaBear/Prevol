@@ -166,6 +166,13 @@ const MIN_ZOOM = 11;   // réglages DÉFAUT pilote 10/10 : visible z≥11, opaci
 // canal /test/ (règle pilote 22/10 : le debug se fait uniquement en local).
 const DEBUG_TOOLS = typeof location !== 'undefined'
     && (/^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/.test(location.hostname));
+// Règle pilote 22/10 (revue) : le BOUTON « Circuit VAC » et la carte VAC du
+// terrain sélectionné existent AUSSI sur le canal /test/ (préversion à
+// valider) — mais SANS les instruments de debug (panneau de réglage, badges,
+// pastilles, mode « toutes les cartes » : localhost uniquement). La prod
+// n'a ni le bouton ni le calque (règle 18/10).
+const VAC_ON_TEST = typeof location !== 'undefined'
+    && location.pathname.startsWith('/test/');
 
 /**
  * Monte le bouton « Circuit VAC » (appelé par regional-map juste après
@@ -175,11 +182,9 @@ const DEBUG_TOOLS = typeof location !== 'undefined'
  * @returns {{refresh:function}} refresh(icao) — nouveau terrain courant.
  */
 export function mountCircuitVacButton(row, ctx) {
-    // PROD : PAS de bouton « Circuit VAC » (règle pilote 18/10 — calages en
-    // revalidation après le bug du curseur zoom) ; la fonctionnalité reste
-    // travaillée sur localhost + /test/ (même porte DEBUG_TOOLS que le
-    // panneau de réglage). Rien ne s'active sans ce bouton.
-    if (!DEBUG_TOOLS) return { refresh() { } };
+    // PROD : PAS de bouton « Circuit VAC » (règle pilote 18/10). localhost :
+    // tout. /test/ : bouton + carte du terrain courant SEUL (règle 22/10).
+    if (!DEBUG_TOOLS && !VAC_ON_TEST) return { refresh() { } };
     const isFr = () => state.lang === 'fr';
     const group = document.createElement('div');
     group.className = 'precip-control-group';
@@ -1736,11 +1741,15 @@ export function mountCircuitVacButton(row, ctx) {
         if (ll) map.setView([ll.lat, ll.lon], 13, { animate: true });
         map.on('zoomend', _applyVisibility);
         map.on('zoomend', _applyRotation);   // pivot centre réaffirmé après zoom (Leaflet déplace transform-origin)
-        // « toutes les cartes » : les voisins visibles dès z≥11
-        if (!allSt.layer) allSt.layer = L.layerGroup();
-        map.on('moveend', _syncAllOverlays);
-        map.on('zoomend', _syncAllOverlays);
-        _syncAllOverlays();
+        // « toutes les cartes » : les voisins visibles dès z≥11 — DEBUG
+        // (localhost uniquement ; sur /test/ SEULE la carte du terrain
+        // sélectionné s'affiche, règle pilote 22/10)
+        if (DEBUG_TOOLS) {
+            if (!allSt.layer) allSt.layer = L.layerGroup();
+            map.on('moveend', _syncAllOverlays);
+            map.on('zoomend', _syncAllOverlays);
+            _syncAllOverlays();
+        }
         _draw(icao);
     }
 
