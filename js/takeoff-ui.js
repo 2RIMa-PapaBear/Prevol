@@ -30,6 +30,8 @@ import { getAirportByICAO } from './ui-module.js';
 
 // Jeton anti-course des atterrissages de destination asynchrones.
 let _ldgSeq = 0;
+// Jeton anti-course du repli « météo estimée » du widget décollage.
+let _estSeq = 0;
 
 /**
  * Affiche/masque le widget takeoff pour le terrain courant.
@@ -44,7 +46,7 @@ export function showTakeoffWidget(icao) {
         return;
     }
 
-    const result = evaluateTakeoffPerformance(icao);
+    let result = evaluateTakeoffPerformance(icao);
     // Consultation de l'ARRIVÉE (message affiché = TAF) : le décollage du
     // départ n'est plus calculable, mais la section ATTERRISSAGE vit de la
     // météo de la destination (fetch propre) — le widget reste affiché, la
@@ -56,10 +58,21 @@ export function showTakeoffWidget(icao) {
     // (atterrissage de la destination, fetch météo propre).
     const hasNavDest = isNav && /^[A-Z][A-Z0-9]{3}$/.test(destInput);
     if (!result && !hasNavDest) {
+        // TERRAIN SANS METAR PROPRE (ex. LFLP — retour pilote 22/10 « sur LFLP
+        // performance piste absent ») : le garde-fou A13-v4 refuse de mélanger
+        // le METAR substitué d'un autre terrain avec celui demandé. Repli
+        // EXPLICITE : METAR de la station émettrice la plus proche + élévation
+        // du BON terrain (evaluateTakeoffFromRaw), étiqueté « estimée ».
         container.style.display = 'none';
+        _renderWithNearestMetar(container, icao);
         return;
     }
 
+    _renderWidget(container, result, icao, null);
+}
+
+/** Rendu complet du widget (header repliable + Flotte + corps + note). */
+function _renderWidget(container, result, icao, note) {
     const isFr = state.lang === 'fr';
     const body = makeCollapsible(container, isFr ? 'Performances piste' : 'Runway performance', 'plane-takeoff');
 
@@ -80,7 +93,34 @@ export function showTakeoffWidget(icao) {
     }
 
     render(body, result, icao);
+    if (note) {
+        body.insertAdjacentHTML('afterbegin',
+            `<div style="font-size:10px;color:var(--text-muted);margin:2px 0 6px;">⚠ ${note}</div>`);
+    }
     container.style.display = 'block';
+}
+
+/** Repli asynchrone : METAR de la station la plus proche + bon terrain. */
+async function _renderWithNearestMetar(container, icao) {
+    const seq = ++_estSeq;
+    try {
+        const { fetchMetarWithFallback, evaluateTakeoffFromRaw, getRunwayLength } =
+            await import('./takeoff-performance.js');
+        const { parseMetarQnhOat } = await import('./core.js');
+        const mb = await fetchMetarWithFallback(icao);
+        if (!mb?.raw || seq !== _estSeq) return;
+        const { qnh, oat } = parseMetarQnhOat(mb.raw) || {};
+        if (qnh == null || oat == null || seq !== _estSeq) return;
+        const apt = (await import('./ui-module.js')).getAirportByICAO(icao);
+        const elevationFt = (apt && typeof apt.elevation === 'number') ? apt.elevation : 0;
+        const result = evaluateTakeoffFromRaw(icao, { raw: mb.raw, qnh, oat, elevationFt });
+        if (!result || seq !== _estSeq) return;
+        const isFr = state.lang === 'fr';
+        const src = mb.from
+            ? (isFr ? `météo estimée — METAR ${mb.from} à ${mb.distNm ?? '?'} NM` : `estimated weather — METAR ${mb.from}, ${mb.distNm ?? '?'} NM`)
+            : (isFr ? 'météo estimée' : 'estimated weather');
+        _renderWidget(container, result, icao, src);
+    } catch { /* silencieux : le widget reste masqué */ }
 }
 
 // Facteur de conversion pied → mètre.
