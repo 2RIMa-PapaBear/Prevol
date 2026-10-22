@@ -65,7 +65,13 @@ function loadCircuits() {
     if (!_dataPromise) {
         _dataPromise = (async () => {
             try {
-                const r = await fetch(bigDataUrl('data/vac-circuits.json'),
+                // CHEMIN RELATIF, PAS bigDataUrl : le dataset est publié DANS
+                // /test/ par deploy:test — via bigDataUrl il serait lu à la
+                // RACINE (prod = vieux dataset pré-campagne, retour pilote
+                // 22/10 « la carte LFRD n'apparaît pas sur test »). Seuls les
+                // GROS dossiers (vac-sia, airspaces/cells) passent par la
+                // racine, via leurs appels dédiés dans vac-viewer/airspaces.
+                const r = await fetch('data/vac-circuits.json',
                     { cache: 'no-store', signal: AbortSignal.timeout(8000) });
                 if (!r.ok) return null;
                 const d = await r.json();
