@@ -1,7 +1,3 @@
-// QA du bouton « Cadrer plan » : avec un plan actif (nav, dest=LFRC), le clic
-// doit recadrer/zoomer la carte (zoom tuile 7 → 8, centre déplacé) ; sans
-// plan, un bandeau transitoire s'affiche.
-// Usage : node test/qa-map-fitplan.mjs
 import puppeteer from 'puppeteer-core';
 import http from 'node:http';
 import fs from 'node:fs';
@@ -50,8 +46,6 @@ const zoomOf = () => page.evaluate(() => {
     const m = t?.src.match(/\/tile\/(\d+)\/(\d+)\/(\d+)/) || t?.src.match(/\/(\d+)\/(\d+)\/(\d+)\./);
     return m ? parseInt(m[1], 10) : null;
 });
-// Empreinte du cadrage : coords z/x/y des TUILES CHARGÉES (le transform du
-// pane ne bouge pas au zoom Leaflet — les tuiles se repositionnent seules).
 const tilesOf = () => page.evaluate(() =>
     [...document.querySelectorAll('#regional-map img.leaflet-tile-loaded')]
         .map(t => (t.src.match(/\/tile\/(\d+\/\d+\/\d+)/) || t.src.match(/\/(\d+\/\d+\/\d+)\./) || [])[1])
@@ -61,13 +55,7 @@ const center = () => page.evaluate(() => document.querySelector('#regional-map .
 let failures = 0;
 const ok = m => console.log('OK  ' + m);
 const ko = m => { failures++; console.log('KO  ' + m); };
-
-// 1) Avec plan actif : on DÉPLACE la carte (drag), puis « Cadrer plan »
-//    doit restaurer le cadrage initial du plan (la route est déjà cadrée
-//    au chargement — le bouton sert à y REVENIR après navigation).
 const z0 = await zoomOf(), c0 = await tilesOf();
-// La carte peut être loin sous le pli (mode nav : page longue) — on la fait
-// glisser dans la fenêtre AVANT toute interaction souris.
 await page.evaluate(() => document.getElementById('regional-map')
     .scrollIntoView({ block: 'center' }));
 await new Promise(r => setTimeout(r, 400));
@@ -76,8 +64,6 @@ const mid = await page.evaluate(() => {
     return { x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2), top: Math.round(r.top) };
 });
 if (mid.top < 0 || mid.top > 800) { console.log('KO  carte toujours hors fenêtre (top=' + mid.top + ')'); process.exit(1); }
-// Zoome OUT à la molette, ANCRÉ HORS CENTRE (le zoom Leaflet garde le
-// point sous le curseur : la vue se décale en plus de dézoomer).
 await page.mouse.move(mid.x + 160, mid.y + 110);
 await page.mouse.wheel({ deltaX: 0, deltaY: 480 });
 await new Promise(r => setTimeout(r, 900));
@@ -88,13 +74,9 @@ await page.evaluate(() => document.querySelector('.map-fitplan-btn')?.click());
 await new Promise(r => setTimeout(r, 2500));
 const z1 = await zoomOf(), c1 = await tilesOf();
 (z1 === z0) ? ok(`« Cadrer plan » restaure le zoom (${zDrag} → ${z1})`) : ko(`zoom non restauré (${zDrag} → ${z1})`);
-// Restauration = les tuiles revenues font partie de la fenêtre initiale
-// (les dernières rangées peuvent être encore en chargement à la mesure).
 const subset = c1.split('|').filter(Boolean).length > 0
     && c1.split('|').every(t => c0.includes(t));
 (subset && cDrag !== c0) ? ok('cadrage du plan restauré (tuiles de la fenêtre initiale)') : ko(`cadrage non restauré (${JSON.stringify(c0)} vs ${JSON.stringify(c1)})`);
-
-// 2) Sans plan (destination vidée) : bandeau transitoire.
 await page.evaluate(() => {
     const i = document.getElementById('route-to-input');
     i.value = '';

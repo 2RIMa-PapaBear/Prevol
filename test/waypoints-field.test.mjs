@@ -1,16 +1,6 @@
-/* ================================================================
- * TESTS UNITAIRES — champ Waypoints en noms réels (flight-planner-ui)
- * Le champ affiche les VRAIS noms des repères libres (VOR/NDB/points
- * VFR, pseudo-codes ZZxx techniques) : parse inverse via le résolveur
- * injecté par regional-map (registre des repères posés sur la carte).
- * Exécution : node --test test/waypoints-field.test.mjs
- * ================================================================ */
-
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { parseWaypointsField, formatWaypointsField, registerFreeWpResolver } from '../js/flight-planner-ui.js';
-
-// Registre factice façon regional-map : affichage / nom complet → code.
 const fakeRegistry = new Map([
     ['ZZAA', { name: 'BNE (VOR)' }],
     ['ZZAB', { name: 'LOR (NDB)' }],
@@ -53,8 +43,6 @@ describe('parseWaypointsField — noms affichés → codes', () => {
 
 describe('formatWaypointsField — codes → valeur affichée', () => {
     test('codes OACI inchangés, ZZxx sans base locale → code (repli)', () => {
-        // Sans base airports chargée (Node), _wpDisplayName rejette le code :
-        // le repli DOIT être le code technique, jamais un undefined.
         const v = formatWaypointsField(['LFRZ', 'ZZAA']);
         assert.equal(v, 'LFRZ ZZAA');
         assert.ok(!v.includes('undefined'));

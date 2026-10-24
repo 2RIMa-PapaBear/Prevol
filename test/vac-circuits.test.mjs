@@ -1,14 +1,10 @@
-// VAC circuits — dataset + géométrie pure (Node, sans fetch ni carte).
-// Exécution : node --test test/vac-circuits.test.mjs
 import { test } from 'node:test';
 import { ok, equal } from 'node:assert/strict';
 const closeTo = (actual, expected, delta, msg) => ok(Math.abs(actual - expected) <= delta,
     `${msg || 'closeTo'} : ${actual} ≉ ${expected} (±${delta})`);
 import { readFileSync } from 'node:fs';
-globalThis.indexedDB = undefined;   // pas de cache en Node
+globalThis.indexedDB = undefined;
 const { buildPatternPoints, getCircuitsFor } = await import('../js/vac-circuits.js');
-
-// ---- Dataset data/vac-circuits.json ----------------------------------------
 
 const DATA = JSON.parse(readFileSync(new URL('../data/vac-circuits.json', import.meta.url), 'utf8'));
 const SIA_RWY = JSON.parse(readFileSync(new URL('../data/sia-runways.json', import.meta.url), 'utf8')).items;
@@ -27,8 +23,6 @@ test('dataset : chaque circuit est cohérent avec les pistes SIA du terrain', ()
             ok(/^\d{2}[LRC]?[T]?$/.test(String(p.qfu)), `${icao} QFU plausible : ${p.qfu}`);
             ok(p.sens === 'G' || p.sens === 'D' || p.sens === null, `${icao} ${p.qfu} sens ∈ G/D/null`);
             if (p.altFt != null && p.aalFt != null) {
-                // AMSL ≥ AAL (égalité possible : terrain au bord de mer, les
-                // deux valeurs arrondies à 1000 ft — ex. LFRZ « 1000 (1000) »).
                 ok(p.altFt >= p.aalFt, `${icao} ${p.qfu} AMSL ≥ AAL`);
                 ok(p.altFt <= 5000 && p.aalFt >= 100, `${icao} ${p.qfu} altitude plausible`);
             }
@@ -40,8 +34,6 @@ test('dataset : chaque circuit est cohérent avec les pistes SIA du terrain', ()
         }
     }
 });
-
-// ---- Géométrie pure ---------------------------------------------------------
 
 const LFRV_0422 = { t1: { id: '04', lat: 47.717942, lon: -2.724956 }, t2: { id: '22', lat: 47.728583, lon: -2.712083 }, len: 1530 };
 
@@ -59,10 +51,8 @@ test('buildPatternPoints : main GAUCHE à gauche du cap, main DROITE à droite',
     const geo = { beyond: 0.4, offset: 1 };
     for (const [qfu, rwy] of [['04', LFRV_0422], ['22', LFRV_0422]]) {
         const g = buildPatternPoints({ qfu, sens: 'G', geo }, rwy);
-        // Travers (P1→P2) à GAUCHE du cap de décollage : produit vectoriel
-        // (cap × travers) positif en repère Est/Nord (z vers le haut).
         const coslat = Math.cos(g.pts[0][0] * Math.PI / 180);
-        const en = p => [(p[1] - g.pts[0][1]) * coslat * 60, (p[0] - g.pts[0][0]) * 60]; // [E, N]
+        const en = p => [(p[1] - g.pts[0][1]) * coslat * 60, (p[0] - g.pts[0][0]) * 60];
         const hdgRad = g.headingDeg * Math.PI / 180;
         const capVec = [Math.sin(hdgRad), Math.cos(hdgRad)];
         const cross = (a, b) => a[0] * b[1] - a[1] * b[0];

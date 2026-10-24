@@ -1,8 +1,3 @@
-// QA NOMS DES REPÈRES LIBRES (19/09) : la base aérodromes se charge en
-// ASYNCHRONE — un plan restauré au démarrage enregistre ses repères ZZxx
-// AVANT elle, et la reconstruction de l'index les effaçait : le log PDF
-// retombait sur les codes bruts ZZAA/ZZAB (retour pilote). rebuildIndex
-// préserve désormais les entrées runtime. Exécution manuelle (navigateur).
 import puppeteer from 'puppeteer-core';
 const browser = await puppeteer.launch({
     executablePath: 'C:/Program Files/BraveSoftware/Brave-Browser/Application/brave.exe',
@@ -27,8 +22,6 @@ try {
     const res = await page.evaluate(async () => {
         const ui = await import('./js/ui-module.js');
         await ui.initAirportsDB();
-        // Repères libres (code = nom, drapeau freeWp — 19/09) créés PUIS une
-        // recharge de base (la course du démarrage).
         ui.enrichAirport('RV-E', { icao: 'RV-E', lat: 47.7, lon: -3.0, name: 'RV-E EVRON', freeWp: true });
         ui.enrichAirport('LOR', { icao: 'LOR', lat: 47.9, lon: -2.6, name: 'LOR LORIENT', freeWp: true });
         await ui.initAirportsDB();

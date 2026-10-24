@@ -1,7 +1,3 @@
-// Tests de la marge au relief AVEC obstacles (js/route-elevation.js, A6) —
-// un sommet d'obstacle du couloir devient le pire point quand il approche
-// plus la croisière que le terrain.
-// + Fiche 12 : échantillonnage du relief le long de l'orthodromie.
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { evaluateClearance, _greatCirclePoints } from '../js/route-elevation.js';
@@ -42,15 +38,11 @@ describe('evaluateClearance avec obstacles (A6)', () => {
     });
 
     test('NUIT (FRA.5005 c) 5)) : marge exigée 1500 ft — 1300 ft de marge passe de OK à CAUTION', () => {
-        // Le même vol de nuit : croisière 2500, relief 1200 → +1300 ft.
-        // Jour (SERA.5005 f) 2)) : OK ; nuit, mise en œuvre française : sous
-        // les 1500 ft → prudence (clearanceMinFt(true) alimente ce seuil).
         const jour = evaluateClearance(PROF, 2500, 1000);
         const nuit = evaluateClearance(PROF, 2500, 1500);
         assert.equal(jour.level, 'ok');
         assert.equal(nuit.level, 'caution');
         assert.equal(nuit.minClearanceFt, 1300);
-        // À 1500 ft de marge exactement : borne incluse → OK la nuit.
         assert.equal(evaluateClearance(PROF, 2700, 1500).level, 'ok');
     });
 
@@ -60,14 +52,6 @@ describe('evaluateClearance avec obstacles (A6)', () => {
         assert.equal(r.level, 'ok');
     });
 });
-
-// ---------------------------------------------------------------------------
-// Fiche 12 — le relief doit être échantillonné sur l'ORTHODROMIE (même
-// géométrie que greatCircleDistanceNm / trueCourseDeg), pas sur une droite
-// lat/lon loxodromique qui s'en écarte de ~0,4 NM sur une étape de 100 NM.
-// ---------------------------------------------------------------------------
-// Vecteur unitaire 3D du point (lat, lon en degrés) — construit dans le test,
-// indépendamment du code prod.
 const u = (lat, lon) => {
     const f = lat * Math.PI / 180, l = lon * Math.PI / 180;
     return [Math.cos(f) * Math.cos(l), Math.cos(f) * Math.sin(l), Math.sin(f)];
@@ -78,12 +62,9 @@ const cross = (a, b) => [
     a[0] * b[1] - a[1] * b[0],
 ];
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
-// Distance du grand cercle en radians, recalculée dans le test.
 const angle = (a, b) => Math.atan2(Math.hypot(...cross(a, b)), dot(a, b));
 
 describe('_greatCirclePoints (F12 : échantillonnage orthodromique)', () => {
-    // Brest → Strasbourg : segment ~est-ouest, là où l'écart loxo/ortho est
-    // maximal à nos latitudes (~0,14° de bombé vers le pôle au milieu).
     const A = { lat: 48.4, lon: -4.5 };
     const B = { lat: 48.55, lon: 7.75 };
     const N = 41;
@@ -104,7 +85,7 @@ describe('_greatCirclePoints (F12 : échantillonnage orthodromique)', () => {
 
     test('le milieu bombe vers le pôle — la loxodromie (48.475) est rejetée', () => {
         const mid = pts[Math.floor(N / 2)];
-        const loxoMid = (A.lat + B.lat) / 2;   // droite lat/lon : 48.475
+        const loxoMid = (A.lat + B.lat) / 2;
         assert.ok(mid.lat > loxoMid + 0.05, `lat milieu ${mid.lat} <= loxodromie + 0.05`);
         assert.ok(mid.lat < 48.7, 'bombé polaire irréaliste');
     });

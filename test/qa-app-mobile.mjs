@@ -1,5 +1,3 @@
-// Vérification app réelle : bandeau « NUIT AÉRONAUTIQUE » + débordements.
-// Usage : node test/qa-app-mobile.mjs [largeur=390] — 390 = mobile, 1280 = desktop.
 const WIDTH = parseInt(process.argv[2] || '390', 10);
 import puppeteer from 'puppeteer-core';
 import http from 'node:http';
@@ -28,8 +26,6 @@ const browser = await puppeteer.launch({
 const page = await browser.newPage();
 await page.setViewport({ width: WIDTH, height: WIDTH > 800 ? 900 : 844, deviceScaleFactor: 1 });
 await page.goto('http://127.0.0.1:8645/index.html?icao=LFRV', { waitUntil: 'domcontentloaded', timeout: 30000 });
-
-// Attend (30 s max) que le bandeau fenêtre de vol soit rendu = METAR chargé.
 let bannerOk = true;
 try {
     await page.waitForSelector('#flight-window-banner .flight-window-content', { timeout: 30000 });

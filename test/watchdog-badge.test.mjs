@@ -1,18 +1,5 @@
-/* ================================================================
- * TESTS UNITAIRES — Olive météo des favoris (watchdog)
- * Exécution : node --test test/watchdog-badge.test.mjs
- *
- * Vérifie que l'état météo de chaque favori est peint dans
- * l'EMPLACEMENT RÉSERVÉ de la ligne (span .fav-status-badge devant le
- * code OACI) — l'olive unique, jamais écrasée par le nom — et que
- * applyFavoriteBadges() repeint les olives après un re-rendu de la
- * liste. Fetch réseau stubbé (METARs factices) : test hermétique.
- * ================================================================ */
-
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
-
-// ---- Stubs minimaux localStorage / document / window (avant import) ----
 const _ls = new Map();
 globalThis.localStorage = {
     getItem: (k) => (_ls.has(k) ? _ls.get(k) : null),
@@ -28,10 +15,8 @@ function makeEl() {
         querySelector: () => null,
     };
 }
-
-// Liste de favoris factice : chaque item expose son olive réservée.
-const badges = new Map();   // icao → élément .fav-status-badge (emplacement)
-const items = new Map();    // icao → ligne du favori
+const badges = new Map();
+const items = new Map();
 for (const icao of ['LFRV', 'LFRC', 'LFOM']) {
     const badge = makeEl();
     const item = makeEl();
@@ -52,9 +37,6 @@ globalThis.document = {
     documentElement: { lang: 'fr' },
 };
 globalThis.window = { addEventListener() {}, dispatchEvent() {} };
-
-// Fetch stubbé : METARs aux états GO / NO-GO / CAUTION (mêmes règles que
-// watchdog._evaluateState : plafond & visi).
 const METARS = [
     { icaoId: 'LFRV', rawOb: 'METAR LFRV 011630Z AUTO 27006KT CAVOK 21/10 Q1021' },
     { icaoId: 'LFRC', rawOb: 'METAR LFRC 011630Z 27006KT 9999 OVC002 15/14 Q1021' },
@@ -100,8 +82,6 @@ describe('watchdog — voyant météo des favoris (emplacement réservé)', () =
 });
 
 describe('watchdog — favori sans METAR (N4, audit 27/09)', () => {
-    // Favori supplémentaire ABSENT du stub réseau : l'ancien code le sautait
-    // (`if (!raw) continue;`) en laissant l'olive peinte d'un état périmé.
     const badgeN4 = makeEl();
     const itemN4 = makeEl();
     itemN4.querySelector = (sel) => (sel === '.fav-status-badge' ? badgeN4 : null);
@@ -113,7 +93,6 @@ describe('watchdog — favori sans METAR (N4, audit 27/09)', () => {
         await checkNow();
         assert.equal(badgeN4.style.background, '#9CA3AF', 'gris UNKNOWN');
         assert.match(badgeN4.title, /indisponible/);
-        // Les favoris avec METAR restent jugés normalement.
         assert.equal(badges.get('LFRV').style.background, '#10B981');
         assert.equal(badges.get('LFRC').style.background, '#EF4444');
     });

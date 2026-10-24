@@ -1,19 +1,11 @@
-// Tests B2 (AZBA) — parsing des plages d'activation NOTAM (item D RÉELS de
-// la capture SOFIA du 12/09) + rapprochement NOTAM ↔ zone SIA + statut.
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { parseItemD, notamZoneKeys, zoneActivation, zoneActiveToday } from '../js/azba.js';
-
-// Item NOTAM plat (structure js/notam.js), validité septembre 2026.
 const N = (over = {}) => ({
     series: 'P', number: 123, year: 2026,
     startValidity: '2026-09-01T00:00:00Z', endValidity: '2026-09-30T23:59:00Z',
     itemD: '', itemE: '', ...over,
 });
-
-// Item D numérique = UTC (OACI Annexe 15) : azba.js convertit les plages
-// en heure locale pour la comparaison ET le détail → l'attendu dépend du
-// fuseau du runner (décalage = -getTimezoneOffset() à l'instant testé).
 const locRange = (a, b, at) => {
     const shift = -new Date(at).getTimezoneOffset();
     const f = (s) => {
@@ -76,7 +68,6 @@ describe('notamZoneKeys (désignateurs cités dans l item E)', () => {
 });
 
 describe('zoneActivation (statut du jour)', () => {
-    // 13 septembre 2026 = DIMANCHE, 10h00 locales (heure du runner).
     const now = new Date('2026-09-13T10:00:00').getTime();
 
     test('plage quotidienne couvrant 10h → ACTIVE 0600-1900', () => {
@@ -120,10 +111,6 @@ describe('zoneActivation (statut du jour)', () => {
 });
 
 describe('zoneActivation — item D en UTC (fiche audit n°1, 27/09)', () => {
-    // Instants UTC FIXES (suffixe Z) : le statut ne doit dépendre que de
-    // l'heure UTC, jamais du fuseau du runner. Avant correctif, un runner
-    // UTC+2 déclarait une zone 0800-1000Z « libre » dès 08:01Z (heure
-    // locale 10:01 ≥ fin lue comme locale).
     const Z = (s) => Date.parse(`2026-09-13T${s}:00Z`);
 
     test('0800-1000Z : ACTIVE à 08:30Z', () => {
@@ -154,12 +141,6 @@ describe('zoneActivation — item D en UTC (fiche audit n°1, 27/09)', () => {
 });
 
 describe('zoneActivation — bouclage minuit local (fiche audit n°27)', () => {
-    // Instants UTC FIXES : une plage UTC tardive (précoce) devient une
-    // plage locale du lendemain (de la veille) dès que |tzShift| > 0.
-    // Avant correctif, 2300-2350Z en runner UTC+2 donnait a = 1500 :
-    // nowMin ∈ [0,1440) ne pouvait jamais l'atteindre → zone vue
-    // PLANIFIEE pendant toute son activation réelle (et clip en fuseau
-    // négatif : a < 0). Les assertions tiennent dans TOUT fuseau.
     const Z = (s) => Date.parse(`2026-09-13T${s}:00Z`);
 
     test('2300-2350Z : ACTIVE à 23:15Z (heures locales du lendemain)', () => {
@@ -186,7 +167,7 @@ describe('zoneActivation — bouclage minuit local (fiche audit n°27)', () => {
 });
 
 describe('zoneActiveToday (B2 v2 : trait plein / pointillé)', () => {
-    const now = new Date('2026-09-13T10:00:00').getTime();   // dimanche 13/09, 10h
+    const now = new Date('2026-09-13T10:00:00').getTime();
     const NACT = (over = {}) => N({ itemD: '0600-1900', itemE: 'R 71', ...over });
 
     test('hor=NOTAM avec activation du jour (même à venir) → PLEIN', () => {

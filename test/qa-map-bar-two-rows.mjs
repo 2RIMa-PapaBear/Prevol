@@ -1,13 +1,3 @@
-// QA BARRE CARTE RÉGIONALE SUR DEUX RANGÉES (17/09 ; ordre rangée 1 révisé
-// 20/09) : rangée 1 couches (Espaces/Vent/TEMSI/Fronts/SIGMET puis Radar en
-// FIN — son groupe horloge élastique absorbe l'espace restant), rangée 2
-// fond & cadrage (Fond/Terrain/Vols).
-// + COURSE D'INIT (20/09) : trois déclencheurs rapprochés de l'ouverture
-// (toggle, ouverture nav, changement de terrain) arrivaient en concurrence
-// pendant le chargement paresseux de Leaflet — « Map container is already
-// initialized » et barre incomplète. La création est maintenant sérialisée
-// (_ensureMapReady, promesse mémoïsée) : on rejoue la triple-course et on
-// vérifie barre complète + zéro erreur.
 import puppeteer from 'puppeteer-core';
 import http from 'node:http';
 import fs from 'node:fs';
@@ -40,9 +30,6 @@ page.on('request', req => {
         setTimeout(() => req.continue().catch(() => {}), 400);
     } else req.continue();
 });
-// Retard artificiel du JS Leaflet (course d'init, plus bas) — UN SEUL
-// handler d'interception : deux handlers enchaînés lèvent « Request is
-// already handled ».
 let retarderLeaflet = false;
 let failures = 0;
 const ok = m => console.log('OK  ' + m);
@@ -84,8 +71,6 @@ for (const [w, h] of [[1280, 900], [640, 900]]) {
         const iFro = g.findIndex(t => /Fronts/i.test(t));
         const iSig = g.findIndex(t => /SIGMET/i.test(t));
         const iRadar = res.groupes.findIndex(x => x.radar);
-        // Dernier groupe à BOUTON = radar (après lui, seul le groupe horloge
-        // — slider sans bouton — est autorisé).
         const dernierRadar = iRadar !== -1 && res.groupes.slice(iRadar + 1).every(x => x.t === '');
         (iEsp === 0 && iFro > iEsp && iSig > iFro && dernierRadar
             ? ok : ko)(`${w}px : ordre rangée 1 = Espaces … Fronts · SIGMET · Radar (FIN) — ${JSON.stringify(g)}`);
@@ -94,12 +79,6 @@ for (const [w, h] of [[1280, 900], [640, 900]]) {
     (res.fitDansCluster && res.fsDansCluster ? ok : ko)(`${w}px : Cadrer plan + Plein cadre promus dans le paquet flottant`);
     (!res.deborde ? ok : ko)(`${w}px : aucun débordement horizontal`);
 }
-
-// COURSE D'INIT (20/09) : on élargit la fenêtre de chargement paresseux de
-// Leaflet (retard artificiel du JS vendor), puis on déclenche TROIS
-// ouvertures concurrentes via le vrai module — avant le fix, la 2e/3e
-// levaient « Map container is already initialized » et la barre restait
-// incomplète (seul le radar était monté).
 retarderLeaflet = true;
 const errAvantCourse = pageErrors.length;
 await page.reload({ waitUntil: 'domcontentloaded', timeout: 30000 });
@@ -129,8 +108,6 @@ await wait(1500);
     const nouvelles = pageErrors.slice(errAvantCourse);
     (nouvelles.length === 0 ? ok : ko)(`course d'init : zéro nouvelle erreur JS${nouvelles.length ? ' — ' + nouvelles[0] : ''}`);
 }
-
-// Cadrer plan (dans le cluster) répond bien au clic.
 const fit = await page.evaluate(() => {
     const btn = document.querySelector('.gps-map-cluster .map-fitplan-btn');
     if (!btn) return { err: 'bouton Cadrer introuvable' };

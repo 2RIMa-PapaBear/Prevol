@@ -22,15 +22,11 @@
   .type-name { font-weight:700; font-size:15px; }
   .type-note { font-size:11px; color:#64748B; max-width:150px; }
   img.ref { background:#fff; border:1px solid #E2E8F0; border-radius:6px; display:block; }
-  /* --- rendu carte : fond type fond de carte clair (SOLIDE pour masquer le trait sous le nom) --- */
   .map-sim { position:relative; background:#E6ECF2; border:1px solid #CBD5E1; border-radius:6px; height:120px; display:flex; align-items:center; padding-left:56px; }
-  /* bloc annotation façon document OACI — remonté de 20 % (pilote) */
   .ann { margin-left:14px; line-height:1.05; transform:translateY(-20%); }
-  /* le nom est DANS le cadre : centré, posé sur la ligne haute, trait masqué derrière */
   .ann .box { position:relative; display:inline-block; border:1.5px solid #0040A0; color:#0040A0; font-weight:700; font-size:12.5px; padding:1px 5px; letter-spacing:.02em; background:rgba(255,255,255,.55); }
   .ann .box .name { position:absolute; top:-13px; left:50%; transform:translateX(-50%); color:#0040A0; font-weight:700; font-size:13px; letter-spacing:.02em; line-height:1; background:#E6ECF2; padding:0 3px; white-space:nowrap; }
   .ann .typ { color:#000; font-weight:400; font-size:10.5px; margin-top:2px; margin-left:2px; letter-spacing:.04em; }
-  /* comparaison actuel vs proposé */
   .cmp { display:flex; gap:26px; flex-wrap:wrap; margin-top:8px; }
   .cmp > div { background:#fff; border:1px solid #E2E8F0; border-radius:10px; padding:16px 20px; }
   .cmp h3 { font-size:13px; margin-bottom:10px; color:#334155; }
@@ -47,30 +43,21 @@
 <div class="warn"><strong>Maquette uniquement</strong> — rien n'est appliqué à la carte tant que vous n'avez pas validé. Les 4 types barrés (VOR-DME, VOR-TACAN, TACAN, DME ENR) sont <strong>en réserve</strong> : les données actuelles (SIA + openAIP) ne distinguent que VOR et NDB.</div>
 
 <script>
-/* ===== Générateur SVG — tailles RÉELLES mesurées sur le document (px).
-   Chaque symbole garde ses proportions et sa taille relative (pilote :
-   « respecte la taille de chaque ») : VOR 40×36, VOR-DME 50×38,
-   VOR-TACAN 55×55, TACAN 50×54, DME 50×37, NDB 78×78. ===== */
 const BLUE = '#0040A0';
 function svgDoc(vbW, vbH, inner, wDoc, hDoc, k) {
   return `<svg width="${(wDoc * k).toFixed(1)}" height="${(hDoc * k).toFixed(1)}" viewBox="0 0 ${vbW} ${vbH}" style="display:block;overflow:visible">${inner}</svg>`;
 }
-/* VOR : hexagone plat haut/bas, pointes gauche/droite, point central (40×36, trait 3) */
 function svgVor(k) {
   const pts = '1.5,19.5 9.5,2.5 33.5,2.5 41.5,19.5 33.5,36.5 9.5,36.5';
   return svgDoc(43, 39, `<polygon points="${pts}" fill="none" stroke="${BLUE}" stroke-width="3"/>`
     + `<circle cx="21.5" cy="19.5" r="3.5" fill="${BLUE}"/>`, 43, 39, k);
 }
-/* VOR-DME : hexagone INSCRIT touchant les 4 bords du cadre (50×38, trait 3) */
 function svgVorDme(k) {
   const pts = '2,19 14,2 36,2 48,19 36,36 14,36';
   return svgDoc(50, 38, `<rect x="1.5" y="1.5" width="47" height="35" fill="none" stroke="${BLUE}" stroke-width="3"/>`
     + `<polygon points="${pts}" fill="none" stroke="${BLUE}" stroke-width="2.8"/>`
     + `<circle cx="25" cy="19" r="3" fill="${BLUE}"/>`, 50, 38, k);
 }
-/* VOR-TACAN — SVG pilote 29/09 RETRACÉ NET : rendu navigateur (canvas)
-   puis findContours + approxPolyDP — 33 sommets, lignes droites,
-   escaliers de la source lissés. */
 function svgVorTacan(k) {
   const D = 'M 50.6,33.7 L 49.9,35.1 L 48.2,36.1 L 48.2,38.5 L 46.6,39.4 L 46.6,41.3 L 48.0,42.0 L 50.6,45.3 L 54.1,45.3 L 54.8,43.9 L 58.1,41.3 L 58.1,37.8 L 56.7,37.0 L 54.1,33.7 Z M 18.5,0.0 L 0.0,33.2 L 12.9,40.6 L 30.5,67.9 L 30.5,85.0 L 69.4,85.0 L 71.0,66.3 L 85.4,42.2 L 99.9,33.2 L 87.0,7.2 L 77.9,0.0 L 66.8,8.3 L 34.1,8.4 Z M 34.9,13.2 L 65.4,13.2 L 80.6,38.0 L 64.1,65.6 L 35.7,65.9 L 19.6,39.0 Z';
   return svgDoc(100, 100, `<path fill="${BLUE}" fill-rule="evenodd" d="${D}"/>`, 58, 55, k);
@@ -78,22 +65,15 @@ function svgVorTacan(k) {
 
 
 
-
-/* TACAN — COPIE CONFORME (script pilote 29/09 : canal alpha + CCOMP +
-   approxPolyDP ε=0,005 — SANS le trait extérieur NE, pilote 29/09). */
 function svgTacan(k) {
   const D = 'M 18.0,0.0 L 0.0,31.1 L 14.8,42.6 L 31.1,68.9 L 31.1,83.6 L 68.9,83.6 L 68.9,67.2 L 86.9,37.7 L 98.4,29.5 L 78.7,0.0 L 68.9,6.6 L 31.1,6.6 Z M 21.3,8.2 L 27.9,11.5 L 70.5,11.5 L 77.0,8.2 L 90.2,27.9 L 82.0,34.4 L 62.3,67.2 L 62.3,77.0 L 60.7,78.7 L 37.7,78.7 L 36.1,77.0 L 36.1,65.6 L 16.4,34.4 L 8.2,29.5 Z M 49.2,32.8 L 47.5,34.4 L 45.9,34.4 L 44.3,36.1 L 44.3,42.6 L 47.5,45.9 L 52.5,45.9 L 55.7,42.6 L 55.7,36.1 L 54.1,34.4 L 52.5,34.4 L 50.8,32.8 Z';
   return svgDoc(100, 100, `<path fill="${BLUE}" fill-rule="evenodd" d="${D}"/>`, 58, 54, k);
 }
 
-
-/* DME ENR : rectangle + point central (50×37, trait 3) */
 function svgDme(k) {
   return svgDoc(52, 39, `<rect x="2" y="2" width="48" height="35" fill="none" stroke="${BLUE}" stroke-width="3"/>`
     + `<circle cx="26" cy="19.5" r="2.6" fill="${BLUE}"/>`, 52, 39, k);
 }
-/* NDB : cercle central + point + 3 couronnes de points (78×78 ; photo pilote :
-   couronnes r20/28/36,5 — 16, ~21, ~29 points, cercle central r12, point r2,6) */
 function svgNdb(k) {
   const cx = 39, cy = 39;
   const dot = (r, n) => {
@@ -105,7 +85,6 @@ function svgNdb(k) {
     + `<circle cx="${cx}" cy="${cy}" r="12" fill="none" stroke="${BLUE}" stroke-width="2.6"/>`
     + `<circle cx="${cx}" cy="${cy}" r="2.6" fill="${BLUE}"/>`, 78, 78, k);
 }
-/* ===== Table assemblée en JS ===== */
 const ROWS = [
   { t:'VOR', gen:svgVor, sym:'sym-vor', ann:'ann-vor', lift:14, lead:true,
     note:'Hexagone + point central. Applicable : 11-12 VOR simples SIA (ex. BNE) + mondiste openAIP.',
@@ -174,17 +153,13 @@ Symboles au bleu OACI <code>#0040A0</code> — abandon des couleurs pastel par f
 Tailles sur carte : chaque symbole garde sa taille relative du document (VOR ≈ 24 px à z11+, NDB −30 %), réduites selon zoom comme les aérodromes.
 </div>
 `);
-
-/* ===== Trait de rappel : coin bas-gauche du cadre → bord droit du symbole ===== */
 requestAnimationFrame(() => {
   document.querySelectorAll('.lead-target').forEach(grp => {
     const sym = grp.querySelector('svg'), box = grp.querySelector('.box');
     if (!sym || !box) return;
     const g = grp.getBoundingClientRect(), s = sym.getBoundingClientRect(), b = box.getBoundingClientRect();
-    /* le trait VISE le centre du symbole et s'accroche au bord extérieur du dessin :
-       intersection ligne (centre → cadre) avec l'ellipse enveloppe du symbole */
     const cx = s.left + s.width / 2 - g.left, cy = s.top + s.height / 2 - g.top;
-    const px = b.left - g.left, py = b.top + b.height / 2 - g.top;       // milieu gauche du cadre
+    const px = b.left - g.left, py = b.top + b.height / 2 - g.top;
     const dx = px - cx, dy = py - cy;
     const rx = s.width / 2 - 1, ry = s.height / 2 - 1;
     const t = 1 / Math.sqrt((dx / rx) ** 2 + (dy / ry) ** 2);

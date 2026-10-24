@@ -1,27 +1,4 @@
 #!/usr/bin/env node
-// ============================================================================
-// UPLOAD-CELLS — Sync INCRÉMENTAL des cellules openAIP vers Free.fr
-// (item ③ du plan d'améliorations 09/09 : « fin du FileZilla »).
-//
-//   npm run cells                 → sync réel (n'envoie que le delta)
-//   npm run cells -- --dry-run    → montre le delta sans rien envoyer
-//   npm run cells -- --mirror     → supprime aussi les fichiers distants
-//                                   disparus localement (défaut : rapport seul)
-//
-// PRINCIPE : le déploiement normal EXCLUT data/airspaces/cells/ (~27 000
-// fichiers, débit Free.fr insuffisant dans un run Actions) — d'où le dépôt
-// FileZilla manuel. Ce script remplace ce geste : il LISTE le dossier
-// distant (plat), compare TAILLE par fichier et n'envoie que les manquants
-// ou modifiés. Relançable : ce qui est déjà parti ne repart pas.
-//
-// Identifiants (les mêmes que deploy-ftp.mjs) : deploy.config.json à la
-// racine (gitignoré — voir deploy.config.example.json) ou variables
-// FTP_HOST / FTP_USER / FTP_PASSWORD.
-//
-// RYTHME : débit Free.fr ≈ 10 fichiers/min → prévoir le delta hebdo du
-// crawl (~1 h la 1ʳᵉ fois si tout manque, quelques dizaines de minutes en
-// routine). À lancer après le cron du lundi ou à la demande.
-// ============================================================================
 import { Client } from 'basic-ftp';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -35,8 +12,6 @@ const DRY = process.argv.includes('--dry-run');
 const MIRROR = process.argv.includes('--mirror');
 
 const log = (m) => console.log(m);
-
-// ---- Identifiants -----------------------------------------------------------
 function credentials() {
     const cfgPath = path.join(ROOT, 'deploy.config.json');
     if (fs.existsSync(cfgPath)) {
@@ -53,17 +28,13 @@ function credentials() {
 }
 
 if (!fs.existsSync(LOCAL_DIR)) { console.error('Dossier local introuvable : ' + LOCAL_DIR); process.exit(2); }
-
-// ---- Inventaire local (dossier PLAT : cellules 1° + .crawl.json exclus) ------
-const local = new Map();   // nom → taille (octets)
+const local = new Map();
 for (const f of fs.readdirSync(LOCAL_DIR)) {
     if (f.startsWith('.')) continue;
     const st = fs.statSync(path.join(LOCAL_DIR, f));
     if (st.isFile()) local.set(f, st.size);
 }
 log(`Cellules locales : ${local.size} fichiers`);
-
-// ---- Connexion + inventaire distant ------------------------------------------
 const creds = credentials();
 const client = new Client(30000);
 let remote = new Map();
@@ -72,7 +43,7 @@ try {
     await client.ensureDir(REMOTE_DIR);
     const list = await client.list();
     for (const f of list) {
-        if (f.type !== 1) continue;   // 1 = fichier (basic-ftp FileType.File)
+        if (f.type !== 1) continue;
         remote.set(f.name, f.size);
     }
     log(`Cellules distantes : ${remote.size} fichiers`);
@@ -81,10 +52,8 @@ try {
     client.close();
     process.exit(1);
 }
-
-// ---- Delta -------------------------------------------------------------------
 const toUpload = [...local.entries()]
-    .filter(([name, size]) => remote.get(name) !== size)   // absent ou taille ≠
+    .filter(([name, size]) => remote.get(name) !== size)
     .map(([name]) => name);
 const remoteOnly = [...remote.keys()].filter(n => !local.has(n));
 log(`À envoyer : ${toUpload.length} · À jour : ${local.size - toUpload.length}` +
@@ -95,8 +64,6 @@ if (remoteOnly.length && remoteOnly.length <= 5) remoteOnly.forEach(f => log('  
 
 if (DRY) { log('\nDRY-RUN : rien n\'a été envoyé.'); client.close(); process.exit(0); }
 if (!toUpload.length && !(MIRROR && remoteOnly.length)) { log('Rien à faire — cellules déjà synchronisées.'); client.close(); process.exit(0); }
-
-// ---- Envoi séquentiel (retry par fichier, reprise possible en relançant) -----
 let sent = 0, errors = 0;
 for (const name of toUpload) {
     let done = false;
@@ -114,7 +81,7 @@ for (const name of toUpload) {
 if (MIRROR && remoteOnly.length) {
     let del = 0;
     for (const name of remoteOnly) {
-        try { await client.remove(name); del++; } catch { /* déjà parti */ }
+        try { await client.remove(name); del++; } catch {  }
     }
     log(`Orphelins distants supprimés : ${del}/${remoteOnly.length}`);
 }

@@ -1,12 +1,7 @@
-// Tests de la méthode RÉFÉRENCE (js/takeoff-performance.js, arbitrage
-// 15/09) — altitude pression + température séparées, facteurs ×, revêtement
-// sur la distance totale, vent axial au décollage ET à l'atterrissage.
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { correctedTakeoffDistance, correctedLandingDistance, runwayLevel, _calcRunwaySlopePct, _rwyEndHeading } from '../js/takeoff-performance.js';
 import { _importForTests as _siaForTests } from '../js/sia-data.js';
-
-// Stub localStorage — lu PAR APPEL par la flotte (getFleet), pas au chargement.
 const _ls = new Map();
 globalThis.localStorage = {
     getItem: (k) => (_ls.has(k) ? _ls.get(k) : null),
@@ -20,7 +15,6 @@ describe('correctedTakeoffDistance — MÉTHODE RÉFÉRENCE', () => {
         assert.equal(c.paFactor, 1);
         assert.equal(c.tempFactor, 1);
         assert.equal(c.surfaceFactor, 1);
-        // DR400/120 par défaut (flotte vierge, 12/10) : 935 / 2 083 ft
         assert.equal(c.groundRoll, 935);
         assert.equal(c.fiftyFt, 2083);
     });
@@ -28,19 +22,18 @@ describe('correctedTakeoffDistance — MÉTHODE RÉFÉRENCE', () => {
     test('Zp 2000 ft ISA : ×1,15² (facteur référence par 1000 ft Zp)', () => {
         const c = correctedTakeoffDistance(2000, 15 - 1.98 * 2, {});
         assert.ok(Math.abs(c.paFactor - 1.3225) < 0.01, `paFactor ${c.paFactor}`);
-        assert.equal(c.tempFactor, 1);   // ISA → pas de correction T°
-        // distance totale ×1,3225 (arrondi pt près par Math.round sur 1.32249…)
+        assert.equal(c.tempFactor, 1);
         assert.ok(Math.abs(c.fiftyFt - 2083 * 1.3225) <= 1, `fiftyFt ${c.fiftyFt} ≈ 2755`);
     });
 
     test('T° +20 °C au-dessus d\'ISA : ×1,10² (par tranches de 10 °C)', () => {
-        const c = correctedTakeoffDistance(0, 35, {});   // ISA SL = 15, +20 °C
+        const c = correctedTakeoffDistance(0, 35, {});
         assert.ok(Math.abs(c.tempFactor - 1.21) < 0.001, `tempFactor ${c.tempFactor}`);
         assert.equal(c.paFactor, 1);
     });
 
     test('Zp + T° se MULTIPLIENT (2 000 ft Zp + 20 °C au-dessus ISA)', () => {
-        const isa2000 = 15 - 1.98 * 2;   // ≈ 11 °C
+        const isa2000 = 15 - 1.98 * 2;
         const c = correctedTakeoffDistance(2000, isa2000 + 20, {});
         const attendu = 1.3225 * 1.21;
         assert.ok(Math.abs(c.factor - attendu) < 0.01, `factor ${c.factor} ≈ ${attendu}`);
@@ -107,9 +100,6 @@ describe('correctedLandingDistance — MÉTHODE RÉFÉRENCE', () => {
         assert.equal(correctedLandingDistance(0, 15, 725, 0, {}), null);
     });
 });
-
-// ① (18/09) — VERDICT « PISTE LIMITATIVE » : brut tient dans la piste,
-// marge +20 % non (niveau intermédiaire entre marge faible et interdit).
 describe('runwayLevel (niveaux du verdict piste)', () => {
     test('brut > piste → danger (même sans marge)', () => {
         assert.equal(runwayLevel(1100, 1320, 1000), 'danger');
@@ -120,25 +110,18 @@ describe('runwayLevel (niveaux du verdict piste)', () => {
         assert.equal(runwayLevel(1000, 1200, 1000), 'limitative', 'brut exactement égal à la piste');
     });
     test('margined tient mais marge < seuil → caution', () => {
-        assert.equal(runwayLevel(850, 1020, 1050, 20), 'caution');   // marge 2,9 %
-        assert.equal(runwayLevel(840, 1008, 1200, 20), 'caution');   // marge 16 %
+        assert.equal(runwayLevel(850, 1020, 1050, 20), 'caution');
+        assert.equal(runwayLevel(840, 1008, 1200, 20), 'caution');
     });
     test('marge ≥ seuil → ok', () => {
-        assert.equal(runwayLevel(700, 840, 1200, 20), 'ok');         // marge 30 %
+        assert.equal(runwayLevel(700, 840, 1200, 20), 'ok');
     });
     test('les 4 niveaux forment un ordre croissant de sévérité', () => {
-        // même avion (brut 900), pistes décroissantes → sévérité croissante.
         assert.deepEqual(
             [1500, 1100, 950, 850].map(r => runwayLevel(900, 1080, r)),
             ['ok', 'caution', 'limitative', 'danger']);
     });
 });
-
-// ② (26/09, audit) — PENTE DE PISTE DEPUIS LES SEUILS SIA : bug de
-// précédence `!x != null` (toujours vrai) → la fonction retournait TOUJOURS
-// null : le facteur ×1,05/1 % de la méthode de référence ne s'appliquait
-// jamais. LFRV 04/22 : seuil 04 à 429 ft, seuil 22 à 437 ft, 1530 m
-// → décollage 04 (montante) ≈ +0,2 %, décollage 22 (descendante) ≈ −0,2 %.
 describe('_calcRunwaySlopePct (seuils SIA)', () => {
     test('LFRV 04 montante / 22 descendante (≈ ±0,2 %)', () => {
         _siaForTests({ LFRV: [{ d: '04/22', len: 1530, main: true, t1: { id: '04', altFt: 429 }, t2: { id: '22', altFt: 437 } }] });
@@ -152,18 +135,13 @@ describe('_calcRunwaySlopePct (seuils SIA)', () => {
         assert.equal(_calcRunwaySlopePct('LFTST', '36'), -5);
     });
     test('sans données de seuils ou terrain inconnu → null', () => {
-        _siaForTests({ LFNS: [{ d: '09/27', len: 800, main: true }] });   // pas de t1/t2
+        _siaForTests({ LFNS: [{ d: '09/27', len: 800, main: true }] });
         assert.equal(_calcRunwaySlopePct('LFNS', '09'), null);
         assert.equal(_calcRunwaySlopePct('LZZZ', '04'), null);
         assert.equal(_calcRunwaySlopePct('', '04'), null);
-        _siaForTests({});   // vide le registre pour les autres tests
+        _siaForTests({});
     });
 });
-
-// ③ (27/09, fiche 6) — SIGNE DE LA PENTE DIFFÉRENCIÉ : le Math.abs pénalisait
-// aussi les pentes FAVORABLES (décollage en descendant, atterrissage en
-// montant). Seul le sens DÉFAVORABLE majore (×1,05/1 %) ; le favorable n'est
-// pas crédité (×1,00) — le POH ne publie pas de réduction pour pente favorable.
 describe('Pente — signe différencié décollage/atterrissage (fiche 6)', () => {
     test('DÉCOLLAGE montante 2 % : ×1,05² (comportement inchangé)', () => {
         const c = correctedTakeoffDistance(0, 15, { slopePct: 2 });
@@ -188,18 +166,11 @@ describe('Pente — signe différencié décollage/atterrissage (fiche 6)', () =
         assert.equal(l.fiftyFt, 2000);
     });
 });
-
-// ④ (27/09, fiche 14) — VENT AU DÉCOLLAGE : le facteur vent était OMIS de
-// correctedTakeoffDistance — un décollage avec le vent DANS LE DOS (piste
-// publiée par la rose sur un autre terrain/METAR, log de nav calculé sur un
-// METAR brut) était validé avec une distance faussement courte. Règle
-// arbitée : ×1,10 par 2 kt de vent arrière (stricte) ; vent de face NON
-// crédité (×1,00 — même règle « jamais de crédit favorable » que la pente).
 describe('Vent — décollage (fiche 14)', () => {
     test('vent ARRIÈRE 10 kt : ×1,50 (règle +10 % par 2 kt)', () => {
         const c = correctedTakeoffDistance(0, 15, { headwindKt: -10 });
         assert.equal(c.windFactor, 1.5);
-        assert.equal(c.fiftyFt, Math.round(2083 * 1.5));   // 2083 × 1,5
+        assert.equal(c.fiftyFt, Math.round(2083 * 1.5));
         assert.equal(c.groundRoll, Math.round(935 * 1.5));
     });
     test('vent ARRIÈRE 2 kt : ×1,10 — palier minimal de la règle', () => {
@@ -221,10 +192,6 @@ describe('Vent — décollage (fiche 14)', () => {
         assert.ok(Math.abs(c.fiftyFt - 2083 * attendu) <= 1, `fiftyFt ${c.fiftyFt}`);
     });
 });
-
-// Cap d'une EXTRÉMITÉ de piste — socle de la composante axiale vent du
-// décollage (fiche 14) : même parse que selectBestRunway (engine), cap
-// explicite porté par la paire sinon numéro × 10.
 describe("Cap d'extrémité — _rwyEndHeading (fiche 14)", () => {
     const apt = { runways: ['08L 084°/26R 264°', '04/22', '18/36'] };
     test('cap explicite : 08L → 084, 26R → 264', () => {

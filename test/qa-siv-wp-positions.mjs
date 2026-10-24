@@ -1,8 +1,3 @@
-// Vérification positionnelle ciblée (consignes pilote 01/09, tour 2) :
-//  1) codes OACI des waypoints AU-DESSUS DU CADRE (bande sous le titre) ;
-//  2) étiquettes SIV entièrement AU-DESSUS DU POINT LE PLUS HAUT du relief,
-//     ancrées ~12 pt au-dessus (consigne 10-15 px).
-// Usage : node test/qa-siv-wp-positions.mjs
 import { createRequire } from 'node:module';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import path from 'node:path';
@@ -48,28 +43,20 @@ for (const fx of ['fixtures-navlog-sample.json', 'fixtures-navlog-sample-10wp.js
     if (!pr) { console.log(`SKIP ${fx} (pas de profil)`); continue; }
     const items = record(sample).filter(i => i.s.trim());
     const ko = (m) => { failures++; console.log(`KO  [${fx}] ${m}`); };
-
-    // Repères géométriques (réplique de _drawElevationChart) : _section
-    // dessine le titre à ys+11 et retourne ys+16 → yTopSection = titre + 5.
     const title = items.find(i => i.s.startsWith('PROFIL D'));
     if (!title) { ko('titre section introuvable'); continue; }
     const yTopSection = title.y + 5;
     const yT = yTopSection + 19;
     const yB = yT + 128;
-    // Éléments de la SEULE section profil (les fréquences/codes des pages
-    // 1-2 au même y relatif ne doivent pas polluer).
     const band = items.filter(i => i.y > title.y - 8 && i.y < yB + 14);
     const yMin = Math.min(pr.minFt, pr.cruiseAltFt) - 200;
     const yMax = Math.max(pr.maxFt, pr.cruiseAltFt) + 600;
     const yOf = (e) => yT + (1 - (e - yMin) / (yMax - yMin)) * 128;
     const ySommet = yOf(pr.maxFt);
-
-    // 1) Codes waypoints au-dessus du cadre.
     const wps = (pr.waypoints || []).filter(w => w.frac > 0 && w.frac < 1);
     for (const wp of wps) {
         const hits = band.filter(i => i.s === (wp.name || wp.icao));
         if (!hits.length) { ko(`code ${wp.icao} introuvable`); continue; }
-        // la position AU-DESSUS DU CADRE = la plus haute occurrence du code
         const top = hits.reduce((a, b) => (b.y < a.y ? b : a));
         if (!(top.y > yTopSection + 1.5 && top.y < yTopSection + 16)) {
             ko(`code ${wp.icao} hors bande au-dessus du cadre (y=${top.y.toFixed(1)}, attendu ${yTopSection.toFixed(1)}–${(yTopSection + 16).toFixed(1)})`);
@@ -77,8 +64,6 @@ for (const fx of ['fixtures-navlog-sample.json', 'fixtures-navlog-sample-10wp.js
             ko(`code ${wp.icao} empiète sur le cadre (bot ${top.bot.toFixed(1)} ≥ ${yT.toFixed(1)})`);
         }
     }
-
-    // 2) Étiquettes SIV au-dessus du point le plus haut du relief.
     const sivNames = new Set();
     for (const g of pr.routeAirspaces || []) {
         for (const s of g.segs || []) {
@@ -86,7 +71,7 @@ for (const fx of ['fixtures-navlog-sample.json', 'fixtures-navlog-sample-10wp.js
             if (/^SIV/i.test(zone)) {
                 const words = zone.replace(/\s+partie\s+/i, ' ').split(/\s+/);
                 if (g.freq) words.push(String(g.freq));
-                sivNames.add(words[0]);   // 1er mot (« SIV ») : repère souple ci-dessous
+                sivNames.add(words[0]);
             }
         }
     }
@@ -102,7 +87,6 @@ for (const fx of ['fixtures-navlog-sample.json', 'fixtures-navlog-sample-10wp.js
     if (Number.isFinite(minGap) && !(minGap >= 10 && minGap <= 16)) {
         ko(`ancre SIV hors consigne 10-15 px : plus proche ligne à ${minGap.toFixed(1)} pt sous le sommet`);
     }
-    // 3) Départ et arrivée à la MÊME hauteur (rangée du sol, consigne pilote).
     const depHit = band.filter(i => i.s === pr.fromIcao).reduce((a, b) => (b.y < a.y ? b : a), { y: Infinity });
     const arrHit = band.filter(i => i.s === pr.toIcao).reduce((a, b) => (b.y < a.y ? b : a), { y: Infinity });
     if (!Number.isFinite(depHit.y) || !Number.isFinite(arrHit.y)) {

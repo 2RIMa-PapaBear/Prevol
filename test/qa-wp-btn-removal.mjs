@@ -36,9 +36,6 @@ const ko = m => { failures++; console.log('KO  ' + m); };
 
 const noBtn = await page.evaluate(() => !document.querySelector('.free-wp-btn') && !document.getElementById('wp-insert-hint'));
 noBtn ? ok('bouton « + Waypoint » et bandeau mode insertion absents') : ko('bouton encore présent');
-
-// Clic droit sur la carte, sur un point SANS terrain proche (océan à l'ouest
-// de LFRV) → l'éditeur de nom du repère libre s'ouvre (.fw-name-input).
 const mid = await page.evaluate(() => {
     const r = document.getElementById('regional-map').getBoundingClientRect();
     return { x: Math.round(r.left + r.width / 2 - 250), y: Math.round(r.top + r.height / 2 - 60) };
@@ -47,8 +44,6 @@ await page.mouse.click(mid.x, mid.y, { button: 'right' });
 await new Promise(r => setTimeout(r, 1200));
 const editor = await page.evaluate(() => !!document.querySelector('.free-wp-popup, .fw-name-input'));
 editor ? ok('clic droit ouvre l\u2019éditeur de repère libre') : ko('clic droit sans effet');
-
-// Les autres boutons de la barre sont intacts.
 const barBtns = await page.evaluate(() => [...document.querySelectorAll('#map-layers-bar .precip-toggle')].map(b => b.textContent.trim()).join(' · '));
 console.log('Barre :', barBtns);
 barBtns.includes('Cadrer plan') && barBtns.includes('Plein cadre') ? ok('boutons récents intacts') : ko('barre incomplète');

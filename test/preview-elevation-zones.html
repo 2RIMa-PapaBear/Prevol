@@ -1,7 +1,4 @@
 <!DOCTYPE html>
-<!-- Aperçu autonome du profil d'élévation avec zones aériennes traversées
-     (rectangles d'altitude + infobulle de survol). QA : aucun script en
-     erreur, pixels bleus SIV présents, infobulle dessinée au survol. -->
 <html lang="fr">
 <head>
 <meta charset="utf-8">
@@ -25,8 +22,6 @@
 
 <script type="module">
 import { renderElevationChart, _debugScale } from '../js/elevation-chart.js';
-
-// Route LFPB → LFRM (107,7 NM) : terrain synthétique, fracs réguliers.
 const N = 120, TOTAL_NM = 107.7;
 const LFPB = [48.9694, 2.4414], LFRM = [47.9475, 0.2628];
 const points = [];
@@ -47,8 +42,6 @@ const profile = {
     minFt: Math.min(...points.map(p => p.elevFt)),
     maxFt: Math.max(...points.map(p => p.elevFt)),
 };
-
-// Groupes réels du corridor (openAIP 26/08), fracs = NM / 107,7.
 const f = nm => nm / TOTAL_NM;
 const up = segs => Math.max(...segs.map(s => s.up));
 const mk = (name, freq, segs, ranges) => ({
@@ -61,14 +54,11 @@ const ZONES = [
         { fa: f(40), fb: f(59), up: 6500, zone: 'SIV SEINE 6' }, { fa: f(60), fb: f(84), up: 8500, zone: 'SIV SEINE 7' }, { fa: f(85), fb: f(96), up: 11500, zone: 'SIV SEINE 8' },
     ], [[f(40), f(96)]]),
     mk('NANTES INFO', '130.275', [{ fa: f(96), fb: f(107.7), up: 11500 }], [[f(96), f(107.7)]]),
-    // CHEVREUSE (SFC-2000) absente : sous l'altitude de croisière 2500 ft.
     mk('LE BOURGET INFO', '123.835', [{ fa: f(16), fb: f(21), up: 4500, zone: 'CTR LE BOURGET' }], [[f(16), f(21)]]),
 ];
 ZONES.sort((a, b) => b.span - a.span);
 
 renderElevationChart('elevation-profile-container', profile, 2500, 'LFPB', 'LFRM', null, ZONES);
-
-// ---- QA après stabilisation ----
 await new Promise(r => setTimeout(r, 300));
 
 const problems = [];
@@ -90,11 +80,6 @@ function countPixels(pred) {
 const near = (a, b) => Math.abs(a - b);
 const sivBorder = countPixels((r, g, b) => near(r, 56) < 30 && near(g, 189) < 30 && near(b, 248) < 30);
 if (sivBorder < 200) problems.push(`cadres SIV quasi absents (${sivBorder} px bleus)`);
-
-// ---- À l'ouverture : la ligne de croisière (pointillés bleu plein #38BDF8)
-// ne doit pas traverser la bande des codes OACI (haut du graphe, zone
-// centrale). Tolérance serrée : les bords de zones (alpha 0,85 → couleur
-// fondue) ne doivent pas compter.
 function bluePixelsInRows(y0, y1, x0, x1) {
     const ctx = canvas.getContext('2d');
     const dpr = window.devicePixelRatio || 1;
@@ -103,10 +88,6 @@ function bluePixelsInRows(y0, y1, x0, x1) {
     for (let i = 0; i < img.length; i += 4) if (near(img[i], 56) < 8 && near(img[i + 1], 189) < 8 && near(img[i + 2], 248) < 8) n++;
     return n;
 }
-// ---- À l'ouverture : la ligne de croisière (pointillés bleu plein #38BDF8,
-// ~330 px/rangée) ne doit pas traverser la bande des codes OACI (rangées CSS
-// 20-33). Les traits verticaux des bordures de zones (~13 px/rangée) et les
-// bords rabattus empilés (rangées 17-19, légitimes) sont ignorés.
 const rowHits = [];
 for (let y = 20; y <= 33; y++) {
     const n = bluePixelsInRows(y, y + 1, PADL + 110, rect.width - PADR - 110);
@@ -115,8 +96,6 @@ for (let y = 20; y <= 33; y++) {
 if (rowHits.length) problems.push(`ligne croisière dans la bande des codes OACI (rangées ${rowHits.join(', ')})`);
 const sc0 = _debugScale();
 if (!sc0 || sc0.yMin !== 0) problems.push(`base de l'échelle ≠ sol (${JSON.stringify(sc0)})`);
-
-// ---- Zoom molette : le sol reste ancré en bas (yMin inchangé, seul yMax bouge).
 const yMax0 = sc0.yMax;
 for (let i = 0; i < 3; i++) canvas.dispatchEvent(new WheelEvent('wheel', { deltaY: -120, cancelable: true, bubbles: true }));
 await new Promise(r => setTimeout(r, 100));
@@ -127,9 +106,6 @@ await new Promise(r => setTimeout(r, 100));
 const scOut = _debugScale();
 if (scOut.yMin !== 0 || scOut.yMax <= yMax0) problems.push(`zoom arrière : sol déplacé (${JSON.stringify(scOut)})`);
 
-
-// Survol du centre SEINE (frac ~0.63) : les bandes restent clamped après le
-// zoom arrière (plafonds 11500/19500 > yMax), le curseur reste dans la bande.
 const hx = rect.left + PADL + 0.63 * plotW;
 const hy = rect.top + 18 + 30;
 canvas.dispatchEvent(new MouseEvent('mousemove', { clientX: hx, clientY: hy, bubbles: true }));
@@ -139,15 +115,7 @@ const tip = countPixels((r, g, b) => near(r, 15) < 12 && near(g, 23) < 12 && nea
 if (tip < 800) problems.push(`infobulle zone non dessinée au survol (${tip} px sombres carte)`);
 
 const out = document.getElementById('qa-result');
-
-// ---- Changement de plan : le re-rendu DOUT remplacer les zones (les SIV
-// de l'ancienne route ne doivent pas rester). Route B : une seule zone,
-// moitié droite du graphe.
 function sivBorderInX(x0, x1) {
-    // Re-requête le canvas : un re-rendu RECREE l'élément (l'ancienne
-    // référence garderait le bitmap de la route précédente). « Bleu SIV » =
-    // dominante bleue nette et opaque (fond/remplissage des zones), ni le
-    // fond quasi transparent, ni la carte sombre, ni le terrain orange.
     const cv = document.getElementById('elevation-canvas');
     const dpr = window.devicePixelRatio || 1;
     const img = cv.getContext('2d').getImageData(x0 * dpr, 18 * dpr, (x1 - x0) * dpr, 110 * dpr).data;

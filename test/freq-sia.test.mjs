@@ -1,5 +1,3 @@
-// Tests du module fréquences SIA + overrides (js/freq-sia.js) et du
-// parseur eAIP (scripts/fetch-freq-sia.mjs, fonction pure exportée).
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { getAirportFreqs, getServiceFreq, getSiaAirac, _setSources, loadFreqSources, parseAtisTel } from '../js/freq-sia.js';
@@ -19,28 +17,20 @@ const OVERRIDES = {
 _setSources(SIA, OVERRIDES);
 
 test('getAirportFreqs : overrides > SIA > openAIP', () => {
-    // Terrain corrigé manuellement : priorité maximale.
     const ov = getAirportFreqs('LFQI', []);
     assert.equal(ov.source, 'overrides');
     assert.equal(ov.freqs[0].freq, 119.25);
     assert.equal(ov.freqs[0].primary, true);
-
-    // Terrain français dans l'eAIP : source SIA.
     const sia = getAirportFreqs('LFRV', [{ freq: 122.605, name: 'VANNES INFORMATION', type: 'AFIS', primary: true }]);
     assert.equal(sia.source, 'sia');
     assert.equal(sia.freqs[0].name, 'VANNES Information');
-    assert.equal(sia.freqs[0].primary, true);   // AFIS = principal
-
-    // Hors France / absent du SIA : openAIP inchangé.
+    assert.equal(sia.freqs[0].primary, true);
     const oa = getAirportFreqs('EGJJ', [{ freq: 119.9, name: 'JERSEY', type: 'TWR', primary: true }]);
     assert.equal(oa.source, 'openaip');
     assert.equal(oa.freqs.length, 1);
 });
 
 test('openAIP sans drapeau primary : une fréquence promue, objets sources intacts', () => {
-    // Terrain hors France défini par openAIP seul, sans AUCUN drapeau
-    // primary (données communautaires) : le widget attend une fréquence
-    // mise en avant — promotion TWR d'abord (fiche 23).
     const r1 = getAirportFreqs('EGHH', [
         { freq: 118.205, name: 'ATIS', type: 'ATIS', primary: false },
         { freq: 125.85, name: 'TOWER', type: 'TWR', primary: false },
@@ -48,29 +38,21 @@ test('openAIP sans drapeau primary : une fréquence promue, objets sources intac
     ]);
     assert.equal(r1.source, 'openaip');
     assert.deepEqual(r1.freqs.filter(f => f.primary).map(f => f.type), ['TWR']);
-
-    // Aucune TWR/AFIS/APP : la première de la liste est promue.
     const r2 = getAirportFreqs('EGBX', [
         { freq: 119.0, name: 'INFO', type: 'INFO', primary: false },
         { freq: 123.5, name: 'A/A', type: 'A/A', primary: false },
     ]);
     assert.deepEqual(r2.freqs.filter(f => f.primary).map(f => f.type), ['INFO']);
-
-    // La VOLMET (diffusion météo) n'est jamais la fréquence promue.
     const r3 = getAirportFreqs('EGOV', [
         { freq: 125.25, name: 'VOLMET', type: 'VOLMET', primary: false },
         { freq: 123.45, name: 'A/A', type: 'A/A', primary: false },
     ]);
     assert.deepEqual(r3.freqs.filter(f => f.primary).map(f => f.type), ['A/A']);
-
-    // openAIP flaggue déjà une primary : rien de promu en plus.
     const r4 = getAirportFreqs('EGJJ', [
         { freq: 119.9, name: 'JERSEY', type: 'TWR', primary: true },
         { freq: 121.5, name: 'ATIS', type: 'ATIS', primary: false },
     ]);
     assert.deepEqual(r4.freqs.filter(f => f.primary).map(f => f.freq), [119.9]);
-
-    // Les objets passés (index runtime partagé) ne sont pas mutés.
     const shared = [{ freq: 119.0, name: 'INFO', type: 'INFO', primary: false }];
     getAirportFreqs('ZZZZ', shared);
     assert.equal(shared[0].primary, false);
@@ -86,23 +68,18 @@ test('getServiceFreq : correction SIV par indicatif (insensible à la casse)', (
 test('getSiaAirac : cycle publié', () => {
     assert.equal(getSiaAirac(), '2026-07-09');
 });
-
-// ------------------------------------------ téléphone ATIS (lien tel:)
-// Remarques réelles de data/freq-sia.json (AIRAC 2026-08-06) : formats
-// hétérogènes tels que publiés dans l'eAIP.
 test('parseAtisTel : formats réels de l’eAIP', () => {
     const cases = [
-        // [rem, {champs attendus}]
-        ['TEL 03 21 06 62 84', { href: '0321066284', display: '03 21 06 62 84', rest: '' }],            // LE TOUQUET
-        ['TEL : 05 53 63 53 55', { href: '0553635355', display: '05 53 63 53 55', rest: '' }],          // BERGERAC
-        ['TEL / PHONE : 05 25 67 00 03', { href: '0525670003' }],                                        // ANGOULEME
-        ['TEL ATIS : 04 67 13 11 70', { href: '0467131170' }],                                           // MONTPELLIER
-        ['TEL : +33 5 62 32 62 68', { href: '+33562326268', display: '+33 5 62 32 62 68', rest: '' }],   // LOURDES
-        ['TEL +33(0)4 67 90 88 88', { href: '+33467908888', display: '+33(0)4 67 90 88 88', rest: '' }], // BEZIERS
-        ['TEL: (0)4.68.10.23.56', { href: '468102356', display: '(0)4.68.10.23.56' }],                   // CARCASSONNE (début de rem)
-        ['Tél. 05 59 22 43 72', { href: '0559224372', display: '05 59 22 43 72', rest: '' }],            // BIARRITZ (abréviation accentuée)
-        ['TEL: 03 26 26 15 67.', { href: '0326261567', rest: '' }],                                      // VATRY (point final)
-        ['Diffusion des parametres DEP et ARR.TEL 0320161954.', { href: '0320161954', rest: 'Diffusion des parametres DEP et ARR' }], // LILLE
+        ['TEL 03 21 06 62 84', { href: '0321066284', display: '03 21 06 62 84', rest: '' }],
+        ['TEL : 05 53 63 53 55', { href: '0553635355', display: '05 53 63 53 55', rest: '' }],
+        ['TEL / PHONE : 05 25 67 00 03', { href: '0525670003' }],
+        ['TEL ATIS : 04 67 13 11 70', { href: '0467131170' }],
+        ['TEL : +33 5 62 32 62 68', { href: '+33562326268', display: '+33 5 62 32 62 68', rest: '' }],
+        ['TEL +33(0)4 67 90 88 88', { href: '+33467908888', display: '+33(0)4 67 90 88 88', rest: '' }],
+        ['TEL: (0)4.68.10.23.56', { href: '468102356', display: '(0)4.68.10.23.56' }],
+        ['Tél. 05 59 22 43 72', { href: '0559224372', display: '05 59 22 43 72', rest: '' }],
+        ['TEL: 03 26 26 15 67.', { href: '0326261567', rest: '' }],
+        ['Diffusion des parametres DEP et ARR.TEL 0320161954.', { href: '0320161954', rest: 'Diffusion des parametres DEP et ARR' }],
     ];
     for (const [rem, exp] of cases) {
         const r = parseAtisTel(rem);
@@ -112,8 +89,6 @@ test('parseAtisTel : formats réels de l’eAIP', () => {
 });
 
 test('parseAtisTel : TEL en fin d’observation longue, texte conservé', () => {
-    // SAINT YAN puis CARCASSONNE : le numéro arrive APRÈS le texte (au-delà
-    // de la troncature d'affichage 92 caractères), la partie texte reste.
     const sy = parseAtisTel("Paramètres de DEP et ARR jusqu'au FL 100. TEL: 03 85 26 60 78");
     assert.equal(sy.href, '0385266078');
     assert.equal(sy.display, '03 85 26 60 78');
@@ -121,7 +96,6 @@ test('parseAtisTel : TEL en fin d’observation longue, texte conservé', () => 
     const cc = parseAtisTel('Diffusion des paramètres de DEP et ARR/DEP and ARR parameters broadcasting TEL: (0)4.68.10.23.56');
     assert.equal(cc.href, '468102356');
     assert.equal(cc.rest, 'Diffusion des paramètres de DEP et ARR/DEP and ARR parameters broadcasting');
-    // CLERMONT : numéro en TÊTE, texte après (point de phrase absorbé).
     const cl = parseAtisTel("TEL 04 73 62 74 38. Aéronefs d'État non équipés en 8.33 : voir Ad 2.23");
     assert.equal(cl.href, '0473627438');
     assert.equal(cl.rest, "Aéronefs d'État non équipés en 8.33 : voir Ad 2.23");
@@ -131,15 +105,13 @@ test('parseAtisTel : cas négatifs', () => {
     assert.equal(parseAtisTel(''), null);
     assert.equal(parseAtisTel(null), null);
     assert.equal(parseAtisTel(undefined), null);
-    assert.equal(parseAtisTel('NIL'), null);                                  // LFBY
-    assert.equal(parseAtisTel('ATIS/S'), null);                               // LFGA
-    assert.equal(parseAtisTel('Canal 8.33'), null);                           // pas de TEL
-    assert.equal(parseAtisTel('Diffusion des paramètres de DEP et ARR. DEP and ARR parameters broadcasting.'), null);  // LFLL
-    assert.equal(parseAtisTel('TEL 8.33'), null);                             // capture trop courte
-    assert.equal(parseAtisTel('VHF uniquement, annonce téléphonique non publiée'), null);  // « télé… » sans numéro
+    assert.equal(parseAtisTel('NIL'), null);
+    assert.equal(parseAtisTel('ATIS/S'), null);
+    assert.equal(parseAtisTel('Canal 8.33'), null);
+    assert.equal(parseAtisTel('Diffusion des paramètres de DEP et ARR. DEP and ARR parameters broadcasting.'), null);
+    assert.equal(parseAtisTel('TEL 8.33'), null);
+    assert.equal(parseAtisTel('VHF uniquement, annonce téléphonique non publiée'), null);
 });
-
-// ------------------------------------------------------------ parseur eAIP
 const AD_HTML = `
 <table><tr><td>Service</td><td>Indicatif</td><td>FREQ</td></tr>
 <tr><td>AFIS</td><td>VANNES Information (FR)<br>VANNES Information (EN)</td><td>122.605 MHz</td><td>HO</td><td></td></tr>
@@ -154,17 +126,9 @@ test('parseAdFrequencies : lignes AD 2.18 → liste dédupliquée', () => {
     assert.deepEqual(out[0], { type: 'AFIS', name: 'VANNES Information', value: '122.605', hor: 'HO', rem: null });
     assert.equal(out[2].type, 'TWR');
     assert.equal(out[2].value, '118.400');
-
-    // Déduplique type+name+value identiques.
     const dup = parseAdFrequencies(AD_HTML + '<tr><td>AFIS</td><td>VANNES Information (FR)</td><td>122.605 MHz</td></tr>');
     assert.equal(dup.length, 3);
 });
-
-// o3 (audit 01/10) : l'eAIP balise ses révisions AIRAC — la valeur ancienne
-// reste dans <del>…</del> à côté de la nouvelle dans <ins>…</ins> (capture
-// LFPT 10-01, TWR 121.200 → 121.205) : strip() doit jeter le texte <del>
-// (hors vigueur), sinon « 121.200 121.205 MHz » ne matche plus la cellule
-// fréquence et la fiche entière sort vide (LFPT/LFRQ/LFRZ perdues).
 const AD_REV_HTML = `<table>
 <tr><td rowspan="1" colspan="1"><span id="x">TWR</span></td>
 <td><span id="y"><del>PONTOISE Ancien (FR)</del> PONTOISE Tour (FR)</span><span class="foreign"><br>PONTOISE Tower (EN)</span></td>
@@ -191,11 +155,9 @@ test('base XML AFIS/A-A : toutes les fréquences A/A de France (LFRP/LFRW/LFOM/L
         const hit = (d.airports[icao] || []).find(x => x.type === type && x.value === value);
         assert.ok(hit, `${icao} ${type} ${value} présent`);
     }
-    // LFOM : LES DEUX A/A publiées (« SAINT LAURENT » 123.500 + « LESSAY » 128.930).
     const lfom = d.airports.LFOM.filter(x => x.type === 'A/A');
     assert.equal(lfom.length, 2);
     assert.ok(lfom.some(x => x.name === 'LESSAY' && x.value === '128.930'));
-    // Volume : ≥ 240 A/A sur ≥ 250 terrains.
     const nAA = Object.values(d.airports).flat().filter(x => x.type === 'A/A').length;
     assert.ok(nAA >= 240 && Object.keys(d.airports).length >= 250, `volume plausible (${nAA} A/A / ${Object.keys(d.airports).length} terrains)`);
 });
@@ -213,11 +175,6 @@ test('getAirportFreqs : fusion eAIP ⊕ XML AFIS/A-A, déduplication par fréque
     assert.equal(r.freqs[0].primary, true, 'AFIS primaire');
     assert.equal(r.freqs[1].primary, false, 'A/A non primaire');
 });
-
-// ---- Régression 05/09/2026 : GONIO écartées + code horaires transporté -------
-// Retour pilote : les fréquences VDF « Gonio » dupliquent les organes
-// existants (Tour/FIS… rien de propre) et alourdissent la liste — filtrées
-// sur les 3 sources ; le code d'horaires (HO/H24…) alimente le badge.
 test('getAirportFreqs : GONIO/VDF filtrées, horaires transportés (LFRS-like)', () => {
     _setSources(
         { airac: 'X', airports: { LFRS: [
@@ -235,13 +192,6 @@ test('getAirportFreqs : GONIO/VDF filtrées, horaires transportés (LFRS-like)',
     assert.equal(r.freqs[0].hor, 'HO', 'code horaires transporté');
 });
 
-
-// ---- Régression 04/09/2026 : cache IDB par clé -------------------------------
-// Bug : _fetchJsonCached passait le NOM du store aux helpers uniparamétrés
-// _idbGet/_idbPut → les deux fichiers sécrasaient sous la seule clé « freq »
-// (valeur = la chaîne 'sia') → au 2e chargement, _sia valait 'sia-aa' : plus
-// d'airac au pied de page ni de fréquences SIA (repli openAIP silencieux).
-// Faux IndexedDB en mémoire, assez fidèle pour _idbOpen/_idbGet/_idbPut.
 function _fakeIdb() {
     const mem = new Map();
     const fire = (r) => queueMicrotask(() => r.onsuccess && r.onsuccess());

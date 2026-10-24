@@ -1,10 +1,3 @@
-// Page « Météo au dossier » v7 — REMPLACE la règle v5 du 16/09 (« graphiques
-// pleine hauteur, jamais réduits, page continuée ») : retour pilote 17/09
-// nuit — mise en page d'avant CONSERVÉE (METAR puis les graphiques à la
-// suite), les 2 graphiques TAF empilés l'un SOUS l'autre sur la MÊME page
-// météo, PLEINE LARGEUR A5 conservée (363,5 pt), hauteur réduite pour que
-// TOUT tienne sur la page ; un graphique seul garde sa hauteur naturelle.
-// Vérification géométrique par traçage des appels text/addImage. `npm test`.
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -19,8 +12,6 @@ const { jsPDF } = _m.exports;
 const { drawWeatherPage } = await import('../js/navlog-pdf.js');
 
 const PX = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==';
-
-/** Instrumente le doc : chaque texte et image avec son numéro de page. */
 function tracer(doc) {
     const evts = [];
     const page = () => doc.internal.getCurrentPageInfo().pageNumber;

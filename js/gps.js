@@ -1,40 +1,3 @@
-// [VERSION TEST GPS] =========================================================
-// SUIVI GPS « ma position » sur la carte régionale — v2 (retours pilote 07/09).
-// Ce module n'est chargé QUE dans la copie version-test/ (construite par
-// scripts/build-test-version.mjs) : JAMAIS dans la prod Free.fr ni à la
-// racine du miroir Pages. La version réelle du site reste intacte.
-//
-// Arbitrages validés 06-07/09 :
-//   - 1 clic = suivi continu ; déplacement carte = « Recentrer » ; re-clic = arrêt.
-//   - Marqueur : avion Lucide blanc contour sombre, rotation (cap − 45°).
-//   - Trace magenta #D946EF (effacée à chaque démarrage, conservée à l'arrêt).
-//   - Wake Lock auto + voyant ambre ; HTTP = bouton grisé + infobulle.
-//   v2 :
-//   - ROTATION « Route haut » (bouton Nord/Route) : map.setBearing(−cap) via
-//     le plugin vendor/leaflet-rotate.js (activé par `rotate: true` injecté
-//     dans la COPIE de regional-map.js). L'avion vit dans le plan tournant :
-//     il pointe automatiquement vers le HAUT de l'écran (la carte tourne,
-//     pas l'icône). Angle = cap sol GPS, pris par le plus court chemin.
-//   - ENREGISTREMENT AUTO de chaque session de suivi : points horodatés
-//     (lat, lon, alt GPS, vitesse, cap). Chrono de vol déclenché à la
-//     1ʳᵉ vitesse au-dessus du seuil DÉRIVÉ DE LA FLOTTE (VR de l'avion
-//     actif − 5 kt, 50 kt sans avion — N10, audit 27/09 : ce commentaire
-//     citait encore « > 35 kt », valeur d'avant la dérivation). Vitesse/cap
-//     calculés entre fixations quand le téléphone ne les fournit pas —
-//     dérivation bornée à 10 s d'écart (fiche 13 audit 27/09 : au-delà,
-//     invalidée et signalée).
-//   - HISTORIQUE IndexedDB (« mt-gps-test/vols », 50 derniers) + panneau
-//     « Vols » : revoir les vols passés, exporter .GPX (1.1), .KML ou .CSV
-//     (G1000), supprimer. La route PRÉVUE du plan courant accompagne la
-//     trace réelle (waypoints GPX / ligne KML). Vitesse/altitude/temps de
-//     vol ne sont PAS affichés à l'écran (souhait pilote) : ils vivent dans
-//     les exports, avec précision GPS et vario dérivé par point.
-//   13/10 — VECTEUR « MINUTES DE VOL » : trait gradué (une graduation par
-//     minute, 5 max, la dernière doublée) DANS L'AXE de l'avion, devant
-//     lui. Longueur = vitesse sol × 5 min (lissée EMA) : il s'ajuste à la
-//     vitesse. Affiché SEULEMENT une fois le décollage détecté (même
-//     détection que le chrono : flightStartT, hystérésis N8).
-// ============================================================================
 import { state } from './core.js';
 import { vrForType, chronoThresholdKt } from './aircraft-database.js';
 import { getActiveAircraft } from './aircraft-fleet.js';
@@ -42,36 +5,19 @@ import { volSave, volAll, volDel, volDurMs, volName, toGpx, toKml, toG1000Csv, d
 import { readCurrentPlan, planPoints } from './flight-plan-io.js';
 import { getRegisteredMap } from './map-registry.js';
 
-const ROT_OFFSET = -45;          // glyphe Lucide orienté NE → rotation = cap − 45°
-const TRACE_MAX = 2000;          // au-delà : décimation ×2 (mémoire bornée)
-const TRACE_COLOR = '#FFFFFF';   // blanc pur (pilote 07/10), cohérent avec le
-                                 // cercle de précision ; l'ancien magenta EFB
-                                 // #D946EF se confondait avec la route passée
-                                 // au magenta #E6007E (route-weather.js)
-const TRACE_CASING = '#1E293B';  // liseré sombre SOUS le blanc (pilote 07/10) :
-                                 // le blanc seul se noyait sur les fonds clairs
-                                 // (IGN Plan, OSM, OpenTopoMap)
-// Vecteur « minutes de vol » (pilote 13/10) : même langue visuelle que la
-// trace (blanc + liseré sombre) pour rester dans la famille « mon vol », le
-// magenta restant réservé à la route PRÉVUE.
-const VECTOR_MAX_MIN = 5;        // 5 minutes de vol maximum
-const VECTOR_MIN_MS = 5;         // < ~10 kt : vecteur retiré (segment dégénéré)
-const VECTOR_EMA = 0.35;         // lissage de la vitesse sol (absorbe les fixes bruités)
-// Chrono de vol (item ⑤ 09/09) : seuil DÉRIVÉ DE LA FLOTTE — VR de l'avion
-// actif moins 5 kt (décollage réel, pas roulage) ; sans avion → 55−5 = 50 kt.
+const ROT_OFFSET = -45;
+const TRACE_MAX = 2000;
+const TRACE_COLOR = '#FFFFFF';
+const TRACE_CASING = '#1E293B';
+const VECTOR_MAX_MIN = 5;
+const VECTOR_MIN_MS = 5;
+const VECTOR_EMA = 0.35;
 let ftStartMs = chronoThresholdKt(55) / 1.94384;
-// N8 (audit 27/09) : hystérésis du chrono — DÉPART seulement sur
-// CHRONO_FIXES fixes consécutifs au-dessus du seuil (précision bornée :
-// un fix isolé bruité ne démarre plus le chrono) ; ARRÊT après
-// CHRONO_STOP_MS sous le seuil (parking, roulage attendu) — la durée
-// « vol » ne s'étend plus jusqu'à l'arrêt du suivi.
 const CHRONO_FIXES = 3;
 const CHRONO_ACC_MAX_M = 50;
 const CHRONO_STOP_MS = 60000;
 let chronoUp = 0;
 let chronoBelowT = null;
-// Durée minimale d'une session pour être conservée (réglage pilote 09/09) ;
-// surchargeable avant le chargement via window.__gpsVolMinMs (QA).
 const VOL_MIN_MS = (typeof window !== 'undefined' && Number(window.__gpsVolMinMs)) || 300000;
 const ROT_KEY = 'mt-gps-rotation';
 
@@ -151,8 +97,6 @@ function planeSvg(hdg) {
         <path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"/>
     </svg>`;
 }
-
-// ---- Style propre au module (aucune modification de css/style.css) ---------
 const CSS = `
 .gps-voyant {
     display: none; align-items: center; gap: 4px; font-size: 11px; color: #CBD5E1;
@@ -226,44 +170,35 @@ const CSS = `
 .gps-vol-del:hover { color: #F87171; }
 .gps-vols-empty { color: #94A3B8; padding: 10px 0; }
 `;
-
-// ---- État du contrôleur -----------------------------------------------------
 let btn = null, recBtn = null, errBox = null, errTimer = null;
 let rotBtn = null, volsBtn = null, volsCount = null, volsPanel = null;
-let mode = 'off';                 // off | follow | recenter
+let mode = 'off';
 let watchId = null, wakeLock = null;
 let marker = null, circle = null, traceLine = null, traceCasing = null, trace = [];
 let lastFix = null, lastFixT = 0, lastHdg = 0, haveHdg = false;
 let lastAcc = 8;
-let lastSpd = null, lastAltM = null;   // pour les infos vol au tap sur l'avion
-let staleWarned = false;              // signal « fixations espacées » déjà émis (fiche 13)
+let lastSpd = null, lastAltM = null;
+let staleWarned = false;
 let activeMap = null;
 let rotationOn = false;
-let curBearing = 0;               // bearing réellement appliqué à la carte
-let curVol = null;                // { id, startedAt, endedAt, flightStartT, pts[] }
+let curBearing = 0;
+let curVol = null;
 let panelOpen = false;
-let gpsSaveTimer = null;          // autosave périodique du vol en cours
-let replayLine = null, replayCasing = null, replayVolId = null;   // trace d'un vol sauvegardé rejouée à l'écran
-let vectorCasing = null, vectorLine = null, vectorTicks = [];     // vecteur minutes-de-vol (en vol seulement)
-let vecSpdEma = null;                // vitesse sol lissée du vecteur (m/s)
+let gpsSaveTimer = null;
+let replayLine = null, replayCasing = null, replayVolId = null;
+let vectorCasing = null, vectorLine = null, vectorTicks = [];
+let vecSpdEma = null;
 
 function rotationWanted() { try { return localStorage.getItem(ROT_KEY) === '1'; } catch (e) { return false; } }
-function rotationStore(v) { try { localStorage.setItem(ROT_KEY, v ? '1' : '0'); } catch (e) { /* indisponible */ } }
-
-// (bearing/distM vivent désormais dans gps-vols.js : bearingDeg et la
-// dérivation bornée deriveKinematics — fiche 13, audit 27/09.)
+function rotationStore(v) { try { localStorage.setItem(ROT_KEY, v ? '1' : '0'); } catch (e) {  } }
 
 function drawPlane(ll, hdg, accM) {
     if (!activeMap) return;
-    // IMPORTANT : leaflet-rotate place les marqueurs dans un panneau QUI NE
-    // TOURNE PAS (_norotatePane). L'icône doit donc afficher le cap RELATIF
-    // À LA CARTE = cap + bearing appliqué : « vers le haut » en mode Route
-    // (bearing ≈ −cap), cap réel sur une carte Nord haut (bearing 0).
     const rel = hdg + curBearing;
     const icon = L.divIcon({ html: planeSvg(rel), className: '', iconSize: [30, 30], iconAnchor: [15, 15] });
     if (!marker) {
         marker = L.marker(ll, { icon, zIndexOffset: 1000, interactive: true }).addTo(activeMap);
-        marker.bindPopup(() => _volInfoHtml(), { closeButton: true, autoPan: false });   // fonction : ré-évaluée à CHAQUE ouverture
+        marker.bindPopup(() => _volInfoHtml(), { closeButton: true, autoPan: false });
         circle = L.circle(ll, {
             radius: accM, color: '#FFFFFF', weight: 1, opacity: .9,
             fillColor: '#FFFFFF', fillOpacity: .15, interactive: false,
@@ -280,11 +215,6 @@ function clearMarker() {
     if (circle && activeMap) activeMap.removeLayer(circle);
     marker = null; circle = null;
 }
-
-// ---- Vecteur « minutes de vol » (pilote 13/10) --------------------------------
-// Dessiné DANS L'AXE de l'avion, devant lui : polylignes géographiques du
-// panneau tournant — en mode « Route haut » la carte tourne et le vecteur
-// reste dans l'axe, exactement comme la trace.
 function clearVector() {
     if (vectorCasing && activeMap) activeMap.removeLayer(vectorCasing);
     if (vectorLine && activeMap) activeMap.removeLayer(vectorLine);
@@ -293,9 +223,6 @@ function clearVector() {
 }
 function updateVector() {
     if (!activeMap) return;
-    // Visible SEULEMENT en vol (décollage détecté par le chrono, hystérésis
-    // N8) avec cap et vitesse exploitables — la vitesse lissée évite les
-    // ressauts de longueur fix à fix.
     const airborne = !!(curVol && curVol.flightStartT);
     const g = (airborne && haveHdg && vecSpdEma != null && vecSpdEma >= VECTOR_MIN_MS)
         ? flightVectorGeom(lastFix, lastHdg, vecSpdEma, VECTOR_MAX_MIN, 1) : null;
@@ -343,9 +270,6 @@ async function updateVolsCount() {
         volsCount.textContent = all.length ? String(all.length) : '';
     } catch { volsCount.textContent = ''; }
 }
-
-// volSave + avertissement pilote UNIQUE par session si le stockage est HS
-// (audit 26/09 : l'échec était silencieux — vol perdu sans le savoir).
 let volsSaveWarned = false;
 async function saveVol(vol) {
     const ok = await volSave(vol, updateVolsCount);
@@ -355,24 +279,20 @@ async function saveVol(vol) {
     }
     return ok;
 }
-
-// ---- Rotation « Route haut » (restaurées après le découpage ⑥) ---------------
 function updateBearing() {
     if (!rotationOn || !activeMap || !activeMap.setBearing || !haveHdg) return;
-    const target = -lastHdg;                       // cap sol vers le HAUT de l'écran
+    const target = -lastHdg;
     const cur = activeMap.getBearing ? (activeMap.getBearing() || 0) : 0;
-    const delta = ((target - cur + 540) % 360) - 180;   // plus court chemin
+    const delta = ((target - cur + 540) % 360) - 180;
     activeMap.setBearing(cur + delta);
     curBearing = activeMap.getBearing ? (activeMap.getBearing() || 0) : (cur + delta);
-    // L'avion vit dans le panneau non tournant : son cap relatif change avec
-    // le bearing → redessine l'icône immédiatement (pas d'attente du fix suivant).
     if (lastFix && marker) drawPlane(lastFix, lastHdg, lastAcc);
 }
 function setRotation(on) {
     rotationOn = on;
     rotationStore(on);
     if (!on && activeMap && activeMap.setBearing) { activeMap.setBearing(0); curBearing = 0; }
-    if (lastFix && marker) drawPlane(lastFix, lastHdg, lastAcc);   // que si le suivi est ACTIF
+    if (lastFix && marker) drawPlane(lastFix, lastHdg, lastAcc);
     renderRot();
 }
 function renderRot() {
@@ -383,11 +303,6 @@ function renderRot() {
     rotBtn.title = rotationOn ? t.rotTitleRoute : t.rotTitleNord;
     if (window.lucide) window.lucide.createIcons({ root: rotBtn });
 }
-
-// ---- Rejouer la trace d'un vol sauvegardé -----------------------------------
-// Indépendant du suivi : la carte (singleton) est utilisée directement, pour
-// pouvoir rejouer un vol AU DÉMARRAGE de l'app sans avoir lancé le GPS
-// (bug constaté par le pilote : « Trace » sans session GPS = rien).
 function replayMap() { return getRegisteredMap() || activeMap; }
 function resetReplay() {
     const map = replayMap();
@@ -409,8 +324,6 @@ function toggleReplay(v) {
     replayVolId = v.id;
     map.fitBounds(replayLine.getBounds(), { padding: [40, 40] });
 }
-
-// ---- Infos vol au tap sur l'avion (item ④, 09/09) ---------------------------
 const KT = 1.94384, FT = 3.28084;
 function _fmtDur(ms) {
     if (!Number.isFinite(ms) || ms < 0) return '—';
@@ -435,23 +348,19 @@ function _volInfoHtml() {
         <div style="color:#64748B;font-size:10px;margin-top:4px;">${t.infoAltNote}</div>
     </div>`;
 }
-
-// ---- Wake Lock --------------------------------------------------------------
 async function requestWakeLock() {
     try {
         wakeLock = await navigator.wakeLock.request('screen');
-        wakeLock.addEventListener('release', () => { /* libéré (onglet masqué…) */ });
-    } catch (e) { /* refusé ou indisponible : le voyant reste informatif */ }
+        wakeLock.addEventListener('release', () => {  });
+    } catch (e) {  }
     updateVoyant();
 }
 function releaseWakeLock() {
-    try { wakeLock && wakeLock.release(); } catch (e) { /* déjà libéré */ }
+    try { wakeLock && wakeLock.release(); } catch (e) {  }
     wakeLock = null;
     updateVoyant();
 }
 function updateVoyant() {
-    // Le voyant « écran maintenu allumé » est désormais une LED ambre posée
-    // sur le bouton GPS (gain de place — retour pilote « barre en bazar »).
     if (!btn) return;
     const t = T();
     btn.classList.toggle('on', mode !== 'off');
@@ -459,59 +368,36 @@ function updateVoyant() {
 }
 document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible' && mode !== 'off') requestWakeLock();
-    if (document.visibilityState === 'hidden' && curVol) saveVol(curVol);   // arrière-plan/fermeture
+    if (document.visibilityState === 'hidden' && curVol) saveVol(curVol);
 });
-// Fermeture de la page (swipe de fermeture, changement de page…) : dernier état sauvegardé
 window.addEventListener('pagehide', () => { if (curVol) saveVol(curVol); });
-
-// ---- Suivi + enregistrement --------------------------------------------------
 function onFix(pos) {
     const c = pos.coords;
     const ll = [c.latitude, c.longitude];
     const t = pos.timestamp || Date.now();
-    // Dérivation géométrique vitesse/cap (fiche 13 audit 27/09) : valide
-    // seulement entre deux fixations PROCHES (≤ 10 s). Au-delà — perte de
-    // signal prolongée, manœuvre serrée entre-temps — distance/temps n'est
-    // plus qu'une moyenne sur un trajet inconnu et le cap n'est que la
-    // corde : on invalide (null) plutôt que d'afficher/enregistrer du faux.
     const prev = (lastFix && lastFixT) ? { ll: lastFix, t: lastFixT } : null;
     const dtMs = prev ? t - prev.t : null;
     const kin = deriveKinematics(prev, { ll, t });
-    // Cap : capteur boussole s'il existe, sinon cap sol dérivé.
     if (Number.isFinite(c.heading)) { lastHdg = c.heading; haveHdg = true; }
     else if (kin) { lastHdg = kin.hdg; haveHdg = true; }
-    else if (dtMs == null || dtMs > DERIVE_MAX_MS) haveHdg = false;   // cap périmé après coupure
-    // (dt ≤ 0 : fixation en cache au même horodatage — dernier cap conservé, maximumAge 2 s)
-    // Vitesse : capteur s'il existe, sinon dérivée — JAMAIS la moyenne
-    // géométrique d'un grand écart de temps.
+    else if (dtMs == null || dtMs > DERIVE_MAX_MS) haveHdg = false;
     let spd = Number.isFinite(c.speed) ? c.speed : (kin ? kin.spdMs : null);
-    // Coupure longue sans aucun capteur : signalée au pilote une fois par épisode
-    // (retour capteur impossible = état « perte de signal », fiche 13).
     if (dtMs != null && dtMs > DERIVE_MAX_MS && !Number.isFinite(c.speed) && !Number.isFinite(c.heading)) {
         if (!staleWarned) { staleWarned = true; showErr(T().errStale); }
     } else if (kin || Number.isFinite(c.speed) || Number.isFinite(c.heading)) staleWarned = false;
     lastFix = ll; lastFixT = t;
     lastSpd = Number.isFinite(spd) ? spd : null;
-    // Vitesse lissée du vecteur minutes-de-vol : EMA initialisée à la
-    // première vitesse exploitable, puis corrigée d'un facteur VECTOR_EMA
-    // par fixation (un fix isolé bruité ne fait pas bondir la longueur).
     if (Number.isFinite(spd)) vecSpdEma = vecSpdEma == null ? spd : vecSpdEma + VECTOR_EMA * (spd - vecSpdEma);
     lastAltM = Number.isFinite(c.altitude) ? c.altitude : null;
     lastAcc = Math.max(Number.isFinite(c.accuracy) ? c.accuracy : 0, 8);
-    // Enregistrement automatique du vol
     if (curVol) {
         curVol.pts.push({
             t, lat: c.latitude, lon: c.longitude,
             alt: Number.isFinite(c.altitude) ? c.altitude : null,
             spd: Number.isFinite(spd) ? spd : null,
             hdg: haveHdg ? Math.round(lastHdg * 10) / 10 : null,
-            acc: Number.isFinite(c.accuracy) ? c.accuracy : null,   // précision GPS (m), pour l'export
+            acc: Number.isFinite(c.accuracy) ? c.accuracy : null,
         });
-        // Chrono de vol (N8, audit 27/09) : hystérésis — DÉPART sur
-        // CHRONO_FIXES fixes consécutifs au-dessus du seuil décollage
-        // (VR − 5 kt, précision ≤ CHRONO_ACC_MAX_M) ; ARRÊT après
-        // CHRONO_STOP_MS sous le seuil. Retrouver de la vitesse ensuite
-        // re-démarre un chrono neuf (second circuit, remotorisation…).
         if (Number.isFinite(spd) && spd >= ftStartMs && Number.isFinite(lastAcc) && lastAcc <= CHRONO_ACC_MAX_M) {
             chronoUp = Math.min(chronoUp + 1, CHRONO_FIXES);
             chronoBelowT = null;
@@ -535,7 +421,7 @@ function onFix(pos) {
 function onErr(err) {
     const t = T();
     showErr(err && err.code === 1 ? t.errDenied : t.errOther);
-    if (err && err.code === 1) stop();   // permission refusée : inutile d'insister
+    if (err && err.code === 1) stop();
 }
 
 function showErr(msg) {
@@ -551,22 +437,19 @@ function start() {
     if (!map || !navigator.geolocation) return;
     activeMap = map;
     resetTrace();
-    resetReplay();          // une nouvelle session repart d'une carte propre
+    resetReplay();
     clearMarker();
     clearVector();
     vecSpdEma = null;
     lastFix = null; lastFixT = 0; haveHdg = false; lastHdg = 0; staleWarned = false;
-    // Enregistrement automatique de la session — écrit EN BASE dès le départ,
-    // puis autosave toutes les 3 MIN (réglage pilote) + sauvegarde immédiate
-    // à l'arrière-plan et à la fermeture de la page.
-    try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch (e) { /* refusé */ }
+    try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch (e) {  }
     curVol = { id: Date.now(), startedAt: new Date().toISOString(), endedAt: null, flightStartT: null, pts: [] };
     try {
         const vr = vrForType(getActiveAircraft()?.type);
         ftStartMs = chronoThresholdKt(vr) / 1.94384;
-    } catch (e) { /* flotte indisponible : seuil par défaut */ }
+    } catch (e) {  }
     saveVol(curVol);
-    gpsSaveTimer = setInterval(() => { if (curVol) saveVol(curVol); }, 180000);   // 3 min (réglage pilote)
+    gpsSaveTimer = setInterval(() => { if (curVol) saveVol(curVol); }, 180000);
     mode = 'follow';
     render();
     requestWakeLock();
@@ -582,19 +465,14 @@ function stop() {
     if (gpsSaveTimer) { clearInterval(gpsSaveTimer); gpsSaveTimer = null; }
     if (activeMap) activeMap.off('dragstart', onUserDrag);
     releaseWakeLock();
-    clearMarker();          // la trace reste affichée après l'arrêt
-    clearVector();          // le vecteur minutes-de-vol disparaît avec l'avion
-    // Clôture du vol : conservé seulement si ≥ 2 points ET ≥ durée minimale
-    // (les autosaves incrémentaux l'ont déjà écrit : on le RETIRE sinon).
+    clearMarker();
+    clearVector();
     if (curVol) {
         curVol.endedAt = new Date().toISOString();
-        // Durée en horloge murale (id = départ de session) : les timestamps
-        // des fixations peuvent être identiques (cache géoloc, injecteurs).
         if (curVol.pts.length >= 2 && (Date.now() - curVol.id) >= VOL_MIN_MS) saveVol(curVol);
-        else volDel(curVol.id, updateVolsCount);   // vol trop court : pas enregistré
+        else volDel(curVol.id, updateVolsCount);
         curVol = null;
     }
-    // Hystérésis du chrono réinitialisée avec la session (N8).
     chronoUp = 0; chronoBelowT = null;
     mode = 'off';
     render();
@@ -604,8 +482,6 @@ function stop() {
 function onUserDrag() {
     if (mode === 'follow') { mode = 'recenter'; renderRec(); }
 }
-
-// ---- Panneau « Vols » ---------------------------------------------------------
 function fmtDur(ms) {
     if (!Number.isFinite(ms) || ms <= 0) return '—';
     const m = Math.floor(ms / 60000), h = Math.floor(m / 60);
@@ -615,10 +491,8 @@ async function openPanel() {
     const t = T();
     panelOpen = true;
     volsPanel.classList.add('on');
-    // Stockage HS ≠ aucun vol : message dédié plutôt que « Aucun vol
-    // enregistré » (audit 26/09).
     let all = null;
-    try { all = await volAll(); } catch (e) { /* all reste null */ }
+    try { all = await volAll(); } catch (e) {  }
     const rows = all === null ? `<div class="gps-vols-empty">${t.volsStoreErr}</div>` : all.length ? all.map(v => {
         const d = new Date(v.id);
         const p = n => String(n).padStart(2, '0');
@@ -645,9 +519,6 @@ async function openPanel() {
         const v = all.find(x => String(x.id) === row.dataset.id);
         if (!v) return;
         row.querySelector('[data-x="see"]').addEventListener('click', () => { toggleReplay(v); openPanel(); });
-        // Route prévue du plan courant (départ → étapes → arrivée), résolue en
-        // coordonnées au clic : tracée en waypoints GPX / ligne KML à côté de
-        // la trace réelle (comparaison prévu/volé). Sans plan → rien.
         const routeAtClick = () => {
             try {
                 const plan = readCurrentPlan();
@@ -660,8 +531,6 @@ async function openPanel() {
         row.querySelector('[data-x="kml"]').addEventListener('click', () => download(volName(v) + '.kml', toKml(v, routeAtClick(), t.routePrevue), 'application/vnd.google-earth.kml+xml'));
         row.querySelector('[data-x="csv"]').addEventListener('click', () => download(volName(v) + '.csv', toG1000Csv(v), 'text/csv'));
         row.querySelector('[data-x="del"]').addEventListener('click', async () => {
-            // M18 (audit 27/09) : confirmation avant suppression (comme la
-            // flotte) — le bouton ≈19 px se touchait par erreur sur téléphone.
             if (!confirm(t.volSupprConf)) return;
             if (replayVolId === v.id) resetReplay();
             await volDel(v.id, updateVolsCount); openPanel();
@@ -669,23 +538,15 @@ async function openPanel() {
     });
 }
 function closePanel() { panelOpen = false; volsPanel.classList.remove('on'); }
-
-// ---- Bouton ------------------------------------------------------------------
 function render() {
     if (!btn) return;
     const t = T();
-    // Le bouton GPS reste « GPS » dans tous les modes : c'est l'interrupteur
-    // marche/arrêt. Le recentrage a son PROPRE bouton (renderRec).
     btn.innerHTML = '<i data-lucide="navigation" style="width:18px;height:18px;"></i>';
     btn.classList.toggle('active', mode !== 'off');
     btn.title = mode === 'off' ? t.title : t.titleStop;
     if (window.lucide) window.lucide.createIcons({ root: btn });
     updateVoyant();
 }
-
-// Bouton « Recentrer » dédié : visible dès que le suivi est actif, surligné
-// quand le recentrage auto est actif (il repasse en grisé quand le pilote
-// déplace la carte — le recentrage est alors en pause).
 function renderRec() {
     if (!recBtn) return;
     const t = T();
@@ -714,10 +575,6 @@ function mount() {
     document.body.appendChild(volsPanel);
 
     const t = T();
-
-    // Paquet d'icônes GPS flottant SUR la carte (boutons ronds icône-seule,
-    // indépendants de la barre — demande pilote 08/09 « poser des icônes sur
-    // la carte »). Hôte = conteneur Leaflet : visible en plein cadre aussi.
     const cluster = document.createElement('div');
     cluster.className = 'gps-map-cluster';
     cluster.innerHTML = `
@@ -732,9 +589,6 @@ function mount() {
         </button>`;
     const host = document.getElementById('regional-map');
     (host || bar).appendChild(cluster);
-
-    // « Vols » reste dans la barre (fonction d'archive, pas un réflexe de
-    // vol) — 1ʳᵉ rangée, POUSSÉ À DROITE (retour pilote 28/09).
     const groupVols = document.createElement('div');
     groupVols.className = 'precip-control-group gps-vols-group';
     groupVols.innerHTML = `
@@ -749,13 +603,8 @@ function mount() {
     rotBtn = cluster.querySelector('#gps-rot-btn');
     volsBtn = groupVols.querySelector('#gps-vols-btn');
     volsCount = groupVols.querySelector('.gps-vols-count');
-    // Rendu des icônes Lucide (sinon elles restent vides — bug constaté 07/09)
     if (window.lucide) window.lucide.createIcons({ root: cluster });
     if (window.lucide) window.lucide.createIcons({ root: groupVols });
-
-    // « Cadrer plan » et « Plein cadre » descendent dans le paquet flottant,
-    // sous les 3 icônes GPS : on DÉPLACE les vrais boutons de l'app (listeners
-    // et icône d'état max/min du plein cadre conservés), juste restylés.
     const sep = document.createElement('div');
     sep.className = 'gps-cluster-sep';
     cluster.appendChild(sep);
@@ -766,20 +615,16 @@ function mount() {
         b.classList.add('gps-map-btn');
         b.querySelectorAll('svg').forEach(svg => { svg.style.width = '18px'; svg.style.height = '18px'; });
         const span = b.querySelector('span');
-        if (span) span.remove();   // icône seule (title conservé)
+        if (span) span.remove();
         cluster.appendChild(b);
         if (oldGroup && !oldGroup.querySelector('button, select')) oldGroup.remove();
     });
-
-    // HTTP (Free.fr) : géolocation impossible → boutons grisés + infobulle.
     if (!(window.isSecureContext && navigator.geolocation)) {
         btn.disabled = true;
         btn.classList.add('gps-disabled');
         btn.title = t.titleHttp;
         return;
     }
-
-    // GPS = interrupteur marche/arrêt ; le recentrage a son propre bouton.
     btn.addEventListener('click', () => {
         if (mode === 'off') start(); else stop();
     });
@@ -790,8 +635,6 @@ function mount() {
         if (lastFix && activeMap) activeMap.panTo(lastFix, { animate: true, duration: .3 });
         renderRec();
     });
-
-    // Rotation : proposée seulement si le plugin est actif sur la carte
     const _regMap = getRegisteredMap();
     if (_regMap && typeof _regMap.setBearing === 'function') {
         rotationOn = rotationWanted();
@@ -802,18 +645,6 @@ function mount() {
     }
 
     volsBtn.addEventListener('click', () => panelOpen ? closePanel() : openPanel());
-
-    // Le menu des familles d'espaces (.rp-menu de radio-points-layer) vit
-    // DANS la barre (position:absolute sous son bouton) : le défilement
-    // horizontal de la barre le CLIPPE (overflow-y devient auto) — le bouton
-    // « Espaces » semblait mort. On libère tout menu ouvert en position:fixed
-    // sous son bouton, déplacé sur <body> (hors du contexte de défilement).
-    // (écouteur en CAPTURE : le bouton « Espaces » fait stopPropagation,
-    // les écouteurs de remontée ne voient jamais le clic.)
-    // Recadrage des menus « Espaces » sous leur bouton — joué à l'ouverture
-    // ET à CHAQUE défilement/redimensionnement : en position:fixed, le menu
-    // ne suivait plus le bouton quand la page défilait dessous (retour
-    // pilote 28/09 : « doit rester accroché au bouton »).
     const placeRpMenus = () => {
         document.querySelectorAll('.rp-menu').forEach(m => {
             if (m.style.display !== 'block') return;
@@ -832,16 +663,13 @@ function mount() {
     document.addEventListener('click', () => setTimeout(placeRpMenus, 0), true);
     window.addEventListener('scroll', placeRpMenus, true);
     window.addEventListener('resize', placeRpMenus);
-
-    // Orphelins d'une fermeture brutale (endedAt nul, plus rien qui arrive) :
-    // finalisés si ≥ durée minimale, sinon supprimés — même règle qu'à l'arrêt.
     (async () => {
         let all;
-        try { all = await volAll(); } catch { return; }   // stockage HS : rien à finaliser
+        try { all = await volAll(); } catch { return; }
         for (const v of all) {
             if (v.endedAt) continue;
             const lastT = v.pts.length ? v.pts[v.pts.length - 1].t : v.id;
-            if (Date.now() - lastT < 60000) continue;   // session peut-être encore active
+            if (Date.now() - lastT < 60000) continue;
             if (volDurMs(v) >= VOL_MIN_MS) { v.endedAt = new Date(lastT).toISOString(); saveVol(v); }
             else volDel(v.id, updateVolsCount);
         }
@@ -850,21 +678,8 @@ function mount() {
     updateVolsCount();
     render();
 }
-
-// ---- Barre « une ligne, 3 groupes » -----------------------------------------
-// Réorganise la barre EXISTANTE (test only — aucun module source modifié) :
-// Couches (Radar · Espaces · Satellite) │ Vue (Terrain · Cadrer plan ·
-// Plein cadre) │ Navigation (GPS · Recentrer · Nord/Route · Vols).
-// Le CSS (nowrap + défilement horizontal) est déjà injecté avec le style du
-// module : la barre ne se replie plus jamais en vrac sur un écran étroit.
 const api = {
     start, stop, get mode() { return mode; },
-    // Injection QA (harnais test/qa-gps.mjs) : simule une fixation GPS avec
-    // horodatage, vitesse et cap CAPTIFS — l'override CDP de Puppeteer livre
-    // les fixes réels avec des délais erratiques (jusqu'à 15 s sur une page
-    // chargée), inutilisables pour piloter chrono de décollage et longueur
-    // du vecteur au test. Passe par le MÊME onFix que la vraie API. Aucun
-    // effet hors harnais : rien d'autre ne l'appelle.
     _qaFix: (f) => onFix({
         coords: {
             latitude: f.lat, longitude: f.lon,
@@ -876,13 +691,6 @@ const api = {
         timestamp: f.t || Date.now(),
     }),
 };
-
-// La barre est créée à l'ouverture de la carte : on attend qu'elle existe.
-// Double mécanisme (retour pilote 20/09 : la carte ouverte plus de 2 min
-// après le chargement laissait l'ancien sondage expiré — paquet GPS jamais
-// monté, Cadrer/Plein cadre jamais promus) : événement 'prevol:map-ready'
-// émis par regional-map quand carte+barle prêtes, et sondage de repli SANS
-// expiration, arrêté dès le montage.
 function _tryMount() {
     if (document.getElementById('map-layers-bar') && getRegisteredMap()) { mount(); return true; }
     return false;

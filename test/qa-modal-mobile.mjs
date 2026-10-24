@@ -1,9 +1,3 @@
-// QA réelle (retour pilote 16/09 : « dans le popup Dossier de vol - à
-// vérifier avant impression, le bouton "J'ai vérifié - générer le dossier"
-// est masqué en bas du popup — on croit qu'il manque quelque chose ») :
-// sur un écran TÉLÉPHONE (390×780), la modale doit garder ses boutons
-// VISIBLES sans scroll : en-tête et pied épinglés, seul le corps défile.
-// Usage : node test/qa-modal-mobile.mjs   (serveur 8651 requis)
 import puppeteer from 'puppeteer-core';
 import net from 'node:net';
 import { spawn } from 'node:child_process';
@@ -33,8 +27,6 @@ const browser = await puppeteer.launch({
 });
 try {
     const page = await browser.newPage();
-    // L argument 1 = largeur, 2 = hauteur : PC (retour pilote « c'est le
-    // cas aussi sur PC ») par défaut 1280x800 ; passer 390 780 pour mobile.
     const [W, H] = [Number(process.argv[2]) || 1280, Number(process.argv[3]) || 800];
     const MOBILE = W <= 640;
     await page.setViewport({ width: W, height: H, isMobile: MOBILE, hasTouch: MOBILE, deviceScaleFactor: MOBILE ? 2 : 1 });
@@ -47,8 +39,6 @@ try {
     await page.waitForSelector('.docs-check', { timeout: 15000 });
 
     const res = await page.evaluate(() => {
-        // DOMRect ne sérialise PAS à travers CDP (propriétés prototype) :
-        // extraire des primitives dans la page.
         const r = (el) => {
             if (!el) return null;
             const b = el.getBoundingClientRect();

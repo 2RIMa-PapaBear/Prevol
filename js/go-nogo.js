@@ -1,7 +1,7 @@
 import { state, I18N, parseVisiToMeters, getCeiling, memoGet, getFlightCategory, findActiveValueAtHour } from './core.js';
 import { airspaceContextFor } from './vfr-minima.js';
 import { selectBestRunway } from './engine.js';
-import { parseWindLoose } from './metar.js';   // W11 : décodage source unique
+import { parseWindLoose } from './metar.js';
 import { analyzeWeatherAlerts, analyzeForecastAlerts, openThresholdsModal } from './weather.js';
 import { getAirportByICAO } from './ui-module.js';
 import { getPerformanceData, densityAltitude, evaluateDensityAltitude } from './density-altitude.js';
@@ -15,14 +15,6 @@ import { evaluateTakeoffPerformance } from './takeoff-performance.js';
 import { getLastMetarObsMs, metarAgeMin, ageLevel, fmtAge } from './data-age.js';
 import { getActiveAircraft } from './aircraft-fleet.js';
 import { isLightTheme } from './night-mode.js';
-
-/* Catégorie VMC/IMC (fiche n°3, audit 27/09) : la table FAA
- * VFR/MVFR/IFR/LIFR a été retirée — la règle européenne (SERA.5005)
- * évalue les conditions SELON LA CLASSE DE L'ESPACE du terrain affiché
- * (state._airspaceCtx, alimenté par refreshAirspaceCtx via
- * vfr-minima/airspace-profile). Sans contexte encore chargé :
- * pire-cas des deux interprétations (contrôlé/non contrôlé).
- * TAF : valeurs à l'HEURE CIBLE, pas au premier groupe de base. */
 function _currentVmc(ctx) {
     const parsed = state.lastParsed;
     if (!parsed) return null;
@@ -37,9 +29,6 @@ function _currentVmc(ctx) {
         visiStr = findActiveValueAtHour(parsed.base?.visi, targetH);
         nuageStr = findActiveValueAtHour(parsed.base?.nuage, targetH);
     }
-    // Visi ABSENTE = null (ré-audit 26/09, même règle que le watchdog) :
-    // ne pas supposer 10 km — seul le plafond juge alors, jamais de faux GO
-    // optimiste sur une donnée manquante.
     const visiM = visiStr ? parseVisiToMeters(visiStr) : null;
     const ceilHund = getCeiling(nuageStr || '');
     const catObj = getFlightCategory(visiM, ceilHund, ctx ?? undefined);
@@ -61,16 +50,9 @@ export function evaluateGoNoGo() {
     const lat = memo?.lat ?? apt?.lat ?? null;
     const lon = memo?.lon ?? apt?.lon ?? null;
     const flightWin = (lat != null && lon != null) ? computeFlightWindow(lat, lon) : null;
-
-    // Contexte d'espace (classe du terrain) + nuit aéronautique locale :
-    // croisés avec la visi/le plafond pour le verdict VMC/IMC SERA.5005.
     const ctx = state._airspaceCtx ? { ...state._airspaceCtx, isNight: flightWin?.status === 'night' } : null;
     const vmc = _currentVmc(ctx);
     const catObj = vmc?.catObj ?? { cat: 'VMC', verdict: { vmc: 'VMC', level: 'ok', key: 'unknown' } };
-
-    // Âge du METAR observé (audit 26/09) : le badge d'âge existait déjà mais
-    // le verdict l'ignorait — un « GO » sur une observation de 2 h devait
-    // rester visible comme tel. OLD (≥ ~2 cycles) → NO-GO ; AGING → CAUTION.
     if (parsed.isMetar) {
         const obsMs = getLastMetarObsMs();
         const ageMin = obsMs != null ? metarAgeMin(obsMs) : null;
@@ -95,10 +77,6 @@ export function evaluateGoNoGo() {
             });
         }
     }
-
-    // Verdict VMC/IMC (SERA.5005, conditionné par la classe d'espace).
-    // N5 (audit 27/09) : contexte indisponible → repli « contrôlé » signalé,
-    // jamais présenté comme un espace réputé non contrôlé.
     const zoneLbl = ctx?.zone
         ? ` (${ctx.zone}${ctx.classe ? ` · cl. ${ctx.classe}` : ''}${ctx.unknown ? (isFr ? ' · zones indisponibles' : ' · zones unavailable') : ''})`
         : (ctx?.unknown ? (isFr ? ' (zones indisponibles — repli contrôlé)' : ' (zones unavailable — controlled fallback)') : '');
@@ -210,10 +188,6 @@ export function evaluateGoNoGo() {
     }
 
     if (state._sigmets && state._sigmets.length > 0) {
-        // M5 (audit 27/09) : le SIGMET ne frappe que s'il approche le
-        // terrain affiché OU la route du plan — sinon un orage SIGMÉT sur
-        // les Pyrénées mettait Lille en NO-GO national (conservateur mais
-        // inutilisable les jours d'orage). Sans géométrie : conservateur.
         const routePts = [{ lat, lon }];
         for (const c of (Array.isArray(state.route) ? state.route : [])) {
             const code = String(c).toUpperCase();
@@ -232,10 +206,6 @@ export function evaluateGoNoGo() {
 
     if (state._freezingLevel != null) {
         const nuageStr = parsed.base?.nuage?.[0]?.val || '';
-        // N6 (audit 27/09) : la voie THERMO est enfin alimentée ici — T et
-        // Td du METAR affiché (« 15°C / 8°C »), Td en repli sur le point de
-        // rosée Open-Meteo stocké par refreshFreezingLevel. Sans T lisible,
-        // la logique historique plafond-vs-isotherme décide seule.
         const tempStr = parsed.base?.temp?.[0]?.val || '';
         const tM = tempStr.match(/(-?\d+)\s*°C\s*\/\s*(-?\d+)\s*°C/);
         const tempC = tM ? parseInt(tM[1], 10) : null;
@@ -275,10 +245,6 @@ export function evaluateGoNoGo() {
             }
         }
     }
-
-    // m21 (audit 23/10) : WCAG AA — sur thème CLAIR, les couleurs vives du
-    // thème sombre tombaient sous 3:1 (GO 1,9:1, ambre 2,15:1). Variantes
-    // foncées de la même famille (toutes ≥ 4,5:1 sur blanc).
     const _light = isLightTheme();
     const colors = {
         'GO': _light ? '#15803D' : '#4ADE80',
@@ -288,15 +254,6 @@ export function evaluateGoNoGo() {
 
     return { verdict, reasons, color: colors[verdict] || '#94A3B8', cat: catObj.cat };
 }
-
-/**
- * Seuils du critère vent traversier : la LIMITE DE L'AVION ACTIF (flotte)
- * prime quand elle est renseignée — PRUDENCE dès 80 % de la limite
- * (plafonné au seuil école 12 kt), NO-GO à la limite. Sans limite avion,
- * seuils génériques 12/15 kt. Pur — testé sous Node.
- * @param {number|null} xwindLimitKt limite avion (kt) ou null.
- * @returns {{limit:number|null, caution:number, danger:number}}
- */
 export function xwindThresholds(xwindLimitKt) {
     const limit = Number.isFinite(xwindLimitKt) && xwindLimitKt > 0 ? xwindLimitKt : null;
     return {
@@ -333,7 +290,6 @@ export async function refreshSigmet(lat, lon, icao) {
     const sigmets = await fetchSigmetAirmet(lat, lon);
     if (_sigmetIcao === icao) {
         state._sigmets = sigmets;
-        // Notifie la carte régionale pour tracé des polygones SIGMET/AIRMET.
         document.dispatchEvent(new CustomEvent('sigmets-updated', { detail: sigmets }));
         renderGoNoGo();
     }
@@ -345,7 +301,7 @@ export async function refreshFreezingLevel(icao) {
     if (!icao || icao === _freezingIcao && state._freezingLevel != null) return;
     _freezingIcao = icao;
     state._freezingLevel = null;
-    state._freezingDewC = null;   // N6 : le point de rosée suit l'isotherme
+    state._freezingDewC = null;
     const fl = await fetchFreezingLevel(icao);
     if (fl && _freezingIcao === icao) {
         state._freezingLevel = fl.altFt;
@@ -355,14 +311,6 @@ export async function refreshFreezingLevel(icao) {
 }
 
 let _ctxIcao = null;
-
-/**
- * Contexte d'espace du terrain affiché (fiche n°3, audit 27/09) :
- * alimente le verdict GO/NO-GO ET le badge VMC/IMC (classe C/D/E vs G
- * → minima SERA.5005 différents). Réutilise le cache 30 min de
- * vfr-minima (airspaceContextFor). À l'arrivée : re-rendu de la
- * bannière + événement 'airspace-ctx-updated' pour le badge/graphique.
- */
 export async function refreshAirspaceCtx(icao) {
     if (!icao) return;
     const apt = getAirportByICAO(icao);
@@ -374,10 +322,10 @@ export async function refreshAirspaceCtx(icao) {
     _ctxIcao = icao;
     state._airspaceCtx = null;
     let ctx = null;
-    try { ctx = await airspaceContextFor(icao, lat, lon); } catch { /* cellules de zones indisponibles → pire-cas */ }
+    try { ctx = await airspaceContextFor(icao, lat, lon); } catch {  }
     if (_ctxIcao !== icao) return;
     let isNight = false;
-    try { isNight = computeFlightWindow(lat, lon)?.status === 'night'; } catch { /* SunCalc indisponible */ }
+    try { isNight = computeFlightWindow(lat, lon)?.status === 'night'; } catch {  }
     state._airspaceCtx = {
         zone: ctx?.zone ?? null,
         classe: ctx?.classe ?? '',

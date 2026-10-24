@@ -1,30 +1,21 @@
-/* ============================================================================
-   CHART.CSS — thème « Carte OACI 1/500 000 » de la vitrine Prévol
-   (accueil.html + guides + pages légales). Thème AUTONOME : il ne dépend pas
-   de style.css. L'application (index.html) garde son thème sombre.
-   Généré à la main —palette et composants inspirés des cartes 1/500 000.
-   ============================================================================ */
-
 :root {
-    --papier: #F1F4F8;          /* fond Patrouille clair */
-    --papier-2: #EDF1F8;        /* bande secondaire */
-    --papier-bloc: #FFFFFF;     /* fond des cartouches */
-    --encre: #0F172A;           /* encre principale */
-    --encre-2: #334155;         /* encre secondaire */
-    --muet: #5B6774;            /* texte atténué */
-    --filet: rgba(15, 23, 42, 0.28);   /* filet ordinaire */
-    --filet-fin: rgba(15, 23, 42, 0.12); /* filet léger */
-    --hydro: #1E40AF;           /* bleu roi */
+    --papier: #F1F4F8;
+    --papier-2: #EDF1F8;
+    --papier-bloc: #FFFFFF;
+    --encre: #0F172A;
+    --encre-2: #334155;
+    --muet: #5B6774;
+    --filet: rgba(15, 23, 42, 0.28);
+    --filet-fin: rgba(15, 23, 42, 0.12);
+    --hydro: #1E40AF;
     --hydro-clair: #EDF1F8;
-    --magenta: #D52B1E;         /* rouge Patrouille */
+    --magenta: #D52B1E;
     --magenta-clair: rgba(213, 43, 30, .08);
-    --foret: #EDF1F8;           /* taches neutres */
+    --foret: #EDF1F8;
     --route: #D52B1E;
     --ok: #3E7C4F;
     --alerte: #A97715;
     --danger: #A93B2A;
-
-    /* variables partagées avec les composants existants */
     --bg-color: var(--papier);
     --panel-bg: var(--papier-bloc);
     --inner-bg: var(--papier-bloc);
@@ -47,8 +38,6 @@ body {
 }
 
 .sr-only, .skip-link { display: none; }
-
-/* ---- Cadre « marge de carte » (double filet) autour de chaque page ------- */
 .acc-page, .gd-page {
     max-width: 1020px;
     margin: 18px auto 40px;
@@ -59,8 +48,6 @@ body {
     background: var(--papier);
     box-shadow: 0 1px 0 var(--papier);
 }
-
-/* ---- Cartouche de titre (hero) -------------------------------------------- */
 .gd-hero, .acc-hero {
     position: relative;
     text-align: center;
@@ -97,8 +84,6 @@ body {
 }
 .gd-hero .gd-brand:hover { background: var(--encre); color: var(--papier); }
 .gd-hero .gd-brand svg { width: 14px; height: 14px; }
-
-/* ---- Boutons : tampons rectangulaires ------------------------------------- */
 .acc-go, .acc-cta a, .gd-also a, .gd-cta-link {
     display: inline-flex; align-items: center; gap: 9px;
     padding: 11px 24px; border-radius: 0; cursor: pointer;
@@ -115,8 +100,6 @@ body {
 }
 .acc-cta .acc-ghost:hover { color: var(--encre); border-color: var(--encre); }
 .acc-cta a svg, .acc-final a svg, .gd-also a svg { width: 15px; height: 15px; }
-
-/* ---- Statistiques en bloc « légende de carte » ----------------------------- */
 .acc-stats {
     display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 30px;
     margin: 20px auto 0; padding: 11px 18px; max-width: 720px;
@@ -125,12 +108,6 @@ body {
     font-size: 12.5px; color: var(--encre-2);
 }
 .acc-stats b { color: var(--encre); font-family: 'DM Mono', monospace; font-size: 13.5px; }
-
-/* ---- Captures réelles : encarts à filet double ------------------------------ */
-/* Vitrine 6 captures (relook 08/10, images du pilote) : héros pleine largeur,
-   trio de verticales à hauteurs égales (ratios NATURELS — 30/42/28), duo de
-   larges à hauteurs égales (630/376). Aucune image empilée bêtement : la
-   grille impose la hiérarchie, le recadrage cover ne sert que sur le héros. */
 .acc-shots { display: flex; flex-direction: column; gap: 14px; margin-top: 30px; }
 .acc-row { display: grid; gap: 14px; align-items: start; }
 .acc-row--hero img { aspect-ratio: 1.9; object-fit: cover; }
@@ -140,8 +117,6 @@ body {
 .acc-shot::after { content: ''; position: absolute; inset: 3px; border: 1px solid var(--filet-fin); pointer-events: none; }
 .acc-shot img { display: block; width: 100%; height: auto; }
 .acc-shot img { cursor: zoom-in; }
-
-/* Visionneuse (retour pilote 08/10) : un clic sur une capture l’agrandit */
 .acc-lightbox {
     position: fixed; inset: 0; z-index: 2000; display: none;
     align-items: center; justify-content: center; padding: 24px;
@@ -163,8 +138,6 @@ body {
 .acc-shot .acc-shot-bar i { width: 8px; height: 8px; border-radius: 50%; background: var(--filet); }
 .acc-shot .acc-shot-bar span { margin-left: 6px; font-size: 10.5px; color: var(--muet); font-family: 'DM Mono', monospace; letter-spacing: .5px; }
 .acc-shots .acc-col { display: flex; flex-direction: column; gap: 14px; }
-
-/* ---- Sections --------------------------------------------------------------- */
 .acc-h2, .gd-body h2, .leg-h2 {
     margin: 40px 0 4px; font-size: 19px; letter-spacing: 1.2px; text-transform: uppercase;
 }
@@ -173,8 +146,6 @@ body {
     margin-top: 7px; background: var(--encre);
 }
 .acc-h2sub { margin: 0 0 18px; color: var(--muet); font-size: 13px; }
-
-/* ---- Cartes : cartouches papier à filet fin --------------------------------- */
 .acc-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; }
 .acc-card {
     background: var(--papier-bloc);
@@ -195,12 +166,8 @@ a.acc-card { text-decoration: none; color: inherit; }
 .acc-ic svg { width: 16px; height: 16px; }
 .acc-card p { margin: 0; color: var(--encre-2); font-size: 12.5px; line-height: 1.66; }
 .acc-card .acc-more { display: inline-block; margin-top: 8px; font-size: 12px; color: var(--primary); font-weight: 600; }
-
-/* ---- Bandeau photo : encart papier ------------------------------------------ */
 .acc-band { position: relative; margin: 26px 0 0; border: 1px solid var(--encre); overflow: hidden; }
 .acc-band img { display: block; width: 100%; height: 300px; object-fit: cover; }
-
-/* ---- Étapes : style carnet de nav ------------------------------------------- */
 .acc-steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 10px; margin-top: 14px; }
 .acc-step {
     display: flex; gap: 12px; align-items: flex-start; padding: 13px 15px;
@@ -214,8 +181,6 @@ a.acc-card { text-decoration: none; color: inherit; }
 }
 .acc-step div span { display: block; font-weight: 700; font-size: 12.5px; margin-bottom: 3px; }
 .acc-step div p { margin: 0; font-size: 12px; color: var(--muet); line-height: 1.6; }
-
-/* ---- CTA final --------------------------------------------------------------- */
 .acc-final {
     margin-top: 40px; text-align: center; padding: 28px 20px;
     border: 1px solid var(--encre);
@@ -223,8 +188,6 @@ a.acc-card { text-decoration: none; color: inherit; }
 }
 .acc-final h2 { margin: 0 0 6px; font-size: 18px; letter-spacing: 1px; text-transform: uppercase; }
 .acc-final p { margin: 0 0 16px; color: var(--encre-2); font-size: 13px; }
-
-/* ---- Pied de page : cartouche d'édition -------------------------------------- */
 .acc-foot {
     margin-top: 24px; padding-top: 12px; border-top: 1px solid var(--encre);
     text-align: center; font-size: 11px; color: var(--muet); line-height: 1.75;
@@ -233,10 +196,6 @@ a.acc-card { text-decoration: none; color: inherit; }
 .acc-foot a:hover { color: var(--encre); border-bottom-color: var(--encre); }
 .acc-foot .warning { color: var(--danger); }
 .acc-foot > div { margin: 2px 0; }
-
-/* ============================================================================
-   GUIDES (.gd-*) — mêmes principes, contenus longs
-   ============================================================================ */
 .gd-body { margin-top: 6px; }
 .gd-body h2 { margin: 34px 0 10px; font-size: 18px; }
 .gd-body h3 { margin: 22px 0 8px; font-size: 14.5px; color: var(--encre); }
@@ -277,15 +236,11 @@ table.gd-t { width: 100%; border-collapse: collapse; margin: 14px 0 20px; font-s
 .gd-also a svg { width: 14px; height: 14px; }
 
 .gd-faq dt + dd { margin-bottom: 2px; }
-
-/* ---- Pages légales (.leg-*) --------------------------------------------------- */
 .leg-body h2 { margin: 30px 0 8px; font-size: 16px; letter-spacing: .8px; text-transform: uppercase; }
 .leg-body p, .leg-body li { color: var(--encre-2); font-size: 13px; line-height: 1.75; }
 .leg-body strong { color: var(--encre); }
 .leg-body a { color: var(--primary); text-decoration: none; border-bottom: 1px dotted var(--filet); }
 .leg-body a:hover { border-bottom-color: var(--primary); }
-
-/* ---- Accueil : logo, piste et sous-titre (cartouche) ------------------------ */
 .acc-cta { margin: 24px 0 4px; display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
 .acc-logo {
     width: 54px; height: 54px; margin: 0 auto 14px;
@@ -311,8 +266,6 @@ table.gd-t { width: 100%; border-collapse: collapse; margin: 14px 0 20px; font-s
 }
 .acc-sub { margin: 0 auto 6px; max-width: 660px; color: var(--encre); font-weight: 700; font-size: 15.5px; }
 .acc-hero > p { color: var(--encre-2); }
-
-/* ---- Responsive ---------------------------------------------------------------- */
 @media (max-width: 760px) {
     .acc-page, .gd-page { margin: 10px auto 30px; padding: 0 14px 30px; }
     .gd-hero, .acc-hero { padding: 28px 14px 16px; }
@@ -322,20 +275,12 @@ table.gd-t { width: 100%; border-collapse: collapse; margin: 14px 0 20px; font-s
     .gd-t { font-size: 11.5px; }
     .gd-t th, .gd-t td { padding: 6px 7px; }
 }
-
-/* ============================================================================
-   ACCORD AVEC L'APPLICATION (22/09, v1.369) — les pages vitrine adoptent le
-   langage visuel de l'app « Patrouille » : cartes blanches arrondies (rayons
-   5/7/9), Verdana/DM Mono, bleu roi + rouge, liseré tricolore sur le hero.
-   Placé EN FIN de feuille pour primer sur les règles d'origine.
-   ============================================================================ */
 body {
     font-family: 'DM Sans', Verdana, sans-serif;
     background:
         repeating-linear-gradient(135deg, transparent 0 34px, rgba(30, 64, 175, .03) 34px 35px),
         var(--papier);
 }
-/* Cadre « marge de carte » → grande carte app */
 .acc-page, .gd-page {
     border: 1px solid var(--border-color);
     outline: none;
@@ -343,7 +288,6 @@ body {
     background: rgba(255, 255, 255, 0.95);
     box-shadow: 0 3px 12px rgba(15, 23, 42, 0.12);
 }
-/* Hero → en-tête app : liseré tricolore 3 px, fond blanc */
 .gd-hero, .acc-hero {
     border: none;
     border-bottom: 1px solid var(--filet-fin);
@@ -364,7 +308,6 @@ body {
     border-radius: 7px; border-color: var(--border-color); background: var(--papier-bloc);
 }
 .gd-hero .gd-brand:hover { background: var(--primary); border-color: var(--primary); color: #FFFFFF; }
-/* Boutons → style app */
 .acc-go, .acc-cta a, .gd-also a, .gd-cta-link {
     border-radius: 7px; font-family: 'DM Sans', Verdana, sans-serif;
     font-size: 13px; font-weight: 600; padding: 10px 20px; letter-spacing: .5px;
@@ -376,7 +319,6 @@ body {
     background: #16338A; border-color: #16338A;
 }
 .acc-cta .acc-ghost { border-radius: 7px; }
-/* Cartes / encarts → cartes app */
 .acc-card { border-radius: 7px; border-color: var(--border-color); }
 .acc-card:hover { border-color: rgba(30, 64, 175, 0.55); box-shadow: 0 4px 14px rgba(15, 23, 42, 0.10); }
 .acc-ic { border-radius: 5px; border-color: var(--border-color); background: var(--papier-2); color: var(--primary); }
@@ -389,11 +331,9 @@ body {
 .acc-final { border-radius: 9px; border-color: var(--border-color); background: var(--papier-2); }
 .acc-logo { border-radius: 7px; border-color: var(--border-color); }
 .acc-foot { border-top-color: var(--border-color); }
-/* Sections → titres app ; trait bicolore sous les h2 */
 .acc-h2, .gd-body h2, .leg-h2 { font-family: 'DM Sans', Verdana, sans-serif; }
 .acc-h2::after, .gd-body h2::after { background: linear-gradient(90deg, #1E40AF, #D52B1E); }
 .gd-body h3 { letter-spacing: 1.2px; text-transform: uppercase; font-size: 13px; }
-/* Tableaux / code / encarts → app */
 .gd-t th, .gd-t td { border-color: var(--filet-fin); }
 .gd-t th { background: var(--papier-2); }
 .gd-code { border-radius: 7px; border-color: var(--filet); background: var(--papier-2); font-size: 13px; }

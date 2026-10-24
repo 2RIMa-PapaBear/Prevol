@@ -1,56 +1,13 @@
-/* ================================================================
- * WB CORE — Centrage & centrogramme (weight & balance)
- * ================================================================
- *
- * OBJECTIF
- * --------
- * Calculer, pour l'avion actif, le centrage aux trois points clés du
- * vol — DÉCOLLAGE (chargement complet + carburant embarqué), ARRIVÉE
- * (carburant moins l'essence consommée estimée du plan de nav) et
- * ZFW (zéro carburant) — puis les confronter à l'enveloppe de centrage
- * saisie dans la flotte (polygone masse × bras).
- *
- * UNITÉS
- * ------
- * Le stockage et TOUS les calculs se font en kg et mm. Les unités de
- * saisie/affichage (kg|lbs, mm|m|ft|in) sont propres à chaque avion
- * (celles de sa fiche de pesée) : les conversions ne se font qu'aux
- * bords (saisie du formulaire flotte, affichage du widget, page PDF).
- *
- * Ce module est VOLONTAIREMENT SANS IMPORT et sans dépendance DOM
- * (seul mountWbChart touche au DOM), testable sous Node comme
- * takeoff-profile.js.
- * ================================================================ */
-
-// ----------------------------------------------------------------
-// Conversions unités (facteurs exacts)
-// ----------------------------------------------------------------
 const MM_PER_ARM = { mm: 1, m: 1000, ft: 304.8, in: 25.4 };
 const LB_PER_KG = 2.2046226218;
-
-/** Bras : unité d'affichage → mm. */
 export function armToMm(v, unit) { return v * (MM_PER_ARM[unit] || 1); }
-/** Bras : mm → unité d'affichage. */
 export function armFromMm(v, unit) { return v / (MM_PER_ARM[unit] || 1); }
-/** Masse : kg|lbs → kg. */
 export function massToKg(v, unit) { return unit === 'lbs' ? v / LB_PER_KG : v; }
-/** Masse : kg → kg|lbs. */
 export function massFromKg(v, unit) { return unit === 'lbs' ? v * LB_PER_KG : v; }
-
-/** Décimales d'affichage/édition d'un bras selon l'unité (m → millièmes,
- * in → centièmes, ft → dixièmes : granularité ≈ millimétrique partout). */
 export function armDecimals(unit) { return { m: 3, in: 2, ft: 1 }[unit] || 0; }
-
-// Masses maximales par défaut des postes standards (kg), réinjectées au
-// sanitize quand le champ est vide : Pilote/Passagers 130 kg, Bagages 40 kg.
 export const DEFAULT_STATION_MAX_KG = {
     'pilote': 130, 'passager 1': 130, 'passager 2': 130, 'passager 3': 130, 'bagages': 40,
 };
-
-/**
- * Postes de chargement proposés à la création du bloc centrage d'un
- * avion (nom + bras vide à compléter depuis la fiche de pesée).
- */
 export function defaultStations() {
     return [
         { name: 'Pilote', armMm: null, maxKg: 130, fuel: false },
@@ -61,47 +18,23 @@ export function defaultStations() {
         { name: 'Carburant', armMm: null, maxKg: null, fuel: true },
     ];
 }
-
-// ----------------------------------------------------------------
-// Géométrie de l'enveloppe ([masse kg, bras mm], sens quelconque)
-// ----------------------------------------------------------------
-
-/** Point (masse, bras) strictement à l'intérieur du polygone ? (ray-casting) */
 export function pointInEnvelope(envelope, mass, arm) {
     let inside = false;
     for (let i = 0, j = envelope.length - 1; i < envelope.length; j = i++) {
-        const [yi, xi] = envelope[i], [yj, xj] = envelope[j]; // y = masse, x = bras
+        const [yi, xi] = envelope[i], [yj, xj] = envelope[j];
         if ((yi > mass) !== (yj > mass) &&
             arm < ((xj - xi) * (mass - yi)) / (yj - yi) + xi) inside = !inside;
     }
     return inside;
 }
-
-/**
- * Point DANS l'enveloppe, arête tolérée (A6, audit 27/09) : un CG posé
- * EXACTEMENT sur la limite certifiée est légal (convention POH, limites
- * incluses) — le ray-casting strict le jugeait dehors ou dedans selon le
- * flanc (900 kg à 2 600 = limite arrière → « HORS LIMITES »). Tolérance :
- * le point compte comme dedans s'il l'est à ±0,5 kg / ±1 mm près.
- */
 export function pointInEnvelopeTolerant(envelope, mass, arm) {
     if (pointInEnvelope(envelope, mass, arm)) return true;
-    // m11 (audit 23/10) : sondes COMBINÉES (masse±0,5 kg, bras±1 mm) — à la
-    // masse MAX exacte le ray-casting ne croise aucune arête et les sondes
-    // simples laissaient le coin « masse max + limite arrière exacte »
-    // dehors (fausse alerte sur un chargement légal ; WT9 600 kg atteignable).
     const DM = 0.5, DA = 1;
     for (const dm of [-DM, DM]) for (const da of [-DA, DA]) {
         if (pointInEnvelope(envelope, mass + dm, arm + da)) return true;
     }
     return false;
 }
-
-/**
- * Bras des limites AVANT (min) et ARRIÈRE (max) de l'enveloppe pour une
- * masse donnée (interpolation des arêtes croisées). null si la masse est
- * hors de la plage couverte par l'enveloppe.
- */
 export function armLimitsAt(envelope, mass) {
     let fwd = null, aft = null;
     for (let i = 0; i < envelope.length; i++) {
@@ -115,17 +48,6 @@ export function armLimitsAt(envelope, mass) {
     }
     return { fwdMm: fwd, aftMm: aft };
 }
-
-/**
- * Nombre d'auto-croisements du polygone fermé (diagnostic de saisie).
- * Une saisie « ligne à ligne » du tableau du manuel (masse par masse :
- * avant, arrière, avant, arrière…) trace un zigzag auto-croisé : dessin
- * aberrant et limites trompeuses. L'ordre des sommets n'est JAMAIS
- * réordonné par le système (fiche 16) — une enveloppe concave certifiée
- * serait silencieusement élargie par un tri angulaire, donc fausses
- * marges de sécurité ; la saisie doit suivre le périmètre, et c'est ce
- * diagnostic qui alerte le pilote dans la fenêtre Flotte.
- */
 export function envelopeSelfCrossings(points) {
     if (!Array.isArray(points) || points.length < 4) return 0;
     const orient = (a, b, c) =>
@@ -136,33 +58,11 @@ export function envelopeSelfCrossings(points) {
     let crossings = 0;
     for (let i = 0; i < n; i++)
         for (let j = i + 2; j < n; j++) {
-            if (i === 0 && j === n - 1) continue;   // arête de fermeture, adjacente
+            if (i === 0 && j === n - 1) continue;
             if (segCross(points[i], points[(i + 1) % n], points[j], points[(j + 1) % n])) crossings++;
         }
     return crossings;
 }
-
-// ----------------------------------------------------------------
-// Calcul du centrage
-// ----------------------------------------------------------------
-
-/**
- * Calcule les points de centrage d'un vol.
- * @param {Object} wb bloc centrage de l'avion (voir aircraft-fleet.js)
- * @param {Object} loads chargement du jour :
- *   { masses: { [nomStation]: masse kg }, fuelL: litres embarqués,
- *     burnL: litres consommés estimés }
- * @returns {Object} {
- *   rows[]        lignes d'affichage {name, armMm, massKg, fuel, empty}
- *                 (masse à vide puis chaque poste, carburant inclus),
- *   empty/zfw/takeoff/arrival : {massKg, cgMm} (cgMm null si masse nulle),
- *   fuelKg, burnKg, arrivalFuelKg,
- *   points        {takeoff, arrival, zfw} → {inside, fwdMm, aftMm}
- *                 (marges : distance CG→limite, positives = dedans),
- *   mtowOk        true si pas de MTOW ou masse décollage ≤ MTOW,
- *   level         'ok' | 'danger' (un point hors enveloppe ou MTOW dépassé)
- * }
- */
 export function computeWb(wb, loads = {}) {
     const density = (wb.fuelDensity > 0.5 && wb.fuelDensity < 1.2) ? wb.fuelDensity : 0.72;
     const fuelL = Math.max(0, Number(loads.fuelL) || 0);
@@ -172,8 +72,6 @@ export function computeWb(wb, loads = {}) {
     let zfM = wb.emptyMassKg, zfMom = wb.emptyMassKg * wb.emptyArmMm;
     let fuelKg = 0, fuelMom = 0;
     for (const st of wb.stations) {
-        // Poste sans bras (saisie incomplète) : conservé dans la flotte mais
-        // ignoré par le calcul et les tableaux d'affichage.
         if (st.armMm == null || !isFinite(st.armMm)) continue;
         let massKg;
         if (st.fuel) {
@@ -187,8 +85,6 @@ export function computeWb(wb, loads = {}) {
         }
         rows.push({ ...st, massKg, fuel: !!st.fuel });
     }
-
-    // L'essence consommée ne peut excéder le carburant embarqué.
     const burnKg = Math.min(fuelKg, burnL * density);
     const cg = (m, mom) => (m > 0 ? mom / m : null);
 
@@ -213,15 +109,6 @@ export function computeWb(wb, loads = {}) {
     return { rows, empty: { massKg: wb.emptyMassKg, cgMm: wb.emptyArmMm }, zfw, takeoff, arrival,
              fuelKg, burnKg, arrivalFuelKg: fuelKg - burnKg, points, mtowOk, level };
 }
-
-// ----------------------------------------------------------------
-// Chargement du jour : persistance par avion + défauts du plan
-// ----------------------------------------------------------------
-
-/**
- * Lit le chargement mémorisé pour un avion (localStorage
- * 'ac-wb-loads-<id>'). Retourne null si rien de mémorisé.
- */
 export function readWbLoads(acId) {
     try {
         const raw = localStorage.getItem('ac-wb-loads-' + acId);
@@ -232,25 +119,13 @@ export function readWbLoads(acId) {
                  fuelL: Number(v.fuelL) || 0, burnL: Number(v.burnL) || 0 };
     } catch { return null; }
 }
-
-/** Mémorise le chargement d'un avion. */
 export function writeWbLoads(acId, loads) {
     try {
         localStorage.setItem('ac-wb-loads-' + acId, JSON.stringify({
             masses: loads?.masses || {}, fuelL: Number(loads?.fuelL) || 0, burnL: Number(loads?.burnL) || 0,
         }));
-    } catch { /* quota */ }
+    } catch {  }
 }
-
-/**
- * Charge utile effective d'un avion : masses des postes et carburant
- * embarqué mémorisés s'ils existent (sinon défauts du plan), mais
- * l'ESSENCE CONSOMMÉE suit TOUJOURS le plan de vol courant quand il
- * existe (conso × temps de vol) — un chargement mémorisé d'un autre vol
- * ne doit pas figer cette valeur dans le widget ni dans le PDF.
- * @param {Object|null} plan plan de vol (state._lastNavPlan?.plan) avec
- *   fuel { totalL, tripFuelL }, ou null.
- */
 export function resolveLoads(acId, plan) {
     const saved = readWbLoads(acId);
     const burnL = (plan?.fuel?.tripFuelL > 0)
@@ -263,12 +138,6 @@ export function resolveLoads(acId, plan) {
         burnL,
     };
 }
-
-// ----------------------------------------------------------------
-// Centrogramme SVG (écran) — même discipline que takeoff-profile.js :
-// fonctions pures (layout + svg) et un mount avec ResizeObserver qui
-// re-rend à la largeur réelle pour garder les textes à 10 px.
-// ----------------------------------------------------------------
 const PAD_T = 10, PAD_B = 30;
 let _uidSeq = 0;
 
@@ -284,26 +153,15 @@ const CHART_COLORS = {
     ptZfw: '#F87171',
     ptEmpty: '#94A3B8',
 };
-
-/** Formate un nombre pour un tick d'axe (décimales selon l'unité, sans .0). */
 function _fmtTick(v, unit) {
     const dec = unit === 'm' ? 2 : (unit === 'in' ? 1 : 0);
     let s = v.toFixed(dec);
     if (s.endsWith('.0')) s = s.slice(0, -2);
     return s;
 }
-
-/**
- * Calcule les échelles et positions px du centrogramme.
- * @returns layout {W,H,xOf,yOf,ticksX[],ticksY[],axisPad} (positions en px)
- */
 export function wbChartLayout(wb, calc, width = 340) {
     const unitArm = wb.units?.arm || 'mm';
     const unitMass = wb.units?.mass || 'kg';
-    // Échelles calées sur les données UTILES : enveloppe + points
-    // décollage/arrivée/ZFW + MTOW. Le point « à vide » n'est plus tracé
-    // ni inclus (il tirait les axes sous la masse mini de l'enveloppe et
-    // écrasait le dessin).
     const arms = [...wb.envelope.map(p => p[1])];
     const masses = [...wb.envelope.map(p => p[0])];
     for (const p of [calc.takeoff, calc.arrival, calc.zfw]) {
@@ -313,15 +171,9 @@ export function wbChartLayout(wb, calc, width = 340) {
     let aMin = Math.min(...arms), aMax = Math.max(...arms);
     let mMin = Math.min(...masses), mMax = Math.max(...masses);
     if (wb.mtowKg > 0) mMax = Math.max(mMax, wb.mtowKg);
-    // Marge minimale de respiration (5 %) autour des min/max réels.
     const padA = (aMax - aMin) * 0.05 || 20;
     const padM = (mMax - mMin) * 0.05 || 20;
     aMin -= padA; aMax += padA; mMin = Math.max(0, mMin - padM); mMax += padM;
-
-    // Dimensions ADAPTÉES à la largeur : hauteur ~1/3 de la largeur (bornée)
-    // et marges horizontales SYMÉTRIQUES — à gauche les labels de masse +
-    // titre d'axe, à droite la place des étiquettes de points. Le rectangle
-    // de tracé reste ainsi centré dans le panneau, quelle que soit sa largeur.
     const W = width;
     const CH = Math.max(170, Math.min(260, Math.round(W * 0.33)));
     const yLabels = [];
@@ -345,13 +197,6 @@ export function wbChartLayout(wb, calc, width = 340) {
     return { W, H, CH, xL, xR, yT, yB, xOf, yOf, ticksX, ticksY, unitArm, unitMass, labelW,
              armRange: [aMin, aMax], massRange: [mMin, mMax] };
 }
-
-/**
- * Génère le SVG du centrogramme (string). Étiquettes des points :
- * Décollage à droite, Arrivée à GAUCHE à sa hauteur, ZFW à droite,
- * À vide discret — mise en page validée en maquette.
- * @param {Object} [opts] { hidePointLabels: true } pour l'aperçu compact.
- */
 export function wbChartSvg(wb, calc, isFr = true, width = 340, opts = {}) {
     const L = wbChartLayout(wb, calc, width);
     const uid = 'wb' + (++_uidSeq);
@@ -361,14 +206,6 @@ export function wbChartSvg(wb, calc, isFr = true, width = 340, opts = {}) {
         return isFr ? s.replace('.', ',') : s;
     };
     const val = (kg) => fmt(massFromKg(kg, L.unitMass));
-
-    // Les 3 points : nom + masse AVEC son unité (le CG n'est pas répété sur
-    // le graphe — il est dans les lignes de résultats / cellules du PDF).
-    // Décollage/ZFW à droite, Arrivée à gauche, avec BASCULE de côté si
-    // l'étiquette déborderait du graphe et décalage vertical de 11 px entre
-    // étiquettes d'un même côté (points proches).
-    // opts.hideArrival (vol local) : pas de point Arrivée — confondu avec
-    // le Décollage, on ne le trace pas.
     const defs = [
         { p: calc.takeoff, col: C.ptTakeoff, r: 3.2, text: `${isFr ? 'Décollage' : 'Takeoff'} ${val(calc.takeoff.massKg)} ${L.unitMass}`, side: 'right' },
         ...(opts.hideArrival ? [] : [{ p: calc.arrival, col: C.ptArrival, r: 2.8, text: `${isFr ? 'Arrivée' : 'Landing'} ${val(calc.arrival.massKg)} ${L.unitMass}`, side: 'left' }]),
@@ -395,14 +232,8 @@ export function wbChartSvg(wb, calc, isFr = true, width = 340, opts = {}) {
         ptsSvg += labs.map(l =>
             `<text x="${(l.x + (l.side === 'left' ? -8 : 8)).toFixed(1)}" y="${(l.y + 3).toFixed(1)}" text-anchor="${l.side === 'left' ? 'end' : 'start'}" fill="${l.col}" font-size="10">${l.text}</text>`).join('');
     }
-
-    // Enveloppe (polygone fermé) — sommets dans l'ORDRE SAISI (périmètre
-    // certifié du manuel, jamais réordonné — fiche 16).
     const envPts = wb.envelope
         .map(([m, a]) => `${L.xOf(a).toFixed(1)},${L.yOf(m).toFixed(1)}`).join(' ');
-    // Ligne MTOW (rouge pointillée) — étiquette À GAUCHE de la ligne
-    // (même arbitrage que le PDF 03/09 : à droite elle écrase le coin de
-    // l'enveloppe et l'étiquette du point Décollage).
     const mtowY = (wb.mtowKg > 0 && wb.mtowKg >= L.massRange[0] && wb.mtowKg <= L.massRange[1])
         ? `<line x1="${L.xL}" y1="${L.yOf(wb.mtowKg).toFixed(1)}" x2="${L.xR}" y2="${L.yOf(wb.mtowKg).toFixed(1)}" stroke="${C.mtow}" stroke-width="1" stroke-dasharray="5 3" opacity="0.9"/>` +
           `<text x="${(L.xL + 2).toFixed(1)}" y="${(L.yOf(wb.mtowKg) - 4).toFixed(1)}" text-anchor="start" fill="${C.mtow}" font-size="9">MTOW ${val(wb.mtowKg)}</text>`
@@ -429,12 +260,6 @@ ${mtowY}
 <text x="${Math.max(9, L.xL - 5 - Math.round(L.labelW) - 12).toFixed(1)}" y="${((L.yT + L.yB) / 2).toFixed(1)}" text-anchor="middle" fill="${C.tick}" font-size="10" font-weight="600" transform="rotate(-90 ${Math.max(9, L.xL - 5 - Math.round(L.labelW) - 12).toFixed(1)} ${(L.yT + L.yB) / 2})">${massTitle}</text>
 </svg>`;
 }
-
-/**
- * Monte le centrogramme dans un hôte HTML : rend initial à 340 px puis
- * re-rend à la largeur réelle (textes 10 px à l'échelle 1:1), suivi
- * par ResizeObserver. Retourne une fonction de démontage.
- */
 export function mountWbChart(host, wb, calc, isFr = true, opts = {}) {
     if (!host) return () => {};
     let ro = null;

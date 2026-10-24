@@ -1,6 +1,3 @@
-// Tests du mapping openAIP → interne : JAMAIS d'étiquette « UNK » à
-// l'affichage — le nom désigne le vrai rôle (A/A, TWR…) sinon pas
-// d'étiquette (la valeur de fréquence reste fiable, le rôle community non).
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { _mapAirport, _relabelUnk } from '../js/openaip.js';
@@ -18,13 +15,13 @@ test('fréquence openAIP type UNK : rôle déduit du nom, sinon PAS d\u2019étiq
     const fs = apt([
         { type: 16, value: '118.255', name: 'A/A' },
         { type: 16, value: '123.5', name: 'AIR-AIR Ploermel' },
-        { type: 16, value: '121.0', name: 'Autre service' },   // sans rôle décelable
+        { type: 16, value: '121.0', name: 'Autre service' },
         { type: 16, value: '119.9', name: 'TWR Ploermel' },
         { type: 16, value: '120.5', name: 'AFIS' },
         { type: 16, value: '121.5', name: 'Approche' },
         { type: 10, value: '118.4', name: 'TWR' },
     ]).frequencies;
-    const at = (v) => fs.find(x => x.freq === v);   // le tri (primary, fréq) réordonne
+    const at = (v) => fs.find(x => x.freq === v);
     assert.equal(at(118.255).type, 'A/A', '« A/A » reconnu');
     assert.equal(at(123.5).type, 'A/A', '« AIR-AIR » reconnu');
     assert.equal(at(121.0).type, '', 'sans rôle décelable → PAS d\u2019étiquette (jamais UNK)');
@@ -40,13 +37,10 @@ test('fréquence openAIP sans type connu → COM (inchangé)', () => {
 });
 
 test('VOLMET codée mais nommée « A/A » : le nom PRIME (retour pilote 12/09 — LFTA 123.500)', () => {
-    // openAIP publie La Tranche-sur-Mer : 123.500, type 12 (VOLMET), nom « A/A ».
-    // Le code numérique fait de cette diffusion météo la « fréquence d étape » ;
-    // le nom explicite requalifie en A/A — le vrai rôle VFR de la 123.5.
     const fs = apt([
         { type: 12, value: '123.500', name: 'A/A', primary: true },
-        { type: 12, value: '126.4', name: 'VOLMET' },            // vrai VOLMET : conservé
-        { type: 5, value: '118.4', name: 'AFIS' },               // rôle fort : inchangé
+        { type: 12, value: '126.4', name: 'VOLMET' },
+        { type: 5, value: '118.4', name: 'AFIS' },
     ]).frequencies;
     assert.equal(fs.find(x => x.freq === 123.5).type, 'A/A', 'nom « A/A » requalifie la VOLMET codée');
     assert.equal(fs.find(x => x.freq === 126.4).type, 'VOLMET', 'VOLMET sans nom contradicatoire : conservée');

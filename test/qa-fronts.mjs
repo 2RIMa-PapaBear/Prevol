@@ -1,7 +1,3 @@
-// QA réelle ⑤ (cartes des fronts) : bouton dans la rangée couches de la
-// barre carte, panneau de vignettes datées (UTC + locale), mise en avant
-// ≈ arrivée, images chargées depuis le Worker (prod), visionneuse + Échap.
-// Usage : node test/qa-fronts.mjs [baseURL]   (défaut localhost:8651)
 import puppeteer from 'puppeteer-core';
 import net from 'node:net';
 import { spawn } from 'node:child_process';
@@ -41,8 +37,6 @@ try {
 
     await page.goto(`${BASE}/index.html?icao=LFRV&mode=nav&dest=LFOO`, { waitUntil: 'domcontentloaded', timeout: 30000 });
     await page.waitForFunction(() => document.querySelector('#regional-map .leaflet-pane') && !!document.querySelector('.fp-cell'), { timeout: 90000 });
-
-    // Bouton Fronts présent dans la rangée couches.
     const hasBtn = await page.waitForFunction(
         () => !!document.querySelector('.fronts-btn'), { timeout: 15000 }).then(() => true).catch(() => false);
     hasBtn ? ok('bouton Fronts dans la rangée couches de la barre') : ko('bouton Fronts introuvable');
@@ -52,8 +46,6 @@ try {
     const hasPanel = await page.waitForFunction(
         () => !!document.querySelector('#fronts-panel .fronts-layer'), { timeout: 30000 }).then(() => true).catch(() => false);
     hasPanel ? ok('panneau ouvert, couche rendue') : ko('panneau vide (relais /fronts ?)');
-
-    // Première image réellement chargée (Worker prod → navigateur).
     const imgOk = await page.waitForFunction(
         () => [...document.querySelectorAll('#fronts-panel .fronts-thumb img')].some(i => i.complete && i.naturalWidth > 0),
         { timeout: 45000 }).then(() => true).catch(() => false);
@@ -81,8 +73,6 @@ try {
     /UTC/.test(info.firstWhen || '') && /\dh\d{2}(?!.*UTC)/.test(info.firstWhen || '')
         ? ok('étiquette = UTC ET heure locale') : ko('étiquette sans double heure : ' + info.firstWhen);
     info.near >= 1 ? ok('une échéance mise en avant (≈ arrivée)') : ko('aucune mise en avant');
-
-    // Visionneuse + Échap.
     await page.evaluate(() => {
         const t = [...document.querySelectorAll('#fronts-panel .fronts-thumb')]
             .find(x => x.querySelector('img')?.complete && x.querySelector('img')?.naturalWidth > 0);

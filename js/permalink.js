@@ -1,47 +1,8 @@
-/* ================================================================
- * PERMALINK — Partage d'état par URL + QR code
- * ================================================================
- *
- * OBJECTIF
- * --------
- * Permettre au pilote de partager un briefing précis : "regarde la
- * météo de LFPG à 14h30 en mode navigation". Au lieu d'expliquer
- * comment configurer l'app, on génère une URL qui encode l'état, et
- * un QR code scannable depuis le tableau d'affichage du club.
- *
- * FORMAT
- * ------
- * L'URL utilise des paramètres de recherche standard :
- *   ?icao=LFPG&taf=1&t=14.5&mode=nav
- *
- *   - icao : code OACI du terrain à charger.
- *   - taf  : 1 pour TAF, absent = METAR.
- *   - t    : heure d'arrivée (HPP) en heures décimales.
- *   - mode : 'nav' ou 'local'.
- *
- * Au chargement de l'app, si ces paramètres existent, on les applique
- * AVANT le premier rendu pour éviter un flash.
- *
- * QR CODE
- * -------
- * M6 (audit 23/10, S9 enfin tenu) : encodeur LOCAL vendor/qrcode.min.js
- * (qrcode-generator 1.4.4 de Kazuhiko Arase, MIT) — plus AUCUN envoi du
- * plan de vol à un service tiers (l'URL de partage encode désormais le
- * plan complet), plus aucune dépendance réseau : le QR est un data-URL
- * GIF généré hors ligne. Repli si la lib manque : pas d'image, le lien
- * copiable reste.
- * ================================================================ */
-
 import { state, escapeHtml } from './core.js';
 import { parseWaypointsField } from './flight-planner-ui.js';
-
-/**
- * Construit l'URL de partage à partir de l'état courant.
- * @returns {string} URL complète avec paramètres.
- */
 export function buildPermalink() {
     const url = new URL(window.location.href);
-    url.search = '';  // nettoie les anciens params.
+    url.search = '';
 
     const icao = state.requestedIcao;
     if (icao) {
@@ -56,15 +17,9 @@ export function buildPermalink() {
     const mode = localStorage.getItem('flight-mode');
     if (mode === 'nav') {
         url.searchParams.set('mode', 'nav');
-        // Navigation complète : destination + étapes — le lien rouvre le plan
-        // de vol tel quel (et pas seulement le terrain de départ).
-        // S4 (audit 27/09) : dest ÉGALE au départ = aller-retour — on encode
-        // aussi (le décodeur l'autorise, retour pilote 25/09) ; l'ancienne
-        // garde `dest !== icao` perdait le plan complet à l'encodage.
         const dest = (document.getElementById('route-to-input')?.value || '').trim().toUpperCase();
         if (/^[A-Z][A-Z0-9]{3}$/.test(dest)) {
             url.searchParams.set('dest', dest);
-            // Codes du plan (le champ affiche les noms réels des repères).
             const wps = parseWaypointsField(document.getElementById('fp-waypoints')?.value || '').join(' ');
             if (wps) url.searchParams.set('wp', wps);
         }
@@ -72,12 +27,6 @@ export function buildPermalink() {
 
     return url.toString();
 }
-
-/**
- * Lit les paramètres de l'URL courante.
- * @returns {{icao:string|null, taf:boolean, t:number|null, mode:'local'|'nav'|null,
- *            dest:string|null, wp:string}}
- */
 export function readPermalink() {
     const params = new URLSearchParams(window.location.search);
     return {
@@ -89,52 +38,29 @@ export function readPermalink() {
         wp: (params.get('wp') || '').replace(/[<>"'`=&;]/g, '').trim().toUpperCase(),
     };
 }
-
-/**
- * Indique si l'URL courante contient des paramètres de permalink.
- * @returns {boolean}
- */
 export function hasPermalink() {
     return new URLSearchParams(window.location.search).has('icao');
 }
-
-/**
- * Construit le data-URL (GIF) d'un QR code pour une URL donnée — ENCODEUR
- * LOCAL (vendor/qrcode.min.js, M6 audit 23/10) : rien ne quitte l'appareil,
- * fonctionne hors ligne, et le plan de vol encodé dans le permalien n'est
- * plus envoyé à un service tiers.
- * @param {string} url URL à encoder.
- * @param {number} [size=200] Taille cible en pixels (arrondie au module).
- * @returns {string|null} data-URL de l'image, ou null si la lib manque.
- */
 export function buildQrDataUrl(url, size = 200) {
     try {
         if (typeof qrcode === 'undefined') return null;
-        const qr = qrcode(0, 'M');           // type auto, correction d'erreur M
+        const qr = qrcode(0, 'M');
         qr.addData(String(url));
         qr.make();
         const n = qr.getModuleCount();
-        const cell = Math.max(2, Math.floor(size / (n + 8)));   // +marge 4 modules
+        const cell = Math.max(2, Math.floor(size / (n + 8)));
         return qr.createDataURL(cell, 4);
     } catch {
         return null;
     }
 }
-
-/**
- * Copie un texte dans le presse-papier (avec fallback navigateur).
- * @param {string} text
- * @returns {Promise<boolean>} true si réussi.
- */
 export async function copyToClipboard(text) {
     try {
         if (navigator.clipboard && navigator.clipboard.writeText) {
             await navigator.clipboard.writeText(text);
             return true;
         }
-    } catch { /* fallback */ }
-
-    // Fallback : méthode dépréciée mais robuste.
+    } catch {  }
     try {
         const ta = document.createElement('textarea');
         ta.value = text;
@@ -149,16 +75,10 @@ export async function copyToClipboard(text) {
         return false;
     }
 }
-
-/**
- * Ouvre le modal de partage (URL copiable + QR code).
- */
 export function openShareModal() {
     const isFr = state.lang === 'fr';
     const url = buildPermalink();
-    const qrUrl = buildQrDataUrl(url, 220);   // M6 : data-URL local, plus de tiers
-
-    // Ferme un éventuel modal existant.
+    const qrUrl = buildQrDataUrl(url, 220);
     closeShareModal();
 
     const overlay = document.createElement('div');
@@ -201,14 +121,10 @@ export function openShareModal() {
         </div>
     `;
     document.body.appendChild(overlay);
-
-    // Fermeture au clic sur l'overlay.
     overlay.addEventListener('click', (e) => {
         if (e.target === overlay) closeShareModal();
     });
     overlay.querySelector('#share-close')?.addEventListener('click', closeShareModal);
-
-    // Copie.
     overlay.querySelector('#share-copy-btn')?.addEventListener('click', async () => {
         const ok = await copyToClipboard(url);
         const btn = overlay.querySelector('#share-copy-btn');
@@ -225,17 +141,10 @@ export function openShareModal() {
 
     if (window.lucide) window.lucide.createIcons({ root: overlay });
 }
-
-/**
- * Ferme le modal de partage.
- */
 export function closeShareModal() {
     const existing = document.getElementById('share-overlay');
     if (existing) existing.remove();
 }
-
-// S5 (audit 27/09) : core.escapeHtml (5 caractères) remplace l'implémentation
-// locale — une seule fonction d'échappement dans l'app.
 function escapeAttr(text) {
     return escapeHtml(text);
 }

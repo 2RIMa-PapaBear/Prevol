@@ -1,19 +1,10 @@
-// Widgets données décryptées : Vent / Visi+Plafond / T°+Td+givrage / QNH.
-//
-// Présente en lecture rapide les valeurs clés du METAR (ou de l'heure cible d'un TAF).
-// Dépendances : parseWindLoose (metar.js), parseVisiToMeters/getCeiling/findActiveValueAtHour
-// (core.js), CAT_COLORS (core.js), evaluateIcingRisk/fetchFreezingLevel (freezing-level.js).
-// IMPORTANT : aucun import depuis ui-module.js (évite le cycle d'import).
 
 import { state, I18N, CAT_COLORS, parseVisiToMeters, getCeiling, findActiveValueAtHour, escapeHtml } from './core.js';
-import { parseWindLoose } from './metar.js';   // W11 : décodage source unique
+import { parseWindLoose } from './metar.js';
 import { evaluateIcingRisk, fetchFreezingLevel } from './freezing-level.js';
 import { evaluateCarbIcing } from './carb-icing.js';
 
 function _tr() { return I18N[state.lang]; }
-
-// S5 (audit 27/09) : l'échappement local (2 caractères) est remplacé par
-// core.escapeHtml (5 caractères) — une seule implémentation dans l'app.
 const _escAttr = escapeHtml;
 
 export function showDecryptedWidgets(show) {
@@ -75,8 +66,6 @@ function _renderWindWidget(windStr) {
     let subHtml = '';
     if (w.gust != null && w.gust > 0) subHtml += `<div class="widget-row"><span class="widget-label">${tr.lblWidgetGust}</span><span class="widget-data" style="color:#F97316;">${w.gust} KT</span></div>`;
     if (w.varFrom != null && w.varTo != null) subHtml += `<div class="widget-row"><span class="widget-label">${tr.lblWidgetVariable}</span><span class="widget-data">${w.varFrom}°–${w.varTo}°</span></div>`;
-    // +180° : la flèche montre le flux du vent (queue à l'origine, pointe vers
-    // où il souffle), même convention que la rose des vents (js/engine.js).
     const arrowHtml = (!w.variable && w.dir != null) ? `<span class="widget-arrow" style="transform: rotate(${(w.dir + 180) % 360}deg); color:${speedColor};">${ARROW_SVG}</span>` : '';
     const valueHtml = isCalm ? `<div class="widget-value">${tr.lblWidgetCalm}</div>` : `<div class="widget-value" style="color:${speedColor};">${w.speed ?? '--'}<span class="widget-unit">KT</span></div>`;
     el.innerHTML = `<i data-lucide="wind" class="widget-watermark"></i><div class="widget-title"><i data-lucide="wind" class="widget-title-icon"></i>${tr.lblWidgetWind}</div><div class="widget-body"><div class="widget-row" style="justify-content:space-between;"><div style="display:flex; flex-direction:column;">${valueHtml}<span class="widget-sub">${dirLabel}</span></div>${arrowHtml}</div>${subHtml}</div>`;
@@ -93,13 +82,8 @@ function _renderVisiWidget(visiStr, nuageStr) {
     const ceilUnlimited = ceilHund >= 999;
     if (!visiStr && !nuageStr) { _emptyWidget('widget-visi', 'eye', tr.lblWidgetVisi); return; }
     const visiLabel = visiStr ? (visiM >= 10000 ? '> 10 km' : `${(visiM / 1000).toFixed(1)} km`) : '--';
-    // Seuils SERA.5005 (interprétation contrôlée, fiche n°3) : visi < 1500 m
-    // = sous les minima même en VFR spécial ; < 5 km = sous les minima VMC
-    // d'un espace contrôlé. Visi inconnue : neutre, jamais colorée au pire.
     const visiColor = !visiStr ? 'var(--text-muted)' : (visiM < 1500 ? CAT_COLORS.IMC : (visiM < 5000 ? CAT_COLORS.MARGINAL : CAT_COLORS.VMC));
     const ceilLabel = nuageStr ? (ceilUnlimited ? tr.lblWidgetUnlimited : `${ceilFt} ft`) : '--';
-    // Plafond : < 600 ft = sous les minima VFR spécial ; < 2500 ft = marge
-    // sous couche < 1000 ft (clairance verticale) — interprétation contrôlée.
     const ceilColor = !nuageStr ? 'var(--text-muted)' : (!ceilUnlimited && ceilFt < 600 ? CAT_COLORS.IMC : (!ceilUnlimited && ceilFt < 2500 ? CAT_COLORS.MARGINAL : CAT_COLORS.VMC));
     el.innerHTML = `<i data-lucide="eye" class="widget-watermark"></i><div class="widget-title"><i data-lucide="eye" class="widget-title-icon"></i>${tr.lblWidgetVisi}</div><div class="widget-body"><div class="widget-value" style="color:${visiColor};">${visiLabel}</div><div class="widget-row"><span class="widget-label">${tr.lblWidgetCeiling}</span><span class="widget-data" style="color:${ceilColor};">${ceilLabel}</span></div></div>`;
     if (window.lucide) window.lucide.createIcons({ root: el });
@@ -111,8 +95,6 @@ async function _renderTempWidget(tempStr, nuageStr, icao) {
     if (!el) return;
     const td = _parseTempDew(tempStr);
     if (!td) { _emptyWidget('widget-temp', 'thermometer', tr.lblWidgetTemp); return; }
-    // m2 (audit 23/10) : Td > T (groupe invalide, N7) → rosée/écart INCONNUS,
-    // jamais un écart négatif coloré ambre (l'air ne peut pas être sursaturé).
     if (Number.isFinite(td.temp) && Number.isFinite(td.dew) && td.dew > td.temp) {
         td.dew = null; td.spread = null;
     }
@@ -143,12 +125,8 @@ function _renderIcingPill(risk) {
     }
     const cls = risk.level === 'danger' ? 'icing-danger' : 'icing-caution';
     const msg = risk.message || '';
-    // S5 (audit 27/09) : ${msg} était inséré BRUT dans le innerHTML.
     slot.innerHTML = `<span class="widget-pill ${cls}" title="${_escAttr(msg)}">${escapeHtml(msg)}</span>`;
 }
-
-// Givrage carburateur : abaque T / Td (js/carb-icing.js) + estimation de la
-// T° carburateur (OAT −20 à −35 °C par vaporisation dans le venturi).
 function _renderCarbIcingPill(td) {
     const slot = document.getElementById('widget-carb-slot');
     if (!slot) return;

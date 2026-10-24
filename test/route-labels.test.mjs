@@ -1,6 +1,3 @@
-// Tests des étiquettes de tronçons sur la carte régionale : direction d'écran
-// de la pilule — à DROITE d'un tronçon vertical, AU-DESSUS d'un tronçon
-// horizontal (jamais dessous, jamais à gauche, jamais sur la ligne).
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { _tooltipDirForTrack } from '../js/route-weather.js';

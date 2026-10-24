@@ -1,7 +1,3 @@
-// QA MINIMA VFR (chantier ④) : section présente dans le planificateur,
-// lignes départ/arrivée, dégradation gracieuse sans météo (stubs), zéro
-// erreur JS. Les cellules de zones sont servies localement (data/) : la
-// détection contrôlé/non contrôlé est RÉELLE.
 import puppeteer from 'puppeteer-core';
 import http from 'node:http';
 import fs from 'node:fs';
@@ -23,10 +19,6 @@ await page.setViewport({ width: 1280, height: 900 });
 const pageErrors = [];
 page.on('pageerror', e => pageErrors.push(String(e).slice(0, 160)));
 await page.setRequestInterception(true);
-// Régression 17/09 : le METAR stubbé est un VRAI format français AUTO
-// (visi 9999NDZ, nuages à suffixe, « = » final) — les verdicts doivent se
-// CALCULER, pas afficher « météo indisponible ». Le TAF reste vide → repli
-// METAR partout.
 const METAR_FR = 'LFRV 171520Z AUTO 33008KT 9999NDZ SCT043 BKN049SC 17/08 Q1019=';
 page.on('request', req => {
     const u = req.url();
@@ -42,8 +34,6 @@ const ko = m => { failures++; console.log('KO  ' + m); };
 const wait = ms => new Promise(r => setTimeout(r, ms));
 
 await page.goto('http://127.0.0.1:8666/index.html?icao=LFRV&mode=nav&dest=LFRN', { waitUntil: 'domcontentloaded', timeout: 30000 });
-// La section arrive avec le rendu du plan ; les LIGNES arrivent après la
-// collecte async (météo stubée → les fetchs de repli brûlent ~15 s).
 await page.waitForFunction(() => /Minima VFR/.test(document.body.textContent || ''), { timeout: 30000 });
 await page.waitForFunction(() => /Départ/.test(document.getElementById('fp-minima-block')?.textContent || ''), { timeout: 40000 }).catch(() => {});
 await wait(500);

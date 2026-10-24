@@ -1,6 +1,3 @@
-// QA thème clair/sombre + ordre des boutons d'en-tête + spinner de
-// chargement des pastilles voisines.
-// Usage : node test/qa-theme.mjs
 import puppeteer from 'puppeteer-core';
 import http from 'node:http';
 import fs from 'node:fs';
@@ -17,9 +14,6 @@ const server = http.createServer((req, res) => {
     });
 });
 await new Promise(r => server.listen(8659, r));
-
-// Binaire Edge par numéro de version (le msedge.exe racine peut être en
-// cours de permutation lors des auto-updates).
 const edgeDir = 'C:/Program Files/BraveSoftware/Brave-Browser/Application';
 const ver = fs.readdirSync(edgeDir).filter(d => /^\d+\./.test(d)).sort().pop();
 const browser = await puppeteer.launch({
@@ -34,7 +28,7 @@ const ko = m => { failures++; console.log('KO  ' + m); };
 
 const page = await browser.newPage();
 await page.setViewport({ width: 1280, height: 900 });
-let slowRelay = false;   // ralentit les stubs pour observer le spinner
+let slowRelay = false;
 await page.setRequestInterception(true);
 page.on('request', req => {
     const u = req.url();
@@ -49,8 +43,6 @@ page.on('request', req => {
 await page.goto('http://127.0.0.1:8659/index.html?icao=LFRV&mode=nav', { waitUntil: 'domcontentloaded', timeout: 30000 });
 await page.waitForFunction(() => document.querySelector('#tafCanvas'), { timeout: 30000 });
 await new Promise(r => setTimeout(r, 3500));
-
-// ---- 1. Ordre des boutons d'en-tête ----
 const order = await page.evaluate(() =>
     [...document.querySelectorAll('.header-controls > *')]
         .map(el => el.id || el.querySelector('button')?.id || el.className.split(' ')[0]));
@@ -58,8 +50,6 @@ const want = ['btn-lang-toggle', 'flight-mode-toggle', 'btn-cockpit-mode', 'btn-
 JSON.stringify(order) === JSON.stringify(want)
     ? ok('ordre des boutons : ' + order.join(' · '))
     : ko(`ordre obtenu : ${JSON.stringify(order)}`);
-
-// ---- 2. Bascule thème ----
 const t0 = await page.evaluate(() => ({
     light: document.documentElement.classList.contains('theme-light'),
     lbl: document.querySelector('#btn-theme .theme-lbl')?.textContent,
@@ -79,8 +69,6 @@ const t1 = await page.evaluate(() => ({
 t1.light && t1.lbl === 'Sombre' && t1.bgVar === '#E2E8F0' && t1.stored === 'light'
     ? ok(`thème clair actif (bg ${t1.bgVar}), bouton « ${t1.lbl} », persisté`)
     : ko(`bascule : ${JSON.stringify(t1)}`);
-
-// Canvas principal : le pixel (5,5) doit être clair (fond blanc).
 const px = await page.evaluate(() => {
     const c = document.getElementById('tafCanvas');
     const ctx = c.getContext('2d');
@@ -88,8 +76,6 @@ const px = await page.evaluate(() => {
     return [d[0], d[1], d[2]];
 });
 (px[0] > 200 && px[1] > 200 && px[2] > 200) ? ok(`canvas METAR/TAF fond clair rgb(${px.join(',')})`) : ko(`canvas sombre rgb(${px.join(',')})`);
-
-// ---- 3. Persistance après rechargement ----
 await page.reload({ waitUntil: 'domcontentloaded' });
 await new Promise(r => setTimeout(r, 2500));
 const t2 = await page.evaluate(() => ({
@@ -97,22 +83,17 @@ const t2 = await page.evaluate(() => ({
     lbl: document.querySelector('#btn-theme .theme-lbl')?.textContent,
 }));
 t2.light ? ok('thème clair restauré après rechargement') : ko('thème non restauré');
-
-// Retour au sombre (état neutre pour la suite).
 await page.evaluate(() => document.getElementById('btn-theme').click());
 await new Promise(r => setTimeout(r, 400));
-
-// ---- 4. Spinner de chargement des pastilles ----
 await page.evaluate(() => document.getElementById('regional-map-panel')?.classList.add('open'));
 await page.waitForFunction(() => document.querySelector('#regional-map .leaflet-pane'), { timeout: 60000 });
 slowRelay = true;
 await page.evaluate(() => { window.__probe = null; location.hash = ''; });
-// Re-déclenche un chargement de voisins : changement de vue (dézoom léger).
 await page.evaluate(() => document.getElementById('regional-map').scrollIntoView({ block: 'center' }));
 const mid = await page.evaluate(() => { const r = document.getElementById('regional-map').getBoundingClientRect(); return { x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2) }; });
 await page.mouse.move(mid.x, mid.y);
 await page.mouse.wheel({ deltaX: 0, deltaY: 400 });
-await new Promise(r => setTimeout(r, 900));   // debounce 600 ms + fetch lent
+await new Promise(r => setTimeout(r, 900));
 const spinner = await page.evaluate(() => {
     const el = document.getElementById('neighbors-loading');
     return el && el.style.display !== 'none';

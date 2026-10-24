@@ -1,7 +1,3 @@
-// Tests des étiquettes aérodromes « carte OACI » (js/regional-map.js) :
-// bloc code OACI / nom / altitude ft + fréquence Tour-AFIS-A/A, hiérarchie
-// de la légende SCAN-OACI (TWR > AFIS > A/A — rien si aucune fréquence).
-// _setSources alimente freq-sia en direct (aucun fetch, processus de test).
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { _oaciLabelHtml } from '../js/regional-map.js';
@@ -44,8 +40,6 @@ describe('Étiquettes OACI (légende SCAN-OACI 1/500 000)', () => {
     });
 
     test('AFIS avant A/A quand les deux existent (XML SIA)', () => {
-        // LFQX : AFIS et A/A portent la même valeur ici — on vérifie la
-        // PRÉSENCE de la fréquence AFIS retenue (122.605).
         const html = _oaciLabelHtml('LFQX', 'Moissy', { elevation: 260 });
         assert.ok(html.includes('<div class="oaci-data">260 122.605</div>'));
     });
@@ -58,7 +52,7 @@ describe('Étiquettes OACI (légende SCAN-OACI 1/500 000)', () => {
     test('terrain sans fréquence : altitude seule (LFAM Berck)', () => {
         const html = _oaciLabelHtml('LFAM', 'Berck Sur Mer', { elevation: 32 });
         assert.ok(html.includes('<div class="oaci-data">32</div>'));
-        assert.ok(!html.includes('123.500'));   // règle générale, jamais imprimée
+        assert.ok(!html.includes('123.500'));
     });
 
     test('sans altitude : fréquence seule ; rien du tout : ligne data absente', () => {
@@ -72,7 +66,7 @@ describe('Étiquettes OACI (légende SCAN-OACI 1/500 000)', () => {
         const html = _oaciLabelHtml('LFRH', 'Lorient Lann Bihoué', { elevation: 159 },
             { icon: 'militaire-piste-dur', statut: 'MIL (saisie pilote)' });
         assert.ok(html.includes('class="oaci-in oaci-mil"'));
-        assert.ok(html.includes('<div class="oaci-code">LFRH</div>'));   // contenu inchangé
+        assert.ok(html.includes('<div class="oaci-code">LFRH</div>'));
     });
 
     test('terrain MILITAIRE en bande : oaci-mil aussi (revêtement herbe)', () => {
@@ -86,7 +80,7 @@ describe('Étiquettes OACI (légende SCAN-OACI 1/500 000)', () => {
             { icon: 'civil-piste-dur', statut: 'CAP' }).includes('oaci-mil'));
         assert.ok(!_oaciLabelHtml('LFRZ', 'Quimper', { elevation: 293 },
             { icon: 'mixte-piste-dur', statut: 'MIX' }).includes('oaci-mil'));
-        assert.ok(!_oaciLabelHtml('LFZZ', 'Nulle Part', {}).includes('oaci-mil'));   // sans symbole
+        assert.ok(!_oaciLabelHtml('LFZZ', 'Nulle Part', {}).includes('oaci-mil'));
     });
 
     test('nom échappé (anti-XSS)', () => {

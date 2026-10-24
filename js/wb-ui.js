@@ -1,20 +1,3 @@
-/* ================================================================
- * WB UI — Widget dashboard « Centrage »
- * ================================================================
- *
- * Panneau repliable sous « Performance décollage », relié à l'avion
- * actif de la flotte. Affiche le centrogramme (enveloppe + points
- * décollage / arrivée / ZFW), permet de saisir le chargement du jour
- * (postes de l'avion, carburant embarqué — pré-rempli du plan de nav,
- * modifiable) et donne le verdict dedans/dehors enveloppe + marge MTOW.
- * L'essence consommée n'apparaît qu'en mode NAVIGATION : lecture seule,
- * issue du plan de vol (trajet à destination). En vol local elle n'a
- * pas lieu d'être (point Arrivée confondu avec le Décollage).
- *
- * La configuration (enveloppe, postes, masse à vide, unités) se gère
- * dans la fenêtre Flotte : ce widget ne fait que consommer/afficher.
- * ================================================================ */
-
 import { state, escapeHtml } from './core.js';
 import { makeCollapsible } from './collapsible.js';
 import { getFlightMode } from './flight-mode.js';
@@ -26,14 +9,7 @@ import {
 } from './wb-core.js';
 
 let _chartDispose = null;
-// Pop-up « carburant insuffisant » déjà affiché pour l'épisode courant
-// (reset dès que l'embarqué atteint le requis, re-alerte ensuite si rechute).
 let _fuelWarnActive = false;
-
-/** Carburant requis. En navigation : plan actif {totalL, tripFuelL, reserveL}.
- *  En vol local (A4) : devis partagé computeLocalFuelDevis (flight-planner.js)
- *  — durée + roulage + réserve finale légale 30 min / 15 ULM (+perso) +
- *  INUTILISABLE du manuel de vol — null sans durée. */
 function _requiredFuel() {
     if (getFlightMode() === 'nav') {
         const f = state._lastNavPlan?.plan?.fuel;
@@ -41,27 +17,11 @@ function _requiredFuel() {
     }
     const min = parseInt(document.getElementById('wb-local-min')?.value, 10);
     if (!Number.isFinite(min) || min <= 0) return null;
-    // Fiche 26 : le devis local n'est PLUS recodé ici — la même fonction
-    // alimente la tuile Carburant du dossier et le log PDF local, pour que
-    // l'inutilisable ne puisse plus manquer quelque part.
-    // Nuit auto (B1, audit 23/10) : départ ou fin en nuit aéro → 45 min.
     return computeLocalFuelDevis(min, getActiveAircraft(), localFlightIsNight(state.requestedIcao, min));
 }
-
-/** Masse affichée (unité de l'avion) → chaîne arrondie. */
 const _m = (kg, u) => Math.round(massFromKg(kg, u));
-/** Bras mm → chaîne dans l'unité de l'avion (décimales selon l'unité). */
 const _a = (mm, u) => String(+(armFromMm(mm, u).toFixed(armDecimals(u))));
-
-/** Parse une saisie (accepte la virgule décimale). */
 const _num = (v) => parseFloat(String(v ?? '').replace(',', '.'));
-
-/**
- * Affiche/masque le widget centrage pour l'avion actif.
- * @param {string|null} icao Code OACI courant (null = masquer, comme
- *   les autres widgets du dashboard : le centrage se consulte en
- *   préparation de vol, une fois un terrain sélectionné).
- */
 export function refreshWbWidget(icao = state.requestedIcao) {
     const container = document.getElementById('wb-widget');
     if (!container) return;
@@ -78,9 +38,6 @@ export function refreshWbWidget(icao = state.requestedIcao) {
 
     const isFr = state.lang === 'fr';
     const body = makeCollapsible(container, isFr ? 'Centrage' : 'Weight & balance', 'scale');
-
-    // Bouton « Flotte » dans le header repliable (même pattern que le
-    // widget Performance décollage) : accès direct à la configuration.
     const header = container.querySelector('.collapsible-header');
     if (header && !header.querySelector('#wb-fleet-btn')) {
         const lblManage = isFr ? 'Gérer la flotte' : 'Manage fleet';
@@ -91,8 +48,6 @@ export function refreshWbWidget(icao = state.requestedIcao) {
         fleetBtn.style.cssText = 'background:none; border:1px solid var(--border-color); color:var(--text-muted); border-radius:6px; padding:3px 8px; font-size:11px; cursor:pointer; display:flex; align-items:center; gap:4px; margin-left:auto; margin-right:8px;';
         fleetBtn.innerHTML = `<i data-lucide="plane" style="width:13px;height:13px;"></i> ${isFr ? 'Flotte' : 'Fleet'}`;
         fleetBtn.addEventListener('click', (e) => e.stopPropagation());
-        // Fenêtre Flotte chargée à la demande (audit 26/09 : 48 Ko de JS
-        // hors boot ; même motif que flight-file.js).
         fleetBtn.addEventListener('click', () => {
             import('./fleet-ui.js').then(({ openFleetManager }) => openFleetManager(() => { refreshWbWidget(icao); }));
         });
@@ -103,41 +58,24 @@ export function refreshWbWidget(icao = state.requestedIcao) {
     _render(body, ac, isFr);
     container.style.display = 'block';
 }
-
-/** Construit le widget une fois, puis recalcule à chaque saisie. */
 function _render(body, ac, isFr) {
     const wb = ac.wb;
     const u = wb.units;
     const plan = state._lastNavPlan?.plan;
     const loads = resolveLoads(ac.id, plan);
-    // L'essence consommée n'existe qu'en navigation (lecture seule, plan
-    // de vol) : en vol local le point Arrivée est confondu avec le Décollage.
     const isNav = getFlightMode() === 'nav';
-
-    // Postes sans bras (saisie incomplète côté flotte) : ignorés ici.
     const usable = (s) => s.armMm != null && isFinite(s.armMm);
     const stations = wb.stations.filter(s => !s.fuel && usable(s));
     const fuelSt = wb.stations.find(s => s.fuel && usable(s));
-
-    // Grille « chargement du jour » : 4 cellules MAX par ligne ; le carburant
-    // complète la ligne des postes dès qu'une colonne est libre (retour
-    // pilote 19/09), sinon il ouvre la ligne suivante avec la durée (vol
-    // local) et les postes restants.
     const stCell = (s) => `
         <label class="wb-load">
             <span class="wb-load-lab"><span class="lab">${escapeHtml(s.name)}</span>${s.maxKg ? ` <span class="val">Max ${_m(s.maxKg, u.mass)}</span>` : ''}</span>
             <input type="number" step="any" min="0" name="wb-load" aria-label="Masse embarquée au poste" class="wb-load-in" data-key="st:${escapeHtml(s.name)}" data-max="${s.maxKg || ''}" value="${loads.masses[s.name] ?? ''}" placeholder="0">
             <input type="range" name="wb-load-range" aria-label="Réglage de la masse" class="wb-load-range" data-key="st:${escapeHtml(s.name)}" min="0" max="${s.maxKg ? Math.max(1, Math.round(massFromKg(s.maxKg, u.mass))) : 150}" step="1" value="${Math.round(massFromKg(loads.masses[s.name] || 0, u.mass))}">
         </label>`;
-    // Plafond d'emport : carburant UTILISABLE du manuel de vol = capacité
-    // du poste carburant du centrage − inutilisable (ex. WT9 : 119 − 6 =
-    // 113 L). Sans bloc centrage, pas de plafond.
     const unusableL = (ac.unusableFuelL > 0) ? ac.unusableFuelL : 0;
     const usableL = usableFuelOf(ac);
     const fuelMaxL = usableL;
-    // Infobulle réduite à l'essentiel (retour pilote 05/10 : « trop d'info,
-    // le reste n'est pas utile ») — le plafond se lit dans le « Max » du
-    // libellé et le blocage au-delà se voit au flash ambre.
     const fuelCell = fuelSt ? `
         <label class="wb-load wb-load-fuel" title="${isFr
             ? 'Quantité embarquée au décollage.'
@@ -146,20 +84,9 @@ function _render(body, ac, isFr) {
             <input type="number" step="any" min="0"${fuelMaxL ? ` max="${fuelMaxL}"` : ''} id="wb-fuel-l" data-key="fuel" data-max="${fuelMaxL || ''}" value="${loads.fuelL || ''}" placeholder="0">
             <input type="range" name="wb-load-range" aria-label="Réglage de la masse" class="wb-load-range" data-key="fuel" min="0" max="${fuelMaxL ? Math.max(1, Math.round(fuelMaxL)) : 200}" step="1" value="${Math.round(loads.fuelL || 0)}">
         </label>` : '';
-    // Essence consommée (navigation) : la CELLULE visible « Consommée
-    // (L) » est retirée (retour pilote 03/10 — le devis du plan repris
-    // ci-dessous affiche le trajet, l'info était dupliquée) ; le champ
-    // caché subsiste : _recalc le relit pour le point Arrivée et le
-    // graphe (embarqué − consommée).
     const burnHidden = (fuelSt && isNav)
         ? `<input type="hidden" id="wb-burn-l" data-key="burn" value="${loads.burnL || ''}">`
         : '';
-    // Vol local : devis carburant par DURÉE ESTIMÉE (A4) — durée + ROZ 30 min
-    // (majorée de la réserve perso de l'avion) ; le requis s'affiche et le
-    // champ « Carburant embarqué » passe en rouge s'il est insuffisant.
-    // La durée et son devis partagent un même cadre (retour pilote 19/09) :
-    // l'input est la tête du cadre, le devis se dessine dessous dans
-    // #wb-local-devis (rempli par _recalc, inchangé).
     let savedMin = '';
     try { savedMin = String(parseInt(localStorage.getItem('wb-local-min'), 10) || ''); } catch {   }
     const durationGroup = (fuelSt && !isNav) ? `
@@ -177,18 +104,12 @@ function _render(body, ac, isFr) {
             </div>
             <div class="wb-fuel-grid" id="wb-local-devis"></div>
         </div>` : '';
-    // Devis carburant du PLAN en navigation (retour pilote 03/10 : « cette
-    // ligne doit être reprise dans centrage, mise en forme identique au
-    // mode local ») — même cadre une-ligne que le devis local, sans la
-    // tête « durée » (elle vient du plan de vol). Rempli par _recalc.
     const devisNav = (fuelSt && isNav) ? `
         <div class="wb-duration-group" title="${isFr ? 'Carburant requis du plan de vol : trajet + dégagement éventuel + roulage et intégration + réserve finale + inutilisable du manuel de vol (fenêtre Flotte).' : 'Required fuel from the flight plan: trip + alternate if any + taxi and integration + final reserve + unusable fuel from the POH (Fleet window).'}">
             <div class="wb-fuel-grid" id="wb-local-devis"></div>
         </div>` : '';
     const line1 = stations.slice(0, 4);
     const rest = stations.slice(4);
-    // Carburant en bout de la ligne des postes s'il reste une colonne ;
-    // ligne pleine (4 postes) → il ouvre la ligne suivante comme avant.
     const fuelUp = !!fuelCell && line1.length >= 1 && line1.length <= 3;
 
     body.innerHTML = `
@@ -224,16 +145,11 @@ function _render(body, ac, isFr) {
     body.querySelectorAll('.wb-load-in, #wb-fuel-l').forEach(input => {
         input.addEventListener('input', () => _recalc(body, ac, isFr));
     });
-    // Durée estimée du vol local (A4) : mémorisée, et le requis suit.
     const durEl = body.querySelector('#wb-local-min');
     durEl?.addEventListener('input', () => {
         try { localStorage.setItem('wb-local-min', String(durEl.value || '')); } catch {   }
         _recalc(body, ac, isFr);
     });
-    // Boutons ±5 min : à viser au doigt en vol plutôt qu'un clavier. Pas de
-    // 5 arrondi et clampé 0-600 ; la valeur posée en programme n'émet PAS
-    // d'événement input — on le relaie (même motif que les sliders), sinon
-    // localStorage, devis et tuile Carburant du dossier ne suivraient pas.
     body.querySelectorAll('.wb-step-btn').forEach(btn => {
         btn.addEventListener('click', () => {
             if (!durEl) return;
@@ -243,11 +159,6 @@ function _render(body, ac, isFr) {
             durEl.dispatchEvent(new Event('input', { bubbles: true }));
         });
     });
-    // « Min » colle au chiffre : le champ reste un number natif (tests QA,
-    // tuile Carburant du dossier), donc l'unité est un span positionné d'après
-    // la largeur RÉELLE du texte, mesurée par un miroir invisible de même
-    // police. Re-placé à chaque input (les boutons relaient l'événement) et
-    // quand la police DM Mono finit de charger.
     const unitEl = body.querySelector('.wb-duration-field .wb-unit');
     if (unitEl && durEl) {
         const mirror = document.createElement('span');
@@ -260,16 +171,8 @@ function _render(body, ac, isFr) {
         durEl.addEventListener('input', placeUnit);
         placeUnit();
         if (document.fonts?.ready) document.fonts.ready.then(placeUnit).catch(() => { });
-        // Widget replié au rendu → champ mesuré 0 px et « Min » figé au centre,
-        // superposé au chiffre à l'expansion (retour pilote 20/09). Le
-        // ResizeObserver repositionne dès que la taille du champ change
-        // (dépliage, bascule responsive) — 0 → 622 px compris.
         if (window.ResizeObserver) new ResizeObserver(placeUnit).observe(durEl);
     }
-    // Sliders : pilotent le champ numérique associé (même data-key). La
-    // valeur posée par programme n'émet PAS d'événement input — on le
-    // relaie, sinon la tuile Carburant du dossier ne suit pas le curseur
-    // (retour pilote 18/09).
     body.querySelectorAll('input[type="range"].wb-load-range').forEach(rng => {
         rng.addEventListener('input', () => {
             const num = body.querySelector(`input[type="number"][data-key="${CSS.escape(rng.dataset.key)}"]`);
@@ -282,10 +185,6 @@ function _render(body, ac, isFr) {
     });
 
     _recalc(body, ac, isFr);
-
-    // Pop-up de sécurité (une seule fois par épisode) : carburant embarqué
-    // insuffisant vs total requis du plan de vol. Le champ reste rouge
-    // (géré dans _recalc) jusqu'à ce que la quantité soit suffisante.
     const req = _requiredFuel();
     if (req) {
         const fl2 = _num(body.querySelector('#wb-fuel-l')?.value);
@@ -294,8 +193,6 @@ function _render(body, ac, isFr) {
             _fuelWarnActive = true;
             const plan = state._lastNavPlan?.plan;
             const route = (plan?.from?.icao && plan?.to?.icao) ? ` (${plan.from.icao} → ${plan.to.icao})` : '';
-            // Détail du requis : vol estimé (local) / trajet + dégagement
-            // éventuel (navigation), puis réserve.
             const partsFr = [req.local ? `vol estimé ${req.tripFuelL} L (${req.tripMin} min)` : `trajet ${req.tripFuelL} L`];
             const partsEn = [req.local ? `estimated flight ${req.tripFuelL} L (${req.tripMin} min)` : `trip ${req.tripFuelL} L`];
             if (req.diversionL) {
@@ -318,42 +215,28 @@ function _render(body, ac, isFr) {
         }
     }
 }
-
-/** Flash ambre d'une saisie carburant rabattue au plafond capacité. */
 function _flashClamped(input) {
     input.classList.remove('wb-fuel-clamped');
-    void input.offsetWidth;   // relance l'animation si déjà jouée
+    void input.offsetWidth;
     input.classList.add('wb-fuel-clamped');
     setTimeout(() => input.classList.remove('wb-fuel-clamped'), 900);
 }
-
-/** Relit les saisies, recalcule, rafraîchit graphe + résultats + verdict. */
 function _recalc(body, ac, isFr) {
     const wb = ac.wb;
     const u = wb.units;
-    // Vol local : pas de point/ligne Arrivée (confondu avec le Décollage).
     const isNav = getFlightMode() === 'nav';
-
-    // Saisies → chargement interne (kg / litres). data-key : "st:Nom" pour
-    // les postes, "fuel"/"burn" pour le carburant.
     const loads = { masses: {}, fuelL: 0, burnL: 0 };
     body.querySelectorAll('.wb-load-in').forEach(inp => {
         const name = (inp.dataset.key || '').startsWith('st:') ? inp.dataset.key.slice(3) : null;
         if (!name) return;
         const v = _num(inp.value);
         if (isFinite(v) && v > 0) loads.masses[name] = massToKg(v, u.mass);
-        // Pastille ambre si le max du poste est dépassé.
         const max = _num(inp.dataset.max);
         const over = max > 0 && isFinite(v) && v > massFromKg(max, u.mass) + 1e-9;
         inp.classList.toggle('wb-over', over);
     });
     const fuelIn = body.querySelector('#wb-fuel-l');
     const bl = _num(body.querySelector('#wb-burn-l')?.value);
-    // Blocage à la capacité de la fiche avion (retour pilote 03/10) :
-    // impossible d'embarquer plus que le plafond utilisable des réservoirs.
-    // Toute valeur au-delà — frappe, curseur, prédéfini du plan de vol,
-    // état sauvegardé d'une fiche précédente — est rabattue au max et le
-    // champ clignote ambre une fois pour montrer le rabattement.
     let fl = _num(fuelIn?.value);
     if (fuelIn) {
         const maxL = _num(fuelIn.dataset.max);
@@ -365,26 +248,17 @@ function _recalc(body, ac, isFr) {
     }
     loads.fuelL = (isFinite(fl) && fl > 0) ? fl : 0;
     loads.burnL = (isFinite(bl) && bl > 0) ? bl : 0;
-    // Carburant : pastille ambre si la capacité (max du poste, en litres) est dépassée.
     if (fuelIn) {
         const maxL = _num(fuelIn.dataset.max);
         fuelIn.classList.toggle('wb-over', maxL > 0 && isFinite(fl) && fl > maxL + 1e-9);
-        // Sécurité (navigation) : rouge tant que l'embarqué est inférieur au
-        // total requis du plan de vol (trajet + réserve).
         const req = _requiredFuel();
         const under = !!req && loads.fuelL + 0.05 < req.totalL;
         fuelIn.classList.toggle('wb-under', under);
         if (!under) _fuelWarnActive = false;
-        // Vol local (18/09) : DEVIS détaillé sous la durée — durée + roulage
-        // 10 min + réserve finale légale 30 min / 15 ULM (+perso) +
-        // inutilisable du manuel de vol (19/09), comme les olives du devis
-        // de navigation.
         const devisEl = body.querySelector('#wb-local-devis');
         if (devisEl) {
             const cell = (lab, val, strong) =>
                 `<div class="wb-fuel-cell${strong ? ' wb-fuel-total' : ''}"><span>${lab}</span><b>${val}</b></div>`;
-            // « Inutilisable » raccourci en « Inut. » (retour pilote 03/10 :
-            // gagner de la place) — le mot complet reste en infobulle.
             const inutTitle = isFr
                 ? 'Carburant inutilisable du manuel de vol — jamais consommable, mais embarqué dans le réservoir.'
                 : 'Unusable fuel from the POH — never burnable, but on board in the tank.';
@@ -399,11 +273,6 @@ function _recalc(body, ac, isFr) {
                     + (req.unusableL > 0 ? cell(inutLab, `${req.unusableL}L`) : '')
                     + cell(isFr ? 'Total min. requis' : 'Total min. req.', `${req.totalL}L`, true);
             } else if (req) {
-                // Navigation (retour pilote 03/10) : le devis du plan de vol,
-                // même mise en forme une-ligne que le devis local — libellés
-                // repris tels quels de la ligne « Carburant » du planificateur.
-                // Six cellules (dégagement présent) : libellés RACCOURCIS pour
-                // tenir sur la ligne (le détail complet reste en infobulle).
                 const n = (req.diversion?.fuelL ? 1 : 0) + (req.unusableL > 0 ? 1 : 0) + 4;
                 const court = n >= 6;
                 const cellT = (lab, val, title, strong) =>
@@ -440,15 +309,9 @@ function _recalc(body, ac, isFr) {
     writeWbLoads(ac.id, loads);
 
     const calc = computeWb(wb, loads);
-
-    // Graphe (remonté à chaque saisie : léger) — en vol local le point
-    // Arrivée n'est pas tracé (superposé au Décollage).
     if (_chartDispose) { _chartDispose(); _chartDispose = null; }
     const host = body.querySelector('.wb-chart-host');
     if (host) _chartDispose = mountWbChart(host, wb, calc, isFr, isNav ? {} : { hideArrival: true });
-
-    // Résultats : Décollage (vert) / Arrivée (orange) / ZFW (rouge) — masse
-    // et CG seuls (le bandeau verdict ci-dessous porte marges et alertes).
     const burnL = Math.round(calc.burnKg / (wb.fuelDensity || 0.72));
     const mkLine = (label, p) => {
         const cgTxt = p.cgMm == null ? '—' : `${_a(p.cgMm, u.arm)} ${u.arm}`;
@@ -460,8 +323,6 @@ function _recalc(body, ac, isFr) {
         ? (isFr ? `Arrivée (−${burnL} L) :` : `Landing (−${burnL} L):`)
         : (isFr ? 'Arrivée :' : 'Landing:'), calc.arrival));
     set('#wb-res-zf', mkLine(isFr ? 'ZFW (zéro carburant) :' : 'ZFW (zero fuel):', calc.zfw));
-
-    // Bandeau verdict.
     const vEl = body.querySelector('#wb-verdict');
     if (!vEl) return;
     if (calc.level === 'ok') {
@@ -484,8 +345,6 @@ function _recalc(body, ac, isFr) {
         vEl.className = 'wb-verdict danger';
         vEl.innerHTML = `${isFr ? 'HORS LIMITES' : 'OUT OF LIMITS'} — ${reasons.join(' · ')}`;
     }
-
-    // Resynchronise les sliders sur les valeurs saisies.
     body.querySelectorAll('input[type="range"].wb-load-range').forEach(rng => {
         const num = body.querySelector(`input[type="number"][data-key="${CSS.escape(rng.dataset.key)}"]`);
         if (!num) return;

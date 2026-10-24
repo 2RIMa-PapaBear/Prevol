@@ -1,28 +1,9 @@
-/* ================================================================
- * NOTAM — Dossier NOTAM officiel SOFIA-Briefing pour le plan de vol
- * ================================================================
- * (Test local 10/09 — feu vert pilote pour l'expérimentation, aucune
- * diffusion sans sa décision.)
- *
- * SOURCE : l'API interne de SOFIA-Briefing (portail NOTAM officiel du
- * SIA), via le relais Cloudflare en POST /notam (le Worker joue la
- * session et l'opération postNarrowRoutePibRequest — contrat complet
- * en mémoire projet : notam-sofia-api). Le PIB JSON renvoyé contient
- * les NOTAM triés par terrain (départ / dégagements / survolés) et par
- * famille officielle, avec ligne Q décodée, validités et item E.
- *
- * RENDU : panneau repliable monté sous le planificateur (mode
- * Navigation) — résumé du plan + bouton « Rechercher » (NOTAM frais à
- * chaque demande, jamais cachés).
- * ================================================================ */
 import { config } from './config.js';
 import { getAirportByICAO, getAirportsInBbox } from './ui-module.js';
 import { state, memoGet, escapeHtml } from './core.js';
 import { makeCollapsible } from './collapsible.js';
 
 const isFr = () => state.lang === 'fr';
-
-// Familles officielles SOFIA → libellés pilotes (FR/EN).
 const CATS = () => (isFr() ? {
     aerodromes_services: 'Aérodrome & services',
     aire_mouvement: 'Aires de mouvement',
@@ -50,8 +31,6 @@ const CATS = () => (isFr() ? {
     obstacles: 'Obstacles',
     autres_info: 'Other information',
 });
-
-// Catégories spécifiques au groupe FIR (jeu officiel SOFIA, cf firNotams.js).
 const CATS_FIR = () => (isFr() ? {
     organisation_espace_procedures: 'Organisation de l’espace & procédures',
     services_circulation_aerienne_VOLMET: 'Services circulation aérienne / VOLMET',
@@ -71,8 +50,6 @@ const CATS_FIR = () => (isFr() ? {
     obstacles: 'Obstacles',
     autres_info: 'Other information',
 });
-
-// Groupes RÉELS du PIB (retour pilote 10/09 : il manquait Arrivée et FIR).
 const GROUPS = () => (isFr() ? {
     ADDep: 'Départ', ADDes: 'Arrivée', ADDeg: 'Dégagements', ADSur: 'Survollés',
     FIR: 'En route (FIR)', Other: 'Autres zones',
@@ -80,20 +57,14 @@ const GROUPS = () => (isFr() ? {
     ADDep: 'Departure', ADDes: 'Destination', ADDeg: 'Alternates', ADSur: 'En route',
     FIR: 'En route (FIR)', Other: 'Other areas',
 });
-
-/** NOTAM VFR ? (garde client : SOFIA filtre déjà via traffic=V). */
 export function isVfrNotam(n) {
     const t = String(n?.qLine?.traffic || '').toUpperCase();
     return !t || t.includes('V');
 }
-
-/** Titre court d'un NOTAM : « P 3953/25 · OBST ». */
 export function notamTitle(n) {
     const q = n.qLine?.code23 || '';
     return `${n.series || ''} ${n.number || ''}/${String(n.year || '').slice(-2)}${q ? ' · ' + q : ''}`.trim();
 }
-
-/** Validité lisible : « 25 11 2025 14:01 → 25 09 2026 19:00 (0600-1900) ». */
 export function notamPeriod(n) {
     const fmt = (iso) => {
         if (!iso) return '';
@@ -107,13 +78,9 @@ export function notamPeriod(n) {
     if (n.itemD && n.itemD.trim()) s += ` (${n.itemD.trim()})`;
     return s;
 }
-
-/** Corps lisible : traduction FR si dispo, sinon l'original. */
 export function notamBody(n) {
     return (n.multiLanguage && n.multiLanguage.itemE) || n.itemE || '';
 }
-
-/** Aplatit une catégorie FIR (imbriquée : terrains impactés → purpose → notam). */
 export function flattenFirList(list) {
     const out = [];
     for (const entry of list || []) {
@@ -125,19 +92,9 @@ export function flattenFirList(list) {
     }
     return out;
 }
-
-/** Codes des repères libres (clic droit carte, points VFR) : des points
- *  UTILES AU PLAN mais inconnus de SOFIA — les envoyer au PIB fait
- *  répondre HTTP 400. Identifiés par leur drapeau freeWp au memo (le code
- *  d'un repère est son NOM depuis le 19/09 — plus de regex ZZxx : un slug
- *  peut ressembler à un OACI, seul le drapeau est fiable). */
 export function _isFreeWp(code) {
     return memoGet(String(code || '').toUpperCase())?.freeWp === true;
 }
-
-/** Nature lisible d'un repère libre exclu : VOR / NDB / point VFR quand le
- *  repère vient de la couche radiophares (fréquence typée conservée au
- *  memo), repère libre sinon (posé au clic droit). Retourne FR et EN. */
 export function _freeWpNature(code) {
     const f = memoGet(code)?.frequencies?.[0]?.type;
     if (f === 'VOR') return { fr: 'VOR', en: 'VOR' };
@@ -145,9 +102,6 @@ export function _freeWpNature(code) {
     if (f === 'VRP') return { fr: 'point VFR', en: 'VFR point' };
     return null;
 }
-
-/** Libellé groupé des exclusions pour le résumé : « dont 1 VOR, 2 points
- *  VFR » (retourne null si rien à détailler). */
 export function _excludedBreakdown(codes, t) {
     const n = { VOR: 0, NDB: 0, VRP: 0, libre: 0 };
     for (const c of codes) {
@@ -162,9 +116,6 @@ export function _excludedBreakdown(codes, t) {
     if (n.libre) parts.push(t ? `${n.libre} repère${n.libre > 1 ? 's' : ''} libre${n.libre > 1 ? 's' : ''}` : `${n.libre} free w${n.libre > 1 ? 'ps' : 'p'}`);
     return parts.length ? parts.join(', ') : null;
 }
-
-/** Liste nominative des exclus pour l'en-tête du dossier : nature + nom du
- *  repère (le suffixe « (VOR)/(NDB) » du nom est retiré, la nature l'indique). */
 export function _excludedItems(codes, t) {
     return codes.map(code => {
         const nat = _freeWpNature(code);
@@ -173,8 +124,6 @@ export function _excludedItems(codes, t) {
         return `${nat.fr === 'point VFR' ? (t ? 'point VFR' : 'VFR point') : nat.fr} ${name}`;
     });
 }
-
-/** Construit le payload relais depuis l'état du plan (pur, testable). */
 export function buildPibRequest(route, opts = {}) {
     const clean = (route || []).map(c => String(c || '').toUpperCase().trim())
         .filter(c => /^[A-Z][A-Z0-9]{3}$/.test(c) && !_isFreeWp(c));
@@ -189,8 +138,6 @@ export function buildPibRequest(route, opts = {}) {
         radiusAdNm: opts.radiusAdNm || 30,
     };
 }
-
-/** Degrés décimaux → format SOFIA « 4739N » / « 00243W » (pur, testé). */
 export function decToSofiaDms(lat, lon) {
     const fmt = (v, pos, neg, pad) => {
         const hemi = v >= 0 ? pos : neg;
@@ -202,9 +149,6 @@ export function decToSofiaDms(lat, lon) {
     };
     return { lat: fmt(lat, 'N', 'S', 2), long: fmt(lon, 'E', 'W', 3) };
 }
-
-/** Rayon de la zone NOTAM en vol local : 20 NM par défaut, borné 10-40
- * (retour pilote 11/09) — persisté en localStorage. Pur, testé. */
 export const NOTAM_RADIUS_DEFAULT = 20;
 export function clampRadiusNm(v) {
     const n = parseInt(v, 10);
@@ -216,14 +160,10 @@ function getRadiusNm() {
     catch { return NOTAM_RADIUS_DEFAULT; }
 }
 function setRadiusNm(v) {
-    try { localStorage.setItem('mt-notam-radius', String(clampRadiusNm(v))); } catch { /* quota */ }
+    try { localStorage.setItem('mt-notam-radius', String(clampRadiusNm(v))); } catch {  }
 }
-
-/** Terrains à moins de radiusNm du centre, triés par distance (pur, testé).
- * Retourne le centre en tête + ses voisins — chaîne pour les appels legs,
- * chaque tronçon rapportant le dossier du terrain de départ. */
 export function airfieldsWithinNm(centerLat, centerLon, radiusNm, allAirports, max = 10) {
-    const R = 3440.1;   // rayon terrestre en NM
+    const R = 3440.1;
     const toRad = (d) => d * Math.PI / 180;
     const dist = (a, b) => {
         const dLat = toRad(b.lat - a.lat), dLon = toRad(b.lon - a.lon);
@@ -239,16 +179,12 @@ export function airfieldsWithinNm(centerLat, centerLon, radiusNm, allAirports, m
         .slice(0, max);
     return proches.map(x => x.a.icao);
 }
-
-/** Legs [A,B] pour les points de passage intermédiaires (purs, testable). */
 export function waypointLegs(route) {
     const clean = (route || []).filter(Boolean);
     return clean.length > 2
         ? clean.slice(1, -1).map((_, i) => [clean[i + 1], clean[i + 2]])
         : [];
 }
-
-/** Appelle le relais NOTAM → PIB JSON complet ({ error } si échec). */
 export async function fetchRoutePib(req) {
     try {
         const res = await fetch(config.NOTAM_RELAY_URL, {
@@ -263,8 +199,6 @@ export async function fetchRoutePib(req) {
         return { error: isFr() ? 'Relais NOTAM injoignable' : 'NOTAM relay unreachable' };
     }
 }
-
-/** Liste plate annotée [{n, _grp, _icao}] des NOTAM affichés (pour le PDF). */
 export function collectFlat(pib, planRoute = []) {
     const isFrL = isFr();
     const groups = GROUPS();
@@ -280,8 +214,6 @@ export function collectFlat(pib, planRoute = []) {
 }
 const flatVfr = (grp) => Object.values(grp || {}).filter(Array.isArray).flat().filter(isVfrNotam);
 const flatVfrFir = (grp) => flattenFirList(Object.values(grp || {}).filter(Array.isArray).flat()).filter(isVfrNotam);
-
-/** Liste plate annotée pour le dossier LOCAL (zone 30 NM). */
 export function collectFlatLocal(pib, planRoute = [], radiusNm = null) {
     const groups = GROUPS_LOCAL(radiusNm);
     const icao = planRoute[0];
@@ -293,10 +225,8 @@ export function collectFlatLocal(pib, planRoute = [], radiusNm = null) {
     return out;
 }
 
-let _flat = [];   // dernier dossier rendu (annoté)
-let _lastFetchTs = 0;   // B1 : instant du dernier dossier rendu (tuile Dossier de vol)
-
-/** NOTAM cochés pour l'annexe du log de nav PDF — [] si dossier jamais affiché. */
+let _flat = [];
+let _lastFetchTs = 0;
 export function getSelectedNotams() {
     const boxes = document.querySelectorAll('#notam-results .notam-ckb');
     if (!boxes.length) return [];
@@ -304,21 +234,12 @@ export function getSelectedNotams() {
     boxes.forEach(b => { if (b.checked) ids.add(b.dataset.nid); });
     return _flat.filter(n => ids.has(String(n.id)));
 }
-
-/** Dossier NOTAM courant (liste plate annotée, y compris non cochés) —
- *  alimente l'activation des zones par NOTAM (js/azba.js, B2). */
 export function getCurrentNotams() {
     return _flat;
 }
-
-/** Instant (ms) du dernier dossier NOTAM rendu — fraîcheur de la tuile
- *  « NOTAM » du Dossier de vol (B1). 0 = jamais. */
 export function getLastNotamFetchTs() {
     return _lastFetchTs;
 }
-
-// A7 (audit 27/09) : le libellé porte le rayon RÉEL de la zone (réglable
-// 10-40 NM, défaut 20) au lieu d'un « Zone 30 NM » figé.
 const GROUPS_LOCAL = (radiusNm) => (isFr() ? {
     ADSur: `Zone ${radiusNm || 20} NM`, FIR: 'En route (FIR)', Other: 'Autres zones',
     ADDep: 'Départ', ADDes: 'Arrivée', ADDeg: 'Dégagements',
@@ -326,12 +247,8 @@ const GROUPS_LOCAL = (radiusNm) => (isFr() ? {
     ADSur: `${radiusNm || 20} NM zone`, FIR: 'En route (FIR)', Other: 'Other areas',
     ADDep: 'Departure', ADDes: 'Destination', ADDeg: 'Alternates',
 });
-
-/** Dossier NOTAM « vol local » : cylindre 30 NM autour du terrain observé. */
 export async function fetchZonePib(icao, lat, lon, opts = {}) {
     const dms = decToSofiaDms(lat, lon);
-    // Dossiers de TOUS les terrains de la zone (retour pilote 10/09) :
-    // l'anneau est chaîné, chaque tronçon rapporte le dossier de son départ.
     const ring = opts.ring || [icao];
     const legs = ring.length > 1
         ? ring.slice(0, -1).map((a, i) => [a, ring[i + 1]])
@@ -349,15 +266,10 @@ export async function fetchZonePib(icao, lat, lon, opts = {}) {
         return { error: isFr() ? 'Relais NOTAM injoignable' : 'NOTAM relay unreachable' };
     }
 }
-
-// ---- Rendu --------------------------------------------------------------------
 let _panel = null, _body = null;
 
 function _notamHtml(n) {
     const body = notamBody(n).replace(/</g, '&lt;');
-    // m20 (audit 23/10) : la traduction FR SOFIA est prioritaire mais peut
-    // diverger de l'original (mesuré : 4 fréquences différentes sur le
-    // NOTAM A 6551/26) — l'original EN repliable permet le recoupement.
     const fr = n.multiLanguage && n.multiLanguage.itemE;
     const orig = (fr && n.itemE && n.itemE.trim() && n.itemE.trim() !== fr.trim())
         ? `<details style="margin-top:2px;"><summary style="cursor:pointer;color:#94A3B8;font-size:10px;">${isFr() ? 'Original (EN)' : 'Original (EN)'}</summary><div style="white-space:pre-wrap;font-size:11px;color:#94A3B8;">${n.itemE.replace(/</g, '&lt;')}</div></details>`
@@ -377,9 +289,6 @@ export function _renderPib(pib, planRoute = [], opts = {}) {
     const local = !!opts.local;
     const t = isFr();
     const aucun = t ? 'aucun NOTAM VFR' : 'no VFR NOTAM';
-    // En-tête du dossier : dates LISIBLES « jj-mm-aaaa à hh:mm » (retour
-    // pilote 26/09 — l'ISO brut 2026-09-26T05:52:01.000Z était illisible).
-    // UTC, comme les périodes de chaque NOTAM (convention aéronautique).
     const fmtPibDate = (iso, sep) => {
         if (!iso) return '';
         const d = new Date(iso);
@@ -392,18 +301,12 @@ export function _renderPib(pib, planRoute = [], opts = {}) {
         ${pib.nbNotams ?? '?'} NOTAM · ${t ? 'valide du' : 'valid from'} ${fmtPibDate(pib.validFrom, t ? 'à' : 'at')} ${t ? 'au' : 'to'} ${fmtPibDate(pib.validTo, t ? 'à' : 'at')} (UTC)
     </p>`;
     if (!local && opts.excludedDetails?.length) {
-        // Noms de repères libres (saisie libre / import) rendus via innerHTML :
-        // échappés — dernier maillon CodeQL xss-through-dom (05/10).
         html += `<p style="font-size:11px;color:var(--text-muted);margin:0 0 6px;">${t
             ? `Non interrogé${opts.excludedDetails.length > 1 ? 's' : ''} (terrain${opts.excludedDetails.length > 1 ? 's' : ''} inconnu${opts.excludedDetails.length > 1 ? 's' : ''} de SOFIA) : ${escapeHtml(opts.excludedDetails.join(' · '))}`
             : `Skipped (unknown to SOFIA): ${escapeHtml(opts.excludedDetails.join(' · '))}`}</p>`;
     }
     const cats = { ...CATS(), ...CATS_FIR() }, groups = local ? GROUPS_LOCAL() : GROUPS();
-    // Ordre du VOL (retour pilote 10/09) : Départ → Points de passage → Arrivée
-    // → En route → Dégagements → Survollés → Autres. Départ/Arrivée TOUJOURS
-    // affichés avec leur code OACI, même sans NOTAM.
     const dep = planRoute[0], arr = planRoute[planRoute.length - 1];
-    // Bloc points de passage (calculé ici pour l'insérer à sa place dans le vol)
     const wps = pib.waypointDossiers || {};
     const wpKeys = Object.keys(wps);
     let wpHtml = '';
@@ -428,16 +331,12 @@ export function _renderPib(pib, planRoute = [], opts = {}) {
     }
     const ordre = [];
     if (local) {
-        // Ordre pilote 10/09 : dossier des TERRAINS de la zone (l AD observé
-        // en tête d anneau) puis zones/FIR du rayon. A7 (audit 27/09) : la
-        // section ADSur (« Zone X NM ») est RENDUE en local — collectFlatLocal
-        // comptait ses NOTAM sans jamais les afficher (jamais cochables).
         ordre.push(['__WP__', null]);
         ordre.push(['ADSur', groups.ADSur], ['FIR', groups.FIR], ['Other', groups.Other]);
     } else {
         if (dep) ordre.push(['ADDep', `${groups.ADDep} ${dep}`]);
-        ordre.push(['FIR', groups.FIR]);            // ordre pilote : le FIR suit le départ
-        ordre.push(['__WP__', null]);               // puis les points de passage
+        ordre.push(['FIR', groups.FIR]);
+        ordre.push(['__WP__', null]);
         if (arr && arr !== dep) ordre.push(['ADDes', `${groups.ADDes} ${arr}`]);
         ordre.push(['ADDeg', groups.ADDeg], ['ADSur', groups.ADSur], ['Other', groups.Other]);
     }
@@ -451,13 +350,9 @@ export function _renderPib(pib, planRoute = [], opts = {}) {
             const kept = (gKey === 'FIR' ? flattenFirList(list) : list).filter(isVfrNotam);
             if (kept.length) { vfr[cat] = kept; total += kept.length; }
         }
-        // Annoter pour l'annexe PDF (groupe + terrain concerné)
         for (const kept of Object.values(vfr))
             for (const n of kept) { n._grp = gLabel; n._icao = n.sectionCode || ''; }
         const toujours = !local && (gKey === 'ADDep' || gKey === 'ADDes');
-        // gLabel porte les codes de route SAISIS (champ arrivée / affichage
-        // départ / plan importé) : échappé ICI (innerHTML) — _grp ci-dessous
-        // reste brut, l'annexe PDF dessine du texte (doc.text, pas de HTML).
         if (!total && !toujours) continue;
         html += `<h4 style="font-size:12px;margin:10px 0 4px;">${escapeHtml(gLabel)} — ${total || aucun}</h4>`;
         for (const [cat, list] of Object.entries(vfr)) {
@@ -472,8 +367,6 @@ export function _renderPib(pib, planRoute = [], opts = {}) {
     }
     return html;
 }
-
-/** FL du plan (ft → FL) avec marge de montée ; 999 si champ vide. */
 export function planFlUpper() {
     const v = parseInt(document.getElementById('fp-cruise-alt')?.value || '', 10);
     if (!Number.isFinite(v) || v <= 0) return 999;
@@ -484,8 +377,6 @@ async function _search(body, planRoute) {
     const tr = isFr();
     body.innerHTML = `<p style="font-size:12px;">${tr ? 'Recherche du dossier NOTAM…' : 'Fetching NOTAM…'}</p>`;
     const local = !!planRoute._local;
-    // Repères libres exclus du dossier : SOFIA ne connaît que des terrains —
-    // un point libre dans la route fait échouer toute la requête (HTTP 400).
     const excluded = local ? [] : planRoute.filter(c => _isFreeWp(c));
     const route = local ? planRoute.icaos
         : planRoute.filter(c => !_isFreeWp(c));
@@ -494,16 +385,11 @@ async function _search(body, planRoute) {
     if (local) {
         const { _lat: lat, _lon: lon } = planRoute;
         const radiusNm = getRadiusNm();
-        // Degrés du rayon (marge 10 %) pour la bbox de recherche — l'AD de
-        // départ est TOUJOURS en tête d'anneau (priorité, retour 11/09).
         const dLat = (radiusNm / 60) * 1.1, dLon = dLat / Math.cos(lat * Math.PI / 180);
         let ring = airfieldsWithinNm(lat, lon, radiusNm,
             getAirportsInBbox(lat - dLat, lon - dLon, lat + dLat, lon + dLon));
         if (!ring.includes(route[0])) ring.unshift(route[0]);
         if (ring.length === 1) {
-            // Aucun voisin dans le rayon (ou base en chargement) : un tronçon
-            // vers le terrain CONNU le plus proche suffit — seul le dossier du
-            // DÉPART du tronçon (l'AD, prioritaire) nous intéresse.
             const proches = airfieldsWithinNm(lat, lon, 150,
                 getAirportsInBbox(lat - 2.5, lon - 3, lat + 2.5, lon + 3), 4)
                 .filter(i => i !== route[0]);
@@ -525,13 +411,7 @@ async function _search(body, planRoute) {
     again.style.cssText = 'margin:8px 0;padding:6px 12px;font-size:12px;';
     again.textContent = tr ? 'Actualiser' : 'Refresh';
     body.innerHTML = rendered;
-    // Le résumé suit le dossier réellement affiché (sinon « Aucun plan actif. »
-    // reste figé au-dessus d'un dossier de zone généré — retour pilote 20/09).
     _refreshSummary();
-    // B2 (AZBA) + tuile NOTAM du dossier de vol : le dossier vient d'arriver
-    // — on prévient APRÈS le rendu des cases (le compte de la tuile lit la
-    // SÉLECTION ; dispatch avant innerHTML = course perdue = « Aucun dossier
-    // chargé », retour pilote 18/09).
     document.dispatchEvent(new CustomEvent('notam-dossier-ready'));
     const counter = document.createElement('p');
     counter.id = 'notam-pdf-counter';
@@ -552,7 +432,6 @@ async function _search(body, planRoute) {
     body.addEventListener('change', (e) => {
         const t = e.target;
         if (t.classList?.contains('notam-cat-ckb')) {
-            // La catégorie bascule TOUS ses NOTAM d'un coup (retour pilote 10/09)
             t.closest('details').querySelectorAll('.notam-ckb').forEach(b => { b.checked = t.checked; });
             t.indeterminate = false;
         } else if (t.classList?.contains('notam-ckb')) {
@@ -560,15 +439,9 @@ async function _search(body, planRoute) {
             if (cat) syncCat(cat);
         } else return;
         majCounter();
-        // Tuile NOTAM du dossier de vol (retour pilote 18/09) : le nombre
-        // affiché suit la sélection IMMÉDIATEMENT.
         document.dispatchEvent(new CustomEvent('notam-selection-changed'));
     });
     body.addEventListener('click', (e) => {
-        // Case catégorie DANS le <summary> : la spec HTML n'active pas le
-        // repli quand le clic porte sur un élément interactif (input) — on
-        // stoppe juste la propagation par sécurité, la case se coche
-        // nativement, le <details> ne bouge jamais.
         if (e.target.classList?.contains('notam-cat-ckb')) e.stopPropagation();
     }, true);
     majCounter();
@@ -577,12 +450,6 @@ async function _search(body, planRoute) {
 }
 
 function _routeFromApp() {
-    // MODE NAVIGATION : state.route (multi-étapes, rempli au calcul du plan)
-    // sinon les champs — le terrain observé sert de repli de départ. SANS
-    // panneau de plan (mode vol local), les champs affichent le terrain
-    // observé : ne PAS en fabriquer un plan → dossier zone 30 NM.
-    // NB : le panneau existe mais CACHÉ (display:none) en vol local —
-    // offsetParent le distingue d'un vrai plan affiché.
     const fp = document.getElementById('flight-planner-panel');
     const hasPlanner = !!fp && fp.offsetParent !== null;
     let arr = hasPlanner
@@ -592,8 +459,6 @@ function _routeFromApp() {
         : [];
     arr = arr.map(c => String(c || '').trim()).filter(c => c && c !== '—' && c !== '-');
     if (arr.length === 1 && state.requestedIcao) arr = [state.requestedIcao, arr[0]];
-    // MODE VOL LOCAL : pas de plan actif → dossier zone 30 NM autour du terrain
-    // observé (coordonnées : base airports locale).
     if (!arr.length) {
         const icao = state.requestedIcao;
         if (!icao) return [];
@@ -610,16 +475,12 @@ function _mount() {
     const planner = document.getElementById('flight-planner-panel');
     let host, title;
     if (planner && planner.parentElement) {
-        // Sup AIP entre le Calcul de navigation et le NOTAM (retour pilote
-        // 16/09) : si le panneau Sup est déjà monté, s'insérer APRÈS lui.
         const sup = document.getElementById('sup-panel');
         host = (sup && sup.parentElement === planner.parentElement && sup.previousElementSibling === planner)
             ? sup.nextSibling
             : planner.nextSibling;
         title = 'NOTAM (SOFIA)';
     } else {
-        // MODE VOL LOCAL (retour pilote 10/09) : panneau sous le tableau de
-        // bord météo, dossier zone 30 NM autour du terrain observé.
         const dash = document.getElementById('metar-dashboard');
         if (!dash || !dash.parentElement || !state.requestedIcao) return;
         host = dash.nextSibling;
@@ -648,7 +509,6 @@ function _mount() {
         const v = clampRadiusNm(radiusInput.value);
         radiusInput.value = v;
         setRadiusNm(v);
-        // Le dossier affiché correspond à l'ancien rayon → remise à zéro.
         const results = _body.querySelector('#notam-results');
         if (results) results.innerHTML = '';
         _flat = [];
@@ -677,12 +537,7 @@ function _refreshSummary() {
     }
     const excluded = Array.isArray(route) ? route.filter(c => _isFreeWp(c)) : [];
     const clean = Array.isArray(route) ? route.filter(c => !_isFreeWp(c)) : route;
-    // « (+2 repères libres dont 1 VOR, 1 point VFR) » : la nature des exclus
-    // est détaillée quand ils viennent de la couche radiophares.
     const breakdown = excluded.length ? _excludedBreakdown(excluded, isFr()) : null;
-    // « (+2 repères libres dont 1 VOR, 1 point VFR) » ; si des exclus non
-    // typés figurent déjà dans la liste (« 2 repères libres »), pas d'unité
-    // avant « dont » — sinon elle serait répétée.
     const unit = isFr() ? `repère libre${excluded.length > 1 ? 's' : ''}` : `free w${excluded.length > 1 ? 'ps' : 'p'}`;
     const anyUntyped = excluded.some(c => !_freeWpNature(c));
     const exclTxt = !excluded.length ? ''
@@ -696,10 +551,6 @@ function _refreshSummary() {
             : (isFr() ? 'Aucun plan actif.' : 'No active plan.'));
     _staleDayBanner(el);
 }
-
-// Dossier d'un AUTRE JOUR (onglet ouvert depuis la veille — audit 26/09) :
-// l'AZBA et les NOTAM affichés continuent d'être évalués sur CE dossier,
-// rien ne signalait qu'il datait d'un autre jour → bandeau rouge.
 function _staleDayBanner(el) {
     if (!_lastFetchTs) return;
     const d = new Date(_lastFetchTs);
@@ -707,11 +558,7 @@ function _staleDayBanner(el) {
     const fr = isFr();
     el.innerHTML = `${escapeHtml(el.textContent)} <b style="color:#F87171;"> — ${fr ? `dossier du ${d.toLocaleDateString()} : actualisez !` : `briefing from ${d.toLocaleDateString()}: refresh!`}</b>`;
 }
-
-// Montage : le panneau apparaît avec le planificateur (mode Navigation).
-// (Garde Node : ce module expose des helpers purs testés sans navigateur.)
 if (typeof window === 'undefined') {
-    // rien — environnement de test
 } else {
 const _poll = setInterval(() => {
     if (document.getElementById('flight-planner-panel')
@@ -721,9 +568,6 @@ const _poll = setInterval(() => {
     }
 }, 500);
 setTimeout(() => clearInterval(_poll), 120000);
-// Bascule Local ↔ Navigation (retour pilote 10/09) : le dossier affiché
-// appartient à l'ancien mode — on le VIDE (résumé recalculé, sélection
-// annulée) pour ne jamais montrer des NOTAM d'un autre contexte.
 function _resetOnModeChange() {
     _flat = [];
     const results = _body?.querySelector('#notam-results');
@@ -731,10 +575,8 @@ function _resetOnModeChange() {
     _refreshSummary();
 }
 document.addEventListener('clear-route', _resetOnModeChange);
-// Un plan qui CHANGE invalide le dossier affiché (sécurité : ne jamais
-// montrer des NOTAM d'un autre trajet) — remise à zéro, comme en mode.
 window.addEventListener('route-changed', _resetOnModeChange);
 window.addEventListener('navplan-changed', _resetOnModeChange);
-window.__notamApi = { getSelectedNotams };   // hook QA
+window.__notamApi = { getSelectedNotams };
 }
 

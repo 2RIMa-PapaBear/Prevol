@@ -1,6 +1,3 @@
-// Classement des favoris à la souris : la logique d'ordre (orderFavorites)
-// est pure + persiste dans localStorage — testée ici sous Node avec le même
-// stub que fleet.test.mjs. Tourne via `npm test`.
 import { test, describe, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 

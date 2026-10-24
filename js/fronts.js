@@ -1,32 +1,11 @@
-/* ================================================================
- * CARTES DES FRONTS (⑤, 17/09) — situation générale du briefing.
- * ================================================================
- *
- * Source OFFICIELLE : AEROWEB (aviation.meteo.fr), compte du pilote,
- * via le Worker GET /fronts (même session AEROWEB que TEMSI/SIGMET) :
- *   - liste  : analyse + prévisions « fronts et isobares » Europe ouest
- *     toutes les 6 h (jusqu'à J+3), page anim_carte_front.php ;
- *   - images : affiche_image.php?mode=img (PNG ~60 Ko, immuable par
- *     date — cache périphérique 30 min côté Worker, IDB côté app).
- *
- * UI : bouton « Fronts » dans la rangée couches de la barre de la carte
- * régionale → panneau de VIGNETTES DATÉES (UTC ET locale, échéance ≈
- * arrivée mise en avant — mêmes conventions que TEMSI). Clic = zoom.
- *
- * Node-safe : les parties DOM sont gardées par typeof document.
- * Réutilise les helpers datés de temsi.js (labels, échéance proche,
- * heure cible) — une seule source pour ces conventions.
- */
 import { state } from './core.js';
 import { temsiLabels, nearestEcheance, temsiTargetMs } from './temsi.js';
 
 const RELAY_FRONTS = 'https://meteo-relais.papabear56.workers.dev/fronts';
-
-// ---- Cache IDB (base commune « metar-taf-cache ») ----
 const IDB_NAME = 'metar-taf-cache';
 const IDB_STORE = 'cache';
-const IMG_TTL_MS = 12 * 3600 * 1000;   // image immuable par date
-const LIST_TTL_MS = 10 * 60 * 1000;    // idem Worker
+const IMG_TTL_MS = 12 * 3600 * 1000;
+const LIST_TTL_MS = 10 * 60 * 1000;
 
 function _idb() {
     return new Promise((resolve, reject) => {
@@ -55,10 +34,8 @@ async function _idbPut(key, val) {
             tx.oncomplete = () => resolve();
             tx.onerror = () => reject(tx.error);
         });
-    } catch { /* cache best effort */ }
+    } catch {  }
 }
-
-/** Liste des couches/échéances (cache 10 min). null en échec. */
 export async function fetchFrontsList() {
     const key = 'fronts:list';
     const hit = await _idbGet(key);
@@ -72,12 +49,9 @@ export async function fetchFrontsList() {
         return data;
     } catch (e) {
         console.warn('fronts liste indisponible :', e.message);
-        return hit?.data ?? null;   // périmé > rien
+        return hit?.data ?? null;
     }
 }
-
-/** Image d'une échéance → Blob (cache IDB par type+date). null en échec.
- *  Exporté pour le dossier de vol (pages fronts pleines, 02/10). */
 export async function fetchFrontsImageBlob(type, utc) {
     const key = `fronts:img:${type}:${utc}`;
     const hit = await _idbGet(key);
@@ -97,16 +71,10 @@ export async function fetchFrontsImageBlob(type, utc) {
         return null;
     }
 }
-
-/** Image d'une échéance → objectURL (cache IDB par type+date). null en échec. */
 export async function fetchFrontsImage(type, utc) {
     const blob = await fetchFrontsImageBlob(type, utc);
     return blob ? URL.createObjectURL(blob) : null;
 }
-
-// ---- Panneau (DOM) ----------------------------------------------------------
-
-/** Montre le panneau des vignettes (créé à la demande). */
 export async function openFrontsPanel() {
     if (typeof document === 'undefined') return;
     const isFr = state.lang === 'fr';
@@ -155,14 +123,11 @@ export async function openFrontsPanel() {
                 }).join('')}
             </div>
         </div>`).join('');
-
-    // Chargement séquentiel doux : d'abord l'échéance ≈ arrivée, puis le
-    // reste (les cartes font ~60 Ko chacune, 8 échéances).
     const thumbs = [...body.querySelectorAll('.fronts-thumb')];
     const ordered = [...thumbs.filter(t => t.classList.contains('near')), ...thumbs.filter(t => !t.classList.contains('near'))];
     (async () => {
         for (const t of ordered) {
-            if (!t.isConnected) return;   // panneau refermé/vidé
+            if (!t.isConnected) return;
             const url = await fetchFrontsImage(t.dataset.type, t.dataset.utc);
             const img = t.querySelector('img');
             const load = t.querySelector('.fronts-load');
@@ -170,8 +135,6 @@ export async function openFrontsPanel() {
             else { load.textContent = isFr ? 'indisponible' : 'unavailable'; }
         }
     })();
-
-    // Agrandissement plein cadre (même esprit TEMSI/VAC).
     body.querySelectorAll('.fronts-thumb').forEach((t) => {
         t.addEventListener('click', () => {
             if (!t.querySelector('img')?.src) return;
@@ -191,8 +154,6 @@ function showFrontsViewer(type, utc, src) {
             <span></span>
             <button title="${isFr ? 'Fermer (Échap)' : 'Close (Esc)'}" aria-label="${isFr ? 'Fermer' : 'Close'}"><i data-lucide="x" style="width:16px;height:16px;"></i></button>
         </div>`;
-    // Image posée en PROPRIÉTÉS DOM (src/alt) : jamais réinterprétée en
-    // HTML, contrairement à une interpolation dans innerHTML (CodeQL 05/10).
     const img = document.createElement('img');
     img.src = src;
     img.alt = `Fronts ${utc}`;
@@ -207,8 +168,6 @@ function showFrontsViewer(type, utc, src) {
 export function closeFrontsViewer() {
     if (_viewer) { _viewer.remove(); _viewer = null; }
 }
-
-/** Bouton « Fronts » greffé dans la rangée couches de la barre carte. */
 export function mountFrontsButton(bar) {
     if (!bar || bar.querySelector('.fronts-btn')) return;
     const isFr = state.lang === 'fr';
@@ -223,8 +182,6 @@ export function mountFrontsButton(bar) {
     if (window.lucide) window.lucide.createIcons({ root: group });
     group.querySelector('.fronts-btn').addEventListener('click', openFrontsPanel);
 }
-
-// Échap ferme la visionneuse plein cadre (et le panneau au second temps).
 if (typeof document !== 'undefined') {
     document.addEventListener('keydown', (e) => {
         if (e.key !== 'Escape') return;

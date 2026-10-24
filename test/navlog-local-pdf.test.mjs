@@ -1,8 +1,3 @@
-// DOSSIER PDF « VOL LOCAL » (19/09) : la page « Calcul de navigation » est
-// SAUTÉE (calc.local), la page Performances porte la section ATTERRISSAGE
-// (cellules + coupe de piste) sous celle de décollage, et le profil
-// d'élévation — sans objet sans route — disparaît. Vérifié par traçage des
-// textes du PDF rendu (même harnais que navlog-fuel-cells). `npm test`.
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -15,9 +10,6 @@ const _m = { exports: {} };
 new Function('module', 'exports', 'require', fs.readFileSync(path.join(root, 'vendor', 'jspdf.umd.min.js'), 'utf8'))(_m, _m.exports, require);
 const { jsPDF } = _m.exports;
 const { drawNavLogPdf } = await import('../js/navlog-pdf.js');
-
-// Vol local type : LFRV terrain unique, tronçons vierges, atterrissage
-// calculé (roulement 75 m, franchissement 50 ft majoré 336 m, piste 950 m).
 const LOCAL = {
     isFr: true,
     aircraftType: 'WT9-LSA', aircraftReg: 'F-HVXJ',
@@ -75,18 +67,12 @@ describe('dossier PDF vol local (19/09)', () => {
     test('section ATTERRISSAGE sous le décollage (titres + cellules + coupe)', () => {
         assert.ok(texts.some(t => /Performances de d[eé]collage — LFRV/i.test(t)), 'section décollage');
         assert.ok(texts.some(t => /^ATTERRISSAGE — LFRV/.test(t)), 'section atterrissage (titre de section, majuscules)');
-        // Ordre pilote (19/09 soir) : Franchissement 50 ft AVANT Roulement
-        // (dans la section ATTERRISSAGE — le « ROULEMENT » du décollage
-        // précède les deux dans le flux de dessin).
         const iFranch = texts.findIndex(t => /FRANCH\. 50 FT \(\+20 %\)/.test(t));
         const iRoll = texts.findIndex((t, i) => i > iFranch && /^ROULEMENT$/.test(t));
         assert.ok(iFranch >= 0 && iRoll >= 0, 'cellules franchissement/roulement présentes');
         assert.ok(iFranch < iRoll, 'Franch. 50 ft dessiné AVANT Roulement');
-        // Vent combiné axial + traversier : « 8 kt de face / 1 kt de droite ».
         assert.ok(texts.some(t => /^VENT$/.test(t)), 'cellule Vent (libellé)');
         assert.ok(texts.some(t => /^8 kt de face \/ 1 kt de droite$/.test(t)), 'vent combiné face + travers');
-        // Coupe miroir écran : étiquettes « 50 ft », roulement « 75 m »,
-        // « arrêt · 336 m » au-dessus de l\u2019avion posé, marge « +614 m ».
         assert.ok(texts.some(t => /^50 ft$/.test(t)), 'étiquette 50 ft (avant le repère)');
         assert.ok(texts.some(t => /^75 m$/.test(t)), 'roulement 75 m (centré sous la piste)');
         assert.ok(texts.some(t => /^arrêt · 336 m$/.test(t)), 'étiquette arrêt · 336 m');
@@ -101,7 +87,7 @@ describe('dossier PDF vol local (19/09)', () => {
             calc: { ...LOCAL.calc, local: false },
             perf: {
                 ...LOCAL.perf, fromIcao: 'LFRV', toIcao: 'LFOO',
-                landing: null,   // collecté uniquement en vol local
+                landing: null,
             },
         });
         assert.ok(navTexts.some(t => /calcul de navigation/i.test(t)), 'page calcul conservée en nav');

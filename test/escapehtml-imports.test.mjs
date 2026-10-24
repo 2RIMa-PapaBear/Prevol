@@ -1,17 +1,3 @@
-// ============================================================================
-// ESCAPEHTML-IMPORTS — non-régression « Partager ne fonctionne plus » (08/10).
-//
-// Le bouton Partager (openShareModal, js/permalink.js) plantait en prod d'un
-// « ReferenceError: escapeHtml is not defined » : la déduplication de l'audit
-// 26-27/09 avait supprimé l'escapeHtml LOCAL du module sans ajouter l'import
-// depuis core.js. L'erreur ne se voyait pas dans la suite : elle ne survient
-// qu'au CLIC, dans le navigateur (qa-theme vérifiait la présence du bouton,
-// jamais son exécution).
-//
-// Ce test STATIQUE verrouille toute la classe du bug : tout module js/*.js
-// qui APPELLE escapeHtml doit l'IMPORTER explicitement (elle n'est définie
-// et exportée que par core.js).
-// ============================================================================
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';

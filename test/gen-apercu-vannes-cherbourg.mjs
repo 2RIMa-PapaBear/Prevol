@@ -1,9 +1,3 @@
-// Aperçu PDF « plan long » — route réelle LFRV/LFER/LFTQ/LFOV/LFRW/LFOM/LFRC
-// avec DONNÉES RÉELLES : relief Open-Meteo échantillonné le long de la route,
-// espaces aériens de la base officielle SIA (data/sia-airspaces.json) via
-// computeRouteAirspaces, METAR de départ aviationweather.gov.
-// Usage : node test/gen-apercu-longroute.mjs
-//   → Apercu_Log-nav_Vannes-Cherbourg.pdf + test/fixtures-navlog-vannes-cherbourg.json
 import { createRequire } from 'node:module';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import path from 'node:path';
@@ -20,8 +14,6 @@ new Function('module', 'exports', 'require',
 const { jsPDF } = _m.exports;
 const { drawNavLogPdf } = await import(pathToFileURL(path.join(root, 'js', 'navlog-pdf.js')).href);
 const { computeRouteAirspaces } = await import(pathToFileURL(path.join(root, 'js', 'airspace-profile.js')).href);
-
-// ---- Route (coordonnées data/airports.json) ----
 const AIRPORTS = require(path.join(root, 'data', 'airports.json'));
 const aps = Array.isArray(AIRPORTS) ? AIRPORTS : (AIRPORTS.airports || Object.values(AIRPORTS));
 const ROUTE = ['LFRV', 'LFRP', 'LFRW', 'LFOM', 'LFRC'];
@@ -39,8 +31,6 @@ const initialBearing = (a, b) => {
     const x = Math.cos(la1) * Math.sin(la2) - Math.sin(la1) * Math.cos(la2) * Math.cos(lo2 - lo1);
     return (Math.atan2(y, x) / D2R + 360) % 360;
 };
-
-// ---- Échantillonnage le long de la route (points + reliefs réels) ----
 const N_PER_LEG = 13;
 const legPts = [];
 const legDist = [];
@@ -54,8 +44,6 @@ for (let i = 0; i < ROUTE.length - 1; i++) {
 }
 legPts.push({ leg: ROUTE.length - 2, f: 1, lat: COORD[ROUTE.at(-1)].lat, lon: COORD[ROUTE.at(-1)].lon });
 const totalNm = legDist.reduce((s, d) => s + d, 0);
-
-// Fractions globales : distance cumulée le long des tronçons / distance totale.
 let acc = 0;
 const pts2 = [];
 for (let i = 0; i < ROUTE.length - 1; i++) {
@@ -68,8 +56,6 @@ for (let i = 0; i < ROUTE.length - 1; i++) {
     acc += legDist[i];
 }
 pts2.push({ frac: 1, lat: COORD[ROUTE.at(-1)].lat, lon: COORD[ROUTE.at(-1)].lon });
-
-// ---- Relief réel (Open-Meteo elevation, ≤100 points par requête) ----
 async function fetchElevation(batch) {
     const url = 'https://api.open-meteo.com/v1/elevation?latitude='
         + batch.map(p => p.lat.toFixed(5)).join(',') + '&longitude=' + batch.map(p => p.lon.toFixed(5)).join(',');
@@ -84,10 +70,6 @@ for (let i = 0; i < pts2.length; i += 90) {
 }
 const FT_PER_M = 3.28084;
 const profilePoints = pts2.map((p, i) => ({ frac: p.frac, lat: p.lat, lon: p.lon, elevFt: Math.round(elevs[i] * FT_PER_M) }));
-
-// Ancrage OFFICIEL des extrémités et des étapes (même règle que l'app :
-// fetchRouteElevation endElevFt / fetchMultiSegmentElevation wpElevFt) —
-// la courbe démarre/termine exactement au sol des terrains.
 const SIA_AF = require(path.join(root, 'data', 'sia-airfields.json')).items || [];
 const officialFt = (icao) => SIA_AF.find(a => a.code === icao)?.elevFt ?? apt(icao)?.elevation ?? null;
 profilePoints[0].elevFt = Math.round(officialFt(ROUTE[0]) ?? profilePoints[0].elevFt);
@@ -105,8 +87,6 @@ for (const icao of ROUTE.slice(1, -1)) {
 const minFt = Math.min(...profilePoints.map(p => p.elevFt));
 const maxFt = Math.max(...profilePoints.map(p => p.elevFt));
 console.log(`Route ${ROUTE[0]}→${ROUTE.at(-1)} : ${Math.round(totalNm)} NM, relief ${minFt}-${maxFt} ft, ${profilePoints.length} points (extrémités ancrées SIA)`);
-
-// ---- Espaces aériens réels (base SIA + overrides de fréquences) ----
 const SIA = require(path.join(root, 'data', 'sia-airspaces.json'));
 const expand = (c) => {
     const g = c.g;
@@ -135,15 +115,12 @@ try {
     }
 } catch { }
 console.log('Zones traversées :', (groups || []).map(g => `${g.name}${g.freq ? ' ' + g.freq : ''} [${g.ranges.map(r => r.map(v => Math.round(v * 100) + '%').join('->')).join(' ')}]`).join(' | ') || 'aucune');
-
-// ---- Plan cohérent (TAS 110 kt, vent léger 250/12) ----
-const TAS = 110, DECL = 1;   // déclinaison ≈ 1°E Bretagne/Normandie
+const TAS = 110, DECL = 1;
 const legs = [];
 let remain = totalNm;
 for (let i = 0; i < ROUTE.length - 1; i++) {
     const tc = initialBearing(COORD[ROUTE[i]], COORD[ROUTE[i + 1]]);
     const mh = (Math.round(tc) - DECL + 360) % 360;
-    // vent 250/12 : composante de face/arrière approximative par tronçon
     const rel = (250 - tc) * D2R;
     const head = 12 * Math.cos(rel);
     const gs = Math.max(60, Math.round(TAS - head * 0.8));
@@ -159,16 +136,12 @@ const totalMin = Math.round(legs.reduce((s, l) => s + l.ete, 0));
 const fmtH = (min) => { const h = Math.floor(min / 60), m = Math.round(min % 60); return h > 0 ? `${h}h${String(m).padStart(2, '0')}` : `${m} min`; };
 const tripL = Math.round(totalMin / 60 * 30);
 const fuel = { tripL, reserveL: Math.round((30 / 60) * 30 * 10) / 10, totalL: tripL + 15, reserveMin: 30 };
-
-// METAR réel du départ
 let metarRaw = '';
 try {
     const res = await fetch('https://aviationweather.gov/api/data/metar?ids=LFRV&format=raw', { signal: AbortSignal.timeout(15000) });
     if (res.ok) metarRaw = (await res.text()).trim().split('\n')[0] || '';
 } catch { }
 console.log('METAR LFRV :', metarRaw || '(indisponible)');
-
-// ---- Échantillon drawNavLogPdf (même forme que flight-planner-ui) ----
 const wpFrac = ROUTE.slice(1, -1).map((icao) => {
     let frac = null, bestD = Infinity;
     for (const p of profilePoints) {

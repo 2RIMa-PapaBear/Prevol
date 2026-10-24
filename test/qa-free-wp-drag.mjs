@@ -1,8 +1,3 @@
-// REPÈRE LIBRE DÉPLAÇABLE (retour pilote 25/09) : glisser à la souris au
-// bureau ; sur téléphone, appui long (450 ms) PUIS glissé — la carte reste
-// immobile, un toucher bref garde le popup, un glissé immédiat panne la
-// carte. Au relâcher : fiche réécrite dans la base locale + plan recalculé
-// quand le repère en fait partie (re-testé via le « + Plan » du clic droit).
 import puppeteer from 'puppeteer-core';
 import http from 'node:http';
 import fs from 'node:fs';
@@ -42,13 +37,6 @@ async function openPage(opts) {
     await wait(800);
     return p;
 }
-
-// Pose un repère « QA PT LIBRE » par clic droit sur un point océan hors
-// route ET NON RECOUVERT par un contrôle Leaflet (sur téléphone, les
-// étiquettes de tronçons recouvrent une partie de la carte et avaleraient
-// les touchers), puis VIDE le champ Waypoints : la route ne passe plus par
-// lui, son hit DOM est la cible unique (sinon le hit du point de route,
-// concentrique, intercepte la souris).
 async function createIsolatedWp(p) {
     await p.evaluate(() => {
         const cont = document.getElementById('regional-map');
@@ -79,8 +67,6 @@ async function createIsolatedWp(p) {
     });
     await wait(900);
     return p.evaluate(() => {
-        // Localise le cercle ambre r=7 (repère) PUIS son hit DOM — et
-        // vérifie qu'aucun contrôle Leaflet ne le recouvre.
         const paths = [...document.querySelectorAll('#regional-map path')];
         const ambre = paths.find(q => (q.getAttribute('fill') || '').toUpperCase() === '#FBBF24'
             && Math.abs(q.getBoundingClientRect().width - 14) <= 2.5);
@@ -107,14 +93,11 @@ const localiser = (p) => p.evaluate(() => {
     return { cx: r.left + r.width / 2, cy: r.top + r.height / 2, paneTf: pane?.style.transform || '', wp: document.getElementById('fp-waypoints')?.value || '',
         popup: !!document.querySelector('#regional-map .leaflet-popup'), hint: !!document.querySelector('.wp-move-hint') };
 });
-
-// ---------- BUREAU : glisser souris ----------
 {
     const page = await openPage({ width: 1280, height: 900 });
     const av = await createIsolatedWp(page);
     if (av?.err) ko('bureau : ' + av.err);
     else {
-        // Glisser RÉEL : souris enfoncée sur le hit, déplacée, relâchée.
         await page.mouse.move(av.cx, av.cy);
         await page.mouse.down();
         for (let i = 1; i <= 6; i++) await page.mouse.move(av.cx + 20 * i, av.cy - 12 * i);
@@ -125,8 +108,6 @@ const localiser = (p) => p.evaluate(() => {
         (Math.hypot(dx, dy) > 40 ? ok : ko)(`bureau : glisser souris → repère déplacé (${dx}, ${dy} px)`);
         (!ap.popup ? ok : ko)('bureau : pas de popup ouvert par le glisser');
         (/QA/.test(ap.wp) ? ko : ok)(`bureau : repère retiré du plan au préalable (${JSON.stringify(ap.wp)}) — position enregistrée sans recalcul`);
-        // Re-ajout au plan (clic droit) : la fiche déplacée alimente le
-        // recalcul — le champ reprend le repère SANS erreur.
         const readd = await page.evaluate((x, y) => {
             const hits = [...document.querySelectorAll('#regional-map .pin-hit')];
             const hit = hits.find(d => { const h = d.getBoundingClientRect(); return x >= h.left && x <= h.right && y >= h.top && y <= h.bottom; });
@@ -139,26 +120,18 @@ const localiser = (p) => p.evaluate(() => {
     }
     await page.close();
 }
-
-// ---------- TÉLÉPHONE 390 px : appui long ----------
 {
     const page = await openPage({ width: 390, height: 844, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
     const av = await createIsolatedWp(page);
     if (av?.err) ko('mobile : ' + av.err);
     else {
         (av.w >= 24 ? ok : ko)(`mobile : cible tactile élargie (${av.w} px)`);
-
-        // ① Toucher BREF : le popup d'édition s'ouvre toujours.
         await page.touchscreen.tap(av.cx, av.cy);
         await wait(800);
         const t1 = await localiser(page);
         (t1.popup ? ok : ko)('mobile : toucher bref → popup Renommer conservé');
         await page.evaluate(() => document.querySelector('#regional-map .leaflet-popup-close-button')?.click());
         await wait(400);
-
-        // ② APPUI LONG (700 ms > 450) puis glissé : le repère suit le doigt,
-        // la carte reste immobile, pas de popup au relâcher. Joué À FROID
-        // (juste après le tap) : la cible est propre.
         const b3 = await localiser(page);
         await page.touchscreen.touchStart(Math.round(b3.cx), Math.round(b3.cy));
         await wait(700);
@@ -173,11 +146,6 @@ const localiser = (p) => p.evaluate(() => {
         (a3.paneTf === b3.paneTf ? ok : ko)('mobile : la carte n\'a PAS panné pendant le déplacement');
         (!a3.popup ? ok : ko)('mobile : pas de popup fantôme au relâcher');
         (!a3.hint ? ok : ko)('mobile : indice retiré au relâcher');
-
-        // ③ Glissé IMMÉDIAT (pas d'appui long) : la carte panne, pas
-        // d'indice de déplacement. Le départ se fait sur le repère si sa
-        // cible est propre, sinon sur un point libre de la carte (le
-        // comportement testé est celui de la carte, pas du repère).
         const b2 = await localiser(page);
         const dep = await page.evaluate((x, y) => {
             const sous = document.elementFromPoint(x, y);

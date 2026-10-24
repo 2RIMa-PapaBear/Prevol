@@ -1,11 +1,3 @@
-// QA réelle (retour pilote 17/09 : « les graphiques de l'alternate et de
-// l'arrivée ne sont pas les TAF mais les METAR ») — reproduction exacte :
-// l'onglet PDF s'ouvre AVANT la génération → page principale MASQUÉE →
-// Chrome suspend les rAF → updateFinalUI ne dessinait JAMAIS et la capture
-// embarquait l'ANCIEN graphique (le METAR à l'écran).
-// Ici : snapshot du canvas AVANT, ouverture du popup, capture de DEUX TAF
-// différents en page masquée — chacun doit différer du snapshot ET de
-// l'autre. Usage : node test/qa-taf-capture.mjs   (serveur 8651 requis)
 import puppeteer from 'puppeteer-core';
 import net from 'node:net';
 import { spawn } from 'node:child_process';
@@ -48,9 +40,7 @@ try {
     await new Promise((r) => setTimeout(r, 2500));
 
     const res = await page.evaluate(async (tafA, tafB) => {
-        // Snapshot du graphique actuellement affiché (METAR LFRV).
         const avant = document.getElementById('tafCanvas').toDataURL('image/jpeg', 0.85);
-        // L'onglet PDF du dossier : la page principale passe en masquée.
         window.open('', '_blank');
         await new Promise((r) => setTimeout(r, 300));
         const hidden = document.visibilityState === 'hidden';

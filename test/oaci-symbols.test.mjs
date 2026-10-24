@@ -1,7 +1,3 @@
-// Tests de classification des icônes aérodromes « carte OACI »
-// (js/oaci-symbols.js) — règles SIA : statut MIL → militaire, PRV/prive →
-// privé, CAP/OFF/RST → civil ; revêtement (gazon/non revêtue → bande,
-// sinon piste-dur) ; hors France/sans entrée SIA → null (à demander).
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { classifyOaciSymbol, classifyForeignSymbolOa, MIXTE_OVERRIDES, MANUAL_OVERRIDES, MILITARY_OVERRIDES, bearingDeg, oaciRunwayBearing, oaciIconRotation, oaciSymbolSvg, OACI_BAR_HEADING } from '../js/oaci-symbols.js';
@@ -78,7 +74,7 @@ describe('saisies pilote + orientation piste (27/09)', () => {
 
     test('oaciRunwayBearing : seuils SIA t1/t2 (cap vrai) prioritaire sur brg', () => {
         const rws = [{ d: '09/27', main: true, brg: 275,
-            t1: { lat: 0, lon: 0 }, t2: { lat: 0, lon: 1 } }];   // plein Est
+            t1: { lat: 0, lon: 0 }, t2: { lat: 0, lon: 1 } }];
         assert.ok(Math.abs(oaciRunwayBearing('LFXX', rws) - 90) < 0.01);
         const seulementBrg = [{ d: '11/29', main: true, brg: 112 }];
         assert.equal(oaciRunwayBearing('LFXX', seulementBrg), 112);
@@ -87,11 +83,10 @@ describe('saisies pilote + orientation piste (27/09)', () => {
 
     test('oaciIconRotation : canal piste dessiné à ~40° dans le pictogramme', () => {
         assert.equal(oaciIconRotation('civil-piste-dur', 40), 0);
-        assert.equal(oaciIconRotation('civil-piste-dur', 220), 0);       // 220 ≡ 40 (mod 180)
+        assert.equal(oaciIconRotation('civil-piste-dur', 220), 0);
         assert.equal(oaciIconRotation('civil-piste-dur', 50), 10);
-        assert.equal(oaciIconRotation('civil-piste-dur', 320), -80);     // 320 mod 180 = 140 → 140−40 = 100 ≡ −80
-        assert.equal(oaciIconRotation('civil-piste-dur', 133.5), 93.5 - 180);   // Le Touquet 13/31
-        // pas de rotation hors famille « piste-dur »
+        assert.equal(oaciIconRotation('civil-piste-dur', 320), -80);
+        assert.equal(oaciIconRotation('civil-piste-dur', 133.5), 93.5 - 180);
         assert.equal(oaciIconRotation('civil-bande', 50), 0);
         assert.equal(oaciIconRotation('prive', 50), 0);
         assert.equal(oaciIconRotation('militaire-piste-dur', null), 0);
@@ -149,7 +144,6 @@ describe('MILITARY_OVERRIDES (saisies pilote)', () => {
     test('LFRH Lorient Lann-Bihoué : militaire malgré statut SIA « RST »', () => {
         assert.ok(MILITARY_OVERRIDES.has('LFRH'));
         assert.equal(classifyOaciSymbol('LFRH', AF('RST'), RW('béton')).icon, 'militaire-piste-dur');
-        // injection : sans override, RST resterait civil
         MILITARY_OVERRIDES.delete('LFRH');
         try {
             assert.equal(classifyOaciSymbol('LFRH', AF('RST'), RW('béton')).icon, 'civil-piste-dur');

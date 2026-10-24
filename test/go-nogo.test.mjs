@@ -1,5 +1,3 @@
-// Tests du calcul des seuils du critère vent traversier (js/go-nogo.js) —
-// la limite de l'AVION ACTIF (flotte) prime sur les seuils génériques.
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { xwindThresholds } from '../js/go-nogo.js';

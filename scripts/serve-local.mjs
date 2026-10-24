@@ -1,23 +1,4 @@
 #!/usr/bin/env node
-// ============================================================================
-// SERVE-LOCAL — serveur statique de recette sur http://localhost:<port>
-//
-//   node scripts/serve-local.mjs [port]        (défaut 8690)
-//   npm run serve
-//
-// RÔLE : servir l'état LOCAL du répertoire de travail (modifications non
-// commitées comprises) pour la QA navigateur, SANS aucun impact sur la
-// production (qui ne bouge que par push → deploy-ftp) ni sur le canal
-// /test/ (npm run deploy:test).
-//
-// Choix techniques (reçus des recettes précédentes) :
-//   - .js en « text/javascript » OBLIGATOIRE : les modules ES sont refusés
-//     par le navigateur en text/plain ;
-//   - Cache-Control: no-store : la recette doit toujours voir l'état du
-//     disque, même après édition (pas de SW périmé possible) ;
-//   - Port par défaut 8690 : origine NEUVE à chaque session de recette —
-//     les origins recyclées traînent leurs service workers/caches HTTP.
-// ============================================================================
 import http from 'node:http';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';

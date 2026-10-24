@@ -1,6 +1,3 @@
-// BOUTON SIGMET retiré de la carte régionale (retour pilote 05/09 « peu
-// utile en VFR ») : le bouton et la couche n'existent plus, le reste de la
-// barre est intact, et le module SIGMET du GO/NO-GO continue de charger.
 import puppeteer from 'puppeteer-core';
 import http from 'node:http';
 import fs from 'node:fs';
@@ -27,7 +24,6 @@ page.on('request', req => {
         req.respond({ status: 200, contentType: raw ? 'text/plain' : 'application/json', headers: { 'Access-Control-Allow-Origin': '*' }, body: raw ? 'METAR LFRV 041200Z AUTO 27008KT 9999 FEW035 18/12 Q1021' : JSON.stringify([{ icaoId: 'LFRV', rawOb: 'METAR LFRV 041200Z AUTO 27008KT 9999 FEW035 18/12 Q1021' }]) });
     } else req.continue();
 });
-// Toute erreur de chargement des modules (import mort, référence résiduelle) doit sortir.
 const consoleErrors = [];
 page.on('console', msg => { if (msg.type() === 'error') consoleErrors.push(msg.text()); });
 page.on('pageerror', err => consoleErrors.push(String(err)));
@@ -48,8 +44,6 @@ const barBtns = await page.evaluate(() => [...document.querySelectorAll('#map-la
 console.log('Barre :', barBtns);
 for (const label of ['Radar', 'Espaces', 'Cadrer plan', 'Plein cadre'])
     (barBtns.includes(label) ? ok : ko)(`bouton « ${label} » intact`);
-
-// Le module SIGMET (GO/NO-GO) reste chargé : pas d'erreur console liée à sigmet.js.
 const sigmetErrors = consoleErrors.filter(t => /sigmet/i.test(t));
 sigmetErrors.length === 0 ? ok('module sigmet.js sans erreur (GO/NO-GO intact)') : ko(`erreurs sigmet: ${sigmetErrors.join(' | ')}`);
 consoleErrors.length === 0 ? ok('aucune erreur console au chargement') : console.log(`note : ${consoleErrors.length} erreur(s) console (réseau stubbé) : ${consoleErrors.slice(0, 3).join(' | ')}`);

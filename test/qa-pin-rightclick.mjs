@@ -1,11 +1,3 @@
-// PASTILLES CARTE (demandes pilote 06/09) : ① bouton « Carte VAC » dans le
-// panneau de pastille (ouvert par clic) → visionneuse ; ② CLIC DROIT sur
-// une pastille = AJOUT AU PLAN DE VOL, sans créer de repère libre.
-// Le clic souris physique sur les pastilles n'est pas déterministe en
-// headless (plusieurs couches de cartes en mode nav, elementFromPoint
-// instable) : le panneau est ouvert via le vrai API Leaflet du marker et
-// le clic droit par un événement DOM contextmenu SYNTHÉTIQUE sur la zone
-// .pin-hit — exactement ce que le navigateur livre au handler.
 import puppeteer from 'puppeteer-core';
 import http from 'node:http';
 import fs from 'node:fs';
@@ -38,14 +30,12 @@ const ko = m => { failures++; console.log('KO  ' + m); };
 await page.goto('http://127.0.0.1:8652/index.html?icao=LFRV&mode=nav&dest=LFRN', { waitUntil: 'domcontentloaded', timeout: 30000 });
 await page.waitForFunction(() => document.querySelectorAll('.pin-hit').length > 5, { timeout: 30000 });
 await new Promise(r => setTimeout(r, 800));
-
-// ① Ouvre le panneau d'une pastille VOISINE (pas la 1re = terrain courant).
 await page.evaluate(() => {
     const hits = [...document.querySelectorAll('.pin-hit')];
     hits[Math.floor(hits.length / 2)].dispatchEvent(new MouseEvent('click', { bubbles: true }));
 });
 await page.waitForFunction(() => document.querySelector('.leaflet-popup'), { timeout: 8000 });
-await new Promise(r => setTimeout(r, 1500));   // hasVac async → bouton révélé
+await new Promise(r => setTimeout(r, 1500));
 const popup = await page.evaluate(() => {
     const el = document.querySelector('.leaflet-popup');
     return { texte: el?.innerText?.slice(0, 100) || '', vac: !!el?.querySelector('.mp-vac-btn') };
@@ -62,8 +52,6 @@ if (popup.vac) {
 }
 await page.evaluate(() => document.querySelector('.leaflet-popup-close-button')?.click());
 await new Promise(r => setTimeout(r, 400));
-
-// ② CLIC DROIT (contextmenu synthétique sur .pin-hit) : ajout au plan.
 const wpAvant = await page.evaluate(() => document.getElementById('fp-waypoints')?.value || '');
 const res = await page.evaluate(() => {
     const hits = [...document.querySelectorAll('.pin-hit')];

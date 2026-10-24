@@ -1,5 +1,3 @@
-// fetch direct (sans proxy ni queue) : l'endpoint /elevation d'Open-Meteo autorise
-// CORS nativement et n'a pas de limite stricte nécessitant la queue de fetchOpenMeteo.
 import { sampleElevationsTerrarium } from './terrain-tiles.js';
 async function _fetchElevation(url) {
     const controller = new AbortController();
@@ -39,31 +37,18 @@ export async function fetchRouteElevation(fromLat, fromLon, toLat, toLon, sample
         }`;
     const cached = _cache.get(key);
     if (cached && Date.now() - cached.ts < TTL_MS) return cached.profile;
-
-    // Cache persistant (20/09) : une route déjà calculée dans les 24 h est
-    // resservie telle quelle, même si les sources de relief tombent ensuite.
     try {
         const persisted = await _idbGetProfile(key);
         if (persisted?.profile && Date.now() - persisted.ts < TTL_MS) {
             _cache.set(key, { profile: persisted.profile, ts: persisted.ts });
             return persisted.profile;
         }
-    } catch { /* IndexedDB indisponible : réseau seul */ }
+    } catch {  }
 
     try {
-
-        // Fiche 12 : échantillonnage le long du GRAND CERCLE — la navigation
-        // de l'app (greatCircleDistanceNm, trueCourseDeg) est orthodromique,
-        // le relief doit suivre la même trace (une droite lat/lon
-        // loxodromique s'en écarte de ~0,4 NM sur 100 NM à nos latitudes).
         const gc = _greatCirclePoints(fromLat, fromLon, toLat, toLon, n);
         const lats = gc.map(p => p.lat.toFixed(4));
         const lons = gc.map(p => p.lon.toFixed(4));
-
-        // SOURCE PRIMAIRE : tuiles Terrarium d'AWS (choix pilote 20/09) —
-        // gratuites, sans clé ni quota. Repli n° 2 : Open-Meteo (quota
-        // journalier). Dernier repli (profil interpolé + bandeau) : en
-        // amont, dans flight-planner.
         let elevs = null;
         try {
             elevs = await sampleElevationsTerrarium(lats.map((v, i) => ({ lat: parseFloat(v), lon: parseFloat(lons[i]) })));
@@ -94,12 +79,6 @@ export async function fetchRouteElevation(fromLat, fromLon, toLat, toLon, sample
                 frac,
             });
         }
-
-        // Extrémités calées sur l'élévation OFFICIELLE des terrains (SIA /
-        // openAIP, ft) quand elle est connue : la maille du modèle Open-Meteo
-        // peut s'en écarter de plusieurs dizaines de pieds, la courbe
-        // « démarrait alors dans le vide » aux aérodromes. Sans valeur
-        // officielle, la maille est conservée.
         if (Array.isArray(endElevFt)) {
             if (Number.isFinite(endElevFt[0])) points[0].elevFt = Math.round(endElevFt[0]);
             if (Number.isFinite(endElevFt[1])) points[points.length - 1].elevFt = Math.round(endElevFt[1]);
@@ -120,8 +99,6 @@ export async function fetchRouteElevation(fromLat, fromLon, toLat, toLon, sample
         };
 
         _cache.set(key, { profile, ts: Date.now() });
-        // Persistance (20/09, consigne pilote) : une navigation déjà faite
-        // reste consultable même si les sources de relief tombent ensuite.
         _idbPutProfile(key, profile).catch(() => {});
         return profile;
     } catch (e) {
@@ -129,11 +106,6 @@ export async function fetchRouteElevation(fromLat, fromLon, toLat, toLon, sample
         return null;
     }
 }
-
-// Cache persistant IndexedDB des profils déjà calculés (mémoire seule
-// sinon) — lecture en tête de fetchRouteElevation. v2 (fiche 12) : les
-// profils v1 avaient été échantillonnés sur la loxodromie, on ne les
-// ressert pas.
 const _IDB_NAME = 'route-elevation:v2';
 async function _idbPutProfile(key, profile) {
     const db = await new Promise((res, rej) => {
@@ -175,10 +147,6 @@ export function evaluateClearance(profile, cruiseAltFt, minClearanceFt = 1000, o
             worst = p;
         }
     }
-
-    // Obstacles ponctuels du couloir (A6, base SIA) : un sommet d'obstacle
-    // plus proche de la croisière que le relief devient le pire point — la
-    // marge mini et le niveau (caution/danger) en tiennent compte.
     if (Array.isArray(obstacles)) {
         for (const o of obstacles) {
             if (!Number.isFinite(o.topFt)) continue;
@@ -198,15 +166,6 @@ export function evaluateClearance(profile, cruiseAltFt, minClearanceFt = 1000, o
 }
 
 export function _clearCache() { _cache.clear(); }
-
-// Profil d'élévation multi-segments : concatène plusieurs fetchRouteElevation
-// (un par leg), en recalculant `frac` sur la distance cumulée totale.
-// `segments` = [[fromLat, fromLon, toLat, toLon], ...].
-// `wpElevFt` = élévations OFFICIELLES (ft) des points de route, indexées par
-// waypoint (longueur = segments.length + 1) : chaque jonction de segments —
-// départ, étapes intermédiaires, arrivée — est ancrée à l'élévation du
-// terrain correspondant (la maille Open-Meteo peut en différer). Les valeurs
-// non finies laissent la maille du modèle.
 export async function fetchMultiSegmentElevation(segments, wpElevFt = null) {
     if (!Array.isArray(segments) || !segments.length) return null;
 
@@ -218,7 +177,7 @@ export async function fetchMultiSegmentElevation(segments, wpElevFt = null) {
         const [fla, flo, tla, tlo] = segments[s];
         const ends = Array.isArray(wpElevFt) ? [wpElevFt[s], wpElevFt[s + 1]] : null;
         const prof = await fetchRouteElevation(fla, flo, tla, tlo, null, ends);
-        if (!prof) return null;   // si un segment échoue, on abandonne (cohérence)
+        if (!prof) return null;
         const nm = _haversineNm(fla, flo, tla, tlo);
         profiles.push(prof);
         distances.push(nm);
@@ -226,15 +185,12 @@ export async function fetchMultiSegmentElevation(segments, wpElevFt = null) {
     }
 
     if (totalNm === 0) return null;
-
-    // Concatène en évitant les doublons aux jonctions (le dernier point d'un segment
-    // ≈ le premier point du suivant) — on décale frac sur la distance cumulée.
     const allPoints = [];
     let cumNm = 0;
     for (let s = 0; s < profiles.length; s++) {
         const prof = profiles[s];
         const segNm = distances[s];
-        const start = allPoints.length > 0 ? 1 : 0; // skip doublon de jonction
+        const start = allPoints.length > 0 ? 1 : 0;
         for (let i = start; i < prof.points.length; i++) {
             const p = prof.points[i];
             const localFrac = i / (prof.points.length - 1);
@@ -262,10 +218,6 @@ function _haversineNm(lat1, lon1, lat2, lon2) {
         Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2;
     return Math.round(2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)) / 1852);
 }
-
-/** n points équirépartis (en angle) le long du grand cercle A→B :
- *  combinaison sinusoïdale des vecteurs unitaires (SLERP sphérique).
- *  Segment nul (A ≈ B) : A répété. Pur, testé sous Node. */
 export function _greatCirclePoints(lat1, lon1, lat2, lon2, n) {
     if (!(n >= 2)) return n === 1 ? [{ lat: lat1, lon: lon1 }] : [];
     const toRad = d => d * Math.PI / 180;

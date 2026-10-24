@@ -1,7 +1,3 @@
-// Tests du relai Apps Script (apps-script/relais-aviationweather.gs) sous
-// Node, avec stubs des services Google (CacheService, UrlFetchApp…).
-// Le .gs est du JS pur : on l'évalue dans un contexte stubbé et on appelle
-// doGet({ parameter: {...} }) comme le ferait Google. Tourne via `npm test`.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -21,8 +17,6 @@ function makeEnv({ status = 200, body = 'METAR LFPB 190830Z', throwErr = null } 
     const env = {
         calls,
         Utilities: {
-            // Vrai SHA-256 (comme Utilities.computeDigest côté Google) : la clé
-            // de cache tronquée à 40 caractères ne doit pas collisionner.
             base64EncodeWebSafe: (b) => Buffer.from(b).toString('base64url'),
             computeDigest: (_a, s) => Array.from(crypto.createHash('sha256').update(s).digest()),
             DigestAlgorithm: { SHA_256: 'SHA_256' },
@@ -56,7 +50,7 @@ test('200 : corps renvoyé puis servi depuis le cache (un seul fetch amont)', ()
     assert.equal(doGet(p).text, 'METAR LFPB 190830Z');
     assert.equal(calls.fetchUrls.length, 1);
     assert.equal(calls.puts.length, 1);
-    assert.equal(calls.puts[0][1], 180);   // TTL par défaut
+    assert.equal(calls.puts[0][1], 180);
 });
 
 test('&ttl= : borné entre 30 s et 3600 s', () => {
@@ -71,9 +65,9 @@ test('page HTML (erreur AviationWeather) renvoyée mais JAMAIS cachée', () => {
     const { doGet, calls } = makeEnv({ body: '<html><body>503 Service</body></html>' });
     const p = { parameter: { url: 'https://aviationweather.gov/api/data/metar?ids=LFPB' } };
     assert.match(doGet(p).text, /^<html>/);
-    assert.match(doGet(p).text, /^<html>/);   // 2e appel : pas de cache non plus
+    assert.match(doGet(p).text, /^<html>/);
     assert.equal(calls.puts.length, 0);
-    assert.equal(calls.fetchUrls.length, 2);   // chaque appel repart à l'amont
+    assert.equal(calls.fetchUrls.length, 2);
 });
 
 test('HTTP non-200 amont → PROXY_ERROR, pas de cache', () => {

@@ -1,12 +1,8 @@
-// DATA-AGE — badge d'âge de la dernière observation (demande pilote 09/09).
-// Fonctions pures : calcul d'âge, seuils de fraîcheur, machine à états
-// (une observation récente reste affichée comme « dernière connue » quand
-// le réseau tombe — jamais de valeur périmée présentée comme courante).
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { metarAgeMin, ageLevel, nextAgeState, AGE_THRESHOLDS, thresholdsFor, fmtAge } from '../js/data-age.js';
 
-const NOW = Date.UTC(2026, 8, 9, 12, 0, 0);   // 09/09/2026 12:00 UTC
+const NOW = Date.UTC(2026, 8, 9, 12, 0, 0);
 
 test('metarAgeMin : minutes écoulées, jamais négatif', () => {
     assert.equal(metarAgeMin(NOW - 5 * 60000, NOW), 5);
@@ -50,8 +46,6 @@ test('seuils cohérents entre eux, pour chaque type', () => {
     assert.deepEqual(thresholdsFor('inconnu'), AGE_THRESHOLDS.metar);
 });
 
-
-// ---- Type TAF (retour pilote 10/09 : cycle d'émission ~6 h, pas horaire) ----
 test('ageLevel : seuils TAF adaptés au cycle d emission (~6 h)', () => {
     assert.equal(ageLevel(300, 'taf'), 'fresh', '5 h = TAF parfaitement normal');
     assert.equal(ageLevel(389, 'taf'), 'fresh');
@@ -61,7 +55,7 @@ test('ageLevel : seuils TAF adaptés au cycle d emission (~6 h)', () => {
 });
 
 test('ageLevel : METAR inchangé par défaut, TAF ≠ METAR à âge égal', () => {
-    assert.equal(ageLevel(90), 'aging');            // metar par défaut
+    assert.equal(ageLevel(90), 'aging');
     assert.equal(ageLevel(90, 'metar'), 'aging');
     assert.equal(ageLevel(90, 'taf'), 'fresh', 'un TAF de 1 h 30 est frais');
     assert.equal(ageLevel(400, 'inconnu'), 'old', 'type inconnu → seuils metar');

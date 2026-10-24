@@ -1,10 +1,3 @@
-// QA réelle (retour pilote 16/09 : « le format des graphiques TAF doit
-// être de la largeur d'une page A5, quel que soit l'appareil ») : la
-// capture du graphique TAF passe par un OVERRIDE DE LARGEUR DU MOTEUR
-// (state.chartRenderWidthOverride = 760) — le ratio hauteur/largeur doit
-// être IDENTIQUE sur un écran téléphone (390 px) et un écran bureau
-// (1280 px), et l'écran doit être restauré.
-// Usage : node test/qa-taf-chart-mobile.mjs   (serveur 8651 requis)
 import puppeteer from 'puppeteer-core';
 import net from 'node:net';
 import { spawn } from 'node:child_process';
@@ -44,8 +37,6 @@ async function captureAt(width, isMobile) {
     const res = await page.evaluate(async (taf) => {
         const { captureTafChart } = await import('./js/taf-chart-capture.js');
         const cap = await captureTafChart(taf);
-        // La restauration RE-REND l'écran (genererGraphique asynchrone) :
-        // laisser le canvas revenir à la largeur écran avant de mesurer.
         for (let i = 0; i < 20; i++) {
             await new Promise((r) => setTimeout(r, 150));
             const w = parseFloat(document.getElementById('tafCanvas')?.style?.width || '0');
@@ -71,7 +62,6 @@ try {
         mob.ratio <= 0.66 ? ok(`téléphone : ratio ${mob.ratio.toFixed(2)} (format A5, ≤ 0.66 — avant fix ~1.1)`)
             : ko(`téléphone : ratio ${mob.ratio.toFixed(2)} : graphe encore étroit`);
         mob.imgLen > 5000 ? ok(`téléphone : image ${(mob.imgLen / 1024).toFixed(0)} Ko`) : ko('téléphone : image vide');
-        // restauration : le canvas écran doit revenir à ~ la largeur du conteneur (<760)
         mob.canvasCssW && mob.canvasCssW < 760 ? ok(`téléphone : écran restauré (canvas ${mob.canvasCssW}px)`)
             : ko(`téléphone : canvas non restauré (${mob.canvasCssW}px)`);
     } else ko('téléphone : capture null');

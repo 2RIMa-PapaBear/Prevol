@@ -1,15 +1,3 @@
-/* ================================================================
- * TESTS UNITAIRES — QR de partage ENCODEUR LOCAL (M6, audit 23/10)
- *
- * Avant : buildQrImageUrl envoyait l'URL de partage — qui encode
- * désormais le PLAN DE VOL complet — à api.qrserver.com (fuite du plan
- * chez un tiers + QR mort hors ligne). S9 des audits précédents
- * réclamait un encodeur local.
- *
- * Maintenant : vendor/qrcode.min.js (qrcode-generator 1.4.4, MIT)
- * → buildQrDataUrl renvoie un data-URL GIF généré sur l'appareil.
- * ================================================================ */
-
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -23,18 +11,8 @@ globalThis.window = new EventTarget();
 globalThis.localStorage = {
     getItem: () => null, setItem: () => {}, removeItem: () => {},
 };
-
-// La lib vendor est un script global (var qrcode = …) : chargée via vm.
 const src = fs.readFileSync(new URL('../vendor/qrcode.min.js', import.meta.url), 'utf8');
 globalThis.qrcode = vm.runInNewContext(src + '; qrcode;', {});
-
-// Absorption des timers pendant l'import dynamique (la chaîne
-// flight-planner-ui s'arme au niveau module dès que window existe).
-// NB ordre : regional-map AVANT permalink — regional-map appelle
-// registerFreeWpResolver (flight-planner-ui:1743) au niveau module ; si le
-// graphe de permalink évalue regional-map pendant l'évaluation INCOMPLÈTE
-// de flight-planner-ui, TDZ sur _resolveFreeWpToken (cycle latent préexistant,
-// relevé à corriger un jour — l'ordre d'entrée du navigateur ne le déclenche pas).
 const _realSetTimeout = globalThis.setTimeout;
 const _realSetInterval = globalThis.setInterval;
 let permalink;

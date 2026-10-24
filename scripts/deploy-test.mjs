@@ -1,33 +1,4 @@
 #!/usr/bin/env node
-// ============================================================================
-// DEPLOY-TEST — Canal TEST publié À CÔTÉ de la production (dossier /test/).
-//
-//   npm run deploy:test                  → sync réel (delta seulement)
-//   npm run deploy:test -- --dry-run     → montre le delta sans rien envoyer
-//   npm run deploy:test -- --mirror      → supprime aussi les fichiers
-//                                           distants disparus localement
-//
-// RÔLE : publier l'ÉTAT LOCAL DE TRAVAIL — y compris les modifications NON
-// commitées — sur https://papabear56.pages-perso.free.fr/test/ (et
-// http://papabear56.free.fr/test/) pour validation du pilote AVANT toute
-// diffusion. La production (racine) n'est JAMAIS touchée ici : elle ne
-// bouge que par le pipeline GitHub (push → deploy-ftp.mjs, basé sur le
-// dépôt git commité — jamais le working dir — après `npm run pub` et feu
-// vert). Workflow convenu 13/09/2026 : modif → deploy:test → approbation
-// sur /test/ → npm run pub.
-//
-// SPÉCIFICITÉS du canal test (patchées EN MÉMOIRE, fichiers locaux intacts) :
-//   - index.html : ?v=test.<horodatage> (identifiant visible au footer) ;
-//   - sw.js : CACHE 'mt-shell-vtest-<horodatage>' (shell test indépendant,
-//     mise à jour immédiate des PWA de test installées) ;
-//   - manifest.webmanifest : nom suffixé « — TEST » (icône distincte) ;
-//   - js/config.local.js EXCLU (clés privées : le canal test utilise les
-//     défauts publics de config.js — relais Cloudflare — comme un vrai
-//     utilisateur) ;
-//   - data/airspaces/cells/ (~257 Mo) et data/vac-sia/ (~123 Mo) NON
-//     uploadés : lus depuis la RACINE via js/data-base.js (bigDataUrl),
-//     déjà en ligne et tenus à jour par les déploiements normaux.
-// ============================================================================
 import { Client } from 'basic-ftp';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -42,27 +13,22 @@ const MIRROR = process.argv.includes('--mirror');
 
 const log = (m) => console.log(m);
 const warn = (m) => console.log('  ⚠ ' + m);
-
-// ---- Périmètre : mêmes chemins « app » que la prod, moins les exclusions ----
 const ALLOWED = [
     'index.html', 'accueil.html', 'sw.js', 'manifest.webmanifest', 'favicon.ico', 'icon.svg',
     'notice-fr.html', 'notice-en.html',
-    'fonts/', 'icon-180.png', 'assets/oaci-symboles/',   // alignés sur deploy-ftp.mjs (les polices
-                                    // auto-hébergées manquaient au canal test)
+    'fonts/', 'icon-180.png', 'assets/oaci-symboles/',
     'js/', 'css/', 'vendor/', 'data/', 'assets/accueil/',
 ];
 const DENIED = [
-    /^data\/airspaces\/cells\//,   // 257 Mo — lus depuis la racine (data-base.js)
-    /^data\/vac-sia\//,            // 123 Mo — idem
-    /^js\/config\.local\.js$/,     // clés privées — jamais diffusées
+    /^data\/airspaces\/cells\//,
+    /^data\/vac-sia\//,
+    /^js\/config\.local\.js$/,
 ];
 
 function isAllowed(rel) {
     if (!ALLOWED.some(a => rel.startsWith(a))) return false;
     return !DENIED.some(re => re.test(rel));
 }
-
-// ---- Inventaire local récursif (working dir, PAS git) -----------------------
 function walkLocal(dir, base, out) {
     for (const f of fs.readdirSync(dir)) {
         if (f.startsWith('.')) continue;
@@ -76,10 +42,8 @@ const localFiles = [];
 walkLocal(ROOT, '', localFiles);
 localFiles.sort();
 log(`Fichiers locaux (canal test) : ${localFiles.length}`);
-
-// ---- Contenus patchés en mémoire ---------------------------------------------
 const TS = Date.now();
-const patched = new Map();   // rel → Buffer
+const patched = new Map();
 {
     const idx = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
     patched.set('index.html',
@@ -104,8 +68,6 @@ function sourceOf(rel) {
         ? Readable.from(patched.get(rel))
         : path.join(ROOT, rel);
 }
-
-// ---- Identifiants (identiques à deploy-ftp.mjs / upload-cells.mjs) ----------
 function credentials() {
     const cfgPath = path.join(ROOT, 'deploy.config.json');
     if (fs.existsSync(cfgPath)) {
@@ -118,11 +80,8 @@ function credentials() {
     console.error('Identifiants FTP introuvables : posez deploy.config.json à la racine');
     process.exit(2);
 }
-
-// ---- Inventaire distant récursif sous test/ ----------------------------------
-// Le walk maintient lui-même la position (cd dans les dossiers, retour).
 async function walkRemote(client) {
-    const files = new Map();   // rel (depuis test/) → taille
+    const files = new Map();
     async function walk(rel) {
         for (const f of await client.list()) {
             if (f.type === 1) files.set(rel ? `${rel}/${f.name}` : f.name, f.size);
@@ -137,12 +96,10 @@ async function walkRemote(client) {
         await client.cd(REMOTE_TEST_DIR);
         await walk('');
         await client.cd('..');
-    } catch {   // /test/ inexistant : rien à distance
+    } catch {
     }
     return files;
 }
-
-// ---- Connexion ----------------------------------------------------------------
 const client = new Client(30000);
 let remoteFiles;
 try {
@@ -154,12 +111,6 @@ try {
     client.close();
     process.exit(1);
 }
-
-// ---- Delta (taille par fichier — les patchs mémoire changent la taille) ------
-// index.html et sw.js sont TOUJOURS renvoyés : leur patch de version
-// (?v=test.<ts> / CACHE mt-shell-vtest-<ts>) garde une taille quasi constante
-// — un delta par tailles ne les verrait jamais changer, et les navigateurs
-// continueraient de servir les ANCIENS modules depuis leur cache.
 const ALWAYS = new Set(['index.html', 'sw.js']);
 const toUpload = localFiles.filter(rel => ALWAYS.has(rel) || remoteFiles.get(rel) !== sizeOf(rel));
 const remoteOnly = [...remoteFiles.keys()].filter(r => !localFiles.includes(r));
@@ -175,10 +126,8 @@ if (!toUpload.length && !(MIRROR && remoteOnly.length)) {
     client.close();
     process.exit(0);
 }
-
-// ---- Envoi, groupé par dossier (cd minimal), retry par fichier ---------------
-await client.ensureDir(REMOTE_TEST_DIR);   // crée /test/ à la première fois
-let cwd = '';   // chemin relatif courant DANS test/
+await client.ensureDir(REMOTE_TEST_DIR);
+let cwd = '';
 async function cdTo(dir) {
     if (dir === cwd) return;
     for (let i = 0; i < cwd.split('/').filter(Boolean).length; i++) await client.cd('..');
@@ -211,7 +160,7 @@ if (MIRROR && remoteOnly.length) {
             await cdTo(dir);
             await client.remove(path.posix.basename(rel));
             del++;
-        } catch { /* déjà parti */ }
+        } catch {  }
     }
     log(`Orphelins distants supprimés : ${del}/${remoteOnly.length}`);
 }

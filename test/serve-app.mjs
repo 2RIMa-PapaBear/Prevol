@@ -1,5 +1,3 @@
-// Serveur statique de l'app pour les tests navigateur (pas de timeout).
-// Usage : node test/serve-app.mjs [port]
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';

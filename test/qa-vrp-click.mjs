@@ -1,9 +1,3 @@
-// QA réelle (retour pilote 16/09 : « le clic gauche ne fonctionne pas sur
-// les points VFR de la carte ») : couche radiophares active, clic DOM RÉEL
-// (MouseEvent bubbles) sur un marqueur VRP France (base SIA) — le popup
-// doit s'ouvrir (nom + description officielle + bouton « + Waypoint »).
-// Comparaison VOR/NDB dans la même vue pour isoler un problème propre aux
-// VRP. Usage : node test/qa-vrp-click.mjs   (serveur 8651 requis)
 import puppeteer from 'puppeteer-core';
 import net from 'node:net';
 import { spawn } from 'node:child_process';
@@ -42,12 +36,8 @@ try {
     await page.waitForFunction(() => document.querySelector('#regional-map .leaflet-pane'), { timeout: 60000 });
     await page.evaluate(() => document.getElementById('regional-map').scrollIntoView({ block: 'center' }));
     await new Promise((r) => setTimeout(r, 4000));
-
-    // Active la couche VOR/NDB/VRP (menu Espaces) puis centre sur un VRP
-    // SIA proche de Vannes, et déclenche un VRAI clic DOM sur son marqueur.
     const res = await page.evaluate(async () => {
         const out = { steps: [] };
-        // Ouvre le menu Espaces et coche VOR/NDB/VRP.
         const espBtn = [...document.querySelectorAll('button')].find(b => /Espaces/.test(b.textContent || ''));
         if (!espBtn) { out.steps.push('pas de bouton Espaces'); return out; }
         espBtn.click();
@@ -56,11 +46,7 @@ try {
         out.steps.push(`menu: ${boxes.length} cases`);
         boxes.forEach(c => { if (!c.checked) c.click(); });
         await new Promise(r => setTimeout(r, 400));
-        // FIX 16/09 : le menu doit s être REFERMÉ après la case cochée —
-        // sinon il flotte sur la carte et intercepte les clics des points.
         out.menuClosedAfterCheck = document.querySelector('.rp-menu')?.style.display !== 'block';
-
-        // Un VRP FR (base SIA) proche de LFRV pour la vue.
         const { parseRadioPoints } = await import('./js/radio-points.js');
         const json = await (await fetch('/data/radio-points.json')).json();
         const p = parseRadioPoints(json);
@@ -104,10 +90,6 @@ try {
             await new Promise(r2 => setTimeout(r2, 200));
             return 'popup:' + html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').slice(0, 220);
         };
-        // Étiquette permanente du VRP : MODÈLE AÉRODROME (harmonisation
-        // 16/09) — <strong>IDENT</strong> + 2e ligne colorée, police de l app.
-        // Lue AVANT les clics : le clic droit recadre la carte sur la route
-        // et sort le VRP de la vue (étiquette supprimée au refresh).
         const lbl = document.querySelector('.rp-label.rp-label-vrp');
         out.vrpLabel = lbl ? lbl.innerHTML.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 80) : '';
         const lblStyle = lbl ? getComputedStyle(lbl) : null;
@@ -115,11 +97,6 @@ try {
         out.vrpLabelBg = lblStyle ? lblStyle.backgroundColor : '';
 
         out.vrpClick = await clickMarker('.rp-marker.rp-vrp');
-
-        // Clic droit sur le VRP : doit l AJOUTER au plan (champ Waypoints),
-        // via le même chemin que le bouton « + Waypoint » du popup. Le repère
-        // nommé créé porte une zone pin-hit qui COUVRE ensuite le marqueur :
-        // d où l ordre (gauche d abord, droit ensuite).
         const wpField = () => document.getElementById('fp-waypoints')?.value || '';
         out.wpBefore = wpField();
         const el = document.querySelector('.rp-marker.rp-vrp');
@@ -148,9 +125,6 @@ try {
     String(res.vrpClick).startsWith('popup:') ? ok('popup VRP ouvert') : ko(`clic VRP : ${res.vrpClick}`);
     if (res.vrp?.desc && String(res.vrpClick).includes(res.vrp.desc.slice(0, 20))) ok('description officielle SIA dans le popup');
     String(res.vrpClick).includes('+ Waypoint') ? ok('bouton « + Waypoint » présent') : ko('bouton + Waypoint absent');
-    // Le handler add-waypoint (même chemin que le bouton « + Waypoint » du
-    // popup, validé) insère le CODE du repère = son NOM (19/09 : plus de
-    // ZZxx) — ici « RV-E ».
     (res.wpAfter && res.wpAfter !== res.wpBefore && /RV-E/.test(res.wpAfter))
         ? ok('clic droit : VRP ajouté au plan (repère nommé ' + String(res.wpAfter).slice(0, 40) + ' = ' + res.vrp?.name + ')')
         : ko('clic droit : champ Waypoints inchangé (« ' + String(res.wpAfter).slice(0, 60) + ' »)');

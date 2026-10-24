@@ -1,7 +1,3 @@
-/* QA du module radio-points (radiophares VOR/NDB + points VFR mondiaux).
- * Fonctions pures + chargeur avec fetch injecté (IndexedDB absent sous
- * Node : les branches de repli sont exercées aussi). */
-
 import test from 'node:test';
 import assert from 'node:test';
 import { strictEqual, deepStrictEqual, ok, equal } from 'node:assert';
@@ -10,11 +6,8 @@ import {
     formatFreq, loadRadioPoints, loadObstacles, airacCacheOk, WEEK_MS, LAYER_MIN_ZOOM,
     OBSTACLE_CATS,
 } from '../js/radio-points.js';
-
-// m2 (audit 01/10) : horloge post-bascule (cycle en vigueur 2026-10-01,
-// série ancrée 2026-07-09 + 28 j — cf. test/sia-data.test.mjs).
-const APRES_BASCULE = Date.UTC(2026, 9, 1, 12);      // 01/10/2026
-const AVANT_BASCULE = Date.UTC(2026, 8, 15, 12);     // 15/09/2026 (cycle 09-03)
+const APRES_BASCULE = Date.UTC(2026, 9, 1, 12);
+const AVANT_BASCULE = Date.UTC(2026, 8, 15, 12);
 
 test('airacCacheOk : un cache du cycle précédent est périmé le jour de la bascule', () => {
     const vieux = { siaAirac: '2026-09-03', siaVrpAirac: '2026-09-03' };
@@ -64,12 +57,12 @@ test('parseRadioPoints : séparation VOR/NDB/VRP et rejet des points invalides',
         navaids: [
             [4, 'LGL', 48.79056, 0.53028, 112.7, 2],
             [2, 'AN', 47.5, 3.2, 355, 1],
-            [0, 'X', null, 2, 110, 2],            // lat invalide → rejet
-            [1, 'Y', 10, 20, null, 2],            // freq absente → conservé
+            [0, 'X', null, 2, 110, 2],
+            [1, 'Y', 10, 20, null, 2],
         ],
         vrps: [
             ['AC', 49.44806, 0.90528, 'FR'],
-            ['', 49, 1, 'FR'],                    // sans nom → rejet
+            ['', 49, 1, 'FR'],
         ],
     });
     equal(parsed.vor.length, 2, '2 VOR');
@@ -97,22 +90,16 @@ test('parseRadioPoints : VRP SIA avec description (5ᵉ élément)', () => {
     equal(parsed.vrp[1].sia, false);
     equal(parsed.vrp[2].sia, false, 'hors France jamais marqué SIA');
 });
-
-// Fusion SIA des navaids France (VOR-DME inclus depuis le 29/08, fréquences
-// officielles <RadioNav>) — cohérence du fichier généré.
 test('radio-points.json : navaids SIA France (VOR/VOR-DME/NDB + RadioNav)', async () => {
     const { readFile } = await import('node:fs/promises');
     const json = JSON.parse(await readFile(new URL('../data/radio-points.json', import.meta.url), 'utf8'));
     ok(json.counts?.navaidsSia >= 115, `≥115 navaids officiels SIA (${json.counts?.navaidsSia})`);
-    // Les 7 VOR-DME absents d'openAIP, avec leur fréquence officielle.
     const ATTENDUS = { BT: 116.1, CNM: 111.4, LSE: 114.75, MEN: 115.3, ROA: 110.4, TOU: 117.7, CAV: 111.65 };
     for (const [ident, freq] of Object.entries(ATTENDUS)) {
         const hit = json.navaids.find(n => n[1] === ident && n[2] > 41 && n[2] < 50 && n[3] > -5 && n[3] < 9);
         ok(hit, `${ident} présent en France`);
         equal(hit[4], freq, `${ident} fréquence officielle ${freq}`);
     }
-    // Pas de détournement d'ident : l'entrée openAIP « LDV » champenoise ne
-    // doit PAS avoir été écrasée par le TACAN breton (collision mesurée).
     const ldv = json.navaids.filter(n => n[1] === 'LDV');
     ok(ldv.every(n => Math.abs(n[2] - 48.53) < 0.01), 'LDV inchangé (garde de proximité)');
 });
@@ -120,8 +107,6 @@ test('radio-points.json : navaids SIA France (VOR/VOR-DME/NDB + RadioNav)', asyn
 test('radio-points.json : VRP SIA France (base officielle, openAIP écarté)', async () => {
     const { readFile } = await import('node:fs/promises');
     const json = JSON.parse(await readFile(new URL('../data/radio-points.json', import.meta.url), 'utf8'));
-    // Règle pilote 16/09 : la base est SIA — l'incident du 14/09 (robot
-    // openAIP seul) avait laissé 0 VRP avec description, invisible aux tests.
     ok(json.counts?.vrpsSia >= 900, `≥900 VRP officiels SIA (${json.counts?.vrpsSia})`);
     const fr = json.vrps.filter(v => v[3] === 'FR');
     equal(fr.length, json.counts.vrpsSia, 'les VRP FR sont EXACTEMENT les officiels SIA (openAIP FR écarté)');
@@ -134,10 +119,9 @@ test('filterBbox : cadre simple et antiméridien (est < ouest)', () => {
     const pts = [
         { lat: 0, lon: 0 }, { lat: 0, lon: 10 },
         { lat: 0, lon: 178 }, { lat: 0, lon: -178 },
-        { lat: 50, lon: 178 },                   // hors latitude
+        { lat: 50, lon: 178 },
     ];
     deepStrictEqual(filterBbox(pts, -5, -5, 15, 5).map(p => p.lon), [0, 10], 'cadre simple');
-    // Cadre traversant ±180° : [170,180] ∪ [-180,-170]
     deepStrictEqual(filterBbox(pts, 170, -5, -170, 5).map(p => p.lon), [178, -178], 'antiméridien');
 });
 
@@ -172,12 +156,8 @@ test('loadRadioPoints : fetch puis cache mémoire, repli sans réseau', async ()
     equal(r1.vrp[0].name, 'PP', 'VRP chargé');
     equal(r1.stale, false, 'frais');
     ok(calls === 1, 'un seul fetch');
-
-    // Sans réseau et sans cache (Node) : null silencieux.
     const r2 = await loadRadioPoints({ fetchImpl: () => Promise.reject(new Error('off')), now: 2000 });
     equal(r2, null, 'échec sans cache → null');
-
-    // URL : suffixe anti-cache après une semaine (vérifiée sur le fetch).
     let seenUrl = '';
     const fetchUrl = async (url) => { seenUrl = url; return { ok: true, json: async () => file }; };
     await loadRadioPoints({ fetchImpl: fetchUrl, now: 1000 });
@@ -195,7 +175,6 @@ test('le fichier data/radio-points.json généré est conforme et mondial', asyn
     ok(parsed.ndb.length > 1000, `NDB mondiaux plausibles (${parsed.ndb.length})`);
     ok(parsed.vrp.length > 5000, `points VFR mondiaux plausibles (${parsed.vrp.length})`);
     ok(parsed.generatedAt, 'horodatage présent');
-    // Points VFR français présents (échantillon Pays de la Loire).
     const fr = parsed.vrp.filter(p => p.cc === 'FR');
     ok(fr.length > 400, `points VFR France plausibles (${fr.length})`);
 });
@@ -206,12 +185,12 @@ test('parseObstacles : familles SIA, balisage, rejets ; loadObstacles sans rése
         generatedAt: '2026-08-29T00:00:00.000Z',
         airac: '2026-09-03',
         obstacles: [
-            [0, 43.43, 2.23, 410, 1657, 1, '22033', 'Eolienne(s)'],   // éolienne éclairée
-            [1, 48.49, -1.92, 167, 318, 0, '12004', 'Pylône'],        // pylône non éclairé
-            [3, 47.5, -0.5, 98, 350, 1, null, 'Château d\'eau'],      // sans numéro
-            [4, 48.85, 2.35, null, 220, 0, 'T1', 'Tour'],             // sans hauteur
-            [9, 44.2, 4.2, 50, 300, 1, 'X', 'Derrick'],               // cat hors enum → AUTRE (5)
-            [0, null, 4.3, 50, 300, 1, 'Y', 'Eolienne(s)'],           // lat invalide → rejet
+            [0, 43.43, 2.23, 410, 1657, 1, '22033', 'Eolienne(s)'],
+            [1, 48.49, -1.92, 167, 318, 0, '12004', 'Pylône'],
+            [3, 47.5, -0.5, 98, 350, 1, null, 'Château d\'eau'],
+            [4, 48.85, 2.35, null, 220, 0, 'T1', 'Tour'],
+            [9, 44.2, 4.2, 50, 300, 1, 'X', 'Derrick'],
+            [0, null, 4.3, 50, 300, 1, 'Y', 'Eolienne(s)'],
         ],
     });
     equal(parsed.obstacles.length, 5, '5 valides sur 6');
@@ -222,8 +201,6 @@ test('parseObstacles : familles SIA, balisage, rejets ; loadObstacles sans rése
     equal(parsed.obstacles[4].cat, 5, 'catégorie inconnue → AUTRE');
     equal(parsed.airac, '2026-09-03', 'date AIRAC conservée');
     equal(parseObstacles({}), null, 'format invalide → null');
-
-    // Chargeur : fetch injecté OK, puis repli null sans réseau (pas d'IDB sous Node).
     const file = { generatedAt: 'x', obstacles: [[0, 1, 2, 80, 300, 1, 'E1', 'Eolienne(s)']] };
     const r1 = await loadObstacles({ fetchImpl: async () => ({ ok: true, json: async () => file }), now: 1000 });
     equal(r1.obstacles.length, 1, 'chargé');
@@ -248,8 +225,6 @@ test('le fichier data/obstacles.json généré est conforme (SIA officiel)', asy
     ok((cats.get(1) ?? 0) > 500, `pylônes/mâts présents (${cats.get(1)})`);
     ok((cats.get(3) ?? 0) > 100, `châteaux d'eau présents (${cats.get(3)})`);
     ok(lit > 5000, `balisage lumineux renseigné (${lit} éclairés)`);
-    // Coordonnées : grande majorité métropole + reste en territoires français
-    // (Réunion, Nouvelle-Calédonie, Polynésie, Antilles…).
     const metro = parsed.obstacles.filter(o => o.lat > 40 && o.lat < 52 && o.lon > -6 && o.lon < 10).length;
     ok(metro > parsed.obstacles.length * 0.9, `métropole dominante (${metro}/${parsed.obstacles.length})`);
     ok(parsed.obstacles.every(o => Number.isFinite(o.lat) && Number.isFinite(o.lon)), 'coordonnées finies');
@@ -260,7 +235,7 @@ test('parseRadioPoints : méta officielle SIA des navaids (nom phraséologique +
         navaids: [
             ['vor', 'BMC', 44.82695, -0.72111, 113.75, 2, ['BORDEAUX', 100]],
             ['ndb', 'AN', 47.5, 3.2, 355, 1, ['ANNECY', null]],
-            [4, 'LGL', 48.79, 0.53, 112.7, 2],                    // openAIP sans méta
+            [4, 'LGL', 48.79, 0.53, 112.7, 2],
         ],
         vrps: [],
     });

@@ -1,13 +1,4 @@
 #!/usr/bin/env python3
-# ============================================================================
-# PRIORITIZE CALIBRATIONS — classe les ~206 non-calés par risque d'erreur
-#
-#   python scripts/prioritize-calibrations.py
-#
-# T1 = graduations (fiable, médiane ×0.999) → priorité BASSE
-# T2 = barreau (risque d'erreur, écart ×0.39-12.44) → priorité HAUTE
-# T3/T4 = pas d'ancre → à positionner manuellement
-# ============================================================================
 import importlib.util, os, json, glob, math
 import pymupdf
 
@@ -28,14 +19,12 @@ for p in sorted(glob.glob("data/vac-sia/LF*.pdf")):
         continue
     ov = ad["overlay"]
     if ov.get("anchor") == "calage-pilote":
-        continue    # déjà calé
+        continue
     anchor = ov.get("anchor", "?")
 
     if anchor.startswith("T1"):
         priority["BASSE"].append(icao)
     elif anchor.startswith("T2"):
-        # vérifier la vraisemblance : comparer mPerPt auto avec la longueur
-        # de piste réelle — un m/pt aberrant = détection ratée
         rwy = sia.get(icao, [])
         main = next((r for r in rwy if r.get("main")), rwy[0] if rwy else None)
         if not main:
@@ -45,14 +34,12 @@ for p in sorted(glob.glob("data/vac-sia/LF*.pdf")):
         if not mpp:
             priority["MANUEL"].append(icao)
             continue
-        # taille du raster en NM
         b = ov.get("bounds", [[0,0],[0,0]])
         [[s,w],[n,e]] = b
         co = math.cos(math.radians((s+n)/2))
         spanX = (e-w)*60*co
         spanY = (n-s)*60
         spanNM = max(spanX, spanY)
-        # un circuit VAC raisonnable fait 1-5 NM de rayon
         if spanNM < 0.5 or spanNM > 25:
             priority["HAUTE"].append(f"{icao} (span {spanNM:.1f} NM, m/pt {mpp})")
         elif mpp < 3 or mpp > 120:

@@ -1,6 +1,3 @@
-// Diagnostic direct SOFIA : rejoue le protocole du worker (session GET → POST
-// narrow-route) et affiche le CORPS des réponses non-200 (le worker le jette).
-// Usage : node scripts/diag-sofia-400.mjs "LFRV,LFTA,LFBH"
 const SOFIA = 'https://sofia-briefing.aviation-civile.gouv.fr';
 const route = (process.argv[2] || 'LFRV,LFTA,LFBH').split(',').map(s => s.trim().toUpperCase()).filter(Boolean);
 

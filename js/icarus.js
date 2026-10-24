@@ -1,26 +1,5 @@
-/* ================================================================
- * FICHES ICARUS (FFA) — lien contextuel vers les fiches « AD ICARUS »
- * de la Commission Prévention Sécurité de la FFA (menaces locales,
- * zones sensibles bruit, particularités d'exploitation).
- * ================================================================
- *
- * Source OFFICIELLE uniquement (demande pilote 27/09) : le site FFA
- * (onglet ICARUS de ffa-aero.fr, appli WEBDEV). La liste des terrains
- * couverts est relevée à la main dans data/icarus.json — l'appli WEBDEV
- * n'expose rien de scrapable en statique et ses liens « Afficher » sont
- * liés à la session (non partageables) ; le bouton ouvre donc TOUJOURS
- * l'onglet ICARUS officiel, jamais une copie (aucune fiche hébergée
- * ici, © FFA).
- *
- * Complément NON officiel SIA : la carte VAC reste la référence — le
- * lien est rendu APRÈS le bouton « Carte VAC » dans le widget terrain.
- *
- * Node-safe : pas de DOM ; indexedDB gardé par typeof.
- */
 const LIST_URL = () => 'data/icarus.json';
 const CACHE_TTL_MS = 24 * 3600 * 1000;
-
-// ---- Cache IDB (base « metar-taf-cache » commune) --------------------------
 const IDB_NAME = 'metar-taf-cache';
 const IDB_STORE = 'cache';
 function _idb() {
@@ -50,12 +29,10 @@ async function _idbPut(key, val) {
             tx.oncomplete = () => resolve();
             tx.onerror = () => reject(tx.error);
         });
-    } catch { /* best effort */ }
+    } catch {  }
 }
 
 let _index = null;
-
-/** Charge l'index des fiches (cache 24 h). null en échec complet. */
 export async function loadIcarusIndex() {
     const key = 'icarus:index';
     const hit = await _idbGet(key);
@@ -74,17 +51,11 @@ export async function loadIcarusIndex() {
         return _index;
     }
 }
-
-/** Entrée d'un terrain ({name,url}) ou null si non couvert / non chargé. */
 export function icarusEntry(icao) {
     const c = String(icao || '').toUpperCase();
     return (c && _index?.icaos?.[c]) || null;
 }
-
-/** Le terrain a-t-il une fiche Icarus ? */
 export function hasIcarus(icao) {
     return !!icarusEntry(icao);
 }
-
-/** Injection pour tests Node (data/icarus.json lu du disque). */
 export function _setIcarusIndexForTests(data) { _index = data; }

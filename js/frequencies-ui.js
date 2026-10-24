@@ -1,19 +1,3 @@
-/* ================================================================
- * FRÉQUENCES + INFO TERRAIN — deux onglets séparés (demande pilote
- * 06/09) :
- *   #frequencies-widget « Fréquences » : fréquences radio (avec
- *     observations officielles eAIP et codes d'horaires) ;
- *   #airfield-widget « Info terrain » : identité, pistes, HORAIRES DU
- *     SERVICE et AVITAILLEMENT en sous-sections REPLIABLES, carte VAC
- *     « Atterrissage à vue », puis fiche Icarus (FFA) si le terrain
- *     figure dans l'index officiel FFA.
- *
- * Sources : corrections manuelles > eAIP/XML SIA > openAIP (fréquences),
- * base SIA (identité/pistes/horaires/avitaillement), base embarquée
- * 17 000 terrains (monde), Atlas-VAC (cartes). Chaque section est omise
- * silencieusement quand la donnée n'existe pas.
- * ================================================================ */
-
 import { state, escapeHtml } from './core.js';
 import { getAirportByICAO, initAirportsDB } from './ui-module.js';
 import { getVacLink } from './atc-info.js';
@@ -24,11 +8,6 @@ import { hasVac, openVac } from './vac-viewer.js';
 import { loadIcarusIndex, icarusEntry } from './icarus.js';
 import { getDeclinationForIcao } from './magvar.js';
 import { getFlightMode } from './flight-mode.js';
-
-/**
- * Affiche/masque les onglets du terrain courant.
- * @param {string|null} icao Code OACI (null = tout masquer).
- */
 export async function showFrequenciesWidget(icao) {
     const freqContainer = document.getElementById('frequencies-widget');
     const terrainContainer = document.getElementById('airfield-widget');
@@ -39,11 +18,6 @@ export async function showFrequenciesWidget(icao) {
         terrainContainer.style.display = 'none';
         return;
     }
-
-    // Les pistes/terrains officiels France et la base embarquée (17 000
-    // terrains, pays/élévation/pistes hors France) participent au rendu :
-    // on les attend, sinon l'onglet terrain s'afficherait amputé — et apt
-    // n'est capturé qu'APRÈS cette attente (course vue en QA EGHH).
     const [, aux] = await Promise.all([
         loadFreqSources(),
         loadSiaAux().catch(() => null),
@@ -60,12 +34,6 @@ export async function showFrequenciesWidget(icao) {
     const runways = runwayRows(icao, apt, sia);
     const avecCarte = await hasVac(icao).catch(() => false);
     const icarus = icarusEntry(icao);
-
-    // DESTINATION (navigation uniquement, retour pilote 19/09) : les deux
-    // onglets « Fréquences » et « Info terrain » doublent leurs blocs —
-    // départ puis arrivée, séparés par un trait. La destination suit le
-    // champ de la barre de nav (state.route en repli) ; ignorée en vol
-    // local et si elle confond le terrain observé.
     let dest = null;
     if (getFlightMode() === 'nav') {
         const d = ((document.getElementById('route-to-input')?.value || '').trim().toUpperCase())
@@ -81,8 +49,6 @@ export async function showFrequenciesWidget(icao) {
         avecCarte2 = await hasVac(dest).catch(() => false);
         icarus2 = icarusEntry(dest);
     }
-
-    // ---- Onglet 1 : FRÉQUENCES ----
     const freqBlocks = [];
     if (freqs.length) freqBlocks.push({ freqs, source, title: isFr ? 'Fréquences' : 'Frequencies' });
     if (freqs2.length) {
@@ -96,8 +62,6 @@ export async function showFrequenciesWidget(icao) {
     } else {
         freqContainer.style.display = 'none';
     }
-
-    // ---- Onglet 2 : INFO TERRAIN ----
     const blocks = [{ icao, ident, runways, sia, vac, avecCarte, icarus, title: isFr ? 'Info terrain' : 'Airfield info' }];
     if (dest) {
         const ident2 = identityRows(dest, apt2, sia2, isFr);
@@ -117,17 +81,10 @@ export async function showFrequenciesWidget(icao) {
         terrainContainer.style.display = 'none';
     }
 }
-
-/** Lignes d'identité « Libellé : valeur » (retour pilote 05/09 : chaque
- * donnée dit ce qu'elle est). NB : TfcPrive = « vols privés AUTORISÉS »
- * (314 terrains CAP sur 316 l'ont) — ce n'est PAS « terrain privé », on ne
- * l'affiche pas ; l'ouverture est portée par la ligne « Ouvert aux vols ». */
 function identityRows(icao, apt, sia, isFr) {
     const rows = [];
     const elevFt = Number.isFinite(sia?.elevFt) ? sia.elevFt : apt?.elevation;
     if (Number.isFinite(elevFt)) rows.push({ l: isFr ? 'Alt. terrain' : 'Field elevation', v: `${elevFt} ft`, mono: true });
-
-    // Déclinaison : officielle SIA (millésimée) en France, sinon modèle.
     let dec = Number.isFinite(sia?.magVar) ? sia.magVar : getDeclinationForIcao(icao);
     if (Number.isFinite(dec)) {
         const deg = Math.abs(dec) >= 10 ? Math.abs(dec).toFixed(0) : Math.abs(dec).toFixed(1);
@@ -153,8 +110,6 @@ function identityRows(icao, apt, sia, isFr) {
     }
     return rows;
 }
-
-/** Lignes de pistes : officielles SIA (France) ou base embarquée (monde). */
 function runwayRows(icao, apt, sia) {
     const rows = [];
     const surfWorld = (code) => {
@@ -182,7 +137,6 @@ function runwayRows(icao, apt, sia) {
     }
 
     for (const str of (apt?.runways || [])) {
-        // Format embarqué : « 04 (039°)/22 (219°) ».
         const m = String(str).match(/^(\w+)\s*\((\d+)°\)\s*\/\s*(\w+)\s*\((\d+)°\)$/);
         const qfu1 = m?.[1], qfu2 = m?.[3];
         const lenFt = qfu1 && apt?.runwayLengths?.[qfu1] != null ? apt.runwayLengths[qfu1] : apt?.longestRunway;
@@ -196,11 +150,6 @@ function runwayRows(icao, apt, sia) {
     }
     return rows;
 }
-
-// ---- Onglet 1 : FRÉQUENCES ---------------------------------------------------
-
-/** Rendu de l'onglet : un bloc par terrain (départ, puis arrivée en
- * navigation), séparés par un trait. */
 function renderFrequencies(container, blocks, isFr) {
     let html = '';
     blocks.forEach((b, i) => {
@@ -212,7 +161,6 @@ function renderFrequencies(container, blocks, isFr) {
 }
 
 function freqBlockHtml({ freqs, source, title }, isFr) {
-    // Codes d'horaires des organismes (eAIP AD 2.18) — info-bulle du badge.
     const HOR_CODES = {
         H24: isFr ? 'Service permanent 24 h/24' : 'Continuous service',
         HO: isFr ? 'Service sur demande (hors horaires publiés)' : 'Service on request',
@@ -220,20 +168,11 @@ function freqBlockHtml({ freqs, source, title }, isFr) {
         HJ: isFr ? 'Du lever au coucher du soleil' : 'Sunrise to sunset',
         HN: isFr ? 'Du coucher au lever du soleil' : 'Sunset to sunrise',
     };
-
-    // Ligne de fréquence : observation officielle eAIP (secteurs,
-    // fréquence supplétive…) en 2ᵉ ligne, texte complet au survol.
     const freqRow = (f) => {
         const isPrimary = f.primary;
         const freqStr = f.freq.toFixed(3);
-        // A13 (audit 27/09) : un code d'horaire HORS tableau est affiché
-        // tel quel (infobulle générique) au lieu d'être silencieusement
-        // perdu — 324 « HOR ATS » restaient sans badge.
         const hor = f.hor || null;
         const rem = f.rem ? String(f.rem).trim() : '';
-        // ATIS : numéro d'écoute téléphonique publié dans l'observation →
-        // lien tel: (appeler depuis un téléphone), rendu ENTIER donc
-        // insensible à la troncature de l'observation.
         const atisTel = rem && f.type === 'ATIS' ? parseAtisTel(rem) : null;
         const remText = atisTel?.rest || '';
         const remShort = remText.length > 92 ? remText.slice(0, 92).replace(/\s+\S*$/, '') + '…' : remText;
@@ -270,8 +209,6 @@ function freqBlockHtml({ freqs, source, title }, isFr) {
 
     return html;
 }
-
-/** Mention de source des fréquences (pied de l'onglet). */
 function freqSourceNote(source, isFr) {
     const airac = getSiaAirac();
     if (source === 'overrides') return isFr ? 'Fréquences : corrections manuelles' : 'Frequencies: manual corrections';
@@ -282,10 +219,6 @@ function freqSourceNote(source, isFr) {
     }
     return isFr ? 'Fréquences : OpenAIP' : 'Frequencies: OpenAIP';
 }
-
-// ---- Onglet 2 : INFO TERRAIN ---------------------------------------------------
-
-/** Sous-section repliable (horaires, avitaillement) — repliée par défaut. */
 function subsection(icon, label, innerHtml, isFr) {
     return `<div class="card-ss">
         <button type="button" class="ss-head" title="${isFr ? 'Afficher/masquer' : 'Toggle'}">
@@ -296,10 +229,6 @@ function subsection(icon, label, innerHtml, isFr) {
         <div class="ss-body">${innerHtml}</div>
     </div>`;
 }
-
-/** Rendu du panneau : un bloc par terrain (départ, puis arrivée en
- * navigation), séparés par un trait. Les boutons VAC et sous-sections
- * sont branchés pour TOUS les blocs. */
 function renderTerrain(container, blocks, isFr) {
     let html = '';
     blocks.forEach((b, i) => {
@@ -309,8 +238,6 @@ function renderTerrain(container, blocks, isFr) {
 
     container.innerHTML = html;
     if (window.lucide) window.lucide.createIcons({ root: container });
-
-    // Sous-sections repliables (horaires, avitaillement).
     container.querySelectorAll('.ss-head').forEach(h => {
         h.addEventListener('click', () => h.parentElement.classList.toggle('open'));
     });
@@ -328,8 +255,6 @@ function terrainBlockHtml({ icao, ident, runways, sia, vac, avecCarte, icarus, t
         <i data-lucide="id-card" class="icon-sm"></i>
         <span>${escapeHtml(title)}</span>
     </div>`;
-
-    // Identité « Libellé : valeur », à la suite des deux-points (retour pilote).
     if (ident.length) {
         html += `<div style="display:flex; flex-direction:column; gap:2px;">` + ident.map(r =>
             `<div style="display:flex; align-items:baseline; flex-wrap:wrap; gap:4px 7px; padding:3px 0; font-size:12px;">
@@ -338,8 +263,6 @@ function terrainBlockHtml({ icao, ident, runways, sia, vac, avecCarte, icarus, t
             </div>`
         ).join('') + `</div>`;
     }
-
-    // Pistes en clair (seuils officiels affichés).
     if (runways.length) {
         html += `<div style="display:flex; flex-direction:column; gap:4px; margin-top:6px;">`;
         for (const r of runways) {
@@ -356,8 +279,6 @@ function terrainBlockHtml({ icao, ident, runways, sia, vac, avecCarte, icarus, t
         html += `</div>`;
         html += `<div style="font-size:10.5px; color:var(--text-muted); margin-top:3px;">${isFr ? '★ piste principale · caps et dimensions officiels SIA' : '★ main runway · official SIA data'}</div>`;
     }
-
-    // HORAIRES DU SERVICE + exploitant : sous-section REPLIABLE.
     if (sia?.horAts || sia?.tel) {
         let inner = '';
         if (sia?.horAtsCode) inner += `<span style="display:inline-block; font-size:10px; background:rgba(56,189,248,0.15); color:#38BDF8; padding:2px 7px; border-radius:3px; font-weight:700; font-family:'DM Mono',monospace;">${escapeHtml(sia.horAtsCode)}</span>`;
@@ -368,14 +289,10 @@ function terrainBlockHtml({ icao, ident, runways, sia, vac, avecCarte, icarus, t
             <span style="color:var(--text-muted); font-weight:400; font-size:11px;">${isFr ? '· exploitant' : '· operator'}</span></a>`;
         html += subsection('clock', isFr ? 'Horaires du service' : 'Service hours', inner, isFr);
     }
-
-    // AVITAILLEMENT : sous-section REPLIABLE.
     if (sia?.horAvt) {
         const inner = `<div style="padding:7px 11px; border-left:3px solid rgba(148,163,184,0.3); border-radius:6px; font-size:12px; color:var(--text-muted); line-height:1.55;">${sia.horAvt.map(l => escapeHtml(l)).join('<br>')}</div>`;
         html += subsection('fuel', isFr ? 'Avitaillement' : 'Fuel', inner, isFr);
     }
-
-    // DERNIÈRE LIGNE : carte VAC « Atterrissage à vue » (Atlas-VAC) ou portail.
     if (avecCarte) {
         html += `<button data-vac-open="${escapeHtml(icao)}"
             style="display:flex; align-items:center; gap:8px; margin-top:10px; width:100%; padding:9px 12px; background:rgba(56,189,248,0.08); border:1px solid rgba(56,189,248,0.25); border-radius:6px; color:var(--primary); font-size:12.5px; font-weight:600; cursor:pointer; transition:background 0.15s;"
@@ -396,10 +313,6 @@ function terrainBlockHtml({ icao, ident, runways, sia, vac, avecCarte, icarus, t
             <i data-lucide="external-link" style="width:11px;height:11px;color:var(--text-muted);"></i>
         </a>`;
     }
-
-    // Fiche Icarus (FFA) : menaces locales du terrain — complément NON
-    // officiel SIA, donc TOUJOURS après le bouton « Carte VAC » et seulement
-    // si le terrain figure dans l'index officiel FFA (data/icarus.json).
     if (icarus?.url) {
         html += `<a href="${escapeHtml(icarus.url)}" target="_blank" rel="noopener noreferrer"
             style="display:flex; align-items:center; gap:8px; margin-top:6px; width:100%; box-sizing:border-box; padding:9px 12px; background:rgba(56,189,248,0.08); border:1px solid rgba(56,189,248,0.25); border-radius:6px; text-decoration:none; color:var(--primary); font-size:12.5px; font-weight:600; transition:background 0.15s;"
@@ -417,8 +330,6 @@ function terrainBlockHtml({ icao, ident, runways, sia, vac, avecCarte, icarus, t
                 : 'ICARUS sheet — FFA (Safety &amp; Prevention Committee): unofficial supplement, the VAC chart remains the reference. Outbound link, no copy hosted, © FFA.'}
         </div>`;
     }
-
-    // Note de source des infos terrain.
     html += `<div style="font-size:10.5px; color:var(--text-muted); margin-top:8px;">
         <i data-lucide="info" style="width:11px;height:11px;vertical-align:middle;"></i>
         ${terrainSourceNote(!!sia, isFr)}
@@ -426,9 +337,6 @@ function terrainBlockHtml({ icao, ident, runways, sia, vac, avecCarte, icarus, t
 
     return html;
 }
-
-/** Mention de source des infos terrain. Les cycles peuvent différer :
- * XML (rubriques AD) et eAIP — chacun cite SON AIRAC. */
 function terrainSourceNote(hasSia, isFr) {
     const auxAirac = getSiaAuxAirac();
     return hasSia

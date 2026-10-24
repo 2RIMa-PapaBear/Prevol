@@ -1,18 +1,4 @@
 #!/usr/bin/env node
-// ============================================================================
-// RUN-TESTS — `npm test` en DOUBLE FUSEAU (S16, audit 27/09).
-//
-//   node scripts/run-tests.mjs
-//
-// La suite tourne DANS LE FUSEAU LOCAL puis en TZ=UTC, dans deux processus
-// séparés (process.env.TZ ne se change pas à chaud de façon fiable). Les
-// tests de fuseau (azba, temsi, TAF…) mordent ainsi dans les DEUX hémisphères
-// de lecture — les régressions du type « vert à Paris, rouge en UTC » ne
-// pouvaient plus être vues (les tests azba ne mordaient qu'en runner
-// non-UTC, piège noté audit 27/09).
-// La LISTE des fichiers reste dans package.json (script "test-files") —
-// ce lanceur la relit, une seule source de vérité.
-// ============================================================================
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';

@@ -1,7 +1,3 @@
-// QA « 123.500 VOLMET » (retour pilote 12/09) : le tronçon LFOO → LFTA doit
-// afficher la fréquence du terrain d'arrivée REQUALIFIÉE « A/A » — openAIP
-// publie La Tranche-sur-Mer 123.500 codée type 12 (VOLMET) mais NOMMÉE « A/A ».
-// Usage : node test/qa-volmet-legfreq.mjs
 import puppeteer from 'puppeteer-core';
 import http from 'node:http';
 import fs from 'node:fs';
@@ -26,8 +22,6 @@ const target = (u) => {
         return m ? decodeURIComponent(m[1]) : dec;
     } catch { return u; }
 };
-// Valeurs RÉELLES d'openAIP (capturées le 12/09) : LFOO = 123.355 type 16
-// « LES SABLES D OLONNE » ; LFTA = 123.500 type 12 (VOLMET) nommée « A/A ».
 const openaipItem = (icao, name, lat, lon, freqs) => ({
     icaoCode: icao, name, country: 'FR',
     elevation: { value: 20 }, geometry: { coordinates: [lon, lat] },
@@ -75,13 +69,8 @@ const ok = m => console.log('OK  ' + m);
 const ko = m => { failures++; console.log('KO  ' + m); };
 
 await page.goto('http://127.0.0.1:8664/index.html?icao=LFRV&mode=nav&dest=LFTA', { waitUntil: 'domcontentloaded', timeout: 30000 });
-// Le tableau « Détail des waypoints » n'existe qu'en multi-leg : waypoint
-// intermédiaire LFOO par le chemin officiel (popup « + Waypoint » → event).
 await page.waitForFunction(() => !!document.getElementById('fp-waypoints'), { timeout: 60000 });
 await page.evaluate(() => document.dispatchEvent(new CustomEvent('add-waypoint', { detail: { icao: 'LFOO' } })));
-
-// Le détail des waypoints (tableau des tronçons) doit apparaître avec la
-// fréquence du terrain d'arrivée — requalifiée A/A, jamais VOLMET.
 await page.waitForFunction(() => {
     const cells = [...document.querySelectorAll('#flight-planner-panel .freq-cell')];
     return cells.length >= 2 && /\d{3}\.\d{3}/.test(cells[1].textContent);

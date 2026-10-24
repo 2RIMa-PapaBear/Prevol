@@ -1,10 +1,6 @@
-/* ================================================================
- * WEATHER — Alertes météo : parsing, affichage, seuils
- * ================================================================ */
-
 import { I18N, parseVisiToMeters, parseWindGroupToKt, getCeiling, findActiveValueAtHour } from './core.js';
 import { state } from './core.js';
-import { parseWindLoose } from './metar.js';   // W11 : décodage source unique
+import { parseWindLoose } from './metar.js';
 
 const STORAGE_KEY = 'metar-alert-thresholds';
 
@@ -88,10 +84,6 @@ export function openThresholdsModal() {
     const lblLow = tr.lblLow || "Bas";
     const btnSave = tr.btnSave || "Enregistrer";
     const btnReset = tr.btnReset || "Valeurs par défaut";
-
-    // M8 (audit 27/09) : marquage « seuils personnalisés » — dès qu'une
-    // valeur s'écarte des défauts, le pilote doit le VOIR (un seuil monté
-    // ou une alerte désactivée peut faire taire un « faux GO »).
     const customized = JSON.stringify(th) !== JSON.stringify(DEFAULT_THRESHOLDS);
     const customNote = customized
         ? (tr.thCustomNote || 'Seuils personnalisés actifs — différents des valeurs par défaut.')
@@ -232,11 +224,6 @@ export function openThresholdsModal() {
     });
 
     document.getElementById('btn-save-th').addEventListener('click', () => {
-        // M8 (audit 27/09) : PLANCHERS sur les seuils critiques — sans eux,
-        // un négatif ou un 0 acceptable laissait passer n'importe quoi et
-        // fabriquait des « faux GO » silencieux. La cohérence est forcée :
-        // plafond/visi = danger SOUS le préavis ; vent/rafales = danger
-        // AU-DESSUS du préavis.
         const fl = (id, min, fb) => {
             const n = parseInt(document.getElementById(id).value, 10);
             return Number.isFinite(n) ? Math.max(min, n) : fb;
@@ -343,23 +330,11 @@ export function analyzeWeatherAlerts(input) {
     if (!text) return [];
 
     const v = { windSpd: null, windGust: null, visi: null, ceiling: null, cb: false, tcu: false, ts: false, gr: false, fz: false };
-    
-    // Fiche n°15 (audit 27/09) : vent en KT, MPS ou KMH selon la région —
-    // décodage canonique converti en KT (core.js).
     const windGrp = parseWindGroupToKt(text);
     if (windGrp) { v.windSpd = windGrp.speed; if (windGrp.gust != null) v.windGust = windGrp.gust; }
-    
-    // Visi : groupe de 4 chiffres EXACT (tolère suffixe ND/NDZ français).
-    // Sans exiger de groupe vent devant (audit 26/09 : un METAR sans vent —
-    // calme ou /////KT — laissait la visi ignorée) ; un token 4 chiffres ne
-    // peut être que la visi (heure \d{6}Z = 7 car., Q1013 = 5 car., RVR préfixé R).
     const visiMatch = text.match(/(?:^|\s)(\d{4})(?:NDZ|ND)?(?=\s|$)/);
     if (visiMatch) v.visi = parseInt(visiMatch[1], 10) >= 9999 ? 10000 : parseInt(visiMatch[1], 10);
     else {
-        // Visi impériale (METAR US/Canada) : « 1 1/2SM » s'écrit en DEUX
-        // groupes, et le préfixe M (« moins de ») doit rester rattaché à sa
-        // valeur — l'ancienne regex y lisait « ½ SM » et « 4 SM ». Conversion
-        // par le parseur canonique de core (comme engine._parseVisi).
         const smTok = text.match(/(?:^|\s)([PM]?\d+(?:\s\d+\/\d+)?(?:\/\d+)?)SM(?=\s|$)/);
         if (smTok) v.visi = parseVisiToMeters(smTok[0].trim());
     }
@@ -374,9 +349,6 @@ export function analyzeWeatherAlerts(input) {
     
     const vvMatch = text.match(/\bVV(\d{3})\b/);
     if (vvMatch) { const vvFt = parseInt(vvMatch[1]) * 100; if (v.ceiling === null || vvFt < v.ceiling) v.ceiling = vvFt; }
-    // m6 (audit 23/10) : VV/// = ciel OBSCURCI (visibilité verticale
-    // illisible) — plafond 0, comme le go-nogo : le panneau d'alertes ne
-    // doit pas rester muet sur le plafond quand la visi est critique.
     if (/\bVV\/\/\//.test(text)) v.ceiling = 0;
     
     const afterTimeMatch = text.match(/\d{6}Z\s+(.*)/);

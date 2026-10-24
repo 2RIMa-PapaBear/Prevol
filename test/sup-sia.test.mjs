@@ -1,5 +1,3 @@
-// SUP AIP SIA (B4) — tests : parseur sur structure RÉELLE de la page
-// SIA (capture 16/09), validité, mise en avant « votre vol » (ICAO cités).
 import test from 'node:test';
 import { ok, equal, deepEqual } from 'node:assert/strict';
 import fs from 'node:fs';
@@ -8,8 +6,6 @@ import { fileURLToPath } from 'node:url';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const { parseSupRows } = await import('../scripts/fetch-sup-sia.mjs');
 const { supActiveOn, supMatches } = await import('../js/sup-sia.js');
-
-// Extrait fidèle d'une rangée SIA (ids réels du 16/09).
 const ROW_208 = `<tr class="tr_ligne_document ">
     <td class="td_icone_liste_document"><img title="PDF Icon" src="/pdf_icon.png"></td>
     <td class="td_lien_liste_document">
@@ -30,12 +26,6 @@ const ROW_LFMK = ROW_208
     .replace(/Valide du [^<]*/, 'Valide du 2026-09-12 au 2026-09-17')
     .replace('Création de 10 zones réglementées temporaires (ZRT) pour l&rsquo;exercice BACCARAT 2026.',
         'Création de trois Zones Réglementées Temporaires (ZRT) pour une manifestation aérienne à Carcassonne – Salvaza (LFMK)');
-
-// Sup 206/2026 telle que la page du 16/09 la mélait : l'OBJET cite des
-// dates ISO (« du 2026-09-10 au 2026-09-17 ») AVANT la validité réelle
-// « Valide du 2026-09-24 au 2026-10-17 » — l'ancien parseur prenait le
-// premier « au » libre de la ligne et lisait une fin 09-17 AVANT le
-// début 09-24 (Sup invisible à jamais dans le filtre « en vigueur »).
 const ROW_TRAP = ROW_208
     .replace('208/2026', '206/2026')
     .replace('15082869', '15082865')
@@ -53,7 +43,6 @@ test('parseSupRows : numéro, objet nettoyé, validité, tags cochés, PDF', () 
     equal(a.end, '2026-10-07');
     equal(a.vfr, true); equal(a.ifr, true); equal(a.airac, false);
     ok(/BACCARAT/.test(a.subject) && !/&lt;|&#|<p>/.test(a.subject), 'objet décodé : ' + a.subject);
-    // Tri : numéro décroissant d'abord.
     equal(items[0].num, '208/2026');
 });
 
@@ -101,24 +90,18 @@ test('supMatchesNames : nom du terrain cité sans code OACI (ex. « région de F
         { icao: 'LFRV', name: 'Vannes/Meucon' },
     ];
     deepEqual(m.supMatchesNames(sup, candidats), ['LFKF'], 'FIGARI cité → LFKF');
-    // Mots de moins de 4 lettres ne suffisent pas (« SUD » seul dans l objet).
     deepEqual(m.supMatchesNames({ subject: 'zone au SUD de la zone' }, candidats), [],
         'mot court ignoré');
-    // AccentInsensitive : « Bihoué » cité → LFRH.
     deepEqual(m.supMatchesNames(
         { subject: 'ZRT à proximité de Lann Bihoué' },
         [{ icao: 'LFRH', name: 'Lann Bihoué' }]), ['LFRH']);
     deepEqual(m.supMatchesNames(sup, []), [], 'aucun candidat → aucun match');
-    // Mots génériques : « Saint-Dizier » ne matche pas « Saint-Nazaire Montoir »
-    // via le seul mot SAINT (retour pilote 20/09 — Sup hors secteur en tête).
     deepEqual(m.supMatchesNames(
         { subject: 'création de zones réglementées à Saint-Dizier (LFSI)' },
         [{ icao: 'LFRZ', name: 'Saint-Nazaire Montoir' }]), []);
-    // « Lyon Saint-Exupéry (LFLL) » ne matche pas un candidat voisin non lyonnais.
     deepEqual(m.supMatchesNames(
         { subject: 'travaux sur l AD Lyon Saint-Exupéry (LFLL)' },
         [{ icao: 'LFRZ', name: 'Saint-Nazaire Montoir' }]), []);
-    // Le premier mot significatif du nom suffit : « Saint-Nazaire Montoir » cité → LFRZ.
     deepEqual(m.supMatchesNames(
         { subject: 'manœuvres autour de Saint-Nazaire Montoir' },
         [{ icao: 'LFRZ', name: 'Saint-Nazaire Montoir' }]), ['LFRZ']);
@@ -136,15 +119,11 @@ test('capture réelle : la base générée est conforme (si présente)', () => {
 
 test('régions & pertinence trajet : ICAO + régions citées + alias cardinaux', async () => {
     const m = await import('../js/sup-sia.js');
-    // Boîtes : Vannes = Bretagne ; LFMK (Carcassonne) = Occitanie/Nouvelle-Aquitaine.
     ok(m.regionsForPoint(47.66, -2.76).includes('Bretagne'), 'Vannes → Bretagne');
     ok(m.regionsForPoint(43.21, 2.30).includes('Occitanie'), 'LFMK → Occitanie');
     equal(m.regionsForPoint(0, 0).length, 0, 'hors France → aucune');
-    // « région Sud-Est » (PERSEE) compte pour un plan touchant l'Occitanie.
     const sudEst = m.supRelevance({ subject: "exercice PERSEE dans la région Sud-Est" }, ['Occitanie']);
     deepEqual(sudEst.regions, ['Sud-Est'], 'alias Sud-Est');
-    // Aucune promotion croisée : Nîmes ≠ plan Bretagne.
     deepEqual(m.supRelevance({ subject: 'région de Nîmes' }, ['Bretagne']).regions, []);
-    // « Bretagne » citée = pertinente pour un plan breton.
     deepEqual(m.supRelevance({ subject: 'parachutage en Bretagne' }, ['Bretagne']).regions, ['Bretagne']);
 });

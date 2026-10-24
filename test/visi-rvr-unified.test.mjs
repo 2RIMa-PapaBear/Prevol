@@ -1,18 +1,3 @@
-/* ================================================================
- * TESTS UNITAIRES — M1 (RVR à tendance) + M2 (extracteur visi/plafond
- * canonique partagé) — audit 23/10, fiches majeures du 4ᵉ passage.
- *
- * M1 : l'Annexe 3 COLLE la tendance au groupe RVR (R26/0600D) — l'ancienne
- * regex exigeait un slash ET un \b final impossible avant une lettre →
- * toute RVR en évolution (U/D/N) était perdue en silence.
- *
- * M2 : quatre décodeurs dérivés (couloir, pastilles carte, alternates,
- * watchdog) contredisaient le canonique sur la visi française à suffixe
- * ND/NDZ (« 0800ND » → null → pastille VMC à 800 m) et sur VV/// (ciel
- * obscurci lu « illimité »). Tous passent désormais par
- * vfr-minima.metarVisiCeilingHund — ce test verrouille l'extracteur.
- * ================================================================ */
-
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 
@@ -68,10 +53,7 @@ describe('M2 — metarVisiCeilingHund (extracteur canonique unique)', () => {
         const raw = 'LFRN 231300Z 24008KT 0800ND RA SCT006 Q1015';
         const vc = metarVisiCeilingHund(raw);
         assert.equal(vc.visiM, 800);
-        // SCT ≠ plafond (seuls BKN/OVC/VV définissent un plafond OACI) :
         assert.equal(vc.ceilHund, 999);
-        // Et la catégorie pire-cas qui en découle est IMC (visi 800 < minima),
-        // pas VMC comme avec l'ancienne regex qui perdait la visi ND :
         assert.equal(getFlightCategory(vc.visiM, vc.ceilHund, null).cat, 'IMC');
     });
     test('VV/// = ciel obscurci → plafond 0 (l\'ancien décodeur lisait 999)', () => {

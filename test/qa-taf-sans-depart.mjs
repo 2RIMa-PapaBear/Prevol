@@ -1,10 +1,3 @@
-// QA du retour pilote 16/10 : en mode Navigation, demander le TAF d'un
-// terrain SANS TAF ne doit PAS déplacer le point de départ — seul le message
-// s'affiche. Deux cas : (1) SUBSTITUTION — le terrain n'a pas de TAF propre,
-// celui du voisin le plus proche s'affiche avec son avertissement, le Départ
-// (champ + plan LFRV→LFRC) ne bouge pas ; (2) AUCUN TAF — message d'erreur,
-// le Départ ne bouge pas non plus (le terrain de référence interne est
-// restauré). Usage : node test/qa-taf-sans-depart.mjs
 import puppeteer from 'puppeteer-core';
 import http from 'node:http';
 import fs from 'node:fs';
@@ -31,8 +24,6 @@ const target = (u) => {
 };
 const metarJson = (code) => `METAR ${code} 161200Z AUTO 27008KT 9999 FEW035 18/12 Q1021`;
 const tafTxt = (code) => `TAF ${code} 161100Z 1612/1712 27008KT 9999 FEW035=`;
-
-// État du mock : terrains sans TAF propre, puis extinction totale des TAF.
 const mock = { sansTaf: new Set(['LFRQ']), tafEmpty: false };
 
 const browser = await puppeteer.launch({ executablePath: 'C:/Program Files/BraveSoftware/Brave-Browser/Application/brave.exe', headless: 'new', args: ['--disable-gpu', '--no-sandbox'] });
@@ -93,15 +84,10 @@ const etat = () => page.evaluate(() => ({
     taf: (document.getElementById('tafInput')?.value || '').slice(0, 90),
     fp: (document.querySelector('#flight-planner-panel .fp-route')?.textContent || '').replace(/\s+/g, ' ').trim(),
 }));
-
-// PIÈGE (17/10) : sw.js fait skipWaiting()+clients.claim() — le SW contrôle
-// la page DÈS son enregistrement et ses fetch réseau échappent à
-// l'interception de page (météo RÉELLE servie, mocks jamais vus). On
-// neutralise l'enregistrement AVANT tout script applicatif.
 await page.evaluateOnNewDocument(() => {
     try {
         navigator.serviceWorker.register = async () => ({ installing: null, waiting: null, active: null, scope: '/' });
-    } catch { /* SW indisponible : rien à neutraliser */ }
+    } catch {  }
 });
 
 await page.goto('http://127.0.0.1:8690/index.html?icao=LFRV&mode=nav&dest=LFRC', { waitUntil: 'domcontentloaded', timeout: 30000 });
@@ -113,8 +99,6 @@ console.log('… planner rendu');
 await new Promise(r => setTimeout(r, 2500));
 const e0 = await etat();
 console.log('… état initial :', JSON.stringify(e0));
-
-// ---- 1) TAF d'un terrain SANS TAF propre (LFRQ) : substitution du voisin ----
 console.log('… clic TAF LFRQ');
 await page.evaluate(() => {
     document.getElementById('icaoInput').value = 'LFRQ';
@@ -130,12 +114,8 @@ const apresSub = await etat();
 apresSub.icao === 'LFRQ' ? ok('case de recherche conserve le code demandé LFRQ (substitution signalée)') : ko(`case recherche = ${apresSub.icao}`);
 apresSub.from === 'LFRV' ? ok('DÉPART IMMUABLE : champ Départ reste LFRV (TAF substitué)') : ko(`champ Départ = ${apresSub.from} (a suivi le TAF substitué !)`);
 apresSub.fp.includes('LFRV') && apresSub.fp.includes('LFRC') ? ok(`plan inchangé : « ${apresSub.fp.slice(0, 40)} »`) : ko(`plan re-ancré : « ${apresSub.fp} »`);
-
-// Le plan reste UTILISABLE : l'état interne du départ n'a pas suivi LFRQ.
 const depInterne = await page.evaluate(() => window.__regionalMap && true);
 depInterne ? ok('carte toujours montée (pas de re-ancrage)') : ko('carte démontée');
-
-// ---- 2) AUCUN TAF nulle part : message d'erreur, départ immuable ----
 await page.evaluate(() => { document.getElementById('icaoInput').value = 'LFRV'; document.getElementById('btn-fetch-metar').click(); });
 await page.waitForFunction(() => (document.getElementById('tafInput')?.value || '').startsWith('METAR LFRV'), { timeout: 30000 });
 mock.tafEmpty = true;
@@ -151,9 +131,6 @@ await page.waitForFunction(() => {
 const apresErr = await etat();
 apresErr.from === 'LFRV' ? ok('DÉPART IMMUABLE : champ Départ reste LFRV (TAF introuvable)') : ko(`champ Départ = ${apresErr.from} (a suivi la requête TAF échouée !)`);
 apresErr.fp.includes('LFRV') && apresErr.fp.includes('LFRC') ? ok(`plan inchangé après échec : « ${apresErr.fp.slice(0, 40)} »`) : ko(`plan re-ancré après échec : « ${apresErr.fp} »`);
-
-// Le terrain de référence interne est restauré : un re-calcul de plan
-// (retouche de la destination) repart bien de LFRV.
 await page.evaluate(() => {
     const t = document.getElementById('route-to-input');
     t.value = 'LFRQ';

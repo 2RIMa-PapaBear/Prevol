@@ -1,10 +1,6 @@
-// GPS-VOLS — exports et utilitaires purs (extrait de gps.js, item ⑥ 09/09).
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { volName, toGpx, toKml, toG1000Csv, volDurMs, exportPts, deriveKinematics, derivableDt, bearingDeg, destPointM, flightVectorGeom, DERIVE_MAX_MS } from '../js/gps-vols.js';
-
-// Haversine locale (même sphère R = 6 371 km que le module) pour vérifier
-// les distances produites par la géométrie du vecteur.
 const distM = (a, b) => {
     const rad = Math.PI / 180, R = 6371000;
     const s = Math.sin((b[0] - a[0]) * rad / 2) ** 2 + Math.cos(a[0] * rad) * Math.cos(b[0] * rad) * Math.sin((b[1] - a[1]) * rad / 2) ** 2;
@@ -55,36 +51,28 @@ test('volDurMs : dernier point − départ de session', () => {
     assert.equal(volDurMs(VOL), 60000);
     assert.equal(volDurMs({ id: 5, pts: [] }), 0);
 });
-
-// Allègement à l'export (retour pilote 27/09) : le suivi tourne au parking
-// avant le roulage et après l'arrivée — les points immobiles sont retirés,
-// le premier (poste de départ) et le dernier (poste d'arrivée) restent.
 test('exportPts : retire les points immobiles, garde premier + dernier', () => {
     const pts = [
-        { t: 0, lat: 47.60, lon: -2.77, alt: 100, spd: 0.1 },   // parking départ → gardé (1er)
-        { t: 1000, lat: 47.60, lon: -2.77, alt: 100, spd: 0.2 }, // immobile → VIRÉ
-        { t: 2000, lat: 47.605, lon: -2.775, alt: 100, spd: null }, // ~700 m, sans capteur → gardé (distance)
-        { t: 3000, lat: 47.610, lon: -2.780, alt: 900, spd: 45 },   // en vol → gardé
-        { t: 4000, lat: 47.6101, lon: -2.7801, alt: 100, spd: 0.0 }, // s'arrête à ~15 m → VIRÉ
-        { t: 5000, lat: 47.6101, lon: -2.7801, alt: 100, spd: 0.1 }, // parking fin → gardé (dernier)
+        { t: 0, lat: 47.60, lon: -2.77, alt: 100, spd: 0.1 },
+        { t: 1000, lat: 47.60, lon: -2.77, alt: 100, spd: 0.2 },
+        { t: 2000, lat: 47.605, lon: -2.775, alt: 100, spd: null },
+        { t: 3000, lat: 47.610, lon: -2.780, alt: 900, spd: 45 },
+        { t: 4000, lat: 47.6101, lon: -2.7801, alt: 100, spd: 0.0 },
+        { t: 5000, lat: 47.6101, lon: -2.7801, alt: 100, spd: 0.1 },
     ];
     const f = exportPts(pts);
     assert.equal(f.length, 4);
     assert.equal(f[0], pts[0], 'premier point conservé');
     assert.equal(f[f.length - 1], pts[pts.length - 1], 'dernier point conservé');
     assert.ok(!f.includes(pts[1]) && !f.includes(pts[4]), 'points immobiles retirés');
-    // Les exports GPX/KML branchent le même filtre (compteurs alignés).
     assert.equal((toGpx({ id: VOL.id, pts }).match(/<trkpt /g) || []).length, 4);
     const kml4 = toKml({ id: VOL.id, pts });
     assert.equal((kml4.match(/<gx:coord>/g) || []).length, 4);
     const arr = (n) => (kml4.split(`<gx:SimpleArrayData name="${n}">`)[1] || '').split('</gx:SimpleArrayData>')[0];
     assert.equal((arr('speed').match(/<gx:value>/g) || []).length, 4, 'vitesses alignées point à point');
     assert.equal((arr('vs').match(/<gx:value>/g) || []).length, 4, 'varios alignés point à point');
-    // Vol vide : rien n'explose.
     assert.deepEqual(exportPts([]), []);
 });
-
-// Vario dérivé + précision GPS + route prévue (retour pilote 27/09).
 test('toGpx/toKml : vario dérivé, précision GPS, route prévue', () => {
     const vol = {
         id: VOL.id,
@@ -98,14 +86,11 @@ test('toGpx/toKml : vario dérivé, précision GPS, route prévue', () => {
         { name: 'LFEQ', lat: 48.55, lon: -4.28 },
     ];
     const g = toGpx(vol, route);
-    // Vario : 150 m en 60 s = 2,5 m/s — extension maison par point.
     assert.ok(g.includes('<mfr:vs>2.5</mfr:vs>'), 'vario dérivé');
     assert.ok(g.includes('<mfr:accuracy>12</mfr:accuracy>'), 'précision GPS');
-    // Route prévue en waypoints, avant la trace.
     assert.ok(g.includes('<wpt lat="47.600000" lon="-2.700000"><name>LFRV</name></wpt>'));
     assert.ok(g.includes('<wpt lat="48.550000" lon="-4.280000"><name>LFEQ</name></wpt>'));
     assert.ok(g.indexOf('<wpt ') < g.indexOf('<trk>'), 'wpt avant trk (schéma GPX)');
-    // Sans précision enregistrée (anciens vols) : pas d'extension accuracy.
     assert.ok(!toGpx(VOL).includes('mfr:accuracy'));
     const k = toKml(vol, route, '(prévu)');
     assert.ok(k.includes('<gx:SimpleArrayData name="vs">'), 'vario en tableau KML');
@@ -115,8 +100,6 @@ test('toGpx/toKml : vario dérivé, précision GPS, route prévue', () => {
 });
 
 test('toG1000Csv : structure authentique (prologue + 70 colonnes, unités G1000)', async () => {
-    // Avion actif identifiable : le system_id du prologue en dépend (stub
-    // localStorage local au test — la flotte y est lue à chaque appel).
     const stub = new Map();
     globalThis.localStorage = {
         getItem: k => (stub.has(k) ? stub.get(k) : null),
@@ -150,16 +133,9 @@ test('toG1000Csv : structure authentique (prologue + 70 colonnes, unités G1000)
     assert.equal(at(lines[3], 'HSIS'), 'GPS');
     assert.equal(at(lines[3], 'GPSfix'), '3D');
     assert.equal(at(lines[3], 'E1 RPM'), '', 'colonne moteur vide');
-    // CSV = points BRUTS : les phases immobiles (parking → roulage) restent,
-    // c'est elles qui portent « brakes off » chez les analyseurs (retour
-    // pilote 27/09 : version filtrée → aucune phase détectée).
     const vPark = { id: VOL.id, pts: [...VOL.pts, { t: VOL.pts[1].t + 60000, lat: 48.800, lon: 2.160, alt: 350, spd: 0.0 }] };
     assert.equal(toG1000Csv(vPark).trimEnd().split('\n').length, 6, 'stationnaire final conservé (3+3)');
 });
-
-// Mention AVION dans les exports de trace (retour pilote 26/09) : type +
-// immatriculation de l'avion ACTIF — stub localStorage puis vraies APIs
-// de la flotte (le GPX porte metadata+desc, le KML la description).
 test('toGpx/toKml portent le type + immatriculation de l avion actif', async () => {
     const stub = new Map();
     globalThis.localStorage = {
@@ -173,51 +149,32 @@ test('toGpx/toKml portent le type + immatriculation de l avion actif', async () 
     const g = toGpx(VOL), k = toKml(VOL);
     assert.ok(g.includes('<metadata><name>WT9-LSA · F-QA01</name></metadata>'), 'metadata GPX');
     assert.ok(g.includes('<desc>WT9-LSA · F-QA01</desc>'), 'desc GPX');
-    // flysto.net scanne l'immat dans le NOM de la trace (convention ForeFlight).
     assert.ok(/<name>F-QA01 · vol-\d{8}-\d{4}<\/name>/.test(g), 'nom de trace préfixé immat');
     assert.ok(/<name>F-QA01 · vol-\d{8}-\d{4}<\/name>/.test(k), 'nom KML préfixé immat');
     assert.ok(k.includes('<description>WT9-LSA · F-QA01</description>'), 'description KML');
-    // Les trkpts restent intacts (2 points, time/ele inchangés).
     assert.equal((g.match(/<trkpt /g) || []).length, 2);
 });
-
-// Dérivation géométrique vitesse/cap (fiche 13 audit 27/09) : bornée dans le
-// temps. Au-delà de 10 s entre deux fixations — perte de signal prolongée,
-// manœuvre serrée — distance/temps n'est qu'une moyenne sur un trajet
-// inconnu et le cap n'est que la corde : la dérivation renvoie null (données
-// invalidées, l'UI repasse aux capteurs ou signale la perte) au lieu d'une
-// valeur fausse et dangereuse.
 test('deriveKinematics : vitesse + cap dérivés entre fixations proches', () => {
-    // Vers l'est à la latitude de Vannes : Δlon 0,005° ≈ 366,5 m en 5 s.
     const est = deriveKinematics({ ll: [48.769, 2.105], t: 0 }, { ll: [48.769, 2.110], t: 5000 });
     assert.ok(est, 'dérivation valide à 5 s d écart');
     assert.ok(Math.abs(est.spdMs - 73.3) < 0.3, '≈ 366,5 m / 5 s = 73,3 m/s');
     assert.ok(Math.abs(est.hdg - 90) < 0.2, 'cap est ≈ 090°');
-    // Vers le nord : Δlat 0,001° ≈ 111,2 m en 2 s.
     const nord = deriveKinematics({ ll: [48.769, 2.105], t: 0 }, { ll: [48.770, 2.105], t: 2000 });
     assert.ok(Math.abs(nord.spdMs - 55.6) < 0.3, '≈ 111,2 m / 2 s = 55,6 m/s');
     assert.ok(Math.abs(nord.hdg) < 0.2 || Math.abs(nord.hdg - 360) < 0.2, 'cap nord ≈ 000°');
-    // Vers le sud : cap 180°.
     const sud = deriveKinematics({ ll: [48.770, 2.105], t: 0 }, { ll: [48.769, 2.105], t: 2000 });
     assert.ok(Math.abs(sud.hdg - 180) < 0.2, 'cap sud ≈ 180°');
 });
 
 test('deriveKinematics : fenêtre de validité 10 s — au-delà, null (fiche 13)', () => {
     const A = { ll: [48.769, 2.105], t: 0 }, B = { ll: [48.769, 2.110], t: 0 };
-    // Même déplacement sur 30 s : l ancienne formule aurait affiché une
-    // fausse « moyenne » de 12,2 m/s sur une coupure de signal.
     assert.equal(deriveKinematics(A, { ...B, t: 30000 }), null, 'coupure 30 s → dérivation invalidée');
     assert.equal(deriveKinematics(A, { ...B, t: 120000 }), null, 'coupure 2 min → invalidée');
-    // Bornes exactes : 10 s encore valide, 10,001 s invalide.
     assert.ok(deriveKinematics(A, { ...B, t: DERIVE_MAX_MS }), 'borne haute incluse');
     assert.equal(deriveKinematics(A, { ...B, t: DERIVE_MAX_MS + 1 }), null, 'borne haute + 1 ms → invalide');
-    // Horodatage dupliqué (cache géoloc) : division impossible → null.
     assert.equal(deriveKinematics(A, { ...B, t: 0 }), null, 'dt = 0 → null');
     assert.equal(deriveKinematics({ ll: A.ll, t: 5000 }, { ...B, t: 5000 }), null);
-    // Première fixation de la session (pas de précédent) → null.
     assert.equal(deriveKinematics(null, { ll: A.ll, t: 1000 }), null);
-    // Le prédicat borne suit la même règle (utilisé par l UI pour distinguer
-    // coupure longue et horodatage dupliqué).
     assert.equal(derivableDt(5000), true);
     assert.equal(derivableDt(0), false);
     assert.equal(derivableDt(-200), false);
@@ -233,9 +190,6 @@ test('bearingDeg : caps cardinaux exacts', () => {
     assert.ok(Math.abs(bearingDeg(O, [O[0] - d, O[1]]) - 180) < 0.01, 'sud → 180°');
     assert.ok(Math.abs(bearingDeg(O, [O[0], O[1] - d]) - 270) < 0.01, 'ouest → 270°');
 });
-
-// Vecteur « minutes de vol » (pilote 13/10) : destPointM est l'inverse local
-// de bearingDeg/_distM ; flightVectorGeom produit l'axe + les graduations.
 test('destPointM : points cardinaux à distance exacte', () => {
     const O = [48.769, 2.105];
     const nord = destPointM(O, 0, 10000);
@@ -246,29 +200,22 @@ test('destPointM : points cardinaux à distance exacte', () => {
     assert.ok(Math.abs(distM(O, est) - 10000) < 2, 'distance conservée (est)');
     assert.ok(Math.abs(est[0] - O[0]) < 1e-4, 'latitude inchangée vers l est');
     assert.ok(est[1] > O[1], 'longitude croissante vers l est');
-    // Cap retour = cap inverse + convergence orthodromique (aller 120° sur
-    // 25 km → retour 300° + ~0,2° de convergence à cette latitude).
     const p = destPointM(O, 120, 25000);
     const retour = bearingDeg(p, O);
     assert.ok(Math.abs(retour - 300) < 0.5, `cap retour ${retour.toFixed(2)}° ≈ 300° (convergence incluse)`);
-    // Cap négatif / > 360 accepté (hdg + 90 des graduations peut déborder).
     assert.ok(Math.abs(distM(O, destPointM(O, -90, 5000)) - 5000) < 2, 'cap −90° ≡ ouest');
 });
 
 test('flightVectorGeom : axe = vitesse × 5 min dans le cap, 5 graduations/minute', () => {
     const O = [48.769, 2.105];
-    const g = flightVectorGeom(O, 90, 51.4444);   // 100 kt vers l'est
+    const g = flightVectorGeom(O, 90, 51.4444);
     assert.ok(g, 'vitesse valide → géométrie');
-    const total = 51.4444 * 5 * 60;               // ≈ 15 433 m ≈ 8,33 NM
+    const total = 51.4444 * 5 * 60;
     assert.ok(Math.abs(distM(g.axis[0], g.axis[1]) - total) < 3, `axe ≈ ${(total / 1000).toFixed(1)} km`);
     assert.equal(g.axis[0], O, 'l axe part de la position avion');
-    // Cap est → grand cercle : la latitude s'écarte de ~0,0002° sur 15 km
-    // (arc vers l'équateur), négligeable à l'écran.
     assert.ok(g.axis[1][0] > O[0] - 5e-4 && g.axis[1][0] < O[0] + 5e-4, 'cap est → latitude quasi constante');
     assert.ok(g.axis[1][1] > O[1], 'cap est → l axe part vers l est');
     assert.equal(g.ticks.length, 5, 'une graduation par minute (5 max)');
-    // Chaque graduation est PERPENDICULAIRE à l'axe : cap est → segment
-    // nord-sud (longitude constante), centré à vitesse × minute.
     g.ticks.forEach((tk, i) => {
         const min = i + 1;
         const centre = [(tk[0][0] + tk[1][0]) / 2, (tk[0][1] + tk[1][1]) / 2];
@@ -278,8 +225,6 @@ test('flightVectorGeom : axe = vitesse × 5 min dans le cap, 5 graduations/minut
         const attendu = (min === 5 ? 2 : 1) * total * 0.015 * 2;
         assert.ok(Math.abs(longM - attendu) < 1, `graduation ${min} : ${min === 5 ? 'double (repère 5 min)' : 'taille normale'}`);
     });
-    // Cap quelconque (310°) : les graduations restent perpendiculaires à
-    // l'axe — cap du segment ≡ hdg+90 OU hdg−90 (selon l'ordre des bouts).
     const g310 = flightVectorGeom(O, 310, 30);
     const perp = bearingDeg(g310.ticks[2][0], g310.ticks[2][1]);
     const ecart = [((310 + 90) % 360), ((310 + 90 + 180) % 360)].map(c => {
@@ -294,8 +239,6 @@ test('flightVectorGeom : vitesse inutilisable → null ; longueur proportionnell
     assert.equal(flightVectorGeom(O, 90, -5), null, 'vitesse négative → pas de vecteur');
     assert.equal(flightVectorGeom(O, 90, NaN), null, 'vitesse NaN → pas de vecteur');
     assert.equal(flightVectorGeom(O, 90, null), null, 'vitesse absente → pas de vecteur');
-    // Le vecteur S AJUSTE à la vitesse : ×2 vitesse → longueur ×2 (55 kt et
-    // 110 kt, caps identiques).
     const l = (spd) => distM(O, flightVectorGeom(O, 65, spd).axis[1]);
     assert.ok(Math.abs(l(28.29) / l(56.58) - 0.5) < 0.001, 'vitesse doublée → longueur doublée');
 });

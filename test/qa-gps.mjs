@@ -1,32 +1,10 @@
-// QA GPS — teste l'APPLICATION RÉELLE (module js/gps.js intégré, action 08/09)
-// avec des positions injectées dans la VRAIE API Geolocation via CDP.
-// Couverture :
-//   v1 : bouton GPS → marqueur + cercle + trace → suivi → « Recentrer » →
-//        arrêt (trace conservée), voyant Wake Lock.
-//   v2 : rotation « Route haut » (leaflet-rotate : setBearing actif, cap sol
-//        est mis vers le HAUT, retour Nord haut) ; enregistrement auto du
-//        vol en IndexedDB (chrono déclenché à la vitesse dérivée > 35 kt) ;
-//        panneau « Vols » avec exports .GPX / .KML réels (contenu vérifié)
-//        et suppression.
-//   v3 (13/10) : VECTEUR « MINUTES DE VOL » — trait gradué (5×1 min) dans
-//        l'axe de l'avion, visible seulement après décollage détecté (chrono
-//        armé sur 3 fixes > seuil — l'override CDP ne délivre un fix qu'au
-//        CHANGEMENT de position : chaque setGeolocation = 1 fix), longueur
-//        en km cohérente avec « vitesse × 5 min » (normalisée au zoom) ;
-//        au passage : arrivée des fixes attendue via la trace (waitFix —
-//        le retard de livraison CDP rendait les sommeils fixes flaky),
-//        chrono de vol et confirm() de suppression réparés (hystérésis N8
-//        + M18 avaient vieilli le harnais).
 import puppeteer from 'puppeteer-core';
 import http from 'node:http';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-
-// Garde-fou : aucune exécution QA ne doit dépasser 4 min (diagnostic si blocage).
 setTimeout(() => { console.log('\nWATCHDOG : QA bloquée au-delà de 240 s — arrêt forcé'); process.exit(2); }, 240000);
-// L'application réelle (racine du dépôt) — le GPS y est intégré.
 const TEST_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const server = http.createServer((req, res) => {
     let p = decodeURIComponent(req.url.split('?')[0]); if (p === '/') p = '/index.html';
@@ -42,10 +20,7 @@ const context = browser.defaultBrowserContext();
 await context.overridePermissions('http://127.0.0.1:8656', ['geolocation']);
 const page = await browser.newPage();
 await page.setViewport({ width: 1280, height: 900 });
-// confirm() de suppression d'un vol (M18) : sans réponse, la page RESTE
-// bloquée sur la modale et la QA mourait au watchdog — on accepte.
 page.on('dialog', d => d.accept());
-// Seuil minimal de durée de vol abaissé à 1,5 s pour la QA (5 min réels).
 await page.evaluateOnNewDocument(() => { window.__gpsVolMinMs = 1500; });
 await page.setGeolocation({ latitude: 48.7690, longitude: 2.1050, accuracy: 30 });
 await page.setRequestInterception(true);
@@ -54,10 +29,6 @@ page.on('request', req => {
     if (/script\.google|corsproxy|aviationweather|open-meteo|api\.core\.openaip|workers\.dev/.test(u)) {
         req.respond({ status: 200, contentType: 'text/plain', headers: { 'Access-Control-Allow-Origin': '*' }, body: ' ' });
     } else if (/\/\d{1,2}\/\d{1,6}\/\d{1,6}\.(png|jpg|jpeg|webp)(\?|$)/.test(u)) {
-        // Tuiles de carte AVORTÉES : sous interception, chaque tuile coûte un
-        // aller-retour Node IPC et sature la boucle d'événements — les fixes
-        // GPS de l'override CDP arrivaient alors avec 10-15 s de retard et
-        // faisaient flaker toute la QA (aucune assertion ne porte sur les tuiles).
         req.abort();
     } else req.continue();
 });
@@ -71,20 +42,11 @@ const idbVols = () => page.evaluate(() => new Promise(res => {
     rq.onsuccess = () => {
         const db = rq.result;
         const rq2 = db.transaction('vols').objectStore('vols').getAll();
-        // getAll rend en ordre de CLÉ (id croissant) : trier du plus récent au
-        // plus ancien comme volAll() — vols[0] était le plus VIEUX vol depuis
-        // toujours (indolore avec un seul vol, faux dès qu'il y en a deux).
         rq2.onsuccess = () => res((rq2.result || []).sort((a, b) => b.id - a.id));
         rq2.onerror = () => res([]);
     };
     rq.onerror = () => res([]);
 }));
-
-// Attends l'ARRIVÉE du prochain fix GPS : la trace est redessinée à CHAQUE
-// fixation (appendTrace) — son attribut « d » change dès que le fix est
-// traité. L'override CDP livre les fixes avec 0 à ~3 s de retard VARIABLE
-// (selon la charge) : un sommeil fix rendait la QA flaky (rotation non
-// appliquée, popup sans vitesse, vecteur en retard d'un fix).
 const traceD = () => page.evaluate(() => document.querySelector('.gps-trace-path')?.getAttribute('d') || '');
 async function waitFix(prevD, maxMs = 15000) {
     const end = Date.now() + maxMs;
@@ -93,15 +55,13 @@ async function waitFix(prevD, maxMs = 15000) {
         const d = await traceD();
         if (d && d !== prevD) return d;
     }
-    return prevD;   // pas de fix à temps : les assertions suivantes trahiront
+    return prevD;
 }
 
 await page.setGeolocation({ latitude: 48.7690, longitude: 2.1050, accuracy: 30, altitude: 200 });
 await page.goto('http://127.0.0.1:8656/index.html?icao=LFRV&mode=nav', { waitUntil: 'domcontentloaded', timeout: 45000 });
 await page.waitForSelector('#gps-toggle-btn', { timeout: 45000 });
 await new Promise(r => setTimeout(r, 500));
-
-// 1. Version test + interface v2 complète
 const appVersion = await page.evaluate(() => window.APP_VERSION || '?');
 /^\d+\.\d+$/.test(appVersion) ? ok('APP_VERSION = ' + appVersion) : ko('APP_VERSION inattendue : ' + appVersion);
 const ui = await page.evaluate(() => ({
@@ -112,8 +72,6 @@ const ui = await page.evaluate(() => ({
 ui.plugin ? ok('plugin leaflet-rotate actif (setBearing disponible)') : ko('plugin rotation absent');
 ui.rot ? ok('bouton Nord/Route affiché') : ko('bouton rotation absent ou masqué');
 ui.vols ? ok('bouton « Vols » affiché') : ko('bouton Vols absent');
-
-// 1bis. Paquet flottant SUR la carte (GPS + Vue), « Vols » dans la barre
 const ui2 = await page.evaluate(() => {
     const mapHost = document.getElementById('regional-map');
     const cluster = mapHost ? mapHost.querySelector('.gps-map-cluster') : null;
@@ -142,10 +100,6 @@ ui2.ids === 'gps-toggle-btn,gps-recenter-btn,gps-rot-btn,map-fitplan-btn,map-fs-
 ui2.led ? ok('icône GPS porte la LED (.gps-led)') : ko('LED absente');
 const volsIconRendered = await page.evaluate(() => !!document.querySelector('#gps-vols-btn svg'));
 volsIconRendered ? ok('icône du bouton « Vols » rendue (Lucide)') : ko('icône « Vols » VIDE (createIcons manquant)');
-
-// 1ter. MENU « ESPACES » : le défilement de la barre clippait le dropdown
-// (bouton « mort » en recette 09/09) — il doit s'ouvrir en position:fixed,
-// visible et atteignable au pointeur.
 await page.click('.precip-toggle-airspaces');
 await new Promise(r => setTimeout(r, 400));
 const rpMenu = await page.evaluate(() => {
@@ -157,10 +111,6 @@ const rpMenu = await page.evaluate(() => {
         exists: true, open: m.style.display === 'block',
         fixed: getComputedStyle(m).position === 'fixed',
         w: Math.round(r.width), h: Math.round(r.height),
-        // Le menu (605 px) peut dépasser le BAS du viewport 900 selon la
-        // position de la barre : l'essentiel du correctif testé ici est la
-        // LIBÉRATION du contexte de défilement (fixed + atteignable au
-        // pointeur) — on borne horizontalement et le bord haut.
         dansCadre: r.top >= 0 && r.left >= 0 && r.right <= window.innerWidth + 1,
         clickable: !!hit && (m.contains(hit) || hit === m),
     };
@@ -171,8 +121,6 @@ rpMenu.h > 30 && rpMenu.dansCadre ? ok(`menu visible dans le cadre (${rpMenu.w}�
 rpMenu.clickable ? ok('menu atteignable au pointeur (cases cliquables)') : ko('un élément couvre le menu : ' + JSON.stringify(rpMenu));
 await page.keyboard.press('Escape');
 await new Promise(r => setTimeout(r, 200));
-
-// 2. Clic GPS → marqueur + cercle + trace + LED, carte centrée sur la position
 await page.click('#gps-toggle-btn');
 await page.waitForSelector('.gps-plane-icon', { timeout: 15000 });
 await new Promise(r => setTimeout(r, 800));
@@ -187,8 +135,6 @@ afterOn.active ? ok('bouton GPS actif') : ko('bouton GPS inactif');
 afterOn.led ? ok('LED « écran maintenu allumé » allumée sur le bouton GPS') : ko('LED absente');
 afterOn.trace && afterOn.acc ? ok('cercle de précision + trace présents') : ko('overlays GPS absents');
 afterOn.center && Math.abs(afterOn.center.lat - 48.769) < 0.05 ? ok('suivi : carte centrée sur la position injectée') : ko('carte non centrée : ' + JSON.stringify(afterOn.center));
-
-// 3. ROTATION « Route haut » : vol vers l'EST → le cap doit se retrouver en haut
 await page.click('#gps-rot-btn');
 await new Promise(r => setTimeout(r, 300));
 const rotOn = await page.evaluate(() => ({
@@ -196,9 +142,9 @@ const rotOn = await page.evaluate(() => ({
     stored: localStorage.getItem('mt-gps-rotation'),
 }));
 rotOn.active && rotOn.stored === '1' ? ok('rotation activée (icône surlignée, préférence mémorisée)') : ko('rotation non activée : ' + JSON.stringify(rotOn));
-await page.setGeolocation({ latitude: 48.7690, longitude: 2.1600, accuracy: 30 });   // cap EST
+await page.setGeolocation({ latitude: 48.7690, longitude: 2.1600, accuracy: 30 });
 const dRot = await traceD();
-await waitFix(dRot);   // le fix EST doit être ARRIVÉ avant de juger le bearing
+await waitFix(dRot);
 await new Promise(r => setTimeout(r, 400));
 const rotCheck = await page.evaluate(() => {
     const m = window.__regionalMap;
@@ -207,25 +153,19 @@ const rotCheck = await page.evaluate(() => {
     const north = m.latLngToContainerPoint([c.lat + 0.05, c.lng]);
     return { bearing: b, northX: north.x, midX: m.getSize().x / 2 };
 });
-// bearing normalisé ±180° : 270 ≡ -90 (cap EST vers le haut)
 const bNorm = rotCheck.bearing != null ? ((rotCheck.bearing % 360) + 540) % 360 - 180 : null;
 bNorm != null && Math.abs(bNorm + 90) < 8
     ? ok(`cap EST appliqué à la carte (bearing ${rotCheck.bearing.toFixed(0)}° ≡ ${bNorm.toFixed(0)}°)`) : ko('rotation non appliquée : ' + JSON.stringify(rotCheck));
 rotCheck.northX < rotCheck.midX ? ok('le NORD est bien parti à GAUCHE → l\'EST (le cap) est en HAUT de l\'écran') : ko('sens de rotation inversé : nord à droite ? ' + JSON.stringify(rotCheck));
-// L'ICÔNE (panneau NON tournant chez leaflet-rotate) doit pointer vers le
-// HAUT en mode Route : cap relatif = cap + bearing = 90 + 270 ≡ 0 → −45° (≡ 315).
 const parseRot = (s) => { const m = s && s.match(/rotate\((-?[\d.]+)deg\)/); return m ? ((parseFloat(m[1]) % 360) + 360) % 360 : null; };
 const iconRotRoute = parseRot(await page.evaluate(() => document.querySelector('.gps-plane-icon')?.style.transform || ''));
 iconRotRoute != null && Math.abs(iconRotRoute - 315) < 2 ? ok(`avion vers le HAUT en mode Route (${iconRotRoute.toFixed(0)}° ≡ −45°)`) : ko(`avion MAL orienté en mode Route : ${iconRotRoute}° (attendu 315 ≡ −45)`);
-await page.click('#gps-rot-btn');   // retour Nord haut
+await page.click('#gps-rot-btn');
 await new Promise(r => setTimeout(r, 400));
 const rotOff = await page.evaluate(() => ({ b: window.__regionalMap.getBearing ? window.__regionalMap.getBearing() : null, stored: localStorage.getItem('mt-gps-rotation') }));
 (Math.abs(rotOff.b || 0) < 2 && rotOff.stored === '0') ? ok('retour Nord haut (bearing 0, préférence mémorisée)') : ko('retour Nord haut cassé : ' + JSON.stringify(rotOff));
-// En Nord haut, l'avion reprend son cap ABSOLU : EST → 45° (glyphe NE)
 const iconRotNord = parseRot(await page.evaluate(() => document.querySelector('.gps-plane-icon')?.style.transform || ''));
 iconRotNord != null && Math.abs(iconRotNord - 45) < 2 ? ok(`avion vers l'EST en mode Nord (${iconRotNord.toFixed(1)}°)`) : ko(`avion MAL orienté en mode Nord : ${iconRotNord}° (attendu ≈ 45)`);
-
-// 3bis. TAP SUR L'AVION (après ≥ 2 fixations : vitesse/cap dérivés dispo)
 await page.evaluate(() => document.querySelector('.gps-plane-icon')?.closest('.leaflet-marker-icon')?.click());
 await page.waitForSelector('.leaflet-popup', { timeout: 5000 }).catch(() => {});
 const tapInfo = await page.evaluate(() => {
@@ -234,48 +174,31 @@ const tapInfo = await page.evaluate(() => {
 });
 tapInfo && tapInfo.visible && /kt/.test(tapInfo.text) && /(Vitesse|Speed)/.test(tapInfo.text) && /Cap/.test(tapInfo.text)
     ? ok('tap sur l\'avion → popup infos vol (vitesse/altitude/cap/temps)') : ko('popup infos vol absent : ' + JSON.stringify(tapInfo));
-
-// 3ter. VECTEUR « MINUTES DE VOL » (pilote 13/10) : trait gradué devant
-// l'avion, dans son axe. Vitesses/caps/horodatages INJECTÉS via
-// window.__gpsController._qaFix (même chemin onFix que la vraie API —
-// l'override CDP livre les fixes réels avec des délais erratiques jusqu'à
-// 15 s, leurs timestamps d'arrivée rendraient chrono et longueur
-// incontrôlables). La vraie API reste couverte par les sections 2-4.
 {
-    // Pas encore en vol : un seul fix rapide (chronoUp = 1 < 3) → rien.
     const avant = await page.evaluate(() => ({
         line: !!document.querySelector('.gps-vector-line'),
         ticks: document.querySelectorAll('.gps-vector-tick').length,
     }));
     !avant.line && avant.ticks === 0
         ? ok('vecteur absent avant décollage (chrono non armé)') : ko('vecteur déjà visible avant décollage : ' + JSON.stringify(avant));
-    // Session NEUVE : celle-ci a vu un fix à ~1500 m/s (2.105→2.160 en ~2,6 s)
-    // qui polluerait le lissage de vitesse — on repart d'un EMA vierge.
     await page.click('#gps-toggle-btn');
     await new Promise(r => setTimeout(r, 400));
     await page.click('#gps-toggle-btn');
     await page.waitForSelector('.gps-plane-icon', { timeout: 15000 });
-    await new Promise(r => setTimeout(r, 300));   // le fix d'enregistrement est déjà
-    // là (l'icône apparaît SUR ce fix) ; plus AUCUN changement d'override
-    // ensuite → zéro fix réel parasite pendant les injections captives.
+    await new Promise(r => setTimeout(r, 300));
     const t0 = Date.now();
     const qaFix = (o) => page.evaluate(x => window.__gpsController._qaFix(x), o);
-    // Fixes CALÉS SUR L'HORLOGE RÉELLE (1/s) : le filtre « vol trop court »
-    // de stop() mesure Date.now() − début de session — des injections
-    // enchaînées en 300 ms faisaient SUPPRIMER le vol de la base.
     const fixEst = async (ms, lon, spd) => {
         const wait = t0 + ms - Date.now();
         if (wait > 0) await new Promise(r => setTimeout(r, wait));
         await qaFix({ t: t0 + ms, lat: 48.769, lon, spd, hdg: 90, acc: 10 });
     };
-    // Décollage vers l'est à 55 m/s (~107 kt) : 2 fixes → chrono 2/3, rien
-    // ne doit encore s'afficher ; 3ᵉ fix → chrono ARMÉ → vecteur.
     await fixEst(0, 2.160, 55);
     await fixEst(1000, 2.16075, 55);
     const pasEncore = await page.evaluate(() => !!document.querySelector('.gps-vector-line'));
     !pasEncore ? ok('vecteur toujours absent à 2 fixes > seuil (chrono 2/3)') : ko('vecteur apparu avant le 3ᵉ fix (hystérésis cassé)');
     await fixEst(2000, 2.16150, 55);
-    await fixEst(3000, 2.16225, 55);   // consolidation + EMA stabilisée à 55
+    await fixEst(3000, 2.16225, 55);
     const vecOn = await page.evaluate(() => {
         const line = document.querySelector('.gps-vector-line');
         const icon = document.querySelector('.gps-plane-icon');
@@ -286,14 +209,13 @@ tapInfo && tapInfo.visible && /kt/.test(tapInfo.text) && /(Vitesse|Speed)/.test(
         if (!line || !icon) return base;
         const vr = line.getBoundingClientRect(), ir = icon.getBoundingClientRect();
         const icx = ir.left + ir.width / 2, icy = ir.top + ir.height / 2;
-        // Normalisation zoom → mètres : Web Mercator, m/px à la latitude du vol.
         const m = window.__regionalMap;
         const mpp = 156543.03392 * Math.cos(48.769 * Math.PI / 180) / 2 ** m.getZoom();
         return { ...base,
             w: Math.round(vr.width),
             lenKm: +(vr.width * mpp / 1000).toFixed(1),
-            depart: vr.left - 10 <= icx,                  // part de l'avion
-            versEst: vr.right >= icx + 8,                 // s'étend à droite (est, carte Nord haut)
+            depart: vr.left - 10 <= icx,
+            versEst: vr.right >= icx + 8,
             horizontal: vr.width > vr.height * 3,
             dansAxe: vr.top - 40 <= icy && vr.bottom + 40 >= icy,
         };
@@ -302,11 +224,8 @@ tapInfo && tapInfo.visible && /kt/.test(tapInfo.text) && /(Vitesse|Speed)/.test(
     vecOn.ticks === 5 ? ok('5 graduations (une par minute, 5 max)') : ko('graduations : ' + vecOn.ticks);
     vecOn.depart && vecOn.versEst && vecOn.horizontal && vecOn.dansAxe
         ? ok(`dans l'axe de l'avion, devant lui (${vecOn.lenKm} km vers l'est)`) : ko('géométrie du vecteur inattendue : ' + JSON.stringify(vecOn));
-    // Longueur = vitesse × 5 min : à 55 m/s lissés → 16,5 km attendus
-    // (bornes 13-20 : marge pour l'arrondi de convergence de l'EMA).
     vecOn.lenKm >= 13 && vecOn.lenKm <= 20
         ? ok(`longueur = vitesse × 5 min (${vecOn.lenKm} km à 107 kt)`) : ko('longueur incohérente avec 5 min de vol : ' + vecOn.lenKm + ' km');
-    // La vitesse DOUBLE (110 m/s ≈ 214 kt) : le vecteur S'AJUSTE (rallonge).
     for (let i = 1; i <= 4; i++) await fixEst(4000 + i * 1000, 2.16225 + i * 0.0015, 110);
     const vecRapide = await page.evaluate(() => {
         const line = document.querySelector('.gps-vector-line');
@@ -319,26 +238,16 @@ tapInfo && tapInfo.visible && /kt/.test(tapInfo.text) && /(Vitesse|Speed)/.test(
     vecRapide.w >= vecOn.w * 1.35 && vecRapide.lenKm > vecOn.lenKm
         ? ok(`vitesse doublée → vecteur rallongé (${vecOn.lenKm} → ${vecRapide.lenKm} km)`) : ko(`le vecteur ne suit pas la vitesse : ${vecOn.lenKm} → ${vecRapide.lenKm || 0} km`);
 }
-
-// 4. Déplacement carte → « Recentrer » → reprise → arrêt (trace conservée, vol clôturé)
-// Drag SYNTHÉTIQUE sur le conteneur Leaflet : un drag souris physique est
-// instable en headless (des panneaux de l'app, ex. alternates-header, peuvent
-// couvrir le point visé et avaler les événements) — on livre au handler
-// Leaflet exactement les MouseEvent qu'un drag réel produirait.
 await page.evaluate(() => {
     const mapEl = document.querySelector('.leaflet-container');
     const r = mapEl.getBoundingClientRect();
     const mk = (type, x, y) => new MouseEvent(type, { bubbles: true, cancelable: true, view: window, clientX: x, clientY: y, button: 0, buttons: type === 'mouseup' ? 0 : 1 });
     const x0 = r.left + r.width / 2, y0 = r.top + r.height / 2;
     mapEl.dispatchEvent(mk('mousedown', x0, y0));
-    // move/up envoyés sur documentElement (cible RÉELLE élément) : une cible
-    // `document` ferait planter l'addClass de Leaflet (document.className absent).
     for (let i = 1; i <= 8; i++) document.documentElement.dispatchEvent(mk('mousemove', x0 - i * 15, y0 - i * 10));
     document.documentElement.dispatchEvent(mk('mouseup', x0 - 120, y0 - 80));
 });
 await new Promise(r => setTimeout(r, 400));
-// Bouton « Recentrer » DÉDIÉ : visible dès le suivi, non surligné quand le
-// recentrage est en pause après un déplacement de carte ; GPS reste « GPS ».
 const afterDrag = await page.evaluate(() => ({
     recVisible: document.getElementById('gps-recenter-btn').style.display !== 'none',
     recActive: document.getElementById('gps-recenter-btn').classList.contains('active'),
@@ -353,7 +262,7 @@ const afterRec = await page.evaluate(() => ({
 }));
 afterRec.recActive && afterRec.center && Math.abs(afterRec.center.lat - 48.769) < 0.05
     ? ok('clic « Recentrer » : recentrage repris + carte centrée sur ma position') : ko('recentrage cassé : ' + JSON.stringify(afterRec));
-await page.click('#gps-toggle-btn');   // arrêt → clôture du vol en IndexedDB (GPS = interrupteur : 1 clic suffit)
+await page.click('#gps-toggle-btn');
 await new Promise(r => setTimeout(r, 800));
 const afterOff = await page.evaluate(() => ({
     plane: !!document.querySelector('.gps-plane-icon'),
@@ -362,23 +271,16 @@ const afterOff = await page.evaluate(() => ({
     recHidden: document.getElementById('gps-recenter-btn').style.display === 'none',
 }));
 !afterOff.plane && afterOff.trace && !afterOff.vec && afterOff.recHidden ? ok('arrêt : avion et vecteur retirés, trace conservée, « Recentrer » masqué') : ko('arrêt incomplet : ' + JSON.stringify(afterOff));
-
-// 4bis. REGRESSION : toucher à la rotation APRÈS l'arrêt ne doit PAS faire
-// réapparaître l'avion (bug constaté par le pilote sur téléphone).
 await page.click('#gps-rot-btn');
 await new Promise(r => setTimeout(r, 300));
 await page.click('#gps-rot-btn');
 await new Promise(r => setTimeout(r, 300));
 const planeAfterRot = await page.evaluate(() => !!document.querySelector('.gps-plane-icon'));
 !planeAfterRot ? ok('arrêt + rotation : l\'avion reste absent') : ko('l\'avion RÉAPPARAÎT après toggle rotation (bug pilote)');
-
-// 5. Enregistrement auto : le vol est dans IndexedDB avec chrono > 35 kt
 const vols = await idbVols();
 vols.length >= 1 ? ok(`vol enregistré automatiquement (${vols[0].pts.length} points)`) : ko('aucun vol en IndexedDB : ' + vols.length);
 vols.length && vols[0].flightStartT ? ok('chrono de vol déclenché (vitesse dérivée > seuil décollage)') : ko('chrono de vol jamais déclenché : ' + JSON.stringify(vols.length && { fs: vols[0].flightStartT, pts: vols[0].pts.length }));
 vols.length && vols[0].pts.every(p => Number.isFinite(p.lat) && Number.isFinite(p.lon)) ? ok('points valides (lat/lon)') : ko('points invalides');
-
-// 6. Panneau « Vols » : exports GPX et KML réels (capturés via CDP)
 await page.click('#gps-vols-btn');
 await page.waitForSelector('.gps-vol-row', { timeout: 8000 });
 ok('panneau « Vols » ouvert avec le vol listé');
@@ -386,7 +288,7 @@ const dlDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gps-dl-'));
 const cdp = await page.createCDPSession();
 await cdp.send('Browser.setDownloadBehavior', { behavior: 'allow', downloadPath: dlDir });
 async function waitDl(ext) {
-    for (let i = 0; i < 40; i++) {   // max 10 s
+    for (let i = 0; i < 40; i++) {
         await new Promise(r => setTimeout(r, 250));
         const f = fs.readdirSync(dlDir).find(n => n.endsWith(ext));
         if (f) return path.join(dlDir, f);
@@ -396,18 +298,13 @@ async function waitDl(ext) {
 await page.click('.gps-vol-row [data-x="gpx"]');
 const gpxFile = await waitDl('.gpx');
 const gpx = gpxFile ? fs.readFileSync(gpxFile, 'utf8') : '';
-// le vol va vers l'EST : longitude 2.160000 attendue dans les trkpts
 gpxFile && gpx.includes('<gpx') && gpx.includes('<trkpt') && gpx.includes('2.160000') && gpx.includes('<speed>')
     ? ok(`export GPX valide (${path.basename(gpxFile)}, trkpts avec vitesse/altitude)`) : ko('GPX invalide ou absent : ' + (gpxFile || 'rien téléchargé') + ' / ' + gpx.slice(0, 160));
 await page.click('.gps-vol-row [data-x="kml"]');
 const kmlFile = await waitDl('.kml');
 const kml = kmlFile ? fs.readFileSync(kmlFile, 'utf8') : '';
-// gx:Track porte les coordonnées en <gx:coord> ; <coordinates> n'apparaît
-// qu'avec une route prévue (aucun plan chargé en QA).
 kmlFile && kml.includes('<kml') && kml.includes('<gx:coord>')
     ? ok(`export KML valide (${path.basename(kmlFile)}, gx:Track + altitudes)`) : ko('KML invalide ou absent : ' + (kmlFile || 'rien téléchargé') + ' / ' + kml.slice(0, 120));
-
-// 6bis. Rejouer la trace d'un vol sauvegardé (bouton « Trace »)
 await page.click('.gps-vol-row [data-x="see"]');
 await new Promise(r => setTimeout(r, 600));
 const replayOn = await page.evaluate(() => ({
@@ -419,9 +316,6 @@ await page.click('.gps-vol-row [data-x="see"]');
 await new Promise(r => setTimeout(r, 600));
 const replayOff = await page.evaluate(() => !!document.querySelector('.gps-replay-path'));
 !replayOff ? ok('rejeu de trace masqué au second clic') : ko('la trace rejouée ne se masque pas');
-
-// 6ter. REJEU SANS SESSION GPS (bug pilote : « Trace » ne faisait rien tant
-// que le GPS n'avait pas été lancé dans la session — activeMap nul).
 await page.reload({ waitUntil: 'domcontentloaded' });
 await page.waitForSelector('#gps-vols-btn', { timeout: 45000 });
 await page.click('#gps-vols-btn');
@@ -430,11 +324,8 @@ await page.click('.gps-vol-row [data-x="see"]');
 await new Promise(r => setTimeout(r, 600));
 const replayNoGps = await page.evaluate(() => !!document.querySelector('.gps-replay-path'));
 replayNoGps ? ok('rejeu de trace APRÈS rechargement, sans lancer le GPS (bug corrigé)') : ko('rejeu sans session GPS toujours cassé');
-await page.click('#gps-vols-btn');   // referme le panneau laissé ouvert
+await page.click('#gps-vols-btn');
 await new Promise(r => setTimeout(r, 300));
-
-// 6quater. PLEIN CADRE : le panneau « Vols » doit rester accessible et
-// visible AU-DESSUS de la carte (bug constaté en recette 08/09).
 await page.click('.map-fs-btn');
 await new Promise(r => setTimeout(r, 600));
 const fsOn = await page.evaluate(() => document.getElementById('regional-map-panel')?.classList.contains('map-fullscreen'));
@@ -455,13 +346,9 @@ await page.keyboard.press('Escape');
 await new Promise(r => setTimeout(r, 400));
 const fsOff = await page.evaluate(() => !document.getElementById('regional-map-panel')?.classList.contains('map-fullscreen'));
 fsOff ? ok('sortie du plein cadre (Échap)') : ko('sortie du plein cadre cassée');
-
-// 7. Suppression des vols (le panneau a été refermé après le test plein
-// cadre) — DEUX sessions en base à ce stade (rotation + vecteur) : on vide
-// tout le panneau, le confirm() M18 est accepté par le handler 'dialog'.
 await page.click('#gps-vols-btn');
 await page.waitForSelector('.gps-vols-panel.on .gps-vol-row', { timeout: 8000 });
-await new Promise(r => setTimeout(r, 500));   // le rendu du panneau est asynchrone
+await new Promise(r => setTimeout(r, 500));
 for (let guard = 0; guard < 6; guard++) {
     const rows = await page.evaluate(() => document.querySelectorAll('.gps-vols-panel.on .gps-vol-row').length);
     if (!rows) break;
@@ -470,13 +357,9 @@ for (let guard = 0; guard < 6; guard++) {
 }
 const volsAfterDel = await idbVols();
 volsAfterDel.length === 0 ? ok('suppression des vols dans l\'historique') : ko('vols non supprimés : ' + volsAfterDel.length);
-
-// 8. SURVIE À UNE FERMETURE BRUTALE : session lancée, JAMAIS arrêtée,
-// événement pagehide (fermeture de page → sauvegarde immédiate), puis
-// recharger la page comme si l'appli avait été tuée.
 await page.click('#gps-toggle-btn');
 await page.waitForSelector('.gps-plane-icon', { timeout: 15000 });
-await new Promise(r => setTimeout(r, 2000));   // ≥1 point enregistré
+await new Promise(r => setTimeout(r, 2000));
 await page.evaluate(() => window.dispatchEvent(new Event('pagehide')));
 await new Promise(r => setTimeout(r, 500));
 await page.reload({ waitUntil: 'domcontentloaded' });
@@ -486,13 +369,10 @@ const volsAfterKill = await idbVols();
 const inFlight = volsAfterKill.find(v => !v.endedAt);
 inFlight && inFlight.pts.length >= 1
     ? ok(`vol en cours SURVIT à la fermeture sans arrêt (${inFlight.pts.length} points)`) : ko('vol perdu après fermeture brutale : ' + JSON.stringify(volsAfterKill.map(v => ({ endedAt: v.endedAt, n: v.pts.length }))));
-
-// 7bis. FILTRE DES VOLS COURTS : session < seuil (1,5 s en QA) → rien en
-// PLUS en base (la section 8 a laissé un orphelin volontairement).
 const volsBeforeShort = await idbVols();
 await page.click('#gps-toggle-btn');
 await page.waitForSelector('.gps-plane-icon', { timeout: 15000 });
-await new Promise(r => setTimeout(r, 400));   // session ~0,4 s < 1,5 s
+await new Promise(r => setTimeout(r, 400));
 await page.click('#gps-toggle-btn');
 await new Promise(r => setTimeout(r, 800));
 const volsShort = await idbVols();

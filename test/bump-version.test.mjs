@@ -1,5 +1,3 @@
-// Tests du bump de versions PWA (scripts/bump-version.mjs) : incrémente les
-// ?v= d'index.html et le CACHE de sw.js, formats attendus respectés.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';

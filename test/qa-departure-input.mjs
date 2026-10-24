@@ -1,12 +1,3 @@
-// QA du champ Départ SAISISSABLE (retour pilote 13/10) : dans la barre
-// Départ → Destination, le code OACI se tape directement dans la case
-// Départ. Dès qu'il est valide (4 caractères), il est reporté dans la case
-// de recherche météo (#icaoInput) et le METAR est téléchargé — même chemin
-// que « Définir comme départ » de la carte (carte régionale, plan de nav,
-// dossier suivent). Vérifie aussi : valeur initiale au démarrage, purge du
-// plan au changement de départ, restauration du code au blur d'une saisie
-// invalide, et validation explicite par Entrée.
-// Usage : node test/qa-departure-input.mjs
 import puppeteer from 'puppeteer-core';
 import http from 'node:http';
 import fs from 'node:fs';
@@ -24,9 +15,6 @@ const server = http.createServer((req, res) => {
     });
 });
 await new Promise(r => server.listen(8667, r));
-
-// Décodage de l'URL cible, quelle que soit l'enveloppe (worker ?url=, ancien
-// relais Apps Script, corsproxy, appel direct aviationweather.gov).
 const target = (u) => {
     try {
         const dec = decodeURIComponent(u);
@@ -71,8 +59,6 @@ page.on('request', req => {
         }
     } else req.continue();
 });
-
-// Watchdog global : la QA ne doit pas suspendre la CI.
 setTimeout(() => { console.log('KO  watchdog 180 s — QA interrompue'); process.exit(1); }, 180000);
 
 let failures = 0;
@@ -81,24 +67,12 @@ const ko = m => { failures++; console.log('KO  ' + m); };
 
 await page.goto('http://127.0.0.1:8667/index.html?icao=LFRV&mode=nav&dest=LFRC', { waitUntil: 'domcontentloaded', timeout: 30000 });
 await page.waitForFunction(() => document.querySelector('#regional-map .leaflet-pane'), { timeout: 60000 });
-
-// Stabilisation : le planificateur doit exister ET un délai calme laisse
-// la cascade asynchrone du démarrage (carte, voisins, météo de route)
-// s'éteindre — saisir pendant la cascade expose des courses dans la
-// reconstruction de carte (préexistantes, hors périmètre de cette QA).
 await page.waitForFunction(() => !!document.getElementById('fp-waypoints'), { timeout: 60000 });
 await new Promise(r => setTimeout(r, 3000));
-
-// 1) Valeur initiale : le METAR du départ (permalien ?icao=LFRV) doit
-//    remplir la case Départ au démarrage.
 await page.waitForFunction(() => /^LFRV$/.test((document.getElementById('route-from-input')?.value || '').trim()), { timeout: 60000 });
 ok('démarrage : case Départ = LFRV (remplie par le METAR du permalien)');
 const icao0 = await page.evaluate(() => (document.getElementById('icaoInput')?.value || '').trim());
 icao0 === 'LFRV' ? ok('case de recherche météo = LFRV') : ko(`case de recherche météo = ${icao0}`);
-
-// 2) Saisie réelle au clavier : un clic (le code existant est sélectionné
-//    au focus) puis LFRD caractère par caractère — le déclenchement doit
-//    se faire AU 4ᵉ caractère, sans bouton ni Entrée.
 await page.click('#route-from-input');
 await page.type('#route-from-input', 'LFRD', { delay: 60 });
 ok('frappe « LFRD » dans la case Départ');
@@ -109,25 +83,17 @@ await page.waitForFunction(() => (document.getElementById('tafInput')?.value || 
 ok('METAR de LFRD téléchargé et affiché');
 const fromAfter = await page.evaluate(() => (document.getElementById('route-from-input')?.value || '').trim());
 fromAfter === 'LFRD' ? ok('case Départ conserve « LFRD » (saisie non écrasée par le chargement)') : ko(`case Départ = ${fromAfter}`);
-
-// 3) Le plan de navigation suit le nouveau départ (en-tête LFRD → LFRC).
 await page.waitForFunction(() => {
     const h = (document.querySelector('#flight-planner-panel .fp-route')?.textContent || '').replace(/\s+/g, ' ');
     return h.includes('LFRD') && h.includes('LFRC');
 }, { timeout: 30000 }).then(() => ok('plan de navigation recalculé : LFRD → LFRC')).catch(() => ko('plan de navigation sans LFRD → LFRC'));
-
-// 4) Blur d'une saisie invalide : rien n'a été appliqué, la case Départ
-//    restaure le départ réel (pas de code fantôme).
 await page.click('#route-from-input');
 await page.keyboard.down('Control'); await page.keyboard.press('KeyA'); await page.keyboard.up('Control');
-await page.type('#route-from-input', 'LFR', { delay: 40 });   // 3 caractères : jamais valide
-await page.click('#icaoInput');   // clic ailleurs = blur (case de recherche, toujours visible)
+await page.type('#route-from-input', 'LFR', { delay: 40 });
+await page.click('#icaoInput');
 await new Promise(r => setTimeout(r, 400));
 const fromBlur = await page.evaluate(() => (document.getElementById('route-from-input')?.value || '').trim());
 fromBlur === 'LFRD' ? ok('blur sur saisie invalide : Départ restauré à LFRD') : ko(`après blur invalide, Départ = ${fromBlur}`);
-
-// 5) Validation explicite par ENTRÉE : code retapé (le 4ᵉ caractère a déjà
-//    déclenché, Entrée doit rester sans erreur ni double chargement bloquant).
 await page.click('#route-from-input');
 await page.keyboard.down('Control'); await page.keyboard.press('KeyA'); await page.keyboard.up('Control');
 await page.type('#route-from-input', 'LFRO', { delay: 40 });

@@ -12,13 +12,10 @@
 <div id="elevation-profile-container" style="display:none;"></div>
 <script type="module">
   import { renderElevationChart } from '../js/elevation-chart.js';
-
-  // Profil fixture : route LFRV → LFRC (relief doux Bretagne/Normandie),
-  // waypoints LFRP/LFRW/LFOM, zones SIV + TMA (mêmes groupes que le PDF).
   const mk = (frac, elev) => ({ frac, elevFt: elev, lat: 47.5 - frac * 1.2, lon: -2.8 + frac * 2.6 });
   const points = Array.from({ length: 27 }, (_, i) => mk(i / 26, 30 + 120 * Math.abs(Math.sin(i * 0.8)) + (i > 18 ? 200 : 0)));
-  points[0].elevFt = 440;            // LFRV (élévation officielle)
-  points[points.length - 1].elevFt = 459;   // LFRC
+  points[0].elevFt = 440;
+  points[points.length - 1].elevFt = 459;
   const profile = { points, maxFt: Math.max(...points.map(p => p.elevFt)), minFt: Math.min(...points.map(p => p.elevFt)), avgFt: 150 };
 
   const zones = [

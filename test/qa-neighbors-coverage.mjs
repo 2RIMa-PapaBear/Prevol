@@ -1,6 +1,3 @@
-// Pastilles voisines : TOUTE la carte visible doit être peuplée (bounds
-// réels, retour pilote 04/09) — on dézoome au niveau France et on vérifie
-// la présence de marqueurs dans les 4 quadrants de la vue.
 import puppeteer from 'puppeteer-core';
 import http from 'node:http';
 import fs from 'node:fs';
@@ -23,7 +20,6 @@ await page.setRequestInterception(true);
 page.on('request', req => {
     const u = req.url();
     if (u.includes('script.google') || u.includes('script.googleusercontent.com') || u.includes('corsproxy.io')) {
-        // Relais : selon l'URL cible embarquée → stations ou METARs France.
         if (u.includes('stationinfo')) {
             const bb = decodeURIComponent(u).match(/bbox=(-?[\d.]+),(-?[\d.]+),(-?[\d.]+),(-?[\d.]+)/) || [];
             const [s, w, n, e] = bb.slice(1).map(Number);
@@ -49,20 +45,14 @@ await page.goto('http://127.0.0.1:8657/index.html?icao=LFRV&mode=nav', { waitUnt
 await page.waitForFunction(() => document.querySelector('#regional-map .leaflet-pane'), { timeout: 60000 });
 await page.evaluate(() => document.getElementById('regional-map').scrollIntoView({ block: 'center' }));
 await new Promise(r => setTimeout(r, 4000));
-
-// Pastilles présentes à z7 (vue initiale ±bounds) ?
 const count0 = await page.evaluate(() => document.querySelectorAll('#regional-map .leaflet-marker-icon').length
     + document.querySelectorAll('#regional-map path.leaflet-interactive').length);
 console.log(`Marqueurs (vue initiale z7) : ${count0}`);
-
-// DÉZOOM France (z5) puis attente du re-peuplement (debounce 600 ms + fetch).
 await page.evaluate(() => document.getElementById('regional-map').scrollIntoView({ block: 'center' }));
 const mid = await page.evaluate(() => { const r = document.getElementById('regional-map').getBoundingClientRect(); return { x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2) }; });
 await page.mouse.move(mid.x, mid.y);
 await page.mouse.wheel({ deltaX: 0, deltaY: 900 }); await page.mouse.wheel({ deltaX: 0, deltaY: 900 });
 await new Promise(r => setTimeout(r, 5000));
-
-// Répartition dans les 4 quadrants de la vue carte.
 const quad = await page.evaluate(() => {
     const el = document.getElementById('regional-map');
     const r = el.getBoundingClientRect();

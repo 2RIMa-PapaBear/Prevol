@@ -1,15 +1,3 @@
-// Contrôle géométrique B7 — carte de vol imprimable (maquette LFRV-LFOO).
-// Vérifie, sans jugement esthétique (Read n'affiche pas les images) :
-//   1. le CONTENU du PDF (textes jsPDF non compressés : titre, codes,
-//      échelle, légende, FRÉQUENCES des zones 22/09) ;
-//   2. les PIXELS du PNG rendu à 2 px/pt (apercu_carte_vol.png) contre
-//      les positions ATTENDUES lues dans le méta jeté par la maquette
-//      (test/apercu_flight_map_meta.json — mêmes bornes/alternates que
-//      le tracé, convention app « plan + alternates visibles ») :
-//      marqueurs LFRV/LFOO, route échantillonnée, couleurs des familles
-//      de zones, rose nord, dégagement LFRD, richesse du fond tuilé,
-//      repli blanc de la variante sans fond.
-// Usage : node test/check-flight-map-pdf.mjs   (après gen-apercu + _pdf2png-cdp)
 import fs from 'node:fs';
 import path from 'node:path';
 import zlib from 'node:zlib';
@@ -23,8 +11,6 @@ function pathToFileURLFix(p) { return 'file:///' + p.replace(/\\/g, '/').replace
 let failures = 0;
 const ok = (m) => console.log('OK  ' + m);
 const ko = (m) => { failures++; console.log('KO  ' + m); };
-
-// ---------- 1. contenu PDF ----------
 const pdfMain = fs.readFileSync(path.join(root, 'Apercu_Carte_vol_LFRV-LFOO.pdf'), 'latin1');
 const pdfAlt = fs.readFileSync(path.join(root, 'Apercu_Carte_vol_LFRV-LFOO_sans-fond.pdf'), 'latin1');
 const pdfLoc = fs.readFileSync(path.join(root, 'Apercu_Carte_vol_local-LFRV.pdf'), 'latin1');
@@ -38,8 +24,6 @@ for (const [name, raw, wantTiles] of [
     }
     if (/1:\d[\d ]{3,}/.test(raw)) ok(`${name} : échelle numérique`);
     else ko(`${name} : échelle numérique introuvable`);
-    // La maquette embarque les tuiles en PNG (FlateDecode) — le JPEG
-    // (DCTDecode) n'apparaît qu'avec la recomposition canvas de l app.
     const imgCount = (raw.match(/\/Subtype \/Image/g) || []).length;
     if (wantTiles && imgCount >= 20) ok(`${name} : ${imgCount} images tuiles embarquées`);
     else if (wantTiles) ko(`${name} : ${imgCount} images seulement (tuiles attendues)`);
@@ -49,10 +33,6 @@ for (const [name, raw, wantTiles] of [
     if (!wantTiles && raw.includes('indisponible')) ok('sans fond : mention repli');
     if (!wantTiles && !raw.includes('indisponible')) ko('sans fond : mention repli absente');
 }
-
-// Fréquences des zones SIV/CTR/TMA/CTA (22/09) : un bouquet complet sur
-// LFRV-LFOO (TWR pour CTR, APP pour TMA, INFO pour SIV), et JAMAIS de
-// fréquence « Sol » ni d'UHF militaire.
 {
     const labels = [...pdfMain.matchAll(/\((\d{3}\.\d{3}(?: [A-ZÉÈ .-]+)?)\) Tj/g)].map((m) => m[1]);
     if (labels.length >= 20) ok(`fréquences posées : ${labels.length} étiquettes`);
@@ -68,16 +48,12 @@ for (const [name, raw, wantTiles] of [
     if (pdfLoc.includes('LORIENT TWR')) ok('vol local : fréquence LORIENT TWR posée');
     else ko('vol local : fréquence absente');
 }
-
-// Fréquences A/A-AFIS des terrains du plan (retour pilote 22/09) :
-// ligne « 122.605 AFIS » sous le code du terrain, A/A seule quand
-// c'est la seule (LFOO), rien pour les terrains sans service.
 {
     for (const [t, pdf] of [
-        ['122.605 AFIS', pdfMain],      // LFRV départ (A/A identique : une ligne)
-        ['123.355 A/A', pdfMain],       // LFOO arrivée
-        ['119.605 AFIS', pdfMain],      // LFEQ alternate
-        ['122.605 AFIS', pdfLoc],       // LFRV vol local
+        ['122.605 AFIS', pdfMain],
+        ['123.355 A/A', pdfMain],
+        ['119.605 AFIS', pdfMain],
+        ['122.605 AFIS', pdfLoc],
     ]) {
         if (pdf.includes(t)) ok(`terrain « ${t} » posé`);
         else ko(`terrain « ${t} » absent`);
@@ -85,10 +61,6 @@ for (const [name, raw, wantTiles] of [
     if (pdfMain.includes('121.405 AFIS')) ok('terrain LFRE « 121.405 AFIS » posé');
     else ko('terrain LFRE absent');
 }
-
-// ---------- 2. positions attendues (mêmes bornes que le tracé) ----------
-// La maquette écrit test/apercu_flight_map_meta.json — la convention est
-// celle de l'app : l'emprise couvre la route ET les alternates (+15 %).
 const meta = JSON.parse(fs.readFileSync(path.join(root, 'test', 'apercu_flight_map_meta.json'), 'utf8'));
 const LFRV = meta.route[0], LFOO = meta.route[meta.route.length - 1];
 const LFRD = meta.alternates.find((a) => a.code === 'LFRD');
@@ -102,8 +74,6 @@ const s = Math.min(map.w / (bx1 - bx0), map.h / (by1 - by0));
 const ox = map.x + (map.w - (bx1 - bx0) * s) / 2 - bx0 * s;
 const oy = map.y + (map.h - (by1 - by0) * s) / 2 - by0 * s;
 const toPt = (lat, lon) => [ox + lonToPx(lon, z) * s, oy + latToPx(lat, z) * s];
-
-// ---------- décodeur PNG (colorType 6/2, depth 8) ----------
 function readPng(file) {
     const buf = fs.readFileSync(file);
     if (buf.readUInt32BE(0) !== 0x89504e47) throw new Error('pas un PNG');
@@ -145,7 +115,7 @@ function readPng(file) {
 }
 
 const near = (p, ref, tol) => Math.abs(p[0] - ref[0]) <= tol && Math.abs(p[1] - ref[1]) <= tol && Math.abs(p[2] - ref[2]) <= tol;
-const S = 2;   // PNG rendu à 2 px / pt
+const S = 2;
 
 function scanWindow(img, cx, cy, rad, ref, tol) {
     for (let y = cy - rad; y <= cy + rad; y++) {
@@ -165,15 +135,11 @@ const RED = [220, 38, 38];
 
 const img = readPng(path.join(root, 'test', 'apercu_carte_vol.png'));
 if (img.w === 1191 && img.h === 840) ok(`PNG ${img.w}x${img.h} (2 px/pt)`); else ko(`PNG ${img.w}x${img.h}, attendu 1191x840`);
-
-// Marqueurs dép/arrivée : disque bleu route.
 for (const [code, p] of [['LFRV', LFRV], ['LFOO', LFOO]]) {
     const [x, y] = toPt(p.lat, p.lon);
     if (scanWindow(img, x * S, y * S, 10, ROUTE_BLUE, 55)) ok(`marqueur ${code} à la position attendue`);
     else ko(`marqueur ${code} introuvable à (${(x * S).toFixed(0)},${(y * S).toFixed(0)})`);
 }
-
-// Route : 15 échantillons, au moins 13 doivent croiser le bleu route (±4 px).
 {
     const a = toPt(LFRV.lat, LFRV.lon), c = toPt(LFOO.lat, LFOO.lon);
     let hits = 0;
@@ -185,8 +151,6 @@ for (const [code, p] of [['LFRV', LFRV], ['LFOO', LFOO]]) {
     if (hits >= 13) ok(`route tracée (${hits}/15 échantillons bleus)`);
     else ko(`route : ${hits}/15 échantillons seulement`);
 }
-
-// Couleurs des familles de zones présentes dans la zone carte.
 {
     const mx = map.x * S, my = map.y * S, mw = map.w * S, mh = map.h * S;
     const count = (ref, tol) => {
@@ -204,8 +168,6 @@ for (const [code, p] of [['LFRV', LFRV], ['LFOO', LFOO]]) {
         const n = count(ref, 45);
         if (n >= min) ok(`${name} : ${n} px`); else ko(`${name} : ${n} px (< ${min})`);
     }
-
-    // Fond tuilé : richesse chromatique (relief OpenTopoMap).
     const colors = new Set();
     for (let i = 0; i < 400; i++) {
         const x = mx + Math.random() * mw, y = my + Math.random() * mh;
@@ -215,18 +177,11 @@ for (const [code, p] of [['LFRV', LFRV], ['LFOO', LFOO]]) {
     if (colors.size > 40) ok(`fond tuilé riche (${colors.size} couleurs quantifiées / 400 pts)`);
     else ko(`fond pauvre : ${colors.size} couleurs — tuiles absentes ?`);
 }
-
-// Rose nord (coin haut droit de la zone carte).
 {
     const nx = (map.x + map.w - 16) * S, ny = (map.y + 7) * S;
     if (scanWindow(img, nx, ny + 10 * S, 26, INK, 60)) ok('rose nord présente');
     else ko('rose nord introuvable');
 }
-
-// Dégagement LFRD Dinard : losange ambre à sa position projetée, RABATTU
-// au bord le plus proche s'il sort de la zone carte (formule du tracé —
-// avec les alternates dans l'emprise, convention app, il est en général
-// à l'intérieur ; le clamp reste vérifié par les tests unitaires).
 {
     const [rx, ry] = toPt(LFRD.lat, LFRD.lon);
     const expX = Math.min(Math.max(rx, map.x + 8), map.x + map.w - 8) * S;
@@ -234,8 +189,6 @@ for (const [code, p] of [['LFRV', LFRV], ['LFOO', LFOO]]) {
     if (scanWindow(img, expX, expY, 24, AMBER, 55)) ok('dégagement LFRD à sa position attendue');
     else ko(`dégagement LFRD introuvable ((${expX.toFixed(0)},${expY.toFixed(0)}))`);
 }
-
-// Variante sans fond : la zone carte reste claire (repli blanc).
 {
     const img2 = readPng(path.join(root, 'test', 'apercu_carte_vol_sans-fond.png'));
     const cx = (map.x + map.w / 2) * S, cy = (map.y + map.h / 2) * S;

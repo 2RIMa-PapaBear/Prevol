@@ -198,8 +198,6 @@
 
 </div>
 <script>
-    // Adresse contact assemblée en JS : absente du HTML brut, invisible aux
-    // robots collecteurs qui n'exécutent pas JavaScript.
     document.addEventListener('DOMContentLoaded', () => {
         const a = document.getElementById('acc-mail');
         if (!a) return;
@@ -210,7 +208,6 @@
     });
 </script>
 <script>
-/* Visionneuse : un clic sur une capture l’agrandit (clic ou Échap pour fermer). */
 (function () {
     var lb = document.createElement('div');
     lb.className = 'acc-lightbox';

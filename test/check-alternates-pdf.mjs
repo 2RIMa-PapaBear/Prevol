@@ -1,6 +1,3 @@
-// Contrôle géométrique : les 8 lignes alternates du log de nav tiennent
-// au-dessus du pied de page (PDF jsPDF non compressé : "x y Td\n(txt) Tj",
-// origine y en BAS de page, A5 = 595 pt).
 import fs from 'node:fs';
 
 const raw = fs.readFileSync('Apercu_Log-nav_3pages.pdf', 'latin1');

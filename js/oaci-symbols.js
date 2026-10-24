@@ -1,83 +1,38 @@
-/* ================================================================
- * ICÔNES AÉRODROMES « CARTE OACI » — classification par terrain
- * ================================================================
- * Pictogrammes couleur extraits du panneau légende (matrice CIVIL bleu
- * / MIXTE bleu double anneau / MILITAIRE rouge double anneau × piste
- * en dur / bande, + AD privé + désaffecté) :
- * assets/oaci-symboles/couleurs/.
- *
- * Classification sur les DONNÉES SIA LOCALES (retour pilote 27/09) :
- *   - data/sia-airfields.json : statut CAP (civil public) / MIL
- *     (militaire) / PRV (privé) / OFF / RST (variantes civiles) ;
- *   - data/sia-runways.json : revêtement de la piste principale
- *     (revêtue/béton/asphalte → piste-dur ; gazon/non revêtue/terre →
- *     bande) + seuils t1/t2 (cap VRAI de l'axe) ;
- *   - MANUAL_OVERRIDES : saisies pilote (terrains sans entrée SIA) ;
- *   - MIXTE_OVERRIDES : mixtes non dérivables du SIA (saisie pilote).
- *
- * ORIENTATION (retour pilote 27/09) : les icônes « *-piste-dur » sont
- * PIVOTÉES au cap réel de la piste principale. Le pictogramme source =
- * disque barré d'un canal blanc (la piste) : l'axe se mesure aux TROUS
- * du disque où le canal sort (caps 24-58°, centre ≈ 40° — civil 42,
- * militaire 37 ; une 1ʳᵉ mesure PCA à 140° lisait l'élément
- * PERPENDICULAIRE : erreur ~100° signalée par le pilote). « bande »,
- * hélistation, hydro : pas de rotation (plateforme/symbole fixes).
- *
- * Hors France (non-LF) ou sans info → null : pastille météo classique.
- * ================================================================ */
 import { getSiaAirfield, getSiaRunways } from './sia-data.js';
 
 export const OACI_SYMBOL_DIR = 'assets/oaci-symboles/couleurs';
-export const OACI_SYMBOL_SIZE = 30;   // px d'affichage (source ~90 px)
+export const OACI_SYMBOL_SIZE = 30;
 
 const SOFT = /gazon|non rev|terre|sable/i;
-
-// Angle de la barre-piste DANS les pictogrammes source (degrés boussole) :
-// axe du canal blanc (mesure : trous du disque aux caps 24-58° → ~40°).
 export const OACI_BAR_HEADING = 40;
-
-// Saisies pilote 27/09 (terrains sans entrée sia-airfields).
 export const MANUAL_OVERRIDES = new Map([
-    ['LFVM', { icon: 'civil-piste-dur' }],    // Miquelon 12/30 revêtue 1000×20
-    ['LFVP', { icon: 'civil-piste-dur' }],    // Saint-Pierre Pointe-Blanche 08/26 revêtue 1920×45
-    ['LFPI', { icon: 'civil-helistation' }],  // Héliport Paris-Issy-les-Moulineaux (Valérie-André)
-    ['LFPY', { icon: 'desaffecte' }],         // Brétigny : fermé à la CAP depuis 2012
+    ['LFVM', { icon: 'civil-piste-dur' }],
+    ['LFVP', { icon: 'civil-piste-dur' }],
+    ['LFPI', { icon: 'civil-helistation' }],
+    ['LFPY', { icon: 'desaffecte' }],
 ]);
-
-// Terrains MIXTES (utilisation principale militaire, civile possible —
-// double anneau bleu) : le SIA ne les distingue pas, saisie pilote.
 export const MIXTE_OVERRIDES = new Set([
-    // (vide — en attente de la liste pilote)
 ]);
-
-// Terrains MILITAIRES que le SIA ne marque pas « MIL » (saisie pilote
-// 27/09 : LFRH Lorient Lann-Bihoué — BAN, statut SIA « RST » → bleu à
-// tort).
 export const MILITARY_OVERRIDES = new Set([
-    'LFRH',   // Lorient Lann-Bihoué (base d'aéronautique navale)
-    // Bases militaires SANS entrée sia-airfields (pas de VAC, pas de
-    // statut MIL exporté) — retour pilote 12/10 : elles s'affichaient
-    // comme des terrains accessibles à la CAP.
-    'LFBC',   // Cazaux (base aérienne 120)
-    'LFBM',   // Mont-de-Marsan (base aérienne 118)
-    'LFKS',   // Solenzara (base aérienne 126)
-    'LFMO',   // Orange Caritat (base aérienne 115)
-    'LFOE',   // Évreux Fauville (base aérienne 105)
-    'LFPV',   // Villacoublay (base aérienne 217)
-    'LFSI',   // Saint-Dizier Robinson (base aérienne 113)
-    'LFSO',   // Nancy Ochey (base aérienne 133)
-    'LFSX',   // Luxeuil Saint-Sauveur (base aérienne 116)
-    'LFXQ',   // Coëtquidan (camp militaire)
-    'LFPI',   // Issy-les-Moulineaux (base aérienne Paris)
-    'LFPY',   // Brétigny-sur-Orge (CEV)
+    'LFRH',
+    'LFBC',
+    'LFBM',
+    'LFKS',
+    'LFMO',
+    'LFOE',
+    'LFPV',
+    'LFSI',
+    'LFSO',
+    'LFSX',
+    'LFXQ',
+    'LFPI',
+    'LFPY',
 ]);
 
 function _mainRunway(rws) {
     const list = Array.isArray(rws) ? rws : [];
     return list.filter(r => r.main)[0] || list[0] || null;
 }
-
-/** Cap VRAI (°) du segment a→b (formule géodésique). */
 export function bearingDeg(a, b) {
     const rad = Math.PI / 180;
     const f1 = a.lat * rad, f2 = b.lat * rad, dl = (b.lon - a.lon) * rad;
@@ -85,9 +40,6 @@ export function bearingDeg(a, b) {
     const x = Math.cos(f1) * Math.sin(f2) - Math.sin(f1) * Math.cos(f2) * Math.cos(dl);
     return (Math.atan2(y, x) / rad + 360) % 360;
 }
-
-/** Cap de l'axe de la piste principale (mod 180 — un axe est symétrique).
- *  Priorité : seuils SIA t1/t2 (cap VRAI) > champ brg > null. */
 export function oaciRunwayBearing(icao, siaRws = null) {
     const main = _mainRunway(siaRws ?? getSiaRunways(String(icao || '').toUpperCase()));
     if (!main) return null;
@@ -97,55 +49,27 @@ export function oaciRunwayBearing(icao, siaRws = null) {
     if (Number.isFinite(main.brg)) return main.brg % 180;
     return null;
 }
-
-/** Rotation à appliquer au pictogramme (°, [-90 ; 90[) — 0 si l'icône
- *  n'orientepas (bande/hélico/hydro/désaffecté/privé). */
 export function oaciIconRotation(icon, bearing) {
     if (!icon || !icon.endsWith('piste-dur') || !Number.isFinite(bearing)) return 0;
     return ((bearing - OACI_BAR_HEADING + 90) % 180 + 180) % 180 - 90;
 }
-
-/* ---- Symboles DESSINÉS EN SVG (retours pilote 27/09) --------------------
- * Repères cardinaux N/E/S/W FIXES et COLLÉS au disque (correction pilote :
- * l'encre est continue du centre à r≈44/46 sur les axes — profil radial
- * mesuré sur les PNG légende), seule la piste pivote. Cotes relevées sur
- * les pictogrammes (px ×100/92 — militaire dessiné plus petit sur la
- * planche, k=0.76, tailles relatives préservées) :
- *   disque r≈36 ; traits cardinaux collés (du bord à r≈48, largeur 10,8
- *   ≈ 3,2 px écran — +1 px sur demande pilote) ;
- *   anneau externe (mixte/militaire) r≈25,6 ± 2,2, détaché du disque ;
- *   « bande » : anneau FIN r≈34 ép. 7 (pas 16 — retour pilote) ;
- *   canal piste largeur ≈ 14, débordant du disque.
- *   hélistation : disque + H blanc ; hydro : disque + ancre ;
- *   privé : disque + P ; désaffecté : anneau noir épais barré X.
- * Couleurs échantillonnées : bleu #0040A0, rouge #E03020, noir #141414. */
 const OACI_STYLES = {
     civil: { color: '#0040A0', k: 1.0, doubleRing: false },
     mixte: { color: '#0040A0', k: 1.0, doubleRing: true },
-    // Militaire à la MÊME TAILLE que les autres (retour pilote 27/09 :
-    // la planche les dessine plus petits, le pilote veut l'uniforme).
     militaire: { color: '#E03020', k: 1.0, doubleRing: true },
 };
 
 const SVG_OPEN = '<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">';
 const SVG_CLOSE = '</svg>';
-
-/** 4 traits cardinaux COLLÉS au bord du symbole (rectangles, retour
- *  pilote : attachés ; épais 10,8 u ≈ 3,2 px à l'écran 30 px — épaissis
- *  de +1 px à la demande pilote 27/09 — du bord à r=48). */
 const SVG_TICKS = (c, attach, out, w) => {
     const h = out - attach, x = 50 - w / 2;
     return `<g fill="${c}">`
-        + `<rect x="${x}" y="${50 - out}" width="${w}" height="${h}"/>`                    // N
-        + `<rect x="${50 + attach}" y="${x}" width="${h}" height="${w}"/>`                 // E
-        + `<rect x="${x}" y="${50 + attach}" width="${w}" height="${h}"/>`                 // S
-        + `<rect x="${50 - out}" y="${x}" width="${h}" height="${w}"/>`                    // W
+        + `<rect x="${x}" y="${50 - out}" width="${w}" height="${h}"/>`
+        + `<rect x="${50 + attach}" y="${x}" width="${h}" height="${w}"/>`
+        + `<rect x="${x}" y="${50 + attach}" width="${w}" height="${h}"/>`
+        + `<rect x="${50 - out}" y="${x}" width="${h}" height="${w}"/>`
         + `</g>`;
 };
-
-/** SVG inline (~30 px) du symbole `icon` (cf. classifyOaciSymbol).
- *  `bearing` : axe de piste en ° (mod 180) pour les « *-piste-dur » —
- *  repli à la pose légende (40°). Null si le nom d'icône est inconnu. */
 export function oaciSymbolSvg(icon, bearing) {
     const name = String(icon || '');
     if (name === 'desaffecte') {
@@ -207,16 +131,7 @@ export function oaciSymbolSvg(icon, bearing) {
         + core
         + SVG_CLOSE;
 }
-
-/** @deprecated — remplacé par oaciSymbolSvg (tous les symboles). */
 export function oaciDurSymbolSvg(icon, bearing) { return oaciSymbolSvg(icon, bearing); }
-
-/** Classe un terrain ÉTRANGER depuis un objet openAIP mappé
- *  (fetchAirportByIcao — type d'aérodrome hors France pris d'openAIP,
- *  retour pilote 27/09) : militaire → rouge ; HELI → hélistation ;
- *  fermé → désaffecté ; sinon civil. Revêtement dominant → dur/bande.
- *  Null si l'objet ne permet pas de trancher (on garde le classement
- *  de la base locale). */
 export function classifyForeignSymbolOa(oa) {
     if (!oa) return null;
     const surf = String(oa.surface || '').toUpperCase();
@@ -227,21 +142,11 @@ export function classifyForeignSymbolOa(oa) {
     if (type.includes('HELI')) return { icon: 'civil-helistation', statut: 'ÉTR (openAIP)', surf: null };
     return { icon: 'civil-' + surface, statut: 'ÉTR (openAIP)', surf: surf || null };
 }
-
-/** Classe un terrain français./** Classe un terrain français.
- *  @returns {{icon: string, statut: string, surf: string|null}|null}
- *  siaAf/siaRws : injection pour les TESTS (sinon getters sia-data). */
 export function classifyOaciSymbol(icao, siaAf = null, siaRws = null, apt = null) {
     const code = String(icao || '').toUpperCase();
     const manual = MANUAL_OVERRIDES.get(code);
     if (manual) return { icon: manual.icon, statut: 'MAN', surf: null };
-    // Hors France : RETOUR AUX OLIVES MÉTÉO (retour pilote 28/09 — la
-    // généralisation des symboles aux étrangers est abandonnée ;
-    // classifyForeignSymbolOa reste en réserve au cas où).
     if (!code.startsWith('LF')) return null;
-    // MILITARY_OVERRIDES AVANT le contrôle sia-airfields : ces bases n'y
-    // figurent pas (pas d'export SIA) mais doivent porter le symbole
-    // militaire — retour pilote 12/10.
     if (MILITARY_OVERRIDES.has(code)) {
         const main = _mainRunway(siaRws ?? getSiaRunways(code));
         const surface = (main?.surf && SOFT.test(main.surf)) ? 'bande' : 'piste-dur';
@@ -251,9 +156,6 @@ export function classifyOaciSymbol(icao, siaAf = null, siaRws = null, apt = null
     if (!af) return null;
     const main = _mainRunway(siaRws ?? getSiaRunways(code));
     const surface = (main?.surf && SOFT.test(main.surf)) ? 'bande' : 'piste-dur';
-    // NB : le drapeau booléen « prive » du fichier SIA est vrai pour
-    // 418/507 terrains (Le Bourget compris — défaut du crawler) : SEUL le
-    // statut PRV (LF01…LF38 : plateformes ULM/privées) est fiable.
     if (af.statut === 'PRV') {
         return { icon: 'prive', statut: af.statut, surf: main?.surf || null };
     }
@@ -265,30 +167,18 @@ export function classifyOaciSymbol(icao, siaAf = null, siaRws = null, apt = null
     }
     return { icon: 'civil-' + surface, statut: af.statut, surf: main?.surf || null };
 }
-
-/* ---- JUMEAU PDF (carte du dossier de vol) ------------------------------
- * MÊME géométrie que oaciSymbolSvg (mêmes constantes, viewBox 100 → points
- * via sizePt) tracée en primitives jsPDF — la carte imprimée est
- * IDENTIQUE à la carte régionale (harmonisation pilote 28/09). Le doc
- * jsPDF est passé en argument (module Node-safe, aucun import navigateur).
- */
 const PDF_COLORS = {
     civil: [0, 64, 160], mixte: [0, 64, 160], militaire: [224, 48, 32],
 };
-
-/** Rect ABCD rempli/contourné (coins absolus). */
 function _pdfQuad(doc, pts, style) {
     const seg = [];
     for (let i = 1; i < 4; i++) seg.push([pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]]);
     seg.push([pts[0][0] - pts[3][0], pts[0][1] - pts[3][1]]);
     doc.lines(seg, pts[0][0], pts[0][1], [1, 1], style, true);
 }
-
-/** Symbole OACI `icon` tracé sur doc, centré (cx, cy), diamètre ~sizePt.
- *  Rotation « piste-dur » au cap réel comme à l'écran. */
 export function oaciSymbolDrawPdf(doc, icon, bearing, cx, cy, sizePt = 9) {
     const name = String(icon || '');
-    const s = sizePt / 100;                       // unités viewBox 100 → pt
+    const s = sizePt / 100;
     const P = (ux, uy) => [cx + (ux - 50) * s, cy + (uy - 50) * s];
     if (name === 'desaffecte') {
         const c = [20, 20, 20];
@@ -301,8 +191,6 @@ export function oaciSymbolDrawPdf(doc, icon, bearing, cx, cy, sizePt = 9) {
         return;
     }
     if (name === 'prive') {
-        // Jumeau exact du SVG : cardinaux + disque + P blanc (jambe +
-        // panse pleine, contre-point bleu).
         const c = PDF_COLORS.civil;
         doc.setFillColor(...c);
         const tickW = 10.8, tickOut = 48, attach = 36, h = tickOut - attach;
@@ -315,10 +203,10 @@ export function oaciSymbolDrawPdf(doc, icon, bearing, cx, cy, sizePt = 9) {
         doc.circle(cx, cy, 36 * s, 'F');
         doc.setFillColor(255, 255, 255);
         const j1 = P(40, 27), j2 = P(49, 77);
-        doc.rect(j1[0], j1[1], j2[0] - j1[0], j2[1] - j1[1], 'F');          // jambe
-        doc.circle(...P(55, 37), 14 * s, 'F');                              // panse
+        doc.rect(j1[0], j1[1], j2[0] - j1[0], j2[1] - j1[1], 'F');
+        doc.circle(...P(55, 37), 14 * s, 'F');
         doc.setFillColor(...c);
-        doc.circle(...P(55, 37), 7 * s, 'F');                               // contre-point
+        doc.circle(...P(55, 37), 7 * s, 'F');
         return;
     }
     const st = OACI_STYLES[name.split('-')[0]];
@@ -329,7 +217,6 @@ export function oaciSymbolDrawPdf(doc, icon, bearing, cx, cy, sizePt = 9) {
     doc.setFillColor(...c);
     const discR = 36, outerR = 25.6, outerW = 4.4, tickW = 10.8, tickOut = 48;
     const attach = st.doubleRing ? outerR + outerW / 2 : (type === 'bande' ? 34 + 3.5 : discR);
-    // 4 traits cardinaux COLLÉS (N E S W — rects pleins)
     const h = tickOut - attach;
     [[50 - tickW / 2, 50 - tickOut, tickW, h], [50 + attach, 50 - tickW / 2, h, tickW],
      [50 - tickW / 2, 50 + attach, tickW, h], [50 - tickOut, 50 - tickW / 2, h, tickW]]
@@ -343,7 +230,6 @@ export function oaciSymbolDrawPdf(doc, icon, bearing, cx, cy, sizePt = 9) {
     }
     if (type === 'piste-dur') {
         doc.circle(cx, cy, discR * s, 'F');
-        // canal blanc pivoté au cap (même rotation que le SVG rotate(hdg))
         const hdg = Number.isFinite(bearing) ? ((bearing % 180) + 180) % 180 : OACI_BAR_HEADING;
         const a = hdg * Math.PI / 180, chW = 14 / 2, chH = 37.5;
         const rot = (dx, dy) => [cx + (dx * Math.cos(a) - dy * Math.sin(a)) * s,
@@ -362,13 +248,11 @@ export function oaciSymbolDrawPdf(doc, icon, bearing, cx, cy, sizePt = 9) {
             doc.rect(p1[0], p1[1], p2[0] - p1[0], p2[1] - p1[1], 'F');
         });
     } else if (type === 'hydro') {
-        // disque + ancre stylisée (lignes blanches)
         doc.circle(cx, cy, discR * s, 'F');
         doc.setDrawColor(255, 255, 255);
         doc.setLineWidth(7 * s);
         doc.line(...P(50, 29), ...P(50, 60));
         doc.line(...P(35, 36), ...P(65, 36));
-        // arc de la coche : 2 segments approchés (assez à cette taille)
         doc.line(...P(35, 54), ...P(43, 46));
         doc.line(...P(65, 54), ...P(57, 46));
         doc.line(...P(43, 46), ...P(57, 46));

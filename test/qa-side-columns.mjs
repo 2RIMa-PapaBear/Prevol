@@ -1,8 +1,3 @@
-// QA SIDEBARS REPLIABLES (retour pilote 09/09 : « favoris + historique ne se
-// replient pas sur portable ») : le mécanisme d'origine (CSS + toggle .expanded)
-// n'était actif qu'à ≤800 px — vérifier le comportement en PORTRAIT (390 px)
-// et en PAYSAGE (844 px), avant et après correction du seuil.
-// Cible : version-test/ (build d'abord : node scripts/build-test-version.mjs)
 import puppeteer from 'puppeteer-core';
 import http from 'node:http';
 import fs from 'node:fs';
@@ -45,8 +40,6 @@ async function loadAt(width, height) {
     await page.waitForSelector('#favorites-list', { timeout: 45000 });
     await new Promise(r => setTimeout(r, 1200));
 }
-
-// État du repli pour les deux colonnes
 const state = () => page.evaluate(() => {
     const vis = sel => {
         const el = document.querySelector(sel);
@@ -54,15 +47,12 @@ const state = () => page.evaluate(() => {
     };
     return {
         favVisible: vis('#favorites-list'),
-        histVisible: vis('#search-history-container'),   // le conteneur direct (la liste interne reste 'block' sous un parent caché)
+        histVisible: vis('#search-history-container'),
     };
 });
-
-// ---- 1. PORTRAIT 390 px ----
 await loadAt(390, 844);
 let s = await state();
 s.favVisible === false ? ok('portrait : Favoris replié par défaut') : ko('portrait : Favoris visible par défaut');
-// Clic sur le titre → déplié
 await page.click('.side-column-left h3');
 await new Promise(r => setTimeout(r, 300));
 s = await state();
@@ -71,8 +61,6 @@ await page.click('.side-column-left h3');
 await new Promise(r => setTimeout(r, 300));
 s = await state();
 s.favVisible === false ? ok('portrait : re-clic → Favoris replié') : ko('portrait : le re-clic ne replie pas');
-
-// ---- 2. PAYSAGE 844 px (téléphone en paysage : >800 px d'origine) ----
 await loadAt(844, 390);
 s = await state();
 console.log('INFO  paysage : Favoris visible par défaut = ' + s.favVisible);

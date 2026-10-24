@@ -1,7 +1,3 @@
-// Génère les SVG inline des icônes lucide utilisées par les pages vitrine
-// (accueil.html + guides) et réécrit ces pages pour supprimer la dépendance
-// à vendor/lucide.min.js (401 Ko). Usage : node test/gen-icons-inline.mjs
-// Les pages de l'application (index.html) continuent d'utiliser lucide.
 import fs from 'node:fs';
 import vm from 'node:vm';
 
@@ -37,7 +33,6 @@ for (const page of PAGES) {
     html = html.replace(/<i data-lucide="([a-z-]+)"([^>]*)><\/i>/g, (m, name, rest) => {
         counts[name] = (counts[name] || 0) + 1;
         total++;
-        // L'attribut style du <i> (largeur/hauteur) est reporté tel quel sur le <svg>
         return iconSvg(name).replace('<svg ', `<svg${rest} `);
     });
     html = html.replace(/<script src="vendor\/lucide\.min\.js[^"]*"[^>]*><\/script>\n?/g, '');

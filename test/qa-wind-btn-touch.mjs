@@ -1,12 +1,3 @@
-// BOUTON VENT AU TACTILE (retour pilote 24/09) : « 3 fois sur 4 c'est
-// l'altitude qui est sélectionnée, la surface du bouton n'est pas
-// correctement divisée ». Cause : le <select> d'altitude vivait DANS le
-// <button> (interactif imbriqué = routage tactile non fiable) et le
-// libellé « Vent » est masqué ≤ 700 px — le sélecteur couvrait presque
-// toute la surface. Fix : sélecteur FRÈRE du bouton, collé en segmenté.
-// On vérifie par VRAIS taps (CDP) à 390 px que chaque zone fait ce
-// qu'elle doit, et par elementFromPoint que les surfaces ne se
-// chevauchent plus.
 import puppeteer from 'puppeteer-core';
 import http from 'node:http';
 import fs from 'node:fs';
@@ -37,8 +28,6 @@ let failures = 0;
 const ok = m => console.log('OK  ' + m);
 const ko = m => { failures++; console.log('KO  ' + m); };
 const wait = ms => new Promise(r => setTimeout(r, ms));
-
-// Téléphone : 390 px, tactile — la barre passe en icônes seules ≤ 700 px.
 await page.setViewport({ width: 390, height: 800, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
 await page.goto('http://127.0.0.1:8667/index.html?icao=LFRV&mode=nav&dest=LFOO', { waitUntil: 'domcontentloaded', timeout: 30000 });
 await page.waitForFunction(() => document.querySelector('.wind-layer-btn'), { timeout: 30000 });
@@ -46,8 +35,6 @@ await wait(2500);
 
 const geom = await page.evaluate(() => {
     const btn = document.querySelector('.wind-layer-btn');
-    // La carte régionale est loin sous le pli en mode nav : on l'amène à
-    // l'écran comme le pilote qui fait défiler avant de taper.
     btn.scrollIntoView({ block: 'center' });
     const sel = document.querySelector('.wind-alt-select');
     const grp = btn?.closest('.precip-control-group');
@@ -77,27 +64,18 @@ const geom = await page.evaluate(() => {
 (geom.colles ? ok : ko)('contrôles collés (segmenté)');
 (geom.cibleBtn ? ok : ko)('elementFromPoint au centre du BOUTON → bouton');
 (geom.cibleSel ? ok : ko)('elementFromPoint au centre du SELECT → select');
-
-// --- VRAIS TAPS (CDP tactile) --------------------------------------------
-// 1. Tap sur le bouton → la couche s'allume.
 await page.touchscreen.tap(geom.btnC.x, geom.btnC.y);
 await wait(700);
 let pressed = await page.evaluate(() => document.querySelector('.wind-layer-btn').getAttribute('aria-pressed'));
 (pressed === 'true' ? ok : ko)(`tap bouton → couche allumée (aria-pressed=${pressed})`);
-
-// 2. Tap sur le sélecteur → la couche reste allumée, PAS de toggle.
 await page.touchscreen.tap(geom.selC.x, geom.selC.y);
 await wait(700);
 pressed = await page.evaluate(() => document.querySelector('.wind-layer-btn').getAttribute('aria-pressed'));
 (pressed === 'true' ? ok : ko)(`tap select → couche toujours allumée (aria-pressed=${pressed})`);
-
-// 3. Tap sur le bouton → extinction.
 await page.touchscreen.tap(geom.btnC.x, geom.btnC.y);
 await wait(500);
 pressed = await page.evaluate(() => document.querySelector('.wind-layer-btn').getAttribute('aria-pressed'));
 (pressed === 'false' ? ok : ko)(`re-tap bouton → couche éteinte (aria-pressed=${pressed})`);
-
-// 4. La sélection d'altitude marche toujours (change → champ plan + retour).
 const altOk = await page.evaluate(() => {
     const sel = document.querySelector('.wind-alt-select');
     sel.value = '3000';
@@ -109,16 +87,11 @@ const altOk = await page.evaluate(() => {
 });
 (altOk.valeur === '3000' ? ok : ko)(`change select → altitude prise en compte (select=${altOk.valeur})`);
 (altOk.plan === '3000' || altOk.plan === null ? ok : ko)(`champ altitude du plan synchronisé (${altOk.plan})`);
-
-// 5. Barre toujours sur 2 rangées sans débordement à 390 px (le segmenté
-//    n'élargit pas la rangée 1).
 const bar = await page.evaluate(() => {
     const b = document.getElementById('map-layers-bar');
     return { nRows: b.querySelectorAll(':scope > .map-layers-row').length, deborde: b.scrollWidth > b.clientWidth + 1, w: b.clientWidth };
 });
 (bar.nRows === 2 && !bar.deborde ? ok : ko)(`barre 2 rangées sans débordement à 390 px (${bar.nRows} rangées, ${bar.w}px)`);
-
-// --- Passe bureau : clic souris sur le bouton (segmenté) ------------------
 await page.setViewport({ width: 1280, height: 900, hasTouch: false, isMobile: false, deviceScaleFactor: 1 });
 await page.reload({ waitUntil: 'domcontentloaded', timeout: 30000 });
 await page.waitForFunction(() => document.querySelector('.wind-layer-btn'), { timeout: 30000 });

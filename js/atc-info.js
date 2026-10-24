@@ -1,10 +1,3 @@
-/* NOTE 04/09/2026 : fetchAtis SUPPRIMÉ sur demande pilote — l'endpoint
- * /api/data/atis d'AviationWeather.gov a été retiré lors de leur refonte
- * API (septembre 2025, 404 permanent) : chaque chargement de terrain
- * partait une requête vouée à l'échec. Le widget fréquences fonctionne
- * sans (fréquences SIA/OpenAIP). Ne pas ré-introduire sans vérifier que
- * l'endpoint est réapparu. */
-
 const VAC_PROVIDERS = [
     {
 
@@ -21,10 +14,6 @@ const VAC_PROVIDERS = [
         label: { fr: 'eAIP (NATS)', en: 'eAIP (NATS)' },
     },
     {
-
-        // A11 (audit 27/09) : vrais préfixes cartographiés FAA (CONUS K,
-        // Alaska PA, Hawaï PH, Guam PG, Caraïbes TJ) — l'ancien /^K?[A-Z]{3,4}$/
-        // répondait « USA » pour EHGR, LOWW… (tout code 3-4 lettres).
         match: /^(K[A-Z]{3}|PA[A-Z]{2}|PH[A-Z]{2}|PG[A-Z]{2}|TJ[A-Z]{2})$/,
         country: 'USA',
         url: () => 'https://www.faa.gov/air_traffic/flight_info/aeronav/digital_products/vfr/',
