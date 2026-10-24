@@ -91,6 +91,10 @@ function _parseNuage(seg) {
 }
 
 function _parsePhenomenes(seg, ignoreList) {
+    // m4 (audit 23/10) : la section RMK (remarques nationales — « RMK AO2
+    // FZRA », SLP, corrigés US) n'est PAS du temps présent : on ne décode
+    // JAMAIS au-delà (l'ancien scan y lisait un « FZRA » fantôme + alerte).
+    seg = String(seg).split(/\bRMK\b/)[0];
     const tr = I18N[state.lang], phenomenes = [];
     seg.split(/\s+/).forEach(tok => {
         if (ignoreList.some(i => tok.includes(i)) || /^(FM|TL|AT)\d{4}/.test(tok) || /^M?\d{2}\/M?\d{2}$/.test(tok) || /^Q\d{4}$/.test(tok) || /^A\d{4}$/.test(tok) || (/^\d/.test(tok) && !tok.includes('/')) || /^(BKN|OVC|SCT|FEW|VV)/.test(tok)) return;
@@ -129,7 +133,13 @@ export function analyserMETAR(rawText) {
         validStr = `${tr.lblObservation} ${String(obsDate.getUTCDate()).padStart(2, '0')}/${String(obsDate.getUTCMonth() + 1).padStart(2, '0')} ${tr.validAt} ${String(obsDate.getUTCHours()).padStart(2, '0')}:${String(obsDate.getUTCMinutes()).padStart(2, '0')} UTC`;
     }
     
-    let valTemp = ''; const mTemp = baseSeg.match(/\b(M?\d{2})\/(M?\d{2})\b/); if (mTemp) valTemp = `${parseInt(mTemp[1].replace('M', '-'), 10)}°C / ${parseInt(mTemp[2].replace('M', '-'), 10)}°C`;
+    // m2 (audit 23/10) : Td > T = groupe invalide (N7, audit 27/09 — capteur) :
+    // on affiche T seul, jamais un point de rosée au-dessus de la température.
+    let valTemp = ''; const mTemp = baseSeg.match(/\b(M?\d{2})\/(M?\d{2})\b/);
+    if (mTemp) {
+        const _t = parseInt(mTemp[1].replace('M', '-'), 10), _td = parseInt(mTemp[2].replace('M', '-'), 10);
+        valTemp = _td > _t ? `${_t}°C / —` : `${_t}°C / ${_td}°C`;
+    }
     let valQnh = ''; const mQnh = baseSeg.match(/\bQ(\d{4})\b/);
     if (mQnh) valQnh = `${parseInt(mQnh[1], 10)} hPa`; else { const mA = baseSeg.match(/\bA(\d{4})\b/); if (mA) { const inHg = parseInt(mA[1], 10) / 100; valQnh = `${Math.round(inHg * 33.8639)} hPa (${inHg.toFixed(2)} inHg)`; } }
     const baseSegPadded = ' ' + baseSeg + ' ';
@@ -144,7 +154,7 @@ export function analyserMETAR(rawText) {
         if (seg.includes('NOSIG')) return;
         const isTempo = seg.includes('TEMPO'); if (!isTempo) paletteCounter++;
         const color = isTempo ? UNIFIED_RED : PALETTE[paletteCounter % PALETTE.length];
-        const tVent = _parseVent(' ' + seg + ' '), tVisi = _parseVisi(' ' + seg + ' '), tNuage = _parseNuage(seg), tTemps = _parsePhenomenes(seg, ['METAR','SPECI','AUTO','KT','MPS','KMH','CAVOK','NCD','NOSIG','RMK','BECMG','TEMPO','SM']);
+        const tVent = _parseVent(' ' + seg + ' '), tVisi = _parseVisi(' ' + seg + ' ') || (seg.includes('CAVOK') ? '> 10 km' : ''), tNuage = _parseNuage(seg), tTemps = _parsePhenomenes(seg, ['METAR','SPECI','AUTO','KT','MPS','KMH','CAVOK','NCD','NOSIG','RMK','BECMG','TEMPO','SM']);
         let blockStart = obsStartH, blockEnd = endH;
         const mFm = seg.match(/FM(\d{2})(\d{2})/), mTl = seg.match(/TL(\d{2})(\d{2})/), mAt = seg.match(/AT(\d{2})(\d{2})/);
         if (mFm) { blockStart = parseInt(mFm[1], 10) + parseInt(mFm[2], 10) / 60.0; if (blockStart < obsStartH - 12) blockStart += 24; }
@@ -210,7 +220,7 @@ export function analyserTAF(rawText) {
         if (seg.includes('TEMPO') || /PROB\d{2}/.test(seg)) { type = 'TEMPO'; isTempo = true; if (calcStart !== null) { start = calcStart; end = calcEnd; } } 
         else if (seg.includes('BECMG')) { type = 'BECMG'; if (calcStart !== null) { start = calcStart; becmgEnd = calcEnd; cursorTime = start; } if (idx > 0) paletteCounter++; } 
         else if (seg.includes('FM')) { type = 'FM'; const mFm = seg.match(/FM(\d{2})(\d{2})\d{2}/); if (mFm) { const fd = parseInt(mFm[1], 10), fh = parseInt(mFm[2], 10); let fDiffH = (fd * 24 + fh) - (d1 * 24 + h1); if (fDiffH < -100) fDiffH += daysInMonth * 24; cursorTime = start = globalStartH + fDiffH; } if (idx > 0) paletteCounter++; }
-        const block = { start, end, becmgEnd, vent: _parseVent(seg), visi: _parseVisi(seg), temps: _parsePhenomenes(seg, ['TEMPO','BECMG','PROB','FM','KT','MPS','KMH','CAVOK','NCD','NOSIG','RMK','TX','TN','SM']), nuage: _parseNuage(seg), type, prob: (seg.match(/(PROB\d{2})/) || [''])[0], color: isTempo ? UNIFIED_RED : PALETTE[paletteCounter % PALETTE.length] };
+        const block = { start, end, becmgEnd, vent: _parseVent(seg), visi: _parseVisi(seg) || (seg.includes('CAVOK') ? '> 10 km' : ''), temps: _parsePhenomenes(seg, ['TEMPO','BECMG','PROB','FM','KT','MPS','KMH','CAVOK','NCD','NOSIG','RMK','TX','TN','SM']), nuage: _parseNuage(seg), type, prob: (seg.match(/(PROB\d{2})/) || [''])[0], color: isTempo ? UNIFIED_RED : PALETTE[paletteCounter % PALETTE.length] };
         if (isTempo) tempoLayers.push(block); else baseLayers.push(block);
     });
 
@@ -302,10 +312,18 @@ export function calculateFlightCategoryRobust(visiStr, nuageStr) {
 }
 
 export function getForecastAtHour(tafData, targetHour) {
-    let activeVisiStr  = '> 10 km', activeNuageStr = 'CAVOK', activeTempsStr = '';
-    const baseVisi = findActiveValueAtHour(tafData.base.visi, targetHour); if (baseVisi) activeVisiStr = baseVisi;
-    const baseNuage = findActiveValueAtHour(tafData.base.nuage, targetHour); if (baseNuage) activeNuageStr = baseNuage;
-    const baseTemps = findActiveValueAtHour(tafData.base.temps, targetHour); if (baseTemps) activeTempsStr = baseTemps;
+    // m5 (audit 23/10) : AUCUN bloc actif à cette heure (TAF réduit à sa
+    // validité, prévisionniste muet) = INCONNU — les anciens défauts
+    // « > 10 km / CAVOK » fabriquaient un badge VMC de beau temps sur un
+    // TAF qui ne disait rien (miroir de la garde M4 de ui-module).
+    const baseVisi = findActiveValueAtHour(tafData.base.visi, targetHour);
+    const baseNuage = findActiveValueAtHour(tafData.base.nuage, targetHour);
+    const baseTemps = findActiveValueAtHour(tafData.base.temps, targetHour);
+    const tempoActif = (tafData.tempo || []).some(b => targetHour >= b.start && targetHour < b.end);
+    if (!baseVisi && !baseNuage && !baseTemps && !tempoActif) {
+        return { catObj: getFlightCategory(null, null), icon: 'help-circle', tempoCatObj: null, tempoProb: '' };
+    }
+    let activeVisiStr = baseVisi || null, activeNuageStr = baseNuage || '', activeTempsStr = baseTemps || '';
     
     const baseCatObj = getFlightCategory(parseVisiToMeters(activeVisiStr), getCeiling(activeNuageStr));
     

@@ -33,7 +33,13 @@ export function parseVisiToMeters(visiStr) {
         return Math.round((whole + num / den) * 1609.34);
     }
     const mMatch = visiStr.match(/(\d{4})/);
-    return mMatch ? parseInt(mMatch[1], 10) : 10000;
+    if (mMatch) return parseInt(mMatch[1], 10);
+    // « > 10 km » (rendu CAVOK de l'app) : borne explicite 10 km.
+    if (/>\s*10\s*km/i.test(visiStr) || /10\s*km\+/i.test(visiStr)) return 10000;
+    // Illisible (« //// », texte inconnu) : INCONNU — jamais 10 km implicite
+    // (o4 définitif, audit 23/10 m1 : le repli terminal 10 000 était
+    // atteignable ; aucun appelant légitime ne l'exigeait).
+    return null;
 }
 
 /* Groupe vent d'un METAR/TAF brut, toutes unités OACI (fiche n°15, audit

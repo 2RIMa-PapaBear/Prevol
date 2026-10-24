@@ -374,6 +374,10 @@ export function analyzeWeatherAlerts(input) {
     
     const vvMatch = text.match(/\bVV(\d{3})\b/);
     if (vvMatch) { const vvFt = parseInt(vvMatch[1]) * 100; if (v.ceiling === null || vvFt < v.ceiling) v.ceiling = vvFt; }
+    // m6 (audit 23/10) : VV/// = ciel OBSCURCI (visibilité verticale
+    // illisible) — plafond 0, comme le go-nogo : le panneau d'alertes ne
+    // doit pas rester muet sur le plafond quand la visi est critique.
+    if (/\bVV\/\/\//.test(text)) v.ceiling = 0;
     
     const afterTimeMatch = text.match(/\d{6}Z\s+(.*)/);
     const weatherText = afterTimeMatch ? afterTimeMatch[1] : text;
