@@ -29,6 +29,15 @@
 
 import { state, I18N, memoGet } from './core.js';
 import { getAirportByICAO } from './ui-module.js';
+import { isLightTheme } from './night-mode.js';
+
+// m21 (audit 23/10) : WCAG AA — sur thème CLAIR, les couleurs d'état du
+// bandeau passaient sous 3:1 (vert 2,54:1, ambre 2,15:1). Variantes foncées
+// de la même famille (5,48 / 5,02 / 6,47:1 sur blanc) ; fond teinté inchangé.
+function _statusColor(base) {
+    if (!isLightTheme()) return base;
+    return { '#10B981': '#047857', '#F59E0B': '#B45309', '#EF4444': '#B91C1C' }[base] || base;
+}
 
 let _updateInterval = null;
 let _currentIcao = null;
@@ -180,6 +189,7 @@ function render(lat, lon) {
     };
 
     const cfg = configs[w.status] || configs.open;
+    const fg = _statusColor(cfg.color);   // m21 : AA sur thème clair
 
     const srLabel = isFr ? 'Lever' : 'Sunrise';
     const ssLabel = isFr ? 'Coucher' : 'Sunset';
@@ -192,14 +202,14 @@ function render(lat, lon) {
     container.innerHTML = `
         <div class="flight-window-content" style="display:flex; align-items:center; gap:14px; flex-wrap:wrap;">
             <div class="flight-window-status" style="display:flex; align-items:center; gap:10px; min-width:0;">
-                <div class="flight-window-icon" style="width:42px; height:42px; border-radius:50%; background:${cfg.bg}; border:2px solid ${cfg.color}; display:flex; align-items:center; justify-content:center; flex-shrink:0;">
-                    <i data-lucide="${cfg.icon}" style="width:22px; height:22px; color:${cfg.color};"></i>
+            <div class="flight-window-icon" style="width:42px; height:42px; border-radius:50%; background:${cfg.bg}; border:2px solid ${fg}; display:flex; align-items:center; justify-content:center; flex-shrink:0;">
+                <i data-lucide="${cfg.icon}" style="width:22px; height:22px; color:${fg};"></i>
                 </div>
                 <div style="min-width:0;">
                     <!-- PAS de white-space:nowrap sur le libellé : un libellé
                          long figé sur une ligne poussait le bandeau hors du
                          cadre téléphone (et la page entière avec). -->
-                    <div style="font-weight:800; font-size:13px; color:${cfg.color}; letter-spacing:0.5px;">${cfg.label}</div>
+                    <div style="font-weight:800; font-size:13px; color:${fg}; letter-spacing:0.5px;">${cfg.label}</div>
                     <div style="font-size:12px; color:var(--text-muted); margin-top:2px;">${cfg.detail}</div>
                 </div>
             </div>
@@ -220,7 +230,7 @@ function render(lat, lon) {
         </div>
     `;
     container.style.background = cfg.bg;
-    container.style.borderColor = cfg.color;
+    container.style.borderColor = fg;
     container.style.display = 'block';
     if (window.lucide) window.lucide.createIcons({ root: container });
 }
