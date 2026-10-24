@@ -710,6 +710,28 @@ export function isAeroNight(lat, lon, dateUTC) {
     return (t < times.sunrise.getTime() - 30 * 60000 || t > times.sunset.getTime() + 30 * 60000);
 }
 
+/** Nuit de VOL (fiche B1, audit 23/10) : vrai si le DÉPART ou l'ARRIVÉE
+ *  estimée tombe en nuit aéronautique (crépuscules civils, SERA.2 — les
+ *  deux bouts couvrent départs de nuit, arrivées de nuit et vols à
+ *  cheval). SunCalc indisponible ou coordonnées absentes → null : ne
+ *  décide rien, l'appelant garde sa saisie manuelle.
+ *  @param {{lat:number,lon:number}|null} dep point de départ
+ *  @param {{lat:number,lon:number}|null} dest point d'arrivée
+ *  @param {number} [depMs] heure de départ (défaut : maintenant)
+ *  @param {number} [durMin] durée estimée du vol (minutes) */
+export function flightIsNight(dep, dest, depMs = Date.now(), durMin = 0) {
+    if (typeof SunCalc === 'undefined') return null;
+    // depMs peut être un nombre OU une Date : normaliser AVANT l'addition —
+    // (Date + nombre) concatène en CHAÎNE (piège classique) et casserait arrMs.
+    const depNum = depMs instanceof Date ? depMs.getTime() : Number(depMs);
+    const arrMs = depNum + Math.max(0, durMin || 0) * 60000;
+    if (dep && Number.isFinite(dep.lat) && Number.isFinite(dep.lon)
+        && isAeroNight(dep.lat, dep.lon, new Date(depNum))) return true;
+    if (dest && Number.isFinite(dest.lat) && Number.isFinite(dest.lon)
+        && isAeroNight(dest.lat, dest.lon, new Date(arrMs))) return true;
+    return false;
+}
+
 // Familles visuelles de la piste de la rose, par code de revêtement —
 // mêmes regroupements que la carte régionale. SIA ne produit que
 // GRS/GRV/ASP (« herbe » / « non revêtu » / « revêtu »), openAIP apporte

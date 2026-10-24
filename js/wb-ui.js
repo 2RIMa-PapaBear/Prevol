@@ -19,7 +19,7 @@ import { state, escapeHtml } from './core.js';
 import { makeCollapsible } from './collapsible.js';
 import { getFlightMode } from './flight-mode.js';
 import { getActiveAircraft, usableFuelOf } from './aircraft-fleet.js';
-import { computeLocalFuelDevis } from './flight-planner.js';
+import { computeLocalFuelDevis, localFlightIsNight } from './flight-planner.js';
 import {
     computeWb, resolveLoads, writeWbLoads, mountWbChart,
     armFromMm, massFromKg, massToKg, armDecimals,
@@ -44,7 +44,8 @@ function _requiredFuel() {
     // Fiche 26 : le devis local n'est PLUS recodé ici — la même fonction
     // alimente la tuile Carburant du dossier et le log PDF local, pour que
     // l'inutilisable ne puisse plus manquer quelque part.
-    return computeLocalFuelDevis(min, getActiveAircraft());
+    // Nuit auto (B1, audit 23/10) : départ ou fin en nuit aéro → 45 min.
+    return computeLocalFuelDevis(min, getActiveAircraft(), localFlightIsNight(state.requestedIcao, min));
 }
 
 /** Masse affichée (unité de l'avion) → chaîne arrondie. */

@@ -29,7 +29,8 @@ import { getLastNotamFetchTs } from './notam.js';
 import { getSelectedNotams, getCurrentNotams } from './notam.js';
 import { computeWb, resolveLoads } from './wb-core.js';
 import { makeCollapsible } from './collapsible.js';
-import { computeFlightPlan, computeMultiLegFlightPlan, getDefaultAircraftPerf, greatCircleDistanceNm, computeLeg2Fuel, RESERVES, computeLocalFuelDevis, localReserveMin, vfrCruiseLevel } from './flight-planner.js';
+import { computeFlightPlan, computeMultiLegFlightPlan, getDefaultAircraftPerf, greatCircleDistanceNm, computeLeg2Fuel, RESERVES, computeLocalFuelDevis, localReserveMin, localFlightIsNight, vfrCruiseLevel } from './flight-planner.js';
+import { flightIsNight } from './engine.js';
 import { evaluateVfrMinima, collectVfrMinima } from './vfr-minima.js';
 import { getActiveRunwaySurfaceInfo, isSoftSurface } from './runway-surface.js';
 import { getEnRouteAlternates } from './alternates.js';
@@ -39,6 +40,30 @@ import { loadFreqSources, getAirportFreqs } from './freq-sia.js';
 import { getSiaAirfield } from './sia-data.js';
 
 const LS_PERF_PREFIX = 'ac-perf-';
+
+// Coordonnées d'un terrain (memo enrichi sinon base) — null si inconnues.
+function _coordsOf(icao) {
+    const memo = memoGet(icao);
+    const apt = memo?.lat == null ? getAirportByICAO(icao) : null;
+    const lat = memo?.lat ?? apt?.lat ?? null;
+    const lon = memo?.lon ?? apt?.lon ?? null;
+    return (lat != null && lon != null) ? { lat, lon } : null;
+}
+
+/** B1 (audit 23/10) : le plan touche-t-il la nuit à une extrémité ?
+ *  Départ maintenant ou arrivée à l'ETA (= totalTimeMin) en nuit
+ *  aéronautique (crépuscules civils). En multi-leg, les extrémités du
+ *  chemin (premier/dernier waypoint) servent de positions. */
+function _nightAtEndpoints(plan, fromIcao, toIcao) {
+    try {
+        const wps = (plan?.isMultiLeg && Array.isArray(plan.waypoints) && plan.waypoints.length)
+            ? plan.waypoints : null;
+        const dep = wps ? wps[0] : _coordsOf(fromIcao);
+        const dest = wps ? wps[wps.length - 1] : _coordsOf(toIcao);
+        const dur = plan?.totalTimeMin ?? plan?.legTimeMin ?? 0;
+        return flightIsNight(dep, dest, Date.now(), dur) === true;
+    } catch { return false; }
+}
 
 // Retourne la fréquence principale (TWR/AFIS) d'un terrain, ou null si non disponible.
 function _getMainFreq(icao) {
@@ -191,7 +216,7 @@ export async function showFlightPlanner(fromIcao, toIcao) {
     // la fiche avion (fenêtre Flotte), jamais modifiable dans le calcul.
     const burn = perf.fuelBurnLph;
     const nightInput = body.querySelector('#fp-night');
-    const isNight = nightInput ? nightInput.checked : false;
+    let isNight = nightInput ? nightInput.checked : false;
 
     _renderLoading(body, fromIcao, toIcao, cruiseAlt, tasKt, burn, isNight, isFr);
 
@@ -210,6 +235,24 @@ export async function showFlightPlanner(fromIcao, toIcao) {
     // Un calcul plus récent a pris la main (changement de départ/destination
     // pendant les fetchs) : ce rendu périmé ne doit pas l'écraser.
     if (myToken !== _plannerToken) return;
+
+    if (plan) {
+        // B1 (audit 23/10) : la réserve NUIT ne peut pas dépendre d'une case
+        // oubliée — si le DÉPART ou l'ARRIVÉE estimée tombe en nuit aéronautique
+        // (crépuscules civils, SERA.2), le plan est recalculé en nuit (réserve
+        // finale 45 min + marge de franchissement 1500 ft) et la case s'allume
+        // pour que le pilote VOIE la bascule. Direction UNIQUE : la détection
+        // ne peut qu'AJOUTER la nuit, jamais retirer celle cochée à la main.
+        if (!isNight && _nightAtEndpoints(plan, fromIcao, toIcao)) {
+            isNight = true;
+            if (nightInput) nightInput.checked = true;
+            const replan = route.length >= 3
+                ? await computeMultiLegFlightPlan(route, { cruiseAltFt: cruiseAlt, tasKt, fuelBurnLph: burn, isNight, isULM: !!perf.isULM, diversionIcao: state.diversionIcao || null, reserveExtraMin: perf.reserveExtraMin ?? 0, unusableFuelL: perf.unusableFuelL ?? 0, poses: state.routePoses || [] })
+                : await computeFlightPlan(fromIcao, toIcao, { cruiseAltFt: cruiseAlt, tasKt, fuelBurnLph: burn, isNight, isULM: !!perf.isULM, diversionIcao: state.diversionIcao || null, reserveExtraMin: perf.reserveExtraMin ?? 0, unusableFuelL: perf.unusableFuelL ?? 0 });
+            if (myToken !== _plannerToken) return;
+            if (replan) plan = replan;
+        }
+    }
 
     if (!plan) {
         _renderError(body, fromIcao, toIcao, isFr);
@@ -341,8 +384,8 @@ async function _generateNavLogPdfInto(tab, { file = false, local = false } = {})
         const burn = ac0.fuelBurnLph ?? 35;
         const min = parseInt(document.getElementById('wb-local-min')?.value, 10) || 0;
         // Devis local partagé (fiche 26) : même source que le widget
-        // Centrage et la tuile Carburant du dossier de vol.
-        const devis = computeLocalFuelDevis(min, ac0);
+        // Centrage et la tuile Carburant du dossier de vol. Nuit auto (B1).
+        const devis = computeLocalFuelDevis(min, ac0, localFlightIsNight(icao, min));
         stash = {
             plan: {
                 from: { icao, lat, lon, elevFt: apt?.elevation ?? null },
