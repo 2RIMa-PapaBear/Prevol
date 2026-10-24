@@ -111,9 +111,17 @@ async function _renderTempWidget(tempStr, nuageStr, icao) {
     if (!el) return;
     const td = _parseTempDew(tempStr);
     if (!td) { _emptyWidget('widget-temp', 'thermometer', tr.lblWidgetTemp); return; }
-    const spreadColor = td.spread <= 2 ? '#FBBF24' : 'var(--text-muted)';
-    const carbLabelTip = tr.tipCarbChart.replace('{t}', td.temp).replace('{td}', td.dew).replace('{s}', td.spread);
-    el.innerHTML = `<i data-lucide="thermometer" class="widget-watermark"></i><div class="widget-title"><i data-lucide="thermometer" class="widget-title-icon"></i>${tr.lblWidgetTemp}</div><div class="widget-body"><div class="widget-row widget-inline"><span class="widget-ig"><span class="widget-label">${tr.lblTempShort} :</span><span class="widget-data">${td.temp}°C</span></span><span class="widget-ig"><span class="widget-label">${tr.lblDewShort} :</span><span class="widget-data">${td.dew}°C</span></span></div><div class="widget-row widget-inline"><span class="widget-ig"><span class="widget-label">${tr.lblWidgetSpread} :</span><span class="widget-data" style="color:${spreadColor};">${td.spread}°C</span></span></div><div class="widget-row widget-stack"><span class="widget-label" title="${_escAttr(tr.tipIcingCell)}">${tr.lblWidgetIcingCell}</span><span id="widget-icing-slot"><span class="widget-sub">…</span></span></div><div class="widget-row widget-stack"><span class="widget-label" title="${_escAttr(carbLabelTip)}">${tr.lblWidgetIcingCarb}</span><span id="widget-carb-slot"><span class="widget-sub">…</span></span></div></div>`;
+    // m2 (audit 23/10) : Td > T (groupe invalide, N7) → rosée/écart INCONNUS,
+    // jamais un écart négatif coloré ambre (l'air ne peut pas être sursaturé).
+    if (Number.isFinite(td.temp) && Number.isFinite(td.dew) && td.dew > td.temp) {
+        td.dew = null; td.spread = null;
+    }
+    const spreadColor = (td.spread != null && td.spread <= 2) ? '#FBBF24' : 'var(--text-muted)';
+    const carbLabelTip = tr.tipCarbChart
+        .replace('{t}', td.temp)
+        .replace('{td}', td.dew != null ? td.dew : '—')
+        .replace('{s}', td.spread != null ? td.spread : '—');
+    el.innerHTML = `<i data-lucide="thermometer" class="widget-watermark"></i><div class="widget-title"><i data-lucide="thermometer" class="widget-title-icon"></i>${tr.lblWidgetTemp}</div><div class="widget-body"><div class="widget-row widget-inline"><span class="widget-ig"><span class="widget-label">${tr.lblTempShort} :</span><span class="widget-data">${td.temp}°C</span></span><span class="widget-ig"><span class="widget-label">${tr.lblDewShort} :</span><span class="widget-data">${td.dew != null ? td.dew + '°C' : '—'}</span></span></div><div class="widget-row widget-inline"><span class="widget-ig"><span class="widget-label">${tr.lblWidgetSpread} :</span><span class="widget-data" style="color:${spreadColor};">${td.spread != null ? td.spread + '°C' : '—'}</span></span></div><div class="widget-row widget-stack"><span class="widget-label" title="${_escAttr(tr.tipIcingCell)}">${tr.lblWidgetIcingCell}</span><span id="widget-icing-slot"><span class="widget-sub">…</span></span></div><div class="widget-row widget-stack"><span class="widget-label" title="${_escAttr(carbLabelTip)}">${tr.lblWidgetIcingCarb}</span><span id="widget-carb-slot"><span class="widget-sub">…</span></span></div></div>`;
     if (window.lucide) window.lucide.createIcons({ root: el });
     _renderCarbIcingPill(td);
     try {

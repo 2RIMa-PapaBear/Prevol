@@ -48,7 +48,7 @@ export const I18N = {
         lblQnh: "QNH",
         lblTafTemp: "Temp°",
 
-        txtMax: "Max", txtMin: "Mini", prefixLight: "Faible ", prefixHeavy: "Forte ",
+        txtMax: "Max", txtMin: "Mini", prefixLight: "Faible ", prefixHeavy: "Forte ", prefixVicinity: "À proximité : ",
         validFrom: "du", validTo: "au", validAt: "à", validH: "h00",
         lblAirport: "Aéroport :", lblSearching: "(Recherche du nom...)", lblObservation: "Observation :",
         aeroDay: "Jour aéro", aeroNight: "Nuit aéro", toggleLangTitle: "Passer en Anglais",
@@ -104,6 +104,10 @@ export const I18N = {
             "BL":"Chasse-haute","DR":"Chasse-basse","MI":"Mince","PR":"Partiel",
             "FG":"Brouillard","BR":"Brume","HZ":"Brume sèche","FU":"Fumée",
             "VA":"Cendres","DU":"Poussière","SA":"Sable",
+            // m3 (audit 23/10) : codes 4678 manquants — jetés en silence par
+            // le garde W14 (ligne Météo vide) sur les METAR exotiques.
+            "SS":"Tempête de sable","DS":"Tempête de poussière","SQ":"Grains",
+            "FC":"Trombe","PO":"Tourbillons de poussière",
             "NSW":"Fin Phéno","VV///":"Ciel invisible"
         },
 
@@ -205,7 +209,7 @@ export const I18N = {
         lblQnh: "QNH",
         lblTafTemp: "Temp°",
 
-        txtMax: "Max", txtMin: "Min", prefixLight: "Light ", prefixHeavy: "Heavy ",
+        txtMax: "Max", txtMin: "Min", prefixLight: "Light ", prefixHeavy: "Heavy ", prefixVicinity: "Nearby: ",
         validFrom: "from", validTo: "to", validAt: "at", validH: ":00",
         lblAirport: "Airport:", lblSearching: "(Searching name...)", lblObservation: "Observation:",
         aeroDay: "Aero Day", aeroNight: "Aero Night", toggleLangTitle: "Switch to French",
@@ -261,6 +265,9 @@ export const I18N = {
             "BL":"Blowing","DR":"Low Drifting","MI":"Shallow","PR":"Partial",
             "FG":"Fog","BR":"Mist","HZ":"Haze","FU":"Smoke",
             "VA":"Volcanic Ash","DU":"Dust","SA":"Sand",
+            // m3 (audit 23/10)
+            "SS":"Sandstorm","DS":"Duststorm","SQ":"Squalls",
+            "FC":"Funnel Cloud","PO":"Dust Devils",
             "NSW":"No Sig Weather","VV///":"Invisible Sky"
         },
 
@@ -632,6 +639,9 @@ export function traduireCode(codeBrut) {
         let prefixe = '', reste = token;
         if (reste.startsWith('-')) { prefixe = tr.prefixLight; reste = reste.substring(1); }
         else if (reste.startsWith('+')) { prefixe = tr.prefixHeavy; reste = reste.substring(1); }
+        // m3 (audit 23/10) : « VC » (vicinité, ex. VCSH) rendu en clair —
+        // l'ancien passage laissait un « VC » cru devant le code traduit.
+        else if (reste.startsWith('VC') && reste.length > 2) { prefixe = tr.prefixVicinity || 'Nearby: '; reste = reste.substring(2); }
         const parts = [];
         for (let i = 0; i < reste.length; i += 2) {
             const chunk = reste.substring(i, i + 2);
@@ -1021,7 +1031,24 @@ async function _omIdbPut(url, data) {
             r.onerror = () => rej(r.error);
         });
         const tx = db.transaction('cache', 'readwrite');
-        tx.objectStore('cache').put({ url, data, ts: Date.now() });
+        const store = tx.objectStore('cache');
+        store.put({ url, data, ts: Date.now() });
+        // m19 (audit 23/10) : ÉVICTION — chaque URL distincte (par lat/lon)
+        // s'accumulait indéfiniment dans openmeteo:v1 (le seuil de fraîcheur
+        // ne servait qu'à court-circuiter la lecture). On garde les 300 plus
+        // récentes ; best-effort, jamais bloquant.
+        store.getAllKeys().onsuccess = (e) => {
+            try {
+                const keys = e.target.result || [];
+                if (keys.length < 300) return;
+                store.getAll().onsuccess = (e2) => {
+                    const rows = (e2.target.result || []).slice().sort((a, b) => (b.ts || 0) - (a.ts || 0));
+                    const tx2 = db.transaction('cache', 'readwrite');
+                    const st2 = tx2.objectStore('cache');
+                    for (let i = 300; i < rows.length; i++) st2.delete(rows[i].url);
+                };
+            } catch { /* éviction best-effort */ }
+        };
     } catch { /* quota ou navigateur sans IDB : mémoire seule */ }
 }
 
