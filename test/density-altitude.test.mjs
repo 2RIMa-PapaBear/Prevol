@@ -20,16 +20,14 @@ const { pressureAltitude, isaTemp, densityAltitude, evaluateDensityAltitude, get
 
 describe('density-altitude — formules documentées', () => {
 
-    test('pressureAltitude : PA = élévation + 27 × (1013,25 − QNH), pente 27 ft/hPa', () => {
+    test('pressureAltitude : PA = élévation + 27,3 × (1013,25 − QNH), pente 27,3 ft/hPa (m10, audit 23/10)', () => {
         // QNH standard : aucune correction, PA = élévation.
-        // 2000 + 27 × (1013,25 − 1013,25) = 2000 + 0 = 2000 ft
         assert.equal(pressureAltitude(2000, 1013.25), 2000);
-        // Dépression de 30 hPa (983,25) : 27 × 30 = 810 ft de plus.
-        // 0 + 27 × (1013,25 − 983,25) = 0 + 810 = 810 ft
-        assert.equal(pressureAltitude(0, 983.25), 810);
+        // Dépression de 30 hPa (983,25) : 27,3 × 30 = 819 ft de plus.
+        assert.equal(pressureAltitude(0, 983.25), 819);
         // Anticyclone +20 hPa (1033,25) : la PA passe SOUS l'élévation.
-        // 500 + 27 × (1013,25 − 1033,25) = 500 − 540 = −40 ft
-        assert.equal(pressureAltitude(500, 1033.25), -40);
+        // 500 + 27,3 × (−20) = 500 − 546 = −46 ft
+        assert.equal(pressureAltitude(500, 1033.25), -46);
     });
 
     test('isaTemp : 15 °C au niveau mer, −1,98 °C par 1000 ft', () => {
@@ -46,16 +44,12 @@ describe('density-altitude — formules documentées', () => {
 
     test("densityAltitude : exemple du commentaire (2000 ft, QNH 1013, OAT 30 °C)", () => {
         const r = densityAltitude(2000, 1013, 30);
-        // PA = 2000 + 27 × (1013,25 − 1013) = 2000 + 6,75 = 2006,75 ft
-        assert.equal(r.pa, 2006.75);
-        // ISA à 2006,75 ft = 15 − 1,98 × 2,00675 = 15 − 3,973365 = 11,026635 °C
-        assert.ok(Math.abs(r.isaT - 11.026635) < 1e-6);
-        // DA = 2006,75 + 118,8 × (30 − 11,026635)
-        //    = 2006,75 + 118,8 × 18,973365
-        //    = 2006,75 + 2254,035762 = 4260,785762 ft
-        // (le commentaire du module annonce ≈ 4257 ft en arrondissant
-        // PA → 2000 et ISA → 11 : cohérent au calcul exact près.)
-        assert.ok(Math.abs(r.da - 4260.785762) < 0.01);
+        // PA = 2000 + 27,3 × (1013,25 − 1013) = 2000 + 6,825 = 2006,825 ft (m10)
+        assert.ok(Math.abs(r.pa - 2006.825) < 1e-9);
+        // ISA à 2006,825 ft = 15 − 1,98 × 2,006825 = 11,0264865 °C
+        assert.ok(Math.abs(r.isaT - 11.0264865) < 1e-6);
+        // DA = 2006,825 + 118,8 × (30 − 11,0264865) = 2006,825 + 2254,0534 ≈ 4260,88 ft
+        assert.ok(Math.abs(r.da - 4260.8784) < 0.01);
         assert.equal(r.oat, 30);
         // L'avion « se comporte comme à » plus de 4200 ft : bien au-delà
         // du seuil d'alerte par défaut de 3000 ft (couverture croisée

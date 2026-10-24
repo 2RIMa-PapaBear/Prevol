@@ -29,7 +29,7 @@ import { getLastNotamFetchTs } from './notam.js';
 import { getSelectedNotams, getCurrentNotams } from './notam.js';
 import { computeWb, resolveLoads } from './wb-core.js';
 import { makeCollapsible } from './collapsible.js';
-import { computeFlightPlan, computeMultiLegFlightPlan, getDefaultAircraftPerf, greatCircleDistanceNm, computeLeg2Fuel, RESERVES, computeLocalFuelDevis, localReserveMin, localFlightIsNight, vfrCruiseLevel } from './flight-planner.js';
+import { computeFlightPlan, computeMultiLegFlightPlan, getDefaultAircraftPerf, greatCircleDistanceNm, computeLeg2Fuel, RESERVES, computeLocalFuelDevis, localReserveMin, localFlightIsNight, regulatoryReserveMin, vfrCruiseLevel } from './flight-planner.js';
 import { flightIsNight } from './engine.js';
 import { evaluateVfrMinima, collectVfrMinima } from './vfr-minima.js';
 import { getActiveRunwaySurfaceInfo, isSoftSurface } from './runway-surface.js';
@@ -1055,7 +1055,10 @@ function _leg2Compute(plan, isNight, tas, burn) {
         distNm: info ? info.distNm : null,
         localMin: info ? null : localMin,
         tasKt: tas, fuelBurnLph: burn,
-        reserveMin: (info ? (isNight ? RESERVES.NIGHT_MIN : RESERVES.DAY_MIN) : localReserveMin(ac, isNight)) + perso,
+        // m14 (audit 23/10) : réserve réglementaire par CATÉGORIE — l'ULM
+        // (15 min, arrêté 17/02/2025 ann. §4.1.4) recevait 30 min sur la 2ᵉ
+        // étape en nav (sur-réserve systématique, jamais sous-réserve).
+        reserveMin: (info ? regulatoryReserveMin({ isNight, isULM: !!ac?.isULM }) : localReserveMin(ac, isNight)) + perso,
     }) : null;
     // Embarqué (widget Centrage) plafonné au carburant UTILISABLE (capacité
     // du poste carburant − inutilisable du manuel de vol).
@@ -1833,7 +1836,7 @@ function _renderInputs(from, to, fromName, toName, alt, tas, burn, isNight, isFr
             </label>
             <label class="fp-input-label">
                 <span>${isFr ? 'Vitesse air (kt)' : 'TAS (kt)'}</span>
-                <input type="number" id="fp-tas" value="${tas}" min="0" step="5" class="fp-input">
+                <input type="number" id="fp-tas" value="${tas}" min="1" step="5" class="fp-input">
             </label>
             <label class="fp-input-label" title="${isFr ? 'Consommation de croisière de l\u2019avion actif — PARAMÈTRE INFORMATIF : issue de la fiche avion (fenêtre Flotte), elle alimente le devis mais ne se modifie pas ici.' : 'Cruise burn of the active aircraft — INFORMATIONAL: from the aircraft sheet (Fleet window), it feeds the quote but is not editable here.'}">
                 <span>${isFr ? 'Conso (L/h) · info' : 'Burn (L/h) · info'}</span>

@@ -548,6 +548,9 @@ export function computeLeg2Fuel({ distNm = null, localMin = null, tasKt, fuelBur
 }
 
 export async function computeFlightPlan(fromIcao, toIcao, params) {
+    // m7 (audit 23/10) : TAS nulle/négative → durées infinies (« InfinityhNaN »)
+    // — plan refusé, l'UI montre son erreur standard.
+    if (!Number.isFinite(params?.tasKt) || params.tasKt <= 0) return null;
     if (!fromIcao || !toIcao || fromIcao === toIcao) return null;
     if (!params || typeof params.cruiseAltFt !== 'number') return null;
 
@@ -668,6 +671,8 @@ export function getDefaultAircraftPerf() {
 // Calcule un plan de vol multi-jambes. Retourne les métriques agrégées + le détail par leg.
 // Éluevation : concatène les profils de chaque segment (via fetchMultiSegmentElevation).
 export async function computeMultiLegFlightPlan(route, params) {
+    // m7 (audit 23/10) : cf. computeFlightPlan — TAS invalide → null.
+    if (!Number.isFinite(params?.tasKt) || params.tasKt <= 0) return null;
     if (!Array.isArray(route) || route.length < 2) return null;
     if (!params || typeof params.cruiseAltFt !== 'number') return null;
 

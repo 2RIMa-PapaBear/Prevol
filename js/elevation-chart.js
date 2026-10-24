@@ -394,10 +394,13 @@ function _draw() {
     if (hoveredZone) _drawZoneTooltip(hoveredZone, cw, xOf);
 }
 
-/** « SFC », « FL065 », « 2500 ft » — mêmes règles que la carte. */
+/** « SFC », « 6500 ft » — en PIEDS uniquement (m9, audit 23/10) : l'heuristique
+ *  « ≥4000 multiple de 500 → FL » réintroduisait l'ancre A9 supprimée d'airspaces
+ *  — une zone SIA « 6500 ft AMSL » (calée QNH) s'affichait « FL065 », faux par
+ *  jour de QNH bas et incohérent avec la carte. Le FL ne se déduit pas d'une
+ *  altitude, il est PUBLIÉ par la source (unit 6 côté SIA). */
 function _altTxt(ft) {
     if (ft <= 0) return 'SFC';
-    if (ft >= 4000 && ft % 500 === 0) return 'FL' + String(Math.round(ft / 100)).padStart(3, '0');
     return `${Math.round(ft)} ft`;
 }
 

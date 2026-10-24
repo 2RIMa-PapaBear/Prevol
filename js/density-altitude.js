@@ -69,7 +69,10 @@ export function setDaThreshold(ft) {
  * @returns {number} Pressure altitude en pieds.
  */
 export function pressureAltitude(elevationFt, qnhHpa) {
-    return elevationFt + 27 * (1013.25 - qnhHpa);
+    // m10 (audit 23/10) : 27,3 ft/hPa (atmosphère standard au niveau mer) —
+    // l'ancienne constante 27 sous-luait la PA de 65 ft à QNH 950 (DA
+    // optimiste précisément en dépression).
+    return elevationFt + 27.3 * (1013.25 - qnhHpa);
 }
 
 /**
