@@ -34,7 +34,7 @@ import { evaluateTakeoffPerformance, evaluateLandingPerformance, evaluateLanding
 import { getCurrentNotams, getLastNotamFetchTs, getSelectedNotams } from './notam.js';
 import { hasVac, openVac, getVacConsultedTs } from './vac-viewer.js';
 import { getLastMetarObsMs } from './data-age.js';
-import { computeLocalFuelDevis } from './flight-planner.js';
+import { computeLocalFuelDevis, localFlightIsNight } from './flight-planner.js';
 
 // Mode courant sans importer flight-mode (module à effet de bord DOM au
 // chargement) — même détection par classe body que takeoff-performance.
@@ -183,7 +183,8 @@ export async function collectFileInputs() {
             // inutilisable du manuel de vol. Fiche 26 : plus aucune copie de
             // la formule ici, le rendu complet et le refresh à la frappe ne
             // peuvent plus diverger (le refresh oubliait l'inutilisable).
-            fuelRequired = computeLocalFuelDevis(min, ac).totalL;
+            // Nuit auto (B1, audit 23/10) : 45 min si débordement nuit.
+            fuelRequired = computeLocalFuelDevis(min, ac, localFlightIsNight(icao, min)).totalL;
         }
     }
 
@@ -477,7 +478,8 @@ function _refreshFuelTileNow() {
         if (Number.isFinite(min) && min > 0) {
             // Fiche 26 : la formule était recodée ici SANS l'inutilisable —
             // la tuile affichait moins que le widget Centrage à la frappe.
-            req = computeLocalFuelDevis(min, ac).totalL;
+            // Nuit auto (B1, audit 23/10) : 45 min si débordement nuit.
+            req = computeLocalFuelDevis(min, ac, localFlightIsNight(state.requestedIcao, min)).totalL;
             detail = `${isFr ? 'Requis' : 'Req.'} ${req} L · ${isFr ? 'embarqué' : 'on board'} ${onBoard ?? '—'} L`;
         }
     }

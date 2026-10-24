@@ -8,6 +8,7 @@ import { computeRouteAirspaces, routeBbox } from './airspace-profile.js';
 import { fetchAirspacesForBbox } from './airspaces.js';
 import { loadFreqSources, getServiceFreq } from './freq-sia.js';
 import { getSiaAirfield } from './sia-data.js';
+import { isAeroNight } from './engine.js';
 import { _distToSegmentNm } from './alternates.js';
 
 // Élévation OFFICIELLE d'un terrain en ft (SIA AdRefAltFt, repli base locale
@@ -112,9 +113,9 @@ const GROUND_MIN = TAXI_MIN_DEP + TAXI_MIN_ARR + INTEGRATION_MIN;
 // vols AVEC destination (rejoindre + réserver) — en navigation, Part-NCO
 // exige 30 partout, d'où RESERVE_MIN_DAY=30 aussi. ULM : 15 min de jour
 // (art. 4.1.4 de l'arrêté du 17/02/2025, identique en local et en nav, cf.
-// regulatoryReserveMin). Le devis local est celui d'un vol de JOUR en vue
-// du terrain : la valeur nuit (45) ne joue que si le pilote déborde sur la
-// nuit — signalé par ailleurs (bannière crépuscules civils + go-nogo).
+// regulatoryReserveMin). La valeur NUIT (45) est désormais déclenchée
+// AUTOMATIQUEMENT par localFlightIsNight (fiche B1, audit 23/10) quand le
+// vol déborde sur la nuit — plus seulement par la bannière crépuscules.
 export const LOCAL_RESERVE_MIN_DAY = 30;
 export const LOCAL_RESERVE_MIN_NIGHT = 45;
 export function localReserveMin(ac = {}, isNight = false) {
@@ -162,6 +163,28 @@ export function vfrCruiseLevel(cruiseAltFt, trackDeg) {
     return { flFt, label: 'FL' + String(flFt / 100).padStart(3, '0'), band: odd ? '000-179' : '180-359' };
 }
 
+/** Le vol LOCAL (fiche B1, audit 23/10) déborde-t-il sur la nuit ?
+ *  Départ ou fin estimée en nuit aéronautique au voisinage du terrain →
+ *  la réserve finale passe à 45 min (arrêté 24/07/1991 §5.6.4 nuit).
+ *  Coordonnées ou SunCalc indisponibles → false (devis jour ; la bannière
+ *  crépuscules civils reste le garde-fou visuel).
+ *  @param {string} icao terrain du vol local
+ *  @param {number} tripMin durée estimée du vol (minutes)
+ *  @param {number} [nowMs] horloge injectable pour les tests */
+export function localFlightIsNight(icao, tripMin, nowMs = Date.now()) {
+    if (typeof SunCalc === 'undefined' || !icao) return false;
+    const memo = memoGet(icao);
+    const apt = memo?.lat == null ? getAirportByICAO(icao) : null;
+    const lat = memo?.lat ?? apt?.lat ?? null;
+    const lon = memo?.lon ?? apt?.lon ?? null;
+    if (lat == null || lon == null) return false;
+    // nowMs peut être un nombre OU une Date : normaliser AVANT l'addition
+    // (Date + nombre concatène en chaîne — même piège que engine.flightIsNight).
+    const nowNum = nowMs instanceof Date ? nowMs.getTime() : Number(nowMs);
+    const endMs = nowNum + Math.max(0, tripMin || 0) * 60000;
+    return isAeroNight(lat, lon, new Date(nowNum)) || isAeroNight(lat, lon, new Date(endMs));
+}
+
 /** Devis carburant d'un VOL LOCAL (pure — exportée pour les tests) :
  *  durée estimée + forfaits roulage départ/arrivée (sans intégration,
  *  le vol local reste dans le circuit) + réserve finale locale majorée
@@ -174,14 +197,16 @@ export function vfrCruiseLevel(cruiseAltFt, trackDeg) {
  *  la formule SANS l'inutilisable, la tuile mentait au pilote à la saisie).
  *  @param {number} tripMin Durée estimée du vol local (minutes, > 0).
  *  @param {object} ac Avion actif (fuelBurnLph, reserveExtraMin,
- *    unusableFuelL, isULM — cf. localReserveMin, F1 audits 26+27/09).
+ *    unusableFuelL, isULM — cf. localReserveMin, F1 audits 26/27/09).
+ *  @param {boolean} [isNight] Vol de nuit (départ ou fin en nuit aéro —
+ *    cf. localFlightIsNight) : réserve finale 45 min (B1, audit 23/10).
  *  @returns {{local:true, tripMin:number, tripFuelL:number, groundMin:number,
  *    groundL:number, reserveMin:number, reserveL:number, reserveBaseMin:number,
  *    reserveExtraMin:number, unusableL:number, totalL:number}} */
-export function computeLocalFuelDevis(tripMin, ac = {}) {
+export function computeLocalFuelDevis(tripMin, ac = {}, isNight = false) {
     const burn = ac?.fuelBurnLph ?? 35;
     const groundMin = TAXI_MIN_DEP + TAXI_MIN_ARR;
-    const reserveBaseMin = localReserveMin(ac);
+    const reserveBaseMin = localReserveMin(ac, isNight);
     const reserveMin = reserveBaseMin + (ac?.reserveExtraMin || 0);
     const tripL = Math.round(tripMin / 60 * burn * 10) / 10;
     const groundL = Math.round(groundMin / 60 * burn * 10) / 10;
