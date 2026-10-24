@@ -3,7 +3,7 @@ import { getAirportByICAO, getAirportsInBbox } from './ui-module.js';
 import { parseVisiToMeters, parseWindGroupToKt, getCeiling, CAT_COLORS, getFlightCategory, parseMetarQnhOat } from './core.js';
 import { getSiaAirfield } from './sia-data.js';
 import { evaluateLandingFromRaw } from './takeoff-performance.js';
-import { airspaceContextFor } from './vfr-minima.js';
+import { airspaceContextFor, metarVisiCeilingHund } from './vfr-minima.js';
 
 // ====================================================================
 // ALTERNATES DE ROUTE — TOUS les aérodromes à ± maxOffsetNm de la route
@@ -639,21 +639,12 @@ function _render(rows, depIcao, ctx = { mode: 'local' }) {
 }
 
 function _categoryFromMetar(raw, ctx = null) {
-    // Fiche n°15 (audit 27/09) : l'ancre du groupe vent accepte les 3 unités
-    // OACI (KT/MPS/KMH) — sinon la visi d'un METAR MPS était perdue.
-    const visiMatch = raw.match(/(?:KT|MPS|KMH)(?:\s+\d{3}V\d{3})?\s+(\d{4})\b/);
-    // Visi absente du groupe = null (pas de 10 km implicite — ré-audit 26/09).
-    const visiM = visiMatch ? (parseInt(visiMatch[1], 10) === 9999 ? 10000 : parseInt(visiMatch[1], 10)) : null;
-
-    let ceilHund = 999;
-    const cloudMatches = [...raw.matchAll(/\b(BKN|OVC)(\d{3})/g)];
-    cloudMatches.forEach(m => {
-        const alt = parseInt(m[2], 10);
-        if (alt < ceilHund) ceilHund = alt;
-    });
-    const vvMatch = raw.match(/\bVV(\d{3})\b/);
-    if (vvMatch) ceilHund = parseInt(vvMatch[1], 10);
-    if (/CAVOK|NSC|SKC|NCD/.test(raw)) ceilHund = 999;
+    // M2 (audit 23/10) : extraction canonique partagée (vfr-minima) — les
+    // regex locales perdaient la visi française à suffixe ND/NDZ et lisaient
+    // VV/// « illimité ».
+    const vc = metarVisiCeilingHund(raw);
+    const visiM = vc ? vc.visiM : null;
+    const ceilHund = vc ? vc.ceilHund : 999;
 
     // Vent décodé par le parseur canonique (KT/MPS/KMH → kt, fiche n°15).
     const wind = parseWindGroupToKt(raw);

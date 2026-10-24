@@ -119,7 +119,12 @@ export function getCeiling(nuageStr) {
  *            lessThan:boolean, moreThan:boolean, trend:string|null}>} */
 export function parseRvr(raw) {
     const out = [];
-    const re = /\bR(\d{2}[LRC]?)\/([MP]?)(\d{4})(?:V([MP]?)(\d{4}))?(?:\/([UDN]))?\b/g;
+    // M1 (audit 23/10) : l'Annexe 3 COLLE la tendance au groupe (R26/0600D),
+    // sans slash — l'ancien (?:\/([UDN]))?\b exigeait le slash ET échouait
+    // dès qu'une lettre suivait les chiffres (\b impossible entre mot et mot)
+    // → toute RVR à tendance (U/D/N, signe d'évolution) était perdue en
+    // silence. Slash optionnel, tendance collée, fin = espace/= /fin.
+    const re = /\bR(\d{2}[LRC]?)\/([MP]?)(\d{4})(?:V([MP]?)(\d{4}))?(?:\/?([UDN]))?(?=\s|=|$)/g;
     let m;
     while ((m = re.exec(String(raw || ''))) !== null) {
         out.push({

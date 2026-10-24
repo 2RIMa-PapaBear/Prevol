@@ -1,4 +1,5 @@
 import { state, I18N, fetchAvecRelais, memoGet, escapeHtml } from './core.js';
+import { metarVisiCeilingHund } from './vfr-minima.js';
 import { getAirportByICAO } from './ui-module.js';
 import { parseVisiToMeters, CAT_COLORS, getFlightCategory } from './core.js';
 import { greatCircleDistanceNm, trueCourseDeg } from './flight-planner.js';
@@ -104,6 +105,12 @@ export async function showRouteWeather(map, fromIcao, toIcao, opts = {}) {
         weight: 4.5,
         opacity: 1,
     }).addTo(map);
+    // La polyligne de route exposée aux autres couches (étiquettes SIV :
+    // AUCUNE étiquette ne doit se superposer à la ligne du plan de vol —
+    // retour pilote 09/10). Nettoyé dans _clearRoute. 'route-drawn' :
+    // les couches à répulsion (désignateurs de piste) se recalculent.
+    window.__routePts = routePoints.map(p => [p[0], p[1]]);
+    document.dispatchEvent(new CustomEvent('route-drawn'));
 
     // Chevrons de SENS DE VOL (retour pilote 08/10) : un chevron tous les
     // 10 NM le long de chaque tronçon, orienté selon la direction ÉCRAN du
@@ -489,6 +496,8 @@ function _clearRoute(map) {
         map.removeLayer(_routeLayer);
         _routeLayer = null;
     }
+    window.__routePts = null;
+    if (typeof document !== 'undefined') document.dispatchEvent(new CustomEvent('route-drawn'));
     _routeChevrons.forEach(m => map.removeLayer(m));
     _routeChevrons = [];
     _routeMarkers.forEach(m => map.removeLayer(m));
@@ -500,20 +509,12 @@ function _clearRoute(map) {
 }
 
 function _categoryFromMetar(raw, altFt = null) {
-    // Fiche n°15 (audit 27/09) : ancre vent aux 3 unités OACI (KT/MPS/KMH).
-    const visiMatch = raw.match(/(?:KT|MPS|KMH)(?:\s+\d{3}V\d{3})?\s+(\d{4})\b/);
-    // Visi absente du groupe = null (pas de 10 km implicite — ré-audit 26/09).
-    const visiM = visiMatch ? (parseInt(visiMatch[1], 10) === 9999 ? 10000 : parseInt(visiMatch[1], 10)) : null;
-
-    let ceilHund = 999;
-    const cloudMatches = [...raw.matchAll(/\b(BKN|OVC)(\d{3})/g)];
-    cloudMatches.forEach(m => {
-        const alt = parseInt(m[2], 10);
-        if (alt < ceilHund) ceilHund = alt;
-    });
-    const vvMatch = raw.match(/\bVV(\d{3})\b/);
-    if (vvMatch) ceilHund = parseInt(vvMatch[1], 10);
-    if (/CAVOK|NSC|SKC|NCD/.test(raw)) ceilHund = 999;
+    // M2 (audit 23/10) : extraction canonique partagée (vfr-minima) — les
+    // regex locales perdaient la visi française à suffixe ND/NDZ (« 0800ND »
+    // → null → couloir peint VMC à 800 m) et lisaient VV/// « illimité ».
+    const vc = metarVisiCeilingHund(raw);
+    const visiM = vc ? vc.visiM : null;
+    const ceilHund = vc ? vc.ceilHund : 999;
 
     // Couloir = tendance comparative : table SERA.5005 en pire-cas contrôlé
     // (fiche n°3, audit 27/09) — la classe réelle par tronçon n'est pas
