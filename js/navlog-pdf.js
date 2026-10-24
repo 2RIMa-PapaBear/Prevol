@@ -2298,8 +2298,11 @@ export function drawFileCover(doc, d) {
         doc.text('Cartes VAC', M + 8, y + 13);
         let vy = y + 27;
         for (const v of d.vac) {
+            // m18 (audit 23/10) : attestation en UTC MARQUÉE — l'ancien
+            // rendu était en heure locale non étiquetée alors que l'écran
+            // affiche UTC (flight-file.js) : divergence écran↔PDF.
             const seen = v.ts
-                ? new Date(v.ts).toLocaleString([], { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })
+                ? new Date(v.ts).toLocaleString([], { timeZone: 'UTC', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) + ' UTC'
                 : null;
             doc.setFont('helvetica', 'bold'); doc.setFontSize(8);
             doc.text(v.icao, M + 8, vy);
