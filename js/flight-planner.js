@@ -1,4 +1,4 @@
-import { memoGet } from './core.js';
+import { state, memoGet, parseMetarQnhOat } from './core.js';
 import { getAirportByICAO } from './ui-module.js';
 import { getActiveAircraft } from './aircraft-fleet.js';
 import { getDeclinationForIcao } from './magvar.js';
@@ -121,6 +121,58 @@ export const LOCAL_RESERVE_MIN_NIGHT = 45;
 export function localReserveMin(ac = {}, isNight = false) {
     if (isNight) return LOCAL_RESERVE_MIN_NIGHT;
     return ac?.isULM ? RESERVE_MIN_DAY_ULM : LOCAL_RESERVE_MIN_DAY;
+}
+
+/** Altitude VRAIE de croisière (M4, audit 23/10) : l'altitude INDIQUÉE
+ *  (saisie au planificateur — souvent le FL suggéré, calé 1013,25)
+ *  surestime l'altitude vraie quand le QNH est bas (≈ 27,3 ft/hPa) ou
+ *  l'air froid (≈ 4 ft par 1000 ft et par °C sous ISA). La marge au
+ *  relief est désormais calculée sur la VRAIE ; les corrections ne
+ *  pénalisent que dans le sens DÉFAVORABLE (max(0, …)) : chaud ou
+ *  anticyclone = aucun crédit (même règle que pente/vent, fiches 6/14).
+ *  Démonstration de l'écart corrigé : FL055 saisi, QNH 985, ISA−15 →
+ *  vraie ≈ 5500 − 772 − 330 = 4398 ft (l'ancien calcul traçait 5500 :
+ *  1102 ft de marge fantôme, plus que la marge réglementaire entière).
+ *  Pur — testé sous Node.
+ *  @param {number} cruiseFt altitude saisie (indiquée).
+ *  @param {number|null} qnh hPa du départ (null = inconnu, pas de correction).
+ *  @param {number|null} oat °C du départ (null = inconnu).
+ *  @returns {{trueFt:number, qnhPenaltyFt:number, tempPenaltyFt:number,
+ *    source:string|null}} */
+export function trueCruiseAltitude(cruiseFt, qnh, oat, source = null) {
+    const alt = Number.isFinite(cruiseFt) ? cruiseFt : 0;
+    let qnhPenaltyFt = 0;
+    if (Number.isFinite(qnh) && qnh > 0) {
+        qnhPenaltyFt = Math.max(0, 27.3 * (1013.25 - qnh));
+    }
+    let tempPenaltyFt = 0;
+    if (Number.isFinite(oat)) {
+        const isaAtAlt = 15 - 1.98 * (alt / 1000);
+        tempPenaltyFt = Math.max(0, 4 * (alt / 1000) * (isaAtAlt - oat));
+    }
+    return {
+        trueFt: Math.round(alt - qnhPenaltyFt - tempPenaltyFt),
+        qnhPenaltyFt: Math.round(qnhPenaltyFt),
+        tempPenaltyFt: Math.round(tempPenaltyFt),
+        source: qnhPenaltyFt || tempPenaltyFt ? source : null,
+    };
+}
+
+/** QNH/OAT du DÉPART pour la correction d'altitude vraie : le METAR du
+ *  terrain AFFICHÉ (state.lastParsed) quand c'est le départ du plan — le
+ *  flux habituel (on briefe le départ, puis on calcule). Sinon null :
+ *  pas de correction plutôt qu'une correction au mauvais terrain. */
+function _depQnhOat(fromIcao) {
+    try {
+        const lp = state?.lastParsed;
+        if (!lp?.raw) return null;
+        const shown = String(lp.code || '').toUpperCase();
+        const req = String(state?.requestedIcao || '').toUpperCase();
+        if (shown !== String(fromIcao).toUpperCase() && req !== String(fromIcao).toUpperCase()) return null;
+        if (lp.isMetar === false) return null;   // TAF affiché : pas une observation
+        const wx = parseMetarQnhOat(lp.raw) || {};
+        return (wx.qnh != null || wx.oat != null) ? wx : null;
+    } catch { return null; }
 }
 
 /** Marge de franchissement d'obstacles RÉGLEMENTAIRE : 1000 ft le jour
@@ -557,8 +609,13 @@ export async function computeFlightPlan(fromIcao, toIcao, params) {
     const routeObstacles = await _routeObstacles(elevReal);
     // Marge réglementaire : 1000 ft jour / 1500 ft NUIT (FRA.5005 c) 5)).
     const clearanceRegFt = clearanceMinFt(params.isNight);
+    // M4 (audit 23/10) : la marge se calcule sur l'altitude VRAIE (calage +
+    // thermique, sens pénalisant seul) dès que le METAR du départ est connu.
+    const depWx = _depQnhOat(fromIcao);
+    const trueCruise = trueCruiseAltitude(params.cruiseAltFt, depWx?.qnh, depWx?.oat,
+        depWx ? `METAR ${fromIcao}` : null);
     const clearance = elevReal
-        ? evaluateClearance(elevProfile, params.cruiseAltFt, clearanceRegFt, routeObstacles)
+        ? evaluateClearance(elevProfile, trueCruise.trueFt, clearanceRegFt, routeObstacles)
         : null;
     const routeAirspaces = await loadRouteAirspaces(elevProfile, params.cruiseAltFt);
 
@@ -583,6 +640,7 @@ export async function computeFlightPlan(fromIcao, toIcao, params) {
         obstacles: routeObstacles,
         clearance,
         clearanceRegFt,
+        trueCruise,
         routeAirspaces,
     };
 }
@@ -714,7 +772,12 @@ export async function computeMultiLegFlightPlan(route, params) {
     const routeObstacles = await _routeObstacles(elevReal);
     // Marge réglementaire : 1000 ft jour / 1500 ft NUIT (FRA.5005 c) 5)).
     const clearanceRegFt = clearanceMinFt(params.isNight);
-    const clearance = elevReal ? evaluateClearance(elevProfile, params.cruiseAltFt, clearanceRegFt, routeObstacles) : null;
+    // M4 (audit 23/10) : marge sur l'altitude VRAIE (cf. computeFlightPlan) —
+    // QNH/OAT du DÉPART de la route (premier waypoint).
+    const depWx = _depQnhOat(waypoints[0]?.icao);
+    const trueCruise = trueCruiseAltitude(params.cruiseAltFt, depWx?.qnh, depWx?.oat,
+        depWx ? `METAR ${waypoints[0]?.icao}` : null);
+    const clearance = elevReal ? evaluateClearance(elevProfile, trueCruise.trueFt, clearanceRegFt, routeObstacles) : null;
     const routeAirspaces = await loadRouteAirspaces(elevProfile, params.cruiseAltFt);
 
     const totalReserveL = (reserveMin / 60) * params.fuelBurnLph;
@@ -764,6 +827,7 @@ export async function computeMultiLegFlightPlan(route, params) {
         obstacles: routeObstacles,
         clearance,
         clearanceRegFt,
+        trueCruise,
         routeAirspaces,
         isMultiLeg: true,
     };
