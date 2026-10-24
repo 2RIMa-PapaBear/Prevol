@@ -1,4 +1,5 @@
 import { state, I18N, fetchAvecRelais, memoGet, memoSet, surfaceLabel, escapeHtml } from './core.js';
+import { metarVisiCeilingHund } from './vfr-minima.js';
 import { getAirportByICAO, getAirportsInBbox, enrichAirport, forgetAirport } from './ui-module.js';
 import { parseWaypointsField, formatWaypointsField, registerFreeWpResolver, _wpDisplayName } from './flight-planner-ui.js';
 import { parseVisiToMeters, parseWindGroupToKt, getCeiling, getFlightCategory, parseMetarQnhOat } from './core.js';
@@ -1438,20 +1439,12 @@ let _neighborRetryDone = false;
 // module js/pireps.js retiré avec ses marqueurs et son fetch.
 
 function _categoryFromMetar(raw) {
-    // Fiche n°15 (audit 27/09) : ancre vent aux 3 unités OACI (KT/MPS/KMH).
-    const visiMatch = raw.match(/(?:KT|MPS|KMH)(?:\s+\d{3}V\d{3})?\s+(\d{4})\b/);
-    // Visi absente du groupe = null (pas de 10 km implicite — ré-audit 26/09).
-    const visiM = visiMatch ? (parseInt(visiMatch[1], 10) === 9999 ? 10000 : parseInt(visiMatch[1], 10)) : null;
-
-    let ceilHund = 999;
-    const cloudMatches = [...raw.matchAll(/\b(BKN|OVC)(\d{3})/g)];
-    cloudMatches.forEach(m => {
-        const alt = parseInt(m[2], 10);
-        if (alt < ceilHund) ceilHund = alt;
-    });
-    const vvMatch = raw.match(/\bVV(\d{3})\b/);
-    if (vvMatch) ceilHund = parseInt(vvMatch[1], 10);
-    if (/CAVOK|NSC|SKC|NCD/.test(raw)) ceilHund = 999;
+    // M2 (audit 23/10) : extraction canonique partagée (vfr-minima) — les
+    // regex locales perdaient la visi française à suffixe ND/NDZ (pastille
+    // VMC à 800 m sur « 0800ND ») et lisaient VV/// « illimité ».
+    const vc = metarVisiCeilingHund(raw);
+    const visiM = vc ? vc.visiM : null;
+    const ceilHund = vc ? vc.ceilHund : 999;
 
     // Pins = TENDANCE comparative (fiche n°3, audit 27/09) : table SERA.5005
     // en pire-cas contrôlé SANS contexte par terrain (boucle synchrone) —
@@ -1478,12 +1471,15 @@ function _decodeMetarForPopup(raw) {
         d.wind = `${dir} ${wg.speed} kt` + (wg.gust != null ? ` (G ${wg.gust})` : '');
     }
 
+    // M2 (audit 23/10) : visi par l'extracteur canonique — la regex locale
+    // exigeait un groupe vent devant et perdait la visi française à suffixe
+    // ND/NDZ (« 0800ND » → popup muet).
     if (/\bCAVOK\b/.test(raw)) d.visi = 'CAVOK';
     else {
-        const vm = raw.match(/(?:KT|MPS|KMH)(?:\s+\d{3}V\d{3})?\s+(\d{4})\b/);
-        if (vm) {
-            const m = parseInt(vm[1], 10);
-            d.visi = m >= 9999 ? '10 km+' : (m >= 1000 ? (m / 1000).toFixed(m % 1000 ? 1 : 0) + ' km' : m + ' m');
+        const vc = metarVisiCeilingHund(raw);
+        const m = vc?.visiM;
+        if (m != null) {
+            d.visi = m >= 10000 ? '10 km+' : (m >= 1000 ? (m / 1000).toFixed(m % 1000 ? 1 : 0) + ' km' : m + ' m');
         }
     }
 

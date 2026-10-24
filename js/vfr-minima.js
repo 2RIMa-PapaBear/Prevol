@@ -53,6 +53,44 @@ export function evaluateVfrMinima({ controlled, visiM, ceilingFt, isNight = fals
 }
 
 /**
+ * Extraction canonique (visi, plafond) d'un METAR brut POUR LES PASTILLES
+ * et le couloir (M2, audit 23/10). Unifie les 4 décodeurs dérivés dont les
+ * regex locales perdaient la visi française à suffixe ND/NDZ (« 0800ND »
+ * → null → pastille VMC à 800 m !) et lisaient « VV/// » ciel obscurci
+ * comme illimité. Mêmes parseurs canoniques que metarVisiCeiling.
+ * @param {string} raw METAR brut.
+ * @returns {{visiM:number|null, ceilHund:number}|null} ceilHund en
+ *   CENTAINES de ft (999 = illimité) ; visiM null = absente (ne juge pas).
+ */
+export function metarVisiCeilingHund(raw) {
+    if (!raw) return null;
+    const cleaned = String(raw).replace(/=+\s*$/, '');
+    const tokens = cleaned.split(/\s+/);
+    let visiM = null;
+    const clouds = [];
+    let cavok = false;
+    for (const t of tokens) {
+        if (t === 'CAVOK') { visiM = 10000; cavok = true; continue; }
+        if (visiM == null && /^\d{4}(NDZ|ND)?$/.test(t)) {
+            const v = parseInt(t.slice(0, 4), 10);
+            visiM = v >= 9999 ? 10000 : v;
+            continue;
+        }
+        // Genre français toléré (BKN043SC) et VV/// (ciel obscurci → 0 ft).
+        if (/^(FEW|SCT|BKN|OVC|VV)(\d{3}|\/\/\/)/.test(t)) clouds.push(t);
+    }
+    if (visiM == null) {
+        // Visi impériale (US/Canada) — parseur canonique de core.
+        const sm = cleaned.match(/(?:^|\s)([PM]?\d+(?:\s\d+\/\d+)?(?:\/\d+)?)SM(?=\s|$)/);
+        if (sm) visiM = parseVisiToMeters(sm[0].trim());
+    }
+    // CAVOK : aucun nuage < 1500 m/5000 ft → plafond illimité ; NSC/NCD/SKC
+    // (aucun nuage significatif) → 999 par défaut quand pas de nuage décodé.
+    const ceilHund = clouds.length ? getCeiling(clouds.join(' ')) : 999;
+    return { visiM, ceilHund };
+}
+
+/**
  * Visibilité (m) et plafond (ft) extraits d'un METAR BRUT.
  * Tolérances format français : la visi porte souvent un suffixe (9999NDZ,
  * 3500ND — « pas de diminution »), les groupes nuages un genre (BKN043SC),

@@ -34,6 +34,7 @@
  * ================================================================ */
 
 import { state, fetchAvecRelais } from './core.js';
+import { metarVisiCeilingHund } from './vfr-minima.js';
 
 const LS_KEY = 'watchdog-settings';
 const DEFAULT_INTERVAL_MIN = 15;
@@ -179,25 +180,15 @@ let _retryScheduled = false;
  * @returns {'GO'|'CAUTION'|'NO-GO'}
  */
 function _evaluateState(raw) {
-    // Visi : groupe de 4 chiffres EXACT (suffixe ND/NDZ français toléré),
-    // sans exiger de groupe vent devant (audit 26/09) ; ILLISIBLE → null
-    // (exclu du verdict) au lieu d'un optimiste « 10 km » par défaut.
-    const visiMatch = raw.match(/(?:^|\s)(\d{4})(?:NDZ|ND)?(?=\s|$)/);
-    const visiM = visiMatch ? (parseInt(visiMatch[1], 10) >= 9999 ? 10000 : parseInt(visiMatch[1], 10)) : null;
+    // M2 (audit 23/10) : extraction canonique partagée (vfr-minima) — la
+    // copie locale tolérait ND/NDZ mais lisait VV/// « illimité » (plafond
+    // réel 0 ft). Visi absente → null : seul le plafond juge, jamais de
+    // faux GO sur une donnée absente — ni de faux NO-GO injustifié.
+    const vc = metarVisiCeilingHund(raw);
+    const visiM = vc ? vc.visiM : null;
+    const ceilHund = vc ? vc.ceilHund : 999;
 
-    // Plafond.
-    let ceilHund = 999;
-    const cloudMatches = [...raw.matchAll(/\b(BKN|OVC)(\d{3})/g)];
-    cloudMatches.forEach(m => {
-        const alt = parseInt(m[2], 10);
-        if (alt < ceilHund) ceilHund = alt;
-    });
-    const vvMatch = raw.match(/\bVV(\d{3})\b/);
-    if (vvMatch) ceilHund = parseInt(vvMatch[1], 10);
-    if (/CAVOK|NSC|SKC|NCD/.test(raw)) ceilHund = 999;
-
-    // Catégorie (visi illisible → seul le plafond juge, jamais de faux GO
-    // sur une donnée absente — ni de faux NO-GO injustifié).
+    // Catégorie.
     if (ceilHund < 5 || (visiM != null && visiM < 1600)) return 'NO-GO';
     if (ceilHund < 10 || (visiM != null && visiM < 4800)) return 'NO-GO';
     if (ceilHund <= 30 || (visiM != null && visiM <= 8000)) return 'CAUTION';
