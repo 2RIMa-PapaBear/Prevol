@@ -48,10 +48,16 @@ const NO_CACHE_HOSTS = [
 ];
 
 // Tuiles cartographiques : rebuildables → cache dédié BORNÉ, SWR.
+// m15 (audit 23/10) : geopf.fr (fond IGN, fond PAR DÉFAUT de la carte et du
+// PDF) et arcgisonline.com manquaient — elles tombaient dans networkFirst
+// (cache shell mt-shell, SANS borne ni purge : croissance non maîtrisée
+// pouvant faire évicter le shell hors ligne par le navigateur).
 const TILE_HOSTS = [
     'tile.openstreetmap.org',
     'opentopomap.org',
     's3.amazonaws.com',           // terrarium (terrain 3D)
+    'geopf.fr',
+    'arcgisonline.com',
 ];
 
 // Ressources stables préchargées à l'installation. On se limite aux

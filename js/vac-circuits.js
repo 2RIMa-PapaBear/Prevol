@@ -31,7 +31,7 @@
  * beyond/offset viennent de la VAC quand ils ont pu être mesurés.
  * ================================================================ */
 
-import { state } from './core.js';
+import { state, escapeHtml } from './core.js';
 import { bigDataUrl } from './data-base.js';
 import { getSiaRunways } from './sia-data.js';
 import { fetchVac } from './vac-viewer.js';
@@ -448,9 +448,9 @@ export function mountCircuitVacButton(row, ctx) {
         });
     }
 
-    function escapeHtmlS(s) {
-        return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-    }
+    // m17 (audit 23/10) : plus de copie locale — délègue à core.escapeHtml
+    // (principe m3 : un seul échappement, pas de divergence future).
+    function escapeHtmlS(s) { return escapeHtml(s); }
 
     async function _draw(icao) {
         const map = ctx.getMap?.();

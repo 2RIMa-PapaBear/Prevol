@@ -449,11 +449,15 @@ export async function importPlanFile(file) {
         return restorePlan(p, p);
     }
     if (ext === 'gpx') {
+        // m16 (audit 23/10) : un GPX TRONQUÉ (transfert interrompu…) était
+        // importé PARTIELLEMENT en silence — étapes perdues sans signal.
+        if (!/<\/gpx\s*>/i.test(text)) throw new Error('GPX incomplet (balise </gpx> manquante) — fichier tronqué ?');
         const pts = parseGpx(text);
         if (pts.length < 2) throw new Error('GPX sans rtept/wpt exploitable');
         return restorePlan(pts);
     }
     if (ext === 'kml' || ext === 'xml') {
+        if (!/<\/kml\s*>/i.test(text)) throw new Error('KML incomplet (balise </kml> manquante) — fichier tronqué ?');
         const pts = parseKml(text);
         if (pts.length < 2) throw new Error('KML sans Placemark Point exploitable');
         return restorePlan(pts);
