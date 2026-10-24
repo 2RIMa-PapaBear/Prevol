@@ -345,7 +345,10 @@ describe('base avions — Diamond DA20-A1 Katana (fiche complète POH)', () => {
         assert.equal(a1.unusableFuelL, 2);      // §2.14 : 76 L dont 74 utilisables
         const st = n => a1.wb.stations.find(s => s.name === n);
         assert.equal(st('Bagages').maxKg, 20);  // §2.7 avec filet
-        assert.equal(st('Carburant').maxKg, 74, 'capacité = 74 L utilisables (§2.14)');
+        // m13 (audit 23/10) : le poste porte la capacité TOTALE 76 L —
+        // l'utilisable (74) vient de usableFuelOf (capacité − inutilisable),
+        // convention des 3 autres fiches POH (110−10, 110−1, 119−6).
+        assert.equal(st('Carburant').maxKg, 76, 'capacité TOTALE 76 L (§2.14), utilisable = 76 − 2');
         assert.equal(acdb.VR_KT.DA20, 53, 'POH §5.3.5 : décollage à 53 KIAS');
     });
 

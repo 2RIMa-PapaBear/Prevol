@@ -247,7 +247,11 @@ export const AIRCRAFT_DB = [
                 { name: 'Pilote', armMm: 143, maxKg: null, fuel: false },
                 { name: 'Passager', armMm: 143, maxKg: null, fuel: false },
                 { name: 'Bagages', armMm: 824, maxKg: 20, fuel: false },
-                { name: 'Carburant', armMm: 824, maxKg: 74, fuel: true },
+                // m13 (audit 23/10) : capacité TOTALE 76 L (le 74 était
+                // l'UTILISABLE POH) — usableFuelOf (capacité − inutilisable 2)
+                // redonne l'emport max réel de 74 L, convention des 3 autres
+                // fiches (110−10, 110−1, 119−6).
+                { name: 'Carburant', armMm: 824, maxKg: 76, fuel: true },
             ],
         },
     },
@@ -371,7 +375,9 @@ export const AIRCRAFT_DB = [
             mtowKg: 600, refMassKg: null,
             fuelDensity: 0.72,
             envelope: [
-                [405, 2704], [405, 2704], [542.5, 2704], [600, 2748],
+                // m12 (audit 23/10) : sommet [405,2704] DUPPLIQUÉ supprimé —
+                // il déclenchait un faux « polygone auto-croisé » à l'ouverture.
+                [405, 2704], [542.5, 2704], [600, 2748],
                 [600, 2824], [465.3, 2824], [445, 2810], [405, 2713],
             ],
             stations: [

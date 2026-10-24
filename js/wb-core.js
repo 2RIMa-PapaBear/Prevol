@@ -86,9 +86,15 @@ export function pointInEnvelope(envelope, mass, arm) {
  */
 export function pointInEnvelopeTolerant(envelope, mass, arm) {
     if (pointInEnvelope(envelope, mass, arm)) return true;
+    // m11 (audit 23/10) : sondes COMBINÉES (masse±0,5 kg, bras±1 mm) — à la
+    // masse MAX exacte le ray-casting ne croise aucune arête et les sondes
+    // simples laissaient le coin « masse max + limite arrière exacte »
+    // dehors (fausse alerte sur un chargement légal ; WT9 600 kg atteignable).
     const DM = 0.5, DA = 1;
-    return pointInEnvelope(envelope, mass - DM, arm) || pointInEnvelope(envelope, mass + DM, arm)
-        || pointInEnvelope(envelope, mass, arm - DA) || pointInEnvelope(envelope, mass, arm + DA);
+    for (const dm of [-DM, DM]) for (const da of [-DA, DA]) {
+        if (pointInEnvelope(envelope, mass + dm, arm + da)) return true;
+    }
+    return false;
 }
 
 /**
