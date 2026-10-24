@@ -24,15 +24,12 @@
  *
  * QR CODE
  * -------
- * Généré en canvas pur, sans dépendance. Implémentation minimale d'un
- * encodeur QR (niveau L, version automatique). Pour rester léger, on
- * utilise une approche simple adaptée aux URLs courtes (< 100 cars).
- *
- * NB : un vrai encodeur QR complet est complexe ; pour ne pas alourdir
- * l'app, on propose le lien copiable + un QR via une API publique de
- * génération (api.qrserver.com) qui ne nécessite pas de clé et qui
- * fonctionne en <img> simple. Le QR est chargé comme image, pas de
- * logique de dessin.
+ * M6 (audit 23/10, S9 enfin tenu) : encodeur LOCAL vendor/qrcode.min.js
+ * (qrcode-generator 1.4.4 de Kazuhiko Arase, MIT) — plus AUCUN envoi du
+ * plan de vol à un service tiers (l'URL de partage encode désormais le
+ * plan complet), plus aucune dépendance réseau : le QR est un data-URL
+ * GIF généré hors ligne. Repli si la lib manque : pas d'image, le lien
+ * copiable reste.
  * ================================================================ */
 
 import { state, escapeHtml } from './core.js';
@@ -102,14 +99,26 @@ export function hasPermalink() {
 }
 
 /**
- * Construit l'URL d'un QR code pour une URL donnée.
- * Utilise api.qrserver.com (gratuit, sans clé, renvoie une image).
+ * Construit le data-URL (GIF) d'un QR code pour une URL donnée — ENCODEUR
+ * LOCAL (vendor/qrcode.min.js, M6 audit 23/10) : rien ne quitte l'appareil,
+ * fonctionne hors ligne, et le plan de vol encodé dans le permalien n'est
+ * plus envoyé à un service tiers.
  * @param {string} url URL à encoder.
- * @param {number} [size=200] Taille en pixels.
- * @returns {string} URL de l'image QR.
+ * @param {number} [size=200] Taille cible en pixels (arrondie au module).
+ * @returns {string|null} data-URL de l'image, ou null si la lib manque.
  */
-export function buildQrImageUrl(url, size = 200) {
-    return `https://api.qrserver.com/v1/create-qr-code/?size=${size}x${size}&data=${encodeURIComponent(url)}`;
+export function buildQrDataUrl(url, size = 200) {
+    try {
+        if (typeof qrcode === 'undefined') return null;
+        const qr = qrcode(0, 'M');           // type auto, correction d'erreur M
+        qr.addData(String(url));
+        qr.make();
+        const n = qr.getModuleCount();
+        const cell = Math.max(2, Math.floor(size / (n + 8)));   // +marge 4 modules
+        return qr.createDataURL(cell, 4);
+    } catch {
+        return null;
+    }
 }
 
 /**
@@ -147,7 +156,7 @@ export async function copyToClipboard(text) {
 export function openShareModal() {
     const isFr = state.lang === 'fr';
     const url = buildPermalink();
-    const qrUrl = buildQrImageUrl(url, 220);
+    const qrUrl = buildQrDataUrl(url, 220);   // M6 : data-URL local, plus de tiers
 
     // Ferme un éventuel modal existant.
     closeShareModal();
@@ -175,9 +184,10 @@ export function openShareModal() {
                 </div>
                 <div class="share-qr-section">
                     <div class="share-qr-label">${isFr ? 'Scannez pour ouvrir sur mobile' : 'Scan to open on mobile'}</div>
-                    <img src="${escapeAttr(qrUrl)}" alt="QR code" class="share-qr-img"
-                         onerror="this.style.display='none'; this.nextElementSibling.style.display='block';">
-                    <div class="share-qr-fallback" style="display:none;">
+                    ${qrUrl ? `<img src="${escapeAttr(qrUrl)}" alt="QR code" class="share-qr-img"
+                         onerror="this.style.display='none'; this.nextElementSibling.style.display='block';">`
+                        : `<img src="" alt="" style="display:none;">`}
+                    <div class="share-qr-fallback" style="${qrUrl ? 'display:none;' : ''}">
                         ${isFr ? 'QR code indisponible (hors ligne).' : 'QR code unavailable (offline).'}
                     </div>
                 </div>
