@@ -1139,11 +1139,18 @@ if (typeof document !== 'undefined') {
     // « × » d'une étiquette de repère libre : suppression du repère ET de son
     // étape du plan — même chaîne que l'ancien bouton « Supprimer » du popup.
     // Délégation document : les tooltips sont recréés à chaque renommage.
+    // m22 (audit 23/10) : action destructive → CONFIRMATION (même règle que
+    // la flotte) — un « × » mal visé ne vide plus une étape du plan.
     document.addEventListener('click', (e) => {
         const btn = e.target?.closest?.('.wp-del-x[data-code]');
         if (!btn) return;
         e.stopPropagation();
-        _deleteFreeWaypoint(btn.dataset.code);
+        const code = btn.dataset.code;
+        const isFr = state.lang === 'fr';
+        if (!confirm(isFr
+            ? `Supprimer le repère ${code} et son étape du plan ?`
+            : `Delete waypoint ${code} and its plan leg?`)) return;
+        _deleteFreeWaypoint(code);
     });
 
     // « Renommer » depuis le popup d'un repère libre EN ROUTE (son marqueur

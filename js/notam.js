@@ -355,6 +355,13 @@ let _panel = null, _body = null;
 
 function _notamHtml(n) {
     const body = notamBody(n).replace(/</g, '&lt;');
+    // m20 (audit 23/10) : la traduction FR SOFIA est prioritaire mais peut
+    // diverger de l'original (mesuré : 4 fréquences différentes sur le
+    // NOTAM A 6551/26) — l'original EN repliable permet le recoupement.
+    const fr = n.multiLanguage && n.multiLanguage.itemE;
+    const orig = (fr && n.itemE && n.itemE.trim() && n.itemE.trim() !== fr.trim())
+        ? `<details style="margin-top:2px;"><summary style="cursor:pointer;color:#94A3B8;font-size:10px;">${isFr() ? 'Original (EN)' : 'Original (EN)'}</summary><div style="white-space:pre-wrap;font-size:11px;color:#94A3B8;">${n.itemE.replace(/</g, '&lt;')}</div></details>`
+        : '';
     const loc = n.itemA && n.itemA !== n.sectionCode ? `<span style="color:#7DD3FC;font-size:10px;">${escapeHtml(n.itemA)}</span>` : '';
     return `<li style="margin:0 0 10px 0;">
         <div style="display:flex;gap:8px;align-items:baseline;flex-wrap:wrap;">
@@ -362,7 +369,7 @@ function _notamHtml(n) {
             <b style="font-family:'DM Mono',monospace;font-size:12px;">${escapeHtml(notamTitle(n))}</b>${loc}
             <span style="color:#94A3B8;font-size:11px;">${escapeHtml(notamPeriod(n))}</span>
         </div>
-        <div style="white-space:pre-wrap;font-size:12px;margin-top:2px;">${body}</div>
+        <div style="white-space:pre-wrap;font-size:12px;margin-top:2px;">${body}</div>${orig}
     </li>`;
 }
 

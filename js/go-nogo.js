@@ -14,6 +14,7 @@ import { evaluateIcingRisk, fetchFreezingLevel } from './freezing-level.js';
 import { evaluateTakeoffPerformance } from './takeoff-performance.js';
 import { getLastMetarObsMs, metarAgeMin, ageLevel, fmtAge } from './data-age.js';
 import { getActiveAircraft } from './aircraft-fleet.js';
+import { isLightTheme } from './night-mode.js';
 
 /* Catégorie VMC/IMC (fiche n°3, audit 27/09) : la table FAA
  * VFR/MVFR/IFR/LIFR a été retirée — la règle européenne (SERA.5005)
@@ -275,10 +276,14 @@ export function evaluateGoNoGo() {
         }
     }
 
+    // m21 (audit 23/10) : WCAG AA — sur thème CLAIR, les couleurs vives du
+    // thème sombre tombaient sous 3:1 (GO 1,9:1, ambre 2,15:1). Variantes
+    // foncées de la même famille (toutes ≥ 4,5:1 sur blanc).
+    const _light = isLightTheme();
     const colors = {
-        'GO': '#4ADE80',
-        'CAUTION': '#F59E0B',
-        'NO-GO': '#EF4444',
+        'GO': _light ? '#15803D' : '#4ADE80',
+        'CAUTION': _light ? '#B45309' : '#F59E0B',
+        'NO-GO': _light ? '#B91C1C' : '#EF4444',
     };
 
     return { verdict, reasons, color: colors[verdict] || '#94A3B8', cat: catObj.cat };
