@@ -1,10 +1,3 @@
-// MAQUETTE SIV v3 — d'après la proposition de l'utilisateur (capture du
-// 26/08 + arbitrage du jour) : rectangles d'altitude nichés sur le profil,
-// façon EFB. À L'ÉCRAN : rectangles sans texte, infobulle au survol
-// (nom, ALT MIN/ALT MAX, fréquence). DANS LE LOG PDF : mêmes rectangles
-// avec étiquettes compactes imprimées (nom + fréquence + plafond par
-// secteur) puisqu'il n'y a pas de survol sur le papier.
-// Données réelles LFPB - LFRM (corridor openAIP du 26/08/2026).
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
@@ -17,8 +10,6 @@ const _m = { exports: {} };
 new Function('module', 'exports', 'require',
     fs.readFileSync(path.join(root, 'vendor', 'jspdf.umd.min.js'), 'utf8'))(_m, _m.exports, require);
 const { jsPDF } = _m.exports;
-
-// Thème papier (log PDF) / thème écran (app).
 const PAPER = {
     ink: [26, 32, 44], muted: [110, 120, 135], grid: [200, 208, 218], plotBg: [246, 248, 251],
     siv: [13, 110, 180], sivFill: [226, 242, 252], sivInk: [10, 80, 140],
@@ -31,12 +22,6 @@ const SCREEN = {
 };
 
 const TOTAL_NM = 107.7, CRUISE_FT = 2500;
-
-// Groupes de zones traversées (tronçons en NM, plafonds en ft). Les 3
-// secteurs SEINE (même organisme, même fréquence) sont fusionnés : un seul
-// rectangle, séparateurs internes pointillés, plafond par secteur.
-// labelPos (version PDF) : topleft = zone englobante ; center = imbriquée
-// large ; rotate = bande étroite, texte vertical.
 const GROUPS = [
     { name: 'PARIS SUD INFO',   freq: '126.100', a: 0,  b: 30,  labelPos: 'topleft', segs: [{ a: 0,  b: 30,  up: 19500 }] },
     { name: 'LE BOURGET INFO',  freq: '123.835', a: 16, b: 21,  labelPos: 'rotate',  segs: [{ a: 16, b: 21,  up: 4500 }] },
@@ -45,16 +30,13 @@ const GROUPS = [
     { name: 'SEINE INFO',       freq: '127.815', a: 40, b: 96,  labelPos: 'center',  segs: [{ a: 40, b: 59, up: 6500 }, { a: 60, b: 84, up: 8500 }, { a: 85, b: 96, up: 11500 }] },
     { name: 'NANTES INFO',      freq: '130.275', a: 96, b: 108, labelPos: 'center',  segs: [{ a: 96, b: 108, up: 11500 }] },
 ];
-const HOVER_GROUP = 4;   // SEINE : infobulle simulée sur la page écran
+const HOVER_GROUP = 4;
 
 const fmtAlt = (ft) => ft >= 4000 && ft % 500 === 0 ? `FL${String(ft / 100).padStart(3, '0')}` : `${ft} ft`;
 const terrainAt = (nm) =>
     150 + 1650 * Math.exp(-(((nm - 20) / 26) ** 2))
         + 900 * Math.exp(-(((nm - 70) / 18) ** 2))
         + 700 * Math.exp(-(((nm - 100) / 14) ** 2));
-
-// ---- Auto-QA : constructeur enregistrant chaque doc.text() (pattern
-// qa-navlog-geometry.mjs) pour détecter les chevauchements en fin de run.
 const TEXTS = [];
 function RecordingCtor(opts) {
     const doc = new jsPDF(opts);
@@ -67,7 +49,6 @@ function RecordingCtor(opts) {
         if (opt?.align === 'right') bx = x - w;
         else if (opt?.align === 'center') bx = x - w / 2;
         if (opt?.angle) {
-            // angle 90 : le texte progresse vers le HAUT depuis l'ancre.
             TEXTS.push({ s, page: doc.internal.getCurrentPageInfo().pageNumber, x: x - size * 0.36, w: size * 0.72, top: y - w, bot: y });
         } else {
             TEXTS.push({ s, page: doc.internal.getCurrentPageInfo().pageNumber, x: bx, w, top: y - size * 0.72, bot: y + size * 0.20 });
@@ -79,9 +60,6 @@ function RecordingCtor(opts) {
 
 const doc = RecordingCtor({ unit: 'pt', format: 'a4' });
 const L = 16, R = 403;
-
-/** Le profil + rectangles d'altitude nichés. mode: 'screen' (pas de texte,
- *  infobulle simulée sur HOVER_GROUP) | 'print' (étiquettes compactes). */
 function profile(yTop, yMax, T, mode) {
     const xL = L + 42, xR = R - 6, CH = 150, yT = yTop, yB = yT + CH;
     const plotW = xR - xL;
@@ -90,16 +68,12 @@ function profile(yTop, yMax, T, mode) {
     const ink = (c) => doc.setTextColor(...c);
 
     doc.setFillColor(...T.plotBg); doc.rect(xL, yT, plotW, CH, 'F');
-
-    // Grille + axe Y.
     doc.setFont('courier', 'normal'); doc.setFontSize(6.5);
     for (let i = 0; i <= 4; i++) {
         const gy = yT + (1 - i / 4) * CH;
         doc.setDrawColor(...T.grid); doc.setLineWidth(0.4); doc.line(xL, gy, xR, gy);
         ink(T.muted); doc.text(`${Math.round(yMax * i / 4)} ft`, xL - 4, gy + 2.2, { align: 'right' });
     }
-
-    // ---- 1. Rectangles d'altitude (rects seuls) ----
     for (const g of GROUPS) {
         const maxUp = Math.max(...g.segs.map(s => s.up));
         const clamped = maxUp > yMax;
@@ -109,7 +83,7 @@ function profile(yTop, yMax, T, mode) {
         doc.setFillColor(...T.sivFill);
         doc.setDrawColor(...T.siv); doc.setLineWidth(0.8);
         doc.rect(x0 + 0.5, yTopBand, x1 - x0 - 1, yBotBand - yTopBand, 'FD');
-        if (clamped) {   // plafond hors échelle : bord haut en pointillés
+        if (clamped) {
             doc.setLineDashPattern([2.5, 2], 0); doc.setLineWidth(1);
             doc.line(x0 + 0.5, yT + 0.7, x1 - 0.5, yT + 0.7);
             doc.setLineDashPattern([], 0);
@@ -122,8 +96,6 @@ function profile(yTop, yMax, T, mode) {
         doc.setLineDashPattern([], 0);
         g._yTopBand = yTopBand; g._yBotBand = yBotBand; g._clamped = clamped;
     }
-
-    // ---- 2. Terrain + croisière ----
     const pts = [];
     for (let nm = 0; nm <= TOTAL_NM; nm += 1.5) pts.push([nm, terrainAt(nm)]);
     const segs = [[0, yOf(pts[0][1]) - yB]];
@@ -145,15 +117,10 @@ function profile(yTop, yMax, T, mode) {
     const lab = `${CRUISE_FT} ft`;
     doc.rect(xL + 3, yCr - 4, doc.getTextWidth(lab) + 6, 8, 'F');
     doc.text(lab, xL + 6, yCr + 1.5);
-
-    // ---- 3. Étiquettes ----
     if (mode === 'print') {
         for (const g of GROUPS) {
             const { _yTopBand: yTopBand, _yBotBand: yBotBand, _clamped: clamped } = g;
             const x0 = xOf(g.a), x1 = xOf(g.b);
-
-            // Plafond par secteur : zone englobante à gauche (évite les
-            // collisions avec les plafonds des zones imbriquées).
             doc.setFont('helvetica', 'bold'); doc.setFontSize(5.5); ink(T.sivInk);
             if (g.labelPos === 'topleft') {
                 const s = g.segs[0];
@@ -167,10 +134,8 @@ function profile(yTop, yMax, T, mode) {
                     doc.text((capped ? '> ' : '') + fmtAlt(s.up), cx, ly, { align: 'center' });
                 }
             }
-            // Nom + fréquence.
             doc.setFont('helvetica', 'bold'); ink(T.sivInk);
             if (g.labelPos === 'topleft') {
-                // 2 lignes (nom / fréquence) pour rester avant les bandes étroites.
                 doc.setFontSize(6);
                 const ny = clamped ? yT + 24 : yTopBand + 17;
                 doc.text(g.name, x0 + 3, ny);
@@ -178,14 +143,13 @@ function profile(yTop, yMax, T, mode) {
             } else if (g.labelPos === 'center') {
                 doc.setFontSize(6.5);
                 let ny = (yTopBand + yBotBand) / 2 + 2;
-                if (Math.abs(ny - yCr) < 8) ny += 10;              // sous la croisière
-                for (const s of g.segs) {                          // sous un plafond de secteur
+                if (Math.abs(ny - yCr) < 8) ny += 10;
+                for (const s of g.segs) {
                     const cy = s.up > yMax ? yT + 6.5 : yOf(s.up) + 6;
                     if (Math.abs(ny - cy) < 8) ny = cy + 10;
                 }
                 doc.text(`${g.name} ${g.freq}`, (x0 + x1) / 2, ny, { align: 'center' });
-            } else { // rotate : bande étroite, texte vertical lu de bas en haut ;
-                     // si le nom+fréquence ne tient pas, 2 colonnes (nom | fréquence)
+            } else {
                 doc.setFontSize(5.5);
                 const shortName = g.name.replace(' INFO', '');
                 const label = `${shortName} ${g.freq}`;
@@ -200,18 +164,15 @@ function profile(yTop, yMax, T, mode) {
             }
         }
     } else {
-        // mode screen : rectangles vierges + infobulle simulée au survol.
         const g = GROUPS[HOVER_GROUP];
         const seg = g.segs[0];
-        const hx = (xOf(seg.a) + xOf(seg.b)) / 2;           // pointe au centre du secteur survolé
+        const hx = (xOf(seg.a) + xOf(seg.b)) / 2;
         const hy = yT + 34;
-        // marqueur de survol sur la zone (point + trait pointillé).
         doc.setDrawColor(...T.siv); doc.setLineWidth(0.7); doc.setLineDashPattern([2, 2], 0);
         doc.line(hx, hy, hx, yT + 74);
         doc.setLineDashPattern([], 0);
         doc.setFillColor(...T.siv);
         doc.circle(hx, hy, 1.6, 'F');
-        // carte blanche façon infobulle de l'app.
         const l1 = g.name, l2 = `ALT MIN : SFC   ALT MAX : ${fmtAlt(seg.up)}`, l3 = `${g.freq} MHz`;
         doc.setFont('helvetica', 'bold'); doc.setFontSize(7.5);
         const w1 = doc.getTextWidth(l1);
@@ -229,29 +190,22 @@ function profile(yTop, yMax, T, mode) {
         doc.text(l2, bx + 7, by + 20.5);
         doc.setTextColor(...T.siv); doc.setFont('helvetica', 'bold');
         doc.text(l3, bx + 7, by + 28.5);
-        // menton de la carte vers le point de survol.
         doc.setFillColor(255, 255, 255);
         doc.triangle(Math.min(Math.max(hx - 3, bx + 4), bx + bw - 10), by + bh,
             Math.min(Math.max(hx + 3, bx + 12), bx + bw - 4), by + bh, hx, by + bh + 4.5, 'F');
     }
-
-    // Axe X : extrémités + graduations NM.
     doc.setFont('helvetica', 'bold'); doc.setFontSize(6.5); ink(T.ink);
     doc.text('LFPB', xL, yB + 9);
     doc.text('LFRM', xR, yB + 9, { align: 'right' });
     doc.setFont('courier', 'normal'); ink(T.muted); doc.setFontSize(6);
     for (const nm of [20, 40, 60, 80, 100]) doc.text(String(nm), xOf(nm), yB + 9, { align: 'center' });
 }
-
-/** Paragraphe avec interligne, renvoie le Y suivant. */
 function para(text, y, T, size = 8.5, lead = 10.5) {
     doc.setTextColor(...T.muted); doc.setFont('helvetica', 'normal'); doc.setFontSize(size);
     const lines = doc.splitTextToSize(text, R - L);
     doc.text(lines, L, y);
     return y + lines.length * lead;
 }
-
-// ---------------- Page 1 : à l'écran (survol) ----------------
 doc.setTextColor(...PAPER.ink); doc.setFont('helvetica', 'bold'); doc.setFontSize(14);
 doc.text('SIV sur le profil d\u2019élévation — 1. À l\u2019écran (survol)', L, 24);
 let y = para('Route réelle LFPB - LFRM (openAIP 26/08). Chaque zone traversée = rectangle de son plancher à son '
@@ -265,8 +219,6 @@ doc.setTextColor(...PAPER.muted); doc.setFont('helvetica', 'normal'); doc.setFon
 doc.text('Les plafonds au-dessus de l\u2019échelle sont rabattus en haut du graphe (bord pointillé) ; les 3 secteurs '
     + 'SEINE = un rectangle, séparateurs pointillés, le survol indique le plafond du secteur sous le curseur.',
     L, y + 4 + 150 + 46, { maxWidth: R - L });
-
-// ---------------- Page 2 : dans le log de nav PDF ----------------
 doc.addPage();
 doc.setTextColor(...PAPER.ink); doc.setFont('helvetica', 'bold'); doc.setFontSize(14);
 doc.text('SIV sur le profil d\u2019élévation — 2. Dans le log de nav PDF', L, 24);
@@ -283,8 +235,6 @@ doc.text('Lecture : la croisière 2500 ft traverse LE BOURGET (SFC - 4500 ft), p
 const out = path.join(root, 'Apercu_SIV_maquette.pdf');
 fs.writeFileSync(out, Buffer.from(doc.output('arraybuffer')));
 console.log('OK :', out, '(' + doc.getNumberOfPages() + ' pages)');
-
-// ---- Auto-QA : chevauchements de textes + glyphes non WinAnsi ----
 let bad = 0;
 for (const p of [1, 2]) {
     const items = TEXTS.filter(t => t.page === p && t.s.trim());

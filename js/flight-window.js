@@ -1,39 +1,6 @@
-/* ================================================================
- * FLIGHT WINDOW — Créneau de vol jour VFR & alerte nuit
- * ================================================================
- *
- * CONTEXTE RÉGLEMENTAIRE (France / EASA)
- * ---------------------------------------
- * Le VFR de jour s'exerce entre les crépuscules civils : du début de
- * l'aube civile du matin à la fin du crépuscule civil du soir (soleil
- * entre 0° et 6° sous l'horizon). La NUIT aéronautique, au sens
- * FCL.010 / SERA.2010, couvre le reste — hors de cette fenêtre, le vol
- * VFR de jour n'est pas autorisé (le VFR de nuit est très encadré :
- * terrains habilités, qualification spécifique).
- * (M6, audit 27/09 : l'ancien « lever −30 min / coucher +30 min »
- * déviait du crépuscule civil jusqu'à ~4 min aux équinoxes, dans les
- * DEUX sens — dont des minutes de « fenêtre ouverte » affichées alors
- * que la nuit réglementaire avait commencé.)
- *
- * FONCTIONNALITÉ
- * --------------
- * Ce module affiche une bannière dynamique qui indique au pilote :
- *  - Les heures de lever / coucher civil (UTC) du terrain affiché.
- *  - L'état actuel : FENÊTRE OUVERTE / PAS ENCORE / NUIT AÉRONAUTIQUE.
- *  - Le temps restant avant la tombée de la nuit (compte à rebours).
- *  - Un code couleur : vert (ouvert), ambre (bientôt fermée / pas ouverte),
- *    rouge (nuit — qualification de nuit requise).
- *
- * La bannière se met à jour toutes les minutes en live.
- * ================================================================ */
-
 import { state, I18N, memoGet } from './core.js';
 import { getAirportByICAO } from './ui-module.js';
 import { isLightTheme } from './night-mode.js';
-
-// m21 (audit 23/10) : WCAG AA — sur thème CLAIR, les couleurs d'état du
-// bandeau passaient sous 3:1 (vert 2,54:1, ambre 2,15:1). Variantes foncées
-// de la même famille (5,48 / 5,02 / 6,47:1 sur blanc) ; fond teinté inchangé.
 function _statusColor(base) {
     if (!isLightTheme()) return base;
     return { '#10B981': '#047857', '#F59E0B': '#B45309', '#EF4444': '#B91C1C' }[base] || base;
@@ -41,19 +8,11 @@ function _statusColor(base) {
 
 let _updateInterval = null;
 let _currentIcao = null;
-
-/**
- * Affiche (ou masque) la bannière du créneau de vol jour.
- * À appeler après chaque chargement de météo, avec le code OACI du terrain.
- * @param {string|null} icao Code OACI du terrain affiché (null pour masquer).
- */
 export function showFlightWindow(icao) {
     const container = document.getElementById('flight-window-banner');
     if (!container) return;
 
     _currentIcao = icao;
-
-    // Pas de terrain ou SunCalc indisponible : on masque.
     if (!icao || typeof SunCalc === 'undefined') {
         container.style.display = 'none';
         stopLiveUpdate();
@@ -64,8 +23,6 @@ export function showFlightWindow(icao) {
     const memo = memoGet(icao);
     const lat = memo?.lat ?? apt?.lat ?? null;
     const lon = memo?.lon ?? apt?.lon ?? null;
-
-    // Coordonnées indisponibles : on masque.
     if (lat == null || lon == null) {
         container.style.display = 'none';
         stopLiveUpdate();
@@ -75,34 +32,17 @@ export function showFlightWindow(icao) {
     render(lat, lon);
     startLiveUpdate(lat, lon);
 }
-
-/**
- * Masque la bannière (appelé quand on efface les données).
- */
 export function hideFlightWindow() {
     const container = document.getElementById('flight-window-banner');
     if (container) container.style.display = 'none';
     stopLiveUpdate();
     _currentIcao = null;
 }
-
-/**
- * Calcule l'état de la fenêtre de vol jour pour une position et une date.
- * @param {number} lat
- * @param {number} lon
- * @param {Date} now Date de référence (défaut : maintenant).
- * @returns {Object|null} { sunrise, sunset, aeroStart, aeroEnd, status, minutesLeft }
- */
 export function computeFlightWindow(lat, lon, now = new Date()) {
     if (typeof SunCalc === 'undefined' || lat == null || lon == null) return null;
 
     const times = SunCalc.getTimes(now, lat, lon);
     if (!times.sunrise || !times.sunset || isNaN(times.sunrise.getTime())) return null;
-
-    // Fenêtre de jour = crépuscules civils (M6) : aube civile du matin →
-    // fin du crépuscule civil du soir, soleil à −6° (FCL.010/SERA.2010).
-    // Repli « heures aéronautiques » ±30 min si SunCalc ne fournit pas
-    // dawn/dusk à cette date/latitude (Invalid Date en hautes latitudes).
     const _ok = (d) => d && !isNaN(d.getTime());
     const civil = _ok(times.dawn) && _ok(times.dusk);
     const aeroStart = civil ? times.dawn
@@ -122,18 +62,12 @@ export function computeFlightWindow(lat, lon, now = new Date()) {
         status = 'open';
         minutesLeft = Math.round((aeroEnd - now) / 60000);
     }
-
-    // Alerte "fenêtre se ferme bientôt" : moins de 30 min restantes.
     if (status === 'open' && minutesLeft !== null && minutesLeft <= 30) {
         status = 'closing';
     }
 
     return { sunrise: times.sunrise, sunset: times.sunset, aeroStart, aeroEnd, civil, status, minutesLeft };
 }
-
-/**
- * Génère le HTML de la bannière.
- */
 function render(lat, lon) {
     const container = document.getElementById('flight-window-banner');
     if (!container) return;
@@ -150,37 +84,32 @@ function render(lat, lon) {
         const pad = (n) => String(n).padStart(2, '0');
         return `${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())} Z`;
     };
-
-    // Configuration couleur/label selon le statut.
     const configs = {
         open: {
-            color: '#10B981',       // vert
+            color: '#10B981',
             bg: 'rgba(16, 185, 129, 0.12)',
             icon: 'sun',
             label: isFr ? 'FENÊTRE DE VOL OUVERTE' : 'FLIGHT WINDOW OPEN',
             detail: _formatRemaining(w.minutesLeft, isFr, false),
         },
         closing: {
-            color: '#F59E0B',       // ambre
+            color: '#F59E0B',
             bg: 'rgba(245, 158, 11, 0.12)',
             icon: 'alert-triangle',
             label: isFr ? 'FIN DE JOURNÉE PROCHE' : 'DAYLIGHT ENDING SOON',
             detail: _formatRemaining(w.minutesLeft, isFr, true),
         },
         before: {
-            color: '#F59E0B',       // ambre
+            color: '#F59E0B',
             bg: 'rgba(245, 158, 11, 0.12)',
             icon: 'sunrise',
             label: isFr ? "PAS ENCORE EN HEURES DE JOUR" : 'NOT YET IN DAYLIGHT',
             detail: isFr ? `Ouverture dans ${_mmss(w.minutesLeft)}` : `Opens in ${_mmss(w.minutesLeft)}`,
         },
         night: {
-            color: '#EF4444',       // rouge
+            color: '#EF4444',
             bg: 'rgba(239, 68, 68, 0.12)',
             icon: 'moon',
-            // Libellé court + actionnable : pour voler maintenant il faut la
-            // qualification de nuit (remplace « VFR DE JOUR INTERDIT », sans
-            // objet de nuit — et tient sur une ligne téléphone).
             label: isFr ? 'NUIT AÉRONAUTIQUE' : 'AERONAUTICAL NIGHT',
             detail: isFr
                 ? 'Qualification de nuit requise. Prochain lever civil demain matin.'
@@ -189,12 +118,10 @@ function render(lat, lon) {
     };
 
     const cfg = configs[w.status] || configs.open;
-    const fg = _statusColor(cfg.color);   // m21 : AA sur thème clair
+    const fg = _statusColor(cfg.color);
 
     const srLabel = isFr ? 'Lever' : 'Sunrise';
     const ssLabel = isFr ? 'Coucher' : 'Sunset';
-    // Fenêtre de jour = aube → fin du crépuscule civil (repli ±30 min
-    // quand SunCalc ne fournit pas dawn/dusk, ex. hautes latitudes).
     const aeroLabel = !w.civil
         ? (isFr ? 'Heures aéro*' : 'Aero hours*')
         : (isFr ? 'Crépuscules civils' : 'Civil twilight');
@@ -234,10 +161,6 @@ function render(lat, lon) {
     container.style.display = 'block';
     if (window.lucide) window.lucide.createIcons({ root: container });
 }
-
-/**
- * Formate le temps restant avant la tombée de la nuit.
- */
 function _formatRemaining(minutes, isFr, urgent) {
     if (minutes === null) return '';
     const h = Math.floor(minutes / 60);
@@ -248,10 +171,6 @@ function _formatRemaining(minutes, isFr, urgent) {
     }
     return isFr ? `${timeStr} restantes avant la nuit` : `${timeStr} before nightfall`;
 }
-
-/**
- * Formate un nombre de minutes en "XhYY" ou "YYmin".
- */
 function _mmss(minutes) {
     if (minutes === null) return '--';
     const h = Math.floor(minutes / 60);
@@ -259,22 +178,13 @@ function _mmss(minutes) {
     if (h > 0) return `${h}h${String(m).padStart(2, '0')}`;
     return `${m} min`;
 }
-
-/**
- * Démarre la mise à jour live (toutes les minutes).
- */
 function startLiveUpdate(lat, lon) {
     stopLiveUpdate();
     _updateInterval = setInterval(() => {
-        // Ne met à jour que si on est toujours sur le même terrain.
         const memo = _currentIcao ? memoGet(_currentIcao) : null;
         render(lat, lon);
     }, 60000);
 }
-
-/**
- * Arrête la mise à jour live.
- */
 function stopLiveUpdate() {
     if (_updateInterval) {
         clearInterval(_updateInterval);

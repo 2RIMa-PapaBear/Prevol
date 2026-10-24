@@ -1,31 +1,10 @@
-/* ================================================================
- * TEMSI (B3 v2, 16/09) — cartes du temps significatif Météo-France.
- * ================================================================
- *
- * Source OFFICIELLE : AEROWEB (aviation.meteo.fr), compte du pilote,
- * via le Worker GET /temsi (même session que les SIGMET) :
- *   - liste  : couches TEMSI SFC-FL150 + WINTEM FL020-100 avec leurs
- *     échéances UTC du jour (4 émissions/jour) ;
- *   - images : affiche_image.php?mode=img (PNG ~150-280 Ko, immuable
- *     par date — cache périphérique 30 min côté Worker, IDB côté app).
- *
- * UI : bouton « TEMSI » dans la barre de la carte régionale → panneau
- * de VIGNETTES DATÉES (chaque vignette porte son émission UTC ET son
- * heure locale — une carte TEMSI sans heure ne vaut rien). L'échéance
- * la plus proche de l'heure prévue d'arrivée du plan (ou de maintenant
- * + 1 h sans plan) est mise en avant. Clic = agrandissement.
- *
- * Node-safe : les parties DOM sont gardées par typeof document.
- */
 import { state } from './core.js';
 
 const RELAY_TEMSI = 'https://meteo-relais.papabear56.workers.dev/temsi';
-
-// ---- Cache IDB (commun aux autres modules : base « metar-taf-cache ») ----
 const IDB_NAME = 'metar-taf-cache';
 const IDB_STORE = 'cache';
-const IMG_TTL_MS = 12 * 3600 * 1000;   // image immuable par date : 12 h largement
-const LIST_TTL_MS = 10 * 60 * 1000;    // idem Worker
+const IMG_TTL_MS = 12 * 3600 * 1000;
+const LIST_TTL_MS = 10 * 60 * 1000;
 
 function _idb() {
     return new Promise((resolve, reject) => {
@@ -54,10 +33,8 @@ async function _idbPut(key, val) {
             tx.oncomplete = () => resolve();
             tx.onerror = () => reject(tx.error);
         });
-    } catch { /* cache best effort */ }
+    } catch {  }
 }
-
-/** Liste des couches/échéances (cache 10 min). null en échec. */
 export async function fetchTemsiList() {
     const key = 'temsi:list';
     const hit = await _idbGet(key);
@@ -71,12 +48,9 @@ export async function fetchTemsiList() {
         return data;
     } catch (e) {
         console.warn('TEMSI liste indisponible :', e.message);
-        return hit?.data ?? null;   // périmé > rien
+        return hit?.data ?? null;
     }
 }
-
-/** Image d'une échéance → Blob (cache IDB par type+date). null en échec.
- *  Exporté pour le dossier de vol (pages TEMSI/WinTEM pleines, 02/10). */
 export async function fetchTemsiImageBlob(type, utc) {
     const key = `temsi:img:${type}:${utc}`;
     const hit = await _idbGet(key);
@@ -96,14 +70,10 @@ export async function fetchTemsiImageBlob(type, utc) {
         return null;
     }
 }
-
-/** Image d'une échéance → objectURL (cache IDB par type+date). null en échec. */
 export async function fetchTemsiImage(type, utc) {
     const blob = await fetchTemsiImageBlob(type, utc);
     return blob ? URL.createObjectURL(blob) : null;
 }
-
-/** UTC « 20260916150000 » → { utc: '15h00', loc: '17h00' } (heure locale). */
 export function temsiLabels(utc) {
     const d = new Date(utc.replace(/^(\d{4})(\d{2})(\d{2})(\d{2})(\d{2})(\d{2})$/, '$1-$2-$3T$4:$5:$6Z'));
     if (isNaN(d)) return { utc: '?', loc: '?' };
@@ -113,8 +83,6 @@ export function temsiLabels(utc) {
         loc: `${p(d.getHours())}h${p(d.getMinutes())}`,
     };
 }
-
-/** Échéance la plus proche d'une cible (ms) — pour la mise en avant. */
 export function nearestEcheance(echeances, targetMs) {
     let best = null, bestD = Infinity;
     for (const e of echeances || []) {
@@ -125,17 +93,10 @@ export function nearestEcheance(echeances, targetMs) {
     }
     return best;
 }
-
-/** Heure cible de mise en avant : arrivée prévue du plan si un plan
- *  existe (maintenant + temps de vol), sinon maintenant + 1 h. */
 export function temsiTargetMs() {
     const totalMin = state._lastNavPlan?.plan?.totalTimeMin;
     return Date.now() + (Number.isFinite(+totalMin) && +totalMin > 0 ? +totalMin : 60) * 60000;
 }
-
-// ---- Panneau (DOM) ----------------------------------------------------------
-
-/** Montre le panneau des vignettes (créé à la demande). */
 export async function openTemsiPanel() {
     if (typeof document === 'undefined') return;
     const isFr = state.lang === 'fr';
@@ -184,14 +145,11 @@ export async function openTemsiPanel() {
                 }).join('')}
             </div>
         </div>`).join('');
-
-    // Chargement séquentiel doux (les images sont ~150-280 Ko chacune) :
-    // d'abord l'échéance mise en avant, puis les autres.
     const thumbs = [...body.querySelectorAll('.temsi-thumb')];
     const ordered = [...thumbs.filter(t => t.classList.contains('near')), ...thumbs.filter(t => !t.classList.contains('near'))];
     (async () => {
         for (const t of ordered) {
-            if (!t.isConnected) return;   // panneau refermé/vidé
+            if (!t.isConnected) return;
             const url = await fetchTemsiImage(t.dataset.type, t.dataset.utc);
             const img = t.querySelector('img');
             const load = t.querySelector('.temsi-load');
@@ -199,9 +157,6 @@ export async function openTemsiPanel() {
             else { load.textContent = isFr ? 'indisponible' : 'unavailable'; }
         }
     })();
-
-    // Agrandissement : la vignette devient une visionneuse plein cadre
-    // (même esprit que la visionneuse VAC, plus légère).
     body.querySelectorAll('.temsi-thumb').forEach((t) => {
         t.addEventListener('click', () => {
             if (!t.querySelector('img')?.src) return;
@@ -221,8 +176,6 @@ function showTemsiViewer(type, utc, src) {
             <span></span>
             <button title="${isFr ? 'Fermer (Échap)' : 'Close (Esc)'}" aria-label="${isFr ? 'Fermer' : 'Close'}"><i data-lucide="x" style="width:16px;height:16px;"></i></button>
         </div>`;
-    // Image posée en PROPRIÉTÉS DOM (src/alt) : jamais réinterprétée en
-    // HTML, contrairement à une interpolation dans innerHTML (CodeQL 05/10).
     const img = document.createElement('img');
     img.src = src;
     img.alt = `TEMSI ${utc}`;
@@ -237,8 +190,6 @@ function showTemsiViewer(type, utc, src) {
 export function closeTemsiViewer() {
     if (_viewer) { _viewer.remove(); _viewer = null; }
 }
-
-/** Bouton « TEMSI » greffé dans la barre de la carte régionale. */
 export function mountTemsiButton(bar) {
     if (!bar || bar.querySelector('.temsi-btn')) return;
     const isFr = state.lang === 'fr';
@@ -253,8 +204,6 @@ export function mountTemsiButton(bar) {
     if (window.lucide) window.lucide.createIcons({ root: group });
     group.querySelector('.temsi-btn').addEventListener('click', openTemsiPanel);
 }
-
-// Échap ferme la visionneuse plein cadre (et le panneau au second temps).
 if (typeof document !== 'undefined') {
     document.addEventListener('keydown', (e) => {
         if (e.key !== 'Escape') return;

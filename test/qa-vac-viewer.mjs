@@ -1,9 +1,3 @@
-// VISIONNEUSE « ATERRISSAGE À VUE » (Atlas-VAC local, choix pilote 06/09 :
-// seule carte retenue — les familles eAIP ADC/MIA/… sont retirées) : bouton
-// de la fiche terrain, rendu pdfjs de la carte LOCALE data/vac-sia/, badge,
-// pages (les VAC sont souvent bipages), hors ligne (navigateur OFFLINE →
-// cache IndexedDB), LFOM A ENFIN sa carte (pas de fiche eAIP), repli
-// portail pour l'étranger.
 import puppeteer from 'puppeteer-core';
 import http from 'node:http';
 import fs from 'node:fs';
@@ -54,15 +48,10 @@ async function ouvre(icao) {
     }, { timeout: 30000 });
     await new Promise(r => setTimeout(r, 400));
 }
-
-// 1. LFRV : bouton + rendu de la VAC locale + badge + pages.
 await ouvre('LFRV');
 (await page.evaluate(() => !!document.querySelector('[data-vac-open]')) ? ok : ko)('LFRV : bouton « Carte VAC · Atterrissage à vue » présent');
 await page.click('[data-vac-open]');
 await page.waitForFunction(canvasDessine, { timeout: 30000 });
-// Ajustement HAUTEUR (retour pilote 06/09) : toute la carte visible de haut
-// en bas ; si elle est plus large que la fenêtre, scroll horizontal SANS
-// coupure du bord gauche (le centrage flex rend la gauche inaccessible).
 const fit = await page.evaluate(() => {
     const cont = document.querySelector('#vac-overlay [data-vac="container"]');
     const c = document.querySelector('#vac-overlay canvas');
@@ -99,9 +88,6 @@ if (/^[2-9]\//.test(etat.pages)) {
 await page.keyboard.press('Escape');
 await page.waitForFunction(() => !document.querySelector('#vac-overlay'), { timeout: 5000 });
 ok('Échap ferme la visionneuse');
-
-// 1bis. MOBILE (390px) : carte paysage plus large que la fenêtre → scroll
-// horizontal, bord gauche accessible (le centrage flex coupe la gauche).
 await page.setViewport({ width: 390, height: 844 });
 await page.click('[data-vac-open]');
 await page.waitForFunction(canvasDessine, { timeout: 30000 });
@@ -117,8 +103,6 @@ const mob = await page.evaluate(() => {
 (mob.canvasH <= mob.contH ? ok : ko)(`mobile : tient en hauteur (${Math.round(mob.canvasH)} ≤ ${mob.contH})`);
 await page.keyboard.press('Escape');
 await page.setViewport({ width: 1280, height: 900 });
-
-// 2. HORS LIGNE : navigateur offline → cache IndexedDB.
 await page.setOfflineMode(true);
 await page.click('[data-vac-open]');
 await page.waitForFunction(canvasDessine, { timeout: 30000 });
@@ -126,12 +110,8 @@ const off = await page.evaluate(() => [...document.querySelectorAll('#vac-overla
 (off ? ok : ko)(`réouverture HORS LIGNE depuis le cache (« ${off.trim()} »)`);
 await page.keyboard.press('Escape');
 await page.setOfflineMode(false);
-
-// 3. LFOM : ENFIN une carte (VAC publiée sans fiche eAIP).
 await ouvre('LFOM');
 (await page.evaluate(() => !!document.querySelector('[data-vac-open]')) ? ok : ko)('LFOM : bouton carte présent (VAC sans fiche eAIP)');
-
-// 4. EGHH (étranger) : lien portail, pas de bouton.
 await ouvre('EGHH');
 const repli = await page.evaluate(() => ({
     btn: !!document.querySelector('[data-vac-open]'),

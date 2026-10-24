@@ -1,11 +1,5 @@
 import { state, escapeHtml, fetchAvecRelais, memoGet, parseMetarQnhOat, parseWindGroupToKt } from './core.js';
 import { getAirportByICAO, enrichAirport } from './ui-module.js';
-
-// « Inverser » le sens des points de passage (retour pilote 25/09) : le
-// bouton vit dans le titre du « Détail des waypoints » — délégation document
-// (le panneau est recréé à chaque recalcul). Inverse le champ Waypoints puis
-// relance le calcul : plan, carte, minima et carburant suivent ; les posées
-// gardent leur statut (le marqueur suit les codes, pas l'ordre).
 if (typeof document !== 'undefined') {
     document.addEventListener('click', (e) => {
         const btn = e.target?.closest?.('.fp-invert-btn');
@@ -40,8 +34,6 @@ import { loadFreqSources, getAirportFreqs } from './freq-sia.js';
 import { getSiaAirfield } from './sia-data.js';
 
 const LS_PERF_PREFIX = 'ac-perf-';
-
-// Coordonnées d'un terrain (memo enrichi sinon base) — null si inconnues.
 function _coordsOf(icao) {
     const memo = memoGet(icao);
     const apt = memo?.lat == null ? getAirportByICAO(icao) : null;
@@ -49,11 +41,6 @@ function _coordsOf(icao) {
     const lon = memo?.lon ?? apt?.lon ?? null;
     return (lat != null && lon != null) ? { lat, lon } : null;
 }
-
-/** B1 (audit 23/10) : le plan touche-t-il la nuit à une extrémité ?
- *  Départ maintenant ou arrivée à l'ETA (= totalTimeMin) en nuit
- *  aéronautique (crépuscules civils). En multi-leg, les extrémités du
- *  chemin (premier/dernier waypoint) servent de positions. */
 function _nightAtEndpoints(plan, fromIcao, toIcao) {
     try {
         const wps = (plan?.isMultiLeg && Array.isArray(plan.waypoints) && plan.waypoints.length)
@@ -64,10 +51,6 @@ function _nightAtEndpoints(plan, fromIcao, toIcao) {
         return flightIsNight(dep, dest, Date.now(), dur) === true;
     } catch { return false; }
 }
-
-/** Message ambre de proposition de bascule nuit (règle pilote 24/10 :
- *  confirmation explicite — jamais de changement automatique de la case).
- *  Le bouton coche #fp-night et déclenche son 'change' → recalcul complet. */
 function _renderNightHint(body, isFr) {
     const hint = document.createElement('div');
     hint.id = 'fp-night-hint';
@@ -92,37 +75,19 @@ function _renderNightHint(body, isFr) {
     const first = body.querySelector('.fp-result') || body.firstElementChild;
     body.insertBefore(hint, first);
 }
-
-// Retourne la fréquence principale (TWR/AFIS) d'un terrain, ou null si non disponible.
 function _getMainFreq(icao) {
     const apt = getAirportByICAO(icao);
     if (!apt?.frequencies?.length) return null;
     const primary = apt.frequencies.find(f => f.primary) || apt.frequencies.find(f => f.type === 'TWR' || f.type === 'AFIS');
     return primary || apt.frequencies[0];
 }
-
-/** Meilleure fréquence d'une étape pour le « Détail des waypoints » :
- *  SIA officiel en priorité (types RÉELS : TWR, AFIS, APP, FIS, ATIS…),
- *  à défaut openAIP (types souvent génériques COM/UNK). Un terrain
- *  FRANÇAIS connu sans fréquence fixe reçoit 123.500 MHz (fréquence
- *  standard VFR en l'absence de fréquence spécifique). Retourne
- *  { freq, type } ou null. */
 function _legMainFreq(icao) {
-    // VOLMET = diffusion météo automatique à ÉCOUTER, pas une fréquence de
-    // contact du terrain : jamais retenue comme fréquence d'étape (retour
-    // pilote 12/09 « 123.500 VOLMET » sur LFOO → LFTA).
     const { source, freqs } = getAirportFreqs(icao, getAirportByICAO(icao)?.frequencies || []);
     const usable = freqs.filter(x => x.type !== 'VOLMET');
     if (usable.length) {
-        // Ordre de préférence : tour/AFIS du terrain, puis approche, FIS,
-        // ATIS, et enfin A/A (air-air : seul service de nombreux petits
-        // terrains — Ploërmel, LFEV…).
         const prio = ['TWR', 'AFIS', 'APP', 'FIS', 'ATIS', 'A/A'];
         for (const t of prio) {
             let f = usable.find(x => x.type === t);
-            // Plusieurs A/A publiées (ex. LFOM : « SAINT LAURENT » 123.500
-            // ET « LESSAY » 128.930) : celle au nom du terrain d'abord,
-            // sinon une valeur différente de la standard 123.500.
             if (t === 'A/A') {
                 const cands = usable.filter(x => x.type === t);
                 if (cands.length > 1) {
@@ -142,8 +107,6 @@ function _legMainFreq(icao) {
     }
     return null;
 }
-
-// Charge les fréquences manquantes des waypoints en arrière-plan, puis re-rend le panneau.
 function _preloadWaypointFreqs(plan, reRenderFn) {
     if (!plan?.waypoints) return;
     const missing = plan.waypoints.filter(w => !_getMainFreq(w.icao));
@@ -152,12 +115,6 @@ function _preloadWaypointFreqs(plan, reRenderFn) {
         fetchAirportByIcao(w.icao).then(e => { if (e) enrichAirport(w.icao, e); }).catch(() => {})
     )).then(() => { if (typeof reRenderFn === 'function') reRenderFn(); });
 }
-
-// Perf nav (TAS, conso) : la FLOTTE est la source de vérité — champs
-// « Vitesse croisière / Conso croisière » des caractéristiques de l'avion.
-// L'ancien stockage ac-perf-<id> (saisies du planificateur) est relu une
-// dernière fois pour les avions qui n'ont pas encore ces champs, puis la
-// première saisie le recopie dans la flotte et vide l'ancienne clé.
 function _readPerf(acId) {
     const def = getDefaultAircraftPerf();
     if (!acId) return def;
@@ -185,39 +142,20 @@ function _readPerf(acId) {
 
 function _writePerf(acId, tasKt, fuelBurnLph) {
     if (!acId) return;
-    // Persiste dans les caractéristiques de l'avion (flotte) et retire
-    // l'ancienne clé ac-perf (migration effectuée).
     updateAircraft(acId, { cruiseSpeedKt: tasKt, fuelBurnLph });
     try { localStorage.removeItem(LS_PERF_PREFIX + acId); } catch {   }
 }
-
-// Garde-fou anti-récursion PARTAGÉ : le callback de _preloadWaypointFreqs (dans
-// showFlightPlanner) et recalc (dans _wireInputs) doivent voir le MÊME flag.
-// Déclaré au niveau module — sinon ReferenceError dans le callback de re-render.
 let _recalculating = false;
-
-// Jeton d'obsolescence des calculs de plan : deux showFlightPlanner peuvent
-// se chevaucher (ex. changement de départ pendant un calcul multi-étapes) ;
-// le rendu du calcul le plus ANCIEN ne doit pas écraser celui du plus récent.
 let _plannerToken = 0;
 
 export async function showFlightPlanner(fromIcao, toIcao) {
-    // PRÉCHAUFFAGE (retour pilote 13/09 « perfs atterrissage lentes ») :
-    // la météo de l'ARRIVÉE part EN TÊTE de la file relais, AVANT les
-    // fetchs du plan (TAF, vents, relief, alternates, NOTAM…) — quand le
-    // widget « Performances piste » se rend, le cache (10 min) répond
-    // immédiatement. Fire-and-forget : n'entrave jamais le plan.
     const dest = String(toIcao || '').toUpperCase();
     if (/^[A-Z][A-Z0-9]{3}$/.test(dest) && dest !== String(fromIcao || '').toUpperCase()) {
         evaluateLandingAtDestination(dest).catch(() => {});
     }
     const container = document.getElementById('flight-planner-panel');
     if (!container) return;
-    loadFreqSources();   // SIA + overrides : fréquences réelles des étapes
-
-    // ALLER-RETOUR autorisé (retour pilote 25/09) : départ = arrivée dès
-    // qu'au moins une étape intermédiaire existe dans state.route — sans
-    // étape, un nu A→A n'a rien à calculer.
+    loadFreqSources();
     const seq0 = Array.isArray(state.route) ? state.route : [];
     const boucle = String(fromIcao || '').toUpperCase() === String(toIcao || '').toUpperCase()
         && seq0.length >= 3
@@ -240,17 +178,11 @@ export async function showFlightPlanner(fromIcao, toIcao) {
     if (altInput && altInput.value) cruiseAlt = parseInt(altInput.value, 10);
     const tasInput = body.querySelector('#fp-tas');
     let tasKt = tasInput?.value ? parseInt(tasInput.value, 10) : perf.tasKt;
-    // Conso : PARAMÈTRE INFORMATIF (retour pilote 19/09) — toujours celle de
-    // la fiche avion (fenêtre Flotte), jamais modifiable dans le calcul.
     const burn = perf.fuelBurnLph;
     const nightInput = body.querySelector('#fp-night');
     let isNight = nightInput ? nightInput.checked : false;
 
     _renderLoading(body, fromIcao, toIcao, cruiseAlt, tasKt, burn, isNight, isFr);
-
-    // Multi-waypoints si state.route est défini (≥3 OACI) ET cohérent avec le
-    // départ/destination demandés — une séquence périmée (ancien départ en
-    // tête après un changement) serait calculée telle quelle. Sinon plan A→B.
     const seq = Array.isArray(state.route) ? state.route : [];
     const route = (seq.length >= 3
         && String(seq[0]).toUpperCase() === fromIcao.toUpperCase()
@@ -259,19 +191,9 @@ export async function showFlightPlanner(fromIcao, toIcao) {
     const plan = route.length >= 3
         ? await computeMultiLegFlightPlan(route, { cruiseAltFt: cruiseAlt, tasKt, fuelBurnLph: burn, isNight, isULM: !!perf.isULM, diversionIcao: state.diversionIcao || null, reserveExtraMin: perf.reserveExtraMin ?? 0, unusableFuelL: perf.unusableFuelL ?? 0, poses: state.routePoses || [] })
         : await computeFlightPlan(fromIcao, toIcao, { cruiseAltFt: cruiseAlt, tasKt, fuelBurnLph: burn, isNight, isULM: !!perf.isULM, diversionIcao: state.diversionIcao || null, reserveExtraMin: perf.reserveExtraMin ?? 0, unusableFuelL: perf.unusableFuelL ?? 0 });
-
-    // Un calcul plus récent a pris la main (changement de départ/destination
-    // pendant les fetchs) : ce rendu périmé ne doit pas l'écraser.
     if (myToken !== _plannerToken) return;
 
     if (plan) {
-        // B1 (audit 23/10 — règle pilote 24/10 : CONFIRMATION à l'écran, pas
-        // de bascule automatique) : si le DÉPART ou l'ARRIVÉE estimée tombe
-        // en nuit aéronautique (crépuscules civils, SERA.2) alors que le
-        // calcul est « jour », un message ambre propose la bascule — le
-        // pilote décide d'un clic (réserve 45 min + marge 1500 ft).
-        // Le devis de vol LOCAL, lui, bascule seul : majoration de réserve =
-        // sens conservateur, aucune décision à prendre.
         body.querySelector('#fp-night-hint')?.remove();
         if (!isNight && _nightAtEndpoints(plan, fromIcao, toIcao)) {
             _renderNightHint(body, isFr);
@@ -288,8 +210,6 @@ export async function showFlightPlanner(fromIcao, toIcao) {
 
     _renderResult(body, plan, isFr, isNight, cruiseAlt, tasKt, burn);
     container.style.display = 'block';
-
-    // Pré-charge les fréquences des waypoints en arrière-plan puis re-rend.
     if (plan.isMultiLeg && plan.waypoints) {
         _preloadWaypointFreqs(plan, () => {
             if (!_recalculating && myToken === _plannerToken) _renderResult(body, plan, isFr, isNight, cruiseAlt, tasKt, burn);
@@ -297,8 +217,6 @@ export async function showFlightPlanner(fromIcao, toIcao) {
     }
 
     if (plan.elevationProfile) {
-        // En multi-leg, passe les waypoints intermédiaires pour les afficher
-        // sur le profil — sous leur vrai nom pour les repères ZZxx.
         const waypoints = (plan.isMultiLeg && plan.waypoints)
             ? plan.waypoints.map(w => ({ icao: w.icao, name: _wpDisplayName(w.icao), lat: w.lat, lon: w.lon }))
             : null;
@@ -306,30 +224,11 @@ export async function showFlightPlanner(fromIcao, toIcao) {
     } else {
         clearElevationChart('elevation-profile-container');
     }
-
-    // Le plan vient d'être (re)calculé : la section ATTERRISSAGE du widget
-    // « Performances piste » dépend de la DESTINATION — le widget n'étant
-    // sinon rendu qu'au chargement du METAR, une destination saisie
-    // APRÈS ce chargement ne l'actualisait jamais (div vide). On re-rend
-    // sur le terrain OBSERVÉ (consultation départ/arrivée comprise).
     showTakeoffWidget(state.requestedIcao || fromIcao);
-    // Idem pour l'onglet « Info terrain » : en navigation, le bloc
-    // « Info terrain d'arrivée » suit la destination (retour pilote
-    // 19/09) — saisie APRÈS le chargement du METAR comprise.
     showFrequenciesWidget(state.requestedIcao || fromIcao);
-    // Idem pour le panneau « Dossier de vol » : la tuile Carburant suit le
-    // PLAN (total requis) — retour pilote 13/09 : elle ne bougeait pas à
-    // la modification du PV.
     showFlightFile();
-
-    // B3+ (14/09) : le plan vient d'être recalculé (altitude comprise) →
-    // la couche Vent de la carte suit (bidirectionnel : carte ↔ plan).
     try { document.dispatchEvent(new CustomEvent('windlayer:plan-alt')); } catch {   }
 }
-
-// Choix/retrait du terrain de dégagement (panneau Alternates, état
-// state.diversionIcao) : recalcul complet du plan — le devis carburant
-// (Trajet + Dégagement + Réserve) et le pré-remplissage du centrage suivent.
 if (typeof document !== 'undefined') {
     document.addEventListener('diversion-changed', (e) => {
         const { from, to } = e.detail || {};
@@ -352,31 +251,15 @@ function _renderLoading(container, from, to, alt, tas, burn, isNight, isFr) {
     if (window.lucide) window.lucide.createIcons({ root: container });
     _wireInputs(container, from, to);
 }
-
-// Export PDF du log de nav A5 (d'après le modèle papier du pilote).
-// Collecte les données connues de l'app : avion actif de la flotte, METAR de
-// départ frais (QNH + vent pour l'en-tête, code brut pour la 1re ligne des
-// Notes), piste en service, tronçons du plan avec Z sécu calculée (relief max
-// du tronçon + 1000 ft, arrondi aux 500 ft sup). Les champs inconnus (pilote,
-// c/sign, heures, horamètres, HEA/HRA) restent vides à remplir à la main.
 async function _generateNavLogPdf(opts = {}) {
-    // L'onglet est ouvert immédiatement, pendant que le geste utilisateur est
-    // encore actif (la génération attend un METAR : un window.open tardif serait
-    // bloqué comme popup). Le PDF s'y chargera une fois généré ; en cas
-    // d'échec, l'onglet est refermé.
     const tab = window.open('', '_blank');
     try {
         await _generateNavLogPdfInto(tab, opts);
     } catch (err) {
         console.error('Nav log PDF generation failed:', err);
-        try { tab?.close(); } catch { /* déjà fermé */ }
+        try { tab?.close(); } catch {  }
     }
 }
-
-/** PDF UNIQUE du dossier de vol (B1 phase 2) : le bouton du panneau
- *  « Dossier de vol » (flight-file.js, import dynamique anti-cycle).
- *  Vol local (retour pilote 19/09) : même organisation de dossier, log
- *  réduit au terrain (en-tête + devis local, tronçons vierges). */
 export function printFlightFile() {
     const isFr = state.lang === 'fr';
     const local = !(typeof document !== 'undefined' && document.body?.classList.contains('mode-nav'));
@@ -384,20 +267,11 @@ export function printFlightFile() {
 }
 
 async function _generateNavLogPdfInto(tab, { file = false, local = false } = {}) {
-    // Générateurs PDF chargés À LA DEMANDE (audit 26/09) : navlog-pdf +
-    // carte + collecte = ~200 Ko de JS (jsPDF chargé lui aussi à la volée
-    // par l'app) inutiles au démarrage — le boot passe de 69 modules à
-    // l'essentiel.
     const { drawNavLogPdf, drawNotamAnnex, drawFileCover, drawWeatherPage, drawVacPages, drawElevationProfilePage, drawSigwxPages } = await import('./navlog-pdf.js');
     const { drawFlightMapPage } = await import('./flight-map-pdf.js');
     const { buildFlightMapData } = await import('./flight-map-collect.js');
     let stash = state._lastNavPlan;
     if (local) {
-        // VOL LOCAL : plan synthétique terrain → terrain. Le dossier garde
-        // l'organisation de la navigation (garde / log / météo / NOTAM /
-        // carte / VAC / centrage) ; le log se réduit à l'en-tête (QNH, vent,
-        // piste, durée) et au devis carburant local — les tronçons restent
-        // VIERGES, remplis à la main pour les tours de piste.
         const icao = String(state.requestedIcao || '').toUpperCase();
         const apt = getAirportByICAO(icao);
         const memo = memoGet(icao);
@@ -407,8 +281,6 @@ async function _generateNavLogPdfInto(tab, { file = false, local = false } = {})
         const ac0 = getActiveAircraft() || {};
         const burn = ac0.fuelBurnLph ?? 35;
         const min = parseInt(document.getElementById('wb-local-min')?.value, 10) || 0;
-        // Devis local partagé (fiche 26) : même source que le widget
-        // Centrage et la tuile Carburant du dossier de vol. Nuit auto (B1).
         const devis = computeLocalFuelDevis(min, ac0, localFlightIsNight(icao, min));
         stash = {
             plan: {
@@ -434,15 +306,9 @@ async function _generateNavLogPdfInto(tab, { file = false, local = false } = {})
     if (!stash?.plan) return;
     const { plan, tas } = stash;
     if (!window.jspdf?.jsPDF) {
-        // jsPDF chargé à la demande (perf : −356 Ko au démarrage de l'app).
         try { await window.__chargerLib('vendor/jspdf.umd.min.js'); }
         catch { console.warn('jsPDF indisponible (vendor/jspdf.umd.min.js)'); return; }
     }
-
-    // Cartes VAC rendues (option ②=B) : déclarées ICI — collectées dans le
-    // bloc garde (avant son dessin, pour une attestation exacte), posées en
-    // pages A5 APRÈS la carte de vol. (TDZ : une déclaration plus bas fait
-    // ReferenceError dans le bloc garde.)
     let vacPagesData = [];
 
     const isMulti = Array.isArray(plan.legs) && plan.legs.length > 0;
@@ -454,43 +320,26 @@ async function _generateNavLogPdfInto(tab, { file = false, local = false } = {})
     const toIcao = legs[legs.length - 1].to.icao;
     const totalNm = isMulti ? plan.totalDistanceNm : plan.distanceNm;
     const totalMin = isMulti ? plan.totalTimeMin : plan.legTimeMin;
-
-    // METAR de départ frais : QNH + vent pour l'en-tête, code brut pour les Notes.
     let metarRaw = '', qnh = '', windDir = null, windKt = null;
     try {
         metarRaw = String(await fetchAvecRelais(`https://aviationweather.gov/api/data/metar?ids=${fromIcao}&format=raw`) || '').trim().split('\n')[0] || '';
-        // QNH via l'extracteur unique (fiche n°9 : Axxxx inHg nord-américain
-        // aussi converti, sinon en-tête vide sans signal).
         qnh = parseMetarQnhOat(metarRaw).qnh ?? '';
-        // Vent décodé par le parseur canonique (KT/MPS/KMH → kt, fiche n°15).
         const wGrp = parseWindGroupToKt(metarRaw);
         if (wGrp) { windDir = wGrp.variable ? 'VRB' : wGrp.dir; windKt = wGrp.speed; }
-    } catch { /* hors ligne : champs laissés vides à compléter à la main */ }
+    } catch {  }
 
     const ac = getActiveAircraft() || {};
     const decl = plan.declination ?? 0;
-    // Piste en service alignée sur le vent RÉEL du METAR de départ (les
-    // numéros de piste sont magnétiques, le vent METAR est vrai → correction
-    // de déclinaison). Sans METAR : comportement historique (rose des vents).
     const rwyWind = (windKt != null && windDir != null)
         ? { dir: windDir === 'VRB' ? null : windDir, speed: windKt }
         : null;
     const runway = getActiveRunwayNameForIcao(fromIcao, rwyWind, decl) || '';
     const zRet = plan.cruiseAltFt;
-    // Marge réglementaire du plan : 1000 ft jour / 1500 ft NUIT
-    // (FRA.5005 c) 5)) — porte la Z sécu des tronçons du log de nav.
     const zAdd = plan.clearanceRegFt ?? 1000;
-
-    // Z sécu par tronçon : les points du profil portent un frac [0..1] sur la
-    // distance TOTALE du trajet — on regarde ceux qui tombent dans le tronçon.
     const prof = plan.elevationProfile;
     let cum = 0;
     const bounds = legs.map(lg => { const b = [cum, cum + lg.distanceNm]; cum += lg.distanceNm; return b; });
     const zSecuFor = (i) => {
-        // M2 (audit 27/09) : JAMAIS de Z sécu sur le profil de REPLI
-        // (noTerrain — interpolé entre les terrains, sans relief ni
-        // obstacles) : la colonne PDF serait de plusieurs milliers de
-        // pieds trop basse en zone de relief. L'écran, lui, refuse déjà.
         if (!prof?.points?.length || cum <= 0 || prof.noTerrain) return '';
         const [a, b] = bounds[i];
         let max = -Infinity;
@@ -499,9 +348,6 @@ async function _generateNavLogPdfInto(tab, { file = false, local = false } = {})
             const f = p.frac * cum;
             if (f >= a - 1 && f <= b + 1 && p.elevFt > max) max = p.elevFt;
         }
-        // Obstacles SIA du couloir (A6) : le sommet le plus élevé du tronçon
-        // compte comme le relief — Z sécu = max(relief, obstacle) + marge
-        // réglementaire (1000 ft jour / 1500 ft nuit, FRA.5005 c) 5)).
         for (const o of (plan.obstacles || [])) {
             const f = (o.frac ?? -1) * cum;
             if (f >= a - 1 && f <= b + 1 && o.topFt > max) max = o.topFt;
@@ -510,12 +356,10 @@ async function _generateNavLogPdfInto(tab, { file = false, local = false } = {})
     };
 
     let remain = totalNm;
-    // Vol local : table des tronçons VIERGE (tours de piste à la main).
     const rows = local ? [] : legs.map((lg, i) => {
         const rm = ((Math.round((lg.trueCourse ?? 0) - decl) % 360) + 360) % 360;
         const row = {
             from: _wpDisplayName(lg.from.icao), to: _wpDisplayName(lg.to.icao),
-            // Distances arrondies au NM entier — lisibilité du log papier.
             distRemain: Math.round(remain), dist: Math.round(lg.distanceNm),
             zSecu: zSecuFor(i), zRet: zRet ?? '',
             rm: String(rm).padStart(3, '0'), cm: String(lg.magHeading ?? '').padStart(3, '0'),
@@ -528,8 +372,6 @@ async function _generateNavLogPdfInto(tab, { file = false, local = false } = {})
 
     const h = Math.floor((totalMin || 0) / 60), m = Math.round((totalMin || 0) % 60);
     const timeLabel = totalMin ? (h > 0 ? `${h}h${String(m).padStart(2, '0')}` : `${m} min`) : '';
-
-    // ---- Page 2 « Calcul de navigation » : mêmes données que le bloc écran ----
     const firstLeg = legs[0];
     const wc = (isMulti ? firstLeg.windCorrection : plan.windCorrection) || {};
     const fuel = plan.fuel || {};
@@ -544,8 +386,6 @@ async function _generateNavLogPdfInto(tab, { file = false, local = false } = {})
     };
     const calc = {
         isFr: state.lang === 'fr',
-        // Vol local (19/09) : la page « Calcul de navigation » est SAUTÉE
-        // (sans route elle n'a pas d'objet) — drapeau lu par drawNavLogPdf.
         local,
         fromIcao, toIcao,
         fromName: getAirportByICAO(fromIcao)?.name || fromIcao,
@@ -583,21 +423,14 @@ async function _generateNavLogPdfInto(tab, { file = false, local = false } = {})
             fuelL: lg.fuel?.tripFuelL ?? '', freq: legFreq(lg.to.icao),
         })),
     };
-
-    // ---- Page 3 « Performances et terrain » ----
     const FT_TO_M = ft => Math.round(ft * 0.3048);
     const isFr3 = state.lang === 'fr';
-
-    // Perfs décollage du DÉPART, calculées sur le METAR frais récupéré
-    // ci-dessus (l'état de l'app peut être affiché sur un autre terrain).
-    // OAT extraite du groupe température/point de rosée (« 18/12 », « M05/… »).
     let takeoff = null;
     const mT = metarRaw.match(/\s(M?\d{2})\/M?\d{2}\s/);
     const oat = mT ? (mT[1].startsWith('M') ? -parseInt(mT[1].slice(1), 10) : parseInt(mT[1], 10)) : null;
     if (qnh != null && oat != null) {
         const t = evaluateTakeoffFromRaw(fromIcao, {
             raw: metarRaw, qnh, oat,
-            // Élévation OFFICIELLE SIA (France) en priorité, sinon openAIP.
             elevationFt: getSiaAirfield(fromIcao)?.elevFt ?? getAirportByICAO(fromIcao)?.elevation ?? null,
         });
         if (t) {
@@ -613,23 +446,12 @@ async function _generateNavLogPdfInto(tab, { file = false, local = false } = {})
                 surfaceLabel: surf ? surf.label : '—',
                 surfaceSoft: surf ? isSoftSurface(surf.code) : false,
                 surfacePct: t.surfaceFactor > 1 ? Math.round((t.surfaceFactor - 1) * 100) : 0,
-                // Vent axial sur la piste de décollage (fiche 14, 27/09) :
-                // affiché dans l'entête de la section PDF — même style que
-                // la mention vent de l'atterrissage.
                 windTxt: t.headwindKt == null ? '' : (isFr3
                     ? ` · vent ${t.headwindKt >= 0 ? 'de face' : 'arrière'} ${Math.abs(t.headwindKt)} kt`
                     : ` · ${t.headwindKt >= 0 ? 'headwind' : 'tailwind'} ${Math.abs(t.headwindKt)} kt`),
             };
         }
     }
-
-    // Vol local (19/09) : ATTERRISSAGE sur le MÊME terrain, calculé comme le
-    // décollage sur le METAR frais récupéré ci-dessus — la coupe se dessine
-    // sous celle de décollage (page Performances). Références POH atterrissage
-    // de la flotte requises (ldgRoll/ldgFifty).
-    // Vol nav (20/09) : ATTERRISSAGE à la DESTINATION — METAR du terrain (ou
-    // de la station émettrice la plus proche) via evaluateLandingAtDestination
-    // (piste PRÉVUE au vent), coupe posée sous celle de décollage.
     let landing = null;
     if (local && qnh != null && oat != null) {
         const l = evaluateLandingFromRaw(fromIcao, {
@@ -637,8 +459,6 @@ async function _generateNavLogPdfInto(tab, { file = false, local = false } = {})
             elevationFt: getSiaAirfield(fromIcao)?.elevFt ?? getAirportByICAO(fromIcao)?.elevation ?? null,
         });
         if (l) {
-            // Même convention que le verdict écran : franchissement 50 ft
-            // MAJORÉ +20 % avant LDA, marge = piste − franchissement majoré.
             const fiftyMarginedFt = Math.round(l.fiftyFt * 1.2);
             landing = {
                 icao: fromIcao,
@@ -670,9 +490,6 @@ async function _generateNavLogPdfInto(tab, { file = false, local = false } = {})
             };
         }
     }
-
-    // Profil d'élévation : mêmes points que le graphique écran ; les waypoints
-    // intermédiaires sont localisés par le point de profil le plus proche.
     let profile = null;
     if (prof?.points?.length) {
         const first = prof.points[0], last = prof.points[prof.points.length - 1];
@@ -696,12 +513,6 @@ async function _generateNavLogPdfInto(tab, { file = false, local = false } = {})
             routeAirspaces: plan.routeAirspaces ?? null,
         };
     }
-
-    // Alternates viables à ± 25 NM de la route (départ → waypoints → dest.),
-    // tous aérodromes (openAIP) — METAR de la station la plus proche si le
-    // terrain n'en émet pas (marqué « * » dans le PDF).
-    // Vol local : route réduite au terrain (carte centrée sur le champ et
-    // ses terrains de déroutement) ; navigation : départ → étapes → dest.
     const routePts = local
         ? [plan.from]
         : (isMulti && plan.waypoints?.length)
@@ -722,24 +533,18 @@ async function _generateNavLogPdfInto(tab, { file = false, local = false } = {})
                 offsetNm: Math.round(r.offsetNm),
                 side: r.side >= 0 ? (isFr3 ? 'D' : 'R') : (isFr3 ? 'G' : 'L'),
                 metarFrom: r.metarFrom || null, metarDistNm: r.metarDistNm ?? null,
-                // Verdict atterrissage avion actif (NCO.OP.105, audit 27/09) :
-                // ok|caution|limitative|danger|unknown, null si non calculable.
                 ldgLevel: r.ldg?.level ?? null,
             })),
         };
     }
     const perf = { isFr: isFr3, fromIcao, toIcao, runway, takeoff, profile, alternates, landing };
-
-    // Centrage : si l'avion actif a un bloc wb configuré (fenêtre Flotte),
-    // la page 4 « Centrage » est ajoutée — chargement mémorisé s'il existe,
-    // sinon carburant embarqué / essence consommée pré-remplis du plan.
     let centro = null;
     if (ac?.wb) {
         const loads = resolveLoads(ac.id, plan);
         centro = {
             isFr: isFr3, fromIcao,
             reg: ac.registration || ac.name, type: ac.type || '',
-            wb: ac.wb,   // enveloppe telle que saisie (ordre certifié, fiche 16)
+            wb: ac.wb,
             calc: computeWb(ac.wb, loads),
             fuelL: loads.fuelL, burnL: loads.burnL,
         };
@@ -752,13 +557,6 @@ async function _generateNavLogPdfInto(tab, { file = false, local = false } = {})
         distanceNm: totalNm ?? '', timeLabel,
         metarRaw, rows, calc, perf, centro,
     });
-    // Annexe NOTAM : les NOTAM cochés du dossier SOFIA prolongent le
-    // dossier sur des pages dédiées. ORDRE PILOTE 16/09 : garde / log /
-    // météo / NOTAM — l'annexe est donc générée APRÈS la page météo (elle
-    // suit naturellement, sans remontée). Dossier complet (B1) : aucune
-    // case cochée alors que le dossier est chargé → annexe du dossier
-    // ENTIER (retour pilote 13/09 : « si le dossier NOTAM est OK il doit
-    // être ajouté à la suite du PDF »).
     const _notamAnnexe = () => {
         try {
             let selNotams = getSelectedNotams();
@@ -766,19 +564,11 @@ async function _generateNavLogPdfInto(tab, { file = false, local = false } = {})
             if (selNotams.length) drawNotamAnnex(doc, selNotams, state.lang === 'fr');
         } catch (e) { console.warn('annexe NOTAM ignorée :', e.message); }
     };
-
-    // ---- B1 phase 2 : PDF UNIQUE du dossier — page de garde datée (statut
-    // des six rubriques + attestation VAC) et page météo capturée, AJOUTÉES
-    // en fin de document puis remontées en tête (doc.movePage). Arbitrage
-    // ②=A : ~1 Mo, VAC non intégrées.
     if (file) {
         try {
             const finp = await collectFileInputs();
             const tiles = computeFileTiles(finp);
             const vacInfo = await getVacIndexInfo();
-            // S7 (audit 27/09) : heures du dossier en UTC MARQUÉ — les
-            // timestamps « données vues à » sont des instants UTC, jamais
-            // l'heure locale du lecteur (ambiguïté interdite sur un PDF).
             const hhmm = (ts) => ts ? new Date(ts).toLocaleTimeString([], { timeZone: 'UTC', hour: '2-digit', minute: '2-digit', hour12: false }) + ' UTC' : '';
             const lvlTxt = (l) => l === 'ok' ? 'OK' : (l === 'caution' || l === 'limitative' ? '!' : '!!');
             const rows = [
@@ -807,22 +597,12 @@ async function _generateNavLogPdfInto(tab, { file = false, local = false } = {})
                         : tiles.wb.status === 'danger' ? (isFr3 ? 'HORS LIMITES' : 'OUT OF LIMITS')
                         : (isFr3 ? 'non configuré (flotte)' : 'not configured (fleet)'), ref: '' },
             ];
-            // S7 : heure de GÉNÉRATION du dossier en UTC marqué (cohérent avec les
-                // périodes NOTAM déjà en Z).
                 const generatedLabel = new Date().toLocaleString([], { weekday: 'short', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'UTC' }) + ' UTC';
             const ac = getActiveAircraft() || {};
-            // Cartes VAC INTÉGRÉES (option ②=B, demandée par le pilote le
-            // 16/09) : rendues AVANT la garde pour que son attestation soit
-            // EXACTE (« jointe au dossier » seulement si la carte est là),
-            // posées en pages A5 APRÈS la carte de vol. Départ, arrivée,
-            // dégagement ; chaque terrain dégrade seul.
             try {
                 const { vacPageImages } = await import('./vac-viewer.js');
                 const vacIcaos = [...new Set([fromIcao, toIcao, state.diversionIcao].filter(Boolean))];
                 for (const icao of vacIcaos) {
-                    // Fenêtre hôte VISIBLE pour pdfjs (piège du rendu suspendu
-                    // en page masquée — cf. vac-viewer.js) : l'onglet popup
-                    // s'il existe, sinon la fenêtre courante.
                     const r = await vacPageImages(icao, { win: (tab && !tab.closed) ? tab : null });
                     if (r?.pages?.length) {
                         const label = icao === fromIcao ? `${isFr3 ? 'Départ' : 'Dep.'} ${icao}`
@@ -855,10 +635,6 @@ async function _generateNavLogPdfInto(tab, { file = false, local = false } = {})
                     decode: depType === 'METAR',
                 };
             }
-            // Spécification pilote 13/09 (la lettre) : DÉROUTEMENT puis
-            // ARRIVÉE, chacun en GRAPHIQUE TAF (capturé du moteur réel,
-            // substitution olive grise mentionnée si le terrain n'émet pas)
-            // au-dessus du texte BRUT — PAS de METAR pour ces deux terrains.
             const { captureTafChart } = await import('./taf-chart-capture.js');
             const terrains = [];
             const addTafBlock = async (role, icao) => {
@@ -879,54 +655,27 @@ async function _generateNavLogPdfInto(tab, { file = false, local = false } = {})
             }
             await addTafBlock(local ? (isFr3 ? 'Terrain' : 'Field') : (isFr3 ? 'Arrivée' : 'Destination'), toIcao);
             drawWeatherPage(doc, { isFr: isFr3, generatedLabel, dep, terrains });
-            // ---- Cartes TEMSI / WinTEM / fronts (pilote 02/10) : À LA
-            // SUITE de la page météo — une page PLEINE par carte couvrant
-            // la fenêtre de vol (génération → arrivée prévue), TEMSI en
-            // paysage, WinTEM et fronts en portrait, sans déformation,
-            // toutes horodatées (échéance UTC + locale + date). Chaque
-            // source dégrade seule — jamais de dossier en échec.
             try {
                 const { collectSigwxCharts } = await import('./sigwx-dossier.js');
                 const charts = await collectSigwxCharts({ totalMin: totalMin || 0, isFr: isFr3 });
                 if (charts.length) drawSigwxPages(doc, charts, isFr3);
             } catch (e) { console.warn('cartes TEMSI/WinTEM/fronts ignorées :', e.message); }
-            // ORDRE PILOTE 16/09 : garde / log / météo / NOTAM. La garde et
-            // la météo sont générées à la suite du log — une SEULE remontée
-            // suffit (la garde en page 1, la météo reste juste après le
-            // log) ; l'annexe NOTAM est générée ENSUITE (elle suit donc la
-            // météo naturellement), et la carte de vol clôt le dossier.
             doc.movePage(n0 + 1, 1);
         } catch (e) {
             console.warn('pages dossier de vol ignorées :', e.message);
         }
     }
     _notamAnnexe();
-    // ---- (20/09, retour pilote) Page DÉDIÉE au profil d'élévation : format
-    // PAYSAGE, graphe sur toute la largeur, insérée JUSTE AVANT la carte de
-    // vol. Uniquement en dossier complet AVEC route (le vol local n'a pas
-    // de profil) ; chaque source dégrade seule.
     if (file && profile) {
         try { drawElevationProfilePage(doc, profile); }
         catch (e) { console.warn('page profil d\u2019élévation ignorée :', e.message); }
     }
-    // ---- B7 : carte de vol (« carte de secours ») en DERNIÈRE page —
-    // ajoutée APRÈS la remontée garde/météo pour rester en fin de dossier.
-    // Cadrage = la route seule (sémantique « Cadrer plan ») ; alternates et
-    // dégagement portés dessus (rabattus au bord si hors emprise) ; zones
-    // SIA avec la sémantique AZBA du dossier NOTAM courant ; fond relief
-    // OpenTopoMap recomposé (repli vectoriel blanc si hors ligne). Chaque
-    // source dégrade seule — l'impression ne doit jamais échouer pour ça.
     let carteOmise = '';
     if (file) {
         try {
             const mapRoute = routePts
                 .map((p, i) => ({
                     lat: p.lat, lon: p.lon,
-                    // ZZxx → NOM RÉEL du repère (RV-E, LOR…) : à l écran ces
-                    // repères affichent leur nom, la carte du PDF aussi
-                    // (retour pilote 16/09 « les repères VFR type RV-E
-                    // apparaissent sous la forme ZZAA »). Les terrains
-                    // gardent leur code OACI (résolveur neutre pour eux).
                     code: _wpDisplayName(p.icao),
                     name: getAirportByICAO(p.icao)?.name || '',
                     role: i === 0 ? 'dep' : (i === routePts.length - 1 ? 'dest' : 'wp'),
@@ -945,7 +694,6 @@ async function _generateNavLogPdfInto(tab, { file = false, local = false } = {})
             }
             const mapData = await buildFlightMapData({
                 isFr: isFr3,
-                // S7 : UTC marqué (cf. page de garde).
                 generatedLabel: new Date().toLocaleString([], { weekday: 'short', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'UTC' }) + ' UTC',
                 routeLabel: local
                     ? `${fromIcao} · ${isFr3 ? 'vol local' : 'local flight'}`
@@ -957,15 +705,9 @@ async function _generateNavLogPdfInto(tab, { file = false, local = false } = {})
             if (mapData) drawFlightMapPage(doc, mapData);
         } catch (e) {
             console.warn('carte de vol ignorée :', e.message);
-            // Diagnostic SANS console (téléphone) : la raison est reportée
-            // dans le titre de l'onglet PDF — « Dossier … — carte omise : … ».
             carteOmise = ` — carte omise : ${String(e.message || e).slice(0, 60)}`;
         }
     }
-
-    // ---- Cartes VAC intégrées (②=B, 16/09) : pages A5 APRÈS la carte de
-    // vol — dernières pages du dossier. Les données ont été rendues avant
-    // la garde (texte d attestation exact).
     if (file && vacPagesData.length) {
         try { drawVacPages(doc, vacPagesData, isFr3); }
         catch (e) { console.warn('cartes VAC ignorées :', e.message); }
@@ -974,13 +716,6 @@ async function _generateNavLogPdfInto(tab, { file = false, local = false } = {})
     const filename = file
         ? (local ? `Dossier_${fromIcao}_local_${today}.pdf` : `Dossier_${fromIcao}-${toIcao}_${today}.pdf`)
         : `Log-nav_${fromIcao}-${toIcao}_${today}.pdf`;
-    // Le PDF s'ouvre dans un onglet, dans une PAGE HTML HABILLÉE : il y est
-    // embarqué en <iframe src="data:application/pdf;base64,…">. En HTTPS le
-    // visualiseur du navigateur l'affiche ; surtout, sur une origine HTTP
-    // (Free.fr, pas de TLS possible) Chrome REFUSE d'afficher un blob: PDF
-    // issu d'une page non sécurisée et le fait télécharger — l'iframe data:
-    // contourne ce refus et rend l'aperçu. Repli : navigation blob: directe,
-    // puis téléchargement classique.
     if (tab && !tab.closed) {
         try {
             const dataUri = doc.output('datauristring');
@@ -1001,24 +736,14 @@ async function _generateNavLogPdfInto(tab, { file = false, local = false } = {})
             tab.document.close();
             return;
         } catch (e) {
-            try { tab.location.href = doc.output('bloburl'); return; } catch { /* on referme */ }
-            try { tab.close(); } catch { /* déjà fermé */ }
+            try { tab.location.href = doc.output('bloburl'); return; } catch {  }
+            try { tab.close(); } catch {  }
         }
     }
     doc.save(filename);
 }
-
-// ----------------------------------------------------------------
-// PROJET « DEUX ÉTAPES SANS PLEIN » : minimum réglementaire de la 2ᵉ
-// étape (roulage ×2 + intégration + navigation sans vent + réserve)
-// ajouté au requis complet de l'étape 1, comparé au carburant UTILISABLE
-// réellement à bord. Saisie : code OACI de la 2ᵉ destination (prime) ou
-// durée d'une étape locale. État EN MÉMOIRE uniquement, remis à vide à
-// chaque changement de route (retour pilote 17/09 : le champ ne doit
-// pas survivre d'un vol à l'autre) — plus aucun localStorage.
-// ----------------------------------------------------------------
 let _leg2Mem = { planKey: null, icao: '', min: '' };
-try { localStorage.removeItem('fp-leg2'); } catch { /* best effort */ }
+try { localStorage.removeItem('fp-leg2'); } catch {  }
 
 function _leg2PlanKey(plan) {
     const wps = Array.isArray(plan.waypoints) && plan.waypoints.length ? plan.waypoints : null;
@@ -1031,8 +756,6 @@ function _readLeg2(plan) {
     if (_leg2Mem.planKey !== key) _leg2Mem = { planKey: key, icao: '', min: '' };
     return _leg2Mem;
 }
-
-/** Calcul complet du bloc étape 2 (pure vis-à-vis du DOM). */
 function _leg2Compute(plan, isNight, tas, burn) {
     const saved = _readLeg2(plan);
     const icao = String(saved.icao || '').toUpperCase();
@@ -1055,13 +778,8 @@ function _leg2Compute(plan, isNight, tas, burn) {
         distNm: info ? info.distNm : null,
         localMin: info ? null : localMin,
         tasKt: tas, fuelBurnLph: burn,
-        // m14 (audit 23/10) : réserve réglementaire par CATÉGORIE — l'ULM
-        // (15 min, arrêté 17/02/2025 ann. §4.1.4) recevait 30 min sur la 2ᵉ
-        // étape en nav (sur-réserve systématique, jamais sous-réserve).
         reserveMin: (info ? regulatoryReserveMin({ isNight, isULM: !!ac?.isULM }) : localReserveMin(ac, isNight)) + perso,
     }) : null;
-    // Embarqué (widget Centrage) plafonné au carburant UTILISABLE (capacité
-    // du poste carburant − inutilisable du manuel de vol).
     const loads = resolveLoads(getActiveAircraftId());
     const onBoardRaw = loads.fuelL > 0 ? loads.fuelL : null;
     const usable = usableFuelOf(ac);
@@ -1077,16 +795,9 @@ function _leg2InnerHtml(plan, isFr, isNight, tas, burn) {
     const c = _leg2Compute(plan, isNight, tas, burn);
     const t = (fr, en) => (isFr ? fr : en);
     let res = '';
-    // 2ᵉ étape DÉJÀ intégrée au plan (c'est la destination courante —
-    // retour pilote 25/09 : saisie → vraie étape) : tracé, étapes et
-    // carburant du plan la couvrent, plus besoin d'estimation.
     const wpsL = Array.isArray(plan.waypoints) && plan.waypoints.length ? plan.waypoints : null;
     const finalIcao = String((wpsL ? wpsL[wpsL.length - 1].icao : plan.to?.icao) || '').toUpperCase();
     if (c.icao && c.icao === finalIcao) {
-        // Étape intégrée : le REQUIS du plan (toutes étapes, AVEC vent —
-        // mieux que l'ancienne estimation sans vent) reste confronté à
-        // l'embarqué utilisable, avec le même verdict (retour pilote 25/09 :
-        // « prendre en compte le carburant et le calcul comme avant »).
         const reqAbs = Math.round((plan.fuel?.totalL ?? 0) * 10) / 10;
         const manqueAbs = c.onBoard != null ? Math.round((reqAbs - c.onBoard) * 10) / 10 : null;
         res += `<div class="fp-leg2-line">${t('Requis (étapes intégrées, avec vent)', 'Required (legs included, with wind)')} : <b style="color:var(--primary);">${reqAbs} L</b>`
@@ -1139,8 +850,6 @@ function _leg2InnerHtml(plan, isFr, isNight, tas, burn) {
             ${res}
         </div>`;
 }
-
-/** Câblage des deux saisies : persiste puis re-rend SEULEMENT le sous-bloc. */
 function _wireLeg2(container, ctx) {
     const block = container.querySelector('#fp-leg2-block');
     if (!block) return;
@@ -1156,11 +865,6 @@ function _wireLeg2(container, ctx) {
         s.icao = (icaoEl?.value || '').trim().toUpperCase();
         s.min = minEl?.value ?? '';
         _leg2Mem = s;
-        // 2ᵉ étape = VRAIE étape du plan (retour pilote 25/09 : « le tracé
-        // LFEQ-LFRV n'apparaissait pas »). Le code saisi devient la
-        // NOUVELLE destination, l'ancienne devient étape intermédiaire :
-        // tracé complet sur la carte, points ajoutables (aérodromes,
-        // repères, points VFR), plan et carburant sur tout le voyage.
         const dest2 = s.icao;
         if (/^[A-Z][A-Z0-9]{3}$/.test(dest2) && getAirportByICAO(dest2)) {
             const toInput = document.getElementById('route-to-input');
@@ -1173,32 +877,20 @@ function _wireLeg2(container, ctx) {
                         wpInput.value = formatWaypointsField([...wps, cur]);
                     }
                 }
-                // La mémoire étape 2 est indexée par plan (départ>arrivée) :
-                // on la pré-inscrit pour la NOUVELLE clé afin que le champ
-                // garde son code et affiche l'accusé « intégrée au plan ».
                 const dep0 = (Array.isArray(ctx.plan.waypoints) && ctx.plan.waypoints.length
                     ? ctx.plan.waypoints[0].icao : ctx.plan.from?.icao) || '';
                 _leg2Mem = { planKey: `${String(dep0).toUpperCase()}>${dest2}`, icao: dest2, min: '' };
-                // L'ancienne destination devient une POSEÉ (retour pilote
-                // 25/09 : seule une étape née du champ « 2ᵉ ÉTAPE » est une
-                // posée — les autres points restent de passage).
                 state.routePoses = [...new Set([...(state.routePoses || []).map(c => String(c).toUpperCase()), cur])];
                 toInput.value = dest2;
-                // Signale à handleDestinationChange que ce changement de
-                // destination POSE une étape (waypoints + posées tout juste
-                // écrits ci-dessus) : il ne doit pas les remettre à zéro.
                 toInput.dataset.leg2Posee = '1';
                 toInput.dispatchEvent(new Event('input', { bubbles: true }));
-                return;   // plan recalculé de bout en bout — le bloc se re-rendra
+                return;
             }
         }
         rerender();
     };
     block.querySelector('#fp-leg2-icao')?.addEventListener('change', persist);
     block.querySelector('#fp-leg2-min')?.addEventListener('change', persist);
-
-    // L'embarqué se saisit dans le widget Centrage (rendu indépendant) : on
-    // suit sa saisie pour rafraîchir le verdict, avec un léger debounce.
     if (!container.dataset.leg2FuelWire) {
         container.dataset.leg2FuelWire = '1';
         let t = null;
@@ -1214,12 +906,6 @@ function _wireLeg2(container, ctx) {
         });
     }
 }
-
-// ----------------------------------------------------------------
-// MINIMA VFR RÉGLEMENTAIRES par terrain du plan (départ / destination /
-// dégagement). Indicateur informatif : collecte asynchrone (espaces au
-// sol + METAR/TAF à l'ETA), rendu re-dessiné à l'arrivée des données.
-// ----------------------------------------------------------------
 const _MINIMA_MSG = {
     ctrl_ok:    { fr: 'Conditions VFR OK (zone contrôlée)', en: 'VFR conditions OK (controlled airspace)',
                   tipFr: 'Visi ≥ 5 km et base ≥ 2500 ft — 1000 ft de marge sous la couche à 1500 ft', tipEn: 'Vis ≥ 5 km and base ≥ 2500 ft — 1000 ft below-cloud margin at 1500 ft' },
@@ -1281,9 +967,6 @@ function _minimaSectionInner(plan, isFr) {
                 'Vi ≤ 140 kt assumed. Informational only — special-VFR clearance remains at the controller\u2019s discretion; regulations and the POH prevail.')}</div>
         </div>`;
 }
-
-/** Lance la collecte et re-dessine la section quand elle arrive (jeton
- *  anti-course : un nouveau rendu du plan invalide la collecte en vol). */
 function _attachMinima(container, plan, isFr) {
     const block = container.querySelector('#fp-minima-block');
     if (!block) return;
@@ -1301,10 +984,6 @@ function _attachMinima(container, plan, isFr) {
 }
 
 function _renderResult(container, plan, isFr, isNight, alt, tas, burn) {
-    // Gère les deux formats de plan :
-    //   - single-leg : { from, to, distanceNm, trueCourse, magHeading, windCorrection, legTimeMin, ... }
-    //   - multi-leg  : { waypoints[], legs[], totalDistanceNm, totalTimeMin, fuel, declination, ... }
-    // On normalise vers une vue synthétique (1re jambe pour cap/vent, totaux pour distance/temps/fuel).
     const isMulti = Array.isArray(plan.legs) && plan.legs.length > 0;
     const firstLeg = isMulti ? plan.legs[0] : plan;
     const fromIcao = isMulti ? (plan.waypoints?.[0]?.icao || '') : (plan.from?.icao || '');
@@ -1325,8 +1004,6 @@ function _renderResult(container, plan, isFr, isNight, alt, tas, burn) {
     const wind = plan.wind;
     const wc = isMulti ? (firstLeg.windCorrection || {}) : plan.windCorrection;
     const cl = plan.clearance;
-
-    // Champs unifiés single-leg / multi-leg.
     const distanceNm = isMulti ? plan.totalDistanceNm : plan.distanceNm;
     const distanceKm = isMulti ? plan.totalDistanceKm : plan.distanceKm;
     const trueCourse = isMulti ? firstLeg.trueCourse : plan.trueCourse;
@@ -1334,26 +1011,13 @@ function _renderResult(container, plan, isFr, isNight, alt, tas, burn) {
     const declination = plan.declination ?? 0;
     const cruiseAltFt = plan.cruiseAltFt;
     const groundSpeed = isMulti ? firstLeg.groundSpeed : plan.groundSpeed;
-        // N4 (audit 27/09) : GS <= 0 (vent >= TAS) -> repli TAS SIGNALE.
         const gsFallback = !!(isMulti ? firstLeg.gsFallback : plan.gsFallback);
     const legTimeMin = isMulti ? plan.totalTimeMin : plan.legTimeMin;
     const fuel = plan.fuel;
 
     const clearColor = cl?.level === 'danger' ? '#EF4444' : (cl?.level === 'caution' ? '#F59E0B' : '#10B981');
-
-    // Mémorise le dernier plan rendu pour l'export PDF du log de nav (navlog-pdf.js).
-    // alt/burn/isNight/isFr servent à la page 2 « Calcul de navigation ».
     state._lastNavPlan = { plan, tas, alt, burn, isNight, isFr };
-    // Le widget centrage suit la consommation du plan (lecture seule en
-    // navigation) : on lui signale qu'un plan vient d'être (re)calculé.
     window.dispatchEvent(new CustomEvent('navplan-changed'));
-
-    // Niveau semi-circulaire VFR (appendice 3 SERA) : au-dessus de la TA
-    // (3 000 ft), la croisière s'effectue en niveau de vol, calage 1013
-    // (SERA.3110 + déf. 78). Suggestion = niveau conforme le plus proche de
-    // l'altitude saisie pour la route magnétique MOYENNE pondérée par la
-    // distance (multi-leg : un seul chiffre d'aide, re-vérifier par tronçon
-    // si la route change de bande 000-179°/180-359°).
     const trackForLevel = (() => {
         if (!isMulti) return plan.magHeading;
         let sx = 0, sy = 0, w = 0;
@@ -1484,8 +1148,6 @@ function _renderResult(container, plan, isFr, isNight, alt, tas, burn) {
                         </div>
                     </div>
                     ${(() => {
-                        // Obstacle SIA dominant du couloir (A6) : intégré à la
-                        // marge mini ci-dessus et à la Z sécu du log de nav.
                         const obs = plan.obstacles || [];
                         if (!obs.length) return '';
                         const top = obs.reduce((m, o) => (o.topFt > (m?.topFt ?? -Infinity) ? o : m), null);
@@ -1498,9 +1160,6 @@ function _renderResult(container, plan, isFr, isNight, alt, tas, burn) {
                     })()}
                 </div>
                 ${(() => {
-                    // M4 (audit 23/10) : la marge est calculée sur l'altitude
-                    // VRAIE (calage + thermique) dès que le METAR du départ est
-                    // connu — affiché seulement quand une correction s'applique.
                     const tc = plan.trueCruise;
                     if (!tc || !(tc.qnhPenaltyFt > 0 || tc.tempPenaltyFt > 0)) return '';
                     const parts = [];
@@ -1584,11 +1243,6 @@ function _renderResult(container, plan, isFr, isNight, alt, tas, burn) {
     _wireLeg2(container, { plan, isFr, isNight, tas, burn });
     _attachMinima(container, plan, isFr);
 }
-
-// Fenêtre de confirmation avant génération du log de nav PDF (ou du DOSSIER
-// complet, {file:true}) : rappelle que le document est calculé automatiquement
-// et liste ce que le pilote doit vérifier avant de l'utiliser en vol.
-// Promesse → true si l'utilisateur confirme.
 function _confirmNavLogPdf(isFr, { file = false, local = false } = {}) {
     return new Promise(resolve => {
         document.getElementById('navlog-confirm-modal')?.remove();
@@ -1597,9 +1251,6 @@ function _confirmNavLogPdf(isFr, { file = false, local = false } = {}) {
         modal.className = 'modal-overlay visible';
         modal.setAttribute('role', 'dialog');
         modal.setAttribute('aria-modal', 'true');
-
-        // Vol local (19/09) : vérifications pertinentes d'un circuit — pas de
-        // caps / Z sécu / Tsv qui n'existent pas sans route.
         const items = local ? (isFr ? [
             ['clock', '<b>Durée estimée</b> — le devis carburant (durée + roulage + réserve + inutilisable) en découle'],
             ['gauge', '<b>QNH et vent du terrain</b> — METAR capturé à l\'instant de la génération, souvent périmé au décollage'],
@@ -1715,10 +1366,6 @@ function _confirmNavLogPdf(isFr, { file = false, local = false } = {}) {
         modal.querySelector('[data-ok]').addEventListener('click', () => done(true));
         modal.addEventListener('click', e => { if (e.target === modal) done(false); });
         document.addEventListener('keydown', onKey);
-
-        // Le bouton de génération reste GRISÉ tant que les 4 cases « Documents
-        // à bord » ne sont pas toutes cochées (retour pilote 13/09 : la
-        // vérification doit être effective, pas sautable).
         const docsBoxes = [...modal.querySelectorAll('.docs-check')];
         const okBtn = modal.querySelector('[data-ok]');
         const syncOk = () => {
@@ -1743,28 +1390,11 @@ function _renderError(container, from, to, isFr) {
     `;
     if (window.lucide) window.lucide.createIcons({ root: container });
 }
-
-// Nom d'affichage d'une étape : les repères libres (pseudo-codes ZZxx)
-// s'affichent sous leur VRAI nom (VOR « BNE », NDB, point VFR « E2 »…),
-// le code restant technique (permalien, pipeline).
-// Exporté pour navlog-pdf via le sample (rows/waypoints portent `name`).
 export function _wpDisplayName(code) {
-    // Le code d'un repère libre EST son nom (slug, 19/09 — plus de ZZxx) :
-    // rien à traduire, le code s'affiche tel quel.
     return code;
 }
-
-// Le champ Waypoints affiche les VRAIS noms des repères libres (VOR, NDB,
-// points VFR…) au lieu de leurs codes techniques ZZxx. Le parse inverse
-// (nom saisi → code) s'appuie sur le registre des repères de la carte,
-// injecté ici par regional-map (pas d'import croisé).
 let _resolveFreeWpToken = null;
 export function registerFreeWpResolver(fn) { _resolveFreeWpToken = fn; }
-
-/** Valeur du champ Waypoints → codes (OACI ou nom-slug du repère libre),
- *  sans doublon. Un token invalide qui ne résout aucun repère connu est
- *  écarté. Les codes de repères (issus du nom : « RV-E », « LOR »…) ne
- *  sont PAS des OACI 4 lettres — tiret et 2-10 caractères admis. */
 export function parseWaypointsField(value) {
     const out = [];
     for (const t of String(value || '').toUpperCase().split(/\s+/)) {
@@ -1775,8 +1405,6 @@ export function parseWaypointsField(value) {
     }
     return [...new Set(out)];
 }
-
-/** Codes → valeur affichée dans le champ (noms réels des repères ZZxx). */
 export function formatWaypointsField(codes) {
     return (Array.isArray(codes) ? codes : [])
         .map(c => /^[A-Z][A-Z0-9]{3}$/.test(c) ? c : _wpDisplayName(c))
@@ -1786,8 +1414,6 @@ export function formatWaypointsField(codes) {
 function _renderInputs(from, to, fromName, toName, alt, tas, burn, isNight, isFr) {
     const waypointsValue = (state.route && state.route.length > 2)
         ? formatWaypointsField(state.route.slice(1, -1)) : '';
-    // Liste lisible des étapes : code + nom de l'aérodrome (ou nom complet
-    // du repère), crayon de renommage pour les repères libres (code = nom).
     const wps = (state.route && state.route.length > 2) ? state.route.slice(1, -1) : [];
     const wpListHtml = wps.length ? `
         <div id="fp-waypoint-list" class="fp-waypoint-list">
@@ -1852,63 +1478,37 @@ function _renderInputs(from, to, fromName, toName, alt, tas, burn, isNight, isFr
 }
 
 function _wireInputs(container, from, to) {
-    // Garde-fou anti-récursion : showFlightPlanner recrée le DOM et rewire les inputs,
-    // ce qui peut redéclencher 'change' et boucler (OOM). Le flag est module-level
-    // (partagé avec le callback de pré-chargement des fréquences de showFlightPlanner).
     const recalc = () => {
-        if (_recalculating) return;   // évite la récursion pendant le re-render
+        if (_recalculating) return;
         _recalculating = true;
         try {
-            // Lit les waypoints saisis (codes OACI ou noms de repères libres
-            // affichés dans le champ) et peuple state.route pour le multi-leg.
-            // Destination LUE EN DIRECT : ce câblage peut dater d'un rendu
-            // précédent (destination changée depuis — typiquement la boucle
-            // sans étape, dont le panneau est masqué avant tout rendu).
             const toLive = (document.getElementById('route-to-input')?.value || '').trim().toUpperCase() || to;
             const wpInput = container.querySelector('#fp-waypoints');
             if (wpInput) {
                 const wps = parseWaypointsField(wpInput.value);
                 state.route = wps.length ? [from, ...wps, toLive] : null;
-                // Les posées suivent le champ : une étape retirée n'en est
-                // plus une.
                 state.routePoses = (state.routePoses || []).filter(c => wps.includes(c));
             }
             showFlightPlanner(from, toLive);
-            // Notifie la carte régionale de redessiner la route avec les waypoints.
-            // setTimeout(0) : attend que le DOM du panneau soit recréé avant de notifier,
-            // pour éviter que le re-render ne détruise le champ waypoints en cours de saisie.
             setTimeout(() => window.dispatchEvent(new CustomEvent('route-changed')), 0);
         } finally {
             _recalculating = false;
         }
     };
-    // change/blur : recalc immédiat (l'utilisateur a fini de saisir).
-    // La conso n'y figure pas : champ informatif lecture seule (19/09).
     container.querySelector('#fp-cruise-alt')?.addEventListener('change', recalc);
     container.querySelector('#fp-tas')?.addEventListener('change', recalc);
     container.querySelector('#fp-night')?.addEventListener('change', recalc);
-    // IMPORTANT : on n'écoute QUE 'change' (déclenché à la perte de focus / Entrée),
-    // jamais 'input' (frappe clavier). Sinon showFlightPlanner recrée le DOM et
-    // détruit le champ en cours de saisie → l'utilisateur ne peut pas taper ses waypoints.
     container.querySelector('#fp-waypoints')?.addEventListener('change', recalc);
-
-    // Renommage d'un repère (ZZxx) depuis la liste des étapes du plan.
     container.querySelectorAll('.fp-wp-rename').forEach(btn => {
         btn.addEventListener('click', async () => {
             const icao = btn.dataset.icao;
             const apt = getAirportByICAO(icao);
             const name = await _promptRenameWaypoint(icao, apt?.name || icao);
             if (name) {
-                // regional-map met à jour le registre, l'étiquette carte et
-                // re-rend le plan (dispatch 'change') pour afficher le nouveau nom.
                 document.dispatchEvent(new CustomEvent('rename-free-waypoint', { detail: { icao, name } }));
             }
         });
     });
-
-    // Retrait d'un waypoint du plan (croix de la liste des étapes) : retire
-    // le code du champ Waypoints et relance le calcul (les repères libres
-    // restent sur la carte, réutilisables via leur popup « + Plan »).
     container.querySelectorAll('.fp-wp-del').forEach(btn => {
         btn.addEventListener('click', () => {
             const icao = btn.dataset.icao;
@@ -1920,8 +1520,6 @@ function _wireInputs(container, from, to) {
         });
     });
 }
-
-// Petite modale de renommage d'un waypoint libre (promise → nouveau nom ou null).
 function _promptRenameWaypoint(icao, currentName) {
     return new Promise(resolve => {
         document.getElementById('wp-rename-modal')?.remove();

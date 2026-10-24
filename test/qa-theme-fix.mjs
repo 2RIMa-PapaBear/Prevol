@@ -1,6 +1,3 @@
-// Après-fix : le graphe doit se dessiner SANS erreur, et les olives du
-// watchdog doivent peindre les favoris (le crash _drawSunLayer cassait
-// la chaîne de rendu en aval).
 import puppeteer from 'puppeteer-core';
 import http from 'node:http';
 import fs from 'node:fs';
@@ -26,10 +23,7 @@ page.on('request', req => {
     const u = req.url();
     if (u.includes('aviationweather.gov') || u.includes('script.google') || u.includes('script.googleusercontent.com') || u.includes('corsproxy.io')) {
         const raw = u.includes('format=raw');
-        // METAR par terrain pour que le watchdog catégorie chacun.
-        // ids peut porter PLUSIEURS terrains (watchdog : LFRV,LFRC) → un
-        // METAR par id, sinon le dernier reste sans olive.
-        const ids = decodeURIComponent(decodeURIComponent(u)).match(/ids=([A-Z0-9,]+)/)?.[1].split(',') || ['LFRV'];   // double-décodage : la virgule reste %2C au 1er
+        const ids = decodeURIComponent(decodeURIComponent(u)).match(/ids=([A-Z0-9,]+)/)?.[1].split(',') || ['LFRV'];
         const mk = (id) => ({ icaoId: id, rawOb: `METAR ${id} 041200Z AUTO 27008KT 9999 FEW035 18/12 Q1021` });
         const body = raw ? `METAR ${ids[0]} 041200Z AUTO 27008KT 9999 FEW035 18/12 Q1021`
             : (u.includes('stationinfo') ? JSON.stringify(ids.map(id => ({ icaoId: id, site: id, lat: 47.7, lon: -2.7 })))
@@ -37,7 +31,6 @@ page.on('request', req => {
         req.respond({ status: 200, contentType: raw ? 'text/plain' : 'application/json', headers: { 'Access-Control-Allow-Origin': '*' }, body });
     } else req.continue();
 });
-// Favoris + watchdog actifs AVANT le chargement.
 await browser.defaultBrowserContext().overridePermissions?.('http://127.0.0.1', []);
 await page.evaluateOnNewDocument(() => {
     localStorage.setItem('favorites', JSON.stringify(['LFRV', 'LFRC']));
@@ -50,18 +43,12 @@ await new Promise(r => setTimeout(r, 6000));
 let failures = 0;
 const ok = m => console.log('OK  ' + m);
 const ko = m => { failures++; console.log('KO  ' + m); };
-
-// 1. Aucune erreur JS.
 errors.length === 0 ? ok('aucune erreur JS (T defined partout)') : ko('erreurs : ' + errors.join(' | '));
-
-// 2. Le graphe est dessiné (fond sombre par défaut + contenu).
 const px = await page.evaluate(() => {
     const c = document.getElementById('tafCanvas');
     return c && c.width > 50 ? Array.from(c.getContext('2d').getImageData(c.width / 2, 10, 1, 1).data).slice(0, 3) : null;
 });
 px && px[0] < 40 ? ok(`graphe dessiné (fond ${px.join(',')})`) : ko(`graphe vide ${JSON.stringify(px)}`);
-
-// 3. Bascule thème : redraw sans erreur + canvas clair.
 await page.evaluate(() => document.getElementById('btn-theme').click());
 await new Promise(r => setTimeout(r, 800));
 const pxL = await page.evaluate(() => {
@@ -70,8 +57,6 @@ const pxL = await page.evaluate(() => {
 });
 pxL[0] > 200 ? ok(`graphe clair après bascule (${pxL.join(',')})`) : ko(`canvas pas clair (${pxL})`);
 errors.length === 0 ? ok('toujours aucune erreur JS après bascule') : ko('erreurs post-bascule : ' + errors.join(' | '));
-
-// 4. Olives du watchdog peintes dans les favoris.
 const olives = await page.evaluate(() => [...document.querySelectorAll('#favorites-list .fav-status-badge')]
     .filter(b => b.style.background).map(b => ({ txt: b.title.slice(0, 20), col: b.style.background.slice(0, 15) })));
 olives.length >= 2 ? ok(`olives favoris peintes : ${JSON.stringify(olives)}`) : ko(`olives : ${JSON.stringify(olives)}`);

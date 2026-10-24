@@ -1,10 +1,3 @@
-// Fiche 10 (audit 27/09) : décodage de la visi impériale des METAR US/Canada
-// par analyzeWeatherAlerts (weather.js). Le nombre mixte « 1 1/2SM » s'écrit
-// en DEUX groupes METAR, et le préfixe M signifie « moins de » (M1/4SM n'est
-// PAS « 4 SM ») — l'ancienne regex locale sous-lisait les nombres mixtes
-// (fausses alertes) et sur-lisait les préfixes M (dangers ratés). La
-// conversion passe désormais par le parseur canonique parseVisiToMeters
-// (core.js), comme engine._parseVisi. Pur — testé sous Node. `npm test`.
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { analyzeWeatherAlerts } from '../js/weather.js';
@@ -37,12 +30,6 @@ describe('analyzeWeatherAlerts — visi impériale (SM)', () => {
         assert.equal(visiAlerts(METAR_US('P6SM')).length, 0);
     });
 });
-
-// Fiche n°15 (audit 27/09) : vent METAR en MPS/KMH (OACI Annexe 3 —
-// Russie, Chine…). analyzeWeatherAlerts décode via le parseur canonique
-// parseWindGroupToKt (core.js) : les seuils d'alerte (15/25 kt par défaut)
-// s'appliquent à la valeur CONVERTIE, au lieu d'ignorer silencieusement le
-// groupe vent d'un METAR non-KT.
 describe('analyzeWeatherAlerts — vent MPS/KMH converti en kt', () => {
     const windAlerts = (metar) => analyzeWeatherAlerts(metar).filter(a => a.category === 'wind');
 
@@ -62,6 +49,6 @@ describe('analyzeWeatherAlerts — vent MPS/KMH converti en kt', () => {
         const a = analyzeWeatherAlerts('UUEE 270800Z 24010G20MPS 9999 SCT025 M07/M10 Q1013').filter(x => x.category === 'gusts');
         assert.equal(a.length, 1, `alertes rafales : ${JSON.stringify(a)}`);
         assert.equal(a[0].level, 'danger');
-        assert.equal(a[0].value, 39);   // 20 × 1.94384 = 38.88
+        assert.equal(a[0].value, 39);
     });
 });

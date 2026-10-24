@@ -1,6 +1,3 @@
-/* METAR.js — module de décodage UNIQUE (W11, audits 27/09 + 01/10).
- * Vent souple (brut + formaté), visibilité (o4 : vide = inconnue),
- * RVR (W12 : jamais extraite avant). Pur — testé sous Node. `npm test`. */
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { parseWindLoose, parseWindGroupToKt, parseVisiToMeters, parseRvr } from '../js/metar.js';
@@ -55,7 +52,7 @@ describe('parseVisiToMeters — vide = INCONNUE (o4, audit 01/10)', () => {
         assert.equal(parseVisiToMeters('CAVOK'), 10000);
         assert.equal(parseVisiToMeters('8000'), 8000);
         assert.equal(parseVisiToMeters('1 1/2SM'), 2414);
-        assert.equal(parseVisiToMeters('M1/4SM'), 402);   // borne publiée
+        assert.equal(parseVisiToMeters('M1/4SM'), 402);
     });
 });
 

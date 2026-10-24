@@ -1,53 +1,11 @@
-/* ================================================================
- * WATCHDOG — Surveillance active des terrains favoris
- * ================================================================
- *
- * OBJECTIF
- * --------
- * Tant que l'application est ouverte (onglet actif), un minuteur
- * vérifie périodiquement la météo des terrains favoris et alerte le
- * pilote si :
- *   - Un terrain passe en NO-GO (IMC, vent trop fort...).
- *   - Un terrain jusqu'alors vert se dégrade (passe en CAUTION).
- *   - Un terrain était vert et devient rouge sur les minimas perso.
- *
- * Cette surveillance proactive évite au pilote de rafraîchir
- * manuellement chaque terrain pendant qu'il prépare autre chose.
- *
- * LIMITES (app 100% statique)
- * ---------------------------
- * Le vrai "push serveur → app fermée" nécessite un backend. En
- * statique, le maximum faisable est :
- *   - Une vérification périodique TANT QUE l'onglet est ouvert.
- *   - L'API Notification (si permission accordée) pour alerter même
- *     si l'onglet est en arrière-plan (mais pas fermé).
- *
- * C'est exactement ce que fait ce module.
- *
- * IMPLÉMENTATION
- * --------------
- * - Minuteur réglable (défaut 15 min, min 5 min).
- * - Recalcule la catégorie de vol de chaque favori.
- * - Compare avec l'état précédent pour ne pas spammer (n'alerte que
- *   sur les transitions : VMC→IMC, GO→NO-GO).
- * - Notification navigateur + badge visuel sur les favoris concernés.
- * ================================================================ */
-
 import { state, fetchAvecRelais } from './core.js';
 import { metarVisiCeilingHund } from './vfr-minima.js';
 
 const LS_KEY = 'watchdog-settings';
 const DEFAULT_INTERVAL_MIN = 15;
 const MIN_INTERVAL_MIN = 5;
-
-// État précédent des favoris (pour détecter les transitions).
-let _lastStates = new Map();   // icao → 'GO' | 'CAUTION' | 'NO-GO' | 'UNKNOWN'
+let _lastStates = new Map();
 let _timer = null;
-
-/**
- * Lit les réglages du watchdog.
- * @returns {{enabled:boolean, intervalMin:number, notify:boolean}}
- */
 export function getWatchdogSettings() {
     try {
         const raw = JSON.parse(localStorage.getItem(LS_KEY));
@@ -60,10 +18,6 @@ export function getWatchdogSettings() {
         return { enabled: false, intervalMin: DEFAULT_INTERVAL_MIN, notify: false };
     }
 }
-
-/**
- * Sauvegarde les réglages.
- */
 export function setWatchdogSettings(settings) {
     try {
         localStorage.setItem(LS_KEY, JSON.stringify({
@@ -71,41 +25,23 @@ export function setWatchdogSettings(settings) {
             intervalMin: Math.max(MIN_INTERVAL_MIN, settings.intervalMin ?? DEFAULT_INTERVAL_MIN),
             notify: settings.notify ?? false,
         }));
-    } catch { /* quota */ }
-
-    // Applique immédiatement.
+    } catch {  }
     if (settings.enabled) startWatchdog();
     else stopWatchdog();
 }
-
-/**
- * Démarre la surveillance.
- */
 export function startWatchdog() {
     stopWatchdog();
     const s = getWatchdogSettings();
     if (!s.enabled) return;
-
-    // Premier check immédiat (pour initialiser l'état de référence).
     _check();
-
-    // Puis répétition.
     _timer = setInterval(_check, s.intervalMin * 60 * 1000);
 }
-
-/**
- * Arrête la surveillance.
- */
 export function stopWatchdog() {
     if (_timer) {
         clearInterval(_timer);
         _timer = null;
     }
 }
-
-/**
- * Vérifie l'état de tous les favoris et déclenche les alertes.
- */
 async function _check() {
     const s = getWatchdogSettings();
     if (!s.enabled) return;
@@ -134,11 +70,6 @@ async function _check() {
         for (const icao of favs) {
             const raw = metarByCode[icao.toUpperCase()];
             if (!raw) {
-                // N4 (audit 27/09) : favori SANS METAR → olive grise UNKNOWN.
-                // L'ancien `continue` laissait l'ancien état peint comme s'il
-                // était courant (« jamais une donnée périmée présentée comme
-                // courante »). Pas d'alerte : UNKNOWN n'entre pas dans les
-                // transitions (une donnée revenue n'est pas une dégradation).
                 _lastStates.set(icao, 'UNKNOWN');
                 _updateFavoriteBadge(icao, 'UNKNOWN', isFr);
                 continue;
@@ -146,26 +77,17 @@ async function _check() {
 
             const newState = _evaluateState(raw);
             const oldState = _lastStates.get(icao);
-
-            // Détecte une DÉGRADATION (transition vers un état pire).
             if (oldState && _isWorse(newState, oldState)) {
                 alerts.push({ icao, oldState, newState, raw });
             }
             _lastStates.set(icao, newState);
-
-            // Met à jour l'olive météo sur le favori.
             _updateFavoriteBadge(icao, newState, isFr);
         }
-
-        // Notifie si dégradations.
         if (alerts.length > 0 && s.notify) {
             _notify(alerts, isFr);
         }
     } catch (e) {
         console.warn('Watchdog check failed:', e.message);
-        // Le relais Google a des accès froids (mesuré : 29 s certains soirs,
-        // > timeout de la 1re tentative) — une unique relance 15 s plus tard
-        // peint les olives sans attendre le prochain cycle (5 min+).
         if (!_retryScheduled) {
             _retryScheduled = true;
             setTimeout(() => { _retryScheduled = false; _check(); }, 15000);
@@ -174,43 +96,19 @@ async function _check() {
 }
 
 let _retryScheduled = false;
-
-/**
- * Évalue l'état d'un terrain depuis son METAR.
- * @returns {'GO'|'CAUTION'|'NO-GO'}
- */
 function _evaluateState(raw) {
-    // M2 (audit 23/10) : extraction canonique partagée (vfr-minima) — la
-    // copie locale tolérait ND/NDZ mais lisait VV/// « illimité » (plafond
-    // réel 0 ft). Visi absente → null : seul le plafond juge, jamais de
-    // faux GO sur une donnée absente — ni de faux NO-GO injustifié.
     const vc = metarVisiCeilingHund(raw);
     const visiM = vc ? vc.visiM : null;
     const ceilHund = vc ? vc.ceilHund : 999;
-
-    // Catégorie.
     if (ceilHund < 5 || (visiM != null && visiM < 1600)) return 'NO-GO';
     if (ceilHund < 10 || (visiM != null && visiM < 4800)) return 'NO-GO';
     if (ceilHund <= 30 || (visiM != null && visiM <= 8000)) return 'CAUTION';
     return 'GO';
 }
-
-/**
- * Indique si newState est pire que oldState.
- * 'UNKNOWN' (donnée absente) n'est jamais « pire » ni « meilleur » : une
- * donnée revenue ne fait pas une dégradation, une donnée perdue pas un GO.
- */
 function _isWorse(newState, oldState) {
     const rank = { 'GO': 0, 'CAUTION': 1, 'NO-GO': 2 };
     return rank[newState] != null && rank[oldState] != null && rank[newState] > rank[oldState];
 }
-
-/**
- * Met à jour le voyant météo d'un favori dans la liste (UNE pastille par
- * ligne, posée DEVANT le code OACI dans un emplacement réservé). Voyant
- * COULEUR SANS TEXTE (consigne pilote) : vert = GO, orange = prudence,
- * rouge = NO-GO — le libellé complet reste en infobulle.
- */
 function _updateFavoriteBadge(icao, weatherState, isFr = true) {
     const favList = document.getElementById('favorites-list');
     if (!favList) return;
@@ -220,18 +118,14 @@ function _updateFavoriteBadge(icao, weatherState, isFr = true) {
     const colors = { 'GO': '#10B981', 'CAUTION': '#F59E0B', 'NO-GO': '#EF4444', 'UNKNOWN': '#9CA3AF' };
     let badge = item.querySelector('.fav-status-badge');
     if (!badge) {
-        // Repli (DOM ancien ou tiers) : recrée le voyant devant le code OACI.
         badge = document.createElement('span');
         badge.className = 'fav-status-badge';
         const row = item.querySelector(".history-icao")?.parentElement;
-        const pin = item.querySelector('.fav-startup');   // audit 26/09 : `pin` non déclaré → ReferenceError latent
-        if (pin && row) row.insertBefore(badge, pin.nextSibling);   // derrière le pin
+        const pin = item.querySelector('.fav-startup');
+        if (pin && row) row.insertBefore(badge, pin.nextSibling);
         else if (row) row.appendChild(badge);
         else item.appendChild(badge);
     }
-    // Voyant couleur SANS texte : un ESPACE INSÉCABLE occupe l'élément,
-    // sinon la règle CSS .fav-status-badge:empty le masquait à jamais
-    // (bug réel : olives peintes mais invisibles depuis v1.202).
     badge.textContent = ' ';
     badge.style.background = colors[weatherState] || 'transparent';
     badge.style.borderColor = colors[weatherState] || 'transparent';
@@ -240,19 +134,10 @@ function _updateFavoriteBadge(icao, weatherState, isFr = true) {
         : { 'GO': 'Good weather', 'CAUTION': 'Degrading weather — caution', 'NO-GO': 'Unfavorable weather — NO-GO', 'UNKNOWN': 'METAR unavailable — unknown state' }[weatherState] || weatherState;
     badge.setAttribute('aria-label', badge.title);
 }
-
-/**
- * Ré-applique les derniers états connus sur les olives des favoris — appelé
- * après un re-rendu de la liste (updateFavoritesUI recrée le DOM vide).
- */
 export function applyFavoriteBadges() {
     const isFr = state.lang === 'fr';
     for (const [icao, st] of _lastStates) _updateFavoriteBadge(icao, st, isFr);
 }
-
-/**
- * Envoie une notification navigateur.
- */
 function _notify(alerts, isFr) {
     if (!('Notification' in window)) return;
     if (Notification.permission !== 'granted') return;
@@ -269,13 +154,8 @@ function _notify(alerts, isFr) {
 
     try {
         new Notification(title, { body, icon: 'icon.svg', tag: 'watchdog' });
-    } catch { /* certaines implémentations requièrent un service worker */ }
+    } catch {  }
 }
-
-/**
- * Demande la permission de notifications.
- * @returns {Promise<boolean>} true si accordée.
- */
 export async function requestNotificationPermission() {
     if (!('Notification' in window)) return false;
     if (Notification.permission === 'granted') return true;
@@ -283,36 +163,18 @@ export async function requestNotificationPermission() {
     const result = await Notification.requestPermission();
     return result === 'granted';
 }
-
-/**
- * Initialise le watchdog au démarrage (si activé).
- */
 export function initWatchdog() {
     const s = getWatchdogSettings();
     if (s.enabled) startWatchdog();
 }
-
-/**
- * Force un check immédiat (bouton "Vérifier maintenant").
- */
 export function checkNow() {
     return _check();
 }
 
 export const WATCHDOG_DEFAULTS = { INTERVAL_MIN: DEFAULT_INTERVAL_MIN, MIN_INTERVAL_MIN };
-
-// ----------------------------------------------------------------
-// Modal de réglages
-// ----------------------------------------------------------------
-
-/**
- * Ouvre le panneau de réglages du watchdog.
- */
 export function openWatchdogPanel() {
     const isFr = state.lang === 'fr';
     const s = getWatchdogSettings();
-
-    // Ferme un éventuel modal existant.
     closeWatchdogPanel();
 
     const overlay = document.createElement('div');
@@ -386,14 +248,10 @@ export function openWatchdogPanel() {
     document.body.appendChild(overlay);
 
     if (window.lucide) window.lucide.createIcons({ root: overlay });
-
-    // Fermeture.
     overlay.addEventListener('click', (e) => {
         if (e.target === overlay) closeWatchdogPanel();
     });
     overlay.querySelector('#wd-close')?.addEventListener('click', closeWatchdogPanel);
-
-    // Toggle enabled.
     const toggle = overlay.querySelector('#wd-toggle-enabled');
     let enabled = s.enabled;
     let interval = s.intervalMin;
@@ -404,16 +262,12 @@ export function openWatchdogPanel() {
         toggle.setAttribute('aria-checked', String(enabled));
         setWatchdogSettings({ enabled, intervalMin: interval, notify });
     });
-
-    // Intervalle.
     const intervalInput = overlay.querySelector('#wd-interval');
     intervalInput?.addEventListener('change', () => {
         interval = Math.max(MIN_INTERVAL_MIN, parseInt(intervalInput.value, 10) || DEFAULT_INTERVAL_MIN);
         intervalInput.value = interval;
         setWatchdogSettings({ enabled, intervalMin: interval, notify });
     });
-
-    // Permission notifications.
     const permBtn = overlay.querySelector('#wd-perm-btn');
     permBtn?.addEventListener('click', async () => {
         const granted = await requestNotificationPermission();
@@ -424,14 +278,9 @@ export function openWatchdogPanel() {
             permBtn.innerHTML = isFr ? '✓ Accordées' : '✓ Granted';
         }
     });
-
-    // Check immédiat.
-    // « Vérifier maintenant » : spinner actif PENDANT le check (demande
-    // pilote — sans retour visuel, on ne sait pas si le clic a pris) :
-    // icône rotative, bouton désactivé, puis bref « ✓ Vérifié ».
     const checkBtn = overlay.querySelector('#wd-check-now');
     checkBtn?.addEventListener('click', async () => {
-        if (checkBtn.classList.contains('wd-checking')) return;   // déjà en cours
+        if (checkBtn.classList.contains('wd-checking')) return;
         const isFr = state.lang === 'fr';
         const idle = checkBtn.innerHTML;
         checkBtn.classList.add('wd-checking');
@@ -456,10 +305,6 @@ export function openWatchdogPanel() {
         }
     });
 }
-
-/**
- * Ferme le panneau de réglages.
- */
 export function closeWatchdogPanel() {
     const existing = document.getElementById('watchdog-overlay');
     if (existing) existing.remove();

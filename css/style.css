@@ -1,8 +1,4 @@
-/* ================================================================
- * VARIABLES GLOBALES & THEME UNIFIÉ (Flat Dark Dashboard)
- * ================================================================ */
 :root {
-    /* THÈME « PATROUILLE NUIT » (validated pilote 22/09) */
     --primary: #5B8DEF;
     --secondary: #E2554A;
     --danger: #EF5350;
@@ -18,9 +14,6 @@
 
     --focus-ring: #E2554A;
     --focus-ring-width: 3px;
-
-    /* Catégories VMC/IMC (SERA.5005, fiche n°3 audit 27/09) — synchronisées
-       avec CAT_COLORS (js/core.js). */
     --cat-vmc: #4ADE80;
     --cat-marginal: #38BDF8;
     --cat-imc: #F87171;
@@ -79,9 +72,6 @@ button { font-family: 'DM Sans', Verdana, sans-serif; letter-spacing: .5px; }
 .center-column { display: flex; flex-direction: column; gap: 15px; min-width: 0; }
 
 @media (max-width: 1100px) { .container { grid-template-columns: 1fr; } .side-column { position: static; max-height: none; } }
-
-/* Sur mobile, les sidebars sont repliables (fermées par défaut).
-   Le titre devient un bouton toggle (curseur + chevron). */
 @media (max-width: 1100px) {
     .side-column { padding: 10px 12px; }
     .side-column h3 {
@@ -96,16 +86,10 @@ button { font-family: 'DM Sans', Verdana, sans-serif; letter-spacing: .5px; }
         font-size: 12px;
         transition: transform 0.2s;
     }
-    /* Contenu replié par défaut. Impératif : #favorites-list et
-       #search-history-container ont des règles display par identifiant plus
-       spécifiques que .side-column > div — sans !important, ils restaient
-       déployés (retour pilote 09/09). */
     .side-column:not(.expanded) > div,
     .side-column:not(.expanded) > button {
         display: none !important;
     }
-    /* Quand le titre est cliqué, on déploie : les règles ID d'origine
-       (flex…) reprennent la main. */
     .side-column.expanded > div,
     .side-column.expanded > button {
         display: block;
@@ -125,11 +109,6 @@ button { font-family: 'DM Sans', Verdana, sans-serif; letter-spacing: .5px; }
         display: flex; align-items: center; justify-content: center;
     }
 }
-/* S8 (audit 27/09) : les boutons critiques cités ci-dessus avaient des
-   hauteurs fixes inférieures à la cible 44 px (poubelle vol 19 px, « Voir »
-   VAC 22 px, « Ouvrir la flotte » 24 px, « Imprimer le dossier » 26 px…).
-   min-height s'impose aux hauteurs inline/fixes ; l'alignement vertical
-   reste assuré (flex interne déjà présent sur la plupart). */
 
 .card {
     background: rgba(17, 26, 44, 0.82);
@@ -147,7 +126,6 @@ button { font-family: 'DM Sans', Verdana, sans-serif; letter-spacing: .5px; }
 
 header.card {
     padding: 20px 24px 18px; position: relative; overflow: hidden;
-    /* Signature Patrouille : liseré tricolore dégradé bleu → blanc → rouge. */
     background-image: linear-gradient(90deg, #5B8DEF 0%, #F1F5FB 50%, #E2554A 100%);
     background-size: 100% 3px;
     background-position: top;
@@ -180,8 +158,6 @@ header.card {
 .btn-fetch-taf { background: #0F766E; box-shadow: 0 2px 8px rgba(15, 118, 110, 0.4); }
 .btn-fetch-taf:hover { background: #115E59; transform: translateY(-2px); box-shadow: 0 4px 20px rgba(15, 118, 110, 0.6), 0 0 15px rgba(45, 212, 191, 0.4); }
 .btn-fetch-metar:active, .btn-fetch-taf:active { transform: translateY(0); }
-
-/* Effet d'ondulation (ripple) au clic */
 .ripple { position: absolute; border-radius: 50%; background: rgba(255,255,255,0.4); transform: scale(0); animation: rippleExpand 0.6s ease-out; pointer-events: none; }
 @keyframes rippleExpand { to { transform: scale(4); opacity: 0; } }
 
@@ -249,8 +225,6 @@ header.card {
 }
 
 .vfr-cat { font-size: 44px; font-weight: 900; letter-spacing: 2px; line-height: 1; text-shadow: 0 2px 4px rgba(0,0,0,0.3); font-family: 'DM Sans', sans-serif; display: flex; align-items: center; }
-
-/* ===== WIDGETS DONNÉES DÉCRYPTÉES ===== */
 .decrypted-widgets { display: none; grid-template-columns: repeat(4, 1fr); gap: 15px; width: 100%; margin-top: 15px; }
 .decrypted-widgets.visible { display: grid; }
 .widget-card { position: relative; overflow: hidden; min-height: 140px; }
@@ -264,16 +238,10 @@ header.card {
 .widget-row { display: flex; align-items: center; gap: 8px; }
 .widget-row .widget-label { font-size: 11px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; min-width: 64px; }
 .widget-row .widget-data { font-family: 'DM Mono', monospace; font-size: 14px; color: var(--text-color); }
-/* Ligne « Temp : 15°C  Rosée : 13°C » : deux groupes justifiés bord à bord.
-   Libellés et valeurs à la même taille (11 px), comme le widget perf décollage.
-   En bureau le widget ne fait que ~176 px (grille ×4) ; si les valeurs sont
-   très larges (hiver −12°C), le 2e groupe passe proprement à la ligne. */
 .widget-row.widget-inline { justify-content: space-between; flex-wrap: wrap; gap: 2px 6px; }
 .widget-inline .widget-ig { display: inline-flex; align-items: baseline; gap: 6px; min-width: 0; }
 .widget-row.widget-inline .widget-label { min-width: 0; letter-spacing: 0; }
 .widget-row.widget-inline .widget-data { font-size: 11px; }
-/* Bloc « Givrage cellule / carbu » : libellé sur sa propre ligne,
-   olive résultat juste en dessous. */
 .widget-row.widget-stack { flex-direction: column; align-items: flex-start; gap: 4px; }
 .widget-arrow { display: inline-flex; align-items: center; transition: transform 0.3s ease; }
 .widget-arrow svg { display: block; width: 30px; height: 30px; }
@@ -333,11 +301,6 @@ canvas { background-color: transparent; display: block; transition: opacity 0.3s
 .legend-bar { display: flex; justify-content: center; flex-wrap: wrap; gap: 15px; padding: 12px; font-size: 0.85rem; background: var(--panel-bg); border-top: 1px solid var(--border-color); }
 .legend-item { display: flex; align-items: center; gap: 8px; color: var(--text-color); }
 .aero-legend-bar { display: flex; justify-content: center; padding: 10px; font-size: 0.9rem; font-weight: 500; color: var(--text-muted); background-color: var(--inner-bg); border-bottom: 1px solid var(--border-color); margin-bottom: -15px; border-radius: 8px 8px 0 0; }
-/* Libellé nuit aéronautique (pilote 29/09 : une ligne en desktop) — la
- * définition SERA.2010 clarifiée est longue. Retour à la ligne AUTORISÉ
- * (pilote 03/10) : le nowrap faisait DÉBORDER le cadre sur téléphone ;
- * en desktop la phrase tient et reste sur une ligne, en mobile elle se
- * replie proprement (répartition équilibrée des deux lignes). */
 .aero-legend-bar #lbl-aero-hours { font-size: 12px; text-align: center; line-height: 1.45; overflow-wrap: break-word; text-wrap: balance; }
 .tag-cloud { font-family: 'DM Mono', monospace; font-weight:500; background-color: rgba(74, 222, 128, 0.12); color: #4ADE80; padding: 3px 8px; border-radius: 4px; border: 1px solid rgba(74, 222, 128, 0.25); font-size: 12px;}
 .tag-ceil { background-color: rgba(248, 113, 113, 0.12); color: #F87171; border: 1px solid rgba(248, 113, 113, 0.25); }
@@ -349,17 +312,12 @@ canvas { background-color: transparent; display: block; transition: opacity 0.3s
 .fav-load-btn:hover { color: #7DD3FC; }
 .fav-remove-btn { background: transparent; color: var(--text-dim); border: none; padding: 6px 8px; border-radius: var(--radius-sm); cursor: pointer; transition: all 0.2s; display: flex; align-items: center; justify-content: center; }
 .fav-remove-btn:hover { background: rgba(239, 68, 68, 0.15); color: var(--danger); }
-/* Sous-sections repliables d'un onglet (Horaires du service, Avitaillement)
- * — repliées par défaut. PIÈGE : jamais display:flex sur .ss-body, il
- * écraserait le display:none du repli par spécificité. */
 .card-ss { margin-top: 8px; }
 .ss-head { display: flex; align-items: center; gap: 7px; width: 100%; background: rgba(255,255,255,0.03); border: 1px solid var(--border-color); border-radius: 6px; padding: 7px 10px; cursor: pointer; color: var(--text-color); font-size: 11px; font-weight: 700; letter-spacing: 0.4px; text-transform: uppercase; }
 .ss-head:hover { background: var(--input-bg); }
 .card-ss .ss-body { display: none; }
 .card-ss.open .ss-body { display: block; padding-top: 6px; }
 .card-ss.open .ss-chev { transform: rotate(180deg); }
-
-/* Classement des favoris à la souris : poignée + repère d'insertion */
 .fav-drag-handle { background: transparent; color: var(--text-dim); cursor: grab; display: flex; align-items: center; justify-content: center; padding: 2px; border-radius: var(--radius-sm); transition: color 0.2s; }
 .fav-drag-handle:hover { color: var(--text-muted); }
 .fav-item[draggable="true"], .fav-item[draggable="true"] .fav-drag-handle { cursor: grabbing; }
@@ -390,7 +348,6 @@ canvas { background-color: transparent; display: block; transition: opacity 0.3s
 .autocomplete-item:hover, .autocomplete-active { background: var(--hover-bg); }
 .autocomplete-icao { font-weight:500; color: var(--primary); font-size: 14px; font-family: 'DM Mono', monospace;}
 .autocomplete-name { color: var(--text-color); font-size: 13px; margin-top: 2px; }
-/* Item destination (barre de nav) : code + distance depuis le départ sur une ligne. */
 .autocomplete-topline { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
 .autocomplete-topline .autocomplete-icao { flex-shrink: 0; }
 .autocomplete-dist { font-family: 'DM Mono', monospace; font-size: 11px; color: var(--text-muted); white-space: nowrap; }
@@ -405,10 +362,6 @@ canvas { background-color: transparent; display: block; transition: opacity 0.3s
 .modal-header h2 { margin: 0; font-size: 20px; color: var(--text-color); font-weight: 700; display:flex; align-items:center; }
 .btn-close-modal { background: none; border: none; font-size: 24px; cursor: pointer; color: var(--text-muted); width: 32px; height: 32px; border-radius: 50%; transition: all 0.2s; display:flex; align-items:center; justify-content:center;}
 .btn-close-modal:hover { background: rgba(239, 68, 68, 0.15); color: var(--danger); }
-/* Modales : en-tête et BOUTONS épinglés, SEUL le corps défile — sur
-   téléphone, la checklist « à vérifier avant impression » enterrait les
-   boutons sous la ligne de flottaison (retour pilote 16/09 : « on croit
-   qu'il manque quelque chose »). */
 .modal-body { padding: 20px; overflow-y: auto; flex: 1 1 auto; min-height: 0; -webkit-overflow-scrolling: touch; }
 .modal-header { flex: 0 0 auto; }
 .modal-footer { flex: 0 0 auto; }
@@ -428,8 +381,6 @@ canvas { background-color: transparent; display: block; transition: opacity 0.3s
 }
 
 .audio-controls { display: flex; gap: 10px; margin-top: 15px; align-items: center; flex-wrap: wrap; }
-
-/* Toggle Départ/Destination (mode Navigation uniquement). */
 .dep-dest-toggle {
     display: none;
     background: var(--inner-bg);
@@ -461,8 +412,6 @@ body.mode-nav .dep-dest-toggle { display: flex; }
 .side-column .btn-primary { background: rgba(15, 23, 42, 0.65); color: var(--primary); border: 1px solid var(--border-color); font-size: 12px; padding: 8px 12px; width: 100%; justify-content: center; }
 .side-column .btn-primary:hover { background: var(--input-bg); border-color: var(--border-hover); box-shadow: none; }
 .btn-secondary { background: rgba(255,255,255,0.08); color: var(--text-color); border: 1px solid var(--border-color); padding: 10px 15px; border-radius: var(--radius-sm); cursor: pointer; font-weight: 600; transition: all 0.25s cubic-bezier(0.22,1,0.36,1); display: flex; align-items:center; position: relative; overflow: hidden;}
-/* Boutons désactivés (ex. « Imprimer le dossier » en vol local, 19/09) :
-   visibles mais GRISÉS — pas de survol, pas de clic. */
 .btn-primary:disabled, .btn-secondary:disabled {
     opacity: .45;
     filter: saturate(.35);
@@ -478,8 +427,6 @@ body.mode-nav .dep-dest-toggle { display: flex; }
 .footer a:hover { text-decoration: underline; }
 .info-bar {
     width: 100%; text-align: left; min-height: 20px; margin-top: 10px;
-    /* Badge d'âge DANS le flux du texte (retour pilote 19/09) : frère inline
-    de #lbl-info, il termine la phrase au lieu d'une colonne à part. */
 }
 .info-bar #lbl-info { display: inline; }
 .graph-container { position: relative; }
@@ -490,8 +437,6 @@ body.mode-nav .dep-dest-toggle { display: flex; }
 .btn-loading { position: relative; color: transparent !important; pointer-events: none; }
 .btn-loading::after { content: ""; position: absolute; width: 16px; height: 16px; top: 0; left: 0; right: 0; bottom: 0; margin: auto; border: 3px solid transparent; border-top-color: #ffffff; border-radius: 50%; animation: spin 0.8s linear infinite; }
 @keyframes spin { 100% { transform: rotate(360deg); } }
-
-/* ========== ANIMATIONS D'ENTRÉE DES CARTES ========== */
 @keyframes cardFadeIn {
     from { opacity: 0; transform: translateY(20px); }
     to { opacity: 1; transform: translateY(0); }
@@ -551,10 +496,6 @@ body.mode-nav .dep-dest-toggle { display: flex; }
 	background-color: #00695C;
 	transform: scale(1.05);
 }
-
-/* ================================================================
- * COMPARATEUR D'ALTERNATES
- * ================================================================ */
 .alternates-panel { padding: 0; overflow: hidden; }
 .alternates-header {
     display: flex; align-items: center; gap: 10px;
@@ -579,8 +520,6 @@ body.mode-nav .dep-dest-toggle { display: flex; }
     border-radius: var(--radius-sm);
     overflow: hidden;
 }
-/* Mode « le long du trajet » : 6e colonne Écart (± NM et côté), 7e colonne
-   Dégagement (bouton — branche carburant du plan). */
 .alternates-grid.route {
     grid-template-columns: 1.8fr 0.8fr 1fr 1.1fr 1.4fr 1.1fr 1.1fr;
 }
@@ -607,10 +546,6 @@ body.mode-nav .dep-dest-toggle { display: flex; }
 .alt-cell-name:hover { background: var(--hover-bg); }
 .alt-code { font-weight: 800; color: var(--primary); }
 .alt-name { font-family: 'DM Sans', sans-serif; font-size: 10px; color: var(--text-muted); font-weight: 400; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-
-/* Bouton « terrain de dégagement » (7e colonne, mode trajet) : désignation
-   du dégagement du devis carburant — proposition « Recommandé » soulignée
-   d'ambre, choix du pilote en voyant primaire. */
 .alt-div-cell { flex-direction: column; justify-content: center; gap: 3px; }
 .alt-divert {
     height: 26px; min-width: 44px;
@@ -628,11 +563,6 @@ body.mode-nav .dep-dest-toggle { display: flex; }
     text-transform: uppercase; letter-spacing: 0.5px; color: #F59E0B;
     text-align: center; line-height: 1;
 }
-
-/* Marqueur performances d'atterrissage de l'avion actif (NCO.OP.105,
-   audit 27/09) : ⚠ ambré = piste limitative, ⚠ rouge = atterrissage
-   impossible — jamais proposé comme dégagement. Le verdict complet
-   (distances, marge, vent axial) est dans le title au survol. */
 .alt-ldg-warn {
     font-size: 12px; font-weight: 800; line-height: 1;
     color: #F59E0B; cursor: help;
@@ -641,23 +571,12 @@ body.mode-nav .dep-dest-toggle { display: flex; }
 
 @media (max-width: 700px) {
     .alternates-grid { grid-template-columns: 1.5fr 1fr 1fr; }
-    /* En mobile, on masque les colonnes Plafond (4) et Vent (5).
-       Chaque ligne fait 5 cellules (nom, cat, visi, plafond, vent) ;
-       on cible la 4e et la 5e de chaque groupe de 5. :not(.route) — la
-       grille « trajet » a 7 cellules par ligne, ses propres règles suivent. */
     .alternates-grid:not(.route) > *:nth-child(5n+4),
     .alternates-grid:not(.route) > *:nth-child(5n) { display: none; }
-    /* Grille « trajet » : lignes de 7 (Écart en 6e, Dégagement en 7e) —
-       on garde nom/cat/visi/écart/dégagement (le choix du dégagement reste
-       accessible sur tablette/téléphone), on masque Plafond (4) et Vent (5). */
     .alternates-grid.route { grid-template-columns: 1.5fr 0.9fr 1fr 1fr 1.2fr; }
     .alternates-grid.route > *:nth-child(7n+4),
     .alternates-grid.route > *:nth-child(7n+5) { display: none; }
 }
-
-/* ================================================================
- * CARTE RÉGIONALE — Radar précip + catégories voisines
- * ================================================================ */
 .regional-map-panel { padding: 0; overflow: hidden; }
 .regional-map-header {
     display: flex; align-items: center; gap: 10px;
@@ -675,27 +594,16 @@ body.mode-nav .dep-dest-toggle { display: flex; }
     padding: 0 12px 12px;
 }
 .regional-map-panel.open .regional-map-body { display: flex; }
-
-/* Barre de navigation Départ → Destination : carte autonome, visible
-   uniquement en mode navigation (plus besoin d'ouvrir le panneau carte). */
 .route-planner {
     display: none;
     align-items: center;
     gap: 10px;
     padding: 12px 16px;
     flex-wrap: wrap;
-    /* La dropdown d'autocomplétion déborde sous la carte : chaque .card a un
-       backdrop-filter (stacking context isolé), il faut hisser la carte entière
-       au-dessus des suivantes pour que la dropdown ne soit pas recouverte. */
     position: relative;
     z-index: 20;
 }
 body.mode-nav .route-planner { display: flex; }
-/* En navigation, la barre Départ → Destination vit DANS la carte d'en-tête
-   (déplacée par flight-mode.js), entre le titre et la rangée Code OACI /
-   METAR-TAF qui descend d'un cran : style « boîte interne » aligné sur la
-   rangée de recherche. Le débordement de la carte devient visible pour que
-   l'autocomplétion et le menu de sauvegarde du plan ne soient pas rognés. */
 body.mode-nav header.card { overflow: visible; }
 header.card > .route-planner {
     background: var(--inner-bg);
@@ -706,8 +614,6 @@ header.card > .route-planner {
     position: relative;
     z-index: 20;
 }
-/* Bandeau « Fenêtre de vol » déplacé sous la rangée titre (les deux modes) :
-   même crénelage vertical que la barre de route ci-dessus. */
 header.card > .flight-window {
     margin: 0 0 10px;
     position: relative;
@@ -715,20 +621,13 @@ header.card > .flight-window {
 }
 .route-planner input:focus { border-color: var(--primary); }
 .route-planner .route-to-wrapper { flex: 1 1 170px; max-width: 320px; }
-/* Champ Départ saisissable : même gabarit que la destination, un cran plus
-   étroit (le code y tient toujours — retour pilote 13/10). La classe
-   .autocomplete-wrapper ajoutée par le JS porte un flex plus faible en
-   spécificité : cette règle prime. */
 .route-planner .route-from-wrapper { flex: 1 1 150px; max-width: 260px; min-width: 120px; }
-/* Nom du terrain destination (confirmation visuelle du code saisi). */
 .route-to-name {
     flex-basis: 100%;
     font-size: 11px;
     color: var(--text-muted);
 }
 .route-to-name:empty { display: none; }
-
-/* Bouton Sauvegarder/Importer le plan (barre de navigation). */
 .plan-io-wrapper { position: relative; flex-shrink: 0; }
 .plan-io-btn {
     display: flex; align-items: center; justify-content: center;
@@ -752,31 +651,7 @@ header.card > .flight-window {
     font-family: 'DM Sans', sans-serif; text-align: left; cursor: pointer;
 }
 .plan-io-menu button:hover { background: var(--hover-bg); }
-
-/* ================================================================
- * ADAPTATION DU DASHBOARD AU MODE DE VOL (Local / Navigation)
- * ================================================================
- * En vol LOCAL : le pilote briefe l'instant présent (tour de piste,
- * balette). On met en avant METAR live, vent/piste, densité-altitude,
- * takeoff, créneau jour, NOTAMs. On masque les éléments de navigation
- * (route, alternates) qui ne le concernent pas.
- *
- * En NAVIGATION : le pilote briefe l'heure d'arrivée et le long terme.
- * On met en avant la carte régionale (corridor), les alternates, et on
- * laisse le scrubber temporel central. Le takeoff reste utile (départ).
- * ================================================================ */
-
-/* --- Mode LOCAL : masque les widgets de navigation --- */
-/* Le comparateur d'alternates est déjà géré en JS (app.js), mais on
- * ajoute une garde CSS au cas où. */
 body.mode-local #alternates-container { display: none !important; }
-
-/* La carte régionale reste à la même position en mode local et
- * navigation (seuls les widgets de nav — planner, alternates —
- * s'ajoutent en mode navigation). */
-
-/* Badge de contexte sous le toggle : aide le pilote à comprendre ce
- * que le mode change. */
 .flight-mode-hint {
     font-size: 10px;
     color: var(--text-muted);
@@ -798,8 +673,6 @@ body.mode-local #alternates-container { display: none !important; }
 .regional-map .leaflet-bar a { background: #1E293B !important; color: #F8FAFC !important; border-color: var(--border-color) !important; }
 .regional-map .leaflet-bar a:hover { background: #334155 !important; }
 .regional-map .leaflet-tooltip { background: rgba(15,23,42,0.95); border: 1px solid var(--border-color); color: #F8FAFC; }
-
-/* Popup METAR : même fond sombre que airspace-popup (Leaflet est blanc par défaut). */
 .metar-popup .leaflet-popup-content-wrapper {
     background: #1E293B;
     color: #F8FAFC;
@@ -810,8 +683,6 @@ body.mode-local #alternates-container { display: none !important; }
 .metar-popup .leaflet-popup-content { margin: 10px 12px; }
 .metar-popup .leaflet-popup-tip { background: #1E293B; }
 .metar-popup .leaflet-popup-close-button { color: #94A3B8 !important; }
-
-/* Contenu du popup METAR (cliqué sur un aéroport). */
 .mp-inner { min-width: 200px; }
 .mp-inner .mp-title { font-size: 12px; margin-bottom: 6px; color: #F8FAFC; }
 .mp-inner .mp-cat {
@@ -831,8 +702,6 @@ body.mode-local #alternates-container { display: none !important; }
 }
 .mp-inner .mp-btns { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
 .mp-inner .mp-btns .mp-load-btn, .mp-inner .mp-btns .mp-dest-btn { flex: 1 1 130px; }
-/* Boutons des popups carte (17/09) : gabarit compact padding 4×8 / police
-   10.5px — compense le « × » ajouté aux étiquettes sans prise de place. */
 .mp-inner .mp-load-btn {
     width: 100%; padding: 4px 8px; border-radius: 6px; cursor: pointer;
     background: rgba(56,189,248,0.15); color: #38BDF8; font-weight: 700; font-size: 10.5px;
@@ -840,14 +709,11 @@ body.mode-local #alternates-container { display: none !important; }
     white-space: nowrap;
 }
 .mp-inner .mp-load-btn:hover { background: rgba(56,189,248,0.3); }
-/* En mode Navigation, « Charger ce terrain » devient « Définir comme départ » :
-   vert, la couleur du point de départ sur la carte. */
 .mp-inner .mp-load-btn.mp-dep-btn {
     background: rgba(74,222,128,0.14); color: #4ADE80;
     border-color: rgba(74,222,128,0.45);
 }
 .mp-inner .mp-load-btn.mp-dep-btn:hover { background: rgba(74,222,128,0.28); }
-/* « Définir comme destination » : rouge du point d'arrivée sur la carte. */
 .mp-inner .mp-dest-btn {
     width: 100%; padding: 4px 8px; border-radius: 6px; cursor: pointer;
     background: rgba(239,68,68,0.15); color: #F87171; font-weight: 700; font-size: 10.5px;
@@ -855,7 +721,6 @@ body.mode-local #alternates-container { display: none !important; }
     white-space: nowrap;
 }
 .mp-inner .mp-dest-btn:hover { background: rgba(239,68,68,0.3); }
-/* « + Waypoint » : ambre comme les marqueurs d'étapes sur la carte. */
 .mp-inner .mp-waypoint-btn {
     width: 100%; padding: 4px 8px; border-radius: 6px; cursor: pointer;
     background: rgba(251,191,36,0.15); color: #FBBF24; font-weight: 700; font-size: 10.5px;
@@ -863,8 +728,6 @@ body.mode-local #alternates-container { display: none !important; }
     white-space: nowrap;
 }
 .mp-inner .mp-waypoint-btn:hover { background: rgba(251,191,36,0.3); }
-/* « Carte VAC » : même gabarit que les autres, bleu ciel comme le bouton
- * Carte VAC de la fiche terrain. */
 .mp-inner .mp-vac-btn {
     width: 100%; padding: 4px 8px; border-radius: 6px; cursor: pointer;
     background: rgba(56,189,248,0.15); color: #38BDF8; font-weight: 700; font-size: 10.5px;
@@ -872,8 +735,6 @@ body.mode-local #alternates-container { display: none !important; }
     white-space: nowrap;
 }
 .mp-inner .mp-vac-btn:hover { background: rgba(56,189,248,0.3); }
-
-/* ---- Waypoints libres (clic droit) & bandeaux transitoires ---- */
 .regional-map-body { position: relative; }
 .wp-insert-hint {
     position: absolute; top: 56px; left: 50%; transform: translateX(-50%);
@@ -882,9 +743,6 @@ body.mode-local #alternates-container { display: none !important; }
     font-size: 11px; font-weight: 700; pointer-events: none;
     box-shadow: 0 4px 12px rgba(0,0,0,0.4);
 }
-/* Étiquette permanente du repère (tooltip Leaflet custom) : rangée flex
-   texte + « × » de suppression. pointer-events:auto indispensable — Leaflet
-   coupe les pointer-events de ses tooltips, sans ça le « × » serait mort. */
 .leaflet-tooltip.free-wp-label {
     background: rgba(15,23,42,0.92); border: 1px solid rgba(251,191,36,0.55);
     color: #FBBF24; font-size: 11px; font-weight: 600;
@@ -893,8 +751,6 @@ body.mode-local #alternates-container { display: none !important; }
 }
 .leaflet-tooltip.free-wp-label::before { display: none; }
 .leaflet-tooltip.free-wp-label .wp-lbl-txt { cursor: default; }
-/* « × » intégré à l'étiquette : retire l'étape du plan (waypoint de route)
-   ou supprime le repère (repère libre). Discret au repos, rouge au survol. */
 .wp-del-x {
     appearance: none; -webkit-appearance: none;
     display: inline-flex; align-items: center; justify-content: center;
@@ -907,12 +763,6 @@ body.mode-local #alternates-container { display: none !important; }
     border-color: rgba(248,113,113,0.8); background: rgba(248,113,113,0.18);
     color: #F87171; outline: none;
 }
-/* Étiquettes des couches radio — MÊME MODÈLE que les étiquettes
-   d'aérodromes (harmonisation pilote 16/09) : fond/bordure/texte du
-   tooltip standard (.regional-map .leaflet-tooltip), police de l'app,
-   hiérarchie par graisse <strong>IDENT</strong> — nom ; seule la 2e ligne
-   porte la couleur de la famille (inline, comme la catégorie VFR des
-   pastilles). Plus de police mono ni de bordure colorée par famille. */
 .leaflet-tooltip.rp-label {
     font-size: 11px; font-weight: 500;
     text-align: left; line-height: 1.3; padding: 2px 7px;
@@ -920,14 +770,7 @@ body.mode-local #alternates-container { display: none !important; }
 }
 .leaflet-tooltip.rp-label strong { font-weight: 700; }
 .leaflet-tooltip.rp-label::before { display: none; }
-/* ---- Étiquettes SIV (retour pilote 05/10) : une par zone, posée sur la
-   limite la plus longue, côté INTÉRIEUR, angle du tronçon. Vert SIV
-   éclairci + halo sombre en thème sombre ; vert officiel #2B5D34 en
-   clair. Jamais interactive (les clics vont à la zone). */
 .siv-lab-pin { pointer-events: none; }
-
-/* Chevron de sens de vol sur la ligne de route (retour pilote 08/10) :
-   petit chevron magenta centré sur l’ancre, jamais sur un waypoint. */
 .route-chev-pin { pointer-events: none; }
 .route-chev { display: block; margin: -5px 0 0 -7px; filter: drop-shadow(0 0 1.5px rgba(11,18,32,0.85)); }
 .siv-lab {
@@ -937,41 +780,23 @@ body.mode-local #alternates-container { display: none !important; }
     font-family: 'DM Sans', Verdana, sans-serif; font-weight: 700;
     font-size: 10.5px; line-height: 1.25;
     color: #000;
-    /* Encadré (retour pilote 05/10) : cadre vert + fond semi-opaque pour
-       détacher l'étiquette du fond de carte. */
     border: 1px solid currentColor;
     border-radius: 3px;
     padding: 2px 6px 3px 6px;
-    /* ARRIÈRE-PLAN SUPPRIMÉ (retour pilote 07/10 : masquait la carte) —
-       le halo du texte assure la lisibilité. */
     background: transparent;
 }
 .theme-light .siv-lab { color: #000; background: transparent; }
 .siv-lab-f { font-family: 'DM Mono', monospace; font-weight: 500; }
 .siv-lab-lim { font-weight: 500; font-size: 10px; padding-left: 14px; opacity: 0.92; }
-
-/* Étiquettes TMA (retour pilote 07/10 soir) : même bloc que les SIV mais
-   BLEU (famille TMA de la carte OACI), ligne 2 CENTRÉE :
-     [D] TMA RENNES
-       FL065 - 3500   */
 .tma-lab { color: #000; align-items: center; }
 .tma-lab span { text-align: center; }
 .tma-lab .tma-lab-lim { padding-left: 0; }
 .theme-light .tma-lab { color: #000; background: transparent; }
-
-/* Variante EN ARC (limites arrondies des TMA) : SVG textPath, deux lignes
-   écrites le long de la limite — SANS FOND NI CAPSULE NI HALO (retours
-   pilote 07/10) : texte nu sur la courbe. */
 .tma-arc { color: #000; overflow: visible; pointer-events: none; }
 .theme-light .tma-arc { color: #000; }
 .tma-arc text { fill: currentColor; font-family: 'DM Sans', Verdana, sans-serif; font-weight: 700; }
 .tma-arc .t1 { font-size: 10.5px; }
 .tma-arc .t2 { font-size: 10px; font-weight: 500; }
-
-/* ═══ DEBUG — badge niveau de zoom (pilote 27/09, remis 05/10 pour régler
- * les étiquettes SIV). Règle pilote : actif UNIQUEMENT en local ou sur le
- * canal /test/ — JAMAIS en production (détection dans regional-map.js,
- * le badge n'y est même pas monté). ═══ */
 .debug-zoom-badge {
     position: absolute;
     bottom: 22px;
@@ -986,12 +811,6 @@ body.mode-local #alternates-container { display: none !important; }
     font-weight: 700;
     pointer-events: none;
 }
-/* ---- Menu « Espaces » (.rp-menu) : emplacement icône/pastille 16 px
-   ALIGNÉ AVANT le nom (retour pilote 05/10). Icônes des points radio =
-   symboles de la carte en currentColor : BLANC en mode sombre (le bleu
-   OACI #0040A0 se perdait sur fond sombre), couleur d'ORIGINE en mode
-   clair via --rp-ic. Le NDB est posé en 24 px par le JS : ses 3 couronnes
-   de points deviennent lisibles. */
 .rp-menu .rp-menu-ic {
     display: inline-flex;
     align-items: center;
@@ -1002,11 +821,6 @@ body.mode-local #alternates-container { display: none !important; }
     color: #FFFFFF;
 }
 .theme-light .rp-menu .rp-menu-ic { color: var(--rp-ic, #0040A0); }
-/* ---- Radiophares OACI (planche validée 27/09 — js/oaci-radionav.js) :
-   symbole bleu #0040A0 aux dimensions du document + annotation façon
-   carte papier : nom du lieu POSÉ sur la ligne haute du cadre (fond
-   opaque derrière les lettres = le trait est masqué), « (D) IDENT FRÉQ »
-   dans le cadre, bloc remonté de 20 % + 14 px, trait de rappel. */
 .rn-marker { overflow: visible; }
 .rn-marker > svg { position: relative; z-index: 2; }
 .rn-marker .rn-ann {
@@ -1026,9 +840,7 @@ body.mode-local #alternates-container { display: none !important; }
     color: #0040A0; font-weight: 700; font-size: 13px; letter-spacing: .02em;
     line-height: 1; background: rgba(255,255,255,.85); padding: 0 3px;
 }
-/* Hauteur des obstacles (m) : même mono, encre rouge danger. */
 .leaflet-tooltip.rp-label-obstacle { color: #F87171; border-color: rgba(248,113,113,0.65); font-size: 9px; padding: 1px 4px; }
-/* Étiquettes des extrémités de route : code OACI vert (départ) / rouge (arrivée). */
 .leaflet-tooltip.route-dep-label,
 .leaflet-tooltip.route-arr-label {
     background: rgba(15,23,42,0.92);
@@ -1040,7 +852,6 @@ body.mode-local #alternates-container { display: none !important; }
 .leaflet-tooltip.route-arr-label { border: 1px solid rgba(239,68,68,0.7); color: #F87171; }
 .leaflet-tooltip.route-dep-label::before,
 .leaflet-tooltip.route-arr-label::before { display: none; }
-/* Éditeur de nom (création / renommage). */
 .fw-inner { min-width: 200px; display: flex; flex-direction: column; gap: 8px; }
 .fw-inner .fw-title { font-size: 12px; color: #F8FAFC; }
 .fw-inner .fw-title .fw-code { font-family: 'DM Mono', monospace; color: #94A3B8; font-size: 10px; margin-left: 4px; }
@@ -1062,17 +873,12 @@ body.mode-local #alternates-container { display: none !important; }
     border: 1px solid rgba(56,189,248,0.4); transition: background 0.15s; white-space: nowrap;
 }
 .fw-inner .fw-add-btn:hover { background: rgba(56,189,248,0.3); }
-
-/* Popup d'un waypoint de route (étape du plan vue sur la carte) : plus que
-   « Renommer » — la suppression vit dans le « × » de l'étiquette. */
 .mp-inner .mp-renamewp-btn {
     flex: 1; padding: 4px 8px; border-radius: 6px; cursor: pointer;
     background: rgba(251,191,36,0.15); color: #FBBF24; font-weight: 700; font-size: 10.5px;
     border: 1px solid rgba(251,191,36,0.4); transition: background 0.15s; white-space: nowrap;
 }
 .mp-inner .mp-renamewp-btn:hover { background: rgba(251,191,36,0.3); }
-
-/* Liste des étapes intermédiaires du plan (code + nom, renommage des repères). */
 .fp-waypoint-list { display: flex; flex-direction: column; gap: 3px; margin-top: 4px; }
 .fp-wp-row { display: flex; align-items: center; gap: 7px; font-size: 11px; min-width: 0; }
 .fp-wp-row .fp-wp-num { color: var(--text-muted); min-width: 14px; text-align: right; }
@@ -1084,8 +890,6 @@ body.mode-local #alternates-container { display: none !important; }
 .fp-wp-del { background: none; border: none; cursor: pointer; color: var(--text-muted); padding: 2px; display: flex; flex-shrink: 0; }
 .fp-wp-del:hover { color: #F87171; }
 .fp-wp-del svg { width: 12px; height: 12px; }
-
-/* Désignateurs de piste (divIcon Leaflet). */
 .regional-map .runway-designator span {
     display: inline-block;
     background: rgba(15,23,42,0.85);
@@ -1109,24 +913,13 @@ body.mode-local #alternates-container { display: none !important; }
 .map-dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
 
 @media (max-width: 600px) { .regional-map { height: 320px; } }
-
-/* PLEIN CADRE INTÉGRÉ (consigne pilote) : le panneau carte passe au-dessus
-   de tout — même rendu PC / tablette / téléphone, sans popup ni API
-   Fullscreen du navigateur (celle-ci n'existe pas pour une carte sur
-   iPhone/iPad Safari). Sortie : bouton (✕) ou Échap. */
 #regional-map-panel.map-fullscreen {
-    /* top/left/right/bottom EXPLICITES + width/height : « inset » seul est
-     * ignoré par Safari iOS < 14.5 — sur téléphone le panneau perdait sa
-     * géométrie et la barre d'outils + le paquet GPS disparaissaient
-     * (retour pilote 29/09). dvh quand disponible, vh sinon. */
     position: fixed;
     top: 0;
     left: 0;
     right: 0;
     bottom: 0;
-    width: 100vw;      /* viewport, PAS 100% : si un élément élargit le
-    max-width: 100vw;     document sur téléphone, 100% entraînait le panneau
-                         (et ses icônes) au-delà de l'écran (pilote 30/09) */
+    width: 100vw;
     height: 100vh;
     height: 100dvh;
     overflow: hidden;
@@ -1137,18 +930,14 @@ body.mode-local #alternates-container { display: none !important; }
     flex-direction: column;
     background: var(--panel-bg);
 }
-/* En plein cadre, l'en-tête (titre + chevron) cède la place à la carte —
-   et son chevron de repli ne peut plus refermer la carte en plein écran. */
 #regional-map-panel.map-fullscreen .regional-map-header { display: none; }
 #regional-map-panel.map-fullscreen .regional-map-body {
     flex: 1;
     min-height: 0;
     display: flex;
-    flex-direction: column;   /* explicite : certains moteurs perdent la valeur de base */
+    flex-direction: column;
     padding: 8px 10px 10px;
 }
-/* La barre d'outils ne rétrécit JAMAIS en plein cadre (iOS flex) et le
- * paquet GPS (suivi/centrage/nord/cadrer/réduire) reste au-dessus de tout. */
 #regional-map-panel.map-fullscreen .map-layers-bar { flex: 0 0 auto; }
 #regional-map-panel.map-fullscreen .gps-map-cluster { z-index: 3500; }
 #regional-map-panel.map-fullscreen .regional-map {
@@ -1158,15 +947,10 @@ body.mode-local #alternates-container { display: none !important; }
     border-radius: 0;
 }
 body.map-overlay-open { overflow: hidden; }
-/* Icône du bouton : ⛶ en mode normal, ✕ en plein cadre. */
 .map-fs-btn .fs-ic-min { display: none; }
 #regional-map-panel.map-fullscreen .map-fs-btn .fs-ic-max { display: none; }
 #regional-map-panel.map-fullscreen .map-fs-btn .fs-ic-min { display: inline-flex; }
 @media print { #regional-map-panel.map-fullscreen { position: static; } }
-
-/* ================================================================
- * BANNIÈRE GO / NO-GO — Verdict synthétique de décision
- * ================================================================ */
 .go-nogo {
     padding: 0;
     border-radius: 10px;
@@ -1177,10 +961,6 @@ body.map-overlay-open { overflow: hidden; }
 .go-nogo-content { width: 100%; }
 .go-nogo-icon { transition: transform 0.3s ease; }
 .go-nogo:hover .go-nogo-icon { transform: scale(1.08); }
-
-/* ================================================================
- * TOGGLE « VOL LOCAL / NAVIGATION »
- * ================================================================ */
 .flight-mode-toggle {
     display: inline-flex;
     position: relative;
@@ -1220,17 +1000,11 @@ body.map-overlay-open { overflow: hidden; }
     z-index: 1;
     box-shadow: 0 2px 8px rgba(56, 189, 248, 0.3);
 }
-/* Mode Navigation : le curseur glisse à droite. */
 .flight-mode-toggle[data-mode="nav"] .seg-slider { transform: translateX(100%); }
-/* Le segment actif devient blanc. */
 .flight-mode-toggle[data-mode="local"] .seg-local,
 .flight-mode-toggle[data-mode="nav"] .seg-nav {
     color: #fff;
 }
-
-/* (thème : le toggle suit les variables) */
-
-/* Adaptation mobile : header wraps dès tablette, compact sur téléphone. */
 @media (max-width: 900px) {
     .header-controls { flex-wrap: wrap; gap: 6px; }
 }
@@ -1241,8 +1015,6 @@ body.map-overlay-open { overflow: hidden; }
     }
     .flight-mode-toggle .seg { width: 75px; font-size: 11px; }
 }
-/* Rangée d'heures de la bannière fenêtre de vol. Styles en CLASSE (pas en
-   inline) pour que la variante téléphone ci-dessous ne soit pas écrasée. */
 .flight-window-times {
     display: flex;
     gap: 16px;
@@ -1253,9 +1025,6 @@ body.map-overlay-open { overflow: hidden; }
     justify-content: space-evenly;
     min-width: 0;
 }
-/* Valeur aéro « 04:53 Z · 19:34 Z » : une ligne sur grand écran ; les
-   SPAN permettront au téléphone de la replier sur deux lignes centrées
-   au lieu de déborder de la carte (styles inline interdits ici). */
 .fw-aero {
     font-family: 'DM Mono', monospace;
     font-weight: 500;
@@ -1269,10 +1038,6 @@ body.map-overlay-open { overflow: hidden; }
     .header-controls { flex-wrap: wrap; }
     .flight-mode-toggle { width: 100%; justify-content: center; }
     .flight-mode-toggle .seg { flex: 1; justify-content: center; width: auto; }
-    /* Bannière fenêtre de vol : la rangée d'heures passe SOUS le statut,
-       pleine largeur — et la valeur aéro se replie sur DEUX lignes
-       centrées (séparateur · masqué) : quel que soit le téléphone, la
-       police système ou la taille d'écriture, elle ne peut plus déborder. */
     .flight-window-times {
         flex-basis: 100%;
         margin-left: 0;
@@ -1283,10 +1048,6 @@ body.map-overlay-open { overflow: hidden; }
     .fw-aero span { display: block; }
     .fw-aero i { display: none; }
 }
-
-/* ================================================================
- * BANNIÈRE CRÉNEAU DE VOL JOUR VFR
- * ================================================================ */
 .flight-window {
     padding: 14px 18px;
     border-radius: var(--radius-md);
@@ -1300,11 +1061,6 @@ body.map-overlay-open { overflow: hidden; }
 
 
 
-
-/* Le fond du body : on retire les halos bleu/cyan (délétères) pour
- * ne garder qu'un dégradé rouge très sombre. */
-
-/* Bouton thème (clair/sombre). */
 #btn-theme {
     background: var(--inner-bg);
     border: 1px solid var(--border-color);
@@ -1330,36 +1086,6 @@ body.map-overlay-open { overflow: hidden; }
     color: var(--primary);
 }
 #btn-theme .icon-sm { margin: 0; }
-
-/* ---- Filtrage du CANVAS vers le rouge ----
- * Le canvas météo utilise des couleurs codées en dur (vert=VMC, etc.).
- * On applique une rotation de teinte + sépia + saturation qui pousse
- * TOUT le spectre vers le rouge/ambre. Les rapports de luminosité entre
- * catégories sont préservés (l'IMC reste plus saturé que le VMC). */
-
-/* La grille et le fond du canvas sont repeints en rouge sombre par
- * dessinerGraphique (qui lit ctx.fillStyle = '#0F172A' en dur).
- * On ne peut pas intercepter cela en CSS, mais le filtre ci-dessus
- * atténue fortement le bleu initial. Pour parfaire le rendu, le
- * conteneur reçoit un fond rouge cohérent. */
-
-/* Les chips du dashboard VFR ont des couleurs rgba() en dur via style
- * inline. On les atténue avec un voile rouge via un pseudo-élément
- * sur le conteneur — léger et non intrusif. */
-
-/* La légende des nuages (tags verts/rouges) est filtrée elle aussi. */
-
-/* Les cartes prennent le fond rouge sombre du thème. */
-
-/* La zone d'info (bleu clair en thème normal) devient rouge chaud. */
-
-/* ================================================================
- * COLLAPSIBLE — Style générique des widgets repliables
- * ================================================================
- * Appliqué par makeCollapsible() (collapsible.js) aux widgets dont
- * le contenu est rendu dynamiquement (takeoff, frequencies, planner,
- * go-nogo, flight-window). Même visuel que la carte régionale.
- */
 .collapsible-panel {
     padding: 0 !important;
     overflow: hidden;
@@ -1399,18 +1125,9 @@ body.map-overlay-open { overflow: hidden; }
 .collapsible-panel.open .collapsible-body {
     display: flex;
 }
-
-/* ================================================================
- * TAKEOFF WIDGET — Performance décollage
- * ================================================================ */
 .takeoff-panel {
     padding: 14px 18px;
 }
-/* Indicateurs de décollage : UNE ligne de texte « Libellé : valeur »,
-   typographie homogène, répartie sur la largeur — JAMAIS de retour à la
-   ligne (compactage 11 px si nécessaire pour tenir). Mobile (≤ 800 px) :
-   la rangée passe à la ligne — cinq items insécables ne tiennent pas sous
-   ~640 px de large. */
 .to-metrics-grid {
     display: flex;
     flex-wrap: nowrap;
@@ -1436,10 +1153,6 @@ body.map-overlay-open { overflow: hidden; }
 .takeoff-panel input[type="number"]:focus {
     border-color: var(--primary);
 }
-
-/* ================================================================
- * AIRCRAFT FLEET — Modal de gestion de la flotte
- * ================================================================ */
 .fleet-open-btn:hover {
     border-color: var(--primary);
     color: var(--primary);
@@ -1456,10 +1169,6 @@ body.map-overlay-open { overflow: hidden; }
     justify-content: center;
     padding: 20px;
 }
-
-/* Colonne flex : en-tête + CONTENU SEUL défilant + pied d'actions fixe
-   (retour pilote 19/09 : « Enregistrer » toujours visible et IMMOBILE —
-   le sticky dérivait sur la fin du défilement). */
 .fleet-modal {
     background: var(--bg-card, #0F172A);
     border: 1px solid var(--border-color, #334155);
@@ -1541,9 +1250,6 @@ body.map-overlay-open { overflow: hidden; }
     color: var(--secondary, #FBBF24);
     font-size: 12px;
 }
-/* Colonne info rétractable : les stats longues (8 valeurs sur la fiche
-   complète) se replient sur plusieurs lignes SANS pousser les icônes
-   hors de la carte (retour pilote 19/09 — « les icônes débordent »). */
 .fleet-item-info { flex: 1; min-width: 0; margin-right: 8px; }
 .fleet-item-stats {
     font-size: 11px;
@@ -1594,9 +1300,6 @@ body.map-overlay-open { overflow: hidden; }
     font-weight: 600;
 }
 .fleet-form-row input:focus { border-color: var(--primary); }
-
-/* Case « ULM » (fiche 7, 27/09) : libellé en ligne, case non étirée,
-   alignée sur la ligne des champs numériques de la rangée. */
 .fleet-form-row label.fleet-ulm {
     flex: 0 0 auto;
     flex-direction: row;
@@ -1609,8 +1312,6 @@ body.map-overlay-open { overflow: hidden; }
     user-select: none;
 }
 .fleet-form-row label.fleet-ulm input { width: 15px; height: 15px; accent-color: var(--primary); cursor: pointer; }
-
-/* Champ nom avec autocomplétion (base d'avions). */
 .fleet-name-field { position: relative; }
 .fleet-suggest {
     position: absolute;
@@ -1665,9 +1366,6 @@ body.map-overlay-open { overflow: hidden; }
     line-height: 1.5;
 }
 .fleet-form-hint i { flex-shrink: 0; margin-top: 1px; }
-
-/* Export / Import de la flotte — même gabarit que les boutons du
- * formulaire, répartis sur la largeur de la liste. */
 .fleet-io { display: flex; gap: 8px; margin: 10px 0 4px 0; }
 .fleet-io .fleet-io-btn {
     flex: 1;
@@ -1679,11 +1377,6 @@ body.map-overlay-open { overflow: hidden; }
     gap: 6px;
 }
 .fleet-io .fleet-io-btn i { width: 14px; height: 14px; }
-
-/* Pied FIXE de la fenêtre flotte : hors de la zone défilante (colonne
-   flex de .fleet-modal), « Enregistrer » ne bouge jamais. La note POH
-   est INTÉGRÉE À DROITE des boutons, sur la même ligne (retour pilote
-   19/09) : elle prend l'espace restant, le pied reste bas. */
 .fleet-form-actions {
     display: flex; align-items: center; gap: 14px;
     padding: 9px 20px;
@@ -1701,8 +1394,6 @@ body.map-overlay-open { overflow: hidden; }
     align-items: center;
     gap: 6px;
 }
-
-/* --- Section Centrage (fenêtre flotte) --- */
 .fleet-wb-badge {
     font-size: 9px;
     background: rgba(74, 222, 128, 0.15);
@@ -1862,10 +1553,6 @@ body.map-overlay-open { overflow: hidden; }
 @media (max-width: 480px) {
     .fleet-wb-grid { grid-template-columns: 1fr; }
 }
-
-/* --- Widget dashboard « Centrage » --- */
-/* display:flex UNIQUEMENT en .open : ne doit pas écraser le display:none
-   du repli (.collapsible-body, spécificité moindre). */
 .wb-panel .collapsible-body { flex-direction: column; gap: 10px; }
 .wb-panel.open .collapsible-body { display: flex; }
 
@@ -1912,11 +1599,6 @@ body.map-overlay-open { overflow: hidden; }
 .wb-dot-ar { background: #FBBF24; }
 .wb-dot-zf { background: #F87171; }
 .wb-out { color: #F87171; }
-
-/* Chargement du jour : 4 cellules MAX par ligne ; le carburant complète
-   la ligne des postes s'il reste une colonne, sinon il ouvre la ligne
-   suivante avec la durée (vol local) / la consommée (navigation). Écran
-   étroit : 2 colonnes. */
 .wb-load-grid {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -1925,25 +1607,14 @@ body.map-overlay-open { overflow: hidden; }
 @media (max-width: 700px) {
     .wb-load-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
-/* Devis carburant vol local (18/09) : 4–5 cellules type olives du
-   planificateur — cellule « Inutilisable » (19/09) quand le manuel de
-   vol en cite une : la grille passe alors à 5 colonnes. */
 .wb-fuel-grid {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(0, 1.45fr);
     gap: 6px 8px;
     margin-top: 8px;
 }
-/* 5 cellules (inutilisable cité) : la colonne TOTAL gratte de la place
- * sur les quatre autres — sinon « Total min. requis 34.5L » déborde de
- * son cadre (retour pilote 03/10). */
 .wb-fuel-grid.wb-fuel-grid-5 { grid-template-columns: repeat(4, minmax(0, 1fr)) minmax(0, 1.45fr); }
-/* 6 cellules (devis navigation avec dégagement, repris au centrage) :
- * même principe, colonne TOTAL élargie. */
 .wb-fuel-grid.wb-fuel-grid-6 { grid-template-columns: repeat(5, minmax(0, 1fr)) minmax(0, 1.25fr); }
-/* …et sur UNE SEULE LIGNE (retour pilote 03/10) : six cellules sur la
- * largeur du cadre imposent police et marges compactes, sinon les
- * libellés longs (« Roulage + intégr. ») ellipsent. */
 .wb-duration-group .wb-fuel-grid.wb-fuel-grid-6 { gap: 6px 6px; }
 .wb-duration-group .wb-fuel-grid-6 .wb-fuel-cell { gap: 4px; padding: 4px 6px; }
 .wb-duration-group .wb-fuel-grid-6 .wb-fuel-cell span { font-size: 8.5px; letter-spacing: 0.3px; }
@@ -1953,11 +1624,6 @@ body.map-overlay-open { overflow: hidden; }
     .wb-fuel-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 .wb-fuel-grid:empty { display: none; }
-/* Groupe « Durée de vol prévue » (vol local, 19/09) : UN cadre réunit la
-   saisie de la durée (tête du cadre) et le devis carburant ; chaque cellule
-   du devis tient sur UNE ligne — libellé à gauche, valeur à droite.
-   Champ XXL + boutons ±5 min (retour pilote 19/09 soir) : c'est le réglage
-   à faire EN VOL — gros chiffres 22 px et cibles tactiles 52×40. */
 .wb-duration-group {
     display: flex;
     flex-direction: column;
@@ -1994,9 +1660,6 @@ body.map-overlay-open { overflow: hidden; }
     outline: none;
 }
 .wb-duration-field input:focus { border-color: var(--primary); }
-/* Unité « Min » collée au chiffre (positionnée en JS d'après un miroir de
-   même police) ; l'ascenseur natif est retiré (les boutons ±5 le
-   remplacent — retour pilote 19/09). */
 .wb-unit {
     position: absolute; top: 50%; transform: translateY(-50%);
     font-family: 'DM Mono', monospace; font-size: 13px; font-weight: 500;
@@ -2032,8 +1695,6 @@ body.map-overlay-open { overflow: hidden; }
 }
 .wb-duration-group .wb-fuel-cell span,
 .wb-duration-group .wb-fuel-cell b { white-space: nowrap; line-height: 1; }
-/* Filet (pilote 03/10) : un libellé trop long s'ellipse au lieu de
- * pousser la valeur hors du cadre. */
 .wb-duration-group .wb-fuel-cell span {
     font-size: 9.5px;
     min-width: 0;
@@ -2070,7 +1731,6 @@ body.map-overlay-open { overflow: hidden; }
 .wb-fuel-cell.wb-fuel-total {
     border-color: var(--primary);
 }
-/* Sécurité libellés : jamais de retour à la ligne, ellipse si trop long. */
 .wb-load-grid .wb-load-lab .lab {
     display: block;
     min-width: 0;
@@ -2091,8 +1751,6 @@ body.map-overlay-open { overflow: hidden; }
     color: var(--text-muted);
     font-weight: 600;
 }
-/* Libellé du champ sur UNE ligne, style « Performance décollage » :
-   libellé gris + « Max N » en valeur mono, jamais de retour à la ligne. */
 .wb-load-lab {
     display: flex;
     align-items: baseline;
@@ -2121,8 +1779,6 @@ body.map-overlay-open { overflow: hidden; }
     border-color: #F59E0B;
     background: rgba(251, 191, 36, 0.08);
 }
-/* Blocage à la capacité (pilote 03/10) : flash ambre quand une saisie
- * au-delà du plafond réservoirs est rabattue au max (js/wb-ui.js). */
 @keyframes wb-fuel-clamp-flash {
     0% { box-shadow: 0 0 0 3px rgba(251, 191, 36, 0.65); border-color: #F59E0B; }
     100% { box-shadow: 0 0 0 3px rgba(251, 191, 36, 0); }
@@ -2130,7 +1786,6 @@ body.map-overlay-open { overflow: hidden; }
 .wb-load input.wb-fuel-clamped {
     animation: wb-fuel-clamp-flash 0.8s ease-out;
 }
-/* Sécurité carburant (navigation) : embarqué insuffisant vs requis du plan. */
 .wb-load input.wb-under {
     border-color: var(--danger, #EF4444);
     color: var(--danger, #EF4444);
@@ -2165,31 +1820,16 @@ body.map-overlay-open { overflow: hidden; }
 @media (max-width: 480px) {
     .wb-load-grid { grid-template-columns: 1fr; }
 }
-
-/* ================================================================
- * FREQUENCIES WIDGET — Fréquences radio du terrain
- * ================================================================ */
 .frequencies-panel {
     padding: 14px 18px;
 }
-/* Graphique météo DANS la carte d'en-tête (retour pilote 19/09) :
-   petit espace sous la barre d'info (observation METAR). */
 .center-column > header.card > #main-content { margin-top: 10px; }
-
-/* Fréquences & Info terrain (mode navigation) : séparation départ / arrivée. */
 .af-dual-sep {
     height: 1px;
     background: var(--border-color);
     margin: 14px 0 12px;
 }
-
-/* ================================================================
- * MAP LAYERS BAR — Contrôles calques (radar / espaces)
- * ================================================================ */
 .map-layers-bar {
-    /* DEUX rangées (retour pilote 17/09 : 8 contrôles ne tiennent plus en
-       une ligne) — couches (Radar/Espaces/Vent/TEMSI) puis fond & cadrage
-       (Satellite/Terrain/Cadrer plan/Plein cadre). */
     display: flex;
     flex-direction: column;
     gap: 6px;
@@ -2203,8 +1843,6 @@ body.map-overlay-open { overflow: hidden; }
     display: flex;
     align-items: center;
     gap: 6px;
-    /* Petit écran : passe à la ligne plutôt que déborder (l'horloge radar
-       reste le tampon élastique qui absorbe les variations de largeur). */
     flex-wrap: wrap;
     min-width: 0;
 }
@@ -2213,15 +1851,10 @@ body.map-overlay-open { overflow: hidden; }
     display: flex;
     align-items: center;
     gap: 6px;
-    /* Incompressible : seul le slider horloge absorbe les variations de
-       largeur — sinon les libellés passent sur 2 lignes et les boutons
-       n'ont plus la même hauteur. */
     flex-shrink: 0;
 }
 
 .basemap-select {
-    /* Hauteur alignée sur les boutons de la barre (le select natif prend
-       2px de plus à padding égal). */
     box-sizing: border-box;
     height: 26px;
     padding: 0 8px;
@@ -2243,7 +1876,6 @@ body.map-overlay-open { overflow: hidden; }
     align-items: center;
     gap: 5px;
     padding: 5px 8px;
-    /* Libellé toujours sur une ligne (hauteur homogène de la barre). */
     white-space: nowrap;
     background: transparent;
     border: 1px solid var(--border-color);
@@ -2265,15 +1897,6 @@ body.map-overlay-open { overflow: hidden; }
     border-color: var(--primary);
     color: var(--primary);
 }
-/* Couleur d'état actif UNIFIÉE (retour pilote 30/09) : Espaces/Vent/Radar
-   s'allument tous en BLEU — plus de vert (radar) ni de jaune (espaces),
-   seules les couleurs des zones/chips du MENU restent par famille. */
-
-/* Vent : altitude COLLÉE au bouton en contrôle segmenté — le select est
-   un FRÈRE du bouton, jamais un descendant (interactif dans un button =
-   surface tactile non divisible de façon fiable, retour pilote 24/09 :
-   3 appuis sur 4 au téléphone ouvraient le sélecteur au lieu d'allumer
-   la couche, le libellé « Vent » étant masqué ≤ 700 px). */
 .wind-ctl-group { gap: 0; }
 .wind-ctl-group .wind-layer-btn {
     border-radius: var(--radius-sm) 0 0 var(--radius-sm);
@@ -2294,15 +1917,11 @@ body.map-overlay-open { overflow: hidden; }
     outline: none;
 }
 .wind-alt-select:hover { border-color: var(--border-hover); color: var(--text-color); }
-/* Segments jumeaux : quand la couche vent est ACTIVE, le sélecteur
-   d'altitude s'allume AVEC son bouton — le contrôle segmenté change
-   d'état d'un seul bloc (retour pilote 30/09). */
 .wind-layer-btn.active + .wind-alt-select {
     background: rgba(56, 189, 248, 0.12);
     border-color: var(--primary);
     color: var(--primary);
 }
-/* Sélecteur de fond de carte : couleur cyan distinctive. */
 .base-layer-btn.active {
     background: rgba(56, 189, 248, 0.18);
     border-color: #38BDF8;
@@ -2332,8 +1951,6 @@ body.map-overlay-open { overflow: hidden; }
     display: flex;
     align-items: center;
     gap: 6px;
-    /* Groupe horloge élastique : il s'étire quand la fenêtre est large et
-       rétrécit quand elle est étroite — la barre reste sur une ligne. */
     flex: 1 1 auto;
     min-width: 0;
 }
@@ -2377,27 +1994,8 @@ body.map-overlay-open { overflow: hidden; }
     min-width: 64px;
     text-align: right;
 }
-
-/* ---- Night mode : tuiles Leaflet passées en filtre rouge ----
- * Les tuiles radar/fond de carte sont des images RGB codées
- * en dur. On applique le même filtre que pour le canvas météo afin de
- * préserver la vision nocturne (rhodopsine) tout en gardant la
- * sémantique des couleurs (vert=léger, rouge=fort).
- */
-
-/* ---- Responsive : barre de calques compacte sur petits écrans ----
-   (seuil 700 px : en dessous, on repasse en icônes seules avec l'horloge
-   en seconde ligne de sa rangée). */
 @media (max-width: 700px) {
-    /* Le document ne doit JAMAIS être plus large que l'écran (retour pilote
-     * 30/09 : la fenêtre pleine largeur cachait les icônes hors écran) :
-     * tout débordement horizontal est rogné au viewport. */
     html, body { max-width: 100vw; overflow-x: hidden; }
-    /* Devis carburant du cadre Centrage (retour pilote 30/09) : libellé et
-     * valeur empilés sur DEUX LIGNES par cellule — côte à côte en insécable,
-     * ils chevauchaient les colonnes voisines sur téléphone. La variante
-     * « -5 » (5 colonnes) PRIME la règle 2 colonnes par spécificité : le
-     * texte sortait encore — 2 colonnes imposées aussi pour elle. */
     .wb-fuel-grid,
     .wb-fuel-grid.wb-fuel-grid-5,
     .wb-fuel-grid.wb-fuel-grid-6 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -2419,17 +2017,9 @@ body.map-overlay-open { overflow: hidden; }
     }
     .precip-slider { min-width: 0; }
     .precip-toggle span:not(.airspace-count) {
-        display: none;  /* icônes seules sur mobile */
+        display: none;
     }
 }
-
-/* ================================================================
- * AIRSPACE STACK SELECTOR — Sélecteur de zones superposées
- * ================================================================
- * Quand le pilote clique sur une zone où plusieurs espaces se
- * superposent (ex: ATZ sous TMA sous CTR), un popup liste toutes
- * les zones à cet endroit pour permettre d'accéder aux zones
- * masquées. Le polygone cliqué est aussi surligné (contour blanc). */
 .airspace-popup .leaflet-popup-content-wrapper {
     background: var(--inner-bg, #1E293B);
     color: var(--text-color, #F8FAFC);
@@ -2439,8 +2029,6 @@ body.map-overlay-open { overflow: hidden; }
 }
 .airspace-popup .leaflet-popup-content { margin: 0; width: auto !important; }
 .airspace-popup .leaflet-popup-tip { background: var(--inner-bg, #1E293B); }
-
-/* Popup METAR : même fond sombre que airspace-popup (Leaflet est blanc par défaut). */
 .metar-popup .leaflet-popup-content-wrapper {
     background: #1E293B;
     color: #F8FAFC;
@@ -2488,10 +2076,6 @@ body.map-overlay-open { overflow: hidden; }
     overflow: hidden;
     text-overflow: ellipsis;
 }
-
-/* ================================================================
- * CARTE RÉGIONALE — cases à cocher Cap/Distance/Temps + étiquettes
- * ================================================================ */
 .route-labels-ctl {
     background: rgba(15, 23, 42, 0.92);
     border: 1px solid var(--border-color);
@@ -2513,9 +2097,6 @@ body.map-overlay-open { overflow: hidden; }
     white-space: nowrap;
 }
 .route-labels-ctl input { accent-color: #38BDF8; margin: 0; }
-
-/* Étiquette d'un tronçon : pilule sombre mono, pas de flèche, positionnée
-   à droite du sens de vol par le code (direction du tooltip). */
 .leaflet-tooltip.route-leg-label {
     background: rgba(15, 23, 42, 0.88);
     border: 1px solid rgba(255, 255, 255, 0.18);
@@ -2532,15 +2113,8 @@ body.map-overlay-open { overflow: hidden; }
 .route-leg-label .rll-cap  { color: #38BDF8; font-weight: 700; }
 .route-leg-label .rll-dist { color: #F8FAFC; }
 .route-leg-label .rll-time { color: #2DD4BF; font-weight: 700; }
-
-/* ================================================================
- * FLIGHT PLANNER — Panneau de navigation VFR
- * ================================================================ */
 .flight-planner-panel {
     padding: 14px 18px;
-    /* Le re-render « chargement → résultat » fait varier fortement la hauteur
-       du panneau : sans ceci, l'ancre de défilement du navigateur déplace la
-       fenêtre (le pilote perd la carte qu'il regardait). */
     overflow-anchor: none;
 }
 .fp-cell {
@@ -2562,12 +2136,6 @@ body.map-overlay-open { overflow: hidden; }
     color: var(--text-color);
     font-size: 14px;
 }
-/* Cellules « étiquette + valeur » (carburant, durées…) : l'étiquette
-   reste en HAUT du cadre, la valeur est centrée horizontalement et CALÉE
-   EN BAS — une étiquette sur deux lignes ne fait plus descendre la
-   valeur, toutes les quantités partagent la même ligne de base basse
-   (retour pilote 23/09). Ciblé par :has pour épargner les cellules à
-   champs de saisie. */
 .fp-cell:has(> .fp-value) {
     display: flex;
     flex-direction: column;
@@ -2619,16 +2187,11 @@ body.map-overlay-open { overflow: hidden; }
 .fp-input:focus {
     border-color: var(--primary);
 }
-/* Conso du planificateur : PARAMÈTRE INFORMATIF (19/09) — lecture seule,
-   issue de la fiche avion (fenêtre Flotte) ; même langage que la
-   « Consommée » lecture seule du widget Centrage (tirets, texte neutre). */
 .fp-input.fp-input-ro {
     border-style: dashed;
     color: var(--text-color);
     cursor: default;
 }
-
-/* Grilles du planificateur de vol (définies en CSS, pas en inline). */
 .fp-inputs {
     display: grid;
     grid-template-columns: 1fr 1fr 1fr auto;
@@ -2641,9 +2204,6 @@ body.map-overlay-open { overflow: hidden; }
     gap: 6px 16px;
     font-size: 12px;
 }
-/* Résultats de navigation sur UNE ligne (retour pilote 25/09) : la place
-   de chaque cadre s'adapte à son texte (flex-basis auto), et le tout
-   repasse à la ligne sur écran étroit. */
 .fp-grid-line {
     display: flex;
     flex-wrap: wrap;
@@ -2658,19 +2218,14 @@ body.map-overlay-open { overflow: hidden; }
     grid-template-columns: 1fr 1fr 1fr 1fr;
     gap: 6px 10px;
 }
-/* Devis carburant 5 cellules : trajet / dégagement / roulage+intégration /
-   réserve / total (sans dégagement → fp-grid-4). */
 .fp-grid-5 {
     grid-template-columns: 1fr 1fr 1fr 1fr 1fr;
     gap: 6px 8px;
 }
-/* 6 cellules (19/09) : dégagement ET inutilisable du manuel de vol. */
 .fp-grid-6 {
     grid-template-columns: repeat(6, minmax(0, 1fr));
     gap: 6px 6px;
 }
-
-/* Projet « deux étapes sans plein » : saisie + verdict sous le devis. */
 .fp-leg2-inputs {
     display: flex;
     gap: 8px;
@@ -2708,8 +2263,6 @@ body.map-overlay-open { overflow: hidden; }
     color: var(--text-muted);
     line-height: 1.45;
 }
-
-/* Minima VFR réglementaires par terrain du plan (informatif). */
 .fp-minima-row {
     display: flex;
     align-items: flex-start;
@@ -2744,8 +2297,6 @@ body.map-overlay-open { overflow: hidden; }
     .fp-inputs { grid-template-columns: 1fr 1fr; }
     .fp-grid, .fp-grid-3, .fp-grid-4, .fp-grid-5, .fp-grid-6 { grid-template-columns: 1fr 1fr; }
 }
-
-/* === Log de navigation (tableau waypoints) === */
 .fp-navlog { width: 100%; border-collapse: collapse; font-family: 'DM Mono', monospace; font-size: 11px; }
 .fp-navlog th {
     text-transform: uppercase; font-size: 9px; color: var(--text-muted);
@@ -2770,10 +2321,6 @@ body.map-overlay-open { overflow: hidden; }
     from { transform: rotate(0deg); }
     to { transform: rotate(360deg); }
 }
-
-/* ================================================================
- * COCKPIT MODE — Briefing express (vue épurée)
- * ================================================================ */
 body.cockpit-mode .side-column,
 body.cockpit-mode #route-planner,
 body.cockpit-mode #regional-map-panel,
@@ -2788,8 +2335,6 @@ body.cockpit-mode .audio-controls,
 body.cockpit-mode #main-content {
     display: none !important;
 }
-
-/* En cockpit mode, on recentre et on agrandit. */
 body.cockpit-mode .container {
     grid-template-columns: 1fr !important;
     max-width: 700px;
@@ -2812,8 +2357,6 @@ body.cockpit-mode #flight-window-banner {
 body.cockpit-mode header.card {
     padding: 16px 20px;
 }
-
-/* Boutons header (cockpit, share) — même style que night-mode */
 .btn-cockpit-mode,
 .btn-share {
     background: transparent;
@@ -2837,10 +2380,6 @@ body.cockpit-mode header.card {
     border-color: var(--primary);
     color: var(--primary);
 }
-
-/* ================================================================
- * SHARE MODAL — Partage par URL + QR code
- * ================================================================ */
 .share-overlay {
     position: fixed;
     inset: 0;
@@ -2933,10 +2472,6 @@ body.cockpit-mode header.card {
     background: var(--input-bg);
     border-radius: var(--radius-md);
 }
-
-/* ================================================================
- * WATCHDOG — Surveillance des favoris
- * ================================================================ */
 .btn-watchdog {
     background: transparent;
     border: 1px solid var(--border-color);
@@ -2958,7 +2493,6 @@ body.cockpit-mode header.card {
     border-color: #F59E0B;
     color: #F59E0B;
 }
-/* Pastille "actif" sur la cloche quand le watchdog tourne */
 .btn-watchdog.active::after {
     content: '';
     position: absolute;
@@ -2975,26 +2509,17 @@ body.cockpit-mode header.card {
     0%, 100% { opacity: 1; transform: scale(1); }
     50% { opacity: 0.5; transform: scale(0.85); }
 }
-
-/* Voyant météo des favoris (watchdog) : UNE pastille ronde par ligne, posée
-   DEVANT le code OACI dans un emplacement réservé (flex-shrink:0 → jamais
-   écrasée par le nom). COULEUR SEULE, SANS TEXTE (consigne pilote) : la
-   couleur de remplissage porte l'info (vert/orange/rouge, posé en inline par
-   watchdog.js) ; le libellé complet reste en infobulle (title). Sans donnée
-   météo (vide), le voyant ne s'affiche pas. */
 .fav-status-badge {
     display: inline-block;
     width: 10px;
     height: 10px;
     flex-shrink: 0;
     padding: 0;
-    font-size: 0;   /* l'insécable du voyant ne l'étire pas */
+    font-size: 0;
     border-radius: 50%;
     border: 1px solid;
 }
 .fav-status-badge:empty { display: none; }
-
-/* Modal de réglages watchdog (réutilise le style .share-overlay) */
 .watchdog-overlay {
     position: fixed;
     inset: 0;
@@ -3127,17 +2652,7 @@ body.cockpit-mode header.card {
     width: 100%;
     margin-top: 4px;
 }
-
-/* 2026-08-19 : test chaîne de déploiement automatique (commentaire sans effet) */
-
-/* ================================================================
- * THÈME CLAIR — la classe .theme-light sur <html> surcharge les
- * variables (l'app naît sombre). Les canvas/SVG pigent leurs
- * couleurs via themeTokens() (night-mode.js) et se redessinent sur
- * l'événement 'theme-changed'.
- * ================================================================ */
 html.theme-light {
-    /* THÈME « PATROUILLE » CLAIR (validé pilote 22/09) */
     --primary: #1E40AF;
     --secondary: #D52B1E;
     --danger: #B91C1C;
@@ -3164,9 +2679,7 @@ html.theme-light body {
         var(--bg-color);
     background-attachment: fixed;
 }
-/* Cartes translucides sombres en dur → blanches Patrouille. */
 html.theme-light .card { background: rgba(255, 255, 255, 0.95); }
-/* Liseré tricolore clair + titre encre (le h1 de base est blanc). */
 html.theme-light header.card {
     background-image: linear-gradient(90deg, #1E40AF 0%, #FFFFFF 50%, #D52B1E 100%);
     background-size: 100% 3px;
@@ -3174,20 +2687,14 @@ html.theme-light header.card {
     background-repeat: no-repeat;
 }
 html.theme-light .header-row h1 { color: #0F172A; }
-/* Champ OACI / ligne d'info / éditeur : encre sombre. */
 html.theme-light #icaoInput,
 html.theme-light #lbl-info { color: #0F172A; }
 html.theme-light .editor-textarea { color: #0F172A; }
 html.theme-light .graph-container { border-color: rgba(15, 23, 42, 0.12); }
-/* Barre d'outils de la carte + ses boutons (fonds sombres en dur). */
 html.theme-light .map-layers-bar { background: var(--panel-bg); }
 html.theme-light .precip-toggle,
 html.theme-light .wind-alt-select,
 html.theme-light .precip-play-btn { background: var(--panel-bg); color: var(--text-muted); }
-/* ÉTAT ACTIF des boutons de couches : sans cette règle (spécificité
-   supérieure au fond clair ci-dessus), « Vent »/« Radar »/« Espaces »
-   actifs restaient blancs en thème clair. Même bleu uni que le thème
-   nuit (retour pilote 30/09). */
 html.theme-light .precip-toggle.active {
     background: rgba(30, 64, 175, 0.08);
     border-color: var(--primary);
@@ -3198,27 +2705,11 @@ html.theme-light .wind-layer-btn.active + .wind-alt-select {
     border-color: var(--primary);
     color: var(--primary);
 }
-/* Sélecteur de fond FLOTTANT (fond sombre en dur pour flotte sur la
- * carte satellite) : panneau clair en thème clair, texte/bordure déjà
- * en variables. */
 html.theme-light .basemap-floating .basemap-select { background: var(--panel-bg); }
-/* Boutons d'action des colonnes latérales (ex. « Ajouter aux favoris ») :
- * pastille sombre translucide en dur → surface claire en thème clair,
- * texte/bordure déjà en variables. */
 html.theme-light .side-column .btn-primary { background: var(--inner-bg); }
-/* Le bandeau titre du PDF habillé reste sombre : ok dans les 2 thèmes. */
-
-/* ---- Bouton THÈME (hérite des styles #btn-theme) : icône + libellé ----
- * Sombre → icône SOLEIL, libellé « Clair » (l'action) ;
- * clair  → icône LUNE,   libellé « Sombre ». */
 #btn-theme { width: auto; gap: 6px; padding: 0 10px; font-size: 11px; font-weight: 600; }
 html.theme-light .theme-ic-light { display: none !important; }
 html:not(.theme-light) .theme-ic-dark { display: none !important; }
-
-/* ================================================================
- * CHARGEMENT DES PASTILLES MÉTÉO VOISINES — icône animée sur la carte
- * (apparaît pendant le fetch des METAR, disparaît au rendu).
- * ================================================================ */
 .neighbors-loading {
     position: absolute;
     top: 46px; right: 12px;
@@ -3235,24 +2726,13 @@ html:not(.theme-light) .theme-ic-dark { display: none !important; }
 html.theme-light .neighbors-loading { background: rgba(255, 255, 255, 0.9); color: #0F172A; }
 .neighbors-loading svg { animation: neighbors-spin 1s linear infinite; }
 @keyframes neighbors-spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
-
-/* « Vérifier maintenant » (panneau surveillance) : icône rotative pendant
- * le check — retour visuel immédiat au clic (demande pilote). */
 .wd-check-btn.wd-checking svg { animation: wd-check-spin 0.9s linear infinite; }
 .wd-check-btn:disabled { opacity: 0.85; cursor: wait; }
 @keyframes wd-check-spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
-
-/* Zone de clic des pastilles de la carte régionale : disque transparent
- * superposé au cercle SVG (clic gauche = panneau, clic droit = waypoint). */
 .pin-hit { background: transparent; border-radius: 50%; }
-/* Tactile (retour pilote 25/09 — repères libres déplaçables par appui
-   long) : 16 px est trop petit sous un doigt ; la cible passe à 26 px
-   (recentrée via les marges — Leaflet pose les siennes en inline), pour
-   le hit des repères libres ET des points de route. */
 @media (pointer: coarse) {
     .pin-hit { width: 26px !important; height: 26px !important; margin: -13px 0 0 -13px !important; }
 }
-/* Indice posé au bas de la carte pendant le déplacement d'un repère. */
 .wp-move-hint {
     position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%);
     z-index: 1000; pointer-events: none;
@@ -3262,9 +2742,6 @@ html.theme-light .neighbors-loading { background: rgba(255, 255, 255, 0.9); colo
     font: 600 12px 'DM Sans', sans-serif;
     letter-spacing: 0.3px;
 }
-
-/* « Inverser » le sens des points de passage (retour pilote 25/09) :
-   bouton discret en fin du titre « Détail des waypoints ». */
 .fp-invert-btn {
     display: inline-flex; align-items: center; gap: 4px;
     padding: 2px 8px; border-radius: 4px; cursor: pointer;
@@ -3279,16 +2756,8 @@ html.theme-light .neighbors-loading { background: rgba(255, 255, 255, 0.9); colo
     border-color: var(--border-hover); color: var(--text-color);
     background: rgba(255, 255, 255, 0.05);
 }
-/* À côté du champ Waypoints, le bouton prend la HAUTEUR de l'input
-   (harmonie de la ligne — le bouton du titre « Détail » reste compact). */
 .fp-input-label .fp-invert-btn { align-self: stretch; }
-
-/* Zones aériennes (SVG Leaflet interactifs) : le focus au 2e clic dessinait
-   un CADRE NOIR autour de la zone (rectangle de focus navigateur — retour
-   pilote 09/09). Le surlignage par trait épaissi suffit. */
 .leaflet-interactive:focus { outline: none; }
-
-/* Badge d'âge de la dernière observation (data-age.js, demande pilote 09/09) */
 .data-age-badge {
     display: inline-flex; align-items: center; gap: 5px;
     font-size: 11px; font-weight: 600; letter-spacing: .3px;
@@ -3302,8 +2771,6 @@ html.theme-light .neighbors-loading { background: rgba(255, 255, 255, 0.9); colo
 html.theme-light .data-age-badge.age-fresh { color: #15803D; background: rgba(34, 197, 94, 0.12); }
 html.theme-light .data-age-badge.age-aging { color: #B45309; background: rgba(245, 158, 11, 0.14); }
 html.theme-light .data-age-badge.age-old   { color: #B91C1C; background: rgba(239, 68, 68, 0.12); }
-
-/* === Dossier de vol (B1) : tuiles de statut === */
 .ff-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .ff-tile {
     background: var(--input-bg);
@@ -3313,7 +2780,6 @@ html.theme-light .data-age-badge.age-old   { color: #B91C1C; background: rgba(23
     display: flex; flex-direction: column; gap: 4px;
     font-size: 11px;
 }
-/* Tuile cliquable → sa rubrique (retour pilote 19/09). */
 .ff-tile[data-goto] { cursor: pointer; transition: border-color .15s ease, background-color .15s ease; }
 .ff-tile[data-goto]:hover { border-color: var(--border-hover); background: var(--hover-bg); }
 .ff-tile[data-goto]:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 1px; }
@@ -3326,8 +2792,6 @@ html.theme-light .data-age-badge.age-old   { color: #B91C1C; background: rgba(23
 .ff-tile-detail { color: var(--text-color); line-height: 1.5; display: flex; flex-direction: column; gap: 3px; }
 @media (max-width: 800px) { .ff-grid { grid-template-columns: 1fr 1fr; } }
 @media (max-width: 520px) { .ff-grid { grid-template-columns: 1fr; } }
-
-/* === Couche Vent (B3) : flèches à l'altitude du plan === */
 .wind-arrow-wrap { background: none; border: none; }
 .wind-arrow {
     position: absolute; left: 50%; top: 50%;
@@ -3336,9 +2800,6 @@ html.theme-light .data-age-badge.age-old   { color: #B91C1C; background: rgba(23
     border-left: 6px solid transparent;
     border-right: 6px solid transparent;
     border-bottom: 19px solid currentColor;
-    /* Fin contour noir sur TOUS les thèmes (retour pilote 15/09 : le vert
-    se confondait avec les pastilles VFR) — deux drop-shadows à 0 px de
-    blur avec 1 px de décalage opposé = liseré net, pas de flou. */
     filter: drop-shadow(1px 0 0 rgba(0,0,0,0.85)) drop-shadow(-1px 0 0 rgba(0,0,0,0.85))
             drop-shadow(0 1px 0 rgba(0,0,0,0.85)) drop-shadow(0 -1px 0 rgba(0,0,0,0.85));
 }
@@ -3350,10 +2811,6 @@ html.theme-light .data-age-badge.age-old   { color: #B91C1C; background: rgba(23
                  0 1px 0 rgba(0,0,0,0.8), 0 -1px 0 rgba(0,0,0,0.8);
     pointer-events: none;
 }
-
-/* ================================================================
- * TEMSI (B3 v2) — panneau de vignettes datées + visionneuse.
- * ================================================================ */
 .temsi-panel {
     position: absolute; top: 52px; right: 10px; z-index: 1150;
     width: min(560px, calc(100% - 20px)); max-height: calc(100% - 70px);
@@ -3403,11 +2860,6 @@ html.theme-light .data-age-badge.age-old   { color: #B91C1C; background: rgba(23
     .temsi-panel { top: 46px; right: 5px; left: 5px; width: auto; padding: 8px; }
     .temsi-grid { grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); }
 }
-
-/* ================================================================
- * CARTES DES FRONTS (⑤) — panneau de vignettes + visionneuse
- * (clone TEMSI ; les cartes fronts sont plus larges que hautes).
- * ================================================================ */
 .fronts-panel {
     position: absolute; top: 52px; right: 10px; z-index: 1150;
     width: min(560px, calc(100% - 20px)); max-height: calc(100% - 70px);
@@ -3457,10 +2909,6 @@ html.theme-light .data-age-badge.age-old   { color: #B91C1C; background: rgba(23
     .fronts-panel { top: 46px; right: 5px; left: 5px; width: auto; padding: 8px; }
     .fronts-grid { grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); }
 }
-
-/* ================================================================
- * SUP AIP SIA (B4) — panneau des Suppléments AIP série A.
- * ================================================================ */
 .sup-filters { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; margin: 0 0 8px; font-size: 12px; }
 .sup-filters label { display: flex; align-items: center; gap: 5px; cursor: pointer; }
 .sup-f-q {
@@ -3480,21 +2928,6 @@ html.theme-light .data-age-badge.age-old   { color: #B91C1C; background: rgba(23
 .sup-pdf { margin-left: auto; font-size: 11px; font-weight: 700; color: var(--primary, #38BDF8); text-decoration: none; white-space: nowrap; }
 .sup-subject { font-size: 11.5px; color: var(--text-color, #E2E8F0); margin-top: 1px; }
 .sup-empty { font-size: 12px; color: var(--text-muted, #94A3B8); padding: 8px 0; }
-
-/* ================================================================
- * ÉTIQUETTES AÉRODROMES « CARTE OACI » (regional-map.js)
- * Mise en page de la légende SCAN-OACI 1/500 000 (IGN) :
- *     LFBI            code OACI
- *     POITIERS        nom en clair
- *     423 118.500     altitude (ft) + fréquence Tour, AFIS ou A/A
- * Typographie de la carte : Univers (Linotype, commerciale) — déclarée
- * en priorité pour les postes qui l'ont, sinon Archivo (OFL, auto-
- * hébergée, grotesque néo au squelette très proche). Bloc décalé en
- * haut à droite du symbole (ne masque ni la pastille ni le trait de
- * piste), halo blanc pour rester lisible sur le fond satellite —
- * visible à partir du zoom OACI_LABEL_MIN_ZOOM (classe
- * .hide-oaci-labels posée sur le conteneur de la carte).
- * ================================================================ */
 .leaflet-container .oaci-label {
     background: transparent;
     border: none;
@@ -3513,13 +2946,6 @@ html.theme-light .data-age-badge.age-old   { color: #B91C1C; background: rgba(23
          1.3px  1.3px 0 rgba(255, 255, 255, .95),
          0 0 4px rgba(255, 255, 255, .9);
 }
-/* Enveloppe positionnelle : racine 0×0 posée sur le point (iconAnchor
- * [0,0]) ; le coin BAS-GAUCHE du bloc est ancré à --oaci-dx à droite et
- * --oaci-dy AU-DESSUS du symbole, IDENTIQUE pour tous les terrains — le
- * bloc grandit ensuite vers la droite et le haut (comme la carte papier).
- * Les variables sont posées sur le conteneur carte par
- * _updateOaciLabelVisibility() : décalage PROPORTIONNEL au zoom
- * (retour pilote 27/09 — 25 px à z9 → 50 px à z13), repli 50 px. */
 .leaflet-container .oaci-label .oaci-in {
     position: absolute;
     left: var(--oaci-dx, 50px);
@@ -3541,36 +2967,17 @@ html.theme-light .data-age-badge.age-old   { color: #B91C1C; background: rgba(23
     font-size: 10px;
     font-variant-numeric: tabular-nums;
 }
-/* Terrain MILITAIRE : la police de l'étiquette prend le ROUGE du
- * pictogramme OACI (#E03020 = OACI_STYLES.militaire, oaci-symbols.js —
- * demande pilote 30/09). Le halo blanc (hérité) conserve la lisibilité
- * sur le fond satellite. */
 .leaflet-container .oaci-label .oaci-in.oaci-mil {
     color: #E03020;
 }
 .leaflet-container.hide-oaci-labels .oaci-label { display: none; }
-
-/* Icône aérodrome « carte OACI » pivotée au cap réel de la piste
- * (regional-map.js) : l'img est en rotation CSS dans un divIcon 30×30
- * (OACI_SYMBOL_SIZE — maintenir en phase). */
 .leaflet-container .oaci-sym { background: transparent; border: none; }
 .leaflet-container .oaci-sym img { width: 30px; height: 30px; display: block; }
-
-/* Symbole OACI « piste en dur » dessiné en SVG (oaci-symbols.js) :
- * 30×30, la piste pivote à l'intérieur, cardinaux fixes. */
 .leaflet-container .oaci-sym { display: flex; align-items: center; justify-content: center; }
 .leaflet-container .oaci-sym svg { display: block; width: 30px; height: 30px; }
-/* Tailles par zoom (cotes pilote 29/09) : z7 = -40 %, z8 = -30 %, z9+ = 30 px.
- * Le wrapper reste 30×30 centré sur le point : margin:auto recentre le SVG. */
 .leaflet-container .oaci-sym.s7 svg { width: 18px; height: 18px; }
 .leaflet-container .oaci-sym.s8 svg { width: 21px; height: 21px; }
-/* Barre de couches deux rangées (retour pilote 28/09) : « Vols » poussé
- * à DROITE de la 1ʳᵉ rangée (fond de carte · Espaces · Zoom terrain). */
 .map-layers-row-top .gps-vols-group { margin-left: auto; }
-
-/* Sélecteur de fond de carte FLOTTANT en bas à gauche de la carte
- * (retour pilote 28/09 — il quitte la barre ; rangée 1 : Espaces ·
- * Zoom terrain · … · Vols à droite). */
 .basemap-floating {
     position: absolute;
     left: 10px;
@@ -3587,13 +2994,6 @@ html.theme-light .data-age-badge.age-old   { color: #B91C1C; background: rgba(23
     font-family: 'DM Sans', Verdana, sans-serif;
     cursor: pointer;
 }
-
-/* ================================================================
- * PANEL ORDER — cadres du briefing réordonnables (retour pilote 03/10)
- * Poignée sur les cadres : Performances piste, Centrage, Info
- * terrain, Fréquences, Alternates, Calcul de navigation, Sup AIP,
- * NOTAM, Carte régionale (js/panel-order.js).
- * ================================================================ */
 .collapsible-header.panel-order-header,
 .regional-map-header.panel-order-header,
 .alternates-header.panel-order-header {
@@ -3621,7 +3021,6 @@ body.panel-order-moving {
 body.panel-order-moving * {
     cursor: grabbing !important;
 }
-/* Cadre soulevé : sort du flux (position:fixed), suit le pointeur. */
 .panel-order-dragging {
     position: fixed;
     z-index: 1000;
@@ -3632,7 +3031,6 @@ body.panel-order-moving * {
     box-shadow: 0 18px 44px rgba(0, 0, 0, 0.45);
     will-change: transform;
 }
-/* Créneau d'accueil dans la colonne pendant le déplacement. */
 .panel-order-placeholder {
     flex-shrink: 0;
     border: 2px dashed rgba(91, 141, 239, 0.55);

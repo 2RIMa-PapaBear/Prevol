@@ -1,17 +1,3 @@
-/* ================================================================
- * TESTS UNITAIRES — Fonctions de calcul pures du flight planner
- * Exécution : node --test test/flight-planner.test.mjs
- *
- * On ne teste QUE les fonctions pures (sans dépendance réseau ni DOM) :
- *   - greatCircleDistanceNm
- *   - trueCourseDeg
- *   - windCorrection
- *   - trueToMagneticHdg
- *   - computeFuel
- *
- * computeFlightPlan() est exclu (dépend d'Open-Meteo + IndexedDB).
- * ================================================================ */
-
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import {
@@ -61,26 +47,23 @@ describe('withUnusableFuel (inutilisable du manuel de vol — 19/09, navigations
 describe('computeDiversionLeg (branche dégagement du devis carburant)', () => {
     test('distance / temps / carburant depuis la destination (0,5° lat ≈ 30 NM)', () => {
         const d = computeDiversionLeg(47.0, -3.0, 47.5, -3.0, 30, 100);
-        assert.equal(d.distNm, 30);   // 0,5° × 60 NM
-        assert.equal(d.gsKt, 100);    // sans vent : GS = TAS
-        assert.equal(d.timeMin, 23);  // 30 NM / 100 kt × 60 + 5 min d'intégration
-        assert.equal(d.fuelL, 11.5);  // 23 min / 60 × 30 L/h
+        assert.equal(d.distNm, 30);
+        assert.equal(d.gsKt, 100);
+        assert.equal(d.timeMin, 23);
+        assert.equal(d.fuelL, 11.5);
     });
 
     test('fiche 27/09 NCO.OP.125 : GS recalculée sur le CAP dégagement — vent DE FACE', () => {
-        // Cap dégagement 000 (47 → 47,5 le long du méridien), vent du 000/30 :
-        // GS = 100 − 30. L'ancien calcul reprenait la GS de la route (ce même
-        // vent y est ARRIÈRE → 130 kt) et n'accordait que 19 min / 9,4 L.
         const d = computeDiversionLeg(47.0, -3.0, 47.5, -3.0, 30, 100, { dir: 0, speedKt: 30 });
         assert.equal(d.gsKt, 70);
-        assert.equal(d.timeMin, 31);  // 30/70 × 60 + 5 = 30,7 → 31
-        assert.equal(d.fuelL, 15.4);  // ~40 % de carburant de plus que l'ancien 9,4 L
+        assert.equal(d.timeMin, 31);
+        assert.equal(d.fuelL, 15.4);
     });
 
     test('fiche 27/09 NCO.OP.125 : dégagement vent ARRIÈRE — GS majorée', () => {
         const d = computeDiversionLeg(47.0, -3.0, 47.5, -3.0, 30, 100, { dir: 180, speedKt: 30 });
         assert.equal(d.gsKt, 130);
-        assert.equal(d.timeMin, 19);  // 30/130 × 60 + 5 = 18,8 → 19
+        assert.equal(d.timeMin, 19);
         assert.equal(d.fuelL, 9.4);
     });
 
@@ -93,7 +76,7 @@ describe('computeDiversionLeg (branche dégagement du devis carburant)', () => {
     test('sans TAS : repli GS de référence ; sans GS ni conso → distance seule ; coordonnées invalides → null', () => {
         const d = computeDiversionLeg(47, -3, 47.5, -3, 30, 0, null, 100);
         assert.equal(d.distNm, 30);
-        assert.equal(d.timeMin, 23);  // 100 kt de GS de référence
+        assert.equal(d.timeMin, 23);
         const d0 = computeDiversionLeg(47, -3, 47.5, -3, 0, 0);
         assert.equal(d0.distNm, 30);
         assert.equal(d0.timeMin, null);
@@ -104,9 +87,7 @@ describe('computeDiversionLeg (branche dégagement du devis carburant)', () => {
 
 describe('greatCircleDistanceNm', () => {
     test('distance Paris → Lyon ≈ 240 NM', () => {
-        // LFPG (49.00, 2.55) → LFLL (45.72, 5.93)
         const d = greatCircleDistanceNm(49.00, 2.55, 45.72, 5.93);
-        // Valeur réelle ~240 NM (Pythagore à 47°N : 197+139 → 241 NM).
         assert.ok(d > 230 && d < 250, `distance ${d} NM hors plage attendue`);
     });
 
@@ -123,7 +104,6 @@ describe('greatCircleDistanceNm', () => {
 
 describe('trueCourseDeg', () => {
     test('cap Est pour déplacement vers l\'Est', () => {
-        // Paris → Strasbourg : cap globalement vers l'Est (~080°).
         const tc = trueCourseDeg(48.85, 2.35, 48.58, 7.73);
         assert.ok(tc > 70 && tc < 95, `cap ${tc}° hors plage Est`);
     });
@@ -153,10 +133,6 @@ describe('windCorrection', () => {
     });
 
     test('vent plein travers de la gauche → WCA positif (crab à droite)', () => {
-        // Route vers l'Est (090°), vent du Nord (360°) à 20 kt, TAS 100.
-        // Vent du Nord = vient de la GAUCHE par rapport à un cap Est.
-        // Le vent pousse vers le Sud → il faut virer vers le Nord (à gauche,
-        // WCA < 0) pour maintenir la route. crosswind < 0 (vent de la gauche).
         const r = windCorrection(90, 100, { dir: 360, speedKt: 20 });
         assert.ok(r.wcaDeg < 0, `WCA ${r.wcaDeg}° devrait être négatif (crab à gauche)`);
         assert.ok(r.crosswindKt < 0, `crosswind ${r.crosswindKt} devrait être négatif (vent de la gauche)`);
@@ -164,7 +140,6 @@ describe('windCorrection', () => {
     });
 
     test('vent de face → GS réduit, pas de dérive', () => {
-        // Route 090°, vent du 090° (plein face) à 20 kt.
         const r = windCorrection(90, 100, { dir: 90, speedKt: 20 });
         assert.ok(Math.abs(r.wcaDeg) < 0.5, `WCA ${r.wcaDeg}° devrait être ~0`);
         assert.equal(r.headwindKt, 20);
@@ -172,9 +147,8 @@ describe('windCorrection', () => {
     });
 
     test('vent arrière → GS augmenté', () => {
-        // Route 090°, vent du 270° (plein arrière) à 20 kt.
         const r = windCorrection(90, 100, { dir: 270, speedKt: 20 });
-        assert.equal(r.headwindKt, -20);  // -20 = vent arrière
+        assert.equal(r.headwindKt, -20);
         assert.ok(r.gsKt > 115, `GS ${r.gsKt} devrait être ~120`);
     });
 
@@ -191,30 +165,26 @@ describe('trueToMagneticHdg', () => {
     });
 
     test('déclinaison Est positive → cap magnétique inférieur', () => {
-        // Déclinaison +10°E : Mag = Vrai - 10.
         assert.equal(trueToMagneticHdg(90, 10), 80);
     });
 
     test('déclinaison Ouest négative → cap magnétique supérieur', () => {
-        // Déclinaison -13°W (New York) : Mag = Vrai + 13.
         assert.equal(trueToMagneticHdg(180, -13), 193);
     });
 
     test('wrap-around 360°→0°', () => {
-        // Cap vrai 005°, déclinaison +10°E → Mag = 355°.
         assert.equal(trueToMagneticHdg(5, 10), 355);
     });
 });
 
 describe('cheapestWaypointInsertion', () => {
-    // Axe nord-sud : départ (0,0), destination (0,10) — distances en degrés.
     const coords = {
         DEP:  { lat: 0, lon: 0 },
         DEST: { lat: 0, lon: 10 },
-        MID:  { lat: 0, lon: 5 },    // à mi-route
-        NEAR: { lat: 0, lon: 2.5 },  // premier quart de route
-        FAR:  { lat: 0, lon: 7.5 },  // dernier quart de route
-        OFF:  { lat: 1, lon: 5 },    // hors axe, au milieu
+        MID:  { lat: 0, lon: 5 },
+        NEAR: { lat: 0, lon: 2.5 },
+        FAR:  { lat: 0, lon: 7.5 },
+        OFF:  { lat: 1, lon: 5 },
     };
     const coordsOf = (code) => coords[code] || null;
 
@@ -223,26 +193,18 @@ describe('cheapestWaypointInsertion', () => {
     });
 
     test('étape intermédiaire insérée AVANT l\'étape lointaine', () => {
-        // Route DEP → MID → DEST existante : NEAR (premier quart) doit se
-        // glisser AVANT MID, pas s'empiler à la fin.
         const idx = cheapestWaypointInsertion('DEP', ['MID'], 'DEST', 'NEAR', coordsOf);
         assert.equal(idx, 0);
     });
 
     test('étape du dernier tronçon insérée APRÈS l\'étape existante', () => {
-        // FAR (dernier quart) doit passer après MID.
         const idx = cheapestWaypointInsertion('DEP', ['MID'], 'DEST', 'FAR', coordsOf);
         assert.equal(idx, 1);
     });
 
     test('insertion au meilleur endroit parmi plusieurs étapes', () => {
-        // Chaîne DEP → MID → DEST : OFF (hors axe mais au milieu) doit
-        // s'insérer de part et d'autre de MID selon le trajet le plus court —
-        // ici équidistant de MID vers l'avant ou l'arrière, le meilleur slot
-        // reste déterminé par la distance totale minimale.
         const idx = cheapestWaypointInsertion('DEP', ['MID'], 'DEST', 'OFF', coordsOf);
         assert.ok(idx === 0 || idx === 1, `index inattendu : ${idx}`);
-        // Vérifie par le calcul que l'index retenu est bien le plus court.
         const len = (codes) => {
             const pts = codes.map(c => coords[c]);
             let s = 0;
@@ -272,7 +234,6 @@ describe('computeFuel', () => {
     });
 
     test('réserve jour (30 min)', () => {
-        // 1h de vol à 35 L/h + 30 min de réserve (17.5 L).
         const f = computeFuel(60, 35, RESERVES.DAY_MIN);
         assert.equal(f.tripFuelL, 35);
         assert.equal(f.reserveL, 17.5);
@@ -282,23 +243,20 @@ describe('computeFuel', () => {
     test('réserve nuit (45 min) > réserve jour', () => {
         const f = computeFuel(60, 35, RESERVES.NIGHT_MIN);
         assert.ok(f.reserveL > 17.5);
-        assert.equal(f.reserveL, 26.3);  // 45/60 * 35 = 26.25 arrondi à 26.3
+        assert.equal(f.reserveL, 26.3);
     });
 
     test('vol court arrondi correctement', () => {
         const f = computeFuel(15, 35, 30);
-        // Trip : 15/60 * 35 = 8.75 → 8.8
         assert.equal(f.tripFuelL, 8.8);
     });
-
-    // Forfaits au sol (roulage ×2 + intégration) — chantier devis détaillé 17/09.
     test('forfaits au sol : groundMin/groundL ajoutés au total', () => {
         const f = computeFuel(60, 18, 30, TAXI_MIN_DEP + TAXI_MIN_ARR + INTEGRATION_MIN);
         assert.equal(f.groundMin, 15);
-        assert.equal(f.groundL, 4.5);        // 15/60 × 18
+        assert.equal(f.groundL, 4.5);
         assert.equal(f.tripFuelL, 18);
         assert.equal(f.reserveL, 9);
-        assert.equal(f.totalL, 31.5);        // 18 + 4.5 + 9
+        assert.equal(f.totalL, 31.5);
     });
 
     test('sans forfaits (jambes du plan) : groundL nul, total inchangé', () => {
@@ -319,12 +277,12 @@ describe('computeLeg2Fuel (projet deux étapes sans plein)', () => {
     test('étape 2 navigation : nav sans vent au TAS + forfaits + réserve', () => {
         const l = computeLeg2Fuel({ distNm: 50, tasKt: 100, fuelBurnLph: 18, reserveMin: 35 });
         assert.equal(l.isLocal, false);
-        assert.equal(l.navTimeMin, 30);      // 50 NM / 100 kt
-        assert.equal(l.navL, 9);             // 30/60 × 18
+        assert.equal(l.navTimeMin, 30);
+        assert.equal(l.navL, 9);
         assert.equal(l.groundMin, 15);
         assert.equal(l.groundL, 4.5);
-        assert.equal(l.reserveL, 10.5);      // 35/60 × 18
-        assert.equal(l.totalL, 24);          // 9 + 4.5 + 10.5
+        assert.equal(l.reserveL, 10.5);
+        assert.equal(l.totalL, 24);
     });
 
     test('étape 2 LOCALE : durée saisie + réserve 10 min', () => {
@@ -332,20 +290,15 @@ describe('computeLeg2Fuel (projet deux étapes sans plein)', () => {
         assert.equal(l.isLocal, true);
         assert.equal(l.navTimeMin, 30);
         assert.equal(l.reserveL, 3);
-        assert.equal(l.totalL, 16.5);        // 9 + 4.5 + 3
+        assert.equal(l.totalL, 16.5);
     });
 
     test('paramètres inutilisables → null', () => {
         assert.equal(computeLeg2Fuel({ distNm: 50, tasKt: 0, fuelBurnLph: 18, reserveMin: 30 }), null);
-        assert.equal(computeLeg2Fuel({ tasKt: 100, fuelBurnLph: 18, reserveMin: 30 }), null);   // ni distance ni durée
+        assert.equal(computeLeg2Fuel({ tasKt: 100, fuelBurnLph: 18, reserveMin: 30 }), null);
         assert.equal(computeLeg2Fuel({ distNm: 0, localMin: 0, tasKt: 100, fuelBurnLph: 18, reserveMin: 30 }), null);
     });
 });
-
-// (20/09, retour pilote) Profil de REPLI « sans relief » : service
-// d'élévation saturé (HTTP 429 Open-Meteo) → le profil reste affiché,
-// interpolé entre les élévations officielles des terrains, drapeau
-// noTerrain pour le bandeau de panne écran + PDF.
 describe('_fallbackProfile (repli sans relief, 20/09)', () => {
     test('interpolation extrémités + étapes : points réguliers, lat/lon suivis, drapeau', () => {
         const pr = _fallbackProfile([
@@ -374,10 +327,6 @@ describe('_fallbackProfile (repli sans relief, 20/09)', () => {
         assert.ok(mid, 'sommet = l\u2019étape intermédiaire');
     });
 });
-
-// Réserve réglementaire de base selon l'aéronef (fiche 7, 27/09) : ULM
-// 15 min de jour (arrêté du 17/02/2025, art. 4.1.4) ; avion certifié
-// conservé à 30/45 (minimum réglementaire 20/45 — l'app reste au-dessus).
 describe('regulatoryReserveMin (fiche 7 — ULM vs avion certifié)', () => {
     test('avion certifié : 30 min jour, 45 min nuit', () => {
         assert.equal(regulatoryReserveMin({}), RESERVES.DAY_MIN);
@@ -417,8 +366,7 @@ describe('vfrCruiseLevel — niveaux semi-circulaires VFR (appendice 3 SERA, lot
     test('routes 000-179° : FL impairs + 500 (FL035, 055, …)', () => {
         assert.deepEqual(vfrCruiseLevel(3300, 90), { flFt: 3500, label: 'FL035', band: '000-179' });
         assert.deepEqual(vfrCruiseLevel(5500, 0), { flFt: 5500, label: 'FL055', band: '000-179' });
-        assert.deepEqual(vfrCruiseLevel(6400, 179), { flFt: 5500, label: 'FL055', band: '000-179' }); // 900 vs 1100 → FL055
-        // Équidistance 4500 → FL035/FL055 : le PLUS HAUT gagne (marge).
+        assert.deepEqual(vfrCruiseLevel(6400, 179), { flFt: 5500, label: 'FL055', band: '000-179' });
         assert.deepEqual(vfrCruiseLevel(4500, 90), { flFt: 5500, label: 'FL055', band: '000-179' });
     });
 
@@ -429,10 +377,8 @@ describe('vfrCruiseLevel — niveaux semi-circulaires VFR (appendice 3 SERA, lot
     });
 
     test('au-dessus de FL100 et plafond VFR FL195 (SERA.5005 d) 2))', () => {
-        // Traversée alpine typique : 12500 ft sur route est → FL115 (impair+500).
         assert.deepEqual(vfrCruiseLevel(12500, 90), { flFt: 13500, label: 'FL135', band: '000-179' });
         assert.equal(vfrCruiseLevel(12500, 90).flFt, 13500, 'équidistance 115/135 → le plus haut');
-        // Aucun niveau VFR au-dessus du FL195 : repli sur FL195.
         assert.deepEqual(vfrCruiseLevel(19000, 90), { flFt: 19500, label: 'FL195', band: '000-179' });
         assert.equal(vfrCruiseLevel(25000, 90), null, 'au-dessus du plafond VFR : plus de suggestion');
     });
@@ -461,7 +407,6 @@ describe('computeLocalFuelDevis — devis vol local partagé (fiche 26 : le refr
         assert.equal(localReserveMin({ isULM: true }), 15);
         assert.equal(localReserveMin({}, true), 45);
         assert.equal(localReserveMin({ isULM: true }, true), 45);
-        // Devis local ULM : réserve 15 min à 18 L/h = 4,5 L → 18+3+4,5+6 = 31,5.
         const d = computeLocalFuelDevis(60, { fuelBurnLph: 18, unusableFuelL: 6, isULM: true });
         assert.equal(d.reserveBaseMin, 15);
         assert.equal(d.reserveL, 4.5);
@@ -471,9 +416,9 @@ describe('computeLocalFuelDevis — devis vol local partagé (fiche 26 : le refr
     test("l'inutilisable est TOUJOURS dans le total (0 si absent/nul) — cœur de la fiche 26", () => {
         const sans = computeLocalFuelDevis(60, {});
         assert.equal(sans.unusableL, 0);
-        assert.equal(sans.totalL, 58.3); // 35 + 5,8 + 17,5 (conso repli 35 L/h, réserve 30 min)
+        assert.equal(sans.totalL, 58.3);
         const avec = computeLocalFuelDevis(60, { unusableFuelL: 6.25 });
-        assert.equal(avec.unusableL, 6.3); // arrondi au dixième
+        assert.equal(avec.unusableL, 6.3);
         assert.equal(avec.totalL, Math.round((58.3 + 6.3) * 10) / 10);
     });
 
@@ -483,14 +428,10 @@ describe('computeLocalFuelDevis — devis vol local partagé (fiche 26 : le refr
         assert.equal(d.reserveL, 20.4);
         assert.equal(d.reserveBaseMin, 30);
         assert.equal(d.reserveExtraMin, 5);
-        assert.equal(d.totalL, 61.2); // 35 + 5,8 + 20,4
+        assert.equal(d.totalL, 61.2);
     });
 
     test('arrondi au dixième OLIVE PAR OLIVE (plus d\u2019écart 0,1 L entre rendu complet et refresh à la frappe)', () => {
-        // 45 min à 25 L/h : trip 18,75 → 18,8 ; roulage 4,1667 → 4,2 ;
-        // réserve 30 min 12,5 → 12,5 ; + inutilisable 2 → 37,5.
-        // Le total EST la somme des olives publiées (source unique fiche 26) :
-        // l\u2019ancienne copie du rendu complet arrondissait tout d\u2019un bloc.
         const d = computeLocalFuelDevis(45, { fuelBurnLph: 25, unusableFuelL: 2 });
         assert.equal(d.tripFuelL, 18.8);
         assert.equal(d.groundL, 4.2);

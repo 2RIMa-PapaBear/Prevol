@@ -1,7 +1,3 @@
-// Preuve réelle du REPLI TRONÇONS contre SOFIA (avant déploiement du worker) :
-// rejoue pibNotam hors Worker — appel global (doit 400 sur une route qui
-// revient en arrière) puis tronçons + fusion (doit produire un dossier complet).
-// Usage : node scripts/diag-sofia-fallback.mjs "LFRV,LFRE,LFFO,LFOO,LFTA,LFBH"
 import { mergePibChunks } from '../worker/fusion-pib.mjs';
 
 const SOFIA = 'https://sofia-briefing.aviation-civile.gouv.fr';
@@ -38,12 +34,8 @@ const post = async (codes) => {
     if (res.status !== 200 || !txt.trim().startsWith('{')) return { status: res.status };
     return { status: 200, pib: JSON.parse(JSON.parse(txt)['status.message']) };
 };
-
-// 1. Appel global (attendu en échec sur cette géométrie).
 const globalTry = await post(route);
 console.log(`appel global ${route.join('→')} : HTTP ${globalTry.status}${globalTry.status === 200 ? ' (route acceptée en global — repli inutile)' : ' (repli tronçons requis)'}`);
-
-// 2. Tronçons + fusion (le comportement du worker après correctif).
 const chunks = [];
 for (let i = 0; i + 1 < route.length; i++) {
     const r = await post([route[i], route[i + 1]]);

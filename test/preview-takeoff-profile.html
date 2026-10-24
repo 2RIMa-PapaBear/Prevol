@@ -1,8 +1,4 @@
 <!DOCTYPE html>
-<!-- Aperçu autonome du schéma de décollage en coupe (js/takeoff-profile.js).
-     Servi en HTTP local (modules ES) : QA visuelle + géométrique.
-     (La barre « plan » historique a été supprimée du widget : la coupe est
-     seule, pleine largeur, échelle proportionnelle aux distances.) -->
 <html lang="fr">
 <head>
 <meta charset="utf-8">
@@ -18,7 +14,7 @@
     .row { display:flex; gap:16px; align-items:flex-start; flex-wrap:wrap; }
     .panel { background:#0F172A; border:1px solid var(--border-color); border-radius:10px; padding:12px; margin-bottom:14px; }
     .narrow { width:380px; }
-    .wide { width:796px; } /* card 826 - 2*15 padding ≈ colonne centrale desktop */
+    .wide { width:796px; }
     .panel h3 { margin:0 0 8px; font-size:12px; font-weight:600; color:var(--text-muted); text-transform:uppercase; letter-spacing:1px; }
     .ref { font-size:10px; color:var(--text-muted); font-family:'DM Mono',monospace; margin:6px 0 0; }
     #qa-result { font-family:monospace; font-size:11px; white-space:pre-wrap; color:#4ADE80; }
@@ -54,8 +50,6 @@ for (const c of CASES) {
         mountTakeoffProfile(div.querySelector('.tp'), c.r, !c.en);
     }
 }
-
-// ---- QA après stabilisation (ResizeObserver asynchrone) ----
 const check = () => {
     const problems = [];
     for (const panel of document.querySelectorAll('.panel')) {
@@ -63,12 +57,8 @@ const check = () => {
         const svg = panel.querySelector('svg');
         if (!svg) continue;
         const sb = svg.getBoundingClientRect();
-
-        // Échelle 1:1 : hauteur rendue ≈ 108 (sinon le viewBox est étiré).
         const scale = sb.height / 108;
         if (Math.abs(scale - 1) > 0.03) problems.push(`${label} : échelle ${scale.toFixed(2)} ≠ 1`);
-
-        // Rien hors cadre.
         for (const el of svg.querySelectorAll('text, g')) {
             const b = el.getBoundingClientRect();
             if (b.width === 0 && b.height === 0) continue;
@@ -76,7 +66,6 @@ const check = () => {
                 problems.push(`${label} : <${el.tagName}> hors cadre`);
             }
         }
-        // Typo : tous les textes à 10 px calculés (taille du widget).
         for (const t of svg.querySelectorAll('text')) {
             const fs = getComputedStyle(t).fontSize;
             if (fs !== '10px') problems.push(`${label} : texte à ${fs} au lieu de 10px`);
@@ -85,7 +74,7 @@ const check = () => {
     return problems;
 };
 
-await new Promise(r => setTimeout(r, 300)); // laisse le ResizeObserver re-rendre
+await new Promise(r => setTimeout(r, 300));
 const problems = check();
 
 const out = document.getElementById('qa-result');
@@ -95,8 +84,6 @@ const qaText = problems.length
 out.className = problems.length ? 'err' : '';
 out.textContent = qaText;
 document.title = problems.length ? 'QA KO' : 'QA OK';
-
-// Remonte le résultat au serveur local (capture Edge headless).
 fetch('/qa-report', { method: 'POST', body: qaText }).catch(() => {});
 </script>
 </body>

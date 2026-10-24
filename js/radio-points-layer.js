@@ -1,21 +1,3 @@
-/* ================================================================
- * RADIO POINTS LAYER — couches carte des radiophares et points VFR
- * ================================================================
- *
- * Contrôleur de couches pour la carte régionale : VOR, NDB et points
- * de repère VFR issus de data/radio-points.json (cf. radio-points.js).
- *
- * Le bouton « Espaces » existant est promu en MENU DÉROULANT listant
- * toutes les couches (espaces aériens + VOR + NDB + points VFR) ; chaque
- * case (dé)cochée rafraîchit la carte immédiatement. Déclutter : sous
- * LAYER_MIN_ZOOM une couche n'affiche rien ; les étiquettes n'apparaissent
- * qu'à partir de LABEL_MIN_ZOOM (icône seule en dessous).
- *
- * Chaque point est utilisable comme WAYPOINT du plan de vol via son
- * popup (repère nommé du pipeline existant : enrichAirport + insertion
- * intelligente — cf. deps.createWaypoint).
- * ================================================================ */
-
 import { state, escapeHtml } from './core.js';
 import { AIRSPACE_GROUPS } from './airspaces.js';
 import {
@@ -26,21 +8,11 @@ import {
     RADIONAV_BLUE, RADIONAV_KINDS, RADIONAV_KIND_LABEL,
     radionavMarkerHtml, radionavMapSize, radionavSymbolSvg,
 } from './oaci-radionav.js';
-
-// Présentation OACI 27/09 (planche validée) : les 4 kinds radio au bleu
-// OACI uniforme — la distinction se lit sur le SYMBOLE, plus la couleur.
 const COLORS = {
     vor: RADIONAV_BLUE, 'vor-dme': RADIONAV_BLUE, ndb: RADIONAV_BLUE, dme: RADIONAV_BLUE, tacan: RADIONAV_BLUE, 'vor-tacan': RADIONAV_BLUE,
     vrp: '#2563EB', obstacle: '#F87171',
 };
-
-// S5 (audit 27/09) : core.escapeHtml remplace la copie locale (F13/A10).
 const _esc = escapeHtml;
-
-/** Marqueur OACI d'un radiophare : symbole aux dimensions du document
- *  (VOR 24 px, VOR-DME 28, NDB 30, DME 29) + annotation « document »
- *  (nom posé sur le cadre, encadré IDENT FRÉQ, trait de rappel) — cf.
- *  js/oaci-radionav.js, planche validée 27/09. */
 function _radionavIcon(kind, it, withLabels) {
     const [w, h] = radionavMapSize(kind);
     return L.divIcon({
@@ -50,9 +22,6 @@ function _radionavIcon(kind, it, withLabels) {
         iconAnchor: [Math.round(w / 2), Math.round(h / 2)],
     });
 }
-
-/** Point de repère VFR : triangle plein (les radiophares ont leurs
- *  symboles OACI dédiés — cf. _radionavIcon). */
 function _icon(kind) {
     const c = COLORS[kind];
     const svg = `<path d="M9 1.5 L16 14 L2 14 Z" fill="none" stroke="${c}" stroke-width="1.8" stroke-linejoin="round"/>`
@@ -64,44 +33,31 @@ function _icon(kind) {
         iconAnchor: [9, 9],
     });
 }
-
-/** Symboles des obstacles — un par FAMILLE (0-5, 21 types SIA regroupés —
- *  cf. fetch-obstacles.mjs) : éolienne (3 pales sur mât), pylône treillis
- *  (pylône/mât/antenne), cheminée, château d'eau (réservoir sur pilotis),
- *  bâtiment (carré plein), point générique. Famille en rouge : danger,
- *  cohérent avec le balisage réel des mâts — lue sur les fonds satellite
- *  et sombres. Le type EXACT SIA et le balisage lumineux sont dans le popup. */
 const OBST_COLORS = COLORS.obstacle;
 function _obstacleIcon(cat) {
     const c = OBST_COLORS;
     const svg = cat === 0
-        // Éolienne : mât + rotor 3 pales.
         ? `<path d="M9 7.5 L9 16.5" stroke="${c}" stroke-width="1.6"/>`
             + `<path d="M9 7 L9 1.5 M9 7 L4 10 M9 7 L14 10" stroke="${c}" stroke-width="1.7" stroke-linecap="round"/>`
             + `<circle cx="9" cy="7" r="1.3" fill="${c}"/>`
         : cat === 1
-            // Pylône / mât hertzien : treillis avec traverses.
             ? `<path d="M5 16 L9 2.5 L13 16" fill="none" stroke="${c}" stroke-width="1.5" stroke-linejoin="round"/>`
                 + `<path d="M6.6 11.5 L11.4 11.5 M5.8 14 L12.2 14" stroke="${c}" stroke-width="1.1"/>`
                 + `<circle cx="9" cy="2.5" r="1.1" fill="${c}"/>`
             : cat === 2
-                // Cheminée : fût + collerette sommitale.
                 ? `<path d="M7.3 16.5 L7.3 6 L10.7 6 L10.7 16.5 Z" fill="none" stroke="${c}" stroke-width="1.5" stroke-linejoin="round"/>`
                     + `<path d="M6.4 6 L11.6 6" stroke="${c}" stroke-width="1.9" stroke-linecap="round"/>`
                 : cat === 3
-                    // Château d'eau / silo : réservoir plein sur pilotis.
                     ? `<path d="M4.8 4.2 L13.2 4.2 L13.2 9 L4.8 9 Z" fill="${c}" opacity="0.85"/>`
                         + `<path d="M5.8 9 L5.8 15.5 M12.2 9 L12.2 15.5 M9 9 L9 15.5" stroke="${c}" stroke-width="1.2"/>`
                     : cat === 4
-                        // Bâtiment / tour : carré plein.
                         ? `<rect x="5.5" y="5.5" width="7" height="7" fill="${c}" opacity="0.85"/>`
-                        // Autre : point obstacle (convention cartes VFR).
                         : `<circle cx="9" cy="9" r="2.6" fill="${c}"/>`;
     return L.divIcon({
         className: 'rp-marker rp-obstacle',
         html: `<svg width="18" height="18" viewBox="0 0 18 18" style="display:block;overflow:visible">${svg}</svg>`,
         iconSize: [18, 18],
-        iconAnchor: cat === 0 || cat === 1 ? [9, 16] : [9, 9],   // éolienne/pylône ancrés au pied
+        iconAnchor: cat === 0 || cat === 1 ? [9, 16] : [9, 9],
     });
 }
 
@@ -138,28 +94,19 @@ export function createRadioPointsController(map, deps = {}) {
         const parts = [];
         if (kind === 'vrp') {
             parts.push(`<div class="fw-title"><strong>${_esc(it.name)}</strong></div>`);
-            // Description OFFICIELLE SIA (« VRP-Cavaillon (Pont TGV sur la
-            // Durance) ») quand le point vient de la base SIA (France).
             if (it.desc) parts.push(`<div style="font-size:11px;margin-top:2px;">${_esc(it.desc)}</div>`);
             parts.push(`<div style="font-size:11px;color:var(--text-muted,#94A3B8);">${fr ? 'Point de repère VFR' : 'VFR reporting point'}${it.cc ? ' · ' + _esc(it.cc) : ''}${it.sia ? ' · SIA' : ''}</div>`);
         } else {
             parts.push(`<div class="fw-title"><strong style="color:${COLORS[kind]};">${_esc(it.ident)}</strong></div>`);
-            // Nom phraséologique officiel SIA (« BMC » → « BORDEAUX ») et
-            // portée RadioNav, comme sur les cartes.
             if (it.officialName) parts.push(`<div style="font-size:11px;color:var(--text-muted,#94A3B8);">${_esc(it.officialName)}</div>`);
             else parts.push(`<div style="font-size:11px;color:var(--text-muted,#94A3B8);">${RADIONAV_KIND_LABEL[kind] || 'VOR'}</div>`);
             if (it.freq != null) parts.push(`<div style="font-family:'DM Mono',monospace;font-size:12px;">${_esc(formatFreq(it.freq, kind === 'ndb' ? 1 : 2))}${it.rangeNm ? ` <span style="color:var(--text-muted,#94A3B8);font-size:10px;">· ${fr ? 'portée' : 'range'} ${it.rangeNm} NM</span>` : ''}</div>`);
         }
         const wpName = kind === 'vrp' ? it.name : `${it.ident} (${RADIONAV_KIND_LABEL[kind]})`;
-        // Fréquence portée par le bouton : le waypoint créé la conservera
-        // (affichée dans le détail des waypoints, écran + log PDF).
         const freqStr = it.freq != null ? formatFreq(it.freq, kind === 'ndb' ? 1 : 2) : '';
         parts.push(`<div class="mp-btns"><button class="rp-wp-btn" data-lat="${it.lat}" data-lon="${it.lon}" data-name="${_esc(wpName)}" data-freq="${_esc(freqStr)}" data-kind="${kind === 'vrp' ? 'VRP' : RADIONAV_KIND_LABEL[kind]}" title="${fr ? 'Ajouter comme waypoint du plan de navigation' : 'Add as waypoint to the flight plan'}">+ Waypoint</button></div>`);
         return `<div class="fw-inner">${parts.join('')}</div>`;
     }
-
-    /** Infobulle popup d'un obstacle SIA : type exact, hauteur, sommet,
-     *  balisage lumineux. */
     function obstaclePopupHtml(it) {
         const fr = isFr();
         const FT_TO_M = 0.3048;
@@ -177,7 +124,6 @@ export function createRadioPointsController(map, deps = {}) {
                 : `${fr ? 'Sommet' : 'Top'} : <b>${it.elevFt} ft</b> AMSL`;
             parts.push(`<div style="font-size:11px;color:var(--text-muted,#94A3B8);">${ligne}</div>`);
         }
-        // Balisage lumineux (étoile des cartes VFR quand il est présent).
         parts.push(`<div style="font-size:11px;">${fr ? 'Balisage lumineux' : 'Lighting'} : `
             + (it.lgt
                 ? `<b style="color:${OBST_COLORS};">✶ ${fr ? 'oui' : 'yes'}</b>`
@@ -188,12 +134,11 @@ export function createRadioPointsController(map, deps = {}) {
 
     function refresh() {
         if (!layerGroup) return;
-        layerGroup.clearLayers();               // toujours effacer, même si
-        if (!anyEnabled()) return;              // plus aucune couche active
+        layerGroup.clearLayers();
+        if (!anyEnabled()) return;
         const zoom = map.getZoom();
         const kinds = visibleKinds(zoom);
         const b = map.getBounds().pad(0.2);
-        // Kinds radio en symboles OACI (vor / vor-dme / ndb / dme) puis VRP.
         if (data) for (const kind of [...RADIONAV_KINDS, 'vrp']) {
             if (!enabled[kind] || !kinds[kind]) continue;
             let pts = filterBbox(data[kind] || [], b.getWest(), b.getSouth(), b.getEast(), b.getNorth());
@@ -206,12 +151,6 @@ export function createRadioPointsController(map, deps = {}) {
                     keyboard: false,
                     zIndexOffset: kind === 'vrp' ? -200 : 0,
                 });
-                // Radiophares OACI : l'annotation « document » (nom + cadre
-                // + trait de rappel) fait partie du MARQUEUR — pas d'autre
-                // étiquette ; en deçà du zoom étiquette, infobulle au survol.
-                // VRP : étiquette sur le MODÈLE DES AÉRODROMES (harmonisation
-                // pilote 16/09) — <strong>IDENT</strong> — nom, 2e ligne
-                // « point VFR », comme « LFRV — Vannes · VFR » des pastilles.
                 if (!oaci && withLabels) {
                     const l2 = isFr() ? 'point VFR' : 'VFR point';
                     const nom = it.desc ? _esc(it.desc.replace(/^VRP-/i, '').slice(0, 24)) : '';
@@ -223,12 +162,6 @@ export function createRadioPointsController(map, deps = {}) {
                     m.bindTooltip(_esc(kind === 'vrp' ? it.name : it.ident), { direction: 'top' });
                 }
                 m.bindPopup(() => popupHtml(kind, it), { maxWidth: 250 });
-                // Clic droit = raccourci « + Waypoint » (retour pilote 16/09 :
-                // « le clic droit ne fonctionne pas sur les points VFR, ils ne
-                // s ajoutent pas au FP ») — même chemin que le bouton du popup
-                // (repère NOMMÉ avec fréquence/nature), et arrêt de propagation
-                // pour ne pas retomber sur le repère libre du contextmenu
-                // carte (même mécanique que les pastilles terrains).
                 m.on('contextmenu', (e) => {
                     L.DomEvent.stopPropagation(e);
                     map.closePopup();
@@ -239,9 +172,6 @@ export function createRadioPointsController(map, deps = {}) {
                 m.addTo(layerGroup);
             }
         }
-
-        // Obstacles : fichier indépendant, icône par catégorie, étiquette de
-        // hauteur (quand elle est connue) en vue rapprochée uniquement.
         if (enabled.obstacle && kinds.obstacle && obstData?.obstacles) {
             let pts = filterBbox(obstData.obstacles, b.getWest(), b.getSouth(), b.getEast(), b.getNorth());
             if (pts.length > LAYER_MAX_POINTS.obstacle) pts = pts.slice(0, LAYER_MAX_POINTS.obstacle);
@@ -279,10 +209,6 @@ export function createRadioPointsController(map, deps = {}) {
         }
         else if (layerGroup) refresh();
     }
-
-    // Popup « + Waypoint » : le contenu du popup est recréé à chaque
-    // ouverture, on binde le bouton sur l'évènement popupopen (comme les
-    // popups aérodromes de regional-map.js).
     map.on('popupopen', (e) => {
         const btn = e.popup?.getElement()?.querySelector?.('.rp-wp-btn');
         if (!btn) return;
@@ -291,14 +217,9 @@ export function createRadioPointsController(map, deps = {}) {
             deps.createWaypoint?.(+btn.dataset.lat, +btn.dataset.lon, btn.dataset.name, btn.dataset.freq, btn.dataset.kind);
         });
     });
-
-    // ---- Menu déroulant greffé sur le bouton « Espaces » ----
     function mountControls(bar) {
         const oldBtn = bar.querySelector('.precip-toggle-airspaces');
         if (!oldBtn || bar.querySelector('.rp-menu')) return;
-
-        // Clone le bouton pour retirer son listener direct (bascule) :
-        // le clic ouvre désormais le menu des couches.
         const btn = oldBtn.cloneNode(true);
         btn.setAttribute('aria-haspopup', 'true');
         btn.setAttribute('aria-expanded', 'false');
@@ -315,10 +236,6 @@ export function createRadioPointsController(map, deps = {}) {
         group.appendChild(menuEl);
 
         const close = () => { menuEl.style.display = 'none'; btn.setAttribute('aria-expanded', 'false'); };
-        // Ouverture : les cases reflètent l'ÉTAT RÉEL des couches (la règle
-        // « tout décocher à l'ouverture » du 27/09 a été ANNULÉE par le
-        // pilote dans la foulée). Sélection multiple possible : le menu
-        // reste ouvert (cf. change ci-dessous).
         const open = () => { _syncFromState(); menuEl.style.display = 'block'; btn.setAttribute('aria-expanded', 'true'); };
         btn.addEventListener('click', (e) => {
             e.stopPropagation();
@@ -337,11 +254,6 @@ export function createRadioPointsController(map, deps = {}) {
                 const group = e.target?.dataset?.rpAirgroup;
                 if (group && deps.airspace) {
                     deps.airspace.setGroup(group, e.target.checked);
-                    // Cocher un groupe AFFICHE ses zones immédiatement — la
-                    // visibilité de la couche passe à ON en interne (retour
-                    // pilote 27/09). Symétrique : décocher le DERNIER groupe
-                    // éteint la couche — sinon le bouton « Espaces » restait
-                    // allumé (jaune) sans rien afficher sur la carte.
                     if (e.target.checked && !deps.airspace.visible) deps.airspace.toggle(true);
                     else if (!e.target.checked && deps.airspace.visible) {
                         const left = Object.values(deps.airspace.getGroups());
@@ -349,32 +261,17 @@ export function createRadioPointsController(map, deps = {}) {
                     }
                 }
             }
-            // Le menu RESTE OUVERT : sélectionner PLUSIEURS cases d'affilée
-            // (retour pilote 27/09 — l'ancienne fermeture après chaque case
-            // datait du 16/09). Fermeture par Échap, clic extérieur ou
-            // re-clic sur le bouton « Espaces » ; un clic sur la carte sous
-            // le menu referme ET atteint le marqueur (rien n'est bloqué).
         });
     }
 
     function _menuHtml() {
         const fr = isFr();
-        // UNE seule mise en forme pour TOUTES les cases (retour pilote 28/09 :
-        // police, taille, coche 14 px, marges). Emplacement 16 px AVANT le nom
-        // (retour pilote 05/10) : pastille couleur pour les groupes d'espaces,
-        // SYMBOLE DE LA CARTE pour les points radio. Icônes en BLANC en mode
-        // sombre (le bleu OACI se perdait sur fond sombre), couleur d'origine
-        // en mode clair — piloté par currentColor + --rp-ic (css/style.css).
-        // NDB en 24 px : ses 3 couronnes de points deviennent lisibles.
         const row = (attrs, label, color, slot = null) => `
             <label style="display:flex;align-items:center;gap:8px;padding:5px 8px;border-radius:6px;cursor:pointer;white-space:nowrap;">
                 <input type="checkbox" ${attrs} style="accent-color:${color};width:14px;height:14px;cursor:pointer;">
                 ${slot || ''}
                 <span>${label}</span>
             </label>`;
-        // Icônes à 24 px UNIFORMÉMENT (essai pilote 05/10 — le NDB y gagne
-        // ses couronnes) ; pastilles des groupes centrées dans le même
-        // emplacement pour garder les noms alignés.
         const chip = (color) => `<span class="rp-menu-ic"><span style="width:18px;height:18px;border-radius:3px;background:${color};opacity:.9;border:1px solid rgba(255,255,255,.55);"></span></span>`;
         const icon = (kind) => {
             const svg = kind === 'vrp'
@@ -386,21 +283,11 @@ export function createRadioPointsController(map, deps = {}) {
                         + `<path d="M9 7.5 L9 16.5" stroke="currentColor" stroke-width="1.6"/>`
                         + `<path d="M9 7 L9 1.5 M9 7 L4 10 M9 7 L14 10" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>`
                         + `<circle cx="9" cy="7" r="1.3" fill="currentColor"/></svg>`
-                    // Symbole OACI de la carte, sa couleur remplacée par
-                    // currentColor (blanc en sombre / --rp-ic en clair).
                     : (radionavSymbolSvg(kind) || '').replaceAll(RADIONAV_BLUE, 'currentColor');
             return `<span class="rp-menu-ic" style="--rp-ic:${COLORS[kind]};">${svg}</span>`;
         };
-        // PAS de case maîtresse « Espaces aériens » (retour pilote 28/09 :
-        // sans intérêt — chaque groupe affiche directement, la couche
-        // s'active d'elle-même au premier coche).
         let html = '';
         for (const [g, def] of Object.entries(AIRSPACE_GROUPS)) {
-            // « Planeurs & autres » RETIRÉ du menu (retour pilote 05/10 :
-            // la case ne parlait pas — zones openAIP planeurs/voltige/
-            // autres, jamais demandées). La définition du groupe reste en
-            // code mais sans case il ne s'active plus (état mémoire, non
-            // persisté).
             if (g === 'autres') continue;
             html += row(`data-rp-airgroup="${g}"`, fr ? def.label : def.en, def.color, chip(def.color));
         }
@@ -413,9 +300,6 @@ export function createRadioPointsController(map, deps = {}) {
             + row('data-rp-kind="vor-tacan"', 'VOR-TACAN', COLORS['vor-tacan'], icon('vor-tacan'))
             + row('data-rp-kind="vrp"', fr ? 'Points VFR' : 'VFR points', COLORS.vrp, icon('vrp'))
             + row('data-rp-kind="obstacle"', fr ? 'Obstacles' : 'Obstacles', COLORS.obstacle, icon('obstacle'))
-            // La source ne concerne que les POINTS RADIO (VOR/NDB/VRP/
-            // obstacles — openAIP) : les ZONES aériennes, elles, viennent
-            // du SIA (retour pilote 28/09 : la mention prêtait à confusion).
             + `<div style="padding:4px 8px 2px;font-size:9px;color:var(--text-muted,#94A3B8);border-top:1px solid var(--border-color,#334155);margin-top:4px;">${fr ? 'Points radio : SIA (France) + openAIP (monde) · maj' : 'Radio points: SIA (France) + openAIP (world) · upd'} <span class="rp-date">—</span></div>`;
     }
 

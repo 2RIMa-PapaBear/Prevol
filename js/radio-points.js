@@ -1,85 +1,22 @@
-/* ================================================================
- * RADIO POINTS — radiophares (VOR/NDB) et points de repère VFR
- * ================================================================
- *
- * Source : data/radio-points.json — export MONDIAL de l'API openAIP
- * (/navaids + /reporting-points), régénéré chaque semaine par le cron
- * GitHub « Radio points » puis déployé sur le FTP. L'app ne parle
- * JAMAIS à l'API openAIP pour ces données : elle lit le fichier (374 Ko)
- * et le met en cache IndexedDB, avec un contrôle de fraîcheur hebdo
- * (au-delà de 7 jours, re-téléchargement avec contournement du cache
- * HTTP ; en cas d'échec, on garde les données périmées plutôt que rien).
- *
- * Format du fichier (généré par scripts/fetch-radio-points.mjs) :
- *   { generatedAt, counts,
- *     navaids: [[type, ident, lat, lon, freq, unit], …],
- *     vrps:    [[name, lat, lon, country], …] }
- *
- * Classification : openAIP ne publie pas l'énum du champ « type » ;
- * on classe par BANDE de fréquence, incontestable — unit 1 (kHz,
- * 190-1000) = NDB, unit 2 (MHz, 108-118) = VOR (DME colocalisés
- * indifférenciés : l'API n'expose pas de DME isolés).
- *
- * Module SANS dépendance (fonctions pures + IndexedDB optionnel) :
- * testable sous Node, insérable dans la carte régionale. Seule exception
- * (m2, audit 01/10) : airacInForce de sia-data.js — pur, lui-même sans
- * import statique, Node-safe — pour l'ancre de fraîcheur AIRAC des caches.
- * ================================================================ */
-
 import { airacInForce } from './sia-data.js';
 
 export const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
 export const RADIO_POINTS_URL = 'data/radio-points.json';
 export const OBSTACLES_URL = 'data/obstacles.json';
-
-/** Seuils de zoom (déclutter) : VOR, NDB et points VFR apparaissent AU
- * MÊME niveau de zoom (retour utilisateur 27/08 — avant : 6/8/10).
- * Obstacles FRANCE (8 900 points, 91 % d'éoliennes en fermes denses) :
- * couche plus locale, étiquettes de hauteur uniquement en vue rapprochée. */
 export const LAYER_MIN_ZOOM = { vor: 6, 'vor-dme': 6, ndb: 6, dme: 6, tacan: 6, 'vor-tacan': 6, vrp: 6, obstacle: 10 };
-/** Seuils de zoom pour afficher les étiquettes (icône seule en dessous).
- * Tous les radiophares OACI étiquettent AU MÊME niveau (harmonisation
- * pilote 28/09 — avant : NDB à z10, VOR à z7). */
 export const LABEL_MIN_ZOOM = { vor: 7, 'vor-dme': 7, ndb: 7, dme: 7, tacan: 7, 'vor-tacan': 7, vrp: 11, obstacle: 13 };
-/** Nombre maximal de marqueurs rendus par couche et par cadrage. VRP 800 :
- * la France seule en compte 675 — un plafond inférieur tronquait
- * arbitrairement (ordre du fichier) dès la vue nationale. */
 export const LAYER_MAX_POINTS = { vor: 400, 'vor-dme': 400, ndb: 400, dme: 400, tacan: 400, 'vor-tacan': 400, vrp: 800, obstacle: 800 };
-
-/** Catégories d'obstacles — 21 types SIA regroupés en 6 familles d'icônes
- *  (cf. scripts/fetch-obstacles.mjs, export AIXM officiel du SIA ; le type
- *  EXACT — « Pylône », « Château d'eau »… — reste porté par chaque item). */
 export const OBSTACLE_CATS = ['EOLIENNE', 'ANTENNE', 'CHEMINEE', 'CHATEAU_D_EAU', 'BATIMENT', 'AUTRE'];
-
-/**
- * Classe un radiophare par bande de fréquence.
- * @param {number} freq Fréquence (valeur brute openAIP).
- * @param {number} unit 1 = kHz, 2 = MHz (énum observée).
- * @returns {'VOR'|'NDB'}
- */
 export function classifyNavaid(freq, unit) {
-    if (unit === 1) return 'NDB';   // kHz : plage NDB
-    if (unit === 2) return 'VOR';   // MHz 108-118 : VOR (+ DME colocalisé)
-    // Unité inconnue : on tranche par la plage si elle parle d'elle-même.
+    if (unit === 1) return 'NDB';
+    if (unit === 2) return 'VOR';
     if (freq != null && freq >= 150 && freq <= 1100) return 'NDB';
     return 'VOR';
 }
-
-/**
- * Analyse le fichier compact en ensembles typés.
- * @param {Object} json Contenu de data/radio-points.json.
- * @returns {{vor:Array, ndb:Array, vrp:Array, generatedAt:string,
- *            counts:Object}|null}
- */
 export function parseRadioPoints(json) {
     if (!json || !Array.isArray(json.navaids) || !Array.isArray(json.vrps)) return null;
-    // Kinds SIA : la distinction NavType est CONSERVÉE depuis le XML
-    // ('vor' | 'vor-dme' | 'ndb' | 'dme' — 51 VOR-DME, 12 VOR, 54 NDB,
-    // 19 DME ENR en France, décision pilote 27/09) ; les entrées openAIP
-    // (type numérique) restent classées par bande de fréquence.
     const SIA_KIND = { vor: 'vor', 'vor-dme': 'vor-dme', ndb: 'ndb', dme: 'dme', tacan: 'tacan', 'vor-tacan': 'vor-tacan' };
     const buckets = { vor: [], 'vor-dme': [], ndb: [], dme: [], tacan: [], 'vor-tacan': [], vrp: [] };
-    // 7ᵉ élément (optionnel, SIA) : [nom phraséologique, portée NM].
     for (const n of json.navaids) {
         const [type, ident, lat, lon, freq, unit, meta] = n;
         if (!Number.isFinite(lat) || !Number.isFinite(lon) || !ident) continue;
@@ -92,61 +29,28 @@ export function parseRadioPoints(json) {
         buckets[k].push(it);
     }
     const { vrp } = buckets;
-    // VRP : [name, lat, lon, cc] openAIP monde + [name, lat, lon, 'FR', desc]
-    // officiels SIA (5ᵉ élément = description, ex. « VRP-Cavaillon (Pont
-    // TGV sur la Durance) »).
     for (const v of json.vrps) {
         const [name, lat, lon, cc, desc] = v;
         if (!name || !Number.isFinite(lat) || !Number.isFinite(lon)) continue;
         vrp.push({ name: String(name), lat, lon, cc: cc || '', desc: desc || null, sia: cc === 'FR' && !!desc });
     }
-    // Les marqueurs de cycle SIA voyagent JUSQU'AU CACHE (m2, audit 01/10) :
-    // c'est eux qui ancrent la fraîcheur AIRAC côté client.
     return {
         ...buckets, generatedAt: json.generatedAt || '', counts: json.counts || {},
         siaAirac: json.siaAirac || '', siaVrpAirac: json.siaVrpAirac || '',
     };
 }
-
-/**
- * Fraîcheur AIRAC d'un cache parsé (m2, audit 01/10) : chaque marqueur PRÉSENT
- * doit être ≥ au cycle en vigueur — un cache du cycle précédent est périmé
- * LE JOUR de la bascule (même règle que freq-sia / zones v6 / rubriques AD,
- * commit 9d13400a : le TTL de 7 j seul laissait traîner l'ancien cycle).
- * Marqueur ABSENT (données openAIP pures, sans part SIA) : pas d'ancre, le
- * TTL seul décide. Pur, testé sous Node.
- * @param {Object|null} parsed Objet retourné par parseRadioPoints/parseObstacles.
- * @param {string[]} keys Champs d'ancre ('siaAirac', 'siaVrpAirac', 'airac').
- * @param {number} [nowMs] Horloge injectable pour les tests.
- * @returns {boolean}
- */
 export function airacCacheOk(parsed, keys, nowMs) {
     if (!parsed) return false;
     const ref = airacInForce(nowMs ?? Date.now());
     return keys.every(k => !parsed[k] || !(parsed[k] < ref));
 }
-
-/**
- * Filtre les points dans un cadrage géographique. Gère l'antiméridien
- * (cadre à cheval sur ±180° : est < ouest → deux fenêtres).
- * @param {Array} items Points {lat, lon, …}.
- * @param {number} west Longitude ouest, `south` latitude sud, etc.
- * @returns {Array} Points dans le cadre, ordre du fichier conservé.
- */
 export function filterBbox(items, west, south, east, north) {
     if (east >= west) {
         return items.filter(p => p.lat >= south && p.lat <= north && p.lon >= west && p.lon <= east);
     }
-    // Traverse ±180° : [west, 180] ∪ [-180, east]
     return items.filter(p => p.lat >= south && p.lat <= north
         && (p.lon >= west || p.lon <= east));
 }
-
-/**
- * Couches visibles à un zoom donné (déclutter).
- * @param {number} zoom Niveau de zoom Leaflet.
- * @returns {{vor:boolean, ndb:boolean, vrp:boolean, obstacle:boolean}}
- */
 export function visibleKinds(zoom) {
     return {
         vor: zoom >= LAYER_MIN_ZOOM.vor,
@@ -159,22 +63,10 @@ export function visibleKinds(zoom) {
         obstacle: zoom >= LAYER_MIN_ZOOM.obstacle,
     };
 }
-
-/** Formate une fréquence pour affichage (« 113.30 » ou « 355 kHz »). */
 export function formatFreq(freq, unit) {
     if (freq == null) return '';
     return unit === 1 ? `${freq} kHz` : `${(+freq).toFixed(2).replace(/0$/, '')} MHz`;
 }
-
-/**
- * Analyse data/obstacles.json (export AIXM officiel du SIA).
- * Lignes compactes [cat, lat, lon, hFt, elevFt, lgt, name, type] :
- * hFt = hauteur sol (ft), elevFt = altitude du SOMMET (ft AMSL),
- * lgt = balisage lumineux (1/0), type = libellé exact SIA.
- * @returns {{obstacles:Array<{cat:number,lat:number,lon:number,hFt:number|null,
- *            elevFt:number|null,lgt:number,name:string,type:string}>,
- *            generatedAt:string, airac:string}|null}
- */
 export function parseObstacles(json) {
     if (!json || !Array.isArray(json.obstacles)) return null;
     const obstacles = [];
@@ -192,11 +84,6 @@ export function parseObstacles(json) {
     }
     return { obstacles, generatedAt: json.generatedAt || '', airac: json.airac || '' };
 }
-
-// ----------------------------------------------------------------
-// Chargement + cache IndexedDB (navigation seule ; sous Node, injecter
-// fetchImpl et storage 'off' pour tester).
-// ----------------------------------------------------------------
 const IDB_NAME = 'radio-points-cache';
 const IDB_STORE = 'world';
 
@@ -232,39 +119,16 @@ async function _idbPut(entry, key = RP_CACHE_KEY) {
             tx.oncomplete = () => { db.close(); resolve(); };
             tx.onerror = () => { db.close(); resolve(); };
         });
-    } catch { /* quota : le cache HTTP fera le relais */ }
+    } catch {  }
 }
-
-// Clé suffixée par révision : les données SIA évoluent sans que le délai de
-// fraîcheur (7 j) soit écoulé — chaque changement de base impose une nouvelle
-// clé pour forcer le re-téléchargement (v5 : TACAN + VOR-TACAN 29/09 ;
-// v6 : marqueurs de cycle au cache + ancre airacInForce, 01/10).
 const RP_CACHE_KEY = 'data-v6';
-
-// Cache obstacles : même base IndexedDB, clé distincte — suffixée -sia pour
-// invalider le format openAIP précédent (jamais déployé, préversion locale),
-// -sia2 : ancre AIRAC au cache (01/10), les anciennes entrées n'ont pas
-// forcément le champ airac.
 const _idbGetObstacles = () => _idbGet('obstacles-sia2');
 const _idbPutObstacles = (entry) => _idbPut(entry, 'obstacles-sia2');
-
-/**
- * Charge les points mondiaux : cache IndexedDB si frais (< 7 jours),
- * sinon téléchargement (contournement du cache HTTP) puis mise en cache.
- * En cas d'échec réseau, sert les données périmées si présentes.
- *
- * @param {{fetchImpl?:Function, now?:number}} [opts] Injection pour tests.
- * @returns {Promise<{vor:Array,'vor-dme':Array,ndb:Array,dme:Array,vrp:Array,
- *                    generatedAt:string, counts:Object, stale:boolean}|null>}
- */
 export async function loadRadioPoints(opts = {}) {
     const doFetch = opts.fetchImpl ?? (typeof fetch === 'function' ? fetch : null);
     const now = opts.now ?? Date.now();
 
     const cached = await _idbGet();
-    // m2 (audit 01/10) : périmé AUSSI si le cache est d'un cycle AIRAC
-    // précédent — même frais de moins de 7 j (le TTL seul laissait traîner
-    // l'ancien cycle jusqu'à une semaine après la bascule).
     if (cached?.parsed && (now - cached.ts) < WEEK_MS
         && airacCacheOk(cached.parsed, ['siaAirac', 'siaVrpAirac'], now)) {
         return { ...cached.parsed, stale: false };
@@ -280,20 +144,9 @@ export async function loadRadioPoints(opts = {}) {
         await _idbPut({ parsed, ts: now });
         return { ...parsed, stale: false };
     } catch {
-        // Hors ligne / serveur injoignable : données périmées en repli.
         return cached?.parsed ? { ...cached.parsed, stale: true } : null;
     }
 }
-
-/**
- * Charge les obstacles France : même politique de cache que les radiophares
- * (IndexedDB 7 jours, contournement HTTP à l'expiration, repli périmé).
- * Fichier indépendant (data/obstacles.json) : absent du serveur → null
- * silencieux, la case reste simplement sans effet.
- *
- * @param {{fetchImpl?:Function, now?:number}} [opts] Injection pour tests.
- * @returns {Promise<{obstacles:Array, generatedAt:string, stale:boolean}|null>}
- */
 export async function loadObstacles(opts = {}) {
     const doFetch = opts.fetchImpl ?? (typeof fetch === 'function' ? fetch : null);
     const now = opts.now ?? Date.now();

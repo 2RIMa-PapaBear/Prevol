@@ -1,5 +1,3 @@
-// Décodeur PNG minimal (zlib + unfilter) + scan de lignes bleues SIV.
-// Usage : node test/png-scan.mjs image.png
 import fs from 'node:fs';
 import zlib from 'node:zlib';
 
@@ -55,7 +53,6 @@ for (let y = 0; y < h; y++) {
     }
     if (n > 100) rows.push({ y, n, x0, x1 });
 }
-// Regroupe en bandes verticales contiguës.
 const bands = [];
 for (const r of rows) {
     const last = bands[bands.length - 1];

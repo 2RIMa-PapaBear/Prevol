@@ -1,15 +1,4 @@
 #!/usr/bin/env node
-// ============================================================================
-// PURGE-TEST — supprime TOUT le canal test/ sur l'hébergement (fichiers +
-// sous-dossiers + le dossier test/ lui-même). La RACINE de production
-// n'est JAMAIS touchée.
-//
-//   node scripts/purge-test.mjs           (purge réelle)
-//   node scripts/purge-test.mjs --dry-run (liste sans supprimer)
-//
-// Usage : après validation du pilote et `npm run pub` (le canal /test/ n'a
-// plus de raison d'être jusqu'au prochain chantier).
-// ============================================================================
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -34,17 +23,12 @@ function credentials() {
 const client = new Client(30000);
 try {
     await client.access(credentials());
-
-    // Le dossier test/ existe-t-il ?
     const listing = await client.list();
     if (!listing.some((f) => f.name === 'test')) {
         console.log('Canal test/ déjà absent — rien à faire.');
         client.close();
         process.exit(0);
     }
-
-    // Suppression récursive : basic-ftp removeDir vide le dossier ET le
-    // supprime — plus sûr qu'une marche manuelle (files puis dossiers).
     if (DRY) {
         let n = 0;
         const walk = async (rel) => {

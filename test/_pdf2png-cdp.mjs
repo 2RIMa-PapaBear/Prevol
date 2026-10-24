@@ -1,8 +1,3 @@
-// PDF -> PNG via Brave headless piloté en CDP (déterministe : on ATTEND
-// le titre RENDER_DONE posé par _pdf2png.html avant la capture — le
-// --virtual-time-budget de --screenshot ne couvre pas la chaîne
-// fetch -> worker pdfjs -> render).
-// Usage : node test/_pdf2png-cdp.mjs <pdf-absolu-ou-relatif> <png-sortie> [scale]
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -38,7 +33,7 @@ async function findTarget() {
             const list = await res.json();
             const page = list.find((t) => t.type === 'page' && t.webSocketDebuggerUrl);
             if (page) return page;
-        } catch { /* pas encore prêt */ }
+        } catch {  }
         await sleep(250);
     }
     throw new Error('Brave CDP injoignable');
@@ -77,8 +72,6 @@ if (title !== 'RENDER_DONE') {
     console.error('échec du rendu :', title || 'timeout');
     process.exitCode = 1;
 } else {
-    // Dimensions exactes du canvas -> capture CLIPPÉE au pixel près
-    // (la fenêtre headless peut différer du canvas : DPI, chrome).
     const dim = await send('Runtime.evaluate', {
         expression: 'JSON.stringify({w:document.querySelector("canvas").width,h:document.querySelector("canvas").height})',
         returnByValue: true,
@@ -93,7 +86,7 @@ if (title !== 'RENDER_DONE') {
     console.log(`OK : ${pngAbs} (${(fs.statSync(pngAbs).size / 1024).toFixed(0)} Ko, ${w}x${h})`);
 }
 
-try { ws.close(); } catch { /* déjà fermé */ }
+try { ws.close(); } catch {  }
 proc.kill();
 await sleep(300);
 process.exit(process.exitCode || 0);

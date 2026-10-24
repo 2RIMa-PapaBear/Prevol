@@ -1,4 +1,3 @@
-// Tests B1 v1 : statuts des tuiles du « Dossier de vol » (js/flight-file.js — pur).
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { computeFileTiles } from '../js/flight-file.js';
@@ -47,8 +46,6 @@ describe('computeFileTiles (B1 v1)', () => {
     test('carburant : insuffisant → rouge ; devis inconnu → ambre ; sans dégagement reste OK (détail seul)', () => {
         assert.equal(computeFileTiles({ ...BASE, fuelOnBoard: 50 }).fuel.status, 'danger');
         assert.equal(computeFileTiles({ ...BASE, fuelRequired: null }).fuel.status, 'warn');
-        // Retour pilote 13/09 : embarqué ≥ requis = VERT même sans dégagement
-        // choisi — l'absence de dégagement ne dégrade plus la pastille.
         const f = computeFileTiles({ ...BASE, diversion: false }).fuel;
         assert.equal(f.status, 'ok');
         assert.equal(f.diversion, false, 'dégagement absent porté dans le détail');

@@ -1,9 +1,3 @@
-// Vérifie la page d'aperçu du log de nav PDF sur origine HTTP (comme
-// Free.fr) : l'onglet ouvert doit être une page HTML habillée avec le PDF
-// embarqué en <iframe src="data:application/pdf;base64,…"> (contournement
-// du refus Chrome d'afficher un blob: PDF issu d'une page non sécurisée),
-// plus un lien de repli « Télécharger le PDF ».
-// Usage : node test/qa-pdf-tab.mjs
 import puppeteer from 'puppeteer-core';
 import http from 'node:http';
 import fs from 'node:fs';
@@ -30,8 +24,6 @@ const browser = await puppeteer.launch({
 });
 const page = await browser.newPage();
 await page.setViewport({ width: 1280, height: 900 });
-
-// ---- Stubs réseau (relais + aviationweather + open-meteo), avec ACAO ----
 await page.setRequestInterception(true);
 page.on('request', req => {
     const u = req.url();
@@ -69,12 +61,8 @@ page.on('request', req => {
 });
 
 await page.goto('http://127.0.0.1:8651/index.html?icao=LFRV&mode=nav&dest=LFRC', { waitUntil: 'domcontentloaded', timeout: 30000 });
-
-// Attend le planificateur + le bouton dossier (plan calculé).
 await page.waitForSelector('#ff-print', { timeout: 60000 });
-await new Promise(r => setTimeout(r, 2500));   // profil/alternates se terminent
-
-// Onglets ouverts par l'app.
+await new Promise(r => setTimeout(r, 2500));
 let pdfTab = null;
 browser.on('targetcreated', async t => { try { const p = await t.page(); if (p) pdfTab = p; } catch { } });
 
@@ -82,8 +70,6 @@ await page.evaluate(() => document.getElementById('ff-print')?.click());
 await page.waitForSelector('#navlog-confirm-modal [data-ok]', { timeout: 10000 });
 await new Promise(r => setTimeout(r, 200));
 await page.click('#navlog-confirm-modal [data-ok]');
-
-// L'onglet reçoit la page habillée (data: iframe) une fois le PDF généré.
 let verdict = null;
 for (let i = 0; i < 90 && !verdict; i++) {
     await new Promise(r => setTimeout(r, 500));
@@ -100,7 +86,7 @@ for (let i = 0; i < 90 && !verdict; i++) {
         } else if (c.includes('<embed') || c.length > 500) {
             verdict = { ok: false, note: 'onglet rempli sans data:iframe', head: c.slice(0, 120) };
         }
-    } catch { /* onglet pas prêt */ }
+    } catch {  }
 }
 
 console.log(verdict ? JSON.stringify(verdict, null, 1) : 'KO : aucun onglet PDF détecté');

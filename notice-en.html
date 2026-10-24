@@ -88,9 +88,6 @@
             color: inherit;
             padding: 0;
         }
-
-        /* Reproductions FIDÈLES des contrôles de l'en-tête de l'application
-         * (mêmes icônes Lucide, même mini-drapeau, même segment Local/Nav). */
         .demo-lang { position: relative; display: inline-block; width: 22px; height: 16px; border-radius: 3px; overflow: hidden; vertical-align: -3px; }
         .demo-flag-fr, .demo-flag-en, .demo-flag-line { position: absolute; top: 0; left: 0; width: 100%; height: 100%; }
         .demo-flag-fr { background: url('https://flagcdn.com/w40/fr.png') no-repeat center center; background-size: cover; clip-path: polygon(0 0, 100% 0, 0 100%); }
@@ -99,15 +96,8 @@
         .demo-seg { display: inline-flex; border: 1px solid #cbd5e1; border-radius: 8px; padding: 2px; vertical-align: middle; background: #f8fafc; }
         .demo-seg span { font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 6px; color: #64748b; }
         .demo-seg span.on { background: #1E40AF; color: #fff; }
-
-        /* Reproductions des visuels de la carte régionale (mêmes couleurs,
-         * mêmes symboles SIA que l'application). */
         .pin { display: inline-block; width: 12px; height: 12px; border-radius: 50%; border: 1px solid rgba(0,0,0,0.25); vertical-align: -2px; }
         .rwy { display: inline-block; width: 14px; height: 3px; border-radius: 2px; vertical-align: 2px; }
-
-        /* Icônes Lucide inline (harmonisation totale avec l'application :
-         * chaque emoji qui désignait un bouton/une pastille est remplacé
-         * par le visuel RÉEL de l'app). */
         .li-ic { width: 14px; height: 14px; vertical-align: -2px; }
         .pin { display: inline-block; width: 12px; height: 12px; border-radius: 50%; border: 1px solid rgba(0,0,0,0.25); vertical-align: -2px; }
         .demo-select { display: inline-flex; align-items: center; gap: 4px; border: 1px solid #cbd5e1; background: #fff; border-radius: 6px; padding: 3px 8px; font-size: 12px; color: #555; }
@@ -211,10 +201,6 @@
             .container { padding: 10px; }
             table { font-size: 0.9em; }
         }
-
-        /* ============================================================
-         * MOCKUPS — Faithful reproduction of the real banners
-         * ============================================================ */
         .mockup { margin: 24px 0; }
         .mockup-caption {
             text-align: center;
@@ -231,8 +217,6 @@
             font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
             color: #F8FAFC;
         }
-
-        /* --- GO / NO-GO banner --- */
         .mck-gonogo {
             border-radius: 10px;
             border: 1px solid;
@@ -271,8 +255,6 @@
         .mck-r-danger { background: rgba(239,68,68,0.1); color: #FCA5A5; }
         .mck-r-caution { background: rgba(245,158,11,0.1); color: #FCD34D; }
         .mck-r-ok { background: rgba(16,185,129,0.1); color: #6EE7B7; }
-
-        /* --- Daylight window banner --- */
         .mck-window {
             border-radius: 10px; border: 1px solid; border-left-width: 4px;
             padding: 14px 18px;
@@ -298,8 +280,6 @@
         .mck-w-night { border-color: #EF4444; background: rgba(239,68,68,0.12); }
         .mck-w-night .mck-w-icon { background: rgba(239,68,68,0.13); border-color: #EF4444; }
         .mck-w-night .mck-w-status { color: #EF4444; }
-
-        /* --- Regional map (schematic) --- */
         .mck-map {
             border-radius: 8px; overflow: hidden; border: 1px solid #1E293B;
             position: relative; height: 220px;
@@ -344,8 +324,6 @@
         }
         .mck-ml-item { display: flex; align-items: center; gap: 5px; }
         .mck-ml-dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; border: 1px solid rgba(255,255,255,0.3); }
-    
-        /* ---- Accord avec l'application « Patrouille » (22/09) : tailles, typos */
         body { font-size: 14px; }
         h1 { font-family: 'DM Sans', Verdana, sans-serif; font-size: 22px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; }
         h2 { font-family: 'DM Sans', Verdana, sans-serif; font-size: 15px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; color: #0F172A; }
@@ -377,8 +355,6 @@
 <li><a href="#tips">Usage Tips</a></li>
 </ol>
 <hr />
-
-<!-- ====================== QUICK START ====================== -->
 <h2 id="quick-start"><i data-lucide="rocket"></i> QUICK START</h2>
 <h3>First Use</h3>
 <ol>
@@ -392,8 +368,6 @@
 
 <h3>Arrival Cursor</h3>
 <p>Click and drag on the chart to set your <strong>planned arrival time</strong> (UTC). All TAF forecasts recalculate at that instant. Double-click to reset.</p>
-
-<!-- ====================== INTERFACE ====================== -->
 <h2 id="interface"><i data-lucide="layout-dashboard"></i> INTERFACE AND FEATURES</h2>
 
 <h3>Search and Autocomplete</h3>
@@ -457,8 +431,6 @@
 <li><strong>Units</strong>: input and display use the aircraft's own units; internal storage is single-unit (kg and mm) to prevent any mixing error.</li>
 <li><em>The centre-of-gravity chart is a preparation aid: the weighing sheet and the POH remain the legal reference.</em></li>
 </ul>
-
-<!-- ====================== DECISION SUPPORT ====================== -->
 <h2 id="decision"><i data-lucide="circle-check"></i> DECISION SUPPORT</h2>
 
 <h3>GO / NO-GO Banner</h3>
@@ -511,8 +483,6 @@
 <li>Individual enable/disable for each parameter</li>
 <li>Saved in your browser, automatically restored</li>
 </ul>
-
-<!-- ====================== SITUATIONAL AWARENESS ====================== -->
 <h2 id="situational"><i data-lucide="map"></i> SITUATIONAL AWARENESS</h2>
 
 <h3>Day VFR Flight Window</h3>
@@ -574,8 +544,6 @@
 
 <h3>Icing Level</h3>
 <p>Evaluates the <strong>freezing level</strong> (0°C isotherm) and the icing risk if clouds extend above it.</p>
-
-<!-- ====================== NAVIGATION ====================== -->
 <h2 id="navigation"><i data-lucide="plane"></i> NAVIGATION</h2>
 
 <h3>Local / Navigation Mode</h3>
@@ -626,8 +594,6 @@
 
 <h3>Elevation Profile</h3>
 <p>Samples the <strong>terrain elevation profile</strong> along the route to verify compliance with VFR clearance rules (500 ft / 1000 ft). <strong>Airspaces crossed</strong> are shown too: on screen, hover the altitude band to read the sector and its frequency; on the PDF nav log, each crossing is bounded by vertical lines (same blue as the map) with the <strong>sector name and frequency</strong> written vertically between the bounds.</p>
-
-<!-- ====================== FREQUENCIES ====================== -->
 <h2 id="frequencies"><i data-lucide="radio-tower"></i> FREQUENCIES &amp; AIRFIELD INFO</h2>
 
 <h3>"Frequencies" tab</h3>
@@ -638,8 +604,6 @@
 
 <h3>VAC chart — "Visual approach"</h3>
 <p>The button at the bottom of the Airfield info tab opens the <strong>official VAC chart</strong> (official SIA — every French metropolitan airfield, including the smallest) <strong>inside the app</strong>: zoom, page navigation (recent charts are multi-page) — and every chart you open is <strong>stored on your device</strong> for offline reading. Airfields without a VAC: link to the country's AIP portal.</p>
-
-<!-- ====================== COMFORT ====================== -->
 <h2 id="comfort"><i data-lucide="moon"></i> COMFORT &amp; CUSTOMIZATION</h2>
 
 <h3>Dark / light theme</h3>
@@ -1304,7 +1268,6 @@ document.addEventListener('DOMContentLoaded', () => {
     
     toc.querySelectorAll('li a').forEach((link, i) => {
         const text = link.textContent.trim().toLowerCase();
-        // Ignore the parenthetical suffix (e.g. "(New)") for matching.
         const matchKey = text.split('(')[0].trim();
 
         const target = headings.find(h => h.textContent.toLowerCase().includes(matchKey));

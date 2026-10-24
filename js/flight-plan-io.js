@@ -1,25 +1,3 @@
-/* ================================================================
- * FLIGHT PLAN IO — Sauvegarde / import du plan de vol
- * ================================================================
- * Bouton « dossier » de la barre Départ → Destination :
- *   💾 Sauvegarder (JSON natif, 100 % fidèle : repères nommés,
- *      altitude, TAS, conso, vol de nuit)
- *   ⤓ Exporter GPX (standard GPS universel)
- *   ⤓ Exporter KML (Google Earth)
- *   📂 Importer un plan (.json / .gpx / .kml)
- *
- * Dossier de sauvegarde : choisi à la PREMIÈRE sauvegarde
- * (showDirectoryPicker, Chromium/Edge) puis mémorisé en IndexedDB —
- * les handles FileSystem y survivent (structured clone). Repli :
- * téléchargement classique si l'API est absente ou le dossier perdu.
- *
- * L'import restitue le plan par ÉVÉNEMENTS (aucun import cyclique) :
- * chargement du départ (recherche principale), destination (champ),
- * repères libres ('restore-free-waypoint' → regional-map), puis la
- * liste des étapes posée EN BLOC dans le champ Waypoints (l'ordre du
- * fichier prime sur l'insertion intelligente).
- * ================================================================ */
-
 import { state, memoGet } from './core.js';
 import { getAirportByICAO } from './ui-module.js';
 import { getActiveAircraft } from './aircraft-fleet.js';
@@ -27,25 +5,16 @@ import { parseWaypointsField, formatWaypointsField } from './flight-planner-ui.j
 
 const DB_NAME = 'mt-plan-io';
 const DIR_STORE = 'handles';
-
-// ---------- Lecture du plan courant ----------
-
-// Instantané du plan affiché : départ, destination, étapes (codes OACI ou
-// repères libres avec nom + coordonnées) et réglages de calcul.
 export function readCurrentPlan() {
     const toInput = document.getElementById('route-to-input');
     const dest = (toInput?.value || '').trim().toUpperCase();
     const dep = (state.requestedIcao || '').toUpperCase();
     const wps = [];
     const wpInput = document.getElementById('fp-waypoints');
-    // Le champ affiche les VRAIS noms des repères libres : le parse partagé
-    // restitue les codes du plan (OACI ou nom-slug du repère — 19/09, plus
-    // de ZZxx).
     const codes = wpInput ? parseWaypointsField(wpInput.value) : [];
     for (const code of codes) {
         const apt = getAirportByICAO(code);
         if (apt?.freeWp && apt?.lat != null) {
-            // Repère libre : conserve nom + position pour une restitution fidèle.
             wps.push({ name: apt.name || code, lat: apt.lat, lon: apt.lon });
         } else {
             wps.push(code);
@@ -65,8 +34,6 @@ export function readCurrentPlan() {
     };
 }
 
-// ---------- JSON natif ----------
-
 export function buildPlanJson(plan) {
     return JSON.stringify(plan, null, 2);
 }
@@ -76,19 +43,12 @@ export function parsePlanJson(text) {
     if (p.app !== 'metar-taf-visualiseur' || !p.dep || !p.dest) return null;
     return p;
 }
-
-// Décode les entités XML des noms relus (&amp; &lt; &gt; &quot; &apos;).
 function _xmlDecode(s) {
     return String(s)
         .replace(/&lt;/g, '<').replace(/&gt;/g, '>')
         .replace(/&quot;/g, '"').replace(/&apos;/g, "'")
         .replace(/&amp;/g, '&');
 }
-
-// ---------- GPX ----------
-
-// Mention de l'avion (type + immatriculation) dans les exports GPX/KML
-// (retour pilote 26/09) — « (aucun) » si pas d'avion actif.
 function aircraftMention() {
     const ac = getActiveAircraft();
     const parts = [];
@@ -100,9 +60,6 @@ function aircraftMention() {
 export function buildGpx(plan) {
     const pts = planPoints(plan);
     const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-    // Altitude de croisière sur chaque point (<ele> en mètres, spec GPX) —
-    // les logiciels de nav (SkyDemon…) affichent la route à son altitude.
-    // La vitesse n'a pas de sens sur une route (pas de temps par point).
     const altM = plan?.cruiseAltFt ? Math.round(plan.cruiseAltFt * 0.3048) : null;
     const rtepts = pts.map(p => `    <rtept lat="${p.lat.toFixed(6)}" lon="${p.lon.toFixed(6)}">${altM != null ? `<ele>${altM}</ele>` : ''}<name>${esc(p.name)}</name></rtept>`).join('\n');
     const avion = aircraftMention();
@@ -116,11 +73,6 @@ ${rtepts}
   </rte>
 </gpx>`;
 }
-
-// Parse un GPX : rte>rtept prioritaire, sinon liste de wpt.
-// N6/N7 (audit 27/09) : attributs lat/lon reconnus INDÉPENDAMMENT de leur
-// ordre (fichiers tiers), et corps du point tempéré (?:(?!<\/?rtept)…) pour
-// qu'un rtept SANS <name> n'avale pas le point suivant au profit de son nom.
 export function parseGpx(text) {
     const pts = [];
     const rte = /<rtept\b([^>]*?)(\/>|>((?:(?!<\/?rtept)[\s\S])*?)<\/rtept>)/g;
@@ -137,8 +89,6 @@ export function parseGpx(text) {
     }
     return pts;
 }
-
-/** Attributs d'un point GPX (lat/lon dans n'importe quel ordre) + <name>. */
 function _gpxPoint(attrs, inner) {
     const lat = (attrs.match(/\blat="([-\d.]+)"/) || [])[1];
     const lon = (attrs.match(/\blon="([-\d.]+)"/) || [])[1];
@@ -147,12 +97,9 @@ function _gpxPoint(attrs, inner) {
     return { lat: parseFloat(lat), lon: parseFloat(lon), name };
 }
 
-// ---------- KML ----------
-
 export function buildKml(plan) {
     const pts = planPoints(plan);
     const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-    // Altitude de croisière (mètres) sur les points et la ligne de route.
     const altM = plan?.cruiseAltFt ? Math.round(plan.cruiseAltFt * 0.3048) : null;
     const marks = pts.map(p =>
         `    <Placemark><name>${esc(p.name)}</name><Point>${altM != null ? '<altitudeMode>absolute</altitudeMode>' : ''}<coordinates>${p.lon.toFixed(6)},${p.lat.toFixed(6)},${altM != null ? altM : 0}</coordinates></Point></Placemark>`
@@ -169,8 +116,6 @@ ${marks}
   </Document>
 </kml>`;
 }
-
-// Parse un KML : Placemark>Point>coordinates (« lon,lat[,alt] »).
 export function parseKml(text) {
     const pts = [];
     const pm = /<Placemark>([\s\S]*?)<\/Placemark>/g;
@@ -180,20 +125,14 @@ export function parseKml(text) {
         const nm = block.match(/<name>([^<]*)<\/name>/);
         const co = block.match(/<coordinates>([^<]*)<\/coordinates>/);
         if (!co) continue;
-        // N17 (audit 27/09) : routes/polygones/traces (LineString, Polygon,
-        // Track) ne sont JAMAIS des waypoints — même à coordonnée unique.
         if (/<LineString|<Polygon|<Track/.test(block)) continue;
         const xyz = co[1].trim().split(/[\s,]+/).map(Number);
         if (!isFinite(xyz[0]) || !isFinite(xyz[1])) continue;
-        // Une LineString (route) a plusieurs points : on ne garde que les
-        // Placemark à Point unique (une paire de coordonnées).
         if (co[1].trim().split(/\s+/).length > 1) continue;
         pts.push({ lat: xyz[1], lon: xyz[0], name: _xmlDecode(nm ? nm[1] : '').trim() });
     }
     return pts;
 }
-
-// ---------- Points physiques du plan (pour GPX/KML) ----------
 
 function coordsOf(code) {
     const apt = getAirportByICAO(code);
@@ -217,8 +156,6 @@ export function planPoints(plan) {
     return pts;
 }
 
-// ---------- Dossier mémorisé (IndexedDB) ----------
-
 function _idb() {
     return new Promise((resolve, reject) => {
         const req = indexedDB.open(DB_NAME, 1);
@@ -236,7 +173,7 @@ async function _rememberDir(handle) {
             tx.objectStore(DIR_STORE).put(handle, 'plan-dir');
             tx.oncomplete = res; tx.onerror = () => rej(tx.error);
         });
-    } catch { /* quota / privé */ }
+    } catch {  }
 }
 
 async function _recallDir() {
@@ -250,13 +187,9 @@ async function _recallDir() {
         });
     } catch { return null; }
 }
-
-// Écrit le fichier dans le dossier mémorisé (le choisit sinon), avec repli
-// téléchargement si l'API est absente ou l'accès refusé.
 export async function savePlanFile(filename, content, mime) {
     let dir = await _recallDir();
     if (dir) {
-        // Réactive la permission si elle a expiré (nécessite un geste utilisateur).
         try {
             if ((await dir.queryPermission?.({ mode: 'readwrite' })) !== 'granted') {
                 dir = (await dir.requestPermission?.({ mode: 'readwrite' })) === 'granted' ? dir : null;
@@ -264,9 +197,6 @@ export async function savePlanFile(filename, content, mime) {
         } catch { dir = null; }
     }
     if (!dir && window.showDirectoryPicker) {
-        // Race 90 s : dans un visualiseur intégré sans UI de picker, la
-        // promesse reste suspendue pour toujours — on retombe alors sur le
-        // téléchargement classique au lieu de rester bloqué.
         try {
             dir = await Promise.race([
                 window.showDirectoryPicker({ mode: 'readwrite' }),
@@ -282,9 +212,8 @@ export async function savePlanFile(filename, content, mime) {
             await w.write(new Blob([content], { type: mime }));
             await w.close();
             return { ok: true, where: 'dossier' };
-        } catch { /* écriture refusée → repli */ }
+        } catch {  }
     }
-    // Repli : téléchargement classique (dossier Téléchargements du navigateur).
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([content], { type: mime }));
     a.download = filename;
@@ -292,8 +221,6 @@ export async function savePlanFile(filename, content, mime) {
     setTimeout(() => URL.revokeObjectURL(a.href), 5000);
     return { ok: true, where: 'telechargement' };
 }
-
-// ---------- Restauration dans l'app ----------
 
 function _setDeparture(icao) {
     const input = document.getElementById('icaoInput');
@@ -310,43 +237,23 @@ function _setDestination(icao) {
     const apt = getAirportByICAO(icao);
     const toNameEl = document.getElementById('route-to-name');
     if (toNameEl) toNameEl.textContent = apt?.name || '';
-    // Passe par le chemin OFFICIEL d'une saisie clavier : l'écouteur 'input'
-    // (app.js) appelle handleDestinationChange — nom du terrain, route sur la
-    // carte, planificateur et profil suivent. Sans lui, le champ était rempli
-    // mais le tracé n'était jamais redessiné (bug « import sans tracé »).
     toInput.dispatchEvent(new Event('input'));
 }
-
-// Nom de repère importé : borné et nettoyé des caractères capables de sortir
-// d'un attribut HTML — le nom devient le `code` du waypoint, réinjecté dans
-// les gabarits du planner (audit sécurité 26/09 : GPX/KML/JSON malveillants).
 function _safeWptName(raw, fallback = 'WPT') {
     const n = String(raw || '').replace(/[<>"'`=&;]/g, '').trim().slice(0, 24);
     return n || fallback;
 }
-
-// Point importé : code OACI connu → terrain, sinon repère libre nommé
-// (position aux coordonnées du fichier).
 function _resolvePoint(p) {
     const name = (p.name || '').trim().toUpperCase();
     if (/^[A-Z][A-Z0-9]{3}$/.test(name) && getAirportByICAO(name)) return name;
-    // Repère libre : signalé à regional-map, qui crée le marqueur + registre.
     document.dispatchEvent(new CustomEvent('restore-free-waypoint', {
         detail: { lat: p.lat, lon: p.lon, name: _safeWptName(p.name) },
     }));
-    return null;   // le code (nom du repère) sera lu depuis le registre au moment de poser la liste
+    return null;
 }
-
-// Extrémité GPX/KML : code OACI connu, sinon le repère libre VENANT d'être
-// créé (son code, dérivé du nom, est annoncé de façon synchrone).
 function _resolveEndpoint(p) {
     return _resolvePoint(p) || _createdCodes[_createdCodes.length - 1] || null;
 }
-
-// Restore un plan (points + réglages). La séquence d'étapes est posée EN BLOC
-// dans state.route (LA source du tracé carte et du plan multi-étapes) puis
-// synchronisée dans le champ Waypoints dès que le planner est rendu —
-// l'ordre du fichier prime sur l'insertion intelligente.
 let _createdCodes = [];
 if (typeof document !== 'undefined') {
     document.addEventListener('free-waypoint-created', (e) => {
@@ -358,7 +265,6 @@ export function restorePlan(planOrPoints, settings = null) {
     const points = Array.isArray(planOrPoints) ? planOrPoints : null;
     let plan = planOrPoints;
     if (points) {
-        // GPX/KML : conversion points → plan (1er = départ, dernier = dest).
         if (points.length < 2) return false;
         _createdCodes = [];
         const dep = _resolveEndpoint(points[0]);
@@ -368,13 +274,6 @@ export function restorePlan(planOrPoints, settings = null) {
     }
     if (!plan?.dep || !plan?.dest) return false;
     _createdCodes = [];
-
-    // Repères libres d'abord : chaque dispatch ENREGISTRE le repère et
-    // annonce son code (nom) dans l'ordre — événement SYNCHRONE
-    // 'free-waypoint-created', carte ouverte ou non (fiche 19 : quand la
-    // carte attendait son init, les codes tardaient et .filter(Boolean)
-    // supprimait les étapes sans prévenir ; les extrémités libres des
-    // GPX/KML faisaient même échouer l'import en silence).
     const freeCount = (plan.wps || [])
         .filter(w => w && typeof w.lat === 'number' && typeof w.lon === 'number').length;
     for (const w of (plan.wps || [])) {
@@ -384,19 +283,11 @@ export function restorePlan(planOrPoints, settings = null) {
             }));
         }
     }
-    // Intégrité : chaque repère dispatché doit avoir été annoncé. Sinon
-    // (regional-map non chargé…), les étapes correspondantes seront omises
-    // par buildSeq — on le dit au lieu de laisser le filtre agir en silence.
     if (_createdCodes.length < freeCount) {
         console.warn(`restorePlan : ${freeCount - _createdCodes.length} repère(s) libre(s) non créé(s) — étape(s) omise(s) de la route.`);
     }
 
     _setDeparture(plan.dep);
-
-    // Séquence complète DANS L'ORDRE DU FICHIER — posée AVANT _setDestination :
-    // le 'input' qu'il émet rend immédiatement le planificateur (qui lit
-    // state.route pour la séquence multi-étapes), puis RÉIMPOSÉE après car
-    // handleDestinationChange la vide sur un changement de destination.
     const buildSeq = () => {
         let ci = 0;
         const codes = (plan.wps || [])
@@ -407,16 +298,7 @@ export function restorePlan(planOrPoints, settings = null) {
     state.route = buildSeq(); state.routePoses = [];
     _setDestination(plan.dest);
     state.route = buildSeq(); state.routePoses = [];
-
-    // Trace la route immédiatement si la carte est affichée (sinon elle sera
-    // tracée à l'ouverture du panneau, qui lit state.route).
     window.dispatchEvent(new CustomEvent('route-changed'));
-
-    // Réglages de calcul (JSON natif) + synchronisation du champ Waypoints :
-    // appliqués dès que le planificateur rendu correspond à CE plan (il est
-    // recréé quand la météo du départ arrive, horloge réseau incontrôlable —
-    // d'où le poll), puis 'change' déclenche le recalcul officiel (recalc
-    // relit le champ, re-rend le plan et notifie la carte).
     const applySettings = (tries) => {
         const fp = document.getElementById('flight-planner-panel');
         const wpInput = document.getElementById('fp-waypoints');
@@ -438,8 +320,6 @@ export function restorePlan(planOrPoints, settings = null) {
     return true;
 }
 
-// ---------- Import d'un fichier ----------
-
 export async function importPlanFile(file) {
     const text = await file.text();
     const ext = (file.name.split('.').pop() || '').toLowerCase();
@@ -449,8 +329,6 @@ export async function importPlanFile(file) {
         return restorePlan(p, p);
     }
     if (ext === 'gpx') {
-        // m16 (audit 23/10) : un GPX TRONQUÉ (transfert interrompu…) était
-        // importé PARTIELLEMENT en silence — étapes perdues sans signal.
         if (!/<\/gpx\s*>/i.test(text)) throw new Error('GPX incomplet (balise </gpx> manquante) — fichier tronqué ?');
         const pts = parseGpx(text);
         if (pts.length < 2) throw new Error('GPX sans rtept/wpt exploitable');
@@ -464,8 +342,6 @@ export async function importPlanFile(file) {
     }
     throw new Error('Format non supporté : ' + ext);
 }
-
-// ---------- UI : bouton + menu ----------
 
 export function initPlanIo() {
     const btn = document.getElementById('plan-io-btn');

@@ -1,7 +1,3 @@
-/* QA des symboles + annotations OACI des moyens de radionavigation
- * (présentation validée sur planche par le pilote le 27/09 —
- * test/oaci-extract/planche-radionav.html). */
-
 import test from 'node:test';
 import { equal, ok, throws } from 'node:assert';
 import {
@@ -109,10 +105,8 @@ test('radionavLeaderLine : vise le centre, s accroche AU-DELÀ du bord du symbol
         const [x1, y1, x2, y2] = radionavLeaderLine(kind);
         equal(x2, w + 14, kind + ' : aboutit au milieu gauche du cadre');
         const cx = w / 2, cy = h / 2;
-        // point d'accroche hors de l ellipse enveloppe (bord du dessin)
         const nx = (x1 - cx) / (w / 2 - 1), ny = (y1 - cy) / (h / 2 - 1);
         ok(Math.abs(nx * nx + ny * ny - 1) < 1e-6, kind + ' : posé sur le bord');
-        // direction cadre → centre alignée
         const cross = (x2 - x1) * (cy - y1) - (y2 - y1) * (cx - x1);
         ok(Math.abs(cross) < 1e-6, kind + ' : ligne alignée sur le centre');
     }

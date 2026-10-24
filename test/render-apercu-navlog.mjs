@@ -1,7 +1,3 @@
-// Génère des HTML auto-contenus (pdf.js inline, worker en blob, PDF en data
-// URL) prêts pour une capture Edge headless, une page par fichier.
-// Usage : node test/render-apercu-navlog.mjs [nom-du-pdf] [préfixe-sortie]
-//   ex. node test/render-apercu-navlog.mjs Apercu_Log-nav_3pages_10wp.pdf Apercu_10wp
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import fs from 'node:fs';

@@ -1,10 +1,3 @@
-// PREUVE : génère un PDF depuis la PROD réelle (papabear56.free.fr, assets
-// servis tels quels — seuls les API météo/relais sont stubbées), récupère le
-// PDF via la page d'aperçu (iframe data:), et mesure la position X du texte
-// « MTOW … kg » du centrogramme avec pdfjs.
-// Verdict : X proche du bord GAUCHE du graphe (~80) = correctif actif ;
-// X proche du bord DROIT (~360) = ancienne position.
-// Usage : node test/qa-mtow-prod.mjs
 import puppeteer from 'puppeteer-core';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -45,22 +38,18 @@ await page.evaluate(() => document.getElementById('ff-print')?.click());
 await page.waitForSelector('#navlog-confirm-modal [data-ok]', { timeout: 10000 });
 await new Promise(r => setTimeout(r, 300));
 await page.click('#navlog-confirm-modal [data-ok]');
-
-// Récupère le PDF depuis la page d'aperçu (iframe data:application/pdf;base64,…).
 let b64 = null;
 for (let i = 0; i < 90 && !b64; i++) {
     await new Promise(r => setTimeout(r, 500));
     try {
         if (!pdfTab) continue;
         b64 = await pdfTab.evaluate(() => document.querySelector('iframe[src^="data:application/pdf"]')?.getAttribute('src').split('base64,')[1] || null);
-    } catch { /* pas prêt */ }
+    } catch {  }
 }
 await browser.close();
 if (!b64) { console.log('KO : PDF non récupéré'); process.exit(1); }
 fs.writeFileSync(path.join(root, 'test', 'mtow-prod.pdf'), Buffer.from(b64, 'base64'));
 console.log(`PDF récupéré depuis la prod : ${Math.round(b64.length * 3 / 4 / 1024)} Ko`);
-
-// pdfjs (UMD vendor) : extraction texte avec coordonnées.
 const _m = { exports: {} };
 new Function('module', 'exports', 'require', fs.readFileSync(path.join(root, 'vendor', 'pdfjs-3.11.174.min.js'), 'utf8'))(_m, _m.exports, require);
 const pdfjsLib = _m.exports;
@@ -78,12 +67,9 @@ for (let p = 1; p <= doc.numPages && !verdict; p++) {
         .filter(it => /MTOW/i.test(it.str))
         .map(it => ({ txt: it.str.trim(), x: Math.round(it.transform[4]), y: Math.round(it.transform[5]) }));
     console.log(`Page ${p} (centrogramme), occurrences MTOW :`, JSON.stringify(hits));
-    // L'ANNOTATION de la ligne rouge : celle dont Y est le plus HAUT (les
-    // cellules/légende sont sous le graphe).
     const annot = hits.sort((a, b) => b.y - a.y)[0];
     verdict = annot;
 }
 if (!verdict) { console.log('KO : page centrogramme introuvable'); process.exit(1); }
-// Géométrie : xL ≈ 78 (L+62), xR ≈ 362 (R−40).
 const side = verdict.x < 160 ? 'GAUCHE du graphe (correctif actif)' : verdict.x > 280 ? 'DROITE du graphe (ANCIENNE position !)' : 'centre(?)';
 console.log(`\nVERDICT : annotation « ${verdict.txt} » à x=${verdict.x}, y=${verdict.y} → ${side}`);

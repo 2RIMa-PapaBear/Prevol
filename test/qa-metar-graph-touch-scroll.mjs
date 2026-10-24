@@ -1,10 +1,3 @@
-// QA réelle (retours pilote 24/09) : le drag tactile du graphique n'existe
-// QUE sur un TAF (il y règle l'heure d'arrivée prévue). Sur un METAR il est
-// inutile : rien n'est capturé et le doigt fait DÉFILER LA PAGE. Un tap sur
-// un METAR ne déplace pas le curseur d'arrivée (souris fantômes ignorées).
-// Le drag À LA SOURIS reste fonctionnel sur bureau. Le graphique de relief
-// (mode Navigation) est HORS PÉRIMÈTRE : ne pas le tester ni le modifier.
-// Usage : node test/qa-metar-graph-touch-scroll.mjs   (serveur 8651 requis)
 import puppeteer from 'puppeteer-core';
 import net from 'node:net';
 import { spawn } from 'node:child_process';
@@ -52,8 +45,6 @@ async function saisirMessage(page, msg) {
     }, msg);
     await new Promise((r) => setTimeout(r, 600));
 }
-
-// ---------- Téléphone + METAR : le doigt sur le graphique doit défiler la page ----------
 const mob = await openPage({ width: 390, height: 844, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
 await saisirMessage(mob, METAR_LFRV);
 
@@ -81,8 +72,6 @@ const tapMetar = await mob.evaluate(() => {
 });
 tapMetar !== '1' ? ok('METAR : tap tactile inerte (pas de drag, souris fantôme ignorée)')
     : ko('METAR : tap tactile déclenche le drag');
-
-// Geste réel CDP : doigt posé au centre du canvas, glissé vers le haut → la page doit descendre.
 await mob.evaluate(() => document.getElementById('tafCanvas').scrollIntoView({ block: 'center' }));
 await new Promise((r) => setTimeout(r, 300));
 const y0 = await mob.evaluate(() => window.scrollY);
@@ -97,8 +86,6 @@ await new Promise((r) => setTimeout(r, 400));
 const y1 = await mob.evaluate(() => window.scrollY);
 y1 > y0 + 30 ? ok(`METAR : glisser vertical depuis le graphique → la page défile (${Math.round(y0)} → ${Math.round(y1)} px)`)
     : ko(`METAR : glisser vertical depuis le graphique → page figée (${Math.round(y0)} → ${Math.round(y1)} px)`);
-
-// ---------- Téléphone + TAF : le drag tactile est actif (heure d'arrivée prévue) ----------
 await saisirMessage(mob, TAF_LFRV);
 
 const dragTaf = await mob.evaluate(() => {
@@ -117,8 +104,6 @@ const dragTaf = await mob.evaluate(() => {
 dragTaf.armed === '1' ? ok('TAF : toucher le graphique arme le drag (infobulle heure d\'arrivée)') : ko('TAF : drag non armé au toucher');
 dragTaf.captured ? ok('TAF : touchmove capturé (preventDefault) — le doigt règle l\'heure, pas le défilement') : ko('TAF : touchmove non capturé');
 dragTaf.closed !== '1' ? ok('TAF : fin de toucher → drag terminé, infobulle masquée') : ko('TAF : drag jamais terminé');
-
-// Geste réel CDP sur un TAF : le graphique garde la main, la page ne défile pas.
 const y2 = await mob.evaluate(() => window.scrollY);
 await mob.touchscreen.touchStart(c.x, c.y);
 for (let i = 1; i <= 6; i++) await mob.touchscreen.touchMove(c.x - 15 * i, c.y - 25 * i);
@@ -128,8 +113,6 @@ const y3 = await mob.evaluate(() => window.scrollY);
 Math.abs(y3 - y2) < 10 ? ok(`TAF : glisser réel capturé par le graphique (page figée ${Math.round(y2)} → ${Math.round(y3)} px)`)
     : ko(`TAF : le glisser fait défiler la page (${Math.round(y2)} → ${Math.round(y3)} px) — drag tactile inactif`);
 await mob.close();
-
-// ---------- Bureau : le drag souris reste fonctionnel ----------
 const desk = await openPage({ width: 1280, height: 900 });
 await saisirMessage(desk, TAF_LFRV);
 const drag = await desk.evaluate(() => {

@@ -17,14 +17,11 @@
     const { updateFavoritesUI, initAirportsDB } = await import('/js/ui-module.js');
     const { setWatchdogSettings, checkNow } = await import('/js/watchdog.js');
     step('modules ok');
-    // Le fetch « data/airports.json » est relatif au dossier de la page :
-    // hors index.html il rate → course de 3 s, les noms retomberont sur les codes.
     await Promise.race([initAirportsDB(), new Promise(r => setTimeout(r, 3000))]);
     step('base terrains (ou délai)');
     localStorage.setItem('favorites', JSON.stringify(['LFRV', 'LFRC', 'LFOM']));
     updateFavoritesUI(() => {});
     step('favoris rendus');
-    // Watchdog réel : fetch aviationweather via le relais, olives colorées.
     setWatchdogSettings({ enabled: true, intervalMin: 15, notify: false });
     await Promise.race([checkNow(), new Promise(r => setTimeout(r, 8000))]);
     await new Promise(r => setTimeout(r, 500));

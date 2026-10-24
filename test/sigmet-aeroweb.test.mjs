@@ -1,12 +1,6 @@
-// Tests C1 (14/09) : parse du XML AEROWEB « Messages SIGMET, GAMET, AIRMET »
-// (source France via le relais Worker /sigmet — compte AEROWEB du pilote).
-// + M5 (audit 27/09) : filtre géographique du GO/NO-GO.
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { parseAerowebSigmetXml, _extractCoords, evaluateSigmetAirmet, _sigmetNear } from '../js/sigmet.js';
-
-// DOM factice (le parseur n'utilise que querySelectorAll + textContent —
-// DOMParser n'existe pas sous Node).
 const doc = (messages) => ({ querySelectorAll: () => messages.map(m => ({ textContent: m })) });
 
 describe('parseAerowebSigmetXml (AEROWEB France)', () => {
@@ -36,7 +30,6 @@ describe('parseAerowebSigmetXml (AEROWEB France)', () => {
 
     test('XML réel AEROWEB sans messages (réponse vide du 14/09) → vide', () => {
         const xml = `<?xml version="1.0"?><root><request><firs><![CDATA[LFFF,LFRR]]></firs></request><params><title><![CDATA[Messages SIGMET, GAMET, AIRMET]]></title></params><fir><messages/><no_messages><message id="LFFF" type="FIR" prefixe="FIR "><name><![CDATA[FRANCE]]></name></message></no_messages></fir></root>`;
-        // sans DOMParser sous Node → sortie vide silencieuse (comportement attendu)
         const r = parseAerowebSigmetXml(xml);
         assert.equal(r.length, 0);
     });
@@ -46,18 +39,12 @@ describe('parseAerowebSigmetXml (AEROWEB France)', () => {
         assert.equal(r.length, 0);
     });
 });
-
-// Fiche 24 (27/09) : la regex d'origine ne connaissait QUE le format
-// inverse chiffres-lettres « 4800N 00400W » — or AEROWEB (avertissement
-// explicite « conforme Annexe 3 OACI ») et tous les SIGMET européens
-// écrivent la lettre cardinale AVANT : « N4945 W00350 ». Résultat : aucun
-// polygone SIGMET France jamais tracé sur la carte régionale.
 describe('_extractCoords (OACI lettre-puis-chiffres + variantes)', () => {
     test('format OACI Annexe 3 — SIGMET européen réel (Milan/Londres)', () => {
         const raw = 'LIMM MILANO FIR SEV TURB FCST WI N4945 W00330 - N4940 W00430 - N5000 W00500 - N5130 W00600';
         const c = _extractCoords(raw);
         assert.equal(c.length, 4);
-        assert.deepEqual(c[0], { lat: 49.75, lon: -3.5 });   // 49°45 N 003°30 W
+        assert.deepEqual(c[0], { lat: 49.75, lon: -3.5 });
         assert.deepEqual(c[2], { lat: 50, lon: -5 });
     });
 
@@ -91,7 +78,6 @@ describe('_extractCoords (OACI lettre-puis-chiffres + variantes)', () => {
 });
 
 describe('M5 (audit 27/09) : filtre géographique du GO/NO-GO SIGMET', () => {
-    // Polygone pyrénéen (rectangle ~42 NM de haut vers Tarbes/Lourdes).
     const pyrenees = { hazard: 'TS', coords: [
         { lat: 43.2, lon: 0.0 }, { lat: 43.2, lon: 1.2 },
         { lat: 42.5, lon: 1.2 }, { lat: 42.5, lon: 0.0 },
@@ -107,8 +93,6 @@ describe('M5 (audit 27/09) : filtre géographique du GO/NO-GO SIGMET', () => {
     });
 
     test('route passant à ~26 NM au nord : arête proche → concerne le vol', () => {
-        // Toulouse → Carcassonne : au nord du polygone, à ~26 NM de son
-        // arête lat 43.2 — les milieux des arêtes doivent le détecter.
         const route = [{ lat: 43.6, lon: 1.4 }, { lat: 43.6, lon: 2.3 }];
         assert.ok(_sigmetNear(pyrenees, route), 'arête à ≤ 40 NM de la route');
     });

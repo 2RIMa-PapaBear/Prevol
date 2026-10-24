@@ -1,15 +1,6 @@
-/* QA du garde-fou AIRAC des obstacles (scripts/check-obstacles-airac.mjs) —
- * fonction pure : référence sondée (freq-sia) > repli série 28 j, alerte sur
- * retard/base absente/date absente, tolérance aux éditions en avance (le SIA
- * publie l'export OM un cycle avant l'entrée en vigueur).
- * Exécution : node --test test/check-obstacles-airac.test.mjs */
-
 import test from 'node:test';
 import { ok, equal, match } from 'node:assert';
 import { checkObstaclesAirac, airacInForce } from '../scripts/check-obstacles-airac.mjs';
-
-// 2026-08-29T12:00Z — série SIA : 2026-07-09 + 2×28 j = 2026-09-03 non encore
-// en vigueur → cycle 2026-08-06.
 const NOW = Date.parse('2026-08-29T12:00:00Z');
 
 test('airacInForce : série SIA ancrée 2026-07-09, pas de 28 j', () => {

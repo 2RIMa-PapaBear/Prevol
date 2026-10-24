@@ -1,9 +1,3 @@
-// QA NOTAM × repères libres (retour pilote 12/09 « Erreur : SOFIA HTTP 400 ») :
-// un plan contenant un repère libre (clic droit carte / point VFR) ne doit plus
-// être envoyé tel quel à SOFIA — la route interrogée est nettoyée, le dossier
-// s'affiche avec la mention du repère exclu, aucune erreur.
-// Le POST /notam part vers le VRAI worker (meteo-relais) — seule la météo est
-// mockée. Usage : node test/qa-notam-freewp.mjs
 import puppeteer from 'puppeteer-core';
 import http from 'node:http';
 import fs from 'node:fs';
@@ -40,14 +34,11 @@ await page.setRequestInterception(true);
 page.on('request', req => {
     const u = req.url();
     if (u.includes('workers.dev')) console.log(`[req ${req.method()}] ${u.slice(0, 80)}`);
-    // POST /notam : laissé passer vers le VRAI worker (preuve réelle), body tracé.
     if (req.method() === 'POST' && /meteo-relais/.test(u) && u.includes('/notam')) {
         notamPosts.push({ url: u, body: req.postData() });
         req.continue();
         return;
     }
-    // Preflight CORS du POST /notam : en-têtes complets (sans Allow-Methods,
-    // le navigateur bloque le POST et le fetch échoue avant même de partir).
     if (req.method() === 'OPTIONS' && u.includes('/notam')) {
         req.respond({
             status: 204,
@@ -87,17 +78,10 @@ const ok = m => console.log('OK  ' + m);
 const ko = m => { failures++; console.log('KO  ' + m); };
 
 await page.goto('http://127.0.0.1:8663/index.html?icao=LFRV&mode=nav&dest=LFRC', { waitUntil: 'domcontentloaded', timeout: 30000 });
-// Panneau NOTAM monté + planificateur visible (offsetParent) → route lue depuis state.route.
 await page.waitForFunction(() => {
     const fp = document.getElementById('flight-planner-panel');
     return document.getElementById('notam-search') && fp && fp.offsetParent !== null;
 }, { timeout: 60000 });
-
-// Plan AVEC repère libre : exactement l'état qui provoquait « SOFIA HTTP 400 ».
-// (dispatch sur WINDOW, comme le vrai code flight-planner-ui/recalc ;
-// config.local.js dévie le relay vers wrangler dev — on reforce le VRAI
-// worker pour tester le chemin applicatif réel. MENUY est typé VOR : les
-// mentions d'exclusion doivent détailler sa nature — retour pilote 12/09.)
 await page.evaluate(async () => {
     const { state, memoSet } = await import('/js/core.js');
     const { config } = await import('/js/config.js');
@@ -117,9 +101,6 @@ console.log('dbg:', JSON.stringify(dbg));
 const summary = await page.evaluate(() => document.getElementById('notam-summary')?.textContent || '');
 summary.includes('LFRV → LFRC') ? ok(`résumé sur la route interrogée : « ${summary.slice(0, 70)}… »`) : ko(`résumé inattendu : « ${summary} »`);
 summary.includes('repère libre dont 1 VOR') ? ok('résumé détaille la nature : « dont 1 VOR »') : ko(`résumé sans nature détaillée : « ${summary} »`);
-
-// Demande du dossier : DOIT aboutir (sans le filtre, le vrai worker répond
-// « SOFIA HTTP 400 » — c'est le bug du 12/09).
 await page.evaluate(() => document.getElementById('notam-search')?.click());
 await page.waitForFunction(() => {
     const r = document.getElementById('notam-results');
@@ -130,8 +111,6 @@ const resTxt = await page.evaluate(() => document.getElementById('notam-results'
 !resTxt.includes('Erreur') && !resTxt.includes('Error') ? ok('dossier NOTAM rendu SANS erreur (vrai worker SOFIA)') : ko(`erreur affichée : « ${resTxt.slice(0, 120)} »`);
 resTxt.includes('SOFIA-Briefing (SIA)') ? ok('en-tête du dossier présent') : ko('en-tête du dossier absent');
 resTxt.includes('VOR MENUY') && resTxt.includes('inconnu de SOFIA') ? ok('mention « VOR MENUY non interrogé (terrain inconnu de SOFIA) » affichée') : ko(`mention typée absente du dossier : « ${resTxt.slice(0, 160)} »`);
-
-// La requête réellement partie ne contenait PAS le repère libre.
 const mainPost = notamPosts[0];
 if (mainPost) {
     const sent = JSON.parse(mainPost.body).route;

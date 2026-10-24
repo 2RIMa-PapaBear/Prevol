@@ -1,7 +1,3 @@
-// Tests B7 — carte de vol imprimable : projection Web Mercator, emprise
-// (marge/plancher/ratio page), choix de zoom et couverture des tuiles,
-// rendu de la page A5 paysage avec le VRAI jsPDF (sans DOM), sémantiques
-// de repli (fond indisponible) et anti-collision des étiquettes.
 import test from 'node:test';
 import { ok, equal } from 'node:assert/strict';
 globalThis.self = globalThis;
@@ -13,9 +9,6 @@ const {
     computeMapBounds, pickTileZoom, tileRangeFor, safeTileRange,
     mapArea, drawFlightMapPage,
 } = await import('../js/flight-map-pdf.js');
-
-// 1×1 gris — JPEG minimal (DCTDecode embarqué tel quel par jsPDF, plus
-// fiable qu'un PNG 1 px pour un test de débit).
 const JPEG1 = 'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQEAYABgAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkSEw8UHRofHh0aHBwgJC4nICIsIxwcKDcpLDAxNDQ0Hyc5PTgyPC4zNDL/wAALCAABAAEBAREA/8QAFAABAQAAAAAAAAAAAAAAAAAAAAv/2gAMAwEAAhEDEQA/AKgA/9k=';
 
 const LFRV = { lat: 47.7192, lon: -2.7233, code: 'LFRV', name: 'Vannes Golfe du Morbihan', role: 'dep' };
@@ -26,37 +19,27 @@ test('projection Mercator : origine, sens, résolution au sol', () => {
     equal(Math.round(lonToPx(0, 0)), 128);
     ok(lonToPx(179.999, 0) < 256);
     equal(Math.round(latToPx(0, 0)), 128);
-    // y croît vers le sud (Mercator) : latitude plus haute = y plus petit.
     ok(latToPx(50, 5) < latToPx(40, 5));
-    // Équateur z0 : 156 543 m/px (tuile 360°/256 px, rayon Web Mercator).
     ok(Math.abs(groundMPerPx(0, 0) - 156543.03) < 1);
-    ok(groundMPerPx(60, 0) < groundMPerPx(0, 0));   // cos(latitude)
+    ok(groundMPerPx(60, 0) < groundMPerPx(0, 0));
 });
 
 test('computeMapBounds : contient les points, marge, plancher 30 NM, ratio page', () => {
     const b = computeMapBounds([LFRV, LFOO]);
     ok(b.minLat < LFOO.lat && b.maxLat > LFRV.lat);
     ok(b.minLon < LFRV.lon && b.maxLon > LFOO.lon);
-    // Marge de 15 % de chaque côté de la plus grande dimension.
     const spanLat = (b.maxLat - b.minLat) * 60;
     const spanLon = (b.maxLon - b.minLon) * 60 * Math.cos(47.3 * Math.PI / 180);
     ok(spanLat > 60 * (LFRV.lat - LFOO.lat) * 1.29);
     ok(spanLon > 60 * Math.abs(LFOO.lon - LFRV.lon) * Math.cos(47.3 * Math.PI / 180) * 1.29);
-
-    // Point unique (vol local) : plancher de 30 NM de span.
     const b1 = computeMapBounds([LFRV]);
     const s1 = (b1.maxLat - b1.minLat) * 60;
     ok(s1 >= 30 - 0.1);
-
-    // Extension de la dimension courte au ratio de la zone utile : la
-    // carte remplira la page au lieu de s'y letter-boxer.
     const ar = mapArea().w / mapArea().h;
     const b2 = computeMapBounds([LFRV, LFOO], [], { aspect: ar });
     const w2 = (b2.maxLon - b2.minLon) * 60 * Math.cos(47.3 * Math.PI / 180);
     const h2 = (b2.maxLat - b2.minLat) * 60;
     ok(Math.abs(w2 / h2 - ar) < 0.03, `ratio ${w2 / h2} vs ${ar}`);
-
-    // Sans point : null (l appelant saute la page).
     equal(computeMapBounds([]), null);
 });
 
@@ -68,13 +51,10 @@ test('zoom tuile : borné pour l impression A5, tuiles couvrant l emprise', () =
     ok(wpx <= 3800, `largeur px ${wpx} déraisonnable`);
 
     const r = tileRangeFor(b, z);
-    // Chaque coin de l emprise tombe DANS la grille (bornes incluses).
     ok(Math.floor(lonToPx(b.minLon, z) / 256) >= r.x0);
     ok(Math.floor(lonToPx(b.maxLon, z) / 256) <= r.x0 + r.nx - 1);
     ok(Math.floor(latToPx(b.maxLat, z) / 256) >= r.y0);
     ok(Math.floor(latToPx(b.minLat, z) / 256) <= r.y0 + r.ny - 1);
-
-    // Garde-fou burst : la France entière doit dézoomer sous 48 tuiles.
     const big = { minLat: 42, maxLat: 51, minLon: -5, maxLon: 8 };
     const rs = safeTileRange(big, pickTileZoom(big));
     ok(rs.nx * rs.ny <= 48, `${rs.nx}x${rs.ny} tuiles`);
@@ -89,9 +69,6 @@ test('drawFlightMapPage : page ajoutée, contenus rendus, images embarquées', (
     const images = [];
     for (let ix = 0; ix < r.nx; ix++) for (let iy = 0; iy < r.ny; iy++) images.push({ ix, iy, data: JPEG1, fmt: 'JPEG' });
     const zone = {
-        // À l OUEST de la route, loin de l étiquette LFRV (une zone centrée
-        // sur le terrain de départ verrait son étiquette refusée par
-        // l anti-collision — c est le comportement voulu).
         rings: [[[47.6, -3.3], [47.6, -2.9], [47.25, -2.9], [47.25, -3.3]]],
         color: [220, 38, 38], fill: [220, 38, 38], label: 'D-TEST', sub: 'SFC - FL115',
     };
@@ -116,18 +93,8 @@ test('drawFlightMapPage : page ajoutée, contenus rendus, images embarquées', (
     ok(raw.includes('SFC - FL115'));
     ok(raw.includes('DCTDecode'), 'tuiles JPEG embarquées');
     ok(raw.includes('Dégagement') || raw.includes('dégagement'), 'mention dégagement');
-    // jsPDF déduplique les images identiques : 35 tuiles identiques = 1
-    // seul XObject embarqué (~300 o) — le PDF reste petit.
     ok(doc.output('arraybuffer').byteLength > 6000);
 });
-
-// Chevrons de sens de vol (régression 09/10 puis 16/10 « ne indiquent pas
-// la direction ») : l'ancien tracé passait par doc.lines() — une POLYLIGNE
-// dont chaque segment part de la fin du précédent — les deux bras du
-// chevron y devenaient un zigzag tourné (flèches à 90°). Les bras sont
-// désormais deux doc.line() SÉPARÉS partageant leur POINTE. Vérifié sur un
-// tronçon EST-OUEST puis NORD-SUD : la pointe est TOUJOURS côté destination
-// dans l'espace page (y vers le bas).
 test('chevrons de sens : deux traits distincts, pointe vers la destination (16/10)', () => {
     const drawSpy = (route) => {
         const doc = new jsPDF({ unit: 'pt', format: 'a5' });
@@ -138,26 +105,17 @@ test('chevrons de sens : deux traits distincts, pointe vers la destination (16/1
         drawFlightMapPage(doc, { isFr: true, routeLabel: 'TEST', bounds: b, tiles: null, route, alternates: [], zones: [] });
         return calls;
     };
-    // Tronçon EST : deux points à même latitude, ~66 NM → chevrons présents.
     const est = [{ lat: 47.7, lon: -2.7, code: 'A', role: 'dep' }, { lat: 47.7, lon: -1.5, code: 'B', role: 'dest' }];
     const callsEst = drawSpy(est);
-    // Les bras du chevron sont les SEULS traits ROUTE fins tracés par doc.line
-    // (la route elle-même passe par doc.lines) : on en veut au moins 2×2.
     ok(callsEst.length >= 4, `bras de chevrons tracés (${callsEst.length} doc.line)`);
-    // Paires : deux traits consécutifs partagent une extrémité (la POINTE,
-    // première extrémité de chaque doc.line(tipX, tipY, …)).
     const paire = [callsEst[0], callsEst[1]];
     const tip = [paire[0][0], paire[0][1]];
     const heelA = [paire[0][2], paire[0][3]];
     const heelB = [paire[1][2], paire[1][3]];
     ok(Math.abs(paire[1][0] - tip[0]) < 1e-6 && Math.abs(paire[1][1] - tip[1]) < 1e-6,
         'les deux bras partagent leur pointe');
-    // Sur un tronçon EST (page : +x), la pointe doit être À DROITE des deux
-    // talons — le chevron « > » pointe vers la destination.
     ok(tip[0] > heelA[0] && tip[0] > heelB[0],
         `pointe (x=${tip[0].toFixed(1)}) à droite des talons (${heelA[0].toFixed(1)}/${heelB[0].toFixed(1)}) sur un tronçon est`);
-    // Tronçon NORD : latitude croissante → page y DÉCROISSANT, la pointe doit
-    // être AU-DESSUS des talons (y plus petit).
     const nord = [{ lat: 47.0, lon: -2.0, code: 'A', role: 'dep' }, { lat: 48.2, lon: -2.0, code: 'B', role: 'dest' }];
     const callsNord = drawSpy(nord);
     ok(callsNord.length >= 4, `bras présents sur tronçon nord (${callsNord.length})`);
@@ -187,11 +145,6 @@ test('fréquences A/A-AFIS des terrains : ligne posée sous le code (22/09)', ()
     ok(raw.includes('123.355 A/A'), 'A/A de l arrivée posée');
     ok(raw.includes('119.605 AFIS'), 'AFIS de l alternate posé');
 });
-
-// Régression 27/09 : l ancienne boucle t = t.slice(0, -1) + '…' ne
-// raccourcissait plus jamais (elle retirait l ellipse pour la remettre)
-// et gelait la génération dès qu il fallait couper plus d un caractère ;
-// et couper SANS payer la largeur de '…' faisait dépasser maxW.
 test('troncature maxW : nom d extrémité trop long coupé avec ses points de suspension (27/09)', () => {
     const doc = new jsPDF({ unit: 'pt', format: 'a5' });
     const b = computeMapBounds([LFRV, LFOO]);
@@ -203,7 +156,6 @@ test('troncature maxW : nom d extrémité trop long coupé avec ses points de su
     const raw = Buffer.from(doc.output('arraybuffer')).toString('latin1');
     ok(raw.includes('DEPART AERODROME'), 'début du nom conservé');
     ok(!raw.includes('TRUNCATED HERE'), 'fin du nom coupée');
-    // « … » est encodé 0x85 (WinAnsi) dans les polices standard jsPDF.
     ok(raw.includes('\u0085'), 'points de suspension présents');
 });
 
@@ -269,10 +221,6 @@ test('étiquette 3 lignes : la fréquence est posée sous les bornes (22/09)', (
 test('étiquette avec fréquence : position de REPLI quand le centre est pris', () => {
     const doc = new jsPDF({ unit: 'pt', format: 'a5' });
     const b = computeMapBounds([LFRV, LFOO]);
-    // Deux zones SUPERPOSÉES pourvues de fréquence : la 2e ne peut pas
-    // prendre le centre (réservation 3 lignes de la 1re) — elle doit
-    // trouver un décalage de repli au lieu de disparaître. Les deux
-    // fréquences finissent dans le PDF.
     const ring = [[[47.45, -2.86], [47.45, -2.56], [47.15, -2.56], [47.15, -2.86]]];
     drawFlightMapPage(doc, {
         isFr: true, routeLabel: 'LFRV - LFOO', bounds: b, tiles: null,

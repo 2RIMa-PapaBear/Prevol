@@ -1,5 +1,3 @@
-// Rend la page 1 de la légende SCAN-OACI en PNG ×6 (pdfjs-dist + @napi-rs/canvas,
-// installés sans --save). Usage : node test/oaci-extract/render-page1.mjs [chemin PDF]
 import { createRequire } from 'node:module';
 import fs from 'node:fs';
 import path from 'node:path';

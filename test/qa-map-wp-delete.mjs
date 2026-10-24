@@ -1,14 +1,3 @@
-// QA SUPPRESSION DEPUIS L ÉTIQUETTE (17/09) : le « × » des points de passage
-// sur la carte — waypoints de route (data-icao → event remove-waypoint) et
-// repères libres (data-code → _deleteFreeWaypoint). Clics SOURIS RÉELS
-// sur le bouton : valide aussi le pointer-events:auto du tooltip Leaflet.
-// PIÈGE recouvrement : selon le cadrage, une étiquette passe SOUS la barre
-// d en-tête de la carte ou la commande bas-gauche — on glisse la carte (vrai
-// drag) jusqu à ce que le « × » soit l élément le plus haut, puis on clique
-// (comme le pilote : il pan/zoome puis clique).
-// barre d'en-tête de la carte ou la commande bas-gauche — on glisse la carte
-// (vrai drag) jusqu'à ce que le « × » soit l'élément le plus haut, puis on
-// clique (comme le pilote : il pan/zoome puis clique).
 import puppeteer from 'puppeteer-core';
 import http from 'node:http';
 import fs from 'node:fs';
@@ -40,9 +29,6 @@ let failures = 0;
 const ok = m => console.log('OK  ' + m);
 const ko = m => { failures++; console.log('KO  ' + m); };
 const wait = ms => new Promise(r => setTimeout(r, ms));
-
-// Glisse la carte (vrai drag souris) puis clic réel sur le « × », avec
-// vérification que le bouton est bien l'élément le plus haut avant de cliquer.
 async function dragPuisClicReel(selector) {
     for (let essai = 0; essai < 4; essai++) {
         const cible = await page.evaluate((sel) => {
@@ -74,9 +60,6 @@ await page.goto('http://127.0.0.1:8654/index.html?icao=LFRV&mode=nav&dest=LFOO',
 await page.waitForFunction(() => document.getElementById('fp-waypoints'), { timeout: 30000 });
 await page.evaluate(() => document.getElementById('regional-map')?.scrollIntoView({ block: 'center' }));
 await wait(800);
-
-// ① Étape aérodrome LFRC (même événement que « + Waypoint » des popups) :
-// étiquette avec « × », clic réel → retirée du champ et de la carte.
 await page.evaluate(() => document.dispatchEvent(new CustomEvent('add-waypoint', { detail: { icao: 'LFRC' } })));
 await page.waitForFunction(() => document.querySelector('.free-wp-label .wp-del-x[data-icao="LFRC"]'), { timeout: 15000 });
 ok('étape LFRC : étiquette avec « × » (data-icao)');
@@ -90,13 +73,9 @@ const etapeApres = await page.evaluate(() => ({
 console.log('waypoints :', JSON.stringify(etapeApres.wp));
 (!/LFRC/i.test(etapeApres.wp) ? ok : ko)('« × » étape LFRC : retirée du champ Waypoints');
 (etapeApres.btn === false ? ok : ko)('« × » étape LFRC : étiquette disparue de la carte');
-
-// ② Repère libre : clic droit (zone dégagée) → nommer → Valider → « × » de
-// SON étiquette supprime le repère ET son étape du plan.
 const editeur = await page.evaluate(() => {
     const cont = document.getElementById('regional-map');
     const r = cont.getBoundingClientRect();
-    // 45 % / 70 % : ni sous l'en-tête, ni sur la commande bas-gauche.
     const x = r.left + r.width * 0.45, y = r.top + r.height * 0.7;
     cont.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, button: 2, clientX: x, clientY: y }));
     return new Promise(res => setTimeout(() => res({ input: !!document.querySelector('.fw-name-input') }), 1200));
@@ -126,8 +105,6 @@ const repereApres = await page.evaluate(() => ({
 console.log('waypoints :', JSON.stringify(repereApres.wp), '· étiquettes :', JSON.stringify(repereApres.labels));
 (!/QA SMOKE/.test(repereApres.labels) ? ok : ko)('« × » repère : étiquette + marqueur disparus');
 (!/ZZ[A-Z]{2}/.test(repereApres.wp) ? ok : ko)('« × » repère : retiré du champ Waypoints');
-
-// ③ Popups sans doublons : plus aucun bouton de suppression dans le DOM.
 const doublons = await page.evaluate(() => ({
     rmwp: !!document.querySelector('.mp-rmwp-btn'),
     fwdel: !!document.querySelector('.fw-del-btn'),

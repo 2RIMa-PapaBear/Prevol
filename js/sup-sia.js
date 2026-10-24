@@ -1,34 +1,10 @@
-/* ================================================================
- * SUP AIP SÉRIE A (B4, 16/09) — Suppléments AIP France métropole.
- * ================================================================
- *
- * Source OFFICIELLE : portail SIA (page publique « SUP AIP METROPOLE »),
- * régénérée en data/sup-sia.json par le robot hebdo
- * (scripts/fetch-sup-sia.mjs, workflow update-radio-points.yml).
- *
- * PANNEAU « Sup AIP (SIA) » sous le tableau de bord (modes vol local ET
- * navigation) : liste datée des Sup en vigueur — par défaut VFR et
- * valides aujourd'hui —, recherche libre, et mise en avant des Sup qui
- * citent un terrain du plan (départ, waypoints, arrivée, dégagement) :
- * les ZRT/ZDT temporaires des exercices y sont annoncées AVANT leur
- * apparition en NOTAM. Le PDF officiel SIA s'ouvre dans un onglet
- * (documents/download — public).
- *
- * Node-safe : DOM gardé par typeof document.
- */
 import { state, escapeHtml } from './core.js';
 
 import { makeCollapsible } from './collapsible.js';
 
 import { getAirportByICAO, getAirportsInBbox, getAirportsByName } from './ui-module.js';
-
-// Chemin RELATIF au canal (PAS bigDataUrl : sa redirection racine-prod ne
-// vaut que pour les données volumineuses partagées cells/VAC — sur /test/,
-// sup-sia.json est servi par /test/data/ par deploy-test ; en racine par pub).
 const LIST_URL = () => 'data/sup-sia.json';
 const CACHE_TTL_MS = 24 * 3600 * 1000;
-
-// ---- Cache IDB (base « metar-taf-cache » commune) --------------------------
 const IDB_NAME = 'metar-taf-cache';
 const IDB_STORE = 'cache';
 function _idb() {
@@ -58,10 +34,8 @@ async function _idbPut(key, val) {
             tx.oncomplete = () => resolve();
             tx.onerror = () => reject(tx.error);
         });
-    } catch { /* best effort */ }
+    } catch {  }
 }
-
-/** Charge la base Sup (cache 24 h). null en échec complet. */
 export async function loadSupSia() {
     const key = 'sup-sia:list';
     const hit = await _idbGet(key);
@@ -78,18 +52,11 @@ export async function loadSupSia() {
         return hit?.data ?? null;
     }
 }
-
-/** La Sup est-elle en vigueur à la date donnée (bornes incluses) ?
- *  Bornes INVERSÉES (donnée SIA ambiguë ou phrase piégée — 206/2026) :
- *  on ne masque JAMAIS une Sup sur cette anomalie — une ZRT affichée
- *  trop longtemps vaut mieux qu'une zone temporaire oubliée du briefing. */
 export function supActiveOn(sup, dayIso) {
     const s = sup.start || null, e = sup.end || null;
     if (s && e && s > e) return true;
     return (!s || s <= dayIso) && (!e || e >= dayIso);
 }
-
-/** Terrains du plan cités dans l'objet d'une Sup (LFxx en clair). */
 export function supMatches(sup, icaos) {
     const hits = [];
     const s = String(sup.subject || '').toUpperCase();
@@ -98,13 +65,6 @@ export function supMatches(sup, icaos) {
     }
     return hits;
 }
-
-/** Terrains dont le NOM est cité dans l'objet — beaucoup de Sup désignent la
- *  zone par le nom de l'AD (« région de FIGARI (2A) ») sans code OACI.
- *  Mots de ≥ 4 lettres du nom, hors mots génériques (SAINT, SUD… jamais
- *  discriminants), et seul le MOT LE PLUS LONG doit être cité : « Saint-Nazaire »
- *  ne matche pas une Sup de Saint-Dizier via le seul mot « SAINT » (retour
- *  pilote 20/09). Retourne les ICAO des candidats dont le nom est cité. */
 const MOTS_GENERIQUES_NOM = new Set([
     'SAINT', 'SAINTE', 'SUD', 'NORD', 'EST', 'OUEST', 'AD', 'AERODROME', 'AÉRODROME',
     'BASE', 'TERRAIN', 'VILLE', 'AERONAUTIQUE', 'AÉRONAUTIQUE', 'AVIATION', 'BELLE',
@@ -119,19 +79,10 @@ export function supMatchesNames(sup, candidats) {
             .split(/[^A-ZÀ-ÖØ-Þ]+/)
             .filter(w => w.length >= 4 && !MOTS_GENERIQUES_NOM.has(w));
         if (!mots.length) continue;
-        // Règle stricte (retour pilote 20/09) : le PREMIER mot significatif du
-        // nom doit être cité dans l'objet. « Cintegabelle » ne matche pas
-        // « Belle Ile » via BELLE, « côte Atlantique » ne matche pas
-        // « Nantes Atlantique », « Saint-Dizier » ne matche pas « Nazaire ».
         if (s.includes(mots[0])) out.push(c.icao);
     }
     return out;
 }
-
-// ---- Régions & zones cardinales : la plupart des Sup citent une RÉGION
-// (« région de Nîmes », « Sud-Est »), pas un code OACI. Boîtes englobantes
-// approximatives (régions administratives +.cardinaux) : elles SERVENT À
-// PROMOUVOIR des Sup près du trajet, jamais à en masquer.
 const REGIONS = [
     ['Bretagne', 47.2, 49.1, -5.6, -1.0],
     ['Pays de la Loire', 46.1, 48.6, -2.6, 1.0],
@@ -147,7 +98,6 @@ const REGIONS = [
     ['Provence-Alpes-Côte d’Azur', 42.8, 45.1, 4.1, 7.8],
     ['Corse', 41.3, 43.1, 8.4, 9.7],
 ];
-// Alias fréquents dans les libellés SIA (mot → régions couvertes).
 const REGION_ALIASES = [
     ['Sud-Est', ['Provence-Alpes-Côte d’Azur', 'Auvergne-Rhône-Alpes', 'Occitanie', 'Corse']],
     ['Sud-Ouest', ['Nouvelle-Aquitaine', 'Occitanie']],
@@ -155,8 +105,6 @@ const REGION_ALIASES = [
     ['Est', ['Grand Est', 'Bourgogne-Franche-Comté']],
     ['Ouest', ['Bretagne', 'Pays de la Loire', 'Normandie', 'Nouvelle-Aquitaine']],
 ];
-
-/** Régions administratives contenant un point (lat, lon). */
 export function regionsForPoint(lat, lon) {
     const out = [];
     for (const [name, la, lb, oa, ob] of REGIONS) {
@@ -164,10 +112,6 @@ export function regionsForPoint(lat, lon) {
     }
     return out;
 }
-
-/** Pertinence d'une Sup pour un trajet : ICAO cités + régions/cardinaux
- *  du trajet cités dans l'objet. Retourne { icaos, regions } (listes des
- *  raisons de mise en avant — vides = non pertinente). */
 export function supRelevance(sup, planRegions) {
     const subj = String(sup.subject || '');
     const low = subj.toLowerCase();
@@ -175,9 +119,6 @@ export function supRelevance(sup, planRegions) {
     for (const r of planRegions || []) {
         if (r && low.includes(r.toLowerCase()) && !regions.includes(r)) regions.push(r);
     }
-    // Alias : « Sud-Est » compte si le trajet touche une région couverte.
-    // Frontières de mots : « Ouest » contient « est » — et un alias contenu
-    // dans un alias déjà retenu (« Est » ⊂ « Sud-Est ») ne compte pas deux fois.
     for (const [alias, covers] of REGION_ALIASES) {
         if (!new RegExp('(^|[^A-Za-z])' + alias, 'i').test(subj)) continue;
         if (regions.some(r => r !== alias && r.endsWith(alias))) continue;
@@ -185,8 +126,6 @@ export function supRelevance(sup, planRegions) {
     }
     return { regions };
 }
-
-/** Régions du plan courant (waypoints/extrémités/dégagement). */
 export function planRegions() {
     const pts = [];
     const plan = state._lastNavPlan?.plan;
@@ -200,8 +139,6 @@ export function planRegions() {
     }
     return [...set];
 }
-
-/** ICAOs du plan courant (départ → waypoints → arrivée → dégagement). */
 export function planIcaos() {
     const out = new Set();
     const add = (c) => { if (c && /^[A-Z][A-Z0-9]{3}$/.test(c)) out.add(c); };
@@ -215,17 +152,10 @@ export function planIcaos() {
     return [...out];
 }
 
-// ---- Panneau ----------------------------------------------------------------
-
 let _panel = null;
-
-/** Filtres persistés le temps de la session (pas de localStorage : état volatil). */
 const _filters = { vfrOnly: true, todayOnly: true, q: '' };
 
 function _render(data) {
-    // Accepte l enveloppe {generatedAt, items} OU le tableau brut (les
-    // appelants historiques passaient les deux — un filter sur l enveloppe
-    // jetait silencieusement via le .catch de l init).
     if (data) _lastData = data;
     const items = Array.isArray(data) ? data : (data?.items || []);
     const isFr = state.lang === 'fr';
@@ -233,18 +163,13 @@ function _render(data) {
     if (!body) return;
     const dayIso = new Date().toISOString().slice(0, 10);
     const isNav = document.body.classList.contains('mode-nav');
-    // Vol local (retour pilote 20/09) : le terrain observé tient lieu de plan —
-    // son ICAO, les régions couvertes par sa position ET les terrains du
-    // voisinage (≤ 50 NM, piste ≥ 1 000 m — même filtre que les pastilles) :
-    // une ZRT « à proximité de l'AD LFRH » doit remonter quand l'app est
-    // ouverte sur LFRV.
     const icaos = isNav ? planIcaos() : (state.requestedIcao ? [state.requestedIcao] : []);
     let regs = isNav ? planRegions() : [];
     if (!isNav && state.requestedIcao) {
         const apt = getAirportByICAO(state.requestedIcao);
         if (apt && Number.isFinite(apt.lat) && Number.isFinite(apt.lon)) {
             regs = regionsForPoint(apt.lat, apt.lon);
-            const R_KM = 50 * 1.852;                        // voisinage 50 NM
+            const R_KM = 50 * 1.852;
             const dLat = R_KM / 111.32;
             const dLon = R_KM / (111.32 * Math.max(0.3, Math.cos(apt.lat * Math.PI / 180)));
             const voisins = getAirportsInBbox(apt.lat - dLat, apt.lon - dLon, apt.lat + dLat, apt.lon + dLon);
@@ -253,17 +178,12 @@ function _render(data) {
             }
         }
     }
-    // Recherche multi-critères (retour pilote 20/09) : la requête peut être un
-    // numéro/mot de l'objet (texte libre), un code OACI, un nom d'AD ou une
-    // région/cardinal — « LFKF », « Figari », « 2A » et « Corse » pointent
-    // vers la même Sup même si l'objet ne cite pas le code.
     const q = _filters.q.trim().toLowerCase();
 
     let rows = items;
     if (_filters.todayOnly) rows = rows.filter(s => supActiveOn(s, dayIso));
     if (_filters.vfrOnly) rows = rows.filter(s => s.vfr);
     if (q && q.length >= 2) {
-        // Résolution de la requête vers des terrains (ICAO ou nom contient q).
         const icaosQ = [];
         const tokensQ = new Set();
         for (const a of getAirportsByName(q, 40)) {
@@ -275,18 +195,13 @@ function _render(data) {
         const qU = q.toUpperCase();
         rows = rows.filter(s => {
             const subj = (s.num + ' ' + s.subject).toUpperCase();
-            if (subj.includes(qU)) return true;                                        // texte libre
-            if (icaosQ.length && supMatches(s, icaosQ).length) return true;             // code OACI résolu cité
-            if (tokensQ.size && [...tokensQ].some(t => subj.includes(t))) return true;  // nom d'AD cité
-            if (q.length >= 3 && supRelevance(s, [qU]).regions.length) return true;     // région/cardinal
+            if (subj.includes(qU)) return true;
+            if (icaosQ.length && supMatches(s, icaosQ).length) return true;
+            if (tokensQ.size && [...tokensQ].some(t => subj.includes(t))) return true;
+            if (q.length >= 3 && supRelevance(s, [qU]).regions.length) return true;
             return false;
         });
     }
-    // Pertinence au TRAJET : ICAO du plan cités (fort) + régions/cardinaux
-    // du trajet cités dans l'objet (« région de Nîmes », « Sud-Est ») —
-    // les deux font remonter la Sup en tête (retour pilote 16/09 : le tri
-    // sur le trajet ne s'exprimait pas car les Sup citent des régions).
-    // Noms des terrains candidats (base locale) pour le matching par nom.
     const candidats = icaos.map(c => {
         const a = getAirportByICAO(c);
         return { icao: c, name: a?.name || '' };
@@ -301,10 +216,6 @@ function _render(data) {
     matched.sort((a, b) => (b.rel.n - a.rel.n) || (b.s.num > a.s.num ? 1 : -1));
 
     const nMatch = matched.filter(x => x.rel.n).length;
-    // Âge de la base : la date RÉELLE du crawler, jamais « maintenant » en
-    // repli (audit 01/10 fiche M1 : un fallback Date.now() affichait une
-    // fraîcheur mensongère). UTC marqué, règle S7. ≥ 3 j sans mise à jour =
-    // avertissement orange (le robot quotidien rafraîchit toutes les ~24 h).
     const genMs = data?.generatedAt ? Date.parse(data.generatedAt) : NaN;
     const genD = new Date(genMs);
     const genTxt = Number.isFinite(genMs)
@@ -336,18 +247,10 @@ function _render(data) {
         : `<div class="sup-empty">${isFr ? 'Aucune Sup ne correspond aux filtres.' : 'No SUP matches the filters.'}</div>`;
     _renduPourIcao = state.requestedIcao || null;
 }
-
-/** Montre le panneau (idempotent). Panneau de DONNÉES : modes local ET nav. */
 export async function initSupPanel() {
     if (typeof document === 'undefined') return;
     if (_panel) { _render(await loadSupSia() || { items: [] }); return; }
     const isFr = state.lang === 'fr';
-
-    // POSITION (retour pilote 16/09) : entre le NOTAM et le « Calcul de
-    // navigation ». Le panneau NOTAM s'insère juste APRÈS
-    // #flight-planner-panel (cf. notam.js _mount) → le Sup AIP se place
-    // immédiatement après ce même panneau : Calcul de navigation → Sup AIP
-    // → NOTAM. En vol local (planner masqué), repli sous le tableau de bord.
     const planner = document.getElementById('flight-planner-panel');
     const dash = document.getElementById('metar-dashboard');
     const parent = planner?.parentElement || dash?.parentElement;
@@ -355,8 +258,6 @@ export async function initSupPanel() {
     _panel = document.createElement('aside');
     _panel.id = 'sup-panel';
     _panel.className = 'card';
-    // Si le NOTAM est déjà monté (planner → notam), passer DEVANT lui ;
-    // sinon juste après le planner (le NOTAM viendra derrière, cf. notam.js).
     const notam = document.getElementById('notam-panel');
     if (notam && notam.parentElement === parent) parent.insertBefore(_panel, notam);
     else if (planner && planner.parentElement) parent.insertBefore(_panel, planner.nextSibling);
@@ -390,15 +291,11 @@ export async function initSupPanel() {
 }
 
 let _lastData = null;
-let _renduPourIcao = null; // terrain observé pour lequel le panneau a été rendu
-
-/** Re-rendu quand le plan change (mise en avant « votre vol »). */
+let _renduPourIcao = null;
 if (typeof document !== 'undefined') {
     document.addEventListener('route-changed', async () => {
         if (_panel && _lastData) _render(_lastData);
     });
-    // Vol local : le terrain OBSERVÉ a changé (retour pilote 20/09) — re-rendu
-    // avec sa pertinence, sinon le panneau reste sans « votre vol ».
     document.addEventListener('airport-changed', (e) => {
         const icao = e.detail?.icao || null;
         if (_panel && _lastData && icao && icao !== _renduPourIcao) _render(_lastData);

@@ -3,16 +3,12 @@ import { config } from './config.js';
 export const UNIFIED_RED = "#BF360C";
 export const PALETTE = ["#1976D2", "#F57C00", "#00ACC1", "#5D4037", "#3949AB", "#455A64"];
 export const REGEX_BLOCKS_PATTERN = /(PROB\d{2}\s+TEMPO|PROB\d{2}|TEMPO|BECMG|NOSIG|FM\d{4,6}Z?|TL\d{4}Z?|AT\d{4}Z?)/g;
-
-// Source de vérité unique pour les couleurs de catégorie VMC/IMC.
-// DOIT rester synchronisée avec les variables CSS --cat-* dans css/style.css :root.
 export const CAT_COLORS = {
     VMC:      '#4ADE80',
     MARGINAL: '#38BDF8',
     IMC:      '#F87171',
     NONE:     '#94A3B8',
 };
-// Variante rgba (pour fonds translucides de badges/cartes). alpha = opacité 0..1.
 export function catColorRgba(cat, alpha = 0.2) {
     const hex = CAT_COLORS[cat] || CAT_COLORS.NONE;
     const r = parseInt(hex.slice(1, 3), 16);
@@ -104,14 +100,10 @@ export const I18N = {
             "BL":"Chasse-haute","DR":"Chasse-basse","MI":"Mince","PR":"Partiel",
             "FG":"Brouillard","BR":"Brume","HZ":"Brume sèche","FU":"Fumée",
             "VA":"Cendres","DU":"Poussière","SA":"Sable",
-            // m3 (audit 23/10) : codes 4678 manquants — jetés en silence par
-            // le garde W14 (ligne Météo vide) sur les METAR exotiques.
             "SS":"Tempête de sable","DS":"Tempête de poussière","SQ":"Grains",
             "FC":"Trombe","PO":"Tourbillons de poussière",
             "NSW":"Fin Phéno","VV///":"Ciel invisible"
         },
-
-        // --- Widgets données décryptées (js/widgets.js) ---
         lblWidgetWind: "Vent",
         lblWidgetVisi: "Visibilité",
         lblWidgetCeiling: "Plafond",
@@ -155,8 +147,6 @@ export const I18N = {
         shareTitle: "Partager ce briefing",
 
         watchdogTitle: "Surveillance des favoris",
-
-        // --- Interface statique (index.html → setLanguage) ---
         uiTitle: "Prévol",
         uiSubtitle: "Briefing VFR complet<br><span class='sub-l2'>de la météo au dossier de vol</span>",
         noticeBtn: "Notice",
@@ -265,13 +255,10 @@ export const I18N = {
             "BL":"Blowing","DR":"Low Drifting","MI":"Shallow","PR":"Partial",
             "FG":"Fog","BR":"Mist","HZ":"Haze","FU":"Smoke",
             "VA":"Volcanic Ash","DU":"Dust","SA":"Sand",
-            // m3 (audit 23/10)
             "SS":"Sandstorm","DS":"Duststorm","SQ":"Squalls",
             "FC":"Funnel Cloud","PO":"Dust Devils",
             "NSW":"No Sig Weather","VV///":"Invisible Sky"
         },
-
-        // --- Decoded data widgets (js/widgets.js) ---
         lblWidgetWind: "Wind",
         lblWidgetVisi: "Visibility",
         lblWidgetCeiling: "Ceiling",
@@ -315,8 +302,6 @@ export const I18N = {
         shareTitle: "Share this briefing",
 
         watchdogTitle: "Favorites watchdog",
-
-        // --- Interface statique (index.html → setLanguage) ---
         uiTitle: "Prévol",
         uiSubtitle: "Complete VFR briefing<br><span class='sub-l2'>from weather to flight file</span>",
         noticeBtn: "Manual",
@@ -363,13 +348,10 @@ const _state = {
 
     requestedIcao: null,
 
-    route: null,  // tableau d'OACO pour le multi-waypoints (null = route A→B simple)
+    route: null,
 
     manualTargetHour: null,
     forcedRunway: null,
-    // Piste active calculée par la ROSE DES VENTS (choix auto selon le vent
-    // de la vue courante, ou paire forcée au clic sur une bulle). Source de
-    // vérité unique pour les widgets qui affichent la piste en service.
     activeRunwayName: null,
     isDragging: false,
     graphMetrics: null,
@@ -438,13 +420,7 @@ export function memoSet(icao, val) {
     state.memo[icao] = val;
 }
 export function memoGet(icao) { return state.memo[icao]; }
-
-// W11 (audit 27/09, clos 01/10) : le décodage METAR vit dans js/metar.js
-// (module pur, source unique). Re-exports de compat — les imports depuis
-// core.js restent valides ; les NOUVEAUX développements importent metar.js.
 export { parseVisiToMeters, parseWindGroupToKt, getCeiling, parseWindLoose, parseRvr } from './metar.js';
-
-/* Groupe vent : voir js/metar.js (W11) — implémentation source unique. */
 
 export function findActiveValueAtHour(blocks, targetHour) {
     if (!blocks || !blocks.length) return null;
@@ -454,19 +430,6 @@ export function findActiveValueAtHour(blocks, targetHour) {
     }
     return null;
 }
-
-/* Plafond : voir js/metar.js (W11) — implémentation source unique. */
-
-/* ----------------------------------------------------------------
- * QNH (hPa) + TEMPÉRATURE (°C) numériques d'un METAR brut —
- * extracteur UNIQUE (fiche n°9, audit 27/09 : le parsing local
- * « Q uniquement » de la page Performances échouait silencieusement
- * hors d'Europe). OACI Annexe 3 : la pression se publie Qxxxx (hPa)
- * ou, spécificité régionale Amérique du Nord notamment, Axxxx en
- * centièmes de pouce de mercure — converti ici en hPa avec la MÊME
- * constante qu'analyserMETAR (engine.js) et pressure-trend.js.
- * Groupe absent → null : jamais de valeur implicite.
- */
 export function parseMetarQnhOat(raw) {
     const s = String(raw || '');
     const mQ = s.match(/\bQ(\d{4})\b/);
@@ -479,63 +442,20 @@ export function parseMetarQnhOat(raw) {
         oat: mT ? (mT[1].startsWith('M') ? -parseInt(mT[1].slice(1), 10) : parseInt(mT[1], 10)) : null,
     };
 }
-
-/* ----------------------------------------------------------------
- * CATÉGORIE DE VOL — VMC/IMC au sens SERA.5005 (fiche n°3, audit
- * 27/09). Les acronymes FAA (MVFR/LIFR) ont été retirés : la règle
- * européenne ne connaît que les conditions VMC/IMC, ÉVALUÉES SELON
- * LA CLASSE DE L'ESPACE traversé (croisement airspace-profile /
- * vfr-minima). Aviation légère sous FL100, Vi ≤ 140 kt :
- *  - espace CONTRÔLÉ (classe C/D/E, dérogation française < FL100) :
- *    visi ≥ 5 km et plafond ≥ 1500 ft ; règle pilote (clearance D) :
- *    le « VMC » plein exige 1000 ft de marge SOUS la couche à
- *    1500 ft, soit base ≥ 2500 ft — entre 1500 et 2500 ft : conforme
- *    au réglementaire mais marge sous couche < 1000 ft ;
- *  - en dessous : VFR SPÉCIAL possible sur clairance — visi ≥ 1500 m
- *    et plafond ≥ 600 ft — INTERDIT DE NUIT ;
- *  - espace NON CONTRÔLÉ (F/G, sous la surface S) : visi ≥ 1500 m et
- *    plafond > 500 ft ; plafond 0–500 ft avec visi tenue : LÉGAL mais
- *    très bas → MARGINAL (fiche n°8 : la classe G n'a PAS de plafond
- *    numérique — « hors nuages, en vue de la surface » — la garde 500 ft
- *    relève de SERA.3105, hauteur minimale) ; la réduction à 1500 m
- *    est JOUR SEULEMENT
- *    (SERA.5005(b)(2)) : de nuit, la visi de table (5 km) s'applique.
- *  - À PARTIR DU FL100 (altFt ≥ 10 000 ft) : la visi de table passe à
- *    8 km, en contrôlé COMME en classe G au-dessus de 3000 ft/1000 ft
- *    (Tableau 3-1 du §3.9 des règles de l'air, arrêté du 3 mars 2006 =
- *    SERA Appendice 1) ; et le VFR spécial, concept de CTR, n'y a plus
- *    lieu → sous 8 km c'est IMC sec (correctif 06/10 : le couloir de
- *    route évalue désormais à l'altitude de croisière du plan).
- * null = donnée INCONNUE (jamais 10 km implicite — ré-audit 26/09) :
- * le critère absent ne juge pas, l'autre décide seul.
- * ---------------------------------------------------------------- */
-
-/** Minima VMC — source unique (vfr-minima.js délègue). */
 export const VMC_MINIMA = {
-    CTRL_VISI_M: 5000,          // contrôlé sous FL100 (dérogation FR, sinon 8 km)
-    CTRL_VISI_M_HIGH: 8000,     // contrôlé À PARTIR du FL100 (Tableau 3-1 §3.9)
-    HIGH_VISI_ALT_FT: 10000,    // seuil FL100 : altFt ≥ 10000 → visi de table 8 km
+    CTRL_VISI_M: 5000,
+    CTRL_VISI_M_HIGH: 8000,
+    HIGH_VISI_ALT_FT: 10000,
     CTRL_CEIL_FT: 1500,
-    CTRL_CLEARANCE_FT: 2500,    // règle pilote : base − 1000 ≥ 1500 (clearance D)
-    SP_VISI_M: 1500,            // VFR spécial (clairance, hors nuit)
+    CTRL_CLEARANCE_FT: 2500,
+    SP_VISI_M: 1500,
     SP_CEIL_FT: 600,
-    UNCTRL_VISI_M: 1500,        // non contrôlé sous surface S à Vi ≤ 140 kt (jour)
-    UNCTRL_CEIL_FT: 500,        // > 500 ft = OK ; ≤ 500 ft = MARGINAL (fiche n°8, SERA.3105)
+    UNCTRL_VISI_M: 1500,
+    UNCTRL_CEIL_FT: 500,
 };
 
 const VMC_RANK = { ok: 0, caution: 1, danger: 2 };
-
-/**
- * Évaluation VMC PURE (SERA.5005) pour un point et une classe d'espace.
- * @param {{controlled:boolean, visiM?:number|null, ceilingFt?:number|null,
- *          isNight?:boolean, altFt?:number|null}} p altFt = altitude du vol
- *          (croisière) ; à partir du FL100 la visi de table passe à 8 km
- *          (Tableau 3-1 §3.9) et le VFR spécial disparaît.
- * @returns {{vmc:'VMC'|'MARGINAL'|'IMC', level:'ok'|'caution'|'danger', key:string}}
- */
 export function evaluateVmc({ controlled, visiM = null, ceilingFt = null, isNight = false, altFt = null }) {
-    // Tableau 3-1 (§3.9) : la ligne « 8 km à partir du FL100 / 5 km en
-    // dessous » vaut pour C/D/E comme pour F/G au-dessus de 3000 ft/1000 ft.
     const above = altFt != null && altFt >= VMC_MINIMA.HIGH_VISI_ALT_FT;
     const ctrlVisiM = above ? VMC_MINIMA.CTRL_VISI_M_HIGH : VMC_MINIMA.CTRL_VISI_M;
     if (controlled) {
@@ -549,7 +469,6 @@ export function evaluateVmc({ controlled, visiM = null, ceilingFt = null, isNigh
         if (visiOkCtrl && ceilOkCtrl) {
             return { vmc: 'MARGINAL', level: 'caution', key: 'ctrl_clearance' };
         }
-        // Le VFR spécial est un concept de CTR : pas au FL100+.
         if (!above && visiOkSp && ceilOkSp) {
             return isNight
                 ? { vmc: 'IMC', level: 'danger', key: 'sp_night' }
@@ -557,17 +476,10 @@ export function evaluateVmc({ controlled, visiM = null, ceilingFt = null, isNigh
         }
         return { vmc: 'IMC', level: 'danger', key: 'ctrl_below' };
     }
-    // Non contrôlé : la réduction de visi à 1500 m (Vi ≤ 140 kt) est jour
-    // seulement — de nuit, on retombe sur la visi de table 5 km ; et dès le
-    // FL100 la visi de table est 8 km (Tableau 3-1), jour comme nuit.
     const minVisiM = above ? VMC_MINIMA.CTRL_VISI_M_HIGH : (isNight ? VMC_MINIMA.CTRL_VISI_M : VMC_MINIMA.UNCTRL_VISI_M);
     const visiOk = visiM == null || visiM >= minVisiM;
     const ceilOk = ceilingFt == null || ceilingFt > VMC_MINIMA.UNCTRL_CEIL_FT;
     if (visiOk && ceilOk) return { vmc: 'VMC', level: 'ok', key: 'unctrl_ok' };
-    // Fiche n°8 (audit 27/09) : la classe G n'exige PAS de plafond
-    // numérique (« hors nuages, en vue de la surface ») — plafond 0–500 ft
-    // avec visi tenue = situation LÉGALE mais très basse. La garde 500 ft
-    // relève de SERA.3105 (hauteur minimale de vol) : prudence, pas IMC.
     if (visiOk && ceilingFt != null && ceilingFt <= VMC_MINIMA.UNCTRL_CEIL_FT) {
         return { vmc: 'MARGINAL', level: 'caution', key: 'unctrl_lowceil' };
     }
@@ -575,19 +487,6 @@ export function evaluateVmc({ controlled, visiM = null, ceilingFt = null, isNigh
 }
 
 const CAT_CLASS = { VMC: 'cat-vmc', MARGINAL: 'cat-marginal', IMC: 'cat-imc' };
-
-/**
- * Catégorie de vol affichée — POINT D'ENTRÉE UNIQUE (VFR/MVFR/IFR/LIFR
- * retirés : vocabulaire européen VMC/MARGINAL/IMC).
- * @param {number|null} visiM visibilité en mètres (null = inconnue).
- * @param {number} ceilHundFt plafond en CENTAINES de ft (999 = illimité).
- * @param {{controlled?:boolean, isNight?:boolean, altFt?:number}|null} [ctx] classe de
- *   l'espace du terrain affiché (state._airspaceCtx par défaut) + altitude
- *   de vol éventuelle (≥ FL100 → visi de table 8 km). SANS
- *   contexte : pire-cas des deux interprétations (contrôlé/non contrôlé)
- *   — jamais de verdict optimiste en attendant la classe réelle.
- * @returns {{cat:'VMC'|'MARGINAL'|'IMC', class:string, verdict:object}}
- */
 export function getFlightCategory(visiM, ceilHundFt, ctx = state._airspaceCtx ?? null) {
     const ceilingFt = ceilHundFt == null ? null : (ceilHundFt >= 999 ? 99999 : ceilHundFt * 100);
     const altFt = ctx?.altFt ?? null;
@@ -639,8 +538,6 @@ export function traduireCode(codeBrut) {
         let prefixe = '', reste = token;
         if (reste.startsWith('-')) { prefixe = tr.prefixLight; reste = reste.substring(1); }
         else if (reste.startsWith('+')) { prefixe = tr.prefixHeavy; reste = reste.substring(1); }
-        // m3 (audit 23/10) : « VC » (vicinité, ex. VCSH) rendu en clair —
-        // l'ancien passage laissait un « VC » cru devant le code traduit.
         else if (reste.startsWith('VC') && reste.length > 2) { prefixe = tr.prefixVicinity || 'Nearby: '; reste = reste.substring(2); }
         const parts = [];
         for (let i = 0; i < reste.length; i += 2) {
@@ -650,11 +547,6 @@ export function traduireCode(codeBrut) {
         return prefixe + parts.join(' ');
     }).filter(Boolean).join(' ');
 }
-
-// Pur (testé sous Node, sans DOM) et complet pour un usage EN ATTRIBUT :
-// les guillemets sont échappés aussi — un nom contenant « a"onmouseover=… »
-// ne peut plus sortir de l'attribut data-*/value (audit sécurité 26/09 ;
-// l'ancienne version textContent→innerHTML laissait passer " et ').
 export function escapeHtml(text) {
     return String(text ?? '')
         .replace(/&/g, '&amp;')
@@ -699,57 +591,17 @@ export function surfaceLabel(code, lang) {
     if (!info) return code || '—';
     return l === 'fr' ? info.fr : info.en;
 }
-
-/**
- * Arbitrage SIA ↔ openAip pour le revêtement d'une piste (retour pilote
- * 16/10 : « LFRV 08/26 est plutôt en herbe »). Le « non revêtue » du SIA
- * (→ GRV) est ambigu — herbe, terre, gravier ou sable ; openAIP porte la
- * finesse PAR PISTE : il AFFINE dans la famille douce (GRS/GRE/GVL…),
- * mais ne peut jamais contredire la classe officielle — un SIA
- * « revêtue » reste ASP quel que soit openAIP, et un openAIP « asphalte »
- * ne durcit pas un « non revêtue » SIA. Règle pilote : SIA d'abord,
- * openAIP ne fait que compléter.
- * @param {string|null} siaCode Code du SIA ('GRS'/'GRV'/'ASP') ou null.
- * @param {string|null} oaciCode Code openAIP de la même piste ou null.
- * @returns {string|null} Code final.
- */
 export function refineSiaSurfaceCode(siaCode, oaciCode) {
     if (siaCode === 'GRV' && oaciCode && SOFT_SURFACES.has(oaciCode)) return oaciCode;
     return siaCode || oaciCode || null;
 }
-
-/**
- * Fetch via le relai Google Apps Script, avec retries et gestion des
- * pannes Google (404 echo intermittents, gels 25 s, 502/503 AviationWeather).
- * @param {string} url    cible finale (hébergée sur aviationweather.gov)
- * @param {string} type   'text' | 'json'
- * @param {number} ttlSec optionnel : durée du cache. Sert DEUX couches : le
- *                        relai (cache serveur, 180 s par défaut) ET un micro-
- *                        cache navigateur — pour les données quasi statiques
- *                        (stationinfo → 3600), on évite même le trajet
- *                        /exec → echo, seule source des 404 intermittents.
- */
-// Micro-cache navigateur : url → { ts, data }. En mémoire (pas de localStorage :
-// périme au rechargement, ce qui suffit pour des données quasi statiques).
 const _relaisCache = new Map();
-
-// File de sérialisation : le relai Apps Script ne supporte PAS la concurrence.
-// À partir de 2 requêtes /exec simultanées, Google perd des clés echo (404) ou
-// gèle la redirection pendant 30-40 s — mesuré au curl 2026-08-19 : 8 requêtes
-// concurrentes → 4 échecs ; en séquentiel, 10/10 en ~1 s. Or traiterSucces
-// (app.js) déclenche une rafale (tendance pression, SIGMET, ATIS, watchdog…).
-// Toutes les requêtes relai passent donc UNE PAR UNE ; les appels simultanés
-// d'une même URL partagent la même promesse (dédup).
 let _relaisQueue = Promise.resolve();
-const _relaisInFlight = new Map();   // url → promesse partagée
+const _relaisInFlight = new Map();
 
 export async function fetchAvecRelais(url, type = 'text', ttlSec = null) {
-
-    // Nominatim : en direct, hors relais. Comparaison sur le NOM D'HÔTE —
-    // un includes() se laisse abuser par un chemin qui CONTIENT le domaine
-    // sans y être (alerte CodeQL du 05/10).
     let nominatimDirect = false;
-    try { nominatimDirect = new URL(url, typeof location !== 'undefined' ? location.href : undefined).hostname === 'nominatim.openstreetmap.org'; } catch { /* URL non analysable → via le relais */ }
+    try { nominatimDirect = new URL(url, typeof location !== 'undefined' ? location.href : undefined).hostname === 'nominatim.openstreetmap.org'; } catch {  }
     if (nominatimDirect) {
         try {
             const res = await fetch(url);
@@ -764,18 +616,8 @@ export async function fetchAvecRelais(url, type = 'text', ttlSec = null) {
         const hit = _relaisCache.get(url);
         if (hit && Date.now() - hit.ts < ttlSec * 1000) return hit.data;
     }
-
-    // Même URL déjà en cours → on partage son résultat au lieu d'empiler
-    // une requête identique dans la file (ex. un même METAR demandé 2× de suite).
     const pending = _relaisInFlight.get(url);
     if (pending) return pending;
-
-    // Routes NATIVES du relais (/sigmet, /temsi…) : HORS file. La file ne
-    // sérialise que pour le relai Apps Script (/exec, perte de clés echo en
-    // concurrence) ; les routes natives sont de simples fetch Cloudflare,
-    // concurrentiels par nature. Les y laisser avait un coût mesuré le 22/10 :
-    // un /sigmet condamné (AEROWEB couché, tentatives mortes en série)
-    // bloquait ~50 s TOUS les METAR/TAF alignés derrière lui.
     let routeNatif = false;
     try {
         routeNatif = !!config.PROXY_URL
@@ -786,8 +628,6 @@ export async function fetchAvecRelais(url, type = 'text', ttlSec = null) {
         ? _viaRelais(url, type, ttlSec)
         : _relaisQueue.then(() => _viaRelais(url, type, ttlSec));
     _relaisInFlight.set(url, task);
-    // La file continue même si la requête échoue (l'erreur reste portée par
-    // `task`, le catch ici ne fait qu'empêcher un rejet de bloquer la chaîne).
     if (!routeNatif) _relaisQueue = task.catch(() => {});
     try {
         return await task;
@@ -795,16 +635,7 @@ export async function fetchAvecRelais(url, type = 'text', ttlSec = null) {
         _relaisInFlight.delete(url);
     }
 }
-
-// Corps réel de l'appel relai : proxy, tentatives, gestion d'erreurs. Invoqué
-// via la file de fetchAvecRelais pour les URLs proxy, en direct pour les
-// routes natives (qui n'ont pas la contrainte de concurrence Apps Script).
 async function _viaRelais(url, type, ttlSec) {
-
-    // Route NATIVE du relais (/sigmet, /temsi…) : JAMAIS emballée dans le
-    // proxy ?url= — le worker refuse son propre hôte sur sa liste blanche
-    // (403, retours pilote 20/09 : les SIGMET France basculaient en silence
-    // sur le repli NOAA). Appel direct, avec le cache/file/retries du couloir.
     let _memeOrigine = false;
     try {
         _memeOrigine = !!config.PROXY_URL
@@ -812,10 +643,6 @@ async function _viaRelais(url, type, ttlSec) {
     } catch { _memeOrigine = false; }
     if (_memeOrigine) {
         let lastErr = null;
-        // 2 essais seulement, timeout 8 s : le Worker coupe AEROWEB à 6 s
-        // (abort côté worker, incident 22/10) — ces 8 s lui laissent la
-        // marge ; un AEROWEB couché coûte ~17 s NON bloquantes (hors file)
-        // au lieu de ~50 s qui figeaient toute la météo derrière.
         for (let attempt = 0; attempt < 2; attempt++) {
             try {
                 const res = await fetch(url, { cache: 'no-store', signal: AbortSignal.timeout(8000) });
@@ -823,7 +650,6 @@ async function _viaRelais(url, type, ttlSec) {
                     const raw = await res.text();
                     return type === 'json' ? (raw.trim() === '' ? [] : JSON.parse(raw)) : raw;
                 }
-                // 5xx transitoires : retente ; 4xx : inutile.
                 if (res.status >= 400 && res.status < 500) break;
                 lastErr = new Error('HTTP ' + res.status);
             } catch (e) { lastErr = e; }
@@ -831,20 +657,13 @@ async function _viaRelais(url, type, ttlSec) {
         }
         throw lastErr || new Error('relais injoignable');
     }
-
-    // Sans relais configuré (miroir public GitHub Pages) : appel DIRECT
-    // — aviationweather.gov expose son API en CORS ouvert, seule la
-    // mise en cache Google est perdue.
     if (!config.PROXY_URL) {
-        // Mode SANS relais privé (miroir public) : direct d'abord, puis
-        // corsproxy.io (clé perso, plafond gratuit) quand aviationweather
-        // bloque CORS — leurs backends n'envoient pas toujours ACAO.
         const looksHtml = (t) => t.trim().startsWith('<') && !t.toLowerCase().includes('<?xml');
         let raw = null;
         try {
             const res = await fetch(url, { cache: 'no-store' });
             if (res.ok) raw = await res.text();
-        } catch { /* CORS coupé ou réseau : tentative proxy ci-dessous */ }
+        } catch {  }
         if (raw == null || looksHtml(raw)) {
             if (!config.CORS_PROXY_KEY) {
                 if (raw == null) {
@@ -874,41 +693,24 @@ async function _viaRelais(url, type, ttlSec) {
 
     let proxyUrl = `${config.PROXY_URL}?url=${encodeURIComponent(url)}`;
     if (ttlSec) proxyUrl += `&ttl=${ttlSec}`;
-
-    // Familles d'échec, distinguées par des marqueurs internes :
-    //   '__HTML_INATTENDU__'         → page HTML d'AviationWeather (502/503 sous charge) : transitoire, on retente.
-    //   '__PROXY_INDISPONIBLE__|xxx' → déploiement Apps Script mort/inaccessible (404/401/403) : inutile de retenter.
-    //   TypeError                    → fetch bloqué (hors-ligne, ou réponse du proxy sans en-têtes CORS) : sondage pour trancher.
     async function _oneAttempt(timeoutMs) {
         const controller = new AbortController();
-        // 1re tentative : 25 s de patience (les réponses légitimes du relai
-        // montent à 17-25 s quand Google traverse une phase de surcharge).
-        // Retries : 15 s — la requête est sérialisée dans une file, un délai
-        // long bloquerait toutes les autres derrière.
         const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
         try {
             const res = await fetch(proxyUrl, { signal: controller.signal, cache: 'no-store' });
-            // 404/401/403 = le déploiement n'existe plus ou accès refusé : ce n'est PAS
-            // une surcharge d'AviationWeather, réessayer ne sert à rien.
             if (res.status === 404 || res.status === 401 || res.status === 403) {
                 throw new Error(`__PROXY_INDISPONIBLE__|HTTP ${res.status}`);
             }
             const rawData = await res.text();
             if (rawData.startsWith('PROXY_ERROR:')) throw new Error(`Le relais n'a pas pu joindre la cible : ${rawData}`);
-            // Détecte une page HTML (AviationWeather renvoie parfois une 502/503 sous charge).
             if (rawData.trim().startsWith('<') && !rawData.toLowerCase().includes('<?xml')) {
-                throw new Error('__HTML_INATTENDU__');  // marqueur interne pour retry
+                throw new Error('__HTML_INATTENDU__');
             }
             return rawData;
         } finally {
             clearTimeout(timeoutId);
         }
     }
-
-    // Sondage no-cors du proxy : « true » = le serveur a répondu au niveau réseau
-    // (réponse opaque, statut masqué). Distingue « plus de réseau » (rejet du sondage)
-    // de « le proxy répond mais sa réponse est inutilisable » — typiquement un 404 ou
-    // un 504 servi sans en-têtes CORS, ce qui fait échouer le fetch en TypeError.
     async function _sondeProxy() {
         const controller = new AbortController();
         const timeoutId = setTimeout(() => controller.abort(), 4000);
@@ -923,16 +725,6 @@ async function _viaRelais(url, type, ttlSec) {
     try {
         let rawData = null;
         let lastErr = null;
-        // Jusqu'à 3 tentatives avec backoff progressif (1.5s puis 3.5s) :
-        //  - page HTML AviationWeather (502/503) : transitoire, on retente ;
-        //  - 404 echo Google : intermittent (clé user_content_key propre à chaque
-        //    requête, routage edge) — une nouvelle tentative repart d'un /exec
-        //    frais avec une nouvelle clé et réussit souvent ;
-        //  - timeout 25s (gel du /exec, sans même un 302) : transitoire aussi —
-        //    une seconde tentative est accordée, puis on abandonne ;
-        //  - TypeError avec proxy atteignable : 504 sans CORS (transitoire) ou
-        //    déploiement mort — on retente puis on tranche ;
-        //  - 401/403 (accès refusé au déploiement) ou plus de réseau : arrêt net.
         for (let attempt = 0; attempt < 3; attempt++) {
             try {
                 rawData = await _oneAttempt(attempt === 0 ? 25000 : 15000);
@@ -940,20 +732,17 @@ async function _viaRelais(url, type, ttlSec) {
                 break;
             } catch (e) {
                 if (e.name === 'AbortError') {
-                    if (attempt > 0) throw e;  // timeout : un seul retry, puis échec net
+                    if (attempt > 0) throw e;
                     lastErr = e;
                 } else if (e.message?.startsWith('__PROXY_INDISPONIBLE__')) {
-                    if (!e.message.includes('|HTTP 404')) throw e;  // 401/403 : fatal
-                    lastErr = e;                                     // 404 : on retente
+                    if (!e.message.includes('|HTTP 404')) throw e;
+                    lastErr = e;
                 } else if (e instanceof TypeError) {
                     if (!await _sondeProxy()) throw new Error(I18N[state.lang].errNetwork);
                     lastErr = e;
                 } else if (e.message === '__HTML_INATTENDU__') {
                     lastErr = e;
                 } else if (e.message?.includes('PROXY_ERROR:')) {
-                    // La cible du Worker a timeouté (504/502 — AviationWeather
-                    // sous charge) ou a renvoyé une 5xx : TRANSITOIRE, on
-                    // retente. Un 4xx net reste un échec sans retente.
                     const code = parseInt((e.message.match(/HTTP (\d{3})/) || [])[1], 10);
                     if (code && code < 500) throw e;
                     lastErr = e;
@@ -964,14 +753,9 @@ async function _viaRelais(url, type, ttlSec) {
             }
         }
         if (lastErr) throw lastErr;
-
-        // Corps vide (204 No Content, ex. zone sans PIREP) → [] pour du JSON
-        // (JSON.parse('') sinon lève une SyntaxError).
         const data = type === 'json'
             ? (rawData.trim() === '' ? [] : JSON.parse(rawData))
             : rawData;
-        // Succès : alimente le micro-cache navigateur (données quasi statiques
-        // uniquement — ttlSec fourni) pour les appels suivants.
         if (ttlSec) _relaisCache.set(url, { ts: Date.now(), data });
         return data;
     } catch (e) {
@@ -983,8 +767,6 @@ async function _viaRelais(url, type, ttlSec) {
                 : `Google Apps Script relay unreachable (${detail}) — transient Google issue (retry) or deployment to check (js/config.local.js).`);
         }
         if (e instanceof TypeError) {
-            // Après les retries, le proxy répond (sondage OK) mais ses réponses restent
-            // inutilisables : déploiement probablement mort, pas un souci AviationWeather.
             throw new Error(isFr
                 ? "Relai Google Apps Script inaccessible (réponse bloquée) — vérifiez le déploiement (js/config.local.js)."
                 : "Google Apps Script relay unreachable (blocked response) — check the deployment (js/config.local.js).");
@@ -999,14 +781,9 @@ const _omCache = new Map();
 const _omPending = new Map();
 const _OM_DELAY = 1500;
 const _OM_RETRY_BASE = 3000;
-const _OM_FRESH_MS = 5 * 60 * 1000;        // cache mémoire : 5 min (fraîcheur)
-const _OM_STALE_MS = 30 * 60 * 1000;       // rétention persistante : 30 min (choix pilote 20/09)
-const _OM_IDB = 'openmeteo:v1';            // cache IndexedDB (par IP, survit au rechargement)
-
-/** Cache persistant des réponses Open-Meteo (20/09, consigne pilote « option 1 ») :
- *  réduit fortement le nombre d'appels (le quota est par IP et par jour) et
- *  fournit un DERNIER RELEVÉ CONNU en cas d'échec réseau/429. Écriture
- *  best-effort, jamais bloquante. */
+const _OM_FRESH_MS = 5 * 60 * 1000;
+const _OM_STALE_MS = 30 * 60 * 1000;
+const _OM_IDB = 'openmeteo:v1';
 async function _omIdbGet(url) {
     try {
         const db = await new Promise((res, rej) => {
@@ -1033,10 +810,6 @@ async function _omIdbPut(url, data) {
         const tx = db.transaction('cache', 'readwrite');
         const store = tx.objectStore('cache');
         store.put({ url, data, ts: Date.now() });
-        // m19 (audit 23/10) : ÉVICTION — chaque URL distincte (par lat/lon)
-        // s'accumulait indéfiniment dans openmeteo:v1 (le seuil de fraîcheur
-        // ne servait qu'à court-circuiter la lecture). On garde les 300 plus
-        // récentes ; best-effort, jamais bloquant.
         store.getAllKeys().onsuccess = (e) => {
             try {
                 const keys = e.target.result || [];
@@ -1047,9 +820,9 @@ async function _omIdbPut(url, data) {
                     const st2 = tx2.objectStore('cache');
                     for (let i = 300; i < rows.length; i++) st2.delete(rows[i].url);
                 };
-            } catch { /* éviction best-effort */ }
+            } catch {  }
         };
-    } catch { /* quota ou navigateur sans IDB : mémoire seule */ }
+    } catch {  }
 }
 
 export async function fetchOpenMeteo(url) {
@@ -1058,9 +831,6 @@ export async function fetchOpenMeteo(url) {
     if (cached && Date.now() - cached.ts < _OM_FRESH_MS) return cached.data;
 
     if (_omPending.has(url)) return _omPending.get(url);
-
-    // Cache persistant : une réponse de moins de 30 min évite LA requête
-    // (l'appel réseau ne part que si rien n'est connu côté IP).
     const persisted = await _omIdbGet(url);
     if (persisted && Date.now() - persisted.ts < _OM_STALE_MS) {
         _omCache.set(url, { data: persisted.data, ts: persisted.ts });
@@ -1111,9 +881,6 @@ async function _omFetchQueued(url) {
                 return null;
             }
         }
-        // 429 persistant après 3 essais : DERNIER RELEVÉ CONNU (même > 1 h)
-        // plutôt que rien — les consommateurs affichent des données cohérentes
-        // et le rafraîchissement suivra à la prochaine fenêtre de quota.
         console.warn('Open-Meteo: 3 retries épuisés pour', url.slice(0, 60), '— dernier relevé connu si disponible');
         const stale = await _omIdbGet(url);
         if (stale?.data) {
@@ -1127,13 +894,6 @@ async function _omFetchQueued(url) {
         _omRunning = false;
     }
 }
-
-// ================================================================
-// GÉOLOCALISATION — station la plus proche d'un point
-// (démarrage de l'app quand la permission géolocalisation est déjà
-// accordée — voir initGeoDepart dans ui-module.js). Pur et testable
-// sous Node : la liste est fournie par l'appelant.
-// ================================================================
 const RAYON_TERRE_KM = 6371;
 
 export function getNearestAirport(lat, lon, liste, minRunwayM = 0) {
@@ -1141,12 +901,8 @@ export function getNearestAirport(lat, lon, liste, minRunwayM = 0) {
     const rad = Math.PI / 180;
     let best = null, bestKm = Infinity;
     for (const a of liste) {
-        // Seuls les terrains à code OACI exploitable (le champ de recherche
-        // n'accepte que ça) et aux coordonnées complètes sont candidats.
         if (!a?.icao || !/^[A-Z][A-Z0-9]{3}$/.test(a.icao)) continue;
         if (!Number.isFinite(a.lat) || !Number.isFinite(a.lon)) continue;
-        // Restriction optionnelle : piste référencée ≥ minRunwayM (les strips
-        // openAIP sans SIA n'ont souvent ni METAR ni fiche terrain complète).
         if (minRunwayM > 0 && (a.longestRunway || 0) < minRunwayM) continue;
         const dLat = (a.lat - lat) * rad, dLon = (a.lon - lon) * rad;
         const s = Math.sin(dLat / 2) ** 2

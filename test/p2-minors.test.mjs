@@ -1,9 +1,3 @@
-/* ================================================================
- * TESTS UNITAIRES — P2 du 4ᵉ audit (23/10) : les mineurs m1-m16 à
- * composante calcul/décodage. (m8 SunCalc, m18 UTC PDF, m20-m22 UI
- * restent couverts par le code/l'inspection — rien de testable ici.)
- * ================================================================ */
-
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 
@@ -20,8 +14,6 @@ let core, engine, fp, wb, acdb, fleet, io;
 globalThis.setTimeout = () => 0;
 globalThis.setInterval = () => 0;
 try {
-    // Ordre : regional-map D'ABORD (cycle latent registerFreeWpResolver,
-    // cf. qr-local.test.mjs).
     await import('../js/regional-map.js');
     core = await import('../js/core.js');
     engine = await import('../js/engine.js');
@@ -40,7 +32,6 @@ describe('m1 — parseVisiToMeters : illisible → null, plus de repli 10 km', (
         assert.equal(core.parseVisiToMeters('////'), null);
         assert.equal(core.parseVisiToMeters('1 200 m'), null);
         assert.equal(core.parseVisiToMeters('> 10 km'), 10000);
-        // Régressions : valeurs normales inchangées.
         assert.equal(core.parseVisiToMeters('9999'), 10000);
         assert.equal(core.parseVisiToMeters('8000ND'), 8000);
         assert.equal(core.parseVisiToMeters('1 1/2SM'), 2414);
@@ -52,7 +43,6 @@ describe('m2+m3+m4 — décodage METAR (Td>T, codes 4678, RMK borné)', () => {
     test('m2 : Td > T → rosée masquée (N7 généralisé à l\'affichage)', () => {
         const p = engine.analyserMETAR('LFXX 231200Z 00000KT 9999 07/12 Q1015');
         assert.equal(p.base.temp[0].val, '7°C / —');
-        // Cas sain inchangé.
         const ok = engine.analyserMETAR('LFXX 231200Z 00000KT 9999 12/07 Q1015');
         assert.equal(ok.base.temp[0].val, '12°C / 7°C');
     });
@@ -105,7 +95,6 @@ describe('m11+m12 — enveloppe W&B (coin max, sommet dupliqué WT9)', () => {
     test('m11 : coin masse max + limite arrière exactes = DEDANS (tolérance combinée)', () => {
         assert.equal(wb.pointInEnvelopeTolerant(wt9, 600, 2824), true);
         assert.equal(wb.pointInEnvelopeTolerant(wt9, 405, 2704), true);
-        // Un point vraiment dehors reste dehors.
         assert.equal(wb.pointInEnvelopeTolerant(wt9, 600, 2900), false);
     });
     test('m12 : l\'enveloppe WT9 de la base n\'a plus d\'auto-croisement', () => {

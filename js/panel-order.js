@@ -1,73 +1,23 @@
-/* ================================================================
- * PANEL ORDER — Cadres du briefing réordonnables à la main
- * ================================================================
- *
- * OBJECTIF (retour pilote 03/10)
- * --------
- * Les cadres « de données » du briefing — Performances piste,
- * Centrage, Info terrain, Fréquences, Alternates, Calcul de
- * navigation, Sup AIP, NOTAM et Carte régionale — doivent pouvoir
- * être déplacés librement et rangés dans l'ordre que souhaite le
- * pilote, ordre mémorisé d'une session à l'autre.
- *
- * INTERACTION
- * -----------
- * Poignée ⠿ à gauche du titre de chaque cadre concerné.
- *   Souris : glisser directement (au-delà de 6 px).
- *   Tactile : appui long (450 ms, comme les repères libres de la
- *             carte) puis glissé — la page ne défile pas pendant
- *             le geste, une vibration confirme la préhension.
- * Un clic simple (sans glisser) continue de replier/déplier le
- * cadre ; Échap annule un déplacement en cours.
- *
- * PÉRIMÈTRE
- * ---------
- * L'ordre ne permute que les EMPPLACEMENTS de ces cadres : les
- * autres panneaux de la colonne (fenêtre de vol, dossier de vol,
- * légendes) restent ancrés à leur place.
- *
- * IMPLÉMENTATION
- * --------------
- * Le cadre déplacé passe en position:fixed (il suit le pointeur,
- * insensible au défilement) pendant qu'un placeholder de même
- * hauteur maintient son créneau dans .center-column. Au relâché,
- * le cadre est réinséré à l'emplacement du placeholder et l'ordre
- * complet est persisté en localStorage (`panel-order-v1`).
- * Un MutationObserver sur la colonne redécore les cadres montés
- * tardivement (Sup AIP et NOTAM s'insèrent dynamiquement après
- * chargement) et réapplique l'ordre sauvegardé : les positions
- * d'insertion par défaut de sup-sia.js / notam.js ne le cassent
- * jamais.
- * ================================================================ */
-
 import { state } from './core.js';
 
 const ORDER_KEY = 'panel-order-v1';
-const HOLD_MS = 450;          // appui long tactile (cf. repères libres)
-const MOUSE_START_PX = 6;     // seuil souris : au-delà, ce n'est plus un clic
-const TOUCH_CANCEL_PX = 12;   // le doigt glisse avant l'appui long → scroll
-const AUTOSCROLL_MARGIN = 48; // marge haute/basse déclenchant le défilement
+const HOLD_MS = 450;
+const MOUSE_START_PX = 6;
+const TOUCH_CANCEL_PX = 12;
+const AUTOSCROLL_MARGIN = 48;
 const AUTOSCROLL_STEP = 10;
-
-// Les cadres réordonnables (id DOM) — centrage inclus (retour pilote
-// 03/10 : « centrage n'a pas sa poignée ») ; alternates et Calcul de
-// navigation ajoutés sur demande (visibles en mode Navigation, l'ordre
-// y est mémorisé pareil).
 const MOVABLE = [
-    'takeoff-widget',        // Performances piste
-    'wb-widget',             // Centrage & masse
-    'airfield-widget',       // Info terrain
-    'frequencies-widget',    // Fréquences
-    'alternates-container',  // Alternates viables (mode Navigation)
-    'flight-planner-panel',  // Calcul de navigation (mode Navigation)
-    'sup-panel',             // Sup AIP (SIA) — monté dynamiquement
-    'notam-panel',           // NOTAM (SOFIA) — monté dynamiquement
-    'regional-map-panel',    // Carte régionale
+    'takeoff-widget',
+    'wb-widget',
+    'airfield-widget',
+    'frequencies-widget',
+    'alternates-container',
+    'flight-planner-panel',
+    'sup-panel',
+    'notam-panel',
+    'regional-map-panel',
 ];
 const MOVABLE_SET = new Set(MOVABLE);
-
-// Poignée inline (aucune dépendance au chargeur d'icônes : elle doit
-// être visible dès la décoration, y compris avant lucide).
 const GRIP_SVG =
     '<svg xmlns="http://www.w3.org/2000/svg" width="10" height="16" viewBox="0 0 10 16" fill="currentColor" aria-hidden="true">' +
     '<circle cx="2.5" cy="2" r="1.5"></circle><circle cx="7.5" cy="2" r="1.5"></circle>' +
@@ -75,8 +25,8 @@ const GRIP_SVG =
     '<circle cx="2.5" cy="14" r="1.5"></circle><circle cx="7.5" cy="14" r="1.5"></circle></svg>';
 
 const _drag = {
-    pending: null,   // préhension envisagée { panel, header, container, x0, y0, pointerId, pointerType, holdTimer }
-    active: null,    // déplacement en cours { panel, header, container, placeholder, pointerId, startClientY, originalNext, lastY }
+    pending: null,
+    active: null,
 };
 
 const _isFr = () => state.lang === 'fr';
@@ -90,8 +40,6 @@ function _announce(msg) {
 }
 
 function _headerOf(panel) {
-    // L'Alternates n'utilise pas makeCollapsible : son en-tête maison
-    // porte .alternates-header (cf. index.html).
     return panel.querySelector(':scope > .collapsible-header, :scope > .regional-map-header, :scope > .alternates-header');
 }
 
@@ -99,11 +47,6 @@ function _panelTitle(panel) {
     const h = _headerOf(panel);
     return (h?.querySelector('.collapsible-title, #lbl-regional-map, #lbl-alternates')?.textContent || panel.id || '').trim();
 }
-
-/** Pose la poignée + l'infobulle sur le titre d'un cadre (idempotent).
- * Exportée pour makeCollapsible : le titre d'un cadre peut être
- * RECONSTRUIT longtemps après l'init (rendu des données), la poignée
- * doit suivre sans attendre le prochain passage de l'observateur. */
 export function decorateOrderable(panel) {
     if (!panel || !MOVABLE_SET.has(panel.id)) return;
     const header = _headerOf(panel);
@@ -121,41 +64,20 @@ export function decorateOrderable(panel) {
     header.insertBefore(grip, header.firstChild);
 }
 
-/* ------------------------------------------------------------------
- * Persistance de l'ordre + réapplication.
- * ------------------------------------------------------------------ */
-
 function _readSavedOrder() {
     try {
         const order = JSON.parse(localStorage.getItem(ORDER_KEY) || 'null');
         return Array.isArray(order) ? order.filter(id => MOVABLE_SET.has(id)) : null;
-    } catch { /* quota / JSON corrompu */ }
+    } catch {  }
     return null;
 }
-
-/** Enregistre l'ordre courant des cadres déplaçables dans la colonne. */
 function _persistOrder(container) {
     const ids = [...container.children]
         .filter(el => MOVABLE_SET.has(el.id))
         .map(el => el.id);
     if (ids.length < 2) return;
-    try { localStorage.setItem(ORDER_KEY, JSON.stringify(ids)); } catch { /* quota */ }
+    try { localStorage.setItem(ORDER_KEY, JSON.stringify(ids)); } catch {  }
 }
-
-/**
- * Replace les cadres déplaçables selon l'ordre sauvegardé, en ne
- * permutant que leurs emplacements (les autres panneaux ne bougent
- * pas). Les cadres CONNUS de la sauvegarde suivent son ordre ; un
- * cadre jamais sauvegardé (nouvellement déplaçable — ex. Alternates
- * et Calcul de navigation ajoutés après coup) RESTE à son emplacement
- * courant : les connus se répartissent autour de lui dans leur ordre
- * relatif. Le premier glissé enregistre la liste complète.
- *
- * Les ancrages d'insertion sont les voisins NON déplaçables (ils ne
- * bougent jamais) : s'ancrer sur un occupant déplaçable défait la
- * permutation en cours de boucle — l'ordre sauvegardé n'était alors
- * pas réappliqué après rechargement (vu en QA 03/10).
- */
 function _applySavedOrder(container) {
     const saved = _readSavedOrder();
     if (!saved || saved.length < 2) return;
@@ -169,13 +91,7 @@ function _applySavedOrder(container) {
     const known = saved.filter(id => byId.has(id));
     let k = 0;
     const queue = movableEls.map(el => (known.includes(el.id) ? known[k++] : el.id));
-    // Déjà conforme : ne rien toucher (sinon l'observateur de la colonne
-    // rebouclerait sur des déplacements/insertions permanents).
     if (movableEls.every((el, i) => el.id === queue[i])) return;
-    // Ancre STABLE de chaque emplacement : premier voisin non
-    // déplaçable après lui (null = bout de colonne). Des emplacements
-    // consécutifs peuvent partager la même ancre : l'insertion en
-    // ordre croissant devant cette ancre conserve l'ordre voulu.
     const anchors = movableEls.map((el) => {
         for (let sib = el.nextElementSibling; sib; sib = sib.nextElementSibling) {
             if (!MOVABLE_SET.has(sib.id)) return sib;
@@ -190,11 +106,6 @@ function _applySavedOrder(container) {
         else container.appendChild(el);
     });
 }
-
-/* ------------------------------------------------------------------
- * Glisser-déposer (délégation document : couvre les cadres montés
- * tardivement sans re-brancher quoi que ce soit).
- * ------------------------------------------------------------------ */
 
 function _startDrag() {
     const p = _drag.pending;
@@ -223,18 +134,12 @@ function _startDrag() {
         lastY: p.y0,
         moved: false,
     };
-    try { navigator.vibrate?.(30); } catch { /* absence d'API : silencieux */ }
+    try { navigator.vibrate?.(30); } catch {  }
     _announce(_isFr()
         ? `Déplacement de « ${_panelTitle(panel)} » — relâchez pour poser`
         : `Moving “${_panelTitle(panel)}” — release to drop`);
     _startAutoScroll();
 }
-
-/**
- * Déplace le placeholder dans l'emplacement visé : avant le premier
- * cadre visible dont le milieu passe sous le pointeur, après le
- * dernier sinon. Les cadres masqués (display:none) sont ignorés.
- */
 function _movePlaceholder(d, pointerY) {
     const others = [...d.container.children].filter(el =>
         MOVABLE_SET.has(el.id) && el !== d.panel && el !== d.placeholder
@@ -261,7 +166,6 @@ function _finishDrag(cancelled) {
     _stopAutoScroll();
     const { panel, container, placeholder } = d;
     if (cancelled) {
-        // Annulation (Échap) : le cadre reprend sa place d'origine.
         container.insertBefore(panel, d.originalNext);
     } else {
         container.insertBefore(panel, placeholder);
@@ -272,21 +176,11 @@ function _finishDrag(cancelled) {
     panel.classList.remove('panel-order-dragging');
     for (const prop of ['left', 'top', 'width', 'transform']) panel.style.removeProperty(prop);
     document.body.classList.remove('panel-order-moving');
-    // Avale le clic synthétisé après le glissé (la capture tactile le
-    // retargete sur le titre : sans cela le cadre se replierait). Désarmé
-    // après 500 ms : si aucun clic ne suit le geste, le prochain clic
-    // légitime du pilote ne doit pas être mangé.
     document.addEventListener('click', _swallowClick, { capture: true, once: true });
     setTimeout(() => document.removeEventListener('click', _swallowClick, { capture: true }), 500);
 }
 
 const _swallowClick = (ev) => { ev.stopPropagation(); ev.preventDefault(); };
-
-/* Défilement automatique quand le pointeur APPROCHE DES BORDS —
- * seulement après un vrai déplacement du pointeur : saisir un cadre
- * déjà haut dans la fenêtre ne doit pas faire défiler la page.
- * (QA 03/10 : marge 90 px + boucle partie d'une position initiale
- * haute → le cadre grimpait en tête de pile sans toucher le bord.) */
 let _scrollRaf = 0;
 function _startAutoScroll() {
     const step = () => {
@@ -296,7 +190,6 @@ function _startAutoScroll() {
             const y = d.lastY;
             if (y < AUTOSCROLL_MARGIN) window.scrollBy(0, -AUTOSCROLL_STEP);
             else if (y > window.innerHeight - AUTOSCROLL_MARGIN) window.scrollBy(0, AUTOSCROLL_STEP);
-            // La page défile sans pointermove : recalcule le créneau visé.
             _movePlaceholder(d, y);
         }
         _scrollRaf = requestAnimationFrame(step);
@@ -308,13 +201,10 @@ function _stopAutoScroll() {
     _scrollRaf = 0;
 }
 
-/* --- Écouteurs délégués (branchés une seule fois par page) ------ */
-
 function _onPointerDown(e) {
     if (_drag.pending || _drag.active) return;
     if (e.button !== 0) return;
     const target = e.target;
-    // Les contrôles du titre (bouton Flotte…) gardent leur clic pur.
     if (target.closest?.('button, a, input, select, textarea, label')) return;
     const header = target.closest?.('.collapsible-header, .regional-map-header, .alternates-header');
     if (!header) return;
@@ -329,8 +219,6 @@ function _onPointerDown(e) {
         pointerId: e.pointerId,
         pointerType: e.pointerType || 'mouse',
     };
-    // Tactile : la préhension démarre à l'appui long ; un doigt qui
-    // glisse avant (seuil 12 px) rend la main au défilement de page.
     if (_drag.pending.pointerType !== 'mouse') {
         _drag.pending.holdTimer = setTimeout(() => { if (_drag.pending) _startDrag(); }, HOLD_MS);
     }
@@ -362,19 +250,13 @@ function _onPointerEnd(e) {
     if (p) {
         if (e.pointerId !== p.pointerId) return;
         if (p.holdTimer) clearTimeout(p.holdTimer);
-        _drag.pending = null;   // tap bref : le clic toggle normalement
+        _drag.pending = null;
         return;
     }
     const d = _drag.active;
     if (!d || e.pointerId !== d.pointerId) return;
     _finishDrag(e.type === 'pointercancel');
 }
-
-/**
- * Initialise le réordonnancement : décore les six cadres, applique
- * l'ordre sauvegardé puis surveille la colonne (Sup AIP et NOTAM
- * s'y montent après coup).
- */
 export function initPanelOrder() {
     if (typeof document === 'undefined') return;
     const container = document.querySelector('.center-column');
@@ -389,9 +271,6 @@ export function initPanelOrder() {
         _applySavedOrder(container);
     };
     scan();
-    // Sous-arbre : un cadre peut RECONSTRUIRE son titre en interne
-    // (makeCollapsible après rendu des données) sans toucher aux
-    // enfants directs de la colonne.
     new MutationObserver(() => requestAnimationFrame(scan))
         .observe(container, { childList: true, subtree: true });
 
@@ -402,12 +281,9 @@ export function initPanelOrder() {
     document.addEventListener('keydown', (e) => {
         if (e.key === 'Escape' && _drag.active) _finishDrag(true);
     });
-    // Pendant le geste tactile, la page ne doit pas défiler : le doigt
-    // déplace le cadre (même recette que les repères libres de la carte).
     document.addEventListener('touchmove', (e) => {
         if (_drag.active) e.preventDefault();
     }, { passive: false });
-    // Appui long : pas de menu contextuel ni bulle de sélection.
     document.addEventListener('contextmenu', (e) => {
         if (_drag.active || _drag.pending?.holdTimer) e.preventDefault();
     });

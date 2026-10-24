@@ -1,20 +1,4 @@
 #!/usr/bin/env node
-// ============================================================================
-// HEALTH-CHECK — surveillance du site et du relais météo (item ②, 09/09).
-//
-//   node scripts/health-check.mjs
-//
-// Vérifications :
-//   1. SITE HTTPS   https://papabear56.pages-perso.free.fr/ → 200 + version
-//   2. RELAIS VIVANT HEAD du Worker Cloudflare → 200
-//   3. RELAIS UTILE Worker ?url=<METAR LFRN> → JSON réel (pas PROXY_ERROR)
-//   4. UPSTREAM (diagnostic) aviationweather.gov en direct — pour distinguer
-//      « relais HS » de « source météo HS » ; non bloquant.
-//
-// Sortie : une ligne par contrôle, exit 1 si un contrôle CRITIQUE échoue
-// (le workflow GitHub échoue → e-mail de notification au pilote).
-// Cron : .github/workflows/health-check.yml (toutes les 6 h + manuel).
-// ============================================================================
 const SITE = 'https://papabear56.pages-perso.free.fr/';
 const WORKER = 'https://meteo-relais.papabear56.workers.dev/';
 const AW_METAR = 'https://aviationweather.gov/api/data/metar?ids=LFRN&format=json';
@@ -35,8 +19,6 @@ let failures = 0;
 const ok = (m) => console.log('OK   ' + m);
 const ko = (m) => { failures++; console.log('KO   ' + m); };
 const info = (m) => console.log('INFO ' + m);
-
-// ---- 1. Site HTTPS (critique) ----------------------------------------------
 try {
     const r = await get(SITE);
     const v = (r.text.match(/v=(\d+\.\d+)/) || [])[1];
@@ -44,15 +26,11 @@ try {
     else if (r.ok) ko(`site en ligne mais version illisible (marqueur v= absent) — ${SITE}`);
     else ko(`site injoignable (HTTP ${r.status}) — ${SITE}`);
 } catch (e) { ko(`site injoignable (${e.name === 'AbortError' ? 'timeout 15 s' : e.message}) — ${SITE}`); }
-
-// ---- 2. Relais vivant (critique) ---------------------------------------------
 try {
     const r = await get(WORKER, 'HEAD');
     r.ok ? ok(`relais vivant (HEAD 200) — ${WORKER}`)
          : ko(`relais ne répond pas au HEAD (HTTP ${r.status}) — ${WORKER}`);
 } catch (e) { ko(`relais injoignable (${e.name === 'AbortError' ? 'timeout 15 s' : e.message}) — ${WORKER}`); }
-
-// ---- 3. Relais utile, bout en bout (critique) -------------------------------
 try {
     const url = WORKER + '?url=' + encodeURIComponent(AW_METAR);
     const r = await get(url);
@@ -65,18 +43,11 @@ try {
             : ko(`relais répond mais format METAR inattendu : ${r.text.slice(0, 80)}`);
     }
 } catch (e) { ko(`relais : test METAR bout en bout échoué (${e.name === 'AbortError' ? 'timeout 15 s' : e.message})`); }
-
-// ---- 4. Upstream direct (diagnostic, non bloquant) ---------------------------
 try {
     const r = await get(AW_METAR);
     if (r.ok && r.text.includes('LFRN')) info(`upstream aviationweather.gov OK en direct (si 3 a échoué : problème côté relais)`);
     else info(`upstream direct répond HTTP ${r.status} (informatif seulement)`);
 } catch { info('upstream direct injoignable depuis ce réseau (informatif seulement)'); }
-
-// ---- 5. Route AEROWEB /sigmet (critique) ------------------------------------
-// À la demande du pilote après l'incident 22/10 : AEROWEB (Météo-France) est
-// resté couché une journée complète SANS que ce contrôle le voie — il ne
-// testait que le proxy NOAA. Un 502 ici = SIGMET/TEMSI/fronts France coupés.
 try {
     const r = await get(WORKER + 'sigmet?codes=' + encodeURIComponent('LFFF'));
     r.ok ? ok(`route AEROWEB /sigmet vivante (source SIGMET France)`)

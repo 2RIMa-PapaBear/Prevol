@@ -1,6 +1,3 @@
-// FICHES ICARUS (FFA) — tests : intégrité de data/icarus.json (source
-// officielle FFA uniquement), graceful degradation Node du chargeur,
-// hasIcarus/icarusEntry sur l'index injecté (LFRV = NON couvert).
 import test from 'node:test';
 import { ok, equal } from 'node:assert/strict';
 import fs from 'node:fs';
@@ -32,12 +29,10 @@ test('icarus.json : codes et URLs bien formés, uniques, liens sortants officiel
 });
 
 test('icarus.json : couverture attendue — LFRV absent, LFRN/LFER/LFOO présents', () => {
-    // LFRV Vannes : NON couvert (cas négatif du terrain du pilote).
     equal(j.icaos.LFRV, undefined, 'LFRV non couvert');
     for (const c of ['LFRN', 'LFER', 'LFOO']) {
         ok(j.icaos[c], `${c} couvert`);
     }
-    // Outre-mer inclus dans le relevé officiel (Martinique / Guadeloupe).
     ok(j.icaos.TFFF && j.icaos.TFFC, 'TFFF/TFFC outre-mer couverts');
 });
 

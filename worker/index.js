@@ -1,35 +1,7 @@
-/* ================================================================
- * RELAIS MÉTÉO CORS — Cloudflare Worker
- * ================================================================
- * Remplace le relais Google Apps Script (sujet à des phases de
- * surcharge de 8-34 s). Même contrat d'appel :
- *   ?url=<https cible encodée>&ttl=<secondes optionnel>
- *
- * - Cibles autorisées : aviationweather.gov (METAR/TAF/SIGMET/
- *   stations/PIREP), nominatim.openstreetmap.org (recherche
- *   terrain) et sia.aviation-civile.gouv.fr — pour ce dernier,
- *   UNIQUEMENT les PDF de cartes d'aérodrome de l'eAIP (VAC/ADC),
- *   servis en BINAIRE avec cache périphérique de 7 jours (l'URL
- *   contient le cycle AIRAC : elle change à chaque cycle, jamais
- *   périmée). RIEN d'autre : personne ne peut détourner ce relais
- *   pour consommer le quota gratuit du compte (100 k req/jour).
- * - Cache périphérique : 180 s par défaut, paramètre ttl honoré
- *   (30 s mini, 24 h maxi) — mêmes règles que l'ancien relais.
- * - Échec de la cible (réseau ou HTTP) : HTTP 200 + corps 'PROXY_ERROR: …',
- *   le contrat exact de l'ancien relais Apps Script — l'app échoue proprement
- *   sans retry ni erreur console (l'endpoint /api/data/atis, supprimé côté
- *   AviationWeather en 2025, répond 404 à chaque chargement de terrain).
- * - HEAD sans paramètre : 200 immédiat (sondage du watchdog).
- * ================================================================ */
-
 const HOSTS_AUTORISES = new Set([
     'aviationweather.gov',
     'nominatim.openstreetmap.org',
 ]);
-
-// Cartes PDF de l'eAIP SIA :
-//   /media/dvd/eAIP_06_AUG_2026/FRANCE/AIRAC-2026-08-06/html/eAIP/
-//   Cartes/LFRS/AD_2_LFRS_ADC_01.pdf   (ADC = carte d'aérodrome, MIA = insertion)
 const SIA_CARTE_PDF = /^\/media\/dvd\/eAIP_[A-Z0-9_]+\/FRANCE\/AIRAC-\d{4}-\d{2}-\d{2}\/html\/eAIP\/Cartes\/[A-Z0-9]{4}\/AD_2_[A-Z0-9]{4}_[A-Z0-9_]+\.pdf$/;
 
 const CORS = {
@@ -37,26 +9,17 @@ const CORS = {
     'Access-Control-Allow-Methods': 'GET, HEAD, OPTIONS',
     'Access-Control-Allow-Headers': '*',
 };
-
-// Fusion des dossiers PIB du repli « tronçon par tronçon » (module pur testé).
 import { mergePibChunks } from './fusion-pib.mjs';
 
-const TTL_PDF_SEC = 7 * 86400;   // cartes AIRAC : URL par cycle, jamais périmée
-
-// ---- Garde d'origine (audit 26/09) -------------------------------------------
-// Les routes consommant le COMPTE AEROWEB/SOFIA du pilote (/notam, /temsi,
-// /fronts, /sigmet) étaient appelables depuis N'IMPORTE QUEL site (CORS *)
-// → n'importe qui pouvait scripter des appels et faire bannir le compte.
-// Refus si l'Origin est un site tiers ; Origin ABSENTE = appel non-navigateur
-// (health-check, curl, scripts du repo) → autorisée.
+const TTL_PDF_SEC = 7 * 86400;
 const ROUTES_A_COMPTE = /^\/(notam|temsi|fronts|sigmet)$/;
 function origineAutorisee(request) {
     const o = request.headers.get('origin');
     if (!o) return true;
     let u; try { u = new URL(o); } catch { return false; }
-    if (u.protocol === 'https:' && u.host === 'papabear56.pages-perso.free.fr') return true;   // PWA officielle
-    if (u.protocol === 'http:' && u.host === 'papabear56.free.fr') return true;                // miroir HTTP historique
-    if (/^https?:$/.test(u.protocol) && /^(127\.0\.0\.1|localhost|\[::1\])(:\d+)?$/.test(u.host)) return true;  // dév/QA locale
+    if (u.protocol === 'https:' && u.host === 'papabear56.pages-perso.free.fr') return true;
+    if (u.protocol === 'http:' && u.host === 'papabear56.free.fr') return true;
+    if (/^https?:$/.test(u.protocol) && /^(127\.0\.0\.1|localhost|\[::1\])(:\d+)?$/.test(u.host)) return true;
     return false;
 }
 
@@ -73,9 +36,6 @@ export default {
                 return reponse(502, JSON.stringify({ error: String(e && e.message || 'erreur amont').slice(0, 200) }), 'application/json');
             }
         }
-        // B3 v2 (16/09) — TEMSI/WinTEM France (AEROWEB, compte du pilote).
-        // try/catch comme /sigmet et /notam : sans lui, un AEROWEB couché
-        // faisait planter le Worker (500 « error code 1101 », incident 22/10).
         if (request.method === 'GET' && url.pathname === '/temsi') {
             try {
                 return await temsiFrance(request, env, ctx);
@@ -83,8 +43,6 @@ export default {
                 return reponse(502, JSON.stringify({ error: String(e && e.message || 'erreur amont').slice(0, 200) }), 'application/json');
             }
         }
-        // ⑤ (17/09) — CARTES DES FRONTS (situation générale du briefing,
-        // AEROWEB compte du pilote) : analyse + prévisions toutes les 6 h.
         if (request.method === 'GET' && url.pathname === '/fronts') {
             try {
                 return await frontsFrance(request, env, ctx);
@@ -92,8 +50,6 @@ export default {
                 return reponse(502, JSON.stringify({ error: String(e && e.message || 'erreur amont').slice(0, 200) }), 'application/json');
             }
         }
-        // C1 (14/09) : SIGMET/GAMET/AIRMET France via le compte AEROWEB du
-        // pilote (secrets AEROWEB_USER/AEROWEB_PASS — jamais dans le repo).
         if (request.method === 'GET' && url.pathname === '/sigmet') {
             try {
                 return await sigmetFrance(request, env, ctx);
@@ -104,35 +60,16 @@ export default {
         return handleGet(request, env, ctx);
     },
 };
-
-// ----------------------------------------------------------------
-// AEROWEB — SIGMET France (C1)
-//   1. session : POST /ajax/login_valid.php login + md5(password)
-//      → PHPSESSID (cachée en mémoire ~25 min, re-login sur réponse vide) ;
-//   2. messages : POST /affichemessages_sigmet.php mode=xml&codes=FIR…
-//      → XML « Messages SIGMET, GAMET, AIRMET » par FIR (source officielle
-//      Météo-France,Annexe 3 OACI) ;
-//   3. réponse : XML tel quel, cache périphérique 4 min (un SIGMET peut
-//      être émis à tout moment, mais 4 min de retard est raisonnable).
-// ----------------------------------------------------------------
 const AEROWEB = 'https://aviation.meteo.fr';
-const FIR_FRANCE_DEFAULT = 'LFFF LFEE LFRR LFBB LFMH';   // métropole
+const FIR_FRANCE_DEFAULT = 'LFFF LFEE LFRR LFBB LFMH';
 let _aeroSession = { cookie: null, ts: 0 };
 const AERO_SESSION_TTL_MS = 25 * 60 * 1000;
 
 async function aerowebLogin(env) {
-    // Session valide en mémoire ?
     if (_aeroSession.cookie && Date.now() - _aeroSession.ts < AERO_SESSION_TTL_MS) return _aeroSession.cookie;
-
-    // AEROWEB couché = connexions qui pendent ~20 s (incident 22/10) : on
-    // coupe à 6 s pour que SIGMET/TEMSI/fronts échouent VITE — l'app réessaie
-    // de son côté et ne doit pas rester bloquée sur chaque lecture.
     const page = await fetch(AEROWEB + '/login.php', { signal: AbortSignal.timeout(6000) });
     const baseCookie = (page.headers.get('set-cookie') || '').split(';')[0];
     if (!baseCookie) throw new Error('AEROWEB: pas de cookie de session');
-
-    // MD5 (le site hashe le mot de passe côté client) — les Workers n'ont
-    // pas de MD5 natif (WebCrypto l'a retiré), implémentation RFC 1321.
     const r = await fetch(AEROWEB + '/ajax/login_valid.php', {
         method: 'POST',
         headers: { 'content-type': 'application/x-www-form-urlencoded', cookie: baseCookie },
@@ -141,7 +78,6 @@ async function aerowebLogin(env) {
     });
     const t = await r.text();
     if (t.trim() !== 'ok') throw new Error('AEROWEB: login refusé (' + t.trim().slice(0, 40) + ')');
-    // getSetCookie() renvoie un TABLEAU ; sinon header brut → split.
     const rawSet = typeof r.headers.getSetCookie === 'function'
         ? r.headers.getSetCookie()
         : String(r.headers.get('set-cookie') || '').split(/,(?=[^;]+?=)/);
@@ -150,24 +86,7 @@ async function aerowebLogin(env) {
     _aeroSession = { cookie: cookies, ts: Date.now() };
     return cookies;
 }
-
-// ---------------------------------------------------------------------------
-// B3 v2 — TEMSI / WinTEM France (cartes du temps significatif, AEROWEB).
-//   GET /temsi
-//     → JSON { generatedAt, domain:'FRANCE',
-//              layers:[{ key:'temsi'|'wintem', label, type, echeances:[{utc,label}] }] }
-//     liste des échéances du jour (cache périphérique 10 min — 4 émissions/j).
-//   GET /temsi?img=<type>&date=<YYYYMMDDHHMMSS>
-//     → l'IMAGE de la carte (affiche_image.php?mode=img, ~280 Ko, immuable
-//       par date — cache périphérique 30 min).
-// Sources (recon 16/09, session authentifiée) :
-//   get_domaine_layers_echeances.php?domaine=19 (FRANCE) → couches + échéances
-//   affiche_image.php?type=sigwx/fr/france&date=…&mode=img → image TEMSI
-//   affiche_image.php?type=wintemp/fr/france/fl020&date=…&mode=img → WinTEM
-// ---------------------------------------------------------------------------
 const TEMSI_TYPE_OK = /^(sigwx|wintemp)\/fr\/france(\/fl\d{2,3})?$/;
-
-/** Parse la page des couches France → [{key,label,type,echeances}] (pur, testé). */
 export function parseTemsiLayers(html) {
     const layers = [];
     const reBlock = /<span>([^<]+)<\/span>([\s\S]*?)(?=<span>|$)/g;
@@ -195,8 +114,6 @@ async function temsiFrance(request, env, ctx) {
     }
     const params = new URL(request.url).searchParams;
     const cache = caches.default;
-
-    // ---- Image d'une échéance (immuable par date → cache 30 min) ----
     const imgType = params.get('img');
     if (imgType) {
         if (!TEMSI_TYPE_OK.test(imgType)) return reponse(400, JSON.stringify({ error: 'type TEMSI invalide' }), 'application/json');
@@ -220,8 +137,6 @@ async function temsiFrance(request, env, ctx) {
         out.headers.set('Cache-Control', 'public, max-age=1800');
         return out;
     }
-
-    // ---- Liste des couches/échéances (cache 10 min) ----
     const cleListe = new Request(AEROWEB + '/temsi/liste/france');
     const hitListe = await cache.match(cleListe);
     if (hitListe) {
@@ -236,7 +151,7 @@ async function temsiFrance(request, env, ctx) {
         const r = await fetch(urlListe, { headers: { cookie } });
         html = await r.text();
         if (/goCartesAnim/.test(html)) break;
-        _aeroSession = { cookie: null, ts: 0 };   // session expirée → re-login
+        _aeroSession = { cookie: null, ts: 0 };
     }
     const layers = parseTemsiLayers(html);
     if (!layers.length) {
@@ -248,18 +163,7 @@ async function temsiFrance(request, env, ctx) {
     out.headers.set('Cache-Control', 'public, max-age=600');
     return out;
 }
-
-// ----------------------------------------------------------------
-// CARTES DES FRONTS (⑤, 17/09) — situation générale du briefing.
-// Page d'animation AEROWEB : anim_carte_front.php?layer=front/europeouest
-// (analyse + prévisions toutes les 6 h, jusqu'à J+3). La page embarque
-// directement les URLs affiche_image.php?type=front/…&date=…&mode=img —
-// chaque échéance y figure DEUX fois (aller puis retour de l'animation).
-// ----------------------------------------------------------------
 const FRONTS_TYPE_OK = /^front\/[a-z]+$/;
-
-/** Parse la page d'animation des fronts → [{key,label,type,echeances}]
- *  (pur, testé) — dédoublonnage des dates + tri croissant. */
 export function parseFrontsLayers(html) {
     const pairs = [...String(html).matchAll(/affiche_image\.php\?[^"']*?type=([a-z0-9/_]+)&date=(\d{14})[^"']*?mode=img/gi)];
     const byType = new Map();
@@ -288,8 +192,6 @@ async function frontsFrance(request, env, ctx) {
     }
     const params = new URL(request.url).searchParams;
     const cache = caches.default;
-
-    // ---- Image d'une échéance (immuable par date → cache 30 min) ----
     const imgType = params.get('img');
     if (imgType) {
         if (!FRONTS_TYPE_OK.test(imgType)) return reponse(400, JSON.stringify({ error: 'type fronts invalide' }), 'application/json');
@@ -313,8 +215,6 @@ async function frontsFrance(request, env, ctx) {
         out.headers.set('Cache-Control', 'public, max-age=1800');
         return out;
     }
-
-    // ---- Liste des échéances (cache 10 min) ----
     const cleListe = new Request(AEROWEB + '/fronts/liste/europeouest');
     const hitListe = await cache.match(cleListe);
     if (hitListe) {
@@ -329,7 +229,7 @@ async function frontsFrance(request, env, ctx) {
         const r = await fetch(urlListe, { headers: { cookie } });
         html = await r.text();
         if (/affiche_image\.php/.test(html)) break;
-        _aeroSession = { cookie: null, ts: 0 };   // session expirée → re-login
+        _aeroSession = { cookie: null, ts: 0 };
     }
     const layers = parseFrontsLayers(html);
     if (!layers.length) {
@@ -341,18 +241,7 @@ async function frontsFrance(request, env, ctx) {
     out.headers.set('Cache-Control', 'public, max-age=600');
     return out;
 }
-
-// MD5 — implémentation EXACTE du site AEROWEB (php.js, md5 + utf8_encode
-// extraites de https://aviation.meteo.fr/js/md5.js) : le login du serveur
-// hache le mot de passe avec CETTE fonction, zéro divergence possible.
 function utf8_encode ( str_data ) {
-    // Encodes an ISO-8859-1 string to UTF-8
-    // 
-    // +    discuss at: http://kevin.vanzonneveld.net/techblog/article/javascript_equivalent_for_phps_utf8_encode/
-    // +       version: 804.1015
-    // +   original by: Webtoolkit.info (http://www.webtoolkit.info/)
-    // *     example 1: utf8_encode('Kevin van Zonneveld');
-    // *     returns 1: 'Kevin van Zonneveld'
 
     str_data = str_data.replace(/\r\n/g,"\n");
     var utftext = "";
@@ -375,15 +264,6 @@ function utf8_encode ( str_data ) {
 }
 
 function md5 ( str ) {
-    // Calculate the md5 hash of a string
-    // 
-    // +    discuss at: http://kevin.vanzonneveld.net/techblog/article/javascript_equivalent_for_phps_md5/
-    // +       version: 804.1015
-    // +   original by: Webtoolkit.info (http://www.webtoolkit.info/)
-    // + namespaced by: Michael White (http://crestidg.com)
-    // -    depends on: utf8_encode
-    // *     example 1: md5('Kevin van Zonneveld');
-    // *     returns 1: '6e658d4bfcb59cc13f96c14450ac40b9'
 
     var RotateLeft = function(lValue, iShiftBits) {
             return (lValue<<iShiftBits) | (lValue>>>(32-iShiftBits));
@@ -562,11 +442,8 @@ async function sigmetFrance(request, env, ctx) {
         return reponse(503, JSON.stringify({ error: 'secrets AEROWEB absents (wrangler secret put AEROWEB_USER / AEROWEB_PASS)' }), 'application/json');
     }
     const params = new URL(request.url).searchParams;
-    // FIR valides seulement (A-Z×4, espacées) ; défaut = métropole.
     let codes = (params.get('codes') || FIR_FRANCE_DEFAULT).toUpperCase().replace(/[^A-Z ]/g, '');
     codes = codes.split(/\s+/).filter(c => /^[A-Z]{4}$/.test(c)).slice(0, 8).join(' ') || FIR_FRANCE_DEFAULT;
-
-    // Cache périphérique 4 min : les SIGMET sont urgents mais pas à la seconde.
     const cache = caches.default;
     const cle = new Request(AEROWEB + '/sigmet/' + codes, { method: 'GET' });
     const enCache = await cache.match(cle);
@@ -583,7 +460,6 @@ async function sigmetFrance(request, env, ctx) {
         body: 'mode=xml&codes=' + encodeURIComponent(codes),
     });
     let xml = await r.text();
-    // Session expirée entre-temps → une seule relance.
     if (!/<\/root>|<fir/.test(xml)) {
         _aeroSession = { cookie: null, ts: 0 };
         const cookie2 = await aerowebLogin(env);
@@ -600,10 +476,6 @@ async function sigmetFrance(request, env, ctx) {
     const sortie = reponse(200, xml, 'text/xml; charset=ISO-8859-1');
     try {
         ctx.waitUntil(caches.default.put(cle, new Response(xml, {
-            // M17 (audit 27/09) : sans Cache-Control, l'edge garde la
-            // réponse ~2 h par défaut — un SIGMET fraîchement émis restait
-            // invisible des heures. TTL edge = 4 min (le client a son
-            // propre cache de fraîcheur).
             headers: {
                 'Content-Type': 'text/xml; charset=ISO-8859-1',
                 'Cache-Control': 'public, s-maxage=240',
@@ -638,8 +510,6 @@ async function handleGet(request, env, ctx) {
 
         const ttl = estSiaCarte ? TTL_PDF_SEC
             : Math.min(86400, Math.max(30, parseInt(params.get('ttl') || '180', 10) || 180));
-
-        // 1) Cache périphérique d'abord — c'est lui qui rend les hits ~instantanés.
         const cache = caches.default;
         const cle = new Request(cible.toString(), { method: 'GET' });
         const enCache = await cache.match(cle);
@@ -648,13 +518,6 @@ async function handleGet(request, env, ctx) {
             sortie.headers.set('X-Cache', 'HIT');
             return sortie;
         }
-
-        // 2) Miss : aller chercher la donnée à la source.
-        //    Contrat de l'ancien relais Apps Script, reproduit à l'identique :
-        //    tout échec amont est renvoyé en HTTP 200 avec le préfixe
-        //    'PROXY_ERROR:' — l'app le détecte et échoue proprement SANS retry
-        //    ni erreur console (cas quotidien : /api/data/atis répond 404 pour
-        //    tout terrain depuis la refonte 2025 de l'API AviationWeather).
         let amont;
         try {
             amont = await fetch(cible.toString(), {
@@ -668,8 +531,6 @@ async function handleGet(request, env, ctx) {
             const extrait = (await amont.text()).substring(0, 200);
             return reponse(200, `PROXY_ERROR: HTTP ${amont.status} — ${extrait}`);
         }
-
-        // PDF (binaire) : réponse binaire CORS + cache périphérique long.
         const typeAmont = amont.headers.get('Content-Type') || 'text/plain';
         if (typeAmont.includes('application/pdf')) {
             const buf = await amont.arrayBuffer();
@@ -685,9 +546,6 @@ async function handleGet(request, env, ctx) {
         const type = typeAmont;
         const sortie = reponse(200, corps, type);
         sortie.headers.set('X-Cache', 'MISS');
-
-        // 3) Stocker en cache — sauf page HTML d'erreur d'AviationWeather
-        //    (sinon on servirait une erreur pendant tout le ttl).
         const estPageHtml = corps.trim().startsWith('<') && !corps.toLowerCase().includes('<?xml');
         if (!estPageHtml) {
             const aStocker = new Response(corps, {
@@ -700,35 +558,19 @@ async function handleGet(request, env, ctx) {
         }
         return sortie;
 }
-
-// ----------------------------------------------------------------
-// POST /notam — PIB NOTAM officiel SOFIA-Briefing pour un plan de
-// vol (10/09). Entrée JSON : { route:[OACI…], validFrom, durationMin,
-// flLower, flUpper, widthNm, radiusAdNm }. Le Worker joue la session
-// (cookie JSESSIONID) puis l'opération postNarrowRoutePibRequest, et
-// renvoie le PIB JSON INTERNE (double parse fait ici). Cible FIXÉE
-// (hôte + opération) : ce relais ne peut pas être détourné en proxy
-// générique. Pas de cache : les NOTAM doivent être frais.
-// ----------------------------------------------------------------
 async function pibNotam(request) {
     const SOFIA = 'https://sofia-briefing.aviation-civile.gouv.fr';
     const params = await request.json();
-    // ZZxx = repères libres de l'app : inconnus de SOFIA → HTTP 400. Ils sont
-    // déjà filtrés côté client ; ce filtre protège tout client futur.
     const isCode = (c) => { const s = String(c || '').toUpperCase(); return /^[A-Z][A-Z0-9]{3}$/.test(s) && !/^ZZ[A-Z]{2}$/.test(s); };
     const route = (params.route || []).filter(isCode);
     if (route.length < 1) return reponse(400, JSON.stringify({ error: 'route vide' }), 'application/json');
-
-    // 1. Session (cookie) — un GET préalable suffit.
     const page = await fetch(`${SOFIA}/sofia/pages/notamform.html`, { headers: { 'User-Agent': 'papabear56-meteo-relais/1.0' } });
     const cookie = (page.headers.get('Set-Cookie') || '').split(';')[0];
-
-    // 2. Requête PIB (contrat reverse-engineéré — cf mémoire notam-sofia-api).
     const body = new URLSearchParams({
         ':operation': params.area ? 'postAreaPibRequest' : 'postNarrowRoutePibRequest',
         'valid_from': params.validFrom || new Date().toISOString().replace(/\.\d{3}Z$/, 'Z'),
         'duration': String(params.durationMin || 1200),
-        'traffic': 'V',   // VFR uniquement (retour pilote 10/09 : exclure les NOTAM IFR-only)
+        'traffic': 'V',
         'fl_lower': String(params.flLower ?? 0),
         'fl_upper': String(params.flUpper ?? 999),
         'width': String(params.widthNm || 15),
@@ -737,7 +579,6 @@ async function pibNotam(request) {
         'isFromSofia': 'true',
     });
     if (params.area) {
-        // Mode VOL LOCAL (retour pilote 10/09) : cylindre autour du terrain.
         body.set('lat', String(params.area.lat || ''));
         body.set('long', String(params.area.long || ''));
         body.set('radius', String(params.area.radiusNm || 30));
@@ -764,12 +605,6 @@ async function pibNotam(request) {
         if (res.status !== 200 || !txt.trim().startsWith('{')) throw new Error(`SOFIA HTTP ${res.status}`);
         return JSON.parse(JSON.parse(txt)['status.message']);
     };
-
-    // Appel PIB sur UN tronçon [a→b] : corps narrow-route PROPRE, sans les
-    // paramètres zone (lat/long/radius) — sinon SOFIA répond une zone sans
-    // dossier AD (bug « NOTAM AD absents en vol local »). Sert au repli
-    // tronçons (route refusée en global) et aux dossiers des points de
-    // passage. Retourne le PIB interne complet, ou null si tronçon refusé.
     const legPib = async (a, b) => {
         const lp = new URLSearchParams();
         for (const [k, v] of body.entries()) {
@@ -796,12 +631,6 @@ async function pibNotam(request) {
     };
 
     const inner = await appelSofia({}).catch(async (e) => {
-        // REPLI TRONÇONS : SOFIA rejette les couloirs multi-segments qui
-        // reviennent en arrière (HTTP 400, message générique « consultez la
-        // FAQ ») — vérifié : LFRV→LFTA→LFBH échoue, les mêmes terrains dans
-        // l'ordre de progression passent, et chaque tronçon isolé (ligne
-        // droite) passe toujours. On interroge la route tronçon par tronçon
-        // et on fusionne les dossiers (NOTAM dédupliqués par id).
         if (route.length < 2 || params.area) throw e;
         const chunks = await Promise.all(route.slice(0, -1).map((_, i) =>
             legPib(route[i], route[i + 1]).catch(() => null)));
@@ -810,11 +639,6 @@ async function pibNotam(request) {
         return mergePibChunks(valid);
     });
     if (!inner || !inner.listnotams) throw new Error('PIB sans listnotams');
-
-    // Dossiers des POINTS DE PASSAGE (retour pilote 10/09) : SOFIA ne remplit
-    // ADDep/ADDes que pour le premier/dernier terrain — chaque tronçon partant
-    // du point de passage rapporte SON dossier (vérifié : LFRV→1, LFRC→6).
-    // Appels parallèles côté Worker, ajoutés comme waypointDossiers.
     const legs = Array.isArray(params.legs) ? params.legs : [];
     if (legs.length) {
         const dossiers = await Promise.all(legs.map(async ([a, b]) => {

@@ -1,6 +1,3 @@
-// QA réelle : répartition des alternates le long d'une vraie route (retour
-// pilote 11/09) — 8 terrains les plus proches d'ancres régulières, météo sans
-// rôle (substitution * acceptée), ordre du vol. Données RÉELLES via le relais.
 import puppeteer from 'puppeteer-core';
 
 const ROUTES = [
@@ -18,7 +15,6 @@ const browser = await puppeteer.launch({ executablePath: 'C:/Program Files/Brave
 const page = await browser.newPage();
 await page.setViewport({ width: 1280, height: 900 });
 await page.goto('http://127.0.0.1:8651/index.html?icao=LFRV', { waitUntil: 'domcontentloaded', timeout: 30000 });
-// Laisse la base IDB des terrains se charger (le couloir l'utilise).
 await page.waitForFunction(() => (window.__regionalMap !== undefined), { timeout: 30000 }).catch(() => {});
 await new Promise(r => setTimeout(r, 6000));
 
@@ -50,8 +46,6 @@ for (const route of ROUTES) {
     const atds = res.rows.map(r => r.atd);
     atds.length > 0 && atds.length <= 8 ? ok(`${atds.length} alternates (≤ 8)`) : ko(`${atds.length} alternates`);
     atds.every((v, i) => i === 0 || v > atds[i - 1]) ? ok('ordre du vol') : ko('ordre cassé');
-    // Répartition : au moins la moitié des SECTEURS de route couverts, et les
-    // positions couvrent début / milieu / fin (chaque tiers ≥ 1 si assez de rows).
     if (res.rows.length >= 3) {
         const t = res.routeLen / 3;
         const tiers = [0, 1, 2].map(i => atds.filter(a => a >= i * t && a < (i + 1) * t + (i === 2 ? 1 : 0)).length);

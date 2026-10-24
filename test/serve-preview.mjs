@@ -1,7 +1,3 @@
-// Serveur statique jetable pour les harnais de préversion (test/preview-*.html) :
-// Cache-Control no-store (pas de service worker qui servirait une vielle coquille)
-// + capture POST /qa-report → affiche le résultat et termine le process.
-// Usage : node test/serve-preview.mjs <chemin-relatif> [largeur] [hauteur]
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';

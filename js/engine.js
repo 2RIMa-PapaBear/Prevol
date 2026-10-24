@@ -1,8 +1,3 @@
-/* ================================================================
- * ENGINE — Moteur de rendu : parser, renderer, soleil, rose des vents
- * VERSION ULTIME : Scrubber, Multiligne, Ferris Wheel, No Time Label
- * ================================================================ */
-
 import { I18N, PALETTE, UNIFIED_RED, REGEX_BLOCKS_PATTERN, sunCacheGet, sunCacheSet } from './core.js';
 import { state } from './core.js';
 import { parseVisiToMeters, parseWindGroupToKt, getCeiling, getFlightCategory, getWeatherIcon, inferStartYear, traduireCode, findActiveValueAtHour, surfaceLabel, SOFT_SURFACES, refineSiaSurfaceCode, memoGet, escapeHtml } from './core.js';
@@ -10,51 +5,30 @@ import { parseWindLoose, parseRvr } from './metar.js';
 import { getDeclinationForIcao } from './magvar.js';
 import { themeTokens } from './night-mode.js';
 import { siaRunwayFor, siaSurfaceCode } from './sia-data.js';
-
-/**
- * Couleur de la flèche du vent, basée UNIQUEMENT sur la vitesse.
- * Cohérent avec les seuils des variables CSS --wind-* et --wind-glow.
- * (Avant : on passait la chaîne vent à calculateFlightCategoryRobust comme "visibilité",
- *  ce qui renvoyait systématiquement VFR et rendait la flèche verte hors rafales >30kt.)
- */
 function getWindColorBySpeed(speed) {
-    if (speed == null) return '#94A3B8'; // --wind-calm
-    if (speed < 6)  return '#94A3B8';    // --wind-calm
-    if (speed < 12) return '#4ADE80';    // --wind-light
-    if (speed < 20) return '#FBBF24';    // --wind-moderate
-    if (speed < 28) return '#F97316';    // --wind-strong
-    return '#EF4444';                    // --wind-dangerous
+    if (speed == null) return '#94A3B8';
+    if (speed < 6)  return '#94A3B8';
+    if (speed < 12) return '#4ADE80';
+    if (speed < 20) return '#FBBF24';
+    if (speed < 28) return '#F97316';
+    return '#EF4444';
 }
 
 function getUniqueId(prefix = 'wind') { return `${prefix}-${Math.random().toString(36).substring(7)}`; }
 
 function _parseVent(seg) {
-    // Fiche n°15 (audit 27/09) : le groupe vent OACI peut être en KT, MPS ou
-    // KMH selon la région émettrice — parseWindGroupToKt (core.js) normalise
-    // tout en KT. Les valeurs converties sont RE-PADÉES (dir sur 3 chiffres,
-    // vitesses sur 2) : parseWindLoose (metar.js) exige ces largeurs, sans quoi
-    // « 90° 8KT » nettoyé en « 908KT » ne rematcherait pas.
     const w = parseWindGroupToKt(seg);
     if (!w) return '';
     let base = (w.variable ? 'VRB' : String(w.dir).padStart(3, '0') + '°') + ' '
         + String(w.speed).padStart(2, '0') + (w.gust != null ? 'G' + String(w.gust).padStart(2, '0') : '') + 'KT';
-    // Variation de direction METAR : "170V250" suit immédiatement le groupe vent.
-    // On la réinjecte pour que parseWindLoose et la rose des vents puissent la représenter.
     if (w.varFrom != null) base += ` ${w.varFrom}V${w.varTo}`;
     return base;
 }
 
 function _parseVisi(seg) {
-    // M3 (audit 27/09) : suffixe français ND/NDZ toléré (« 7000ND » = 7 km
-    // mais « pas de direction significative ») — l'ancien regex exigeait
-    // un espace juste après les 4 chiffres : visi affichée VIDE sur les
-    // METAR français concernés.
     const mVi = seg.match(/\s(\d{4}|[PM]?\d+SM|[PM]?\d+\s\d+\/\d+SM|[PM]?\d+\/\d+SM)(?:NDZ|ND)?\s/); if (!mVi) return '';
     let valVisi = mVi[1]; const visiM = parseVisiToMeters(valVisi);
     if (valVisi === '9999') valVisi = '> 10 km'; else if (/^\d{4}$/.test(valVisi)) valVisi += ' m'; else if (valVisi.includes('SM')) { const clean = valVisi.replace(/^P/, '> ').replace(/^M/, '< ').replace('SM', ' SM'); valVisi = `${clean} (${visiM == null ? '?' : (visiM / 1000).toFixed(1)} km)`; }
-    // W12 (audit 27/09) : la portée visuelle de piste (RVR, Rxx/) suit la
-    // visibilité — METAR uniquement (un TAF n'en publie pas), parseRvr ne
-    // matche alors rien.
     const rvr = parseRvr(seg);
     if (rvr.length) {
         valVisi += ' · ' + rvr.map(r =>
@@ -69,7 +43,7 @@ function _parseNuage(seg) {
     const mN = [...seg.matchAll(new RegExp(RE_CLOUD.source, 'g'))];
     let valNuage = mN.map(m => {
         const s = m[0];
-        if (['CAVOK','NSC','NCD','SKC'].includes(s)) return s;   // W12 : SKC US
+        if (['CAVOK','NSC','NCD','SKC'].includes(s)) return s;
         const tMatch = s.match(/FEW|SCT|BKN|OVC|VV|\/{3}/);
         const aMatch = s.match(/\d{3}/);
         const cMatch = s.match(/CB|TCU/);
@@ -80,9 +54,6 @@ function _parseNuage(seg) {
         
         if (type === '///' && !alt) return cb;
         if (type === '///') return `/// ${alt} ${cb}`.trim();
-        // W13 (audit 27/09) : VV/// (visibilité verticale INCONNUE) est
-        // préservé tel quel — l'ancien `VV` sans altitude ressortait de
-        // getCeiling comme 999 (illimité) sur les TAF parsés.
         if (type === 'VV' && !alt) return `VV/// ${cb}`.trim();
         return `${type} ${alt} ${cb}`.trim();
     }).filter(Boolean).join(' | ');
@@ -91,16 +62,10 @@ function _parseNuage(seg) {
 }
 
 function _parsePhenomenes(seg, ignoreList) {
-    // m4 (audit 23/10) : la section RMK (remarques nationales — « RMK AO2
-    // FZRA », SLP, corrigés US) n'est PAS du temps présent : on ne décode
-    // JAMAIS au-delà (l'ancien scan y lisait un « FZRA » fantôme + alerte).
     seg = String(seg).split(/\bRMK\b/)[0];
     const tr = I18N[state.lang], phenomenes = [];
     seg.split(/\s+/).forEach(tok => {
         if (ignoreList.some(i => tok.includes(i)) || /^(FM|TL|AT)\d{4}/.test(tok) || /^M?\d{2}\/M?\d{2}$/.test(tok) || /^Q\d{4}$/.test(tok) || /^A\d{4}$/.test(tok) || (/^\d/.test(tok) && !tok.includes('/')) || /^(BKN|OVC|SCT|FEW|VV)/.test(tok)) return;
-        // W14 (audit 27/09) : le token doit se décomposer ENTIÈREMENT en
-        // codes connus (+'-'/VC en tête) — « BC » contenu dans « XYZABC » ne
-        // fabrique plus un « bancs » fantôme.
         const intens = (tok.match(/^[+\-]VC|^[+\-]|^VC/) || [''])[0];
         let rest = tok.slice(intens.length);
         let decomposable = !!rest;
@@ -132,9 +97,6 @@ export function analyserMETAR(rawText) {
         const obsDate = new Date(Date.UTC(startYear, startMonth - 1, d1, h1, m1, 0));
         validStr = `${tr.lblObservation} ${String(obsDate.getUTCDate()).padStart(2, '0')}/${String(obsDate.getUTCMonth() + 1).padStart(2, '0')} ${tr.validAt} ${String(obsDate.getUTCHours()).padStart(2, '0')}:${String(obsDate.getUTCMinutes()).padStart(2, '0')} UTC`;
     }
-    
-    // m2 (audit 23/10) : Td > T = groupe invalide (N7, audit 27/09 — capteur) :
-    // on affiche T seul, jamais un point de rosée au-dessus de la température.
     let valTemp = ''; const mTemp = baseSeg.match(/\b(M?\d{2})\/(M?\d{2})\b/);
     if (mTemp) {
         const _t = parseInt(mTemp[1].replace('M', '-'), 10), _td = parseInt(mTemp[2].replace('M', '-'), 10);
@@ -242,24 +204,12 @@ export function analyserTAF(rawText) {
     
     return { isMetar: false, code: codeOACI, validity: validStr, startH: globalStartH, endH: globalEndH, base: processedData, tempo: tempoLayers, tafTemps, startYear, startMonth, startDay };
 }
-
-/* W11 (audit 27/09, clos 01/10) : le décodage vit dans js/metar.js.
- * Alias de compat — les appels internes utilisent parseWindLoose. */
 export function parseWindString(str) {
     return parseWindLoose(str);
 }
 
 export function selectBestRunway(runways, wind, forcedId = null, magDeclination = 0) {
     if (!runways || runways.length === 0) return { active: null, list: [] };
-
-    // Correction de déclinaison magnétique : le vent METAR est en degrés
-    // VRAIS, les pistes sont en degrés MAGNÉTIQUES. On convertit la direction
-    // du vent en magnétique avant de comparer aux caps de piste. Sans cette
-    // correction, le calcul de traversier et le choix de piste active sont
-    // faux (jusqu'à ~15-25° d'erreur au Canada / Nord-Est USA).
-    // magDeclination est injecté par l'appelant (module magvar.js) pour éviter
-    // une dépendance circulaire engine → magvar → ui-module → engine.
-    // Convention : D = Vrai − Magnétique  →  Mag = Vrai − D.
     let magWindDir = null;
     if (wind && wind.dir !== null) {
         magWindDir = (((wind.dir - magDeclination) % 360) + 360) % 360;
@@ -272,16 +222,12 @@ export function selectBestRunway(runways, wind, forcedId = null, magDeclination 
         if(!m1 || !m2) return null;
         const name1 = m1[1].replace(/[^\dLRC]/g,''), hdg1 = m1[2] ? parseInt(m1[2], 10) : parseInt(name1, 10)*10;
         const name2 = m2[1].replace(/[^\dLRC]/g,''), hdg2 = m2[2] ? parseInt(m2[2], 10) : parseInt(name2, 10)*10;
-        // Comparaison cap-magnétique vs vent-magnétique.
         let hw1 = magWindDir !== null ? wind.speed * Math.cos((magWindDir - hdg1) * Math.PI / 180) : 0;
         let hw2 = magWindDir !== null ? wind.speed * Math.cos((magWindDir - hdg2) * Math.PI / 180) : 0;
         let activeName = name1, activeHdg = hdg1, oppName = name2, oppHdg = hdg2, activeHw = hw1;
         if (hw2 > hw1) { activeName = name2; activeHdg = hdg2; oppName = name1; oppHdg = hdg1; activeHw = hw2; }
-        // 'hw' = composante vent de face sur la piste active ; sert au tri ci-dessous.
         return { id: `${name1}-${name2}`, label: `(${name1}-${name2})`, name: activeName, hdg: activeHdg, oppositeName: oppName, oppositeHdg: oppHdg, hw: activeHw };
     }).filter(Boolean);
-
-    // Trie par composante de face décroissante : la piste la plus face au vent en premier.
     if (wind && wind.dir !== null && wind.speed > 0) list.sort((a, b) => b.hw - a.hw);
     
     let active = list[0] || null;
@@ -295,27 +241,13 @@ export function selectBestRunway(runways, wind, forcedId = null, magDeclination 
     }
     return { active, list: topList };
 }
-
-/**
- * Catégorie de vol VMC/IMC (SERA.5005, conditionnée par la classe
- * d'espace du terrain courant — fiche n°3, audit 27/09) — POINT
- * D'ENTRÉE UNIQUE. Délègue à getFlightCategory (core.js) pour
- * garantir des seuils cohérents partout dans l'app. Ne pas dupliquer
- * les minima 1500/2500/5000/1500 m ici.
- */
 export function calculateFlightCategoryRobust(visiStr, nuageStr) {
-    // Visi absente = null (jamais 10 km implicite) ; getCeiling renvoie
-    // des centaines de ft (999 = illimité) — format attendu tel quel.
     const visiM = visiStr ? parseVisiToMeters(visiStr) : null;
     const ceilHundFt = getCeiling(nuageStr || '');
     return getFlightCategory(visiM, ceilHundFt);
 }
 
 export function getForecastAtHour(tafData, targetHour) {
-    // m5 (audit 23/10) : AUCUN bloc actif à cette heure (TAF réduit à sa
-    // validité, prévisionniste muet) = INCONNU — les anciens défauts
-    // « > 10 km / CAVOK » fabriquaient un badge VMC de beau temps sur un
-    // TAF qui ne disait rien (miroir de la garde M4 de ui-module).
     const baseVisi = findActiveValueAtHour(tafData.base.visi, targetHour);
     const baseNuage = findActiveValueAtHour(tafData.base.nuage, targetHour);
     const baseTemps = findActiveValueAtHour(tafData.base.temps, targetHour);
@@ -361,14 +293,7 @@ export function dessinerGraphique(data, hppValue, activeTzOffset) {
     const ctx = canvas.getContext('2d');
     if (!ctx || !container) return;
     const tr = I18N[state.lang];
-
-    // Support HiDPI (Retina)
     const dpr = window.devicePixelRatio || 1;
-    // Largeur de rendu : celle de l'écran, SAUF override posé par la
-    // capture d'impression (taf-chart-capture) — le PDF dossier exige un
-    // graphique au format page A5 IDENTIQUE quel que soit l'appareil
-    // (téléphone, tablette, ordinateur) ; l'override contourne le DOM
-    // (flex/media queries pouvaient écraser un style.width forcé).
     const availableWidth = state.chartRenderWidthOverride || Math.max(container.clientWidth, 300);
     const PADDING_LEFT = 95, PADDING_RIGHT = 65, PADDING_TOP = 80, PADDING_BOTTOM = 35, OFFSET_STEP = 30;
     const pxPerH = (availableWidth - PADDING_LEFT - PADDING_RIGHT) / Math.max(data.endH - data.startH, 0.1);
@@ -384,8 +309,6 @@ export function dessinerGraphique(data, hppValue, activeTzOffset) {
 
     const stackOrder = data.isMetar ? ['vent', 'visi', 'temps', 'nuage', 'temp', 'qnh', 'soleil'] : (data.tafTemps && data.tafTemps.length > 0 ? ['vent', 'visi', 'temps', 'nuage', 'tafTemp', 'soleil'] : ['vent', 'visi', 'temps', 'nuage', 'soleil']);
     const labelsMap = { soleil: tr.lblSun, nuage: tr.lblCloud, temps: tr.lblWeather, visi: tr.lblVisi, vent: tr.lblWind, temp: tr.lblTemp, qnh: tr.lblQnh, tafTemp: tr.lblTafTemp };
-
-    // 1. Calcul des dispositions verticales (lignes/niveaux) de chaque catégorie.
     const yConfig = _computeRowLayout(stackOrder, data, PADDING_TOP, OFFSET_STEP);
 
     const logicalHeight = Object.values(yConfig).reduce((acc, c) => Math.max(acc, c.yStart + c.height), PADDING_TOP) + PADDING_BOTTOM;
@@ -397,32 +320,15 @@ export function dessinerGraphique(data, hppValue, activeTzOffset) {
     ctx.font = 'bold 12px Arial';
     const getX = h => PADDING_LEFT + (h - data.startH) * pxPerH, AXIS_Y = PADDING_TOP - OFFSET_STEP;
     const geom = { ctx, getX, AXIS_Y, availableWidth, logicalHeight, PADDING_LEFT, PADDING_RIGHT, OFFSET_STEP, pxPerH, yConfig };
-
-    // 2. Couche soleil (dégradé nuit, courbe, lignes lever/coucher) —
-    // escamotable (captures PDF du dossier de vol : le gris de la nuit
-    // alourdit l'impression, retour pilote 13/09).
     if (!state.chartNoSunLayer) _drawSunLayer(geom, data, tr);
-
-    // 3. Axes temporels (grille + étiquettes).
     _drawTimeAxis(geom, data);
-
-    // 4. Catégories météo (vent, visi, temps, nuage, températures).
     _drawWeatherLayers(geom, data, stackOrder, labelsMap);
-
-    // 5. Curseur d'heure d'arrivée (HPP).
     _drawArrivalCursor(geom, data, hppValue, tr);
-
-    // 6. Mention du fuseau horaire.
     ctx.fillStyle = 'rgba(148, 163, 184, 0.7)'; ctx.font = 'italic 11px Arial'; ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
     ctx.fillText(tr.lblGraphTz, availableWidth / 2, logicalHeight - 8);
 
     return data.code;
 }
-
-/**
- * Calcule la position/hauteur de chaque ligne de catégorie et assigne
- * les niveaux (_lvl) aux blocs base et tempo pour éviter les chevauchements.
- */
 function _computeRowLayout(stackOrder, data, PADDING_TOP, OFFSET_STEP) {
     const yConfig = {};
     let currentY = PADDING_TOP;
@@ -459,21 +365,14 @@ function _computeRowLayout(stackOrder, data, PADDING_TOP, OFFSET_STEP) {
     });
     return yConfig;
 }
-
-/**
- * Dessine la couche solaire : dégradé de nuit sur fond, courbe de hauteur du soleil,
- * et lignes verticales pointillées aux heures de lever/coucher.
- */
 function _drawSunLayer(geom, data, tr) {
-    const T = themeTokens();   // couleurs du thème
+    const T = themeTokens();
     const { ctx, getX, AXIS_Y, availableWidth, logicalHeight, PADDING_LEFT, PADDING_RIGHT, yConfig } = geom;
     if (!data.code || !state.memo[data.code] || state.memo[data.code].lat == null || typeof SunCalc === 'undefined') return;
 
     const { lat, lon } = state.memo[data.code];
     const conf = yConfig['soleil'], horizonY = conf.baseLineY, amplitudeMax = conf.height / 2 - 5;
     const sunData = getSunData(lat, lon, data.startYear, data.startMonth, data.startDay, data.startH, data.endH);
-
-    // Dégradé de nuit sur l'ensemble du graphique.
     ctx.save();
     ctx.beginPath();
     ctx.rect(PADDING_LEFT, AXIS_Y, availableWidth - PADDING_LEFT - PADDING_RIGHT, logicalHeight - AXIS_Y);
@@ -486,8 +385,6 @@ function _drawSunLayer(geom, data, tr) {
     ctx.fillStyle = nightGradient;
     ctx.fillRect(PADDING_LEFT, AXIS_Y, availableWidth - PADDING_LEFT - PADDING_RIGHT, logicalHeight - AXIS_Y);
     ctx.restore();
-
-    // Courbe de hauteur du soleil.
     ctx.save();
     ctx.beginPath();
     ctx.rect(PADDING_LEFT, conf.yStart, availableWidth - PADDING_LEFT - PADDING_RIGHT, conf.height);
@@ -503,8 +400,6 @@ function _drawSunLayer(geom, data, tr) {
     ctx.beginPath(); ctx.moveTo(PADDING_LEFT, horizonY); ctx.lineTo(availableWidth - PADDING_RIGHT, horizonY); ctx.stroke();
     ctx.setLineDash([]);
     ctx.restore();
-
-    // Lignes de lever / coucher du soleil.
     sunData.sunEvents.forEach(evt => {
         if (evt.val < data.startH || evt.val > data.endH) return;
         const x = getX(evt.val);
@@ -517,28 +412,20 @@ function _drawSunLayer(geom, data, tr) {
         ctx.fillText(`${hh}:${mm}Z`, x, AXIS_Y - 15);
     });
 }
-
-/**
- * Dessine la grille verticale et les étiquettes d'heures en haut du graphique.
- */
 function _drawTimeAxis(geom, data) {
-    const T = themeTokens();   // couleurs du thème
+    const T = themeTokens();
     const { ctx, getX, AXIS_Y, logicalHeight } = geom;
     let stepH = data.isMetar ? 0.5 : 2;
     if (!data.isMetar) {
         if (geom.pxPerH < 8) stepH = 6;
         else if (geom.pxPerH < 15) stepH = 4;
     }
-
-    // Grille verticale.
     ctx.strokeStyle = T.grid; ctx.lineWidth = 1; ctx.beginPath();
     for (let h = Math.floor(data.startH); h <= Math.ceil(data.endH); h += stepH) {
         if (h < data.startH || h > data.endH) continue;
         const x = getX(h); ctx.moveTo(x, AXIS_Y); ctx.lineTo(x, logicalHeight);
     }
     ctx.stroke();
-
-    // Étiquettes d'heures.
     for (let h = Math.floor(data.startH); h <= Math.ceil(data.endH); h += stepH) {
         if (h < data.startH || h > data.endH) continue;
         const x = getX(h);
@@ -546,18 +433,11 @@ function _drawTimeAxis(geom, data) {
         const { hh, mm } = _hourToTimeParts(h);
         ctx.fillText(`${hh}h${mm}Z`, x, AXIS_Y - 4);
     }
-
-    // Ligne d'axe horizontale.
     ctx.strokeStyle = '#334155'; ctx.lineWidth = 2;
     ctx.beginPath(); ctx.moveTo(geom.PADDING_LEFT, AXIS_Y); ctx.lineTo(geom.availableWidth - geom.PADDING_RIGHT, AXIS_Y); ctx.stroke();
 }
-
-/**
- * Dessine toutes les catégories météo : étiquettes de ligne, valeurs de base,
- * valeurs temporaires (TEMPO) et températures TAF (TX/TN).
- */
 function _drawWeatherLayers(geom, data, stackOrder, labelsMap) {
-    const T = themeTokens();   // couleurs du thème
+    const T = themeTokens();
     const { ctx, PADDING_LEFT, OFFSET_STEP, pxPerH, availableWidth, getX, yConfig } = geom;
 
     stackOrder.forEach(key => {
@@ -587,8 +467,6 @@ function _drawWeatherLayers(geom, data, stackOrder, labelsMap) {
             });
             return;
         }
-
-        // Blocs de base.
         (data.base[key] || []).forEach(item => {
             if (!item.val && key !== 'nuage') return;
             const y = yConfig[key].yStart + item._lvl * OFFSET_STEP, x1 = getX(item.start), x2 = Math.max(getX(item.end) - 10, x1 + pxPerH * 0.5);
@@ -600,8 +478,6 @@ function _drawWeatherLayers(geom, data, stackOrder, labelsMap) {
                 ctx.fillText(item.val, x1 + (ctx.textAlign === 'right' ? -6 : 6), y - 4);
             }
         });
-
-        // Blocs TEMPO (en pointillés rouges).
         data.tempo.forEach(tBlk => {
             if (!tBlk[key]) return;
             const y = yConfig[key].yStart + (tBlk._lvlMap?.[key] ?? 0) * OFFSET_STEP, x1 = getX(tBlk.start), x2 = Math.max(getX(tBlk.end) - 10, x1 + pxPerH * 0.5);
@@ -614,18 +490,12 @@ function _drawWeatherLayers(geom, data, stackOrder, labelsMap) {
         });
     });
 }
-
-/**
- * Dessine le curseur d'heure d'arrivée (HPP) : disque solaire + étiquette d'heure.
- */
 function _drawArrivalCursor(geom, data, hppValue, tr) {
-    const T = themeTokens();   // couleurs du thème
+    const T = themeTokens();
     if (hppValue === null || hppValue < data.startH || hppValue > data.endH) return;
     const { ctx, getX, PADDING_TOP, yConfig } = geom;
     const xHpp = getX(hppValue);
     let sunY = yConfig['soleil'] ? yConfig['soleil'].baseLineY : PADDING_TOP;
-
-    // Position du soleil à l'heure d'arrivée.
     if (data.code && state.memo[data.code] && state.memo[data.code].lat != null && typeof SunCalc !== 'undefined') {
         const { lat, lon } = state.memo[data.code];
         const d = new Date(Date.UTC(data.startYear, data.startMonth - 1, data.startDay, Math.floor(hppValue), Math.floor((hppValue % 1) * 60), 0));
@@ -641,8 +511,6 @@ function _drawArrivalCursor(geom, data, hppValue, tr) {
             ctx.fillStyle = T.text; ctx.fill(); ctx.lineWidth = 1.5; ctx.strokeStyle = T.muted; ctx.stroke();
         }
     }
-
-    // Étiquette d'heure (masquée pendant le drag pour éviter le clignotement).
     if (!state.isDragging && !data.isMetar) {
         const { hh, mm } = _hourToTimeParts(hppValue);
         const labelText = `${tr.lblPlannedArrival} ${hh}h${mm}Z`;
@@ -664,11 +532,6 @@ function _drawArrivalCursor(geom, data, hppValue, tr) {
         ctx.fillText(labelText, xHpp, labelDrawY);
     }
 }
-
-/**
- * Convertit une heure décimale (ex: 14.25) en parties { hh: "14", mm: "15" }
- * avec gestion du modulo 24h et des arrondis à 60 minutes.
- */
 function _hourToTimeParts(hourVal) {
     let h = Math.floor(hourVal) % 24;
     if (h < 0) h += 24;
@@ -699,9 +562,6 @@ export function getSunData(lat, lon, startYear, startMonth, startDay, startH, en
         const d = new Date(Date.UTC(startYear, startMonth - 1, startDay + dayOffset, 12, 0, 0));
         const times = SunCalc.getTimes(d, lat, lon);
         if (times.sunrise) {
-            // Bornes du jour = crépuscules civils (M6, audit 27/09 —
-            // FCL.010/SERA.2010) ; repli forfait ±30 min sinon (haute
-            // latitude : dawn/dusk invalides).
             const srBound = (times.dawn && !isNaN(times.dawn.getTime()))
                 ? times.dawn.getTime() : times.sunrise.getTime() - 30 * 60000;
             const ssBound = (times.dusk && !isNaN(times.dusk.getTime()))
@@ -720,27 +580,13 @@ export function isAeroNight(lat, lon, dateUTC) {
     if (typeof SunCalc === 'undefined' || lat == null || lon == null) return false;
     const times = SunCalc.getTimes(dateUTC, lat, lon); if (!times.sunrise) return false;
     const t = dateUTC.getTime();
-    // Nuit = hors crépuscules civils (M6, audit 27/09 — FCL.010/SERA.2010,
-    // soleil à −6°) ; repli forfait ±30 min si dawn/dusk indisponibles.
     const dawnOk = times.dawn && !isNaN(times.dawn.getTime());
     const duskOk = times.dusk && !isNaN(times.dusk.getTime());
     if (dawnOk && duskOk) return t < times.dawn.getTime() || t > times.dusk.getTime();
     return (t < times.sunrise.getTime() - 30 * 60000 || t > times.sunset.getTime() + 30 * 60000);
 }
-
-/** Nuit de VOL (fiche B1, audit 23/10) : vrai si le DÉPART ou l'ARRIVÉE
- *  estimée tombe en nuit aéronautique (crépuscules civils, SERA.2 — les
- *  deux bouts couvrent départs de nuit, arrivées de nuit et vols à
- *  cheval). SunCalc indisponible ou coordonnées absentes → null : ne
- *  décide rien, l'appelant garde sa saisie manuelle.
- *  @param {{lat:number,lon:number}|null} dep point de départ
- *  @param {{lat:number,lon:number}|null} dest point d'arrivée
- *  @param {number} [depMs] heure de départ (défaut : maintenant)
- *  @param {number} [durMin] durée estimée du vol (minutes) */
 export function flightIsNight(dep, dest, depMs = Date.now(), durMin = 0) {
     if (typeof SunCalc === 'undefined') return null;
-    // depMs peut être un nombre OU une Date : normaliser AVANT l'addition —
-    // (Date + nombre) concatène en CHAÎNE (piège classique) et casserait arrMs.
     const depNum = depMs instanceof Date ? depMs.getTime() : Number(depMs);
     const arrMs = depNum + Math.max(0, durMin || 0) * 60000;
     if (dep && Number.isFinite(dep.lat) && Number.isFinite(dep.lon)
@@ -749,12 +595,6 @@ export function flightIsNight(dep, dest, depMs = Date.now(), durMin = 0) {
         && isAeroNight(dest.lat, dest.lon, new Date(arrMs))) return true;
     return false;
 }
-
-// Familles visuelles de la piste de la rose, par code de revêtement —
-// mêmes regroupements que la carte régionale. SIA ne produit que
-// GRS/GRV/ASP (« herbe » / « non revêtu » / « revêtu »), openAIP apporte
-// la finesse (BIT, CLA, GVL…). Maquette « piste-revetements-rose v4 »
-// validée par le pilote le 16/10.
 const RWY_FILL_FAMILIES = {
     ASP: 'asph', BIT: 'asph', MAC: 'asph', MIX: 'asph',
     CON: 'con', PEM: 'con', PER: 'con', COM: 'con', COP: 'con',
@@ -763,28 +603,10 @@ const RWY_FILL_FAMILIES = {
     LAT: 'lat', GVL: 'gvl', BRI: 'bri', PSP: 'psp',
     SNO: 'sno', ICE: 'sno', WAT: 'wat',
 };
-
-/**
- * Peinture de la piste de la rose selon son revêtement (rect 24×170
- * centré sur (cx, cy), repère déjà pivoté du cap de piste).
- * Herbe = candidate « B » validée : grain organique + bande centrale
- * pâlie (usure) + ornières jumelles de roues. Traces de touche :
- * gomme sombre sur durs, USURE BRUNE sur l'herbe (la gomme ne se
- * dépose pas), gris sur neige, AUCUNE sur l'eau (retour pilote 16/10).
- * @param {string|null} surfCode Code surface ('GRS', 'ASP'…) ou null.
- * @param {number} cx Centre X du rectangle piste.
- * @param {number} cy Centre Y du rectangle piste.
- * @param {string} uid Préfixe d'unicité des ids SVG (multiple roses).
- * @returns {{defs:string, fill:string, over:string, extra:string, edge:boolean, tdz:string|null}|null}
- *          null = revêtement inconnu (U, code absent…) : aspect
- *          d'origine strict — ni remplissage ni traces.
- */
 export function runwaySurfacePaint(surfCode, cx, cy, uid) {
     const fam = surfCode ? RWY_FILL_FAMILIES[surfCode] : null;
     if (!fam) return null;
     const X0 = cx - 12, Y0 = cy - 85, X1 = cx + 12, Y1 = cy + 85;
-    // Motif répétable ancré au coin de la piste (le repère est déjà
-    // pivoté : les lignes restent perpendiculaires à l'axe de piste).
     const pat = (id, w, h, inner) =>
         `<pattern id="${uid}-rw-${id}" x="${X0}" y="${Y0}" width="${w}" height="${h}" patternUnits="userSpaceOnUse">${inner}</pattern>`;
     switch (fam) {
@@ -813,11 +635,10 @@ export function runwaySurfacePaint(surfCode, cx, cy, uid) {
                         `<circle cx="${X0 + 12}" cy="${Y0 + 1.5}" r="0.6" fill="#2C5C39" opacity="0.45"/>`) +
                     `<linearGradient id="${uid}-rw-worn" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#C7B678" stop-opacity="0"/><stop offset="50%" stop-color="#C7B678" stop-opacity="0.55"/><stop offset="100%" stop-color="#C7B678" stop-opacity="0"/></linearGradient>`,
                 fill: '#3E7D4C', over: `url(#${uid}-rw-grain)`,
-                // Candidate B : bande centrale usée + ornières jumelles.
                 extra: `<rect x="${X0}" y="${Y0}" width="24" height="170" rx="2" fill="url(#${uid}-rw-worn)"/>` +
                     `<line x1="${cx - 5}" y1="${cy - 81}" x2="${cx - 5}" y2="${cy + 81}" stroke="#9A8B57" stroke-width="1.1" opacity="0.35"/>` +
                     `<line x1="${cx + 5}" y1="${cy - 81}" x2="${cx + 5}" y2="${cy + 81}" stroke="#9A8B57" stroke-width="1.1" opacity="0.35"/>`,
-                edge: false, tdz: '#5E4F2C',   // usure brune, pas de gomme
+                edge: false, tdz: '#5E4F2C',
             };
         case 'gre':
             return {
@@ -884,12 +705,6 @@ export function runwaySurfacePaint(surfCode, cx, cy, uid) {
     }
     return null;
 }
-
-// Traces de touche aux DEUX seuils (retour pilote 16/10 : chaque QFU est
-// un jour le seuil en service). Géométrie de la maquette validée (repère
-// piste 190 px) convertie au 24×170 de la rose : côté seuil en service,
-// 12 traits plus denses ; côté opposé, 8 traits plus légers (usure
-// ancienne). [x, y, longueur, opacité, épaisseur] en repère maquette.
 const TDZ_BAS = [
     [55.5, 138, 14, 0.50, 2.6], [58.2, 148, 11, 0.40, 2.2],
     [61.8, 142, 13, 0.45, 2.4], [64.5, 152, 10, 0.38, 2.2],
@@ -905,14 +720,6 @@ const TDZ_HAUT = [
     [57.8, 70, 6, 0.22, 1.8], [63.8, 74, 6, 0.20, 1.8],
 ];
 const TDZ_SCALE = 170 / 190;
-
-/**
- * Traces de touche (gomme/usure) de la zone de seuil, aux DEUX QFU.
- * @param {number} cx Centre X du rectangle piste.
- * @param {number} cy Centre Y du rectangle piste.
- * @param {string} color Couleur (gomme sombre, brun d'usure, gris neige).
- * @returns {string} Groupe SVG (20 traits verticaux, 12 + 8).
- */
 export function runwayTdzMarksSvg(cx, cy, color) {
     const one = ([mx, my, len, o, w]) => {
         const x = cx + (mx - 60);
@@ -925,14 +732,9 @@ export function runwayTdzMarksSvg(cx, cy, color) {
 export function renderWindCompass(containerId, windStr, runways = null, forcedId = null, apt = null) {
     const host = document.getElementById(containerId);
     if (!host) return;
-    const T = themeTokens();   // couleurs du thème (graduations, textes)
+    const T = themeTokens();
     const isFr = state.lang === 'fr';
     const wind = parseWindLoose(windStr);
-
-    // Nom en clair du terrain représenté, en tête de cadre (une ligne,
-    // centrée — retour pilote 30/09). Même résolution que la barre d'infos
-    // (ui-module) : nom mémorisé au fil des recherches, sinon base
-    // d'aéroports, sinon le code brut. Rien si aucun terrain identifié.
     const roseCode = state.requestedIcao || state.lastParsed?.code || null;
     const memo = roseCode ? memoGet(roseCode) : null;
     const memoName = (memo && memo !== 'PENDING' && memo.name && memo.name !== roseCode) ? memo.name : null;
@@ -940,7 +742,7 @@ export function renderWindCompass(containerId, windStr, runways = null, forcedId
     const nameHtml = roseName ? `<div title="${escapeHtml(roseName)}" style="max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center;font-size:11px;font-weight:700;letter-spacing:0.4px;color:${T.muted};margin-bottom:2px;">${escapeHtml(roseName)}</div>` : '';
 
     if (!wind) {
-        state.activeRunwayName = null;   // sans vent : plus de piste active publiée
+        state.activeRunwayName = null;
         host.innerHTML = `${nameHtml}<div class="dash-title">${isFr ? 'Vent' : 'Wind'}</div><div style="flex:1;display:flex;align-items:center;justify-content:center;color:"+T.dim+";">—</div>`;
         return;
     }
@@ -953,16 +755,7 @@ export function renderWindCompass(containerId, windStr, runways = null, forcedId
     const rwyData = selectBestRunway(runways, wind, forcedId, getDeclinationForIcao(state.requestedIcao || state.lastParsed?.code));
     const bestRwy = rwyData.active;
     const rwyList = rwyData.list;
-
-    // Publie la piste active (source de vérité unique : la rose) pour les
-    // widgets qui l'affichent (Performance décollage…). null sans données.
     state.activeRunwayName = bestRwy?.name || null;
-
-    // Revêtement de la piste active : OFFICIEL SIA en priorité (France),
-    // sinon openAIP (si l'objet terrain est passé par l'appelant).
-    // « Non revêtue » SIA (GRV) = ambigu : openAIP affine dans la famille
-    // douce (retour pilote 16/10 : LFRV 08/26 « non revêtue » = herbe),
-    // sans jamais contredire la classe officielle.
     let surfCode = null;
     if (bestRwy) {
         const siaRw = siaRunwayFor(state.requestedIcao || state.lastParsed?.code, bestRwy.name);
@@ -1009,9 +802,6 @@ export function renderWindCompass(containerId, windStr, runways = null, forcedId
         const y = CY + Math.sin(r) * R_TEXT + (fontSize === 15 ? 5 : 3);
         return `<text x="${x}" y="${y}" text-anchor="middle" fill="${fill}" font-size="${fontSize}" font-weight="${fontWeight}" font-family="system-ui">${l}</text>`;
     }).join('');
-
-    // Peinture du tarmac selon revêtement (maquette validée 16/10) ;
-    // null = revêtement inconnu : aspect d'origine strict.
     const paint = runwaySurfacePaint(surfCode, CX, CY, uid);
     const rwDefs = paint ? `<defs>${paint.defs}</defs>` : '';
     const rwEdgeSvg = paint && paint.edge ? `
@@ -1086,28 +876,21 @@ export function renderWindCompass(containerId, windStr, runways = null, forcedId
     } else if (wind.variable && wind.speed > 0) {
         arrowSvg = `<circle cx="${CX}" cy="${CY}" r="45" fill="none" stroke="${color}" stroke-width="2" stroke-dasharray="6,4" opacity="0.7"/>`;
     }
-
-    // Secteur de variation METAR (ex. 170V250) : deux pointes de flèche sur le
-    // cercle extérieur, pointant vers le centre, + arc fin reliant les bornes.
-    // Rendu identique que le vent soit directionnel (21006KT 170V250) ou VRB.
     let varRangeSvg = '';
     if (wind.varFrom != null && wind.varTo != null) {
         const a1 = wind.varFrom, a2 = wind.varTo;
         const r1 = a1 * Math.PI / 180, r2 = a2 * Math.PI / 180;
         const p1x = CX + R_OUTER * Math.sin(r1), p1y = CY - R_OUTER * Math.cos(r1);
         const p2x = CX + R_OUTER * Math.sin(r2), p2y = CY - R_OUTER * Math.cos(r2);
-        // Arc mineur le long du cercle (le secteur METAR fait toujours < 180°).
         const delta = ((a2 - a1) % 360 + 360) % 360;
         const sweep = delta <= 180 ? 1 : 0;
         const arcPath = `M ${p1x.toFixed(1)} ${p1y.toFixed(1)} A ${R_OUTER} ${R_OUTER} 0 0 ${sweep} ${p2x.toFixed(1)} ${p2y.toFixed(1)}`;
-        // Pointe radiale pointant vers le centre, à cheval sur le cercle extérieur.
         const tip = a => {
             const rad = a * Math.PI / 180, s = Math.sin(rad), c = Math.cos(rad), w = 4;
             const baseX = CX + (R_OUTER + 6) * s, baseY = CY - (R_OUTER + 6) * c;
             const tX = CX + (R_OUTER - 3) * s, tY = CY - (R_OUTER - 3) * c;
             return `M ${(baseX + w * c).toFixed(1)} ${(baseY + w * s).toFixed(1)} L ${tX.toFixed(1)} ${tY.toFixed(1)} L ${(baseX - w * c).toFixed(1)} ${(baseY - w * s).toFixed(1)} Z`;
         };
-        // Petite étiquette de cap, juste à l'extérieur de chaque pointe.
         const lbl = a => {
             const rad = a * Math.PI / 180;
             const lx = CX + (R_OUTER + 15) * Math.sin(rad);
@@ -1150,15 +933,6 @@ export function renderWindCompass(containerId, windStr, runways = null, forcedId
     `;
     if (window.lucide && surfHtml) window.lucide.createIcons({ root: host });
 }
-
-/**
- * Recalcule et publie la piste active de façon SYNCHRONE (vent de la vue
- * courante + paire forcée). Appelé au clic sur une bulle de piste AVANT le
- * re-rendu global : les widgets rendus juste après (Performance décollage…)
- * voient déjà la nouvelle piste, sans attendre le requestAnimationFrame de
- * la rose (sans cela, il fallait cliquer deux fois pour voir le changement).
- * @param {Object|null} apt Terrain courant (getAirportByICAO côté appelant).
- */
 export function publishActiveRunway(apt) {
     const parsed = state.lastParsed;
     if (!apt || !Array.isArray(apt.runways) || !parsed) return;

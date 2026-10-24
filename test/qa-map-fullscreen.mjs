@@ -1,7 +1,3 @@
-// QA du plein cadre intégré de la carte régionale : bouton ⛶ → panneau
-// fixed plein écran + carte agrandie + scroll body verrouillé ; Échap →
-// retour normal. Testé en desktop 1280 et mobile 390.
-// Usage : node test/qa-map-fullscreen.mjs
 import puppeteer from 'puppeteer-core';
 import http from 'node:http';
 import fs from 'node:fs';
@@ -71,8 +67,6 @@ for (const W of [1280, 390]) {
     st.h > h0 + 100 ? ok(`[${W}px] agrandissement net (${h0} → ${st.h}px)`) : ko(`[${W}px] pas assez agrandie (${h0} → ${st.h}px)`);
 
     if (W === 1280) await page.screenshot({ path: path.join(root, 'test', 'map_fs_desktop.png') });
-
-    // Échap referme.
     await page.keyboard.press('Escape');
     await new Promise(r => setTimeout(r, 500));
     const closed = await page.evaluate(() => {

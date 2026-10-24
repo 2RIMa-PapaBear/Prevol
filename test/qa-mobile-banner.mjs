@@ -1,7 +1,3 @@
-// QA mobile du bandeau « NUIT AÉRONAUTIQUE — VFR DE JOUR INTERDIT » :
-// vraie émulation 390 px via puppeteer-core + Edge local.
-// Vérifie : AVANT (nowrap) la carte déborde ; APRÈS (correctif) elle tient.
-// Usage : node test/qa-mobile-banner.mjs
 import puppeteer from 'puppeteer-core';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -10,8 +6,6 @@ import fs from 'node:fs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const EDGE = 'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe';
-
-// Mini-serveur statique (le harnais a besoin de http : modules/CSS).
 const server = http.createServer((req, res) => {
     let p = decodeURIComponent(req.url.split('?')[0]);
     if (p === '/') p = '/index.html';

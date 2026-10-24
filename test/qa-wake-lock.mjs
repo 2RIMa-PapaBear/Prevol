@@ -1,7 +1,3 @@
-// WAKE LOCK (retour pilote 25/09 « l'app ne doit pas se mettre en pause
-// pendant son utilisation ») : Screen Wake Lock demandé dès le chargement,
-// ré-acquis au retour de visibilité et à la moindre activité. Vérifié par
-// STUB de navigator.wakeLock posé AVANT les scripts de l'app.
 import puppeteer from 'puppeteer-core';
 import http from 'node:http';
 import fs from 'node:fs';
@@ -28,8 +24,6 @@ page.on('request', req => {
         req.respond({ status: 200, contentType: 'text/plain', body: ' ' });
     } else req.continue();
 });
-// Stub posé avant tout script : enregistre chaque demande de verrou.
-// navigator.wakeLock est un getter non inscriptible → defineProperty.
 await page.evaluateOnNewDocument(() => {
     window.__wl = { demandes: 0, sentinel: null };
     try {
@@ -56,9 +50,6 @@ const ko = m => { failures++; console.log('KO  ' + m); };
 
 let wl = await page.evaluate(() => window.__wl);
 wl.demandes >= 1 ? ok(`wake lock demandé au chargement (${wl.demandes})`) : ko('aucune demande au chargement');
-
-// Retour de visibilité : le navigateur relâche le verrou en caché ( simulé
-// par released=true) → ré-acquisition au retour visible.
 await page.evaluate(() => {
     if (window.__wl.sentinel) window.__wl.sentinel.released = true;
     Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' });
@@ -69,7 +60,6 @@ await page.evaluate(() => {
 await new Promise(r => setTimeout(r, 800));
 wl = await page.evaluate(() => window.__wl);
 wl.demandes === 2 ? ok('ré-acquisition au retour de visibilité (verrou relâché en caché)') : ko('retour de visibilité : ' + wl.demandes + ' demandes');
-// Activité (pointerdown) avec verrou relâché par le système → re-demande.
 await page.evaluate(() => {
     if (window.__wl.sentinel) window.__wl.sentinel.released = true;
     window.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));

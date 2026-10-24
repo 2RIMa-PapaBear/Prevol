@@ -1,5 +1,3 @@
-// Aperçu visuel : étiquette au survol + popup d'une pastille substituée
-// (terrain sans METAR propre) — captures PNG pour revue pilote.
 import puppeteer from 'puppeteer-core';
 import http from 'node:http';
 import fs from 'node:fs';
@@ -52,8 +50,6 @@ await page.waitForFunction(() => { const m = window.__regionalMap; if (!m) retur
 await new Promise(r => setTimeout(r, 1200));
 await page.evaluate(() => document.getElementById('regional-map').scrollIntoView({ block: 'center' }));
 await new Promise(r => setTimeout(r, 400));
-
-// Une pastille substituée (popup « Météo de ») vers le centre de la vue.
 const pick = await page.evaluate(() => {
     const map = window.__regionalMap;
     const c = map.getCenter();
@@ -76,9 +72,6 @@ const pick = await page.evaluate(() => {
     return { x: r.left + p.x, y: r.top + p.y, code: best.code };
 });
 console.log('Pastille substituée visée :', pick.code);
-
-// Survol → étiquette (tooltip) : mouseover SYNTHÉTIQUE sur le .pin-hit le
-// plus proche du point (à z7 le curseur tombe souvent sur une pastille voisine).
 await page.evaluate((x, y) => {
     let best = null;
     document.querySelectorAll('#regional-map .pin-hit').forEach(h => {
@@ -95,8 +88,6 @@ const ttTxt = await page.evaluate(() => document.querySelector('#regional-map .l
 console.log('Tooltip ouvert :', JSON.stringify(ttTxt));
 await page.screenshot({ path: 'test/apercu-substitution-etiquette.png' });
 console.log('étiquette capturée');
-
-// Clic → popup.
 await page.mouse.click(Math.round(pick.x), Math.round(pick.y));
 await new Promise(r => setTimeout(r, 900));
 await page.screenshot({ path: 'test/apercu-substitution-popup.png' });

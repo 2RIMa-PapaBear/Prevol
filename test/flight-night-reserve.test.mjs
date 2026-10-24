@@ -1,24 +1,3 @@
-/* ================================================================
- * TESTS UNITAIRES — Réserve carburant de NUIT automatique (B1)
- * Exécution : node --test test/flight-night-reserve.test.mjs
- *
- * Avant le correctif (audit 23/10, fiche B1 — BLOQUANT) : la nuit du
- * planificateur était une case à cocher manuelle (décochée par défaut) et
- * le devis de vol LOCAL n'avait même pas de case — tout vol finissant
- * après le crépuscule civil était calculé « jour » : réserve finale
- * 30 min au lieu de 45 (−33 %), marge de franchissement 1000 ft au lieu
- * de 1500 (arrêté 24/07/1991 §5.6.3/§5.6.4 nuit, NCO.OP.125).
- *
- * Le correctif : localFlightIsNight (départ ou fin estimée en nuit aéro
- * au terrain) + flightIsNight (engine.js, départ OU arrivée) alimentent
- * computeLocalFuelDevis(…, isNight) et le deux-passes du plan navigation
- * (ce test verrouille les parties pures ; le deux-passes UI est couvert
- * par les mêmes primitives).
- *
- * SunCalc est STUBBÉ (même motif que flight-window.test.mjs) : dates
- * fixes au solstice d'été, zéro dépendance à l'astronomie ni au réseau.
- * ================================================================ */
-
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 
@@ -32,8 +11,6 @@ globalThis.localStorage = {
     setItem: (k, v) => _ls.set(k, String(v)),
     removeItem: (k) => _ls.delete(k),
 };
-
-// Absorption des timers pendant l'import dynamique (motif fiche 19).
 const _realSetTimeout = globalThis.setTimeout;
 const _realSetInterval = globalThis.setInterval;
 let fp, engine;
@@ -46,15 +23,9 @@ try {
     globalThis.setTimeout = _realSetTimeout;
     globalThis.setInterval = _realSetInterval;
 }
-
-// Solstice d'été à 47°N (mêmes valeurs que flight-window.test.mjs) :
-// aube civile 03:14Z, fin de crépuscule civil 22:16Z.
 const T = (h, m) => new Date(Date.UTC(2026, 5, 21, h, m, 0));
 const TIMES = { dawn: T(3, 14), sunrise: T(4, 0), sunset: T(21, 30), dusk: T(22, 16) };
 globalThis.SunCalc = { getTimes: () => ({ ...TIMES }) };
-
-// La base mondiale des terrains ne se charge pas sous Node : le memo fournit
-// les coordonnées de LFRV à localFlightIsNight (même voie que l'app embarquée).
 const { memoSet } = await import('../js/core.js');
 memoSet('LFRV', { icao: 'LFRV', lat: 47.72, lon: -2.75 });
 
@@ -74,7 +45,7 @@ describe('B1 — computeLocalFuelDevis(tripMin, ac, isNight)', () => {
         const d = fp.computeLocalFuelDevis(60, ac, false);
         assert.equal(d.reserveBaseMin, 30);
         assert.equal(d.reserveL, 12.5);
-        assert.equal(d.totalL, 47.7);   // 25 + 4.2 + 12.5 + 6
+        assert.equal(d.totalL, 47.7);
         const d2 = fp.computeLocalFuelDevis(60, ac);
         assert.equal(d2.reserveBaseMin, 30);
     });
@@ -82,8 +53,8 @@ describe('B1 — computeLocalFuelDevis(tripMin, ac, isNight)', () => {
         const n = fp.computeLocalFuelDevis(60, ac, true);
         assert.equal(n.reserveBaseMin, 45);
         assert.equal(n.reserveMin, 45);
-        assert.equal(n.reserveL, 18.8); // 45/60 × 25
-        assert.equal(n.totalL, 54.0);   // 25 + 4.2 + 18.8 + 6
+        assert.equal(n.reserveL, 18.8);
+        assert.equal(n.totalL, 54.0);
         assert.ok(n.totalL > fp.computeLocalFuelDevis(60, ac, false).totalL);
     });
 });

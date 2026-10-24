@@ -1,8 +1,3 @@
-// APERÇU PDF de la fiche terrain (workflow « aperçu avant validation ») :
-// rendu RÉEL du widget par la vraie app (3 terrains : LFRN demandé par le
-// pilote, LFRV complet horaires+carburant, LFPF usage restreint), assemblés
-// dans une page A4 → Apercu_fiche_terrain.pdf (ignoré par git). Aucune
-// diffusion sans feu vert.
 import puppeteer from 'puppeteer-core';
 import http from 'node:http';
 import fs from 'node:fs';
@@ -19,8 +14,6 @@ const server = http.createServer((req, res) => {
 });
 await new Promise(r => server.listen(8665, r));
 const browser = await puppeteer.launch({ executablePath: 'C:/Program Files/BraveSoftware/Brave-Browser/Application/brave.exe', headless: 'new', args: ['--disable-gpu', '--no-sandbox'] });
-
-// 1. Rendu réel du widget pour chaque terrain.
 const SAMPLES = [
     ['LFRN', 'Rennes Saint-Jacques — terrain demandé (CAP)'],
     ['LFRV', 'Vannes Golfe du Morbihan — fiche complète (horaires + carburant)'],
@@ -48,8 +41,6 @@ for (const [icao, note] of SAMPLES) {
     blocks.push({ icao, note, html: ext.html, width: ext.width });
     console.log(`${icao} capturé (largeur ${ext.width}px)`);
 }
-
-// 2. Page A4 assemblée : le CSS réel de l'app + les widgets rendus.
 const css = fs.readFileSync(path.join(root, 'css', 'style.css'), 'utf8');
 const pdf = await browser.newPage();
 await pdf.setContent(`<!doctype html><html><head><meta charset="utf-8"><style>

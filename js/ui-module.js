@@ -2,7 +2,7 @@ import { I18N, PALETTE, UNIFIED_RED, REGEX_BLOCKS_PATTERN, parseVisiToMeters, ge
 import { state, memoGet } from './core.js';
 import { escapeHtml } from './core.js';
 import { dessinerGraphique, updateWindCompass, calculateFlightCategoryRobust, selectBestRunway, getForecastAtHour } from './engine.js';
-import { parseWindLoose } from './metar.js';   // W11 : décodage source unique
+import { parseWindLoose } from './metar.js';
 import { displayWeatherAlerts } from './weather.js';
 import { updateDecryptedWidgets, showDecryptedWidgets } from './widgets.js';
 import { idbGetAirports, idbPutAirports, AIRPORTS_DB_VERSION } from './db.js';
@@ -13,12 +13,6 @@ let AIRPORTS = [];
 let AIRPORTS_BY_ICAO = new Map();
 
 function rebuildIndex() {
-    // PRÉSERVE les entrées ajoutées au RUNTIME absentes de la base (repères
-    // libres — code = nom, aérodromes découverts openAIP) : la base se charge en
-    // ASYNCHRONE et un plan restauré au démarrage enregistre ses repères
-    // AVANT qu'elle finisse — sans cette garde, la reconstruction de l'index
-    // les effaçait et le log PDF retombait sur les codes bruts au lieu
-    // des noms (retour pilote 19/09).
     const inDb = new Set(AIRPORTS.map(a => a && a.icao && a.icao.toUpperCase()));
     const runtimeKeep = [];
     for (const [k, v] of AIRPORTS_BY_ICAO) {
@@ -53,10 +47,6 @@ export async function initAirportsDB() {
     }
 
     try {
-        // Pas de cache:'reload' — l'URL contient déjà la version (?v=AIRPORTS_DB_VERSION),
-        // ce qui suffit au cache-busting. (Le <link rel=preload> d'airports.json a été
-        // retiré d'index.html : inutilisé dès qu'IndexedDB sert la base, il générait
-        // un warning console « preloaded but not used » à chaque chargement.)
         const r = await fetch(`data/airports.json?v=${AIRPORTS_DB_VERSION}`);
         if (!r.ok) throw new Error(`HTTP ${r.status}`);
         const data = await r.json();
@@ -83,19 +73,11 @@ export function getAirportsInBbox(minLat, minLon, maxLat, maxLon) {
         )
         .map(a => ({ icao: a.icao, name: a.name, lat: a.lat, lon: a.lon }));
 }
-
-// Démarrage géolocalisé : si la permission géolocalisation est DÉJÀ accordée,
-// affine le terrain initial vers la station la plus proche. Jamais de demande
-// de permission au démarrage (intrusif) : permission « prompt » ou refusée →
-// rien ne se passe. `appliquer(icao)` est appelé au plus une fois, et seulement
-// si le pilote n'a pas déjà changé de terrain entre-temps.
 export function initGeoDepart(icaoCharge, appliquer) {
     try {
         navigator.permissions?.query({ name: 'geolocation' }).then((perm) => {
             if (perm?.state !== 'granted') return;
             navigator.geolocation.getCurrentPosition((pos) => {
-                // Piste ≥ 1 000 m : même filtre que les pastilles carte — les
-                // strips openAIP n'ont souvent ni METAR ni fiche complète.
                 const proche = getNearestAirport(pos.coords?.latitude, pos.coords?.longitude, AIRPORTS, 1000);
                 if (!proche?.icao || proche.icao === icaoCharge) return;
                 const input = document.getElementById('icaoInput');
@@ -103,11 +85,8 @@ export function initGeoDepart(icaoCharge, appliquer) {
                 appliquer(proche.icao);
             }, () => {}, { timeout: 8000, maximumAge: 300000 });
         }).catch(() => {});
-    } catch { /* Permissions API indisponible : on garde le terrain initial */ }
+    } catch {  }
 }
-
-// Recherche de terrains par code OACI ou nom (recherche multi-critères du
-// panneau Sup AIP) : sous-chaîne insensible à la casse, résultat plafonné.
 export function getAirportsByName(q, limit = 40) {
     const s = String(q || '').trim().toUpperCase();
     if (s.length < 2) return [];
@@ -129,9 +108,6 @@ export function enrichAirport(icao, enriched) {
 
     AIRPORTS_BY_ICAO.set(key, { ...existing, ...enriched, icao: key });
 }
-
-/** Retire une entrée de l'index (repère libre supprimé ou re-clé lors d'un
- *  renommage : son code est désormais dérivé de son NOM — plus de ZZxx). */
 export function forgetAirport(icao) {
     if (!icao) return;
     const key = icao.toUpperCase();
@@ -236,11 +212,6 @@ export function updateFinalUI(res, raw, forcedId) {
             let labelTime = diffH === 0 ? "H+0" : (diffH > 0 ? `H+${diffH}h` : `H${diffH}h`);
 
             updateWindCompass(res, targetH, labelTime, runways, forcedId, apt);
-            // M4 (audit 27/09) : heure HORS validité du TAF (TAF périmé ou
-            // cible au-delà de la fenêtre) → badge INCONNU — jamais un
-            // « VMC » fabriqué sur les défauts « >10 km / CAVOK » de
-            // getForecastAtHour (le même optimisme donnait des minima
-            // « ctrl_ok » sur des prévisions expirées, cf. tafVisiCeilingAt).
             const inValidity = targetH >= res.startH && targetH <= res.endH;
             const forecast = inValidity
                 ? getForecastAtHour(res, targetH)
@@ -258,12 +229,6 @@ export function updateFinalUI(res, raw, forcedId) {
         dessinerGraphique(res, targetHGraph, tz);
         state.rafId = null;
     };
-    // Page MASQUÉE (l'onglet PDF du dossier s'ouvre AVANT la génération) :
-    // Chrome suspend les requestAnimationFrame → le dessin n'avait JAMAIS
-    // lieu et la capture du dossier embarquait l'ANCIEN graphique (le METAR
-    // affiché à l'écran, au lieu des TAF déroutement/arrivée — retour pilote
-    // 17/09). En page masquée, mettre à jour IMMÉDIATEMENT : rAF n'apporte
-    // de la fluidité qu'à l'écran visible.
     if (typeof document !== 'undefined' && document.hidden) _uiUpdate();
     else state.rafId = requestAnimationFrame(_uiUpdate);
 }
@@ -313,10 +278,6 @@ export function updateFlightCategoryBadge(catObj, iconName, showAnim, isMetar, i
     let lblWind = isFr ? 'Vent' : 'Wind';
     let lblVisi = isFr ? 'Visibilité' : 'Visibility';
     let lblCeil = isFr ? 'Plafond' : 'Ceiling';
-
-    // Vocabulaire européen (fiche n°3) : VMC / MARGINAL / IMC — libellé
-    // étiquette raccourci (« LIMITE » en français) et police réduite pour
-    // tenir dans la carte à côté des deux sigles de 3 lettres.
     const catLabel = (c) => (c === 'MARGINAL' ? (isFr ? 'LIMITE' : 'MARGINAL') : c);
     const catFont = (lbl) => lbl.length > 4 ? 34 : 52;
 
@@ -393,9 +354,6 @@ export function toggleFavorite(icao) {
 export function isFavorite(icao) {
     try { return (JSON.parse(localStorage.getItem('favorites')) || []).includes(icao); } catch (e) { console.warn('isFavorite failed:', e); return false; }
 }
-
-/** Déplace un favori AVANT/APRÈS un autre et persiste l'ordre (drag souris).
- * Retourne la liste résultante (inchangée si IACO inconnu ou cible = source). */
 export function orderFavorites(fromIcao, toIcao, after = false) {
     let favs = []; try { favs = JSON.parse(localStorage.getItem('favorites')) || []; } catch {}
     const from = favs.indexOf(fromIcao);
@@ -457,9 +415,6 @@ export function updateFavoritesUI(onSelect) {
     c.innerHTML = html;
 
     if (window.lucide) window.lucide.createIcons({ root: c });
-
-    // Le re-rendu a recréé le DOM : ré-applique les derniers états météo
-    // connus (watchdog) sur les olives, sans attendre le prochain cycle.
     applyFavoriteBadges();
 
     c.querySelectorAll('.fav-item').forEach(b => {
@@ -486,10 +441,6 @@ export function updateFavoritesUI(onSelect) {
             updateFavoritesUI(onSelect);
         });
     });
-
-    // ---- Classement à la souris (drag & drop HTML5, depuis la poignée) ----
-    // draggable n'est armé QUE depuis la poignée : un clic un peu glissant
-    // sur le reste de la ligne doit rester un clic (ouvrir le terrain).
     let _dragIcao = null;
     const clearDropMarks = () => c.querySelectorAll('.fav-item')
         .forEach(x => x.classList.remove('fav-drop-before', 'fav-drop-after'));
@@ -572,8 +523,6 @@ export function initAutocomplete(inputId, onSelect, opts = {}) {
     const input = document.getElementById(inputId); if (!input) return;
 
     input.parentElement.classList.add('autocomplete-wrapper');
-
-    // Une dropdown par champ (recherche principale ET destination de nav).
     const dropdownId = opts.dropdownId || `autocomplete-dropdown-${inputId}`;
     let dropdown = document.getElementById(dropdownId);
     if (!dropdown) {
@@ -587,9 +536,6 @@ export function initAutocomplete(inputId, onSelect, opts = {}) {
 
     let _acDebounce = null;
     let _acRequestId = 0;
-
-    // Fermeture au clic extérieur : un seul handler global pour toutes les
-    // instances (chaque instance enregistre sa paire input/dropdown).
     _acInstances = _acInstances.filter(i => i.input !== input);
     _acInstances.push({ input, dropdown, close() { dropdown.classList.remove('visible'); activeIndex = -1; } });
     document.removeEventListener('click', _acGlobalClickHandler);
@@ -675,13 +621,9 @@ export function initAutocomplete(inputId, onSelect, opts = {}) {
             try {
                 const { searchAirports } = await import('./openaip.js');
                 let liveResults = await searchAirports(val, 8);
-                // Champ Destination : seuls les codes OACI sont exploitables.
                 if (opts.requireIcao) liveResults = liveResults.filter(a => a.icao && /^[A-Z][A-Z0-9]{3}$/.test(a.icao));
 
                 if (reqId === _acRequestId && liveResults.length > 0) {
-                    // Destination : la base locale (codes + distance depuis le
-                    // départ) prime sur les résultats live — la liste ne doit
-                    // pas changer sous le pointeur au moment du clic.
                     if (localMatches.length >= 6 || (opts.preferLocal && localMatches.length > 0)) {
                         return;
                     }
@@ -723,9 +665,6 @@ function _acGlobalClickHandler(e) {
     });
 }
 
-// (19/09) Lecture audio METAR/TAF supprimée (retour pilote) : boutons
-// « Lire » / « Stop » et synthèse vocale retirés de l'interface.
-
 export function toggleLanguage() { setLanguage(state.lang === 'fr' ? 'en' : 'fr'); if (state.refreshCallback) state.refreshCallback(); }
 
 export function setLanguage(l) {
@@ -735,7 +674,6 @@ export function setLanguage(l) {
     const tr = I18N[l];
     const elIcao = document.getElementById('icaoInput'); if (elIcao) elIcao.placeholder = tr.placeholderIcao;
     const elTaf = document.getElementById('tafInput'); if (elTaf) elTaf.placeholder = tr.placeholderTaf;
-    // Textes statiques d'index.html (header, panneaux latéraux, légende carte...).
     const dict = {
         'lbl-source': tr.lblSource, 'lbl-aero-hours': tr.lblAeroHours,
         'btn-add-favorite': tr.btnAddFavorite,
@@ -751,7 +689,6 @@ export function setLanguage(l) {
         'lbl-dep-btn': tr.depBtn, 'lbl-dest-btn': tr.destBtn,
     };
     Object.keys(dict).forEach(id => { const el = document.getElementById(id); if (el) el.innerHTML = dict[id]; });
-    // Attributs visibles (bulles d'aide au survol, libellés d'accessibilité).
     const attrs = {
         'btn-lang-toggle': { 'aria-label': tr.langToggleAria },
         'btn-notice': { title: tr.noticeBtnTitle },
@@ -772,8 +709,6 @@ export function setLanguage(l) {
     updateFavoritesUI(_selectAndFetch);
     renderSearchHistory('search-history-list', _selectAndFetch);
     if (window.lucide) window.lucide.createIcons();
-    // Les modules à rendu dynamique (titres de widgets repliables, profil
-    // d'élévation...) écoutent cet événement pour se re-traduire.
     window.dispatchEvent(new CustomEvent('lang-changed'));
 }
 

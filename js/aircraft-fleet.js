@@ -1,61 +1,19 @@
-/* ================================================================
- * AIRCRAFT FLEET — Gestion de la flotte d'avions du pilote
- * ================================================================
- *
- * OBJECTIF
- * --------
- * Le pilote VFR vole rarement sur un seul type d'avion (C172, DR400,
- * Robin, ULM...). Chacun a ses propres distances de décollage issues du
- * manuel de vol (POH). Ce module gère une FLOTTE d'avions personnels,
- * chacun avec ses paramètres, et un avion "actif" sélectionné pour le
- * calcul de performance du terrain courant.
- *
- * STOCKAGE
- * --------
- * localStorage :
- *   - 'ac-fleet'      : tableau d'avions [{id, name, registration, type, groundRoll, fiftyFt, safetyMargin, cruiseSpeedKt, fuelBurnLph}]
- *   - 'ac-active-id'  : id de l'avion actif
- *
- * MIGRATION
- * ---------
- * Si l'ancien format (ac-takeoff-ref, avion unique) existe, il est migré
- * automatiquement vers la flotte lors du premier accès.
- * ================================================================ */
-
 import { DEFAULT_STATION_MAX_KG } from './wb-core.js';
 import { AIRCRAFT_DB } from './aircraft-database.js';
 
 const LS_FLEET = 'ac-fleet';
 const LS_ACTIVE = 'ac-active-id';
-
-// Avion par défaut à l'ouverture (flotte vierge, choix pilote 12/10) :
-// DR400/120 « Petit Prince », fiche complète POH gravée en base le même
-// jour (distances SL/ISA à 900 kg, centrage embarqué → le centrogramme
-// fonctionne dès le premier lancement). Copie profonde : la fiche de la
-// base ne doit JAMAIS être mutée via la flotte.
 const DEFAULT_AIRCRAFT = (() => {
     const card = AIRCRAFT_DB.find(a => a.type === 'DR400-120');
     const def = { registration: '', ...card };
     if (def.wb) def.wb = structuredClone(def.wb);
     return def;
 })();
-
-/**
- * Génère un identifiant unique simple.
- */
 function _uid() {
     return 'ac_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7);
 }
-
-/**
- * Lit la flotte depuis localStorage.
- * Gère la migration depuis l'ancien format (avion unique ac-takeoff-ref).
- * @returns {Array<Object>} Liste des avions.
- */
 export function getFleet() {
     let fleet = _readLs(LS_FLEET, []);
-
-    // Migration : si la flotte est vide mais l'ancien avion unique existe.
     if (fleet.length === 0) {
         const oldRef = _readLs('ac-takeoff-ref', null);
         if (oldRef && typeof oldRef.groundRoll === 'number') {
@@ -72,21 +30,12 @@ export function getFleet() {
             _writeLs(LS_ACTIVE, migrated.id);
         }
     }
-
-    // Flotte vide → on crée l'avion par défaut (DR400/120, fiche POH
-    // complète) pour ne jamais laisser le pilote sans référence.
     if (fleet.length === 0) {
         const def = { id: _uid(), ...structuredClone(DEFAULT_AIRCRAFT) };
         fleet = [def];
         _writeLs(LS_FLEET, fleet);
         _writeLs(LS_ACTIVE, def.id);
     }
-
-    // RÉPARATION (bug du 2026-08-19 : updateAircraft écrasait l'id → avion
-    // inéditable et insélectionnable). On réassigne un id aux enregistrements
-    // touchés ; si l'avion actif ne se résout plus, on retombe sur le premier
-    // réparé (c'était généralement l'actif — le planificateur sauvegardait
-    // sa perf dedans à chaque calcul).
     let firstRepaired = null;
     for (const a of fleet) {
         if (typeof a.id !== 'string' || !a.id) {
@@ -99,12 +48,6 @@ export function getFleet() {
         const activeId = _readLs(LS_ACTIVE, null);
         if (!fleet.some(a => a.id === activeId)) _writeLs(LS_ACTIVE, firstRepaired.id);
     }
-
-    // MIGRATION (19/09, retour pilote) : le champ flotte « Utilisable (L) »
-    // devient « Inutilisable (L) » — la donnée POH stable est l'inutilisable,
-    // l'utilisable se déduit (capacité du poste − inutilisable). Les
-    // enregistrements existants sont convertis une seule fois via la
-    // capacité du poste carburant du centrage (ex. WT9 : 119 − 113 = 6).
     let fuelMigrated = false;
     for (const a of fleet) {
         if (a.usableFuelL == null) continue;
@@ -118,10 +61,6 @@ export function getFleet() {
         fuelMigrated = true;
     }
     if (fuelMigrated) _writeLs(LS_FLEET, fleet);
-
-    // A7 (audit 27/09) : postes homonymes déjà enregistrés sous l'ancien
-    // code → noms dédoublonnés une fois à la lecture, même logique que le
-    // sanitize à la sauvegarde (clés `masses[nom]` uniques de bout en bout).
     let wbMigrated = false;
     for (const a of fleet) {
         const sts = a?.wb?.stations;
@@ -135,12 +74,6 @@ export function getFleet() {
 
     return fleet;
 }
-
-/**
- * Retourne l'avion actuellement actif (sélectionné pour le calcul).
- * Si l'id actif n'existe plus dans la flotte, retombe sur le premier.
- * @returns {Object} L'avion actif.
- */
 export function getActiveAircraft() {
     const fleet = getFleet();
     const activeId = _readLs(LS_ACTIVE, null);
@@ -151,48 +84,23 @@ export function getActiveAircraft() {
     }
     return active;
 }
-
-/**
- * Retourne l'id de l'avion actif.
- */
 export function getActiveAircraftId() {
     return _readLs(LS_ACTIVE, null) || getFleet()[0]?.id || null;
 }
-
-/**
- * Signale une mutation de la flotte (ajout, édition, suppression,
- * changement d'avion actif, import). Les widgets qui dérivent de la
- * fiche — plan de navigation (conso, réserve perso), perf piste,
- * centrage — écoutent « fleet-changed » pour se recalculer : sans ça,
- * un devis restait calé sur une fiche périmée (retour pilote 03/10 :
- * « réserve 35 min » fantôme après édition de la réserve perso).
- */
 function _notifyFleetChanged() {
     if (typeof document !== 'undefined') {
         document.dispatchEvent(new CustomEvent('fleet-changed'));
     }
 }
-
-/**
- * Définit l'avion actif par son id.
- * @param {string} id
- */
 export function setActiveAircraft(id) {
     const fleet = getFleet();
     if (fleet.some(a => a.id === id)) {
-        // Seul un VRAI changement d'avion actif notifie (anti-bruit).
         if (getActiveAircraftId() !== id) {
             _writeLs(LS_ACTIVE, id);
             _notifyFleetChanged();
         }
     }
 }
-
-/**
- * Ajoute un avion à la flotte.
- * @param {Object} data {name, registration, type, groundRoll, fiftyFt, safetyMargin}
- * @returns {Object} L'avion créé (avec id).
- */
 export function addAircraft(data) {
     const fleet = getFleet();
     const aircraft = { id: _uid(), ..._sanitize(data) };
@@ -201,61 +109,30 @@ export function addAircraft(data) {
     _notifyFleetChanged();
     return aircraft;
 }
-
-/**
- * Met à jour un avion existant. Accepte les mises à jour PARTIELLES : les
- * champs absents conservent leur valeur actuelle (sanitize appliqué à
- * l'enregistrement fusionné, pas aux seules données reçues).
- * @param {string} id
- * @param {Object} data
- * @returns {Object|null} L'avion mis à jour, ou null si introuvable.
- */
 export function updateAircraft(id, data) {
     const fleet = getFleet();
     const idx = fleet.findIndex(a => a.id === id);
     if (idx === -1) return null;
     const merged = _sanitize({ ...fleet[idx], ...data, id });
-    // Sans changement effectif : PAS d'écriture ni d'événement. Le
-    // planificateur persiste vitesse/conso via _writePerf à CHAQUE calcul
-    // du plan — si ces mutations identiques émettaient « fleet-changed »,
-    // l'écouteur relançait le plan → _writePerf → … en boucle (~3,4
-    // calculs/s), recadrant la carte régionale en continu (retour pilote
-    // 03/10 soir : « zoom dézoom en permanence »).
     if (JSON.stringify(merged) === JSON.stringify(fleet[idx])) return fleet[idx];
     fleet[idx] = merged;
     _writeLs(LS_FLEET, fleet);
     _notifyFleetChanged();
     return fleet[idx];
 }
-
-/**
- * Supprime un avion de la flotte. Garde toujours au moins un avion.
- * @param {string} id
- * @returns {boolean} true si supprimé.
- */
 export function deleteAircraft(id) {
     const fleet = getFleet();
-    if (fleet.length <= 1) return false; // toujours au moins 1
+    if (fleet.length <= 1) return false;
     const idx = fleet.findIndex(a => a.id === id);
     if (idx === -1) return false;
     fleet.splice(idx, 1);
     _writeLs(LS_FLEET, fleet);
-    // Si l'avion supprimé était actif, on active le premier restant.
     if (getActiveAircraftId() === id) {
         _writeLs(LS_ACTIVE, fleet[0].id);
     }
     _notifyFleetChanged();
     return true;
 }
-
-/* ----------------------------------------------------------------
- * EXPORT / IMPORT de la flotte (JSON) — la flotte vit dans le
- * localStorage, donc PAR NAVIGATEUR et PAR SITE (celle de free.fr
- * n'existe ni sur le miroir Pages ni sur un autre PC) : ces deux
- * fonctions permettent la sauvegarde et le transfert.
- * ---------------------------------------------------------------- */
-
-/** Capture la flotte complète (avions + avion actif) en objet sérialisable. */
 export function exportFleetData() {
     return {
         app: 'metar-taf-pwa', kind: 'fleet', version: 1,
@@ -264,14 +141,6 @@ export function exportFleetData() {
         activeId: getActiveAircraftId(),
     };
 }
-
-/**
- * Valide/normalise une charge d'import. PUR (aucune écriture) → testable
- * sous Node. Chaque avion repasse par _sanitize (défauts comblés, bloc
- * centrage conservé seulement s'il est complet) ; les id valides sont
- * conservés pour garder l'avion actif stable d'un export à l'autre.
- * @returns {{fleet:Array, activeId:string}|null} null si la charge est inutilisable.
- */
 export function normalizeFleetImport(data) {
     if (!data || typeof data !== 'object' || data.kind === 'plan') return null;
     const list = Array.isArray(data.fleet) ? data.fleet : null;
@@ -280,18 +149,12 @@ export function normalizeFleetImport(data) {
     for (const a of list) {
         if (!a || typeof a !== 'object') return null;
         const ac = _sanitize(a);
-        if (typeof ac.id !== 'string' || !ac.id) ac.id = _uid();   // id manquant → régénéré
+        if (typeof ac.id !== 'string' || !ac.id) ac.id = _uid();
         fleet.push(ac);
     }
     const activeId = fleet.some(a => a.id === data.activeId) ? data.activeId : fleet[0].id;
     return { fleet, activeId };
 }
-
-/**
- * Remplace la flotte locale par une charge d'import (validée par
- * normalizeFleetImport). L'avion actif suit l'import quand il y figure.
- * @returns {boolean} true si appliqué, false si charge invalide.
- */
 export function importFleetData(data) {
     const norm = normalizeFleetImport(data);
     if (!norm) return false;
@@ -300,14 +163,6 @@ export function importFleetData(data) {
     _notifyFleetChanged();
     return true;
 }
-
-/* ----------------------------------------------------------------
- * EXPORT / IMPORT d'UN SEUL avion — même conteneur JSON que la flotte
- * (fleet: [avion]) : un fichier monoplace se réimporte donc partout
- * (bouton avion OU bouton flotte).
- * ---------------------------------------------------------------- */
-
-/** Capture un avion (avec son centrage) en objet sérialisable. */
 export function exportAircraftData(id) {
     const ac = getFleet().find(a => a.id === id);
     if (!ac) return null;
@@ -317,39 +172,16 @@ export function exportAircraftData(id) {
         fleet: [ac], activeId: ac.id,
     };
 }
-
-/**
- * Remplace l'avion `id` par celui d'un fichier MONOPLACE (fleet de 1).
- * L'id local est conservé (l'avion actif et les références ne bougent
- * pas) ; seuls les champs de l'avion sont remplacés.
- * @returns {{ok:boolean, reason?:string}}
- */
 export function importAircraftData(id, data) {
     const list = data && typeof data === 'object' && Array.isArray(data.fleet) ? data.fleet : null;
     if (!list || list.length !== 1 || !list[0] || typeof list[0] !== 'object') {
-        return { ok: false, reason: 'not-single' };   // fichier multi-avions ou invalide → flotte
+        return { ok: false, reason: 'not-single' };
     }
     const updated = updateAircraft(id, _sanitize(list[0]));
     return updated ? { ok: true } : { ok: false, reason: 'not-found' };
 }
-
-/* ----------------------------------------------------------------
- * Bloc centrage (wb = weight & balance), OPTIONNEL par avion.
- * Stockage interne TOUJOURS en kg et mm (conversions à la saisie /
- * l'affichage, voir wb-core.js) ; enveloppe = polygone [masse kg,
- * bras mm] ; stations = postes de chargement (une seule de type
- * carburant, saisie en litres via fuelDensity).
- * ---------------------------------------------------------------- */
 const WB_MASS_UNITS = ['kg', 'lbs'];
 const WB_ARM_UNITS = ['mm', 'm', 'ft', 'in'];
-
-/**
- * Postes à nom UNIQUE (A7, audit 27/09) : deux postes homonymes
- * partageaient la clé `masses[nom]` du chargement du jour (widget comme
- * computeWb) → la masse saisie était comptée DEUX fois au centrage.
- * Suffixe « 2 », « 3 »… le nom d'origine reste sur la 1ʳᵉ occurrence.
- * Mutateur ; retourne le tableau pour chaînage.
- */
 function _dedupeStationNames(stations) {
     const seen = new Set();
     for (const st of stations) {
@@ -365,32 +197,17 @@ function _dedupeStationNames(stations) {
     }
     return stations;
 }
-
-/**
- * Valide/normalise le bloc centrage. Retourne null si le bloc est
- * absent ou inutilisable (masse à vide ou enveloppe manquante) —
- * la section Centrage reste alors masquée pour cet avion.
- */
 function _sanitizeWb(raw) {
     if (!raw || typeof raw !== 'object') return null;
     const num = (v) => (typeof v === 'number' && isFinite(v) ? v : NaN);
     const emptyMassKg = num(raw.emptyMassKg);
     const emptyArmMm = num(raw.emptyArmMm);
     if (!(emptyMassKg > 0) || !isFinite(emptyArmMm)) return null;
-
-    // Enveloppe : 3 à 16 points [masse kg, bras mm] tous finis, conservés
-    // dans l'ORDRE SAISI (périmètre certifié du manuel — fiche 16 : un
-    // réordonnancement automatique élargirait une enveloppe concave).
-    // Une saisie « ligne à ligne » qui s'auto-croise est signalée à la
-    // saisie dans la fenêtre Flotte, jamais réparée silencieusement.
     const envelope = (Array.isArray(raw.envelope) ? raw.envelope : [])
         .map(p => (Array.isArray(p) ? [num(p[0]), num(p[1])] : [NaN, NaN]))
         .filter(p => p[0] > 0 && isFinite(p[1]))
         .slice(0, 16);
     if (envelope.length < 3) return null;
-
-    // Postes : 0 à 12 ; bras FACULTATIF (poste en cours de saisie, ignoré au
-    // calcul par wb-core) ; un seul poste carburant conservé.
     const stations = [];
     let fuelSeen = false;
     for (const s of (Array.isArray(raw.stations) ? raw.stations : []).slice(0, 12)) {
@@ -403,14 +220,10 @@ function _sanitizeWb(raw) {
         stations.push({
             name,
             armMm: isFinite(armMm) ? armMm : null,
-            // Max saisi, sinon valeur standard du poste (Pilote/Pax 130 kg,
-            // Bagages 40 kg) — le garde-fou d'affichage reste ainsi rempli.
             maxKg: maxKg > 0 ? maxKg : (DEFAULT_STATION_MAX_KG[name.toLowerCase()] ?? null),
             fuel,
         });
     }
-    // A7 : homonymes → « Passager 2 »… (avant le retour, pour que les clés
-    // de saisie du widget et du calcul soient uniques de bout en bout).
     _dedupeStationNames(stations);
 
     const mtowKg = num(raw.mtowKg);
@@ -424,32 +237,18 @@ function _sanitizeWb(raw) {
         emptyMassKg,
         emptyArmMm,
         mtowKg: mtowKg > 0 ? mtowKg : null,
-        // Masse de RÉFÉRENCE POH (celle à laquelle les distances du manuel
-        // sont mesurées) — sert à la correction masse référence (15/09).
         refMassKg: refMass > 0 ? refMass : null,
         fuelDensity: density > 0.5 && density < 1.2 ? density : 0.72,
         envelope,
         stations,
     };
 }
-
-/**
- * Capacité (L) du poste carburant du bloc centrage, null si inconnue
- * (pas de bloc wb, ou poste carburant sans max saisi). Le poste carburant
- * se saisit en litres : son max EST la capacité du réservoir.
- */
 function _fuelStationCapacityL(wb) {
     if (!wb || typeof wb !== 'object' || !Array.isArray(wb.stations)) return null;
     const st = wb.stations.find(s => s && s.fuel === true);
     const cap = Number(st?.maxKg);
     return (isFinite(cap) && cap > 0) ? cap : null;
 }
-
-/**
- * Carburant UTILISABLE (L) de l'avion : capacité du poste carburant du
- * centrage − inutilisable du manuel de vol (ex. WT9 : 119 − 6 = 113).
- * null si la capacité du poste est inconnue.
- */
 export function usableFuelOf(ac) {
     const cap = _fuelStationCapacityL(ac?.wb);
     if (cap == null) return null;
@@ -457,31 +256,17 @@ export function usableFuelOf(ac) {
     const usable = Math.round((cap - un) * 10) / 10;
     return usable > 0 ? usable : null;
 }
-
-/**
- * Nettoie/valide les données d'un avion. cruiseSpeedKt / fuelBurnLph sont
- * OPTIONNELS (null si absents ou invalides → le planificateur retombe sur
- * ses valeurs par défaut) : tous les avions n'ont pas encore ces infos.
- * wb (centrage) est optionnel de la même façon. L'id, s'il est valide, est
- * CONSERVÉ (le perdre rendrait l'avion inéditable et insélectionnable).
- */
 function _sanitize(data) {
     const gr = parseInt(data.groundRoll, 10);
     const ft = parseInt(data.fiftyFt, 10);
     const sm = parseInt(data.safetyMargin, 10);
     const cs = parseInt(data.cruiseSpeedKt, 10);
-    // M3 (audit 23/10) : les QUANTITÉS carburant sont décimales (DA20 15,6 L/h
-    // POH §5.3.2) — parseInt tronquait (15) : −3,8 % sur un plan 2 h, réserve
-    // 30 min réellement 28,8 min. parseFloat pour la conso et l'inutilisable.
     const fb = parseFloat(data.fuelBurnLph);
     const xw = parseInt(data.xwindLimitKt, 10);
     const rem = parseInt(data.reserveExtraMin, 10);
     const lr = parseInt(data.ldgRoll, 10);
     const lf = parseInt(data.ldgFifty, 10);
     let uf = parseFloat(data.unusableFuelL);
-    // MIGRATION (19/09) : ancien champ « utilisable » → « inutilisable »,
-    // converti si la capacité du poste carburant accompagne la charge
-    // (imports de fichiers flotte antérieurs au renommage).
     if (isNaN(uf) || uf <= 0) {
         const legacy = parseInt(data.usableFuelL, 10);
         const cap = _fuelStationCapacityL(data.wb);
@@ -498,36 +283,17 @@ function _sanitize(data) {
         safetyMargin: isNaN(sm) ? 20 : Math.max(0, Math.min(50, sm)),
         cruiseSpeedKt: isNaN(cs) || cs <= 0 ? null : cs,
         fuelBurnLph: isNaN(fb) || fb <= 0 ? null : fb,
-        // Carburant INUTILISABLE (L, manuel de vol — jamais consommable,
-        // ex. 6 L sous la pompe) : optionnel ; le plafond d'emport du
-        // centrage vaut capacité du poste − inutilisable, et le devis du
-        // vol local l'ajoute au total requis.
         unusableFuelL: isNaN(uf) || uf <= 0 || uf > 99 ? null : uf,
-        // Limite vent traversier (kt, manuel de vol/école) : OPTIONNELLE —
-        // le GO/NO-GO garde ses seuils génériques 12/15 kt sans elle.
         xwindLimitKt: isNaN(xw) || xw <= 0 || xw > 40 ? null : xw,
-        // Majoration PERSONNELLE de la réserve (min, ajoutées à la base
-        // réglementaire 15/30 jour selon ULM/avion, 45 nuit) : 0 par
-        // défaut, plafonnée à 60.
         reserveExtraMin: isNaN(rem) ? 0 : Math.max(0, Math.min(60, rem)),
-        // ULM (fiche 7, 27/09 — arrêté du 17/02/2025 art. 4.1.4) : réserve
-        // carburant de jour 15 min au lieu de 30 dans le devis navigation.
-        // Booléen explicite (updateAircraft remplace l'enregistrement).
         isULM: data.isULM === true || data.isULM === 'true' || data.isULM === 1,
-        // Références ATTERRISSAGE (ft) : optionnelles, section masquée sans.
         ldgRoll: isNaN(lr) || lr <= 0 ? null : lr,
         ldgFifty: isNaN(lf) || lf <= 0 ? null : lf,
         wb: _sanitizeWb(data.wb),
     };
-    // Uniquement si valide : ne pas écraser l'{ id: _uid(), ..._sanitize() }
-    // de addAircraft par un id undefined.
     if (typeof data.id === 'string' && data.id) out.id = data.id;
     return out;
 }
-
-// ----------------------------------------------------------------
-// Helpers localStorage
-// ----------------------------------------------------------------
 function _readLs(key, fallback) {
     try {
         const raw = localStorage.getItem(key);
@@ -542,6 +308,5 @@ function _writeLs(key, value) {
     try {
         localStorage.setItem(key, JSON.stringify(value));
     } catch {
-        /* quota */
     }
 }

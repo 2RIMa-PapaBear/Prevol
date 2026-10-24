@@ -1,9 +1,3 @@
-// ATIS TÉLÉPHONE CLIQUABLE (demande pilote 24/09) : quand l'observation
-// eAIP d'un ATIS publie un numéro (« TEL : 02 40 05 12 74 », 37 terrains),
-// l'onglet Fréquences le rend en lien tel: — numéro ENTIER et cliquable
-// même quand l'observation dépasse la troncature d'affichage (Carcassonne),
-// sans duplication quand l'observation ne contient que le numéro (Nantes),
-// et sans lien quand il n'y a pas de téléphone (Dax, Vannes sans ATIS).
 import puppeteer from 'puppeteer-core';
 import http from 'node:http';
 import fs from 'node:fs';
@@ -32,9 +26,6 @@ page.on('request', req => {
 let failures = 0;
 const ok = m => console.log('OK  ' + m);
 const ko = m => { failures++; console.log('KO  ' + m); };
-
-/** Ouvre la fiche d'un terrain et attend que le widget Fréquences soit
- *  rendu DE FAÇON STABLE (deux mesures de texte identiques à 1 s). */
 async function openTerrain(icao) {
     await page.goto(`http://127.0.0.1:8666/index.html?icao=${icao}`, { waitUntil: 'domcontentloaded', timeout: 30000 });
     await page.waitForFunction(() => document.getElementById('frequencies-widget')?.style.display === 'block', { timeout: 30000 });
@@ -53,16 +44,11 @@ async function openTerrain(icao) {
             icon: !!a.querySelector('svg'),
             visible: !!a.offsetParent && a.getBoundingClientRect().width > 0,
             row: a.closest('div[title]')?.getAttribute('title') || '',
-            // Span frère du lien (texte restant de l'observation) — PAS un
-            // descendant du lien, qui contient le span du numéro.
             remSpan: [...(a.parentElement?.children || [])].find(el => el.tagName === 'SPAN')?.textContent.trim() || '',
         }));
         return { text: w.innerText, links };
     });
 }
-
-// LFRS — Nantes : rem = « TEL : 02 40 05 12 74 » (rien d'autre) → lien
-// tel: avec icône, numéro affiché UNE SEULE FOIS (pas de duplication).
 {
     const r = await openTerrain('LFRS');
     const l = r.links.find(x => x.href === 'tel:0240051274');
@@ -78,10 +64,6 @@ async function openTerrain(icao) {
     const atisBadge = r.text.includes('ATIS');
     (atisBadge ? ok : ko)('LFRS : badge ATIS affiché');
 }
-
-// LFMK — Carcassonne : observation de 97 caractères, le TEL arrive APRÈS
-// la troncature (92) → le numéro doit pourtant être ENTIER et cliquable,
-// le texte restant affiché sans le numéro.
 {
     const r = await openTerrain('LFMK');
     const l = r.links.find(x => x.href === 'tel:468102356');
@@ -94,9 +76,6 @@ async function openTerrain(icao) {
         (!l.remSpan.includes('68.10') ? ok : ko)('LFMK : numéro non dupliqué dans le texte');
     }
 }
-
-// LFLC — Clermont : numéro en tête, texte restant LONG (> 92 caractères)
-// → tronqué avec « … », numéro entier cliquable.
 {
     const r = await openTerrain('LFLC');
     const l = r.links.find(x => x.href === 'tel:0473627438');
@@ -106,17 +85,11 @@ async function openTerrain(icao) {
         (l.remSpan.startsWith("Aéronefs d'État") && l.remSpan.endsWith('…') ? ok : ko)(`LFLC : texte restant tronqué « ${l.remSpan.slice(0, 40)}… »`);
     }
 }
-
-// LFBY — Dax (ATIS sans téléphone, rem « NIL ») et LFRV — Vannes (pas
-// d'ATIS du tout, AFIS) : AUCUN lien tel: dans l'onglet Fréquences.
 for (const icao of ['LFBY', 'LFRV']) {
     const r = await openTerrain(icao);
     (r.links.length === 0 ? ok : ko)(`${icao} : aucun lien tel: (${r.links.length})`);
     (r.text.toUpperCase().includes('ATIS') && icao === 'LFBY' ? ok(icao + ' : ATIS affiché sans lien') : null);
 }
-
-// Mobile 390 px : la ligne (lien + texte, flex-wrap) ne fait pas déborder
-// le widget.
 await page.setViewport({ width: 390, height: 800 });
 {
     await page.goto('http://127.0.0.1:8666/index.html?icao=LFRS', { waitUntil: 'domcontentloaded', timeout: 30000 });

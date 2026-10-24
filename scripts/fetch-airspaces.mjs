@@ -1,33 +1,4 @@
 #!/usr/bin/env node
-// ============================================================================
-// FETCH AIRSPACES — base mondiale d'espaces aériens, cellule par cellule.
-//
-//   node scripts/fetch-airspaces.mjs [--budget-minutes=300]
-//
-// Objectif : remplacer TOTALEMENT l'API openAIP côté client (elle refuse
-// les rafales : ~4 requêtes/minute puis 429 sans en-têtes CORS). Deux modes
-// de sortie complémentaires dans data/airspaces/ :
-//
-//   1. cells/{lat}_{lon}.json — MONDE ENTIER découpé en cellules 1°,
-//      chargées à la demande par la carte (comme des tuiles). Chaque cellule
-//      contient toutes les familles (le rendu filtre selon les cases).
-//   2. {ctr,tma,siv,atz,rpd,tmz,autres}.json — France élargie par famille
-//      (couverture 41-52N/-6-10E) : chemin instantané pour la France,
-//      familles chargées selon les cases cochées.
-//
-// Le crawl mondial est INCRÉMENTAL : l'état (data/airspaces/.crawl.json,
-// committé) mémorise le curseur ; chaque exécution avance pendant le budget
-// imparti puis s'arrête proprement (cron quotidien → le monde est couvert en
-// quelques jours, puis rafraîchi en continu). Les cellules d'une tuile 5°
-// sont intégralement remplacées à chaque passage (une cellule 1° appartient
-// à une seule tuile 5° → pas de fusion ambiguë).
-//
-// Filtres à l'export (identiques au client) : FIR/UIR/LTA et planchers
-// > FL195 écartés (pas de VFR au-dessus — audit 27/09, fiche 2 : les
-// cellules déjà crawlées avec l'ancien cap 5000 ft se re-remplissent au
-// fil du cron quotidien). Coordonnées arrondies à 4 décimales (~10 m).
-// Clé API : env OPENAIP_API_KEY (GitHub Actions), à défaut config.local.js.
-// ============================================================================
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -38,8 +9,6 @@ const CELLS_DIR = path.join(DIR, 'cells');
 const CRAWL_STATE = path.join(DIR, '.crawl.json');
 const BASE = 'https://api.core.openaip.net/api/airspaces';
 const LIMIT = 200;
-// Même valeur que MAX_BASE_FT de js/airspace-profile.js (FL195 : croisières
-// VFR FL055–FL195, rien au-dessus — audit 27/09, fiche 2).
 const MAX_BASE_FT = 19500;
 const DELAY_MS = 2500;
 
@@ -58,12 +27,6 @@ async function getKey() {
         throw new Error('Clé openAIP introuvable : OPENAIP_API_KEY (env) ou js/config.local.js');
     }
 }
-
-// Classification type → famille pour données openAIP BRUTES : RÉPLIQUE
-// EXACTE de js/airspaces.js TYPE_MAP (numérotation openAIP, vérifiée sur
-// le corpus : 5=TMZ, 6=RMZ, 13=ATZ, 14=MATZ, 25=MOA, 26=CTA…). Attention :
-// la base SIA (fetch-sia-airac.mjs TYPE_NUM) a SA numérotation propre —
-// côté client elle est décodée par SIA_TYPE_MAP via le marqueur _sia.
 const TYPE_MAP = {
     0: 'OTHER', 1: 'RESTRICTED', 2: 'DANGER', 3: 'PROHIBITED', 4: 'CTR', 5: 'TMZ',
     6: 'RMZ', 7: 'TMA', 8: 'TMA', 9: 'TMA', 10: 'OTHER', 11: 'OTHER', 12: 'OTHER',
@@ -108,31 +71,28 @@ function limitToFt(lim) {
     if (lim.unit === 0) return Math.round(lim.value * 3.28084);
     return Math.round(lim.value);
 }
-
-// Tuiles 5° du monde, filtrées par un masque continental GROSSIER (les
-// tuiles pleine mer renverraient 0 item — une requête économisée chacune).
 const LAND_MASK = [
-    [-58, -125, 72, -52],    // Amérique du Nord (contiguë + Alaska est)
-    [15, -95, 33, -60],      // Caraïbes / golfe du Mexique
-    [-56, -82, 13, -34],     // Amérique du Sud
-    [-48, 167, -33, 179],    // Nouvelle-Zélande
-    [34, -10, 72, 42],       // Europe (jusqu'à l'Oural)
-    [71, 25, 78, 60],        // Nouvelle-Zemble / nord Russie
-    [12, -18, 38, 52],       // Afrique nord-ouest + Proche-Orient
-    [-36, 8, 12, 52],        // Afrique subsaharienne + corne
-    [-11, 90, 60, 128],      // Asie (Russie sud, Chine, Inde, SE asiatique)
-    [-9, 92, -1, 120],       // Indonésie
-    [47, 127, 54, 143],      // Japon / Sakhaline
-    [63, 165, 72, 180],      // Extrême-Orient russe
-    [-48, 110, 0, 155],      // Australie + Mélanésie
-    [47, -8, 61, -1],        // Royaume-Uni / Irlande
-    [-55, -75, -63, -57],    // Géorgie du Sud (pouches australes)
-    [60, -50, 84, -20],      // Groenland
-    [-80, -180, -62, -160],  // Antarctique péninsule (ouest)
-    [-85, -10, -70, 60],     // Antarctique (est + côte)
-    [63, 10, 71, 30],        // Scandinavie nord
-    [70, 42, 73, 75],        // Sibérie nord-est
-    [24, 44, 42, 63],        // Moyen-Orient / Caucase
+    [-58, -125, 72, -52],
+    [15, -95, 33, -60],
+    [-56, -82, 13, -34],
+    [-48, 167, -33, 179],
+    [34, -10, 72, 42],
+    [71, 25, 78, 60],
+    [12, -18, 38, 52],
+    [-36, 8, 12, 52],
+    [-11, 90, 60, 128],
+    [-9, 92, -1, 120],
+    [47, 127, 54, 143],
+    [63, 165, 72, 180],
+    [-48, 110, 0, 155],
+    [47, -8, 61, -1],
+    [-55, -75, -63, -57],
+    [60, -50, 84, -20],
+    [-80, -180, -62, -160],
+    [-85, -10, -70, 60],
+    [63, 10, 71, 30],
+    [70, 42, 73, 75],
+    [24, 44, 42, 63],
 ];
 function tilesWorld() {
     const tiles = [];
@@ -143,8 +103,6 @@ function tilesWorld() {
             if (inLand) tiles.push([lat, lon, lat + 5, lon + 5]);
         }
     }
-    // Priorité au Europe/France : le premier passage du crawl couvre d'abord
-    // la zone de vol de l'utilisateur, le monde se complète ensuite.
     const d = (t) => Math.abs(t[0] + 2.5 - 47) + Math.abs(((t[1] + 2.5 - 2 + 540) % 360) - 180) * 0.5;
     tiles.sort((a, b) => d(a) - d(b));
     return tiles;
@@ -163,13 +121,9 @@ async function fetchPage(key, bbox, page) {
                 continue;
             }
             if (res.status === 524 || res.status === 502 || res.status === 503) throw new Error('HTTP ' + res.status);
-            if (!res.ok) return null;   // définitif
+            if (!res.ok) return null;
             return (await res.json()).items || [];
         } catch (e) {
-            // Un 524 met ~100 s à tomber (timeout Cloudflare côté openAIP,
-            // constaté 06/09) : s'acharner 5 fois brûle le budget pour rien.
-            // 2 échecs réseau → page perdue, le repli en quarts de crawlTile
-            // prend le relais avec une bbox 4× plus petite.
             if (++netFails >= 2) { console.log(`  page ${page} : ${e.message} ×${netFails} — abandonnée`); return null; }
             console.log(`  erreur page ${page} : ${e.message} — retente`);
             await sleep(8000);
@@ -195,8 +149,6 @@ function compactItem(it) {
         g: geom,
     };
 }
-
-// Cellule 1° d'une zone : centroïde approximatif (1er point du 1er anneau).
 function cellOf(it) {
     const g = it.geometry?.coordinates;
     const first = Array.isArray(g?.[0]?.[0]) ? g[0][0] : g;
@@ -204,10 +156,6 @@ function cellOf(it) {
     if (!Number.isFinite(lat) || !Number.isFinite(lon)) return null;
     return [Math.floor(lat), Math.floor(lon)];
 }
-
-/** Parcourt toutes les pages d'une bbox et remplit byCell (cellule 1° →
- * Map par _id : une zone renvoyée par plusieurs requêtes n'est gardée
- * qu'une fois). Retourne 'ok' | 'budget' | 'failed'. */
 async function collectBbox(key, bbox, byCell) {
     let page = 1;
     while (page < 40) {
@@ -230,21 +178,10 @@ async function collectBbox(key, bbox, byCell) {
     }
     return 'ok';
 }
-
-/** Crawl UNE tuile 5° : écrit ses 25 cellules 1° (fichier vide = cache
- * négatif). Retourne { ok, touched, budget } — ok=false : pages en échec,
- * la tuile sera reprise EN PRIORITÉ au run suivant. */
 async function crawlTile(bbox, key, now) {
     const byCell = new Map();
     let st = await collectBbox(key, bbox, byCell);
     if (st === 'failed') {
-        // Tuile récalcitrante (pages lourdes → 524 Cloudflare, constaté
-        // 06/09 sur 45-50N/5-10E : Alpes/Côte d'Azur/Corse) : repli en
-        // 4 quarts 2,5° — bbox 4× plus petite, requêtes indexées rapides.
-        // byCell est conservée : dédup par _id, les zones déjà reçues
-        // ne sont pas re-demandées en double. Un quart en échec n'arrête
-        // pas les autres : ses cellules sortent PARTIELLES mais la tuile
-        // reste en reprise prioritaire pour être complétée au run suivant.
         console.log(`  tuile ${bbox.join(',')} : repli en 4 quarts 2,5°`);
         const [la, lo, lb, lrb] = bbox;
         const mLat = (la + lb) / 2, mLon = (lo + lrb) / 2;
@@ -269,7 +206,7 @@ async function crawlTile(bbox, key, now) {
     const nZones = [...byCell.values()].reduce((a, m) => a + m.size, 0);
     if (st === 'partial') {
         console.log(`  tuile ${bbox.join(',')} : PARTIELLE (${nZones} zones) — complétée au run suivant`);
-        return { ok: false, touched, budget: false };   // reste en reprise prioritaire
+        return { ok: false, touched, budget: false };
     }
     console.log(`  tuile ${bbox.join(',')} : ${nZones} zones → ${touched} cellules écrites`);
     return { ok: true, touched, budget: false };
@@ -280,16 +217,12 @@ async function main() {
     fs.mkdirSync(CELLS_DIR, { recursive: true });
 
     let state = { cursor: 0, updated: 0, pending: [] };
-    try { state = { ...state, pending: [], ...JSON.parse(fs.readFileSync(CRAWL_STATE, 'utf8')) }; } catch { /* premier run */ }
+    try { state = { ...state, pending: [], ...JSON.parse(fs.readFileSync(CRAWL_STATE, 'utf8')) }; } catch {  }
     const tiles = tilesWorld();
     console.log(`Crawl mondial : ${tiles.length} tuiles 5° (masque continental), curseur ${state.cursor}, ${state.pending.length} tuile(s) à reprendre, budget ${BUDGET_MIN || '∞'} min`);
 
     const now = new Date().toISOString();
     let touched = 0;
-    // REPRISE PRIORITAIRE des tuiles en échec des runs précédents : une
-    // tuile malade ne doit pas attendre un cycle complet (bug constaté
-    // 06/09 : cellules du sud-est de la France absentes alors que le
-    // curseur était déjà passé — attente de semaines sinon).
     const pending = new Set((state.pending || []).filter(ti => Number.isInteger(ti) && ti >= 0 && ti < tiles.length));
     for (const ti of [...pending]) {
         if (Date.now() > DEADLINE) break;
@@ -303,7 +236,7 @@ async function main() {
         const r = await crawlTile(tiles[ti], key, now);
         touched += r.touched;
         if (r.budget) { state.cursor = ti; break; }
-        if (!r.ok) pending.add(ti);   // reprise prioritaire au run suivant
+        if (!r.ok) pending.add(ti);
         state.cursor = ti + 1;
         state.updated = touched;
         state.pending = [...pending];
@@ -312,7 +245,7 @@ async function main() {
         await sleep(DELAY_MS);
     }
 
-    if (state.cursor >= tiles.length) state.cursor = 0;   // cycle suivant
+    if (state.cursor >= tiles.length) state.cursor = 0;
     state.pending = [...pending];
     fs.writeFileSync(CRAWL_STATE, JSON.stringify(state));
     console.log(`OK : curseur ${state.cursor}/${tiles.length}, ${state.pending.length} tuile(s) en attente, ${touched} cellules écrites ce run.`);

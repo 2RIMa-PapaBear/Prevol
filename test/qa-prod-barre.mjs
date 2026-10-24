@@ -1,4 +1,3 @@
-// QA E2E PROD : barre rangée 1 complète + ordre, sur l'URL déployée.
 import puppeteer from 'puppeteer-core';
 const browser = await puppeteer.launch({ executablePath: 'C:/Program Files/BraveSoftware/Brave-Browser/Application/brave.exe', headless: 'new', args: ['--disable-gpu', '--no-sandbox'] });
 const page = await browser.newPage();

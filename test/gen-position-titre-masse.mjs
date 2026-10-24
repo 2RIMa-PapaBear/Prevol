@@ -1,7 +1,3 @@
-// PDF de DÉCISION pour la position du titre « Masse (kg) » du centrogramme :
-// 4 vignettes (A/B/C/D) reproduisant la bande gauche du graphe (cadre,
-// graduations, titre vertical, bord du graphe) — l'utilisateur désigne la
-// lettre voulue. Usage : node test/gen-position-titre-masse.mjs
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import fs from 'node:fs';
@@ -29,18 +25,12 @@ doc.setFont('helvetica', 'bold'); doc.setFontSize(11); ink([255, 255, 255]);
 doc.text('Position du titre « Masse (kg) » — choisissez A, B, C ou D', PAGE.w / 2, 25.2, { align: 'center' });
 doc.setDrawColor(...INK); doc.setLineWidth(0.8);
 doc.rect(15, 29.9, 388.6, 551.9, 'S');
-
-// Vignette : reproduit la bande gauche (cadre → graphe) avec le titre à la
-// position de la variante. xG = bord gauche du graphe ; labels finissant à
-// xG−labGap ; titre centré à titleX.
 function vignette(yTop, letter, label, labGap, titleX) {
     const H = 108, xG = 150, xR = 390;
-    // Cadre extérieur (comme sur la page réelle) + repère.
     doc.setDrawColor(...[220, 38, 38]); doc.setLineWidth(1);
     doc.line(58, yTop, 58, yTop + H);
     doc.setFont('helvetica', 'bold'); doc.setFontSize(6); ink([220, 38, 38]);
     doc.text('cadre', 58, yTop - 3, { align: 'center' });
-    // Zone de tracé + axes + quelques graduations.
     doc.setFillColor(...PLOT_BG);
     doc.rect(xG, yTop, xR - xG, H, 'F');
     doc.setDrawColor(...BANDL); doc.setLineWidth(0.4);
@@ -53,16 +43,13 @@ function vignette(yTop, letter, label, labGap, titleX) {
     }
     doc.setDrawColor(...LINE); doc.setLineWidth(0.5);
     doc.line(xG, yTop, xG, yTop + H);
-    // Polygone enveloppe réduit pour le contexte visuel.
     const env = [[0.05, 0.55], [0.6, 0.72], [0.92, 0.8], [0.92, 0.95], [0.05, 0.98]];
     const pts = env.map(([fx, fy]) => [xG + fx * (xR - xG), yTop + fy * H]);
     const segs = pts.slice(1).map((p, i) => [p[0] - pts[i][0], p[1] - pts[i][1]]);
     doc.setFillColor(227, 242, 253); doc.setDrawColor(...BLUE); doc.setLineWidth(1.2);
     doc.lines(segs, pts[0][0], pts[0][1], [1, 1], 'FD', true);
-    // Titre à la position testée.
     doc.setFont('helvetica', 'bold'); doc.setFontSize(7); ink(INK);
     doc.text('Masse (kg)', titleX, yTop + H / 2, { align: 'center', angle: 90 });
-    // Lettre + description.
     doc.setFont('helvetica', 'bold'); doc.setFontSize(13); ink(INK);
     doc.text(letter, 24, yTop + 16);
     doc.setFont('helvetica', 'normal'); doc.setFontSize(8); ink(MUTED);

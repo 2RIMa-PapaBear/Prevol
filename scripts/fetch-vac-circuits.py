@@ -1,50 +1,4 @@
 #!/usr/bin/env python3
-# ============================================================================
-# FETCH VAC CIRCUITS — circuits de piste des cartes VAC SIA
-#
-#   python scripts/fetch-vac-circuits.py prepare [--icao=LFRV,LFRZ] [--all]
-#   python scripts/fetch-vac-circuits.py merge   --results=chemin.json
-#
-# CONSIGNE PILOTE (18/10, précisée « la partie basse ne doit pas être
-# positionnée ») — pour tout (re)calage de calque VAC :
-#   * TOUJOURS prendre la page « ATTERRISSAGE A VUE » (ATT) du PDF ;
-#   * point d'ancrage = le symbole géoréférencé imprimé SUR la carte : cercle
-#     + croix sur l'axe de piste (il matérialise l'ARP de l'en-tête, vérifié
-#     LFAC : ~110 m de l'ARP officiel SIA) ;
-#   * échelle = celle du PANNEAU GARDÉ : réglette graphique et/ou graduations
-#     de grille lat/lon de ce panneau (LFAC : 8,85 m/pt réglette = gravé à
-#     1,7 % près) ;
-#   * cadre bleu = la CARTE DE MANŒUVRE (la piste DANS SON CONTEXTE, avec ses
-#     abords), SANS les blocs de texte/tables latéraux, et SURTOUT PAS le
-#     grand plan rapproché de piste quand la page en contient un séparé
-#     (LFLI : carte de manœuvre 35 m/pt vs plan bas 7,1 m/pt — le plan bas
-#     ne doit JAMAIS être positionné) ;
-#   * le recadrage doit serrer AU PLUS PRÈS le CADRE NOIR dessiné autour de
-#     la zone conservée (retour pilote 18/10 soir, LFLI validé : prendre la
-#     ligne centrale du trait, bbox rentrée de l'épaisseur/2).
-#   Piège détection : le titre « ATTERRISSAGE A VUE » se décode en charabia
-#   sur ~67 PDF (polices non-MT) — ne pas identifier la page ATT par son seul
-#   titre décodé.
-#
-# PRÉPARER (prepare) — part déterministe :
-#   1. décode le texte des VAC (les polices « Gen_Helvetica » du générateur
-#      SIA n'ont pas de ToUnicode : chaque glyphe se nomme MT<n>, n = point
-#      de code cp1252, exposé dans /Differences et la charset CFF embarquée) ;
-#   2. relève les faits texte : cotations d'altitude « 1400 (1000) »,
-#      relèvements QFU « 041° » aux extrémités de piste, dimensions
-#      « 995 x 60 m » (cœur du panneau diagramme) ;
-#   3. recadre le PANNEAU DIAGRAMME (grande échelle) en PNG (tmp-qa/) ;
-#   4. écrit une liste de travail tmp-qa/vac-circuits-worklist.json.
-#
-# SENS DES CIRCUITS : il n'est PAS en texte (flèches graphiques). La passe
-# vision (modèle d'image) lit chaque recadrage : direction des flèches du
-# vent arrière + côté de la boîte ; le sens en découle (main gauche = boîte
-# à gauche du cap QFU). L'agent fusionne ensuite les résultats (merge) :
-# contrôles de cohérence vs data/sia-runways.json + cotations texte, tout
-# circuit non confirmé reste verified=false (badge « à vérifier » carte).
-#
-# Dépendances : pip install pymupdf fonttools
-# ============================================================================
 import math
 import pymupdf
 import re
@@ -60,10 +14,8 @@ VAC_DIR = os.path.join(ROOT, "data", "vac-sia")
 OUT_DIR = os.path.join(ROOT, "tmp-qa")
 DATASET = os.path.join(ROOT, "data", "vac-circuits.json")
 data_items = {}
-AF_ITEMS = []   # data/sia-airfields.json (repli ARP pour terrains sans seuils)
+AF_ITEMS = []
 
-
-# ---------------------------------------------------------------- décodage --
 
 def font_tables(doc, page):
     """BaseFont -> {gid: caractère} via la charset CFF (glyphes MTnnn)."""
@@ -119,8 +71,6 @@ def decode_lines(doc, pno):
     return [(k, x, t) for k in sorted(rows, reverse=True) for x, t in sorted(rows[k].items())]
 
 
-# ------------------------------------------------------------ faits texte --
-
 RE_COTE = re.compile(r"(\d{3,4})\s*\((\d{2,4})\)")
 RE_BEARING = re.compile(r"(\d{3})°")
 RE_DIMS = re.compile(r"(\d{3,4})\s*x\s*(\d{2})\s*m")
@@ -141,14 +91,12 @@ def text_facts(doc, pno=0):
     return facts
 
 
-# ---------------------------------------------------------------- recadrage --
-
 def diagram_page(doc):
     """N° de page (0-based) du diagramme : pied de page « ATT/APP/VAC ».
     Priorité ATT (atterrissage à vue = le grand diagramme) : les VAC
     multi-pages portent la carte de zone APP en p.1 et l'ATT plus loin
     (ex. LFRZ : p2)."""
-    best = None   # (prio, pno, lines)
+    best = None
     for pno in range(len(doc)):
         lines = decode_lines(doc, pno)
         tail = " ".join(t for _, _, t in lines[-30:])
@@ -176,8 +124,6 @@ def diagram_crop(icao, dpi=150):
     return out, f"p{pno + 1}", facts
 
 
-# ------------------------------------------------------------------ prepare --
-
 def cmd_prepare(icaos):
     os.makedirs(OUT_DIR, exist_ok=True)
     if not icaos:
@@ -198,8 +144,6 @@ def cmd_prepare(icaos):
         json.dump(worklist, f, ensure_ascii=False, indent=1)
     print(f"{len(worklist)} terrains → {os.path.relpath(out, ROOT)}")
 
-
-# ------------------------------------------------------------- géoréférencement --
 
 def _couleur_neutre(col):
     """Barreau de piste : trait/forme NEUTRE (noir/gris/blanc). Le magenta,
@@ -233,13 +177,11 @@ def _barres_du_dessin(page):
         if max(b.width, b.height) < 45 or max(b.width, b.height) > 300:
             continue
         if min(b.width, b.height) <= 18:
-            # rectangle fin droit : axe = grand côté
             if b.width >= b.height:
                 bars.append(((b.x0, (b.y0 + b.y1) / 2), (b.x1, (b.y0 + b.y1) / 2)))
             else:
                 bars.append((((b.x0 + b.x1) / 2, b.y0), ((b.x0 + b.x1) / 2, b.y1)))
             continue
-        # polygone éventuellement tourné : paire de sommets la plus éloignée
         pts = []
         for it in p["items"]:
             if it[0] == "l":
@@ -259,7 +201,7 @@ def _barres_du_dessin(page):
         (ax, ay), (bx, by) = (pair[0].x, pair[0].y), (pair[1].x, pair[1].y)
         ux, uy = (bx - ax) / best, (by - ay) / best
         ecart = max(abs((q.x - ax) * (-uy) + (q.y - ay) * ux) for q in pts)
-        if ecart <= 11:   # tous les sommets dans une bande de 11 pt = barre
+        if ecart <= 11:
             bars.append(((ax, ay), (bx, by)))
     return bars
 
@@ -295,7 +237,6 @@ def find_runway_anchor(doc, pno, rwys):
         return None
     cands.sort(key=lambda c: (c[0], c[1]), reverse=True)
     _, L, a, b, r, brg = cands[0]
-    # orientation : a->b dans le sens du cap (t1->t2) ?
     ang = math.degrees(math.atan2(b[0] - a[0], a[1] - b[1])) % 360
     if min(abs(ang - brg), 360 - abs(ang - brg)) <= 45:
         return a, b, r, cands[0][0]
@@ -329,7 +270,6 @@ def georef(icao):
         return [[cLat - dLat, cLon - dLon], [cLat + dLat, cLon + dLon]]
 
     def _manual(msg):
-        # recadrage autour du texte de dimensions du panneau (ou centre page)
         facts = text_facts(doc, pno)
         if facts["dims"]:
             d = facts["dims"][0]
@@ -340,8 +280,6 @@ def georef(icao):
                 min(pr.x1, cx + 210), min(pr.y1, cy + 140)]
         wPt = rect[2] - rect[0] or 1
         hPt = rect[3] - rect[1] or 1
-        # bornes au MÊME RAPPORT d'aspect que le recadrage (sinon l'image
-        # est étirée : calage manuel impossible).
         spanX = 2.6
         spanY = 2.6 * hPt / wPt
         doc.close()
@@ -355,7 +293,6 @@ def georef(icao):
 
     a, b, r, score = anchor
     t1, t2 = r["t1"], r["t2"]
-    # échelle : longueur vraie t1->t2 (m) / longueur dessinée (pt)
     def enu(lat, lon, lat0, lon0):
         co = math.cos(math.radians(lat0))
         return ((lon - lon0) * co * 60 * 1852, (lat - lat0) * 60 * 1852)
@@ -366,21 +303,16 @@ def georef(icao):
         doc.close()
         return None, "ancrage dégénéré"
     m_per_pt = dm / dpt
-    ux, uy = (b[0] - a[0]) / dpt, (b[1] - a[1]) / dpt      # unitaire cap en pt
-    vx, vy = -uy, ux                                        # latéral gauche
+    ux, uy = (b[0] - a[0]) / dpt, (b[1] - a[1]) / dpt
+    vx, vy = -uy, ux
     L = dpt
-    # rectangle : le long de l'axe ±1.3 L, latéral ±1.05 L (le circuit et
-    # ses cotations, PAS tout le panneau), clampé à la page
     def corner(i, j):
         x = (a[0] + b[0]) / 2 + i * 1.3 * L * ux + j * 1.05 * L * vx
         y = (a[1] + b[1]) / 2 + i * 1.3 * L * uy + j * 1.05 * L * vy
         return (max(pr.x0, min(pr.x1, x)), max(pr.y0, min(pr.y1, y)))
     cs = [corner(i, j) for i in (-1, 1) for j in (-1, 1)]
-    # chart -> geo : nord-up ⇒ rotation faible (cap dessiné -> cap vrai),
-    # échelle m/pt, y inversé. Le barreau détecté calé sur t1->t2.
-    # Garde-fou : un écart > 3° trahit un faux positif (route, trait de carte).
-    ang_c = math.atan2(ux, -uy)      # cap du trait dessiné (repère Est/Nord)
-    ang_t = math.atan2(ex, ny)       # cap vrai t1->t2
+    ang_c = math.atan2(ux, -uy)
+    ang_t = math.atan2(ex, ny)
     delta = ang_t - ang_c
     if abs(math.degrees(delta)) > 3:
         return _manual(f"écart de cap {math.degrees(delta):.1f}°, ancre rejetée")
@@ -434,8 +366,6 @@ def cmd_georef(icaos):
         f.write("\n")
 
 
-# -------------------------------------------------------------------- merge --
-
 def cmd_merge(results_path):
     """Fusionne des résultats vision {icao:[{qfu,sens,altFt,aalFt,geo,note}]}."""
     with open(results_path, encoding="utf-8") as f:
@@ -473,8 +403,6 @@ def cmd_merge(results_path):
     print(f"{n_add} terrains fusionnés → data/vac-circuits.json")
 
 
-# ------------------------------------------------- graduations (ticks) v2 --
-
 RE_MIN = r"(\d{2})\s*['′’]"
 
 def extract_ticks(doc, pno):
@@ -501,7 +429,6 @@ def extract_ticks(doc, pno):
                     val = deg + int(m2.group(1)) / 60
                     (lon if deg >= 100 else lat).append((val, x, y2))
                     break
-    # ne garder que des séries monotones (anti-bruit : blocs texte ARP…)
     def propre(lst, axis):
         if len(lst) < 2:
             return lst
@@ -509,7 +436,7 @@ def extract_ticks(doc, pno):
         vals = [v[0] for v in lst]
         diffs = [b - a for a, b in zip(vals, vals[1:])]
         if not diffs or not all(d != 0 and ((d > 0) == (diffs[0] > 0)) for d in diffs):
-            return []      # non monotone → pas une échelle
+            return []
         return lst
     return propre(lon, "x"), propre(lat, "y")
 
@@ -533,14 +460,12 @@ def tick_scale(lonT, latT, latRef):
     if mppX and mppY:
         hi, lo = max(mppX, mppY), min(mppX, mppY)
         if lo / hi < 0.6:
-            return out          # anisotrope : famille fausse, on ne scale pas
+            return out
         out["mpp"] = (mppX + mppY) / 2
     elif mppX or mppY:
         out["mpp"] = mppX or mppY
     return out
 
-
-# ------------------------------------------------------ géoréf de masse ----
 
 def georef_auto(icao, sia, stats):
     """Géoréférence UN terrain pour la vague. Niveaux :
@@ -553,10 +478,6 @@ def georef_auto(icao, sia, stats):
     page = doc[pno]
     pr = page.rect
     rwys = sia.get(icao) or []
-    # Seuils complets requis pour l'ARP : la main d'abord, sinon une autre
-    # piste complète (LFJU/LFNO/LFQU : la main SIA est incomplète, la
-    # secondaire a tout), sinon l'ARP du terrain (LFHB hydrabase, LFTB —
-    # retour pilote 17/10) → calage T3 à positionner par le pilote.
     fulls = [r for r in rwys if r.get("t1") and r.get("t2")]
     main = next((r for r in fulls if r.get("main")), fulls[0] if fulls else None)
     if main:
@@ -586,9 +507,6 @@ def georef_auto(icao, sia, stats):
     if mpp and anchor:
         tier = "T1-graduations+barreau"
     elif anchor:
-        # échelle par la longueur dessinée du barreau (piège DTHR possible) ;
-        # piste ancrée sans ses seuils (LFJU 06/24, LFQU 08/26) → longueur
-        # déclarée SIA ; sans rien non plus → T3.
         r = anchor[2]
         t1, t2 = r.get("t1"), r.get("t2")
         if t1 and t2:
@@ -663,7 +581,7 @@ def cmd_wave(icaos):
         ad = data_items.get(icao)
         if ad and ad.get("overlay", {}).get("anchor") == "calage-pilote":
             faits += 1
-            continue          # calage validé : on n'y touche pas
+            continue
         try:
             georef_auto(icao, sia, stats)
         except Exception as e:
@@ -689,7 +607,6 @@ if __name__ == "__main__":
     elif cmd == "georef":
         cmd_georef([x.strip().upper() for x in args.get("icao", "LFRV,LFRZ,LFRT,LFAD,LFAE,LFAB").split(",")])
     elif cmd == "wave":
-        # test : wave --icao=… | vague complète : wave --all
         if "all" in args:
             cmd_wave(sorted(os.path.basename(p)[:-4] for p in glob.glob(os.path.join(VAC_DIR, "LF*.pdf"))))
         else:

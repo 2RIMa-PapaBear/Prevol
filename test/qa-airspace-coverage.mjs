@@ -1,9 +1,3 @@
-// Couverture ESPACES AÉRIENS de la vue (retour pilote 05/09 : « lorsque je
-// déplace la carte les espaces ne couvrent pas l'ensemble de la carte
-// visible, environ 50 % ») — à z6 France l'ancien clamp 5° laissait un côté
-// entier vierge. On active la couche Espaces, on vérifie que les 4
-// quadrants de la vue sont peuplés, puis on PANNE latéralement et on
-// re-vérifie (c'est LE cas signalé).
 import puppeteer from 'puppeteer-core';
 import http from 'node:http';
 import fs from 'node:fs';
@@ -33,7 +27,6 @@ page.on('request', req => {
     } else if (u.includes('aviationweather.gov')) {
         req.respond({ status: 200, contentType: 'text/plain', headers: { 'Access-Control-Allow-Origin': '*' }, body: ' ' });
     } else if (u.includes('api.core.openaip.net')) {
-        // Repli API neutralisé : la QA porte sur la source fichier.
         req.respond({ status: 200, contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*' }, body: '{"items":[]}' });
     } else req.continue();
 });
@@ -41,10 +34,6 @@ await page.goto('http://127.0.0.1:8659/index.html?icao=LFRV&mode=nav', { waitUnt
 await page.waitForFunction(() => document.querySelector('#regional-map .leaflet-pane'), { timeout: 60000 });
 await page.evaluate(() => document.getElementById('regional-map').scrollIntoView({ block: 'center' }));
 await new Promise(r => setTimeout(r, 3000));
-
-// Couche Espaces ON — piège : le bouton est cloné par la couche
-// radio-points pour y greffer un menu ; le clic ouvre le menu, et c'est la
-// CASE « Espaces aériens » qui bascule la couche (event change).
 const toggled = await page.evaluate(() => {
     const btns = [...document.querySelectorAll('.precip-toggle-airspaces')];
     btns[btns.length - 1]?.click();
@@ -55,17 +44,11 @@ const toggled = await page.evaluate(() => {
     return true;
 });
 if (!toggled) { console.log('KO  menu Espaces introuvable'); await browser.close(); server.close(); process.exit(1); }
-
-// Dézoom via les boutons natifs Leaflet (la molette dérive selon la
-// position sous le curseur) jusqu'à une vue ≥ 6° de large : à cette échelle
-// l'ancien clamp 5° laissait mécaniquement un côté de la carte vierge.
 async function recentre() {
     await page.evaluate(() => document.getElementById('regional-map').scrollIntoView({ block: 'center' }));
     await new Promise(r => setTimeout(r, 200));
     return page.evaluate(() => { const r = document.getElementById('regional-map').getBoundingClientRect(); return { x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2) }; });
 }
-// Empreinte de la vue depuis les tuiles chargées — ATTENTION à l'ordre :
-// ArcGIS satellite = /z/y/x, les autres (OSM…) = /z/x/y.
 const viewSpan = () => page.evaluate(() => {
     const tiles = [...document.querySelectorAll('#regional-map img.leaflet-tile-loaded')]
         .map(i => { const m = new URL(i.src).pathname.match(/\/(\d+)\/(\d+)\/(\d+)/); return m && { z: +m[1], a: +m[2], b: +m[3], arc: i.src.includes('arcgisonline') }; })
@@ -84,8 +67,6 @@ for (let i = 0; i < 6 && !(span && span.east - span.west >= 6); i++) {
 }
 span = await viewSpan();
 console.log(`Vue : z${span?.z} · lon ${span?.west.toFixed(1)}E→${span?.east.toFixed(1)}E (${(span?.east - span?.west).toFixed(1)}°)`);
-
-// Attente de stabilité du rendu (cellules réseau → paths SVG).
 async function settle(timeoutMs = 45000) {
     let last = -1, stable = 0;
     const t0 = Date.now();
@@ -120,10 +101,6 @@ const ok = m => console.log('OK  ' + m);
 const ko = m => { failures++; console.log('KO  ' + m); };
 const check = (label, res) => {
     for (const k of ['TL', 'TR', 'BL', 'BR']) (res.q[k] > 0 ? ok : ko)(`${label} quadrant ${k} peuplé (${res.q[k]})`);
-    // Critère durci (retour pilote « ~50 % de la carte couverte ») : chaque
-    // MOITIÉ de la vue doit être réellement peuplée — l'ancien clamp 5° ne
-    // chargeait qu'une bande ancrée au sud-ouest, laissant l'autre moitié
-    // avec les seules grandes zones débordantes.
     for (const k of ['L', 'R']) (res.halves[k] >= 25 ? ok : ko)(`${label} moitié ${k === 'L' ? 'gauche' : 'droite'} dense (${res.halves[k]})`);
     (res.total > 0 ? ok : ko)(`${label} zones rendues (${res.total})`);
 };
@@ -131,11 +108,6 @@ const check = (label, res) => {
 await settle();
 check('vue France z6', await quadrants());
 console.log(`Requêtes cellules émises : ${cellReqs}`);
-
-// PAN latéral (drag 400 px vers la gauche = regard vers l'ouest) : la vue
-// déborde de l'ancienne grille → nouveau chargement → 4 quadrants à nouveau.
-// Re-scroll avant le drag (la page a pu bouger) et vérification que la vue
-// a réellement changé.
 const before = await viewSpan();
 let panned = false;
 for (let t = 0; t < 3 && !panned; t++) {

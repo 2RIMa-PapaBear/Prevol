@@ -2,13 +2,6 @@
 <html lang="fr">
 <head>
     <meta charset="UTF-8">
-    <!-- CSP (audit 26/09) : filet anti-exfiltration/injection — scripts
-         limités à nous + cdnjs (suncalc SRI), connexions réseau limitées
-         aux hôtes météo/cartes effectivement utilisés. S15 (audit 27/09) :
-         script-src SANS 'unsafe-inline' — plus aucun script inline ni
-         handler onclick (anti-flash et chargeur externalisés :
-         js/anti-flash.js + js/lib-loader.js) ; 'unsafe-inline' reste
-         uniquement pour style-src (styles inline des widgets). -->
     <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https://meteo-relais.papabear56.workers.dev https://api.open-meteo.com https://api.core.openaip.net https://api.librewxr.net https://api.rainviewer.com https://aviationweather.gov https://nominatim.openstreetmap.org https://corsproxy.io https://script.google.com https://s3.amazonaws.com https://davidmegginson.github.io https://*.opentopomap.org; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; manifest-src 'self'">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>Prévol — Briefing VFR complet : météo, log de nav, suivi GPS</title>
@@ -94,8 +87,6 @@
                 <span class="header-subtitle" id="ui-subtitle">Briefing VFR complet<br><span class="sub-l2">de la météo au dossier de vol</span></span>
             </div>
             <div class="header-controls" style="display:flex; gap:10px; align-items:center;">
-                <!-- Ordre demandé par le pilote : FR/ANG — Local/Navigation —
-                     Briefing express — Partager — Surveillance — Thème — Notice. -->
                 <div class="lang-switcher" role="group" aria-label="Paramètres">
                 <button id="btn-lang-toggle" class="btn-lang-toggle" aria-label="Basculer entre français et anglais">
                     <div class="flag-fr" aria-hidden="true"></div>
@@ -154,10 +145,6 @@
             <span id="lbl-info" role="status" aria-live="polite" aria-atomic="true"></span>
         </div>
         <div id="lbl-warning" role="alert" aria-live="assertive"></div>
-
-        <!-- Graphique météo DANS la carte d'en-tête, juste sous le bandeau
-             d'alerte TAF (retour pilote 19/09). div role=main car un <main>
-             n'est pas valide dans un <header> ; le skip-link vise l'id. -->
         <div id="main-content" class="card" role="main">
             <div class="graph-container" id="graphScroll" role="region" aria-label="Graphique météorologique">
                 <canvas id="tafCanvas" class="taf-canvas" role="img" aria-label="Visualisation graphique"></canvas>
@@ -179,8 +166,6 @@
             <div id="wind-compass-container" class="dashboard-cell"></div>
             <div id="flight-cat-badge" class="dashboard-cell" role="status" aria-live="polite"></div>
         </div>
-
-        <!-- Widgets données décryptées (Vent / Visi+Plafond / T°+Td+givrage / QNH) -->
         <div id="decrypted-widgets" class="decrypted-widgets" hidden>
             <div id="widget-wind" class="dashboard-cell widget-card" data-icon="wind"></div>
             <div id="widget-visi" class="dashboard-cell widget-card" data-icon="eye"></div>
@@ -188,9 +173,6 @@
             <div id="widget-qnh"  class="dashboard-cell widget-card" data-icon="gauge"></div>
         </div>
     </header>
-
-    <!-- Barre de navigation Départ → Destination : carte autonome, visible
-         dès l'activation du mode Navigation (plus besoin d'ouvrir la carte). -->
     <aside id="route-planner" class="card route-planner" aria-label="Route de navigation">
         <label for="route-from-input" style="font-size:11px;color:var(--text-muted);font-weight:600;display:flex;align-items:center;gap:6px;white-space:nowrap;">
             <i data-lucide="plane-takeoff" style="width:14px;height:14px;"></i>
@@ -222,9 +204,6 @@
     </aside>
 
     <aside id="flight-window-banner" class="card flight-window" role="status" aria-live="polite" style="display:none;"></aside>
-
-    <!-- Dossier de vol AU-DESSUS de « Performances piste » (retour pilote
-         19/09) : il synthétise la préparation, on y accède avant tout. -->
     <aside id="flight-file-panel" class="card flight-file-panel" style="display:none;"></aside>
 
     <aside id="takeoff-widget" class="card takeoff-panel" style="display:none;"></aside>

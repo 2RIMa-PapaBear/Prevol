@@ -1,10 +1,3 @@
-// QA DOSSIER PDF « VOL LOCAL » (19/09) : bouton verrouillé tant que les
-// rubriques ne sont pas vertes (VAC exceptée), confirmation adaptée,
-// génération complète (garde / log terrain / météo / NOTAM / carte / VAC /
-// centrage) et mode navigation inchangé. Lent (~2 min, réseau réel pour
-// tuiles et VAC) — hors `npm test`, exécution manuelle comme les autres qa-*.
-// PIÈGE harnais : ne pas attacher de session CDP au popup (t.page() sur
-// targetcreated) — le rendu pdfjs des VAC y serait suspendu en headless.
 import puppeteer from 'puppeteer-core';
 const browser = await puppeteer.launch({
     executablePath: 'C:/Program Files/BraveSoftware/Brave-Browser/Application/brave.exe',
@@ -16,9 +9,6 @@ const ko = m => { failures++; console.log('KO  ' + m); };
 try {
     const page = await browser.newPage();
     await page.setViewport({ width: 1280, height: 860 });
-    // PIÈGE harnais (cf. qa-fuel-details) : avec une durée locale saisie et
-    // 0 L embarqué, l'alerte synchrone « CARBURANT INSUFFISANT » FIGE un
-    // headless — on la dismiss.
     page.on('dialog', d => d.dismiss());
     const errs = [];
     page.on('pageerror', e => errs.push(String(e).slice(0, 140)));
@@ -51,9 +41,6 @@ try {
         localStorage.setItem('ac-active-id', 'ac_qa_wt9');
         localStorage.setItem('wb-local-min', '60');
     });
-
-    // ① LOCAL, rubriques incomplètes (pas de METAR/NOTAM chargés) : bouton
-    // grisé + infobulle règle « au vert sauf VAC ».
     await page.goto('http://localhost:8644/index.html?icao=LFRV', { waitUntil: 'domcontentloaded', timeout: 30000 });
     await page.waitForFunction(() => document.getElementById('ff-print') !== null, { timeout: 30000 });
     await new Promise(r => setTimeout(r, 600));
@@ -63,13 +50,6 @@ try {
     });
     (localBtn.disabled === true ? ok : ko)('local, rubriques non vertes : bouton grisé');
     (/VAC est facultative/.test(localBtn.title) ? ok : ko)('infobulle locale = règle « au vert, VAC facultative »');
-
-    // ② Génération E2E du dossier local (appel direct, hors verrou) :
-    // confirmation adaptée vol local → cases cochées → PDF dans un onglet.
-    // PIÈGE harnais : NE PAS attacher de session CDP au popup (t.page() sur
-    // targetcreated) — le rendu pdfjs des VAC y serait suspendu en headless
-    // (cf. vac-viewer « rendu suspendu »). Observation uniquement via
-    // window.__tab depuis la page principale.
     await page.evaluate(async () => {
         const mod = await import('./js/flight-planner-ui.js');
         mod.printFlightFile();
@@ -81,9 +61,6 @@ try {
     });
     (confirmLocal.local && confirmLocal.duree && !confirmLocal.caps ? ok : ko)(`confirmation adaptée vol local (durée, sans caps) : ${JSON.stringify(confirmLocal)}`);
     await page.evaluate(() => {
-        // Observable depuis la page principale : capture la référence de
-        // l'onglet ouvert — AUCUN accès CDP direct au popup (le interpeller
-        // pendant document.write le bloque en headless).
         const _open = window.open.bind(window);
         window.open = function (...a) { const t = _open(...a); window.__tab = t; return t; };
         document.querySelectorAll('#navlog-confirm-modal .docs-check').forEach(c => { c.checked = true; c.dispatchEvent(new Event('change', { bubbles: true })); });
@@ -94,8 +71,6 @@ try {
     await page.evaluate(() => document.querySelector('#navlog-confirm-modal [data-ok]')?.click());
 
     page.on('console', m => { if (m.type() === 'error' || m.type() === 'warning') console.log('  [page]', m.type(), m.text().slice(0, 160)); });
-    // Observation DEPUIS la page principale : l'onglet capturé porte-t-il
-    // l'iframe du PDF ? (attente plate 45 s puis lectures espacées)
     let etat = null;
     for (const delai of [30000, 30000, 30000, 30000]) {
         await new Promise(r => setTimeout(r, delai));
@@ -112,9 +87,6 @@ try {
         if (etat?.iframe) break;
     }
     (etat?.iframe && /Dossier de vol local LFRV/.test(etat.title || '') ? ok : ko)(`onglet PDF local : « ${etat?.title || '(vide)'} » · iframe ${etat?.iframe ? 'présent (' + Math.round((etat.pdfLen || 0) / 1024) + ' Ko)' : 'absent'}`);
-
-    // ③ NAV inchangée : destination → bouton actif (onglet NEUF, isolé de la
-    // génération précédente).
     const page3 = await browser.newPage();
     page3.on('dialog', d => d.dismiss());
     await page3.setRequestInterception(true);

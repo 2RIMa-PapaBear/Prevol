@@ -1,21 +1,3 @@
-/* ================================================================
- * TAKEOFF UI — Widget « Performances piste » (décollage + atterrissage)
- * ================================================================
- *
- * Affiche TOUJOURS les deux sections (arbitrage pilote 13/09) :
- *   1. DÉCOLLAGE du terrain observé (présentation historique : métriques,
- *      schéma en coupe, piste en service de la rose des vents, marge) ;
- *   2. ATTERRISSAGE, même présentation (métriques, schéma en coupe dédié,
- *      piste, marge) :
- *      - vol local : le terrain observé (départ = arrivée, même piste) ;
- *      - navigation : la DESTINATION du plan, calculée SANS consultation à
- *        partir du METAR de l'arrivée (relais) — piste PRÉVUE d'après son
- *        vent, mention « prévue ». Le plan de vol n'est jamais modifié.
- *
- * La section atterrissage exige les références POH de la flotte
- * (ldgRoll / ldgFifty) — sinon bandeau d'invitation.
- * ================================================================ */
-
 import { state, escapeHtml } from './core.js';
 import { makeCollapsible } from './collapsible.js';
 import { mountTakeoffProfile, mountLandingProfile } from './takeoff-profile.js';
@@ -27,16 +9,8 @@ import { getFleet, getActiveAircraft, getActiveAircraftId, setActiveAircraft } f
 import { getDeclinationForIcao } from './magvar.js';
 import { getActiveRunwaySurfaceInfo, surfaceLabel, isSoftSurface, runwayBelongsToAirport } from './runway-surface.js';
 import { getAirportByICAO } from './ui-module.js';
-
-// Jeton anti-course des atterrissages de destination asynchrones.
 let _ldgSeq = 0;
-// Jeton anti-course du repli « météo estimée » du widget décollage.
 let _estSeq = 0;
-
-/**
- * Affiche/masque le widget takeoff pour le terrain courant.
- * @param {string|null} icao Code OACI (null = masquer).
- */
 export function showTakeoffWidget(icao) {
     const container = document.getElementById('takeoff-widget');
     if (!container) return;
@@ -47,22 +21,10 @@ export function showTakeoffWidget(icao) {
     }
 
     let result = evaluateTakeoffPerformance(icao);
-    // Consultation de l'ARRIVÉE (message affiché = TAF) : le décollage du
-    // départ n'est plus calculable, mais la section ATTERRISSAGE vit de la
-    // météo de la destination (fetch propre) — le widget reste affiché, la
-    // section décollage remplacée par une invitation (retour au départ).
     const isNav = document.body.classList.contains('mode-nav');
     const destInput = (document.getElementById('route-to-input')?.value || '').trim().toUpperCase();
-    // NB : pas de condition « destination ≠ terrain observé » — en CONSULTATION
-    // de l'arrivée, l'observé EST la destination : le widget reste utile
-    // (atterrissage de la destination, fetch météo propre).
     const hasNavDest = isNav && /^[A-Z][A-Z0-9]{3}$/.test(destInput);
     if (!result && !hasNavDest) {
-        // TERRAIN SANS METAR PROPRE (ex. LFLP — retour pilote 22/10 « sur LFLP
-        // performance piste absent ») : le garde-fou A13-v4 refuse de mélanger
-        // le METAR substitué d'un autre terrain avec celui demandé. Repli
-        // EXPLICITE : METAR de la station émettrice la plus proche + élévation
-        // du BON terrain (evaluateTakeoffFromRaw), étiqueté « estimée ».
         container.style.display = 'none';
         _renderWithNearestMetar(container, icao);
         return;
@@ -70,13 +32,9 @@ export function showTakeoffWidget(icao) {
 
     _renderWidget(container, result, icao, null);
 }
-
-/** Rendu complet du widget (header repliable + Flotte + corps + note). */
 function _renderWidget(container, result, icao, note) {
     const isFr = state.lang === 'fr';
     const body = makeCollapsible(container, isFr ? 'Performances piste' : 'Runway performance', 'plane-takeoff');
-
-    // Injecte le bouton « Flotte » dans le header repliable (avant le chevron).
     const header = container.querySelector('.collapsible-header');
     if (header && !header.querySelector('#to-fleet-btn')) {
         const lblManage = isFr ? 'Gérer la flotte' : 'Manage fleet';
@@ -86,7 +44,6 @@ function _renderWidget(container, result, icao, note) {
         fleetBtn.title = lblManage;
         fleetBtn.style.cssText = 'background:none; border:1px solid var(--border-color); color:var(--text-muted); border-radius:6px; padding:3px 8px; font-size:11px; cursor:pointer; display:flex; align-items:center; gap:4px; margin-left:auto; margin-right:8px;';
         fleetBtn.innerHTML = `<i data-lucide="plane" style="width:13px;height:13px;"></i> ${isFr ? 'Flotte' : 'Fleet'}`;
-        // Empêche le clic sur le bouton de toggle le panel.
         fleetBtn.addEventListener('click', (e) => e.stopPropagation());
         header.appendChild(fleetBtn);
         if (window.lucide) window.lucide.createIcons({ root: header });
@@ -99,8 +56,6 @@ function _renderWidget(container, result, icao, note) {
     }
     container.style.display = 'block';
 }
-
-/** Repli asynchrone : METAR de la station la plus proche + bon terrain. */
 async function _renderWithNearestMetar(container, icao) {
     const seq = ++_estSeq;
     try {
@@ -120,21 +75,10 @@ async function _renderWithNearestMetar(container, icao) {
             ? (isFr ? `météo estimée — METAR ${mb.from} à ${mb.distNm ?? '?'} NM` : `estimated weather — METAR ${mb.from}, ${mb.distNm ?? '?'} NM`)
             : (isFr ? 'météo estimée' : 'estimated weather');
         _renderWidget(container, result, icao, src);
-    } catch { /* silencieux : le widget reste masqué */ }
+    } catch {  }
 }
-
-// Facteur de conversion pied → mètre.
 const FT_TO_M = 0.3048;
-
-/** Convertit pieds en mètres, arrondi à l'entier. */
 function ftToM(ft) { return Math.round(ft * FT_TO_M); }
-
-/** État de piste affiché (M10, audit 27/09 — l'ancien décodage PAR FACTEUR
- *  inversait les libellés : herbe sèche ×1,20 affichée « contaminée »,
- *  herbe mouillée ×1,30 « contaminée », contaminée ×1,25 « humide »).
- *  Libellé déduit de l'ÉTAT réel du calcul (corr.surfaceState), jamais
- *  du facteur. Sèche (dur ou herbe) : rien à préciser. Les états restent
- *  courts (« humide », « contaminée ») : la ligne doit tenir entière. */
 function _surfaceState(state, isFr) {
     if (state === 'contaminated') return isFr ? 'contaminée' : 'contaminated';
     if (state === 'wet') return isFr ? 'humide' : 'wet';
@@ -142,9 +86,6 @@ function _surfaceState(state, isFr) {
 }
 
 const _lvlColor = (lvl) => lvl === 'danger' ? '#EF4444' : (lvl === 'caution' || lvl === 'limitative' ? '#F59E0B' : '#10B981');
-
-/** HTML interne de la section ATTERRISSAGE (métriques + hôte du schéma +
- *  ligne piste + message) — même présentation que la section décollage. */
 function _ldgSectionHTML(landing, icao, isFr, activeRwyFallback) {
     const hw = landing.headwindKt;
     const surfInfo = getActiveRunwaySurfaceInfo(icao);
@@ -192,10 +133,6 @@ function _ldgSectionHTML(landing, icao, isFr, activeRwyFallback) {
                     : `Stop distances corrected for density altitude, wind and runway state (fleet POH refs)${landing.forecast ? ' — runway forecast from the arrival METAR wind, confirm on approach' : ''}.`}
             </div>`;
 }
-
-/**
- * Génère le HTML du widget.
- */
 function render(container, r, icao) {
     const isFr = state.lang === 'fr';
 
@@ -204,44 +141,26 @@ function render(container, r, icao) {
     const lblDa = isFr ? 'Densité-alt.' : 'Density alt.';
     const lblAcRef = isFr ? 'Réf. avion' : 'A/C ref';
     const ref = getAircraftRef();
-
-    // Piste en service = celle de la ROSE DES VENTS (choix automatique selon
-    // le vent de la vue courante, ou paire choisie manuellement au clic sur
-    // une bulle) — source de vérité unique. Fallback : calcul au vent du
-    // METAR si la rose n'a pas encore rendu.
     let rwyWind = null;
     const ventStr = state.lastParsed?.base?.vent?.[0]?.val;
     if (ventStr) {
         rwyWind = _parseWindForAxial(ventStr);
     }
-    // A9 (audit 27/09) : même garde que les 4 chemins de CALCUL — la piste
-    // « active » mémorisée doit appartenir au terrain AFFICHÉ, sinon repli
-    // sur la piste résolue pour ce terrain.
     const activeRwy = (state.activeRunwayName
         && runwayBelongsToAirport(getAirportByICAO(icao), state.activeRunwayName))
         ? state.activeRunwayName
         : getActiveRunwayNameForIcao(icao, rwyWind, getDeclinationForIcao(state.requestedIcao || state.lastParsed?.code));
-    // Revêtement de la piste active + état (humide/contaminée) quand le
-    // facteur majoré ne s'explique pas par le seul revêtement (herbe sèche).
     const surfInfo = getActiveRunwaySurfaceInfo(icao);
     const surfSoft = surfInfo ? isSoftSurface(surfInfo.code) : false;
     const surfState = (r?.surfaceState && r.surfaceState !== 'dry') ? _surfaceState(r.surfaceState, isFr) : '';
-
-    // Liste des avions pour le sélecteur.
     const fleet = getFleet();
     const activeId = getActiveAircraftId();
     const lblAircraft = isFr ? 'Avion' : 'Aircraft';
 
     const marginColor = r ? _lvlColor(r.level) : '#94A3B8';
-    // Longueur de piste affichée en mètres (conversion depuis le stockage en ft).
     const rwyLenM = r?.runwayLength != null ? ftToM(r.runwayLength) : null;
-
-    // ---- Section atterrissage : destination du plan en navigation (calcul
-    // SANS consultation, METAR de l'arrivée), terrain observé en vol local.
     const isNav = document.body.classList.contains('mode-nav');
     const destInput = (document.getElementById('route-to-input')?.value || '').trim().toUpperCase();
-    // Consultation arrivée comprise : la destination du plan reste la cible
-    // de la section atterrissage (météo par fetch propre, pas par consultation).
     const hasNavDest = isNav && /^[A-Z][A-Z0-9]{3}$/.test(destInput);
     const acActive = getActiveAircraft();
     const hasLdgRefs = !!(acActive?.ldgRoll && acActive?.ldgFifty);
@@ -312,17 +231,12 @@ function render(container, r, icao) {
             <button id="to-ldg-fleet" style="margin-left:6px; height:24px; padding:0 8px; border:1px solid var(--border-color); border-radius:6px; background:transparent; color:var(--primary); font:600 11px 'DM Sans',sans-serif; cursor:pointer;">${isFr ? 'Ouvrir la flotte' : 'Open fleet'}</button>
         </div>` : '')}
     `;
-
-    // Schémas en coupe : montés après injection (mesure la largeur réelle).
     const profileHost = container.querySelector('.to-profile');
     if (profileHost && r) mountTakeoffProfile(profileHost, r, isFr);
     if (ldgSync) {
         const ldgHost0 = container.querySelector('.to-ldg-body .to-landing-profile');
         if (ldgHost0) mountLandingProfile(ldgHost0, ldgSync, isFr);
     }
-
-    // Atterrissage de DESTINATION (navigation) : asynchrone — météo de
-    // l'arrivée au relais. Jeton : un calcul plus récent invalide le rendu.
     if (isNav && hasNavDest && hasLdgRefs) {
         const token = ++_ldgSeq;
         evaluateLandingAtDestination(ldgTarget).then(landing => {
@@ -346,12 +260,9 @@ function render(container, r, icao) {
             if (window.lucide) window.lucide.createIcons({ root: ldgBody });
         });
     }
-
-    // Invitation flotte (références atterrissage manquantes).
     const ldgFleetBtn = container.querySelector('#to-ldg-fleet');
     if (ldgFleetBtn) {
         ldgFleetBtn.addEventListener('click', () => {
-            // Fenêtre Flotte chargée à la demande (audit 26/09, motif flight-file).
             import('./fleet-ui.js').then(({ openFleetManager }) => openFleetManager(() => {
                 showTakeoffWidget(icao);
                 if (state.refreshCallback) {
@@ -361,8 +272,6 @@ function render(container, r, icao) {
             }));
         });
     }
-
-    // Sélecteur d'avion : change l'avion actif et rafraîchit.
     const acSelect = container.querySelector('#to-aircraft-select');
     if (acSelect) {
         acSelect.addEventListener('change', () => {
@@ -374,14 +283,10 @@ function render(container, r, icao) {
             }
         });
     }
-
-    // Bouton « Flotte » : ouvre le modal de gestion.
-    // Le bouton est dans le header repliable (parent du body), pas dans le body lui-même.
     const fleetBtn = container.closest('.collapsible-panel')?.querySelector('#to-fleet-btn');
     if (fleetBtn) {
         fleetBtn.addEventListener('click', () => {
             import('./fleet-ui.js').then(({ openFleetManager }) => openFleetManager(() => {
-                // Au retour : rafraîchit le widget + dashboard.
                 showTakeoffWidget(icao);
                 if (state.refreshCallback) {
                     state.lastRenderState = null;

@@ -1,13 +1,3 @@
-// QA réelle B7 : la carte de vol est bien la DERNIÈRE page du PDF du
-// dossier généré par le VRAI bouton « Imprimer le dossier de vol »
-// (flux complet : permalien nav → panneau dossier → modale « Documents à
-// bord » → onglet PDF), avec les tuiles OpenTopoMap recomposées par le
-// CANVAS du navigateur (JPEG DCTDecode — la voie production) et les zones
-// SIA chargées comme sur la carte (cellules IDB/fichier).
-// Usage : node test/qa-flight-map-dossier.mjs [baseURL]
-//   baseURL défaut http://127.0.0.1:8651 — passer
-//   https://papabear56.pages-perso.free.fr/test/ pour jouer contre le canal
-//   déployé (profil vierge : départage cache navigateur vs vrai bug).
 import puppeteer from 'puppeteer-core';
 import fs from 'node:fs';
 import net from 'node:net';
@@ -21,8 +11,6 @@ const REMOTE = !/^http:\/\/127/.test(BASE);
 let failures = 0;
 const ok = (m) => console.log('OK  ' + m);
 const ko = (m) => { failures++; console.log('KO  ' + m); };
-
-// Serveur statique local (si personne ne l'occupe déjà).
 let server = null;
 if (!REMOTE) {
     const portFree = await new Promise((res) => {
@@ -51,8 +39,6 @@ try {
         consoleAll.push(`[${msg.type()}] ${msg.text()}`.slice(0, 200));
         consoleErrs.push(msg.text());
     });
-
-    // 1. App en mode nav avec destination (permalien officiel).
     await page.goto(`${BASE}/index.html?icao=LFRV&mode=nav&dest=LFOO`,
         { waitUntil: 'domcontentloaded', timeout: 30000 });
     const hasPrint = await page.waitForFunction(
@@ -60,18 +46,11 @@ try {
         { timeout: 45000 }).then(() => true).catch(() => false);
     if (hasPrint) ok('mode nav + bouton « Imprimer le dossier de vol » visible'); else ko('bouton dossier introuvable');
     if (!hasPrint) throw new Error('interrompu');
-
-    // Le bouton apparaît dès le mode nav, mais la génération repart de
-    // state._lastNavPlan : sans plan calculé elle RETOURNE en silence et
-    // l'onglet reste about:blank — on attend le résultat du planificateur.
     const planReady = await page.waitForFunction(
         () => !!document.querySelector('.fp-cell'),
         { timeout: 90000 }).then(() => true).catch(() => false);
     if (planReady) ok('plan calculé (bloc résultat rendu)'); else ko('plan jamais calculé (.fp-cell absent)');
     await new Promise((r) => setTimeout(r, 2500));
-
-    // Instrumentation : chaque fetch de la génération est tracé (>, <, X) —
-    // c'est lui qui révélera l'attente sans timeout le cas échéant.
     await page.evaluate(() => {
         window._fetchLog = [];
         const of = window.fetch;
@@ -83,8 +62,6 @@ try {
                 (e) => { window._fetchLog.push(['X', u, String(e).slice(0, 60), Date.now()]); throw e; });
         };
     });
-
-    // 2. Clic → modale « Documents à bord » → 4 cases → imprimer.
     let pdfTab = null;
     page.on('popup', (p) => { pdfTab = p; });
     await page.click('#ff-print');
@@ -93,17 +70,12 @@ try {
         document.querySelectorAll('.docs-check').forEach((c) => { c.checked = true; c.dispatchEvent(new Event('change', { bubbles: true })); });
     });
     await page.waitForFunction(() => !document.querySelector('[data-ok]')?.disabled, { timeout: 8000 });
-    // Dégagement LFRD : le dossier embarque le graphique TAF du
-    // DÉROUTEMENT en plus de l'arrivée (vérif. différentielle 17/09).
     await page.evaluate(async () => {
         const { state } = await import('./js/core.js');
         state.diversionIcao = 'LFRD';
     });
     await page.click('[data-ok]');
     ok('modale documents cochée, impression lancée (dégagement LFRD)');
-
-    // 3. L'onglet PDF arrive avec l'iframe data: (génération complète,
-    //    tuiles + zones + captures TAF comprises).
     if (!pdfTab) {
         await new Promise((r) => setTimeout(r, 1500));
     }
@@ -112,14 +84,12 @@ try {
     for (let i = 0; i < 90 && !dataUri; i++) {
         try {
             dataUri = await pdfTab.evaluate(() => document.querySelector('iframe')?.getAttribute('src') || '');
-        } catch { /* onglet pas prêt */ }
+        } catch {  }
         if (!dataUri) await new Promise((r) => setTimeout(r, 2000));
     }
     if (dataUri.startsWith('data:application/pdf')) ok('PDF généré dans l onglet');
     else {
         ko(`onglet sans PDF (${dataUri.slice(0, 40) || 'vide'})`);
-        // Sondes d'état : la page principale répond-elle (boucle bloquée ?)
-        // et que contient l'onglet popup ?
         try {
             const probe = await Promise.race([
                 page.evaluate(() => ({ alive: true, gen: !!document.querySelector('.modal-overlay') })),
@@ -150,8 +120,8 @@ try {
             const fl = await page.evaluate(() => (window._fetchLog || []).slice(-25));
             console.log('--- fetch (25 derniers) ---');
             fl.forEach(([d, u, s, t]) => console.log(`    ${d} ${u} ${s ?? ''}`));
-        } catch { /* page fermée */ }
-        try { console.log('    onglet url:', pdfTab?.url()); } catch { /* fermé */ }
+        } catch {  }
+        try { console.log('    onglet url:', pdfTab?.url()); } catch {  }
     }
     if (!dataUri.startsWith('data:application/pdf')) throw new Error('interrompu');
 
@@ -159,10 +129,6 @@ try {
     const out = path.join(root, 'test', 'Apercu_Dossier_carte_LFRV-LFOO.pdf');
     fs.writeFileSync(out, buf);
     console.log(`    PDF sauvé : test/Apercu_Dossier_carte_LFRV-LFOO.pdf (${(buf.length / 1024).toFixed(0)} Ko)`);
-
-    // 4. ORDRE PILOTE 16/09 : garde / log / météo / NOTAM / carte —
-    //    extraction du texte PAR PAGE via pdfjs chargé dans l'onglet PDF
-    //    lui-même (le bundle refuse le fake worker sous Node : « no require »).
     const raw = buf.toString('latin1');
     let numPages = 0, lastPageHasMap = null;
     let orderInfo = null;
@@ -202,7 +168,6 @@ try {
             : ko(`log en page ${info.logPage + 1} (attendu 2)`);
         info.meteoPage > info.logPage ? ok(`météo APRÈS le log (page ${info.meteoPage + 1})`)
             : ko(`météo en page ${info.meteoPage + 1}, avant/absente alors que le log est page ${info.logPage + 1}`);
-        // Cartes VAC INTÉGRÉES (②=B, 16/09) : APRÈS la carte de vol, en fin de dossier.
     if (info.vacPages.length) {
         const afterMap = info.vacPages.every(i => i >= (info.numPages - info.vacPages.length));
         afterMap ? ok(`cartes VAC intégrées en fin de dossier (${info.vacPages.length} pages : ${[...new Set(info.vacLabels)].join(', ')})`)
@@ -220,8 +185,6 @@ try {
     if (lastPageHasMap === null) lastPageHasMap = false;
 
     numPages >= 4 ? ok(`${numPages} pages`) : ko(`${numPages} pages (≥4 attendues)`);
-    // La carte de vol précède immédiatement les VAC (②=B) ; sans VAC elle
-    // reste la dernière page.
     const vacCount = orderInfo ? orderInfo.vacPages.length : 0;
     const expectedMap = vacCount ? numPages - vacCount - 1 : numPages - 1;
     (orderInfo && orderInfo.mapPage === expectedMap)
@@ -234,32 +197,22 @@ try {
     for (const t of ['LFRV', 'LFOO']) {
         raw.includes(t) ? ok(`« ${t} » dans le PDF`) : ko(`« ${t} » absent`);
     }
-    // Graphiques TAF PLEINE LARGEUR (exigence pilote 16/09) : au moins une
-    // image posée à INNER = 419.53 − 2×28 = 363.5 pt sur la page Météo.
     {
         const places = [...raw.matchAll(/([\d.]+) 0 0 ([\d.]+) ([\d.]+) ([\d.]+) cm\s*\/\w+ Do/g)]
             .map((m) => ({ w: +m[1], h: +m[2] }));
         const full = places.filter((p) => Math.abs(p.w - 363.53) < 2);
         full.length ? ok(`graphique(s) TAF pleine largeur (${full.length} × ${full[0].w.toFixed(0)} pt)`)
             : ko(`aucun graphique à 363.5 pt (placements : ${places.map((p) => p.w.toFixed(0)).join(', ')})`);
-        // Différentielle (bug 17/09) : avec un dégagement, les graphiques
-        // DÉROUTEMENT et ARRIVÉE doivent être DEUX images distinctes — le
-        // bug capturait deux fois l'ANCIEN METAR = flux binaires identiques.
-        // Les deux TAF ont les MÊMES dimensions : on compare les FLUX.
         if (full.length >= 2) {
             const streams = [...raw.matchAll(/\/Subtype \/Image[\s\S]{0,400}?\/Width (\d+)[\s\S]{0,80}?\/Height (\d+)[\s\S]{0,2000}?stream[\s\S]{0,3}?([\s\S]*?)endstream/g)]
                 .map((m) => ({ w: +m[1], h: +m[2], sig: m[3].length + ':' + m[3].slice(0, 400) + '|' + m[3].slice(-200) }))
-                .filter((o) => o.w >= 1200 && o.w / o.h > 1.2);   // les graphiques TAF (~1520x1130)
+                .filter((o) => o.w >= 1200 && o.w / o.h > 1.2);
             const distinct = new Set(streams.map((o) => o.sig));
             distinct.size >= 2
                 ? ok(`graphiques déroutement/arrivée DISTINCTS (${streams.length} flux, ${distinct.size} signatures)`)
                 : ko(`flux identiques ou uniques (${streams.length} flux, ${distinct.size} signatures) — bug METAR en place ?`);
         }
     }
-
-    // 5. Aucune erreur bloquante côté page (les warnings de dégradation
-    //    isolés — TAF absent etc. — ne comptent PAS, seule la CARTE doit
-    //    se taire).
     const mapErr = consoleErrs.find((e) => /carte de vol/i.test(e));
     if (!mapErr) ok('aucune erreur « carte de vol ignorée » en console');
     else ko('carte ignorée : ' + mapErr.slice(0, 120));

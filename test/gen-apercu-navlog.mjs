@@ -1,8 +1,3 @@
-// Aperçus PDF 3 pages du Log de nav — données d'exemple réalistes.
-// Usage : node test/gen-apercu-navlog.mjs
-//   → Apercu_Log-nav_3pages.pdf      (2 waypoints)
-//   → Apercu_Log-nav_3pages_10wp.pdf (10 waypoints — tenue de la page 2)
-// Ce script n'est PAS exécuté par `npm test` (liste explicite des fichiers).
 import { createRequire } from 'node:module';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import path from 'node:path';
@@ -10,9 +5,6 @@ import fs from 'node:fs';
 
 const require = createRequire(import.meta.url);
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-
-// Le bundle UMD de jsPDF attend un contexte navigateur (self/exports) : on
-// l'évalue dans un wrapper CommonJS avec self polyfillé (Node, pas de DOM).
 globalThis.self = globalThis;
 const _m = { exports: {} };
 new Function('module', 'exports', 'require',
@@ -35,9 +27,6 @@ for (const [fixture, outName] of VARIANTS) {
     fs.writeFileSync(out, Buffer.from(doc.output('arraybuffer')));
     console.log(`OK : ${out} (${doc.getNumberOfPages()} pages) — ${fixture}`);
 }
-
-// ---- Aperçu du DOSSIER DE VOL complet (B1 phase 2) : log + garde + météo,
-// pages de garde remontées en tête comme dans le générateur réel.
 {
     const sample = JSON.parse(fs.readFileSync(path.join(root, 'test', 'fixtures-navlog-sample.json'), 'utf8'));
     const doc = drawNavLogPdf(jsPDF, sample);
@@ -61,9 +50,6 @@ for (const [fixture, outName] of VARIANTS) {
         ],
         vacAirac: '2026-09-03',
     });
-    // Page météo v3 : pixel PNG 1×1 factice pour le chemin addImage (le
-    // vrai graphique est capturé en navigateur — ici on valide le LAYOUT
-    // une page + les 2 colonnes TAF).
     const PX1 = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
     drawWeatherPage(doc, {
         isFr: true,
@@ -88,7 +74,6 @@ for (const [fixture, outName] of VARIANTS) {
     const p1 = String(doc.internal.pages?.[1] || '');
     const p2 = String(doc.internal.pages?.[2] || '');
     const p1ok = /Dossier de vol/.test(p1) && !/VFR Flight Log/.test(p1);
-    // p2 = météo : contient les METAR bruts (NOSIG) mais PAS la trame du log.
     const p2ok = /NOSIG/.test(p2) && !/VFR Flight Log/.test(p2);
     console.log(`OK : ${out} (${doc.getNumberOfPages()} pages, garde+météo en tête : ${n1 - n0 === 2 ? 'oui' : 'NON — movePage raté'}, p1=${p1ok ? 'GARDE' : '??'} p2=${p2ok ? 'MÉTÉO' : '??'})`);
 }

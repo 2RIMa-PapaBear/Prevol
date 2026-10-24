@@ -1,19 +1,3 @@
-/* ================================================================
- * FLEET UI — Gestion de la flotte d'avions (modal)
- * ================================================================
- *
- * Panneau modal permettant au pilote de gérer sa flotte :
- *   - Lister les avions enregistrés
- *   - Ajouter / éditer / supprimer un avion
- *   - Chaque avion : nom, immatriculation, type, distances de référence
- *     (roulement + franchissement 50ft au niveau mer/ISA), marge de
- *     sécurité personnalisée.
- *
- * Les distances de référence proviennent du manuel de vol (POH) de
- * l'avion, rubrique "performances de décollage" au niveau de la mer en
- * atmosphère standard (ISA).
- * ================================================================ */
-
 import { state, escapeHtml as _esc } from './core.js';
 import {
     getFleet, getActiveAircraftId, setActiveAircraft,
@@ -28,24 +12,12 @@ import {
 } from './wb-core.js';
 
 let _onCloseCallback = null;
-
-// Brouillon du bloc centrage en cours d'édition (valeurs saisies dans les
-// UNITÉS D'AFFICHAGE de l'avion, converties en kg/mm à l'enregistrement).
-// _wbTouched : la section a été ouverte/modifiée — seules alors les
-// modifications du bloc sont enregistrées (sinon l'existant est préservé).
 let _wbDraft = null;
 let _wbTouched = false;
-let _wbRemove = false;      // retrait explicite de la configuration (bouton)
+let _wbRemove = false;
 let _wbPreviewDispose = null;
-let _importOneTargetId = null;   // avion ciblé par l'import monoplace
-
-/** Marque la section comme modifiée (annule un retrait demandé). */
+let _importOneTargetId = null;
 function _wbTouch() { _wbTouched = true; _wbRemove = false; }
-
-/**
- * Ouvre le modal de gestion de la flotte.
- * @param {Function} [onClose] Callback appelé à la fermeture (pour rafraîchir le widget).
- */
 export function openFleetManager(onClose) {
     _onCloseCallback = onClose || null;
     _wbDraft = null;
@@ -54,10 +26,6 @@ export function openFleetManager(onClose) {
     _render();
     document.getElementById('fleet-overlay').style.display = 'flex';
 }
-
-/**
- * Ferme le modal.
- */
 export function closeFleetManager() {
     const overlay = document.getElementById('fleet-overlay');
     if (overlay) overlay.style.display = 'none';
@@ -69,10 +37,6 @@ export function closeFleetManager() {
         _onCloseCallback = null;
     }
 }
-
-/**
- * Crée le squelette du modal s'il n'existe pas encore.
- */
 function _ensureModal() {
     if (document.getElementById('fleet-overlay')) return;
 
@@ -106,18 +70,12 @@ function _ensureModal() {
         </div>
     `;
     document.body.appendChild(overlay);
-
-    // Fermeture au clic sur l'overlay (hors du modal).
     overlay.addEventListener('click', (e) => {
         if (e.target === overlay) closeFleetManager();
     });
     overlay.querySelector('#fleet-close').addEventListener('click', closeFleetManager);
     if (window.lucide) window.lucide.createIcons({ root: overlay });
 }
-
-/**
- * Rend le contenu du modal (liste + formulaire).
- */
 function _render() {
     const content = document.getElementById('fleet-content');
     if (!content) return;
@@ -125,8 +83,6 @@ function _render() {
     const isFr = state.lang === 'fr';
     const fleet = getFleet();
     const activeId = getActiveAircraftId();
-
-    // --- Liste des avions ---
     let html = `<div class="fleet-list-section">
         <div class="fleet-section-title">${isFr ? 'Avions enregistrés' : 'Registered aircraft'} (${fleet.length})</div>`;
 
@@ -171,9 +127,6 @@ function _render() {
         `;
     });
     html += `</div>`;
-
-    // --- Export / Import (la flotte est locale au navigateur ET au site :
-    //     transfert free.fr ↔ miroir ↔ autre PC, et sauvegarde) ---
     html += `<div class="fleet-io">
         <button id="fleet-export" class="btn-secondary fleet-io-btn" title="${isFr ? 'Télécharger la flotte en JSON (sauvegarde / transfert vers un autre appareil)' : 'Download the fleet as JSON (backup / transfer to another device)'}">
             <i data-lucide="download"></i> ${isFr ? 'Exporter' : 'Export'}
@@ -184,8 +137,6 @@ function _render() {
         <input type="file" id="fleet-import-file" accept=".json,application/json" hidden>
         <input type="file" id="fleet-import-one-file" accept=".json,application/json" hidden>
     </div>`;
-
-    // --- Formulaire d'ajout/édition ---
     html += `<div class="fleet-form-section">
         <div class="fleet-section-title" id="fleet-form-title">${isFr ? 'Ajouter un avion' : 'Add an aircraft'}</div>
         <div class="fleet-form" id="fleet-form">
@@ -233,14 +184,9 @@ function _render() {
 
     content.innerHTML = html;
     if (window.lucide) window.lucide.createIcons({ root: content });
-
-    // Le re-render complet repart d'un formulaire vierge : le brouillon
-    // centrage repart à défaut (sauf _fillForm juste après, mode édition).
     if (!_wbDraft) _wbDraft = _defaultWbDraft();
     _wbTouched = false; _wbRemove = false;
     _renderWbSection();
-
-    // --- Branchement des actions ---
     content.querySelectorAll('[data-action]').forEach(btn => {
         btn.addEventListener('click', () => {
             const action = btn.dataset.action;
@@ -267,14 +213,8 @@ function _render() {
             }
         });
     });
-
-    // Barre d'actions : PIED FIXE de la fenêtre (hors zone défilante) —
-    // document-level car les boutons ne sont plus dans #fleet-content.
     document.getElementById('fleet-save').addEventListener('click', _doSave);
     document.getElementById('fleet-cancel-form').addEventListener('click', _resetForm);
-
-    // --- Import d'UN avion (remplace l'avion ciblé, id et statut actif
-    //     conservés ; le fichier doit contenir un seul avion). ---
     const oneInput = content.querySelector('#fleet-import-one-file');
     oneInput.addEventListener('change', async () => {
         const file = oneInput.files?.[0];
@@ -305,8 +245,6 @@ function _render() {
             alert(isFr ? 'Impossible de lire ce fichier (JSON attendu).' : 'Cannot read this file (JSON expected).');
         }
     });
-
-    // --- Export / Import ---
     content.querySelector('#fleet-export').addEventListener('click', () => {
         const data = exportFleetData();
         const d = new Date().toISOString().slice(0, 10);
@@ -322,7 +260,7 @@ function _render() {
     content.querySelector('#fleet-import').addEventListener('click', () => fileInput.click());
     fileInput.addEventListener('change', async () => {
         const file = fileInput.files?.[0];
-        fileInput.value = '';   // permettre de re-choisir le même fichier
+        fileInput.value = '';
         if (!file) return;
         try {
             const data = JSON.parse(await file.text());
@@ -344,14 +282,6 @@ function _render() {
 
     _setupNameAutocomplete();
 }
-
-/* ----------------------------------------------------------------
- * Autocomplétion du champ nom : propose les avions de la base
- * (aircraft-database.js) et pré-remplit le formulaire — type,
- * roulement et 50ft, ET quand la fiche de la base les embarque
- * (ex. Dynamic WT9) : distances d'atterrissage, perf croisière,
- * limites et centrage complet.
- * ---------------------------------------------------------------- */
 let _suggestDebounce = null;
 
 function _setupNameAutocomplete() {
@@ -378,9 +308,6 @@ function _setupNameAutocomplete() {
             if (first) { e.preventDefault(); first.click(); }
         }
     });
-
-    // Ferme la liste si l'on clique en dehors. Enregistré une seule fois
-    // (le même _render peut être appelé plusieurs fois sans fermer le modal).
     document.removeEventListener('click', _onDocClick);
     document.addEventListener('click', _onDocClick);
 }
@@ -414,15 +341,6 @@ function _renderSuggest(query) {
 function _applySuggestion(ac) {
     const nameEl = document.getElementById('fleet-name');
     if (!ac) return;
-
-    // MODE ÉDITION — ré-appliquer un profil est un geste EXPLICITE de
-    // migration (caveat B2 : les avions déjà en flotte gardent les valeurs
-    // copiées à leur création). La règle « champs vides seulement » rendait
-    // ce parcours IMPOSSIBLE : en édition le formulaire est déjà plein des
-    // anciennes valeurs, la sélection n'appliquait RIEN. On remplace donc
-    // les valeurs du modèle (distances, limites, centrage) après
-    // confirmation — le nom de l'avion ET la masse/bras à vide (pesée du
-    // pilote) sont conservés.
     const editId = document.getElementById('fleet-edit-id')?.value;
     if (editId) {
         const existing = getFleet().find(a => a.id === editId);
@@ -446,8 +364,6 @@ function _applySuggestion(ac) {
             set('fleet-margin', ac.safetyMargin != null ? ac.safetyMargin : 20);
             if (ac.wb) {
                 _wbDraft = _wbDraftFrom(ac);
-                // Pesée du pilote préservée : la masse/bras à vide du modèle
-                // est générique, celle de l'avion existant est LA bonne.
                 const ex = existing.wb;
                 if (ex && Number.isFinite(ex.emptyMassKg)) {
                     const u = ac.wb.units;
@@ -463,10 +379,6 @@ function _applySuggestion(ac) {
             return;
         }
     }
-
-    // MODE AJOUT — comportement inchangé : on ne remplit que les champs
-    // vides, pour ne pas écraser ce que le pilote a déjà saisi (ex: s'il a
-    // déjà mis son immatriculation ou ajusté la marge).
     if (nameEl && !nameEl.value.trim()) nameEl.value = ac.name;
     const typeEl = document.getElementById('fleet-type');
     if (typeEl && !typeEl.value.trim()) typeEl.value = ac.type;
@@ -474,9 +386,6 @@ function _applySuggestion(ac) {
     if (rollEl && !rollEl.value.trim()) rollEl.value = ac.groundRoll;
     const ftEl = document.getElementById('fleet-50ft');
     if (ftEl && !ftEl.value.trim()) ftEl.value = ac.fiftyFt;
-
-    // Champs étendus (uniquement sur les fiches complètes de la base) :
-    // mêmes règles — champs vides seulement.
     const ext = [
         ['fleet-ldg-roll', ac.ldgRoll],
         ['fleet-ldg-50ft', ac.ldgFifty],
@@ -490,16 +399,10 @@ function _applySuggestion(ac) {
         const el = document.getElementById(id);
         if (el && val != null && !String(el.value).trim()) el.value = val;
     }
-    // La marge est pré-remplie à 20 par le formulaire : remplacée seulement
-    // si le pilote ne l'a pas touchée.
     const marginEl = document.getElementById('fleet-margin');
     if (marginEl && ac.safetyMargin != null && String(marginEl.value).trim() === '20') {
         marginEl.value = ac.safetyMargin;
     }
-
-    // Centrage : repris tel quel si la section n'a pas été touchée et si
-    // l'avion édité n'en a pas déjà un (en ajout, edit-id est vide — en
-    // édition le cas est traité plus haut et on n'arrive pas ici).
     const editedHasWb = !!editId && !!getFleet().find(a => a.id === editId)?.wb;
     if (ac.wb && !_wbTouched && !editedHasWb) {
         _wbDraft = _wbDraftFrom(ac);
@@ -514,10 +417,6 @@ function _hideSuggest() {
     const box = document.getElementById('fleet-suggest');
     if (box) { box.hidden = true; box.innerHTML = ''; }
 }
-
-/**
- * Remplit le formulaire avec les données d'un avion (mode édition).
- */
 function _fillForm(id) {
     const ac = getFleet().find(a => a.id === id);
     if (!ac) return;
@@ -546,10 +445,6 @@ function _fillForm(id) {
     document.getElementById('fleet-form-title').textContent = isFr ? 'Modifier l\'avion' : 'Edit aircraft';
     document.getElementById('fleet-cancel-form').style.display = 'inline-block';
 }
-
-/**
- * Réinitialise le formulaire (mode ajout).
- */
 function _resetForm() {
     const isFr = state.lang === 'fr';
     document.getElementById('fleet-edit-id').value = '';
@@ -576,25 +471,12 @@ function _resetForm() {
     if (errEl) errEl.textContent = '';
     _hideSuggest();
 }
-
-/**
- * Affiche un message d'erreur de validation DANS le formulaire (non bloquant,
- * contrairement à alert() qui figeait le handler le temps du popup et
- * déclenchait un « [Violation] click handler took Xms » dans la console).
- */
 function _formError(msg) {
     const el = document.getElementById('fleet-form-error');
     if (!el) return;
     el.textContent = msg;
     document.getElementById('fleet-name')?.focus();
 }
-
-/* ----------------------------------------------------------------
- * Section CENTRAGE du formulaire : brouillon en unités d'affichage
- * (celles de l'avion), converti en kg/mm à l'enregistrement.
- * ---------------------------------------------------------------- */
-
-/** Brouillon vierge : unités kg/mm, postes standards, enveloppe vide. */
 function _defaultWbDraft() {
     return {
         units: { mass: 'kg', arm: 'mm' },
@@ -603,8 +485,6 @@ function _defaultWbDraft() {
         envelope: [],
     };
 }
-
-/** Brouillon initialisé depuis le bloc wb existant d'un avion (converti). */
 function _wbDraftFrom(ac) {
     const wb = ac.wb, u = wb.units;
     const d = _defaultWbDraft();
@@ -625,15 +505,7 @@ function _wbDraftFrom(ac) {
     ]);
     return d;
 }
-
-/** Parse un nombre saisi (accepte la virgule décimale). */
 function _num(v) { return parseFloat(String(v ?? '').replace(',', '.')); }
-
-/**
- * Convertit le brouillon en bloc interne kg/mm. null si le bloc est
- * incomplet (masse à vide manquante ou enveloppe < 3 points) — le
- * sanitize de aircraft-fleet.js revalidera à l'enregistrement.
- */
 function _draftToWb() {
     const d = _wbDraft;
     if (!d) return null;
@@ -645,10 +517,6 @@ function _draftToWb() {
         .filter(p => isFinite(p[0]) && p[0] > 0 && isFinite(p[1]))
         .map(p => [massToKg(p[0], u.mass), armToMm(p[1], u.arm)]);
     if (envelope.length < 3) return null;
-    // Les postes sans bras sont conservés (armMm null) : ignorés au calcul
-    // par wb-core, la saisie partielle n'est jamais perdue. Le max du poste
-    // CARBURANT est en LITRES (capacité, stocké brut) — les autres en masse
-    // (convertie en kg).
     const stations = d.stations
         .map(s => ({ name: String(s.name || '').trim() || 'Poste', fuel: !!s.fuel,
                      arm: _num(s.arm), max: _num(s.max) }))
@@ -665,8 +533,6 @@ function _draftToWb() {
         envelope, stations,
     };
 }
-
-/** Rend le corps de la section Centrage depuis le brouillon. */
 function _renderWbSection() {
     const body = document.getElementById('fleet-wb-body');
     if (!body || !_wbDraft) return;
@@ -732,8 +598,6 @@ function _renderWbSection() {
     `;
 
     if (window.lucide) window.lucide.createIcons({ root: body });
-
-    // Retrait explicite de la configuration (wb = null à l'enregistrement).
     const rmBtn = body.querySelector('#wb-remove-btn');
     if (rmBtn) rmBtn.addEventListener('click', () => {
         if (!confirm(isFr ? 'Retirer la configuration de centrage de cet avion ?'
@@ -743,13 +607,8 @@ function _renderWbSection() {
         _wbTouched = true;
         _renderWbSection();
     });
-
-    // La section dépliée (ou modifiée) marque le brouillon comme touché :
-    // c'est seulement alors que l'enregistrement écrit le bloc wb.
     const details = document.getElementById('fleet-wb-section');
     if (details) details.addEventListener('toggle', () => { if (details.open) _wbTouch(); });
-
-    // Unités : convertit les valeurs du brouillon vers la nouvelle unité.
     const convertDraftUnits = () => {
         const oldArm = u.arm, oldMass = u.mass;
         const newArm = body.querySelector('#wb-arm-unit').value;
@@ -772,8 +631,6 @@ function _renderWbSection() {
     };
     body.querySelector('#wb-mass-unit').addEventListener('change', convertDraftUnits);
     body.querySelector('#wb-arm-unit').addEventListener('change', convertDraftUnits);
-
-    // Champs simples : maj du brouillon + aperçu (sans re-render).
     const bind = (sel, prop) => {
         const el = body.querySelector(sel);
         if (el) el.addEventListener('input', () => {
@@ -786,8 +643,6 @@ function _renderWbSection() {
     bind('#wb-empty-arm', 'emptyArm');
     bind('#wb-mtow', 'mtow');
     bind('#wb-density', 'density');
-
-    // Lignes postes / enveloppe : saisie en place (délégué), suppression.
     const stationsEl = body.querySelector('#wb-stations');
     stationsEl.addEventListener('input', (e) => {
         const row = e.target.closest('.wb-tbl-row');
@@ -830,15 +685,11 @@ function _renderWbSection() {
 
     _refreshWbPreview();
 }
-
-/** Met à jour l'aperçu du centrogramme et l'état « configuré ». */
 function _refreshWbPreview() {
     const stateEl = document.getElementById('fleet-wb-state');
     const host = document.getElementById('wb-preview');
     const isFr = state.lang === 'fr';
     const internal = _draftToWb();
-    // Fiche 16 : l'ordre des sommets n'est jamais réordonné — un polygone
-    // auto-croisé (saisie ligne à ligne du tableau POH) est SIGNALÉ.
     const warnEl = document.getElementById('wb-env-warn');
     if (warnEl) warnEl.hidden = !(internal && envelopeSelfCrossings(internal.envelope) > 0);
     if (stateEl) {
@@ -860,10 +711,6 @@ function _refreshWbPreview() {
     const calc = computeWb(internal, loads);
     _wbPreviewDispose = mountWbChart(host, internal, calc, isFr, { hidePointLabels: false });
 }
-
-/**
- * Enregistre (ajout ou édition) l'avion du formulaire.
- */
 function _doSave() {
     const isFr = state.lang === 'fr';
     document.getElementById('fleet-form-error').textContent = '';
@@ -879,8 +726,6 @@ function _doSave() {
         _formError(isFr ? 'Veuillez saisir les distances de référence (roulement et 50ft).' : 'Please enter reference distances (roll and 50ft).');
         return;
     }
-
-    // Champs optionnels : vides → null (retour aux défauts du planificateur).
     const cruise = document.getElementById('fleet-cruise').value.trim();
     const burn = document.getElementById('fleet-burn').value.trim();
     const unusable = document.getElementById('fleet-unusable').value.trim();
@@ -905,10 +750,6 @@ function _doSave() {
         ldgRoll: ldgRoll || null,
         ldgFifty: ldgFifty || null,
     };
-    // Bloc centrage : écrit seulement si la section a été touchée — sinon
-    // l'édition d'un autre champ préserve la configuration existante. Un
-    // centrage incomplet BLOQUE l'enregistrement avec un message (plus
-    // jamais d'effacement silencieux).
     if (_wbRemove) {
         data.wb = null;
     } else if (_wbTouched) {
@@ -933,10 +774,6 @@ function _doSave() {
     _resetForm();
     _render();
 }
-
-/**
- * Supprime un avion (avec confirmation).
- */
 function _doDelete(id) {
     const isFr = state.lang === 'fr';
     const ac = getFleet().find(a => a.id === id);
@@ -947,8 +784,4 @@ function _doDelete(id) {
     deleteAircraft(id);
     _render();
 }
-
-// _esc = escapeHtml de core.js (ré-audit 26/09 : la copie locale
-// div/innerHTML n'échappait pas les guillemets — usage en value="…" des
-// noms de poste W&B).
 

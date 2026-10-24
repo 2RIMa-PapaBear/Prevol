@@ -1,7 +1,3 @@
-// QA réelle B3 v2 (TEMSI) : bouton dans la barre de la carte régionale,
-// panneau de vignettes datées (UTC + locale), mise en avant ≈ arrivée,
-// images chargées depuis le Worker (prod), visionneuse + Échap.
-// Usage : node test/qa-temsi.mjs [baseURL]   (défaut localhost:8651)
 import puppeteer from 'puppeteer-core';
 import net from 'node:net';
 import { spawn } from 'node:child_process';
@@ -41,8 +37,6 @@ try {
 
     await page.goto(`${BASE}/index.html?icao=LFRV&mode=nav&dest=LFOO`, { waitUntil: 'domcontentloaded', timeout: 30000 });
     await page.waitForFunction(() => document.querySelector('#regional-map .leaflet-pane') && !!document.querySelector('.fp-cell'), { timeout: 90000 });
-
-    // Bouton TEMSI présent dans la barre.
     const hasBtn = await page.waitForFunction(
         () => !!document.querySelector('.temsi-btn'), { timeout: 15000 }).then(() => true).catch(() => false);
     hasBtn ? ok('bouton TEMSI dans la barre de la carte') : ko('bouton TEMSI introuvable');
@@ -52,8 +46,6 @@ try {
     const hasPanel = await page.waitForFunction(
         () => !!document.querySelector('#temsi-panel .temsi-layer'), { timeout: 30000 }).then(() => true).catch(() => false);
     hasPanel ? ok('panneau ouvert, couches rendues') : ko('panneau vide (relais /temsi ?)');
-
-    // Première image réellement chargée (Worker prod → navigateur).
     const imgOk = await page.waitForFunction(
         () => [...document.querySelectorAll('#temsi-panel .temsi-thumb img')].some(i => i.complete && i.naturalWidth > 0),
         { timeout: 45000 }).then(() => true).catch(() => false);
@@ -81,8 +73,6 @@ try {
     /UTC/.test(info.firstWhen || '') && /\dh\d{2}(?!.*UTC)/.test(info.firstWhen || '')
         ? ok('étiquette = UTC ET heure locale') : ko('étiquette sans double heure : ' + info.firstWhen);
     info.near >= 1 ? ok('une échéance mise en avant (≈ arrivée)') : ko('aucune mise en avant');
-
-    // Visionneuse + Échap.
     await page.evaluate(() => {
         const t = [...document.querySelectorAll('#temsi-panel .temsi-thumb')]
             .find(x => x.querySelector('img')?.complete && x.querySelector('img')?.naturalWidth > 0);

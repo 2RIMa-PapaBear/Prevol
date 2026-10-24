@@ -1,5 +1,3 @@
-// Capture PNG de la page « alternates » de l'aperçu PDF (pdfjs vendor +
-// Brave headless — recette visuelle du projet).
 import puppeteer from 'puppeteer-core';
 import http from 'node:http';
 import fs from 'node:fs';

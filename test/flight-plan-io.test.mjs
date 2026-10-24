@@ -1,19 +1,5 @@
-/* ================================================================
- * TESTS UNITAIRES — Entrées/sorties de plan de vol (flight-plan-io)
- * Exécution : node --test test/flight-plan-io.test.mjs
- *
- * Fonctions pures testées : parseGpx, parseKml, buildGpx, buildKml,
- * parsePlanJson (round-trip). Les parties navigateur (file picker,
- * IndexedDB, restauration par événements) sont couvertes par la QA.
- * ================================================================ */
-
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
-
-// Le module importe core.js/ui-module.js (DOM-free au chargement grâce aux
-// gardes), on peut donc l'importer ici pour les fonctions pures.
-// Stub localStorage AVANT tout import : la flotte (aircraft-fleet.js) y est
-// lue PAR APPEL (mention avion des exports GPX/KML).
 const _lsStore = new Map();
 globalThis.localStorage = {
     getItem: (k) => (_lsStore.has(k) ? _lsStore.get(k) : null),
@@ -80,8 +66,6 @@ describe('buildGpx / buildKml (round-trip)', () => {
         dep: 'AAAA', dest: 'BBBB',
         wps: ['CCCC', { name: 'Repère test', lat: 12.34, lon: -5.67 }],
     };
-    // Coordonnées des codes : le module les résout via la base (absente en
-    // Node) → on teste avec des repères uniquement pour le round-trip.
     const planRep = {
         dep: 'AAAA', dest: 'BBBB',
         wps: [{ name: 'R1', lat: 1.5, lon: 2.5 }, { name: 'R2', lat: 3.5, lon: 4.5 }],
@@ -109,9 +93,6 @@ describe('buildGpx / buildKml (round-trip)', () => {
         const pts = parseGpx(gpx);
         assert.equal(pts[0].name, 'A&B<C>');
     });
-
-    // Altitude de croisière sur chaque point (retour pilote 26/09) : <ele>
-    // en mètres côté GPX, coordonnées + altitudeMode côté KML.
     test('GPX/KML plan portent l altitude de croisière', () => {
         const gpx = buildGpx({ ...planRep, cruiseAltFt: 3500 });
         assert.ok(gpx.includes('<ele>1067</ele>'), 'ele = 3500 ft en mètres');
@@ -119,17 +100,9 @@ describe('buildGpx / buildKml (round-trip)', () => {
         const kml = buildKml({ ...planRep, cruiseAltFt: 3500 });
         assert.ok(kml.includes('<altitudeMode>absolute</altitudeMode><coordinates>2.500000,1.500000,1067</coordinates>'), 'Point KML à 1067 m');
         assert.equal(parseKml(kml).length, 2, 'round-trip KML intact');
-        // Sans altitude prévue : pas d'ele, coordonnées à 0 comme avant.
         assert.ok(!buildGpx(planRep).includes('<ele>'));
         assert.ok(buildKml(planRep).includes('<coordinates>2.500000,1.500000,0</coordinates>'));
     });
-
-    // Mention AVION dans les exports (retour pilote 26/09) : type +
-    // immatriculation de l'avion ACTIF — testés via le stub localStorage
-    // du tête de fichier + les vraies APIs de la flotte (comme
-    // fleet.test.mjs). La flotte ne peut jamais être vide (C172 par
-    // défaut recréé par getFleet) : le cas « sans mention » correspond à
-    // un avion actif sans type ni immatriculation.
     test('GPX/KML portent le type + immatriculation de l avion actif', async () => {
         const fleetMod = await import('../js/aircraft-fleet.js');
         const ac = fleetMod.addAircraft({ name: 'QA Machine', registration: 'F-QA01', type: 'WT9-LSA', groundRoll: 150, fiftyFt: 400, safetyMargin: 10 });
@@ -139,10 +112,8 @@ describe('buildGpx / buildKml (round-trip)', () => {
         assert.ok(gpx.includes('<metadata><name>WT9-LSA · F-QA01</name></metadata>'), 'metadata GPX');
         const kml = buildKml(planRep);
         assert.ok(kml.includes('<description>WT9-LSA · F-QA01</description>'), 'description KML');
-        // Les parseurs restent insensibles aux nouveaux blocs.
         assert.equal(parseGpx(gpx).length, 2);
         assert.equal(parseKml(kml).length, 2);
-        // Avion actif sans type ni immatriculation → aucune mention.
         fleetMod.updateAircraft(ac.id, { type: '', registration: '' });
         const gpx2 = buildGpx(planRep);
         assert.ok(!gpx2.includes('<desc>'), 'pas de desc sans type/immat');

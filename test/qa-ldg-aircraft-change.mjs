@@ -1,10 +1,3 @@
-// QA du retour pilote 15/10 : en mode NAVIGATION, changer d'avion dans le
-// cadre « Performances piste » ne recalculait PAS l'atterrissage de la
-// destination — le cache 10 min de evaluateLandingAtDestination avalait le
-// résultat COMPLET (distances de l'ANCIEN avion comprises). Vérifie : le
-// sélecteur change l'avion actif → décollage ET atterrissage suivent, dans
-// les deux sens (A→B→A), avec une flotte semée aux références très
-// différentes. Usage : node test/qa-ldg-aircraft-change.mjs
 import puppeteer from 'puppeteer-core';
 import http from 'node:http';
 import fs from 'node:fs';
@@ -21,9 +14,6 @@ const server = http.createServer((req, res) => {
     });
 });
 await new Promise(r => server.listen(8688, r));
-
-// Décodage de l'URL cible, quelle que soit l'enveloppe (worker ?url=, ancien
-// relais Apps Script, corsproxy, appel direct aviationweather.gov).
 const target = (u) => {
     try {
         const dec = decodeURIComponent(u);
@@ -33,8 +23,6 @@ const target = (u) => {
 };
 const metarJson = (code) => `METAR ${code} 161200Z AUTO 27008KT 9999 FEW035 18/12 Q1021`;
 const metarRaw = (code) => `${code} 161200Z AUTO 27010KT 9999 FEW030 15/12 Q1013`;
-
-// Flotte semée : références d'atterrissage TRÈS différentes (rapport 2,5×).
 const FLEET = [
     { id: 'AC_A', name: 'Alpha LDG long', type: 'DR400-120', groundRoll: 935, fiftyFt: 2083, ldgRoll: 1000, ldgFifty: 2500, cruiseSpeedKt: 104, fuelBurnLph: 25 },
     { id: 'AC_B', name: 'Bravo LDG court', type: 'DR400-140', groundRoll: 804, fiftyFt: 1428, ldgRoll: 400, ldgFifty: 900, cruiseSpeedKt: 116, fuelBurnLph: 25 },
@@ -53,7 +41,6 @@ page.on('request', req => {
         } else if (u.includes('stationinfo')) {
             req.respond({ status: 200, contentType: 'application/json', headers, body: '[]' });
         } else if (u.includes('/metar') && u.includes('format=raw')) {
-            // Atterrissage de destination : METAR BRUT de l'arrivée.
             const id = (u.match(/ids=([A-Z0-9,]+)/)?.[1] || '').split(',')[0] || 'LFRC';
             req.respond({ status: 200, contentType: 'text/plain', headers, body: metarRaw(id) });
         } else if (u.includes('/metar') || u.includes('/taf')) {
@@ -64,24 +51,17 @@ page.on('request', req => {
         }
     } else req.continue();
 });
-
-// Watchdog global : la QA ne doit pas suspendre la CI.
 setTimeout(() => { console.log('KO  watchdog 180 s — QA interrompue'); process.exit(1); }, 180000);
 
 let failures = 0;
 const ok = m => console.log('OK  ' + m);
 const ko = m => { failures++; console.log('KO  ' + m); };
-
-// Flotte semée AVANT tout script de la page.
 await page.evaluateOnNewDocument((fleet) => {
     localStorage.setItem('ac-fleet', JSON.stringify(fleet));
     localStorage.setItem('ac-active-id', fleet[0].id);
 }, FLEET);
 
 await page.goto('http://127.0.0.1:8688/index.html?icao=LFRV&mode=nav&dest=LFRC', { waitUntil: 'domcontentloaded', timeout: 30000 });
-
-// Le widget « Performances piste » rend + l'atterrissage de LFRC calculé
-// (météo de l'arrivée au relais mocké).
 await page.waitForFunction(() => !!document.getElementById('to-aircraft-select'), { timeout: 60000 });
 await page.waitForFunction(() => {
     const t = document.querySelector('.to-ldg-body')?.textContent || '';
@@ -101,13 +81,8 @@ const readPerf = () => page.evaluate(() => {
 const alphaBefore = await readPerf();
 alphaBefore.selValue === 'AC_A' ? ok('avion actif = Alpha au démarrage') : ko(`avion actif = ${alphaBefore.selValue}`);
 alphaBefore.ldgRoll != null ? ok(`atterrissage Alpha : roulement ${alphaBefore.ldgRoll} m (réf. 1000 ft)`) : ko('atterrissage Alpha sans valeur de roulement');
-
-// ---- Geste du pilote : changement d'avion dans « Performances piste » ----
 await page.select('#to-aircraft-select', 'AC_B');
 await page.evaluate(() => document.getElementById('to-aircraft-select').dispatchEvent(new Event('change', { bubbles: true })));
-
-// L'atterrissage DOIT suivre (recalcul avec les réf. de Bravo — le cache ne
-// sert que le METAR). Attente : la valeur de roulement change.
 let followed = false;
 try {
     await page.waitForFunction((old) => {
@@ -116,7 +91,7 @@ try {
         return m && Number(m[1]) !== old;
     }, { timeout: 20000 }, alphaBefore.ldgRoll);
     followed = true;
-} catch { /* diagnostic ci-dessous */ }
+} catch {  }
 const beta = await readPerf();
 if (followed && beta.selValue === 'AC_B') {
     ok(`avion actif = Bravo ; atterrissage recalculé : roulement ${alphaBefore.ldgRoll} → ${beta.ldgRoll} m`);
@@ -129,8 +104,6 @@ beta.ldgRoll != null && alphaBefore.ldgRoll != null && beta.ldgRoll < alphaBefor
 beta.toRoll != null && beta.toRoll < (alphaBefore.toRoll ?? 0) * 0.95
     ? ok(`décollage suivait déjà : ${alphaBefore.toRoll} → ${beta.toRoll} m`)
     : ko(`décollage : ${alphaBefore.toRoll} → ${beta.toRoll} m`);
-
-// ---- Retour à Alpha : la valeur doit revenir (les deux sens suivent) ----
 await page.select('#to-aircraft-select', 'AC_A');
 await page.evaluate(() => document.getElementById('to-aircraft-select').dispatchEvent(new Event('change', { bubbles: true })));
 let back = false;
@@ -141,7 +114,7 @@ try {
         return m && Number(m[1]) === want;
     }, { timeout: 20000 }, alphaBefore.ldgRoll);
     back = true;
-} catch { /* diagnostic */ }
+} catch {  }
 back ? ok(`retour à Alpha : roulement restauré à ${alphaBefore.ldgRoll} m (recalcul, pas de cache périmé)`)
      : ko(`retour à Alpha : roulement ${(await readPerf()).ldgRoll} m ≠ ${alphaBefore.ldgRoll} m`);
 

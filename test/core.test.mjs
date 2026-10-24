@@ -1,9 +1,3 @@
-/* ================================================================
- * TESTS UNITAIRES — Fonctions pures de core.js
- * Exécution : node --test test/core.test.mjs
- * (Utilise le runner natif Node.js, aucune dépendance externe.)
- * ================================================================ */
-
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import {
@@ -27,9 +21,6 @@ describe('parseVisiToMeters', () => {
     });
 
     test('null/vide → null = INCONNUE (o4, audit 01/10 : plus de 10 km implicite)', () => {
-        // Ce test encodait l'ANCIEN défaut (repli 10 km sur chaîne vide) —
-        // la règle « absent = inconnu, jamais 10 km implicite » s'applique
-        // désormais à la source, tous appelants gardés en amont.
         assert.equal(parseVisiToMeters(''), null);
         assert.equal(parseVisiToMeters('   '), null);
         assert.equal(parseVisiToMeters(null), null);
@@ -41,23 +32,17 @@ describe('parseVisiToMeters', () => {
     });
 
     test('parse les miles-statute entiers', () => {
-        // 1 SM ≈ 1609 m
         assert.ok(Math.abs(parseVisiToMeters('1SM') - 1609) < 5);
-        // 5 SM ≈ 8047 m
         assert.ok(Math.abs(parseVisiToMeters('5SM') - 8047) < 5);
     });
 
     test('parse les miles fractionnaires', () => {
-        // 1/2 SM ≈ 805 m
         assert.ok(Math.abs(parseVisiToMeters('1/2SM') - 805) < 5);
-        // 1 1/4 SM = 1.25 SM ≈ 2012 m
         assert.ok(Math.abs(parseVisiToMeters('1 1/4SM') - 2012) < 5);
     });
 
     test('parse les préfixes P/M (plus/moins que)', () => {
-        // P6SM → 6 SM
         assert.ok(Math.abs(parseVisiToMeters('P6SM') - 9656) < 5);
-        // M1/4SM → 1/4 SM ≈ 402 m
         assert.ok(Math.abs(parseVisiToMeters('M1/4SM') - 402) < 5);
     });
 });
@@ -80,24 +65,19 @@ describe('getCeiling', () => {
     });
 
     test('retourne le plafond le plus bas (centaines de ft)', () => {
-        // BKN010 = 1000 ft → 10 (centaines)
         assert.equal(getCeiling('BKN010'), 10);
-        // OVC005 = 500 ft → 5 (centaines)
         assert.equal(getCeiling('OVC005'), 5);
     });
 
     test('ignore FEW et SCT (ne sont pas un plafond)', () => {
-        // FEW030 SCT100 : aucun plafond → illimité
         assert.equal(getCeiling('FEW030 SCT100'), 999);
     });
 
     test('prend le plus bas entre plusieurs plafonds', () => {
-        // BKN020 OVC010 → plafond à 1000 ft → 10
         assert.equal(getCeiling('BKN020 OVC010'), 10);
     });
 
     test('gère VV (vertical visibility) comme plafond', () => {
-        // VV008 = 800 ft → 8 (centaines)
         assert.equal(getCeiling('VV008'), 8);
     });
 
@@ -108,12 +88,10 @@ describe('getCeiling', () => {
 });
 
 describe('getFlightCategory (VMC/IMC — SERA.5005, fiche n°3 audit 27/09)', () => {
-    const G = { controlled: false };     // espace non contrôlé (classe G, jour)
-    const D = { controlled: true };      // espace contrôlé (TMA/CTR cl. D)
+    const G = { controlled: false };
+    const D = { controlled: true };
 
     test('FICHE n°3 cas ① : classe G jour, visi 3000 m à ≤ 140 kt → VMC (plus de faux No-Go)', () => {
-        // Hors nuages, plafond 1500 ft > 500 ft : légal en G sous la
-        // surface S — la visi 1500 m (Vi ≤ 140 kt) suffit le jour.
         const o = getFlightCategory(3000, 15, G);
         assert.equal(o.cat, 'VMC');
         assert.equal(o.class, 'cat-vmc');
@@ -121,8 +99,6 @@ describe('getFlightCategory (VMC/IMC — SERA.5005, fiche n°3 audit 27/09)', ()
     });
 
     test('FICHE n°3 cas ② : TMA classe D, plafond 1200 ft → MARGINAL (VFR spécial), pas un banal « MVFR »', () => {
-        // La clairance verticale de 1000 ft sous BKN012 est irrrespectable
-        // en pratique : reste le VFR spécial (visi ≥ 1500 m, ≥ 600 ft, jour).
         const o = getFlightCategory(9999, 12, D);
         assert.equal(o.cat, 'MARGINAL');
         assert.equal(o.verdict.key, 'sp_needed');
@@ -136,7 +112,6 @@ describe('getFlightCategory (VMC/IMC — SERA.5005, fiche n°3 audit 27/09)', ()
     test('contrôlé : plafond 1500–2500 ft → MARGINAL (marge sous couche < 1000 ft)', () => {
         assert.equal(getFlightCategory(9999, 20, D).verdict.key, 'ctrl_clearance');
         assert.equal(getFlightCategory(9999, 15, D).cat, 'MARGINAL');
-        // 2499 ft → encore caution ; 2500 ft exact → ok (borne incluse)
         assert.equal(getFlightCategory(9999, 24, D).verdict.key, 'ctrl_clearance');
         assert.equal(getFlightCategory(9999, 25, D).verdict.key, 'ctrl_ok');
     });
@@ -151,10 +126,7 @@ describe('getFlightCategory (VMC/IMC — SERA.5005, fiche n°3 audit 27/09)', ()
     });
 
     test('IMC : sous les minima même en VFR spécial', () => {
-        // Plafond 400 ft < 600 ft en contrôlé (VFR spécial impossible)
         assert.equal(getFlightCategory(9999, 4, D).cat, 'IMC');
-        // Visi 1200 m < 1500 m (G jour) — fiche n°8 : sans visi tenue,
-        // le plafond haut ne sauve rien.
         assert.equal(getFlightCategory(1200, 50, G).cat, 'IMC');
         assert.equal(getFlightCategory(1200, 3, G).cat, 'IMC');
     });
@@ -165,34 +137,23 @@ describe('getFlightCategory (VMC/IMC — SERA.5005, fiche n°3 audit 27/09)', ()
     });
 
     test('FICHE n°8 : G, plafond 0–500 ft avec visi tenue → MARGINAL (pas de plafond numérique en classe G)', () => {
-        // SERA.5005 classe G : « hors nuages, en vue de la surface » —
-        // la garde 500 ft relève de SERA.3105 (hauteur minimale de vol) :
-        // situation LÉGALE mais très basse → prudence, pas IMC.
         assert.equal(getFlightCategory(9999, 4, G).cat, 'MARGINAL');
         assert.equal(getFlightCategory(9999, 4, G).verdict.key, 'unctrl_lowceil');
-        assert.equal(getFlightCategory(9999, 5, G).verdict.key, 'unctrl_lowceil'); // 500 ft exact inclus
+        assert.equal(getFlightCategory(9999, 5, G).verdict.key, 'unctrl_lowceil');
         assert.equal(getFlightCategory(9999, 6, G).cat, 'VMC');
-        // Nuit : même logique dès que la visi de table (5 km) est tenue.
         assert.equal(getFlightCategory(6000, 3, { controlled: false, isNight: true }).cat, 'MARGINAL');
-        assert.equal(getFlightCategory(4000, 3, { controlled: false, isNight: true }).cat, 'IMC'); // < 5 km nuit
+        assert.equal(getFlightCategory(4000, 3, { controlled: false, isNight: true }).cat, 'IMC');
     });
 
     test('visi ABSENTE (null) : seul le plafond juge — jamais de 10 km implicite', () => {
-        // Contrôlé, BKN003 (300 ft) : IMC quand même sans connaître la visi.
         assert.equal(getFlightCategory(null, 3, D).cat, 'IMC');
-        // Contrôlé, plafond 4000 ft : VMC — mais 2000 ft → caution (marge),
-        // la donnée manquante ne fabrique ni GO ni NO-GO optimiste.
         assert.equal(getFlightCategory(null, 40, D).cat, 'VMC');
         assert.equal(getFlightCategory(null, 20, D).cat, 'MARGINAL');
     });
 
     test('SANS contexte (ctx null) : pire-cas contrôlé — jamais de VMC optimiste en attente', () => {
-        // Visi 3000 m + CAVOK : en G ce serait VMC, en contrôlé MARGINAL —
-        // en attendant la classe réelle on affiche le pire (caution).
         assert.equal(getFlightCategory(3000, 999, null).cat, 'MARGINAL');
-        // 9999 + CAVOK : VMC dans les deux lectures.
         assert.equal(getFlightCategory(10000, 999, null).cat, 'VMC');
-        // BKN002 : IMC en contrôlé, MARGINAL en G (fiche n°8) — pire-cas IMC.
         assert.equal(getFlightCategory(10000, 2, null).cat, 'IMC');
     });
 });
@@ -218,13 +179,11 @@ describe('evaluateVmc (table SERA.5005 pure — source unique)', () => {
 
 describe('FL100 → visi de table 8 km (Tableau 3-1 §3.9, arrêté 3/3/2006 = SERA Appendice 1 ; correctif 06/10)', () => {
     test('contrôlé : 6 km VMC sous FL100, IMC au FL105 — pas de VFR spécial là-haut', () => {
-        // 5 km suffisent sous FL100 en C/D/E ; à partir du FL100 c'est 8 km,
-        // et la piste « VFR spécial » (concept de CTR) ne doit plus apparaître.
         assert.equal(getFlightCategory(6000, 50, { controlled: true }).cat, 'VMC');
         const fl105 = getFlightCategory(6000, 50, { controlled: true, altFt: 10500 });
         assert.equal(fl105.cat, 'IMC');
         assert.equal(fl105.verdict.key, 'ctrl_below');
-        assert.equal(getFlightCategory(9999, 50, { controlled: true, altFt: 10500 }).cat, 'VMC'); // ≥ 8 km
+        assert.equal(getFlightCategory(9999, 50, { controlled: true, altFt: 10500 }).cat, 'VMC');
     });
 
     test('borne exacte : 8 km dès 10 000 ft (FL100 inclus)', () => {
@@ -233,11 +192,9 @@ describe('FL100 → visi de table 8 km (Tableau 3-1 §3.9, arrêté 3/3/2006 = S
     });
 
     test('classe G : la réduction 1500 m (jour) ne tient plus au FL105 — 8 km requis', () => {
-        // 3 km en G jour basse altitude = VMC (Vi ≤ 140 kt) ; au FL105 : IMC.
         assert.equal(getFlightCategory(3000, 50, { controlled: false }).cat, 'VMC');
         assert.equal(getFlightCategory(3000, 50, { controlled: false, altFt: 10500 }).cat, 'IMC');
         assert.equal(getFlightCategory(8000, 50, { controlled: false, altFt: 10500 }).cat, 'VMC');
-        // Nuit : 5 km sous FL100 → 8 km à partir du FL100.
         assert.equal(getFlightCategory(5000, 50, { controlled: false, isNight: true }).cat, 'VMC');
         assert.equal(getFlightCategory(5000, 50, { controlled: false, isNight: true, altFt: 10500 }).cat, 'IMC');
     });
@@ -245,7 +202,6 @@ describe('FL100 → visi de table 8 km (Tableau 3-1 §3.9, arrêté 3/3/2006 = S
     test('SANS classe (couloir de route, pire-cas) : altFt seul fait passer le verdict à 8 km', () => {
         assert.equal(getFlightCategory(6000, 999, { altFt: 10500 }).cat, 'IMC');
         assert.equal(getFlightCategory(8000, 999, { altFt: 10500 }).cat, 'VMC');
-        // Sans altitude connue : comportement inchangé (5 km / 1500 m).
         assert.equal(getFlightCategory(6000, 999, null).cat, 'VMC');
     });
 });
@@ -313,18 +269,11 @@ describe('findActiveValueAtHour', () => {
     });
 
     test('borne start incluse, borne end exclue', () => {
-        assert.equal(findActiveValueAtHour(blocks, 6), 'Matin');  // 6 ∈ [6,12)
-        assert.equal(findActiveValueAtHour(blocks, 12), 'Après-midi'); // 12 ∈ [12,18)
-        assert.equal(findActiveValueAtHour(blocks, 18), null);    // 18 ∉ [12,18)
+        assert.equal(findActiveValueAtHour(blocks, 6), 'Matin');
+        assert.equal(findActiveValueAtHour(blocks, 12), 'Après-midi');
+        assert.equal(findActiveValueAtHour(blocks, 18), null);
     });
 });
-
-/* ================================================================
- * fetchAvecRelais — file de sérialisation du relai Apps Script
- * (le relai ne supporte pas la concurrence : 404 echo / gels 30-40 s.
- * On vérifie que les requêtes partent UNE PAR UNE et que les appels
- * simultanés d'une même URL sont dédupliqués — fetch réseau simulé.)
- * ================================================================ */
 import { fetchAvecRelais } from '../js/core.js';
 
 describe('fetchAvecRelais — sérialisation relai', () => {
@@ -358,15 +307,11 @@ describe('fetchAvecRelais — sérialisation relai', () => {
             const res = await Promise.all(urls.map(u => fetchAvecRelais(u)));
             assert.equal(res.length, 6);
             assert.ok(res.every(r => r === 'OK'));
-            assert.equal(maxActive, 1);   // le relai n'a JAMAIS vu 2 requêtes en même temps
+            assert.equal(maxActive, 1);
         } finally { globalThis.fetch = _realFetch; }
     });
 
     test('la file survit à un échec : la requête suivante passe quand même', async () => {
-        // LFZZ échoue réseau à chaque tentative ; LFYY réussit. Le sondage
-        // no-cors (HEAD) répond : l'échec est classé « réponse bloquée ».
-        // (Test du MODE PROXI : PROXY_URL fixé explicitement — le mode direct
-        // sans relais a son propre test ci-dessous.)
         const { config } = await import('../js/config.js');
         const savedProxy = config.PROXY_URL;
         config.PROXY_URL = 'https://relais.test/exec';
@@ -390,13 +335,10 @@ describe('fetchAvecRelais — sérialisation relai', () => {
         config.PROXY_URL = '';
         config.CORS_PROXY_KEY = '';
         try {
-            // Succès texte direct.
             globalThis.fetch = async (u) => ({ ok: true, status: 200, text: async () => 'METAR LFRV' });
             assert.equal(await fetchAvecRelais('https://aviationweather.gov/api/data/metar?ids=LFRV&format=raw'), 'METAR LFRV');
-            // Corps vide en json → [] (même règle que via le relais).
             globalThis.fetch = async () => ({ ok: true, status: 200, text: async () => '' });
             assert.deepEqual(await fetchAvecRelais('https://aviationweather.gov/api/data/pirep?bbox=1,2,3,4&format=json', 'json'), []);
-            // Réseau coupé : message clair, et la file survit.
             globalThis.fetch = async (u) => { if (String(u).includes('LFZZ')) throw new TypeError('Failed to fetch'); return { ok: true, status: 200, text: async () => 'OK-DIRECT' }; };
             await assert.rejects(fetchAvecRelais('https://aviationweather.gov/api/data/metar?ids=LFZZ&format=raw'), /Service météo inaccessible|Weather service unreachable/i);
             assert.equal(await fetchAvecRelais('https://aviationweather.gov/api/data/metar?ids=LFYY&format=raw'), 'OK-DIRECT');
@@ -416,12 +358,11 @@ describe('fetchAvecRelais — sérialisation relai', () => {
                 if (String(u).startsWith('https://corsproxy.io/')) {
                     return { ok: true, status: 200, text: async () => 'METAR-VIA-PROXY' };
                 }
-                throw new TypeError('Failed to fetch');   // CORS bloque le direct
+                throw new TypeError('Failed to fetch');
             };
             assert.equal(await fetchAvecRelais('https://aviationweather.gov/api/data/metar?ids=LFRV&format=raw'), 'METAR-VIA-PROXY');
             assert.ok(vus.length === 2, 'direct tenté puis proxy');
             assert.ok(vus[1].includes('key=TESTKEY') && vus[1].includes(encodeURIComponent('https://aviationweather.gov')), 'clé + URL cible encodée');
-            // Proxy en échec réseau aussi → erreur habillée, la file survit.
             globalThis.fetch = async () => { throw new TypeError('Failed to fetch'); };
             await assert.rejects(fetchAvecRelais('https://aviationweather.gov/api/data/metar?ids=LFZZ&format=raw'), /Service météo inaccessible|Weather service unreachable/i);
         } finally { config.PROXY_URL = savedProxy; config.CORS_PROXY_KEY = savedKey; globalThis.fetch = _realFetch; }
@@ -438,33 +379,22 @@ describe('fetchAvecRelais — corps vide', () => {
         } finally { globalThis.fetch = _realFetch; }
     });
 });
-
-// Fiche n°9 (audit 27/09) : QNH + OAT numériques d'un METAR, Qxxxx (hPa)
-// ET Axxxx (inHg, spécificité Amérique du Nord — OACI Annexe 3) → hPa.
 test('parseMetarQnhOat : Qxxxx hPa, Axxxx inHg converti, M=négatif, absents → null', async () => {
     const { parseMetarQnhOat } = await import('../js/core.js');
-    // Format européen.
     assert.deepEqual(parseMetarQnhOat('LFPB 260800Z 27010KT 9999 FEW040 22/12 Q1018'), { qnh: 1018, oat: 22 });
     assert.deepEqual(parseMetarQnhOat('AAAA 190830Z 28012KT 6000 RA BKN010 M05/M07 Q1002'), { qnh: 1002, oat: -5 });
-    // Format nord-américain : altimètre A2992 (29,92 inHg → 1013 hPa),
-    // visibilité en SM, RMK avec groupes additionnels (SLP, Txxxxxx).
     assert.deepEqual(
         parseMetarQnhOat('KLAX 261953Z 27012KT 10SM FEW250 22/12 A2992 RMK AO2 SLP132 T02210172'),
         { qnh: 1013, oat: 22 });
     assert.deepEqual(
         parseMetarQnhOat('CYUL 261400Z 30015G25KT 15SM -SN BKN008 OVC015 M05/M12 A3001 RMK SC3SC5 SLP201'),
         { qnh: 1016, oat: -5 });
-    // Températures seules dans RMK (Txxxxxx) : pas de paire nn/nn → null.
     assert.deepEqual(
         parseMetarQnhOat('KDEN 261753Z 09008KT 10SM CLR A3040 RMK AO2 T01721017'),
         { qnh: 1029, oat: null });
-    // Groupes absents → null (jamais de valeur implicite).
     assert.deepEqual(parseMetarQnhOat('AAAA 190830Z 28012KT 6000 BKN010'), { qnh: null, oat: null });
     assert.deepEqual(parseMetarQnhOat(''), { qnh: null, oat: null });
 });
-
-// Sécurité (audit 26/09) : escapeHtml doit être sûr EN ATTRIBUT — les
-// guillemets échappés, sinon « a"onmouseover="x » sort de value="…"/data-*.
 test('escapeHtml : échappe les guillemets (usage attribut) et reste pur sous Node', async () => {
     const { escapeHtml } = await import('../js/core.js');
     assert.equal(escapeHtml('a"onmouseover="alert(1)'), 'a&quot;onmouseover=&quot;alert(1)');
@@ -472,11 +402,6 @@ test('escapeHtml : échappe les guillemets (usage attribut) et reste pur sous No
     assert.equal(escapeHtml(null), '');
     assert.equal(escapeHtml(42), '42');
 });
-
-// Fiche n°15 (audit 27/09) : le groupe vent OACI peut être en KT, MPS
-// (Russie, Chine…) ou KMH selon la région émettrice. parseWindGroupToKt est
-// le décodeur canonique — tout est converti en nœuds (MPS ×1.94384,
-// KMH ÷1.852), unité de travail de toute l'app.
 describe('parseWindGroupToKt', () => {
     test('KT : pass-through sans conversion', () => {
         const w = parseWindGroupToKt('LFPG 270800Z 24008KT 9999 FEW030 Q1013');
@@ -503,8 +428,8 @@ describe('parseWindGroupToKt', () => {
 
     test('MPS : 31012MPS → 23 kt, rafales 24MPS → 47 kt', () => {
         const w = parseWindGroupToKt('31012G24MPS');
-        assert.equal(w.speed, 23);   // 12 × 1.94384 = 23.33
-        assert.equal(w.gust, 47);    // 24 × 1.94384 = 46.65
+        assert.equal(w.speed, 23);
+        assert.equal(w.gust, 47);
     });
 
     test('KMH : 31012KMH → 6 kt (12 ÷ 1.852 = 6.48 arrondi)', () => {
@@ -517,12 +442,12 @@ describe('parseWindGroupToKt', () => {
         const w = parseWindGroupToKt('VRB03MPS');
         assert.equal(w.variable, true);
         assert.equal(w.dir, null);
-        assert.equal(w.speed, 6);    // 3 × 1.94384 = 5.83
+        assert.equal(w.speed, 6);
     });
 
     test('variation de direction collée à un groupe MPS', () => {
         const w = parseWindGroupToKt('24008MPS 180V300');
-        assert.equal(w.speed, 16);   // 8 × 1.94384 = 15.55
+        assert.equal(w.speed, 16);
         assert.equal(w.varFrom, 180);
         assert.equal(w.varTo, 300);
     });

@@ -1,8 +1,6 @@
-// VAC viewer — index/cartes Atlas-VAC locales (formes pures testables Node :
-// sans fetch, l'index est absent → URL sans ?v=). Exécution : node --test.
 import { test } from 'node:test';
 import { ok, equal } from 'node:assert/strict';
-globalThis.indexedDB = undefined;   // pas de cache en Node
+globalThis.indexedDB = undefined;
 const { vacUrl, hasVac, fetchVac } = await import('../js/vac-viewer.js');
 
 test('vacUrl : fichier local data/vac-sia/<ICAO>.pdf (index absent → sans ?v=)', async () => {

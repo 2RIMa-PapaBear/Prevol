@@ -1,21 +1,9 @@
-// Fiche n°15 (audit 27/09) : le groupe vent OACI peut être en KT, MPS
-// (Russie, Chine…) ou KMH selon la région émettrice. _parseVent (engine.js)
-// normalise désormais tout en KT via parseWindGroupToKt (metar.js, ex-core) ; ces
-// tests vérifient le ROUND-TRIP complet analyserMETAR → parseWindLoose (metar.js),
-// consommé par la rose des vents, la piste en service, le go-nogo et les
-// widgets. Les largeurs de chiffres comptent : parseWindLoose exige
-// 3 chiffres de direction et 2 de vitesse — « 90° 8KT » nettoyé en
-// « 908KT » ne matcherait pas, d'où le re-padding après conversion.
-// Pur — testé sous Node. `npm test`.
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { analyserMETAR, renderWindCompass, runwaySurfacePaint, runwayTdzMarksSvg } from '../js/engine.js';
 import { refineSiaSurfaceCode, surfaceLabel, state } from '../js/core.js';
 import { _importForTests } from '../js/sia-data.js';
-import { parseWindLoose } from '../js/metar.js';   // W11 : décodeur unique
-
-// Stub localStorage : la résolution LFRV touche la déclinaison magnétique
-// (cache localStorage côté magvar).
+import { parseWindLoose } from '../js/metar.js';
 const _ls = new Map();
 globalThis.localStorage = {
     getItem: (k) => (_ls.has(k) ? _ls.get(k) : null),
@@ -24,10 +12,6 @@ globalThis.localStorage = {
 };
 
 const ventBase = (metar) => analyserMETAR(metar).base.vent[0].val;
-
-// M3 (audit 27/09) : suffixe visi français ND/NDZ — l'ancien regex exigeait
-// un espace juste après les 4 chiffres : « 7000ND » laissait la visi VIDE
-// sur la page principale (catégorie alors dégradée à l'inconnu).
 describe('visi ND/NDZ française (M3, audit 27/09)', () => {
     test('7000ND → « 7000 m » (pas de visi vide)', () => {
         const r = analyserMETAR('LFRN 271030Z AUTO 24012KT 7000ND BKN012 16/12 Q1013');
@@ -80,7 +64,7 @@ describe('_parseVent → parseWindLoose — round-trip KT/MPS/KMH', () => {
         assert.equal(v, '090° 16KT');
         const w = parseWindLoose(v);
         assert.equal(w.dir, 90);
-        assert.equal(w.speed, 16);   // 8 × 1.94384 = 15.55
+        assert.equal(w.speed, 16);
     });
 
     test('vent faible converti < 10 kt : VRB03MPS → « VRB 06KT » (padding 2 chiffres)', () => {
@@ -97,23 +81,11 @@ describe('_parseVent → parseWindLoose — round-trip KT/MPS/KMH', () => {
         assert.equal(v, '');
     });
 });
-
-/* ================================================================
- * Piste de la rose des vents PAR REVÊTEMENT (16/10) — maquette
- * « piste-revetements-rose v4 » validée par le pilote : le rectangle
- * 24×170 uniforme laisse place à une peinture par famille (herbe =
- * candidate B : grain + bande centrale usée + ornières jumelles), avec
- * traces de touche aux DEUX seuils — gomme sombre sur durs, USURE
- * BRUNE sur l'herbe, gris sur neige, AUCUNE sur l'eau (retour pilote).
- * Revêtement inconnu (U/null) : aspect d'origine strict.
- * ================================================================ */
-
-// Hôte DOM minimal : renderWindCompass ne fait qu'écrire innerHTML.
 function roseHost() {
     const hosts = new Map();
     globalThis.document = {
         getElementById: (id) => hosts.get(id) || null,
-        documentElement: { classList: { contains: () => false } },   // thème sombre
+        documentElement: { classList: { contains: () => false } },
     };
     globalThis.window = {};
     const host = { innerHTML: '' };
@@ -127,11 +99,10 @@ describe('runwaySurfacePaint — familles visuelles', () => {
         assert.equal(p.fill, '#3E7D4C');
         assert.ok(p.over.includes('t1-rw-grain'));
         assert.ok(p.defs.includes('t1-rw-grain') && p.defs.includes('t1-rw-worn'));
-        // Candidate B : bande centrale pâlie + deux ornières jumelles.
         assert.ok(p.extra.includes('url(#t1-rw-worn)'));
         assert.equal((p.extra.match(/#9A8B57/g) || []).length, 2);
-        assert.equal(p.edge, false);          // pas de lignes de bord sur l'herbe
-        assert.equal(p.tdz, '#5E4F2C');       // usure brune, pas de gomme
+        assert.equal(p.edge, false);
+        assert.equal(p.tdz, '#5E4F2C');
     });
 
     test('durs balisés : ASP dégradé, CON joints, MEM reflet — bords blancs + gomme', () => {
@@ -178,8 +149,6 @@ describe('runwayTdzMarksSvg — traces aux deux seuils', () => {
         assert.equal((svg.match(/<line /g) || []).length, 20);
         assert.equal((svg.match(/stroke="#5E4F2C"/g) || []).length, 20);
         assert.ok(!svg.includes('NaN'));
-        // Conversion maquette 190 → rose 170 : 1er trait bas [55.5,138] →
-        // x=130+(55.5-60)=125.5, y=140+(138-105)×(170/190)=169.5.
         assert.ok(svg.includes('x1="125.5"') && svg.includes('y1="169.5"'));
     });
 });
@@ -193,8 +162,8 @@ describe('renderWindCompass — intégration peinture', () => {
         assert.ok(html.includes('fill="#3E7D4C"'));
         assert.ok(html.includes('url(#') && html.includes('-rw-worn'));
         assert.equal((html.match(/stroke="#5E4F2C"/g) || []).length, 20);
-        assert.ok(html.includes('fill="#4ADE80"'));            // QFU en service
-        assert.ok(html.includes('rotate('));                    // piste pivotée au cap
+        assert.ok(html.includes('fill="#4ADE80"'));
+        assert.ok(html.includes('rotate('));
     });
 
     test('revêtement inconnu : rectangle d\'origine, AUCUN motif ni trace', () => {
@@ -202,7 +171,7 @@ describe('renderWindCompass — intégration peinture', () => {
         renderWindCompass('wind-compass-container', '220° 10KT', ['04/22'], null, {});
         const html = host.innerHTML;
         assert.ok(html.includes('fill="#1E293B"'));
-        assert.ok(!html.includes('-rw-'));                      // aucun motif injecté
+        assert.ok(!html.includes('-rw-'));
         assert.ok(!html.includes('#5E4F2C') && !html.includes('stroke="#0B0E14"'));
     });
 
@@ -216,14 +185,6 @@ describe('renderWindCompass — intégration peinture', () => {
         assert.ok(!html.includes('#5E4F2C'));
     });
 });
-
-/* ================================================================
- * « NON REVÊTUE » SIA (GRV) AMBIGU → openAIP AFFINE (retour pilote
- * 16/10 : « la piste 08/26 est plutôt en herbe à LFRV »). Le SIA ne
- * dit qu'une classe (revêtue / non revêtue / herbe) ; openAIP porte
- * la finesse par piste. Il affine DANS la famille douce, sans jamais
- * contredire le SIA (règle : SIA d'abord, openAIP ne complète que).
- * ================================================================ */
 
 describe('refineSiaSurfaceCode — arbitrage SIA/openAIP', () => {
     test('GRV + openAIP herbe → GRS (cas LFRV 08/26)', () => {
@@ -250,7 +211,7 @@ describe('refineSiaSurfaceCode — arbitrage SIA/openAIP', () => {
 
 describe('renderWindCompass — LFRV 08/26 « non revêtue » (SIA réel injecté)', () => {
     const RWY_LFRV = ['04 (039°)/22 (219°)', '08 (082°)/26 (262°)'];
-    const VENT_26 = '260° 08KT';   // face au 26 → piste active 26
+    const VENT_26 = '260° 08KT';
 
     test('openAIP dit herbe → la rose peint l\'herbe B avec usure brune', () => {
         _importForTests({ LFRV: [{ d: '08/26', len: 995, wid: 60, surf: 'non revêtue', main: false }] });

@@ -1,11 +1,3 @@
-// MAQUETTE PDF du widget Centrage (centrage / mass & balance) — pour validation
-// AVANT implémentation. 2 pages :
-//   p1 : maquette de la future page « Centrage » du log de nav (style pages 2/3)
-//   p2 : maquette écran du WIDGET « Centrage » du dashboard (sous Perf. décollage)
-// Arbitrages utilisateur : points Décollage (vert) / Arrivée (orange, essence
-// moins essence consommée du plan) / ZFW (rouge) ; unités par avion (kg/mm en
-// interne, conversion à l'affichage). Valeurs d'exemple FICTIVES (DR400-like).
-// Usage : node test/gen-apercu-centro-maquette.mjs
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import fs from 'node:fs';
@@ -20,16 +12,12 @@ new Function('module', 'exports', 'require',
     fs.readFileSync(path.join(root, 'vendor', 'jspdf.umd.min.js'), 'utf8')
 )(_m, _m.exports, require);
 const { jsPDF } = _m.exports;
-
-// ---------------------------------------------------------------------------
-// Données d'exemple (fictives) — structure envisagée pour le bloc wb d'un avion
-// ---------------------------------------------------------------------------
 const AC = {
     registration: 'F-GKQA', type: 'DR400/180',
     fromIcao: 'LFPB', toIcao: 'LFRM',
-    units: { mass: 'kg', arm: 'mm' },          // unités d'AFFICHAGE de cet avion
+    units: { mass: 'kg', arm: 'mm' },
     emptyMassKg: 628, emptyArmMm: 295, mtowKg: 1100,
-    fuelDensity: 0.72,                          // kg par litre
+    fuelDensity: 0.72,
     envelope: [[740, 180], [1000, 228], [1100, 245], [1100, 490], [740, 520]],
     stations: [
         { name: 'Pilote', armMm: 340, massKg: 82 },
@@ -38,14 +26,12 @@ const AC = {
         { name: 'Passager 3', armMm: 1050, massKg: 65 },
         { name: 'Bagages (max 40 kg)', armMm: 1600, massKg: 15 },
     ],
-    fuelL: 100,      // carburant embarqué au décollage (pré-rempli du plan)
-    burnL: 41,       // essence consommée estimée (35 L/h · 1 h 10 — plan de nav)
+    fuelL: 100,
+    burnL: 41,
 };
-
-// --- Calcul (avant-goût du futur js/wb-core.js) — interne : kg et mm ---
 const fmt = (n) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
-const fuelKg = Math.round(AC.fuelL * AC.fuelDensity * 10) / 10;       // 72,0
-const burnKg = Math.round(AC.burnL * AC.fuelDensity * 10) / 10;       // 29,5
+const fuelKg = Math.round(AC.fuelL * AC.fuelDensity * 10) / 10;
+const burnKg = Math.round(AC.burnL * AC.fuelDensity * 10) / 10;
 const fuelArm = 300;
 const fuelLbl = String(AC.fuelDensity).replace('.', ',');
 const rows = [{ name: 'Masse à vide', armMm: AC.emptyArmMm, massKg: AC.emptyMassKg, empty: true },
@@ -58,19 +44,16 @@ const arM = zfM + (fuelKg - burnKg), arMom = zfMom + (fuelKg - burnKg) * fuelArm
 const cgZfw = Math.round(zfMom / zfM);
 const cgTakeoff = Math.round(toMom / toM);
 const cgArrival = Math.round(arMom / arM);
-
-// Point dans le polygone (ray-casting) — enveloppe en [masse, bras].
 function inEnvelope(mass, arm) {
     let inside = false;
     const p = AC.envelope;
     for (let i = 0, j = p.length - 1; i < p.length; j = i++) {
-        const [yi, xi] = p[i], [yj, xj] = p[j];   // y = masse, x = bras
+        const [yi, xi] = p[i], [yj, xj] = p[j];
         if ((yi > mass) !== (yj > mass) &&
             arm < ((xj - xi) * (mass - yi)) / (yj - yi) + xi) inside = !inside;
     }
     return inside;
 }
-// Bras des limites avant/arrière pour une masse donnée (interpolation).
 function armLimit(mass, side) {
     const p = AC.envelope;
     let best = null;
@@ -88,10 +71,6 @@ function armLimit(mass, side) {
 const okTakeoff = inEnvelope(toM, cgTakeoff);
 const fwdMargin = Math.round(cgTakeoff - armLimit(toM, 'fwd'));
 const aftMargin = Math.round(armLimit(toM, 'aft') - cgTakeoff);
-
-// ---------------------------------------------------------------------------
-// Helpers style navlog-pdf.js (copiés pour rester autonome)
-// ---------------------------------------------------------------------------
 const PAGE = { w: 419.53, h: 595.32 };
 const INK = [17, 24, 39], MUTED = [107, 114, 128], LINE = [156, 163, 175];
 const BLUE = [2, 132, 199], AMBER = [180, 83, 9], GREEN = [5, 150, 105], RED = [185, 28, 28];
@@ -99,8 +78,6 @@ const CELL_BG = [243, 244, 246], BANDL = [229, 231, 235], PLOT_BG = [248, 250, 2
 
 const doc = new jsPDF({ unit: 'pt', format: [PAGE.w, PAGE.h], orientation: 'portrait' });
 const ink = (rgb) => doc.setTextColor(rgb[0], rgb[1], rgb[2]);
-
-// Garde-fou : aucune baseline de texte hors de la page.
 const _text = doc.text.bind(doc);
 doc.text = (s, x, y, opt) => {
     if (x < 4 || x > PAGE.w - 4 || y < 4 || y > PAGE.h - 4)
@@ -135,11 +112,6 @@ function _footer() {
     _text('Document généré automatiquement — aide à la préparation. Vérifiez chaque valeur avant le vol (météo, POH, VAC, NOTAM).',
         PAGE.w / 2, 590.2, { align: 'center' });
 }
-
-// ---------------------------------------------------------------------------
-// Centrogramme vectoriel — X = bras (unité de l'avion), Y = masse.
-// T = thème papier { plotBg, grid, tick, envFill, envStroke, axis, axisLabel }
-// ---------------------------------------------------------------------------
 function drawChart(xL, xR, yT, CH, T) {
     const yB = yT + CH, plotW = xR - xL;
     const ARM0 = 100, ARM1 = 600, M0 = 600, M1 = 1200;
@@ -166,25 +138,18 @@ function drawChart(xL, xR, yT, CH, T) {
     doc.setFont('helvetica', 'bold'); doc.setFontSize(T.axisSize || 7); ink(T.axisLabel);
     doc.text(`Bras de levier (${AC.units.arm})`, (xL + xR) / 2, yB + 19, { align: 'center' });
     doc.text(`Masse (${AC.units.mass})`, xL - 30, (yT + yB) / 2, { align: 'center', angle: 90 });
-
-    // Enveloppe (polygone rempli + trait bleu).
     const pts = AC.envelope.map(([m, a]) => [xOf(a), yOf(m)]);
     const segs = pts.slice(1).map((p, i) => [p[0] - pts[i][0], p[1] - pts[i][1]]);
     doc.setFillColor(...T.envFill); doc.setDrawColor(...T.envStroke); doc.setLineWidth(1.2);
     doc.lines(segs, pts[0][0], pts[0][1], [1, 1], 'FD', true);
     doc.setFont('helvetica', 'bold'); doc.setFontSize(6); ink(T.envStroke);
     doc.text('ENV', xOf(180) - 2, yOf(740) + 10);
-
-    // Ligne MTOW (rouge pointillée).
     doc.setDrawColor(...T.mtow); doc.setLineWidth(0.9);
     doc.setLineDashPattern([5, 3], 0);
     doc.line(xL, yOf(AC.mtowKg), xR, yOf(AC.mtowKg));
     doc.setLineDashPattern([], 0);
     doc.setFont('helvetica', 'bold'); doc.setFontSize(6.5); ink(T.mtow);
     doc.text(`MTOW ${AC.mtowKg} kg`, xR - 3, yOf(AC.mtowKg) - 3, { align: 'right' });
-
-    // Points : Décollage (vert) / Arrivée (orange) / ZFW (rouge) / À vide (gris discret).
-    // Étiquette Arrivée À GAUCHE du point, à sa hauteur ; ZFW juste à côté (droite).
     const decFr = (n) => String(n).replace('.', ',');
     const P = [
         { arm: cgTakeoff, mass: toM, col: T.ptTakeoff, r: 3.2, lab: `Décollage ${fmt(toM)} · ${cgTakeoff}`, dx: 9, dy: 2 },
@@ -205,10 +170,6 @@ function drawChart(xL, xR, yT, CH, T) {
     }
     return yB + 24;
 }
-
-// ===========================================================================
-// PAGE 1 — maquette « page 4 Centrage » du log de nav
-// ===========================================================================
 {
     const L = 16.4, R = 402.7, W = R - L, MID = (L + R) / 2;
     const FRAME_BOT = 581.8;
@@ -222,8 +183,6 @@ function drawChart(xL, xR, yT, CH, T) {
 
     doc.setFont('courier', 'normal'); doc.setFontSize(8); ink(MUTED);
     doc.text(`${AC.fromIcao} - ${AC.toIcao} · ${AC.registration} · ${AC.type}`, L + 1.5, 45);
-
-    // ---- Section 1 : tableau de chargement (décollage) ----
     let y = _section(L, R, 'Chargement', 54);
     const CX = { arm: 268, mass: 322, mom: R - 5 };
     doc.setFont('helvetica', 'bold'); doc.setFontSize(6.5); ink(MUTED);
@@ -257,22 +216,16 @@ function drawChart(xL, xR, yT, CH, T) {
     doc.setFont('courier', 'bold'); ink(BLUE);
     doc.text(`${fmt(totM)}`, CX.mass, totBase, { align: 'right' });
     doc.text(`${fmt(totMom)}`, CX.mom, totBase, { align: 'right' });
-
-    // Essence consommée (plan de nav) → point arrivée.
     doc.setFont('courier', 'normal'); doc.setFontSize(6.5); ink(MUTED);
     doc.text(`Essence consommée estimée (plan : 35 L/h · 1 h 10) : ${AC.burnL} L · ${String(burnKg).replace('.', ',')} kg — carburant à l'arrivée : ${AC.fuelL - AC.burnL} L`,
         L + 1.5, totBase + 11);
     y = totBase + 18;
-
-    // ---- Section 2 : centrogramme ----
     y = _section(L, R, 'Centrogramme — enveloppe de centrage', y);
     y = drawChart(L + 42, R - 6, y + 2, 168, {
         plotBg: PLOT_BG, grid: BANDL, tick: MUTED, axis: LINE, axisLabel: MUTED,
         envFill: [227, 242, 253], envStroke: BLUE, mtow: [220, 38, 38],
         ptTakeoff: GREEN, ptArrival: AMBER, ptZfw: [220, 38, 38], ptEmpty: MUTED,
     });
-
-    // ---- Cellules résultats ----
     y = _section(null, 0, null, y + 2);
     const cw3 = (W - 2 * 7) / 3;
     _cell(L, y, cw3, 27, 'CG décollage', `${cgTakeoff} mm`, { color: GREEN, size: 12 });
@@ -284,8 +237,6 @@ function drawChart(xL, xR, yT, CH, T) {
     _cell(L + 2 * (cw3 + 7), y, cw3, 27, 'Enveloppe', okTakeoff ? 'Dans les limites' : 'HORS LIMITES',
         { color: okTakeoff ? GREEN : [220, 38, 38], size: 9.5 });
     y += 37;
-
-    // Légende (pastilles couleur, comme la barre de marge décollage p3).
     doc.setFont('helvetica', 'normal'); doc.setFontSize(6.5); ink(MUTED);
     let lx = L + 1;
     const LEG = [
@@ -298,8 +249,6 @@ function drawChart(xL, xR, yT, CH, T) {
         doc.text(lab, lx + 9, y - 2.6);
         lx += 11 + doc.getTextWidth(lab) + 9;
     }
-
-    // Note POH ancrée en bas du cadre.
     const fy = FRAME_BOT - 24;
     doc.setDrawColor(...MUTED); doc.setLineWidth(0.5);
     doc.circle(L + 3.5, fy + 1, 3.2, 'S');
@@ -319,13 +268,8 @@ function drawChart(xL, xR, yT, CH, T) {
 
     _footer();
 }
-
-// ===========================================================================
-// PAGE 2 — maquette ÉCRAN : WIDGET « Centrage » du dashboard
-// ===========================================================================
 {
     doc.addPage([PAGE.w, PAGE.h], 'portrait');
-    // Thème écran : fond --bg-color #020617, carte --panel-bg #0F172A.
     const BG = [2, 6, 23], PANEL = [15, 23, 42], INNER = [11, 18, 32];
     const BORD = [42, 53, 72], TXT = [248, 250, 252], MUT2 = [148, 163, 184];
     const CYAN = [56, 189, 248], GRN = [52, 211, 153], AMB = [251, 191, 36], RED2 = [248, 113, 113];
@@ -334,24 +278,18 @@ function drawChart(xL, xR, yT, CH, T) {
     doc.setFont('helvetica', 'bold'); doc.setFontSize(8); ink(MUT2);
     doc.text('MAQUETTE ÉCRAN — WIDGET « CENTRAGE » DU DASHBOARD (SOUS PERF. DÉCOLLAGE) · VALEURS FICTIVES',
         PAGE.w / 2, 16, { align: 'center' });
-
-    // Carte widget (pleine largeur, style .card des panneaux).
     doc.setFillColor(...PANEL); doc.setDrawColor(...BORD); doc.setLineWidth(1);
     doc.roundedRect(20, 26, PAGE.w - 40, PAGE.h - 66, 8, 8, 'FD');
-
-    // Header repliable (chevron, comme le widget Performance décollage).
     doc.setFillColor(...[19, 28, 48]); doc.setDrawColor(...BORD); doc.setLineWidth(0.6);
     doc.roundedRect(26, 32, PAGE.w - 52, 34, 5, 5, 'FD');
     doc.setFillColor(...MUT2);
-    doc.triangle(384, 44, 392, 44, 388, 51, 'F');          // chevron bas
+    doc.triangle(384, 44, 392, 44, 388, 51, 'F');
     doc.setFont('helvetica', 'bold'); doc.setFontSize(11); ink(TXT);
     doc.text('Centrage', 36, 50);
     doc.setFont('courier', 'bold'); doc.setFontSize(8); ink(CYAN);
     doc.text(`${AC.registration} · ${AC.type}`, 96, 50);
     doc.setFont('helvetica', 'normal'); doc.setFontSize(7); ink(MUT2);
     doc.text(`unités : ${AC.units.mass} / ${AC.units.arm}`, 368, 50, { align: 'right' });
-
-    // Aperçu centrogramme (cadre interne).
     doc.setFillColor(...INNER); doc.setDrawColor(...BORD); doc.setLineWidth(0.6);
     doc.roundedRect(30, 74, 359, 196, 4, 4, 'FD');
     const xL = 68, xR = 380, yT = 84, CH = 158;
@@ -361,8 +299,6 @@ function drawChart(xL, xR, yT, CH, T) {
         envFill: [23, 35, 56], envStroke: CYAN, mtow: [239, 68, 68],
         ptTakeoff: GRN, ptArrival: AMB, ptZfw: RED2, ptEmpty: MUT2,
     });
-
-    // Résultats : 3 lignes à pastilles (vert / orange / rouge).
     const RES = [
         [GRN, `Décollage : ${fmt(toM)} kg · CG ${cgTakeoff} mm · marges enveloppe avant ${fwdMargin} mm / arrière ${aftMargin} mm`],
         [AMB, `Arrivée (essence - ${AC.burnL} L consommés) : ${fmt(arM)} kg · CG ${cgArrival} mm`],
@@ -375,8 +311,6 @@ function drawChart(xL, xR, yT, CH, T) {
         ink(i === 0 ? TXT : MUT2);
         doc.text(s, 44, yy);
     });
-
-    // Chargement du jour (inputs simulés, 2 colonnes).
     doc.setDrawColor(...BORD); doc.setLineWidth(0.6);
     doc.line(30, 334, 389, 334);
     doc.setFont('helvetica', 'bold'); doc.setFontSize(7); ink(MUT2);
@@ -395,13 +329,11 @@ function drawChart(xL, xR, yT, CH, T) {
         doc.setFillColor(...PANEL); doc.setDrawColor(...BORD); doc.setLineWidth(0.7);
         doc.roundedRect(x, yy + 3, 175, 19, 3, 3, 'FD');
         doc.setFont('courier', 'bold'); doc.setFontSize(9);
-        ink(i === 5 || i === 6 ? AMB : CYAN);        // pré-remplissages plan en ambre
+        ink(i === 5 || i === 6 ? AMB : CYAN);
         doc.text(val, x + 6, yy + 16.5);
     });
     doc.setFont('helvetica', 'italic'); doc.setFontSize(6.5); ink(MUT2);
     doc.text('Carburant et essence consommée pré-remplis depuis le plan de nav (modifiables).', 30, 474);
-
-    // Bandeau verdict.
     doc.setFillColor(...[6, 46, 32]); doc.setDrawColor(...[16, 185, 129]); doc.setLineWidth(0.8);
     doc.roundedRect(30, 484, 359, 20, 3, 3, 'FD');
     let vs = `CG DÉCOLLAGE ${cgTakeoff} MM · DANS L'ENVELOPPE · MARGE AVANT ${fwdMargin} MM / ARRIÈRE ${aftMargin} MM`;
@@ -409,8 +341,6 @@ function drawChart(xL, xR, yT, CH, T) {
     while (doc.getTextWidth(vs) > 347 && vsz > 6) { vsz -= 0.25; doc.setFontSize(vsz); }
     doc.setFont('helvetica', 'bold'); doc.setFontSize(vsz); ink(GRN);
     doc.text(vs, 209.5, 497, { align: 'center' });
-
-    // Lien vers la flotte (configuration enveloppe/postes).
     doc.setDrawColor(...BORD); doc.setLineWidth(0.8);
     doc.roundedRect(30, 514, 176, 18, 3, 3, 'S');
     doc.setFont('helvetica', 'bold'); doc.setFontSize(7); ink(MUT2);
@@ -420,10 +350,6 @@ function drawChart(xL, xR, yT, CH, T) {
     doc.setFont('helvetica', 'normal'); doc.setFontSize(6); ink(MUT2);
     doc.text('Maquette d\'intégration — aucune donnée réelle', PAGE.w / 2, PAGE.h - 8, { align: 'center' });
 }
-
-// ===========================================================================
-// PAGE 3 — maquette ÉCRAN : fenêtre Flotte (liste + formulaire, Centrage replié)
-// ===========================================================================
 {
     doc.addPage([PAGE.w, PAGE.h], 'portrait');
     const BG = [2, 6, 23], PANEL = [15, 23, 42], INNER = [11, 18, 32];
@@ -434,21 +360,16 @@ function drawChart(xL, xR, yT, CH, T) {
     doc.setFont('helvetica', 'bold'); doc.setFontSize(8); ink(MUT2);
     doc.text('MAQUETTE ÉCRAN — FENÊTRE « MA FLOTTE » · SECTION CENTRAGE REPLIÉE · VALEURS FICTIVES',
         PAGE.w / 2, 16, { align: 'center' });
-
-    // Modale (hauteur adaptée au contenu, comme la vraie).
     doc.setFillColor(...PANEL); doc.setDrawColor(...BORD); doc.setLineWidth(1);
     doc.roundedRect(20, 26, PAGE.w - 40, 346, 8, 8, 'FD');
     doc.setFont('helvetica', 'bold'); doc.setFontSize(12); ink(TXT);
     doc.text('Ma flotte d\'avions', 34, 48);
     doc.setDrawColor(...MUT2); doc.setLineWidth(1);
     doc.line(382, 42, 390, 50); doc.line(390, 42, 382, 50);
-
-    // ---- Liste : item actif (configuré) + item simple ----
     const item = (y, active, reg, typ, stats, wbOk) => {
         doc.setFillColor(...(active ? INNER : PANEL));
         doc.setDrawColor(...(active ? CYAN : BORD)); doc.setLineWidth(active ? 1.2 : 0.7);
         doc.roundedRect(30, y, 359, 40, 4, 4, 'FD');
-        // Rangée 1 : titre + statut ACTIF (à gauche), badge centrage (à droite).
         doc.setFont('courier', 'bold'); doc.setFontSize(9); ink(active ? CYAN : TXT);
         const title = `${reg} · ${typ}`;
         doc.text(title, 38, y + 14);
@@ -465,8 +386,6 @@ function drawChart(xL, xR, yT, CH, T) {
         doc.roundedRect(388 - bw, y + 5, bw, 11, 3, 3, 'S');
         ink(wbOk ? GRN : MUT2);
         doc.text(badge, 388 - bw / 2, y + 12.5, { align: 'center' });
-        // Rangée 2 : stats (à gauche, sans vitesse/conso : visibles dans le
-        // formulaire) et boutons d'action (à droite) sans chevauchement.
         doc.setFont('courier', 'normal'); doc.setFontSize(6); ink(MUT2);
         doc.text(stats, 38, y + 28);
         const btn = (x, w, lab, col) => {
@@ -483,8 +402,6 @@ function drawChart(xL, xR, yT, CH, T) {
     };
     item(58, true, 'F-GKQA', 'DR400/180', 'Roulement 500 ft · 50 ft 1 100 ft · Marge 20 %', true);
     item(102, false, 'F-BVRE', 'C172', 'Roulement 950 ft · 50 ft 1 600 ft · Marge 15 %', false);
-
-    // ---- Formulaire (mode édition de l'avion actif) ----
     doc.setFont('helvetica', 'bold'); doc.setFontSize(8); ink(TXT);
     doc.text('MODIFIER L\'AVION', 30, 160);
     const field = (x, yy, lab, val) => {
@@ -505,18 +422,14 @@ function drawChart(xL, xR, yT, CH, T) {
         const yy = 166 + i * 28;
         field(30, yy, l1, v1); field(214, yy, l2, v2);
     });
-
-    // ---- Section Centrage REPLIÉE ----
     doc.setFillColor(...[19, 28, 48]); doc.setDrawColor(...BORD); doc.setLineWidth(0.6);
     doc.roundedRect(30, 282, 359, 24, 4, 4, 'FD');
     doc.setFillColor(...MUT2);
-    doc.triangle(372, 288, 380, 288, 376, 295, 'F');          // chevron droite (replié)
+    doc.triangle(372, 288, 380, 288, 376, 295, 'F');
     doc.setFont('helvetica', 'bold'); doc.setFontSize(8); ink(TXT);
     doc.text('CENTRAGE', 40, 298);
     doc.setFont('helvetica', 'normal'); doc.setFontSize(6.5); ink(MUT2);
     doc.text('Déplier pour configurer : unités, masse à vide, postes, enveloppe', 96, 298);
-
-    // Boutons du formulaire.
     doc.setFillColor(...CYAN);
     doc.roundedRect(30, 316, 92, 20, 3, 3, 'F');
     doc.setFont('helvetica', 'bold'); doc.setFontSize(7); ink([2, 6, 23]);
@@ -532,10 +445,6 @@ function drawChart(xL, xR, yT, CH, T) {
     doc.setFont('helvetica', 'normal'); doc.setFontSize(6); ink(MUT2);
     doc.text('Maquette d\'intégration — aucune donnée réelle', PAGE.w / 2, PAGE.h - 8, { align: 'center' });
 }
-
-// ===========================================================================
-// PAGE 4 — maquette ÉCRAN : section Centrage DÉPLIÉE (zoom de la configuration)
-// ===========================================================================
 {
     doc.addPage([PAGE.w, PAGE.h], 'portrait');
     const BG = [2, 6, 23], PANEL = [15, 23, 42], INNER = [11, 18, 32];
@@ -555,8 +464,6 @@ function drawChart(xL, xR, yT, CH, T) {
     doc.line(382, 42, 390, 50); doc.line(390, 42, 382, 50);
     doc.setFont('courier', 'normal'); doc.setFontSize(7); ink(MUT2);
     doc.text('Modifier F-GKQA · DR400/180 — champs avion ci-dessus, section Centrage ci-dessous', 34, 62);
-
-    // ---- Bande de section DÉPLIÉE (chevron bas) ----
     doc.setFillColor(...[19, 28, 48]); doc.setDrawColor(...BORD); doc.setLineWidth(0.6);
     doc.roundedRect(30, 70, 359, 22, 4, 4, 'FD');
     doc.setFillColor(...MUT2);
@@ -565,8 +472,6 @@ function drawChart(xL, xR, yT, CH, T) {
     doc.text('CENTRAGE', 40, 85);
     doc.setFont('helvetica', 'bold'); doc.setFontSize(6); ink(GRN);
     doc.text('CONFIGURÉ', 96, 85);
-
-    // ---- Rangée unités ----
     doc.setFont('helvetica', 'normal'); doc.setFontSize(6); ink(MUT2);
     doc.text('UNITÉS DE SAISIE', 30, 106);
     const select = (x, w, lab, val) => {
@@ -583,8 +488,6 @@ function drawChart(xL, xR, yT, CH, T) {
     select(173, 82, 'Bras :', 'mm');
     doc.setFont('helvetica', 'italic'); doc.setFontSize(5.5); ink(MUT2);
     doc.text('stockage interne : kg / mm', 389, 122, { align: 'right' });
-
-    // ---- Rangée : masse à vide / CG vide / MTOW / densité ----
     const small = (x, w, yy, lab, val, col = CYAN) => {
         doc.setFont('helvetica', 'normal'); doc.setFontSize(5.5); ink(MUT2);
         doc.text(lab.toUpperCase(), x + 2, yy);
@@ -597,8 +500,6 @@ function drawChart(xL, xR, yT, CH, T) {
     small(121, 86, 138, 'CG à vide (mm)', '295');
     small(212, 86, 138, 'MTOW (kg)', '1 100');
     small(303, 86, 138, 'Densité (kg/L)', String(AC.fuelDensity).replace('.', ','));
-
-    // ---- Deux tableaux : postes (gauche) / enveloppe (droite) ----
     doc.setFont('helvetica', 'bold'); doc.setFontSize(6); ink(MUT2);
     doc.text('POSTES DE CHARGEMENT', 30, 172);
     doc.text('ENVELOPPE DE CENTRAGE', 214, 172);
@@ -625,7 +526,6 @@ function drawChart(xL, xR, yT, CH, T) {
     };
     table(30, STATIONS, [['NOM', 32], ['BRAS', 168, 'right'], ['MAX', 203, 'right']]);
     table(214, ENV_PTS, [['MASSE (KG)', 352, 'right'], ['BRAS (MM)', 387, 'right']]);
-    // Petits boutons « supprimer » en bout de ligne + boutons d'ajout.
     doc.setFont('helvetica', 'bold'); doc.setFontSize(6); ink(RED2);
     for (let i = 0; i < STATIONS.length; i++) doc.text('×', 26, 183 + (i + 1) * 13 - 3);
     for (let i = 0; i < ENV_PTS.length; i++) doc.text('×', 210, 183 + (i + 1) * 13 - 3);
@@ -639,8 +539,6 @@ function drawChart(xL, xR, yT, CH, T) {
     addBtn(214, 66, 272, '+ POINT');
     doc.setFont('helvetica', 'normal'); doc.setFontSize(5.5); ink(MUT2);
     doc.text('polygone fermé (sens horaire)', 286, 282);
-
-    // ---- Aperçu du centrogramme (sans étiquettes de points) ----
     doc.setFont('helvetica', 'bold'); doc.setFontSize(6); ink(MUT2);
     doc.text('APERÇU DU CENTROGRAMME', 30, 296);
     doc.setFillColor(...INNER); doc.setDrawColor(...BORD); doc.setLineWidth(0.6);
@@ -651,7 +549,6 @@ function drawChart(xL, xR, yT, CH, T) {
         envFill: [23, 35, 56], envStroke: CYAN, mtow: [239, 68, 68],
         ptTakeoff: GRN, ptArrival: AMB, ptZfw: RED2, ptEmpty: MUT2,
     });
-    // Mini légende.
     doc.setFont('helvetica', 'normal'); doc.setFontSize(6); ink(MUT2);
     let lx = 34;
     const LEG = [[GRN, 'Décollage'], [AMB, 'Arrivée'], [RED2, 'ZFW'], [MUT2, 'À vide'], [CYAN, 'Enveloppe']];
@@ -660,8 +557,6 @@ function drawChart(xL, xR, yT, CH, T) {
         doc.text(lab, lx + 7, 488.5);
         lx += 10 + doc.getTextWidth(lab) + 8;
     }
-
-    // Boutons + note.
     doc.setFillColor(...CYAN);
     doc.roundedRect(30, 502, 92, 20, 3, 3, 'F');
     doc.setFont('helvetica', 'bold'); doc.setFontSize(7); ink([2, 6, 23]);

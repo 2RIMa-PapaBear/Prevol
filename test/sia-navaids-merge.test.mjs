@@ -1,15 +1,6 @@
-// Garde du module partagé scripts/lib/sia-navaids.mjs — la BASE SIA des
-// radiophares et points VFR (RÈGLE PILOTE 16/09 : « la base, ce sont les
-// fichiers SIA, à compléter par openAIP — et non l'inverse ») que le robot
-// fetch-radio-points.mjs ré-applique à chaque crawl depuis
-// data/sia-radio-layer.json, avec contrôle d'intégrité avant écriture
-// (incident 14/09 : écrasement openAIP — navaids ET VRP officiels perdus).
 import test from 'node:test';
 import { ok, equal, deepEqual } from 'node:assert/strict';
 import { parseSiaNavaids, parseSiaVrps, parseAixmNavaidNames, mergeIntoRadioPoints, applySiaVrps, verifySiaLayer } from '../scripts/lib/sia-navaids.mjs';
-
-// Extrait minimal d'un export XML SIA (structure réelle : RadioNav par
-// lk="[LF][TYPE IDENT]", NavFix LF avec NavType/Ident/coordonnées).
 const XML = `<?xml version="1.0" encoding="UTF-8"?>
 <Export effDate="2026-09-03">
   <RadioNav lk="[LF][VOR-DME BMC]"><Frequence>113,75</Frequence><NomPhraseo>BORDEAUX</NomPhraseo><Portee>100</Portee></RadioNav>
@@ -49,8 +40,6 @@ test('parseSiaNavaids : LF + frontaliers radio, distinction VOR-DME/DME, TACAN l
 });
 
 test('parseAixmNavaidNames + repli : le nom officiel AIXM comble les RadioNav absents (BZH sans nom)', () => {
-    // Extrait AIXM : le 1er <txtName> est celui de l'<OrgUid> (« FRANCE »),
-    // le DERNIER est le nom de la station.
     const aixm = `<?xml version="1.0"?>
 <Aixm>
   <Vor><VorUid><codeId>BZH</codeId><geoLat>482631.4N</geoLat></VorUid>
@@ -61,8 +50,6 @@ test('parseAixmNavaidNames + repli : le nom officiel AIXM comble les RadioNav ab
     const names = parseAixmNavaidNames(aixm);
     equal(names.BZH, 'BREST BRETAGNE', 'dernier txtName, pas FRANCE');
     equal(names.ALM, 'AIX LES MILLES');
-
-    // BZH : NavFix sans RadioNav → sans AIXM le nom est null, avec il est comblé.
     const xmlBzh = `<?xml version="1.0"?><Export effDate="2026-09-03">
   <NavFix lk="[LF][VOR-DME BZH]"><NavType>VOR-DME</NavType><Ident>BZH</Ident><Latitude>48.44</Latitude><Longitude>-4.44</Longitude></NavFix>
 </Export>`;
@@ -78,44 +65,36 @@ test('mergeIntoRadioPoints : rapprochement ident+proximité, anti-collision mond
     const sia = parseSiaNavaids(XML);
     const rp = {
         navaids: [
-            ['vor', 'BMC', 44.98, -0.7, 113.7, 2],       // ≈ BMC openAIP → rapproché
-            ['vor', 'BMC', 48.85, 2.35, 117.5, 2],       // même ident loin (Paris) → NON rapproché
-            ['ndb', 'AUTRE', 47.9, -2.4, 350, 1],        // autre terrain → intact
-            [1, 'TAC', 45.0, 1.0, 116.2, 2],             // jumeau openAIP du TACAN → RETIRÉ
-            [1, 'PAS', 46.16, 6.0, 116.6, 2],             // frontalier : REMPLACÉ par le SIA (PASSEIRY)
-            [1, 'AMU', 45.99, 5.33, 116.3, 2],            // France sans publication SIA → RETIRÉ
+            ['vor', 'BMC', 44.98, -0.7, 113.7, 2],
+            ['vor', 'BMC', 48.85, 2.35, 117.5, 2],
+            ['ndb', 'AUTRE', 47.9, -2.4, 350, 1],
+            [1, 'TAC', 45.0, 1.0, 116.2, 2],
+            [1, 'PAS', 46.16, 6.0, 116.6, 2],
+            [1, 'AMU', 45.99, 5.33, 116.3, 2],
         ],
     };
     const st = mergeIntoRadioPoints(rp, sia, { effDate: '2026-09-03' });
     equal(st.total, 6, '5 [LF] (dont TACAN) + le frontalier [LS]');
     equal(st.added, 4, 'SEUL, MVN, BSN et TAC (jumeau retiré) ajoutés');
     equal(rp.counts.navaidsSia, 6);
-    // Le jumeau openAIP du TACAN est REMPLACÉ par l officiel SIA (kind tacan)
     const tac = rp.navaids.find((n) => n[1] === 'TAC');
     equal(tac[0], 'tacan', 'TACAN officiel SIA (validation pilote 29/09)');
     equal(rp.navaids.filter((n) => n[1] === 'TAC').length, 1, 'un seul TAC (jumeau remplacé)');
-    // « Pour la France uniquement la base SIA » (pilote 27/09)
     equal(st.droppedOpenAipFr, 1, 'AMU non publié SIA retiré du territoire');
     ok(!rp.navaids.some((n) => n[1] === 'AMU'), 'plus de AMU fantôme');
     const pas = rp.navaids.find((n) => n[1] === 'PAS');
     equal(pas[0], 'vor-dme', 'frontalier remplacé par le SIA');
     deepEqual(pas[6], ['PASSEIRY', null], 'nom via <Station>');
     equal(rp.siaAirac, '2026-09-03');
-    // BMC proche : fréquence OFFICIELLE + méta [nom, portée].
     const bmc = rp.navaids.find((n) => n[1] === 'BMC' && Math.abs(n[2] - 44.98) < 0.01);
     equal(bmc[4], 113.75, 'fréquence officielle RadioNav');
     deepEqual(bmc[6], ['BORDEAUX', 100], 'méta 7e élément');
-    // BMC de Paris : INTACT (l ident seul ne suffit pas — collision mondiale).
     const bmcParis = rp.navaids.find((n) => n[1] === 'BMC' && Math.abs(n[2] - 48.85) < 0.01);
     equal(bmcParis[4], 117.5, 'openAIP conservé (pas de rapprochement lointain)');
     equal(bmcParis[6], undefined);
-    // AUTRE intact.
     equal(rp.navaids.filter((n) => n[1] === 'AUTRE').length, 1);
-    // Les SIA absents d openAIP sont ajoutés avec leur méta.
     const seul = rp.navaids.find((n) => n[1] === 'SEUL');
     ok(seul, 'SEUL ajouté');
-    // MVN n existe pas côté openAIP (AUTRE est un autre ident, proche mais
-    // différent) → MVN est AJOUTÉ, sans doublon.
     const mvn = rp.navaids.filter((n) => n[1] === 'MVN');
     equal(mvn.length, 1, 'MVN ajouté une seule fois');
     equal(mvn[0][6][0], 'MOISDON', 'méta portée du RadioNav');

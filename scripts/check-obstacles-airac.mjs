@@ -1,47 +1,13 @@
 #!/usr/bin/env node
-// ============================================================================
-// CHECK OBSTACLES AIRAC — garde-fou de fraîcheur de la base obstacles SIA.
-//
-//   node scripts/check-obstacles-airac.mjs
-//
-// Les obstacles (data/obstacles.json) sont extraits d'un export AIXM OM
-// téléchargé MANUELLEMENT sur le portail SIA (même page que le XML_SIA).
-// Ce contrôle échoue (exit 1 → job GitHub en échec → notification) dès que
-// la base est en retard sur le cycle AIRAC en vigueur, tant qu'elle n'a pas
-// été régénérée :
-//   1. télécharger le nouvel AIXM4.5_all_FR_OM_<date>.xml sur le portail SIA
-//      (rubrique Produits numériques / export XML), le poser dans
-//      « telechargement AIRAC/ » ;
-//   2. node scripts/fetch-obstacles.mjs  (prend le XML le plus récent) ;
-//   3. publier (npm run pub -- "obstacles AIRAC <date>").
-//
-// Référence du « cycle courant » : l'AIRAC de data/freq-sia.json — c'est la
-// vérité terrain (probed chaque jour par fetch-freq-sia.mjs sur le site du
-// SIA). À défaut (fichier absent) : la série SIA ancrée au 2026-07-09,
-// pas de 28 j, en vigueur aujourd'hui.
-// ============================================================================
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-// o2 (audit 01/10) : SOURCE UNIQUE de l'ancre/pas AIRAC — js/sia-data.js.
 import { airacInForce as _airacInForce } from '../js/sia-data.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-
-/** AIRAC en vigueur aujourd'hui selon la série SIA (repli sans freq-sia.json).
- *  Délègue à la source unique — re-exporté pour les tests. */
 export function airacInForce(now = Date.now()) {
     return _airacInForce(now);
 }
-
-/**
- * Contrôle de fraîcheur (pur, testable).
- * @param {Object|null} obstacles Contenu data/obstacles.json (ou absent).
- * @param {Object|null} freqSia Contenu data/freq-sia.json (ou absent).
- * @param {number} [now] Horloge injectable.
- * @returns {{ok:boolean, level:'ok'|'alerte', airac:string, reference:string,
- *            message:string}}
- */
 export function checkObstaclesAirac(obstacles, freqSia, now = Date.now()) {
     const reference = freqSia?.airac || airacInForce(now);
     const srcRef = freqSia?.airac ? 'freq-sia.json (édition sondée)' : 'série SIA 28 j (repli)';
@@ -68,8 +34,6 @@ export function checkObstaclesAirac(obstacles, freqSia, now = Date.now()) {
     const etat = airac > reference ? `en avance (${airac} > ${reference} — édition publiée en anticipation)` : `à jour (${airac})`;
     return { ok: true, level: 'ok', airac, reference, message: `Obstacles SIA ${etat}.` };
 }
-
-// ---- CLI (job GitHub : échec = alerte visible + notification) ----
 const isMain = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
 if (isMain) {
     const read = (f) => { try { return JSON.parse(fs.readFileSync(path.join(ROOT, 'data', f), 'utf8')); } catch { return null; } };

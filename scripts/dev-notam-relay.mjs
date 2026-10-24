@@ -1,25 +1,10 @@
 #!/usr/bin/env node
-// ============================================================================
-// DEV-NOTAM-RELAY — remplaçant LOCAL de `wrangler dev` pour tester le dossier
-// NOTAM dans l'app (10/09). wrangler dev s'est mis à bloquer sur les fetch
-// sortants sur cette machine (workerd) alors que Node passe très bien : ce
-// mini-relais reproduit le CONTRAT EXACT de la route POST /notam du Worker
-// (worker/index.js — pibNotam), même port 8787, zéro changement côté app
-// (config.local.js pointe déjà sur http://127.0.0.1:8787/notam).
-//
-//   node scripts/dev-notam-relay.mjs
-//
-// LOCAL UNIQUEMENT — jamais déployé. Le Worker Cloudflare reste la référence
-// pour la production (déployé à part, sur feu vert du pilote).
-// ============================================================================
 import http from 'node:http';
 import { mergePibChunks } from '../worker/fusion-pib.mjs';
 
 const SOFIA = 'https://sofia-briefing.aviation-civile.gouv.fr';
 const OACI = /^[A-Z][A-Z0-9]{3}$/;
-const isCode = (c) => OACI.test(c) && !/^ZZ[A-Z]{2}$/.test(c);   // ZZxx inconnus de SOFIA
-
-// Session SOFIA (cookie JSESSIONID) — un GET préalable, réutilisé par appel.
+const isCode = (c) => OACI.test(c) && !/^ZZ[A-Z]{2}$/.test(c);
 let _cookie = '';
 async function sofiaSession() {
     const page = await fetch(`${SOFIA}/sofia/pages/notamform.html`);
@@ -42,16 +27,12 @@ async function sofiaPibOnce(body, cookie) {
     if (res.status !== 200 || !txt.trim().startsWith('{')) throw new Error(`SOFIA HTTP ${res.status}`);
     return JSON.parse(JSON.parse(txt)['status.message']);
 }
-
-// La session SOFIA (JSESSIONID) EXPIRE : si l'appel échoue (500/HTML), on
-// reprend une session FRAÎCHE et on rejoue UNE fois (retour pilote 10/09
-// « Erreur : SOFIA HTTP 500 » après un moment d'inactivité).
 async function sofiaPib(body) {
     if (!_cookie) await sofiaSession();
     try {
         return await sofiaPibOnce(body, _cookie);
     } catch (e) {
-        await sofiaSession();          // cookie neuf
+        await sofiaSession();
         return await sofiaPibOnce(body, _cookie);
     }
 }
@@ -92,9 +73,6 @@ const server = http.createServer(async (req, res) => {
         try {
             inner = await sofiaPib(baseBody({ ...p, route }));
         } catch (e) {
-            // REPLI TRONÇONS (miroir du worker) : SOFIA rejette les couloirs
-            // multi-segments qui reviennent en arrière (HTTP 400) — chaque
-            // tronçon isolé passe ; on fusionne les dossiers.
             if (route.length < 2 || p.area) throw e;
             const chunks = await Promise.all(route.slice(0, -1).map((_, i) =>
                 sofiaPib(baseBody({ ...p, route: [route[i], route[i + 1]] })).catch(() => null)));
@@ -109,7 +87,6 @@ const server = http.createServer(async (req, res) => {
             const dossiers = await Promise.all(legs.map(async ([a, b]) => {
                 if (!isCode(a) || !isCode(b)) return [a, null];
                 try {
-                    // Corps tronçon PROPRE : narrow-route sans paramètres zone.
                 const lb = new URLSearchParams();
                 for (const [k, v] of baseBody({ ...p, route: [a, b] }).entries()) {
                     if (k === 'lat' || k === 'long' || k === 'radius') continue;

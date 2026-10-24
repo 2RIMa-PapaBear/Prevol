@@ -10,22 +10,9 @@ import { loadFreqSources, getServiceFreq } from './freq-sia.js';
 import { getSiaAirfield } from './sia-data.js';
 import { isAeroNight } from './engine.js';
 import { _distToSegmentNm } from './alternates.js';
-
-// Élévation OFFICIELLE d'un terrain en ft (SIA AdRefAltFt, repli base locale
-// openAIP déjà convertie) — pour ancrer les extrémités du profil d'élévation
-// au niveau réel du sol des aérodromes (la maille Open-Meteo peut en différer).
 function _officialElevFt(icao, apt = null) {
     return getSiaAirfield(icao)?.elevFt ?? apt?.elevation ?? null;
 }
-
-/** Profil de REPLI « sans relief » (20/09, retour pilote) : quand le service
- *  d'élévation ne répond pas (quota Open-Meteo saturé…), le profil reste
- *  AFFICHÉ — interpolation linéaire entre les élévations OFFICIELLES des
- *  terrains de la route (les lat/lon suivent la ligne entre terrains, pour
- *  que les zones aériennes traversées se calculent quand même), drapeau
- *  noTerrain pour le bandeau de panne écran + PDF. La marge de
- *  franchissement, elle, n'est JAMAIS calculée sur ce repli. Exporté pour
- *  les tests. */
 export function _fallbackProfile(anchors) {
     const ok = (anchors || []).filter(a => Number.isFinite(a?.lat) && Number.isFinite(a?.lon));
     if (ok.length < 2) ok.push({ ...ok[0] });
@@ -38,7 +25,7 @@ export function _fallbackProfile(anchors) {
         for (let i = 0; i < PER_SEG; i++) {
             const t = i / PER_SEG;
             points.push({
-                frac: null,   // posé après la boucle (0 → 1 sur le total)
+                frac: null,
                 lat: a.lat + (b.lat - a.lat) * t,
                 lon: a.lon + (b.lon - a.lon) * t,
                 elevFt: Math.round((a.elevFt ?? 0) + ((b.elevFt ?? 0) - (a.elevFt ?? 0)) * t),
@@ -57,11 +44,6 @@ export function _fallbackProfile(anchors) {
         noTerrain: true,
     };
 }
-
-// Zones aériennes traversées par la route (rectangles d'altitude du profil
-// d'élévation) : bbox du corridor → items openAIP → groupes. Non bloquant —
-// null silencieux si l'API/cache est indisponible. Une correction manuelle
-// de fréquence (freq-overrides.json, par INDICATIF) prime sur openAIP.
 async function loadRouteAirspaces(elevProfile, cruiseAltFt) {
     try {
         if (!elevProfile?.points?.length) return null;
@@ -78,67 +60,23 @@ async function loadRouteAirspaces(elevProfile, cruiseAltFt) {
         return groups;
     } catch { return null; }
 }
-
-// Réserve de base du devis NAVIGATION (fiche 7, 27/09) : avion certifié
-// 30 min jour / 45 nuit — minimum le plus strict des deux textes applicables
-// (arrêté du 24/07/1991 §5.6.3 : 20 min jour avec destination ; Part-NCO
-// NCO.OP.125 : 30 min jour partout) ; ULM 15 min de jour (arrêté du
-// 17/02/2025, art. 4.1.4) via le drapeau isULM de la flotte. ULM la nuit :
-// 45 min par prudence (vol de nuit ULM non courant).
 const RESERVE_MIN_DAY = 30;
 const RESERVE_MIN_NIGHT = 45;
 const RESERVE_MIN_DAY_ULM = 15;
-
-// Réserve réglementaire de base selon l'aéronef (isULM) et le créneau.
 export function regulatoryReserveMin({ isNight = false, isULM = false } = {}) {
     if (isNight) return RESERVE_MIN_NIGHT;
     return isULM ? RESERVE_MIN_DAY_ULM : RESERVE_MIN_DAY;
 }
-
-// Forfaits AU SOL du devis carburant : roulage départ et arrivée (5 min mini
-// chacun) + intégration à destination. La branche dégagement ajoute aussi
-// son intégration (remise de gaz → navigation → intégration → atterrissage).
 export const TAXI_MIN_DEP = 5;
 export const TAXI_MIN_ARR = 5;
 export const INTEGRATION_MIN = 5;
 const GROUND_MIN = TAXI_MIN_DEP + TAXI_MIN_ARR + INTEGRATION_MIN;
-
-// Réserve finale d'un VOL LOCAL au voisinage du lieu de départ (F1, audits
-// 26+27/09 — AVANT : 10 min forfaitaires ; CORRECTION PILOTE 05/10 : 20 →
-// 30) : arrêté du 24/07/1991 §5.6.4 (texte consolidé en vigueur au
-// 01/10/2026) → « Nul ne peut entreprendre un vol local au voisinage de son
-// lieu de départ si ne sont embarquées les quantités de carburant
-// nécessaires pour voler : en V.F.R. de jour, pendant trente minutes » ;
-// 45 min IFR/VFR de nuit. Le « vingt minutes » du §5.6.3 ne vise que les
-// vols AVEC destination (rejoindre + réserver) — en navigation, Part-NCO
-// exige 30 partout, d'où RESERVE_MIN_DAY=30 aussi. ULM : 15 min de jour
-// (art. 4.1.4 de l'arrêté du 17/02/2025, identique en local et en nav, cf.
-// regulatoryReserveMin). La valeur NUIT (45) est désormais déclenchée
-// AUTOMATIQUEMENT par localFlightIsNight (fiche B1, audit 23/10) quand le
-// vol déborde sur la nuit — plus seulement par la bannière crépuscules.
 export const LOCAL_RESERVE_MIN_DAY = 30;
 export const LOCAL_RESERVE_MIN_NIGHT = 45;
 export function localReserveMin(ac = {}, isNight = false) {
     if (isNight) return LOCAL_RESERVE_MIN_NIGHT;
     return ac?.isULM ? RESERVE_MIN_DAY_ULM : LOCAL_RESERVE_MIN_DAY;
 }
-
-/** Altitude VRAIE de croisière (M4, audit 23/10) : l'altitude INDIQUÉE
- *  (saisie au planificateur — souvent le FL suggéré, calé 1013,25)
- *  surestime l'altitude vraie quand le QNH est bas (≈ 27,3 ft/hPa) ou
- *  l'air froid (≈ 4 ft par 1000 ft et par °C sous ISA). La marge au
- *  relief est désormais calculée sur la VRAIE ; les corrections ne
- *  pénalisent que dans le sens DÉFAVORABLE (max(0, …)) : chaud ou
- *  anticyclone = aucun crédit (même règle que pente/vent, fiches 6/14).
- *  Démonstration de l'écart corrigé : FL055 saisi, QNH 985, ISA−15 →
- *  vraie ≈ 5500 − 772 − 330 = 4398 ft (l'ancien calcul traçait 5500 :
- *  1102 ft de marge fantôme, plus que la marge réglementaire entière).
- *  Pur — testé sous Node.
- *  @param {number} cruiseFt altitude saisie (indiquée).
- *  @param {number|null} qnh hPa du départ (null = inconnu, pas de correction).
- *  @param {number|null} oat °C du départ (null = inconnu).
- *  @returns {{trueFt:number, qnhPenaltyFt:number, tempPenaltyFt:number,
- *    source:string|null}} */
 export function trueCruiseAltitude(cruiseFt, qnh, oat, source = null) {
     const alt = Number.isFinite(cruiseFt) ? cruiseFt : 0;
     let qnhPenaltyFt = 0;
@@ -157,11 +95,6 @@ export function trueCruiseAltitude(cruiseFt, qnh, oat, source = null) {
         source: qnhPenaltyFt || tempPenaltyFt ? source : null,
     };
 }
-
-/** QNH/OAT du DÉPART pour la correction d'altitude vraie : le METAR du
- *  terrain AFFICHÉ (state.lastParsed) quand c'est le départ du plan — le
- *  flux habituel (on briefe le départ, puis on calcule). Sinon null :
- *  pas de correction plutôt qu'une correction au mauvais terrain. */
 function _depQnhOat(fromIcao) {
     try {
         const lp = state?.lastParsed;
@@ -169,60 +102,29 @@ function _depQnhOat(fromIcao) {
         const shown = String(lp.code || '').toUpperCase();
         const req = String(state?.requestedIcao || '').toUpperCase();
         if (shown !== String(fromIcao).toUpperCase() && req !== String(fromIcao).toUpperCase()) return null;
-        if (lp.isMetar === false) return null;   // TAF affiché : pas une observation
+        if (lp.isMetar === false) return null;
         const wx = parseMetarQnhOat(lp.raw) || {};
         return (wx.qnh != null || wx.oat != null) ? wx : null;
     } catch { return null; }
 }
-
-/** Marge de franchissement d'obstacles RÉGLEMENTAIRE : 1000 ft le jour
- * (SERA.5005 f) 2)) ; la NUIT, la mise en œuvre française exige 1500 ft
- * au-dessus de l'obstacle le plus élevé (8 km), hors itinéraire publié et
- * hors abords d'aérodrome (FRA.5005 c) 5) ii) — document SERA/FR v2.3
- * p. 54 ; 2000 ft en région montagneuse, NON zonée dans l'app : à la
- * charge du pilote). Alimente evaluateClearance, la Z sécu du log de nav
- * et les libellés marge (écran + PDF). */
 export function clearanceMinFt(isNight = false) {
     return isNight ? 1500 : 1000;
 }
-
-/* Altitude de transition France (uniforme) — SERA.3110 : au-dessus, la
- * croisière s'exprime en NIVEAU DE VOL, calage 1013,2 hPa (déf. 78 SERA). */
 export const TRANSITION_ALT_FT = 3000;
-
-/** Niveau de croisière semi-circulaire VFR le plus proche d'une altitude
- * saisie (appendice 3 SERA, route magnétique) : 000-179° → FL impairs+500
- * (FL035, 055, … 195) ; 180-359° → FL pairs+500 (FL045, 065, … 185).
- * Équidistance → le PLUS HAUT (marge). Rien sous l'altitude de transition
- * (altitude QNH) ni au-dessus du plafond VFR FL195 (SERA.5005 d) 2)).
- * AIDE au choix, pas une contrainte : à re-vérifier par tronçon si la
- * route change de bande de cap.
- * @returns {{flFt:number, label:string, band:'000-179'|'180-359'}|null} */
 export function vfrCruiseLevel(cruiseAltFt, trackDeg) {
     if (!Number.isFinite(cruiseAltFt) || cruiseAltFt < TRANSITION_ALT_FT
         || !Number.isFinite(trackDeg)) return null;
-    const odd = (((trackDeg % 360) + 360) % 360) < 180;   // 000-179 → impair
+    const odd = (((trackDeg % 360) + 360) % 360) < 180;
     const base = Math.floor(cruiseAltFt / 1000);
     const cands = [];
     for (let n = base - 2; n <= base + 2; n++) {
-        if (n < 3 || n > 19) continue;   // VFR : de FL035 à FL195 seulement
+        if (n < 3 || n > 19) continue;
         if (n % 2 === (odd ? 1 : 0)) cands.push(n * 1000 + 500);
     }
     if (!cands.length) return null;
-    // Équidistance (ex. 4500 ft sur routes 000-179° : FL035/FL055 à égale
-    // distance) → le PLUS HAUT des deux, plus de marge de survol.
     const flFt = cands.reduce((a, b) => (Math.abs(b - cruiseAltFt) <= Math.abs(a - cruiseAltFt) ? b : a));
     return { flFt, label: 'FL' + String(flFt / 100).padStart(3, '0'), band: odd ? '000-179' : '180-359' };
 }
-
-/** Le vol LOCAL (fiche B1, audit 23/10) déborde-t-il sur la nuit ?
- *  Départ ou fin estimée en nuit aéronautique au voisinage du terrain →
- *  la réserve finale passe à 45 min (arrêté 24/07/1991 §5.6.4 nuit).
- *  Coordonnées ou SunCalc indisponibles → false (devis jour ; la bannière
- *  crépuscules civils reste le garde-fou visuel).
- *  @param {string} icao terrain du vol local
- *  @param {number} tripMin durée estimée du vol (minutes)
- *  @param {number} [nowMs] horloge injectable pour les tests */
 export function localFlightIsNight(icao, tripMin, nowMs = Date.now()) {
     if (typeof SunCalc === 'undefined' || !icao) return false;
     const memo = memoGet(icao);
@@ -230,31 +132,10 @@ export function localFlightIsNight(icao, tripMin, nowMs = Date.now()) {
     const lat = memo?.lat ?? apt?.lat ?? null;
     const lon = memo?.lon ?? apt?.lon ?? null;
     if (lat == null || lon == null) return false;
-    // nowMs peut être un nombre OU une Date : normaliser AVANT l'addition
-    // (Date + nombre concatène en chaîne — même piège que engine.flightIsNight).
     const nowNum = nowMs instanceof Date ? nowMs.getTime() : Number(nowMs);
     const endMs = nowNum + Math.max(0, tripMin || 0) * 60000;
     return isAeroNight(lat, lon, new Date(nowNum)) || isAeroNight(lat, lon, new Date(endMs));
 }
-
-/** Devis carburant d'un VOL LOCAL (pure — exportée pour les tests) :
- *  durée estimée + forfaits roulage départ/arrivée (sans intégration,
- *  le vol local reste dans le circuit) + réserve finale locale majorée
- *  de la réserve perso de l'avion + carburant INUTILISABLE du manuel de
- *  vol, jamais consommable mais embarqué (ex. avion à 18 L/h, réserve
- *  jour 30 min : 1 h requiert 18 + 3 + 9 + 6 = 36 L embarqués — trip +
- *  2×roulage + réserve + inutilisable 6 L). Source UNIQUE du devis
- *  local — widget Centrage (wb-ui), tuile Carburant du dossier de vol et
- *  son refresh à la frappe, log PDF local (fiche 26 : le refresh recodait
- *  la formule SANS l'inutilisable, la tuile mentait au pilote à la saisie).
- *  @param {number} tripMin Durée estimée du vol local (minutes, > 0).
- *  @param {object} ac Avion actif (fuelBurnLph, reserveExtraMin,
- *    unusableFuelL, isULM — cf. localReserveMin, F1 audits 26/27/09).
- *  @param {boolean} [isNight] Vol de nuit (départ ou fin en nuit aéro —
- *    cf. localFlightIsNight) : réserve finale 45 min (B1, audit 23/10).
- *  @returns {{local:true, tripMin:number, tripFuelL:number, groundMin:number,
- *    groundL:number, reserveMin:number, reserveL:number, reserveBaseMin:number,
- *    reserveExtraMin:number, unusableL:number, totalL:number}} */
 export function computeLocalFuelDevis(tripMin, ac = {}, isNight = false) {
     const burn = ac?.fuelBurnLph ?? 35;
     const groundMin = TAXI_MIN_DEP + TAXI_MIN_ARR;
@@ -273,19 +154,7 @@ export function computeLocalFuelDevis(tripMin, ac = {}, isNight = false) {
         totalL: Math.round((tripL + groundL + reserveL + unusableL) * 10) / 10,
     };
 }
-
-// Couloir de prise en compte des obstacles SIA autour de la polyligne (A6) —
-// 0,5 NM couvre largement la bande réglementaire de 600 m autour de la route.
 const OBSTACLE_CORRIDOR_NM = 0.5;
-
-/**
- * Obstacles SIA (base AIXM officielle) à moins de OBSTACLE_CORRIDOR_NM de la
- * polyligne de route, positionnés le long du trajet (frac 0-1) : leur sommet
- * (topFt, AMSL) alimente la marge mini (evaluateClearance) et la Z sécu du
- * log. Non bloquant : null si la base n'est pas disponible.
- * @returns {Promise<Array<{frac:number, topFt:number, hFt:number|null,
- *   type:string, name:string, distNm:number}>|null>}
- */
 async function _routeObstacles(elevProfile) {
     try {
         if (!elevProfile?.points?.length) return null;
@@ -294,8 +163,6 @@ async function _routeObstacles(elevProfile) {
         const mod = await import('./radio-points.js');
         const data = await mod.loadObstacles();
         if (!data?.obstacles?.length) return null;
-
-        // Longueurs cumulées des segments du profil (NM) → frac global.
         const cumNm = [0];
         let minLat = 90, maxLat = -90, minLon = 180, maxLon = -180;
         for (let i = 0; i < pts.length; i++) {
@@ -354,22 +221,6 @@ export function trueCourseDeg(lat1, lon1, lat2, lon2) {
     const x = Math.cos(φ1) * Math.sin(φ2) - Math.sin(φ1) * Math.cos(φ2) * Math.cos(Δλ);
     return (toDeg(Math.atan2(y, x)) + 360) % 360;
 }
-
-/**
- * Index d'insertion (0..wps.length) d'un nouveau waypoint qui minimise la
- * distance totale de la route (insertion la moins coûteuse) : on teste chaque
- * slot de la chaîne Départ → étapes existantes → Destination et on garde le
- * plus court trajet. L'ordre des étapes déjà saisies est préservé.
- *
- * @param {string} depIcao   code du départ
- * @param {string[]} wps     étapes existantes (codes OACI, ordre conservé)
- * @param {string} destIcao  code de la destination
- * @param {string} newIcao   waypoint à insérer
- * @param {(code:string)=>{lat:number,lon:number}|null} coordsOf
- *   résolveur de coordonnées (base locale + mémo).
- * @returns {number|null} index d'insertion optimal, ou null si une
- *   coordonnée manque (l'appelant ajoutera alors en fin de liste).
- */
 export function cheapestWaypointInsertion(depIcao, wps, destIcao, newIcao, coordsOf) {
     const dep = coordsOf(depIcao);
     const dest = coordsOf(destIcao);
@@ -436,21 +287,6 @@ export function computeFuel(legTimeMin, fuelBurnLph, reserveMin, groundMin = 0) 
         totalL: Math.round((tripFuelL + reserveL + groundL) * 10) / 10,
     };
 }
-
-/**
- * Branche DÉGAGEMENT du devis carburant (arrêté du 24/07/1991 : carburant
- * pour rejoindre la destination, PUIS le terrain de dégagement, PLUS la
- * réserve 30/45 min — 15 min jour ULM). Distance depuis la DESTINATION vers le dégagement ;
- * GS recalculée sur le CAP de la branche avec le vent du plan et le TAS —
- * même windCorrection que la route principale (fiche audit 27/09,
- * NCO.OP.125 : la GS de la route ou sa moyenne ignore l'effet vectoriel du
- * vent sur un cap potentiellement opposé et sous-estime le déroutement).
- * Le temps inclut l'INTÉGRATION à l'arrivée au dégagement. Sans TAS
- * exploitable : repli sur refGsKt (GS de référence du plan) ; sans GS du
- * tout, seule la distance est rendue.
- * Fonction pure — testée sous Node.
- * @returns {{distNm:number, gsKt:number|null, timeMin:number|null, fuelL:number|null}|null}
- */
 export function computeDiversionLeg(destLat, destLon, divLat, divLon, fuelBurnLph, tasKt, wind = null, refGsKt = 0) {
     if (!Number.isFinite(destLat) || !Number.isFinite(destLon)
         || !Number.isFinite(divLat) || !Number.isFinite(divLon)) return null;
@@ -459,8 +295,6 @@ export function computeDiversionLeg(destLat, destLon, divLat, divLon, fuelBurnLp
     let gsKt = 0, gsFallback = false;
     if (tasKt > 0) {
         const wcDiv = windCorrection(trueCourseDeg(destLat, destLon, divLat, divLon), tasKt, wind);
-        // N4 (audit 27/09) : GS ≤ 0 (vent ≥ TAS) → repli TAS, comme la route —
-        // DÉSORMAIS SIGNALÉ (gsFallback) au lieu du repli silencieux.
         gsFallback = !(wcDiv.gsKt > 0);
         gsKt = gsFallback ? tasKt : wcDiv.gsKt;
     } else if (refGsKt > 0) {
@@ -474,10 +308,6 @@ export function computeDiversionLeg(destLat, destLon, divLat, divLon, fuelBurnLp
     out.fuelL = Math.round(timeMin / 60 * fuelBurnLph * 10) / 10;
     return out;
 }
-
-// Résout l'ICAO du dégagement (base locale + mémo) et calcule sa branche
-// (GS sur le cap Dégagement, vent du plan). Retourne { icao, distNm,
-// gsKt, timeMin, fuelL } ou null (ICAO inconnu).
 function _diversionFor(toLat, toLon, diversionIcao, fuelBurnLph, tasKt, wind) {
     const code = String(diversionIcao || '').toUpperCase();
     if (!code) return null;
@@ -489,9 +319,6 @@ function _diversionFor(toLat, toLon, diversionIcao, fuelBurnLph, tasKt, wind) {
     const d = computeDiversionLeg(toLat, toLon, lat, lon, fuelBurnLph, tasKt, wind);
     return d ? { icao: code, ...d } : null;
 }
-
-// Enrichit le bloc fuel du plan avec la branche dégagement : diversionL et
-// totalL = trajet + dégagement + réserve (les autres champs inchangés).
 function _withDiversion(fuel, diversion) {
     if (!diversion?.fuelL) return { ...fuel, diversion: diversion ?? null, diversionL: 0 };
     return {
@@ -501,12 +328,6 @@ function _withDiversion(fuel, diversion) {
         totalL: Math.round((fuel.totalL + diversion.fuelL) * 10) / 10,
     };
 }
-
-// Enrichit le bloc fuel avec le carburant INUTILISABLE du manuel de vol
-// (19/09, retour pilote — « pareil pour les navigations ») : jamais
-// consommable mais présent dans le réservoir, le total requis l'inclut.
-// Champ unusableL exposé pour les devis écran / dossier / PDF.
-// Pure — exportée pour les tests.
 export function withUnusableFuel(fuel, unusableFuelL) {
     const unusableL = Math.round(((unusableFuelL > 0) ? unusableFuelL : 0) * 10) / 10;
     if (!(unusableL > 0)) return { ...fuel, unusableL: 0 };
@@ -516,17 +337,6 @@ export function withUnusableFuel(fuel, unusableFuelL) {
         totalL: Math.round((fuel.totalL + unusableL) * 10) / 10,
     };
 }
-
-/**
- * Projet « DEUX ÉTAPES SANS PLEIN » : minimum réglementaire de la 2ᵉ étape —
- * roulage ×2 + intégration (forfaits au sol) + navigation + réserve finale.
- * Navigation SANS VENT au TAS du plan (le pilote majore via sa réserve
- * perso) ; étape 2 LOCALE (durée saisie) → l'appelant passe la réserve
- * locale 10 min. Pas de dégagement propre à l'étape 2 (v1, affiché).
- * Fonction pure — testée sous Node.
- * @returns {{isLocal:boolean, navTimeMin:number, navL:number, groundMin:number,
- *   groundL:number, reserveMin:number, reserveL:number, totalL:number}|null}
- */
 export function computeLeg2Fuel({ distNm = null, localMin = null, tasKt, fuelBurnLph, reserveMin }) {
     if (!(tasKt > 0) || !(fuelBurnLph > 0)) return null;
     const isLocal = !(distNm > 0);
@@ -548,8 +358,6 @@ export function computeLeg2Fuel({ distNm = null, localMin = null, tasKt, fuelBur
 }
 
 export async function computeFlightPlan(fromIcao, toIcao, params) {
-    // m7 (audit 23/10) : TAS nulle/négative → durées infinies (« InfinityhNaN »)
-    // — plan refusé, l'UI montre son erreur standard.
     if (!Number.isFinite(params?.tasKt) || params.tasKt <= 0) return null;
     if (!fromIcao || !toIcao || fromIcao === toIcao) return null;
     if (!params || typeof params.cruiseAltFt !== 'number') return null;
@@ -572,9 +380,6 @@ export async function computeFlightPlan(fromIcao, toIcao, params) {
 
     const midLat = (fromLat + toLat) / 2;
     const midLon = (fromLon + toLon) / 2;
-    // M1 (audit 27/09) : vent à l'heure de VOL, pas à l'heure de la
-    // requête — ETA sans vent du milieu du vol (le calcul affiné au vent
-    // vient juste après, l'écart reste < la résolution horaire).
     const midEtaMs = Date.now() + (distNm / (params.tasKt || 100)) * 3600000 / 2;
     const winds = await fetchWindsAloft(midLat, midLon, midEtaMs);
     const wind = winds ? getWindAtAltitude(winds, params.cruiseAltFt) : null;
@@ -588,10 +393,6 @@ export async function computeFlightPlan(fromIcao, toIcao, params) {
 
     const gsKt = wc.gsKt > 0 ? wc.gsKt : params.tasKt;
     const legTimeMin = distNm / gsKt * 60;
-
-    // Réserve EFFECTIVE : réglementaire selon l'aéronef (30/45 avion certifié,
-    // 15 ULM jour) + majoration personnelle de l'avion actif (flotte) — le
-    // devis et le PDF affichent cette valeur.
     const reserveMin = regulatoryReserveMin(params)
         + (Number.isFinite(params.reserveExtraMin) ? Math.max(0, Math.min(60, params.reserveExtraMin)) : 0);
     const fuel = withUnusableFuel(_withDiversion(
@@ -600,20 +401,12 @@ export async function computeFlightPlan(fromIcao, toIcao, params) {
 
     const elevReal = await fetchRouteElevation(fromLat, fromLon, toLat, toLon, null,
         [_officialElevFt(fromIcao, fromApt), _officialElevFt(toIcao, toApt)]);
-    // (20/09, retour pilote) Relief indisponible (quota Open-Meteo saturé…) :
-    // le profil reste AFFICHÉ SANS RELIEF — interpolation entre les élévations
-    // officielles des extrémités, drapeau noTerrain pour le bandeau de panne
-    // (écran et PDF). Le calcul de marge de franchissement, lui, exige le
-    // VRAI relief : il reste absent tant qu'Open-Meteo ne répond pas.
     const elevProfile = elevReal ?? _fallbackProfile([
         { lat: fromLat, lon: fromLon, elevFt: _officialElevFt(fromIcao, fromApt) ?? 0 },
         { lat: toLat, lon: toLon, elevFt: _officialElevFt(toIcao, toApt) ?? 0 },
     ]);
     const routeObstacles = await _routeObstacles(elevReal);
-    // Marge réglementaire : 1000 ft jour / 1500 ft NUIT (FRA.5005 c) 5)).
     const clearanceRegFt = clearanceMinFt(params.isNight);
-    // M4 (audit 23/10) : la marge se calcule sur l'altitude VRAIE (calage +
-    // thermique, sens pénalisant seul) dès que le METAR du départ est connu.
     const depWx = _depQnhOat(fromIcao);
     const trueCruise = trueCruiseAltitude(params.cruiseAltFt, depWx?.qnh, depWx?.oat,
         depWx ? `METAR ${fromIcao}` : null);
@@ -634,7 +427,7 @@ export async function computeFlightPlan(fromIcao, toIcao, params) {
         trueHeading: Math.round(trueHdg),
         magHeading: magHdg,
         groundSpeed: gsKt,
-        gsFallback: !(wc.gsKt > 0),   // N4 : vent ≥ TAS → GS réduite à la TAS (signalé)
+        gsFallback: !(wc.gsKt > 0),
         legTimeMin: Math.round(legTimeMin),
         fuel,
         cruiseAltFt: params.cruiseAltFt,
@@ -650,8 +443,6 @@ export async function computeFlightPlan(fromIcao, toIcao, params) {
 
 export function getDefaultAircraftPerf() {
     const ac = getActiveAircraft();
-
-    // Vitesse/conso de croisière des caractéristiques de l'avion (flotte).
     return {
         tasKt: ac?.cruiseSpeedKt ?? 110,
         fuelBurnLph: ac?.fuelBurnLph ?? 35,
@@ -660,23 +451,10 @@ export function getDefaultAircraftPerf() {
         isULM: !!ac?.isULM,
     };
 }
-
-// ====================================================================
-// MULTI-WAYPOINTS : plan de vol multi-segments (au lieu d'un A→B unique).
-//
-// `route` = tableau d'OACI [from, waypoint1, waypoint2, ..., to].
-// Rétro-compatible : computeFlightPlan(from,to,params) reste inchangé.
-// ====================================================================
-
-// Calcule un plan de vol multi-jambes. Retourne les métriques agrégées + le détail par leg.
-// Éluevation : concatène les profils de chaque segment (via fetchMultiSegmentElevation).
 export async function computeMultiLegFlightPlan(route, params) {
-    // m7 (audit 23/10) : cf. computeFlightPlan — TAS invalide → null.
     if (!Number.isFinite(params?.tasKt) || params.tasKt <= 0) return null;
     if (!Array.isArray(route) || route.length < 2) return null;
     if (!params || typeof params.cruiseAltFt !== 'number') return null;
-
-    // Résout les coordonnées de chaque waypoint (ICAO → lat/lon).
     const waypoints = [];
     for (const icao of route) {
         const apt = getAirportByICAO(icao);
@@ -692,13 +470,6 @@ export async function computeMultiLegFlightPlan(route, params) {
     let totalTripFuelL = 0;
     const reserveMin = regulatoryReserveMin(params)
         + (Number.isFinite(params.reserveExtraMin) ? Math.max(0, Math.min(60, params.reserveExtraMin)) : 0);
-
-    // Vent PAR TRONÇON (fiche 20, audit 27/09) : hétérogénéité spatiale
-    // des masses d'air — un vent unique au milieu global imposait la même
-    // dérive et la même GS à des segments orientés différemment. UNE SEULE
-    // requête Open-Meteo multi-points pour les milieux orthodromiques de
-    // tous les segments (même capacité que la grille wind-layer) ; le
-    // récapitulatif affiche ensuite la moyenne vectorielle pondérée.
     const legWindPoints = [];
     const legWindDistNm = [];
     for (let i = 0; i < waypoints.length - 1; i++) {
@@ -710,8 +481,6 @@ export async function computeMultiLegFlightPlan(route, params) {
         });
         legWindDistNm.push(greatCircleDistanceNm(a.lat, a.lon, b.lat, b.lon));
     }
-    // M1 (audit 27/09) : ETA sans vent du MILIEU de chaque tronçon —
-    // chaque segment reçoit le vent de son propre créneau horaire.
     const _tasKt = params.tasKt || 100;
     const _totalNm = legWindDistNm.reduce((s, d) => s + d, 0) || 1;
     let _cumNm = 0;
@@ -722,8 +491,6 @@ export async function computeMultiLegFlightPlan(route, params) {
     const legWindsRaw = await fetchWindsAloftMulti(legWindPoints, legEtasMs);
     const legWinds = legWindPoints.map((_, i) =>
         (legWindsRaw?.[i] ? getWindAtAltitude(legWindsRaw[i], params.cruiseAltFt) : null));
-
-    // Déclinaison au point de départ (suffisante pour des routes VFR courtes).
     const declination = getDeclinationForIcao(route[0]);
 
     const legDistNm = [];
@@ -735,7 +502,7 @@ export async function computeMultiLegFlightPlan(route, params) {
         const wc = windCorrection(tc, params.tasKt, wind);
         const trueHdg = (tc + wc.wcaDeg + 360) % 360;
         const magHdg = trueToMagneticHdg(trueHdg, declination);
-        const gsKt = wc.gsKt > 0 ? wc.gsKt : params.tasKt;   // N4 : gsFallback sur le leg
+        const gsKt = wc.gsKt > 0 ? wc.gsKt : params.tasKt;
         const legTimeMin = distNm / gsKt * 60;
         const fuel = computeFuel(legTimeMin, params.fuelBurnLph, reserveMin);
 
@@ -749,36 +516,25 @@ export async function computeMultiLegFlightPlan(route, params) {
             trueHeading: Math.round(trueHdg),
             magHeading: magHdg,
             groundSpeed: gsKt,
-            gsFallback: !(wc.gsKt > 0),   // N4 : vent ≥ TAS → GS réduite à la TAS
+            gsFallback: !(wc.gsKt > 0),
             legTimeMin: Math.round(legTimeMin),
             fuel,
         });
         legDistNm.push(distNm);
 
         totalDistanceNm += distNm;
-        // N16 (audit 27/09) : le total somme les temps ARRONDIS affichés par
-        // tronçon — Σ colonne « temps » = total, sinon ±1 min d'écart à l'écran.
         totalTimeMin += Math.round(legTimeMin);
         totalTripFuelL += fuel.tripFuelL;
     }
-
-    // Profil d'élévation concaténé sur tous les segments, ancré aux élévations
-    // officielles des terrains de la route (départ, étapes, arrivée).
     const legCoords = [];
     for (let i = 0; i < waypoints.length - 1; i++) {
         legCoords.push([waypoints[i].lat, waypoints[i].lon, waypoints[i + 1].lat, waypoints[i + 1].lon]);
     }
     const elevReal = await fetchMultiSegmentElevation(legCoords, waypoints.map(w => w.elevFt));
-    // (20/09, retour pilote) Voir computeFlightPlan : sans relief service,
-    // profil de REPLI interpolé entre les élévations officielles des
-    // terrains de la route (départ, étapes, arrivée) + drapeau noTerrain.
     const elevProfile = elevReal ?? _fallbackProfile(
         waypoints.map(w => ({ lat: w.lat, lon: w.lon, elevFt: w.elevFt ?? 0 })));
     const routeObstacles = await _routeObstacles(elevReal);
-    // Marge réglementaire : 1000 ft jour / 1500 ft NUIT (FRA.5005 c) 5)).
     const clearanceRegFt = clearanceMinFt(params.isNight);
-    // M4 (audit 23/10) : marge sur l'altitude VRAIE (cf. computeFlightPlan) —
-    // QNH/OAT du DÉPART de la route (premier waypoint).
     const depWx = _depQnhOat(waypoints[0]?.icao);
     const trueCruise = trueCruiseAltitude(params.cruiseAltFt, depWx?.qnh, depWx?.oat,
         depWx ? `METAR ${waypoints[0]?.icao}` : null);
@@ -786,28 +542,13 @@ export async function computeMultiLegFlightPlan(route, params) {
     const routeAirspaces = await loadRouteAirspaces(elevProfile, params.cruiseAltFt);
 
     const totalReserveL = (reserveMin / 60) * params.fuelBurnLph;
-    // Forfaits au sol (roulage ×2 + intégration) : UN CYCLE PAR VOL, c.-à-d.
-    // par POSEÉ — uniquement les étapes issues du champ « 2ᵉ ÉTAPE » du
-    // planificateur (state.routePoses, alimenté par sa transformation ;
-    // retour pilote 25/09). Tout autre point — aérodrome ajouté, repère
-    // perso, point VFR — est un point TOURNANT/de passage SANS ARRÊT :
-    // aucun cycle.
     const poses = Array.isArray(params.poses) ? params.poses.map(c => String(c).toUpperCase()) : [];
     const nbPosees = waypoints.slice(1, -1).filter(w => poses.includes(String(w.icao).toUpperCase())).length;
     const groundMin = GROUND_MIN * (1 + nbPosees);
     const groundL = (groundMin / 60) * params.fuelBurnLph;
-    // Branche dégagement : depuis la DESTINATION (dernier waypoint), GS
-    // recalculée sur le cap Dégagement avec le vent du TRONÇON D'ARRIVÉE
-    // (le dégagement part de la destination — fiche 3, NCO.OP.125) : la GS
-    // moyenne du vol ignorait l'effet vectoriel du vent sur un cap
-    // potentiellement opposé (sous-estimation possible).
     const dest = waypoints[waypoints.length - 1];
     const destWind = legWinds[legWinds.length - 1] ?? null;
     const diversion = _diversionFor(dest.lat, dest.lon, params.diversionIcao, params.fuelBurnLph, params.tasKt, destWind);
-
-    // Vent « du plan » du récapitulatif : moyenne VECTORIELLE des vents de
-    // tronçons pondérée par la distance (270° et 090° s'annulent au lieu
-    // de fabriquer un vent de travers fantôme).
     const wind = weightedMeanWind(legWinds.map((w, i) => ({ wind: w, weight: legDistNm[i] })));
     const fuel = withUnusableFuel(_withDiversion({
         tripFuelL: Math.round(totalTripFuelL * 10) / 10,
@@ -837,8 +578,6 @@ export async function computeMultiLegFlightPlan(route, params) {
         isMultiLeg: true,
     };
 }
-
-// Wrapper de compatibilité : un plan A→B est un cas particulier de multi-leg.
 export async function computeMultiLegFromPair(fromIcao, toIcao, params) {
     return computeMultiLegFlightPlan([fromIcao, toIcao], params);
 }

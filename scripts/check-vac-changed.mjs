@@ -1,16 +1,4 @@
 #!/usr/bin/env node
-// ============================================================================
-// CHECK VAC CHANGED — détecte les cartes VAC modifiées depuis le calage
-//
-//   node scripts/check-vac-changed.mjs           (rapport seul)
-//   node scripts/check-vac-changed.mjs --update  (met à jour les hashes)
-//   node scripts/check-vac-changed.mjs --stale   (marque stale:true dans le dataset)
-//
-// Chaque calage pilote porte overlay.vacHash (SHA-256 tronqué du PDF au
-// moment du calage). À chaque AIRAC, fetch-vac-atlas.mjs remplace les
-// PDFs modifiés — ce script compare les hashs et signale les terrains
-// dont la carte a changé (le calage peut être décalé).
-// ============================================================================
 import { readFileSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { resolve, dirname } from 'node:path';
@@ -51,7 +39,7 @@ for (const [icao, ad] of calibre) {
         if (DO_STALE) ad.overlay.stale = true;
     } else {
         unchanged++;
-        if (DO_STALE) delete ad.overlay.stale;   // VAC revenue identique
+        if (DO_STALE) delete ad.overlay.stale;
     }
 }
 

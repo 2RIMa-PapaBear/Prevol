@@ -1,14 +1,6 @@
-// Tests du module CARTES DES FRONTS (worker parseFrontsLayers) — capture
-// RÉELLE du 17/09 : la page anim_carte_front.php liste chaque échéance deux
-// fois (mode=pdf dans les cellules, mode=img dans le tableau d'animation,
-// puis le sens retour). Le parseur doit dédoublonner et trier. Tourne via
-// `npm test`.
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { parseFrontsLayers } from '../worker/index.js';
-
-// Capture réelle (recon 17/09, session AEROWEB du pilote) — extrait
-// représentatif : 8 échéances x 6 h, allers pdf+img puis retours img.
 const CAPTURE = `
 <td onclick='stop_anim_demande=true;vu_image_anim(0);'>jeu. 17<br>sept. 06:00<img onclick="return newwindow('affiche_image.php?type=front/europeouest&date=20260917060000&mode=pdf&comment=');" ></td>
 <td onclick='vu_image_anim(1);'>12:00<img onclick="return newwindow('affiche_image.php?type=front/europeouest&date=20260917120000&mode=pdf&comment=');" ></td>

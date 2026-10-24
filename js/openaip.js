@@ -59,14 +59,6 @@ function _mapSurface(mainComposite) {
 }
 
 function _mToFt(m) { return Math.round(m * FT_PER_M); }
-
-// openAIP tape « UNK » (type 16) sur beaucoup de fréquences des petits
-// terrains. Le NOM désigne parfois le vrai rôle (« A/A », « AIR-AIR »,
-// « TWR »…) → vraie étiquette ; sinon PAS D'ÉTIQUETTE (jamais « UNK » à
-// l'affichage — le détail des waypoints montre la fréquence seule : la
-// valeur est fiable, le rôle community ne l'est pas).
-// Sert AUSSI à assainir les entrées du cache IndexedDB écrites avant cette
-// règle (elles portent des « UNK » persistés).
 export function _relabelUnk(name) {
     const n = String(name || '');
     if (/\bA\s*\/\s*A\b|AIR[\s\/-]?AIR/i.test(n)) return 'A/A';
@@ -78,22 +70,16 @@ export function _relabelUnk(name) {
     if (/\bDEL\b/i.test(n)) return 'DEL';
     return '';
 }
-
-/** Assainit un aéroport issu du cache IDB : requalifie ses fréquences
- *  « UNK » (entrées écrites avant la règle _relabelUnk) et les rôles
- *  communautaires douteux contredits par un nom explicite, puis repersiste. */
 function _sanitizeCachedAirport(key, data) {
     if (Array.isArray(data?.frequencies) && data.frequencies.some(f => f && _relabelUnk(f?.name) && ['UNK', 'COM', 'VOLMET'].includes(f.type))) {
         for (const f of data.frequencies) {
             const byName = f && _relabelUnk(f.name);
             if (f && byName && ['UNK', 'COM', 'VOLMET'].includes(f.type)) f.type = byName;
         }
-        _idbPut(key, data);   // repersiste propre (fire-and-forget)
+        _idbPut(key, data);
     }
     return data;
 }
-
-/** Mapping d'un item openAIP brut → forme interne. Exporté pour les tests. */
 export function _mapAirport(aip) {
     const [lon, lat] = aip.geometry?.coordinates || [null, null];
     const elevM = aip.elevation?.value;
@@ -154,10 +140,6 @@ export function _mapAirport(aip) {
         .map(f => {
             let label = FREQ_TYPE_LABELS[f.type] ?? 'COM';
             if (label === 'UNK') label = _relabelUnk(f.name);
-            // Le NOM désigne parfois le vrai rôle alors que le code numérique
-            // dit « VOLMET » (LFTA : 123.500 nommée « A/A » mais codée 12) :
-            // un nom explicite prime sur les types communautaires douteux —
-            // une diffusion météo ne doit jamais devenir la fréquence d'étape.
             const byName = _relabelUnk(f.name);
             if (byName && ['UNK', 'COM', 'VOLMET'].includes(label)) label = byName;
             return {
@@ -184,7 +166,7 @@ export function _mapAirport(aip) {
         runwaySurfaces,
         longestRunway: longestRunway || null,
         surface: dominantSurface,
-        military: !!aip.military,   // type d'aérodrome hors France (pilote 27/09)
+        military: !!aip.military,
         frequencies,
         type: aip.type,
         source: 'openaip',
@@ -224,7 +206,7 @@ const _memCache = new Map();
 
 export async function fetchAirportByIcao(icao, opts = {}) {
     if (!icao) return null;
-    if (!config.OPENAIP_API_KEY) return null; // miroir public : pas d'appel API
+    if (!config.OPENAIP_API_KEY) return null;
     const key = icao.toUpperCase();
 
     if (!opts.forceRefresh && _memCache.has(key)) return _memCache.get(key);
@@ -232,10 +214,6 @@ export async function fetchAirportByIcao(icao, opts = {}) {
     if (!opts.forceRefresh) {
         const cached = await _idbGet(key);
         if (cached?.data) {
-            // Entrées écrites AVANT la règle « jamais UNK » : leurs
-            // fréquences « UNK » sont requalifiées (puis repersistées) —
-            // sinon le cache IndexedDB (sans TTL) resservait le vieux
-            // libellé indéfiniment.
             const data = _sanitizeCachedAirport(key, cached.data);
             _memCache.set(key, data);
             return data;
@@ -259,9 +237,6 @@ export async function fetchAirportByIcao(icao, opts = {}) {
         const mapped = _mapAirport(item);
 
         mapped.icao = key;
-
-        // Réinjecte la déclinaison magnétique d'OpenAIP dans le cache magvar,
-        // pour que getDeclinationForIcao() renvoie une valeur réelle au lieu de 0.
         if (typeof mapped.magneticDeclination === 'number') {
             injectMagvar(key, mapped.magneticDeclination);
         }
@@ -277,7 +252,7 @@ export async function fetchAirportByIcao(icao, opts = {}) {
 
 export async function searchAirports(query, limit = 8) {
     if (!query || query.trim().length < 2) return [];
-    if (!config.OPENAIP_API_KEY) return [];   // miroir public : pas d'appel API
+    if (!config.OPENAIP_API_KEY) return [];
     try {
         const url = `${BASE_URL}?search=${encodeURIComponent(query.trim())}&limit=${limit}`;
         const res = await fetch(url, {

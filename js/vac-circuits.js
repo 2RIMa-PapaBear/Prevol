@@ -1,54 +1,13 @@
-/* ================================================================
- * VAC CIRCUITS — circuits de piste des cartes VAC sur la carte régionale
- * ================================================================
- *
- * FONCTIONNALITÉ (retour pilote 10/10)
- * ---------------
- * Bouton « Circuit VAC » (rangée 1, juste après « Terrain ») : zoome au
- * niveau 11 sur le terrain courant et dessine son(ses) circuit(s) de
- * piste tel(s) que publié(s) sur la carte VAC du SIA — sens (main
- * gauche/droite par QFU), altitude (AMSL + hauteur AAL) et dimensions
- * des jambes relevés sur la carte. La couche apparaît dès le zoom ≥ 11
- * (elle disparaît en dessous — retour pilote 10/10, initialement 14).
- *
- * SOURCE
- * ------
- * data/vac-circuits.json — extrait de l'Atlas-VAC SIA (data/vac-sia/)
- * par scripts/fetch-vac-circuits.py : altitude = cote TEXTUELLE de la
- * carte (« 1400 (1000) »), sens = flèches du circuit, dimensions =
- * longueur des jambes en multiples de la longueur de piste. L'extraction
- * est AUTOMATIQUE : chaque circuit non confirmé porte verified=false et
- * s'affiche avec le badge « à vérifier » — le pilote valide terrain par
- * terrain (la correction fige verified=true dans le JSON).
- *
- * GÉOMÉTRIE (pure et testée — buildPatternPoints)
- * ---------
- * Rectangle de circuit reconstruit depuis les seuils OFFICIELS SIA
- * (js/sia-data.js) : le circuit part du seuil servi (départ vent
- * debout), dépasse le seuil opposé de beyond×L, s'écarte latéralement
- * de offset×L du côté dicté par le sens (gauche du QFU = main gauche),
- * revient en vent arrière puis étape de base et finale. Les multiples
- * beyond/offset viennent de la VAC quand ils ont pu être mesurés.
- * ================================================================ */
-
 import { state, escapeHtml } from './core.js';
 import { bigDataUrl } from './data-base.js';
 import { getSiaRunways } from './sia-data.js';
 import { fetchVac } from './vac-viewer.js';
 
-// ---- Données ------------------------------------------------------
-
 let _dataPromise = null;
-let _dataset = null;   // dernier jeu chargé (couleurs globales…)
-
-/** Couleurs d'aplats supprimées sur TOUS les terrains (sélection pilote,
- *  racine « removeColors » du dataset). */
+let _dataset = null;
 export function getRemoveColors() {
     return Array.isArray(_dataset?.removeColors) ? _dataset.removeColors : [];
 }
-
-/** OACI des terrains dont le calage circuit VAC a été VALIDÉ par le pilote
- *  (anchor « calage-pilote ») — coche ✓ debug sur la carte. */
 export async function getPilotCalibratedList() {
     await loadCircuits();
     const out = [];
@@ -59,18 +18,9 @@ export async function getPilotCalibratedList() {
 }
 
 function loadCircuits() {
-    // Échec/timeout JAMAIS mis en cache : un fetch coincé (p. ex. service
-    // worker en cours d'activation) ne doit pas geler la couche pour la
-    // session — le prochain clic relance le chargement.
     if (!_dataPromise) {
         _dataPromise = (async () => {
             try {
-                // CHEMIN RELATIF, PAS bigDataUrl : le dataset est publié DANS
-                // /test/ par deploy:test — via bigDataUrl il serait lu à la
-                // RACINE (prod = vieux dataset pré-campagne, retour pilote
-                // 22/10 « la carte LFRD n'apparaît pas sur test »). Seuls les
-                // GROS dossiers (vac-sia, airspaces/cells) passent par la
-                // racine, via leurs appels dédiés dans vac-viewer/airspaces.
                 const r = await fetch('data/vac-circuits.json',
                     { cache: 'no-store', signal: AbortSignal.timeout(8000) });
                 if (!r.ok) return null;
@@ -83,43 +33,25 @@ function loadCircuits() {
     }
     return _dataPromise;
 }
-
-/** Circuits d'un terrain : { name, patterns:[…] } ou null. */
 export async function getCircuitsFor(icao) {
     const d = await loadCircuits();
     return d?.items?.[String(icao || '').toUpperCase()] || null;
 }
-
-/** Cycle AIRAC du jeu de circuits (ex. « 2026-10-01 ») ou ''. */
 export async function getCircuitsAirac() {
     const d = await loadCircuits();
     return d?.airac || '';
 }
 
-// ---- Géométrie pure (testable Node, sans Leaflet) -----------------
-
 const NM_PER_DEG_LAT = 60;
 const _rad = d => d * Math.PI / 180;
-
-/**
- * Points du circuit d'un QFU, dans l'ORDRE DE VOL.
- * @param {object} pattern {qfu, sens:'G'|'D'|null, geo:{beyond,offset}}
- * @param {object} runway  Piste SIA {t1:{id,lat,lon}, t2:{id,lat,lon}, len}
- *                         (t1/t2 dans n'importe quel ordre).
- * @returns {{pts:Array<[lat,lon]>, headingDeg:number, sens:string,
- *            servedId:string, lenNm:number}|null}
- */
 export function buildPatternPoints(pattern, runway) {
     if (!pattern || !runway || !runway.t1 || !runway.t2) return null;
     const qfu = String(pattern.qfu || '').toUpperCase();
     const t1 = runway.t1, t2 = runway.t2;
-    // Seuil servi = celui dont le désignateur correspond au QFU.
     const served = String(t1.id).toUpperCase() === qfu ? t1
         : String(t2.id).toUpperCase() === qfu ? t2 : null;
     const far = served === t1 ? t2 : served === t2 ? t1 : null;
     if (!served || !far) return null;
-
-    // Repère local Est/Nord en NM autour du seuil servi.
     const coslat = Math.cos(_rad(served.lat));
     const toEn = (lat, lon) => ({
         E: (lon - served.lon) * coslat * NM_PER_DEG_LAT,
@@ -133,24 +65,21 @@ export function buildPatternPoints(pattern, runway) {
     const f = toEn(far.lat, far.lon);
     const lenNm = Math.hypot(f.E, f.N) || (runway.len ? runway.len / 1852 : 0.8);
     if (!lenNm) return null;
-    const along = { E: f.E / lenNm, N: f.N / lenNm };       // cap de décollage/atterrissage
-    // Gauche du cap (sens trigonométrique, Nord vers le haut).
+    const along = { E: f.E / lenNm, N: f.N / lenNm };
     const left = { E: -along.N, N: along.E };
     const sens = pattern.sens === 'D' ? 'D' : pattern.sens === 'G' ? 'G' : (pattern.sens ?? null);
-    // Main gauche = jambes à GAUCHE du cap QFU ; sens inconnu → tracé à
-    // gauche MAIS sans chevrons (le pilote valide).
     const side = sens === 'D' ? { E: -left.E, N: -left.N } : left;
 
     const beyond = Math.max(0.05, Number(pattern.geo?.beyond) || 0.4);
     const offset = Math.max(0.15, Number(pattern.geo?.offset) || 1.0);
     const move = (p, dir, dist) => ({ E: p.E + dir.E * dist, N: p.N + dir.N * dist });
 
-    const P0 = { E: 0, N: 0 };                                        // seuil servi (vent debout)
-    const P1 = move(move(P0, along, lenNm), along, beyond * lenNm);   // fin vent debout
-    const P2 = move(P1, side, offset * lenNm);                        // fin travers
-    const P3 = move(move(P0, along, -beyond * lenNm), side, offset * lenNm);  // fin vent arrière
-    const P4 = move(move(P0, along, -0.18 * lenNm), side, 0.55 * offset * lenNm);  // étape de base
-    const P5 = move(P0, along, -0.10 * lenNm);                        // finale (dans l'axe)
+    const P0 = { E: 0, N: 0 };
+    const P1 = move(move(P0, along, lenNm), along, beyond * lenNm);
+    const P2 = move(P1, side, offset * lenNm);
+    const P3 = move(move(P0, along, -beyond * lenNm), side, offset * lenNm);
+    const P4 = move(move(P0, along, -0.18 * lenNm), side, 0.55 * offset * lenNm);
+    const P5 = move(P0, along, -0.10 * lenNm);
 
     let headingDeg = (Math.atan2(along.E, along.N) * 180 / Math.PI + 360) % 360;
     return {
@@ -162,34 +91,12 @@ export function buildPatternPoints(pattern, runway) {
     };
 }
 
-// ---- Couche Leaflet + bouton -------------------------------------
-
-const MIN_ZOOM = 11;   // réglages DÉFAUT pilote 10/10 : visible z≥11, opacité 100 %
-
-// RÈGLE PILOTE 11/10 : le PANNEAU de réglage (opacité, cadre, rotation,
-// pipette, gomme, export/import) est un OUTIL DE DEBUG — présent à l'écran
-// UNIQUEMENT en local (localhost/127.0.0.1), JAMAIS en production NI sur le
-// canal /test/ (règle pilote 22/10 : le debug se fait uniquement en local).
+const MIN_ZOOM = 11;
 const DEBUG_TOOLS = typeof location !== 'undefined'
     && (/^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/.test(location.hostname));
-// Règle pilote 22/10 (revue) : le BOUTON « Circuit VAC » et la carte VAC du
-// terrain sélectionné existent AUSSI sur le canal /test/ (préversion à
-// valider) — mais SANS les instruments de debug (panneau de réglage, badges,
-// pastilles, mode « toutes les cartes » : localhost uniquement). La prod
-// n'a ni le bouton ni le calque (règle 18/10).
 const VAC_ON_TEST = typeof location !== 'undefined'
     && location.pathname.startsWith('/test/');
-
-/**
- * Monte le bouton « Circuit VAC » (appelé par regional-map juste après
- * le bouton « Terrain »).
- * @param {HTMLElement} row Rangée 1 de la barre de contrôles.
- * @param {object} ctx { getMap(), getIcao(), getAirportLatLon() }
- * @returns {{refresh:function}} refresh(icao) — nouveau terrain courant.
- */
 export function mountCircuitVacButton(row, ctx) {
-    // PROD : PAS de bouton « Circuit VAC » (règle pilote 18/10). localhost :
-    // tout. /test/ : bouton + carte du terrain courant SEUL (règle 22/10).
     if (!DEBUG_TOOLS && !VAC_ON_TEST) return { refresh() { } };
     const isFr = () => state.lang === 'fr';
     const group = document.createElement('div');
@@ -206,26 +113,26 @@ export function mountCircuitVacButton(row, ctx) {
 
     const st = {
         active: false,
-        layer: null,          // L.layerGroup
-        img: null,            // L.imageOverlay du calque VAC (si mode image)
-        panel: null,          // panneau de réglage (opacité/déplacer/échelle)
-        moving: false,        // mode déplacement manuel du raster
-        rotation: 0,          // rotation fine du raster (°, pivot = centre)
-        _zoomPct: 100,        // zoom du curseur (%, mémorisé adj.zoomPct)
-        pipette: false,       // mode pipette (couleur à supprimer)
-        eraser: false,        // mode gomme (effacer des pixels)
-        eraserR: 12,          // rayon du pinceau en pt page
-        handles: [],          // poignées des 4 bords du cadre
-        cropCanvas: null,     // canevas de travail PLEIN (rendu + traitements)
-        expanding: false,      // élargissement du cadre en cours
-        ovPage: 1,             // page VAC rendue
-        ovEraser: [],          // gommages gravés au dataset (segments)
-        PR: null,              // dimensions page pt [0,0,L,H]
-        cropSrc: null,        // canevas PRISTIN (prélèvement pipette)
+        layer: null,
+        img: null,
+        panel: null,
+        moving: false,
+        rotation: 0,
+        _zoomPct: 100,
+        pipette: false,
+        eraser: false,
+        eraserR: 12,
+        handles: [],
+        cropCanvas: null,
+        expanding: false,
+        ovPage: 1,
+        ovEraser: [],
+        PR: null,
+        cropSrc: null,
         cropCtx: null, cropW: 0, cropH: 0,
-        R: null,              // recadrage complet [x0,y0,x1,y1] pt page
-        scale: 1,             // px par pt du rendu
-        dispRect: null,       // fenêtre VISIBLE (rogne sans étirer)
+        R: null,
+        scale: 1,
+        dispRect: null,
         icao: null,
         drawing: false,
     };
@@ -260,14 +167,8 @@ export function mountCircuitVacButton(row, ctx) {
         .vac-circuit-adj .vadj-chip { display:inline-block;width:16px;height:16px;border-radius:4px;
             border:1px solid rgba(255,255,255,.5);margin-left:4px;cursor:pointer;vertical-align:middle; }`;
     document.head.appendChild(_style);
-
-    // REPÈRES PETIT ZOOM (retour pilote 18/10 nuit) : sous le zoom 11 le calque
-    // VAC ne s'affiche pas — des pastilles bleues balisent alors les terrains
-    // « calage à vérifier » (anchor recette-att), pour les repérer en survolant
-    // la France. Disparaissent dès que le vrai calque devient visible.
-    // Même porte DEBUG_TOOLS que les autres badges de recalage (jamais prod).
     let recetteLayer = null;
-    const recettePins = new Map();   // icao -> pastille (retrait immediat a la validation)
+    const recettePins = new Map();
     const _syncRecetteLayer = () => {
         const map = ctx.getMap?.();
         if (!map || !recetteLayer) return;
@@ -303,14 +204,6 @@ export function mountCircuitVacButton(row, ctx) {
             _syncRecetteLayer();
         }).catch(() => { });
     }
-
-    // MODE « TOUTES LES CARTES » (retour pilote 18/10 nuit) : bouton Circuit
-    // VAC actif → dès le zoom 11, les calques VAC des terrains VOISINS
-    // s'affichent aussi — chargés paresseusement (vue + marge uniquement),
-    // rendu léger (rect du dataset, blanc→transparent, couleurs globales du
-    // dataset), sans panneau d'édition. Le terrain courant garde SON rendu
-    // complet (réglages, pipette, gomme). « Masquer calés » masque aussi les
-    // voisins calés ; les voisins en recette portent le badge bleu.
     const allSt = { layer: null, imgs: new Map(), pending: new Set(), cache: new Map() };
 
     async function _allThumbUrl(icao, ov) {
@@ -371,7 +264,7 @@ export function mountCircuitVacButton(row, ctx) {
             if (E < vb.getWest() || W > vb.getEast() || S > vb.getNorth() || N < vb.getSouth()) continue;
             wanted.add(icao);
             if (allSt.imgs.has(icao) || allSt.pending.has(icao)) continue;
-            if (allSt.pending.size >= 2) continue;   // rendus séquentiels (pdf.js)
+            if (allSt.pending.size >= 2) continue;
             allSt.pending.add(icao);
             _allThumbUrl(icao, ov).then(url => {
                 allSt.pending.delete(icao);
@@ -391,7 +284,7 @@ export function mountCircuitVacButton(row, ctx) {
                 allSt.layer.addLayer(img);
                 allSt.layer.addLayer(lbl);
                 allSt.imgs.set(icao, { img, lbl });
-                _syncAllOverlays();   // enchaîner la file + élaguer les lointains
+                _syncAllOverlays();
             }).catch(() => { allSt.pending.delete(icao); });
         }
         for (const [icao, e] of [...allSt.imgs]) {
@@ -412,7 +305,6 @@ export function mountCircuitVacButton(row, ctx) {
     }
 
     function _chevron(a, b, map) {
-        // Angle ÉCRAN du tronçon (Web Mercator conforme — stable au zoom).
         const pa = map.latLngToLayerPoint(a), pb = map.latLngToLayerPoint(b);
         const deg = Math.atan2(pb.y - pa.y, pb.x - pa.x) * 180 / Math.PI;
         const clat = (a[0] + b[0]) / 2, clon = (a[1] + b[1]) / 2;
@@ -434,7 +326,6 @@ export function mountCircuitVacButton(row, ctx) {
         const alt = pattern.altFt != null
             ? (pattern.aalFt != null ? `${pattern.altFt} ft (${pattern.aalFt} AAL)` : `${pattern.altFt} ft`)
             : (isFrL ? 'altitude à vérifier' : 'altitude to verify');
-        // Thème sombre par défaut ; pastille claire si thème clair actif.
         const dark = !document.documentElement?.classList?.contains('theme-light');
         return L.marker(mid, {
             icon: L.divIcon({
@@ -447,17 +338,12 @@ export function mountCircuitVacButton(row, ctx) {
             interactive: true, keyboard: false, zIndexOffset: 500,
         });
     }
-
-    // m17 (audit 23/10) : plus de copie locale — délègue à core.escapeHtml
-    // (principe m3 : un seul échappement, pas de divergence future).
     function escapeHtmlS(s) { return escapeHtml(s); }
 
     async function _draw(icao) {
         const map = ctx.getMap?.();
         if (!map || !icao || st.drawing) return;
         st.drawing = true;
-        // Ceinture de sécurité : un rendu qui ne répond plus (pdfjs bloqué,
-        // fetch muet) ne doit pas verrouiller la couche pour la session.
         const watchdog = setTimeout(() => { st.drawing = false; }, 15000);
         try {
             if (st.layer) { map.removeLayer(st.layer); st.layer = null; }
@@ -466,25 +352,12 @@ export function mountCircuitVacButton(row, ctx) {
             if (!ad) return;
             const lg = L.layerGroup();
             let any = false;
-
-            // MODE CALQUE IMAGE (piste du pilote 10/10) : le diagramme VAC
-            // recadré et géoréférencé par le barreau de piste — le tracé du
-            // circuit apparaît TEL QUEL (flèches, cotations, formes propres
-            // au terrain). Rendu dans le navigateur depuis le PDF VAC déjà
-            // hébergé/caché — rien à déployer en plus. Réglages du pilote
-            // (glisser/échelle/opacité) mémorisés par terrain.
             if (ad.overlay) {
                 const adj = _loadAdj(icao);
                 const bounds = adj?.bounds || ad.overlay.bounds;
                 if (await _addOverlay(map, lg, icao, ad.overlay, bounds, adj?.opacity ?? 1)) {
                     any = true;
                     _syncPanel(true, icao, !!adj?.bounds || ad.overlay.auto !== false);
-                    // Une pastille discrète au nord : source + badge.
-                    // RÈGLE PILOTE 17/10 : les badges de RECALAGE (⚠ VAC
-                    // modifiée — détection AIRAC, « à positionner », « à
-                    // vérifier ») sont des infos de travail pilote — canal
-                    // test/local UNIQUEMENT, JAMAIS en prod (le calque et
-                    // l'étiquette source restent visibles partout).
                     const badges = DEBUG_TOOLS
                         ? `${ad.overlay.stale ? `<span class="vac-badge" style="background:#EF4444;color:#FFF;">${isFr() ? '⚠ VAC modifiée — recalier' : '⚠ VAC changed'}</span>` : ''}` +
                           `${(ad.overlay.anchor === 'recette-att' && !_loadAdj(icao)?.validated) ? `<span class="vac-badge" style="background:#0284C7;color:#FFF;">${isFr() ? 'calage à vérifier' : 'check fit'}</span>` : ''}` +
@@ -505,27 +378,20 @@ export function mountCircuitVacButton(row, ctx) {
                 }).addTo(lg);
                 }
             } else {
-                // MODE VECTORIEL (repli — terrain sans géoréférencement ou
-                // rendu PDF impossible) : rectangle reconstruit. Pas de
-                // panneau de réglage (rien à déplacer).
                 _syncPanel(false);
                 const runways = getSiaRunways(icao) || [];
                 for (const pattern of (ad.patterns || [])) {
-                    // Piste SIA contenant ce QFU (désignateur seul ou paire).
                     const rw = runways.find(r => String(r.d).split('/').some(x => x.trim() === String(pattern.qfu).toUpperCase())
                         || [r.t1?.id, r.t2?.id].some(x => String(x || '').toUpperCase() === String(pattern.qfu).toUpperCase()));
                     if (!rw) continue;
                     const geo = buildPatternPoints(pattern, rw);
                     if (!geo) continue;
                     any = true;
-                    // Halo clair SOUS le trait noir : lisible sur les 5 fonds
-                    // (satellite/ortho clairs comme fond sombre OSM).
                     L.polyline(geo.pts, { color: '#FFFFFF', weight: 4, opacity: .85, lineCap: 'round', lineJoin: 'round' }).addTo(lg);
                     L.polyline(geo.pts, { color: '#0B1220', weight: 2, opacity: .95, lineCap: 'round', lineJoin: 'round' }).addTo(lg);
                     if (geo.sens === 'G' || geo.sens === 'D') {
                         for (let i = 0; i + 1 < geo.pts.length; i++) _chevron(geo.pts[i], geo.pts[i + 1], map).addTo(lg);
                     }
-                    // Étiquette au milieu du vent arrière (tronçon 2→3).
                     const mid = [(geo.pts[2][0] + geo.pts[3][0]) / 2, (geo.pts[2][1] + geo.pts[3][1]) / 2];
                     _label(pattern, geo, mid).addTo(lg);
                 }
@@ -535,9 +401,6 @@ export function mountCircuitVacButton(row, ctx) {
             _applyVisibility();
         } finally { clearTimeout(watchdog); st.drawing = false; }
     }
-
-    /** Applique la rotation mémorisée (st.rotation) : pivot = CENTRE du
-     *  cadre, transform-origin réaffirmé (Leaflet le déplace aux zooms). */
     function _applyRotation() {
         const el = st.img?.getElement?.();
         if (el) {
@@ -549,11 +412,6 @@ export function mountCircuitVacButton(row, ctx) {
         const rng = st.panel?.querySelector('.vadj-rot-range');
         if (rng) rng.value = st.rotation || 0;
     }
-
-    // ---- Réglages du calque image (pilote) : opacité, glisser, échelle --
-
-    /** Panneau UI au-DESSUS du raster (800) : contour, poignées et
-     *  étiquette restent visibles et préhensibles. */
     function _uiPane(map) {
         const P = 'vac-circuits-ui';
         if (!map.getPane(P)) {
@@ -565,14 +423,6 @@ export function mountCircuitVacButton(row, ctx) {
     }
 
     const LS_ADJ = 'vac-circuit-ovl';
-    // Version du SCHÉMA des réglages locaux. Les calages gravés dans le
-    // dataset (data/vac-circuits.json, 420/420 validés) font FOI : un
-    // localStorage posé par une version antérieure du code (conventions de
-    // bornes/cadrage/zoom ayant évolué au fil des sessions de calage)
-    // écrasait le calage gravé et décalait le calque — retour pilote 18/10 :
-    // « la mise en place n'est pas correcte / les dernières sessions ne sont
-    // pas prises en compte ». Tout réglage local sans CETTE version est
-    // ignoré puis purgé : le dataset reprend la main.
     const ADJ_SCHEMA = 2;
 
     function _loadAdj(icao) {
@@ -581,17 +431,16 @@ export function mountCircuitVacButton(row, ctx) {
             const k = String(icao).toUpperCase();
             const a = m[k] || null;
             if (!a) return null;
-            if (a.schema !== ADJ_SCHEMA) {   // réglage périmé → ARCHIVÉ (récupérable pour un re-bake) puis ignoré
+            if (a.schema !== ADJ_SCHEMA) {
                 try {
                     const arch = JSON.parse(localStorage.getItem(LS_ADJ + '-archive-v1') || '{}');
                     arch[k] = a;
                     localStorage.setItem(LS_ADJ + '-archive-v1', JSON.stringify(arch));
-                } catch { /* archive impossible → simple oubli */ }
+                } catch {  }
                 delete m[k];
                 localStorage.setItem(LS_ADJ, JSON.stringify(m));
                 return null;
             }
-            // bornes sérialisées [[s,w],[n,e]] (jamais l'objet Leaflet brut)
             if (a.bounds && !(Array.isArray(a.bounds) && Array.isArray(a.bounds[0]))) a.bounds = null;
             return a;
         } catch { return null; }
@@ -606,7 +455,7 @@ export function mountCircuitVacButton(row, ctx) {
             const m = JSON.parse(localStorage.getItem(LS_ADJ) || '{}');
             m[String(icao).toUpperCase()] = Object.assign(_loadAdj(icao) || {}, patch, { schema: ADJ_SCHEMA });
             localStorage.setItem(LS_ADJ, JSON.stringify(m));
-        } catch { /* localStorage indisponible */ }
+        } catch {  }
     }
 
     function _clearAdj(icao) {
@@ -616,13 +465,9 @@ export function mountCircuitVacButton(row, ctx) {
             localStorage.setItem(LS_ADJ, JSON.stringify(m));
         } catch { }
     }
-
-    /** Panneau de réglage (créé une fois, flottant en bas à droite). */
     function _buildPanel(map) {
         const panel = document.createElement('div');
         panel.className = 'vac-circuit-adj';
-        // Isoler le panneau de la carte : aucun événement ne doit fuir vers
-        // Leaflet (pan, zoom, wheel — retour pilote 11/10).
         for (const ev of ['pointerdown', 'mousedown', 'touchstart', 'wheel', 'dblclick', 'contextmenu']) {
             panel.addEventListener(ev, e => e.stopPropagation(), { passive: ev === 'touchstart' || ev === 'wheel' });
         }
@@ -675,12 +520,9 @@ export function mountCircuitVacButton(row, ctx) {
         const btnExport = panel.querySelector('.vadj-export');
         const lblExport0 = btnExport.textContent;
         btnExport.addEventListener('click', async (e) => {
-            // e.currentTarget vaut null après un await : on capture AVANT.
             const b = e.currentTarget;
             const txt = localStorage.getItem(LS_ADJ) || '{}';
             let ok = false;
-            // certains webviews ne répondent JAMAIS (ni ok ni erreur) :
-            // attente bornée avant de basculer sur les replis.
             try {
                 ok = await Promise.race([
                     navigator.clipboard.writeText(txt).then(() => true).catch(() => false),
@@ -704,8 +546,6 @@ export function mountCircuitVacButton(row, ctx) {
                 setTimeout(() => { b.textContent = lblExport0; }, 1800);
                 return;
             }
-            // dernier recours (webview sans presse-papiers) : fenêtre de
-            // copie manuelle — zone de texte sélectionnable d'un clic.
             b.textContent = isFr() ? '⤓ voir fenêtre' : '⤓ see window';
             setTimeout(() => { b.textContent = lblExport0; }, 2400);
             const ov = document.createElement('div');
@@ -748,10 +588,6 @@ export function mountCircuitVacButton(row, ctx) {
                 if (st.icao) _draw(st.icao);
             } catch { alert(isFr() ? 'JSON invalide' : 'Invalid JSON'); }
         });
-
-        // ---- fabrique : slider ↔ input numérique bidirectionnel ---------
-        // Chaque ligne a <input type=range> + <input type=number> + bouton def.
-        // Le callback reçoit la valeur ; l'affichage est synchronisé.
         const wireSlider = (rowSel, numSel, onChange, fmt) => {
             const row = panel.querySelector(rowSel)?.closest('.vadj-row');
             if (!row) return;
@@ -774,14 +610,11 @@ export function mountCircuitVacButton(row, ctx) {
             });
             return { slider, num, def, sync };
         };
-
-        // OPACITÉ (ligne 1)
         const wOpacity = wireSlider('input[type=range]', '.vadj-num', (v) => {
             const o = Math.max(0.05, Math.min(1, v / 100));
             st.img?.setOpacity?.(o);
             if (st.icao) _saveAdj(st.icao, { opacity: o });
         }, v => v.toFixed(1));
-        // valeur par défaut au premier affichage
         st._wOpacity = wOpacity;
         panel.querySelector('.vadj-move').addEventListener('click', (e) => {
             const on = e.currentTarget.getAttribute('aria-pressed') !== 'true';
@@ -809,7 +642,6 @@ export function mountCircuitVacButton(row, ctx) {
             panel.querySelector('.vadj-eraser-size-row').style.display = on ? '' : 'none';
             _setEraser(on);
         });
-        // TAILLE GOMME (ligne conditionnelle)
         const wEsz = wireSlider('.vadj-eraser-size', '.vadj-eraser-num', (v) => {
             st.eraserR = v;
             try { localStorage.setItem('vac-eraser-r', String(v)); } catch { }
@@ -820,20 +652,11 @@ export function mountCircuitVacButton(row, ctx) {
             }
         }, v => v.toFixed(1));
         try { const r = Number(localStorage.getItem('vac-eraser-r')); if (r) { wEsz?.sync(r); st.eraserR = r; } } catch { }
-
-        // « ✓ Valider ce calage » (retour pilote 12/10 — valider sans
-        // modifier) : écrit l'overlay ACTUEL du dataset en localStorage
-        // comme si le pilote l'avait calé → le prochain « sauv » grave
-        // anchor=calage-pilote + hash + badge effacé.
         panel.querySelector('.vadj-validate')?.addEventListener('click', async (e) => {
             if (!st.icao) return;
             const b = e.currentTarget;
             b.disabled = true;
             try {
-                // Retour pilote 18/10 soir : le bouton staging (valeurs du
-                // dataset) ÉCRASAIT le calage manuel à l'écran (« rien ne se
-                // passe »). On valide désormais le calage ACTUELLEMENT AFFICHÉ
-                // (fenêtre + bornes + rotation/zoom courants).
                 const cur = st.dispRect || (st.R ? [...st.R] : null);
                 const gb = st.img?.getBounds?.();
                 if (!cur || !gb) { b.disabled = false; return; }
@@ -842,11 +665,9 @@ export function mountCircuitVacButton(row, ctx) {
                     crop: cur.map(v => Math.round(v * 10) / 10),
                     rotation: st.rotation ?? 0,
                     zoomPct: st._zoomPct ?? 100,
-                    validated: true,   // le badge/pastille s'efface AVANT le gravage dataset
+                    validated: true,
                 });
                 b.textContent = isFr() ? '✓ Calage enregistré' : '✓ Saved';
-                // pastille petit zoom : retrait IMMEDIAT (le calque n'est
-                // reconstruit qu'au chargement de la page)
                 const pin = recettePins.get(st.icao);
                 if (pin && recetteLayer) {
                     recetteLayer.removeLayer(pin);
@@ -860,14 +681,11 @@ export function mountCircuitVacButton(row, ctx) {
                 }, 2000);
             } catch { b.disabled = false; }
         });
-
-        // « Masquer terrains calés »
         const hideCal = panel.querySelector('.vadj-hide-cal');
         hideCal?.addEventListener('change', async () => {
             const list = hideCal.checked ? await getPilotCalibratedList() : [];
             document.dispatchEvent(new CustomEvent('vac-circuits-hide-calibrated', { detail: { icaos: list } }));
         });
-        // ZOOM (ligne 2) — facteur relatif au % mémorisé
         const wZoom = wireSlider('.vadj-zoom-range', '.vadj-zoom-num', (v) => {
             const f = v / Math.max(1, st._zoomPct);
             st._zoomPct = v;
@@ -875,8 +693,6 @@ export function mountCircuitVacButton(row, ctx) {
             if (st.icao) _saveAdj(st.icao, { zoomPct: v });
         }, v => v.toFixed(1));
         st._wZoom = wZoom;
-
-        // ROTATION (ligne 3)
         const wRot = wireSlider('.vadj-rot-range', '.vadj-rot-num', (v) => {
             st.rotation = v;
             _applyRotation();
@@ -887,8 +703,6 @@ export function mountCircuitVacButton(row, ctx) {
             if (st.icao) _clearAdj(st.icao);
             _setMoveMode(false);
             _draw(st.icao);
-            // Recentre aussi la vue sur le terrain (calque « perdu » en
-            // déplacement : un clic ↺ ramène tout au point de départ).
             const map = ctx.getMap?.();
             const ll = ctx.getAirportLatLon?.();
             if (map && ll) map.setView([ll.lat, ll.lon], Math.max(11, map.getZoom()), { animate: true });
@@ -899,13 +713,12 @@ export function mountCircuitVacButton(row, ctx) {
     function _syncPanel(show, icao, placed) {
         const map = ctx.getMap?.();
         if (!map) return;
-        if (!DEBUG_TOOLS) return;   // PROD : jamais de panneau (règle pilote 11/10)
+        if (!DEBUG_TOOLS) return;
         st.panel ??= _buildPanel(map);
         st.icao = icao ?? st.icao;
         st.panel.style.display = (show && st.active) ? '' : 'none';
         if (show) {
             const adj = icao ? _loadAdj(icao) : null;
-            // synchroniser slider+num de chaque ligne
             const o = (adj?.opacity ?? 1) * 100;
             st._wOpacity?.sync(Math.round(o * 10) / 10);
             const z = st._zoomPct || 100;
@@ -918,21 +731,11 @@ export function mountCircuitVacButton(row, ctx) {
             _setMoveMode(false);
         }
     }
-
-    /** Déplacement manuel : glisser le raster (pointeur), bornes mises à
-     *  jour en direct puis mémorisées. Le pan de la carte est suspendu le
-     *  temps du geste et un CONTOUR POINTILLÉ matérialise le calque (il
-     *  reste localisable même à faible opacité). */
     function _syncOutline(b = null) {
         const map = ctx.getMap?.();
         if (!map || !st.img || !st.outline) return;
         st.outline.setBounds(b || st.img.getBounds());
     }
-
-    // ---- Fenêtre d'affichage (rogner SANS changer l'échelle) ----------
-
-    /** Projette un sous-rectangle S du recadrage R sur les bornes géo de R
-     *  (mapping linéaire page → carte). */
     function _mapRectToBounds(R, S, bounds) {
         const [rx0, rx1, ry0, ry1] = [R[0], R[2], R[1], R[3]];
         const fx0 = (S[0] - rx0) / (rx1 - rx0), fx1 = (S[2] - rx0) / (rx1 - rx0);
@@ -941,8 +744,6 @@ export function mountCircuitVacButton(row, ctx) {
         return [[s0 + fy1 * (n0 - s0), w0 + fx0 * (e0 - w0)],
                 [s0 + fy0 * (n0 - s0), w0 + fx1 * (e0 - w0)]];
     }
-
-    /** Image affichée = fenêtre st.dispRect du canevas plein. */
     function _displayUrl() {
         const [rx0, ry0] = st.R;
         const [sx0, sy0, sx1, sy1] = st.dispRect;
@@ -955,8 +756,6 @@ export function mountCircuitVacButton(row, ctx) {
             0, 0, cv.width, cv.height);
         return cv.toDataURL('image/png');
     }
-
-    /** latlng → point page (via fenêtre courante ↔ bornes courantes). */
     function _latLngToPt(latlng) {
         const b = st.img.getBounds();
         const [sx0, sy0, sx1, sy1] = st.dispRect;
@@ -964,29 +763,13 @@ export function mountCircuitVacButton(row, ctx) {
         const fy = (b.getNorth() - latlng.lat) / (b.getNorth() - b.getSouth());
         return [sx0 + fx * (sx1 - sx0), sy0 + fy * (sy1 - sy0)];
     }
-
-    /** Déplace un bord de la FENÊTRE visible : rogne vers l'intérieur,
-     * ÉLARGIT vers l'extérieur (re-rendu PDF au relâchement) — sans jamais
-     * changer l'échelle ni la position du contenu. Mapping linéaire :
-     * lng(x) = W + (x−x0)/(x1−x0)·(E−W), lat(y) = S + (y1−y)/(y1−y0)·(N−S).
-     *
-     * PERF (retour pilote 17/10 « grosses lenteurs au placement ») : le
-     * calcul est ancré sur la fenêtre de DÉBUT de geste (st._dragBase, posé
-     * au pointerdown) et l'image n'est PLUS ré-encodée à chaque mouvement —
-     * le toDataURL du canevas multi-mégapixels coûtait des centaines de ms
-     * par mouvement (gel du drag sur téléphone). Pendant le geste : bornes
-     * de l'img inchangées + clip-path (GPU) qui cache la partie rognée,
-     * contour et poignées déplacés aux bornes VIVANTES. Le recadrage réel —
-     * UNIQUE encodage du geste — se fait au relâchement (_wireEdgeHandles).
-     * Une marge révélée vers l'EXTÉRIEUR de la fenêtre de départ apparaît
-     * au relâchement (elle vit dans le canevas plein, pas dans le clip). */
     function _dragEdgeTo(edge, latlng) {
         const base = st._dragBase || { rect: [...st.dispRect], bounds: st.img.getBounds() };
         const [ox0, oy0, ox1, oy1] = base.rect;
         const [px0, py0, px1, py1] = st.PR || [0, 0, 1000, 1400];
-        const MIN = 20;   // pt : taille minimale de la fenêtre
-        const DAMP = 0.3; // amortissement (retour pilote 12/10 : trop sensible)
-        const pt = _latLngToPt(latlng);   // bornes img = base pendant le geste
+        const MIN = 20;
+        const DAMP = 0.3;
+        const pt = _latLngToPt(latlng);
         const n0 = base.bounds.getNorth(), s0 = base.bounds.getSouth();
         const w0 = base.bounds.getWest(), e0 = base.bounds.getEast();
         const fx = (x) => (x - ox0) / (ox1 - ox0);
@@ -1006,7 +789,6 @@ export function mountCircuitVacButton(row, ctx) {
             nx1 = Math.min(px1, Math.max(ox0 + MIN, ox1 + (pt[0] - ox1) * DAMP));
             e = w0 + fx(nx1) * (e0 - w0);
         }
-        // garde : une valeur dégénérée ne doit JAMAIS détruire les bornes
         if (![n, s, w, e].every(Number.isFinite) || e - w < 1e-9 || n - s < 1e-9) return;
         st.dispRect = [nx0, ny0, nx1, ny1];
         st._dragLive = L.latLngBounds([s, w], [n, e]);
@@ -1017,9 +799,6 @@ export function mountCircuitVacButton(row, ctx) {
             el.style.clipPath = `inset(${pc((ny0 - oy0) / fh)}% ${pc((ox1 - nx1) / fw)}% ${pc((oy1 - ny1) / fh)}% ${pc((nx0 - ox0) / fw)}%)`;
         }
     }
-
-    /** Poignées des 4 côtés du cadre (retour pilote 10/10) : chaque bord
-     *  ROGNE la fenêtre visible — l'échelle du raster ne change jamais. */
     function _edgeHandles() {
         const map = ctx.getMap?.();
         if (!map || !st.img) return [];
@@ -1041,11 +820,6 @@ export function mountCircuitVacButton(row, ctx) {
             mk(h, b.getWest(), 'W'), mk(h, b.getEast(), 'E'),
         ];
     }
-
-    /** Repositionne UNE poignée au milieu de son bord — SANS reconstruire :
-     * reconstruire pendant un glisser détruit l'élément tiré (le drag meurt
-     * au premier mouvement — bug pilote 10/10). `b` : bornes VIVANTES du
-     * geste (l'img reste aux bornes de départ pendant un drag de bord). */
     function _placeEdgeHandle(h, b = null) {
         if (!st.img || !h?._edge) return;
         const bb = b || st.img.getBounds();
@@ -1071,21 +845,18 @@ export function mountCircuitVacButton(row, ctx) {
                 ev.preventDefault();
                 ev.stopPropagation();
                 const edge = el.dataset.edge;
-                try { el.setPointerCapture?.(ev.pointerId); } catch { /* pointeur synthétique */ }
-                // Fenêtre de référence du geste (cf. _dragEdgeTo — PERF 17/10).
+                try { el.setPointerCapture?.(ev.pointerId); } catch {  }
                 st._dragBase = { rect: [...st.dispRect], bounds: st.img.getBounds() };
                 st._dragLive = null;
                 const onMove = (e2) => {
                     _dragEdgeTo(edge, map.mouseEventToLatLng(e2));
-                    _placeEdgeHandle(h, st._dragLive);   // bornes vivantes, sans reconstruire
+                    _placeEdgeHandle(h, st._dragLive);
                     _syncOutline(st._dragLive);
                 };
                 const onUp = () => {
                     el.removeEventListener('pointermove', onMove);
                     el.removeEventListener('pointerup', onUp);
                     el.removeEventListener('pointercancel', onUp);
-                    // Recadrage réel : UNIQUE encodage du geste (pendant le
-                    // glisser, seul le clip-path masquait — cf. _dragEdgeTo).
                     const elImg = st.img.getElement?.();
                     if (elImg) elImg.style.clipPath = '';
                     if (st._dragLive) st.img.setBounds(st._dragLive);
@@ -1099,8 +870,6 @@ export function mountCircuitVacButton(row, ctx) {
                         bounds: _boundsArr(st.img.getBounds()),
                         crop: st.dispRect.map(v => Math.round(v * 10) / 10),
                     });
-                    // cadre ÉLARGI au-delà du rendu → re-rendu PDF de la
-                    // zone manquante (retour pilote 10/10 — ex. LFES).
                     if (_outsideR()) _expandR();
                 };
                 el.addEventListener('pointermove', onMove);
@@ -1121,8 +890,6 @@ export function mountCircuitVacButton(row, ctx) {
         }
     }
 
-    // ---- Pipette : couleurs du raster à supprimer (aplats) -------------
-
     function _setPipette(on) {
         st.pipette = on;
         const el = st.img?.getElement?.();
@@ -1131,10 +898,6 @@ export function mountCircuitVacButton(row, ctx) {
         if (st.panel && on) st.panel.querySelector('.vadj-hint').textContent =
             isFr() ? 'Cliquez une couleur du raster à supprimer' : 'Click a raster color to remove';
     }
-
-    // ---- Gomme : effacer des PIXELS du raster (retour pilote 10/10) -----
-
-    /** Efface un disque du canevas de travail (px canevas). */
     function _eraseDisc(cctx, x, y, r) {
         cctx.save();
         cctx.globalCompositeOperation = 'destination-out';
@@ -1143,10 +906,6 @@ export function mountCircuitVacButton(row, ctx) {
         cctx.fill();
         cctx.restore();
     }
-
-    /** Rejoue les coups de gomme : SEGMENTS [x1,y1,x2,y2,r] (compression
-     *  ~100× vs disques) ou disques legacy [x,y,r]. Sources : dataset
-     *  (st.ovEraser, gravé) + ajustements locaux du terrain. */
     function _replayEraser(cctx, R, scale, icao) {
         const coups = [...(st.ovEraser || []), ...(_loadAdj(icao)?.eraser || [])];
         if (!coups.length) return;
@@ -1155,13 +914,13 @@ export function mountCircuitVacButton(row, ctx) {
         cctx.lineCap = 'round';
         for (const c of coups) {
             if (!Array.isArray(c)) continue;
-            if (c.length >= 5) {          // segment
+            if (c.length >= 5) {
                 cctx.lineWidth = 2 * c[4] * scale;
                 cctx.beginPath();
                 cctx.moveTo((c[0] - R[0]) * scale, (c[1] - R[1]) * scale);
                 cctx.lineTo((c[2] - R[0]) * scale, (c[3] - R[1]) * scale);
                 cctx.stroke();
-            } else if (c.length >= 3) {   // disque (ancien format)
+            } else if (c.length >= 3) {
                 cctx.beginPath();
                 cctx.arc((c[0] - R[0]) * scale, (c[1] - R[1]) * scale, c[2] * scale, 0, Math.PI * 2);
                 cctx.fill();
@@ -1169,11 +928,6 @@ export function mountCircuitVacButton(row, ctx) {
         }
         cctx.restore();
     }
-
-    /** Compresse un trait (x,y,r à plat) en segments [x1,y1,x2,y2,r],
-     *  puis FUSIONNE les colinéaires (un trait droit = UN segment — sans
-     *  cela, un long gommage fin produirait des milliers de segments et
-     *  gèlerait la sauvegarde, retour plantage 10/10). */
     function _strokeToSegments(flat) {
         const pts = [];
         for (let i = 0; i + 2 < flat.length; i += 3) pts.push([flat[i], flat[i + 1], flat[i + 2]]);
@@ -1192,7 +946,6 @@ export function mountCircuitVacButton(row, ctx) {
             seg.push([last[0], last[1], fin[0], fin[1], fin[2]]);
         }
         if (!seg.length) return [[pts[0][0], pts[0][1], pts[0][0], pts[0][1], pts[0][2]]];
-        // fusion colinéaire (identique au script de gravage)
         let changed = true;
         let out = seg;
         while (changed) {
@@ -1220,9 +973,6 @@ export function mountCircuitVacButton(row, ctx) {
         }
         return out;
     }
-
-    /** Anneau de la gomme : BIEN VISIBLE (double contour + point central
-     *  pour la précision — retour pilote 10/10). */
     function _brushRing() {
         let ring = document.getElementById('vac-eraser-ring');
         if (!ring) {
@@ -1252,10 +1002,6 @@ export function mountCircuitVacButton(row, ctx) {
                 ? 'Glissez sur le raster pour gommer' : 'Drag on the raster to erase';
         }
         if (!map) return;
-
-        // SUIVI de l'anneau : sur le CONTENEUR CARTE en capture — marche
-        // quel que soit l'élément sous le pointeur (l'image est recréée à
-        // chaque tracé, ses écouteurs ne survivent pas ; lui, si).
         const cont = map.getContainer();
         if (!cont._vcRingWired) {
             cont._vcRingWired = true;
@@ -1264,7 +1010,6 @@ export function mountCircuitVacButton(row, ctx) {
                 if (!st.eraser) { ring2.style.display = 'none'; return; }
                 const el2 = st.img?.getElement?.();
                 const r = el2 ? el2.getBoundingClientRect() : null;
-                // sur le raster uniquement
                 if (!r || ev.clientX < r.left || ev.clientX > r.right || ev.clientY < r.top || ev.clientY > r.bottom) {
                     ring2.style.display = 'none';
                     return;
@@ -1281,11 +1026,6 @@ export function mountCircuitVacButton(row, ctx) {
         if (!on || !el) return;
         _wireEraserOnImg(el);
     }
-
-    /** Branche le trait de gomme sur l'image COURANTE (à rappeler après
-     *  chaque re-dessin si le mode est actif). PAS DE MOLETTE : elle
-     *  ferait double emploi avec le zoom de la carte — la taille se règle
-     *  au curseur du panneau (retour pilote 11/10). */
     function _wireEraserOnImg(el) {
         if (!el._vcErase) {
             el._vcErase = (ev) => {
@@ -1298,7 +1038,6 @@ export function mountCircuitVacButton(row, ctx) {
                 st._eraseStroke = [b0[0], b0[1], st.eraserR];
                 const onMove = (e2) => {
                     const p = _latLngToPt(map2.mouseEventToLatLng(e2));
-                    // interpoler pour un trait continu
                     const d = Math.hypot(p[0] - prev[0], p[1] - prev[1]);
                     const pas = Math.max(1, st.eraserR / 2);
                     for (let t = 0; t <= d; t += pas) {
@@ -1320,14 +1059,12 @@ export function mountCircuitVacButton(row, ctx) {
                     el.removeEventListener('pointerup', onUp);
                     el.removeEventListener('pointercancel', onUp);
                     el.src = _displayUrl();
-                    // mémoriser le trait (liste plate x,y,r — repliée par 3)
                     const trait = st._eraseStroke || [];
                     st._eraseStroke = null;
                     if (trait.length >= 3 && st.icao) {
                         const adj = _loadAdj(st.icao) || {};
-                        const coups = (adj.eraser || []).filter(c => c.length >= 5);   // segments uniquement
+                        const coups = (adj.eraser || []).filter(c => c.length >= 5);
                         coups.push(..._strokeToSegments(trait));
-                        // garde-fou volume (2048 segments ≈ traits très longs)
                         _saveAdj(st.icao, { eraser: coups.slice(-2048) });
                     }
                 };
@@ -1339,9 +1076,6 @@ export function mountCircuitVacButton(row, ctx) {
         }
     }
 
-
-    /** Supprime du canevas de travail toutes les teintes proches de hex
-     *  (tolérance en distance RGB). */
     function _removeColor(cctx, w, h, hex, tol = 42) {
         const m = /^#?([0-9a-f]{6})$/i.exec(String(hex));
         if (!m) return;
@@ -1377,13 +1111,9 @@ export function mountCircuitVacButton(row, ctx) {
             if (st.icao) _saveAdj(st.icao, { colors: cs });
             st.panel.querySelector('.vadj-pipette')?.setAttribute('aria-pressed', 'false');
             _setPipette(false);
-            _draw(st.icao);   // re-rendu propre depuis le PDF
+            _draw(st.icao);
         }));
     }
-
-    /** Clic pipette sur le raster : prélève la teinte sous le point (sur le
-     *  canevas PRISTIN plein, via la fenêtre courante) puis la supprime +
-     *  mémorise. */
     function _pickColorAt(latlng) {
         if (!st.cropSrc || !st.cropCtx || !st.img || !st.R) return;
         const [rx0, ry0] = st.R;
@@ -1427,7 +1157,7 @@ export function mountCircuitVacButton(row, ctx) {
                     const sx = ev.clientX, sy = ev.clientY;
                     const b0 = st.img.getBounds();
                     const p0 = map.mouseEventToLatLng(ev);
-                    try { el.setPointerCapture?.(ev.pointerId); } catch { /* pointeur synthétique */ }
+                    try { el.setPointerCapture?.(ev.pointerId); } catch {  }
                     const onMove = (e2) => {
                         const p1 = map.mouseEventToLatLng(e2);
                         st.img.setBounds(L.latLngBounds(
@@ -1474,8 +1204,6 @@ export function mountCircuitVacButton(row, ctx) {
         if (st.icao) _saveAdj(st.icao, { bounds: _boundsArr(st.img.getBounds()) });
     }
 
-    // ---- Calque image : recadrage du diagramme VAC géoréférencé --------
-
     let _pdfjsPromise = null;
     function _loadPdfjs() {
         _pdfjsPromise ??= new Promise((resolve, reject) => {
@@ -1493,22 +1221,11 @@ export function mountCircuitVacButton(row, ctx) {
         });
         return _pdfjsPromise;
     }
-
-    /** Ouvre le PDF et rend une page — avec délai, puis REPLAN SANS WORKER
-     *  (pdfjsWorker chargé en script global : rendu sur le fil principal).
-     *  Retourne [srcCanvas, scale] ou null. Le rendu pdfjs peut se figer
-     *  silencieusement selon l'état du worker — jamais sans issue. */
     async function _renderVacPage(icao, pageNo, scale) {
         const data = await fetchVac(icao);
         if (!data) return null;
         const bytes = new Uint8Array(await data.blob.arrayBuffer());
         const lib = await _loadPdfjs();
-
-        // getDocument DÉTACHE le buffer passé : une copie fraîche par essai.
-        // La promesse de render() peut ne JAMAIS se résoudre dans certains
-        // contextes (onglet en arrière-plan, rAF gelé) alors que le dessin
-        // est bien fait : on scrute le canevas au lieu d'attendre la
-        // promesse, avec délai de garde.
         const renderWith = async () => {
             const pdf = await lib.getDocument({ data: bytes.slice() }).promise;
             const page = await pdf.getPage(Math.min(pageNo, pdf.numPages));
@@ -1519,20 +1236,20 @@ export function mountCircuitVacButton(row, ctx) {
             const t = page.render({ canvasContext: c2, viewport: vp });
             for (let i = 0; i < 60; i++) {
                 const d = c2.getImageData(0, 0, 2, 2).data;
-                if (d[3] !== 0) break;   // des pixels sont posés : rendu en cours/fini
+                if (d[3] !== 0) break;
                 await new Promise(r => setTimeout(r, 100));
             }
             if (c2.getImageData(0, 0, 2, 2).data[3] === 0) {
                 t.cancel?.();
                 throw new Error('rendu muet');
             }
-            await new Promise(r => setTimeout(r, 300));   // laisser finir les derniers opérateurs
+            await new Promise(r => setTimeout(r, 300));
             return cv;
         };
 
         try {
             return [await renderWith(), scale];
-        } catch { /* worker : seconde chance sans worker */ }
+        } catch {  }
         try {
             if (!window.pdfjsWorker) {
                 await new Promise((res, rej) => {
@@ -1550,11 +1267,6 @@ export function mountCircuitVacButton(row, ctx) {
             return null;
         }
     }
-
-    /** Prépare le canevas PLEIN depuis un rendu de page : copie pristine
-     *  (pipette), fond blanc → transparent, couleurs d'aplats retirées
-     *  (globales du dataset + locales du terrain). */
-    /** px écran par pt page (taille apparente du pinceau). */
     st._pxPerPt = () => {
         const el = st.img?.getElement?.();
         if (!el || !st.dispRect) return 1;
@@ -1579,26 +1291,17 @@ export function mountCircuitVacButton(row, ctx) {
         st.cropH = cv.height;
         st.R = R;
         st.scale = scale;
-        // couleurs retirées : globales du dataset + PIPETTES GRAVÉES du
-        // terrain (st.ovColors — retour pilote 18/10 : retirer les gris des
-        // tableaux à la teinte près, aplats préservés) + locales du terrain.
         for (const chex of [...getRemoveColors(), ...(st.ovColors || []), ...(_loadAdj(icao)?.colors || [])]) {
             _removeColor(cctx, cv.width, cv.height, chex);
         }
         _replayEraser(cctx, R, scale, icao);
     }
-
-    /** La fenêtre visible déborde-t-elle du canevas rendu ? */
     function _outsideR() {
         if (!st.R || !st.dispRect) return false;
         const [rx0, ry0, rx1, ry1] = st.R;
         const [dx0, dy0, dx1, dy1] = st.dispRect;
         return dx0 < rx0 - 1 || dy0 < ry0 - 1 || dx1 > rx1 + 1 || dy1 > ry1 + 1;
     }
-
-    /** ÉLARGISSEMENT du cadre (retour pilote 10/10 — ex. LFES : infos
-     *  manquantes) : re-rend la page sur une zone plus grande, traitements
-     *  réappliqués, fenêtre/bornes inchangées — le contenu s'étend autour. */
     async function _expandR() {
         if (!st.R || st.expanding || !st.ovPage) return;
         st.expanding = true;
@@ -1627,14 +1330,6 @@ export function mountCircuitVacButton(row, ctx) {
             console.info('Circuit VAC : élargissement impossible —', e?.message || e);
         } finally { st.expanding = false; }
     }
-
-    /**
-     * Rend le rectangle du diagramme VAC (page + rect en points PDF) en
-     * calque image : fond blanc → transparent. Bornes/opacité effectives =
-     * réglages mémorisés du pilote sinon placement automatique. Le recadrage
-     * S'ÉTEND d'office pour couvrir une fenêtre mémorisée plus large.
-     * @returns {boolean} true si l'image a pu être posée.
-     */
     async function _addOverlay(map, lg, icao, ov, bounds, opacity = 1) {
         try {
             const [x0, y0, x1, y1] = ov.rect;
@@ -1643,18 +1338,14 @@ export function mountCircuitVacButton(row, ctx) {
             st.ovEraser = Array.isArray(ov.eraser) ? ov.eraser : [];
             st.ovColors = Array.isArray(ov.colors) ? ov.colors : [];
             const adj = _loadAdj(icao) || {};
-            // fenêtre mémorisée éventuelle — le rendu couvre SON UNION avec
-            // le recadrage du dataset (le cadre peut avoir été ÉLARGI).
             let R = [x0, y0, x1, y1];
             if (Array.isArray(adj.crop) && adj.crop.length === 4) {
                 R = [Math.min(R[0], adj.crop[0]), Math.min(R[1], adj.crop[1]),
                      Math.max(R[2], adj.crop[2]), Math.max(R[3], adj.crop[3])];
             }
-            // rendu haute définition (PDF vectoriel), plafonné mémoire.
             const scale = Math.min(12, Math.max(1.5, 2200 / Math.max(R[2] - R[0], R[3] - R[1])));
             const src = await _renderVacPage(icao, ov.page, scale);
             if (!src) return false;
-            // dimensions de la PAGE en pt (pour borner les extensions)
             st.PR = [0, 0, src[0].width / scale, src[0].height / scale];
             R = [Math.max(0, R[0]), Math.max(0, R[1]),
                  Math.min(st.PR[2], R[2]), Math.min(st.PR[3], R[3])];
@@ -1665,29 +1356,18 @@ export function mountCircuitVacButton(row, ctx) {
             crop.getContext('2d').drawImage(src[0], R[0] * scale, R[1] * scale,
                 (R[2] - R[0]) * scale, (R[3] - R[1]) * scale, 0, 0, crop.width, crop.height);
             _applyProcessing(crop, R, scale, icao);
-
-            // fenêtre visible : mémorisée (rogne/élargissement) sinon pleine.
             st.dispRect = (Array.isArray(adj.crop) && adj.crop.length === 4)
                 ? [...adj.crop]
                 : [...R];
-            // bornes de la fenêtre : mémorisées sinon projection du recadrage
-            // OFFICIEL (ov.rect ↔ bounds) sur la fenêtre.
             let dispBounds = bounds;
             if (!adj.bounds && (st.dispRect[0] !== x0 || st.dispRect[1] !== y0 ||
                                 st.dispRect[2] !== x1 || st.dispRect[3] !== y1)) {
                 dispBounds = _mapRectToBounds([x0, y0, x1, y1], st.dispRect, bounds);
             }
-
-            // Panneau DÉDIÉ au-dessus des tuiles. La carte utilise
-            // leaflet-rotate : les tuiles vivent dans rotate-pane (z 400) —
-            // un panneau à 350 passerait SOUS la carte entière (retour
-            // pilote 10/10). 800 = au-dessus de TOUTES les couches de la carte
-            // (tuiles, espaces, route, marqueurs — retour pilote). Le panneau laisse
-            // passer les pointeurs SAUF sur l'image (clic VAC, glisser).
             const PANE = 'vac-circuits-img';
             if (!map.getPane(PANE)) {
                 const pane = map.createPane(PANE);
-                pane.style.zIndex = 800;   // au-dessus de TOUTES les couches (retour pilote)
+                pane.style.zIndex = 800;
                 pane.style.pointerEvents = 'none';
             }
             const img = L.imageOverlay(_displayUrl(), dispBounds, {
@@ -1705,14 +1385,9 @@ export function mountCircuitVacButton(row, ctx) {
             }
             st.img = img;
             _renderColorChips();
-            if (st.eraser) _wireEraserOnImg(img.getElement?.());   // gomme active → rebrancher la nouvelle image
-            // rotation fine mémorisée — pivot centre réaffirmé
+            if (st.eraser) _wireEraserOnImg(img.getElement?.());
             st.rotation = Number(adj.rotation ?? ov.rotation) || 0;
             _applyRotation();
-            // zoom mémorisé (curseur) : synchroniser l'affichage SANS re-scaler.
-            // Retomber sur ov.zoomPct comme la rotation ci-dessus : un calage
-            // gravé zoomé (ex. 135 %) sinon amorcerait le curseur à 100 →
-            // premier geste du pilote sur-zoomé (f = v/100).
             st._zoomPct = Number(adj.zoomPct ?? ov.zoomPct) || 100;
             const zr = st.panel?.querySelector('.vadj-zoom-range');
             if (zr) zr.value = st._zoomPct;
@@ -1739,17 +1414,11 @@ export function mountCircuitVacButton(row, ctx) {
         if (!map || !icao) return;
         st.active = true;
         btn.setAttribute('aria-pressed', 'true');
-        // Masque VAC (retour pilote 11/10) : l'app efface ses doublons
-        // (axe + numéros de piste + icône terrain) tant que le calque est actif.
         document.dispatchEvent(new CustomEvent('vac-circuits-active', { detail: { active: true } }));
-        // Zoom 13 centré sur le terrain courant (retour pilote 11/10).
         const ll = ctx.getAirportLatLon?.();
         if (ll) map.setView([ll.lat, ll.lon], 13, { animate: true });
         map.on('zoomend', _applyVisibility);
-        map.on('zoomend', _applyRotation);   // pivot centre réaffirmé après zoom (Leaflet déplace transform-origin)
-        // « toutes les cartes » : les voisins visibles dès z≥11 — DEBUG
-        // (localhost uniquement ; sur /test/ SEULE la carte du terrain
-        // sélectionné s'affiche, règle pilote 22/10)
+        map.on('zoomend', _applyRotation);
         if (DEBUG_TOOLS) {
             if (!allSt.layer) allSt.layer = L.layerGroup();
             map.on('moveend', _syncAllOverlays);

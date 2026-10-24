@@ -1,21 +1,3 @@
-/* ================================================================
- * TESTS UNITAIRES — Fenêtre de vol jour = crépuscules civils (M6)
- * Exécution : node --test test/flight-window.test.mjs
- *
- * Avant le correctif : computeFlightWindow posait aeroStart/aeroEnd à
- * lever −30 min / coucher +30 min (« heures aéronautiques »), jamais
- * les crépuscules civils −6° de FCL.010 / SERA.2010 — écart jusqu'à
- * ~4 min aux équinoxes, dans les DEUX sens, dont des minutes de
- * « fenêtre ouverte » affichées alors que la nuit réglementaire avait
- * commencé (audit 27/09, M6 ; la matrice de conformité la croyait
- * conforme).
- *
- * SunCalc est STUBBÉ : dates fixes au solstice d'été, zéro dépendance
- * à la vraie astronomie ni au réseau. Les stubs document/window sont
- * posés AVANT l'import dynamique (motif du test de course fiche 19) :
- * la chaîne ui-module s'évalue mal sans navigateur.
- * ================================================================ */
-
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 
@@ -29,9 +11,6 @@ globalThis.localStorage = {
     setItem: (k, v) => _ls.set(k, String(v)),
     removeItem: (k) => _ls.delete(k),
 };
-
-// Absorption des timers pendant l'import dynamique (des modules de la
-// chaîne ui-module s'arment au niveau module dès que window existe).
 const _realSetTimeout = globalThis.setTimeout;
 const _realSetInterval = globalThis.setInterval;
 let computeFlightWindow;
@@ -43,9 +22,6 @@ try {
     globalThis.setTimeout = _realSetTimeout;
     globalThis.setInterval = _realSetInterval;
 }
-
-// Solstice d'été à 47°N : crépuscule civil ≈ 46 min — le cas où
-// l'ancien ±30 min se trompait le plus (il coupait la fin de journée).
 const T = (h, m) => new Date(Date.UTC(2026, 5, 21, h, m, 0));
 const TIMES = { dawn: T(3, 14), sunrise: T(4, 0), sunset: T(21, 30), dusk: T(22, 16) };
 globalThis.SunCalc = { getTimes: () => ({ ...TIMES }) };
@@ -56,7 +32,6 @@ describe('computeFlightWindow — crépuscules civils (M6, audit 27/09)', () => 
         assert.equal(w.aeroStart.getTime(), TIMES.dawn.getTime());
         assert.equal(w.aeroEnd.getTime(), TIMES.dusk.getTime());
         assert.equal(w.civil, true);
-        // L'ANCIEN code posait 03:30 / 22:00 — faux de ±16 min au solstice.
         assert.notEqual(w.aeroStart.getTime(), T(3, 30).getTime());
         assert.notEqual(w.aeroEnd.getTime(), T(22, 0).getTime());
     });

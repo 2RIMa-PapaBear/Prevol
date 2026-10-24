@@ -1,32 +1,7 @@
-/* ================================================================
- * TESTS UNITAIRES — Course d'initialisation a l'import (fiche 19)
- * Execution : node --test test/flight-plan-io-race.test.mjs
- *
- * Avant le correctif : importer un plan AVANT la premiere ouverture
- * du panneau carte mettait les reperes libres en file d'attente
- * (_pendingFreeWps de regional-map) - leurs codes n'etaient annonces
- * qu'a l'init de la carte, trop tard : buildSeq() + .filter(Boolean)
- * supprimaient les etapes sans prevenir (state.route reduit a
- * depart -> destination) et un GPX/KML a extremite libre voyait son
- * import echouer en silence (_resolveEndpoint -> null).
- *
- * Correctif : le repere est ENREGISTRE immediatement (registre
- * "terrains" + insertion au plan + annonce synchrone
- * 'free-waypoint-created'), seules les couches Leaflet attendent
- * l'init de la carte.
- *
- * Les stubs document/window sont poses AVANT les imports dynamiques :
- * les ecouteurs de niveau module (restore-free-waypoint cote
- * regional-map, free-waypoint-created cote flight-plan-io) ne
- * s'enregistrent que si document existe au chargement du module.
- * ================================================================ */
-
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
-
-// ---- Stubs navigateur : EventTarget natif = vraie distribution d'evenements
 const doc = new EventTarget();
-doc.getElementById = () => null;   // pas d'UI : _setDeparture/_setDestination no-op
+doc.getElementById = () => null;
 const win = new EventTarget();
 globalThis.document = doc;
 globalThis.window = win;
@@ -37,12 +12,6 @@ globalThis.localStorage = {
     setItem: (k, v) => _ls.set(k, String(v)),
     removeItem: (k) => _ls.delete(k),
 };
-
-// Absorption des timers, a la demande : restorePlan() planifie un poll
-// applySettings (1,5 s + 20 x 800 ms) et les IMPORTS ci-dessous declenchent
-// du code de niveau module qui s'arme des que window/document existent
-// (notam.js, via flight-planner-ui : sondage DOM 500 ms + garde 120 s —
-// sans cela le process de test resterait vivant 2 minutes pour rien).
 const _realSetTimeout = globalThis.setTimeout;
 const _realSetInterval = globalThis.setInterval;
 const _sansTimers = (fn) => {
@@ -53,14 +22,6 @@ const _sansTimers = (fn) => {
         globalThis.setInterval = _realSetInterval;
     }
 };
-
-// Ordre d'import = ordre navigateur (app.js atteint regional-map AVANT
-// flight-planner-ui) : le graphe est cyclique (flight-planner-ui ->
-// frequencies-ui -> flight-mode -> regional-map -> flight-planner-ui)
-// et partir de flight-plan-io evalue regional-map pendant la phase
-// d'imports de flight-planner-ui -> TDZ sur _resolveFreeWpToken.
-// NB : les imports dynamiques s'evaluent au 1er await interne — les
-// timers neutralises le restent jusque la, puis sont restaures.
 let restorePlan;
 globalThis.setTimeout = () => 0;
 globalThis.setInterval = () => 0;
@@ -73,12 +34,6 @@ try {
 }
 const { state } = await import('../js/core.js');
 const { getAirportByICAO } = await import('../js/ui-module.js');
-
-// Aucune carte n'existera dans ces tests : Leaflet n'est pas charge, la
-// variable _map de regional-map reste null TOUT le long - situation
-// EXACTE de l'import avant premiere ouverture du panneau carte. Si le
-// decouplage enregistrement/couches etait rompu, _createFreeWaypoint
-// appellerait L.circleMarker sur L indefini et ces tests planteraient.
 
 describe('Import de plan avant initialisation de la carte (fiche 19)', () => {
 

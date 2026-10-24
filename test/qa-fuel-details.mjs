@@ -1,10 +1,3 @@
-// QA DEVIS CARBURANT DÉTAILLÉ (17/09) : forfaits roulage+intégration au devis
-// écran (ligne dédiée, total = trajet + forfaits + réserve + dégagement),
-// réserve vol locale 10 min, plafond embarqué = capacité poste − INUTILISABLE,
-// devis local incluant l'inutilisable (19/09 : 30 min → 9 + 3 + 4,5 + 6 = 22,5 L).
-// PIÈGE harnais : flotte pré-chargée AVEC centrage (sinon widget masqué) et
-// dialogues dismissés — l alerte synchrone « CARBURANT INSUFFISANT » (0 L
-// embarqué au chargement) FIGE un navigateur headless.
 import puppeteer from 'puppeteer-core';
 import http from 'node:http';
 import fs from 'node:fs';
@@ -24,7 +17,7 @@ const browser = await puppeteer.launch({ executablePath: 'C:/Program Files/Brave
 const page = await browser.newPage();
 await page.setViewport({ width: 1280, height: 900 });
 const pageErrors = [];
-page.on('dialog', d => d.dismiss());   // alerte « carburant insuffisant » au chargement (0 L embarqué)
+page.on('dialog', d => d.dismiss());
 page.on('pageerror', e => pageErrors.push(String(e).slice(0, 160)));
 await page.setRequestInterception(true);
 page.on('request', req => {
@@ -37,9 +30,6 @@ let failures = 0;
 const ok = m => console.log('OK  ' + m);
 const ko = m => { failures++; console.log('KO  ' + m); };
 const wait = ms => new Promise(r => setTimeout(r, ms));
-
-// Flotte du profil : avion type WT9 AVEC centrage + 6 L inutilisables (le
-// widget Centrage se masque sans bloc wb).
 await page.evaluateOnNewDocument(() => {
     const ac = {
         id: 'ac_qa_wt9', name: 'QA WT9', registration: '', type: 'WT9',
@@ -62,9 +52,6 @@ await page.evaluateOnNewDocument(() => {
     localStorage.setItem('ac-fleet', JSON.stringify([ac]));
     localStorage.setItem('ac-active-id', 'ac_qa_wt9');
 });
-
-// ① NAV : devis avec « Roulage + intégr. » 15 min, « Inutilisable » 6 L
-// (19/09), total = trajet+forfait+réserve(+dégag.)+inutilisable.
 await page.goto('http://127.0.0.1:8662/index.html?icao=LFRV&mode=nav&dest=LFOO', { waitUntil: 'domcontentloaded', timeout: 30000 });
 await page.waitForFunction(() => [...document.querySelectorAll('.fp-section-title')].some(t => /Carburant|Fuel/.test(t.textContent)), { timeout: 30000 });
 await wait(2500);
@@ -87,21 +74,13 @@ const un = unusableCell ? num(unusableCell) : 0;
 const div = lignes.find(l => /Dégagement|Alternate/.test(l)) ? num(lignes.find(l => /Dégagement|Alternate/.test(l))) : 0;
 const tot = num(lignes.find(l => /Total/.test(l)) || '');
 (Math.abs(tot - (trip + 4.5 + res + div + un)) < 0.15 ? ok : ko)(`devis : total ${tot} = trajet ${trip} + 4,5 + réserve ${res} + dégag. ${div} + inutil. ${un}`);
-// Conso : PARAMÈTRE INFORMATIF (retour pilote 19/09) — lecture seule, issue
-// de la fiche avion (18 L/h de la flotte QA), jamais saisie ici.
 const burnRo = await page.evaluate(() => ({
     ro: document.getElementById('fp-burn')?.readOnly === true,
     val: document.getElementById('fp-burn')?.value || '',
 }));
 (burnRo.ro ? ok : ko)('conso (L/h) : champ informatif lecture seule (fenêtre Flotte)');
 (burnRo.val === '18' ? ok : ko)(`conso affichée = fiche avion (18 L/h, lu : « ${burnRo.val} »)`);
-
-// ① bis PROJET 2 ÉTAPES : saisie ICAO → requis 2 étapes + verdict, embarqué
-// piloté depuis le widget Centrage, persistance au rechargement. Le requis
-// compte l'inutilisable UNE fois (via le total du plan, 19/09) : 36,4 + 38
-// = 74,4 L → témoin embarqué 80 L.
 await page.evaluate(() => {
-    // Embarqué 80 L dans le widget Centrage (même page, dashboard).
     const f = document.getElementById('wb-fuel-l');
     if (f) { f.value = '80'; f.dispatchEvent(new Event('input', { bubbles: true })); }
     const i = document.getElementById('fp-leg2-icao');
@@ -117,7 +96,6 @@ console.log('étape 2 :', JSON.stringify(leg2a.block));
 (/74\.4 L/.test(leg2a.block) ? ok : ko)('étape 2 : requis 74,4 L (plan 36,4 + étape 38, inutilisable compté une fois)');
 (/sans vent/.test(leg2a.block) ? ok : ko)('étape 2 : temps étiqueté « sans vent »');
 (/possibles sans complément de plein/.test(leg2a.block) ? ok : ko)('étape 2 : verdict OK avec 80 L à bord');
-// Bascule : embarqué insuffisant → avitaillement.
 await page.evaluate(() => {
     const f = document.getElementById('wb-fuel-l');
     f.value = '40';
@@ -129,8 +107,6 @@ const leg2b = await page.evaluate(() => ({
 }));
 console.log('étape 2 (40 L) :', JSON.stringify(leg2b.block));
 (/avitaillement à prévoir/.test(leg2b.block) && !/possibles sans complément/.test(leg2b.block) ? ok : ko)('étape 2 : verdict bascule sur « avitaillement à prévoir » à 40 L');
-// Retour pilote 17/09 : le champ 2ᵉ étape NE DOIT PAS survivre — vide au
-// rechargement, vide aussi quand la route change.
 await page.reload({ waitUntil: 'domcontentloaded' });
 await page.waitForFunction(() => document.getElementById('fp-leg2-block') && /Deuxième|Second/.test(document.getElementById('fp-leg2-block')?.textContent || ''), { timeout: 30000 }).catch(() => {});
 const leg2c = await page.evaluate(() => ({
@@ -139,7 +115,6 @@ const leg2c = await page.evaluate(() => ({
 }));
 console.log('après rechargement :', JSON.stringify(leg2c));
 (leg2c.icao === '' && !/Étape 2 :/.test(leg2c.block) ? ok : ko)('2ᵉ étape VIDE au rechargement (plus de persistance d un vol à l autre)');
-// Changement de route → remise à vide.
 await page.evaluate(() => {
     const i = document.getElementById('fp-leg2-icao');
     i.value = 'LFRD';
@@ -149,7 +124,7 @@ await wait(800);
 await page.evaluate(() => {
     const to = document.getElementById('route-to-input');
     to.value = 'LFRN';
-    to.dispatchEvent(new Event('input', { bubbles: true }));   // câblé sur 'input' (frappe clavier)
+    to.dispatchEvent(new Event('input', { bubbles: true }));
 });
 await wait(4500);
 const leg2d = await page.evaluate(() => ({
@@ -157,9 +132,6 @@ const leg2d = await page.evaluate(() => ({
 }));
 console.log('après changement de destination :', JSON.stringify(leg2d));
 (leg2d.icao === '' ? ok : ko)('2ᵉ étape remise à vide quand la route change');
-
-// ② LOCAL : réserve légale 30 min (+5 perso) + inutilisable 6 L (devis
-// 5 cellules) + plafond Max 113 (capacité 119 − 6 inutilisables).
 await page.goto('http://127.0.0.1:8662/index.html?icao=LFRV', { waitUntil: 'domcontentloaded', timeout: 30000 });
 await page.waitForFunction(() => document.getElementById('wb-local-min'), { timeout: 30000 });
 await page.evaluate(() => {
