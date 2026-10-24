@@ -65,6 +65,34 @@ function _nightAtEndpoints(plan, fromIcao, toIcao) {
     } catch { return false; }
 }
 
+/** Message ambre de proposition de bascule nuit (règle pilote 24/10 :
+ *  confirmation explicite — jamais de changement automatique de la case).
+ *  Le bouton coche #fp-night et déclenche son 'change' → recalcul complet. */
+function _renderNightHint(body, isFr) {
+    const hint = document.createElement('div');
+    hint.id = 'fp-night-hint';
+    hint.style.cssText = 'display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:6px 0 10px;padding:8px 10px;border:1px solid #F59E0B;border-radius:8px;background:rgba(245,158,11,0.12);font-size:12px;';
+    const txt = document.createElement('span');
+    txt.style.cssText = 'flex:1 1 220px;color:var(--text-color);';
+    txt.textContent = isFr
+        ? '⚠ Nuit détectée : départ ou arrivée estimée après le crépuscule civil — calcul actuel « jour » (réserve 30 min, marge 1000 ft).'
+        : '⚠ Night detected: departure or estimated arrival after civil twilight — current calculation is “day” (30 min reserve, 1000 ft clearance).';
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.textContent = isFr ? 'Passer en calcul nuit (45 min)' : 'Switch to night (45 min)';
+    btn.style.cssText = 'flex:0 0 auto;background:#F59E0B;color:#111A2C;border:none;border-radius:6px;padding:6px 10px;font-weight:700;font-size:12px;cursor:pointer;';
+    btn.addEventListener('click', () => {
+        const night = document.querySelector('#fp-night');
+        if (night) {
+            night.checked = true;
+            night.dispatchEvent(new Event('change'));
+        }
+    });
+    hint.append(txt, btn);
+    const first = body.querySelector('.fp-result') || body.firstElementChild;
+    body.insertBefore(hint, first);
+}
+
 // Retourne la fréquence principale (TWR/AFIS) d'un terrain, ou null si non disponible.
 function _getMainFreq(icao) {
     const apt = getAirportByICAO(icao);
@@ -237,20 +265,16 @@ export async function showFlightPlanner(fromIcao, toIcao) {
     if (myToken !== _plannerToken) return;
 
     if (plan) {
-        // B1 (audit 23/10) : la réserve NUIT ne peut pas dépendre d'une case
-        // oubliée — si le DÉPART ou l'ARRIVÉE estimée tombe en nuit aéronautique
-        // (crépuscules civils, SERA.2), le plan est recalculé en nuit (réserve
-        // finale 45 min + marge de franchissement 1500 ft) et la case s'allume
-        // pour que le pilote VOIE la bascule. Direction UNIQUE : la détection
-        // ne peut qu'AJOUTER la nuit, jamais retirer celle cochée à la main.
+        // B1 (audit 23/10 — règle pilote 24/10 : CONFIRMATION à l'écran, pas
+        // de bascule automatique) : si le DÉPART ou l'ARRIVÉE estimée tombe
+        // en nuit aéronautique (crépuscules civils, SERA.2) alors que le
+        // calcul est « jour », un message ambre propose la bascule — le
+        // pilote décide d'un clic (réserve 45 min + marge 1500 ft).
+        // Le devis de vol LOCAL, lui, bascule seul : majoration de réserve =
+        // sens conservateur, aucune décision à prendre.
+        body.querySelector('#fp-night-hint')?.remove();
         if (!isNight && _nightAtEndpoints(plan, fromIcao, toIcao)) {
-            isNight = true;
-            if (nightInput) nightInput.checked = true;
-            const replan = route.length >= 3
-                ? await computeMultiLegFlightPlan(route, { cruiseAltFt: cruiseAlt, tasKt, fuelBurnLph: burn, isNight, isULM: !!perf.isULM, diversionIcao: state.diversionIcao || null, reserveExtraMin: perf.reserveExtraMin ?? 0, unusableFuelL: perf.unusableFuelL ?? 0, poses: state.routePoses || [] })
-                : await computeFlightPlan(fromIcao, toIcao, { cruiseAltFt: cruiseAlt, tasKt, fuelBurnLph: burn, isNight, isULM: !!perf.isULM, diversionIcao: state.diversionIcao || null, reserveExtraMin: perf.reserveExtraMin ?? 0, unusableFuelL: perf.unusableFuelL ?? 0 });
-            if (myToken !== _plannerToken) return;
-            if (replan) plan = replan;
+            _renderNightHint(body, isFr);
         }
     }
 
@@ -1470,6 +1494,22 @@ function _renderResult(container, plan, isFr, isNight, alt, tas, burn) {
                         </div>`;
                     })()}
                 </div>
+                ${(() => {
+                    // M4 (audit 23/10) : la marge est calculée sur l'altitude
+                    // VRAIE (calage + thermique) dès que le METAR du départ est
+                    // connu — affiché seulement quand une correction s'applique.
+                    const tc = plan.trueCruise;
+                    if (!tc || !(tc.qnhPenaltyFt > 0 || tc.tempPenaltyFt > 0)) return '';
+                    const parts = [];
+                    if (tc.qnhPenaltyFt > 0) parts.push(`calage ${tc.source ? tc.source.replace('METAR ', 'QNH ') : 'QNH'} −${tc.qnhPenaltyFt} ft`);
+                    if (tc.tempPenaltyFt > 0) parts.push(`air froid −${tc.tempPenaltyFt} ft`);
+                    return `<div style="margin-top:6px; font-size:11px; color:var(--text-muted);">
+                        <i data-lucide="triangle-alert" style="width:12px;height:12px;vertical-align:middle;"></i>
+                        ${isFr
+                            ? `Marge calculée sur l'altitude VRAIE ≈ ${tc.trueFt} ft (${parts.join(' · ')}) — l'indiqué ${plan.cruiseAltFt} ft vous met plus bas par temps froid/QNH bas.`
+                            : `Margin computed on TRUE altitude ≈ ${tc.trueFt} ft (${parts.join(' · ')}) — indicated ${plan.cruiseAltFt} ft puts you lower in cold air/low QNH.`}
+                    </div>`;
+                })()}
                 ${cl.level !== 'ok' ? `
                     <div style="margin-top:6px; padding:6px 10px; background:rgba(${cl.level === 'danger' ? '239,68,68' : '245,158,11'},0.1); border-radius:6px; font-size:11px; color:${clearColor};">
                         <i data-lucide="${cl.level === 'danger' ? 'alert-octagon' : 'alert-triangle'}" style="width:13px;height:13px;vertical-align:middle;"></i>
