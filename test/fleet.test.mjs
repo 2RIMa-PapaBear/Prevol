@@ -623,3 +623,20 @@ describe('flotte — postes homonymes (A7, audit 27/09)', () => {
         assert.equal(res.takeoff.massKg, 600);
     });
 });
+
+describe('flotte — M3 (audit 23/10) : consommations décimales préservées', () => {
+    test('addAircraft garde 15,6 L/h (DA20 POH §5.3.2) — parseInt tronquait à 15', () => {
+        const ac = fleet.addAircraft({ name: 'DA20 test', cruiseSpeedKt: 98, fuelBurnLph: 15.6 });
+        assert.equal(ac.fuelBurnLph, 15.6);
+    });
+    test('updateAircraft préserve aussi les décimales (+ inutilisable décimal)', () => {
+        const ac = fleet.addAircraft({ name: 'Décimal', fuelBurnLph: 7.4, unusableFuelL: 1.5 });
+        const up = fleet.updateAircraft(ac.id, { fuelBurnLph: 8.2 });
+        assert.equal(up.fuelBurnLph, 8.2);
+        assert.equal(up.unusableFuelL, 1.5);
+    });
+    test('valeur non numérique → null (pas de NaN, pas de régression)', () => {
+        const ac = fleet.addAircraft({ name: 'Chaîne', fuelBurnLph: 'abc' });
+        assert.equal(ac.fuelBurnLph, null);
+    });
+});

@@ -470,12 +470,15 @@ function _sanitize(data) {
     const ft = parseInt(data.fiftyFt, 10);
     const sm = parseInt(data.safetyMargin, 10);
     const cs = parseInt(data.cruiseSpeedKt, 10);
-    const fb = parseInt(data.fuelBurnLph, 10);
+    // M3 (audit 23/10) : les QUANTITÉS carburant sont décimales (DA20 15,6 L/h
+    // POH §5.3.2) — parseInt tronquait (15) : −3,8 % sur un plan 2 h, réserve
+    // 30 min réellement 28,8 min. parseFloat pour la conso et l'inutilisable.
+    const fb = parseFloat(data.fuelBurnLph);
     const xw = parseInt(data.xwindLimitKt, 10);
     const rem = parseInt(data.reserveExtraMin, 10);
     const lr = parseInt(data.ldgRoll, 10);
     const lf = parseInt(data.ldgFifty, 10);
-    let uf = parseInt(data.unusableFuelL, 10);
+    let uf = parseFloat(data.unusableFuelL);
     // MIGRATION (19/09) : ancien champ « utilisable » → « inutilisable »,
     // converti si la capacité du poste carburant accompagne la charge
     // (imports de fichiers flotte antérieurs au renommage).
