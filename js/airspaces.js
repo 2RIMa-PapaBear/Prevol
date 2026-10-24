@@ -1759,19 +1759,34 @@ export function createAirspaceController(map) {
             const H = el ? el.offsetHeight : 34;
             let pick = null;
             const sz = map.getSize();
+            // LIGNE DE ROUTE du plan de vol (retour pilote 09/10 : AUCUNE
+            // étiquette ne doit se superposer à la ligne du PDV) : tronçons
+            // projetés en écran, distance point→segment ≤ 12 px = contact.
+            const routeSegs = (Array.isArray(window.__routePts) ? window.__routePts : [])
+                .map(p => map.latLngToContainerPoint(p));
+            const segs = [];
+            for (let i = 0; i + 1 < routeSegs.length; i++) segs.push([routeSegs[i], routeSegs[i + 1]]);
+            const distSeg = (px, py, a, b) => {
+                const dx = b.x - a.x, dy = b.y - a.y;
+                const l2 = dx * dx + dy * dy || 1;
+                const t = Math.max(0, Math.min(1, ((px - a.x) * dx + (py - a.y) * dy) / l2));
+                return Math.hypot(px - a.x - t * dx, py - a.y - t * dy);
+            };
+            const touchesRoute = (px, py) => segs.some(([a, b]) => distSeg(px, py, a, b) <= 12);
             // Comparaison : SOMME des défauts (coins hors zone + coins hors
-            // cadre) — lisibilité et appartenance pèsent égal : une
-            // étiquette 100 % dans sa zone mais coupée à 90 % par le bord
-            // (illusible, « absente » pour le pilote, 07/10 18:07) perd
-            // contre une étiquette entièrement lisible qui dépasse un peu
-            // de la pointe de sa zone. Ensuite : le moins coupé par le
-            // bord, puis le tronçon le mieux classé, puis l'écart aux
-            // voisines.
-            const badness = (c) => c.out + c.frame;
+            // cadre + coins sur la route) — lisibilité et appartenance
+            // pèsent égal : une étiquette 100 % dans sa zone mais coupée à
+            // 90 % par le bord (illusible, « absente » pour le pilote,
+            // 07/10 18:07) perd contre une étiquette entièrement lisible
+            // qui dépasse un peu de la pointe de sa zone. Ensuite : le
+            // moins coupé par le bord, puis le tronçon le mieux classé,
+            // puis l'écart aux voisines.
+            const badness = (c) => c.out + c.frame + c.route;
             const better = (a, b) => !b || badness(a) < badness(b)
-                || (badness(a) === badness(b) && a.frame < b.frame)
-                || (badness(a) === badness(b) && a.frame === b.frame && a.k < b.k)
-                || (badness(a) === badness(b) && a.frame === b.frame && a.k === b.k && a.gap > b.gap);
+                || (badness(a) === badness(b) && a.route < b.route)
+                || (badness(a) === badness(b) && a.route === b.route && a.frame < b.frame)
+                || (badness(a) === badness(b) && a.route === b.route && a.frame === b.frame && a.k < b.k)
+                || (badness(a) === badness(b) && a.route === b.route && a.frame === b.frame && a.k === b.k && a.gap > b.gap);
             search: for (let k = 0; k < c.edges.length; k++) {
                 const e = c.edges[k];
                 const sc2 = sivLabelScreen(
@@ -1794,16 +1809,17 @@ export function createAirspaceController(map) {
                 // css .siv-lab) : hors zone (via lat/lng) ET hors cadre
                 // de la carte (px vs taille de la carte).
                 const cornersOut = (pin) => {
-                    let out = 0, frame = 0;
-                    for (const [x, y] of [[0, 0], [W, 0], [W, H], [0, H]]) {
+                    let out = 0, frame = 0, route = 0;
+                    for (const [x, y] of [[0, 0], [W, 0], [W, H], [0, H], [W / 2, H / 2]]) {
                         const lx = x - W / 2, ly = y + ty;
                         const px = pin.x + lx * cos - ly * sin;
                         const py = pin.y + lx * sin + ly * cos;
                         if (px < 0 || px > sz.x || py < 0 || py > sz.y) frame++;
                         const ll = map.containerPointToLatLng({ x: px, y: py });
                         if (!_pointInRing(ll.lat, ll.lng, z.ring)) out++;
+                        if (segs.length && touchesRoute(px, py)) route++;
                     }
-                    return { out, frame };
+                    return { out, frame, route };
                 };
                 // Coulissement fin autour de l'ancre visible (mt = milieu
                 // de la partie visible du tronçon — pas forcément 0,5).
@@ -1812,12 +1828,12 @@ export function createAirspaceController(map) {
                     .map(o => Math.min(0.96, Math.max(0.04, e.mt + o))))];
                 for (const t of tGrid) {
                     const pin = pinAt(t);
-                    const { out, frame } = cornersOut(pin);
+                    const { out, frame, route } = cornersOut(pin);
                     const gap = placed.length
                         ? Math.min(...placed.map(p => Math.hypot(p.x - pin.x, p.y - pin.y)))
                         : Infinity;
-                    const base = { k, t, out, frame, gap, pin, deg: sc2.angle, ty, edge: e, side: sc2.side };
-                    if (out === 0 && frame === 0 && gap >= 150) { pick = base; break search; }
+                    const base = { k, t, out, frame, route, gap, pin, deg: sc2.angle, ty, edge: e, side: sc2.side };
+                    if (out === 0 && frame === 0 && route === 0 && gap >= 150) { pick = base; break search; }
                     if (better(base, pick)) pick = base;
                 }
             }
