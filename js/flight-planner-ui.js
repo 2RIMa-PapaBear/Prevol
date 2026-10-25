@@ -1251,6 +1251,21 @@ function _renderResult(container, plan, isFr, isNight, alt, tas, burn) {
                                 <td class="freq-cell">${f ? f.freq.toFixed(3) + (f.type ? ' ' + escapeHtml(f.type) : '') : '—'}</td>
                             </tr>`;
                         }).join('')}
+                        ${(() => {
+                            const dv = plan.fuel?.diversion;
+                            if (!dv?.icao) return '';
+                            const f = _legMainFreq(dv.icao);
+                            const dest = plan.legs[plan.legs.length - 1]?.to?.icao || '';
+                            return `
+                            <tr class="fp-div-row" title="${isFr ? 'Branche de dégagement depuis l’arrivée (navigation + intégration) — comptée dans le carburant requis, pas dans le total du trajet' : 'Alternate leg from destination (navigation + integration) — counted in required fuel, not in the trip total'}">
+                                <td><b>${escapeHtml(_wpDisplayName(dest))}</b> ⇢ <b>${escapeHtml(_wpDisplayName(dv.icao))}</b> <span class="fp-div-tag">${isFr ? 'Dégagement' : 'Alternate'}</span></td>
+                                <td>${dv.distNm} NM</td>
+                                <td>${dv.magHeading != null ? String(dv.magHeading).padStart(3, '0') + '°' : '—'}</td>
+                                <td>${dv.timeMin != null ? fmtTime(dv.timeMin) : '—'}</td>
+                                <td>${dv.fuelL != null ? dv.fuelL + ' L' : '—'}</td>
+                                <td class="freq-cell">${f ? f.freq.toFixed(3) + (f.type ? ' ' + escapeHtml(f.type) : '') : '—'}</td>
+                            </tr>`;
+                        })()}
                         <tr class="total">
                             <td>${isFr ? 'TOTAL' : 'TOTAL'}</td>
                             <td>${plan.totalDistanceNm} NM</td>

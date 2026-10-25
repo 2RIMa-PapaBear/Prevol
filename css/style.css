@@ -3147,3 +3147,16 @@ body.panel-order-moving * {
     background: transparent; color: var(--text-muted); border: 1px solid var(--border-color);
 }
 .fp-navlog .fp-pose-toggle.on { background: rgba(230,0,126,0.14); color: #F472B6; border-color: rgba(230,0,126,0.45); }
+
+.diversion-lbl-pin { background: none; border: none; }
+.diversion-lbl {
+    display: inline-block; transform: translate(-50%, -50%); white-space: nowrap;
+    padding: 1px 7px; border-radius: 9px; font: 700 10px 'DM Mono', monospace;
+    background: rgba(15,23,42,0.88); color: #FBBF24; border: 1px dashed rgba(245,158,11,0.8);
+}
+
+.fp-navlog .fp-div-row td { color: #FBBF24; font-style: italic; }
+.fp-navlog .fp-div-tag {
+    margin-left: 4px; padding: 0 5px; border-radius: 8px; font-size: 9px; font-weight: 700; font-style: normal;
+    border: 1px dashed rgba(245,158,11,0.8); color: #FBBF24;
+}

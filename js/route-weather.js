@@ -16,6 +16,52 @@ let _wpActionsBound = false;
 let _legLabelMarkers = [];
 let _lastMap = null;
 let _lastRoutePoints = [];
+let _diversionLayers = [];
+export function diversionSegment(routePoints, diversionIcao, coordsOf) {
+    const code = String(diversionIcao || '').toUpperCase();
+    if (!code || !Array.isArray(routePoints) || routePoints.length < 2) return null;
+    const dest = routePoints[routePoints.length - 1];
+    if (String(dest[2] || '').toUpperCase() === code) return null;
+    const c = coordsOf(code);
+    if (!c || !Number.isFinite(c.lat) || !Number.isFinite(c.lon)) return null;
+    return { from: [dest[0], dest[1]], to: [c.lat, c.lon], destIcao: String(dest[2] || '').toUpperCase(), icao: code };
+}
+function _clearDiversion(map) {
+    _diversionLayers.forEach(l => { try { (map || _lastMap)?.removeLayer(l); } catch { } });
+    _diversionLayers = [];
+}
+function _drawDiversion(map, routePoints) {
+    _clearDiversion(map);
+    if (!map || !document.body.classList.contains('mode-nav')) return;
+    const seg = diversionSegment(routePoints, state.diversionIcao, (code) => {
+        const apt = getAirportByICAO(code);
+        const memo = memoGet(code);
+        const lat = memo?.lat ?? apt?.lat ?? null;
+        const lon = memo?.lon ?? apt?.lon ?? null;
+        return (lat != null && lon != null) ? { lat, lon } : null;
+    });
+    if (!seg) return;
+    const isFr = state.lang === 'fr';
+    const div = state._lastNavPlan?.plan?.fuel?.diversion;
+    const info = (div && String(div.icao).toUpperCase() === seg.icao) ? div : null;
+    const parts = [`${isFr ? 'Dégagement' : 'Alternate'} ${seg.icao}`];
+    if (info?.distNm != null) parts.push(`${Math.round(info.distNm)} NM`);
+    if (info?.magHeading != null) parts.push(`${String(info.magHeading).padStart(3, '0')}°`);
+    if (info?.timeMin != null) parts.push(`${info.timeMin} min`);
+    if (info?.fuelL != null) parts.push(`${info.fuelL} L`);
+    const line = L.polyline([seg.from, seg.to], {
+        color: '#F59E0B', weight: 3, opacity: 0.95, dashArray: '8,7', lineCap: 'round', interactive: false,
+    }).addTo(map);
+    const mid = [(seg.from[0] + seg.to[0]) / 2, (seg.from[1] + seg.to[1]) / 2];
+    const lbl = L.marker(mid, {
+        icon: L.divIcon({ className: 'diversion-lbl-pin', iconSize: [0, 0], html: `<span class="diversion-lbl">${escapeHtml(parts.join(' · '))}</span>` }),
+        interactive: false, keyboard: false, zIndexOffset: -300,
+    }).addTo(map);
+    _diversionLayers = [line, lbl];
+}
+if (typeof document !== 'undefined') {
+    document.addEventListener('diversion-changed', () => { if (_lastMap && _routeLayer) _drawDiversion(_lastMap, _lastRoutePoints); });
+}
 export function waypointLabelHtml(text, delAttrs, title) {
     const attrs = Object.entries(delAttrs || {})
         .map(([k, v]) => `${k}="${escapeHtml(String(v))}"`).join(' ');
@@ -140,6 +186,7 @@ export async function showRouteWeather(map, fromIcao, toIcao, opts = {}) {
     _lastMap = map;
     _lastRoutePoints = routePoints;
     _drawLegLabels(map, routePoints);
+    _drawDiversion(map, routePoints);
     const fitKey = routePoints.map(p => p[2]).join('>');
     if (fitKey !== _lastFitKey) {
         _lastFitKey = fitKey;
@@ -442,6 +489,7 @@ function _commitAltEditor(route) {
 
 function _clearRoute(map) {
     _closeAltEditors();
+    _clearDiversion(map);
     if (_routeLayer && map) {
         map.removeLayer(_routeLayer);
         _routeLayer = null;
