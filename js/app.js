@@ -779,16 +779,22 @@ document.addEventListener('DOMContentLoaded', async function () {
             handleDestinationChange();
         }
     });
-    document.addEventListener('add-waypoint', (e) => {
-        const icao = e.detail?.icao;
+    const ajouterWaypoint = (icao, { pose = false } = {}) => {
         if (!icao) return;
         const wpInput = document.getElementById('fp-waypoints');
         const wps = wpInput ? parseWaypointsField(wpInput.value) : [];
-        if (wps.includes(icao)) return;
         const toIcao = (document.getElementById('route-to-input')?.value || '').trim().toUpperCase();
         if (!toIcao) return;
         const depRef = (_navDepRef() || '').toUpperCase();
         if (icao === depRef || icao === toIcao) return;
+        if (pose) {
+            const code = String(icao).toUpperCase();
+            state.routePoses = [...new Set([...(state.routePoses || []).map(c => String(c).toUpperCase()), code])];
+        }
+        if (wps.includes(icao)) {
+            if (pose && wpInput) wpInput.dispatchEvent(new Event('change'));
+            return;
+        }
         const idx = cheapestWaypointInsertion(_navDepRef(), wps, toIcao, icao, _icaoCoords);
         const at = (idx == null) ? wps.length : idx;
         const next = [...wps.slice(0, at), icao, ...wps.slice(at)];
@@ -800,7 +806,9 @@ document.addEventListener('DOMContentLoaded', async function () {
             showFlightPlanner(depRef, toIcao);
             setTimeout(() => window.dispatchEvent(new CustomEvent('route-changed')), 0);
         }
-    });
+    };
+    document.addEventListener('add-waypoint', (e) => ajouterWaypoint(e.detail?.icao));
+    document.addEventListener('add-stop', (e) => ajouterWaypoint(e.detail?.icao, { pose: true }));
 
     initPlanIo();
     { const { initWakeLock } = await import('./wake-lock.js'); initWakeLock(); }
