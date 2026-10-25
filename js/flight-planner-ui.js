@@ -24,6 +24,7 @@ import { getSelectedNotams, getCurrentNotams } from './notam.js';
 import { computeWb, resolveLoads } from './wb-core.js';
 import { makeCollapsible } from './collapsible.js';
 import { computeFlightPlan, computeMultiLegFlightPlan, getDefaultAircraftPerf, greatCircleDistanceNm, computeLeg2Fuel, RESERVES, computeLocalFuelDevis, localReserveMin, localFlightIsNight, regulatoryReserveMin, vfrCruiseLevel } from './flight-planner.js';
+import { profileLengthKm } from './route-elevation.js';
 import { flightIsNight } from './engine.js';
 import { evaluateVfrMinima, collectVfrMinima } from './vfr-minima.js';
 import { getActiveRunwaySurfaceInfo, isSoftSurface } from './runway-surface.js';
@@ -506,10 +507,9 @@ async function _generateNavLogPdfInto(tab, { file = false, local = false } = {})
     }
     let profile = null;
     if (prof?.points?.length) {
-        const first = prof.points[0], last = prof.points[prof.points.length - 1];
         profile = {
             fromIcao, toIcao,
-            distTotalKm: Math.round(greatCircleDistanceNm(first.lat, first.lon, last.lat, last.lon) * 1.852),
+            distTotalKm: Math.round(profileLengthKm(prof.points)),
             minFt: prof.minFt, maxFt: prof.maxFt,
             cruiseAltFt: stash.alt ?? plan.cruiseAltFt,
             legProfile: plan.isMultiLeg && plan.legs

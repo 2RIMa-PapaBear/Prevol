@@ -136,14 +136,22 @@ async function _idbGetProfile(key) {
 export function evaluateClearance(profile, cruiseAltFt, minClearanceFt = 1000, obstacles = null, frFrom = 0, frTo = 1) {
     if (!profile?.points?.length) return { minClearanceFt: null, worstPoint: null, worstObstacle: null, level: 'ok' };
 
-    const lo = Number.isFinite(frFrom) ? frFrom : 0;
-    const hi = Number.isFinite(frTo) ? frTo : 1;
+    const a = Number.isFinite(frFrom) ? frFrom : 0;
+    const b = Number.isFinite(frTo) ? frTo : 1;
+    const lo = Math.min(a, b), hi = Math.max(a, b);
     let worst = null;
     let worstClear = Infinity;
     let worstObstacle = null;
 
-    for (const p of profile.points) {
-        if (p.frac < lo || p.frac > hi) continue;
+    let pts = profile.points.filter(p => p.frac >= lo && p.frac <= hi);
+    const fr = profile.points.map(p => p.frac).filter(Number.isFinite);
+    if (!pts.length && fr.length && lo <= Math.max(...fr) && hi >= Math.min(...fr)) {
+        const mid = (lo + hi) / 2;
+        const near = profile.points.reduce((m, p) =>
+            (Number.isFinite(p.frac) && (!m || Math.abs(p.frac - mid) < Math.abs(m.frac - mid)) ? p : m), null);
+        pts = near ? [near] : [];
+    }
+    for (const p of pts) {
         const clear = cruiseAltFt - p.elevFt;
         if (clear < worstClear) {
             worstClear = clear;
@@ -273,14 +281,27 @@ export async function fetchMultiSegmentElevation(segments, wpElevFt = null) {
     };
 }
 
-function _haversineNm(lat1, lon1, lat2, lon2) {
+export function profileLengthKm(points) {
+    if (!Array.isArray(points)) return 0;
+    let km = 0;
+    for (let i = 1; i < points.length; i++) {
+        const a = points[i - 1], b = points[i];
+        if ([a?.lat, a?.lon, b?.lat, b?.lon].every(Number.isFinite)) {
+            km += _haversineNm(a.lat, a.lon, b.lat, b.lon, false) * 1.852;
+        }
+    }
+    return km;
+}
+
+function _haversineNm(lat1, lon1, lat2, lon2, round = true) {
     const R = 6371000;
     const toRad = d => d * Math.PI / 180;
     const dLat = toRad(lat2 - lat1);
     const dLon = toRad(lon2 - lon1);
     const a = Math.sin(dLat / 2) ** 2 +
         Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2;
-    return Math.round(2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)) / 1852);
+    const nm = 2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)) / 1852;
+    return round ? Math.round(nm) : nm;
 }
 export function _greatCirclePoints(lat1, lon1, lat2, lon2, n) {
     if (!(n >= 2)) return n === 1 ? [{ lat: lat1, lon: lon1 }] : [];

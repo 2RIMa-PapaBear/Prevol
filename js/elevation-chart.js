@@ -1,7 +1,7 @@
 import { themeTokens } from './night-mode.js';
 import { state } from './core.js';
 import { horLabel, isRdpZone } from './airspace-profile.js';
-import { chartTopFt, chartStepFt, flightProfilePoints } from './route-elevation.js';
+import { chartTopFt, chartStepFt, flightProfilePoints, profileLengthKm } from './route-elevation.js';
 
 const PAD = { top: 18, right: 16, bottom: 28, left: 52 };
 const MIN_H = 100;
@@ -45,7 +45,7 @@ export function renderElevationChart(containerId, profile, cruiseAltFt, fromIcao
         ? legProfile.map(l => ({ ...l }))
         : null;
     const pts = profile.points;
-    _distTotalKm = _haversineKm(pts[0].lat, pts[0].lon, pts[pts.length - 1].lat, pts[pts.length - 1].lon);
+    _distTotalKm = profileLengthKm(pts);
     const label = document.getElementById('elev-route-label');
     if (label) label.textContent = `${fromIcao} → ${toIcao} · ${Math.round(_distTotalKm / 1.852)} NM`;
 

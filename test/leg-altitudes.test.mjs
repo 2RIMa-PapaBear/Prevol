@@ -72,7 +72,13 @@ test('evaluateClearance : plage frac (marge par tronçon)', () => {
     assert.equal(oEmpty.worstObstacle, null, 'obstacles hors plage ignorés');
 
     const vide = evaluateClearance(prof, 4000, 1000, null, 2, 3);
-    assert.equal(vide.minClearanceFt, null, 'plage sans point → neutre');
+    assert.equal(vide.minClearanceFt, null, 'plage hors route → neutre');
+
+    const inverse = evaluateClearance(prof, 4000, 1000, null, 0.6, 0.4);
+    assert.equal(inverse.worstPoint?.frac, 0.5, 'bornes inversées (route qui revient sur elle-même) : plage remise en ordre');
+    const trou = evaluateClearance(prof, 3500, 1000, null, 0.55, 0.6);
+    assert.equal(trou.worstPoint?.frac, 0.5, 'tronçon sans échantillon : point le plus proche, jamais « ok » par défaut');
+    assert.equal(trou.level, 'caution');
 });
 
 test('waypointFracs : fracs des étapes dans le profil concaténé', () => {
@@ -142,4 +148,15 @@ test('flightProfilePoints : pentes 700/500, sol aux poses, survol sans descente'
     assert.ok(quatre[2][0] - quatre[1][0] > 0.15, '4 tronçons : palier conservé (étiquette visible)');
     assert.equal(flightProfilePoints([], g), null);
     assert.equal(flightProfilePoints(null, g), null);
+});
+
+test('profileLengthKm : longueur LE LONG de la route (B2, audit 25/10), pas départ→arrivée', async () => {
+    const { profileLengthKm } = await import('../js/route-elevation.js');
+    const boucle = [{ lat: 48, lon: -3 }, { lat: 48, lon: -2 }, { lat: 48, lon: -3 }];
+    const aller = profileLengthKm(boucle.slice(0, 2));
+    assert.ok(aller > 70 && aller < 80, `1° de longitude à 48° N ≈ 74,5 km (${aller})`);
+    assert.ok(Math.abs(profileLengthKm(boucle) - 2 * aller) < 1e-9, 'route en boucle : aller + retour, plus 0 km');
+    assert.equal(profileLengthKm([]), 0);
+    assert.equal(profileLengthKm(null), 0);
+    assert.equal(profileLengthKm([{ lat: 48, lon: -3 }, { lat: null, lon: 2 }]), 0, 'point invalide ignoré');
 });
