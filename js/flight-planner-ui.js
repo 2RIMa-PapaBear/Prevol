@@ -13,7 +13,7 @@ if (typeof document !== 'undefined') {
     });
 }
 import { getActiveAircraftId, getActiveAircraft, getFleet, updateAircraft, usableFuelOf } from './aircraft-fleet.js';
-import { getActiveRunwayNameForIcao, evaluateTakeoffFromRaw, evaluateLandingFromRaw, evaluateLandingAtDestination, fetchTafWithFallback, getAircraftRef } from './takeoff-performance.js';
+import { getActiveRunwayNameForIcao, evaluateTakeoffFromRaw, evaluateLandingFromRaw, evaluateLandingAtDestination, fetchTafWithFallback, getAircraftRef, stopoverIcaos } from './takeoff-performance.js';
 import { showTakeoffWidget } from './takeoff-ui.js';
 import { showFrequenciesWidget } from './frequencies-ui.js';
 import { collectFileInputs, computeFileTiles, showFlightFile } from './flight-file.js';
@@ -21,7 +21,7 @@ import { getVacIndexInfo, getVacConsultedTs } from './vac-viewer.js';
 import { getLastMetarObsMs } from './data-age.js';
 import { getLastNotamFetchTs } from './notam.js';
 import { getSelectedNotams, getCurrentNotams } from './notam.js';
-import { computeWb, resolveLoads } from './wb-core.js';
+import { computeWb, resolveLoads, stopBurnsL } from './wb-core.js';
 import { makeCollapsible } from './collapsible.js';
 import { computeFlightPlan, computeMultiLegFlightPlan, getDefaultAircraftPerf, greatCircleDistanceNm, computeLeg2Fuel, RESERVES, computeLocalFuelDevis, localReserveMin, localFlightIsNight, regulatoryReserveMin, vfrCruiseLevel } from './flight-planner.js';
 import { profileLengthKm } from './route-elevation.js';
@@ -386,10 +386,23 @@ async function _generateNavLogPdfInto(tab, { file = false, local = false } = {})
             rm: String(rm).padStart(3, '0'), cm: String(lg.magHeading ?? '').padStart(3, '0'),
             tsv: (tas && lg.distanceNm) ? Math.round(lg.distanceNm / tas * 60) : '',
             tav: lg.legTimeMin ?? '',
+            pose: isMulti && i < legs.length - 1 && !!plan.legPoses?.[i],
         };
         remain -= lg.distanceNm;
         return row;
     });
+    const div = plan.fuel?.diversion;
+    if (!local && div?.icao && div.distNm != null) {
+        rows.push({
+            from: _wpDisplayName(toIcao), to: _wpDisplayName(div.icao), diversion: true,
+            distRemain: Math.round(div.distNm), dist: Math.round(div.distNm),
+            zSecu: '', zRet: '',
+            rm: div.trueCourse != null ? String((((Math.round(div.trueCourse - decl)) % 360) + 360) % 360).padStart(3, '0') : '',
+            cm: div.magHeading != null ? String(div.magHeading).padStart(3, '0') : '',
+            tsv: (tas && div.distNm) ? Math.round(div.distNm / tas * 60) : '',
+            tav: div.timeMin ?? '',
+        });
+    }
 
     const h = Math.floor((totalMin || 0) / 60), m = Math.round((totalMin || 0) % 60);
     const timeLabel = totalMin ? (h > 0 ? `${h}h${String(m).padStart(2, '0')}` : `${m} min`) : '';
@@ -438,11 +451,19 @@ async function _generateNavLogPdfInto(tab, { file = false, local = false } = {})
             clearanceRegFt: plan.clearanceRegFt ?? 1000,
         } : null,
         isMultiLeg: isMulti,
-        legs: legs.map(lg => ({
-            from: _wpDisplayName(lg.from.icao), to: _wpDisplayName(lg.to.icao), dist: Math.round(lg.distanceNm),
-            hdg: lg.magHeading, eteLabel: fmtEte(lg.legTimeMin),
-            fuelL: lg.fuel?.tripFuelL ?? '', freq: legFreq(lg.to.icao),
-        })),
+        legs: [
+            ...legs.map((lg, i) => ({
+                from: _wpDisplayName(lg.from.icao), to: _wpDisplayName(lg.to.icao), dist: Math.round(lg.distanceNm),
+                hdg: lg.magHeading, eteLabel: fmtEte(lg.legTimeMin),
+                fuelL: lg.fuel?.tripFuelL ?? '', freq: legFreq(lg.to.icao),
+                pose: isMulti && i < legs.length - 1 && !!plan.legPoses?.[i],
+            })),
+            ...((isMulti && div?.icao && div.distNm != null) ? [{
+                from: _wpDisplayName(toIcao), to: _wpDisplayName(div.icao), dist: Math.round(div.distNm),
+                hdg: div.magHeading ?? '', eteLabel: fmtEte(div.timeMin),
+                fuelL: div.fuelL ?? '', freq: legFreq(div.icao), diversion: true,
+            }] : []),
+        ],
     };
     const FT_TO_M = ft => Math.round(ft * 0.3048);
     const isFr3 = state.lang === 'fr';
@@ -494,22 +515,32 @@ async function _generateNavLogPdfInto(tab, { file = false, local = false } = {})
             };
         }
     } else if (!local && toIcao) {
-        const l = await evaluateLandingAtDestination(toIcao);
-        if (l) {
-            const fiftyMarginedFt = Math.round(l.fiftyFt * 1.2);
-            landing = {
-                icao: toIcao,
-                da: l.da,
-                rollM: FT_TO_M(l.rollFt), fiftyM: FT_TO_M(fiftyMarginedFt),
-                runwayLengthM: l.runwayLength != null ? FT_TO_M(l.runwayLength) : null,
-                marginM: l.margin != null ? FT_TO_M(l.margin) : null,
-                level: l.level, message: l.message,
-                headwindKt: l.headwindKt, crosswindKt: l.crosswindKt ?? null, crosswindSide: l.crosswindSide ?? null,
-                rwy: l.runwayName, forecast: l.forecast,
-                metarFrom: l.metarFrom || null, metarDistNm: l.metarDistNm ?? null,
-                refLabel: (ac.ldgRoll && ac.ldgFifty) ? `${FT_TO_M(ac.ldgRoll)}/${FT_TO_M(ac.ldgFifty)}` : '—',
-            };
+        landing = _ldgPdf(await evaluateLandingAtDestination(toIcao), toIcao);
+    }
+    const stopLandings = [];
+    if (!local && isMulti && ac.ldgRoll && ac.ldgFifty) {
+        const stops = stopoverIcaos(plan.waypoints.map(w => w.icao),
+            plan.waypoints.slice(1).filter((w, i) => plan.legPoses?.[i]).map(w => w.icao))
+            .filter(c => c !== toIcao);
+        for (const c of stops) {
+            stopLandings.push({ icao: c, landing: _ldgPdf(await evaluateLandingAtDestination(c), c) });
         }
+    }
+    function _ldgPdf(l, icao) {
+        if (!l) return null;
+        const fiftyMarginedFt = Math.round(l.fiftyFt * 1.2);
+        return {
+            icao,
+            da: l.da,
+            rollM: FT_TO_M(l.rollFt), fiftyM: FT_TO_M(fiftyMarginedFt),
+            runwayLengthM: l.runwayLength != null ? FT_TO_M(l.runwayLength) : null,
+            marginM: l.margin != null ? FT_TO_M(l.margin) : null,
+            level: l.level, message: l.message,
+            headwindKt: l.headwindKt, crosswindKt: l.crosswindKt ?? null, crosswindSide: l.crosswindSide ?? null,
+            rwy: l.runwayName, forecast: l.forecast,
+            metarFrom: l.metarFrom || null, metarDistNm: l.metarDistNm ?? null,
+            refLabel: (ac.ldgRoll && ac.ldgFifty) ? `${FT_TO_M(ac.ldgRoll)}/${FT_TO_M(ac.ldgFifty)}` : '—',
+        };
     }
     let profile = null;
     if (prof?.points?.length) {
@@ -563,7 +594,7 @@ async function _generateNavLogPdfInto(tab, { file = false, local = false } = {})
             })),
         };
     }
-    const perf = { isFr: isFr3, fromIcao, toIcao, runway, takeoff, profile, alternates, landing };
+    const perf = { isFr: isFr3, fromIcao, toIcao, runway, takeoff, profile, alternates, landing, stopLandings };
     let centro = null;
     if (ac?.wb) {
         const loads = resolveLoads(ac.id, plan);
@@ -571,7 +602,7 @@ async function _generateNavLogPdfInto(tab, { file = false, local = false } = {})
             isFr: isFr3, fromIcao,
             reg: ac.registration || ac.name, type: ac.type || '',
             wb: ac.wb,
-            calc: computeWb(ac.wb, loads),
+            calc: computeWb(ac.wb, local ? loads : { ...loads, stops: stopBurnsL(plan) }),
             fuelL: loads.fuelL, burnL: loads.burnL,
         };
     }
