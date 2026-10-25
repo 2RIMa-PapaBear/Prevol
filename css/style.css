@@ -2935,13 +2935,6 @@ html.theme-light .basemap-floating .basemap-select { background: var(--panel-bg)
     background: linear-gradient(135deg, var(--tile-a) 0%, var(--tile-b) 100%);
     box-shadow: 0 3px 10px color-mix(in srgb, var(--tile-a) 28%, transparent);
 }
-:root #notam-panel { --tile-a: #B45309; --tile-b: #F59E0B; }
-:root #sup-panel,
-:root #frequencies-widget { --tile-a: #6D28D9; --tile-b: #A855F7; }
-:root #wb-widget,
-:root #takeoff-widget { --tile-a: #0E7490; --tile-b: #06B6D4; }
-:root #flight-planner-panel { --tile-a: #15803D; --tile-b: #22C55E; }
-:root #alternates-container { --tile-a: #C2410C; --tile-b: #FB923C; }
 
 :root .side-column h3 { color: var(--text-muted); letter-spacing: 1.2px; }
 :root .side-column h3 > svg { color: var(--primary); }
