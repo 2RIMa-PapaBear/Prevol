@@ -70,7 +70,6 @@ test/render/
 test/*.png
 
 # Sorties de QA locales et brouillons de test (audit 25/10)
-qa/
 test/tmp-*.mjs
 
 # Worktrees des sessions Claude Code
