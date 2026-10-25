@@ -160,3 +160,18 @@ test('profileLengthKm : longueur LE LONG de la route (B2, audit 25/10), pas dép
     assert.equal(profileLengthKm(null), 0);
     assert.equal(profileLengthKm([{ lat: 48, lon: -3 }, { lat: null, lon: 2 }]), 0, 'point invalide ignoré');
 });
+
+test('survol du profil : altitude sur la ligne dessinée et couleur réglementaire (B10, audit 25/10)', async () => {
+    const { altitudeOnProfile, clearanceColor } = await import('../js/route-elevation.js');
+    const pts = [[0, 0], [0.1, 2500], [0.9, 2500], [1, 0]];
+    assert.equal(altitudeOnProfile(pts, 0.05), 1250, 'en montée : interpolée, pas l\'altitude du palier');
+    assert.equal(altitudeOnProfile(pts, 0.5), 2500);
+    assert.ok(Math.abs(altitudeOnProfile(pts, 0.95) - 1250) < 1e-6, 'en descente');
+    assert.equal(altitudeOnProfile(pts, -1), 0);
+    assert.equal(altitudeOnProfile(pts, 2), 0);
+    assert.equal(altitudeOnProfile(null, 0.5), null);
+    assert.equal(clearanceColor(-10), '#EF4444', 'sous le relief : rouge');
+    assert.equal(clearanceColor(400), '#FBBF24', 'sous la marge réglementaire 1000 ft : orange (plus de vert dès 0 ft)');
+    assert.equal(clearanceColor(1200, 1500), '#FBBF24', 'marge de nuit 1500 ft');
+    assert.equal(clearanceColor(1600, 1500), '#4ADE80');
+});

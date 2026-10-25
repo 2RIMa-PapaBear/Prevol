@@ -231,7 +231,7 @@ export async function showFlightPlanner(fromIcao, toIcao) {
                 poseEnd: plan.legPoses ? !!plan.legPoses[i] : i === plan.legs.length - 1,
             }))
             : [{ altFt: plan.cruiseAltFt, gsKt: plan.groundSpeed, nm: plan.distanceNm, poseEnd: true }];
-        renderElevationChart('elevation-profile-container', plan.elevationProfile, cruiseAlt, fromIcao, toIcao, waypoints, plan.routeAirspaces, legProfile);
+        renderElevationChart('elevation-profile-container', plan.elevationProfile, cruiseAlt, fromIcao, toIcao, waypoints, plan.routeAirspaces, legProfile, plan.clearanceRegFt);
     } else {
         clearElevationChart('elevation-profile-container');
     }

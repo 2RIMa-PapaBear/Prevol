@@ -190,3 +190,20 @@ describe('zoneActiveToday (B2 v2 : trait plein / pointillé)', () => {
         assert.equal(zoneActiveToday({ hor: null, key: null }, [NACT()], now), true);
     });
 });
+
+describe('zoneActivation : jours de l\'item D en UTC (B9, audit 25/10)', () => {
+    const N = (itemD) => ({ itemE: 'R45A ACTIVE', itemD, series: 'R', number: 1, year: 26,
+        startValidity: '2026-10-01T00:00:00Z', endValidity: '2026-11-30T00:00:00Z' });
+    test('jour 25 seul, 0000-0500Z : actif à 00:30Z le 25, même si l\'heure locale est différente', () => {
+        const r = zoneActivation('R45A', [N('25 0000-0500')], Date.parse('2026-10-25T00:30:00Z'));
+        assert.equal(r?.status, 'ACTIVE');
+    });
+    test('jour 25 seul : inactif à 23:30Z le 24 (le 25 en heure de Paris, mais pas en UTC)', () => {
+        const r = zoneActivation('R45A', [N('25 0000-0500')], Date.parse('2026-10-24T23:30:00Z'));
+        assert.equal(r, null);
+    });
+    test('jours sans horaire : ACTIVE H24 le jour UTC indiqué', () => {
+        const r = zoneActivation('R45A', [N('25')], Date.parse('2026-10-25T12:00:00Z'));
+        assert.equal(r?.detail, 'H24');
+    });
+});
