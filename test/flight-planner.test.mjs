@@ -440,3 +440,17 @@ describe('computeLocalFuelDevis — devis vol local partagé (fiche 26 : le refr
         assert.equal(d.totalL, Math.round((d.tripFuelL + d.groundL + d.reserveL + d.unusableL) * 10) / 10);
     });
 });
+describe('computeDiversionLeg — cap de la branche dégagement', () => {
+    test('route vraie et cap vrai sans vent', () => {
+        const d = computeDiversionLeg(47.0, -3.0, 47.5, -3.0, 30, 100);
+        assert.equal(d.trueCourse, 0);
+        assert.equal(d.trueHeading, 0);
+        const e = computeDiversionLeg(47.0, -3.0, 47.0, -2.0, 30, 100);
+        assert.equal(e.trueCourse, 90);
+    });
+    test('vent de travers : le cap corrige la dérive', () => {
+        const d = computeDiversionLeg(47.0, -3.0, 47.5, -3.0, 30, 100, { dir: 90, speedKt: 20 });
+        assert.equal(d.trueCourse, 0);
+        assert.ok(d.trueHeading > 0 && d.trueHeading < 20, `cap face au vent d'est, reçu ${d.trueHeading}`);
+    });
+});

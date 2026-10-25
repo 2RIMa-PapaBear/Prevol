@@ -307,6 +307,15 @@ function _ensureMapReady(lat, lon) {
                         document.dispatchEvent(new CustomEvent('add-waypoint', { detail: { icao } }));
                     });
                 }
+                const stopBtn = el?.querySelector('.mp-stop-btn');
+                if (stopBtn) {
+                    stopBtn.addEventListener('click', () => {
+                        const icao = stopBtn.dataset.icao;
+                        if (!icao) return;
+                        _map.closePopup();
+                        document.dispatchEvent(new CustomEvent('add-stop', { detail: { icao } }));
+                    });
+                }
                 const vacBtn = el?.querySelector('.mp-vac-btn');
                 if (vacBtn) {
                     vacBtn.addEventListener('click', () => {
@@ -1403,7 +1412,7 @@ function _addAirportMarker(lat, lon, icao, name, cat, isCurrent, rawMetar = null
                     : (isFr ? 'Charger ce terrain' : 'Load this airport')}</button>
                 ${isNav ? `<button class="mp-dest-btn" data-icao="${escapeHtml(icao)}" title="${isFr ? 'Définir ce terrain comme destination de la navigation' : 'Set this airfield as the navigation destination'}">${isFr ? 'Définir comme destination' : 'Set as destination'}</button>` : ''}
             </div>
-            ${hasDest ? `<div class="mp-btns"><button class="mp-waypoint-btn" data-icao="${escapeHtml(icao)}" title="${isFr ? 'Ajouter ce terrain comme waypoint intermédiaire du plan de navigation' : 'Add this airfield as a waypoint to the flight plan'}">+ Waypoint</button></div>` : ''}
+            ${hasDest ? `<div class="mp-btns"><button class="mp-waypoint-btn" data-icao="${escapeHtml(icao)}" title="${isFr ? 'Ajouter ce terrain comme waypoint intermédiaire du plan de navigation' : 'Add this airfield as a waypoint to the flight plan'}">+ Waypoint</button><button class="mp-stop-btn" data-icao="${escapeHtml(icao)}" title="${isFr ? 'Ajouter ce terrain comme étape posée : atterrissage pris en compte dans le profil, le carburant (roulage + intégration) et le centrage' : 'Add this airfield as a full-stop landing: counted in the profile, fuel (taxi + integration) and weight & balance'}">${isFr ? '+ Étape (posé)' : '+ Stopover'}</button></div>` : ''}
             <div class="mp-btns"><button class="mp-vac-btn" data-icao="${escapeHtml(icao)}" style="display:none;" title="${isFr ? 'Ouvrir la carte VAC (Atterrissage à vue) de ce terrain' : 'Open the VAC chart of this airfield'}">${isFr ? 'Carte VAC' : 'VAC chart'}</button></div>`;
 
         if (rawMetar) {

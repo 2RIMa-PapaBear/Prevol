@@ -43,11 +43,40 @@ describe('page dédiée profil d\u2019élévation (20/09)', () => {
         assert.ok(texts.some(t => /km$/.test(t.l) && t.pw > 500), 'ligne route + distance');
     });
 
-    test('le graphe occupe la pleine largeur : graduations à gauche, croisière à droite', () => {
+    test('graduations à gauche par multiples de 500 ft, étiquette de palier présente', () => {
         const ft = texts.filter(t => /\d+ ft$/.test(t.l) && t.pw > 500);
         const graduations = ft.filter(t => t.x < 80);
         assert.ok(graduations.length >= 4, `graduations altitude à gauche (${graduations.length})`);
-        assert.ok(ft.some(t => t.x > 500), 'libellé croisière « X ft » au bord droit');
+        assert.ok(graduations.every(t => Number(t.l.replace(' ft', '')) % 500 === 0),
+            `toutes les graduations sont multiples de 500 : ${JSON.stringify(graduations.map(g => g.l))}`);
+        assert.ok(ft.some(t => t.l === '3500 ft'), 'étiquette du palier (croisière fixture 3500 ft)');
+    });
+
+    test('profil de vol multi-tronçons : un palier étiqueté PAR tronçon, survol sans descente (règle pilote 25/10)', () => {
+        const pr = JSON.parse(JSON.stringify(sample.perf.profile));
+        pr.cruiseAltFt = 2500;
+        pr.waypoints = [{ icao: 'LFRH', name: 'LFRH', frac: 0.5 }];
+        pr.legProfile = [
+            { altFt: 2500, gsKt: 110, nm: 40, poseEnd: false },
+            { altFt: 3500, gsKt: 120, nm: 60, poseEnd: true },
+        ];
+        const t2 = [];
+        const P2 = class extends jsPDF {
+            constructor(o) {
+                super(o);
+                const dT = this.text.bind(this);
+                this.text = (t, x, y, op) => {
+                    (Array.isArray(t) ? t.map(String) : String(t).split('\n')).forEach(l => { if (l) t2.push(l); });
+                    return dT(t, x, y, op);
+                };
+            }
+        };
+        const d2 = drawNavLogPdf(P2, { ...sample, perf: { ...sample.perf, profile: pr } });
+        drawElevationProfilePage(d2, pr);
+        assert.ok(t2.includes('2500 ft'), 'palier tronçon 1 étiqueté');
+        assert.ok(t2.includes('3500 ft'), 'palier tronçon 2 étiqueté');
+        assert.ok(t2.includes('4000 ft'), 'plus haute graduation sous le cadre (palier 3500 + 1000 = 4500)');
+        assert.ok(!t2.includes('5000 ft'), 'rien au-dessus du cadre');
     });
 
     test('la page « Performances et terrain » ne porte PLUS la section relief', () => {

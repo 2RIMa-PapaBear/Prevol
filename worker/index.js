@@ -13,6 +13,15 @@ import { mergePibChunks } from './fusion-pib.mjs';
 
 const TTL_PDF_SEC = 7 * 86400;
 const ROUTES_A_COMPTE = /^\/(notam|temsi|fronts|sigmet)$/;
+const TTL_MAX_METEO_SEC = 300;
+const TTL_MAX_STATIONS_SEC = 3600;
+export function ttlRelais(cible, ttlParam) {
+    const max = /\/stationinfo$/.test(cible.pathname) ? TTL_MAX_STATIONS_SEC : TTL_MAX_METEO_SEC;
+    return Math.min(max, Math.max(30, parseInt(ttlParam || '180', 10) || 180));
+}
+export function hoteFinalAutorise(h) {
+    return HOSTS_AUTORISES.has(h) || h.endsWith('.aviationweather.gov') || h === 'www.sia.aviation-civile.gouv.fr';
+}
 function origineAutorisee(request) {
     const o = request.headers.get('origin');
     if (!o) return true;
@@ -30,6 +39,11 @@ export default {
             return reponse(403, JSON.stringify({ error: 'Origin non autorisee' }), 'application/json');
         }
         if (request.method === 'POST' && url.pathname === '/notam') {
+            if (env.LIMITEUR_NOTAM) {
+                const cle = request.headers.get('cf-connecting-ip') || 'inconnu';
+                const { success } = await env.LIMITEUR_NOTAM.limit({ key: cle });
+                if (!success) return reponse(429, JSON.stringify({ error: 'trop de requetes NOTAM, reessayer dans une minute' }), 'application/json');
+            }
             try {
                 return await pibNotam(request);
             } catch (e) {
@@ -508,8 +522,7 @@ async function handleGet(request, env, ctx) {
             return reponse(403, '<ERREUR hôte non autorisé/>');
         }
 
-        const ttl = estSiaCarte ? TTL_PDF_SEC
-            : Math.min(86400, Math.max(30, parseInt(params.get('ttl') || '180', 10) || 180));
+        const ttl = estSiaCarte ? TTL_PDF_SEC : ttlRelais(cible, params.get('ttl'));
         const cache = caches.default;
         const cle = new Request(cible.toString(), { method: 'GET' });
         const enCache = await cache.match(cle);
@@ -525,11 +538,16 @@ async function handleGet(request, env, ctx) {
                 redirect: 'follow',
             });
         } catch (e) {
-            return reponse(200, `PROXY_ERROR: ${e.message}`);
+            console.error('relais amont injoignable', cible.hostname, e && e.message);
+            return reponse(200, 'PROXY_ERROR: amont injoignable');
+        }
+        let hoteFinal;
+        try { hoteFinal = new URL(amont.url || cible.toString()).hostname; } catch { hoteFinal = ''; }
+        if (!hoteFinalAutorise(hoteFinal)) {
+            return reponse(200, 'PROXY_ERROR: redirection hors hote autorise');
         }
         if (amont.status !== 200 && amont.status !== 204) {
-            const extrait = (await amont.text()).substring(0, 200);
-            return reponse(200, `PROXY_ERROR: HTTP ${amont.status} — ${extrait}`);
+            return reponse(200, `PROXY_ERROR: HTTP ${amont.status}`);
         }
         const typeAmont = amont.headers.get('Content-Type') || 'text/plain';
         if (typeAmont.includes('application/pdf')) {
@@ -558,30 +576,67 @@ async function handleGet(request, env, ctx) {
         }
         return sortie;
 }
+const NOTAM_BODY_MAX = 16 * 1024;
+const NOTAM_ROUTE_MAX = 25;
+const isCodeNotam = (c) => { const s = String(c || '').toUpperCase(); return /^[A-Z][A-Z0-9]{3}$/.test(s) && !/^ZZ[A-Z]{2}$/.test(s); };
+const borne = (v, min, max, def) => { const n = Math.round(Number(v)); return Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : def; };
+export function validerParamsNotam(brut) {
+    const p = (brut && typeof brut === 'object') ? brut : {};
+    const route = (Array.isArray(p.route) ? p.route : []).filter(isCodeNotam).map(c => String(c).toUpperCase());
+    if (route.length < 1) return { erreur: 'route vide' };
+    if (route.length > NOTAM_ROUTE_MAX) return { erreur: `route trop longue (max ${NOTAM_ROUTE_MAX})` };
+    const legs = (Array.isArray(p.legs) ? p.legs : [])
+        .filter(l => Array.isArray(l) && l.length === 2 && isCodeNotam(l[0]) && isCodeNotam(l[1]))
+        .slice(0, NOTAM_ROUTE_MAX - 1)
+        .map(([a, b]) => [String(a).toUpperCase(), String(b).toUpperCase()]);
+    const dms = (v, re) => (typeof v === 'string' && re.test(v) ? v : null);
+    let area = null;
+    if (p.area) {
+        const lat = dms(p.area.lat, /^\d{4}[NS]$/), long = dms(p.area.long, /^\d{5}[EW]$/);
+        if (!lat || !long) return { erreur: 'zone invalide' };
+        area = { lat, long, radiusNm: borne(p.area.radiusNm, 1, 100, 30) };
+    }
+    const validFrom = typeof p.validFrom === 'string' && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/.test(p.validFrom)
+        ? p.validFrom : null;
+    return {
+        route, legs, area, validFrom,
+        durationMin: borne(p.durationMin, 1, 4320, 1200),
+        flLower: borne(p.flLower, 0, 999, 0),
+        flUpper: borne(p.flUpper, 0, 999, 999),
+        widthNm: borne(p.widthNm, 1, 50, 15),
+        radiusAdNm: borne(p.radiusAdNm, 1, 100, 30),
+    };
+}
 async function pibNotam(request) {
     const SOFIA = 'https://sofia-briefing.aviation-civile.gouv.fr';
-    const params = await request.json();
-    const isCode = (c) => { const s = String(c || '').toUpperCase(); return /^[A-Z][A-Z0-9]{3}$/.test(s) && !/^ZZ[A-Z]{2}$/.test(s); };
-    const route = (params.route || []).filter(isCode);
-    if (route.length < 1) return reponse(400, JSON.stringify({ error: 'route vide' }), 'application/json');
+    const taille = Number(request.headers.get('content-length') || 0);
+    if (taille > NOTAM_BODY_MAX) return reponse(413, JSON.stringify({ error: 'requete trop volumineuse' }), 'application/json');
+    const texte = await request.text();
+    if (texte.length > NOTAM_BODY_MAX) return reponse(413, JSON.stringify({ error: 'requete trop volumineuse' }), 'application/json');
+    let brut;
+    try { brut = JSON.parse(texte); } catch { return reponse(400, JSON.stringify({ error: 'JSON invalide' }), 'application/json'); }
+    const params = validerParamsNotam(brut);
+    if (params.erreur) return reponse(400, JSON.stringify({ error: params.erreur }), 'application/json');
+    const isCode = isCodeNotam;
+    const route = params.route;
     const page = await fetch(`${SOFIA}/sofia/pages/notamform.html`, { headers: { 'User-Agent': 'papabear56-meteo-relais/1.0' } });
     const cookie = (page.headers.get('Set-Cookie') || '').split(';')[0];
     const body = new URLSearchParams({
         ':operation': params.area ? 'postAreaPibRequest' : 'postNarrowRoutePibRequest',
         'valid_from': params.validFrom || new Date().toISOString().replace(/\.\d{3}Z$/, 'Z'),
-        'duration': String(params.durationMin || 1200),
+        'duration': String(params.durationMin),
         'traffic': 'V',
         'fl_lower': String(params.flLower ?? 0),
         'fl_upper': String(params.flUpper ?? 999),
-        'width': String(params.widthNm || 15),
-        'radiusAD': String(params.radiusAdNm || 30),
+        'width': String(params.widthNm),
+        'radiusAD': String(params.radiusAdNm),
         'uuid': crypto.randomUUID(),
         'isFromSofia': 'true',
     });
     if (params.area) {
-        body.set('lat', String(params.area.lat || ''));
-        body.set('long', String(params.area.long || ''));
-        body.set('radius', String(params.area.radiusNm || 30));
+        body.set('lat', params.area.lat);
+        body.set('long', params.area.long);
+        body.set('radius', String(params.area.radiusNm));
     } else {
         route.forEach(c => body.append('route[]', c));
     }
@@ -639,7 +694,7 @@ async function pibNotam(request) {
         return mergePibChunks(valid);
     });
     if (!inner || !inner.listnotams) throw new Error('PIB sans listnotams');
-    const legs = Array.isArray(params.legs) ? params.legs : [];
+    const legs = params.legs;
     if (legs.length) {
         const dossiers = await Promise.all(legs.map(async ([a, b]) => {
             if (!isCode(a) || !isCode(b)) return [a, null];

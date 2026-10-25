@@ -3,7 +3,7 @@ import { makeCollapsible } from './collapsible.js';
 import { mountTakeoffProfile, mountLandingProfile } from './takeoff-profile.js';
 import {
     evaluateTakeoffPerformance, evaluateLandingPerformance, evaluateLandingAtDestination,
-    getRunwayLength, getAircraftRef, getActiveRunwayNameForIcao, _parseWindForAxial,
+    getRunwayLength, getAircraftRef, getActiveRunwayNameForIcao, _parseWindForAxial, stopoverIcaos,
 } from './takeoff-performance.js';
 import { getFleet, getActiveAircraft, getActiveAircraftId, setActiveAircraft } from './aircraft-fleet.js';
 import { getDeclinationForIcao } from './magvar.js';
@@ -86,7 +86,37 @@ function _surfaceState(state, isFr) {
 }
 
 const _lvlColor = (lvl) => lvl === 'danger' ? '#EF4444' : (lvl === 'caution' || lvl === 'limitative' ? '#F59E0B' : '#10B981');
-function _ldgSectionHTML(landing, icao, isFr, activeRwyFallback) {
+function _ldgTitleHTML(icao, isFr, etape) {
+    return `
+                    <div style="display:flex; align-items:center; gap:6px; font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:0.8px; color:var(--text-muted); margin-bottom:5px;">
+                        <i data-lucide="plane-landing" style="width:13px;height:13px;"></i>
+                        ${isFr ? 'Atterrissage' : 'Landing'}${etape ? (isFr ? ' étape' : ' stopover') : ''} · ${escapeHtml(icao)}
+                    </div>`;
+}
+function _ldgLoadingHTML(icao, isFr, etape) {
+    return _ldgTitleHTML(icao, isFr, etape) + `
+                    <div style="padding:14px 0; text-align:center; color:var(--text-muted); font-size:12px;">
+                        <i data-lucide="loader-2" style="width:15px;height:15px;animation:spin 1s linear infinite;vertical-align:middle;margin-right:6px;"></i>
+                        ${isFr ? `Calcul de l'atterrissage à ${escapeHtml(icao)} (météo du terrain)…` : `Computing landing at ${escapeHtml(icao)} (airfield weather)…`}
+                    </div>`;
+}
+function _ldgNoMetarHTML(icao, isFr, etape) {
+    return _ldgTitleHTML(icao, isFr, etape) + `
+                    <div style="padding:10px 0; text-align:center; color:var(--text-muted); font-size:12px;">
+                        ${isFr ? `Aucun METAR pour ${escapeHtml(icao)} ni à proximité — atterrissage non calculé.` : `No METAR for ${escapeHtml(icao)} or nearby — landing not computed.`}
+                    </div>`;
+}
+function _fillLanding(host, landing, icao, isFr, etape) {
+    if (!landing) {
+        host.innerHTML = _ldgNoMetarHTML(icao, isFr, etape);
+    } else {
+        host.innerHTML = _ldgSectionHTML(landing, icao, isFr, null, etape);
+        const prof = host.querySelector('.to-landing-profile');
+        if (prof) mountLandingProfile(prof, landing, isFr);
+    }
+    if (window.lucide) window.lucide.createIcons({ root: host });
+}
+function _ldgSectionHTML(landing, icao, isFr, activeRwyFallback, etape = false) {
     const hw = landing.headwindKt;
     const surfInfo = getActiveRunwaySurfaceInfo(icao);
     const ldgLenM = landing.runwayLength != null ? ftToM(landing.runwayLength) : null;
@@ -97,7 +127,7 @@ function _ldgSectionHTML(landing, icao, isFr, activeRwyFallback) {
     return `
             <div style="display:flex; align-items:center; gap:6px; font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:0.8px; color:var(--text-muted); margin-bottom:5px;">
                 <i data-lucide="plane-landing" style="width:13px;height:13px;"></i>
-                ${isFr ? 'Atterrissage' : 'Landing'} · ${escapeHtml(icao)}
+                ${isFr ? 'Atterrissage' : 'Landing'}${etape ? (isFr ? ' étape' : ' stopover') : ''} · ${escapeHtml(icao)}
             </div>
             ${landing.metarFrom ? `
             <div style="font-size:10px; color:var(--text-muted); margin:-1px 0 6px 0; line-height:1.4;">
@@ -166,6 +196,9 @@ function render(container, r, icao) {
     const hasLdgRefs = !!(acActive?.ldgRoll && acActive?.ldgFifty);
     const ldgSync = hasLdgRefs && !isNav ? evaluateLandingPerformance(icao) : null;
     const ldgTarget = isNav ? destInput : icao;
+    const stops = (isNav && hasNavDest && hasLdgRefs)
+        ? stopoverIcaos(state.route, state.routePoses).filter(c => c !== destInput)
+        : [];
 
     container.innerHTML = `
         <div style="display:flex; align-items:center; gap:8px; margin-bottom:10px; background:var(--input-bg); border:1px solid var(--border-color); border-radius:6px; padding:6px 10px;">
@@ -211,16 +244,9 @@ function render(container, r, icao) {
         </div>`}
         ${hasLdgRefs ? `
         <div style="margin-top:10px; padding-top:8px; border-top:1px dashed var(--border-color);">
+            ${stops.map(c => `<div class="to-ldg-stop" data-icao="${escapeHtml(c)}" style="padding-bottom:8px; margin-bottom:8px; border-bottom:1px dashed var(--border-color);">${_ldgLoadingHTML(c, isFr, true)}</div>`).join('')}
             <div class="to-ldg-body">
-                ${ldgSync ? _ldgSectionHTML(ldgSync, icao, isFr, activeRwy) : (isNav && hasNavDest ? `
-                    <div style="display:flex; align-items:center; gap:6px; font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:0.8px; color:var(--text-muted); margin-bottom:5px;">
-                        <i data-lucide="plane-landing" style="width:13px;height:13px;"></i>
-                        ${isFr ? 'Atterrissage' : 'Landing'} · ${escapeHtml(ldgTarget)}
-                    </div>
-                    <div style="padding:14px 0; text-align:center; color:var(--text-muted); font-size:12px;">
-                        <i data-lucide="loader-2" style="width:15px;height:15px;animation:spin 1s linear infinite;vertical-align:middle;margin-right:6px;"></i>
-                        ${isFr ? `Calcul de l'atterrissage à ${escapeHtml(ldgTarget)} (météo de l'arrivée)…` : `Computing landing at ${escapeHtml(ldgTarget)} (arrival weather)…`}
-                    </div>` : '')}
+                ${ldgSync ? _ldgSectionHTML(ldgSync, icao, isFr, activeRwy) : (isNav && hasNavDest ? _ldgLoadingHTML(ldgTarget, isFr, false) : '')}
             </div>
         </div>` : (!isNav || hasNavDest ? `
         <div style="margin-top:10px; padding:10px 12px; background:rgba(245,158,11,0.10); border:1px solid rgba(245,158,11,0.30); border-radius:8px; font-size:11.5px; line-height:1.5; color:var(--text-color);">
@@ -242,23 +268,15 @@ function render(container, r, icao) {
         evaluateLandingAtDestination(ldgTarget).then(landing => {
             if (token !== _ldgSeq || !container.isConnected) return;
             const ldgBody = container.querySelector('.to-ldg-body');
-            if (!ldgBody) return;
-            if (!landing) {
-                ldgBody.innerHTML = `
-                    <div style="display:flex; align-items:center; gap:6px; font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:0.8px; color:var(--text-muted); margin-bottom:5px;">
-                        <i data-lucide="plane-landing" style="width:13px;height:13px;"></i>
-                        ${isFr ? 'Atterrissage' : 'Landing'} · ${escapeHtml(ldgTarget)}
-                    </div>
-                    <div style="padding:10px 0; text-align:center; color:var(--text-muted); font-size:12px;">
-                        ${isFr ? `Aucun METAR pour ${escapeHtml(ldgTarget)} ni à proximité — atterrissage non calculé.` : `No METAR for ${escapeHtml(ldgTarget)} or nearby — landing not computed.`}
-                    </div>`;
-            } else {
-                ldgBody.innerHTML = _ldgSectionHTML(landing, ldgTarget, isFr, null);
-                const host = ldgBody.querySelector('.to-landing-profile');
-                if (host) mountLandingProfile(host, landing, isFr);
-            }
-            if (window.lucide) window.lucide.createIcons({ root: ldgBody });
+            if (ldgBody) _fillLanding(ldgBody, landing, ldgTarget, isFr, false);
         });
+        for (const c of stops) {
+            evaluateLandingAtDestination(c).then(landing => {
+                if (token !== _ldgSeq || !container.isConnected) return;
+                const host = container.querySelector(`.to-ldg-stop[data-icao="${CSS.escape(c)}"]`);
+                if (host) _fillLanding(host, landing, c, isFr, true);
+            });
+        }
     }
     const ldgFleetBtn = container.querySelector('#to-ldg-fleet');
     if (ldgFleetBtn) {

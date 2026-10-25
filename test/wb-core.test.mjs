@@ -310,3 +310,38 @@ describe('pointInEnvelopeTolerant — CG sur la limite (A6, audit 27/09)', () =>
         assert.equal(res.level, 'ok', `attendu ok, reçu ${res.level}`);
     });
 });
+describe('wb — étapes posées (escales intermédiaires)', () => {
+    test('stopBurnsL : conso cumulée jusqu\'à chaque étape posée, arrivée exclue', () => {
+        const plan = {
+            legs: [
+                { to: { icao: 'LFHT' }, fuel: { tripFuelL: 12.4 } },
+                { to: { icao: 'LFHP' }, fuel: { tripFuelL: 8.1 } },
+                { to: { icao: 'LFMH' }, fuel: { tripFuelL: 10 } },
+            ],
+            legPoses: [true, false, true],
+        };
+        assert.deepEqual(wb.stopBurnsL(plan), [{ icao: 'LFHT', burnL: 12.4 }]);
+        assert.deepEqual(wb.stopBurnsL({ ...plan, legPoses: [true, true, true] }),
+            [{ icao: 'LFHT', burnL: 12.4 }, { icao: 'LFHP', burnL: 20.5 }]);
+        assert.deepEqual(wb.stopBurnsL(null), []);
+        assert.deepEqual(wb.stopBurnsL({ legs: plan.legs }), [], 'sans legPoses : aucune étape');
+    });
+    test('computeWb : point d\'étape entre décollage et arrivée, sur la droite carburant', () => {
+        const r = wb.computeWb(AC_WB, { ...LOADS, stops: [{ icao: 'LFHT', burnL: 20 }] });
+        assert.equal(r.stops.length, 1);
+        const st = r.stops[0];
+        assert.equal(st.icao, 'LFHT');
+        assert.ok(Math.abs(st.massKg - (r.takeoff.massKg - 20 * 0.72)) < 1e-9);
+        assert.ok(st.massKg < r.takeoff.massKg && st.massKg > r.arrival.massKg);
+        assert.equal(st.point.inside, true);
+        assert.equal(r.level, 'ok');
+    });
+    test('computeWb : étape hors enveloppe → danger', () => {
+        const masses = { 'Pilote': 70, 'Passager 2': 90, 'Passager 3': 90, 'Bagages': 60 };
+        const r = wb.computeWb(AC_WB, { masses, fuelL: 150, burnL: 0, stops: [{ icao: 'LFHT', burnL: 150 }] });
+        assert.equal(r.stops[0].massKg, r.zfw.massKg, 'conso plafonnée au carburant embarqué');
+        assert.equal(r.stops[0].point.inside, false, 'CG arrière hors limite à l’étape');
+        assert.equal(r.level, 'danger');
+        assert.deepEqual(wb.computeWb(AC_WB, LOADS).stops, [], 'sans étape : liste vide');
+    });
+});

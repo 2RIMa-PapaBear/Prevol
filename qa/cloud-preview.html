@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>QA — coupe nuages (masses Windy + vent/temp + base)</title>
+<style>
+    body { font-family: sans-serif; background: #f1f5f9; margin: 16px; }
+    body.night-mode { background: #0B1424; color: #F1F5FB; }
+    #wrap { max-width: 900px; margin: 0 auto; }
+    #elevation-profile-container { display: none; background: var(--bg, #fff); border: 1px solid #cbd5e1; border-radius: 8px; padding: 8px; margin-top: 10px; }
+    button { margin: 8px 4px 0 0; padding: 6px 12px; cursor: pointer; }
+</style>
+</head>
+<body>
+<div id="wrap">
+    <h3 style="margin:0">QA coupe nuages — masses diffuses (densité = %) · olives % · bande vent/°C au niveau du vol · base ft en bas</h3>
+    <div>Quarts de route : base 900 ft OVC/FEW → 4 600 ft SCT → 8 200 ft BKN → 13 800 ft OVC. Croisière 9 000 ft (plafond 2× = 18 000 ft).</div>
+    <button onclick="_toggle()">Thème jour/nuit</button>
+    <div id="elevation-profile-container"></div>
+</div>
+<script type="module">
+    import { renderElevationChart, setCloudSection, refreshElevationChart } from '../js/elevation-chart.js';
+    import { setTheme } from '../js/night-mode.js';
+    const N = 40, points = [];
+    for (let i = 0; i < N; i++) {
+        const frac = i / (N - 1);
+        const elevFt = Math.round(200 + 1200 * (1 - Math.cos(frac * Math.PI * 3)) / 2 + 400 * frac);
+        points.push({ lat: 48 + frac, lon: 2 + frac, elevFt, frac });
+    }
+    let maxFt = -Infinity, minFt = Infinity;
+    for (const p of points) { maxFt = Math.max(maxFt, p.elevFt); minFt = Math.min(minFt, p.elevFt); }
+    const profile = { points, maxFt, minFt, avgFt: 1200 };
+    const L = (hPa, altFt, cover, windKt, windDir, tempC) => ({ hPa, altFt, cover, ...(windKt != null ? { windKt, windDir, tempC } : {}) });
+    const samples = [];
+    for (let i = 0; i < 16; i++) {
+        const frac = i / 15;
+        const levels =
+            i < 4 ? [L(1000, 900, 95, 8, 180, 15), L(950, 1700, 20, 12, 200, 13)] :
+            i < 8 ? [L(850, 4600, 50, 18, 220, 8)] :
+            i < 12 ? [L(750, 8200, 70, 26, 250, 2)] :
+                    [L(600, 13800, 100)];
+        samples.push({ frac, lat: 48 + frac, lon: 2 + frac, levels });
+    }
+
+    renderElevationChart('elevation-profile-container', profile, 9000, 'ABCD', 'EFGH');
+    setCloudSection({ samples }, profile);
+
+    window._toggle = () => {
+        const dark = !document.documentElement.classList.contains('theme-light');
+        setTheme(dark ? 'light' : 'dark');
+        refreshElevationChart();
+    };
+</script>
+</body>
+</html>

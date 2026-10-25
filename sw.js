@@ -1,4 +1,5 @@
 const CACHE = 'mt-shell-v523';
+const FAMILLE_SHELL = CACHE.startsWith('mt-shell-vtest-') ? /^mt-shell-vtest-/ : /^mt-shell-v\d+$/;
 const TILES_CACHE = 'mt-tiles-v1';
 const PDF_CACHE = 'mt-pdf-v1';
 const TILES_MAX = 1500;
@@ -7,7 +8,6 @@ const NO_CACHE_HOSTS = [
     'aviationweather.gov',
     'api.open-meteo.com',
     'nominatim.openstreetmap.org',
-    'script.google.com',
     'workers.dev',
     'corsproxy.io',
     'rainviewer.com',
@@ -42,7 +42,8 @@ const PRECACHE = [
 self.addEventListener('install', (event) => {
     event.waitUntil(
         caches.open(CACHE)
-            .then((cache) => cache.addAll(PRECACHE).catch(() => {}))
+            .then((cache) => Promise.all(PRECACHE.map((u) => cache.add(u)
+                .catch((e) => console.warn('SW precache manquant :', u, e && e.message)))))
             .then(() => self.skipWaiting()),
     );
 });
@@ -57,7 +58,7 @@ self.addEventListener('activate', (event) => {
     event.waitUntil(
         caches.keys()
             .then((keys) => Promise.all(
-                keys.filter((k) => k !== CACHE && k !== TILES_CACHE && k !== PDF_CACHE)
+                keys.filter((k) => k !== CACHE && FAMILLE_SHELL.test(k))
                     .map((k) => caches.delete(k)),
             ))
             .then(() => Promise.all([trimCache(TILES_CACHE, TILES_MAX), trimCache(PDF_CACHE, PDF_MAX)]))
@@ -84,7 +85,7 @@ async function staleWhileRevalidate(request, cacheName = CACHE) {
             cache.put(request, response.clone()).catch(() => {});
         }
         return response;
-    }).catch(() => cached);
+    }).catch(() => cached || Response.error());
     return cached || network;
 }
 async function cacheFirst(request) {

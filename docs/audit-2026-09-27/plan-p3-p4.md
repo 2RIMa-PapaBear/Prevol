@@ -1,5 +1,21 @@
 # P3/P4 du 2ᵉ audit multi-agents (27/09) — liste consolidée avec statut au 27/09 après-midi
 
+> **STATUT AU 25/10 (audit 4ᵉ passage, `docs/rapport-audit-2026-10-25.md`)** — fait
+> foi sur la liste « Reste P4 (ouvert) » ci-dessous, établi par lecture du code à HEAD :
+> - **Corrigés depuis** : N5 (TTL par entrée, `magvar.js`), N6 (`go-nogo` passe
+>   tempC/tdC), N9 (altitudes vent jusqu'à 9500 ft), N13 (WMM2025 dans
+>   `vendor/geomag.js`, testé sur points NOAA), N14, S15 (CSP `script-src` sans
+>   `unsafe-inline`), S16 (tests en 2 fuseaux), A12-v5 (purge des anciens cycles VAC),
+>   W12-RVR (`parseRvr`).
+> - **Sans objet** : N10 et S11 (commentaires de code supprimés le 24/10, `ae4266af`).
+> - **Clos par décision** : A12-v4 (sourcé, cf. ci-dessous), S10 (annulé).
+> - **Encore ouverts** : W11 (plusieurs décodeurs de vent : `engine.js`,
+>   `takeoff-performance.js`, `winds-aloft`), N12 (précision GPS exportée mais
+>   jamais utilisée pour filtrer), A15-v5 (calage 1013 implicite, emprise
+>   `SIA_COVERAGE` dans `airspaces.js`).
+> - **Non revérifiés (aucune trace dans le code)** : N11, N16, A11-v4, A13, A14-v5,
+>   S9, S12, S13, S14, S17.
+
 > **JOURNAL DES CORRECTIONS (mise à jour 01/10 nuit, 2ᵉ passe)** — lire avec les statuts
 > ci-dessous, qui ne reflètent plus les derniers lots :
 > - **A12-v4 CLOS SUR LE MV RÉEL (01/10 nuit, passe finale « prends toutes

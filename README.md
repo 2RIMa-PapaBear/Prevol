@@ -120,7 +120,7 @@ dans une PWA installable qui fonctionne aussi hors ligne.
   tête du popup, code marqué « * » — et tout terrain de la carte peut
   servir de départ, d'arrivée ou d'étape.
 - **Carte VAC « Atterrissage à vue »** intégrée : Atlas-VAC officiel du
-  SIA (421 terrains de France, AIRAC), visionneuse pdfjs avec zoom et
+  SIA (420 terrains de France, AIRAC), visionneuse pdfjs avec zoom et
   pages, **consultable hors ligne** après première ouverture (cache
   IndexedDB).
 
@@ -175,12 +175,13 @@ dans une PWA installable qui fonctionne aussi hors ligne.
 
 ## Développement
 
-Prérequis : **Node.js ≥ 18** (tests `node --test`).
+Prérequis : **Node.js 24** (version de la CI ; tests `node --test`).
 
 ```bash
-npm install     # devDependencies (basic-ftp pour le déploiement)
-npm test        # suite complète (822 tests × 2 fuseaux : cœur, plan de vol,
-                # perfs, centrage, étiquettes, AIRAC…)
+npm install     # devDependencies (basic-ftp pour le déploiement, esbuild pour la minification)
+npm test        # suite complète (≈ 940 tests × 2 fuseaux, Europe/Paris puis UTC :
+                # cœur, plan de vol, perfs, centrage, étiquettes, AIRAC, relais…)
+npm run serve   # serveur local de recette (127.0.0.1:8690, ou $PORT)
 ```
 
 - `index.html` — application (vanilla JS, modules ES, aucun framework).
@@ -198,7 +199,8 @@ npm test        # suite complète (822 tests × 2 fuseaux : cœur, plan de vol,
   § Déploiement ; en direct : `cd worker && npx wrangler deploy`).
   `scripts/dev-notam-relay.mjs` = même route en local pour le développement
   (sans Worker). `apps-script/` conserve l'ancien relais Google Apps Script
-  (historique / repli).
+  pour l'historique uniquement : son déploiement est **archivé depuis le
+  25/10/2026** et ne doit pas être redéployé en l'état (audit S2).
 
 ## Déploiement
 
@@ -220,8 +222,21 @@ et le worker se déploie manuellement : `cd worker && npx wrangler deploy`.
 Les ~27 000 cellules openAIP
 (`data/airspaces/cells/`) sont **exclues de cet upload** (débit Free.fr
 insuffisant) : elles partent par **`npm run cells`** — upload incrémental
-local qui ne pousse que le delta (identifiants dans `deploy.config.json`,
-gitignoré ; `--dry-run` pour simuler, `--mirror` pour purger les orphelins).
+qui ne pousse que le delta (identifiants dans `deploy.config.json`,
+gitignoré, ou `FTP_HOST`/`FTP_USER`/`FTP_PASSWORD` ; `--dry-run` pour simuler,
+`--mirror` pour purger les orphelins). Le crawl hebdomadaire de la CI envoie
+lui-même les cellules qu'il produit.
+
+**FTP chiffré (TLS) par défaut** pour tous les envois (prod, `/test/`,
+cellules, purge) : Free accepte TLS 1.3 sur `ftpperso.free.fr`. Repli en
+clair possible, uniquement s'il le faut : `"secure": false` dans
+`deploy.config.json`, ou `FTP_SECURE=0` en variable d'environnement (CI).
+
+**Trois numéros de version coexistent**, chacun avec son rôle :
+`package.json` (version produit, ex. 3.1.0), `?v=` des assets dans
+`index.html` (cache-busting, bumpé à chaque déploiement, affiché au footer)
+et `CACHE` de `sw.js` (`mt-shell-vN`, bumpé en même temps que `?v=`). Le
+déploiement envoie toujours `index.html` puis `sw.js` en dernier.
 
 En local, la routine complète tient en une commande :
 
@@ -264,9 +279,13 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 
 ### Données aéronautiques — mises à jour automatiques
 
+- **Cron quotidien** (`update-airac-eaip.yml`) : fréquences officielles SIA
+  (eAIP, à chaque nouvel AIRAC) et Sup AIP série A, avec contrôle de
+  fraîcheur ; gardes AIRAC `airac-sia-xml` et `airac-obstacles` exécutés
+  APRÈS la mise à jour ; déploiement enchaîné.
 - **Cron hebdomadaire** (`update-radio-points.yml`, lundi 05:30 UTC) : crawl incrémental des
-  espaces aériens openAIP (cellule 1°), fréquences SIA (à chaque nouvel
-  AIRAC), radiophares + points VFR (lundi).
+  espaces aériens openAIP (cellule 1°, budget 4 h, cellules envoyées par FTP),
+  radiophares + points VFR, mêmes gardes AIRAC.
 - **Obstacles SIA** : extraits de l'export AIXM « Obstacles Model »
   téléchargé manuellement à chaque cycle AIRAC → `node scripts/fetch-obstacles.mjs`.
   Un **garde-fou** (job `airac-obstacles`) fait échouer le workflow hebdomadaire
@@ -278,13 +297,14 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
   `node scripts/fetch-sia-airac.mjs --xml="…"`.
 - **Cartes VAC « Atterrissage à vue »** : extraites de l'**Atlas-VAC** du
   ZIP « eAIP complet » du portail SIA (≈1 Go) → `node
-  scripts/fetch-vac-atlas.mjs` (421 terrains vers `data/vac-sia/`).
+  scripts/fetch-vac-atlas.mjs` (420 terrains vers `data/vac-sia/`, + la carte SIV).
 - **Garde-fou AIRAC global** (`airac-sia-xml` + `airac-obstacles`) :
   échec/notification dès qu'une base (terrains, pistes, espaces,
   fréquences, obstacles, cartes VAC) est en retard sur le cycle vigueur.
 
 
 ## Journal des versions
+<!-- Journal régénéré automatiquement par scripts/update-docs.mjs à chaque `npm run pub`. -->
 <!-- debut journal -->
 - **2026-10-17** — CIRCUITS VAC SUR LA CARTE RÉGIONALE — GÉNÉRALISATION 420/420 TERRAINS (feat complète, feu vert pilote 17/10) : bouton « Circuit VAC » après…
 - **2026-10-17** — CIRCUITS VAC — PERF placement (retour pilote 17/10 « grosses lenteurs de chargement ») : le drag des poignées de bord ré-encodait TOUT le…

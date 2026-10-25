@@ -1,4 +1,6 @@
 
+import { chartTopFt, chartStepFt, flightProfilePoints } from './route-elevation.js';
+
 const PAGE = { w: 419.53, h: 595.32 };
 
 const INK = [17, 24, 39];
@@ -107,6 +109,12 @@ function _alertBanner(doc, L, R, W, y, danger, text) {
     lines.forEach((l, i) => doc.text(l, L + 7, y + 10 + i * 9));
     return y + h + 8;
 }
+export function legPdfLabel(lg, fr = true, sep = '-') {
+    const base = `${lg.from}${sep}${lg.to}`;
+    if (lg.diversion) return `${base} (${fr ? 'dég.' : 'alt.'})`;
+    if (lg.pose) return `${base} (${fr ? 'posé' : 'stop'})`;
+    return base;
+}
 function _drawNavTable(doc, rows, fr, top, nRows) {
     const T_HEAD_H = 27;
     const headers = fr
@@ -130,9 +138,13 @@ function _drawNavTable(doc, rows, fr, top, nRows) {
         const base = yTop + 14.5;
         if (r < nData) {
             const row = rows[r];
-            doc.setFont('helvetica', 'bold'); doc.setFontSize(SZ.body); _setInk(doc, INK);
-            doc.text(`${row.from}-${row.to}`, (COLS[0] + COLS[1]) / 2, base, { align: 'center' });
-            doc.setFont('helvetica', 'normal');
+            const lab = legPdfLabel(row, fr);
+            doc.setFont('helvetica', row.diversion ? 'bolditalic' : 'bold');
+            doc.setFontSize(SZ.body);
+            if (doc.getTextWidth(lab) > COLS[1] - COLS[0] - 4) doc.setFontSize(7);
+            _setInk(doc, row.diversion ? AMBER : INK);
+            doc.text(lab, (COLS[0] + COLS[1]) / 2, base, { align: 'center' });
+            doc.setFont('helvetica', 'normal'); doc.setFontSize(SZ.body); _setInk(doc, INK);
             const cells = [row.distRemain, row.dist, row.zSecu, row.zRet, `${row.rm}/${row.cm}`, '', '', ''];
             cells.forEach((v, i) => {
                 if (v !== '' && v != null) doc.text(String(v), (COLS[i + 1] + COLS[i + 2]) / 2, base, { align: 'center' });
@@ -339,6 +351,7 @@ export function drawNavLogPdf(jsPDFCtor, d) {
         if (d.calc._legsContinuation?.length) _drawLegsContinuation(doc, d.calc);
     }
     if (d.perf) _drawPerfPage(doc, d.perf);
+    if (d.perf?.stopLandings?.length) _drawStopLandingsPage(doc, d.perf);
     if (d.centro) _drawCentroPage(doc, d.centro);
 
     return doc;
@@ -486,7 +499,7 @@ function _drawCalcPage(doc, c) {
     }
     const allLegs = (c.isMultiLeg && Array.isArray(c.legs)) ? c.legs : [];
     if (allLegs.length) {
-        y = section(`${fr ? 'Détail des waypoints' : 'Leg details'} (${allLegs.length})`, y);
+        y = section(`${fr ? 'Détail des waypoints' : 'Leg details'} (${allLegs.filter(lg => !lg.diversion).length})`, y);
         const COLR = [L + 95, L + 140, L + 182, L + 230, L + 272];
         const FREQ_W = R - 5 - COLR[4];
         const HEADS = fr ? ['Tronçon', 'Dist', 'Cap', 'ETE', 'Conso', 'Fréq']
@@ -507,8 +520,8 @@ function _drawCalcPage(doc, c) {
         if (rowH < 10) rowH = 10;
         const rowLine = (row, idx) => {
             const base = headBot + idx * rowH + rowH - 3.5;
-            doc.setFont('courier', 'bold'); doc.setFontSize(8); _setInk(doc, INK);
-            doc.text(`${row.from} → ${row.to}`.replace('→', '-'), L + 1.5, base);
+            doc.setFont('courier', 'bold'); doc.setFontSize(8); _setInk(doc, row.diversion ? AMBER : INK);
+            doc.text(legPdfLabel(row, fr), L + 1.5, base);
             const vals = [`${row.dist} NM`, `${pad3(row.hdg)}°`, row.eteLabel, `${row.fuelL} L`];
             doc.setFont('courier', 'normal');
             vals.forEach((v, i) => doc.text(String(v ?? '—'), COLR[i], base));
@@ -592,8 +605,8 @@ function _drawLegsContinuation(doc, c) {
         if (rowH < 10) rowH = 10;
         legs.forEach((lg, i) => {
             const base = headBot + i * rowH + rowH - 3.5;
-            doc.setFont('courier', 'bold'); doc.setFontSize(8); _setInk(doc, INK);
-            doc.text(String(lg.from) + '-' + String(lg.to), L + 1.5, base);
+            doc.setFont('courier', 'bold'); doc.setFontSize(8); _setInk(doc, lg.diversion ? AMBER : INK);
+            doc.text(legPdfLabel(lg, fr), L + 1.5, base);
             const vals = [lg.dist + ' NM', String(lg.hdg ?? '').padStart(3, '0') + '°', lg.eteLabel, lg.fuelL + ' L'];
             doc.setFont('courier', 'normal');
             vals.forEach((v, k) => doc.text(String(v ?? '-'), COLR[k], base));
@@ -622,6 +635,87 @@ function _drawLegsContinuation(doc, c) {
     }
 }
 
+function _drawLandingSection(doc, ldg, fromIcao, L, R, y, fr, etape = false) {
+    const W = R - L;
+    const cell = (x, yc, w, h, label, value, opt) => _cell(doc, x, yc, w, h, label, value, opt);
+    const section = (title, ys) => _section(doc, L, R, title, ys);
+    const lvlL = ldg.level === 'danger' ? 'danger' : ((ldg.level === 'caution' || ldg.level === 'limitative') ? 'caution' : 'ok');
+    const lvlColorL = lvlL === 'danger' ? REDTX : (lvlL === 'caution' ? AMBER : GREEN);
+    const rwyTxtL = ldg.rwy ? ` · RWY ${ldg.rwy}${ldg.forecast ? ' ' + (fr ? '(prévue)' : '(exp.)') : ''}` : '';
+    const icaoL = ldg.icao || fromIcao;
+    const metaL = ldg.metarFrom ? (fr ? ` · METAR ${ldg.metarFrom}` : ` · METAR ${ldg.metarFrom}`) : '';
+    y = section(fr ? `Atterrissage${etape ? ' étape' : ''} — ${icaoL}${rwyTxtL}${metaL}` : `Landing${etape ? ' stopover' : ''} — ${icaoL}${rwyTxtL}${metaL}`, y);
+
+    const cw4l = (W - 3 * 7) / 4;
+    cell(L, y, cw4l, 29, fr ? 'Franch. 50 ft (+20 %)' : '50 ft (+20%)', `${ldg.fiftyM} m`);
+    cell(L + cw4l + 7, y, cw4l, 29, fr ? 'Roulement' : 'Ground roll', `${ldg.rollM} m`);
+    cell(L + 2 * (cw4l + 7), y, cw4l, 29, fr ? 'Densité-alt.' : 'Density alt.', `${ldg.da} ft`);
+    cell(L + 3 * (cw4l + 7), y, cw4l, 29, fr ? 'Réf. avion (m)' : 'A/C ref (m)', ldg.refLabel, { size: 9.5 });
+    y += 35;
+    const rw2 = W - 2 * 7;
+    const cwPiste = rw2 * 0.85 / 3, cwVent = rw2 * 1.3 / 3, cwMarge = rw2 * 0.85 / 3;
+    const xPiste = L, xVent = L + cwPiste + 7, xMarge = L + cwPiste + cwVent + 2 * 7;
+    cell(xPiste, y, cwPiste, 29, fr ? 'Longueur piste' : 'Runway length',
+         ldg.runwayLengthM != null ? `${ldg.runwayLengthM} m` : '—');
+    const hw = ldg.headwindKt;
+    let hwTxt = '—';
+    if (hw != null) {
+        const axial = fr ? `${Math.abs(hw)} kt ${hw >= 0 ? 'de face' : 'arrière'}` : `${Math.abs(hw)} kt ${hw >= 0 ? 'head' : 'tailwind'}`;
+        const xw = (ldg.crosswindKt != null && ldg.crosswindSide)
+            ? (fr
+                ? `${ldg.crosswindKt} kt ${ldg.crosswindSide === 'D' ? 'de droite' : 'de gauche'}`
+                : `${ldg.crosswindKt} kt from the ${ldg.crosswindSide === 'D' ? 'right' : 'left'}`)
+            : null;
+        hwTxt = xw ? `${axial} / ${xw}` : axial;
+    }
+    cell(xVent, y, cwVent, 29, fr ? 'Vent' : 'Wind', hwTxt,
+         { color: (hw != null && hw < 0) ? AMBER : INK, size: hwTxt.length > 13 ? 8 : 10 });
+    cell(xMarge, y, cwMarge, 29, fr ? 'Marge (50 ft)' : 'Margin (50 ft)',
+         ldg.marginM != null ? `${ldg.marginM >= 0 ? '+' : ''}${ldg.marginM} m` : '—',
+         { color: ldg.marginM != null ? lvlColorL : MUTED, size: 12 });
+    y += 35;
+    if (ldg.runwayLengthM != null && ldg.runwayLengthM > 0) {
+        y = _drawLandingProfile(doc, ldg, L, R, y + 2, fr);
+    } else {
+        y += 4;
+    }
+
+    if (lvlL !== 'ok' && ldg.marginM != null) {
+        y = _alertBanner(doc, L, R, W, y, lvlL === 'danger', ldg.message);
+    } else {
+        y += 2;
+    }
+    return y;
+}
+function _drawStopLandingsPage(doc, p) {
+    const fr = p.isFr !== false;
+    const L = 16.4, R = 402.7, MID = (L + R) / 2;
+    const FRAME_BOT = 581.8;
+    const head = () => {
+        doc.addPage([PAGE.w, PAGE.h], 'portrait');
+        doc.setFillColor(17, 24, 39);
+        doc.rect(16.4, 14.3, 386.3, 16.2, 'F');
+        doc.setFont('helvetica', 'bold'); doc.setFontSize(SZ.doc); _setInk(doc, [255, 255, 255]);
+        doc.text(fr ? 'Atterrissages aux étapes' : 'Stopover landings', MID, 25.2, { align: 'center' });
+        doc.setDrawColor(...INK); doc.setLineWidth(0.8);
+        doc.rect(15, 29.9, 388.6, 551.9, 'S');
+        return 46;
+    };
+    let y = head();
+    for (const st of p.stopLandings) {
+        if (y > 56 && y + 190 > FRAME_BOT - 10) { _footer(doc, fr); y = head(); }
+        if (st.landing) {
+            y = _drawLandingSection(doc, st.landing, p.fromIcao, L, R, y, fr, true);
+        } else {
+            y = _section(doc, L, R, fr ? `Atterrissage étape — ${st.icao}` : `Landing stopover — ${st.icao}`, y);
+            doc.setFont('helvetica', 'italic'); doc.setFontSize(8); _setInk(doc, MUTED);
+            doc.text(fr ? `Aucun METAR pour ${st.icao} ni à proximité — atterrissage non calculé`
+                        : `No METAR for ${st.icao} or nearby — landing not computed`, L + 1.5, y + 6);
+            y += 16;
+        }
+    }
+    _footer(doc, fr);
+}
 function _drawPerfPage(doc, p) {
     const fr = p.isFr !== false;
     doc.addPage([PAGE.w, PAGE.h], 'portrait');
@@ -686,55 +780,7 @@ function _drawPerfPage(doc, p) {
                     : 'Takeoff performance unavailable (no departure METAR)', L + 1.5, y + 6);
         y += 14;
     }
-    const ldg = p.landing;
-    if (ldg) {
-        const lvlL = ldg.level === 'danger' ? 'danger' : ((ldg.level === 'caution' || ldg.level === 'limitative') ? 'caution' : 'ok');
-        const lvlColorL = lvlL === 'danger' ? REDTX : (lvlL === 'caution' ? AMBER : GREEN);
-        const rwyTxtL = ldg.rwy ? ` · RWY ${ldg.rwy}${ldg.forecast ? ' ' + (fr ? '(prévue)' : '(exp.)') : ''}` : '';
-        const icaoL = ldg.icao || p.fromIcao;
-        const metaL = ldg.metarFrom ? (fr ? ` · METAR ${ldg.metarFrom}` : ` · METAR ${ldg.metarFrom}`) : '';
-        y = section(fr ? `Atterrissage — ${icaoL}${rwyTxtL}${metaL}` : `Landing — ${icaoL}${rwyTxtL}${metaL}`, y);
-
-        const cw4l = (W - 3 * 7) / 4;
-        cell(L, y, cw4l, 29, fr ? 'Franch. 50 ft (+20 %)' : '50 ft (+20%)', `${ldg.fiftyM} m`);
-        cell(L + cw4l + 7, y, cw4l, 29, fr ? 'Roulement' : 'Ground roll', `${ldg.rollM} m`);
-        cell(L + 2 * (cw4l + 7), y, cw4l, 29, fr ? 'Densité-alt.' : 'Density alt.', `${ldg.da} ft`);
-        cell(L + 3 * (cw4l + 7), y, cw4l, 29, fr ? 'Réf. avion (m)' : 'A/C ref (m)', ldg.refLabel, { size: 9.5 });
-        y += 35;
-        const rw2 = W - 2 * 7;
-        const cwPiste = rw2 * 0.85 / 3, cwVent = rw2 * 1.3 / 3, cwMarge = rw2 * 0.85 / 3;
-        const xPiste = L, xVent = L + cwPiste + 7, xMarge = L + cwPiste + cwVent + 2 * 7;
-        cell(xPiste, y, cwPiste, 29, fr ? 'Longueur piste' : 'Runway length',
-             ldg.runwayLengthM != null ? `${ldg.runwayLengthM} m` : '—');
-        const hw = ldg.headwindKt;
-        let hwTxt = '—';
-        if (hw != null) {
-            const axial = fr ? `${Math.abs(hw)} kt ${hw >= 0 ? 'de face' : 'arrière'}` : `${Math.abs(hw)} kt ${hw >= 0 ? 'head' : 'tailwind'}`;
-            const xw = (ldg.crosswindKt != null && ldg.crosswindSide)
-                ? (fr
-                    ? `${ldg.crosswindKt} kt ${ldg.crosswindSide === 'D' ? 'de droite' : 'de gauche'}`
-                    : `${ldg.crosswindKt} kt from the ${ldg.crosswindSide === 'D' ? 'right' : 'left'}`)
-                : null;
-            hwTxt = xw ? `${axial} / ${xw}` : axial;
-        }
-        cell(xVent, y, cwVent, 29, fr ? 'Vent' : 'Wind', hwTxt,
-             { color: (hw != null && hw < 0) ? AMBER : INK, size: hwTxt.length > 13 ? 8 : 10 });
-        cell(xMarge, y, cwMarge, 29, fr ? 'Marge (50 ft)' : 'Margin (50 ft)',
-             ldg.marginM != null ? `${ldg.marginM >= 0 ? '+' : ''}${ldg.marginM} m` : '—',
-             { color: ldg.marginM != null ? lvlColorL : MUTED, size: 12 });
-        y += 35;
-        if (ldg.runwayLengthM != null && ldg.runwayLengthM > 0) {
-            y = _drawLandingProfile(doc, ldg, L, R, y + 2, fr);
-        } else {
-            y += 4;
-        }
-
-        if (lvlL !== 'ok' && ldg.marginM != null) {
-            y = _alertBanner(doc, L, R, W, y, lvlL === 'danger', ldg.message);
-        } else {
-            y += 2;
-        }
-    }
+    if (p.landing) y = _drawLandingSection(doc, p.landing, p.fromIcao, L, R, y, fr);
     const al = p.alternates;
     y = section(fr ? `Alternates le long de la route (± ${al?.maxOffsetNm ?? 50} NM)`
                    : `En-route alternates (± ${al?.maxOffsetNm ?? 50} NM)`, y);
@@ -944,7 +990,7 @@ function _drawLandingProfile(doc, l, L, R, yTop, fr) {
 }
 const WB_MM_PER_ARM = { mm: 1, m: 1000, ft: 304.8, in: 25.4 };
 const WB_LB_PER_KG = 2.2046226218;
-const WB_GREEN = [5, 150, 105], WB_AMBER = [180, 83, 9], WB_RED = [185, 28, 28];
+const WB_GREEN = [5, 150, 105], WB_AMBER = [180, 83, 9], WB_RED = [185, 28, 28], WB_PINK = [219, 39, 119];
 
 function _drawCentroPage(doc, c) {
     const fr = c.isFr !== false;
@@ -1039,7 +1085,9 @@ function _drawCentroPage(doc, c) {
     doc.setFont('helvetica', 'normal'); doc.setFontSize(6.5); _setInk(doc, MUTED);
     let lx = L + 1;
     const LEG = [
-        [WB_GREEN, fr ? 'Décollage' : 'Takeoff'], [WB_AMBER, fr ? 'Arrivée' : 'Landing'],
+        [WB_GREEN, fr ? 'Décollage' : 'Takeoff'],
+        ...((c.calc.stops || []).length ? [[WB_PINK, fr ? 'Étape' : 'Stopover']] : []),
+        [WB_AMBER, fr ? 'Arrivée' : 'Landing'],
         [WB_RED, 'ZFW'], [BLUE, fr ? 'Enveloppe' : 'Envelope'],
         [[220, 38, 38], 'MTOW'],
     ];
@@ -1075,7 +1123,7 @@ function _drawCentroChart(doc, c, xL, xR, yT, CH) {
     const fmtM = (kg) => th(u.mass === 'lbs' ? kg * WB_LB_PER_KG : kg);
     const arms = [...c.wb.envelope.map(p => p[1])];
     const masses = [...c.wb.envelope.map(p => p[0])];
-    for (const p of [c.calc.takeoff, c.calc.arrival, c.calc.zfw]) {
+    for (const p of [c.calc.takeoff, c.calc.arrival, c.calc.zfw, ...(c.calc.stops || [])]) {
         if (p.cgMm != null && isFinite(p.cgMm)) arms.push(p.cgMm);
         masses.push(p.massKg);
     }
@@ -1125,6 +1173,7 @@ function _drawCentroChart(doc, c, xL, xR, yT, CH) {
     const P = [
         { p: c.calc.takeoff, col: WB_GREEN, r: 3.2, lab: `${fr ? 'Décollage' : 'Takeoff'} ${fmtM(c.calc.takeoff.massKg)} ${u.mass}`, side: 'right' },
         { p: c.calc.arrival, col: WB_AMBER, r: 2.8, lab: `${fr ? 'Arrivée' : 'Landing'} ${fmtM(c.calc.arrival.massKg)} ${u.mass}`, side: 'left' },
+        ...(c.calc.stops || []).map(st => ({ p: st, col: WB_PINK, r: 2.6, lab: `${fr ? 'Étape' : 'Stop'} ${st.icao} ${fmtM(st.massKg)} ${u.mass}`, side: 'left' })),
         { p: c.calc.zfw, col: WB_RED, r: 2.8, lab: `ZFW ${fmtM(c.calc.zfw.massKg)} ${u.mass}`, side: 'right' },
     ].filter(q => q.p.cgMm != null && isFinite(q.p.cgMm));
     for (const q of P) {
@@ -1162,19 +1211,28 @@ function _drawElevationChart(doc, pr, L, R, yTopSection, fr, CH = 128) {
     if (yMax - yMin < 500) yMax = yMin + 500;
     const xOf = f => xL + f * plotW;
     const yOf = e => yT + (1 - (e - yMin) / (yMax - yMin)) * CH;
-    const cruiseDrawn = pr.cruiseAltFt > yMin && pr.cruiseAltFt < yMax;
-    const yc = cruiseDrawn ? yOf(pr.cruiseAltFt) : null;
-    doc.setFillColor(...PLOT_BG);
-    doc.rect(xL, yT, plotW, CH, 'F');
+    const _legTopFt = Array.isArray(pr.legProfile) && pr.legProfile.length
+        ? pr.legProfile.reduce((m, l) => Math.max(m, Number(l?.altFt) || 0), 0) : 0;
+    yMin = Math.min(0, pr.minFt);
+    yMax = chartTopFt(Math.max(pr.maxFt, pr.cruiseAltFt, _legTopFt));
+    if (yMax - yMin < 500) yMax = yMin + 500;
+    const SKY_TOP = [135, 206, 235], SKY_BOT = [255, 255, 255], SKY_N = 36;
+    for (let b = 0; b < SKY_N; b++) {
+        const t = b / (SKY_N - 1);
+        doc.setFillColor(
+            Math.round(SKY_BOT[0] + (SKY_TOP[0] - SKY_BOT[0]) * t),
+            Math.round(SKY_BOT[1] + (SKY_TOP[1] - SKY_BOT[1]) * t),
+            Math.round(SKY_BOT[2] + (SKY_TOP[2] - SKY_BOT[2]) * t));
+        doc.rect(xL, yT + CH - (b + 1) * (CH / SKY_N), plotW, CH / SKY_N + 0.15, 'F');
+    }
     doc.setFont('courier', 'normal'); doc.setFontSize(6.5);
-    const ySteps = 4;
-    for (let i = 0; i <= ySteps; i++) {
-        const elev = yMin + (yMax - yMin) * i / ySteps;
-        const gy = yT + (1 - i / ySteps) * CH;
+    const stepFt = chartStepFt(yMax - yMin);
+    for (let elev = 0; elev <= yMax + 0.1; elev += stepFt) {
+        const gy = yOf(elev);
         doc.setDrawColor(...BANDL); doc.setLineWidth(0.4);
         doc.line(xL, gy, xR, gy);
         _setInk(doc, MUTED);
-        doc.text(`${Math.round(elev)} ft`, xL - 4, gy + 2.2, { align: 'right' });
+        doc.text(`${elev} ft`, xL - 4, gy + 2.2, { align: 'right' });
     }
     const _zones = Array.isArray(pr.routeAirspaces) ? pr.routeAirspaces : null;
     const _isSiv = (g) => /^SIV\b/i.test(g.segs?.[0]?.zone || g.name || '');
@@ -1347,13 +1405,48 @@ function _drawElevationChart(doc, pr, L, R, yTopSection, fr, CH = 128) {
             wpLabels.push({ txt: wp.name || wp.icao, x: xOf(wp.frac), align: 'center' });
         }
     }
-    if (cruiseDrawn) {
-        doc.setDrawColor(...BLUE); doc.setLineWidth(1.2);
-        doc.setLineDashPattern([6, 4], 0);
-        doc.line(xL, yc, xR, yc);
-        doc.setLineDashPattern([], 0);
-        doc.setFont('helvetica', 'bold'); doc.setFontSize(7); _setInk(doc, BLUE);
-        doc.text(`${Math.round(pr.cruiseAltFt)} ft`, xR - 4, yc - 4, { align: 'right' });
+    const _fpBornes = [0];
+    if (pr.waypoints?.length) {
+        for (const w of pr.waypoints) {
+            if (typeof w.frac === 'number' && w.frac > 0 && w.frac < 1) _fpBornes.push(w.frac);
+        }
+        _fpBornes.sort((a, b) => a - b);
+    }
+    _fpBornes.push(1);
+    let _fpSegs = null;
+    if (Array.isArray(pr.legProfile) && pr.legProfile.length === _fpBornes.length - 1) {
+        _fpSegs = pr.legProfile.map((l, i) => ({ ...l, f0: _fpBornes[i], f1: _fpBornes[i + 1] }));
+    } else if (pr.cruiseAltFt > 0) {
+        _fpSegs = [{ f0: 0, f1: 1, altFt: pr.cruiseAltFt, gsKt: null,
+            nm: pr.distTotalKm ? pr.distTotalKm / 1.852 : null, poseEnd: true }];
+    }
+    if (_fpSegs) {
+        const _groundAt = (f) => {
+            let best = pr.points[0], bd = Infinity;
+            for (const p of pr.points) {
+                const d = Math.abs(p.frac - f);
+                if (d < bd) { bd = d; best = p; }
+            }
+            return best.elevFt;
+        };
+        const fp = flightProfilePoints(_fpSegs, _groundAt);
+        if (fp) {
+            doc.setDrawColor(230, 0, 126); doc.setLineWidth(1.1);
+            doc.setLineDashPattern([3, 2], 0);
+            for (let i = 1; i < fp.length; i++) {
+                doc.line(xOf(fp[i - 1][0]), yOf(fp[i - 1][1]), xOf(fp[i][0]), yOf(fp[i][1]));
+            }
+            doc.setLineDashPattern([], 0);
+            if (fp.length === 1 + _fpSegs.length * 3) {
+                doc.setFont('helvetica', 'bold'); doc.setFontSize(7); _setInk(doc, INK);
+                for (let i = 0; i < _fpSegs.length; i++) {
+                    const a = fp[i * 3 + 1], b = fp[i * 3 + 2];
+                    if (!a || !b || xOf(b[0]) - xOf(a[0]) < 14) continue;
+                    const ly = Math.max(yT + 8, yOf(_fpSegs[i].altFt) - 3);
+                    doc.text(`${Math.round(_fpSegs[i].altFt)} ft`, xOf((a[0] + b[0]) / 2), ly, { align: 'center' });
+                }
+            }
+        }
     }
     if (pr.noTerrain) {
         const msg = fr ? 'RELIEF MOMENTANÉMENT INDISPONIBLE (SERVICE SATURÉ), RÉESSAYEZ PLUS TARD'

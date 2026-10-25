@@ -4,6 +4,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { Readable } from 'node:stream';
 import { fileURLToPath } from 'node:url';
+import { ordreUpload, fichiersIgnores } from './deploy-order.mjs';
+import { ftpSecure } from './ftp-config.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const REMOTE_TEST_DIR = 'test';
@@ -38,9 +40,13 @@ function walkLocal(dir, base, out) {
         else if (isAllowed(rel)) out.push(rel);
     }
 }
+const ignores = fichiersIgnores(ROOT);
+if (!ignores) { console.error('git indisponible : impossible d’exclure les fichiers ignorés (secrets, générés) — abandon.'); process.exit(2); }
 const localFiles = [];
 walkLocal(ROOT, '', localFiles);
-localFiles.sort();
+const exclus = localFiles.filter(rel => ignores.has(rel));
+if (exclus.length) warn(`fichiers ignorés par git exclus du canal test : ${exclus.length}`);
+localFiles.splice(0, localFiles.length, ...localFiles.filter(rel => !ignores.has(rel)).sort());
 log(`Fichiers locaux (canal test) : ${localFiles.length}`);
 const TS = Date.now();
 const patched = new Map();
@@ -72,10 +78,10 @@ function credentials() {
     const cfgPath = path.join(ROOT, 'deploy.config.json');
     if (fs.existsSync(cfgPath)) {
         const c = JSON.parse(fs.readFileSync(cfgPath, 'utf8'));
-        if (c.host && c.user && c.password) return { host: c.host, user: c.user, password: c.password, port: c.port || 21, secure: !!c.secure };
+        if (c.host && c.user && c.password) return { host: c.host, user: c.user, password: c.password, port: c.port || 21, secure: ftpSecure(c.secure) };
     }
     if (process.env.FTP_HOST && process.env.FTP_USER && process.env.FTP_PASSWORD) {
-        return { host: process.env.FTP_HOST, user: process.env.FTP_USER, password: process.env.FTP_PASSWORD, port: 21, secure: false };
+        return { host: process.env.FTP_HOST, user: process.env.FTP_USER, password: process.env.FTP_PASSWORD, port: 21, secure: ftpSecure(undefined) };
     }
     console.error('Identifiants FTP introuvables : posez deploy.config.json à la racine');
     process.exit(2);
@@ -112,7 +118,7 @@ try {
     process.exit(1);
 }
 const ALWAYS = new Set(['index.html', 'sw.js']);
-const toUpload = localFiles.filter(rel => ALWAYS.has(rel) || remoteFiles.get(rel) !== sizeOf(rel));
+const toUpload = ordreUpload(localFiles.filter(rel => ALWAYS.has(rel) || remoteFiles.get(rel) !== sizeOf(rel)));
 const remoteOnly = [...remoteFiles.keys()].filter(r => !localFiles.includes(r));
 log(`À envoyer : ${toUpload.length} · À jour : ${localFiles.length - toUpload.length}` +
     (remoteOnly.length ? ` · Distants orphelins : ${remoteOnly.length}${MIRROR ? ' (suppression)' : ' (rapport seul — --mirror pour supprimer)'}` : ''));

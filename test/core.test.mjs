@@ -459,3 +459,15 @@ describe('parseWindGroupToKt', () => {
         assert.equal(parseWindGroupToKt(null), null);
     });
 });
+
+test('inferUtcMonthOfDay : jour du message rattaché au mois UTC le plus proche (B8, audit 25/10)', async () => {
+    const { inferUtcMonthOfDay, daysInUtcMonth } = await import('../js/core.js');
+    const { deepEqual, equal } = await import('node:assert/strict');
+    deepEqual(inferUtcMonthOfDay(31, Date.parse('2026-11-01T00:30:00Z')), { year: 2026, month: 10 }, 'TAF du 31/10 lu le 1er novembre');
+    deepEqual(inferUtcMonthOfDay(1, Date.parse('2026-10-31T23:00:00Z')), { year: 2026, month: 11 }, 'TAF du 1er novembre émis la veille');
+    deepEqual(inferUtcMonthOfDay(31, Date.parse('2027-01-01T01:00:00Z')), { year: 2026, month: 12 }, 'changement d\'année');
+    deepEqual(inferUtcMonthOfDay(25, Date.parse('2026-10-25T12:00:00Z')), { year: 2026, month: 10 });
+    deepEqual(inferUtcMonthOfDay(28, Date.parse('2026-03-01T06:00:00Z')), { year: 2026, month: 2 }, 'fin février lue le 1er mars');
+    equal(daysInUtcMonth(2026, 10), 31);
+    equal(daysInUtcMonth(2028, 2), 29);
+});

@@ -1,0 +1,57 @@
+import { test, describe, beforeEach } from 'node:test';
+import assert from 'node:assert/strict';
+
+const store = new Map();
+globalThis.localStorage = {
+    getItem: (k) => (store.has(k) ? store.get(k) : null),
+    setItem: (k, v) => store.set(k, String(v)),
+    removeItem: (k) => store.delete(k),
+};
+let DEC = 1.5;
+globalThis.window = { geomag: { field: () => ({ declination: DEC }) } };
+
+const { trueToMagnetic, magneticToTrue, getMagneticDeclination, injectMagvar, getDeclinationForIcao, _clearSessionCache } =
+    await import('../js/magvar.js');
+
+describe('magvar : conversions cap vrai ↔ magnétique (D3, audit 25/10)', () => {
+    beforeEach(() => { store.clear(); _clearSessionCache(); DEC = 1.5; });
+
+    test('déclinaison Est : magnétique = vrai − déclinaison', () => {
+        assert.equal(trueToMagnetic(90, 47.6, -2.7), 88.5);
+        assert.equal(magneticToTrue(88.5, 47.6, -2.7), 90);
+    });
+
+    test('déclinaison Ouest et passage par le nord', () => {
+        DEC = -2;
+        assert.equal(trueToMagnetic(359, 10.11, 20.22), 1);
+        assert.equal(magneticToTrue(1, 10.11, 20.22), 359);
+        DEC = 3;
+        assert.equal(trueToMagnetic(1, 30.33, 40.44), 358);
+    });
+
+    test('cap absent → null ; position absente → déclinaison 0', () => {
+        assert.equal(trueToMagnetic(null, 47, -2), null);
+        assert.equal(magneticToTrue(undefined, 47, -2), null);
+        assert.equal(getMagneticDeclination(null, -2), 0);
+    });
+
+    test('déclinaison mise en cache par position (localStorage) avec horodatage', () => {
+        getMagneticDeclination(48.01, -3.02);
+        const cache = JSON.parse(store.get('magvar-cache-v2'));
+        assert.equal(cache['48.01,-3.02'].v, 1.5);
+        assert.ok(Number.isFinite(cache['48.01,-3.02'].ts));
+    });
+
+    test('entrée de cache périmée (> 30 j) purgée à la lecture', () => {
+        store.set('magvar-cache-v2', JSON.stringify({ '11.00,22.00': { v: 9, ts: Date.now() - 31 * 86400e3 } }));
+        DEC = 0.7;
+        assert.equal(getMagneticDeclination(11, 22), 0.7, 'valeur périmée ignorée, recalcul geomag');
+    });
+
+    test('injectMagvar : valeur officielle prioritaire pour le terrain', () => {
+        injectMagvar('lfzz', -0.4);
+        assert.equal(getDeclinationForIcao('LFZZ'), -0.4);
+        injectMagvar('LFZY', NaN);
+        assert.equal(JSON.parse(store.get('magvar-cache-v2')).LFZY, undefined, 'NaN refusé');
+    });
+});

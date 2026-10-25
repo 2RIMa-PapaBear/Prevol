@@ -1,6 +1,6 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
-import { correctedTakeoffDistance, correctedLandingDistance, runwayLevel, _calcRunwaySlopePct, _rwyEndHeading } from '../js/takeoff-performance.js';
+import { correctedTakeoffDistance, correctedLandingDistance, runwayLevel, _calcRunwaySlopePct, _rwyEndHeading, stopoverIcaos } from '../js/takeoff-performance.js';
 import { _importForTests as _siaForTests } from '../js/sia-data.js';
 const _ls = new Map();
 globalThis.localStorage = {
@@ -206,5 +206,15 @@ describe("Cap d'extrémité — _rwyEndHeading (fiche 14)", () => {
         assert.equal(_rwyEndHeading(apt, '05'), null);
         assert.equal(_rwyEndHeading({ runways: [] }, '04'), null);
         assert.equal(_rwyEndHeading(null, '04'), null);
+    });
+});
+describe('stopoverIcaos — étapes posées pour le calcul d’atterrissage', () => {
+    test('garde les intermédiaires posés, dans l’ordre de la route, sans départ ni arrivée', () => {
+        assert.deepEqual(stopoverIcaos(['LFRV', 'LFRI', 'LFAJ', 'LFRS'], ['lfaj', 'LFRI']), ['LFRI', 'LFAJ']);
+        assert.deepEqual(stopoverIcaos(['LFRV', 'LFRI', 'LFRS'], []), [], 'survol seul : aucune étape');
+        assert.deepEqual(stopoverIcaos(['LFRV', 'LFRS'], ['LFRS']), [], 'route directe');
+        assert.deepEqual(stopoverIcaos(['LFRV', 'LFRV', 'LFRS'], ['LFRV']), ['LFRV'], 'boucle : escale au départ comptée une fois');
+        assert.deepEqual(stopoverIcaos(['LFRV', 'PT1', 'LFRS'], ['PT1']), [], 'point libre non OACI ignoré');
+        assert.deepEqual(stopoverIcaos(null, ['LFRI']), []);
     });
 });

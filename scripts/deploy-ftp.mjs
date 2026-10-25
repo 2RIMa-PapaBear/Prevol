@@ -7,6 +7,8 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { bumpVersions } from './bump-version.mjs';
+import { ordreUpload } from './deploy-order.mjs';
+import { ftpSecure } from './ftp-config.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const CONFIG_PATH = path.join(ROOT, 'deploy.config.json');
@@ -105,8 +107,8 @@ async function verifyProd() {
     const nc = Date.now();
     const grab = async (url) => (await fetch(`${url}?nocache=${nc}`).catch(() => null))?.text() ?? null;
     const [swHtml, idx] = await Promise.all([
-        grab('http://papabear56.free.fr/sw.js'),
-        grab('http://papabear56.free.fr/index.html'),
+        grab('https://papabear56.pages-perso.free.fr/sw.js'),
+        grab('https://papabear56.pages-perso.free.fr/index.html'),
     ]);
     log('\n--- Vérification prod ---');
     if (swHtml == null || idx == null) { warn('prod injoignable au curl — vérifiez à la main'); return; }
@@ -121,10 +123,11 @@ async function verifyProd() {
 }
 function resolveConfig() {
     if (fs.existsSync(CONFIG_PATH)) {
-        return { secure: false, remoteRoot: '/', ...JSON.parse(fs.readFileSync(CONFIG_PATH, 'utf8')) };
+        const c = JSON.parse(fs.readFileSync(CONFIG_PATH, 'utf8'));
+        return { remoteRoot: '/', ...c, secure: ftpSecure(c.secure) };
     }
     if (process.env.FTP_HOST && process.env.FTP_USER && process.env.FTP_PASSWORD) {
-        return { host: process.env.FTP_HOST, user: process.env.FTP_USER, password: process.env.FTP_PASSWORD, secure: false, remoteRoot: '/' };
+        return { host: process.env.FTP_HOST, user: process.env.FTP_USER, password: process.env.FTP_PASSWORD, secure: ftpSecure(undefined), remoteRoot: '/' };
     }
     return null;
 }
@@ -138,12 +141,12 @@ async function deploy(uploads, deletes, headSha) {
     const client = new Client(30000);
     await client.access({
         host: cfg.host, user: cfg.user, password: cfg.password,
-        port: cfg.port || 21, secure: cfg.secure ?? false,
+        port: cfg.port || 21, secure: cfg.secure,
     });
     log(`Connecté à ${cfg.host} — ${uploads.length} upload(s), ${deletes.length} suppression(s)`);
     const madeDirs = new Set();
     try {
-        for (const f of uploads) {
+        for (const f of ordreUpload(uploads)) {
             const remote = (cfg.remoteRoot || '/') + f;
             const dir = path.posix.dirname(remote);
             if (!madeDirs.has(dir)) { await client.ensureDir(dir); madeDirs.add(dir); }

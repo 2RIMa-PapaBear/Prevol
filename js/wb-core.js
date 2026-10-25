@@ -91,8 +91,14 @@ export function computeWb(wb, loads = {}) {
     const zfw = { massKg: zfM, cgMm: cg(zfM, zfMom) };
     const toM = zfM + fuelKg, toMom = zfMom + fuelMom;
     const takeoff = { massKg: toM, cgMm: cg(toM, toMom) };
-    const arM = zfM + fuelKg - burnKg, arMom = zfMom + fuelMom * (fuelKg > 0 ? (fuelKg - burnKg) / fuelKg : 0);
-    const arrival = { massKg: arM, cgMm: cg(arM, arMom) };
+    const apresConso = (bKg) => {
+        const m = zfM + fuelKg - bKg;
+        return { massKg: m, cgMm: cg(m, zfMom + fuelMom * (fuelKg > 0 ? (fuelKg - bKg) / fuelKg : 0)) };
+    };
+    const arrival = apresConso(burnKg);
+    const stops = (Array.isArray(loads.stops) ? loads.stops : [])
+        .filter(st => st && Number(st.burnL) >= 0)
+        .map(st => ({ icao: String(st.icao || ''), ...apresConso(Math.min(fuelKg, Number(st.burnL) * density)) }));
 
     const judge = (p) => {
         const { fwdMm, aftMm } = armLimitsAt(wb.envelope, p.massKg);
@@ -103,11 +109,24 @@ export function computeWb(wb, loads = {}) {
                  aftMm: p.cgMm != null && aftMm != null ? aftMm - p.cgMm : null };
     };
     const points = { takeoff: judge(takeoff), arrival: judge(arrival), zfw: judge(zfw) };
+    for (const st of stops) st.point = judge(st);
     const mtowOk = !(wb.mtowKg > 0) || toM <= wb.mtowKg + 1e-9;
-    const level = (mtowOk && points.takeoff.inside && points.arrival.inside && points.zfw.inside) ? 'ok' : 'danger';
+    const level = (mtowOk && points.takeoff.inside && points.arrival.inside && points.zfw.inside
+        && stops.every(st => st.point.inside)) ? 'ok' : 'danger';
 
-    return { rows, empty: { massKg: wb.emptyMassKg, cgMm: wb.emptyArmMm }, zfw, takeoff, arrival,
+    return { rows, empty: { massKg: wb.emptyMassKg, cgMm: wb.emptyArmMm }, zfw, takeoff, arrival, stops,
              fuelKg, burnKg, arrivalFuelKg: fuelKg - burnKg, points, mtowOk, level };
+}
+export function stopBurnsL(plan) {
+    const legs = Array.isArray(plan?.legs) ? plan.legs : [];
+    const poses = Array.isArray(plan?.legPoses) ? plan.legPoses : [];
+    const out = [];
+    let cumul = 0;
+    for (let i = 0; i < legs.length - 1; i++) {
+        cumul += Number(legs[i]?.fuel?.tripFuelL) || 0;
+        if (poses[i]) out.push({ icao: legs[i]?.to?.icao || '', burnL: Math.round(cumul * 10) / 10 });
+    }
+    return out;
 }
 export function readWbLoads(acId) {
     try {
@@ -150,6 +169,7 @@ const CHART_COLORS = {
     mtow: '#EF4444',
     ptTakeoff: '#34D399',
     ptArrival: '#FBBF24',
+    ptStop: '#F472B6',
     ptZfw: '#F87171',
     ptEmpty: '#94A3B8',
 };
@@ -164,7 +184,7 @@ export function wbChartLayout(wb, calc, width = 340) {
     const unitMass = wb.units?.mass || 'kg';
     const arms = [...wb.envelope.map(p => p[1])];
     const masses = [...wb.envelope.map(p => p[0])];
-    for (const p of [calc.takeoff, calc.arrival, calc.zfw]) {
+    for (const p of [calc.takeoff, calc.arrival, calc.zfw, ...(calc.stops || [])]) {
         if (p.cgMm != null && isFinite(p.cgMm)) arms.push(p.cgMm);
         masses.push(p.massKg);
     }
@@ -209,6 +229,7 @@ export function wbChartSvg(wb, calc, isFr = true, width = 340, opts = {}) {
     const defs = [
         { p: calc.takeoff, col: C.ptTakeoff, r: 3.2, text: `${isFr ? 'Décollage' : 'Takeoff'} ${val(calc.takeoff.massKg)} ${L.unitMass}`, side: 'right' },
         ...(opts.hideArrival ? [] : [{ p: calc.arrival, col: C.ptArrival, r: 2.8, text: `${isFr ? 'Arrivée' : 'Landing'} ${val(calc.arrival.massKg)} ${L.unitMass}`, side: 'left' }]),
+        ...(opts.hideArrival ? [] : (calc.stops || []).map(st => ({ p: st, col: C.ptStop, r: 2.6, text: `${isFr ? 'Étape' : 'Stop'} ${st.icao} ${val(st.massKg)} ${L.unitMass}`, side: 'left' }))),
         { p: calc.zfw, col: C.ptZfw, r: 2.8, text: `ZFW ${val(calc.zfw.massKg)} ${L.unitMass}`, side: 'right' },
     ].filter(d => d.p.cgMm != null && isFinite(d.p.cgMm));
 
