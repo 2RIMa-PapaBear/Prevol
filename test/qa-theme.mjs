@@ -26,8 +26,27 @@ let failures = 0;
 const ok = m => console.log('OK  ' + m);
 const ko = m => { failures++; console.log('KO  ' + m); };
 
+const freshCtx = await browser.createBrowserContext();
+const fresh = await freshCtx.newPage();
+await fresh.goto('http://127.0.0.1:8659/index.html', { waitUntil: 'domcontentloaded', timeout: 30000 });
+await fresh.waitForFunction(() => document.querySelector('#btn-theme .theme-lbl')?.textContent === 'Sombre', { timeout: 30000 }).catch(() => {});
+const tDefault = await fresh.evaluate(() => ({
+    light: document.documentElement.classList.contains('theme-light'),
+    lbl: document.querySelector('#btn-theme .theme-lbl')?.textContent,
+}));
+tDefault.light && tDefault.lbl === 'Sombre'
+    ? ok('premier lancement : thème clair par défaut, bouton « Sombre »')
+    : ko(`défaut inattendu : ${JSON.stringify(tDefault)}`);
+await freshCtx.close();
+
 const page = await browser.newPage();
 await page.setViewport({ width: 1280, height: 900 });
+await page.evaluateOnNewDocument(() => {
+    if (sessionStorage.getItem('qa-seeded')) return;
+    sessionStorage.setItem('qa-seeded', '1');
+    localStorage.setItem('theme-chosen', '1');
+    localStorage.setItem('theme-mode', 'dark');
+});
 let slowRelay = false;
 await page.setRequestInterception(true);
 page.on('request', req => {
@@ -55,7 +74,7 @@ const t0 = await page.evaluate(() => ({
     lbl: document.querySelector('#btn-theme .theme-lbl')?.textContent,
     bgVar: getComputedStyle(document.documentElement).getPropertyValue('--bg-color').trim(),
 }));
-!t0.light && t0.lbl === 'Clair' ? ok(`départ sombre, bouton « ${t0.lbl} »`) : ko(`départ inattendu : ${JSON.stringify(t0)}`);
+!t0.light && t0.lbl === 'Clair' ? ok(`choix sombre mémorisé respecté, bouton « ${t0.lbl} »`) : ko(`départ inattendu : ${JSON.stringify(t0)}`);
 
 await page.evaluate(() => document.getElementById('btn-theme').click());
 await new Promise(r => setTimeout(r, 600));
@@ -66,7 +85,7 @@ const t1 = await page.evaluate(() => ({
     bodyBg: getComputedStyle(document.body).backgroundColor,
     stored: localStorage.getItem('theme-mode'),
 }));
-t1.light && t1.lbl === 'Sombre' && t1.bgVar === '#E2E8F0' && t1.stored === 'light'
+t1.light && t1.lbl === 'Sombre' && t1.bgVar === '#EEF2F8' && t1.stored === 'light'
     ? ok(`thème clair actif (bg ${t1.bgVar}), bouton « ${t1.lbl} », persisté`)
     : ko(`bascule : ${JSON.stringify(t1)}`);
 const px = await page.evaluate(() => {
