@@ -1,6 +1,7 @@
 import { themeTokens } from './night-mode.js';
 import { state } from './core.js';
 import { horLabel, isRdpZone } from './airspace-profile.js';
+import { chartTopFt, chartStepFt, flightProfilePoints } from './route-elevation.js';
 
 const PAD = { top: 18, right: 16, bottom: 28, left: 52 };
 const MIN_H = 100;
@@ -21,8 +22,8 @@ let _dragStartX = 0;
 let _dragOffset = 0;
 let _distTotalKm = 0;
 let _lastScale = null;
-let _legAlts = null;
-export function renderElevationChart(containerId, profile, cruiseAltFt, fromIcao, toIcao, waypoints = null, routeAirspaces = null, legAltitudes = null) {
+let _legProfile = null;
+export function renderElevationChart(containerId, profile, cruiseAltFt, fromIcao, toIcao, waypoints = null, routeAirspaces = null, legProfile = null) {
     const container = document.getElementById(containerId);
     if (!container || !profile?.points?.length) {
         clearElevationChart(containerId);
@@ -40,8 +41,8 @@ export function renderElevationChart(containerId, profile, cruiseAltFt, fromIcao
     _zoomMax = null;
     _hoverFrac = null;
     _hoverY = null;
-    _legAlts = (Array.isArray(legAltitudes) && legAltitudes.length && legAltitudes.every(v => Number.isFinite(v)))
-        ? legAltitudes.map(v => Math.round(v))
+    _legProfile = (Array.isArray(legProfile) && legProfile.length && legProfile.every(l => Number.isFinite(l?.altFt)))
+        ? legProfile.map(l => ({ ...l }))
         : null;
     const pts = profile.points;
     _distTotalKm = _haversineKm(pts[0].lat, pts[0].lon, pts[pts.length - 1].lat, pts[pts.length - 1].lon);
@@ -66,7 +67,7 @@ export function clearElevationChart(containerId) {
         _ctx = null;
     }
     _profile = null;
-    _legAlts = null;
+    _legProfile = null;
 }
 
 function _ensureCanvas(container) {
@@ -118,7 +119,7 @@ function _draw() {
     const plotW = cw - PAD.left - PAD.right;
     const plotH = ch - PAD.top - PAD.bottom;
     const yMin = Math.min(0, _profile.minFt);
-    let yMax = _zoomMax ?? Math.max(_profile.maxFt, _cruiseFt, _legMaxAlt()) * 1.2 + 100;
+    let yMax = _zoomMax ?? chartTopFt(Math.max(_profile.maxFt, _cruiseFt, _legMaxAlt()));
     if (yMax - yMin < 500) yMax = yMin + 500;
     _lastScale = { yMin, yMax };
 
@@ -134,10 +135,9 @@ function _draw() {
     _ctx.fillStyle = T.dim;
     _ctx.font = '9px "DM Mono", monospace';
     _ctx.textAlign = 'right';
-    const ySteps = 4;
-    for (let i = 0; i <= ySteps; i++) {
-        const elev = yMin + (yMax - yMin) * i / ySteps;
-        const y = PAD.top + (1 - i / ySteps) * plotH;
+    const stepFt = chartStepFt(yMax - yMin);
+    for (let elev = 0; elev <= yMax + 0.1; elev += stepFt) {
+        const y = yOf(elev);
         _ctx.beginPath();
         _ctx.moveTo(PAD.left, y);
         _ctx.lineTo(cw - PAD.right, y);
@@ -184,43 +184,38 @@ function _draw() {
         _ctx.textAlign = 'left';
     }
     const _legSegs = _legAltSegments()
-        || (Number.isFinite(_cruiseFt) && _cruiseFt > 0 ? [{ f0: 0, f1: 1, altFt: _cruiseFt }] : null);
+        || (Number.isFinite(_cruiseFt) && _cruiseFt > 0
+            ? [{ f0: 0, f1: 1, altFt: _cruiseFt, gsKt: null, nm: null, poseEnd: true }]
+            : null);
     if (_legSegs && _legSegs.length) {
-        _ctx.strokeStyle = '#E6007E';
-        _ctx.lineWidth = 1.6;
-        _ctx.setLineDash([6, 4]);
-        _ctx.beginPath();
-        let started = false;
-        for (const s of _legSegs) {
-            const g0 = _groundAtFrac(s.f0), g1 = _groundAtFrac(s.f1);
-            const span = s.f1 - s.f0;
-            const mid = (s.f0 + s.f1) / 2;
-            const up = Math.min(s.f0 + span * 0.25, mid);
-            const down = Math.max(s.f1 - span * 0.25, mid);
-            const pts = [[s.f0, g0], [up, s.altFt], [down, s.altFt], [s.f1, g1]];
-            for (const [f, ft] of pts) {
+        const fpPts = flightProfilePoints(_legSegs, _groundAtFrac);
+        if (fpPts) {
+            _ctx.strokeStyle = '#E6007E';
+            _ctx.lineWidth = 1.6;
+            _ctx.setLineDash([6, 4]);
+            _ctx.beginPath();
+            fpPts.forEach(([f, ft], i) => {
                 const x = xOf(f), y = yOf(ft);
-                if (!started) { _ctx.moveTo(x, y); started = true; }
-                else _ctx.lineTo(x, y);
+                if (i === 0) _ctx.moveTo(x, y); else _ctx.lineTo(x, y);
+            });
+            _ctx.stroke();
+            _ctx.setLineDash([]);
+            _ctx.fillStyle = '#0F172A';
+            _ctx.font = 'bold 9px "DM Sans", sans-serif';
+            _ctx.textAlign = 'center';
+            if (fpPts.length === 1 + _legSegs.length * 3) {
+                for (let i = 0; i < _legSegs.length; i++) {
+                    const a = fpPts[i * 3 + 1], b = fpPts[i * 3 + 2];
+                    if (!a || !b) continue;
+                    if (xOf(b[0]) - xOf(a[0]) < 34) continue;
+                    const y = yOf(_legSegs[i].altFt);
+                    if (y < PAD.top + 12 || y > PAD.top + plotH) continue;
+                    const ly = y < PAD.top + 30 ? y + 12 : y - 5;
+                    _ctx.fillText(Math.round(_legSegs[i].altFt) + ' ft', xOf((a[0] + b[0]) / 2), ly);
+                }
             }
+            _ctx.textAlign = 'left';
         }
-        _ctx.stroke();
-        _ctx.setLineDash([]);
-        _ctx.fillStyle = '#0F172A';
-        _ctx.font = 'bold 9px "DM Sans", sans-serif';
-        _ctx.textAlign = 'center';
-        for (const s of _legSegs) {
-            const span = s.f1 - s.f0;
-            const mid = (s.f0 + s.f1) / 2;
-            const up = Math.min(s.f0 + span * 0.25, mid);
-            const down = Math.max(s.f1 - span * 0.25, mid);
-            if (xOf(down) - xOf(up) < 34) continue;
-            const y = yOf(s.altFt);
-            if (y < PAD.top + 12 || y > PAD.top + plotH) continue;
-            const ly = y < PAD.top + 30 ? y + 12 : y - 5;
-            _ctx.fillText(Math.round(s.altFt) + ' ft', xOf((up + down) / 2), ly);
-        }
-        _ctx.textAlign = 'left';
     }
     _ctx.fillStyle = T.muted;
     _ctx.font = '9px "DM Mono", monospace';
@@ -466,7 +461,7 @@ function _nearestPoint(frac) {
     return best;
 }
 function _legAltSegments() {
-    if (!_legAlts || !_legAlts.length || !_profile) return null;
+    if (!_legProfile || !_legProfile.length || !_profile) return null;
     const bornes = [0];
     if (_waypoints && _waypoints.length > 2) {
         for (let i = 1; i < _waypoints.length - 1; i++) {
@@ -476,17 +471,17 @@ function _legAltSegments() {
         bornes.sort((a, b) => a - b);
     }
     bornes.push(1);
-    if (bornes.length - 1 !== _legAlts.length) return null;
+    if (bornes.length - 1 !== _legProfile.length) return null;
     const segs = [];
-    for (let i = 0; i < _legAlts.length; i++) {
-        segs.push({ f0: bornes[i], f1: bornes[i + 1], altFt: _legAlts[i] });
+    for (let i = 0; i < _legProfile.length; i++) {
+        segs.push({ ..._legProfile[i], f0: bornes[i], f1: bornes[i + 1] });
     }
     return segs;
 }
 
 function _legMaxAlt() {
-    if (!_legAlts || !_legAlts.length) return 0;
-    return _legAlts.reduce((m, v) => Math.max(m, v), 0);
+    if (!_legProfile || !_legProfile.length) return 0;
+    return _legProfile.reduce((m, l) => Math.max(m, l.altFt || 0), 0);
 }
 
 function _legAltAt(frac) {
@@ -579,7 +574,7 @@ function _onWheel(e) {
     e.preventDefault();
     if (!_profile) return;
     const base = Math.min(0, _profile.minFt);
-    const defMax = Math.max(_profile.maxFt, _cruiseFt, _legMaxAlt()) * 1.2 + 100;
+    const defMax = chartTopFt(Math.max(_profile.maxFt, _cruiseFt, _legMaxAlt()));
     let yMax = _zoomMax ?? defMax;
     yMax = base + (yMax - base) * (e.deltaY > 0 ? 1.15 : 0.87);
     _zoomMax = Math.max(base + 500, Math.min(base + 120000, yMax));

@@ -1,7 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { routeKey, legAltitudesFor, setLegAltitude, effectiveLegAltitudes } from '../js/leg-altitudes.js';
-import { evaluateClearance, waypointFracs } from '../js/route-elevation.js';
+import {
+    evaluateClearance, waypointFracs, chartTopFt, chartStepFt, flightProfilePoints,
+} from '../js/route-elevation.js';
 import { _legOliveText } from '../js/route-weather.js';
 
 const mem = new Map();
@@ -94,4 +96,45 @@ test('olive : format une ligne Cap - Dist - Temps - Altitude', () => {
     assert.equal(_legOliveText({ magHeading: 5, distanceNm: 3, legTimeMin: 75 }, null, all, 1000), '005° - 3 NM - 1h15 - 1000 ft');
     assert.equal(_legOliveText(null, null, { cap: false, dist: false, time: false }, null), '', 'aucune partie → vide');
     assert.equal(_legOliveText(leg, null, all, null), '092° - 23 NM - 13 min', 'altitude absente tolérée');
+});
+
+test('cadre et échelle : +1000 ft au-dessus du plus haut, graduations multiples de 500', () => {
+    assert.equal(chartTopFt(2500), 3500);
+    assert.equal(chartTopFt(2300), 3500, 'arrondi au multiple de 500 supérieur');
+    assert.equal(chartTopFt(14000), 15000);
+    assert.equal(chartTopFt(0), 1000);
+    assert.equal(chartStepFt(3500), 500);
+    assert.equal(chartStepFt(1000), 500);
+    assert.equal(chartStepFt(11000), 1500, 'pas multiplié quand le cadre est haut (≤ 8 graduations)');
+    assert.equal(chartStepFt(15000), 2000);
+});
+
+test('flightProfilePoints : pentes 700/500, sol aux poses, survol sans descente', () => {
+    const g = () => 0;
+    const seg1 = { f0: 0, f1: 0.5, altFt: 2500, gsKt: 120, nm: 50, poseEnd: true };
+    const pts = flightProfilePoints([seg1], g);
+    assert.equal(pts.length, 4);
+    assert.deepEqual(pts[0], [0, 0], 'départ au sol');
+    const upNm = 2500 / 700 * 120 / 60;
+    assert.ok(Math.abs(pts[1][0] - upNm / 50) < 1e-9, 'montée à 700 ft/min (vitesse sol 120 kt)');
+    assert.equal(pts[1][1], 2500);
+    const downNm = 2500 / 500 * 120 / 60;
+    assert.ok(Math.abs(pts[2][0] - (0.5 - downNm / 50)) < 1e-9, 'descente à 500 ft/min');
+    assert.deepEqual(pts[3], [0.5, 0], 'étape POSÉE : retour au sol');
+
+    const survol = flightProfilePoints([
+        { f0: 0, f1: 0.5, altFt: 2500, gsKt: 120, nm: 50, poseEnd: false },
+        { f0: 0.5, f1: 1, altFt: 3500, gsKt: 120, nm: 50, poseEnd: true },
+    ], g);
+    assert.deepEqual(survol[3], [0.5, 2500], 'SURVOL : pas de descente au sol à l\'étape');
+    assert.equal(survol[4][1], 3500, 'tronçon suivant : remontée au nouveau palier');
+    const up2Nm = 1000 / 700 * 120 / 60;
+    assert.ok(Math.abs(survol[4][0] - (0.5 + up2Nm / 50)) < 1e-9, 'remontée depuis l\'altitude de survol');
+    assert.deepEqual(survol[6], [1, 0], 'arrivée : retour au sol');
+
+    const court = flightProfilePoints([{ f0: 0, f1: 0.1, altFt: 9000, gsKt: 90, nm: 9, poseEnd: true }], g);
+    assert.ok(court[1][0] <= 0.1 && court[2][0] >= 0 && court[1][0] >= court[2][0] - 1e-9,
+        'tronçon court : montée+descence bornées au tronçon (palier réduit)');
+    assert.equal(flightProfilePoints([], g), null);
+    assert.equal(flightProfilePoints(null, g), null);
 });

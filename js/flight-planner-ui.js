@@ -222,7 +222,15 @@ export async function showFlightPlanner(fromIcao, toIcao) {
         const waypoints = (plan.isMultiLeg && plan.waypoints)
             ? plan.waypoints.map(w => ({ icao: w.icao, name: _wpDisplayName(w.icao), lat: w.lat, lon: w.lon }))
             : null;
-        renderElevationChart('elevation-profile-container', plan.elevationProfile, cruiseAlt, fromIcao, toIcao, waypoints, plan.routeAirspaces, plan.legCruiseFt || null);
+        const legProfile = plan.isMultiLeg
+            ? plan.legs.map((l, i) => ({
+                altFt: l.cruiseAltFt,
+                gsKt: l.groundSpeed,
+                nm: l.distanceNm,
+                poseEnd: plan.legPoses ? !!plan.legPoses[i] : i === plan.legs.length - 1,
+            }))
+            : [{ altFt: plan.cruiseAltFt, gsKt: plan.groundSpeed, nm: plan.distanceNm, poseEnd: true }];
+        renderElevationChart('elevation-profile-container', plan.elevationProfile, cruiseAlt, fromIcao, toIcao, waypoints, plan.routeAirspaces, legProfile);
     } else {
         clearElevationChart('elevation-profile-container');
     }
