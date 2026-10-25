@@ -1,4 +1,4 @@
-import { I18N, PALETTE, UNIFIED_RED, REGEX_BLOCKS_PATTERN, sunCacheGet, sunCacheSet } from './core.js';
+import { I18N, PALETTE, UNIFIED_RED, REGEX_BLOCKS_PATTERN, TEMPO_LINE_COLOR, sunCacheGet, sunCacheSet } from './core.js';
 import { state } from './core.js';
 import { parseVisiToMeters, parseWindGroupToKt, getCeiling, getFlightCategory, getWeatherIcon, inferUtcMonthOfDay, daysInUtcMonth, traduireCode, findActiveValueAtHour, surfaceLabel, SOFT_SURFACES, refineSiaSurfaceCode, memoGet, escapeHtml } from './core.js';
 import { parseWindLoose, parseRvr } from './metar.js';
@@ -483,7 +483,7 @@ function _drawWeatherLayers(geom, data, stackOrder, labelsMap) {
         data.tempo.forEach(tBlk => {
             if (!tBlk[key]) return;
             const y = yConfig[key].yStart + (tBlk._lvlMap?.[key] ?? 0) * OFFSET_STEP, x1 = getX(tBlk.start), x2 = Math.max(getX(tBlk.end) - 10, x1 + pxPerH * 0.5);
-            ctx.strokeStyle = ctx.fillStyle = '#EF4444'; ctx.lineWidth = 2.5; ctx.setLineDash([4, 3]);
+            ctx.strokeStyle = ctx.fillStyle = TEMPO_LINE_COLOR; ctx.lineWidth = 2.5; ctx.setLineDash([4, 3]);
             ctx.beginPath(); ctx.moveTo(x1, y); ctx.lineTo(x2, y); ctx.stroke(); ctx.setLineDash([]);
             const label = `${tBlk.prob || ''} ${tBlk[key]}`.trim();
             ctx.fillStyle = T.text; ctx.font = 'bold 11px Arial'; ctx.textBaseline = 'bottom';
