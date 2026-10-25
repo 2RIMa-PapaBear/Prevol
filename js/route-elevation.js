@@ -133,23 +133,28 @@ async function _idbGetProfile(key) {
     } catch { return null; }
 }
 
-export function evaluateClearance(profile, cruiseAltFt, minClearanceFt = 1000, obstacles = null) {
+export function evaluateClearance(profile, cruiseAltFt, minClearanceFt = 1000, obstacles = null, frFrom = 0, frTo = 1) {
     if (!profile?.points?.length) return { minClearanceFt: null, worstPoint: null, worstObstacle: null, level: 'ok' };
 
-    let worst = profile.points[0];
-    let worstClear = cruiseAltFt - worst.elevFt;
+    const lo = Number.isFinite(frFrom) ? frFrom : 0;
+    const hi = Number.isFinite(frTo) ? frTo : 1;
+    let worst = null;
+    let worstClear = Infinity;
     let worstObstacle = null;
 
     for (const p of profile.points) {
+        if (p.frac < lo || p.frac > hi) continue;
         const clear = cruiseAltFt - p.elevFt;
         if (clear < worstClear) {
             worstClear = clear;
             worst = p;
         }
     }
+    if (!worst) return { minClearanceFt: null, worstPoint: null, worstObstacle: null, level: 'ok' };
     if (Array.isArray(obstacles)) {
         for (const o of obstacles) {
             if (!Number.isFinite(o.topFt)) continue;
+            if (Number.isFinite(o.frac) && (o.frac < lo || o.frac > hi)) continue;
             const clear = cruiseAltFt - o.topFt;
             if (clear < worstClear) {
                 worstClear = clear;
@@ -163,6 +168,23 @@ export function evaluateClearance(profile, cruiseAltFt, minClearanceFt = 1000, o
     else if (worstClear < minClearanceFt) level = 'caution';
 
     return { minClearanceFt: worstClear, worstPoint: worst, worstObstacle, level };
+}
+
+export function waypointFracs(profile, waypoints) {
+    if (!profile?.points?.length || !Array.isArray(waypoints) || waypoints.length < 2) return null;
+    const fr = [];
+    for (const wp of waypoints) {
+        if (wp?.lat == null || wp?.lon == null) return null;
+        let best = null, bestD = Infinity;
+        for (const p of profile.points) {
+            if (p.lat == null || p.lon == null) continue;
+            const d = _haversineNm(p.lat, p.lon, wp.lat, wp.lon);
+            if (d < bestD) { bestD = d; best = p.frac; }
+        }
+        if (best == null) return null;
+        fr.push(best);
+    }
+    return fr;
 }
 
 export function _clearCache() { _cache.clear(); }

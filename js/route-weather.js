@@ -5,6 +5,7 @@ import { parseVisiToMeters, CAT_COLORS, getFlightCategory } from './core.js';
 import { greatCircleDistanceNm, trueCourseDeg } from './flight-planner.js';
 import { getDeclinationForIcao } from './magvar.js';
 import { _distToSegmentNm } from './alternates.js';
+import { legAltitudesFor, setLegAltitude } from './leg-altitudes.js';
 
 let _routeLayer = null;
 let _routeMarkers = [];
@@ -12,9 +13,7 @@ let _waypointMarkers = [];
 let _routeChevrons = [];
 let _lastFitKey = null;
 let _wpActionsBound = false;
-const ROUTE_LABELS_LS = 'mt-route-labels';
 let _legLabelMarkers = [];
-let _routeLabelsCtl = null;
 let _lastMap = null;
 let _lastRoutePoints = [];
 export function waypointLabelHtml(text, delAttrs, title) {
@@ -140,7 +139,6 @@ export async function showRouteWeather(map, fromIcao, toIcao, opts = {}) {
     _mountWaypointPopupActions(map);
     _lastMap = map;
     _lastRoutePoints = routePoints;
-    _mountRouteLabelsControl(map);
     _drawLegLabels(map, routePoints);
     const fitKey = routePoints.map(p => p[2]).join('>');
     if (fitKey !== _lastFitKey) {
@@ -278,12 +276,6 @@ function _addRouteEndpoint(map, lat, lon, icao, isStart, ring = false) {
     _routeMarkers.push(marker);
 }
 
-function _readLabelPrefs() {
-    const base = { cap: false, dist: false, time: false };
-    try { return { ...base, ...JSON.parse(localStorage.getItem(ROUTE_LABELS_LS) || '{}') }; }
-    catch { return base; }
-}
-
 function _fmtMin(min) {
     if (min == null || min < 0) return null;
     const h = Math.floor(min / 60), m = Math.round(min % 60);
@@ -293,86 +285,163 @@ export function _tooltipDirForTrack(tc) {
     const horizontal = (tc >= 45 && tc < 135) || (tc >= 225 && tc < 315);
     return horizontal ? 'top' : 'right';
 }
-function _mountRouteLabelsControl(map) {
-    if (_routeLabelsCtl) return;
-    const prefs = _readLabelPrefs();
-    const ctl = L.control({ position: 'bottomleft' });
-    ctl.onAdd = () => {
-        const isFr = state.lang === 'fr';
-        const div = L.DomUtil.create('div', 'route-labels-ctl');
-        const items = [
-            ['cap', isFr ? 'Cap' : 'Hdg'],
-            ['dist', isFr ? 'Distance' : 'Distance'],
-            ['time', isFr ? 'Temps' : 'Time'],
-        ];
-        div.innerHTML = items.map(([k, lbl]) =>
-            `<label><input type="checkbox" data-k="${k}" ${prefs[k] ? 'checked' : ''}><span>${lbl}</span></label>`
-        ).join('');
-        L.DomEvent.disableClickPropagation(div);
-        div.addEventListener('change', (e) => {
-            const k = e.target.dataset?.k;
-            if (!k) return;
-            const p = _readLabelPrefs();
-            p[k] = e.target.checked;
-            try { localStorage.setItem(ROUTE_LABELS_LS, JSON.stringify(p)); } catch {  }
-            if (_lastMap && _lastRoutePoints.length) _drawLegLabels(_lastMap, _lastRoutePoints);
-        });
-        return div;
-    };
-    ctl.addTo(map);
-    _routeLabelsCtl = ctl;
+
+export function _legOliveText(leg, fallbackLeg, prefs, altFt) {
+    const parts = [];
+    if (prefs.cap) {
+        const mag = leg?.magHeading ?? fallbackLeg?.magHeading;
+        if (mag != null) parts.push(`${String(Math.round(mag)).padStart(3, '0')}°`);
+    }
+    if (prefs.dist) {
+        const nm = leg?.distanceNm ?? fallbackLeg?.distanceNm;
+        if (nm != null) parts.push(`${Math.round(nm)} NM`);
+    }
+    if (prefs.time) {
+        const t = _fmtMin(leg?.legTimeMin ?? fallbackLeg?.legTimeMin ?? null);
+        if (t) parts.push(t);
+    }
+    if (altFt != null) parts.push(`${Math.round(altFt)} ft`);
+    return parts.join(' - ');
 }
 
 function _drawLegLabels(map, routePoints) {
     _legLabelMarkers.forEach(m => map.removeLayer(m));
     _legLabelMarkers = [];
 
-    const prefs = _readLabelPrefs();
-    if (!prefs.cap && !prefs.dist && !prefs.time) return;
-
+    const prefs = { cap: true, dist: true, time: true };
+    const route = routePoints.map(p => p[2]);
+    const altStore = legAltitudesFor(route);
     const plan = state._lastNavPlan?.plan;
     const legs = plan?.legs;
     for (let i = 0; i < routePoints.length - 1; i++) {
         const [aLat, aLon] = routePoints[i];
         const [bLat, bLon] = routePoints[i + 1];
-        const leg = Array.isArray(legs)
-            ? legs[i]
-            : (i === 0 ? { magHeading: plan?.magHeading, distanceNm: plan?.distanceNm, legTimeMin: plan?.legTimeMin } : null);
+        const leg = Array.isArray(legs) ? legs[i] : null;
+        const fallback = i === 0
+            ? { magHeading: plan?.magHeading, distanceNm: plan?.distanceNm, legTimeMin: plan?.legTimeMin }
+            : null;
+        if (!leg && !fallback) continue;
         const tc = trueCourseDeg(aLat, aLon, bLat, bLon);
+        const decl = getDeclinationForIcao(routePoints[i][2]) ?? 0;
+        const magFallback = fallback?.magHeading != null
+            ? fallback.magHeading
+            : Math.round(((tc - decl) % 360 + 360) % 360);
+        const legForText = {
+            magHeading: leg?.magHeading != null ? leg.magHeading : magFallback,
+            distanceNm: leg?.distanceNm ?? greatCircleDistanceNm(aLat, aLon, bLat, bLon),
+            legTimeMin: leg?.legTimeMin ?? fallback?.legTimeMin ?? null,
+        };
+        const altFt = leg?.cruiseAltFt
+            ?? (altStore?.alts[i] ?? plan?.cruiseAltFt ?? state._lastNavPlan?.alt ?? null);
 
-        const lines = [];
-        if (prefs.cap) {
-            const mag = leg?.magHeading != null
-                ? leg.magHeading
-                : Math.round(((tc - (getDeclinationForIcao(routePoints[i][2]) ?? 0)) % 360 + 360) % 360);
-            lines.push(`<span class="rll-cap">${String(mag).padStart(3, '0')}°</span>`);
-        }
-        if (prefs.dist) {
-            const nm = Math.round(leg?.distanceNm ?? greatCircleDistanceNm(aLat, aLon, bLat, bLon));
-            lines.push(`<span class="rll-dist">${nm} NM</span>`);
-        }
-        if (prefs.time) {
-            const t = _fmtMin(leg?.legTimeMin ?? null);
-            if (t) lines.push(`<span class="rll-time">${t}</span>`);
-        }
-        if (!lines.length) continue;
+        const text = _legOliveText(legForText, null, prefs, altFt);
+        if (!text) continue;
+        const html = text.replace(/(\d+ ft)$/, `<span class="rll-alt" data-leg="${i}">$1</span>`);
 
         const marker = L.marker([(aLat + bLat) / 2, (aLon + bLon) / 2], {
             interactive: false,
             icon: L.divIcon({ className: 'rll-anchor', iconSize: [0, 0] }),
         });
-        marker.bindTooltip(lines.join('<br>'), {
+        marker.bindTooltip(html, {
             permanent: true,
+            interactive: true,
             direction: _tooltipDirForTrack(Math.round(tc)),
-            className: 'route-leg-label',
+            className: 'route-leg-olive',
             opacity: 1,
         });
         marker.addTo(map);
+        const tipEl = marker.getTooltip()?.getElement?.();
+        if (tipEl) {
+            tipEl.addEventListener('click', (e) => {
+                const t = e.target.closest?.('.rll-alt');
+                if (!t) return;
+                e.stopPropagation();
+                _openAltEditor(tipEl, route, Number(t.dataset.leg), altFt, altStore?.alts[i] == null);
+            });
+        }
         _legLabelMarkers.push(marker);
     }
 }
 
+function _closeAltEditors() {
+    document.querySelectorAll('.rll-alt-editor').forEach(el => el.remove());
+}
+
+function _openAltEditor(tipEl, route, legIdx, currentFt, isDefault) {
+    _closeAltEditors();
+    const isFr = state.lang === 'fr';
+    const fromName = route[legIdx] || '';
+    const toName = route[legIdx + 1] || '';
+    const presets = [1000, 1500, 2000, 2500, 3500, 5000];
+    const ed = document.createElement('div');
+    ed.className = 'rll-alt-editor';
+    ed.innerHTML = `
+        <div class="rll-ed-title">${escapeHtml(isFr ? 'Altitude' : 'Altitude')} — ${escapeHtml(fromName)} → ${escapeHtml(toName)}</div>
+        <div class="rll-ed-input">
+            <input type="number" min="500" max="19500" step="100" value="${Number.isFinite(currentFt) ? Math.round(currentFt) : ''}" inputmode="numeric">
+            <span>Ft MSL</span>
+        </div>
+        <div class="rll-ed-presets">
+            ${presets.map(v => `<button type="button" data-v="${v}">${v}</button>`).join('')}
+        </div>
+        <div class="rll-ed-actions">
+            <button type="button" class="rll-ed-clear">${isFr ? 'Effacer' : 'Clear'}</button>
+            <button type="button" class="rll-ed-ok">${isFr ? 'Valider' : 'Set'}</button>
+        </div>
+    `;
+    const input = ed.querySelector('input');
+    ed.addEventListener('click', (e) => {
+        const b = e.target.closest?.('button');
+        if (!b) return;
+        e.stopPropagation();
+        if (b.dataset.v) { input.value = b.dataset.v; input.focus(); return; }
+        if (b.classList.contains('rll-ed-ok')) {
+            const v = Math.round(parseFloat(input.value));
+            if (Number.isFinite(v) && v >= 500 && v <= 19500) {
+                setLegAltitude(route, legIdx, v);
+                _commitAltEditor(route);
+            }
+            return;
+        }
+        if (b.classList.contains('rll-ed-clear')) {
+            setLegAltitude(route, legIdx, null);
+            _commitAltEditor(route);
+        }
+    });
+    ed.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') { e.preventDefault(); ed.querySelector('.rll-ed-ok')?.click(); }
+        if (e.key === 'Escape') { e.preventDefault(); _closeAltEditors(); }
+    });
+    tipEl.appendChild(ed);
+    const mapEl = tipEl.closest('.leaflet-container');
+    if (mapEl) {
+        const eb = ed.getBoundingClientRect();
+        const mb = mapEl.getBoundingClientRect();
+        if (eb.top < mb.top + 4 || eb.left < mb.left + 4 || eb.right > mb.right - 4) {
+            if (eb.top < mb.top + 4) ed.classList.add('below');
+            const nb = ed.getBoundingClientRect();
+            const dx = Math.max(mb.left + 4 - nb.left, Math.min(0, mb.right - 4 - nb.right));
+            if (dx) ed.style.transform = `translateX(calc(-50% + ${Math.round(dx)}px))`;
+        }
+    }
+    setTimeout(() => input?.focus?.(), 30);
+    setTimeout(() => {
+        document.addEventListener('click', function onDoc(e) {
+            if (ed.isConnected && !ed.contains(e.target)) _closeAltEditors();
+            document.removeEventListener('click', onDoc);
+        });
+    }, 0);
+}
+
+function _commitAltEditor(route) {
+    _closeAltEditors();
+    window.dispatchEvent(new CustomEvent('leg-alt-changed', {
+        detail: { from: route[0], to: route[route.length - 1] },
+    }));
+}
+
 function _clearRoute(map) {
+    _closeAltEditors();
     if (_routeLayer && map) {
         map.removeLayer(_routeLayer);
         _routeLayer = null;
