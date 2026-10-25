@@ -342,19 +342,16 @@ function _drawLegLabels(map, routePoints) {
             interactive: false,
             icon: L.divIcon({ className: 'rll-anchor', iconSize: [0, 0] }),
         });
-        const dir = _tooltipDirForTrack(Math.round(tc));
         marker.bindTooltip(html, {
             permanent: true,
             interactive: true,
-            direction: dir,
+            direction: 'center',
             className: 'route-leg-olive',
             opacity: 1,
         });
         marker.addTo(map);
         const tipEl = marker.getTooltip()?.getElement?.();
         if (tipEl) {
-            tipEl.classList.add(dir === 'top' ? 'rll-dir-top' : 'rll-dir-right');
-            _nudgeOliveOffLine(map, marker, tipEl, dir);
             tipEl.addEventListener('click', (e) => {
                 const t = e.target.closest?.('.rll-alt');
                 if (!t) return;
@@ -364,32 +361,6 @@ function _drawLegLabels(map, routePoints) {
         }
         _legLabelMarkers.push(marker);
     }
-}
-
-const OLIVE_LINE_GAP_PX = 9;
-function _nudgeOliveOffLine(map, marker, tipEl, dir) {
-    const fix = () => {
-        const mapEl = map.getContainer?.();
-        if (!mapEl || !tipEl.isConnected) return;
-        const p = map.latLngToContainerPoint(marker.getLatLng());
-        const r = tipEl.getBoundingClientRect();
-        const m = mapEl.getBoundingClientRect();
-        if (dir === 'top') {
-            const gap = p.y - (r.bottom - m.top);
-            if (gap < OLIVE_LINE_GAP_PX) {
-                const cm = parseFloat(getComputedStyle(tipEl).marginTop) || 0;
-                tipEl.style.marginTop = `${Math.round(cm - (OLIVE_LINE_GAP_PX - gap))}px`;
-            }
-        } else {
-            const gap = (r.left - m.left) - p.x;
-            if (gap < OLIVE_LINE_GAP_PX) {
-                const cm = parseFloat(getComputedStyle(tipEl).marginLeft) || 0;
-                tipEl.style.marginLeft = `${Math.round(cm + (OLIVE_LINE_GAP_PX - gap))}px`;
-            }
-        }
-    };
-    requestAnimationFrame(fix);
-    setTimeout(fix, 350);
 }
 
 function _closeAltEditors() {

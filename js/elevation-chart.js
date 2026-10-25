@@ -124,7 +124,10 @@ function _draw() {
 
     const xOf = frac => PAD.left + frac * plotW;
     const yOf = elev => PAD.top + (1 - (elev - yMin) / (yMax - yMin)) * plotH;
-    _ctx.fillStyle = T.grid;
+    const skyGrad = _ctx.createLinearGradient(0, PAD.top + plotH, 0, PAD.top);
+    skyGrad.addColorStop(0, '#FFFFFF');
+    skyGrad.addColorStop(1, '#87CEEB');
+    _ctx.fillStyle = skyGrad;
     _ctx.fillRect(PAD.left, PAD.top, plotW, plotH);
     _ctx.strokeStyle = T.grid;
     _ctx.lineWidth = 1;
@@ -180,55 +183,44 @@ function _draw() {
         _ctx.fillText(txt, bx + bw / 2, by + 15);
         _ctx.textAlign = 'left';
     }
-    const _legSegs = _legAltSegments();
+    const _legSegs = _legAltSegments()
+        || (Number.isFinite(_cruiseFt) && _cruiseFt > 0 ? [{ f0: 0, f1: 1, altFt: _cruiseFt }] : null);
     if (_legSegs && _legSegs.length) {
         _ctx.strokeStyle = '#E6007E';
-        _ctx.lineWidth = 1.5;
-        _ctx.beginPath();
+        _ctx.lineWidth = 1.6;
         _ctx.setLineDash([6, 4]);
-        let prevEndY = null;
+        _ctx.beginPath();
+        let started = false;
         for (const s of _legSegs) {
-            const y = yOf(s.altFt);
-            if (y < PAD.top || y > PAD.top + plotH) { prevEndY = null; continue; }
-            const x0 = xOf(s.f0), x1 = xOf(s.f1);
-            if (prevEndY != null) {
-                _ctx.lineTo(x0, prevEndY);
-                _ctx.lineTo(x0, y);
-            } else {
-                _ctx.moveTo(x0, y);
+            const g0 = _groundAtFrac(s.f0), g1 = _groundAtFrac(s.f1);
+            const span = s.f1 - s.f0;
+            const mid = (s.f0 + s.f1) / 2;
+            const up = Math.min(s.f0 + span * 0.25, mid);
+            const down = Math.max(s.f1 - span * 0.25, mid);
+            const pts = [[s.f0, g0], [up, s.altFt], [down, s.altFt], [s.f1, g1]];
+            for (const [f, ft] of pts) {
+                const x = xOf(f), y = yOf(ft);
+                if (!started) { _ctx.moveTo(x, y); started = true; }
+                else _ctx.lineTo(x, y);
             }
-            _ctx.lineTo(x1, y);
-            prevEndY = y;
         }
         _ctx.stroke();
         _ctx.setLineDash([]);
-        _ctx.fillStyle = '#E6007E';
-        _ctx.font = '9px "DM Sans", sans-serif';
-        _ctx.textAlign = 'right';
+        _ctx.fillStyle = '#0F172A';
+        _ctx.font = 'bold 9px "DM Sans", sans-serif';
+        _ctx.textAlign = 'center';
         for (const s of _legSegs) {
+            const span = s.f1 - s.f0;
+            const mid = (s.f0 + s.f1) / 2;
+            const up = Math.min(s.f0 + span * 0.25, mid);
+            const down = Math.max(s.f1 - span * 0.25, mid);
+            if (xOf(down) - xOf(up) < 34) continue;
             const y = yOf(s.altFt);
-            if (y < PAD.top || y > PAD.top + plotH) continue;
-            const x1 = xOf(s.f1);
-            if ((x1 - xOf(s.f0)) < 42 && s.f1 < 1) continue;
-            const ly = y < PAD.top + 30 ? y + 11 : y - 4;
-            _ctx.fillText(Math.round(s.altFt) + ' ft', Math.min(x1 - 3, cw - PAD.right - 2), ly);
+            if (y < PAD.top + 12 || y > PAD.top + plotH) continue;
+            const ly = y < PAD.top + 30 ? y + 12 : y - 5;
+            _ctx.fillText(Math.round(s.altFt) + ' ft', xOf((up + down) / 2), ly);
         }
         _ctx.textAlign = 'left';
-    } else if (_cruiseFt > yMin && _cruiseFt < yMax) {
-        const yc = yOf(_cruiseFt);
-        _ctx.beginPath();
-        _ctx.setLineDash([6, 4]);
-        _ctx.moveTo(PAD.left, yc);
-        _ctx.lineTo(cw - PAD.right, yc);
-        _ctx.strokeStyle = '#E6007E';
-        _ctx.lineWidth = 1.5;
-        _ctx.stroke();
-        _ctx.setLineDash([]);
-        _ctx.fillStyle = '#E6007E';
-        _ctx.font = '9px "DM Sans", sans-serif';
-        _ctx.textAlign = 'left';
-        const ly = yc < PAD.top + 30 ? yc + 11 : yc - 4;
-        _ctx.fillText(Math.round(_cruiseFt) + ' ft', PAD.left + 4, ly);
     }
     _ctx.fillStyle = T.muted;
     _ctx.font = '9px "DM Mono", monospace';
@@ -504,6 +496,11 @@ function _legAltAt(frac) {
         if (frac >= s.f0 && frac <= s.f1) return s.altFt;
     }
     return segs[segs.length - 1].altFt;
+}
+
+function _groundAtFrac(frac) {
+    const pt = _nearestPoint(frac);
+    return pt ? pt.elevFt : 0;
 }
 
 function _findWaypointFrac(wp) {
