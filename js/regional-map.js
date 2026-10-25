@@ -11,7 +11,7 @@ import { createAirspaceController } from './airspaces.js';
 import { createRadioPointsController } from './radio-points-layer.js';
 import { getRunwayThresholds } from './runways-geo.js';
 import { hasVac, openVac } from './vac-viewer.js';
-import { mountCircuitVacButton, getPilotCalibratedList } from './vac-circuits.js';
+import { mountCircuitVacButton, getPilotCalibratedList, vacTargetIcaos } from './vac-circuits.js';
 import { registerMap } from './map-registry.js';
 import { mountWindLayer } from './wind-layer.js';
 import { mountTemsiButton, closeTemsiViewer } from './temsi.js';
@@ -444,6 +444,14 @@ function _initLayerControls() {
         _vacCircuits = mountCircuitVacButton(row1, {
             getMap: () => _map,
             getIcao: () => _currentIcao,
+            getVacTargets: () => vacTargetIcaos({
+                isNav: document.body.classList.contains('mode-nav'),
+                route: state.route,
+                dep: _currentIcao,
+                dest: (document.getElementById('route-to-input')?.value || '').trim(),
+                diversion: state.diversionIcao,
+                current: _currentIcao,
+            }),
             getAirportLatLon: () => {
                 const apt = _currentIcao ? getAirportByICAO(_currentIcao) : null;
                 const memo = _currentIcao ? memoGet(_currentIcao) : null;

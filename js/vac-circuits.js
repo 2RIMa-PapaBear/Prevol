@@ -92,6 +92,17 @@ export function buildPatternPoints(pattern, runway) {
 }
 
 const MIN_ZOOM = 11;
+export function vacTargetIcaos({ isNav = false, route = null, dep = null, dest = null, diversion = null, current = null } = {}) {
+    if (!isNav) return [];
+    const ok = (c) => /^[A-Z][A-Z0-9]{3}$/.test(c);
+    const up = (c) => String(c || '').toUpperCase();
+    const seq = (Array.isArray(route) && route.length >= 2) ? route : [dep, dest];
+    const out = [];
+    for (const c of [...seq, diversion].map(up)) {
+        if (ok(c) && c !== up(current) && !out.includes(c)) out.push(c);
+    }
+    return out;
+}
 const DEBUG_TOOLS = typeof location !== 'undefined'
     && (/^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/.test(location.hostname));
 const VAC_ON_TEST = typeof location !== 'undefined'
@@ -250,18 +261,17 @@ export function mountCircuitVacButton(row, ctx) {
             pane.style.pointerEvents = 'none';
         }
         if (!map.hasLayer(allSt.layer)) allSt.layer.addTo(map);
-        const vb = map.getBounds().pad(0.35);
         const hideCal = st.panel?.querySelector('.vadj-hide-cal')?.checked;
         const cur = ctx.getIcao?.();
         const items = _dataset?.items || {};
+        const targets = new Set(ctx.getVacTargets?.() || []);
         const wanted = new Set();
         for (const [icao, v] of Object.entries(items)) {
             const ov = v?.overlay;
             if (!ov?.bounds || !ov?.rect) continue;
             if (icao === cur) continue;
+            if (!targets.has(icao)) continue;
             if (hideCal && ov.anchor === 'calage-pilote') continue;
-            const [[S, W], [N, E]] = ov.bounds;
-            if (E < vb.getWest() || W > vb.getEast() || S > vb.getNorth() || N < vb.getSouth()) continue;
             wanted.add(icao);
             if (allSt.imgs.has(icao) || allSt.pending.has(icao)) continue;
             if (allSt.pending.size >= 2) continue;
@@ -1419,12 +1429,10 @@ export function mountCircuitVacButton(row, ctx) {
         if (ll) map.setView([ll.lat, ll.lon], 13, { animate: true });
         map.on('zoomend', _applyVisibility);
         map.on('zoomend', _applyRotation);
-        if (DEBUG_TOOLS) {
-            if (!allSt.layer) allSt.layer = L.layerGroup();
-            map.on('moveend', _syncAllOverlays);
-            map.on('zoomend', _syncAllOverlays);
-            _syncAllOverlays();
-        }
+        if (!allSt.layer) allSt.layer = L.layerGroup();
+        map.on('moveend', _syncAllOverlays);
+        map.on('zoomend', _syncAllOverlays);
+        _syncAllOverlays();
         _draw(icao);
     }
 
@@ -1447,6 +1455,10 @@ export function mountCircuitVacButton(row, ctx) {
     }
 
     btn.addEventListener('click', () => { st.active ? _deactivate() : _activate(); });
+    const _resyncTargets = () => { if (st.active) _syncAllOverlays(); };
+    window.addEventListener('route-changed', _resyncTargets);
+    window.addEventListener('navplan-changed', _resyncTargets);
+    document.addEventListener('diversion-changed', _resyncTargets);
 
     return {
         refresh(icao) {

@@ -81,3 +81,16 @@ test('buildPatternPoints : QFU absent de la piste → null', () => {
 test('getCircuitsFor : sans fetch en Node → null (repli silencieux)', async () => {
     equal(await getCircuitsFor('LFRV'), null);
 });
+
+test('vacTargetIcaos : navigation = route (étapes, destination) + dégagement ; local = aucun autre terrain', async () => {
+    const { vacTargetIcaos } = await import('../js/vac-circuits.js');
+    const { deepEqual } = await import('node:assert/strict');
+    deepEqual(vacTargetIcaos({ isNav: true, route: ['LFRV', 'LFRI', 'LFRS'], diversion: 'lfre', current: 'LFRV' }),
+        ['LFRI', 'LFRS', 'LFRE'], 'étape + destination + dégagement, départ déjà affiché');
+    deepEqual(vacTargetIcaos({ isNav: true, dep: 'LFRV', dest: 'lfrs', current: 'LFRV' }), ['LFRS'], 'route directe');
+    deepEqual(vacTargetIcaos({ isNav: true, route: ['LFRV', 'LFRS'], current: 'LFRS' }), ['LFRV'], 'vue sur la destination : le départ reste listé');
+    deepEqual(vacTargetIcaos({ isNav: true, route: ['LFRV', 'WP-3', 'LFRS'], diversion: 'LFRS', current: 'LFRV' }),
+        ['LFRS'], 'point libre ignoré, doublon dégagement = destination fusionné');
+    deepEqual(vacTargetIcaos({ isNav: false, route: ['LFRV', 'LFRS'], diversion: 'LFRE', current: 'LFRV' }), [], 'local : départ seul');
+    deepEqual(vacTargetIcaos(), []);
+});
