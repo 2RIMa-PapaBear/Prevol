@@ -6,7 +6,7 @@ import {
     windCorrection,
     trueToMagneticHdg,
     computeFuel,
-    computeDiversionLeg,
+    computeDiversionLeg, diversionTerrainMaxFt,
     cheapestWaypointInsertion,
     RESERVES,
     regulatoryReserveMin,
@@ -465,4 +465,15 @@ test('computeDiversionLeg : vent de face > TAS → gsFallback signalé', () => {
     const normal = computeDiversionLeg(48, 2, 48.5, 2, 30, 100, { dir: 0, speedKt: 20 });
     assert.equal(normal.gsFallback, false);
     assert.equal(normal.timeMin, 28);
+});
+
+describe('diversionTerrainMaxFt — Z sécu de la branche dégagement', () => {
+    test('point le plus haut entre relief et obstacles', () => {
+        const prof = { points: [{ elevFt: 120 }, { elevFt: 640 }, { elevFt: 300 }] };
+        assert.equal(diversionTerrainMaxFt(prof, null), 640);
+        assert.equal(diversionTerrainMaxFt(prof, [{ topFt: 905 }, { topFt: 400 }]), 905, 'obstacle plus haut que le relief');
+        assert.equal(diversionTerrainMaxFt(prof, [{ topFt: null }]), 640, 'obstacle sans hauteur ignoré');
+        assert.equal(diversionTerrainMaxFt(null, null), null, 'rien de connu → pas de Z sécu');
+        assert.equal(diversionTerrainMaxFt({ points: [{ elevFt: NaN }] }, []), null);
+    });
 });
