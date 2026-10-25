@@ -30,12 +30,13 @@ async function activer(src, existants) {
 }
 
 test('SW prod : ne supprime QUE les anciens shells prod, jamais le shell /test/ (S7, audit 25/10)', async () => {
-    const reste = await activer(SRC, ['mt-shell-v521', 'mt-shell-v522', 'mt-shell-vtest-123', 'mt-tiles-v1', 'mt-pdf-v1']);
-    deepEqual(reste, ['mt-pdf-v1', 'mt-shell-v522', 'mt-shell-vtest-123', 'mt-tiles-v1']);
+    const courant = SRC.match(/CACHE = '(mt-shell-v\d+)'/)[1];
+    const reste = await activer(SRC, ['mt-shell-v1', courant, 'mt-shell-vtest-123', 'mt-tiles-v1', 'mt-pdf-v1']);
+    deepEqual(reste, ['mt-pdf-v1', courant, 'mt-shell-vtest-123', 'mt-tiles-v1'].sort());
 });
 
 test('SW /test/ : ne supprime QUE les anciens shells test, jamais le shell prod', async () => {
     const src = SRC.replace(/CACHE = 'mt-shell-v\d+'/, "CACHE = 'mt-shell-vtest-999'");
-    const reste = await activer(src, ['mt-shell-v522', 'mt-shell-vtest-123', 'mt-shell-vtest-999', 'mt-tiles-v1']);
-    deepEqual(reste, ['mt-shell-v522', 'mt-shell-vtest-999', 'mt-tiles-v1']);
+    const reste = await activer(src, ['mt-shell-v7', 'mt-shell-vtest-123', 'mt-shell-vtest-999', 'mt-tiles-v1']);
+    deepEqual(reste, ['mt-shell-v7', 'mt-shell-vtest-999', 'mt-tiles-v1']);
 });
