@@ -1,0 +1,12 @@
+# Free.fr n'envoie aucun Cache-Control : sans consigne, le navigateur garde les modules JS
+# importés (non versionnés) selon son heuristique et peut mélanger un app.js neuf avec d'anciens
+# modules quand le service worker ne contrôle pas la page (1re visite, Safari iOS après 7 jours).
+# max-age=0 impose une revalidation (ETag / Last-Modified → 304 si inchangé). mod_headers est
+# ignoré par Free ; mod_expires est actif (vérifié sur /test/ le 25/10/2026).
+ExpiresActive On
+ExpiresByType text/javascript "access plus 0 seconds"
+ExpiresByType application/javascript "access plus 0 seconds"
+ExpiresByType text/css "access plus 0 seconds"
+ExpiresByType text/html "access plus 0 seconds"
+ExpiresByType application/json "access plus 0 seconds"
+ExpiresByType application/manifest+json "access plus 0 seconds"
