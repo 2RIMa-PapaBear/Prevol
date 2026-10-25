@@ -555,7 +555,8 @@ export async function computeMultiLegFlightPlan(route, params) {
             const c = evaluateClearance(elevProfile, trueI.trueFt, clearanceRegFt, routeObstacles,
                 wpFr[i], wpFr[i + 1]);
             legClearances.push(c);
-            if (!clearance || (c.minClearanceFt != null && c.minClearanceFt < clearance.minClearanceFt)) clearance = c;
+            if (!clearance || clearance.minClearanceFt == null
+                || (c.minClearanceFt != null && c.minClearanceFt < clearance.minClearanceFt)) clearance = c;
         }
     } else if (elevReal) {
         const trueCruise = trueCruiseAltitude(params.cruiseAltFt, depWx?.qnh, depWx?.oat,

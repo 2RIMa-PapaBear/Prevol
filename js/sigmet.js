@@ -49,7 +49,7 @@ export async function fetchSigmetAirmet(lat, lon, radiusDeg = 5) {
         const url = `https://aviationweather.gov/api/data/sigmet?format=json`;
         const data = await fetchAvecRelais(url, 'json');
 
-        if (!Array.isArray(data)) return [];
+        if (!Array.isArray(data)) return null;
 
         const relevant = [];
         for (const item of data) {
@@ -58,7 +58,7 @@ export async function fetchSigmetAirmet(lat, lon, radiusDeg = 5) {
             if (!raw) continue;
 
             const coords = Array.isArray(item.coords) ? item.coords : [];
-            const isNear = coords.length === 0 || coords.some(c =>
+            const isNear = coords.some(c =>
                 typeof c.lat === 'number' && typeof c.lon === 'number' &&
                 Math.abs(c.lat - lat) <= radiusDeg && Math.abs(c.lon - lon) <= radiusDeg
             );
@@ -82,7 +82,7 @@ export async function fetchSigmetAirmet(lat, lon, radiusDeg = 5) {
         return relevant;
     } catch (e) {
         console.warn('SIGMET/AIRMET fetch failed:', e);
-        return [];
+        return null;
     }
 }
 

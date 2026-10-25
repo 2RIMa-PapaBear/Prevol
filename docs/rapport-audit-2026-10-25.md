@@ -105,3 +105,21 @@ trois volets d'analyse, avec leurs preuves (fichier:ligne).
 4. Lots P2/P3 ensuite, au choix.
 
 **Vérification** : `npm test` (2 fuseaux) après chaque lot ; QA visuelle du profil multi-tronçons à l'écran et dans le PDF ; `deploy:test` pour valider sur `/test/`.
+
+---
+
+## Statut des correctifs (25/10)
+
+| # | Statut | Commit |
+|---|---|---|
+| C1 | Clé révoquée par le pilote | — |
+| S1 | Corrigé : TTL plafonné côté serveur (300 s météo / 3600 s stationinfo). **Redéploiement du worker requis.** | `2ceabf07` |
+| A1 | Corrigé : test découplé de `freq-sia.json` | `2ceabf07` |
+| B1 | Corrigé : pentes rapportées à la route, test corrigé + cas 4 tronçons | `2ceabf07` |
+| B3 | Corrigé : altitude par tronçon dans le log PDF | `2ceabf07` |
+| B6 | Corrigé : QNH absent → `null`, `densityAltitude` refuse `''` | `2ceabf07` |
+| B4 | Corrigé : bornes inversées remises en ordre, tronçon sans échantillon → point le plus proche, agrégation tolérante au `null` | ce lot |
+| B5 | Corrigé : échec → `null` → CAUTION « SIGMET indisponibles » dans le GO/NO-GO, nouvel essai possible ; plus de passe-droit pour les SIGMET sans coordonnées | ce lot |
+| B2 | Corrigé : `profileLengthKm` (longueur le long du profil) à l'écran et dans le PDF | ce lot |
+| B7 | Corrigé : jeton de requête dans `telechargerMessage` (la dernière demande gagne) ; distance des stations corrigée en cos(lat). Pas de test unitaire (DOM). | ce lot |
+| A2, S2, B8-B10, P2, P3 | Ouverts | — |

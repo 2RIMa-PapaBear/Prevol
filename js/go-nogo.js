@@ -187,6 +187,13 @@ export function evaluateGoNoGo() {
         }
     }
 
+    if (state._sigmetsUnavailable) {
+        if (verdict === 'GO') verdict = 'CAUTION';
+        reasons.push({ level: 'caution', icon: 'cloud-off', text: isFr
+            ? 'SIGMET indisponibles (échec du chargement) — vérifier sur AEROWEB avant le vol'
+            : 'SIGMET unavailable (load failed) — check AEROWEB before flight' });
+    }
+
     if (state._sigmets && state._sigmets.length > 0) {
         const routePts = [{ lat, lon }];
         for (const c of (Array.isArray(state.route) ? state.route : [])) {
@@ -289,6 +296,7 @@ export async function refreshSigmet(lat, lon, icao) {
     state._sigmets = null;
     const sigmets = await fetchSigmetAirmet(lat, lon);
     if (_sigmetIcao === icao) {
+        state._sigmetsUnavailable = sigmets == null;
         state._sigmets = sigmets;
         document.dispatchEvent(new CustomEvent('sigmets-updated', { detail: sigmets }));
         renderGoNoGo();

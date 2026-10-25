@@ -105,3 +105,26 @@ describe('M5 (audit 27/09) : filtre géographique du GO/NO-GO SIGMET', () => {
             'SIGMET sans géométrie extraite → conservateur');
     });
 });
+
+describe('fetchSigmetAirmet : échec ≠ « aucun SIGMET » (B5, audit 25/10)', () => {
+    test('réseau en échec → null (le GO/NO-GO signale l\'indisponibilité)', async () => {
+        const vrai = globalThis.fetch;
+        const warn = console.warn;
+        globalThis.fetch = async () => { throw new Error('réseau coupé'); };
+        console.warn = () => {};
+        try {
+            const { fetchSigmetAirmet } = await import('../js/sigmet.js');
+            assert.equal(await fetchSigmetAirmet(40, -100), null);
+        } finally { globalThis.fetch = vrai; console.warn = warn; }
+    });
+
+    test('SIGMET sans coordonnées ni position dans le texte → non retenu (plus de passe-droit mondial)', async () => {
+        const vrai = globalThis.fetch;
+        globalThis.fetch = async () => new Response(JSON.stringify([{ rawAirSigmet: 'SIGMET loin sans coords KZZZ' }]),
+            { status: 200, headers: { 'Content-Type': 'application/json' } });
+        try {
+            const { fetchSigmetAirmet } = await import('../js/sigmet.js');
+            assert.deepEqual(await fetchSigmetAirmet(40.5, -100.5), []);
+        } finally { globalThis.fetch = vrai; }
+    });
+});
