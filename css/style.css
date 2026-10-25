@@ -3416,3 +3416,27 @@ body.panel-order-moving * {
 .agglo-pop .agglo-btn { background: #F1F5F9; color: #0F172A; border-color: #CBD5E1; }
 .agglo-pop .agglo-btn-climb { background: #2563EB; border-color: #2563EB; color: #fff; }
 .agglo-pop-note { margin-top: 6px; font-size: 10.5px; color: #64748B; }
+
+/* Téléphone : marges resserrées (le graphique METAR/TAF n'avait que 251 px sur 375), en-tête sur deux rangées propres */
+.wb-load-range { width: 100%; margin: 4px 0; box-sizing: border-box; }
+@media (max-width: 600px) {
+    body { padding: 10px; }
+    :root header.card { padding: 16px 14px 14px; }
+    :root .center-column > header.card > #main-content { padding: 10px; }
+    :root .header-title-block { flex: 1 1 100%; min-width: 0; }
+    :root .header-subtitle { white-space: normal; letter-spacing: 0.8px; }
+    :root .header-subtitle .sub-l2 { display: block; }
+    :root .header-subtitle .sub-l2::before { content: none; }
+    :root .header-controls { flex: 1 1 100%; justify-content: flex-start; gap: 4px !important; }
+    :root .header-controls .flight-mode-toggle { order: -1; }
+    :root .header-controls .btn-cockpit-mode,
+    :root .header-controls .btn-share,
+    :root .header-controls .btn-watchdog { padding: 6px 7px; }
+    :root .header-controls > * { margin: 0; }
+    :root .header-controls #btn-theme,
+    :root .header-controls .btn-help { padding: 6px 8px; }
+    :root .header-controls .btn-help { margin-left: auto; }
+    :root .header-controls > button,
+    :root .header-controls > .lang-switcher { height: 36px; min-height: 36px; box-sizing: border-box; }
+    :root .header-controls > button { min-width: 36px; justify-content: center; }
+}
