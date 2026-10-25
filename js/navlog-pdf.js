@@ -1,4 +1,6 @@
 
+import { chartTopFt, chartStepFt, flightProfilePoints } from './route-elevation.js';
+
 const PAGE = { w: 419.53, h: 595.32 };
 
 const INK = [17, 24, 39];
@@ -1162,19 +1164,28 @@ function _drawElevationChart(doc, pr, L, R, yTopSection, fr, CH = 128) {
     if (yMax - yMin < 500) yMax = yMin + 500;
     const xOf = f => xL + f * plotW;
     const yOf = e => yT + (1 - (e - yMin) / (yMax - yMin)) * CH;
-    const cruiseDrawn = pr.cruiseAltFt > yMin && pr.cruiseAltFt < yMax;
-    const yc = cruiseDrawn ? yOf(pr.cruiseAltFt) : null;
-    doc.setFillColor(...PLOT_BG);
-    doc.rect(xL, yT, plotW, CH, 'F');
+    const _legTopFt = Array.isArray(pr.legProfile) && pr.legProfile.length
+        ? pr.legProfile.reduce((m, l) => Math.max(m, Number(l?.altFt) || 0), 0) : 0;
+    yMin = Math.min(0, pr.minFt);
+    yMax = chartTopFt(Math.max(pr.maxFt, pr.cruiseAltFt, _legTopFt));
+    if (yMax - yMin < 500) yMax = yMin + 500;
+    const SKY_TOP = [135, 206, 235], SKY_BOT = [255, 255, 255], SKY_N = 36;
+    for (let b = 0; b < SKY_N; b++) {
+        const t = b / (SKY_N - 1);
+        doc.setFillColor(
+            Math.round(SKY_BOT[0] + (SKY_TOP[0] - SKY_BOT[0]) * t),
+            Math.round(SKY_BOT[1] + (SKY_TOP[1] - SKY_BOT[1]) * t),
+            Math.round(SKY_BOT[2] + (SKY_TOP[2] - SKY_BOT[2]) * t));
+        doc.rect(xL, yT + CH - (b + 1) * (CH / SKY_N), plotW, CH / SKY_N + 0.15, 'F');
+    }
     doc.setFont('courier', 'normal'); doc.setFontSize(6.5);
-    const ySteps = 4;
-    for (let i = 0; i <= ySteps; i++) {
-        const elev = yMin + (yMax - yMin) * i / ySteps;
-        const gy = yT + (1 - i / ySteps) * CH;
+    const stepFt = chartStepFt(yMax - yMin);
+    for (let elev = 0; elev <= yMax + 0.1; elev += stepFt) {
+        const gy = yOf(elev);
         doc.setDrawColor(...BANDL); doc.setLineWidth(0.4);
         doc.line(xL, gy, xR, gy);
         _setInk(doc, MUTED);
-        doc.text(`${Math.round(elev)} ft`, xL - 4, gy + 2.2, { align: 'right' });
+        doc.text(`${elev} ft`, xL - 4, gy + 2.2, { align: 'right' });
     }
     const _zones = Array.isArray(pr.routeAirspaces) ? pr.routeAirspaces : null;
     const _isSiv = (g) => /^SIV\b/i.test(g.segs?.[0]?.zone || g.name || '');
@@ -1347,13 +1358,48 @@ function _drawElevationChart(doc, pr, L, R, yTopSection, fr, CH = 128) {
             wpLabels.push({ txt: wp.name || wp.icao, x: xOf(wp.frac), align: 'center' });
         }
     }
-    if (cruiseDrawn) {
-        doc.setDrawColor(...BLUE); doc.setLineWidth(1.2);
-        doc.setLineDashPattern([6, 4], 0);
-        doc.line(xL, yc, xR, yc);
-        doc.setLineDashPattern([], 0);
-        doc.setFont('helvetica', 'bold'); doc.setFontSize(7); _setInk(doc, BLUE);
-        doc.text(`${Math.round(pr.cruiseAltFt)} ft`, xR - 4, yc - 4, { align: 'right' });
+    const _fpBornes = [0];
+    if (pr.waypoints?.length) {
+        for (const w of pr.waypoints) {
+            if (typeof w.frac === 'number' && w.frac > 0 && w.frac < 1) _fpBornes.push(w.frac);
+        }
+        _fpBornes.sort((a, b) => a - b);
+    }
+    _fpBornes.push(1);
+    let _fpSegs = null;
+    if (Array.isArray(pr.legProfile) && pr.legProfile.length === _fpBornes.length - 1) {
+        _fpSegs = pr.legProfile.map((l, i) => ({ ...l, f0: _fpBornes[i], f1: _fpBornes[i + 1] }));
+    } else if (pr.cruiseAltFt > 0) {
+        _fpSegs = [{ f0: 0, f1: 1, altFt: pr.cruiseAltFt, gsKt: null,
+            nm: pr.distTotalKm ? pr.distTotalKm / 1.852 : null, poseEnd: true }];
+    }
+    if (_fpSegs) {
+        const _groundAt = (f) => {
+            let best = pr.points[0], bd = Infinity;
+            for (const p of pr.points) {
+                const d = Math.abs(p.frac - f);
+                if (d < bd) { bd = d; best = p; }
+            }
+            return best.elevFt;
+        };
+        const fp = flightProfilePoints(_fpSegs, _groundAt);
+        if (fp) {
+            doc.setDrawColor(230, 0, 126); doc.setLineWidth(1.1);
+            doc.setLineDashPattern([3, 2], 0);
+            for (let i = 1; i < fp.length; i++) {
+                doc.line(xOf(fp[i - 1][0]), yOf(fp[i - 1][1]), xOf(fp[i][0]), yOf(fp[i][1]));
+            }
+            doc.setLineDashPattern([], 0);
+            if (fp.length === 1 + _fpSegs.length * 3) {
+                doc.setFont('helvetica', 'bold'); doc.setFontSize(7); _setInk(doc, INK);
+                for (let i = 0; i < _fpSegs.length; i++) {
+                    const a = fp[i * 3 + 1], b = fp[i * 3 + 2];
+                    if (!a || !b || xOf(b[0]) - xOf(a[0]) < 14) continue;
+                    const ly = Math.max(yT + 8, yOf(_fpSegs[i].altFt) - 3);
+                    doc.text(`${Math.round(_fpSegs[i].altFt)} ft`, xOf((a[0] + b[0]) / 2), ly, { align: 'center' });
+                }
+            }
+        }
     }
     if (pr.noTerrain) {
         const msg = fr ? 'RELIEF MOMENTANÉMENT INDISPONIBLE (SERVICE SATURÉ), RÉESSAYEZ PLUS TARD'

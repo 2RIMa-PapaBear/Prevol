@@ -512,6 +512,12 @@ async function _generateNavLogPdfInto(tab, { file = false, local = false } = {})
             distTotalKm: Math.round(greatCircleDistanceNm(first.lat, first.lon, last.lat, last.lon) * 1.852),
             minFt: prof.minFt, maxFt: prof.maxFt,
             cruiseAltFt: stash.alt ?? plan.cruiseAltFt,
+            legProfile: plan.isMultiLeg && plan.legs
+                ? plan.legs.map((l, i) => ({
+                    altFt: l.cruiseAltFt, gsKt: l.groundSpeed, nm: l.distanceNm,
+                    poseEnd: plan.legPoses ? !!plan.legPoses[i] : i === plan.legs.length - 1,
+                }))
+                : [{ altFt: stash.alt ?? plan.cruiseAltFt, gsKt: plan.groundSpeed, nm: plan.distanceNm, poseEnd: true }],
             points: prof.points.map(pt => ({ frac: pt.frac, elevFt: pt.elevFt })),
             waypoints: (isMulti && plan.waypoints?.length > 2)
                 ? plan.waypoints.slice(1, -1).map(w => {

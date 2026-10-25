@@ -185,7 +185,8 @@ function _draw() {
     }
     const _legSegs = _legAltSegments()
         || (Number.isFinite(_cruiseFt) && _cruiseFt > 0
-            ? [{ f0: 0, f1: 1, altFt: _cruiseFt, gsKt: null, nm: null, poseEnd: true }]
+            ? [{ f0: 0, f1: 1, altFt: _cruiseFt, gsKt: null,
+                nm: _distTotalKm ? _distTotalKm / 1.852 : null, poseEnd: true }]
             : null);
     if (_legSegs && _legSegs.length) {
         const fpPts = flightProfilePoints(_legSegs, _groundAtFrac);
