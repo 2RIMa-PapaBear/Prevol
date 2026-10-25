@@ -7,7 +7,7 @@ audit formel (`docs/rapport-audit-2026-10-01.md`, HEAD `9c0562d6`), en plus d'un
 (sécurité, infra, code, données, tests, hygiène).
 **Tests : `npm test` donne 915/915 au vert** (79 fichiers, exécutés en heure locale puis en UTC, 121 s).
 
-Bilan : **1 critique · 10 majeurs (code de vol) · 9 majeurs (sécu/infra) · environ 30 mineurs**.
+Bilan : **0 critique (C1, d'abord classé critique, est déclassé : dépôt privé, clé révoquée) · 10 majeurs (code de vol) · 9 majeurs (sécu/infra) · environ 30 mineurs**.
 Les constats C1, A1, B1, B3, B6 et S1 ont été vérifiés directement dans le code. Les autres viennent des
 trois volets d'analyse, avec leurs preuves (fichier:ligne).
 
@@ -17,7 +17,7 @@ trois volets d'analyse, avec leurs preuves (fichier:ligne).
 
 | # | Constat | Preuve |
 |---|---|---|
-| ~~C1~~ | **Traité par le pilote** : la clé openAIP présente dans l'historique (commit `62113e29`) est révoquée. Reste exposée dans l'historique : l'URL de l'Apps Script (voir S2). Purger l'historique est optionnel. | commit `62113e29` |
+| ~~C1~~ | **Traité par le pilote**, déclassé en mineur : la clé openAIP présente dans l'historique (commit `62113e29`) est révoquée. Le dépôt `2RIMa-PapaBear/Version-GLM-5.2` est **privé** (vérifié via l'API GitHub le 25/10), contrairement à l'hypothèse « public » de l'analyse initiale : seules les personnes ayant accès au dépôt pouvaient la voir. L'URL de l'Apps Script reste dans l'historique (voir S2). Purger l'historique est facultatif. | commit `62113e29` |
 | **A1** | **Bascule AIRAC du 29/10 : les déploiements automatiques seront bloqués.** Un test compare le vrai `obstacles.json` (10-01) au vrai `freq-sia.json`, que le job quotidien passera en 10-29. Le test sera rouge, et `deploy-ftp.yml` bloque sur test rouge : SUP et fréquences seront commités mais jamais publiés. | `test/check-obstacles-airac.test.mjs:43-50`, `deploy-ftp.yml:84` |
 | **A2** | Rien n'est préparé pour le cycle 10-29 : toutes les bases SIA sont en 10-01, et seuls les XML/zip 10-01 sont sur disque. Il faudra télécharger à la main XML_SIA, AIXM OM et eAIP/VAC. | `data/*.json` (`airac`) |
 | **S1** | **Empoisonnement du cache du worker.** Le paramètre `ttl` est choisi par l'appelant (jusqu'à 86 400 s), alors que la clé de cache est l'URL cible seule. N'importe qui peut donc figer un METAR/TAF pendant 24 h pour tous les utilisateurs du même datacenter Cloudflare. | `worker/index.js:511-514` |
@@ -112,7 +112,7 @@ trois volets d'analyse, avec leurs preuves (fichier:ligne).
 
 | # | Statut | Commit |
 |---|---|---|
-| C1 | Clé révoquée par le pilote | — |
+| C1 | Clé révoquée par le pilote ; dépôt privé → déclassé en mineur | — |
 | S1 | Corrigé : TTL plafonné côté serveur (300 s météo / 3600 s stationinfo). **Redéploiement du worker requis.** | `2ceabf07` |
 | A1 | Corrigé : test découplé de `freq-sia.json` | `2ceabf07` |
 | B1 | Corrigé : pentes rapportées à la route, test corrigé + cas 4 tronçons | `2ceabf07` |
