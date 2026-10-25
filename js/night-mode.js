@@ -1,4 +1,5 @@
 const STORAGE_KEY = 'theme-mode';
+const CHOSEN_KEY = 'theme-chosen';
 export function isLightTheme() {
     return document.documentElement.classList.contains('theme-light');
 }
@@ -28,9 +29,14 @@ export function setTheme(mode) {
     root.classList.remove('night-mode');
     try {
         localStorage.setItem(STORAGE_KEY, light ? 'light' : 'dark');
+        localStorage.setItem(CHOSEN_KEY, '1');
         localStorage.removeItem('night-mode-enabled');
     } catch {
     }
+    _syncThemeButton(light);
+    document.dispatchEvent(new CustomEvent('theme-changed', { detail: { light } }));
+}
+function _syncThemeButton(light) {
     const btn = document.getElementById('btn-theme');
     if (btn) {
         btn.setAttribute('aria-pressed', String(light));
@@ -45,21 +51,19 @@ export function setTheme(mode) {
             ? 'Passer en thème sombre'
             : 'Passer en thème clair';
     }
-    document.dispatchEvent(new CustomEvent('theme-changed', { detail: { light } }));
 }
 export function toggleTheme() {
     setTheme(isLightTheme() ? 'dark' : 'light');
 }
 export function initTheme() {
-    let mode = 'dark';
+    let mode = 'light';
     try {
         const saved = localStorage.getItem(STORAGE_KEY);
-        if (saved === 'light' || saved === 'dark') mode = saved;
+        if (localStorage.getItem(CHOSEN_KEY) === '1' && (saved === 'light' || saved === 'dark')) mode = saved;
         localStorage.removeItem('night-mode-enabled');
     } catch {
     }
     document.documentElement.classList.toggle('theme-light', mode === 'light');
-    const btn = document.getElementById('btn-theme');
-    if (btn) btn.setAttribute('aria-pressed', String(mode === 'light'));
+    _syncThemeButton(mode === 'light');
     try { localStorage.setItem(STORAGE_KEY, mode); } catch {  }
 }

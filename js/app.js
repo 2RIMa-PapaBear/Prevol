@@ -1,4 +1,4 @@
-import { state, memoSet, memoGet, escapeHtml, I18N, fetchOpenMeteo } from './core.js';
+import { state, memoSet, memoGet, escapeHtml, I18N, fetchOpenMeteo, isMetarLikeMessage } from './core.js';
 import { fetchAvecRelais } from './core.js';
 import { analyserMETAR, analyserTAF, publishActiveRunway } from './engine.js';
 import { displayWeatherAlerts } from './weather.js';
@@ -164,7 +164,7 @@ export function genererGraphique() {
     const cacheKey = `${raw}|${state.lang}`;
     if (cacheKey !== state.lastCacheKey) {
         state.lastCacheKey = cacheKey;
-        const isMetarLike = raw.toUpperCase().startsWith('METAR') || raw.toUpperCase().startsWith('SPECI') || !raw.match(/\d{4}\/\d{4}/);
+        const isMetarLike = isMetarLikeMessage(raw);
         state.lastParsed = isMetarLike ? analyserMETAR(raw) : analyserTAF(raw);
     }
 
@@ -600,7 +600,7 @@ document.addEventListener('DOMContentLoaded', async function () {
     const _origTafSet = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value').set;
     Object.defineProperty(_tafInput, 'value', {
         get: Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value').get,
-        set(v) { _origTafSet.call(this, v); _autoResizeEditor(); },
+        set(v) { _origTafSet.call(this, v); _autoResizeEditor(); updateHighlights(); },
     });
     _autoResizeEditor();
     document.getElementById('btn-lang-toggle').addEventListener('click', toggleLanguage);

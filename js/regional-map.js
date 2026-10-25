@@ -13,6 +13,7 @@ import { getRunwayThresholds } from './runways-geo.js';
 import { hasVac, openVac } from './vac-viewer.js';
 import { mountCircuitVacButton, getPilotCalibratedList } from './vac-circuits.js';
 import { registerMap } from './map-registry.js';
+import { mountAgglomerationLayer } from './agglomerations-ui.js';
 import { mountWindLayer } from './wind-layer.js';
 import { mountTemsiButton, closeTemsiViewer } from './temsi.js';
 import { mountFrontsButton, closeFrontsViewer } from './fronts.js';
@@ -230,6 +231,7 @@ function _ensureMapReady(lat, lon) {
             _map = L.map(el, { zoomControl: true, attributionControl: true, maxZoom: 19, rotate: true }).setView([lat, lon], 7);
             registerMap(_map);
             window.__regionalMap = _map;
+            mountAgglomerationLayer(_map);
             _mountDebugZoomBadge();
             _refreshPilotCalibrated();
             _loadCircuitsAnchors().then(() => {

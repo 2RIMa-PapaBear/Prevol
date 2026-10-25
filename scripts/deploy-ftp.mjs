@@ -14,7 +14,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const CONFIG_PATH = path.join(ROOT, 'deploy.config.json');
 const STATE_PATH = path.join(ROOT, 'deploy.state.json');
 const ALLOWED = [
-    'index.html', 'accueil.html', 'sw.js', 'manifest.webmanifest', 'favicon.ico', 'icon.svg', 'icon-180.png',
+    'index.html', 'accueil.html', 'sw.js', 'manifest.webmanifest', 'favicon.ico', 'icon.svg', 'icon-180.png', '.htaccess',
     'notice-fr.html', 'notice-en.html',
     'robots.txt', 'sitemap.xml', 'og-image.png',
     'googlede163c2d99f6240d.html',

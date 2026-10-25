@@ -1,0 +1,158 @@
+import { state, escapeHtml } from './core.js';
+import { getAirportByICAO } from './ui-module.js';
+import { getActiveAircraft } from './aircraft-fleet.js';
+import { setLegAltitude } from './leg-altitudes.js';
+import { routeLegsOf, evaluerSurvolsMemo } from './agglomerations.js';
+
+// Tache d'agglomération à la manière de la carte OACI 1/500 000 : aplat jaune, contour brun
+const ICON_SVG = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M4.5 8.5 9 4.5l3.5 1.8L17 4l3.2 4.2-1.3 3.6 2 4.1-3.8 4.1-4.6-1.6-4.3 2.1-4-3.4.9-4.3Z" fill="#FFE45C" stroke="#9A6B1F" stroke-width="1.6" stroke-linejoin="round"/><path d="M9.5 9.5l5 1.5M8.5 14l6.5-.8" fill="none" stroke="#9A6B1F" stroke-width="1.1" stroke-linecap="round" opacity=".7"/></svg>';
+export const ATTRIBUTION_FR = 'Zones bâties : Corine Land Cover 2018 (© UE, Copernicus) · noms © OpenStreetMap';
+export const ATTRIBUTION_EN = 'Built-up areas: Corine Land Cover 2018 (© EU, Copernicus) · names © OpenStreetMap';
+
+function _routeCodes(plan) {
+    if (Array.isArray(plan?.waypoints) && plan.waypoints.length >= 2) return plan.waypoints.map(w => w.icao);
+    if (plan?.from?.icao && plan?.to?.icao) return [plan.from.icao, plan.to.icao];
+    return [];
+}
+
+export function contexteSurvols(plan) {
+    const legs = routeLegsOf(plan);
+    const pts = Array.isArray(plan?.waypoints) && plan.waypoints.length ? plan.waypoints : [plan?.from, plan?.to].filter(Boolean);
+    const exclusions = pts
+        .filter(p => /^[A-Z]{4}$/.test(String(p.icao || '')) && getAirportByICAO(p.icao))
+        .map(p => ({ lat: p.lat, lon: p.lon }));
+    return { legs, multi: !!getActiveAircraft()?.isMultiTurbine, exclusions };
+}
+
+export function evaluerSurvolsPlan(plan) {
+    const { legs, multi, exclusions } = contexteSurvols(plan);
+    return evaluerSurvolsMemo(legs, { multi, exclusions });
+}
+
+const _fmt = (v) => Math.round(v).toLocaleString('fr-FR');
+const _classeLib = (c, isFr) => (isFr
+    ? { petite: 'Petite agglomération', moyenne: 'Agglomération moyenne', grande: 'Grande agglomération' }
+    : { petite: 'Small built-up area', moyenne: 'Medium built-up area', grande: 'Large built-up area' })[c];
+const _legLib = (leg) => `${leg.from.icao || ''} → ${leg.to.icao || ''}`;
+
+export function monterBranche(plan, legIdx, altFt) {
+    const route = _routeCodes(plan);
+    if (route.length < 2) return;
+    setLegAltitude(route, legIdx, altFt);
+    window.dispatchEvent(new CustomEvent('leg-alt-changed', { detail: { from: route[0], to: route[route.length - 1] } }));
+}
+
+export function etiquetteHtml(sv, leg, isFr) {
+    const largeur = sv.largeurM >= 1000 ? `${(sv.largeurM / 1000).toFixed(1).replace('.', isFr ? ',' : '.')} km` : `${sv.largeurM} m`;
+    const sol = sv.solFt != null ? `${isFr ? 'sol' : 'ground'} ${_fmt(sv.solFt)} ft` : (isFr ? 'relief indisponible' : 'terrain unavailable');
+    return `<div class="agglo-pop${sv.conflit ? ' conflit' : ''}">
+        <div class="agglo-pop-head"><span class="agglo-pop-ico">${ICON_SVG}</span>${isFr ? 'Survol d’agglomération' : 'Built-up area overflight'}</div>
+        <div class="agglo-pop-name">${escapeHtml(sv.nom || (isFr ? 'Agglomération' : 'Built-up area'))}</div>
+        <div class="agglo-pop-row">${_classeLib(sv.classe, isFr)} · ${isFr ? 'largeur' : 'width'} ${largeur}</div>
+        <div class="agglo-pop-row">${isFr ? 'Hauteur mini' : 'Min height'} ${_fmt(sv.hauteurM)} m (${_fmt(sv.hauteurM * 3.28084)} ft) · ${sol}</div>
+        <div class="agglo-pop-alt">${isFr ? 'Altitude mini' : 'Min altitude'} <b>${sv.altMiniFt != null ? _fmt(sv.altMiniFt) + ' ft' : '—'}</b>
+            <span>${isFr ? 'prévue' : 'planned'} ${Number.isFinite(leg.altFt) ? _fmt(leg.altFt) + ' ft' : '—'} · ${escapeHtml(_legLib(leg))}</span></div>
+        <div class="agglo-pop-actions">
+            ${sv.conflit ? `<button type="button" class="agglo-btn agglo-btn-climb" data-act="climb">${isFr ? 'Monter à' : 'Climb to'} ${_fmt(sv.altMiniFt)} ft</button>` : ''}
+            <button type="button" class="agglo-btn" data-act="zoom">${isFr ? 'Voir la ville' : 'Show the town'}</button>
+        </div>
+        <div class="agglo-pop-note">${isFr ? 'Ou contourner à plus de 600 m des zones bâties.' : 'Or stay more than 600 m clear of built-up areas.'}</div>
+    </div>`;
+}
+
+let _map = null;
+let _layers = [];
+let _seq = 0;
+function _clear() {
+    _layers.forEach(l => { try { _map?.removeLayer(l); } catch { } });
+    _layers = [];
+}
+
+function _zoomOn(sv) {
+    if (!_map) return;
+    const [s, w, n, e] = sv.bbox;
+    _map.fitBounds([[s, w], [n, e]], { padding: [40, 40], maxZoom: 13 });
+}
+
+async function _refresh() {
+    const seq = ++_seq;
+    const plan = state._lastNavPlan?.plan;
+    if (!_map || !plan || !document.body.classList.contains('mode-nav') || !window.__routePts) { _clear(); return; }
+    let res;
+    try { res = await evaluerSurvolsPlan(plan); } catch { res = null; }
+    if (seq !== _seq) return;
+    _clear();
+    if (!res || state._lastNavPlan?.plan !== plan) return;
+    const isFr = state.lang === 'fr';
+    for (const sv of res.conflits) {
+        const poly = L.polygon(sv.rings, {
+            color: '#DC2626', weight: 1.5, opacity: 0.85, fillColor: '#FFE45C', fillOpacity: 0.45, interactive: false,
+        }).addTo(_map);
+        const mk = L.marker([sv.centre.lat, sv.centre.lon], {
+            icon: L.divIcon({ className: 'agglo-pin', iconSize: [28, 28], iconAnchor: [14, 14], html: `<span class="agglo-pin-ico">${ICON_SVG}</span>` }),
+            keyboard: false, zIndexOffset: 400,
+            title: `${sv.nom} — ${isFr ? 'altitude mini' : 'min altitude'} ${_fmt(sv.altMiniFt)} ft`,
+        }).addTo(_map);
+        mk.bindPopup(etiquetteHtml(sv, sv.leg, isFr), { maxWidth: 280, className: 'agglo-popup' });
+        mk.on('popupopen', (e) => {
+            const el = e.popup.getElement();
+            el?.querySelector('[data-act="climb"]')?.addEventListener('click', () => { _map.closePopup(); monterBranche(plan, sv.legIdx, sv.altMiniFt); });
+            el?.querySelector('[data-act="zoom"]')?.addEventListener('click', () => { _map.closePopup(); _zoomOn(sv); });
+        });
+        _layers.push(poly, mk);
+    }
+}
+
+export function mountAgglomerationLayer(map) {
+    if (!map || _map === map) return;
+    _map = map;
+    window.addEventListener('navplan-changed', _refresh);
+    document.addEventListener('route-drawn', _refresh);
+    document.addEventListener('fleet-changed', _refresh);
+}
+
+export function zoomOnAgglomeration(sv) { _zoomOn(sv); }
+
+export async function renderAgglomerationSection(el, plan, isFr) {
+    if (!el) return;
+    el.innerHTML = `<div class="fp-section agglo-section">
+        <div class="fp-section-title">${isFr ? 'Survol d’agglomérations' : 'Built-up areas'}</div>
+        <div class="agglo-muted">${isFr ? 'Recherche des agglomérations sous la route…' : 'Looking for built-up areas under the route…'}</div></div>`;
+    let res;
+    try { res = await evaluerSurvolsPlan(plan); } catch { res = null; }
+    if (!el.isConnected) return;
+    const body = (() => {
+        if (!res) return `<div class="agglo-muted">${isFr ? 'Données d’agglomérations indisponibles.' : 'Built-up area data unavailable.'}</div>`;
+        const tous = res.legs.flatMap(l => l.survols.map(sv => ({ sv, leg: l })));
+        if (!tous.length) return `<div class="agglo-muted">${isFr ? 'Aucune agglomération à moins de 600 m de la route.' : 'No built-up area within 600 m of the route.'}</div>`;
+        const ko = tous.filter(x => x.sv.conflit);
+        const nd = tous.filter(x => x.sv.altMiniFt == null);
+        const ok = tous.filter(x => !x.sv.conflit && x.sv.altMiniFt != null);
+        const ligne = ({ sv, leg }) => `<div class="agglo-item${sv.conflit ? ' conflit' : ''}">
+            <span class="agglo-item-ico">${ICON_SVG}</span>
+            <span class="agglo-item-txt"><b>${escapeHtml(sv.nom)}</b> <span class="agglo-muted">${_classeLib(sv.classe, isFr).toLowerCase()} · ${escapeHtml(_legLib(leg))}</span><br>
+                ${isFr ? 'Altitude mini' : 'Min altitude'} <b>${sv.altMiniFt != null ? _fmt(sv.altMiniFt) + ' ft' : '—'}</b> (${_fmt(sv.hauteurM)} m sol) · ${isFr ? 'prévue' : 'planned'} ${Number.isFinite(leg.altFt) ? _fmt(leg.altFt) + ' ft' : '—'}</span>
+            <span class="agglo-item-actions">
+                ${sv.conflit ? `<button type="button" class="agglo-btn agglo-btn-climb" data-climb="${leg.idx}:${sv.altMiniFt}">${isFr ? 'Monter' : 'Climb'}</button>` : ''}
+                <button type="button" class="agglo-btn" data-zoom="${leg.idx}:${sv.id}" title="${isFr ? 'Voir la ville sur la carte' : 'Show on the map'}">${isFr ? 'Voir' : 'Show'}</button>
+            </span></div>`;
+        return `${ko.length ? `<div class="agglo-alert"><b>${ko.length} ${isFr ? (ko.length > 1 ? 'survols sous la hauteur minimale' : 'survol sous la hauteur minimale') : (ko.length > 1 ? 'overflights below minimum height' : 'overflight below minimum height')}</b> — ${isFr ? 'montez ou contournez.' : 'climb or route around.'}</div>` : ''}
+            ${ko.map(ligne).join('')}
+            ${nd.length ? `<div class="agglo-muted" style="margin-top:6px;">${isFr ? 'Relief indisponible — hauteur à vérifier :' : 'Terrain unavailable — check the height:'}</div>${nd.map(ligne).join('')}` : ''}
+            ${ok.length ? `<details class="agglo-ok"${ko.length ? '' : ' open'}><summary>${ok.length} ${isFr ? 'survolée(s) à altitude suffisante' : 'overflown at a sufficient altitude'}</summary>${ok.map(ligne).join('')}</details>` : ''}`;
+    })();
+    el.innerHTML = `<div class="fp-section agglo-section">
+        <div class="fp-section-title">${isFr ? 'Survol d’agglomérations' : 'Built-up areas'}${getActiveAircraft()?.isMultiTurbine ? ` <span class="agglo-muted">(${isFr ? 'multi / turbine' : 'multi / turbine'})</span>` : ''}</div>
+        ${body}
+        <div class="agglo-attrib">${isFr ? ATTRIBUTION_FR : ATTRIBUTION_EN}</div></div>`;
+    el.addEventListener('click', (e) => {
+        const c = e.target.closest?.('[data-climb]');
+        if (c) { const [i, alt] = c.dataset.climb.split(':').map(Number); monterBranche(plan, i, alt); return; }
+        const z = e.target.closest?.('[data-zoom]');
+        if (z && res) {
+            const [i, id] = z.dataset.zoom.split(':').map(Number);
+            const sv = res.legs[i]?.survols.find(s => s.id === id);
+            if (sv) { document.getElementById('regional-map')?.scrollIntoView?.({ behavior: 'smooth', block: 'center' }); _zoomOn(sv); }
+        }
+    });
+}

@@ -263,7 +263,7 @@ export async function initSupPanel() {
     else if (planner && planner.parentElement) parent.insertBefore(_panel, planner.nextSibling);
     else parent.insertBefore(_panel, dash.nextSibling);
 
-    const body = makeCollapsible(_panel, isFr ? 'Sup AIP (SIA)' : 'AIP SUP (SIA)', 'file-plus');
+    const body = makeCollapsible(_panel, isFr ? 'Sup AIP (SIA)' : 'AIP SUP (SIA)', 'file-warning');
     body.innerHTML = `
         <div class="sup-summary" style="font-size:12px;color:var(--text-muted);margin:2px 0 6px;"></div>
         <div class="sup-filters">

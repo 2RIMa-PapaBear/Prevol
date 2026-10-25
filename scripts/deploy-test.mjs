@@ -16,7 +16,7 @@ const MIRROR = process.argv.includes('--mirror');
 const log = (m) => console.log(m);
 const warn = (m) => console.log('  ⚠ ' + m);
 const ALLOWED = [
-    'index.html', 'accueil.html', 'sw.js', 'manifest.webmanifest', 'favicon.ico', 'icon.svg',
+    'index.html', 'accueil.html', 'sw.js', 'manifest.webmanifest', 'favicon.ico', 'icon.svg', '.htaccess',
     'notice-fr.html', 'notice-en.html',
     'fonts/', 'icon-180.png', 'assets/oaci-symboles/',
     'js/', 'css/', 'vendor/', 'data/', 'assets/accueil/',
@@ -33,7 +33,7 @@ function isAllowed(rel) {
 }
 function walkLocal(dir, base, out) {
     for (const f of fs.readdirSync(dir)) {
-        if (f.startsWith('.')) continue;
+        if (f.startsWith('.') && !(base === '' && f === '.htaccess')) continue;
         const full = path.join(dir, f);
         const rel = base ? `${base}/${f}` : f;
         if (fs.statSync(full).isDirectory()) walkLocal(full, rel, out);
