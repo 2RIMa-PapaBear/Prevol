@@ -3,7 +3,7 @@ import { getAirportByICAO } from './ui-module.js';
 import { getActiveAircraft } from './aircraft-fleet.js';
 import { getDeclinationForIcao } from './magvar.js';
 import { fetchWindsAloft, fetchWindsAloftMulti, getWindAtAltitude, weightedMeanWind } from './winds-aloft.js';
-import { fetchRouteElevation, evaluateClearance, fetchMultiSegmentElevation, _greatCirclePoints } from './route-elevation.js';
+import { fetchRouteElevation, evaluateClearance, fetchMultiSegmentElevation, waypointFracs, _greatCirclePoints } from './route-elevation.js';
 import { computeRouteAirspaces, routeBbox } from './airspace-profile.js';
 import { fetchAirspacesForBbox } from './airspaces.js';
 import { loadFreqSources, getServiceFreq } from './freq-sia.js';
@@ -361,6 +361,8 @@ export async function computeFlightPlan(fromIcao, toIcao, params) {
     if (!Number.isFinite(params?.tasKt) || params.tasKt <= 0) return null;
     if (!fromIcao || !toIcao || fromIcao === toIcao) return null;
     if (!params || typeof params.cruiseAltFt !== 'number') return null;
+    const _legAlt0 = Array.isArray(params.legAltitudesFt) ? params.legAltitudesFt[0] : null;
+    if (Number.isFinite(_legAlt0) && _legAlt0 > 0) params = { ...params, cruiseAltFt: Math.round(_legAlt0) };
 
     const fromApt = getAirportByICAO(fromIcao);
     const toApt = getAirportByICAO(toIcao);
@@ -431,6 +433,7 @@ export async function computeFlightPlan(fromIcao, toIcao, params) {
         legTimeMin: Math.round(legTimeMin),
         fuel,
         cruiseAltFt: params.cruiseAltFt,
+        legCruiseFt: [params.cruiseAltFt],
         tasKt: params.tasKt,
         elevationProfile: elevProfile,
         obstacles: routeObstacles,
@@ -489,8 +492,12 @@ export async function computeMultiLegFlightPlan(route, params) {
         return Date.now() + (midNm / _tasKt) * 3600000;
     });
     const legWindsRaw = await fetchWindsAloftMulti(legWindPoints, legEtasMs);
+    const legAltOf = i => {
+        const v = Array.isArray(params.legAltitudesFt) ? params.legAltitudesFt[i] : null;
+        return Number.isFinite(v) && v > 0 ? Math.round(v) : params.cruiseAltFt;
+    };
     const legWinds = legWindPoints.map((_, i) =>
-        (legWindsRaw?.[i] ? getWindAtAltitude(legWindsRaw[i], params.cruiseAltFt) : null));
+        (legWindsRaw?.[i] ? getWindAtAltitude(legWindsRaw[i], legAltOf(i)) : null));
     const declination = getDeclinationForIcao(route[0]);
 
     const legDistNm = [];
@@ -498,6 +505,7 @@ export async function computeMultiLegFlightPlan(route, params) {
         const a = waypoints[i], b = waypoints[i + 1];
         const distNm = greatCircleDistanceNm(a.lat, a.lon, b.lat, b.lon);
         const tc = trueCourseDeg(a.lat, a.lon, b.lat, b.lon);
+        const altFt = legAltOf(i);
         const wind = legWinds[i] ?? null;
         const wc = windCorrection(tc, params.tasKt, wind);
         const trueHdg = (tc + wc.wcaDeg + 360) % 360;
@@ -511,7 +519,8 @@ export async function computeMultiLegFlightPlan(route, params) {
             to: { icao: b.icao, lat: b.lat, lon: b.lon },
             distanceNm: Math.round(distNm * 10) / 10,
             trueCourse: Math.round(tc),
-            wind: wind ? { ...wind, altFt: params.cruiseAltFt } : null,
+            cruiseAltFt: altFt,
+            wind: wind ? { ...wind, altFt } : null,
             windCorrection: wc,
             trueHeading: Math.round(trueHdg),
             magHeading: magHdg,
@@ -536,9 +545,25 @@ export async function computeMultiLegFlightPlan(route, params) {
     const routeObstacles = await _routeObstacles(elevReal);
     const clearanceRegFt = clearanceMinFt(params.isNight);
     const depWx = _depQnhOat(waypoints[0]?.icao);
+    const wpFr = elevReal ? waypointFracs(elevProfile, waypoints) : null;
+    let clearance = null;
+    const legClearances = [];
+    if (elevReal && wpFr) {
+        for (let i = 0; i < legs.length; i++) {
+            const trueI = trueCruiseAltitude(legs[i].cruiseAltFt, depWx?.qnh, depWx?.oat,
+                depWx ? `METAR ${waypoints[0]?.icao}` : null);
+            const c = evaluateClearance(elevProfile, trueI.trueFt, clearanceRegFt, routeObstacles,
+                wpFr[i], wpFr[i + 1]);
+            legClearances.push(c);
+            if (!clearance || (c.minClearanceFt != null && c.minClearanceFt < clearance.minClearanceFt)) clearance = c;
+        }
+    } else if (elevReal) {
+        const trueCruise = trueCruiseAltitude(params.cruiseAltFt, depWx?.qnh, depWx?.oat,
+            depWx ? `METAR ${waypoints[0]?.icao}` : null);
+        clearance = evaluateClearance(elevProfile, trueCruise.trueFt, clearanceRegFt, routeObstacles);
+    }
     const trueCruise = trueCruiseAltitude(params.cruiseAltFt, depWx?.qnh, depWx?.oat,
         depWx ? `METAR ${waypoints[0]?.icao}` : null);
-    const clearance = elevReal ? evaluateClearance(elevProfile, trueCruise.trueFt, clearanceRegFt, routeObstacles) : null;
     const routeAirspaces = await loadRouteAirspaces(elevProfile, params.cruiseAltFt);
 
     const totalReserveL = (reserveMin / 60) * params.fuelBurnLph;
@@ -568,10 +593,12 @@ export async function computeMultiLegFlightPlan(route, params) {
         declination,
         fuel,
         cruiseAltFt: params.cruiseAltFt,
+        legCruiseFt: legs.map(l => l.cruiseAltFt),
         tasKt: params.tasKt,
         elevationProfile: elevProfile,
         obstacles: routeObstacles,
         clearance,
+        legClearances,
         clearanceRegFt,
         trueCruise,
         routeAirspaces,

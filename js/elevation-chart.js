@@ -21,7 +21,8 @@ let _dragStartX = 0;
 let _dragOffset = 0;
 let _distTotalKm = 0;
 let _lastScale = null;
-export function renderElevationChart(containerId, profile, cruiseAltFt, fromIcao, toIcao, waypoints = null, routeAirspaces = null) {
+let _legAlts = null;
+export function renderElevationChart(containerId, profile, cruiseAltFt, fromIcao, toIcao, waypoints = null, routeAirspaces = null, legAltitudes = null) {
     const container = document.getElementById(containerId);
     if (!container || !profile?.points?.length) {
         clearElevationChart(containerId);
@@ -39,6 +40,9 @@ export function renderElevationChart(containerId, profile, cruiseAltFt, fromIcao
     _zoomMax = null;
     _hoverFrac = null;
     _hoverY = null;
+    _legAlts = (Array.isArray(legAltitudes) && legAltitudes.length && legAltitudes.every(v => Number.isFinite(v)))
+        ? legAltitudes.map(v => Math.round(v))
+        : null;
     const pts = profile.points;
     _distTotalKm = _haversineKm(pts[0].lat, pts[0].lon, pts[pts.length - 1].lat, pts[pts.length - 1].lon);
     const label = document.getElementById('elev-route-label');
@@ -62,6 +66,7 @@ export function clearElevationChart(containerId) {
         _ctx = null;
     }
     _profile = null;
+    _legAlts = null;
 }
 
 function _ensureCanvas(container) {
@@ -113,7 +118,7 @@ function _draw() {
     const plotW = cw - PAD.left - PAD.right;
     const plotH = ch - PAD.top - PAD.bottom;
     const yMin = Math.min(0, _profile.minFt);
-    let yMax = _zoomMax ?? Math.max(_profile.maxFt, _cruiseFt) * 1.2 + 100;
+    let yMax = _zoomMax ?? Math.max(_profile.maxFt, _cruiseFt, _legMaxAlt()) * 1.2 + 100;
     if (yMax - yMin < 500) yMax = yMin + 500;
     _lastScale = { yMin, yMax };
 
@@ -175,17 +180,51 @@ function _draw() {
         _ctx.fillText(txt, bx + bw / 2, by + 15);
         _ctx.textAlign = 'left';
     }
-    if (_cruiseFt > yMin && _cruiseFt < yMax) {
+    const _legSegs = _legAltSegments();
+    if (_legSegs && _legSegs.length) {
+        _ctx.strokeStyle = '#E6007E';
+        _ctx.lineWidth = 1.5;
+        _ctx.beginPath();
+        _ctx.setLineDash([6, 4]);
+        let prevEndY = null;
+        for (const s of _legSegs) {
+            const y = yOf(s.altFt);
+            if (y < PAD.top || y > PAD.top + plotH) { prevEndY = null; continue; }
+            const x0 = xOf(s.f0), x1 = xOf(s.f1);
+            if (prevEndY != null) {
+                _ctx.lineTo(x0, prevEndY);
+                _ctx.lineTo(x0, y);
+            } else {
+                _ctx.moveTo(x0, y);
+            }
+            _ctx.lineTo(x1, y);
+            prevEndY = y;
+        }
+        _ctx.stroke();
+        _ctx.setLineDash([]);
+        _ctx.fillStyle = '#E6007E';
+        _ctx.font = '9px "DM Sans", sans-serif';
+        _ctx.textAlign = 'right';
+        for (const s of _legSegs) {
+            const y = yOf(s.altFt);
+            if (y < PAD.top || y > PAD.top + plotH) continue;
+            const x1 = xOf(s.f1);
+            if ((x1 - xOf(s.f0)) < 42 && s.f1 < 1) continue;
+            const ly = y < PAD.top + 30 ? y + 11 : y - 4;
+            _ctx.fillText(Math.round(s.altFt) + ' ft', Math.min(x1 - 3, cw - PAD.right - 2), ly);
+        }
+        _ctx.textAlign = 'left';
+    } else if (_cruiseFt > yMin && _cruiseFt < yMax) {
         const yc = yOf(_cruiseFt);
         _ctx.beginPath();
         _ctx.setLineDash([6, 4]);
         _ctx.moveTo(PAD.left, yc);
         _ctx.lineTo(cw - PAD.right, yc);
-        _ctx.strokeStyle = '#38BDF8';
+        _ctx.strokeStyle = '#E6007E';
         _ctx.lineWidth = 1.5;
         _ctx.stroke();
         _ctx.setLineDash([]);
-        _ctx.fillStyle = '#38BDF8';
+        _ctx.fillStyle = '#E6007E';
         _ctx.font = '9px "DM Sans", sans-serif';
         _ctx.textAlign = 'left';
         const ly = yc < PAD.top + 30 ? yc + 11 : yc - 4;
@@ -261,7 +300,7 @@ function _draw() {
             _ctx.lineWidth = 1.5;
             _ctx.stroke();
             const nm = Math.round(pt.frac * _distTotalKm / 1.852);
-            const clearance = Math.round(_cruiseFt - pt.elevFt);
+            const clearance = Math.round(_legAltAt(_hoverFrac) - pt.elevFt);
             const lines = [
                 `${Math.round(pt.elevFt)} ft`,
                 `${nm} NM`,
@@ -434,6 +473,39 @@ function _nearestPoint(frac) {
     }
     return best;
 }
+function _legAltSegments() {
+    if (!_legAlts || !_legAlts.length || !_profile) return null;
+    const bornes = [0];
+    if (_waypoints && _waypoints.length > 2) {
+        for (let i = 1; i < _waypoints.length - 1; i++) {
+            const f = _findWaypointFrac(_waypoints[i]);
+            if (f != null) bornes.push(f);
+        }
+        bornes.sort((a, b) => a - b);
+    }
+    bornes.push(1);
+    if (bornes.length - 1 !== _legAlts.length) return null;
+    const segs = [];
+    for (let i = 0; i < _legAlts.length; i++) {
+        segs.push({ f0: bornes[i], f1: bornes[i + 1], altFt: _legAlts[i] });
+    }
+    return segs;
+}
+
+function _legMaxAlt() {
+    if (!_legAlts || !_legAlts.length) return 0;
+    return _legAlts.reduce((m, v) => Math.max(m, v), 0);
+}
+
+function _legAltAt(frac) {
+    const segs = _legAltSegments();
+    if (!segs) return _cruiseFt;
+    for (const s of segs) {
+        if (frac >= s.f0 && frac <= s.f1) return s.altFt;
+    }
+    return segs[segs.length - 1].altFt;
+}
+
 function _findWaypointFrac(wp) {
     if (!_profile?.points || !wp) return null;
     let best = null, bestD = Infinity;
@@ -510,7 +582,7 @@ function _onWheel(e) {
     e.preventDefault();
     if (!_profile) return;
     const base = Math.min(0, _profile.minFt);
-    const defMax = Math.max(_profile.maxFt, _cruiseFt) * 1.2 + 100;
+    const defMax = Math.max(_profile.maxFt, _cruiseFt, _legMaxAlt()) * 1.2 + 100;
     let yMax = _zoomMax ?? defMax;
     yMax = base + (yMax - base) * (e.deltaY > 0 ? 1.15 : 0.87);
     _zoomMax = Math.max(base + 500, Math.min(base + 120000, yMax));

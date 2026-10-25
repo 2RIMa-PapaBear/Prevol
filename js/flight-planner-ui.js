@@ -29,6 +29,7 @@ import { evaluateVfrMinima, collectVfrMinima } from './vfr-minima.js';
 import { getActiveRunwaySurfaceInfo, isSoftSurface } from './runway-surface.js';
 import { getEnRouteAlternates } from './alternates.js';
 import { renderElevationChart, clearElevationChart } from './elevation-chart.js';
+import { effectiveLegAltitudes } from './leg-altitudes.js';
 import { fetchAirportByIcao } from './openaip.js';
 import { loadFreqSources, getAirportFreqs } from './freq-sia.js';
 import { getSiaAirfield } from './sia-data.js';
@@ -188,9 +189,10 @@ export async function showFlightPlanner(fromIcao, toIcao) {
         && String(seq[0]).toUpperCase() === fromIcao.toUpperCase()
         && String(seq[seq.length - 1]).toUpperCase() === toIcao.toUpperCase())
         ? seq : [fromIcao, toIcao];
+    const legAltitudesFt = effectiveLegAltitudes(route, cruiseAlt);
     const plan = route.length >= 3
-        ? await computeMultiLegFlightPlan(route, { cruiseAltFt: cruiseAlt, tasKt, fuelBurnLph: burn, isNight, isULM: !!perf.isULM, diversionIcao: state.diversionIcao || null, reserveExtraMin: perf.reserveExtraMin ?? 0, unusableFuelL: perf.unusableFuelL ?? 0, poses: state.routePoses || [] })
-        : await computeFlightPlan(fromIcao, toIcao, { cruiseAltFt: cruiseAlt, tasKt, fuelBurnLph: burn, isNight, isULM: !!perf.isULM, diversionIcao: state.diversionIcao || null, reserveExtraMin: perf.reserveExtraMin ?? 0, unusableFuelL: perf.unusableFuelL ?? 0 });
+        ? await computeMultiLegFlightPlan(route, { cruiseAltFt: cruiseAlt, legAltitudesFt, tasKt, fuelBurnLph: burn, isNight, isULM: !!perf.isULM, diversionIcao: state.diversionIcao || null, reserveExtraMin: perf.reserveExtraMin ?? 0, unusableFuelL: perf.unusableFuelL ?? 0, poses: state.routePoses || [] })
+        : await computeFlightPlan(fromIcao, toIcao, { cruiseAltFt: cruiseAlt, legAltitudesFt, tasKt, fuelBurnLph: burn, isNight, isULM: !!perf.isULM, diversionIcao: state.diversionIcao || null, reserveExtraMin: perf.reserveExtraMin ?? 0, unusableFuelL: perf.unusableFuelL ?? 0 });
     if (myToken !== _plannerToken) return;
 
     if (plan) {
@@ -220,7 +222,7 @@ export async function showFlightPlanner(fromIcao, toIcao) {
         const waypoints = (plan.isMultiLeg && plan.waypoints)
             ? plan.waypoints.map(w => ({ icao: w.icao, name: _wpDisplayName(w.icao), lat: w.lat, lon: w.lon }))
             : null;
-        renderElevationChart('elevation-profile-container', plan.elevationProfile, cruiseAlt, fromIcao, toIcao, waypoints, plan.routeAirspaces);
+        renderElevationChart('elevation-profile-container', plan.elevationProfile, cruiseAlt, fromIcao, toIcao, waypoints, plan.routeAirspaces, plan.legCruiseFt || null);
     } else {
         clearElevationChart('elevation-profile-container');
     }
@@ -233,6 +235,10 @@ if (typeof document !== 'undefined') {
     document.addEventListener('diversion-changed', (e) => {
         const { from, to } = e.detail || {};
         if (from && to) showFlightPlanner(from, to);
+    });
+    window.addEventListener('leg-alt-changed', (e) => {
+        const { from, to } = e.detail || {};
+        if (from && to) showFlightPlanner(String(from).toUpperCase(), String(to).toUpperCase());
     });
 }
 
