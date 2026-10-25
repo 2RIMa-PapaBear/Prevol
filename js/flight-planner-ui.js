@@ -29,7 +29,8 @@ import { flightIsNight } from './engine.js';
 import { evaluateVfrMinima, collectVfrMinima } from './vfr-minima.js';
 import { getActiveRunwaySurfaceInfo, isSoftSurface } from './runway-surface.js';
 import { getEnRouteAlternates } from './alternates.js';
-import { renderElevationChart, clearElevationChart } from './elevation-chart.js';
+import { renderElevationChart, clearElevationChart, setCloudSection } from './elevation-chart.js';
+import { fetchCloudSection } from './cloud-section.js';
 import { effectiveLegAltitudes } from './leg-altitudes.js';
 import { fetchAirportByIcao } from './openaip.js';
 import { loadFreqSources, getAirportFreqs } from './freq-sia.js';
@@ -232,6 +233,11 @@ export async function showFlightPlanner(fromIcao, toIcao) {
             }))
             : [{ altFt: plan.cruiseAltFt, gsKt: plan.groundSpeed, nm: plan.distanceNm, poseEnd: true }];
         renderElevationChart('elevation-profile-container', plan.elevationProfile, cruiseAlt, fromIcao, toIcao, waypoints, plan.routeAirspaces, legProfile, plan.clearanceRegFt);
+        const prof = plan.elevationProfile;
+        const totalMin = plan.isMultiLeg ? (plan.totalTimeMin || 0) : (plan.legTimeMin || 0);
+        fetchCloudSection(prof.points, { totalMinutes: totalMin })
+            .then(sec => { if (myToken === _plannerToken && sec) setCloudSection(sec, prof); })
+            .catch(() => { });
     } else {
         clearElevationChart('elevation-profile-container');
     }
