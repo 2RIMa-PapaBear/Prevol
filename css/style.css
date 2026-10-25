@@ -2104,7 +2104,6 @@ body.map-overlay-open { overflow: hidden; }
     box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
     text-align: center;
     white-space: nowrap;
-    position: relative;
 }
 .leaflet-tooltip.route-leg-olive::before { display: none; }
 .route-leg-olive .rll-cap  { color: #FFFFFF; font-weight: 700; }
