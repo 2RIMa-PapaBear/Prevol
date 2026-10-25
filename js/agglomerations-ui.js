@@ -4,7 +4,8 @@ import { getActiveAircraft } from './aircraft-fleet.js';
 import { setLegAltitude } from './leg-altitudes.js';
 import { routeLegsOf, evaluerSurvolsMemo } from './agglomerations.js';
 
-const ICON_SVG = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18Z"/><path d="M6 12H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2"/><path d="M18 9h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2"/><path d="M10 6h4M10 10h4M10 14h4M10 18h4"/></svg>';
+// Tache d'agglomération à la manière de la carte OACI 1/500 000 : aplat jaune, contour brun
+const ICON_SVG = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M4.5 8.5 9 4.5l3.5 1.8L17 4l3.2 4.2-1.3 3.6 2 4.1-3.8 4.1-4.6-1.6-4.3 2.1-4-3.4.9-4.3Z" fill="#FFE45C" stroke="#9A6B1F" stroke-width="1.6" stroke-linejoin="round"/><path d="M9.5 9.5l5 1.5M8.5 14l6.5-.8" fill="none" stroke="#9A6B1F" stroke-width="1.1" stroke-linecap="round" opacity=".7"/></svg>';
 export const ATTRIBUTION_FR = 'Zones bâties : Corine Land Cover 2018 (© UE, Copernicus) · noms © OpenStreetMap';
 export const ATTRIBUTION_EN = 'Built-up areas: Corine Land Cover 2018 (© EU, Copernicus) · names © OpenStreetMap';
 
@@ -85,10 +86,10 @@ async function _refresh() {
     const isFr = state.lang === 'fr';
     for (const sv of res.conflits) {
         const poly = L.polygon(sv.rings, {
-            color: '#DC2626', weight: 1.5, opacity: 0.8, fillColor: '#EF4444', fillOpacity: 0.10, interactive: false,
+            color: '#DC2626', weight: 1.5, opacity: 0.85, fillColor: '#FFE45C', fillOpacity: 0.45, interactive: false,
         }).addTo(_map);
         const mk = L.marker([sv.centre.lat, sv.centre.lon], {
-            icon: L.divIcon({ className: 'agglo-pin', iconSize: [26, 26], iconAnchor: [13, 13], html: `<span class="agglo-pin-ico">${ICON_SVG}</span>` }),
+            icon: L.divIcon({ className: 'agglo-pin', iconSize: [28, 28], iconAnchor: [14, 14], html: `<span class="agglo-pin-ico">${ICON_SVG}</span>` }),
             keyboard: false, zIndexOffset: 400,
             title: `${sv.nom} — ${isFr ? 'altitude mini' : 'min altitude'} ${_fmt(sv.altMiniFt)} ft`,
         }).addTo(_map);

@@ -3396,8 +3396,8 @@ body.panel-order-moving * {
 .agglo-alert { margin: 6px 0; padding: 6px 10px; border-radius: 6px; font-size: 11px; background: rgba(239, 68, 68, 0.10); color: var(--fg-bad, #F87171); }
 .agglo-item { display: flex; align-items: center; gap: 8px; padding: 6px 4px; font-size: 11px; line-height: 1.45; border-bottom: 1px solid var(--border-color); }
 .agglo-item:last-child { border-bottom: 0; }
-.agglo-item-ico { flex: none; width: 24px; height: 24px; border-radius: 7px; display: grid; place-items: center; color: #fff; background: #64748B; }
-.agglo-item.conflit .agglo-item-ico { background: linear-gradient(135deg, #F87171, #DC2626); }
+.agglo-item-ico { flex: none; width: 26px; height: 26px; border-radius: 8px; display: grid; place-items: center; background: #FFFFFF; border: 1.5px solid #94A3B8; box-sizing: border-box; }
+.agglo-item.conflit .agglo-item-ico { border: 2px solid #DC2626; }
 .agglo-item-txt { flex: 1; min-width: 0; }
 .agglo-item-actions { flex: none; display: flex; gap: 4px; }
 .agglo-ok { margin-top: 6px; font-size: 11px; }
@@ -3408,7 +3408,7 @@ body.panel-order-moving * {
 .agglo-btn-climb { background: var(--primary); border-color: var(--primary); color: #fff; }
 .agglo-btn-climb:hover { background: var(--primary-hover); }
 .agglo-pin { background: none; border: 0; }
-.agglo-pin-ico { width: 26px; height: 26px; border-radius: 8px; display: grid; place-items: center; color: #fff; background: linear-gradient(135deg, #F87171, #DC2626); border: 2px solid #fff; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35); box-sizing: border-box; }
+.agglo-pin-ico { width: 28px; height: 28px; border-radius: 8px; display: grid; place-items: center; background: #FFFFFF; border: 2.5px solid #DC2626; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35); box-sizing: border-box; }
 .agglo-popup .leaflet-popup-content { margin: 10px 12px; }
 .agglo-pop { font-size: 12px; line-height: 1.45; min-width: 210px; }
 .agglo-pop-head { display: flex; align-items: center; gap: 6px; font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: #DC2626; }
