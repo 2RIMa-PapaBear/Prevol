@@ -1,4 +1,4 @@
-const CACHE = 'mt-shell-v522';
+const CACHE = 'mt-shell-v523';
 const TILES_CACHE = 'mt-tiles-v1';
 const PDF_CACHE = 'mt-pdf-v1';
 const TILES_MAX = 1500;
