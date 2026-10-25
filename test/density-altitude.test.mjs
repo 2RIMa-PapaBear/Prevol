@@ -37,6 +37,7 @@ describe('density-altitude — formules documentées', () => {
     test('densityAltitude : entrées nulles ou non numériques → null', () => {
         assert.equal(densityAltitude(null, 1013, 20), null);
         assert.equal(densityAltitude(2000, null, 20), null);
+        assert.equal(densityAltitude(2000, '', 20), null, 'QNH vide (METAR sans groupe Q) → null, pas ~27 000 ft');
         assert.equal(densityAltitude(2000, 1013, null), null);
         assert.equal(densityAltitude(2000, NaN, 20), null);
         assert.equal(densityAltitude(2000, 1013, undefined), null);

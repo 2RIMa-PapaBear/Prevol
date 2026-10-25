@@ -47,3 +47,17 @@ test('route multi-tronçons : minimum sur les deux jambes', () => {
     const dNearLeg1 = _distToRouteNm(47.1, -2, ROUTE_2LEGS);
     assert.ok(dNearLeg1 > 5.5 && dNearLeg1 < 6.5, `attendu ~6, obtenu ${dNearLeg1.toFixed(2)}`);
 });
+test('diversionSegment : tracé pointillé arrivée → dégagement', async () => {
+    const { diversionSegment } = await import('../js/route-weather.js');
+    const pts = [[47.6, -2.7, 'LFRV'], [46.7, -1.4, 'LFRI'], [47.1, -1.6, 'LFRS']];
+    const coords = (c) => (c === 'LFRN' ? { lat: 48.07, lon: -1.73 } : null);
+    const s = diversionSegment(pts, 'lfrn', coords);
+    assert.deepEqual(s.from, [47.1, -1.6], 'part de la destination');
+    assert.deepEqual(s.to, [48.07, -1.73]);
+    assert.equal(s.icao, 'LFRN');
+    assert.equal(s.destIcao, 'LFRS');
+    assert.equal(diversionSegment(pts, null, coords), null, 'sans dégagement');
+    assert.equal(diversionSegment(pts, 'LFRS', coords), null, 'dégagement = destination');
+    assert.equal(diversionSegment(pts, 'LFZZ', coords), null, 'terrain sans coordonnées');
+    assert.equal(diversionSegment([pts[0]], 'LFRN', coords), null, 'route incomplète');
+});

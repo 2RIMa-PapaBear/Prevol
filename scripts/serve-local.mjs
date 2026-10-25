@@ -5,7 +5,15 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const PORT = Number(process.argv[2]) || 8690;
+const PORT = Number(process.argv[2]) || Number(process.env.PORT) || 8690;
+const HOTE = '127.0.0.1';
+
+export function cheminInterdit(rel) {
+    const segs = rel.split(/[\\/]+/).filter(Boolean);
+    return segs.some(s => s.startsWith('.'))
+        || /^deploy\.(config|state)\.json$/i.test(segs[segs.length - 1] || '')
+        || segs[0] === 'node_modules';
+}
 
 const MIME = {
     '.html': 'text/html; charset=utf-8',
@@ -26,7 +34,8 @@ const server = http.createServer(async (req, res) => {
         let p = decodeURIComponent(new URL(req.url, `http://localhost:${PORT}`).pathname);
         if (p.endsWith('/')) p += 'index.html';
         const file = path.normalize(path.join(ROOT, p));
-        if (!file.startsWith(ROOT)) { res.writeHead(403); return res.end(); }
+        const rel = path.relative(ROOT, file);
+        if (rel.startsWith('..') || path.isAbsolute(rel) || cheminInterdit(rel)) { res.writeHead(403); return res.end(); }
         const data = await readFile(file);
         res.writeHead(200, {
             'Content-Type': MIME[path.extname(file).toLowerCase()] || 'application/octet-stream',
@@ -39,6 +48,8 @@ const server = http.createServer(async (req, res) => {
     }
 });
 
-server.listen(PORT, () => {
-    console.log(`Serveur TEST local : http://localhost:${PORT}/  (racine : ${ROOT})`);
-});
+if (path.resolve(process.argv[1] || '') === fileURLToPath(import.meta.url)) {
+    server.listen(PORT, HOTE, () => {
+        console.log(`Serveur TEST local : http://localhost:${PORT}/  (racine : ${ROOT}, écoute ${HOTE} uniquement)`);
+    });
+}

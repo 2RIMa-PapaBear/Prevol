@@ -57,8 +57,11 @@ telechargement AIRAC/*.xml
 # Cellules openAIP régénérables (fetch-airspaces.mjs + npm run cells) :
 # 26 725 fichiers / 252 Mo suivis pour rien — jamais déployées par le FTP
 # standard (DENIED), uploadées à part. Dépôt allégé de ~380 Mo au clone.
-# NOTE : l'historique git les garde jusqu'à un filter-repo (à faire APRÈS
-# la bascule AIRAC du 01/10/2026, qui dépend du ref a937cce3).
+# Elles sont envoyées en prod par upload-cells.mjs (local : npm run cells ;
+# CI hebdo : étape « Envoi FTP des cellules crawlées », audit 25/10).
+# NOTE (audit 25/10) : ~46 Mo de cellules restent dans l'HISTORIQUE git.
+# Les purger demande un `git filter-repo` (réécriture de l'historique +
+# push forcé) — décision du propriétaire, non faite à ce jour.
 data/airspaces/cells/
 
 # Captures QA locales (rendu navigateur — régénérables)
@@ -66,3 +69,8 @@ tmp-qa/
 test/render/
 test/*.png
 
+# Sorties de QA locales et brouillons de test (audit 25/10)
+test/tmp-*.mjs
+
+# Worktrees des sessions Claude Code
+.claude/worktrees/

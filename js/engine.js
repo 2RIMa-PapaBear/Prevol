@@ -1,6 +1,6 @@
 import { I18N, PALETTE, UNIFIED_RED, REGEX_BLOCKS_PATTERN, sunCacheGet, sunCacheSet } from './core.js';
 import { state } from './core.js';
-import { parseVisiToMeters, parseWindGroupToKt, getCeiling, getFlightCategory, getWeatherIcon, inferStartYear, traduireCode, findActiveValueAtHour, surfaceLabel, SOFT_SURFACES, refineSiaSurfaceCode, memoGet, escapeHtml } from './core.js';
+import { parseVisiToMeters, parseWindGroupToKt, getCeiling, getFlightCategory, getWeatherIcon, inferUtcMonthOfDay, daysInUtcMonth, traduireCode, findActiveValueAtHour, surfaceLabel, SOFT_SURFACES, refineSiaSurfaceCode, memoGet, escapeHtml } from './core.js';
 import { parseWindLoose, parseRvr } from './metar.js';
 import { getDeclinationForIcao } from './magvar.js';
 import { themeTokens } from './night-mode.js';
@@ -93,7 +93,7 @@ export function analyserMETAR(rawText) {
     let obsStartH = 12, validStr = '', startYear = new Date().getUTCFullYear(), startMonth = new Date().getUTCMonth() + 1, startDay = new Date().getUTCDate();
     if (timeMatch) {
         const d1 = parseInt(timeMatch[1]), h1 = parseInt(timeMatch[2]), m1 = parseInt(timeMatch[3]);
-        obsStartH = h1 + m1 / 60.0; startMonth = new Date().getUTCMonth() + 1; startYear = inferStartYear(d1, startMonth); startDay = d1;
+        obsStartH = h1 + m1 / 60.0; ({ year: startYear, month: startMonth } = inferUtcMonthOfDay(d1)); startDay = d1;
         const obsDate = new Date(Date.UTC(startYear, startMonth - 1, d1, h1, m1, 0));
         validStr = `${tr.lblObservation} ${String(obsDate.getUTCDate()).padStart(2, '0')}/${String(obsDate.getUTCMonth() + 1).padStart(2, '0')} ${tr.validAt} ${String(obsDate.getUTCHours()).padStart(2, '0')}:${String(obsDate.getUTCMinutes()).padStart(2, '0')} UTC`;
     }
@@ -145,9 +145,11 @@ export function analyserTAF(rawText) {
     if (mValid) {
         d1 = parseInt(mValid[1], 10); h1 = parseInt(mValid[2], 10); 
         const d2 = parseInt(mValid[3], 10), h2 = parseInt(mValid[4], 10);
-        let m1 = new Date().getMonth() + 1, m2 = m1; if (d2 < d1) { m2++; if (m2 > 12) m2 = 1; }
-        startYear = inferStartYear(d1, m1); startMonth = m1; startDay = d1;
-        daysInMonth = new Date(startYear, startMonth, 0).getDate();
+        ({ year: startYear, month: startMonth } = inferUtcMonthOfDay(d1));
+        const m1 = startMonth;
+        let m2 = m1; if (d2 < d1) { m2++; if (m2 > 12) m2 = 1; }
+        startDay = d1;
+        daysInMonth = daysInUtcMonth(startYear, startMonth);
         validStr = `${tr.validFrom} ${String(d1).padStart(2, '0')}/${String(m1).padStart(2, '0')} ${tr.validAt} ${String(h1).padStart(2, '0')}${tr.validH} ${tr.validTo} ${String(d2).padStart(2, '0')}/${String(m2).padStart(2, '0')} ${tr.validAt} ${String(h2).padStart(2, '0')}${tr.validH} UTC`;
         let durationH = (d2 * 24 + h2) - (d1 * 24 + h1); if (durationH < 0) durationH += daysInMonth * 24;
         globalStartH = h1; globalEndH = h1 + durationH;

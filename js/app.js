@@ -273,6 +273,8 @@ function _chercherNomAeroport(icao, validityStr) {
         });
 }
 
+let _reqSeq = 0;
+let _reqBtn = null;
 export function telechargerMessage(typeMessage) {
     const inputVal = document.getElementById('icaoInput').value.trim(); 
     if (!inputVal) return;
@@ -287,6 +289,13 @@ export function telechargerMessage(typeMessage) {
     const textarea = document.getElementById('tafInput');
     const activeBtn = typeMessage === 'metar' ? document.getElementById('btn-fetch-metar') : document.getElementById('btn-fetch-taf');
     const navDepAvant = _navDepRef();
+    const reqId = ++_reqSeq;
+    _reqBtn = activeBtn;
+    const perime = () => {
+        if (reqId === _reqSeq) return false;
+        if (activeBtn && activeBtn !== _reqBtn) activeBtn.classList.remove('btn-loading');
+        return true;
+    };
 
     state.forcedRunway = null;
     state.manualTargetHour = null;
@@ -321,6 +330,7 @@ export function telechargerMessage(typeMessage) {
     }
 
     function traiterSucces(codeOaciFinal, texteMeteo, codeDemandeInitial, stationActuelle) {
+        if (perime()) return;
         state.requestedIcao = codeDemandeInitial || codeOaciFinal;
         document.dispatchEvent(new CustomEvent('airport-changed', { detail: { icao: state.requestedIcao } }));
         const estSubstitut = codeDemandeInitial && codeOaciFinal !== codeDemandeInitial.toUpperCase();
@@ -392,6 +402,7 @@ export function telechargerMessage(typeMessage) {
     }
 
     function chercherParallel(listeCodes, codeDemandeInitial) {
+        if (perime()) return;
         const topN = listeCodes.slice(0, 30);
         if (topN.length === 0) {
             restaurerDepartSurEchecTaf();
@@ -403,6 +414,7 @@ export function telechargerMessage(typeMessage) {
         
         fetchAvecRelais(url, 'json')
             .then(data => {
+                if (perime()) return;
                 if (!Array.isArray(data) || data.length === 0) throw new Error('No data');
                 
                 let gagnant = null;
@@ -427,6 +439,7 @@ export function telechargerMessage(typeMessage) {
                 }
             })
             .catch((err) => {
+                if (perime()) return;
                 restaurerDepartSurEchecTaf();
                 const detail = (err && err.message && !err.message.includes('fetch'))
                     ? err.message
@@ -438,6 +451,7 @@ export function telechargerMessage(typeMessage) {
     }
 
     function lancerRechercheZone(lat, lon, targetIcao, targetName) {
+        if (perime()) return;
         const minLat = lat - 1.5;
         const minLon = lon - 1.5;
         const maxLat = lat + 1.5;
@@ -447,12 +461,13 @@ export function telechargerMessage(typeMessage) {
         
         fetchAvecRelais(noaaUrl, 'json', 3600)
             .then(stations => {
+                if (perime()) return;
                 if (!Array.isArray(stations)) stations = [];
                 let aerosTries = stations
                     .map(st => {
                         const code = st.icaoId || st.id;
                         if (!code || !/^[A-Z][A-Z0-9]{3}$/.test(code)) return null;
-                        return { code, name: st.site || st.name || code, lat: st.lat, lon: st.lon, dist: Math.pow(st.lat - lat, 2) + Math.pow(st.lon - lon, 2) };
+                        return { code, name: st.site || st.name || code, lat: st.lat, lon: st.lon, dist: Math.pow(st.lat - lat, 2) + Math.pow((st.lon - lon) * Math.cos(lat * Math.PI / 180), 2) };
                     })
                     .filter(Boolean)
                     .sort((a, b) => a.dist - b.dist);
@@ -467,6 +482,7 @@ export function telechargerMessage(typeMessage) {
                 else { restaurerDepartSurEchecTaf(); textarea.value = tr.errZone; nettoyerUI(); }
             })
             .catch(() => {
+                if (perime()) return;
                 if (targetIcao) chercherParallel([{ code: targetIcao, lat, lon }], targetIcao);
                 else { restaurerDepartSurEchecTaf(); textarea.value = tr.errDb; nettoyerUI(); }
             });
@@ -498,10 +514,12 @@ export function telechargerMessage(typeMessage) {
 
     fetchAvecRelais(`https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(inputVal)}&format=json&limit=1`, 'json')
         .then(data => {
+            if (perime()) return;
             if (!data || data.length === 0) throw new Error('Lieu introuvable sur la carte.');
             lancerRechercheZone(parseFloat(data[0].lat), parseFloat(data[0].lon), null, inputVal);
         })
 	    .catch(err => {
+            if (perime()) return;
 	            textarea.value = I18N[state.lang].lblErrorPrefix + err.message;
             state.warningMessage = '';
             state.lastRenderState = null;
@@ -761,16 +779,22 @@ document.addEventListener('DOMContentLoaded', async function () {
             handleDestinationChange();
         }
     });
-    document.addEventListener('add-waypoint', (e) => {
-        const icao = e.detail?.icao;
+    const ajouterWaypoint = (icao, { pose = false } = {}) => {
         if (!icao) return;
         const wpInput = document.getElementById('fp-waypoints');
         const wps = wpInput ? parseWaypointsField(wpInput.value) : [];
-        if (wps.includes(icao)) return;
         const toIcao = (document.getElementById('route-to-input')?.value || '').trim().toUpperCase();
         if (!toIcao) return;
         const depRef = (_navDepRef() || '').toUpperCase();
         if (icao === depRef || icao === toIcao) return;
+        if (pose) {
+            const code = String(icao).toUpperCase();
+            state.routePoses = [...new Set([...(state.routePoses || []).map(c => String(c).toUpperCase()), code])];
+        }
+        if (wps.includes(icao)) {
+            if (pose && wpInput) wpInput.dispatchEvent(new Event('change'));
+            return;
+        }
         const idx = cheapestWaypointInsertion(_navDepRef(), wps, toIcao, icao, _icaoCoords);
         const at = (idx == null) ? wps.length : idx;
         const next = [...wps.slice(0, at), icao, ...wps.slice(at)];
@@ -782,7 +806,9 @@ document.addEventListener('DOMContentLoaded', async function () {
             showFlightPlanner(depRef, toIcao);
             setTimeout(() => window.dispatchEvent(new CustomEvent('route-changed')), 0);
         }
-    });
+    };
+    document.addEventListener('add-waypoint', (e) => ajouterWaypoint(e.detail?.icao));
+    document.addEventListener('add-stop', (e) => ajouterWaypoint(e.detail?.icao, { pose: true }));
 
     initPlanIo();
     { const { initWakeLock } = await import('./wake-lock.js'); initWakeLock(); }

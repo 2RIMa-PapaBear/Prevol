@@ -133,23 +133,36 @@ async function _idbGetProfile(key) {
     } catch { return null; }
 }
 
-export function evaluateClearance(profile, cruiseAltFt, minClearanceFt = 1000, obstacles = null) {
+export function evaluateClearance(profile, cruiseAltFt, minClearanceFt = 1000, obstacles = null, frFrom = 0, frTo = 1) {
     if (!profile?.points?.length) return { minClearanceFt: null, worstPoint: null, worstObstacle: null, level: 'ok' };
 
-    let worst = profile.points[0];
-    let worstClear = cruiseAltFt - worst.elevFt;
+    const a = Number.isFinite(frFrom) ? frFrom : 0;
+    const b = Number.isFinite(frTo) ? frTo : 1;
+    const lo = Math.min(a, b), hi = Math.max(a, b);
+    let worst = null;
+    let worstClear = Infinity;
     let worstObstacle = null;
 
-    for (const p of profile.points) {
+    let pts = profile.points.filter(p => p.frac >= lo && p.frac <= hi);
+    const fr = profile.points.map(p => p.frac).filter(Number.isFinite);
+    if (!pts.length && fr.length && lo <= Math.max(...fr) && hi >= Math.min(...fr)) {
+        const mid = (lo + hi) / 2;
+        const near = profile.points.reduce((m, p) =>
+            (Number.isFinite(p.frac) && (!m || Math.abs(p.frac - mid) < Math.abs(m.frac - mid)) ? p : m), null);
+        pts = near ? [near] : [];
+    }
+    for (const p of pts) {
         const clear = cruiseAltFt - p.elevFt;
         if (clear < worstClear) {
             worstClear = clear;
             worst = p;
         }
     }
+    if (!worst) return { minClearanceFt: null, worstPoint: null, worstObstacle: null, level: 'ok' };
     if (Array.isArray(obstacles)) {
         for (const o of obstacles) {
             if (!Number.isFinite(o.topFt)) continue;
+            if (Number.isFinite(o.frac) && (o.frac < lo || o.frac > hi)) continue;
             const clear = cruiseAltFt - o.topFt;
             if (clear < worstClear) {
                 worstClear = clear;
@@ -163,6 +176,65 @@ export function evaluateClearance(profile, cruiseAltFt, minClearanceFt = 1000, o
     else if (worstClear < minClearanceFt) level = 'caution';
 
     return { minClearanceFt: worstClear, worstPoint: worst, worstObstacle, level };
+}
+
+export function waypointFracs(profile, waypoints) {
+    if (!profile?.points?.length || !Array.isArray(waypoints) || waypoints.length < 2) return null;
+    const fr = [];
+    for (const wp of waypoints) {
+        if (wp?.lat == null || wp?.lon == null) return null;
+        let best = null, bestD = Infinity;
+        for (const p of profile.points) {
+            if (p.lat == null || p.lon == null) continue;
+            const d = _haversineNm(p.lat, p.lon, wp.lat, wp.lon);
+            if (d < bestD) { bestD = d; best = p.frac; }
+        }
+        if (best == null) return null;
+        fr.push(best);
+    }
+    return fr;
+}
+
+export const PROFILE_CLIMB_FPM = 700;
+export const PROFILE_DESCENT_FPM = 500;
+
+export function chartTopFt(highestFt) {
+    return Math.ceil(((Number(highestFt) || 0) + 1000) / 500) * 500;
+}
+
+export function chartStepFt(topFt) {
+    const n = Math.max(1, Math.ceil((Number(topFt) || 500) / 8 / 500));
+    return 500 * n;
+}
+
+export function flightProfilePoints(segs, groundAt) {
+    if (!Array.isArray(segs) || !segs.length || typeof groundAt !== 'function') return null;
+    let curFt = groundAt(segs[0].f0);
+    const pts = [[segs[0].f0, curFt]];
+    for (const s of segs) {
+        if (!Number.isFinite(s.f0) || !Number.isFinite(s.f1) || !Number.isFinite(s.altFt)) continue;
+        const gs = s.gsKt > 0 ? s.gsKt : 100;
+        const nm = s.nm > 0 ? s.nm : 1;
+        const span = s.f1 - s.f0;
+        if (span <= 0) continue;
+        const nmToFrac = span / nm;
+        const endFt = s.poseEnd ? groundAt(s.f1) : s.altFt;
+        const delta = s.altFt - curFt;
+        let upNm = (delta > 0 ? delta / PROFILE_CLIMB_FPM : -delta / PROFILE_DESCENT_FPM) * gs / 60;
+        let downNm = Math.max(0, s.altFt - endFt) / PROFILE_DESCENT_FPM * gs / 60;
+        let upFrac = upNm * nmToFrac;
+        let downFrac = downNm * nmToFrac;
+        if (upFrac + downFrac > span) {
+            const k = span / (upFrac + downFrac);
+            upFrac *= k;
+            downFrac *= k;
+        }
+        pts.push([s.f0 + upFrac, s.altFt]);
+        pts.push([s.f1 - downFrac, s.altFt]);
+        pts.push([s.f1, endFt]);
+        curFt = endFt;
+    }
+    return pts;
 }
 
 export function _clearCache() { _cache.clear(); }
@@ -209,14 +281,44 @@ export async function fetchMultiSegmentElevation(segments, wpElevFt = null) {
     };
 }
 
-function _haversineNm(lat1, lon1, lat2, lon2) {
+export function altitudeOnProfile(pts, frac) {
+    if (!Array.isArray(pts) || !pts.length || !Number.isFinite(frac)) return null;
+    if (frac <= pts[0][0]) return pts[0][1];
+    for (let i = 1; i < pts.length; i++) {
+        const [f0, a0] = pts[i - 1], [f1, a1] = pts[i];
+        if (frac <= f1) return f1 > f0 ? a0 + (a1 - a0) * (frac - f0) / (f1 - f0) : a1;
+    }
+    return pts[pts.length - 1][1];
+}
+
+export function clearanceColor(clearanceFt, regFt = 1000) {
+    if (!Number.isFinite(clearanceFt)) return '#94A3B8';
+    if (clearanceFt < 0) return '#EF4444';
+    if (clearanceFt < regFt) return '#FBBF24';
+    return '#4ADE80';
+}
+
+export function profileLengthKm(points) {
+    if (!Array.isArray(points)) return 0;
+    let km = 0;
+    for (let i = 1; i < points.length; i++) {
+        const a = points[i - 1], b = points[i];
+        if ([a?.lat, a?.lon, b?.lat, b?.lon].every(Number.isFinite)) {
+            km += _haversineNm(a.lat, a.lon, b.lat, b.lon, false) * 1.852;
+        }
+    }
+    return km;
+}
+
+function _haversineNm(lat1, lon1, lat2, lon2, round = true) {
     const R = 6371000;
     const toRad = d => d * Math.PI / 180;
     const dLat = toRad(lat2 - lat1);
     const dLon = toRad(lon2 - lon1);
     const a = Math.sin(dLat / 2) ** 2 +
         Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2;
-    return Math.round(2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)) / 1852);
+    const nm = 2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)) / 1852;
+    return round ? Math.round(nm) : nm;
 }
 export function _greatCirclePoints(lat1, lon1, lat2, lon2, n) {
     if (!(n >= 2)) return n === 1 ? [{ lat: lat1, lon: lon1 }] : [];

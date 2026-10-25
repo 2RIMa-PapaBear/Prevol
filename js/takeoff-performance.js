@@ -542,6 +542,16 @@ export async function fetchTafWithFallback(icao) {
     }
     return null;
 }
+export function stopoverIcaos(route, poses) {
+    if (!Array.isArray(route) || route.length < 3) return [];
+    const set = new Set((Array.isArray(poses) ? poses : []).map(c => String(c).toUpperCase()));
+    const out = [];
+    for (const c of route.slice(1, -1)) {
+        const code = String(c || '').toUpperCase();
+        if (set.has(code) && /^[A-Z][A-Z0-9]{3}$/.test(code) && !out.includes(code)) out.push(code);
+    }
+    return out;
+}
 export async function evaluateLandingAtDestination(destIcao) {
     try {
         const code = String(destIcao || '').toUpperCase();

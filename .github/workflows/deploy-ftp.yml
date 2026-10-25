@@ -39,10 +39,12 @@ concurrency:
   cancel-in-progress: false
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   deploy:
+    permissions:
+      contents: write
     # Le commit de bump posé par ce workflow ne doit pas re-déclencher un run
     # (double sécurité : GitHub n'amorce déjà pas de workflow pour les pushes
     # au GITHUB_TOKEN, mais gardons le garde-fou explicite).
@@ -50,16 +52,21 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout (historique complet pour trouver le marqueur)
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           fetch-depth: 0
           ref: Version-2.0
 
       - name: Base du diff (dernier marqueur [deploy])
         id: base
+        env:
+          SINCE: ${{ github.event.inputs.since }}
         run: |
-          if [ -n "${{ github.event.inputs.since }}" ]; then
-            echo "args=--since=${{ github.event.inputs.since }}" >> "$GITHUB_OUTPUT"
+          if [ -n "$SINCE" ]; then
+            if ! printf '%s' "$SINCE" | grep -Eq '^[A-Za-z0-9._/-]{1,100}$'; then
+              echo "::error::Réf 'since' invalide"; exit 1
+            fi
+            echo "args=--since=$SINCE" >> "$GITHUB_OUTPUT"
           else
             BASE=$(git log -1 --grep='^\[deploy\]' --format=%H || true)
             if [ -n "$BASE" ]; then
@@ -71,12 +78,12 @@ jobs:
           fi
 
       - name: Setup Node
-        uses: actions/setup-node@v7
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
         with:
           node-version: 24
 
       - name: Dépendances (basic-ftp pour l'upload, esbuild pour la minification)
-        run: npm install --no-save basic-ftp esbuild
+        run: npm install --no-save basic-ftp@6.2.3 esbuild@0.28.2
 
       # Audit 26/09 : la prod partait SANS aucun test — un test rouge
       # n'empêchait jamais le déploiement. On bloque ici, avant l'upload.
@@ -114,12 +121,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           ref: Version-2.0
 
       - name: Setup Node
-        uses: actions/setup-node@v7
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
         with:
           node-version: 24
 
@@ -132,4 +139,4 @@ jobs:
             echo "::warning::Worker meteo-relais NON déployé : secret CLOUDFLARE_API_TOKEN absent. Créer un token Cloudflare (modèle Edit Cloudflare Workers) et l'ajouter dans Settings - Secrets and variables - Actions (cf. README § Déploiement). En attendant : cd worker && npx wrangler deploy (manuel)."
             exit 0
           fi
-          npx --yes wrangler deploy
+          npx --yes wrangler@4.152.0 deploy

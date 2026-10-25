@@ -1,4 +1,4 @@
-import { state } from './core.js';
+import { state, escapeHtml } from './core.js';
 import { temsiLabels, nearestEcheance, temsiTargetMs } from './temsi.js';
 
 const RELAY_FRONTS = 'https://meteo-relais.papabear56.workers.dev/fronts';
@@ -107,7 +107,7 @@ export async function openFrontsPanel() {
         return;
     }
     const targetMs = temsiTargetMs();
-    body.innerHTML = list.layers.map((l) => `
+    body.innerHTML = list.layers.map((l) => ({ ...l, label: escapeHtml(l.label), type: escapeHtml(l.type) })).map((l) => `
         <div class="fronts-layer" data-type="${l.type}">
             <div class="fronts-layer-title">${l.label}</div>
             <div class="fronts-grid" data-type="${l.type}">

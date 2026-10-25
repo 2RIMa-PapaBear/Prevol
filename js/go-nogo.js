@@ -1,4 +1,4 @@
-import { state, I18N, parseVisiToMeters, getCeiling, memoGet, getFlightCategory, findActiveValueAtHour } from './core.js';
+import { state, I18N, parseVisiToMeters, getCeiling, memoGet, getFlightCategory, findActiveValueAtHour, escapeHtml } from './core.js';
 import { airspaceContextFor } from './vfr-minima.js';
 import { selectBestRunway } from './engine.js';
 import { parseWindLoose } from './metar.js';
@@ -187,6 +187,13 @@ export function evaluateGoNoGo() {
         }
     }
 
+    if (state._sigmetsUnavailable) {
+        if (verdict === 'GO') verdict = 'CAUTION';
+        reasons.push({ level: 'caution', icon: 'cloud-off', text: isFr
+            ? 'SIGMET indisponibles (échec du chargement) — vérifier sur AEROWEB avant le vol'
+            : 'SIGMET unavailable (load failed) — check AEROWEB before flight' });
+    }
+
     if (state._sigmets && state._sigmets.length > 0) {
         const routePts = [{ lat, lon }];
         for (const c of (Array.isArray(state.route) ? state.route : [])) {
@@ -289,6 +296,7 @@ export async function refreshSigmet(lat, lon, icao) {
     state._sigmets = null;
     const sigmets = await fetchSigmetAirmet(lat, lon);
     if (_sigmetIcao === icao) {
+        state._sigmetsUnavailable = sigmets == null;
         state._sigmets = sigmets;
         document.dispatchEvent(new CustomEvent('sigmets-updated', { detail: sigmets }));
         renderGoNoGo();
@@ -369,7 +377,7 @@ export function renderGoNoGo() {
             const dot = r.level === 'danger' ? '#EF4444' : '#F59E0B';
             reasonsHtml += `<div class="go-nogo-reason" style="display:flex; align-items:flex-start; gap:6px; padding:5px 8px; border-radius:5px; font-size:11px; line-height:1.3; color:${col};">
                 <span style="width:6px; height:6px; border-radius:50%; background:${dot}; flex-shrink:0; margin-top:4px;"></span>
-                <span>${r.text}</span>
+                <span>${escapeHtml(r.text)}</span>
             </div>`;
         });
         reasonsHtml += '</div>';

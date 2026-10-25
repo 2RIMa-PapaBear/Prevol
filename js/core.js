@@ -519,13 +519,20 @@ export function getWeatherIcon(nuageStr, tempsStr) {
     return 'sun';
 }
 
-export function inferStartYear(day, month) {
-    const now = new Date();
-    let year = now.getFullYear();
-    const tafDate = new Date(year, month - 1, day);
-    const today   = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-    if ((tafDate - today) / (1000 * 60 * 60 * 24) > 2) year--;
-    return year;
+export function inferUtcMonthOfDay(day, nowMs = Date.now()) {
+    const now = new Date(nowMs);
+    let best = null;
+    for (const k of [-1, 0, 1]) {
+        const ref = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + k, 1));
+        const y = ref.getUTCFullYear(), m = ref.getUTCMonth() + 1;
+        if (day < 1 || day > new Date(Date.UTC(y, m, 0)).getUTCDate()) continue;
+        const ecart = Math.abs(Date.UTC(y, m - 1, day) - nowMs);
+        if (!best || ecart < best.ecart) best = { year: y, month: m, ecart };
+    }
+    return best ? { year: best.year, month: best.month } : { year: now.getUTCFullYear(), month: now.getUTCMonth() + 1 };
+}
+export function daysInUtcMonth(year, month) {
+    return new Date(Date.UTC(year, month, 0)).getUTCDate();
 }
 
 export function traduireCode(codeBrut) {
