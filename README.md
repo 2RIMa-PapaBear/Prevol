@@ -227,6 +227,11 @@ gitignoré, ou `FTP_HOST`/`FTP_USER`/`FTP_PASSWORD` ; `--dry-run` pour simuler,
 `--mirror` pour purger les orphelins). Le crawl hebdomadaire de la CI envoie
 lui-même les cellules qu'il produit.
 
+**FTP chiffré (TLS) par défaut** pour tous les envois (prod, `/test/`,
+cellules, purge) : Free accepte TLS 1.3 sur `ftpperso.free.fr`. Repli en
+clair possible, uniquement s'il le faut : `"secure": false` dans
+`deploy.config.json`, ou `FTP_SECURE=0` en variable d'environnement (CI).
+
 **Trois numéros de version coexistent**, chacun avec son rôle :
 `package.json` (version produit, ex. 3.1.0), `?v=` des assets dans
 `index.html` (cache-busting, bumpé à chaque déploiement, affiché au footer)

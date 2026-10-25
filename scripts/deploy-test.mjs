@@ -5,6 +5,7 @@ import path from 'node:path';
 import { Readable } from 'node:stream';
 import { fileURLToPath } from 'node:url';
 import { ordreUpload, fichiersIgnores } from './deploy-order.mjs';
+import { ftpSecure } from './ftp-config.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const REMOTE_TEST_DIR = 'test';
@@ -77,10 +78,10 @@ function credentials() {
     const cfgPath = path.join(ROOT, 'deploy.config.json');
     if (fs.existsSync(cfgPath)) {
         const c = JSON.parse(fs.readFileSync(cfgPath, 'utf8'));
-        if (c.host && c.user && c.password) return { host: c.host, user: c.user, password: c.password, port: c.port || 21, secure: !!c.secure };
+        if (c.host && c.user && c.password) return { host: c.host, user: c.user, password: c.password, port: c.port || 21, secure: ftpSecure(c.secure) };
     }
     if (process.env.FTP_HOST && process.env.FTP_USER && process.env.FTP_PASSWORD) {
-        return { host: process.env.FTP_HOST, user: process.env.FTP_USER, password: process.env.FTP_PASSWORD, port: 21, secure: false };
+        return { host: process.env.FTP_HOST, user: process.env.FTP_USER, password: process.env.FTP_PASSWORD, port: 21, secure: ftpSecure(undefined) };
     }
     console.error('Identifiants FTP introuvables : posez deploy.config.json à la racine');
     process.exit(2);
