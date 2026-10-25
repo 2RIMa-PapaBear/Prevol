@@ -207,15 +207,15 @@ export function flightProfilePoints(segs, groundAt) {
         if (!Number.isFinite(s.f0) || !Number.isFinite(s.f1) || !Number.isFinite(s.altFt)) continue;
         const gs = s.gsKt > 0 ? s.gsKt : 100;
         const nm = s.nm > 0 ? s.nm : 1;
-        const nmToFrac = 1 / nm;
+        const span = s.f1 - s.f0;
+        if (span <= 0) continue;
+        const nmToFrac = span / nm;
         const endFt = s.poseEnd ? groundAt(s.f1) : s.altFt;
         const delta = s.altFt - curFt;
         let upNm = (delta > 0 ? delta / PROFILE_CLIMB_FPM : -delta / PROFILE_DESCENT_FPM) * gs / 60;
         let downNm = Math.max(0, s.altFt - endFt) / PROFILE_DESCENT_FPM * gs / 60;
         let upFrac = upNm * nmToFrac;
         let downFrac = downNm * nmToFrac;
-        const span = s.f1 - s.f0;
-        if (span <= 0) continue;
         if (upFrac + downFrac > span) {
             const k = span / (upFrac + downFrac);
             upFrac *= k;

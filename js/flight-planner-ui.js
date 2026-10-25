@@ -334,10 +334,10 @@ async function _generateNavLogPdfInto(tab, { file = false, local = false } = {})
     const toIcao = legs[legs.length - 1].to.icao;
     const totalNm = isMulti ? plan.totalDistanceNm : plan.distanceNm;
     const totalMin = isMulti ? plan.totalTimeMin : plan.legTimeMin;
-    let metarRaw = '', qnh = '', windDir = null, windKt = null;
+    let metarRaw = '', qnh = null, windDir = null, windKt = null;
     try {
         metarRaw = String(await fetchAvecRelais(`https://aviationweather.gov/api/data/metar?ids=${fromIcao}&format=raw`) || '').trim().split('\n')[0] || '';
-        qnh = parseMetarQnhOat(metarRaw).qnh ?? '';
+        qnh = parseMetarQnhOat(metarRaw).qnh ?? null;
         const wGrp = parseWindGroupToKt(metarRaw);
         if (wGrp) { windDir = wGrp.variable ? 'VRB' : wGrp.dir; windKt = wGrp.speed; }
     } catch {  }
@@ -375,7 +375,7 @@ async function _generateNavLogPdfInto(tab, { file = false, local = false } = {})
         const row = {
             from: _wpDisplayName(lg.from.icao), to: _wpDisplayName(lg.to.icao),
             distRemain: Math.round(remain), dist: Math.round(lg.distanceNm),
-            zSecu: zSecuFor(i), zRet: zRet ?? '',
+            zSecu: zSecuFor(i), zRet: lg.cruiseAltFt ?? zRet ?? '',
             rm: String(rm).padStart(3, '0'), cm: String(lg.magHeading ?? '').padStart(3, '0'),
             tsv: (tas && lg.distanceNm) ? Math.round(lg.distanceNm / tas * 60) : '',
             tav: lg.legTimeMin ?? '',
