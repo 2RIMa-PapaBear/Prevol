@@ -1,7 +1,7 @@
 import { themeTokens } from './night-mode.js';
 import { state } from './core.js';
 import { horLabel, isRdpZone } from './airspace-profile.js';
-import { chartTopFt, chartStepFt, flightProfilePoints, profileLengthKm } from './route-elevation.js';
+import { chartTopFt, chartStepFt, flightProfilePoints, profileLengthKm, altitudeOnProfile, clearanceColor } from './route-elevation.js';
 
 const PAD = { top: 18, right: 16, bottom: 28, left: 52 };
 const MIN_H = 100;
@@ -21,9 +21,12 @@ let _dragging = false;
 let _dragStartX = 0;
 let _dragOffset = 0;
 let _distTotalKm = 0;
+let _fpPts = null;
+let _clearanceRegFt = 1000;
 let _lastScale = null;
 let _legProfile = null;
-export function renderElevationChart(containerId, profile, cruiseAltFt, fromIcao, toIcao, waypoints = null, routeAirspaces = null, legProfile = null) {
+export function renderElevationChart(containerId, profile, cruiseAltFt, fromIcao, toIcao, waypoints = null, routeAirspaces = null, legProfile = null, clearanceRegFt = 1000) {
+    _clearanceRegFt = Number.isFinite(clearanceRegFt) && clearanceRegFt > 0 ? clearanceRegFt : 1000;
     const container = document.getElementById(containerId);
     if (!container || !profile?.points?.length) {
         clearElevationChart(containerId);
@@ -188,8 +191,10 @@ function _draw() {
             ? [{ f0: 0, f1: 1, altFt: _cruiseFt, gsKt: null,
                 nm: _distTotalKm ? _distTotalKm / 1.852 : null, poseEnd: true }]
             : null);
+    _fpPts = null;
     if (_legSegs && _legSegs.length) {
         const fpPts = flightProfilePoints(_legSegs, _groundAtFrac);
+        _fpPts = fpPts;
         if (fpPts) {
             _ctx.strokeStyle = '#E6007E';
             _ctx.lineWidth = 1.6;
@@ -288,7 +293,8 @@ function _draw() {
             _ctx.lineWidth = 1.5;
             _ctx.stroke();
             const nm = Math.round(pt.frac * _distTotalKm / 1.852);
-            const clearance = Math.round(_legAltAt(_hoverFrac) - pt.elevFt);
+            const altVol = altitudeOnProfile(_fpPts, _hoverFrac) ?? _legAltAt(_hoverFrac);
+            const clearance = Math.round(altVol - pt.elevFt);
             const lines = [
                 `${Math.round(pt.elevFt)} ft`,
                 `${nm} NM`,
@@ -308,7 +314,7 @@ function _draw() {
 
             _ctx.font = '9px "DM Mono", monospace';
             _ctx.textAlign = 'left';
-            const colors = ['#FB923C', T.muted, clearance >= 0 ? '#4ADE80' : '#EF4444'];
+            const colors = ['#FB923C', T.muted, clearanceColor(clearance, _clearanceRegFt)];
             lines.forEach((line, i) => {
                 _ctx.fillStyle = colors[i];
                 _ctx.fillText(line, tipX + 6, tipY + 12 + i * 11);

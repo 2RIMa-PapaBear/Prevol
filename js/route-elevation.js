@@ -281,6 +281,23 @@ export async function fetchMultiSegmentElevation(segments, wpElevFt = null) {
     };
 }
 
+export function altitudeOnProfile(pts, frac) {
+    if (!Array.isArray(pts) || !pts.length || !Number.isFinite(frac)) return null;
+    if (frac <= pts[0][0]) return pts[0][1];
+    for (let i = 1; i < pts.length; i++) {
+        const [f0, a0] = pts[i - 1], [f1, a1] = pts[i];
+        if (frac <= f1) return f1 > f0 ? a0 + (a1 - a0) * (frac - f0) / (f1 - f0) : a1;
+    }
+    return pts[pts.length - 1][1];
+}
+
+export function clearanceColor(clearanceFt, regFt = 1000) {
+    if (!Number.isFinite(clearanceFt)) return '#94A3B8';
+    if (clearanceFt < 0) return '#EF4444';
+    if (clearanceFt < regFt) return '#FBBF24';
+    return '#4ADE80';
+}
+
 export function profileLengthKm(points) {
     if (!Array.isArray(points)) return 0;
     let km = 0;

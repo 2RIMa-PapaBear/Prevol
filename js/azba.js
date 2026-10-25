@@ -64,20 +64,26 @@ export function notamZoneKeys(notam) {
     return keys;
 }
 function _statusToday(groups, nowD, sunTimes) {
-    const dom = nowD.getDate();
-    const wd = nowD.getDay() === 0 ? 7 : nowD.getDay();
-    const nowMin = nowD.getHours() * 60 + nowD.getMinutes();
+    const dom = nowD.getUTCDate();
+    const wd = nowD.getUTCDay() === 0 ? 7 : nowD.getUTCDay();
+    const nowMin = nowD.getUTCHours() * 60 + nowD.getUTCMinutes();
     const tzShift = -nowD.getTimezoneOffset();
-    const hhmm = (min) => { min = ((min % 1440) + 1440) % 1440; return `${String(Math.floor(min / 60)).padStart(2, '0')}${String(min % 60).padStart(2, '0')}`; };
+    const mod = (min) => ((min % 1440) + 1440) % 1440;
+    const hhmm = (min) => { min = mod(min + tzShift); return `${String(Math.floor(min / 60)).padStart(2, '0')}${String(min % 60).padStart(2, '0')}`; };
+    const versUtc = (tok) => {
+        const v = _toMin(tok, sunTimes, 0);
+        return v == null ? null : (tok === 'SR' || tok === 'SS') ? mod(v - tzShift) : v;
+    };
 
     let upcoming = null;
     for (const g of groups) {
         if (g.days && !g.days.has(dom)) continue;
         if (g.weekdays && !g.weekdays.has(wd)) continue;
 
-        let a = g.from ? _toMin(g.from, sunTimes, tzShift) : 0;
-        let b = g.to ? _toMin(g.to, sunTimes, tzShift) : 24 * 60;
+        let a = g.from ? versUtc(g.from) : 0;
+        let b = g.to ? versUtc(g.to) : 24 * 60;
         if (a == null || b == null) continue;
+        if (!g.from && !g.to) return { state: 'active', detail: 'H24' };
         if (b <= a) {
             if (nowMin >= a || nowMin < b) return { state: 'active', detail: `${hhmm(a)}-${hhmm(b)}` };
         } else if (nowMin >= a && nowMin < b) {

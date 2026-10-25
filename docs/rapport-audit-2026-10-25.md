@@ -130,4 +130,7 @@ trois volets d'analyse, avec leurs preuves (fichier:ligne).
 | S8 | Corrigé : `index.html` puis `sw.js` envoyés EN DERNIER (prod et test) ; le canal test exclut les fichiers ignorés par git | lot P2 |
 | S9 | Atténué : `isEvalSupported:false` sur tous les `getDocument` (+ test) ; montée de version pdf.js 4.x restant à planifier | lot P2 |
 | Mineurs P2 | Corrigés : échappement des raisons GO/NO-GO, libellés TEMSI/fronts, tooltip METAR corridor ; `workflow_dispatch` passé par env + validé ; `contents: write` limité au job deploy ; `needs: update` sur les gardes AIRAC hebdo ; relais : plus de message amont renvoyé, redirections limitées aux hôtes autorisés ; CSP `script-src` réduite au seul fichier SunCalc, `script.google.com` retiré ; precache SW fichier par fichier ; confidentialité/mentions légales alignées (goQR retiré, Nominatim, journaux Cloudflare) | lot P2 |
-| A2, S2, S5, B8-B10, P3 | Ouverts | — |
+| B8 | Corrigé : `inferUtcMonthOfDay` rattache le jour d'un METAR/TAF au mois UTC le plus proche (31/10 lu le 1er novembre, changement d'année) ; durée TAF calculée sur le mois UTC de début (TAF 3118/0124 lu le 01/11 : 30 h, et non 6 h) | lot B8-B10 |
+| B9 | Corrigé : AZBA/NOTAM — jour du mois, jour de semaine et heure comparés en UTC (item D), affichage en heure locale ; jours sans horaire → H24 | lot B8-B10 |
+| B10 | Corrigé : marge au survol calculée sur la ligne de profil DESSINÉE (montée/descente incluses) et colorée selon la marge réglementaire du plan (1000 ft jour / 1500 ft nuit) : rouge < 0, orange < marge, vert au-delà | lot B8-B10 |
+| A2, S2, S5, P3 | Ouverts | — |
