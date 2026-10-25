@@ -568,6 +568,8 @@ export async function computeMultiLegFlightPlan(route, params) {
 
     const totalReserveL = (reserveMin / 60) * params.fuelBurnLph;
     const poses = Array.isArray(params.poses) ? params.poses.map(c => String(c).toUpperCase()) : [];
+    const legPoses = waypoints.slice(1).map((w, i) =>
+        i === waypoints.length - 2 || poses.includes(String(w.icao).toUpperCase()));
     const nbPosees = waypoints.slice(1, -1).filter(w => poses.includes(String(w.icao).toUpperCase())).length;
     const groundMin = GROUND_MIN * (1 + nbPosees);
     const groundL = (groundMin / 60) * params.fuelBurnLph;
@@ -594,6 +596,7 @@ export async function computeMultiLegFlightPlan(route, params) {
         fuel,
         cruiseAltFt: params.cruiseAltFt,
         legCruiseFt: legs.map(l => l.cruiseAltFt),
+        legPoses,
         tasKt: params.tasKt,
         elevationProfile: elevProfile,
         obstacles: routeObstacles,

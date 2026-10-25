@@ -187,6 +187,48 @@ export function waypointFracs(profile, waypoints) {
     return fr;
 }
 
+export const PROFILE_CLIMB_FPM = 700;
+export const PROFILE_DESCENT_FPM = 500;
+
+export function chartTopFt(highestFt) {
+    return Math.ceil(((Number(highestFt) || 0) + 1000) / 500) * 500;
+}
+
+export function chartStepFt(topFt) {
+    const n = Math.max(1, Math.ceil((Number(topFt) || 500) / 8 / 500));
+    return 500 * n;
+}
+
+export function flightProfilePoints(segs, groundAt) {
+    if (!Array.isArray(segs) || !segs.length || typeof groundAt !== 'function') return null;
+    let curFt = groundAt(segs[0].f0);
+    const pts = [[segs[0].f0, curFt]];
+    for (const s of segs) {
+        if (!Number.isFinite(s.f0) || !Number.isFinite(s.f1) || !Number.isFinite(s.altFt)) continue;
+        const gs = s.gsKt > 0 ? s.gsKt : 100;
+        const nm = s.nm > 0 ? s.nm : 1;
+        const nmToFrac = 1 / nm;
+        const endFt = s.poseEnd ? groundAt(s.f1) : s.altFt;
+        const delta = s.altFt - curFt;
+        let upNm = (delta > 0 ? delta / PROFILE_CLIMB_FPM : -delta / PROFILE_DESCENT_FPM) * gs / 60;
+        let downNm = Math.max(0, s.altFt - endFt) / PROFILE_DESCENT_FPM * gs / 60;
+        let upFrac = upNm * nmToFrac;
+        let downFrac = downNm * nmToFrac;
+        const span = s.f1 - s.f0;
+        if (span <= 0) continue;
+        if (upFrac + downFrac > span) {
+            const k = span / (upFrac + downFrac);
+            upFrac *= k;
+            downFrac *= k;
+        }
+        pts.push([s.f0 + upFrac, s.altFt]);
+        pts.push([s.f1 - downFrac, s.altFt]);
+        pts.push([s.f1, endFt]);
+        curFt = endFt;
+    }
+    return pts;
+}
+
 export function _clearCache() { _cache.clear(); }
 export async function fetchMultiSegmentElevation(segments, wpElevFt = null) {
     if (!Array.isArray(segments) || !segments.length) return null;
