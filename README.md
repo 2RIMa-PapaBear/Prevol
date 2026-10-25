@@ -199,7 +199,8 @@ npm run serve   # serveur local de recette (127.0.0.1:8690, ou $PORT)
   § Déploiement ; en direct : `cd worker && npx wrangler deploy`).
   `scripts/dev-notam-relay.mjs` = même route en local pour le développement
   (sans Worker). `apps-script/` conserve l'ancien relais Google Apps Script
-  (historique / repli).
+  pour l'historique uniquement : son déploiement est **archivé depuis le
+  25/10/2026** et ne doit pas être redéployé en l'état (audit S2).
 
 ## Déploiement
 
