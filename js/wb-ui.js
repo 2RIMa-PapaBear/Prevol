@@ -37,7 +37,7 @@ export function refreshWbWidget(icao = state.requestedIcao) {
     }
 
     const isFr = state.lang === 'fr';
-    const body = makeCollapsible(container, isFr ? 'Centrage' : 'Weight & balance', 'scale');
+    const body = makeCollapsible(container, isFr ? 'Centrage' : 'Weight & balance', 'weight');
     const header = container.querySelector('.collapsible-header');
     if (header && !header.querySelector('#wb-fleet-btn')) {
         const lblManage = isFr ? 'Gérer la flotte' : 'Manage fleet';

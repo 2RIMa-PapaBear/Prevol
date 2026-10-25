@@ -1,4 +1,4 @@
-import { I18N, PALETTE, UNIFIED_RED, REGEX_BLOCKS_PATTERN, sunCacheGet, sunCacheSet } from './core.js';
+import { I18N, PALETTE, UNIFIED_RED, REGEX_BLOCKS_PATTERN, TEMPO_LINE_COLOR, sunCacheGet, sunCacheSet } from './core.js';
 import { state } from './core.js';
 import { parseVisiToMeters, parseWindGroupToKt, getCeiling, getFlightCategory, getWeatherIcon, inferUtcMonthOfDay, daysInUtcMonth, traduireCode, findActiveValueAtHour, surfaceLabel, SOFT_SURFACES, refineSiaSurfaceCode, memoGet, escapeHtml } from './core.js';
 import { parseWindLoose, parseRvr } from './metar.js';
@@ -296,8 +296,10 @@ export function dessinerGraphique(data, hppValue, activeTzOffset) {
     if (!ctx || !container) return;
     const tr = I18N[state.lang];
     const dpr = window.devicePixelRatio || 1;
-    const availableWidth = state.chartRenderWidthOverride || Math.max(container.clientWidth, 300);
-    const PADDING_LEFT = 95, PADDING_RIGHT = 65, PADDING_TOP = 80, PADDING_BOTTOM = 35, OFFSET_STEP = 30;
+    // Largeur mini par heure : sur téléphone un TAF de 30 h déborde et défile dans #graphScroll au lieu de chevaucher ses textes
+    const minChartW = 95 + 24 + Math.max(data.endH - data.startH, 0.1) * (data.isMetar ? 40 : 14);
+    const availableWidth = state.chartRenderWidthOverride || Math.round(Math.max(container.clientWidth, 240, minChartW));
+    const PADDING_LEFT = 95, PADDING_RIGHT = availableWidth < 480 ? 24 : 65, PADDING_TOP = 80, PADDING_BOTTOM = 35, OFFSET_STEP = 30;
     const pxPerH = (availableWidth - PADDING_LEFT - PADDING_RIGHT) / Math.max(data.endH - data.startH, 0.1);
 
     state.graphMetrics = {
@@ -311,7 +313,9 @@ export function dessinerGraphique(data, hppValue, activeTzOffset) {
 
     const stackOrder = data.isMetar ? ['vent', 'visi', 'temps', 'nuage', 'temp', 'qnh', 'soleil'] : (data.tafTemps && data.tafTemps.length > 0 ? ['vent', 'visi', 'temps', 'nuage', 'tafTemp', 'soleil'] : ['vent', 'visi', 'temps', 'nuage', 'soleil']);
     const labelsMap = { soleil: tr.lblSun, nuage: tr.lblCloud, temps: tr.lblWeather, visi: tr.lblVisi, vent: tr.lblWind, temp: tr.lblTemp, qnh: tr.lblQnh, tafTemp: tr.lblTafTemp };
-    const yConfig = _computeRowLayout(stackOrder, data, PADDING_TOP, OFFSET_STEP);
+    ctx.font = 'bold 11px Arial';
+    const labelSpanH = (txt) => (txt ? (ctx.measureText(String(txt)).width + 14) / pxPerH : 0);
+    const yConfig = _computeRowLayout(stackOrder, data, PADDING_TOP, OFFSET_STEP, labelSpanH);
 
     const logicalHeight = Object.values(yConfig).reduce((acc, c) => Math.max(acc, c.yStart + c.height), PADDING_TOP) + PADDING_BOTTOM;
     canvas.width = availableWidth * dpr; canvas.height = logicalHeight * dpr;
@@ -331,7 +335,7 @@ export function dessinerGraphique(data, hppValue, activeTzOffset) {
 
     return data.code;
 }
-function _computeRowLayout(stackOrder, data, PADDING_TOP, OFFSET_STEP) {
+function _computeRowLayout(stackOrder, data, PADDING_TOP, OFFSET_STEP, labelSpanH = () => 0) {
     const yConfig = {};
     let currentY = PADDING_TOP;
     stackOrder.forEach(key => {
@@ -345,9 +349,10 @@ function _computeRowLayout(stackOrder, data, PADDING_TOP, OFFSET_STEP) {
         (data.base[key] || []).forEach(item => {
             if (!item.val && key !== 'nuage') return;
             let lvl = item.type === 'BECMG' ? 1 : 0;
-            while ((levelsOccupied[lvl] || []).some(r => Math.max(item.start, r[0]) < Math.min(item.end, r[1]))) lvl++;
+            const end = Math.max(item.end, item.start + labelSpanH(item.val));
+            while ((levelsOccupied[lvl] || []).some(r => Math.max(item.start, r[0]) < Math.min(end, r[1]))) lvl++;
             if (!levelsOccupied[lvl]) levelsOccupied[lvl] = [];
-            levelsOccupied[lvl].push([item.start, item.end]);
+            levelsOccupied[lvl].push([item.start, end]);
             item._lvl = lvl;
             maxLvl = Math.max(maxLvl, lvl);
         });
@@ -355,9 +360,10 @@ function _computeRowLayout(stackOrder, data, PADDING_TOP, OFFSET_STEP) {
         data.tempo.forEach(tBlk => {
             if (!tBlk[key]) return;
             let lvl = startLvlTempo;
-            while ((levelsOccupied[lvl] || []).some(r => Math.max(tBlk.start, r[0]) <= Math.min(tBlk.end, r[1]))) lvl++;
+            const end = Math.max(tBlk.end, tBlk.start + labelSpanH(`${tBlk.prob || ''} ${tBlk[key]}`.trim()));
+            while ((levelsOccupied[lvl] || []).some(r => Math.max(tBlk.start, r[0]) <= Math.min(end, r[1]))) lvl++;
             if (!levelsOccupied[lvl]) levelsOccupied[lvl] = [];
-            levelsOccupied[lvl].push([tBlk.start, tBlk.end]);
+            levelsOccupied[lvl].push([tBlk.start, end]);
             if (!tBlk._lvlMap) tBlk._lvlMap = {};
             tBlk._lvlMap[key] = lvl;
             maxLvl = Math.max(maxLvl, lvl);
@@ -414,6 +420,10 @@ function _drawSunLayer(geom, data, tr) {
         ctx.fillText(`${hh}:${mm}Z`, x, AXIS_Y - 15);
     });
 }
+export function axisStepH(minStepH, pxPerH, minGapPx = 50) {
+    for (const h of [0.5, 1, 2, 3, 4, 6, 12, 24]) if (h >= minStepH && h * pxPerH >= minGapPx) return h;
+    return 24;
+}
 function _drawTimeAxis(geom, data) {
     const T = themeTokens();
     const { ctx, getX, AXIS_Y, logicalHeight } = geom;
@@ -422,6 +432,8 @@ function _drawTimeAxis(geom, data) {
         if (geom.pxPerH < 8) stepH = 6;
         else if (geom.pxPerH < 15) stepH = 4;
     }
+    // « 21h30Z » fait ~42 px : sur écran étroit on espace les heures pour qu'elles ne se chevauchent pas
+    stepH = axisStepH(stepH, geom.pxPerH);
     ctx.strokeStyle = T.grid; ctx.lineWidth = 1; ctx.beginPath();
     for (let h = Math.floor(data.startH); h <= Math.ceil(data.endH); h += stepH) {
         if (h < data.startH || h > data.endH) continue;
@@ -483,7 +495,7 @@ function _drawWeatherLayers(geom, data, stackOrder, labelsMap) {
         data.tempo.forEach(tBlk => {
             if (!tBlk[key]) return;
             const y = yConfig[key].yStart + (tBlk._lvlMap?.[key] ?? 0) * OFFSET_STEP, x1 = getX(tBlk.start), x2 = Math.max(getX(tBlk.end) - 10, x1 + pxPerH * 0.5);
-            ctx.strokeStyle = ctx.fillStyle = '#EF4444'; ctx.lineWidth = 2.5; ctx.setLineDash([4, 3]);
+            ctx.strokeStyle = ctx.fillStyle = TEMPO_LINE_COLOR; ctx.lineWidth = 2.5; ctx.setLineDash([4, 3]);
             ctx.beginPath(); ctx.moveTo(x1, y); ctx.lineTo(x2, y); ctx.stroke(); ctx.setLineDash([]);
             const label = `${tBlk.prob || ''} ${tBlk[key]}`.trim();
             ctx.fillStyle = T.text; ctx.font = 'bold 11px Arial'; ctx.textBaseline = 'bottom';

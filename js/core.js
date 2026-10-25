@@ -3,6 +3,40 @@ import { config } from './config.js';
 export const UNIFIED_RED = "#BF360C";
 export const PALETTE = ["#1976D2", "#F57C00", "#00ACC1", "#5D4037", "#3949AB", "#455A64"];
 export const REGEX_BLOCKS_PATTERN = /(PROB\d{2}\s+TEMPO|PROB\d{2}|TEMPO|BECMG|NOSIG|FM\d{4,6}Z?|TL\d{4}Z?|AT\d{4}Z?)/g;
+export const TEMPO_LINE_COLOR = '#EF4444';
+export function isMetarLikeMessage(raw) {
+    const u = raw.toUpperCase();
+    return u.startsWith('METAR') || u.startsWith('SPECI') || !raw.match(/\d{4}\/\d{4}/);
+}
+export function segmentsColores(raw) {
+    if (!raw) return [];
+    const metar = isMetarLikeMessage(raw);
+    const re = metar ? /(TEMPO|BECMG|NOSIG)/g : new RegExp(REGEX_BLOCKS_PATTERN.source, 'g');
+    const cuts = [0]; let m;
+    while ((m = re.exec(raw)) !== null) if (m.index > 0) cuts.push(m.index);
+    let parts = cuts.map((c, i) => raw.slice(c, cuts[i + 1] ?? raw.length));
+    if (!metar) {
+        const merged = [];
+        for (let i = 0; i < parts.length; i++) {
+            if (/^PROB\d{2}\s*$/.test(parts[i]) && i + 1 < parts.length) { merged.push(parts[i] + parts[i + 1]); i++; }
+            else merged.push(parts[i]);
+        }
+        parts = merged;
+    }
+    let paletteCounter = 0;
+    return parts.map((text, idx) => {
+        if (metar) {
+            if (idx === 0) return { text, color: PALETTE[0], tempo: false };
+            if (text.includes('NOSIG')) return { text, color: null, tempo: false };
+            if (text.includes('TEMPO')) return { text, color: TEMPO_LINE_COLOR, tempo: true };
+            paletteCounter++;
+            return { text, color: PALETTE[paletteCounter % PALETTE.length], tempo: false };
+        }
+        if (text.includes('TEMPO') || /PROB\d{2}/.test(text)) return { text, color: TEMPO_LINE_COLOR, tempo: true };
+        if ((text.includes('BECMG') || text.includes('FM')) && idx > 0) paletteCounter++;
+        return { text, color: PALETTE[paletteCounter % PALETTE.length], tempo: false };
+    });
+}
 export const CAT_COLORS = {
     VMC:      '#4ADE80',
     MARGINAL: '#38BDF8',

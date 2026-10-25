@@ -72,7 +72,8 @@ function isWeatherData(url) {
 function isTile(url) {
     const host = url.hostname;
     return TILE_HOSTS.some((h) => host === h || host.endsWith('.' + h))
-        || url.pathname.startsWith('/data/airspaces/cells/');
+        || url.pathname.startsWith('/data/airspaces/cells/')
+        || url.pathname.includes('/data/agglomerations/');
 }
 const isVacPdf = (url) =>
     url.origin === self.location.origin && url.pathname.toLowerCase().endsWith('.pdf');
