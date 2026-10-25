@@ -4,7 +4,7 @@ import { getFlightMode } from './flight-mode.js';
 import { getActiveAircraft, usableFuelOf } from './aircraft-fleet.js';
 import { computeLocalFuelDevis, localFlightIsNight } from './flight-planner.js';
 import {
-    computeWb, resolveLoads, writeWbLoads, mountWbChart,
+    computeWb, resolveLoads, writeWbLoads, mountWbChart, stopBurnsL,
     armFromMm, massFromKg, massToKg, armDecimals,
 } from './wb-core.js';
 
@@ -125,6 +125,7 @@ function _render(body, ac, isFr) {
         <div class="wb-chart-host"></div>
         <div class="wb-results">
             <div class="wb-res"><span class="wb-dot wb-dot-to"></span><span class="wb-res-val" id="wb-res-to"></span></div>
+            ${isNav ? `<div id="wb-res-stops" style="display:none;"></div>` : ''}
             ${isNav ? `<div class="wb-res"><span class="wb-dot wb-dot-ar"></span><span class="wb-res-val" id="wb-res-ar"></span></div>` : ''}
             <div class="wb-res"><span class="wb-dot wb-dot-zf"></span><span class="wb-res-val" id="wb-res-zf"></span></div>
         </div>
@@ -308,7 +309,7 @@ function _recalc(body, ac, isFr) {
     }
     writeWbLoads(ac.id, loads);
 
-    const calc = computeWb(wb, loads);
+    const calc = computeWb(wb, isNav ? { ...loads, stops: stopBurnsL(state._lastNavPlan?.plan) } : loads);
     if (_chartDispose) { _chartDispose(); _chartDispose = null; }
     const host = body.querySelector('.wb-chart-host');
     if (host) _chartDispose = mountWbChart(host, wb, calc, isFr, isNav ? {} : { hideArrival: true });
@@ -322,6 +323,11 @@ function _recalc(body, ac, isFr) {
     set('#wb-res-ar', mkLine(burnL > 0
         ? (isFr ? `Arrivée (−${burnL} L) :` : `Landing (−${burnL} L):`)
         : (isFr ? 'Arrivée :' : 'Landing:'), calc.arrival));
+    const stopsEl = body.querySelector('#wb-res-stops');
+    if (stopsEl) {
+        stopsEl.innerHTML = calc.stops.map(st => `<div class="wb-res"><span class="wb-dot wb-dot-stop"></span><span class="wb-res-val">${mkLine(isFr ? `Étape ${escapeHtml(st.icao)} :` : `Stop ${escapeHtml(st.icao)}:`, st)}</span></div>`).join('');
+        stopsEl.style.display = calc.stops.length ? '' : 'none';
+    }
     set('#wb-res-zf', mkLine(isFr ? 'ZFW (zéro carburant) :' : 'ZFW (zero fuel):', calc.zfw));
     const vEl = body.querySelector('#wb-verdict');
     if (!vEl) return;
@@ -341,6 +347,9 @@ function _recalc(body, ac, isFr) {
                                  ...(isNav ? [['arrival', isFr ? 'arrivée' : 'landing']] : []),
                                  ['zfw', 'ZFW']]) {
             if (!calc.points[k].inside) reasons.push(`${lbl} ${isFr ? 'hors enveloppe' : 'out of envelope'}`);
+        }
+        for (const st of calc.stops) {
+            if (!st.point.inside) reasons.push(`${isFr ? 'étape' : 'stop'} ${escapeHtml(st.icao)} ${isFr ? 'hors enveloppe' : 'out of envelope'}`);
         }
         vEl.className = 'wb-verdict danger';
         vEl.innerHTML = `${isFr ? 'HORS LIMITES' : 'OUT OF LIMITS'} — ${reasons.join(' · ')}`;

@@ -1232,11 +1232,18 @@ function _renderResult(container, plan, isFr, isNight, alt, tas, burn) {
                         </tr>
                     </thead>
                     <tbody>
-                        ${plan.legs.map(lg => {
+                        ${plan.legs.map((lg, i) => {
                             const f = _legMainFreq(lg.to.icao);
+                            const inter = i < plan.legs.length - 1;
+                            const pose = inter && !!plan.legPoses?.[i];
+                            const poseBtn = inter
+                                ? ` <button type="button" class="fp-pose-toggle${pose ? ' on' : ''}" data-icao="${escapeHtml(lg.to.icao)}" title="${pose
+                                    ? (isFr ? 'Étape posée — cliquer pour la passer en survol' : 'Full-stop landing — click to make it an overfly')
+                                    : (isFr ? 'Survolé — cliquer pour s’y poser (étape)' : 'Overflown — click to land there (stopover)')}">${pose ? (isFr ? 'Posé' : 'Stop') : (isFr ? 'Survol' : 'Overfly')}</button>`
+                                : '';
                             return `
                             <tr>
-                                <td><b>${escapeHtml(_wpDisplayName(lg.from.icao))}</b> → <b>${escapeHtml(_wpDisplayName(lg.to.icao))}</b></td>
+                                <td><b>${escapeHtml(_wpDisplayName(lg.from.icao))}</b> → <b>${escapeHtml(_wpDisplayName(lg.to.icao))}</b>${poseBtn}</td>
                                 <td>${lg.distanceNm} NM</td>
                                 <td>${String(lg.magHeading).padStart(3,'0')}°</td>
                                 <td>${fmtTime(lg.legTimeMin)}</td>
@@ -1525,6 +1532,15 @@ function _wireInputs(container, from, to) {
     container.querySelector('#fp-tas')?.addEventListener('change', recalc);
     container.querySelector('#fp-night')?.addEventListener('change', recalc);
     container.querySelector('#fp-waypoints')?.addEventListener('change', recalc);
+    container.querySelectorAll('.fp-pose-toggle').forEach(btn => {
+        btn.addEventListener('click', () => {
+            const code = String(btn.dataset.icao || '').toUpperCase();
+            if (!code) return;
+            const poses = (state.routePoses || []).map(c => String(c).toUpperCase());
+            state.routePoses = poses.includes(code) ? poses.filter(c => c !== code) : [...poses, code];
+            recalc();
+        });
+    });
     container.querySelectorAll('.fp-wp-rename').forEach(btn => {
         btn.addEventListener('click', async () => {
             const icao = btn.dataset.icao;
