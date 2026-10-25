@@ -1,4 +1,4 @@
-import { I18N, PALETTE, UNIFIED_RED, REGEX_BLOCKS_PATTERN, parseVisiToMeters, getCeiling, findActiveValueAtHour, CAT_COLORS, catColorRgba, getNearestAirport, getFlightCategory } from './core.js';
+import { I18N, PALETTE, UNIFIED_RED, REGEX_BLOCKS_PATTERN, segmentsColores, parseVisiToMeters, getCeiling, findActiveValueAtHour, CAT_COLORS, catColorRgba, getNearestAirport, getFlightCategory } from './core.js';
 import { state, memoGet } from './core.js';
 import { escapeHtml } from './core.js';
 import { dessinerGraphique, updateWindCompass, calculateFlightCategoryRobust, selectBestRunway, getForecastAtHour } from './engine.js';
@@ -324,11 +324,14 @@ export function updateFlightCategoryBadge(catObj, iconName, showAnim, isMetar, i
 }
 
 export function updateHighlights() {
-    const raw = document.getElementById('tafInput').value, hl = document.getElementById('highlights');
-    if (!hl || !raw) return;
-    let t = escapeHtml(raw);
-    t = t.replace(REGEX_BLOCKS_PATTERN, '<span class="hl-block">$&</span>');
-    hl.innerHTML = t;
+    const tf = document.getElementById('tafInput'), hl = document.getElementById('highlights');
+    if (!tf || !hl) return;
+    hl.innerHTML = segmentsColores(tf.value).map(({ text, color, tempo }) => {
+        const t = escapeHtml(text).replace(REGEX_BLOCKS_PATTERN, '<span class="hl-block">$&</span>');
+        if (!color) return `<span class="hl-seg hl-neutral">${t}</span>`;
+        return `<span class="hl-seg${tempo ? ' hl-tempo' : ''}" style="--seg:${color}">${t}</span>`;
+    }).join('') + '\n';
+    hl.scrollTop = tf.scrollTop;
 }
 
 export function addToHistory(icao) {

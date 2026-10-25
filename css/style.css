@@ -174,8 +174,14 @@ header.card {
 .editor-backdrop::-webkit-scrollbar, .editor-textarea::-webkit-scrollbar { width: 5px; }
 .editor-backdrop::-webkit-scrollbar-track, .editor-textarea::-webkit-scrollbar-track { background: transparent; }
 .editor-backdrop::-webkit-scrollbar-thumb, .editor-textarea::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.15); border-radius: 3px; }
-.editor-backdrop { z-index: 1; background-color: transparent; color: transparent; pointer-events: none; }
-.editor-textarea { z-index: 2; color: #E2E8F0; background: transparent; caret-color: var(--primary); resize: none; outline: none;}
+.editor-backdrop { z-index: 1; background-color: transparent; color: var(--text-color); pointer-events: none; }
+.editor-textarea { z-index: 2; color: transparent; background: transparent; caret-color: var(--primary); resize: none; outline: none;}
+.editor-textarea::placeholder { color: var(--text-dim); }
+.hl-seg { color: color-mix(in srgb, var(--seg) 62%, #FFFFFF); }
+.hl-neutral { color: var(--text-muted); }
+.hl-tempo { text-decoration: underline dashed color-mix(in srgb, var(--seg) 70%, transparent); text-underline-offset: 4px; }
+.hl-seg .hl-block { background: color-mix(in srgb, var(--seg) 22%, transparent); border-radius: 3px; }
+.hl-neutral .hl-block { background: none; }
 .editor-textarea::selection { background: rgba(56, 189, 248, 0.3); color: transparent; }
 
 .time-badge-row { display: flex; justify-content: center; align-items: center; gap: 12px; margin: 15px auto 0 auto; flex-wrap: wrap; position: relative; z-index: 10; }
@@ -2847,7 +2853,8 @@ html.theme-light {
 :root .header-subtitle { letter-spacing: 1.2px; }
 html.theme-light #icaoInput,
 html.theme-light #lbl-info { color: #0F172A; }
-html.theme-light .editor-textarea { color: #0F172A; }
+html.theme-light .hl-seg { color: color-mix(in srgb, var(--seg) 88%, #000000); }
+html.theme-light .hl-neutral { color: var(--text-muted); }
 html.theme-light .graph-container { border-color: rgba(15, 23, 42, 0.12); }
 html.theme-light .map-layers-bar { background: var(--panel-bg); }
 html.theme-light .precip-toggle,
