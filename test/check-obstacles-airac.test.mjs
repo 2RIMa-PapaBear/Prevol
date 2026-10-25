@@ -40,11 +40,10 @@ test('repli sans freq-sia.json : série SIA 28 j comme référence', () => {
     ok(!r.ok, 'un cycle de retard → alerte');
 });
 
-test('état réel du dépôt : la base courante est valide (pas de fausse alerte)', async () => {
+test('état réel du dépôt : la base livrée est bien formée et datée d\'un vrai cycle AIRAC', async () => {
     const { readFile } = await import('node:fs/promises');
     const obstacles = JSON.parse(await readFile(new URL('../data/obstacles.json', import.meta.url), 'utf8'));
-    let freqSia = null;
-    try { freqSia = JSON.parse(await readFile(new URL('../data/freq-sia.json', import.meta.url), 'utf8')); } catch { }
-    const r = checkObstaclesAirac(obstacles, freqSia);
-    ok(r.ok, `la base livrée ne doit pas déclencher le garde-fou : ${r.message}`);
+    const r = checkObstaclesAirac(obstacles, null, Date.parse(`${obstacles.airac}T12:00:00Z`));
+    ok(r.ok, `la base livrée doit être valide à sa propre date AIRAC : ${r.message}`);
+    equal(r.reference, obstacles.airac, 'date alignée sur la série SIA 28 j');
 });

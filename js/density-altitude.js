@@ -24,8 +24,7 @@ export function isaTemp(altFt) {
     return 15 - 1.98 * (altFt / 1000);
 }
 export function densityAltitude(elevationFt, qnhHpa, oatC) {
-    if (elevationFt == null || qnhHpa == null || oatC == null) return null;
-    if (isNaN(elevationFt) || isNaN(qnhHpa) || isNaN(oatC)) return null;
+    if ([elevationFt, qnhHpa, oatC].some(v => v == null || v === '' || isNaN(v))) return null;
 
     const pa = pressureAltitude(elevationFt, qnhHpa);
     const isaT = isaTemp(pa);

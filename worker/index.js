@@ -13,6 +13,12 @@ import { mergePibChunks } from './fusion-pib.mjs';
 
 const TTL_PDF_SEC = 7 * 86400;
 const ROUTES_A_COMPTE = /^\/(notam|temsi|fronts|sigmet)$/;
+const TTL_MAX_METEO_SEC = 300;
+const TTL_MAX_STATIONS_SEC = 3600;
+export function ttlRelais(cible, ttlParam) {
+    const max = /\/stationinfo$/.test(cible.pathname) ? TTL_MAX_STATIONS_SEC : TTL_MAX_METEO_SEC;
+    return Math.min(max, Math.max(30, parseInt(ttlParam || '180', 10) || 180));
+}
 function origineAutorisee(request) {
     const o = request.headers.get('origin');
     if (!o) return true;
@@ -508,8 +514,7 @@ async function handleGet(request, env, ctx) {
             return reponse(403, '<ERREUR hôte non autorisé/>');
         }
 
-        const ttl = estSiaCarte ? TTL_PDF_SEC
-            : Math.min(86400, Math.max(30, parseInt(params.get('ttl') || '180', 10) || 180));
+        const ttl = estSiaCarte ? TTL_PDF_SEC : ttlRelais(cible, params.get('ttl'));
         const cache = caches.default;
         const cle = new Request(cible.toString(), { method: 'GET' });
         const enCache = await cache.match(cle);

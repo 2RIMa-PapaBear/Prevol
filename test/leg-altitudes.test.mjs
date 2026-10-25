@@ -116,10 +116,10 @@ test('flightProfilePoints : pentes 700/500, sol aux poses, survol sans descente'
     assert.equal(pts.length, 4);
     assert.deepEqual(pts[0], [0, 0], 'départ au sol');
     const upNm = 2500 / 700 * 120 / 60;
-    assert.ok(Math.abs(pts[1][0] - upNm / 50) < 1e-9, 'montée à 700 ft/min (vitesse sol 120 kt)');
+    assert.ok(Math.abs(pts[1][0] - upNm / 50 * 0.5) < 1e-9, 'montée à 700 ft/min (vitesse sol 120 kt), en fraction de ROUTE');
     assert.equal(pts[1][1], 2500);
     const downNm = 2500 / 500 * 120 / 60;
-    assert.ok(Math.abs(pts[2][0] - (0.5 - downNm / 50)) < 1e-9, 'descente à 500 ft/min');
+    assert.ok(Math.abs(pts[2][0] - (0.5 - downNm / 50 * 0.5)) < 1e-9, 'descente à 500 ft/min');
     assert.deepEqual(pts[3], [0.5, 0], 'étape POSÉE : retour au sol');
 
     const survol = flightProfilePoints([
@@ -129,12 +129,17 @@ test('flightProfilePoints : pentes 700/500, sol aux poses, survol sans descente'
     assert.deepEqual(survol[3], [0.5, 2500], 'SURVOL : pas de descente au sol à l\'étape');
     assert.equal(survol[4][1], 3500, 'tronçon suivant : remontée au nouveau palier');
     const up2Nm = 1000 / 700 * 120 / 60;
-    assert.ok(Math.abs(survol[4][0] - (0.5 + up2Nm / 50)) < 1e-9, 'remontée depuis l\'altitude de survol');
+    assert.ok(Math.abs(survol[4][0] - (0.5 + up2Nm / 50 * 0.5)) < 1e-9, 'remontée depuis l\'altitude de survol');
     assert.deepEqual(survol[6], [1, 0], 'arrivée : retour au sol');
 
     const court = flightProfilePoints([{ f0: 0, f1: 0.1, altFt: 9000, gsKt: 90, nm: 9, poseEnd: true }], g);
     assert.ok(court[1][0] <= 0.1 && court[2][0] >= 0 && court[1][0] >= court[2][0] - 1e-9,
         'tronçon court : montée+descence bornées au tronçon (palier réduit)');
+    const quatre = flightProfilePoints([0, 1, 2, 3].map(i => (
+        { f0: i / 4, f1: (i + 1) / 4, altFt: 2500, gsKt: 100, nm: 25, poseEnd: i === 3 })), g);
+    const upFrac = (2500 / 700 * 100 / 60) / 100;
+    assert.ok(Math.abs(quatre[1][0] - upFrac) < 1e-9, '4 tronçons : pente rapportée à la route entière (pas 4× trop longue)');
+    assert.ok(quatre[2][0] - quatre[1][0] > 0.15, '4 tronçons : palier conservé (étiquette visible)');
     assert.equal(flightProfilePoints([], g), null);
     assert.equal(flightProfilePoints(null, g), null);
 });
