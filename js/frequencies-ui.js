@@ -56,7 +56,7 @@ export async function showFrequenciesWidget(icao) {
         freqBlocks.push({ freqs: freqs2, source: source2, title: isFr ? 'Fréquences d\u2019arrivée' : 'Frequencies — arrival' });
     }
     if (freqBlocks.length) {
-        const body = makeCollapsible(freqContainer, isFr ? 'Fréquences' : 'Frequencies', 'radio-tower');
+        const body = makeCollapsible(freqContainer, isFr ? 'Fréquences' : 'Frequencies', 'headset');
         renderFrequencies(body, freqBlocks, isFr);
         freqContainer.style.display = 'block';
     } else {
@@ -74,7 +74,7 @@ export async function showFrequenciesWidget(icao) {
     const hasData = (b) => b.ident.length || b.runways.length || b.sia?.horAts || b.sia?.tel || b.sia?.horAvt || b.avecCarte || !!b.vac || !!b.icarus;
     const shown = blocks.filter(hasData);
     if (shown.length) {
-        const body = makeCollapsible(terrainContainer, isFr ? 'Info terrain' : 'Airfield info', 'id-card');
+        const body = makeCollapsible(terrainContainer, isFr ? 'Info terrain' : 'Airfield info', 'tower-control');
         renderTerrain(body, shown, isFr);
         terrainContainer.style.display = 'block';
     } else {

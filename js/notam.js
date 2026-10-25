@@ -493,7 +493,7 @@ function _mount() {
     _panel.id = 'notam-panel';
     _panel.className = 'card';
     host.parentElement.insertBefore(_panel, host);
-    _body = makeCollapsible(_panel, title, 'file-text');
+    _body = makeCollapsible(_panel, title, 'triangle-alert');
     _body.innerHTML = `
         <p id="notam-summary" style="font-size:12px;color:var(--text-muted);margin:2px 0 6px;"></p>
         <div id="notam-radius-row" style="display:none;align-items:center;gap:6px;margin:0 0 6px;font-size:12px;">

@@ -175,7 +175,7 @@ export async function showFlightPlanner(fromIcao, toIcao) {
     const acId = getActiveAircraftId();
     const perf = _readPerf(acId);
 
-    const body = makeCollapsible(container, isFr ? 'Calcul de navigation' : 'Flight plan', 'navigation');
+    const body = makeCollapsible(container, isFr ? 'Calcul de navigation' : 'Flight plan', 'route');
 
     let cruiseAlt = 2500;
     const altInput = body.querySelector('#fp-cruise-alt');
