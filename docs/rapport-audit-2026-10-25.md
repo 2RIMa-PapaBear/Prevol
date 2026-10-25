@@ -133,4 +133,11 @@ trois volets d'analyse, avec leurs preuves (fichier:ligne).
 | B8 | Corrigé : `inferUtcMonthOfDay` rattache le jour d'un METAR/TAF au mois UTC le plus proche (31/10 lu le 1er novembre, changement d'année) ; durée TAF calculée sur le mois UTC de début (TAF 3118/0124 lu le 01/11 : 30 h, et non 6 h) | lot B8-B10 |
 | B9 | Corrigé : AZBA/NOTAM — jour du mois, jour de semaine et heure comparés en UTC (item D), affichage en heure locale ; jours sans horaire → H24 | lot B8-B10 |
 | B10 | Corrigé : marge au survol calculée sur la ligne de profil DESSINÉE (montée/descente incluses) et colorée selon la marge réglementaire du plan (1000 ft jour / 1500 ft nuit) : rouge < 0, orange < marge, vert au-delà | lot B8-B10 |
-| A2, S2, S5, P3 | Ouverts | — |
+| D1 | Corrigé : le crawl hebdo envoie par FTP les cellules qu'il produit (upload-cells.mjs) AVANT de committer `.crawl.json` | lot P3 |
+| D2 | Corrigé : `wind-layer` ne touche plus le réseau (Open-Meteo simulé + cas de panne), `temsi` borné par mesures avant/après ; plus aucun test sauté | lot P3 |
+| D3 | Corrigé : tests `magvar` (conversions vrai/magnétique, cache, TTL) et `runway-surface` ; `zone-crosses` était déjà couvert (`airspaces-p-crosses.test.mjs`) | lot P3 |
+| D4 | Partiel : note filter-repo de `.gitignore` corrigée ; purge de l'historique (~46 Mo de cellules, ~109 Mo de VAC) laissée au propriétaire (réécriture + push forcé) | lot P3 |
+| D5 | Ouvert — à décider : fichiers de debug/aperçu suivis (`scripts/diag-sofia-*.mjs`, `test/_*`, `test/*-preview.html`, `.zcodeignore`) non supprimés ; `qa/`, `test/tmp-*.mjs`, `.claude/worktrees/` ajoutés au `.gitignore` | — |
+| D6 | Corrigé : README (Node 24, ≈ 940 tests, workflow quotidien, 420 VAC, cellules en CI, serve), plan P3/P4 et roadmap datés au 25/10 ; le journal des versions se régénère au prochain `npm run pub` | lot P3 |
+| D7 | Documenté : rôle des trois numéros de version dans le README | lot P3 |
+| A2, S2, S5, D5 | Ouverts | — |

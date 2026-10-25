@@ -56,6 +56,8 @@ test('nearestEcheance + temsiTargetMs : mise en avant intelligente', () => {
     equal(nearestEcheance(echs, target).utc, '20260916180000');
     equal(nearestEcheance([], target), null);
     equal(nearestEcheance(null, target), null);
+    const avant = Date.now();
     const t1 = temsiTargetMs();
-    ok(Math.abs(t1 - (Date.now() + 3600000)) < 5000, 'sans plan : now + 1 h');
+    const apres = Date.now();
+    ok(t1 >= avant + 3600000 && t1 <= apres + 3600000, 'sans plan : now + 1 h (bornes mesurées, sans tolérance arbitraire)');
 });
