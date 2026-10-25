@@ -124,7 +124,7 @@ trois volets d'analyse, avec leurs preuves (fichier:ligne).
 | B7 | Corrigé : jeton de requête dans `telechargerMessage` (la dernière demande gagne) ; distance des stations corrigée en cos(lat). Pas de test unitaire (DOM). | ce lot |
 | S3 | Corrigé : `/notam` valide et borne ses paramètres (route ≤ 25, legs ≤ 24, nombres bornés, zone et date au format strict, corps ≤ 16 Ko) ; limitation 10 requêtes/min/IP via le binding Rate Limiting `LIMITEUR_NOTAM` (wrangler.jsonc) ; délai max 60 s côté client | lot P2 |
 | S4 | Corrigé : actions épinglées par SHA (commentaire de version pour Dependabot), `basic-ftp@6.2.3`, `esbuild@0.28.2`, `wrangler@4.152.0` | lot P2 |
-| S5 | **Ouvert — décision pilote** : FTPS dépend de la prise en charge TLS par ftpperso.free.fr (non vérifiable sans les identifiants) | — |
+| S5 | Corrigé (validation finale par le pilote) : TLS explicite par défaut dans deploy-ftp, deploy-test, upload-cells, purge-test (`scripts/ftp-config.mjs`, repli `"secure": false` / `FTP_SECURE=0`) ; Free vérifié en TLS 1.3, certificat valide, négociation basic-ftp OK. Canal de données à confirmer par `npm run deploy:test:dry` avec les identifiants ; contrôle post-déploiement passé en https | lot S5 |
 | S6 | Corrigé : serve-local écoute 127.0.0.1, refuse fichiers cachés, `.git`, `deploy.*.json`, `node_modules` ; respecte `PORT` (`config.local.js` reste servi : l'app le charge, et il est publié en prod) | lot P2 |
 | S7 | Partiel : chaque SW ne purge plus que SA famille de shells (prod `mt-shell-vN`, test `mt-shell-vtest-*`) — le hors-ligne prod ne casse plus après une visite /test/. localStorage/IndexedDB restent partagés (même origine : un sous-domaine dédié serait nécessaire) | lot P2 |
 | S8 | Corrigé : `index.html` puis `sw.js` envoyés EN DERNIER (prod et test) ; le canal test exclut les fichiers ignorés par git | lot P2 |
@@ -141,4 +141,4 @@ trois volets d'analyse, avec leurs preuves (fichier:ligne).
 | D6 | Corrigé : README (Node 24, ≈ 940 tests, workflow quotidien, 420 VAC, cellules en CI, serve), plan P3/P4 et roadmap datés au 25/10 ; le journal des versions se régénère au prochain `npm run pub` | lot P3 |
 | D7 | Documenté : rôle des trois numéros de version dans le README | lot P3 |
 | S2 | Clos : déploiement Apps Script archivé par le pilote le 25/10 (URL `/exec` vérifiée en HTTP 404) ; script conservé comme archive, avec un avertissement en tête | — |
-| A2, S5 | Ouverts | — |
+| A2 | Ouvert | — |
