@@ -186,7 +186,7 @@ export async function showFlightFile(forceIcao) {
     }
 
     const isFr = state.lang === 'fr';
-    const body = makeCollapsible(container, isFr ? 'Dossier de vol' : 'Flight file', 'folder-check');
+    const body = makeCollapsible(container, isFr ? 'Dossier de vol' : 'Flight file', 'clipboard-check');
     container.style.display = 'block';
 
     const inp = await collectFileInputs();
@@ -214,7 +214,7 @@ export async function showFlightFile(forceIcao) {
                 + (t.weather.taf === 'loaded' ? '' : t.weather.taf === 'none'
                     ? ` · TAF ${isFr ? 'sans objet' : 'n/a'}`
                     : ` · TAF ${isFr ? 'à charger' : 'missing'}`))}
-            ${_tile('notam', 'file-text', 'NOTAM', t.notam.status,
+            ${_tile('notam', 'triangle-alert', 'NOTAM', t.notam.status,
                 inp.notamCount
                     ? `${inp.notamCount}/${inp.notamTotal} ${isFr ? 'NOTAM · il y a' : 'NOTAM ·'} ${_min(inp.notamAgeMin, isFr)}`
                     : (isFr ? 'Aucun dossier chargé' : 'No briefing loaded'))}
@@ -231,7 +231,7 @@ export async function showFlightFile(forceIcao) {
             ${_tile('perf', 'gauge', isFr ? 'Perfs piste' : 'Rwy perf', t.perf.status,
                 `${isFr ? 'Décollage' : 'Takeoff'} ${inp.takeoffLevel ? (inp.takeoffLevel === 'ok' ? '✓' : '!') : '—'}`
                 + ` · ${isFr ? 'atterrissage' : 'landing'} ${inp.landingLevel ? (inp.landingLevel === 'ok' ? '✓' : '!') : (isFr ? '—' : 'n/a')}`)}
-            ${_tile('wb', 'scale', isFr ? 'Centrage' : 'Balance', t.wb.status,
+            ${_tile('wb', 'weight', isFr ? 'Centrage' : 'Balance', t.wb.status,
                 t.wb.status === 'ok' ? (isFr ? 'Dans l\u2019enveloppe' : 'Within envelope')
                 : t.wb.status === 'danger' ? (isFr ? 'HORS LIMITES' : 'OUT OF LIMITS')
                 : (isFr ? 'Non configuré (flotte)' : 'Not configured (fleet)'))}
