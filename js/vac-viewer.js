@@ -133,7 +133,7 @@ export async function vacPageImages(icao, { pxHeight = 1400, quality = 0.85, win
         try {
             const lib = await _loadPdfjsIn(host);
             const data = new Uint8Array(await v.blob.arrayBuffer());
-            const pdf = await lib.getDocument({ data }).promise;
+            const pdf = await lib.getDocument({ data, isEvalSupported: false }).promise;
             const pages = [];
             for (let i = 1; i <= pdf.numPages; i++) {
                 const page = await pdf.getPage(i);
@@ -193,7 +193,7 @@ export async function openVac(icao) {
 
     const lib = await _loadPdfjs().catch(() => null);
     if (!lib) { window.open(await vacUrl(code), '_blank', 'noopener'); return false; }
-    const pdf = await lib.getDocument({ data: await data.blob.arrayBuffer() }).promise;
+    const pdf = await lib.getDocument({ data: await data.blob.arrayBuffer(), isEvalSupported: false }).promise;
     _buildOverlay(code, pdf.numPages, data, isFr);
     _ui.pdf = pdf;
     await _showPage(1);

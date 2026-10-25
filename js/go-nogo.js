@@ -1,4 +1,4 @@
-import { state, I18N, parseVisiToMeters, getCeiling, memoGet, getFlightCategory, findActiveValueAtHour } from './core.js';
+import { state, I18N, parseVisiToMeters, getCeiling, memoGet, getFlightCategory, findActiveValueAtHour, escapeHtml } from './core.js';
 import { airspaceContextFor } from './vfr-minima.js';
 import { selectBestRunway } from './engine.js';
 import { parseWindLoose } from './metar.js';
@@ -377,7 +377,7 @@ export function renderGoNoGo() {
             const dot = r.level === 'danger' ? '#EF4444' : '#F59E0B';
             reasonsHtml += `<div class="go-nogo-reason" style="display:flex; align-items:flex-start; gap:6px; padding:5px 8px; border-radius:5px; font-size:11px; line-height:1.3; color:${col};">
                 <span style="width:6px; height:6px; border-radius:50%; background:${dot}; flex-shrink:0; margin-top:4px;"></span>
-                <span>${r.text}</span>
+                <span>${escapeHtml(r.text)}</span>
             </div>`;
         });
         reasonsHtml += '</div>';

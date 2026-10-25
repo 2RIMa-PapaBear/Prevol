@@ -1227,7 +1227,7 @@ export function mountCircuitVacButton(row, ctx) {
         const bytes = new Uint8Array(await data.blob.arrayBuffer());
         const lib = await _loadPdfjs();
         const renderWith = async () => {
-            const pdf = await lib.getDocument({ data: bytes.slice() }).promise;
+            const pdf = await lib.getDocument({ data: bytes.slice(), isEvalSupported: false }).promise;
             const page = await pdf.getPage(Math.min(pageNo, pdf.numPages));
             const vp = page.getViewport({ scale });
             const cv = document.createElement('canvas');

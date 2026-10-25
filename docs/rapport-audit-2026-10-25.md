@@ -122,4 +122,12 @@ trois volets d'analyse, avec leurs preuves (fichier:ligne).
 | B5 | Corrigé : échec → `null` → CAUTION « SIGMET indisponibles » dans le GO/NO-GO, nouvel essai possible ; plus de passe-droit pour les SIGMET sans coordonnées | ce lot |
 | B2 | Corrigé : `profileLengthKm` (longueur le long du profil) à l'écran et dans le PDF | ce lot |
 | B7 | Corrigé : jeton de requête dans `telechargerMessage` (la dernière demande gagne) ; distance des stations corrigée en cos(lat). Pas de test unitaire (DOM). | ce lot |
-| A2, S2, B8-B10, P2, P3 | Ouverts | — |
+| S3 | Corrigé : `/notam` valide et borne ses paramètres (route ≤ 25, legs ≤ 24, nombres bornés, zone et date au format strict, corps ≤ 16 Ko) ; limitation 10 requêtes/min/IP via le binding Rate Limiting `LIMITEUR_NOTAM` (wrangler.jsonc) ; délai max 60 s côté client | lot P2 |
+| S4 | Corrigé : actions épinglées par SHA (commentaire de version pour Dependabot), `basic-ftp@6.2.3`, `esbuild@0.28.2`, `wrangler@4.152.0` | lot P2 |
+| S5 | **Ouvert — décision pilote** : FTPS dépend de la prise en charge TLS par ftpperso.free.fr (non vérifiable sans les identifiants) | — |
+| S6 | Corrigé : serve-local écoute 127.0.0.1, refuse fichiers cachés, `.git`, `deploy.*.json`, `node_modules` ; respecte `PORT` (`config.local.js` reste servi : l'app le charge, et il est publié en prod) | lot P2 |
+| S7 | Partiel : chaque SW ne purge plus que SA famille de shells (prod `mt-shell-vN`, test `mt-shell-vtest-*`) — le hors-ligne prod ne casse plus après une visite /test/. localStorage/IndexedDB restent partagés (même origine : un sous-domaine dédié serait nécessaire) | lot P2 |
+| S8 | Corrigé : `index.html` puis `sw.js` envoyés EN DERNIER (prod et test) ; le canal test exclut les fichiers ignorés par git | lot P2 |
+| S9 | Atténué : `isEvalSupported:false` sur tous les `getDocument` (+ test) ; montée de version pdf.js 4.x restant à planifier | lot P2 |
+| Mineurs P2 | Corrigés : échappement des raisons GO/NO-GO, libellés TEMSI/fronts, tooltip METAR corridor ; `workflow_dispatch` passé par env + validé ; `contents: write` limité au job deploy ; `needs: update` sur les gardes AIRAC hebdo ; relais : plus de message amont renvoyé, redirections limitées aux hôtes autorisés ; CSP `script-src` réduite au seul fichier SunCalc, `script.google.com` retiré ; precache SW fichier par fichier ; confidentialité/mentions légales alignées (goQR retiré, Nominatim, journaux Cloudflare) | lot P2 |
+| A2, S2, S5, B8-B10, P3 | Ouverts | — |

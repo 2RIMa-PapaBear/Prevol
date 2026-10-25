@@ -150,6 +150,7 @@ export function decToSofiaDms(lat, lon) {
     return { lat: fmt(lat, 'N', 'S', 2), long: fmt(lon, 'E', 'W', 3) };
 }
 export const NOTAM_RADIUS_DEFAULT = 20;
+const NOTAM_TIMEOUT_MS = 60000;
 export function clampRadiusNm(v) {
     const n = parseInt(v, 10);
     if (!Number.isFinite(n)) return NOTAM_RADIUS_DEFAULT;
@@ -191,6 +192,7 @@ export async function fetchRoutePib(req) {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ ...req, legs: waypointLegs(req.route) }),
+            signal: AbortSignal.timeout(NOTAM_TIMEOUT_MS),
         });
         const data = await res.json();
         if (!res.ok || data.error) return { error: data.error || `relais HTTP ${res.status}` };
@@ -256,6 +258,7 @@ export async function fetchZonePib(icao, lat, lon, opts = {}) {
     try {
         const res = await fetch(config.NOTAM_RELAY_URL, {
             method: 'POST', headers: { 'Content-Type': 'application/json' },
+            signal: AbortSignal.timeout(NOTAM_TIMEOUT_MS),
             body: JSON.stringify({ ...buildPibRequest([icao], opts), route: ring,
                 legs, area: { lat: dms.lat, long: dms.long, radiusNm: opts.radiusNm || NOTAM_RADIUS_DEFAULT } }),
         });
