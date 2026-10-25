@@ -137,7 +137,7 @@ trois volets d'analyse, avec leurs preuves (fichier:ligne).
 | D2 | Corrigé : `wind-layer` ne touche plus le réseau (Open-Meteo simulé + cas de panne), `temsi` borné par mesures avant/après ; plus aucun test sauté | lot P3 |
 | D3 | Corrigé : tests `magvar` (conversions vrai/magnétique, cache, TTL) et `runway-surface` ; `zone-crosses` était déjà couvert (`airspaces-p-crosses.test.mjs`) | lot P3 |
 | D4 | Partiel : note filter-repo de `.gitignore` corrigée ; purge de l'historique (~46 Mo de cellules, ~109 Mo de VAC) laissée au propriétaire (réécriture + push forcé) | lot P3 |
-| D5 | Ouvert — à décider : fichiers de debug/aperçu suivis (`scripts/diag-sofia-*.mjs`, `test/_*`, `test/*-preview.html`, `.zcodeignore`) non supprimés ; `qa/`, `test/tmp-*.mjs`, `.claude/worktrees/` ajoutés au `.gitignore` | — |
+| D5 | Clos par décision du pilote (25/10) : fichiers de debug/aperçu suivis (`scripts/diag-sofia-*.mjs`, `test/_*`, `test/*-preview.html`, `.zcodeignore`) conservés tels quels ; `qa/`, `test/tmp-*.mjs`, `.claude/worktrees/` ajoutés au `.gitignore` | — |
 | D6 | Corrigé : README (Node 24, ≈ 940 tests, workflow quotidien, 420 VAC, cellules en CI, serve), plan P3/P4 et roadmap datés au 25/10 ; le journal des versions se régénère au prochain `npm run pub` | lot P3 |
 | D7 | Documenté : rôle des trois numéros de version dans le README | lot P3 |
-| A2, S2, S5, D5 | Ouverts | — |
+| A2, S2, S5 | Ouverts | — |
