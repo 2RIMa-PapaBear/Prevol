@@ -235,7 +235,7 @@ async function _loadCorridorMetars(map, routePoints, opts = {}) {
                 fillOpacity: 0.85,
             }).addTo(map);
 
-            marker.bindTooltip(`<strong>${s.icaoId}</strong> — <span style="color:${color};font-weight:700;">${cat}</span>`, { direction: 'top' });
+            marker.bindTooltip(`<strong>${escapeHtml(s.icaoId)}</strong> — <span style="color:${color};font-weight:700;">${cat}</span>`, { direction: 'top' });
             _routeMarkers.push(marker);
         });
     } catch (e) {

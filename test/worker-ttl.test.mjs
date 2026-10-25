@@ -23,3 +23,41 @@ test('ttlRelais : défaut 180 s, plancher 30 s, valeurs invalides', () => {
     equal(ttlRelais(metar, '1'), 30);
     equal(ttlRelais(metar, '-5'), 30);
 });
+
+test('validerParamsNotam : route bornée, legs filtrés et plafonnés (S3, audit 25/10)', async () => {
+    const { validerParamsNotam } = await import('../worker/index.js');
+    const { deepEqual, ok } = await import('node:assert/strict');
+    equal(validerParamsNotam({ route: [] }).erreur, 'route vide');
+    equal(validerParamsNotam(null).erreur, 'route vide');
+    ok(/trop longue/.test(validerParamsNotam({ route: Array(26).fill('LFRN') }).erreur));
+    const legs = Array.from({ length: 500 }, () => ['LFRN', 'LFRS']);
+    const p = validerParamsNotam({ route: ['lfrn', 'ZZZZ', 'LFRS'], legs: [...legs, ['<x>', 'LFRS'], 'junk'] });
+    deepEqual(p.route, ['LFRN', 'LFRS']);
+    equal(p.legs.length, 24, 'au plus 24 appels SOFIA par tronçon');
+});
+
+test('validerParamsNotam : bornes numériques, date et zone', async () => {
+    const { validerParamsNotam } = await import('../worker/index.js');
+    const p = validerParamsNotam({ route: ['LFRN'], durationMin: 1e9, flLower: -5, flUpper: 'x', widthNm: 0, radiusAdNm: 500, validFrom: '2026-10-25T12:00:00Z' });
+    equal(p.durationMin, 4320);
+    equal(p.flLower, 0);
+    equal(p.flUpper, 999);
+    equal(p.widthNm, 1);
+    equal(p.radiusAdNm, 100);
+    equal(p.validFrom, '2026-10-25T12:00:00Z');
+    equal(validerParamsNotam({ route: ['LFRN'], validFrom: '"; DROP' }).validFrom, null);
+    const z = validerParamsNotam({ route: ['LFRN'], area: { lat: '4807N', long: '00140W', radiusNm: 20 } });
+    equal(z.area.lat, '4807N');
+    equal(z.area.radiusNm, 20);
+    equal(validerParamsNotam({ route: ['LFRN'], area: { lat: '48&x=1', long: '00140W' } }).erreur, 'zone invalide');
+});
+
+test('hoteFinalAutorise : une redirection ne sort pas de la liste autorisée', async () => {
+    const { hoteFinalAutorise } = await import('../worker/index.js');
+    equal(hoteFinalAutorise('aviationweather.gov'), true);
+    equal(hoteFinalAutorise('beta.aviationweather.gov'), true);
+    equal(hoteFinalAutorise('www.sia.aviation-civile.gouv.fr'), true);
+    equal(hoteFinalAutorise('evil.example'), false);
+    equal(hoteFinalAutorise('aviationweather.gov.evil.example'), false);
+    equal(hoteFinalAutorise(''), false);
+});

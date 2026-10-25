@@ -12,3 +12,15 @@ test('hasVac / fetchVac : sans index disponible → false/null (repli portail)',
     equal(await hasVac('LFRV'), false);
     equal(await fetchVac('LFRV'), null);
 });
+
+test('pdf.js : tout getDocument de l\'app désactive l\'eval des polices (CVE-2024-4367, S9 audit 25/10)', async () => {
+    const fs = await import('node:fs');
+    const dir = new URL('../js/', import.meta.url);
+    const appels = [];
+    for (const f of fs.readdirSync(dir)) {
+        if (!f.endsWith('.js')) continue;
+        for (const m of fs.readFileSync(new URL(f, dir), 'utf8').matchAll(/getDocument\(\{[^}]*\}/g)) appels.push([f, m[0]]);
+    }
+    if (!appels.length) throw new Error('aucun appel getDocument trouvé — ancre périmée');
+    for (const [f, a] of appels) if (!/isEvalSupported:\s*false/.test(a)) throw new Error(`${f} : ${a}`);
+});

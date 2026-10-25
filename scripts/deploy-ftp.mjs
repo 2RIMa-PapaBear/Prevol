@@ -7,6 +7,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { bumpVersions } from './bump-version.mjs';
+import { ordreUpload } from './deploy-order.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const CONFIG_PATH = path.join(ROOT, 'deploy.config.json');
@@ -143,7 +144,7 @@ async function deploy(uploads, deletes, headSha) {
     log(`Connecté à ${cfg.host} — ${uploads.length} upload(s), ${deletes.length} suppression(s)`);
     const madeDirs = new Set();
     try {
-        for (const f of uploads) {
+        for (const f of ordreUpload(uploads)) {
             const remote = (cfg.remoteRoot || '/') + f;
             const dir = path.posix.dirname(remote);
             if (!madeDirs.has(dir)) { await client.ensureDir(dir); madeDirs.add(dir); }

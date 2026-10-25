@@ -1,4 +1,4 @@
-import { state } from './core.js';
+import { state, escapeHtml } from './core.js';
 
 const RELAY_TEMSI = 'https://meteo-relais.papabear56.workers.dev/temsi';
 const IDB_NAME = 'metar-taf-cache';
@@ -129,7 +129,7 @@ export async function openTemsiPanel() {
         return;
     }
     const targetMs = temsiTargetMs();
-    body.innerHTML = list.layers.map((l) => `
+    body.innerHTML = list.layers.map((l) => ({ ...l, label: escapeHtml(l.label), type: escapeHtml(l.type) })).map((l) => `
         <div class="temsi-layer" data-type="${l.type}">
             <div class="temsi-layer-title">${l.label}</div>
             <div class="temsi-grid" data-type="${l.type}">

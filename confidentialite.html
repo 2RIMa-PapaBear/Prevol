@@ -51,20 +51,24 @@
 
         <h2>Ce qui circule sur le réseau</h2>
         <p>L'application interroge des sources publiques avec des paramètres <strong>anonymes</strong>
-           (codes OACI, coordonnées de terrains, niveaux de vol) — jamais votre position, jamais
+           (codes OACI, coordonnées des terrains et des points de route que vous saisissez, niveaux de vol) — jamais votre position, jamais
            d'identifiant. Comme pour tout site web, votre adresse IP transite par l'hébergeur (Free)
            et, pour certains flux (météo aéronautique, NOTAM, TEMSI), par un relais technique
-           (Cloudflare Workers) géré par l'éditeur, qui ne conserve pas vos données. Les polices de
+           (Cloudflare Workers) géré par l'éditeur. Ce relais ne stocke aucune donnée personnelle ;
+           Cloudflare conserve pour une durée limitée des journaux techniques d'exploitation (requêtes,
+           erreurs), et votre adresse IP sert, sans être enregistrée, à limiter le nombre de demandes
+           NOTAM par minute. Les polices de
            caractères sont auto-hébergées : <strong>aucune requête n'est envoyée à Google</strong>.
            Autres services tiers contactés, uniquement lors des fonctionnalités concernées :
            <strong>openAIP</strong> (données d'aérodromes, api.core.openaip.net),
            <strong>LibreWXR</strong> (api.librewxr.net — image radar temps réel, composites EUMETNET OPERA),
            <strong>RainViewer</strong> (image radar — source de secours),
            <strong>Open-Meteo</strong> (vents en altitude et isotherme 0 °C),
-           <strong>goQR</strong> (api.qrserver.com — génération du QR code du lien de partage :
-           ce service reçoit l'URL du partage, c'est-à-dire les terrains de votre plan),
+           <strong>Nominatim / OpenStreetMap</strong> (nominatim.openstreetmap.org — uniquement si vous
+           recherchez un lieu par son nom : ce service reçoit le texte saisi),
            <strong>OpenStreetMap / OpenTopoMap / AWS / Esri</strong> (fonds de carte et terrain),
            et <strong>cdnjs</strong> (cdnjs.cloudflare.com, bibliothèque de calcul solaire), <strong>OurAirports/davidmegginson.github.io</strong> (données de seuils de pistes).
+           Le QR code du lien de partage est généré localement, sans service externe.
            Aucun de ces services ne reçoit d'identifiant vous concernant.</p>
 
         <h2>Géolocalisation</h2>
