@@ -3422,7 +3422,12 @@ body.panel-order-moving * {
 @media (max-width: 600px) {
     body { padding: 10px; }
     :root header.card { padding: 16px 14px 14px; }
-    :root .center-column > header.card > #main-content { padding: 10px; }
+    /* Carte météo sans cadre et graphique d'un bord à l'autre de la carte d'en-tête (14 px de marge de chaque côté) */
+    :root .center-column > header.card > #main-content { padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; }
+    :root .center-column > header.card > #main-content .graph-container {
+        width: calc(100% + 28px); max-width: none; margin-left: -14px; margin-right: -14px;
+        border-left: 0; border-right: 0; border-radius: 0; box-sizing: border-box;
+    }
     :root .header-title-block { flex: 1 1 100%; min-width: 0; }
     :root .header-subtitle { white-space: normal; letter-spacing: 0.8px; }
     :root .header-subtitle .sub-l2 { display: block; }
