@@ -165,6 +165,7 @@ function _render() {
                 <label title="${isFr ? 'Limite vent traversier (manuel de vol / école) — le GO/NO-GO l\u2019utilise à la place des seuils génériques 12/15 kt' : 'Crosswind limit (POH/club) — used by GO/NO-GO instead of generic 12/15 kt'}">${isFr ? 'Limite traversier (kt)' : 'Crosswind limit (kt)'}<input type="number" id="fleet-xwind" placeholder="${isFr ? 'ex. 12' : 'e.g. 12'}" min="0" max="40" step="1"></label>
                 <label title="${isFr ? 'Minutes AJOUTÉES à la réserve réglementaire (jour : 15 ULM / 30 avion ; nuit : 45) dans le devis carburant' : 'Minutes ADDED to the legal reserve (day: 15 microlight / 30 aeroplane; night: 45) in the fuel plan'}">${isFr ? 'Réserve perso (min)' : 'Personal reserve (min)'}<input type="number" id="fleet-reserve-extra" placeholder="0" min="0" max="60" step="5"></label>
                 <label class="fleet-ulm" title="${isFr ? 'Aéronef ULM (arrêté du 17/02/2025, art. 4.1.4) — réserve carburant de jour du devis navigation : 15 min au lieu de 30' : 'Microlight (17/02/2025 order, art. 4.1.4) — day fuel reserve of the navigation plan: 15 min instead of 30'}"><input type="checkbox" id="fleet-ulm">${isFr ? 'ULM' : 'Microlight'}</label>
+                <label class="fleet-ulm" title="${isFr ? 'Multimoteur ou turbine — hauteur minimale de survol des petites agglomérations portée de 500 m à 1 000 m (arrêté du 10/10/1957 modifié)' : 'Multi-engine or turbine — minimum overflight height of small built-up areas raised from 500 m to 1,000 m'}"><input type="checkbox" id="fleet-multi">${isFr ? 'Multi / turbine' : 'Multi / turbine'}</label>
             </div>
             <div class="fleet-form-row">
                 <label title="${isFr ? 'Distances d\u2019atterrissage POH niveau mer/ISA (roulement et franchissement 50 ft) — alimentent la section Atterrissage quand le terrain observé est la destination' : 'POH landing distances at SL/ISA (roll and 50 ft) — feed the Landing section when the observed field is the destination'}">${isFr ? 'Atterr. roulement (ft)' : 'Landing roll (ft)'}<input type="number" id="fleet-ldg-roll" placeholder="725" min="0" step="10"></label>
@@ -435,6 +436,7 @@ function _fillForm(id) {
     document.getElementById('fleet-xwind').value = ac.xwindLimitKt || '';
     document.getElementById('fleet-reserve-extra').value = ac.reserveExtraMin || '';
     document.getElementById('fleet-ulm').checked = !!ac.isULM;
+    document.getElementById('fleet-multi').checked = !!ac.isMultiTurbine;
     document.getElementById('fleet-ldg-roll').value = ac.ldgRoll || '';
     document.getElementById('fleet-ldg-50ft').value = ac.ldgFifty || '';
 
@@ -460,6 +462,7 @@ function _resetForm() {
     document.getElementById('fleet-xwind').value = '';
     document.getElementById('fleet-reserve-extra').value = '';
     document.getElementById('fleet-ulm').checked = false;
+    document.getElementById('fleet-multi').checked = false;
     document.getElementById('fleet-ldg-roll').value = '';
     document.getElementById('fleet-ldg-50ft').value = '';
     _wbDraft = _defaultWbDraft();
@@ -747,6 +750,7 @@ function _doSave() {
         xwindLimitKt: xwind || null,
         reserveExtraMin: reserveExtra || 0,
         isULM: document.getElementById('fleet-ulm').checked,
+        isMultiTurbine: document.getElementById('fleet-multi').checked,
         ldgRoll: ldgRoll || null,
         ldgFifty: ldgFifty || null,
     };

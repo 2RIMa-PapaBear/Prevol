@@ -32,6 +32,7 @@ import { getEnRouteAlternates } from './alternates.js';
 import { renderElevationChart, clearElevationChart, setCloudSection } from './elevation-chart.js';
 import { fetchCloudSection } from './cloud-section.js';
 import { effectiveLegAltitudes } from './leg-altitudes.js';
+import { renderAgglomerationSection } from './agglomerations-ui.js';
 import { fetchAirportByIcao } from './openaip.js';
 import { loadFreqSources, getAirportFreqs } from './freq-sia.js';
 import { getSiaAirfield } from './sia-data.js';
@@ -1242,6 +1243,8 @@ function _renderResult(container, plan, isFr, isNight, alt, tas, burn) {
             </div>
         ` : ''}
 
+        <div id="fp-agglo-block"></div>
+
         ${plan.isMultiLeg && plan.legs?.length ? `
             <div class="fp-section" style="margin-top:10px; padding-top:10px; border-top:1px solid var(--border-color);">
                 <div class="fp-section-title" style="display:flex; align-items:center; gap:8px;">
@@ -1321,6 +1324,7 @@ function _renderResult(container, plan, isFr, isNight, alt, tas, burn) {
     _wireInputs(container, from, to);
     _wireLeg2(container, { plan, isFr, isNight, tas, burn });
     _attachMinima(container, plan, isFr);
+    renderAgglomerationSection(container.querySelector('#fp-agglo-block'), plan, isFr);
 }
 function _confirmNavLogPdf(isFr, { file = false, local = false } = {}) {
     return new Promise(resolve => {

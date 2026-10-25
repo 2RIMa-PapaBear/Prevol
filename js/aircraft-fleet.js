@@ -287,6 +287,7 @@ function _sanitize(data) {
         xwindLimitKt: isNaN(xw) || xw <= 0 || xw > 40 ? null : xw,
         reserveExtraMin: isNaN(rem) ? 0 : Math.max(0, Math.min(60, rem)),
         isULM: data.isULM === true || data.isULM === 'true' || data.isULM === 1,
+        isMultiTurbine: data.isMultiTurbine === true || data.isMultiTurbine === 'true' || data.isMultiTurbine === 1,
         ldgRoll: isNaN(lr) || lr <= 0 ? null : lr,
         ldgFifty: isNaN(lf) || lf <= 0 ? null : lf,
         wb: _sanitizeWb(data.wb),
