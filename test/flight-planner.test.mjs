@@ -6,7 +6,7 @@ import {
     windCorrection,
     trueToMagneticHdg,
     computeFuel,
-    computeDiversionLeg,
+    computeDiversionLeg, diversionTerrainMaxFt,
     cheapestWaypointInsertion,
     RESERVES,
     regulatoryReserveMin,
@@ -452,5 +452,15 @@ describe('computeDiversionLeg — cap de la branche dégagement', () => {
         const d = computeDiversionLeg(47.0, -3.0, 47.5, -3.0, 30, 100, { dir: 90, speedKt: 20 });
         assert.equal(d.trueCourse, 0);
         assert.ok(d.trueHeading > 0 && d.trueHeading < 20, `cap face au vent d'est, reçu ${d.trueHeading}`);
+    });
+});
+describe('diversionTerrainMaxFt — Z sécu de la branche dégagement', () => {
+    test('point le plus haut entre relief et obstacles', () => {
+        const prof = { points: [{ elevFt: 120 }, { elevFt: 640 }, { elevFt: 300 }] };
+        assert.equal(diversionTerrainMaxFt(prof, null), 640);
+        assert.equal(diversionTerrainMaxFt(prof, [{ topFt: 905 }, { topFt: 400 }]), 905, 'obstacle plus haut que le relief');
+        assert.equal(diversionTerrainMaxFt(prof, [{ topFt: null }]), 640, 'obstacle sans hauteur ignoré');
+        assert.equal(diversionTerrainMaxFt(null, null), null, 'rien de connu → pas de Z sécu');
+        assert.equal(diversionTerrainMaxFt({ points: [{ elevFt: NaN }] }, []), null);
     });
 });

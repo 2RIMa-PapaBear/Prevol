@@ -396,7 +396,8 @@ async function _generateNavLogPdfInto(tab, { file = false, local = false } = {})
         rows.push({
             from: _wpDisplayName(toIcao), to: _wpDisplayName(div.icao), diversion: true,
             distRemain: Math.round(div.distNm), dist: Math.round(div.distNm),
-            zSecu: '', zRet: '',
+            zSecu: Number.isFinite(div.terrainMaxFt) ? Math.ceil((div.terrainMaxFt + zAdd) / 500) * 500 : '',
+            zRet: '',
             rm: div.trueCourse != null ? String((((Math.round(div.trueCourse - decl)) % 360) + 360) % 360).padStart(3, '0') : '',
             cm: div.magHeading != null ? String(div.magHeading).padStart(3, '0') : '',
             tsv: (tas && div.distNm) ? Math.round(div.distNm / tas * 60) : '',

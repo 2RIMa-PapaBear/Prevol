@@ -323,6 +323,29 @@ function _diversionFor(toLat, toLon, diversionIcao, fuelBurnLph, tasKt, wind, de
     const d = computeDiversionLeg(toLat, toLon, lat, lon, fuelBurnLph, tasKt, wind);
     return d ? { icao: code, ...d, magHeading: trueToMagneticHdg(d.trueHeading, declination || 0) } : null;
 }
+export function diversionTerrainMaxFt(profile, obstacles) {
+    let max = -Infinity;
+    for (const p of profile?.points || []) if (Number.isFinite(p.elevFt) && p.elevFt > max) max = p.elevFt;
+    for (const o of obstacles || []) if (Number.isFinite(o.topFt) && o.topFt > max) max = o.topFt;
+    return max === -Infinity ? null : Math.round(max);
+}
+async function _withDiversionTerrain(div, destLat, destLon, destElevFt) {
+    if (!div?.icao) return div;
+    try {
+        const apt = getAirportByICAO(div.icao);
+        const memo = memoGet(div.icao);
+        const lat = memo?.lat ?? apt?.lat ?? null;
+        const lon = memo?.lon ?? apt?.lon ?? null;
+        if (lat == null || lon == null) return div;
+        const prof = await fetchRouteElevation(destLat, destLon, lat, lon, null,
+            [destElevFt ?? null, _officialElevFt(div.icao, apt)]);
+        if (!prof?.points?.length || prof.noTerrain) return div;
+        const obstacles = await _routeObstacles(prof);
+        const terrainMaxFt = diversionTerrainMaxFt(prof, obstacles);
+        if (terrainMaxFt != null) div.terrainMaxFt = terrainMaxFt;
+    } catch { }
+    return div;
+}
 function _withDiversion(fuel, diversion) {
     if (!diversion?.fuelL) return { ...fuel, diversion: diversion ?? null, diversionL: 0 };
     return {
@@ -401,9 +424,12 @@ export async function computeFlightPlan(fromIcao, toIcao, params) {
     const legTimeMin = distNm / gsKt * 60;
     const reserveMin = regulatoryReserveMin(params)
         + (Number.isFinite(params.reserveExtraMin) ? Math.max(0, Math.min(60, params.reserveExtraMin)) : 0);
+    const diversion = await _withDiversionTerrain(
+        _diversionFor(toLat, toLon, params.diversionIcao, params.fuelBurnLph, params.tasKt, wind, declination),
+        toLat, toLon, _officialElevFt(toIcao, toApt));
     const fuel = withUnusableFuel(_withDiversion(
         { ...computeFuel(legTimeMin, params.fuelBurnLph, reserveMin, GROUND_MIN), reserveMin },
-        _diversionFor(toLat, toLon, params.diversionIcao, params.fuelBurnLph, params.tasKt, wind, declination)), params.unusableFuelL);
+        diversion), params.unusableFuelL);
 
     const elevReal = await fetchRouteElevation(fromLat, fromLon, toLat, toLon, null,
         [_officialElevFt(fromIcao, fromApt), _officialElevFt(toIcao, toApt)]);
@@ -580,7 +606,9 @@ export async function computeMultiLegFlightPlan(route, params) {
     const groundL = (groundMin / 60) * params.fuelBurnLph;
     const dest = waypoints[waypoints.length - 1];
     const destWind = legWinds[legWinds.length - 1] ?? null;
-    const diversion = _diversionFor(dest.lat, dest.lon, params.diversionIcao, params.fuelBurnLph, params.tasKt, destWind, declination);
+    const diversion = await _withDiversionTerrain(
+        _diversionFor(dest.lat, dest.lon, params.diversionIcao, params.fuelBurnLph, params.tasKt, destWind, declination),
+        dest.lat, dest.lon, dest.elevFt);
     const wind = weightedMeanWind(legWinds.map((w, i) => ({ wind: w, weight: legDistNm[i] })));
     const fuel = withUnusableFuel(_withDiversion({
         tripFuelL: Math.round(totalTripFuelL * 10) / 10,
