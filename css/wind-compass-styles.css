@@ -1,9 +1,9 @@
 :root {
     --wind-calm: #94A3B8;
-    --wind-light: #4ADE80;
-    --wind-moderate: #FBBF24;
-    --wind-strong: #F97316;
-    --wind-dangerous: #EF4444;
+    --wind-light: var(--c-ok);
+    --wind-moderate: var(--c-warn);
+    --wind-strong: var(--c-warn);
+    --wind-dangerous: var(--c-bad);
     --wind-glow: 8px;
 }
 @keyframes windArrowPulseIn {

@@ -33,6 +33,7 @@ import { renderElevationChart, clearElevationChart, setCloudSection } from './el
 import { fetchCloudSection } from './cloud-section.js';
 import { effectiveLegAltitudes } from './leg-altitudes.js';
 import { renderAgglomerationSection } from './agglomerations-ui.js';
+import { renderObstacleSection } from './obstacles-route-ui.js';
 import { fetchAirportByIcao } from './openaip.js';
 import { loadFreqSources, getAirportFreqs } from './freq-sia.js';
 import { getSiaAirfield } from './sia-data.js';
@@ -502,11 +503,11 @@ async function _generateNavLogPdfInto(tab, { file = false, local = false } = {})
             elevationFt: getSiaAirfield(fromIcao)?.elevFt ?? getAirportByICAO(fromIcao)?.elevation ?? null,
         });
         if (l) {
-            const fiftyMarginedFt = Math.round(l.fiftyFt * 1.2);
+            const fiftyMarginedFt = l.fiftyMargined ?? Math.round(l.fiftyFt * 1.2);
             landing = {
                 icao: fromIcao,
                 da: l.da,
-                rollM: FT_TO_M(l.rollFt), fiftyM: FT_TO_M(fiftyMarginedFt),
+                rollM: FT_TO_M(l.rollFt), fiftyM: FT_TO_M(fiftyMarginedFt), marginPct: l.marginPct ?? 20,
                 runwayLengthM: l.runwayLength != null ? FT_TO_M(l.runwayLength) : null,
                 marginM: l.margin != null ? FT_TO_M(l.margin) : null,
                 level: l.level, message: l.message,
@@ -529,11 +530,11 @@ async function _generateNavLogPdfInto(tab, { file = false, local = false } = {})
     }
     function _ldgPdf(l, icao) {
         if (!l) return null;
-        const fiftyMarginedFt = Math.round(l.fiftyFt * 1.2);
+        const fiftyMarginedFt = l.fiftyMargined ?? Math.round(l.fiftyFt * 1.2);
         return {
             icao,
             da: l.da,
-            rollM: FT_TO_M(l.rollFt), fiftyM: FT_TO_M(fiftyMarginedFt),
+            rollM: FT_TO_M(l.rollFt), fiftyM: FT_TO_M(fiftyMarginedFt), marginPct: l.marginPct ?? 20,
             runwayLengthM: l.runwayLength != null ? FT_TO_M(l.runwayLength) : null,
             marginM: l.margin != null ? FT_TO_M(l.margin) : null,
             level: l.level, message: l.message,
@@ -1137,7 +1138,7 @@ function _renderResult(container, plan, isFr, isNight, alt, tas, burn) {
                     </div>
                     <div class="fp-cell">
                         <div class="fp-label">${isFr ? 'Dérive' : 'Drift'}</div>
-                        <div class="fp-value" style="color:${Math.abs(wc.driftDeg) >= 10 ? '#F59E0B' : 'var(--text-color)'};">
+                        <div class="fp-value" style="color:${Math.abs(wc.driftDeg) >= 10 ? 'var(--c-warn)' : 'var(--text-color)'};">
                             ${wc.driftDeg > 0 ? '+' : ''}${wc.driftDeg}°
                         </div>
                     </div>
@@ -1198,8 +1199,8 @@ function _renderResult(container, plan, isFr, isNight, alt, tas, burn) {
                         <div class="fp-value">${plan.elevationProfile.maxFt} ft</div>
                     </div>
                     <div class="fp-cell" title="${isFr
-                        ? 'Marge la plus faible entre la croisière et le relief/obstacle dominant (± 0,5 NM). Minimum réglementaire : 1000 ft le jour (SERA.5005 f) 2)), 1500 ft la NUIT en France (FRA.5005 c) 5), hors itinéraire publié — 2000 ft en région montagneuse, non zonée ici)'
-                        : 'Thinnest margin between cruise and the dominant terrain/obstacle (±0.5 NM). Regulatory minimum: 1,000 ft by day (SERA.5005 f) 2)), 1,500 ft at NIGHT in France (FRA.5005 c) 5), off published routes — 2,000 ft over mountainous areas, not zoned here)'}">
+                        ? 'Marge la plus faible entre la croisière et le relief/obstacle dominant (± 0,5 NM). Marge retenue : 1000 ft le jour (prudence ; SERA.5005 f) impose 500 ft au-dessus du sol ou de l’obstacle le plus élevé, 1000 ft en agglomération), 1500 ft la NUIT en France (FRA.5005 c) 5), hors itinéraire publié — 2000 ft en région montagneuse, non zonée ici)'
+                        : 'Thinnest margin between cruise and the dominant terrain/obstacle (±0.5 NM). Margin used: 1,000 ft by day (prudent; SERA.5005 f) requires 500 ft above ground or the highest obstacle, 1,000 ft over congested areas), 1,500 ft at NIGHT in France (FRA.5005 c) 5), off published routes — 2,000 ft over mountainous areas, not zoned here)'}">
                         <div class="fp-label">${isFr ? 'Marge mini' : 'Min clearance'}</div>
                         <div class="fp-value" style="color:${clearColor};">
                             ${cl.minClearanceFt >= 0 ? '+' : ''}${cl.minClearanceFt} ft
@@ -1213,7 +1214,7 @@ function _renderResult(container, plan, isFr, isNight, alt, tas, burn) {
                         const lib = top.type || top.name || (isFr ? 'obstacle' : 'obstacle');
                         return `<div class="fp-cell" title="${isFr ? 'Sommet d\u2019obstacle le plus élevé du couloir (± 0,5 NM, base SIA) — compris dans la marge mini et la Z sécu' : 'Highest obstacle top in the corridor (±0.5 NM, SIA) — included in min clearance and MSA'}">
                             <div class="fp-label">${isFr ? 'Obstacle max' : 'Max obstacle'}</div>
-                            <div class="fp-value" style="color:${top.topFt >= (plan.elevationProfile.maxFt ?? 0) ? '#F59E0B' : 'inherit'};">${top.topFt} ft · ${escapeHtml(lib)}</div>
+                            <div class="fp-value" style="color:${top.topFt >= (plan.elevationProfile.maxFt ?? 0) ? 'var(--c-warn)' : 'inherit'};">${top.topFt} ft · ${escapeHtml(lib)}</div>
                         </div>`;
                     })()}
                 </div>
@@ -1244,6 +1245,7 @@ function _renderResult(container, plan, isFr, isNight, alt, tas, burn) {
         ` : ''}
 
         <div id="fp-agglo-block"></div>
+        <div id="fp-obst-block"></div>
 
         ${plan.isMultiLeg && plan.legs?.length ? `
             <div class="fp-section" style="margin-top:10px; padding-top:10px; border-top:1px solid var(--border-color);">
@@ -1325,6 +1327,7 @@ function _renderResult(container, plan, isFr, isNight, alt, tas, burn) {
     _wireLeg2(container, { plan, isFr, isNight, tas, burn });
     _attachMinima(container, plan, isFr);
     renderAgglomerationSection(container.querySelector('#fp-agglo-block'), plan, isFr);
+    renderObstacleSection(container.querySelector('#fp-obst-block'), plan, isFr);
 }
 function _confirmNavLogPdf(isFr, { file = false, local = false } = {}) {
     return new Promise(resolve => {
@@ -1364,7 +1367,7 @@ function _confirmNavLogPdf(isFr, { file = false, local = false } = {}) {
             <div class="modal-content" style="max-width:540px;">
                 <div class="modal-header">
                     <h2 style="display:flex;align-items:center;gap:10px;">
-                        <i data-lucide="alert-triangle" style="width:20px;height:20px;color:#F59E0B;"></i>
+                        <i data-lucide="alert-triangle" style="width:20px;height:20px;color:var(--c-warn);"></i>
                         ${file
                             ? (local
                                 ? (isFr ? 'Dossier de vol local — à vérifier avant impression' : 'Local flight file — verify before printing')
@@ -1418,7 +1421,7 @@ function _confirmNavLogPdf(isFr, { file = false, local = false } = {}) {
                             ? 'Les champs laissés vides (pilote, c/sign, heures, horomètres, HEA/HRA, checks) sont à <b>compléter à la main</b>.'
                             : 'Empty fields (pilot, c/sign, times, hobbs, ETA/ATA, checks) must be <b>filled in by hand</b>.'}
                     </p>
-                    <div style="padding:9px 12px; background:rgba(245,158,11,0.12); border:1px solid rgba(245,158,11,0.35); border-radius:8px; color:#FBBF24; font-size:12px;">
+                    <div style="padding:9px 12px; background:rgba(245,158,11,0.12); border:1px solid rgba(245,158,11,0.35); border-radius:8px; color:var(--fg-warn, var(--c-warn)); font-size:12px;">
                         <i data-lucide="scale" style="width:13px;height:13px;vertical-align:middle;"></i>
                         ${isFr
                             ? ' Ce document ne remplace ni le POH de l\'avion, ni les cartes officielles, ni la préparation réglementaire du vol. <b>Le commandant de bord reste seul responsable</b> de la vérification des informations et de ses décisions.'

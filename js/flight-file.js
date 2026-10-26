@@ -9,7 +9,8 @@ import { getLastMetarObsMs } from './data-age.js';
 import { computeLocalFuelDevis, localFlightIsNight } from './flight-planner.js';
 const _isNav = () => typeof document !== 'undefined' && document.body?.classList.contains('mode-nav');
 
-const LVL = { ok: '#10B981', warn: '#F59E0B', danger: '#EF4444' };
+// Couleurs de la palette réduite (variables de thème)
+const LVL = { ok: 'var(--c-ok)', warn: 'var(--c-warn)', danger: 'var(--c-bad)' };
 export function computeFileTiles(i) {
     const t = {};
     const m = i.metarAgeMin == null ? 'danger'

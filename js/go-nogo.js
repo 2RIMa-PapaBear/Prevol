@@ -255,8 +255,8 @@ export function evaluateGoNoGo() {
     const _light = isLightTheme();
     const colors = {
         'GO': _light ? '#15803D' : '#4ADE80',
-        'CAUTION': _light ? '#B45309' : '#F59E0B',
-        'NO-GO': _light ? '#B91C1C' : '#EF4444',
+        'CAUTION': _light ? '#B45309' : '#FBBF24',
+        'NO-GO': _light ? '#B91C1C' : '#F87171',
     };
 
     return { verdict, reasons, color: colors[verdict] || '#94A3B8', cat: catObj.cat };
@@ -373,8 +373,8 @@ export function renderGoNoGo() {
     if (result.reasons.length > 0) {
         reasonsHtml = '<div class="go-nogo-reasons" style="margin-top:6px; display:flex; flex-direction:column; gap:4px; flex:1; min-height:0; overflow-y:auto;">';
         result.reasons.forEach(r => {
-            const col = r.level === 'danger' ? '#FCA5A5' : '#FCD34D';
-            const dot = r.level === 'danger' ? '#EF4444' : '#F59E0B';
+            const col = r.level === 'danger' ? 'var(--c-bad)' : 'var(--c-warn)';
+            const dot = r.level === 'danger' ? 'var(--c-bad)' : 'var(--c-warn)';
             reasonsHtml += `<div class="go-nogo-reason" style="display:flex; align-items:flex-start; gap:6px; padding:5px 8px; border-radius:5px; font-size:11px; line-height:1.3; color:${col};">
                 <span style="width:6px; height:6px; border-radius:50%; background:${dot}; flex-shrink:0; margin-top:4px;"></span>
                 <span>${escapeHtml(r.text)}</span>
@@ -383,7 +383,7 @@ export function renderGoNoGo() {
         reasonsHtml += '</div>';
     } else if (result.verdict === 'GO') {
         reasonsHtml = `<div style="margin-top:6px; padding:6px 8px; font-size:11px; color:rgba(74,222,128,0.9); display:flex; align-items:center; gap:6px;">
-            <span style="width:6px; height:6px; border-radius:50%; background:#4ADE80; flex-shrink:0;"></span>
+            <span style="width:6px; height:6px; border-radius:50%; background:var(--c-ok); flex-shrink:0;"></span>
             ${isFr ? 'Tous les paramètres sont au vert.' : 'All parameters are green.'}
         </div>`;
     }

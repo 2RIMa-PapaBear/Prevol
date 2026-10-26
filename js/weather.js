@@ -95,7 +95,7 @@ export function openThresholdsModal() {
                 <h2 style="display:flex;align-items:center;gap:10px;"><i data-lucide="settings" class="icon-md"></i> ${title}</h2>
                 <button class="btn-close-modal" id="btn-close-th" title="Fermer" aria-label="Fermer"><i data-lucide="x"></i></button>
             </div>
-            ${customNote ? `<div style="margin:0 18px; padding:8px 12px; border-radius:8px; background:rgba(245,158,11,.14); color:#F59E0B; font-size:12px; font-weight:600;">⚠ ${customNote}</div>` : ''}
+            ${customNote ? `<div style="margin:0 18px; padding:8px 12px; border-radius:8px; background:rgba(245,158,11,.14); color:var(--c-warn); font-size:12px; font-weight:600;">⚠ ${customNote}</div>` : ''}
             <div class="modal-body">
                 <div class="threshold-section">
                     <div class="threshold-header">

@@ -268,7 +268,8 @@ export function updateFlightCategoryBadge(catObj, iconName, showAnim, isMetar, i
 
     b.className = 'dashboard-cell vfr-card ' + (catObj.class || `cat-${catObj.cat.toLowerCase()}`);
 
-    const borderCol = CAT_COLORS[catObj.cat] || CAT_COLORS.NONE;
+    const CAT_VAR = { VMC: 'var(--cat-vmc)', MARGINAL: 'var(--cat-marginal)', IMC: 'var(--cat-imc)' };
+    const borderCol = CAT_VAR[catObj.cat] || CAT_COLORS.NONE;
     const bgCol = catColorRgba(catObj.cat, 0.2);
 
     b.style.background = bgCol;
@@ -283,7 +284,7 @@ export function updateFlightCategoryBadge(catObj, iconName, showAnim, isMetar, i
 
     let tempoHtml = '';
     if (tempoCatObj && tempoCatObj.cat !== 'VMC') {
-        const tCol = CAT_COLORS[tempoCatObj.cat] || CAT_COLORS.NONE;
+        const tCol = CAT_VAR[tempoCatObj.cat] || CAT_COLORS.NONE;
         tempoHtml = `<div style="color:${tCol}; font-size:18px; font-weight:800; margin-top:4px; letter-spacing: 0.5px;">${tempoProbLabel} ${catLabel(tempoCatObj.cat)}</div>`;
     }
 
@@ -292,20 +293,20 @@ export function updateFlightCategoryBadge(catObj, iconName, showAnim, isMetar, i
         <i data-lucide="${iconName}" class="vfr-watermark-icon"></i>
         <div style="display:flex; flex-direction:column; height:100%; position:relative; z-index:1;">
             <div style="flex:1;">
-                <div class="dash-title" style="color:rgba(255,255,255,0.9); margin-bottom:8px;">${isMetar ? I18N[state.lang].lblObservation : I18N[state.lang].lblWeather}</div>
+                <div class="dash-title vfr-card-title">${isMetar ? I18N[state.lang].lblObservation : I18N[state.lang].lblWeather}</div>
                 <div class="vfr-cat" style="color:${borderCol}; font-size:${catFont(bigLbl)}px;">${bigLbl}</div>
                 ${tempoHtml}
             </div>
             <div style="display:flex; flex-direction:column; gap:6px; margin-top:15px; width: 100%;">
-                <div class="vfr-chip" style="background:rgba(0,0,0,0.4);">
+                <div class="vfr-chip">
                     <span class="vfr-chip-label">${lblWind}</span>
                     <span class="vfr-chip-value">${windLabel}</span>
                 </div>
-                <div class="vfr-chip" style="background:rgba(0,0,0,0.4);">
+                <div class="vfr-chip">
                     <span class="vfr-chip-label">${lblVisi}</span>
                     <span class="vfr-chip-value">${visiLabel}</span>
                 </div>
-                <div class="vfr-chip" style="background:rgba(0,0,0,0.4);">
+                <div class="vfr-chip">
                     <span class="vfr-chip-label">${lblCeil}</span>
                     <span class="vfr-chip-value">${ceilLabel}</span>
                 </div>
@@ -404,7 +405,7 @@ export function updateFavoritesUI(onSelect) {
             <div style="display:flex; flex-direction:column; flex:1; min-width:0; text-align:left;">
                 <div style="display:flex; flex-direction:row; align-items:center; gap:4px; min-width:0;">
                     <span class="history-icao">${escapeHtml(icao)}</span>
-                    <div class="fav-startup-btn fav-startup" data-icao="${escapeHtml(icao)}" title="${isFr ? (isStartup ? 'Ne plus charger au démarrage' : 'Charger au démarrage') : (isStartup ? 'Stop loading on startup' : 'Load on startup')}" style="padding:1px; cursor:pointer; opacity:${isStartup ? '1' : '0.4'}; color:${isStartup ? '#FBBF24' : 'var(--text-muted)'};">
+                    <div class="fav-startup-btn fav-startup" data-icao="${escapeHtml(icao)}" title="${isFr ? (isStartup ? 'Ne plus charger au démarrage' : 'Charger au démarrage') : (isStartup ? 'Stop loading on startup' : 'Load on startup')}" style="padding:1px; cursor:pointer; opacity:${isStartup ? '1' : '0.4'}; color:${isStartup ? 'var(--c-warn)' : 'var(--text-muted)'};">
                         <i data-lucide="${isStartup ? 'pin' : 'pin-off'}" style="width:14px; height:14px; margin:0;"></i>
                     </div>
                     <span class="fav-status-badge" title=""></span>
@@ -683,6 +684,7 @@ export function setLanguage(l) {
         'lbl-favoris-title': tr.favorisTitle, 'footer-warning': tr.footerWarning,
         'leg-clr': tr.legClr, 'leg-few': tr.legFew, 'leg-sct': tr.legSct, 'leg-bkn': tr.legBkn, 'leg-ovc': tr.legOvc, 'leg-vv': tr.legVv,
         'ui-title': tr.uiTitle, 'ui-subtitle': tr.uiSubtitle, 'lbl-notice': tr.noticeBtn,
+        'lbl-util-express': tr.utilExpress, 'lbl-util-share': tr.utilShare, 'lbl-util-alerts': tr.utilAlerts,
         'seg-local': tr.flightModeLocal, 'seg-nav': tr.flightModeNav,
         'search-history-title': tr.searchRecentTitle, 'history-title-text': tr.historyTitle,
         'lbl-alternates': tr.alternatesTitle, 'lbl-regional-map': tr.regionalMapTitle,

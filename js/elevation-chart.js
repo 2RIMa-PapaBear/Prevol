@@ -29,7 +29,8 @@ let _clearanceRegFt = 1000;
 let _lastScale = null;
 let _legProfile = null;
 let _clouds = null;
-let _cloudLabels = [];
+let _cloudHi = null;
+let _cloudRow = null;
 export function renderElevationChart(containerId, profile, cruiseAltFt, fromIcao, toIcao, waypoints = null, routeAirspaces = null, legProfile = null, clearanceRegFt = 1000) {
     _clearanceRegFt = Number.isFinite(clearanceRegFt) && clearanceRegFt > 0 ? clearanceRegFt : 1000;
     const container = document.getElementById(containerId);
@@ -50,7 +51,6 @@ export function renderElevationChart(containerId, profile, cruiseAltFt, fromIcao
     _hoverFrac = null;
     _hoverY = null;
     _clouds = null;
-    _cloudLabels = [];
     _legProfile = (Array.isArray(legProfile) && legProfile.length && legProfile.every(l => Number.isFinite(l?.altFt)))
         ? legProfile.map(l => ({ ...l }))
         : null;
@@ -69,6 +69,8 @@ export function refreshElevationChart() {
 export function setCloudSection(sec, profileRef) {
     if (profileRef !== _profile) return;
     _clouds = (sec && Array.isArray(sec.samples) && sec.samples.length) ? sec : null;
+    _cloudHi = null;
+    _renderCloudRow();
     if (_canvas) {
         const h = (_clouds ? 150 + CLOUD_BAND_H + CLOUD_BASE_H : 150) + 'px';
         if (_canvas.style.height !== h) _canvas.style.height = h;
@@ -88,7 +90,8 @@ export function clearElevationChart(containerId) {
     _profile = null;
     _legProfile = null;
     _clouds = null;
-    _cloudLabels = [];
+    _cloudHi = null;
+    _cloudRow = null;
 }
 
 function _ensureCanvas(container) {
@@ -104,9 +107,22 @@ function _ensureCanvas(container) {
     _canvas.style.cssText = 'width:100%; height:150px; cursor:crosshair; display:block;';
     _ctx = _canvas.getContext('2d');
 
+    _cloudRow = document.createElement('div');
+    _cloudRow.className = 'elev-cloud-row';
+    _cloudRow.hidden = true;
+    _cloudRow.addEventListener('click', (e) => {
+        const b = e.target.closest?.('[data-hpa]');
+        if (!b) return;
+        const hPa = Number(b.dataset.hpa);
+        _cloudHi = _cloudHi === hPa ? null : hPa;
+        _renderCloudRow();
+        _draw();
+    });
+
     container.innerHTML = '';
     container.appendChild(title);
     container.appendChild(_canvas);
+    container.appendChild(_cloudRow);
 
     _attachListeners();
     if (window.ResizeObserver) {
@@ -353,7 +369,6 @@ function _draw() {
         }
     }
     if (hoveredZone) _drawZoneTooltip(hoveredZone, cw, xOf, padT);
-    _drawCloudLabels();
 }
 function _fmtAlt(ft) {
     return String(Math.round(ft / 100) * 100).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
@@ -369,7 +384,6 @@ function _bearingDeg(a, b) {
 function _drawCloudMasses(xOf, yOf, plotW, plotH, padT) {
     const samples = _clouds?.samples;
     if (!samples?.length) return;
-    _cloudLabels = [];
     const n = samples.length;
     _ctx.save();
     _ctx.beginPath();
@@ -396,48 +410,85 @@ function _drawCloudMasses(xOf, yOf, plotW, plotH, padT) {
     }
     _ctx.filter = 'none';
     _ctx.restore();
-
+    _drawCloudMarkers(yOf, plotW, plotH, padT);
+}
+// Couches nuageuses de la route (une par niveau de pression), numérotées de la plus basse à la plus haute :
+// altitude médiane le long de la route et couverture maximale. Détail dans la rangée « Nuages » sous le graphe.
+export function couchesNuageuses(samples) {
     const perLayer = new Map();
-    for (const s of samples) {
+    for (const s of samples || []) {
         for (const lv of s.levels || []) {
-            if (!coverClass(lv.cover)) continue;
+            if (!coverClass(lv.cover) || !Number.isFinite(lv.altFt)) continue;
             const e = perLayer.get(lv.hPa) || { cover: 0, alts: [] };
             e.cover = Math.max(e.cover, lv.cover);
             e.alts.push(lv.altFt);
             perLayer.set(lv.hPa, e);
         }
     }
-    const olives = [];
-    for (const [, e] of perLayer) {
+    return [...perLayer].map(([hPa, e]) => {
         e.alts.sort((a, b) => a - b);
-        const alt = e.alts[Math.floor(e.alts.length / 2)];
-        const y = yOf(alt);
-        if (y < padT + 8 || y > padT + plotH - 6) continue;
-        olives.push({ y, alt, cls: coverClass(e.cover), cover: e.cover });
-    }
-    olives.sort((a, b) => a.y - b.y);
-    let lastY = -Infinity;
-    for (const o of olives) {
-        const y = Math.max(o.y, lastY + 15);
-        _cloudLabels.push({ text: `${o.cls} ${Math.round(o.cover)} % · ${_fmtAlt(o.alt)}`, x: -1, y });
+        return { hPa, altFt: e.alts[Math.floor(e.alts.length / 2)], cover: e.cover, cls: coverClass(e.cover) };
+    }).sort((a, b) => a.altFt - b.altFt).map((c, i) => ({ ...c, n: i + 1 }));
+}
+function _drawCloudMarkers(yOf, plotW, plotH, padT) {
+    const couches = couchesNuageuses(_clouds?.samples);
+    if (!couches.length) return;
+    const x = PAD.left + 9;
+    let lastY = Infinity;
+    for (const c of couches) {
+        const yLayer = yOf(c.altFt);
+        if (yLayer < padT + 7 || yLayer > padT + plotH - 7) continue;
+        const hi = _cloudHi === c.hPa;
+        _ctx.save();
+        _ctx.setLineDash(hi ? [] : [3, 3]);
+        _ctx.strokeStyle = hi ? 'rgba(37,99,235,0.95)' : 'rgba(100,116,139,0.55)';
+        _ctx.lineWidth = hi ? 1.6 : 1;
+        _ctx.beginPath();
+        _ctx.moveTo(x + 7, yLayer);
+        _ctx.lineTo(PAD.left + plotW, yLayer);
+        _ctx.stroke();
+        _ctx.restore();
+        // Ronds empilés sans chevauchement quand deux couches sont proches
+        const y = Math.min(yLayer, lastY - 15);
         lastY = y;
+        _ctx.beginPath();
+        _ctx.arc(x, y, 7, 0, Math.PI * 2);
+        _ctx.fillStyle = hi ? '#2563EB' : '#475569';
+        _ctx.fill();
+        _ctx.strokeStyle = '#ffffff';
+        _ctx.lineWidth = 1.2;
+        _ctx.stroke();
+        _ctx.fillStyle = '#ffffff';
+        _ctx.font = 'bold 8.5px "DM Mono", monospace';
+        _ctx.textAlign = 'center';
+        _ctx.fillText(String(c.n), x, y + 3);
     }
+}
+function _renderCloudRow() {
+    if (!_cloudRow) return;
+    const couches = couchesNuageuses(_clouds?.samples);
+    _cloudRow.hidden = !couches.length;
+    if (!couches.length) { _cloudRow.innerHTML = ''; return; }
+    _cloudRow.innerHTML = `<span class="elev-cloud-lbl">Nuages</span>` + couches.map(c =>
+        `<button type="button" class="elev-cloud-chip" data-hpa="${c.hPa}" aria-pressed="${_cloudHi === c.hPa}" title="Surligner la couche dans le profil">`
+        + `<span class="elev-cloud-num">${c.n}</span>${c.cls} ${Math.round(c.cover)} % · ${_fmtAlt(c.altFt)}</button>`).join('');
 }
 function _drawWindBand(xOf, padT, plotW, cw) {
     const samples = _clouds?.samples;
     if (!samples?.length) return;
     const n = samples.length;
-    const colW = plotW / Math.max(1, n - 1);
-    const step = colW < 44 ? 2 : 1;
     const T = themeTokens();
     _ctx.font = '8.5px "DM Mono", monospace';
     _ctx.fillStyle = T.muted;
     _ctx.textAlign = 'right';
     _ctx.fillText('Vent', PAD.left - 6, padT - 26);
     _ctx.fillText('°C', PAD.left - 6, padT - 6);
-    for (let i = 0; i < n; i += step) {
+    let lastX = -Infinity;
+    for (let i = 0; i < n; i++) {
         const s = samples[i];
         const x = Math.max(PAD.left + 14, Math.min(cw - PAD.right - 14, xOf(s.frac)));
+        if (x - lastX < 34) continue;
+        lastX = x;
         const altVol = _legAltAt(s.frac);
         const a = samples[Math.max(0, i - 1)];
         const b = samples[Math.min(n - 1, i + 1)];
@@ -458,7 +509,7 @@ function _drawWindBand(xOf, padT, plotW, cw) {
             _ctx.lineWidth = 1.6;
             _ctx.stroke();
             _ctx.restore();
-            _ctx.fillStyle = '#0F172A';
+            _ctx.fillStyle = T.text;
             _ctx.font = 'bold 8.5px "DM Mono", monospace';
             _ctx.textAlign = 'center';
             _ctx.fillText(w.kt + ' kt', x, padT - 15);
@@ -470,7 +521,7 @@ function _drawWindBand(xOf, padT, plotW, cw) {
         }
         const t = interpLevelValue(s.levels, altVol, 'tempC');
         if (t != null) {
-            _ctx.fillStyle = '#0F172A';
+            _ctx.fillStyle = T.text;
             _ctx.font = 'bold 8.5px "DM Mono", monospace';
             _ctx.textAlign = 'center';
             _ctx.fillText(Math.round(t) + '°', x, padT - 2);
@@ -480,59 +531,31 @@ function _drawWindBand(xOf, padT, plotW, cw) {
 function _drawCloudBaseRow(xOf, yTop, plotW) {
     const samples = _clouds?.samples;
     if (!samples?.length) return;
-    const n = samples.length;
-    const colW = plotW / Math.max(1, n - 1);
-    const step = colW < 44 ? 2 : 1;
     const T = themeTokens();
+    const w = plotW < 400 ? 34 : 40;
     _ctx.font = '8.5px "DM Mono", monospace';
     _ctx.fillStyle = T.muted;
     _ctx.textAlign = 'right';
-    _ctx.fillText('Base ft', PAD.left - 6, yTop + 16);
-    for (let i = 0; i < n; i += step) {
-        const s = samples[i];
-        const x = xOf(s.frac);
+    _ctx.fillText(plotW < 400 ? 'Base' : 'Base ft', PAD.left - w / 2 - 5, yTop + 16);
+    // Échantillons irrégulièrement espacés : une pastille n'est dessinée que si elle a la place
+    const xMax = PAD.left + plotW + PAD.right - w / 2 - 1;
+    let lastX = -Infinity;
+    for (const s of samples) {
+        const x = Math.min(xMax, xOf(s.frac));
+        if (x - lastX < w + 3) continue;
+        lastX = x;
         const base = cloudBaseFt(s.levels);
         _ctx.beginPath();
-        if (_ctx.roundRect) _ctx.roundRect(x - 20, yTop + 7, 40, 13, 6.5);
-        else _ctx.rect(x - 20, yTop + 7, 40, 13);
-        if (base == null) {
-            _ctx.fillStyle = 'rgba(148,163,184,0.25)';
-            _ctx.fill();
-            _ctx.fillStyle = T.muted;
-            _ctx.font = 'bold 8px "DM Mono", monospace';
-            _ctx.textAlign = 'center';
-            _ctx.fillText('—', x, yTop + 17);
-        } else {
-            _ctx.fillStyle = cloudBaseColor(base);
-            _ctx.fill();
-            _ctx.fillStyle = '#ffffff';
-            _ctx.font = 'bold 8px "DM Mono", monospace';
-            _ctx.textAlign = 'center';
-            _ctx.fillText(_fmtAlt(base), x, yTop + 17);
-        }
-    }
-}
-function _drawCloudLabels() {
-    if (!_cloudLabels.length) return;
-    _ctx.font = 'bold 8.5px "DM Mono", monospace';
-    _ctx.textAlign = 'center';
-    const rightEdge = _canvas.clientWidth - PAD.right - 2;
-    for (const l of _cloudLabels) {
-        const tw = _ctx.measureText(l.text).width;
-        const bw = tw + 10, bh = 13;
-        const bx = l.x === -1 ? rightEdge - bw / 2 : l.x;
-        const by = l.y - bh / 2;
-        _ctx.fillStyle = 'rgba(15,23,42,0.92)';
-        _ctx.strokeStyle = 'rgba(56,189,248,0.6)';
-        _ctx.lineWidth = 1;
-        _roundRect(bx - bw / 2, by, bw, bh, 6);
+        if (_ctx.roundRect) _ctx.roundRect(x - w / 2, yTop + 7, w, 13, 6.5);
+        else _ctx.rect(x - w / 2, yTop + 7, w, 13);
+        _ctx.fillStyle = base == null ? 'rgba(148,163,184,0.25)' : cloudBaseColor(base);
         _ctx.fill();
-        _ctx.stroke();
-        _ctx.fillStyle = '#E2E8F0';
-        _ctx.fillText(l.text, bx, by + 9);
+        _ctx.fillStyle = base == null ? T.muted : '#ffffff';
+        _ctx.font = 'bold 8px "DM Mono", monospace';
+        _ctx.textAlign = 'center';
+        _ctx.fillText(base == null ? '—' : _fmtAlt(base), x, yTop + 17);
     }
 }
-
 function _altTxt(ft) {
     if (ft <= 0) return 'SFC';
     return `${Math.round(ft)} ft`;

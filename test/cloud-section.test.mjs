@@ -326,3 +326,16 @@ describe('fetchCloudSection — requête/décodage AROME', () => {
         }
     });
 });
+
+import { couchesNuageuses } from '../js/elevation-chart.js';
+import { test as t2 } from 'node:test';
+import assertB from 'node:assert/strict';
+t2('couches nuageuses du profil : une par niveau, numérotées de bas en haut', () => {
+    const samples = [
+        { levels: [{ hPa: 850, altFt: 5000, cover: 90 }, { hPa: 925, altFt: 2500, cover: 20 }, { hPa: 700, altFt: 10000, cover: 5 }] },
+        { levels: [{ hPa: 925, altFt: 2700, cover: 30 }] },
+    ];
+    const c = couchesNuageuses(samples);
+    assertB.deepEqual(c.map(x => [x.n, x.hPa, x.altFt, x.cls]), [[1, 925, 2700, 'FEW'], [2, 850, 5000, 'BKN']]);
+    assertB.deepEqual(couchesNuageuses([]), []);
+});

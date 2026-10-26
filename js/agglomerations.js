@@ -1,7 +1,9 @@
 import { sampleElevationsTerrarium } from './terrain-tiles.js';
+import { obstaclesPresSegment, altitudeMiniObstacleFt, MARGE_OBSTACLE_AGGLO_FT } from './obstacles-route.js';
 
 // Survol des agglomérations (arrêté du 10/10/1957 modifié) : la hauteur minimale dépend de la largeur moyenne
 // de l'agglomération — < 1 200 m : 500 m (1 000 m multi/turbine) ; 1 200-3 600 m : 1 000 m ; > 3 600 m : 1 500 m.
+// S'y ajoute SERA.5005 f) 1) : 300 m (1 000 ft) au-dessus de l'obstacle le plus élevé dans un rayon de 600 m.
 export const SEUIL_MOYENNE_M = 1200;
 export const SEUIL_GRANDE_M = 3600;
 export const RAYON_M = 600;
@@ -149,6 +151,7 @@ export function survolsBranche(a, b, aggloms, { exclusions = [], multi = false }
             debutM: Math.round(len * idx[0] / n),
             finM: Math.round(len * idx[idx.length - 1] / n),
             centre: pt(idx[Math.floor(idx.length / 2)]),
+            debut: pt(idx[0]), fin: pt(idx[idx.length - 1]),
             points: pick.map(pt),
         };
     });
@@ -164,14 +167,17 @@ export function routeLegsOf(plan) {
 }
 
 // Évaluation complète : chargement des cellules, survols par branche, sol (max des points survolés),
-// altitude minimale et conflit avec l'altitude prévue de la branche.
-export async function evaluerSurvols(legs, { multi = false, exclusions = [], load = loadAgglomerations, elevations = sampleElevationsTerrarium } = {}) {
+// obstacle le plus élevé à moins de RAYON_M de la portion survolée, altitude minimale et conflit avec l'altitude
+// prévue de la branche. Relief indisponible : seule la contrainte d'obstacle est retenue (borne basse).
+export async function evaluerSurvols(legs, { multi = false, exclusions = [], load = loadAgglomerations, elevations = sampleElevationsTerrarium, obstacles = null } = {}) {
     if (!legs.length) return { legs: [], conflits: [] };
     let s = 90, w = 180, n = -90, e = -180;
     for (const l of legs) for (const p of [l.from, l.to]) {
         s = Math.min(s, p.lat); n = Math.max(n, p.lat); w = Math.min(w, p.lon); e = Math.max(e, p.lon);
     }
     const aggloms = await load([s - 0.05, w - 0.05, n + 0.05, e + 0.05]);
+    let obs = null;
+    if (obstacles) { try { obs = await obstacles(); } catch { obs = null; } }
     const out = [];
     for (let i = 0; i < legs.length; i++) {
         const l = legs[i];
@@ -184,7 +190,14 @@ export async function evaluerSurvols(legs, { multi = false, exclusions = [], loa
                 const vals = elev ? elev.slice(k, k + sv.points.length).filter(Number.isFinite) : [];
                 k += sv.points.length;
                 sv.solFt = vals.length ? Math.round(Math.max(0, ...vals) * FT_PAR_M) : null;
-                sv.altMiniFt = sv.solFt != null ? altitudeMiniFt(sv.solFt, sv.hauteurM) : null;
+                const altSol = sv.solFt != null ? altitudeMiniFt(sv.solFt, sv.hauteurM) : null;
+                const proches = obs ? obstaclesPresSegment(sv.debut, sv.fin, obs, { rayon: RAYON_M }) : [];
+                const haut = proches.reduce((m, h) => (!m || h.o.elevFt > m.o.elevFt ? h : m), null);
+                sv.obstacleMax = haut ? { topFt: haut.o.elevFt, hFt: haut.o.hFt, type: haut.o.type, lat: haut.o.lat, lon: haut.o.lon } : null;
+                const altObs = haut ? altitudeMiniObstacleFt(haut.o.elevFt, MARGE_OBSTACLE_AGGLO_FT) : null;
+                const cands = [altSol, altObs].filter(v => v != null);
+                sv.altMiniFt = cands.length ? Math.max(...cands) : null;
+                sv.motif = altObs != null && (altSol == null || altObs > altSol) ? 'obstacle' : 'sol';
                 sv.conflit = sv.altMiniFt != null && Number.isFinite(l.altFt) && l.altFt < sv.altMiniFt;
             }
         }
