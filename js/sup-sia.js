@@ -223,11 +223,11 @@ function _render(data) {
         : (isFr ? 'date inconnue' : 'unknown date');
     const ageJ = Number.isFinite(genMs) ? (Date.now() - genMs) / 86400e3 : Infinity;
     const staleHtml = ageJ >= 3
-        ? ` <b style="color:#F59E0B;">⚠ ${isFr ? `base ancienne (${Math.floor(ageJ)} j sans mise à jour)` : `stale base (${Math.floor(ageJ)} d)`}</b>`
+        ? ` <b style="color:var(--c-warn);">⚠ ${isFr ? `base ancienne (${Math.floor(ageJ)} j sans mise à jour)` : `stale base (${Math.floor(ageJ)} d)`}</b>`
         : '';
     _panel.querySelector('.sup-summary').innerHTML = isFr
         ? `${escapeHtml(items.length)} Sup SIA en vigueur (base du ${genTxt}${staleHtml})`
-            + ` — affichées : ${matched.length}${nMatch ? ` dont <b style="color:#FBBF24;">${nMatch} pour votre vol</b>` : ''}`
+            + ` — affichées : ${matched.length}${nMatch ? ` dont <b style="color:var(--fg-warn, var(--c-warn));">${nMatch} pour votre vol</b>` : ''}`
         : `${items.length} SIA SUP in force (base ${genTxt}${staleHtml}) — shown: ${matched.length}`;
 
     body.innerHTML = matched.length ? matched.map(({ s, rel }) => {

@@ -3,6 +3,7 @@ import { getAirportByICAO } from './ui-module.js';
 import { getActiveAircraft } from './aircraft-fleet.js';
 import { setLegAltitude } from './leg-altitudes.js';
 import { routeLegsOf, evaluerSurvolsMemo } from './agglomerations.js';
+import { chargerObstacles } from './obstacles-route.js';
 
 // Tache d'agglomération à la manière de la carte OACI 1/500 000 : aplat jaune, contour brun
 const ICON_SVG = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M4.5 8.5 9 4.5l3.5 1.8L17 4l3.2 4.2-1.3 3.6 2 4.1-3.8 4.1-4.6-1.6-4.3 2.1-4-3.4.9-4.3Z" fill="#FFE45C" stroke="#9A6B1F" stroke-width="1.6" stroke-linejoin="round"/><path d="M9.5 9.5l5 1.5M8.5 14l6.5-.8" fill="none" stroke="#9A6B1F" stroke-width="1.1" stroke-linecap="round" opacity=".7"/></svg>';
@@ -26,7 +27,7 @@ export function contexteSurvols(plan) {
 
 export function evaluerSurvolsPlan(plan) {
     const { legs, multi, exclusions } = contexteSurvols(plan);
-    return evaluerSurvolsMemo(legs, { multi, exclusions });
+    return evaluerSurvolsMemo(legs, { multi, exclusions, obstacles: chargerObstacles });
 }
 
 const _fmt = (v) => Math.round(v).toLocaleString('fr-FR');
@@ -45,11 +46,12 @@ export function monterBranche(plan, legIdx, altFt) {
 export function etiquetteHtml(sv, leg, isFr) {
     const largeur = sv.largeurM >= 1000 ? `${(sv.largeurM / 1000).toFixed(1).replace('.', isFr ? ',' : '.')} km` : `${sv.largeurM} m`;
     const sol = sv.solFt != null ? `${isFr ? 'sol' : 'ground'} ${_fmt(sv.solFt)} ft` : (isFr ? 'relief indisponible' : 'terrain unavailable');
-    return `<div class="agglo-pop${sv.conflit ? ' conflit' : ''}">
+    return `<div class="agglo-pop zone-pop${sv.conflit ? ' conflit' : ''}" style="--zone-c:${sv.conflit ? 'var(--c-bad)' : '#9A6B1F'};">
         <div class="agglo-pop-head"><span class="agglo-pop-ico">${ICON_SVG}</span>${isFr ? 'Survol d’agglomération' : 'Built-up area overflight'}</div>
         <div class="agglo-pop-name">${escapeHtml(sv.nom || (isFr ? 'Agglomération' : 'Built-up area'))}</div>
         <div class="agglo-pop-row">${_classeLib(sv.classe, isFr)} · ${isFr ? 'largeur' : 'width'} ${largeur}</div>
         <div class="agglo-pop-row">${isFr ? 'Hauteur mini' : 'Min height'} ${_fmt(sv.hauteurM)} m (${_fmt(sv.hauteurM * 3.28084)} ft) · ${sol}</div>
+        ${sv.obstacleMax ? `<div class="agglo-pop-row${sv.motif === 'obstacle' ? ' agglo-pop-motif' : ''}">${isFr ? 'Obstacle le plus haut à 600 m' : 'Highest obstacle within 600 m'} : ${escapeHtml(sv.obstacleMax.type || 'obstacle')} ${_fmt(sv.obstacleMax.topFt)} ft${sv.motif === 'obstacle' ? (isFr ? ' → + 1 000 ft' : ' → + 1,000 ft') : ''}</div>` : ''}
         <div class="agglo-pop-alt">${isFr ? 'Altitude mini' : 'Min altitude'} <b>${sv.altMiniFt != null ? _fmt(sv.altMiniFt) + ' ft' : '—'}</b>
             <span>${isFr ? 'prévue' : 'planned'} ${Number.isFinite(leg.altFt) ? _fmt(leg.altFt) + ' ft' : '—'} · ${escapeHtml(_legLib(leg))}</span></div>
         <div class="agglo-pop-actions">
@@ -126,12 +128,12 @@ export async function renderAgglomerationSection(el, plan, isFr) {
         const tous = res.legs.flatMap(l => l.survols.map(sv => ({ sv, leg: l })));
         if (!tous.length) return `<div class="agglo-muted">${isFr ? 'Aucune agglomération à moins de 600 m de la route.' : 'No built-up area within 600 m of the route.'}</div>`;
         const ko = tous.filter(x => x.sv.conflit);
-        const nd = tous.filter(x => x.sv.altMiniFt == null);
-        const ok = tous.filter(x => !x.sv.conflit && x.sv.altMiniFt != null);
+        const nd = tous.filter(x => x.sv.solFt == null && !x.sv.conflit);
+        const ok = tous.filter(x => !x.sv.conflit && x.sv.solFt != null);
         const ligne = ({ sv, leg }) => `<div class="agglo-item${sv.conflit ? ' conflit' : ''}">
             <span class="agglo-item-ico">${ICON_SVG}</span>
             <span class="agglo-item-txt"><b>${escapeHtml(sv.nom)}</b> <span class="agglo-muted">${_classeLib(sv.classe, isFr).toLowerCase()} · ${escapeHtml(_legLib(leg))}</span><br>
-                ${isFr ? 'Altitude mini' : 'Min altitude'} <b>${sv.altMiniFt != null ? _fmt(sv.altMiniFt) + ' ft' : '—'}</b> (${_fmt(sv.hauteurM)} m sol) · ${isFr ? 'prévue' : 'planned'} ${Number.isFinite(leg.altFt) ? _fmt(leg.altFt) + ' ft' : '—'}</span>
+                ${isFr ? 'Altitude mini' : 'Min altitude'} <b>${sv.altMiniFt != null ? _fmt(sv.altMiniFt) + ' ft' : '—'}</b> (${sv.motif === 'obstacle' ? `${isFr ? 'obstacle' : 'obstacle'} ${_fmt(sv.obstacleMax.topFt)} ft + 1 000` : `${_fmt(sv.hauteurM)} m sol`}) · ${isFr ? 'prévue' : 'planned'} ${Number.isFinite(leg.altFt) ? _fmt(leg.altFt) + ' ft' : '—'}</span>
             <span class="agglo-item-actions">
                 ${sv.conflit ? `<button type="button" class="agglo-btn agglo-btn-climb" data-climb="${leg.idx}:${sv.altMiniFt}">${isFr ? 'Monter' : 'Climb'}</button>` : ''}
                 <button type="button" class="agglo-btn" data-zoom="${leg.idx}:${sv.id}" title="${isFr ? 'Voir la ville sur la carte' : 'Show on the map'}">${isFr ? 'Voir' : 'Show'}</button>

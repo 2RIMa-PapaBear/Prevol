@@ -44,12 +44,13 @@ function _syncThemeButton(light) {
         if (lbl) {
             const fr = (document.documentElement.lang || 'fr') === 'fr';
             lbl.textContent = light
-                ? (fr ? 'Sombre' : 'Dark')
-                : (fr ? 'Clair' : 'Light');
+                ? (fr ? 'Thème sombre' : 'Dark theme')
+                : (fr ? 'Thème clair' : 'Light theme');
         }
+        const fr = (document.documentElement.lang || 'fr') === 'fr';
         btn.title = light
-            ? 'Passer en thème sombre'
-            : 'Passer en thème clair';
+            ? (fr ? 'Passer en thème sombre' : 'Switch to dark theme')
+            : (fr ? 'Passer en thème clair' : 'Switch to light theme');
     }
 }
 export function toggleTheme() {
@@ -66,4 +67,6 @@ export function initTheme() {
     document.documentElement.classList.toggle('theme-light', mode === 'light');
     _syncThemeButton(mode === 'light');
     try { localStorage.setItem(STORAGE_KEY, mode); } catch {  }
+    // Libellé du bouton dans la langue courante
+    window.addEventListener('lang-changed', () => _syncThemeButton(isLightTheme()));
 }

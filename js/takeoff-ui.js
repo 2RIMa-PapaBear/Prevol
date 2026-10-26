@@ -116,6 +116,13 @@ function _fillLanding(host, landing, icao, isFr, etape) {
     }
     if (window.lucide) window.lucide.createIcons({ root: host });
 }
+// Marge de sécurité de la fiche avion déduite de la longueur restante (50 ft majoré)
+function _margeTxt(v, isFr) {
+    if (v?.fiftyMargined == null || v?.fiftyFt == null) return '';
+    const m = ftToM(v.fiftyMargined) - ftToM(v.fiftyFt);
+    const pct = v.marginPct ?? 20;
+    return isFr ? `(marge ${pct} % déduite : ${m} m)` : `(${pct}% margin deducted: ${m} m)`;
+}
 function _ldgSectionHTML(landing, icao, isFr, activeRwyFallback, etape = false) {
     const hw = landing.headwindKt;
     const surfInfo = getActiveRunwaySurfaceInfo(icao);
@@ -137,11 +144,11 @@ function _ldgSectionHTML(landing, icao, isFr, activeRwyFallback, etape = false) 
                     : `${escapeHtml(icao)} has no METAR — weather from <b>${escapeHtml(landing.metarFrom)}</b> (${landing.metarDistNm} NM)`}
             </div>` : ''}
             <div class="to-metrics-grid">
-                <span title="${isFr ? 'Le premier chiffre (blanc) = performance calculée du jour, le second (ambre) = distance majorée de 20 % pour la comparaison à la LDA.' : 'First figure (white) = calculated performance, second (amber) = distance with 20% margin for LDA comparison.'}"><span class="lab">${isFr ? 'Franch. 50ft' : '50 ft obst.'} :</span> <span class="val">${ftToM(landing.fiftyFt)}m${landing.fiftyMargined ? ` <span style="color:#FBBF24;">→ ${ftToM(landing.fiftyMargined)}m ${isFr ? 'avec marge' : 'w/ margin'}</span>` : ''}</span></span>
+                <span title="${isFr ? 'Le premier chiffre (blanc) = performance calculée du jour, le second (ambre) = distance majorée de la marge de sécurité de l’avion (Flotte) pour la comparaison à la LDA.' : 'First figure (white) = calculated performance, second (amber) = distance with the aircraft safety margin (Fleet) for LDA comparison.'}"><span class="lab">${isFr ? 'Franch. 50ft' : '50 ft obst.'} :</span> <span class="val">${ftToM(landing.fiftyFt)}m${landing.fiftyMargined ? ` <span style="color:var(--fg-warn, var(--c-warn));">→ ${ftToM(landing.fiftyMargined)}m (+${landing.marginPct ?? 20} %)</span>` : ''}</span></span>
                 <span><span class="lab">${isFr ? 'Roulement' : 'Roll'} :</span> <span class="val">${ftToM(landing.rollFt)}m</span></span>
                 <span><span class="lab">${isFr ? 'Vent' : 'Wind'} :</span> <span class="val" title="${isFr ? 'F : vent de face · A : vent arrière · D/G : composante de travers droite/gauche' : 'H: headwind · T: tailwind · R/L: crosswind right/left'}">${hw == null ? '—' : `${Math.abs(hw)}kt ${hw >= 0 ? (isFr ? 'F' : 'H') : (isFr ? 'A' : 'T')}`}${landing.crosswindKt != null ? ` / ${landing.crosswindKt}kt ${landing.crosswindSide === 'D' ? (isFr ? 'D' : 'R') : (isFr ? 'G' : 'L')}` : ''}</span></span>
                 <span><span class="lab">${isFr ? 'Revêtement' : 'Surface'} :</span> <span class="val">${surfInfo ? escapeHtml(surfInfo.label) : '—'}${landing.surfaceFactor > 1
-                    ? ` <span style="color:#FBBF24;">+${Math.round((landing.surfaceFactor - 1) * 100)}%</span>` : ''}</span></span>
+                    ? ` <span style="color:var(--fg-warn, var(--c-warn));">+${Math.round((landing.surfaceFactor - 1) * 100)}%</span>` : ''}</span></span>
                 <span><span class="lab">${isFr ? 'Densité-alt.' : 'Density alt.'} :</span> <span class="val">${landing.da}ft</span></span>
             </div>
             <div class="to-landing-profile" style="margin-top:10px;"></div>
@@ -154,6 +161,7 @@ function _ldgSectionHTML(landing, icao, isFr, activeRwyFallback, etape = false) 
                 ${landing.margin != null ? `
                     <span style="margin-left:auto; color:var(--text-muted);">${isFr ? 'Restant' : 'Remaining'} :</span>
                     <span style="font-family:'DM Mono',monospace; font-weight:500; color:${_lvlColor(landing.level)};">${landing.margin >= 0 ? '+' : ''}${ftToM(landing.margin)} m</span>
+                    <span style="color:var(--text-muted); font-size:10.5px;">${_margeTxt(landing, isFr)}</span>
                 ` : ''}
             </div>
             <div style="font-size:10px; color:var(--text-muted); margin-top:6px; line-height:1.4;">
@@ -213,9 +221,9 @@ function render(container, r, icao) {
             <span><span class="lab">${lbl50ft} :</span> <span class="val">${ftToM(r.fiftyFt)}m</span></span>
             <span><span class="lab">${lblDa} :</span> <span class="val">${r.da}ft</span></span>
             <span><span class="lab">${isFr ? 'Revêtement' : 'Surface'} :</span> <span class="val">${surfInfo ? escapeHtml(surfInfo.label) : '—'}${r.surfaceFactor > 1
-                ? `${surfState ? ' · ' + surfState : ''} <span style="color:${surfSoft ? '#FBBF24' : '#38BDF8'};">+${Math.round((r.surfaceFactor - 1) * 100)}%</span>` : ''}</span></span>
+                ? `${surfState ? ' · ' + surfState : ''} <span style="color:${surfSoft ? 'var(--c-warn)' : 'var(--c-info)'};">+${Math.round((r.surfaceFactor - 1) * 100)}%</span>` : ''}</span></span>
             <span><span class="lab">${isFr ? 'Vent' : 'Wind'} :</span> <span class="val" title="${isFr ? 'F : vent de face · A : vent arrière' : 'H: headwind · T: tailwind'}">${r.headwindKt == null ? '—' : `${Math.abs(r.headwindKt)}kt ${r.headwindKt >= 0 ? (isFr ? 'F' : 'H') : (isFr ? 'A' : 'T')}`}${r.windFactor > 1
-                ? ` <span style="color:#FBBF24;">+${Math.round((r.windFactor - 1) * 100)}%</span>` : ''}</span></span>
+                ? ` <span style="color:var(--fg-warn, var(--c-warn));">+${Math.round((r.windFactor - 1) * 100)}%</span>` : ''}</span></span>
             <span><span class="lab">${lblAcRef} :</span> <span class="val">${ftToM(ref.groundRoll)}/${ftToM(ref.fiftyFt)}m</span></span>
         </div>
         <div class="to-profile" style="margin-top:10px;"></div>
@@ -228,6 +236,7 @@ function render(container, r, icao) {
             ${r.margin != null ? `
                 <span style="margin-left:auto; color:var(--text-muted);">${isFr ? 'Longueur restante' : 'Remaining length'} :</span>
                 <span style="font-family:'DM Mono',monospace; font-weight:500; color:${marginColor};">${r.margin >= 0 ? '+' : ''}${ftToM(r.margin)} m</span>
+                <span style="color:var(--text-muted); font-size:10.5px;">${_margeTxt(r, isFr)}</span>
             ` : ''}
         </div>
         <div style="font-size:10px; color:var(--text-muted); margin-top:8px; line-height:1.4;">
@@ -250,7 +259,7 @@ function render(container, r, icao) {
             </div>
         </div>` : (!isNav || hasNavDest ? `
         <div style="margin-top:10px; padding:10px 12px; background:rgba(245,158,11,0.10); border:1px solid rgba(245,158,11,0.30); border-radius:8px; font-size:11.5px; line-height:1.5; color:var(--text-color);">
-            <i data-lucide="plane-landing" style="width:13px;height:13px;vertical-align:-2px;color:#F59E0B;"></i>
+            <i data-lucide="plane-landing" style="width:13px;height:13px;vertical-align:-2px;color:var(--c-warn);"></i>
             ${isFr
                 ? ` Pour calculer l'atterrissage${isNav ? ` à ${escapeHtml(ldgTarget)}` : ''}, renseignez les distances du manuel de vol dans la flotte — champs <b>« Atterr. roulement (ft) »</b> et <b>« Atterr. 50ft (ft) »</b>.`
                 : ` To compute the landing${isNav ? ` at ${escapeHtml(ldgTarget)}` : ''}, enter the POH distances in the fleet — fields <b>"Landing roll (ft)"</b> and <b>"Landing 50ft (ft)"</b>.`}
@@ -258,10 +267,10 @@ function render(container, r, icao) {
         </div>` : '')}
     `;
     const profileHost = container.querySelector('.to-profile');
-    if (profileHost && r) mountTakeoffProfile(profileHost, r, isFr);
+    if (profileHost && r) mountTakeoffProfile(profileHost, { ...r, runwayName: r.runwayName || activeRwy }, isFr);
     if (ldgSync) {
         const ldgHost0 = container.querySelector('.to-ldg-body .to-landing-profile');
-        if (ldgHost0) mountLandingProfile(ldgHost0, ldgSync, isFr);
+        if (ldgHost0) mountLandingProfile(ldgHost0, { ...ldgSync, runwayName: ldgSync.runwayName || activeRwy }, isFr);
     }
     if (isNav && hasNavDest && hasLdgRefs) {
         const token = ++_ldgSeq;

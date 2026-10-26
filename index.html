@@ -81,41 +81,43 @@
     
     <div class="center-column">
     <header class="card">
-        <div class="header-row">
-            <div class="header-title-block">
-                <h1 id="ui-title">Prévol<span class="sr-only"> — briefing VFR complet : météo aéronautique, planification de vol, log de nav et suivi GPS en direct</span></h1>
-                <span class="header-subtitle" id="ui-subtitle">Briefing VFR complet<br><span class="sub-l2">de la météo au dossier de vol</span></span>
-            </div>
-            <div class="header-controls" style="display:flex; gap:10px; align-items:center;">
-                <div class="lang-switcher" role="group" aria-label="Paramètres">
+        <div class="header-util" role="toolbar" aria-label="Outils">
+            <button id="btn-cockpit-mode" class="util-btn btn-cockpit-mode" title="Briefing express (vue cockpit)" aria-label="Briefing express" aria-pressed="false">
+                <i data-lucide="zap" class="icon-sm"></i><span class="util-lbl" id="lbl-util-express">Briefing express</span>
+            </button>
+            <button id="btn-share" class="util-btn btn-share" title="Partager ce briefing" aria-label="Partager">
+                <i data-lucide="share-2" class="icon-sm"></i><span class="util-lbl" id="lbl-util-share">Partager</span>
+            </button>
+            <button id="btn-watchdog" class="util-btn btn-watchdog" title="Surveillance des favoris" aria-label="Surveillance favoris" aria-pressed="false">
+                <i data-lucide="bell" class="icon-sm"></i><span class="util-lbl" id="lbl-util-alerts">Alertes</span>
+            </button>
+            <button id="btn-theme" class="util-btn btn-theme" title="Passer en thème clair" aria-label="Basculer thème clair/sombre" aria-pressed="false">
+                <i data-lucide="sun" class="theme-ic-light icon-sm"></i>
+                <i data-lucide="moon" class="theme-ic-dark icon-sm"></i>
+                <span class="util-lbl theme-lbl">Clair</span>
+            </button>
+            <button id="btn-notice" class="util-btn btn-help" title="Ouvrir la notice complète">
+                <i data-lucide="book-open" class="icon-sm"></i><span class="util-lbl" id="lbl-notice">Notice</span>
+            </button>
+            <div class="lang-switcher" role="group" aria-label="Langue">
                 <button id="btn-lang-toggle" class="btn-lang-toggle" aria-label="Basculer entre français et anglais">
                     <div class="flag-fr" aria-hidden="true"></div>
                     <div class="flag-en" aria-hidden="true"></div>
                     <div class="flag-line" aria-hidden="true"></div>
                 </button>
-                </div>
+            </div>
+        </div>
+        <div class="header-row">
+            <div class="header-title-block">
+                <h1 id="ui-title">Prévol<span class="sr-only"> — briefing VFR complet : météo aéronautique, planification de vol, log de nav et suivi GPS en direct</span></h1>
+                <span class="header-subtitle" id="ui-subtitle">Briefing VFR complet<br><span class="sub-l2">de la météo au dossier de vol</span></span>
+            </div>
+            <div class="header-controls">
                 <div id="flight-mode-toggle" class="flight-mode-toggle" role="switch" aria-label="Mode de vol" aria-pressed="false" data-mode="local" title="Basculer entre vol local et navigation">
                     <span class="seg seg-local" id="seg-local">Local</span>
                     <span class="seg seg-nav" id="seg-nav">Navigation</span>
                     <span class="seg-slider"></span>
                 </div>
-                <button id="btn-cockpit-mode" class="btn-cockpit-mode" title="Briefing express (vue cockpit)" aria-label="Briefing express" aria-pressed="false">
-                    <i data-lucide="maximize-2" class="icon-sm"></i>
-                </button>
-                <button id="btn-share" class="btn-share" title="Partager ce briefing" aria-label="Partager">
-                    <i data-lucide="share-2" class="icon-sm"></i>
-                </button>
-                <button id="btn-watchdog" class="btn-watchdog" title="Surveillance des favoris" aria-label="Surveillance favoris" aria-pressed="false">
-                    <i data-lucide="bell" class="icon-sm"></i>
-                </button>
-                <button id="btn-theme" class="btn-theme" title="Passer en thème clair" aria-label="Basculer thème clair/sombre" aria-pressed="false">
-                    <i data-lucide="sun" class="theme-ic-light icon-sm"></i>
-                    <i data-lucide="moon" class="theme-ic-dark icon-sm" style="display:none;"></i>
-                    <span class="theme-lbl">Clair</span>
-                </button>
-                <button id="btn-notice" class="btn-help" title="Ouvrir la notice complète">
-					<i data-lucide="book-open" class="icon-sm"></i> <span id="lbl-notice">Notice</span>
-				</button>
             </div>
         </div>
 

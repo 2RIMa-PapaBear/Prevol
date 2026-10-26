@@ -7,13 +7,8 @@ const RWY_Y = 76;
 const FT50_Y = 26;
 const CLIMB_RISE = (RWY_Y - 3) - (FT50_Y + 7);
 
-const LEVEL_COLORS = { ok: '#10B981', caution: '#F59E0B', danger: '#EF4444', unknown: '#38BDF8' };
+const LEVEL_COLORS = { ok: 'var(--c-ok)', caution: 'var(--c-warn)', danger: 'var(--c-bad)', unknown: 'var(--c-info)' };
 const MONO = "'DM Mono',monospace";
-const PLANE_ICON_D = 'M6.36 17.4 4 17l-2-4 1.1-.55a2 2 0 0 1 1.8 0l.17.1a2 2 0 0 0 1.8 0L8 12 5 6l.9-.45a2 2 0 0 1 2.09.2l4.02 3a2 2 0 0 0 2.1.2l4.19-2.06a2.41 2.41 0 0 1 1.73-.17L21 7a1.4 1.4 0 0 1 .87 1.99l-.38.76c-.23.46-.6.84-1.07 1.08L7.58 17.2a2 2 0 0 1-1.22.18Z';
-const PLANE_TILT = 26.4;
-const PLANE_DROP = 2.7;
-const PLANE_TAIL = 3.55;
-const PLANE_LIFT = 4;
 export function takeoffProfileLayout(r, width = 340) {
     const W = Math.max(280, Math.round(width));
     const XR = W;
@@ -48,69 +43,6 @@ export function takeoffProfileLayout(r, width = 340) {
         col: LEVEL_COLORS[r.level] || LEVEL_COLORS.unknown,
     };
 }
-export function takeoffProfileSvg(r, isFr = true, width = 340) {
-    const L = takeoffProfileLayout(r, width);
-    const uid = 'tp' + (++_uidSeq);
-    const muted = 'var(--text-muted)';
-    const known = L.rwyEndX != null;
-    const p = [];
-
-    const aria = isFr
-        ? 'Profil de décollage : roulement, rotation puis montée au franchissement des 50 ft'
-        : 'Takeoff profile: ground roll, rotation then climb to 50 ft';
-    p.push(`<defs><pattern id="${uid}" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">`
-        + `<line x1="0" y1="0" x2="0" y2="6" stroke="#64748B" stroke-width="1.3" opacity="0.35"/></pattern></defs>`);
-    p.push(`<line data-rwy="1" x1="0" y1="${RWY_Y}" x2="${L.xR}" y2="${RWY_Y}" stroke="#64748B" stroke-width="2"${known ? '' : ' stroke-dasharray="5 4"'}/>`);
-    p.push(`<rect x="0" y="${RWY_Y + 3}" width="${L.xR}" height="7" fill="url(#${uid})"/>`);
-    p.push(`<line x1="1" y1="${RWY_Y - 5}" x2="1" y2="${RWY_Y + 2}" stroke="#64748B" stroke-width="1.5"/>`);
-    if (known) p.push(`<line x1="${L.xR - 1}" y1="${RWY_Y - 5}" x2="${L.xR - 1}" y2="${RWY_Y + 2}" stroke="#64748B" stroke-width="1.5"/>`);
-    p.push(`<line x1="2" y1="${RWY_Y - 2.5}" x2="${L.liftX}" y2="${RWY_Y - 2.5}" stroke="${L.col}" stroke-width="3" stroke-linecap="round"/>`);
-    const climbEndY = L.fiftyDrawX >= L.fiftyX - 0.5
-        ? FT50_Y + 7
-        : (RWY_Y - 3) - ((L.fiftyDrawX - L.liftX) / Math.max(1, L.fiftyX - L.liftX)) * CLIMB_RISE;
-    p.push(`<line x1="${L.liftX}" y1="${RWY_Y - 3}" x2="${L.fiftyDrawX}" y2="${climbEndY}" stroke="${L.col}" stroke-width="2.5" stroke-linecap="round"/>`);
-
-    const inFrame = L.fiftyX <= L.xR - 1;
-    if (inFrame) {
-        p.push(`<line x1="${L.fiftyX}" y1="${FT50_Y + 8}" x2="${L.fiftyX}" y2="${RWY_Y}" stroke="${muted}" stroke-width="1" stroke-dasharray="2 3" opacity="0.6"/>`);
-    }
-    const s = L.planeScale;
-    const groundedY = RWY_Y - 1 - (PLANE_DROP + PLANE_LIFT) * s;
-    let airX, airY;
-    if (inFrame) {
-        airX = L.fiftyX - 10.5 * s; airY = FT50_Y - 2.1 * s;
-    } else {
-        const th = L.climbAngle * Math.PI / 180;
-        airX = L.fiftyDrawX - 12 * s;
-        airY = climbEndY - ((PLANE_DROP + PLANE_TAIL + PLANE_LIFT) * s
-            + (airX - L.fiftyDrawX) * Math.sin(th)) / Math.cos(th);
-    }
-    if (known && r.margin != null) {
-        if (r.margin >= 0) {
-            const mw = L.rwyEndX - L.fiftyEffX - 6;
-            if (mw > 4) {
-                p.push(`<rect x="${L.fiftyEffX + 3}" y="${RWY_Y - 8}" width="${mw}" height="3.5" rx="1.5" fill="${L.col}" opacity="0.5"/>`);
-                if (mw >= 46) {
-                    p.push(`<text x="${(L.fiftyX + L.rwyEndX) / 2}" y="${RWY_Y - 12}" text-anchor="middle" font-family="${MONO}" font-size="10" fill="${L.col}">+${ftToM(r.margin)} m</text>`);
-                }
-            }
-        } else {
-            const manqueY = Math.max(11, airY - 12 * s);
-            p.push(`<text x="${L.fiftyDrawX + 2}" y="${manqueY}" text-anchor="end" font-family="${MONO}" font-size="10" fill="#EF4444">${isFr ? 'manque' : 'short'} ${ftToM(Math.abs(r.margin))} m</text>`);
-        }
-    }
-    p.push(planeGrounded(15 * s, groundedY, s));
-    p.push(planeAirborne(airX, airY, s, L.col, L.climbAngle));
-    p.push(`<text x="${L.labelLiftX}" y="${RWY_Y + 20}" text-anchor="middle" font-family="${MONO}" font-size="10" fill="${muted}">${ftToM(Math.min(r.groundRoll, r.fiftyFt))} m</text>`);
-    if (inFrame) {
-        p.push(`<text x="${L.fiftyLblX}" y="${L.fiftyLblY}" text-anchor="${L.fiftyLblAnchor}" font-family="${MONO}" font-size="10" fill="${L.col}">50 ft · ${ftToM(r.fiftyFt)} m</text>`);
-    }
-    if (!known) {
-        p.push(`<text x="${L.xR - 1}" y="${RWY_Y + 20}" text-anchor="end" font-family="'DM Sans',sans-serif" font-size="10" font-style="italic" fill="${muted}">${isFr ? 'longueur piste ?' : 'runway length ?'}</text>`);
-    }
-
-    return `<svg viewBox="0 0 ${L.W} ${H}" role="img" aria-label="${aria}" style="width:100%; height:auto; display:block;">${p.join('')}</svg>`;
-}
 export function mountTakeoffProfile(host, r, isFr = true) {
     if (host._tpRo) host._tpRo.disconnect();
 
@@ -127,17 +59,6 @@ export function mountTakeoffProfile(host, r, isFr = true) {
         host._tpRo = new ResizeObserver(fit);
         host._tpRo.observe(host);
     }
-}
-function planeGrounded(x, y, scale) {
-    return `<g transform="translate(${x} ${y}) rotate(${PLANE_TILT}) scale(${scale}) translate(-12 -12)"`
-        + ` fill="none" stroke="var(--text-color)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" opacity="0.9">`
-        + `<path d="${PLANE_ICON_D}"/></g>`;
-}
-function planeAirborne(x, y, scale, col, angle) {
-    const r = (PLANE_TILT - angle).toFixed(1);
-    return `<g transform="translate(${x} ${y}) rotate(${r}) scale(${scale}) translate(-12 -12)"`
-        + ` fill="none" stroke="${col}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">`
-        + `<path d="${PLANE_ICON_D}"/></g>`;
 }
 export function landingProfileLayout(r, width = 340) {
     const W = Math.max(280, Math.round(width));
@@ -168,56 +89,170 @@ export function landingProfileLayout(r, width = 340) {
         col: LEVEL_COLORS[r.level] || LEVEL_COLORS.unknown,
     };
 }
+// ---------- Plan de piste vu de dessus (style carte VAC) ----------
+const PH = 118;
+const PRY = 46;
+const ASPHALTE = '#2B3240';
+const MONTEE = 'var(--c-info)';
+
+// Numéro de la QFU opposée : 22 → 04, 09L → 27R
+export function qfuOpposee(nom) {
+    const m = String(nom || '').trim().match(/^(\d{1,2})([LRC]?)$/i);
+    if (!m) return null;
+    const n = ((+m[1] + 17) % 36) + 1;
+    const cote = { L: 'R', R: 'L', C: 'C' }[m[2].toUpperCase()] || '';
+    return String(n).padStart(2, '0') + cote;
+}
+function _qfu(nom) {
+    const s = String(nom || '').split('/')[0].trim().toUpperCase().replace(/^RWY\s*/, '');
+    return /^\d{1,2}[LRC]?$/.test(s) ? s.padStart(s.length === 1 ? 2 : s.length, '0') : null;
+}
+function _pasRegle(totalM, w) {
+    const maxLbl = Math.max(3, Math.floor(w / 62));
+    return [100, 200, 250, 500, 1000, 2000].find(p => totalM / p <= maxLbl) || 5000;
+}
+// Piste, seuils (piano), numéros, axe ; rwyH = hauteur ; endX null = fin de piste hors cadre
+function _piste(p, W, endX, qfu, rh, known) {
+    const x1 = endX ?? W;
+    p.push(`<rect data-rwy="1" x="0.5" y="${PRY}" width="${x1 - 1}" height="${rh}" rx="2" fill="${ASPHALTE}"/>`);
+    p.push(`<line x1="${x1 - 1}" y1="${PRY}" x2="1" y2="${PRY}" stroke="#E2E8F0" stroke-width="1.2"/>`
+        + `<line x1="1" y1="${PRY + rh}" x2="${x1 - 1}" y2="${PRY + rh}" stroke="#E2E8F0" stroke-width="1.2"/>`
+        + `<line x1="1" y1="${PRY}" x2="1" y2="${PRY + rh}" stroke="#E2E8F0" stroke-width="1.2"/>`);
+    if (endX != null) p.push(`<line x1="${endX - 1}" y1="${PRY}" x2="${endX - 1}" y2="${PRY + rh}" stroke="#E2E8F0" stroke-width="1.2"${known ? '' : ' stroke-dasharray="3 3"'}/>`);
+    p.push(`<line x1="${qfu ? 44 : 24}" y1="${PRY + rh / 2}" x2="${x1 - (endX != null && qfu ? 44 : 10)}" y2="${PRY + rh / 2}" stroke="#F8FAFC" stroke-width="1.3" stroke-dasharray="10 8" opacity="0.7"/>`);
+}
+function _seuils(p, endX, qfu, rh) {
+    const bars = 6, bh = (rh - 6) / bars;
+    const piano = (x) => { for (let i = 0; i < bars; i++) p.push(`<rect x="${x}" y="${(PRY + 3 + i * bh).toFixed(1)}" width="13" height="${(bh - 1.6).toFixed(1)}" fill="#F8FAFC"/>`); };
+    piano(4);
+    if (endX != null) piano(endX - 17);
+    if (!qfu) return;
+    const cy = PRY + rh / 2;
+    p.push(`<text x="29" y="${cy + 4.5}" transform="rotate(90 29 ${cy})" text-anchor="middle" font-family="${MONO}" font-weight="700" font-size="12.5" fill="#F8FAFC">${qfu}</text>`);
+    const opp = qfuOpposee(qfu);
+    if (endX != null && opp) p.push(`<text x="${endX - 29}" y="${cy + 4.5}" transform="rotate(-90 ${endX - 29} ${cy})" text-anchor="middle" font-family="${MONO}" font-weight="700" font-size="12.5" fill="#F8FAFC">${opp}</text>`);
+}
+// Repère au-dessus de la piste : trait vertical, triangle, libellé (row 0 = haut, 1 = bas)
+function _repere(p, x, W, txt, col, row) {
+    const y = row ? 30 : 15;
+    p.push(`<line x1="${x}" y1="${y + 5}" x2="${x}" y2="${PRY + 2}" stroke="${col}" stroke-width="1.3" opacity="0.9"/>`);
+    p.push(`<path d="M${x - 5} ${PRY - 9} h10 l-5 7z" fill="${col}"/>`);
+    const est = txt.length * 6.3;
+    const anchor = x - est / 2 < 2 ? 'start' : (x + est / 2 > W - 2 ? 'end' : 'middle');
+    const tx = anchor === 'start' ? Math.max(2, x - 4) : anchor === 'end' ? Math.min(W - 2, x + 4) : x;
+    p.push(`<text x="${tx}" y="${y}" text-anchor="${anchor}" font-family="${MONO}" font-size="10" font-weight="700" fill="${col}">${txt}</text>`);
+}
+function _regle(p, W, pxPerFt, totalFt, endLbl, inconnu, isFr, muted) {
+    const ty = PRY + 46;
+    const totalM = ftToM(totalFt);
+    const pxPerM = pxPerFt / FT_TO_M;
+    p.push(`<line x1="0" y1="${ty}" x2="${W}" y2="${ty}" stroke="#475569" stroke-width="1"/>`);
+    const pas = _pasRegle(totalM, W);
+    const endW = endLbl ? endLbl.length * 6 : (inconnu ? 90 : 0);
+    for (let m = 0; m * pxPerM <= W + 0.5; m += pas) {
+        const x = Math.min(W - 0.5, Math.max(0.5, m * pxPerM));
+        p.push(`<line x1="${x}" y1="${ty}" x2="${x}" y2="${ty + 4}" stroke="#64748B" stroke-width="1"/>`);
+        if (endW && x > W - endW - 22) continue;
+        p.push(`<text x="${Math.max(2, Math.min(W - 14, x))}" y="${ty + 15}" text-anchor="${m === 0 ? 'start' : 'middle'}" font-family="${MONO}" font-size="9" fill="${muted}">${m}</text>`);
+    }
+    if (endLbl) p.push(`<text x="${W - 1}" y="${ty + 15}" text-anchor="end" font-family="${MONO}" font-size="9" fill="${muted}">${endLbl}</text>`);
+    else if (inconnu) p.push(`<text x="${W - 1}" y="${ty + 15}" text-anchor="end" font-family="'DM Sans',sans-serif" font-size="10" font-style="italic" fill="${muted}">${isFr ? 'longueur piste ?' : 'runway length ?'}</text>`);
+}
+// Marge de sécurité de la fiche avion : bande ambre entre le 50 ft brut et le 50 ft majoré
+const MARGE_COL = 'var(--c-warn)';
+function _margeSecurite(p, x0, x1, xMax, rh, pct = 20) {
+    const xa = Math.min(x0, xMax), xb = Math.min(x1, xMax);
+    if (xb - xa < 1) return;
+    p.push(`<rect data-marge20="1" x="${xa}" y="${PRY + 4}" width="${xb - xa}" height="${rh - 8}" fill="${MARGE_COL}" opacity="0.4"/>`);
+    p.push(`<line x1="${xb}" y1="${PRY + 2}" x2="${xb}" y2="${PRY + rh - 2}" stroke="${MARGE_COL}" stroke-width="1.5"/>`);
+    if (xb - xa >= 30) p.push(`<rect x="${(xa + xb) / 2 - 14}" y="${PRY + rh / 2 - 7}" width="28" height="14" rx="7" fill="#2B3240"/>`);
+    if (xb - xa >= 30) p.push(`<text x="${(xa + xb) / 2}" y="${PRY + rh / 2 + 3.5}" text-anchor="middle" font-family="${MONO}" font-size="9" font-weight="700" fill="#F8FAFC">${pct} %</text>`);
+}
+function _hachures(uid, col) {
+    return `<defs><pattern id="${uid}" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">`
+        + `<line x1="0" y1="0" x2="0" y2="7" stroke="${col}" stroke-width="2" opacity="0.55"/></pattern></defs>`;
+}
+function _marge(p, uid, x0, x1, rh, col, txt) {
+    const w = x1 - x0;
+    if (w <= 4) return;
+    p.push(`<rect x="${x0}" y="${PRY + 4}" width="${w}" height="${rh - 8}" fill="url(#${uid})"/>`);
+    // Libellé centré sur la zone libre, hors du piano du seuil opposé
+    if (w >= 70) {
+        const cx = (x0 + x1 - 18) / 2;
+        p.push(`<rect x="${cx - 27}" y="${PRY + rh / 2 - 8}" width="54" height="16" rx="8" fill="${ASPHALTE}"/>`);
+        p.push(`<text x="${cx}" y="${PRY + rh / 2 + 3.5}" text-anchor="middle" font-family="${MONO}" font-size="10.5" font-weight="700" fill="${col}">${txt}</text>`);
+    }
+}
+
+export function takeoffProfileSvg(r, isFr = true, width = 340) {
+    const L = takeoffProfileLayout(r, width);
+    const uid = 'tp' + (++_uidSeq);
+    const muted = 'var(--text-muted)';
+    const known = L.rwyEndX != null;
+    const rh = L.W < 420 ? 30 : 34;
+    const qfu = _qfu(r.runwayName);
+    const p = [];
+    const aria = isFr
+        ? 'Plan de piste au décollage : roulement jusqu’à la rotation, montée jusqu’au passage des 50 ft, piste restante'
+        : 'Takeoff runway plan: ground roll to rotation, climb to 50 ft, remaining runway';
+    p.push(_hachures(uid, L.col));
+    _piste(p, L.W, known ? L.rwyEndX : L.W, qfu, rh, known);
+    // Roulement (couleur du verdict), montée jusqu'au 50 ft (bleu), piste restante hachurée
+    p.push(`<rect x="1" y="${PRY + 4}" width="${Math.max(0, L.liftX - 1)}" height="${rh - 8}" fill="${L.col}" opacity="0.55"/>`);
+    p.push(`<rect x="${L.liftX}" y="${PRY + rh / 2 - 3}" width="${Math.max(0, L.fiftyDrawX - L.liftX)}" height="6" rx="1.5" fill="${MONTEE}"/>`);
+    const majoreFt = r.fiftyMargined ?? r.fiftyFt * (1 + (r.marginPct ?? 20) / 100);
+    if (L.fiftyX < L.xR) _margeSecurite(p, L.fiftyX, majoreFt * L.pxPerFt, L.xR - 1, rh, r.marginPct ?? 20);
+    if (known && r.margin != null && r.margin >= 0) _marge(p, uid, L.fiftyEffX, L.rwyEndX - 1, rh, L.col, `+${ftToM(r.margin)} m`);
+    _seuils(p, known ? L.rwyEndX : null, qfu, rh);
+    const rotTxt = `${isFr ? 'VR' : 'VR'} · ${ftToM(Math.min(r.groundRoll, r.fiftyFt))} m`;
+    const inFrame = L.fiftyX <= L.xR - 1;
+    const fiftyTxt = `50 ft · ${ftToM(r.fiftyFt)} m`;
+    const serre = inFrame && (L.fiftyX - L.liftX) < (rotTxt.length + fiftyTxt.length) * 3.2 + 10;
+    _repere(p, L.liftX, L.W, rotTxt, L.col, serre ? 1 : 0);
+    if (inFrame) _repere(p, L.fiftyX, L.W, fiftyTxt, MONTEE, 0);
+    if (known && r.margin != null && r.margin < 0) {
+        p.push(`<text x="${L.W - 2}" y="15" text-anchor="end" font-family="${MONO}" font-size="10.5" font-weight="700" fill="var(--c-bad)">${isFr ? 'manque' : 'short'} ${ftToM(Math.abs(r.margin))} m</text>`);
+    }
+    _regle(p, L.W, L.pxPerFt, known ? r.runwayLength : r.fiftyFt * 1.15, known ? `${ftToM(r.runwayLength)} m` : '', !known, isFr, muted);
+    return `<svg viewBox="0 0 ${L.W} ${PH}" role="img" aria-label="${aria}" style="width:100%; height:auto; display:block;">${p.join('')}</svg>`;
+}
+
 export function landingProfileSvg(r, isFr = true, width = 340) {
     const L = landingProfileLayout(r, width);
     const uid = 'lp' + (++_uidSeq);
     const muted = 'var(--text-muted)';
+    const rh = L.W < 420 ? 30 : 34;
+    const qfu = _qfu(r.runwayName);
+    const endX = L.rwyEndInFrame ? L.rwyEndX : null;
     const p = [];
-
     const aria = isFr
-        ? 'Profil d\u2019atterrissage : franchissement des 50 ft au seuil, toucher, roulement jusqu\u2019à l\u2019arrêt complet'
-        : 'Landing profile: 50 ft at the threshold, touchdown, roll to a full stop';
-    p.push(`<defs><pattern id="${uid}" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">`
-        + `<line x1="0" y1="0" x2="0" y2="6" stroke="#64748B" stroke-width="1.3" opacity="0.35"/></pattern></defs>`);
-    p.push(`<line data-rwy="1" x1="0" y1="${RWY_Y}" x2="${L.XR}" y2="${RWY_Y}" stroke="#64748B" stroke-width="2"${L.known ? '' : ' stroke-dasharray="5 4"'}/>`);
-    p.push(`<rect x="0" y="${RWY_Y + 3}" width="${L.XR}" height="7" fill="url(#${uid})"/>`);
-    p.push(`<line x1="1" y1="${RWY_Y - 5}" x2="1" y2="${RWY_Y + 2}" stroke="#64748B" stroke-width="1.5"/>`);
-    if (L.rwyEndInFrame) p.push(`<line x1="${L.rwyEndX - 1}" y1="${RWY_Y - 5}" x2="${L.rwyEndX - 1}" y2="${RWY_Y + 2}" stroke="#64748B" stroke-width="1.5"/>`);
-    p.push(`<line x1="${L.fiftyX}" y1="${FT50_Y + 8}" x2="${L.fiftyX}" y2="${RWY_Y}" stroke="${muted}" stroke-width="1" stroke-dasharray="2 3" opacity="0.6"/>`);
-    p.push(`<line x1="${L.fiftyX}" y1="${FT50_Y + 7}" x2="${L.touchX}" y2="${RWY_Y - 3}" stroke="${L.col}" stroke-width="2.5" stroke-linecap="round"/>`);
-    p.push(`<line x1="${L.touchX}" y1="${RWY_Y - 2.5}" x2="${L.stopX}" y2="${RWY_Y - 2.5}" stroke="${L.col}" stroke-width="3" stroke-linecap="round"/>`);
-    if (L.known && r.margin != null) {
-        if (r.margin >= 0) {
-            const endX = L.rwyEndInFrame ? L.rwyEndX : L.XR;
-            const mw = endX - L.stopX - 6;
-            if (mw > 4) {
-                p.push(`<rect x="${L.stopX + 3}" y="${RWY_Y - 8}" width="${mw}" height="3.5" rx="1.5" fill="${L.col}" opacity="0.5"/>`);
-                if (mw >= 46) {
-                    p.push(`<text x="${(L.stopX + endX) / 2}" y="${RWY_Y - 12}" text-anchor="middle" font-family="${MONO}" font-size="10" fill="${L.col}">+${ftToM(r.margin)} m</text>`);
-                }
-            }
-        } else {
-            p.push(`<text x="${L.stopX + 2}" y="${FT50_Y + 4}" text-anchor="end" font-family="${MONO}" font-size="10" fill="#EF4444">${isFr ? 'manque' : 'short'} ${ftToM(Math.abs(r.margin))} m</text>`);
-        }
+        ? 'Plan de piste à l’atterrissage : passage des 50 ft au seuil, toucher, roulement jusqu’à l’arrêt complet, piste restante'
+        : 'Landing runway plan: 50 ft at the threshold, touchdown, roll to a full stop, remaining runway';
+    p.push(_hachures(uid, L.col));
+    _piste(p, L.XR, endX, qfu, rh, L.known);
+    // Le seuil est au bord gauche (passage des 50 ft) : approche en bleu jusqu'au toucher, puis roulement
+    const touchX = Math.max(30, Math.min((r.fiftyFt - Math.min(r.rollFt, r.fiftyFt)) * L.pxPerFt, L.stopX - 8));
+    p.push(`<rect x="1" y="${PRY + rh / 2 - 3}" width="${touchX - 1}" height="6" rx="1.5" fill="${MONTEE}"/>`);
+    p.push(`<rect x="${touchX}" y="${PRY + 4}" width="${Math.max(0, L.stopX - touchX)}" height="${rh - 8}" fill="${L.col}" opacity="0.55"/>`);
+    const majoreX = (r.fiftyMargined ?? r.fiftyFt * (1 + (r.marginPct ?? 20) / 100)) * L.pxPerFt;
+    if (L.stopInFrame) _margeSecurite(p, L.stopX, majoreX, (endX ?? L.XR) - 1, rh, r.marginPct ?? 20);
+    if (L.known && r.margin != null && r.margin >= 0) _marge(p, uid, Math.min(majoreX, (endX ?? L.XR) - 1), (endX ?? L.XR) - 1, rh, L.col, `+${ftToM(r.margin)} m`);
+    _seuils(p, endX, qfu, rh);
+    p.push(`<text x="2" y="15" font-family="${MONO}" font-size="10" font-weight="700" fill="${MONTEE}">50 ft</text>`);
+    p.push(`<path d="M3 ${PRY - 9} h10 l-5 7z" fill="${MONTEE}"/>`);
+    if (L.stopInFrame) _repere(p, L.stopX, L.XR, `${isFr ? 'arrêt' : 'stop'} · ${ftToM(r.fiftyFt)} m`, L.col, 0);
+    if (L.stopX - touchX > 44) {
+        const cx = (touchX + L.stopX) / 2;
+        p.push(`<rect x="${cx - 23}" y="${PRY + rh / 2 - 8}" width="46" height="16" rx="8" fill="${ASPHALTE}"/>`);
+        p.push(`<text x="${cx}" y="${PRY + rh / 2 + 3.5}" text-anchor="middle" font-family="${MONO}" font-size="10" font-weight="700" fill="#F8FAFC">${ftToM(Math.min(r.rollFt, r.fiftyFt))} m</text>`);
     }
-    const s = L.planeScale;
-    const groundedY = RWY_Y - 1 - (PLANE_DROP + PLANE_LIFT) * s;
-    p.push(planeGrounded(Math.max(L.stopX - 15 * s, L.touchX + 2), groundedY, s));
-    p.push(planeAirborne(L.fiftyX + 10.5 * s, FT50_Y - 2.1 * s, s, L.col, -L.descentAngle));
-    p.push(`<text x="${L.fiftyLblX}" y="${L.fiftyLblY}" text-anchor="${L.fiftyLblAnchor}" font-family="${MONO}" font-size="10" fill="${muted}">50 ft</text>`);
-    const rollMid = (L.touchX + L.stopX) / 2;
-    if (L.stopX - L.touchX > 44) {
-        p.push(`<text x="${rollMid}" y="${RWY_Y + 20}" text-anchor="middle" font-family="${MONO}" font-size="10" fill="${muted}">${ftToM(Math.min(r.rollFt, r.fiftyFt))} m</text>`);
+    if (L.known && r.margin != null && r.margin < 0) {
+        p.push(`<text x="${L.XR - 2}" y="30" text-anchor="end" font-family="${MONO}" font-size="10.5" font-weight="700" fill="var(--c-bad)">${isFr ? 'manque' : 'short'} ${ftToM(Math.abs(r.margin))} m</text>`);
     }
-    if (L.stopInFrame) {
-        p.push(`<text x="${Math.min(L.stopX, L.XR - 4)}" y="${L.stopLblY}" text-anchor="end" font-family="${MONO}" font-size="10" fill="${L.col}">${isFr ? 'arrêt' : 'stop'} · ${ftToM(r.fiftyFt)} m</text>`);
-    }
-    if (!L.known) {
-        p.push(`<text x="${L.XR - 1}" y="${RWY_Y + 20}" text-anchor="end" font-family="'DM Sans',sans-serif" font-size="10" font-style="italic" fill="${muted}">${isFr ? 'longueur piste ?' : 'runway length ?'}</text>`);
-    }
-
-    return `<svg viewBox="0 0 ${L.W} ${H}" role="img" aria-label="${aria}" style="width:100%; height:auto; display:block;">${p.join('')}</svg>`;
+    _regle(p, L.XR, L.pxPerFt, L.XR / L.pxPerFt, L.rwyEndInFrame ? `${ftToM(r.runwayLength)} m` : '', !L.known, isFr, muted);
+    return `<svg viewBox="0 0 ${L.XR} ${PH}" role="img" aria-label="${aria}" style="width:100%; height:auto; display:block;">${p.join('')}</svg>`;
 }
+
 export function mountLandingProfile(host, r, isFr = true) {
     if (host._tpRo) host._tpRo.disconnect();
 

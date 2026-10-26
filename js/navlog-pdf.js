@@ -647,7 +647,7 @@ function _drawLandingSection(doc, ldg, fromIcao, L, R, y, fr, etape = false) {
     y = section(fr ? `Atterrissage${etape ? ' étape' : ''} — ${icaoL}${rwyTxtL}${metaL}` : `Landing${etape ? ' stopover' : ''} — ${icaoL}${rwyTxtL}${metaL}`, y);
 
     const cw4l = (W - 3 * 7) / 4;
-    cell(L, y, cw4l, 29, fr ? 'Franch. 50 ft (+20 %)' : '50 ft (+20%)', `${ldg.fiftyM} m`);
+    cell(L, y, cw4l, 29, fr ? `Franch. 50 ft (+${ldg.marginPct ?? 20} %)` : `50 ft (+${ldg.marginPct ?? 20}%)`, `${ldg.fiftyM} m`);
     cell(L + cw4l + 7, y, cw4l, 29, fr ? 'Roulement' : 'Ground roll', `${ldg.rollM} m`);
     cell(L + 2 * (cw4l + 7), y, cw4l, 29, fr ? 'Densité-alt.' : 'Density alt.', `${ldg.da} ft`);
     cell(L + 3 * (cw4l + 7), y, cw4l, 29, fr ? 'Réf. avion (m)' : 'A/C ref (m)', ldg.refLabel, { size: 9.5 });
