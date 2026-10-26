@@ -326,3 +326,13 @@ describe('fetchCloudSection — requête/décodage AROME', () => {
         }
     });
 });
+
+import { couvertureColonne } from '../js/elevation-chart.js';
+import { test as t2 } from 'node:test';
+import assertB from 'node:assert/strict';
+t2('pastille du profil : base (≥ SCT) et couverture la plus forte jusqu’à cette base', () => {
+    const lv = [{ altFt: 500, cover: 20 }, { altFt: 2600, cover: 30 }, { altFt: 3400, cover: 90 }, { altFt: 6000, cover: 100 }];
+    assertB.deepEqual(couvertureColonne(lv), { base: 3400, cls: 'BKN' });
+    assertB.deepEqual(couvertureColonne([{ altFt: 500, cover: 20 }, { altFt: 2600, cover: 30 }]), { base: null, cls: 'FEW' });
+    assertB.deepEqual(couvertureColonne([]), { base: null, cls: null });
+});
