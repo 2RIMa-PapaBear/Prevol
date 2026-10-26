@@ -70,9 +70,9 @@ function deepEqualish(a, b, msg) {
 
 test('radionavFreqText : NDB kHz entiers, VOR/DME MHz sans unité (carte papier)', () => {
     equal(radionavFreqText(413, 'ndb'), '413');
-    equal(radionavFreqText(110.4, 'vor'), '110.4');
+    equal(radionavFreqText(110.4, 'vor'), '110.40');
     equal(radionavFreqText(114.85, 'dme'), '114.85');
-    equal(radionavFreqText(110.4, 'vor-dme'), '110.4');
+    equal(radionavFreqText(110.4, 'vor-dme'), '110.40');
     equal(radionavFreqText(null, 'vor'), '');
 });
 
