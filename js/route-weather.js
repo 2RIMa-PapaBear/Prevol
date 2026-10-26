@@ -6,6 +6,7 @@ import { greatCircleDistanceNm, trueCourseDeg } from './flight-planner.js';
 import { getDeclinationForIcao } from './magvar.js';
 import { _distToSegmentNm } from './alternates.js';
 import { legAltitudesFor, setLegAltitude } from './leg-altitudes.js';
+import { etiquetteHtml, boutonEtiquette, CLASSE_POPUP } from './etiquette.js';
 
 let _routeLayer = null;
 let _routeMarkers = [];
@@ -167,14 +168,11 @@ export async function showRouteWeather(map, fromIcao, toIcao, opts = {}) {
         const name = apt?.name && apt.name !== p[2] ? apt.name : null;
         const marker = L.circleMarker([p[0], p[1]], {
             radius: 5, color: '#FBBF24', weight: 2, fillColor: '#FBBF24', fillOpacity: 0.4,
-        }).addTo(map).bindPopup(`
-            <div class="mp-inner">
-                <div class="mp-title"><strong>${escapeHtml(name || p[2])}</strong>${name && name !== p[2] ? ` · <span style="font-family:'DM Mono',monospace;font-size:10px;color:var(--text-muted,#94A3B8);">${escapeHtml(p[2])}</span>` : ''}</div>
-                ${isFreeWp ? `<div class="mp-btns">
-                    <button class="mp-renamewp-btn" data-icao="${escapeHtml(p[2])}">${isFr ? 'Renommer' : 'Rename'}</button>
-                </div>` : ''}
-            </div>
-        `, { maxWidth: 250, keepInView: true });
+        }).addTo(map).bindPopup(etiquetteHtml({
+            couleur: '#FBBF24', type: isFr ? 'Point tournant' : 'Waypoint',
+            nom: escapeHtml(name || p[2]), sousNom: name && name !== p[2] ? escapeHtml(p[2]) : '',
+            boutons: [isFreeWp ? boutonEtiquette(isFr ? 'Renommer' : 'Rename', { classe: 'mp-renamewp-btn', principal: true, attrs: `data-icao="${escapeHtml(p[2])}"` }) : ''],
+        }), { maxWidth: 250, keepInView: true, className: CLASSE_POPUP });
         if (!isFreeWp) {
             marker.bindTooltip(
                 waypointLabelHtml(p[2], { 'data-icao': p[2] }, isFr ? 'Retirer du plan' : 'Remove from plan'),

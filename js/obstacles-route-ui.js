@@ -22,7 +22,7 @@ const _nom = (g, isFr) => (g.eolien
 const _hauteur = (g, isFr) => (g.hFt ? `${isFr ? 'hauteur' : 'height'} ${_fmt(g.hFt * 0.3048)} m · ` : '');
 
 export function etiquetteObstacleHtml(g, leg, isFr) {
-    return `<div class="agglo-pop${g.conflit ? ' conflit' : ''}">
+    return `<div class="agglo-pop zone-pop${g.conflit ? ' conflit' : ''}" style="--zone-c:${g.conflit ? '#DC2626' : '#1E3A8A'};">
         <div class="agglo-pop-head"><span class="agglo-pop-ico">${_ico(g)}</span>${isFr ? 'Obstacle sous la route' : 'Obstacle under the route'}</div>
         <div class="agglo-pop-name">${escapeHtml(_nom(g, isFr))}</div>
         <div class="agglo-pop-row">${_hauteur(g, isFr)}${isFr ? 'sommet' : 'top'} ${_fmt(g.topFt)} ft${g.balise ? (isFr ? ' · balisé' : ' · lit') : ''} · ${isFr ? 'à' : ''} ${_fmt(g.distM)} m ${isFr ? 'de la trace' : 'from track'}</div>

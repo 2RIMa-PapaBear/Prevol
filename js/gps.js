@@ -1,4 +1,5 @@
 import { state } from './core.js';
+import { etiquetteHtml, CLASSE_POPUP } from './etiquette.js';
 import { vrForType, chronoThresholdKt } from './aircraft-database.js';
 import { getActiveAircraft } from './aircraft-fleet.js';
 import { volSave, volAll, volDel, volDurMs, volName, toGpx, toKml, toG1000Csv, download, deriveKinematics, flightVectorGeom, DERIVE_MAX_MS } from './gps-vols.js';
@@ -198,7 +199,7 @@ function drawPlane(ll, hdg, accM) {
     const icon = L.divIcon({ html: planeSvg(rel), className: '', iconSize: [30, 30], iconAnchor: [15, 15] });
     if (!marker) {
         marker = L.marker(ll, { icon, zIndexOffset: 1000, interactive: true }).addTo(activeMap);
-        marker.bindPopup(() => _volInfoHtml(), { closeButton: true, autoPan: false });
+        marker.bindPopup(() => _volInfoHtml(), { closeButton: true, autoPan: false, className: CLASSE_POPUP });
         circle = L.circle(ll, {
             radius: accM, color: '#FFFFFF', weight: 1, opacity: .9,
             fillColor: '#FFFFFF', fillOpacity: .15, interactive: false,
@@ -337,16 +338,17 @@ function _volInfoHtml() {
     const altFt = Number.isFinite(lastAltM) ? Math.round(lastAltM * FT) : null;
     const vol = curVol?.flightStartT ? _fmtDur(now - curVol.flightStartT) : null;
     const suivi = curVol ? _fmtDur(now - curVol.id) : null;
-    const row = (l, v) => `<div style="display:flex;justify-content:space-between;gap:12px;">
-        <span style="color:#94A3B8;">${l}</span><b style="font-family:'DM Mono',monospace;">${v}</b></div>`;
-    return `<div style="min-width:170px;">
-        ${row(t.infoSpd, spdKt != null ? spdKt + ' kt' : '—')}
-        ${row(t.infoAlt, altFt != null ? altFt.toLocaleString('fr-FR') + ' ft' : '—')}
-        ${row(t.infoHdg, haveHdg ? Math.round(((lastHdg % 360) + 360) % 360) + '°' : '—')}
-        ${row(t.infoVol, vol ?? '—')}
-        ${row(t.infoSuivi, suivi ?? '—')}
-        <div style="color:#64748B;font-size:10px;margin-top:4px;">${t.infoAltNote}</div>
-    </div>`;
+    return etiquetteHtml({
+        couleur: '#2563EB', type: 'GPS', nom: state.lang === 'fr' ? 'Position actuelle' : 'Current position',
+        lignes: [
+            [t.infoSpd, spdKt != null ? spdKt + ' kt' : '—'],
+            [t.infoAlt, altFt != null ? altFt.toLocaleString('fr-FR') + ' ft' : '—'],
+            [t.infoHdg, haveHdg ? Math.round(((lastHdg % 360) + 360) % 360) + '°' : '—'],
+            [t.infoVol, vol ?? '—'],
+            [t.infoSuivi, suivi ?? '—'],
+        ],
+        note: t.infoAltNote,
+    });
 }
 async function requestWakeLock() {
     try {

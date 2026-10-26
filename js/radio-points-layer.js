@@ -1,4 +1,5 @@
 import { state, escapeHtml } from './core.js';
+import { etiquetteHtml, boutonEtiquette, CLASSE_POPUP } from './etiquette.js';
 import { AIRSPACE_GROUPS } from './airspaces.js';
 import {
     loadRadioPoints, loadObstacles, filterBbox, visibleKinds,
@@ -91,45 +92,42 @@ export function createRadioPointsController(map, deps = {}) {
 
     function popupHtml(kind, it) {
         const fr = isFr();
-        const parts = [];
-        if (kind === 'vrp') {
-            parts.push(`<div class="fw-title"><strong>${_esc(it.name)}</strong></div>`);
-            if (it.desc) parts.push(`<div style="font-size:11px;margin-top:2px;">${_esc(it.desc)}</div>`);
-            parts.push(`<div style="font-size:11px;color:var(--text-muted,#94A3B8);">${fr ? 'Point de repère VFR' : 'VFR reporting point'}${it.cc ? ' · ' + _esc(it.cc) : ''}${it.sia ? ' · SIA' : ''}</div>`);
-        } else {
-            parts.push(`<div class="fw-title"><strong style="color:${COLORS[kind]};">${_esc(it.ident)}</strong></div>`);
-            if (it.officialName) parts.push(`<div style="font-size:11px;color:var(--text-muted,#94A3B8);">${_esc(it.officialName)}</div>`);
-            else parts.push(`<div style="font-size:11px;color:var(--text-muted,#94A3B8);">${RADIONAV_KIND_LABEL[kind] || 'VOR'}</div>`);
-            if (it.freq != null) parts.push(`<div style="font-family:'DM Mono',monospace;font-size:12px;">${_esc(formatFreq(it.freq, kind === 'ndb' ? 1 : 2))}${it.rangeNm ? ` <span style="color:var(--text-muted,#94A3B8);font-size:10px;">· ${fr ? 'portée' : 'range'} ${it.rangeNm} NM</span>` : ''}</div>`);
-        }
         const wpName = kind === 'vrp' ? it.name : `${it.ident} (${RADIONAV_KIND_LABEL[kind]})`;
         const freqStr = it.freq != null ? formatFreq(it.freq, kind === 'ndb' ? 1 : 2) : '';
-        parts.push(`<div class="mp-btns"><button class="rp-wp-btn" data-lat="${it.lat}" data-lon="${it.lon}" data-name="${_esc(wpName)}" data-freq="${_esc(freqStr)}" data-kind="${kind === 'vrp' ? 'VRP' : RADIONAV_KIND_LABEL[kind]}" title="${fr ? 'Ajouter comme waypoint du plan de navigation' : 'Add as waypoint to the flight plan'}">+ Waypoint</button></div>`);
-        return `<div class="fw-inner">${parts.join('')}</div>`;
+        const bouton = boutonEtiquette('+ Waypoint', {
+            classe: 'rp-wp-btn', principal: true,
+            titre: fr ? 'Ajouter comme waypoint du plan de navigation' : 'Add as waypoint to the flight plan',
+            attrs: `data-lat="${it.lat}" data-lon="${it.lon}" data-name="${_esc(wpName)}" data-freq="${_esc(freqStr)}" data-kind="${kind === 'vrp' ? 'VRP' : RADIONAV_KIND_LABEL[kind]}"`,
+        });
+        if (kind === 'vrp') {
+            return etiquetteHtml({
+                couleur: COLORS.vrp, type: `${fr ? 'Point de repère VFR' : 'VFR reporting point'}${it.cc ? ' · ' + _esc(it.cc) : ''}${it.sia ? ' · SIA' : ''}`,
+                nom: _esc(it.name), lignes: [it.desc ? _esc(it.desc) : ''], boutons: [bouton],
+            });
+        }
+        return etiquetteHtml({
+            couleur: COLORS[kind], type: RADIONAV_KIND_LABEL[kind] || 'VOR',
+            nom: _esc(it.ident), lignes: [it.officialName ? _esc(it.officialName) : ''],
+            bloc: it.freq != null ? `${fr ? 'Fréquence' : 'Frequency'} <b>${_esc(freqStr)}</b>` : '',
+            blocNote: it.rangeNm ? `${fr ? 'Portée' : 'Range'} ${it.rangeNm} NM` : '',
+            boutons: [bouton],
+        });
     }
     function obstaclePopupHtml(it) {
         const fr = isFr();
         const FT_TO_M = 0.3048;
         const FAMILLES = ['Éolienne', 'Antenne / pylône', 'Cheminée', 'Château d\'eau / silo', 'Bâtiment / tour', 'Obstacle'];
-        const parts = [`<div class="fw-title"><strong style="color:${OBST_COLORS};">${_esc(it.name || it.type || 'Obstacle')}</strong></div>`];
-        parts.push(`<div style="font-size:11px;color:var(--text-muted,#94A3B8);">${_esc(it.type || FAMILLES[it.cat])}</div>`);
-        if (it.hFt != null) {
-            const m = Math.round(it.hFt * FT_TO_M);
-            parts.push(`<div style="font-size:11px;">${fr ? 'Hauteur' : 'Height'} : <b>${it.hFt} ft (${m} m)</b></div>`);
-        }
-        if (it.elevFt != null) {
-            const solFt = it.hFt != null ? it.elevFt - it.hFt : null;
-            const ligne = solFt != null
-                ? `${fr ? 'Sol' : 'Ground'} : ${solFt} ft · ${fr ? 'Sommet' : 'Top'} : <b>${it.elevFt} ft</b> AMSL`
-                : `${fr ? 'Sommet' : 'Top'} : <b>${it.elevFt} ft</b> AMSL`;
-            parts.push(`<div style="font-size:11px;color:var(--text-muted,#94A3B8);">${ligne}</div>`);
-        }
-        parts.push(`<div style="font-size:11px;">${fr ? 'Balisage lumineux' : 'Lighting'} : `
-            + (it.lgt
-                ? `<b style="color:${OBST_COLORS};">✶ ${fr ? 'oui' : 'yes'}</b>`
-                : (fr ? 'non' : 'no'))
-            + `</div>`);
-        return `<div class="fw-inner">${parts.join('')}</div>`;
+        const solFt = it.hFt != null && it.elevFt != null ? it.elevFt - it.hFt : null;
+        return etiquetteHtml({
+            couleur: OBST_COLORS, type: _esc(it.type || FAMILLES[it.cat] || 'Obstacle'),
+            nom: _esc(it.name || it.type || 'Obstacle'),
+            lignes: [
+                it.hFt != null ? [fr ? 'Hauteur' : 'Height', `${it.hFt} ft (${Math.round(it.hFt * FT_TO_M)} m)`] : '',
+                solFt != null ? [fr ? 'Sol' : 'Ground', `${solFt} ft`] : '',
+                [fr ? 'Balisage lumineux' : 'Lighting', it.lgt ? `✶ ${fr ? 'oui' : 'yes'}` : (fr ? 'non' : 'no')],
+            ],
+            bloc: it.elevFt != null ? `${fr ? 'Sommet' : 'Top'} <b>${it.elevFt} ft</b> AMSL` : '',
+        });
     }
 
     function refresh() {
@@ -152,16 +150,15 @@ export function createRadioPointsController(map, deps = {}) {
                     zIndexOffset: kind === 'vrp' ? -200 : 0,
                 });
                 if (!oaci && withLabels) {
-                    const l2 = isFr() ? 'point VFR' : 'VFR point';
-                    const nom = it.desc ? _esc(it.desc.replace(/^VRP-/i, '').slice(0, 24)) : '';
-                    const labelHtml = `<strong>${_esc(it.name)}</strong>`
-                        + (nom ? ' — ' + nom : '')
-                        + `<br><span style="color:${COLORS[kind]};font-weight:700;">${l2}</span>`;
+                    // Même rendu que les libellés OACI de la carte : texte détouré, sans cadre
+                    const nom = it.desc ? _esc(it.desc.replace(/^VRP-/i, '').slice(0, 28)) : '';
+                    const labelHtml = `<span class="rp-lab-code">${_esc(it.name)}</span>`
+                        + (nom ? `<span class="rp-lab-name">${nom}</span>` : '');
                     m.bindTooltip(labelHtml, { permanent: true, direction: 'right', className: 'rp-label rp-label-' + kind });
                 } else if (!withLabels) {
                     m.bindTooltip(_esc(kind === 'vrp' ? it.name : it.ident), { direction: 'top' });
                 }
-                m.bindPopup(() => popupHtml(kind, it), { maxWidth: 250 });
+                m.bindPopup(() => popupHtml(kind, it), { maxWidth: 260, className: CLASSE_POPUP });
                 m.on('contextmenu', (e) => {
                     L.DomEvent.stopPropagation(e);
                     map.closePopup();
@@ -185,7 +182,7 @@ export function createRadioPointsController(map, deps = {}) {
                 if (withLabels && it.hFt != null) {
                     m.bindTooltip(`${Math.round(it.hFt * 0.3048)} m`, { permanent: true, direction: 'right', className: 'rp-label rp-label-obstacle' });
                 }
-                m.bindPopup(() => obstaclePopupHtml(it), { maxWidth: 250 });
+                m.bindPopup(() => obstaclePopupHtml(it), { maxWidth: 260, className: CLASSE_POPUP });
                 m.addTo(layerGroup);
             }
         }
