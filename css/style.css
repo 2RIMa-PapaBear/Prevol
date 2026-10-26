@@ -3480,3 +3480,14 @@ body.panel-order-moving * {
     :root .header-controls > .lang-switcher { height: 36px; min-height: 36px; box-sizing: border-box; }
     :root .header-controls > button { min-width: 36px; justify-content: center; }
 }
+
+/* Profil d'élévation : rangée « Nuages » sous le graphique (option A) */
+.elev-cloud-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; margin-top: 4px; padding-left: 4px; }
+.elev-cloud-row[hidden] { display: none; }
+.elev-cloud-lbl { font: 8.5px 'DM Mono', monospace; color: var(--text-muted); margin-right: 2px; }
+.elev-cloud-chip { display: inline-flex; align-items: center; gap: 5px; font: 600 10.5px 'DM Mono', monospace; padding: 2px 8px 2px 3px; border-radius: 999px; border: 1px solid var(--border-color); background: var(--inner-bg); color: var(--text-color); cursor: pointer; white-space: nowrap; }
+.elev-cloud-chip:hover { border-color: var(--primary); }
+.elev-cloud-chip[aria-pressed="true"] { border-color: #2563EB; background: rgba(37, 99, 235, 0.14); }
+.elev-cloud-num { display: inline-grid; place-items: center; width: 15px; height: 15px; border-radius: 50%; background: #475569; color: #fff; font-size: 9px; font-weight: 700; }
+.elev-cloud-chip[aria-pressed="true"] .elev-cloud-num { background: #2563EB; }
+@media (pointer: coarse) { .elev-cloud-chip { min-height: 30px; } }

@@ -327,12 +327,15 @@ describe('fetchCloudSection — requête/décodage AROME', () => {
     });
 });
 
-import { couvertureColonne } from '../js/elevation-chart.js';
+import { couchesNuageuses } from '../js/elevation-chart.js';
 import { test as t2 } from 'node:test';
 import assertB from 'node:assert/strict';
-t2('pastille du profil : base (≥ SCT) et couverture la plus forte jusqu’à cette base', () => {
-    const lv = [{ altFt: 500, cover: 20 }, { altFt: 2600, cover: 30 }, { altFt: 3400, cover: 90 }, { altFt: 6000, cover: 100 }];
-    assertB.deepEqual(couvertureColonne(lv), { base: 3400, cls: 'BKN' });
-    assertB.deepEqual(couvertureColonne([{ altFt: 500, cover: 20 }, { altFt: 2600, cover: 30 }]), { base: null, cls: 'FEW' });
-    assertB.deepEqual(couvertureColonne([]), { base: null, cls: null });
+t2('couches nuageuses du profil : une par niveau, numérotées de bas en haut', () => {
+    const samples = [
+        { levels: [{ hPa: 850, altFt: 5000, cover: 90 }, { hPa: 925, altFt: 2500, cover: 20 }, { hPa: 700, altFt: 10000, cover: 5 }] },
+        { levels: [{ hPa: 925, altFt: 2700, cover: 30 }] },
+    ];
+    const c = couchesNuageuses(samples);
+    assertB.deepEqual(c.map(x => [x.n, x.hPa, x.altFt, x.cls]), [[1, 925, 2700, 'FEW'], [2, 850, 5000, 'BKN']]);
+    assertB.deepEqual(couchesNuageuses([]), []);
 });
