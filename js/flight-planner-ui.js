@@ -1138,7 +1138,7 @@ function _renderResult(container, plan, isFr, isNight, alt, tas, burn) {
                     </div>
                     <div class="fp-cell">
                         <div class="fp-label">${isFr ? 'Dérive' : 'Drift'}</div>
-                        <div class="fp-value" style="color:${Math.abs(wc.driftDeg) >= 10 ? '#F59E0B' : 'var(--text-color)'};">
+                        <div class="fp-value" style="color:${Math.abs(wc.driftDeg) >= 10 ? 'var(--c-warn)' : 'var(--text-color)'};">
                             ${wc.driftDeg > 0 ? '+' : ''}${wc.driftDeg}°
                         </div>
                     </div>
@@ -1214,7 +1214,7 @@ function _renderResult(container, plan, isFr, isNight, alt, tas, burn) {
                         const lib = top.type || top.name || (isFr ? 'obstacle' : 'obstacle');
                         return `<div class="fp-cell" title="${isFr ? 'Sommet d\u2019obstacle le plus élevé du couloir (± 0,5 NM, base SIA) — compris dans la marge mini et la Z sécu' : 'Highest obstacle top in the corridor (±0.5 NM, SIA) — included in min clearance and MSA'}">
                             <div class="fp-label">${isFr ? 'Obstacle max' : 'Max obstacle'}</div>
-                            <div class="fp-value" style="color:${top.topFt >= (plan.elevationProfile.maxFt ?? 0) ? '#F59E0B' : 'inherit'};">${top.topFt} ft · ${escapeHtml(lib)}</div>
+                            <div class="fp-value" style="color:${top.topFt >= (plan.elevationProfile.maxFt ?? 0) ? 'var(--c-warn)' : 'inherit'};">${top.topFt} ft · ${escapeHtml(lib)}</div>
                         </div>`;
                     })()}
                 </div>
@@ -1367,7 +1367,7 @@ function _confirmNavLogPdf(isFr, { file = false, local = false } = {}) {
             <div class="modal-content" style="max-width:540px;">
                 <div class="modal-header">
                     <h2 style="display:flex;align-items:center;gap:10px;">
-                        <i data-lucide="alert-triangle" style="width:20px;height:20px;color:#F59E0B;"></i>
+                        <i data-lucide="alert-triangle" style="width:20px;height:20px;color:var(--c-warn);"></i>
                         ${file
                             ? (local
                                 ? (isFr ? 'Dossier de vol local — à vérifier avant impression' : 'Local flight file — verify before printing')
@@ -1421,7 +1421,7 @@ function _confirmNavLogPdf(isFr, { file = false, local = false } = {}) {
                             ? 'Les champs laissés vides (pilote, c/sign, heures, horomètres, HEA/HRA, checks) sont à <b>compléter à la main</b>.'
                             : 'Empty fields (pilot, c/sign, times, hobbs, ETA/ATA, checks) must be <b>filled in by hand</b>.'}
                     </p>
-                    <div style="padding:9px 12px; background:rgba(245,158,11,0.12); border:1px solid rgba(245,158,11,0.35); border-radius:8px; color:#FBBF24; font-size:12px;">
+                    <div style="padding:9px 12px; background:rgba(245,158,11,0.12); border:1px solid rgba(245,158,11,0.35); border-radius:8px; color:var(--fg-warn, var(--c-warn)); font-size:12px;">
                         <i data-lucide="scale" style="width:13px;height:13px;vertical-align:middle;"></i>
                         ${isFr
                             ? ' Ce document ne remplace ni le POH de l\'avion, ni les cartes officielles, ni la préparation réglementaire du vol. <b>Le commandant de bord reste seul responsable</b> de la vérification des informations et de ses décisions.'

@@ -8,10 +8,10 @@ import { siaRunwayFor, siaSurfaceCode } from './sia-data.js';
 function getWindColorBySpeed(speed) {
     if (speed == null) return '#94A3B8';
     if (speed < 6)  return '#94A3B8';
-    if (speed < 12) return '#4ADE80';
-    if (speed < 20) return '#FBBF24';
-    if (speed < 28) return '#F97316';
-    return '#EF4444';
+    // Palette réduite (variables de thème) : la boussole est en SVG / HTML
+    if (speed < 12) return 'var(--c-ok)';
+    if (speed < 28) return 'var(--c-warn)';
+    return 'var(--c-bad)';
 }
 
 function getUniqueId(prefix = 'wind') { return `${prefix}-${Math.random().toString(36).substring(7)}`; }
@@ -783,7 +783,7 @@ export function renderWindCompass(containerId, windStr, runways = null, forcedId
     if (bestRwy && surfCode) {
         const surfText = surfaceLabel(surfCode, state.lang);
         const isSoft = SOFT_SURFACES.has(surfCode);
-        const surfColor = isSoft ? '#FBBF24' : '#94A3B8';
+        const surfColor = isSoft ? 'var(--c-warn)' : '#94A3B8';
         surfHtml = `<div style="font-size:10px; color:${surfColor}; margin-top:6px; display:flex; align-items:center; gap:4px; justify-content:center;">
             ${isSoft ? `<i data-lucide="alert-triangle" style="width:11px;height:11px;"></i>` : `<i data-lucide="layers" style="width:11px;height:11px;"></i>`}
             <span>${surfText}</span>
@@ -831,8 +831,8 @@ export function renderWindCompass(containerId, windStr, runways = null, forcedId
             <line x1="${CX}" y1="${CY - 50}" x2="${CX}" y2="${CY + 50}" stroke="#94A3B8" stroke-width="2" stroke-dasharray="10,8" opacity="0.6" />
             <line x1="${CX - 9}" y1="${CY - 78}" x2="${CX + 9}" y2="${CY - 78}" stroke="#94A3B8" stroke-width="2" opacity="0.7" />
             <text x="${CX}" y="${CY - 60}" text-anchor="middle" fill="#94A3B8" font-size="13" font-weight="800" font-family="system-ui" opacity="0.7" transform="rotate(180, ${CX}, ${CY - 64})">${bestRwy.oppositeName}</text>
-            <line x1="${CX - 9}" y1="${CY + 78}" x2="${CX + 9}" y2="${CY + 78}" stroke="#4ADE80" stroke-width="3" opacity="0.9" />
-            <text x="${CX}" y="${CY + 75}" text-anchor="middle" fill="#4ADE80" font-size="13" font-weight="900">${bestRwy.name}</text>
+            <line x1="${CX - 9}" y1="${CY + 78}" x2="${CX + 9}" y2="${CY + 78}" stroke="var(--c-ok)" stroke-width="3" opacity="0.9" />
+            <text x="${CX}" y="${CY + 75}" text-anchor="middle" fill="var(--c-ok)" font-size="13" font-weight="900">${bestRwy.name}</text>
             ${paint && paint.tdz ? runwayTdzMarksSvg(CX, CY, paint.tdz) : ''}
         </g>` : '';
 
@@ -923,8 +923,8 @@ export function renderWindCompass(containerId, windStr, runways = null, forcedId
         bubblesHtml = rwyList.map(rwy => {
             const isActive = bestRwy && bestRwy.id === rwy.id;
             const bg = isActive ? 'rgba(74, 222, 128, 0.15)' : 'rgba(30, 41, 59, 0.5)';
-            const col = isActive ? '#4ADE80' : '#94A3B8';
-            const border = isActive ? '#4ADE80' : T.grid;
+            const col = isActive ? 'var(--c-ok)' : '#94A3B8';
+            const border = isActive ? 'var(--c-ok)' : T.grid;
             return `<div class="rwy-bubble" data-rwy-id="${rwy.id}" style="cursor:pointer;background:${bg};color:${col};border:1px solid ${border};padding:4px 10px;border-radius:12px;font-size:11px;font-weight:700;font-family:system-ui;transition:all 0.2s;">${rwy.label}</div>`;
         }).join('');
     }

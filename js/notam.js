@@ -280,7 +280,7 @@ function _notamHtml(n) {
     const loc = n.itemA && n.itemA !== n.sectionCode ? `<span style="color:#7DD3FC;font-size:10px;">${escapeHtml(n.itemA)}</span>` : '';
     return `<li style="margin:0 0 10px 0;">
         <div style="display:flex;gap:8px;align-items:baseline;flex-wrap:wrap;">
-            <input type="checkbox" checked class="notam-ckb" data-nid="${escapeHtml(n.id)}" title="${isFr() ? 'Inclure dans le log de nav PDF' : 'Include in the nav log PDF'}" style="accent-color:#38BDF8;">
+            <input type="checkbox" checked class="notam-ckb" data-nid="${escapeHtml(n.id)}" title="${isFr() ? 'Inclure dans le log de nav PDF' : 'Include in the nav log PDF'}" style="accent-color:var(--c-info);">
             <b style="font-family:'DM Mono',monospace;font-size:12px;">${escapeHtml(notamTitle(n))}</b>${loc}
             <span style="color:#94A3B8;font-size:11px;">${escapeHtml(notamPeriod(n))}</span>
         </div>
@@ -325,7 +325,7 @@ export function _renderPib(pib, planRoute = [], opts = {}) {
             }
             wpHtml += `<details style="margin:2px 0;">
                 <summary style="cursor:pointer;font-size:11px;font-weight:600;color:var(--primary);display:flex;align-items:center;gap:6px;">
-                    <input type="checkbox" checked class="notam-cat-ckb" style="accent-color:#38BDF8;" ${tot2 ? '' : 'disabled'}>
+                    <input type="checkbox" checked class="notam-cat-ckb" style="accent-color:var(--c-info);" ${tot2 ? '' : 'disabled'}>
                     <span>${escapeHtml(icao)} — ${tot2 || aucun}</span>
                 </summary>
                 ${tot2 ? `<ul style="list-style:none;padding-left:2px;">${Object.values(vfr2).flat().map(_notamHtml).join('')}</ul>` : ''}
@@ -361,7 +361,7 @@ export function _renderPib(pib, planRoute = [], opts = {}) {
         for (const [cat, list] of Object.entries(vfr)) {
             html += `<details style="margin:2px 0;">
                 <summary style="cursor:pointer;font-size:11px;font-weight:600;color:var(--primary);display:flex;align-items:center;gap:6px;">
-                    <input type="checkbox" checked class="notam-cat-ckb" style="accent-color:#38BDF8;">
+                    <input type="checkbox" checked class="notam-cat-ckb" style="accent-color:var(--c-info);">
                     <span>${cats[cat] || cat} (${list.length})</span>
                 </summary>
                 <ul style="list-style:none;padding-left:2px;">${list.map(_notamHtml).join('')}</ul>
@@ -403,7 +403,7 @@ async function _search(body, planRoute) {
         pib = await fetchRoutePib(buildPibRequest(route, { flUpper: planFlUpper() }));
     }
     if (pib.error) {
-        body.innerHTML = `<p style="font-size:12px;color:#F87171;">${tr ? 'Erreur : ' : 'Error: '}${escapeHtml(pib.error)}</p>`;
+        body.innerHTML = `<p style="font-size:12px;color:var(--fg-bad, var(--c-bad));">${tr ? 'Erreur : ' : 'Error: '}${escapeHtml(pib.error)}</p>`;
         return;
     }
     _flat = local ? collectFlatLocal(pib, route) : collectFlat(pib, route);
@@ -559,7 +559,7 @@ function _staleDayBanner(el) {
     const d = new Date(_lastFetchTs);
     if (d.toDateString() === new Date().toDateString()) return;
     const fr = isFr();
-    el.innerHTML = `${escapeHtml(el.textContent)} <b style="color:#F87171;"> — ${fr ? `dossier du ${d.toLocaleDateString()} : actualisez !` : `briefing from ${d.toLocaleDateString()}: refresh!`}</b>`;
+    el.innerHTML = `${escapeHtml(el.textContent)} <b style="color:var(--fg-bad, var(--c-bad));"> — ${fr ? `dossier du ${d.toLocaleDateString()} : actualisez !` : `briefing from ${d.toLocaleDateString()}: refresh!`}</b>`;
 }
 if (typeof window === 'undefined') {
 } else {
