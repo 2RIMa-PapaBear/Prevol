@@ -33,6 +33,7 @@ import { renderElevationChart, clearElevationChart, setCloudSection } from './el
 import { fetchCloudSection } from './cloud-section.js';
 import { effectiveLegAltitudes } from './leg-altitudes.js';
 import { renderAgglomerationSection } from './agglomerations-ui.js';
+import { renderObstacleSection } from './obstacles-route-ui.js';
 import { fetchAirportByIcao } from './openaip.js';
 import { loadFreqSources, getAirportFreqs } from './freq-sia.js';
 import { getSiaAirfield } from './sia-data.js';
@@ -1198,8 +1199,8 @@ function _renderResult(container, plan, isFr, isNight, alt, tas, burn) {
                         <div class="fp-value">${plan.elevationProfile.maxFt} ft</div>
                     </div>
                     <div class="fp-cell" title="${isFr
-                        ? 'Marge la plus faible entre la croisière et le relief/obstacle dominant (± 0,5 NM). Minimum réglementaire : 1000 ft le jour (SERA.5005 f) 2)), 1500 ft la NUIT en France (FRA.5005 c) 5), hors itinéraire publié — 2000 ft en région montagneuse, non zonée ici)'
-                        : 'Thinnest margin between cruise and the dominant terrain/obstacle (±0.5 NM). Regulatory minimum: 1,000 ft by day (SERA.5005 f) 2)), 1,500 ft at NIGHT in France (FRA.5005 c) 5), off published routes — 2,000 ft over mountainous areas, not zoned here)'}">
+                        ? 'Marge la plus faible entre la croisière et le relief/obstacle dominant (± 0,5 NM). Marge retenue : 1000 ft le jour (prudence ; SERA.5005 f) impose 500 ft au-dessus du sol ou de l’obstacle le plus élevé, 1000 ft en agglomération), 1500 ft la NUIT en France (FRA.5005 c) 5), hors itinéraire publié — 2000 ft en région montagneuse, non zonée ici)'
+                        : 'Thinnest margin between cruise and the dominant terrain/obstacle (±0.5 NM). Margin used: 1,000 ft by day (prudent; SERA.5005 f) requires 500 ft above ground or the highest obstacle, 1,000 ft over congested areas), 1,500 ft at NIGHT in France (FRA.5005 c) 5), off published routes — 2,000 ft over mountainous areas, not zoned here)'}">
                         <div class="fp-label">${isFr ? 'Marge mini' : 'Min clearance'}</div>
                         <div class="fp-value" style="color:${clearColor};">
                             ${cl.minClearanceFt >= 0 ? '+' : ''}${cl.minClearanceFt} ft
@@ -1244,6 +1245,7 @@ function _renderResult(container, plan, isFr, isNight, alt, tas, burn) {
         ` : ''}
 
         <div id="fp-agglo-block"></div>
+        <div id="fp-obst-block"></div>
 
         ${plan.isMultiLeg && plan.legs?.length ? `
             <div class="fp-section" style="margin-top:10px; padding-top:10px; border-top:1px solid var(--border-color);">
@@ -1325,6 +1327,7 @@ function _renderResult(container, plan, isFr, isNight, alt, tas, burn) {
     _wireLeg2(container, { plan, isFr, isNight, tas, burn });
     _attachMinima(container, plan, isFr);
     renderAgglomerationSection(container.querySelector('#fp-agglo-block'), plan, isFr);
+    renderObstacleSection(container.querySelector('#fp-obst-block'), plan, isFr);
 }
 function _confirmNavLogPdf(isFr, { file = false, local = false } = {}) {
     return new Promise(resolve => {
