@@ -218,3 +218,15 @@ describe('stopoverIcaos — étapes posées pour le calcul d’atterrissage', ()
         assert.deepEqual(stopoverIcaos(null, ['LFRI']), []);
     });
 });
+
+import { safetyMarginPct } from '../js/takeoff-performance.js';
+import { test as tMarge } from 'node:test';
+import assertMarge from 'node:assert/strict';
+tMarge('marge de sécurité de la fiche avion : pourcentage appliqué, borné à 0–50, 20 % par défaut', () => {
+    assertMarge.equal(safetyMarginPct({ safetyMargin: 15 }), 15);
+    assertMarge.equal(safetyMarginPct({ safetyMargin: '25' }), 25);
+    assertMarge.equal(safetyMarginPct({ safetyMargin: 80 }), 50);
+    assertMarge.equal(safetyMarginPct({ safetyMargin: -5 }), 0);
+    assertMarge.equal(safetyMarginPct({}), 20);
+    assertMarge.equal(safetyMarginPct(null), 20);
+});
