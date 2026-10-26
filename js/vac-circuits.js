@@ -206,6 +206,20 @@ export function mountCircuitVacButton(row, ctx) {
     }
     const allSt = { layer: null, imgs: new Map(), pending: new Set(), cache: new Map() };
 
+    // Mode navigation : terrains de la route dont le tracé VAC s'ajoute à celui du départ
+    // (arrivée, étapes posées, dégagement). Mode local : aucun, seul le terrain de départ.
+    function _terrainsRoute() {
+        if (!document.body.classList.contains('mode-nav')) return new Set();
+        const up = c => String(c || '').trim().toUpperCase();
+        const dest = up(document.getElementById('route-to-input')?.value);
+        const route = Array.isArray(state.route) && state.route.length >= 2 ? state.route.map(up) : [];
+        const poses = new Set((state.routePoses || []).map(up));
+        const etapes = route.slice(1, -1).filter(c => poses.has(c));
+        const set = new Set([dest, ...etapes, up(state.diversionIcao)].filter(c => /^[A-Z][A-Z0-9]{3}$/.test(c)));
+        set.delete(up(ctx.getIcao?.()));
+        return set;
+    }
+
     async function _allThumbUrl(icao, ov) {
         const key = icao + '|' + (ov.vacHash || '') + '|' + (ov.rect || []).join(',');
         if (allSt.cache.has(key)) return allSt.cache.get(key);
@@ -254,13 +268,15 @@ export function mountCircuitVacButton(row, ctx) {
         const hideCal = st.panel?.querySelector('.vadj-hide-cal')?.checked;
         const cur = ctx.getIcao?.();
         const items = _dataset?.items || {};
+        const route = _terrainsRoute();
         const wanted = new Set();
         for (const [icao, v] of Object.entries(items)) {
             const ov = v?.overlay;
             if (!ov?.bounds || !ov?.rect) continue;
-            if (icao === cur) continue;
+            if (icao === cur || !route.has(icao)) continue;
             if (hideCal && ov.anchor === 'calage-pilote') continue;
-            const [[S, W], [N, E]] = ov.bounds;
+            const bounds = _loadAdj(icao)?.bounds || ov.bounds;
+            const [[S, W], [N, E]] = bounds;
             if (E < vb.getWest() || W > vb.getEast() || S > vb.getNorth() || N < vb.getSouth()) continue;
             wanted.add(icao);
             if (allSt.imgs.has(icao) || allSt.pending.has(icao)) continue;
@@ -269,10 +285,10 @@ export function mountCircuitVacButton(row, ctx) {
             _allThumbUrl(icao, ov).then(url => {
                 allSt.pending.delete(icao);
                 if (!url || !st.active) return;
-                const img = L.imageOverlay(url, ov.bounds, { pane: PANE, interactive: false, opacity: 0.9, className: 'vac-circuit-img vac-circuit-thumb' });
-                const badges = ov.anchor === 'recette-att' && !_loadAdj(icao)?.validated
+                const img = L.imageOverlay(url, bounds, { pane: PANE, interactive: false, opacity: 0.9, className: 'vac-circuit-img vac-circuit-thumb' });
+                const badges = DEBUG_TOOLS && ov.anchor === 'recette-att' && !_loadAdj(icao)?.validated
                     ? `<span class="vac-badge" style="background:#0284C7;color:#FFF;">${isFr() ? 'calage à vérifier' : 'check fit'}</span>` : '';
-                const lbl = L.marker([ov.bounds[1][0], (ov.bounds[0][1] + ov.bounds[1][1]) / 2], {
+                const lbl = L.marker([bounds[1][0], (bounds[0][1] + bounds[1][1]) / 2], {
                     icon: L.divIcon({
                         className: 'vac-circuit-lbl-pin', iconSize: [0, 0],
                         html: `<div class="vac-circuit-label${!document.documentElement?.classList?.contains('theme-light') ? ' dark' : ''}">` +
@@ -1415,16 +1431,15 @@ export function mountCircuitVacButton(row, ctx) {
         st.active = true;
         btn.setAttribute('aria-pressed', 'true');
         document.dispatchEvent(new CustomEvent('vac-circuits-active', { detail: { active: true } }));
+        // Mode local : centrage sur le terrain ; mode navigation : la vue de la route est conservée
         const ll = ctx.getAirportLatLon?.();
-        if (ll) map.setView([ll.lat, ll.lon], 13, { animate: true });
+        if (ll && !document.body.classList.contains('mode-nav')) map.setView([ll.lat, ll.lon], 13, { animate: true });
         map.on('zoomend', _applyVisibility);
         map.on('zoomend', _applyRotation);
-        if (DEBUG_TOOLS) {
-            if (!allSt.layer) allSt.layer = L.layerGroup();
-            map.on('moveend', _syncAllOverlays);
-            map.on('zoomend', _syncAllOverlays);
-            _syncAllOverlays();
-        }
+        if (!allSt.layer) allSt.layer = L.layerGroup();
+        map.on('moveend', _syncAllOverlays);
+        map.on('zoomend', _syncAllOverlays);
+        loadCircuits().then(() => _syncAllOverlays()).catch(() => { });
         _draw(icao);
     }
 
@@ -1447,11 +1462,15 @@ export function mountCircuitVacButton(row, ctx) {
     }
 
     btn.addEventListener('click', () => { st.active ? _deactivate() : _activate(); });
+    const _resync = () => { if (st.active) _syncAllOverlays(); };
+    window.addEventListener('navplan-changed', _resync);
+    document.addEventListener('route-drawn', _resync);
+    document.addEventListener('diversion-changed', _resync);
 
     return {
         refresh(icao) {
             st.icao = icao;
-            if (st.active) _draw(icao);
+            if (st.active) { _draw(icao); _syncAllOverlays(); }
         },
     };
 }
