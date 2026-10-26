@@ -797,7 +797,8 @@ function _pointInRing(lat, lng, ring) {
 export function createAirspaceController(map) {
     let layerGroup = L.layerGroup().addTo(map);
     let visible = false;
-    const ZONE_POPUPS = false;
+    const ZONE_POPUPS = true;
+    const HIGHLIGHT_FILL = 0.22;
     let activeGroups = new Set();
     let lastItems = null;
     let loaded = false;
@@ -976,6 +977,15 @@ export function createAirspaceController(map) {
                 <span style="color:${st.color};font-weight:700;">${st.label}</span>${clsDisplay}<br>
                 ${as.activity ? `<span style="font-style:italic;">${escapeHtml(as.activity)}</span><br>` : ''}${as.hor ? `<span style="font-style:italic;">${escapeHtml(horLabel(as.hor, isFr, as.horTxt))}</span><br>` : ''}${_activationLine(as, isFr)}${isFr ? 'Alt.' : 'Alt.'}: ${lower} → ${upper}
                 ${freqTxt ? `<br><span style="font-family:'DM Mono',monospace;">${freqTxt}</span>` : ''}`;
+            const activation = _activationLine(as, isFr).replace(/<br>$/, '');
+            const card = `<div class="agglo-pop zone-pop" style="--zone-c:${st.color};">
+                <div class="agglo-pop-head"><span class="zone-pop-sw"></span>${escapeHtml(st.label)}${clsDisplay}</div>
+                <div class="agglo-pop-name">${escapeHtml(name)}</div>
+                ${as.activity ? `<div class="agglo-pop-row">${escapeHtml(as.activity)}</div>` : ''}${as.hor ? `<div class="agglo-pop-row">${escapeHtml(horLabel(as.hor, isFr, as.horTxt))}</div>` : ''}${activation ? `<div class="agglo-pop-row">${activation}</div>` : ''}
+                <div class="agglo-pop-alt">${isFr ? 'Plancher' : 'Floor'} <b>${escapeHtml(lower)}</b> · ${isFr ? 'plafond' : 'ceiling'} <b>${escapeHtml(upper)}</b>
+                    ${activeToday ? '' : `<span>${isFr ? 'Non active aujourd’hui (NOTAM)' : 'Not active today (NOTAM)'}</span>`}</div>
+                ${freqTxt ? `<div class="agglo-pop-note zone-pop-freq">${freqTxt}</div>` : ''}
+            </div>`;
             let sivLabelDone = false;
             rings.forEach((ring, ringIdx) => {
                 if (ring.length < 2) return;
@@ -1019,10 +1029,13 @@ export function createAirspaceController(map) {
                 });
 
                 poly.bindTooltip(tooltip, { sticky: true, direction: 'top' });
+                // Pas d'info-bulle de survol par-dessus l'étiquette ouverte
+                poly.on('tooltipopen', () => { if (openZonePopup) poly.closeTooltip(); });
 
                 poly.on('click', (e) => {
                     L.DomEvent.stopPropagation(e);
                     _highlightPoly(poly);
+                    poly.closeTooltip();
                     if (!ZONE_POPUPS) return;
                     const latlng = e.latlng;
                     if (openZonePoly === poly && openZonePopup) {
@@ -1037,7 +1050,7 @@ export function createAirspaceController(map) {
                 });
 
                 polyMeta.set(poly, {
-                    ring, style: st, tooltip,
+                    ring, style: st, tooltip, card,
 
                     summary: `${st.label} — ${escapeHtml(name)} (${lower} → ${upper})`,
                 });
@@ -1293,14 +1306,20 @@ export function createAirspaceController(map) {
 
     function _highlightPoly(poly) {
         if (highlighted === poly) return;
-        if (highlighted && polyMeta.has(highlighted)) {
-            const m = polyMeta.get(highlighted);
-            highlighted.setStyle({ color: m.style.line || m.style.color, weight: m.style.lineW || m.style.weight });
-        }
+        _unhighlight();
         poly.bringToFront();
         const st = (polyMeta.get(poly) || {}).style || {};
-        poly.setStyle({ weight: (st.lineW || st.weight || 2) + 2.5 });
+        // Zone sélectionnée : aplat translucide de sa couleur de bordure
+        poly.setStyle({ weight: (st.lineW || st.weight || 2) + 2.5, fillColor: st.color, fillOpacity: HIGHLIGHT_FILL });
         highlighted = poly;
+    }
+
+    function _unhighlight() {
+        if (highlighted && polyMeta.has(highlighted)) {
+            const m = polyMeta.get(highlighted);
+            highlighted.setStyle({ color: m.style.line || m.style.color, weight: m.style.lineW || m.style.weight, fillOpacity: 0 });
+        }
+        highlighted = null;
     }
 
     function _findStackedAt(lat, lng) {
@@ -1313,43 +1332,40 @@ export function createAirspaceController(map) {
         return found;
     }
 
+    // Étiquette de la zone cliquée (même gabarit que les obstacles) ; les autres zones
+    // superposées au point cliqué sont listées dessous et deviennent la zone affichée au clic.
     function _showStackPopup(latlng, stacked, isFr, fromPoly = null) {
-        if (stacked.length === 1) {
-            const p = L.popup({ className: 'airspace-popup', maxWidth: 280, closeButton: true })
-                .setLatLng(latlng)
-                .setContent(stacked[0].tooltip)
-                .openOn(map);
-            openZonePopup = p; openZonePoly = fromPoly;
-            return;
-        }
-        const html = `
-            <div class="airspace-stack">
-                <div class="airspace-stack-title">${isFr ? `${stacked.length} zones superposées — cliquez pour sélectionner` : `${stacked.length} overlapping zones — click to select`}</div>
-                ${stacked.map((s, i) => `
+        let cur = Math.max(0, stacked.findIndex(s => s.poly === fromPoly));
+        const html = () => `${stacked[cur].card || stacked[cur].tooltip}${stacked.length > 1 ? `
+            <div class="airspace-stack zone-pop-stack">
+                <div class="airspace-stack-title">${isFr ? `Aussi à cet endroit (${stacked.length - 1})` : `Also here (${stacked.length - 1})`}</div>
+                ${stacked.map((s, i) => (i === cur ? '' : `
                     <div class="airspace-stack-item" data-idx="${i}">
                         <span class="airspace-dot" style="background:${s.style.color};"></span>
                         <span class="airspace-stack-name">${s.summary}</span>
-                    </div>
-                `).join('')}
-            </div>`;
-        const popup = L.popup({ className: 'airspace-popup', maxWidth: 280, closeButton: true })
+                    </div>`)).join('')}
+            </div>` : ''}`;
+        const popup = L.popup({ className: 'agglo-popup', maxWidth: 280, closeButton: true })
             .setLatLng(latlng)
-            .setContent(html)
+            .setContent(html())
             .openOn(map);
         openZonePopup = popup; openZonePoly = fromPoly;
 
-        const root = popup.getElement();
-        root?.querySelectorAll('.airspace-stack-item').forEach(el => {
-            el.addEventListener('click', () => {
-                const idx = parseInt(el.dataset.idx, 10);
-                const target = stacked[idx];
-                if (target) {
+        const bind = () => {
+            popup.getElement()?.querySelectorAll('.airspace-stack-item').forEach(el => {
+                el.addEventListener('click', (ev) => {
+                    L.DomEvent.stopPropagation(ev);
+                    const target = stacked[parseInt(el.dataset.idx, 10)];
+                    if (!target) return;
+                    cur = stacked.indexOf(target);
                     _highlightPoly(target.poly);
-                    target.poly.openTooltip(latlng);
-                }
-                map.closePopup(popup);
+                    openZonePoly = target.poly;
+                    popup.setContent(html());
+                    bind();
+                });
             });
-        });
+        };
+        bind();
     }
 
     function toggle(on) {
@@ -1402,18 +1418,19 @@ export function createAirspaceController(map) {
     }
 
     function onMapClick() {
-        if (highlighted && polyMeta.has(highlighted)) {
-            const m = polyMeta.get(highlighted);
-            highlighted.setStyle({ color: m.style.line || m.style.color, weight: m.style.lineW || m.style.weight });
-            highlighted = null;
-        }
+        _unhighlight();
         map.closePopup();
     }
 
     map.on('moveend', onMapMove);
     map.on('zoomend', onMapMove);
     map.on('click', onMapClick);
-    map.on('popupclose', () => { openZonePopup = null; openZonePoly = null; });
+    map.on('popupclose', (e) => {
+        if (e.popup !== openZonePopup) return;
+        // Ouvrir l'étiquette d'une autre zone ferme celle-ci : ne pas éteindre la nouvelle sélection
+        if (highlighted === openZonePoly) _unhighlight();
+        openZonePopup = null; openZonePoly = null;
+    });
     const onNotamReady = () => { if (loaded && lastItems) _render(lastItems); };
     document.addEventListener('notam-dossier-ready', onNotamReady);
 

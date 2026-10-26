@@ -3416,6 +3416,13 @@ body.panel-order-moving * {
 .agglo-pop .agglo-btn { background: #F1F5F9; color: #0F172A; border-color: #CBD5E1; }
 .agglo-pop .agglo-btn-climb { background: #2563EB; border-color: #2563EB; color: #fff; }
 .agglo-pop-note { margin-top: 6px; font-size: 10.5px; color: #64748B; }
+.zone-pop .agglo-pop-head, .zone-pop:not(.conflit) .agglo-pop-head { color: var(--zone-c); }
+.zone-pop-sw { width: 14px; height: 14px; border-radius: 3px; border: 2px solid var(--zone-c); background: color-mix(in srgb, var(--zone-c) 25%, transparent); }
+.zone-pop .agglo-pop-alt { background: color-mix(in srgb, var(--zone-c) 12%, transparent); }
+.zone-pop-freq { font-family: 'DM Mono', monospace; color: #334155; }
+.zone-pop-stack { padding: 8px 0 0; margin-top: 8px; border-top: 1px solid #E2E8F0; min-width: 0; }
+.zone-pop-stack .airspace-stack-title { color: #64748B; border-bottom: 0; margin-bottom: 2px; padding-bottom: 0; }
+.zone-pop-stack .airspace-stack-item { color: #0F172A; font-size: 11.5px; padding: 4px; }
 
 /* Téléphone : marges resserrées (le graphique METAR/TAF n'avait que 251 px sur 375), en-tête sur deux rangées propres */
 .wb-load-range { width: 100%; margin: 4px 0; box-sizing: border-box; }
