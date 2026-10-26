@@ -401,7 +401,7 @@ export function telechargerMessage(typeMessage) {
         genererGraphique();
     }
 
-    function chercherParallel(listeCodes, codeDemandeInitial) {
+    function chercherParallel(listeCodes, codeDemandeInitial, siEchec = null) {
         if (perime()) return;
         const topN = listeCodes.slice(0, 30);
         if (topN.length === 0) {
@@ -412,10 +412,13 @@ export function telechargerMessage(typeMessage) {
         const idsStr = topN.map(st => st.code).join(',');
         const url = `https://aviationweather.gov/api/data/${typeMessage.toLowerCase()}?ids=${idsStr}&format=json`;
         
-        fetchAvecRelais(url, 'json')
+        fetchAvecRelais(url, 'json', null, { prioritaire: true })
             .then(data => {
                 if (perime()) return;
-                if (!Array.isArray(data) || data.length === 0) throw new Error('No data');
+                if (!Array.isArray(data) || data.length === 0) {
+                    if (siEchec) { siEchec(); return; }
+                    throw new Error('No data');
+                }
                 
                 let gagnant = null;
                 let gagnantTexte = null;
@@ -432,6 +435,7 @@ export function telechargerMessage(typeMessage) {
                 }
                 
                 if (gagnant) traiterSucces(gagnant.code, gagnantTexte, codeDemandeInitial, gagnant);
+                else if (siEchec) siEchec();
                 else {
                     restaurerDepartSurEchecTaf();
                     textarea.value = tr.errNoMsgNear.replace('{type}', typeMessage.toUpperCase()).replace('{req}', codeDemandeInitial);
@@ -440,6 +444,7 @@ export function telechargerMessage(typeMessage) {
             })
             .catch((err) => {
                 if (perime()) return;
+                if (siEchec) { siEchec(); return; }
                 restaurerDepartSurEchecTaf();
                 const detail = (err && err.message && !err.message.includes('fetch'))
                     ? err.message
@@ -488,14 +493,18 @@ export function telechargerMessage(typeMessage) {
             });
     }
 
+    // Terrain demandé d'abord, seul (une requête rapide) ; la recherche des terrains voisins
+    // (liste des stations de la zone, parfois lente) ne part que s'il n'a pas de message.
+    const direct = (lat, lon, name) => chercherParallel([{ code: icao, name: name || icao, lat, lon, dist: 0 }], icao,
+        () => lancerRechercheZone(lat, lon, icao, name));
     if (icao.length === 4 && /^[A-Z][A-Z0-9]{3}$/.test(icao)) {
-        fetchAvecRelais(`https://aviationweather.gov/api/data/stationinfo?ids=${icao}&format=json`, 'json', 3600)
+        fetchAvecRelais(`https://aviationweather.gov/api/data/stationinfo?ids=${icao}&format=json`, 'json', 3600, { prioritaire: true })
             .then(data => {
-                if (data && data.length > 0) lancerRechercheZone(data[0].lat, data[0].lon, icao, data[0].site || data[0].name);
+                if (data && data.length > 0) direct(data[0].lat, data[0].lon, data[0].site || data[0].name);
                 else {
                     const localApt = getAirportByICAO(icao);
                     if (localApt && localApt.lat != null && localApt.lon != null) {
-                        lancerRechercheZone(localApt.lat, localApt.lon, icao, localApt.name);
+                        direct(localApt.lat, localApt.lon, localApt.name);
                     } else {
                         chercherParallel([{ code: icao }], icao);
                     }
@@ -504,7 +513,7 @@ export function telechargerMessage(typeMessage) {
             .catch(() => {
                 const localApt = getAirportByICAO(icao);
                 if (localApt && localApt.lat != null && localApt.lon != null) {
-                    lancerRechercheZone(localApt.lat, localApt.lon, icao, localApt.name);
+                    direct(localApt.lat, localApt.lon, localApt.name);
                 } else {
                     chercherParallel([{ code: icao }], icao);
                 }

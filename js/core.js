@@ -639,10 +639,26 @@ export function refineSiaSurfaceCode(siaCode, oaciCode) {
     return siaCode || oaciCode || null;
 }
 const _relaisCache = new Map();
-let _relaisQueue = Promise.resolve();
 const _relaisInFlight = new Map();
+// Le relais Cloudflare accepte les appels simultanés (l'ancienne file unique datait du relais Apps Script) :
+// RELAIS_MAX requêtes à la fois, les prioritaires (METAR / TAF du terrain demandé) passent en tête de l'attente.
+export const RELAIS_MAX = 6;
+let _relaisActifs = 0;
+const _relaisAttente = [];
+function _relaisCreneau(prioritaire) {
+    return new Promise(res => {
+        if (_relaisActifs < RELAIS_MAX) { _relaisActifs++; res(); }
+        else if (prioritaire) _relaisAttente.unshift(res);
+        else _relaisAttente.push(res);
+    });
+}
+function _relaisLibere() {
+    const suivant = _relaisAttente.shift();
+    if (suivant) suivant();
+    else _relaisActifs--;
+}
 
-export async function fetchAvecRelais(url, type = 'text', ttlSec = null) {
+export async function fetchAvecRelais(url, type = 'text', ttlSec = null, { prioritaire = false } = {}) {
     let nominatimDirect = false;
     try { nominatimDirect = new URL(url, typeof location !== 'undefined' ? location.href : undefined).hostname === 'nominatim.openstreetmap.org'; } catch {  }
     if (nominatimDirect) {
@@ -669,16 +685,15 @@ export async function fetchAvecRelais(url, type = 'text', ttlSec = null) {
 
     const task = routeNatif
         ? _viaRelais(url, type, ttlSec)
-        : _relaisQueue.then(() => _viaRelais(url, type, ttlSec));
+        : _relaisCreneau(prioritaire).then(() => _viaRelais(url, type, ttlSec, prioritaire)).finally(_relaisLibere);
     _relaisInFlight.set(url, task);
-    if (!routeNatif) _relaisQueue = task.catch(() => {});
     try {
         return await task;
     } finally {
         _relaisInFlight.delete(url);
     }
 }
-async function _viaRelais(url, type, ttlSec) {
+async function _viaRelais(url, type, ttlSec, prioritaire = false) {
     let _memeOrigine = false;
     try {
         _memeOrigine = !!config.PROXY_URL
@@ -770,7 +785,9 @@ async function _viaRelais(url, type, ttlSec) {
         let lastErr = null;
         for (let attempt = 0; attempt < 3; attempt++) {
             try {
-                rawData = await _oneAttempt(attempt === 0 ? 25000 : 15000);
+                // aviationweather se bloque parfois quelques secondes puis répond aussitôt à un nouvel essai :
+                // pour le terrain demandé, abandon rapide et relance plutôt qu'une longue attente
+                rawData = await _oneAttempt(prioritaire ? (attempt === 0 ? 5000 : 12000) : (attempt === 0 ? 25000 : 15000));
                 lastErr = null;
                 break;
             } catch (e) {
@@ -792,7 +809,7 @@ async function _viaRelais(url, type, ttlSec) {
                 } else {
                     throw e;
                 }
-                if (attempt < 2) await new Promise(r => setTimeout(r, 1500 + attempt * 2000));
+                if (attempt < 2) await new Promise(r => setTimeout(r, prioritaire && e.name === 'AbortError' ? 0 : 1500 + attempt * 2000));
             }
         }
         if (lastErr) throw lastErr;

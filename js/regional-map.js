@@ -1010,34 +1010,18 @@ async function _loadNeighborCategories(minLat, minLon, maxLat, maxLon) {
     try {
         _lastNeighborsBbox = { minLat, minLon, maxLat, maxLon };
         const localAirports = getAirportsInBbox(minLat, minLon, maxLat, maxLon);
-        const stationsUrl = `https://aviationweather.gov/api/data/stationinfo?bbox=${minLat},${minLon},${maxLat},${maxLon}&format=json`;
-        const stations = await fetchAvecRelais(stationsUrl, 'json', 3600);
-
+        // Une seule requête : les METAR de la zone, positions des stations comprises
+        const metarUrl = `https://aviationweather.gov/api/data/metar?bbox=${minLat},${minLon},${maxLat},${maxLon}&format=json`;
+        const metars = await fetchAvecRelais(metarUrl, 'json', 240);
         const metarByCode = {};
         const stationPos = {};
-        if (Array.isArray(stations)) {
-            const nearby = stations
-                .map(s => ({ code: s.icaoId || s.id }))
-                .filter(s => s.code && /^[A-Z][A-Z0-9]{3}$/.test(s.code))
-                .slice(0, 150);
-            stations.forEach(s => {
-                const code = s.icaoId || s.id;
-                if (code && /^[A-Z][A-Z0-9]{3}$/.test(code) && typeof s.lat === 'number' && typeof s.lon === 'number') {
-                    stationPos[code] = { lat: s.lat, lon: s.lon };
-                }
+        if (Array.isArray(metars)) {
+            metars.forEach(m => {
+                const code = m.icaoId || m.stationId;
+                if (!code || !/^[A-Z][A-Z0-9]{3}$/.test(code)) return;
+                metarByCode[code] = m.rawOb || m.rawMetar || m.rawText || '';
+                if (typeof m.lat === 'number' && typeof m.lon === 'number') stationPos[code] = { lat: m.lat, lon: m.lon };
             });
-
-            if (nearby.length > 0) {
-                const idsStr = nearby.map(s => s.code).join(',');
-                const metarUrl = `https://aviationweather.gov/api/data/metar?ids=${idsStr}&format=json`;
-                const metars = await fetchAvecRelais(metarUrl, 'json');
-                if (Array.isArray(metars)) {
-                    metars.forEach(m => {
-                        const code = m.icaoId || m.stationId;
-                        if (code) metarByCode[code] = m.rawOb || m.rawMetar || m.rawText || '';
-                    });
-                }
-            }
         }
         _metarByIcao = { ..._metarByIcao, ...metarByCode };
         _stationPosByIcao = { ..._stationPosByIcao, ...stationPos };
