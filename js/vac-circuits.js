@@ -206,8 +206,8 @@ export function mountCircuitVacButton(row, ctx) {
     }
     const allSt = { layer: null, imgs: new Map(), pending: new Set(), cache: new Map() };
 
-    // Mode navigation : terrains de la route dont le tracé VAC s'ajoute à celui du départ
-    // (arrivée, étapes posées, dégagement). Mode local : aucun, seul le terrain de départ.
+    // Mode navigation : terrains de la route affichés à la place du départ (arrivée, étapes posées,
+    // dégagement ; le départ seulement s'il est aussi l'arrivée d'une boucle). Mode local : aucun.
     function _terrainsRoute() {
         if (!document.body.classList.contains('mode-nav')) return new Set();
         const up = c => String(c || '').trim().toUpperCase();
@@ -216,7 +216,6 @@ export function mountCircuitVacButton(row, ctx) {
         const poses = new Set((state.routePoses || []).map(up));
         const etapes = route.slice(1, -1).filter(c => poses.has(c));
         const set = new Set([dest, ...etapes, up(state.diversionIcao)].filter(c => /^[A-Z][A-Z0-9]{3}$/.test(c)));
-        set.delete(up(ctx.getIcao?.()));
         return set;
     }
 
@@ -266,14 +265,13 @@ export function mountCircuitVacButton(row, ctx) {
         if (!map.hasLayer(allSt.layer)) allSt.layer.addTo(map);
         const vb = map.getBounds().pad(0.35);
         const hideCal = st.panel?.querySelector('.vadj-hide-cal')?.checked;
-        const cur = ctx.getIcao?.();
         const items = _dataset?.items || {};
         const route = _terrainsRoute();
         const wanted = new Set();
         for (const [icao, v] of Object.entries(items)) {
             const ov = v?.overlay;
             if (!ov?.bounds || !ov?.rect) continue;
-            if (icao === cur || !route.has(icao)) continue;
+            if (!route.has(icao)) continue;
             if (hideCal && ov.anchor === 'calage-pilote') continue;
             const bounds = _loadAdj(icao)?.bounds || ov.bounds;
             const [[S, W], [N, E]] = bounds;
@@ -1440,7 +1438,7 @@ export function mountCircuitVacButton(row, ctx) {
         map.on('moveend', _syncAllOverlays);
         map.on('zoomend', _syncAllOverlays);
         loadCircuits().then(() => _syncAllOverlays()).catch(() => { });
-        _draw(icao);
+        _syncDepart(icao);
     }
 
     function _deactivate() {
@@ -1462,15 +1460,34 @@ export function mountCircuitVacButton(row, ctx) {
     }
 
     btn.addEventListener('click', () => { st.active ? _deactivate() : _activate(); });
-    const _resync = () => { if (st.active) _syncAllOverlays(); };
+    // Tracé du terrain de départ : mode local uniquement
+    function _syncDepart(icao) {
+        const map = ctx.getMap?.();
+        if (document.body.classList.contains('mode-nav')) {
+            if (map && st.layer) { map.removeLayer(st.layer); st.layer = null; }
+            if (st.panel) st.panel.style.display = 'none';
+            return;
+        }
+        if (!st.layer || (icao && icao !== st.icao)) _draw(icao || st.icao || ctx.getIcao?.());
+    }
+    const _resync = () => { if (st.active) { _syncDepart(ctx.getIcao?.()); _syncAllOverlays(); } };
     window.addEventListener('navplan-changed', _resync);
     document.addEventListener('route-drawn', _resync);
     document.addEventListener('diversion-changed', _resync);
+    // Bascule local / navigation (classe mode-nav du body)
+    let _modeNav = document.body.classList.contains('mode-nav');
+    new MutationObserver(() => {
+        const nav = document.body.classList.contains('mode-nav');
+        if (nav !== _modeNav) { _modeNav = nav; _resync(); }
+    }).observe(document.body, { attributes: true, attributeFilter: ['class'] });
 
     return {
         refresh(icao) {
             st.icao = icao;
-            if (st.active) { _draw(icao); _syncAllOverlays(); }
+            if (st.active) {
+                if (document.body.classList.contains('mode-nav')) _syncDepart(icao); else _draw(icao);
+                _syncAllOverlays();
+            }
         },
     };
 }
