@@ -274,7 +274,7 @@ describe('findActiveValueAtHour', () => {
         assert.equal(findActiveValueAtHour(blocks, 18), null);
     });
 });
-import { fetchAvecRelais } from '../js/core.js';
+import { fetchAvecRelais, RELAIS_MAX } from '../js/core.js';
 
 describe('fetchAvecRelais — sérialisation relai', () => {
     const _realFetch = globalThis.fetch;
@@ -293,7 +293,7 @@ describe('fetchAvecRelais — sérialisation relai', () => {
         } finally { globalThis.fetch = _realFetch; }
     });
 
-    test('sérialisation : 6 URL différentes en parallèle → jamais 2 fetch simultanés', async () => {
+    test('parallélisme borné : 10 URL différentes → au plus RELAIS_MAX fetch simultanés', async () => {
         let active = 0, maxActive = 0;
         globalThis.fetch = async () => {
             active++; maxActive = Math.max(maxActive, active);
@@ -302,12 +302,27 @@ describe('fetchAvecRelais — sérialisation relai', () => {
             return { ok: true, status: 200, text: async () => 'OK' };
         };
         try {
-            const urls = ['a', 'b', 'c', 'd', 'e', 'f'].map(c =>
+            const urls = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j'].map(c =>
                 `https://aviationweather.gov/api/data/metar?ids=LF${c}&format=raw`);
             const res = await Promise.all(urls.map(u => fetchAvecRelais(u)));
-            assert.equal(res.length, 6);
+            assert.equal(res.length, 10);
             assert.ok(res.every(r => r === 'OK'));
-            assert.equal(maxActive, 1);
+            assert.equal(maxActive, RELAIS_MAX, 'les requêtes partent en parallèle, dans la limite');
+        } finally { globalThis.fetch = _realFetch; }
+    });
+
+    test('priorité : une requête prioritaire passe devant celles en attente', async () => {
+        const ordre = [];
+        globalThis.fetch = async (u) => {
+            ordre.push(decodeURIComponent(String(u)).match(/ids=(\w+)/)?.[1]);
+            await new Promise(r => setTimeout(r, 20));
+            return { ok: true, status: 200, text: async () => 'OK' };
+        };
+        try {
+            const lentes = Array.from({ length: RELAIS_MAX + 3 }, (_, i) => fetchAvecRelais(`https://aviationweather.gov/api/data/metar?ids=LFQ${i}&format=raw`));
+            const prio = fetchAvecRelais('https://aviationweather.gov/api/data/metar?ids=PRIO&format=raw', 'text', null, { prioritaire: true });
+            await Promise.all([...lentes, prio]);
+            assert.equal(ordre.indexOf('PRIO'), RELAIS_MAX, 'premier servi dès qu’un créneau se libère');
         } finally { globalThis.fetch = _realFetch; }
     });
 
