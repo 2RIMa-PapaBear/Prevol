@@ -503,11 +503,11 @@ async function _generateNavLogPdfInto(tab, { file = false, local = false } = {})
             elevationFt: getSiaAirfield(fromIcao)?.elevFt ?? getAirportByICAO(fromIcao)?.elevation ?? null,
         });
         if (l) {
-            const fiftyMarginedFt = Math.round(l.fiftyFt * 1.2);
+            const fiftyMarginedFt = l.fiftyMargined ?? Math.round(l.fiftyFt * 1.2);
             landing = {
                 icao: fromIcao,
                 da: l.da,
-                rollM: FT_TO_M(l.rollFt), fiftyM: FT_TO_M(fiftyMarginedFt),
+                rollM: FT_TO_M(l.rollFt), fiftyM: FT_TO_M(fiftyMarginedFt), marginPct: l.marginPct ?? 20,
                 runwayLengthM: l.runwayLength != null ? FT_TO_M(l.runwayLength) : null,
                 marginM: l.margin != null ? FT_TO_M(l.margin) : null,
                 level: l.level, message: l.message,
@@ -530,11 +530,11 @@ async function _generateNavLogPdfInto(tab, { file = false, local = false } = {})
     }
     function _ldgPdf(l, icao) {
         if (!l) return null;
-        const fiftyMarginedFt = Math.round(l.fiftyFt * 1.2);
+        const fiftyMarginedFt = l.fiftyMargined ?? Math.round(l.fiftyFt * 1.2);
         return {
             icao,
             da: l.da,
-            rollM: FT_TO_M(l.rollFt), fiftyM: FT_TO_M(fiftyMarginedFt),
+            rollM: FT_TO_M(l.rollFt), fiftyM: FT_TO_M(fiftyMarginedFt), marginPct: l.marginPct ?? 20,
             runwayLengthM: l.runwayLength != null ? FT_TO_M(l.runwayLength) : null,
             marginM: l.margin != null ? FT_TO_M(l.margin) : null,
             level: l.level, message: l.message,

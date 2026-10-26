@@ -157,7 +157,14 @@ function _surfaceNote(corr, surfaceCode, isFr) {
     if (st === 'wet') return isFr ? ` (piste humide +${pct}%)` : ` (wet runway +${pct}%)`;
     return isFr ? ` (piste humide/contaminée +${pct}%)` : ` (wet/contaminated +${pct}%)`;
 }
-export function runwayLevel(rawFt, marginedFt, rwyLenFt, cautionPct = 20) {
+// Marge de sécurité de la fiche avion (Flotte, 0 à 50 %) : majoration de la distance de passage des 50 ft
+export function safetyMarginPct(ac) {
+    const v = Number(ac?.safetyMargin);
+    return Number.isFinite(v) ? Math.max(0, Math.min(50, v)) : 20;
+}
+// Seuil « marge faible » : moins de 20 % de la piste restant au-delà de la distance majorée
+export const CAUTION_PCT = 20;
+export function runwayLevel(rawFt, marginedFt, rwyLenFt, cautionPct = CAUTION_PCT) {
     if (rawFt > rwyLenFt) return 'danger';
     if (marginedFt > rwyLenFt) return 'limitative';
     const margin = rwyLenFt - marginedFt;
@@ -174,14 +181,15 @@ function _takeoffVerdict(icao, daResult, corr, surfaceCode, headwindKt = null) {
             ? ` · vent arrière ${Math.abs(headwindKt)} kt +${Math.round((corr.windFactor - 1) * 100)} %`
             : ` · tailwind ${Math.abs(headwindKt)} kt +${Math.round((corr.windFactor - 1) * 100)}%`)
         : '';
-    const MARGIN_FACTOR = 1.20;
-    const fiftyMargined = Math.round(corr.fiftyFt * MARGIN_FACTOR);
+    const marginPct = safetyMarginPct(acRef);
+    const fiftyMargined = Math.round(corr.fiftyFt * (1 + marginPct / 100));
     if (rwyLen == null) {
         return {
             da: Math.round(daResult.da),
             groundRoll: corr.groundRoll,
             fiftyFt: corr.fiftyFt,
             fiftyMargined,
+            marginPct,
             runwayLength: null,
             margin: null,
             level: 'unknown',
@@ -193,19 +201,18 @@ function _takeoffVerdict(icao, daResult, corr, surfaceCode, headwindKt = null) {
         };
     }
     const margin = rwyLen - fiftyMargined;
-    const cautionThreshold = acRef.safetyMargin ?? 20;
-    const level = runwayLevel(corr.fiftyFt, fiftyMargined, rwyLen, cautionThreshold);
+    const level = runwayLevel(corr.fiftyFt, fiftyMargined, rwyLen);
 
     const messages = {
         ok: isFr
-            ? `Décollage OK — ${acRef.name}: 50 ft ${ftToM(fiftyMargined)} m (+20 %), piste ${ftToM(rwyLen)} m (marge ${ftToM(margin)} m)${surfaceNote}${windNote}`
-            : `Takeoff OK — ${acRef.name}: 50 ft ${ftToM(fiftyMargined)} m (+20%), rwy ${ftToM(rwyLen)} m (margin ${ftToM(margin)} m)${surfaceNote}${windNote}`,
+            ? `Décollage OK — ${acRef.name}: 50 ft ${ftToM(fiftyMargined)} m (+${marginPct} %), piste ${ftToM(rwyLen)} m (marge ${ftToM(margin)} m)${surfaceNote}${windNote}`
+            : `Takeoff OK — ${acRef.name}: 50 ft ${ftToM(fiftyMargined)} m (+${marginPct}%), rwy ${ftToM(rwyLen)} m (margin ${ftToM(margin)} m)${surfaceNote}${windNote}`,
         caution: isFr
-            ? `Marge faible — ${acRef.name}: 50 ft ${ftToM(fiftyMargined)} m (+20 %), piste ${ftToM(rwyLen)} m${surfaceNote}${windNote}`
-            : `Tight margin — ${acRef.name}: 50 ft ${ftToM(fiftyMargined)} m (+20%), rwy ${ftToM(rwyLen)} m${surfaceNote}${windNote}`,
+            ? `Marge faible — ${acRef.name}: 50 ft ${ftToM(fiftyMargined)} m (+${marginPct} %), piste ${ftToM(rwyLen)} m${surfaceNote}${windNote}`
+            : `Tight margin — ${acRef.name}: 50 ft ${ftToM(fiftyMargined)} m (+${marginPct}%), rwy ${ftToM(rwyLen)} m${surfaceNote}${windNote}`,
         limitative: isFr
-            ? `PISTE LIMITATIVE (décollage) — brut ${ftToM(corr.fiftyFt)} m tient dans ${ftToM(rwyLen)} m, mais +20 % (${ftToM(fiftyMargined)} m) dépasse${surfaceNote}${windNote} : utilisable en respectant exactement les vitesses du manuel — pleins gaz sur freins, rotation au bon moment`
-            : `LIMITING RUNWAY (takeoff) — raw ${ftToM(corr.fiftyFt)} m fits in ${ftToM(rwyLen)} m but +20% (${ftToM(fiftyMargined)} m) does not${surfaceNote}${windNote}: fly the book speeds — full power before brake release, rotate on speed`,
+            ? `PISTE LIMITATIVE (décollage) — brut ${ftToM(corr.fiftyFt)} m tient dans ${ftToM(rwyLen)} m, mais +${marginPct} % (${ftToM(fiftyMargined)} m) dépasse${surfaceNote}${windNote} : utilisable en respectant exactement les vitesses du manuel — pleins gaz sur freins, rotation au bon moment`
+            : `LIMITING RUNWAY (takeoff) — raw ${ftToM(corr.fiftyFt)} m fits in ${ftToM(rwyLen)} m but +${marginPct}% (${ftToM(fiftyMargined)} m) does not${surfaceNote}${windNote}: fly the book speeds — full power before brake release, rotate on speed`,
         danger: isFr
             ? `DÉCOLLAGE IMPOSSIBLE — ${acRef.name}: même sans marge, brut ${ftToM(corr.fiftyFt)} m > piste ${ftToM(rwyLen)} m (manque ${ftToM(corr.fiftyFt - rwyLen)} m)${surfaceNote}${windNote}`
             : `TAKEOFF NOT POSSIBLE — ${acRef.name}: even raw ${ftToM(corr.fiftyFt)} m > rwy ${ftToM(rwyLen)} m (short by ${ftToM(corr.fiftyFt - rwyLen)} m)${surfaceNote}${windNote}`,
@@ -216,6 +223,7 @@ function _takeoffVerdict(icao, daResult, corr, surfaceCode, headwindKt = null) {
         groundRoll: corr.groundRoll,
         fiftyFt: corr.fiftyFt,
         fiftyMargined,
+        marginPct,
         runwayLength: rwyLen,
         margin: Math.round(margin),
         level,
@@ -369,35 +377,34 @@ function _landingVerdict(icao, daResult, corr, headwindKt, activeName, isForecas
     const rwyLen = getRunwayLength(icao);
     if (rwyLen == null) {
         return {
-            ...base, runwayLength: null, margin: null, level: 'unknown',
+            ...base, marginPct: safetyMarginPct(ac), runwayLength: null, margin: null, level: 'unknown',
             message: isFr
                 ? `Roulement atterrissage estimé ${ftToM(corr.rollFt)} m — longueur de piste inconnue`
                 : `Est. landing roll ${ftToM(corr.rollFt)} m — runway length unknown`,
         };
     }
-    const MARGIN_FACTOR = 1.20;
-    const fiftyMargined = Math.round(corr.fiftyFt * MARGIN_FACTOR);
+    const marginPct = safetyMarginPct(ac);
+    const fiftyMargined = Math.round(corr.fiftyFt * (1 + marginPct / 100));
     const margin = rwyLen - fiftyMargined;
-    const cautionThreshold = ac.safetyMargin ?? 20;
-    const level = runwayLevel(corr.fiftyFt, fiftyMargined, rwyLen, cautionThreshold);
+    const level = runwayLevel(corr.fiftyFt, fiftyMargined, rwyLen);
     const hwTxt = headwindKt == null ? '' : (isFr
         ? ` · vent ${headwindKt >= 0 ? 'de face' : 'arrière'} ${Math.abs(headwindKt)} kt`
         : ` · ${headwindKt >= 0 ? 'headwind' : 'tailwind'} ${Math.abs(headwindKt)} kt`);
     const messages = {
         ok: isFr
-            ? `Atterrissage OK — 50 ft ${ftToM(fiftyMargined)} m (+20 %), piste ${ftToM(rwyLen)} m${hwTxt}`
-            : `Landing OK — 50 ft ${ftToM(fiftyMargined)} m (+20%), rwy ${ftToM(rwyLen)} m${hwTxt}`,
+            ? `Atterrissage OK — 50 ft ${ftToM(fiftyMargined)} m (+${marginPct} %), piste ${ftToM(rwyLen)} m${hwTxt}`
+            : `Landing OK — 50 ft ${ftToM(fiftyMargined)} m (+${marginPct}%), rwy ${ftToM(rwyLen)} m${hwTxt}`,
         caution: isFr
-            ? `Marge faible — 50 ft ${ftToM(fiftyMargined)} m (+20 %), piste ${ftToM(rwyLen)} m${hwTxt}`
-            : `Tight margin — 50 ft ${ftToM(fiftyMargined)} m (+20%), rwy ${ftToM(rwyLen)} m${hwTxt}`,
+            ? `Marge faible — 50 ft ${ftToM(fiftyMargined)} m (+${marginPct} %), piste ${ftToM(rwyLen)} m${hwTxt}`
+            : `Tight margin — 50 ft ${ftToM(fiftyMargined)} m (+${marginPct}%), rwy ${ftToM(rwyLen)} m${hwTxt}`,
         limitative: isFr
-            ? `PISTE LIMITATIVE (atterrissage) — brut ${ftToM(corr.fiftyFt)} m tient dans ${ftToM(rwyLen)} m, mais +20 % (${ftToM(fiftyMargined)} m) dépasse${hwTxt} : posé court au seuil, visée de la zone d'aboutissement, remise de gaz sinon`
-            : `LIMITING RUNWAY (landing) — raw ${ftToM(corr.fiftyFt)} m fits in ${ftToM(rwyLen)} m but +20% (${ftToM(fiftyMargined)} m) does not${hwTxt}: aim for the touchdown zone, go around if not stable`,
+            ? `PISTE LIMITATIVE (atterrissage) — brut ${ftToM(corr.fiftyFt)} m tient dans ${ftToM(rwyLen)} m, mais +${marginPct} % (${ftToM(fiftyMargined)} m) dépasse${hwTxt} : posé court au seuil, visée de la zone d'aboutissement, remise de gaz sinon`
+            : `LIMITING RUNWAY (landing) — raw ${ftToM(corr.fiftyFt)} m fits in ${ftToM(rwyLen)} m but +${marginPct}% (${ftToM(fiftyMargined)} m) does not${hwTxt}: aim for the touchdown zone, go around if not stable`,
         danger: isFr
             ? `ATTERRISSAGE IMPOSSIBLE — même sans marge, brut ${ftToM(corr.fiftyFt)} m > piste ${ftToM(rwyLen)} m (manque ${ftToM(corr.fiftyFt - rwyLen)} m)${hwTxt}`
             : `LANDING NOT POSSIBLE — even raw ${ftToM(corr.fiftyFt)} m > rwy ${ftToM(rwyLen)} m (short by ${ftToM(corr.fiftyFt - rwyLen)} m)${hwTxt}`,
     };
-    return { ...base, fiftyMargined, runwayLength: rwyLen, margin: Math.round(margin), level, message: messages[level] };
+    return { ...base, fiftyMargined, marginPct, runwayLength: rwyLen, margin: Math.round(margin), level, message: messages[level] };
 }
 export function evaluateLandingPerformance(icao) {
     const ac = getActiveAircraft();

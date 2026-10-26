@@ -437,7 +437,7 @@
 <li><strong>Ajout d'un avion</strong> : cliquez sur le bouton « Ma flotte » (icône avion, dans le widget de décollage). Saisissez le nom, l'immatriculation, le type et les distances de roulement / franchissement 50 ft.</li>
 <li><strong>Autocomplétion</strong> : pendant la saisie du nom/modèle, l'outil propose automatiquement les avions les plus courants (Cessna, Piper, Robin, Diamond, Cirrus…) avec leurs distances de référence pré-remplies — et, pour les fiches complètes (ex. Dynamic WT9 LSA), aussi les distances d'atterrissage, la perf croisière, les limites et le centrage complet. <em>Vérifiez toujours avec le POH de votre avion.</em></li>
 <li><strong>Avion actif</strong> : un avion est sélectionné comme actif pour le calcul des performances. Basculez entre vos avions d'un clic.</li>
-<li><strong>Marge de sécurité</strong> : chaque avion a sa propre marge (%) appliquée aux distances calculées.</li>
+<li><strong>Marge de sécurité</strong> : chaque avion a sa propre marge (%, de 0 à 50, 20 % par défaut). Elle <strong>majore la distance de passage des 50 ft</strong> au décollage comme à l'atterrissage, et c'est cette distance majorée qui est comparée à la longueur de piste. Exemple : marge 15 %, passage des 50 ft à 682 m → 784 m retenus ; sur une piste de 1 530 m, il reste 746 m. Le pourcentage réellement appliqué est rappelé à côté de la longueur restante et dans le log de nav PDF. La marge est jugée <strong>faible</strong> (orange) quand il reste moins de 20 % de la piste au-delà de la distance majorée.</li>
 <li><strong>Sauvegarde</strong> : votre flotte est stockée dans votre navigateur.</li>
 </ul>
 
@@ -613,6 +613,14 @@
 
 <h3>Profil d'élévation</h3>
 <p>Échantillonne le <strong>profil d'élévation du terrain</strong> le long de la route pour vérifier le respect de la règle VFR (500 ft / 1000 ft de clearance). Les <strong>espaces aériens traversés</strong> y figurent aussi : à l'écran, survolez la bande d'altitude pour lire le secteur et sa fréquence ; sur le log de nav PDF, chaque traversée est délimitée par des traits verticaux (même bleu que la carte) avec le <strong>nom du secteur et sa fréquence</strong> en vertical entre les limites.</p>
+<h3>Survol d'agglomérations</h3>
+<p>En mode Navigation, chaque branche de la route est comparée aux <strong>zones bâties</strong> (Corine Land Cover, noms OpenStreetMap) situées à moins de <strong>600 m</strong> de la trace, hors des 2 NM autour des aérodromes de la route (décollage et atterrissage). La hauteur minimale dépend de la <strong>largeur de l'agglomération</strong> (arrêté du 10/10/1957 modifié) : moins de 1 200 m → <strong>500 m</strong> (1 000 m en multimoteur ou turbine) ; de 1 200 à 3 600 m → <strong>1 000 m</strong> ; plus de 3 600 m → <strong>1 500 m</strong>. Elle est ajoutée à l'altitude du sol, puis arrondie à la centaine de pieds supérieure.</p>
+<ul>
+<li><strong>Calcul de navigation</strong> : la section « Survol d'agglomérations » liste les conflits (altitude prévue trop basse) avec les boutons <strong>Monter</strong> (règle l'altitude de la branche) et <strong>Voir</strong> (centre la carte) ; les survols à altitude suffisante sont repliés dessous.</li>
+<li><strong>Carte</strong> : chaque agglomération en conflit est colorée en jaune et marquée d'un repère ; son étiquette donne la largeur, la hauteur mini, l'altitude du sol, l'altitude mini et l'altitude prévue, avec « Monter à … » et « Voir la ville ».</li>
+<li>Exemple : Étampes, 3,6 km de large → 1 000 m au-dessus du sol (476 ft) → altitude mini 3 800 ft ; prévue à 1 700 ft → conflit.</li>
+</ul>
+<p>Alternative au survol : contourner l'agglomération à plus de 600 m des zones bâties.</p>
 <h2 id="frequences"><i data-lucide="radio-tower"></i> FRÉQUENCES ET INFO TERRAIN</h2>
 
 <h3>Onglet « Fréquences »</h3>
@@ -626,7 +634,7 @@
 <h2 id="confort"><i data-lucide="moon"></i> CONFORT &amp; PERSONNALISATION</h2>
 
 <h3>Thème sombre / clair</h3>
-<p>Le bouton <strong>lune / soleil</strong> de l'en-tête bascule toute l'interface entre <strong>thème sombre</strong> (par défaut) et <strong>thème clair</strong> : textes, widgets, graphiques et tracés de la carte suivent immédiatement — pratique en plein jour sur l'écran du club ou selon votre préférence.</p>
+<p>Le bouton <strong>lune / soleil</strong> de l'en-tête bascule toute l'interface entre <strong>thème clair</strong> (par défaut) et <strong>thème sombre</strong> (votre choix est mémorisé) : textes, widgets, graphiques et tracés de la carte suivent immédiatement — pratique en plein jour sur l'écran du club ou selon votre préférence.</p>
 
 <h3>Briefing express (vue cockpit)</h3>
 <p>Le bouton <i data-lucide="maximize-2" class="li-ic"></i> réduit l'interface en une seule colonne centrée montrant uniquement l'essentiel en grand format : verdict GO/NO-GO, catégorie de vol, vent/piste active, créneau de vol. Pensé pour une <strong>lecture rapide à 2 m</strong>.</p>
