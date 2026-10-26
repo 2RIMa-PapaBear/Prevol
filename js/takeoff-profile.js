@@ -158,15 +158,15 @@ function _regle(p, W, pxPerFt, totalFt, endLbl, inconnu, isFr, muted) {
     if (endLbl) p.push(`<text x="${W - 1}" y="${ty + 15}" text-anchor="end" font-family="${MONO}" font-size="9" fill="${muted}">${endLbl}</text>`);
     else if (inconnu) p.push(`<text x="${W - 1}" y="${ty + 15}" text-anchor="end" font-family="'DM Sans',sans-serif" font-size="10" font-style="italic" fill="${muted}">${isFr ? 'longueur piste ?' : 'runway length ?'}</text>`);
 }
-// Marge de sécurité de 20 % (50 ft × 1,20) : bande ambre entre le 50 ft brut et le 50 ft majoré
+// Marge de sécurité de la fiche avion : bande ambre entre le 50 ft brut et le 50 ft majoré
 const MARGE_COL = 'var(--c-warn)';
-function _margeSecurite(p, x0, x1, xMax, rh) {
+function _margeSecurite(p, x0, x1, xMax, rh, pct = 20) {
     const xa = Math.min(x0, xMax), xb = Math.min(x1, xMax);
     if (xb - xa < 1) return;
     p.push(`<rect data-marge20="1" x="${xa}" y="${PRY + 4}" width="${xb - xa}" height="${rh - 8}" fill="${MARGE_COL}" opacity="0.4"/>`);
     p.push(`<line x1="${xb}" y1="${PRY + 2}" x2="${xb}" y2="${PRY + rh - 2}" stroke="${MARGE_COL}" stroke-width="1.5"/>`);
     if (xb - xa >= 30) p.push(`<rect x="${(xa + xb) / 2 - 14}" y="${PRY + rh / 2 - 7}" width="28" height="14" rx="7" fill="#2B3240"/>`);
-    if (xb - xa >= 30) p.push(`<text x="${(xa + xb) / 2}" y="${PRY + rh / 2 + 3.5}" text-anchor="middle" font-family="${MONO}" font-size="9" font-weight="700" fill="#F8FAFC">20 %</text>`);
+    if (xb - xa >= 30) p.push(`<text x="${(xa + xb) / 2}" y="${PRY + rh / 2 + 3.5}" text-anchor="middle" font-family="${MONO}" font-size="9" font-weight="700" fill="#F8FAFC">${pct} %</text>`);
 }
 function _hachures(uid, col) {
     return `<defs><pattern id="${uid}" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">`
@@ -200,8 +200,8 @@ export function takeoffProfileSvg(r, isFr = true, width = 340) {
     // Roulement (couleur du verdict), montée jusqu'au 50 ft (bleu), piste restante hachurée
     p.push(`<rect x="1" y="${PRY + 4}" width="${Math.max(0, L.liftX - 1)}" height="${rh - 8}" fill="${L.col}" opacity="0.55"/>`);
     p.push(`<rect x="${L.liftX}" y="${PRY + rh / 2 - 3}" width="${Math.max(0, L.fiftyDrawX - L.liftX)}" height="6" rx="1.5" fill="${MONTEE}"/>`);
-    const majoreFt = r.fiftyMargined ?? r.fiftyFt * 1.2;
-    if (L.fiftyX < L.xR) _margeSecurite(p, L.fiftyX, majoreFt * L.pxPerFt, L.xR - 1, rh);
+    const majoreFt = r.fiftyMargined ?? r.fiftyFt * (1 + (r.marginPct ?? 20) / 100);
+    if (L.fiftyX < L.xR) _margeSecurite(p, L.fiftyX, majoreFt * L.pxPerFt, L.xR - 1, rh, r.marginPct ?? 20);
     if (known && r.margin != null && r.margin >= 0) _marge(p, uid, L.fiftyEffX, L.rwyEndX - 1, rh, L.col, `+${ftToM(r.margin)} m`);
     _seuils(p, known ? L.rwyEndX : null, qfu, rh);
     const rotTxt = `${isFr ? 'VR' : 'VR'} · ${ftToM(Math.min(r.groundRoll, r.fiftyFt))} m`;
@@ -234,8 +234,8 @@ export function landingProfileSvg(r, isFr = true, width = 340) {
     const touchX = Math.max(30, Math.min((r.fiftyFt - Math.min(r.rollFt, r.fiftyFt)) * L.pxPerFt, L.stopX - 8));
     p.push(`<rect x="1" y="${PRY + rh / 2 - 3}" width="${touchX - 1}" height="6" rx="1.5" fill="${MONTEE}"/>`);
     p.push(`<rect x="${touchX}" y="${PRY + 4}" width="${Math.max(0, L.stopX - touchX)}" height="${rh - 8}" fill="${L.col}" opacity="0.55"/>`);
-    const majoreX = (r.fiftyMargined ?? r.fiftyFt * 1.2) * L.pxPerFt;
-    if (L.stopInFrame) _margeSecurite(p, L.stopX, majoreX, (endX ?? L.XR) - 1, rh);
+    const majoreX = (r.fiftyMargined ?? r.fiftyFt * (1 + (r.marginPct ?? 20) / 100)) * L.pxPerFt;
+    if (L.stopInFrame) _margeSecurite(p, L.stopX, majoreX, (endX ?? L.XR) - 1, rh, r.marginPct ?? 20);
     if (L.known && r.margin != null && r.margin >= 0) _marge(p, uid, Math.min(majoreX, (endX ?? L.XR) - 1), (endX ?? L.XR) - 1, rh, L.col, `+${ftToM(r.margin)} m`);
     _seuils(p, endX, qfu, rh);
     p.push(`<text x="2" y="15" font-family="${MONO}" font-size="10" font-weight="700" fill="${MONTEE}">50 ft</text>`);

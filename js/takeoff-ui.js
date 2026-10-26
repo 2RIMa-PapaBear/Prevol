@@ -116,11 +116,12 @@ function _fillLanding(host, landing, icao, isFr, etape) {
     }
     if (window.lucide) window.lucide.createIcons({ root: host });
 }
-// Marge de sécurité de 20 % déduite de la longueur restante (50 ft × 1,20)
+// Marge de sécurité de la fiche avion déduite de la longueur restante (50 ft majoré)
 function _margeTxt(v, isFr) {
     if (v?.fiftyMargined == null || v?.fiftyFt == null) return '';
     const m = ftToM(v.fiftyMargined) - ftToM(v.fiftyFt);
-    return isFr ? `(marge 20 % déduite : ${m} m)` : `(20% margin deducted: ${m} m)`;
+    const pct = v.marginPct ?? 20;
+    return isFr ? `(marge ${pct} % déduite : ${m} m)` : `(${pct}% margin deducted: ${m} m)`;
 }
 function _ldgSectionHTML(landing, icao, isFr, activeRwyFallback, etape = false) {
     const hw = landing.headwindKt;
@@ -143,7 +144,7 @@ function _ldgSectionHTML(landing, icao, isFr, activeRwyFallback, etape = false) 
                     : `${escapeHtml(icao)} has no METAR — weather from <b>${escapeHtml(landing.metarFrom)}</b> (${landing.metarDistNm} NM)`}
             </div>` : ''}
             <div class="to-metrics-grid">
-                <span title="${isFr ? 'Le premier chiffre (blanc) = performance calculée du jour, le second (ambre) = distance majorée de 20 % pour la comparaison à la LDA.' : 'First figure (white) = calculated performance, second (amber) = distance with 20% margin for LDA comparison.'}"><span class="lab">${isFr ? 'Franch. 50ft' : '50 ft obst.'} :</span> <span class="val">${ftToM(landing.fiftyFt)}m${landing.fiftyMargined ? ` <span style="color:var(--fg-warn, var(--c-warn));">→ ${ftToM(landing.fiftyMargined)}m (+20 %)</span>` : ''}</span></span>
+                <span title="${isFr ? 'Le premier chiffre (blanc) = performance calculée du jour, le second (ambre) = distance majorée de la marge de sécurité de l’avion (Flotte) pour la comparaison à la LDA.' : 'First figure (white) = calculated performance, second (amber) = distance with the aircraft safety margin (Fleet) for LDA comparison.'}"><span class="lab">${isFr ? 'Franch. 50ft' : '50 ft obst.'} :</span> <span class="val">${ftToM(landing.fiftyFt)}m${landing.fiftyMargined ? ` <span style="color:var(--fg-warn, var(--c-warn));">→ ${ftToM(landing.fiftyMargined)}m (+${landing.marginPct ?? 20} %)</span>` : ''}</span></span>
                 <span><span class="lab">${isFr ? 'Roulement' : 'Roll'} :</span> <span class="val">${ftToM(landing.rollFt)}m</span></span>
                 <span><span class="lab">${isFr ? 'Vent' : 'Wind'} :</span> <span class="val" title="${isFr ? 'F : vent de face · A : vent arrière · D/G : composante de travers droite/gauche' : 'H: headwind · T: tailwind · R/L: crosswind right/left'}">${hw == null ? '—' : `${Math.abs(hw)}kt ${hw >= 0 ? (isFr ? 'F' : 'H') : (isFr ? 'A' : 'T')}`}${landing.crosswindKt != null ? ` / ${landing.crosswindKt}kt ${landing.crosswindSide === 'D' ? (isFr ? 'D' : 'R') : (isFr ? 'G' : 'L')}` : ''}</span></span>
                 <span><span class="lab">${isFr ? 'Revêtement' : 'Surface'} :</span> <span class="val">${surfInfo ? escapeHtml(surfInfo.label) : '—'}${landing.surfaceFactor > 1
