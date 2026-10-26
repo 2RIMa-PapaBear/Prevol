@@ -66,6 +66,18 @@ export function createRadioPointsController(map, deps = {}) {
     let data = null, loadPromise = null;
     let obstData = null, obstPromise = null;
     let layerGroup = null;
+    let _portee = null;
+    let _redessin = false;
+    function _montrerPortee(it, couleur) {
+        _cacherPortee();
+        _portee = L.circle([it.lat, it.lon], {
+            radius: it.rangeNm * 1852, color: couleur, weight: 1.5, opacity: 0.9,
+            dashArray: '6 5', fillColor: couleur, fillOpacity: 0.06, interactive: false,
+        }).addTo(map);
+    }
+    function _cacherPortee() {
+        if (_portee) { map.removeLayer(_portee); _portee = null; }
+    }
     const enabled = { vor: false, 'vor-dme': false, ndb: false, dme: false, tacan: false, 'vor-tacan': false, vrp: false, obstacle: false };
     let refreshTimer = null;
     let menuEl = null;
@@ -109,7 +121,7 @@ export function createRadioPointsController(map, deps = {}) {
             couleur: COLORS[kind], type: RADIONAV_KIND_LABEL[kind] || 'VOR',
             nom: _esc(it.ident), lignes: [it.officialName ? _esc(it.officialName) : ''],
             bloc: it.freq != null ? `${fr ? 'Fréquence' : 'Frequency'} <b>${_esc(freqStr)}</b>` : '',
-            blocNote: it.rangeNm ? `${fr ? 'Portée' : 'Range'} ${it.rangeNm} NM` : '',
+            blocNote: it.rangeNm ? `${fr ? 'Portée' : 'Range'} ${it.rangeNm} NM ${fr ? '(cercle sur la carte)' : '(circle on the map)'}` : '',
             boutons: [bouton],
         });
     }
@@ -132,8 +144,9 @@ export function createRadioPointsController(map, deps = {}) {
 
     function refresh() {
         if (!layerGroup) return;
-        layerGroup.clearLayers();
-        if (!anyEnabled()) return;
+        _redessin = true;
+        try { layerGroup.clearLayers(); } finally { _redessin = false; }
+        if (!anyEnabled()) { _cacherPortee(); return; }
         const zoom = map.getZoom();
         const kinds = visibleKinds(zoom);
         const b = map.getBounds().pad(0.2);
@@ -159,6 +172,12 @@ export function createRadioPointsController(map, deps = {}) {
                     m.bindTooltip(_esc(kind === 'vrp' ? it.name : it.ident), { direction: 'top' });
                 }
                 m.bindPopup(() => popupHtml(kind, it), { maxWidth: 260, className: CLASSE_POPUP });
+                // Cercle de portée du moyen radio : reste affiché pendant les déplacements de la carte
+                // (la couche est redessinée), retiré à la fermeture de l'étiquette ou au clic sur la carte
+                if (oaci && it.rangeNm > 0) {
+                    m.on('popupopen', () => _montrerPortee(it, COLORS[kind]));
+                    m.on('popupclose', () => { if (!_redessin) _cacherPortee(); });
+                }
                 m.on('contextmenu', (e) => {
                     L.DomEvent.stopPropagation(e);
                     map.closePopup();
@@ -319,6 +338,7 @@ export function createRadioPointsController(map, deps = {}) {
     }
 
     map.on('moveend', scheduleRefresh);
+    map.on('click', _cacherPortee);
     map.on('zoomend', scheduleRefresh);
 
     return {

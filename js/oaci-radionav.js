@@ -60,8 +60,7 @@ export function radionavSymbolSvg(kind) {
 export function radionavFreqText(freq, kind) {
     if (freq == null) return '';
     if (kind === 'tacan') return `(${(+freq).toFixed(2).replace(/0$/, '').replace(/\.$/, '')})`;
-    return kind === 'ndb' ? String(Math.round(freq))
-        : (+freq).toFixed(2).replace(/0$/, '').replace(/\.$/, '');
+    return kind === 'ndb' ? String(Math.round(freq)) : (+freq).toFixed(2);
 }
 export function radionavAnnotationHtml(kind, it, opts = {}) {
     const esc = opts.esc || ((s) => String(s));

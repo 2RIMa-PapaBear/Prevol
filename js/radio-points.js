@@ -65,7 +65,8 @@ export function visibleKinds(zoom) {
 }
 export function formatFreq(freq, unit) {
     if (freq == null) return '';
-    return unit === 1 ? `${freq} kHz` : `${(+freq).toFixed(2).replace(/0$/, '')} MHz`;
+    // VHF toujours au format XXX.XX MHz
+    return unit === 1 ? `${freq} kHz` : `${(+freq).toFixed(2)} MHz`;
 }
 export function parseObstacles(json) {
     if (!json || !Array.isArray(json.obstacles)) return null;
