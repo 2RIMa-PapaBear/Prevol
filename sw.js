@@ -1,4 +1,4 @@
-const CACHE = 'mt-shell-v525';
+const CACHE = 'mt-shell-v528';
 const FAMILLE_SHELL = CACHE.startsWith('mt-shell-vtest-') ? /^mt-shell-vtest-/ : /^mt-shell-v\d+$/;
 const TILES_CACHE = 'mt-tiles-v1';
 const PDF_CACHE = 'mt-pdf-v1';
