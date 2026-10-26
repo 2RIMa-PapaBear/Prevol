@@ -46,7 +46,7 @@ export function monterBranche(plan, legIdx, altFt) {
 export function etiquetteHtml(sv, leg, isFr) {
     const largeur = sv.largeurM >= 1000 ? `${(sv.largeurM / 1000).toFixed(1).replace('.', isFr ? ',' : '.')} km` : `${sv.largeurM} m`;
     const sol = sv.solFt != null ? `${isFr ? 'sol' : 'ground'} ${_fmt(sv.solFt)} ft` : (isFr ? 'relief indisponible' : 'terrain unavailable');
-    return `<div class="agglo-pop${sv.conflit ? ' conflit' : ''}">
+    return `<div class="agglo-pop zone-pop${sv.conflit ? ' conflit' : ''}" style="--zone-c:${sv.conflit ? '#DC2626' : '#9A6B1F'};">
         <div class="agglo-pop-head"><span class="agglo-pop-ico">${ICON_SVG}</span>${isFr ? 'Survol d’agglomération' : 'Built-up area overflight'}</div>
         <div class="agglo-pop-name">${escapeHtml(sv.nom || (isFr ? 'Agglomération' : 'Built-up area'))}</div>
         <div class="agglo-pop-row">${_classeLib(sv.classe, isFr)} · ${isFr ? 'largeur' : 'width'} ${largeur}</div>

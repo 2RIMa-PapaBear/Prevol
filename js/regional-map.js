@@ -15,6 +15,7 @@ import { mountCircuitVacButton, getPilotCalibratedList } from './vac-circuits.js
 import { registerMap } from './map-registry.js';
 import { mountAgglomerationLayer } from './agglomerations-ui.js';
 import { mountObstacleRouteLayer } from './obstacles-route-ui.js';
+import { etiquetteHtml, boutonEtiquette, CLASSE_POPUP } from './etiquette.js';
 import { mountWindLayer } from './wind-layer.js';
 import { mountTemsiButton, closeTemsiViewer } from './temsi.js';
 import { mountFrontsButton, closeFrontsViewer } from './fronts.js';
@@ -491,18 +492,20 @@ function createSigmetController(map) {
             const color = HAZARD_COLORS[s.hazard] || HAZARD_COLORS.OTHER;
             const isAirmet = s.type === 'AIRMET';
             const label = isAirmet ? `AIRMET ${s.hazard}` : `SIGMET ${s.hazard}`;
-            const popupHtml = `<div style="max-width:280px;"><b style="color:${color};">${label}</b><br>` +
-                              `<pre style="white-space:pre-wrap; font-family:'DM Mono',monospace; font-size:11px; margin-top:4px;">${escapeHtml(s.raw)}</pre></div>`;
+            const popupHtml = etiquetteHtml({
+                couleur: color, type: isAirmet ? 'AIRMET' : 'SIGMET',
+                nom: escapeHtml(String(s.hazard || '')), brut: escapeHtml(s.raw),
+            });
 
             if (s.polygon && s.polygon.length >= 3) {
                 markers.push(L.polygon(s.polygon, {
                     color, weight: 2, opacity: 0.9, fillColor: color, fillOpacity: 0.12,
                     dashArray: isAirmet ? '4 4' : null, zIndex: 500,
-                }).bindPopup(popupHtml));
+                }).bindPopup(popupHtml, { maxWidth: 300, className: CLASSE_POPUP }));
             } else if (s.center) {
                 markers.push(L.circleMarker([s.center.lat, s.center.lon], {
                     radius: 8, color, weight: 2, fillColor: color, fillOpacity: 0.25, zIndex: 500,
-                }).bindPopup(popupHtml));
+                }).bindPopup(popupHtml, { maxWidth: 300, className: CLASSE_POPUP }));
             }
         }
         if (markers.length) {
@@ -634,24 +637,25 @@ function _freeWpPopupHtml(code) {
     if (!wp) return '';
     const isFr = state.lang === 'fr';
     const inPlan = _freeWpInPlan(code);
-    return `
-        <div class="fw-inner">
-            <div class="fw-title"><strong>${escapeHtml(wp.name)}</strong> <span class="fw-code">${escapeHtml(code)}</span></div>
-            <input type="text" name="wp-name" aria-label="Nom du waypoint" class="fw-name-input" maxlength="24" value="${escapeHtml(wp.name)}" placeholder="${isFr ? 'Nom du waypoint' : 'Waypoint name'}">
-                <div class="mp-btns">
-                    <button class="fw-ok-btn" data-code="${escapeHtml(code)}">${isFr ? 'Renommer' : 'Rename'}</button>
-                    ${!inPlan ? `<button class="fw-add-btn" data-code="${escapeHtml(code)}">+ ${isFr ? 'Plan' : 'Plan'}</button>` : ''}
-                </div>
-            </div>`;
+    return etiquetteHtml({
+        couleur: '#FBBF24', type: isFr ? 'Waypoint libre' : 'Free waypoint',
+        nom: escapeHtml(wp.name), sousNom: escapeHtml(code),
+        lignes: [_formatDmCoords(wp.lat, wp.lon)],
+        corps: `<input type="text" name="wp-name" aria-label="Nom du waypoint" class="fw-name-input zone-pop-input" maxlength="24" value="${escapeHtml(wp.name)}" placeholder="${isFr ? 'Nom du waypoint' : 'Waypoint name'}">`,
+        boutons: [
+            boutonEtiquette(isFr ? 'Renommer' : 'Rename', { classe: 'fw-ok-btn', principal: true, attrs: `data-code="${escapeHtml(code)}"` }),
+            !inPlan ? boutonEtiquette(`+ ${isFr ? 'Plan' : 'Plan'}`, { classe: 'fw-add-btn', attrs: `data-code="${escapeHtml(code)}"` }) : '',
+        ],
+    });
 }
 function _freeWpCreatePopupHtml(lat, lon) {
     const isFr = state.lang === 'fr';
-    return `
-        <div class="fw-inner">
-            <div class="fw-title">${isFr ? 'Nouveau waypoint' : 'New waypoint'}</div>
-            <input type="text" name="wp-name" aria-label="Nom du waypoint" class="fw-name-input" maxlength="24" value="${escapeHtml(_formatDmCoords(lat, lon))}" placeholder="${isFr ? 'Nom du waypoint' : 'Waypoint name'}">
-            <div class="mp-btns"><button class="fw-ok-btn" data-lat="${lat}" data-lon="${lon}">${isFr ? 'Valider' : 'OK'}</button></div>
-        </div>`;
+    return etiquetteHtml({
+        couleur: '#FBBF24', type: isFr ? 'Waypoint libre' : 'Free waypoint',
+        nom: isFr ? 'Nouveau waypoint' : 'New waypoint',
+        corps: `<input type="text" name="wp-name" aria-label="Nom du waypoint" class="fw-name-input zone-pop-input" maxlength="24" value="${escapeHtml(_formatDmCoords(lat, lon))}" placeholder="${isFr ? 'Nom du waypoint' : 'Waypoint name'}">`,
+        boutons: [boutonEtiquette(isFr ? 'Valider' : 'OK', { classe: 'fw-ok-btn', principal: true, attrs: `data-lat="${lat}" data-lon="${lon}"` })],
+    });
 }
 function _dropFreeWaypoint(latlng) {
     const known = _nearestKnownAirport(latlng.lat, latlng.lng);
@@ -664,7 +668,7 @@ function _dropFreeWaypoint(latlng) {
 
 function _openFreeWpEditor(latlng, code = null) {
     if (!_map) return;
-    L.popup({ maxWidth: 250, keepInView: true, className: 'free-wp-popup' })
+    L.popup({ maxWidth: 250, keepInView: true, className: `free-wp-popup ${CLASSE_POPUP}` })
         .setLatLng(latlng)
         .setContent(code ? _freeWpPopupHtml(code) : _freeWpCreatePopupHtml(latlng.lat, latlng.lng))
         .openOn(_map);
@@ -684,7 +688,7 @@ function _mountFreeWpLayers(code, wp) {
         draggable: !coarse,
         icon: L.divIcon({ className: 'pin-hit', iconSize: [16, 16], iconAnchor: [8, 8] }),
     }).addTo(_map);
-    hit.bindPopup(() => _freeWpPopupHtml(code), { maxWidth: 250, keepInView: true });
+    hit.bindPopup(() => _freeWpPopupHtml(code), { maxWidth: 250, keepInView: true, className: CLASSE_POPUP });
     hit.on('contextmenu', (e) => {
         L.DomEvent.stopPropagation(e);
         if (!_freeWpInPlan(code)) document.dispatchEvent(new CustomEvent('add-waypoint', { detail: { icao: code } }));
@@ -1407,17 +1411,18 @@ function _addAirportMarker(lat, lon, icao, name, cat, isCurrent, rawMetar = null
         const isNav = document.body.classList.contains('mode-nav');
         const toInputVal = (document.getElementById('route-to-input')?.value || '').trim().toUpperCase();
         const hasDest = isNav && /^[A-Z][A-Z0-9]{3}$/.test(toInputVal) && toInputVal !== icao.toUpperCase();
-        const btnsHtml = `
-            <div class="mp-btns">
-                <button class="mp-load-btn${isNav ? ' mp-dep-btn' : ''}" data-icao="${escapeHtml(icao)}" title="${isNav
-                    ? (isFr ? 'Charge la météo de ce terrain et en fait le départ de la navigation' : 'Loads this airfield\'s weather and makes it the navigation departure')
-                    : (isFr ? 'Charger ce terrain' : 'Load this airport')}">${isNav
-                    ? (isFr ? 'Définir comme départ' : 'Set as departure')
-                    : (isFr ? 'Charger ce terrain' : 'Load this airport')}</button>
-                ${isNav ? `<button class="mp-dest-btn" data-icao="${escapeHtml(icao)}" title="${isFr ? 'Définir ce terrain comme destination de la navigation' : 'Set this airfield as the navigation destination'}">${isFr ? 'Définir comme destination' : 'Set as destination'}</button>` : ''}
-            </div>
-            ${hasDest ? `<div class="mp-btns"><button class="mp-waypoint-btn" data-icao="${escapeHtml(icao)}" title="${isFr ? 'Ajouter ce terrain comme waypoint intermédiaire du plan de navigation' : 'Add this airfield as a waypoint to the flight plan'}">+ Waypoint</button><button class="mp-stop-btn" data-icao="${escapeHtml(icao)}" title="${isFr ? 'Ajouter ce terrain comme étape posée : atterrissage pris en compte dans le profil, le carburant (roulage + intégration) et le centrage' : 'Add this airfield as a full-stop landing: counted in the profile, fuel (taxi + integration) and weight & balance'}">${isFr ? '+ Étape (posé)' : '+ Stopover'}</button></div>` : ''}
-            <div class="mp-btns"><button class="mp-vac-btn" data-icao="${escapeHtml(icao)}" style="display:none;" title="${isFr ? 'Ouvrir la carte VAC (Atterrissage à vue) de ce terrain' : 'Open the VAC chart of this airfield'}">${isFr ? 'Carte VAC' : 'VAC chart'}</button></div>`;
+        const ic = `data-icao="${escapeHtml(icao)}"`;
+        const boutons = [
+            boutonEtiquette(isNav ? (isFr ? 'Définir comme départ' : 'Set as departure') : (isFr ? 'Charger ce terrain' : 'Load this airport'), {
+                classe: `mp-load-btn${isNav ? ' mp-dep-btn' : ''}`, principal: true, attrs: ic,
+                titre: isNav ? (isFr ? 'Charge la météo de ce terrain et en fait le départ de la navigation' : 'Loads this airfield&#39;s weather and makes it the navigation departure') : (isFr ? 'Charger ce terrain' : 'Load this airport'),
+            }),
+            isNav ? boutonEtiquette(isFr ? 'Définir comme destination' : 'Set as destination', { classe: 'mp-dest-btn', attrs: ic, titre: isFr ? 'Définir ce terrain comme destination de la navigation' : 'Set this airfield as the navigation destination' }) : '',
+            hasDest ? boutonEtiquette('+ Waypoint', { classe: 'mp-waypoint-btn', attrs: ic, titre: isFr ? 'Ajouter ce terrain comme waypoint intermédiaire du plan de navigation' : 'Add this airfield as a waypoint to the flight plan' }) : '',
+            hasDest ? boutonEtiquette(isFr ? '+ Étape (posé)' : '+ Stopover', { classe: 'mp-stop-btn', attrs: ic, titre: isFr ? 'Ajouter ce terrain comme étape posée : atterrissage pris en compte dans le profil, le carburant (roulage + intégration) et le centrage' : 'Add this airfield as a full-stop landing: counted in the profile, fuel (taxi + integration) and weight & balance' }) : '',
+            boutonEtiquette(isFr ? 'Carte VAC' : 'VAC chart', { classe: 'mp-vac-btn', attrs: `${ic} style="display:none;"`, titre: isFr ? 'Ouvrir la carte VAC (Atterrissage à vue) de ce terrain' : 'Open the VAC chart of this airfield' }),
+        ];
+        const nomTerrain = name ? escapeHtml(name) : '';
 
         if (rawMetar) {
             const dec = _decodeMetarForPopup(rawMetar);
@@ -1430,25 +1435,17 @@ function _addAirportMarker(lat, lon, icao, name, cat, isCurrent, rawMetar = null
                 ['T/Td', (dec.temp || dec.dew) ? `${dec.temp ?? '—'} / ${dec.dew ?? '—'}` : null],
                 ['QNH', dec.qnh],
             ] : (sub ? [[isFr ? 'Météo de' : 'Weather from', `${sub.from} · ${sub.distNm} NM`]] : []);
-            hit.bindPopup(`
-                <div class="mp-inner">
-                    <div class="mp-title"><strong>${escapeHtml(icao)}${sub ? '*' : ''}</strong>${name ? ' · ' + escapeHtml(name) : ''}</div>
-                    ${cat ? `<div class="mp-cat" style="background:${catColor};">${cat.cat}</div>` : ''}
-                    <div class="mp-rows">
-                        ${rows.map(([k, v]) => v ? `<div class="mp-row"><span class="mp-k">${k}</span><span class="mp-v">${escapeHtml(v)}</span></div>` : '').join('')}
-                    </div>
-                    <pre class="mp-raw">${escapeHtml(rawMetar)}</pre>
-                    ${btnsHtml}
-                </div>
-            `, { maxWidth: 300, className: 'metar-popup', keepInView: true });
+            hit.bindPopup(etiquetteHtml({
+                couleur: catColor, type: `${isFr ? 'Terrain' : 'Airfield'}${cat ? ' · ' + cat.cat : ''}`,
+                nom: `${escapeHtml(icao)}${sub ? '*' : ''}`, sousNom: nomTerrain,
+                lignes: rows.filter(([, v]) => v).map(([k, v]) => [k, escapeHtml(v)]),
+                brut: escapeHtml(rawMetar), boutons,
+            }), { maxWidth: 300, className: CLASSE_POPUP, keepInView: true });
         } else {
-            hit.bindPopup(`
-                <div class="mp-inner">
-                    <div class="mp-title"><strong>${escapeHtml(icao)}</strong>${name ? ' · ' + escapeHtml(name) : ''}</div>
-                    <div class="mp-cat" style="background:#94A3B8;">${isFr ? 'Sans METAR' : 'No METAR'}</div>
-                    ${btnsHtml}
-                </div>
-            `, { maxWidth: 300, className: 'metar-popup', keepInView: true });
+            hit.bindPopup(etiquetteHtml({
+                couleur: '#94A3B8', type: `${isFr ? 'Terrain' : 'Airfield'} · ${isFr ? 'sans METAR' : 'no METAR'}`,
+                nom: escapeHtml(icao), sousNom: nomTerrain, boutons,
+            }), { maxWidth: 300, className: CLASSE_POPUP, keepInView: true });
         }
     }
     if (!isCurrent) {
