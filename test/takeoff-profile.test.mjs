@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { takeoffProfileSvg, takeoffProfileLayout } from '../js/takeoff-profile.js';
+import { takeoffProfileSvg, takeoffProfileLayout, qfuOpposee } from '../js/takeoff-profile.js';
 
 const FT_TO_M = 0.3048;
 const ftToM = (ft) => Math.round(ft * FT_TO_M);
@@ -178,7 +178,7 @@ test('atterrissage svg : invariants de contenu sur les 4 verdicts', () => {
         assert.ok(!svg.includes('NaN'), `${name}: pas de NaN`);
         assert.ok(svg.includes('data-rwy="1"'), `${name}: ligne de piste`);
         assert.ok(svg.includes('>50 ft<'), `${name}: étiquette 50 ft au seuil`);
-        assert.ok(/stroke="#10B981|#F59E0B|#EF4444|#38BDF8/.test(svg), `${name}: couleur de niveau`);
+        assert.ok(/stroke="var\(--c-(ok|warn|bad|info)\)"/.test(svg), `${name}: couleur de niveau`);
     }
     assert.ok(landingProfileSvg(LDG.ok, true).includes(`+${ftToM(LDG.ok.margin)} m`), 'marge +X m');
     assert.ok(landingProfileSvg(LDG.danger, true).includes(`manque ${ftToM(Math.abs(LDG.danger.margin))} m`), 'manque X m');
@@ -192,13 +192,41 @@ test('A8 (audit 27/09) : fiftyEffX aligne la barre de marge sur le chiffre', () 
     assert.ok(Math.abs(L.fiftyEffX - expected) < 1e-9, `fiftyEffX ${L.fiftyEffX} ≈ ${expected}`);
     assert.ok(L.fiftyEffX > L.fiftyX, 'position factorisée plus à droite que le 50 ft brut');
     const svg = takeoffProfileSvg(r, true, 340);
-    const m = svg.match(/<rect x="([\d.]+)"[^>]*height="3\.5"/);
-    assert.ok(m, 'barre de marge présente');
-    assert.ok(Math.abs(parseFloat(m[1]) - (L.fiftyEffX + 3)) < 0.01, 'barre posée sur le 50 ft factorisé');
+    const m = svg.match(/<rect x="([\d.]+)"[^>]*fill="url\(#tp\d+\)"/);
+    assert.ok(m, 'zone de marge hachurée présente');
+    assert.ok(Math.abs(parseFloat(m[1]) - L.fiftyEffX) < 0.01, 'hachures posées sur le 50 ft factorisé');
 });
 
 test('A8 : sans facteur (marge brute = piste − 50 ft), fiftyEffX = fiftyX', () => {
     const r = { groundRoll: 950, fiftyFt: 1680, runwayLength: 1900, margin: 220, level: 'caution' };
     const L = takeoffProfileLayout(r, 340);
     assert.ok(Math.abs(L.fiftyEffX - L.fiftyX) < 1e-9);
+});
+
+test('plan de piste : numéros de QFU aux deux seuils', () => {
+    assert.equal(qfuOpposee('22'), '04');
+    assert.equal(qfuOpposee('04'), '22');
+    assert.equal(qfuOpposee('36'), '18');
+    assert.equal(qfuOpposee('18'), '36');
+    assert.equal(qfuOpposee('09L'), '27R');
+    assert.equal(qfuOpposee('abc'), null);
+    const svg = takeoffProfileSvg({ ...CASES.ok, runwayName: '22' }, true, 760);
+    assert.match(svg, />22</, 'QFU de décollage au seuil');
+    assert.match(svg, />04</, 'QFU opposée en bout de piste');
+    assert.doesNotMatch(takeoffProfileSvg(CASES.unknown, true), />04</, 'pas de bout de piste si longueur inconnue');
+    const ldg = landingProfileSvg({ ...LDG.caution, runwayName: '04/22' }, true, 760);
+    assert.match(ldg, />04</);
+    assert.match(ldg, />22</);
+});
+
+test('plan de piste : marge de sécurité de 20 % entre le 50 ft brut et le 50 ft majoré', () => {
+    const r = { groundRoll: 516, fiftyFt: 1100, fiftyMargined: 1320, runwayLength: 5020, margin: 3700, level: 'ok' };
+    const L = takeoffProfileLayout(r, 762);
+    const m = takeoffProfileSvg(r, true, 762).match(/data-marge20="1" x="([\d.]+)"[^>]*width="([\d.]+)"/);
+    assert.ok(m, 'bande de marge présente');
+    assert.ok(Math.abs(+m[1] - L.fiftyX) < 0.01, 'débute au 50 ft brut');
+    assert.ok(Math.abs(+m[1] + +m[2] - 1320 * L.pxPerFt) < 0.01, 'finit au 50 ft majoré');
+    assert.ok(Math.abs(1320 * L.pxPerFt - L.fiftyEffX) < 0.01, 'les hachures de piste restante commencent là');
+    const ldg = landingProfileSvg({ rollFt: 725, fiftyFt: 1400, fiftyMargined: 1680, runwayLength: 5020, margin: 3340, level: 'ok' }, true, 762);
+    assert.match(ldg, /data-marge20="1"/, 'atterrissage : bande de marge présente');
 });

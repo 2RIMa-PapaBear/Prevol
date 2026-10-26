@@ -162,7 +162,7 @@ describe('renderWindCompass — intégration peinture', () => {
         assert.ok(html.includes('fill="#3E7D4C"'));
         assert.ok(html.includes('url(#') && html.includes('-rw-worn'));
         assert.equal((html.match(/stroke="#5E4F2C"/g) || []).length, 20);
-        assert.ok(html.includes('fill="#4ADE80"'));
+        assert.ok(html.includes('fill="var(--c-ok)"'));
         assert.ok(html.includes('rotate('));
     });
 

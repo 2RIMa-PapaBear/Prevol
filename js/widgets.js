@@ -64,7 +64,7 @@ function _renderWindWidget(windStr) {
     const dirLabel = w.variable ? tr.lblWidgetVariable : (w.dir != null ? `${w.dir}°` : '--');
     const speedColor = _windSpeedColor(w.speed);
     let subHtml = '';
-    if (w.gust != null && w.gust > 0) subHtml += `<div class="widget-row"><span class="widget-label">${tr.lblWidgetGust}</span><span class="widget-data" style="color:#F97316;">${w.gust} KT</span></div>`;
+    if (w.gust != null && w.gust > 0) subHtml += `<div class="widget-row"><span class="widget-label">${tr.lblWidgetGust}</span><span class="widget-data" style="color:var(--c-warn);">${w.gust} KT</span></div>`;
     if (w.varFrom != null && w.varTo != null) subHtml += `<div class="widget-row"><span class="widget-label">${tr.lblWidgetVariable}</span><span class="widget-data">${w.varFrom}°–${w.varTo}°</span></div>`;
     const arrowHtml = (!w.variable && w.dir != null) ? `<span class="widget-arrow" style="transform: rotate(${(w.dir + 180) % 360}deg); color:${speedColor};">${ARROW_SVG}</span>` : '';
     const valueHtml = isCalm ? `<div class="widget-value">${tr.lblWidgetCalm}</div>` : `<div class="widget-value" style="color:${speedColor};">${w.speed ?? '--'}<span class="widget-unit">KT</span></div>`;

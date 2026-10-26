@@ -1243,9 +1243,9 @@ function _vacPrioBadge(icao) {
     if (anchor.startsWith('T1')) {
         return '<span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:#2DD4BF;margin-right:3px;vertical-align:middle;" title="T1 graduations — souvent bon mais VÉRIFIER quand même"></span>';
     } else if (anchor.startsWith('T2')) {
-        return '<span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:#FBBF24;margin-right:3px;vertical-align:middle;" title="T2 barreau — vérifier"></span>';
+        return '<span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--c-warn);margin-right:3px;vertical-align:middle;" title="T2 barreau — vérifier"></span>';
     } else if (anchor) {
-        return '<span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:#EF4444;margin-right:3px;vertical-align:middle;" title="À caler manuellement"></span>';
+        return '<span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--c-bad);margin-right:3px;vertical-align:middle;" title="À caler manuellement"></span>';
     }
     return '';
 }

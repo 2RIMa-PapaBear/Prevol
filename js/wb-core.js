@@ -160,18 +160,19 @@ export function resolveLoads(acId, plan) {
 const PAD_T = 10, PAD_B = 30;
 let _uidSeq = 0;
 
+// Couleurs pilotées par variables CSS (.wb-chart-host) : palette sombre par défaut, contrastée en mode clair
 const CHART_COLORS = {
-    grid: 'rgba(255,255,255,0.08)',
-    tick: 'var(--text-muted, #94A3B8)',
-    axis: 'rgba(255,255,255,0.25)',
-    envFill: 'rgba(56,189,248,0.12)',
-    envStroke: '#38BDF8',
-    mtow: '#EF4444',
-    ptTakeoff: '#34D399',
-    ptArrival: '#FBBF24',
-    ptStop: '#F472B6',
-    ptZfw: '#F87171',
-    ptEmpty: '#94A3B8',
+    grid: 'var(--wb-grid, rgba(255,255,255,0.08))',
+    tick: 'var(--wb-tick, var(--text-muted, #94A3B8))',
+    axis: 'var(--wb-axis, rgba(255,255,255,0.25))',
+    envFill: 'var(--wb-env-fill, rgba(56,189,248,0.12))',
+    envStroke: 'var(--wb-env, #38BDF8)',
+    mtow: 'var(--wb-mtow, #EF4444)',
+    ptTakeoff: 'var(--wb-takeoff, #34D399)',
+    ptArrival: 'var(--wb-arrival, #FBBF24)',
+    ptStop: 'var(--wb-stop, #F472B6)',
+    ptZfw: 'var(--wb-zfw, #F87171)',
+    ptEmpty: 'var(--wb-empty, #94A3B8)',
 };
 function _fmtTick(v, unit) {
     const dec = unit === 'm' ? 2 : (unit === 'in' ? 1 : 0);

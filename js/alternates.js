@@ -380,8 +380,8 @@ function _render(rows, depIcao, ctx = { mode: 'local' }) {
                 <span class="alt-name">${escapeHtml(r.name)}</span>
             </div>
             <div class="alt-cell" style="color:${color}; font-weight:800;">${catLbl(r.cat.cat)}</div>
-            <div class="alt-cell" style="${visiM != null && visiM < 5000 ? 'color:#FCA5A5;' : ''}">${visiStr}</div>
-            <div class="alt-cell" style="${ceilFt !== null && ceilFt < 1500 ? 'color:#FCA5A5;' : ''}">${ceilStr}</div>
+            <div class="alt-cell" style="${visiM != null && visiM < 5000 ? 'color:var(--fg-bad-soft, var(--c-bad));' : ''}">${visiStr}</div>
+            <div class="alt-cell" style="${ceilFt !== null && ceilFt < 1500 ? 'color:var(--fg-bad-soft, var(--c-bad));' : ''}">${ceilStr}</div>
             <div class="alt-cell">${windStr}</div>
             ${isRoute ? `<div class="alt-cell">${r.offsetNm} NM ${r.side >= 0 ? (isFr ? 'D' : 'R') : (isFr ? 'G' : 'L')}</div>` : ''}
             ${isRoute ? (() => {
