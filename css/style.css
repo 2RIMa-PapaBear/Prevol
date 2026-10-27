@@ -543,6 +543,17 @@ body.mode-nav .dep-dest-toggle { display: flex; }
 .alternates-grid.route {
     grid-template-columns: 1.8fr 0.8fr 1fr 1.1fr 1.4fr 1.1fr 1.1fr;
 }
+.alternates-grid.route.enroute {
+    grid-template-columns: 1.8fr 0.8fr 1fr 1.1fr 1.4fr 1.1fr;
+}
+.alt-subtitle {
+    font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.8px;
+    color: var(--text-muted); margin: 10px 0 6px;
+}
+.alt-subtitle:first-child { margin-top: 2px; }
+.alt-subtitle strong { color: var(--primary); }
+.alt-empty { font-size: 12px; color: var(--text-muted); padding: 8px 0; }
+.fp-sub { font-size: 10px; color: var(--text-muted); font-family: 'DM Mono', monospace; margin-top: 2px; white-space: nowrap; }
 .alt-header {
     background: var(--inner-bg);
     padding: 8px 10px;
@@ -594,8 +605,11 @@ body.mode-nav .dep-dest-toggle { display: flex; }
     .alternates-grid:not(.route) > *:nth-child(5n+4),
     .alternates-grid:not(.route) > *:nth-child(5n) { display: none; }
     .alternates-grid.route { grid-template-columns: 1.5fr 0.9fr 1fr 1fr 1.2fr; }
-    .alternates-grid.route > *:nth-child(7n+4),
-    .alternates-grid.route > *:nth-child(7n+5) { display: none; }
+    .alternates-grid.route:not(.enroute) > *:nth-child(7n+4),
+    .alternates-grid.route:not(.enroute) > *:nth-child(7n+5) { display: none; }
+    .alternates-grid.route.enroute { grid-template-columns: 1.5fr 0.9fr 1fr 1fr; }
+    .alternates-grid.route.enroute > *:nth-child(6n+4),
+    .alternates-grid.route.enroute > *:nth-child(6n+5) { display: none; }
 }
 .regional-map-panel { padding: 0; overflow: hidden; }
 .regional-map-header {

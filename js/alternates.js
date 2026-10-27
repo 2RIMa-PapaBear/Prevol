@@ -202,6 +202,63 @@ export async function getEnRouteAlternates(routePts, maxOffsetNm = 25, maxRows =
     }
 }
 
+export const DEGAGEMENT_RAYON_NM = 40;
+export function _nearDestination(candidates, destPt, excludeIcaos = [], radiusNm = DEGAGEMENT_RAYON_NM, max = 12) {
+    const excl = new Set(excludeIcaos.map(c => String(c || '').toUpperCase()));
+    const seen = new Set();
+    return candidates
+        .filter(c => c.code && !excl.has(c.code) && Number.isFinite(c.lat) && Number.isFinite(c.lon))
+        .map(c => ({ ...c, distArrNm: _haversineNm(destPt.lat, destPt.lon, c.lat, c.lon) }))
+        .filter(c => c.distArrNm >= 1.5 && c.distArrNm <= radiusNm)
+        .sort((a, b) => a.distArrNm - b.distArrNm)
+        .filter(c => (seen.has(c.code) ? false : (seen.add(c.code), true)))
+        .slice(0, max);
+}
+export async function getDestinationAlternates(destPt, excludeIcaos = [], maxRows = 6, radiusNm = DEGAGEMENT_RAYON_NM) {
+    if (!destPt || !Number.isFinite(destPt.lat) || !Number.isFinite(destPt.lon)) return null;
+    try {
+        const latM = radiusNm / 60;
+        const lonM = latM / Math.max(0.2, Math.cos(_toRad(destPt.lat)));
+        const poolLatM = latM + 25 / 60;
+        const poolLonM = poolLatM / Math.max(0.2, Math.cos(_toRad(destPt.lat)));
+        const poolBbox = [destPt.lat - poolLatM, destPt.lon - poolLonM, destPt.lat + poolLatM, destPt.lon + poolLonM]
+            .map(v => v.toFixed(3)).join(',');
+        const stations = await fetchAvecRelais(`https://aviationweather.gov/api/data/stationinfo?bbox=${poolBbox}&format=json`, 'json', 3600);
+        if (!Array.isArray(stations)) return null;
+        const pool = stations
+            .map(s => ({ code: _validIcao(s.icaoId || s.id), name: s.site || s.name || '', lat: s.lat, lon: s.lon }))
+            .filter(s => s.code && s.lat != null && s.lon != null);
+        let candidates = _corridorAirports(destPt.lat - latM, destPt.lon - lonM, destPt.lat + latM, destPt.lon + lonM);
+        if (!candidates.length) candidates = pool;
+        const near = _nearDestination(candidates, destPt, excludeIcaos, radiusNm, maxRows * 2);
+        if (!near.length) return null;
+
+        const metarIds = [...new Set([...near.map(c => c.code), ...pool.map(s => s.code)])].slice(0, 60);
+        const metars = await fetchAvecRelais(`https://aviationweather.gov/api/data/metar?ids=${metarIds.join(',')}&format=json`, 'json');
+        if (!Array.isArray(metars)) return null;
+        const metarByCode = {};
+        metars.forEach(m => {
+            const code = _validIcao(m.icaoId || m.stationId);
+            if (code) metarByCode[code] = m.rawOb || m.rawMetar || m.rawText || '';
+        });
+        const ctxByCode = {};
+        await Promise.all(near.map(async c => {
+            try { ctxByCode[c.code] = await airspaceContextFor(c.code, c.lat, c.lon); } catch {  }
+        }));
+        const rows = _attachMetars(near, metarByCode, pool)
+            .map(s => {
+                const cat = _categoryFromMetar(s.raw, ctxByCode[s.code] ?? null);
+                return cat ? { ...s, cat } : null;
+            })
+            .filter(Boolean)
+            .slice(0, maxRows);
+        return rows.length ? _attachLandingPerf(rows) : null;
+    } catch (e) {
+        console.warn('Destination alternates load failed:', e);
+        return null;
+    }
+}
+
 function _validIcao(v) {
     const s = String(v || '').toUpperCase();
     return /^[A-Z][A-Z0-9]{3}$/.test(s) ? s : '';
@@ -219,10 +276,15 @@ export async function showAlternates(icao) {
         const pts = _routePtsFromUI(depIcao, toVal);
         if (pts) {
             const token = ++_altSeq;
-            const rows = await getEnRouteAlternates(pts, 25, 8);
+            const last = pts[pts.length - 1];
+            const destPt = String(last.icao).toUpperCase() === toVal ? last : null;
+            const [rows, divRows] = await Promise.all([
+                getEnRouteAlternates(pts, 25, 8),
+                getDestinationAlternates(destPt, pts.map(p => p.icao)).catch(() => null),
+            ]);
             if (token !== _altSeq) return;
-            if (rows && rows.length) {
-                _render(rows, depIcao, { mode: 'route', to: toVal, destPt: pts[pts.length - 1] });
+            if (rows?.length || divRows?.length) {
+                _render(rows || [], depIcao, { mode: 'route', to: toVal, destPt, divRows: divRows || [] });
                 container.style.display = 'block';
                 return;
             }
@@ -329,28 +391,21 @@ function _render(rows, depIcao, ctx = { mode: 'local' }) {
 
     const catColors = CAT_COLORS;
     const isRoute = ctx.mode === 'route';
+    const divRows = isRoute ? (ctx.divRows || []) : [];
     const titleEl = document.getElementById('lbl-alternates');
     if (titleEl) {
         titleEl.textContent = isRoute
             ? (isFr ? 'Alternates' : 'Alternates')
             : (I18N[state.lang]?.alternatesTitle || 'Alternates');
     }
-
-    let html = `<div class="alternates-grid${isRoute ? ' route' : ''}">`;
-    html += `<div class="alt-header">${isFr ? 'Terrain' : 'Airfield'}</div>`;
-    html += `<div class="alt-header">${isFr ? 'Cat.' : 'Cat.'}</div>`;
-    html += `<div class="alt-header">${isFr ? 'Visi' : 'Visi'}</div>`;
-    html += `<div class="alt-header">${isFr ? 'Plafond' : 'Ceiling'}</div>`;
-    html += `<div class="alt-header">${isFr ? 'Vent' : 'Wind'}</div>`;
-    if (isRoute) html += `<div class="alt-header">${isFr ? 'Écart' : 'Off rte'}</div>`;
-    if (isRoute) html += `<div class="alt-header">${isFr ? 'Dégagement' : 'Alternate to'}</div>`;
-    if (isRoute && state.diversionIcao && !rows.some(r => r.code === state.diversionIcao)) {
+    if (isRoute && state.diversionIcao && !divRows.some(r => r.code === state.diversionIcao)) {
         state.diversionIcao = null;
+        document.dispatchEvent(new CustomEvent('diversion-changed', { detail: { from: depIcao, to: ctx.to } }));
     }
     let recoCode = null;
     if (isRoute && ctx.destPt && !state.diversionIcao) {
         let best = null;
-        for (const r of rows) {
+        for (const r of divRows) {
             if (r.cat.cat === 'IMC') continue;
             const s = _diversionScore(r, ctx.destPt);
             if (!Number.isFinite(s.score)) continue;
@@ -359,13 +414,13 @@ function _render(rows, depIcao, ctx = { mode: 'local' }) {
         recoCode = best?.code ?? null;
     }
     const catLbl = (c) => (c === 'MARGINAL' ? (isFr ? 'LIMITE' : 'MARGINAL') : c);
-
-    rows.forEach(r => {
+    const headers = (extra) => [isFr ? 'Terrain' : 'Airfield', 'Cat.', 'Visi', isFr ? 'Plafond' : 'Ceiling', isFr ? 'Vent' : 'Wind', ...extra]
+        .map(h => `<div class="alt-header">${h}</div>`).join('');
+    const cells = (r) => {
         const color = catColors[r.cat.cat];
         const visiM = r.cat.visiM;
         const ceilFt = r.cat.ceilHund === 999 ? null : r.cat.ceilHund * 100;
         const wind = r.cat.wind;
-
         const visiStr = visiM == null ? '—' : (visiM >= 10000 ? '>10km' : `${visiM}m`);
         const ceilStr = ceilFt !== null ? `${ceilFt}ft` : '∞';
         const windStr = wind ? `${wind.dir === null ? 'VRB' : String(wind.dir).padStart(3, '0') + '°'} ${wind.speed}${wind.gust ? 'G' + wind.gust : ''}` : '—';
@@ -373,8 +428,7 @@ function _render(rows, depIcao, ctx = { mode: 'local' }) {
         const nameTitle = r.metarFrom
             ? `${r.name} — ${isFr ? 'METAR de' : 'METAR from'} ${r.metarFrom} (${r.metarDistNm} NM)`
             : r.name;
-
-        html += `
+        return `
             <div class="alt-cell alt-cell-name" title="${escapeHtml(nameTitle)}" data-icao="${escapeHtml(r.code)}">
                 <span class="alt-code">${escapeHtml(r.code)}${star}</span>
                 <span class="alt-name">${escapeHtml(r.name)}</span>
@@ -382,43 +436,58 @@ function _render(rows, depIcao, ctx = { mode: 'local' }) {
             <div class="alt-cell" style="color:${color}; font-weight:800;">${catLbl(r.cat.cat)}</div>
             <div class="alt-cell" style="${visiM != null && visiM < 5000 ? 'color:var(--fg-bad-soft, var(--c-bad));' : ''}">${visiStr}</div>
             <div class="alt-cell" style="${ceilFt !== null && ceilFt < 1500 ? 'color:var(--fg-bad-soft, var(--c-bad));' : ''}">${ceilStr}</div>
-            <div class="alt-cell">${windStr}</div>
-            ${isRoute ? `<div class="alt-cell">${r.offsetNm} NM ${r.side >= 0 ? (isFr ? 'D' : 'R') : (isFr ? 'G' : 'L')}</div>` : ''}
-            ${isRoute ? (() => {
-                const chosen = state.diversionIcao === r.code;
-                const reco = recoCode === r.code;
-                const d = ctx.destPt ? _diversionScore(r, ctx.destPt) : { distNm: null, h24: false, prive: false };
-                const bits = d.distNm != null ? [`${d.distNm} NM ${isFr ? 'de l\u2019arrivée' : 'from destination'}`] : [];
-                if (d.h24) bits.push('H24');
-                if (d.prive) bits.push(isFr ? 'privé' : 'private');
-                if (d.ldg === 'limitative') bits.push(isFr ? 'piste limitative' : 'limiting runway');
-                if (d.ldg === 'danger') bits.push(isFr ? 'piste insuffisante' : 'runway too short');
-                const title = chosen
-                    ? (isFr ? `Terrain de dégagement du devis carburant (${bits.join(' · ')}) — cliquer pour retirer` : `Fuel plan alternate field (${bits.join(' · ')}) — click to clear`)
-                    : (isFr ? `Utiliser comme terrain de dégagement — branche carburant du plan (${bits.join(' · ')})` : `Use as alternate field — fuel plan branch (${bits.join(' · ')})`);
-                const ldgLevel = r.ldg?.level || null;
-                const ldgWarn = (ldgLevel === 'danger' || ldgLevel === 'limitative')
-                    ? `<span class="alt-ldg-warn${ldgLevel === 'danger' ? ' danger' : ''}" title="${escapeHtml(r.ldg.message || '')}">⚠</span>`
-                    : '';
-                return `<div class="alt-cell alt-div-cell">
-                    ${ldgWarn}
-                    <button class="alt-divert${chosen ? ' on' : ''}${reco ? ' reco' : ''}" data-icao="${escapeHtml(r.code)}"
-                        title="${escapeHtml(title)}" aria-pressed="${chosen ? 'true' : 'false'}">
-                        <i data-lucide="${chosen ? 'flag' : 'plus'}" style="width:13px;height:13px;"></i>
-                    </button>
-                    ${reco ? `<span class="alt-reco">${isFr ? 'Recommandé' : 'Suggested'}</span>` : ''}
-                </div>`;
-            })() : ''}
-        `;
-    });
-    html += `</div>`;
+            <div class="alt-cell">${windStr}</div>`;
+    };
+    const divCell = (r) => {
+        const chosen = state.diversionIcao === r.code;
+        const reco = recoCode === r.code;
+        const d = ctx.destPt ? _diversionScore(r, ctx.destPt) : { distNm: null, h24: false, prive: false };
+        const bits = d.distNm != null ? [`${d.distNm} NM ${isFr ? 'de l’arrivée' : 'from destination'}`] : [];
+        if (d.h24) bits.push('H24');
+        if (d.prive) bits.push(isFr ? 'privé' : 'private');
+        if (d.ldg === 'limitative') bits.push(isFr ? 'piste limitative' : 'limiting runway');
+        if (d.ldg === 'danger') bits.push(isFr ? 'piste insuffisante' : 'runway too short');
+        const title = chosen
+            ? (isFr ? `Terrain de dégagement du devis carburant (${bits.join(' · ')}) — cliquer pour retirer` : `Fuel plan alternate field (${bits.join(' · ')}) — click to clear`)
+            : (isFr ? `Utiliser comme terrain de dégagement — branche carburant du plan (${bits.join(' · ')})` : `Use as alternate field — fuel plan branch (${bits.join(' · ')})`);
+        const ldgLevel = r.ldg?.level || null;
+        const ldgWarn = (ldgLevel === 'danger' || ldgLevel === 'limitative')
+            ? `<span class="alt-ldg-warn${ldgLevel === 'danger' ? ' danger' : ''}" title="${escapeHtml(r.ldg.message || '')}">⚠</span>`
+            : '';
+        return `
+            <div class="alt-cell">${d.distNm != null ? `${d.distNm} NM` : '—'}</div>
+            <div class="alt-cell alt-div-cell">
+                ${ldgWarn}
+                <button class="alt-divert${chosen ? ' on' : ''}${reco ? ' reco' : ''}" data-icao="${escapeHtml(r.code)}"
+                    title="${escapeHtml(title)}" aria-pressed="${chosen ? 'true' : 'false'}">
+                    <i data-lucide="${chosen ? 'flag' : 'plus'}" style="width:13px;height:13px;"></i>
+                </button>
+                ${reco ? `<span class="alt-reco">${isFr ? 'Recommandé' : 'Suggested'}</span>` : ''}
+            </div>`;
+    };
+
+    let html = '';
+    if (isRoute) {
+        const dest = escapeHtml(ctx.to || '');
+        html += `<div class="alt-subtitle">${isFr ? `Dégagement — autour de l’arrivée <strong>${dest}</strong>` : `Alternate — around destination <strong>${dest}</strong>`}</div>`;
+        html += divRows.length
+            ? `<div class="alternates-grid route">${headers([isFr ? 'Dist. arr.' : 'From dest.', isFr ? 'Dégagement' : 'Alternate'])}${divRows.map(r => cells(r) + divCell(r)).join('')}</div>`
+            : `<div class="alt-empty">${isFr ? `Aucun terrain avec METAR à moins de ${DEGAGEMENT_RAYON_NM} NM de l’arrivée.` : `No airfield with a METAR within ${DEGAGEMENT_RAYON_NM} NM of destination.`}</div>`;
+        if (rows.length) {
+            html += `<div class="alt-subtitle">${isFr ? 'En route — déroutement' : 'En route — diversion'}</div>`;
+            html += `<div class="alternates-grid route enroute">${headers([isFr ? 'Écart' : 'Off rte'])}${rows.map(r => cells(r)
+                + `<div class="alt-cell">${r.offsetNm} NM ${r.side >= 0 ? (isFr ? 'D' : 'R') : (isFr ? 'G' : 'L')}</div>`).join('')}</div>`;
+        }
+    } else {
+        html += `<div class="alternates-grid">${headers([])}${rows.map(cells).join('')}</div>`;
+    }
 
     html += `<div style="font-size:11px; color:var(--text-muted); margin-top:10px; line-height:1.5;">
         <i data-lucide="info" style="width:13px;height:13px;vertical-align:middle;"></i>
         ${isRoute
             ? (isFr
-                ? `8 terrains régulièrement espacés le long du trajet, dans l'ordre du vol. « * » : METAR de la station la plus proche. Cliquez un terrain pour le charger. Le bouton <strong>+</strong> le désigne <strong>terrain de dégagement</strong> : la branche carburant (destination → dégagement) s'ajoute au devis — Trajet + Dégagement + Réserve 30 min. <strong>⚠</strong> : piste limitative ou insuffisante pour l'avion actif (performances d'atterrissage de la flotte, jamais proposée comme dégagement si insuffisante).`
-                : `8 airfields evenly spaced along the route, in flight order. "*": METAR from the nearest reporting station. Click a field to load it. The <strong>+</strong> button marks it as the <strong>alternate field</strong>: its fuel branch (destination → alternate) is added to the fuel plan — Trip + Alternate + Reserve. <strong>⚠</strong>: limiting or insufficient runway for the active aircraft (fleet landing performance — never suggested as an alternate when insufficient).`)
+                ? `<strong>Dégagement</strong> : terrains à moins de ${DEGAGEMENT_RAYON_NM} NM de l’arrivée, du plus proche au plus éloigné. Le bouton <strong>+</strong> le désigne terrain de dégagement : la branche carburant (arrivée → dégagement) s'ajoute au devis — Trajet + Dégagement + Réserve. <strong>En route</strong> : 8 terrains régulièrement espacés le long du trajet, pour un déroutement. « * » : METAR de la station la plus proche. Cliquez un terrain pour le charger. <strong>⚠</strong> : piste limitative ou insuffisante pour l'avion actif (performances d'atterrissage de la flotte, jamais recommandée si insuffisante).`
+                : `<strong>Alternate</strong>: airfields within ${DEGAGEMENT_RAYON_NM} NM of destination, nearest first. The <strong>+</strong> button marks it as the alternate field: its fuel branch (destination → alternate) is added to the fuel plan — Trip + Alternate + Reserve. <strong>En route</strong>: 8 airfields evenly spaced along the route, for a diversion. "*": METAR from the nearest reporting station. Click a field to load it. <strong>⚠</strong>: limiting or insufficient runway for the active aircraft (fleet landing performance — never suggested when insufficient).`)
             : (isFr
                 ? `Alternates viables autour de <strong>${escapeHtml(depIcao)}</strong>, triés par viabilité (catégorie de vol puis proximité). Cliquez un terrain pour le charger.`
                 : `Viable alternates around <strong>${escapeHtml(depIcao)}</strong>, sorted by flight category then proximity. Click a field to load it.`)}
