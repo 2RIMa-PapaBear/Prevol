@@ -1,7 +1,7 @@
 import test from 'node:test';
 import { ok, equal } from 'node:assert';
 import assert from 'node:assert/strict';
-import { _distToSegmentNm, _attachMetars, _pickEvenSpread, _diversionScore, _parseMetarQnhOat } from '../js/alternates.js';
+import { _distToSegmentNm, _attachMetars, _pickEvenSpread, _diversionScore, _parseMetarQnhOat, _nearDestination, DEGAGEMENT_RAYON_NM } from '../js/alternates.js';
 import { _wetFromTokens } from '../js/takeoff-performance.js';
 const A = { lat: 0, lon: 0 }, B = { lat: 0, lon: 2 };
 
@@ -237,4 +237,20 @@ test('_diversionScore : atterrissage impossible → score infini, jamais propos�
     const s = _diversionScore(r, dest, { horAtsCode: 'H24', prive: false });
     equal(s.ldg, 'danger');
     ok(!Number.isFinite(s.score), 'score infini → exclu de la proposition « Recommandé »');
+});
+
+test('_nearDestination : dégagement cherché autour de l\'arrivée, jamais près du départ', () => {
+    const dep = { lat: 48.0, lon: 2.0 }, dest = { lat: 49.0, lon: 2.0 };
+    const cands = [
+        { code: 'LFDP', lat: dep.lat + 0.1, lon: dep.lon },
+        { code: 'LFA1', lat: dest.lat + 0.3, lon: dest.lon },
+        { code: 'LFA2', lat: dest.lat - 0.1, lon: dest.lon },
+        { code: 'LFAR', lat: dest.lat, lon: dest.lon },
+        { code: 'LFWP', lat: dest.lat + 0.05, lon: dest.lon + 0.05 },
+        { code: 'LFLO', lat: dest.lat + 1.0, lon: dest.lon },
+    ];
+    const r = _nearDestination(cands, dest, ['LFAR', 'LFWP']);
+    assert.deepEqual(r.map(c => c.code), ['LFA2', 'LFA1'], 'triés par distance à l\'arrivée, départ et > rayon exclus');
+    ok(Math.abs(r[0].distArrNm - 6) < 0.2, `distArrNm=${r[0].distArrNm}`);
+    ok(r.every(c => c.distArrNm <= DEGAGEMENT_RAYON_NM));
 });

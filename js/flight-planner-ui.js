@@ -23,7 +23,7 @@ import { getLastNotamFetchTs } from './notam.js';
 import { getSelectedNotams, getCurrentNotams } from './notam.js';
 import { computeWb, resolveLoads, stopBurnsL } from './wb-core.js';
 import { makeCollapsible } from './collapsible.js';
-import { computeFlightPlan, computeMultiLegFlightPlan, getDefaultAircraftPerf, greatCircleDistanceNm, computeLeg2Fuel, RESERVES, computeLocalFuelDevis, localReserveMin, localFlightIsNight, regulatoryReserveMin, vfrCruiseLevel } from './flight-planner.js';
+import { computeFlightPlan, computeMultiLegFlightPlan, getDefaultAircraftPerf, greatCircleDistanceNm, computeLeg2Fuel, RESERVES, computeLocalFuelDevis, localReserveMin, localFlightIsNight, regulatoryReserveMin, vfrCruiseLevel, INTEGRATION_MIN } from './flight-planner.js';
 import { profileLengthKm } from './route-elevation.js';
 import { flightIsNight } from './engine.js';
 import { evaluateVfrMinima, collectVfrMinima } from './vfr-minima.js';
@@ -274,6 +274,11 @@ function _renderLoading(container, from, to, alt, tas, burn, isNight, isFr) {
     if (window.lucide) window.lucide.createIcons({ root: container });
     _wireInputs(container, from, to);
 }
+function _divWindTxt(isFr) {
+    return isFr
+        ? 'Vent de face plus fort que la TAS sur la branche de dégagement : temps et carburant calculés à la TAS, donc sous-estimés — dégagement impossible dans ces conditions'
+        : 'Headwind stronger than TAS on the alternate leg: time and fuel computed at TAS, hence underestimated — alternate unreachable in these conditions';
+}
 async function _generateNavLogPdf(opts = {}) {
     const tab = window.open('', '_blank');
     try {
@@ -401,7 +406,7 @@ async function _generateNavLogPdfInto(tab, { file = false, local = false } = {})
             zSecu: '', zRet: '',
             rm: div.trueCourse != null ? String((((Math.round(div.trueCourse - decl)) % 360) + 360) % 360).padStart(3, '0') : '',
             cm: div.magHeading != null ? String(div.magHeading).padStart(3, '0') : '',
-            tsv: (tas && div.distNm) ? Math.round(div.distNm / tas * 60) : '',
+            tsv: (tas && div.distNm) ? Math.round(div.distNm / tas * 60 + INTEGRATION_MIN) : '',
             tav: div.timeMin ?? '',
         });
     }
@@ -460,7 +465,7 @@ async function _generateNavLogPdfInto(tab, { file = false, local = false } = {})
                 fuelL: lg.fuel?.tripFuelL ?? '', freq: legFreq(lg.to.icao),
                 pose: isMulti && i < legs.length - 1 && !!plan.legPoses?.[i],
             })),
-            ...((isMulti && div?.icao && div.distNm != null) ? [{
+            ...((div?.icao && div.distNm != null) ? [{
                 from: _wpDisplayName(toIcao), to: _wpDisplayName(div.icao), dist: Math.round(div.distNm),
                 hdg: div.magHeading ?? '', eteLabel: fmtEte(div.timeMin),
                 fuelL: div.fuelL ?? '', freq: legFreq(div.icao), diversion: true,
@@ -1162,9 +1167,10 @@ function _renderResult(container, plan, isFr, isNight, alt, tas, burn) {
                     <div class="fp-value">${fuel.tripFuelL}L</div>
                 </div>
                 ${fuel.diversion ? `
-                <div class="fp-cell" title="${isFr ? 'Rejoindre le terrain de dégagement depuis l\u2019arrivée (navigation + intégration)' : 'Reach the alternate field from destination (navigation + integration)'} : ${fuel.diversion.distNm} NM · ${fuel.diversion.timeMin ?? '—'} min">
+                <div class="fp-cell" title="${isFr ? 'Rejoindre le terrain de dégagement depuis l\u2019arrivée (navigation + intégration)' : 'Reach the alternate field from destination (navigation + integration)'} : ${fuel.diversion.distNm} NM · ${fuel.diversion.timeMin ?? '—'} min${fuel.diversion.gsFallback ? ` — ${_divWindTxt(isFr)}` : ''}">
                     <div class="fp-label">${isFr ? 'Dégagement' : 'Alternate'} ${fuel.diversion.icao}</div>
-                    <div class="fp-value">${fuel.diversion.fuelL != null ? fuel.diversion.fuelL : '—'}L</div>
+                    <div class="fp-value"${fuel.diversion.gsFallback ? ' style="color:var(--c-warn);"' : ''}>${fuel.diversion.fuelL != null ? fuel.diversion.fuelL : '—'}L${fuel.diversion.gsFallback ? ' ⚠' : ''}</div>
+                    ${plan.isMultiLeg ? '' : `<div class="fp-sub">${Math.round(fuel.diversion.distNm)} NM${fuel.diversion.magHeading != null ? ` · ${String(fuel.diversion.magHeading).padStart(3, '0')}°` : ''}${fuel.diversion.timeMin != null ? ` · ${fmtTime(fuel.diversion.timeMin)}` : ''}</div>`}
                 </div>` : ''}
                 <div class="fp-cell" title="${isFr ? 'Roulage départ + intégration + roulage arrivée (forfaits mini)' : 'Taxi-out + integration + taxi-in (minimum allowances)'}">
                     <div class="fp-label">${isFr ? 'Roulage + intégr.' : 'Taxi + integ.'} (${fuel.groundMin ?? 0}min)</div>
@@ -1298,7 +1304,7 @@ function _renderResult(container, plan, isFr, isNight, alt, tas, burn) {
                                 <td>${dv.distNm} NM</td>
                                 <td>${dv.magHeading != null ? String(dv.magHeading).padStart(3, '0') + '°' : '—'}</td>
                                 <td>${dv.timeMin != null ? fmtTime(dv.timeMin) : '—'}</td>
-                                <td>${dv.fuelL != null ? dv.fuelL + ' L' : '—'}</td>
+                                <td${dv.gsFallback ? ` style="color:var(--c-warn);" title="${_divWindTxt(isFr)}"` : ''}>${dv.fuelL != null ? dv.fuelL + ' L' : '—'}${dv.gsFallback ? ' ⚠' : ''}</td>
                                 <td class="freq-cell">${f ? f.freq.toFixed(3) + (f.type ? ' ' + escapeHtml(f.type) : '') : '—'}</td>
                             </tr>`;
                         })()}

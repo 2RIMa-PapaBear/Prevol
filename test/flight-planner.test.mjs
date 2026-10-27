@@ -454,3 +454,12 @@ describe('computeDiversionLeg — cap de la branche dégagement', () => {
         assert.ok(d.trueHeading > 0 && d.trueHeading < 20, `cap face au vent d'est, reçu ${d.trueHeading}`);
     });
 });
+
+test('computeDiversionLeg : vent de face > TAS → gsFallback signalé', () => {
+    const fort = computeDiversionLeg(48, 2, 48.5, 2, 30, 100, { dir: 0, speedKt: 120 });
+    assert.equal(fort.gsFallback, true);
+    assert.equal(fort.gsKt, 100);
+    const normal = computeDiversionLeg(48, 2, 48.5, 2, 30, 100, { dir: 0, speedKt: 20 });
+    assert.equal(normal.gsFallback, false);
+    assert.equal(normal.timeMin, 28);
+});
