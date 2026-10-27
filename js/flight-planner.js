@@ -304,6 +304,7 @@ export function computeDiversionLeg(destLat, destLon, divLat, divLon, fuelBurnLp
     } else if (refGsKt > 0) {
         gsKt = refGsKt;
     }
+    out.gsFallback = gsFallback;
     if (!(gsKt > 0)) return out;
     out.gsKt = gsKt;
     if (!(fuelBurnLph > 0)) return out;
