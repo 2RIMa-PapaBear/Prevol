@@ -1415,6 +1415,11 @@ export function mountCircuitVacButton(row, ctx) {
         map.on('zoomend', _syncAllOverlays);
         loadCircuits().then(() => _syncAllOverlays()).catch(() => { });
         _syncDepart(icao);
+        // Tracé déjà calculé (2e activation, même terrain) : réaffiché tout de suite, sans attendre un zoom.
+        if (st.layer && !document.body.classList.contains('mode-nav')) {
+            _applyVisibility();
+            if (st.img) _syncPanel(true, st.icao);
+        }
     }
 
     function _deactivate() {
@@ -1428,6 +1433,7 @@ export function mountCircuitVacButton(row, ctx) {
         const map = ctx.getMap?.();
         if (map) {
             map.off('zoomend', _applyVisibility);
+            map.off('zoomend', _applyRotation);
             map.off('moveend', _syncAllOverlays);
             map.off('zoomend', _syncAllOverlays);
             if (st.layer) map.removeLayer(st.layer);

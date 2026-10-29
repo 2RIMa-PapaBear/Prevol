@@ -405,8 +405,8 @@
         "mPerPt": 25.24,
         "deltaDeg": 0,
         "note": "VALIDE pilote 20/10 (3e tour, curseur 101%).",
-        "vacHash": "d68475159238aca7",
-        "vacAirac": "2026-10-01",
+        "vacHash": "e6b49ff3b3fd6d99",
+        "vacAirac": "2026-10-29",
         "rotation": 0,
         "zoomPct": 101
       }
@@ -437,8 +437,8 @@
         "mPerPt": 24.01,
         "deltaDeg": 0,
         "note": "VALIDE pilote 20/10 (3e tour, curseur 121%).",
-        "vacHash": "cea511d50748ff92",
-        "vacAirac": "2026-10-01",
+        "vacHash": "e9a9080c138fd46c",
+        "vacAirac": "2026-10-29",
         "rotation": 0,
         "zoomPct": 121
       }
@@ -1652,8 +1652,8 @@
         "mPerPt": 16.67,
         "deltaDeg": 0,
         "note": "VALIDE pilote 20/10 (3e tour, curseur 63%).",
-        "vacHash": "6759d0b9ab8db2db",
-        "vacAirac": "2026-10-01",
+        "vacHash": "0fa8faf3711d686e",
+        "vacAirac": "2026-10-29",
         "rotation": 0,
         "zoomPct": 63
       }
@@ -2466,7 +2466,7 @@
         ],
         "anchor": "calage-pilote",
         "auto": true,
-        "mPerPt": 22.0,
+        "mPerPt": 22,
         "deltaDeg": 0,
         "note": "VALIDE pilote 20/10 (3e tour).",
         "vacHash": "ec6516d29e24c376",
@@ -4858,8 +4858,8 @@
         "mPerPt": 8.9,
         "deltaDeg": 0,
         "note": "calage validé par le pilote (10/10) — gravé depuis ses réglages",
-        "vacHash": "397d4ee1abbee23a",
-        "vacAirac": "2026-10-01"
+        "vacHash": "6ac87b537557d8e6",
+        "vacAirac": "2026-10-29"
       }
     },
     "LFED": {
@@ -9197,8 +9197,8 @@
         "mPerPt": 8.84,
         "deltaDeg": 0,
         "note": "calage validé par le pilote (10/10) — gravé depuis ses réglages",
-        "vacHash": "e6f0c0f8fb7bc29a",
-        "vacAirac": "2026-10-01"
+        "vacHash": "b4931fd7d3da524e",
+        "vacAirac": "2026-10-29"
       }
     },
     "LFKG": {
@@ -9910,8 +9910,8 @@
         "mPerPt": 9.18,
         "deltaDeg": 0,
         "note": "calage validé par le pilote (10/10) — gravé depuis ses réglages",
-        "vacHash": "79925c4b71f8f5b8",
-        "vacAirac": "2026-10-01"
+        "vacHash": "2137566ffd76f6b9",
+        "vacAirac": "2026-10-29"
       }
     },
     "LFLP": {
@@ -9967,7 +9967,7 @@
         ],
         "anchor": "calage-pilote",
         "auto": true,
-        "mPerPt": 9.0,
+        "mPerPt": 9,
         "deltaDeg": 0,
         "note": "CORRIGE pilote 18/10 soir (vague 1) : recette juste en cadre/echelle mais SYMBOLE FAUX — le candidat structurel 'unique' (120.9;310.8) n'etait PAS l'ARP (vrai symbole ~ (252;293), vu par vision puis ecarte a tort) ; correction = translation ~131 pt ouest + ~18 pt sud, meme cadrage, meme echelle 9 m/pt. LECON : vision vs structure en desaccord -> arbitrage par QA seuils/piste, jamais par 'candidat unique'.",
         "vacHash": "296f02ff291bf9fb",
@@ -10117,8 +10117,8 @@
             9.5
           ]
         ],
-        "vacHash": "fb88dc1907f87c1d",
-        "vacAirac": "2026-10-01"
+        "vacHash": "0195962ec26142d2",
+        "vacAirac": "2026-10-29"
       }
     },
     "LFLV": {
@@ -10237,8 +10237,8 @@
         "mPerPt": 10.87,
         "deltaDeg": 0,
         "note": "calage validé par le pilote (10/10) — gravé depuis ses réglages",
-        "vacHash": "5047046fc231167e",
-        "vacAirac": "2026-10-01"
+        "vacHash": "0ea66e4ec848d4a7",
+        "vacAirac": "2026-10-29"
       }
     },
     "LFLZ": {
@@ -10363,8 +10363,8 @@
         "mPerPt": 5.81,
         "deltaDeg": 0,
         "note": "VALIDE pilote 19/10 nuit (bouton Valider — bounds/crop/rotation/zoom graves tels quels, curseur 500% (correction d'echelle de la recette)).",
-        "vacHash": "b848c682b1bac12a",
-        "vacAirac": "2026-10-01",
+        "vacHash": "e7adfbaa66dc0d24",
+        "vacAirac": "2026-10-29",
         "rotation": 0,
         "zoomPct": 500
       }
@@ -10489,8 +10489,8 @@
         "mPerPt": 11.78,
         "deltaDeg": 0,
         "note": "calage validé par le pilote (10/10) — gravé depuis ses réglages",
-        "vacHash": "66f3909e0e4dc879",
-        "vacAirac": "2026-10-01"
+        "vacHash": "c15d620d9fc2053b",
+        "vacAirac": "2026-10-29"
       }
     },
     "LFMI": {
@@ -10602,8 +10602,8 @@
             9.5
           ]
         ],
-        "vacHash": "697baedc77f236d3",
-        "vacAirac": "2026-10-01"
+        "vacHash": "47fe411dfb3cef78",
+        "vacAirac": "2026-10-29"
       }
     },
     "LFMN": {
@@ -10632,8 +10632,8 @@
         "mPerPt": 38.02,
         "deltaDeg": 0,
         "note": "VALIDE pilote 20/10 (3e tour, curseur 27.5%).",
-        "vacHash": "3a43149c4b7e0d13",
-        "vacAirac": "2026-10-01",
+        "vacHash": "a82753ef1aff7969",
+        "vacAirac": "2026-10-29",
         "rotation": 0,
         "zoomPct": 27.5
       }
@@ -10869,8 +10869,8 @@
         "mPerPt": 25.25,
         "deltaDeg": 0,
         "note": "calage validé par le pilote (10/10) — gravé depuis ses réglages",
-        "vacHash": "cfa482abaf68ab90",
-        "vacAirac": "2026-10-01"
+        "vacHash": "732fc235943fe9f0",
+        "vacAirac": "2026-10-29"
       }
     },
     "LFMW": {
@@ -12198,7 +12198,7 @@
         "rect": [
           50.4,
           110.8,
-          403.0,
+          403,
           463.1
         ],
         "bounds": [
@@ -13827,7 +13827,7 @@
         ],
         "anchor": "calage-pilote",
         "auto": true,
-        "mPerPt": 17.0,
+        "mPerPt": 17,
         "deltaDeg": 0,
         "note": "VALIDE pilote 20/10 (4e tour, curseur 279%).",
         "vacHash": "1fff1a0504dc4e00",
@@ -15113,8 +15113,8 @@
         "mPerPt": 12.73,
         "deltaDeg": 0,
         "note": "calage validé par le pilote (10/10) — gravé depuis ses réglages",
-        "vacHash": "a4a257e2cc5b5e71",
-        "vacAirac": "2026-10-01"
+        "vacHash": "83499c02fff1404e",
+        "vacAirac": "2026-10-29"
       }
     },
     "LFTZ": {
@@ -15220,8 +15220,8 @@
             12
           ]
         ],
-        "vacHash": "69ee58386b076d61",
-        "vacAirac": "2026-10-01"
+        "vacHash": "e60bdac6587fb780",
+        "vacAirac": "2026-10-29"
       }
     },
     "LFXU": {

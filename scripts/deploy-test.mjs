@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { Readable } from 'node:stream';
 import { fileURLToPath } from 'node:url';
-import { ordreUpload, fichiersIgnores } from './deploy-order.mjs';
+import { ordreUpload, fichiersIgnores, donneesEnRetard } from './deploy-order.mjs';
 import { ftpSecure } from './ftp-config.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -48,6 +48,13 @@ const exclus = localFiles.filter(rel => ignores.has(rel));
 if (exclus.length) warn(`fichiers ignorés par git exclus du canal test : ${exclus.length}`);
 localFiles.splice(0, localFiles.length, ...localFiles.filter(rel => !ignores.has(rel)).sort());
 log(`Fichiers locaux (canal test) : ${localFiles.length}`);
+const retard = donneesEnRetard(ROOT, localFiles);
+if (retard.length && !process.argv.includes('--donnees-anciennes')) {
+    console.error('Données SIA plus anciennes que la prod (origin/Version-2.0) — le canal test afficherait « CYCLE PÉRIMÉ » :');
+    for (const r of retard) console.error(`  ${r.rel} : ${r.local} ici, ${r.prod} en prod`);
+    console.error('Fusionnez d’abord la prod : git fetch origin && git merge origin/Version-2.0 (ou --donnees-anciennes pour passer outre).');
+    process.exit(3);
+}
 const TS = Date.now();
 const patched = new Map();
 {

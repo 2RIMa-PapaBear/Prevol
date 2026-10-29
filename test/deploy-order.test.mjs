@@ -1,6 +1,6 @@
 import test from 'node:test';
 import { deepEqual } from 'node:assert/strict';
-import { ordreUpload } from '../scripts/deploy-order.mjs';
+import { ordreUpload, airacDe } from '../scripts/deploy-order.mjs';
 
 test('ordreUpload : index.html puis sw.js toujours EN DERNIER (S8, audit 25/10)', () => {
     deepEqual(ordreUpload(['css/style.css', 'index.html', 'js/app.js', 'sw.js', 'js/core.js']),
@@ -19,4 +19,9 @@ test('ftpSecure : FTP chiffré par défaut, repli explicite seulement (S5, audit
     equal(ftpSecure(undefined, { FTP_SECURE: '0' }), false, 'CI : FTP_SECURE=0');
     equal(ftpSecure(undefined, { FTP_SECURE: '1' }), true);
     equal(ftpSecure(undefined, { FTP_SECURE: '' }), true);
+});
+
+test('airacDe : cycle AIRAC lu dans un fichier de données', () => {
+    deepEqual(airacDe('{"generatedAt":"x","airac": "2026-10-29","items":{}}'), '2026-10-29');
+    deepEqual(airacDe('{"items":{}}'), null);
 });
