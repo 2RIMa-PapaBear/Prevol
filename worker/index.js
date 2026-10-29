@@ -580,6 +580,11 @@ const NOTAM_BODY_MAX = 16 * 1024;
 const NOTAM_ROUTE_MAX = 25;
 const isCodeNotam = (c) => { const s = String(c || '').toUpperCase(); return /^[A-Z][A-Z0-9]{3}$/.test(s) && !/^ZZ[A-Z]{2}$/.test(s); };
 const borne = (v, min, max, def) => { const n = Math.round(Number(v)); return Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : def; };
+// SOFIA attend la durée de validité en HHMM (0001 à 9600) ; en minutes brutes il répond 500 (constaté le 30/10/2026).
+export function dureeSofia(min) {
+    const m = Math.min(96 * 60, Math.max(1, Math.round(Number(min)) || 1));
+    return String(Math.floor(m / 60)).padStart(2, '0') + String(m % 60).padStart(2, '0');
+}
 export function validerParamsNotam(brut) {
     const p = (brut && typeof brut === 'object') ? brut : {};
     const route = (Array.isArray(p.route) ? p.route : []).filter(isCodeNotam).map(c => String(c).toUpperCase());
@@ -624,7 +629,7 @@ async function pibNotam(request) {
     const body = new URLSearchParams({
         ':operation': params.area ? 'postAreaPibRequest' : 'postNarrowRoutePibRequest',
         'valid_from': params.validFrom || new Date().toISOString().replace(/\.\d{3}Z$/, 'Z'),
-        'duration': String(params.durationMin),
+        'duration': dureeSofia(params.durationMin),
         'traffic': 'V',
         'fl_lower': String(params.flLower ?? 0),
         'fl_upper': String(params.flUpper ?? 999),

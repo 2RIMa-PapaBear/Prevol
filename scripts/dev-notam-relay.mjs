@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import http from 'node:http';
 import { mergePibChunks } from '../worker/fusion-pib.mjs';
+import { dureeSofia } from '../worker/index.js';
 
 const SOFIA = 'https://sofia-briefing.aviation-civile.gouv.fr';
 const OACI = /^[A-Z][A-Z0-9]{3}$/;
@@ -41,7 +42,7 @@ function baseBody(p) {
     const b = new URLSearchParams({
         ':operation': p.area ? 'postAreaPibRequest' : 'postNarrowRoutePibRequest',
         'valid_from': p.validFrom || new Date().toISOString().replace(/\.\d{3}Z$/, 'Z'),
-        'duration': String(p.durationMin || 1200),
+        'duration': dureeSofia(p.durationMin || 1200),
         'traffic': 'V',
         'fl_lower': String(p.flLower ?? 0),
         'fl_upper': String(p.flUpper ?? 999),

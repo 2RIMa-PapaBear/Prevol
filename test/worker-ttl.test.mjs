@@ -61,3 +61,14 @@ test('hoteFinalAutorise : une redirection ne sort pas de la liste autorisée', a
     equal(hoteFinalAutorise('aviationweather.gov.evil.example'), false);
     equal(hoteFinalAutorise(''), false);
 });
+
+test('dureeSofia : minutes converties en HHMM pour SOFIA (0001 à 9600)', async () => {
+    const { dureeSofia } = await import('../worker/index.js');
+    equal(dureeSofia(2160), '3600');
+    equal(dureeSofia(180), '0300');
+    equal(dureeSofia(1200), '2000');
+    equal(dureeSofia(90), '0130');
+    equal(dureeSofia(1), '0001');
+    equal(dureeSofia(10000), '9600');
+    equal(dureeSofia('x'), '0001');
+});
