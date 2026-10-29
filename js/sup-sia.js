@@ -57,31 +57,68 @@ export function supActiveOn(sup, dayIso) {
     if (s && e && s > e) return true;
     return (!s || s <= dayIso) && (!e || e >= dayIso);
 }
+// Noms de terrains sans accents (« Chateaudun ») face aux objets SIA accentués (« Châteaudun ») : on compare sans diacritiques.
+export const sansAccents = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase();
 export function supMatches(sup, icaos) {
     const hits = [];
     const s = String(sup.subject || '').toUpperCase();
+    const ad = Array.isArray(sup.ad) ? sup.ad : [];
     for (const icao of icaos || []) {
-        if (icao && s.includes(icao)) hits.push(icao);
+        if (icao && (s.includes(icao) || ad.includes(icao))) hits.push(icao);
     }
     return hits;
 }
 const MOTS_GENERIQUES_NOM = new Set([
-    'SAINT', 'SAINTE', 'SUD', 'NORD', 'EST', 'OUEST', 'AD', 'AERODROME', 'AÉRODROME',
-    'BASE', 'TERRAIN', 'VILLE', 'AERONAUTIQUE', 'AÉRONAUTIQUE', 'AVIATION', 'BELLE',
+    'SAINT', 'SAINTE', 'SUD', 'NORD', 'EST', 'OUEST', 'AD', 'AERODROME',
+    'BASE', 'TERRAIN', 'VILLE', 'AERONAUTIQUE', 'AVIATION', 'BELLE',
 ]);
 
 export function supMatchesNames(sup, candidats) {
-    const s = String(sup.subject || '').toUpperCase();
+    const s = sansAccents(sup.subject);
     const out = [];
     for (const c of candidats || []) {
         if (!c?.icao || out.includes(c.icao)) continue;
-        const mots = String(c.name || '').toUpperCase()
-            .split(/[^A-ZÀ-ÖØ-Þ]+/)
+        const mots = sansAccents(c.name)
+            .split(/[^A-Z]+/)
             .filter(w => w.length >= 4 && !MOTS_GENERIQUES_NOM.has(w));
         if (!mots.length) continue;
         if (s.includes(mots[0])) out.push(c.icao);
     }
     return out;
+}
+export const SUP_NM_LOCAL = 50;
+export const SUP_NM_COULOIR = 15;
+const _xy = (p, cosLat) => [p[1] * 60 * cosLat, p[0] * 60];
+function _distSegNm(p, a, b, cosLat) {
+    const [px, py] = _xy(p, cosLat), [ax, ay] = _xy(a, cosLat), [bx, by] = _xy(b, cosLat);
+    const dx = bx - ax, dy = by - ay, l2 = dx * dx + dy * dy;
+    const t = l2 ? Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / l2)) : 0;
+    return Math.hypot(px - (ax + t * dx), py - (ay + t * dy));
+}
+// Distance (NM) entre les points d'une Sup (sommets, centres, aérodromes) et le vol : un point (vol local) ou une ligne brisée (route).
+export function supDistanceNm(sup, chemin) {
+    const pts = Array.isArray(sup?.pts) ? sup.pts : [];
+    const ch = (chemin || []).filter(p => Number.isFinite(p?.[0]) && Number.isFinite(p?.[1]));
+    if (!pts.length || !ch.length) return Infinity;
+    const cosLat = Math.cos(ch[0][0] * Math.PI / 180);
+    const segs = ch.length > 1 ? ch.slice(1).map((b, i) => [ch[i], b]) : [[ch[0], ch[0]]];
+    let best = Infinity;
+    for (const p of pts) for (const [a, b] of segs) best = Math.min(best, _distSegNm(p, a, b, cosLat));
+    if (best > 0 && pts.length >= 3) {
+        const la = pts.map(p => p[0]), lo = pts.map(p => p[1]);
+        const [s, n, w, e] = [Math.min(...la), Math.max(...la), Math.min(...lo), Math.max(...lo)];
+        // Zone compacte traversée par la route sans passer près d'un sommet : on regarde l'emprise.
+        if (Math.hypot((e - w) * 60 * cosLat, (n - s) * 60) <= 80) {
+            for (const [a, b] of segs) {
+                const pas = Math.max(1, Math.ceil(_distSegNm(a, b, b, cosLat) / 2));
+                for (let k = 0; k <= pas; k++) {
+                    const la2 = a[0] + (b[0] - a[0]) * k / pas, lo2 = a[1] + (b[1] - a[1]) * k / pas;
+                    if (la2 >= s && la2 <= n && lo2 >= w && lo2 <= e) return 0;
+                }
+            }
+        }
+    }
+    return best;
 }
 const REGIONS = [
     ['Bretagne', 47.2, 49.1, -5.6, -1.0],
@@ -114,10 +151,10 @@ export function regionsForPoint(lat, lon) {
 }
 export function supRelevance(sup, planRegions) {
     const subj = String(sup.subject || '');
-    const low = subj.toLowerCase();
+    const low = sansAccents(subj);
     const regions = [];
     for (const r of planRegions || []) {
-        if (r && low.includes(r.toLowerCase()) && !regions.includes(r)) regions.push(r);
+        if (r && low.includes(sansAccents(r)) && !regions.includes(r)) regions.push(r);
     }
     for (const [alias, covers] of REGION_ALIASES) {
         if (!new RegExp('(^|[^A-Za-z])' + alias, 'i').test(subj)) continue;
@@ -138,6 +175,11 @@ export function planRegions() {
         }
     }
     return [...set];
+}
+export function planChemin() {
+    const plan = state._lastNavPlan?.plan;
+    const pts = plan?.waypoints?.length ? plan.waypoints : [plan?.from, plan?.to];
+    return pts.filter(p => Number.isFinite(p?.lat) && Number.isFinite(p?.lon)).map(p => [p.lat, p.lon]);
 }
 export function planIcaos() {
     const out = new Set();
@@ -165,9 +207,17 @@ function _render(data) {
     const isNav = document.body.classList.contains('mode-nav');
     const icaos = isNav ? planIcaos() : (state.requestedIcao ? [state.requestedIcao] : []);
     let regs = isNav ? planRegions() : [];
+    const chemins = [];
+    if (isNav) {
+        const route = planChemin();
+        if (route.length) chemins.push({ ch: route, seuil: SUP_NM_COULOIR });
+        const deg = state.diversionIcao ? getAirportByICAO(state.diversionIcao) : null;
+        if (Number.isFinite(deg?.lat) && Number.isFinite(deg?.lon)) chemins.push({ ch: [[deg.lat, deg.lon]], seuil: SUP_NM_COULOIR });
+    }
     if (!isNav && state.requestedIcao) {
         const apt = getAirportByICAO(state.requestedIcao);
         if (apt && Number.isFinite(apt.lat) && Number.isFinite(apt.lon)) {
+            chemins.push({ ch: [[apt.lat, apt.lon]], seuil: SUP_NM_LOCAL });
             regs = regionsForPoint(apt.lat, apt.lon);
             const R_KM = 50 * 1.852;
             const dLat = R_KM / 111.32;
@@ -188,13 +238,13 @@ function _render(data) {
         const tokensQ = new Set();
         for (const a of getAirportsByName(q, 40)) {
             if (!icaosQ.includes(a.icao)) icaosQ.push(a.icao);
-            String(a.name || '').toUpperCase()
-                .split(/[^A-ZÀ-ÖØ-Þ]+/).filter(w => w.length >= 4)
+            sansAccents(a.name)
+                .split(/[^A-Z]+/).filter(w => w.length >= 4)
                 .forEach(w => tokensQ.add(w));
         }
-        const qU = q.toUpperCase();
+        const qU = sansAccents(q);
         rows = rows.filter(s => {
-            const subj = (s.num + ' ' + s.subject).toUpperCase();
+            const subj = sansAccents(s.num + ' ' + s.subject);
             if (subj.includes(qU)) return true;
             if (icaosQ.length && supMatches(s, icaosQ).length) return true;
             if (tokensQ.size && [...tokensQ].some(t => subj.includes(t))) return true;
@@ -210,10 +260,19 @@ function _render(data) {
         const iDirect = supMatches(s, icaos);
         const iNom = supMatchesNames(s, candidats).filter(x => !iDirect.includes(x));
         const r = supRelevance(s, regs).regions;
-        return { i: [...iDirect, ...iNom], r, n: iDirect.length + iNom.length + r.length };
+        let d = Infinity;
+        for (const { ch, seuil } of chemins) {
+            const x = supDistanceNm(s, ch);
+            if (x <= seuil) d = Math.min(d, x);
+        }
+        const geo = Number.isFinite(d);
+        // Sup située loin du vol : un nom de terrain retrouvé dans l'objet n'est qu'un homonyme.
+        const iNomRetenu = (chemins.length && s.pts?.length && !geo) ? [] : iNom;
+        return { i: [...iDirect, ...iNomRetenu], r, d, n: iDirect.length + iNomRetenu.length + r.length + (geo ? 1 : 0) };
     };
     const matched = rows.map(s => ({ s, rel: relOf(s) }));
-    matched.sort((a, b) => (b.rel.n - a.rel.n) || (b.s.num > a.s.num ? 1 : -1));
+    matched.sort((a, b) => (Math.min(b.rel.n, 1) - Math.min(a.rel.n, 1)) || (a.rel.d - b.rel.d)
+        || (b.rel.n - a.rel.n) || (b.s.num > a.s.num ? 1 : -1));
 
     const nMatch = matched.filter(x => x.rel.n).length;
     const genMs = data?.generatedAt ? Date.parse(data.generatedAt) : NaN;
@@ -232,13 +291,16 @@ function _render(data) {
 
     body.innerHTML = matched.length ? matched.map(({ s, rel }) => {
         const m = rel.i, rg = rel.r;
+        const dTxt = !Number.isFinite(rel.d) ? []
+            : [rel.d < 1 ? (isFr ? (isNav ? 'sur la route' : 'sur le terrain') : (isNav ? 'on route' : 'at airfield'))
+                : `${isFr ? 'à' : 'at'} ${Math.round(rel.d)} NM`];
         return `
         <div class="sup-row${rel.n ? ' sup-match' : ''}">
             <div class="sup-line1">
                 <b class="sup-num">${escapeHtml(s.num)}</b>
                 <span class="sup-dates">${escapeHtml(s.start || '?')} → ${escapeHtml(s.end || '?')}</span>
                 <span class="sup-chips">${s.vfr ? '<i>VFR</i>' : ''}${s.ifr ? '<i>IFR</i>' : ''}${s.airac ? '<i>AIRAC</i>' : ''}</span>
-                ${rel.n ? `<span class="sup-plan">${isFr ? 'votre vol' : 'your flight'} · ${[...m, ...rg].join(' ')}</span>` : ''}
+                ${rel.n ? `<span class="sup-plan">${isFr ? 'votre vol' : 'your flight'} · ${escapeHtml([...dTxt, ...m, ...rg].join(' · '))}</span>` : ''}
                 ${/^https:\/\/www\.sia\.aviation-civile\.gouv\.fr\//.test(s.url || '') ? `<a class="sup-pdf" href="${escapeHtml(s.url)}" target="_blank" rel="noopener" title="${isFr ? 'PDF officiel SIA (nouvel onglet)' : 'Official SIA PDF (new tab)'}">PDF ↗</a>` : ''}
             </div>
             <div class="sup-subject">${escapeHtml(s.subject)}</div>

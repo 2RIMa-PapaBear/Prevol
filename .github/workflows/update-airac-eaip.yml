@@ -49,6 +49,12 @@ jobs:
       - name: Fréquences officielles SIA (eAIP, à chaque nouvel AIRAC)
         run: node scripts/fetch-freq-sia.mjs
 
+      - name: pdftotext (géographie des Sup, absent de l'image ubuntu-latest)
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq poppler-utils
+          command -v pdftotext
+
       - name: Sup AIP série A (SIA)
         run: node scripts/fetch-sup-sia.mjs
 

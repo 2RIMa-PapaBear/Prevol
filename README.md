@@ -145,6 +145,10 @@ dans une PWA installable qui fonctionne aussi hors ligne.
   superpose le circuit de piste tiré de la carte VAC à partir du zoom 11.
   Les outils de calage (panneau, pipette, gomme, badges) restent réservés
   au serveur local.
+- **Sup AIP (SIA)** : suppléments AIP métropole en vigueur ; ceux qui
+  concernent le vol passent en tête avec leur distance (zone à moins de
+  15 NM de la route, ou de 50 NM du terrain en vol local, ou terrain du vol
+  cité). Positions lues dans les coordonnées des PDF officiels.
 
 ### Performances & masse
 - **Performance décollage** : flotte d'avions personnalisable — la base
@@ -315,7 +319,8 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 
 - **Cron quotidien** (`update-airac-eaip.yml`) : fréquences officielles SIA
   (eAIP, à chaque nouvel AIRAC) et Sup AIP série A, avec contrôle de
-  fraîcheur ; gardes AIRAC `airac-sia-xml` et `airac-obstacles` exécutés
+  fraîcheur ; la géographie de chaque nouvelle Sup est lue dans son PDF
+  (`pdftotext`, paquet `poppler-utils` installé par le workflow) ; gardes AIRAC `airac-sia-xml` et `airac-obstacles` exécutés
   APRÈS la mise à jour ; déploiement enchaîné.
 - **Cron hebdomadaire** (`update-radio-points.yml`, lundi 05:30 UTC) : crawl incrémental des
   espaces aériens openAIP (cellule 1°, budget 4 h, cellules envoyées par FTP),

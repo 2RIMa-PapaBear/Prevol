@@ -127,3 +127,53 @@ test('régions & pertinence trajet : ICAO + régions citées + alias cardinaux',
     deepEqual(m.supRelevance({ subject: 'région de Nîmes' }, ['Bretagne']).regions, []);
     deepEqual(m.supRelevance({ subject: 'parachutage en Bretagne' }, ['Bretagne']).regions, ['Bretagne']);
 });
+
+test('supMatchesNames : accents ignorés (« Chateaudun » base terrains / « Châteaudun » SIA, 146/2026)', async () => {
+    const m = await import('../js/sup-sia.js');
+    const sup = { subject: "Création de 12 ZRT dans la région des aérodromes de Châteaudun et d'Orléans-Bricy" };
+    deepEqual(m.supMatchesNames(sup, [{ icao: 'LFOC', name: 'Chateaudun' }, { icao: 'LFOJ', name: 'Orleans Bricy' }]), ['LFOC', 'LFOJ']);
+    equal(m.sansAccents('Châteaudun Orléans Bihoué'), 'CHATEAUDUN ORLEANS BIHOUE');
+});
+
+test('supMatches : aérodromes de la ligne « Lieu » du PDF comptent comme cités', () => {
+    const s = { subject: 'Travaux de réhabilitation d une partie des taxiways A et B', ad: ['LFPG'] };
+    deepEqual(supMatches(s, ['LFPG', 'LFPB']), ['LFPG']);
+    deepEqual(supMatches({ subject: 'idem' }, ['LFPG']), [], 'sans champ ad : objet seul');
+});
+
+test('parseSupGeo : couples sur une ligne, colonnes sur deux lignes, ligne Lieu sans les FIR', async () => {
+    const { parseSupGeo } = await import('../scripts/fetch-sup-sia.mjs');
+    const ligne = parseSupGeo(`Lieu : FIR : Paris LFFF - AD : Chateaudun LFOC
+        45°46'46'' N, 001°58'15'' E
+arc horaire de 5nm de rayon centré sur 45°42’21’’N, 002°01’32’’E`,
+    new Map([['LFOC', { lat: 48.058, lon: 1.376 }]]));
+    deepEqual(ligne.ad, ['LFOC'], 'LFFF (FIR) exclu');
+    deepEqual(ligne.pts, [[45.779, 1.971], [45.706, 2.026], [48.058, 1.376]]);
+    const colonnes = parseSupGeo(`      43°31'30.00''          43°32'10.00''
+                          N,006°32'28.00'' E
+   N,006°30'29.00'' E`);
+    deepEqual(colonnes.pts, [[43.525, 6.508], [43.536, 6.541]], 'chaque latitude prend la longitude de sa colonne');
+    const centres = parseSupGeo(`CENTRE SUR 42°15′36.6″ N   CENTRE SUR 42°30′57.9″ N,
+009°32′27.9″ E             003°07′59.4″ E`);
+    deepEqual(centres.pts, [[42.26, 9.541], [42.516, 3.133]]);
+    deepEqual(parseSupGeo('12°00\'00" N, 100°00\'00" E').pts, [], 'hors métropole ignoré');
+});
+
+test('supDistanceNm : terrain, route, zone traversée, Sup non située', async () => {
+    const m = await import('../js/sup-sia.js');
+    const zone = { pts: [[48.0, 1.0], [48.0, 1.2], [48.1, 1.2], [48.1, 1.0]] };
+    ok(Math.abs(m.supDistanceNm(zone, [[48.2, 1.0]]) - 6) < 0.2, 'à 6 NM au nord d un sommet');
+    equal(m.supDistanceNm(zone, [[48.05, 0.5], [48.05, 1.7]]), 0, 'route qui traverse la zone sans frôler de sommet');
+    ok(m.supDistanceNm(zone, [[47.0, 0.5], [47.0, 1.7]]) > 55, 'route 60 NM plus au sud');
+    equal(m.supDistanceNm({ subject: 'x' }, [[48, 1]]), Infinity, 'Sup sans géographie');
+    equal(m.supDistanceNm(zone, []), Infinity, 'vol inconnu');
+});
+
+test('capture réelle : la géographie des Sup est extraite (si présente)', () => {
+    const p = path.join(root, 'data', 'sup-sia.json');
+    if (!fs.existsSync(p)) return;
+    const j = JSON.parse(fs.readFileSync(p, 'utf8'));
+    const situees = j.items.filter(i => i.pts?.length).length;
+    ok(situees >= j.items.length * 0.8, `${situees}/${j.items.length} Sup situées`);
+    ok(j.items.every(i => (i.pts || []).every(([la, lo]) => la > 41 && la < 51.6 && lo > -5.8 && lo < 10)), 'points en métropole');
+});
