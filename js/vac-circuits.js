@@ -96,10 +96,8 @@ export function buildPatternPoints(pattern, runway) {
 const MIN_ZOOM = 11;
 const DEBUG_TOOLS = typeof location !== 'undefined'
     && (/^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/.test(location.hostname));
-const VAC_ON_TEST = typeof location !== 'undefined'
-    && location.pathname.startsWith('/test/');
+// Bouton « Circuit VAC » pour tous (prod et test) ; outils de calage (panneau, pipette, gomme, badges) en local seulement.
 export function mountCircuitVacButton(row, ctx) {
-    if (!DEBUG_TOOLS && !VAC_ON_TEST) return { refresh() { } };
     const isFr = () => state.lang === 'fr';
     const group = document.createElement('div');
     group.className = 'precip-control-group';
