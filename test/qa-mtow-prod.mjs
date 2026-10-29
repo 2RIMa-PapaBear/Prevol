@@ -51,10 +51,10 @@ if (!b64) { console.log('KO : PDF non récupéré'); process.exit(1); }
 fs.writeFileSync(path.join(root, 'test', 'mtow-prod.pdf'), Buffer.from(b64, 'base64'));
 console.log(`PDF récupéré depuis la prod : ${Math.round(b64.length * 3 / 4 / 1024)} Ko`);
 const _m = { exports: {} };
-new Function('module', 'exports', 'require', fs.readFileSync(path.join(root, 'vendor', 'pdfjs-3.11.174.min.js'), 'utf8'))(_m, _m.exports, require);
+new Function('module', 'exports', 'require', fs.readFileSync(path.join(root, 'test', 'vendor-qa', 'pdfjs-3.11.174.min.js'), 'utf8'))(_m, _m.exports, require);
 const pdfjsLib = _m.exports;
 const _w = { exports: {} };
-new Function('module', 'exports', 'require', fs.readFileSync(path.join(root, 'vendor', 'pdfjs-worker-3.11.174.min.js'), 'utf8'))(_w, _w.exports, require);
+new Function('module', 'exports', 'require', fs.readFileSync(path.join(root, 'test', 'vendor-qa', 'pdfjs-worker-3.11.174.min.js'), 'utf8'))(_w, _w.exports, require);
 globalThis.pdfjsWorker = _w.exports;
 
 const doc = await pdfjsLib.getDocument({ data: new Uint8Array(Buffer.from(b64, 'base64')) }).promise;

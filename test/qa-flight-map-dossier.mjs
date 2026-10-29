@@ -137,9 +137,9 @@ try {
             const bin = atob(b64);
             const bytes = new Uint8Array(bin.length);
             for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-            await import(`${location.origin}/vendor/pdfjs-3.11.174.min.js`);
+            await import(`${location.origin}/test/vendor-qa/pdfjs-3.11.174.min.js`);
             const pdfjs = window.pdfjsLib || globalThis.pdfjsLib;
-            pdfjs.GlobalWorkerOptions.workerSrc = '/vendor/pdfjs-worker-3.11.174.min.js';
+            pdfjs.GlobalWorkerOptions.workerSrc = '/test/vendor-qa/pdfjs-worker-3.11.174.min.js';
             const doc = await pdfjs.getDocument({ data: bytes }).promise;
             const textAt = async (n) => {
                 const p = await doc.getPage(n);

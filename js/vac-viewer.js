@@ -106,21 +106,21 @@ export async function fetchVac(icao) {
     return null;
 }
 
-let _pdfjsPromise = null;
-function _loadPdfjs() {
-    _pdfjsPromise ??= new Promise((resolve, reject) => {
-        if (window.pdfjsLib) return resolve(window.pdfjsLib);
-        const s = document.createElement('script');
-        s.src = 'vendor/pdfjs-3.11.174.min.js';
-        s.onload = () => {
-            const lib = window.pdfjsLib;
-            if (!lib) return reject(new Error('pdfjsLib absent'));
-            lib.GlobalWorkerOptions.workerSrc = 'vendor/pdfjs-worker-3.11.174.min.js';
-            resolve(lib);
-        };
+const PDFJS_LOADER_URL = new URL('pdfjs-global.js', import.meta.url).href;
+function _injectPdfjs(win) {
+    return new Promise((resolve, reject) => {
+        if (win.pdfjsLib) return resolve(win.pdfjsLib);
+        const s = win.document.createElement('script');
+        s.type = 'module';
+        s.src = PDFJS_LOADER_URL;
+        s.onload = () => (win.pdfjsLib ? resolve(win.pdfjsLib) : reject(new Error('pdfjsLib absent')));
         s.onerror = () => reject(new Error('pdfjs non chargé'));
-        document.head.appendChild(s);
+        win.document.head.appendChild(s);
     });
+}
+let _pdfjsPromise = null;
+export function loadPdfjs() {
+    _pdfjsPromise ??= _injectPdfjs(window).catch(e => { _pdfjsPromise = null; throw e; });
     return _pdfjsPromise;
 }
 export async function vacPageImages(icao, { pxHeight = 1400, quality = 0.85, win = null } = {}) {
@@ -165,21 +165,8 @@ function _renderAvecGarde(page, canvas, vp, timeoutMs = 20000) {
     });
 }
 async function _loadPdfjsIn(win) {
-    if (win === window) return _loadPdfjs();
-    if (win.pdfjsLib) {
-        win.pdfjsLib.GlobalWorkerOptions.workerSrc = `${location.origin}/vendor/pdfjs-worker-3.11.174.min.js`;
-        return win.pdfjsLib;
-    }
-    await new Promise((resolve, reject) => {
-        const s = win.document.createElement('script');
-        s.src = `${location.origin}/vendor/pdfjs-3.11.174.min.js`;
-        s.onload = resolve;
-        s.onerror = () => reject(new Error('pdfjs non chargé dans la fenêtre hôte'));
-        win.document.head.appendChild(s);
-    });
-    const lib = win.pdfjsLib;
-    lib.GlobalWorkerOptions.workerSrc = `${location.origin}/vendor/pdfjs-worker-3.11.174.min.js`;
-    return lib;
+    if (win === window) return loadPdfjs();
+    return _injectPdfjs(win);
 }
 
 let _ui = null;
@@ -191,7 +178,7 @@ export async function openVac(icao) {
     try { data = await fetchVac(code); } catch { data = null; }
     if (!data) return false;
 
-    const lib = await _loadPdfjs().catch(() => null);
+    const lib = await loadPdfjs().catch(() => null);
     if (!lib) { window.open(await vacUrl(code), '_blank', 'noopener'); return false; }
     const pdf = await lib.getDocument({ data: await data.blob.arrayBuffer(), isEvalSupported: false }).promise;
     _buildOverlay(code, pdf.numPages, data, isFr);

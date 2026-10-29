@@ -1,7 +1,9 @@
 import { state, escapeHtml } from './core.js';
 import { bigDataUrl } from './data-base.js';
 import { getSiaRunways } from './sia-data.js';
-import { fetchVac } from './vac-viewer.js';
+import { fetchVac, loadPdfjs } from './vac-viewer.js';
+
+const PDFJS_WORKER_URL = new URL('../vendor/pdfjs-worker-4.10.38.min.js', import.meta.url).href;
 
 let _dataPromise = null;
 let _dataset = null;
@@ -1218,28 +1220,11 @@ export function mountCircuitVacButton(row, ctx) {
         if (st.icao) _saveAdj(st.icao, { bounds: _boundsArr(st.img.getBounds()) });
     }
 
-    let _pdfjsPromise = null;
-    function _loadPdfjs() {
-        _pdfjsPromise ??= new Promise((resolve, reject) => {
-            if (window.pdfjsLib) return resolve(window.pdfjsLib);
-            const s = document.createElement('script');
-            s.src = 'vendor/pdfjs-3.11.174.min.js';
-            s.onload = () => {
-                const lib = window.pdfjsLib;
-                if (!lib) return reject(new Error('pdfjsLib absent'));
-                lib.GlobalWorkerOptions.workerSrc = 'vendor/pdfjs-worker-3.11.174.min.js';
-                resolve(lib);
-            };
-            s.onerror = () => reject(new Error('pdfjs non chargé'));
-            document.head.appendChild(s);
-        });
-        return _pdfjsPromise;
-    }
     async function _renderVacPage(icao, pageNo, scale) {
         const data = await fetchVac(icao);
         if (!data) return null;
         const bytes = new Uint8Array(await data.blob.arrayBuffer());
-        const lib = await _loadPdfjs();
+        const lib = await loadPdfjs();
         const renderWith = async () => {
             const pdf = await lib.getDocument({ data: bytes.slice(), isEvalSupported: false }).promise;
             const page = await pdf.getPage(Math.min(pageNo, pdf.numPages));
@@ -1265,16 +1250,7 @@ export function mountCircuitVacButton(row, ctx) {
             return [await renderWith(), scale];
         } catch {  }
         try {
-            if (!window.pdfjsWorker) {
-                await new Promise((res, rej) => {
-                    const s = document.createElement('script');
-                    s.src = 'vendor/pdfjs-worker-3.11.174.min.js';
-                    s.onload = res;
-                    s.onerror = () => rej(new Error('worker script KO'));
-                    document.head.appendChild(s);
-                });
-            }
-            lib.GlobalWorkerOptions.workerSrc = 'vendor/pdfjs-worker-3.11.174.min.js';
+            window.pdfjsWorker ??= await import(PDFJS_WORKER_URL);
             return [await renderWith(), scale];
         } catch (e) {
             console.info('Circuit VAC : rendu PDF impossible —', e?.message || e);

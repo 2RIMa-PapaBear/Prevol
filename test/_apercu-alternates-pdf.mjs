@@ -16,10 +16,10 @@ await new Promise(r => server.listen(8664, r));
 
 fs.writeFileSync(path.join(root, 'test', '_pdf-view.html'), `<!doctype html><meta charset="utf-8">
 <canvas id="c"></canvas>
-<script src="/vendor/pdfjs-3.11.174.min.js"></script>
+<script src="/test/vendor-qa/pdfjs-3.11.174.min.js"></script>
 <script>
 (async () => {
-    pdfjsLib.GlobalWorkerOptions.workerSrc = '/vendor/pdfjs-worker-3.11.174.min.js';
+    pdfjsLib.GlobalWorkerOptions.workerSrc = '/test/vendor-qa/pdfjs-worker-3.11.174.min.js';
     const raw = await fetch('/Apercu_Log-nav_3pages.pdf').then(r => r.arrayBuffer());
     const pdf = await pdfjsLib.getDocument({ data: raw }).promise;
     // Page contenant les alternates : cherche le titre dans les 4 pages.

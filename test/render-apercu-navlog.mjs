@@ -7,8 +7,8 @@ const pdfName = process.argv[2] || 'Apercu_Log-nav_3pages.pdf';
 const prefix = process.argv[3] || 'Apercu';
 
 const pdfB64 = fs.readFileSync(path.join(root, pdfName)).toString('base64');
-const pdfjsSrc = fs.readFileSync(path.join(root, 'vendor', 'pdfjs-3.11.174.min.js'), 'utf8');
-const workerSrc = fs.readFileSync(path.join(root, 'vendor', 'pdfjs-worker-3.11.174.min.js'), 'utf8');
+const pdfjsSrc = fs.readFileSync(path.join(root, 'test', 'vendor-qa', 'pdfjs-3.11.174.min.js'), 'utf8');
+const workerSrc = fs.readFileSync(path.join(root, 'test', 'vendor-qa', 'pdfjs-worker-3.11.174.min.js'), 'utf8');
 
 const html = (only) => `<!DOCTYPE html>
 <html><head><meta charset="utf-8"><style>
