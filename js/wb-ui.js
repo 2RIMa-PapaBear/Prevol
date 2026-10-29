@@ -1,7 +1,7 @@
-import { state, escapeHtml } from './core.js';
+import { state, escapeHtml, signalerModuleIndisponible } from './core.js';
 import { makeCollapsible } from './collapsible.js';
 import { getFlightMode } from './flight-mode.js';
-import { getActiveAircraft, usableFuelOf } from './aircraft-fleet.js';
+import { getActiveAircraft, fuelCapacityOf } from './aircraft-fleet.js';
 import { computeLocalFuelDevis, localFlightIsNight } from './flight-planner.js';
 import {
     computeWb, resolveLoads, writeWbLoads, mountWbChart, stopBurnsL,
@@ -49,7 +49,7 @@ export function refreshWbWidget(icao = state.requestedIcao) {
         fleetBtn.innerHTML = `<i data-lucide="plane" style="width:13px;height:13px;"></i> ${isFr ? 'Flotte' : 'Fleet'}`;
         fleetBtn.addEventListener('click', (e) => e.stopPropagation());
         fleetBtn.addEventListener('click', () => {
-            import('./fleet-ui.js').then(({ openFleetManager }) => openFleetManager(() => { refreshWbWidget(icao); }));
+            import('./fleet-ui.js').then(({ openFleetManager }) => openFleetManager(() => { refreshWbWidget(icao); })).catch(signalerModuleIndisponible);
         });
         header.appendChild(fleetBtn);
         if (window.lucide) window.lucide.createIcons({ root: header });
@@ -74,12 +74,12 @@ function _render(body, ac, isFr) {
             <input type="range" name="wb-load-range" aria-label="Réglage de la masse" class="wb-load-range" data-key="st:${escapeHtml(s.name)}" min="0" max="${s.maxKg ? Math.max(1, Math.round(massFromKg(s.maxKg, u.mass))) : 150}" step="1" value="${Math.round(massFromKg(loads.masses[s.name] || 0, u.mass))}">
         </label>`;
     const unusableL = (ac.unusableFuelL > 0) ? ac.unusableFuelL : 0;
-    const usableL = usableFuelOf(ac);
-    const fuelMaxL = usableL;
+    // Quantité embarquée inutilisable comprise : plafond = capacité totale du réservoir.
+    const fuelMaxL = fuelCapacityOf(ac);
     const fuelCell = fuelSt ? `
         <label class="wb-load wb-load-fuel" title="${isFr
-            ? 'Quantité embarquée au décollage.'
-            : 'Fuel on board at takeoff.'}">
+            ? 'Quantité embarquée au décollage, carburant inutilisable compris (plafond : capacité totale du réservoir).'
+            : 'Fuel on board at takeoff, unusable fuel included (limit: total tank capacity).'}">
             <span class="wb-load-lab"><span class="lab">${isFr ? 'Carburant embarqué (L)' : 'Fuel on board (L)'}</span>${fuelMaxL ? ` <span class="val">Max ${fuelMaxL}</span>` : ''}</span>
             <input type="number" step="any" min="0"${fuelMaxL ? ` max="${fuelMaxL}"` : ''} id="wb-fuel-l" data-key="fuel" data-max="${fuelMaxL || ''}" value="${loads.fuelL || ''}" placeholder="0">
             <input type="range" name="wb-load-range" aria-label="Réglage de la masse" class="wb-load-range" data-key="fuel" min="0" max="${fuelMaxL ? Math.max(1, Math.round(fuelMaxL)) : 200}" step="1" value="${Math.round(loads.fuelL || 0)}">
@@ -343,6 +343,9 @@ function _recalc(body, ac, isFr) {
         if (!calc.mtowOk) reasons.push(isFr
             ? `masse décollage > MTOW (${_m(calc.takeoff.massKg, u.mass)} > ${_m(wb.mtowKg, u.mass)} ${u.mass})`
             : `takeoff weight > MTOW (${_m(calc.takeoff.massKg, u.mass)} > ${_m(wb.mtowKg, u.mass)} ${u.mass})`);
+        for (const st of calc.overStations || []) {
+            reasons.push(`${escapeHtml(st.name)} > max (${_m(st.massKg, u.mass)} > ${_m(st.maxKg, u.mass)} ${u.mass})`);
+        }
         for (const [k, lbl] of [['takeoff', isFr ? 'décollage' : 'takeoff'],
                                  ...(isNav ? [['arrival', isFr ? 'arrivée' : 'landing']] : []),
                                  ['zfw', 'ZFW']]) {

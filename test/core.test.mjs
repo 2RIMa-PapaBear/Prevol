@@ -141,7 +141,7 @@ describe('getFlightCategory (VMC/IMC — SERA.5005, fiche n°3 audit 27/09)', ()
         assert.equal(getFlightCategory(9999, 4, G).verdict.key, 'unctrl_lowceil');
         assert.equal(getFlightCategory(9999, 5, G).verdict.key, 'unctrl_lowceil');
         assert.equal(getFlightCategory(9999, 6, G).cat, 'VMC');
-        assert.equal(getFlightCategory(6000, 3, { controlled: false, isNight: true }).cat, 'MARGINAL');
+        assert.equal(getFlightCategory(6000, 3, { controlled: false, isNight: true }).cat, 'IMC', 'nuit : plafond ≥ 1500 ft partout (SERA.5005 c) 3) i))');
         assert.equal(getFlightCategory(4000, 3, { controlled: false, isNight: true }).cat, 'IMC');
     });
 

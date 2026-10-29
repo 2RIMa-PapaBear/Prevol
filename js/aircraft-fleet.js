@@ -243,11 +243,15 @@ function _sanitizeWb(raw) {
         stations,
     };
 }
+// Capacité TOTALE du réservoir en litres (champ maxKg du poste carburant, lu en litres), inutilisable compris.
 function _fuelStationCapacityL(wb) {
     if (!wb || typeof wb !== 'object' || !Array.isArray(wb.stations)) return null;
     const st = wb.stations.find(s => s && s.fuel === true);
     const cap = Number(st?.maxKg);
     return (isFinite(cap) && cap > 0) ? cap : null;
+}
+export function fuelCapacityOf(ac) {
+    return _fuelStationCapacityL(ac?.wb);
 }
 export function usableFuelOf(ac) {
     const cap = _fuelStationCapacityL(ac?.wb);

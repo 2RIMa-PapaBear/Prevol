@@ -43,6 +43,11 @@ export function parseWindLoose(str) {
     }
     return w;
 }
+export function hasUnmeasuredCeiling(nuageStr) {
+    const s = String(nuageStr || '');
+    if (getCeiling(s) < 999) return false;
+    return /\b(BKN|OVC)(?!\s*\d)/.test(s);
+}
 export function getCeiling(nuageStr) {
     if (!nuageStr || nuageStr.includes('CAVOK') || nuageStr.includes('NSC') || nuageStr.includes('SKC') || nuageStr.includes('NCD')) return 999;
     if (nuageStr.includes('VV///')) return 0;

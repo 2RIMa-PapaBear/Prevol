@@ -491,10 +491,13 @@ function _drawCalcPage(doc, c) {
         if (cl.level !== 'ok') {
             const danger = cl.level === 'danger';
             const reg = cl.clearanceRegFt ?? 1000;
+            const legal = cl.clearanceLegalFt ?? 500;
             y = _alertBanner(doc, L, R, W, y, danger,
                 danger
-                    ? (fr ? 'Altitude de croisière SOUS le relief — augmentez l\'altitude' : 'Cruise altitude BELOW terrain — climb higher')
-                    : (fr ? `Marge de franchissement réduite (< ${reg} ft)` : `Reduced terrain clearance (< ${reg} ft)`)) - 2;
+                    ? (cl.belowTerrain
+                        ? (fr ? 'Altitude de croisière SOUS le relief — augmentez l\'altitude' : 'Cruise altitude BELOW terrain — climb higher')
+                        : (fr ? `Sous la hauteur minimale réglementaire (${legal} ft) — augmentez l'altitude` : `Below the regulatory minimum height (${legal} ft) — climb higher`))
+                    : (fr ? `Marge de franchissement réduite (< ${reg} ft conseillés)` : `Reduced terrain clearance (< ${reg} ft advised)`)) - 2;
         }
     }
     const allLegs = (c.isMultiLeg && Array.isArray(c.legs)) ? c.legs : [];

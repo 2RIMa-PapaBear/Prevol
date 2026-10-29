@@ -1,4 +1,4 @@
-import { state } from './core.js';
+import { state, signalerModuleIndisponible } from './core.js';
 import { showAlternates } from './alternates.js';
 import { clearElevationChart } from './elevation-chart.js';
 import { openRegionalMap } from './regional-map.js';
@@ -69,7 +69,7 @@ export function setFlightMode(mode) {
         altC.style.display = 'none';
     }
     if (state.requestedIcao) {
-        import('./frequencies-ui.js').then(m => m.showFrequenciesWidget(state.requestedIcao));
+        import('./frequencies-ui.js').then(m => m.showFrequenciesWidget(state.requestedIcao)).catch(signalerModuleIndisponible);
     }
     if (state.refreshCallback) {
         state.lastRenderState = null;

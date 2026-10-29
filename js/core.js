@@ -488,6 +488,7 @@ export const VMC_MINIMA = {
     SP_CEIL_FT: 600,
     UNCTRL_VISI_M: 1500,
     UNCTRL_CEIL_FT: 500,
+    NIGHT_CEIL_FT: 1500,
 };
 
 const VMC_RANK = { ok: 0, caution: 1, danger: 2 };
@@ -514,6 +515,9 @@ export function evaluateVmc({ controlled, visiM = null, ceilingFt = null, isNigh
     }
     const minVisiM = above ? VMC_MINIMA.CTRL_VISI_M_HIGH : (isNight ? VMC_MINIMA.CTRL_VISI_M : VMC_MINIMA.UNCTRL_VISI_M);
     const visiOk = visiM == null || visiM >= minVisiM;
+    if (isNight && visiOk && ceilingFt != null && ceilingFt < VMC_MINIMA.NIGHT_CEIL_FT) {
+        return { vmc: 'IMC', level: 'danger', key: 'night_ceil' };
+    }
     const ceilOk = ceilingFt == null || ceilingFt > VMC_MINIMA.UNCTRL_CEIL_FT;
     if (visiOk && ceilOk) return { vmc: 'VMC', level: 'ok', key: 'unctrl_ok' };
     if (visiOk && ceilingFt != null && ceilingFt <= VMC_MINIMA.UNCTRL_CEIL_FT) {
@@ -973,4 +977,24 @@ export function getNearestAirport(lat, lon, liste, minRunwayM = 0) {
     return best
         ? { icao: best.icao, name: best.name ?? '', lat: best.lat, lon: best.lon, km: Math.round(bestKm * 10) / 10 }
         : null;
+}
+
+// Échec d'un import() à la demande (module jamais téléchargé et réseau coupé) : message visible au lieu d'un clic sans effet.
+export function signalerModuleIndisponible(err) {
+    console.warn('Module indisponible :', err);
+    if (typeof document === 'undefined') return;
+    const fr = state.lang === 'fr';
+    const horsLigne = typeof navigator !== 'undefined' && navigator.onLine === false;
+    const msg = horsLigne
+        ? (fr ? 'Fonction indisponible hors ligne : elle n’a pas encore été téléchargée. Reconnectez-vous une fois pour la mettre en cache.'
+              : 'Feature unavailable offline: it has not been downloaded yet. Go online once to cache it.')
+        : (fr ? 'Chargement de la fonction impossible. Réessayez.' : 'Could not load this feature. Please retry.');
+    const el = document.createElement('div');
+    el.className = 'module-indispo';
+    el.setAttribute('role', 'alert');
+    el.textContent = msg;
+    el.style.cssText = 'position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:10000;max-width:min(92vw,420px);'
+        + 'padding:10px 14px;border-radius:8px;background:#7F1D1D;color:#fff;font-size:13px;box-shadow:0 4px 16px rgba(0,0,0,.3);';
+    document.body.appendChild(el);
+    setTimeout(() => el.remove(), 6000);
 }

@@ -1,4 +1,5 @@
 import { state, memoGet, parseVisiToMeters, getCeiling, findActiveValueAtHour, evaluateVmc, VMC_MINIMA } from './core.js';
+import { hasUnmeasuredCeiling } from './metar.js';
 export const VFR_MINIMA = VMC_MINIMA;
 export function evaluateVfrMinima({ controlled, visiM, ceilingFt, isNight = false }) {
     if (visiM == null || ceilingFt == null || !Number.isFinite(visiM) || !Number.isFinite(ceilingFt)) {
@@ -37,6 +38,7 @@ export function metarVisiCeiling(raw) {
     let visiM = null;
     const clouds = [];
     let seenWind = false;
+    let unmeasured = false;
     for (const t of tokens) {
         if (/(KT|MPS|KMH)$/.test(t) && (/^\d{3}/.test(t) || /^VRB/.test(t) || /^\/{3,}/.test(t))) { seenWind = true; continue; }
         if (t === 'CAVOK') { visiM = 10000; continue; }
@@ -45,6 +47,7 @@ export function metarVisiCeiling(raw) {
             clouds.push(t);
             continue;
         }
+        if (/^(BKN|OVC)\/\/\//.test(t)) unmeasured = true;
     }
     if (visiM == null) {
         const sm = cleaned.match(/(?:^|\s)([PM]?\d+(?:\s\d+\/\d+)?(?:\/\d+)?)SM(?=\s|$)/);
@@ -52,6 +55,7 @@ export function metarVisiCeiling(raw) {
     }
     if (visiM == null) return null;
     const hund = getCeiling(clouds.join(' '));
+    if (hund === 999 && unmeasured) return { visiM, ceilingFt: null, ceilingUnknown: true, clouds: clouds.join(' ') };
     const ceilingFt = (hund === 999) ? 99999 : hund * 100;
     return { visiM, ceilingFt, clouds: clouds.join(' ') };
 }
@@ -68,6 +72,17 @@ export function tafVisiCeilingAt(tafData, dateMs) {
 
     let visiM = visiStr ? parseVisiToMeters(visiStr) : null;
     let hund = nuageStr ? getCeiling(nuageStr) : null;
+    let unmeasured = !!nuageStr && hasUnmeasuredCeiling(nuageStr);
+    const covering = (blocks) => (blocks || []).filter(b => b.val && h >= b.start && h < b.end);
+    for (const b of covering(tafData.base.visi)) {
+        const v = parseVisiToMeters(b.val);
+        if (v != null && (visiM == null || v < visiM)) visiM = v;
+    }
+    for (const b of covering(tafData.base.nuage)) {
+        const c = getCeiling(b.val);
+        if (c != null && (hund == null || c < hund)) hund = c;
+        if (hasUnmeasuredCeiling(b.val)) unmeasured = true;
+    }
     for (const b of (tafData.tempo || [])) {
         if (h >= b.start && h < b.end) {
             const tVisi = b.visi ? parseVisiToMeters(b.visi) : null;
@@ -77,9 +92,11 @@ export function tafVisiCeilingAt(tafData, dateMs) {
         }
     }
     if (visiM == null && hund == null) return null;
+    const ceilingUnknown = unmeasured && hund === 999;
     return {
         visiM,
-        ceilingFt: hund == null ? null : (hund === 999 ? 99999 : hund * 100),
+        ceilingFt: hund == null || ceilingUnknown ? null : (hund === 999 ? 99999 : hund * 100),
+        ...(ceilingUnknown ? { ceilingUnknown: true } : {}),
         hour: Math.round(h * 10) / 10,
     };
 }

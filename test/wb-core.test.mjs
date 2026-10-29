@@ -150,7 +150,8 @@ describe('wb — calcul des points (jeu de la maquette)', () => {
         const r = wb.computeWb(AC_WB, { masses: { 'Pilote': 82, 'Passager 1': 70, 'Bagages': 60 }, fuelL: 100, burnL: 41 });
         assert.equal(r.takeoff.massKg, 912);
         assert.equal(r.mtowOk, true);
-        assert.equal(r.level, 'ok');
+        assert.deepEqual(r.overStations.map(s => s.name), ['Bagages'], 'bagages 60 kg > max 40 kg (audit 27/10, M1)');
+        assert.equal(r.level, 'danger');
         const r2 = wb.computeWb(AC_WB, { masses: {}, fuelL: 660, burnL: 0 });
         assert.ok(r2.takeoff.massKg > 1100);
         assert.equal(r2.mtowOk, false);

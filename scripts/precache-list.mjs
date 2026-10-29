@@ -1,0 +1,38 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+// Liste de précache du service worker : coquille, ressources versionnées de index.html (?v=) et TOUS les
+// modules js/ (chargés sans ?v= par import()), vendor/, css/ et polices, pour que l'appli marche hors ligne
+// même si un module n'a jamais été ouvert (audit 27/10, N6/N12). Régénérée par `npm run precache` (un test vérifie que sw.js est à jour).
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const SHELL = ['./', 'index.html', 'notice-fr.html', 'notice-en.html', 'favicon.ico', 'icon.svg', 'icon-180.png', 'manifest.webmanifest', 'data/transition-altitudes.json', 'data/parcs-nationaux.json'];
+const DIRS = [['js', /^(?!config\.local\.js$).*\.js$/], ['vendor', /\.(js|css)$/], ['css', /\.css$/], ['fonts', /-latin\.woff2$/]];
+
+export function precacheList(root = ROOT) {
+    const idx = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+    const versioned = [...new Set([...idx.matchAll(/(?:src|href)="([^"]+\?v=[\d.]+)"/g)].map(m => m[1]))].sort();
+    const files = [];
+    for (const [dir, re] of DIRS) {
+        const abs = path.join(root, dir);
+        if (!fs.existsSync(abs)) continue;
+        for (const f of fs.readdirSync(abs).sort()) if (re.test(f)) files.push(`${dir}/${f}`);
+    }
+    return [...SHELL, ...versioned, ...files];
+}
+
+export function writePrecache(root = ROOT) {
+    const swPath = path.join(root, 'sw.js');
+    const sw = fs.readFileSync(swPath, 'utf8');
+    const nl = sw.includes('\r\n') ? '\r\n' : '\n';
+    const bloc = `const PRECACHE = [${nl}${precacheList(root).map(u => `    '${u}',`).join(nl)}${nl}];`;
+    const re = /const PRECACHE = \[[\s\S]*?\];/;
+    if (!re.test(sw)) throw new Error('constante PRECACHE introuvable dans sw.js');
+    const next = sw.replace(re, bloc);
+    if (next !== sw) fs.writeFileSync(swPath, next);
+    return next !== sw;
+}
+
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+    console.log(writePrecache() ? 'sw.js : liste PRECACHE mise à jour' : 'sw.js : liste PRECACHE déjà à jour');
+}

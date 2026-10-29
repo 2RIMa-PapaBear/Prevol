@@ -19,7 +19,9 @@ export function bumpVersions(root) {
     const vShell = `${mSw[1]}${Number(mSw[2]) + 1}`;
 
     const newIdx = idx.replace(/\?v=(\d+)\.(\d+)/g, `?v=${vHtml}`);
-    const newSw = sw.replace(/CACHE = '(mt-shell-v)(\d+)'/, `CACHE = '${vShell}'`);
+    // Les entrées ?v= de la liste PRECACHE suivent la version de index.html.
+    const newSw = sw.replace(/CACHE = '(mt-shell-v)(\d+)'/, `CACHE = '${vShell}'`)
+        .replace(/\?v=(\d+)\.(\d+)/g, `?v=${vHtml}`);
 
     return {
         vHtml, vShell,

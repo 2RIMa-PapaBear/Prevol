@@ -48,7 +48,7 @@ describe('evaluateVfrMinima (matrice réglementaire)', () => {
         assert.equal(v.level, 'caution');
         assert.equal(v.key, 'unctrl_lowceil');
         assert.equal(evaluateVfrMinima({ controlled: false, visiM: 9999, ceilingFt: 500 }).key, 'unctrl_lowceil');
-        assert.equal(evaluateVfrMinima({ controlled: false, visiM: 6000, ceilingFt: 400, isNight: true }).key, 'unctrl_lowceil');
+        assert.equal(evaluateVfrMinima({ controlled: false, visiM: 6000, ceilingFt: 400, isNight: true }).key, 'night_ceil');
         assert.equal(evaluateVfrMinima({ controlled: false, visiM: 1200, ceilingFt: 400 }).key, 'unctrl_below');
     });
 
@@ -72,6 +72,7 @@ describe('evaluateVfrMinima (matrice réglementaire)', () => {
             CTRL_CEIL_FT: 1500, CTRL_CLEARANCE_FT: 2500,
             SP_VISI_M: 1500, SP_CEIL_FT: 600,
             UNCTRL_VISI_M: 1500, UNCTRL_CEIL_FT: 500,
+            NIGHT_CEIL_FT: 1500,
         });
     });
 });

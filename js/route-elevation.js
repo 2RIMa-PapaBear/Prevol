@@ -133,7 +133,8 @@ async function _idbGetProfile(key) {
     } catch { return null; }
 }
 
-export function evaluateClearance(profile, cruiseAltFt, minClearanceFt = 1000, obstacles = null, frFrom = 0, frTo = 1) {
+// minClearanceFt : marge conseillée (orange en dessous) ; legalMinFt : hauteur minimale réglementaire (rouge en dessous).
+export function evaluateClearance(profile, cruiseAltFt, minClearanceFt = 1000, obstacles = null, frFrom = 0, frTo = 1, legalMinFt = 0) {
     if (!profile?.points?.length) return { minClearanceFt: null, worstPoint: null, worstObstacle: null, level: 'ok' };
 
     const a = Number.isFinite(frFrom) ? frFrom : 0;
@@ -172,10 +173,10 @@ export function evaluateClearance(profile, cruiseAltFt, minClearanceFt = 1000, o
     }
 
     let level = 'ok';
-    if (worstClear < 0) level = 'danger';
+    if (worstClear < 0 || worstClear < legalMinFt) level = 'danger';
     else if (worstClear < minClearanceFt) level = 'caution';
 
-    return { minClearanceFt: worstClear, worstPoint: worst, worstObstacle, level };
+    return { minClearanceFt: worstClear, worstPoint: worst, worstObstacle, level, belowTerrain: worstClear < 0 };
 }
 
 export function waypointFracs(profile, waypoints) {
@@ -291,9 +292,9 @@ export function altitudeOnProfile(pts, frac) {
     return pts[pts.length - 1][1];
 }
 
-export function clearanceColor(clearanceFt, regFt = 1000) {
+export function clearanceColor(clearanceFt, regFt = 1000, legalFt = 0) {
     if (!Number.isFinite(clearanceFt)) return '#94A3B8';
-    if (clearanceFt < 0) return '#EF4444';
+    if (clearanceFt < 0 || clearanceFt < legalFt) return '#EF4444';
     if (clearanceFt < regFt) return '#FBBF24';
     return '#4ADE80';
 }

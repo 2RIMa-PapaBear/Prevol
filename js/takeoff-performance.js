@@ -427,7 +427,7 @@ export function evaluateLandingPerformance(icao) {
             const magWindDir = (((rwyWind.dir - dec) % 360) + 360) % 360;
             const angle = (magWindDir - sel.active.hdg) * Math.PI / 180;
             headwindKt = Math.round(rwyWind.speed * Math.cos(angle));
-            const xw = Math.round(rwyWind.speed * Math.sin(angle));
+            const xw = Math.round(Math.max(rwyWind.speed, rwyWind.gust ?? 0) * Math.sin(angle));
             if (Math.abs(xw) >= 1) {
                 crosswindKt = Math.abs(xw);
                 crosswindSide = xw > 0 ? 'D' : 'G';
@@ -449,7 +449,7 @@ export function evaluateLandingPerformance(icao) {
 }
 export function _parseWindForAxial(ventStr) {
     const w = parseWindLoose(ventStr);
-    return w ? { dir: w.dir, speed: w.speed } : null;
+    return w ? { dir: w.dir, speed: w.speed, gust: w.gust ?? null } : null;
 }
 export function evaluateLandingFromRaw(icao, metar) {
     const ac = getActiveAircraft();
@@ -462,7 +462,7 @@ export function evaluateLandingFromRaw(icao, metar) {
     let crosswindSide = null;
     let activeName = null;
     const windGrp = parseWindGroupToKt(metar.raw);
-    const wind = windGrp ? { dir: windGrp.dir, speed: windGrp.speed } : null;
+    const wind = windGrp ? { dir: windGrp.dir, speed: windGrp.speed, gust: windGrp.gust } : null;
     const apt = getAirportByICAO(icao);
     if (wind && wind.dir != null && apt?.runways) {
         const dec = getDeclinationForIcao(icao) || 0;
@@ -471,7 +471,7 @@ export function evaluateLandingFromRaw(icao, metar) {
             const magWindDir = (((wind.dir - dec) % 360) + 360) % 360;
             const angle = (magWindDir - sel.active.hdg) * Math.PI / 180;
             headwindKt = Math.round(wind.speed * Math.cos(angle));
-            const xw = Math.round(wind.speed * Math.sin(angle));
+            const xw = Math.round(Math.max(wind.speed, wind.gust ?? 0) * Math.sin(angle));
             if (Math.abs(xw) >= 1) {
                 crosswindKt = Math.abs(xw);
                 crosswindSide = xw > 0 ? 'D' : 'G';

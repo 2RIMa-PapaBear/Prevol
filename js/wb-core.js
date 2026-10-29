@@ -111,11 +111,14 @@ export function computeWb(wb, loads = {}) {
     const points = { takeoff: judge(takeoff), arrival: judge(arrival), zfw: judge(zfw) };
     for (const st of stops) st.point = judge(st);
     const mtowOk = !(wb.mtowKg > 0) || toM <= wb.mtowKg + 1e-9;
-    const level = (mtowOk && points.takeoff.inside && points.arrival.inside && points.zfw.inside
+    const overStations = rows
+        .filter(r => !r.empty && !r.fuel && r.maxKg > 0 && r.massKg > r.maxKg + 1e-9)
+        .map(r => ({ name: r.name, massKg: r.massKg, maxKg: r.maxKg }));
+    const level = (mtowOk && !overStations.length && points.takeoff.inside && points.arrival.inside && points.zfw.inside
         && stops.every(st => st.point.inside)) ? 'ok' : 'danger';
 
     return { rows, empty: { massKg: wb.emptyMassKg, cgMm: wb.emptyArmMm }, zfw, takeoff, arrival, stops,
-             fuelKg, burnKg, arrivalFuelKg: fuelKg - burnKg, points, mtowOk, level };
+             fuelKg, burnKg, arrivalFuelKg: fuelKg - burnKg, points, mtowOk, overStations, level };
 }
 export function stopBurnsL(plan) {
     const legs = Array.isArray(plan?.legs) ? plan.legs : [];

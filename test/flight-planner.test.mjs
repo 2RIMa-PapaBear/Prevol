@@ -347,8 +347,8 @@ describe('regulatoryReserveMin (fiche 7 — ULM vs avion certifié)', () => {
     });
 });
 
-describe('clearanceMinFt — marge de franchissement réglementaire (FRA.5005 c) 5), document SERA/FR v2.3 p. 54)', () => {
-    test('1000 ft le jour (SERA.5005 f) 2)), 1500 ft la NUIT (mise en œuvre française)', () => {
+describe('clearanceMinFt — marge de franchissement conseillée (FRA.5005 c) 5) la nuit, document SERA/FR v2.3 p. 54)', () => {
+    test('1000 ft conseillés le jour (500 ft réglementaires : clearanceLegalFt), 1500 ft la NUIT (mise en œuvre française)', () => {
         assert.equal(clearanceMinFt(false), 1000);
         assert.equal(clearanceMinFt(), 1000, 'défaut : jour');
         assert.equal(clearanceMinFt(true), 1500);
@@ -356,30 +356,33 @@ describe('clearanceMinFt — marge de franchissement réglementaire (FRA.5005 c)
 });
 
 describe('vfrCruiseLevel — niveaux semi-circulaires VFR (appendice 3 SERA, lot 3 du 06/10)', () => {
-    test('sous l\'altitude de transition (3 000 ft) : altitude QNH, pas de FL → null', () => {
+    test('sous 3 000 ft : pas de niveau semi-circulaire imposé → null', () => {
         assert.equal(vfrCruiseLevel(2500, 90), null);
         assert.equal(vfrCruiseLevel(2999, 270), null);
         assert.equal(vfrCruiseLevel(null, 90), null);
         assert.equal(vfrCruiseLevel(4000, NaN), null);
     });
 
-    test('routes 000-179° : FL impairs + 500 (FL035, 055, …)', () => {
-        assert.deepEqual(vfrCruiseLevel(3300, 90), { flFt: 3500, label: 'FL035', band: '000-179' });
-        assert.deepEqual(vfrCruiseLevel(5500, 0), { flFt: 5500, label: 'FL055', band: '000-179' });
-        assert.deepEqual(vfrCruiseLevel(6400, 179), { flFt: 5500, label: 'FL055', band: '000-179' });
-        assert.deepEqual(vfrCruiseLevel(4500, 90), { flFt: 5500, label: 'FL055', band: '000-179' });
+    test('sous l\'altitude de transition (5 000 ft, AIP ENR 1.7) : altitude QNH, pas de FL', () => {
+        assert.deepEqual(vfrCruiseLevel(3300, 90), { flFt: 3500, label: '3 500 ft', band: '000-179', isAltitude: true });
+        assert.deepEqual(vfrCruiseLevel(3300, 270), { flFt: 4500, label: '4 500 ft', band: '180-359', isAltitude: true });
     });
 
-    test('routes 180-359° : FL pairs + 500 (FL045, 065, …) — 180° inclus dans la bande ouest', () => {
-        assert.deepEqual(vfrCruiseLevel(3300, 270), { flFt: 4500, label: 'FL045', band: '180-359' });
-        assert.deepEqual(vfrCruiseLevel(6500, 180), { flFt: 6500, label: 'FL065', band: '180-359' });
-        assert.deepEqual(vfrCruiseLevel(9500, 359), { flFt: 10500, label: 'FL105', band: '180-359' });
+    test('routes 000-179° : impairs + 500 (3 500 ft, FL055, …)', () => {
+        assert.deepEqual(vfrCruiseLevel(5500, 0), { flFt: 5500, label: 'FL055', band: '000-179', isAltitude: false });
+        assert.deepEqual(vfrCruiseLevel(6400, 179), { flFt: 5500, label: 'FL055', band: '000-179', isAltitude: false });
+        assert.deepEqual(vfrCruiseLevel(4500, 90), { flFt: 5500, label: 'FL055', band: '000-179', isAltitude: false });
+    });
+
+    test('routes 180-359° : pairs + 500 (4 500 ft, FL065, …) — 180° inclus dans la bande ouest', () => {
+        assert.deepEqual(vfrCruiseLevel(6500, 180), { flFt: 6500, label: 'FL065', band: '180-359', isAltitude: false });
+        assert.deepEqual(vfrCruiseLevel(9500, 359), { flFt: 10500, label: 'FL105', band: '180-359', isAltitude: false });
     });
 
     test('au-dessus de FL100 et plafond VFR FL195 (SERA.5005 d) 2))', () => {
-        assert.deepEqual(vfrCruiseLevel(12500, 90), { flFt: 13500, label: 'FL135', band: '000-179' });
+        assert.deepEqual(vfrCruiseLevel(12500, 90), { flFt: 13500, label: 'FL135', band: '000-179', isAltitude: false });
         assert.equal(vfrCruiseLevel(12500, 90).flFt, 13500, 'équidistance 115/135 → le plus haut');
-        assert.deepEqual(vfrCruiseLevel(19000, 90), { flFt: 19500, label: 'FL195', band: '000-179' });
+        assert.deepEqual(vfrCruiseLevel(19000, 90), { flFt: 19500, label: 'FL195', band: '000-179', isAltitude: false });
         assert.equal(vfrCruiseLevel(25000, 90), null, 'au-dessus du plafond VFR : plus de suggestion');
     });
 

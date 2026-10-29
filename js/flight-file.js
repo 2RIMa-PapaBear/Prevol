@@ -1,4 +1,4 @@
-import { state, escapeHtml } from './core.js';
+import { state, escapeHtml, signalerModuleIndisponible } from './core.js';
 import { makeCollapsible } from './collapsible.js';
 import { getActiveAircraft } from './aircraft-fleet.js';
 import { computeWb, resolveLoads } from './wb-core.js';
@@ -101,12 +101,7 @@ export async function collectFileInputs() {
     let wbLevel = null;
     if (ac.wb) {
         const w = computeWb(ac.wb, loads);
-        const p = w?.points?.takeoff;
-        if (p) {
-            const mass = w.takeoff?.massKg ?? Infinity;
-            const mtowOk = !ac.wb.mtowKg || mass <= ac.wb.mtowKg;
-            wbLevel = (p.inside && mtowOk) ? 'ok' : 'out';
-        }
+        if (w?.points?.takeoff) wbLevel = w.level === 'ok' ? 'ok' : 'out';
     }
 
     return {
@@ -159,7 +154,7 @@ function _gotoTile(key, tileEl) {
                 const { refreshWbWidget } = await import('./wb-ui.js');
                 openFleetManager(() => refreshWbWidget());
             }
-        }).catch(() => {});
+        }).catch(signalerModuleIndisponible);
         return;
     }
 }

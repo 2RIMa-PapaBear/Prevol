@@ -76,11 +76,22 @@ export function _diversionScore(r, destPt, afInfo = null) {
     const af = afInfo !== null ? afInfo : getSiaAirfield(r.code);
     const h24 = /H24/i.test(String(af?.horAtsCode || af?.horAts || ''));
     const prive = !!af?.prive;
+    const horsSia = !af;
     return {
-        score: catPenalty + ldgPenalty + distNm * 0.15 + (h24 ? 0 : 2) + (prive ? 6 : 0),
-        distNm: Math.round(distNm), h24, prive,
+        score: catPenalty + ldgPenalty + distNm * 0.15 + (h24 ? 0 : 2) + (prive ? 6 : 0) + (horsSia ? 10 : 0),
+        distNm: Math.round(distNm), h24, prive, horsSia,
         ldg: r.ldg?.level ?? null,
     };
+}
+export function recommendedAlternate(rows, destPt, afInfoOf = null) {
+    let best = null;
+    for (const r of rows || []) {
+        if (r?.cat?.cat === 'IMC') continue;
+        const s = _diversionScore(r, destPt, afInfoOf ? afInfoOf(r.code) : null);
+        if (!Number.isFinite(s.score)) continue;
+        if (!best || s.score < best.score) best = { code: r.code, score: s.score };
+    }
+    return best?.code ?? null;
 }
 function _corridorAirports(minLat, minLon, maxLat, maxLon) {
     return getAirportsInBbox(minLat, minLon, maxLat, maxLon)
@@ -402,17 +413,9 @@ function _render(rows, depIcao, ctx = { mode: 'local' }) {
         state.diversionIcao = null;
         document.dispatchEvent(new CustomEvent('diversion-changed', { detail: { from: depIcao, to: ctx.to } }));
     }
-    let recoCode = null;
-    if (isRoute && ctx.destPt && !state.diversionIcao) {
-        let best = null;
-        for (const r of divRows) {
-            if (r.cat.cat === 'IMC') continue;
-            const s = _diversionScore(r, ctx.destPt);
-            if (!Number.isFinite(s.score)) continue;
-            if (!best || s.score < best.score) best = { code: r.code, s };
-        }
-        recoCode = best?.code ?? null;
-    }
+    const recoCode = (isRoute && ctx.destPt && !state.diversionIcao)
+        ? recommendedAlternate(divRows, ctx.destPt)
+        : null;
     const catLbl = (c) => (c === 'MARGINAL' ? (isFr ? 'LIMITE' : 'MARGINAL') : c);
     const headers = (extra) => [isFr ? 'Terrain' : 'Airfield', 'Cat.', 'Visi', isFr ? 'Plafond' : 'Ceiling', isFr ? 'Vent' : 'Wind', ...extra]
         .map(h => `<div class="alt-header">${h}</div>`).join('');
@@ -445,6 +448,7 @@ function _render(rows, depIcao, ctx = { mode: 'local' }) {
         const bits = d.distNm != null ? [`${d.distNm} NM ${isFr ? 'de l’arrivée' : 'from destination'}`] : [];
         if (d.h24) bits.push('H24');
         if (d.prive) bits.push(isFr ? 'privé' : 'private');
+        if (d.horsSia) bits.push(isFr ? 'absent des données SIA civiles (militaire ?)' : 'not in civil SIA data (military?)');
         if (d.ldg === 'limitative') bits.push(isFr ? 'piste limitative' : 'limiting runway');
         if (d.ldg === 'danger') bits.push(isFr ? 'piste insuffisante' : 'runway too short');
         const title = chosen

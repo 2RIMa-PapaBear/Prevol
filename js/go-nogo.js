@@ -1,7 +1,7 @@
 import { state, I18N, parseVisiToMeters, getCeiling, memoGet, getFlightCategory, findActiveValueAtHour, escapeHtml } from './core.js';
 import { airspaceContextFor } from './vfr-minima.js';
 import { selectBestRunway } from './engine.js';
-import { parseWindLoose } from './metar.js';
+import { parseWindLoose, hasUnmeasuredCeiling } from './metar.js';
 import { analyzeWeatherAlerts, analyzeForecastAlerts, openThresholdsModal } from './weather.js';
 import { getAirportByICAO } from './ui-module.js';
 import { getPerformanceData, densityAltitude, evaluateDensityAltitude } from './density-altitude.js';
@@ -33,7 +33,7 @@ function _currentVmc(ctx) {
     const ceilHund = getCeiling(nuageStr || '');
     const catObj = getFlightCategory(visiM, ceilHund, ctx ?? undefined);
     const ceilFt = ceilHund >= 999 ? null : ceilHund * 100;
-    return { catObj, visiM, ceilFt };
+    return { catObj, visiM, ceilFt, ceilUnknown: hasUnmeasuredCeiling(nuageStr || '') };
 }
 
 export function evaluateGoNoGo() {
@@ -106,6 +106,16 @@ export function evaluateGoNoGo() {
                 : (isFr
                     ? `Sous les minima VMC de l'espace contrôlé — VFR spécial possible sur clairance (≥ 1500 m, ≥ 600 ft, jour)`
                     : `Below VMC minima in controlled airspace — special VFR possible on clearance (≥ 1500 m, ≥ 600 ft, day)`),
+        });
+    }
+    if (vmc?.ceilUnknown && v.level === 'ok') {
+        if (verdict === 'GO') verdict = 'CAUTION';
+        reasons.push({
+            level: 'caution',
+            icon: 'cloud-fog',
+            text: isFr
+                ? 'Couverture BKN/OVC de base non mesurée (station automatique) — plafond inconnu, VMC non confirmées'
+                : 'BKN/OVC layer with unmeasured base (automatic station) — ceiling unknown, VMC not confirmed',
         });
     }
 
@@ -236,7 +246,7 @@ export function evaluateGoNoGo() {
         if (rwyData.active) {
 
             const magWindDir = (((wind.dir - dec) % 360) + 360) % 360;
-            const xw = Math.abs(wind.speed * Math.sin((magWindDir - rwyData.active.hdg) * Math.PI / 180));
+            const xw = Math.abs(Math.max(wind.speed, wind.gust ?? 0) * Math.sin((magWindDir - rwyData.active.hdg) * Math.PI / 180));
 
             const xwT = xwindThresholds(getActiveAircraft()?.xwindLimitKt);
             if (xw >= xwT.caution) {

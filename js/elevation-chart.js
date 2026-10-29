@@ -26,13 +26,15 @@ let _dragOffset = 0;
 let _distTotalKm = 0;
 let _fpPts = null;
 let _clearanceRegFt = 1000;
+let _clearanceLegalFt = 0;
 let _lastScale = null;
 let _legProfile = null;
 let _clouds = null;
 let _cloudHi = null;
 let _cloudRow = null;
-export function renderElevationChart(containerId, profile, cruiseAltFt, fromIcao, toIcao, waypoints = null, routeAirspaces = null, legProfile = null, clearanceRegFt = 1000) {
+export function renderElevationChart(containerId, profile, cruiseAltFt, fromIcao, toIcao, waypoints = null, routeAirspaces = null, legProfile = null, clearanceRegFt = 1000, clearanceLegalFt = 0) {
     _clearanceRegFt = Number.isFinite(clearanceRegFt) && clearanceRegFt > 0 ? clearanceRegFt : 1000;
+    _clearanceLegalFt = Number.isFinite(clearanceLegalFt) && clearanceLegalFt > 0 ? clearanceLegalFt : 0;
     const container = document.getElementById(containerId);
     if (!container || !profile?.points?.length) {
         clearElevationChart(containerId);
@@ -361,7 +363,7 @@ function _draw() {
 
             _ctx.font = '9px "DM Mono", monospace';
             _ctx.textAlign = 'left';
-            const colors = ['#FB923C', T.muted, clearanceColor(clearance, _clearanceRegFt)];
+            const colors = ['#FB923C', T.muted, clearanceColor(clearance, _clearanceRegFt, _clearanceLegalFt)];
             lines.forEach((line, i) => {
                 _ctx.fillStyle = colors[i];
                 _ctx.fillText(line, tipX + 6, tipY + 12 + i * 11);

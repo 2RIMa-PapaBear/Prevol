@@ -107,12 +107,23 @@ function _depQnhOat(fromIcao) {
         return (wx.qnh != null || wx.oat != null) ? wx : null;
     } catch { return null; }
 }
+// Marge conseillée : 1 000 ft le jour, 1 500 ft la nuit (FRA.5005 c) 5)).
 export function clearanceMinFt(isNight = false) {
     return isNight ? 1500 : 1000;
 }
-export const TRANSITION_ALT_FT = 3000;
-export function vfrCruiseLevel(cruiseAltFt, trackDeg) {
-    if (!Number.isFinite(cruiseAltFt) || cruiseAltFt < TRANSITION_ALT_FT
+// Hauteur minimale réglementaire : 500 ft au-dessus du sol, de l'eau ou de l'obstacle (SERA.5005 f) 2)) le jour,
+// 1 500 ft la nuit (FRA.5005 c) 5)).
+export function clearanceLegalFt(isNight = false) {
+    return isNight ? 1500 : 500;
+}
+export const SEMICIRCULAR_MIN_FT = 3000;
+export const TRANSITION_ALT_FT = 5000;
+// groundFt : sol le plus bas sous la route. La règle s'applique dès que la croisière passe à plus de 3 000 ft
+// au-dessus du sol (ASFC, SERA.5005 g)) sur une partie du trajet.
+// taFt : altitude de transition de la zone traversée (transitionAltitudeFor), 5 000 ft par défaut.
+export function vfrCruiseLevel(cruiseAltFt, trackDeg, groundFt = 0, taFt = TRANSITION_ALT_FT) {
+    const sol = Number.isFinite(groundFt) ? Math.max(0, groundFt) : 0;
+    if (!Number.isFinite(cruiseAltFt) || cruiseAltFt - sol < SEMICIRCULAR_MIN_FT
         || !Number.isFinite(trackDeg)) return null;
     const odd = (((trackDeg % 360) + 360) % 360) < 180;
     const base = Math.floor(cruiseAltFt / 1000);
@@ -123,7 +134,45 @@ export function vfrCruiseLevel(cruiseAltFt, trackDeg) {
     }
     if (!cands.length) return null;
     const flFt = cands.reduce((a, b) => (Math.abs(b - cruiseAltFt) <= Math.abs(a - cruiseAltFt) ? b : a));
-    return { flFt, label: 'FL' + String(flFt / 100).padStart(3, '0'), band: odd ? '000-179' : '180-359' };
+    const ta = Number.isFinite(taFt) && taFt > 0 ? taFt : TRANSITION_ALT_FT;
+    const isAltitude = flFt <= ta;
+    const label = isAltitude
+        ? `${Math.floor(flFt / 1000)} ${String(flFt % 1000).padStart(3, '0')} ft`
+        : 'FL' + String(flFt / 100).padStart(3, '0');
+    return { flFt, label, band: odd ? '000-179' : '180-359', isAltitude };
+}
+// Altitudes de transition différentes de 5 000 ft (export AIXM du SIA, scripts/fetch-transition-alt.mjs).
+// Une TA est fixée par TMA (AIP ENR 1.7) ; faute de géométrie TMA rattachée, on retient la TA des aérodromes
+// le plus proche de chaque point de la route, à moins de TA_RAYON_NM ; sur la route, la plus haute de ces TA.
+export const TA_RAYON_NM = 30;
+let _taData = null;
+export function loadTransitionAltitudes(fetchFn = (u) => fetch(u)) {
+    _taData ??= fetchFn('data/transition-altitudes.json')
+        .then(r => (r.ok ? r.json() : null))
+        .catch(() => null)
+        .then(d => { if (!d) _taData = null; return d; });
+    return _taData;
+}
+export function transitionAltitudeFor(points, items) {
+    let best = null;
+    for (const p of points || []) {
+        if (!Number.isFinite(p?.lat) || !Number.isFinite(p?.lon)) continue;
+        let near = null;
+        for (const [icao, nom, lat, lon, taFt] of items || []) {
+            if (!(taFt > 0)) continue;
+            const d = greatCircleDistanceNm(p.lat, p.lon, lat, lon);
+            if (d <= TA_RAYON_NM && (!near || d < near.d)) near = { d, taFt, icao, nom };
+        }
+        if (near && (!best || near.taFt > best.taFt)) best = { taFt: near.taFt, icao: near.icao, nom: near.nom };
+    }
+    return best || { taFt: TRANSITION_ALT_FT, icao: null, nom: null };
+}
+async function _routeTransitionAlt(points) {
+    try {
+        const d = await loadTransitionAltitudes();
+        const pts = (points || []).filter((_, i, a) => i % 5 === 0 || i === a.length - 1);
+        return transitionAltitudeFor(pts, d?.items);
+    } catch { return transitionAltitudeFor([], []); }
 }
 export function localFlightIsNight(icao, tripMin, nowMs = Date.now()) {
     if (typeof SunCalc === 'undefined' || !icao) return false;
@@ -271,6 +320,10 @@ export function windCorrection(tcTrueCap, tasKt, wind) {
     };
 }
 
+export function magneticTrackDeg(trueCourse, declination = 0) {
+    if (!Number.isFinite(trueCourse)) return null;
+    return ((trueCourse - (Number(declination) || 0)) % 360 + 360) % 360;
+}
 export function trueToMagneticHdg(trueHdg, declination) {
     return Math.round((((trueHdg - declination) % 360) + 360) % 360);
 }
@@ -413,12 +466,14 @@ export async function computeFlightPlan(fromIcao, toIcao, params) {
         { lat: toLat, lon: toLon, elevFt: _officialElevFt(toIcao, toApt) ?? 0 },
     ]);
     const routeObstacles = await _routeObstacles(elevReal);
+    const transitionAlt = await _routeTransitionAlt(elevProfile?.points);
     const clearanceRegFt = clearanceMinFt(params.isNight);
+    const legalClearanceFt = clearanceLegalFt(params.isNight);
     const depWx = _depQnhOat(fromIcao);
     const trueCruise = trueCruiseAltitude(params.cruiseAltFt, depWx?.qnh, depWx?.oat,
         depWx ? `METAR ${fromIcao}` : null);
     const clearance = elevReal
-        ? evaluateClearance(elevProfile, trueCruise.trueFt, clearanceRegFt, routeObstacles)
+        ? evaluateClearance(elevProfile, trueCruise.trueFt, clearanceRegFt, routeObstacles, 0, 1, legalClearanceFt)
         : null;
     const routeAirspaces = await loadRouteAirspaces(elevProfile, params.cruiseAltFt);
 
@@ -444,6 +499,8 @@ export async function computeFlightPlan(fromIcao, toIcao, params) {
         obstacles: routeObstacles,
         clearance,
         clearanceRegFt,
+        clearanceLegalFt: legalClearanceFt,
+        transitionAlt,
         trueCruise,
         routeAirspaces,
     };
@@ -548,7 +605,9 @@ export async function computeMultiLegFlightPlan(route, params) {
     const elevProfile = elevReal ?? _fallbackProfile(
         waypoints.map(w => ({ lat: w.lat, lon: w.lon, elevFt: w.elevFt ?? 0 })));
     const routeObstacles = await _routeObstacles(elevReal);
+    const transitionAlt = await _routeTransitionAlt(elevProfile?.points);
     const clearanceRegFt = clearanceMinFt(params.isNight);
+    const legalClearanceFt = clearanceLegalFt(params.isNight);
     const depWx = _depQnhOat(waypoints[0]?.icao);
     const wpFr = elevReal ? waypointFracs(elevProfile, waypoints) : null;
     let clearance = null;
@@ -558,7 +617,7 @@ export async function computeMultiLegFlightPlan(route, params) {
             const trueI = trueCruiseAltitude(legs[i].cruiseAltFt, depWx?.qnh, depWx?.oat,
                 depWx ? `METAR ${waypoints[0]?.icao}` : null);
             const c = evaluateClearance(elevProfile, trueI.trueFt, clearanceRegFt, routeObstacles,
-                wpFr[i], wpFr[i + 1]);
+                wpFr[i], wpFr[i + 1], legalClearanceFt);
             legClearances.push(c);
             if (!clearance || clearance.minClearanceFt == null
                 || (c.minClearanceFt != null && c.minClearanceFt < clearance.minClearanceFt)) clearance = c;
@@ -566,7 +625,7 @@ export async function computeMultiLegFlightPlan(route, params) {
     } else if (elevReal) {
         const trueCruise = trueCruiseAltitude(params.cruiseAltFt, depWx?.qnh, depWx?.oat,
             depWx ? `METAR ${waypoints[0]?.icao}` : null);
-        clearance = evaluateClearance(elevProfile, trueCruise.trueFt, clearanceRegFt, routeObstacles);
+        clearance = evaluateClearance(elevProfile, trueCruise.trueFt, clearanceRegFt, routeObstacles, 0, 1, legalClearanceFt);
     }
     const trueCruise = trueCruiseAltitude(params.cruiseAltFt, depWx?.qnh, depWx?.oat,
         depWx ? `METAR ${waypoints[0]?.icao}` : null);
@@ -609,6 +668,8 @@ export async function computeMultiLegFlightPlan(route, params) {
         clearance,
         legClearances,
         clearanceRegFt,
+        clearanceLegalFt: legalClearanceFt,
+        transitionAlt,
         trueCruise,
         routeAirspaces,
         isMultiLeg: true,

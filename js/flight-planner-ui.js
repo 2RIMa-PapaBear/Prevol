@@ -1,4 +1,4 @@
-import { state, escapeHtml, fetchAvecRelais, memoGet, parseMetarQnhOat, parseWindGroupToKt } from './core.js';
+import { state, escapeHtml, fetchAvecRelais, memoGet, parseMetarQnhOat, parseWindGroupToKt, signalerModuleIndisponible } from './core.js';
 import { getAirportByICAO, enrichAirport } from './ui-module.js';
 if (typeof document !== 'undefined') {
     document.addEventListener('click', (e) => {
@@ -12,7 +12,7 @@ if (typeof document !== 'undefined') {
         wpInput.dispatchEvent(new Event('change'));
     });
 }
-import { getActiveAircraftId, getActiveAircraft, getFleet, updateAircraft, usableFuelOf } from './aircraft-fleet.js';
+import { getActiveAircraftId, getActiveAircraft, getFleet, updateAircraft, fuelCapacityOf } from './aircraft-fleet.js';
 import { getActiveRunwayNameForIcao, evaluateTakeoffFromRaw, evaluateLandingFromRaw, evaluateLandingAtDestination, fetchTafWithFallback, getAircraftRef, stopoverIcaos } from './takeoff-performance.js';
 import { showTakeoffWidget } from './takeoff-ui.js';
 import { showFrequenciesWidget } from './frequencies-ui.js';
@@ -23,7 +23,7 @@ import { getLastNotamFetchTs } from './notam.js';
 import { getSelectedNotams, getCurrentNotams } from './notam.js';
 import { computeWb, resolveLoads, stopBurnsL } from './wb-core.js';
 import { makeCollapsible } from './collapsible.js';
-import { computeFlightPlan, computeMultiLegFlightPlan, getDefaultAircraftPerf, greatCircleDistanceNm, computeLeg2Fuel, RESERVES, computeLocalFuelDevis, localReserveMin, localFlightIsNight, regulatoryReserveMin, vfrCruiseLevel, INTEGRATION_MIN } from './flight-planner.js';
+import { computeFlightPlan, computeMultiLegFlightPlan, getDefaultAircraftPerf, greatCircleDistanceNm, computeLeg2Fuel, RESERVES, computeLocalFuelDevis, localReserveMin, localFlightIsNight, regulatoryReserveMin, vfrCruiseLevel, INTEGRATION_MIN, magneticTrackDeg } from './flight-planner.js';
 import { profileLengthKm } from './route-elevation.js';
 import { flightIsNight } from './engine.js';
 import { evaluateVfrMinima, collectVfrMinima } from './vfr-minima.js';
@@ -34,6 +34,7 @@ import { fetchCloudSection } from './cloud-section.js';
 import { effectiveLegAltitudes } from './leg-altitudes.js';
 import { renderAgglomerationSection } from './agglomerations-ui.js';
 import { renderObstacleSection } from './obstacles-route-ui.js';
+import { renderParcsSection } from './parcs-nationaux-ui.js';
 import { fetchAirportByIcao } from './openaip.js';
 import { loadFreqSources, getAirportFreqs } from './freq-sia.js';
 import { getSiaAirfield } from './sia-data.js';
@@ -199,13 +200,6 @@ export async function showFlightPlanner(fromIcao, toIcao) {
         : await computeFlightPlan(fromIcao, toIcao, { cruiseAltFt: cruiseAlt, legAltitudesFt, tasKt, fuelBurnLph: burn, isNight, isULM: !!perf.isULM, diversionIcao: state.diversionIcao || null, reserveExtraMin: perf.reserveExtraMin ?? 0, unusableFuelL: perf.unusableFuelL ?? 0 });
     if (myToken !== _plannerToken) return;
 
-    if (plan) {
-        body.querySelector('#fp-night-hint')?.remove();
-        if (!isNight && _nightAtEndpoints(plan, fromIcao, toIcao)) {
-            _renderNightHint(body, isFr);
-        }
-    }
-
     if (!plan) {
         _renderError(body, fromIcao, toIcao, isFr);
         container.style.display = 'block';
@@ -234,7 +228,7 @@ export async function showFlightPlanner(fromIcao, toIcao) {
                 poseEnd: plan.legPoses ? !!plan.legPoses[i] : i === plan.legs.length - 1,
             }))
             : [{ altFt: plan.cruiseAltFt, gsKt: plan.groundSpeed, nm: plan.distanceNm, poseEnd: true }];
-        renderElevationChart('elevation-profile-container', plan.elevationProfile, cruiseAlt, fromIcao, toIcao, waypoints, plan.routeAirspaces, legProfile, plan.clearanceRegFt);
+        renderElevationChart('elevation-profile-container', plan.elevationProfile, cruiseAlt, fromIcao, toIcao, waypoints, plan.routeAirspaces, legProfile, plan.clearanceRegFt, plan.clearanceLegalFt);
         const prof = plan.elevationProfile;
         const totalMin = plan.isMultiLeg ? (plan.totalTimeMin || 0) : (plan.legTimeMin || 0);
         fetchCloudSection(prof.points, { totalMinutes: totalMin })
@@ -286,6 +280,7 @@ async function _generateNavLogPdf(opts = {}) {
     } catch (err) {
         console.error('Nav log PDF generation failed:', err);
         try { tab?.close(); } catch {  }
+        signalerModuleIndisponible(err);
     }
 }
 export function printFlightFile() {
@@ -456,6 +451,8 @@ async function _generateNavLogPdfInto(tab, { file = false, local = false } = {})
             maxFt: plan.elevationProfile?.maxFt ?? '',
             minClearanceFt: plan.clearance.minClearanceFt, level: plan.clearance.level,
             clearanceRegFt: plan.clearanceRegFt ?? 1000,
+            clearanceLegalFt: plan.clearanceLegalFt ?? 500,
+            belowTerrain: !!plan.clearance.belowTerrain,
         } : null,
         isMultiLeg: isMulti,
         legs: [
@@ -846,7 +843,8 @@ function _leg2Compute(plan, isNight, tas, burn) {
     }) : null;
     const loads = resolveLoads(getActiveAircraftId());
     const onBoardRaw = loads.fuelL > 0 ? loads.fuelL : null;
-    const usable = usableFuelOf(ac);
+    // Embarqué et requis comptent tous deux l'inutilisable : plafond = capacité totale.
+    const usable = fuelCapacityOf(ac);
     const onBoard = (onBoardRaw != null && usable != null) ? Math.min(onBoardRaw, usable) : onBoardRaw;
     const req2legs = leg2 ? Math.round((plan.fuel.totalL + leg2.totalL) * 10) / 10 : null;
     const manque = (req2legs != null && onBoard != null) ? Math.round((req2legs - onBoard) * 10) / 10 : null;
@@ -865,7 +863,7 @@ function _leg2InnerHtml(plan, isFr, isNight, tas, burn) {
         const reqAbs = Math.round((plan.fuel?.totalL ?? 0) * 10) / 10;
         const manqueAbs = c.onBoard != null ? Math.round((reqAbs - c.onBoard) * 10) / 10 : null;
         res += `<div class="fp-leg2-line">${t('Requis (étapes intégrées, avec vent)', 'Required (legs included, with wind)')} : <b style="color:var(--primary);">${reqAbs} L</b>`
-            + ` · ${t('à bord (utilisable)', 'on board (usable)')} : ${c.onBoard != null ? c.onBoard + ' L' : '—'}</div>`;
+            + ` · ${t('à bord', 'on board')} : ${c.onBoard != null ? c.onBoard + ' L' : '—'}</div>`;
         if (manqueAbs != null && manqueAbs > 0) {
             res += `<div class="fp-leg2-verdict warn"><i data-lucide="fuel" style="width:13px;height:13px;"></i> ${t(`Manque ${manqueAbs} L — <b>avitaillement à prévoir</b> (pompe, moyen de paiement).`,
                 `Short by ${manqueAbs} L — <b>refuelling stop required</b> (pump, payment).`)}</div>`;
@@ -882,7 +880,7 @@ function _leg2InnerHtml(plan, isFr, isNight, tas, burn) {
             + ` — ${l.navTimeMin} min ${t('sans vent', 'no wind')} · ${l.navL} L + ${t('roulage', 'taxi')} ${l.groundL} L + ${t('réserve', 'reserve')} ${l.reserveL} L (${l.reserveMin} min)`
             + ` → <b>${l.totalL} L</b></div>`
             + `<div class="fp-leg2-line">${t('Requis 2 étapes', 'Required for both legs')} : <b style="color:var(--primary);">${c.req2legs} L</b>`
-            + ` · ${t('à bord (utilisable)', 'on board (usable)')} : ${c.onBoard != null ? c.onBoard + ' L' : '—'}</div>`;
+            + ` · ${t('à bord', 'on board')} : ${c.onBoard != null ? c.onBoard + ' L' : '—'}</div>`;
         if (c.manque != null && c.manque > 0) {
             res += `<div class="fp-leg2-verdict warn"><i data-lucide="fuel" style="width:13px;height:13px;"></i> ${t(`Manque ${c.manque} L — <b>avitaillement à prévoir</b> (pompe, moyen de paiement).`,
                 `Short by ${c.manque} L — <b>refuelling stop required</b> (pump, payment).`)}</div>`;
@@ -985,6 +983,8 @@ const _MINIMA_MSG = {
                   tipFr: 'Visi ≥ 1500 m et plafond > 500 ft (espace non contrôlé, Vi ≤ 140 kt)', tipEn: 'Vis ≥ 1500 m and ceiling > 500 ft (uncontrolled, Vi ≤ 140 kt)' },
     unctrl_lowceil: { fr: 'Légal mais très bas — plafond ≤ 500 ft', en: 'Legal but very low — ceiling ≤ 500 ft',
                   tipFr: 'Classe G : SERA.5005 n’exige pas de plafond (« hors nuages, en vue de la surface ») — la garde 500 ft relève de la hauteur minimale (SERA.3105)', tipEn: 'Class G: SERA.5005 sets no ceiling (“clear of cloud, in sight of the surface”) — the 500 ft guard is the minimum-height rule (SERA.3105)' },
+    night_ceil: { fr: 'Plafond sous 1500 ft de NUIT — VFR interdit', en: 'Ceiling below 1500 ft at NIGHT — VFR not allowed',
+                  tipFr: 'VFR de nuit : plafond d’au moins 1500 ft dans tous les espaces (SERA.5005 c) 3) i))', tipEn: 'Night VFR: ceiling at least 1500 ft in all airspace (SERA.5005 c) 3) i))' },
     unctrl_below: { fr: 'Visibilité sous les minima VFR', en: 'Visibility below VFR minima',
                   tipFr: 'Exige visi ≥ 1500 m le jour (5 km la nuit) en espace non contrôlé', tipEn: 'Needs vis ≥ 1500 m by day (5 km at night) in uncontrolled airspace' },
     unknown:    { fr: 'météo indisponible', en: 'weather unavailable' },
@@ -1083,10 +1083,10 @@ function _renderResult(container, plan, isFr, isNight, alt, tas, burn) {
     state._lastNavPlan = { plan, tas, alt, burn, isNight, isFr };
     window.dispatchEvent(new CustomEvent('navplan-changed'));
     const trackForLevel = (() => {
-        if (!isMulti) return plan.magHeading;
+        if (!isMulti) return magneticTrackDeg(plan.trueCourse, declination);
         let sx = 0, sy = 0, w = 0;
         for (const lg of (plan.legs || [])) {
-            const h = lg.magHeading ?? lg.trueCourse;
+            const h = magneticTrackDeg(lg.trueCourse, declination);
             if (!Number.isFinite(h)) continue;
             const d = lg.distanceNm || 1;
             sx += Math.sin(h * Math.PI / 180) * d;
@@ -1095,7 +1095,10 @@ function _renderResult(container, plan, isFr, isNight, alt, tas, burn) {
         }
         return w ? ((Math.atan2(sx, sy) * 180 / Math.PI) + 360) % 360 : null;
     })();
-    const level = vfrCruiseLevel(cruiseAltFt, trackForLevel);
+    const ta = plan.transitionAlt || { taFt: 5000, icao: null };
+    const level = vfrCruiseLevel(cruiseAltFt, trackForLevel, plan.elevationProfile?.minFt, ta.taFt);
+    const taFr = `${ta.taFt.toLocaleString('fr-FR')} ft${ta.icao ? `, ${ta.icao}` : ''}`;
+    const taEn = `${ta.taFt.toLocaleString('en-US')} ft${ta.icao ? `, ${ta.icao}` : ''}`;
 
     container.innerHTML = `
         <div style="font-size:11px; color:var(--text-muted); font-family:'DM Mono',monospace; margin-bottom:8px;">${escapeHtml(from)} → ${escapeHtml(to)}</div>
@@ -1123,12 +1126,16 @@ function _renderResult(container, plan, isFr, isNight, alt, tas, burn) {
         ${level ? `
             <div style="margin-top:6px; padding:6px 10px; background:rgba(56,189,248,0.10); border-radius:6px; font-size:11px; display:flex; align-items:center; gap:7px;"
                  title="${isFr
-                     ? 'Au-dessus de l\u2019altitude de transition (3 000 ft), la croisière s\u2019effectue en niveau de vol, calage 1013 (SERA.3110). Niveaux semi-circulaires VFR (appendice 3 SERA) : routes 000-179° = FL impairs + 500 (FL035, 055, …), routes 180-359° = FL pairs + 500 (FL045, 065, …). Suggestion sur la route magnétique moyenne — à re-vérifier par tronçon si la route tourne.'
-                     : 'Above the transition altitude (3,000 ft), cruise is flown as a flight level on standard setting 1013 (SERA.3110). VFR semi-circular levels (SERA Appendix 3): tracks 000-179° = odd FLs + 500 (FL035, 055, …), tracks 180-359° = even FLs + 500 (FL045, 065, …). Based on the mean magnetic track — re-check per leg if the route turns.'}">
+                     ? 'Niveaux semi-circulaires VFR à plus de 3 000 ft au-dessus du sol (ASFC, SERA.5005 g), AIP ENR 1.7.5 ; en dessous, altitude libre) : route magnétique 000-179° = 3 500, 5 500, 7 500…, route 180-359° = 4 500, 6 500, 8 500… Sous l’altitude de transition (5 000 ft par défaut en France, AIP ENR 1.7 ; ailleurs, valeur de l’aérodrome le plus proche à moins de 30 NM de la route d’après l’AIP, ex. Chambéry 6 500 ft, Strasbourg 7 000 ft, Le Touquet 4 000 ft), on vole en altitude au QNH ; au-dessus, en niveau de vol calé 1013. Suggestion sur la route magnétique moyenne — à re-vérifier par tronçon si la route tourne.'
+                     : 'VFR semi-circular levels more than 3,000 ft above ground (ASFC, SERA.5005 g), AIP ENR 1.7.5; below that, any altitude): magnetic track 000-179° = 3,500, 5,500, 7,500…, track 180-359° = 4,500, 6,500, 8,500… Below the transition altitude (5,000 ft by default in France, AIP ENR 1.7; elsewhere the value of the aerodrome within 30 NM of the route, from the AIP, e.g. Chambéry 6,500 ft, Strasbourg 7,000 ft, Le Touquet 4,000 ft) fly an altitude on QNH; above it, a flight level on 1013. Based on the mean magnetic track — re-check per leg if the route turns.'}">
                 <i data-lucide="move-vertical" style="width:13px;height:13px;flex:none;color:var(--primary);"></i>
-                <span>${isFr
-                    ? `Au-dessus de la TA (3 000 ft) : croisière en niveau de vol, calage 1013 — le plus proche conforme pour la route ${level.band}° est <b>${level.label}</b> (${level.flFt} ft)`
-                    : `Above the TA (3,000 ft): cruise on a flight level, standard 1013 — nearest complying level for tracks ${level.band}° is <b>${level.label}</b> (${level.flFt} ft)`}</span>
+                <span>${level.isAltitude
+                    ? (isFr
+                        ? `Sous l’altitude de transition (${taFr}) : croisière en altitude, calage QNH — la plus proche conforme pour la route ${level.band}° est <b>${level.label}</b>`
+                        : `Below the transition altitude (${taEn}): cruise on an altitude, QNH setting — nearest complying altitude for tracks ${level.band}° is <b>${level.label}</b>`)
+                    : (isFr
+                        ? `Au-dessus de l’altitude de transition (${taFr}) : croisière en niveau de vol, calage 1013 — le plus proche conforme pour la route ${level.band}° est <b>${level.label}</b> (${level.flFt} ft)`
+                        : `Above the transition altitude (${taEn}): cruise on a flight level, standard 1013 — nearest complying level for tracks ${level.band}° is <b>${level.label}</b> (${level.flFt} ft)`)}</span>
             </div>
         ` : ''}
 
@@ -1205,8 +1212,8 @@ function _renderResult(container, plan, isFr, isNight, alt, tas, burn) {
                         <div class="fp-value">${plan.elevationProfile.maxFt} ft</div>
                     </div>
                     <div class="fp-cell" title="${isFr
-                        ? 'Marge la plus faible entre la croisière et le relief/obstacle dominant (± 0,5 NM). Marge retenue : 1000 ft le jour (prudence ; SERA.5005 f) impose 500 ft au-dessus du sol ou de l’obstacle le plus élevé, 1000 ft en agglomération), 1500 ft la NUIT en France (FRA.5005 c) 5), hors itinéraire publié — 2000 ft en région montagneuse, non zonée ici)'
-                        : 'Thinnest margin between cruise and the dominant terrain/obstacle (±0.5 NM). Margin used: 1,000 ft by day (prudent; SERA.5005 f) requires 500 ft above ground or the highest obstacle, 1,000 ft over congested areas), 1,500 ft at NIGHT in France (FRA.5005 c) 5), off published routes — 2,000 ft over mountainous areas, not zoned here)'}">
+                        ? 'Marge la plus faible entre la croisière et le relief/obstacle dominant (± 0,5 NM). Le jour : rouge sous 500 ft, hauteur minimale réglementaire au-dessus du sol, de l’eau ou de l’obstacle (SERA.5005 f) 2)) ; orange sous 1000 ft, marge conseillée (1000 ft exigés au-dessus des agglomérations, SERA.5005 f) 1)). La NUIT en France : rouge sous 1500 ft (FRA.5005 c) 5), hors itinéraire publié — 2000 ft en région montagneuse, non zonée ici)'
+                        : 'Thinnest margin between cruise and the dominant terrain/obstacle (±0.5 NM). By day: red below 500 ft, the regulatory minimum height above ground, water or obstacle (SERA.5005 f) 2)); amber below 1,000 ft, advised margin (1,000 ft required over congested areas, SERA.5005 f) 1)). At NIGHT in France: red below 1,500 ft (FRA.5005 c) 5), off published routes — 2,000 ft over mountainous areas, not zoned here)'}">
                         <div class="fp-label">${isFr ? 'Marge mini' : 'Min clearance'}</div>
                         <div class="fp-value" style="color:${clearColor};">
                             ${cl.minClearanceFt >= 0 ? '+' : ''}${cl.minClearanceFt} ft
@@ -1241,10 +1248,14 @@ function _renderResult(container, plan, isFr, isNight, alt, tas, burn) {
                     <div style="margin-top:6px; padding:6px 10px; background:rgba(${cl.level === 'danger' ? '239,68,68' : '245,158,11'},0.1); border-radius:6px; font-size:11px; color:${clearColor};">
                         <i data-lucide="${cl.level === 'danger' ? 'alert-octagon' : 'alert-triangle'}" style="width:13px;height:13px;vertical-align:middle;"></i>
                         ${cl.level === 'danger'
-                            ? (isFr ? 'Altitude de croisière SOUS le relief — augmentez l\'altitude' : 'Cruise altitude BELOW terrain — climb higher')
+                            ? (cl.belowTerrain
+                                ? (isFr ? 'Altitude de croisière SOUS le relief — augmentez l\'altitude' : 'Cruise altitude BELOW terrain — climb higher')
+                                : (isFr
+                                    ? `Sous la hauteur minimale réglementaire (${plan.clearanceLegalFt ?? 500} ft${isNight ? ' de nuit, FRA.5005 c) 5)' : ' au-dessus du sol ou de l’obstacle, SERA.5005 f) 2)'}) — augmentez l'altitude`
+                                    : `Below the regulatory minimum height (${plan.clearanceLegalFt ?? 500} ft${isNight ? ' at night, FRA.5005 c) 5)' : ' above ground or obstacle, SERA.5005 f) 2)'}) — climb higher`))
                             : (isFr
-                                ? `Marge de franchissement réduite (< ${plan.clearanceRegFt ?? 1000} ft${isNight ? ' — nuit' : ''})`
-                                : `Reduced terrain clearance (< ${plan.clearanceRegFt ?? 1000} ft${isNight ? ' — night' : ''})`)}
+                                ? `Marge de franchissement réduite (< ${plan.clearanceRegFt ?? 1000} ft conseillés${isNight ? ' — nuit' : ''})`
+                                : `Reduced terrain clearance (< ${plan.clearanceRegFt ?? 1000} ft advised${isNight ? ' — night' : ''})`)}
                     </div>
                 ` : ''}
             </div>
@@ -1252,6 +1263,7 @@ function _renderResult(container, plan, isFr, isNight, alt, tas, burn) {
 
         <div id="fp-agglo-block"></div>
         <div id="fp-obst-block"></div>
+        <div id="fp-parcs-block"></div>
 
         ${plan.isMultiLeg && plan.legs?.length ? `
             <div class="fp-section" style="margin-top:10px; padding-top:10px; border-top:1px solid var(--border-color);">
@@ -1334,6 +1346,8 @@ function _renderResult(container, plan, isFr, isNight, alt, tas, burn) {
     _attachMinima(container, plan, isFr);
     renderAgglomerationSection(container.querySelector('#fp-agglo-block'), plan, isFr);
     renderObstacleSection(container.querySelector('#fp-obst-block'), plan, isFr);
+    renderParcsSection(container.querySelector('#fp-parcs-block'), plan, isFr);
+    if (!isNight && _nightAtEndpoints(plan, from, to)) _renderNightHint(container, isFr);
 }
 function _confirmNavLogPdf(isFr, { file = false, local = false } = {}) {
     return new Promise(resolve => {
@@ -1547,8 +1561,8 @@ function _renderInputs(from, to, fromName, toName, alt, tas, burn, isNight, isFr
                 </span>
             </label>
             <label class="fp-input-label" title="${isFr
-                ? 'Altitude de croisière en ft QNH. Au-dessus de l\u2019altitude de transition (3 000 ft), voler en NIVEAU DE VOL calé 1013 : FL impairs + 500 vers l\u2019est (000-179°), FL pairs + 500 vers l\u2019ouest (180-359°) — appendice 3 SERA. La marge de survol exigée passe à 1500 ft la nuit (FRA.5005 c) 5)).'
-                : 'Cruise altitude in ft QNH. Above the transition altitude (3,000 ft), fly a FLIGHT LEVEL on 1013: odd FLs + 500 eastbound (000-179°), even FLs + 500 westbound (180-359°) — SERA Appendix 3. Required terrain clearance rises to 1,500 ft at night (FRA.5005 c) 5)).'}">
+                ? 'Altitude de croisière en ft QNH. À plus de 3 000 ft au-dessus du sol (ASFC), niveaux semi-circulaires (SERA.5005 g)) ; en dessous, altitude libre : impairs + 500 vers l’est (000-179°), pairs + 500 vers l’ouest (180-359°). Sous l’altitude de transition (5 000 ft par défaut en France, AIP ENR 1.7) en altitude QNH (3 500 ft, 4 500 ft), au-dessus en niveau de vol calé 1013 (FL055, FL065…). La marge de survol exigée passe à 1500 ft la nuit (FRA.5005 c) 5)).'
+                : 'Cruise altitude in ft QNH. More than 3,000 ft above ground (ASFC), semi-circular levels (SERA.5005 g)); below that, any altitude: odd + 500 eastbound (000-179°), even + 500 westbound (180-359°). Below the transition altitude (5,000 ft by default in France, AIP ENR 1.7) fly an altitude on QNH (3,500 ft, 4,500 ft); above it a flight level on 1013 (FL055, FL065…). Required terrain clearance rises to 1,500 ft at night (FRA.5005 c) 5)).'}\">
                 <span>${isFr ? 'Alt. croisière (ft)' : 'Cruise alt (ft)'}</span>
                 <input type="number" id="fp-cruise-alt" value="${alt}" min="0" step="500" class="fp-input">
             </label>

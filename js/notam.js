@@ -124,13 +124,15 @@ export function _excludedItems(codes, t) {
         return `${nat.fr === 'point VFR' ? (t ? 'point VFR' : 'VFR point') : nat.fr} ${name}`;
     });
 }
+// Fenêtre de 36 h à partir de maintenant : un dossier préparé la veille couvre le vol du lendemain.
+export const NOTAM_WINDOW_MIN = 36 * 60;
 export function buildPibRequest(route, opts = {}) {
     const clean = (route || []).map(c => String(c || '').toUpperCase().trim())
         .filter(c => /^[A-Z][A-Z0-9]{3}$/.test(c) && !_isFreeWp(c));
     return {
         route: clean,
         validFrom: new Date().toISOString().replace(/\.\d{3}Z$/, 'Z'),
-        durationMin: opts.durationMin || 1200,
+        durationMin: opts.durationMin || NOTAM_WINDOW_MIN,
         traffic: 'V',
         flLower: opts.flLower ?? 0,
         flUpper: opts.flUpper ?? 999,

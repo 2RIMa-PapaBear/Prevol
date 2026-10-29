@@ -1,4 +1,4 @@
-import { state, escapeHtml } from './core.js';
+import { state, escapeHtml, signalerModuleIndisponible } from './core.js';
 import { makeCollapsible } from './collapsible.js';
 import { mountTakeoffProfile, mountLandingProfile } from './takeoff-profile.js';
 import {
@@ -296,7 +296,7 @@ function render(container, r, icao) {
                     state.lastRenderState = null;
                     state.refreshCallback();
                 }
-            }));
+            })).catch(signalerModuleIndisponible);
         });
     }
     const acSelect = container.querySelector('#to-aircraft-select');
@@ -319,7 +319,7 @@ function render(container, r, icao) {
                     state.lastRenderState = null;
                     state.refreshCallback();
                 }
-            }));
+            })).catch(signalerModuleIndisponible);
         });
     }
 
