@@ -51,7 +51,16 @@ dans une PWA installable qui fonctionne aussi hors ligne.
   affiche les **vrais noms** des repères (VOR, NDB, points de repère VFR).
   Panneau « Alternates » : en navigation, les **8 terrains régulièrement
   espacés le long du trajet** (même sélection que le log de nav) ; en vol
-  local, les terrains viables autour du terrain observé.
+  local, les terrains viables autour du terrain observé. Le terrain
+  « Recommandé » est le meilleur score ; un terrain absent des données SIA
+  civiles (militaire) est pénalisé et signalé.
+- **Niveau de croisière conseillé** : règle semi-circulaire sur la **route
+  magnétique**, appliquée à partir de 3 000 ft au-dessus du sol de la route ;
+  altitude QNH sous l'**altitude de transition**, niveau de vol au-dessus
+  (5 000 ft, ou les 20 altitudes de transition locales publiées par le SIA,
+  `data/transition-altitudes.json`).
+- **Vol de nuit** : nuit détectée sur le créneau prévu → alerte et réserve
+  de 45 min ; plafond d'au moins 1 500 ft dans tous les espaces.
 - **Log de nav PDF multi-pages** : au-delà de 9 tronçons, une page « VFR
   Flight Log (suite) » prolonge le log dans la même trame (lignes vierges +
   checks en bas de page) ; le tableau des calculs remplit la page avant
@@ -86,7 +95,8 @@ dans une PWA installable qui fonctionne aussi hors ligne.
   vol local, une **zone autour du terrain** observé — **20 NM par défaut,
   réglable de 10 à 40 NM** — avec le dossier de **chaque terrain situé dans
   ce rayon** (l'AD observé en tête, prioritaire, « aucun NOTAM VFR » affiché
-  quand un terrain n'en a pas). NOTAM filtrés
+  quand un terrain n'en a pas). Période couverte : maintenant à **+ 36 h**.
+  NOTAM filtrés
   **VFR**, plafond **FL du plan**, texte **traduit en français**, groupés
   par familles officielles. **Cases par NOTAM et par catégorie** : seuls
   les cochés sont ajoutés en **annexe du log de nav PDF**. Fraîcheur
@@ -101,9 +111,17 @@ dans une PWA installable qui fonctionne aussi hors ligne.
   châteaux d'eau, cheminées, bâtiments… — avec icône par type, hauteur,
   altitude du sommet et **balisage lumineux** au clic ; visible à partir
   d'un zoom régional, mise à jour à chaque cycle AIRAC (28 j).
-- **Profil d'élévation** du trajet (Open-Meteo) en NM par tronçon, avec les
-  **espaces traversés** : limites tracées en traits verticaux (bleu carte)
-  et, sur le PDF, nom du secteur + fréquence en vertical entre les limites.
+- **Profil d'élévation** du trajet (Open-Meteo) en NM par tronçon, avec la
+  **marge au-dessus du relief et des obstacles** à deux seuils (rouge sous
+  500 ft, hauteur réglementaire, 1 500 ft de nuit ; orange sous 1 000 ft) et
+  les **espaces traversés** : détection sur la route densifiée à 0,25 NM
+  (petites zones P/R/D comprises), filtre vertical sur le profil prévu
+  (montée, palier, descente), CTA de classe A à D listées ; limites tracées
+  en traits verticaux (bleu carte) et, sur le PDF, nom du secteur +
+  fréquence en vertical entre les limites.
+- **Parcs nationaux** : traversée des cœurs des 8 parcs de métropole sous
+  1 000 m sol signalée dans le calcul de nav, avec bouton « Monter »
+  (contours INPN, `data/parcs-nationaux.json`).
 - **Météo de route** sur chaque waypoint, créneaux de vol par étape.
 - **Permalien complet** du plan de vol (départ / destination / waypoints),
   partageable par QR code.
@@ -120,7 +138,7 @@ dans une PWA installable qui fonctionne aussi hors ligne.
   tête du popup, code marqué « * » — et tout terrain de la carte peut
   servir de départ, d'arrivée ou d'étape.
 - **Carte VAC « Atterrissage à vue »** intégrée : Atlas-VAC officiel du
-  SIA (420 terrains de France, AIRAC), visionneuse pdfjs avec zoom et
+  SIA (420 terrains de France, AIRAC), visionneuse pdf.js 4 avec zoom et
   pages, **consultable hors ligne** après première ouverture (cache
   IndexedDB).
 
@@ -134,7 +152,13 @@ dans une PWA installable qui fonctionne aussi hors ligne.
   restante ou manque.
 - **Masse & centrage** : centrogramme par avion (enveloppe, postes, carburant),
   points Décollage / Arrivée / ZFW, page dédiée du PDF, pré-remplissage depuis
-  le plan de nav en mode navigation.
+  le plan de nav en mode navigation. **Saisie plafonnée** au maximum de chaque
+  poste, à la capacité du réservoir et à la masse maximale au décollage (MTOW,
+  ou haut de l'enveloppe) ; un poste en dépassement passe le verdict hors
+  limites.
+- **GO / NO-GO** : vent de travers calculé sur la **rafale** et comparé à la
+  limite de l'avion actif ; plafond non mesuré (`BKN///`, `OVC///`) traité
+  comme inconnu.
 - **Log de nav PDF** (3–4 pages) : waypoints, alternates, météo, terrain,
   performances et centrage — généré dans le navigateur, sans serveur.
   Alternates : **8 terrains régulièrement espacés le long du trajet**
@@ -144,7 +168,8 @@ dans une PWA installable qui fonctionne aussi hors ligne.
 ### Général
 - **PWA installable** sur l'adresse HTTPS de Free :
   <https://papabear56.pages-perso.free.fr/> (service worker actif,
-  installation mobile / bureau, shell hors ligne, **suivi GPS** —
+  installation mobile / bureau, **toutes les fonctions précachées** pour le
+  hors ligne (`npm run precache`), **suivi GPS** —
   géolocalisation exigée par les navigateurs en contexte sécurisé).
   C'est la seule adresse publiée : l'ancienne forme `http://…free.fr`
   (HTTP seul, même espace Free) n'est plus reliée — Search Console
@@ -179,7 +204,7 @@ Prérequis : **Node.js 24** (version de la CI ; tests `node --test`).
 
 ```bash
 npm install     # devDependencies (basic-ftp pour le déploiement, esbuild pour la minification)
-npm test        # suite complète (≈ 940 tests × 2 fuseaux, Europe/Paris puis UTC :
+npm test        # suite complète (≈ 1 045 tests × 2 fuseaux, Europe/Paris puis UTC :
                 # cœur, plan de vol, perfs, centrage, étiquettes, AIRAC, relais…)
 npm run serve   # serveur local de recette (127.0.0.1:8690, ou $PORT)
 ```
@@ -263,6 +288,11 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
   son but) ; identifiants de `deploy.config.json`, comme `npm run cells`.
 - `data/airspaces/cells/` (257 Mo) et `data/vac-sia/` (123 Mo) ne sont **pas**
   dupliqués : lus depuis la racine via `js/data-base.js` (`bigDataUrl`).
+- **Garde-fou données** : le script refuse de partir si un `data/*.json` a
+  un cycle AIRAC plus ancien que la prod (`origin/Version-2.0`, mise à jour
+  chaque jour par le robot) — sinon le canal test afficherait « CYCLE
+  PÉRIMÉ ». Fusionnez d'abord la prod (`git merge origin/Version-2.0`) ;
+  `--donnees-anciennes` pour passer outre.
 - `js/config.local.js` n'est jamais uploadé : le canal test utilise le relais
   Cloudflare public de `config.js`, comme un vrai utilisateur.
 - La production ne peut pas être touchée par ce script (dossier `test/` seul,

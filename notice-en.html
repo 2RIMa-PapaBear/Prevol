@@ -428,7 +428,8 @@
 <p>Every aircraft in the fleet can hold its own <strong>weight &amp; balance</strong> configuration (from the weighing sheet and the Pilot Operating Handbook), used by a dedicated dashboard widget and by a page of the PDF nav log:</p>
 <ul>
 <li><strong>Configuration (Fleet window)</strong>: expand the "Weight &amp; balance" section of the aircraft sheet. Choose the aircraft's <strong>input units</strong> (mass kg/lbs, arm mm/m/ft/in — those of its weighing sheet), enter the <strong>empty mass</strong> and its <strong>CG</strong>, the MTOW, the <strong>fuel density</strong> (default 0.72 kg/L — avgas), the <strong>loading stations</strong> (pilot, passengers 1/2/3, baggage, fuel… each with its arm and a maximum: <strong>kg for the stations, litres for the fuel station</strong> — capacity) and the points of the <strong>CG envelope</strong> (mass × arm polygon, down to the lowest documented mass). A live preview of the centre-of-gravity chart updates as you type.</li>
-<li><strong>"Balance" dashboard widget</strong>: below "Takeoff performance", for the configured active aircraft. Enter the day's loading; <strong>fuel on board</strong> and <strong>fuel used</strong> are pre-filled from the navigation plan (editable). The chart shows the <strong style="color:#34D399;">Take-off</strong> (full loading), <strong style="color:#FBBF24;">Arrival</strong> (fuel minus consumption) and <strong style="color:#F87171;">ZFW</strong> (zero fuel) points, with the empty point in grey, the MTOW line and the envelope. A verdict banner tells whether everything sits inside the envelope (with forward/aft margins) or out of limits.</li>
+<li><strong>"Balance" dashboard widget</strong>: below "Takeoff performance", for the configured active aircraft. Enter the day's loading; <strong>fuel on board</strong> and <strong>fuel used</strong> are pre-filled from the navigation plan (editable). The chart shows the <strong style="color:#34D399;">Take-off</strong> (full loading), <strong style="color:#FBBF24;">Arrival</strong> (fuel minus consumption) and <strong style="color:#F87171;">ZFW</strong> (zero fuel) points, with the empty point in grey, the MTOW line and the envelope. A verdict banner tells whether everything sits inside the envelope (with forward/aft margins) or out of limits. A station above its maximum also turns the verdict <strong>OUT OF LIMITS</strong>, with the reason (screen, flight-file tile and PDF).</li>
+<li><strong>Capped entry</strong>: a mass cannot exceed its station maximum (seat, baggage), nor fuel the total tank capacity (unusable included). If an entry would push the take-off mass above the <strong>maximum take-off mass</strong> (MTOW, or the top of the envelope when the sheet has no MTOW), the value just typed is reduced to the mass still available. A message above the verdict states which value was reduced and why.</li>
 <li><strong>PDF nav log</strong>: a configured aircraft adds a "Weight &amp; balance" page (loading table with moments + centre-of-gravity chart + CG at the three points). Unconfigured aircraft keep a 3-page log.</li>
 <li><strong>Units</strong>: input and display use the aircraft's own units; internal storage is single-unit (kg and mm) to prevent any mixing error.</li>
 <li><em>The centre-of-gravity chart is a preparation aid: the weighing sheet and the POH remain the legal reference.</em></li>
@@ -448,12 +449,12 @@
 <p><strong>Criteria automatically evaluated</strong>:</p>
 <ol>
 <li>Aeronautical night</li>
-<li>IMC conditions — below the VMC minima of the airspace class (ceiling and visibility)</li>
+<li>IMC conditions — below the VMC minima of the airspace class (ceiling and visibility; at night, a ceiling of at least 1,500 ft in every airspace). A ceiling not measured by an automatic station (<code>BKN///</code>, <code>OVC///</code>) is treated as <strong>unknown</strong>, never as unlimited.</li>
 <li>Personal minima danger alerts (red) → NO-GO</li>
 <li>VMC minima approached (under-cloud margin &lt; 1000 ft, or special VFR required) → CAUTION</li>
 <li>Personal minima warning alerts (orange) → CAUTION</li>
 <li>High density altitude (degraded performance)</li>
-<li>Crosswind (based on active runway)</li>
+<li>Crosswind (based on active runway, <strong>computed on the gust</strong> when there is one) against the active aircraft's limit</li>
 <li>Falling QNH trend (imminent deterioration)</li>
 <li>Active SIGMET / AIRMET in the area</li>
 </ol>
@@ -540,6 +541,7 @@
 <h3>NOTAM briefing (SOFIA)</h3>
 <p>The <strong>"NOTAM (SOFIA)"</strong> panel builds your official NOTAM briefing from the French SIA SOFIA-Briefing portal:</p>
 <ul>
+<li><strong>Period covered</strong>: NOTAM in force from now to <strong>+36 h</strong>, so a briefing prepared the day before covers the next day's flight.</li>
 <li><strong>In navigation mode</strong>: the briefing follows your flight plan — <strong>departure</strong>, <strong>en-route</strong> (FIR) NOTAM, <strong>waypoints checked one by one</strong> (the panel states "no VFR NOTAM" when a field has none — the check is proven), then <strong>arrival</strong>.</li>
 <li><strong>On a local flight</strong>: a <strong>zone around the observed airfield</strong> — <strong>20 NM by default, adjustable from 10 to 40 NM</strong> ("Radius" field in the panel) — including the briefing of <strong>every airfield within that radius</strong>, <strong>yours always first</strong>, with "no VFR NOTAM" stated for those with none.</li>
 </ul>
@@ -568,6 +570,7 @@
 
 <h3>Alternates Comparator</h3>
 <p>In local flying, the panel lists <strong>diversion airfields</strong> around the observed field, sorted by viability. In Navigation mode with a destination, it shows <strong>8 airfields evenly spaced along the route</strong> (within 25 NM of the track): the closest to the route in each sector, in flight order, with category, visibility, ceiling, wind and offset from the track — with or without their own weather station, a "*" marking a METAR taken from the nearest reporting station. The <strong>nav log PDF</strong> carries exactly the same selection. Click a field to load it.</p>
+<p>The <strong>"Recommended"</strong> field is the one with the best score (weather category, distance, opening hours). A field missing from the civil SIA data (often military) is penalised and flagged "not in civil SIA data (military?)". <em>At night, lighting and opening hours are not checked: verify them on the VAC chart.</em></p>
 
 <h3>Departure → Destination Bar</h3>
 <p>The Destination field accepts an <strong>ICAO code</strong> (LFPO) or an <strong>airfield / city name</strong> ("Poitiers"): the list proposes airfields with their <strong>distance from your departure</strong>, closest first. The selected airfield's name appears under the bar — a safeguard against typos. Changing the destination <strong>resets the flight plan</strong>: waypoints of the previous route are removed (markers you dropped on the map remain available).</p>
@@ -578,7 +581,8 @@
 <li><strong>Great-circle distance</strong> and true/magnetic course (automatic declination)</li>
 <li><strong>Surface and cruise wind</strong></li>
 <li><strong>Ground speed and estimated time</strong> per leg and cumulated</li>
-<li><strong>Estimated fuel + legal reserves</strong> (day/night VFR)</li>
+<li><strong>Estimated fuel + legal reserves</strong> (day/night VFR): when the flight falls at night, the <strong>"Night detected"</strong> alert appears and the reserve becomes 45 min</li>
+<li><strong>Suggested cruising level</strong>: the semicircular rule (SERA.5005 g)) applies once the planned altitude is 3,000 ft or more above the ground along the route, based on the <strong>magnetic track</strong> (000 to 179°: odd thousands + 500; 180 to 359°: even thousands + 500). Below the <strong>transition altitude</strong> the level is given as a QNH altitude ("3,500 ft"), above it as a flight level ("FL065"). The transition altitude is 5,000 ft, or the one published by the SIA for airfields near the route when it differs (Chambéry and Annecy 6,500 ft, Strasbourg 7,000 ft…)</li>
 </ul>
 
 <h3>Waypoints and Markers</h3>
@@ -600,7 +604,8 @@
 <p>This is the <strong>regional map</strong> (below the airfield's METAR) doing it, automatically: every nearby airfield — including those along your route in Navigation mode — carries a <strong>coloured round pin</strong> showing its flight category computed from its METAR: <strong>green</strong> = VMC, <strong>blue</strong> = marginal, <strong>red</strong> = IMC (below VMC minima), <strong>grey</strong> = no weather station of its own (clicking shows the METAR of the nearest reporting station). The displayed airfield has a larger amber pin. <strong>Click a pin</strong> to open that airfield's METAR — handy to spot deteriorating weather toward your next leg. In that panel, the <strong>"VAC chart"</strong> button opens the airfield's visual approach chart inside the app. And a <strong>right-click on a pin</strong> adds that airfield to the flight plan as a waypoint (once a destination exists).</p>
 
 <h3>Elevation Profile</h3>
-<p>Samples the <strong>terrain elevation profile</strong> along the route to verify compliance with VFR clearance rules (500 ft / 1000 ft). <strong>Airspaces crossed</strong> are shown too: on screen, hover the altitude band to read the sector and its frequency; on the PDF nav log, each crossing is bounded by vertical lines (same blue as the map) with the <strong>sector name and frequency</strong> written vertically between the bounds.</p>
+<p>Samples the <strong>terrain elevation profile</strong> along the route to check the margin above terrain and obstacles: <strong>red</strong> below 500 ft (regulatory minimum height, SERA.5005 f) 2); 1,500 ft at night), <strong>orange</strong> below 1,000 ft (advised margin), green above. The margin is computed on the drawn profile (climb, cruise, descent), on screen and in the PDF. <strong>Airspaces crossed</strong> are shown too: on screen, hover the altitude band to read the sector and its frequency; on the PDF nav log, each crossing is bounded by vertical lines (same blue as the map) with the <strong>sector name and frequency</strong> written vertically between the bounds.</p>
+<p>Airspace detection follows the <strong>actual route</strong>, densified every 0.25 NM: a small P, R or D area is listed even if the route only clips it. Each area is compared with the planned altitude at the crossing point (climb and descent included), and <strong>class A to D CTAs</strong> are listed (clearance required).</p>
 <p><strong>Clouds (AROME model)</strong>: cloud masses are drawn along the route. Each layer has a <strong>small numbered circle</strong> against the altitude axis, with a dotted line at its height. Below the chart, the <strong>"Clouds"</strong> row details them (e.g. "2 BKN 64 % · 1.800"): tap a layer to highlight it in the profile, tap again to clear it. The "Base" pills at the bottom give the cloud base (SCT or more) along the route; above, the Wind / °C row gives wind and temperature at the planned altitude.</p>
 <h3>Built-up area overflight</h3>
 <p>In Navigation mode, each leg of the route is checked against the <strong>built-up areas</strong> (Corine Land Cover, OpenStreetMap names) lying within <strong>600 m</strong> of the track, outside 2 NM around the route airfields (takeoff and landing). The minimum height depends on the <strong>width of the built-up area</strong> (French order of 10/10/1957 as amended): under 1,200 m → <strong>500 m</strong> (1,000 m for multi-engine or turbine); 1,200 to 3,600 m → <strong>1,000 m</strong>; over 3,600 m → <strong>1,500 m</strong>. It is added to the ground elevation, then rounded up to the next hundred feet. The minimum altitude also accounts for the <strong>highest obstacle</strong> within 600 m of the overflown section, + 1,000 ft (SERA.5005 f) 1)), when it is more restrictive; the label says so ("Highest obstacle within 600 m: Pylône 634 ft").</p>
@@ -610,6 +615,9 @@
 <li>Example: Étampes, 3.6 km wide → 1,000 m above ground (476 ft) → minimum altitude 3,800 ft; planned at 1,700 ft → conflict.</li>
 </ul>
 <p>Alternative: route around the town more than 600 m clear of built-up areas.</p>
+
+<h3>National parks</h3>
+<p>Overflying the <strong>core areas of the national parks</strong> of mainland France (Vanoise, Écrins, Mercantour, Pyrénées, Cévennes, Port-Cros, Calanques, Forêts) is prohibited to powered aircraft below <strong>1,000 m above ground</strong>, unless authorised by the park director. In Navigation mode, each crossing of a park core is flagged in the navigation computation, with the minimum altitude (highest terrain of the crossed section + 1,000 m) and a <strong>Climb</strong> button. Not covered: overseas parks and nature reserves (rules specific to each decree).</p>
 
 <h3>Obstacles under the route</h3>
 <p>Same principle for the <strong>obstacles</strong> of the SIA database (wind turbines, pylons, antennas, chimneys…) within <strong>600 m</strong> of the track, outside 2 NM around the route airfields: the minimum altitude is the <strong>top + 500 ft</strong> (SERA.5005 f) 2)), rounded up to the next hundred. Wind turbines less than 1,500 m apart are grouped into one <strong>wind farm</strong> (one line, highest top).</p>
@@ -647,6 +655,9 @@
 
 <h3>Favorites Watchdog</h3>
 <p>The <i data-lucide="bell" class="li-ic"></i> button activates <strong>background monitoring</strong> of your favorite airfields. Every 15 min (configurable), the tool recomputes each favorite's flight category and sends a <strong>browser notification</strong> if a field degrades to CAUTION or NO-GO. The tab must stay open.</p>
+
+<h3>Offline use</h3>
+<p>On the first visit (and after each update), the application downloads <strong>all its features</strong>: fleet, weight and balance, flight-file printing, flight map… They remain available without a network. Data already viewed (last METAR, opened VAC charts) is kept; weather itself needs a connection. If a feature could not be downloaded yet, a <strong>"Feature unavailable offline"</strong> message appears instead of a button that does nothing. Tip: open the application once while online before leaving.</p>
 
 <hr />
 
