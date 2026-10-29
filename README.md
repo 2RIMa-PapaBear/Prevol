@@ -141,6 +141,10 @@ dans une PWA installable qui fonctionne aussi hors ligne.
   SIA (420 terrains de France, AIRAC), visionneuse pdf.js 4 avec zoom et
   pages, **consultable hors ligne** après première ouverture (cache
   IndexedDB).
+- **Bouton « Circuit VAC »** sur la carte régionale (prod et test) :
+  superpose le circuit de piste tiré de la carte VAC à partir du zoom 11.
+  Les outils de calage (panneau, pipette, gomme, badges) restent réservés
+  au serveur local.
 
 ### Performances & masse
 - **Performance décollage** : flotte d'avions personnalisable — la base
