@@ -1,6 +1,6 @@
 {
- "generatedAt": "2026-10-01T17:16:17.044Z",
- "airac": "2026-10-01",
+ "generatedAt": "2026-10-29T12:54:37.016Z",
+ "airac": "2026-10-29",
  "source": "SIA eAIP France AD 2.17/2.18",
  "counts": {
   "airports": 141,
@@ -1238,23 +1238,23 @@
    {
     "type": "FIS",
     "name": "PYRENEES Information",
-    "value": "126.525",
+    "value": "126.530",
     "hor": "HO",
     "rem": null
    },
    {
     "type": "APP",
     "name": "PYRENEES Approche",
-    "value": "121.175",
+    "value": "128.805",
     "hor": "HO",
-    "rem": "Fréquence supplétive/Auxiliary frequency."
+    "rem": "Jusqu'au FL200. Secteur/Sector PY."
    },
    {
     "type": "APP",
     "name": "PYRENEES Approche",
-    "value": "128.800",
+    "value": "135.880",
     "hor": "HO",
-    "rem": "Jusqu'au FL200. Secteur/Sector PY."
+    "rem": "Fréquence supplétive/Auxiliary frequency."
    },
    {
     "type": "TWR",
@@ -1266,7 +1266,7 @@
    {
     "type": "TWR",
     "name": "PAU Tour",
-    "value": "124.150",
+    "value": "124.155",
     "hor": "HO",
     "rem": null
    },
@@ -2365,21 +2365,21 @@
    {
     "type": "FIS",
     "name": "CLERMONT Information",
-    "value": "120.500",
+    "value": "120.505",
     "hor": "H24",
     "rem": null
    },
    {
     "type": "FIS",
     "name": "CLERMONT Information",
-    "value": "120.675",
+    "value": "120.680",
     "hor": "H24",
     "rem": null
    },
    {
     "type": "FIS",
     "name": "CLERMONT Information",
-    "value": "122.225",
+    "value": "122.230",
     "hor": "H24",
     "rem": null
    },
@@ -2400,21 +2400,21 @@
    {
     "type": "APP",
     "name": "CLERMONT Approche",
-    "value": "120.500",
+    "value": "120.505",
     "hor": "H24",
     "rem": "Secteur/Sector CK."
    },
    {
     "type": "APP",
     "name": "CLERMONT Approche",
-    "value": "120.675",
+    "value": "120.680",
     "hor": "H24",
     "rem": "Secteurs/Sectors CY 1 et/and 2."
    },
    {
     "type": "APP",
     "name": "CLERMONT Approche",
-    "value": "122.225",
+    "value": "122.230",
     "hor": "H24",
     "rem": "Secteurs/Sectors CF 1 et/and 2."
    },
@@ -2428,28 +2428,28 @@
    {
     "type": "TWR",
     "name": "CLERMONT Sol",
-    "value": "121.950",
+    "value": "121.955",
     "hor": "H24",
     "rem": "Circulation au sol sauf RWY / Taxiing except on RWY"
    },
    {
     "type": "TWR",
     "name": "CLERMONT Tour",
-    "value": "118.625",
+    "value": "118.630",
     "hor": "H24",
     "rem": null
    },
    {
     "type": "VDF",
     "name": "CLERMONT Gonio",
-    "value": "118.625",
+    "value": "118.630",
     "hor": "H24",
     "rem": null
    },
    {
     "type": "VDF",
     "name": "CLERMONT Gonio",
-    "value": "122.225",
+    "value": "122.230",
     "hor": "H24",
     "rem": null
    },
@@ -2874,7 +2874,7 @@
    {
     "type": "TWR",
     "name": "BRON Tour",
-    "value": "118.100",
+    "value": "118.105",
     "hor": "HO",
     "rem": null
    },
@@ -3069,7 +3069,7 @@
    {
     "type": "TWR",
     "name": "CANNES Tour",
-    "value": "118.625",
+    "value": "118.630",
     "hor": "HO",
     "rem": null
    },
@@ -3083,7 +3083,7 @@
    {
     "type": "VDF",
     "name": "CANNES Gonio",
-    "value": "118.625",
+    "value": "118.630",
     "hor": "HO",
     "rem": null
    },
@@ -3106,14 +3106,14 @@
    {
     "type": "TWR",
     "name": "SAINT ETIENNE Tour",
-    "value": "119.250",
+    "value": "119.255",
     "hor": "HO",
     "rem": null
    },
    {
     "type": "AFIS",
     "name": "SAINT ETIENNE Information",
-    "value": "119.250",
+    "value": "119.255",
     "hor": "HX",
     "rem": null
    },
@@ -3127,7 +3127,7 @@
    {
     "type": "A/A",
     "name": "SAINT ETIENNE",
-    "value": "119.250",
+    "value": "119.255",
     "hor": "HX",
     "rem": "Absence ATS"
    }
@@ -3420,7 +3420,7 @@
    {
     "type": "FIS",
     "name": "PROVENCE Information",
-    "value": "124.350",
+    "value": "124.355",
     "hor": "H24",
     "rem": "SIV 2"
    },
@@ -3441,14 +3441,14 @@
    {
     "type": "FIS",
     "name": "PROVENCE Information",
-    "value": "132.300",
+    "value": "132.305",
     "hor": "H24",
     "rem": "SIV 3 et/and SIV 6."
    },
    {
     "type": "FIS",
     "name": "PROVENCE Information",
-    "value": "132.950",
+    "value": "132.955",
     "hor": "H24",
     "rem": "SIV 1 et/and SIV 4."
    },
@@ -3476,28 +3476,28 @@
    {
     "type": "APP",
     "name": "PROVENCE Approche",
-    "value": "124.350",
+    "value": "124.355",
     "hor": "H24",
     "rem": "Secteurs/Sectors ME 1 et/and 2."
    },
    {
     "type": "APP",
     "name": "PROVENCE Approche",
-    "value": "127.725",
+    "value": "127.730",
     "hor": "H24",
     "rem": "Fréquence supplétive/Auxiliary frequency."
    },
    {
     "type": "APP",
     "name": "PROVENCE Approche",
-    "value": "129.475",
+    "value": "129.480",
     "hor": "H24",
     "rem": "Fréquence supplétive/Auxiliary frequency."
    },
    {
     "type": "APP",
     "name": "PROVENCE Approche",
-    "value": "132.300",
+    "value": "132.305",
     "hor": "H24",
     "rem": "Secteur/Sector MB."
    },
@@ -3518,14 +3518,14 @@
    {
     "type": "TWR",
     "name": "PROVENCE Tour",
-    "value": "123.725",
+    "value": "123.730",
     "hor": "H24",
     "rem": "Fréquence supplétive/Auxiliary frequency."
    },
    {
     "type": "TWR",
     "name": "PROVENCE Tour",
-    "value": "133.100",
+    "value": "133.105",
     "hor": "H24",
     "rem": null
    },
@@ -3546,7 +3546,7 @@
    {
     "type": "VDF",
     "name": "PROVENCE Gonio",
-    "value": "124.350",
+    "value": "124.355",
     "hor": "H24",
     "rem": null
    },
@@ -3567,21 +3567,21 @@
    {
     "type": "VDF",
     "name": "PROVENCE Gonio",
-    "value": "132.300",
+    "value": "132.305",
     "hor": "H24",
     "rem": null
    },
    {
     "type": "VDF",
     "name": "PROVENCE Gonio",
-    "value": "132.950",
+    "value": "132.955",
     "hor": "H24",
     "rem": null
    },
    {
     "type": "VDF",
     "name": "PROVENCE Gonio",
-    "value": "133.100",
+    "value": "133.105",
     "hor": "H24",
     "rem": null
    },
@@ -3597,28 +3597,28 @@
     "name": "MPV",
     "value": "111.15",
     "hor": "H24",
-    "rem": "43°26'59.0\"N 005°11'47.3\"E 7 ft 312°/440m DTHR 13L"
+    "rem": "43°26'59.0\"N 005°11'47.3\"E 7 ft 25NM 311°/440 m DTHR 13L"
    }
   ],
   "LFMN": [
    {
     "type": "FIS",
     "name": "NICE Information",
-    "value": "120.850",
+    "value": "120.855",
     "hor": "H24",
     "rem": "Secteur Nord/North sector."
    },
    {
     "type": "FIS",
     "name": "NICE Information",
-    "value": "122.925",
+    "value": "122.930",
     "hor": "H24",
     "rem": "Secteur Sud/South sector."
    },
    {
     "type": "FIS",
     "name": "NICE Information",
-    "value": "124.425",
+    "value": "124.430",
     "hor": "H24",
     "rem": "Secteur Ouest/West sector."
    },
@@ -3688,7 +3688,7 @@
    {
     "type": "TWR",
     "name": "NICE Tour",
-    "value": "118.700",
+    "value": "118.705",
     "hor": "H24",
     "rem": "FREQ IFR et VFR en circuit d'aérodrome / IFR and VFR FREQ in aerodrome traffic circuit"
    },
@@ -3702,21 +3702,21 @@
    {
     "type": "TWR",
     "name": "NICE Tour",
-    "value": "123.150",
+    "value": "123.155",
     "hor": "H24",
     "rem": "Fréquence supplétive/Auxiliary frequency."
    },
    {
     "type": "VDF",
     "name": "NICE Gonio",
-    "value": "118.700",
+    "value": "118.705",
     "hor": "H24",
     "rem": null
    },
    {
     "type": "VDF",
     "name": "NICE Gonio",
-    "value": "120.850",
+    "value": "120.855",
     "hor": "H24",
     "rem": null
    },
@@ -3730,7 +3730,7 @@
    {
     "type": "VDF",
     "name": "NICE Gonio",
-    "value": "122.925",
+    "value": "122.930",
     "hor": "H24",
     "rem": null
    },
@@ -3976,14 +3976,14 @@
    {
     "type": "FIS",
     "name": "MONTPELLIER Information",
-    "value": "125.900",
+    "value": "125.905",
     "hor": "H24",
     "rem": "SIV 2 et/and 2.1"
    },
    {
     "type": "FIS",
     "name": "MONTPELLIER Information",
-    "value": "134.375",
+    "value": "134.380",
     "hor": "H24",
     "rem": "SIV 1, 1.1 et/and 1.2"
    },
@@ -3997,7 +3997,7 @@
    {
     "type": "APP",
     "name": "MONTPELLIER Approche",
-    "value": "120.375",
+    "value": "120.380",
     "hor": "H24",
     "rem": "Fréquence supplétive/Auxiliary frequency."
    },
@@ -4032,28 +4032,28 @@
    {
     "type": "TWR",
     "name": "MONTPELLIER Tour",
-    "value": "118.200",
+    "value": "118.205",
     "hor": "H24",
     "rem": null
    },
    {
     "type": "TWR",
     "name": "MONTPELLIER Tour",
-    "value": "118.775",
+    "value": "118.780",
     "hor": "H24",
     "rem": null
    },
    {
     "type": "VDF",
     "name": "MONTPELLIER Gonio",
-    "value": "118.200",
+    "value": "118.205",
     "hor": "H24",
     "rem": null
    },
    {
     "type": "VDF",
     "name": "MONTPELLIER Gonio",
-    "value": "118.775",
+    "value": "118.780",
     "hor": "H24",
     "rem": null
    },
@@ -4074,7 +4074,7 @@
    {
     "type": "VDF",
     "name": "MONTPELLIER Gonio",
-    "value": "134.375",
+    "value": "134.380",
     "hor": "H24",
     "rem": null
    },
@@ -4141,14 +4141,14 @@
    {
     "type": "TWR",
     "name": "AVIGNON Tour",
-    "value": "122.600",
+    "value": "122.605",
     "hor": "HO",
     "rem": null
    },
    {
     "type": "VDF",
     "name": "AVIGNON Gonio",
-    "value": "122.600",
+    "value": "122.605",
     "hor": "HO",
     "rem": null
    },
@@ -4162,7 +4162,7 @@
    {
     "type": "A/A",
     "name": "AVIGNON",
-    "value": "122.600",
+    "value": "122.605",
     "hor": "",
     "rem": "OTHER Absence ATS."
    }
@@ -5356,7 +5356,7 @@
     "name": "RGE",
     "value": "110.55",
     "hor": "H24",
-    "rem": "48°57'48.9\"N 002°25'07.9\"E 146 ft 263°/113 m THR 09"
+    "rem": "48°57'48.9\"N 002°25'07.9\"E 154 ft 263°/113 m THR 09"
    }
   ],
   "LFPG": [
@@ -8529,21 +8529,21 @@
    {
     "type": "TWR",
     "name": "GARONS Sol",
-    "value": "121.800",
+    "value": "121.805",
     "hor": "HO",
     "rem": null
    },
    {
     "type": "TWR",
     "name": "GARONS Tour",
-    "value": "123.200",
+    "value": "123.205",
     "hor": "HO",
     "rem": null
    },
    {
     "type": "VDF",
     "name": "GARONS Gonio",
-    "value": "123.200",
+    "value": "123.205",
     "hor": "HO",
     "rem": null
    },
@@ -8557,7 +8557,7 @@
    {
     "type": "A/A",
     "name": "GARONS",
-    "value": "123.200",
+    "value": "123.205",
     "hor": "HO",
     "rem": "Absence ATS"
    }
@@ -8879,7 +8879,6 @@
   "LFBO": [
    "AD_2_LFBO_ADC_01.pdf",
    "AD_2_LFBO_ADC_TEXT_01.pdf",
-   "AD_2_LFBO_AMSR_01.pdf",
    "AD_2_LFBO_APDC_01.pdf",
    "AD_2_LFBO_APDC_02.pdf",
    "AD_2_LFBO_APDC_03.pdf",
@@ -9399,33 +9398,62 @@
    "AD_2_LFKF_ADC_01.pdf",
    "AD_2_LFKF_APDC_01.pdf",
    "AD_2_LFKF_DATA_01.pdf",
+   "AD_2_LFKF_DATA_RWY04_RNP_Y_CODE.pdf",
+   "AD_2_LFKF_DATA_RWY04_RNP_Z_CODE.pdf",
    "AD_2_LFKF_DATA_RWY05_RNP_CODE.pdf",
+   "AD_2_LFKF_DATA_RWY22_RNP_Y_CODE.pdf",
+   "AD_2_LFKF_DATA_RWY22_RNP_Z_CODE.pdf",
+   "AD_2_LFKF_DATA_RWY22_RNP_Z_FASDB.pdf",
    "AD_2_LFKF_DATA_RWY23_RNP_Y_CODE.pdf",
    "AD_2_LFKF_DATA_RWY23_RNP_Z_CODE.pdf",
    "AD_2_LFKF_DATA_RWY23_RNP_Z_FASDB.pdf",
+   "AD_2_LFKF_DATA_SID_RWY04_RNAV_CODE_01.pdf",
    "AD_2_LFKF_DATA_SID_RWY05_RNAV_CODE_01.pdf",
+   "AD_2_LFKF_DATA_SID_RWY22_RNAV_CODE_01.pdf",
    "AD_2_LFKF_DATA_SID_RWY23_RNAV_CODE_01.pdf",
    "AD_2_LFKF_DATA_SID_RWY23_RNAV_OMNI_CODE_01.pdf",
+   "AD_2_LFKF_DATA_STAR_RWY04_RNAV_CODE_01.pdf",
    "AD_2_LFKF_DATA_STAR_RWY05_RNAV_CODE.pdf",
+   "AD_2_LFKF_DATA_STAR_RWY22_RNAV_CODE_01.pdf",
    "AD_2_LFKF_DATA_STAR_RWY23_RNAV_CODE.pdf",
+   "AD_2_LFKF_IAC_RWY04_RNP_Y.pdf",
+   "AD_2_LFKF_IAC_RWY04_RNP_Z.pdf",
+   "AD_2_LFKF_IAC_RWY04_VOR.pdf",
    "AD_2_LFKF_IAC_RWY05_RNP.pdf",
    "AD_2_LFKF_IAC_RWY05_VOR.pdf",
+   "AD_2_LFKF_IAC_RWY22_ILS.pdf",
+   "AD_2_LFKF_IAC_RWY22_RNP_Y.pdf",
+   "AD_2_LFKF_IAC_RWY22_RNP_Z.pdf",
    "AD_2_LFKF_IAC_RWY23_ILS.pdf",
    "AD_2_LFKF_IAC_RWY23_RNP_Y.pdf",
    "AD_2_LFKF_IAC_RWY23_RNP_Z.pdf",
    "AD_2_LFKF_MIA_TEXT_01.pdf",
+   "AD_2_LFKF_SID_RWY04_CONV.pdf",
+   "AD_2_LFKF_SID_RWY04_CONV_INSTR_01.pdf",
+   "AD_2_LFKF_SID_RWY04_RNAV.pdf",
+   "AD_2_LFKF_SID_RWY04_RNAV_INSTR_01.pdf",
+   "AD_2_LFKF_SID_RWY04_RNAV_INSTR_02.pdf",
    "AD_2_LFKF_SID_RWY05_CONV.pdf",
    "AD_2_LFKF_SID_RWY05_CONV_INSTR_01.pdf",
    "AD_2_LFKF_SID_RWY05_RNAV.pdf",
    "AD_2_LFKF_SID_RWY05_RNAV_INSTR_01.pdf",
    "AD_2_LFKF_SID_RWY05_RNAV_INSTR_02.pdf",
+   "AD_2_LFKF_SID_RWY22_CONV.pdf",
+   "AD_2_LFKF_SID_RWY22_CONV_INSTR_01.pdf",
+   "AD_2_LFKF_SID_RWY22_RNAV.pdf",
+   "AD_2_LFKF_SID_RWY22_RNAV_INSTR_01.pdf",
+   "AD_2_LFKF_SID_RWY22_RNAV_INSTR_02.pdf",
    "AD_2_LFKF_SID_RWY23_CONV.pdf",
    "AD_2_LFKF_SID_RWY23_CONV_INSTR_01.pdf",
    "AD_2_LFKF_SID_RWY23_RNAV.pdf",
    "AD_2_LFKF_SID_RWY23_RNAV_INSTR_01.pdf",
    "AD_2_LFKF_SID_RWY23_RNAV_OMNI.pdf",
+   "AD_2_LFKF_STAR_RWY04_CONV.pdf",
+   "AD_2_LFKF_STAR_RWY04_RNAV.pdf",
    "AD_2_LFKF_STAR_RWY05_CONV.pdf",
    "AD_2_LFKF_STAR_RWY05_RNAV.pdf",
+   "AD_2_LFKF_STAR_RWY22_CONV.pdf",
+   "AD_2_LFKF_STAR_RWY22_RNAV.pdf",
    "AD_2_LFKF_STAR_RWY23_CONV.pdf",
    "AD_2_LFKF_STAR_RWY23_RNAV.pdf"
   ],
@@ -9528,6 +9556,7 @@
    "AD_2_LFLC_AOC_RWY26.pdf",
    "AD_2_LFLC_APDC_01.pdf",
    "AD_2_LFLC_APDC_02.pdf",
+   "AD_2_LFLC_APDC_03.pdf",
    "AD_2_LFLC_DATA_01.pdf",
    "AD_2_LFLC_DATA_RWY26_RNP_Y_CODE.pdf",
    "AD_2_LFLC_DATA_RWY26_RNP_Z_CODE.pdf",
@@ -9544,6 +9573,7 @@
    "AD_2_LFLC_IAC_RWY26_VOR.pdf",
    "AD_2_LFLC_MIA_TEXT_01.pdf",
    "AD_2_LFLC_MIA_TEXT_02.pdf",
+   "AD_2_LFLC_MIA_TEXT_03.pdf",
    "AD_2_LFLC_MVA_01.pdf",
    "AD_2_LFLC_MVA_02.pdf",
    "AD_2_LFLC_PATC_RWY26.pdf",
@@ -9729,13 +9759,15 @@
   ],
   "LFLU": [
    "AD_2_LFLU_ADC_01.pdf",
+   "AD_2_LFLU_APDC_01.pdf",
    "AD_2_LFLU_DATA_01.pdf",
    "AD_2_LFLU_DATA_RWY01_RNP_CODE.pdf",
    "AD_2_LFLU_DATA_RWY01_RNP_FASDB.pdf",
    "AD_2_LFLU_DATA_RWY19_RNP_CODE.pdf",
    "AD_2_LFLU_DATA_RWY19_RNP_FASDB.pdf",
    "AD_2_LFLU_IAC_RWY01_RNP.pdf",
-   "AD_2_LFLU_IAC_RWY19_RNP.pdf"
+   "AD_2_LFLU_IAC_RWY19_RNP.pdf",
+   "AD_2_LFLU_MIA_TEXT_01.pdf"
   ],
   "LFLV": [
    "AD_2_LFLV_ADC_01.pdf",
@@ -9841,6 +9873,8 @@
    "AD_2_LFMH_ADC_01.pdf",
    "AD_2_LFMH_APDC_01.pdf",
    "AD_2_LFMH_DATA_01.pdf",
+   "AD_2_LFMH_DATA_RWY17_RNP_CODE.pdf",
+   "AD_2_LFMH_DATA_RWY17_RNP_FASDB.pdf",
    "AD_2_LFMH_DATA_RWY17_RNP_X_CODE.pdf",
    "AD_2_LFMH_DATA_RWY17_RNP_Y_CODE.pdf",
    "AD_2_LFMH_DATA_RWY17_RNP_Z_CODE.pdf",
@@ -9849,6 +9883,7 @@
    "AD_2_LFMH_DATA_RWY35_RNP_FASDB.pdf",
    "AD_2_LFMH_DATA_SID_RWY_ALL_RNAV_CODE_01.pdf",
    "AD_2_LFMH_DATA_STAR_RWY_ALL_RNAV_CODE_01.pdf",
+   "AD_2_LFMH_IAC_RWY17_RNP.pdf",
    "AD_2_LFMH_IAC_RWY17_RNP_X.pdf",
    "AD_2_LFMH_IAC_RWY17_RNP_Y.pdf",
    "AD_2_LFMH_IAC_RWY17_RNP_Z.pdf",
@@ -9899,8 +9934,10 @@
    "AD_2_LFML_DATA_03.pdf",
    "AD_2_LFML_DATA_RWY13L_FNA_RNP_Z_CODE.pdf",
    "AD_2_LFML_DATA_RWY13L_FNA_RNP_Z_FASDB.pdf",
+   "AD_2_LFML_DATA_RWY13L_INA_RNAV_SUD_EST_CODE.pdf",
    "AD_2_LFML_DATA_RWY13R_FNA_RNP_Z_CODE.pdf",
    "AD_2_LFML_DATA_RWY13R_FNA_RNP_Z_FASDB.pdf",
+   "AD_2_LFML_DATA_RWY13R_INA_RNAV_SUD_EST_CODE.pdf",
    "AD_2_LFML_DATA_RWY13_INA_RNAV_NORD_CODE.pdf",
    "AD_2_LFML_DATA_RWY13_INA_RNAV_SUD_CODE.pdf",
    "AD_2_LFML_DATA_RWY31L_FNA_RNP_X_AR_CODE.pdf",
@@ -9915,15 +9952,21 @@
    "AD_2_LFML_DATA_RWY31_INA_RNP_X_AR_CODE.pdf",
    "AD_2_LFML_DATA_SID_RWY13_RNAV_NORD_CODE_01.pdf",
    "AD_2_LFML_DATA_SID_RWY13_RNAV_SUD_EST_CODE_01.pdf",
+   "AD_2_LFML_DATA_SID_RWY31_RNAV_NORD_CODE_01.pdf",
    "AD_2_LFML_DATA_SID_RWY31_RNAV_SUD_EST_CODE_01.pdf",
+   "AD_2_LFML_DATA_STAR_RWY13_RNAV_NORD_ARDEG_MTL_CODE_01.pdf",
+   "AD_2_LFML_DATA_STAR_RWY13_RNAV_NORD_LERGA_BALSI_MTL_CODE_01.pdf",
    "AD_2_LFML_DATA_STAR_RWY31_RNAV_NORD_CODE_01.pdf",
+   "AD_2_LFML_DATA_STAR_RWY_ALL_RNAV_SUD_CODE_01.pdf",
    "AD_2_LFML_ENV_01.pdf",
    "AD_2_LFML_GMC_01.pdf",
    "AD_2_LFML_GMC_02.pdf",
    "AD_2_LFML_GMC_03.pdf",
+   "AD_2_LFML_IAC_RWY13L_FNA_ILS_Z_LOC_Z.pdf",
    "AD_2_LFML_IAC_RWY13L_FNA_ILS_Z_Y_LOC_Z_Y.pdf",
    "AD_2_LFML_IAC_RWY13L_FNA_RNP_Z.pdf",
    "AD_2_LFML_IAC_RWY13L_FNA_RNP_Z_MINIMA.pdf",
+   "AD_2_LFML_IAC_RWY13R_FNA_ILS_Z_LOC_Z.pdf",
    "AD_2_LFML_IAC_RWY13R_FNA_ILS_Z_Y_LOC_Z_Y.pdf",
    "AD_2_LFML_IAC_RWY13R_FNA_RNP_Z.pdf",
    "AD_2_LFML_IAC_RWY13R_FNA_RNP_Z_MINIMA.pdf",
@@ -9958,10 +10001,15 @@
    "AD_2_LFML_SID_RWY31_RNAV_INI_01.pdf",
    "AD_2_LFML_SID_RWY31_RNAV_INI_02.pdf",
    "AD_2_LFML_SID_RWY31_RNAV_NORD.pdf",
+   "AD_2_LFML_SID_RWY31_RNAV_NORD_INSTR_01.pdf",
    "AD_2_LFML_SID_RWY31_RNAV_SUD_EST.pdf",
    "AD_2_LFML_SID_RWY31_RNAV_SUD_EST_INSTR_01.pdf",
+   "AD_2_LFML_SID_RWY31_RNAV_SUD_EST_INSTR_02.pdf",
    "AD_2_LFML_STAR_RWY13_RNAV_NORD.pdf",
+   "AD_2_LFML_STAR_RWY13_RNAV_NORD_ARDEG_MTL.pdf",
+   "AD_2_LFML_STAR_RWY13_RNAV_NORD_LERGA_BALSI_MTL.pdf",
    "AD_2_LFML_STAR_RWY31_RNAV_NORD.pdf",
+   "AD_2_LFML_STAR_RWY_ALL_CONV_MTL.pdf",
    "AD_2_LFML_STAR_RWY_ALL_RNAV_SUD.pdf"
   ],
   "LFMN": [
@@ -10355,7 +10403,6 @@
   "LFPB": [
    "AD_2_LFPB_ADC_01.pdf",
    "AD_2_LFPB_ADC_02.pdf",
-   "AD_2_LFPB_AMG_01.pdf",
    "AD_2_LFPB_AOC_RWY09.pdf",
    "AD_2_LFPB_AOC_RWY21.pdf",
    "AD_2_LFPB_APDC_01.pdf",
@@ -10433,8 +10480,6 @@
    "AD_2_LFPB_SID_RWY21_RNAV_INSTR_03.pdf",
    "AD_2_LFPB_SID_RWY21_RNAV_INSTR_04.pdf",
    "AD_2_LFPB_SID_RWY21_RNAV_WEST_INI.pdf",
-   "AD_2_LFPB_SID_RWY25_CONV_POGO_WEST_LFPN_LFPV.pdf",
-   "AD_2_LFPB_SID_RWY25_CONV_POGO_WEST_LFPN_LFPV_INSTR_01.pdf",
    "AD_2_LFPB_SID_RWY25_RNAV_INI.pdf",
    "AD_2_LFPB_SID_RWY25_RNAV_INSTR_01.pdf",
    "AD_2_LFPB_SID_RWY25_RNAV_INSTR_02.pdf",
