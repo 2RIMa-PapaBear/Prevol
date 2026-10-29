@@ -346,3 +346,16 @@ describe('wb — étapes posées (escales intermédiaires)', () => {
         assert.deepEqual(wb.computeWb(AC_WB, LOADS).stops, [], 'sans étape : liste vide');
     });
 });
+
+describe('wb — masse maxi au décollage (saisie bloquée au maximum)', () => {
+    const env = [[405, 2704], [542.5, 2704], [600, 2748], [600, 2824], [465.3, 2824]];
+    test('MTOW renseignée : elle prime', () => {
+        assert.equal(wb.maxTakeoffMassKg({ mtowKg: 580, envelope: env }), 580);
+    });
+    test('MTOW absente : haut de l\'enveloppe', () => {
+        assert.equal(wb.maxTakeoffMassKg({ mtowKg: null, envelope: env }), 600);
+    });
+    test('ni MTOW ni enveloppe : aucune limite', () => {
+        assert.equal(wb.maxTakeoffMassKg({ mtowKg: null, envelope: [] }), null);
+    });
+});

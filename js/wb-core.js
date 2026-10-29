@@ -63,6 +63,12 @@ export function envelopeSelfCrossings(points) {
         }
     return crossings;
 }
+// Masse maxi au décollage : MTOW de la fiche, ou haut de l'enveloppe de centrage si la MTOW n'est pas renseignée.
+export function maxTakeoffMassKg(wb) {
+    if (wb?.mtowKg > 0) return wb.mtowKg;
+    const top = Math.max(...(wb?.envelope || []).map(p => Number(p[0])).filter(Number.isFinite));
+    return top > 0 ? top : null;
+}
 export function computeWb(wb, loads = {}) {
     const density = (wb.fuelDensity > 0.5 && wb.fuelDensity < 1.2) ? wb.fuelDensity : 0.72;
     const fuelL = Math.max(0, Number(loads.fuelL) || 0);

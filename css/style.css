@@ -1866,6 +1866,16 @@ html.theme-light .wb-dot-zf { background: var(--c-bad); }
     background: rgba(239, 68, 68, 0.08);
 }
 
+.wb-clamp-note {
+    margin-bottom: 6px;
+    padding: 6px 10px;
+    border-radius: 6px;
+    border: 1px solid var(--c-warn);
+    background: rgba(251, 191, 36, 0.12);
+    font-size: 12px;
+    font-weight: 600;
+}
+.wb-clamp-note[hidden] { display: none; }
 .wb-verdict {
     border-radius: 6px;
     padding: 8px 10px;

@@ -4,7 +4,7 @@ import { getFlightMode } from './flight-mode.js';
 import { getActiveAircraft, fuelCapacityOf } from './aircraft-fleet.js';
 import { computeLocalFuelDevis, localFlightIsNight } from './flight-planner.js';
 import {
-    computeWb, resolveLoads, writeWbLoads, mountWbChart, stopBurnsL,
+    computeWb, maxTakeoffMassKg, resolveLoads, writeWbLoads, mountWbChart, stopBurnsL,
     armFromMm, massFromKg, massToKg, armDecimals,
 } from './wb-core.js';
 
@@ -70,7 +70,7 @@ function _render(body, ac, isFr) {
     const stCell = (s) => `
         <label class="wb-load">
             <span class="wb-load-lab"><span class="lab">${escapeHtml(s.name)}</span>${s.maxKg ? ` <span class="val">Max ${_m(s.maxKg, u.mass)}</span>` : ''}</span>
-            <input type="number" step="any" min="0" name="wb-load" aria-label="Masse embarquée au poste" class="wb-load-in" data-key="st:${escapeHtml(s.name)}" data-max="${s.maxKg || ''}" value="${loads.masses[s.name] ?? ''}" placeholder="0">
+            <input type="number" step="any" min="0" name="wb-load" aria-label="Masse embarquée au poste" class="wb-load-in" data-key="st:${escapeHtml(s.name)}"${s.maxKg ? ` max="${Math.floor(massFromKg(s.maxKg, u.mass) * 10) / 10}"` : ''} data-max="${s.maxKg || ''}" value="${loads.masses[s.name] ?? ''}" placeholder="0">
             <input type="range" name="wb-load-range" aria-label="Réglage de la masse" class="wb-load-range" data-key="st:${escapeHtml(s.name)}" min="0" max="${s.maxKg ? Math.max(1, Math.round(massFromKg(s.maxKg, u.mass))) : 150}" step="1" value="${Math.round(massFromKg(loads.masses[s.name] || 0, u.mass))}">
         </label>`;
     const unusableL = (ac.unusableFuelL > 0) ? ac.unusableFuelL : 0;
@@ -129,6 +129,7 @@ function _render(body, ac, isFr) {
             ${isNav ? `<div class="wb-res"><span class="wb-dot wb-dot-ar"></span><span class="wb-res-val" id="wb-res-ar"></span></div>` : ''}
             <div class="wb-res"><span class="wb-dot wb-dot-zf"></span><span class="wb-res-val" id="wb-res-zf"></span></div>
         </div>
+        <div class="wb-clamp-note" id="wb-clamp-note" role="status" hidden></div>
         <div class="wb-verdict" id="wb-verdict"></div>
         <div class="wb-note">
             <i data-lucide="info" style="width:11px;height:11px;vertical-align:middle;"></i>
@@ -144,7 +145,7 @@ function _render(body, ac, isFr) {
     if (window.lucide) window.lucide.createIcons({ root: body });
 
     body.querySelectorAll('.wb-load-in, #wb-fuel-l').forEach(input => {
-        input.addEventListener('input', () => _recalc(body, ac, isFr));
+        input.addEventListener('input', () => _recalc(body, ac, isFr, input));
     });
     const durEl = body.querySelector('#wb-local-min');
     durEl?.addEventListener('input', () => {
@@ -181,7 +182,7 @@ function _render(body, ac, isFr) {
                 num.value = rng.value;
                 num.dispatchEvent(new Event('input', { bubbles: true }));
             }
-            _recalc(body, ac, isFr);
+            _recalc(body, ac, isFr, num);
         });
     });
 
@@ -222,19 +223,64 @@ function _flashClamped(input) {
     input.classList.add('wb-fuel-clamped');
     setTimeout(() => input.classList.remove('wb-fuel-clamped'), 900);
 }
-function _recalc(body, ac, isFr) {
+// La saisie qui ferait dépasser la masse maxi (MTOW, ou haut de l'enveloppe si la fiche n'a pas de MTOW)
+// est ramenée à ce qu'il reste de masse disponible.
+function _noteClamp(body, text) {
+    const el = body.querySelector('#wb-clamp-note');
+    if (!el) return;
+    el.textContent = text || '';
+    el.hidden = !text;
+}
+function _clampToMtow(body, wb, loads, edited, u, isFr) {
+    const maxKg = maxTakeoffMassKg(wb);
+    if (!maxKg || !edited) return;
+    const excessKg = computeWb(wb, loads).takeoff.massKg - maxKg;
+    if (!(excessKg > 1e-6)) return;
+    const key = edited.dataset.key || '';
+    let label, shown;
+    if (key === 'fuel') {
+        const density = wb.fuelDensity > 0 ? wb.fuelDensity : 0.72;
+        loads.fuelL = Math.max(0, Math.floor((loads.fuelL - excessKg / density) * 10) / 10);
+        edited.value = String(loads.fuelL);
+        label = isFr ? 'Carburant' : 'Fuel';
+        shown = `${loads.fuelL} L`;
+    } else if (key.startsWith('st:')) {
+        const name = key.slice(3);
+        const kg = Math.max(0, (loads.masses[name] || 0) - excessKg);
+        const v = Math.floor(massFromKg(kg, u.mass) * 10) / 10;
+        loads.masses[name] = massToKg(v, u.mass);
+        edited.value = String(v);
+        label = name;
+        shown = `${v} ${u.mass}`;
+    } else return;
+    _flashClamped(edited);
+    const maxTxt = `${_m(maxKg, u.mass)} ${u.mass}`;
+    _noteClamp(body, isFr
+        ? `${label} ramené à ${shown} : masse maximale de ${maxTxt} atteinte.`
+        : `${label} reduced to ${shown}: maximum mass of ${maxTxt} reached.`);
+}
+function _recalc(body, ac, isFr, edited = null) {
     const wb = ac.wb;
     const u = wb.units;
     const isNav = getFlightMode() === 'nav';
     const loads = { masses: {}, fuelL: 0, burnL: 0 };
+    if (edited) _noteClamp(body, '');
     body.querySelectorAll('.wb-load-in').forEach(inp => {
         const name = (inp.dataset.key || '').startsWith('st:') ? inp.dataset.key.slice(3) : null;
         if (!name) return;
-        const v = _num(inp.value);
-        if (isFinite(v) && v > 0) loads.masses[name] = massToKg(v, u.mass);
+        let v = _num(inp.value);
         const max = _num(inp.dataset.max);
-        const over = max > 0 && isFinite(v) && v > massFromKg(max, u.mass) + 1e-9;
-        inp.classList.toggle('wb-over', over);
+        const maxU = max > 0 ? massFromKg(max, u.mass) : 0;
+        if (maxU > 0 && isFinite(v) && v > maxU + 1e-9) {
+            v = Math.floor(maxU * 10) / 10;
+            inp.value = String(v);
+            _flashClamped(inp);
+            _noteClamp(body, isFr
+                ? `${name} limité à ${v} ${u.mass} : maximum du poste dans la fiche avion.`
+                : `${name} limited to ${v} ${u.mass}: station maximum in the aircraft sheet.`);
+        }
+        if (isFinite(v) && v > 0) loads.masses[name] = massToKg(v, u.mass);
+        inp.classList.remove('wb-over');
     });
     const fuelIn = body.querySelector('#wb-fuel-l');
     const bl = _num(body.querySelector('#wb-burn-l')?.value);
@@ -245,10 +291,15 @@ function _recalc(body, ac, isFr) {
             fl = maxL;
             fuelIn.value = String(maxL);
             _flashClamped(fuelIn);
+            _noteClamp(body, isFr
+                ? `Carburant limité à ${maxL} L : capacité du réservoir dans la fiche avion.`
+                : `Fuel limited to ${maxL} L: tank capacity in the aircraft sheet.`);
         }
     }
     loads.fuelL = (isFinite(fl) && fl > 0) ? fl : 0;
     loads.burnL = (isFinite(bl) && bl > 0) ? bl : 0;
+    _clampToMtow(body, wb, loads, edited, u, isFr);
+    fl = loads.fuelL;
     if (fuelIn) {
         const maxL = _num(fuelIn.dataset.max);
         fuelIn.classList.toggle('wb-over', maxL > 0 && isFinite(fl) && fl > maxL + 1e-9);
