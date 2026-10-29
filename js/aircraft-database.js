@@ -152,7 +152,7 @@ export const AIRCRAFT_DB = [
         groundRoll: 482, fiftyFt: 1027,
         safetyMargin: 15, cruiseSpeedKt: 100, fuelBurnLph: 18,
         unusableFuelL: 6,
-        xwindLimitKt: 24, reserveExtraMin: 5,
+        xwindLimitKt: 12, reserveExtraMin: 5,
         ldgRoll: 246, ldgFifty: 863,
         wb: {
             units: { mass: 'kg', arm: 'm' },
@@ -164,10 +164,10 @@ export const AIRCRAFT_DB = [
                 [600, 2824], [465.3, 2824], [445, 2810], [405, 2713],
             ],
             stations: [
-                { name: 'Pilote', armMm: 3130, maxKg: 120, fuel: false },
-                { name: 'Passager 1', armMm: 3130, maxKg: 120, fuel: false },
+                { name: 'Pilote', armMm: 3130, maxKg: 115, fuel: false },
+                { name: 'Passager 1', armMm: 3130, maxKg: 115, fuel: false },
                 { name: 'Bagages', armMm: 3795, maxKg: 40, fuel: false },
-                { name: 'Carburant', armMm: 2580, maxKg: 119, fuel: true },
+                { name: 'Carburant', armMm: 2580, maxKg: 126, fuel: true },
             ],
         },
     },

@@ -419,14 +419,15 @@ describe('base avions — Dynamic WT9 LSA (fiche complète)', () => {
         assert.equal(wt9.fiftyFt, 1027);
         assert.equal(wt9.ldgRoll, 246);
         assert.equal(wt9.ldgFifty, 863);
-        assert.equal(wt9.xwindLimitKt, 24);
+        assert.equal(wt9.xwindLimitKt, 12, 'manuel de vol WT9 LSA Speed S §2.15 : 6 m/s, 12 kt');
         assert.equal(wt9.safetyMargin, 15);
         assert.equal(wt9.cruiseSpeedKt, 100);
         assert.equal(wt9.fuelBurnLph, 18);
         const st = n => wt9.wb.stations.find(s => s.name === n);
         assert.equal(st('Bagages').maxKg, 40);
-        assert.equal(st('Pilote').maxKg, 120);
-        assert.equal(wt9.unusableFuelL, 6, '6 L inutilisables (pilote, ≈ les 2×2,9 L du §2.13 LSA) → 113 L utilisables sur 119');
+        assert.equal(st('Pilote').maxKg, 115, 'manuel LSA §2.7 : 115 kg par siège');
+        assert.equal(st('Carburant').maxKg, 126, 'manuel LSA §2.13 : 2 × 63 L');
+        assert.equal(wt9.unusableFuelL, 6, 'manuel LSA §2.13 : 2 × 2,9 L inutilisables → 120 L utilisables sur 126');
         assert.equal(wt9.reserveExtraMin, 5);
     });
 
