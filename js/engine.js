@@ -753,7 +753,7 @@ export function renderWindCompass(containerId, windStr, runways = null, forcedId
     const memo = roseCode ? memoGet(roseCode) : null;
     const memoName = (memo && memo !== 'PENDING' && memo.name && memo.name !== roseCode) ? memo.name : null;
     const roseName = memoName || (apt && apt.name) || roseCode;
-    const nameHtml = roseName ? `<div title="${escapeHtml(roseName)}" style="max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center;font-size:11px;font-weight:700;letter-spacing:0.4px;color:${T.muted};margin-bottom:2px;">${escapeHtml(roseName)}</div>` : '';
+    const nameHtml = roseName ? `<div title="${escapeHtml(roseName)}" style="max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center;font-size:max(var(--fs-min, 0px), 11px);font-weight:700;letter-spacing:0.4px;color:var(--text-muted);margin-bottom:2px;">${escapeHtml(roseName)}</div>` : '';
 
     if (!wind) {
         state.activeRunwayName = null;
@@ -783,8 +783,8 @@ export function renderWindCompass(containerId, windStr, runways = null, forcedId
     if (bestRwy && surfCode) {
         const surfText = surfaceLabel(surfCode, state.lang);
         const isSoft = SOFT_SURFACES.has(surfCode);
-        const surfColor = isSoft ? 'var(--c-warn)' : '#94A3B8';
-        surfHtml = `<div style="font-size:10px; color:${surfColor}; margin-top:6px; display:flex; align-items:center; gap:4px; justify-content:center;">
+        const surfColor = isSoft ? 'var(--c-warn)' : 'var(--text-muted)';
+        surfHtml = `<div style="font-size:max(var(--fs-min, 0px), 10px); color:${surfColor}; margin-top:6px; display:flex; align-items:center; gap:4px; justify-content:center;">
             ${isSoft ? `<i data-lucide="alert-triangle" style="width:11px;height:11px;"></i>` : `<i data-lucide="layers" style="width:11px;height:11px;"></i>`}
             <span>${surfText}</span>
         </div>`;
@@ -923,9 +923,9 @@ export function renderWindCompass(containerId, windStr, runways = null, forcedId
         bubblesHtml = rwyList.map(rwy => {
             const isActive = bestRwy && bestRwy.id === rwy.id;
             const bg = isActive ? 'rgba(74, 222, 128, 0.15)' : 'rgba(30, 41, 59, 0.5)';
-            const col = isActive ? 'var(--c-ok)' : '#94A3B8';
+            const col = isActive ? 'var(--c-ok-text, var(--c-ok))' : '#94A3B8';
             const border = isActive ? 'var(--c-ok)' : T.grid;
-            return `<div class="rwy-bubble" data-rwy-id="${rwy.id}" style="cursor:pointer;background:${bg};color:${col};border:1px solid ${border};padding:4px 10px;border-radius:12px;font-size:11px;font-weight:700;font-family:system-ui;transition:all 0.2s;">${rwy.label}</div>`;
+            return `<div class="rwy-bubble" data-rwy-id="${rwy.id}" style="cursor:pointer;background:${bg};color:${col};border:1px solid ${border};padding:4px 10px;border-radius:12px;font-size:max(var(--fs-min, 0px), 11px);font-weight:700;font-family:system-ui;transition:all 0.2s;">${rwy.label}</div>`;
         }).join('');
     }
 
@@ -939,8 +939,8 @@ export function renderWindCompass(containerId, windStr, runways = null, forcedId
                 ${ticksSvg}${cardsSvg}${runwaySvg}${arrowSvg}${varRangeSvg}
                 ${gustTextSvg}
             </svg>
-            <div style="color:${color};font-weight:500;font-size:15px;margin-top:2px;font-family:'DM Mono', monospace;background:#1E293B;padding:6px 12px;border-radius:6px;border:1px solid ${color}; text-align: center; letter-spacing: 0.5px;">${windText}</div>
-            ${wind.varFrom != null && wind.varTo != null ? `<div style="color:${T.muted};font-size:10px;margin-top:3px;font-family:'DM Mono', monospace;letter-spacing:0.3px;">${isFr ? 'Var.' : 'Var.'} ${wind.varFrom}°–${wind.varTo}°</div>` : ''}
+            <div style="color:${color};font-weight:500;font-size:15px;margin-top:2px;font-family:'DM Mono', monospace;background:var(--inner-bg, #1E293B);padding:6px 12px;border-radius:6px;border:1px solid ${color}; text-align: center; letter-spacing: 0.5px;">${windText}</div>
+            ${wind.varFrom != null && wind.varTo != null ? `<div style="color:${T.muted};font-size:max(var(--fs-min, 0px), 10px);margin-top:3px;font-family:'DM Mono', monospace;letter-spacing:0.3px;">${isFr ? 'Var.' : 'Var.'} ${wind.varFrom}°–${wind.varTo}°</div>` : ''}
             ${bubblesHtml ? `<div style="display:flex;flex-wrap:wrap;justify-content:center;gap:6px;max-width:300px;margin-top:8px;">${bubblesHtml}</div>` : ''}
             ${surfHtml}
         </div>

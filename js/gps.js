@@ -32,13 +32,14 @@ const T = () => isFr() ? {
     recTitlePaused: 'Recentrage en pause (carte déplacée) — cliquer pour recentrer et reprendre',
     voyant: 'écran maintenu allumé',
     voyantLock: 'Wake Lock actif — l\'écran restera allumé',
-    infoSpd: 'Vitesse sol', infoAlt: 'Altitude GPS', infoHdg: 'Cap',
+    infoSpd: 'Vitesse sol', infoAlt: 'Altitude GPS', infoHdg: 'Route (vraie)',
     infoVol: 'Temps de vol', infoSuivi: 'Temps de suivi',
     infoAltNote: 'Altitude GPS (WGS84) — peut différer de l\'altitude baro.',
     voyantNoLock: 'Wake Lock indisponible sur ce navigateur',
     errDenied: 'Position indisponible : autorise la localisation de ce site dans ton navigateur (icône cadenas → Autorisations → Localisation).',
     errOther: 'Position GPS introuvable pour le moment — réessaie.',
     errStale: 'Fixations GPS trop espacées (plus de 10 s) : vitesse et cap momentanément indisponibles.',
+    lastPos: 'Signal GPS perdu — dernière position il y a {age}',
     rotNord: 'Nord', rotRoute: 'Route',
     rotTitleNord: 'Orientation Nord en haut — cliquer pour Route en haut (la carte suit ton cap)',
     rotTitleRoute: 'Route en haut : la carte tourne avec ton cap — cliquer pour revenir Nord en haut',
@@ -65,13 +66,14 @@ const T = () => isFr() ? {
     recTitlePaused: 'Centering paused (map moved) — click to center and resume',
     voyant: 'screen kept awake',
     voyantLock: 'Wake Lock active — screen will stay on',
-    infoSpd: 'Ground speed', infoAlt: 'GPS altitude', infoHdg: 'Heading',
+    infoSpd: 'Ground speed', infoAlt: 'GPS altitude', infoHdg: 'Track (true)',
     infoVol: 'Flight time', infoSuivi: 'Tracking time',
     infoAltNote: 'GPS altitude (WGS84) — may differ from baro altitude.',
     voyantNoLock: 'Wake Lock unavailable on this browser',
     errDenied: 'Position unavailable: allow location for this site in your browser (padlock icon → Permissions → Location).',
     errOther: 'GPS position not found right now — try again.',
     errStale: 'GPS fixes too far apart (over 10 s): speed and heading temporarily unavailable.',
+    lastPos: 'GPS signal lost — last position {age} ago',
     rotNord: 'North', rotRoute: 'Track',
     rotTitleNord: 'North-up — click for Track-up (map follows your heading)',
     rotTitleRoute: 'Track-up: the map rotates with your heading — click to go back to North-up',
@@ -114,6 +116,8 @@ const CSS = `
 .gps-error.on { display: block; }
 .precip-toggle.gps-disabled { opacity: .45; cursor: not-allowed; }
 .gps-plane-icon { filter: drop-shadow(0 1px 2px rgba(0, 0, 0, .8)); }
+.leaflet-container .leaflet-tooltip.gps-stale-tip { background: #7F1D1D; border: 1px solid #F87171; color: #FEE2E2; font: 700 12px 'DM Sans', sans-serif; white-space: normal; width: max-content; max-width: 170px; text-align: center; }
+.leaflet-container .leaflet-tooltip.gps-stale-tip::before { border-top-color: #F87171 !important; }
 .gps-vols-panel {
     display: none; position: fixed; top: 60px; left: 10px; z-index: 4000; width: min(420px, calc(100vw - 20px));
     max-height: 65vh; overflow: auto; background: rgba(2, 6, 23, .96); border: 1px solid #334155;
@@ -180,6 +184,9 @@ let lastFix = null, lastFixT = 0, lastHdg = 0, haveHdg = false;
 let lastAcc = 8;
 let lastSpd = null, lastAltM = null;
 let staleWarned = false;
+// Perte du signal : au-delà de GPS_STALE_MS sans position, l'avion est grisé et l'âge de la dernière position affiché.
+const GPS_STALE_MS = 10000;
+let lastRecvT = 0, staleTimer = null;
 let activeMap = null;
 let rotationOn = false;
 let curBearing = 0;
@@ -209,6 +216,23 @@ function drawPlane(ll, hdg, accM) {
         marker.setIcon(icon).setLatLng(ll);
         circle.setLatLng(ll).setRadius(accM);
     }
+}
+
+function _ageTxt(ms) {
+    const s = Math.round(ms / 1000);
+    return s < 60 ? `${s} s` : `${Math.floor(s / 60)} min ${String(s % 60).padStart(2, '0')} s`;
+}
+function majFraicheur() {
+    if (!marker || !lastRecvT) return;
+    const age = Date.now() - lastRecvT;
+    const perdu = age > GPS_STALE_MS;
+    marker.setOpacity(perdu ? 0.4 : 1);
+    circle?.setStyle({ opacity: perdu ? 0.3 : 0.9, fillOpacity: perdu ? 0.04 : 0.15 });
+    if (perdu) {
+        const txt = T().lastPos.replace('{age}', _ageTxt(age));
+        if (marker.getTooltip()) marker.setTooltipContent(txt);
+        else marker.bindTooltip(txt, { permanent: true, direction: 'top', offset: [0, -16], className: 'gps-stale-tip' }).openTooltip();
+    } else if (marker.getTooltip()) marker.unbindTooltip();
 }
 
 function clearMarker() {
@@ -412,7 +436,9 @@ function onFix(pos) {
             }
         }
     }
+    lastRecvT = Date.now();
     drawPlane(ll, lastHdg, lastAcc);
+    majFraicheur();
     if (marker && marker.isPopupOpen()) marker.setPopupContent(_volInfoHtml());
     appendTrace(ll);
     if (mode === 'follow' && activeMap) activeMap.panTo(ll, { animate: true, duration: .25 });
@@ -444,6 +470,9 @@ function start() {
     clearVector();
     vecSpdEma = null;
     lastFix = null; lastFixT = 0; haveHdg = false; lastHdg = 0; staleWarned = false;
+    lastRecvT = 0;
+    clearInterval(staleTimer);
+    staleTimer = setInterval(majFraicheur, 2000);
     try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch (e) {  }
     curVol = { id: Date.now(), startedAt: new Date().toISOString(), endedAt: null, flightStartT: null, pts: [] };
     try {
@@ -465,6 +494,7 @@ function start() {
 function stop() {
     if (watchId !== null) { navigator.geolocation.clearWatch(watchId); watchId = null; }
     if (gpsSaveTimer) { clearInterval(gpsSaveTimer); gpsSaveTimer = null; }
+    clearInterval(staleTimer); staleTimer = null;
     if (activeMap) activeMap.off('dragstart', onUserDrag);
     releaseWakeLock();
     clearMarker();

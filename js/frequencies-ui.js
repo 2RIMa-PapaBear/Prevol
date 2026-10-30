@@ -179,11 +179,11 @@ function freqBlockHtml({ freqs, source, title }, isFr) {
         return `<div style="display:flex; flex-direction:column; gap:1px; padding:6px 12px; background:${isPrimary ? 'rgba(56,189,248,0.08)' : 'rgba(255,255,255,0.03)'}; border-radius:6px; border-left:3px solid ${isPrimary ? 'var(--c-info)' : 'rgba(148,163,184,0.3)'};">
             <div style="display:flex; align-items:center; gap:10px;">
                 <span style="font-family:'DM Mono',monospace; font-size:13.5px; font-weight:700; color:${isPrimary ? 'var(--c-info)' : 'var(--text-color)'}; min-width:70px;">${freqStr}</span>
-                ${f.type ? `<span style="font-size:10px; background:rgba(255,255,255,0.08); color:var(--text-muted); padding:2px 7px; border-radius:3px; font-weight:700; letter-spacing:0.5px; min-width:40px; text-align:center;">${escapeHtml(f.type)}</span>` : ''}
+                ${f.type ? `<span style="font-size:max(var(--fs-min, 0px), 10px); background:rgba(255,255,255,0.08); color:var(--text-muted); padding:2px 7px; border-radius:3px; font-weight:700; letter-spacing:0.5px; min-width:40px; text-align:center;">${escapeHtml(f.type)}</span>` : ''}
                 <span style="font-size:12px; color:var(--text-muted); flex:1;">${escapeHtml(f.name || '')}</span>
-                ${hor ? `<span title="${escapeHtml(HOR_CODES[f.hor] || (isFr ? 'Code horaire eAIP — détail dans le complément AIP' : 'eAIP schedule code — see AIP supplement'))}" style="font-size:10px; font-weight:700; font-family:'DM Mono',monospace; color:var(--text-dim); border:1px solid var(--border-color); border-radius:4px; padding:1px 6px;">${hor}</span>` : ''}
+                ${hor ? `<span title="${escapeHtml(HOR_CODES[f.hor] || (isFr ? 'Code horaire eAIP — détail dans le complément AIP' : 'eAIP schedule code — see AIP supplement'))}" style="font-size:max(var(--fs-min, 0px), 10px); font-weight:700; font-family:'DM Mono',monospace; color:var(--text-muted); border:1px solid var(--border-color); border-radius:4px; padding:1px 6px;">${hor}</span>` : ''}
             </div>
-            ${(rem || atisTel) ? `<div title="${escapeHtml(rem)}" style="font-size:11px; color:var(--text-muted); line-height:1.45; padding-left:80px; display:flex; align-items:center; flex-wrap:wrap; gap:2px 8px;">${atisTel ? `<a href="tel:${escapeHtml(atisTel.href)}" title="${isFr ? 'Appeler l’ATIS' : 'Call ATIS'}" style="display:inline-flex; align-items:center; gap:4px; color:var(--primary); text-decoration:none;">
+            ${(rem || atisTel) ? `<div title="${escapeHtml(rem)}" style="font-size:max(var(--fs-min, 0px), 11px); color:var(--text-muted); line-height:1.45; padding-left:80px; display:flex; align-items:center; flex-wrap:wrap; gap:2px 8px;">${atisTel ? `<a href="tel:${escapeHtml(atisTel.href)}" title="${isFr ? 'Appeler l’ATIS' : 'Call ATIS'}" style="display:inline-flex; align-items:center; gap:4px; color:var(--primary); text-decoration:none;">
                 <i data-lucide="phone" style="width:10px;height:10px;"></i>
                 <span style="font-family:'DM Mono',monospace; font-size:12px; font-weight:600;">${escapeHtml(atisTel.display)}</span>
             </a>` : ''}${remText ? `<span>${escapeHtml(remShort)}</span>` : ''}</div>` : ''}
@@ -202,7 +202,7 @@ function freqBlockHtml({ freqs, source, title }, isFr) {
     others.forEach(f => { html += freqRow(f); });
     html += `</div>`;
 
-    html += `<div style="font-size:10.5px; color:var(--text-muted); margin-top:8px;">
+    html += `<div style="font-size:max(var(--fs-min, 0px), 10.5px); color:var(--text-muted); margin-top:8px;">
         <i data-lucide="info" style="width:11px;height:11px;vertical-align:middle;"></i>
         ${freqSourceNote(source, isFr)}
     </div>`;
@@ -277,16 +277,16 @@ function terrainBlockHtml({ icao, ident, runways, sia, vac, avecCarte, icarus, t
             </div>`;
         }
         html += `</div>`;
-        html += `<div style="font-size:10.5px; color:var(--text-muted); margin-top:3px;">${isFr ? '★ piste principale · caps et dimensions officiels SIA' : '★ main runway · official SIA data'}</div>`;
+        html += `<div style="font-size:max(var(--fs-min, 0px), 10.5px); color:var(--text-muted); margin-top:3px;">${isFr ? '★ piste principale · caps et dimensions officiels SIA' : '★ main runway · official SIA data'}</div>`;
     }
     if (sia?.horAts || sia?.tel) {
         let inner = '';
-        if (sia?.horAtsCode) inner += `<span style="display:inline-block; font-size:10px; background:rgba(56,189,248,0.15); color:var(--fg-info, var(--c-info)); padding:2px 7px; border-radius:3px; font-weight:700; font-family:'DM Mono',monospace;">${escapeHtml(sia.horAtsCode)}</span>`;
+        if (sia?.horAtsCode) inner += `<span style="display:inline-block; font-size:max(var(--fs-min, 0px), 10px); background:rgba(56,189,248,0.15); color:var(--fg-info, var(--c-info)); padding:2px 7px; border-radius:3px; font-weight:700; font-family:'DM Mono',monospace;">${escapeHtml(sia.horAtsCode)}</span>`;
         if (sia?.horAts) inner += `<div style="${sia.horAtsCode ? 'margin-top:5px;' : ''}padding:7px 11px; border-left:3px solid rgba(148,163,184,0.3); border-radius:6px; font-size:12px; color:var(--text-muted); line-height:1.55;">${sia.horAts.map(l => escapeHtml(l)).join('<br>')}</div>`;
         if (sia?.tel) inner += `<a href="tel:${escapeHtml(sia.tel.replace(/\s/g, ''))}" style="display:flex; align-items:center; gap:7px; margin-top:6px; color:var(--primary); font-size:12.5px; font-weight:600; text-decoration:none;">
             <i data-lucide="phone" style="width:13px;height:13px;"></i>
             <span style="font-family:'DM Mono',monospace; font-size:13.5px;">${escapeHtml(sia.tel)}</span>
-            <span style="color:var(--text-muted); font-weight:400; font-size:11px;">${isFr ? '· exploitant' : '· operator'}</span></a>`;
+            <span style="color:var(--text-muted); font-weight:400; font-size:max(var(--fs-min, 0px), 11px);">${isFr ? '· exploitant' : '· operator'}</span></a>`;
         html += subsection('clock', isFr ? 'Horaires du service' : 'Service hours', inner, isFr);
     }
     if (sia?.horAvt) {
@@ -295,12 +295,12 @@ function terrainBlockHtml({ icao, ident, runways, sia, vac, avecCarte, icarus, t
     }
     if (avecCarte) {
         html += `<button data-vac-open="${escapeHtml(icao)}"
-            style="display:flex; align-items:center; gap:8px; margin-top:10px; width:100%; padding:9px 12px; background:rgba(56,189,248,0.08); border:1px solid rgba(56,189,248,0.25); border-radius:6px; color:var(--primary); font-size:12.5px; font-weight:600; cursor:pointer; transition:background 0.15s;"
+            style="display:flex; align-items:center; gap:8px; margin-top:10px; width:100%; padding:9px 12px; background:rgba(56,189,248,0.08); border:1px solid rgba(56,189,248,0.25); border-radius:6px; color:var(--primary-text, var(--primary)); font-size:12.5px; font-weight:600; cursor:pointer; transition:background 0.15s;"
             onmouseover="this.style.background='rgba(56,189,248,0.15)'"
             onmouseout="this.style.background='rgba(56,189,248,0.08)'">
             <i data-lucide="map" style="width:14px;height:14px;"></i>
             <span>${isFr ? 'Carte VAC · Atterrissage à vue' : 'VAC · Visual approach'}</span>
-            <span style="margin-left:auto; font-size:10px; color:var(--text-muted); font-weight:500;">${isFr ? 'lisible hors ligne' : 'works offline'}</span>
+            <span style="margin-left:auto; font-size:max(var(--fs-min, 0px), 10px); color:var(--text-muted); font-weight:500;">${isFr ? 'lisible hors ligne' : 'works offline'}</span>
         </button>`;
     } else if (vac) {
         html += `<a href="${escapeHtml(vac.url)}" target="_blank" rel="noopener noreferrer"
@@ -309,7 +309,7 @@ function terrainBlockHtml({ icao, ident, runways, sia, vac, avecCarte, icarus, t
             onmouseout="this.style.background='rgba(56,189,248,0.08)'">
             <i data-lucide="map" style="width:14px;height:14px;"></i>
             <span>${escapeHtml(isFr ? vac.labelFr : vac.labelEn)}</span>
-            ${vac.country ? `<span style="margin-left:auto; font-size:10px; color:var(--text-muted); font-weight:500;">${escapeHtml(vac.country)}</span>` : ''}
+            ${vac.country ? `<span style="margin-left:auto; font-size:max(var(--fs-min, 0px), 10px); color:var(--text-muted); font-weight:500;">${escapeHtml(vac.country)}</span>` : ''}
             <i data-lucide="external-link" style="width:11px;height:11px;color:var(--text-muted);"></i>
         </a>`;
     }
@@ -320,17 +320,17 @@ function terrainBlockHtml({ icao, ident, runways, sia, vac, avecCarte, icarus, t
             onmouseout="this.style.background='rgba(56,189,248,0.08)'">
             <i data-lucide="shield-alert" style="width:14px;height:14px;"></i>
             <span>${isFr ? 'Fiche Icarus (FFA)' : 'ICARUS sheet (FFA)'}</span>
-            <span style="margin-left:auto; font-size:10px; color:var(--text-muted); font-weight:500;">${isFr ? 'menaces locales du terrain' : 'local airfield hazards'}</span>
+            <span style="margin-left:auto; font-size:max(var(--fs-min, 0px), 10px); color:var(--text-muted); font-weight:500;">${isFr ? 'menaces locales du terrain' : 'local airfield hazards'}</span>
             <i data-lucide="external-link" style="width:11px;height:11px;color:var(--text-muted);"></i>
         </a>`;
-        html += `<div style="font-size:10.5px; color:var(--text-muted); margin-top:4px;">
+        html += `<div style="font-size:max(var(--fs-min, 0px), 10.5px); color:var(--text-muted); margin-top:4px;">
             <i data-lucide="info" style="width:11px;height:11px;vertical-align:middle;"></i>
             ${isFr
                 ? 'Fiche ICARUS — FFA (Commission Prévention Sécurité) : complément non officiel, la VAC reste la référence. Lien sortant, aucune copie hébergée, © FFA.'
                 : 'ICARUS sheet — FFA (Safety &amp; Prevention Committee): unofficial supplement, the VAC chart remains the reference. Outbound link, no copy hosted, © FFA.'}
         </div>`;
     }
-    html += `<div style="font-size:10.5px; color:var(--text-muted); margin-top:8px;">
+    html += `<div style="font-size:max(var(--fs-min, 0px), 10.5px); color:var(--text-muted); margin-top:8px;">
         <i data-lucide="info" style="width:11px;height:11px;vertical-align:middle;"></i>
         ${terrainSourceNote(!!sia, isFr)}
     </div>`;

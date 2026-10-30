@@ -198,7 +198,7 @@ export async function showFlightFile(forceIcao) {
         return `<div style="display:flex; align-items:center; gap:6px;">
             <span style="font-family:'DM Mono',monospace; font-weight:700;">${escapeHtml(v.icao)}</span>
             <span style="color:${seen ? LVL.ok : LVL.warn}; font-weight:600;">${seen ? (isFr ? 'consultée' : 'viewed') + ' ' + seenLbl : (isFr ? 'à consulter' : 'to view')}</span>
-            <button data-vac="${escapeHtml(v.icao)}" style="margin-left:auto; height:22px; padding:0 8px; border:1px solid var(--border-color); border-radius:6px; background:transparent; color:var(--primary); font:600 10px 'DM Sans',sans-serif; cursor:pointer;">${isFr ? 'Voir' : 'View'}</button>
+            <button data-vac="${escapeHtml(v.icao)}" style="margin-left:auto; height:22px; padding:0 8px; border:1px solid var(--border-color); border-radius:6px; background:transparent; color:var(--primary); font:600 max(var(--fs-min, 0px), 10px) 'DM Sans',sans-serif; cursor:pointer;">${isFr ? 'Voir' : 'View'}</button>
         </div>`;
     }).join('');
 
@@ -232,7 +232,7 @@ export async function showFlightFile(forceIcao) {
                 : t.wb.status === 'danger' ? (isFr ? 'HORS LIMITES' : 'OUT OF LIMITS')
                 : (isFr ? 'Non configuré (flotte)' : 'Not configured (fleet)'))}
         </div>
-        <div style="font-size:10px; color:var(--text-muted); margin-top:8px; line-height:1.4;">
+        <div style="font-size:max(var(--fs-min, 0px), 10px); color:var(--text-muted); margin-top:8px; line-height:1.4;">
             <i data-lucide="info" style="width:11px;height:11px;vertical-align:middle;"></i>
             ${isFr
                 ? 'Vue de préparation — chaque rubrique doit être verte avant le vol. Cliquez sur une tuile pour aller à sa rubrique. La VAC est attestée à son ouverture et jointe au PDF du dossier ; le dossier NOTAM n\u2019est jamais mis en cache.'

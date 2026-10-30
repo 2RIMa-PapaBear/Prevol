@@ -42,7 +42,7 @@ function _renderWidget(container, result, icao, note) {
         fleetBtn.id = 'to-fleet-btn';
         fleetBtn.className = 'fleet-open-btn';
         fleetBtn.title = lblManage;
-        fleetBtn.style.cssText = 'background:none; border:1px solid var(--border-color); color:var(--text-muted); border-radius:6px; padding:3px 8px; font-size:11px; cursor:pointer; display:flex; align-items:center; gap:4px; margin-left:auto; margin-right:8px;';
+        fleetBtn.style.cssText = 'background:none; border:1px solid var(--border-color); color:var(--text-muted); border-radius:6px; padding:3px 8px; font-size:max(var(--fs-min, 0px), 11px); cursor:pointer; display:flex; align-items:center; gap:4px; margin-left:auto; margin-right:8px;';
         fleetBtn.innerHTML = `<i data-lucide="plane" style="width:13px;height:13px;"></i> ${isFr ? 'Flotte' : 'Fleet'}`;
         fleetBtn.addEventListener('click', (e) => e.stopPropagation());
         header.appendChild(fleetBtn);
@@ -52,7 +52,7 @@ function _renderWidget(container, result, icao, note) {
     render(body, result, icao);
     if (note) {
         body.insertAdjacentHTML('afterbegin',
-            `<div style="font-size:10px;color:var(--text-muted);margin:2px 0 6px;">⚠ ${note}</div>`);
+            `<div style="font-size:max(var(--fs-min, 0px), 10px);color:var(--text-muted);margin:2px 0 6px;">⚠ ${note}</div>`);
     }
     container.style.display = 'block';
 }
@@ -88,7 +88,7 @@ function _surfaceState(state, isFr) {
 const _lvlColor = (lvl) => lvl === 'danger' ? '#EF4444' : (lvl === 'caution' || lvl === 'limitative' ? '#F59E0B' : '#10B981');
 function _ldgTitleHTML(icao, isFr, etape) {
     return `
-                    <div style="display:flex; align-items:center; gap:6px; font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:0.8px; color:var(--text-muted); margin-bottom:5px;">
+                    <div style="display:flex; align-items:center; gap:6px; font-size:max(var(--fs-min, 0px), 11px); font-weight:700; text-transform:uppercase; letter-spacing:0.8px; color:var(--text-muted); margin-bottom:5px;">
                         <i data-lucide="plane-landing" style="width:13px;height:13px;"></i>
                         ${isFr ? 'Atterrissage' : 'Landing'}${etape ? (isFr ? ' étape' : ' stopover') : ''} · ${escapeHtml(icao)}
                     </div>`;
@@ -132,12 +132,12 @@ function _ldgSectionHTML(landing, icao, isFr, activeRwyFallback, etape = false) 
         : (isFr ? 'Piste en service' : 'Runway in use');
     const rwyVal = landing.runwayName || activeRwyFallback;
     return `
-            <div style="display:flex; align-items:center; gap:6px; font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:0.8px; color:var(--text-muted); margin-bottom:5px;">
+            <div style="display:flex; align-items:center; gap:6px; font-size:max(var(--fs-min, 0px), 11px); font-weight:700; text-transform:uppercase; letter-spacing:0.8px; color:var(--text-muted); margin-bottom:5px;">
                 <i data-lucide="plane-landing" style="width:13px;height:13px;"></i>
                 ${isFr ? 'Atterrissage' : 'Landing'}${etape ? (isFr ? ' étape' : ' stopover') : ''} · ${escapeHtml(icao)}
             </div>
             ${landing.metarFrom ? `
-            <div style="font-size:10px; color:var(--text-muted); margin:-1px 0 6px 0; line-height:1.4;">
+            <div style="font-size:max(var(--fs-min, 0px), 10px); color:var(--text-muted); margin:-1px 0 6px 0; line-height:1.4;">
                 <i data-lucide="info" style="width:11px;height:11px;vertical-align:middle;"></i>
                 ${isFr
                     ? `${escapeHtml(icao)} sans METAR propre — météo de <b>${escapeHtml(landing.metarFrom)}</b> (${landing.metarDistNm} NM)`
@@ -161,10 +161,10 @@ function _ldgSectionHTML(landing, icao, isFr, activeRwyFallback, etape = false) 
                 ${landing.margin != null ? `
                     <span style="margin-left:auto; color:var(--text-muted);">${isFr ? 'Restant' : 'Remaining'} :</span>
                     <span style="font-family:'DM Mono',monospace; font-weight:500; color:${_lvlColor(landing.level)};">${landing.margin >= 0 ? '+' : ''}${ftToM(landing.margin)} m</span>
-                    <span style="color:var(--text-muted); font-size:10.5px;">${_margeTxt(landing, isFr)}</span>
+                    <span style="color:var(--text-muted); font-size:max(var(--fs-min, 0px), 10.5px);">${_margeTxt(landing, isFr)}</span>
                 ` : ''}
             </div>
-            <div style="font-size:10px; color:var(--text-muted); margin-top:6px; line-height:1.4;">
+            <div style="font-size:max(var(--fs-min, 0px), 10px); color:var(--text-muted); margin-top:6px; line-height:1.4;">
                 <i data-lucide="info" style="width:11px;height:11px;vertical-align:middle;"></i>
                 ${isFr
                     ? `Distances d'arrêt corrigées densité-altitude, vent et état de piste (réf. POH « Atterr. roulement / 50 ft » de la flotte)${landing.forecast ? ' — piste prévue au vent du METAR de l\u2019arrivée, à confirmer en approche' : ''}.`
@@ -210,7 +210,7 @@ function render(container, r, icao) {
 
     container.innerHTML = `
         <div style="display:flex; align-items:center; gap:8px; margin-bottom:10px; background:var(--input-bg); border:1px solid var(--border-color); border-radius:6px; padding:6px 10px;">
-            <label for="to-aircraft-select" style="font-size:10px; color:var(--text-muted); text-transform:uppercase; letter-spacing:1px; margin:0; white-space:nowrap;">${lblAircraft}</label>
+            <label for="to-aircraft-select" style="font-size:max(var(--fs-min, 0px), 10px); color:var(--text-muted); text-transform:uppercase; letter-spacing:1px; margin:0; white-space:nowrap;">${lblAircraft}</label>
             <select id="to-aircraft-select" style="flex:1; background:transparent; border:none; color:var(--primary); font-family:'DM Sans',sans-serif; font-size:13px; font-weight:700; outline:none; cursor:pointer;">
                 ${fleet.map(ac => `<option value="${ac.id}" ${ac.id === activeId ? 'selected' : ''}>${escapeHtml(ac.name)}${ac.registration ? ' (' + escapeHtml(ac.registration) + ')' : ''}</option>`).join('')}
             </select>
@@ -236,16 +236,16 @@ function render(container, r, icao) {
             ${r.margin != null ? `
                 <span style="margin-left:auto; color:var(--text-muted);">${isFr ? 'Longueur restante' : 'Remaining length'} :</span>
                 <span style="font-family:'DM Mono',monospace; font-weight:500; color:${marginColor};">${r.margin >= 0 ? '+' : ''}${ftToM(r.margin)} m</span>
-                <span style="color:var(--text-muted); font-size:10.5px;">${_margeTxt(r, isFr)}</span>
+                <span style="color:var(--text-muted); font-size:max(var(--fs-min, 0px), 10.5px);">${_margeTxt(r, isFr)}</span>
             ` : ''}
         </div>
-        <div style="font-size:10px; color:var(--text-muted); margin-top:8px; line-height:1.4;">
+        <div style="font-size:max(var(--fs-min, 0px), 10px); color:var(--text-muted); margin-top:8px; line-height:1.4;">
             <i data-lucide="info" style="width:11px;height:11px;vertical-align:middle;"></i>
             ${isFr
                 ? `Distances corrigées densité-altitude, vent arrière et état de piste (réf. manuel de vol au niveau mer/ISA). « Flotte » pour gérer vos avions.`
                 : `Distances corrected for density altitude, tailwind and runway state (POH ref. at SL/ISA). "Fleet" to manage your aircraft.`}
         </div>` : `
-        <div style="padding:12px; background:var(--input-bg); border:1px dashed var(--border-color); border-radius:8px; font-size:11.5px; color:var(--text-muted); text-align:center; line-height:1.5;">
+        <div style="padding:12px; background:var(--input-bg); border:1px dashed var(--border-color); border-radius:8px; font-size:max(var(--fs-min, 0px), 11.5px); color:var(--text-muted); text-align:center; line-height:1.5;">
             <i data-lucide="plane-takeoff" style="width:14px;height:14px;vertical-align:-2px;"></i>
             ${isFr
                 ? ` Décollage — le METAR affiché est celui de l'arrivée (TAF) : revenez au <b>départ</b> (bouton « Départ ») pour recalculer le décollage.`
@@ -258,12 +258,12 @@ function render(container, r, icao) {
                 ${ldgSync ? _ldgSectionHTML(ldgSync, icao, isFr, activeRwy) : (isNav && hasNavDest ? _ldgLoadingHTML(ldgTarget, isFr, false) : '')}
             </div>
         </div>` : (!isNav || hasNavDest ? `
-        <div style="margin-top:10px; padding:10px 12px; background:rgba(245,158,11,0.10); border:1px solid rgba(245,158,11,0.30); border-radius:8px; font-size:11.5px; line-height:1.5; color:var(--text-color);">
+        <div style="margin-top:10px; padding:10px 12px; background:rgba(245,158,11,0.10); border:1px solid rgba(245,158,11,0.30); border-radius:8px; font-size:max(var(--fs-min, 0px), 11.5px); line-height:1.5; color:var(--text-color);">
             <i data-lucide="plane-landing" style="width:13px;height:13px;vertical-align:-2px;color:var(--c-warn);"></i>
             ${isFr
                 ? ` Pour calculer l'atterrissage${isNav ? ` à ${escapeHtml(ldgTarget)}` : ''}, renseignez les distances du manuel de vol dans la flotte — champs <b>« Atterr. roulement (ft) »</b> et <b>« Atterr. 50ft (ft) »</b>.`
                 : ` To compute the landing${isNav ? ` at ${escapeHtml(ldgTarget)}` : ''}, enter the POH distances in the fleet — fields <b>"Landing roll (ft)"</b> and <b>"Landing 50ft (ft)"</b>.`}
-            <button id="to-ldg-fleet" style="margin-left:6px; height:24px; padding:0 8px; border:1px solid var(--border-color); border-radius:6px; background:transparent; color:var(--primary); font:600 11px 'DM Sans',sans-serif; cursor:pointer;">${isFr ? 'Ouvrir la flotte' : 'Open fleet'}</button>
+            <button id="to-ldg-fleet" style="margin-left:6px; height:24px; padding:0 8px; border:1px solid var(--border-color); border-radius:6px; background:transparent; color:var(--primary); font:600 max(var(--fs-min, 0px), 11px) 'DM Sans',sans-serif; cursor:pointer;">${isFr ? 'Ouvrir la flotte' : 'Open fleet'}</button>
         </div>` : '')}
     `;
     const profileHost = container.querySelector('.to-profile');

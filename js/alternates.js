@@ -486,7 +486,7 @@ function _render(rows, depIcao, ctx = { mode: 'local' }) {
         html += `<div class="alternates-grid">${headers([])}${rows.map(cells).join('')}</div>`;
     }
 
-    html += `<div style="font-size:11px; color:var(--text-muted); margin-top:10px; line-height:1.5;">
+    html += `<div style="font-size:max(var(--fs-min, 0px), 11px); color:var(--text-muted); margin-top:10px; line-height:1.5;">
         <i data-lucide="info" style="width:13px;height:13px;vertical-align:middle;"></i>
         ${isRoute
             ? (isFr

@@ -569,7 +569,7 @@ export function initAutocomplete(inputId, onSelect, opts = {}) {
             } else {
                 const icaoHtml = apt.icao
                     ? `<span class="autocomplete-icao">${escapeHtml(apt.icao)}</span>`
-                    : `<span class="autocomplete-icao" style="opacity:0.5;font-size:10px;">${escapeHtml(apt.country || '')}</span>`;
+                    : `<span class="autocomplete-icao" style="opacity:0.5;font-size:max(var(--fs-min, 0px), 10px);">${escapeHtml(apt.country || '')}</span>`;
                 item.innerHTML = `${icaoHtml}<span class="autocomplete-name">${escapeHtml(apt.name)}</span>`;
             }
             item.addEventListener('click', (e) => {

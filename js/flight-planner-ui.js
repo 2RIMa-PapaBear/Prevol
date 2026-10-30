@@ -258,7 +258,7 @@ function _renderLoading(container, from, to, alt, tas, burn, isNight, isFr) {
     const toName = getAirportByICAO(to)?.name || to;
 
     container.innerHTML = `
-        <div style="font-size:11px; color:var(--text-muted); font-family:'DM Mono',monospace; margin-bottom:8px;">${escapeHtml(from)} → ${escapeHtml(to)}</div>
+        <div style="font-size:max(var(--fs-min, 0px), 11px); color:var(--text-muted); font-family:'DM Mono',monospace; margin-bottom:8px;">${escapeHtml(from)} → ${escapeHtml(to)}</div>
         ${_renderInputs(from, to, fromName, toName, alt, tas, burn, isNight, isFr)}
         <div class="fp-loading" style="padding:20px; text-align:center; color:var(--text-muted); font-size:12px;">
             <i data-lucide="loader-2" style="width:18px;height:18px;animation:spin 1s linear infinite;vertical-align:middle;margin-right:6px;"></i>
@@ -1101,21 +1101,22 @@ function _renderResult(container, plan, isFr, isNight, alt, tas, burn) {
     const taEn = `${ta.taFt.toLocaleString('en-US')} ft${ta.icao ? `, ${ta.icao}` : ''}`;
 
     container.innerHTML = `
-        <div style="font-size:11px; color:var(--text-muted); font-family:'DM Mono',monospace; margin-bottom:8px;">${escapeHtml(from)} → ${escapeHtml(to)}</div>
+        <div style="font-size:max(var(--fs-min, 0px), 11px); color:var(--text-muted); font-family:'DM Mono',monospace; margin-bottom:8px;">${escapeHtml(from)} → ${escapeHtml(to)}</div>
         ${_renderInputs(from, to, fromName, toName, alt, tas, burn, isNight, isFr)}
 
         <div class="fp-grid fp-grid-line" style="margin-top:10px;">
             <div class="fp-cell">
                 <div class="fp-label">${isFr ? 'Distance' : 'Distance'}</div>
-                <div class="fp-value">${distanceNm} NM <span style="color:var(--text-muted); font-size:10px;">(${distanceKm} km)</span></div>
+                <div class="fp-value">${distanceNm} NM <span style="color:var(--text-muted); font-size:max(var(--fs-min, 0px), 10px);">(${distanceKm} km)</span></div>
             </div>
             <div class="fp-cell">
-                <div class="fp-label">${isFr ? 'Cap vrai (TC)' : 'True course'}</div>
+                <div class="fp-label" title="${isFr ? 'Route vraie : direction de la trajectoire au sol par rapport au nord vrai' : 'True track: ground track relative to true north'}">${isFr ? 'Route vraie (Rv)' : 'True track (TT)'}</div>
                 <div class="fp-value">${String(trueCourse).padStart(3, '0')}°</div>
             </div>
             <div class="fp-cell">
-                <div class="fp-label">${isFr ? 'Cap magnétique' : 'Magnetic heading'}</div>
+                <div class="fp-label" title="${isFr ? 'Cap magnétique à afficher au compas : route magnétique corrigée de la dérive due au vent' : 'Magnetic heading to fly on the compass: magnetic track corrected for wind drift'}">${isFr ? 'Cap magnétique (Cm)' : 'Magnetic heading (MH)'}</div>
                 <div class="fp-value" style="color:var(--primary); font-size:16px; font-weight:800;">${String(magHeading).padStart(3, '0')}°</div>
+                <div style="color:var(--text-muted); font-size:max(var(--fs-min, 0px), 10px);">${isFr ? 'route magn. (Rm)' : 'magn. track (MT)'} ${String(Math.round(magneticTrackDeg(trueCourse, declination)) % 360).padStart(3, '0')}°</div>
             </div>
             <div class="fp-cell">
                 <div class="fp-label">${isFr ? 'Déclinaison' : 'Declination'}</div>
@@ -1124,7 +1125,7 @@ function _renderResult(container, plan, isFr, isNight, alt, tas, burn) {
         </div>
 
         ${level ? `
-            <div style="margin-top:6px; padding:6px 10px; background:rgba(56,189,248,0.10); border-radius:6px; font-size:11px; display:flex; align-items:center; gap:7px;"
+            <div style="margin-top:6px; padding:6px 10px; background:rgba(56,189,248,0.10); border-radius:6px; font-size:max(var(--fs-min, 0px), 11px); display:flex; align-items:center; gap:7px;"
                  title="${isFr
                      ? 'Niveaux semi-circulaires VFR à plus de 3 000 ft au-dessus du sol (ASFC, SERA.5005 g), AIP ENR 1.7.5 ; en dessous, altitude libre) : route magnétique 000-179° = 3 500, 5 500, 7 500…, route 180-359° = 4 500, 6 500, 8 500… Sous l’altitude de transition (5 000 ft par défaut en France, AIP ENR 1.7 ; ailleurs, valeur de l’aérodrome le plus proche à moins de 30 NM de la route d’après l’AIP, ex. Chambéry 6 500 ft, Strasbourg 7 000 ft, Le Touquet 4 000 ft), on vole en altitude au QNH ; au-dessus, en niveau de vol calé 1013. Suggestion sur la route magnétique moyenne — à re-vérifier par tronçon si la route tourne.'
                      : 'VFR semi-circular levels more than 3,000 ft above ground (ASFC, SERA.5005 g), AIP ENR 1.7.5; below that, any altitude): magnetic track 000-179° = 3,500, 5,500, 7,500…, track 180-359° = 4,500, 6,500, 8,500… Below the transition altitude (5,000 ft by default in France, AIP ENR 1.7; elsewhere the value of the aerodrome within 30 NM of the route, from the AIP, e.g. Chambéry 6,500 ft, Strasbourg 7,000 ft, Le Touquet 4,000 ft) fly an altitude on QNH; above it, a flight level on 1013. Based on the mean magnetic track — re-check per leg if the route turns.'}">
@@ -1141,7 +1142,7 @@ function _renderResult(container, plan, isFr, isNight, alt, tas, burn) {
 
         <div class="fp-section" style="margin-top:10px; padding-top:10px; border-top:1px solid var(--border-color);">
             <div class="fp-section-title">${isFr ? 'Vent à ' + cruiseAltFt + ' ft' : 'Wind at ' + cruiseAltFt + ' ft'}</div>
-            ${wind ? '' : `<div style="font-size:11px; color:var(--text-muted); margin-top:4px;">${isFr ? 'Vent indisponible' : 'Wind unavailable'}</div>`}
+            ${wind ? '' : `<div style="font-size:max(var(--fs-min, 0px), 11px); color:var(--text-muted); margin-top:4px;">${isFr ? 'Vent indisponible' : 'Wind unavailable'}</div>`}
             <div class="fp-grid fp-grid-line" style="margin-top:6px;">
                 ${wind ? `
                     <div class="fp-cell">
@@ -1237,7 +1238,7 @@ function _renderResult(container, plan, isFr, isNight, alt, tas, burn) {
                     const parts = [];
                     if (tc.qnhPenaltyFt > 0) parts.push(`calage ${tc.source ? tc.source.replace('METAR ', 'QNH ') : 'QNH'} −${tc.qnhPenaltyFt} ft`);
                     if (tc.tempPenaltyFt > 0) parts.push(`air froid −${tc.tempPenaltyFt} ft`);
-                    return `<div style="margin-top:6px; font-size:11px; color:var(--text-muted);">
+                    return `<div style="margin-top:6px; font-size:max(var(--fs-min, 0px), 11px); color:var(--text-muted);">
                         <i data-lucide="triangle-alert" style="width:12px;height:12px;vertical-align:middle;"></i>
                         ${isFr
                             ? `Marge calculée sur l'altitude VRAIE ≈ ${tc.trueFt} ft (${parts.join(' · ')}) — l'indiqué ${plan.cruiseAltFt} ft vous met plus bas par temps froid/QNH bas.`
@@ -1245,7 +1246,7 @@ function _renderResult(container, plan, isFr, isNight, alt, tas, burn) {
                     </div>`;
                 })()}
                 ${cl.level !== 'ok' ? `
-                    <div style="margin-top:6px; padding:6px 10px; background:rgba(${cl.level === 'danger' ? '239,68,68' : '245,158,11'},0.1); border-radius:6px; font-size:11px; color:${clearColor};">
+                    <div style="margin-top:6px; padding:6px 10px; background:rgba(${cl.level === 'danger' ? '239,68,68' : '245,158,11'},0.1); border-radius:6px; font-size:max(var(--fs-min, 0px), 11px); color:${clearColor};">
                         <i data-lucide="${cl.level === 'danger' ? 'alert-octagon' : 'alert-triangle'}" style="width:13px;height:13px;vertical-align:middle;"></i>
                         ${cl.level === 'danger'
                             ? (cl.belowTerrain
@@ -1333,7 +1334,7 @@ function _renderResult(container, plan, isFr, isNight, alt, tas, burn) {
             </div>
         ` : ''}
 
-        <div style="font-size:10px; color:var(--text-muted); margin-top:10px; line-height:1.4;">
+        <div style="font-size:max(var(--fs-min, 0px), 10px); color:var(--text-muted); margin-top:10px; line-height:1.4;">
             <i data-lucide="info" style="width:11px;height:11px;vertical-align:middle;"></i>
             ${isFr
                 ? 'Calculs basés sur le vent Open-Meteo à l\'altitude de croisière et l\'élévation du relief. Le POH de l\'avion reste la référence légale.'
@@ -1414,7 +1415,7 @@ function _confirmNavLogPdf(isFr, { file = false, local = false } = {}) {
                             </div>`).join('')}
                     </div>
                     <div style="margin:0 0 10px 0; padding-top:8px; border-top:1px dashed var(--border-color);">
-                        <div style="font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:0.8px; color:var(--text-muted); margin-bottom:6px;">
+                        <div style="font-size:max(var(--fs-min, 0px), 11px); font-weight:700; text-transform:uppercase; letter-spacing:0.8px; color:var(--text-muted); margin-bottom:6px;">
                             <i data-lucide="clipboard-check" style="width:12px;height:12px;vertical-align:middle;"></i>
                             ${isFr ? ' Documents à bord — cochez après vérification' : 'Documents on board — tick after checking'}
                         </div>
@@ -1540,12 +1541,12 @@ function _renderInputs(from, to, fromName, toName, alt, tas, burn, isNight, isFr
     return `
         <div class="fp-route" style="display:flex; align-items:center; gap:8px; margin-bottom:10px; font-size:12px;">
             <div style="flex:1; min-width:0;">
-                <div style="color:var(--text-muted); font-size:9px; text-transform:uppercase; letter-spacing:1px;">${isFr ? 'Départ' : 'From'}</div>
+                <div style="color:var(--text-muted); font-size:max(var(--fs-min, 0px), 9px); text-transform:uppercase; letter-spacing:1px;">${isFr ? 'Départ' : 'From'}</div>
                 <div style="font-weight:700; color:var(--secondary); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(from)} · ${escapeHtml(fromName)}</div>
             </div>
             <i data-lucide="arrow-right" style="width:16px;height:16px;color:var(--text-muted);flex-shrink:0;"></i>
             <div style="flex:1; min-width:0;">
-                <div style="color:var(--text-muted); font-size:9px; text-transform:uppercase; letter-spacing:1px;">${isFr ? 'Destination' : 'To'}</div>
+                <div style="color:var(--text-muted); font-size:max(var(--fs-min, 0px), 9px); text-transform:uppercase; letter-spacing:1px;">${isFr ? 'Destination' : 'To'}</div>
                 <div style="font-weight:700; color:var(--secondary); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(to)} · ${escapeHtml(toName)}</div>
             </div>
         </div>

@@ -111,7 +111,7 @@ export function openShareModal() {
                         ${isFr ? 'QR code indisponible (hors ligne).' : 'QR code unavailable (offline).'}
                     </div>
                 </div>
-                <div style="font-size:11px; color:var(--text-muted); margin-top:12px; line-height:1.5;">
+                <div style="font-size:max(var(--fs-min, 0px), 11px); color:var(--text-muted); margin-top:12px; line-height:1.5;">
                     <i data-lucide="info" style="width:12px;height:12px;vertical-align:middle;"></i>
                     ${isFr
                         ? 'L\'URL encode le terrain, le type de message et l\'heure d\'arrivée. Celui qui l\'ouvre voit exactement ce que vous voyez.'

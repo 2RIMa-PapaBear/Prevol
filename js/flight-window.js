@@ -142,15 +142,15 @@ function render(lat, lon) {
             </div>
             <div class="flight-window-times">
                 <div style="text-align:center;">
-                    <div style="color:var(--text-muted); text-transform:uppercase; font-size:9px; letter-spacing:1px; margin-bottom:2px;">${srLabel}</div>
+                    <div style="color:var(--text-muted); text-transform:uppercase; font-size:max(var(--fs-min, 0px), 9px); letter-spacing:1px; margin-bottom:2px;">${srLabel}</div>
                     <div style="font-family:'DM Mono', monospace; font-weight:500; color:var(--text-color); font-size:14px;">${fmt(w.sunrise)}</div>
                 </div>
                 <div style="text-align:center;">
-                    <div style="color:var(--text-muted); text-transform:uppercase; font-size:9px; letter-spacing:1px; margin-bottom:2px;">${ssLabel}</div>
+                    <div style="color:var(--text-muted); text-transform:uppercase; font-size:max(var(--fs-min, 0px), 9px); letter-spacing:1px; margin-bottom:2px;">${ssLabel}</div>
                     <div style="font-family:'DM Mono', monospace; font-weight:500; color:var(--text-color); font-size:14px;">${fmt(w.sunset)}</div>
                 </div>
                 <div style="text-align:center;">
-                    <div style="color:var(--text-muted); text-transform:uppercase; font-size:9px; letter-spacing:1px; margin-bottom:2px;">${aeroLabel}</div>
+                    <div style="color:var(--text-muted); text-transform:uppercase; font-size:max(var(--fs-min, 0px), 9px); letter-spacing:1px; margin-bottom:2px;">${aeroLabel}</div>
                     <div class="fw-aero"><span>${fmt(w.aeroStart)}</span><i>·</i><span>${fmt(w.aeroEnd)}</span></div>
                 </div>
             </div>

@@ -236,7 +236,7 @@ export function openWatchdogPanel() {
                     ${isFr ? 'Vérifier maintenant' : 'Check now'}
                 </button>
 
-                <div style="font-size:10px; color:var(--text-muted); line-height:1.5; margin-top:4px;">
+                <div style="font-size:max(var(--fs-min, 0px), 10px); color:var(--text-muted); line-height:1.5; margin-top:4px;">
                     <i data-lucide="info" style="width:11px;height:11px;vertical-align:middle;"></i>
                     ${isFr
                         ? 'Seuls les changements d\'état (ex: VMC → IMC) déclenchent une alerte pour éviter le spam.'

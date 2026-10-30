@@ -45,7 +45,7 @@ export function refreshWbWidget(icao = state.requestedIcao) {
         fleetBtn.id = 'wb-fleet-btn';
         fleetBtn.className = 'fleet-open-btn';
         fleetBtn.title = lblManage;
-        fleetBtn.style.cssText = 'background:none; border:1px solid var(--border-color); color:var(--text-muted); border-radius:6px; padding:3px 8px; font-size:11px; cursor:pointer; display:flex; align-items:center; gap:4px; margin-left:auto; margin-right:8px;';
+        fleetBtn.style.cssText = 'background:none; border:1px solid var(--border-color); color:var(--text-muted); border-radius:6px; padding:3px 8px; font-size:max(var(--fs-min, 0px), 11px); cursor:pointer; display:flex; align-items:center; gap:4px; margin-left:auto; margin-right:8px;';
         fleetBtn.innerHTML = `<i data-lucide="plane" style="width:13px;height:13px;"></i> ${isFr ? 'Flotte' : 'Fleet'}`;
         fleetBtn.addEventListener('click', (e) => e.stopPropagation());
         fleetBtn.addEventListener('click', () => {

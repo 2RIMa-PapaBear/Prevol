@@ -277,14 +277,14 @@ function _notamHtml(n) {
     const body = notamBody(n).replace(/</g, '&lt;');
     const fr = n.multiLanguage && n.multiLanguage.itemE;
     const orig = (fr && n.itemE && n.itemE.trim() && n.itemE.trim() !== fr.trim())
-        ? `<details style="margin-top:2px;"><summary style="cursor:pointer;color:#94A3B8;font-size:10px;">${isFr() ? 'Original (EN)' : 'Original (EN)'}</summary><div style="white-space:pre-wrap;font-size:11px;color:#94A3B8;">${n.itemE.replace(/</g, '&lt;')}</div></details>`
+        ? `<details style="margin-top:2px;"><summary style="cursor:pointer;color:#94A3B8;font-size:max(var(--fs-min, 0px), 10px);">${isFr() ? 'Original (EN)' : 'Original (EN)'}</summary><div style="white-space:pre-wrap;font-size:max(var(--fs-min, 0px), 11px);color:#94A3B8;">${n.itemE.replace(/</g, '&lt;')}</div></details>`
         : '';
-    const loc = n.itemA && n.itemA !== n.sectionCode ? `<span style="color:#7DD3FC;font-size:10px;">${escapeHtml(n.itemA)}</span>` : '';
+    const loc = n.itemA && n.itemA !== n.sectionCode ? `<span style="color:#7DD3FC;font-size:max(var(--fs-min, 0px), 10px);">${escapeHtml(n.itemA)}</span>` : '';
     return `<li style="margin:0 0 10px 0;">
         <div style="display:flex;gap:8px;align-items:baseline;flex-wrap:wrap;">
             <input type="checkbox" checked class="notam-ckb" data-nid="${escapeHtml(n.id)}" title="${isFr() ? 'Inclure dans le log de nav PDF' : 'Include in the nav log PDF'}" style="accent-color:var(--c-info);">
             <b style="font-family:'DM Mono',monospace;font-size:12px;">${escapeHtml(notamTitle(n))}</b>${loc}
-            <span style="color:#94A3B8;font-size:11px;">${escapeHtml(notamPeriod(n))}</span>
+            <span style="color:#94A3B8;font-size:max(var(--fs-min, 0px), 11px);">${escapeHtml(notamPeriod(n))}</span>
         </div>
         <div style="white-space:pre-wrap;font-size:12px;margin-top:2px;">${body}</div>${orig}
     </li>`;
@@ -301,12 +301,12 @@ export function _renderPib(pib, planRoute = [], opts = {}) {
         const p = (x) => String(x).padStart(2, '0');
         return `${p(d.getUTCDate())}-${p(d.getUTCMonth() + 1)}-${d.getUTCFullYear()} ${sep} ${p(d.getUTCHours())}:${p(d.getUTCMinutes())}`;
     };
-    let html = `<p style="font-size:11px;color:var(--text-muted);margin:4px 0 8px;">
+    let html = `<p style="font-size:max(var(--fs-min, 0px), 11px);color:var(--text-muted);margin:4px 0 8px;">
         ${t ? 'Dossier généré par SOFIA-Briefing (SIA)' : 'Bulletin from SOFIA-Briefing (SIA)'} ·
         ${pib.nbNotams ?? '?'} NOTAM · ${t ? 'valide du' : 'valid from'} ${fmtPibDate(pib.validFrom, t ? 'à' : 'at')} ${t ? 'au' : 'to'} ${fmtPibDate(pib.validTo, t ? 'à' : 'at')} (UTC)
     </p>`;
     if (!local && opts.excludedDetails?.length) {
-        html += `<p style="font-size:11px;color:var(--text-muted);margin:0 0 6px;">${t
+        html += `<p style="font-size:max(var(--fs-min, 0px), 11px);color:var(--text-muted);margin:0 0 6px;">${t
             ? `Non interrogé${opts.excludedDetails.length > 1 ? 's' : ''} (terrain${opts.excludedDetails.length > 1 ? 's' : ''} inconnu${opts.excludedDetails.length > 1 ? 's' : ''} de SOFIA) : ${escapeHtml(opts.excludedDetails.join(' · '))}`
             : `Skipped (unknown to SOFIA): ${escapeHtml(opts.excludedDetails.join(' · '))}`}</p>`;
     }
@@ -326,7 +326,7 @@ export function _renderPib(pib, planRoute = [], opts = {}) {
                 if (kept.length) { vfr2[cat] = kept; tot2 += kept.length; }
             }
             wpHtml += `<details style="margin:2px 0;">
-                <summary style="cursor:pointer;font-size:11px;font-weight:600;color:var(--primary);display:flex;align-items:center;gap:6px;">
+                <summary style="cursor:pointer;font-size:max(var(--fs-min, 0px), 11px);font-weight:600;color:var(--primary);display:flex;align-items:center;gap:6px;">
                     <input type="checkbox" checked class="notam-cat-ckb" style="accent-color:var(--c-info);" ${tot2 ? '' : 'disabled'}>
                     <span>${escapeHtml(icao)} — ${tot2 || aucun}</span>
                 </summary>
@@ -362,7 +362,7 @@ export function _renderPib(pib, planRoute = [], opts = {}) {
         html += `<h4 style="font-size:12px;margin:10px 0 4px;">${escapeHtml(gLabel)} — ${total || aucun}</h4>`;
         for (const [cat, list] of Object.entries(vfr)) {
             html += `<details style="margin:2px 0;">
-                <summary style="cursor:pointer;font-size:11px;font-weight:600;color:var(--primary);display:flex;align-items:center;gap:6px;">
+                <summary style="cursor:pointer;font-size:max(var(--fs-min, 0px), 11px);font-weight:600;color:var(--primary);display:flex;align-items:center;gap:6px;">
                     <input type="checkbox" checked class="notam-cat-ckb" style="accent-color:var(--c-info);">
                     <span>${cats[cat] || cat} (${list.length})</span>
                 </summary>
@@ -420,7 +420,7 @@ async function _search(body, planRoute) {
     document.dispatchEvent(new CustomEvent('notam-dossier-ready'));
     const counter = document.createElement('p');
     counter.id = 'notam-pdf-counter';
-    counter.style.cssText = 'font-size:11px;color:var(--text-muted);margin:6px 0 0;';
+    counter.style.cssText = 'font-size:max(var(--fs-min, 0px), 11px);color:var(--text-muted);margin:6px 0 0;';
     body.appendChild(counter);
     const majCounter = () => {
         const sel = getSelectedNotams().length;
@@ -503,7 +503,7 @@ function _mount() {
             <input id="notam-radius" type="number" min="10" max="40" step="1" value="${getRadiusNm()}"
                 style="width:58px;background:var(--input-bg,#0F172A);border:1px solid var(--border-color,#334155);border-radius:6px;color:var(--text-color,#E2E8F0);padding:3px 6px;font-family:'DM Mono',monospace;">
             <span>NM</span>
-            <span style="color:var(--text-muted,#94A3B8);font-size:10px;">10–40</span>
+            <span style="color:var(--text-muted,#94A3B8);font-size:max(var(--fs-min, 0px), 10px);">10–40</span>
         </div>
         <button id="notam-search" class="btn-primary" style="padding:6px 12px;font-size:12px;">
             ${tr ? 'Obtenir le dossier NOTAM' : 'Get NOTAM briefing'}
