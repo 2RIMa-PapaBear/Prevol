@@ -349,6 +349,9 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 ## Journal des versions
 <!-- Journal régénéré automatiquement par scripts/update-docs.mjs à chaque `npm run pub`. -->
 <!-- debut journal -->
+- **2026-10-31** — Circuit VAC : bouton allumé en thème clair, changement de terrain pendant un rendu pris en compte ; 7 calages pilote gravés
+- **2026-10-31** — Audit 27/10 : M7 (revêtements), M9 (masse mini pilote), N15 (visibilité directionnelle) ; critique de design ; compte rendu et roadmap à…
+- **2026-10-31** — README : journal des versions à jour (Z sécu du dégagement)
 - **2026-10-31** — Z sécu du dégagement sur le log de nav PDF : relief de la branche arrivée → dégagement et obstacles du couloir, plus la marge réglementaire
 - **2026-10-31** — README : journal des versions à jour (verdict unifié)
 - **2026-10-31** — Verdict unifié : givrage carburateur sévère dans le GO/NO-GO, raisons bloquantes en tête, ligne Préparation
@@ -361,11 +364,8 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 - **2026-10-31** — Graphique : légende de la ligne Soleil centrée
 - **2026-10-31** — Ajout de CLAUDE.md (commandes, déploiement, architecture)
 - **2026-10-31** — Ligne Soleil : icône jour/soleil bas/crépuscule/lune en phase, ligne plus compacte, légende
-- **2026-10-30** — Ergonomie (audit 27/10) : zones tactiles, textes sur téléphone, libellés, perte du GPS, contrastes
-- **2026-10-30** — AIRAC: fréquences eAIP + sup AIP (2026-10-30)
-- **2026-10-30** — Sup AIP : rapprochement géographique avec le vol et noms sans accents
 <!-- fin journal -->
-<!-- docs:lastSha=6dbdc1eadd8cead25febac8e5a273ff1ca33298f -->
+<!-- docs:lastSha=66a70e5c5112ea7939d2f520319f5f3b06192995 -->
 
 
 
