@@ -79,7 +79,14 @@ function majDoc({ file, ancreFin, entree, habillage }) {
     const re = new RegExp(habillage.motifEntree, 'gm');
     const items = s.match(re) || [];
     if (items.length > MAX_ENTREES) {
-        for (const it of items.slice(MAX_ENTREES)) s = s.replace(it + '\n', '').replace(it, '');
+        for (const it of items.slice(MAX_ENTREES)) {
+            const i = s.indexOf(it);
+            if (i < 0) continue;
+            let j = i + it.length;
+            if (s[j] === '\r') j++;
+            if (s[j] === '\n') j++;
+            s = s.slice(0, i) + s.slice(j);
+        }
         fs.writeFileSync(p, s);
     }
     console.log(`  ${file} : +${entrees.length} entrée(s)`);

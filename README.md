@@ -349,6 +349,11 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 ## Journal des versions
 <!-- Journal régénéré automatiquement par scripts/update-docs.mjs à chaque `npm run pub`. -->
 <!-- debut journal -->
+- **2026-10-31** — update-docs : l'élagage du journal ne laisse plus de lignes vides (README en CRLF) ; README nettoyé
+- **2026-10-31** — Design : verdict en tête, menu Réglages, échelle typographique, rail Briefing et onglets mobiles
+- **2026-10-31** — Sécurité des vols : alerte nav de nuit avec avion VFR jour, MTOW obligatoire (M5), déclinaison WMM sans OACI (M8)
+- **2026-10-31** — README : journal des versions à jour (ergonomie, ligne Soleil), lignes vides parasites retirées
+- **2026-10-31** — Notices et compte rendu : route/cap (Rv, Cm, Rm), perte du GPS, ligne Soleil, ergonomie en prod
 - **2026-10-31** — README : journal des versions à jour (source unique écran/PDF), lignes vides parasites retirées
 - **2026-10-31** — Graphique : légende de la ligne Soleil centrée
 - **2026-10-31** — Ajout de CLAUDE.md (commandes, déploiement, architecture)
@@ -359,17 +364,8 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 - **2026-10-31** — Circuit VAC : bouton allumé en thème clair, changement de terrain pendant un rendu pris en compte ; 7 calages pilote gravés
 - **2026-10-31** — Audit 27/10 : M7 (revêtements), M9 (masse mini pilote), N15 (visibilité directionnelle) ; critique de design ; compte rendu et roadmap à…
 - **2026-10-31** — README : journal des versions à jour (Z sécu du dégagement)
-- **2026-10-31** — Z sécu du dégagement sur le log de nav PDF : relief de la branche arrivée → dégagement et obstacles du couloir, plus la marge réglementaire
-- **2026-10-31** — README : journal des versions à jour (verdict unifié)
-- **2026-10-31** — Verdict unifié : givrage carburateur sévère dans le GO/NO-GO, raisons bloquantes en tête, ligne Préparation
-- **2026-10-31** — README : journal des versions à jour (design, sécurité des vols, repli TAF)
-- **2026-10-31** — TAF : repli vers le terrain voisin rétabli (bbox arrondi), message d'une ligne plus replié à tort
-
-
-
-
 <!-- fin journal -->
-<!-- docs:lastSha=d21f09a7feda7fda8a0584a60213fe4959fe4b81 -->
+<!-- docs:lastSha=9ecbc7cd5e472853b5c0cd0fee18881369098d42 -->
 
 
 
