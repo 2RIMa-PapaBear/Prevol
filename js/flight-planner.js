@@ -383,6 +383,71 @@ export function diversionTerrainMaxFt(profile, obstacles) {
     for (const o of obstacles || []) if (Number.isFinite(o.topFt) && o.topFt > max) max = o.topFt;
     return max === -Infinity ? null : Math.round(max);
 }
+// Z sécu : point le plus haut + marge réglementaire, arrondi aux 500 ft supérieurs (null si relief inconnu).
+export function zSecuFt(highestFt, marginFt = 1000) {
+    return Number.isFinite(highestFt) ? Math.ceil((highestFt + marginFt) / 500) * 500 : null;
+}
+// Tronçons du plan, source unique de l'écran et du PDF (log de nav, résumé, profil).
+// Valeurs brutes (null si inconnues) : la mise en forme reste à l'affichage.
+export function navLogLegs(plan, { tasKt = null } = {}) {
+    if (!plan) return [];
+    const multi = Array.isArray(plan.legs) && plan.legs.length > 0;
+    const legs = multi ? plan.legs : [{
+        from: plan.from, to: plan.to, distanceNm: plan.distanceNm, trueCourse: plan.trueCourse,
+        magHeading: plan.magHeading, legTimeMin: plan.legTimeMin, groundSpeed: plan.groundSpeed,
+        cruiseAltFt: plan.cruiseAltFt, fuel: { tripFuelL: plan.fuel?.tripFuelL },
+    }];
+    const decl = plan.declination ?? 0;
+    const margin = plan.clearanceRegFt ?? 1000;
+    const prof = plan.elevationProfile;
+    const total = legs.reduce((s, lg) => s + (lg.distanceNm || 0), 0);
+    const terrainOk = !!prof?.points?.length && total > 0 && !prof.noTerrain;
+    const num = v => (Number.isFinite(v) ? v : null);
+    let start = 0;
+    let remain = total;
+    const out = legs.map((lg, i) => {
+        const a = start, b = start + (lg.distanceNm || 0);
+        start = b;
+        let highest = null;
+        if (terrainOk) {
+            for (const p of prof.points) {
+                const f = p.frac == null ? null : p.frac * total;
+                if (f != null && f >= a - 1 && f <= b + 1 && Number.isFinite(p.elevFt) && (highest == null || p.elevFt > highest)) highest = p.elevFt;
+            }
+            for (const o of (plan.obstacles || [])) {
+                const f = (o.frac ?? -1) * total;
+                if (f >= a - 1 && f <= b + 1 && Number.isFinite(o.topFt) && (highest == null || o.topFt > highest)) highest = o.topFt;
+            }
+        }
+        const row = {
+            fromIcao: lg.from?.icao ?? null, toIcao: lg.to?.icao ?? null,
+            distNm: num(lg.distanceNm), distRemainNm: num(remain),
+            trueCourse: num(lg.trueCourse), rmDeg: magneticTrackDeg(lg.trueCourse, decl), cmDeg: num(lg.magHeading),
+            zSecuFt: zSecuFt(highest, margin), zRetFt: num(lg.cruiseAltFt ?? plan.cruiseAltFt),
+            gsKt: num(lg.groundSpeed),
+            tsvMin: (tasKt && lg.distanceNm) ? Math.round(lg.distanceNm / tasKt * 60) : null,
+            tavMin: num(lg.legTimeMin), fuelL: num(lg.fuel?.tripFuelL),
+            pose: multi && i < legs.length - 1 && !!plan.legPoses?.[i],
+            poseEnd: multi ? (plan.legPoses ? !!plan.legPoses[i] : i === legs.length - 1) : true,
+            diversion: false,
+        };
+        remain -= lg.distanceNm || 0;
+        return row;
+    });
+    const div = plan.fuel?.diversion;
+    if (div?.icao && Number.isFinite(div.distNm)) {
+        out.push({
+            fromIcao: legs[legs.length - 1].to?.icao ?? null, toIcao: div.icao,
+            distNm: div.distNm, distRemainNm: div.distNm,
+            trueCourse: num(div.trueCourse), rmDeg: magneticTrackDeg(div.trueCourse, decl), cmDeg: num(div.magHeading),
+            zSecuFt: zSecuFt(div.terrainMaxFt, margin), zRetFt: null, gsKt: num(div.gsKt),
+            tsvMin: (tasKt && div.distNm) ? Math.round(div.distNm / tasKt * 60 + INTEGRATION_MIN) : null,
+            tavMin: num(div.timeMin), fuelL: num(div.fuelL),
+            pose: false, poseEnd: true, diversion: true, gsFallback: !!div.gsFallback,
+        });
+    }
+    return out;
+}
 async function _withDiversionTerrain(div, destLat, destLon, destElevFt) {
     if (!div?.icao) return div;
     try {

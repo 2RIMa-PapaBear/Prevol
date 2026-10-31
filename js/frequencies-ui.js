@@ -8,6 +8,7 @@ import { hasVac, openVac } from './vac-viewer.js';
 import { loadIcarusIndex, icarusEntry } from './icarus.js';
 import { getDeclinationForIcao } from './magvar.js';
 import { getFlightMode } from './flight-mode.js';
+import { stopoverIcaos } from './takeoff-performance.js';
 export async function showFrequenciesWidget(icao) {
     const freqContainer = document.getElementById('frequencies-widget');
     const terrainContainer = document.getElementById('airfield-widget');
@@ -34,26 +35,40 @@ export async function showFrequenciesWidget(icao) {
     const runways = runwayRows(icao, apt, sia);
     const avecCarte = await hasVac(icao).catch(() => false);
     const icarus = icarusEntry(icao);
-    let dest = null;
+    // Terrains du vol : départ, étapes posées, arrivée, dégagement (mode navigation).
+    const others = [];
     if (getFlightMode() === 'nav') {
-        const d = ((document.getElementById('route-to-input')?.value || '').trim().toUpperCase())
+        const ok = (c) => /^[A-Z][A-Z0-9]{3}$/.test(c);
+        const dest = ((document.getElementById('route-to-input')?.value || '').trim().toUpperCase())
             || (state.route?.length ? String(state.route[state.route.length - 1]).toUpperCase() : '');
-        if (/^[A-Z][A-Z0-9]{3}$/.test(d) && d !== icao) dest = d;
+        const vus = new Set([icao]);
+        const add = (c, role) => { if (ok(c) && !vus.has(c)) { vus.add(c); others.push({ code: c, role }); } };
+        for (const c of stopoverIcaos(state.route, state.routePoses)) add(c, 'stop');
+        add(dest, 'dest');
+        add(String(state.diversionIcao || '').toUpperCase(), 'div');
     }
-    let apt2 = null, sia2 = null, vac2 = null, avecCarte2 = false, icarus2 = null, freqs2 = [], source2 = null;
-    if (dest) {
-        apt2 = getAirportByICAO(dest);
-        ({ source: source2, freqs: freqs2 } = getAirportFreqs(dest, apt2?.frequencies));
-        sia2 = aux ? getSiaAirfield(dest) : null;
-        vac2 = getVacLink(dest);
-        avecCarte2 = await hasVac(dest).catch(() => false);
-        icarus2 = icarusEntry(dest);
-    }
+    const ROLE = {
+        dep: isFr ? ['Fréquences de départ', 'Info terrain de départ'] : ['Frequencies — departure', 'Airfield info — departure'],
+        stop: isFr ? ['Fréquences d\u2019étape', 'Info terrain d\u2019étape'] : ['Frequencies — stopover', 'Airfield info — stopover'],
+        dest: isFr ? ['Fréquences d\u2019arrivée', 'Info terrain d\u2019arrivée'] : ['Frequencies — arrival', 'Airfield info — arrival'],
+        div: isFr ? ['Fréquences du dégagement', 'Info terrain du dégagement'] : ['Frequencies — alternate', 'Airfield info — alternate'],
+    };
+    const titre = (role, code, i) => others.length
+        ? `${ROLE[role][i]} · ${code}`
+        : (i ? (isFr ? 'Info terrain' : 'Airfield info') : (isFr ? 'Fréquences' : 'Frequencies'));
     const freqBlocks = [];
-    if (freqs.length) freqBlocks.push({ freqs, source, title: isFr ? 'Fréquences' : 'Frequencies' });
-    if (freqs2.length) {
-        if (freqBlocks.length) freqBlocks[0].title = isFr ? 'Fréquences de départ' : 'Frequencies — departure';
-        freqBlocks.push({ freqs: freqs2, source: source2, title: isFr ? 'Fréquences d\u2019arrivée' : 'Frequencies — arrival' });
+    if (freqs.length) freqBlocks.push({ freqs, source, title: titre('dep', icao, 0) });
+    const blocks = [{ icao, ident, runways, sia, vac, avecCarte, icarus, title: titre('dep', icao, 1) }];
+    for (const { code, role } of others) {
+        const a2 = getAirportByICAO(code);
+        const f2 = getAirportFreqs(code, a2?.frequencies);
+        if (f2.freqs.length) freqBlocks.push({ freqs: f2.freqs, source: f2.source, title: titre(role, code, 0) });
+        const s2 = aux ? getSiaAirfield(code) : null;
+        blocks.push({
+            icao: code, ident: identityRows(code, a2, s2, isFr), runways: runwayRows(code, a2, s2), sia: s2,
+            vac: getVacLink(code), avecCarte: await hasVac(code).catch(() => false), icarus: icarusEntry(code),
+            title: titre(role, code, 1),
+        });
     }
     if (freqBlocks.length) {
         const body = makeCollapsible(freqContainer, isFr ? 'Fréquences' : 'Frequencies', 'headset');
@@ -61,15 +76,6 @@ export async function showFrequenciesWidget(icao) {
         freqContainer.style.display = 'block';
     } else {
         freqContainer.style.display = 'none';
-    }
-    const blocks = [{ icao, ident, runways, sia, vac, avecCarte, icarus, title: isFr ? 'Info terrain' : 'Airfield info' }];
-    if (dest) {
-        const ident2 = identityRows(dest, apt2, sia2, isFr);
-        const runways2 = runwayRows(dest, apt2, sia2);
-        if (ident2.length || runways2.length || sia2?.horAts || sia2?.tel || sia2?.horAvt || avecCarte2 || !!vac2 || icarus2) {
-            blocks[0].title = isFr ? 'Info terrain de départ' : 'Airfield info — departure';
-            blocks.push({ icao: dest, ident: ident2, runways: runways2, sia: sia2, vac: vac2, avecCarte: avecCarte2, icarus: icarus2, title: isFr ? 'Info terrain d\u2019arrivée' : 'Airfield info — arrival' });
-        }
     }
     const hasData = (b) => b.ident.length || b.runways.length || b.sia?.horAts || b.sia?.tel || b.sia?.horAvt || b.avecCarte || !!b.vac || !!b.icarus;
     const shown = blocks.filter(hasData);
@@ -342,4 +348,16 @@ function terrainSourceNote(hasSia, isFr) {
     return hasSia
         ? (isFr ? `infos terrain : SIA${auxAirac ? ' (AIRAC ' + auxAirac + ')' : ''}` : `field info: SIA${auxAirac ? ' (AIRAC ' + auxAirac + ')' : ''}`)
         : (isFr ? 'infos terrain : base embarquée' : 'field info: embedded database');
+}
+// Route, poses ou dégagement modifiés : les terrains affichés suivent le plan.
+if (typeof document !== 'undefined') {
+    let _rafraichir = null;
+    const _suivrePlan = () => {
+        clearTimeout(_rafraichir);
+        _rafraichir = setTimeout(() => {
+            if (state.requestedIcao && document.getElementById('airfield-widget')) showFrequenciesWidget(state.requestedIcao);
+        }, 300);
+    };
+    window.addEventListener('navplan-changed', _suivrePlan);
+    document.addEventListener('diversion-changed', _suivrePlan);
 }

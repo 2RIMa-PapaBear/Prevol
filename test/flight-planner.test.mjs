@@ -6,7 +6,7 @@ import {
     windCorrection,
     trueToMagneticHdg,
     computeFuel,
-    computeDiversionLeg, diversionTerrainMaxFt,
+    computeDiversionLeg, diversionTerrainMaxFt, navLogLegs, zSecuFt,
     cheapestWaypointInsertion,
     RESERVES,
     regulatoryReserveMin,
@@ -475,5 +475,47 @@ describe('diversionTerrainMaxFt — Z sécu de la branche dégagement', () => {
         assert.equal(diversionTerrainMaxFt(prof, [{ topFt: null }]), 640, 'obstacle sans hauteur ignoré');
         assert.equal(diversionTerrainMaxFt(null, null), null, 'rien de connu → pas de Z sécu');
         assert.equal(diversionTerrainMaxFt({ points: [{ elevFt: NaN }] }, []), null);
+    });
+});
+
+describe('navLogLegs — source unique des tronçons (écran et PDF)', () => {
+    const plan = {
+        declination: 2, clearanceRegFt: 1000, cruiseAltFt: 2500,
+        legs: [
+            { from: { icao: 'LFRV' }, to: { icao: 'LFRI' }, distanceNm: 40, trueCourse: 100, magHeading: 95, legTimeMin: 24, groundSpeed: 100, cruiseAltFt: 2500, fuel: { tripFuelL: 10 } },
+            { from: { icao: 'LFRI' }, to: { icao: 'LFRS' }, distanceNm: 60, trueCourse: null, magHeading: null, legTimeMin: 36, groundSpeed: 100, cruiseAltFt: 3500, fuel: { tripFuelL: 15 } },
+        ],
+        legPoses: [true, false],
+        elevationProfile: { points: [{ frac: 0.1, elevFt: 300 }, { frac: 0.5, elevFt: 900 }, { frac: 0.9, elevFt: 150 }] },
+        obstacles: [{ frac: 0.8, topFt: 1100 }],
+        fuel: { diversion: { icao: 'LFRE', distNm: 31, trueCourse: 270, magHeading: 268, timeMin: 24, fuelL: 8, terrainMaxFt: 125 } },
+    };
+    const rows = navLogLegs(plan, { tasKt: 100 });
+
+    test('Z sécu par tronçon : relief et obstacles de la portion, marge réglementaire, 500 ft supérieurs', () => {
+        assert.equal(rows[0].zSecuFt, 1500, 'tronçon 1 (0-40 NM) : 300 ft + 1000 → 1500');
+        assert.equal(rows[1].zSecuFt, 2500, 'tronçon 2 : obstacle 1100 ft + 1000 → 2500');
+        assert.equal(rows[2].zSecuFt, 1500, 'dégagement : 125 ft + 1000 → 1500');
+    });
+    test('route magnétique calculée une seule fois ; route inconnue → null (plus de « 000 » imprimé)', () => {
+        assert.equal(rows[0].rmDeg, 98);
+        assert.equal(rows[1].rmDeg, null);
+        assert.equal(rows[1].cmDeg, null);
+        assert.equal(rows[2].rmDeg, 268);
+    });
+    test('distances restantes, temps sans vent, poses et ligne dégagement', () => {
+        assert.deepEqual(rows.map(r => r.distRemainNm), [100, 60, 31]);
+        assert.deepEqual(rows.map(r => r.tsvMin), [24, 36, 19 + INTEGRATION_MIN]);
+        assert.deepEqual(rows.map(r => r.pose), [true, false, false]);
+        assert.deepEqual(rows.map(r => r.diversion), [false, false, true]);
+        assert.deepEqual(rows.map(r => r.zRetFt), [2500, 3500, null]);
+    });
+    test('plan à un seul tronçon et relief inconnu', () => {
+        const one = navLogLegs({ from: { icao: 'LFRV' }, to: { icao: 'LFRS' }, distanceNm: 50, trueCourse: 120, magHeading: 118, legTimeMin: 30, cruiseAltFt: 2000, fuel: { tripFuelL: 12 } });
+        assert.equal(one.length, 1);
+        assert.equal(one[0].zSecuFt, null);
+        assert.equal(one[0].fuelL, 12);
+        assert.equal(one[0].poseEnd, true);
+        assert.equal(zSecuFt(1400, 1500), 3000, 'marge de nuit');
     });
 });

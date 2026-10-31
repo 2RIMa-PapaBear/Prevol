@@ -2,7 +2,7 @@ import { state, escapeHtml, signalerModuleIndisponible } from './core.js';
 import { makeCollapsible } from './collapsible.js';
 import { getActiveAircraft } from './aircraft-fleet.js';
 import { computeWb, resolveLoads } from './wb-core.js';
-import { evaluateTakeoffPerformance, evaluateLandingPerformance, evaluateLandingAtDestination } from './takeoff-performance.js';
+import { evaluateTakeoffPerformance, evaluateLandingPerformance, evaluateLandingAtDestination, stopoverIcaos } from './takeoff-performance.js';
 import { getCurrentNotams, getLastNotamFetchTs, getSelectedNotams } from './notam.js';
 import { hasVac, openVac, getVacConsultedTs } from './vac-viewer.js';
 import { getLastMetarObsMs } from './data-age.js';
@@ -72,7 +72,9 @@ export async function collectFileInputs() {
     const notamCount = notamTotal ? getSelectedNotams().length : 0;
     const ts = getLastNotamFetchTs();
     const notamAgeMin = ts ? Math.round((Date.now() - ts) / 60000) : null;
-    const fields = [...new Set([icao, hasDest ? destInput : null, hasDest ? (state.diversionIcao || null) : null]
+    // VAC à consulter : départ, étapes posées, arrivée, dégagement (mêmes terrains que le PDF).
+    const etapes = hasDest ? stopoverIcaos(state.route, state.routePoses) : [];
+    const fields = [...new Set([icao, ...etapes, hasDest ? destInput : null, hasDest ? (state.diversionIcao || null) : null]
         .filter(v => v && /^[A-Z][A-Z0-9]{3}$/.test(v)))];
     const vac = [];
     for (const f of fields) {

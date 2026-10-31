@@ -86,11 +86,13 @@ function _surfaceState(state, isFr) {
 }
 
 const _lvlColor = (lvl) => lvl === 'danger' ? '#EF4444' : (lvl === 'caution' || lvl === 'limitative' ? '#F59E0B' : '#10B981');
+// etape : true (étape posée) ou 'div' (terrain de dégagement)
+const _ldgQuoi = (etape, isFr) => etape === 'div' ? (isFr ? ' dégagement' : ' alternate') : (etape ? (isFr ? ' étape' : ' stopover') : '');
 function _ldgTitleHTML(icao, isFr, etape) {
     return `
                     <div class="to-kicker">
                         <i data-lucide="plane-landing" style="width:13px;height:13px;"></i>
-                        ${isFr ? 'Atterrissage' : 'Landing'}${etape ? (isFr ? ' étape' : ' stopover') : ''} · ${escapeHtml(icao)}
+                        ${isFr ? 'Atterrissage' : 'Landing'}${_ldgQuoi(etape, isFr)} · ${escapeHtml(icao)}
                     </div>`;
 }
 function _ldgLoadingHTML(icao, isFr, etape) {
@@ -134,7 +136,7 @@ function _ldgSectionHTML(landing, icao, isFr, activeRwyFallback, etape = false) 
     return `
             <div class="to-kicker">
                 <i data-lucide="plane-landing" style="width:13px;height:13px;"></i>
-                ${isFr ? 'Atterrissage' : 'Landing'}${etape ? (isFr ? ' étape' : ' stopover') : ''} · ${escapeHtml(icao)}
+                ${isFr ? 'Atterrissage' : 'Landing'}${_ldgQuoi(etape, isFr)} · ${escapeHtml(icao)}
             </div>
             ${landing.metarFrom ? `
             <div class="to-help">
@@ -207,6 +209,8 @@ function render(container, r, icao) {
     const stops = (isNav && hasNavDest && hasLdgRefs)
         ? stopoverIcaos(state.route, state.routePoses).filter(c => c !== destInput)
         : [];
+    const divIcao = (isNav && hasNavDest && hasLdgRefs && /^[A-Z][A-Z0-9]{3}$/.test(state.diversionIcao || '') && state.diversionIcao !== destInput)
+        ? state.diversionIcao : null;
 
     container.innerHTML = `
         <div class="to-aircraft-bar">
@@ -257,6 +261,7 @@ function render(container, r, icao) {
             <div class="to-ldg-body">
                 ${ldgSync ? _ldgSectionHTML(ldgSync, icao, isFr, activeRwy) : (isNav && hasNavDest ? _ldgLoadingHTML(ldgTarget, isFr, false) : '')}
             </div>
+            ${divIcao ? `<div class="to-ldg-stop to-ldg-div" data-icao="${escapeHtml(divIcao)}">${_ldgLoadingHTML(divIcao, isFr, 'div')}</div>` : ''}
         </div>` : (!isNav || hasNavDest ? `
         <div class="to-ldg-warn">
             <i data-lucide="plane-landing" style="width:13px;height:13px;vertical-align:-2px;color:var(--c-warn);"></i>
@@ -284,6 +289,13 @@ function render(container, r, icao) {
                 if (token !== _ldgSeq || !container.isConnected) return;
                 const host = container.querySelector(`.to-ldg-stop[data-icao="${CSS.escape(c)}"]`);
                 if (host) _fillLanding(host, landing, c, isFr, true);
+            });
+        }
+        if (divIcao) {
+            evaluateLandingAtDestination(divIcao).then(landing => {
+                if (token !== _ldgSeq || !container.isConnected) return;
+                const host = container.querySelector('.to-ldg-div');
+                if (host) _fillLanding(host, landing, divIcao, isFr, 'div');
             });
         }
     }
@@ -324,4 +336,17 @@ function render(container, r, icao) {
     }
 
     if (window.lucide) window.lucide.createIcons({ root: container });
+}
+// Route, poses ou dégagement modifiés : les atterrissages affichés suivent le plan.
+if (typeof document !== 'undefined') {
+    let _rafraichir = null;
+    const _suivrePlan = () => {
+        clearTimeout(_rafraichir);
+        _rafraichir = setTimeout(() => {
+            const c = document.getElementById('takeoff-widget');
+            if (c && c.style.display !== 'none' && state.requestedIcao) showTakeoffWidget(state.requestedIcao);
+        }, 300);
+    };
+    window.addEventListener('navplan-changed', _suivrePlan);
+    document.addEventListener('diversion-changed', _suivrePlan);
 }

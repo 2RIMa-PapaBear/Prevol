@@ -15,6 +15,7 @@ if (typeof document !== 'undefined') {
 import { getActiveAircraftId, getActiveAircraft, getFleet, updateAircraft, fuelCapacityOf } from './aircraft-fleet.js';
 import { getActiveRunwayNameForIcao, evaluateTakeoffFromRaw, evaluateLandingFromRaw, evaluateLandingAtDestination, fetchTafWithFallback, getAircraftRef, stopoverIcaos } from './takeoff-performance.js';
 import { showTakeoffWidget } from './takeoff-ui.js';
+import { takeoffProfileSvg, landingProfileSvg, svgForPrint } from './takeoff-profile.js';
 import { showFrequenciesWidget } from './frequencies-ui.js';
 import { collectFileInputs, computeFileTiles, showFlightFile } from './flight-file.js';
 import { getVacIndexInfo, getVacConsultedTs } from './vac-viewer.js';
@@ -23,7 +24,39 @@ import { getLastNotamFetchTs } from './notam.js';
 import { getSelectedNotams, getCurrentNotams } from './notam.js';
 import { computeWb, resolveLoads, stopBurnsL } from './wb-core.js';
 import { makeCollapsible } from './collapsible.js';
-import { computeFlightPlan, computeMultiLegFlightPlan, getDefaultAircraftPerf, greatCircleDistanceNm, computeLeg2Fuel, RESERVES, computeLocalFuelDevis, localReserveMin, localFlightIsNight, regulatoryReserveMin, vfrCruiseLevel, INTEGRATION_MIN, magneticTrackDeg } from './flight-planner.js';
+import { computeFlightPlan, computeMultiLegFlightPlan, getDefaultAircraftPerf, greatCircleDistanceNm, computeLeg2Fuel, RESERVES, computeLocalFuelDevis, localReserveMin, localFlightIsNight, regulatoryReserveMin, vfrCruiseLevel, magneticTrackDeg, navLogLegs } from './flight-planner.js';
+// Angle sur trois chiffres (000-359), vide si inconnu.
+// Schéma de piste du PDF : le SVG de l'écran (takeoff-profile.js) rendu en image, pour que
+// le dossier imprimé montre exactement la même représentation.
+const PROFILE_PRINT_W = 600;
+async function _profilePng(svg) {
+    try {
+        const src = svgForPrint(svg);
+        const vb = src.match(/viewBox="0 0 ([0-9.]+) ([0-9.]+)"/);
+        if (!vb) return null;
+        const w = Number(vb[1]), h = Number(vb[2]), k = 3;
+        const url = URL.createObjectURL(new Blob([src], { type: 'image/svg+xml' }));
+        try {
+            const img = new Image();
+            await new Promise((ok, ko) => { img.onload = ok; img.onerror = ko; img.src = url; });
+            const cv = document.createElement('canvas');
+            cv.width = Math.round(w * k); cv.height = Math.round(h * k);
+            const c = cv.getContext('2d');
+            c.fillStyle = '#FFFFFF'; c.fillRect(0, 0, cv.width, cv.height);
+            c.drawImage(img, 0, 0, cv.width, cv.height);
+            return { url: cv.toDataURL('image/png'), ratio: h / w };
+        } finally { URL.revokeObjectURL(url); }
+    } catch { return null; }
+}
+// Étapes posées d'un plan multi-tronçons (codes OACI, dans l'ordre du vol).
+const _stopsPosees = (plan) => (Array.isArray(plan?.waypoints) && plan.waypoints.length > 2)
+    ? stopoverIcaos(plan.waypoints.map(w => w.icao),
+        plan.waypoints.slice(1).filter((w, i) => plan.legPoses?.[i]).map(w => w.icao))
+    : [];
+// Profil vertical par tronçon (écran et PDF), tiré des mêmes tronçons que le log.
+const _legProfile = (plan) => navLogLegs(plan).filter(r => !r.diversion)
+    .map(r => ({ altFt: r.zRetFt, gsKt: r.gsKt, nm: r.distNm, poseEnd: r.poseEnd }));
+const _deg3 = v => (Number.isFinite(v) ? String(Math.round(v) % 360).padStart(3, '0') : '');
 import { profileLengthKm } from './route-elevation.js';
 import { flightIsNight } from './engine.js';
 import { evaluateVfrMinima, collectVfrMinima } from './vfr-minima.js';
@@ -234,14 +267,7 @@ export async function showFlightPlanner(fromIcao, toIcao) {
         const waypoints = (plan.isMultiLeg && plan.waypoints)
             ? plan.waypoints.map(w => ({ icao: w.icao, name: _wpDisplayName(w.icao), lat: w.lat, lon: w.lon }))
             : null;
-        const legProfile = plan.isMultiLeg
-            ? plan.legs.map((l, i) => ({
-                altFt: l.cruiseAltFt,
-                gsKt: l.groundSpeed,
-                nm: l.distanceNm,
-                poseEnd: plan.legPoses ? !!plan.legPoses[i] : i === plan.legs.length - 1,
-            }))
-            : [{ altFt: plan.cruiseAltFt, gsKt: plan.groundSpeed, nm: plan.distanceNm, poseEnd: true }];
+        const legProfile = _legProfile(plan);
         renderElevationChart('elevation-profile-container', plan.elevationProfile, cruiseAlt, fromIcao, toIcao, waypoints, plan.routeAirspaces, legProfile, plan.clearanceRegFt, plan.clearanceLegalFt);
         const prof = plan.elevationProfile;
         const totalMin = plan.isMultiLeg ? (plan.totalTimeMin || 0) : (plan.legTimeMin || 0);
@@ -347,6 +373,29 @@ async function _generateNavLogPdfInto(tab, { file = false, local = false } = {})
         catch { console.warn('jsPDF indisponible (vendor/jspdf.umd.min.js)'); return; }
     }
     let vacPagesData = [];
+    // Cartes VAC de tous les terrains du vol : départ, étapes posées, arrivée, dégagement.
+    async function _collectVacPages() {
+        const out = [];
+        try {
+            const { vacPageImages } = await import('./vac-viewer.js');
+            const fr = state.lang === 'fr';
+            const stops = (!local && isMulti) ? _stopsPosees(plan).filter(c => c !== toIcao) : [];
+            const terrains = [
+                [fromIcao, fr ? 'Départ' : 'Dep.'],
+                ...stops.map(c => [c, fr ? 'Étape' : 'Stop']),
+                [toIcao, fr ? 'Arrivée' : 'Arr.'],
+                [state.diversionIcao, fr ? 'Dégagement' : 'Alt.'],
+            ];
+            const vus = new Set();
+            for (const [icao, role] of terrains) {
+                if (!icao || vus.has(icao)) continue;
+                vus.add(icao);
+                const r = await vacPageImages(icao, { win: (tab && !tab.closed) ? tab : null });
+                if (r?.pages?.length) out.push({ icao, label: `${role} ${icao}`, airac: r.airac, pages: r.pages });
+            }
+        } catch (e) { console.warn('cartes VAC ignorées :', e.message); }
+        return out;
+    }
 
     const isMulti = Array.isArray(plan.legs) && plan.legs.length > 0;
     const legs = isMulti ? plan.legs : [{
@@ -371,55 +420,19 @@ async function _generateNavLogPdfInto(tab, { file = false, local = false } = {})
         ? { dir: windDir === 'VRB' ? null : windDir, speed: windKt }
         : null;
     const runway = getActiveRunwayNameForIcao(fromIcao, rwyWind, decl) || '';
-    const zRet = plan.cruiseAltFt;
-    const zAdd = plan.clearanceRegFt ?? 1000;
     const prof = plan.elevationProfile;
-    let cum = 0;
-    const bounds = legs.map(lg => { const b = [cum, cum + lg.distanceNm]; cum += lg.distanceNm; return b; });
-    const zSecuFor = (i) => {
-        if (!prof?.points?.length || cum <= 0 || prof.noTerrain) return '';
-        const [a, b] = bounds[i];
-        let max = -Infinity;
-        for (const p of prof.points) {
-            if (p.frac == null) continue;
-            const f = p.frac * cum;
-            if (f >= a - 1 && f <= b + 1 && p.elevFt > max) max = p.elevFt;
-        }
-        for (const o of (plan.obstacles || [])) {
-            const f = (o.frac ?? -1) * cum;
-            if (f >= a - 1 && f <= b + 1 && o.topFt > max) max = o.topFt;
-        }
-        return max === -Infinity ? '' : Math.ceil((max + zAdd) / 500) * 500;
-    };
-
-    let remain = totalNm;
-    const rows = local ? [] : legs.map((lg, i) => {
-        const rm = ((Math.round((lg.trueCourse ?? 0) - decl) % 360) + 360) % 360;
-        const row = {
-            from: _wpDisplayName(lg.from.icao), to: _wpDisplayName(lg.to.icao),
-            distRemain: Math.round(remain), dist: Math.round(lg.distanceNm),
-            zSecu: zSecuFor(i), zRet: lg.cruiseAltFt ?? zRet ?? '',
-            rm: String(rm).padStart(3, '0'), cm: String(lg.magHeading ?? '').padStart(3, '0'),
-            tsv: (tas && lg.distanceNm) ? Math.round(lg.distanceNm / tas * 60) : '',
-            tav: lg.legTimeMin ?? '',
-            pose: isMulti && i < legs.length - 1 && !!plan.legPoses?.[i],
-        };
-        remain -= lg.distanceNm;
-        return row;
-    });
+    // Tronçons : même source que l'écran (navLogLegs), seule la mise en forme est faite ici.
+    const navLegs = navLogLegs(plan, { tasKt: tas });
+    const _v = v => v ?? '';
+    const rows = local ? [] : navLegs.map(r => ({
+        from: _wpDisplayName(r.fromIcao), to: _wpDisplayName(r.toIcao), diversion: r.diversion || undefined,
+        distRemain: r.distRemainNm != null ? Math.round(r.distRemainNm) : '', dist: r.distNm != null ? Math.round(r.distNm) : '',
+        zSecu: _v(r.zSecuFt), zRet: _v(r.zRetFt),
+        rm: _deg3(r.rmDeg), cm: _deg3(r.cmDeg),
+        tsv: _v(r.tsvMin), tav: _v(r.tavMin),
+        pose: r.pose,
+    }));
     const div = plan.fuel?.diversion;
-    if (!local && div?.icao && div.distNm != null) {
-        rows.push({
-            from: _wpDisplayName(toIcao), to: _wpDisplayName(div.icao), diversion: true,
-            distRemain: Math.round(div.distNm), dist: Math.round(div.distNm),
-            zSecu: Number.isFinite(div.terrainMaxFt) ? Math.ceil((div.terrainMaxFt + zAdd) / 500) * 500 : '',
-            zRet: '',
-            rm: div.trueCourse != null ? String((((Math.round(div.trueCourse - decl)) % 360) + 360) % 360).padStart(3, '0') : '',
-            cm: div.magHeading != null ? String(div.magHeading).padStart(3, '0') : '',
-            tsv: (tas && div.distNm) ? Math.round(div.distNm / tas * 60 + INTEGRATION_MIN) : '',
-            tav: div.timeMin ?? '',
-        });
-    }
 
     const h = Math.floor((totalMin || 0) / 60), m = Math.round((totalMin || 0) % 60);
     const timeLabel = totalMin ? (h > 0 ? `${h}h${String(m).padStart(2, '0')}` : `${m} min`) : '';
@@ -470,19 +483,12 @@ async function _generateNavLogPdfInto(tab, { file = false, local = false } = {})
             belowTerrain: !!plan.clearance.belowTerrain,
         } : null,
         isMultiLeg: isMulti,
-        legs: [
-            ...legs.map((lg, i) => ({
-                from: _wpDisplayName(lg.from.icao), to: _wpDisplayName(lg.to.icao), dist: Math.round(lg.distanceNm),
-                hdg: lg.magHeading, eteLabel: fmtEte(lg.legTimeMin),
-                fuelL: lg.fuel?.tripFuelL ?? '', freq: legFreq(lg.to.icao),
-                pose: isMulti && i < legs.length - 1 && !!plan.legPoses?.[i],
-            })),
-            ...((div?.icao && div.distNm != null) ? [{
-                from: _wpDisplayName(toIcao), to: _wpDisplayName(div.icao), dist: Math.round(div.distNm),
-                hdg: div.magHeading ?? '', eteLabel: fmtEte(div.timeMin),
-                fuelL: div.fuelL ?? '', freq: legFreq(div.icao), diversion: true,
-            }] : []),
-        ],
+        legs: navLegs.map(r => ({
+            from: _wpDisplayName(r.fromIcao), to: _wpDisplayName(r.toIcao), dist: r.distNm != null ? Math.round(r.distNm) : '',
+            hdg: r.cmDeg ?? '', eteLabel: fmtEte(r.tavMin),
+            fuelL: r.fuelL ?? '', freq: legFreq(r.toIcao),
+            pose: r.pose, diversion: r.diversion || undefined,
+        })),
     };
     const FT_TO_M = ft => Math.round(ft * 0.3048);
     const isFr3 = state.lang === 'fr';
@@ -507,9 +513,11 @@ async function _generateNavLogPdfInto(tab, { file = false, local = false } = {})
                 surfaceLabel: surf ? surf.label : '—',
                 surfaceSoft: surf ? isSoftSurface(surf.code) : false,
                 surfacePct: t.surfaceFactor > 1 ? Math.round((t.surfaceFactor - 1) * 100) : 0,
+                surfaceState: t.surfaceState || 'dry',
                 windTxt: t.headwindKt == null ? '' : (isFr3
                     ? ` · vent ${t.headwindKt >= 0 ? 'de face' : 'arrière'} ${Math.abs(t.headwindKt)} kt`
                     : ` · ${t.headwindKt >= 0 ? 'headwind' : 'tailwind'} ${Math.abs(t.headwindKt)} kt`),
+                profilePng: await _profilePng(takeoffProfileSvg({ ...t, runwayName: t.runwayName || runway }, isFr3, PROFILE_PRINT_W)),
             };
         }
     }
@@ -531,21 +539,24 @@ async function _generateNavLogPdfInto(tab, { file = false, local = false } = {})
                 headwindKt: l.headwindKt, crosswindKt: l.crosswindKt ?? null, crosswindSide: l.crosswindSide ?? null,
                 rwy: l.runwayName, forecast: l.forecast,
                 refLabel: (ac.ldgRoll && ac.ldgFifty) ? `${FT_TO_M(ac.ldgRoll)}/${FT_TO_M(ac.ldgFifty)}` : '—',
+                profilePng: await _profilePng(landingProfileSvg({ ...l, runwayName: l.runwayName || runway }, isFr3, PROFILE_PRINT_W)),
             };
         }
     } else if (!local && toIcao) {
-        landing = _ldgPdf(await evaluateLandingAtDestination(toIcao), toIcao);
+        landing = await _ldgPdf(await evaluateLandingAtDestination(toIcao), toIcao);
     }
     const stopLandings = [];
     if (!local && isMulti && ac.ldgRoll && ac.ldgFifty) {
-        const stops = stopoverIcaos(plan.waypoints.map(w => w.icao),
-            plan.waypoints.slice(1).filter((w, i) => plan.legPoses?.[i]).map(w => w.icao))
-            .filter(c => c !== toIcao);
+        const stops = _stopsPosees(plan).filter(c => c !== toIcao);
         for (const c of stops) {
-            stopLandings.push({ icao: c, landing: _ldgPdf(await evaluateLandingAtDestination(c), c) });
+            stopLandings.push({ icao: c, landing: await _ldgPdf(await evaluateLandingAtDestination(c), c) });
         }
     }
-    function _ldgPdf(l, icao) {
+    const divIcao = state.diversionIcao;
+    if (!local && divIcao && divIcao !== toIcao && ac.ldgRoll && ac.ldgFifty) {
+        stopLandings.push({ icao: divIcao, kind: 'div', landing: await _ldgPdf(await evaluateLandingAtDestination(divIcao), divIcao) });
+    }
+    async function _ldgPdf(l, icao) {
         if (!l) return null;
         const fiftyMarginedFt = l.fiftyMargined ?? Math.round(l.fiftyFt * 1.2);
         return {
@@ -559,6 +570,7 @@ async function _generateNavLogPdfInto(tab, { file = false, local = false } = {})
             rwy: l.runwayName, forecast: l.forecast,
             metarFrom: l.metarFrom || null, metarDistNm: l.metarDistNm ?? null,
             refLabel: (ac.ldgRoll && ac.ldgFifty) ? `${FT_TO_M(ac.ldgRoll)}/${FT_TO_M(ac.ldgFifty)}` : '—',
+            profilePng: await _profilePng(landingProfileSvg(l, isFr3, PROFILE_PRINT_W)),
         };
     }
     let profile = null;
@@ -568,12 +580,7 @@ async function _generateNavLogPdfInto(tab, { file = false, local = false } = {})
             distTotalKm: Math.round(profileLengthKm(prof.points)),
             minFt: prof.minFt, maxFt: prof.maxFt,
             cruiseAltFt: stash.alt ?? plan.cruiseAltFt,
-            legProfile: plan.isMultiLeg && plan.legs
-                ? plan.legs.map((l, i) => ({
-                    altFt: l.cruiseAltFt, gsKt: l.groundSpeed, nm: l.distanceNm,
-                    poseEnd: plan.legPoses ? !!plan.legPoses[i] : i === plan.legs.length - 1,
-                }))
-                : [{ altFt: stash.alt ?? plan.cruiseAltFt, gsKt: plan.groundSpeed, nm: plan.distanceNm, poseEnd: true }],
+            legProfile: _legProfile(plan),
             points: prof.points.map(pt => ({ frac: pt.frac, elevFt: pt.elevFt })),
             waypoints: (isMulti && plan.waypoints?.length > 2)
                 ? plan.waypoints.slice(1, -1).map(w => {
@@ -675,19 +682,7 @@ async function _generateNavLogPdfInto(tab, { file = false, local = false } = {})
             ];
                 const generatedLabel = new Date().toLocaleString([], { weekday: 'short', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'UTC' }) + ' UTC';
             const ac = getActiveAircraft() || {};
-            try {
-                const { vacPageImages } = await import('./vac-viewer.js');
-                const vacIcaos = [...new Set([fromIcao, toIcao, state.diversionIcao].filter(Boolean))];
-                for (const icao of vacIcaos) {
-                    const r = await vacPageImages(icao, { win: (tab && !tab.closed) ? tab : null });
-                    if (r?.pages?.length) {
-                        const label = icao === fromIcao ? `${isFr3 ? 'Départ' : 'Dep.'} ${icao}`
-                            : icao === toIcao ? `${isFr3 ? 'Arrivée' : 'Arr.'} ${icao}`
-                            : `${isFr3 ? 'Dégagement' : 'Alt.'} ${icao}`;
-                        vacPagesData.push({ icao, label, airac: r.airac, pages: r.pages });
-                    }
-                }
-            } catch (e) { console.warn('cartes VAC ignorées :', e.message); }
+            vacPagesData = await _collectVacPages();
             const n0 = doc.getNumberOfPages();
             drawFileCover(doc, {
                 isFr: isFr3, generatedLabel,
@@ -749,12 +744,14 @@ async function _generateNavLogPdfInto(tab, { file = false, local = false } = {})
     let carteOmise = '';
     if (file) {
         try {
+            const posesCarte = new Set(local ? [] : _stopsPosees(plan));
             const mapRoute = routePts
                 .map((p, i) => ({
                     lat: p.lat, lon: p.lon,
                     code: _wpDisplayName(p.icao),
                     name: getAirportByICAO(p.icao)?.name || '',
                     role: i === 0 ? 'dep' : (i === routePts.length - 1 ? 'dest' : 'wp'),
+                    pose: i > 0 && i < routePts.length - 1 && posesCarte.has(p.icao),
                 }))
                 .filter((p) => p.lat != null && p.lon != null);
             const mapAlts = (altRows || [])
@@ -764,8 +761,16 @@ async function _generateNavLogPdfInto(tab, { file = false, local = false } = {})
                 const di = mapAlts.findIndex((a) => a.code === state.diversionIcao);
                 const d = di >= 0 ? mapAlts[di] : getAirportByICAO(state.diversionIcao);
                 if (d?.lat != null && d.lon != null) {
-                    if (di >= 0) mapAlts[di] = { ...mapAlts[di], diversion: true };
-                    else mapAlts.push({ lat: d.lat, lon: d.lon, code: state.diversionIcao, name: d.name, diversion: true });
+                    const dv = plan.fuel?.diversion;
+                    const info = (dv && String(dv.icao).toUpperCase() === state.diversionIcao) ? dv : null;
+                    const divInfo = info ? [
+                        info.distNm != null ? `${Math.round(info.distNm)} NM` : '',
+                        info.magHeading != null ? `${String(info.magHeading).padStart(3, '0')}°` : '',
+                        info.timeMin != null ? `${info.timeMin} min` : '',
+                        info.fuelL != null ? `${info.fuelL} L` : '',
+                    ].filter(Boolean).join(' · ') : '';
+                    if (di >= 0) mapAlts[di] = { ...mapAlts[di], diversion: true, divInfo };
+                    else mapAlts.push({ lat: d.lat, lon: d.lon, code: state.diversionIcao, name: d.name, diversion: true, divInfo });
                 }
             }
             const mapData = await buildFlightMapData({
@@ -784,7 +789,9 @@ async function _generateNavLogPdfInto(tab, { file = false, local = false } = {})
             carteOmise = ` — carte omise : ${String(e.message || e).slice(0, 60)}`;
         }
     }
-    if (file && vacPagesData.length) {
+    // Cartes VAC jointes au dossier comme au simple log de nav.
+    if (!file) vacPagesData = await _collectVacPages();
+    if (vacPagesData.length) {
         try { drawVacPages(doc, vacPagesData, isFr3); }
         catch (e) { console.warn('cartes VAC ignorées :', e.message); }
     }
@@ -1131,7 +1138,7 @@ function _renderResult(container, plan, isFr, isNight, alt, tas, burn) {
             <div class="fp-cell">
                 <div class="fp-label" title="${isFr ? 'Cap magnétique à afficher au compas : route magnétique corrigée de la dérive due au vent' : 'Magnetic heading to fly on the compass: magnetic track corrected for wind drift'}">${isFr ? 'Cap magnétique (Cm)' : 'Magnetic heading (MH)'}</div>
                 <div class="fp-value fp-value-cap">${String(magHeading).padStart(3, '0')}°</div>
-                <div class="fp-muted">${isFr ? 'route magn. (Rm)' : 'magn. track (MT)'} ${String(Math.round(magneticTrackDeg(trueCourse, declination)) % 360).padStart(3, '0')}°</div>
+                <div class="fp-muted">${isFr ? 'route magn. (Rm)' : 'magn. track (MT)'} ${_deg3(magneticTrackDeg(trueCourse, declination)) || '—'}°</div>
             </div>
             <div class="fp-cell">
                 <div class="fp-label">${isFr ? 'Déclinaison' : 'Declination'}</div>
@@ -1302,36 +1309,35 @@ function _renderResult(container, plan, isFr, isNight, alt, tas, burn) {
                         </tr>
                     </thead>
                     <tbody>
-                        ${plan.legs.map((lg, i) => {
-                            const f = _legMainFreq(lg.to.icao);
-                            const inter = i < plan.legs.length - 1;
-                            const pose = inter && !!plan.legPoses?.[i];
+                        ${navLogLegs(plan).filter(r => !r.diversion).map((r, i, all) => {
+                            const f = _legMainFreq(r.toIcao);
+                            const inter = i < all.length - 1;
+                            const pose = r.pose;
                             const poseBtn = inter
-                                ? ` <button type="button" class="fp-pose-toggle${pose ? ' on' : ''}" data-icao="${escapeHtml(lg.to.icao)}" title="${pose
+                                ? ` <button type="button" class="fp-pose-toggle${pose ? ' on' : ''}" data-icao="${escapeHtml(r.toIcao)}" title="${pose
                                     ? (isFr ? 'Étape posée — cliquer pour la passer en survol' : 'Full-stop landing — click to make it an overfly')
                                     : (isFr ? 'Survolé — cliquer pour s’y poser (étape)' : 'Overflown — click to land there (stopover)')}">${pose ? (isFr ? 'Posé' : 'Stop') : (isFr ? 'Survol' : 'Overfly')}</button>`
                                 : '';
                             return `
                             <tr>
-                                <td><b>${escapeHtml(_wpDisplayName(lg.from.icao))}</b> → <b>${escapeHtml(_wpDisplayName(lg.to.icao))}</b>${poseBtn}</td>
-                                <td>${lg.distanceNm} NM</td>
-                                <td>${String(lg.magHeading).padStart(3,'0')}°</td>
-                                <td>${fmtTime(lg.legTimeMin)}</td>
-                                <td>${lg.fuel.tripFuelL} L</td>
+                                <td><b>${escapeHtml(_wpDisplayName(r.fromIcao))}</b> → <b>${escapeHtml(_wpDisplayName(r.toIcao))}</b>${poseBtn}</td>
+                                <td>${r.distNm} NM</td>
+                                <td>${r.cmDeg != null ? _deg3(r.cmDeg) + '°' : '—'}</td>
+                                <td>${r.tavMin != null ? fmtTime(r.tavMin) : '—'}</td>
+                                <td>${r.fuelL != null ? r.fuelL + ' L' : '—'}</td>
                                 <td class="freq-cell">${f ? f.freq.toFixed(3) + (f.type ? ' ' + escapeHtml(f.type) : '') : '—'}</td>
                             </tr>`;
                         }).join('')}
                         ${(() => {
-                            const dv = plan.fuel?.diversion;
-                            if (!dv?.icao) return '';
-                            const f = _legMainFreq(dv.icao);
-                            const dest = plan.legs[plan.legs.length - 1]?.to?.icao || '';
+                            const dv = navLogLegs(plan).find(r => r.diversion);
+                            if (!dv) return '';
+                            const f = _legMainFreq(dv.toIcao);
                             return `
                             <tr class="fp-div-row" title="${isFr ? 'Branche de dégagement depuis l’arrivée (navigation + intégration) — comptée dans le carburant requis, pas dans le total du trajet' : 'Alternate leg from destination (navigation + integration) — counted in required fuel, not in the trip total'}">
-                                <td><b>${escapeHtml(_wpDisplayName(dest))}</b> ⇢ <b>${escapeHtml(_wpDisplayName(dv.icao))}</b> <span class="fp-div-tag">${isFr ? 'Dégagement' : 'Alternate'}</span></td>
+                                <td><b>${escapeHtml(_wpDisplayName(dv.fromIcao))}</b> ⇢ <b>${escapeHtml(_wpDisplayName(dv.toIcao))}</b> <span class="fp-div-tag">${isFr ? 'Dégagement' : 'Alternate'}</span></td>
                                 <td>${dv.distNm} NM</td>
-                                <td>${dv.magHeading != null ? String(dv.magHeading).padStart(3, '0') + '°' : '—'}</td>
-                                <td>${dv.timeMin != null ? fmtTime(dv.timeMin) : '—'}</td>
+                                <td>${dv.cmDeg != null ? _deg3(dv.cmDeg) + '°' : '—'}</td>
+                                <td>${dv.tavMin != null ? fmtTime(dv.tavMin) : '—'}</td>
                                 <td${dv.gsFallback ? ` style="color:var(--c-warn);" title="${_divWindTxt(isFr)}"` : ''}>${dv.fuelL != null ? dv.fuelL + ' L' : '—'}${dv.gsFallback ? ' ⚠' : ''}</td>
                                 <td class="freq-cell">${f ? f.freq.toFixed(3) + (f.type ? ' ' + escapeHtml(f.type) : '') : '—'}</td>
                             </tr>`;

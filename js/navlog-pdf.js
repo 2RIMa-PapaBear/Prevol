@@ -647,7 +647,9 @@ function _drawLandingSection(doc, ldg, fromIcao, L, R, y, fr, etape = false) {
     const rwyTxtL = ldg.rwy ? ` · RWY ${ldg.rwy}${ldg.forecast ? ' ' + (fr ? '(prévue)' : '(exp.)') : ''}` : '';
     const icaoL = ldg.icao || fromIcao;
     const metaL = ldg.metarFrom ? (fr ? ` · METAR ${ldg.metarFrom}` : ` · METAR ${ldg.metarFrom}`) : '';
-    y = section(fr ? `Atterrissage${etape ? ' étape' : ''} — ${icaoL}${rwyTxtL}${metaL}` : `Landing${etape ? ' stopover' : ''} — ${icaoL}${rwyTxtL}${metaL}`, y);
+    // etape : true (étape posée) ou 'div' (terrain de dégagement)
+    const quoiL = etape === 'div' ? (fr ? ' dégagement' : ' alternate') : (etape ? (fr ? ' étape' : ' stopover') : '');
+    y = section(fr ? `Atterrissage${quoiL} — ${icaoL}${rwyTxtL}${metaL}` : `Landing${quoiL} — ${icaoL}${rwyTxtL}${metaL}`, y);
 
     const cw4l = (W - 3 * 7) / 4;
     cell(L, y, cw4l, 29, fr ? `Franch. 50 ft (+${ldg.marginPct ?? 20} %)` : `50 ft (+${ldg.marginPct ?? 20}%)`, `${ldg.fiftyM} m`);
@@ -677,7 +679,9 @@ function _drawLandingSection(doc, ldg, fromIcao, L, R, y, fr, etape = false) {
          ldg.marginM != null ? `${ldg.marginM >= 0 ? '+' : ''}${ldg.marginM} m` : '—',
          { color: ldg.marginM != null ? lvlColorL : MUTED, size: 12 });
     y += 35;
-    if (ldg.runwayLengthM != null && ldg.runwayLengthM > 0) {
+    if (ldg.profilePng) {
+        y = _drawProfileImage(doc, ldg.profilePng, L, R, y + 2);
+    } else if (ldg.runwayLengthM != null && ldg.runwayLengthM > 0) {
         y = _drawLandingProfile(doc, ldg, L, R, y + 2, fr);
     } else {
         y += 4;
@@ -694,12 +698,16 @@ function _drawStopLandingsPage(doc, p) {
     const fr = p.isFr !== false;
     const L = 16.4, R = 402.7, MID = (L + R) / 2;
     const FRAME_BOT = 581.8;
+    const avecDiv = p.stopLandings.some(st => st.kind === 'div');
+    const avecEtapes = p.stopLandings.some(st => st.kind !== 'div');
     const head = () => {
         doc.addPage([PAGE.w, PAGE.h], 'portrait');
         doc.setFillColor(17, 24, 39);
         doc.rect(16.4, 14.3, 386.3, 16.2, 'F');
         doc.setFont('helvetica', 'bold'); doc.setFontSize(SZ.doc); _setInk(doc, [255, 255, 255]);
-        doc.text(fr ? 'Atterrissages aux étapes' : 'Stopover landings', MID, 25.2, { align: 'center' });
+        doc.text(avecDiv
+            ? (fr ? (avecEtapes ? 'Atterrissages aux étapes et au dégagement' : 'Atterrissage au dégagement') : (avecEtapes ? 'Stopover and alternate landings' : 'Alternate landing'))
+            : (fr ? 'Atterrissages aux étapes' : 'Stopover landings'), MID, 25.2, { align: 'center' });
         doc.setDrawColor(...INK); doc.setLineWidth(0.8);
         doc.rect(15, 29.9, 388.6, 551.9, 'S');
         return 46;
@@ -708,9 +716,10 @@ function _drawStopLandingsPage(doc, p) {
     for (const st of p.stopLandings) {
         if (y > 56 && y + 190 > FRAME_BOT - 10) { _footer(doc, fr); y = head(); }
         if (st.landing) {
-            y = _drawLandingSection(doc, st.landing, p.fromIcao, L, R, y, fr, true);
+            y = _drawLandingSection(doc, st.landing, p.fromIcao, L, R, y, fr, st.kind === 'div' ? 'div' : true);
         } else {
-            y = _section(doc, L, R, fr ? `Atterrissage étape — ${st.icao}` : `Landing stopover — ${st.icao}`, y);
+            const quoi = st.kind === 'div' ? (fr ? 'dégagement' : 'alternate') : (fr ? 'étape' : 'stopover');
+            y = _section(doc, L, R, fr ? `Atterrissage ${quoi} — ${st.icao}` : `Landing ${quoi} — ${st.icao}`, y);
             doc.setFont('helvetica', 'italic'); doc.setFontSize(8); _setInk(doc, MUTED);
             doc.text(fr ? `Aucun METAR pour ${st.icao} ni à proximité — atterrissage non calculé`
                         : `No METAR for ${st.icao} or nearby — landing not computed`, L + 1.5, y + 6);
@@ -756,10 +765,9 @@ function _drawPerfPage(doc, p) {
         const cw3 = (W - 2 * 7) / 3;
         cell(L, y, cw3, 29, fr ? 'Longueur piste' : 'Runway length',
              t.runwayLengthM != null ? `${t.runwayLengthM} m` : '—');
-        const surfStateMap = fr
-            ? { 5: 'humide', 10: 'contaminée', 25: 'humide', 30: 'contaminée' }
-            : { 5: 'wet', 10: 'contaminated', 25: 'wet', 30: 'contaminated' };
-        const surfState = t.surfacePct && surfStateMap[t.surfacePct] ? ' · ' + surfStateMap[t.surfacePct] : '';
+        // État lu dans le calcul (sec / mouillée / contaminée), et non déduit du pourcentage.
+        const surfStateMap = fr ? { wet: 'mouillée', contaminated: 'contaminée' } : { wet: 'wet', contaminated: 'contaminated' };
+        const surfState = surfStateMap[t.surfaceState] ? ' · ' + surfStateMap[t.surfaceState] : '';
         const surfTxt = t.surfacePct ? `${t.surfaceLabel}${surfState} +${t.surfacePct} %` : (t.surfaceLabel || '—');
         cell(L + cw3 + 7, y, cw3, 29, fr ? 'Revêtement' : 'Surface', surfTxt,
              { color: t.surfaceSoft ? AMBER : INK, size: surfTxt.length > 13 ? 9 : 10.5 });
@@ -767,7 +775,9 @@ function _drawPerfPage(doc, p) {
              t.marginM != null ? `${t.marginM >= 0 ? '+' : ''}${t.marginM} m` : '—',
              { color: t.marginM != null ? lvlColor : MUTED, size: 12 });
         y += 35;
-        if (t.runwayLengthM != null && t.runwayLengthM > 0) {
+        if (t.profilePng) {
+            y = _drawProfileImage(doc, t.profilePng, L, R, y + 2);
+        } else if (t.runwayLengthM != null && t.runwayLengthM > 0) {
             y = _drawTakeoffProfile(doc, t, L, R, y + 2, fr);
         } else {
             y += 4;
@@ -887,6 +897,12 @@ function _planeIcon(doc, cx, cy, scale, rotDeg) {
     doc.lines(segs, p[0][0], p[0][1], [1, 1], 'S', true);
 }
 
+// Schéma de piste de l'écran (takeoff-profile.js), rendu en image par l'interface.
+function _drawProfileImage(doc, png, L, R, yTop) {
+    const w = R - L, h = w * png.ratio;
+    doc.addImage(png.url, 'PNG', L, yTop, w, h);
+    return yTop + h + 4;
+}
 function _drawTakeoffProfile(doc, t, L, R, yTop, fr) {
     const lvl = t.level === 'danger' ? 'danger' : ((t.level === 'caution' || t.level === 'limitative') ? 'caution' : 'ok');
     const lvlColor = lvl === 'danger' ? REDTX : (lvl === 'caution' ? AMBER : GREEN);

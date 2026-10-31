@@ -145,7 +145,7 @@ function _loadTileImg(src) {
         img.crossOrigin = 'anonymous';
         img.onload = () => resolve(img);
         img.onerror = () => resolve(null);
-        img.src = src;
+        img.src = src + (src.includes('?') ? '&' : '?') + 'cors=1';
     });
 }
 export async function compositeBasemapTiles(bounds, range, key) {

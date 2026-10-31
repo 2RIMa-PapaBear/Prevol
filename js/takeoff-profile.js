@@ -43,6 +43,17 @@ export function takeoffProfileLayout(r, width = 340) {
         col: LEVEL_COLORS[r.level] || LEVEL_COLORS.unknown,
     };
 }
+// Version imprimable du schéma (PDF) : couleurs du thème clair à la place des variables CSS,
+// que l'image d'un SVG ne peut pas résoudre.
+const PRINT_COLORS = {
+    '--c-ok': '#059669', '--c-warn': '#B45309', '--c-bad': '#B91C1C',
+    '--c-info': '#0284C7', '--text-muted': '#6B7280',
+};
+export function svgForPrint(svg) {
+    return String(svg)
+        .replace(/var\((--[a-z-]+)\)/g, (m, name) => PRINT_COLORS[name] || '#374151')
+        .replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" ');
+}
 export function mountTakeoffProfile(host, r, isFr = true) {
     if (host._tpRo) host._tpRo.disconnect();
 

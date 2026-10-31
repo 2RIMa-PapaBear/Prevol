@@ -349,6 +349,9 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 ## Journal des versions
 <!-- Journal régénéré automatiquement par scripts/update-docs.mjs à chaque `npm run pub`. -->
 <!-- debut journal -->
+- **2026-10-31** — Source unique écran/PDF : tronçons et plan de piste communs, étapes posées et dégagement dans Fréquences/Info terrain/Perfs piste, VAC de…
+- **2026-10-31** — README : journal des versions à jour (audit 27/10, circuit VAC)
+- **2026-10-31** — AIRAC: fréquences eAIP + sup AIP (2026-10-31)
 - **2026-10-31** — Circuit VAC : bouton allumé en thème clair, changement de terrain pendant un rendu pris en compte ; 7 calages pilote gravés
 - **2026-10-31** — Audit 27/10 : M7 (revêtements), M9 (masse mini pilote), N15 (visibilité directionnelle) ; critique de design ; compte rendu et roadmap à…
 - **2026-10-31** — README : journal des versions à jour (Z sécu du dégagement)
@@ -361,11 +364,11 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 - **2026-10-31** — Sécurité des vols : alerte nav de nuit avec avion VFR jour, MTOW obligatoire (M5), déclinaison WMM sans OACI (M8)
 - **2026-10-31** — README : journal des versions à jour (ergonomie, ligne Soleil), lignes vides parasites retirées
 - **2026-10-31** — Notices et compte rendu : route/cap (Rv, Cm, Rm), perte du GPS, ligne Soleil, ergonomie en prod
-- **2026-10-31** — Graphique : légende de la ligne Soleil centrée
-- **2026-10-31** — Ajout de CLAUDE.md (commandes, déploiement, architecture)
-- **2026-10-31** — Ligne Soleil : icône jour/soleil bas/crépuscule/lune en phase, ligne plus compacte, légende
+
+
+
 <!-- fin journal -->
-<!-- docs:lastSha=66a70e5c5112ea7939d2f520319f5f3b06192995 -->
+<!-- docs:lastSha=ca183e861070d6051f3d7db4d2c53778fd44a035 -->
 
 
 

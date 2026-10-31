@@ -240,7 +240,7 @@ function _oaciLabel3(doc, p, x, y) {
     const lines = [];
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(5.4);
-    lines.push({ t: p.code, size: 5.4, font: 'bold' });
+    lines.push({ t: p.tag ? `${p.code} · ${p.tag}` : p.code, size: 5.4, font: 'bold' });
     if (p.name) lines.push({ t: String(p.name).toUpperCase(), size: 4.4, font: 'normal' });
     const data = [p.elevFt, p.freq].filter(Boolean).join(' ');
     if (data) lines.push({ t: data, size: 4.4, font: 'normal' });
@@ -412,6 +412,28 @@ export function drawFlightMapPage(doc, d) {
             }
         }
     }
+    const divAlt = (d.alternates || []).find((a) => a.diversion && Number.isFinite(a.lat) && Number.isFinite(a.lon));
+    const destPt = rp.length >= 2 ? rp[rp.length - 1] : null;
+    if (divAlt && destPt) {
+        const [x0, y0] = xy(destPt.lat, destPt.lon);
+        const [x1, y1] = xy(divAlt.lat, divAlt.lon);
+        doc.setLineCap('round');
+        doc.setDrawColor(255, 255, 255);
+        doc.setLineWidth(2.4);
+        doc.line(x0, y0, x1, y1);
+        doc.setDrawColor(245, 158, 11);
+        doc.setLineWidth(1.4);
+        doc.setLineDashPattern([4, 3.5], 0);
+        doc.line(x0, y0, x1, y1);
+        doc.setLineDashPattern([], 0);
+        const ang = Math.atan2(y1 - y0, x1 - x0);
+        const ux = Math.cos(ang), uy = Math.sin(ang), nx = -uy, ny = ux;
+        const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
+        doc.setDrawColor(...AMBER);
+        doc.setLineWidth(1.1);
+        doc.line(cx + 1.4 * ux, cy + 1.4 * uy, cx - 1.6 * ux + 2.2 * nx, cy - 1.6 * uy + 2.2 * ny);
+        doc.line(cx + 1.4 * ux, cy + 1.4 * uy, cx - 1.6 * ux - 2.2 * nx, cy - 1.6 * uy - 2.2 * ny);
+    }
     const place = _makePlacer();
     const clampToMap = (x, y) => [
         Math.min(Math.max(x, map.x + 8), map.x + map.w - 8),
@@ -421,9 +443,14 @@ export function drawFlightMapPage(doc, d) {
         const p = rp[i];
         const [x, y] = rPts[i];
         const isEnd = p.role === 'dep' || p.role === 'dest';
+        if (p.pose) {
+            doc.setDrawColor(...ROUTE);
+            doc.setLineWidth(1.2);
+            doc.circle(x, y, 7, 'S');
+        }
         if (p.oaci) {
             oaciSymbolDrawPdf(doc, p.oaci.icon, p.oaci.bearing, x, y, isEnd ? 10 : 8.5);
-            const lb = p.code ? _oaciLabel3(doc, p, x, y) : { w: 0, h: 0 };
+            const lb = p.code ? _oaciLabel3(doc, p.pose ? { ...p, tag: isFr ? 'posé' : 'stop' } : p, x, y) : { w: 0, h: 0 };
             if (p.code) place({ x: x - 5, y: y - 4.2 - lb.h, w: 10 + lb.w, h: Math.max(lb.h + 5, 12) });
             continue;
         }
@@ -432,10 +459,11 @@ export function drawFlightMapPage(doc, d) {
         doc.setLineWidth(0.7);
         doc.circle(x, y, isEnd ? 3.4 : 2.5, 'FD');
         if (!p.code) continue;
-        _label(doc, p.code, x + 5, y - 1, { size: isEnd ? 8 : 7, bold: true, color: INK });
+        const code = p.pose ? `${p.code} · ${isFr ? 'posé' : 'stop'}` : p.code;
+        _label(doc, code, x + 5, y - 1, { size: isEnd ? 8 : 7, bold: true, color: INK });
         doc.setFont('helvetica', 'bold');
         doc.setFontSize(isEnd ? 8 : 7);
-        const w = doc.getTextWidth(p.code) + 2;
+        const w = doc.getTextWidth(code) + 2;
         let fw = 0;
         if (p.freq) {
             doc.setFont('helvetica', 'bold');
@@ -477,7 +505,7 @@ export function drawFlightMapPage(doc, d) {
         if (a.oaci) {
             oaciSymbolDrawPdf(doc, a.oaci.icon, a.oaci.bearing, x, y, 8.5);
         }
-        if (a.diversion) {
+        if (a.diversion && !a.oaci) {
             doc.setFillColor(...AMBER);
             doc.setDrawColor(255, 255, 255);
             doc.setLineWidth(0.6);
@@ -490,8 +518,24 @@ export function drawFlightMapPage(doc, d) {
             doc.circle(x, y, 3, 'S');
             doc.setLineDashPattern([], 0);
         }
+        if (a.diversion) {
+            doc.setDrawColor(245, 158, 11);
+            doc.setLineWidth(1.2);
+            doc.circle(x, y, 7, 'S');
+        }
         if (a.oaci && a.code) {
-            const lb = _oaciLabel3(doc, a, x, y);
+            const lb = _oaciLabel3(doc, a.diversion ? { ...a, tag: isFr ? 'dégagement' : 'alternate' } : a, x, y);
+            if (a.diversion && a.divInfo) {
+                doc.setFont('helvetica', 'bold');
+                doc.setFontSize(4.8);
+                const iw = doc.getTextWidth(a.divInfo) + 1.6;
+                doc.setGState(new doc.GState({ opacity: 0.8 }));
+                doc.setFillColor(255, 255, 255);
+                doc.rect(x + 4.2, y + 5.2, iw, 5.4, 'F');
+                doc.setGState(new doc.GState({ opacity: 1 }));
+                _label(doc, a.divInfo, x + 5, y + 9, { size: 4.8, bold: true, color: AMBER });
+                place({ x: x + 3, y: y + 4, w: iw + 2, h: 7 });
+            }
             place({ x: x - 5, y: y - 4.2 - lb.h, w: 10 + lb.w, h: Math.max(lb.h + 5, 12) });
             continue;
         }

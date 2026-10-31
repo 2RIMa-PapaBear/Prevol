@@ -228,6 +228,7 @@ function _takeoffVerdict(icao, daResult, corr, surfaceCode, headwindKt = null) {
         level,
         surfaceNote,
         surfaceFactor: corr.surfaceFactor,
+        surfaceState: corr.surfaceState,
         massFactor: corr.massFactor ?? 1,
         slopeFactor: corr.slopeFactor ?? 1,
         headwindKt,

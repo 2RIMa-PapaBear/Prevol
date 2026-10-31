@@ -486,7 +486,7 @@
 <li>The <strong>ground roll</strong> in the verdict colour (green, amber, red) up to the <strong>VR</strong> mark, then the <strong>climb</strong> in blue up to the <strong>50 ft</strong> mark.</li>
 <li>The aircraft <strong>safety margin</strong> as an amber band (e.g. "15 %"), then the <strong>remaining runway</strong> hatched with its length. If the runway is too short, the shortfall is shown in red.</li>
 <li>"Remaining length" recalls the deducted margin, e.g. "+746 m (15% margin deducted: 102 m)".</li>
-<li><strong>Landing</strong> (local airfield, destination and full-stop stopovers): same plan, with 50 ft at the threshold, the approach in blue to touchdown, the roll to a full stop, the margin then the remaining runway. Values fit on one line, e.g. "50 ft obst.: 472m → 542m (+15 %)".</li>
+<li><strong>Landing</strong> (local airfield, destination, full-stop stopovers and alternate): same plan, with 50 ft at the threshold, the approach in blue to touchdown, the roll to a full stop, the margin then the remaining runway. Values fit on one line, e.g. "50 ft obst.: 472m → 542m (+15 %)".</li>
 <li>Runway length detected automatically (editable manually).</li>
 </ul>
 
@@ -640,6 +640,8 @@
 </ul>
 <h2 id="frequencies"><i data-lucide="radio-tower"></i> FREQUENCIES &amp; AIRFIELD INFO</h2>
 
+<p>In Navigation mode, the Frequencies and Airfield info tabs and the Runway performance panel cover <strong>every airfield of the flight</strong>: departure, full-stop stopovers, destination and alternate, each titled by its role ("Frequencies — stopover · LFRI"). They refresh as soon as the route, a stop or the alternate changes.</p>
+
 <h3>"Frequencies" tab</h3>
 <p>The airfield's <strong>official radio frequencies</strong> (official SIA in France, extended worldwide): Tower, Ground, Approach, ATIS, A/A… Each line carries its <strong>official remark</strong> (approach sectors, auxiliary frequency, covered FIS) and an <strong>hours code</strong> (H24, HO on request…) explained on hover. When the airfield publishes an <strong>ATIS telephone listening number</strong>, it is <strong>tap-to-call</strong>: on a phone, one tap dials the number to listen to the ATIS before the flight.</p>
 
@@ -663,7 +665,8 @@
 
 <h3>Printable flight file</h3>
 <p>In Navigation mode, the <strong>"Print flight file"</strong> button in the "Flight file" panel generates the complete PDF: cover page, A5 log (nav log, navigation computations, performance &amp; terrain, weight &amp; balance if the aircraft is configured), weather, NOTAM, flight map and integrated VAC charts. The <strong>destination → alternate</strong> line of the log fills its <strong>MSA</strong> (Z sécu) like the legs: highest terrain and obstacle along that branch, plus the legal margin (1,000 ft by day, 1,500 ft at night), rounded up to 500 ft. While the button is greyed out, the items still to complete are listed right below it. Beyond 9 legs the nav log continues on a "VFR Flight Log (cont.)" page with the same layout — table filled with blank rows and the Cruise / Turning point / Downwind check boxes kept at the bottom — and the computations table fills the whole page before an extra "Leg details (continued)" page takes over. A <strong>verification modal</strong> lists the automatically computed values to check before any in-flight use; once confirmed, the PDF <strong>opens in a browser tab</strong> — the viewer's Print button is one click away (fallback: direct download if the tab is blocked).</p>
-        <p>The <strong>flight map</strong> carries the <strong>frequencies of the day</strong>: each zone crossed (tower, approach or flight information) shows its name, its frequency and its vertical limits, and every airfield on the plan lists its information frequency (AFIS) when it broadcasts one.</p>
+        <p>The PDF nav log uses <strong>exactly the on-screen values</strong> (MSA, magnetic track and heading, times, fuel) and the <strong>same runway plan</strong> as the Performance panel, with a landing page for each full-stop stopover and for the alternate. The <strong>VAC charts</strong> of the departure, stopovers, destination and alternate are attached to the flight file as well as to the plain nav log.</p>
+        <p>On the <strong>flight map</strong>, the alternate is drawn as an amber dashed line from the destination, with distance, heading, time and fuel; full-stop stopovers are circled and marked "stop". The map also carries the <strong>frequencies of the day</strong>: each zone crossed (tower, approach or flight information) shows its name, its frequency and its vertical limits, and every airfield on the plan lists its information frequency (AFIS) when it broadcasts one.</p>
 
 <h3>Share by Link</h3>
 <p>The <i data-lucide="share-2" class="li-ic"></i> button generates a <strong>permalink</strong> containing the airfield, raw message and arrival time. A QR code lets you open it on mobile.</p>
