@@ -72,6 +72,23 @@ export function syncBriefingNav() {
         }
     }
 
+    // Rappel de la préparation sous le verdict GO/NO-GO : il ne change pas le verdict
+    // (qui juge les conditions), il dit seulement ce qui reste à faire.
+    const prep = document.getElementById('go-nogo-prep');
+    if (prep) {
+        prep.hidden = !tiles;
+        if (tiles) {
+            const restes = tiles.filter(t => _niveau(t, ref) !== 'ok');
+            const niv = _pire(restes.map(t => _niveau(t, ref)));
+            const titres = restes.map(t => t.querySelector('.ff-tile-head span')?.textContent.trim() || t.dataset.goto);
+            prep.dataset.goto = restes[0]?.dataset.goto || '';
+            prep.innerHTML = `<span class="rail-dot rail-dot--${niv}" aria-hidden="true"></span>`
+                + `<span><strong>${escapeHtml(tr.prepTitle)} ${tiles.length - restes.length}/${tiles.length}</strong>`
+                + (restes.length ? ` · ${escapeHtml(tr.prepTodo)} ${escapeHtml(titres.join(', '))}` : ` · ${escapeHtml(tr.prepDone)}`)
+                + '</span>';
+        }
+    }
+
     const barre = document.getElementById('mobile-tabs');
     if (barre) {
         const parCle = Object.fromEntries((tiles || []).map(t => [t.dataset.goto, _niveau(t, ref)]));
@@ -95,6 +112,17 @@ export function initBriefingNav() {
         const btn = e.target.closest('.rail-item');
         if (!btn) return;
         document.querySelector(`#flight-file-panel .ff-tile[data-goto="${btn.dataset.goto}"]`)?.click();
+    });
+    // Le rappel de préparation mène à la première étape restante, comme le rail.
+    document.getElementById('go-nogo-banner')?.addEventListener('click', (e) => {
+        const btn = e.target.closest('#go-nogo-prep');
+        if (!btn) return;
+        const cle = btn.dataset.goto;
+        const cible = cle
+            ? document.querySelector(`#flight-file-panel .ff-tile[data-goto="${cle}"]`)
+            : null;
+        if (cible) cible.click();
+        else _reveal(document.getElementById('flight-file-panel'));
     });
     const barre = document.getElementById('mobile-tabs');
     barre?.addEventListener('click', (e) => {

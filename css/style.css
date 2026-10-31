@@ -3764,6 +3764,17 @@ html.theme-light .fw-aero { color: #1D4ED8; }
 .rail-titre { font-size: var(--fs-corps); font-weight: 600; }
 .rail-detail { font-size: var(--fs-legende); color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 @media (max-width: 1100px) { .side-column-left { display: none; } }
+/* Rappel de préparation sous le verdict GO/NO-GO (même état que le rail). */
+.go-nogo-prep {
+    display: flex; align-items: flex-start; gap: var(--sp-2); width: 100%; margin-top: auto; padding: 6px var(--sp-2);
+    background: none; border: 0; border-top: 1px solid var(--border-color); border-radius: 0;
+    color: var(--text-muted); font-size: var(--fs-legende); line-height: 1.35; text-align: left; letter-spacing: 0; cursor: pointer;
+}
+.go-nogo-prep[hidden] { display: none; }
+.go-nogo-prep strong { color: var(--text-color); font-weight: 600; }
+.go-nogo-prep:hover { background: var(--hover-bg); }
+.go-nogo-prep .rail-dot { margin-top: 3px; }
+.go-nogo-prep:not([hidden]) + .go-nogo-config-btn { margin-top: 0 !important; }
 
 .mobile-tabs { display: none; }
 @media (max-width: 760px) {

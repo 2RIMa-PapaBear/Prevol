@@ -15,6 +15,15 @@ import { evaluateTakeoffPerformance } from './takeoff-performance.js';
 import { getLastMetarObsMs, metarAgeMin, ageLevel, fmtAge } from './data-age.js';
 import { getActiveAircraft } from './aircraft-fleet.js';
 import { isLightTheme } from './night-mode.js';
+import { carbIcingReason } from './carb-icing.js';
+import { syncBriefingNav } from './briefing-nav.js';
+// Raisons bloquantes d'abord, ordre d'origine conservé à gravité égale.
+export function sortReasons(reasons) {
+    return reasons
+        .map((r, i) => [r, i])
+        .sort((a, b) => (b[0].level === 'danger') - (a[0].level === 'danger') || a[1] - b[1])
+        .map(([r]) => r);
+}
 function _currentVmc(ctx) {
     const parsed = state.lastParsed;
     if (!parsed) return null;
@@ -239,6 +248,13 @@ export function evaluateGoNoGo() {
         }
     }
 
+    const tdM = (parsed.base?.temp?.[0]?.val || '').match(/(-?\d+)\s*°C\s*\/\s*(-?\d+)\s*°C/);
+    const carb = tdM ? carbIcingReason(parseInt(tdM[1], 10), parseInt(tdM[2], 10), isFr) : null;
+    if (carb) {
+        if (verdict === 'GO') verdict = 'CAUTION';
+        reasons.push(carb);
+    }
+
     const windStr = parsed.base?.vent?.[0]?.val;
     const wind = windStr ? parseWindLoose(windStr) : null;
     if (wind && apt && apt.runways && wind.dir !== null) {
@@ -271,7 +287,7 @@ export function evaluateGoNoGo() {
         'NO-GO': _light ? '#B91C1C' : '#F87171',
     };
 
-    return { verdict, reasons, color: colors[verdict] || '#94A3B8', cat: catObj.cat };
+    return { verdict, reasons: sortReasons(reasons), color: colors[verdict] || '#94A3B8', cat: catObj.cat };
 }
 export function xwindThresholds(xwindLimitKt) {
     const limit = Number.isFinite(xwindLimitKt) && xwindLimitKt > 0 ? xwindLimitKt : null;
@@ -410,6 +426,7 @@ export function renderGoNoGo() {
                 <div style="font-size:var(--fs-legende); color:var(--text-muted); text-align:center; line-height:1.2;">${verdictLabels[result.verdict]}</div>
             </div>
             ${reasonsHtml}
+            <button type="button" id="go-nogo-prep" class="go-nogo-prep" hidden></button>
             <button id="go-nogo-config" class="go-nogo-config-btn" title="${isFr ? 'Réglages des Minimums VFR' : 'VFR minima settings'}" style="background:none; border:none; cursor:pointer; padding:3px; border-radius:6px; color:var(--text-muted); opacity:0.6; transition:opacity 0.2s; display:flex; align-items:center; margin-left:auto; margin-top:auto; align-self:flex-end;" onmouseover="this.style.opacity=1" onmouseout="this.style.opacity=0.6">
                 <i data-lucide="settings" style="width:15px; height:15px;"></i>
             </button>
@@ -422,6 +439,7 @@ export function renderGoNoGo() {
     if (window.lucide) window.lucide.createIcons({ root: container });
 
     container.querySelector('#go-nogo-config')?.addEventListener('click', openThresholdsModal);
+    syncBriefingNav();
 }
 
 function _formatAlertText(alert, isFr) {
