@@ -3,6 +3,7 @@ import { metarVisiCeilingHund } from './vfr-minima.js';
 import { getAirportByICAO, getAirportsInBbox, enrichAirport, forgetAirport } from './ui-module.js';
 import { parseWaypointsField, formatWaypointsField, registerFreeWpResolver, _wpDisplayName } from './flight-planner-ui.js';
 import { parseVisiToMeters, parseWindGroupToKt, getCeiling, getFlightCategory, parseMetarQnhOat, CAT_COLORS } from './core.js';
+import { confirmerIntegre } from './confirm-modal.js';
 import { HAZARD_COLORS } from './sigmet.js';
 import { showRouteWeather, resetRouteFit, waypointLabelHtml } from './route-weather.js';
 import { greatCircleDistanceNm } from './flight-planner.js';
@@ -857,16 +858,19 @@ if (typeof document !== 'undefined') {
         const name = (e.detail?.name || '').trim().slice(0, 24);
         if (icao && name) _renameFreeWaypoint(icao.toUpperCase(), name);
     });
-    document.addEventListener('click', (e) => {
+    document.addEventListener('click', async (e) => {
         const btn = e.target?.closest?.('.wp-del-x[data-code]');
         if (!btn) return;
         e.stopPropagation();
         const code = btn.dataset.code;
         const isFr = state.lang === 'fr';
-        if (!confirm(isFr
-            ? `Supprimer le repère ${code} et son étape du plan ?`
-            : `Delete waypoint ${code} and its plan leg?`)) return;
-        _deleteFreeWaypoint(code);
+        const nom = _freeWaypoints.get(code)?.name || code;
+        const ok = await confirmerIntegre({
+            titre: isFr ? 'Supprimer le repère' : 'Delete waypoint',
+            message: isFr ? `Supprimer le repère ${nom} et son étape du plan ?` : `Delete waypoint ${nom} and its plan leg?`,
+            ok: isFr ? 'Supprimer' : 'Delete',
+        });
+        if (ok) _deleteFreeWaypoint(code);
     });
     document.addEventListener('edit-free-waypoint', (e) => {
         const icao = (e.detail?.icao || '').toUpperCase();

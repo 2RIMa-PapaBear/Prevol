@@ -112,6 +112,7 @@ function _alertBanner(doc, L, R, W, y, danger, text) {
 export function legPdfLabel(lg, fr = true, sep = '-') {
     const base = `${lg.from}${sep}${lg.to}`;
     if (lg.diversion) return `${base} (${fr ? 'dég.' : 'alt.'})`;
+    if (lg.touch) return `${base} (T&G)`;
     if (lg.pose) return `${base} (${fr ? 'posé' : 'stop'})`;
     return base;
 }

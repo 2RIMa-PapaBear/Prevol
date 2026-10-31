@@ -58,6 +58,7 @@ const PRECACHE = [
     'js/cockpit-mode.js',
     'js/collapsible.js',
     'js/config.js',
+    'js/confirm-modal.js',
     'js/core.js',
     'js/data-age.js',
     'js/data-base.js',

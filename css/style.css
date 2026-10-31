@@ -3470,6 +3470,8 @@ body.panel-order-moving * {
     background: transparent; color: var(--text-muted); border: 1px solid var(--border-color);
 }
 .fp-navlog .fp-pose-toggle.on { background: rgba(230,0,126,0.14); color: #F472B6; border-color: rgba(230,0,126,0.45); }
+.fp-navlog .fp-pose-toggle.on.touch { background: rgba(56,189,248,0.14); color: var(--secondary); border-color: rgba(56,189,248,0.45); border-style: dashed; }
+.route-planner .plan-io-btn[hidden] { display: none; }
 
 .diversion-lbl-pin { background: none; border: none; }
 .diversion-lbl {
@@ -3901,6 +3903,8 @@ html.theme-light .fw-aero { color: #1D4ED8; }
 :root .fp-input-wp { font-family: 'DM Mono',monospace; text-transform: uppercase; flex: 1 1 auto; min-width: 0; }
 :root .fp-modal-rename { max-width: 360px; }
 :root .fp-modal-title-sm { display: flex; align-items: center; gap: 8px; font-size: var(--fs-sous); }
+:root .confirm-modal-msg { font-size: var(--fs-corps); color: var(--text-color); }
+:root .confirm-modal-ok { background: var(--c-bad); }
 :root .fp-field { display: flex; flex-direction: column; gap: 6px; font-size: var(--fs-legende); color: var(--text-muted); }
 :root .fp-icao { font-family: 'DM Mono',monospace; color: var(--primary); font-weight: 600; }
 :root .fp-input-rename { background: var(--input-bg); border: 1px solid var(--border-color); color: var(--text-color); border-radius: 6px; padding: 8px 10px; font-size: var(--fs-corps); outline: none; }

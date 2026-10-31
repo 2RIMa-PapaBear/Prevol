@@ -22,7 +22,7 @@ import { showTakeoffWidget } from './takeoff-ui.js';
 import { showFlightFile } from './flight-file.js';
 import { refreshWbWidget } from './wb-ui.js';
 import { showFrequenciesWidget } from './frequencies-ui.js';
-import { showFlightPlanner, parseWaypointsField, formatWaypointsField } from './flight-planner-ui.js';
+import { showFlightPlanner, parseWaypointsField, formatWaypointsField, majBoutonRetour } from './flight-planner-ui.js';
 import { clearElevationChart, refreshElevationChart } from './elevation-chart.js';
 import { greatCircleDistanceNm, cheapestWaypointInsertion } from './flight-planner.js';
 import { initCockpitMode, toggleCockpitMode } from './cockpit-mode.js';
@@ -50,7 +50,7 @@ function _resetRouteOnDepartureChange(dep) {
     const wpInput = document.getElementById('fp-waypoints');
     if (wpInput && wpInput.value.trim()) wpInput.value = '';
     state.route = null;
-    state.routePoses = [];
+    state.routePoses = []; state.routeTouches = [];
 }
 let _lastPlannedDest = null;
 
@@ -77,7 +77,7 @@ export function handleDestinationChange() {
             const wpInput = document.getElementById('fp-waypoints');
             if (wpInput && wpInput.value.trim()) wpInput.value = '';
             state.route = null;
-            state.routePoses = [];
+            state.routePoses = []; state.routeTouches = [];
         } else {
             const wpInput = document.getElementById('fp-waypoints');
             const wps = wpInput?.value.trim() ? parseWaypointsField(wpInput.value) : [];
@@ -98,6 +98,7 @@ export function handleDestinationChange() {
         } else {
             const fpPanel = document.getElementById('flight-planner-panel');
             if (fpPanel) fpPanel.style.display = 'none';
+            majBoutonRetour(null, null);
             clearElevationChart('elevation-profile-container');
         }
     }

@@ -510,6 +510,13 @@ describe('navLogLegs — source unique des tronçons (écran et PDF)', () => {
         assert.deepEqual(rows.map(r => r.diversion), [false, false, true]);
         assert.deepEqual(rows.map(r => r.zRetFt), [2500, 3500, null]);
     });
+    test('touch-and-go : seulement sur une étape posée intermédiaire', () => {
+        const tg = navLogLegs({ ...plan, legTouches: [true, false] }, { tasKt: 100 });
+        assert.deepEqual(tg.map(r => r.touch), [true, false, undefined]);
+        assert.deepEqual(tg.map(r => r.pose), [true, false, false], 'un touch reste un atterrissage');
+        const sansPose = navLogLegs({ ...plan, legPoses: [false, false], legTouches: [true, false] }, { tasKt: 100 });
+        assert.equal(sansPose[0].touch, false, 'survol : jamais de touch');
+    });
     test('plan à un seul tronçon et relief inconnu', () => {
         const one = navLogLegs({ from: { icao: 'LFRV' }, to: { icao: 'LFRS' }, distanceNm: 50, trueCourse: 120, magHeading: 118, legTimeMin: 30, cruiseAltFt: 2000, fuel: { tripFuelL: 12 } });
         assert.equal(one.length, 1);

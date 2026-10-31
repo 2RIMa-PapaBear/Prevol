@@ -51,7 +51,7 @@ export function setFlightMode(mode) {
         const fpPanel = document.getElementById('flight-planner-panel');
         if (fpPanel) fpPanel.style.display = 'none';
         state.route = null;
-        state.routePoses = [];
+        state.routePoses = []; state.routeTouches = [];
         const wpInput = document.getElementById('fp-waypoints');
         if (wpInput) wpInput.value = '';
         clearElevationChart('elevation-profile-container');

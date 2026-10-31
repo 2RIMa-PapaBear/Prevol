@@ -295,9 +295,9 @@ export function restorePlan(planOrPoints, settings = null) {
             .filter(Boolean);
         return [plan.dep, ...codes, plan.dest];
     };
-    state.route = buildSeq(); state.routePoses = [];
+    state.route = buildSeq(); state.routePoses = []; state.routeTouches = [];
     _setDestination(plan.dest);
-    state.route = buildSeq(); state.routePoses = [];
+    state.route = buildSeq(); state.routePoses = []; state.routeTouches = [];
     window.dispatchEvent(new CustomEvent('route-changed'));
     const applySettings = (tries) => {
         const fp = document.getElementById('flight-planner-panel');
@@ -308,7 +308,7 @@ export function restorePlan(planOrPoints, settings = null) {
         if (!head.includes(plan.dep) || !head.includes(plan.dest)) { retry(); return; }
 
         const ordered = buildSeq().slice(1, -1);
-        state.route = buildSeq(); state.routePoses = [];
+        state.route = buildSeq(); state.routePoses = []; state.routeTouches = [];
         wpInput.value = formatWaypointsField([...new Set(ordered)]);
         if (settings?.cruiseAltFt != null) { const el = document.getElementById('fp-cruise-alt'); if (el) el.value = settings.cruiseAltFt; }
         if (settings?.tasKt != null) { const el = document.getElementById('fp-tas'); if (el) el.value = settings.tasKt; }

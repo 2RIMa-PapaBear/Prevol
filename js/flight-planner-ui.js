@@ -2,7 +2,7 @@ import { state, escapeHtml, fetchAvecRelais, memoGet, parseMetarQnhOat, parseWin
 import { getAirportByICAO, enrichAirport } from './ui-module.js';
 if (typeof document !== 'undefined') {
     document.addEventListener('click', (e) => {
-        const btn = e.target?.closest?.('.fp-invert-btn');
+        const btn = e.target?.closest?.('.fp-invert-btn:not(.fp-return-btn)');
         if (!btn) return;
         const wpInput = document.getElementById('fp-waypoints');
         if (!wpInput) return;
@@ -11,6 +11,45 @@ if (typeof document !== 'undefined') {
         wpInput.value = formatWaypointsField([...wps].reverse());
         wpInput.dispatchEvent(new Event('change'));
     });
+    document.addEventListener('click', (e) => {
+        const btn = e.target?.closest?.('.fp-return-btn');
+        if (!btn) return;
+        retourAuDepart({ miroir: btn.dataset.mode === 'miroir' });
+    });
+}
+let _lastPlanFrom = null;
+// Aller-retour : l'arrivée actuelle devient une étape posée et le départ devient l'arrivée.
+// miroir : le retour repasse par les points de l'aller en sens inverse ; sinon retour direct.
+export function retourAuDepart({ miroir = false } = {}) {
+    const toInput = document.getElementById('route-to-input');
+    const wpInput = document.getElementById('fp-waypoints');
+    const dep = String(_lastPlanFrom || '').toUpperCase();
+    const cur = (toInput?.value || '').trim().toUpperCase();
+    if (!toInput || !/^[A-Z][A-Z0-9]{3}$/.test(dep) || !/^[A-Z][A-Z0-9]{3}$/.test(cur) || cur === dep) return;
+    const wps = parseWaypointsField(wpInput?.value || '');
+    const next = [...wps, cur, ...(miroir ? [...wps].reverse() : [])];
+    state.routePoses = [...new Set([...(state.routePoses || []).map(c => String(c).toUpperCase()), cur])];
+    state.routeTouches = (state.routeTouches || []).filter(c => String(c).toUpperCase() !== cur);
+    if (wpInput) wpInput.value = formatWaypointsField(next);
+    state.route = [dep, ...next, dep];
+    toInput.value = dep;
+    toInput.dataset.leg2Posee = '1';
+    toInput.dispatchEvent(new Event('input', { bubbles: true }));
+}
+// Bouton « Retour au départ » de la barre de route : visible quand un plan aller est affiché.
+export function majBoutonRetour(fromIcao, toIcao) {
+    const btn = document.getElementById('route-return-btn');
+    if (!btn) return;
+    const from = String(fromIcao || '').toUpperCase(), to = String(toIcao || '').toUpperCase();
+    const ok = /^[A-Z][A-Z0-9]{3}$/.test(from) && /^[A-Z][A-Z0-9]{3}$/.test(to) && from !== to;
+    btn.hidden = !ok;
+    if (ok) {
+        const isFr = state.lang === 'fr';
+        btn.title = isFr
+            ? `Retour au départ : ${to} devient une étape posée et le vol revient à ${from} en direct`
+            : `Return to departure: ${to} becomes a stopover and the flight returns direct to ${from}`;
+        btn.setAttribute('aria-label', btn.title);
+    }
 }
 import { getActiveAircraftId, getActiveAircraft, getFleet, updateAircraft, fuelCapacityOf } from './aircraft-fleet.js';
 import { getActiveRunwayNameForIcao, evaluateTakeoffFromRaw, evaluateLandingFromRaw, evaluateLandingAtDestination, fetchTafWithFallback, getAircraftRef, stopoverIcaos } from './takeoff-performance.js';
@@ -215,9 +254,12 @@ export async function showFlightPlanner(fromIcao, toIcao) {
         && String(seq0[0]).toUpperCase() === String(fromIcao).toUpperCase()
         && String(seq0[seq0.length - 1]).toUpperCase() === String(toIcao).toUpperCase();
     if (!fromIcao || !toIcao || (fromIcao === toIcao && !boucle)) {
+        majBoutonRetour(null, null);
         container.style.display = 'none';
         return;
     }
+    _lastPlanFrom = String(fromIcao).toUpperCase();
+    majBoutonRetour(fromIcao, toIcao);
     const myToken = ++_plannerToken;
 
     const isFr = state.lang === 'fr';
@@ -243,7 +285,7 @@ export async function showFlightPlanner(fromIcao, toIcao) {
         ? seq : [fromIcao, toIcao];
     const legAltitudesFt = effectiveLegAltitudes(route, cruiseAlt);
     const plan = route.length >= 3
-        ? await computeMultiLegFlightPlan(route, { cruiseAltFt: cruiseAlt, legAltitudesFt, tasKt, fuelBurnLph: burn, isNight, isULM: !!perf.isULM, diversionIcao: state.diversionIcao || null, reserveExtraMin: perf.reserveExtraMin ?? 0, unusableFuelL: perf.unusableFuelL ?? 0, poses: state.routePoses || [] })
+        ? await computeMultiLegFlightPlan(route, { cruiseAltFt: cruiseAlt, legAltitudesFt, tasKt, fuelBurnLph: burn, isNight, isULM: !!perf.isULM, diversionIcao: state.diversionIcao || null, reserveExtraMin: perf.reserveExtraMin ?? 0, unusableFuelL: perf.unusableFuelL ?? 0, poses: state.routePoses || [], touches: state.routeTouches || [] })
         : await computeFlightPlan(fromIcao, toIcao, { cruiseAltFt: cruiseAlt, legAltitudesFt, tasKt, fuelBurnLph: burn, isNight, isULM: !!perf.isULM, diversionIcao: state.diversionIcao || null, reserveExtraMin: perf.reserveExtraMin ?? 0, unusableFuelL: perf.unusableFuelL ?? 0 });
     if (myToken !== _plannerToken) return;
 
@@ -430,7 +472,7 @@ async function _generateNavLogPdfInto(tab, { file = false, local = false } = {})
         zSecu: _v(r.zSecuFt), zRet: _v(r.zRetFt),
         rm: _deg3(r.rmDeg), cm: _deg3(r.cmDeg),
         tsv: _v(r.tsvMin), tav: _v(r.tavMin),
-        pose: r.pose,
+        pose: r.pose, touch: r.touch,
     }));
     const div = plan.fuel?.diversion;
 
@@ -487,7 +529,7 @@ async function _generateNavLogPdfInto(tab, { file = false, local = false } = {})
             from: _wpDisplayName(r.fromIcao), to: _wpDisplayName(r.toIcao), dist: r.distNm != null ? Math.round(r.distNm) : '',
             hdg: r.cmDeg ?? '', eteLabel: fmtEte(r.tavMin),
             fuelL: r.fuelL ?? '', freq: legFreq(r.toIcao),
-            pose: r.pose, diversion: r.diversion || undefined,
+            pose: r.pose, touch: r.touch, diversion: r.diversion || undefined,
         })),
     };
     const FT_TO_M = ft => Math.round(ft * 0.3048);
@@ -745,6 +787,8 @@ async function _generateNavLogPdfInto(tab, { file = false, local = false } = {})
     if (file) {
         try {
             const posesCarte = new Set(local ? [] : _stopsPosees(plan));
+            const touchesCarte = new Set(local ? [] : (plan.waypoints || []).slice(1)
+                .filter((w, i) => plan.legTouches?.[i]).map(w => w.icao));
             const mapRoute = routePts
                 .map((p, i) => ({
                     lat: p.lat, lon: p.lon,
@@ -752,6 +796,7 @@ async function _generateNavLogPdfInto(tab, { file = false, local = false } = {})
                     name: getAirportByICAO(p.icao)?.name || '',
                     role: i === 0 ? 'dep' : (i === routePts.length - 1 ? 'dest' : 'wp'),
                     pose: i > 0 && i < routePts.length - 1 && posesCarte.has(p.icao),
+                    touch: i > 0 && i < routePts.length - 1 && touchesCarte.has(p.icao),
                 }))
                 .filter((p) => p.lat != null && p.lon != null);
             const mapAlts = (altRows || [])
@@ -1312,11 +1357,13 @@ function _renderResult(container, plan, isFr, isNight, alt, tas, burn) {
                         ${navLogLegs(plan).filter(r => !r.diversion).map((r, i, all) => {
                             const f = _legMainFreq(r.toIcao);
                             const inter = i < all.length - 1;
-                            const pose = r.pose;
+                            const pose = r.pose, touch = r.touch;
                             const poseBtn = inter
-                                ? ` <button type="button" class="fp-pose-toggle${pose ? ' on' : ''}" data-icao="${escapeHtml(r.toIcao)}" title="${pose
-                                    ? (isFr ? 'Étape posée — cliquer pour la passer en survol' : 'Full-stop landing — click to make it an overfly')
-                                    : (isFr ? 'Survolé — cliquer pour s’y poser (étape)' : 'Overflown — click to land there (stopover)')}">${pose ? (isFr ? 'Posé' : 'Stop') : (isFr ? 'Survol' : 'Overfly')}</button>`
+                                ? ` <button type="button" class="fp-pose-toggle${pose ? ' on' : ''}${touch ? ' touch' : ''}" data-icao="${escapeHtml(r.toIcao)}" title="${touch
+                                    ? (isFr ? 'Touch-and-go (sans roulage) — cliquer pour la passer en survol' : 'Touch-and-go (no taxi) — click to make it an overfly')
+                                    : pose
+                                    ? (isFr ? 'Étape posée (arrêt complet) — cliquer pour un touch-and-go' : 'Full-stop landing — click for a touch-and-go')
+                                    : (isFr ? 'Survolé — cliquer pour s’y poser (étape)' : 'Overflown — click to land there (stopover)')}">${touch ? 'T&amp;G' : pose ? (isFr ? 'Posé' : 'Stop') : (isFr ? 'Survol' : 'Overfly')}</button>`
                                 : '';
                             return `
                             <tr>
@@ -1533,7 +1580,8 @@ export function parseWaypointsField(value) {
         const code = _resolveFreeWpToken?.(t);
         if (code && /^[A-Z0-9][A-Z0-9-]{0,9}$/.test(code)) out.push(code);
     }
-    return [...new Set(out)];
+    // Un même point peut revenir (retour par la même route), mais jamais deux fois de suite.
+    return out.filter((c, i) => c !== out[i - 1]);
 }
 export function formatWaypointsField(codes) {
     return (Array.isArray(codes) ? codes : [])
@@ -1581,6 +1629,10 @@ function _renderInputs(from, to, fromName, toName, alt, tas, burn, isNight, isFr
                     ${waypointsValue.trim().split(/\s+/).filter(Boolean).length >= 2 ? `<button type="button" class="fp-invert-btn" title="${isFr ? 'Inverser complètement le sens des points de passage' : 'Completely reverse the waypoint order'}">
                         <i data-lucide="arrow-down-up" style="width:11px;height:11px;"></i>
                         <span>${isFr ? 'Inverser' : 'Reverse'}</span>
+                    </button>` : ''}
+                    ${wps.length && String(from).toUpperCase() !== String(to).toUpperCase() ? `<button type="button" class="fp-invert-btn fp-return-btn" data-mode="miroir" title="${isFr ? `Ajouter le retour par la même route : ${escapeHtml(to)} devient une étape posée, puis les points de l’aller en sens inverse jusqu’à ${escapeHtml(from)}` : `Add the return by the same route: ${escapeHtml(to)} becomes a stopover, then the outbound points in reverse back to ${escapeHtml(from)}`}">
+                        <i data-lucide="repeat" style="width:11px;height:11px;"></i>
+                        <span>${isFr ? '+ Retour' : '+ Return'}</span>
                     </button>` : ''}
                 </span>
             </label>
@@ -1633,8 +1685,18 @@ function _wireInputs(container, from, to) {
         btn.addEventListener('click', () => {
             const code = String(btn.dataset.icao || '').toUpperCase();
             if (!code) return;
+            // Cycle : survol → posé (arrêt complet) → touch-and-go → survol.
             const poses = (state.routePoses || []).map(c => String(c).toUpperCase());
-            state.routePoses = poses.includes(code) ? poses.filter(c => c !== code) : [...poses, code];
+            const touches = (state.routeTouches || []).map(c => String(c).toUpperCase());
+            if (!poses.includes(code)) {
+                state.routePoses = [...poses, code];
+                state.routeTouches = touches.filter(c => c !== code);
+            } else if (!touches.includes(code)) {
+                state.routeTouches = [...touches, code];
+            } else {
+                state.routePoses = poses.filter(c => c !== code);
+                state.routeTouches = touches.filter(c => c !== code);
+            }
             recalc();
         });
     });

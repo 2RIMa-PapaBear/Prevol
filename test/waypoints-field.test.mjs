@@ -32,6 +32,11 @@ describe('parseWaypointsField — noms affichés → codes', () => {
         assert.deepEqual(parseWaypointsField('LFRZ XYZ PARIS LFRZ bne'), ['LFRZ', 'ZZAA']);
     });
 
+    test('aller-retour par la même route : un point peut revenir, mais pas deux fois de suite', () => {
+        assert.deepEqual(parseWaypointsField('LFRI LFOV LFRM LFOV LFRI'), ['LFRI', 'LFOV', 'LFRM', 'LFOV', 'LFRI']);
+        assert.deepEqual(parseWaypointsField('LFRI LFRI LFOV'), ['LFRI', 'LFOV']);
+    });
+
     test('valeur vide → liste vide', () => {
         assert.deepEqual(parseWaypointsField('   '), []);
     });

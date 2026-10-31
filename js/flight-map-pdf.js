@@ -450,7 +450,7 @@ export function drawFlightMapPage(doc, d) {
         }
         if (p.oaci) {
             oaciSymbolDrawPdf(doc, p.oaci.icon, p.oaci.bearing, x, y, isEnd ? 10 : 8.5);
-            const lb = p.code ? _oaciLabel3(doc, p.pose ? { ...p, tag: isFr ? 'posé' : 'stop' } : p, x, y) : { w: 0, h: 0 };
+            const lb = p.code ? _oaciLabel3(doc, p.pose ? { ...p, tag: p.touch ? 'T&G' : (isFr ? 'posé' : 'stop') } : p, x, y) : { w: 0, h: 0 };
             if (p.code) place({ x: x - 5, y: y - 4.2 - lb.h, w: 10 + lb.w, h: Math.max(lb.h + 5, 12) });
             continue;
         }
@@ -459,7 +459,7 @@ export function drawFlightMapPage(doc, d) {
         doc.setLineWidth(0.7);
         doc.circle(x, y, isEnd ? 3.4 : 2.5, 'FD');
         if (!p.code) continue;
-        const code = p.pose ? `${p.code} · ${isFr ? 'posé' : 'stop'}` : p.code;
+        const code = p.pose ? `${p.code} · ${p.touch ? 'T&G' : (isFr ? 'posé' : 'stop')}` : p.code;
         _label(doc, code, x + 5, y - 1, { size: isEnd ? 8 : 7, bold: true, color: INK });
         doc.setFont('helvetica', 'bold');
         doc.setFontSize(isEnd ? 8 : 7);

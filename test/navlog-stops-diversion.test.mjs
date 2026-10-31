@@ -43,6 +43,7 @@ test('legPdfLabel : étape posée et dégagement balisés', () => {
     equal(legPdfLabel({ from: 'LFRV', to: 'LFRI', pose: true }), 'LFRV-LFRI (posé)');
     equal(legPdfLabel({ from: 'LFRS', to: 'LFRE', diversion: true }), 'LFRS-LFRE (dég.)');
     equal(legPdfLabel({ from: 'LFRI', to: 'LFRS' }), 'LFRI-LFRS');
+    equal(legPdfLabel({ from: 'LFRV', to: 'LFRM', pose: true, touch: true }), 'LFRV-LFRM (T&G)');
     equal(legPdfLabel({ from: 'LFRS', to: 'LFRE', diversion: true }, false), 'LFRS-LFRE (alt.)');
 });
 
