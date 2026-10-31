@@ -349,6 +349,8 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 ## Journal des versions
 <!-- Journal régénéré automatiquement par scripts/update-docs.mjs à chaque `npm run pub`. -->
 <!-- debut journal -->
+- **2026-10-31** — Z sécu du dégagement sur le log de nav PDF : relief de la branche arrivée → dégagement et obstacles du couloir, plus la marge réglementaire
+- **2026-10-31** — README : journal des versions à jour (verdict unifié)
 - **2026-10-31** — Verdict unifié : givrage carburateur sévère dans le GO/NO-GO, raisons bloquantes en tête, ligne Préparation
 - **2026-10-31** — README : journal des versions à jour (design, sécurité des vols, repli TAF)
 - **2026-10-31** — TAF : repli vers le terrain voisin rétabli (bbox arrondi), message d'une ligne plus replié à tort
@@ -362,10 +364,8 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 - **2026-10-30** — Ergonomie (audit 27/10) : zones tactiles, textes sur téléphone, libellés, perte du GPS, contrastes
 - **2026-10-30** — AIRAC: fréquences eAIP + sup AIP (2026-10-30)
 - **2026-10-30** — Sup AIP : rapprochement géographique avec le vol et noms sans accents
-- **2026-10-30** — NOTAM : durée envoyée à SOFIA au format HHMM (corrige l'erreur 500)
-- **2026-10-29** — README : bouton Circuit VAC dans les fonctionnalités ; dossier AIRAC brut ignoré
 <!-- fin journal -->
-<!-- docs:lastSha=836460d9ecf743e287e4e974efbb52ae95531e89 -->
+<!-- docs:lastSha=6dbdc1eadd8cead25febac8e5a273ff1ca33298f -->
 
 
 
