@@ -345,77 +345,23 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 ## Journal des versions
 <!-- Journal régénéré automatiquement par scripts/update-docs.mjs à chaque `npm run pub`. -->
 <!-- debut journal -->
-- **2026-10-17** — CIRCUITS VAC SUR LA CARTE RÉGIONALE — GÉNÉRALISATION 420/420 TERRAINS (feat complète, feu vert pilote 17/10) : bouton « Circuit VAC » après…
-- **2026-10-17** — CIRCUITS VAC — PERF placement (retour pilote 17/10 « grosses lenteurs de chargement ») : le drag des poignées de bord ré-encodait TOUT le…
-- **2026-10-17** — GPS + SUBSTITUTION : ① VECTEUR « MINUTES DE VOL » (demande pilote 13/10, canal /test/) — trait gradué DANS L'AXE de l'avion, devant lui : 5…
-- **2026-10-17** — AIRAC: fréquences eAIP + sup AIP (2026-10-17)
-- **2026-10-17** — ROSE/PERFS : « non revêtue » SIA ambigu → openAIP AFFINE dans la famille douce (retour pilote : « la piste 08/26 est plutôt en herbe à LFRV…
-- **2026-10-17** — ROSE DES VENTS : la piste s'habille selon son REVÊTEMENT + traces de touche aux deux seuils (retour pilote 16/10) — le rectangle bleu-gris…
-- **2026-10-17** — TAF CONSULTÉ sans bouger le DÉPART de navigation (retour pilote 16/10) — en mode Nav, demander le TAF d'un terrain SANS TAF ne doit pas…
-- **2026-10-16** — CHEVRONS de la carte PDF : le sens de vol est enfin lisible en prod (retour pilote 16/10 « les chevrons du tracé n'indiquent pas la…
-- **2026-10-16** — ATTERRISSAGE destination suit l'AVION ACTIF (retour pilote 15/10) — en mode Navigation, changer d'avion dans « Performances piste » ne…
-- **2026-10-16** — AIRAC: fréquences eAIP + sup AIP (2026-10-16)
-- **2026-10-15** — ANTI-GEL onglet au changement de départ (enquête 13-14/10) — 2 correctifs défensifs contre la boucle de microtâches qui bloquait le thread…
-- **2026-10-15** — AIRAC: fréquences eAIP + sup AIP (2026-10-15)
-- **2026-10-14** — AIRAC: fréquences eAIP + sup AIP (2026-10-14)
-- **2026-10-13** — NAV : Départ SAISISSABLE dans la barre Départ → Destination (retour pilote 13/10) — le code OACI s'y tape directement et DÈS qu'il est…
-- **2026-10-13** — FLOTTE : avion par défaut à l'ouverture = DR400/120 Petit Prince (choix pilote 12/10) — DEFAULT_C172 supprimé, la flotte vierge ouvre sur…
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
+- **2026-10-31** — Notices et compte rendu : route/cap (Rv, Cm, Rm), perte du GPS, ligne Soleil, ergonomie en prod
+- **2026-10-31** — Graphique : légende de la ligne Soleil centrée
+- **2026-10-31** — Ajout de CLAUDE.md (commandes, déploiement, architecture)
+- **2026-10-31** — Ligne Soleil : icône jour/soleil bas/crépuscule/lune en phase, ligne plus compacte, légende
+- **2026-10-30** — Ergonomie (audit 27/10) : zones tactiles, textes sur téléphone, libellés, perte du GPS, contrastes
+- **2026-10-30** — AIRAC: fréquences eAIP + sup AIP (2026-10-30)
+- **2026-10-30** — Sup AIP : rapprochement géographique avec le vol et noms sans accents
+- **2026-10-30** — NOTAM : durée envoyée à SOFIA au format HHMM (corrige l'erreur 500)
+- **2026-10-29** — README : bouton Circuit VAC dans les fonctionnalités ; dossier AIRAC brut ignoré
+- **2026-10-29** — Circuit VAC disponible en prod, outils de calage réservés au local
+- **2026-10-29** — Notices FR/EN, README et compte rendu des audits à jour pour la mise en prod du 29/10
+- **2026-10-29** — Précache du service worker régénéré après fusion de la prod
+- **2026-10-29** — Circuit VAC : tracé réaffiché à chaque activation ; calages validés sur les VAC du 29/10 ; canal test bloqué si données plus anciennes que…
+- **2026-10-29** — Centrage : saisie bloquée au maximum de la fiche avion
+- **2026-10-29** — S9 : pdf.js 3.11.174 → 4.10.38 (build legacy, faille CVE-2024-4367 corrigée)
 <!-- fin journal -->
-<!-- docs:lastSha=2cdae0579f1d4fa3d03f5ff70579841e4f3a6e12 -->
+<!-- docs:lastSha=2285d42a7424d94a56dc2cd0106ba8dde9030d65 -->
 
 
 
