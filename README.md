@@ -26,8 +26,12 @@ dans une PWA installable qui fonctionne aussi hors ligne.
 - **METAR / TAF** décodés en clair et visualisés graphiquement (rose des vents
   animée, piste en service publiée par la rose des vents, tendances sur 24 h).
 - **Widgets météo** : température / point de rosée, tendance de pression,
-  **givrage carburateur** (zones à risque), niveau de congélation, vents en
-  altitude, plafond & visibilité.
+  **givrage carburateur** (zones à risque ; la zone sévère à toutes puissances
+  passe le GO/NO-GO en PRUDENCE), niveau de congélation, vents en altitude,
+  plafond & visibilité.
+- **Verdict GO / NO-GO unifié** : raisons bloquantes en tête, et ligne
+  « Préparation » qui reprend l'état du rail Briefing (étapes à compléter,
+  clic vers la première) sans changer le verdict.
 - **SIGMET / AIRMET** actifs autour du terrain : évalués pour le GO/NO-GO
   et tracés sur la carte régionale (bouton « SIGMET », polygones du
   phénomène rafraîchis avec le verdict). Les PIREP ont été retirés.
@@ -345,6 +349,10 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 ## Journal des versions
 <!-- Journal régénéré automatiquement par scripts/update-docs.mjs à chaque `npm run pub`. -->
 <!-- debut journal -->
+- **2026-10-31** — TAF : repli vers le terrain voisin rétabli (bbox arrondi), message d'une ligne plus replié à tort
+- **2026-10-31** — Design : verdict en tête, menu Réglages, échelle typographique, rail Briefing et onglets mobiles
+- **2026-10-31** — Sécurité des vols : alerte nav de nuit avec avion VFR jour, MTOW obligatoire (M5), déclinaison WMM sans OACI (M8)
+- **2026-10-31** — README : journal des versions à jour (ergonomie, ligne Soleil), lignes vides parasites retirées
 - **2026-10-31** — Notices et compte rendu : route/cap (Rv, Cm, Rm), perte du GPS, ligne Soleil, ergonomie en prod
 - **2026-10-31** — Graphique : légende de la ligne Soleil centrée
 - **2026-10-31** — Ajout de CLAUDE.md (commandes, déploiement, architecture)
@@ -356,12 +364,8 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 - **2026-10-29** — README : bouton Circuit VAC dans les fonctionnalités ; dossier AIRAC brut ignoré
 - **2026-10-29** — Circuit VAC disponible en prod, outils de calage réservés au local
 - **2026-10-29** — Notices FR/EN, README et compte rendu des audits à jour pour la mise en prod du 29/10
-- **2026-10-29** — Précache du service worker régénéré après fusion de la prod
-- **2026-10-29** — Circuit VAC : tracé réaffiché à chaque activation ; calages validés sur les VAC du 29/10 ; canal test bloqué si données plus anciennes que…
-- **2026-10-29** — Centrage : saisie bloquée au maximum de la fiche avion
-- **2026-10-29** — S9 : pdf.js 3.11.174 → 4.10.38 (build legacy, faille CVE-2024-4367 corrigée)
 <!-- fin journal -->
-<!-- docs:lastSha=2285d42a7424d94a56dc2cd0106ba8dde9030d65 -->
+<!-- docs:lastSha=874ab3980f10599d0f9d1cf8c1a99c6723cbab76 -->
 
 
 
