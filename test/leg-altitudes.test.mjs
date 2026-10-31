@@ -35,6 +35,22 @@ test('leg-altitudes : stockage aligné sur la route, clé = signature', () => {
     assert.equal(mem.size, 1, 'route < 2 étapes : rien écrit');
 });
 
+test('leg-altitudes : point ajouté ou retiré → les altitudes suivent la route', async () => {
+    const { reportAltitudes, setLegAltitudes } = await import('../js/leg-altitudes.js');
+    mem.clear();
+    setLegAltitudes(['A', 'M1', 'B', 'C'], [1300, 2500, 2300]);
+    assert.deepEqual(legAltitudesFor(['A', 'M1', 'X', 'B', 'C']).alts, [1300, 2500, 2500, 2300], 'branche coupée : même altitude des deux côtés');
+    assert.deepEqual(legAltitudesFor(['A', 'M1', 'X', 'B', 'C']).alts, [1300, 2500, 2500, 2300], 'gardé sous la nouvelle clé');
+    assert.deepEqual(legAltitudesFor(['A', 'X', 'B', 'C']).alts, [1300, 2500, 2300], 'point retiré : la plus basse des branches réunies');
+    assert.equal(legAltitudesFor(['A', 'Y', 'C']), null, 'autre route : rien à reporter');
+    assert.equal(reportAltitudes(['A', 'B'], [1000], ['A', 'C']), null, 'arrivée changée');
+    assert.deepEqual(reportAltitudes(['A', 'B'], [1500], ['A', 'X', 'Y', 'B']), [1500, 1500, 1500]);
+    mem.clear();
+    setLegAltitudes(['A', 'B', 'C'], [1300, 2500]);
+    setLegAltitude(['A', 'X', 'B', 'C'], 2, 3000);
+    assert.deepEqual(legAltitudesFor(['A', 'X', 'B', 'C']).alts, [1300, 1300, 3000], 'réglage d’une branche après ajout : les autres gardées');
+});
+
 test('effectiveLegAltitudes : bornes et entrées invalides', () => {
     mem.clear();
     assert.equal(effectiveLegAltitudes(null, 2500), null);

@@ -17,11 +17,56 @@ function _writeStore(store) {
     try { localStorage.setItem(ROUTE_ALTS_LS, JSON.stringify(store)); } catch { }
 }
 
+// Positions des codes de `petite` dans `grande`, dans l'ordre (sous-suite), ou null.
+function _sousSuite(petite, grande) {
+    const pos = [];
+    let j = 0;
+    for (const c of petite) {
+        while (j < grande.length && grande[j] !== c) j++;
+        if (j >= grande.length) return null;
+        pos.push(j++);
+    }
+    return pos;
+}
+
+// Altitudes d'une route voisine reportées sur la nouvelle : même départ et même arrivée, un ou
+// plusieurs points ajoutés (la branche coupée garde son altitude des deux côtés) ou retirés (les
+// branches réunies prennent la plus basse). Autre changement : rien à reporter.
+export function reportAltitudes(ancienne, alts, nouvelle) {
+    if (ancienne.length < 2 || nouvelle.length < 2) return null;
+    if (ancienne[0] !== nouvelle[0] || ancienne[ancienne.length - 1] !== nouvelle[nouvelle.length - 1]) return null;
+    const ajout = _sousSuite(ancienne, nouvelle);
+    if (ajout) {
+        const out = [];
+        for (let j = 0; j < nouvelle.length - 1; j++) {
+            let i = 0;
+            while (i + 1 < ajout.length && ajout[i + 1] <= j) i++;
+            out.push(alts[i] ?? null);
+        }
+        return out;
+    }
+    const retrait = _sousSuite(nouvelle, ancienne);
+    if (retrait) {
+        return retrait.slice(0, -1).map((a, j) => {
+            const vals = alts.slice(a, retrait[j + 1]).filter(v => Number.isFinite(v) && v > 0);
+            return vals.length ? Math.min(...vals) : null;
+        });
+    }
+    return null;
+}
+
 export function legAltitudesFor(route) {
     if (!Array.isArray(route) || route.length < 2) return null;
     const key = routeKey(route);
-    const store = _readStore();
-    if (!store || store.key !== key) return null;
+    let store = _readStore();
+    if (store && store.key !== key) {
+        // Route modifiée (point ajouté ou retiré) : les altitudes suivent, et sont gardées sous la nouvelle clé.
+        const alts = reportAltitudes(store.key.split('>'), store.alts, route.map(c => String(c).toUpperCase()));
+        if (!alts) return null;
+        store = { key, alts };
+        _writeStore(store);
+    }
+    if (!store) return null;
     const n = route.length - 1;
     const alts = [];
     for (let i = 0; i < n; i++) {
@@ -35,10 +80,17 @@ export function setLegAltitude(route, idx, altFt) {
     if (!Array.isArray(route) || route.length < 2) return;
     if (!Number.isInteger(idx) || idx < 0 || idx > route.length - 2) return;
     const key = routeKey(route);
-    const store = _readStore();
-    const alts = (store && store.key === key) ? store.alts.slice() : new Array(route.length - 1).fill(null);
+    const store = legAltitudesFor(route);
+    const alts = store ? store.alts.slice() : new Array(route.length - 1).fill(null);
     alts[idx] = Number.isFinite(altFt) && altFt > 0 ? Math.round(altFt) : null;
     _writeStore({ key, alts });
+}
+
+// Toutes les altitudes d'une route d'un coup (une par branche).
+export function setLegAltitudes(route, alts) {
+    if (!Array.isArray(route) || route.length < 2 || !Array.isArray(alts)) return;
+    const n = route.length - 1;
+    _writeStore({ key: routeKey(route), alts: Array.from({ length: n }, (_, i) => (Number.isFinite(alts[i]) && alts[i] > 0 ? Math.round(alts[i]) : null)) });
 }
 
 export function effectiveLegAltitudes(route, defaultAltFt) {

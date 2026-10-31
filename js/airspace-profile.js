@@ -197,7 +197,7 @@ export function computeRouteAirspaces(points, items, opts) {
         g.up = Math.max(g.up, up);
         g.ranges.push(...ranges);
         for (const [fa, fb] of ranges) {
-            g.segs.push({ fa, fb, up, zone, freq, act: as.activity || null, hor: as.hor || null, horTxt: as.horTxt || null });
+            g.segs.push({ fa, fb, lo, up, cls: _icaoClass(as) || null, zone, freq, act: as.activity || null, hor: as.hor || null, horTxt: as.horTxt || null });
         }
     }
     const groups = [...byKey.values()].map(g => {
@@ -209,12 +209,14 @@ export function computeRouteAirspaces(points, items, opts) {
             if (overl) {
                 overl.fa = Math.min(overl.fa, s.fa);
                 overl.fb = Math.max(overl.fb, s.fb);
+                overl.lo = Math.min(overl.lo, s.lo);
                 overl.up = Math.max(overl.up, s.up);
+                overl.cls ??= s.cls;
                 overl.act ??= s.act;
                 overl.hor ??= s.hor;
                 overl.freq ??= s.freq;
             } else {
-                list.push({ fa: s.fa, fb: s.fb, up: s.up, zone: s.zone, freq: s.freq, act: s.act, hor: s.hor });
+                list.push({ fa: s.fa, fb: s.fb, lo: s.lo, up: s.up, cls: s.cls, zone: s.zone, freq: s.freq, act: s.act, hor: s.hor });
                 byZone.set(zk, list);
             }
         }

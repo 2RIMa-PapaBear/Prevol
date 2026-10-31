@@ -311,14 +311,31 @@ function _draw() {
             _ctx.lineWidth = 1;
             _ctx.stroke();
             _ctx.setLineDash([]);
-            _ctx.fillStyle = '#FBBF24';
+            // Repère et nom posés sur la ligne de vol, à l'altitude prévue au passage du point.
+            const lib = wp.name || wp.icao;
+            const altVol = altitudeOnProfile(_fpPts, frac);
+            const yPt = Number.isFinite(altVol) ? Math.max(padT + 2, yOf(altVol)) : padT + 2;
+            _ctx.fillStyle = Number.isFinite(altVol) ? '#E6007E' : '#FBBF24';
             _ctx.beginPath();
-            _ctx.arc(wx, padT + 2, 3, 0, Math.PI * 2);
+            _ctx.arc(wx, yPt, 3, 0, Math.PI * 2);
             _ctx.fill();
             _ctx.fillStyle = '#FBBF24';
             _ctx.font = 'bold 9px "DM Mono", monospace';
-            _ctx.textAlign = 'center';
-            _ctx.fillText(wp.name || wp.icao, wx, padT - 4 > 0 ? padT - 4 : padT + 14);
+            if (Number.isFinite(altVol)) {
+                // À droite du repère (l'altitude de la branche précédente est centrée à sa gauche), dans la
+                // couleur de la ligne de vol avec un liseré clair pour rester lisible sur les zones.
+                const yTxt = Math.max(padT + 9, yPt - 5);
+                _ctx.textAlign = 'left';
+                _ctx.lineWidth = 3;
+                _ctx.lineJoin = 'round';
+                _ctx.strokeStyle = 'rgba(255,255,255,0.9)';
+                _ctx.strokeText(lib, wx + 5, yTxt);
+                _ctx.fillStyle = '#E6007E';
+                _ctx.fillText(lib, wx + 5, yTxt);
+            } else {
+                _ctx.textAlign = 'center';
+                _ctx.fillText(lib, wx, padT - 4 > 0 ? padT - 4 : padT + 14);
+            }
         }
     }
     if (_hoverFrac != null) {

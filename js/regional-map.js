@@ -4,6 +4,7 @@ import { getAirportByICAO, getAirportsInBbox, enrichAirport, forgetAirport } fro
 import { parseWaypointsField, formatWaypointsField, registerFreeWpResolver, _wpDisplayName } from './flight-planner-ui.js';
 import { parseVisiToMeters, parseWindGroupToKt, getCeiling, getFlightCategory, parseMetarQnhOat, CAT_COLORS } from './core.js';
 import { confirmerIntegre } from './confirm-modal.js';
+import { retirerPoint } from './retrait-point.js';
 import { HAZARD_COLORS } from './sigmet.js';
 import { showRouteWeather, resetRouteFit, waypointLabelHtml } from './route-weather.js';
 import { greatCircleDistanceNm } from './flight-planner.js';
@@ -709,6 +710,12 @@ function _mountFreeWpLayers(code, wp) {
 }
 
 function _createFreeWaypoint(lat, lon, name, freq, kind) {
+    const code = registerFreeWaypoint(lat, lon, name, freq, kind);
+    document.dispatchEvent(new CustomEvent('add-waypoint', { detail: { icao: code } }));
+}
+
+// Point libre créé et dessiné, sans l'ajouter à la route (l'appelant place lui-même le code).
+export function registerFreeWaypoint(lat, lon, name, freq, kind) {
     const code = _freeWpCode(name, lat, lon);
     const freqNum = parseFloat(freq);
     const extras = (Number.isFinite(freqNum) && freqNum > 0)
@@ -720,8 +727,8 @@ function _createFreeWaypoint(lat, lon, name, freq, kind) {
     const wp = { lat, lon, name };
     if (_map) _mountFreeWpLayers(code, wp);
     _freeWaypoints.set(code, wp);
-    document.dispatchEvent(new CustomEvent('add-waypoint', { detail: { icao: code } }));
     document.dispatchEvent(new CustomEvent('free-waypoint-created', { detail: { icao: code } }));
+    return code;
 }
 
 function _renameFreeWaypoint(code, name) {
@@ -831,16 +838,18 @@ function _wireFreeWpLongPress(code, wp, hit) {
 function _deleteFreeWaypoint(code) {
     const wp = _freeWaypoints.get(code);
     if (!wp) return;
-    _map?.removeLayer(wp.marker);
-    _map?.removeLayer(wp.hit);
-    _freeWaypoints.delete(code);
-    forgetAirport(code);
-    const wpInput = document.getElementById('fp-waypoints');
-    if (wpInput && wpInput.value.trim()) {
-        const wps = parseWaypointsField(wpInput.value).filter(w => w !== code);
-        wpInput.value = formatWaypointsField(wps);
-        wpInput.dispatchEvent(new Event('change'));
-    }
+    retirerPoint(code, () => {
+        _map?.removeLayer(wp.marker);
+        _map?.removeLayer(wp.hit);
+        _freeWaypoints.delete(code);
+        forgetAirport(code);
+        const wpInput = document.getElementById('fp-waypoints');
+        if (wpInput && wpInput.value.trim()) {
+            const wps = parseWaypointsField(wpInput.value).filter(w => w !== code);
+            wpInput.value = formatWaypointsField(wps);
+            wpInput.dispatchEvent(new Event('change'));
+        }
+    });
 }
 if (typeof document !== 'undefined') {
     registerFreeWpResolver((token) => {
@@ -889,6 +898,7 @@ function _toggleMapFullscreen(on) {
     const panel = document.getElementById('regional-map-panel');
     if (!panel) return;
     panel.classList.toggle('map-fullscreen', on);
+    window.dispatchEvent(new CustomEvent('map-fullscreen-changed', { detail: { on } }));
     document.body.classList.toggle('map-overlay-open', on);
     const btn = document.querySelector('.map-fs-btn');
     if (btn) {
@@ -948,7 +958,12 @@ function _mountFitPlanButton(bar) {
             if (lat != null && lon != null) pts.push([lat, lon]);
         }
         if (pts.length >= 2 && _map) {
-            _map.fitBounds(L.latLngBounds(pts), { padding: [40, 40], maxZoom: 10 });
+            // Panneau Route ouvert en plein cadre : le plan se centre sur la partie visible de la carte.
+            const panel = document.getElementById('regional-map-panel');
+            const mrp = document.getElementById('map-route-panel');
+            const gauche = (panel?.classList.contains('map-fullscreen') && panel.classList.contains('mrp-ouvert') && mrp && !mrp.hidden)
+                ? mrp.offsetLeft + mrp.offsetWidth + 40 : 40;
+            _map.fitBounds(L.latLngBounds(pts), { paddingTopLeft: [gauche, 40], paddingBottomRight: [40, 40], maxZoom: 10 });
             return;
         }
         let hint = document.getElementById('fitplan-hint');

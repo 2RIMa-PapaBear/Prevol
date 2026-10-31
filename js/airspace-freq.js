@@ -80,7 +80,8 @@ export function zoneFreqInfo(as, kind, index) {
                 if (best) {
                     const fixed = _serviceOverride(fam, best.cityRaw);
                     return {
-                        freq: String(fixed || best.freqs[0]),
+                        // 121.500 (détresse) n'est jamais la fréquence de contact d'un organisme.
+                        freq: String(fixed || best.freqs.find(f => parseFloat(f) !== 121.5) || best.freqs[0]),
                         tag: `${best.cityRaw} ${fam}`,
                     };
                 }

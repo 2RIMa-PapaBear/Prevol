@@ -107,6 +107,8 @@ import { effectiveLegAltitudes } from './leg-altitudes.js';
 import { renderAgglomerationSection } from './agglomerations-ui.js';
 import { renderObstacleSection } from './obstacles-route-ui.js';
 import { renderParcsSection } from './parcs-nationaux-ui.js';
+import { setMapRoutePlan } from './map-route-panel.js';
+import { retirerPoint } from './retrait-point.js';
 import { fetchAirportByIcao } from './openaip.js';
 import { loadFreqSources, getAirportFreqs } from './freq-sia.js';
 import { getSiaAirfield } from './sia-data.js';
@@ -256,6 +258,7 @@ export async function showFlightPlanner(fromIcao, toIcao) {
     if (!fromIcao || !toIcao || (fromIcao === toIcao && !boucle)) {
         majBoutonRetour(null, null);
         container.style.display = 'none';
+        setMapRoutePlan(null);
         return;
     }
     _lastPlanFrom = String(fromIcao).toUpperCase();
@@ -289,6 +292,7 @@ export async function showFlightPlanner(fromIcao, toIcao) {
         : await computeFlightPlan(fromIcao, toIcao, { cruiseAltFt: cruiseAlt, legAltitudesFt, tasKt, fuelBurnLph: burn, isNight, isULM: !!perf.isULM, diversionIcao: state.diversionIcao || null, reserveExtraMin: perf.reserveExtraMin ?? 0, unusableFuelL: perf.unusableFuelL ?? 0 });
     if (myToken !== _plannerToken) return;
 
+    setMapRoutePlan(plan, isFr);
     if (!plan) {
         _renderError(body, fromIcao, toIcao, isFr);
         container.style.display = 'block';
@@ -1715,9 +1719,11 @@ function _wireInputs(container, from, to) {
             const icao = btn.dataset.icao;
             const wpInput = container.querySelector('#fp-waypoints');
             if (!icao || !wpInput) return;
-            const wps = parseWaypointsField(wpInput.value).filter(w => w !== icao);
-            wpInput.value = formatWaypointsField(wps);
-            wpInput.dispatchEvent(new Event('change'));
+            retirerPoint(icao, () => {
+                const wps = parseWaypointsField(wpInput.value).filter(w => w !== icao);
+                wpInput.value = formatWaypointsField(wps);
+                wpInput.dispatchEvent(new Event('change'));
+            });
         });
     });
 }

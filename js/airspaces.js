@@ -84,6 +84,8 @@ const ICAO_CLASS_MAP = {
     8: 'NA',
 };
 
+// Opacité de l'aplat d'une zone sélectionnée (clic sur la carte ou dans le panneau Route).
+export const ZONE_HIGHLIGHT_FILL = 0.22;
 export const AIRSPACE_STYLE = {
     CTR:    { color: '#3B82F6', fill: 'rgba(59,130,246,0.10)', weight: 2, label: 'CTR',
               line: '#1A1A1A', lineW: 1.2, bandW: 12,
@@ -798,7 +800,7 @@ export function createAirspaceController(map) {
     let layerGroup = L.layerGroup().addTo(map);
     let visible = false;
     const ZONE_POPUPS = true;
-    const HIGHLIGHT_FILL = 0.22;
+    const HIGHLIGHT_FILL = ZONE_HIGHLIGHT_FILL;
     let activeGroups = new Set();
     let lastItems = null;
     let loaded = false;

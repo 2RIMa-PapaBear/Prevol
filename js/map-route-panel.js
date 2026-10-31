@@ -1,0 +1,249 @@
+// Panneau « Route » flottant à gauche de la carte en Plein cadre : trajet, branches, dégagement et
+// zones le long du tracé. Alimenté par flight-planner-ui.js à chaque calcul (setMapRoutePlan) ;
+// visible seulement quand la carte est en plein cadre (CSS #regional-map-panel.map-fullscreen).
+import { escapeHtml, memoGet } from './core.js';
+import { navLogLegs } from './flight-planner.js';
+import { getAirportByICAO } from './ui-module.js';
+import { renderRouteZonesSection } from './route-zones-ui.js';
+import { routeBbox } from './airspace-profile.js';
+import { fetchAirspacesForBbox, AIRSPACE_STYLE, ZONE_HIGHLIGHT_FILL, _decodeType } from './airspaces.js';
+import { getRegisteredMap } from './map-registry.js';
+import { legFractions } from './route-zones.js';
+import { planZoneAltitudes, appliquerMorceaux } from './zone-altitudes.js';
+import { setLegAltitudes } from './leg-altitudes.js';
+
+const LS_REPLIE = 'map-route-panel-replie';
+let _plan = null;
+let _isFr = true;
+
+const _fmt = (v, isFr) => Math.round(v).toLocaleString(isFr ? 'fr-FR' : 'en-US');
+const _dur = (min) => {
+    if (!Number.isFinite(min)) return '—';
+    const m = Math.round(min);
+    return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')}`;
+};
+const _nom = (icao) => getAirportByICAO(icao)?.name || '';
+const _deg = (v) => (Number.isFinite(v) ? String(Math.round(v) % 360).padStart(3, '0') + '°' : '');
+
+function _replie() {
+    try { return localStorage.getItem(LS_REPLIE) === '1'; } catch { return false; }
+}
+function _setReplie(on) {
+    try { localStorage.setItem(LS_REPLIE, on ? '1' : '0'); } catch { }
+}
+
+function _host() {
+    const map = document.getElementById('regional-map');
+    if (!map) return null;
+    let el = document.getElementById('map-route-panel');
+    if (!el) {
+        el = document.createElement('div');
+        el.id = 'map-route-panel';
+        el.className = 'mrp';
+        map.appendChild(el);
+        // La carte ne doit ni défiler ni recevoir les clics faits dans le panneau.
+        const L = window.L;
+        if (L?.DomEvent) { L.DomEvent.disableClickPropagation(el); L.DomEvent.disableScrollPropagation(el); }
+        el.addEventListener('click', (e) => {
+            if (e.target.closest?.('[data-mrp-adapter]')) { _appliquerAdaptation(); return; }
+            const carte = e.target.closest?.('.rz-carte, .rz-siv-l');
+            if (carte) { _surligner(carte, el); return; }
+            if (!e.target.closest?.('[data-mrp-toggle]')) return;
+            const on = !el.classList.contains('mrp-replie');
+            el.classList.toggle('mrp-replie', on);
+            document.getElementById('regional-map-panel')?.classList.toggle('mrp-ouvert', !on && !!_plan);
+            _setReplie(on);
+        });
+    }
+    return el;
+}
+
+// Zone cliquée dans la liste : dessinée sur la carte, aplat translucide de la couleur de son contour
+// (même rendu qu'un clic sur la zone dans la carte). Un second clic sur la même carte l'efface.
+let _calque = null;
+let _selNom = null;
+function _effacer() {
+    if (_calque) { _calque.remove(); _calque = null; }
+    _selNom = null;
+    document.querySelectorAll('#map-route-panel .rz-sel').forEach(x => x.classList.remove('rz-sel'));
+}
+const _norm = (s) => String(s || '').replace(/\s+/g, ' ').trim().toUpperCase();
+async function _surligner(carte, panneau) {
+    const nom = carte.dataset.rzNom;
+    const map = getRegisteredMap();
+    const L = window.L;
+    if (!nom || !map || !L) return;
+    if (_selNom === nom) { _effacer(); return; }
+    _effacer();
+    _selNom = nom;
+    carte.classList.add('rz-sel');
+    const bbox = routeBbox(_plan?.elevationProfile?.points || []);
+    let items = [];
+    try { items = bbox ? await fetchAirspacesForBbox(bbox[0], bbox[1], bbox[2], bbox[3]) : []; } catch { items = []; }
+    if (_selNom !== nom) return;
+    const zones = (items || []).filter(as => as?.geometry && _norm(as.name || as.designator) === nom);
+    if (!zones.length) return;
+    const st = AIRSPACE_STYLE[_decodeType(zones[0])] || AIRSPACE_STYLE.OTHER;
+    _calque = L.featureGroup(zones.map(as => (as.geometry.type === 'Point'
+        ? L.circle([as.geometry.coordinates[1], as.geometry.coordinates[0]], { radius: (as.radius?.value ?? 5) * 1000 })
+        : L.geoJSON(as.geometry))))
+        .setStyle({ color: st.color, weight: (st.lineW || st.weight || 2) + 2.5, fillColor: st.color, fillOpacity: ZONE_HIGHLIGHT_FILL, interactive: false })
+        .addTo(map);
+    const ouvert = !panneau.classList.contains('mrp-replie');
+    map.fitBounds(_calque.getBounds(), { paddingTopLeft: [ouvert ? panneau.offsetWidth + 24 : 24, 24], paddingBottomRight: [24, 24], maxZoom: 11 });
+}
+
+// Proposition d'altitudes adaptées aux zones pour le plan affiché (voir zone-altitudes.js).
+function _adaptation(p) {
+    const rows = navLogLegs(p).filter(r => !r.diversion);
+    const legs = legFractions(rows.map(r => ({ nm: r.distNm, altFt: r.zRetFt ?? p.cruiseAltFt })));
+    const segs = (Array.isArray(p.routeAirspaces) ? p.routeAirspaces : []).flatMap(g => g.segs || []);
+    if (!legs || !segs.length || legs.some(l => !Number.isFinite(l.altFt))) return null;
+    const route = [rows[0].fromIcao, ...rows.map(r => r.toIcao)].map(c => String(c || '').toUpperCase());
+    const wps = Array.isArray(p.waypoints) ? p.waypoints : [];
+    const coords = route.map((c, i) => {
+        const w = wps[i]?.icao?.toUpperCase() === c ? wps[i] : null;
+        const src = w || (i === 0 ? p.from : i === route.length - 1 ? p.to : null) || memoGet(c) || getAirportByICAO(c);
+        return src && Number.isFinite(src.lat) ? { lat: src.lat, lon: src.lon } : null;
+    });
+    if (coords.some(c => !c)) return null;
+    const totalNm = rows.reduce((s, r) => s + (r.distNm || 0), 0);
+    const pts = p.elevationProfile?.noTerrain ? [] : (p.elevationProfile?.points || []);
+    const fen = 1 / Math.max(totalNm, 1);
+    const solAt = pts.length ? (f) => {
+        let m = null;
+        for (const q of pts) if (Math.abs(q.frac - f) <= fen && Number.isFinite(q.elevFt)) m = m == null ? q.elevFt : Math.max(m, q.elevFt);
+        for (const o of p.obstacles || []) if (Math.abs((o.frac ?? -9) - f) <= fen && Number.isFinite(o.topFt)) m = m == null ? o.topFt : Math.max(m, o.topFt);
+        return m;
+    } : null;
+    const res = planZoneAltitudes({ legs, totalNm, segs, solAt, hauteurMiniFt: p.clearanceLegalFt ?? 500 });
+    const change = res.branches.some((b, i) => b.morceaux.length > 1 || b.morceaux[0].altFt !== legs[i].altFt);
+    return { ...res, legs, route, coords, change };
+}
+
+function _adaptationHtml(a, isFr) {
+    if (!a) return '';
+    const conflits = a.conflits.map(c => `<div class="mrp-adapt-ko">${isFr
+        ? `${escapeHtml(c.zones.join(', '))} : passage dessous impossible (plafond ${_fmt(c.plafondFt, isFr)} ft, relief ${_fmt(c.solMiniFt, isFr)} ft mini) · clairance ou contournement`
+        : `${escapeHtml(c.zones.join(', '))}: cannot pass below (ceiling ${_fmt(c.plafondFt, isFr)} ft, terrain ${_fmt(c.solMiniFt, isFr)} ft min) · clearance or route around`}</div>`).join('');
+    if (!a.change) {
+        return `<div class="mrp-adapt">${conflits || `<div class="agglo-muted">${isFr ? 'Altitudes compatibles avec les zones de la route.' : 'Altitudes compatible with the airspace on the route.'}</div>`}</div>`;
+    }
+    const pts = a.branches.reduce((s, b) => s + b.morceaux.length - 1, 0);
+    const basses = a.branches.flatMap(b => b.morceaux.filter(m => m.zones.length));
+    const detail = basses.map(m => `${_fmt(m.altFt, isFr)} ft ${isFr ? 'sous' : 'below'} ${escapeHtml(m.zones[0])}${m.zones.length > 1 ? ' …' : ''}`).join(' · ');
+    return `<div class="mrp-adapt">
+        <button type="button" class="mrp-adapt-btn" data-mrp-adapter>${isFr ? 'Adapter l’altitude aux zones' : 'Fit altitude to airspace'}</button>
+        <div class="agglo-muted">${detail}${pts ? ` · ${pts} ${isFr ? (pts > 1 ? 'points ajoutés' : 'point ajouté') : (pts > 1 ? 'points added' : 'point added')}` : ''}</div>
+        ${conflits}</div>`;
+}
+
+async function _appliquerAdaptation() {
+    if (!_plan) return;
+    const a = _adaptation(_plan);
+    if (!a?.change) return;
+    const { registerFreeWaypoint } = await import('./regional-map.js');
+    const { formatWaypointsField } = await import('./flight-planner-ui.js');
+    const res = appliquerMorceaux(a.route, a.coords, a.legs, a.branches,
+        // Altitude collée au nom : le code du point libre en est tiré (premier mot), il reste distinctif.
+        (alt, desc) => `${desc ? 'DESC' : 'MONT'}${Math.round(alt)}`);
+    for (const pt of res.points) pt.code = registerFreeWaypoint(pt.lat, pt.lon, pt.nom);
+    const route = res.route.map(x => (typeof x === 'string' ? x : x.code));
+    setLegAltitudes(route, res.alts);
+    const wpInput = document.getElementById('fp-waypoints');
+    if (!wpInput) return;
+    wpInput.value = formatWaypointsField(route.slice(1, -1));
+    wpInput.dispatchEvent(new Event('change'));
+}
+
+function _render() {
+    _effacer();
+    const el = _host();
+    if (!el) return;
+    const panel = document.getElementById('regional-map-panel');
+    if (!_plan) {
+        el.innerHTML = '';
+        el.hidden = true;
+        panel?.classList.remove('mrp-ouvert');
+        return;
+    }
+    const isFr = _isFr;
+    const p = _plan;
+    const rows = navLogLegs(p);
+    const route = rows.filter(r => !r.diversion);
+    const div = rows.find(r => r.diversion);
+    const from = route[0]?.fromIcao || p.from?.icao || '';
+    const to = route[route.length - 1]?.toIcao || p.to?.icao || '';
+    const distNm = route.reduce((s, r) => s + (r.distNm || 0), 0);
+    const timeMin = p.isMultiLeg ? p.totalTimeMin : p.legTimeMin;
+    const alts = route.map(r => r.zRetFt).filter(Number.isFinite);
+    const altTxt = !alts.length ? '—'
+        : Math.min(...alts) === Math.max(...alts) ? `${_fmt(alts[0], isFr)} ft`
+            : `${_fmt(Math.min(...alts), isFr)}–${_fmt(Math.max(...alts), isFr)} ft`;
+    const fuel = p.fuel?.totalL;
+    const escales = route.slice(0, -1).map(r => r.toIcao);
+
+    const etape = (icao, role, cls) => `<div class="mrp-wp ${cls}">
+        <span class="mrp-dot"></span><b>${escapeHtml(icao)}</b>
+        <span class="mrp-wp-nom">${escapeHtml(_nom(icao))}</span>
+        <span class="mrp-wp-role">${escapeHtml(role)}</span></div>`;
+    const branche = (r) => `<div class="mrp-leg">
+        <span>${_deg(r.rmDeg)} · ${_fmt(r.distNm || 0, isFr)} NM · ${_dur(r.tavMin)}</span>
+        <b>${Number.isFinite(r.zRetFt) ? _fmt(r.zRetFt, isFr) + ' ft' : ''}</b></div>`;
+    let trajet = etape(from, isFr ? 'Départ' : 'Departure', 'mrp-dep');
+    route.forEach((r, i) => {
+        trajet += branche(r);
+        const last = i === route.length - 1;
+        const role = last ? (isFr ? 'Arrivée' : 'Arrival')
+            : r.touch ? 'T&G' : r.pose ? (isFr ? 'Posé' : 'Stop') : '';
+        trajet += etape(r.toIcao, role, last ? 'mrp-arr' : 'mrp-mid');
+    });
+
+    el.hidden = false;
+    el.classList.toggle('mrp-replie', _replie());
+    panel?.classList.toggle('mrp-ouvert', !_replie());
+    el.innerHTML = `
+        <button type="button" class="mrp-toggle" data-mrp-toggle
+            title="${isFr ? 'Afficher ou masquer le panneau Route' : 'Show or hide the Route panel'}"
+            aria-label="${isFr ? 'Afficher ou masquer le panneau Route' : 'Show or hide the Route panel'}">‹</button>
+        <div class="mrp-corps">
+            <div class="mrp-titre">${isFr ? 'Route' : 'Route'}</div>
+            <div class="mrp-carte">
+                <div class="mrp-od">
+                    <div><div class="mrp-icao">${escapeHtml(from)}</div><div class="mrp-nom">${escapeHtml(_nom(from))}</div></div>
+                    <div class="mrp-duree">✈<br>${_dur(timeMin)}</div>
+                    <div class="mrp-droite"><div class="mrp-icao">${escapeHtml(to)}</div><div class="mrp-nom">${escapeHtml(_nom(to))}</div></div>
+                </div>
+                <div class="mrp-tuiles">
+                    <div><span>${isFr ? 'Distance' : 'Distance'}</span><b>${_fmt(distNm, isFr)} NM</b></div>
+                    <div><span>${isFr ? 'Durée' : 'Time'}</span><b>${_dur(timeMin)}</b></div>
+                    <div><span>${isFr ? 'Altitude' : 'Altitude'}</span><b>${altTxt}</b></div>
+                    <div title="${isFr ? 'Carburant minimum : trajet, roulage et réserve réglementaire' : 'Minimum fuel: trip, taxi and regulatory reserve'}"><span>${isFr ? 'Carburant' : 'Fuel'}</span><b>${Number.isFinite(fuel) ? _fmt(fuel, isFr) + ' L' : '—'}</b></div>
+                </div>
+            </div>
+            <div class="mrp-carte">
+                <div class="mrp-sous">${isFr ? 'Trajet' : 'Route'}
+                    <span class="agglo-muted">${escales.length
+                        ? `${escales.length} ${isFr ? (escales.length > 1 ? 'points en route' : 'point en route') : (escales.length > 1 ? 'waypoints' : 'waypoint')}`
+                        : (isFr ? 'Direct' : 'Direct')}</span></div>
+                ${trajet}
+                ${_adaptationHtml(_adaptation(p), isFr)}
+                ${div ? `<div class="mrp-sep"></div>${etape(div.toIcao, isFr ? 'Dégagement' : 'Alternate', 'mrp-deg')}
+                    <div class="mrp-leg"><span>${_deg(div.rmDeg)} · ${_fmt(div.distNm || 0, isFr)} NM · ${_dur(div.tavMin)}</span></div>` : ''}
+            </div>
+            <div class="mrp-carte" id="mrp-zones"></div>
+        </div>`;
+    renderRouteZonesSection(el.querySelector('#mrp-zones'), p, isFr);
+}
+
+// En quittant le plein cadre, le panneau disparaît : la zone dessinée aussi.
+if (typeof window !== 'undefined') {
+    window.addEventListener('map-fullscreen-changed', (e) => { if (!e.detail?.on) _effacer(); });
+}
+
+export function setMapRoutePlan(plan, isFr = true) {
+    _plan = plan || null;
+    _isFr = isFr;
+    if (typeof document === 'undefined') return;
+    _render();
+}

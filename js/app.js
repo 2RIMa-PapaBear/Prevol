@@ -23,6 +23,7 @@ import { showFlightFile } from './flight-file.js';
 import { refreshWbWidget } from './wb-ui.js';
 import { showFrequenciesWidget } from './frequencies-ui.js';
 import { showFlightPlanner, parseWaypointsField, formatWaypointsField, majBoutonRetour } from './flight-planner-ui.js';
+import { retirerPoint } from './retrait-point.js';
 import { clearElevationChart, refreshElevationChart } from './elevation-chart.js';
 import { greatCircleDistanceNm, cheapestWaypointInsertion } from './flight-planner.js';
 import { initCockpitMode, toggleCockpitMode } from './cockpit-mode.js';
@@ -796,9 +797,11 @@ document.addEventListener('DOMContentLoaded', async function () {
         if (!icao) return;
         const wpInput = document.getElementById('fp-waypoints');
         if (!wpInput) return;
-        const wps = parseWaypointsField(wpInput.value).filter(w => w !== icao);
-        wpInput.value = formatWaypointsField(wps);
-        wpInput.dispatchEvent(new Event('change'));
+        retirerPoint(icao, () => {
+            const wps = parseWaypointsField(wpInput.value).filter(w => w !== icao);
+            wpInput.value = formatWaypointsField(wps);
+            wpInput.dispatchEvent(new Event('change'));
+        });
     });
     window.addEventListener('navplan-changed', _scheduleRouteAlternates);
     initAutocomplete('route-to-input', (icao) => {
