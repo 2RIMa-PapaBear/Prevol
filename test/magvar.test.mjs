@@ -55,3 +55,16 @@ describe('magvar : conversions cap vrai ↔ magnétique (D3, audit 25/10)', () =
         assert.equal(JSON.parse(store.get('magvar-cache-v2')).LFZY, undefined, 'NaN refusé');
     });
 });
+
+describe('magvar : point sans OACI ni coordonnées en mémoire (M8, audit 27/10)', () => {
+    beforeEach(() => { store.clear(); _clearSessionCache(); DEC = 1.5; });
+    test('repli WMM sur les coordonnées fournies au lieu de 0', () => {
+        DEC = -0.7;
+        assert.equal(getDeclinationForIcao('', { lat: 47.6, lon: -2.7 }), -0.7);
+        assert.equal(getDeclinationForIcao('XPOINT', { lat: 47.61, lon: -2.71 }), -0.7);
+    });
+    test('sans OACI ni coordonnées : 0, comme avant', () => {
+        assert.equal(getDeclinationForIcao(''), 0);
+        assert.equal(getDeclinationForIcao(null, { lat: NaN, lon: 1 }), 0);
+    });
+});

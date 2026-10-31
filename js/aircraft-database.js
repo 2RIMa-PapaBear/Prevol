@@ -152,7 +152,7 @@ export const AIRCRAFT_DB = [
         groundRoll: 482, fiftyFt: 1027,
         safetyMargin: 15, cruiseSpeedKt: 100, fuelBurnLph: 18,
         unusableFuelL: 6,
-        xwindLimitKt: 12, reserveExtraMin: 5,
+        xwindLimitKt: 12, reserveExtraMin: 5, vfrDayOnly: true,
         ldgRoll: 246, ldgFifty: 863,
         wb: {
             units: { mass: 'kg', arm: 'm' },

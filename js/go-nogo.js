@@ -153,7 +153,9 @@ export function evaluateGoNoGo() {
         reasons.unshift({
             level: 'danger',
             icon: 'moon',
-            text: isFr ? 'Nuit aéronautique — qualification de nuit requise' : 'Aeronautical night — night rating required',
+            text: getActiveAircraft()?.vfrDayOnly
+                ? (isFr ? 'Nuit aéronautique — avion limité au VFR de jour (manuel de vol)' : 'Aeronautical night — aircraft limited to day VFR (flight manual)')
+                : (isFr ? 'Nuit aéronautique — qualification de nuit requise' : 'Aeronautical night — night rating required'),
         });
     } else if (flightWin && flightWin.status === 'closing') {
         if (verdict === 'GO') verdict = 'CAUTION';

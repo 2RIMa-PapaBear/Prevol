@@ -81,6 +81,20 @@ function _renderNightHint(body, isFr) {
     const first = body.querySelector('.fp-result') || body.firstElementChild;
     body.insertBefore(hint, first);
 }
+// Avion limité au VFR de jour (manuel de vol) et vol de nuit : alerte rouge en tête du résultat, au-dessus de l'avis « nuit détectée »
+function _renderDayOnlyAlert(body, isFr) {
+    const ac = getActiveAircraft() || {};
+    const alert = document.createElement('div');
+    alert.id = 'fp-dayonly-alert';
+    alert.setAttribute('role', 'alert');
+    alert.style.cssText = 'margin:6px 0 10px;padding:8px 10px;border:1px solid #EF4444;border-radius:8px;background:rgba(239,68,68,0.12);color:var(--text-color);font-size:max(var(--fs-min, 0px), 12px);';
+    const nom = escapeHtml(ac.registration || ac.name || '');
+    alert.innerHTML = isFr
+        ? `⛔ <strong>${nom}</strong> est limité au <strong>VFR de jour</strong> par son manuel de vol : ce vol se fait en partie de nuit. Choisissez un autre avion ou un autre horaire.`
+        : `⛔ <strong>${nom}</strong> is limited to <strong>day VFR</strong> by its flight manual: part of this flight is at night. Choose another aircraft or another time.`;
+    const first = body.querySelector('#fp-night-hint') || body.querySelector('.fp-result') || body.firstElementChild;
+    body.insertBefore(alert, first);
+}
 function _getMainFreq(icao) {
     const apt = getAirportByICAO(icao);
     if (!apt?.frequencies?.length) return null;
@@ -1348,7 +1362,9 @@ function _renderResult(container, plan, isFr, isNight, alt, tas, burn) {
     renderAgglomerationSection(container.querySelector('#fp-agglo-block'), plan, isFr);
     renderObstacleSection(container.querySelector('#fp-obst-block'), plan, isFr);
     renderParcsSection(container.querySelector('#fp-parcs-block'), plan, isFr);
-    if (!isNight && _nightAtEndpoints(plan, from, to)) _renderNightHint(container, isFr);
+    const nightDetected = !isNight && _nightAtEndpoints(plan, from, to);
+    if (nightDetected) _renderNightHint(container, isFr);
+    if (getActiveAircraft()?.vfrDayOnly && (isNight || nightDetected)) _renderDayOnlyAlert(container, isFr);
 }
 function _confirmNavLogPdf(isFr, { file = false, local = false } = {}) {
     return new Promise(resolve => {

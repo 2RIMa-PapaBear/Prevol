@@ -444,7 +444,7 @@ export async function computeFlightPlan(fromIcao, toIcao, params) {
     const winds = await fetchWindsAloft(midLat, midLon, midEtaMs);
     const wind = winds ? getWindAtAltitude(winds, params.cruiseAltFt) : null;
 
-    const declination = getDeclinationForIcao(fromIcao);
+    const declination = getDeclinationForIcao(fromIcao, { lat: fromLat, lon: fromLon });
 
     const wc = windCorrection(tc, params.tasKt, wind);
 
@@ -560,7 +560,7 @@ export async function computeMultiLegFlightPlan(route, params) {
     };
     const legWinds = legWindPoints.map((_, i) =>
         (legWindsRaw?.[i] ? getWindAtAltitude(legWindsRaw[i], legAltOf(i)) : null));
-    const declination = getDeclinationForIcao(route[0]);
+    const declination = getDeclinationForIcao(route[0], waypoints[0]);
 
     const legDistNm = [];
     for (let i = 0; i < waypoints.length - 1; i++) {

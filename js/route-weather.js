@@ -367,7 +367,7 @@ function _drawLegLabels(map, routePoints) {
             : null;
         if (!leg && !fallback) continue;
         const tc = trueCourseDeg(aLat, aLon, bLat, bLon);
-        const decl = getDeclinationForIcao(routePoints[i][2]) ?? 0;
+        const decl = getDeclinationForIcao(routePoints[i][2], { lat: aLat, lon: aLon }) ?? 0;
         const magFallback = fallback?.magHeading != null
             ? fallback.magHeading
             : Math.round(((tc - decl) % 360 + 360) % 360);

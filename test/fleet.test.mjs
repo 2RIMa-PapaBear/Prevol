@@ -542,3 +542,14 @@ describe('flotte — M3 (audit 23/10) : consommations décimales préservées', 
         assert.equal(ac.fuelBurnLph, null);
     });
 });
+
+describe('flotte — avion limité au VFR de jour (audit 27/10)', () => {
+    test('vfrDayOnly enregistré, faux par défaut', () => {
+        assert.equal(fleet.addAircraft({ name: 'WT9', groundRoll: 500, fiftyFt: 1100, vfrDayOnly: true }).vfrDayOnly, true);
+        assert.equal(fleet.addAircraft({ name: 'DR400', groundRoll: 500, fiftyFt: 1100 }).vfrDayOnly, false);
+    });
+    test('la fiche WT9 LSA de la base est limitée au VFR de jour (manuel LSA § 2.12)', () => {
+        const wt9 = acdb.searchAircraft('wt9').find(a => a.type === 'WT9-LSA');
+        assert.equal(wt9.vfrDayOnly, true);
+    });
+});

@@ -29,9 +29,17 @@ function _writeLs(key, dec) {
     }
 }
 
-export function getDeclinationForIcao(icao) {
-    if (!icao) return 0;
-    const key = icao.toUpperCase();
+// coords {lat, lon} facultatives : repli WMM sur la position quand le point n'a pas d'OACI ou pas encore de
+// coordonnées en mémoire (M8, audit 27/10 : la déclinaison valait 0, soit 1 à 2° d'erreur de cap en France)
+export function getDeclinationForIcao(icao, coords = null) {
+    const dec = _declinationForIcao(icao);
+    if (dec != null) return dec;
+    return coords && Number.isFinite(coords.lat) && Number.isFinite(coords.lon)
+        ? getMagneticDeclination(coords.lat, coords.lon) : 0;
+}
+function _declinationForIcao(icao) {
+    if (!icao) return null;
+    const key = String(icao).toUpperCase();
 
     if (_sessionCache.has(key)) return _sessionCache.get(key);
     const sia = getOfficialDeclination(key);
@@ -47,7 +55,7 @@ export function getDeclinationForIcao(icao) {
         return lsCache[key].v;
     }
     _fetchAndCache(icao);
-    return _sessionCache.get(key) ?? 0;
+    return _sessionCache.get(key) ?? null;
 }
 
 export async function getDeclinationForIcaoAsync(icao) {

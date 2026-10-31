@@ -102,6 +102,7 @@ function _render() {
                         ${ac.fuelBurnLph ? `<span>·</span><span title="${isFr ? 'Consommation horaire' : 'Fuel burn'}">${ac.fuelBurnLph} L/h</span>` : ''}
                         ${ac.xwindLimitKt ? `<span>·</span><span title="${isFr ? 'Limite vent traversier' : 'Crosswind limit'}">Xw ${ac.xwindLimitKt} kt</span>` : ''}
                         ${ac.isULM ? `<span>·</span><span title="${isFr ? 'ULM (arrêté du 17/02/2025) — réserve carburant jour 15 min au lieu de 30' : 'Microlight (17/02/2025 order) — day fuel reserve 15 min instead of 30'}">ULM</span>` : ''}
+                        ${ac.vfrDayOnly ? `<span>·</span><span title="${isFr ? 'Limité au VFR de jour (manuel de vol)' : 'Limited to day VFR (flight manual)'}">${isFr ? 'VFR jour' : 'Day VFR'}</span>` : ''}
                         ${ac.reserveExtraMin ? `<span>·</span><span title="${isFr ? 'Majoration personnelle de réserve' : 'Personal reserve'}">+${ac.reserveExtraMin} min</span>` : ''}
                         ${ac.ldgRoll ? `<span>·</span><span title="${isFr ? 'Atterrissage POH (roulement / 50 ft)' : 'POH landing (roll / 50 ft)'}">${ac.ldgRoll}/${ac.ldgFifty} ft</span>` : ''}
                     </div>
@@ -166,6 +167,7 @@ function _render() {
                 <label title="${isFr ? 'Minutes AJOUTÉES à la réserve réglementaire (jour : 15 ULM / 30 avion ; nuit : 45) dans le devis carburant' : 'Minutes ADDED to the legal reserve (day: 15 microlight / 30 aeroplane; night: 45) in the fuel plan'}">${isFr ? 'Réserve perso (min)' : 'Personal reserve (min)'}<input type="number" id="fleet-reserve-extra" placeholder="0" min="0" max="60" step="5"></label>
                 <label class="fleet-ulm" title="${isFr ? 'Aéronef ULM (arrêté du 17/02/2025, art. 4.1.4) — réserve carburant de jour du devis navigation : 15 min au lieu de 30' : 'Microlight (17/02/2025 order, art. 4.1.4) — day fuel reserve of the navigation plan: 15 min instead of 30'}"><input type="checkbox" id="fleet-ulm">${isFr ? 'ULM' : 'Microlight'}</label>
                 <label class="fleet-ulm" title="${isFr ? 'Multimoteur ou turbine — hauteur minimale de survol des petites agglomérations portée de 500 m à 1 000 m (arrêté du 10/10/1957 modifié)' : 'Multi-engine or turbine — minimum overflight height of small built-up areas raised from 500 m to 1,000 m'}"><input type="checkbox" id="fleet-multi">${isFr ? 'Multi / turbine' : 'Multi / turbine'}</label>
+                <label class="fleet-ulm" title="${isFr ? 'Avion limité au VFR de jour par son manuel de vol (ex. WT9 LSA) — une navigation de nuit est signalée en rouge' : 'Aircraft limited to day VFR by its flight manual (e.g. WT9 LSA) — a night navigation is flagged in red'}"><input type="checkbox" id="fleet-dayonly">${isFr ? 'VFR de jour seul' : 'Day VFR only'}</label>
             </div>
             <div class="fleet-form-row">
                 <label title="${isFr ? 'Distances d\u2019atterrissage POH niveau mer/ISA (roulement et franchissement 50 ft) — alimentent la section Atterrissage quand le terrain observé est la destination' : 'POH landing distances at SL/ISA (roll and 50 ft) — feed the Landing section when the observed field is the destination'}">${isFr ? 'Atterr. roulement (ft)' : 'Landing roll (ft)'}<input type="number" id="fleet-ldg-roll" placeholder="725" min="0" step="10"></label>
@@ -362,6 +364,8 @@ function _applySuggestion(ac) {
             set('fleet-unusable', ac.unusableFuelL);
             set('fleet-xwind', ac.xwindLimitKt);
             set('fleet-reserve-extra', ac.reserveExtraMin);
+            const dayOnly = document.getElementById('fleet-dayonly');
+            if (dayOnly) dayOnly.checked = !!ac.vfrDayOnly;
             set('fleet-margin', ac.safetyMargin != null ? ac.safetyMargin : 20);
             if (ac.wb) {
                 _wbDraft = _wbDraftFrom(ac);
@@ -400,6 +404,8 @@ function _applySuggestion(ac) {
         const el = document.getElementById(id);
         if (el && val != null && !String(el.value).trim()) el.value = val;
     }
+    const dayOnlyEl = document.getElementById('fleet-dayonly');
+    if (dayOnlyEl && ac.vfrDayOnly) dayOnlyEl.checked = true;
     const marginEl = document.getElementById('fleet-margin');
     if (marginEl && ac.safetyMargin != null && String(marginEl.value).trim() === '20') {
         marginEl.value = ac.safetyMargin;
@@ -437,6 +443,7 @@ function _fillForm(id) {
     document.getElementById('fleet-reserve-extra').value = ac.reserveExtraMin || '';
     document.getElementById('fleet-ulm').checked = !!ac.isULM;
     document.getElementById('fleet-multi').checked = !!ac.isMultiTurbine;
+    document.getElementById('fleet-dayonly').checked = !!ac.vfrDayOnly;
     document.getElementById('fleet-ldg-roll').value = ac.ldgRoll || '';
     document.getElementById('fleet-ldg-50ft').value = ac.ldgFifty || '';
 
@@ -463,6 +470,7 @@ function _resetForm() {
     document.getElementById('fleet-reserve-extra').value = '';
     document.getElementById('fleet-ulm').checked = false;
     document.getElementById('fleet-multi').checked = false;
+    document.getElementById('fleet-dayonly').checked = false;
     document.getElementById('fleet-ldg-roll').value = '';
     document.getElementById('fleet-ldg-50ft').value = '';
     _wbDraft = _defaultWbDraft();
@@ -570,7 +578,7 @@ function _renderWbSection() {
         <div class="fleet-wb-row fleet-wb-4">
             <label>${isFr ? 'Masse à vide' : 'Empty weight'} (<span class="wb-mu">${u.mass}</span>)<input type="number" step="any" id="wb-empty-mass" value="${d.emptyMass}" placeholder="628"></label>
             <label>${isFr ? 'CG à vide' : 'Empty CG'} (<span class="wb-au">${u.arm}</span>)<input type="number" step="any" id="wb-empty-arm" value="${d.emptyArm}" placeholder="295"></label>
-            <label>MTOW (<span class="wb-mu">${u.mass}</span>)<input type="number" step="any" id="wb-mtow" value="${d.mtow}" placeholder="${isFr ? 'option' : 'optional'}"></label>
+            <label>MTOW (<span class="wb-mu">${u.mass}</span>)<input type="number" step="any" id="wb-mtow" value="${d.mtow}" placeholder="${isFr ? 'obligatoire' : 'required'}" required></label>
             <label>${isFr ? 'Densité carb. (kg/L)' : 'Fuel density (kg/L)'}<input type="number" step="0.01" id="wb-density" value="${d.density}" placeholder="0.72"></label>
         </div>
         <div class="fleet-wb-grid">
@@ -751,6 +759,7 @@ function _doSave() {
         reserveExtraMin: reserveExtra || 0,
         isULM: document.getElementById('fleet-ulm').checked,
         isMultiTurbine: document.getElementById('fleet-multi').checked,
+        vfrDayOnly: document.getElementById('fleet-dayonly').checked,
         ldgRoll: ldgRoll || null,
         ldgFifty: ldgFifty || null,
     };
@@ -762,6 +771,14 @@ function _doSave() {
             _formError(isFr
                 ? 'Centrage incomplet : la masse à vide, le CG à vide et au moins 3 points d\'enveloppe sont obligatoires (les postes sans bras sont simplement ignorés).'
                 : 'Incomplete weight & balance: empty weight, empty CG and at least 3 envelope points are required (stations without arm are ignored).');
+            return;
+        }
+        // M5 (audit 27/10) : sans MTOW, la saisie du centrage ne serait plus plafonnée à la masse maximale du manuel
+        if (!(wbBlock.mtowKg > 0)) {
+            _formError(isFr
+                ? 'Centrage : la MTOW (masse maximale au décollage du manuel de vol) est obligatoire.'
+                : 'Weight & balance: MTOW (maximum takeoff mass from the flight manual) is required.');
+            document.getElementById('wb-mtow')?.focus();
             return;
         }
         data.wb = wbBlock;

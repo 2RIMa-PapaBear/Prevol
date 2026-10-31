@@ -292,6 +292,8 @@ function _sanitize(data) {
         reserveExtraMin: isNaN(rem) ? 0 : Math.max(0, Math.min(60, rem)),
         isULM: data.isULM === true || data.isULM === 'true' || data.isULM === 1,
         isMultiTurbine: data.isMultiTurbine === true || data.isMultiTurbine === 'true' || data.isMultiTurbine === 1,
+        // Avion limité au VFR de jour par son manuel de vol (ex. WT9 LSA, § 2.12) : une nav de nuit est signalée en rouge
+        vfrDayOnly: data.vfrDayOnly === true || data.vfrDayOnly === 'true' || data.vfrDayOnly === 1,
         ldgRoll: isNaN(lr) || lr <= 0 ? null : lr,
         ldgFifty: isNaN(lf) || lf <= 0 ? null : lf,
         wb: _sanitizeWb(data.wb),
