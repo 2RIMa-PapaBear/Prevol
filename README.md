@@ -349,6 +349,8 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 ## Journal des versions
 <!-- Journal régénéré automatiquement par scripts/update-docs.mjs à chaque `npm run pub`. -->
 <!-- debut journal -->
+- **2026-10-31** — Verdict unifié : givrage carburateur sévère dans le GO/NO-GO, raisons bloquantes en tête, ligne Préparation
+- **2026-10-31** — README : journal des versions à jour (design, sécurité des vols, repli TAF)
 - **2026-10-31** — TAF : repli vers le terrain voisin rétabli (bbox arrondi), message d'une ligne plus replié à tort
 - **2026-10-31** — Design : verdict en tête, menu Réglages, échelle typographique, rail Briefing et onglets mobiles
 - **2026-10-31** — Sécurité des vols : alerte nav de nuit avec avion VFR jour, MTOW obligatoire (M5), déclinaison WMM sans OACI (M8)
@@ -362,10 +364,8 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 - **2026-10-30** — Sup AIP : rapprochement géographique avec le vol et noms sans accents
 - **2026-10-30** — NOTAM : durée envoyée à SOFIA au format HHMM (corrige l'erreur 500)
 - **2026-10-29** — README : bouton Circuit VAC dans les fonctionnalités ; dossier AIRAC brut ignoré
-- **2026-10-29** — Circuit VAC disponible en prod, outils de calage réservés au local
-- **2026-10-29** — Notices FR/EN, README et compte rendu des audits à jour pour la mise en prod du 29/10
 <!-- fin journal -->
-<!-- docs:lastSha=874ab3980f10599d0f9d1cf8c1a99c6723cbab76 -->
+<!-- docs:lastSha=836460d9ecf743e287e4e974efbb52ae95531e89 -->
 
 
 
