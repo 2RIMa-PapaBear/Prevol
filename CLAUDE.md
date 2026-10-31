@@ -1,0 +1,56 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+Prévol : PWA de briefing VFR (météo METAR/TAF, plan de vol, log de nav PDF, performances, centrage, suivi GPS). Vanilla JS en modules ES, sans framework ni étape de build : `index.html` charge `js/app.js`, les autres modules sont importés à la demande. Code, commentaires, commits et interface sont en français (interface bilingue FR/EN).
+
+## Commandes
+
+- Node.js 24 (version de la CI).
+- `npm test` lance toute la suite deux fois, en `TZ=Europe/Paris` puis en `UTC` (`scripts/run-tests.mjs`). Les deux doivent passer.
+- Pour un seul fichier : `node --test test/engine-wind.test.mjs`. Ajouter `TZ=UTC` pour reproduire la seconde passe.
+- **Un nouveau fichier de test n'est exécuté que s'il est ajouté à la liste du script `test-files` de `package.json`.** `npm test` lit cette liste, il ne parcourt pas `test/`.
+- Les fichiers `test/_*.mjs`, `test/check-*.mjs` et `test/*.html` sont des pages d'aperçu pour la vérification visuelle, pas des tests.
+- `npm run serve` sert la copie de travail sur 127.0.0.1:8690. Le port se passe en argument ou par `$PORT` ; `.claude/launch.json` utilise 8691.
+- `npm run precache` régénère la liste `PRECACHE` de `sw.js`. Un test échoue si `sw.js` n'est plus à jour, par exemple après l'ajout d'un module dans `js/`, `vendor/` ou `css/`.
+
+## Déploiement : à ne lancer qu'avec l'accord explicite de l'utilisateur
+
+- **Prod.** Tout push sur la branche `Version-2.0` déploie la prod (`.github/workflows/deploy-ftp.yml`) :
+  - les tests sont bloquants ;
+  - l'envoi FTP vers Free.fr ne prend que l'état commité ;
+  - le worker Cloudflare `worker/` est déployé via wrangler ;
+  - le robot ajoute ensuite un commit `[deploy] bump versions PWA`, qui met à jour `?v=` dans `index.html` et `CACHE` dans `sw.js`.
+  - Ne jamais pousser sur `Version-2.0` sans feu vert. `npm run pub -- "message"` fait commit + push + attente du déploiement.
+- **Canal test.** `npm run deploy:test` publie l'état local de travail, y compris les fichiers non commités, sur `/test/`. C'est le canal de validation avant la prod.
+  - Il compare les fichiers par taille : un fichier modifié qui garde la même taille n'est pas renvoyé. `--dry-run` montre ce qui partirait.
+  - Il refuse de partir si un `data/*.json` a un cycle AIRAC plus ancien que celui de `origin/Version-2.0`. Fusionner la prod d'abord, ou passer `--donnees-anciennes`.
+- **Mises à jour automatiques.** Des workflows planifiés (`update-airac-eaip.yml` chaque jour, `update-radio-points.yml` chaque semaine) commitent des données AIRAC sur `Version-2.0`. Toute branche de travail prend donc vite du retard sur les données : la fusionner avant de déployer sur test.
+- **Fichiers locaux, gitignorés et jamais envoyés :**
+  - `js/config.local.js` : surcharge de configuration locale, par exemple un relais local ;
+  - `deploy.config.json` : identifiants FTP.
+
+## Architecture
+
+- **`js/core.js`** : état global partagé (`state` : `memo` des aérodromes, `lastParsed`, `lang`…), dictionnaire `I18N` FR/EN et utilitaires (`escapeHtml`…). Toute chaîne visible s'ajoute dans les deux langues de `I18N`.
+- **Pas de DOM dans les modules métier.** Les calculs sont isolés des modules d'interface pour être testés sous Node. Exemples :
+  - `wb-core.js` (calcul) et `wb-ui.js` (affichage) ;
+  - `flight-planner.js` et `flight-planner-ui.js`.
+  - Les tests importent directement les modules métier. Respecter ce découpage.
+- **`js/engine.js`** dessine le graphique METAR/TAF sur `<canvas id="tafCanvas">`. Il y a une ligne par paramètre, plus la ligne Soleil (SunCalc, chargé depuis cdnjs). `ui-module.js` le pilote. `taf-chart-capture.js` le réutilise pour le PDF, avec `state.chartNoSunLayer`.
+- **Thème.** Les couleurs canvas viennent de `themeTokens()` (`js/night-mode.js`). Les couleurs CSS passent par des variables de `css/style.css`, avec le thème clair sous `html.theme-light`.
+- **Tailles de texte mobiles.** Sous 600 px, `--fs-min` impose 12 px minimum ; les tailles s'écrivent `max(var(--fs-min, 0px), Npx)`, y compris en style inline.
+- **Données.** Les données aéronautiques sont en JSON dans `data/`, avec une donnée `airac` contrôlée par les gardes AIRAC. Elles sont produites par les scripts `scripts/fetch-*.mjs`, à partir des exports SIA téléchargés à la main dans `telechargement AIRAC/` ou des API.
+  - `data/airspaces/cells/` (environ 27 000 fichiers) et `data/vac-sia/` sont trop gros pour l'envoi normal : ils partent par `npm run cells`.
+  - Le canal test lit ces deux dossiers à la racine de la prod, via `bigDataUrl()` (`js/data-base.js`).
+- **Hors ligne.** Les dépendances sont dans `vendor/` : Leaflet, jsPDF, pdf.js 4 (via `js/pdfjs-global.js`), Lucide, geomag.
+  - `sw.js` précache la coquille de l'appli.
+  - En local, désenregistrer le service worker et vider les caches avant de recharger, sinon d'anciens CSS et JS sont servis.
+- **Outils de debug.** Les outils de calibration des circuits VAC (`js/vac-circuits.js`, `DEBUG_TOOLS`) ne s'activent que sur localhost, 127.0.0.1 ou [::1]. Ils ne doivent pas apparaître en prod. Pour simuler la prod en local, utiliser l'hôte `prevol.localhost`.
+- **Relais.** Le relais CORS météo et NOTAM est le Cloudflare Worker de `worker/`. `scripts/dev-notam-relay.mjs` reproduit la route NOTAM en local. `apps-script/` est archivé et ne doit pas être redéployé.
+
+## Documentation à tenir à jour
+
+Une évolution visible pour l'utilisateur se reporte :
+- dans le journal des versions de `README.md` ;
+- dans les notices `notice-fr.html` et `notice-en.html`.
