@@ -356,9 +356,14 @@ export function mountCircuitVacButton(row, ctx) {
 
     async function _draw(icao) {
         const map = ctx.getMap?.();
-        if (!map || !icao || st.drawing) return;
+        if (!map || !icao) return;
+        // Changement de terrain pendant un rendu : la demande est gardée et dessinée juste après,
+        // sinon la carte et le panneau de calage restaient sur l'ancien terrain.
+        if (st.drawing) { st.pendingDraw = icao; return; }
         st.drawing = true;
-        const watchdog = setTimeout(() => { st.drawing = false; }, 15000);
+        st.pendingDraw = null;
+        const _next = () => { const n = st.pendingDraw; st.pendingDraw = null; if (n) _draw(n); };
+        const watchdog = setTimeout(() => { st.drawing = false; _next(); }, 15000);
         try {
             if (st.layer) { map.removeLayer(st.layer); st.layer = null; }
             st.img = null;
@@ -413,7 +418,7 @@ export function mountCircuitVacButton(row, ctx) {
             if (!any) { _syncPanel(false); return; }
             st.layer = lg;
             _applyVisibility();
-        } finally { clearTimeout(watchdog); st.drawing = false; }
+        } finally { clearTimeout(watchdog); st.drawing = false; _next(); }
     }
     function _applyRotation() {
         const el = st.img?.getElement?.();
@@ -1402,6 +1407,7 @@ export function mountCircuitVacButton(row, ctx) {
         if (!map || !icao) return;
         st.active = true;
         btn.setAttribute('aria-pressed', 'true');
+        btn.classList.add('active');
         document.dispatchEvent(new CustomEvent('vac-circuits-active', { detail: { active: true } }));
         // Mode local : centrage sur le terrain ; mode navigation : la vue de la route est conservée
         const ll = ctx.getAirportLatLon?.();
@@ -1423,6 +1429,7 @@ export function mountCircuitVacButton(row, ctx) {
     function _deactivate() {
         st.active = false;
         btn.setAttribute('aria-pressed', 'false');
+        btn.classList.remove('active');
         document.dispatchEvent(new CustomEvent('vac-circuits-active', { detail: { active: false } }));
         _setPipette(false);
         _setEraser(false);

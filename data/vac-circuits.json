@@ -6392,28 +6392,29 @@
       "overlay": {
         "page": 2,
         "rect": [
-          123.6,
-          145.1,
-          419.5,
-          415.1
+          39,
+          46,
+          365.6,
+          397.3
         ],
         "bounds": [
           [
-            48.091296,
-            7.3284
+            48.090399,
+            7.337749
           ],
           [
-            48.128087,
-            7.388689
+            48.133961,
+            7.398291
           ]
         ],
         "anchor": "calage-pilote",
         "auto": true,
-        "mPerPt": 15.13,
+        "mPerPt": 13.74,
         "deltaDeg": 0,
-        "note": "calage validé par le pilote (10/10) — gravé depuis ses réglages",
+        "note": "calage validé par le pilote (31/10) — gravé depuis ses réglages",
         "vacHash": "c83d5c950d5eea77",
-        "vacAirac": "2026-10-01"
+        "vacAirac": "2026-10-01",
+        "zoomPct": 91
       }
     },
     "LFGB": {
@@ -9860,28 +9861,29 @@
       "overlay": {
         "page": 2,
         "rect": [
-          38.8,
-          59.8,
-          338.8,
-          329.8
+          15.3,
+          46.1,
+          365.9,
+          439.6
         ],
         "bounds": [
           [
-            46.402748,
-            3.995585
+            46.395295,
+            3.995861
           ],
           [
-            46.425777,
-            4.032631
+            46.427178,
+            4.036983
           ]
         ],
         "anchor": "calage-pilote",
         "auto": true,
-        "mPerPt": 9.47,
+        "mPerPt": 8.98,
         "deltaDeg": 0,
-        "note": "calage validé par le pilote (10/10) — gravé depuis ses réglages",
+        "note": "calage validé par le pilote (31/10) — gravé depuis ses réglages",
         "vacHash": "a5d9ad7143abdef3",
-        "vacAirac": "2026-10-01"
+        "vacAirac": "2026-10-01",
+        "zoomPct": 95
       }
     },
     "LFLO": {
@@ -9921,25 +9923,25 @@
         "page": 2,
         "rect": [
           36.7,
-          13.4,
-          336.7,
-          283.4
+          48,
+          350,
+          311.4
         ],
         "bounds": [
           [
-            45.906645,
-            6.06288
+            45.902062,
+            6.06317
           ],
           [
-            45.951658,
-            6.134659
+            45.945973,
+            6.138129
           ]
         ],
         "anchor": "calage-pilote",
         "auto": true,
-        "mPerPt": 18.51,
+        "mPerPt": 18.48,
         "deltaDeg": 0,
-        "note": "calage validé par le pilote (10/10) — gravé depuis ses réglages",
+        "note": "calage validé par le pilote (31/10) — gravé depuis ses réglages",
         "vacHash": "6b7ea7225a0b6f1e",
         "vacAirac": "2026-10-01"
       }
@@ -9952,24 +9954,24 @@
         "rect": [
           50.6,
           120.6,
-          403.2,
-          473.3
+          400.8,
+          470.7
         ],
         "bounds": [
           [
-            44.56568,
-            4.716303
+            44.565909,
+            4.71626
           ],
           [
-            44.594245,
-            4.756246
+            44.59426,
+            4.755934
           ]
         ],
         "anchor": "calage-pilote",
         "auto": true,
-        "mPerPt": 9,
+        "mPerPt": 8.97,
         "deltaDeg": 0,
-        "note": "CORRIGE pilote 18/10 soir (vague 1) : recette juste en cadre/echelle mais SYMBOLE FAUX — le candidat structurel 'unique' (120.9;310.8) n'etait PAS l'ARP (vrai symbole ~ (252;293), vu par vision puis ecarte a tort) ; correction = translation ~131 pt ouest + ~18 pt sud, meme cadrage, meme echelle 9 m/pt. LECON : vision vs structure en desaccord -> arbitrage par QA seuils/piste, jamais par 'candidat unique'.",
+        "note": "calage validé par le pilote (31/10) — gravé depuis ses réglages",
         "vacHash": "296f02ff291bf9fb",
         "vacAirac": "2026-10-01"
       }
@@ -13695,21 +13697,22 @@
         ],
         "bounds": [
           [
-            47.623034,
-            6.180639
+            47.622625,
+            6.180163
           ],
           [
-            47.653473,
-            6.225615
+            47.653825,
+            6.226263
           ]
         ],
         "anchor": "calage-pilote",
         "auto": true,
-        "mPerPt": 9.59,
+        "mPerPt": 9.79,
         "deltaDeg": 0,
-        "note": "vague 2 19/10 — recette ATT : calage pilote local (bas de page, plan rapproche) REMPLACE ; symbole unique (235,3;292,2) <-> ARP, echelle 9,59 m/pt (piste dessinee 147 pt = 1408 m), piste projetee a 3 pt des bouts dessines (verif vision). VALIDE pilote 18/10 nuit.",
+        "note": "calage validé par le pilote (31/10) — gravé depuis ses réglages",
         "vacHash": "d2fe44e582adef5f",
-        "vacAirac": "2026-10-01"
+        "vacAirac": "2026-10-01",
+        "zoomPct": 102.5
       }
     },
     "LFQX": {
@@ -14353,28 +14356,29 @@
       "overlay": {
         "page": 1,
         "rect": [
-          98.3,
+          59.7,
           176.3,
-          358.3,
-          410.3
+          368.1,
+          442.1
         ],
         "bounds": [
           [
-            47.235971,
-            6.021385
+            47.261256,
+            6.063003
           ],
           [
-            47.310971,
-            6.143985
+            47.282555,
+            6.099353
           ]
         ],
         "anchor": "calage-pilote",
         "auto": true,
-        "mPerPt": 35.58,
+        "mPerPt": 8.88,
         "deltaDeg": 0,
-        "note": "calage validé par le pilote (10/10) — gravé depuis ses réglages",
+        "note": "calage validé par le pilote (31/10) — gravé depuis ses réglages",
         "vacHash": "ed25d5b53388b4ad",
-        "vacAirac": "2026-10-01"
+        "vacAirac": "2026-10-01",
+        "zoomPct": 25
       }
     },
     "LFSB": {
@@ -14383,26 +14387,26 @@
       "overlay": {
         "page": 2,
         "rect": [
-          15.4,
-          145.7,
-          315.4,
-          415.7
+          17.4,
+          94.9,
+          365.9,
+          439
         ],
         "bounds": [
           [
-            47.580096,
-            7.485189
+            47.576572,
+            7.484904
           ],
           [
-            47.623534,
-            7.556642
+            47.631932,
+            7.567889
           ]
         ],
         "anchor": "calage-pilote",
         "auto": true,
-        "mPerPt": 17.86,
+        "mPerPt": 17.83,
         "deltaDeg": 0,
-        "note": "calage validé par le pilote (10/10) — gravé depuis ses réglages",
+        "note": "calage validé par le pilote (31/10) — gravé depuis ses réglages",
         "vacHash": "ee3bd12604fbc4b1",
         "vacAirac": "2026-10-01"
       }
