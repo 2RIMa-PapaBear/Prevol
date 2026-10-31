@@ -387,6 +387,7 @@
 
 <h3>Curseur d'arrivée</h3>
 <p>Cliquez-glissez sur le graphique pour régler votre <strong>heure d'arrivée prévue</strong> (UTC). Toutes les prévisions TAF se recalculent à cet instant. Double-clic pour réinitialiser.</p>
+<p>La <strong>ligne Soleil</strong> trace la hauteur du soleil. À l'heure d'arrivée prévue, l'icône indique le jour (soleil jaune), le soleil bas sous 6° (orangé), le crépuscule civil (demi-soleil sur l'horizon) ou la nuit aéronautique (lune dans sa phase réelle du jour). Une légende sous la ligne rappelle ces icônes et les repères de lever et de coucher.</p>
 <h2 id="interface"><i data-lucide="layout-dashboard"></i> INTERFACE ET FONCTIONNALITÉS</h2>
 
 <h3>Recherche et autocomplétion</h3>
@@ -554,7 +555,7 @@
 </tbody>
 </table>
 <p><strong>Vols enregistrés</strong> : chaque session de suivi est enregistrée automatiquement sur le téléphone (position, altitude, vitesse, cap, heure) — les sessions de moins de 5 minutes ne sont pas conservées. Le bouton <span class="demo-btn"><i data-lucide="download"></i> Vols</span> de la barre liste vos vols : affichez la trace sur la carte (bouton « Trace »), exportez-la en <strong>GPX</strong>, <strong>KML</strong> ou <strong>CSV G1000</strong>, ou supprimez-la. Exemple : après un vol de 1 h 20, ouvrez « Vols », touchez GPX — le fichier se télécharge et s'ouvre dans Google Earth ou votre carnet de vol.</p>
-<p><strong>Infos en vol</strong> : touchez l'avion sur la carte — vitesse sol (kt), altitude GPS (ft), cap, temps de vol et temps de suivi s'affichent à la demande, rafraîchis en continu. Le <strong>temps de vol</strong> démarre au décollage réel : la vitesse de rotation de l'avion sélectionné dans votre flotte, moins 5 kt (un DR400 ne déclenchera pas son chrono en roulage). Et l'app <strong>empêche la mise en veille de l'écran</strong> tant qu'elle reste au premier plan — au briefing comme en vol.</p>
+<p><strong>Infos en vol</strong> : touchez l'avion sur la carte — vitesse sol (kt), altitude GPS (ft), route vraie, temps de vol et temps de suivi s'affichent à la demande, rafraîchis en continu. Si le GPS ne donne plus de position pendant 10 s, l'avion se grise et une étiquette rouge indique l'âge de la dernière position connue. Le <strong>temps de vol</strong> démarre au décollage réel : la vitesse de rotation de l'avion sélectionné dans votre flotte, moins 5 kt (un DR400 ne déclenchera pas son chrono en roulage). Et l'app <strong>empêche la mise en veille de l'écran</strong> tant qu'elle reste au premier plan — au briefing comme en vol.</p>
 <p>Le suivi exige une adresse sécurisée : sur <em>http://papabear56.free.fr/</em> (HTTP), le bouton GPS reste grisé.</p>
 
 <h3>Dossier NOTAM (SOFIA)</h3>
@@ -600,7 +601,7 @@
 <h3>Planificateur de vol</h3>
 <p>Dès qu'une destination valide est saisie, le panneau « Calcul de navigation » recalcule à chaque changement :</p>
 <ul>
-<li><strong>Distance orthodromique</strong> et cap vrai/magnétique (déclinaison automatique)</li>
+<li><strong>Distance orthodromique</strong>, route vraie (Rv), cap magnétique (Cm) corrigé du vent et route magnétique (Rm) (déclinaison automatique)</li>
 <li><strong>Vent au sol et en croisière</strong></li>
 <li><strong>Vitesse sol et temps estimé</strong> par tronçon et cumulés</li>
 <li><strong>Carburant estimé + réserves légales</strong> (jour/nuit VFR) : quand le vol tombe de nuit, l'alerte <strong>« Nuit détectée »</strong> s'affiche et la réserve passe à 45 min</li>

@@ -368,6 +368,7 @@
 
 <h3>Arrival Cursor</h3>
 <p>Click and drag on the chart to set your <strong>planned arrival time</strong> (UTC). All TAF forecasts recalculate at that instant. Double-click to reset.</p>
+<p>The <strong>Sun row</strong> plots the sun's elevation. At the planned arrival time, the icon shows day (yellow sun), low sun below 6° (orange), civil twilight (half sun on the horizon) or aeronautical night (the moon in today's actual phase). A legend under the row explains these icons and the sunrise and sunset markers.</p>
 <h2 id="interface"><i data-lucide="layout-dashboard"></i> INTERFACE AND FEATURES</h2>
 
 <h3>Search and Autocomplete</h3>
@@ -535,7 +536,7 @@
 </tbody>
 </table>
 <p><strong>Recorded flights</strong>: every tracking session is recorded automatically on the device (position, altitude, speed, heading, time) — sessions under 5 minutes are discarded. The <span class="demo-btn"><i data-lucide="download"></i> Flights</span> button in the toolbar lists your flights: show the track on the map ("Track" button), export it as <strong>GPX</strong>, <strong>KML</strong> or <strong>G1000 CSV</strong>, or delete it. Example: after a 1 h 20 flight, open "Flights", tap GPX — the file downloads and opens in Google Earth or your logbook.</p>
-<p><strong>In-flight info</strong>: tap the aircraft on the map — ground speed (kt), GPS altitude (ft), heading, flight time and tracking time appear on demand, continuously refreshed. <strong>Flight time</strong> starts at the actual takeoff: the rotation speed of the aircraft selected in your fleet, minus 5 kt (a DR400 will not start its timer while taxiing). And the app <strong>keeps the screen awake</strong> as long as it stays in the foreground — for briefing and flight alike.</p>
+<p><strong>In-flight info</strong>: tap the aircraft on the map — ground speed (kt), GPS altitude (ft), true track, flight time and tracking time appear on demand, continuously refreshed. If the GPS gives no position for 10 s, the aircraft is greyed out and a red label shows the age of the last known position. <strong>Flight time</strong> starts at the actual takeoff: the rotation speed of the aircraft selected in your fleet, minus 5 kt (a DR400 will not start its timer while taxiing). And the app <strong>keeps the screen awake</strong> as long as it stays in the foreground — for briefing and flight alike.</p>
 <p>Tracking requires a secure address: on <em>http://papabear56.free.fr/</em> (HTTP), the GPS button stays greyed out.</p>
 
 <h3>NOTAM briefing (SOFIA)</h3>
@@ -581,7 +582,7 @@
 <h3>Flight Planner</h3>
 <p>As soon as a valid destination is entered, the "Flight plan" panel recomputes on every change:</p>
 <ul>
-<li><strong>Great-circle distance</strong> and true/magnetic course (automatic declination)</li>
+<li><strong>Great-circle distance</strong>, true track, wind-corrected magnetic heading and magnetic track (automatic declination)</li>
 <li><strong>Surface and cruise wind</strong></li>
 <li><strong>Ground speed and estimated time</strong> per leg and cumulated</li>
 <li><strong>Estimated fuel + legal reserves</strong> (day/night VFR): when the flight falls at night, the <strong>"Night detected"</strong> alert appears and the reserve becomes 45 min</li>
