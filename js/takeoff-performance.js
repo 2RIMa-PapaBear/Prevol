@@ -60,6 +60,16 @@ export function getAircraftRef() {
         safetyMargin: ac.safetyMargin ?? 20,
     };
 }
+// Coefficients de revêtement (Safety Sense 7). Une piste contaminée n'est jamais moins
+// pénalisante qu'une piste mouillée ; herbe mouillée à l'atterrissage : ×1,35.
+const SURFACE = {
+    takeoff: { soft: { dry: 1.20, wet: 1.30, contaminated: 1.30 }, hard: { dry: 1, wet: 1, contaminated: 1.25 } },
+    landing: { soft: { dry: 1.20, wet: 1.35, contaminated: 1.35 }, hard: { dry: 1, wet: 1.15, contaminated: 1.25 } },
+};
+export function surfaceFactorFor(phase, soft, { wet = false, contaminated = false } = {}) {
+    const t = SURFACE[phase][soft ? 'soft' : 'hard'];
+    return contaminated ? t.contaminated : wet ? t.wet : t.dry;
+}
 export function correctedTakeoffDistance(pressureAltFt, oatDegC, opts = {}) {
     const ref = getAircraftRef();
     const zpK = Math.max(0, pressureAltFt) / 1000;
@@ -67,13 +77,8 @@ export function correctedTakeoffDistance(pressureAltFt, oatDegC, opts = {}) {
     const isaTemp = 15 - 1.98 * zpK;
     const devIsa = Math.max(0, oatDegC - isaTemp);
     const tempFactor = Math.pow(1.10, devIsa / 10);
-    let surfaceFactor = 1;
     const soft = opts.surfaceCode ? isSoftSurface(opts.surfaceCode) : false;
-    if (soft) {
-        if (opts.contaminated) surfaceFactor = 1.25;
-        else if (opts.wet) surfaceFactor = 1.30;
-        else surfaceFactor = 1.20;
-    } else if (opts.contaminated) surfaceFactor = 1.25;
+    const surfaceFactor = surfaceFactorFor('takeoff', soft, opts);
     let massFactor = 1;
     if (Number.isFinite(opts.massRatio) && opts.massRatio > 1) {
         const excessPct = (opts.massRatio - 1) * 100;
@@ -117,14 +122,8 @@ export function correctedLandingDistance(pressureAltFt, oatDegC, refRollFt, refF
     if (hw >= 0) windFactor = Math.max(0.70, 1 - (hw / 10) * 0.10);
     else windFactor = Math.min(1.60, 1 + (-hw / 10) * 0.20);
 
-    let surfaceFactor = 1;
     const soft = opts.surfaceCode ? isSoftSurface(opts.surfaceCode) : false;
-    if (soft) {
-        if (opts.contaminated) surfaceFactor = 1.25;
-        else if (opts.wet) surfaceFactor = 1.30;
-        else surfaceFactor = 1.20;
-    } else if (opts.contaminated) surfaceFactor = 1.25;
-    else if (opts.wet) surfaceFactor = 1.15;
+    const surfaceFactor = surfaceFactorFor('landing', soft, opts);
 
     let massFactor = 1;
     if (Number.isFinite(opts.massRatio) && opts.massRatio > 1) {

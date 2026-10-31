@@ -1,6 +1,6 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
-import { correctedTakeoffDistance, correctedLandingDistance, runwayLevel, _calcRunwaySlopePct, _rwyEndHeading, stopoverIcaos } from '../js/takeoff-performance.js';
+import { correctedTakeoffDistance, correctedLandingDistance, surfaceFactorFor, runwayLevel, _calcRunwaySlopePct, _rwyEndHeading, stopoverIcaos } from '../js/takeoff-performance.js';
 import { _importForTests as _siaForTests } from '../js/sia-data.js';
 const _ls = new Map();
 globalThis.localStorage = {
@@ -43,7 +43,8 @@ describe('correctedTakeoffDistance — MÉTHODE RÉFÉRENCE', () => {
     test('REVÊTEMENT référence : herbe sèche ×1,20, mouillée ×1,30', () => {
         assert.equal(correctedTakeoffDistance(0, 15, { surfaceCode: 'GRE' }).surfaceFactor, 1.20);
         assert.equal(correctedTakeoffDistance(0, 15, { surfaceCode: 'GRE', wet: true }).surfaceFactor, 1.30);
-        assert.equal(correctedTakeoffDistance(0, 15, { surfaceCode: 'GRE', contaminated: true }).surfaceFactor, 1.25);
+        assert.equal(correctedTakeoffDistance(0, 15, { surfaceCode: 'GRE', contaminated: true }).surfaceFactor, 1.30,
+            'M7 : contaminée jamais moins pénalisante que mouillée');
     });
 
     test('REVÊTEMENT référence : piste dure mouillée ×1,00 au décollage', () => {
@@ -93,6 +94,17 @@ describe('correctedLandingDistance — MÉTHODE RÉFÉRENCE', () => {
     test('REVÊTEMENT atterrissage : dure mouillée ×1,15 (référence)', () => {
         const l = correctedLandingDistance(0, 15, 1000, 2000, { surfaceCode: 'ASP', wet: true });
         assert.equal(l.surfaceFactor, 1.15);
+    });
+
+    test('M7 : herbe mouillée ×1,35 à l\'atterrissage (Safety Sense 7), contaminée ≥ mouillée partout', () => {
+        assert.equal(correctedLandingDistance(0, 15, 1000, 2000, { surfaceCode: 'GRE', wet: true }).surfaceFactor, 1.35);
+        assert.equal(correctedLandingDistance(0, 15, 1000, 2000, { surfaceCode: 'GRE', contaminated: true }).surfaceFactor, 1.35);
+        for (const phase of ['takeoff', 'landing']) {
+            for (const soft of [true, false]) {
+                assert.ok(surfaceFactorFor(phase, soft, { contaminated: true }) >= surfaceFactorFor(phase, soft, { wet: true }), `${phase} soft=${soft}`);
+                assert.ok(surfaceFactorFor(phase, soft, { wet: true }) >= surfaceFactorFor(phase, soft, {}), `${phase} soft=${soft}`);
+            }
+        }
     });
 
     test('références absentes → null', () => {

@@ -1,5 +1,10 @@
 import { state, memoGet, parseVisiToMeters, getCeiling, findActiveValueAtHour, evaluateVmc, VMC_MINIMA } from './core.js';
-import { hasUnmeasuredCeiling } from './metar.js';
+import { hasUnmeasuredCeiling, parseDirectionalMinVisi, DIRECTIONAL_VISI_LIMIT_M } from './metar.js';
+// Visibilité retenue pour les minima : la minimale directionnelle si elle est sous 1 500 m (N15).
+function _withDirectionalMin(visiM, cleaned) {
+    const d = parseDirectionalMinVisi(cleaned);
+    return (visiM != null && d && d.m < DIRECTIONAL_VISI_LIMIT_M) ? Math.min(visiM, d.m) : visiM;
+}
 export const VFR_MINIMA = VMC_MINIMA;
 export function evaluateVfrMinima({ controlled, visiM, ceilingFt, isNight = false }) {
     if (visiM == null || ceilingFt == null || !Number.isFinite(visiM) || !Number.isFinite(ceilingFt)) {
@@ -28,6 +33,7 @@ export function metarVisiCeilingHund(raw) {
         const sm = cleaned.match(/(?:^|\s)([PM]?\d+(?:\s\d+\/\d+)?(?:\/\d+)?)SM(?=\s|$)/);
         if (sm) visiM = parseVisiToMeters(sm[0].trim());
     }
+    visiM = _withDirectionalMin(visiM, cleaned);
     const ceilHund = clouds.length ? getCeiling(clouds.join(' ')) : 999;
     return { visiM, ceilHund };
 }
@@ -53,6 +59,7 @@ export function metarVisiCeiling(raw) {
         const sm = cleaned.match(/(?:^|\s)([PM]?\d+(?:\s\d+\/\d+)?(?:\/\d+)?)SM(?=\s|$)/);
         if (sm) visiM = parseVisiToMeters(sm[0].trim());
     }
+    visiM = _withDirectionalMin(visiM, cleaned);
     if (visiM == null) return null;
     const hund = getCeiling(clouds.join(' '));
     if (hund === 999 && unmeasured) return { visiM, ceilingFt: null, ceilingUnknown: true, clouds: clouds.join(' ') };

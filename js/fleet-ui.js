@@ -491,7 +491,7 @@ function _formError(msg) {
 function _defaultWbDraft() {
     return {
         units: { mass: 'kg', arm: 'mm' },
-        emptyMass: '', emptyArm: '', mtow: '', density: '0.72',
+        emptyMass: '', emptyArm: '', mtow: '', minPilot: '', density: '0.72',
         stations: defaultStations().map(s => ({ ...s, arm: '', max: '' })),
         envelope: [],
     };
@@ -503,6 +503,7 @@ function _wbDraftFrom(ac) {
     d.emptyMass = String(+massFromKg(wb.emptyMassKg, u.mass).toFixed(1));
     d.emptyArm = String(+armFromMm(wb.emptyArmMm, u.arm).toFixed(armDecimals(u.arm)));
     d.mtow = wb.mtowKg ? String(Math.round(massFromKg(wb.mtowKg, u.mass))) : '';
+    d.minPilot = wb.minPilotKg ? String(Math.round(massFromKg(wb.minPilotKg, u.mass))) : '';
     d.density = String(wb.fuelDensity);
     d.stations = wb.stations.map(s => ({
         name: s.name, fuel: !!s.fuel,
@@ -535,11 +536,12 @@ function _draftToWb() {
                      armMm: isFinite(s.arm) ? armToMm(s.arm, u.arm) : null,
                      maxKg: (isFinite(s.max) && s.max > 0)
                          ? (s.fuel ? s.max : massToKg(s.max, u.mass)) : null }));
-    const mt = _num(d.mtow), de = _num(d.density);
+    const mt = _num(d.mtow), de = _num(d.density), mp = _num(d.minPilot);
     return {
         units: { mass: u.mass, arm: u.arm },
         emptyMassKg: massToKg(em, u.mass), emptyArmMm: armToMm(ea, u.arm),
         mtowKg: (isFinite(mt) && mt > 0) ? massToKg(mt, u.mass) : null,
+        minPilotKg: (isFinite(mp) && mp > 0) ? massToKg(mp, u.mass) : null,
         fuelDensity: (isFinite(de) && de > 0.5 && de < 1.2) ? de : 0.72,
         envelope, stations,
     };
@@ -580,6 +582,9 @@ function _renderWbSection() {
             <label>${isFr ? 'CG à vide' : 'Empty CG'} (<span class="wb-au">${u.arm}</span>)<input type="number" step="any" id="wb-empty-arm" value="${d.emptyArm}" placeholder="295"></label>
             <label>MTOW (<span class="wb-mu">${u.mass}</span>)<input type="number" step="any" id="wb-mtow" value="${d.mtow}" placeholder="${isFr ? 'obligatoire' : 'required'}" required></label>
             <label>${isFr ? 'Densité carb. (kg/L)' : 'Fuel density (kg/L)'}<input type="number" step="0.01" id="wb-density" value="${d.density}" placeholder="0.72"></label>
+        </div>
+        <div class="fleet-wb-row fleet-wb-4">
+            <label title="${isFr ? 'Masse minimale du pilote prévue par le manuel de vol (lest en dessous). Facultatif.' : 'Minimum pilot weight from the flight manual (ballast below). Optional.'}">${isFr ? 'Masse mini pilote' : 'Min. pilot weight'} (<span class="wb-mu">${u.mass}</span>)<input type="number" step="any" id="wb-min-pilot" value="${d.minPilot}" placeholder="${isFr ? 'facultatif' : 'optional'}"></label>
         </div>
         <div class="fleet-wb-grid">
             <div>
@@ -633,6 +638,7 @@ function _renderWbSection() {
         d.emptyMass = convMass(d.emptyMass);
         d.emptyArm = convArm(d.emptyArm);
         d.mtow = convMass(d.mtow);
+        d.minPilot = convMass(d.minPilot);
         for (const s of d.stations) { s.arm = convArm(s.arm); s.max = convMass(s.max); }
         d.envelope = d.envelope.map(p => [_num(p[0]) || 0, _num(p[1]) || 0])
             .map(([m, a]) => [+massFromKg(massToKg(m, oldMass), newMass).toFixed(1),
@@ -653,6 +659,7 @@ function _renderWbSection() {
     bind('#wb-empty-mass', 'emptyMass');
     bind('#wb-empty-arm', 'emptyArm');
     bind('#wb-mtow', 'mtow');
+    bind('#wb-min-pilot', 'minPilot');
     bind('#wb-density', 'density');
     const stationsEl = body.querySelector('#wb-stations');
     stationsEl.addEventListener('input', (e) => {

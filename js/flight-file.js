@@ -169,6 +169,13 @@ const _tile = (key, icon, title, status, detail, extra = '') => `
         ${extra}
     </div>`;
 
+// Raison visible du bouton Imprimer désactivé (le libellé seul ne disait pas pourquoi).
+function _printHint(inp, t, isFr) {
+    if (inp.mode === 'nav') return isFr ? 'Choisissez une destination pour imprimer le dossier.' : 'Set a destination to print the flight file.';
+    const noms = { weather: isFr ? 'Météo' : 'Weather', notam: 'NOTAM', fuel: isFr ? 'Carburant' : 'Fuel', perf: isFr ? 'Perfs piste' : 'Rwy perf', wb: isFr ? 'Centrage' : 'Balance' };
+    const restes = Object.keys(noms).filter(k => t[k]?.status !== 'ok').map(k => noms[k]);
+    return (isFr ? 'Impression possible quand ces rubriques sont au vert : ' : 'Printing unlocks once these are green: ') + restes.join(', ');
+}
 const _min = (v, isFr) => v == null ? '' : (v < 60 ? `${v} min` : `${Math.floor(v / 60)} h ${String(v % 60).padStart(2, '0')}`);
 export async function showFlightFile(forceIcao) {
     const container = document.getElementById('flight-file-panel');
@@ -252,6 +259,7 @@ export async function showFlightFile(forceIcao) {
             <i data-lucide="printer" style="width:13px;height:13px;vertical-align:-2px;"></i>
             ${isFr ? 'Imprimer le dossier de vol' : 'Print flight file'}
         </button>
+        ${printReady ? '' : `<div class="ff-print-hint">${escapeHtml(_printHint(inp, t, isFr))}</div>`}
     `;
 
     body.querySelectorAll('button[data-vac]').forEach(btn => {

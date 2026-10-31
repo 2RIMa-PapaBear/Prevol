@@ -203,3 +203,14 @@ describe('airspaceContextFor — contexte indisponible (N5, audit 27/09)', () =>
         }
     });
 });
+
+describe('N15 — visibilité minimale directionnelle', () => {
+    test('0800NE sous 1 500 m : retenue pour les minima', () => {
+        const r = metarVisiCeiling('METAR LFRN 310930Z 24008KT 3000 0800NE BR SCT030 10/09 Q1015');
+        assert.equal(r.visiM, 800);
+    });
+    test('1600SW au-dessus de 1 500 m : la visibilité dominante reste retenue', () => {
+        const r = metarVisiCeiling('METAR LFRN 310930Z 24008KT 4000 1600SW BR SCT030 10/09 Q1015');
+        assert.equal(r.visiM, 4000);
+    });
+});

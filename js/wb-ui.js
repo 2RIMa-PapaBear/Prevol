@@ -397,6 +397,10 @@ function _recalc(body, ac, isFr, edited = null) {
         for (const st of calc.overStations || []) {
             reasons.push(`${escapeHtml(st.name)} > max (${_m(st.massKg, u.mass)} > ${_m(st.maxKg, u.mass)} ${u.mass})`);
         }
+        if (calc.pilotUnder) {
+            const p = calc.pilotUnder;
+            reasons.push(`${escapeHtml(p.name)} < ${isFr ? 'mini' : 'min'} (${_m(p.massKg, u.mass)} < ${_m(p.minKg, u.mass)} ${u.mass}${isFr ? ', lest selon le manuel de vol' : ', ballast per flight manual'})`);
+        }
         for (const [k, lbl] of [['takeoff', isFr ? 'décollage' : 'takeoff'],
                                  ...(isNav ? [['arrival', isFr ? 'arrivée' : 'landing']] : []),
                                  ['zfw', 'ZFW']]) {

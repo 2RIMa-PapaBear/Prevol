@@ -120,11 +120,15 @@ export function computeWb(wb, loads = {}) {
     const overStations = rows
         .filter(r => !r.empty && !r.fuel && r.maxKg > 0 && r.massKg > r.maxKg + 1e-9)
         .map(r => ({ name: r.name, massKg: r.massKg, maxKg: r.maxKg }));
-    const level = (mtowOk && !overStations.length && points.takeoff.inside && points.arrival.inside && points.zfw.inside
+    // Masse minimale du pilote (manuel de vol, facultative) : contrôlée sur le premier poste, dès qu'il est saisi.
+    const pilotRow = rows.find(r => !r.empty && !r.fuel);
+    const pilotUnder = (wb.minPilotKg > 0 && pilotRow && pilotRow.massKg > 0 && pilotRow.massKg < wb.minPilotKg - 1e-9)
+        ? { name: pilotRow.name, massKg: pilotRow.massKg, minKg: wb.minPilotKg } : null;
+    const level = (mtowOk && !overStations.length && !pilotUnder && points.takeoff.inside && points.arrival.inside && points.zfw.inside
         && stops.every(st => st.point.inside)) ? 'ok' : 'danger';
 
     return { rows, empty: { massKg: wb.emptyMassKg, cgMm: wb.emptyArmMm }, zfw, takeoff, arrival, stops,
-             fuelKg, burnKg, arrivalFuelKg: fuelKg - burnKg, points, mtowOk, overStations, level };
+             fuelKg, burnKg, arrivalFuelKg: fuelKg - burnKg, points, mtowOk, overStations, pilotUnder, level };
 }
 export function stopBurnsL(plan) {
     const legs = Array.isArray(plan?.legs) ? plan.legs : [];
@@ -261,21 +265,21 @@ export function wbChartSvg(wb, calc, isFr = true, width = 340, opts = {}) {
             }
         }
         ptsSvg += labs.map(l =>
-            `<text x="${(l.x + (l.side === 'left' ? -8 : 8)).toFixed(1)}" y="${(l.y + 3).toFixed(1)}" text-anchor="${l.side === 'left' ? 'end' : 'start'}" fill="${l.col}" font-size="10">${l.text}</text>`).join('');
+            `<text x="${(l.x + (l.side === 'left' ? -8 : 8)).toFixed(1)}" y="${(l.y + 3).toFixed(1)}" text-anchor="${l.side === 'left' ? 'end' : 'start'}" fill="${l.col}" font-size="11">${l.text}</text>`).join('');
     }
     const envPts = wb.envelope
         .map(([m, a]) => `${L.xOf(a).toFixed(1)},${L.yOf(m).toFixed(1)}`).join(' ');
     const mtowY = (wb.mtowKg > 0 && wb.mtowKg >= L.massRange[0] && wb.mtowKg <= L.massRange[1])
         ? `<line x1="${L.xL}" y1="${L.yOf(wb.mtowKg).toFixed(1)}" x2="${L.xR}" y2="${L.yOf(wb.mtowKg).toFixed(1)}" stroke="${C.mtow}" stroke-width="1" stroke-dasharray="5 3" opacity="0.9"/>` +
-          `<text x="${(L.xL + 2).toFixed(1)}" y="${(L.yOf(wb.mtowKg) - 4).toFixed(1)}" text-anchor="start" fill="${C.mtow}" font-size="9">MTOW ${val(wb.mtowKg)}</text>`
+          `<text x="${(L.xL + 2).toFixed(1)}" y="${(L.yOf(wb.mtowKg) - 4).toFixed(1)}" text-anchor="start" fill="${C.mtow}" font-size="11">MTOW ${val(wb.mtowKg)}</text>`
         : '';
 
     const grid = L.ticksX.map(t =>
         `<line x1="${t.px.toFixed(1)}" y1="${L.yT}" x2="${t.px.toFixed(1)}" y2="${L.yB}" stroke="${C.grid}" stroke-width="1"/>` +
-        `<text x="${t.px.toFixed(1)}" y="${(L.yB + 13).toFixed(1)}" text-anchor="middle" fill="${C.tick}" font-size="9">${t.label}</text>`).join('') +
+        `<text x="${t.px.toFixed(1)}" y="${(L.yB + 13).toFixed(1)}" text-anchor="middle" fill="${C.tick}" font-size="11">${t.label}</text>`).join('') +
         L.ticksY.map(t =>
             `<line x1="${L.xL}" y1="${t.px.toFixed(1)}" x2="${L.xR}" y2="${t.px.toFixed(1)}" stroke="${C.grid}" stroke-width="1"/>` +
-            `<text x="${(L.xL - 5).toFixed(1)}" y="${(t.px + 3).toFixed(1)}" text-anchor="end" fill="${C.tick}" font-size="9">${t.label}</text>`).join('');
+            `<text x="${(L.xL - 5).toFixed(1)}" y="${(t.px + 3).toFixed(1)}" text-anchor="end" fill="${C.tick}" font-size="11">${t.label}</text>`).join('');
 
     const axisTitle = isFr ? `Bras de levier (${L.unitArm})` : `Arm (${L.unitArm})`;
     const massTitle = isFr ? `Masse (${L.unitMass})` : `Weight (${L.unitMass})`;
@@ -287,8 +291,8 @@ export function wbChartSvg(wb, calc, isFr = true, width = 340, opts = {}) {
 <polygon points="${envPts}" fill="${C.envFill}" stroke="${C.envStroke}" stroke-width="1.5"/>
 ${mtowY}
 <g>${ptsSvg}</g>
-<text x="${((L.xL + L.xR) / 2).toFixed(1)}" y="${(L.H - 3).toFixed(1)}" text-anchor="middle" fill="${C.tick}" font-size="10" font-weight="600">${axisTitle}</text>
-<text x="${Math.max(9, L.xL - 5 - Math.round(L.labelW) - 12).toFixed(1)}" y="${((L.yT + L.yB) / 2).toFixed(1)}" text-anchor="middle" fill="${C.tick}" font-size="10" font-weight="600" transform="rotate(-90 ${Math.max(9, L.xL - 5 - Math.round(L.labelW) - 12).toFixed(1)} ${(L.yT + L.yB) / 2})">${massTitle}</text>
+<text x="${((L.xL + L.xR) / 2).toFixed(1)}" y="${(L.H - 3).toFixed(1)}" text-anchor="middle" fill="${C.tick}" font-size="11" font-weight="600">${axisTitle}</text>
+<text x="${Math.max(9, L.xL - 5 - Math.round(L.labelW) - 12).toFixed(1)}" y="${((L.yT + L.yB) / 2).toFixed(1)}" text-anchor="middle" fill="${C.tick}" font-size="11" font-weight="600" transform="rotate(-90 ${Math.max(9, L.xL - 5 - Math.round(L.labelW) - 12).toFixed(1)} ${(L.yT + L.yB) / 2})">${massTitle}</text>
 </svg>`;
 }
 export function mountWbChart(host, wb, calc, isFr = true, opts = {}) {

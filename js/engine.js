@@ -1,7 +1,7 @@
 import { I18N, PALETTE, UNIFIED_RED, REGEX_BLOCKS_PATTERN, TEMPO_LINE_COLOR, sunCacheGet, sunCacheSet } from './core.js';
 import { state } from './core.js';
 import { parseVisiToMeters, parseWindGroupToKt, getCeiling, getFlightCategory, getWeatherIcon, inferUtcMonthOfDay, daysInUtcMonth, traduireCode, findActiveValueAtHour, surfaceLabel, SOFT_SURFACES, refineSiaSurfaceCode, memoGet, escapeHtml } from './core.js';
-import { parseWindLoose, parseRvr } from './metar.js';
+import { parseWindLoose, parseRvr, parseDirectionalMinVisi } from './metar.js';
 import { getDeclinationForIcao } from './magvar.js';
 import { themeTokens } from './night-mode.js';
 import { siaRunwayFor, siaSurfaceCode } from './sia-data.js';
@@ -29,6 +29,8 @@ function _parseVisi(seg) {
     const mVi = seg.match(/\s(\d{4}|[PM]?\d+SM|[PM]?\d+\s\d+\/\d+SM|[PM]?\d+\/\d+SM)(?:NDZ|ND)?\s/); if (!mVi) return '';
     let valVisi = mVi[1]; const visiM = parseVisiToMeters(valVisi);
     if (valVisi === '9999') valVisi = '> 10 km'; else if (/^\d{4}$/.test(valVisi)) valVisi += ' m'; else if (valVisi.includes('SM')) { const clean = valVisi.replace(/^P/, '> ').replace(/^M/, '< ').replace('SM', ' SM'); valVisi = `${clean} (${visiM == null ? '?' : (visiM / 1000).toFixed(1)} km)`; }
+    const dirMin = parseDirectionalMinVisi(seg);
+    if (dirMin) valVisi += ` · min ${String(dirMin.m).padStart(4, '0')} m ${dirMin.dir}`;
     const rvr = parseRvr(seg);
     if (rvr.length) {
         valVisi += ' · ' + rvr.map(r =>

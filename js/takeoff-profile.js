@@ -140,7 +140,7 @@ function _repere(p, x, W, txt, col, row) {
     const est = txt.length * 6.3;
     const anchor = x - est / 2 < 2 ? 'start' : (x + est / 2 > W - 2 ? 'end' : 'middle');
     const tx = anchor === 'start' ? Math.max(2, x - 4) : anchor === 'end' ? Math.min(W - 2, x + 4) : x;
-    p.push(`<text x="${tx}" y="${y}" text-anchor="${anchor}" font-family="${MONO}" font-size="10" font-weight="700" fill="${col}">${txt}</text>`);
+    p.push(`<text x="${tx}" y="${y}" text-anchor="${anchor}" font-family="${MONO}" font-size="11" font-weight="700" fill="${col}">${txt}</text>`);
 }
 function _regle(p, W, pxPerFt, totalFt, endLbl, inconnu, isFr, muted) {
     const ty = PRY + 46;
@@ -153,10 +153,10 @@ function _regle(p, W, pxPerFt, totalFt, endLbl, inconnu, isFr, muted) {
         const x = Math.min(W - 0.5, Math.max(0.5, m * pxPerM));
         p.push(`<line x1="${x}" y1="${ty}" x2="${x}" y2="${ty + 4}" stroke="#64748B" stroke-width="1"/>`);
         if (endW && x > W - endW - 22) continue;
-        p.push(`<text x="${Math.max(2, Math.min(W - 14, x))}" y="${ty + 15}" text-anchor="${m === 0 ? 'start' : 'middle'}" font-family="${MONO}" font-size="9" fill="${muted}">${m}</text>`);
+        p.push(`<text x="${Math.max(2, Math.min(W - 14, x))}" y="${ty + 15}" text-anchor="${m === 0 ? 'start' : 'middle'}" font-family="${MONO}" font-size="11" fill="${muted}">${m}</text>`);
     }
-    if (endLbl) p.push(`<text x="${W - 1}" y="${ty + 15}" text-anchor="end" font-family="${MONO}" font-size="9" fill="${muted}">${endLbl}</text>`);
-    else if (inconnu) p.push(`<text x="${W - 1}" y="${ty + 15}" text-anchor="end" font-family="'DM Sans',sans-serif" font-size="10" font-style="italic" fill="${muted}">${isFr ? 'longueur piste ?' : 'runway length ?'}</text>`);
+    if (endLbl) p.push(`<text x="${W - 1}" y="${ty + 15}" text-anchor="end" font-family="${MONO}" font-size="11" fill="${muted}">${endLbl}</text>`);
+    else if (inconnu) p.push(`<text x="${W - 1}" y="${ty + 15}" text-anchor="end" font-family="'DM Sans',sans-serif" font-size="11" font-style="italic" fill="${muted}">${isFr ? 'longueur piste ?' : 'runway length ?'}</text>`);
 }
 // Marge de sécurité de la fiche avion : bande ambre entre le 50 ft brut et le 50 ft majoré
 const MARGE_COL = 'var(--c-warn)';
@@ -165,8 +165,8 @@ function _margeSecurite(p, x0, x1, xMax, rh, pct = 20) {
     if (xb - xa < 1) return;
     p.push(`<rect data-marge20="1" x="${xa}" y="${PRY + 4}" width="${xb - xa}" height="${rh - 8}" fill="${MARGE_COL}" opacity="0.4"/>`);
     p.push(`<line x1="${xb}" y1="${PRY + 2}" x2="${xb}" y2="${PRY + rh - 2}" stroke="${MARGE_COL}" stroke-width="1.5"/>`);
-    if (xb - xa >= 30) p.push(`<rect x="${(xa + xb) / 2 - 14}" y="${PRY + rh / 2 - 7}" width="28" height="14" rx="7" fill="#2B3240"/>`);
-    if (xb - xa >= 30) p.push(`<text x="${(xa + xb) / 2}" y="${PRY + rh / 2 + 3.5}" text-anchor="middle" font-family="${MONO}" font-size="9" font-weight="700" fill="#F8FAFC">${pct} %</text>`);
+    if (xb - xa >= 36) p.push(`<rect x="${(xa + xb) / 2 - 14}" y="${PRY + rh / 2 - 7}" width="28" height="14" rx="7" fill="#2B3240"/>`);
+    if (xb - xa >= 36) p.push(`<text x="${(xa + xb) / 2}" y="${PRY + rh / 2 + 3.5}" text-anchor="middle" font-family="${MONO}" font-size="11" font-weight="700" fill="#F8FAFC">${pct} %</text>`);
 }
 function _hachures(uid, col) {
     return `<defs><pattern id="${uid}" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">`
@@ -180,7 +180,7 @@ function _marge(p, uid, x0, x1, rh, col, txt) {
     if (w >= 70) {
         const cx = (x0 + x1 - 18) / 2;
         p.push(`<rect x="${cx - 27}" y="${PRY + rh / 2 - 8}" width="54" height="16" rx="8" fill="${ASPHALTE}"/>`);
-        p.push(`<text x="${cx}" y="${PRY + rh / 2 + 3.5}" text-anchor="middle" font-family="${MONO}" font-size="10.5" font-weight="700" fill="${col}">${txt}</text>`);
+        p.push(`<text x="${cx}" y="${PRY + rh / 2 + 3.5}" text-anchor="middle" font-family="${MONO}" font-size="12" font-weight="700" fill="${col}">${txt}</text>`);
     }
 }
 
@@ -211,7 +211,7 @@ export function takeoffProfileSvg(r, isFr = true, width = 340) {
     _repere(p, L.liftX, L.W, rotTxt, L.col, serre ? 1 : 0);
     if (inFrame) _repere(p, L.fiftyX, L.W, fiftyTxt, MONTEE, 0);
     if (known && r.margin != null && r.margin < 0) {
-        p.push(`<text x="${L.W - 2}" y="15" text-anchor="end" font-family="${MONO}" font-size="10.5" font-weight="700" fill="var(--c-bad)">${isFr ? 'manque' : 'short'} ${ftToM(Math.abs(r.margin))} m</text>`);
+        p.push(`<text x="${L.W - 2}" y="15" text-anchor="end" font-family="${MONO}" font-size="12" font-weight="700" fill="var(--c-bad)">${isFr ? 'manque' : 'short'} ${ftToM(Math.abs(r.margin))} m</text>`);
     }
     _regle(p, L.W, L.pxPerFt, known ? r.runwayLength : r.fiftyFt * 1.15, known ? `${ftToM(r.runwayLength)} m` : '', !known, isFr, muted);
     return `<svg viewBox="0 0 ${L.W} ${PH}" role="img" aria-label="${aria}" style="width:100%; height:auto; display:block;">${p.join('')}</svg>`;
@@ -238,16 +238,16 @@ export function landingProfileSvg(r, isFr = true, width = 340) {
     if (L.stopInFrame) _margeSecurite(p, L.stopX, majoreX, (endX ?? L.XR) - 1, rh, r.marginPct ?? 20);
     if (L.known && r.margin != null && r.margin >= 0) _marge(p, uid, Math.min(majoreX, (endX ?? L.XR) - 1), (endX ?? L.XR) - 1, rh, L.col, `+${ftToM(r.margin)} m`);
     _seuils(p, endX, qfu, rh);
-    p.push(`<text x="2" y="15" font-family="${MONO}" font-size="10" font-weight="700" fill="${MONTEE}">50 ft</text>`);
+    p.push(`<text x="2" y="15" font-family="${MONO}" font-size="11" font-weight="700" fill="${MONTEE}">50 ft</text>`);
     p.push(`<path d="M3 ${PRY - 9} h10 l-5 7z" fill="${MONTEE}"/>`);
     if (L.stopInFrame) _repere(p, L.stopX, L.XR, `${isFr ? 'arrêt' : 'stop'} · ${ftToM(r.fiftyFt)} m`, L.col, 0);
     if (L.stopX - touchX > 44) {
         const cx = (touchX + L.stopX) / 2;
         p.push(`<rect x="${cx - 23}" y="${PRY + rh / 2 - 8}" width="46" height="16" rx="8" fill="${ASPHALTE}"/>`);
-        p.push(`<text x="${cx}" y="${PRY + rh / 2 + 3.5}" text-anchor="middle" font-family="${MONO}" font-size="10" font-weight="700" fill="#F8FAFC">${ftToM(Math.min(r.rollFt, r.fiftyFt))} m</text>`);
+        p.push(`<text x="${cx}" y="${PRY + rh / 2 + 3.5}" text-anchor="middle" font-family="${MONO}" font-size="11" font-weight="700" fill="#F8FAFC">${ftToM(Math.min(r.rollFt, r.fiftyFt))} m</text>`);
     }
     if (L.known && r.margin != null && r.margin < 0) {
-        p.push(`<text x="${L.XR - 2}" y="30" text-anchor="end" font-family="${MONO}" font-size="10.5" font-weight="700" fill="var(--c-bad)">${isFr ? 'manque' : 'short'} ${ftToM(Math.abs(r.margin))} m</text>`);
+        p.push(`<text x="${L.XR - 2}" y="30" text-anchor="end" font-family="${MONO}" font-size="12" font-weight="700" fill="var(--c-bad)">${isFr ? 'manque' : 'short'} ${ftToM(Math.abs(r.margin))} m</text>`);
     }
     _regle(p, L.XR, L.pxPerFt, L.XR / L.pxPerFt, L.rwyEndInFrame ? `${ftToM(r.runwayLength)} m` : '', !L.known, isFr, muted);
     return `<svg viewBox="0 0 ${L.XR} ${PH}" role="img" aria-label="${aria}" style="width:100%; height:auto; display:block;">${p.join('')}</svg>`;

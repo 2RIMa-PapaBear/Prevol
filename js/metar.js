@@ -1,5 +1,18 @@
+// Visibilité minimale directionnelle d'un METAR (« 3000 0800NE »), ou null.
+export function parseDirectionalMinVisi(seg) {
+    const m = ` ${seg || ''} `.match(/\s\d{4}(?:NDV|NDZ|ND)?\s(\d{4})(N|NE|E|SE|S|SW|W|NW)\s/);
+    return m ? { m: parseInt(m[1], 10), dir: m[2] } : null;
+}
+// La visibilité minimale directionnelle compte pour les minima quand elle est sous 1 500 m (N15).
+export const DIRECTIONAL_VISI_LIMIT_M = 1500;
 export function parseVisiToMeters(visiStr) {
     if (!visiStr || !String(visiStr).trim()) return null;
+    const dirMin = String(visiStr).match(/\bmin (\d{4}) m/);
+    if (dirMin) {
+        const dm = parseInt(dirMin[1], 10);
+        const prev = parseVisiToMeters(String(visiStr).replace(dirMin[0], ''));
+        return dm < DIRECTIONAL_VISI_LIMIT_M ? Math.min(prev ?? dm, dm) : prev;
+    }
     if (visiStr.includes('9999') || visiStr.includes('CAVOK')) return 10000;
     const smMatch = visiStr.match(/([PM]?)(\d+)?\s?(?:(\d+)\/(\d+))?SM/);
     if (smMatch) {

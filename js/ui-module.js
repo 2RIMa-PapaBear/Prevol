@@ -297,7 +297,7 @@ export function updateFlightCategoryBadge(catObj, iconName, showAnim, isMetar, i
                 <div class="vfr-cat" style="color:${borderCol}; font-size:${catFont(bigLbl)}px;">${bigLbl}</div>
                 ${tempoHtml}
             </div>
-            <div style="display:flex; flex-direction:column; gap:6px; margin-top:15px; width: 100%;">
+            <div class="vfr-chips" style="display:flex; flex-direction:column; gap:6px; margin-top:15px; width: 100%;">
                 <div class="vfr-chip">
                     <span class="vfr-chip-label">${lblWind}</span>
                     <span class="vfr-chip-value">${windLabel}</span>

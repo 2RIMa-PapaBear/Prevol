@@ -80,3 +80,17 @@ describe('parseRvr — portée visuelle de piste (W12, audit 27/09)', () => {
         assert.equal(parseRvr('3000 BKN008 Q1013').length, 0);
     });
 });
+
+describe('N15 — parseDirectionalMinVisi et affichage « min »', async () => {
+    const { parseDirectionalMinVisi, parseVisiToMeters } = await import('../js/metar.js');
+    test('lecture du groupe directionnel', () => {
+        assert.deepEqual(parseDirectionalMinVisi('LFRN 310930Z 24008KT 3000 0800NE BR'), { m: 800, dir: 'NE' });
+        assert.equal(parseDirectionalMinVisi('LFRN 310930Z 24008KT 9999 SCT030'), null);
+        assert.equal(parseDirectionalMinVisi('LFRN 310930Z 24008KT 3000 BR SCT030 1015'), null, 'pas de confusion avec un groupe de 4 chiffres sans direction');
+    });
+    test('valeur affichée « 3000 m · min 0800 m NE » → 800 m pour les minima', () => {
+        assert.equal(parseVisiToMeters('3000 m · min 0800 m NE'), 800);
+        assert.equal(parseVisiToMeters('4000 m · min 1600 m SW'), 4000);
+        assert.equal(parseVisiToMeters('3000 m'), 3000);
+    });
+});

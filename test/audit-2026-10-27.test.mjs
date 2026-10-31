@@ -114,6 +114,27 @@ describe('M1 — centrage : maximum par poste', () => {
     });
 });
 
+describe('M9 — centrage : masse minimale du pilote', () => {
+    const wb = {
+        emptyMassKg: 354, emptyArmMm: 2641, mtowKg: 600, minPilotKg: 65, fuelDensity: 0.72,
+        envelope: [[405, 2704], [542.5, 2704], [600, 2748], [600, 2824], [465.3, 2824], [445, 2810], [405, 2713]],
+        stations: [
+            { name: 'Pilote', armMm: 3130, maxKg: 120, fuel: false },
+            { name: 'Carburant', armMm: 2580, maxKg: 119, fuel: true },
+        ],
+    };
+    test('pilote de 60 kg pour un minimum de 65 kg → hors limites', () => {
+        const r = computeWb(wb, { masses: { Pilote: 60 }, fuelL: 60 });
+        assert.equal(r.level, 'danger');
+        assert.deepEqual(r.pilotUnder, { name: 'Pilote', massKg: 60, minKg: 65 });
+    });
+    test('pilote au minimum, pilote non saisi ou minimum absent → pas d’alerte', () => {
+        assert.equal(computeWb(wb, { masses: { Pilote: 65 }, fuelL: 60 }).pilotUnder, null);
+        assert.equal(computeWb(wb, { masses: {}, fuelL: 60 }).pilotUnder, null);
+        assert.equal(computeWb({ ...wb, minPilotKg: null }, { masses: { Pilote: 60 }, fuelL: 60 }).pilotUnder, null);
+    });
+});
+
 describe('N11 — règle semi-circulaire sur la route magnétique', () => {
     test('route magnétique = route vraie − déclinaison Est', () => {
         assert.equal(magneticTrackDeg(62, 1), 61);

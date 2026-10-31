@@ -61,7 +61,7 @@ function _renderWindWidget(windStr) {
     const w = parseWindLoose(windStr);
     if (!w || (w.speed == null && !w.variable)) { _emptyWidget('widget-wind', 'wind', tr.lblWidgetWind); return; }
     const isCalm = w.speed === 0 && !w.variable;
-    const dirLabel = w.variable ? tr.lblWidgetVariable : (w.dir != null ? `${w.dir}°` : '--');
+    const dirLabel = w.variable ? tr.lblWidgetVariable : (w.dir != null ? `${String(w.dir).padStart(3, '0')}°` : '--');
     const speedColor = _windSpeedColor(w.speed);
     let subHtml = '';
     if (w.gust != null && w.gust > 0) subHtml += `<div class="widget-row"><span class="widget-label">${tr.lblWidgetGust}</span><span class="widget-data" style="color:var(--c-warn);">${w.gust} KT</span></div>`;
@@ -76,7 +76,9 @@ function _renderVisiWidget(visiStr, nuageStr) {
     const tr = _tr();
     const el = document.getElementById('widget-visi');
     if (!el) return;
-    const visiM = visiStr ? parseVisiToMeters(visiStr) : 0;
+    // Visibilité minimale directionnelle (N15) : la tuile montre la dominante et une ligne « Min ».
+    const dirMin = visiStr ? String(visiStr).match(/\bmin (\d{4}) m (\w+)/) : null;
+    const visiM = visiStr ? parseVisiToMeters(dirMin ? String(visiStr).replace(dirMin[0], '') : visiStr) : 0;
     const ceilHund = nuageStr ? getCeiling(nuageStr) : 999;
     const ceilFt = ceilHund * 100;
     const ceilUnlimited = ceilHund >= 999;
@@ -85,7 +87,7 @@ function _renderVisiWidget(visiStr, nuageStr) {
     const visiColor = !visiStr ? 'var(--text-muted)' : (visiM < 1500 ? CAT_COLORS.IMC : (visiM < 5000 ? CAT_COLORS.MARGINAL : CAT_COLORS.VMC));
     const ceilLabel = nuageStr ? (ceilUnlimited ? tr.lblWidgetUnlimited : `${ceilFt} ft`) : '--';
     const ceilColor = !nuageStr ? 'var(--text-muted)' : (!ceilUnlimited && ceilFt < 600 ? CAT_COLORS.IMC : (!ceilUnlimited && ceilFt < 2500 ? CAT_COLORS.MARGINAL : CAT_COLORS.VMC));
-    el.innerHTML = `<i data-lucide="eye" class="widget-watermark"></i><div class="widget-title"><i data-lucide="eye" class="widget-title-icon"></i>${tr.lblWidgetVisi}</div><div class="widget-body"><div class="widget-value" style="color:${visiColor};">${visiLabel}</div><div class="widget-row"><span class="widget-label">${tr.lblWidgetCeiling}</span><span class="widget-data" style="color:${ceilColor};">${ceilLabel}</span></div></div>`;
+    el.innerHTML = `<i data-lucide="eye" class="widget-watermark"></i><div class="widget-title"><i data-lucide="eye" class="widget-title-icon"></i>${tr.lblWidgetVisi}</div><div class="widget-body"><div class="widget-value" style="color:${visiColor};">${visiLabel}</div>${dirMin ? `<div class="widget-row"><span class="widget-label">Min ${dirMin[2]}</span><span class="widget-data" style="color:${parseInt(dirMin[1], 10) < 1500 ? CAT_COLORS.IMC : (parseInt(dirMin[1], 10) < 5000 ? CAT_COLORS.MARGINAL : CAT_COLORS.VMC)};">${parseInt(dirMin[1], 10)} m</span></div>` : ''}<div class="widget-row"><span class="widget-label">${tr.lblWidgetCeiling}</span><span class="widget-data" style="color:${ceilColor};">${ceilLabel}</span></div></div>`;
     if (window.lucide) window.lucide.createIcons({ root: el });
 }
 

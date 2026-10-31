@@ -227,6 +227,7 @@ function _sanitizeWb(raw) {
     _dedupeStationNames(stations);
 
     const mtowKg = num(raw.mtowKg);
+    const minPilotKg = num(raw.minPilotKg);
     const density = num(raw.fuelDensity);
     const refMass = num(raw.refMassKg);
     return {
@@ -237,6 +238,7 @@ function _sanitizeWb(raw) {
         emptyMassKg,
         emptyArmMm,
         mtowKg: mtowKg > 0 ? mtowKg : null,
+        minPilotKg: minPilotKg > 0 ? minPilotKg : null,
         refMassKg: refMass > 0 ? refMass : null,
         fuelDensity: density > 0.5 && density < 1.2 ? density : 0.72,
         envelope,
