@@ -317,7 +317,10 @@ export function dessinerGraphique(data, hppValue, activeTzOffset) {
     const labelSpanH = (txt) => (txt ? (ctx.measureText(String(txt)).width + 14) / pxPerH : 0);
     const yConfig = _computeRowLayout(stackOrder, data, PADDING_TOP, OFFSET_STEP, labelSpanH);
 
-    const logicalHeight = Object.values(yConfig).reduce((acc, c) => Math.max(acc, c.yStart + c.height), PADDING_TOP) + PADDING_BOTTOM;
+    const rowsBottom = Object.values(yConfig).reduce((acc, c) => Math.max(acc, c.yStart + c.height), PADDING_TOP);
+    const hasSun = !state.chartNoSunLayer && yConfig.soleil && data.code && state.memo[data.code]?.lat != null && typeof SunCalc !== 'undefined';
+    const legend = hasSun ? _layoutSunLegend(ctx, tr, availableWidth, rowsBottom) : null;
+    const logicalHeight = rowsBottom + (legend ? legend.height : 0) + PADDING_BOTTOM;
     canvas.width = availableWidth * dpr; canvas.height = logicalHeight * dpr;
     canvas.style.width = availableWidth + 'px'; canvas.style.height = logicalHeight + 'px';
     ctx.scale(dpr, dpr);
@@ -325,11 +328,13 @@ export function dessinerGraphique(data, hppValue, activeTzOffset) {
     ctx.fillStyle = T.bg; ctx.fillRect(0, 0, availableWidth, logicalHeight);
     ctx.font = 'bold 12px Arial';
     const getX = h => PADDING_LEFT + (h - data.startH) * pxPerH, AXIS_Y = PADDING_TOP - OFFSET_STEP;
-    const geom = { ctx, getX, AXIS_Y, availableWidth, logicalHeight, PADDING_LEFT, PADDING_RIGHT, OFFSET_STEP, pxPerH, yConfig };
+    // chartBottom : bas des lignes de données ; la légende et la note UTC restent en dehors du fond nuit et des repères
+    const geom = { ctx, getX, AXIS_Y, availableWidth, logicalHeight, chartBottom: rowsBottom, PADDING_LEFT, PADDING_RIGHT, OFFSET_STEP, pxPerH, yConfig };
     if (!state.chartNoSunLayer) _drawSunLayer(geom, data, tr);
     _drawTimeAxis(geom, data);
     _drawWeatherLayers(geom, data, stackOrder, labelsMap);
     _drawArrivalCursor(geom, data, hppValue, tr);
+    if (legend) _drawSunLegend(geom, legend, data, hppValue);
     ctx.fillStyle = 'rgba(148, 163, 184, 0.7)'; ctx.font = 'italic 11px Arial'; ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
     ctx.fillText(tr.lblGraphTz, availableWidth / 2, logicalHeight - 8);
 
@@ -340,7 +345,7 @@ function _computeRowLayout(stackOrder, data, PADDING_TOP, OFFSET_STEP, labelSpan
     let currentY = PADDING_TOP;
     stackOrder.forEach(key => {
         if (key === 'soleil' || key === 'tafTemp') {
-            const rowHeight = key === 'soleil' ? OFFSET_STEP * 3 : OFFSET_STEP;
+            const rowHeight = key === 'soleil' ? OFFSET_STEP * 2 + 6 : OFFSET_STEP;
             yConfig[key] = { yStart: currentY, height: rowHeight, baseLineY: currentY + rowHeight / 2 };
             currentY += rowHeight;
             return;
@@ -375,12 +380,22 @@ function _computeRowLayout(stackOrder, data, PADDING_TOP, OFFSET_STEP, labelSpan
 }
 function _drawSunLayer(geom, data, tr) {
     const T = themeTokens();
-    const { ctx, getX, AXIS_Y, availableWidth, logicalHeight, PADDING_LEFT, PADDING_RIGHT, yConfig } = geom;
+    const { ctx, getX, AXIS_Y, availableWidth, chartBottom: logicalHeight, PADDING_LEFT, PADDING_RIGHT, yConfig } = geom;
     if (!data.code || !state.memo[data.code] || state.memo[data.code].lat == null || typeof SunCalc === 'undefined') return;
 
     const { lat, lon } = state.memo[data.code];
-    const conf = yConfig['soleil'], horizonY = conf.baseLineY, amplitudeMax = conf.height / 2 - 5;
+    const conf = yConfig['soleil'];
     const sunData = getSunData(lat, lon, data.startYear, data.startMonth, data.startDay, data.startH, data.endH);
+    // Échelle ajustée aux hauteurs réellement atteintes sur la fenêtre : la courbe occupe toute la ligne
+    // et l'horizon se place là où il tombe (en haut la nuit, en bas en plein jour)
+    const alts = sunData.curvePts.map(p => p.alt);
+    let hi = Math.max(0.1, ...alts), lo = Math.min(-0.1, ...alts);
+    const MIN_SPAN = 0.35;
+    if (hi - lo < MIN_SPAN) { const pad = (MIN_SPAN - (hi - lo)) / 2; hi += pad; lo -= pad; }
+    const PAD = 13;
+    conf.altToY = a => conf.yStart + PAD + (hi - a) / (hi - lo) * (conf.height - 2 * PAD);
+    conf.baseLineY = conf.altToY(0);
+    const horizonY = conf.baseLineY;
     ctx.save();
     ctx.beginPath();
     ctx.rect(PADDING_LEFT, AXIS_Y, availableWidth - PADDING_LEFT - PADDING_RIGHT, logicalHeight - AXIS_Y);
@@ -397,7 +412,7 @@ function _drawSunLayer(geom, data, tr) {
     ctx.beginPath();
     ctx.rect(PADDING_LEFT, conf.yStart, availableWidth - PADDING_LEFT - PADDING_RIGHT, conf.height);
     ctx.clip();
-    const pts = sunData.curvePts.map(p => ({ x: getX(p.h), y: horizonY - (p.alt / 1.5) * amplitudeMax }));
+    const pts = sunData.curvePts.map(p => ({ x: getX(p.h), y: conf.altToY(p.alt) }));
     ctx.beginPath();
     pts.forEach((p, i) => i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y));
     ctx.strokeStyle = '#FDE047'; ctx.lineWidth = 2; ctx.stroke();
@@ -426,7 +441,7 @@ export function axisStepH(minStepH, pxPerH, minGapPx = 50) {
 }
 function _drawTimeAxis(geom, data) {
     const T = themeTokens();
-    const { ctx, getX, AXIS_Y, logicalHeight } = geom;
+    const { ctx, getX, AXIS_Y, chartBottom: logicalHeight } = geom;
     let stepH = data.isMetar ? 0.5 : 2;
     if (!data.isMetar) {
         if (geom.pxPerH < 8) stepH = 6;
@@ -504,6 +519,78 @@ function _drawWeatherLayers(geom, data, stackOrder, labelsMap) {
         });
     });
 }
+// Légende de la ligne Soleil, sous la ligne, avec retour à la ligne sur écran étroit
+function _layoutSunLegend(ctx, tr, availableWidth, top) {
+    const LINE_H = 20, X0 = 12, ICON_W = 22;
+    ctx.font = '11px Arial';
+    const kinds = [['day', tr.lgSunDay], ['low', tr.lgSunLow], ['twilight', tr.lgTwilight], ['night', tr.lgNightMoon], ['rise', tr.lgSunrise], ['set', tr.lgSunset]];
+    const items = [];
+    let x = X0, line = 0;
+    kinds.forEach(([kind, label]) => {
+        const w = ICON_W + ctx.measureText(label).width + 14;
+        if (x > X0 && x + w > availableWidth - X0) { x = X0; line++; }
+        items.push({ kind, label, x, y: top + 8 + line * LINE_H + LINE_H / 2 });
+        x += w;
+    });
+    return { items, top, height: 8 + (line + 1) * LINE_H };
+}
+function _drawSunLegend(geom, legend, data, hppValue) {
+    const T = themeTokens();
+    const { ctx, availableWidth } = geom;
+    ctx.strokeStyle = T.grid; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(12, legend.top + 2); ctx.lineTo(availableWidth - 12, legend.top + 2); ctx.stroke();
+    const { lat } = state.memo[data.code];
+    const h = hppValue != null && hppValue >= data.startH && hppValue <= data.endH ? hppValue : (data.startH + data.endH) / 2;
+    const d = new Date(Date.UTC(data.startYear, data.startMonth - 1, data.startDay, Math.floor(h), Math.floor((h % 1) * 60), 0));
+    const { phase } = SunCalc.getMoonIllumination(d);
+    legend.items.forEach(({ kind, label, x, y }) => {
+        const cx = x + 9;
+        if (kind === 'day') _drawSunIcon(ctx, cx, y, 4, '#FDE047', '#EAB308');
+        else if (kind === 'low') _drawSunIcon(ctx, cx, y, 4, '#FB923C', '#F97316');
+        else if (kind === 'twilight') {
+            ctx.save(); ctx.beginPath(); ctx.rect(cx - 10, y - 10, 20, 13); ctx.clip();
+            _drawSunIcon(ctx, cx, y + 3, 4.5, '#F97316', '#EA580C');
+            ctx.restore();
+            ctx.strokeStyle = T.gridStrong; ctx.lineWidth = 1; ctx.setLineDash([2, 2]);
+            ctx.beginPath(); ctx.moveTo(cx - 9, y + 3); ctx.lineTo(cx + 9, y + 3); ctx.stroke(); ctx.setLineDash([]);
+        } else if (kind === 'night') _drawMoonIcon(ctx, cx, y, 6, phase, lat < 0, T);
+        else {
+            ctx.strokeStyle = kind === 'rise' ? '#F59E0B' : '#60A5FA'; ctx.lineWidth = 1.5; ctx.setLineDash([3, 3]);
+            ctx.beginPath(); ctx.moveTo(cx, y - 7); ctx.lineTo(cx, y + 7); ctx.stroke(); ctx.setLineDash([]);
+        }
+        ctx.fillStyle = T.muted; ctx.font = '11px Arial'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+        ctx.fillText(label, x + 22, y + 1);
+    });
+}
+function _drawSunIcon(ctx, x, y, r, core, rays) {
+    ctx.strokeStyle = rays; ctx.lineWidth = 1.8; ctx.lineCap = 'round';
+    for (let i = 0; i < 8; i++) {
+        const t = i * Math.PI / 4;
+        ctx.beginPath();
+        ctx.moveTo(x + Math.cos(t) * r * 1.5, y + Math.sin(t) * r * 1.5);
+        ctx.lineTo(x + Math.cos(t) * r * 2.15, y + Math.sin(t) * r * 2.15);
+        ctx.stroke();
+    }
+    ctx.lineCap = 'butt';
+    ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.fillStyle = core; ctx.fill(); ctx.lineWidth = 1; ctx.strokeStyle = rays; ctx.stroke();
+}
+// phase SunCalc : 0 nouvelle lune, 0,25 premier quartier, 0,5 pleine lune, 0,75 dernier quartier.
+// Hémisphère nord : la partie éclairée est à droite quand la lune croît.
+function _drawMoonIcon(ctx, x, y, r, phase, southern, T) {
+    const light = T.bg === '#FFFFFF';
+    ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.fillStyle = light ? 'rgba(15, 23, 42, 0.35)' : 'rgba(148, 163, 184, 0.22)'; ctx.fill();
+    const litRight = (phase < 0.5) !== southern;
+    const c = Math.cos(2 * Math.PI * phase);
+    ctx.beginPath();
+    ctx.arc(x, y, r, -Math.PI / 2, Math.PI / 2, !litRight);
+    ctx.ellipse(x, y, Math.max(r * Math.abs(c), 0.01), r, 0, Math.PI / 2, -Math.PI / 2, litRight ? c > 0 : c < 0);
+    ctx.closePath();
+    ctx.fillStyle = light ? '#FEF9C3' : '#E2E8F0'; ctx.fill();
+    ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.lineWidth = 1; ctx.strokeStyle = T.muted; ctx.stroke();
+}
 function _drawArrivalCursor(geom, data, hppValue, tr) {
     const T = themeTokens();
     if (hppValue === null || hppValue < data.startH || hppValue > data.endH) return;
@@ -515,35 +602,44 @@ function _drawArrivalCursor(geom, data, hppValue, tr) {
         const d = new Date(Date.UTC(data.startYear, data.startMonth - 1, data.startDay, Math.floor(hppValue), Math.floor((hppValue % 1) * 60), 0));
         const alt = SunCalc.getPosition(d, lat, lon).altitude || 0;
         const conf = yConfig['soleil'];
-        sunY = conf.baseLineY - (alt / 1.5) * (conf.height / 2 - 5);
+        sunY = conf.altToY ? conf.altToY(alt) : conf.baseLineY - (alt / 1.5) * (conf.height / 2 - 5);
 
-        ctx.beginPath();
-        ctx.arc(xHpp, sunY, 6, 0, Math.PI * 2);
-        if (alt > 0) {
-            ctx.fillStyle = '#FDE047'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = '#CA8A04'; ctx.stroke();
+        // Jour > 6° : soleil jaune ; 0–6° : soleil bas orangé ; 0 à −6° (crépuscule civil) : demi-soleil posé
+        // sur l'horizon ; nuit aéronautique : lune dans sa phase réelle du jour
+        const SIX_DEG = 6 * Math.PI / 180;
+        if (alt > SIX_DEG) _drawSunIcon(ctx, xHpp, sunY, 6, '#FDE047', '#EAB308');
+        else if (alt > 0) _drawSunIcon(ctx, xHpp, sunY, 6, '#FB923C', '#F97316');
+        else if (alt > -SIX_DEG) {
+            sunY = conf.baseLineY;
+            ctx.save();
+            ctx.beginPath(); ctx.rect(xHpp - 20, sunY - 20, 40, 20); ctx.clip();
+            _drawSunIcon(ctx, xHpp, sunY, 7, '#F97316', '#EA580C');
+            ctx.restore();
         } else {
-            ctx.fillStyle = T.text; ctx.fill(); ctx.lineWidth = 1.5; ctx.strokeStyle = T.muted; ctx.stroke();
+            const { phase } = SunCalc.getMoonIllumination(d);
+            _drawMoonIcon(ctx, xHpp, sunY, 7, phase, lat < 0, T);
         }
     }
     if (!state.isDragging && !data.isMetar) {
         const { hh, mm } = _hourToTimeParts(hppValue);
         const labelText = `${tr.lblPlannedArrival} ${hh}h${mm}Z`;
 
-        ctx.fillStyle = '#FFFFFF'; ctx.font = 'bold 11px Arial'; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
-        const txtWidth = ctx.measureText(labelText).width;
-        const labelDrawY = sunY + 20;
+        ctx.font = 'bold 11px Arial'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+        const boxW = ctx.measureText(labelText).width + 16;
+        // Étiquette à côté de l'icône (à droite, sinon à gauche) pour tenir dans la hauteur de la ligne Soleil
+        const boxX = xHpp + 18 + boxW <= geom.availableWidth - geom.PADDING_RIGHT ? xHpp + 18 : xHpp - 18 - boxW;
 
         ctx.fillStyle = 'rgba(15, 23, 42, 0.75)';
         ctx.beginPath();
         if (ctx.roundRect) {
-            ctx.roundRect(xHpp - txtWidth / 2 - 8, labelDrawY - 2, txtWidth + 16, 20, 4);
+            ctx.roundRect(boxX, sunY - 10, boxW, 20, 4);
         } else {
-            ctx.fillRect(xHpp - txtWidth / 2 - 8, labelDrawY - 2, txtWidth + 16, 20);
+            ctx.fillRect(boxX, sunY - 10, boxW, 20);
         }
         ctx.fill();
 
         ctx.fillStyle = '#FFFFFF';
-        ctx.fillText(labelText, xHpp, labelDrawY);
+        ctx.fillText(labelText, boxX + 8, sunY + 1);
     }
 }
 function _hourToTimeParts(hourVal) {
