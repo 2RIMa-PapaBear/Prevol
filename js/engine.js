@@ -529,9 +529,16 @@ function _layoutSunLegend(ctx, tr, availableWidth, top) {
     kinds.forEach(([kind, label]) => {
         const w = ICON_W + ctx.measureText(label).width + 14;
         if (x > X0 && x + w > availableWidth - X0) { x = X0; line++; }
-        items.push({ kind, label, x, y: top + 8 + line * LINE_H + LINE_H / 2 });
+        items.push({ kind, label, x, w, line, y: top + 8 + line * LINE_H + LINE_H / 2 });
         x += w;
     });
+    // Chaque ligne de légende est centrée dans la largeur du graphique (sans l'espace après le dernier élément)
+    for (let l = 0; l <= line; l++) {
+        const row = items.filter(it => it.line === l);
+        const rowW = row.reduce((s, it) => s + it.w, 0) - 14;
+        const shift = (availableWidth - rowW) / 2 - X0;
+        row.forEach(it => { it.x += shift; });
+    }
     return { items, top, height: 8 + (line + 1) * LINE_H };
 }
 function _drawSunLegend(geom, legend, data, hppValue) {
