@@ -606,6 +606,12 @@ export function traduireCode(codeBrut) {
         return prefixe + parts.join(' ');
     }).filter(Boolean).join(' ');
 }
+// Paramètre bbox d'aviationweather.gov : coordonnées arrondies au millième.
+// L'API répond 400 à un flottant brut (ex. -1.2269999999999999), ce qui faisait
+// échouer la recherche du terrain voisin pour LFRV.
+export function bboxAwc(minLat, minLon, maxLat, maxLon) {
+    return [minLat, minLon, maxLat, maxLon].map(v => Number(v).toFixed(3)).join(',');
+}
 export function escapeHtml(text) {
     return String(text ?? '')
         .replace(/&/g, '&amp;')

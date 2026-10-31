@@ -486,3 +486,11 @@ test('inferUtcMonthOfDay : jour du message rattaché au mois UTC le plus proche 
     equal(daysInUtcMonth(2026, 10), 31);
     equal(daysInUtcMonth(2028, 2), 29);
 });
+
+import { bboxAwc } from '../js/core.js';
+test('bboxAwc : coordonnées arrondies au millième (aviationweather répond 400 aux flottants bruts)', () => {
+    // LFRV : -2.727 + 1.5 vaut -1.2269999999999999 en flottant
+    assert.equal(bboxAwc(47.722 - 1.5, -2.727 - 1.5, 47.722 + 1.5, -2.727 + 1.5), '46.222,-4.227,49.222,-1.227');
+    assert.equal(bboxAwc(45, -1, 46.5, 0), '45.000,-1.000,46.500,0.000');
+    for (const v of bboxAwc(0.1 + 0.2, -0.1 - 0.2, 1 / 3, -2 / 3).split(',')) assert.match(v, /^-?\d+\.\d{3}$/);
+});

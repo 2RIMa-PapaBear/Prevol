@@ -1,4 +1,4 @@
-import { state, I18N, fetchAvecRelais, memoGet, memoSet, surfaceLabel, escapeHtml } from './core.js';
+import { state, I18N, fetchAvecRelais, memoGet, memoSet, surfaceLabel, escapeHtml, bboxAwc } from './core.js';
 import { metarVisiCeilingHund } from './vfr-minima.js';
 import { getAirportByICAO, getAirportsInBbox, enrichAirport, forgetAirport } from './ui-module.js';
 import { parseWaypointsField, formatWaypointsField, registerFreeWpResolver, _wpDisplayName } from './flight-planner-ui.js';
@@ -1011,7 +1011,7 @@ async function _loadNeighborCategories(minLat, minLon, maxLat, maxLon) {
         _lastNeighborsBbox = { minLat, minLon, maxLat, maxLon };
         const localAirports = getAirportsInBbox(minLat, minLon, maxLat, maxLon);
         // Une seule requête : les METAR de la zone, positions des stations comprises
-        const metarUrl = `https://aviationweather.gov/api/data/metar?bbox=${minLat},${minLon},${maxLat},${maxLon}&format=json`;
+        const metarUrl = `https://aviationweather.gov/api/data/metar?bbox=${bboxAwc(minLat, minLon, maxLat, maxLon)}&format=json`;
         const metars = await fetchAvecRelais(metarUrl, 'json', 240);
         const metarByCode = {};
         const stationPos = {};

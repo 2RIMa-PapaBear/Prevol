@@ -1,4 +1,4 @@
-import { state, I18N, fetchAvecRelais, memoGet, escapeHtml } from './core.js';
+import { state, I18N, fetchAvecRelais, memoGet, escapeHtml, bboxAwc } from './core.js';
 import { metarVisiCeilingHund } from './vfr-minima.js';
 import { getAirportByICAO } from './ui-module.js';
 import { parseVisiToMeters, CAT_COLORS, getFlightCategory } from './core.js';
@@ -235,7 +235,7 @@ async function _loadCorridorMetars(map, routePoints, opts = {}) {
         minLat -= latMarginDeg; maxLat += latMarginDeg;
         minLon -= lonMarginDeg; maxLon += lonMarginDeg;
 
-        const stationsUrl = `https://aviationweather.gov/api/data/stationinfo?bbox=${minLat},${minLon},${maxLat},${maxLon}&format=json`;
+        const stationsUrl = `https://aviationweather.gov/api/data/stationinfo?bbox=${bboxAwc(minLat, minLon, maxLat, maxLon)}&format=json`;
         const stations = await fetchAvecRelais(stationsUrl, 'json', 3600);
         if (!Array.isArray(stations)) return;
         const candidates = [];

@@ -1,4 +1,4 @@
-import { state, memoSet, memoGet, escapeHtml, I18N, fetchOpenMeteo, isMetarLikeMessage } from './core.js';
+import { state, memoSet, memoGet, escapeHtml, I18N, fetchOpenMeteo, isMetarLikeMessage, bboxAwc } from './core.js';
 import { fetchAvecRelais } from './core.js';
 import { analyserMETAR, analyserTAF, publishActiveRunway } from './engine.js';
 import { displayWeatherAlerts } from './weather.js';
@@ -463,7 +463,7 @@ export function telechargerMessage(typeMessage) {
         const maxLat = lat + 1.5;
         const maxLon = lon + 1.5;
         
-        const noaaUrl = `https://aviationweather.gov/api/data/stationinfo?bbox=${minLat},${minLon},${maxLat},${maxLon}&format=json`;
+        const noaaUrl = `https://aviationweather.gov/api/data/stationinfo?bbox=${bboxAwc(minLat, minLon, maxLat, maxLon)}&format=json`;
         
         fetchAvecRelais(noaaUrl, 'json', 3600)
             .then(stations => {
@@ -608,7 +608,9 @@ document.addEventListener('DOMContentLoaded', async function () {
         const vides = ((_tafInput.value.match(/^\s+|\s+$/g) || []).join('').match(/\n/g) || []).length;
         const plein = Math.max(48, _tafInput.scrollHeight + 4 - vides * lhPx);
         const uneLigne = Math.max(48, Math.ceil(lhPx + 26));
-        const replie = _editorReplie && document.activeElement !== _tafInput && plein > uneLigne;
+        // Plusieurs lignes seulement si le texte dépasse d'au moins une demi-ligne (la marge de 4 px n'en est pas une).
+        const multiLigne = plein - uneLigne > lhPx / 2;
+        const replie = _editorReplie && document.activeElement !== _tafInput && multiLigne;
         const h = Math.min(replie ? uneLigne : cap, plein);
         _tafInput.style.alignSelf = '';
         _tafInput.style.height = h + 'px';
@@ -616,7 +618,7 @@ document.addEventListener('DOMContentLoaded', async function () {
         _editorContainer.classList.toggle('is-collapsed', replie);
         if (replie) { _tafInput.scrollTop = 0; handleScroll(); }
         if (_editorToggle) {
-            _editorToggle.hidden = plein <= uneLigne;
+            _editorToggle.hidden = !multiLigne;
             _editorToggle.setAttribute('aria-expanded', String(!replie));
             const tr = I18N[state.lang] || I18N.fr;
             const lbl = document.getElementById('lbl-editor-toggle');

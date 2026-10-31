@@ -1,4 +1,4 @@
-import { state, fetchAvecRelais, parseMetarQnhOat, parseWindGroupToKt, findActiveValueAtHour } from './core.js';
+import { state, fetchAvecRelais, parseMetarQnhOat, parseWindGroupToKt, findActiveValueAtHour, bboxAwc } from './core.js';
 import { parseWindLoose } from './metar.js';
 import { densityAltitude, getPerformanceData } from './density-altitude.js';
 import { getAirportByICAO } from './ui-module.js';
@@ -511,7 +511,7 @@ async function _nearestReportingStations(icao, max = 3) {
     if (!apt) return [];
     try {
         const d = 1.5;
-        const bbox = `${apt.lat - d},${apt.lon - d},${apt.lat + d},${apt.lon + d}`;
+        const bbox = bboxAwc(apt.lat - d, apt.lon - d, apt.lat + d, apt.lon + d);
         const js = await fetchAvecRelais(`https://aviationweather.gov/api/data/stationinfo?bbox=${bbox}&format=json`, 'json', 3600);
         if (!Array.isArray(js)) return [];
         return js
