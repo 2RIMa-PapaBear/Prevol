@@ -1,6 +1,6 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
-import { CARB_DROP_MIN_C, CARB_DROP_MAX_C, estimateCarbTempC, evaluateCarbIcing } from '../js/carb-icing.js';
+import { CARB_DROP_MIN_C, CARB_DROP_MAX_C, estimateCarbTempC, evaluateCarbIcing, carbIcingReason } from '../js/carb-icing.js';
 
 describe('carb-icing — température carburateur estimée', () => {
 
@@ -63,5 +63,23 @@ describe('carb-icing — zones de l\'abaque (T, écart S = T − Td)', () => {
         assert.equal(evaluateCarbIcing(NaN, 5), null);
         assert.equal(evaluateCarbIcing(10, '5'), null);
         assert.equal(evaluateCarbIcing(undefined, undefined), null);
+    });
+});
+
+describe('carb-icing — raison du verdict GO/NO-GO', () => {
+
+    test('zone sévère à toutes puissances → PRUDENCE avec T et écart', () => {
+        const r = carbIcingReason(10, 7, true);
+        assert.equal(r.level, 'caution');
+        assert.equal(r.icon, 'snowflake');
+        assert.match(r.text, /Givrage carburateur sévère à toutes puissances \(T 10 °C, écart 3 °C\)/);
+        assert.match(carbIcingReason(10, 7, false).text, /^Serious carburettor icing at any power \(OAT 10 °C, spread 3 °C\)/);
+    });
+
+    test('zones descente, léger, nul ou entrées invalides → pas de raison', () => {
+        assert.equal(carbIcingReason(10, 0, true), null, 'sévère en descente');
+        assert.equal(carbIcingReason(30, 20, true), null, 'léger');
+        assert.equal(carbIcingReason(10, -10, true), null, 'nul');
+        assert.equal(carbIcingReason(null, 5, true), null);
     });
 });

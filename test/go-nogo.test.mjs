@@ -1,6 +1,19 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
-import { xwindThresholds } from '../js/go-nogo.js';
+import { xwindThresholds, sortReasons } from '../js/go-nogo.js';
+
+describe('sortReasons (verdict unifié : bloquants en tête)', () => {
+    test('danger avant caution, ordre d\'origine conservé à gravité égale', () => {
+        const r = [
+            { level: 'caution', text: 'a' },
+            { level: 'danger', text: 'b' },
+            { level: 'caution', text: 'c' },
+            { level: 'danger', text: 'd' },
+        ];
+        assert.deepEqual(sortReasons(r).map(x => x.text), ['b', 'd', 'a', 'c']);
+        assert.deepEqual(r.map(x => x.text), ['a', 'b', 'c', 'd'], 'tableau d\'origine intact');
+    });
+});
 
 describe('xwindThresholds (A3 : limite traversier par avion)', () => {
     test('sans limite avion → seuils génériques école 12/15 kt', () => {

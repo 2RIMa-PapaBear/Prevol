@@ -32,3 +32,17 @@ export function evaluateCarbIcing(oatC, tdC) {
         carbMax: carb.max,
     };
 }
+// Raison du verdict GO/NO-GO. Seule la zone « sévère à toutes puissances » passe le verdict
+// en PRUDENCE : la zone « sévère en descente » couvre l'essentiel de l'année en France
+// et noierait les autres alertes.
+export function carbIcingReason(oatC, tdC, isFr) {
+    const r = evaluateCarbIcing(oatC, tdC);
+    if (r?.level !== 'serious') return null;
+    return {
+        level: 'caution',
+        icon: 'snowflake',
+        text: isFr
+            ? `Givrage carburateur sévère à toutes puissances (T ${oatC} °C, écart ${r.spread} °C) — réchauffage carbu au point fixe et en vol`
+            : `Serious carburettor icing at any power (OAT ${oatC} °C, spread ${r.spread} °C) — carb heat at run-up and in flight`,
+    };
+}
