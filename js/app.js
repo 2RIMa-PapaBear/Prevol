@@ -31,6 +31,7 @@ import { openShareModal, hasPermalink, readPermalink } from './permalink.js';
 import { initWatchdog, openWatchdogPanel, getWatchdogSettings } from './watchdog.js';
 import { fetchAirportByIcao } from './openaip.js';
 import { initPlanIo } from './flight-plan-io.js';
+import { initBriefingNav } from './briefing-nav.js';
 import { loadFreqSources, getSiaAirac } from './freq-sia.js';
 import { getSiaAuxAirac, airacCycleInfo } from './sia-data.js';
 import { config, applyLocalOverride } from './config.js';
@@ -590,6 +591,12 @@ document.addEventListener('DOMContentLoaded', async function () {
     document.getElementById('tafInput').addEventListener('scroll', handleScroll);
     const _tafInput = document.getElementById('tafInput');
     const _editorContainer = document.querySelector('.editor-container');
+    // Message brut replié sur une ligne par défaut : le verdict et les tuiles décodées passent avant.
+    // Il se déplie au focus ou par le bouton, et le choix du pilote est mémorisé.
+    const _editorToggle = document.getElementById('btn-editor-toggle');
+    const EDITOR_KEY = 'prevol-editor-replie';
+    let _editorReplie = true;
+    try { _editorReplie = localStorage.getItem(EDITOR_KEY) !== '0'; } catch {}
     function _autoResizeEditor() {
         if (!_tafInput || !_editorContainer) return;
         _tafInput.style.height = 'auto';
@@ -599,13 +606,33 @@ document.addEventListener('DOMContentLoaded', async function () {
         const lhPx = parseFloat(cs.lineHeight) || 22.4;
         const cap = parseFloat(getComputedStyle(_editorContainer).maxHeight) || 280;
         const vides = ((_tafInput.value.match(/^\s+|\s+$/g) || []).join('').match(/\n/g) || []).length;
-        const h = Math.min(cap, Math.max(48, _tafInput.scrollHeight + 4 - vides * lhPx));
+        const plein = Math.max(48, _tafInput.scrollHeight + 4 - vides * lhPx);
+        const uneLigne = Math.max(48, Math.ceil(lhPx + 26));
+        const replie = _editorReplie && document.activeElement !== _tafInput && plein > uneLigne;
+        const h = Math.min(replie ? uneLigne : cap, plein);
         _tafInput.style.alignSelf = '';
         _tafInput.style.height = h + 'px';
         _editorContainer.style.height = h + 'px';
+        _editorContainer.classList.toggle('is-collapsed', replie);
+        if (replie) { _tafInput.scrollTop = 0; handleScroll(); }
+        if (_editorToggle) {
+            _editorToggle.hidden = plein <= uneLigne;
+            _editorToggle.setAttribute('aria-expanded', String(!replie));
+            const tr = I18N[state.lang] || I18N.fr;
+            const lbl = document.getElementById('lbl-editor-toggle');
+            if (lbl) lbl.textContent = replie ? tr.editorExpand : tr.editorCollapse;
+        }
     }
     _tafInput.setAttribute('rows', '1');
     _tafInput.addEventListener('input', _autoResizeEditor);
+    _tafInput.addEventListener('focus', _autoResizeEditor);
+    _tafInput.addEventListener('blur', _autoResizeEditor);
+    _editorToggle?.addEventListener('click', () => {
+        _editorReplie = !_editorContainer.classList.contains('is-collapsed');
+        try { localStorage.setItem(EDITOR_KEY, _editorReplie ? '1' : '0'); } catch {}
+        _autoResizeEditor();
+    });
+    window.addEventListener('lang-changed', _autoResizeEditor);
     const _origTafSet = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value').set;
     Object.defineProperty(_tafInput, 'value', {
         get: Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value').get,
@@ -664,6 +691,8 @@ document.addEventListener('DOMContentLoaded', async function () {
         }
     });
     document.getElementById('btn-theme').addEventListener('click', toggleTheme);
+    initSettingsMenu();
+    initBriefingNav();
     document.getElementById('btn-cockpit-mode')?.addEventListener('click', toggleCockpitMode);
     document.getElementById('btn-share')?.addEventListener('click', openShareModal);
     document.getElementById('btn-watchdog')?.addEventListener('click', () => {
@@ -1017,3 +1046,27 @@ document.addEventListener('DOMContentLoaded', async function () {
         });
     }
 });
+
+// Menu Réglages : thème, langue et notice, rangés derrière un seul bouton de la barre d'outils.
+function initSettingsMenu() {
+    const btn = document.getElementById('btn-settings');
+    const menu = document.getElementById('settings-menu');
+    if (!btn || !menu) return;
+    const ouvrir = (oui) => {
+        menu.hidden = !oui;
+        btn.setAttribute('aria-expanded', String(oui));
+        btn.classList.toggle('active', oui);
+    };
+    btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        ouvrir(menu.hidden);
+        if (!menu.hidden) menu.querySelector('button')?.focus();
+    });
+    menu.addEventListener('click', () => ouvrir(false));
+    document.addEventListener('click', (e) => {
+        if (!menu.hidden && !menu.contains(e.target) && !btn.contains(e.target)) ouvrir(false);
+    });
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && !menu.hidden) { ouvrir(false); btn.focus(); }
+    });
+}

@@ -387,14 +387,14 @@ export function renderGoNoGo() {
         result.reasons.forEach(r => {
             const col = r.level === 'danger' ? 'var(--c-bad)' : 'var(--c-warn)';
             const dot = r.level === 'danger' ? 'var(--c-bad)' : 'var(--c-warn)';
-            reasonsHtml += `<div class="go-nogo-reason" style="display:flex; align-items:flex-start; gap:6px; padding:5px 8px; border-radius:5px; font-size:max(var(--fs-min, 0px), 11px); line-height:1.3; color:${col};">
+            reasonsHtml += `<div class="go-nogo-reason" style="display:flex; align-items:flex-start; gap:6px; padding:5px 8px; border-radius:5px; font-size:var(--fs-legende); line-height:1.3; color:${col};">
                 <span style="width:6px; height:6px; border-radius:50%; background:${dot}; flex-shrink:0; margin-top:4px;"></span>
                 <span>${escapeHtml(r.text)}</span>
             </div>`;
         });
         reasonsHtml += '</div>';
     } else if (result.verdict === 'GO') {
-        reasonsHtml = `<div style="margin-top:6px; padding:6px 8px; font-size:max(var(--fs-min, 0px), 11px); color:rgba(74,222,128,0.9); display:flex; align-items:center; gap:6px;">
+        reasonsHtml = `<div style="margin-top:6px; padding:6px 8px; font-size:var(--fs-legende); color:rgba(74,222,128,0.9); display:flex; align-items:center; gap:6px;">
             <span style="width:6px; height:6px; border-radius:50%; background:var(--c-ok); flex-shrink:0;"></span>
             ${isFr ? 'Tous les paramètres sont au vert.' : 'All parameters are green.'}
         </div>`;
@@ -406,8 +406,8 @@ export function renderGoNoGo() {
                 <div class="go-nogo-icon" style="width:53px; height:53px; border-radius:50%; background:${result.color}22; border:3px solid ${result.color}; display:flex; align-items:center; justify-content:center;">
                     <i data-lucide="${icons[result.verdict]}" style="width:29px; height:29px; color:${result.color};"></i>
                 </div>
-                <div style="font-size:20px; font-weight:900; color:${result.color}; letter-spacing:1px; line-height:1;">${result.verdict}</div>
-                <div style="font-size:max(var(--fs-min, 0px), 9px); color:var(--text-muted); text-align:center; line-height:1.2;">${verdictLabels[result.verdict]}</div>
+                <div style="font-size:var(--fs-titre); font-weight:900; color:${result.color}; letter-spacing:1px; line-height:1;">${result.verdict}</div>
+                <div style="font-size:var(--fs-legende); color:var(--text-muted); text-align:center; line-height:1.2;">${verdictLabels[result.verdict]}</div>
             </div>
             ${reasonsHtml}
             <button id="go-nogo-config" class="go-nogo-config-btn" title="${isFr ? 'Réglages des Minimums VFR' : 'VFR minima settings'}" style="background:none; border:none; cursor:pointer; padding:3px; border-radius:6px; color:var(--text-muted); opacity:0.6; transition:opacity 0.2s; display:flex; align-items:center; margin-left:auto; margin-top:auto; align-self:flex-end;" onmouseover="this.style.opacity=1" onmouseout="this.style.opacity=0.6">

@@ -186,6 +186,11 @@ export const I18N = {
         uiSubtitle: "Briefing VFR complet<br><span class='sub-l2'>de la météo au dossier de vol</span>",
         noticeBtn: "Notice",
         utilExpress: "Briefing express", utilShare: "Partager", utilAlerts: "Alertes",
+        utilSettings: "Réglages", settingsLang: "English",
+        railTitle: "Briefing", railAria: "Étapes du briefing", tabsAria: "Sections du briefing",
+        rail_ok: "fait", rail_warn: "à vérifier", rail_bad: "bloquant",
+        tab_meteo: "Météo", tab_route: "Route", tab_avion: "Avion", tab_dossier: "Dossier", tab_carte: "Carte",
+        editorExpand: "Afficher tout le message", editorCollapse: "Réduire le message",
         noticeBtnTitle: "Ouvrir la notice complète",
         flightModeTitle: "Basculer entre vol local et navigation",
         flightModeLocal: "Local",
@@ -343,6 +348,11 @@ export const I18N = {
         uiSubtitle: "Complete VFR briefing<br><span class='sub-l2'>from weather to flight file</span>",
         noticeBtn: "Manual",
         utilExpress: "Express briefing", utilShare: "Share", utilAlerts: "Alerts",
+        utilSettings: "Settings", settingsLang: "Français",
+        railTitle: "Briefing", railAria: "Briefing steps", tabsAria: "Briefing sections",
+        rail_ok: "done", rail_warn: "to check", rail_bad: "blocking",
+        tab_meteo: "Weather", tab_route: "Route", tab_avion: "Aircraft", tab_dossier: "File", tab_carte: "Map",
+        editorExpand: "Show full message", editorCollapse: "Collapse message",
         noticeBtnTitle: "Open the full manual",
         flightModeTitle: "Switch between local flight and navigation",
         flightModeLocal: "Local",
@@ -995,8 +1005,8 @@ export function signalerModuleIndisponible(err) {
     el.className = 'module-indispo';
     el.setAttribute('role', 'alert');
     el.textContent = msg;
-    el.style.cssText = 'position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:10000;max-width:min(92vw,420px);'
-        + 'padding:10px 14px;border-radius:8px;background:#7F1D1D;color:#fff;font-size:13px;box-shadow:0 4px 16px rgba(0,0,0,.3);';
+    el.style.cssText = 'position:fixed;left:50%;bottom:calc(24px + var(--tabs-h, 0px));transform:translateX(-50%);z-index:10000;max-width:min(92vw,420px);'
+        + 'padding:10px 14px;border-radius:8px;background:#7F1D1D;color:#fff;font-size:var(--fs-corps);box-shadow:0 4px 16px rgba(0,0,0,.3);';
     document.body.appendChild(el);
     setTimeout(() => el.remove(), 6000);
 }

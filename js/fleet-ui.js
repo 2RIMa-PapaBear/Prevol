@@ -181,7 +181,7 @@ function _render() {
                 </summary>
                 <div class="fleet-wb-body" id="fleet-wb-body"></div>
             </details>
-            <div id="fleet-form-error" style="min-height:0; color:var(--danger); font-size:12px; padding:0 2px;" aria-live="polite"></div>
+            <div id="fleet-form-error" style="min-height:0; color:var(--danger); font-size:var(--fs-legende); padding:0 2px;" aria-live="polite"></div>
         </div>
     </div>`;
 

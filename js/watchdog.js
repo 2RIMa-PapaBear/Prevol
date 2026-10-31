@@ -133,6 +133,11 @@ function _updateFavoriteBadge(icao, weatherState, isFr = true) {
         ? { 'GO': 'Météo favorable', 'CAUTION': 'Météo en dégradation — prudence', 'NO-GO': 'Météo défavorable — NO-GO', 'UNKNOWN': 'METAR indisponible — état inconnu' }[weatherState] || weatherState
         : { 'GO': 'Good weather', 'CAUTION': 'Degrading weather — caution', 'NO-GO': 'Unfavorable weather — NO-GO', 'UNKNOWN': 'METAR unavailable — unknown state' }[weatherState] || weatherState;
     badge.setAttribute('aria-label', badge.title);
+    const chip = document.getElementById('fav-strip')?.querySelector(`[data-icao="${icao.toUpperCase()}"]`);
+    if (chip) {
+        chip.querySelector('.fav-chip-dot').style.background = colors[weatherState] || '';
+        chip.title = badge.title;
+    }
 }
 export function applyFavoriteBadges() {
     const isFr = state.lang === 'fr';
@@ -236,7 +241,7 @@ export function openWatchdogPanel() {
                     ${isFr ? 'Vérifier maintenant' : 'Check now'}
                 </button>
 
-                <div style="font-size:max(var(--fs-min, 0px), 10px); color:var(--text-muted); line-height:1.5; margin-top:4px;">
+                <div style="font-size:var(--fs-legende); color:var(--text-muted); line-height:1.5; margin-top:4px;">
                     <i data-lucide="info" style="width:11px;height:11px;vertical-align:middle;"></i>
                     ${isFr
                         ? 'Seuls les changements d\'état (ex: VMC → IMC) déclenchent une alerte pour éviter le spam.'

@@ -127,30 +127,30 @@ function render(lat, lon) {
         : (isFr ? 'Crépuscules civils' : 'Civil twilight');
 
     container.innerHTML = `
-        <div class="flight-window-content" style="display:flex; align-items:center; gap:14px; flex-wrap:wrap;">
-            <div class="flight-window-status" style="display:flex; align-items:center; gap:10px; min-width:0;">
+        <div class="flight-window-content fw-content">
+            <div class="flight-window-status fw-status">
             <div class="flight-window-icon" style="width:42px; height:42px; border-radius:50%; background:${cfg.bg}; border:2px solid ${fg}; display:flex; align-items:center; justify-content:center; flex-shrink:0;">
                 <i data-lucide="${cfg.icon}" style="width:22px; height:22px; color:${fg};"></i>
                 </div>
-                <div style="min-width:0;">
+                <div class="fw-text">
                     <!-- PAS de white-space:nowrap sur le libellé : un libellé
                          long figé sur une ligne poussait le bandeau hors du
                          cadre téléphone (et la page entière avec). -->
-                    <div style="font-weight:800; font-size:13px; color:${fg}; letter-spacing:0.5px;">${cfg.label}</div>
-                    <div style="font-size:12px; color:var(--text-muted); margin-top:2px;">${cfg.detail}</div>
+                    <div style="font-weight:800; font-size:var(--fs-corps); color:${fg}; letter-spacing:0.5px;">${cfg.label}</div>
+                    <div class="fw-detail">${cfg.detail}</div>
                 </div>
             </div>
             <div class="flight-window-times">
-                <div style="text-align:center;">
-                    <div style="color:var(--text-muted); text-transform:uppercase; font-size:max(var(--fs-min, 0px), 9px); letter-spacing:1px; margin-bottom:2px;">${srLabel}</div>
-                    <div style="font-family:'DM Mono', monospace; font-weight:500; color:var(--text-color); font-size:14px;">${fmt(w.sunrise)}</div>
+                <div class="fw-center">
+                    <div class="fw-kicker">${srLabel}</div>
+                    <div class="fw-val">${fmt(w.sunrise)}</div>
                 </div>
-                <div style="text-align:center;">
-                    <div style="color:var(--text-muted); text-transform:uppercase; font-size:max(var(--fs-min, 0px), 9px); letter-spacing:1px; margin-bottom:2px;">${ssLabel}</div>
-                    <div style="font-family:'DM Mono', monospace; font-weight:500; color:var(--text-color); font-size:14px;">${fmt(w.sunset)}</div>
+                <div class="fw-center">
+                    <div class="fw-kicker">${ssLabel}</div>
+                    <div class="fw-val">${fmt(w.sunset)}</div>
                 </div>
-                <div style="text-align:center;">
-                    <div style="color:var(--text-muted); text-transform:uppercase; font-size:max(var(--fs-min, 0px), 9px); letter-spacing:1px; margin-bottom:2px;">${aeroLabel}</div>
+                <div class="fw-center">
+                    <div class="fw-kicker">${aeroLabel}</div>
                     <div class="fw-aero"><span>${fmt(w.aeroStart)}</span><i>·</i><span>${fmt(w.aeroEnd)}</span></div>
                 </div>
             </div>

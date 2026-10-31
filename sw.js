@@ -52,6 +52,7 @@ const PRECACHE = [
     'js/app.js',
     'js/atc-info.js',
     'js/azba.js',
+    'js/briefing-nav.js',
     'js/carb-icing.js',
     'js/cloud-section.js',
     'js/cockpit-mode.js',

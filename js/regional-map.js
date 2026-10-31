@@ -2,7 +2,7 @@ import { state, I18N, fetchAvecRelais, memoGet, memoSet, surfaceLabel, escapeHtm
 import { metarVisiCeilingHund } from './vfr-minima.js';
 import { getAirportByICAO, getAirportsInBbox, enrichAirport, forgetAirport } from './ui-module.js';
 import { parseWaypointsField, formatWaypointsField, registerFreeWpResolver, _wpDisplayName } from './flight-planner-ui.js';
-import { parseVisiToMeters, parseWindGroupToKt, getCeiling, getFlightCategory, parseMetarQnhOat } from './core.js';
+import { parseVisiToMeters, parseWindGroupToKt, getCeiling, getFlightCategory, parseMetarQnhOat, CAT_COLORS } from './core.js';
 import { HAZARD_COLORS } from './sigmet.js';
 import { showRouteWeather, resetRouteFit, waypointLabelHtml } from './route-weather.js';
 import { greatCircleDistanceNm } from './flight-planner.js';
@@ -1079,11 +1079,7 @@ function _categoryFromMetar(raw) {
     return getFlightCategory(visiM, ceilHund, null);
 }
 
-const CAT_PIN_COLORS = {
-    VMC:      '#4ADE80',
-    MARGINAL: '#38BDF8',
-    IMC:      '#F87171',
-};
+const CAT_PIN_COLORS = CAT_COLORS;
 function _decodeMetarForPopup(raw) {
     if (!raw) return null;
     const d = { wind: null, visi: null, ceiling: null, temp: null, dew: null, qnh: null };

@@ -277,16 +277,16 @@ function _notamHtml(n) {
     const body = notamBody(n).replace(/</g, '&lt;');
     const fr = n.multiLanguage && n.multiLanguage.itemE;
     const orig = (fr && n.itemE && n.itemE.trim() && n.itemE.trim() !== fr.trim())
-        ? `<details style="margin-top:2px;"><summary style="cursor:pointer;color:#94A3B8;font-size:max(var(--fs-min, 0px), 10px);">${isFr() ? 'Original (EN)' : 'Original (EN)'}</summary><div style="white-space:pre-wrap;font-size:max(var(--fs-min, 0px), 11px);color:#94A3B8;">${n.itemE.replace(/</g, '&lt;')}</div></details>`
+        ? `<details class="notam-orig"><summary class="notam-orig-toggle">${isFr() ? 'Original (EN)' : 'Original (EN)'}</summary><div class="notam-orig-body">${n.itemE.replace(/</g, '&lt;')}</div></details>`
         : '';
-    const loc = n.itemA && n.itemA !== n.sectionCode ? `<span style="color:#7DD3FC;font-size:max(var(--fs-min, 0px), 10px);">${escapeHtml(n.itemA)}</span>` : '';
-    return `<li style="margin:0 0 10px 0;">
-        <div style="display:flex;gap:8px;align-items:baseline;flex-wrap:wrap;">
-            <input type="checkbox" checked class="notam-ckb" data-nid="${escapeHtml(n.id)}" title="${isFr() ? 'Inclure dans le log de nav PDF' : 'Include in the nav log PDF'}" style="accent-color:var(--c-info);">
-            <b style="font-family:'DM Mono',monospace;font-size:12px;">${escapeHtml(notamTitle(n))}</b>${loc}
-            <span style="color:#94A3B8;font-size:max(var(--fs-min, 0px), 11px);">${escapeHtml(notamPeriod(n))}</span>
+    const loc = n.itemA && n.itemA !== n.sectionCode ? `<span class="notam-loc">${escapeHtml(n.itemA)}</span>` : '';
+    return `<li class="notam-item">
+        <div class="notam-head">
+            <input type="checkbox" checked class="notam-ckb notam-check" data-nid="${escapeHtml(n.id)}" title="${isFr() ? 'Inclure dans le log de nav PDF' : 'Include in the nav log PDF'}">
+            <b class="notam-title">${escapeHtml(notamTitle(n))}</b>${loc}
+            <span class="notam-period">${escapeHtml(notamPeriod(n))}</span>
         </div>
-        <div style="white-space:pre-wrap;font-size:12px;margin-top:2px;">${body}</div>${orig}
+        <div class="notam-body">${body}</div>${orig}
     </li>`;
 }
 
@@ -301,12 +301,12 @@ export function _renderPib(pib, planRoute = [], opts = {}) {
         const p = (x) => String(x).padStart(2, '0');
         return `${p(d.getUTCDate())}-${p(d.getUTCMonth() + 1)}-${d.getUTCFullYear()} ${sep} ${p(d.getUTCHours())}:${p(d.getUTCMinutes())}`;
     };
-    let html = `<p style="font-size:max(var(--fs-min, 0px), 11px);color:var(--text-muted);margin:4px 0 8px;">
+    let html = `<p class="notam-intro">
         ${t ? 'Dossier généré par SOFIA-Briefing (SIA)' : 'Bulletin from SOFIA-Briefing (SIA)'} ·
         ${pib.nbNotams ?? '?'} NOTAM · ${t ? 'valide du' : 'valid from'} ${fmtPibDate(pib.validFrom, t ? 'à' : 'at')} ${t ? 'au' : 'to'} ${fmtPibDate(pib.validTo, t ? 'à' : 'at')} (UTC)
     </p>`;
     if (!local && opts.excludedDetails?.length) {
-        html += `<p style="font-size:max(var(--fs-min, 0px), 11px);color:var(--text-muted);margin:0 0 6px;">${t
+        html += `<p class="notam-intro-tight">${t
             ? `Non interrogé${opts.excludedDetails.length > 1 ? 's' : ''} (terrain${opts.excludedDetails.length > 1 ? 's' : ''} inconnu${opts.excludedDetails.length > 1 ? 's' : ''} de SOFIA) : ${escapeHtml(opts.excludedDetails.join(' · '))}`
             : `Skipped (unknown to SOFIA): ${escapeHtml(opts.excludedDetails.join(' · '))}`}</p>`;
     }
@@ -316,7 +316,7 @@ export function _renderPib(pib, planRoute = [], opts = {}) {
     const wpKeys = Object.keys(wps);
     let wpHtml = '';
     if (wpKeys.length) {
-        wpHtml += `<h4 style="font-size:12px;margin:10px 0 4px;">${local ? (t ? `Terrains dans la zone (${opts.radiusNm || 20} NM)` : `Airfields in the zone (${opts.radiusNm || 20} NM)`) : (t ? 'Points de passage' : 'Waypoints')}</h4>`;
+        wpHtml += `<h4 class="notam-sub">${local ? (t ? `Terrains dans la zone (${opts.radiusNm || 20} NM)` : `Airfields in the zone (${opts.radiusNm || 20} NM)`) : (t ? 'Points de passage' : 'Waypoints')}</h4>`;
         for (const icao of wpKeys) {
             const dos = wps[icao] || {};
             const vfr2 = {};
@@ -325,12 +325,12 @@ export function _renderPib(pib, planRoute = [], opts = {}) {
                 const kept = (Array.isArray(list) ? list : []).filter(isVfrNotam);
                 if (kept.length) { vfr2[cat] = kept; tot2 += kept.length; }
             }
-            wpHtml += `<details style="margin:2px 0;">
-                <summary style="cursor:pointer;font-size:max(var(--fs-min, 0px), 11px);font-weight:600;color:var(--primary);display:flex;align-items:center;gap:6px;">
-                    <input type="checkbox" checked class="notam-cat-ckb" style="accent-color:var(--c-info);" ${tot2 ? '' : 'disabled'}>
+            wpHtml += `<details class="notam-li">
+                <summary class="notam-toggle">
+                    <input type="checkbox" checked class="notam-cat-ckb notam-check" ${tot2 ? '' : 'disabled'}>
                     <span>${escapeHtml(icao)} — ${tot2 || aucun}</span>
                 </summary>
-                ${tot2 ? `<ul style="list-style:none;padding-left:2px;">${Object.values(vfr2).flat().map(_notamHtml).join('')}</ul>` : ''}
+                ${tot2 ? `<ul class="notam-list">${Object.values(vfr2).flat().map(_notamHtml).join('')}</ul>` : ''}
             </details>`;
         }
     }
@@ -359,14 +359,14 @@ export function _renderPib(pib, planRoute = [], opts = {}) {
             for (const n of kept) { n._grp = gLabel; n._icao = n.sectionCode || ''; }
         const toujours = !local && (gKey === 'ADDep' || gKey === 'ADDes');
         if (!total && !toujours) continue;
-        html += `<h4 style="font-size:12px;margin:10px 0 4px;">${escapeHtml(gLabel)} — ${total || aucun}</h4>`;
+        html += `<h4 class="notam-sub">${escapeHtml(gLabel)} — ${total || aucun}</h4>`;
         for (const [cat, list] of Object.entries(vfr)) {
-            html += `<details style="margin:2px 0;">
-                <summary style="cursor:pointer;font-size:max(var(--fs-min, 0px), 11px);font-weight:600;color:var(--primary);display:flex;align-items:center;gap:6px;">
-                    <input type="checkbox" checked class="notam-cat-ckb" style="accent-color:var(--c-info);">
+            html += `<details class="notam-li">
+                <summary class="notam-toggle">
+                    <input type="checkbox" checked class="notam-cat-ckb notam-check">
                     <span>${cats[cat] || cat} (${list.length})</span>
                 </summary>
-                <ul style="list-style:none;padding-left:2px;">${list.map(_notamHtml).join('')}</ul>
+                <ul class="notam-list">${list.map(_notamHtml).join('')}</ul>
             </details>`;
         }
     }
@@ -380,7 +380,7 @@ export function planFlUpper() {
 
 async function _search(body, planRoute) {
     const tr = isFr();
-    body.innerHTML = `<p style="font-size:12px;">${tr ? 'Recherche du dossier NOTAM…' : 'Fetching NOTAM…'}</p>`;
+    body.innerHTML = `<p class="notam-msg">${tr ? 'Recherche du dossier NOTAM…' : 'Fetching NOTAM…'}</p>`;
     const local = !!planRoute._local;
     const excluded = local ? [] : planRoute.filter(c => _isFreeWp(c));
     const route = local ? planRoute.icaos
@@ -405,7 +405,7 @@ async function _search(body, planRoute) {
         pib = await fetchRoutePib(buildPibRequest(route, { flUpper: planFlUpper() }));
     }
     if (pib.error) {
-        body.innerHTML = `<p style="font-size:12px;color:var(--fg-bad, var(--c-bad));">${tr ? 'Erreur : ' : 'Error: '}${escapeHtml(pib.error)}</p>`;
+        body.innerHTML = `<p class="notam-error">${tr ? 'Erreur : ' : 'Error: '}${escapeHtml(pib.error)}</p>`;
         return;
     }
     _flat = local ? collectFlatLocal(pib, route) : collectFlat(pib, route);
@@ -413,14 +413,14 @@ async function _search(body, planRoute) {
     const rendered = _renderPib(pib, route, { local, radiusNm: local ? getRadiusNm() : undefined, excludedDetails });
     const again = document.createElement('button');
     again.className = 'btn-primary';
-    again.style.cssText = 'margin:8px 0;padding:6px 12px;font-size:12px;';
+    again.style.cssText = 'margin:8px 0;padding:6px 12px;font-size:var(--fs-legende);';
     again.textContent = tr ? 'Actualiser' : 'Refresh';
     body.innerHTML = rendered;
     _refreshSummary();
     document.dispatchEvent(new CustomEvent('notam-dossier-ready'));
     const counter = document.createElement('p');
     counter.id = 'notam-pdf-counter';
-    counter.style.cssText = 'font-size:max(var(--fs-min, 0px), 11px);color:var(--text-muted);margin:6px 0 0;';
+    counter.style.cssText = 'font-size:var(--fs-legende);color:var(--text-muted);margin:6px 0 0;';
     body.appendChild(counter);
     const majCounter = () => {
         const sel = getSelectedNotams().length;
@@ -497,15 +497,15 @@ function _mount() {
     host.parentElement.insertBefore(_panel, host);
     _body = makeCollapsible(_panel, title, 'triangle-alert');
     _body.innerHTML = `
-        <p id="notam-summary" style="font-size:12px;color:var(--text-muted);margin:2px 0 6px;"></p>
-        <div id="notam-radius-row" style="display:none;align-items:center;gap:6px;margin:0 0 6px;font-size:12px;">
+        <p id="notam-summary" class="notam-summary-line"></p>
+        <div id="notam-radius-row" style="display:none;align-items:center;gap:6px;margin:0 0 6px;font-size:var(--fs-legende);">
             <label for="notam-radius">${tr ? 'Rayon' : 'Radius'}</label>
             <input id="notam-radius" type="number" min="10" max="40" step="1" value="${getRadiusNm()}"
-                style="width:58px;background:var(--input-bg,#0F172A);border:1px solid var(--border-color,#334155);border-radius:6px;color:var(--text-color,#E2E8F0);padding:3px 6px;font-family:'DM Mono',monospace;">
+                class="notam-radius-input">
             <span>NM</span>
-            <span style="color:var(--text-muted,#94A3B8);font-size:max(var(--fs-min, 0px), 10px);">10–40</span>
+            <span class="notam-radius-hint">10–40</span>
         </div>
-        <button id="notam-search" class="btn-primary" style="padding:6px 12px;font-size:12px;">
+        <button id="notam-search" class="btn-primary notam-search-btn">
             ${tr ? 'Obtenir le dossier NOTAM' : 'Get NOTAM briefing'}
         </button>
         <div id="notam-results"></div>`;
@@ -561,7 +561,7 @@ function _staleDayBanner(el) {
     const d = new Date(_lastFetchTs);
     if (d.toDateString() === new Date().toDateString()) return;
     const fr = isFr();
-    el.innerHTML = `${escapeHtml(el.textContent)} <b style="color:var(--fg-bad, var(--c-bad));"> — ${fr ? `dossier du ${d.toLocaleDateString()} : actualisez !` : `briefing from ${d.toLocaleDateString()}: refresh!`}</b>`;
+    el.innerHTML = `${escapeHtml(el.textContent)} <b class="notam-stale"> — ${fr ? `dossier du ${d.toLocaleDateString()} : actualisez !` : `briefing from ${d.toLocaleDateString()}: refresh!`}</b>`;
 }
 if (typeof window === 'undefined') {
 } else {

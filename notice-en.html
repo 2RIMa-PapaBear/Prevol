@@ -360,10 +360,10 @@
 <ol>
 <li>Enter an <strong>ICAO code</strong> (e.g. <code>KJFK</code>) or an <strong>airfield name</strong> (e.g. <code>New York</code>) in the search bar.</li>
 <li>Click <strong>"METAR"</strong> (current observation) or <strong>"TAF"</strong> (forecast).</li>
-<li>The chart and all widgets draw automatically: dashboard (wind, flight category, GO/NO-GO), flight window, regional map, takeoff performance, frequencies.</li>
+<li>Everything draws automatically, from conclusion to detail: first the <strong>verdict</strong> (GO/NO-GO, wind, flight category) right below the search, then the decoded tiles (wind, visibility, temperature, QNH), the raw message and the chart. The flight window, Flight file, performance, frequencies and regional map follow.</li>
 </ol>
 <div class="success">
-<p><strong>Tip</strong>: You can also paste a raw METAR or TAF message directly into the editor area. The tool will decode and display it.</p>
+<p><strong>Tip</strong>: You can also paste a raw METAR or TAF message directly into the editor area (click into it: it expands). The tool will decode and display it.</p>
 </div>
 
 <h3>Arrival Cursor</h3>
@@ -380,6 +380,7 @@
 
 <h3>Raw Message Editor</h3>
 <p>The editor area displays the raw METAR/TAF message with <strong>syntax highlighting</strong>. You can edit it manually — the display updates in real time.</p>
+<p>It sits <strong>below the verdict and the decoded tiles</strong>: a multi-line message (a TAF, for instance) is <strong>collapsed to its first line</strong>. It expands when you click into it, or with the <strong>Show full message</strong> button on the right of the information line; the button then reads <strong>Collapse message</strong> and your choice is remembered. The <strong>METAR</strong> and <strong>TAF</strong> buttons remain two separate actions, now in the same colour: green is kept for verdicts (GO, VMC).</p>
 
 <h3>Dashboard (3 cells)</h3>
 <p>Below the search bar, three cells appear automatically:</p>
@@ -394,10 +395,17 @@
 
 <h3>Favorites and History</h3>
 <ul>
-<li><strong>Favorites</strong> (left column): add your frequent airports with the star icon.</li>
+<li><strong>Favorites</strong> (right column, above the history): add your frequent airports with the star icon.</li>
 <li><strong>History</strong> (right column): your recent searches for quick access.</li>
 </ul>
-<p><strong>On a phone</strong>, both panels are collapsed by default to leave room for the weather: tap their title to open, tap again to close.</p>
+<p><strong>On tablets and phones</strong>, your favorites also appear as a <strong>strip of chips below the search</strong>: tap one to load the airfield (its dot takes the favorites watchdog colour when monitoring is on). The full favorites column (remove, reorder, load on startup) and the history move to the bottom of the page, collapsed by default: tap their title to open, tap again to close.</p>
+
+<h3>Briefing steps</h3>
+<p>As soon as an airfield is loaded, the app tracks briefing progress from the <strong>Flight file</strong> tiles (Weather, NOTAM, VAC, Fuel, Runway perf, Balance). A green dot means "done", orange "to check", red "blocking".</p>
+<ul>
+<li><strong>On large screens</strong>, a <strong>"Briefing" rail</strong> fills the left column and lists these steps with their state and the count of green steps (e.g. 4/6). Click a step to jump to its section.</li>
+<li><strong>On phones</strong>, a <strong>tab bar</strong> at the bottom of the screen leads to the Weather, Route, Aircraft, File and Map sections. The Weather, Aircraft and File tabs carry a status dot. The bar is hidden in Express briefing and when printing.</li>
+</ul>
 
 <h3>Header Buttons</h3>
 <p>The header has two levels: a <strong>toolbar</strong> at the top, then the title and the mode selector.</p>
@@ -407,9 +415,7 @@
 <tr><td><span class="demo-btn"><i data-lucide="zap"></i> Express briefing</span></td><td>Cockpit view (verdict, wind, window in large format); click again to return to the full view</td></tr>
 <tr><td><span class="demo-btn"><i data-lucide="share-2"></i> Share</span></td><td>Generates a briefing link / QR code</td></tr>
 <tr><td><span class="demo-btn"><i data-lucide="bell"></i> Alerts</span></td><td>Automatic favorite monitoring with notifications</td></tr>
-<tr><td><span class="demo-btn"><i data-lucide="moon"></i> Dark theme</span></td><td>Switches the whole interface between light and dark themes</td></tr>
-<tr><td><span class="demo-btn"><i data-lucide="book-open"></i> Manual</span></td><td>Opens this manual</td></tr>
-<tr><td><span class="demo-lang"><span class="demo-flag-fr"></span><span class="demo-flag-en"></span><span class="demo-flag-line"></span></span> <small>FR/ENG</small></td><td>Toggle French / English language</td></tr>
+<tr><td><span class="demo-btn"><i data-lucide="settings"></i> Settings</span></td><td>Opens a menu grouping three commands: <strong>Dark / light theme</strong> (switches the whole interface), <strong>Français / English</strong> (interface language) and <strong>Manual</strong> (opens this manual). Esc closes the menu.</td></tr>
 <tr><td><span class="demo-seg"><span class="on">Local</span><span>Navigation</span></span></td><td>Below the title: toggle between local flight and navigation</td></tr>
 </tbody>
 </table>
@@ -642,8 +648,11 @@
 <p>The button at the bottom of the Airfield info tab opens the <strong>official VAC chart</strong> (official SIA — every French metropolitan airfield, including the smallest) <strong>inside the app</strong>: zoom, page navigation (recent charts are multi-page) — and every chart you open is <strong>stored on your device</strong> for offline reading. Airfields without a VAC: link to the country's AIP portal.</p>
 <h2 id="comfort"><i data-lucide="moon"></i> COMFORT &amp; CUSTOMIZATION</h2>
 
+<h3>Readability</h3>
+<p>Interface texts use only <strong>five sizes</strong>: caption, body text, subtitle, title and large values. No text goes below <strong>12 px</strong>, on computers as on phones; a few stay smaller so as not to clutter the drawing or the grid: map, chart and wind rose labels, and the headers of the compact fuel grid in Weight &amp; balance. The <strong>Departure</strong> and <strong>Destination</strong> buttons of Navigation mode carry takeoff and landing aircraft icons.</p>
+
 <h3>Dark / light theme</h3>
-<p>The <strong>Theme</strong> button of the toolbar switches the whole interface between the <strong>light theme</strong> (default) and a <strong>dark theme</strong> (your choice is remembered): texts, widgets, charts and map drawings follow immediately — handy in daylight on the club screen or to your taste. The app sticks to a <strong>reduced palette</strong>: one blue (actions, information), one green (fine), one amber (caution), one red (danger) and greys, in both themes.</p>
+<p>The <strong>Theme</strong> command of the <strong>Settings</strong> menu switches the whole interface between the <strong>light theme</strong> (default) and a <strong>dark theme</strong> (your choice is remembered): texts, widgets, charts and map drawings follow immediately — handy in daylight on the club screen or to your taste. The app sticks to a <strong>reduced palette</strong>: one blue (actions, information), one green (fine), one amber (caution), one red (danger) and greys, in both themes.</p>
 
 <h3>Express Briefing (Cockpit View)</h3>
 <p>The <i data-lucide="maximize-2" class="li-ic"></i> button collapses the interface into a single centered column showing only the essentials in large format: GO/NO-GO verdict, flight category, wind/active runway, flight window. Designed for <strong>quick reading at 2 m</strong>.</p>

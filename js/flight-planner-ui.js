@@ -60,7 +60,7 @@ function _nightAtEndpoints(plan, fromIcao, toIcao) {
 function _renderNightHint(body, isFr) {
     const hint = document.createElement('div');
     hint.id = 'fp-night-hint';
-    hint.style.cssText = 'display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:6px 0 10px;padding:8px 10px;border:1px solid #F59E0B;border-radius:8px;background:rgba(245,158,11,0.12);font-size:12px;';
+    hint.style.cssText = 'display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:6px 0 10px;padding:8px 10px;border:1px solid #F59E0B;border-radius:8px;background:rgba(245,158,11,0.12);font-size:var(--fs-legende);';
     const txt = document.createElement('span');
     txt.style.cssText = 'flex:1 1 220px;color:var(--text-color);';
     txt.textContent = isFr
@@ -69,7 +69,7 @@ function _renderNightHint(body, isFr) {
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.textContent = isFr ? 'Passer en calcul nuit (45 min)' : 'Switch to night (45 min)';
-    btn.style.cssText = 'flex:0 0 auto;background:#F59E0B;color:#111A2C;border:none;border-radius:6px;padding:6px 10px;font-weight:700;font-size:12px;cursor:pointer;';
+    btn.style.cssText = 'flex:0 0 auto;background:#F59E0B;color:#111A2C;border:none;border-radius:6px;padding:6px 10px;font-weight:700;font-size:var(--fs-legende);cursor:pointer;';
     btn.addEventListener('click', () => {
         const night = document.querySelector('#fp-night');
         if (night) {
@@ -87,7 +87,7 @@ function _renderDayOnlyAlert(body, isFr) {
     const alert = document.createElement('div');
     alert.id = 'fp-dayonly-alert';
     alert.setAttribute('role', 'alert');
-    alert.style.cssText = 'margin:6px 0 10px;padding:8px 10px;border:1px solid #EF4444;border-radius:8px;background:rgba(239,68,68,0.12);color:var(--text-color);font-size:max(var(--fs-min, 0px), 12px);';
+    alert.style.cssText = 'margin:6px 0 10px;padding:8px 10px;border:1px solid #EF4444;border-radius:8px;background:rgba(239,68,68,0.12);color:var(--text-color);font-size:var(--fs-legende);';
     const nom = escapeHtml(ac.registration || ac.name || '');
     alert.innerHTML = isFr
         ? `⛔ <strong>${nom}</strong> est limité au <strong>VFR de jour</strong> par son manuel de vol : ce vol se fait en partie de nuit. Choisissez un autre avion ou un autre horaire.`
@@ -272,9 +272,9 @@ function _renderLoading(container, from, to, alt, tas, burn, isNight, isFr) {
     const toName = getAirportByICAO(to)?.name || to;
 
     container.innerHTML = `
-        <div style="font-size:max(var(--fs-min, 0px), 11px); color:var(--text-muted); font-family:'DM Mono',monospace; margin-bottom:8px;">${escapeHtml(from)} → ${escapeHtml(to)}</div>
+        <div class="fp-route-line">${escapeHtml(from)} → ${escapeHtml(to)}</div>
         ${_renderInputs(from, to, fromName, toName, alt, tas, burn, isNight, isFr)}
-        <div class="fp-loading" style="padding:20px; text-align:center; color:var(--text-muted); font-size:12px;">
+        <div class="fp-loading fp-empty">
             <i data-lucide="loader-2" style="width:18px;height:18px;animation:spin 1s linear infinite;vertical-align:middle;margin-right:6px;"></i>
             ${isFr ? 'Récupération des vents et du relief...' : 'Fetching winds and terrain...'}
         </div>
@@ -876,7 +876,7 @@ function _leg2InnerHtml(plan, isFr, isNight, tas, burn) {
     if (c.icao && c.icao === finalIcao) {
         const reqAbs = Math.round((plan.fuel?.totalL ?? 0) * 10) / 10;
         const manqueAbs = c.onBoard != null ? Math.round((reqAbs - c.onBoard) * 10) / 10 : null;
-        res += `<div class="fp-leg2-line">${t('Requis (étapes intégrées, avec vent)', 'Required (legs included, with wind)')} : <b style="color:var(--primary);">${reqAbs} L</b>`
+        res += `<div class="fp-leg2-line">${t('Requis (étapes intégrées, avec vent)', 'Required (legs included, with wind)')} : <b class="fp-accent">${reqAbs} L</b>`
             + ` · ${t('à bord', 'on board')} : ${c.onBoard != null ? c.onBoard + ' L' : '—'}</div>`;
         if (manqueAbs != null && manqueAbs > 0) {
             res += `<div class="fp-leg2-verdict warn"><i data-lucide="fuel" style="width:13px;height:13px;"></i> ${t(`Manque ${manqueAbs} L — <b>avitaillement à prévoir</b> (pompe, moyen de paiement).`,
@@ -893,7 +893,7 @@ function _leg2InnerHtml(plan, isFr, isNight, tas, burn) {
         res += `<div class="fp-leg2-line">${t('Étape 2', 'Leg 2')} : <b>${c.info ? `${escapeHtml(c.info.icao)}${c.info.name ? ' · ' + escapeHtml(c.info.name) : ''}` : t('vol local', 'local flight')}</b>`
             + ` — ${l.navTimeMin} min ${t('sans vent', 'no wind')} · ${l.navL} L + ${t('roulage', 'taxi')} ${l.groundL} L + ${t('réserve', 'reserve')} ${l.reserveL} L (${l.reserveMin} min)`
             + ` → <b>${l.totalL} L</b></div>`
-            + `<div class="fp-leg2-line">${t('Requis 2 étapes', 'Required for both legs')} : <b style="color:var(--primary);">${c.req2legs} L</b>`
+            + `<div class="fp-leg2-line">${t('Requis 2 étapes', 'Required for both legs')} : <b class="fp-accent">${c.req2legs} L</b>`
             + ` · ${t('à bord', 'on board')} : ${c.onBoard != null ? c.onBoard + ' L' : '—'}</div>`;
         if (c.manque != null && c.manque > 0) {
             res += `<div class="fp-leg2-verdict warn"><i data-lucide="fuel" style="width:13px;height:13px;"></i> ${t(`Manque ${c.manque} L — <b>avitaillement à prévoir</b> (pompe, moyen de paiement).`,
@@ -904,19 +904,19 @@ function _leg2InnerHtml(plan, isFr, isNight, tas, burn) {
             res += `<div class="fp-leg2-verdict" >${t('Renseignez le carburant embarqué dans le widget Centrage pour le verdict.', 'Fill the fuel on board in the Balance widget to get the verdict.')}</div>`;
         }
     } else if (c.icaoInconnu) {
-        res += `<div class="fp-leg2-line" style="color:var(--danger);">${t('Terrain inconnu — chargez sa météo ou vérifiez le code.', 'Unknown airfield — load its weather or check the code.')}</div>`;
+        res += `<div class="fp-leg2-line fp-danger">${t('Terrain inconnu — chargez sa météo ou vérifiez le code.', 'Unknown airfield — load its weather or check the code.')}</div>`;
     }
     if (c.leg2) {
         res += `<div class="fp-leg2-note">${t('Vérification à refaire au sol avant le départ de la 2ᵉ étape (responsabilité du commandant de bord). Étape 2 sans dégagement propre.',
             'Re-check on the ground before departing on the 2nd leg (pilot-in-command responsibility). Leg 2 has no alternate of its own.')}</div>`;
     }
     return `
-        <div class="fp-section" style="margin-top:10px; padding-top:10px; border-top:1px dashed var(--border-color);">
+        <div class="fp-section fp-bloc fp-bloc--pointille">
             <div class="fp-section-title">${t('Deuxième étape (sans plein)', 'Second leg (no refuel)')}</div>
             <div class="fp-leg2-inputs">
                 <label class="fp-input-label" title="${t('La 2ᵉ destination devient une VRAIE étape du plan : ancienne destination à l’étape, tracé complet et points ajoutables sur la carte ; sans terrain saisi, la durée locale sert au carburant.', 'The 2nd destination becomes a REAL plan leg: former destination becomes a stop, full route drawn with addable waypoints on the map; without a terrain, the local duration feeds the fuel estimate.')}">
                     <span>${t('2ᵉ étape (OACI)', '2nd leg (ICAO)')}</span>
-                    <input type="text" id="fp-leg2-icao" value="${escapeHtml(c.saved.icao || '')}" placeholder="LFRD" class="fp-input" style="font-family:'DM Mono',monospace; text-transform:uppercase;" maxlength="8">
+                    <input type="text" id="fp-leg2-icao" value="${escapeHtml(c.saved.icao || '')}" placeholder="LFRD" class="fp-input fp-input-oaci" maxlength="8">
                 </label>
                 <label class="fp-input-label" title="${t('Étape 2 LOCALE : durée estimée en minutes (réserve finale légale 30 min, 15 en ULM)', 'LOCAL 2nd leg: estimated duration in minutes (final legal reserve 30 min, 15 for microlights)')}">
                     <span>${t('ou durée locale (min)', 'or local duration (min)')}</span>
@@ -1038,7 +1038,7 @@ function _minimaSectionInner(plan, isFr) {
         ? rows.map(r => _minimaRowHtml(r, isFr)).join('')
         : `<div class="fp-minima-row"><span class="fp-minima-dot dim"></span><span class="fp-minima-main">${t('Collecte des minima (espaces au sol, METAR/TAF)…', 'Collecting minima (ground airspaces, METAR/TAF)…')}</span></div>`;
     return `
-        <div class="fp-section" style="margin-top:10px; padding-top:10px; border-top:1px dashed var(--border-color);">
+        <div class="fp-section fp-bloc fp-bloc--pointille">
             <div class="fp-section-title">${t('Minima VFR', 'VFR minima')}</div>
             ${body}
             <div class="fp-minima-note">${t('Vi ≤ 140 kt supposée. Indicateur informatif — la clairance VFR spécial reste à la discrétion du contrôleur ; le règlement et le manuel de vol priment.',
@@ -1115,13 +1115,13 @@ function _renderResult(container, plan, isFr, isNight, alt, tas, burn) {
     const taEn = `${ta.taFt.toLocaleString('en-US')} ft${ta.icao ? `, ${ta.icao}` : ''}`;
 
     container.innerHTML = `
-        <div style="font-size:max(var(--fs-min, 0px), 11px); color:var(--text-muted); font-family:'DM Mono',monospace; margin-bottom:8px;">${escapeHtml(from)} → ${escapeHtml(to)}</div>
+        <div class="fp-route-line">${escapeHtml(from)} → ${escapeHtml(to)}</div>
         ${_renderInputs(from, to, fromName, toName, alt, tas, burn, isNight, isFr)}
 
-        <div class="fp-grid fp-grid-line" style="margin-top:10px;">
+        <div class="fp-grid fp-grid-line fp-mt10">
             <div class="fp-cell">
                 <div class="fp-label">${isFr ? 'Distance' : 'Distance'}</div>
-                <div class="fp-value">${distanceNm} NM <span style="color:var(--text-muted); font-size:max(var(--fs-min, 0px), 10px);">(${distanceKm} km)</span></div>
+                <div class="fp-value">${distanceNm} NM <span class="fp-muted">(${distanceKm} km)</span></div>
             </div>
             <div class="fp-cell">
                 <div class="fp-label" title="${isFr ? 'Route vraie : direction de la trajectoire au sol par rapport au nord vrai' : 'True track: ground track relative to true north'}">${isFr ? 'Route vraie (Rv)' : 'True track (TT)'}</div>
@@ -1129,8 +1129,8 @@ function _renderResult(container, plan, isFr, isNight, alt, tas, burn) {
             </div>
             <div class="fp-cell">
                 <div class="fp-label" title="${isFr ? 'Cap magnétique à afficher au compas : route magnétique corrigée de la dérive due au vent' : 'Magnetic heading to fly on the compass: magnetic track corrected for wind drift'}">${isFr ? 'Cap magnétique (Cm)' : 'Magnetic heading (MH)'}</div>
-                <div class="fp-value" style="color:var(--primary); font-size:16px; font-weight:800;">${String(magHeading).padStart(3, '0')}°</div>
-                <div style="color:var(--text-muted); font-size:max(var(--fs-min, 0px), 10px);">${isFr ? 'route magn. (Rm)' : 'magn. track (MT)'} ${String(Math.round(magneticTrackDeg(trueCourse, declination)) % 360).padStart(3, '0')}°</div>
+                <div class="fp-value fp-value-cap">${String(magHeading).padStart(3, '0')}°</div>
+                <div class="fp-muted">${isFr ? 'route magn. (Rm)' : 'magn. track (MT)'} ${String(Math.round(magneticTrackDeg(trueCourse, declination)) % 360).padStart(3, '0')}°</div>
             </div>
             <div class="fp-cell">
                 <div class="fp-label">${isFr ? 'Déclinaison' : 'Declination'}</div>
@@ -1139,10 +1139,10 @@ function _renderResult(container, plan, isFr, isNight, alt, tas, burn) {
         </div>
 
         ${level ? `
-            <div style="margin-top:6px; padding:6px 10px; background:rgba(56,189,248,0.10); border-radius:6px; font-size:max(var(--fs-min, 0px), 11px); display:flex; align-items:center; gap:7px;"
+            <div
                  title="${isFr
                      ? 'Niveaux semi-circulaires VFR à plus de 3 000 ft au-dessus du sol (ASFC, SERA.5005 g), AIP ENR 1.7.5 ; en dessous, altitude libre) : route magnétique 000-179° = 3 500, 5 500, 7 500…, route 180-359° = 4 500, 6 500, 8 500… Sous l’altitude de transition (5 000 ft par défaut en France, AIP ENR 1.7 ; ailleurs, valeur de l’aérodrome le plus proche à moins de 30 NM de la route d’après l’AIP, ex. Chambéry 6 500 ft, Strasbourg 7 000 ft, Le Touquet 4 000 ft), on vole en altitude au QNH ; au-dessus, en niveau de vol calé 1013. Suggestion sur la route magnétique moyenne — à re-vérifier par tronçon si la route tourne.'
-                     : 'VFR semi-circular levels more than 3,000 ft above ground (ASFC, SERA.5005 g), AIP ENR 1.7.5; below that, any altitude): magnetic track 000-179° = 3,500, 5,500, 7,500…, track 180-359° = 4,500, 6,500, 8,500… Below the transition altitude (5,000 ft by default in France, AIP ENR 1.7; elsewhere the value of the aerodrome within 30 NM of the route, from the AIP, e.g. Chambéry 6,500 ft, Strasbourg 7,000 ft, Le Touquet 4,000 ft) fly an altitude on QNH; above it, a flight level on 1013. Based on the mean magnetic track — re-check per leg if the route turns.'}">
+                     : 'VFR semi-circular levels more than 3,000 ft above ground (ASFC, SERA.5005 g), AIP ENR 1.7.5; below that, any altitude): magnetic track 000-179° = 3,500, 5,500, 7,500…, track 180-359° = 4,500, 6,500, 8,500… Below the transition altitude (5,000 ft by default in France, AIP ENR 1.7; elsewhere the value of the aerodrome within 30 NM of the route, from the AIP, e.g. Chambéry 6,500 ft, Strasbourg 7,000 ft, Le Touquet 4,000 ft) fly an altitude on QNH; above it, a flight level on 1013. Based on the mean magnetic track — re-check per leg if the route turns.'}" class="fp-wind-info">
                 <i data-lucide="move-vertical" style="width:13px;height:13px;flex:none;color:var(--primary);"></i>
                 <span>${level.isAltitude
                     ? (isFr
@@ -1154,10 +1154,10 @@ function _renderResult(container, plan, isFr, isNight, alt, tas, burn) {
             </div>
         ` : ''}
 
-        <div class="fp-section" style="margin-top:10px; padding-top:10px; border-top:1px solid var(--border-color);">
+        <div class="fp-section fp-bloc">
             <div class="fp-section-title">${isFr ? 'Vent à ' + cruiseAltFt + ' ft' : 'Wind at ' + cruiseAltFt + ' ft'}</div>
-            ${wind ? '' : `<div style="font-size:max(var(--fs-min, 0px), 11px); color:var(--text-muted); margin-top:4px;">${isFr ? 'Vent indisponible' : 'Wind unavailable'}</div>`}
-            <div class="fp-grid fp-grid-line" style="margin-top:6px;">
+            ${wind ? '' : `<div class="fp-note-tight">${isFr ? 'Vent indisponible' : 'Wind unavailable'}</div>`}
+            <div class="fp-grid fp-grid-line fp-mt6">
                 ${wind ? `
                     <div class="fp-cell">
                         <div class="fp-label">${isFr ? 'Vent' : 'Wind'}</div>
@@ -1176,14 +1176,14 @@ function _renderResult(container, plan, isFr, isNight, alt, tas, burn) {
                 </div>
                 <div class="fp-cell">
                     <div class="fp-label">${isFr ? 'Temps de vol' : 'Flight time'}</div>
-                    <div class="fp-value" style="color:var(--secondary); font-weight:800;">${fmtTime(legTimeMin)}</div>
+                    <div class="fp-value fp-value-time">${fmtTime(legTimeMin)}</div>
                 </div>
             </div>
         </div>
 
-        <div class="fp-section" style="margin-top:10px; padding-top:10px; border-top:1px solid var(--border-color);">
+        <div class="fp-section fp-bloc">
             <div class="fp-section-title">${isFr ? 'Carburant' : 'Fuel'}</div>
-            <div class="fp-grid fp-grid-${4 + (fuel.diversion ? 1 : 0) + (fuel.unusableL > 0 ? 1 : 0)}" style="margin-top:6px;">
+            <div class="fp-grid fp-grid-${4 + (fuel.diversion ? 1 : 0) + (fuel.unusableL > 0 ? 1 : 0)} fp-mt6">
                 <div class="fp-cell">
                     <div class="fp-label">${isFr ? 'Trajet' : 'Trip'}</div>
                     <div class="fp-value">${fuel.tripFuelL}L</div>
@@ -1209,7 +1209,7 @@ function _renderResult(container, plan, isFr, isNight, alt, tas, burn) {
                 </div>` : ''}
                 <div class="fp-cell">
                     <div class="fp-label">${isFr ? 'Total requis' : 'Total req.'}</div>
-                    <div class="fp-value" style="color:var(--primary); font-weight:800; font-size:15px;">${fuel.totalL}L</div>
+                    <div class="fp-value fp-value-total">${fuel.totalL}L</div>
                 </div>
             </div>
         </div>
@@ -1219,9 +1219,9 @@ function _renderResult(container, plan, isFr, isNight, alt, tas, burn) {
         <div id="fp-minima-block">${_minimaSectionInner(plan, isFr)}</div>
 
         ${cl ? `
-            <div class="fp-section" style="margin-top:10px; padding-top:10px; border-top:1px solid var(--border-color);">
+            <div class="fp-section fp-bloc">
                 <div class="fp-section-title">${isFr ? 'Relief sous la route' : 'Terrain clearance'}</div>
-                <div class="fp-grid fp-grid-3" style="margin-top:6px;">
+                <div class="fp-grid fp-grid-3 fp-mt6">
                     <div class="fp-cell">
                         <div class="fp-label">${isFr ? 'Altitude max sol' : 'Max terrain'}</div>
                         <div class="fp-value">${plan.elevationProfile.maxFt} ft</div>
@@ -1252,7 +1252,7 @@ function _renderResult(container, plan, isFr, isNight, alt, tas, burn) {
                     const parts = [];
                     if (tc.qnhPenaltyFt > 0) parts.push(`calage ${tc.source ? tc.source.replace('METAR ', 'QNH ') : 'QNH'} −${tc.qnhPenaltyFt} ft`);
                     if (tc.tempPenaltyFt > 0) parts.push(`air froid −${tc.tempPenaltyFt} ft`);
-                    return `<div style="margin-top:6px; font-size:max(var(--fs-min, 0px), 11px); color:var(--text-muted);">
+                    return `<div class="fp-note">
                         <i data-lucide="triangle-alert" style="width:12px;height:12px;vertical-align:middle;"></i>
                         ${isFr
                             ? `Marge calculée sur l'altitude VRAIE ≈ ${tc.trueFt} ft (${parts.join(' · ')}) — l'indiqué ${plan.cruiseAltFt} ft vous met plus bas par temps froid/QNH bas.`
@@ -1260,7 +1260,7 @@ function _renderResult(container, plan, isFr, isNight, alt, tas, burn) {
                     </div>`;
                 })()}
                 ${cl.level !== 'ok' ? `
-                    <div style="margin-top:6px; padding:6px 10px; background:rgba(${cl.level === 'danger' ? '239,68,68' : '245,158,11'},0.1); border-radius:6px; font-size:max(var(--fs-min, 0px), 11px); color:${clearColor};">
+                    <div style="margin-top:6px; padding:6px 10px; background:rgba(${cl.level === 'danger' ? '239,68,68' : '245,158,11'},0.1); border-radius:6px; font-size:var(--fs-legende); color:${clearColor};">
                         <i data-lucide="${cl.level === 'danger' ? 'alert-octagon' : 'alert-triangle'}" style="width:13px;height:13px;vertical-align:middle;"></i>
                         ${cl.level === 'danger'
                             ? (cl.belowTerrain
@@ -1281,15 +1281,15 @@ function _renderResult(container, plan, isFr, isNight, alt, tas, burn) {
         <div id="fp-parcs-block"></div>
 
         ${plan.isMultiLeg && plan.legs?.length ? `
-            <div class="fp-section" style="margin-top:10px; padding-top:10px; border-top:1px solid var(--border-color);">
-                <div class="fp-section-title" style="display:flex; align-items:center; gap:8px;">
-                    <span style="flex:1; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${isFr ? 'Détail des waypoints (' + plan.legs.length + ')' : 'Leg details (' + plan.legs.length + ')'}</span>
+            <div class="fp-section fp-bloc">
+                <div class="fp-section-title fp-row">
+                    <span class="fp-ellipsis">${isFr ? 'Détail des waypoints (' + plan.legs.length + ')' : 'Leg details (' + plan.legs.length + ')'}</span>
                     ${plan.legs.length >= 3 ? `<button type="button" class="fp-invert-btn" title="${isFr ? 'Inverser complètement le sens des points de passage' : 'Completely reverse the waypoint order'}">
                         <i data-lucide="arrow-down-up" style="width:11px;height:11px;"></i>
                         <span>${isFr ? 'Inverser' : 'Reverse'}</span>
                     </button>` : ''}
                 </div>
-                <table class="fp-navlog" style="margin-top:6px;">
+                <table class="fp-navlog fp-mt6">
                     <thead>
                         <tr>
                             <th>${isFr ? 'Tronçon' : 'Leg'}</th>
@@ -1348,7 +1348,7 @@ function _renderResult(container, plan, isFr, isNight, alt, tas, burn) {
             </div>
         ` : ''}
 
-        <div style="font-size:max(var(--fs-min, 0px), 10px); color:var(--text-muted); margin-top:10px; line-height:1.4;">
+        <div class="fp-footnote">
             <i data-lucide="info" style="width:11px;height:11px;vertical-align:middle;"></i>
             ${isFr
                 ? 'Calculs basés sur le vent Open-Meteo à l\'altitude de croisière et l\'élévation du relief. Le POH de l\'avion reste la référence légale.'
@@ -1401,9 +1401,9 @@ function _confirmNavLogPdf(isFr, { file = false, local = false } = {}) {
         ]);
 
         modal.innerHTML = `
-            <div class="modal-content" style="max-width:540px;">
+            <div class="modal-content fp-modal-docs">
                 <div class="modal-header">
-                    <h2 style="display:flex;align-items:center;gap:10px;">
+                    <h2 class="fp-modal-title">
                         <i data-lucide="alert-triangle" style="width:20px;height:20px;color:var(--c-warn);"></i>
                         ${file
                             ? (local
@@ -1413,8 +1413,8 @@ function _confirmNavLogPdf(isFr, { file = false, local = false } = {}) {
                     </h2>
                     <button class="btn-close-modal" data-cancel title="${isFr ? 'Annuler' : 'Cancel'}" aria-label="${isFr ? 'Annuler' : 'Cancel'}"><i data-lucide="x"></i></button>
                 </div>
-                <div class="modal-body" style="font-size:12.5px; line-height:1.55; color:var(--text-color);">
-                    <p style="margin:0 0 10px 0;">
+                <div class="modal-body fp-docs-body">
+                    <p class="fp-para">
                         ${isFr
                             ? (local
                                 ? 'Ce dossier de vol local est <b>généré automatiquement</b> (METAR, NOTAM, devis carburant du widget Centrage). Ces valeurs sont une <b>aide à la préparation, pas une garantie</b>. Avant le vol, vérifiez chaque valeur :'
@@ -1423,19 +1423,19 @@ function _confirmNavLogPdf(isFr, { file = false, local = false } = {}) {
                                 ? 'This local flight file is <b>generated automatically</b> (METAR, NOTAM, fuel quote from the Balance widget). These values are a <b>preparation aid, not a guarantee</b>. Before the flight, verify every value:'
                                 : 'This nav log is <b>generated automatically</b> from the flight planner data (estimated Open-Meteo wind at cruise altitude, terrain, entered performance). These values are a <b>preparation aid, not a guarantee</b>. Before any in-flight use, verify every value:')}
                     </p>
-                    <div style="display:flex; flex-direction:column; gap:7px; margin:0 0 10px 0;">
+                    <div class="fp-docs-list">
                         ${items.map(([icon, txt]) => `
-                            <div style="display:flex; gap:9px; align-items:flex-start;">
+                            <div class="fp-docs-item">
                                 <i data-lucide="${icon}" style="width:14px;height:14px;color:var(--primary);flex-shrink:0;margin-top:2px;"></i>
                                 <span>${txt}</span>
                             </div>`).join('')}
                     </div>
-                    <div style="margin:0 0 10px 0; padding-top:8px; border-top:1px dashed var(--border-color);">
-                        <div style="font-size:max(var(--fs-min, 0px), 11px); font-weight:700; text-transform:uppercase; letter-spacing:0.8px; color:var(--text-muted); margin-bottom:6px;">
+                    <div class="fp-docs-sep">
+                        <div class="fp-docs-kicker">
                             <i data-lucide="clipboard-check" style="width:12px;height:12px;vertical-align:middle;"></i>
                             ${isFr ? ' Documents à bord — cochez après vérification' : 'Documents on board — tick after checking'}
                         </div>
-                        <div style="display:grid; grid-template-columns:1fr 1fr; gap:5px 12px;">
+                        <div class="fp-docs-grid">
                             ${(isFr ? [
                                 '<b>Licence</b> et certificat médical (ou licence ULM) à jour',
                                 '<b>Carnet de vol</b> à jour',
@@ -1447,18 +1447,18 @@ function _confirmNavLogPdf(isFr, { file = false, local = false } = {}) {
                                 '<b>Aircraft documents</b>: registration, RC insurance, POH / weight &amp; balance sheet',
                                 '<b>Today\u2019s charts</b>: departure / destination / alternate VAC + nav log',
                             ]).map(d => `
-                                <label style="display:flex; gap:7px; align-items:center; cursor:pointer; font-size:12px;">
-                                    <input type="checkbox" class="docs-check" style="accent-color:var(--primary); width:14px; height:14px; flex-shrink:0;">
+                                <label class="fp-docs-label">
+                                    <input type="checkbox" class="docs-check fp-docs-check">
                                     <span>${d}</span>
                                 </label>`).join('')}
                         </div>
                     </div>
-                    <p style="margin:0 0 10px 0; color:var(--text-muted);">
+                    <p class="fp-para-muted">
                         ${isFr
                             ? 'Les champs laissés vides (pilote, c/sign, heures, horomètres, HEA/HRA, checks) sont à <b>compléter à la main</b>.'
                             : 'Empty fields (pilot, c/sign, times, hobbs, ETA/ATA, checks) must be <b>filled in by hand</b>.'}
                     </p>
-                    <div style="padding:9px 12px; background:rgba(245,158,11,0.12); border:1px solid rgba(245,158,11,0.35); border-radius:8px; color:var(--fg-warn, var(--c-warn)); font-size:12px;">
+                    <div class="fp-warn-box">
                         <i data-lucide="scale" style="width:13px;height:13px;vertical-align:middle;"></i>
                         ${isFr
                             ? ' Ce document ne remplace ni le POH de l\'avion, ni les cartes officielles, ni la préparation réglementaire du vol. <b>Le commandant de bord reste seul responsable</b> de la vérification des informations et de ses décisions.'
@@ -1506,9 +1506,9 @@ function _confirmNavLogPdf(isFr, { file = false, local = false } = {}) {
 
 function _renderError(container, from, to, isFr) {
     container.innerHTML = `
-        <div style="padding:14px; text-align:center; color:var(--text-muted); font-size:12px;">
+        <div class="fp-empty fp-empty--compact">
             <i data-lucide="map-pin-off" style="width:20px;height:20px;"></i>
-            <div style="margin-top:6px;">${isFr ? 'Coordonnées des terrains indisponibles. Chargez d\'abord la météo de chaque terrain.' : 'Airport coordinates unavailable. Load weather for each airport first.'}</div>
+            <div class="fp-mt6">${isFr ? 'Coordonnées des terrains indisponibles. Chargez d\'abord la météo de chaque terrain.' : 'Airport coordinates unavailable. Load weather for each airport first.'}</div>
         </div>
     `;
     if (window.lucide) window.lucide.createIcons({ root: container });
@@ -1555,22 +1555,22 @@ function _renderInputs(from, to, fromName, toName, alt, tas, burn, isNight, isFr
             }).join('')}
         </div>` : '';
     return `
-        <div class="fp-route" style="display:flex; align-items:center; gap:8px; margin-bottom:10px; font-size:12px;">
-            <div style="flex:1; min-width:0;">
-                <div style="color:var(--text-muted); font-size:max(var(--fs-min, 0px), 9px); text-transform:uppercase; letter-spacing:1px;">${isFr ? 'Départ' : 'From'}</div>
-                <div style="font-weight:700; color:var(--secondary); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(from)} · ${escapeHtml(fromName)}</div>
+        <div class="fp-route fp-route-head">
+            <div class="fp-flex">
+                <div class="fp-kicker">${isFr ? 'Départ' : 'From'}</div>
+                <div class="fp-dest-name">${escapeHtml(from)} · ${escapeHtml(fromName)}</div>
             </div>
             <i data-lucide="arrow-right" style="width:16px;height:16px;color:var(--text-muted);flex-shrink:0;"></i>
-            <div style="flex:1; min-width:0;">
-                <div style="color:var(--text-muted); font-size:max(var(--fs-min, 0px), 9px); text-transform:uppercase; letter-spacing:1px;">${isFr ? 'Destination' : 'To'}</div>
-                <div style="font-weight:700; color:var(--secondary); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(to)} · ${escapeHtml(toName)}</div>
+            <div class="fp-flex">
+                <div class="fp-kicker">${isFr ? 'Destination' : 'To'}</div>
+                <div class="fp-dest-name">${escapeHtml(to)} · ${escapeHtml(toName)}</div>
             </div>
         </div>
         <div class="fp-inputs">
-            <label class="fp-input-label" style="grid-column: 1 / -1;" title="${isFr ? 'Waypoints intermédiaires (codes OACI séparés par espaces)' : 'Intermediate waypoints (ICAO codes, space-separated)'}">
+            <label class="fp-input-label fp-span-all" title="${isFr ? 'Waypoints intermédiaires (codes OACI séparés par espaces)' : 'Intermediate waypoints (ICAO codes, space-separated)'}">
                 <span>${isFr ? 'Waypoints (optionnel)' : 'Waypoints (optional)'}</span>
-                <span style="display:flex; align-items:center; gap:8px; min-width:0;">
-                    <input type="text" id="fp-waypoints" value="${escapeHtml(waypointsValue)}" placeholder="${isFr ? 'LFPB LFOB puis Tab' : 'LFPB LFOB then Tab'}" class="fp-input" style="font-family:'DM Mono',monospace; text-transform:uppercase; flex:1 1 auto; min-width:0;">
+                <span class="fp-wp-field">
+                    <input type="text" id="fp-waypoints" value="${escapeHtml(waypointsValue)}" placeholder="${isFr ? 'LFPB LFOB puis Tab' : 'LFPB LFOB then Tab'}" class="fp-input fp-input-wp">
                     ${waypointsValue.trim().split(/\s+/).filter(Boolean).length >= 2 ? `<button type="button" class="fp-invert-btn" title="${isFr ? 'Inverser complètement le sens des points de passage' : 'Completely reverse the waypoint order'}">
                         <i data-lucide="arrow-down-up" style="width:11px;height:11px;"></i>
                         <span>${isFr ? 'Inverser' : 'Reverse'}</span>
@@ -1662,18 +1662,18 @@ function _promptRenameWaypoint(icao, currentName) {
         modal.setAttribute('aria-modal', 'true');
         const isFr = state.lang === 'fr';
         modal.innerHTML = `
-            <div class="modal-content" style="max-width:360px;">
+            <div class="modal-content fp-modal-rename">
                 <div class="modal-header">
-                    <h2 style="display:flex;align-items:center;gap:8px;font-size:15px;">
+                    <h2 class="fp-modal-title-sm">
                         <i data-lucide="pencil" style="width:16px;height:16px;color:var(--primary);"></i>
                         ${isFr ? 'Renommer le waypoint' : 'Rename waypoint'}
                     </h2>
                     <button class="btn-close-modal" data-cancel aria-label="${isFr ? 'Annuler' : 'Cancel'}"><i data-lucide="x"></i></button>
                 </div>
                 <div class="modal-body">
-                    <label style="display:flex;flex-direction:column;gap:6px;font-size:12px;color:var(--text-muted);">
-                        <span><span style="font-family:'DM Mono',monospace;color:var(--primary);font-weight:600;">${escapeHtml(icao)}</span> — ${isFr ? 'nouveau nom' : 'new name'}</span>
-                        <input type="text" id="wp-rename-input" maxlength="24" value="${escapeHtml(currentName)}" style="background:var(--input-bg);border:1px solid var(--border-color);color:var(--text-color);border-radius:6px;padding:8px 10px;font-size:13px;outline:none;">
+                    <label class="fp-field">
+                        <span><span class="fp-icao">${escapeHtml(icao)}</span> — ${isFr ? 'nouveau nom' : 'new name'}</span>
+                        <input type="text" id="wp-rename-input" maxlength="24" value="${escapeHtml(currentName)}" class="fp-input-rename">
                     </label>
                 </div>
                 <div class="modal-footer">

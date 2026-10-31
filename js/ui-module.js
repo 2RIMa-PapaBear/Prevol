@@ -285,7 +285,7 @@ export function updateFlightCategoryBadge(catObj, iconName, showAnim, isMetar, i
     let tempoHtml = '';
     if (tempoCatObj && tempoCatObj.cat !== 'VMC') {
         const tCol = CAT_VAR[tempoCatObj.cat] || CAT_COLORS.NONE;
-        tempoHtml = `<div style="color:${tCol}; font-size:18px; font-weight:800; margin-top:4px; letter-spacing: 0.5px;">${tempoProbLabel} ${catLabel(tempoCatObj.cat)}</div>`;
+        tempoHtml = `<div style="color:${tCol}; font-size:var(--fs-titre); font-weight:800; margin-top:4px; letter-spacing: 0.5px;">${tempoProbLabel} ${catLabel(tempoCatObj.cat)}</div>`;
     }
 
     const bigLbl = catLabel(catObj.cat);
@@ -380,9 +380,18 @@ export function setStartupFavorite(icao) {
     } catch (e) {   }
 }
 
+// Bande de puces sous la recherche (écrans de moins de 1 100 px) : accès direct aux favoris,
+// la colonne complète (retrait, ordre, démarrage) passe en bas de page.
+function renderFavoriteStrip(favs, onSelect) {
+    const strip = document.getElementById('fav-strip'); if (!strip) return;
+    strip.innerHTML = favs.map(icao => `<button type="button" class="fav-chip" data-icao="${escapeHtml(icao)}"><span class="fav-chip-dot" aria-hidden="true"></span>${escapeHtml(icao)}</button>`).join('');
+    strip.querySelectorAll('.fav-chip').forEach(b => b.addEventListener('click', () => onSelect(b.dataset.icao)));
+}
+
 export function updateFavoritesUI(onSelect) {
     const c = document.getElementById('favorites-list'); if (!c) return;
     let favs = []; try { favs = JSON.parse(localStorage.getItem('favorites')) || []; } catch {}
+    renderFavoriteStrip(favs, onSelect);
     if (favs.length === 0) { c.innerHTML = `<div class="history-empty">${I18N[state.lang].favorisEmpty}</div>`; return; }
     const isFr = state.lang === 'fr';
     const startup = getStartupFavorite();
@@ -569,7 +578,7 @@ export function initAutocomplete(inputId, onSelect, opts = {}) {
             } else {
                 const icaoHtml = apt.icao
                     ? `<span class="autocomplete-icao">${escapeHtml(apt.icao)}</span>`
-                    : `<span class="autocomplete-icao" style="opacity:0.5;font-size:max(var(--fs-min, 0px), 10px);">${escapeHtml(apt.country || '')}</span>`;
+                    : `<span class="autocomplete-icao" style="opacity:0.5;font-size:var(--fs-legende);">${escapeHtml(apt.country || '')}</span>`;
                 item.innerHTML = `${icaoHtml}<span class="autocomplete-name">${escapeHtml(apt.name)}</span>`;
             }
             item.addEventListener('click', (e) => {
@@ -674,7 +683,7 @@ export function toggleLanguage() { setLanguage(state.lang === 'fr' ? 'en' : 'fr'
 export function setLanguage(l) {
     state.lang = l;
     document.documentElement.lang = l;
-    const btn = document.getElementById('btn-lang-toggle'); if (btn) btn.className = `btn-lang-toggle ${l === 'en' ? 'lang-en' : 'lang-fr'}`;
+    const btn = document.getElementById('btn-lang-toggle'); if (btn) { btn.classList.toggle('lang-en', l === 'en'); btn.classList.toggle('lang-fr', l !== 'en'); }
     const tr = I18N[l];
     const elIcao = document.getElementById('icaoInput'); if (elIcao) elIcao.placeholder = tr.placeholderIcao;
     const elTaf = document.getElementById('tafInput'); if (elTaf) elTaf.placeholder = tr.placeholderTaf;
@@ -685,6 +694,7 @@ export function setLanguage(l) {
         'leg-clr': tr.legClr, 'leg-few': tr.legFew, 'leg-sct': tr.legSct, 'leg-bkn': tr.legBkn, 'leg-ovc': tr.legOvc, 'leg-vv': tr.legVv,
         'ui-title': tr.uiTitle, 'ui-subtitle': tr.uiSubtitle, 'lbl-notice': tr.noticeBtn,
         'lbl-util-express': tr.utilExpress, 'lbl-util-share': tr.utilShare, 'lbl-util-alerts': tr.utilAlerts,
+        'lbl-util-settings': tr.utilSettings, 'lbl-settings-lang': tr.settingsLang,
         'seg-local': tr.flightModeLocal, 'seg-nav': tr.flightModeNav,
         'search-history-title': tr.searchRecentTitle, 'history-title-text': tr.historyTitle,
         'lbl-alternates': tr.alternatesTitle, 'lbl-regional-map': tr.regionalMapTitle,
@@ -697,6 +707,10 @@ export function setLanguage(l) {
     const attrs = {
         'btn-lang-toggle': { 'aria-label': tr.langToggleAria },
         'btn-notice': { title: tr.noticeBtnTitle },
+        'btn-settings': { title: tr.utilSettings },
+        'fav-strip': { 'aria-label': l === 'fr' ? 'Favoris' : 'Favorites' },
+        'briefing-rail': { 'aria-label': tr.railAria },
+        'mobile-tabs': { 'aria-label': tr.tabsAria },
         'btn-theme': { title: tr.nightModeTitle, 'aria-label': tr.nightModeAria },
         'flight-mode-toggle': { title: tr.flightModeTitle, 'aria-label': tr.flightModeTitle },
         'btn-cockpit-mode': { title: tr.cockpitModeTitle, 'aria-label': tr.cockpitModeAria },

@@ -327,7 +327,7 @@ export async function initSupPanel() {
 
     const body = makeCollapsible(_panel, isFr ? 'Sup AIP (SIA)' : 'AIP SUP (SIA)', 'file-warning');
     body.innerHTML = `
-        <div class="sup-summary" style="font-size:12px;color:var(--text-muted);margin:2px 0 6px;"></div>
+        <div class="sup-summary" style="font-size:var(--fs-legende);color:var(--text-muted);margin:2px 0 6px;"></div>
         <div class="sup-filters">
             <label><input type="checkbox" class="sup-f-vfr" checked> ${isFr ? 'VFR' : 'VFR'}</label>
             <label><input type="checkbox" class="sup-f-today" checked> ${isFr ? "en vigueur aujourd'hui" : 'in force today'}</label>

@@ -102,7 +102,7 @@ function planeSvg(hdg) {
 }
 const CSS = `
 .gps-voyant {
-    display: none; align-items: center; gap: 4px; font-size: 11px; color: #CBD5E1;
+    display: none; align-items: center; gap: 4px; font-size: var(--fs-legende); color: #CBD5E1;
     background: rgba(2, 6, 23, .7); border: 1px solid #334155; border-radius: 6px;
     padding: 3px 7px; margin-left: 4px; white-space: nowrap;
 }
@@ -111,17 +111,17 @@ const CSS = `
 .gps-error {
     display: none; position: fixed; top: 150px; left: 10px; z-index: 4000; max-width: 380px;
     background: #450A0A; border: 1px solid #F87171; color: #FECACA; border-radius: 8px;
-    font-size: 12px; padding: 8px 10px;
+    font-size: var(--fs-legende); padding: 8px 10px;
 }
 .gps-error.on { display: block; }
 .precip-toggle.gps-disabled { opacity: .45; cursor: not-allowed; }
 .gps-plane-icon { filter: drop-shadow(0 1px 2px rgba(0, 0, 0, .8)); }
-.leaflet-container .leaflet-tooltip.gps-stale-tip { background: #7F1D1D; border: 1px solid #F87171; color: #FEE2E2; font: 700 12px 'DM Sans', sans-serif; white-space: normal; width: max-content; max-width: 170px; text-align: center; }
+.leaflet-container .leaflet-tooltip.gps-stale-tip { background: #7F1D1D; border: 1px solid #F87171; color: #FEE2E2; font: 700 var(--fs-legende) 'DM Sans', sans-serif; white-space: normal; width: max-content; max-width: 170px; text-align: center; }
 .leaflet-container .leaflet-tooltip.gps-stale-tip::before { border-top-color: #F87171 !important; }
 .gps-vols-panel {
     display: none; position: fixed; top: 60px; left: 10px; z-index: 4000; width: min(420px, calc(100vw - 20px));
     max-height: 65vh; overflow: auto; background: rgba(2, 6, 23, .96); border: 1px solid #334155;
-    border-radius: 10px; color: #E2E8F0; font-size: 12px; box-shadow: 0 8px 24px rgba(0, 0, 0, .5);
+    border-radius: 10px; color: #E2E8F0; font-size: var(--fs-legende); box-shadow: 0 8px 24px rgba(0, 0, 0, .5);
 }
 .gps-vols-panel.on { display: block; }
 .gps-vols-head { display: flex; align-items: center; justify-content: space-between; gap: 8px;
@@ -132,9 +132,9 @@ const CSS = `
 .gps-vol-row:last-child { border-bottom: none; }
 .gps-vol-date { flex: 1; min-width: 0; }
 .gps-vol-date b { color: #F1F5F9; }
-.gps-vol-meta { color: #94A3B8; font-size: 11px; }
+.gps-vol-meta { color: #94A3B8; font-size: var(--fs-legende); }
 .gps-vol-btn { background: #1E293B; color: #E2E8F0; border: 1px solid #334155; border-radius: 6px;
-    font-size: 11px; padding: 3px 8px; cursor: pointer; white-space: nowrap; }
+    font-size: var(--fs-legende); padding: 3px 8px; cursor: pointer; white-space: nowrap; }
 .gps-vol-btn:hover { background: #334155; }
 .gps-vol-btn.active { background: #4C1D95; border-color: #A78BFA; color: #EDE9FE; }
 .gps-vols-count { color: #FBBF24; font-weight: 600; margin-left: 2px; }
@@ -160,7 +160,7 @@ const CSS = `
 .gps-map-btn.gps-disabled { opacity: .45; cursor: not-allowed; }
 .gps-map-count {
     position: absolute; bottom: -4px; right: -4px; background: #FBBF24; color: #020617;
-    font-size: 10px; font-weight: 700; border-radius: 8px; padding: 0 4px; line-height: 14px;
+    font-size: var(--fs-legende); font-weight: 700; border-radius: 8px; padding: 0 4px; line-height: 14px;
 }
 .gps-map-count:empty { display: none; }
 .gps-cluster-sep { height: 1px; background: #334155; margin: 4px 3px; }

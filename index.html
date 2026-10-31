@@ -73,10 +73,11 @@
 <a href="#main-content" class="skip-link">Aller au contenu principal</a>
 <div aria-live="polite" aria-atomic="true" class="sr-only" id="sr-announcements"></div>
 <div class="container">
-    <aside class="side-column side-column-left card" aria-label="Aéroports favoris">
-        <h3 id="lbl-favoris-title"><i data-lucide="star" class="icon-sm"></i> Favoris</h3>
-        <div id="favorites-list"></div>
-        <button id="btn-add-favorite" class="btn-primary btn-add-favorite"></button>
+    <aside class="side-column side-column-left card" aria-label="Briefing">
+        <nav id="briefing-rail" class="briefing-rail" aria-label="Étapes du briefing" hidden>
+            <div class="rail-head"><i data-lucide="list-checks" class="icon-sm"></i><span id="lbl-rail-title">Briefing</span><span id="briefing-rail-count" class="rail-count"></span></div>
+            <div id="briefing-rail-items" class="rail-items"></div>
+        </nav>
     </aside>
     
     <div class="center-column">
@@ -91,20 +92,23 @@
             <button id="btn-watchdog" class="util-btn btn-watchdog" title="Surveillance des favoris" aria-label="Surveillance favoris" aria-pressed="false">
                 <i data-lucide="bell" class="icon-sm"></i><span class="util-lbl" id="lbl-util-alerts">Alertes</span>
             </button>
-            <button id="btn-theme" class="util-btn btn-theme" title="Passer en thème clair" aria-label="Basculer thème clair/sombre" aria-pressed="false">
-                <i data-lucide="sun" class="theme-ic-light icon-sm"></i>
-                <i data-lucide="moon" class="theme-ic-dark icon-sm"></i>
-                <span class="util-lbl theme-lbl">Clair</span>
-            </button>
-            <button id="btn-notice" class="util-btn btn-help" title="Ouvrir la notice complète">
-                <i data-lucide="book-open" class="icon-sm"></i><span class="util-lbl" id="lbl-notice">Notice</span>
-            </button>
-            <div class="lang-switcher" role="group" aria-label="Langue">
-                <button id="btn-lang-toggle" class="btn-lang-toggle" aria-label="Basculer entre français et anglais">
-                    <div class="flag-fr" aria-hidden="true"></div>
-                    <div class="flag-en" aria-hidden="true"></div>
-                    <div class="flag-line" aria-hidden="true"></div>
+            <div class="settings-wrapper">
+                <button id="btn-settings" class="util-btn btn-settings" title="Réglages" aria-haspopup="true" aria-expanded="false" aria-controls="settings-menu">
+                    <i data-lucide="settings" class="icon-sm"></i><span class="util-lbl" id="lbl-util-settings">Réglages</span>
                 </button>
+                <div id="settings-menu" class="settings-menu" hidden>
+                    <button id="btn-theme" class="settings-item btn-theme" title="Passer en thème clair" aria-label="Basculer thème clair/sombre" aria-pressed="false">
+                        <i data-lucide="sun" class="theme-ic-light icon-sm"></i>
+                        <i data-lucide="moon" class="theme-ic-dark icon-sm"></i>
+                        <span class="theme-lbl">Clair</span>
+                    </button>
+                    <button id="btn-lang-toggle" class="settings-item lang-fr" aria-label="Basculer entre français et anglais">
+                        <i data-lucide="languages" class="icon-sm"></i><span id="lbl-settings-lang">English</span>
+                    </button>
+                    <button id="btn-notice" class="settings-item btn-help" title="Ouvrir la notice complète">
+                        <i data-lucide="book-open" class="icon-sm"></i><span id="lbl-notice">Notice</span>
+                    </button>
+                </div>
             </div>
         </div>
         <div class="header-row">
@@ -137,31 +141,7 @@
                 <i data-lucide="file-text" stroke-width="2.5" class="icon-sm"></i> TAF
             </button>
         </div>
-
-        <div class="editor-container">
-            <div class="editor-backdrop" id="highlights" aria-hidden="true"></div>
-            <textarea id="tafInput" class="editor-textarea" spellcheck="false" aria-label="Zone de saisie du message"></textarea>
-        </div>
-
-        <div class="info-bar">
-            <span id="lbl-info" role="status" aria-live="polite" aria-atomic="true"></span>
-        </div>
-        <div id="lbl-warning" role="alert" aria-live="assertive"></div>
-        <div id="main-content" class="card" role="main">
-            <div class="graph-container" id="graphScroll" role="region" aria-label="Graphique météorologique">
-                <canvas id="tafCanvas" class="taf-canvas" role="img" aria-label="Visualisation graphique"></canvas>
-                <div id="canvas-description" class="sr-only" aria-live="polite"></div>
-            </div>
-
-            <div id="alertes-meteo" class="alertes-container" style="display: none;"></div>
-
-            <div class="audio-controls">
-                <div id="dep-dest-toggle" class="dep-dest-toggle">
-                    <button class="dep-dest-btn active" data-side="dep">🛫 <span id="lbl-dep-btn">Départ</span></button>
-                    <button class="dep-dest-btn" data-side="dest">🛬 <span id="lbl-dest-btn">Destination</span></button>
-                </div>
-            </div>
-        </div>
+        <div id="fav-strip" class="fav-strip" role="group" aria-label="Favoris"></div>
 
         <div id="metar-dashboard" class="metar-dashboard">
             <aside id="go-nogo-banner" class="dashboard-cell go-nogo" role="status" aria-live="polite" aria-atomic="true" style="display:none;"></aside>
@@ -174,6 +154,35 @@
             <div id="widget-temp" class="dashboard-cell widget-card" data-icon="thermometer"></div>
             <div id="widget-qnh"  class="dashboard-cell widget-card" data-icon="gauge"></div>
         </div>
+
+        <div class="editor-container">
+            <div class="editor-backdrop" id="highlights" aria-hidden="true"></div>
+            <textarea id="tafInput" class="editor-textarea" spellcheck="false" aria-label="Zone de saisie du message"></textarea>
+        </div>
+
+        <div class="info-bar">
+            <span id="lbl-info" role="status" aria-live="polite" aria-atomic="true"></span>
+            <button id="btn-editor-toggle" class="btn-editor-toggle" type="button" aria-controls="tafInput" aria-expanded="false" hidden>
+                <i data-lucide="chevrons-up-down" class="icon-sm"></i><span id="lbl-editor-toggle">Afficher tout le message</span>
+            </button>
+        </div>
+        <div id="lbl-warning" role="alert" aria-live="assertive"></div>
+        <div id="main-content" class="card" role="main">
+            <div class="graph-container" id="graphScroll" role="region" aria-label="Graphique météorologique">
+                <canvas id="tafCanvas" class="taf-canvas" role="img" aria-label="Visualisation graphique"></canvas>
+                <div id="canvas-description" class="sr-only" aria-live="polite"></div>
+            </div>
+
+            <div id="alertes-meteo" class="alertes-container" style="display: none;"></div>
+
+            <div class="audio-controls">
+                <div id="dep-dest-toggle" class="dep-dest-toggle">
+                    <button class="dep-dest-btn active" data-side="dep"><i data-lucide="plane-takeoff" class="icon-sm" aria-hidden="true"></i><span id="lbl-dep-btn">Départ</span></button>
+                    <button class="dep-dest-btn" data-side="dest"><i data-lucide="plane-landing" class="icon-sm" aria-hidden="true"></i><span id="lbl-dest-btn">Destination</span></button>
+                </div>
+            </div>
+        </div>
+
     </header>
     <aside id="route-planner" class="card route-planner" aria-label="Route de navigation">
         <label for="route-from-input" style="font-size:11px;color:var(--text-muted);font-weight:600;display:flex;align-items:center;gap:6px;white-space:nowrap;">
@@ -237,11 +246,11 @@
         <div id="regional-map-body" class="regional-map-body">
             <div id="regional-map" class="regional-map"></div>
             <div class="regional-map-legend">
-                <span class="map-legend-item"><span class="map-dot" style="background:#4ADE80;"></span> <span id="lbl-cat-vmc">VMC — VFR possible</span></span>
-                <span class="map-legend-item"><span class="map-dot" style="background:#38BDF8;"></span> <span id="lbl-cat-lim">Limite — minima proches</span></span>
-                <span class="map-legend-item"><span class="map-dot" style="background:#F87171;"></span> <span id="lbl-cat-imc">IMC — VFR non autorisé</span></span>
-                <span class="map-legend-item"><span class="map-dot" style="background:#94A3B8;"></span> <span id="lbl-no-metar">Sans METAR</span></span>
-                <span class="map-legend-item"><span class="map-dot" style="background:#FBBF24;"></span> <span id="lbl-current-apt">Terrain courant</span></span>
+                <span class="map-legend-item"><span class="map-dot map-dot--vmc"></span> <span id="lbl-cat-vmc">VMC — VFR possible</span></span>
+                <span class="map-legend-item"><span class="map-dot map-dot--lim"></span> <span id="lbl-cat-lim">Limite — minima proches</span></span>
+                <span class="map-legend-item"><span class="map-dot map-dot--imc"></span> <span id="lbl-cat-imc">IMC — VFR non autorisé</span></span>
+                <span class="map-legend-item"><span class="map-dot map-dot--none"></span> <span id="lbl-no-metar">Sans METAR</span></span>
+                <span class="map-legend-item"><span class="map-dot map-dot--cur"></span> <span id="lbl-current-apt">Terrain courant</span></span>
             </div>
             <div id="elevation-profile-container" style="display:none; margin-top:10px; padding:8px; background:var(--inner-bg); border:1px solid var(--border-color); border-radius:8px;">
                 <span id="elev-route-label" style="display:none;"></span>
@@ -270,15 +279,30 @@
     </footer>
     </div>
     
-    <aside class="side-column side-column-right card" aria-label="Historique des recherches">
-        <h3 id="history-title-text"><i data-lucide="history" class="icon-sm"></i> Historique récent</h3>
-        <div id="search-history-container">
-            <div id="search-history-list"></div>
-        </div>
-    </aside>
+    <div class="side-stack">
+        <aside class="side-column side-column-fav card" aria-label="Aéroports favoris">
+            <h3 id="lbl-favoris-title"><i data-lucide="star" class="icon-sm"></i> Favoris</h3>
+            <div id="favorites-list"></div>
+            <button id="btn-add-favorite" class="btn-primary btn-add-favorite"></button>
+        </aside>
+        <aside class="side-column side-column-right card" aria-label="Historique des recherches">
+            <h3 id="history-title-text"><i data-lucide="history" class="icon-sm"></i> Historique récent</h3>
+            <div id="search-history-container">
+                <div id="search-history-list"></div>
+            </div>
+        </aside>
+    </div>
 </div>
 
 <div id="canvasTooltip" class="canvas-tooltip" role="tooltip"></div>
+
+<nav id="mobile-tabs" class="mobile-tabs" aria-label="Sections du briefing">
+    <button type="button" data-tab="meteo"><i data-lucide="cloud-sun"></i><span class="tab-dot"></span><span class="tab-lbl">Météo</span></button>
+    <button type="button" data-tab="route"><i data-lucide="route"></i><span class="tab-dot"></span><span class="tab-lbl">Route</span></button>
+    <button type="button" data-tab="avion"><i data-lucide="plane"></i><span class="tab-dot"></span><span class="tab-lbl">Avion</span></button>
+    <button type="button" data-tab="dossier"><i data-lucide="clipboard-check"></i><span class="tab-dot"></span><span class="tab-lbl">Dossier</span></button>
+    <button type="button" data-tab="carte"><i data-lucide="map"></i><span class="tab-dot"></span><span class="tab-lbl">Carte</span></button>
+</nav>
 
     <script type="module" src="js/app.js?v=1.558"></script>
     <script type="module" src="js/gps.js?v=1.558"></script>

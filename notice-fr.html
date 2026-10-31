@@ -379,10 +379,10 @@
 <ol>
 <li>Saisissez un <strong>code OACI</strong> (ex: <code>LFPG</code>) ou un <strong>nom de terrain</strong> (ex: <code>Paris</code>) dans la barre de recherche.</li>
 <li>Cliquez sur <strong>« METAR »</strong> (observation temps réel) ou <strong>« TAF »</strong> (prévision).</li>
-<li>Le graphique et tous les widgets se dessinent automatiquement : tableau de bord (vent, catégorie de vol, GO/NO-GO), créneau de vol, carte régionale, performances de décollage, fréquences.</li>
+<li>Tout se dessine automatiquement, de la conclusion vers le détail : d'abord le <strong>verdict</strong> (GO/NO-GO, vent, catégorie de vol) juste sous la recherche, puis les tuiles décodées (vent, visibilité, température, QNH), le message brut et le graphique. Viennent ensuite le créneau de vol, le Dossier de vol, les performances, les fréquences et la carte régionale.</li>
 </ol>
 <div class="success">
-<p><strong>Astuce</strong> : vous pouvez aussi coller directement un message METAR ou TAF brut dans la zone d'édition. L'outil le décodera et l'affichera.</p>
+<p><strong>Astuce</strong> : vous pouvez aussi coller directement un message METAR ou TAF brut dans la zone d'édition (cliquez dedans : elle se déplie). L'outil le décodera et l'affichera.</p>
 </div>
 
 <h3>Curseur d'arrivée</h3>
@@ -399,6 +399,7 @@
 
 <h3>Éditeur de message brut</h3>
 <p>La zone d'édition affiche le message METAR/TAF brut avec <strong>coloration syntaxique</strong>. Vous pouvez le modifier manuellement — l'affichage se met à jour en temps réel.</p>
+<p>Elle se place <strong>sous le verdict et les tuiles décodées</strong> : un message de plusieurs lignes (un TAF, par exemple) est <strong>replié sur sa première ligne</strong>. Il se déplie quand vous cliquez dedans, ou avec le bouton <strong>Afficher tout le message</strong> à droite de la ligne d'informations ; ce bouton devient <strong>Réduire le message</strong> et votre choix est mémorisé. Les boutons <strong>METAR</strong> et <strong>TAF</strong> restent deux actions distinctes, désormais de la même couleur : le vert est réservé aux verdicts (GO, VMC).</p>
 
 <h3>Tableau de bord (3 cellules)</h3>
 <p>Sous la barre de recherche, trois cellules s'affichent automatiquement :</p>
@@ -413,10 +414,17 @@
 
 <h3>Favoris et historique</h3>
 <ul>
-<li><strong>Favoris</strong> (colonne de gauche) : ajoutez vos aéroports fréquents d'un clic sur l'icône étoile.</li>
+<li><strong>Favoris</strong> (colonne de droite, au-dessus de l'historique) : ajoutez vos aéroports fréquents d'un clic sur l'icône étoile.</li>
 <li><strong>Historique</strong> (colonne de droite) : vos dernières recherches, pour un accès rapide.</li>
 </ul>
-<p><strong>Sur téléphone</strong>, ces deux panneaux sont repliés par défaut pour laisser la place à la météo : touchez leur titre pour les ouvrir, re-touchez pour les refermer.</p>
+<p><strong>Sur tablette et téléphone</strong>, vos favoris apparaissent aussi en <strong>bande de puces sous la recherche</strong> : touchez-en une pour charger le terrain (la pastille prend la couleur de la surveillance des favoris quand elle est active). La colonne complète des favoris (retrait, ordre, chargement au démarrage) et l'historique passent en bas de page, repliés par défaut : touchez leur titre pour les ouvrir, re-touchez pour les refermer.</p>
+
+<h3>Étapes du briefing</h3>
+<p>Dès qu'un terrain est chargé, l'appli suit l'avancement du briefing à partir des tuiles du <strong>Dossier de vol</strong> (Météo, NOTAM, VAC, Carburant, Perfs piste, Centrage). Une pastille verte veut dire « fait », orange « à vérifier », rouge « bloquant ».</p>
+<ul>
+<li><strong>Sur grand écran</strong>, un <strong>rail « Briefing »</strong> occupe la colonne de gauche et liste ces étapes avec leur état et le compte des étapes au vert (par exemple 4/6). Cliquez sur une étape pour aller à sa rubrique.</li>
+<li><strong>Sur téléphone</strong>, une <strong>barre d'onglets</strong> en bas de l'écran mène aux sections Météo, Route, Avion, Dossier et Carte. Les onglets Météo, Avion et Dossier portent une pastille d'état. La barre disparaît en Briefing express et à l'impression.</li>
+</ul>
 
 <h3>Boutons de l'en-tête</h3>
 <p>L'en-tête tient sur deux niveaux : une <strong>barre d'outils</strong> en haut, puis le titre et le sélecteur de mode.</p>
@@ -426,9 +434,7 @@
 <tr><td><span class="demo-btn"><i data-lucide="zap"></i> Briefing express</span></td><td>Vue cockpit épurée (verdict, vent, créneau en grand) ; un nouveau clic revient à la vue complète</td></tr>
 <tr><td><span class="demo-btn"><i data-lucide="share-2"></i> Partager</span></td><td>Génère un lien / QR code du briefing</td></tr>
 <tr><td><span class="demo-btn"><i data-lucide="bell"></i> Alertes</span></td><td>Surveillance automatique des favoris avec notifications</td></tr>
-<tr><td><span class="demo-btn"><i data-lucide="moon"></i> Thème sombre</span></td><td>Bascule toute l'interface entre thème clair et thème sombre</td></tr>
-<tr><td><span class="demo-btn"><i data-lucide="book-open"></i> Notice</span></td><td>Ouvre cette notice</td></tr>
-<tr><td><span class="demo-lang"><span class="demo-flag-fr"></span><span class="demo-flag-en"></span><span class="demo-flag-line"></span></span> <small>FR/ANG</small></td><td>Bascule langue français / anglais</td></tr>
+<tr><td><span class="demo-btn"><i data-lucide="settings"></i> Réglages</span></td><td>Ouvre un menu qui regroupe trois commandes : <strong>Thème sombre / clair</strong> (bascule toute l'interface), <strong>English / Français</strong> (langue de l'interface) et <strong>Notice</strong> (ouvre cette notice). Échap referme le menu.</td></tr>
 <tr><td><span class="demo-seg"><span class="on">Local</span><span>Navigation</span></span></td><td>Sous le titre : bascule entre vol local et navigation</td></tr>
 </tbody>
 </table>
@@ -661,8 +667,11 @@
 <p>Le bouton en bas de l'onglet Info terrain ouvre la <strong>carte VAC officielle</strong> (officielle SIA — tous les terrains de métropole, y compris les plus petits) <strong>dans l'application</strong> : zoom, navigation des pages (les cartes récentes sont multipages) — et chaque carte consultée est <strong>enregistrée sur l'appareil</strong> pour lecture hors ligne. Terrains sans VAC : lien vers le portail AIP du pays.</p>
 <h2 id="confort"><i data-lucide="moon"></i> CONFORT &amp; PERSONNALISATION</h2>
 
+<h3>Lisibilité</h3>
+<p>Les textes de l'interface suivent <strong>cinq tailles</strong> seulement : légende, texte courant, sous-titre, titre et grandes valeurs. Aucun texte ne descend sous <strong>12 px</strong>, sur ordinateur comme sur téléphone ; restent plus petits, pour ne pas encombrer le tracé ou la grille : les libellés de la carte, des graphiques et de la rose des vents, et les en-têtes de la grille carburant compacte du Centrage. Les boutons <strong>Départ</strong> et <strong>Destination</strong> du mode Navigation portent des icônes d'avion au décollage et à l'atterrissage.</p>
+
 <h3>Thème sombre / clair</h3>
-<p>Le bouton <strong>Thème</strong> de la barre d'outils bascule toute l'interface entre <strong>thème clair</strong> (par défaut) et <strong>thème sombre</strong> (votre choix est mémorisé) : textes, widgets, graphiques et tracés de la carte suivent immédiatement — pratique en plein jour sur l'écran du club ou selon votre préférence. L'appli s'en tient à une <strong>palette réduite</strong> : un bleu (actions, informations), un vert (correct), un ambre (attention), un rouge (danger) et des gris, dans les deux thèmes.</p>
+<p>La commande <strong>Thème</strong> du menu <strong>Réglages</strong> bascule toute l'interface entre <strong>thème clair</strong> (par défaut) et <strong>thème sombre</strong> (votre choix est mémorisé) : textes, widgets, graphiques et tracés de la carte suivent immédiatement — pratique en plein jour sur l'écran du club ou selon votre préférence. L'appli s'en tient à une <strong>palette réduite</strong> : un bleu (actions, informations), un vert (correct), un ambre (attention), un rouge (danger) et des gris, dans les deux thèmes.</p>
 
 <h3>Briefing express (vue cockpit)</h3>
 <p>Le bouton <i data-lucide="maximize-2" class="li-ic"></i> réduit l'interface en une seule colonne centrée montrant uniquement l'essentiel en grand format : verdict GO/NO-GO, catégorie de vol, vent/piste active, créneau de vol. Pensé pour une <strong>lecture rapide à 2 m</strong>.</p>
