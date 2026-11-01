@@ -113,6 +113,16 @@ body {
 .acc-row--hero img { aspect-ratio: 1.9; object-fit: cover; }
 .acc-row--trio { grid-template-columns: 30fr 42fr 28fr; }
 .acc-row--duo { grid-template-columns: 630fr 376fr; }
+.acc-row--hero img.acc-img-entiere { aspect-ratio: auto; }
+.acc-row--meteo { grid-template-columns: 1258fr 1156fr; }
+.acc-row--securite { grid-template-columns: 1303fr 1732fr; }
+.acc-row--prepa { grid-template-columns: 877fr 881fr 748fr; }
+.acc-row--dossier { grid-template-columns: 2235fr 1510fr; }
+.acc-new {
+    display: inline-block; margin-left: 6px; padding: 1px 6px; border-radius: 4px;
+    background: #1D4ED8; color: #fff; font-size: 10px; font-weight: 700;
+    letter-spacing: .5px; text-transform: uppercase; vertical-align: 2px;
+}
 .acc-shot { position: relative; border: 1px solid var(--encre); background: var(--papier-bloc); }
 .acc-shot::after { content: ''; position: absolute; inset: 3px; border: 1px solid var(--filet-fin); pointer-events: none; }
 .acc-shot img { display: block; width: 100%; height: auto; }
@@ -128,7 +138,8 @@ body {
     border: 1px solid rgba(255, 255, 255, 0.55); box-shadow: 0 18px 60px rgba(0, 0, 0, 0.55);
 }
 @media (max-width: 760px) {
-.acc-row--trio, .acc-row--duo { grid-template-columns: 1fr; }
+.acc-row--trio, .acc-row--duo, .acc-row--meteo, .acc-row--securite,
+.acc-row--prepa, .acc-row--dossier { grid-template-columns: 1fr; }
 }
 
 .acc-shot .acc-shot-bar {
