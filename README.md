@@ -353,6 +353,13 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 ## Journal des versions
 <!-- Journal régénéré automatiquement par scripts/update-docs.mjs à chaque `npm run pub`. -->
 <!-- debut journal -->
+- **2026-11-01** — Accueil : nouvelles captures (thème clair) et nouvelles fonctions
+- **2026-10-31** — Plein cadre : panneau Route, zones le long du tracé, altitude adaptée aux zones R/P/D
+- **2026-10-31** — README : journal des versions à jour (audit 27/10, circuit VAC)
+- **2026-10-31** — Circuit VAC : bouton allumé en thème clair, changement de terrain pendant un rendu pris en compte ; 7 calages pilote gravés
+- **2026-10-31** — Audit 27/10 : M7 (revêtements), M9 (masse mini pilote), N15 (visibilité directionnelle) ; critique de design ; compte rendu et roadmap à…
+- **2026-10-31** — README : journal des versions à jour (Z sécu du dégagement)
+- **2026-10-31** — AIRAC: fréquences eAIP + sup AIP (2026-10-31)
 - **2026-10-31** — Aller-retour : bouton retour au départ (direct) et « + Retour » (même route), étapes Posé/T&G, confirmation intégrée pour supprimer un…
 - **2026-10-31** — README : journal des versions à jour (verdict unifié)
 - **2026-10-31** — Verdict unifié : givrage carburateur sévère dans le GO/NO-GO, raisons bloquantes en tête, ligne Préparation
@@ -361,15 +368,8 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 - **2026-10-31** — update-docs : l'élagage du journal ne laisse plus de lignes vides (README en CRLF) ; README nettoyé
 - **2026-10-31** — Design : verdict en tête, menu Réglages, échelle typographique, rail Briefing et onglets mobiles
 - **2026-10-31** — Sécurité des vols : alerte nav de nuit avec avion VFR jour, MTOW obligatoire (M5), déclinaison WMM sans OACI (M8)
-- **2026-10-31** — README : journal des versions à jour (ergonomie, ligne Soleil), lignes vides parasites retirées
-- **2026-10-31** — Notices et compte rendu : route/cap (Rv, Cm, Rm), perte du GPS, ligne Soleil, ergonomie en prod
-- **2026-10-31** — README : journal des versions à jour (source unique écran/PDF), lignes vides parasites retirées
-- **2026-10-31** — Graphique : légende de la ligne Soleil centrée
-- **2026-10-31** — Ajout de CLAUDE.md (commandes, déploiement, architecture)
-- **2026-10-31** — Ligne Soleil : icône jour/soleil bas/crépuscule/lune en phase, ligne plus compacte, légende
-- **2026-10-31** — Source unique écran/PDF : tronçons et plan de piste communs, étapes posées et dégagement dans Fréquences/Info terrain/Perfs piste, VAC de…
 <!-- fin journal -->
-<!-- docs:lastSha=3d2df9225dc30a6678e86dc5b46928512d7032c5 -->
+<!-- docs:lastSha=aa6bcf9336564dab741c542487a0516e100532af -->
 
 
 
