@@ -174,6 +174,24 @@ test('LFPL : la carte graduée l\'emporte sur le plan de piste et sa croix ARP',
     ok(Math.abs(g.mParPt - 22.2) < 0.5, `échelle de la carte, pas du plan de piste : ${g.mParPt}`);
 });
 
+test('LFRO : la grande carte au 1/250 000 l\'emporte sur le plan de piste du bas de page', async () => {
+    const pdf = await ouvrir('LFRO');
+    const g = await georeferencerVac(pdf, pdfjs.OPS, AF.LFRO, RW.LFRO, vrpPres(AF.LFRO));
+    await pdf.destroy();
+    ok(g?.confirme, 'page géoréférencée et confirmée');
+    equal(g.methode, 'graduations');
+    ok(Math.abs(g.mParPt - 91) < 3, `échelle de la carte, pas du plan de piste : ${g.mParPt}`);
+});
+
+test('LFNG : graduation sans trait retrouvé, la carte principale reste calée par ses graduations', async () => {
+    const pdf = await ouvrir('LFNG');
+    const g = await georeferencerVac(pdf, pdfjs.OPS, AF.LFNG, RW.LFNG, vrpPres(AF.LFNG));
+    await pdf.destroy();
+    ok(g?.confirme, 'page géoréférencée et confirmée');
+    equal(g.methode, 'graduations');
+    ok(Math.abs(g.mParPt - 47) < 1, `échelle : ${g.mParPt}`);
+});
+
 test('LFOX : carte au 1/150 000 confirmée par son cercle ARP à 44 m', async () => {
     const pdf = await ouvrir('LFOX');
     const g = await georeferencerVac(pdf, pdfjs.OPS, AF.LFOX, RW.LFOX, vrpPres(AF.LFOX));

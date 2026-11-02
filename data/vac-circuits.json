@@ -937,17 +937,17 @@
         "page": 2,
         "bounds": [
           [
-            44.798331,
-            0.496881
+            44.798249,
+            0.496712
           ],
           [
-            44.845981,
-            0.544226
+            44.846279,
+            0.544435
           ]
         ],
         "rotDeg": 0,
-        "mParPt": 8.91,
-        "methode": "peigne",
+        "mParPt": 8.98,
+        "methode": "graduations",
         "confirme": true,
         "vacHash": "4fce2780cb3708c3",
         "airac": "2026-10-29"
@@ -1144,16 +1144,16 @@
         "page": 2,
         "bounds": [
           [
-            43.344033,
-            -0.443511
+            43.344031,
+            -0.443524
           ],
           [
-            43.401058,
-            -0.388223
+            43.401084,
+            -0.388209
           ]
         ],
         "rotDeg": 0,
-        "mParPt": 10.66,
+        "mParPt": 10.67,
         "methode": "graduations",
         "confirme": true,
         "vacHash": "0fa8faf3711d686e",
@@ -1509,15 +1509,15 @@
       "name": "LFCI",
       "patterns": [],
       "calage": {
-        "page": 2,
+        "page": 1,
         "bounds": [
           [
-            43.852315,
-            2.055267
+            43.852365,
+            2.045673
           ],
           [
-            43.969062,
-            2.169475
+            43.969111,
+            2.159882
           ]
         ],
         "rotDeg": -0.003,
@@ -3369,17 +3369,17 @@
         "page": 1,
         "bounds": [
           [
-            48.336059,
-            5.680776
+            48.335144,
+            5.679604
           ],
           [
-            48.381887,
-            5.729383
+            48.382459,
+            5.729788
           ]
         ],
-        "rotDeg": -0.05,
-        "mParPt": 8.57,
-        "methode": "piste",
+        "rotDeg": 0,
+        "mParPt": 8.85,
+        "methode": "graduations",
         "confirme": true,
         "vacHash": "9e6e755ac6e9ef8c",
         "airac": "2026-10-29"
@@ -4427,16 +4427,16 @@
         "page": 1,
         "bounds": [
           [
-            45.296584,
-            3.335688
+            45.296544,
+            3.335629
           ],
           [
-            45.344115,
-            3.383328
+            45.344196,
+            3.383391
           ]
         ],
-        "rotDeg": -0.003,
-        "mParPt": 8.89,
+        "rotDeg": 0,
+        "mParPt": 8.91,
         "methode": "graduations",
         "confirme": true,
         "vacHash": "a5bcaf029d49dab2",
@@ -5163,16 +5163,16 @@
         "page": 2,
         "bounds": [
           [
-            47.526945,
-            -0.342173
+            47.526967,
+            -0.3421
           ],
           [
-            47.583678,
-            -0.282927
+            47.583538,
+            -0.283024
           ]
         ],
         "rotDeg": 0,
-        "mParPt": 10.61,
+        "mParPt": 10.58,
         "methode": "graduations",
         "confirme": true,
         "vacHash": "831ebecabc46bcf2",
@@ -6817,17 +6817,17 @@
         "page": 1,
         "bounds": [
           [
-            43.541906,
-            3.91889
+            43.467834,
+            3.966017
           ],
           [
-            43.801714,
-            4.172037
+            43.719403,
+            4.210817
           ]
         ],
         "rotDeg": 0,
-        "mParPt": 48.59,
-        "methode": "echelle",
+        "mParPt": 47.04,
+        "methode": "graduations",
         "confirme": true,
         "vacHash": "34b8559b264864b5",
         "airac": "2026-10-29"
@@ -8916,17 +8916,17 @@
         "page": 1,
         "bounds": [
           [
-            48.742067,
-            -3.497358
+            48.485302,
+            -3.748488
           ],
           [
-            48.789386,
-            -3.446764
+            48.972538,
+            -3.22791
           ]
         ],
-        "rotDeg": -0.005,
-        "mParPt": 8.85,
-        "methode": "piste",
+        "rotDeg": 0.094,
+        "mParPt": 91.12,
+        "methode": "graduations",
         "confirme": true,
         "vacHash": "8b288bf25ac03920",
         "airac": "2026-10-29"

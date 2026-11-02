@@ -306,14 +306,16 @@ function _resoudreEtiquettes(d, arp, lat, lon) {
         }
         return uniques;
     };
-    const strict = _calculer(rattacher(true), d, arp);
+    // Les étiquettes bordent la carte : elles délimitent le cadre même quand leur trait n'est pas retrouvé.
+    const etiquettes = [...lat.map(x => ({ ...x, type: 'lat' })), ...lon.map(x => ({ ...x, type: 'lon' }))];
+    const strict = _calculer(rattacher(true), d, arp, etiquettes);
     if (strict?.arpDansCadre && strict.rms < 30) return strict;
-    const souple = _calculer(rattacher(false), d, arp);
+    const souple = _calculer(rattacher(false), d, arp, etiquettes);
     const ok = [strict, souple].filter(r => r?.arpDansCadre).sort((a, b) => a.rms - b.rms);
     return ok[0] || strict || souple;
 }
 
-function _calculer(uniques, d, arp) {
+function _calculer(uniques, d, arp, etiquettes = []) {
     const lat0 = arp.lat, lon0 = arp.lon, cs = Math.cos(lat0 * RAD);
     const ajuster = (P) => {
         if (!P.some(p => p.type === 'lat') || !P.some(p => p.type === 'lon') || P.length < 3) return null;
@@ -352,6 +354,12 @@ function _calculer(uniques, d, arp) {
         return [(p * E + q * N) / den, (q * E - p * N) / den];
     };
     const xs = P.map(u => u.x), ys = P.map(u => u.y);
+    // Étiquettes à leur place d'après l'ajustement (à 20 pt près), y compris celles sans trait retrouvé.
+    for (const { type, v, bloc } of etiquettes) {
+        const x = (bloc.x0 + bloc.x1) / 2, y = (bloc.y0 + bloc.y1) / 2;
+        const ecartPt = type === 'lat' ? versPoint(v, arp.lon)[1] - y : versPoint(arp.lat, v)[0] - x;
+        if (Math.abs(ecartPt) < 20) { xs.push(x); ys.push(y); }
+    }
     const cadre = [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
     const arpPt = versPoint(arp.lat, arp.lon);
     let symbole = null;
@@ -713,7 +721,8 @@ export async function georeferencerVac(pdf, OPS, arp, pistes = [], vrps = []) {
                 else if (!r.parPeigne && r.rms < 15 && r.nPoints >= 4) { rang = 2; confirme = false; }
                 else return;
             }
-            const carte = !r.parPiste && !r.parCroixPiste && !r.parEchelle && confirme && rang >= 2 && r.rms < 30;
+            const carte = !r.parPiste && !r.parCroixPiste && !r.parEchelle && confirme && rang >= 2
+                && r.rms < Math.max(30, 1.5 * r.mParPt);
             candidats.push({ no, att, d, r, rang, confirme, carte, score: (att ? 100 : 0) + rang * 10 + bonus - (r.rms ?? 0) / 100 });
         }
     };
