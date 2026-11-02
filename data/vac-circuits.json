@@ -7908,17 +7908,17 @@
         "page": 2,
         "bounds": [
           [
-            48.811797,
-            2.61424
+            48.735347,
+            2.564814
           ],
           [
-            48.835122,
-            2.639208
+            48.85384,
+            2.691581
           ]
         ],
-        "rotDeg": -0.401,
-        "mParPt": 4.36,
-        "methode": "piste",
+        "rotDeg": 0,
+        "mParPt": 22.16,
+        "methode": "graduations",
         "confirme": true,
         "vacHash": "56d43a347a217409",
         "airac": "2026-10-29"

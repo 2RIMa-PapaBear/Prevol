@@ -713,7 +713,8 @@ export async function georeferencerVac(pdf, OPS, arp, pistes = [], vrps = []) {
                 else if (!r.parPeigne && r.rms < 15 && r.nPoints >= 4) { rang = 2; confirme = false; }
                 else return;
             }
-            candidats.push({ no, att, d, r, rang, confirme, score: (att ? 100 : 0) + rang * 10 + bonus - (r.rms ?? 0) / 100 });
+            const carte = !r.parPiste && !r.parCroixPiste && !r.parEchelle && confirme && rang >= 2 && r.rms < 30;
+            candidats.push({ no, att, d, r, rang, confirme, carte, score: (att ? 100 : 0) + rang * 10 + bonus - (r.rms ?? 0) / 100 });
         }
     };
     for (let no = 1; no <= pdf.numPages; no++) {
@@ -725,6 +726,12 @@ export async function georeferencerVac(pdf, OPS, arp, pistes = [], vrps = []) {
         pages.push(p);
         for (const r of [resoudrePage(d, arp), resoudreParCadre(d, arp), resoudreParPeigne(d, arp), resoudreParPiste(d, arp, pistes),
             resoudreParEchelle(d, arp), resoudreParCroixPiste(d, arp, pistes)]) evaluer(r, p);
+    }
+    // Le plus grand cadre de la page : un calage par la piste ou le symbole ARP à une échelle bien plus
+    // grande que celle de la carte graduée et confirmée de la même page est celui du plan de piste.
+    for (const c of candidats) {
+        if (!c.r.parPiste && !c.r.parCroixPiste && !c.r.parEchelle) continue;
+        if (candidats.some(g => g.no === c.no && g.carte && g.r.mParPt > 2 * c.r.mParPt)) c.score -= 30;
     }
     const choix = candidats.sort((a, b) => b.score - a.score)[0];
     if (!choix) return null;

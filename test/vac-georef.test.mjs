@@ -165,6 +165,15 @@ test('LFLC : carte et plan de piste gradués sur la même page, la carte est ret
     ok(Math.abs(g.mParPt - 28.2) < 0.5, `échelle de la carte, pas du plan de piste : ${g.mParPt}`);
 });
 
+test('LFPL : la carte graduée l\'emporte sur le plan de piste et sa croix ARP', async () => {
+    const pdf = await ouvrir('LFPL');
+    const g = await georeferencerVac(pdf, pdfjs.OPS, AF.LFPL, RW.LFPL, vrpPres(AF.LFPL));
+    await pdf.destroy();
+    ok(g?.confirme, 'page géoréférencée et confirmée');
+    equal(g.methode, 'graduations');
+    ok(Math.abs(g.mParPt - 22.2) < 0.5, `échelle de la carte, pas du plan de piste : ${g.mParPt}`);
+});
+
 test('LFOX : carte au 1/150 000 confirmée par son cercle ARP à 44 m', async () => {
     const pdf = await ouvrir('LFOX');
     const g = await georeferencerVac(pdf, pdfjs.OPS, AF.LFOX, RW.LFOX, vrpPres(AF.LFOX));
