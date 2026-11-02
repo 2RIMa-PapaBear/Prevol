@@ -200,17 +200,28 @@ let vecSpdEma = null;
 function rotationWanted() { try { return localStorage.getItem(ROT_KEY) === '1'; } catch (e) { return false; } }
 function rotationStore(v) { try { localStorage.setItem(ROT_KEY, v ? '1' : '0'); } catch (e) {  } }
 
+// Panneaux propres au GPS, au-dessus de la page VAC (vac-circuits.js : 800 et 810).
+function gpsPane(map, nom) {
+    if (!map.getPane(nom)) {
+        const pane = map.createPane(nom);
+        pane.style.zIndex = nom === 'gps-avion' ? 830 : 820;
+        if (nom === 'gps-trace') pane.style.pointerEvents = 'none';
+    }
+    return nom;
+}
+
 function drawPlane(ll, hdg, accM) {
     if (!activeMap) return;
     const rel = hdg + curBearing;
     const icon = L.divIcon({ html: planeSvg(rel), className: '', iconSize: [30, 30], iconAnchor: [15, 15] });
     if (!marker) {
-        marker = L.marker(ll, { icon, zIndexOffset: 1000, interactive: true }).addTo(activeMap);
-        marker.bindPopup(() => _volInfoHtml(), { closeButton: true, autoPan: false, className: CLASSE_POPUP });
+        const avion = gpsPane(activeMap, 'gps-avion');
+        marker = L.marker(ll, { icon, zIndexOffset: 1000, interactive: true, pane: avion }).addTo(activeMap);
+        marker.bindPopup(() => _volInfoHtml(), { closeButton: true, autoPan: false, className: CLASSE_POPUP, pane: avion });
         circle = L.circle(ll, {
             radius: accM, color: '#FFFFFF', weight: 1, opacity: .9,
             fillColor: '#FFFFFF', fillOpacity: .15, interactive: false,
-            className: 'gps-acc-circle',
+            className: 'gps-acc-circle', pane: gpsPane(activeMap, 'gps-trace'),
         }).addTo(activeMap);
     } else {
         marker.setIcon(icon).setLatLng(ll);
@@ -231,7 +242,7 @@ function majFraicheur() {
     if (perdu) {
         const txt = T().lastPos.replace('{age}', _ageTxt(age));
         if (marker.getTooltip()) marker.setTooltipContent(txt);
-        else marker.bindTooltip(txt, { permanent: true, direction: 'top', offset: [0, -16], className: 'gps-stale-tip' }).openTooltip();
+        else marker.bindTooltip(txt, { permanent: true, direction: 'top', offset: [0, -16], className: 'gps-stale-tip', pane: 'gps-avion' }).openTooltip();
     } else if (marker.getTooltip()) marker.unbindTooltip();
 }
 
@@ -253,14 +264,15 @@ function updateVector() {
         ? flightVectorGeom(lastFix, lastHdg, vecSpdEma, VECTOR_MAX_MIN, 1) : null;
     if (!g) { clearVector(); return; }
     if (!vectorLine) {
+        const pane = gpsPane(activeMap, 'gps-trace');
         vectorCasing = L.polyline([g.axis, ...g.ticks], {
-            color: TRACE_CASING, weight: 6, opacity: .9, interactive: false, className: 'gps-vector-casing',
+            color: TRACE_CASING, weight: 6, opacity: .9, interactive: false, className: 'gps-vector-casing', pane,
         }).addTo(activeMap);
         vectorLine = L.polyline(g.axis, {
-            color: TRACE_COLOR, weight: 3.5, opacity: .95, interactive: false, className: 'gps-vector-line',
+            color: TRACE_COLOR, weight: 3.5, opacity: .95, interactive: false, className: 'gps-vector-line', pane,
         }).addTo(activeMap);
         vectorTicks = g.ticks.map(seg => L.polyline(seg, {
-            color: TRACE_COLOR, weight: 2.5, opacity: .95, interactive: false, className: 'gps-vector-tick',
+            color: TRACE_COLOR, weight: 2.5, opacity: .95, interactive: false, className: 'gps-vector-tick', pane,
         }).addTo(activeMap));
     } else {
         vectorCasing.setLatLngs([g.axis, ...g.ticks]);
@@ -280,8 +292,9 @@ function appendTrace(ll) {
     trace.push(ll);
     if (trace.length > TRACE_MAX) trace = trace.filter((_, i) => i % 2 === 0);
     if (!traceLine) {
-        traceCasing = L.polyline(trace, { color: TRACE_CASING, weight: 8, opacity: .9, interactive: false }).addTo(activeMap);
-        traceLine = L.polyline(trace, { color: TRACE_COLOR, weight: 5, opacity: .95, interactive: false, className: 'gps-trace-path' }).addTo(activeMap);
+        const pane = gpsPane(activeMap, 'gps-trace');
+        traceCasing = L.polyline(trace, { color: TRACE_CASING, weight: 8, opacity: .9, interactive: false, pane }).addTo(activeMap);
+        traceLine = L.polyline(trace, { color: TRACE_COLOR, weight: 5, opacity: .95, interactive: false, className: 'gps-trace-path', pane }).addTo(activeMap);
     } else {
         traceCasing.setLatLngs(trace);
         traceLine.setLatLngs(trace);
@@ -341,10 +354,11 @@ function toggleReplay(v) {
     if (replayVolId === v.id) { resetReplay(); return; }
     resetReplay();
     const replayPts = v.pts.map(p => [p.lat, p.lon]);
-    replayCasing = L.polyline(replayPts, { color: TRACE_CASING, weight: 8, opacity: .8, interactive: false }).addTo(map);
+    const pane = gpsPane(map, 'gps-trace');
+    replayCasing = L.polyline(replayPts, { color: TRACE_CASING, weight: 8, opacity: .8, interactive: false, pane }).addTo(map);
     replayLine = L.polyline(replayPts, {
         color: TRACE_COLOR, weight: 5, opacity: .8, dashArray: '6 6',
-        interactive: false, className: 'gps-replay-path',
+        interactive: false, className: 'gps-replay-path', pane,
     }).addTo(map);
     replayVolId = v.id;
     map.fitBounds(replayLine.getBounds(), { padding: [40, 40] });
