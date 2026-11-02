@@ -1,4 +1,4 @@
-const CACHE = 'mt-shell-v553';
+const CACHE = 'mt-shell-v554';
 const FAMILLE_SHELL = CACHE.startsWith('mt-shell-vtest-') ? /^mt-shell-vtest-/ : /^mt-shell-v\d+$/;
 const TILES_CACHE = 'mt-tiles-v1';
 const PDF_CACHE = 'mt-pdf-v1';
@@ -30,16 +30,16 @@ const PRECACHE = [
     'manifest.webmanifest',
     'data/transition-altitudes.json',
     'data/parcs-nationaux.json',
-    'css/fonts.css?v=1.571',
-    'css/style.css?v=1.571',
-    'css/wind-compass-styles.css?v=1.571',
-    'js/anti-flash.js?v=1.571',
-    'js/app.js?v=1.571',
-    'js/gps.js?v=1.571',
-    'js/lib-loader.js?v=1.571',
-    'vendor/geomag.js?v=1.571',
-    'vendor/lucide.min.js?v=1.571',
-    'vendor/qrcode.min.js?v=1.571',
+    'css/fonts.css?v=1.572',
+    'css/style.css?v=1.572',
+    'css/wind-compass-styles.css?v=1.572',
+    'js/anti-flash.js?v=1.572',
+    'js/app.js?v=1.572',
+    'js/gps.js?v=1.572',
+    'js/lib-loader.js?v=1.572',
+    'vendor/geomag.js?v=1.572',
+    'vendor/lucide.min.js?v=1.572',
+    'vendor/qrcode.min.js?v=1.572',
     'js/agglomerations-ui.js',
     'js/agglomerations.js',
     'js/aircraft-database.js',
