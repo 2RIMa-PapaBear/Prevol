@@ -96,6 +96,27 @@ async function _calageEnregistre(code, bytes, cle) {
     return { page: c.page || 1, bounds: c.bounds, rotDeg: c.rotDeg || 0, confirme: c.confirme !== false };
 }
 
+// Bandes blanches à gauche et à droite du contenu de la page, en fraction de sa largeur.
+// Elles sont masquées à l'affichage (clip-path) : le calage reste celui de la page entière.
+function _margesLaterales(c2, w, h) {
+    try {
+        const px = c2.getImageData(0, 0, w, h).data;
+        const contenu = x => {
+            for (let y = 0; y < h; y += 2) {
+                const i = (y * w + x) * 4;
+                if (px[i] < 225 || px[i + 1] < 225 || px[i + 2] < 225) return true;
+            }
+            return false;
+        };
+        let g = 0, d = w - 1;
+        while (g < d && !contenu(g)) g++;
+        while (d > g && !contenu(d)) d--;
+        if (d - g < w * 0.5) return null;
+        const jeu = Math.round(w * 0.003);
+        return { g: Math.max(0, g - jeu) / w, d: Math.max(0, w - 1 - d - jeu) / w };
+    } catch { return null; }
+}
+
 // Page « ATTERRISSAGE À VUE » entière, avec son fond blanc. Le calage vient de data/vac-circuits.json ;
 // il n'est recalculé ici que si le PDF reçu est plus récent que ces données.
 const _vacCalques = new Map();
@@ -137,7 +158,7 @@ function _calqueVac(icao, arpRepli) {
             await page.render({ canvasContext: c2, viewport: vp }).promise;
             const blob = await new Promise(res => cv.toBlob(res, 'image/png'));
             if (!blob) return null;
-            return { url: URL.createObjectURL(blob), bounds: geo.bounds, rotDeg: geo.rotDeg, page: geo.page };
+            return { url: URL.createObjectURL(blob), bounds: geo.bounds, rotDeg: geo.rotDeg, page: geo.page, marges: _margesLaterales(c2, cv.width, cv.height) };
         } finally { pdf.destroy?.(); }
     })().catch(e => { console.info('Carte VAC : positionnement impossible —', e?.message || e); return null; });
     p.then(r => { if (!r) _vacCalques.delete(code); });
@@ -160,7 +181,7 @@ export function mountCircuitVacButton(row, ctx) {
     if (window.lucide) window.lucide.createIcons({ root: group });
     const btn = group.querySelector('.vac-circuit-btn');
 
-    const st = { active: false, layer: null, layerIcao: null, img: null, rotation: 0, icao: null, drawing: false, pendingDraw: null };
+    const st = { active: false, layer: null, layerIcao: null, img: null, rotation: 0, marges: null, icao: null, drawing: false, pendingDraw: null };
 
     const _style = document.createElement('style');
     _style.textContent = `
@@ -184,30 +205,16 @@ export function mountCircuitVacButton(row, ctx) {
         }
         return P;
     }
-    function _uiPane(map) {
-        const P = 'vac-circuits-ui';
-        if (!map.getPane(P)) {
-            const pane = map.createPane(P);
-            pane.style.zIndex = 810;
-            pane.style.pointerEvents = 'none';
-        }
-        return P;
-    }
     function _tourner(img, rotDeg) {
         const el = img?.getElement?.();
         if (!el) return;
         el.style.transformOrigin = 'center';
         el.style.rotate = Math.abs(rotDeg) > 0.05 ? `${(-rotDeg).toFixed(3)}deg` : '';
     }
-    function _etiquette(map, icao, bounds, zIndexOffset) {
-        const dark = !document.documentElement?.classList?.contains('theme-light');
-        return L.marker([bounds[1][0], (bounds[0][1] + bounds[1][1]) / 2], {
-            icon: L.divIcon({
-                className: 'vac-circuit-lbl-pin', iconSize: [0, 0],
-                html: `<div class="vac-circuit-label${dark ? ' dark' : ''}"><span>${escapeHtml(icao)} · ${isFr() ? 'carte VAC' : 'VAC chart'}</span></div>`,
-            }),
-            interactive: false, keyboard: false, zIndexOffset, pane: _uiPane(map),
-        });
+    function _rogner(img, marges) {
+        const el = img?.getElement?.();
+        if (!el || !marges) return;
+        el.style.clipPath = `inset(0 ${(marges.d * 100).toFixed(2)}% 0 ${(marges.g * 100).toFixed(2)}%)`;
     }
 
     // Mode navigation : terrains de la route affichés à la place du départ (arrivée, étapes posées,
@@ -238,17 +245,15 @@ export function mountCircuitVacButton(row, ctx) {
                 allSt.pending.delete(icao);
                 if (!c || !st.active || !allSt.layer) return;
                 const img = L.imageOverlay(c.url, c.bounds, { pane: _imgPane(map), interactive: false, className: 'vac-circuit-img' });
-                const lbl = _etiquette(map, icao, c.bounds, 400);
                 allSt.layer.addLayer(img);
-                allSt.layer.addLayer(lbl);
                 _tourner(img, c.rotDeg);
-                allSt.imgs.set(icao, { img, lbl });
+                _rogner(img, c.marges);
+                allSt.imgs.set(icao, { img });
             }).catch(() => { allSt.pending.delete(icao); });
         }
         for (const [icao, e] of [...allSt.imgs]) {
             if (!route.has(icao)) {
                 allSt.layer.removeLayer(e.img);
-                allSt.layer.removeLayer(e.lbl);
                 allSt.imgs.delete(icao);
             }
         }
@@ -338,7 +343,7 @@ export function mountCircuitVacButton(row, ctx) {
             if (calque && st.icao === icao) {
                 st.img = L.imageOverlay(calque.url, calque.bounds, { pane: _imgPane(map), interactive: false, className: 'vac-circuit-img' }).addTo(lg);
                 st.rotation = calque.rotDeg;
-                _etiquette(map, icao, calque.bounds, 500).addTo(lg);
+                st.marges = calque.marges;
                 any = true;
             } else {
                 any = await _circuitsVectoriels(icao, lg, map);
@@ -359,7 +364,7 @@ export function mountCircuitVacButton(row, ctx) {
         st.img = null;
     }
 
-    function _applyRotation() { _tourner(st.img, st.rotation); }
+    function _applyRotation() { _tourner(st.img, st.rotation); _rogner(st.img, st.marges); }
 
     function _applyVisibility() {
         const map = ctx.getMap?.();

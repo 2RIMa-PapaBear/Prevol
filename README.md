@@ -365,6 +365,14 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 ## Journal des versions
 <!-- Journal régénéré automatiquement par scripts/update-docs.mjs à chaque `npm run pub`. -->
 <!-- debut journal -->
+- **2026-11-02** — Circuit VAC : étiquette « carte VAC » retirée et marges blanches latérales de la page masquées
+- **2026-11-02** — Circuit VAC : audit des 420 cartes, LFRO et LFNG calées sur leur carte principale
+- **2026-11-02** — Circuit VAC : la carte graduée l'emporte sur le plan de piste de la même page (LFPL)
+- **2026-11-02** — GPS : avion, trace et relecture des vols au-dessus de la page VAC
+- **2026-11-02** — Circuit VAC : calage calculé une fois par AIRAC, lecture des glyphes, 420 cartes calées
+- **2026-11-02** — AIRAC: fréquences eAIP + sup AIP (2026-11-02)
+- **2026-11-01** — AIRAC: fréquences eAIP + sup AIP (2026-11-01)
+- **2026-11-01** — README : journal des versions à jour (panneau Route, zones le long du tracé, accueil)
 - **2026-11-02** — Circuit VAC : page « Atterrissage à vue » entière calée automatiquement (graduations, piste, symbole ARP), calcul une fois par cycle AIRAC, texte des cartes lu sur les glyphes dessinés, fond blanc conservé, carte qui suit le changement de terrain ; calage manuel supprimé. Les 420 cartes sont calées (minutes marquées « ‘ », carte et plan de piste sur une même page : la carte, plus grand cadre, est retenue (LFPL, LFRO, LFNG), cadre délimité aussi par les étiquettes de graduation, cercle ARP toléré à 1,5 pt de dessin). L'avion GPS, sa trace, son vecteur et la relecture des vols passent au-dessus de la page VAC
 - **2026-11-01** — Accueil : nouvelles captures (thème clair) et nouvelles fonctions
 - **2026-10-31** — Plein cadre : panneau Route, zones le long du tracé, altitude adaptée aux zones R/P/D
@@ -372,17 +380,8 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 - **2026-10-31** — Circuit VAC : bouton allumé en thème clair, changement de terrain pendant un rendu pris en compte ; 7 calages pilote gravés
 - **2026-10-31** — Audit 27/10 : M7 (revêtements), M9 (masse mini pilote), N15 (visibilité directionnelle) ; critique de design ; compte rendu et roadmap à…
 - **2026-10-31** — README : journal des versions à jour (Z sécu du dégagement)
-- **2026-10-31** — AIRAC: fréquences eAIP + sup AIP (2026-10-31)
-- **2026-10-31** — Aller-retour : bouton retour au départ (direct) et « + Retour » (même route), étapes Posé/T&G, confirmation intégrée pour supprimer un…
-- **2026-10-31** — README : journal des versions à jour (verdict unifié)
-- **2026-10-31** — Verdict unifié : givrage carburateur sévère dans le GO/NO-GO, raisons bloquantes en tête, ligne Préparation
-- **2026-10-31** — README : journal des versions à jour (design, sécurité des vols, repli TAF)
-- **2026-10-31** — TAF : repli vers le terrain voisin rétabli (bbox arrondi), message d'une ligne plus replié à tort
-- **2026-10-31** — update-docs : l'élagage du journal ne laisse plus de lignes vides (README en CRLF) ; README nettoyé
-- **2026-10-31** — Design : verdict en tête, menu Réglages, échelle typographique, rail Briefing et onglets mobiles
-- **2026-10-31** — Sécurité des vols : alerte nav de nuit avec avion VFR jour, MTOW obligatoire (M5), déclinaison WMM sans OACI (M8)
 <!-- fin journal -->
-<!-- docs:lastSha=aa6bcf9336564dab741c542487a0516e100532af -->
+<!-- docs:lastSha=81f398bbc8208ed213c2235caadeb8d4350d7898 -->
 
 
 
