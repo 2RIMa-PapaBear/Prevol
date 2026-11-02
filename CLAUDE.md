@@ -43,6 +43,7 @@ Prévol : PWA de briefing VFR (météo METAR/TAF, plan de vol, log de nav PDF, p
 - **Données.** Les données aéronautiques sont en JSON dans `data/`, avec une donnée `airac` contrôlée par les gardes AIRAC. Elles sont produites par les scripts `scripts/fetch-*.mjs`, à partir des exports SIA téléchargés à la main dans `telechargement AIRAC/` ou des API.
   - `data/airspaces/cells/` (environ 27 000 fichiers) et `data/vac-sia/` sont trop gros pour l'envoi normal : ils partent par `npm run cells`.
   - Le canal test lit ces deux dossiers à la racine de la prod, via `bigDataUrl()` (`js/data-base.js`).
+  - Le calage des cartes VAC sur la carte (`calage` de `data/vac-circuits.json`) se recalcule par `npm run vac-georef`, lancé aussi en fin de `scripts/fetch-vac-atlas.mjs`. Un test échoue si un calage ne correspond plus au PDF de `data/vac-sia/`.
 - **Hors ligne.** Les dépendances sont dans `vendor/` : Leaflet, jsPDF, pdf.js 4 (via `js/pdfjs-global.js`), Lucide, geomag.
   - `sw.js` précache la coquille de l'appli.
   - En local, désenregistrer le service worker et vider les caches avant de recharger, sinon d'anciens CSS et JS sont servis.

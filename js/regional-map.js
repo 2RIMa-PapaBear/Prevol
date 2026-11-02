@@ -13,7 +13,7 @@ import { createAirspaceController } from './airspaces.js';
 import { createRadioPointsController } from './radio-points-layer.js';
 import { getRunwayThresholds } from './runways-geo.js';
 import { hasVac, openVac } from './vac-viewer.js';
-import { mountCircuitVacButton, getPilotCalibratedList } from './vac-circuits.js';
+import { mountCircuitVacButton } from './vac-circuits.js';
 import { registerMap } from './map-registry.js';
 import { mountAgglomerationLayer } from './agglomerations-ui.js';
 import { mountObstacleRouteLayer } from './obstacles-route-ui.js';
@@ -50,51 +50,6 @@ function _mountDebugZoomBadge() {
     _map.getContainer().appendChild(el);
     const maj = () => { el.textContent = 'z' + _map.getZoom(); };
     _map.on('zoom zoomend', maj);
-}
-let _pilotCalibrated = new Set();
-function _refreshPilotCalibrated() {
-    if (!DEBUG_ZOOM) return;
-    getPilotCalibratedList().then(list => {
-        _pilotCalibrated = new Set(list.map(x => String(x).toUpperCase()));
-        for (const [mk, info] of _oaciLabelMarkers) {
-            const el = mk.getElement?.();
-            if (el) el.innerHTML = _oaciLabelHtml(info.icao, info.name, null, info.sym);
-        }
-    }).catch(() => {});
-}
-function _calageCoche(icao) { return ''; }
-let _pilotHidden = new Set();
-function _hideOne(icao, hide) {
-    const c = String(icao || '').toUpperCase();
-    for (const m of [..._oaciSymMarkers, ..._airportMarkers, ..._neighborMarkers]) {
-        if (String(m.icao || '').toUpperCase() !== c) continue;
-        m.setOpacity?.(hide ? 0 : 1);
-        try { m.setStyle?.({ opacity: hide ? 0 : 1 }); } catch { }
-        m.oaciIcon?.setOpacity?.(hide ? 0 : 1);
-        m.oaciLabel?.setOpacity?.(hide ? 0 : 1);
-    }
-    for (const [mk, info] of _oaciLabelMarkers) {
-        if (String(info.icao || '').toUpperCase() === c) mk.setOpacity?.(hide ? 0 : 1);
-    }
-    if (_neighborRunwayLayer) {
-        _neighborRunwayLayer.eachLayer(pl => {
-            if (String(pl.icao || '').toUpperCase() === c) {
-                pl.setStyle?.({ opacity: hide ? 0 : (pl.options?.dashArray ? .95 : .85) });
-            }
-        });
-    }
-}
-function _applyCalibratedHide() {
-    if (!_map) return;
-    const hide = _pilotHidden.size > 0;
-    for (const c of _pilotCalibrated) _hideOne(c, hide);
-    if (hide && _pilotHidden.has(String(_currentIcao || '').toUpperCase())) {
-        if (_map.hasLayer(_runwayLayer)) _map.removeLayer(_runwayLayer);
-        for (const d of _currentDesignators || []) d.mk?.setOpacity?.(0);
-    } else if (!hide) {
-        _updateRunwayVisibility();
-        _updateRunwayDesignatorVisibility();
-    }
 }
 let _currentRunwayPts = null;
 let _currentDesignators = [];
@@ -238,13 +193,6 @@ function _ensureMapReady(lat, lon) {
             mountAgglomerationLayer(_map);
             mountObstacleRouteLayer(_map);
             _mountDebugZoomBadge();
-            _refreshPilotCalibrated();
-            _loadCircuitsAnchors().then(() => {
-                for (const [mk, info] of _oaciLabelMarkers) {
-                    const el = mk.getElement?.();
-                    if (el) el.innerHTML = _oaciLabelHtml(info.icao, info.name, null, info.sym);
-                }
-            });
             const savedBase = localStorage.getItem('mt-basemap');
             const baseKey = (savedBase && BASEMAPS[savedBase]) ? savedBase : 'ign-plan';
             _currentBaseLayer = BASEMAPS[baseKey]().addTo(_map);
@@ -255,16 +203,6 @@ function _ensureMapReady(lat, lon) {
             document.addEventListener('vac-circuits-active', (e) => {
                 _vacCircuitOn = !!(e?.detail?.active);
                 _applyVacCircuitMask();
-            });
-            document.addEventListener('vac-circuits-hide-calibrated', (e) => {
-                _pilotHidden = new Set((e?.detail?.icaos || []).map(x => String(x).toUpperCase()));
-                _applyCalibratedHide();
-                setTimeout(() => {
-                    for (const [mk, info] of _oaciLabelMarkers) {
-                        const el = mk.getElement?.();
-                        if (el) el.innerHTML = _oaciLabelHtml(info.icao, info.name, null, info.sym);
-                    }
-                }, 100);
             });
             window.dispatchEvent(new CustomEvent('prevol:map-ready'));
             let lateMounted = 0;
@@ -1153,15 +1091,14 @@ function _updateAirportSymByZoom() {
     });
     for (const m of _oaciSymMarkers) {
         if (!m?.oaciIcon) continue;
-        const cache = _pilotHidden.has(String(m.icao || '').toUpperCase());
         if (olives) {
             m.oaciIcon.setOpacity(0);
             m.setStyle({ fill: true, fillOpacity: 0.85, radius: 8, weight: 1.5, color: '#fff', fillColor: m.oaciColor || '#94A3B8' });
         } else {
             const r = sizeCls === 's7' ? 10.2 : (sizeCls === 's8' ? 11.9 : 17);
             const wgt = sizeCls === 's7' ? 2 : (sizeCls === 's8' ? 2.5 : 3.5);
-            m.oaciIcon.setOpacity(cache ? 0 : 1);
-            m.setStyle({ fill: false, radius: r, weight: wgt, color: m.oaciColor || '#FBBF24', opacity: cache ? 0 : 1 });
+            m.oaciIcon.setOpacity(1);
+            m.setStyle({ fill: false, radius: r, weight: wgt, color: m.oaciColor || '#FBBF24', opacity: 1 });
         }
     }
     _applyVacCircuitMask();
@@ -1229,37 +1166,11 @@ export function _oaciLabelHtml(icao, name, apt, sym = null) {
     const elev = Number.isFinite(rec?.elevation) ? String(Math.round(rec.elevation)) : '';
     const data = [elev, _oaciFreqText(icao)].filter(Boolean).join(' ');
     const mil = String(sym?.icon || '').startsWith('militaire') ? ' oaci-mil' : '';
-    const prio = (DEBUG_ZOOM && _pilotHidden.size > 0 && !_pilotCalibrated.has(String(icao || '').toUpperCase()))
-        ? _vacPrioBadge(icao) : '';
     return `<div class="oaci-in${mil}">`
-        + `<div class="oaci-code">${prio}${escapeHtml(icao)}</div>`
+        + `<div class="oaci-code">${escapeHtml(icao)}</div>`
         + (name ? `<div class="oaci-name">${escapeHtml(name)}</div>` : '')
         + (data ? `<div class="oaci-data">${data}</div>` : '')
         + `</div>`;
-}
-function _vacPrioBadge(icao) {
-    const anchor = _vacCircuitsAnchor.get(String(icao || '').toUpperCase()) || '';
-    if (anchor.startsWith('T1')) {
-        return '<span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:#2DD4BF;margin-right:3px;vertical-align:middle;" title="T1 graduations — souvent bon mais VÉRIFIER quand même"></span>';
-    } else if (anchor.startsWith('T2')) {
-        return '<span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--c-warn);margin-right:3px;vertical-align:middle;" title="T2 barreau — vérifier"></span>';
-    } else if (anchor) {
-        return '<span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--c-bad);margin-right:3px;vertical-align:middle;" title="À caler manuellement"></span>';
-    }
-    return '';
-}
-const _vacCircuitsAnchor = new Map();
-async function _loadCircuitsAnchors() {
-    if (!DEBUG_ZOOM) return;
-    try {
-        const r = await fetch('data/vac-circuits.json', { cache: 'no-store' });
-        if (!r.ok) return;
-        const d = await r.json();
-        for (const [icao, ad] of Object.entries(d.items || {})) {
-            const a = ad?.overlay?.anchor || '';
-            if (a) _vacCircuitsAnchor.set(String(icao).toUpperCase(), a);
-        }
-    } catch { }
 }
 
 function _addOaciLabel(lat, lon, icao, name, sym = null) {
@@ -1365,9 +1276,6 @@ function _addAirportMarker(lat, lon, icao, name, cat, isCurrent, rawMetar = null
         icon: L.divIcon({ className: 'pin-hit', iconSize: [16, 16], iconAnchor: [8, 8] }),
     }).addTo(_map);
     marker.oaciLabel = _addOaciLabel(lat, lon, icao, name, sym);
-    if (_pilotHidden.has(String(icao || '').toUpperCase())) {
-        marker.oaciLabel?.setOpacity?.(0);
-    }
     if (!isCurrent && _neighborRunwayLayer) {
         const apt = getAirportByICAO(icao);
         (async () => {
@@ -1384,27 +1292,22 @@ function _addAirportMarker(lat, lon, icao, name, cat, isCurrent, rawMetar = null
             rws.forEach(rw => {
                 const rwColor = _runwayColorForSurface(
                     _resolveRunwaySurface(apt, rw.desigAtEndB) || _resolveRunwaySurface(apt, rw.desigAtEndA));
-                const cache = _pilotHidden.has(icao.toUpperCase());
-                const pl1 = L.polyline([rw.endA, rw.endB], { color: rwColor, weight: 3, opacity: cache ? 0 : .85, lineCap: 'round' }).addTo(_neighborRunwayLayer);
-                const pl2 = L.polyline([rw.endA, rw.endB], { color: '#1E293B', weight: 1.5, opacity: cache ? 0 : .95, lineCap: 'round', dashArray: '8,6' }).addTo(_neighborRunwayLayer);
+                const pl1 = L.polyline([rw.endA, rw.endB], { color: rwColor, weight: 3, opacity: .85, lineCap: 'round' }).addTo(_neighborRunwayLayer);
+                const pl2 = L.polyline([rw.endA, rw.endB], { color: '#1E293B', weight: 1.5, opacity: .95, lineCap: 'round', dashArray: '8,6' }).addTo(_neighborRunwayLayer);
                 pl1.icao = pl2.icao = icao;
             });
             _updateOaciLabelOffsets();
         })();
     }
 
-    const coche = _calageCoche(icao);
     const label = isCurrent
-        ? `<strong>${coche}${escapeHtml(icao)}</strong>${name ? ' — ' + escapeHtml(name) : ''}<br><em>${state.lang === 'fr' ? 'Terrain courant' : 'Current airport'}</em>`
+        ? `<strong>${escapeHtml(icao)}</strong>${name ? ' — ' + escapeHtml(name) : ''}<br><em>${state.lang === 'fr' ? 'Terrain courant' : 'Current airport'}</em>`
         : (cat && !sub)
-            ? `<strong>${coche}${escapeHtml(icao)}</strong>${name ? ' — ' + escapeHtml(name) : ''}<br><span style="color:${color};font-weight:700;">${cat.cat}</span>`
-            : `<strong>${coche}${escapeHtml(icao)}</strong>${name ? ' — ' + escapeHtml(name) : ''}<br><span style="color:#94A3B8;font-weight:700;">${state.lang === 'fr' ? 'Sans METAR' : 'No METAR'}</span>`;
+            ? `<strong>${escapeHtml(icao)}</strong>${name ? ' — ' + escapeHtml(name) : ''}<br><span style="color:${color};font-weight:700;">${cat.cat}</span>`
+            : `<strong>${escapeHtml(icao)}</strong>${name ? ' — ' + escapeHtml(name) : ''}<br><span style="color:#94A3B8;font-weight:700;">${state.lang === 'fr' ? 'Sans METAR' : 'No METAR'}</span>`;
 
     hit.bindTooltip(label, { permanent: false, direction: 'top' });
     if (isCurrent) { _currentAptMarker = marker; _applyVacCircuitMask(); }
-    if (_pilotHidden.has(String(icao || '').toUpperCase())) {
-        _hideOne(icao, true);
-    }
     if (!isCurrent) {
         const isFr = state.lang === 'fr';
         const isNav = document.body.classList.contains('mode-nav');

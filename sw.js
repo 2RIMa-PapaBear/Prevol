@@ -127,6 +127,7 @@ const PRECACHE = [
     'js/terrain-tiles.js',
     'js/ui-module.js',
     'js/vac-circuits.js',
+    'js/vac-georef.js',
     'js/vac-viewer.js',
     'js/vfr-minima.js',
     'js/wake-lock.js',

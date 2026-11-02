@@ -149,10 +149,22 @@ dans une PWA installable qui fonctionne aussi hors ligne.
   SIA (420 terrains de France, AIRAC), visionneuse pdf.js 4 avec zoom et
   pages, **consultable hors ligne** après première ouverture (cache
   IndexedDB).
-- **Bouton « Circuit VAC »** sur la carte régionale (prod et test) :
-  superpose le circuit de piste tiré de la carte VAC à partir du zoom 11.
-  Les outils de calage (panneau, pipette, gomme, badges) restent réservés
-  au serveur local.
+- **Bouton « Circuit VAC »** sur la carte régionale (prod et test) : pose
+  la page « Atterrissage à vue » entière sur la carte à partir du zoom 11,
+  avec son fond blanc. Le calage est calculé une fois par cycle AIRAC
+  (`scripts/georef-vac.mjs`, lancé en fin de `fetch-vac-atlas.mjs` ou par
+  `npm run vac-georef`) et enregistré dans `data/vac-circuits.json`
+  (`calage`, avec l'empreinte du PDF) ; l'appli ne le recalcule
+  (`js/vac-georef.js`) que si le PDF reçu est plus récent. Le texte des
+  cartes est lu sur les glyphes dessinés (code d'origine + table de la
+  police), l'extraction de texte de pdf.js déformant ces polices. Méthodes :
+  graduations lat/lon du cadre, sinon piste dessinée comparée aux seuils SIA,
+  symbole ARP posé sur la piste, ou échelle graphique et symbole ARP. Un calage
+  n'est retenu que confirmé par un repère indépendant (symbole ARP, échelle
+  graphique, deuxième piste ou point VFR retrouvé à sa position SIA). Les
+  terrains que le calcul ne sait pas caler gardent leur ancien calage manuel
+  vérifié (`calageSecours`) tant que leur PDF ne change pas. Sans carte
+  positionnable, les circuits vectoriels du jeu de données prennent le relais.
 - **Sup AIP (SIA)** : suppléments AIP métropole en vigueur ; ceux qui
   concernent le vol passent en tête avec leur distance (zone à moins de
   15 NM de la route, ou de 50 NM du terrain en vol local, ou terrain du vol
@@ -353,6 +365,7 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 ## Journal des versions
 <!-- Journal régénéré automatiquement par scripts/update-docs.mjs à chaque `npm run pub`. -->
 <!-- debut journal -->
+- **2026-11-02** — Circuit VAC : page « Atterrissage à vue » entière calée automatiquement (graduations, piste, symbole ARP), calcul une fois par cycle AIRAC, texte des cartes lu sur les glyphes dessinés, fond blanc conservé, carte qui suit le changement de terrain ; calage manuel supprimé. Les 420 cartes sont calées (minutes marquées « ‘ », carte et plan de piste gradués sur une même page, cercle ARP toléré à 1,5 pt de dessin)
 - **2026-11-01** — Accueil : nouvelles captures (thème clair) et nouvelles fonctions
 - **2026-10-31** — Plein cadre : panneau Route, zones le long du tracé, altitude adaptée aux zones R/P/D
 - **2026-10-31** — README : journal des versions à jour (audit 27/10, circuit VAC)

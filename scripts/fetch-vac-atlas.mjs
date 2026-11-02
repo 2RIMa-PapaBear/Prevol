@@ -41,3 +41,5 @@ for (const f of fs.readdirSync(DIR)) {
 }
 fs.writeFileSync(path.join(DIR, 'index.json'), JSON.stringify({ generatedAt: new Date().toISOString(), airac, count: icacos.length, icacos }, null, 1));
 console.log(`OK : ${icacos.length} cartes extraites → data/vac-sia/ (+ index.json, AIRAC ${airac})`);
+// Calage des nouvelles cartes sur la carte de l'appli (data/vac-circuits.json), une fois par cycle.
+execFileSync(process.execPath, [path.join(ROOT, 'scripts', 'georef-vac.mjs')], { stdio: 'inherit' });
