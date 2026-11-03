@@ -41,8 +41,12 @@ for (const code of codes) {
         finally { await pdf.destroy(); }
     }
     // Ancien calage manuel vérifié : préféré à un calage non confirmé, tant que la carte n'a pas changé.
+    // Sauf si des graduations nettes donnent une autre échelle : le cadrillage de la carte fait foi
+    // (LFOV, 03/11 : ancien calage juste au terrain mais 11 % trop grand, 800 m d'erreur en bordure).
     const sec = item.calageSecours;
-    if (!geo?.confirme && sec?.vacHash === vacHash) {
+    const gradNettes = geo?.methode === 'graduations' && geo.nPoints >= 8 && geo.rms < 10;
+    const ecartEchelle = sec && geo ? Math.abs((sec.bounds[1][0] - sec.bounds[0][0]) * 111320 / geo.hauteurPt / geo.mParPt - 1) : 0;
+    if (!geo?.confirme && sec?.vacHash === vacHash && !(gradNettes && ecartEchelle > 0.05)) {
         item.calage = { page: sec.page, bounds: sec.bounds, rotDeg: sec.rotDeg || 0, methode: 'secours', confirme: true, vacHash, airac };
         bilan.secours++;
     } else if (geo) {

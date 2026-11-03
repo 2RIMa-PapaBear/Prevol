@@ -369,6 +369,7 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 ## Journal des versions
 <!-- Journal régénéré automatiquement par scripts/update-docs.mjs à chaque `npm run pub`. -->
 <!-- debut journal -->
+- **2026-11-03** — Circuit VAC : LFOV recalée (ancien calage 11 % trop grand), calage manuel du pilote à l'échelle des graduations ; des graduations nettes…
 - **2026-11-03** — Règles codées (docs/regles.md + test), tests nommés par référence, N5 points libres couverts par zone, S7 stockage du canal test séparé, D8…
 - **2026-11-03** — AIRAC: fréquences eAIP + sup AIP (2026-11-03)
 - **2026-11-03** — Relais : délai de 8 s sur aviationweather.gov ; health check : seconde tentative du METAR avant alerte
@@ -383,9 +384,8 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 - **2026-11-02** — Circuit VAC : page « Atterrissage à vue » entière calée automatiquement (graduations, piste, symbole ARP), calcul une fois par cycle AIRAC, texte des cartes lu sur les glyphes dessinés, fond blanc conservé, carte qui suit le changement de terrain ; calage manuel supprimé. Les 420 cartes sont calées (minutes marquées « ‘ », carte et plan de piste sur une même page : la carte, plus grand cadre, est retenue (LFPL, LFRO, LFNG), cadre délimité aussi par les étiquettes de graduation, cercle ARP toléré à 1,5 pt de dessin). L'avion GPS, sa trace, son vecteur et la relecture des vols passent au-dessus de la page VAC
 - **2026-11-01** — Accueil : nouvelles captures (thème clair) et nouvelles fonctions
 - **2026-10-31** — Plein cadre : panneau Route, zones le long du tracé, altitude adaptée aux zones R/P/D
-- **2026-10-31** — README : journal des versions à jour (audit 27/10, circuit VAC)
 <!-- fin journal -->
-<!-- docs:lastSha=496633e07baae93ab759fbffaba9f1b33c9bda37 -->
+<!-- docs:lastSha=c29cb1f857d34d733a3a2bfddcd3a2cf54fefcdc -->
 
 
 

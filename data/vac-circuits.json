@@ -7592,30 +7592,30 @@
       "calageSecours": {
         "page": 1,
         "vacHash": "f3ffe54e90852b32",
-        "vacAirac": "2026-10-01",
+        "vacAirac": "2026-10-29",
         "bounds": [
           [
-            47.937531,
-            -0.843041
+            47.94734,
+            -0.83292
           ],
           [
-            48.087378,
-            -0.685623
+            48.081618,
+            -0.691449
           ]
         ],
         "rotDeg": 0,
-        "note": "ancien calage manuel confirmé par le cercle ARP ; abandonné si la VAC change"
+        "note": "calage manuel du pilote (03/11) : échelle des graduations, recalé de 100 m au sud-ouest sur la piste ; abandonné si la VAC change"
       },
       "calage": {
         "page": 1,
         "bounds": [
           [
-            47.937531,
-            -0.843041
+            47.94734,
+            -0.83292
           ],
           [
-            48.087378,
-            -0.685623
+            48.081618,
+            -0.691449
           ]
         ],
         "rotDeg": 0,

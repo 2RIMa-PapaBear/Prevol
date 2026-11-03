@@ -758,6 +758,8 @@ export async function georeferencerVac(pdf, OPS, arp, pistes = [], vrps = []) {
         ecartSymboleM: r.ecartSymboleM,
         methode: r.parEchelle ? 'echelle' : r.parPeigne ? 'peigne' : r.parPiste ? 'piste' : r.parCroixPiste ? 'croix-piste' : 'graduations',
         pointsVfr: r.nVfr,
+        nPoints: r.nPoints ?? null,
+        rms: r.rms ?? null,
         confirme,
         pageAtt: att,
         preuves: r.preuves,
