@@ -78,9 +78,9 @@ describe('evaluateVfrMinima (matrice réglementaire)', () => {
 });
 
 describe('metarVisiCeiling (extraction METAR brut)', () => {
-    test('visi 9999 + BKN012 → plafond 1200 ft (après le groupe vent)', () => {
+    test('visi 9999 (10 000 m, comme metarVisiCeilingHund) + BKN012 → plafond 1200 ft (après le groupe vent)', () => {
         const vc = metarVisiCeiling('LFRV 171200Z 34009KT 9999 FEW035 BKN012 18/07 Q1018');
-        assert.equal(vc.visiM, 9999);
+        assert.equal(vc.visiM, 10000);
         assert.equal(vc.ceilingFt, 1200);
     });
 
@@ -92,7 +92,7 @@ describe('metarVisiCeiling (extraction METAR brut)', () => {
 
     test('le QNH (1018) et le vent (34009KT) ne sont pas pris pour la visi', () => {
         const vc = metarVisiCeiling('LFST 171200Z 16004KT 9999 FEW048 SCT190 20/08 Q1018=');
-        assert.equal(vc.visiM, 9999);
+        assert.equal(vc.visiM, 10000);
         assert.equal(vc.ceilingFt, 99999 - 99900 + 99900);
     });
 
@@ -109,7 +109,7 @@ describe('metarVisiCeiling (extraction METAR brut)', () => {
     });
     test('format français AUTO : 9999NDZ + nuages à suffixe + « = » final', () => {
         const vc = metarVisiCeiling('LFRV 171520Z AUTO 33008KT 9999NDZ SCT043 BKN049SC 17/08 Q1019=');
-        assert.equal(vc.visiM, 9999);
+        assert.equal(vc.visiM, 10000);
         assert.equal(vc.ceilingFt, 4900);
     });
 
@@ -121,7 +121,7 @@ describe('metarVisiCeiling (extraction METAR brut)', () => {
 
     test('vent illisible (/////KT) : la visi se lit quand même', () => {
         const vc = metarVisiCeiling('LFxx 171520Z AUTO /////KT 9999NDZ FEW030 12/09 Q1018=');
-        assert.equal(vc.visiM, 9999);
+        assert.equal(vc.visiM, 10000);
     });
     test('visi impériale SM : 1 1/2SM, 1/4SM, M1/4SM, 3SM', () => {
         const vc = metarVisiCeiling('KXYZ 171753Z AUTO 18012KT 1 1/2SM FEW031 18/07 A2992');

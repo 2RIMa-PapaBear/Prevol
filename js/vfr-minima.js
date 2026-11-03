@@ -48,7 +48,11 @@ export function metarVisiCeiling(raw) {
     for (const t of tokens) {
         if (/(KT|MPS|KMH)$/.test(t) && (/^\d{3}/.test(t) || /^VRB/.test(t) || /^\/{3,}/.test(t))) { seenWind = true; continue; }
         if (t === 'CAVOK') { visiM = 10000; continue; }
-        if (visiM == null && /^\d{4}(NDZ|ND)?$/.test(t)) { visiM = parseInt(t.slice(0, 4), 10); continue; }
+        if (visiM == null && /^\d{4}(NDZ|ND)?$/.test(t)) {
+            const v = parseInt(t.slice(0, 4), 10);
+            visiM = v >= 9999 ? 10000 : v;
+            continue;
+        }
         if (/^(FEW|SCT|BKN|OVC|VV)\d{3}/.test(t)) {
             clouds.push(t);
             continue;

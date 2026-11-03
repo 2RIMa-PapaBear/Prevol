@@ -12,6 +12,8 @@ const SIA_RWY = JSON.parse(readFileSync(new URL('../data/sia-runways.json', impo
 test('dataset : structure et AIRAC', () => {
     ok(DATA.schema === 1, 'schema v1');
     ok(/^\d{4}-\d{2}-\d{2}$/.test(DATA.airac || ''), 'cycle AIRAC daté');
+    const calages = Object.values(DATA.items).map(ad => ad.calage?.airac).filter(Boolean);
+    ok(calages.every(a => a <= DATA.airac), `en-tête AIRAC ${DATA.airac} antérieur à un calage`);
     ok(Object.keys(DATA.items || {}).length >= 1, 'au moins un terrain');
 });
 

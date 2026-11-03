@@ -27,10 +27,6 @@ export async function getCircuitsFor(icao) {
     const d = await loadCircuits();
     return d?.items?.[String(icao || '').toUpperCase()] || null;
 }
-export async function getCircuitsAirac() {
-    const d = await loadCircuits();
-    return d?.airac || '';
-}
 
 const NM_PER_DEG_LAT = 60;
 const _rad = d => d * Math.PI / 180;

@@ -61,6 +61,8 @@ for (const code of codes) {
         bilan.echecs.push(code);
     }
 }
+// L'en-tête suit l'édition de l'Atlas sur laquelle les calages viennent d'être calculés.
+if (airac && !(donnees.airac >= airac)) donnees.airac = airac;
 fs.writeFileSync(path.join(ROOT, FICHIER), JSON.stringify(donnees, null, 2) + '\n');
 console.log(`Calage VAC : ${bilan.calees} calées, ${bilan.secours} par ancien calage, ${bilan.echecs.length} sans calage sur ${codes.length}`);
 if (bilan.nonConfirmees.length) console.log(`  non confirmées : ${bilan.nonConfirmees.join(' ')}`);

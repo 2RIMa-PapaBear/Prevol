@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "airac": "2026-10-01",
+  "airac": "2026-10-29",
   "generatedAt": "2026-10-10",
   "source": "Atlas-VAC SIA (data/vac-sia) — extraction automatique : altitude = cote textuelle de la carte, sens = flèches du circuit, geo = jambes en multiples de la longueur de piste. Chaque circuit verified=false est À VALIDER par le pilote (badge « à vérifier » sur la carte) ; la validation fige verified=true.",
   "items": {
