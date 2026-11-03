@@ -203,6 +203,8 @@ function _sanitizeWb(raw) {
     const emptyMassKg = num(raw.emptyMassKg);
     const emptyArmMm = num(raw.emptyArmMm);
     if (!(emptyMassKg > 0) || !isFinite(emptyArmMm)) return null;
+    // Enveloppe gardée dans l'ordre saisi, périmètre certifié du manuel : la réordonner élargirait une
+    // enveloppe concave (fiche 16). Un tracé qui se croise est signalé à la saisie, jamais réparé.
     const envelope = (Array.isArray(raw.envelope) ? raw.envelope : [])
         .map(p => (Array.isArray(p) ? [num(p[0]), num(p[1])] : [NaN, NaN]))
         .filter(p => p[0] > 0 && isFinite(p[1]))
@@ -289,9 +291,13 @@ function _sanitize(data) {
         safetyMargin: isNaN(sm) ? 20 : Math.max(0, Math.min(50, sm)),
         cruiseSpeedKt: isNaN(cs) || cs <= 0 ? null : cs,
         fuelBurnLph: isNaN(fb) || fb <= 0 ? null : fb,
+        // Carburant inutilisable du manuel : jamais consommable, il s'ajoute au total requis des devis.
         unusableFuelL: isNaN(uf) || uf <= 0 || uf > 99 ? null : uf,
+        // Vent traversier démontré (manuel) : sans lui, le GO/NO-GO garde ses seuils génériques.
         xwindLimitKt: isNaN(xw) || xw <= 0 || xw > 40 ? null : xw,
+        // Majoration personnelle, ajoutée à la réserve réglementaire, jamais retranchée.
         reserveExtraMin: isNaN(rem) ? 0 : Math.max(0, Math.min(60, rem)),
+        // ULM : réserve de jour de 15 min (arrêté du 17/02/2025, art. 4.1.4).
         isULM: data.isULM === true || data.isULM === 'true' || data.isULM === 1,
         isMultiTurbine: data.isMultiTurbine === true || data.isMultiTurbine === 'true' || data.isMultiTurbine === 1,
         // Avion limité au VFR de jour par son manuel de vol (ex. WT9 LSA, § 2.12) : une nav de nuit est signalée en rouge

@@ -52,6 +52,9 @@ Prévol : PWA de briefing VFR (météo METAR/TAF, plan de vol, log de nav PDF, p
 
 ## Documentation à tenir à jour
 
+- **Règles de sécurité et de réglementation** : chacune a sa ligne dans `docs/regles.md` (seuil, référence, fichier, ancre). `test/regles.test.mjs` vérifie que chaque ancre existe toujours dans le code : une règle modifiée volontairement se reporte dans le tableau dans le même commit.
+- Un test qui vérifie une règle commence par sa référence, par exemple « SERA.5005 c) 3) i) : … » ou « NCO.OP.125 : … ».
+
 Une évolution visible pour l'utilisateur se reporte :
 - dans le journal des versions de `README.md` ;
 - dans les notices `notice-fr.html` et `notice-en.html`.

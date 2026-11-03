@@ -71,6 +71,8 @@ function _attachLandingPerf(rows) {
 }
 export function _diversionScore(r, destPt, afInfo = null) {
     const catPenalty = { VMC: 0, MARGINAL: 3, IMC: 12 }[r.cat?.cat] ?? 8;
+    // Un dégagement doit d'abord être atterrissable par l'avion actif (NCO.OP.105) : atterrissage impossible
+    // = score infini, le terrain reste listé mais n'est jamais proposé.
     const ldgPenalty = { ok: 0, caution: 1, limitative: 8, danger: Infinity }[r.ldg?.level] ?? 0;
     const distNm = _haversineNm(destPt.lat, destPt.lon, r.lat, r.lon);
     const af = afInfo !== null ? afInfo : getSiaAirfield(r.code);
@@ -83,6 +85,7 @@ export function _diversionScore(r, destPt, afInfo = null) {
         ldg: r.ldg?.level ?? null,
     };
 }
+// Jamais proposé : un terrain IMC, ou un terrain où l'atterrissage est impossible pour l'avion actif (NCO.OP.105).
 export function recommendedAlternate(rows, destPt, afInfoOf = null) {
     let best = null;
     for (const r of rows || []) {
@@ -528,6 +531,7 @@ function _categoryFromMetar(raw, ctx = null) {
     const visiM = vc ? vc.visiM : null;
     const ceilHund = vc ? vc.ceilHund : 999;
     const wind = parseWindGroupToKt(raw);
+    // VMC/IMC selon la classe d'espace du terrain (SERA.5005), pire cas si elle est inconnue.
     const cat = getFlightCategory(visiM, ceilHund, ctx).cat;
 
     return { cat, visiM, ceilHund, wind };

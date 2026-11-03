@@ -30,7 +30,7 @@ const { memoSet } = await import('../js/core.js');
 memoSet('LFRV', { icao: 'LFRV', lat: 47.72, lon: -2.75 });
 
 describe('B1 — réserves réglementaires jour/nuit (ancres)', () => {
-    test('localReserveMin : 30 jour / 45 nuit / 15 ULM jour / 45 ULM nuit', () => {
+    test('Arrêté du 24/07/1991 § 5.6.4, arrêté OPS-ULM art. 4.1.4 : localReserveMin : 30 jour / 45 nuit / 15 ULM jour / 45 ULM nuit', () => {
         assert.equal(fp.localReserveMin({}, false), 30);
         assert.equal(fp.localReserveMin({}, true), 45);
         assert.equal(fp.localReserveMin({ isULM: true }, false), 15);
@@ -41,7 +41,7 @@ describe('B1 — réserves réglementaires jour/nuit (ancres)', () => {
 
 describe('B1 — computeLocalFuelDevis(tripMin, ac, isNight)', () => {
     const ac = { fuelBurnLph: 25, unusableFuelL: 6 };
-    test('jour (et rétrocompatibilité sans 3ᵉ argument) : réserve 30 min', () => {
+    test('Arrêté du 24/07/1991 § 5.6.4 : jour (et rétrocompatibilité sans 3ᵉ argument) : réserve 30 min', () => {
         const d = fp.computeLocalFuelDevis(60, ac, false);
         assert.equal(d.reserveBaseMin, 30);
         assert.equal(d.reserveL, 12.5);
@@ -49,7 +49,7 @@ describe('B1 — computeLocalFuelDevis(tripMin, ac, isNight)', () => {
         const d2 = fp.computeLocalFuelDevis(60, ac);
         assert.equal(d2.reserveBaseMin, 30);
     });
-    test('nuit : réserve finale 45 min — l\'écart B1 comblé (+6,3 L ici)', () => {
+    test('Arrêté du 24/07/1991 § 5.6.4 : nuit : réserve finale 45 min — l\'écart B1 comblé (+6,3 L ici)', () => {
         const n = fp.computeLocalFuelDevis(60, ac, true);
         assert.equal(n.reserveBaseMin, 45);
         assert.equal(n.reserveMin, 45);
@@ -63,10 +63,10 @@ describe('B1 — localFlightIsNight(icao, tripMin, nowMs)', () => {
     test('vol de jour entier → false', () => {
         assert.equal(fp.localFlightIsNight('LFRV', 60, T(12, 0)), false);
     });
-    test('décollage 21:30Z + 60 min : l\'arrivée 22:30 dépasse le crépuscule 22:16 → true', () => {
+    test('Règlement (UE) 923/2012 art. 2 : décollage 21:30Z + 60 min : l\'arrivée 22:30 dépasse le crépuscule 22:16 → true', () => {
         assert.equal(fp.localFlightIsNight('LFRV', 60, T(21, 30)), true);
     });
-    test('départ de nuit (23:00Z) → true ; avant l\'aube (02:00Z) → true', () => {
+    test('Règlement (UE) 923/2012 art. 2 : départ de nuit (23:00Z) → true ; avant l\'aube (02:00Z) → true', () => {
         assert.equal(fp.localFlightIsNight('LFRV', 30, T(23, 0)), true);
         assert.equal(fp.localFlightIsNight('LFRV', 30, T(2, 0)), true);
     });
@@ -81,10 +81,10 @@ describe('B1 — engine.flightIsNight(dep, dest, depMs, durMin)', () => {
     test('départ et arrivée de jour → false', () => {
         assert.equal(engine.flightIsNight(dep, dest, T(12, 0), 60), false);
     });
-    test('arrivée estimée après le crépuscule → true (le cas B1 : 21:00 + 90 min = 22:30)', () => {
+    test('Règlement (UE) 923/2012 art. 2 : arrivée estimée après le crépuscule → true (le cas B1 : 21:00 + 90 min = 22:30)', () => {
         assert.equal(engine.flightIsNight(dep, dest, T(21, 0), 90), true);
     });
-    test('départ de nuit → true même si l\'arrivée est de jour (aube)', () => {
+    test('Règlement (UE) 923/2012 art. 2 : départ de nuit → true même si l\'arrivée est de jour (aube)', () => {
         assert.equal(engine.flightIsNight(dep, dest, T(2, 30), 120), true);
     });
     test('SunCalc indisponible → null (la saisie manuelle reprend la main)', () => {

@@ -82,3 +82,12 @@ export function mergePibChunks(chunks) {
 
     return { ...first, listnotams: L, nbNotams: ids.size };
 }
+
+// N5 : ajoute au PIB de route les PIB de zone des tronçons à points libres. Départ et arrivée
+// restent ceux de la route ; les NOTAM de zone rejoignent les groupes en route (dédoublonnés).
+export function ajouterZonesPib(route, zones) {
+    const valides = (zones || []).filter(z => z && z.listnotams);
+    if (!valides.length) return route;
+    const arrivee = { listnotams: { ADDes: route.listnotams?.ADDes || {} } };
+    return mergePibChunks([route, ...valides, arrivee]);
+}

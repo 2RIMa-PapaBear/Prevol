@@ -321,6 +321,10 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
   chaque jour par le robot) — sinon le canal test afficherait « CYCLE
   PÉRIMÉ ». Fusionnez d'abord la prod (`git merge origin/Version-2.0`) ;
   `--donnees-anciennes` pour passer outre.
+- **Stockage séparé** (`js/canal-test.js`) : sous `/test/`, les clés
+  localStorage et les bases IndexedDB sont préfixées `test:`. Un essai ne
+  touche jamais la flotte, les réglages ni les vols de la prod ; au premier
+  lancement, les réglages de la prod sont recopiés une fois sur le canal test.
 - `js/config.local.js` n'est jamais uploadé : le canal test utilise le relais
   Cloudflare public de `config.js`, comme un vrai utilisateur.
 - La production ne peut pas être touchée par ce script (dossier `test/` seul,
@@ -365,6 +369,8 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 ## Journal des versions
 <!-- Journal régénéré automatiquement par scripts/update-docs.mjs à chaque `npm run pub`. -->
 <!-- debut journal -->
+- **2026-11-03** — Règles codées (docs/regles.md + test), tests nommés par référence, N5 points libres couverts par zone, S7 stockage du canal test séparé, D8…
+- **2026-11-03** — AIRAC: fréquences eAIP + sup AIP (2026-11-03)
 - **2026-11-03** — Relais : délai de 8 s sur aviationweather.gov ; health check : seconde tentative du METAR avant alerte
 - **2026-11-02** — Circuit VAC : étiquette « carte VAC » retirée et marges blanches latérales de la page masquées
 - **2026-11-02** — Circuit VAC : audit des 420 cartes, LFRO et LFNG calées sur leur carte principale
@@ -378,10 +384,8 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 - **2026-11-01** — Accueil : nouvelles captures (thème clair) et nouvelles fonctions
 - **2026-10-31** — Plein cadre : panneau Route, zones le long du tracé, altitude adaptée aux zones R/P/D
 - **2026-10-31** — README : journal des versions à jour (audit 27/10, circuit VAC)
-- **2026-10-31** — Circuit VAC : bouton allumé en thème clair, changement de terrain pendant un rendu pris en compte ; 7 calages pilote gravés
-- **2026-10-31** — Audit 27/10 : M7 (revêtements), M9 (masse mini pilote), N15 (visibilité directionnelle) ; critique de design ; compte rendu et roadmap à…
 <!-- fin journal -->
-<!-- docs:lastSha=180e77afdfb081827d431a91b70ed42915d3fe16 -->
+<!-- docs:lastSha=496633e07baae93ab759fbffaba9f1b33c9bda37 -->
 
 
 

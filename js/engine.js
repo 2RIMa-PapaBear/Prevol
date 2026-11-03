@@ -699,6 +699,8 @@ export function isAeroNight(lat, lon, dateUTC) {
     if (typeof SunCalc === 'undefined' || lat == null || lon == null) return false;
     const times = SunCalc.getTimes(dateUTC, lat, lon); if (!times.sunrise) return false;
     const t = dateUTC.getTime();
+    // Nuit = hors crépuscules civils, soleil à −6° (SERA.2 / règlement (UE) 923/2012, art. 2 ; M6, audit 27/09).
+    // Forfait de ±30 min seulement si l'aube ou le crépuscule sont incalculables (hautes latitudes).
     const dawnOk = times.dawn && !isNaN(times.dawn.getTime());
     const duskOk = times.dusk && !isNaN(times.dusk.getTime());
     if (dawnOk && duskOk) return t < times.dawn.getTime() || t > times.dusk.getTime();

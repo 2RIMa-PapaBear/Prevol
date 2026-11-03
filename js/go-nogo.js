@@ -38,6 +38,7 @@ function _currentVmc(ctx) {
         visiStr = findActiveValueAtHour(parsed.base?.visi, targetH);
         nuageStr = findActiveValueAtHour(parsed.base?.nuage, targetH);
     }
+    // Visibilité absente = inconnue, jamais 10 km supposés : pas de faux GO sur une donnée manquante.
     const visiM = visiStr ? parseVisiToMeters(visiStr) : null;
     const ceilHund = getCeiling(nuageStr || '');
     const catObj = getFlightCategory(visiM, ceilHund, ctx ?? undefined);
@@ -216,6 +217,8 @@ export function evaluateGoNoGo() {
     }
 
     if (state._sigmets && state._sigmets.length > 0) {
+        // Un SIGMET ne compte que s'il approche le terrain ou la route du plan (M5, audit 27/09) ; sans
+        // géométrie exploitable, il est retenu par prudence.
         const routePts = [{ lat, lon }];
         for (const c of (Array.isArray(state.route) ? state.route : [])) {
             const code = String(c).toUpperCase();

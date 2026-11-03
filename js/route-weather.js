@@ -508,5 +508,7 @@ function _categoryFromMetar(raw, altFt = null) {
     const vc = metarVisiCeilingHund(raw);
     const visiM = vc ? vc.visiM : null;
     const ceilHund = vc ? vc.ceilHund : 999;
+    // Couloir de route : minima SERA.5005 en pire cas « contrôlé », la classe réelle par tronçon n'étant
+    // pas modélisée ici. À partir du FL100, la visibilité requise passe à 8 km.
     return getFlightCategory(visiM, ceilHund, altFt != null ? { altFt } : null).cat;
 }

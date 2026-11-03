@@ -91,32 +91,32 @@ describe('getFlightCategory (VMC/IMC — SERA.5005, fiche n°3 audit 27/09)', ()
     const G = { controlled: false };
     const D = { controlled: true };
 
-    test('FICHE n°3 cas ① : classe G jour, visi 3000 m à ≤ 140 kt → VMC (plus de faux No-Go)', () => {
+    test('SERA.5005 a), tableau S5-1 : FICHE n°3 cas ① : classe G jour, visi 3000 m à ≤ 140 kt → VMC (plus de faux No-Go)', () => {
         const o = getFlightCategory(3000, 15, G);
         assert.equal(o.cat, 'VMC');
         assert.equal(o.class, 'cat-vmc');
         assert.deepEqual(o.verdict, { vmc: 'VMC', level: 'ok', key: 'unctrl_ok' });
     });
 
-    test('FICHE n°3 cas ② : TMA classe D, plafond 1200 ft → MARGINAL (VFR spécial), pas un banal « MVFR »', () => {
+    test('SERA.5010 : FICHE n°3 cas ② : TMA classe D, plafond 1200 ft → MARGINAL (VFR spécial), pas un banal « MVFR »', () => {
         const o = getFlightCategory(9999, 12, D);
         assert.equal(o.cat, 'MARGINAL');
         assert.equal(o.verdict.key, 'sp_needed');
         assert.equal(o.verdict.level, 'caution');
     });
 
-    test('contrôlé : visi ≥ 5 km et base ≥ 2500 ft (clearance D) → VMC plein', () => {
+    test('SERA.5005 b) : contrôlé : visi ≥ 5 km et base ≥ 2500 ft (clearance D) → VMC plein', () => {
         assert.deepEqual(getFlightCategory(5000, 25, D).verdict, { vmc: 'VMC', level: 'ok', key: 'ctrl_ok' });
     });
 
-    test('contrôlé : plafond 1500–2500 ft → MARGINAL (marge sous couche < 1000 ft)', () => {
+    test('SERA.5005 b) : contrôlé : plafond 1500–2500 ft → MARGINAL (marge sous couche < 1000 ft)', () => {
         assert.equal(getFlightCategory(9999, 20, D).verdict.key, 'ctrl_clearance');
         assert.equal(getFlightCategory(9999, 15, D).cat, 'MARGINAL');
         assert.equal(getFlightCategory(9999, 24, D).verdict.key, 'ctrl_clearance');
         assert.equal(getFlightCategory(9999, 25, D).verdict.key, 'ctrl_ok');
     });
 
-    test('contrôlé : visi 1500–5000 m → MARGINAL (VFR spécial jour), IMC la nuit', () => {
+    test('SERA.5010 : contrôlé : visi 1500–5000 m → MARGINAL (VFR spécial jour), IMC la nuit', () => {
         const jour = getFlightCategory(3000, 50, D);
         assert.equal(jour.cat, 'MARGINAL');
         assert.equal(jour.verdict.key, 'sp_needed');
@@ -125,7 +125,7 @@ describe('getFlightCategory (VMC/IMC — SERA.5005, fiche n°3 audit 27/09)', ()
         assert.equal(nuit.verdict.key, 'sp_night');
     });
 
-    test('IMC : sous les minima même en VFR spécial', () => {
+    test('SERA.5010 : IMC : sous les minima même en VFR spécial', () => {
         assert.equal(getFlightCategory(9999, 4, D).cat, 'IMC');
         assert.equal(getFlightCategory(1200, 50, G).cat, 'IMC');
         assert.equal(getFlightCategory(1200, 3, G).cat, 'IMC');
@@ -136,7 +136,7 @@ describe('getFlightCategory (VMC/IMC — SERA.5005, fiche n°3 audit 27/09)', ()
         assert.equal(getFlightCategory(5000, 50, { controlled: false, isNight: true }).cat, 'VMC');
     });
 
-    test('FICHE n°8 : G, plafond 0–500 ft avec visi tenue → MARGINAL (pas de plafond numérique en classe G)', () => {
+    test('SERA.3105 : FICHE n°8 : G, plafond 0–500 ft avec visi tenue → MARGINAL (pas de plafond numérique en classe G)', () => {
         assert.equal(getFlightCategory(9999, 4, G).cat, 'MARGINAL');
         assert.equal(getFlightCategory(9999, 4, G).verdict.key, 'unctrl_lowceil');
         assert.equal(getFlightCategory(9999, 5, G).verdict.key, 'unctrl_lowceil');

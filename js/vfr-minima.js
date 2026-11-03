@@ -90,6 +90,7 @@ export function tafVisiCeilingAt(tafData, dateMs) {
         if (c != null && (hund == null || c < hund)) hund = c;
         if (hasUnmeasuredCeiling(b.val)) unmeasured = true;
     }
+    // TEMPO et PROB actifs à l'heure cible : on retient le plus pénalisant de la base et des TEMPO (M7, audit 27/09).
     for (const b of (tafData.tempo || [])) {
         if (h >= b.start && h < b.end) {
             const tVisi = b.visi ? parseVisiToMeters(b.visi) : null;
@@ -148,9 +149,11 @@ async function _airspaceContext(icao, lat, lon) {
                 ts: Date.now(),
             };
         } else if (inSiaCov && !siaOk) {
+            // Contexte inconnu ≠ espace non contrôlé : repli sur les minima « contrôlés », plus prudents (N5, audit 27/09).
             out = { zone: null, type: '', classe: '', controlled: true, unknown: true, ts: Date.now() };
         }
     } catch {
+        // Contexte inconnu ≠ espace non contrôlé : repli sur les minima « contrôlés », plus prudents (N5, audit 27/09).
         out = { zone: null, type: '', classe: '', controlled: true, unknown: true, ts: Date.now() };
     }
     if (!out.unknown) _ctxCache.set(key, out);

@@ -3,12 +3,12 @@ import assert from 'node:assert/strict';
 import { evaluateVfrMinima, metarVisiCeiling, VFR_MINIMA, tafVisiCeilingAt } from '../js/vfr-minima.js';
 
 describe('evaluateVfrMinima (matrice réglementaire)', () => {
-    test('contrôlé : visi ≥ 5 km et base ≥ 2500 ft (clearance D) → OK', () => {
+    test('SERA.5005 b) : contrôlé : visi ≥ 5 km et base ≥ 2500 ft (clearance D) → OK', () => {
         assert.equal(evaluateVfrMinima({ controlled: true, visiM: 9999, ceilingFt: 99999 }).level, 'ok');
         assert.equal(evaluateVfrMinima({ controlled: true, visiM: 5000, ceilingFt: 2500 }).level, 'ok');
     });
 
-    test('contrôlé : plafond 1500–2500 ft → PRUDENCE (marge sous couche < 1000 ft — règle pilote 26/09)', () => {
+    test('SERA.5005 b) : contrôlé : plafond 1500–2500 ft → PRUDENCE (marge sous couche < 1000 ft — règle pilote 26/09)', () => {
         const v = evaluateVfrMinima({ controlled: true, visiM: 9999, ceilingFt: 1500 });
         assert.equal(v.level, 'caution');
         assert.equal(v.key, 'ctrl_clearance');
@@ -18,7 +18,7 @@ describe('evaluateVfrMinima (matrice réglementaire)', () => {
         assert.equal(evaluateVfrMinima({ controlled: true, visiM: 4500, ceilingFt: 2000 }).key, 'sp_needed');
     });
 
-    test('contrôlé : sous 5 km mais ≥ 1500 m et ≥ 600 ft → VFR SPÉCIAL (jour)', () => {
+    test('SERA.5010 : contrôlé : sous 5 km mais ≥ 1500 m et ≥ 600 ft → VFR SPÉCIAL (jour)', () => {
         const v = evaluateVfrMinima({ controlled: true, visiM: 4500, ceilingFt: 1200 });
         assert.equal(v.level, 'caution');
         assert.equal(v.key, 'sp_needed');
@@ -33,17 +33,17 @@ describe('evaluateVfrMinima (matrice réglementaire)', () => {
         assert.equal(evaluateVfrMinima({ controlled: true, visiM: 9999, ceilingFt: 5000, isNight: true }).level, 'ok');
     });
 
-    test('contrôlé : sous 1500 m ou sous 600 ft → sous les minima', () => {
+    test('SERA.5010 : contrôlé : sous 1500 m ou sous 600 ft → sous les minima', () => {
         assert.equal(evaluateVfrMinima({ controlled: true, visiM: 1200, ceilingFt: 1200 }).key, 'ctrl_below');
         assert.equal(evaluateVfrMinima({ controlled: true, visiM: 8000, ceilingFt: 400 }).key, 'ctrl_below');
     });
 
-    test('non contrôlé : ≥ 1500 m et plafond STRICTEMENT > 500 ft → OK', () => {
+    test('SERA.5005 a), tableau S5-1 : non contrôlé : ≥ 1500 m et plafond STRICTEMENT > 500 ft → OK', () => {
         assert.equal(evaluateVfrMinima({ controlled: false, visiM: 2000, ceilingFt: 600 }).level, 'ok');
         assert.equal(evaluateVfrMinima({ controlled: false, visiM: 9999, ceilingFt: 99999 }).key, 'unctrl_ok');
     });
 
-    test('FICHE n°8 : plafond 0–500 ft avec visi tenue → PRUDENCE (pas de plafond numérique en classe G)', () => {
+    test('SERA.3105 : FICHE n°8 : plafond 0–500 ft avec visi tenue → PRUDENCE (pas de plafond numérique en classe G)', () => {
         const v = evaluateVfrMinima({ controlled: false, visiM: 2000, ceilingFt: 400 });
         assert.equal(v.level, 'caution');
         assert.equal(v.key, 'unctrl_lowceil');
@@ -52,7 +52,7 @@ describe('evaluateVfrMinima (matrice réglementaire)', () => {
         assert.equal(evaluateVfrMinima({ controlled: false, visiM: 1200, ceilingFt: 400 }).key, 'unctrl_below');
     });
 
-    test('non contrôlé : visi sous le minimum → sous les minima (plafond haut ou non)', () => {
+    test('SERA.5005 a), tableau S5-1 : non contrôlé : visi sous le minimum → sous les minima (plafond haut ou non)', () => {
         assert.equal(evaluateVfrMinima({ controlled: false, visiM: 1200, ceilingFt: 2000 }).key, 'unctrl_below');
     });
 
@@ -66,7 +66,7 @@ describe('evaluateVfrMinima (matrice réglementaire)', () => {
         assert.equal(evaluateVfrMinima({ controlled: false, visiM: NaN, ceilingFt: 1000 }).level, 'unknown');
     });
 
-    test('constantes réglementaires intouchées (8 km dès le FL100 ajouté 06/10)', () => {
+    test('SERA.5005 : constantes réglementaires intouchées (8 km dès le FL100 ajouté 06/10)', () => {
         assert.deepEqual(VFR_MINIMA, {
             CTRL_VISI_M: 5000, CTRL_VISI_M_HIGH: 8000, HIGH_VISI_ALT_FT: 10000,
             CTRL_CEIL_FT: 1500, CTRL_CLEARANCE_FT: 2500,
@@ -205,7 +205,7 @@ describe('airspaceContextFor — contexte indisponible (N5, audit 27/09)', () =>
 });
 
 describe('N15 — visibilité minimale directionnelle', () => {
-    test('0800NE sous 1 500 m : retenue pour les minima', () => {
+    test('SERA.5005 a), tableau S5-1 : 0800NE sous 1 500 m : retenue pour les minima', () => {
         const r = metarVisiCeiling('METAR LFRN 310930Z 24008KT 3000 0800NE BR SCT030 10/09 Q1015');
         assert.equal(r.visiM, 800);
     });

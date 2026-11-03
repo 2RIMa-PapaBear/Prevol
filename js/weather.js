@@ -84,6 +84,7 @@ export function openThresholdsModal() {
     const lblLow = tr.lblLow || "Bas";
     const btnSave = tr.btnSave || "Enregistrer";
     const btnReset = tr.btnReset || "Valeurs par défaut";
+    // Seuils personnalisés signalés : un seuil relevé ou une alerte coupée peut faire taire un faux GO (M8, audit 27/09).
     const customized = JSON.stringify(th) !== JSON.stringify(DEFAULT_THRESHOLDS);
     const customNote = customized
         ? (tr.thCustomNote || 'Seuils personnalisés actifs — différents des valeurs par défaut.')
@@ -224,6 +225,7 @@ export function openThresholdsModal() {
     });
 
     document.getElementById('btn-save-th').addEventListener('click', () => {
+        // Planchers sur les seuils critiques (M8, audit 27/09) : un seuil nul ou négatif laissait tout passer.
         const fl = (id, min, fb) => {
             const n = parseInt(document.getElementById(id).value, 10);
             return Number.isFinite(n) ? Math.max(min, n) : fb;

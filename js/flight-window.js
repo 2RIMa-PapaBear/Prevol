@@ -43,6 +43,8 @@ export function computeFlightWindow(lat, lon, now = new Date()) {
 
     const times = SunCalc.getTimes(now, lat, lon);
     if (!times.sunrise || !times.sunset || isNaN(times.sunrise.getTime())) return null;
+    // Fenêtre de jour = de l'aube civile au crépuscule civil (M6, audit 27/09). Le forfait de ±30 min,
+    // repli seulement, s'écartait jusqu'à 4 min de la nuit réglementaire aux équinoxes.
     const _ok = (d) => d && !isNaN(d.getTime());
     const civil = _ok(times.dawn) && _ok(times.dusk);
     const aeroStart = civil ? times.dawn

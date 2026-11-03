@@ -185,7 +185,7 @@ describe('Vent — décollage (fiche 14)', () => {
         assert.equal(c.fiftyFt, Math.round(2083 * 1.5));
         assert.equal(c.groundRoll, Math.round(935 * 1.5));
     });
-    test('vent ARRIÈRE 2 kt : ×1,10 — palier minimal de la règle', () => {
+    test('Fiche 14 (audit 27/09) : vent ARRIÈRE 2 kt : ×1,10 — palier minimal de la règle', () => {
         const c = correctedTakeoffDistance(0, 15, { headwindKt: -2 });
         assert.ok(Math.abs(c.windFactor - 1.10) < 1e-9, `windFactor ${c.windFactor}`);
     });

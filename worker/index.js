@@ -9,7 +9,7 @@ const CORS = {
     'Access-Control-Allow-Methods': 'GET, HEAD, OPTIONS',
     'Access-Control-Allow-Headers': '*',
 };
-import { mergePibChunks } from './fusion-pib.mjs';
+import { mergePibChunks, ajouterZonesPib } from './fusion-pib.mjs';
 
 const TTL_PDF_SEC = 7 * 86400;
 const ROUTES_A_COMPTE = /^\/(notam|temsi|fronts|sigmet)$/;
@@ -582,6 +582,7 @@ async function handleGet(request, env, ctx) {
 }
 const NOTAM_BODY_MAX = 16 * 1024;
 const NOTAM_ROUTE_MAX = 25;
+const NOTAM_ZONES_MAX = 12;
 const isCodeNotam = (c) => { const s = String(c || '').toUpperCase(); return /^[A-Z][A-Z0-9]{3}$/.test(s) && !/^ZZ[A-Z]{2}$/.test(s); };
 const borne = (v, min, max, def) => { const n = Math.round(Number(v)); return Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : def; };
 // SOFIA attend la durée de validité en HHMM (0001 à 9600) ; en minutes brutes il répond 500 (constaté le 30/10/2026).
@@ -605,10 +606,16 @@ export function validerParamsNotam(brut) {
         if (!lat || !long) return { erreur: 'zone invalide' };
         area = { lat, long, radiusNm: borne(p.area.radiusNm, 1, 100, 30) };
     }
+    // N5 : cercles de zone qui couvrent les tronçons touchant un point libre, inconnu de SOFIA.
+    // Le nombre est plafonné pour rester sous la limite de sous-requêtes du worker.
+    const zones = (Array.isArray(p.zones) ? p.zones : [])
+        .map(z => ({ lat: dms(z?.lat, /^\d{4}[NS]$/), long: dms(z?.long, /^\d{5}[EW]$/), radiusNm: borne(z?.radiusNm, 1, 100, 20) }))
+        .filter(z => z.lat && z.long)
+        .slice(0, Math.max(0, Math.min(NOTAM_ZONES_MAX, 40 - legs.length)));
     const validFrom = typeof p.validFrom === 'string' && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/.test(p.validFrom)
         ? p.validFrom : null;
     return {
-        route, legs, area, validFrom,
+        route, legs, area, zones, validFrom,
         durationMin: borne(p.durationMin, 1, 4320, 1200),
         flLower: borne(p.flLower, 0, 999, 0),
         flUpper: borne(p.flUpper, 0, 999, 999),
@@ -693,6 +700,29 @@ async function pibNotam(request) {
         if (res.status !== 200 || !t.trim().startsWith('{')) return null;
         return JSON.parse(JSON.parse(t)['status.message']);
     };
+    const zonePib = async (z) => {
+        const zp = new URLSearchParams();
+        for (const [k, v] of body.entries()) {
+            if (k === 'route[]' || k === 'lat' || k === 'long' || k === 'radius') continue;
+            zp.set(k, k === ':operation' ? 'postAreaPibRequest' : v);
+        }
+        zp.set('lat', z.lat); zp.set('long', z.long); zp.set('radius', String(z.radiusNm));
+        const res = await fetch(`${SOFIA}/sofia`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/x-www-form-urlencoded',
+                ...(cookie ? { 'Cookie': cookie } : {}),
+                'Referer': `${SOFIA}/sofia/pages/notamform.html`,
+                'X-Requested-With': 'XMLHttpRequest',
+                'Accept': 'application/json, text/javascript, */*; q=0.01',
+                'User-Agent': 'papabear56-meteo-relais/1.0',
+            },
+            body: zp.toString(),
+        });
+        const t = await res.text();
+        if (res.status !== 200 || !t.trim().startsWith('{')) return null;
+        return JSON.parse(JSON.parse(t)['status.message']);
+    };
 
     const inner = await appelSofia({}).catch(async (e) => {
         if (route.length < 2 || params.area) throw e;
@@ -703,6 +733,12 @@ async function pibNotam(request) {
         return mergePibChunks(valid);
     });
     if (!inner || !inner.listnotams) throw new Error('PIB sans listnotams');
+    let pib = inner;
+    if (params.zones.length && !params.area) {
+        const zonesPib = await Promise.all(params.zones.map(z => zonePib(z).catch(() => null)));
+        pib = ajouterZonesPib(inner, zonesPib);
+        pib.zonesCouvertes = { demandees: params.zones.length, obtenues: zonesPib.filter(z => z?.listnotams).length };
+    }
     const legs = params.legs;
     if (legs.length) {
         const dossiers = await Promise.all(legs.map(async ([a, b]) => {
@@ -716,9 +752,9 @@ async function pibNotam(request) {
                 return [a, n ? dep : {}];
             } catch { return [a, null]; }
         }));
-        inner.waypointDossiers = Object.fromEntries(dossiers.filter(([a]) => a));
+        pib.waypointDossiers = Object.fromEntries(dossiers.filter(([a]) => a));
     }
-    return reponse(200, JSON.stringify(inner), 'application/json');
+    return reponse(200, JSON.stringify(pib), 'application/json');
 }
 
 function reponse(statut, corps, type = 'text/plain') {

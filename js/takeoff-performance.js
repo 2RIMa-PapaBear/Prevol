@@ -70,6 +70,11 @@ export function surfaceFactorFor(phase, soft, { wet = false, contaminated = fals
     const t = SURFACE[phase][soft ? 'soft' : 'hard'];
     return contaminated ? t.contaminated : wet ? t.wet : t.dry;
 }
+// Décollage, méthode de référence (arbitrage pilote 15/09) : ×1,15 par 1 000 ft d'altitude pression,
+// ×1,10 par 10 °C au-dessus d'ISA, revêtement selon SURFACE, ×1,20 par 10 % de masse au-delà de la
+// masse de référence du manuel, ×1,05 par 1 % de pente montante, ×1,10 par 2 kt de vent arrière.
+// Pente descendante et vent de face ne sont jamais crédités : le manuel ne publie pas ces réductions
+// (fiches 6 et 14, audit 27/09). La marge de la fiche avion s'ajoute ensuite, dans le verdict.
 export function correctedTakeoffDistance(pressureAltFt, oatDegC, opts = {}) {
     const ref = getAircraftRef();
     const zpK = Math.max(0, pressureAltFt) / 1000;
@@ -107,6 +112,9 @@ export function correctedTakeoffDistance(pressureAltFt, oatDegC, opts = {}) {
         windFactor,
     };
 }
+// Atterrissage : ×1,05 par 1 000 ft et par 10 °C au-dessus d'ISA ; vent de face −10 % par 10 kt
+// (plancher −30 %), vent arrière +20 % par 10 kt (plafond +60 %) ; ×1,10 par 10 % de masse ;
+// ×1,05 par 1 % de pente DESCENDANTE (freinage défavorable). La pente montante n'est pas créditée.
 export function correctedLandingDistance(pressureAltFt, oatDegC, refRollFt, refFiftyFt, opts = {}) {
     if (!Number.isFinite(refRollFt) || refRollFt <= 0
         || !Number.isFinite(refFiftyFt) || refFiftyFt <= 0) return null;

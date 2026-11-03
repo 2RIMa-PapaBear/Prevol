@@ -18,6 +18,7 @@ export function setDaThreshold(ft) {
     }
 }
 export function pressureAltitude(elevationFt, qnhHpa) {
+    // 27,3 ft/hPa (atmosphère standard) : la constante 27 sous-estimait l'altitude pression en dépression (m10, audit 23/10).
     return elevationFt + 27.3 * (1013.25 - qnhHpa);
 }
 export function isaTemp(altFt) {

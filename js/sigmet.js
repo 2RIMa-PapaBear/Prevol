@@ -146,6 +146,7 @@ function _inferHazard(raw) {
     if (/\bIFR|\bCIG|\bVIS/.test(r)) return 'IFR';
     return 'OTHER';
 }
+// Filtre géographique du GO/NO-GO (M5, audit 27/09) : sans position ou sans géométrie, le SIGMET est retenu.
 export const SIGMET_ROUTE_NM = 40;
 
 function _distNm(a, b) {

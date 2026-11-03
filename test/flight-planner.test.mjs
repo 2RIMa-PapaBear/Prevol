@@ -233,14 +233,14 @@ describe('computeFuel', () => {
         assert.equal(f.totalL, 35);
     });
 
-    test('réserve jour (30 min)', () => {
+    test('NCO.OP.125 : réserve jour (30 min)', () => {
         const f = computeFuel(60, 35, RESERVES.DAY_MIN);
         assert.equal(f.tripFuelL, 35);
         assert.equal(f.reserveL, 17.5);
         assert.equal(f.totalL, 52.5);
     });
 
-    test('réserve nuit (45 min) > réserve jour', () => {
+    test('NCO.OP.125 : réserve nuit (45 min) > réserve jour', () => {
         const f = computeFuel(60, 35, RESERVES.NIGHT_MIN);
         assert.ok(f.reserveL > 17.5);
         assert.equal(f.reserveL, 26.3);
@@ -328,13 +328,13 @@ describe('_fallbackProfile (repli sans relief, 20/09)', () => {
     });
 });
 describe('regulatoryReserveMin (fiche 7 — ULM vs avion certifié)', () => {
-    test('avion certifié : 30 min jour, 45 min nuit', () => {
+    test('NCO.OP.125 : avion certifié : 30 min jour, 45 min nuit', () => {
         assert.equal(regulatoryReserveMin({}), RESERVES.DAY_MIN);
         assert.equal(regulatoryReserveMin({ isNight: true }), RESERVES.NIGHT_MIN);
         assert.equal(regulatoryReserveMin(), RESERVES.DAY_MIN, 'sans arguments : avion de jour');
     });
 
-    test('ULM : 15 min de jour ; la nuit reste 45 min (par prudence)', () => {
+    test('Arrêté OPS-ULM art. 4.1.4 : ULM : 15 min de jour ; la nuit reste 45 min (par prudence)', () => {
         assert.equal(regulatoryReserveMin({ isULM: true }), RESERVES.DAY_MIN_ULM);
         assert.equal(RESERVES.DAY_MIN_ULM, 15);
         assert.equal(regulatoryReserveMin({ isULM: true, isNight: true }), RESERVES.NIGHT_MIN);
@@ -348,7 +348,7 @@ describe('regulatoryReserveMin (fiche 7 — ULM vs avion certifié)', () => {
 });
 
 describe('clearanceMinFt — marge de franchissement conseillée (FRA.5005 c) 5) la nuit, document SERA/FR v2.3 p. 54)', () => {
-    test('1000 ft conseillés le jour (500 ft réglementaires : clearanceLegalFt), 1500 ft la NUIT (mise en œuvre française)', () => {
+    test('SERA.5005 f) 2), FRA.5005 c) 5) : 1000 ft conseillés le jour (500 ft réglementaires : clearanceLegalFt), 1500 ft la NUIT (mise en œuvre française)', () => {
         assert.equal(clearanceMinFt(false), 1000);
         assert.equal(clearanceMinFt(), 1000, 'défaut : jour');
         assert.equal(clearanceMinFt(true), 1500);
@@ -405,7 +405,7 @@ describe('computeLocalFuelDevis — devis vol local partagé (fiche 26 : le refr
         assert.equal(d.totalL, 36);
     });
 
-    test('localReserveMin (F1 + correction pilote 05/10) : 30 avion jour / 15 ULM jour / 45 nuit', () => {
+    test('Arrêté du 24/07/1991 § 5.6.4 : localReserveMin (F1 + correction pilote 05/10) : 30 avion jour / 15 ULM jour / 45 nuit', () => {
         assert.equal(localReserveMin({}), 30);
         assert.equal(localReserveMin({ isULM: true }), 15);
         assert.equal(localReserveMin({}, true), 45);

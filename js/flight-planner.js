@@ -60,6 +60,8 @@ async function loadRouteAirspaces(elevProfile, cruiseAltFt) {
         return groups;
     } catch { return null; }
 }
+// Réserve finale en navigation : 30 min de jour (NCO.OP.125, plus strict que les 20 min de l'arrêté
+// du 24/07/1991 § 5.6.3), 45 min de nuit ; ULM 15 min de jour (arrêté du 17/02/2025, art. 4.1.4).
 const RESERVE_MIN_DAY = 30;
 const RESERVE_MIN_NIGHT = 45;
 const RESERVE_MIN_DAY_ULM = 15;
@@ -71,12 +73,18 @@ export const TAXI_MIN_DEP = 5;
 export const TAXI_MIN_ARR = 5;
 export const INTEGRATION_MIN = 5;
 const GROUND_MIN = TAXI_MIN_DEP + TAXI_MIN_ARR + INTEGRATION_MIN;
+// Vol local au voisinage du départ : 30 min de jour, 45 min de nuit (arrêté du 24/07/1991 § 5.6.4).
+// La nuit est retenue dès que le départ ou la fin estimée du vol y tombe (localFlightIsNight).
 export const LOCAL_RESERVE_MIN_DAY = 30;
 export const LOCAL_RESERVE_MIN_NIGHT = 45;
 export function localReserveMin(ac = {}, isNight = false) {
     if (isNight) return LOCAL_RESERVE_MIN_NIGHT;
     return ac?.isULM ? RESERVE_MIN_DAY_ULM : LOCAL_RESERVE_MIN_DAY;
 }
+// Altitude VRAIE de croisière (M4, audit 23/10) : l'altitude indiquée surestime l'altitude vraie
+// par QNH bas (27,3 ft/hPa) ou air froid (4 ft par 1 000 ft et par °C sous ISA). La marge au relief
+// se calcule sur l'altitude vraie, et seul le sens défavorable est appliqué : chaud ou anticyclone
+// ne donnent aucun crédit.
 export function trueCruiseAltitude(cruiseFt, qnh, oat, source = null) {
     const alt = Number.isFinite(cruiseFt) ? cruiseFt : 0;
     let qnhPenaltyFt = 0;
@@ -95,6 +103,8 @@ export function trueCruiseAltitude(cruiseFt, qnh, oat, source = null) {
         source: qnhPenaltyFt || tempPenaltyFt ? source : null,
     };
 }
+// QNH et température du DÉPART, lus seulement si le terrain affiché est ce départ : pas de correction
+// plutôt qu'une correction calée sur un autre terrain.
 function _depQnhOat(fromIcao) {
     try {
         const lp = state?.lastParsed;
@@ -340,6 +350,9 @@ export function computeFuel(legTimeMin, fuelBurnLph, reserveMin, groundMin = 0) 
         totalL: Math.round((tripFuelL + reserveL + groundL) * 10) / 10,
     };
 }
+// Branche dégagement (NCO.OP.125) : carburant pour rejoindre la destination, puis le dégagement, plus
+// la réserve. La vitesse sol est recalculée sur le cap de la branche avec le vent : la moyenne de la
+// route ignorait un vent de face sur le déroutement (audit 27/09).
 export function computeDiversionLeg(destLat, destLon, divLat, divLon, fuelBurnLph, tasKt, wind = null, refGsKt = 0) {
     if (!Number.isFinite(destLat) || !Number.isFinite(destLon)
         || !Number.isFinite(divLat) || !Number.isFinite(divLon)) return null;
@@ -475,6 +488,8 @@ function _withDiversion(fuel, diversion) {
         totalL: Math.round((fuel.totalL + diversion.fuelL) * 10) / 10,
     };
 }
+// Le carburant inutilisable du manuel n'est jamais consommable mais reste dans le réservoir :
+// le total requis l'inclut (retour pilote 19/09).
 export function withUnusableFuel(fuel, unusableFuelL) {
     const unusableL = Math.round(((unusableFuelL > 0) ? unusableFuelL : 0) * 10) / 10;
     if (!(unusableL > 0)) return { ...fuel, unusableL: 0 };

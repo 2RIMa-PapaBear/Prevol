@@ -298,7 +298,7 @@ describe('pointInEnvelopeTolerant — CG sur la limite (A6, audit 27/09)', () =>
         assert.equal(wb.pointInEnvelopeTolerant(RECT, 550, 510), false, '10 mm dehors : rejeté');
     });
 
-    test('computeWb : CG pile sur la limite arrière → verdict ok (pas danger)', async () => {
+    test('Manuel de vol, limites incluses (A6) : computeWb : CG pile sur la limite arrière → verdict ok (pas danger)', async () => {
         const acWb = {
             units: { mass: 'kg', arm: 'mm' },
             emptyMassKg: 500, emptyArmMm: 400, mtowKg: 700, fuelDensity: 0.72,

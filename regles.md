@@ -1,0 +1,97 @@
+# Règles codées dans Prévol
+
+Ce tableau liste les règles de sécurité et de réglementation que l'appli applique, avec leur seuil, leur référence et l'endroit du code qui les porte.
+
+Il est vérifié par `test/regles.test.mjs` : pour chaque ligne, le test cherche l'**ancre** dans le **fichier**. Si une règle disparaît ou change de valeur dans le code sans que ce tableau suive, le test échoue, et son nom cite la référence en cause. Une règle modifiée volontairement se reporte donc ici dans le même commit.
+
+Les références sont celles citées par le code et les rapports d'audit. Celles marquées « à confirmer » n'ont pas été relues sur le texte en vigueur.
+
+## Liens
+
+- **SERA** : règlement d'exécution (UE) n° 923/2012, [EUR-Lex](https://eur-lex.europa.eu/legal-content/FR/TXT/?uri=CELEX:32012R0923). FRA.xxxx désigne les mesures françaises de mise en œuvre de SERA.
+- **Part-NCO** : règlement (UE) n° 965/2012, annexe VII, [EUR-Lex](https://eur-lex.europa.eu/legal-content/FR/TXT/?uri=CELEX:32012R0965).
+- **Arrêté du 24/07/1991** : conditions d'utilisation des aéronefs civils en aviation générale, [Légifrance](https://www.legifrance.gouv.fr/search/all?query=arr%C3%AAt%C3%A9%20du%2024%20juillet%201991%20conditions%20d%27utilisation%20des%20a%C3%A9ronefs%20civils%20en%20aviation%20g%C3%A9n%C3%A9rale).
+- **Arrêté OPS-ULM du 17/02/2025** : [Légifrance](https://www.legifrance.gouv.fr/jorf/id/JORFTEXT000051234453). Une révision est entrée en vigueur le 01/07/2026.
+- **AIP France** : [SIA](https://www.sia.aviation-civile.gouv.fr/).
+- **Safety Sense** : notices de la CAA britannique, [liste](https://www.caa.co.uk/general-aviation/safety-topics/safety-sense-leaflets).
+- **Audits** : `docs/rapport-audit-*.md` et `docs/compte-rendu-audits-octobre-2026.md`.
+
+## Minima météo VMC
+
+| ID | Règle | Seuil | Référence | Fichier | Ancre |
+|---|---|---|---|---|---|
+| R01 | Visibilité en espace contrôlé | 5 km | SERA.5005 a), tableau S5-1 | js/core.js | `CTRL_VISI_M: 5000` |
+| R02 | Plafond pour décoller, atterrir ou entrer en CTR | 1 500 ft | SERA.5005 b) 1) | js/core.js | `CTRL_CEIL_FT: 1500` |
+| R03 | Visibilité au FL100 et au-dessus | 8 km | SERA.5005 a), tableau S5-1 | js/core.js | `CTRL_VISI_M_HIGH: 8000` |
+| R04 | VFR spécial sur clairance | 1 500 m et 600 ft | SERA.5010 c) | js/core.js | `SP_CEIL_FT: 600` |
+| R05 | Visibilité réduite en espace non contrôlé, de jour | 1 500 m | SERA.5005 a), tableau S5-1 | js/core.js | `UNCTRL_VISI_M: 1500` |
+| R06 | Plafond de nuit, tous espaces | 1 500 ft | SERA.5005 c) 3) i) | js/core.js | `NIGHT_CEIL_FT: 1500` |
+| R07 | Pas de visibilité réduite de nuit | 5 km | SERA.5005 c) 3) ii) | js/core.js | `(isNight ? VMC_MINIMA.CTRL_VISI_M : VMC_MINIMA.UNCTRL_VISI_M)` |
+| R08 | Classe G sous 500 ft : légal mais prudence, pas IMC | 500 ft | SERA.3105 (fiche 8, audit 27/09) | js/core.js | `key: 'unctrl_lowceil'` |
+| R09 | Classe d'espace inconnue : minima « contrôlés » | — | Audit 27/09, N5 | js/vfr-minima.js | `controlled: true, unknown: true` |
+| R10 | Visibilité absente = inconnue, jamais 10 km | — | Ré-audit 26/09 | js/go-nogo.js | `const visiM = visiStr ? parseVisiToMeters(visiStr) : null;` |
+| R11 | TEMPO et PROB : le plus pénalisant est retenu | — | Audit 27/09, M7 | js/vfr-minima.js | `for (const b of (tafData.tempo` |
+
+## Nuit aéronautique
+
+| ID | Règle | Seuil | Référence | Fichier | Ancre |
+|---|---|---|---|---|---|
+| R12 | Nuit = hors crépuscules civils (soleil à −6°) | — | Règlement (UE) 923/2012, art. 2 | js/engine.js | `if (dawnOk && duskOk) return t < times.dawn.getTime()` |
+| R13 | Fenêtre de jour de l'aube civile au crépuscule civil | — | Règlement (UE) 923/2012, art. 2 | js/flight-window.js | `const aeroStart = civil ? times.dawn` |
+| R14 | Nuit aéronautique : verdict NO-GO | — | Règlement (UE) 923/2012, art. 2 | js/go-nogo.js | `if (flightWin && flightWin.status === 'night') {` |
+| R15 | Avion limité au VFR de jour par son manuel : vol de nuit signalé | — | Manuel de vol (WT9 LSA § 2.12) | js/go-nogo.js | `getActiveAircraft()?.vfrDayOnly` |
+
+## Hauteurs, niveaux et espaces
+
+| ID | Règle | Seuil | Référence | Fichier | Ancre |
+|---|---|---|---|---|---|
+| R16 | Hauteur minimale de jour, et de nuit | 500 ft, 1 500 ft | SERA.5005 f) 2), FRA.5005 c) 5) | js/flight-planner.js | `return isNight ? 1500 : 500;` |
+| R17 | Marge conseillée au relief et aux obstacles | 1 000 ft jour, 1 500 ft nuit | FRA.5005 c) 5) | js/flight-planner.js | `return isNight ? 1500 : 1000;` |
+| R18 | Niveaux semi-circulaires au-dessus de 3 000 ft ASFC | 3 000 ft | SERA.5005 g), AIP ENR 1.7.5 | js/flight-planner.js | `SEMICIRCULAR_MIN_FT = 3000` |
+| R19 | Altitude de transition | 5 000 ft | AIP ENR 1.7 | js/flight-planner.js | `TRANSITION_ALT_FT = 5000` |
+| R20 | Marge calculée sur l'altitude vraie (QNH bas, air froid) | 27,3 ft/hPa | Audit 23/10, M4 | js/flight-planner.js | `27.3 * (1013.25 - qnh)` |
+| R21 | Pas de VFR au-dessus du FL195 | FL195 | SERA.5005 | js/airspace-profile.js | `MAX_BASE_FT = 19500` |
+| R22 | Zones R, D et P toujours montrées sur le profil | — | Consigne pilote 20/09, audit 27/09 A8 | js/airspace-profile.js | `const rdp = isRdpZone(as.name` |
+| R23 | Limites ASFC converties avec le relief, zone toujours élargie | — | Audit 27/09, M13 | js/airspace-profile.js | `const _elevs = points.map(p => p.elevFt)` |
+
+## Carburant
+
+| ID | Règle | Seuil | Référence | Fichier | Ancre |
+|---|---|---|---|---|---|
+| R24 | Réserve finale en navigation, de jour | 30 min | NCO.OP.125 | js/flight-planner.js | `RESERVE_MIN_DAY = 30` |
+| R25 | Réserve finale de nuit | 45 min | NCO.OP.125 | js/flight-planner.js | `RESERVE_MIN_NIGHT = 45` |
+| R26 | Réserve ULM de jour | 15 min | Arrêté OPS-ULM du 17/02/2025, art. 4.1.4 (à confirmer sur la révision du 01/07/2026) | js/flight-planner.js | `RESERVE_MIN_DAY_ULM = 15` |
+| R27 | Réserve d'un vol local, de jour | 30 min | Arrêté du 24/07/1991, annexe § 5.6.4 | js/flight-planner.js | `LOCAL_RESERVE_MIN_DAY = 30` |
+| R28 | Réserve d'un vol local, de nuit | 45 min | Arrêté du 24/07/1991, annexe § 5.6.4 | js/flight-planner.js | `LOCAL_RESERVE_MIN_NIGHT = 45` |
+| R29 | Carburant pour rejoindre le dégagement, vent compris | — | NCO.OP.125 | js/flight-planner.js | `export function computeDiversionLeg(` |
+| R30 | Carburant inutilisable ajouté au total requis | — | Manuel de vol | js/flight-planner.js | `export function withUnusableFuel(` |
+
+## Performances piste
+
+| ID | Règle | Seuil | Référence | Fichier | Ancre |
+|---|---|---|---|---|---|
+| R31 | Revêtement au décollage (herbe sèche, mouillée, contaminée) | ×1,20, ×1,30, ×1,30 | Safety Sense 7, audit 27/10 M7 | js/takeoff-performance.js | `takeoff: { soft: { dry: 1.20, wet: 1.30, contaminated: 1.30 }` |
+| R32 | Revêtement à l'atterrissage (herbe sèche, mouillée, contaminée) | ×1,20, ×1,35, ×1,35 | Safety Sense 7, audit 27/10 M7 | js/takeoff-performance.js | `landing: { soft: { dry: 1.20, wet: 1.35, contaminated: 1.35 }` |
+| R33 | Marge de piste = marge de la fiche avion | 20 % par défaut, 50 % au plus | Audit 27/10, M6 | js/takeoff-performance.js | `Math.max(0, Math.min(50, v)) : 20` |
+| R34 | Vent arrière au décollage | ×1,10 par 2 kt | Audit 27/09, fiche 14 | js/takeoff-performance.js | `windFactor = 1 + Math.abs(hwKt) * 0.05` |
+| R35 | Pente descendante jamais créditée au décollage | ×1,05 par 1 % montant | Audit 27/09, fiche 6 | js/takeoff-performance.js | `opts.slopePct > 0.05` |
+| R36 | Altitude pression | 27,3 ft/hPa | Atmosphère type OACI, audit 23/10 m10 | js/density-altitude.js | `27.3 * (1013.25 - qnhHpa)` |
+| R37 | Vent traversier : seuils génériques ou limite du manuel | 12 et 15 kt | Manuel de vol (traversier démontré) | js/go-nogo.js | `caution: limit ? Math.min(12, Math.round(limit * 0.8)) : 12,` |
+| R38 | Dégagement jamais proposé s'il est IMC ou inatterrissable pour l'avion | — | Audit 27/09 (le code cite NCO.OP.105, à confirmer) | js/alternates.js | `if (r?.cat?.cat === 'IMC') continue;` |
+
+## Masse et centrage
+
+| ID | Règle | Seuil | Référence | Fichier | Ancre |
+|---|---|---|---|---|---|
+| R39 | Limites de centrage incluses | 0,5 kg, 1 mm | Manuel de vol, audit 27/09 A6 | js/wb-core.js | `export function pointInEnvelopeTolerant(` |
+| R40 | Enveloppe jamais réordonnée | — | Audit 27/09, fiche 16 | js/wb-core.js | `export function envelopeSelfCrossings(` |
+| R41 | Masse minimale du pilote | Selon le manuel | Manuel de vol (WT9 § 2.7), audit 27/10 M9 | js/wb-core.js | `wb.minPilotKg > 0 && pilotRow` |
+
+## Météo dangereuse et NOTAM
+
+| ID | Règle | Seuil | Référence | Fichier | Ancre |
+|---|---|---|---|---|---|
+| R42 | SIGMET retenu s'il approche le terrain ou la route | 40 NM | Audit 27/09, M5 | js/sigmet.js | `SIGMET_ROUTE_NM = 40` |
+| R43 | Seuils d'alerte météo avec planchers | — | Audit 27/09, M8 | js/weather.js | `const fl = (id, min, fb) => {` |
+| R44 | Fenêtre du dossier NOTAM | 36 h | Audit 27/10, N5 | js/notam.js | `NOTAM_WINDOW_MIN = 36 * 60` |
+| R45 | Points libres couverts par zone dans le dossier NOTAM | Demi-couloir 15 NM | Audit 27/10, N5 | js/notam.js | `demiCouloirNm = 15` |

@@ -1,7 +1,10 @@
 const FT_PER_M = 3.28084;
 const ADMIN_NAME_RE = /\bFIR\b|\bUIR\b|\bLTA\b/;
+// Pas de VFR au-dessus du FL195 (SERA.5005) : une zone de plancher plus haut ne concerne aucun vol de l'appli.
 export const MAX_BASE_FT = 19500;
 export const ALT_TOLERANCE_FT = 1000;
+// Zones R, D et P toujours montrées dès que la route les traverse, quelle que soit l'altitude :
+// activation et NOTAM restent à vérifier (consigne pilote 20/09).
 const RDP_NAME_RE = /^(?:LF-)?[RDP][\s-]?\d/i;
 export function isRdpZone(name) {
     return RDP_NAME_RE.test(String(name || '').trim());
@@ -143,6 +146,8 @@ function _mergeRanges(ranges) {
 export function computeRouteAirspaces(points, items, opts) {
     if (!Array.isArray(points) || points.length < 2 || !Array.isArray(items)) return null;
     const cruise = Number.isFinite(opts?.cruiseAltFt) && opts.cruiseAltFt > 0 ? opts.cruiseAltFt : null;
+    // Limites « ASFC » (au-dessus du sol) converties avec le relief de la route : plancher sur le sol le
+    // plus bas, plafond sur le plus haut, ce qui élargit toujours la zone (M13, audit 27/09).
     const _elevs = points.map(p => p.elevFt).filter(Number.isFinite);
     const elevMin = _elevs.length ? Math.min(..._elevs) : 0;
     const elevMax = _elevs.length ? Math.max(..._elevs) : 0;

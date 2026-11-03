@@ -27,6 +27,8 @@ export function pointInEnvelope(envelope, mass, arm) {
     }
     return inside;
 }
+// Un CG posé exactement sur la limite certifiée est légal (limites incluses, convention des manuels) :
+// tolérance de 0,5 kg et 1 mm (A6, audit 27/09).
 export function pointInEnvelopeTolerant(envelope, mass, arm) {
     if (pointInEnvelope(envelope, mass, arm)) return true;
     const DM = 0.5, DA = 1;
@@ -48,6 +50,8 @@ export function armLimitsAt(envelope, mass) {
     }
     return { fwdMm: fwd, aftMm: aft };
 }
+// Diagnostic de saisie : une enveloppe entrée masse par masse trace un zigzag qui se croise. Le système
+// ne réordonne jamais les sommets, un tri élargirait une enveloppe concave (fausses marges).
 export function envelopeSelfCrossings(points) {
     if (!Array.isArray(points) || points.length < 4) return 0;
     const orient = (a, b, c) =>

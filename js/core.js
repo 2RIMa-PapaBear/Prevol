@@ -492,6 +492,12 @@ export function parseMetarQnhOat(raw) {
         oat: mT ? (mT[1].startsWith('M') ? -parseInt(mT[1].slice(1), 10) : parseInt(mT[1], 10)) : null,
     };
 }
+// Minima VMC de SERA.5005, aviation légère sous le FL100 : espace contrôlé, visibilité 5 km et
+// plafond 1 500 ft, « VMC » plein à 2 500 ft pour garder 1 000 ft sous la couche (règle pilote 26/09) ;
+// VFR spécial sur clairance : 1 500 m et 600 ft, interdit de nuit. Espace non contrôlé : 1 500 m
+// de jour seulement (SERA.5005 b) 2)) ; de nuit 5 km et plafond 1 500 ft (SERA.5005 c) 3) i)).
+// À partir du FL100, 8 km.
+// Une donnée inconnue vaut null, jamais 10 km : le critère absent ne juge pas (ré-audit 26/09).
 export const VMC_MINIMA = {
     CTRL_VISI_M: 5000,
     CTRL_VISI_M_HIGH: 8000,
@@ -534,6 +540,8 @@ export function evaluateVmc({ controlled, visiM = null, ceilingFt = null, isNigh
     }
     const ceilOk = ceilingFt == null || ceilingFt > VMC_MINIMA.UNCTRL_CEIL_FT;
     if (visiOk && ceilOk) return { vmc: 'VMC', level: 'ok', key: 'unctrl_ok' };
+    // Classe G : pas de plafond numérique (« hors nuages, en vue de la surface »). Sous 500 ft avec la
+    // visibilité tenue, c'est légal mais très bas : prudence (SERA.3105), pas IMC (fiche 8, audit 27/09).
     if (visiOk && ceilingFt != null && ceilingFt <= VMC_MINIMA.UNCTRL_CEIL_FT) {
         return { vmc: 'MARGINAL', level: 'caution', key: 'unctrl_lowceil' };
     }
@@ -541,6 +549,8 @@ export function evaluateVmc({ controlled, visiM = null, ceilingFt = null, isNigh
 }
 
 const CAT_CLASS = { VMC: 'cat-vmc', MARGINAL: 'cat-marginal', IMC: 'cat-imc' };
+// Sans classe d'espace connue, on retient le pire des deux cas (contrôlé, non contrôlé) :
+// jamais de verdict optimiste en attendant la classe réelle.
 export function getFlightCategory(visiM, ceilHundFt, ctx = state._airspaceCtx ?? null) {
     const ceilingFt = ceilHundFt == null ? null : (ceilHundFt >= 999 ? 99999 : ceilHundFt * 100);
     const altFt = ctx?.altFt ?? null;

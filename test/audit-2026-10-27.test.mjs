@@ -40,15 +40,15 @@ describe('N1 — dégagement recommandé', () => {
 });
 
 describe('M2 — VFR de nuit : plafond 1500 ft dans tous les espaces (SERA.5005 c) 3) i))', () => {
-    test('espace G de nuit, plafond 1000 ft → interdit', () => {
+    test('SERA.5005 c) 3) i) : espace G de nuit, plafond 1000 ft → interdit', () => {
         const v = evaluateVmc({ controlled: false, visiM: 9999, ceilingFt: 1000, isNight: true });
         assert.equal(v.level, 'danger');
         assert.equal(v.key, 'night_ceil');
     });
-    test('espace G de nuit, plafond 1500 ft → OK', () => {
+    test('SERA.5005 c) 3) i) : espace G de nuit, plafond 1500 ft → OK', () => {
         assert.equal(evaluateVmc({ controlled: false, visiM: 9999, ceilingFt: 1500, isNight: true }).level, 'ok');
     });
-    test('espace G de jour, plafond 1000 ft → OK (inchangé)', () => {
+    test('SERA.5005 a), tableau S5-1 : espace G de jour, plafond 1000 ft → OK (inchangé)', () => {
         assert.equal(evaluateVmc({ controlled: false, visiM: 9999, ceilingFt: 1000 }).level, 'ok');
     });
 });
@@ -185,7 +185,7 @@ describe('Hauteur minimale — deux seuils (SERA.5005 f) 2) / marge conseillée)
     const { clearanceMinFt, clearanceLegalFt } = await import('../js/flight-planner.js');
     const prof = { points: [{ frac: 0, elevFt: 0 }, { frac: 0.5, elevFt: 1000 }, { frac: 1, elevFt: 0 }] };
     const jour = (alt) => evaluateClearance(prof, alt, clearanceMinFt(false), null, 0, 1, clearanceLegalFt(false));
-    test('seuils : 500 ft réglementaire / 1000 ft conseillé le jour, 1500 ft la nuit', () => {
+    test('SERA.5005 f) 2), FRA.5005 c) 5) : seuils : 500 ft réglementaire / 1000 ft conseillé le jour, 1500 ft la nuit', () => {
         assert.equal(clearanceLegalFt(false), 500);
         assert.equal(clearanceLegalFt(true), 1500);
     });
@@ -197,7 +197,7 @@ describe('Hauteur minimale — deux seuils (SERA.5005 f) 2) / marge conseillée)
         assert.equal(jour(2000).level, 'ok');
         assert.equal(jour(900).belowTerrain, true);
     });
-    test('nuit : rouge sous 1500 ft', () => {
+    test('FRA.5005 c) 5) : nuit : rouge sous 1500 ft', () => {
         const nuit = evaluateClearance(prof, 2400, clearanceMinFt(true), null, 0, 1, clearanceLegalFt(true));
         assert.equal(nuit.level, 'danger');
     });

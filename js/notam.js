@@ -51,7 +51,7 @@ const CATS_FIR = () => (isFr() ? {
     autres_info: 'Other information',
 });
 const GROUPS = () => (isFr() ? {
-    ADDep: 'Départ', ADDes: 'Arrivée', ADDeg: 'Dégagements', ADSur: 'Survollés',
+    ADDep: 'Départ', ADDes: 'Arrivée', ADDeg: 'Dégagements', ADSur: 'Survolés',
     FIR: 'En route (FIR)', Other: 'Autres zones',
 } : {
     ADDep: 'Departure', ADDes: 'Destination', ADDeg: 'Alternates', ADSur: 'En route',
@@ -182,6 +182,45 @@ export function airfieldsWithinNm(centerLat, centerLon, radiusNm, allAirports, m
         .slice(0, max);
     return proches.map(x => x.a.icao);
 }
+// N5 : SOFIA ne prend que des codes OACI pour un PIB de route. Chaque tronçon qui touche un point
+// libre est couvert par des cercles de zone : avec un espacement d et un rayon r, la bande couverte
+// garde au moins le demi-couloir, √(r² − (d/2)²) ≥ demiCouloirNm. Au-delà de `max` cercles,
+// l'espacement grandit et le rayon avec lui : on couvre plus large, jamais moins.
+export function zonesPointsLibres(route, coordOf, { demiCouloirNm = 15, max = 12 } = {}) {
+    const pts = (route || []).map(c => ({ c, ...(coordOf(c) || {}) }));
+    const ok = p => Number.isFinite(p.lat) && Number.isFinite(p.lon);
+    const troncons = [];
+    for (let i = 0; i + 1 < pts.length; i++) {
+        const a = pts[i], b = pts[i + 1];
+        if ((a.free || b.free) && ok(a) && ok(b)) troncons.push([a, b]);
+    }
+    if (!troncons.length) return [];
+    const R = 3440.1, rad = d => d * Math.PI / 180;
+    const distNm = (a, b) => {
+        const h = Math.sin(rad(b.lat - a.lat) / 2) ** 2
+            + Math.cos(rad(a.lat)) * Math.cos(rad(b.lat)) * Math.sin(rad(b.lon - a.lon) / 2) ** 2;
+        return 2 * R * Math.asin(Math.sqrt(h));
+    };
+    const echantillonner = (d) => {
+        const out = [];
+        for (const [a, b] of troncons) {
+            const n = Math.max(1, Math.ceil(distNm(a, b) / d));
+            for (let k = 0; k <= n; k++) {
+                const p = { lat: a.lat + (b.lat - a.lat) * k / n, lon: a.lon + (b.lon - a.lon) * k / n };
+                if (!out.some(q => distNm(p, q) < 1)) out.push(p);
+            }
+        }
+        return out;
+    };
+    let espacement = 26;
+    let cercles = echantillonner(espacement);
+    while (cercles.length > max && espacement < 400) {
+        espacement *= 1.15;
+        cercles = echantillonner(espacement);
+    }
+    const rayon = Math.min(100, Math.ceil(Math.hypot(demiCouloirNm, espacement / 2)));
+    return cercles.slice(0, max).map(p => ({ lat: p.lat, lon: p.lon, radiusNm: rayon }));
+}
 export function waypointLegs(route) {
     const clean = (route || []).filter(Boolean);
     return clean.length > 2
@@ -214,6 +253,10 @@ export function collectFlat(pib, planRoute = []) {
     for (const [icao, dos] of Object.entries(pib.waypointDossiers || {}))
         push(icao, flatVfr(dos));
     push(arr && arr !== dep ? `${groups.ADDes} ${arr}` : groups.ADDes, flatVfr(pib.listnotams?.ADDes));
+    // Groupes affichés à l'écran : ils doivent aussi partir dans la sélection et le PDF.
+    push(groups.ADDeg, flatVfr(pib.listnotams?.ADDeg));
+    push(groups.ADSur, flatVfr(pib.listnotams?.ADSur));
+    push(groups.Other, flatVfr(pib.listnotams?.Other));
     return out;
 }
 const flatVfr = (grp) => Object.values(grp || {}).filter(Array.isArray).flat().filter(isVfrNotam);
@@ -306,9 +349,15 @@ export function _renderPib(pib, planRoute = [], opts = {}) {
         ${pib.nbNotams ?? '?'} NOTAM · ${t ? 'valide du' : 'valid from'} ${fmtPibDate(pib.validFrom, t ? 'à' : 'at')} ${t ? 'au' : 'to'} ${fmtPibDate(pib.validTo, t ? 'à' : 'at')} (UTC)
     </p>`;
     if (!local && opts.excludedDetails?.length) {
-        html += `<p class="notam-intro-tight">${t
-            ? `Non interrogé${opts.excludedDetails.length > 1 ? 's' : ''} (terrain${opts.excludedDetails.length > 1 ? 's' : ''} inconnu${opts.excludedDetails.length > 1 ? 's' : ''} de SOFIA) : ${escapeHtml(opts.excludedDetails.join(' · '))}`
-            : `Skipped (unknown to SOFIA): ${escapeHtml(opts.excludedDetails.join(' · '))}`}</p>`;
+        const zc = pib.zonesCouvertes;
+        const liste = escapeHtml(opts.excludedDetails.join(' · '));
+        html += `<p class="notam-intro-tight">${!zc
+            ? (t ? `Points libres non couverts (inconnus de SOFIA) : ${liste}` : `Free waypoints not covered (unknown to SOFIA): ${liste}`)
+            : zc.obtenues < zc.demandees
+                ? (t ? `Points libres couverts en partie par zone (${zc.obtenues}/${zc.demandees} zones obtenues) : ${liste}`
+                    : `Free waypoints partly covered by area (${zc.obtenues}/${zc.demandees} areas received): ${liste}`)
+                : (t ? `Points libres couverts par zone (${zc.obtenues} zones) : ${liste}`
+                    : `Free waypoints covered by area (${zc.obtenues} areas): ${liste}`)}</p>`;
     }
     const cats = { ...CATS(), ...CATS_FIR() }, groups = local ? GROUPS_LOCAL() : GROUPS();
     const dep = planRoute[0], arr = planRoute[planRoute.length - 1];
@@ -402,7 +451,16 @@ async function _search(body, planRoute) {
         }
         pib = await fetchZonePib(route[0], lat, lon, { flUpper: planFlUpper(), ring, radiusNm });
     } else {
-        pib = await fetchRoutePib(buildPibRequest(route, { flUpper: planFlUpper() }));
+        const req = buildPibRequest(route, { flUpper: planFlUpper() });
+        if (excluded.length) {
+            const coordOf = (c) => {
+                const m = memoGet(String(c).toUpperCase()) || getAirportByICAO(c);
+                return m ? { lat: m.lat, lon: m.lon, free: _isFreeWp(c) } : null;
+            };
+            req.zones = zonesPointsLibres(planRoute, coordOf, { demiCouloirNm: req.widthNm })
+                .map(z => ({ ...decToSofiaDms(z.lat, z.lon), radiusNm: z.radiusNm }));
+        }
+        pib = await fetchRoutePib(req);
     }
     if (pib.error) {
         body.innerHTML = `<p class="notam-error">${tr ? 'Erreur : ' : 'Error: '}${escapeHtml(pib.error)}</p>`;
@@ -580,6 +638,7 @@ function _resetOnModeChange() {
     _refreshSummary();
 }
 document.addEventListener('clear-route', _resetOnModeChange);
+// Un plan modifié vide le dossier affiché : jamais de NOTAM d'un autre trajet à l'écran.
 window.addEventListener('route-changed', _resetOnModeChange);
 window.addEventListener('navplan-changed', _resetOnModeChange);
 window.__notamApi = { getSelectedNotams };
