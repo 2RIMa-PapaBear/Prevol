@@ -531,15 +531,19 @@ async function handleGet(request, env, ctx) {
             sortie.headers.set('X-Cache', 'HIT');
             return sortie;
         }
+        // Délai borné : un amont qui ne répond plus (constaté sur aviationweather.gov le 03/11/2026)
+        // gardait la requête ouverte au-delà de 15 s ; l'appli bascule plus vite sur son repli.
         let amont;
         try {
             amont = await fetch(cible.toString(), {
                 headers: { 'User-Agent': 'papabear56-meteo-relais/1.0' },
                 redirect: 'follow',
+                signal: AbortSignal.timeout(estSiaCarte ? 25000 : 8000),
             });
         } catch (e) {
+            const delai = e && (e.name === 'TimeoutError' || e.name === 'AbortError');
             console.error('relais amont injoignable', cible.hostname, e && e.message);
-            return reponse(200, 'PROXY_ERROR: amont injoignable');
+            return reponse(200, delai ? 'PROXY_ERROR: amont trop lent' : 'PROXY_ERROR: amont injoignable');
         }
         let hoteFinal;
         try { hoteFinal = new URL(amont.url || cible.toString()).hostname; } catch { hoteFinal = ''; }

@@ -365,6 +365,7 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 ## Journal des versions
 <!-- Journal régénéré automatiquement par scripts/update-docs.mjs à chaque `npm run pub`. -->
 <!-- debut journal -->
+- **2026-11-03** — Relais : délai de 8 s sur aviationweather.gov ; health check : seconde tentative du METAR avant alerte
 - **2026-11-02** — Circuit VAC : étiquette « carte VAC » retirée et marges blanches latérales de la page masquées
 - **2026-11-02** — Circuit VAC : audit des 420 cartes, LFRO et LFNG calées sur leur carte principale
 - **2026-11-02** — Circuit VAC : la carte graduée l'emporte sur le plan de piste de la même page (LFPL)
@@ -379,9 +380,8 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 - **2026-10-31** — README : journal des versions à jour (audit 27/10, circuit VAC)
 - **2026-10-31** — Circuit VAC : bouton allumé en thème clair, changement de terrain pendant un rendu pris en compte ; 7 calages pilote gravés
 - **2026-10-31** — Audit 27/10 : M7 (revêtements), M9 (masse mini pilote), N15 (visibilité directionnelle) ; critique de design ; compte rendu et roadmap à…
-- **2026-10-31** — README : journal des versions à jour (Z sécu du dégagement)
 <!-- fin journal -->
-<!-- docs:lastSha=81f398bbc8208ed213c2235caadeb8d4350d7898 -->
+<!-- docs:lastSha=180e77afdfb081827d431a91b70ed42915d3fe16 -->
 
 
 

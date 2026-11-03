@@ -31,18 +31,28 @@ try {
     r.ok ? ok(`relais vivant (HEAD 200) — ${WORKER}`)
          : ko(`relais ne répond pas au HEAD (HTTP ${r.status}) — ${WORKER}`);
 } catch (e) { ko(`relais injoignable (${e.name === 'AbortError' ? 'timeout 15 s' : e.message}) — ${WORKER}`); }
-try {
-    const url = WORKER + '?url=' + encodeURIComponent(AW_METAR);
-    const r = await get(url);
-    if (!r.ok) { ko(`relais répond HTTP ${r.status} sur un METAR réel`); }
-    else if (r.text.startsWith('PROXY_ERROR')) { ko(`relais vivant mais la source échoue : ${r.text.slice(0, 90)}`); }
-    else {
+// Le trajet relais → aviationweather.gov ralentit parfois quelques minutes : une seconde tentative,
+// 20 s plus tard, évite une alerte pour un simple à-coup.
+async function testMetarRelais() {
+    try {
+        const r = await get(WORKER + '?url=' + encodeURIComponent(AW_METAR));
+        if (!r.ok) return { ok: false, msg: `relais répond HTTP ${r.status} sur un METAR réel` };
+        if (r.text.startsWith('PROXY_ERROR')) return { ok: false, msg: `relais vivant mais la source échoue : ${r.text.slice(0, 90)}` };
         const data = JSON.parse(r.text);
         const raw = Array.isArray(data) && data[0] && (data[0].rawOb || data[0].rawMetar);
-        raw ? ok(`relais utile : METAR LFRN traversé (« ${String(raw).slice(0, 40)}… »)`)
-            : ko(`relais répond mais format METAR inattendu : ${r.text.slice(0, 80)}`);
+        return raw ? { ok: true, msg: `relais utile : METAR LFRN traversé (« ${String(raw).slice(0, 40)}… »)` }
+            : { ok: false, msg: `relais répond mais format METAR inattendu : ${r.text.slice(0, 80)}` };
+    } catch (e) { return { ok: false, msg: `relais : test METAR bout en bout échoué (${e.name === 'AbortError' ? 'timeout 15 s' : e.message})` }; }
+}
+{
+    let t = await testMetarRelais();
+    if (!t.ok) {
+        info(`${t.msg} — nouvelle tentative dans 20 s`);
+        await new Promise(r => setTimeout(r, 20000));
+        t = await testMetarRelais();
     }
-} catch (e) { ko(`relais : test METAR bout en bout échoué (${e.name === 'AbortError' ? 'timeout 15 s' : e.message})`); }
+    t.ok ? ok(t.msg) : ko(t.msg);
+}
 try {
     const r = await get(AW_METAR);
     if (r.ok && r.text.includes('LFRN')) info(`upstream aviationweather.gov OK en direct (si 3 a échoué : problème côté relais)`);
