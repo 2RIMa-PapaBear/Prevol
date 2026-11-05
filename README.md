@@ -369,6 +369,10 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 ## Journal des versions
 <!-- Journal régénéré automatiquement par scripts/update-docs.mjs à chaque `npm run pub`. -->
 <!-- debut journal -->
+- **2026-11-05** — Carte VAC : première couche au-dessus du fond de carte (espaces aériens, route, radar et repères passent devant) ; en navigation, cartes du…
+- **2026-11-05** — AIRAC: fréquences eAIP + sup AIP (2026-11-05)
+- **2026-11-04** — AIRAC: fréquences eAIP + sup AIP (2026-11-04)
+- **2026-11-03** — Circuits VAC : en-tête AIRAC aligné sur les calages (2026-10-29) et tenu à jour par georef-vac, getCircuitsAirac inutilisée supprimée ;…
 - **2026-11-03** — Circuit VAC : LFOV recalée (ancien calage 11 % trop grand), calage manuel du pilote à l'échelle des graduations ; des graduations nettes…
 - **2026-11-03** — Règles codées (docs/regles.md + test), tests nommés par référence, N5 points libres couverts par zone, S7 stockage du canal test séparé, D8…
 - **2026-11-03** — AIRAC: fréquences eAIP + sup AIP (2026-11-03)
@@ -380,12 +384,8 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 - **2026-11-02** — Circuit VAC : calage calculé une fois par AIRAC, lecture des glyphes, 420 cartes calées
 - **2026-11-02** — AIRAC: fréquences eAIP + sup AIP (2026-11-02)
 - **2026-11-01** — AIRAC: fréquences eAIP + sup AIP (2026-11-01)
-- **2026-11-01** — README : journal des versions à jour (panneau Route, zones le long du tracé, accueil)
-- **2026-11-02** — Circuit VAC : page « Atterrissage à vue » entière calée automatiquement (graduations, piste, symbole ARP), calcul une fois par cycle AIRAC, texte des cartes lu sur les glyphes dessinés, fond blanc conservé, carte qui suit le changement de terrain ; calage manuel supprimé. Les 420 cartes sont calées (minutes marquées « ‘ », carte et plan de piste sur une même page : la carte, plus grand cadre, est retenue (LFPL, LFRO, LFNG), cadre délimité aussi par les étiquettes de graduation, cercle ARP toléré à 1,5 pt de dessin). L'avion GPS, sa trace, son vecteur et la relecture des vols passent au-dessus de la page VAC
-- **2026-11-01** — Accueil : nouvelles captures (thème clair) et nouvelles fonctions
-- **2026-10-31** — Plein cadre : panneau Route, zones le long du tracé, altitude adaptée aux zones R/P/D
 <!-- fin journal -->
-<!-- docs:lastSha=c29cb1f857d34d733a3a2bfddcd3a2cf54fefcdc -->
+<!-- docs:lastSha=90f4f2008e88244f8a289742c01fadb1d21a6bf4 -->
 
 
 

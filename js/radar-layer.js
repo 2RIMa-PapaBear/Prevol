@@ -92,12 +92,18 @@ export function createPrecipController(map) {
         if (!f) return;
         const url = _tileUrl(host, f.path, RADAR_COLOR, RADAR_SMOOTH);
         _removeRadarLayer();
+        // Panneau propre, à côté de tilePane dans rotatePane : dans tilePane, le radar passerait sous la page VAC (vac-circuits.js : 250).
+        if (!map.getPane('radar-tuiles')) {
+            const pane = map.createPane('radar-tuiles', map.getPane('rotatePane'));
+            pane.style.zIndex = 300;
+            pane.style.pointerEvents = 'none';
+        }
         radarLayer = L.tileLayer(url, {
             opacity: 0.65,
             tileSize: TILE_SIZE,
             attribution: _source?.attribution || '© RainViewer',
             maxNativeZoom: _source?.maxNativeZoom,
-            zIndex: 400,
+            pane: 'radar-tuiles',
         }).addTo(map);
         _updateFrameLabel();
     }

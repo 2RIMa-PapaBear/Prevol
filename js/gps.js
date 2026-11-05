@@ -200,7 +200,7 @@ let vecSpdEma = null;
 function rotationWanted() { try { return localStorage.getItem(ROT_KEY) === '1'; } catch (e) { return false; } }
 function rotationStore(v) { try { localStorage.setItem(ROT_KEY, v ? '1' : '0'); } catch (e) {  } }
 
-// Panneaux propres au GPS, au-dessus de la page VAC (vac-circuits.js : 800 et 810).
+// Panneaux propres au GPS, au-dessus de toutes les autres couches de la carte.
 function gpsPane(map, nom) {
     if (!map.getPane(nom)) {
         const pane = map.createPane(nom);

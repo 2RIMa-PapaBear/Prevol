@@ -192,11 +192,14 @@ export function mountCircuitVacButton(row, ctx) {
 
     const allSt = { layer: null, imgs: new Map(), pending: new Set() };
 
+    // Première couche au-dessus du fond de carte : radar (300), espaces aériens et route (overlayPane 400),
+    // puis repères passent tous devant la page VAC. Le z-index ne compte que dans rotatePane (leaflet-rotate),
+    // qui porte le fond de carte (tilePane 200) : hors de ce panneau, 250 passerait sous le fond.
     function _imgPane(map) {
         const P = 'vac-circuits-img';
         if (!map.getPane(P)) {
-            const pane = map.createPane(P);
-            pane.style.zIndex = 800;
+            const pane = map.createPane(P, map.getPane('rotatePane'));
+            pane.style.zIndex = 250;
             pane.style.pointerEvents = 'none';
         }
         return P;
@@ -213,16 +216,20 @@ export function mountCircuitVacButton(row, ctx) {
         el.style.clipPath = `inset(0 ${(marges.d * 100).toFixed(2)}% 0 ${(marges.g * 100).toFixed(2)}%)`;
     }
 
-    // Mode navigation : terrains de la route affichés à la place du départ (arrivée, étapes posées,
-    // dégagement ; le départ seulement s'il est aussi l'arrivée d'une boucle). Mode local : aucun.
+    // Mode navigation : départ, arrivée, étapes posées et dégagement choisi (route), plus les dégagements
+    // proposés autour de l'arrivée (proposes). Mode local : aucun, le départ a son propre calque.
     function _terrainsRoute() {
-        if (!document.body.classList.contains('mode-nav')) return new Set();
+        if (!document.body.classList.contains('mode-nav')) return { route: new Set(), proposes: new Set() };
         const up = c => String(c || '').trim().toUpperCase();
+        const valide = c => /^[A-Z][A-Z0-9]{3}$/.test(c);
         const dest = up(document.getElementById('route-to-input')?.value);
-        const route = Array.isArray(state.route) && state.route.length >= 2 ? state.route.map(up) : [];
+        const seq = Array.isArray(state.route) && state.route.length >= 2 ? state.route.map(up) : [];
+        const depart = seq[0] || up(document.getElementById('route-from-input')?.value) || up(ctx.getIcao?.());
         const poses = new Set((state.routePoses || []).map(up));
-        const etapes = route.slice(1, -1).filter(c => poses.has(c));
-        return new Set([dest, ...etapes, up(state.diversionIcao)].filter(c => /^[A-Z][A-Z0-9]{3}$/.test(c)));
+        const etapes = seq.slice(1, -1).filter(c => poses.has(c));
+        const route = new Set([depart, dest, ...etapes, up(state.diversionIcao)].filter(valide));
+        const proposes = new Set((dest ? state.degagementsProposes || [] : []).map(up).filter(c => valide(c) && !route.has(c)));
+        return { route, proposes };
     }
 
     function _syncAllOverlays() {
@@ -233,8 +240,14 @@ export function mountCircuitVacButton(row, ctx) {
             return;
         }
         if (!map.hasLayer(allSt.layer)) allSt.layer.addTo(map);
-        const route = _terrainsRoute();
-        for (const icao of route) {
+        const { route, proposes } = _terrainsRoute();
+        // Dégagements proposés : chargés seulement près de la vue, pour ne pas rendre six PDF d'un coup.
+        const vue = map.getBounds().pad(0.5);
+        const aCharger = [...route, ...[...proposes].filter(icao => {
+            const af = getSiaAirfield(icao);
+            return Number.isFinite(af?.lat) && Number.isFinite(af?.lon) && vue.contains([af.lat, af.lon]);
+        })];
+        for (const icao of aCharger) {
             if (allSt.imgs.has(icao) || allSt.pending.has(icao)) continue;
             allSt.pending.add(icao);
             _calqueVac(icao, null).then(c => {
@@ -244,11 +257,13 @@ export function mountCircuitVacButton(row, ctx) {
                 allSt.layer.addLayer(img);
                 _tourner(img, c.rotDeg);
                 _rogner(img, c.marges);
+                // Pages voisines qui se chevauchent : un dégagement proposé ne cache pas un terrain de la route.
+                if (!route.has(icao)) img.bringToBack();
                 allSt.imgs.set(icao, { img });
             }).catch(() => { allSt.pending.delete(icao); });
         }
         for (const [icao, e] of [...allSt.imgs]) {
-            if (!route.has(icao)) {
+            if (!route.has(icao) && !proposes.has(icao)) {
                 allSt.layer.removeLayer(e.img);
                 allSt.imgs.delete(icao);
             }
@@ -422,6 +437,7 @@ export function mountCircuitVacButton(row, ctx) {
     window.addEventListener('navplan-changed', _resync);
     document.addEventListener('route-drawn', _resync);
     document.addEventListener('diversion-changed', _resync);
+    document.addEventListener('degagements-proposes', _resync);
     // Bascule local / navigation (classe mode-nav du body)
     let _modeNav = document.body.classList.contains('mode-nav');
     new MutationObserver(() => {

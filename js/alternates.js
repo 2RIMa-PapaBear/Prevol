@@ -406,6 +406,8 @@ function _render(rows, depIcao, ctx = { mode: 'local' }) {
     const catColors = CAT_COLORS;
     const isRoute = ctx.mode === 'route';
     const divRows = isRoute ? (ctx.divRows || []) : [];
+    state.degagementsProposes = divRows.map(r => r.code);
+    document.dispatchEvent(new CustomEvent('degagements-proposes'));
     const titleEl = document.getElementById('lbl-alternates');
     if (titleEl) {
         titleEl.textContent = isRoute
