@@ -420,7 +420,8 @@ function _drawCloudMasses(xOf, yOf, plotW, plotH, padT) {
             if (lv.cover < 12.5) continue;
             const y = yOf(lv.altFt);
             if (y < padT - 40 || y > padT + plotH + 40) continue;
-            const a = Math.min(100, lv.cover) / 100 * 0.75;
+            // Opacité = couverture du niveau : FEW 24 % → 0,24, BKN 60 % → 0,60
+            const a = Math.min(100, lv.cover) / 100;
             _ctx.fillStyle = `rgba(100,116,139,${a.toFixed(3)})`;
             _ctx.beginPath();
             _ctx.ellipse(xi, y, Math.max(14, colW / 2), lv.cover >= 87.5 ? 15 : 12, 0, 0, Math.PI * 2);

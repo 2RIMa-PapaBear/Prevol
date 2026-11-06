@@ -369,6 +369,8 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 ## Journal des versions
 <!-- Journal régénéré automatiquement par scripts/update-docs.mjs à chaque `npm run pub`. -->
 <!-- debut journal -->
+- **2026-11-06** — Profil d'élévation : opacité des nuages égale à la couverture du niveau (FEW 24 % → 0,24, BKN 60 % → 0,60), sans l'atténuation de 25 %
+- **2026-11-06** — AIRAC: fréquences eAIP + sup AIP (2026-11-06)
 - **2026-11-05** — Carte VAC : première couche au-dessus du fond de carte (espaces aériens, route, radar et repères passent devant) ; en navigation, cartes du…
 - **2026-11-05** — AIRAC: fréquences eAIP + sup AIP (2026-11-05)
 - **2026-11-04** — AIRAC: fréquences eAIP + sup AIP (2026-11-04)
@@ -382,10 +384,8 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 - **2026-11-02** — Circuit VAC : la carte graduée l'emporte sur le plan de piste de la même page (LFPL)
 - **2026-11-02** — GPS : avion, trace et relecture des vols au-dessus de la page VAC
 - **2026-11-02** — Circuit VAC : calage calculé une fois par AIRAC, lecture des glyphes, 420 cartes calées
-- **2026-11-02** — AIRAC: fréquences eAIP + sup AIP (2026-11-02)
-- **2026-11-01** — AIRAC: fréquences eAIP + sup AIP (2026-11-01)
 <!-- fin journal -->
-<!-- docs:lastSha=90f4f2008e88244f8a289742c01fadb1d21a6bf4 -->
+<!-- docs:lastSha=e23ff57ae567c2acb2970d4b96277e242672126b -->
 
 
 
