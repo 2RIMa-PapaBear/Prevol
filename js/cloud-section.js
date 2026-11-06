@@ -131,7 +131,106 @@ function _parseLocation(d, targetMs, groundFt) {
         levels.push(lv);
     }
     levels.sort((a, b) => a.altFt - b.altFt);
-    return levels.length ? levels : null;
+    if (!levels.length) return null;
+    const num = (k) => { const v = h[k]?.[i]; return typeof v === 'number' ? v : null; };
+    return {
+        levels,
+        meta: { cape: num('cape'), weatherCode: num('weather_code'), showersMm: num('showers'), highCover: num('cloud_cover_high') },
+    };
+}
+// Masse dessinée à partir d'un okta : même seuil pour le dessin et pour les pastilles.
+export const SEUIL_MASSE_PCT = 12.5;
+// Estimation de la famille de nuage : AROME via Open-Meteo ne donne ni genre, ni base, ni sommet.
+// Seuils de départ à ajuster sur des cas réels. L'absence de « CB possible » ne prouve pas l'absence de CB.
+export const COUVERT_MIN_PCT = 31.25;
+export const CAPE_DEVELOPPEMENT_JKG = 200;
+export const CAPE_CB_JKG = 1000;
+export const AVERSES_MIN_MM = 0.1;
+export const NIVEAUX_CONTIGUS_MIN = 3;
+export const CODES_ORAGE = [95, 96, 97, 99];
+export function familleColonne(sample) {
+    const lv = (sample?.levels || []).filter(l => Number.isFinite(l.altFt)).sort((a, b) => a.altFt - b.altFt);
+    const cape = Number.isFinite(sample?.cape) ? sample.cape : 0;
+    const instable = cape >= CAPE_DEVELOPPEMENT_JKG || (sample?.showersMm ?? 0) >= AVERSES_MIN_MM;
+    // L'épaisseur seule ne suffit pas : 3 niveaux bas ne font que 2 000 ft environ, y compris en air stable.
+    const familles = new Map(lv.map(l => [l.hPa, instable ? 'developpement' : 'couche']));
+    let run = 0, plusLongue = 0;
+    for (const l of lv) {
+        run = l.cover >= COUVERT_MIN_PCT ? run + 1 : 0;
+        plusLongue = Math.max(plusLongue, run);
+    }
+    const orage = CODES_ORAGE.includes(sample?.weatherCode);
+    return { familles, cb: orage || (cape >= CAPE_CB_JKG && plusLongue >= NIVEAUX_CONTIGUS_MIN) };
+}
+// Tronçons contigus de la route où un CB est possible, avec sa base et le plus haut niveau connu du modèle.
+export function groupesCb(samples) {
+    const groupes = [];
+    let g = null;
+    for (const s of samples || []) {
+        if (!familleColonne(s).cb) { g = null; continue; }
+        const lv = (s.levels || []).filter(l => Number.isFinite(l.altFt)).sort((a, b) => a.altFt - b.altFt);
+        const base = cloudBaseFt(lv, COUVERT_MIN_PCT) ?? lv[0]?.altFt ?? 0;
+        const sommet = lv.length ? lv[lv.length - 1].altFt : 0;
+        if (!g) { g = { f0: s.frac, f1: s.frac, baseFt: base, sommetFt: sommet }; groupes.push(g); continue; }
+        g.f1 = s.frac;
+        g.baseFt = Math.min(g.baseFt, base);
+        g.sommetFt = Math.max(g.sommetFt, sommet);
+    }
+    return groupes.map(x => ({ ...x, frac: (x.f0 + x.f1) / 2 }));
+}
+export function nuagesHautsPresents(samples) {
+    return (samples || []).some(s => Number.isFinite(s.highCover) && s.highCover >= SEUIL_MASSE_PCT);
+}
+export function aleaStable(s) {
+    const v = Math.sin(s * 12.9898) * 43758.5453;
+    return v - Math.floor(v);
+}
+// Répartit les nuages d'un niveau sur la largeur : la part occupée suit la couverture (FEW et SCT espacés,
+// BKN troué, OVC continu). Positions stables pour une même largeur, mais illustratives : le modèle donne un
+// pourcentage, pas l'emplacement de chaque nuage.
+export function repartitionNuages(couvertureA, largeurPx, graine, largeurMin = 22, largeurMax = 40) {
+    const out = [];
+    let px = aleaStable(graine) * 12, k = 0;
+    while (px < largeurPx) {
+        const c = couvertureA(px / largeurPx);
+        if (!(c >= SEUIL_MASSE_PCT / 100)) { px += 6; continue; }
+        k++;
+        const w = (largeurMin + aleaStable(graine + k) * (largeurMax - largeurMin)) * (c > 0.85 ? 1.3 : 1);
+        out.push({ x: px, w, cover: c, k });
+        const ecart = c >= 0.88 ? -w * 0.3 : w * (1 - c) / c * (0.75 + 0.5 * aleaStable(graine + k * 3));
+        px += Math.max(6, w + ecart);
+    }
+    return out;
+}
+// Colonnes prêtes à dessiner : pour chaque niveau, couverture, altitude, épaisseur et famille estimée.
+export function indexerNuages(samples) {
+    return (samples || []).map(s => {
+        const { familles } = familleColonne(s);
+        const lv = (s.levels || []).filter(l => Number.isFinite(l.altFt)).sort((a, b) => a.altFt - b.altFt);
+        const parHpa = new Map();
+        lv.forEach((l, i) => {
+            const bas = lv[i - 1], haut = lv[i + 1];
+            const demiHautFt = haut ? (haut.altFt - l.altFt) / 2 : (bas ? (l.altFt - bas.altFt) / 2 : 500);
+            const demiBasFt = bas ? (l.altFt - bas.altFt) / 2 : demiHautFt;
+            parHpa.set(l.hPa, { cover: l.cover, altFt: l.altFt, demiBasFt, demiHautFt, famille: familles.get(l.hPa) });
+        });
+        return { frac: s.frac, parHpa };
+    });
+}
+export function niveauA(index, hPa, frac) {
+    if (!index?.length) return null;
+    let i = 0;
+    while (i < index.length - 2 && index[i + 1].frac <= frac) i++;
+    const a = index[i], b = index[Math.min(i + 1, index.length - 1)];
+    const A = a.parHpa.get(hPa), B = b.parHpa.get(hPa);
+    if (!A && !B) return null;
+    const u = b.frac > a.frac ? Math.max(0, Math.min(1, (frac - a.frac) / (b.frac - a.frac))) : 0;
+    const mix = (k) => { const x = (A ?? B)[k], y = (B ?? A)[k]; return x + (y - x) * u; };
+    return {
+        cover: (A?.cover ?? 0) + ((B?.cover ?? 0) - (A?.cover ?? 0)) * u,
+        altFt: mix('altFt'), demiBasFt: mix('demiBasFt'), demiHautFt: mix('demiHautFt'),
+        famille: (u < 0.5 ? (A ?? B) : (B ?? A)).famille,
+    };
 }
 export async function fetchCloudSection(profilePoints, opts = {}) {
     const idxs = sampleProfilePoints(profilePoints);
@@ -148,7 +247,7 @@ export async function fetchCloudSection(profilePoints, opts = {}) {
         const tMs = Date.now() + Math.round(p.frac * totalMs);
         const key = `${p.lat.toFixed(1)},${p.lon.toFixed(1)}@${Math.floor(tMs / 3600000)}`;
         const cached = _cache.get(key);
-        if (cached && Date.now() - cached.ts < TTL_MS) { out[k] = cached.levels; return; }
+        if (cached && Date.now() - cached.ts < TTL_MS) { out[k] = cached.parsed; return; }
         const t = todo.get(key);
         if (t) t.pos.push(k);
         else todo.set(key, { key, lat: p.lat, lon: p.lon, pos: [k], targetMs: tMs, groundFt: p.elevFt ?? 0 });
@@ -160,6 +259,7 @@ export async function fetchCloudSection(profilePoints, opts = {}) {
     try {
         const vars = LEVELS_HPA.flatMap(p => [`cloud_cover_${p}hPa`, `geopotential_height_${p}hPa`])
             .concat(WIND_LEVELS_HPA.flatMap(p => [`temperature_${p}hPa`, `wind_speed_${p}hPa`, `wind_direction_${p}hPa`]))
+            .concat(['cape', 'weather_code', 'showers', 'cloud_cover_high'])
             .join(',');
         const list = [...todo.values()];
         const url = `${ENDPOINT}?latitude=${list.map(t => t.lat).join(',')}` +
@@ -172,10 +272,10 @@ export async function fetchCloudSection(profilePoints, opts = {}) {
         if (!arr) return null;
 
         list.forEach((t, i) => {
-            const levels = _parseLocation(arr[i], t.targetMs, t.groundFt);
-            if (!levels) return;
-            _cache.set(t.key, { levels, ts: Date.now() });
-            for (const k of t.pos) out[k] = levels;
+            const parsed = _parseLocation(arr[i], t.targetMs, t.groundFt);
+            if (!parsed) return;
+            _cache.set(t.key, { parsed, ts: Date.now() });
+            for (const k of t.pos) out[k] = parsed;
         });
         if (out.every(l => !l)) return null;
         return _sectionOf(idxs, profilePoints, out);
@@ -184,13 +284,13 @@ export async function fetchCloudSection(profilePoints, opts = {}) {
         return null;
     }
 }
-function _sectionOf(idxs, points, levelsArr) {
+function _sectionOf(idxs, points, parsedArr) {
     const samples = [];
     idxs.forEach((pi, k) => {
-        const levels = levelsArr[k];
-        if (!levels) return;
+        const parsed = parsedArr[k];
+        if (!parsed) return;
         const p = points[pi];
-        samples.push({ frac: p.frac, lat: p.lat, lon: p.lon, levels });
+        samples.push({ frac: p.frac, lat: p.lat, lon: p.lon, levels: parsed.levels, ...parsed.meta });
     });
     return samples.length ? { samples } : null;
 }

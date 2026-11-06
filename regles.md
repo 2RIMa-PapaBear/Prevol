@@ -95,3 +95,7 @@ Les références sont celles citées par le code et les rapports d'audit. Celles
 | R43 | Seuils d'alerte météo avec planchers | — | Audit 27/09, M8 | js/weather.js | `const fl = (id, min, fb) => {` |
 | R44 | Fenêtre du dossier NOTAM | 36 h | Audit 27/10, N5 | js/notam.js | `NOTAM_WINDOW_MIN = 36 * 60` |
 | R45 | Points libres couverts par zone dans le dossier NOTAM | Demi-couloir 15 NM | Audit 27/10, N5 | js/notam.js | `demiCouloirNm = 15` |
+| R46 | Profil : « CB possible » estimé sur code orage | Codes WMO 95, 96, 97, 99 | Estimation Prévol | js/cloud-section.js | `CODES_ORAGE = [95, 96, 97, 99]` |
+| R47 | Profil : « CB possible » estimé sur instabilité et épaisseur | CAPE ≥ 1000 J/kg et 3 niveaux couverts | Estimation Prévol | js/cloud-section.js | `CAPE_CB_JKG = 1000` |
+| R48 | Profil : nuage cumuliforme estimé sur instabilité | CAPE ≥ 200 J/kg ou averses ≥ 0,1 mm | Estimation Prévol | js/cloud-section.js | `CAPE_DEVELOPPEMENT_JKG = 200` |
+| R49 | Profil : épaisseur exigée pour le « CB possible » estimé sur CAPE | 3 niveaux contigus dès SCT | Estimation Prévol | js/cloud-section.js | `NIVEAUX_CONTIGUS_MIN = 3` |

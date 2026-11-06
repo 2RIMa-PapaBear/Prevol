@@ -53,6 +53,14 @@ export function catColorRgba(cat, alpha = 0.2) {
 
 export const I18N = {
     fr: {
+        elevCloudsTitle: " · nuages AROME · type estimé",
+        elevCloudsLbl: "Nuages",
+        elevCloudChipTitle: "Surligner la couche dans le profil",
+        elevFamLayer: "stratiforme",
+        elevFamDev: "cumuliforme",
+        elevCbPossible: "CB possible, estimé",
+        elevCbCheck: "vérifier TEMSI et METAR",
+        elevHighClouds: "Nuages hauts présents",
         placeholderIcao: "code oaci ou ville...",
         placeholderTaf: "collez un message taf/metar ici...",
         lblArrival: "Heure d'arrivée prévue (UTC):",
@@ -220,6 +228,14 @@ export const I18N = {
         watchdogAria: "Surveillance favoris"
     },
     en: {
+        elevCloudsTitle: " · AROME clouds · estimated type",
+        elevCloudsLbl: "Clouds",
+        elevCloudChipTitle: "Highlight the layer in the profile",
+        elevFamLayer: "stratiform",
+        elevFamDev: "cumuliform",
+        elevCbPossible: "Possible CB, estimated",
+        elevCbCheck: "check TEMSI and METAR",
+        elevHighClouds: "High clouds present",
         placeholderIcao: "icao code or city...",
         placeholderTaf: "paste a taf/metar message here...",
         lblArrival: "Planned arrival time (UTC):",

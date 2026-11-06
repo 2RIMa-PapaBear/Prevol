@@ -339,3 +339,113 @@ t2('couches nuageuses du profil : une par niveau, numérotées de bas en haut', 
     assertB.deepEqual(c.map(x => [x.n, x.hPa, x.altFt, x.cls]), [[1, 925, 2700, 'FEW'], [2, 850, 5000, 'BKN']]);
     assertB.deepEqual(couchesNuageuses([]), []);
 });
+
+import {
+    familleColonne, groupesCb, nuagesHautsPresents, repartitionNuages, indexerNuages, niveauA,
+} from '../js/cloud-section.js';
+import { couchesVisibles } from '../js/elevation-chart.js';
+const niveaux = (...covers) => covers.map((cover, i) => ({ hPa: 1000 - i * 50, altFt: 1000 + i * 1500, cover }));
+
+t2('Estimation Prévol : sans instabilité et sur moins de 3 niveaux couverts, le nuage reste une couche', () => {
+    const r = familleColonne({ levels: niveaux(90, 90, 10), cape: 0, showersMm: 0, weatherCode: 3 });
+    assertB.equal(r.cb, false);
+    assertB.deepEqual([...r.familles.values()], ['couche', 'couche', 'couche']);
+});
+t2('Estimation Prévol : épaisseur en air stable (cas réel LFPN-LFRM, CAPE 10 J/kg) : couche, ni développement ni CB', () => {
+    const r = familleColonne({ levels: niveaux(40, 40, 40, 10, 40), cape: 10 });
+    assertB.deepEqual([...new Set(r.familles.values())], ['couche']);
+    assertB.equal(r.cb, false);
+});
+t2('Estimation Prévol : CAPE de 200 J/kg ou averses de 0,1 mm : développement sur tous les niveaux', () => {
+    assertB.equal(familleColonne({ levels: niveaux(20), cape: 199 }).familles.get(1000), 'couche');
+    assertB.equal(familleColonne({ levels: niveaux(20), cape: 200 }).familles.get(1000), 'developpement');
+    assertB.equal(familleColonne({ levels: niveaux(20), showersMm: 0.1 }).familles.get(1000), 'developpement');
+});
+t2('Estimation Prévol : CB possible sur code orage, ou CAPE de 1000 J/kg avec 3 niveaux couverts', () => {
+    for (const weatherCode of [95, 96, 97, 99]) assertB.equal(familleColonne({ levels: niveaux(10), weatherCode }).cb, true);
+    assertB.equal(familleColonne({ levels: niveaux(40, 40, 40), cape: 1000 }).cb, true);
+    assertB.equal(familleColonne({ levels: niveaux(40, 40, 40), cape: 999 }).cb, false);
+    assertB.equal(familleColonne({ levels: niveaux(40, 40), cape: 3000 }).cb, false, 'instable sans épaisseur');
+    assertB.equal(familleColonne({ levels: niveaux(40, 40, 10, 40), cape: 3000 }).cb, false, '3 niveaux non contigus');
+    assertB.equal(familleColonne({ levels: niveaux(30, 30, 30), cape: 3000 }).cb, false, 'FEW à 30 % : pas couvert');
+    assertB.equal(familleColonne({ levels: niveaux(40, 40, 40) }).cb, false, 'donnée absente : aucune alerte inventée');
+    assertB.equal(familleColonne(null).cb, false);
+});
+t2('groupesCb : tronçons contigus, base au premier niveau couvert et sommet au plus haut niveau connu', () => {
+    const cb = { levels: niveaux(10, 50, 50), weatherCode: 95 };
+    const g = groupesCb([
+        { frac: 0, ...cb }, { frac: 0.2, ...cb }, { frac: 0.4, levels: niveaux(10) }, { frac: 1, ...cb },
+    ]);
+    assertB.deepEqual(g.map(x => [x.frac, x.baseFt, x.sommetFt]), [[0.1, 2500, 4000], [1, 2500, 4000]]);
+    assertB.deepEqual(groupesCb(null), []);
+});
+t2('nuagesHautsPresents : dès 12,5 % de nuages hauts sur un point de la route', () => {
+    assertB.equal(nuagesHautsPresents([{ highCover: 12 }, { highCover: null }, {}]), false);
+    assertB.equal(nuagesHautsPresents([{ highCover: 0 }, { highCover: 12.5 }]), true);
+    assertB.equal(nuagesHautsPresents(null), false);
+});
+t2('repartitionNuages : la part de largeur occupée suit la couverture, OVC continu, positions stables', () => {
+    const occupe = (c, W = 6000) => {
+        const pos = new Uint8Array(W);
+        for (const s of repartitionNuages(() => c, W, 925)) {
+            for (let x = Math.floor(s.x); x < Math.min(W, s.x + s.w); x++) pos[x] = 1;
+        }
+        return pos.reduce((a, b) => a + b, 0) / W;
+    };
+    assertB.ok(Math.abs(occupe(0.2) - 0.2) < 0.07, `FEW ${occupe(0.2)}`);
+    assertB.ok(Math.abs(occupe(0.45) - 0.45) < 0.07, `SCT ${occupe(0.45)}`);
+    assertB.ok(Math.abs(occupe(0.7) - 0.7) < 0.07, `BKN ${occupe(0.7)}`);
+    assertB.ok(occupe(1) > 0.99, `OVC ${occupe(1)}`);
+    assertB.deepEqual(repartitionNuages(() => 0.1, 500, 925), [], 'sous 12,5 % : rien');
+    assertB.deepEqual(repartitionNuages(() => 0.4, 500, 925), repartitionNuages(() => 0.4, 500, 925));
+});
+t2('niveauA : couverture et altitude interpolées, niveau absent d\'une colonne compté à 0 %', () => {
+    const idx = indexerNuages([
+        { frac: 0, levels: [{ hPa: 900, altFt: 3000, cover: 100 }, { hPa: 850, altFt: 5000, cover: 0 }] },
+        { frac: 1, levels: [{ hPa: 850, altFt: 5200, cover: 40 }] },
+    ]);
+    assertB.equal(niveauA(idx, 900, 0.5).cover, 50);
+    assertB.equal(niveauA(idx, 850, 0.5).altFt, 5100);
+    assertB.equal(niveauA(idx, 850, 0).demiBasFt, 1000);
+    assertB.equal(niveauA(idx, 700, 0.5), null);
+    assertB.equal(niveauA([], 900, 0), null);
+});
+t2('couchesVisibles : seules les couches dans l\'échelle restent, avec leur numéro ; le zoom arrière les rend', () => {
+    const c = couchesNuageuses([
+        { levels: [{ hPa: 925, altFt: 2500, cover: 60 }, { hPa: 850, altFt: 5000, cover: 90 }, { hPa: 700, altFt: 10000, cover: 8 }] },
+    ]);
+    assertB.deepEqual(couchesVisibles(c, 0, 4000).map(x => x.n), [1]);
+    assertB.deepEqual(couchesVisibles(c, 0, 6000).map(x => x.n), [1, 2]);
+    assertB.deepEqual(couchesVisibles(c, 0, 20000).map(x => x.n), [1, 2], '8 % : jamais dessinée, donc jamais listée');
+    assertB.deepEqual(couchesVisibles(null, 0, 1000), []);
+});
+t2('couches nuageuses : famille la plus développée rencontrée le long de la route', () => {
+    const lv = [{ hPa: 925, altFt: 2500, cover: 60 }];
+    assertB.equal(couchesNuageuses([{ levels: lv }, { levels: lv }])[0].famille, 'couche');
+    assertB.equal(couchesNuageuses([{ levels: lv }, { levels: lv, cape: 500 }])[0].famille, 'developpement');
+});
+t2('fetchCloudSection : CAPE, code temps, averses et nuages hauts demandés et portés par chaque point', async () => {
+    _clearCache();
+    const NOW = Date.UTC(2026, 9, 24, 11, 0);
+    const origNow = Date.now, orig = globalThis.fetch;
+    Date.now = () => NOW;
+    let url = '';
+    globalThis.fetch = async (u) => {
+        url = String(u);
+        return { ok: true, status: 200, json: async () => ({ hourly: {
+            time: ['2026-10-24T11:00'], cloud_cover_850hPa: [50], geopotential_height_850hPa: [1500],
+            cape: [1200], weather_code: [95], showers: [0.4], cloud_cover_high: [30],
+        } }) };
+    };
+    try {
+        const pts = [{ lat: 49.1, lon: 3.1, frac: 0, elevFt: 100 }, { lat: 49.1, lon: 3.1, frac: 1, elevFt: 100 }];
+        const s = (await fetchCloudSection(pts, { totalMinutes: 0 })).samples[0];
+        assertB.ok(url.includes(',cape,weather_code,showers,cloud_cover_high'));
+        assertB.deepEqual([s.cape, s.weatherCode, s.showersMm, s.highCover], [1200, 95, 0.4, 30]);
+        const cache = (await fetchCloudSection(pts, { totalMinutes: 0 })).samples[0];
+        assertB.equal(cache.cape, 1200, 'conservés par le cache');
+    } finally {
+        globalThis.fetch = orig;
+        Date.now = origNow;
+    }
+});

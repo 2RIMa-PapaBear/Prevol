@@ -3680,6 +3680,8 @@ body.panel-order-moving * {
 .elev-cloud-chip[aria-pressed="true"] { border-color: #2563EB; background: rgba(37, 99, 235, 0.14); }
 .elev-cloud-num { display: inline-grid; place-items: center; width: 15px; height: 15px; border-radius: 50%; background: #475569; color: #fff; font-size: 9px; font-weight: 700; }
 .elev-cloud-chip[aria-pressed="true"] .elev-cloud-num { background: #2563EB; }
+.elev-cloud-note { font: 600 var(--fs-legende) 'DM Mono', monospace; padding: 2px 8px; border-radius: 999px; border: 1px dashed var(--border-color); color: var(--text-muted); white-space: nowrap; }
+.elev-cloud-note-cb { border: 1px solid var(--danger); color: var(--danger); background: rgba(239, 83, 80, 0.12); white-space: normal; }
 @media (pointer: coarse) { .elev-cloud-chip { min-height: 30px; } }
 
 /* ============ Mode clair : harmonisation (fonds sombres et textes pâles codés pour le mode sombre) ============ */

@@ -1,8 +1,11 @@
 import { themeTokens } from './night-mode.js';
-import { state } from './core.js';
+import { state, I18N } from './core.js';
 import { horLabel, isRdpZone } from './airspace-profile.js';
 import { chartTopFt, chartStepFt, flightProfilePoints, profileLengthKm, altitudeOnProfile, clearanceColor } from './route-elevation.js';
-import { cloudTopFt, coverClass, chartCeilingFt, cloudBaseFt, cloudBaseColor, interpLevelValue, windAtAltitude } from './cloud-section.js';
+import {
+    cloudTopFt, coverClass, chartCeilingFt, cloudBaseFt, cloudBaseColor, interpLevelValue, windAtAltitude,
+    familleColonne, groupesCb, nuagesHautsPresents, aleaStable, repartitionNuages, indexerNuages, niveauA, SEUIL_MASSE_PCT,
+} from './cloud-section.js';
 
 const PAD = { top: 18, right: 16, bottom: 28, left: 52 };
 const MIN_H = 100;
@@ -32,6 +35,21 @@ let _legProfile = null;
 let _clouds = null;
 let _cloudHi = null;
 let _cloudRow = null;
+let _cloudRowHtml = '';
+let _couches = [];
+let _cbGroupes = [];
+let _nuagesIndex = [];
+let _nuagesImg = null;
+let _cloudVersion = 0;
+function _resetNuages(sec) {
+    _clouds = sec;
+    _cloudHi = null;
+    _couches = couchesNuageuses(sec?.samples);
+    _cbGroupes = groupesCb(sec?.samples);
+    _nuagesIndex = indexerNuages(sec?.samples);
+    _nuagesImg = null;
+    _cloudVersion++;
+}
 export function renderElevationChart(containerId, profile, cruiseAltFt, fromIcao, toIcao, waypoints = null, routeAirspaces = null, legProfile = null, clearanceRegFt = 1000, clearanceLegalFt = 0) {
     _clearanceRegFt = Number.isFinite(clearanceRegFt) && clearanceRegFt > 0 ? clearanceRegFt : 1000;
     _clearanceLegalFt = Number.isFinite(clearanceLegalFt) && clearanceLegalFt > 0 ? clearanceLegalFt : 0;
@@ -52,7 +70,7 @@ export function renderElevationChart(containerId, profile, cruiseAltFt, fromIcao
     _zoomMax = null;
     _hoverFrac = null;
     _hoverY = null;
-    _clouds = null;
+    _resetNuages(null);
     _legProfile = (Array.isArray(legProfile) && legProfile.length && legProfile.every(l => Number.isFinite(l?.altFt)))
         ? legProfile.map(l => ({ ...l }))
         : null;
@@ -70,9 +88,7 @@ export function refreshElevationChart() {
 }
 export function setCloudSection(sec, profileRef) {
     if (profileRef !== _profile) return;
-    _clouds = (sec && Array.isArray(sec.samples) && sec.samples.length) ? sec : null;
-    _cloudHi = null;
-    _renderCloudRow();
+    _resetNuages((sec && Array.isArray(sec.samples) && sec.samples.length) ? sec : null);
     if (_canvas) {
         const h = (_clouds ? 150 + CLOUD_BAND_H + CLOUD_BASE_H : 150) + 'px';
         if (_canvas.style.height !== h) _canvas.style.height = h;
@@ -91,9 +107,9 @@ export function clearElevationChart(containerId) {
     }
     _profile = null;
     _legProfile = null;
-    _clouds = null;
-    _cloudHi = null;
+    _resetNuages(null);
     _cloudRow = null;
+    _cloudRowHtml = '';
 }
 
 function _ensureCanvas(container) {
@@ -112,12 +128,12 @@ function _ensureCanvas(container) {
     _cloudRow = document.createElement('div');
     _cloudRow.className = 'elev-cloud-row';
     _cloudRow.hidden = true;
+    _cloudRowHtml = '';
     _cloudRow.addEventListener('click', (e) => {
         const b = e.target.closest?.('[data-hpa]');
         if (!b) return;
         const hPa = Number(b.dataset.hpa);
         _cloudHi = _cloudHi === hPa ? null : hPa;
-        _renderCloudRow();
         _draw();
     });
 
@@ -147,7 +163,7 @@ function _draw() {
         titleEl.textContent = (isFr
             ? `Profil d'élévation — ${_fromIcao} → ${_toIcao}`
             : `Elevation profile — ${_fromIcao} → ${_toIcao}`)
-            + (hasClouds ? (isFr ? ' · nuages AROME (modèle)' : ' · AROME clouds (model)') : '');
+            + (hasClouds ? (I18N[state.lang] || I18N.fr).elevCloudsTitle : '');
     }
 
     const dpr = window.devicePixelRatio || 1;
@@ -170,12 +186,13 @@ function _draw() {
         : chartTopFt(Math.max(_profile.maxFt, _cruiseFt, _legMaxAlt())));
     if (yMax - yMin < 500) yMax = yMin + 500;
     _lastScale = { yMin, yMax };
+    _renderCloudRow();
 
     const xOf = frac => PAD.left + frac * plotW;
     const yOf = elev => padT + (1 - (elev - yMin) / (yMax - yMin)) * plotH;
     const skyGrad = _ctx.createLinearGradient(0, padT + plotH, 0, padT);
-    skyGrad.addColorStop(0, '#FFFFFF');
-    skyGrad.addColorStop(1, '#87CEEB');
+    skyGrad.addColorStop(0, '#E8F3F7');
+    skyGrad.addColorStop(1, '#A9D6EA');
     _ctx.fillStyle = skyGrad;
     _ctx.fillRect(PAD.left, padT, plotW, plotH);
     _ctx.strokeStyle = T.grid;
@@ -192,7 +209,7 @@ function _draw() {
         _ctx.stroke();
         _ctx.fillText(Math.round(elev) + ' ft', PAD.left - 6, y + 3);
     }
-    _drawCloudMasses(xOf, yOf, plotW, plotH, padT);
+    _drawCloudMasses(cw, ch, dpr, xOf, yOf, plotW, plotH, padT, yMin, yMax);
     _drawWindBand(xOf, padT, plotW, cw);
     const hoveredZone = _drawZones(xOf, yOf, yMax, plotW, plotH);
     _ctx.beginPath();
@@ -400,76 +417,204 @@ function _bearingDeg(a, b) {
         - Math.sin(toRad(a.lat)) * Math.cos(toRad(b.lat)) * Math.cos(toRad(b.lon - a.lon));
     return (Math.atan2(y, x) * 180 / Math.PI + 360) % 360;
 }
-function _drawCloudMasses(xOf, yOf, plotW, plotH, padT) {
-    const samples = _clouds?.samples;
-    if (!samples?.length) return;
-    const n = samples.length;
-    _ctx.save();
-    _ctx.beginPath();
-    _ctx.rect(PAD.left, padT, plotW, plotH);
-    _ctx.clip();
-    _ctx.filter = 'blur(5px)';
-    for (let i = 0; i < n; i++) {
-        const s = samples[i];
-        const xi = xOf(s.frac);
-        const xL = i > 0 ? (xOf(samples[i - 1].frac) + xi) / 2 : xOf(0);
-        const xR = i < n - 1 ? (xi + xOf(samples[i + 1].frac)) / 2 : xOf(1);
-        const colW = xR - xL;
-        if (colW < 6) continue;
-        for (const lv of s.levels || []) {
-            if (lv.cover < 12.5) continue;
-            const y = yOf(lv.altFt);
-            if (y < padT - 40 || y > padT + plotH + 40) continue;
-            // Opacité = couverture du niveau : FEW 24 % → 0,24, BKN 60 % → 0,60
-            const a = Math.min(100, lv.cover) / 100;
-            _ctx.fillStyle = `rgba(100,116,139,${a.toFixed(3)})`;
-            _ctx.beginPath();
-            _ctx.ellipse(xi, y, Math.max(14, colW / 2), lv.cover >= 87.5 ? 15 : 12, 0, 0, Math.PI * 2);
-            _ctx.fill();
+function _cheminCumulus(p, ombre, x0, w, base, h, graine) {
+    const n = Math.max(3, Math.round(w / 7));
+    for (let i = 0; i <= n; i++) {
+        const t = i / n, x = x0 + t * w;
+        const hh = h * Math.pow(Math.sin(Math.PI * (0.08 + 0.84 * t)), 0.65);
+        const r = Math.max(3, Math.min(h * 0.34, hh * 0.42) * (0.8 + 0.45 * aleaStable(graine * 11 + i)));
+        p.moveTo(x + r, base - hh + r);
+        p.arc(x, base - hh + r, r, 0, Math.PI * 2);
+        p.rect(x - w / n / 2 - 0.5, base - hh + r, w / n + 1, Math.max(0, hh - r));
+        if (i % 2 === 0 && hh > 7) {
+            const q = r * 0.75, y = base - hh * 0.3;
+            ombre.moveTo(x + q, y);
+            ombre.arc(x, y, q, 0, Math.PI * 2);
         }
     }
-    _ctx.filter = 'none';
-    _ctx.restore();
-    _drawCloudMarkers(yOf, plotW, plotH, padT);
+}
+function _cheminCouche(p, ombre, x0, w, base, h, graine) {
+    const n = Math.max(4, Math.round(w / 9)), haut = [], bas = [];
+    for (let i = 0; i <= n; i++) {
+        const t = i / n, x = x0 + t * w;
+        const e = Math.pow(Math.sin(Math.PI * (0.03 + 0.94 * t)), 0.45);
+        haut.push([x, base - h * e * (0.74 + 0.26 * aleaStable(graine * 7 + i))]);
+        bas.push([x, base - h * 0.1 * e * aleaStable(graine * 5 + i)]);
+    }
+    p.moveTo(x0, base - 1);
+    haut.forEach((a, i) => {
+        const b = haut[i + 1] || a;
+        p.quadraticCurveTo(a[0], a[1], (a[0] + b[0]) / 2, (a[1] + b[1]) / 2);
+    });
+    p.lineTo(x0 + w, base - 1);
+    for (let i = n; i >= 0; i--) {
+        const a = bas[i], b = bas[i - 1] || a;
+        p.quadraticCurveTo(a[0], a[1], (a[0] + b[0]) / 2, (a[1] + b[1]) / 2);
+    }
+    p.closePath();
+    ombre.ellipse(x0 + w / 2, base - h * 0.08, w * 0.36, h * 0.2, 0, 0, Math.PI * 2);
+}
+// Le sommet n'est pas connu du modèle : la tour et son enclume restent un dessin.
+function _cheminCb(p, ombre, ombreFoncee, cx, base, top, W) {
+    const n = 7;
+    for (let k = 0; k <= n; k++) {
+        const y = base + (top - base) * (k / n);
+        const r = W * (0.17 + 0.09 * aleaStable(k + 3));
+        const dx = W * 0.2 * (aleaStable(k + 9) - 0.5);
+        p.moveTo(cx + dx + r, y);
+        p.arc(cx + dx, y, r, 0, Math.PI * 2);
+        if (k < n) {
+            const q = r * 0.55;
+            ombre.moveTo(cx + dx - r * 0.2 + q, y);
+            ombre.arc(cx + dx - r * 0.2, y, q, 0, Math.PI * 2);
+        }
+    }
+    p.rect(cx - W * 0.16, top, W * 0.32, base - top);
+    for (let i = -2; i <= 2; i++) {
+        const x = cx + i * W * 0.2, r = W * 0.14;
+        p.moveTo(x + r, base);
+        p.arc(x, base, r, 0, Math.PI * 2);
+        ombreFoncee.moveTo(x + r * 0.6, base + r * 0.5);
+        ombreFoncee.arc(x, base + r * 0.5, r * 0.6, 0, Math.PI * 2);
+    }
+    p.moveTo(cx - W * 0.5, top + W * 0.06);
+    p.bezierCurveTo(cx - W * 0.35, top - W * 0.16, cx + W * 0.4, top - W * 0.2, cx + W * 1.25, top - W * 0.06);
+    p.bezierCurveTo(cx + W * 0.7, top + W * 0.05, cx + W * 0.3, top + W * 0.12, cx + W * 0.12, top + W * 0.18);
+    p.closePath();
+}
+// Image mise en cache : _draw repasse à chaque survol, le dessin ne se refait que si l'échelle ou la taille change.
+function _imageNuages(cw, ch, dpr, xOf, yOf, plotW, plotH, padT, yMin, yMax) {
+    const cle = [_cloudVersion, cw, ch, dpr, padT, yMin, yMax, state.lang].join('|');
+    if (_nuagesImg?.cle === cle) return _nuagesImg.canvas;
+    const creer = () => {
+        const c = document.createElement('canvas');
+        c.width = cw * dpr;
+        c.height = ch * dpr;
+        const q = c.getContext('2d');
+        q.setTransform(dpr, 0, 0, dpr, 0, 0);
+        return [c, q];
+    };
+    const [sortie, cs] = creer(), [cTrait, qTrait] = creer(), [cFond, qFond] = creer();
+    cs.beginPath();
+    cs.rect(PAD.left, padT, plotW, plotH);
+    cs.clip();
+    const poser = (p, ombre, ombreFoncee) => {
+        for (const q of [qTrait, qFond]) {
+            q.globalCompositeOperation = 'source-over';
+            q.clearRect(0, 0, cw, ch);
+        }
+        qTrait.strokeStyle = qTrait.fillStyle = '#334155';
+        qTrait.lineWidth = 1.6;
+        qTrait.stroke(p);
+        qTrait.fill(p);
+        qFond.fillStyle = '#FFFFFF';
+        qFond.fill(p);
+        qFond.globalCompositeOperation = 'source-atop';
+        qFond.fillStyle = '#DCE8EC';
+        qFond.fill(ombre);
+        if (ombreFoncee) { qFond.fillStyle = '#C9D3D9'; qFond.fill(ombreFoncee); }
+        cs.drawImage(cTrait, 0, 0, cw, ch);
+        cs.drawImage(cFond, 0, 0, cw, ch);
+    };
+    // Du plus haut au plus bas : les nuages bas passent devant.
+    const niveaux = [...new Set(_nuagesIndex.flatMap(s => [...s.parHpa.keys()]))].sort((a, b) => a - b);
+    for (const hPa of niveaux) {
+        const p = new Path2D(), ombre = new Path2D();
+        const segs = repartitionNuages(f => (niveauA(_nuagesIndex, hPa, f)?.cover ?? 0) / 100, plotW, hPa);
+        for (const s of segs) {
+            const m = niveauA(_nuagesIndex, hPa, Math.min(1, (s.x + s.w / 2) / plotW));
+            if (!m) continue;
+            const bande = yOf(m.altFt - m.demiBasFt) - yOf(m.altFt + m.demiHautFt);
+            const dev = m.famille === 'developpement';
+            const h = Math.max(7, bande * (0.5 + 0.5 * s.cover) * (dev ? 1.25 : 1));
+            // Centré sur l'altitude du niveau : la ligne de la couche traverse le nuage. La base plate reste un dessin.
+            const base = yOf(m.altFt) + h / 2;
+            if (base < padT || base - h > padT + plotH) continue;
+            (dev ? _cheminCumulus : _cheminCouche)(p, ombre, PAD.left + s.x, s.w, base, h, s.k + hPa);
+        }
+        poser(p, ombre);
+    }
+    if (_cbGroupes.length) {
+        const W = Math.min(84, plotW * 0.12);
+        const tr = I18N[state.lang] || I18N.fr;
+        for (const g of _cbGroupes) {
+            const p = new Path2D(), ombre = new Path2D(), ombreFoncee = new Path2D();
+            const cx = xOf(g.frac);
+            // Enclume gardée dans le cadre si le sommet y tient ; sinon la tour est coupée en haut du graphique.
+            const yHaut = yOf(Math.max(g.sommetFt, 13000));
+            _cheminCb(p, ombre, ombreFoncee, cx, yOf(g.baseFt), yHaut >= padT ? Math.max(yHaut, padT + W * 0.22) : yHaut, W);
+            poser(p, ombre, ombreFoncee);
+            cs.font = 'bold 11px "DM Sans", sans-serif';
+            const aGauche = cx - xOf(0) > plotW / 2;
+            cs.textAlign = aGauche ? 'right' : 'left';
+            const xTxt = cx + (aGauche ? -W * 0.5 : W * 0.5);
+            cs.lineWidth = 3;
+            cs.lineJoin = 'round';
+            cs.strokeStyle = 'rgba(255,255,255,0.9)';
+            cs.strokeText(tr.elevCbPossible, xTxt, padT + 14);
+            cs.fillStyle = '#A32D2D';
+            cs.fillText(tr.elevCbPossible, xTxt, padT + 14);
+        }
+    }
+    _nuagesImg = { cle, canvas: sortie };
+    return sortie;
+}
+function _drawCloudMasses(cw, ch, dpr, xOf, yOf, plotW, plotH, padT, yMin, yMax) {
+    if (!_clouds?.samples?.length) return;
+    _ctx.drawImage(_imageNuages(cw, ch, dpr, xOf, yOf, plotW, plotH, padT, yMin, yMax), 0, 0, cw, ch);
+    _drawCloudMarkers(yOf, plotW, plotH, padT, yMin, yMax);
 }
 // Couches nuageuses de la route (une par niveau de pression), numérotées de la plus basse à la plus haute :
 // altitude médiane le long de la route et couverture maximale. Détail dans la rangée « Nuages » sous le graphe.
+// altBasFt et altHautFt bornent les altitudes où la couche est dessinée (null si elle ne l'est nulle part).
 export function couchesNuageuses(samples) {
     const perLayer = new Map();
     for (const s of samples || []) {
+        const { familles } = familleColonne(s);
         for (const lv of s.levels || []) {
             if (!coverClass(lv.cover) || !Number.isFinite(lv.altFt)) continue;
-            const e = perLayer.get(lv.hPa) || { cover: 0, alts: [] };
+            const e = perLayer.get(lv.hPa) || { cover: 0, alts: [], dessinees: [], famille: 'couche' };
             e.cover = Math.max(e.cover, lv.cover);
             e.alts.push(lv.altFt);
+            if (lv.cover >= SEUIL_MASSE_PCT) e.dessinees.push(lv.altFt);
+            if (familles.get(lv.hPa) === 'developpement') e.famille = 'developpement';
             perLayer.set(lv.hPa, e);
         }
     }
     return [...perLayer].map(([hPa, e]) => {
         e.alts.sort((a, b) => a - b);
-        return { hPa, altFt: e.alts[Math.floor(e.alts.length / 2)], cover: e.cover, cls: coverClass(e.cover) };
+        return {
+            hPa, altFt: e.alts[Math.floor(e.alts.length / 2)], cover: e.cover, cls: coverClass(e.cover), famille: e.famille,
+            altBasFt: e.dessinees.length ? Math.min(...e.dessinees) : null,
+            altHautFt: e.dessinees.length ? Math.max(...e.dessinees) : null,
+        };
     }).sort((a, b) => a.altFt - b.altFt).map((c, i) => ({ ...c, n: i + 1 }));
 }
-function _drawCloudMarkers(yOf, plotW, plotH, padT) {
-    const couches = couchesNuageuses(_clouds?.samples);
+// Couches réellement visibles à l'échelle du profil. Elles gardent leur numéro quand le zoom en masque d'autres.
+export function couchesVisibles(couches, yMin, yMax) {
+    return (couches || []).filter(c => c.altBasFt != null && c.altBasFt <= yMax && c.altHautFt >= yMin);
+}
+function _drawCloudMarkers(yOf, plotW, plotH, padT, yMin, yMax) {
+    const couches = couchesVisibles(_couches, yMin, yMax);
     if (!couches.length) return;
     const x = PAD.left + 9;
     let lastY = Infinity;
     for (const c of couches) {
         const yLayer = yOf(c.altFt);
-        if (yLayer < padT + 7 || yLayer > padT + plotH - 7) continue;
         const hi = _cloudHi === c.hPa;
-        _ctx.save();
-        _ctx.setLineDash(hi ? [] : [3, 3]);
-        _ctx.strokeStyle = hi ? 'rgba(37,99,235,0.95)' : 'rgba(100,116,139,0.55)';
-        _ctx.lineWidth = hi ? 1.6 : 1;
-        _ctx.beginPath();
-        _ctx.moveTo(x + 7, yLayer);
-        _ctx.lineTo(PAD.left + plotW, yLayer);
-        _ctx.stroke();
-        _ctx.restore();
-        // Ronds empilés sans chevauchement quand deux couches sont proches
-        const y = Math.min(yLayer, lastY - 15);
+        if (yLayer >= padT && yLayer <= padT + plotH) {
+            _ctx.save();
+            _ctx.setLineDash(hi ? [] : [3, 3]);
+            _ctx.strokeStyle = hi ? 'rgba(37,99,235,0.95)' : 'rgba(100,116,139,0.55)';
+            _ctx.lineWidth = hi ? 1.6 : 1;
+            _ctx.beginPath();
+            _ctx.moveTo(x + 7, yLayer);
+            _ctx.lineTo(PAD.left + plotW, yLayer);
+            _ctx.stroke();
+            _ctx.restore();
+        }
+        // Ronds empilés sans chevauchement quand deux couches sont proches, et toujours dans le cadre
+        const y = Math.max(padT + 8, Math.min(yLayer, lastY - 15, padT + plotH - 8));
         lastY = y;
         _ctx.beginPath();
         _ctx.arc(x, y, 7, 0, Math.PI * 2);
@@ -486,12 +631,20 @@ function _drawCloudMarkers(yOf, plotW, plotH, padT) {
 }
 function _renderCloudRow() {
     if (!_cloudRow) return;
-    const couches = couchesNuageuses(_clouds?.samples);
-    _cloudRow.hidden = !couches.length;
-    if (!couches.length) { _cloudRow.innerHTML = ''; return; }
-    _cloudRow.innerHTML = `<span class="elev-cloud-lbl">Nuages</span>` + couches.map(c =>
-        `<button type="button" class="elev-cloud-chip" data-hpa="${c.hPa}" aria-pressed="${_cloudHi === c.hPa}" title="Surligner la couche dans le profil">`
-        + `<span class="elev-cloud-num">${c.n}</span>${c.cls} ${Math.round(c.cover)} % · ${_fmtAlt(c.altFt)}</button>`).join('');
+    const tr = I18N[state.lang] || I18N.fr;
+    const couches = couchesVisibles(_couches, _lastScale?.yMin ?? -Infinity, _lastScale?.yMax ?? Infinity);
+    const samples = _clouds?.samples;
+    const pastilles = couches.map(c =>
+        `<button type="button" class="elev-cloud-chip" data-hpa="${c.hPa}" aria-pressed="${_cloudHi === c.hPa}" title="${tr.elevCloudChipTitle}">`
+        + `<span class="elev-cloud-num">${c.n}</span>${c.cls} ${Math.round(c.cover)} % · ${_fmtAlt(c.altFt)} · ${c.famille === 'developpement' ? tr.elevFamDev : tr.elevFamLayer}</button>`);
+    // Le risque de CB reste affiché quel que soit le zoom, même si la tour sort du cadre.
+    if (_cbGroupes.length) pastilles.push(`<span class="elev-cloud-note elev-cloud-note-cb">${tr.elevCbPossible} · ${tr.elevCbCheck}</span>`);
+    if (nuagesHautsPresents(samples)) pastilles.push(`<span class="elev-cloud-note">${tr.elevHighClouds}</span>`);
+    const html = pastilles.length ? `<span class="elev-cloud-lbl">${tr.elevCloudsLbl}</span>${pastilles.join('')}` : '';
+    if (html === _cloudRowHtml) return;
+    _cloudRowHtml = html;
+    _cloudRow.hidden = !html;
+    _cloudRow.innerHTML = html;
 }
 function _drawWindBand(xOf, padT, plotW, cw) {
     const samples = _clouds?.samples;
