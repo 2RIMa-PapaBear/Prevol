@@ -8,7 +8,19 @@ if (typeof document !== 'undefined') {
         if (!wpInput) return;
         const wps = parseWaypointsField(wpInput.value);
         if (wps.length < 2) return;
-        wpInput.value = formatWaypointsField([...wps].reverse());
+        const inverse = [...wps].reverse();
+        // Inverser le plan entier : le départ et l'arrivée s'échangent aussi. Sans cela, seuls les points
+        // intermédiaires changeaient d'ordre et la route faisait des allers-retours (145 NM devenaient 231 NM).
+        const fromInput = document.getElementById('route-from-input');
+        const toInput = document.getElementById('route-to-input');
+        const dep = (fromInput?.value || '').trim().toUpperCase();
+        const arr = (toInput?.value || '').trim().toUpperCase();
+        const code = /^[A-Z][A-Z0-9]{3}$/;
+        if (fromInput && toInput && code.test(dep) && code.test(arr) && dep !== arr) {
+            _inverserPlanComplet(arr, inverse, dep);
+            return;
+        }
+        wpInput.value = formatWaypointsField(inverse);
         wpInput.dispatchEvent(new Event('change'));
     });
     document.addEventListener('click', (e) => {
@@ -16,6 +28,40 @@ if (typeof document !== 'undefined') {
         if (!btn) return;
         retourAuDepart({ miroir: btn.dataset.mode === 'miroir' });
     });
+}
+// Même enchaînement que la restauration d'un plan (flight-plan-io.js) : changer le départ et l'arrivée efface les
+// points de passage, qui sont donc remis, avec les escales posées, une fois le plan du nouveau sens affiché.
+function _inverserPlanComplet(nouveauDep, points, nouvelleArr) {
+    const seq = [nouveauDep, ...points, nouvelleArr];
+    const poses = [...(state.routePoses || [])];
+    const touches = [...(state.routeTouches || [])];
+    const icaoInput = document.getElementById('icaoInput');
+    const fromInput = document.getElementById('route-from-input');
+    const toInput = document.getElementById('route-to-input');
+    if (fromInput) fromInput.value = nouveauDep;
+    if (icaoInput) {
+        icaoInput.value = nouveauDep;
+        document.getElementById('btn-fetch-metar')?.click();
+    }
+    state.route = seq;
+    toInput.value = nouvelleArr;
+    toInput.dispatchEvent(new Event('input'));
+    state.route = seq;
+    const appliquer = (essais) => {
+        const fp = document.getElementById('flight-planner-panel');
+        const wpInput = document.getElementById('fp-waypoints');
+        const tete = fp?.querySelector('.fp-route')?.textContent || '';
+        if (!wpInput || !tete.includes(nouveauDep) || !tete.includes(nouvelleArr)) {
+            if (essais > 0) setTimeout(() => appliquer(essais - 1), 800);
+            return;
+        }
+        state.route = seq;
+        state.routePoses = poses;
+        state.routeTouches = touches;
+        wpInput.value = formatWaypointsField(points);
+        wpInput.dispatchEvent(new Event('change'));
+    };
+    setTimeout(() => appliquer(20), 800);
 }
 let _lastPlanFrom = null;
 // Aller-retour : l'arrivée actuelle devient une étape posée et le départ devient l'arrivée.
