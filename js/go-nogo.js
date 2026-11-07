@@ -285,9 +285,9 @@ export function evaluateGoNoGo() {
     }
     const _light = isLightTheme();
     const colors = {
-        'GO': _light ? '#15803D' : '#4ADE80',
-        'CAUTION': _light ? '#B45309' : '#FBBF24',
-        'NO-GO': _light ? '#B91C1C' : '#F87171',
+        'GO': _light ? '#0E7C4A' : '#86EFAC',
+        'CAUTION': _light ? '#A84C06' : '#FBBF24',
+        'NO-GO': _light ? '#7A1B1B' : '#EF6464',
     };
 
     return { verdict, reasons: sortReasons(reasons), color: colors[verdict] || '#94A3B8', cat: catObj.cat };
