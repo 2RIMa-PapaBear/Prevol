@@ -21,7 +21,7 @@ def fit(draw, text, font_fn, size, max_w):
             return f
         size -= 2
     return font_fn(size)
-shot = Image.open("docs/capture-meteo.png")
+shot = Image.open("docs/capture-meteo.png").convert("RGB")
 sh = 500
 sw = round(shot.width * sh / shot.height)
 shot = shot.resize((sw, sh), Image.LANCZOS)
@@ -31,8 +31,8 @@ d.rectangle([sx - 1, sy - 1, sx + sw, sy + sh], outline=BORDER, width=2)
 LX, MAXW = 70, sx - 70 - 60
 d.rectangle([LX, 168, LX + 120, 176], fill=ACCENT)
 d.text((LX, 200), "Prévol", font=bold(96), fill=TXT)
-d.text((LX, 330), "Météo aéronautique en temps réel", font=fit(d, "Météo aéronautique en temps réel", reg, 40, MAXW), fill=SUB)
-d.text((LX, 400), "Décodeur METAR & TAF • Pilotes VFR • Gratuit", font=fit(d, "Décodeur METAR & TAF • Pilotes VFR • Gratuit", reg, 28, MAXW), fill=MUT)
+d.text((LX, 330), "Briefing VFR complet", font=fit(d, "Briefing VFR complet", reg, 40, MAXW), fill=SUB)
+d.text((LX, 400), "Météo, log de nav, suivi GPS • Gratuit", font=fit(d, "Météo, log de nav, suivi GPS • Gratuit", reg, 28, MAXW), fill=MUT)
 
 img.save("og-image.png", optimize=True)
 print(f"og-image.png : {img.size[0]}×{img.size[1]}")
