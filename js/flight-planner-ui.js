@@ -64,6 +64,7 @@ function _inverserPlanComplet(nouveauDep, points, nouvelleArr) {
     setTimeout(() => appliquer(20), 800);
 }
 let _lastPlanFrom = null;
+let _lastPlanTo = null;
 // Aller-retour : l'arrivée actuelle devient une étape posée et le départ devient l'arrivée.
 // miroir : le retour repasse par les points de l'aller en sens inverse ; sinon retour direct.
 export function retourAuDepart({ miroir = false } = {}) {
@@ -109,7 +110,7 @@ import { getLastNotamFetchTs } from './notam.js';
 import { getSelectedNotams, getCurrentNotams } from './notam.js';
 import { computeWb, resolveLoads, stopBurnsL } from './wb-core.js';
 import { makeCollapsible } from './collapsible.js';
-import { computeFlightPlan, computeMultiLegFlightPlan, getDefaultAircraftPerf, greatCircleDistanceNm, computeLeg2Fuel, RESERVES, computeLocalFuelDevis, localReserveMin, localFlightIsNight, regulatoryReserveMin, vfrCruiseLevel, magneticTrackDeg, navLogLegs } from './flight-planner.js';
+import { nightCoverRows, computeFlightPlan, computeMultiLegFlightPlan, getDefaultAircraftPerf, greatCircleDistanceNm, computeLeg2Fuel, RESERVES, computeLocalFuelDevis, localReserveMin, localFlightIsNight, regulatoryReserveMin, vfrCruiseLevel, magneticTrackDeg, navLogLegs } from './flight-planner.js';
 // Angle sur trois chiffres (000-359), vide si inconnu.
 // Schéma de piste du PDF : le SVG de l'écran (takeoff-profile.js) rendu en image, pour que
 // le dossier imprimé montre exactement la même représentation.
@@ -174,7 +175,7 @@ function _nightAtEndpoints(plan, fromIcao, toIcao) {
         const dep = wps ? wps[0] : _coordsOf(fromIcao);
         const dest = wps ? wps[wps.length - 1] : _coordsOf(toIcao);
         const dur = plan?.totalTimeMin ?? plan?.legTimeMin ?? 0;
-        return flightIsNight(dep, dest, Date.now(), dur) === true;
+        return flightIsNight(dep, dest, Date.now(), dur, RESERVES.DAY_MIN) === true;
     } catch { return false; }
 }
 function _renderNightHint(body, isFr) {
@@ -184,18 +185,20 @@ function _renderNightHint(body, isFr) {
     const txt = document.createElement('span');
     txt.style.cssText = 'flex:1 1 220px;color:var(--text-color);';
     txt.textContent = isFr
-        ? '⚠ Nuit détectée : départ ou arrivée estimée après le crépuscule civil — calcul actuel « jour » (réserve 30 min, marge 1000 ft).'
-        : '⚠ Night detected: departure or estimated arrival after civil twilight — current calculation is “day” (30 min reserve, 1000 ft clearance).';
+        ? '⚠ Nuit détectée (départ, arrivée ou réserve dans la nuit aéronautique) — calcul « jour » choisi à la main (réserve 30 min, marge 1000 ft).'
+        : '⚠ Night detected (departure, arrival or reserve within aeronautical night) — “day” calculation chosen by hand (30 min reserve, 1000 ft clearance).';
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.textContent = isFr ? 'Passer en calcul nuit (45 min)' : 'Switch to night (45 min)';
     btn.style.cssText = 'flex:0 0 auto;background:#F59E0B;color:#111A2C;border:none;border-radius:6px;padding:6px 10px;font-weight:700;font-size:var(--fs-legende);cursor:pointer;';
     btn.addEventListener('click', () => {
+        _nightChoice = null;
         const night = document.querySelector('#fp-night');
         if (night) {
             night.checked = true;
             night.dispatchEvent(new Event('change'));
         }
+        _nightChoice = null;
     });
     hint.append(txt, btn);
     const first = body.querySelector('.fp-result') || body.firstElementChild;
@@ -287,6 +290,8 @@ function _writePerf(acId, tasKt, fuelBurnLph) {
 }
 let _recalculating = false;
 let _plannerToken = 0;
+let _tasManual = null;
+let _nightChoice = null;
 
 export async function showFlightPlanner(fromIcao, toIcao) {
     const dest = String(toIcao || '').toUpperCase();
@@ -305,9 +310,14 @@ export async function showFlightPlanner(fromIcao, toIcao) {
         majBoutonRetour(null, null);
         container.style.display = 'none';
         setMapRoutePlan(null);
+        if (state._navIsNight) {
+            state._navIsNight = false;
+            import('./go-nogo.js').then(m => m.renderGoNoGo()).catch(() => {});
+        }
         return;
     }
     _lastPlanFrom = String(fromIcao).toUpperCase();
+    _lastPlanTo = String(toIcao).toUpperCase();
     majBoutonRetour(fromIcao, toIcao);
     const myToken = ++_plannerToken;
 
@@ -320,11 +330,12 @@ export async function showFlightPlanner(fromIcao, toIcao) {
     let cruiseAlt = 2500;
     const altInput = body.querySelector('#fp-cruise-alt');
     if (altInput && altInput.value) cruiseAlt = parseInt(altInput.value, 10);
-    const tasInput = body.querySelector('#fp-tas');
-    let tasKt = tasInput?.value ? parseInt(tasInput.value, 10) : perf.tasKt;
+    const tasManual = _tasManual && _tasManual.acId === acId ? _tasManual.value : null;
+    let tasKt = tasManual ?? perf.tasKt;
     const burn = perf.fuelBurnLph;
-    const nightInput = body.querySelector('#fp-night');
-    let isNight = nightInput ? nightInput.checked : false;
+    const nightKey = `${String(fromIcao).toUpperCase()}|${String(toIcao).toUpperCase()}`;
+    if (_nightChoice && _nightChoice.key !== nightKey) _nightChoice = null;
+    let isNight = _nightChoice ? _nightChoice.night : !!state._navIsNight;
 
     _renderLoading(body, fromIcao, toIcao, cruiseAlt, tasKt, burn, isNight, isFr);
     const seq = Array.isArray(state.route) ? state.route : [];
@@ -333,10 +344,27 @@ export async function showFlightPlanner(fromIcao, toIcao) {
         && String(seq[seq.length - 1]).toUpperCase() === toIcao.toUpperCase())
         ? seq : [fromIcao, toIcao];
     const legAltitudesFt = effectiveLegAltitudes(route, cruiseAlt);
-    const plan = route.length >= 3
-        ? await computeMultiLegFlightPlan(route, { cruiseAltFt: cruiseAlt, legAltitudesFt, tasKt, fuelBurnLph: burn, isNight, isULM: !!perf.isULM, diversionIcao: state.diversionIcao || null, reserveExtraMin: perf.reserveExtraMin ?? 0, unusableFuelL: perf.unusableFuelL ?? 0, poses: state.routePoses || [], touches: state.routeTouches || [] })
-        : await computeFlightPlan(fromIcao, toIcao, { cruiseAltFt: cruiseAlt, legAltitudesFt, tasKt, fuelBurnLph: burn, isNight, isULM: !!perf.isULM, diversionIcao: state.diversionIcao || null, reserveExtraMin: perf.reserveExtraMin ?? 0, unusableFuelL: perf.unusableFuelL ?? 0 });
+    const _compute = (night) => route.length >= 3
+        ? computeMultiLegFlightPlan(route, { cruiseAltFt: cruiseAlt, legAltitudesFt, tasKt, fuelBurnLph: burn, isNight: night, isULM: !!perf.isULM, diversionIcao: state.diversionIcao || null, reserveExtraMin: perf.reserveExtraMin ?? 0, unusableFuelL: perf.unusableFuelL ?? 0, poses: state.routePoses || [], touches: state.routeTouches || [] })
+        : computeFlightPlan(fromIcao, toIcao, { cruiseAltFt: cruiseAlt, legAltitudesFt, tasKt, fuelBurnLph: burn, isNight: night, isULM: !!perf.isULM, diversionIcao: state.diversionIcao || null, reserveExtraMin: perf.reserveExtraMin ?? 0, unusableFuelL: perf.unusableFuelL ?? 0 });
+    let plan = await _compute(isNight);
     if (myToken !== _plannerToken) return;
+    const autoNight = !!plan && _nightAtEndpoints(plan, fromIcao, toIcao);
+    if (!_nightChoice && plan && autoNight !== isNight) {
+        isNight = autoNight;
+        plan = await _compute(isNight);
+        if (myToken !== _plannerToken) return;
+    }
+    if (plan) {
+        plan.nightAuto = autoNight;
+        plan.nightSource = _nightChoice ? 'manual' : 'auto';
+        plan.tasSource = tasManual != null ? 'manual' : 'aircraft';
+    }
+    const navNightBefore = state._navIsNight === true;
+    state._navIsNight = !!plan && (isNight || autoNight);
+    if (navNightBefore !== state._navIsNight) {
+        import('./go-nogo.js').then(m => m.renderGoNoGo()).catch(() => {});
+    }
 
     setMapRoutePlan(plan, isFr);
     if (!plan) {
@@ -345,7 +373,7 @@ export async function showFlightPlanner(fromIcao, toIcao) {
         return;
     }
 
-    _writePerf(acId, tasKt, burn);
+    if (tasManual != null) _writePerf(acId, tasKt, burn);
 
     _renderResult(body, plan, isFr, isNight, cruiseAlt, tasKt, burn);
     container.style.display = 'block';
@@ -375,6 +403,14 @@ export async function showFlightPlanner(fromIcao, toIcao) {
     try { document.dispatchEvent(new CustomEvent('windlayer:plan-alt')); } catch {   }
 }
 if (typeof document !== 'undefined') {
+    document.addEventListener('fleet-changed', () => {
+        const id = getActiveAircraftId();
+        if (_tasManual && _tasManual.acId !== id) _tasManual = null;
+        const panel = document.getElementById('flight-planner-panel');
+        if (_lastPlanFrom && _lastPlanTo && panel && panel.style.display !== 'none' && !_recalculating) {
+            showFlightPlanner(_lastPlanFrom, _lastPlanTo);
+        }
+    });
     document.addEventListener('diversion-changed', (e) => {
         const { from, to } = e.detail || {};
         if (from && to) showFlightPlanner(from, to);
@@ -550,6 +586,8 @@ async function _generateNavLogPdfInto(tab, { file = false, local = false } = {})
             ? plan.waypoints.slice(1, -1).map(w => _wpDisplayName(w.icao)).join(' ') : '',
         cruiseAltFt: stash.alt ?? plan.cruiseAltFt, tasKt: tas,
         fuelBurnLph: stash.burn ?? '', isNight: !!stash.isNight,
+        perfSource: plan.tasSource === 'manual' ? 'manual' : 'aircraft',
+        aircraftName: getActiveAircraft()?.registration || getActiveAircraft()?.name || '',
         distanceNm: totalNm != null ? Math.round(totalNm) : '',
         distanceKm: (() => { const km = isMulti ? plan.totalDistanceKm : plan.distanceKm; return km != null ? Math.round(km) : ''; })(),
         trueCourse: firstLeg.trueCourse ?? '', magHeading: firstLeg.magHeading ?? '',
@@ -600,6 +638,7 @@ async function _generateNavLogPdfInto(tab, { file = false, local = false } = {})
                 da: t.da,
                 groundRollM: FT_TO_M(t.groundRoll), fiftyFtM: FT_TO_M(t.fiftyFt),
                 runwayLengthM: t.runwayLength != null ? FT_TO_M(t.runwayLength) : null,
+                distLabel: t.declared ? `TORA ${t.declared.tora} / TODA ${t.declared.toda}` : null,
                 marginM: t.margin != null ? FT_TO_M(t.margin) : null,
                 level: t.level, message: t.message,
                 refLabel: `${FT_TO_M(acRef.groundRoll)}/${FT_TO_M(acRef.fiftyFt)}`,
@@ -627,6 +666,7 @@ async function _generateNavLogPdfInto(tab, { file = false, local = false } = {})
                 da: l.da,
                 rollM: FT_TO_M(l.rollFt), fiftyM: FT_TO_M(fiftyMarginedFt), marginPct: l.marginPct ?? 20,
                 runwayLengthM: l.runwayLength != null ? FT_TO_M(l.runwayLength) : null,
+                distLabel: l.distLabel || null,
                 marginM: l.margin != null ? FT_TO_M(l.margin) : null,
                 level: l.level, message: l.message,
                 headwindKt: l.headwindKt, crosswindKt: l.crosswindKt ?? null, crosswindSide: l.crosswindSide ?? null,
@@ -657,6 +697,7 @@ async function _generateNavLogPdfInto(tab, { file = false, local = false } = {})
             da: l.da,
             rollM: FT_TO_M(l.rollFt), fiftyM: FT_TO_M(fiftyMarginedFt), marginPct: l.marginPct ?? 20,
             runwayLengthM: l.runwayLength != null ? FT_TO_M(l.runwayLength) : null,
+            distLabel: l.distLabel || null,
             marginM: l.margin != null ? FT_TO_M(l.margin) : null,
             level: l.level, message: l.message,
             headwindKt: l.headwindKt, crosswindKt: l.crosswindKt ?? null, crosswindSide: l.crosswindSide ?? null,
@@ -748,6 +789,10 @@ async function _generateNavLogPdfInto(tab, { file = false, local = false } = {})
             const hhmm = (ts) => ts ? new Date(ts).toLocaleTimeString([], { timeZone: 'UTC', hour: '2-digit', minute: '2-digit', hour12: false }) + ' UTC' : '';
             const lvlTxt = (l) => l === 'ok' ? 'OK' : (l === 'caution' || l === 'limitative' ? '!' : '!!');
             const rows = [
+                ...nightCoverRows({
+                    night: local ? localFlightIsNight(fromIcao, totalMin || 0) : !!(state._navIsNight || stash?.isNight),
+                    vfrDayOnly: !!getActiveAircraft()?.vfrDayOnly,
+                }, isFr3),
                 { status: tiles.weather.status, label: isFr3 ? 'Météo' : 'Weather',
                     detail: `METAR ${finp.metarAgeMin != null ? finp.metarAgeMin + ' min' : '—'} · TAF `
                         + (finp.tafState === 'loaded' ? 'OK' : finp.tafState === 'none' ? (isFr3 ? 'sans objet' : 'n/a') : (isFr3 ? 'à charger' : 'missing'))
@@ -1493,14 +1538,14 @@ function _confirmNavLogPdf(isFr, { file = false, local = false } = {}) {
             ['fuel', '<b>Fuel on board</b> — cross-check against the gauge before the flight'],
         ]) : (isFr ? [
             ['compass', '<b>Caps (RM/CM) et dérive</b> — recalculés avec le vent <i>estimé</i> au moment du calcul, pas le vent réel'],
-            ['mountain', '<b>Altitudes</b> — Z sécu (relief + 1000 ft) et altitude retenue, à confronter au relief réel et aux zones réglementées'],
+            ['mountain', '<b>Altitudes</b> — Z sécu (bande ±5 NM : relief et obstacles + 1000 ft) et altitude retenue, à confronter au relief réel et aux zones réglementées'],
             ['clock', '<b>Temps de vol (Tsv/Tav) et vitesse sol</b> — dépendants du vent réel rencontré'],
             ['fuel', '<b>Carburant</b> — trajet et réserve à recouper avec le POH de l\'avion et la consommation réelle'],
             ['radio', '<b>Fréquences et piste en service</b> — à confirmer sur une carte VAC / NOTAM à jour'],
             ['gauge', '<b>QNH et vent de départ</b> — METAR capturé à l\'instant de la génération, souvent périmé au décollage'],
         ] : [
             ['compass', '<b>Headings (MH/CH) and drift</b> — computed with the <i>estimated</i> wind at calculation time, not the actual wind'],
-            ['mountain', '<b>Altitudes</b> — MSA (terrain + 1000 ft) and chosen level, to be checked against actual terrain and restricted areas'],
+            ['mountain', '<b>Altitudes</b> — MSA (±5 NM band: terrain and obstacles + 1000 ft) and chosen level, to be checked against actual terrain and restricted areas'],
             ['clock', '<b>ETE and ground speed</b> — depend on the actual wind encountered'],
             ['fuel', '<b>Fuel</b> — trip and reserve to be cross-checked against the aircraft POH and actual consumption'],
             ['radio', '<b>Frequencies and runway in use</b> — confirm against an up-to-date VAC chart / NOTAM'],
@@ -1703,7 +1748,7 @@ function _renderInputs(from, to, fromName, toName, alt, tas, burn, isNight, isFr
                 <span>${isFr ? 'Conso (L/h) · info' : 'Burn (L/h) · info'}</span>
                 <input type="number" id="fp-burn" value="${burn}" min="0" step="1" class="fp-input fp-input-ro" readonly tabindex="-1" aria-readonly="true">
             </label>
-            <label class="fp-night-label" title="${isFr ? 'Vol de nuit (réserve 45 min au lieu de 30)' : 'Night flight (45 min reserve)'}">
+            <label class="fp-night-label" title="${isFr ? 'Vol de nuit (réserve 45 min au lieu de 30) : cochée automatiquement si le départ, l’arrivée ou la réserve tombent dans la nuit aéronautique. Décocher pour revenir en « jour » si l’heure de départ réelle est de jour.' : 'Night flight (45 min reserve): ticked automatically when departure, arrival or reserve fall within aeronautical night. Untick to go back to “day” if the actual departure time is in daylight.'}">
                 <input type="checkbox" id="fp-night" ${isNight ? 'checked' : ''}>
                 <span>${isFr ? 'Nuit' : 'Night'}</span>
             </label>
@@ -1731,8 +1776,15 @@ function _wireInputs(container, from, to) {
         }
     };
     container.querySelector('#fp-cruise-alt')?.addEventListener('change', recalc);
-    container.querySelector('#fp-tas')?.addEventListener('change', recalc);
-    container.querySelector('#fp-night')?.addEventListener('change', recalc);
+    container.querySelector('#fp-tas')?.addEventListener('change', (e) => {
+        const v = parseInt(e.target.value, 10);
+        _tasManual = Number.isFinite(v) && v > 0 ? { acId: getActiveAircraftId(), value: v } : null;
+        recalc();
+    });
+    container.querySelector('#fp-night')?.addEventListener('change', (e) => {
+        _nightChoice = { key: `${String(from).toUpperCase()}|${String(to).toUpperCase()}`, night: !!e.target.checked };
+        recalc();
+    });
     container.querySelector('#fp-waypoints')?.addEventListener('change', recalc);
     container.querySelectorAll('.fp-pose-toggle').forEach(btn => {
         btn.addEventListener('click', () => {

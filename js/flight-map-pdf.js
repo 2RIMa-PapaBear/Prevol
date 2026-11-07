@@ -580,7 +580,8 @@ export function drawFlightMapPage(doc, d) {
         _rnAnnotation(doc, n, x, y, freqTxt, (r) => !crossesRoute(r) && place(r));
     }
     if (!hasTiles) place({ x: map.x + map.w / 2 - 125, y: map.y + 4, w: 250, h: 12 });
-    labelCands.sort((a, b2) => (b2.zone.freq ? 3 : 1) * b2.area - (a.zone.freq ? 3 : 1) * a.area);
+    const _prio = (z) => (z.kind === 'CTR' ? 8 : z.kind === 'TMA' ? 5 : 1) * (z.freq ? 3 : 1);
+    labelCands.sort((a, b2) => _prio(b2.zone) * b2.area - _prio(a.zone) * a.area);
     let labeled = 0;
     for (const c of labelCands) {
         if (labeled >= 42) break;
@@ -601,7 +602,7 @@ export function drawFlightMapPage(doc, d) {
         const attempt = (compact) => {
             const hs = compact ? 14
                 : freq ? (c.zone.sub ? 18.5 : 14) : (c.zone.sub ? 11 : 8);
-            const tries = freq
+            const tries = (freq || c.zone.kind === 'CTR' || c.zone.kind === 'TMA')
                 ? [[0, 0],
                     [0, -21], [0, 21], [-48, 0], [48, 0],
                     [-48, -21], [-48, 21], [48, -21], [48, 21],

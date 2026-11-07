@@ -22,33 +22,32 @@ try {
     globalThis.setTimeout = _realSetTimeout;
     globalThis.setInterval = _realSetInterval;
 }
-const T = (h, m) => new Date(Date.UTC(2026, 5, 21, h, m, 0));
+const T = (h, m, s = 0) => new Date(Date.UTC(2026, 5, 21, h, m, s));
 const TIMES = { dawn: T(3, 14), sunrise: T(4, 0), sunset: T(21, 30), dusk: T(22, 16) };
 globalThis.SunCalc = { getTimes: () => ({ ...TIMES }) };
 
-describe('computeFlightWindow — crépuscules civils (M6, audit 27/09)', () => {
-    test('aeroStart/aeroEnd = aube et fin de crépuscule civils, PAS lever/coucher ±30 min', () => {
+describe('computeFlightWindow — nuit la plus prudente (décision pilote 07/11/2026)', () => {
+    test('Règlement (UE) 923/2012 art. 2 : aeroStart = max(aube, lever − 30), aeroEnd = min(crépuscule, coucher + 30)', () => {
         const w = computeFlightWindow(47.2, -1.6, T(12, 0));
-        assert.equal(w.aeroStart.getTime(), TIMES.dawn.getTime());
-        assert.equal(w.aeroEnd.getTime(), TIMES.dusk.getTime());
+        assert.equal(w.aeroStart.getTime(), T(3, 30).getTime());
+        assert.equal(w.aeroEnd.getTime(), T(22, 0).getTime());
         assert.equal(w.civil, true);
-        assert.notEqual(w.aeroStart.getTime(), T(3, 30).getTime());
-        assert.notEqual(w.aeroEnd.getTime(), T(22, 0).getTime());
     });
 
     test('statuts : before avant l\'aube, open dans la fenêtre, night après le crépuscule', () => {
         const before = computeFlightWindow(47.2, -1.6, T(2, 0));
         assert.equal(before.status, 'before');
-        assert.equal(before.minutesLeft, Math.round((TIMES.dawn - T(2, 0)) / 60000));
+        assert.equal(before.minutesLeft, Math.round((T(3, 30) - T(2, 0)) / 60000));
         const open = computeFlightWindow(47.2, -1.6, T(12, 0));
         assert.equal(open.status, 'open');
-        assert.equal(open.minutesLeft, Math.round((TIMES.dusk - T(12, 0)) / 60000));
+        assert.equal(open.minutesLeft, Math.round((T(22, 0) - T(12, 0)) / 60000));
         assert.equal(computeFlightWindow(47.2, -1.6, T(23, 0)).status, 'night');
     });
 
-    test('« closing » dans la dernière demi-heure de jour civil', () => {
-        assert.equal(computeFlightWindow(47.2, -1.6, T(21, 59)).status, 'closing');
-        assert.equal(computeFlightWindow(47.2, -1.6, T(21, 30)).status, 'open');
+    test('« closing » dans la dernière demi-heure de jour', () => {
+        assert.equal(computeFlightWindow(47.2, -1.6, T(21, 58)).status, 'closing');
+        assert.equal(computeFlightWindow(47.2, -1.6, T(21, 29)).status, 'open');
+        assert.equal(computeFlightWindow(47.2, -1.6, T(21, 59, 30)).status, 'night');
     });
 
     test('repli « heures aéro » ±30 min si dawn/dusk indisponibles (haute latitude)', () => {

@@ -796,7 +796,7 @@ function _doSave() {
         updateAircraft(editId, data);
     } else {
         const created = addAircraft(data);
-        setActiveAircraft(created.id);
+        void created;
     }
 
     _resetForm();

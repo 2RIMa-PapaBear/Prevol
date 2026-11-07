@@ -1,7 +1,7 @@
 
 import {
     AIRSPACE_STYLE, AIRSPACE_GROUPS, MAX_BASE_FT, _limitFt, _limitTxt, _rdpKey,
-    _expandFileItem, _decodeType, _geometryToLatLngs, fetchAirspacesForBbox,
+    _expandFileItem, _decodeType, _decodeIcaoClass, _geometryToLatLngs, fetchAirspacesForBbox,
 } from './airspaces.js';
 import { zoneActiveToday } from './azba.js';
 import { computeMapBounds, pickTileZoom, safeTileRange, mapArea } from './flight-map-pdf.js';
@@ -83,7 +83,7 @@ export function normalizeZones(items, { notams = [], now = Date.now(), services 
             slashes: SLASH.has(kind),
             weight: PRINT_WEIGHT[kind] ?? 0.7,
             dashed: dashedAzba || kind === 'SIV',
-            label: String(as.name || style.label || kind).trim(),
+            label: zoneMapLabel(as, kind, style),
             sub: up ? `${lo} - ${up}` : lo,
             kind,
             freq,
@@ -92,9 +92,18 @@ export function normalizeZones(items, { notams = [], now = Date.now(), services 
     return out;
 }
 
+export function zoneMapLabel(as, kind, style = {}) {
+    const name = String(as?.name || style.label || kind).trim();
+    if (kind !== 'CTR' && kind !== 'TMA') return name;
+    let cls = '';
+    try { cls = String(_decodeIcaoClass(as) || as?.icaoClass || as?.classe || '').trim().toUpperCase(); } catch { cls = ''; }
+    if (/^[A-G]$/.test(cls) && !new RegExp(`\\(${cls}\\)$`).test(name)) return `${name} (${cls})`;
+    return name;
+}
+
 const LEGEND_GROUPS = (isFr) => ([
-    { kinds: ['CTR'], color: _hexRgb(AIRSPACE_GROUPS.ctr.color), label: 'CTR' },
-    { kinds: ['TMA'], color: _hexRgb(AIRSPACE_GROUPS.tma.color), label: 'TMA' },
+    { kinds: ['CTR'], color: _hexRgb(AIRSPACE_GROUPS.ctr.color), label: isFr ? 'CTR (tirets)' : 'CTR (dashed)', dashed: true },
+    { kinds: ['TMA'], color: _hexRgb(AIRSPACE_GROUPS.tma.color), label: isFr ? 'TMA (trait plein)' : 'TMA (solid)' },
     { kinds: ['SIV'], color: _hexRgb(AIRSPACE_GROUPS.siv.color), label: 'SIV', dashed: true },
     { kinds: ['ATZ'], color: _hexRgb(AIRSPACE_GROUPS.atz.color), label: 'ATZ' },
     {
@@ -139,12 +148,17 @@ export function chosenBasemap(storage = null) {
     return PDF_BASEMAPS[saved] ? saved : 'ign-plan';
 }
 
-function _loadTileImg(src) {
+export const TILE_FALLBACK_BG = '#F2EFE9';
+const TILE_TIMEOUT_MS = 8000;
+function _loadTileImg(src, timeoutMs = TILE_TIMEOUT_MS) {
     return new Promise((resolve) => {
         const img = new Image();
+        let done = false;
+        const end = (v) => { if (!done) { done = true; clearTimeout(t); resolve(v); } };
+        const t = setTimeout(() => end(null), timeoutMs);
         img.crossOrigin = 'anonymous';
-        img.onload = () => resolve(img);
-        img.onerror = () => resolve(null);
+        img.onload = () => end(img.naturalWidth > 0 || img.width > 0 ? img : null);
+        img.onerror = () => end(null);
         img.src = src + (src.includes('?') ? '&' : '?') + 'cors=1';
     });
 }
@@ -157,7 +171,7 @@ export async function compositeBasemapTiles(bounds, range, key) {
         canvas = document.createElement('canvas');
         canvas.width = bw; canvas.height = bh;
         ctx = canvas.getContext('2d');
-        ctx.fillStyle = '#fdfcf8';
+        ctx.fillStyle = TILE_FALLBACK_BG;
         ctx.fillRect(0, 0, bw, bh);
     } catch { return null; }
     const dz = Math.max(0, range.z - bm.maxNative);
@@ -167,20 +181,28 @@ export async function compositeBasemapTiles(bounds, range, key) {
     const scale = 256 * 2 ** dz;
     const jobs = [];
     for (let tx = ntx0; tx <= ntx1; tx++) for (let ty = nty0; ty <= nty1; ty++) jobs.push({ tx, ty });
-    const deadline = Date.now() + 20000;
-    let i = 0, failed = 0;
-    const worker = async () => {
-        while (i < jobs.length && Date.now() < deadline) {
-            const j = jobs[i++];
-            const img = await _loadTileImg(bm.url(nz, j.tx, j.ty));
-            if (img) ctx.drawImage(img, j.tx * scale - range.x0 * 256, j.ty * scale - range.y0 * 256, scale, scale);
-            else failed++;
-        }
+    const deadline = Date.now() + 30000;
+    const loaded = new Set();
+    const runPass = async (list) => {
+        let i = 0;
+        const worker = async () => {
+            while (i < list.length && Date.now() < deadline) {
+                const j = list[i++];
+                const img = await _loadTileImg(bm.url(nz, j.tx, j.ty), Math.max(1000, Math.min(TILE_TIMEOUT_MS, deadline - Date.now())));
+                if (img) {
+                    ctx.drawImage(img, j.tx * scale - range.x0 * 256, j.ty * scale - range.y0 * 256, scale, scale);
+                    loaded.add(j);
+                }
+            }
+        };
+        await Promise.all([worker(), worker(), worker(), worker()]);
     };
-    await Promise.all([worker(), worker(), worker(), worker()]);
-    if (failed >= jobs.length) return null;
+    await runPass(jobs);
+    const missing = jobs.filter(j => !loaded.has(j));
+    if (missing.length && Date.now() < deadline) await runPass(missing);
+    if (!loaded.size) return null;
     try {
-        return { z: range.z, single: { data: canvas.toDataURL('image/jpeg', 0.82), fmt: 'JPEG' }, label: bm.label };
+        return { z: range.z, single: { data: canvas.toDataURL('image/jpeg', 0.82), fmt: 'JPEG' }, label: bm.label, missingTiles: jobs.length - loaded.size };
     } catch { return null; }
 }
 

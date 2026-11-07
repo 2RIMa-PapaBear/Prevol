@@ -158,7 +158,7 @@ function _ldgSectionHTML(landing, icao, isFr, activeRwyFallback, etape = false) 
                 <span class="to-muted">${rwyLbl} :</span>
                 <span class="to-mono">${rwyVal ? 'RWY ' + escapeHtml(rwyVal) : '—'}</span>
                 <span class="to-muted">·</span>
-                <span class="to-muted">${isFr ? 'Longueur de piste' : 'Runway length'} :</span>
+                <span class="to-muted">${landing.distLabel ? (isFr ? `Disponible (${escapeHtml(landing.distLabel)})` : `Available (${escapeHtml(landing.distLabel)})`) : (isFr ? 'Longueur de piste' : 'Runway length')} :</span>
                 <span class="to-mono">${ldgLenM != null ? ldgLenM + ' m' : '—'}</span>
                 ${landing.margin != null ? `
                     <span class="to-aside">${isFr ? 'Restant' : 'Remaining'} :</span>
@@ -214,10 +214,8 @@ function render(container, r, icao) {
 
     container.innerHTML = `
         <div class="to-aircraft-bar">
-            <label for="to-aircraft-select" class="to-aircraft-lbl">${lblAircraft}</label>
-            <select id="to-aircraft-select" class="to-ac-select">
-                ${fleet.map(ac => `<option value="${ac.id}" ${ac.id === activeId ? 'selected' : ''}>${escapeHtml(ac.name)}${ac.registration ? ' (' + escapeHtml(ac.registration) + ')' : ''}</option>`).join('')}
-            </select>
+            <span class="to-aircraft-lbl">${lblAircraft}</span>
+            <span class="to-ac-select" title="${isFr ? 'Avion actif — se change dans la fenêtre Flotte' : 'Active aircraft — change it in the Fleet window'}">${(() => { const ac = fleet.find(a => a.id === activeId) || acActive; return ac ? `${escapeHtml(ac.name)}${ac.registration ? ' (' + escapeHtml(ac.registration) + ')' : ''}` : '—'; })()}</span>
         </div>
         ${r ? `
         <div class="to-metrics-grid">
@@ -235,8 +233,8 @@ function render(container, r, icao) {
             <span class="to-muted">${isFr ? 'Piste en service' : 'Runway in use'} :</span>
             <span title="${isFr ? 'Piste sélectionnée dans la rose des vents' : 'Runway selected in wind compass'}" class="to-mono">${activeRwy ? 'RWY ' + escapeHtml(activeRwy) : '—'}</span>
             <span class="to-muted">·</span>
-            <span class="to-muted">${isFr ? 'Longueur de piste' : 'Runway length'} :</span>
-            <span class="to-mono">${rwyLenM != null ? rwyLenM + ' m' : '—'}</span>
+            <span class="to-muted">${r?.declared ? 'TORA / TODA' : (isFr ? 'Longueur de piste' : 'Runway length')} :</span>
+            <span class="to-mono">${r?.declared ? `${r.declared.tora} / ${r.declared.toda} m` : (rwyLenM != null ? rwyLenM + ' m' : '—')}</span>
             ${r.margin != null ? `
                 <span class="to-aside">${isFr ? 'Longueur restante' : 'Remaining length'} :</span>
                 <span style="font-family:'DM Mono',monospace; font-weight:500; color:${marginColor};">${r.margin >= 0 ? '+' : ''}${ftToM(r.margin)} m</span>

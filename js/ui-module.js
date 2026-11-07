@@ -1,8 +1,8 @@
 import { I18N, PALETTE, UNIFIED_RED, REGEX_BLOCKS_PATTERN, segmentsColores, parseVisiToMeters, getCeiling, findActiveValueAtHour, CAT_COLORS, catColorRgba, getNearestAirport, getFlightCategory } from './core.js';
 import { state, memoGet } from './core.js';
 import { escapeHtml } from './core.js';
-import { dessinerGraphique, updateWindCompass, calculateFlightCategoryRobust, selectBestRunway, getForecastAtHour } from './engine.js';
-import { parseWindLoose } from './metar.js';
+import { dessinerGraphique, updateWindCompass, calculateFlightCategoryRobust, selectBestRunway, getForecastAtHour, UNKNOWN_CATEGORY } from './engine.js';
+import { hasUnmeasuredCeiling, parseWindLoose } from './metar.js';
 import { displayWeatherAlerts } from './weather.js';
 import { updateDecryptedWidgets, showDecryptedWidgets } from './widgets.js';
 import { idbGetAirports, idbPutAirports, AIRPORTS_DB_VERSION } from './db.js';
@@ -215,7 +215,7 @@ export function updateFinalUI(res, raw, forcedId) {
             const inValidity = targetH >= res.startH && targetH <= res.endH;
             const forecast = inValidity
                 ? getForecastAtHour(res, targetH)
-                : { catObj: getFlightCategory(null, null), icon: 'help-circle', tempoCatObj: null, tempoProb: '' };
+                : { catObj: UNKNOWN_CATEGORY, icon: 'help-circle', tempoCatObj: null, tempoProb: '' };
 
             let windStr = inValidity ? findActiveValueAtHour(res.base?.vent, targetH) : null;
             let visiStr = inValidity ? findActiveValueAtHour(res.base?.visi, targetH) : null;
@@ -264,7 +264,11 @@ export function updateFlightCategoryBadge(catObj, iconName, showAnim, isMetar, i
 
     let windLabel = windStr ? `${speed} KT` : '--';
     let visiLabel = visiStr ? (visiM >= 10000 ? '> 10 km' : (visiM/1000).toFixed(1)+' km') : '--';
-    let ceilLabel = nuageStr ? (ceilFt === 99900 ? (I18N[state.lang].lblCeilingUnlimited || 'Unlimited') : ceilFt+' ft') : '--';
+    const ceilUnmeasured = !!nuageStr && hasUnmeasuredCeiling(nuageStr);
+    const unmeasuredGrp = ceilUnmeasured ? (String(nuageStr).match(/\b(BKN|OVC)\/{3}/)?.[0] || 'BKN///') : '';
+    let ceilLabel = !nuageStr ? '--'
+        : ceilUnmeasured ? `${I18N[state.lang].lblCeilingUnknown} (${unmeasuredGrp})`
+        : (ceilFt === 99900 ? (I18N[state.lang].lblCeilingUnlimited || 'Unlimited') : ceilFt+' ft');
 
     b.className = 'dashboard-cell vfr-card ' + (catObj.class || `cat-${catObj.cat.toLowerCase()}`);
 
@@ -279,7 +283,7 @@ export function updateFlightCategoryBadge(catObj, iconName, showAnim, isMetar, i
     let lblWind = isFr ? 'Vent' : 'Wind';
     let lblVisi = isFr ? 'Visibilité' : 'Visibility';
     let lblCeil = isFr ? 'Plafond' : 'Ceiling';
-    const catLabel = (c) => (c === 'MARGINAL' ? (isFr ? 'LIMITE' : 'MARGINAL') : c);
+    const catLabel = (c) => (c === 'MARGINAL' ? (isFr ? 'LIMITE' : 'MARGINAL') : c === 'UNKNOWN' ? I18N[state.lang].lblCatUnknown : c);
     const catFont = (lbl) => lbl.length > 4 ? 34 : 52;
 
     let tempoHtml = '';
@@ -295,6 +299,7 @@ export function updateFlightCategoryBadge(catObj, iconName, showAnim, isMetar, i
             <div style="flex:1;">
                 <div class="dash-title vfr-card-title">${isMetar ? I18N[state.lang].lblObservation : I18N[state.lang].lblWeather}</div>
                 <div class="vfr-cat" style="color:${borderCol}; font-size:${catFont(bigLbl)}px;">${bigLbl}</div>
+                ${catObj.cat === 'UNKNOWN' ? `<div style="font-size:var(--fs-legende); color:var(--text-muted); margin-top:2px;">${I18N[state.lang].lblCatUnknownSub}</div>` : ''}
                 ${tempoHtml}
             </div>
             <div class="vfr-chips" style="display:flex; flex-direction:column; gap:6px; margin-top:15px; width: 100%;">

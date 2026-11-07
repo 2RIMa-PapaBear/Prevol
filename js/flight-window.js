@@ -1,6 +1,7 @@
 import { state, I18N, memoGet } from './core.js';
 import { getAirportByICAO } from './ui-module.js';
 import { isLightTheme } from './night-mode.js';
+import { aeroNightWindow } from './engine.js';
 function _statusColor(base) {
     if (!isLightTheme()) return base;
     return { '#10B981': '#047857', '#F59E0B': '#B45309', '#EF4444': '#B91C1C' }[base] || base;
@@ -8,6 +9,7 @@ function _statusColor(base) {
 
 let _updateInterval = null;
 let _currentIcao = null;
+let _lastStatus = null;
 export function showFlightWindow(icao) {
     const container = document.getElementById('flight-window-banner');
     if (!container) return;
@@ -39,36 +41,23 @@ export function hideFlightWindow() {
     _currentIcao = null;
 }
 export function computeFlightWindow(lat, lon, now = new Date()) {
-    if (typeof SunCalc === 'undefined' || lat == null || lon == null) return null;
-
-    const times = SunCalc.getTimes(now, lat, lon);
-    if (!times.sunrise || !times.sunset || isNaN(times.sunrise.getTime())) return null;
-    // Fenêtre de jour = de l'aube civile au crépuscule civil (M6, audit 27/09). Le forfait de ±30 min,
-    // repli seulement, s'écartait jusqu'à 4 min de la nuit réglementaire aux équinoxes.
-    const _ok = (d) => d && !isNaN(d.getTime());
-    const civil = _ok(times.dawn) && _ok(times.dusk);
-    const aeroStart = civil ? times.dawn
-        : new Date(times.sunrise.getTime() - 30 * 60000);
-    const aeroEnd = civil ? times.dusk
-        : new Date(times.sunset.getTime() + 30 * 60000);
-
+    const w = aeroNightWindow(lat, lon, now);
+    if (!w) return null;
+    const aeroStart = w.nightEnd;
+    const aeroEnd = w.nightStart;
     let status;
     let minutesLeft = null;
-
     if (now < aeroStart) {
         status = 'before';
-        minutesLeft = Math.round((aeroStart - now) / 60000);
-    } else if (now > aeroEnd) {
+        minutesLeft = Math.ceil((aeroStart - now) / 60000);
+    } else if (aeroEnd - now < 60000) {
         status = 'night';
     } else {
         status = 'open';
-        minutesLeft = Math.round((aeroEnd - now) / 60000);
+        minutesLeft = Math.floor((aeroEnd - now) / 60000);
     }
-    if (status === 'open' && minutesLeft !== null && minutesLeft <= 30) {
-        status = 'closing';
-    }
-
-    return { sunrise: times.sunrise, sunset: times.sunset, aeroStart, aeroEnd, civil, status, minutesLeft };
+    if (status === 'open' && minutesLeft <= 30) status = 'closing';
+    return { sunrise: w.sunrise, sunset: w.sunset, aeroStart, aeroEnd, civil: w.civil, status, minutesLeft };
 }
 function render(lat, lon) {
     const container = document.getElementById('flight-window-banner');
@@ -76,6 +65,7 @@ function render(lat, lon) {
 
     const isFr = state.lang === 'fr';
     const w = computeFlightWindow(lat, lon);
+    _lastStatus = w?.status ?? null;
 
     if (!w) {
         container.style.display = 'none';
@@ -124,9 +114,7 @@ function render(lat, lon) {
 
     const srLabel = isFr ? 'Lever' : 'Sunrise';
     const ssLabel = isFr ? 'Coucher' : 'Sunset';
-    const aeroLabel = !w.civil
-        ? (isFr ? 'Heures aéro*' : 'Aero hours*')
-        : (isFr ? 'Crépuscules civils' : 'Civil twilight');
+    const aeroLabel = isFr ? 'Jour aéro' : 'Aero day';
 
     container.innerHTML = `
         <div class="flight-window-content fw-content">
@@ -183,8 +171,11 @@ function _mmss(minutes) {
 function startLiveUpdate(lat, lon) {
     stopLiveUpdate();
     _updateInterval = setInterval(() => {
-        const memo = _currentIcao ? memoGet(_currentIcao) : null;
+        const before = _lastStatus;
         render(lat, lon);
+        if (before !== null && _lastStatus !== before) {
+            import('./go-nogo.js').then(m => m.renderGoNoGo()).catch(() => {});
+        }
     }, 60000);
 }
 function stopLiveUpdate() {

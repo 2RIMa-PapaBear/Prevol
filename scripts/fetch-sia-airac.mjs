@@ -5,7 +5,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const args = Object.fromEntries(process.argv.slice(2).map(a => a.replace(/^--/, '').split('=').map(decodeURIComponent)));
-if (!args.xml) { console.error('Usage : node scripts/fetch-sia-airac.mjs --xml=<XML_SIA_date.xml>'); process.exit(1); }
+if (!args.xml) { console.error('Usage : node scripts/fetch-sia-airac.mjs --xml=<XML_SIA_date.xml> [--eaip=<dossier html/eAIP>]'); process.exit(1); }
 
 const xml = fs.readFileSync(args.xml, 'latin1');
 const aixmPath = args.aixm || args.xml.replace(/XML_SIA_([\d-]+)\.xml/, 'AIXM4.5_all_FR_OM_$1.xml');
@@ -267,6 +267,18 @@ const runways = {};
         if (!r.d || r.len == null) continue;
         (runways[icao] ??= []).push(r);
     }
+}
+{
+    const { ldaFromSiaXml, declaredFromEaipHtml, mergeDeclared } = await import('./fetch-declared-distances.mjs');
+    const eaipDir = args.eaip || null;
+    const eaip = {};
+    if (eaipDir && fs.existsSync(eaipDir)) {
+        for (const f of fs.readdirSync(eaipDir)) {
+            const m = f.match(/^FR-AD-2\.(LF[A-Z]{2})-fr-FR\.html$/);
+            if (m) eaip[m[1]] = declaredFromEaipHtml(fs.readFileSync(path.join(eaipDir, f), 'utf8'));
+        }
+    }
+    mergeDeclared(runways, ldaFromSiaXml(xml), eaip);
 }
 fs.writeFileSync(path.join(ROOT, 'data', 'sia-runways.json'), JSON.stringify({
     generatedAt: new Date().toISOString(), airac: effDate,

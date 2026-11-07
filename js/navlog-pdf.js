@@ -119,8 +119,8 @@ export function legPdfLabel(lg, fr = true, sep = '-') {
 function _drawNavTable(doc, rows, fr, top, nRows) {
     const T_HEAD_H = 27;
     const headers = fr
-        ? [['FROM/TO'], ['Dist', 'restante'], ['Distance'], ['Z sécu'], ['Z', 'retenue'], ['RM/CM'], ['Tsv/Tav'], ['HEA'], ['HRA']]
-        : [['FROM/TO'], ['Dist', 'rem.'], ['Distance'], ['MSA'], ['Alt', 'sel'], ['RM/CM'], ['ETE', 'c/w'], ['ETA'], ['ATA']];
+        ? [['FROM/TO'], ['Dist', 'restante'], ['Distance'], ['Z sécu', '±5 NM'], ['Z', 'retenue'], ['RM/CM'], ['Tsv/Tav'], ['HEA'], ['HRA']]
+        : [['FROM/TO'], ['Dist', 'rem.'], ['Distance'], ['MSA', '±5 NM'], ['Alt', 'sel'], ['RM/CM'], ['ETE', 'c/w'], ['ETA'], ['ATA']];
     doc.setFillColor(...BANDL);
     doc.rect(COLS[0], top, COLS[COLS.length - 1] - COLS[0], T_HEAD_H, 'F');
     doc.setFont('helvetica', 'bold'); doc.setFontSize(SZ.thead); _setInk(doc, INK);
@@ -410,8 +410,9 @@ function _drawCalcPage(doc, c) {
     y += 33;
     const pw = (W - 3 * 7 - 68) / 3;
     cell(L, y, pw, 29, fr ? 'Alt. croisière (ft)' : 'Cruise alt (ft)', c.cruiseAltFt ?? '—', { color: BLUE });
-    cell(L + pw + 7, y, pw, 29, fr ? 'Vitesse air (kt)' : 'TAS (kt)', c.tasKt ?? '—', { color: BLUE });
-    cell(L + 2 * (pw + 7), y, pw, 29, fr ? 'Conso (L/h)' : 'Burn (L/h)', c.fuelBurnLph ?? '—', { color: BLUE });
+    const srcLbl = c.perfSource === 'manual' ? (fr ? ' · saisie manuelle' : ' · manual entry') : (c.perfSource ? (fr ? ' · fiche avion' : ' · aircraft sheet') : '');
+    cell(L + pw + 7, y, pw, 29, (fr ? 'Vitesse air (kt)' : 'TAS (kt)') + srcLbl, c.tasKt ?? '—', { color: BLUE });
+    cell(L + 2 * (pw + 7), y, pw, 29, (fr ? 'Conso (L/h)' : 'Burn (L/h)') + (c.perfSource ? (fr ? ' · fiche avion' : ' · aircraft sheet') : ''), c.fuelBurnLph ?? '—', { color: BLUE });
     cell(L + 3 * (pw + 7), y, 68, 29, fr ? 'Vol de nuit' : 'Night',
          c.isNight ? (fr ? 'Oui' : 'Yes') : (fr ? 'Non' : 'No'), { color: BLUE });
     y += 35;
@@ -661,7 +662,7 @@ function _drawLandingSection(doc, ldg, fromIcao, L, R, y, fr, etape = false) {
     const rw2 = W - 2 * 7;
     const cwPiste = rw2 * 0.85 / 3, cwVent = rw2 * 1.3 / 3, cwMarge = rw2 * 0.85 / 3;
     const xPiste = L, xVent = L + cwPiste + 7, xMarge = L + cwPiste + cwVent + 2 * 7;
-    cell(xPiste, y, cwPiste, 29, fr ? 'Longueur piste' : 'Runway length',
+    cell(xPiste, y, cwPiste, 29, ldg.distLabel ? (fr ? `Disponible ${ldg.distLabel}` : `Available ${ldg.distLabel}`) : (fr ? 'Longueur piste' : 'Runway length'),
          ldg.runwayLengthM != null ? `${ldg.runwayLengthM} m` : '—');
     const hw = ldg.headwindKt;
     let hwTxt = '—';
@@ -764,8 +765,8 @@ function _drawPerfPage(doc, p) {
         y += 35;
 
         const cw3 = (W - 2 * 7) / 3;
-        cell(L, y, cw3, 29, fr ? 'Longueur piste' : 'Runway length',
-             t.runwayLengthM != null ? `${t.runwayLengthM} m` : '—');
+        cell(L, y, cw3, 29, t.distLabel ? (fr ? 'Disponible TORA / TODA' : 'Available TORA / TODA') : (fr ? 'Longueur piste' : 'Runway length'),
+             t.distLabel ? `${t.distLabel.replace(/TORA |TODA /g, '')} m` : (t.runwayLengthM != null ? `${t.runwayLengthM} m` : '—'));
         // État lu dans le calcul (sec / mouillée / contaminée), et non déduit du pourcentage.
         const surfStateMap = fr ? { wet: 'mouillée', contaminated: 'contaminée' } : { wet: 'wet', contaminated: 'contaminated' };
         const surfState = surfStateMap[t.surfaceState] ? ' · ' + surfStateMap[t.surfaceState] : '';

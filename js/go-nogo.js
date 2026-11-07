@@ -1,7 +1,7 @@
 import { state, I18N, parseVisiToMeters, getCeiling, memoGet, getFlightCategory, findActiveValueAtHour, escapeHtml } from './core.js';
 import { airspaceContextFor } from './vfr-minima.js';
 import { selectBestRunway } from './engine.js';
-import { parseWindLoose, hasUnmeasuredCeiling } from './metar.js';
+import { parseWindLoose, hasUnmeasuredCeiling, metarDataGaps } from './metar.js';
 import { analyzeWeatherAlerts, analyzeForecastAlerts, openThresholdsModal } from './weather.js';
 import { getAirportByICAO } from './ui-module.js';
 import { getPerformanceData, densityAltitude, evaluateDensityAltitude } from './density-altitude.js';
@@ -12,11 +12,12 @@ import { fetchSigmetAirmet } from './sigmet.js';
 import { getDeclinationForIcao } from './magvar.js';
 import { evaluateIcingRisk, fetchFreezingLevel } from './freezing-level.js';
 import { evaluateTakeoffPerformance } from './takeoff-performance.js';
-import { getLastMetarObsMs, metarAgeMin, ageLevel, fmtAge } from './data-age.js';
+import { getLastMetarObsMs, metarAgeMin, metarObsTimeMs, ageLevel, fmtAge } from './data-age.js';
 import { getActiveAircraft } from './aircraft-fleet.js';
 import { isLightTheme } from './night-mode.js';
 import { carbIcingReason } from './carb-icing.js';
 import { syncBriefingNav } from './briefing-nav.js';
+import { tafWindCandidatesAt, worstRunwayWind } from './wind-components.js';
 // Raisons bloquantes d'abord, ordre d'origine conservé à gravité égale.
 export function sortReasons(reasons) {
     return reasons
@@ -43,7 +44,7 @@ function _currentVmc(ctx) {
     const ceilHund = getCeiling(nuageStr || '');
     const catObj = getFlightCategory(visiM, ceilHund, ctx ?? undefined);
     const ceilFt = ceilHund >= 999 ? null : ceilHund * 100;
-    return { catObj, visiM, ceilFt, ceilUnknown: hasUnmeasuredCeiling(nuageStr || '') };
+    return { catObj, visiM, ceilFt, ceilUnknown: hasUnmeasuredCeiling(nuageStr || ''), gaps: metarDataGaps(visiStr, nuageStr) };
 }
 
 export function evaluateGoNoGo() {
@@ -60,11 +61,15 @@ export function evaluateGoNoGo() {
     const lat = memo?.lat ?? apt?.lat ?? null;
     const lon = memo?.lon ?? apt?.lon ?? null;
     const flightWin = (lat != null && lon != null) ? computeFlightWindow(lat, lon) : null;
-    const ctx = state._airspaceCtx ? { ...state._airspaceCtx, isNight: flightWin?.status === 'night' } : null;
+    const nightNow = flightWin?.status === 'night' || flightWin?.status === 'before';
+    const navNight = state._navIsNight === true;
+    const ctx = state._airspaceCtx ? { ...state._airspaceCtx, isNight: nightNow || navNight } : null;
     const vmc = _currentVmc(ctx);
-    const catObj = vmc?.catObj ?? { cat: 'VMC', verdict: { vmc: 'VMC', level: 'ok', key: 'unknown' } };
+    const gaps = vmc?.gaps ?? { visi: true, cloud: true };
+    const catObj = vmc?.catObj ?? { cat: 'UNKNOWN', verdict: { vmc: 'UNKNOWN', level: 'unknown', key: 'unknown' } };
     if (parsed.isMetar) {
-        const obsMs = getLastMetarObsMs();
+        const rawTxt = (typeof document !== 'undefined' ? document.getElementById('tafInput')?.value : '') || '';
+        const obsMs = metarObsTimeMs(rawTxt) ?? getLastMetarObsMs();
         const ageMin = obsMs != null ? metarAgeMin(obsMs) : null;
         const lvl = ageLevel(ageMin);
         if (lvl === 'old') {
@@ -73,8 +78,8 @@ export function evaluateGoNoGo() {
                 level: 'danger',
                 icon: 'clock-alert',
                 text: isFr
-                    ? `METAR de ${fmtAge(ageMin)} — actualisez avant toute décision`
-                    : `METAR ${fmtAge(ageMin)} old — refresh before deciding`,
+                    ? `METAR périmé (observé il y a ${fmtAge(ageMin)}) — actualisez avant toute décision`
+                    : `Stale METAR (observed ${fmtAge(ageMin)} ago) — refresh before deciding`,
             });
         } else if (lvl === 'aging') {
             if (verdict === 'GO') verdict = 'CAUTION';
@@ -91,7 +96,19 @@ export function evaluateGoNoGo() {
         ? ` (${ctx.zone}${ctx.classe ? ` · cl. ${ctx.classe}` : ''}${ctx.unknown ? (isFr ? ' · zones indisponibles' : ' · zones unavailable') : ''})`
         : (ctx?.unknown ? (isFr ? ' (zones indisponibles — repli contrôlé)' : ' (zones unavailable — controlled fallback)') : '');
     const v = catObj.verdict;
-    if (v.level === 'danger') {
+    // Visibilité ou nuages non transmis : VMC non vérifiables, jamais supposées (SERA.5005 ; audit 07/11, R-01).
+    if ((gaps.visi || gaps.cloud) && v.level !== 'danger') {
+        verdict = 'NO-GO';
+        const quoi = gaps.visi && gaps.cloud ? (isFr ? 'visibilité/nuages' : 'visibility/clouds')
+            : gaps.visi ? (isFr ? 'visibilité' : 'visibility') : (isFr ? 'nuages' : 'clouds');
+        reasons.push({
+            level: 'danger',
+            icon: 'cloud-off',
+            text: parsed.isMetar
+                ? (isFr ? `METAR incomplet (${quoi} non transmis) — VMC non vérifiables` : `Incomplete METAR (${quoi} not reported) — VMC cannot be checked`)
+                : (isFr ? `Prévision incomplète (${quoi} absents) — VMC non vérifiables` : `Incomplete forecast (${quoi} missing) — VMC cannot be checked`),
+        });
+    } else if (v.level === 'danger') {
         verdict = 'NO-GO';
         reasons.push({
             level: 'danger',
@@ -158,24 +175,14 @@ export function evaluateGoNoGo() {
         });
     }
 
-    if (flightWin && flightWin.status === 'night') {
-        if (verdict !== 'NO-GO') verdict = 'NO-GO';
-        reasons.unshift({
-            level: 'danger',
-            icon: 'moon',
-            text: getActiveAircraft()?.vfrDayOnly
-                ? (isFr ? 'Nuit aéronautique — avion limité au VFR de jour (manuel de vol)' : 'Aeronautical night — aircraft limited to day VFR (flight manual)')
-                : (isFr ? 'Nuit aéronautique — qualification de nuit requise' : 'Aeronautical night — night rating required'),
-        });
-    } else if (flightWin && flightWin.status === 'closing') {
-        if (verdict === 'GO') verdict = 'CAUTION';
-        reasons.push({
-            level: 'caution',
-            icon: 'sunset',
-            text: isFr
-                ? `Fin de journée proche (${flightWin.minutesLeft} min avant la nuit)`
-                : `Daylight ending soon (${flightWin.minutesLeft} min before night)`,
-        });
+    const nr = nightReason({
+        nightNow, navNight,
+        closingMin: flightWin?.status === 'closing' ? flightWin.minutesLeft : null,
+        vfrDayOnly: !!getActiveAircraft()?.vfrDayOnly,
+    }, isFr);
+    if (nr) {
+        if (nr.level === 'danger') { verdict = 'NO-GO'; reasons.unshift(nr); }
+        else { if (verdict === 'GO') verdict = 'CAUTION'; reasons.push(nr); }
     }
 
     const perf = getPerformanceData();
@@ -258,30 +265,12 @@ export function evaluateGoNoGo() {
         reasons.push(carb);
     }
 
-    const windStr = parsed.base?.vent?.[0]?.val;
-    const wind = windStr ? parseWindLoose(windStr) : null;
-    if (wind && apt && apt.runways && wind.dir !== null) {
-
-        const dec = getDeclinationForIcao(icao);
-        const rwyData = selectBestRunway(apt.runways, wind, null, dec);
-        if (rwyData.active) {
-
-            const magWindDir = (((wind.dir - dec) % 360) + 360) % 360;
-            const xw = Math.abs(Math.max(wind.speed, wind.gust ?? 0) * Math.sin((magWindDir - rwyData.active.hdg) * Math.PI / 180));
-
-            const xwT = xwindThresholds(getActiveAircraft()?.xwindLimitKt);
-            if (xw >= xwT.caution) {
-                if (verdict === 'GO') verdict = 'CAUTION';
-                reasons.push({
-                    level: xw >= xwT.danger ? 'danger' : 'caution',
-                    icon: 'wind',
-                    text: isFr
-                        ? `Vent traversier ${Math.round(xw)} kt sur ${rwyData.active.name}${xwT.limit ? ` (limite avion ${xwT.limit} kt)` : ''} — vérifiez les limites avion`
-                        : `Crosswind ${Math.round(xw)} kt on ${rwyData.active.name}${xwT.limit ? ` (aircraft limit ${xwT.limit} kt)` : ''} — check aircraft limits`,
-                });
-                if (xw >= xwT.danger && verdict !== 'NO-GO') verdict = 'NO-GO';
-            }
-        }
+    const windStrs = tafWindCandidatesAt(parsed, parsed.isMetar ? null : _targetHour());
+    const xr = crosswindReason(windStrs, apt?.runways, getDeclinationForIcao(icao), getActiveAircraft()?.xwindLimitKt, isFr);
+    if (xr) {
+        reasons.push(xr);
+        if (xr.level === 'danger') verdict = 'NO-GO';
+        else if (verdict === 'GO') verdict = 'CAUTION';
     }
     const _light = isLightTheme();
     const colors = {
@@ -290,7 +279,69 @@ export function evaluateGoNoGo() {
         'NO-GO': _light ? '#7A1B1B' : '#EF6464',
     };
 
-    return { verdict, reasons: sortReasons(reasons), color: colors[verdict] || '#94A3B8', cat: catObj.cat };
+    const cat = (gaps.visi || gaps.cloud || (vmc?.ceilUnknown && v.level === 'ok')) && v.level !== 'danger' ? 'UNKNOWN' : catObj.cat;
+    const acv = getActiveAircraft();
+    const aircraftName = acv ? `${acv.name || ''}${acv.registration ? ` (${acv.registration})` : ''}`.trim() : '';
+    return { verdict, reasons: sortReasons(reasons), color: colors[verdict] || '#94A3B8', cat, aircraftName };
+}
+// Nuit aéronautique (règlement (UE) 923/2012, art. 2) : NO-GO ; « fin de journée proche » n'existe que de jour.
+export function nightReason({ nightNow = false, navNight = false, closingMin = null, vfrDayOnly = false } = {}, isFr = true) {
+    if (nightNow || navNight) {
+        const quand = nightNow ? '' : (isFr ? ' (vol prévu, arrivée + réserve)' : ' (planned flight, arrival + reserve)');
+        return {
+            level: 'danger',
+            icon: 'moon',
+            night: true,
+            text: vfrDayOnly
+                ? (isFr ? `Nuit aéronautique${quand} — avion limité au VFR de jour (manuel de vol)` : `Aeronautical night${quand} — aircraft limited to day VFR (flight manual)`)
+                : (isFr ? `Nuit aéronautique${quand} — qualification nuit requise` : `Aeronautical night${quand} — night rating required`),
+        };
+    }
+    if (Number.isFinite(closingMin) && closingMin >= 1) {
+        return {
+            level: 'caution',
+            icon: 'sunset',
+            text: isFr ? `Fin de journée proche (${closingMin} min avant la nuit)` : `Daylight ending soon (${closingMin} min before night)`,
+        };
+    }
+    return null;
+}
+function _targetHour() {
+    return state.manualTargetHour === null || state.manualTargetHour === undefined
+        ? (new Date().getUTCHours() + new Date().getUTCMinutes() / 60)
+        : state.manualTargetHour;
+}
+export function crosswindReason(windStrs, runways, declination, xwindLimitKt, isFr = true) {
+    const list = (Array.isArray(windStrs) ? windStrs : [windStrs]).filter(Boolean);
+    if (!list.length || !Array.isArray(runways) || !runways.length) return null;
+    const dec = Number.isFinite(declination) ? declination : 0;
+    const rwyData = selectBestRunway(runways, parseWindLoose(list[0]), null, dec);
+    if (!rwyData?.active) return null;
+    const w = worstRunwayWind(list, rwyData.active.hdg, dec);
+    if (!w) return null;
+    const xw = Math.round(w.crosswindKt * 10) / 10;
+    const xwT = xwindThresholds(xwindLimitKt);
+    if (xw < xwT.caution) return null;
+    const rwy = rwyData.active.name;
+    const lim = xwT.limit ? (isFr ? ` (limite avion ${xwT.limit} kt)` : ` (aircraft limit ${xwT.limit} kt)`) : '';
+    const src = w.crossFrom || w;
+    const kt = Math.round(xw);
+    let text;
+    if (src.variable) {
+        text = isFr
+            ? `Vent variable VRB — traversier pris à 100 % (${kt} kt) sur ${rwy}${lim}`
+            : `Variable wind VRB — crosswind taken at 100% (${kt} kt) on ${rwy}${lim}`;
+    } else if (src.sector) {
+        const sec = `${String(src.sector.from).padStart(3, '0')}V${String(src.sector.to).padStart(3, '0')}`;
+        text = isFr
+            ? `Vent traversier ${kt} kt sur ${rwy} (secteur ${sec}, rafales comprises)${lim} — vérifiez les limites avion`
+            : `Crosswind ${kt} kt on ${rwy} (sector ${sec}, gusts included)${lim} — check aircraft limits`;
+    } else {
+        text = isFr
+            ? `Vent traversier ${kt} kt sur ${rwy}${lim} — vérifiez les limites avion`
+            : `Crosswind ${kt} kt on ${rwy}${lim} — check aircraft limits`;
+    }
+    return { level: xw >= xwT.danger ? 'danger' : 'caution', icon: 'wind', text, crosswindKt: xw, runway: rwy };
 }
 export function xwindThresholds(xwindLimitKt) {
     const limit = Number.isFinite(xwindLimitKt) && xwindLimitKt > 0 ? xwindLimitKt : null;
@@ -364,7 +415,7 @@ export async function refreshAirspaceCtx(icao) {
     try { ctx = await airspaceContextFor(icao, lat, lon); } catch {  }
     if (_ctxIcao !== icao) return;
     let isNight = false;
-    try { isNight = computeFlightWindow(lat, lon)?.status === 'night'; } catch {  }
+    try { isNight = ['night', 'before'].includes(computeFlightWindow(lat, lon)?.status); } catch {  }
     state._airspaceCtx = {
         zone: ctx?.zone ?? null,
         classe: ctx?.classe ?? '',
@@ -427,6 +478,7 @@ export function renderGoNoGo() {
                 </div>
                 <div style="font-size:var(--fs-titre); font-weight:900; color:${result.color}; letter-spacing:1px; line-height:1;">${result.verdict}</div>
                 <div style="font-size:var(--fs-legende); color:var(--text-muted); text-align:center; line-height:1.2;">${verdictLabels[result.verdict]}</div>
+                <div class="go-nogo-aircraft" style="font-size:var(--fs-legende); color:var(--text-color); text-align:center; line-height:1.2;">${isFr ? 'Avion' : 'Aircraft'} : <strong>${escapeHtml(result.aircraftName || '—')}</strong></div>
             </div>
             ${reasonsHtml}
             <button type="button" id="go-nogo-prep" class="go-nogo-prep" hidden></button>
@@ -452,4 +504,7 @@ function _formatAlertText(alert, isFr) {
     else if (alert.category === 'visibility') unit = ' m';
     else if (alert.category === 'wind' || alert.category === 'gusts') unit = ' kt';
     return alert.value !== null ? `${alert.title}: ${alert.value}${unit}` : alert.title;
+}
+if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
+    document.addEventListener('fleet-changed', () => { try { renderGoNoGo(); } catch { } });
 }

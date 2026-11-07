@@ -36,9 +36,9 @@ Les références sont celles citées par le code et les rapports d'audit. Celles
 
 | ID | Règle | Seuil | Référence | Fichier | Ancre |
 |---|---|---|---|---|---|
-| R12 | Nuit = hors crépuscules civils (soleil à −6°) | — | Règlement (UE) 923/2012, art. 2 | js/engine.js | `if (dawnOk && duskOk) return t < times.dawn.getTime()` |
-| R13 | Fenêtre de jour de l'aube civile au crépuscule civil | — | Règlement (UE) 923/2012, art. 2 | js/flight-window.js | `const aeroStart = civil ? times.dawn` |
-| R14 | Nuit aéronautique : verdict NO-GO | — | Règlement (UE) 923/2012, art. 2 | js/go-nogo.js | `if (flightWin && flightWin.status === 'night') {` |
+| R12 | Nuit = la plus prudente des deux limites : min(fin du crépuscule civil, coucher + 30 min) le soir, max(aube civile, lever − 30 min) le matin | 30 min | Règlement (UE) 923/2012, art. 2 ; décision pilote 07/11/2026 | js/engine.js | `nightStart: new Date(_validDate(times.dusk) ? Math.min(times.dusk.getTime(), ss30) : ss30)` |
+| R13 | Bandeau, GO/NO-GO, nav et PDF lisent la même fenêtre de nuit | — | Règlement (UE) 923/2012, art. 2 ; audit 07/11, E-02 | js/flight-window.js | `const aeroStart = w.nightEnd;` |
+| R14 | Nuit aéronautique (avant l'aube comprise, ou vol prévu de nuit) : verdict NO-GO ; « fin de journée proche » seulement de jour | — | Règlement (UE) 923/2012, art. 2 ; audit 07/11, R-08 | js/go-nogo.js | `if (nightNow || navNight) {` |
 | R15 | Avion limité au VFR de jour par son manuel : vol de nuit signalé | — | Manuel de vol (WT9 LSA § 2.12) | js/go-nogo.js | `getActiveAircraft()?.vfrDayOnly` |
 
 ## Hauteurs, niveaux et espaces
@@ -101,3 +101,28 @@ Les références sont celles citées par le code et les rapports d'audit. Celles
 | R49 | Profil : épaisseur exigée pour le « CB possible » estimé sur CAPE | 3 niveaux contigus dès SCT | Estimation Prévol | js/cloud-section.js | `NIVEAUX_CONTIGUS_MIN = 3` |
 | R50 | Profil : base des nuages, premier niveau AROME assez couvert | 12,5 % | Mesure METAR 23/10-06/11/2026 | js/cloud-section.js | `SEUIL_BASE_PCT = 12.5` |
 | R51 | Carburant : forfait d'une escale intermédiaire, ajouté au roulage du devis et à la conso de la branche qui y arrive | Posé 15 min, touch-and-go 5 min (intégration), survol 0 | NCO.OP.125 | js/flight-planner.js | `export function forfaitEscaleMin(` |
+
+## Correctifs des audits du 07/11/2026
+
+| ID | Règle | Seuil | Référence | Fichier | Ancre |
+|---|---|---|---|---|---|
+| R52 | Vent VRB : traversier et vent arrière pris à 100 % de max(vitesse, rafale) | 100 % | Audit 07/11, R-02, C-01 | js/wind-components.js | `crosswindKt: peak, headwindKt: peak > 0 ? -peak : 0` |
+| R53 | Secteur dddVddd : pire cas sur le secteur, 100 % s'il contient QFU ± 90° | Pas de 10° | Audit 07/11, R-03, C-02 | js/wind-components.js | `if (_inSector(_norm(p + dec), wind.varFrom, wind.varTo)) sinMax = 1;` |
+| R54 | TAF : vent de base, BECMG en transition et TEMPO/PROB actifs, pire cas retenu | — | Audit 07/11, R-04 | js/wind-components.js | `if (b.vent && h >= b.start && h < b.end) push(b.vent);` |
+| R55 | METAR sans visibilité ou sans nuages décodés : NO-GO, VMC non vérifiables | — | SERA.5005 ; audit 07/11, R-01 | js/go-nogo.js | `if ((gaps.visi || gaps.cloud) && v.level !== 'danger') {` |
+| R56 | Donnée absente ou plafond non mesuré : catégorie INCONNU, jamais VMC par défaut | — | Audit 07/11, R-01, R-07 | js/engine.js | `return { ...catObj, cat: 'UNKNOWN', class: 'cat-unknown', known: catObj.cat };` |
+| R57 | Visibilité suivie de NDV décodée | — | Audit 07/11, R-05 | js/vfr-minima.js | `/^\d{4}(NDV|NDZ|ND)?$/` |
+| R58 | VV/// : plafond 0 ft pour les minima de route et le dossier | 0 ft | Audit 07/11, R-19 | js/vfr-minima.js | `/^VV\/{3}/.test(t)` |
+| R59 | Décollage : roulement majoré ≤ TORA, 50 ft majoré ≤ TODA ; atterrissage : 50 ft majoré ≤ LDA | — | AIP AD 2.13 ; audit 07/11, C-17 | js/takeoff-performance.js | `const lvlRoll = runwayLevel(corr.groundRoll, rollMargined, toraFt);` |
+| R60 | Distances déclarées inconnues : longueur physique, LDA diminuée du seuil décalé | — | Audit 07/11, C-17 | js/sia-data.js | `lda: Math.max(0, r.len - dispM)` |
+| R61 | NOTAM de la fenêtre de vol réduisant TORA, TODA, ASDA ou LDA : plus petite valeur retenue | 6 h | Audit 07/11, C-17 | js/runway-notam.js | `if (cur == null || r.m < cur) {` |
+| R62 | Atterrissage, vent arrière : +5 % par kt, sans plafond | ×1,05 par kt | Audit 07/11, C-03 | js/takeoff-performance.js | `else windFactor = 1 + Math.abs(hw) * 0.05;` |
+| R63 | Atterrissage, vent de face crédité à 50 % | −0,5 % par kt, plancher ×0,85 | Décision pilote 07/11 ; audit C-04 | js/takeoff-performance.js | `windFactor = Math.max(0.85, 1 - 0.5 * hw / 100)` |
+| R64 | Âge du METAR lu dans son groupe ddhhmmZ (METAR collé ou ancien) | 116 min | Audit 07/11, R-06 | js/go-nogo.js | `const obsMs = metarObsTimeMs(rawTxt) ?? getLastMetarObsMs();` |
+| R65 | Classes B, C et D : clairance ATC, pas simple contact | — | SERA.6001 ; audit 07/11, R-10 | js/route-zones.js | `if (cls === 'B' || cls === 'C' || cls === 'D') return 'clairance';` |
+| R66 | SIGMET : distance mesurée sur chaque tronçon de la route, intersection comprise | 40 NM | Audit 07/11, R-11 | js/sigmet.js | `if (c !== d && _segmentsIntersect(a, b, c, d)) return true;` |
+| R67 | SIGMET TURB et MTW : danger ; AIRMET : prudence | — | Audit 07/11, R-12 | js/sigmet.js | `(s.hazard === 'TURB' || s.hazard === 'MTW') ? 'danger' : lbl.level` |
+| R68 | Z sécu : relief et obstacles d'une bande de ±5 NM autour de la route | ±5 NM | Décision pilote 07/11 ; audit C-05 | js/flight-planner.js | `ZSECU_BAND_NM = 5` |
+| R69 | Vol de nuit dès qu'une partie de [départ, arrivée + réserve] tombe dans la nuit | — | NCO.OP.125 ; audit 07/11, R-09 | js/engine.js | `const endMs = arrMs + Math.max(0, reserveMin || 0) * 60000;` |
+| R70 | Nuit détectée : calcul de nav passé en nuit (réserve 45 min) sans action du pilote | 45 min | NCO.OP.125 ; audit 07/11, R-16 | js/flight-planner-ui.js | `if (!_nightChoice && plan && autoNight !== isNight) {` |
+| R71 | Dossier de vol : « Vol de nuit » ou « NO-GO : avion VFR jour, vol de nuit » en tête de synthèse | — | Règlement (UE) 923/2012, art. 2 ; manuel de vol | js/flight-planner.js | `export function nightCoverRows(` |

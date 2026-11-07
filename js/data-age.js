@@ -6,6 +6,23 @@ export const AGE_THRESHOLDS = {
 export function thresholdsFor(type) {
     return AGE_THRESHOLDS[type] || AGE_THRESHOLDS.metar;
 }
+// Heure d'observation lue dans le groupe ddhhmmZ du message affiché, jamais dans l'heure de chargement :
+// un METAR collé ou ancien garde son âge réel (audit 07/11, R-06). Mois précédent si le jour n'est pas encore atteint.
+export function metarObsTimeMs(text, nowMs = Date.now()) {
+    const m = String(text || '').match(/\b(\d{2})(\d{2})(\d{2})Z\b/);
+    if (!m) return null;
+    const d = parseInt(m[1], 10), h = parseInt(m[2], 10), mn = parseInt(m[3], 10);
+    if (d < 1 || d > 31 || h > 23 || mn > 59) return null;
+    const now = new Date(nowMs);
+    let best = null;
+    for (const k of [0, -1, -2]) {
+        const t = Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + k, d, h, mn);
+        if (new Date(t).getUTCDate() !== d) continue;
+        if (t > nowMs + 3600e3) continue;
+        if (best == null || t > best) best = t;
+    }
+    return best;
+}
 export function metarAgeMin(obsTimeMs, nowMs = Date.now()) {
     if (!Number.isFinite(obsTimeMs)) return null;
     return Math.max(0, Math.floor((nowMs - obsTimeMs) / 60000));
@@ -77,15 +94,7 @@ export function dataAgeUpdate(metarText, opts = {}) {
     const type = opts.type === 'taf' ? 'taf' : 'metar';
     let obsTimeMs = null;
     if (metarText) {
-        const m = String(metarText).match(/\b(\d{2})(\d{2})(\d{2})Z\b/);
-        if (m) {
-            const now = new Date();
-            const d = parseInt(m[1], 10), h = parseInt(m[2], 10), mn = parseInt(m[3], 10);
-            let t = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), d, h, mn);
-            while (t - now.getTime() > 12 * 3600e3) t -= 24 * 3600e3;
-            while (now.getTime() - t > 36 * 3600e3) t += 24 * 3600e3;
-            obsTimeMs = t;
-        }
+        obsTimeMs = metarObsTimeMs(metarText);
     }
     if (obsTimeMs && type === 'metar') _lastMetarObsMs = obsTimeMs;
     _ageState = nextAgeState(_ageState, { obsTimeMs, offline: !!opts.offline, type });

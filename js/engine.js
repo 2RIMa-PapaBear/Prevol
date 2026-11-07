@@ -1,7 +1,7 @@
 import { I18N, PALETTE, UNIFIED_RED, REGEX_BLOCKS_PATTERN, TEMPO_LINE_COLOR, sunCacheGet, sunCacheSet } from './core.js';
 import { state } from './core.js';
 import { parseVisiToMeters, parseWindGroupToKt, getCeiling, getFlightCategory, getWeatherIcon, inferUtcMonthOfDay, daysInUtcMonth, traduireCode, findActiveValueAtHour, surfaceLabel, SOFT_SURFACES, refineSiaSurfaceCode, memoGet, escapeHtml } from './core.js';
-import { parseWindLoose, parseRvr, parseDirectionalMinVisi } from './metar.js';
+import { parseWindLoose, parseRvr, parseDirectionalMinVisi, metarDataGaps, hasUnmeasuredCeiling } from './metar.js';
 import { getDeclinationForIcao } from './magvar.js';
 import { themeTokens } from './night-mode.js';
 import { siaRunwayFor, siaSurfaceCode } from './sia-data.js';
@@ -26,7 +26,7 @@ function _parseVent(seg) {
 }
 
 function _parseVisi(seg) {
-    const mVi = seg.match(/\s(\d{4}|[PM]?\d+SM|[PM]?\d+\s\d+\/\d+SM|[PM]?\d+\/\d+SM)(?:NDZ|ND)?\s/); if (!mVi) return '';
+    const mVi = seg.match(/\s(\d{4}|[PM]?\d+SM|[PM]?\d+\s\d+\/\d+SM|[PM]?\d+\/\d+SM)(?:NDV|NDZ|ND)?\s/); if (!mVi) return '';
     let valVisi = mVi[1]; const visiM = parseVisiToMeters(valVisi);
     if (valVisi === '9999') valVisi = '> 10 km'; else if (/^\d{4}$/.test(valVisi)) valVisi += ' m'; else if (valVisi.includes('SM')) { const clean = valVisi.replace(/^P/, '> ').replace(/^M/, '< ').replace('SM', ' SM'); valVisi = `${clean} (${visiM == null ? '?' : (visiM / 1000).toFixed(1)} km)`; }
     const dirMin = parseDirectionalMinVisi(seg);
@@ -40,12 +40,12 @@ function _parseVisi(seg) {
     return valVisi;
 }
 
-const RE_CLOUD = /((?:FEW|SCT|BKN|OVC|VV|\/{3})(?:\d{3}|\/{3})?(?:CB|TCU|\/{3})?|NSC|NCD|CAVOK)/g;
+const RE_CLOUD = /((?:FEW|SCT|BKN|OVC|VV|\/{3})(?:\d{3}|\/{3})?(?:CB|TCU|\/{3})?|NSC|NCD|SKC|CLR|CAVOK)/g;
 function _parseNuage(seg) {
     const mN = [...seg.matchAll(new RegExp(RE_CLOUD.source, 'g'))];
     let valNuage = mN.map(m => {
         const s = m[0];
-        if (['CAVOK','NSC','NCD','SKC'].includes(s)) return s;
+        if (['CAVOK','NSC','NCD','SKC','CLR'].includes(s)) return s;
         const tMatch = s.match(/FEW|SCT|BKN|OVC|VV|\/{3}/);
         const aMatch = s.match(/\d{3}/);
         const cMatch = s.match(/CB|TCU/);
@@ -57,6 +57,7 @@ function _parseNuage(seg) {
         if (type === '///' && !alt) return cb;
         if (type === '///') return `/// ${alt} ${cb}`.trim();
         if (type === 'VV' && !alt) return `VV/// ${cb}`.trim();
+        if ((type === 'BKN' || type === 'OVC') && !alt) return `${type}/// ${cb}`.trim();
         return `${type} ${alt} ${cb}`.trim();
     }).filter(Boolean).join(' | ');
     if (seg.includes('CAVOK')) valNuage = 'CAVOK';
@@ -129,7 +130,7 @@ export function analyserMETAR(rawText) {
         if (isTempo) tempoLayers.push({ ...block, vent: tVent, visi: tVisi, temps: tTemps, nuage: tNuage });
         else { if (tVent) processedData.vent.push({ ...block, val: tVent }); if (tVisi) processedData.visi.push({ ...block, val: tVisi }); if (tTemps) processedData.temps.push({ ...block, val: tTemps }); if (tNuage) processedData.nuage.push({ ...block, val: tNuage }); }
     });
-    return { isMetar: true, code: codeOACI, validity: validStr, flightCat: getFlightCategory(valVisi ? parseVisiToMeters(valVisi) : null, getCeiling(baseSeg)), weatherIcon: getWeatherIcon(valNuage, valTempsTrad), startH: obsStartH - 0.5, endH: endH + 0.5, base: processedData, tempo: tempoLayers, tafTemps: [], startYear, startMonth, startDay };
+    return { isMetar: true, code: codeOACI, validity: validStr, flightCat: calculateFlightCategoryRobust(valVisi, valNuage), weatherIcon: getWeatherIcon(valNuage, valTempsTrad), startH: obsStartH - 0.5, endH: endH + 0.5, base: processedData, tempo: tempoLayers, tafTemps: [], startYear, startMonth, startDay };
 }
 
 export function analyserTAF(rawText) {
@@ -245,10 +246,18 @@ export function selectBestRunway(runways, wind, forcedId = null, magDeclination 
     }
     return { active, list: topList };
 }
+// Donnée absente ou plafond non mesuré : catégorie INCONNU, jamais VMC par défaut (audit 07/11, R-01, R-07).
+export const UNKNOWN_CATEGORY = Object.freeze({ cat: 'UNKNOWN', class: 'cat-unknown', verdict: { vmc: 'UNKNOWN', level: 'unknown', key: 'unknown' } });
+export function withUnknownCategory(catObj, visiStr, nuageStr) {
+    if (!catObj || catObj.cat === 'IMC') return catObj;
+    const g = metarDataGaps(visiStr, nuageStr);
+    if (!g.visi && !g.cloud && !hasUnmeasuredCeiling(nuageStr || '')) return catObj;
+    return { ...catObj, cat: 'UNKNOWN', class: 'cat-unknown', known: catObj.cat };
+}
 export function calculateFlightCategoryRobust(visiStr, nuageStr) {
     const visiM = visiStr ? parseVisiToMeters(visiStr) : null;
     const ceilHundFt = getCeiling(nuageStr || '');
-    return getFlightCategory(visiM, ceilHundFt);
+    return withUnknownCategory(getFlightCategory(visiM, ceilHundFt), visiStr, nuageStr);
 }
 
 export function getForecastAtHour(tafData, targetHour) {
@@ -257,11 +266,11 @@ export function getForecastAtHour(tafData, targetHour) {
     const baseTemps = findActiveValueAtHour(tafData.base.temps, targetHour);
     const tempoActif = (tafData.tempo || []).some(b => targetHour >= b.start && targetHour < b.end);
     if (!baseVisi && !baseNuage && !baseTemps && !tempoActif) {
-        return { catObj: getFlightCategory(null, null), icon: 'help-circle', tempoCatObj: null, tempoProb: '' };
+        return { catObj: UNKNOWN_CATEGORY, icon: 'help-circle', tempoCatObj: null, tempoProb: '' };
     }
     let activeVisiStr = baseVisi || null, activeNuageStr = baseNuage || '', activeTempsStr = baseTemps || '';
     
-    const baseCatObj = getFlightCategory(parseVisiToMeters(activeVisiStr), getCeiling(activeNuageStr));
+    const baseCatObj = withUnknownCategory(getFlightCategory(parseVisiToMeters(activeVisiStr), getCeiling(activeNuageStr)), activeVisiStr, activeNuageStr);
     
     let worstTempoCatObj = null;
     let worstTempoProb = '';
@@ -679,14 +688,10 @@ export function getSunData(lat, lon, startYear, startMonth, startDay, startH, en
     const baseTime = Date.UTC(startYear, startMonth - 1, startDay, 0, 0, 0);
     for (let dayOffset = 0; dayOffset <= 2; dayOffset++) {
         const d = new Date(Date.UTC(startYear, startMonth - 1, startDay + dayOffset, 12, 0, 0));
-        const times = SunCalc.getTimes(d, lat, lon);
-        if (times.sunrise) {
-            const srBound = (times.dawn && !isNaN(times.dawn.getTime()))
-                ? times.dawn.getTime() : times.sunrise.getTime() - 30 * 60000;
-            const ssBound = (times.dusk && !isNaN(times.dusk.getTime()))
-                ? times.dusk.getTime() : times.sunset.getTime() + 30 * 60000;
-            sunEvents.push({ type: 'sunrise', val: (srBound - baseTime) / 3600000 });
-            sunEvents.push({ type: 'sunset', val: (ssBound - baseTime) / 3600000 });
+        const w = aeroNightWindow(lat, lon, d);
+        if (w) {
+            sunEvents.push({ type: 'sunrise', val: (w.nightEnd.getTime() - baseTime) / 3600000 });
+            sunEvents.push({ type: 'sunset', val: (w.nightStart.getTime() - baseTime) / 3600000 });
         }
     }
     
@@ -695,25 +700,42 @@ export function getSunData(lat, lon, startYear, startMonth, startDay, startH, en
     return res;
 }
 
-export function isAeroNight(lat, lon, dateUTC) {
-    if (typeof SunCalc === 'undefined' || lat == null || lon == null) return false;
-    const times = SunCalc.getTimes(dateUTC, lat, lon); if (!times.sunrise) return false;
-    const t = dateUTC.getTime();
-    // Nuit = hors crépuscules civils, soleil à −6° (SERA.2 / règlement (UE) 923/2012, art. 2 ; M6, audit 27/09).
-    // Forfait de ±30 min seulement si l'aube ou le crépuscule sont incalculables (hautes latitudes).
-    const dawnOk = times.dawn && !isNaN(times.dawn.getTime());
-    const duskOk = times.dusk && !isNaN(times.dusk.getTime());
-    if (dawnOk && duskOk) return t < times.dawn.getTime() || t > times.dusk.getTime();
-    return (t < times.sunrise.getTime() - 30 * 60000 || t > times.sunset.getTime() + 30 * 60000);
+const _validDate = d => d instanceof Date && !isNaN(d.getTime());
+// Nuit aéronautique : règlement (UE) 923/2012, art. 2 (fin du crépuscule civil, soleil à −6°). Décision pilote
+// du 07/11/2026 : la plus prudente des deux limites, min(fin du crépuscule civil, coucher + 30 min) le soir,
+// max(aube civile, lever − 30 min) le matin. Seule source de la nuit pour le bandeau, le GO/NO-GO, la nav et le PDF.
+export function aeroNightWindow(lat, lon, date = new Date()) {
+    if (typeof SunCalc === 'undefined' || lat == null || lon == null) return null;
+    const times = SunCalc.getTimes(date, lat, lon);
+    if (!_validDate(times?.sunrise) || !_validDate(times?.sunset)) return null;
+    const sr30 = times.sunrise.getTime() - 30 * 60000;
+    const ss30 = times.sunset.getTime() + 30 * 60000;
+    const civil = _validDate(times.dawn) && _validDate(times.dusk);
+    return {
+        nightEnd: new Date(_validDate(times.dawn) ? Math.max(times.dawn.getTime(), sr30) : sr30),
+        nightStart: new Date(_validDate(times.dusk) ? Math.min(times.dusk.getTime(), ss30) : ss30),
+        sunrise: times.sunrise, sunset: times.sunset,
+        dawn: _validDate(times.dawn) ? times.dawn : null,
+        dusk: _validDate(times.dusk) ? times.dusk : null,
+        civil,
+    };
 }
-export function flightIsNight(dep, dest, depMs = Date.now(), durMin = 0) {
+export function isAeroNight(lat, lon, dateUTC) {
+    const w = aeroNightWindow(lat, lon, dateUTC);
+    if (!w) return false;
+    const t = dateUTC.getTime();
+    return t < w.nightEnd.getTime() || t >= w.nightStart.getTime();
+}
+// Vol de nuit dès qu'une partie de [départ, arrivée + réserve] tombe dans la nuit aéronautique (NCO.OP.125).
+export function flightIsNight(dep, dest, depMs = Date.now(), durMin = 0, reserveMin = 0) {
     if (typeof SunCalc === 'undefined') return null;
     const depNum = depMs instanceof Date ? depMs.getTime() : Number(depMs);
     const arrMs = depNum + Math.max(0, durMin || 0) * 60000;
-    if (dep && Number.isFinite(dep.lat) && Number.isFinite(dep.lon)
-        && isAeroNight(dep.lat, dep.lon, new Date(depNum))) return true;
-    if (dest && Number.isFinite(dest.lat) && Number.isFinite(dest.lon)
-        && isAeroNight(dest.lat, dest.lon, new Date(arrMs))) return true;
+    const endMs = arrMs + Math.max(0, reserveMin || 0) * 60000;
+    const ok = p => p && Number.isFinite(p.lat) && Number.isFinite(p.lon);
+    if (ok(dep) && isAeroNight(dep.lat, dep.lon, new Date(depNum))) return true;
+    const last = ok(dest) ? dest : (ok(dep) ? dep : null);
+    if (last && (isAeroNight(last.lat, last.lon, new Date(arrMs)) || isAeroNight(last.lat, last.lon, new Date(endMs)))) return true;
     return false;
 }
 const RWY_FILL_FAMILIES = {

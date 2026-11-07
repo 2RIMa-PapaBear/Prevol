@@ -334,7 +334,7 @@ export function analyzeWeatherAlerts(input) {
     const v = { windSpd: null, windGust: null, visi: null, ceiling: null, cb: false, tcu: false, ts: false, gr: false, fz: false };
     const windGrp = parseWindGroupToKt(text);
     if (windGrp) { v.windSpd = windGrp.speed; if (windGrp.gust != null) v.windGust = windGrp.gust; }
-    const visiMatch = text.match(/(?:^|\s)(\d{4})(?:NDZ|ND)?(?=\s|$)/);
+    const visiMatch = text.match(/(?:^|\s)(\d{4})(?:NDV|NDZ|ND)?(?=\s|$)/);
     if (visiMatch) v.visi = parseInt(visiMatch[1], 10) >= 9999 ? 10000 : parseInt(visiMatch[1], 10);
     else {
         const smTok = text.match(/(?:^|\s)([PM]?\d+(?:\s\d+\/\d+)?(?:\/\d+)?)SM(?=\s|$)/);

@@ -28,11 +28,11 @@ test('zoneKind : types reconnus au nom', () => {
 });
 
 test('zoneAction : selon type et classe', () => {
-    assert.equal(zoneAction('CTR', 'D'), 'contact');
-    assert.equal(zoneAction('CTR', null), 'contact', 'CTR sans classe connue : contact par prudence');
+    assert.equal(zoneAction('CTR', 'D'), 'clairance', 'SERA.6001 : classe D, clairance ATC');
+    assert.equal(zoneAction('CTR', null), 'clairance', 'CTR sans classe connue : clairance par prudence');
     assert.equal(zoneAction('TMA', 'A'), 'interdit');
     assert.equal(zoneAction('TMA', 'E'), 'conseille');
-    assert.equal(zoneAction('TMA', 'C'), 'contact');
+    assert.equal(zoneAction('TMA', 'C'), 'clairance');
     assert.equal(zoneAction('SIV', null), 'conseille');
     assert.equal(zoneAction('P', null), 'interdit');
     assert.equal(zoneAction('R', null), 'activite');
@@ -75,7 +75,7 @@ test('buildRouteZoneList : ordre du vol, consignes, zones passées comptées à 
     const noms = r.items.map(z => z.zone);
     assert.deepEqual(noms, ['SIV TEST', 'TMA HAUTE', 'TMA LOIN', 'CTR ARRIVEE'], 'triées par entrée sur le tracé');
     const ctr = r.items.find(z => z.zone === 'CTR ARRIVEE');
-    assert.equal(ctr.action, 'contact');
+    assert.equal(ctr.action, 'clairance');
     assert.equal(ctr.rel, 'traverse');
     assert.equal(ctr.freq, '118.300', 'fréquence fournie par freqOf');
     assert.equal(r.items.find(z => z.zone === 'SIV TEST').freq, '125.700');
@@ -84,7 +84,7 @@ test('buildRouteZoneList : ordre du vol, consignes, zones passées comptées à 
     assert.equal(tma.margeFt, 0);
     assert.equal(r.items.find(z => z.zone === 'TMA LOIN').margeFt, PLANCHER_PROCHE_FT);
     assert.deepEqual(r.passees.map(z => z.zone), ['D 12'], 'zone sous la route : seulement comptée');
-    assert.deepEqual(r.resume, { contacts: 1, interdits: 0, planchers: 2, activites: 0, passees: 1 });
+    assert.deepEqual(r.resume, { contacts: 0, clairances: 1, interdits: 0, planchers: 2, activites: 0, passees: 1 });
     assert.equal(r.branches[0].items.length, 4);
 });
 

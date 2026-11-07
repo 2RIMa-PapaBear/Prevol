@@ -43,6 +43,8 @@ function _consigne(z, isFr) {
             return { niv: 'bad', txt: z.kind === 'P'
                 ? (isFr ? 'Zone interdite · contournez' : 'Prohibited area · route around')
                 : (isFr ? 'Classe A, interdite au VFR · contournez' : 'Class A, closed to VFR · route around') };
+        case 'clairance':
+            return { niv: 'bad', txt: isFr ? `Clairance ATC obligatoire (classe ${z.cls || 'D'}) · SERA.6001` : `ATC clearance required (class ${z.cls || 'D'}) · SERA.6001` };
         case 'contact':
             return { niv: 'bad', txt: isFr ? 'Contact radio obligatoire pour la traverser' : 'Radio contact required to cross' };
         case 'transpondeur':
@@ -124,6 +126,7 @@ function _resume(r, isFr) {
     const s = r.resume;
     const n = (v, fr1, frN, en1, enN) => `${v} ${isFr ? (v > 1 ? frN : fr1) : (v > 1 ? enN : en1)}`;
     if (s.interdits) p.push(`<span class="rz-n-bad">${n(s.interdits, 'zone à contourner', 'zones à contourner', 'area to avoid', 'areas to avoid')}</span>`);
+    if (s.clairances) p.push(`<span class="rz-n-bad">${n(s.clairances, 'clairance ATC', 'clairances ATC', 'ATC clearance', 'ATC clearances')}</span>`);
     if (s.contacts) p.push(`<span class="rz-n-bad">${n(s.contacts, 'contact radio', 'contacts radio', 'radio contact', 'radio contacts')}</span>`);
     if (s.planchers) p.push(`<span class="rz-n-warn">${n(s.planchers, 'plancher proche', 'planchers proches', 'close floor', 'close floors')}</span>`);
     if (s.activites) p.push(`<span class="rz-n-warn">${n(s.activites, 'à vérifier', 'à vérifier', 'to check', 'to check')}</span>`);

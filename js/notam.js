@@ -468,6 +468,8 @@ async function _search(body, planRoute) {
     }
     _flat = local ? collectFlatLocal(pib, route) : collectFlat(pib, route);
     _lastFetchTs = Date.now();
+    state._notamsFlat = _flat;
+    try { document.dispatchEvent(new CustomEvent('notams-updated')); } catch { }
     const rendered = _renderPib(pib, route, { local, radiusNm: local ? getRadiusNm() : undefined, excludedDetails });
     const again = document.createElement('button');
     again.className = 'btn-primary';

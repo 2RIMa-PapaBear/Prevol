@@ -69,7 +69,7 @@ export async function loadSiaAux() {
             }
         };
         const [rw, af] = await Promise.all([
-            use('sia-runways', 'data/sia-runways.json'),
+            use('sia-runways:v2', 'data/sia-runways.json'),
             use('sia-airfields:v2', 'data/sia-airfields.json'),
         ]);
         _runways = rw?.items || {};
@@ -118,6 +118,32 @@ export function getOfficialDeclination(icao) {
 export function siaRunwayLengthFt(icao, rwyName) {
     const r = siaRunwayFor(icao, rwyName) || (getSiaRunways(icao) || []).find(r => r.main) || null;
     return r && typeof r.len === 'number' ? Math.round(r.len * 3.28084) : null;
+}
+function _distM(a, b) {
+    const R = 6371000, rad = Math.PI / 180;
+    const dLat = (b.lat - a.lat) * rad, dLon = (b.lon - a.lon) * rad;
+    const h = Math.sin(dLat / 2) ** 2 + Math.cos(a.lat * rad) * Math.cos(b.lat * rad) * Math.sin(dLon / 2) ** 2;
+    return 2 * R * Math.asin(Math.sqrt(h));
+}
+// Distances déclarées par QFU (AIP AD 2.13) ; à défaut, longueur physique, LDA diminuée du seuil décalé (audit 07/11, C-17).
+export function siaDeclaredDistances(icao, rwyName) {
+    if (!rwyName) return null;
+    const want = String(rwyName).toUpperCase().split('/')[0].trim();
+    const r = siaRunwayFor(icao, want);
+    if (!r || typeof r.len !== 'number') return null;
+    const thr = [r.t1, r.t2].find(t => t && String(t.id).toUpperCase() === want) || null;
+    const dispM = thr?.d && Number.isFinite(thr.lat) && Number.isFinite(thr.d.lat) ? Math.round(_distM(thr, thr.d)) : 0;
+    const dd = thr?.dd || {};
+    const fb = { tora: r.len, toda: r.len, asda: r.len, lda: Math.max(0, r.len - dispM) };
+    const out = { rwy: want, lenM: r.len, dispM, notam: {} };
+    const missing = [];
+    for (const k of ['tora', 'toda', 'asda', 'lda']) {
+        if (Number.isFinite(dd[k]) && dd[k] > 0) out[k] = dd[k];
+        else { out[k] = fb[k]; missing.push(k); }
+    }
+    out.source = missing.length === 0 ? 'declared' : (missing.length === 4 ? 'physical' : 'partial');
+    out.missing = missing;
+    return out;
 }
 export function siaSurfaceCode(surf) {
     const s = String(surf || '').toLowerCase();

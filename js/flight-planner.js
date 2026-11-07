@@ -220,47 +220,102 @@ export function computeLocalFuelDevis(tripMin, ac = {}, isNight = false) {
     };
 }
 const OBSTACLE_CORRIDOR_NM = 0.5;
-async function _routeObstacles(elevProfile) {
+// Z sécu : relief et obstacles retenus dans une bande de ±5 NM de part et d'autre de la route (décision pilote
+// 07/11 ; audit C-05), relief lu sur l'axe et sur les parallèles à ±2,5 et ±5 NM.
+export const ZSECU_BAND_NM = 5;
+const ZSECU_OFFSETS_NM = [-5, -2.5, 2.5, 5];
+export function obstaclesNearRoute(points, obstacles, corridorNm) {
+    const pts = (points || []).filter(p => Number.isFinite(p.lat) && Number.isFinite(p.lon));
+    if (pts.length < 2 || !obstacles?.length) return null;
+    const cumNm = [0];
+    let minLat = 90, maxLat = -90, minLon = 180, maxLon = -180;
+    for (let i = 0; i < pts.length; i++) {
+        if (i) cumNm.push(cumNm[i - 1] + greatCircleDistanceNm(pts[i - 1].lat, pts[i - 1].lon, pts[i].lat, pts[i].lon));
+        if (pts[i].lat < minLat) minLat = pts[i].lat;
+        if (pts[i].lat > maxLat) maxLat = pts[i].lat;
+        if (pts[i].lon < minLon) minLon = pts[i].lon;
+        if (pts[i].lon > maxLon) maxLon = pts[i].lon;
+    }
+    const totalNm = cumNm[cumNm.length - 1] || 1;
+    const padLat = corridorNm / 60 + 0.02;
+    const padLon = corridorNm / (60 * Math.max(0.2, Math.cos((minLat + maxLat) / 2 * Math.PI / 180))) + 0.03;
+    const out = [];
+    for (const o of obstacles) {
+        if (o.elevFt == null) continue;
+        if (o.lat < minLat - padLat || o.lat > maxLat + padLat
+            || o.lon < minLon - padLon || o.lon > maxLon + padLon) continue;
+        let best = null;
+        for (let i = 0; i < pts.length - 1; i++) {
+            const d = _distToSegmentNm(o, pts[i], pts[i + 1]);
+            if (!best || d.nm < best.nm) best = { nm: d.nm, atdNm: cumNm[i] + d.atdNm };
+        }
+        if (best && best.nm <= corridorNm) {
+            out.push({
+                frac: Math.min(1, Math.max(0, best.atdNm / totalNm)),
+                topFt: o.elevFt, hFt: o.hFt ?? null,
+                type: o.type || '', name: o.name || '',
+                distNm: Math.round(best.nm * 10) / 10,
+            });
+        }
+    }
+    out.sort((a, b) => a.frac - b.frac);
+    return out.length ? out : null;
+}
+async function _routeObstacles(elevProfile, corridorNm = OBSTACLE_CORRIDOR_NM) {
     try {
         if (!elevProfile?.points?.length) return null;
-        const pts = elevProfile.points.filter(p => Number.isFinite(p.lat) && Number.isFinite(p.lon));
-        if (pts.length < 2) return null;
         const mod = await import('./radio-points.js');
         const data = await mod.loadObstacles();
-        if (!data?.obstacles?.length) return null;
-        const cumNm = [0];
-        let minLat = 90, maxLat = -90, minLon = 180, maxLon = -180;
-        for (let i = 0; i < pts.length; i++) {
-            if (i) cumNm.push(cumNm[i - 1] + greatCircleDistanceNm(pts[i - 1].lat, pts[i - 1].lon, pts[i].lat, pts[i].lon));
-            if (pts[i].lat < minLat) minLat = pts[i].lat;
-            if (pts[i].lat > maxLat) maxLat = pts[i].lat;
-            if (pts[i].lon < minLon) minLon = pts[i].lon;
-            if (pts[i].lon > maxLon) maxLon = pts[i].lon;
+        return obstaclesNearRoute(elevProfile.points, data?.obstacles, corridorNm);
+    } catch { return null; }
+}
+function _destPoint(lat, lon, brgDeg, distNm) {
+    const R = 3440.065, d = distNm / R, b = brgDeg * Math.PI / 180;
+    const p1 = lat * Math.PI / 180, l1 = lon * Math.PI / 180;
+    const p2 = Math.asin(Math.sin(p1) * Math.cos(d) + Math.cos(p1) * Math.sin(d) * Math.cos(b));
+    const l2 = l1 + Math.atan2(Math.sin(b) * Math.sin(d) * Math.cos(p1), Math.cos(d) - Math.sin(p1) * Math.sin(p2));
+    return { lat: p2 * 180 / Math.PI, lon: l2 * 180 / Math.PI };
+}
+function _bearingDeg(a, b) {
+    const p1 = a.lat * Math.PI / 180, p2 = b.lat * Math.PI / 180, dl = (b.lon - a.lon) * Math.PI / 180;
+    const y = Math.sin(dl) * Math.cos(p2);
+    const x = Math.cos(p1) * Math.sin(p2) - Math.sin(p1) * Math.cos(p2) * Math.cos(dl);
+    return (Math.atan2(y, x) * 180 / Math.PI + 360) % 360;
+}
+export function bandSamplePoints(points, offsetsNm = ZSECU_OFFSETS_NM) {
+    const pts = (points || []).filter(p => Number.isFinite(p.lat) && Number.isFinite(p.lon));
+    const out = [];
+    for (let i = 0; i < pts.length; i++) {
+        const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)];
+        if (a === b) continue;
+        const brg = _bearingDeg(a, b);
+        for (const off of offsetsNm) {
+            const q = _destPoint(pts[i].lat, pts[i].lon, brg + (off < 0 ? -90 : 90), Math.abs(off));
+            out.push({ ...q, frac: pts[i].frac ?? null });
         }
-        const totalNm = cumNm[cumNm.length - 1] || 1;
-
+    }
+    return out;
+}
+async function _bandTerrain(elevProfile) {
+    try {
+        if (!elevProfile?.points?.length || elevProfile.noTerrain) return null;
+        const samples = bandSamplePoints(elevProfile.points);
+        if (!samples.length) return null;
+        const { sampleElevationsTerrarium } = await import('./terrain-tiles.js');
+        const elevsM = await sampleElevationsTerrarium(samples);
+        if (!Array.isArray(elevsM) || elevsM.length !== samples.length) return null;
         const out = [];
-        for (const o of data.obstacles) {
-            if (o.elevFt == null) continue;
-            if (o.lat < minLat - 0.02 || o.lat > maxLat + 0.02
-                || o.lon < minLon - 0.03 || o.lon > maxLon + 0.03) continue;
-            let best = null;
-            for (let i = 0; i < pts.length - 1; i++) {
-                const d = _distToSegmentNm(o, pts[i], pts[i + 1]);
-                if (!best || d.nm < best.nm) best = { nm: d.nm, atdNm: cumNm[i] + d.atdNm };
-            }
-            if (best && best.nm <= OBSTACLE_CORRIDOR_NM) {
-                out.push({
-                    frac: Math.min(1, Math.max(0, best.atdNm / totalNm)),
-                    topFt: o.elevFt, hFt: o.hFt ?? null,
-                    type: o.type || '', name: o.name || '',
-                    distNm: Math.round(best.nm * 10) / 10,
-                });
-            }
-        }
-        out.sort((a, b) => a.frac - b.frac);
+        samples.forEach((p, k) => {
+            const m = elevsM[k];
+            if (Number.isFinite(m) && p.frac != null) out.push({ frac: p.frac, elevFt: Math.round(m * 3.28084) });
+        });
         return out.length ? out : null;
     } catch { return null; }
+}
+async function _zSecuBand(elevReal) {
+    if (!elevReal?.points?.length) return null;
+    const [terrain, obstacles] = await Promise.all([_bandTerrain(elevReal), _routeObstacles(elevReal, ZSECU_BAND_NM)]);
+    return { widthNm: ZSECU_BAND_NM, terrain, obstacles, terrainOk: !!terrain };
 }
 
 const KT_TO_KMH = 1.852;
@@ -396,9 +451,10 @@ function _diversionFor(toLat, toLon, diversionIcao, fuelBurnLph, tasKt, wind, de
     const d = computeDiversionLeg(toLat, toLon, lat, lon, fuelBurnLph, tasKt, wind);
     return d ? { icao: code, ...d, magHeading: trueToMagneticHdg(d.trueHeading, declination || 0) } : null;
 }
-export function diversionTerrainMaxFt(profile, obstacles) {
+export function diversionTerrainMaxFt(profile, obstacles, bandTerrain = null) {
     let max = -Infinity;
     for (const p of profile?.points || []) if (Number.isFinite(p.elevFt) && p.elevFt > max) max = p.elevFt;
+    for (const p of bandTerrain || []) if (Number.isFinite(p.elevFt) && p.elevFt > max) max = p.elevFt;
     for (const o of obstacles || []) if (Number.isFinite(o.topFt) && o.topFt > max) max = o.topFt;
     return max === -Infinity ? null : Math.round(max);
 }
@@ -433,7 +489,11 @@ export function navLogLegs(plan, { tasKt = null } = {}) {
                 const f = p.frac == null ? null : p.frac * total;
                 if (f != null && f >= a - 1 && f <= b + 1 && Number.isFinite(p.elevFt) && (highest == null || p.elevFt > highest)) highest = p.elevFt;
             }
-            for (const o of (plan.obstacles || [])) {
+            for (const p of (plan.zSecuBand?.terrain || [])) {
+                const f = p.frac == null ? null : p.frac * total;
+                if (f != null && f >= a - 1 && f <= b + 1 && Number.isFinite(p.elevFt) && (highest == null || p.elevFt > highest)) highest = p.elevFt;
+            }
+            for (const o of (plan.zSecuBand?.obstacles || plan.obstacles || [])) {
                 const f = (o.frac ?? -1) * total;
                 if (f >= a - 1 && f <= b + 1 && Number.isFinite(o.topFt) && (highest == null || o.topFt > highest)) highest = o.topFt;
             }
@@ -486,8 +546,8 @@ async function _withDiversionTerrain(div, destLat, destLon, destElevFt) {
         const prof = await fetchRouteElevation(destLat, destLon, lat, lon, null,
             [destElevFt ?? null, _officialElevFt(div.icao, apt)]);
         if (!prof?.points?.length || prof.noTerrain) return div;
-        const obstacles = await _routeObstacles(prof);
-        const terrainMaxFt = diversionTerrainMaxFt(prof, obstacles);
+        const [obstacles, band] = await Promise.all([_routeObstacles(prof, ZSECU_BAND_NM), _bandTerrain(prof)]);
+        const terrainMaxFt = diversionTerrainMaxFt(prof, obstacles, band);
         if (terrainMaxFt != null) div.terrainMaxFt = terrainMaxFt;
     } catch { }
     return div;
@@ -585,7 +645,7 @@ export async function computeFlightPlan(fromIcao, toIcao, params) {
         { lat: fromLat, lon: fromLon, elevFt: _officialElevFt(fromIcao, fromApt) ?? 0 },
         { lat: toLat, lon: toLon, elevFt: _officialElevFt(toIcao, toApt) ?? 0 },
     ]);
-    const routeObstacles = await _routeObstacles(elevReal);
+    const [routeObstacles, zSecuBand] = await Promise.all([_routeObstacles(elevReal), _zSecuBand(elevReal)]);
     const transitionAlt = await _routeTransitionAlt(elevProfile?.points);
     const clearanceRegFt = clearanceMinFt(params.isNight);
     const legalClearanceFt = clearanceLegalFt(params.isNight);
@@ -617,6 +677,7 @@ export async function computeFlightPlan(fromIcao, toIcao, params) {
         tasKt: params.tasKt,
         elevationProfile: elevProfile,
         obstacles: routeObstacles,
+        zSecuBand,
         clearance,
         clearanceRegFt,
         clearanceLegalFt: legalClearanceFt,
@@ -626,6 +687,16 @@ export async function computeFlightPlan(fromIcao, toIcao, params) {
     };
 }
 
+// Dossier de vol : la nuit aéronautique (règlement (UE) 923/2012, art. 2) figure en tête de la synthèse ;
+// un avion limité au VFR de jour y est NO-GO (manuel de vol).
+export function nightCoverRows({ night = false, vfrDayOnly = false } = {}, isFr = true) {
+    if (!night) return [];
+    return [vfrDayOnly
+        ? { status: 'danger', label: isFr ? 'NO-GO : avion VFR jour, vol de nuit' : 'NO-GO: day-VFR aircraft, night flight',
+            detail: isFr ? 'Une partie du vol (départ, arrivée ou réserve) tombe dans la nuit aéronautique' : 'Part of the flight (departure, arrival or reserve) falls within aeronautical night', ref: '' }
+        : { status: 'warn', label: isFr ? 'Vol de nuit' : 'Night flight',
+            detail: isFr ? 'Nuit aéronautique : qualification nuit, réserve 45 min (NCO.OP.125), marge 1 500 ft' : 'Aeronautical night: night rating, 45 min reserve (NCO.OP.125), 1,500 ft clearance', ref: '' }];
+}
 export function getDefaultAircraftPerf() {
     const ac = getActiveAircraft();
     return {
@@ -724,7 +795,7 @@ export async function computeMultiLegFlightPlan(route, params) {
     const elevReal = await fetchMultiSegmentElevation(legCoords, waypoints.map(w => w.elevFt));
     const elevProfile = elevReal ?? _fallbackProfile(
         waypoints.map(w => ({ lat: w.lat, lon: w.lon, elevFt: w.elevFt ?? 0 })));
-    const routeObstacles = await _routeObstacles(elevReal);
+    const [routeObstacles, zSecuBand] = await Promise.all([_routeObstacles(elevReal), _zSecuBand(elevReal)]);
     const transitionAlt = await _routeTransitionAlt(elevProfile?.points);
     const clearanceRegFt = clearanceMinFt(params.isNight);
     const legalClearanceFt = clearanceLegalFt(params.isNight);
@@ -796,6 +867,7 @@ export async function computeMultiLegFlightPlan(route, params) {
         tasKt: params.tasKt,
         elevationProfile: elevProfile,
         obstacles: routeObstacles,
+        zSecuBand,
         clearance,
         legClearances,
         clearanceRegFt,

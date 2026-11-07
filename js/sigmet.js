@@ -1,4 +1,5 @@
 import { state, I18N, fetchAvecRelais } from './core.js';
+import { _distToSegmentNm } from './alternates.js';
 const RELAY_SIGMET = 'https://meteo-relais.papabear56.workers.dev/sigmet';
 const EN_FRANCE = (lat, lon) => lat >= 41 && lat <= 52 && lon >= -6 && lon <= 11;
 export function parseAerowebSigmetXml(xml, doc) {
@@ -166,19 +167,40 @@ function _ptInPoly(pt, coords) {
     }
     return inside;
 }
+function _cross(o, a, b) {
+    return (a.lon - o.lon) * (b.lat - o.lat) - (a.lat - o.lat) * (b.lon - o.lon);
+}
+function _segmentsIntersect(p1, p2, q1, q2) {
+    const d1 = _cross(q1, q2, p1), d2 = _cross(q1, q2, p2);
+    const d3 = _cross(p1, p2, q1), d4 = _cross(p1, p2, q2);
+    return ((d1 > 0) !== (d2 > 0)) && ((d3 > 0) !== (d4 > 0));
+}
+// Proximité SIGMET/route : terrains dans le polygone, tronçon qui le coupe, ou distance tronçon–polygone
+// sous le seuil, mesurée sur chaque tronçon et pas seulement aux terrains (audit 07/11, R-11).
 export function _sigmetNear(s, pts, maxNm = SIGMET_ROUTE_NM) {
     if (!Array.isArray(pts) || !pts.length) return true;
     const coords = s?.coords;
     if (!Array.isArray(coords) || coords.length === 0) return true;
-    const probes = [...coords];
-    for (let i = 0; i < coords.length; i++) {
-        const a = coords[i], b = coords[(i + 1) % coords.length];
-        probes.push({ lat: (a.lat + b.lat) / 2, lon: (a.lon + b.lon) / 2 });
+    const route = pts.filter(p => p?.lat != null && p?.lon != null);
+    if (!route.length) return true;
+    const edges = coords.length === 1 ? [[coords[0], coords[0]]]
+        : coords.map((a, k) => [a, coords[(k + 1) % coords.length]]);
+    for (const p of route) {
+        if (coords.length >= 3 && _ptInPoly(p, coords)) return true;
+        for (const [a, b] of edges) {
+            const d = a === b ? _distNm(p, a) : _distToSegmentNm(p, a, b).nm;
+            if (d <= maxNm) return true;
+        }
     }
-    for (const p of pts) {
-        if (p?.lat == null || p?.lon == null) continue;
-        if (_ptInPoly(p, coords)) return true;
-        for (const c of probes) if (_distNm(p, c) <= maxNm) return true;
+    for (let k = 0; k < route.length - 1; k++) {
+        const a = route[k], b = route[k + 1];
+        if (a.lat === b.lat && a.lon === b.lon) continue;
+        for (const [c, d] of edges) {
+            if (c !== d && _segmentsIntersect(a, b, c, d)) return true;
+        }
+        for (const c of coords) {
+            if (_distToSegmentNm(c, a, b).nm <= maxNm) return true;
+        }
     }
     return false;
 }
@@ -199,19 +221,20 @@ export function evaluateSigmetAirmet(sigmets, pts = null, maxNm = SIGMET_ROUTE_N
         'OTHER': { fr: 'Phénomène météo significatif', en: 'Significant weather', icon: 'alert-triangle', level: 'caution' },
     };
 
-    const seenHazards = new Set();
+    // Un SIGMET signale un phénomène sévère par définition (turbulence et onde de montagne comprises) : danger.
+    // Un AIRMET signale un phénomène modéré : prudence (audit 07/11, R-12).
+    const byHazard = new Map();
     for (const s of sigmets) {
         if (!_sigmetNear(s, pts, maxNm)) continue;
-        if (seenHazards.has(s.hazard)) continue;
-        seenHazards.add(s.hazard);
-
         const lbl = hazardLabels[s.hazard] || hazardLabels.OTHER;
-        results.push({
-            level: lbl.level,
-            icon: lbl.icon,
-            text: isFr ? lbl.fr : lbl.en,
-        });
+        const isAirmet = /AIRMET/i.test(String(s.type || ''));
+        const level = isAirmet ? 'caution'
+            : (s.hazard === 'TURB' || s.hazard === 'MTW') ? 'danger' : lbl.level;
+        const prev = byHazard.get(s.hazard);
+        if (prev && (prev.level === 'danger' || level !== 'danger')) continue;
+        byHazard.set(s.hazard, { level, icon: lbl.icon, text: isFr ? lbl.fr : lbl.en });
     }
+    results.push(...byHazard.values());
 
     return results;
 }

@@ -61,6 +61,14 @@ export function hasUnmeasuredCeiling(nuageStr) {
     if (getCeiling(s) < 999) return false;
     return /\b(BKN|OVC)(?!\s*\d)/.test(s);
 }
+export function metarDataGaps(visiStr, nuageStr) {
+    const v = String(visiStr || '').trim();
+    const n = String(nuageStr || '').trim();
+    return {
+        visi: !v || parseVisiToMeters(v) == null,
+        cloud: !n || !/CAVOK|NSC|NCD|SKC|CLR|FEW|SCT|BKN|OVC|VV/.test(n),
+    };
+}
 export function getCeiling(nuageStr) {
     if (!nuageStr || nuageStr.includes('CAVOK') || nuageStr.includes('NSC') || nuageStr.includes('SKC') || nuageStr.includes('NCD')) return 999;
     if (nuageStr.includes('VV///')) return 0;

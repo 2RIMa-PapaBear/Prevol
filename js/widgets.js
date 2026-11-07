@@ -1,6 +1,6 @@
 
 import { state, I18N, CAT_COLORS, parseVisiToMeters, getCeiling, findActiveValueAtHour, escapeHtml } from './core.js';
-import { parseWindLoose } from './metar.js';
+import { parseWindLoose, hasUnmeasuredCeiling } from './metar.js';
 import { evaluateIcingRisk, fetchFreezingLevel } from './freezing-level.js';
 import { evaluateCarbIcing } from './carb-icing.js';
 
@@ -85,8 +85,9 @@ function _renderVisiWidget(visiStr, nuageStr) {
     if (!visiStr && !nuageStr) { _emptyWidget('widget-visi', 'eye', tr.lblWidgetVisi); return; }
     const visiLabel = visiStr ? (visiM >= 10000 ? '> 10 km' : `${(visiM / 1000).toFixed(1)} km`) : '--';
     const visiColor = !visiStr ? 'var(--text-muted)' : (visiM < 1500 ? CAT_COLORS.IMC : (visiM < 5000 ? CAT_COLORS.MARGINAL : CAT_COLORS.VMC));
-    const ceilLabel = nuageStr ? (ceilUnlimited ? tr.lblWidgetUnlimited : `${ceilFt} ft`) : '--';
-    const ceilColor = !nuageStr ? 'var(--text-muted)' : (!ceilUnlimited && ceilFt < 600 ? CAT_COLORS.IMC : (!ceilUnlimited && ceilFt < 2500 ? CAT_COLORS.MARGINAL : CAT_COLORS.VMC));
+    const ceilUnmeasured = !!nuageStr && hasUnmeasuredCeiling(nuageStr);
+    const ceilLabel = !nuageStr ? '--' : ceilUnmeasured ? tr.lblCeilingUnknown : (ceilUnlimited ? tr.lblWidgetUnlimited : `${ceilFt} ft`);
+    const ceilColor = !nuageStr ? 'var(--text-muted)' : ceilUnmeasured ? CAT_COLORS.NONE : (!ceilUnlimited && ceilFt < 600 ? CAT_COLORS.IMC : (!ceilUnlimited && ceilFt < 2500 ? CAT_COLORS.MARGINAL : CAT_COLORS.VMC));
     el.innerHTML = `<i data-lucide="eye" class="widget-watermark"></i><div class="widget-title"><i data-lucide="eye" class="widget-title-icon"></i>${tr.lblWidgetVisi}</div><div class="widget-body"><div class="widget-value" style="color:${visiColor};">${visiLabel}</div>${dirMin ? `<div class="widget-row"><span class="widget-label">Min ${dirMin[2]}</span><span class="widget-data" style="color:${parseInt(dirMin[1], 10) < 1500 ? CAT_COLORS.IMC : (parseInt(dirMin[1], 10) < 5000 ? CAT_COLORS.MARGINAL : CAT_COLORS.VMC)};">${parseInt(dirMin[1], 10)} m</span></div>` : ''}<div class="widget-row"><span class="widget-label">${tr.lblWidgetCeiling}</span><span class="widget-data" style="color:${ceilColor};">${ceilLabel}</span></div></div>`;
     if (window.lucide) window.lucide.createIcons({ root: el });
 }

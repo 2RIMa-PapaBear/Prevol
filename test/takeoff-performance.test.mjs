@@ -80,15 +80,15 @@ describe('correctedLandingDistance — MÉTHODE RÉFÉRENCE', () => {
         assert.ok(Math.abs(l.tempFactor - 1.1025) < 0.001);
     });
 
-    test('vent DE FACE 10 kt : −10 % (conservé, spécificité app)', () => {
+    test('Décision pilote 07/11 : vent DE FACE 10 kt crédité à 50 % : −5 %', () => {
         const l = correctedLandingDistance(0, 15, 1000, 2000, { headwindKt: 10 });
-        assert.equal(l.windFactor, 0.90);
-        assert.equal(l.rollFt, 900);
+        assert.equal(l.windFactor, 0.95);
+        assert.equal(l.rollFt, 950);
     });
 
-    test('vent ARRIÈRE 10 kt : +20 %', () => {
+    test('Audit 07/11, C-03 : vent ARRIÈRE 10 kt : +5 % par kt, ×1,50', () => {
         const l = correctedLandingDistance(0, 15, 1000, 2000, { headwindKt: -10 });
-        assert.equal(l.windFactor, 1.20);
+        assert.equal(l.windFactor, 1.50);
     });
 
     test('REVÊTEMENT atterrissage : dure mouillée ×1,15 (référence)', () => {

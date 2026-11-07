@@ -35,11 +35,13 @@ export function zoneAction(kind, cls) {
     if (kind === 'TMZ') return 'transpondeur';
     if (kind === 'ATZ' || kind === 'RMZ') return 'contact';
     if (kind === 'SIV') return 'conseille';
+    // Classes B, C et D : clairance ATC obligatoire pour y pénétrer en VFR (SERA.6001) ; « contact » reste
+    // pour les RMZ et ATZ. Une CTR de classe inconnue est traitée comme contrôlée, par prudence.
     if (kind === 'CTR' || kind === 'TMA' || kind === 'CTA') {
         if (cls === 'A') return 'interdit';
-        if (cls === 'B' || cls === 'C' || cls === 'D') return 'contact';
+        if (cls === 'B' || cls === 'C' || cls === 'D') return 'clairance';
         if (cls === 'E') return 'conseille';
-        return kind === 'CTR' ? 'contact' : 'conseille';
+        return kind === 'CTR' ? 'clairance' : 'conseille';
     }
     return 'info';
 }
@@ -109,6 +111,7 @@ export function buildRouteZoneList(groups, opts = {}) {
     const passees = all.filter(z => !retenue(z));
     const resume = {
         contacts: items.filter(z => z.rel === 'traverse' && z.action === 'contact').length,
+        clairances: items.filter(z => z.rel === 'traverse' && z.action === 'clairance').length,
         interdits: items.filter(z => z.rel === 'traverse' && z.action === 'interdit').length,
         planchers: items.filter(z => z.rel === 'dessous').length,
         activites: items.filter(z => z.rel === 'traverse' && z.action === 'activite').length,
