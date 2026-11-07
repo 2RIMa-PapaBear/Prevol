@@ -369,23 +369,23 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 ## Journal des versions
 <!-- Journal régénéré automatiquement par scripts/update-docs.mjs à chaque `npm run pub`. -->
 <!-- debut journal -->
+- **2026-11-07** — Carte : une fiche ouverte passe devant les boutons de la carte et défile dans sa hauteur au lieu d'en sortir ; les boutons des fiches…
+- **2026-11-07** — Carburant : un touch-and-go compte 5 min d'intégration ; la conso de chaque branche inclut le forfait de l'escale où elle arrive (« + 6.3 L…
+- **2026-11-07** — Plan de vol : « Inverser » retourne tout le plan (départ, arrivée, points et escales) au lieu des seuls points intermédiaires, qui…
+- **2026-11-07** — Deuxième étape : « ou durée locale (min) » tient sur une ligne, le champ OACI prend moins de place
+- **2026-11-07** — Survols et obstacles : la liste des passages sans conflit garde l'état ouvert ou fermé choisi par le pilote quand le plan se recalcule
+- **2026-11-07** — Téléphone : légendes de la carte et des nuages resserrées, chargement du centrage avec saisie et curseur côte à côte et champs plus bas
+- **2026-11-07** — Carte : étiquettes d'étape en blocs alternés de part et d'autre de la route, masquées si la branche est visible à 60 % ou moins ; repères…
+- **2026-11-07** — Carte Route sur téléphone : Départ et Destination chacun sur sa ligne, nom du terrain et boutons sur une troisième
+- **2026-11-07** — Log de nav sur téléphone : chaque tronçon devient un bloc étiqueté, plus rien ne déborde de l'écran
+- **2026-11-07** — Profil d'élévation : base des nuages dès 12,5 % de couverture (mesure sur 23 045 METAR, 10 % de plafonds bas ratés au lieu de 24 %), rappel…
+- **2026-11-07** — Images : icône, favicon, capture et image de partage au nom Prévol, sans la mention METAR
+- **2026-11-07** — Contrastes : fonds pleins sous texte blanc à 4,5:1 au moins (--primary-fill, --bad-fill), bouton Supprimer lisible en sombre, vert et rouge…
 - **2026-11-06** — Profil d'élévation : nuages illustrés dont la répartition suit la couverture (FEW et SCT isolés, OVC continu), famille estimée…
 - **2026-11-06** — Polices : plages de graisse valides dans @font-face (axe réel lu dans le woff2), pour que les graisses variables s'appliquent
 - **2026-11-06** — Profil d'élévation : opacité des nuages égale à la couverture du niveau (FEW 24 % → 0,24, BKN 60 % → 0,60), sans l'atténuation de 25 %
-- **2026-11-06** — AIRAC: fréquences eAIP + sup AIP (2026-11-06)
-- **2026-11-05** — Carte VAC : première couche au-dessus du fond de carte (espaces aériens, route, radar et repères passent devant) ; en navigation, cartes du…
-- **2026-11-05** — AIRAC: fréquences eAIP + sup AIP (2026-11-05)
-- **2026-11-04** — AIRAC: fréquences eAIP + sup AIP (2026-11-04)
-- **2026-11-03** — Circuits VAC : en-tête AIRAC aligné sur les calages (2026-10-29) et tenu à jour par georef-vac, getCircuitsAirac inutilisée supprimée ;…
-- **2026-11-03** — Circuit VAC : LFOV recalée (ancien calage 11 % trop grand), calage manuel du pilote à l'échelle des graduations ; des graduations nettes…
-- **2026-11-03** — Règles codées (docs/regles.md + test), tests nommés par référence, N5 points libres couverts par zone, S7 stockage du canal test séparé, D8…
-- **2026-11-03** — AIRAC: fréquences eAIP + sup AIP (2026-11-03)
-- **2026-11-03** — Relais : délai de 8 s sur aviationweather.gov ; health check : seconde tentative du METAR avant alerte
-- **2026-11-02** — Circuit VAC : étiquette « carte VAC » retirée et marges blanches latérales de la page masquées
-- **2026-11-02** — Circuit VAC : audit des 420 cartes, LFRO et LFNG calées sur leur carte principale
-- **2026-11-02** — Circuit VAC : la carte graduée l'emporte sur le plan de piste de la même page (LFPL)
 <!-- fin journal -->
-<!-- docs:lastSha=75b9dd4bceb883c8a7d4587d065d958722a0fc91 -->
+<!-- docs:lastSha=a737a6b257a0b05511523a969807b2545549dc8b -->
 
 
 
