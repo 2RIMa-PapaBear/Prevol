@@ -25,7 +25,7 @@ import { showFrequenciesWidget } from './frequencies-ui.js';
 import { showFlightPlanner, parseWaypointsField, formatWaypointsField, majBoutonRetour } from './flight-planner-ui.js';
 import { retirerPoint } from './retrait-point.js';
 import { clearElevationChart, refreshElevationChart } from './elevation-chart.js';
-import { greatCircleDistanceNm, cheapestWaypointInsertion } from './flight-planner.js';
+import { greatCircleDistanceNm, cheapestWaypointInsertion, trierDestinations } from './flight-planner.js';
 import { initCockpitMode, toggleCockpitMode } from './cockpit-mode.js';
 import { initPanelOrder } from './panel-order.js';
 import { openShareModal, hasPermalink, readPermalink } from './permalink.js';
@@ -138,11 +138,7 @@ function _formatDestItem(apt) {
            `<span class="autocomplete-name">${escapeHtml(apt.name)}</span>`;
 }
 function _sortDestMatches(matches, valUpper) {
-    const startsWithCode = a => a.icao && a.icao.toUpperCase().startsWith(valUpper);
-    const dist = a => _destDistNm(a) ?? 1e9;
-    return [...matches]
-        .sort((a, b) => (startsWithCode(b) ? 1 : 0) - (startsWithCode(a) ? 1 : 0) || dist(a) - dist(b))
-        .slice(0, 8);
+    return trierDestinations(matches, valUpper, _destDistNm);
 }
 
 

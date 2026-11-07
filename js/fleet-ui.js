@@ -5,7 +5,7 @@ import {
     exportFleetData, importFleetData, normalizeFleetImport,
     exportAircraftData, importAircraftData,
 } from './aircraft-fleet.js';
-import { searchAircraft } from './aircraft-database.js';
+import { searchAircraft, AIRCRAFT_DB } from './aircraft-database.js';
 import {
     defaultStations, computeWb, resolveLoads, mountWbChart,
     armToMm, armFromMm, massToKg, massFromKg, armDecimals, envelopeSelfCrossings,
@@ -150,6 +150,12 @@ function _render() {
         <div class="fleet-form" id="fleet-form">
             <input type="hidden" id="fleet-edit-id" value="">
             <div class="fleet-form-row">
+                <label>${isFr ? 'Partir d’une fiche' : 'Start from a sheet'}<select id="fleet-from-db">
+                    <option value="">${isFr ? '— fiche intégrée (facultatif) —' : '— built-in sheet (optional) —'}</option>
+                    ${AIRCRAFT_DB.map((a, i) => `<option value="${i}">${_esc(a.name)}</option>`).join('')}
+                </select></label>
+            </div>
+            <div class="fleet-form-row">
                 <label>${isFr ? 'Nom / modèle' : 'Name / model'}<div class="fleet-name-field">
                     <input type="text" id="fleet-name" placeholder="${isFr ? 'ex: Cessna 172 SP' : 'e.g. Cessna 172 SP'}" maxlength="40" autocomplete="off">
                     <div class="fleet-suggest" id="fleet-suggest" role="listbox" hidden></div>
@@ -161,12 +167,12 @@ function _render() {
                 <label>${isFr ? 'Marge sécurité (%)' : 'Safety margin (%)'}<input type="number" id="fleet-margin" value="20" min="0" max="50" step="5"></label>
             </div>
             <div class="fleet-form-row">
-                <label>${isFr ? 'Roulement SL/ISA (ft)' : 'Ground roll SL/ISA (ft)'}<input type="number" id="fleet-roll" placeholder="830" min="0" step="10"></label>
-                <label>${isFr ? 'Franch. 50ft SL/ISA (ft)' : '50ft obstacle SL/ISA (ft)'}<input type="number" id="fleet-50ft" placeholder="1400" min="0" step="10"></label>
+                <label>${isFr ? 'Roulement SL/ISA (ft)' : 'Ground roll SL/ISA (ft)'}<input type="number" id="fleet-roll" placeholder="${isFr ? 'ex. 830' : 'e.g. 830'}" min="0" step="10"></label>
+                <label>${isFr ? 'Franch. 50ft SL/ISA (ft)' : '50ft obstacle SL/ISA (ft)'}<input type="number" id="fleet-50ft" placeholder="${isFr ? 'ex. 1400' : 'e.g. 1400'}" min="0" step="10"></label>
             </div>
             <div class="fleet-form-row">
-                <label>${isFr ? 'Vitesse croisière (kt)' : 'Cruise speed (kt)'}<input type="number" id="fleet-cruise" placeholder="110" min="0" step="5"></label>
-                <label>${isFr ? 'Conso croisière (L/h)' : 'Cruise burn (L/h)'}<input type="number" id="fleet-burn" placeholder="35" min="0" step="1"></label>
+                <label>${isFr ? 'Vitesse croisière (kt)' : 'Cruise speed (kt)'}<input type="number" id="fleet-cruise" placeholder="${isFr ? 'ex. 110' : 'e.g. 110'}" min="0" step="5"></label>
+                <label>${isFr ? 'Conso croisière (L/h)' : 'Cruise burn (L/h)'}<input type="number" id="fleet-burn" placeholder="${isFr ? 'ex. 35' : 'e.g. 35'}" min="0" step="1"></label>
                 <label title="${isFr ? 'Quantité INUTILISABLE du manuel de vol (jamais consommable, ex. 6 L sous la pompe) — le carburant embarqué du centrage l\u2019inclut (plafond : capacité totale du poste), et le devis l\u2019ajoute au total requis ; vide = tout le plein est utilisable' : 'UNUSABLE quantity from the POH (never burnable, e.g. 6 L below the pick-up) — the W&B fuel on board includes it (limit: total station capacity), and the quote adds it to the required total; empty = the whole load is usable'}">${isFr ? 'Inutilisable (L)' : 'Unusable (L)'}<input type="number" id="fleet-unusable" placeholder="${isFr ? 'ex. 6' : 'e.g. 6'}" min="0" max="99" step="1"></label>
             </div>
             <div class="fleet-form-row">
@@ -181,8 +187,8 @@ function _render() {
                 <label class="fleet-ulm" title="${isFr ? 'Avion limité au VFR de jour par son manuel de vol (ex. WT9 LSA) — une navigation de nuit est signalée en rouge' : 'Aircraft limited to day VFR by its flight manual (e.g. WT9 LSA) — a night navigation is flagged in red'}"><input type="checkbox" id="fleet-dayonly">${isFr ? 'VFR de jour seul' : 'Day VFR only'}</label>
             </div>
             <div class="fleet-form-row">
-                <label title="${isFr ? 'Distances d\u2019atterrissage POH niveau mer/ISA (roulement et franchissement 50 ft) — alimentent la section Atterrissage quand le terrain observé est la destination' : 'POH landing distances at SL/ISA (roll and 50 ft) — feed the Landing section when the observed field is the destination'}">${isFr ? 'Atterr. roulement (ft)' : 'Landing roll (ft)'}<input type="number" id="fleet-ldg-roll" placeholder="725" min="0" step="10"></label>
-                <label>${isFr ? 'Atterr. 50ft (ft)' : 'Landing 50ft (ft)'}<input type="number" id="fleet-ldg-50ft" placeholder="1400" min="0" step="10"></label>
+                <label title="${isFr ? 'Distances d\u2019atterrissage POH niveau mer/ISA (roulement et franchissement 50 ft) — alimentent la section Atterrissage quand le terrain observé est la destination' : 'POH landing distances at SL/ISA (roll and 50 ft) — feed the Landing section when the observed field is the destination'}">${isFr ? 'Atterr. roulement (ft)' : 'Landing roll (ft)'}<input type="number" id="fleet-ldg-roll" placeholder="${isFr ? 'ex. 725' : 'e.g. 725'}" min="0" step="10"></label>
+                <label>${isFr ? 'Atterr. 50ft (ft)' : 'Landing 50ft (ft)'}<input type="number" id="fleet-ldg-50ft" placeholder="${isFr ? 'ex. 1400' : 'e.g. 1400'}" min="0" step="10"></label>
             </div>
             <details class="fleet-wb" id="fleet-wb-section">
                 <summary>
@@ -295,6 +301,11 @@ function _render() {
     });
 
     _setupNameAutocomplete();
+    document.getElementById('fleet-from-db')?.addEventListener('change', (e) => {
+        const ac = AIRCRAFT_DB[parseInt(e.target.value, 10)];
+        e.target.value = '';
+        if (ac) _applySuggestion(ac);
+    });
 }
 let _suggestDebounce = null;
 
@@ -597,8 +608,8 @@ function _renderWbSection() {
             <span class="fleet-wb-note">${isFr ? 'stockage interne : kg / mm' : 'internal storage: kg / mm'}</span>
         </div>
         <div class="fleet-wb-row fleet-wb-4">
-            <label>${isFr ? 'Masse à vide' : 'Empty weight'} (<span class="wb-mu">${u.mass}</span>)<input type="number" step="any" id="wb-empty-mass" value="${d.emptyMass}" placeholder="628"></label>
-            <label>${isFr ? 'CG à vide' : 'Empty CG'} (<span class="wb-au">${u.arm}</span>)<input type="number" step="any" id="wb-empty-arm" value="${d.emptyArm}" placeholder="295"></label>
+            <label>${isFr ? 'Masse à vide' : 'Empty weight'} (<span class="wb-mu">${u.mass}</span>)<input type="number" step="any" id="wb-empty-mass" value="${d.emptyMass}" placeholder="${isFr ? 'ex. 628' : 'e.g. 628'}"></label>
+            <label>${isFr ? 'CG à vide' : 'Empty CG'} (<span class="wb-au">${u.arm}</span>)<input type="number" step="any" id="wb-empty-arm" value="${d.emptyArm}" placeholder="${isFr ? 'ex. 295' : 'e.g. 295'}"></label>
             <label>MTOW (<span class="wb-mu">${u.mass}</span>)<input type="number" step="any" id="wb-mtow" value="${d.mtow}" placeholder="${isFr ? 'obligatoire' : 'required'}" required></label>
             <label>${isFr ? 'Densité carb. (kg/L)' : 'Fuel density (kg/L)'}<input type="number" step="0.01" id="wb-density" value="${d.density}" placeholder="0.72"></label>
         </div>

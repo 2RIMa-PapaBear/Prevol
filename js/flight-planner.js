@@ -934,3 +934,13 @@ export function routeTitleCodes(plan) {
     const escales = wps.slice(1, -1).filter((w, i) => plan.legPoses?.[i]).map(w => w.icao);
     return [wps[0].icao, ...escales, wps[wps.length - 1].icao];
 }
+export const estTerrainFrancais = (a) => a?.country === 'France' || /^LF[A-Z0-9]{2}$/.test(String(a?.icao || '').toUpperCase());
+export function trierDestinations(matches, valUpper, distNm = () => null) {
+    const fr = matches.filter(estTerrainFrancais);
+    const base = fr.length ? fr : [...matches];
+    const startsWithCode = a => a.icao && a.icao.toUpperCase().startsWith(valUpper);
+    const dist = a => distNm(a) ?? 1e9;
+    return base
+        .sort((a, b) => (startsWithCode(b) ? 1 : 0) - (startsWithCode(a) ? 1 : 0) || dist(a) - dist(b))
+        .slice(0, 8);
+}

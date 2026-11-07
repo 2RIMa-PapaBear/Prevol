@@ -127,3 +127,21 @@ describe('P3-E · design (audit 07/11)', () => {
         assert.equal(vacPaysage({ w: 1000, h: 1400 }), false);
     });
 });
+
+describe('P3-F · divers (audit 07/11)', () => {
+    test('Audit 07/11, E-17 : terrains français d\u2019abord, étrangers seulement sans correspondance', async () => {
+        const { trierDestinations } = await import('../js/flight-planner.js');
+        const m = [
+            { icao: 'K0M2', name: 'Reelfoot Lake', country: 'United States' },
+            { icao: 'LFOO', name: 'Les Sables', country: 'France' },
+        ];
+        assert.deepEqual(trierDestinations(m, 'L').map(a => a.icao), ['LFOO']);
+        assert.deepEqual(trierDestinations([m[0]], 'K0').map(a => a.icao), ['K0M2']);
+    });
+    test('Audit 07/11, E-18 : « Ma flotte » propose les fiches intégrées', async () => {
+        const fs = await import('node:fs');
+        const src = fs.readFileSync(new URL('../js/fleet-ui.js', import.meta.url), 'utf8');
+        assert.match(src, /id="fleet-from-db"/);
+        assert.ok(!/placeholder="830"/.test(src), 'placeholders « ex. 830 »');
+    });
+});
