@@ -3691,7 +3691,9 @@ body.panel-order-moving * {
 .agglo-pop-alt { margin-top: 6px; padding: 6px 8px; border-radius: 8px; background: rgba(239, 68, 68, 0.10); }
 .agglo-pop-alt b { font-size: var(--fs-corps); }
 .agglo-pop-alt span { display: block; font-size: var(--fs-legende); color: #475569; }
-.agglo-pop-actions { display: flex; gap: 6px; margin-top: 8px; }
+.agglo-pop-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+/* Une fiche ouverte passe devant les boutons de la carte : ils glissent sous le fond de carte le temps qu'elle reste ouverte. */
+.leaflet-container.fiche-ouverte :is(.leaflet-top, .leaflet-bottom, .gps-map-cluster, .basemap-floating, .debug-zoom-badge) { z-index: 390 !important; }
 .agglo-pop-actions .agglo-btn { flex: 1 1 auto; min-width: 0; white-space: normal; text-align: center; }
 .agglo-pop .agglo-btn { background: #F1F5F9; color: #0F172A; border-color: #CBD5E1; }
 .agglo-pop .agglo-btn-climb { background: #2563EB; border-color: #2563EB; color: #fff; }
