@@ -2578,7 +2578,17 @@ html.theme-light .wb-dot-zf { background: var(--c-bad); }
 .fp-navlog .freq-cell { color: var(--fg-info, var(--c-info)); white-space: nowrap; }
 @media (max-width: 600px) {
     .fp-navlog { font-size: var(--fs-legende); }
-    .fp-navlog th, .fp-navlog td { padding: 3px 4px; }
+    /* Six colonnes ne tiennent pas sur téléphone : chaque tronçon devient un bloc, sans défilement horizontal. */
+    .fp-navlog, .fp-navlog tbody { display: block; }
+    .fp-navlog thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    .fp-navlog tr { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--sp-1) var(--sp-2); padding: var(--sp-2) 0; border-bottom: 1px solid var(--border-color); }
+    .fp-navlog td, .fp-navlog tr.total td { display: block; padding: 0; border: none; text-align: left; min-width: 0; }
+    .fp-navlog td:first-child { grid-column: 1 / -1; white-space: normal; }
+    .fp-navlog td[data-label]::before { content: attr(data-label); display: block; color: var(--text-muted); font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; }
+    .fp-navlog td.freq-cell { grid-column: 1 / -1; white-space: normal; overflow-wrap: anywhere; }
+    .fp-navlog td.freq-cell::before { display: inline; margin-right: var(--sp-2); }
+    .fp-navlog tr.total { border-bottom: none; }
+    .fp-navlog tr.total .freq-cell { display: none; }
 }
 
 @keyframes spin {

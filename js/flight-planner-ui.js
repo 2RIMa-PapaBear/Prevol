@@ -1372,11 +1372,11 @@ function _renderResult(container, plan, isFr, isNight, alt, tas, burn) {
                             return `
                             <tr>
                                 <td><b>${escapeHtml(_wpDisplayName(r.fromIcao))}</b> → <b>${escapeHtml(_wpDisplayName(r.toIcao))}</b>${poseBtn}</td>
-                                <td>${r.distNm} NM</td>
-                                <td>${r.cmDeg != null ? _deg3(r.cmDeg) + '°' : '—'}</td>
-                                <td>${r.tavMin != null ? fmtTime(r.tavMin) : '—'}</td>
-                                <td>${r.fuelL != null ? r.fuelL + ' L' : '—'}</td>
-                                <td class="freq-cell">${f ? f.freq.toFixed(3) + (f.type ? ' ' + escapeHtml(f.type) : '') : '—'}</td>
+                                <td data-label="${isFr ? 'Dist' : 'Dist'}">${r.distNm} NM</td>
+                                <td data-label="${isFr ? 'Cap' : 'Hdg'}">${r.cmDeg != null ? _deg3(r.cmDeg) + '°' : '—'}</td>
+                                <td data-label="ETE">${r.tavMin != null ? fmtTime(r.tavMin) : '—'}</td>
+                                <td data-label="${isFr ? 'Conso' : 'Fuel'}">${r.fuelL != null ? r.fuelL + ' L' : '—'}</td>
+                                <td class="freq-cell" data-label="${isFr ? 'Fréq' : 'Freq'}">${f ? f.freq.toFixed(3) + (f.type ? ' ' + escapeHtml(f.type) : '') : '—'}</td>
                             </tr>`;
                         }).join('')}
                         ${(() => {
@@ -1386,20 +1386,20 @@ function _renderResult(container, plan, isFr, isNight, alt, tas, burn) {
                             return `
                             <tr class="fp-div-row" title="${isFr ? 'Branche de dégagement depuis l’arrivée (navigation + intégration) — comptée dans le carburant requis, pas dans le total du trajet' : 'Alternate leg from destination (navigation + integration) — counted in required fuel, not in the trip total'}">
                                 <td><b>${escapeHtml(_wpDisplayName(dv.fromIcao))}</b> ⇢ <b>${escapeHtml(_wpDisplayName(dv.toIcao))}</b> <span class="fp-div-tag">${isFr ? 'Dégagement' : 'Alternate'}</span></td>
-                                <td>${dv.distNm} NM</td>
-                                <td>${dv.cmDeg != null ? _deg3(dv.cmDeg) + '°' : '—'}</td>
-                                <td>${dv.tavMin != null ? fmtTime(dv.tavMin) : '—'}</td>
-                                <td${dv.gsFallback ? ` style="color:var(--c-warn);" title="${_divWindTxt(isFr)}"` : ''}>${dv.fuelL != null ? dv.fuelL + ' L' : '—'}${dv.gsFallback ? ' ⚠' : ''}</td>
-                                <td class="freq-cell">${f ? f.freq.toFixed(3) + (f.type ? ' ' + escapeHtml(f.type) : '') : '—'}</td>
+                                <td data-label="${isFr ? 'Dist' : 'Dist'}">${dv.distNm} NM</td>
+                                <td data-label="${isFr ? 'Cap' : 'Hdg'}">${dv.cmDeg != null ? _deg3(dv.cmDeg) + '°' : '—'}</td>
+                                <td data-label="ETE">${dv.tavMin != null ? fmtTime(dv.tavMin) : '—'}</td>
+                                <td data-label="${isFr ? 'Conso' : 'Fuel'}"${dv.gsFallback ? ` style="color:var(--c-warn);" title="${_divWindTxt(isFr)}"` : ''}>${dv.fuelL != null ? dv.fuelL + ' L' : '—'}${dv.gsFallback ? ' ⚠' : ''}</td>
+                                <td class="freq-cell" data-label="${isFr ? 'Fréq' : 'Freq'}">${f ? f.freq.toFixed(3) + (f.type ? ' ' + escapeHtml(f.type) : '') : '—'}</td>
                             </tr>`;
                         })()}
                         <tr class="total">
                             <td>${isFr ? 'TOTAL' : 'TOTAL'}</td>
-                            <td>${plan.totalDistanceNm} NM</td>
-                            <td>—</td>
-                            <td>${fmtTime(plan.totalTimeMin)}</td>
-                            <td>${plan.fuel.tripFuelL} L</td>
-                            <td>—</td>
+                            <td data-label="${isFr ? 'Dist' : 'Dist'}">${plan.totalDistanceNm} NM</td>
+                            <td data-label="${isFr ? 'Cap' : 'Hdg'}">—</td>
+                            <td data-label="ETE">${fmtTime(plan.totalTimeMin)}</td>
+                            <td data-label="${isFr ? 'Conso' : 'Fuel'}">${plan.fuel.tripFuelL} L</td>
+                            <td class="freq-cell">—</td>
                         </tr>
                     </tbody>
                 </table>
