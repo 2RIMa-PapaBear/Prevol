@@ -121,6 +121,9 @@ export function mountAgglomerationLayer(map) {
 
 export function zoomOnAgglomeration(sv) { _zoomOn(sv); }
 
+// Liste des survols sans conflit : le pilote l'ouvre ou la ferme, et elle le reste quand le plan se recalcule.
+let _listeOkOuverte = null;
+
 export async function renderAgglomerationSection(el, plan, isFr) {
     if (!el) return;
     el.innerHTML = `<div class="fp-section agglo-section">
@@ -147,12 +150,13 @@ export async function renderAgglomerationSection(el, plan, isFr) {
         return `${ko.length ? `<div class="agglo-alert"><b>${ko.length} ${isFr ? (ko.length > 1 ? 'survols sous la hauteur minimale' : 'survol sous la hauteur minimale') : (ko.length > 1 ? 'overflights below minimum height' : 'overflight below minimum height')}</b> — ${isFr ? 'montez ou contournez.' : 'climb or route around.'}</div>` : ''}
             ${ko.map(ligne).join('')}
             ${nd.length ? `<div class="agglo-muted" style="margin-top:6px;">${isFr ? 'Relief indisponible — hauteur à vérifier :' : 'Terrain unavailable — check the height:'}</div>${nd.map(ligne).join('')}` : ''}
-            ${ok.length ? `<details class="agglo-ok"${ko.length ? '' : ' open'}><summary>${ok.length} ${isFr ? 'survolée(s) à altitude suffisante' : 'overflown at a sufficient altitude'}</summary>${ok.map(ligne).join('')}</details>` : ''}`;
+            ${ok.length ? `<details class="agglo-ok"${(_listeOkOuverte ?? !ko.length) ? ' open' : ''}><summary>${ok.length} ${isFr ? 'survolée(s) à altitude suffisante' : 'overflown at a sufficient altitude'}</summary>${ok.map(ligne).join('')}</details>` : ''}`;
     })();
     el.innerHTML = `<div class="fp-section agglo-section">
         <div class="fp-section-title">${isFr ? 'Survol d’agglomérations' : 'Built-up areas'}${getActiveAircraft()?.isMultiTurbine ? ` <span class="agglo-muted">(${isFr ? 'multi / turbine' : 'multi / turbine'})</span>` : ''}</div>
         ${body}
         <div class="agglo-attrib">${isFr ? ATTRIBUTION_FR : ATTRIBUTION_EN}</div></div>`;
+    el.querySelector('details.agglo-ok')?.addEventListener('toggle', (e) => { _listeOkOuverte = e.target.open; });
     el.addEventListener('click', (e) => {
         const c = e.target.closest?.('[data-climb]');
         if (c) { const [i, alt] = c.dataset.climb.split(':').map(Number); monterBranche(plan, i, alt); return; }

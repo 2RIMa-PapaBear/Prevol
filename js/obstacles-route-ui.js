@@ -88,6 +88,9 @@ export function mountObstacleRouteLayer(map) {
     document.addEventListener('route-drawn', _refresh);
 }
 
+// Liste des obstacles survolés avec la marge : le pilote l'ouvre ou la ferme, et elle le reste au recalcul.
+let _listeOkOuverte = null;
+
 export async function renderObstacleSection(el, plan, isFr) {
     if (!el) return;
     const titre = isFr ? 'Obstacles sous la route' : 'Obstacles under the route';
@@ -113,12 +116,13 @@ export async function renderObstacleSection(el, plan, isFr) {
             </span></div>`;
         return `${ko.length ? `<div class="agglo-alert"><b>${ko.length} ${isFr ? (ko.length > 1 ? 'obstacles à moins de 500 ft sous la croisière' : 'obstacle à moins de 500 ft sous la croisière') : (ko.length > 1 ? 'obstacles less than 500 ft below cruise' : 'obstacle less than 500 ft below cruise')}</b> — ${isFr ? 'montez ou contournez.' : 'climb or route around.'}</div>` : ''}
             ${ko.map(ligne).join('')}
-            ${ok.length ? `<details class="agglo-ok"${ko.length ? '' : ' open'}><summary>${ok.length} ${isFr ? 'survolé(s) avec la marge' : 'cleared with margin'}</summary>${ok.map(ligne).join('')}</details>` : ''}`;
+            ${ok.length ? `<details class="agglo-ok"${(_listeOkOuverte ?? !ko.length) ? ' open' : ''}><summary>${ok.length} ${isFr ? 'survolé(s) avec la marge' : 'cleared with margin'}</summary>${ok.map(ligne).join('')}</details>` : ''}`;
     })();
     el.innerHTML = `<div class="fp-section agglo-section">
         <div class="fp-section-title">${titre} <span class="agglo-muted">(± ${RAYON_M} m)</span></div>
         ${body}
         <div class="agglo-attrib">${isFr ? ATTRIBUTION_FR : ATTRIBUTION_EN}</div></div>`;
+    el.querySelector('details.agglo-ok')?.addEventListener('toggle', (e) => { _listeOkOuverte = e.target.open; });
     el.addEventListener('click', (e) => {
         const c = e.target.closest?.('[data-climb]');
         if (c) { const [i, alt] = c.dataset.climb.split(':').map(Number); monterBranche(plan, i, alt); return; }
