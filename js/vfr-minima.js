@@ -134,12 +134,18 @@ async function _airspaceContext(icao, lat, lon) {
         const items = await fetchAirspacesForBbox(lat - d, lon - d, lat + d, lon + d);
         if (!Array.isArray(items)) throw new Error('cellules de zones indisponibles');
         let best = null;
+        const zonesRdp = [];
         for (const it of items) {
             const lo = limitToFt(it.lowerLimit);
             if (lo == null || lo > 200) continue;
             if (!pointInAirspace(lat, lon, it.geometry)) continue;
             const type = _decodeType(it) || '';
             const classe = _decodeIcaoClass(it) || '';
+            if (/^(RESTRICTED|DANGER|PROHIBITED)$/.test(type)) {
+                const nom = String(it.name || '').trim().slice(0, 28);
+                if (nom && !zonesRdp.includes(nom)) zonesRdp.push(nom);
+                continue;
+            }
             const rank = type.includes('CTR') ? 3 : (/TMA|CTA/.test(type) ? 2 : 0);
             const score = rank * 10 + (/^[A-E]$/.test(classe) ? 1 : 0);
             if (!best || score > best.score) best = { score, it, type, classe };
@@ -150,8 +156,11 @@ async function _airspaceContext(icao, lat, lon) {
                 type: best.type, classe: best.classe,
                 controlled: /CTR|TMA|CTA/.test(best.type) || /^[A-E]$/.test(best.classe),
                 unknown: false,
+                zonesRdp,
                 ts: Date.now(),
             };
+        } else if (zonesRdp.length && !(inSiaCov && !siaOk)) {
+            out = { ...out, zonesRdp, ts: Date.now() };
         } else if (inSiaCov && !siaOk) {
             // Contexte inconnu ≠ espace non contrôlé : repli sur les minima « contrôlés », plus prudents (N5, audit 27/09).
             out = { zone: null, type: '', classe: '', controlled: true, unknown: true, ts: Date.now() };
@@ -211,6 +220,7 @@ export async function collectVfrMinima(plan) {
             const ctx = await _airspaceContext(p.icao, p.lat, p.lon);
             row.zone = ctx.zone; row.classe = ctx.classe; row.controlled = ctx.controlled;
             row.unknown = ctx.unknown === true;
+            row.zonesRdp = Array.isArray(ctx.zonesRdp) ? ctx.zonesRdp : [];
         } catch {  }
         try {
             if (p.kind === 'metar') {

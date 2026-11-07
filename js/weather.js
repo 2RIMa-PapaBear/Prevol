@@ -314,7 +314,7 @@ function _buildAlertsFromValues(v) {
     
     const txtOrage = tr.alertThunderstorm || 'Orage';
     const txtCb = tr.alertCumulonimbus || 'Cumulonimbus';
-    const txtTcu = tr.alertToweringCu || 'Towering Cumulus';
+    const txtTcu = tr.alertToweringCu || 'TCU';
     const txtGrele = tr.alertHail || 'Grêle';
     const txtGivrage = tr.alertIcing || 'Givrage';
 

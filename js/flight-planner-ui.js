@@ -1161,7 +1161,9 @@ const _MINIMA_MSG = {
                   tipFr: 'Même le VFR spécial exige ≥ 1500 m et ≥ 600 ft', tipEn: 'Even special VFR needs ≥ 1500 m and ≥ 600 ft' },
     unctrl_ok:  { fr: 'Conditions VFR OK (hors zone contrôlée)', en: 'VFR conditions OK (uncontrolled airspace)',
                   tipFr: 'Visi ≥ 1500 m et plafond > 500 ft (espace non contrôlé, Vi ≤ 140 kt)', tipEn: 'Vis ≥ 1500 m and ceiling > 500 ft (uncontrolled, Vi ≤ 140 kt)' },
-    unctrl_lowceil: { fr: 'Légal mais très bas — plafond ≤ 500 ft', en: 'Legal but very low — ceiling ≤ 500 ft',
+    unctrl_below500: { fr: 'Base sous 500 ft — VFR impossible', en: 'Cloud base below 500 ft — VFR not possible',
+                  tipFr: 'Hauteur minimale de 500 ft au-dessus du sol (SERA.5005 f)) : une base plus basse ne laisse aucune place au vol VFR', tipEn: '500 ft minimum height above ground (SERA.5005 f)): a lower base leaves no room for VFR flight' },
+    unctrl_lowceil: { fr: 'Légal mais très bas — plafond à 500 ft', en: 'Legal but very low — ceiling at 500 ft',
                   tipFr: 'Classe G : SERA.5005 n’exige pas de plafond (« hors nuages, en vue de la surface ») — la garde 500 ft relève de la hauteur minimale (SERA.3105)', tipEn: 'Class G: SERA.5005 sets no ceiling (“clear of cloud, in sight of the surface”) — the 500 ft guard is the minimum-height rule (SERA.3105)' },
     night_ceil: { fr: 'Plafond sous 1500 ft de NUIT — VFR interdit', en: 'Ceiling below 1500 ft at NIGHT — VFR not allowed',
                   tipFr: 'VFR de nuit : plafond d’au moins 1500 ft dans tous les espaces (SERA.5005 c) 3) i))', tipEn: 'Night VFR: ceiling at least 1500 ft in all airspace (SERA.5005 c) 3) i))' },
@@ -1180,7 +1182,8 @@ function _minimaRowHtml(r, isFr) {
         ? `${escapeHtml(r.zone)}${r.classe ? ' · ' + escapeHtml(r.classe) : ''} — ${r.controlled ? t('contrôlé', 'controlled') : t('non contrôlé', 'uncontrolled')}${r.unknown ? t(' · zones indisponibles', ' · zones unavailable') : ''}`
         : r.unknown
             ? t('zones indisponibles — repli « contrôlé »', 'zones unavailable — controlled fallback')
-            : t('non contrôlé (aucune zone au sol)', 'uncontrolled (no ground airspace)');
+            : t('classe G — non contrôlé', 'class G — uncontrolled');
+    const rdp = (r.zonesRdp || []).map(z => t(`zone ${z} sur le terrain — vérifier l’activité`, `area ${z} over the airfield — check its activity`));
     const meteo = (r.visiM != null)
         ? `${r.source} : ${r.visiM >= 10000 ? '≥ 10 km' : Math.round(r.visiM) + ' m'} · ${t('plafond', 'ceiling')} ${r.ceilingFt >= 99999 ? '—' : r.ceilingFt + ' ft'}`
         : '';
@@ -1192,6 +1195,7 @@ function _minimaRowHtml(r, isFr) {
             <span class="fp-minima-main">
                 <b>${role}</b> ${escapeHtml(r.icao || '')}${r.name ? ' · ' + escapeHtml(r.name) : ''}
                 <span class="fp-minima-meta">${espace} · ${meteo}${r.isNight ? ' · ' + t('nuit', 'night') : ''}</span>
+                ${rdp.map(z => `<span class="fp-minima-meta lvl-caution">${escapeHtml(z)}</span>`).join('')}
                 <span class="fp-minima-verdict lvl-${r.verdict.level}"${tip ? ` title="${escapeHtml(tip)}"` : ''}>${msg[isFr ? 'fr' : 'en']}</span>
             </span>
         </div>`;

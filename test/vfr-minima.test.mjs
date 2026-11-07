@@ -43,10 +43,10 @@ describe('evaluateVfrMinima (matrice réglementaire)', () => {
         assert.equal(evaluateVfrMinima({ controlled: false, visiM: 9999, ceilingFt: 99999 }).key, 'unctrl_ok');
     });
 
-    test('SERA.3105 : FICHE n°8 : plafond 0–500 ft avec visi tenue → PRUDENCE (pas de plafond numérique en classe G)', () => {
+    test('SERA.5005 f) : audit 07/11, R-18 : base sous 500 ft → IMC ; à 500 ft → prudence', () => {
         const v = evaluateVfrMinima({ controlled: false, visiM: 2000, ceilingFt: 400 });
-        assert.equal(v.level, 'caution');
-        assert.equal(v.key, 'unctrl_lowceil');
+        assert.equal(v.level, 'danger');
+        assert.equal(v.key, 'unctrl_below500');
         assert.equal(evaluateVfrMinima({ controlled: false, visiM: 9999, ceilingFt: 500 }).key, 'unctrl_lowceil');
         assert.equal(evaluateVfrMinima({ controlled: false, visiM: 6000, ceilingFt: 400, isNight: true }).key, 'night_ceil');
         assert.equal(evaluateVfrMinima({ controlled: false, visiM: 1200, ceilingFt: 400 }).key, 'unctrl_below');
@@ -73,6 +73,7 @@ describe('evaluateVfrMinima (matrice réglementaire)', () => {
             SP_VISI_M: 1500, SP_CEIL_FT: 600,
             UNCTRL_VISI_M: 1500, UNCTRL_CEIL_FT: 500,
             NIGHT_CEIL_FT: 1500,
+            UNCTRL_LOW_ALT_FT: 3000, UNCTRL_LOW_ASFC_FT: 1000,
         });
     });
 });

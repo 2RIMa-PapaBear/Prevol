@@ -94,7 +94,8 @@ export function evaluateGoNoGo() {
     }
     const zoneLbl = ctx?.zone
         ? ` (${ctx.zone}${ctx.classe ? ` · cl. ${ctx.classe}` : ''}${ctx.unknown ? (isFr ? ' · zones indisponibles' : ' · zones unavailable') : ''})`
-        : (ctx?.unknown ? (isFr ? ' (zones indisponibles — repli contrôlé)' : ' (zones unavailable — controlled fallback)') : '');
+        : (ctx?.unknown ? (isFr ? ' (zones indisponibles — repli contrôlé)' : ' (zones unavailable — controlled fallback)')
+            : (ctx && !ctx.controlled ? (isFr ? ' (classe G)' : ' (class G)') : ''));
     const v = catObj.verdict;
     // Visibilité ou nuages non transmis : VMC non vérifiables, jamais supposées (SERA.5005 ; audit 07/11, R-01).
     if ((gaps.visi || gaps.cloud) && v.level !== 'danger') {
@@ -124,8 +125,8 @@ export function evaluateGoNoGo() {
             icon: 'cloud-drizzle',
             text: v.key === 'ctrl_clearance'
                 ? (isFr
-                    ? `Plafond ${vmc.ceilFt} ft — moins de 1000 ft sous la couche (clairance verticale SERA.5005)`
-                    : `Ceiling ${vmc.ceilFt} ft — less than 1000 ft below cloud (SERA.5005 vertical clearance)`)
+                    ? `Plafond ${vmc.ceilFt} ft — marge réduite pour rester à 1000 ft sous les nuages (SERA.5001)`
+                    : `Ceiling ${vmc.ceilFt} ft — reduced margin to stay 1000 ft below cloud (SERA.5001)`)
                 : v.key === 'unctrl_lowceil'
                 ? (isFr
                     ? `Plafond ${vmc.ceilFt} ft hors zone contrôlée — « hors nuages » légal (SERA.5005) mais très bas : garde 500 ft de hauteur minimale (SERA.3105)`
@@ -133,6 +134,14 @@ export function evaluateGoNoGo() {
                 : (isFr
                     ? `Sous les minima VMC de l'espace contrôlé — VFR spécial possible sur clairance (≥ 1500 m, ≥ 600 ft, jour)`
                     : `Below VMC minima in controlled airspace — special VFR possible on clearance (≥ 1500 m, ≥ 600 ft, day)`),
+        });
+    }
+    for (const z of ctx?.zonesRdp || []) {
+        if (verdict === 'GO') verdict = 'CAUTION';
+        reasons.push({
+            level: 'caution',
+            icon: 'octagon-alert',
+            text: isFr ? `Zone ${z} sur le terrain — vérifier l\u2019activité` : `Area ${z} over the airfield — check its activity`,
         });
     }
     if (vmc?.ceilUnknown && v.level === 'ok') {
@@ -421,6 +430,7 @@ export async function refreshAirspaceCtx(icao) {
         classe: ctx?.classe ?? '',
         controlled: !!ctx?.controlled,
         unknown: !!ctx?.unknown,
+        zonesRdp: Array.isArray(ctx?.zonesRdp) ? ctx.zonesRdp : [],
         isNight,
     };
     renderGoNoGo();

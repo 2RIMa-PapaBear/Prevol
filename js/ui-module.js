@@ -268,6 +268,7 @@ export function updateFlightCategoryBadge(catObj, iconName, showAnim, isMetar, i
     const unmeasuredGrp = ceilUnmeasured ? (String(nuageStr).match(/\b(BKN|OVC)\/{3}/)?.[0] || 'BKN///') : '';
     let ceilLabel = !nuageStr ? '--'
         : ceilUnmeasured ? `${I18N[state.lang].lblCeilingUnknown} (${unmeasuredGrp})`
+        : /\bNCD\b/.test(nuageStr) ? I18N[state.lang].lblCeilingNcd
         : (ceilFt === 99900 ? (I18N[state.lang].lblCeilingUnlimited || 'Unlimited') : ceilFt+' ft');
 
     b.className = 'dashboard-cell vfr-card ' + (catObj.class || `cat-${catObj.cat.toLowerCase()}`);

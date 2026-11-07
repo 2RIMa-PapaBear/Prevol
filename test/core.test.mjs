@@ -136,9 +136,10 @@ describe('getFlightCategory (VMC/IMC — SERA.5005, fiche n°3 audit 27/09)', ()
         assert.equal(getFlightCategory(5000, 50, { controlled: false, isNight: true }).cat, 'VMC');
     });
 
-    test('SERA.3105 : FICHE n°8 : G, plafond 0–500 ft avec visi tenue → MARGINAL (pas de plafond numérique en classe G)', () => {
-        assert.equal(getFlightCategory(9999, 4, G).cat, 'MARGINAL');
-        assert.equal(getFlightCategory(9999, 4, G).verdict.key, 'unctrl_lowceil');
+    test('SERA.5005 f) : audit 07/11, R-18 : G, base sous 500 ft → IMC ; à 500 ft → prudence (SERA.3105)', () => {
+        assert.equal(getFlightCategory(9999, 4, G).cat, 'IMC');
+        assert.equal(getFlightCategory(9999, 4, G).verdict.key, 'unctrl_below500');
+        assert.equal(getFlightCategory(2000, 3, G).cat, 'IMC', '2000 BR OVC003 : tuile IMC, comme le bandeau NO-GO');
         assert.equal(getFlightCategory(9999, 5, G).verdict.key, 'unctrl_lowceil');
         assert.equal(getFlightCategory(9999, 6, G).cat, 'VMC');
         assert.equal(getFlightCategory(6000, 3, { controlled: false, isNight: true }).cat, 'IMC', 'nuit : plafond ≥ 1500 ft partout (SERA.5005 c) 3) i))');

@@ -2601,6 +2601,7 @@ html.theme-light .wb-dot-zf { background: var(--c-bad); }
 .fp-minima-dot.dim { background: var(--text-muted); opacity: 0.55; }
 .fp-minima-main { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .fp-minima-meta { font-size: var(--fs-legende); color: var(--text-muted); }
+.fp-minima-meta.lvl-caution { color: var(--fg-warn, var(--c-warn)); display: block; }
 .fp-minima-verdict { font-weight: 600; }
 .fp-minima-verdict.lvl-ok { color: var(--fg-ok, var(--c-ok)); }
 .fp-minima-verdict.lvl-caution { color: var(--fg-warn, var(--c-warn)); }

@@ -26,8 +26,8 @@ Les références sont celles citées par le code et les rapports d'audit. Celles
 | R04 | VFR spécial sur clairance | 1 500 m et 600 ft | SERA.5010 c) | js/core.js | `SP_CEIL_FT: 600` |
 | R05 | Visibilité réduite en espace non contrôlé, de jour | 1 500 m | SERA.5005 a), tableau S5-1 | js/core.js | `UNCTRL_VISI_M: 1500` |
 | R06 | Plafond de nuit, tous espaces | 1 500 ft | SERA.5005 c) 3) i) | js/core.js | `NIGHT_CEIL_FT: 1500` |
-| R07 | Pas de visibilité réduite de nuit | 5 km | SERA.5005 c) 3) ii) | js/core.js | `(isNight ? VMC_MINIMA.CTRL_VISI_M : VMC_MINIMA.UNCTRL_VISI_M)` |
-| R08 | Classe G sous 500 ft : légal mais prudence, pas IMC | 500 ft | SERA.3105 (fiche 8, audit 27/09) | js/core.js | `key: 'unctrl_lowceil'` |
+| R07 | Pas de visibilité réduite de nuit, ni au-dessus de 3 000 ft AMSL et 1 000 ft ASFC hors espace contrôlé | 5 km | SERA.5005 c) 3) ii), SERA.5001 ; audit 07/11, R-14 | js/core.js | `((isNight || haut) ? VMC_MINIMA.CTRL_VISI_M : VMC_MINIMA.UNCTRL_VISI_M)` |
+| R08 | Classe G, base à 500 ft : légal mais prudence | 500 ft | SERA.3105 (fiche 8, audit 27/09) | js/core.js | `key: 'unctrl_lowceil'` |
 | R09 | Classe d'espace inconnue : minima « contrôlés » | — | Audit 27/09, N5 | js/vfr-minima.js | `controlled: true, unknown: true` |
 | R10 | Visibilité absente = inconnue, jamais 10 km | — | Ré-audit 26/09 | js/go-nogo.js | `const visiM = visiStr ? parseVisiToMeters(visiStr) : null;` |
 | R11 | TEMPO et PROB : le plus pénalisant est retenu | — | Audit 27/09, M7 | js/vfr-minima.js | `for (const b of (tafData.tempo` |
@@ -126,3 +126,6 @@ Les références sont celles citées par le code et les rapports d'audit. Celles
 | R69 | Vol de nuit dès qu'une partie de [départ, arrivée + réserve] tombe dans la nuit | — | NCO.OP.125 ; audit 07/11, R-09 | js/engine.js | `const endMs = arrMs + Math.max(0, reserveMin || 0) * 60000;` |
 | R70 | Nuit détectée : calcul de nav passé en nuit (réserve 45 min) sans action du pilote | 45 min | NCO.OP.125 ; audit 07/11, R-16 | js/flight-planner-ui.js | `if (!_nightChoice && plan && autoNight !== isNight) {` |
 | R71 | Dossier de vol : « Vol de nuit » ou « NO-GO : avion VFR jour, vol de nuit » en tête de synthèse | — | Règlement (UE) 923/2012, art. 2 ; manuel de vol | js/flight-planner.js | `export function nightCoverRows(` |
+| R72 | Classe G, base sous 500 ft : IMC | 500 ft | SERA.5005 f) ; audit 07/11, R-18 | js/core.js | `key: 'unctrl_below500'` |
+| R73 | Espace non contrôlé au-dessus de 3 000 ft AMSL et de 1 000 ft ASFC : visibilité 5 km | 3 000 ft, 1 000 ft | SERA.5001 ; audit 07/11, R-14 | js/core.js | `UNCTRL_LOW_ALT_FT: 3000` |
+| R74 | Zone R, D ou P sur le terrain : motif séparé, jamais classe d'espace | — | Audit 07/11, R-13 | js/vfr-minima.js | `if (nom && !zonesRdp.includes(nom)) zonesRdp.push(nom);` |

@@ -140,7 +140,8 @@ export const I18N = {
         clearHistory: "Vider l'historique",
         alertThunderstorm: "Orage",
         alertCumulonimbus: "Cumulonimbus",
-        alertToweringCu: "Towering Cumulus",
+        alertToweringCu: "Cumulus bourgeonnants (TCU)",
+        lblCeilingNcd: "Aucun nuage détecté (AUTO)",
         alertHail: "Grêle",
         alertIcing: "Givrage",
         dicoMeteo: {
@@ -318,7 +319,8 @@ export const I18N = {
         clearHistory: "Clear History",
         alertThunderstorm: "Thunderstorm",
         alertCumulonimbus: "Cumulonimbus",
-        alertToweringCu: "Towering Cumulus",
+        alertToweringCu: "Towering cumulus (TCU)",
+        lblCeilingNcd: "No cloud detected (AUTO)",
         alertHail: "Hail",
         alertIcing: "Icing",
         dicoMeteo: {
@@ -526,7 +528,8 @@ export function parseMetarQnhOat(raw) {
 // plafond 1 500 ft, « VMC » plein à 2 500 ft pour garder 1 000 ft sous la couche (règle pilote 26/09) ;
 // VFR spécial sur clairance : 1 500 m et 600 ft, interdit de nuit. Espace non contrôlé : 1 500 m
 // de jour seulement (SERA.5005 b) 2)) ; de nuit 5 km et plafond 1 500 ft (SERA.5005 c) 3) i)).
-// À partir du FL100, 8 km.
+// À partir du FL100, 8 km. Espace non contrôlé au-dessus de 3 000 ft AMSL et de 1 000 ft ASFC : 5 km (SERA.5001, tableau S5-1).
+// Base sous 500 ft en classe G : vol VFR impossible au-dessus de la hauteur minimale, IMC (SERA.5005 f)).
 // Une donnée inconnue vaut null, jamais 10 km : le critère absent ne juge pas (ré-audit 26/09).
 export const VMC_MINIMA = {
     CTRL_VISI_M: 5000,
@@ -539,10 +542,12 @@ export const VMC_MINIMA = {
     UNCTRL_VISI_M: 1500,
     UNCTRL_CEIL_FT: 500,
     NIGHT_CEIL_FT: 1500,
+    UNCTRL_LOW_ALT_FT: 3000,
+    UNCTRL_LOW_ASFC_FT: 1000,
 };
 
 const VMC_RANK = { ok: 0, caution: 1, danger: 2 };
-export function evaluateVmc({ controlled, visiM = null, ceilingFt = null, isNight = false, altFt = null }) {
+export function evaluateVmc({ controlled, visiM = null, ceilingFt = null, isNight = false, altFt = null, groundFt = null }) {
     const above = altFt != null && altFt >= VMC_MINIMA.HIGH_VISI_ALT_FT;
     const ctrlVisiM = above ? VMC_MINIMA.CTRL_VISI_M_HIGH : VMC_MINIMA.CTRL_VISI_M;
     if (controlled) {
@@ -563,15 +568,18 @@ export function evaluateVmc({ controlled, visiM = null, ceilingFt = null, isNigh
         }
         return { vmc: 'IMC', level: 'danger', key: 'ctrl_below' };
     }
-    const minVisiM = above ? VMC_MINIMA.CTRL_VISI_M_HIGH : (isNight ? VMC_MINIMA.CTRL_VISI_M : VMC_MINIMA.UNCTRL_VISI_M);
+    const basFt = Math.max(VMC_MINIMA.UNCTRL_LOW_ALT_FT, groundFt != null ? groundFt + VMC_MINIMA.UNCTRL_LOW_ASFC_FT : 0);
+    const haut = altFt != null && altFt > basFt;
+    const minVisiM = above ? VMC_MINIMA.CTRL_VISI_M_HIGH : ((isNight || haut) ? VMC_MINIMA.CTRL_VISI_M : VMC_MINIMA.UNCTRL_VISI_M);
     const visiOk = visiM == null || visiM >= minVisiM;
     if (isNight && visiOk && ceilingFt != null && ceilingFt < VMC_MINIMA.NIGHT_CEIL_FT) {
         return { vmc: 'IMC', level: 'danger', key: 'night_ceil' };
     }
     const ceilOk = ceilingFt == null || ceilingFt > VMC_MINIMA.UNCTRL_CEIL_FT;
     if (visiOk && ceilOk) return { vmc: 'VMC', level: 'ok', key: 'unctrl_ok' };
-    // Classe G : pas de plafond numérique (« hors nuages, en vue de la surface »). Sous 500 ft avec la
-    // visibilité tenue, c'est légal mais très bas : prudence (SERA.3105), pas IMC (fiche 8, audit 27/09).
+    if (visiOk && ceilingFt != null && ceilingFt < VMC_MINIMA.UNCTRL_CEIL_FT) {
+        return { vmc: 'IMC', level: 'danger', key: 'unctrl_below500' };
+    }
     if (visiOk && ceilingFt != null && ceilingFt <= VMC_MINIMA.UNCTRL_CEIL_FT) {
         return { vmc: 'MARGINAL', level: 'caution', key: 'unctrl_lowceil' };
     }
