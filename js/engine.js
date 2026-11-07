@@ -881,7 +881,7 @@ export function renderWindCompass(containerId, windStr, runways = null, forcedId
     const roseCode = state.requestedIcao || state.lastParsed?.code || null;
     const memo = roseCode ? memoGet(roseCode) : null;
     const memoName = (memo && memo !== 'PENDING' && memo.name && memo.name !== roseCode) ? memo.name : null;
-    const roseName = memoName || (apt && apt.name) || roseCode;
+    const roseName = (apt && apt.name) || memoName || roseCode;
     const nameHtml = roseName ? `<div title="${escapeHtml(roseName)}" style="max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center;font-size:var(--fs-legende);font-weight:700;letter-spacing:0.4px;color:var(--text-muted);margin-bottom:2px;">${escapeHtml(roseName)}</div>` : '';
 
     if (!wind) {

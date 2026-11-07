@@ -448,6 +448,9 @@
 <li><strong>Avion actif</strong> : un avion est sélectionné comme actif pour le calcul des performances. Basculez entre vos avions d'un clic.</li>
 <li><strong>Marge de sécurité</strong> : chaque avion a sa propre marge (%, de 0 à 50, 20 % par défaut). Elle <strong>majore la distance de passage des 50 ft</strong> au décollage comme à l'atterrissage, et c'est cette distance majorée qui est comparée à la longueur de piste. Exemple : marge 15 %, passage des 50 ft à 682 m → 784 m retenus ; sur une piste de 1 530 m, il reste 746 m. Le pourcentage réellement appliqué est rappelé à côté de la longueur restante et dans le log de nav PDF. La marge est jugée <strong>faible</strong> (orange) quand il reste moins de 20 % de la piste au-delà de la distance majorée.</li>
 <li><strong>Sauvegarde</strong> : votre flotte est stockée dans votre navigateur.</li>
+<li><strong>Partir d'une fiche</strong> : la liste en tête du formulaire reprend les fiches intégrées (WT9, DA20, DR400…) avec leurs distances, leur centrage et leur capacité carburant (en litres).</li>
+<li><strong>Vario et conso de montée</strong> (facultatifs) : quand les deux sont renseignés, le devis ajoute la surconsommation de la montée jusqu'au niveau de croisière.</li>
+<li><strong>Échap</strong> ferme la fenêtre.</li>
 </ul>
 
 <h3>Centrage et centrogramme</h3>
@@ -489,6 +492,7 @@
 </ol>
 <div class="success"><p><strong>Transparence</strong> : le verdict liste toujours toutes les raisons, les bloquantes (rouge) en tête. Aucune décision opaque.</p></div>
 <p><strong>Avion du verdict</strong> : la ligne « Avion : … » sous le verdict rappelle l'avion actif. Il se choisit dans la fenêtre <strong>Flotte</strong>, et le centrage, la nav et les performances le suivent. Ajouter une fiche ne la rend pas active.</p>
+<p><strong>Classe d'espace</strong> : les minima suivent la classe de l'espace du terrain, classe G par défaut. Une zone R, D ou P sur le terrain n'est jamais prise pour une classe : elle donne un motif séparé « Zone R 278 sur le terrain — vérifier l'activité ». Hors espace contrôlé, une base de nuages sous 500 ft rend le VFR impossible (IMC), et au-dessus de 3 000 ft AMSL et de 1 000 ft sol la visibilité requise passe à 5 km.</p>
 <p><strong>Ligne « Préparation »</strong> en bas de la bannière : elle reprend l'état du rail Briefing et du Dossier de vol (par exemple « Préparation 3/6 · à compléter : NOTAM, VAC, Carburant »). Elle ne modifie pas le verdict, qui juge les conditions du vol, mais rappelle ce qui reste à faire. Un clic mène à la première rubrique à compléter.</p>
 <p><strong>Bouton <i data-lucide="settings" class="li-ic"></i> dans l'en-tête du GO / NO-GO</strong> : ouvre le panneau de configuration de vos <strong>minima VFR personnels</strong> (plafond, visibilité, vent, rafales, température, QNH) — voir ci-dessous.</p>
 
@@ -535,6 +539,7 @@
 
 <h3>Carte régionale interactive</h3>
 <p>Ouvrez le panneau « Carte régionale » pour afficher :</p>
+<p><strong>Gestes</strong> : la molette zoome après un clic dans la carte, ou avec Ctrl ; sinon elle fait défiler la page. Au téléphone, la carte se déplace à deux doigts, un doigt faisant défiler la page ; en plein écran, un doigt suffit. Les noms de terrains apparaissent à partir du zoom 10 et une étiquette qui en chevaucherait une autre est masquée (priorité aux zones, puis aux terrains, puis aux balises).</p>
 <table>
 <thead><tr><th>Calque</th><th>Description</th></tr></thead>
 <tbody>
@@ -615,6 +620,9 @@
 <li><strong>Vent au sol et en croisière</strong></li>
 <li><strong>Vitesse sol et temps estimé</strong> par tronçon et cumulés</li>
 <li><strong>Vitesse et consommation de l'avion actif</strong> : reprises de sa fiche Flotte à chaque changement d'avion, sauf vitesse saisie à la main pour cet avion ; le PDF précise « fiche avion » ou « saisie manuelle ».</li>
+<li><strong>Arrondis prudents</strong> : temps à la minute supérieure et carburant au dixième de litre supérieur, les totaux étant calculés sur la somme non arrondie ; la route magnétique de chaque tronçon utilise la déclinaison moyenne de ses deux extrémités.</li>
+<li><strong>Tronçon impossible</strong> : si le vent de face dépasse la vitesse propre, le tronçon est signalé « impossible avec ce vent », sans vitesse sol ni carburant calculés.</li>
+<li><strong>Route gardée</strong> : le mode Navigation, le départ, la destination, les points et les escales (posé ou touch-and-go) sont retrouvés au rechargement de la page.</li>
 <li><strong>Carburant estimé + réserves légales</strong> (jour/nuit VFR) : quand le départ, l'arrivée ou la réserve tombe dans la nuit aéronautique, la case <strong>Nuit</strong> se coche seule et la réserve passe à 45 min ; la décocher remet le calcul « jour » si l'heure de départ réelle est de jour.</li>
 <li><strong>Niveau de croisière conseillé</strong> : la règle semi-circulaire (SERA.5005 g)) s'applique dès que l'altitude prévue est à 3 000 ft ou plus au-dessus du sol de la route, d'après la <strong>route magnétique</strong> (000 à 179° : milliers impairs + 500 ; 180 à 359° : milliers pairs + 500). Sous l'<strong>altitude de transition</strong>, le niveau est donné en altitude QNH (« 3 500 ft »), au-dessus en niveau de vol (« FL065 »). L'altitude de transition est de 5 000 ft, ou celle publiée par le SIA pour les terrains proches de la route quand elle est différente (Chambéry et Annecy 6 500 ft, Strasbourg 7 000 ft…)</li>
 </ul>
@@ -692,6 +700,7 @@
 
 <h3>Dossier de vol imprimable</h3>
 <p>En mode navigation, le bouton <strong>« Imprimer le dossier de vol »</strong> du panneau « Dossier de vol » génère le PDF complet du vol : page de garde, log A5 (log de nav, calculs de navigation, performances et terrain, centrage si l'avion est configuré), météo, NOTAM, carte de vol et cartes VAC intégrées. La ligne <strong>arrivée → dégagement</strong> du log renseigne sa <strong>Z sécu</strong> comme les tronçons : point le plus haut du relief et des obstacles dans une <strong>bande de ±5 NM</strong> autour de la branche, plus la marge réglementaire (1 000 ft de jour, 1 500 ft de nuit), arrondi aux 500 ft supérieurs. Tant que le bouton est grisé, la liste des rubriques à compléter s'affiche juste dessous. Au-delà de 9 tronçons, le log de nav se poursuit sur une page de suite. Une <strong>modale de vérification</strong> rappelle les valeurs calculées automatiquement à contrôler avant tout usage en vol ; après confirmation, le PDF <strong>s'ouvre dans un onglet</strong> pour être imprimé.</p>
+<p>Chaque tuile du Dossier de vol donne la raison de son état (« embarqué 30 L, requis 49,9 L », « durée du vol non renseignée »…), et la tuile Carburant ouvre le Centrage sur le champ du carburant embarqué. Un carburant insuffisant est signalé dans la fenêtre de vérification, avec un lien « Aller au carburant ». Le PDF reprend les METAR et TAF bruts utilisés pour chaque calcul (départ, étapes, arrivée, dégagement), les distances de franchissement des 50 ft brutes et majorées, la vitesse sol du vol et les cartes WinTEM à raison d'une page par niveau.</p>
         <p>Le log de nav PDF reprend <strong>exactement les valeurs de l'écran</strong> (Z sécu, Rm, Cm, temps, carburant) et le <strong>même plan de piste</strong> que le panneau Performances, avec une page d'atterrissage pour chaque étape posée et pour le dégagement. Les <strong>cartes VAC</strong> du départ, des étapes posées, de l'arrivée et du dégagement sont jointes au dossier comme au simple log de nav.</p>
         <p>Sur la <strong>carte de vol</strong>, le dégagement est tracé en tirets ambre depuis l'arrivée, avec distance, cap, temps et carburant ; les étapes posées sont entourées et marquées « posé ». La carte porte aussi les <strong>fréquences du jour</strong> : chaque zone traversée (tour, approche ou information de région) affiche son nom, sa fréquence et ses limites d'altitude, et chaque terrain du plan indique sa fréquence d'information (AFIS) quand il en diffuse une.</p>
 

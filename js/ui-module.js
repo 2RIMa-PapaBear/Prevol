@@ -616,7 +616,7 @@ export function initAutocomplete(inputId, onSelect, opts = {}) {
     input.addEventListener('input', () => {
         const val = input.value.trim();
 
-        if (val.length < 2) {
+        if (val.length < 2 || document.activeElement !== input) {
             dropdown.classList.remove('visible');
             return;
         }

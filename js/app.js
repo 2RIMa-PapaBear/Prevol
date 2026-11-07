@@ -1078,7 +1078,7 @@ function _saveRoute() {
 function _restoreSavedRoute() {
     const snap = loadRouteSnapshot();
     if (snap?.mode !== 'nav') return false;
-    setFlightMode('nav');
+    setFlightMode('nav', { focus: false });
     if (!snap.dest) {
         const input = document.getElementById('icaoInput');
         if (input) input.value = snap.dep;

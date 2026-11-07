@@ -430,6 +430,7 @@
 <li><strong>Safety margin</strong>: each aircraft has its own margin (%, 0 to 50, 20% by default). It <strong>increases the 50 ft obstacle distance</strong> for both takeoff and landing, and this increased distance is the one compared with the runway length. Example: 15% margin, 50 ft reached at 682 m → 784 m used; on a 1,530 m runway, 746 m remain. The percentage actually applied is shown next to the remaining length and in the nav log PDF. The margin is flagged as <strong>tight</strong> (orange) when less than 20% of the runway remains beyond the increased distance.</li>
 <li><strong>Persistence</strong>: your fleet is stored in your browser.</li>
 </ul>
+<p><strong>Start from a sheet</strong>: the list at the top of the form offers the built-in sheets (WT9, DA20, DR400…) with distances, weight &amp; balance and fuel capacity (litres). <strong>Climb rate and climb burn</strong> (optional): when both are set, the fuel quote adds the extra fuel burnt climbing to cruise level. <strong>Esc</strong> closes the window.</p>
 
 <h3>Weight &amp; balance / centre of gravity</h3>
 <p>Every aircraft in the fleet can hold its own <strong>weight &amp; balance</strong> configuration (from the weighing sheet and the Pilot Operating Handbook), used by a dedicated dashboard widget and by a page of the PDF nav log:</p>
@@ -468,6 +469,7 @@
 <li>SIGMET / AIRMET within 40 NM of the airfield or of any leg of the route: a turbulence or mountain-wave SIGMET → NO-GO, an AIRMET → CAUTION</li>
 <li>Carburettor icing <strong>serious at any power</strong> on the chart (METAR temperature and dew point) → CAUTION, with a carb heat reminder. The "serious at descent power" zone, present much of the year, stays shown in the Temperature tile without changing the verdict.</li>
 </ol>
+<p><strong>Airspace class</strong>: minima follow the class of the airfield's airspace, class G by default. An R, D or P area over the airfield is never taken as a class: it shows as a separate reason (“Area R 278 over the airfield — check its activity”). Outside controlled airspace, a cloud base below 500 ft makes VFR impossible (IMC), and above 3,000 ft AMSL and 1,000 ft AGL the required visibility is 5 km.</p>
 <div class="success"><p><strong>Transparency</strong>: the verdict always lists all reasons, blocking ones (red) first. No opaque decisions.</p></div>
 <p><strong>Verdict aircraft</strong>: the “Aircraft: …” line under the verdict shows the active aircraft. It is chosen in the <strong>Fleet</strong> window, and weight and balance, nav and performance follow it. Adding a sheet does not make it active.</p>
 <p><strong>"Preparation" line</strong> at the bottom of the banner: it mirrors the Briefing rail and the Flight file (e.g. "Preparation 3/6 · to complete: NOTAM, VAC, Fuel"). It does not change the verdict, which judges flight conditions, but reminds you what is left to do. A click takes you to the first item to complete.</p>
@@ -516,6 +518,7 @@
 
 <h3>Interactive Regional Map</h3>
 <p>Open the "Regional map" panel to display:</p>
+<p><strong>Gestures</strong>: the mouse wheel zooms after a click in the map, or with Ctrl; otherwise it scrolls the page. On a phone the map moves with two fingers, one finger scrolling the page; in full screen one finger is enough. Airfield names show from zoom 10, and a label that would overlap another is hidden (areas first, then airfields, then beacons).</p>
 <table>
 <thead><tr><th>Layer</th><th>Description</th></tr></thead>
 <tbody>
@@ -599,6 +602,7 @@
 <li><strong>Estimated fuel + legal reserves</strong> (day/night VFR): when departure, arrival or reserve fall within aeronautical night, the <strong>Night</strong> box ticks itself and the reserve becomes 45 min; untick it to go back to “day” if the actual departure time is in daylight.</li>
 <li><strong>Suggested cruising level</strong>: the semicircular rule (SERA.5005 g)) applies once the planned altitude is 3,000 ft or more above the ground along the route, based on the <strong>magnetic track</strong> (000 to 179°: odd thousands + 500; 180 to 359°: even thousands + 500). Below the <strong>transition altitude</strong> the level is given as a QNH altitude ("3,500 ft"), above it as a flight level ("FL065"). The transition altitude is 5,000 ft, or the one published by the SIA for airfields near the route when it differs (Chambéry and Annecy 6,500 ft, Strasbourg 7,000 ft…)</li>
 </ul>
+<p><strong>Cautious rounding</strong>: times are rounded up to the minute and fuel up to the tenth of a litre, totals coming from the unrounded sum; each leg's magnetic track uses the mean variation of its two ends. <strong>Impossible leg</strong>: when the headwind exceeds true airspeed, the leg is flagged “impossible with this wind”, with no ground speed or fuel computed. <strong>Route kept</strong>: Navigation mode, departure, destination, waypoints and stops (full stop or touch-and-go) come back when the page is reloaded.</p>
 
 <h3>Waypoints and Markers</h3>
 <p>Four ways to add a leg:</p>
@@ -673,6 +677,7 @@
 
 <h3>Printable flight file</h3>
 <p>In Navigation mode, the <strong>"Print flight file"</strong> button in the "Flight file" panel generates the complete PDF: cover page, A5 log (nav log, navigation computations, performance &amp; terrain, weight &amp; balance if the aircraft is configured), weather, NOTAM, flight map and integrated VAC charts. The <strong>destination → alternate</strong> line of the log fills its <strong>MSA</strong> (Z sécu) like the legs: highest terrain and obstacle within a <strong>±5 NM band</strong> around that branch, plus the legal margin (1,000 ft by day, 1,500 ft at night), rounded up to 500 ft. While the button is greyed out, the items still to complete are listed right below it. Beyond 9 legs, the nav log continues on a continuation page. A <strong>verification modal</strong> lists the automatically computed values to check before any in-flight use; once confirmed, the PDF <strong>opens in a browser tab</strong> for printing.</p>
+<p>Each flight file tile states why it is not green (“on board 30 L, required 49.9 L”, “flight duration not set”…), and the Fuel tile opens Weight &amp; balance on the fuel on board field. Insufficient fuel is flagged in the verification window, with a “Go to fuel” link. The PDF prints the raw METAR and TAF used for each computation (departure, stops, destination, alternate), raw and factored 50 ft distances, the flight's ground speed and WinTEM charts one level per page.</p>
         <p>The PDF nav log uses <strong>exactly the on-screen values</strong> (MSA, magnetic track and heading, times, fuel) and the <strong>same runway plan</strong> as the Performance panel, with a landing page for each full-stop stopover and for the alternate. The <strong>VAC charts</strong> of the departure, stopovers, destination and alternate are attached to the flight file as well as to the plain nav log.</p>
         <p>On the <strong>flight map</strong>, the alternate is drawn as an amber dashed line from the destination, with distance, heading, time and fuel; full-stop stopovers are circled and marked "stop". The map also carries the <strong>frequencies of the day</strong>: each zone crossed (tower, approach or flight information) shows its name, its frequency and its vertical limits, and every airfield on the plan lists its information frequency (AFIS) when it broadcasts one.</p>
 

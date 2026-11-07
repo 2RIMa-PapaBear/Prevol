@@ -1467,7 +1467,7 @@ body.map-overlay-open { overflow: hidden; }
     color: var(--text-muted);
     font-weight: 600;
 }
-.fleet-form-row input {
+.fleet-form-row input, .fleet-form-row select {
     background: var(--input-bg, #1E293B);
     border: 1px solid var(--border-color);
     color: var(--text-color, #F8FAFC);
@@ -1478,7 +1478,7 @@ body.map-overlay-open { overflow: hidden; }
     outline: none;
     font-weight: 600;
 }
-.fleet-form-row input:focus { border-color: var(--primary); }
+.fleet-form-row input:focus, .fleet-form-row select:focus { border-color: var(--primary); }
 .fleet-form-row label.fleet-ulm {
     flex: 0 0 auto;
     flex-direction: row;

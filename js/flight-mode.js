@@ -12,7 +12,7 @@ export function getFlightMode() {
         return 'local';
     }
 }
-export function setFlightMode(mode) {
+export function setFlightMode(mode, { focus = true } = {}) {
     try {
         localStorage.setItem(STORAGE_KEY, mode);
     } catch {
@@ -64,7 +64,7 @@ export function setFlightMode(mode) {
     if (mode === 'nav') {
         if (state.requestedIcao) showAlternates(state.requestedIcao);
         openRegionalMap();
-        setTimeout(() => document.getElementById('route-to-input')?.focus({ preventScroll: true }), 120);
+        if (focus) setTimeout(() => document.getElementById('route-to-input')?.focus({ preventScroll: true }), 120);
     } else if (altC) {
         altC.style.display = 'none';
     }
