@@ -99,7 +99,7 @@ function render(lat, lon) {
             detail: isFr ? `Ouverture dans ${_mmss(w.minutesLeft)}` : `Opens in ${_mmss(w.minutesLeft)}`,
         },
         night: {
-            color: '#EF4444',
+            color: 'var(--c-bad)',
             bg: 'rgba(239, 68, 68, 0.12)',
             icon: 'moon',
             label: isFr ? 'NUIT AÉRONAUTIQUE' : 'AERONAUTICAL NIGHT',

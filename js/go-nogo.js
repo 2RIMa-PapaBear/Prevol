@@ -276,7 +276,7 @@ export function evaluateGoNoGo() {
     const colors = {
         'GO': _light ? '#0E7C4A' : '#86EFAC',
         'CAUTION': _light ? '#A84C06' : '#FBBF24',
-        'NO-GO': _light ? '#7A1B1B' : '#EF6464',
+        'NO-GO': _light ? '#B91C1C' : '#EF6464',
     };
 
     const cat = (gaps.visi || gaps.cloud || (vmc?.ceilUnknown && v.level === 'ok')) && v.level !== 'danger' ? 'UNKNOWN' : catObj.cat;

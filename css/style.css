@@ -301,6 +301,12 @@ header.card {
 }
 @media (max-width: 340px) { .decrypted-widgets { grid-template-columns: 1fr; } }
 .ff-print-hint { margin-top: var(--sp-1); font-size: var(--fs-legende); color: var(--text-muted); line-height: 1.35; }
+.ff-spin { animation: spin 1s linear infinite; }
+#ff-print[aria-busy="true"] { cursor: progress; opacity: .8; }
+.fp-fuel-short { display: flex; align-items: center; flex-wrap: wrap; gap: var(--sp-2); margin-bottom: var(--sp-3); padding: var(--sp-2) var(--sp-3); border: 1px solid var(--c-bad); border-left-width: 4px; border-radius: 8px; color: var(--text-color); font-size: var(--fs-corps); line-height: 1.4; }
+.fp-fuel-short > i, .fp-fuel-short > svg { color: var(--c-bad); }
+.fp-fuel-short > span { flex: 1 1 200px; }
+.fp-fuel-goto { min-height: 32px; padding: 0 var(--sp-3); font-size: var(--fs-corps); }
 /* Avertissement du pied de page : lisible sans concurrencer les vraies alertes. */
 #footer-warning { color: var(--text-muted); font-weight: 600; }
 
@@ -1267,6 +1273,7 @@ body.map-overlay-open { overflow: hidden; }
 .collapsible-header:hover {
     background: var(--hover-bg);
 }
+.collapsible-header:focus-visible, .regional-map-header:focus-visible, .alternates-header:focus-visible, .ss-head:focus-visible { outline-offset: calc(-1 * var(--focus-ring-width)); }
 .collapsible-title {
     flex: 1;
 }
@@ -2979,7 +2986,8 @@ html.theme-light {
     --c-ok: #0E7C4A;
     --c-ok-text: #166534;
     --c-warn: #A84C06;
-    --c-bad: #7A1B1B;
+    --c-bad: #B91C1C;
+    --wind-calm: #5A6A80;
     --c-info: #2563EB;
     --primary: #2563EB;
     --primary-hover: #1D4ED8;
@@ -3510,6 +3518,9 @@ html.theme-light .data-age-badge.age-old   { color: var(--c-bad); background: rg
     color: #E03020;
 }
 .leaflet-container.hide-oaci-labels .oaci-label { display: none; }
+.leaflet-container.hide-oaci-names .oaci-label .oaci-name { display: none; }
+.leaflet-container .lbl-masque.oaci-in, .leaflet-container .lbl-masque.siv-lab, .leaflet-container .lbl-masque.rp-label,
+.leaflet-container .rn-marker.lbl-masque .rn-ann, .leaflet-container .rn-marker.lbl-masque .rn-lead { visibility: hidden; }
 .leaflet-container .oaci-sym { background: transparent; border: none; }
 .leaflet-container .oaci-sym img { width: 30px; height: 30px; display: block; }
 .leaflet-container .oaci-sym { display: flex; align-items: center; justify-content: center; }
@@ -3676,7 +3687,7 @@ body.panel-order-moving * {
 .agglo-btn-climb:hover { background: var(--primary-fill-hover); }
 .agglo-pin { background: none; border: 0; }
 .agglo-pin-ico { width: 28px; height: 28px; border-radius: 8px; display: grid; place-items: center; background: #FFFFFF; border: 2.5px solid var(--c-bad); box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35); box-sizing: border-box; }
-.agglo-pin-nb { font: 700 var(--fs-corps) 'DM Mono', monospace; color: #7A1B1B; }
+.agglo-pin-nb { font: 700 var(--fs-corps) 'DM Mono', monospace; color: var(--c-bad); }
 .agglo-groupe-liste { display: flex; flex-direction: column; gap: var(--sp-1); margin: var(--sp-2) 0; max-height: 150px; overflow-y: auto; }
 .agglo-groupe-ligne { appearance: none; background: none; border: 0; border-bottom: 1px solid var(--border-color); color: inherit; font: inherit; text-align: left; padding: var(--sp-1) 0; min-height: 32px; cursor: pointer; }
 .agglo-groupe-ligne:hover { color: var(--primary); }
@@ -4172,3 +4183,39 @@ html.theme-light .fw-aero { color: #1D4ED8; }
 :root .fw-detail { font-size: var(--fs-legende); color: var(--text-muted); margin-top: 2px; }
 /* Thème clair : même correction que celle appliquée aux styles inline en #94A3B8 */
 html.theme-light :is(.notam-orig-toggle, .notam-orig-body, .notam-period) { color: var(--fg-slate) !important; }
+@media (max-width: 767px), (pointer: coarse) {
+    #regional-map-panel .precip-toggle,
+    #regional-map-panel .precip-play-btn { min-width: 44px; min-height: 44px; justify-content: center; }
+    #regional-map-panel .basemap-select,
+    #regional-map-panel .wind-alt-select { height: 44px; }
+    #regional-map-panel .gps-map-btn { width: 44px; height: 44px; }
+    #regional-map-panel .leaflet-bar a { width: 44px; height: 44px; line-height: 44px; font-size: 20px; }
+    #regional-map-panel .map-layers-row { row-gap: var(--sp-2); }
+    #regional-map-panel .precip-slider {
+        height: 44px;
+        background: linear-gradient(var(--input-bg), var(--input-bg)) center / 100% 4px no-repeat;
+    }
+    #regional-map-panel .precip-slider::-webkit-slider-thumb { width: 20px; height: 20px; }
+    #regional-map-panel .precip-slider::-moz-range-thumb { width: 20px; height: 20px; }
+}
+
+.app-boot { position: fixed; inset: 0; z-index: 99999; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--sp-3); background: var(--bg-color); color: var(--text-muted); font: 600 var(--fs-sous) 'DM Sans', Verdana, sans-serif; transition: opacity .25s ease; }
+.app-boot-logo { border-radius: 16px; animation: app-boot-pulse 1.6s ease-in-out infinite; }
+.app-boot.is-done { opacity: 0; pointer-events: none; }
+@keyframes app-boot-pulse { 50% { opacity: .55; } }
+@media (prefers-reduced-motion: reduce) { .app-boot-logo { animation: none; } }
+@media print { .app-boot { display: none !important; } }
+
+.agglo-table { width: 100%; border-collapse: collapse; font-size: var(--fs-legende); margin-top: var(--sp-1); }
+.agglo-table th { text-align: left; font-weight: 600; color: var(--text-muted); padding: var(--sp-1) 4px; border-bottom: 1px solid var(--border-color); }
+.agglo-table td { padding: 3px 4px; border-bottom: 1px solid var(--border-color); vertical-align: middle; }
+.agglo-table tr:last-child td { border-bottom: 0; }
+.agglo-td-nom { font-weight: 600; max-width: 0; width: 100%; }
+.agglo-nom { display: flex; align-items: center; gap: var(--sp-2); min-width: 0; }
+.agglo-nom > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.agglo-table .agglo-item-ico { width: 22px; height: 22px; border-radius: 6px; }
+.agglo-table .agglo-item-ico svg { width: 15px; height: 15px; }
+.agglo-table tr.conflit .agglo-item-ico { border: 2px solid var(--c-bad); }
+.agglo-td-alt { font-family: 'DM Mono', monospace; font-weight: 700; white-space: nowrap; text-align: right; font-variant-numeric: tabular-nums; }
+.agglo-td-act { width: 1%; white-space: nowrap; }
+@media (pointer: coarse), (max-width: 767px) { .agglo-table .agglo-btn { min-height: 32px; } }

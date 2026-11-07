@@ -110,7 +110,7 @@ import { getLastNotamFetchTs } from './notam.js';
 import { getSelectedNotams, getCurrentNotams } from './notam.js';
 import { computeWb, resolveLoads, stopBurnsL } from './wb-core.js';
 import { makeCollapsible } from './collapsible.js';
-import { nightCoverRows, computeFlightPlan, computeMultiLegFlightPlan, getDefaultAircraftPerf, greatCircleDistanceNm, computeLeg2Fuel, RESERVES, computeLocalFuelDevis, localReserveMin, localFlightIsNight, regulatoryReserveMin, vfrCruiseLevel, magneticTrackDeg, navLogLegs } from './flight-planner.js';
+import { nightCoverRows, computeFlightPlan, computeMultiLegFlightPlan, getDefaultAircraftPerf, greatCircleDistanceNm, computeLeg2Fuel, RESERVES, computeLocalFuelDevis, localReserveMin, localFlightIsNight, regulatoryReserveMin, vfrCruiseLevel, magneticTrackDeg, navLogLegs, meanGroundSpeedKt } from './flight-planner.js';
 // Angle sur trois chiffres (000-359), vide si inconnu.
 // Schéma de piste du PDF : le SVG de l'écran (takeoff-profile.js) rendu en image, pour que
 // le dossier imprimé montre exactement la même représentation.
@@ -451,10 +451,13 @@ async function _generateNavLogPdf(opts = {}) {
         signalerModuleIndisponible(err);
     }
 }
-export function printFlightFile() {
+export async function printFlightFile({ fuelShort = null, onStart = null } = {}) {
     const isFr = state.lang === 'fr';
     const local = !(typeof document !== 'undefined' && document.body?.classList.contains('mode-nav'));
-    _confirmNavLogPdf(isFr, { file: true, local }).then(ok => { if (ok) _generateNavLogPdf({ file: true, local }); });
+    const ok = await _confirmNavLogPdf(isFr, { file: true, local, fuelShort });
+    if (!ok) return;
+    onStart?.();
+    await _generateNavLogPdf({ file: true, local });
 }
 
 async function _generateNavLogPdfInto(tab, { file = false, local = false } = {}) {
@@ -593,7 +596,7 @@ async function _generateNavLogPdfInto(tab, { file = false, local = false } = {})
         trueCourse: firstLeg.trueCourse ?? '', magHeading: firstLeg.magHeading ?? '',
         declination: plan.declination ?? 0,
         wind: plan.wind || null, driftDeg: wc.driftDeg,
-        groundSpeed: firstLeg.groundSpeed ?? '',
+        groundSpeed: meanGroundSpeedKt(isMulti ? plan.legs : [plan]) ?? '',
         timeLabel,
         fuel: {
             tripL: fuel.tripFuelL, reserveL: fuel.reserveL, totalL: fuel.totalL,
@@ -637,6 +640,7 @@ async function _generateNavLogPdfInto(tab, { file = false, local = false } = {})
             takeoff = {
                 da: t.da,
                 groundRollM: FT_TO_M(t.groundRoll), fiftyFtM: FT_TO_M(t.fiftyFt),
+                fiftyMarM: FT_TO_M(t.fiftyMargined ?? t.fiftyFt * 1.2), marginPct: t.marginPct ?? 20,
                 runwayLengthM: t.runwayLength != null ? FT_TO_M(t.runwayLength) : null,
                 distLabel: t.declared ? `TORA ${t.declared.tora} / TODA ${t.declared.toda}` : null,
                 marginM: t.margin != null ? FT_TO_M(t.margin) : null,
@@ -664,7 +668,7 @@ async function _generateNavLogPdfInto(tab, { file = false, local = false } = {})
             landing = {
                 icao: fromIcao,
                 da: l.da,
-                rollM: FT_TO_M(l.rollFt), fiftyM: FT_TO_M(fiftyMarginedFt), marginPct: l.marginPct ?? 20,
+                rollM: FT_TO_M(l.rollFt), fiftyM: FT_TO_M(fiftyMarginedFt), fiftyRawM: FT_TO_M(l.fiftyFt), marginPct: l.marginPct ?? 20,
                 runwayLengthM: l.runwayLength != null ? FT_TO_M(l.runwayLength) : null,
                 distLabel: l.distLabel || null,
                 marginM: l.margin != null ? FT_TO_M(l.margin) : null,
@@ -695,7 +699,7 @@ async function _generateNavLogPdfInto(tab, { file = false, local = false } = {})
         return {
             icao,
             da: l.da,
-            rollM: FT_TO_M(l.rollFt), fiftyM: FT_TO_M(fiftyMarginedFt), marginPct: l.marginPct ?? 20,
+            rollM: FT_TO_M(l.rollFt), fiftyM: FT_TO_M(fiftyMarginedFt), fiftyRawM: FT_TO_M(l.fiftyFt), marginPct: l.marginPct ?? 20,
             runwayLengthM: l.runwayLength != null ? FT_TO_M(l.runwayLength) : null,
             distLabel: l.distLabel || null,
             marginM: l.margin != null ? FT_TO_M(l.margin) : null,
@@ -703,6 +707,7 @@ async function _generateNavLogPdfInto(tab, { file = false, local = false } = {})
             headwindKt: l.headwindKt, crosswindKt: l.crosswindKt ?? null, crosswindSide: l.crosswindSide ?? null,
             rwy: l.runwayName, forecast: l.forecast,
             metarFrom: l.metarFrom || null, metarDistNm: l.metarDistNm ?? null,
+            metarRaw: l.metarRaw || null,
             refLabel: (ac.ldgRoll && ac.ldgFifty) ? `${FT_TO_M(ac.ldgRoll)}/${FT_TO_M(ac.ldgFifty)}` : '—',
             profilePng: await _profilePng(landingProfileSvg(l, isFr3, PROFILE_PRINT_W)),
         };
@@ -844,25 +849,37 @@ async function _generateNavLogPdfInto(tab, { file = false, local = false } = {})
                     decode: depType === 'METAR',
                 };
             }
+            if (metarRaw && dep && metarRaw.trim() !== String(dep.raw || '').trim()) {
+                dep.metarUsed = metarRaw;
+            } else if (metarRaw && !dep) {
+                dep = { title: `${isFr3 ? 'Départ' : 'Departure'} ${fromIcao} - METAR`, raw: metarRaw, decode: true };
+            }
             const { captureTafChart } = await import('./taf-chart-capture.js');
             const terrains = [];
-            const addTafBlock = async (role, icao) => {
+            const addTafBlock = async (role, icao, ldg = null) => {
                 if (!icao) return;
                 const tf = await fetchTafWithFallback(icao);
-                if (!tf?.raw) return;
+                if (!tf?.raw && !ldg?.metarRaw) return;
                 const t = {
                     label: `${role} ${icao}`,
-                    tafRaw: tf.raw,
-                    note: tf.from ? `${isFr3 ? 'station' : 'stn'} ${tf.from}, ${tf.distNm} NM` : undefined,
+                    tafRaw: tf?.raw || null,
+                    note: tf?.from ? `${isFr3 ? 'station' : 'stn'} ${tf.from}, ${tf.distNm} NM` : undefined,
+                    metarRaw: ldg?.metarRaw || null,
+                    metarNote: ldg?.metarFrom ? `${isFr3 ? 'station' : 'stn'} ${ldg.metarFrom}${ldg.metarDistNm != null ? `, ${ldg.metarDistNm} NM` : ''}` : undefined,
                 };
-                const cap = await captureTafChart(tf.raw);
+                const cap = tf?.raw ? await captureTafChart(tf.raw) : null;
                 if (cap) { t.chart = cap.imgData; t.chartRatio = cap.ratio; t.chartFmt = cap.fmt; }
                 terrains.push(t);
             };
-            if (state.diversionIcao && state.diversionIcao !== toIcao) {
-                await addTafBlock(isFr3 ? 'Déroutement' : 'Alternate', state.diversionIcao);
+            if (!local) {
+                for (const st of stopLandings.filter(x => x.kind !== 'div')) {
+                    await addTafBlock(isFr3 ? 'Étape' : 'Stopover', st.icao, st.landing);
+                }
             }
-            await addTafBlock(local ? (isFr3 ? 'Terrain' : 'Field') : (isFr3 ? 'Arrivée' : 'Destination'), toIcao);
+            if (state.diversionIcao && state.diversionIcao !== toIcao) {
+                await addTafBlock(isFr3 ? 'Déroutement' : 'Alternate', state.diversionIcao, stopLandings.find(x => x.kind === 'div')?.landing);
+            }
+            await addTafBlock(local ? (isFr3 ? 'Terrain' : 'Field') : (isFr3 ? 'Arrivée' : 'Destination'), toIcao, local ? null : landing);
             drawWeatherPage(doc, { isFr: isFr3, generatedLabel, dep, terrains });
             try {
                 const { collectSigwxCharts } = await import('./sigwx-dossier.js');
@@ -1518,7 +1535,7 @@ function _renderResult(container, plan, isFr, isNight, alt, tas, burn) {
     if (nightDetected) _renderNightHint(container, isFr);
     if (getActiveAircraft()?.vfrDayOnly && (isNight || nightDetected)) _renderDayOnlyAlert(container, isFr);
 }
-function _confirmNavLogPdf(isFr, { file = false, local = false } = {}) {
+function _confirmNavLogPdf(isFr, { file = false, local = false, fuelShort = null } = {}) {
     return new Promise(resolve => {
         document.getElementById('navlog-confirm-modal')?.remove();
         const modal = document.createElement('div');
@@ -1566,6 +1583,11 @@ function _confirmNavLogPdf(isFr, { file = false, local = false } = {}) {
                     <button class="btn-close-modal" data-cancel title="${isFr ? 'Annuler' : 'Cancel'}" aria-label="${isFr ? 'Annuler' : 'Cancel'}"><i data-lucide="x"></i></button>
                 </div>
                 <div class="modal-body fp-docs-body">
+                    ${fuelShort ? `<div class="fp-fuel-short" role="alert">
+                        <i data-lucide="fuel" style="width:16px;height:16px;flex-shrink:0;"></i>
+                        <span><b>${isFr ? 'Carburant insuffisant' : 'Insufficient fuel'}</b> — ${isFr ? 'embarqué' : 'on board'} ${fuelShort.onBoard} L, ${isFr ? 'requis' : 'required'} ${fuelShort.required} L.</span>
+                        <button type="button" class="btn-secondary fp-fuel-goto" data-goto-fuel>${isFr ? 'Aller au carburant' : 'Go to fuel'}</button>
+                    </div>` : ''}
                     <p class="fp-para">
                         ${isFr
                             ? (local
@@ -1639,6 +1661,10 @@ function _confirmNavLogPdf(isFr, { file = false, local = false } = {}) {
         };
         modal.querySelectorAll('[data-cancel]').forEach(b => b.addEventListener('click', () => done(false)));
         modal.querySelector('[data-ok]').addEventListener('click', () => done(true));
+        modal.querySelector('[data-goto-fuel]')?.addEventListener('click', () => {
+            done(false);
+            import('./flight-file.js').then(m => m.gotoFlightFileTile('fuel')).catch(signalerModuleIndisponible);
+        });
         modal.addEventListener('click', e => { if (e.target === modal) done(false); });
         document.addEventListener('keydown', onKey);
         const docsBoxes = [...modal.querySelectorAll('.docs-check')];

@@ -9,7 +9,6 @@ import {
 } from './wb-core.js';
 
 let _chartDispose = null;
-let _fuelWarnActive = false;
 function _requiredFuel() {
     if (getFlightMode() === 'nav') {
         const f = state._lastNavPlan?.plan?.fuel;
@@ -191,8 +190,7 @@ function _render(body, ac, isFr) {
     if (req) {
         const fl2 = _num(body.querySelector('#wb-fuel-l')?.value);
         const under = !(isFinite(fl2) && fl2 + 0.05 >= req.totalL);
-        if (under && !_fuelWarnActive) {
-            _fuelWarnActive = true;
+        if (under) {
             const plan = state._lastNavPlan?.plan;
             const route = (plan?.from?.icao && plan?.to?.icao) ? ` (${plan.from.icao} → ${plan.to.icao})` : '';
             const partsFr = [req.local ? `vol estimé ${req.tripFuelL} L (${req.tripMin} min)` : `trajet ${req.tripFuelL} L`];
@@ -211,11 +209,28 @@ function _render(body, ac, isFr) {
                 partsFr.push(`inutilisable ${req.unusableL} L`);
                 partsEn.push(`unusable ${req.unusableL} L`);
             }
-            window.alert(isFr
-                ? `⚠ CARBURANT INSUFFISANT${route}\n\nEmbarqué : ${isFinite(fl2) ? fl2 : 0} L\nRequis : ${req.totalL} L (${partsFr.join(' + ')})\n\nLe champ « Carburant embarqué » restera rouge jusqu'à ce que la quantité embarquée atteigne le total requis.`
-                : `⚠ INSUFFICIENT FUEL${route}\n\nOn board: ${isFinite(fl2) ? fl2 : 0} L\nRequired: ${req.totalL} L (${partsEn.join(' + ')})\n\nThe "Fuel on board" field stays red until the quantity on board reaches the required total.`);
+            _showFuelShort(body, isFr
+                ? `Carburant insuffisant${route} — embarqué ${isFinite(fl2) ? fl2 : 0} L, requis ${req.totalL} L (${partsFr.join(' + ')}).`
+                : `Insufficient fuel${route} — on board ${isFinite(fl2) ? fl2 : 0} L, required ${req.totalL} L (${partsEn.join(' + ')}).`, isFr);
         }
     }
+}
+function _showFuelShort(body, text, isFr) {
+    body.querySelector('#wb-fuel-short')?.remove();
+    const box = document.createElement('div');
+    box.id = 'wb-fuel-short';
+    box.className = 'fp-fuel-short';
+    box.setAttribute('role', 'alert');
+    box.innerHTML = `<i data-lucide="fuel" style="width:16px;height:16px;flex-shrink:0;"></i><span></span><button type="button" class="btn-secondary fp-fuel-goto">${isFr ? 'Aller au carburant' : 'Go to fuel'}</button>`;
+    box.querySelector('span').textContent = text;
+    box.querySelector('button').addEventListener('click', () => {
+        const el = body.querySelector('#wb-fuel-l');
+        el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        el?.focus({ preventScroll: true });
+        el?.select?.();
+    });
+    body.prepend(box);
+    if (window.lucide) window.lucide.createIcons({ root: box });
 }
 function _flashClamped(input) {
     input.classList.remove('wb-fuel-clamped');
@@ -306,7 +321,7 @@ function _recalc(body, ac, isFr, edited = null) {
         const req = _requiredFuel();
         const under = !!req && loads.fuelL + 0.05 < req.totalL;
         fuelIn.classList.toggle('wb-under', under);
-        if (!under) _fuelWarnActive = false;
+        if (!under) body.querySelector('#wb-fuel-short')?.remove();
         const devisEl = body.querySelector('#wb-local-devis');
         if (devisEl) {
             const cell = (lab, val, strong) =>

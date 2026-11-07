@@ -630,6 +630,7 @@ export async function evaluateLandingAtDestination(destIcao) {
         if (qnh != null && oat != null) {
             const elevFt = getSiaAirfield(code)?.elevFt ?? getAirportByICAO(code)?.elevation ?? 0;
             landing = evaluateLandingFromRaw(code, { raw: hit.raw, qnh, oat, elevationFt: elevFt });
+            if (landing) landing.metarRaw = hit.raw;
             if (landing && hit.metarFrom) { landing.metarFrom = hit.metarFrom; landing.metarDistNm = hit.metarDistNm; }
         }
         return landing;

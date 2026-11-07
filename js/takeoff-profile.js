@@ -76,7 +76,7 @@ export function landingProfileLayout(r, width = 340) {
     const XR = W;
 
     const known = r.runwayLength != null && r.runwayLength > 0;
-    const spanFt = known ? Math.min(r.runwayLength, r.fiftyFt * 1.6) : r.fiftyFt * 1.15;
+    const spanFt = known ? r.runwayLength : r.fiftyFt * 1.15;
     const pxPerFt = XR / spanFt;
 
     const rollFt = Math.min(r.rollFt, r.fiftyFt);

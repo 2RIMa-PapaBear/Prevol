@@ -67,7 +67,10 @@ describe('dossier PDF vol local (19/09)', () => {
     test('section ATTERRISSAGE sous le décollage (titres + cellules + coupe)', () => {
         assert.ok(texts.some(t => /Performances de d[eé]collage — LFRV/i.test(t)), 'section décollage');
         assert.ok(texts.some(t => /^ATTERRISSAGE — LFRV/.test(t)), 'section atterrissage (titre de section, majuscules)');
-        const iFranch = texts.findIndex(t => /FRANCH\. 50 FT \(\+20 %\)/.test(t));
+        const iAtt = texts.findIndex(t => /^ATTERRISSAGE — LFRV/.test(t));
+        const iFranch = texts.findIndex((t, i) => i > iAtt && /FRANCH\. 50\sFT BRUT \//.test(t));
+        assert.match(texts[iFranch + 1] || '', /^\+20\s%$/, 'Audit 07/11, C-19 : libellé « +20 % » à la suite');
+        assert.equal(texts[iFranch + 2], '336 m', 'atterrissage sans brut connu : majoré seul');
         const iRoll = texts.findIndex((t, i) => i > iFranch && /^ROULEMENT$/.test(t));
         assert.ok(iFranch >= 0 && iRoll >= 0, 'cellules franchissement/roulement présentes');
         assert.ok(iFranch < iRoll, 'Franch. 50 ft dessiné AVANT Roulement');

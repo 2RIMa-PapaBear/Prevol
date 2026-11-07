@@ -883,3 +883,10 @@ export async function computeMultiLegFromPair(fromIcao, toIcao, params) {
 }
 
 export const RESERVES = { DAY_MIN: RESERVE_MIN_DAY, NIGHT_MIN: RESERVE_MIN_NIGHT, DAY_MIN_ULM: RESERVE_MIN_DAY_ULM };
+export function meanGroundSpeedKt(legs) {
+    const ok = (legs || []).filter(l => l && !l.diversion && Number.isFinite(l.distanceNm) && l.distanceNm > 0 && Number.isFinite(l.groundSpeed) && l.groundSpeed > 0);
+    if (!ok.length || ok.length !== (legs || []).filter(l => l && !l.diversion).length) return null;
+    const dist = ok.reduce((a, l) => a + l.distanceNm, 0);
+    const heures = ok.reduce((a, l) => a + l.distanceNm / l.groundSpeed, 0);
+    return Math.round(dist / heures);
+}

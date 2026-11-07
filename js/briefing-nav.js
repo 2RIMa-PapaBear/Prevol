@@ -3,22 +3,25 @@
 // (flight-file.js), qui restent la seule source de vérité.
 import { state, I18N, escapeHtml } from './core.js';
 
-// Gravité lue sur la couleur de bordure posée par flight-file.js (var(--c-ok|warn|bad)),
-// comparée aux jetons du thème courant une fois résolus en rgb.
 const RANG = { ok: 0, warn: 1, bad: 2 };
-function _rgb(couleur) {
-    const el = document.createElement('span');
-    el.style.color = couleur;
-    document.body.appendChild(el);
-    const v = getComputedStyle(el).color;
-    el.remove();
-    return v;
-}
-function _niveau(tile, ref) {
-    const c = tile ? getComputedStyle(tile).borderLeftColor : '';
-    if (c === ref.bad) return 'bad';
-    if (c === ref.ok) return 'ok';
+export function tileLevel(tile) {
+    const s = tile?.dataset?.status;
+    if (s === 'danger') return 'bad';
+    if (s === 'ok') return 'ok';
     return 'warn';
+}
+export function prepSummary(tiles) {
+    const restes = tiles.filter(t => tileLevel(t) !== 'ok');
+    return {
+        faits: tiles.length - restes.length,
+        total: tiles.length,
+        restes: restes.map(t => ({
+            key: t.dataset.goto,
+            titre: t.querySelector('.ff-tile-head span')?.textContent.trim() || t.dataset.goto,
+            raison: t.dataset.reason || '',
+            niveau: tileLevel(t),
+        })),
+    };
 }
 const _pire = (niveaux) => niveaux.filter(Boolean).reduce((a, b) => (RANG[b] > RANG[a] ? b : a), 'ok');
 const _visible = (el) => !!el && el.offsetParent !== null;
@@ -50,20 +53,19 @@ export function syncBriefingNav() {
     if (typeof document === 'undefined') return;
     const tr = I18N[state.lang] || I18N.fr;
     const tiles = _tuiles();
-    const ref = { ok: _rgb('var(--c-ok)'), bad: _rgb('var(--c-bad)') };
 
     const rail = document.getElementById('briefing-rail');
     const items = document.getElementById('briefing-rail-items');
     if (rail && items) {
         rail.hidden = !tiles;
         if (tiles) {
-            const faits = tiles.filter(t => _niveau(t, ref) === 'ok').length;
+            const faits = tiles.filter(t => tileLevel(t) === 'ok').length;
             const compte = document.getElementById('briefing-rail-count');
             if (compte) compte.textContent = `${faits}/${tiles.length}`;
             items.innerHTML = tiles.map(t => {
                 const titre = t.querySelector('.ff-tile-head span')?.textContent.trim() || t.dataset.goto;
                 const detail = t.querySelector('.ff-tile-detail')?.textContent.replace(/\s+/g, ' ').trim() || '';
-                const niv = _niveau(t, ref);
+                const niv = tileLevel(t);
                 return `<button type="button" class="rail-item" data-goto="${escapeHtml(t.dataset.goto)}">
                     <span class="rail-dot rail-dot--${niv}" aria-hidden="true"></span>
                     <span class="rail-txt"><span class="rail-titre">${escapeHtml(titre)}<span class="sr-only"> — ${tr['rail_' + niv]}</span></span><span class="rail-detail">${escapeHtml(detail)}</span></span>
@@ -78,20 +80,20 @@ export function syncBriefingNav() {
     if (prep) {
         prep.hidden = !tiles;
         if (tiles) {
-            const restes = tiles.filter(t => _niveau(t, ref) !== 'ok');
-            const niv = _pire(restes.map(t => _niveau(t, ref)));
-            const titres = restes.map(t => t.querySelector('.ff-tile-head span')?.textContent.trim() || t.dataset.goto);
-            prep.dataset.goto = restes[0]?.dataset.goto || '';
+            const p = prepSummary(tiles);
+            const niv = _pire(p.restes.map(r => r.niveau));
+            const titres = p.restes.map(r => r.raison ? `${r.titre} (${r.raison})` : r.titre);
+            prep.dataset.goto = p.restes[0]?.key || '';
             prep.innerHTML = `<span class="rail-dot rail-dot--${niv}" aria-hidden="true"></span>`
-                + `<span><strong>${escapeHtml(tr.prepTitle)} ${tiles.length - restes.length}/${tiles.length}</strong>`
-                + (restes.length ? ` · ${escapeHtml(tr.prepTodo)} ${escapeHtml(titres.join(', '))}` : ` · ${escapeHtml(tr.prepDone)}`)
+                + `<span><strong>${escapeHtml(tr.prepTitle)} ${p.faits}/${p.total}</strong>`
+                + (p.restes.length ? ` · ${escapeHtml(tr.prepTodo)} ${escapeHtml(titres.join(', '))}` : ` · ${escapeHtml(tr.prepDone)}`)
                 + '</span>';
         }
     }
 
     const barre = document.getElementById('mobile-tabs');
     if (barre) {
-        const parCle = Object.fromEntries((tiles || []).map(t => [t.dataset.goto, _niveau(t, ref)]));
+        const parCle = Object.fromEntries((tiles || []).map(t => [t.dataset.goto, tileLevel(t)]));
         ONGLETS.forEach(o => {
             const btn = barre.querySelector(`[data-tab="${o.id}"]`);
             if (!btn) return;
@@ -138,7 +140,7 @@ export function initBriefingNav() {
             if (prevu) return;
             prevu = true;
             setTimeout(() => { prevu = false; syncBriefingNav(); }, 50);
-        }).observe(panel, { childList: true, subtree: true, attributes: true, attributeFilter: ['style'] });
+        }).observe(panel, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-status', 'data-reason'] });
     }
     window.addEventListener('lang-changed', syncBriefingNav);
     document.addEventListener('theme-changed', syncBriefingNav);

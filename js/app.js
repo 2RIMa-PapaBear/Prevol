@@ -31,8 +31,10 @@ import { initPanelOrder } from './panel-order.js';
 import { openShareModal, hasPermalink, readPermalink } from './permalink.js';
 import { initWatchdog, openWatchdogPanel, getWatchdogSettings } from './watchdog.js';
 import { fetchAirportByIcao } from './openaip.js';
-import { initPlanIo } from './flight-plan-io.js';
+import { initPlanIo, readCurrentPlan, restorePlan } from './flight-plan-io.js';
+import { loadRouteSnapshot, saveRouteSnapshot, buildRouteSnapshot } from './route-persist.js';
 import { initBriefingNav } from './briefing-nav.js';
+import { makeHeaderAccessible } from './collapsible.js';
 import { loadFreqSources, getSiaAirac } from './freq-sia.js';
 import { getSiaAuxAirac, airacCycleInfo } from './sia-data.js';
 import { config, applyLocalOverride } from './config.js';
@@ -540,6 +542,13 @@ export function telechargerMessage(typeMessage) {
         });
 }
 
+function _retirerEcranLancement() {
+    const el = document.getElementById('app-boot');
+    if (!el || el.classList.contains('is-done')) return;
+    el.classList.add('is-done');
+    setTimeout(() => el.remove(), 300);
+}
+setTimeout(_retirerEcranLancement, 15000);
 document.addEventListener('DOMContentLoaded', async function () {
     await applyLocalOverride();
     initTheme();
@@ -744,12 +753,14 @@ document.addEventListener('DOMContentLoaded', async function () {
     if (mapToggle) mapToggle.addEventListener('click', () => {
         toggleRegionalMap();
     });
+    makeHeaderAccessible(mapToggle, document.getElementById('regional-map-panel'), document.getElementById('regional-map-body'));
     const altToggle = document.getElementById('alternates-toggle');
     if (altToggle) {
         altToggle.addEventListener('click', () => {
             document.getElementById('alternates-container')?.classList.toggle('open');
         });
     }
+    makeHeaderAccessible(altToggle, document.getElementById('alternates-container'), document.getElementById('alternates-body'));
     const routeToInput = document.getElementById('route-to-input');
     if (routeToInput) {
         routeToInput.addEventListener('input', () => {
@@ -1034,7 +1045,10 @@ document.addEventListener('DOMContentLoaded', async function () {
                 setTimeout(() => inject(12), 2500);
             }
         }
+    } else if (_restoreSavedRoute()) {
+        _routePersistReady = true;
     } else {
+        _routePersistReady = true;
         const startupIcao = getStartupFavorite();
         const lastIcao = (() => { try { return localStorage.getItem('last-icao'); } catch { return null; } })();
         const icaoToLoad = (startupIcao && /^[A-Z][A-Z0-9]{3}$/.test(startupIcao))
@@ -1051,7 +1065,44 @@ document.addEventListener('DOMContentLoaded', async function () {
             telechargerMessage('metar');
         });
     }
+    requestAnimationFrame(_retirerEcranLancement);
 });
+
+let _routePersistReady = false;
+function _saveRoute() {
+    if (!_routePersistReady) return;
+    const plan = readCurrentPlan();
+    saveRouteSnapshot(buildRouteSnapshot(plan, {
+        mode: getFlightMode(),
+        dep: _navDepRef() || plan.dep,
+        poses: state.routePoses,
+        touches: state.routeTouches,
+    }));
+}
+function _restoreSavedRoute() {
+    const snap = loadRouteSnapshot();
+    if (snap?.mode !== 'nav') return false;
+    setFlightMode('nav');
+    if (!snap.dest) {
+        const input = document.getElementById('icaoInput');
+        if (input) input.value = snap.dep;
+        setTimeout(() => telechargerMessage('metar'), 300);
+        return true;
+    }
+    restorePlan({ dep: snap.dep, dest: snap.dest, wps: snap.wps }, {
+        cruiseAltFt: snap.cruiseAltFt, tasKt: snap.tasKt, burnLph: snap.burnLph, night: snap.night,
+        poses: snap.poses, touches: snap.touches,
+    });
+    return true;
+}
+if (typeof window !== 'undefined') {
+    let t = null;
+    const plus_tard = () => { clearTimeout(t); t = setTimeout(_saveRoute, 300); };
+    window.addEventListener('navplan-changed', plus_tard);
+    document.addEventListener('clear-route', plus_tard);
+    document.addEventListener('input', (e) => { if (e.target?.id === 'route-to-input') plus_tard(); });
+    document.addEventListener('click', (e) => { if (e.target?.closest?.('#flight-mode-toggle')) plus_tard(); });
+}
 
 // Menu Réglages : thème, langue et notice, rangés derrière un seul bouton de la barre d'outils.
 function initSettingsMenu() {

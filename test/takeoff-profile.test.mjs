@@ -137,17 +137,17 @@ const LDG = {
     unknown: { rollFt: 725, fiftyFt: 1400, runwayLength: null, margin: null, level: 'unknown' },
 };
 
-test('atterrissage layout : échelle fonctionnelle, arrêt ~2/3 de la largeur', () => {
+test('Audit 07/11, A-07 : atterrissage sur le même axe que le décollage, 0 → longueur de piste', () => {
     const L = landingProfileLayout(LDG.ok, 340);
     assert.equal(L.XR, 340, 'largeur = conteneur');
     assert.ok(L.known, 'piste connue');
-    const span = Math.min(LDG.ok.runwayLength, LDG.ok.fiftyFt * 1.6);
+    const span = LDG.ok.runwayLength;
     const expectedStop = LDG.ok.fiftyFt / span * 340;
     assert.ok(Math.abs(L.stopX - expectedStop) < 1, `stopX ≈ ${expectedStop}, obtenu ${L.stopX}`);
     assert.ok(L.touchX > L.fiftyX, 'toucher après le seuil/50 ft');
     assert.ok(L.touchX < L.stopX, 'toucher avant l\u2019arrêt');
     assert.ok(L.descentAngle > 0, 'pente de descente positive');
-    assert.equal(L.rwyEndInFrame, false, 'fin de piste hors cadre (piste 3300 vs arrêt 1400)');
+    assert.equal(L.rwyEndInFrame, true, 'piste entière dans le cadre, comme au décollage');
 });
 
 test('atterrissage layout : piste courte → piste entière dans le cadre, jalon au bord', () => {

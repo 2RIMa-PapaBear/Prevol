@@ -432,7 +432,7 @@ function _drawCalcPage(doc, c) {
     cell(L + cw4 + 7, y, cw4, 29, fr ? 'Dérive' : 'Drift',
          c.wind ? `${(dr ?? 0) > 0 ? '+' : ''}${dr ?? '—'}°` : '—',
          Math.abs(dr ?? 0) >= 10 ? { color: AMBER, size: 9.5 } : { size: 9.5 });
-    cell(L + 2 * (cw4 + 7), y, cw4, 29, fr ? 'Vitesse sol (GS)' : 'Ground speed', `${c.groundSpeed ?? '—'} kt`, { size: 9.5 });
+    cell(L + 2 * (cw4 + 7), y, cw4, 29, fr ? 'Vitesse sol (GS)' : 'Ground speed', (c.groundSpeed != null && c.groundSpeed !== '') ? `${c.groundSpeed} kt` : '—', { size: 9.5 });
     cell(L + 3 * (cw4 + 7), y, cw4, 29, fr ? 'Temps de vol' : 'Flight time',
          c.timeLabel || '—', { color: TEAL, size: 11 });
     y += 33;
@@ -640,6 +640,10 @@ function _drawLegsContinuation(doc, c) {
     }
 }
 
+export function fiftyCell(fr, rawM, marM, pct) {
+    const label = fr ? `Franch. 50\u00a0ft brut / +${pct}\u00a0%` : `50\u00a0ft raw / +${pct}%`;
+    return [label, rawM != null ? `${rawM} / ${marM} m` : `${marM} m`];
+}
 function _drawLandingSection(doc, ldg, fromIcao, L, R, y, fr, etape = false) {
     const W = R - L;
     const cell = (x, yc, w, h, label, value, opt) => _cell(doc, x, yc, w, h, label, value, opt);
@@ -654,7 +658,7 @@ function _drawLandingSection(doc, ldg, fromIcao, L, R, y, fr, etape = false) {
     y = section(fr ? `Atterrissage${quoiL} — ${icaoL}${rwyTxtL}${metaL}` : `Landing${quoiL} — ${icaoL}${rwyTxtL}${metaL}`, y);
 
     const cw4l = (W - 3 * 7) / 4;
-    cell(L, y, cw4l, 29, fr ? `Franch. 50 ft (+${ldg.marginPct ?? 20} %)` : `50 ft (+${ldg.marginPct ?? 20}%)`, `${ldg.fiftyM} m`);
+    cell(L, y, cw4l, 29, ...fiftyCell(fr, ldg.fiftyRawM, ldg.fiftyM, ldg.marginPct ?? 20));
     cell(L + cw4l + 7, y, cw4l, 29, fr ? 'Roulement' : 'Ground roll', `${ldg.rollM} m`);
     cell(L + 2 * (cw4l + 7), y, cw4l, 29, fr ? 'Densité-alt.' : 'Density alt.', `${ldg.da} ft`);
     cell(L + 3 * (cw4l + 7), y, cw4l, 29, fr ? 'Réf. avion (m)' : 'A/C ref (m)', ldg.refLabel, { size: 9.5 });
@@ -759,7 +763,7 @@ function _drawPerfPage(doc, p) {
 
         const cw4 = (W - 3 * 7) / 4;
         cell(L, y, cw4, 29, fr ? 'Roulement' : 'Ground roll', `${t.groundRollM} m`);
-        cell(L + cw4 + 7, y, cw4, 29, fr ? 'Franch. 50 ft' : '50 ft obstacle', `${t.fiftyFtM} m`);
+        cell(L + cw4 + 7, y, cw4, 29, ...fiftyCell(fr, t.fiftyFtM, t.fiftyMarM ?? t.fiftyFtM, t.marginPct ?? 20));
         cell(L + 2 * (cw4 + 7), y, cw4, 29, fr ? 'Densité-alt.' : 'Density alt.', `${t.da} ft`);
         cell(L + 3 * (cw4 + 7), y, cw4, 29, fr ? 'Réf. avion (m)' : 'A/C ref (m)', t.refLabel, { size: 9.5 });
         y += 35;
@@ -955,7 +959,7 @@ function _drawLandingProfile(doc, l, L, R, yTop, fr) {
     const W = R - L;
     const yBase = yTop + 44;
     const TOP50 = yTop + 12;
-    const spanM = Math.min(l.runwayLengthM, l.fiftyM * 1.6);
+    const spanM = l.runwayLengthM;
     const pxPerM = W / spanM;
     const rollM = Math.min(l.rollM, l.fiftyM);
     const fiftyX = L + 50;
@@ -1815,6 +1819,16 @@ export function drawWeatherPage(doc, d) {
         doc.text(String(txt).replace(/→/g, '-'), M + 5, y + 7.6);
         y += 21;
     };
+    const brut = (titre, raw, note) => {
+        const lignes = doc.splitTextToSize(String(raw || ''), INNER - 8);
+        if (y + 10 + lignes.length * 8.6 > PAGE.h - M) { doc.addPage(); y = 30; }
+        doc.setFont('helvetica', 'bold'); doc.setFontSize(6.5); doc.setTextColor(71, 85, 105);
+        doc.text(`${titre}${note ? ` (${note})` : ''}`.toUpperCase(), M + 2, y, { charSpace: 0.3 });
+        y += 9;
+        doc.setFont('courier', 'normal'); doc.setFontSize(7.5); _setInk(doc, INK);
+        doc.text(lignes, M + 2, y);
+        y += lignes.length * 8.6 + 5;
+    };
     if (d.dep) {
         bande(d.dep.title);
         const l = doc.splitTextToSize(String(d.dep.raw || ''), INNER - 8);
@@ -1828,6 +1842,7 @@ export function drawWeatherPage(doc, d) {
             doc.text(dec, M + 2, y);
             y += dec.length * 8.8 + 6;
         }
+        if (d.dep.metarUsed) brut(d.isFr ? 'METAR utilisé pour le décollage' : 'METAR used for takeoff', d.dep.metarUsed);
         y += 12;
     }
     const nCharts = (d.terrains || []).filter(t => t.chart).length;
@@ -1841,7 +1856,13 @@ export function drawWeatherPage(doc, d) {
             doc.addPage();
             y = 30;
         }
-        bande(`${t.label} · TAF${t.note ? ` (${t.note})` : ''}`);
+        bande(t.label);
+        if (t.metarRaw) brut(d.isFr ? 'METAR utilisé (atterrissage)' : 'METAR used (landing)', t.metarRaw, t.metarNote);
+        if (t.tafRaw) brut('TAF', t.tafRaw, t.note);
+        if (t.chart && y + h + 14 > PAGE.h - M) {
+            doc.addPage();
+            y = 30;
+        }
         if (t.chart) {
             try {
                 doc.addImage(t.chart, t.chartFmt || 'PNG', M, y, INNER, h);
@@ -1852,8 +1873,19 @@ export function drawWeatherPage(doc, d) {
     }
     doc.setFont('helvetica', 'normal'); doc.setFontSize(9); _setInk(doc, INK);
 }
-export function drawSigwxPages(doc, charts, isFr = true) {
+export function sigwxPageSpecs(charts) {
+    const out = [];
     for (const c of charts || []) {
+        if (c.kind === 'wintem' && Array.isArray(c.panneaux) && c.panneaux.length === 3) {
+            c.panneaux.forEach((p, i) => out.push({ ...c, title: `${c.title} (${i + 1}/3)`, images: [p] }));
+        } else {
+            out.push({ ...c, images: [{ data: c.img, w: c.w, h: c.h }] });
+        }
+    }
+    return out;
+}
+export function drawSigwxPages(doc, charts, isFr = true) {
+    for (const c of sigwxPageSpecs(charts)) {
         const paysage = c.kind === 'temsi';
         const pw = paysage ? PAGE.h : PAGE.w;
         const ph = paysage ? PAGE.w : PAGE.h;
@@ -1866,15 +1898,19 @@ export function drawSigwxPages(doc, charts, isFr = true) {
         doc.text(String(c.title || c.kind || ''), M + 6, M + 9.2);
         doc.setFont('helvetica', 'normal'); doc.setFontSize(7);
         doc.text(String(c.when || ''), pw - M - 6, M + 9.2, { align: 'right' });
-        const area = { x: M, y: M + 13 + 5, w: pw - 2 * M, h: ph - (M + 13 + 5) - M - 9 };
-        const dim = Number.isFinite(c.w) && c.w > 0 && Number.isFinite(c.h) && c.h > 0;
-        const w = dim ? c.w : area.w;
-        const h = dim ? c.h : area.h;
-        const sc = dim ? Math.min(area.w / w, area.h / h) : 1;
-        try {
-            doc.addImage(c.img, c.fmt || 'JPEG',
-                area.x + (area.w - w * sc) / 2, area.y + (area.h - h * sc) / 2, w * sc, h * sc);
-        } catch (e) { console.warn('carte TEMSI/WinTEM/fronts non insérée :', e.message); }
+        const zone = { x: M, y: M + 13 + 5, w: pw - 2 * M, h: ph - (M + 13 + 5) - M - 9 };
+        const n = c.images.length, GAP = 8;
+        c.images.forEach((im, i) => {
+            const area = { x: zone.x, y: zone.y + i * (zone.h + GAP) / n, w: zone.w, h: (zone.h - (n - 1) * GAP) / n };
+            const dim = Number.isFinite(im.w) && im.w > 0 && Number.isFinite(im.h) && im.h > 0;
+            const w = dim ? im.w : area.w;
+            const h = dim ? im.h : area.h;
+            const sc = dim ? Math.min(area.w / w, area.h / h) : 1;
+            try {
+                doc.addImage(im.data, c.fmt || 'JPEG',
+                    area.x + (area.w - w * sc) / 2, area.y + (area.h - h * sc) / 2, w * sc, h * sc);
+            } catch (e) { console.warn('carte TEMSI/WinTEM/fronts non insérée :', e.message); }
+        });
 
         doc.setFont('helvetica', 'normal'); doc.setFontSize(5.5);
         doc.setTextColor(100, 116, 139);

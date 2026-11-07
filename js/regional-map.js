@@ -1,4 +1,5 @@
 import { state, I18N, fetchAvecRelais, memoGet, memoSet, surfaceLabel, escapeHtml, bboxAwc } from './core.js';
+import { installerDeclutter } from './map-declutter.js';
 import { metarVisiCeilingHund } from './vfr-minima.js';
 import { getAirportByICAO, getAirportsInBbox, enrichAirport, forgetAirport } from './ui-module.js';
 import { parseWaypointsField, formatWaypointsField, registerFreeWpResolver, _wpDisplayName } from './flight-planner-ui.js';
@@ -57,6 +58,7 @@ let _currentDesignators = [];
 const RUNWAY_MIN_ZOOM = 11;
 let _oaciLabelMarkers = new Map();
 const OACI_LABEL_MIN_ZOOM = 9;
+const OACI_NAME_MIN_ZOOM = 10;
 function _skipDisplayedIcao(icao) {
     return _displayedNeighborsIcao.has(icao);
 }
@@ -221,6 +223,7 @@ function _ensureMapReady(lat, lon) {
             _map.on('moveend zoomend', _updateRunwayDesignatorVisibility);
             document.addEventListener('route-drawn', () => setTimeout(_updateRunwayDesignatorVisibility, 400));
             _updateOaciLabelVisibility();
+            installerDeclutter(_map);
             _map.on('popupopen', (e) => {
                 const el = e.popup?.getElement();
                 const btn = el?.querySelector('.mp-load-btn');
@@ -1220,6 +1223,7 @@ function _updateOaciLabelVisibility() {
     const z = _map.getZoom();
     const cont = _map.getContainer();
     cont.classList.toggle('hide-oaci-labels', z < OACI_LABEL_MIN_ZOOM);
+    cont.classList.toggle('hide-oaci-names', z < OACI_NAME_MIN_ZOOM);
     const base = _oaciBaseOffset(z) + 'px';
     cont.style.setProperty('--oaci-dx', base);
     cont.style.setProperty('--oaci-dy', base);

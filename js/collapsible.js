@@ -25,12 +25,12 @@ export function makeCollapsible(container, title, icon) {
 
     container.classList.add('collapsible-panel');
     container.innerHTML = `
-        <div class="collapsible-header" data-toggle>
+        <div class="collapsible-header" data-toggle role="button" tabindex="0" aria-expanded="${open}" aria-controls="${id}-body">
             <i data-lucide="${icon}" class="collapsible-header-icon" style="width:16px;height:16px;"></i>
             <span class="collapsible-title">${title}</span>
             <i data-lucide="chevron-down" class="collapsible-chevron"></i>
         </div>
-        <div class="collapsible-body" data-body>${existingContent}</div>
+        <div class="collapsible-body" id="${id}-body" data-body>${existingContent}</div>
     `;
     const header = container.querySelector('[data-toggle]');
     header.addEventListener('click', () => {
@@ -41,11 +41,28 @@ export function makeCollapsible(container, title, icon) {
             } catch {  }
         }
     });
+    makeHeaderAccessible(header, container);
     decorateOrderable(container);
 
     if (window.lucide) window.lucide.createIcons({ root: container });
 
     return container.querySelector('[data-body]');
+}
+export function makeHeaderAccessible(header, panel, body = null) {
+    if (!header || !panel || header.dataset.a11y) return;
+    header.dataset.a11y = '1';
+    header.setAttribute('role', 'button');
+    header.tabIndex = 0;
+    if (body?.id) header.setAttribute('aria-controls', body.id);
+    const sync = () => header.setAttribute('aria-expanded', String(panel.classList.contains('open')));
+    sync();
+    new MutationObserver(sync).observe(panel, { attributes: true, attributeFilter: ['class'] });
+    header.addEventListener('keydown', (e) => {
+        if (e.key !== 'Enter' && e.key !== ' ') return;
+        if (e.target !== header) return;
+        e.preventDefault();
+        header.click();
+    });
 }
 export function isCollapsible(container) {
     return !!container?.querySelector('[data-body]');

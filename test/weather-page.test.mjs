@@ -39,7 +39,7 @@ test('déroutement et arrivée : MÊME page, pleine largeur, hauteur réduite', 
     const pg = e => e.page;
     const metar = evts.find(e => e.type === 'text' && /LFRV 171900Z/.test(e.t));
     const bandeDer = evts.find(e => e.type === 'text' && /D.ROUTEMENT/.test(e.t));
-    const bandeArr = evts.find(e => e.type === 'text' && /ARRIV/.test(e.t) && /TAF/.test(e.t));
+    const bandeArr = evts.find(e => e.type === 'text' && /ARRIV/.test(e.t));
     const imgs = evts.filter(e => e.type === 'img');
     const nPages = doc.internal.getNumberOfPages();
     console.log(`2 graphiques : ${nPages} pages · METAR p${metar?.page} · déroutement p${bandeDer?.page} · arrivée p${bandeArr?.page} · images ${imgs.map(i => `${Math.round(i.w)}×${Math.round(i.h)} p${i.page}`).join(' + ')}`);

@@ -127,6 +127,20 @@ function _reveal(el) {
     }
     el.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
+export function focusFuelInput() {
+    if (typeof document === 'undefined') return;
+    let essais = 0;
+    const tenter = () => {
+        const el = [...document.querySelectorAll('#wb-fuel-l')].find(_visible);
+        if (el) {
+            el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            el.focus({ preventScroll: true });
+            el.select?.();
+        } else if (++essais < 20) setTimeout(tenter, 100);
+    };
+    tenter();
+}
+export function gotoFlightFileTile(key) { _gotoTile(key); }
 function _gotoTile(key, tileEl) {
     if (key === 'vac') {
         const btns = [...(tileEl?.querySelectorAll('button[data-vac]') || [])];
@@ -137,12 +151,8 @@ function _gotoTile(key, tileEl) {
     if (key === 'weather') { _reveal(document.getElementById('metar-dashboard')); return; }
     if (key === 'notam') { _reveal(document.getElementById('notam-panel')); return; }
     if (key === 'fuel') {
-        const planner = document.getElementById('flight-planner-panel');
         const wb = document.getElementById('wb-widget');
-        if (_visible(planner) || _visible(wb)) {
-            _reveal(_visible(planner) ? planner : wb);
-            return;
-        }
+        if (_visible(wb) && wb.querySelector('#wb-fuel-l')) { _reveal(wb); focusFuelInput(); return; }
     }
     if (key === 'perf' || key === 'wb' || key === 'fuel') {
         const w = document.getElementById(key === 'perf' ? 'takeoff-widget' : 'wb-widget');
@@ -154,14 +164,14 @@ function _gotoTile(key, tileEl) {
                 openFleetManager(() => showTakeoffWidget(icao));
             } else {
                 const { refreshWbWidget } = await import('./wb-ui.js');
-                openFleetManager(() => refreshWbWidget());
+                openFleetManager(() => { refreshWbWidget(); if (key === 'fuel') focusFuelInput(); });
             }
         }).catch(signalerModuleIndisponible);
         return;
     }
 }
 const _tile = (key, icon, title, status, detail, extra = '') => `
-    <div class="ff-tile" data-goto="${key}" role="button" tabindex="0" style="border-left:3px solid ${LVL[status] || LVL.warn};">
+    <div class="ff-tile" data-goto="${key}" data-status="${status}" role="button" tabindex="0" style="border-left:3px solid ${LVL[status] || LVL.warn};">
         <div class="ff-tile-head">
             <i data-lucide="${icon}" style="width:14px;height:14px;color:${LVL[status] || LVL.warn};"></i>
             <span>${title}</span>
@@ -177,6 +187,60 @@ function _printHint(inp, t, isFr) {
     const noms = { weather: isFr ? 'Météo' : 'Weather', notam: 'NOTAM', fuel: isFr ? 'Carburant' : 'Fuel', perf: isFr ? 'Perfs piste' : 'Rwy perf', wb: isFr ? 'Centrage' : 'Balance' };
     const restes = Object.keys(noms).filter(k => t[k]?.status !== 'ok').map(k => noms[k]);
     return (isFr ? 'Impression possible quand ces rubriques sont au vert : ' : 'Printing unlocks once these are green: ') + restes.join(', ');
+}
+export function tileReason(key, t, inp, isFr) {
+    const x = t[key];
+    if (!x || x.status === 'ok') return '';
+    if (key === 'weather') {
+        if (inp.metarAgeMin == null) return isFr ? 'METAR absent' : 'no METAR';
+        if (x.metar !== 'ok') return isFr ? `METAR de ${_min(inp.metarAgeMin, isFr)}` : `METAR ${_min(inp.metarAgeMin, isFr)} old`;
+        if (x.taf == null) return isFr ? 'TAF à charger' : 'TAF missing';
+        if (x.arr === false) return isFr ? 'météo d’arrivée indisponible' : 'destination weather unavailable';
+        return '';
+    }
+    if (key === 'notam') return x.count ? (isFr ? 'dossier de plus de 30 min' : 'briefing older than 30 min') : (isFr ? 'dossier NOTAM non chargé' : 'NOTAM briefing not loaded');
+    if (key === 'vac') {
+        const restes = x.items.filter(v => !v.consulted).map(v => v.icao);
+        return (isFr ? 'à consulter : ' : 'to view: ') + restes.join(', ');
+    }
+    if (key === 'fuel') {
+        if (x.unknown) return inp.mode === 'nav'
+            ? (isFr ? 'plan de navigation non calculé' : 'nav plan not computed')
+            : (isFr ? 'durée du vol non renseignée' : 'flight duration not set');
+        return isFr ? `embarqué ${inp.fuelOnBoard ?? 0} L, requis ${inp.fuelRequired} L` : `on board ${inp.fuelOnBoard ?? 0} L, required ${inp.fuelRequired} L`;
+    }
+    if (key === 'perf') {
+        if (inp.takeoffLevel == null) return isFr ? 'décollage non calculé' : 'takeoff not computed';
+        return x.status === 'danger' ? (isFr ? 'marge insuffisante' : 'insufficient margin') : (isFr ? 'marge faible' : 'low margin');
+    }
+    if (key === 'wb') return x.status === 'danger' ? (isFr ? 'hors limites' : 'out of limits') : (isFr ? 'non configuré' : 'not configured');
+    return '';
+}
+const PRINT_KEYS = ['weather', 'notam', 'fuel', 'perf', 'wb'];
+function _syncPrintBtn() {
+    if (typeof document === 'undefined') return;
+    const panel = document.getElementById('flight-file-panel');
+    const btn = panel?.querySelector('#ff-print');
+    if (!btn || btn.getAttribute('aria-busy') === 'true' || btn.dataset.mode === 'nav') return;
+    const isFr = state.lang === 'fr';
+    const noms = { weather: isFr ? 'Météo' : 'Weather', notam: 'NOTAM', fuel: isFr ? 'Carburant' : 'Fuel', perf: isFr ? 'Perfs piste' : 'Rwy perf', wb: isFr ? 'Centrage' : 'Balance' };
+    const restes = PRINT_KEYS.filter(k => panel.querySelector(`.ff-tile[data-goto="${k}"]`)?.dataset.status !== 'ok');
+    btn.disabled = restes.length > 0;
+    let hint = panel.querySelector('.ff-print-hint');
+    if (!restes.length) { hint?.remove(); return; }
+    if (!hint) {
+        hint = document.createElement('div');
+        hint.className = 'ff-print-hint';
+        btn.after(hint);
+    }
+    hint.textContent = (isFr ? 'Impression possible quand ces rubriques sont au vert : ' : 'Printing unlocks once these are green: ') + restes.map(k => noms[k]).join(', ');
+}
+function _setTileStatus(tile, status, reason = '') {
+    tile.style.borderLeftColor = LVL[status];
+    tile.querySelector('.ff-tile-head svg')?.style.setProperty('color', LVL[status], 'important');
+    tile.dataset.reason = status === 'ok' ? '' : reason;
+    tile.dataset.status = status;
+    _syncPrintBtn();
 }
 const _min = (v, isFr) => v == null ? '' : (v < 60 ? `${v} min` : `${Math.floor(v / 60)} h ${String(v % 60).padStart(2, '0')}`);
 export async function showFlightFile(forceIcao) {
@@ -247,7 +311,7 @@ export async function showFlightFile(forceIcao) {
                 ? 'Vue de préparation — chaque rubrique doit être verte avant le vol. Cliquez sur une tuile pour aller à sa rubrique. La VAC est attestée à son ouverture et jointe au PDF du dossier ; le dossier NOTAM n\u2019est jamais mis en cache.'
                 : 'Preparation view — every tile should be green before flight. Click a tile to jump to its section. VAC is attested on opening and attached to the dossier PDF; the NOTAM briefing is never cached.'}
         </div>
-        <button id="ff-print" class="btn-primary" ${printReady ? '' : 'disabled'}
+        <button id="ff-print" class="btn-primary" data-mode="${inp.mode}" ${printReady ? '' : 'disabled'}
             title="${inp.mode === 'nav'
                 ? (printReady
                     ? (isFr ? 'Générer le PDF du dossier de vol (log de nav + cartes TEMSI/WinTEM/fronts + VAC + NOTAM).' : 'Generate the flight file PDF (nav log + TEMSI/WinTEM/fronts charts + VAC + NOTAM).')
@@ -264,6 +328,9 @@ export async function showFlightFile(forceIcao) {
         ${printReady ? '' : `<div class="ff-print-hint">${escapeHtml(_printHint(inp, t, isFr))}</div>`}
     `;
 
+    body.querySelectorAll('.ff-tile[data-goto]').forEach(tile => {
+        tile.dataset.reason = tileReason(tile.dataset.goto, t, inp, isFr);
+    });
     body.querySelectorAll('button[data-vac]').forEach(btn => {
         btn.addEventListener('click', () => { openVac(btn.dataset.vac); });
     });
@@ -284,7 +351,22 @@ export async function showFlightFile(forceIcao) {
     if (printBtn) {
         printBtn.addEventListener('click', async () => {
             const { printFlightFile } = await import('./flight-planner-ui.js');
-            printFlightFile();
+            const label = printBtn.innerHTML;
+            const fuelShort = t.fuel.status === 'danger' ? { required: inp.fuelRequired, onBoard: inp.fuelOnBoard ?? 0 } : null;
+            await printFlightFile({
+                fuelShort,
+                onStart: () => {
+                    printBtn.disabled = true;
+                    printBtn.setAttribute('aria-busy', 'true');
+                    printBtn.innerHTML = `<i data-lucide="loader" class="ff-spin" style="width:13px;height:13px;vertical-align:-2px;"></i> ${isFr ? 'Génération du dossier\u2026' : 'Generating the flight file\u2026'}`;
+                    if (window.lucide) window.lucide.createIcons({ root: printBtn });
+                },
+            });
+            if (!printBtn.isConnected) return;
+            printBtn.removeAttribute('aria-busy');
+            printBtn.innerHTML = label;
+            printBtn.disabled = false;
+            _syncPrintBtn();
         });
     }
 
@@ -306,8 +388,7 @@ if (typeof document !== 'undefined') {
 }
 function _refreshFuelTileNow() {
     if (typeof document === 'undefined') return;
-    const tiles = [...document.querySelectorAll('.ff-tile')];
-    const tile = tiles.find(t => /Carburant|Fuel/.test(t.querySelector('.ff-tile-head')?.textContent || ''));
+    const tile = document.querySelector('#flight-file-panel .ff-tile[data-goto="fuel"]');
     if (!tile) return;
     const isFr = state.lang === 'fr';
     const ac = getActiveAircraft();
@@ -332,14 +413,15 @@ function _refreshFuelTileNow() {
         detail = isFr ? 'Devis non renseigné (durée ou plan)' : 'No fuel plan yet (duration or route)';
     }
     const status = req == null ? 'warn' : (onBoard == null || onBoard + 0.05 < req) ? 'danger' : 'ok';
-    tile.style.borderLeftColor = LVL[status];
-    tile.querySelector('.ff-tile-head svg')?.style.setProperty('color', LVL[status], 'important');
+    const reason = req == null
+        ? (isNav ? (isFr ? 'plan de navigation non calculé' : 'nav plan not computed') : (isFr ? 'durée du vol non renseignée' : 'flight duration not set'))
+        : (isFr ? `embarqué ${onBoard ?? 0} L, requis ${req} L` : `on board ${onBoard ?? 0} L, required ${req} L`);
     const d = tile.querySelector('.ff-tile-detail');
     if (d && detail) d.textContent = detail;
+    _setTileStatus(tile, status, reason);
 }
 function _refreshNotamTileNow() {    if (typeof document === 'undefined') return;
-    const tiles = [...document.querySelectorAll('.ff-tile')];
-    const tile = tiles.find(t => /^NOTAM/i.test(t.querySelector('.ff-tile-head')?.textContent?.trim() || ''));
+    const tile = document.querySelector('#flight-file-panel .ff-tile[data-goto="notam"]');
     if (!tile) return;
     const isFr = state.lang === 'fr';
     const total = getCurrentNotams().length;
@@ -347,8 +429,7 @@ function _refreshNotamTileNow() {    if (typeof document === 'undefined') return
     const ts = getLastNotamFetchTs();
     const ageMin = ts ? Math.round((Date.now() - ts) / 60000) : null;
     const status = !sel ? 'danger' : (ageMin == null || ageMin > 30) ? 'warn' : 'ok';
-    tile.style.borderLeftColor = LVL[status];
-    tile.querySelector('.ff-tile-head svg')?.style.setProperty('color', LVL[status], 'important');
+    _setTileStatus(tile, status, sel ? (isFr ? 'dossier de plus de 30 min' : 'briefing older than 30 min') : (isFr ? 'dossier NOTAM non chargé' : 'NOTAM briefing not loaded'));
     const d = tile.querySelector('.ff-tile-detail');
     if (d) {
         d.textContent = sel
@@ -358,11 +439,10 @@ function _refreshNotamTileNow() {    if (typeof document === 'undefined') return
 }
 function _refreshVacTileNow(icaoConsulte) {
     if (typeof document === 'undefined') return;
-    const tiles = [...document.querySelectorAll('.ff-tile')];
-    const tile = tiles.find(t => /^VAC/i.test(t.querySelector('.ff-tile-head')?.textContent?.trim() || ''));
+    const tile = document.querySelector('#flight-file-panel .ff-tile[data-goto="vac"]');
     if (!tile) return;
     const isFr = state.lang === 'fr';
-    let restent = 0;
+    const restent = [];
     for (const row of [...tile.querySelectorAll('.ff-tile-detail > div')]) {
         const spans = row.querySelectorAll('span');
         const code = spans[0]?.textContent?.trim();
@@ -372,10 +452,7 @@ function _refreshVacTileNow(icaoConsulte) {
             spans[1].textContent = (isFr ? 'consultée ' : 'viewed ')
                 + new Date(seen).toLocaleTimeString([], { timeZone: 'UTC', hour: '2-digit', minute: '2-digit', hour12: false }) + ' UTC';
             spans[1].style.color = LVL.ok;
-        } else if (!seen) restent++;
+        } else if (!seen) restent.push(code);
     }
-    if (!restent) {
-        tile.style.borderLeftColor = LVL.ok;
-        tile.querySelector('.ff-tile-head svg')?.style.setProperty('color', LVL.ok, 'important');
-    }
+    _setTileStatus(tile, restent.length ? 'warn' : 'ok', (isFr ? 'à consulter : ' : 'to view: ') + restent.join(', '));
 }

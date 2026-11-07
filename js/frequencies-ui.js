@@ -1,7 +1,7 @@
 import { state, escapeHtml } from './core.js';
 import { getAirportByICAO, initAirportsDB } from './ui-module.js';
 import { getVacLink } from './atc-info.js';
-import { makeCollapsible } from './collapsible.js';
+import { makeCollapsible, makeHeaderAccessible } from './collapsible.js';
 import { loadFreqSources, getAirportFreqs, getSiaAirac, parseAtisTel } from './freq-sia.js';
 import { loadSiaAux, getSiaAirfield, getSiaRunways, getSiaAuxAirac } from './sia-data.js';
 import { hasVac, openVac } from './vac-viewer.js';
@@ -246,6 +246,7 @@ function renderTerrain(container, blocks, isFr) {
     if (window.lucide) window.lucide.createIcons({ root: container });
     container.querySelectorAll('.ss-head').forEach(h => {
         h.addEventListener('click', () => h.parentElement.classList.toggle('open'));
+        makeHeaderAccessible(h, h.parentElement);
     });
 
     container.querySelectorAll('[data-vac-open]').forEach(btn => {
