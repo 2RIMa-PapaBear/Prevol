@@ -695,6 +695,23 @@ header.card > .flight-window {
     color: var(--text-muted);
 }
 .route-to-name:empty { display: none; }
+/* Téléphone : Départ et Destination chacun sur sa ligne, champs alignés ;
+   nom du terrain et boutons sur une troisième ligne, pour laisser aux champs toute leur largeur. */
+@media (max-width: 600px) {
+    body.mode-nav .route-planner {
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr) auto auto;
+        gap: 8px;
+    }
+    .route-planner .route-arrow { display: none; }
+    .route-planner label[for="route-from-input"] { grid-area: 1 / 1; }
+    .route-planner .route-from-wrapper { grid-area: 1 / 2 / auto / -1; max-width: none; min-width: 0; }
+    .route-planner label[for="route-to-input"] { grid-area: 2 / 1; }
+    .route-planner .route-to-wrapper { grid-area: 2 / 2 / auto / -1; max-width: none; min-width: 0; }
+    .route-to-name { grid-area: 3 / 1 / auto / 3; align-self: center; }
+    .route-planner #route-return-btn { grid-area: 3 / 3; }
+    .route-planner .plan-io-wrapper { grid-area: 3 / 4; }
+}
 .plan-io-wrapper { position: relative; flex-shrink: 0; }
 .plan-io-btn {
     display: flex; align-items: center; justify-content: center;
