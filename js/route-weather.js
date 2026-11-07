@@ -7,6 +7,19 @@ import { getDeclinationForIcao } from './magvar.js';
 import { _distToSegmentNm } from './alternates.js';
 import { legAltitudesFor, setLegAltitude } from './leg-altitudes.js';
 import { etiquetteHtml, boutonEtiquette, CLASSE_POPUP } from './etiquette.js';
+import {
+    formatEtiquetteEtape, placementEtiquetteEtape, decalageEtiquette, partVisibleSegment, PART_VISIBLE_MIN,
+    directionNomTerrain, directionNomPoint, directionOpposee,
+} from './map-placement.js';
+
+// Le nom d'un point tournant ne touche ni son symbole de terrain ni la route.
+const ECART_NOM_POINT = { top: [0, -10], bottom: [0, 10], left: [-10, 0], right: [10, 0] };
+const BOUTONS_SEULS = '.leaflet-control, .basemap-floating, .gps-map-cluster';
+// Ce qu'une étiquette d'étape ne doit pas recouvrir : les boutons de la carte et les noms de terrains.
+const BOUTONS_CARTE = `${BOUTONS_SEULS}, .free-wp-label, .route-dep-label, .route-arr-label`;
+const ZOOM_NOMS_TERRAINS_MAX = 7;
+const EDITEUR_MARGE_BOUTONS_PX = 52;
+const EDITEUR_LARGEUR_MIN_PX = 160;
 
 let _routeLayer = null;
 let _routeMarkers = [];
@@ -15,6 +28,8 @@ let _routeChevrons = [];
 let _lastFitKey = null;
 let _wpActionsBound = false;
 let _legLabelMarkers = [];
+let _legLabelItems = [];
+let _lastLabelMap = null;
 let _lastMap = null;
 let _lastRoutePoints = [];
 let _diversionLayers = [];
@@ -159,10 +174,17 @@ export async function showRouteWeather(map, fromIcao, toIcao, opts = {}) {
         }
     }
     const isBoucle = fromIcao.toUpperCase() === toIcao.toUpperCase();
-    _addRouteEndpoint(map, fromLat, fromLon, fromIcao, true);
-    _addRouteEndpoint(map, toLat, toLon, toIcao, false, isBoucle);
+    // Vecteur est/nord, en NM, d'un point de la route vers un autre.
+    const vecteur = (a, b) => [(b[1] - a[1]) * 60 * Math.cos((a[0] + b[0]) / 2 * _toRad), (b[0] - a[0]) * 60];
+    const dernier = routePoints.length - 1;
+    const nomDepart = directionNomTerrain(...vecteur(routePoints[0], routePoints[1]));
+    const nomArrivee = isBoucle
+        ? directionOpposee(nomDepart)
+        : directionNomTerrain(...vecteur(routePoints[dernier], routePoints[dernier - 1]));
+    _addRouteEndpoint(map, fromLat, fromLon, fromIcao, true, false, nomDepart);
+    _addRouteEndpoint(map, toLat, toLon, toIcao, false, isBoucle, nomArrivee);
     const isFr = state.lang === 'fr';
-    _waypointMarkers = routePoints.slice(1, -1).map(p => {
+    _waypointMarkers = routePoints.slice(1, -1).map((p, rangPoint) => {
         const isFreeWp = !!getAirportByICAO(p[2])?.freeWp;
         const apt = getAirportByICAO(p[2]);
         const name = apt?.name && apt.name !== p[2] ? apt.name : null;
@@ -174,9 +196,16 @@ export async function showRouteWeather(map, fromIcao, toIcao, opts = {}) {
             boutons: [isFreeWp ? boutonEtiquette(isFr ? 'Renommer' : 'Rename', { classe: 'mp-renamewp-btn', principal: true, attrs: `data-icao="${escapeHtml(p[2])}"` }) : ''],
         }), { maxWidth: 250, keepInView: true, className: CLASSE_POPUP });
         if (!isFreeWp) {
+            const direction = directionNomPoint(vecteur(p, routePoints[rangPoint]), vecteur(p, routePoints[rangPoint + 2]));
             marker.bindTooltip(
                 waypointLabelHtml(p[2], { 'data-icao': p[2] }, isFr ? 'Retirer du plan' : 'Remove from plan'),
-                { permanent: true, direction: 'right', className: 'free-wp-label', interactive: true });
+                {
+                    permanent: true,
+                    direction,
+                    offset: ECART_NOM_POINT[direction],
+                    className: 'free-wp-label',
+                    interactive: true,
+                });
         }
         return marker;
     });
@@ -304,7 +333,7 @@ function _mountWaypointPopupActions(map) {
     });
 }
 
-function _addRouteEndpoint(map, lat, lon, icao, isStart, ring = false) {
+function _addRouteEndpoint(map, lat, lon, icao, isStart, ring = false, direction = 'right') {
     const marker = L.circleMarker([lat, lon], {
         radius: ring ? 15 : 11,
         fillColor: isStart ? '#4ADE80' : '#EF4444',
@@ -315,7 +344,7 @@ function _addRouteEndpoint(map, lat, lon, icao, isStart, ring = false) {
     }).addTo(map);
     marker.bindTooltip(escapeHtml(icao), {
         permanent: true,
-        direction: ring ? 'left' : 'right',
+        direction,
         className: isStart ? 'route-dep-label' : 'route-arr-label',
     });
     _routeMarkers.push(marker);
@@ -349,9 +378,121 @@ export function _legOliveText(leg, fallbackLeg, prefs, altFt) {
     return parts.join(' - ');
 }
 
+export function blocEtapeLignes(leg, altFt) {
+    const cap = leg?.magHeading != null ? `${String(Math.round(leg.magHeading)).padStart(3, '0')}°` : null;
+    const dist = leg?.distanceNm != null ? `${Math.round(leg.distanceNm)}NM` : null;
+    const min = leg?.legTimeMin;
+    const temps = min == null || min < 0 ? null : min >= 60 ? _fmtMin(min) : `${Math.round(min)}'`;
+    const alt = altFt != null ? `${Math.round(altFt)}ft` : null;
+    return { cap, dist, temps, alt };
+}
+
+function _htmlEtiquetteEtape(item, format) {
+    const altSpan = (txt) => `<span class="rll-alt" data-leg="${item.rang}">${txt}</span>`;
+    if (format === 'ligne') {
+        return _legOliveText(item.leg, null, { cap: true, dist: true, time: true }, item.altFt)
+            .replace(/(\d+ ft)$/, altSpan('$1'));
+    }
+    const { cap, dist, temps, alt } = blocEtapeLignes(item.leg, item.altFt);
+    if (format === 'cap') return cap || dist || temps || altSpan(alt);
+    const l1 = [cap, dist].filter(Boolean).join(' ');
+    const l2 = [temps, alt ? altSpan(alt) : null].filter(Boolean).join(' ');
+    return [l1, l2].filter(Boolean).map(l => `<span class="rll-l">${l}</span>`).join('');
+}
+
+function _placerEtiquetteEtape(map, item) {
+    const tip = item.marker.getTooltip?.();
+    const el = tip?.getElement?.();
+    if (!el) return;
+    const cadre = map.getContainer();
+    const cr0 = cadre.getBoundingClientRect();
+    // Seuls le cadre et les boutons masquent une branche : les repères posés dessus ne comptent pas.
+    const masques = [...cadre.querySelectorAll(BOUTONS_SEULS)].map(o => {
+        const r = o.getBoundingClientRect();
+        return { x: r.left - cr0.left, y: r.top - cr0.top, l: r.width, h: r.height };
+    }).filter(o => o.l > 0 && o.h > 0);
+    const part = partVisibleSegment(map.latLngToContainerPoint(item.a), map.latLngToContainerPoint(item.b),
+        { l: cr0.width, h: cr0.height }, masques);
+    const visible = part > PART_VISIBLE_MIN;
+    el.classList.toggle('rll-masquee', !visible);
+    if (!visible) {
+        item.place = null;
+        if (el.querySelector('.rll-alt-editor')) _closeAltEditors();
+        return;
+    }
+    const a = map.latLngToLayerPoint(item.a), b = map.latLngToLayerPoint(item.b);
+    const dx = b.x - a.x, dy = b.y - a.y;
+    const brut = formatEtiquetteEtape(dx, dy);
+    const format = brut === 'cap' && item.ouvert ? 'bloc' : brut;
+    if (format !== item.format) {
+        _closeAltEditors();
+        item.format = format;
+        tip.setContent(_htmlEtiquetteEtape(item, format));
+        el.classList.remove('rll-fmt-ligne', 'rll-fmt-bloc', 'rll-fmt-cap');
+        el.classList.add(`rll-fmt-${format}`);
+    }
+    el.classList.toggle('rll-ouvert', brut === 'cap' && item.ouvert);
+    const place = placementEtiquetteEtape(dx, dy, item.rang, el.offsetWidth, el.offsetHeight);
+    tip.options.direction = place.direction;
+    tip.options.offset = place.offset;
+    tip.update();
+    item.place = place;
+}
+
+// Écarte une étiquette de ce qu'elle recouvre : boutons, noms de terrains et étiquettes d'étape déjà posées.
+function _ecarterEtiquetteEtape(map, item, autres) {
+    const tip = item.marker.getTooltip?.();
+    const el = tip?.getElement?.();
+    if (!el || !item.place) return;
+    const cadre = map.getContainer();
+    const cr = cadre.getBoundingClientRect();
+    const versRect = (e) => {
+        const b = e.getBoundingClientRect();
+        return { x: b.left - cr.left, y: b.top - cr.top, l: b.width, h: b.height };
+    };
+    const ancre = map.latLngToContainerPoint([(item.a[0] + item.b[0]) / 2, (item.a[1] + item.b[1]) / 2]);
+    if (ancre.x < 0 || ancre.y < 0 || ancre.x > cr.width || ancre.y > cr.height) return;
+    const obstacles = [
+        ...cadre.querySelectorAll(BOUTONS_CARTE),
+        ...autres.map(o => o.marker.getTooltip?.()?.getElement?.()).filter(Boolean),
+    ].map(versRect).filter(o => o.l > 0 && o.h > 0);
+    const { direction, offset } = item.place;
+    const sens = direction === 'top' ? -1 : direction === 'bottom' ? 1 : 0;
+    const { dx, dy } = decalageEtiquette(versRect(el), { l: cr.width, h: cr.height }, obstacles, sens);
+    if (dx || dy) {
+        tip.options.offset = [offset[0] + dx, offset[1] + dy];
+        tip.update();
+    }
+}
+
+function _majEtiquetteEtape(map, item) {
+    _placerEtiquetteEtape(map, item);
+    _ecarterEtiquetteEtape(map, item, _legLabelItems.filter(o => o !== item));
+}
+
+// Sur téléphone, au zoom large, les noms de terrains laissent la place aux étiquettes d'étape.
+function _majNomsTerrains(map) {
+    const caches = map.getZoom() <= ZOOM_NOMS_TERRAINS_MAX && window.matchMedia?.('(max-width: 600px)').matches;
+    map.getContainer().classList.toggle('noms-terrains-caches', !!caches);
+}
+
+function _majEtiquettesEtapes() {
+    const map = _lastLabelMap;
+    if (!map?._loaded) return;
+    _majNomsTerrains(map);
+    _legLabelItems.forEach(item => _placerEtiquetteEtape(map, item));
+    _legLabelItems.forEach((item, i) => _ecarterEtiquetteEtape(map, item, _legLabelItems.slice(0, i)));
+}
+
 function _drawLegLabels(map, routePoints) {
     _legLabelMarkers.forEach(m => map.removeLayer(m));
     _legLabelMarkers = [];
+    _legLabelItems = [];
+    _lastLabelMap = map;
+    if (!map._rllLie) {
+        map._rllLie = true;
+        map.on('moveend resize', _majEtiquettesEtapes);
+    }
 
     const prefs = { cap: true, dist: true, time: true };
     const route = routePoints.map(p => p[2]);
@@ -381,7 +522,8 @@ function _drawLegLabels(map, routePoints) {
 
         const text = _legOliveText(legForText, null, prefs, altFt);
         if (!text) continue;
-        const html = text.replace(/(\d+ ft)$/, `<span class="rll-alt" data-leg="${i}">$1</span>`);
+        const item = { a: [aLat, aLon], b: [bLat, bLon], rang: i, leg: legForText, altFt, ouvert: false, format: null, marker: null };
+        const html = _htmlEtiquetteEtape(item, 'bloc');
 
         const marker = L.marker([(aLat + bLat) / 2, (aLon + bLon) / 2], {
             interactive: false,
@@ -390,26 +532,38 @@ function _drawLegLabels(map, routePoints) {
         marker.bindTooltip(html, {
             permanent: true,
             interactive: true,
-            direction: 'center',
+            direction: 'top',
             className: 'route-leg-olive',
             opacity: 1,
         });
         marker.addTo(map);
+        item.marker = marker;
         const tipEl = marker.getTooltip()?.getElement?.();
         if (tipEl) {
             tipEl.addEventListener('click', (e) => {
+                if (e.target.closest?.('.rll-alt-editor')) return;
                 const t = e.target.closest?.('.rll-alt');
-                if (!t) return;
-                e.stopPropagation();
-                _openAltEditor(tipEl, route, Number(t.dataset.leg), altFt, altStore?.alts[i] == null);
+                if (t) {
+                    e.stopPropagation();
+                    _openAltEditor(tipEl, route, Number(t.dataset.leg), altFt, altStore?.alts[i] == null);
+                    return;
+                }
+                if (item.format === 'cap' || item.ouvert) {
+                    e.stopPropagation();
+                    item.ouvert = !item.ouvert;
+                    if (map._loaded) _majEtiquetteEtape(map, item);
+                }
             });
         }
         _legLabelMarkers.push(marker);
+        _legLabelItems.push(item);
     }
+    _majEtiquettesEtapes();
 }
 
 function _closeAltEditors() {
     document.querySelectorAll('.rll-alt-editor').forEach(el => el.remove());
+    document.querySelectorAll('.rll-edition').forEach(el => el.classList.remove('rll-edition'));
 }
 
 function _openAltEditor(tipEl, route, legIdx, currentFt, isDefault) {
@@ -460,14 +614,21 @@ function _openAltEditor(tipEl, route, legIdx, currentFt, isDefault) {
     tipEl.appendChild(ed);
     const mapEl = tipEl.closest('.leaflet-container');
     if (mapEl) {
-        const eb = ed.getBoundingClientRect();
+        tipEl.classList.add('rll-edition');
         const mb = mapEl.getBoundingClientRect();
-        if (eb.top < mb.top + 4 || eb.left < mb.left + 4 || eb.right > mb.right - 4) {
-            if (eb.top < mb.top + 4) ed.classList.add('below');
-            const nb = ed.getBoundingClientRect();
-            const dx = Math.max(mb.left + 4 - nb.left, Math.min(0, mb.right - 4 - nb.right));
-            if (dx) ed.style.transform = `translateX(calc(-50% + ${Math.round(dx)}px))`;
+        // Les boutons de la carte passent devant les étiquettes : l'éditeur se place à côté d'eux, plus étroit au besoin.
+        const dispo = mb.width - 2 * EDITEUR_MARGE_BOUTONS_PX;
+        if (ed.offsetWidth > dispo) {
+            ed.classList.add('etroit');
+            ed.style.width = `${Math.max(EDITEUR_LARGEUR_MIN_PX, dispo)}px`;
         }
+        if (ed.getBoundingClientRect().top < mb.top + 4) ed.classList.add('below');
+        const versRect = (b) => ({ x: b.left - mb.left, y: b.top - mb.top, l: b.width, h: b.height });
+        const boutons = [...mapEl.querySelectorAll(BOUTONS_SEULS)]
+            .map(o => versRect(o.getBoundingClientRect())).filter(o => o.l > 0 && o.h > 0);
+        const { dx, dy } = decalageEtiquette(versRect(ed.getBoundingClientRect()), { l: mb.width, h: mb.height }, boutons);
+        if (dx || dy) ed.style.transform = `translate(calc(-50% + ${Math.round(dx)}px), ${Math.round(dy)}px)`;
+        if (dy) ed.classList.add('sans-fleche');
     }
     setTimeout(() => input?.focus?.(), 30);
     setTimeout(() => {
@@ -496,6 +657,7 @@ function _clearRoute(map) {
     if (typeof document !== 'undefined') document.dispatchEvent(new CustomEvent('route-drawn'));
     _routeChevrons.forEach(m => map.removeLayer(m));
     _routeChevrons = [];
+    _legLabelItems = [];
     _routeMarkers.forEach(m => map.removeLayer(m));
     _routeMarkers = [];
     _waypointMarkers.forEach(m => map.removeLayer(m));

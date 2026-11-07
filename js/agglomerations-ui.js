@@ -4,6 +4,7 @@ import { getActiveAircraft } from './aircraft-fleet.js';
 import { setLegAltitude } from './leg-altitudes.js';
 import { routeLegsOf, evaluerSurvolsMemo } from './agglomerations.js';
 import { chargerObstacles } from './obstacles-route.js';
+import { declarerPins, optionsPopupPin } from './route-pins.js';
 
 // Tache d'agglomération à la manière de la carte OACI 1/500 000 : aplat jaune, contour brun
 const ICON_SVG = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M4.5 8.5 9 4.5l3.5 1.8L17 4l3.2 4.2-1.3 3.6 2 4.1-3.8 4.1-4.6-1.6-4.3 2.1-4-3.4.9-4.3Z" fill="#FFE45C" stroke="#9A6B1F" stroke-width="1.6" stroke-linejoin="round"/><path d="M9.5 9.5l5 1.5M8.5 14l6.5-.8" fill="none" stroke="#9A6B1F" stroke-width="1.1" stroke-linecap="round" opacity=".7"/></svg>';
@@ -55,7 +56,7 @@ export function etiquetteHtml(sv, leg, isFr) {
         <div class="agglo-pop-alt">${isFr ? 'Altitude mini' : 'Min altitude'} <b>${sv.altMiniFt != null ? _fmt(sv.altMiniFt) + ' ft' : '—'}</b>
             <span>${isFr ? 'prévue' : 'planned'} ${Number.isFinite(leg.altFt) ? _fmt(leg.altFt) + ' ft' : '—'} · ${escapeHtml(_legLib(leg))}</span></div>
         <div class="agglo-pop-actions">
-            ${sv.conflit ? `<button type="button" class="agglo-btn agglo-btn-climb" data-act="climb">${isFr ? 'Monter à' : 'Climb to'} ${_fmt(sv.altMiniFt)} ft</button>` : ''}
+            ${sv.conflit ? `<button type="button" class="agglo-btn agglo-btn-climb" data-act="climb">${isFr ? 'Monter à' : 'Climb to'} ${_fmt(sv.altMiniFt)}&nbsp;ft</button>` : ''}
             <button type="button" class="agglo-btn" data-act="zoom">${isFr ? 'Voir la ville' : 'Show the town'}</button>
         </div>
         <div class="agglo-pop-note">${isFr ? 'Ou contourner à plus de 600 m des zones bâties.' : 'Or stay more than 600 m clear of built-up areas.'}</div>
@@ -68,6 +69,7 @@ let _seq = 0;
 function _clear() {
     _layers.forEach(l => { try { _map?.removeLayer(l); } catch { } });
     _layers = [];
+    declarerPins(_map, 'agglomerations', []);
 }
 
 function _zoomOn(sv) {
@@ -86,6 +88,7 @@ async function _refresh() {
     _clear();
     if (!res || state._lastNavPlan?.plan !== plan) return;
     const isFr = state.lang === 'fr';
+    const pins = [];
     for (const sv of res.conflits) {
         const poly = L.polygon(sv.rings, {
             color: '#DC2626', weight: 1.5, opacity: 0.85, fillColor: '#FFE45C', fillOpacity: 0.45, interactive: false,
@@ -94,15 +97,18 @@ async function _refresh() {
             icon: L.divIcon({ className: 'agglo-pin', iconSize: [28, 28], iconAnchor: [14, 14], html: `<span class="agglo-pin-ico">${ICON_SVG}</span>` }),
             keyboard: false, zIndexOffset: 400,
             title: `${sv.nom} — ${isFr ? 'altitude mini' : 'min altitude'} ${_fmt(sv.altMiniFt)} ft`,
-        }).addTo(_map);
-        mk.bindPopup(etiquetteHtml(sv, sv.leg, isFr), { maxWidth: 280, className: 'agglo-popup' });
+            repere: { altMiniFt: sv.altMiniFt, legIdx: sv.legIdx, monter: (altFt) => monterBranche(plan, sv.legIdx, altFt) },
+        });
+        mk.bindPopup(etiquetteHtml(sv, sv.leg, isFr), optionsPopupPin(_map));
         mk.on('popupopen', (e) => {
             const el = e.popup.getElement();
             el?.querySelector('[data-act="climb"]')?.addEventListener('click', () => { _map.closePopup(); monterBranche(plan, sv.legIdx, sv.altMiniFt); });
             el?.querySelector('[data-act="zoom"]')?.addEventListener('click', () => { _map.closePopup(); _zoomOn(sv); });
         });
         _layers.push(poly, mk);
+        pins.push(mk);
     }
+    declarerPins(_map, 'agglomerations', pins);
 }
 
 export function mountAgglomerationLayer(map) {

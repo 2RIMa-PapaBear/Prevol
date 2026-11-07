@@ -1,6 +1,7 @@
 import { state, escapeHtml } from './core.js';
 import { contexteSurvols, monterBranche } from './agglomerations-ui.js';
 import { evaluerObstaclesMemo, chargerObstacles, MARGE_OBSTACLE_FT, RAYON_M } from './obstacles-route.js';
+import { declarerPins, optionsPopupPin } from './route-pins.js';
 
 // Symboles de la carte OACI : obstacle (chevron pointé à la base) et éolienne (trois pales)
 const ICON_OBST = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6 20 12 4l6 16" fill="none" stroke="#1E3A8A" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="12" cy="18" r="2" fill="#1E3A8A"/></svg>';
@@ -29,7 +30,7 @@ export function etiquetteObstacleHtml(g, leg, isFr) {
         <div class="agglo-pop-alt">${isFr ? 'Altitude mini' : 'Min altitude'} <b>${_fmt(g.altMiniFt)} ft</b>
             <span>${isFr ? 'prévue' : 'planned'} ${Number.isFinite(leg.altFt) ? _fmt(leg.altFt) + ' ft' : '—'} · ${escapeHtml(_legLib(leg))}</span></div>
         <div class="agglo-pop-actions">
-            ${g.conflit ? `<button type="button" class="agglo-btn agglo-btn-climb" data-act="climb">${isFr ? 'Monter à' : 'Climb to'} ${_fmt(g.altMiniFt)} ft</button>` : ''}
+            ${g.conflit ? `<button type="button" class="agglo-btn agglo-btn-climb" data-act="climb">${isFr ? 'Monter à' : 'Climb to'} ${_fmt(g.altMiniFt)}&nbsp;ft</button>` : ''}
             <button type="button" class="agglo-btn" data-act="zoom">${isFr ? 'Voir' : 'Show'}</button>
         </div>
         <div class="agglo-pop-note">${isFr ? `${MARGE_OBSTACLE_FT} ft au-dessus du sommet (SERA.5005 f) 2)), ou contourner.` : `${MARGE_OBSTACLE_FT} ft above the top (SERA.5005 f) 2)), or route around.`}</div>
@@ -42,6 +43,7 @@ let _seq = 0;
 function _clear() {
     _layers.forEach(l => { try { _map?.removeLayer(l); } catch { } });
     _layers = [];
+    declarerPins(_map, 'obstacles', []);
 }
 
 function _zoomOn(g) {
@@ -66,8 +68,9 @@ async function _refresh() {
             icon: L.divIcon({ className: 'agglo-pin', iconSize: [28, 28], iconAnchor: [14, 14], html: `<span class="agglo-pin-ico">${_ico(g)}</span>` }),
             keyboard: false, zIndexOffset: 400,
             title: `${_nom(g, isFr)} — ${isFr ? 'altitude mini' : 'min altitude'} ${_fmt(g.altMiniFt)} ft`,
-        }).addTo(_map);
-        mk.bindPopup(etiquetteObstacleHtml(g, g.leg, isFr), { maxWidth: 280, className: 'agglo-popup' });
+            repere: { altMiniFt: g.altMiniFt, legIdx: g.legIdx, monter: (altFt) => monterBranche(plan, g.legIdx, altFt) },
+        });
+        mk.bindPopup(etiquetteObstacleHtml(g, g.leg, isFr), optionsPopupPin(_map));
         mk.on('popupopen', (e) => {
             const el = e.popup.getElement();
             el?.querySelector('[data-act="climb"]')?.addEventListener('click', () => { _map.closePopup(); monterBranche(plan, g.legIdx, g.altMiniFt); });
@@ -75,6 +78,7 @@ async function _refresh() {
         });
         _layers.push(mk);
     }
+    declarerPins(_map, 'obstacles', [..._layers]);
 }
 
 export function mountObstacleRouteLayer(map) {

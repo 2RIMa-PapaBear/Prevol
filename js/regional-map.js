@@ -16,6 +16,7 @@ import { hasVac, openVac } from './vac-viewer.js';
 import { mountCircuitVacButton } from './vac-circuits.js';
 import { registerMap } from './map-registry.js';
 import { mountAgglomerationLayer } from './agglomerations-ui.js';
+import { retourVueApresFiche } from './map-vue-fiche.js';
 import { mountObstacleRouteLayer } from './obstacles-route-ui.js';
 import { etiquetteHtml, boutonEtiquette, CLASSE_POPUP } from './etiquette.js';
 import { mountWindLayer } from './wind-layer.js';
@@ -190,6 +191,7 @@ function _ensureMapReady(lat, lon) {
             _map = L.map(el, { zoomControl: true, attributionControl: true, maxZoom: 19, rotate: true }).setView([lat, lon], 7);
             registerMap(_map);
             window.__regionalMap = _map;
+            retourVueApresFiche(_map);
             mountAgglomerationLayer(_map);
             mountObstacleRouteLayer(_map);
             _mountDebugZoomBadge();
