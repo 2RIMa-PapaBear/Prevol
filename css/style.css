@@ -2536,7 +2536,15 @@ html.theme-light .wb-dot-zf { background: var(--c-bad); }
     gap: 8px;
     margin-top: 6px;
 }
-.fp-leg2-inputs label { flex: 1; }
+.fp-leg2-inputs label { flex: 1; min-width: 0; }
+.fp-leg2-inputs label > span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fp-leg2-inputs input { width: 100%; min-width: 0; box-sizing: border-box; }
+/* Le code OACI tient en 4 lettres : plus de place pour le libellé de la durée, qui reste sur une ligne. */
+.fp-leg2-inputs label:first-child { flex: 2; }
+.fp-leg2-inputs label:last-child { flex: 3; }
+@media (max-width: 600px) {
+    .fp-leg2-inputs label > span { letter-spacing: 0.5px; }
+}
 .fp-leg2-line {
     font-size: var(--fs-legende);
     margin-top: 7px;
