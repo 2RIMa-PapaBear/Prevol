@@ -129,3 +129,5 @@ Les références sont celles citées par le code et les rapports d'audit. Celles
 | R72 | Classe G, base sous 500 ft : IMC | 500 ft | SERA.5005 f) ; audit 07/11, R-18 | js/core.js | `key: 'unctrl_below500'` |
 | R73 | Espace non contrôlé au-dessus de 3 000 ft AMSL et de 1 000 ft ASFC : visibilité 5 km | 3 000 ft, 1 000 ft | SERA.5001 ; audit 07/11, R-14 | js/core.js | `UNCTRL_LOW_ALT_FT: 3000` |
 | R74 | Zone R, D ou P sur le terrain : motif séparé, jamais classe d'espace | — | Audit 07/11, R-13 | js/vfr-minima.js | `if (nom && !zonesRdp.includes(nom)) zonesRdp.push(nom);` |
+| R75 | Vent de face plus fort que la TAS : tronçon impossible, ni vitesse sol ni carburant calculés | GS ≤ 0 | Audit 07/11, C-08 | js/flight-planner.js | `export function fuelImpossible(fuel) {` |
+| R76 | Carburant et temps nécessaires arrondis au supérieur, distances disponibles à l'inférieur, totaux sur la somme non arrondie | 0,1 L, 1 min, 1 m | Audit 07/11, C-12 | js/flight-planner.js | `export const ceil1 = (x) => Math.ceil(x * 10 - 1e-6) / 10 + 0;` |

@@ -49,8 +49,8 @@ describe('computeDiversionLeg (branche dégagement du devis carburant)', () => {
         const d = computeDiversionLeg(47.0, -3.0, 47.5, -3.0, 30, 100);
         assert.equal(d.distNm, 30);
         assert.equal(d.gsKt, 100);
-        assert.equal(d.timeMin, 23);
-        assert.equal(d.fuelL, 11.5);
+        assert.equal(d.timeMin, 24, 'Audit 07/11, C-12 : temps arrondi au supérieur');
+        assert.equal(d.fuelL, 11.6);
     });
 
     test('fiche 27/09 NCO.OP.125 : GS recalculée sur le CAP dégagement — vent DE FACE', () => {
@@ -64,19 +64,21 @@ describe('computeDiversionLeg (branche dégagement du devis carburant)', () => {
         const d = computeDiversionLeg(47.0, -3.0, 47.5, -3.0, 30, 100, { dir: 180, speedKt: 30 });
         assert.equal(d.gsKt, 130);
         assert.equal(d.timeMin, 19);
-        assert.equal(d.fuelL, 9.4);
+        assert.equal(d.fuelL, 9.5);
     });
 
-    test('vent de face > TAS (GS ≤ 0) : repli TAS, même règle que la route', () => {
+    test('Audit 07/11, C-08 : vent de face > TAS (GS ≤ 0) : tronçon impossible, ni temps ni carburant', () => {
         const d = computeDiversionLeg(47.0, -3.0, 47.5, -3.0, 30, 100, { dir: 0, speedKt: 150 });
-        assert.equal(d.gsKt, 100);
-        assert.equal(d.timeMin, 23);
+        assert.equal(d.impossible, true);
+        assert.equal(d.gsKt, undefined);
+        assert.equal(d.timeMin, null);
+        assert.equal(d.fuelL, null);
     });
 
     test('sans TAS : repli GS de référence ; sans GS ni conso → distance seule ; coordonnées invalides → null', () => {
         const d = computeDiversionLeg(47, -3, 47.5, -3, 30, 0, null, 100);
         assert.equal(d.distNm, 30);
-        assert.equal(d.timeMin, 23);
+        assert.equal(d.timeMin, 24);
         const d0 = computeDiversionLeg(47, -3, 47.5, -3, 0, 0);
         assert.equal(d0.distNm, 30);
         assert.equal(d0.timeMin, null);
@@ -443,19 +445,19 @@ describe('computeLocalFuelDevis — devis vol local partagé (fiche 26 : le refr
     test("l'inutilisable est TOUJOURS dans le total (0 si absent/nul) — cœur de la fiche 26", () => {
         const sans = computeLocalFuelDevis(60, {});
         assert.equal(sans.unusableL, 0);
-        assert.equal(sans.totalL, 58.3);
+        assert.equal(sans.totalL, 58.4, 'Audit 07/11, C-12 : total = somme non arrondie (58,33 L), arrondie au supérieur');
         const avec = computeLocalFuelDevis(60, { unusableFuelL: 6.25 });
         assert.equal(avec.unusableL, 6.3);
-        assert.equal(avec.totalL, Math.round((58.3 + 6.3) * 10) / 10);
+        assert.equal(avec.totalL, 64.6);
     });
 
     test('réserve perso de l\u2019avion majorée (reserveExtraMin)', () => {
         const d = computeLocalFuelDevis(60, { fuelBurnLph: 35, reserveExtraMin: 5 });
         assert.equal(d.reserveMin, 35);
-        assert.equal(d.reserveL, 20.4);
+        assert.equal(d.reserveL, 20.5, 'Audit 07/11, C-12 : carburant arrondi au supérieur');
         assert.equal(d.reserveBaseMin, 30);
         assert.equal(d.reserveExtraMin, 5);
-        assert.equal(d.totalL, 61.2);
+        assert.equal(d.totalL, 61.3);
     });
 
     test('arrondi au dixième OLIVE PAR OLIVE (plus d\u2019écart 0,1 L entre rendu complet et refresh à la frappe)', () => {
@@ -485,7 +487,8 @@ describe('computeDiversionLeg — cap de la branche dégagement', () => {
 test('computeDiversionLeg : vent de face > TAS → gsFallback signalé', () => {
     const fort = computeDiversionLeg(48, 2, 48.5, 2, 30, 100, { dir: 0, speedKt: 120 });
     assert.equal(fort.gsFallback, true);
-    assert.equal(fort.gsKt, 100);
+    assert.equal(fort.impossible, true);
+    assert.equal(fort.fuelL, null);
     const normal = computeDiversionLeg(48, 2, 48.5, 2, 30, 100, { dir: 0, speedKt: 20 });
     assert.equal(normal.gsFallback, false);
     assert.equal(normal.timeMin, 28);

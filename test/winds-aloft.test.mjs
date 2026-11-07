@@ -5,11 +5,15 @@ import { getWindAtAltitude, weightedMeanWind, fetchWindsAloftMulti, fetchWindsAl
 const W = (altFt, speedKt, dir) => ({ altFt, speedKt, dir });
 const WINDS = [W(363, 8, 180), W(1775, 14, 190), W(4786, 24, 210)];
 
-test('getWindAtAltitude : interpolation directe entre surfaces AMSL (plus de conversion AGL)', () => {
+test('Audit 07/11, C-11 : interpolation vectorielle (u, v) entre surfaces AMSL', () => {
     const t = (3000 - 1775) / (4786 - 1775);
+    const comp = (d, s) => [-Math.sin(d * Math.PI / 180) * s, -Math.cos(d * Math.PI / 180) * s];
+    const [ua, va] = comp(190, 14), [ub, vb] = comp(210, 24);
+    const u = ua + (ub - ua) * t, v = va + (vb - va) * t;
     const at = getWindAtAltitude(WINDS, 3000);
-    assert.equal(at.speedKt, Math.round(14 + 10 * t));
-    assert.equal(at.dir, Math.round(190 + 20 * t));
+    assert.equal(at.speedKt, Math.round(Math.hypot(u, v)));
+    assert.equal(at.dir, (Math.round(Math.atan2(-u, -v) * 180 / Math.PI) + 360) % 360);
+    assert.equal(at.dir, 201);
     const w = WINDS.map(x => ({ ...x }));
     w.groundElevFt = 1500;
     assert.deepEqual(getWindAtAltitude(w, 3000), at);
@@ -182,4 +186,9 @@ describe('fetchWindsAloftMulti — isobare/horaire (B1+M1, audit 27/09)', () => 
             globalThis.fetch = orig;
         }
     });
+});
+
+test('Audit 07/11, C-11 : vents opposés de même force → calme au milieu, pas un vent de travers fictif', () => {
+    const mid = getWindAtAltitude([W(1000, 10, 90), W(3000, 10, 270)], 2000);
+    assert.equal(mid.speedKt, 0);
 });

@@ -91,16 +91,17 @@ export function localReserveMin(ac = {}, isNight = false) {
 // par QNH bas (27,3 ft/hPa) ou air froid (4 ft par 1 000 ft et par °C sous ISA). La marge au relief
 // se calcule sur l'altitude vraie, et seul le sens défavorable est appliqué : chaud ou anticyclone
 // ne donnent aucun crédit.
-export function trueCruiseAltitude(cruiseFt, qnh, oat, source = null) {
+export function trueCruiseAltitude(cruiseFt, qnh, oat, source = null, elevFt = 0) {
     const alt = Number.isFinite(cruiseFt) ? cruiseFt : 0;
+    const elev = Number.isFinite(elevFt) ? elevFt : 0;
     let qnhPenaltyFt = 0;
     if (Number.isFinite(qnh) && qnh > 0) {
         qnhPenaltyFt = Math.max(0, 27.3 * (1013.25 - qnh));
     }
     let tempPenaltyFt = 0;
     if (Number.isFinite(oat)) {
-        const isaAtAlt = 15 - 1.98 * (alt / 1000);
-        tempPenaltyFt = Math.max(0, 4 * (alt / 1000) * (isaAtAlt - oat));
+        const deltaIsa = oat - (15 - 1.98 * (elev / 1000));
+        tempPenaltyFt = Math.max(0, 4 * (Math.max(0, alt - elev) / 1000) * -deltaIsa);
     }
     return {
         trueFt: Math.round(alt - qnhPenaltyFt - tempPenaltyFt),
@@ -120,7 +121,7 @@ function _depQnhOat(fromIcao) {
         if (shown !== String(fromIcao).toUpperCase() && req !== String(fromIcao).toUpperCase()) return null;
         if (lp.isMetar === false) return null;
         const wx = parseMetarQnhOat(lp.raw) || {};
-        return (wx.qnh != null || wx.oat != null) ? wx : null;
+        return (wx.qnh != null || wx.oat != null) ? { ...wx, elevFt: _officialElevFt(fromIcao, getAirportByICAO(fromIcao)) ?? 0 } : null;
     } catch { return null; }
 }
 // Marge conseillée : 1 000 ft le jour, 1 500 ft la nuit (FRA.5005 c) 5)).
@@ -201,22 +202,26 @@ export function localFlightIsNight(icao, tripMin, nowMs = Date.now()) {
     const endMs = nowNum + Math.max(0, tripMin || 0) * 60000;
     return isAeroNight(lat, lon, new Date(nowNum)) || isAeroNight(lat, lon, new Date(endMs));
 }
+export const ceil1 = (x) => Math.ceil(x * 10 - 1e-6) / 10 + 0;
+export const ceilMin = (x) => Math.ceil(x - 1e-6) + 0;
 export function computeLocalFuelDevis(tripMin, ac = {}, isNight = false) {
     const burn = ac?.fuelBurnLph ?? 35;
     const groundMin = TAXI_MIN_DEP + TAXI_MIN_ARR;
     const reserveBaseMin = localReserveMin(ac, isNight);
     const reserveMin = reserveBaseMin + (ac?.reserveExtraMin || 0);
-    const tripL = Math.round(tripMin / 60 * burn * 10) / 10;
-    const groundL = Math.round(groundMin / 60 * burn * 10) / 10;
-    const reserveL = Math.round(reserveMin / 60 * burn * 10) / 10;
-    const unusableL = Math.round(((ac?.unusableFuelL > 0) ? ac.unusableFuelL : 0) * 10) / 10;
+    const tripRaw = tripMin / 60 * burn, groundRaw = groundMin / 60 * burn, reserveRaw = reserveMin / 60 * burn;
+    const unusableRaw = (ac?.unusableFuelL > 0) ? ac.unusableFuelL : 0;
+    const tripL = ceil1(tripRaw);
+    const groundL = ceil1(groundRaw);
+    const reserveL = ceil1(reserveRaw);
+    const unusableL = ceil1(unusableRaw);
     return {
         local: true, tripMin, tripFuelL: tripL,
         groundMin, groundL,
         reserveMin, reserveL,
         reserveBaseMin, reserveExtraMin: ac?.reserveExtraMin || 0,
         unusableL,
-        totalL: Math.round((tripL + groundL + reserveL + unusableL) * 10) / 10,
+        totalL: ceil1(tripRaw + groundRaw + reserveRaw + unusableRaw),
     };
 }
 const OBSTACLE_CORRIDOR_NM = 0.5;
@@ -391,6 +396,11 @@ export function windCorrection(tcTrueCap, tasKt, wind) {
     };
 }
 
+export function legDeclination(depDecl, arrDecl) {
+    const a = Number.isFinite(depDecl) ? depDecl : null, b = Number.isFinite(arrDecl) ? arrDecl : null;
+    if (a == null && b == null) return 0;
+    return Math.round(((a ?? b) + (b ?? a)) / 2 * 10) / 10;
+}
 export function magneticTrackDeg(trueCourse, declination = 0) {
     if (!Number.isFinite(trueCourse)) return null;
     return ((trueCourse - (Number(declination) || 0)) % 360 + 360) % 360;
@@ -399,16 +409,23 @@ export function trueToMagneticHdg(trueHdg, declination) {
     return Math.round((((trueHdg - declination) % 360) + 360) % 360);
 }
 
-export function computeFuel(legTimeMin, fuelBurnLph, reserveMin, groundMin = 0) {
-    const tripFuelL = (legTimeMin / 60) * fuelBurnLph;
+export function climbExtraFuelL({ cruiseAltFt, depElevFt = 0, climbFpm, climbBurnLph, fuelBurnLph }) {
+    if (!(climbFpm > 0) || !(climbBurnLph > 0) || !(fuelBurnLph > 0) || !Number.isFinite(cruiseAltFt)) return 0;
+    const climbMin = Math.max(0, cruiseAltFt - (Number.isFinite(depElevFt) ? depElevFt : 0)) / climbFpm;
+    return Math.max(0, climbMin / 60 * (climbBurnLph - fuelBurnLph));
+}
+export function computeFuel(legTimeMin, fuelBurnLph, reserveMin, groundMin = 0, extraTripL = 0) {
+    const tripFuelL = (legTimeMin / 60) * fuelBurnLph + (extraTripL > 0 ? extraTripL : 0);
     const reserveL = (reserveMin / 60) * fuelBurnLph;
     const groundL = (groundMin / 60) * fuelBurnLph;
     return {
-        tripFuelL: Math.round(tripFuelL * 10) / 10,
-        reserveL: Math.round(reserveL * 10) / 10,
+        tripFuelL: ceil1(tripFuelL),
+        tripRawL: tripFuelL,
+        reserveL: ceil1(reserveL),
         groundMin: Math.round(groundMin),
-        groundL: Math.round(groundL * 10) / 10,
-        totalL: Math.round((tripFuelL + reserveL + groundL) * 10) / 10,
+        groundL: ceil1(groundL),
+        totalL: ceil1(tripFuelL + reserveL + groundL),
+        totalRawL: tripFuelL + reserveL + groundL,
     };
 }
 // Branche dégagement (NCO.OP.125) : carburant pour rejoindre la destination, puis le dégagement, plus
@@ -426,7 +443,8 @@ export function computeDiversionLeg(destLat, destLon, divLat, divLon, fuelBurnLp
     if (tasKt > 0) {
         const wcDiv = windCorrection(tc, tasKt, wind);
         gsFallback = !(wcDiv.gsKt > 0);
-        gsKt = gsFallback ? tasKt : wcDiv.gsKt;
+        gsKt = gsFallback ? 0 : wcDiv.gsKt;
+        out.impossible = gsFallback;
         if (!gsFallback && Number.isFinite(wcDiv.wcaDeg)) out.trueHeading = Math.round((tc + wcDiv.wcaDeg + 360) % 360);
     } else if (refGsKt > 0) {
         gsKt = refGsKt;
@@ -436,8 +454,9 @@ export function computeDiversionLeg(destLat, destLon, divLat, divLon, fuelBurnLp
     out.gsKt = gsKt;
     if (!(fuelBurnLph > 0)) return out;
     const timeMin = distNm / gsKt * 60 + INTEGRATION_MIN;
-    out.timeMin = Math.round(timeMin);
-    out.fuelL = Math.round(timeMin / 60 * fuelBurnLph * 10) / 10;
+    out.timeMin = ceilMin(timeMin);
+    out.fuelRawL = timeMin / 60 * fuelBurnLph;
+    out.fuelL = ceil1(out.fuelRawL);
     return out;
 }
 function _diversionFor(toLat, toLon, diversionIcao, fuelBurnLph, tasKt, wind, declination = 0) {
@@ -449,7 +468,9 @@ function _diversionFor(toLat, toLon, diversionIcao, fuelBurnLph, tasKt, wind, de
     const lon = memo?.lon ?? apt?.lon ?? null;
     if (lat == null || lon == null) return null;
     const d = computeDiversionLeg(toLat, toLon, lat, lon, fuelBurnLph, tasKt, wind);
-    return d ? { icao: code, ...d, magHeading: trueToMagneticHdg(d.trueHeading, declination || 0) } : null;
+    if (!d) return null;
+    const declDiv = legDeclination(declination || 0, getDeclinationForIcao(code, { lat, lon }));
+    return { icao: code, ...d, declination: declDiv, magHeading: trueToMagneticHdg(d.trueHeading, declDiv) };
 }
 export function diversionTerrainMaxFt(profile, obstacles, bandTerrain = null) {
     let max = -Infinity;
@@ -501,7 +522,7 @@ export function navLogLegs(plan, { tasKt = null } = {}) {
         const row = {
             fromIcao: lg.from?.icao ?? null, toIcao: lg.to?.icao ?? null,
             distNm: num(lg.distanceNm), distRemainNm: num(remain),
-            trueCourse: num(lg.trueCourse), rmDeg: magneticTrackDeg(lg.trueCourse, decl), cmDeg: num(lg.magHeading),
+            trueCourse: num(lg.trueCourse), rmDeg: magneticTrackDeg(lg.trueCourse, lg.declination ?? decl), cmDeg: num(lg.magHeading),
             zSecuFt: zSecuFt(highest, margin), zRetFt: num(lg.cruiseAltFt ?? plan.cruiseAltFt),
             gsKt: num(lg.groundSpeed),
             tsvMin: (tasKt && lg.distanceNm) ? Math.round(lg.distanceNm / tasKt * 60) : null,
@@ -520,13 +541,14 @@ export function navLogLegs(plan, { tasKt = null } = {}) {
         remain -= lg.distanceNm || 0;
         return row;
     });
-    out.totalFuelL = Math.round(out.reduce((s, r) => s + (r.fuelL || 0), 0) * 10) / 10;
+    out.totalFuelL = plan.fuel?.impossible || out.some(r => r.fuelL == null)
+        ? null : Math.round(out.reduce((s, r) => s + (r.fuelL || 0), 0) * 10) / 10;
     const div = plan.fuel?.diversion;
     if (div?.icao && Number.isFinite(div.distNm)) {
         out.push({
             fromIcao: legs[legs.length - 1].to?.icao ?? null, toIcao: div.icao,
             distNm: div.distNm, distRemainNm: div.distNm,
-            trueCourse: num(div.trueCourse), rmDeg: magneticTrackDeg(div.trueCourse, decl), cmDeg: num(div.magHeading),
+            trueCourse: num(div.trueCourse), rmDeg: magneticTrackDeg(div.trueCourse, div.declination ?? decl), cmDeg: num(div.magHeading),
             zSecuFt: zSecuFt(div.terrainMaxFt, margin), zRetFt: null, gsKt: num(div.gsKt),
             tsvMin: (tasKt && div.distNm) ? Math.round(div.distNm / tasKt * 60 + INTEGRATION_MIN) : null,
             tavMin: num(div.timeMin), fuelL: num(div.fuelL),
@@ -553,13 +575,18 @@ async function _withDiversionTerrain(div, destLat, destLon, destElevFt) {
     return div;
 }
 function _withDiversion(fuel, diversion) {
+    if (diversion?.impossible) return fuel.impossible ? { ...fuel, diversion, diversionL: null } : fuelImpossible({ ...fuel, diversion, diversionL: null });
     if (!diversion?.fuelL) return { ...fuel, diversion: diversion ?? null, diversionL: 0 };
     return {
         ...fuel,
         diversion,
         diversionL: diversion.fuelL,
-        totalL: Math.round((fuel.totalL + diversion.fuelL) * 10) / 10,
+        totalL: ceil1((fuel.totalRawL ?? fuel.totalL) + (diversion.fuelRawL ?? diversion.fuelL)),
+        totalRawL: (fuel.totalRawL ?? fuel.totalL) + (diversion.fuelRawL ?? diversion.fuelL),
     };
+}
+export function fuelImpossible(fuel) {
+    return { ...fuel, impossible: true, tripFuelL: null, totalL: null };
 }
 // Le carburant inutilisable du manuel n'est jamais consommable mais reste dans le réservoir :
 // le total requis l'inclut (retour pilote 19/09).
@@ -569,7 +596,7 @@ export function withUnusableFuel(fuel, unusableFuelL) {
     return {
         ...fuel,
         unusableL,
-        totalL: Math.round((fuel.totalL + unusableL) * 10) / 10,
+        totalL: fuel.totalL == null ? null : ceil1((fuel.totalRawL ?? fuel.totalL) + unusableL),
     };
 }
 export function computeLeg2Fuel({ distNm = null, localMin = null, tasKt, fuelBurnLph, reserveMin }) {
@@ -582,13 +609,13 @@ export function computeLeg2Fuel({ distNm = null, localMin = null, tasKt, fuelBur
     const reserveL = reserveMin / 60 * fuelBurnLph;
     return {
         isLocal,
-        navTimeMin: Math.round(navTimeMin),
-        navL: Math.round(navL * 10) / 10,
+        navTimeMin: ceilMin(navTimeMin),
+        navL: ceil1(navL),
         groundMin: GROUND_MIN,
-        groundL: Math.round(groundL * 10) / 10,
+        groundL: ceil1(groundL),
         reserveMin,
-        reserveL: Math.round(reserveL * 10) / 10,
-        totalL: Math.round((navL + groundL + reserveL) * 10) / 10,
+        reserveL: ceil1(reserveL),
+        totalL: ceil1(navL + groundL + reserveL),
     };
 }
 
@@ -621,23 +648,25 @@ export async function computeFlightPlan(fromIcao, toIcao, params) {
     const winds = await fetchWindsAloft(midLat, midLon, midEtaMs);
     const wind = winds ? getWindAtAltitude(winds, params.cruiseAltFt) : null;
 
-    const declination = getDeclinationForIcao(fromIcao, { lat: fromLat, lon: fromLon });
+    const declination = legDeclination(getDeclinationForIcao(fromIcao, { lat: fromLat, lon: fromLon }), getDeclinationForIcao(toIcao, { lat: toLat, lon: toLon }));
 
     const wc = windCorrection(tc, params.tasKt, wind);
 
     const trueHdg = (tc + wc.wcaDeg + 360) % 360;
     const magHdg = trueToMagneticHdg(trueHdg, declination);
 
-    const gsKt = wc.gsKt > 0 ? wc.gsKt : params.tasKt;
-    const legTimeMin = distNm / gsKt * 60;
+    const gsKt = wc.gsKt > 0 ? wc.gsKt : null;
+    const legTimeMin = gsKt ? distNm / gsKt * 60 : null;
     const reserveMin = regulatoryReserveMin(params)
         + (Number.isFinite(params.reserveExtraMin) ? Math.max(0, Math.min(60, params.reserveExtraMin)) : 0);
     const diversion = await _withDiversionTerrain(
         _diversionFor(toLat, toLon, params.diversionIcao, params.fuelBurnLph, params.tasKt, wind, declination),
         toLat, toLon, _officialElevFt(toIcao, toApt));
-    const fuel = withUnusableFuel(_withDiversion(
-        { ...computeFuel(legTimeMin, params.fuelBurnLph, reserveMin, GROUND_MIN), reserveMin },
+    const fuel0 = withUnusableFuel(_withDiversion(
+        { ...computeFuel(legTimeMin ?? 0, params.fuelBurnLph, reserveMin, GROUND_MIN,
+            climbExtraFuelL({ ...params, depElevFt: _officialElevFt(fromIcao, fromApt) })), reserveMin },
         diversion), params.unusableFuelL);
+    const fuel = gsKt ? fuel0 : fuelImpossible(fuel0);
 
     const elevReal = await fetchRouteElevation(fromLat, fromLon, toLat, toLon, null,
         [_officialElevFt(fromIcao, fromApt), _officialElevFt(toIcao, toApt)]);
@@ -651,7 +680,7 @@ export async function computeFlightPlan(fromIcao, toIcao, params) {
     const legalClearanceFt = clearanceLegalFt(params.isNight);
     const depWx = _depQnhOat(fromIcao);
     const trueCruise = trueCruiseAltitude(params.cruiseAltFt, depWx?.qnh, depWx?.oat,
-        depWx ? `METAR ${fromIcao}` : null);
+        depWx ? `METAR ${fromIcao}` : null, depWx?.elevFt);
     const clearance = elevReal
         ? evaluateClearance(elevProfile, trueCruise.trueFt, clearanceRegFt, routeObstacles, 0, 1, legalClearanceFt)
         : null;
@@ -669,8 +698,8 @@ export async function computeFlightPlan(fromIcao, toIcao, params) {
         trueHeading: Math.round(trueHdg),
         magHeading: magHdg,
         groundSpeed: gsKt,
-        gsFallback: !(wc.gsKt > 0),
-        legTimeMin: Math.round(legTimeMin),
+        gsFallback: !gsKt,
+        legTimeMin: legTimeMin == null ? null : ceilMin(legTimeMin),
         fuel,
         cruiseAltFt: params.cruiseAltFt,
         legCruiseFt: [params.cruiseAltFt],
@@ -704,6 +733,8 @@ export function getDefaultAircraftPerf() {
         fuelBurnLph: ac?.fuelBurnLph ?? 35,
         reserveExtraMin: ac?.reserveExtraMin ?? 0,
         unusableFuelL: ac?.unusableFuelL ?? 0,
+        climbFpm: ac?.climbFpm ?? null,
+        climbBurnLph: ac?.climbBurnLph ?? null,
         isULM: !!ac?.isULM,
     };
 }
@@ -724,6 +755,7 @@ export async function computeMultiLegFlightPlan(route, params) {
     const legs = [];
     let totalDistanceNm = 0, totalTimeMin = 0;
     let totalTripFuelL = 0;
+    let impossible = false;
     const reserveMin = regulatoryReserveMin(params)
         + (Number.isFinite(params.reserveExtraMin) ? Math.max(0, Math.min(60, params.reserveExtraMin)) : 0);
     const legWindPoints = [];
@@ -762,10 +794,13 @@ export async function computeMultiLegFlightPlan(route, params) {
         const wind = legWinds[i] ?? null;
         const wc = windCorrection(tc, params.tasKt, wind);
         const trueHdg = (tc + wc.wcaDeg + 360) % 360;
-        const magHdg = trueToMagneticHdg(trueHdg, declination);
-        const gsKt = wc.gsKt > 0 ? wc.gsKt : params.tasKt;
-        const legTimeMin = distNm / gsKt * 60;
-        const fuel = computeFuel(legTimeMin, params.fuelBurnLph, reserveMin);
+        const declLeg = legDeclination(getDeclinationForIcao(a.icao, a), getDeclinationForIcao(b.icao, b));
+        const magHdg = trueToMagneticHdg(trueHdg, declLeg);
+        const gsKt = wc.gsKt > 0 ? wc.gsKt : null;
+        const legTimeMin = gsKt ? distNm / gsKt * 60 : null;
+        const fuel = gsKt ? computeFuel(legTimeMin, params.fuelBurnLph, reserveMin, 0,
+            i === 0 ? climbExtraFuelL({ ...params, cruiseAltFt: altFt, depElevFt: a.elevFt }) : 0) : { tripFuelL: null, impossible: true };
+        if (!gsKt) impossible = true;
 
         legs.push({
             from: { icao: a.icao, lat: a.lat, lon: a.lon },
@@ -777,16 +812,17 @@ export async function computeMultiLegFlightPlan(route, params) {
             windCorrection: wc,
             trueHeading: Math.round(trueHdg),
             magHeading: magHdg,
+            declination: declLeg,
             groundSpeed: gsKt,
-            gsFallback: !(wc.gsKt > 0),
-            legTimeMin: Math.round(legTimeMin),
+            gsFallback: !gsKt,
+            legTimeMin: legTimeMin == null ? null : ceilMin(legTimeMin),
             fuel,
         });
         legDistNm.push(distNm);
 
         totalDistanceNm += distNm;
-        totalTimeMin += Math.round(legTimeMin);
-        totalTripFuelL += fuel.tripFuelL;
+        totalTimeMin += legTimeMin ?? 0;
+        totalTripFuelL += fuel.tripRawL ?? 0;
     }
     const legCoords = [];
     for (let i = 0; i < waypoints.length - 1; i++) {
@@ -806,7 +842,7 @@ export async function computeMultiLegFlightPlan(route, params) {
     if (elevReal && wpFr) {
         for (let i = 0; i < legs.length; i++) {
             const trueI = trueCruiseAltitude(legs[i].cruiseAltFt, depWx?.qnh, depWx?.oat,
-                depWx ? `METAR ${waypoints[0]?.icao}` : null);
+                depWx ? `METAR ${waypoints[0]?.icao}` : null, depWx?.elevFt);
             const c = evaluateClearance(elevProfile, trueI.trueFt, clearanceRegFt, routeObstacles,
                 wpFr[i], wpFr[i + 1], legalClearanceFt);
             legClearances.push(c);
@@ -815,11 +851,11 @@ export async function computeMultiLegFlightPlan(route, params) {
         }
     } else if (elevReal) {
         const trueCruise = trueCruiseAltitude(params.cruiseAltFt, depWx?.qnh, depWx?.oat,
-            depWx ? `METAR ${waypoints[0]?.icao}` : null);
+            depWx ? `METAR ${waypoints[0]?.icao}` : null, depWx?.elevFt);
         clearance = evaluateClearance(elevProfile, trueCruise.trueFt, clearanceRegFt, routeObstacles, 0, 1, legalClearanceFt);
     }
     const trueCruise = trueCruiseAltitude(params.cruiseAltFt, depWx?.qnh, depWx?.oat,
-        depWx ? `METAR ${waypoints[0]?.icao}` : null);
+        depWx ? `METAR ${waypoints[0]?.icao}` : null, depWx?.elevFt);
     const routeAirspaces = await loadRouteAirspaces(elevProfile, params.cruiseAltFt);
 
     const totalReserveL = (reserveMin / 60) * params.fuelBurnLph;
@@ -833,30 +869,32 @@ export async function computeMultiLegFlightPlan(route, params) {
     // Chaque branche porte le forfait de l'escale où elle arrive ; la dernière arrive à destination (forfait de base).
     legs.forEach((lg, i) => {
         const min = i < legs.length - 1 ? forfaitEscaleMin({ pose: legPoses[i], touch: legTouches[i] }) : 0;
-        lg.escale = { min, L: Math.round(min / 60 * params.fuelBurnLph * 10) / 10 };
+        lg.escale = { min, L: ceil1(min / 60 * params.fuelBurnLph) };
     });
     const groundMin = GROUND_MIN + legs.reduce((s, lg) => s + lg.escale.min, 0);
     const groundL = (groundMin / 60) * params.fuelBurnLph;
     const dest = waypoints[waypoints.length - 1];
     const destWind = legWinds[legWinds.length - 1] ?? null;
     const diversion = await _withDiversionTerrain(
-        _diversionFor(dest.lat, dest.lon, params.diversionIcao, params.fuelBurnLph, params.tasKt, destWind, declination),
+        _diversionFor(dest.lat, dest.lon, params.diversionIcao, params.fuelBurnLph, params.tasKt, destWind, getDeclinationForIcao(dest.icao, dest)),
         dest.lat, dest.lon, dest.elevFt);
     const wind = weightedMeanWind(legWinds.map((w, i) => ({ wind: w, weight: legDistNm[i] })));
-    const fuel = withUnusableFuel(_withDiversion({
-        tripFuelL: Math.round(totalTripFuelL * 10) / 10,
-        reserveL: Math.round(totalReserveL * 10) / 10,
+    const fuel0 = withUnusableFuel(_withDiversion({
+        tripFuelL: ceil1(totalTripFuelL),
+        reserveL: ceil1(totalReserveL),
         groundMin,
-        groundL: Math.round(groundL * 10) / 10,
-        totalL: Math.round((totalTripFuelL + totalReserveL + groundL) * 10) / 10,
+        groundL: ceil1(groundL),
+        totalL: ceil1(totalTripFuelL + totalReserveL + groundL),
+        totalRawL: totalTripFuelL + totalReserveL + groundL,
         reserveMin,
     }, diversion), params.unusableFuelL);
+    const fuel = impossible ? fuelImpossible(fuel0) : fuel0;
     return {
         waypoints,
         legs,
         totalDistanceNm: Math.round(totalDistanceNm * 10) / 10,
         totalDistanceKm: Math.round(totalDistanceNm * KT_TO_KMH),
-        totalTimeMin: Math.round(totalTimeMin),
+        totalTimeMin: impossible ? null : ceilMin(totalTimeMin),
         wind: wind ? { ...wind, altFt: params.cruiseAltFt } : null,
         declination,
         fuel,

@@ -163,6 +163,10 @@ function _render() {
                 <label title="${isFr ? 'Quantité INUTILISABLE du manuel de vol (jamais consommable, ex. 6 L sous la pompe) — le carburant embarqué du centrage l\u2019inclut (plafond : capacité totale du poste), et le devis l\u2019ajoute au total requis ; vide = tout le plein est utilisable' : 'UNUSABLE quantity from the POH (never burnable, e.g. 6 L below the pick-up) — the W&B fuel on board includes it (limit: total station capacity), and the quote adds it to the required total; empty = the whole load is usable'}">${isFr ? 'Inutilisable (L)' : 'Unusable (L)'}<input type="number" id="fleet-unusable" placeholder="${isFr ? 'ex. 6' : 'e.g. 6'}" min="0" max="99" step="1"></label>
             </div>
             <div class="fleet-form-row">
+                <label title="${isFr ? 'Vario de montée du manuel de vol : avec la conso en montée, le devis ajoute la surconsommation jusqu\u2019au niveau de croisière' : 'Climb rate from the POH: with the climb burn, the quote adds the extra fuel up to cruise level'}">${isFr ? 'Vario montée (ft/min)' : 'Climb rate (ft/min)'}<input type="number" id="fleet-climb-fpm" placeholder="${isFr ? 'ex. 600' : 'e.g. 600'}" min="0" max="3000" step="50"></label>
+                <label title="${isFr ? 'Consommation horaire en montée (manuel de vol)' : 'Fuel burn in climb (POH)'}">${isFr ? 'Conso montée (L/h)' : 'Climb burn (L/h)'}<input type="number" id="fleet-climb-burn" placeholder="${isFr ? 'ex. 25' : 'e.g. 25'}" min="0" max="500" step="1"></label>
+            </div>
+            <div class="fleet-form-row">
                 <label title="${isFr ? 'Limite vent traversier (manuel de vol / école) — le GO/NO-GO l\u2019utilise à la place des seuils génériques 12/15 kt' : 'Crosswind limit (POH/club) — used by GO/NO-GO instead of generic 12/15 kt'}">${isFr ? 'Limite traversier (kt)' : 'Crosswind limit (kt)'}<input type="number" id="fleet-xwind" placeholder="${isFr ? 'ex. 12' : 'e.g. 12'}" min="0" max="40" step="1"></label>
                 <label title="${isFr ? 'Minutes AJOUTÉES à la réserve réglementaire (jour : 15 ULM / 30 avion ; nuit : 45) dans le devis carburant' : 'Minutes ADDED to the legal reserve (day: 15 microlight / 30 aeroplane; night: 45) in the fuel plan'}">${isFr ? 'Réserve perso (min)' : 'Personal reserve (min)'}<input type="number" id="fleet-reserve-extra" placeholder="0" min="0" max="60" step="5"></label>
                 <label class="fleet-ulm" title="${isFr ? 'Aéronef ULM (arrêté du 17/02/2025, art. 4.1.4) — réserve carburant de jour du devis navigation : 15 min au lieu de 30' : 'Microlight (17/02/2025 order, art. 4.1.4) — day fuel reserve of the navigation plan: 15 min instead of 30'}"><input type="checkbox" id="fleet-ulm">${isFr ? 'ULM' : 'Microlight'}</label>
@@ -362,6 +366,8 @@ function _applySuggestion(ac) {
             set('fleet-cruise', ac.cruiseSpeedKt);
             set('fleet-burn', ac.fuelBurnLph);
             set('fleet-unusable', ac.unusableFuelL);
+            set('fleet-climb-fpm', ac.climbFpm);
+            set('fleet-climb-burn', ac.climbBurnLph);
             set('fleet-xwind', ac.xwindLimitKt);
             set('fleet-reserve-extra', ac.reserveExtraMin);
             const dayOnly = document.getElementById('fleet-dayonly');
@@ -397,6 +403,8 @@ function _applySuggestion(ac) {
         ['fleet-cruise', ac.cruiseSpeedKt],
         ['fleet-burn', ac.fuelBurnLph],
         ['fleet-unusable', ac.unusableFuelL],
+        ['fleet-climb-fpm', ac.climbFpm],
+        ['fleet-climb-burn', ac.climbBurnLph],
         ['fleet-xwind', ac.xwindLimitKt],
         ['fleet-reserve-extra', ac.reserveExtraMin],
     ];
@@ -439,6 +447,8 @@ function _fillForm(id) {
     document.getElementById('fleet-cruise').value = ac.cruiseSpeedKt || '';
     document.getElementById('fleet-burn').value = ac.fuelBurnLph || '';
     document.getElementById('fleet-unusable').value = ac.unusableFuelL || '';
+    document.getElementById('fleet-climb-fpm').value = ac.climbFpm || '';
+    document.getElementById('fleet-climb-burn').value = ac.climbBurnLph || '';
     document.getElementById('fleet-xwind').value = ac.xwindLimitKt || '';
     document.getElementById('fleet-reserve-extra').value = ac.reserveExtraMin || '';
     document.getElementById('fleet-ulm').checked = !!ac.isULM;
@@ -466,6 +476,8 @@ function _resetForm() {
     document.getElementById('fleet-cruise').value = '';
     document.getElementById('fleet-burn').value = '';
     document.getElementById('fleet-unusable').value = '';
+    document.getElementById('fleet-climb-fpm').value = '';
+    document.getElementById('fleet-climb-burn').value = '';
     document.getElementById('fleet-xwind').value = '';
     document.getElementById('fleet-reserve-extra').value = '';
     document.getElementById('fleet-ulm').checked = false;
@@ -509,7 +521,7 @@ function _wbDraftFrom(ac) {
         name: s.name, fuel: !!s.fuel,
         arm: (s.armMm != null && isFinite(s.armMm))
             ? String(+armFromMm(s.armMm, u.arm).toFixed(armDecimals(u.arm))) : '',
-        max: s.maxKg ? (s.fuel ? String(s.maxKg) : String(Math.round(massFromKg(s.maxKg, u.mass)))) : '',
+        max: s.fuel ? (s.capacityL ? String(s.capacityL) : '') : (s.maxKg ? String(Math.round(massFromKg(s.maxKg, u.mass))) : ''),
     }));
     d.envelope = wb.envelope.map(([m, a]) => [
         +massFromKg(m, u.mass).toFixed(1),
@@ -534,8 +546,8 @@ function _draftToWb() {
                      arm: _num(s.arm), max: _num(s.max) }))
         .map(s => ({ name: s.name, fuel: s.fuel,
                      armMm: isFinite(s.arm) ? armToMm(s.arm, u.arm) : null,
-                     maxKg: (isFinite(s.max) && s.max > 0)
-                         ? (s.fuel ? s.max : massToKg(s.max, u.mass)) : null }));
+                     maxKg: (!s.fuel && isFinite(s.max) && s.max > 0) ? massToKg(s.max, u.mass) : null,
+                     ...(s.fuel ? { capacityL: (isFinite(s.max) && s.max > 0) ? s.max : null } : {}) }));
     const mt = _num(d.mtow), de = _num(d.density), mp = _num(d.minPilot);
     return {
         units: { mass: u.mass, arm: u.arm },
@@ -762,6 +774,8 @@ function _doSave() {
         cruiseSpeedKt: cruise || null,
         fuelBurnLph: burn || null,
         unusableFuelL: unusable || null,
+        climbFpm: document.getElementById('fleet-climb-fpm').value.trim() || null,
+        climbBurnLph: document.getElementById('fleet-climb-burn').value.trim() || null,
         xwindLimitKt: xwind || null,
         reserveExtraMin: reserveExtra || 0,
         isULM: document.getElementById('fleet-ulm').checked,

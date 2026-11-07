@@ -109,7 +109,7 @@ describe('m13 — DA20 : capacité totale 76 L à la base', () => {
         const ac = acdb.AIRCRAFT_DB.find(a => a.type === 'DA20' && a.wb);
         assert.ok(ac?.wb?.stations, 'fiche DA20 introuvable');
         const fuel = ac.wb.stations.find(s => s.fuel);
-        assert.equal(fuel.maxKg, 76);
+        assert.equal(fuel.capacityL, 76);
     });
 });
 

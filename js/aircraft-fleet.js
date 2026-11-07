@@ -219,6 +219,11 @@ function _sanitizeWb(raw) {
         if (s.fuel === true) fuelSeen = true;
         const maxKg = num(s.maxKg);
         const name = String(s.name || '').slice(0, 24).trim() || 'Poste';
+        if (fuel) {
+            const capL = num(s.capacityL) > 0 ? num(s.capacityL) : maxKg;
+            stations.push({ name, armMm: isFinite(armMm) ? armMm : null, maxKg: null, capacityL: capL > 0 ? capL : null, fuel });
+            continue;
+        }
         stations.push({
             name,
             armMm: isFinite(armMm) ? armMm : null,
@@ -247,11 +252,10 @@ function _sanitizeWb(raw) {
         stations,
     };
 }
-// Capacité TOTALE du réservoir en litres (champ maxKg du poste carburant, lu en litres), inutilisable compris.
 function _fuelStationCapacityL(wb) {
     if (!wb || typeof wb !== 'object' || !Array.isArray(wb.stations)) return null;
     const st = wb.stations.find(s => s && s.fuel === true);
-    const cap = Number(st?.maxKg);
+    const cap = Number(st?.capacityL ?? st?.maxKg);
     return (isFinite(cap) && cap > 0) ? cap : null;
 }
 export function fuelCapacityOf(ac) {
@@ -274,6 +278,8 @@ function _sanitize(data) {
     const rem = parseInt(data.reserveExtraMin, 10);
     const lr = parseInt(data.ldgRoll, 10);
     const lf = parseInt(data.ldgFifty, 10);
+    const cfpm = parseInt(data.climbFpm, 10);
+    const cburn = parseFloat(data.climbBurnLph);
     let uf = parseFloat(data.unusableFuelL);
     if (isNaN(uf) || uf <= 0) {
         const legacy = parseInt(data.usableFuelL, 10);
@@ -291,6 +297,8 @@ function _sanitize(data) {
         safetyMargin: isNaN(sm) ? 20 : Math.max(0, Math.min(50, sm)),
         cruiseSpeedKt: isNaN(cs) || cs <= 0 ? null : cs,
         fuelBurnLph: isNaN(fb) || fb <= 0 ? null : fb,
+        climbFpm: isNaN(cfpm) || cfpm <= 0 || cfpm > 3000 ? null : cfpm,
+        climbBurnLph: isNaN(cburn) || cburn <= 0 || cburn > 500 ? null : cburn,
         // Carburant inutilisable du manuel : jamais consommable, il s'ajoute au total requis des devis.
         unusableFuelL: isNaN(uf) || uf <= 0 || uf > 99 ? null : uf,
         // Vent traversier démontré (manuel) : sans lui, le GO/NO-GO garde ses seuils génériques.

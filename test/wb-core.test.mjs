@@ -178,11 +178,13 @@ describe('wb — chargement du jour (persistance + plan)', () => {
     });
     test('resolveLoads : essence consommée TOUJOURS du plan courant, le reste mémorisé', () => {
         assert.deepEqual(wb.resolveLoads('ac_y', { fuel: { totalL: 96.4, tripFuelL: 58.3 } }),
-            { masses: {}, fuelL: 96, burnL: 58 });
+            { masses: {}, fuelL: 96, burnL: 58.3 });
+        assert.equal(wb.resolveLoads('ac_z', { fuel: { totalL: 96.4, tripFuelL: 46.3, groundL: 6.3 } }).burnL, 52.6,
+            'Audit 07/11, C-14 : carburant brûlé à l’arrivée = trajet + roulage et escales');
         assert.equal(wb.resolveLoads('ac_y', null).fuelL, 0);
         wb.writeWbLoads('ac_y', { masses: { Pilote: 80 }, fuelL: 60, burnL: 20 });
         assert.deepEqual(wb.resolveLoads('ac_y', { fuel: { totalL: 96.4, tripFuelL: 58.3 } }),
-            { masses: { Pilote: 80 }, fuelL: 60, burnL: 58 });
+            { masses: { Pilote: 80 }, fuelL: 60, burnL: 58.3 });
         assert.deepEqual(wb.resolveLoads('ac_y', null),
             { masses: { Pilote: 80 }, fuelL: 60, burnL: 20 });
     });

@@ -15,7 +15,7 @@ export function defaultStations() {
         { name: 'Passager 2', armMm: null, maxKg: 130, fuel: false },
         { name: 'Passager 3', armMm: null, maxKg: 130, fuel: false },
         { name: 'Bagages', armMm: null, maxKg: 40, fuel: false },
-        { name: 'Carburant', armMm: null, maxKg: null, fuel: true },
+        { name: 'Carburant', armMm: null, capacityL: null, fuel: true },
     ];
 }
 export function pointInEnvelope(envelope, mass, arm) {
@@ -142,6 +142,7 @@ export function stopBurnsL(plan) {
     for (let i = 0; i < legs.length - 1; i++) {
         cumul += Number(legs[i]?.fuel?.tripFuelL) || 0;
         if (poses[i]) out.push({ icao: legs[i]?.to?.icao || '', burnL: Math.round(cumul * 10) / 10 });
+        cumul += Number(legs[i]?.escale?.L) || 0;
     }
     return out;
 }
@@ -165,7 +166,7 @@ export function writeWbLoads(acId, loads) {
 export function resolveLoads(acId, plan) {
     const saved = readWbLoads(acId);
     const burnL = (plan?.fuel?.tripFuelL > 0)
-        ? Math.round(plan.fuel.tripFuelL)
+        ? Math.round((plan.fuel.tripFuelL + (Number(plan.fuel.groundL) || 0)) * 10) / 10
         : (saved ? saved.burnL : 0);
     if (saved) return { masses: saved.masses, fuelL: saved.fuelL, burnL };
     return {

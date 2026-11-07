@@ -111,6 +111,7 @@ export async function collectFileInputs() {
         metarAgeMin, tafState, arrWeather,
         notamCount, notamTotal, notamAgeMin, vac,
         fuelRequired, fuelOnBoard, fuelParts,
+        fuelImpossible: mode === 'nav' && !!state._lastNavPlan?.plan?.fuel?.impossible,
         diversion: mode === 'nav' ? !!state.diversionIcao : null,
         takeoffLevel, landingLevel, wbLevel,
     };
@@ -204,6 +205,7 @@ export function tileReason(key, t, inp, isFr) {
         return (isFr ? 'à consulter : ' : 'to view: ') + restes.join(', ');
     }
     if (key === 'fuel') {
+        if (x.unknown && inp.fuelImpossible) return isFr ? 'tronçon impossible avec ce vent' : 'leg impossible with this wind';
         if (x.unknown) return inp.mode === 'nav'
             ? (isFr ? 'plan de navigation non calculé' : 'nav plan not computed')
             : (isFr ? 'durée du vol non renseignée' : 'flight duration not set');

@@ -99,7 +99,7 @@ export function majBoutonRetour(fromIcao, toIcao) {
     }
 }
 import { getActiveAircraftId, getActiveAircraft, getFleet, updateAircraft, fuelCapacityOf } from './aircraft-fleet.js';
-import { getActiveRunwayNameForIcao, evaluateTakeoffFromRaw, evaluateLandingFromRaw, evaluateLandingAtDestination, fetchTafWithFallback, getAircraftRef, stopoverIcaos } from './takeoff-performance.js';
+import { getActiveRunwayNameForIcao, evaluateTakeoffFromRaw, evaluateLandingFromRaw, evaluateLandingAtDestination, fetchTafWithFallback, getAircraftRef, stopoverIcaos, ftToMNeed, ftToMAvail } from './takeoff-performance.js';
 import { showTakeoffWidget } from './takeoff-ui.js';
 import { takeoffProfileSvg, landingProfileSvg, svgForPrint } from './takeoff-profile.js';
 import { showFrequenciesWidget } from './frequencies-ui.js';
@@ -345,8 +345,8 @@ export async function showFlightPlanner(fromIcao, toIcao) {
         ? seq : [fromIcao, toIcao];
     const legAltitudesFt = effectiveLegAltitudes(route, cruiseAlt);
     const _compute = (night) => route.length >= 3
-        ? computeMultiLegFlightPlan(route, { cruiseAltFt: cruiseAlt, legAltitudesFt, tasKt, fuelBurnLph: burn, isNight: night, isULM: !!perf.isULM, diversionIcao: state.diversionIcao || null, reserveExtraMin: perf.reserveExtraMin ?? 0, unusableFuelL: perf.unusableFuelL ?? 0, poses: state.routePoses || [], touches: state.routeTouches || [] })
-        : computeFlightPlan(fromIcao, toIcao, { cruiseAltFt: cruiseAlt, legAltitudesFt, tasKt, fuelBurnLph: burn, isNight: night, isULM: !!perf.isULM, diversionIcao: state.diversionIcao || null, reserveExtraMin: perf.reserveExtraMin ?? 0, unusableFuelL: perf.unusableFuelL ?? 0 });
+        ? computeMultiLegFlightPlan(route, { cruiseAltFt: cruiseAlt, legAltitudesFt, tasKt, fuelBurnLph: burn, isNight: night, isULM: !!perf.isULM, diversionIcao: state.diversionIcao || null, reserveExtraMin: perf.reserveExtraMin ?? 0, unusableFuelL: perf.unusableFuelL ?? 0, climbFpm: perf.climbFpm, climbBurnLph: perf.climbBurnLph, poses: state.routePoses || [], touches: state.routeTouches || [] })
+        : computeFlightPlan(fromIcao, toIcao, { cruiseAltFt: cruiseAlt, legAltitudesFt, tasKt, fuelBurnLph: burn, isNight: night, isULM: !!perf.isULM, diversionIcao: state.diversionIcao || null, reserveExtraMin: perf.reserveExtraMin ?? 0, unusableFuelL: perf.unusableFuelL ?? 0, climbFpm: perf.climbFpm, climbBurnLph: perf.climbBurnLph });
     let plan = await _compute(isNight);
     if (myToken !== _plannerToken) return;
     const autoNight = !!plan && _nightAtEndpoints(plan, fromIcao, toIcao);
@@ -438,8 +438,17 @@ function _renderLoading(container, from, to, alt, tas, burn, isNight, isFr) {
 }
 function _divWindTxt(isFr) {
     return isFr
-        ? 'Vent de face plus fort que la TAS sur la branche de dégagement : temps et carburant calculés à la TAS, donc sous-estimés — dégagement impossible dans ces conditions'
-        : 'Headwind stronger than TAS on the alternate leg: time and fuel computed at TAS, hence underestimated — alternate unreachable in these conditions';
+        ? 'Tronçon impossible avec ce vent : vent de face plus fort que la TAS sur la branche de dégagement — pas de calcul carburant'
+        : 'Leg impossible with this wind: headwind stronger than TAS on the alternate leg — no fuel computed';
+}
+export function impossibleLegsLabel(plan, isFr) {
+    const legs = plan?.isMultiLeg ? (plan.legs || []) : (plan ? [plan] : []);
+    const ko = legs.filter(l => l.gsFallback).map(l => `${l.from?.icao || ''} → ${l.to?.icao || ''}`);
+    if (plan?.fuel?.diversion?.impossible) ko.push(`${isFr ? 'dégagement' : 'alternate'} ${plan.fuel.diversion.icao}`);
+    if (!ko.length) return '';
+    return isFr
+        ? `Tronçon impossible avec ce vent (${ko.join(', ')}) : vent de face plus fort que la vitesse propre — pas de calcul carburant.`
+        : `Leg impossible with this wind (${ko.join(', ')}): headwind stronger than true airspeed — no fuel computed.`;
 }
 async function _generateNavLogPdf(opts = {}) {
     const tab = window.open('', '_blank');
@@ -624,7 +633,8 @@ async function _generateNavLogPdfInto(tab, { file = false, local = false } = {})
             pose: r.pose, touch: r.touch, diversion: r.diversion || undefined,
         })),
     };
-    const FT_TO_M = ft => Math.round(ft * 0.3048);
+    const FT_TO_M = ft => ftToMNeed(ft);
+    const FT_TO_M_DISPO = ft => ftToMAvail(ft);
     const isFr3 = state.lang === 'fr';
     let takeoff = null;
     const mT = metarRaw.match(/\s(M?\d{2})\/M?\d{2}\s/);
@@ -641,9 +651,9 @@ async function _generateNavLogPdfInto(tab, { file = false, local = false } = {})
                 da: t.da,
                 groundRollM: FT_TO_M(t.groundRoll), fiftyFtM: FT_TO_M(t.fiftyFt),
                 fiftyMarM: FT_TO_M(t.fiftyMargined ?? t.fiftyFt * 1.2), marginPct: t.marginPct ?? 20,
-                runwayLengthM: t.runwayLength != null ? FT_TO_M(t.runwayLength) : null,
+                runwayLengthM: t.runwayLength != null ? FT_TO_M_DISPO(t.runwayLength) : null,
                 distLabel: t.declared ? `TORA ${t.declared.tora} / TODA ${t.declared.toda}` : null,
-                marginM: t.margin != null ? FT_TO_M(t.margin) : null,
+                marginM: t.margin != null ? FT_TO_M_DISPO(t.margin) : null,
                 level: t.level, message: t.message,
                 refLabel: `${FT_TO_M(acRef.groundRoll)}/${FT_TO_M(acRef.fiftyFt)}`,
                 surfaceLabel: surf ? surf.label : '—',
@@ -669,9 +679,9 @@ async function _generateNavLogPdfInto(tab, { file = false, local = false } = {})
                 icao: fromIcao,
                 da: l.da,
                 rollM: FT_TO_M(l.rollFt), fiftyM: FT_TO_M(fiftyMarginedFt), fiftyRawM: FT_TO_M(l.fiftyFt), marginPct: l.marginPct ?? 20,
-                runwayLengthM: l.runwayLength != null ? FT_TO_M(l.runwayLength) : null,
+                runwayLengthM: l.runwayLength != null ? FT_TO_M_DISPO(l.runwayLength) : null,
                 distLabel: l.distLabel || null,
-                marginM: l.margin != null ? FT_TO_M(l.margin) : null,
+                marginM: l.margin != null ? FT_TO_M_DISPO(l.margin) : null,
                 level: l.level, message: l.message,
                 headwindKt: l.headwindKt, crosswindKt: l.crosswindKt ?? null, crosswindSide: l.crosswindSide ?? null,
                 rwy: l.runwayName, forecast: l.forecast,
@@ -700,9 +710,9 @@ async function _generateNavLogPdfInto(tab, { file = false, local = false } = {})
             icao,
             da: l.da,
             rollM: FT_TO_M(l.rollFt), fiftyM: FT_TO_M(fiftyMarginedFt), fiftyRawM: FT_TO_M(l.fiftyFt), marginPct: l.marginPct ?? 20,
-            runwayLengthM: l.runwayLength != null ? FT_TO_M(l.runwayLength) : null,
+            runwayLengthM: l.runwayLength != null ? FT_TO_M_DISPO(l.runwayLength) : null,
             distLabel: l.distLabel || null,
-            marginM: l.margin != null ? FT_TO_M(l.margin) : null,
+            marginM: l.margin != null ? FT_TO_M_DISPO(l.margin) : null,
             level: l.level, message: l.message,
             headwindKt: l.headwindKt, crosswindKt: l.crosswindKt ?? null, crosswindSide: l.crosswindSide ?? null,
             rwy: l.runwayName, forecast: l.forecast,
@@ -1026,7 +1036,7 @@ function _leg2Compute(plan, isNight, tas, burn) {
     // Embarqué et requis comptent tous deux l'inutilisable : plafond = capacité totale.
     const usable = fuelCapacityOf(ac);
     const onBoard = (onBoardRaw != null && usable != null) ? Math.min(onBoardRaw, usable) : onBoardRaw;
-    const req2legs = leg2 ? Math.round((plan.fuel.totalL + leg2.totalL) * 10) / 10 : null;
+    const req2legs = (leg2 && plan.fuel.totalL != null) ? Math.round((plan.fuel.totalL + leg2.totalL) * 10) / 10 : null;
     const manque = (req2legs != null && onBoard != null) ? Math.round((req2legs - onBoard) * 10) / 10 : null;
     return { saved, icao: info ? info.icao : (/^[A-Z][A-Z0-9]{3}$/.test(icao) ? icao : ''),
              icaoInconnu: !info && /^[A-Z][A-Z0-9]{3}$/.test(icao),
@@ -1270,7 +1280,7 @@ function _renderResult(container, plan, isFr, isNight, alt, tas, burn) {
         if (!isMulti) return magneticTrackDeg(plan.trueCourse, declination);
         let sx = 0, sy = 0, w = 0;
         for (const lg of (plan.legs || [])) {
-            const h = magneticTrackDeg(lg.trueCourse, declination);
+            const h = magneticTrackDeg(lg.trueCourse, lg.declination ?? declination);
             if (!Number.isFinite(h)) continue;
             const d = lg.distanceNm || 1;
             sx += Math.sin(h * Math.PI / 180) * d;
@@ -1284,9 +1294,11 @@ function _renderResult(container, plan, isFr, isNight, alt, tas, burn) {
     const taFr = `${ta.taFt.toLocaleString('fr-FR')} ft${ta.icao ? `, ${ta.icao}` : ''}`;
     const taEn = `${ta.taFt.toLocaleString('en-US')} ft${ta.icao ? `, ${ta.icao}` : ''}`;
 
+    const impossibleTxt = impossibleLegsLabel(plan, isFr);
     container.innerHTML = `
         <div class="fp-route-line">${escapeHtml(from)} → ${escapeHtml(to)}</div>
         ${_renderInputs(from, to, fromName, toName, alt, tas, burn, isNight, isFr)}
+        ${impossibleTxt ? `<div class="fp-fuel-short fp-mt10" role="alert"><i data-lucide="wind" style="width:16px;height:16px;flex-shrink:0;"></i><span>${escapeHtml(impossibleTxt)}</span></div>` : ''}
 
         <div class="fp-grid fp-grid-line fp-mt10">
             <div class="fp-cell">
@@ -1300,7 +1312,7 @@ function _renderResult(container, plan, isFr, isNight, alt, tas, burn) {
             <div class="fp-cell">
                 <div class="fp-label" title="${isFr ? 'Cap magnétique à afficher au compas : route magnétique corrigée de la dérive due au vent' : 'Magnetic heading to fly on the compass: magnetic track corrected for wind drift'}">${isFr ? 'Cap magnétique (Cm)' : 'Magnetic heading (MH)'}</div>
                 <div class="fp-value fp-value-cap">${String(magHeading).padStart(3, '0')}°</div>
-                <div class="fp-muted">${isFr ? 'route magn. (Rm)' : 'magn. track (MT)'} ${_deg3(magneticTrackDeg(trueCourse, declination)) || '—'}°</div>
+                <div class="fp-muted">${isFr ? 'route magn. (Rm)' : 'magn. track (MT)'} ${_deg3(magneticTrackDeg(trueCourse, (isMulti ? firstLeg.declination : null) ?? declination)) || '—'}°</div>
             </div>
             <div class="fp-cell">
                 <div class="fp-label">${isFr ? 'Déclinaison' : 'Declination'}</div>
@@ -1342,7 +1354,7 @@ function _renderResult(container, plan, isFr, isNight, alt, tas, burn) {
                 ` : ''}
                 <div class="fp-cell">
                     <div class="fp-label">${isFr ? 'Vitesse sol (GS)' : 'Ground speed'}</div>
-                    <div class="fp-value"${gsFallback ? ` title="${isFr ? 'Vent ≥ TAS : GS réduite à la TAS (vent plus fort que la vitesse propre)' : 'Wind >= TAS: GS reduced to TAS'}"` : ''}>${groundSpeed} kt${gsFallback ? ' ⚠' : ''}</div>
+                    <div class="fp-value"${gsFallback ? ` title="${isFr ? 'Vent ≥ TAS : tronçon impossible avec ce vent' : 'Wind >= TAS: leg impossible with this wind'}" style="color:var(--c-bad);"` : ''}>${groundSpeed != null ? groundSpeed + ' kt' : '—'}${gsFallback ? ' ⚠' : ''}</div>
                 </div>
                 <div class="fp-cell">
                     <div class="fp-label">${isFr ? 'Temps de vol' : 'Flight time'}</div>
@@ -1356,7 +1368,7 @@ function _renderResult(container, plan, isFr, isNight, alt, tas, burn) {
             <div class="fp-grid fp-grid-${4 + (fuel.diversion ? 1 : 0) + (fuel.unusableL > 0 ? 1 : 0)} fp-mt6">
                 <div class="fp-cell">
                     <div class="fp-label">${isFr ? 'Trajet' : 'Trip'}</div>
-                    <div class="fp-value">${fuel.tripFuelL}L</div>
+                    <div class="fp-value">${fuel.tripFuelL ?? '—'}L</div>
                 </div>
                 ${fuel.diversion ? `
                 <div class="fp-cell" title="${isFr ? 'Rejoindre le terrain de dégagement depuis l\u2019arrivée (navigation + intégration)' : 'Reach the alternate field from destination (navigation + integration)'} : ${fuel.diversion.distNm} NM · ${fuel.diversion.timeMin ?? '—'} min${fuel.diversion.gsFallback ? ` — ${_divWindTxt(isFr)}` : ''}">
@@ -1379,7 +1391,7 @@ function _renderResult(container, plan, isFr, isNight, alt, tas, burn) {
                 </div>` : ''}
                 <div class="fp-cell">
                     <div class="fp-label">${isFr ? 'Total requis' : 'Total req.'}</div>
-                    <div class="fp-value fp-value-total">${fuel.totalL}L</div>
+                    <div class="fp-value fp-value-total">${fuel.totalL ?? '—'}L</div>
                 </div>
             </div>
         </div>
@@ -1420,7 +1432,7 @@ function _renderResult(container, plan, isFr, isNight, alt, tas, burn) {
                     const tc = plan.trueCruise;
                     if (!tc || !(tc.qnhPenaltyFt > 0 || tc.tempPenaltyFt > 0)) return '';
                     const parts = [];
-                    if (tc.qnhPenaltyFt > 0) parts.push(`calage ${tc.source ? tc.source.replace('METAR ', 'QNH ') : 'QNH'} −${tc.qnhPenaltyFt} ft`);
+                    if (tc.qnhPenaltyFt > 0) parts.push(`${isFr ? 'calage' : 'setting'} ${tc.source ? tc.source.replace('METAR ', 'QNH ') : 'QNH'} −${tc.qnhPenaltyFt} ft ${isFr ? '(pire cas)' : '(worst case)'}`);
                     if (tc.tempPenaltyFt > 0) parts.push(`air froid −${tc.tempPenaltyFt} ft`);
                     return `<div class="fp-note">
                         <i data-lucide="triangle-alert" style="width:12px;height:12px;vertical-align:middle;"></i>

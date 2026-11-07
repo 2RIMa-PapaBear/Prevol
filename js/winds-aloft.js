@@ -29,8 +29,11 @@ function _parseWindsLocation(d, targetMs) {
         const speedKmh = h[`windspeed_${p}hPa`]?.[i];
         const dir = h[`winddirection_${p}hPa`]?.[i];
         if (typeof speedKmh !== 'number' || typeof dir !== 'number') continue;
-        winds.push({ altFt: HPA_TO_FT[p], speedKt: Math.round(speedKmh * KT_PER_KMH), dir });
+        const ghM = h[`geopotential_height_${p}hPa`]?.[i];
+        const altFt = typeof ghM === 'number' && Number.isFinite(ghM) ? Math.round(ghM * 3.28084) : HPA_TO_FT[p];
+        winds.push({ altFt, speedKt: Math.round(speedKmh * KT_PER_KMH), dir });
     }
+    winds.sort((a, b) => a.altFt - b.altFt);
     return winds.length ? winds : null;
 }
 export async function fetchWindsAloftMulti(points, targetMs) {
@@ -51,7 +54,7 @@ export async function fetchWindsAloftMulti(points, targetMs) {
     if (todo.size === 0) return out;
 
     try {
-        const vars = LEVELS_HPA.flatMap(p => [`windspeed_${p}hPa`, `winddirection_${p}hPa`]).join(',');
+        const vars = LEVELS_HPA.flatMap(p => [`windspeed_${p}hPa`, `winddirection_${p}hPa`, `geopotential_height_${p}hPa`]).join(',');
 
         const list = [...todo.values()];
         const url = `${ENDPOINT}?latitude=${list.map(t => t.lat).join(',')}` +
@@ -106,9 +109,13 @@ export function getWindAtAltitude(winds, altFt) {
     for (let i = 0; i < winds.length - 1; i++) {
         const a = winds[i], b = winds[i + 1];
         if (altFt >= a.altFt && altFt <= b.altFt) {
-            const t = (altFt - a.altFt) / (b.altFt - a.altFt);
-            const speedKt = Math.round(a.speedKt + (b.speedKt - a.speedKt) * t);
-            const dir = _interpAngle(a.dir, b.dir, t);
+            const t = b.altFt > a.altFt ? (altFt - a.altFt) / (b.altFt - a.altFt) : 0;
+            const ua = -Math.sin(a.dir * Math.PI / 180) * a.speedKt, va = -Math.cos(a.dir * Math.PI / 180) * a.speedKt;
+            const ub = -Math.sin(b.dir * Math.PI / 180) * b.speedKt, vb = -Math.cos(b.dir * Math.PI / 180) * b.speedKt;
+            const u = ua + (ub - ua) * t, v = va + (vb - va) * t;
+            const speedKt = Math.round(Math.hypot(u, v));
+            if (speedKt === 0) return { speedKt: 0, dir: _interpAngle(a.dir, b.dir, t) };
+            const dir = ((Math.round(Math.atan2(-u, -v) * 180 / Math.PI) % 360) + 360) % 360;
             return { speedKt, dir };
         }
     }

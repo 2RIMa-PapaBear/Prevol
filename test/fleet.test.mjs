@@ -292,7 +292,7 @@ describe('base avions — Diamond DA20-A1 Katana (fiche complète POH)', () => {
         assert.equal(a1.unusableFuelL, 2);
         const st = n => a1.wb.stations.find(s => s.name === n);
         assert.equal(st('Bagages').maxKg, 20);
-        assert.equal(st('Carburant').maxKg, 76, 'capacité TOTALE 76 L (§2.14), utilisable = 76 − 2');
+        assert.equal(st('Carburant').capacityL, 76, 'capacité TOTALE 76 L (§2.14), utilisable = 76 − 2');
         assert.equal(acdb.VR_KT.DA20, 53, 'POH §5.3.5 : décollage à 53 KIAS');
     });
 
@@ -335,7 +335,7 @@ describe('base avions — Robin DR400-120 Petit Prince (fiche complète POH)', (
         assert.equal(dr.unusableFuelL, 10);
         const st = n => dr.wb.stations.find(s => s.name === n);
         assert.equal(st('Bagages').maxKg, 40);
-        assert.equal(st('Carburant').maxKg, 110, 'réservoir AR unique 110 L (p.1.6)');
+        assert.equal(st('Carburant').capacityL, 110, 'réservoir AR unique 110 L (p.1.6)');
         assert.equal(acdb.VR_KT['DR400-120'], 51, 'POH p.4.8 : décoller vers 90-100 km/h');
     });
 
@@ -381,7 +381,7 @@ describe('base avions — Robin DR400-140B (fiche complète POH)', () => {
         const st = n => dr.wb.stations.find(s => s.name === n);
         assert.equal(st('Bagages').maxKg, 40);
         assert.equal(st('Pilote').maxKg, 77);
-        assert.equal(st('Carburant').maxKg, 110, 'réservoir principal 110 L (2.06)');
+        assert.equal(st('Carburant').capacityL, 110, 'réservoir principal 110 L (2.06)');
         assert.equal(acdb.VR_KT['DR400-140'], 54, '7.24 : décollage à 100 km/h (54 kt)');
     });
 
@@ -426,7 +426,7 @@ describe('base avions — Dynamic WT9 LSA (fiche complète)', () => {
         const st = n => wt9.wb.stations.find(s => s.name === n);
         assert.equal(st('Bagages').maxKg, 40);
         assert.equal(st('Pilote').maxKg, 115, 'manuel LSA §2.7 : 115 kg par siège');
-        assert.equal(st('Carburant').maxKg, 126, 'manuel LSA §2.13 : 2 × 63 L');
+        assert.equal(st('Carburant').capacityL, 126, 'manuel LSA §2.13 : 2 × 63 L');
         assert.equal(wt9.unusableFuelL, 6, 'manuel LSA §2.13 : 2 × 2,9 L inutilisables → 120 L utilisables sur 126');
         assert.equal(wt9.reserveExtraMin, 5);
     });
