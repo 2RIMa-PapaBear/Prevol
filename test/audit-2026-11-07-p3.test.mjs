@@ -101,3 +101,29 @@ describe('P3-D · accessibilité et cibles (audit 07/11)', () => {
         assert.match(js, /map\.dragging\.disable\(\)/);
     });
 });
+
+describe('P3-E · design (audit 07/11)', () => {
+    test('Audit 07/11, A-15 : zones R, P et D d\u2019une seule couleur', async () => {
+        const fs = await import('node:fs');
+        const src = fs.readFileSync(new URL('../js/airspaces.js', import.meta.url), 'utf8');
+        assert.match(src, /export const RDP_COLOR = '#DC2626';/);
+        const bloc = src.slice(src.indexOf("'RESTRICTED': {"), src.indexOf("'PROHIBITED': {") + 80);
+        assert.ok(!/#EF4444/.test(bloc), 'plus de #EF4444 sur R et D');
+    });
+    test('Audit 07/11, A-14 : icônes Lucide sur la grille 14 / 16 / 20 px', async () => {
+        const fs = await import('node:fs');
+        const tailles = new Set();
+        for (const f of fs.readdirSync(new URL('../js/', import.meta.url))) {
+            if (!f.endsWith('.js')) continue;
+            const s = fs.readFileSync(new URL(`../js/${f}`, import.meta.url), 'utf8');
+            for (const m of s.matchAll(/<i data-lucide="[^"]*"[^>]*style="[^"]*width: ?(\d+)px; ?height: ?\1px/g)) tailles.add(+m[1]);
+        }
+        tailles.delete(29);
+        assert.deepEqual([...tailles].sort((a, b) => a - b), [14, 16, 20]);
+    });
+    test('Audit 07/11, A-18 : VAC en paysage si l\u2019image est plus large que haute', async () => {
+        const { vacPaysage } = await import('../js/navlog-pdf.js');
+        assert.equal(vacPaysage({ w: 1400, h: 1000 }), true);
+        assert.equal(vacPaysage({ w: 1000, h: 1400 }), false);
+    });
+});

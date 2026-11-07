@@ -74,7 +74,7 @@ button:focus-visible, input:focus-visible, textarea:focus-visible { outline: var
 
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
 
-.lucide { vertical-align: middle; display: inline-block; }
+.lucide { vertical-align: middle; display: inline-block; stroke-width: 2; }
 .icon-sm { width: 16px; height: 16px; margin-right: 6px; }
 .icon-md { width: 20px; height: 20px; margin-right: 8px; }
 .alert-emoji { width: 18px; height: 18px; margin-right: 4px; flex-shrink: 0; }
@@ -932,9 +932,10 @@ body.mode-local #alternates-container { display: none !important; }
     width: 24px;
     height: 24px;
     flex: 0 0 24px;
-    color: #FFFFFF;
+    color: var(--rp-ic, #0040A0);
+    background: #FFFFFF;
+    border-radius: 4px;
 }
-.theme-light .rp-menu .rp-menu-ic { color: var(--rp-ic, #0040A0); }
 .rn-marker { overflow: visible; }
 .rn-marker > svg { position: relative; z-index: 2; }
 .rn-marker .rn-ann {
@@ -1815,7 +1816,7 @@ html.theme-light .wb-dot-zf { background: var(--wb-empty, #475569); }
 .wb-fuel-grid.wb-fuel-grid-6 { grid-template-columns: repeat(5, minmax(0, 1fr)) minmax(0, 1.25fr); }
 .wb-duration-group .wb-fuel-grid.wb-fuel-grid-6 { gap: 6px 6px; }
 .wb-duration-group .wb-fuel-grid-6 .wb-fuel-cell { gap: 4px; padding: 4px 6px; }
-.wb-duration-group .wb-fuel-grid-6 .wb-fuel-cell span { font-size: 8.5px; letter-spacing: 0.3px; }
+.wb-duration-group .wb-fuel-grid-6 .wb-fuel-cell span { font-size: 11px; letter-spacing: 0.3px; }
 .wb-duration-group .wb-fuel-grid-6 .wb-fuel-cell b { font-size: var(--fs-legende); }
 .wb-duration-group .wb-fuel-grid-6 .wb-fuel-cell.wb-fuel-total b { font-size: var(--fs-corps); }
 @media (max-width: 700px) {
@@ -3742,7 +3743,7 @@ body.panel-order-moving * {
     .agglo-pop-alt, .zone-pop-raw { margin-top: 4px; }
     .agglo-pop-actions { margin-top: 6px; }
     /* Hors échelle : deux boutons doivent tenir sur une ligne dans une fiche de 200 px environ. */
-    .agglo-pop .agglo-pop-actions .agglo-btn { font-size: 11px; padding: 4px 8px; }
+    .agglo-pop .agglo-pop-actions .agglo-btn { font-size: var(--fs-legende); padding: 4px 8px; }
 }
 
 /* Téléphone : marges resserrées (le graphique METAR/TAF n'avait que 251 px sur 375), en-tête sur deux rangées propres */
@@ -3781,7 +3782,7 @@ body.panel-order-moving * {
 .elev-cloud-chip { display: inline-flex; align-items: center; gap: 5px; font: 600 var(--fs-legende) 'DM Mono', monospace; padding: 2px 8px 2px 3px; border-radius: 999px; border: 1px solid var(--border-color); background: var(--inner-bg); color: var(--text-color); cursor: pointer; white-space: nowrap; }
 .elev-cloud-chip:hover { border-color: var(--primary); }
 .elev-cloud-chip[aria-pressed="true"] { border-color: #2563EB; background: rgba(37, 99, 235, 0.14); }
-.elev-cloud-num { display: inline-grid; place-items: center; width: 15px; height: 15px; border-radius: 50%; background: #475569; color: #fff; font-size: 9px; font-weight: 700; }
+.elev-cloud-num { display: inline-grid; place-items: center; width: 15px; height: 15px; border-radius: 50%; background: #475569; color: #fff; font-size: 11px; font-weight: 700; }
 .elev-cloud-chip[aria-pressed="true"] .elev-cloud-num { background: #2563EB; }
 .elev-cloud-note { font: 600 var(--fs-legende) 'DM Mono', monospace; padding: 2px 8px; border-radius: 999px; border: 1px dashed var(--border-color); color: var(--text-muted); white-space: nowrap; }
 .elev-cloud-note-cb { border: 1px solid var(--danger); color: var(--danger); background: rgba(239, 83, 80, 0.12); white-space: normal; }
@@ -4238,3 +4239,5 @@ html.theme-light :is(.notam-orig-toggle, .notam-orig-body, .notam-period) { colo
 }
 .map-gesture-hint { position: absolute; inset: 0; z-index: 1100; display: flex; align-items: center; justify-content: center; padding: var(--sp-4); background: rgba(2, 6, 23, .45); color: #FFFFFF; font: 600 var(--fs-sous) 'DM Sans', sans-serif; text-align: center; pointer-events: none; opacity: 0; transition: opacity .2s ease; }
 .map-gesture-hint.visible { opacity: 1; }
+
+.widget-value, [class*="value"] { font-variant-numeric: tabular-nums; }

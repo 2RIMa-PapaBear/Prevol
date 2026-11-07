@@ -43,7 +43,7 @@ function _renderWidget(container, result, icao, note) {
         fleetBtn.className = 'fleet-open-btn';
         fleetBtn.title = lblManage;
         fleetBtn.style.cssText = 'background:none; border:1px solid var(--border-color); color:var(--text-muted); border-radius:6px; padding:3px 8px; font-size:var(--fs-legende); cursor:pointer; display:flex; align-items:center; gap:4px; margin-left:auto; margin-right:8px;';
-        fleetBtn.innerHTML = `<i data-lucide="plane" style="width:13px;height:13px;"></i> ${isFr ? 'Flotte' : 'Fleet'}`;
+        fleetBtn.innerHTML = `<i data-lucide="plane" style="width:14px;height:14px;"></i> ${isFr ? 'Flotte' : 'Fleet'}`;
         fleetBtn.addEventListener('click', (e) => e.stopPropagation());
         header.appendChild(fleetBtn);
         if (window.lucide) window.lucide.createIcons({ root: header });
@@ -91,14 +91,14 @@ const _ldgQuoi = (etape, isFr) => etape === 'div' ? (isFr ? ' dégagement' : ' a
 function _ldgTitleHTML(icao, isFr, etape) {
     return `
                     <div class="to-kicker">
-                        <i data-lucide="plane-landing" style="width:13px;height:13px;"></i>
+                        <i data-lucide="plane-landing" style="width:14px;height:14px;"></i>
                         ${isFr ? 'Atterrissage' : 'Landing'}${_ldgQuoi(etape, isFr)} · ${escapeHtml(icao)}
                     </div>`;
 }
 function _ldgLoadingHTML(icao, isFr, etape) {
     return _ldgTitleHTML(icao, isFr, etape) + `
                     <div class="to-empty">
-                        <i data-lucide="loader-2" style="width:15px;height:15px;animation:spin 1s linear infinite;vertical-align:middle;margin-right:6px;"></i>
+                        <i data-lucide="loader-2" style="width:16px;height:16px;animation:spin 1s linear infinite;vertical-align:middle;margin-right:6px;"></i>
                         ${isFr ? `Calcul de l'atterrissage à ${escapeHtml(icao)} (météo du terrain)…` : `Computing landing at ${escapeHtml(icao)} (airfield weather)…`}
                     </div>`;
 }
@@ -135,12 +135,12 @@ function _ldgSectionHTML(landing, icao, isFr, activeRwyFallback, etape = false) 
     const rwyVal = landing.runwayName || activeRwyFallback;
     return `
             <div class="to-kicker">
-                <i data-lucide="plane-landing" style="width:13px;height:13px;"></i>
+                <i data-lucide="plane-landing" style="width:14px;height:14px;"></i>
                 ${isFr ? 'Atterrissage' : 'Landing'}${_ldgQuoi(etape, isFr)} · ${escapeHtml(icao)}
             </div>
             ${landing.metarFrom ? `
             <div class="to-help">
-                <i data-lucide="info" style="width:11px;height:11px;vertical-align:middle;"></i>
+                <i data-lucide="info" style="width:14px;height:14px;vertical-align:middle;"></i>
                 ${isFr
                     ? `${escapeHtml(icao)} sans METAR propre — météo de <b>${escapeHtml(landing.metarFrom)}</b> (${landing.metarDistNm} NM)`
                     : `${escapeHtml(icao)} has no METAR — weather from <b>${escapeHtml(landing.metarFrom)}</b> (${landing.metarDistNm} NM)`}
@@ -167,7 +167,7 @@ function _ldgSectionHTML(landing, icao, isFr, activeRwyFallback, etape = false) 
                 ` : ''}
             </div>
             <div class="to-help-tight">
-                <i data-lucide="info" style="width:11px;height:11px;vertical-align:middle;"></i>
+                <i data-lucide="info" style="width:14px;height:14px;vertical-align:middle;"></i>
                 ${isFr
                     ? `Distances d'arrêt corrigées densité-altitude, vent et état de piste (réf. POH « Atterr. roulement / 50 ft » de la flotte)${landing.forecast ? ' — piste prévue au vent du METAR de l\u2019arrivée, à confirmer en approche' : ''}.`
                     : `Stop distances corrected for density altitude, wind and runway state (fleet POH refs)${landing.forecast ? ' — runway forecast from the arrival METAR wind, confirm on approach' : ''}.`}
@@ -242,7 +242,7 @@ function render(container, r, icao) {
             ` : ''}
         </div>
         <div class="to-help-8">
-            <i data-lucide="info" style="width:11px;height:11px;vertical-align:middle;"></i>
+            <i data-lucide="info" style="width:14px;height:14px;vertical-align:middle;"></i>
             ${isFr
                 ? `Distances corrigées densité-altitude, vent arrière et état de piste (réf. manuel de vol au niveau mer/ISA). « Flotte » pour gérer tes avions.`
                 : `Distances corrected for density altitude, tailwind and runway state (POH ref. at SL/ISA). "Fleet" to manage your aircraft.`}
@@ -262,7 +262,7 @@ function render(container, r, icao) {
             ${divIcao ? `<div class="to-ldg-stop to-ldg-div" data-icao="${escapeHtml(divIcao)}">${_ldgLoadingHTML(divIcao, isFr, 'div')}</div>` : ''}
         </div>` : (!isNav || hasNavDest ? `
         <div class="to-ldg-warn">
-            <i data-lucide="plane-landing" style="width:13px;height:13px;vertical-align:-2px;color:var(--c-warn);"></i>
+            <i data-lucide="plane-landing" style="width:14px;height:14px;vertical-align:-2px;color:var(--c-warn);"></i>
             ${isFr
                 ? ` Pour calculer l'atterrissage${isNav ? ` à ${escapeHtml(ldgTarget)}` : ''}, renseigne les distances du manuel de vol dans la flotte — champs <b>« Atterr. roulement (ft) »</b> et <b>« Atterr. 50ft (ft) »</b>.`
                 : ` To compute the landing${isNav ? ` at ${escapeHtml(ldgTarget)}` : ''}, enter the POH distances in the fleet — fields <b>"Landing roll (ft)"</b> and <b>"Landing 50ft (ft)"</b>.`}

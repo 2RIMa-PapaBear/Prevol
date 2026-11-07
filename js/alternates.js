@@ -469,7 +469,7 @@ function _render(rows, depIcao, ctx = { mode: 'local' }) {
                 ${ldgWarn}
                 <button class="alt-divert${chosen ? ' on' : ''}${reco ? ' reco' : ''}" data-icao="${escapeHtml(r.code)}"
                     title="${escapeHtml(title)}" aria-pressed="${chosen ? 'true' : 'false'}">
-                    <i data-lucide="${chosen ? 'flag' : 'plus'}" style="width:13px;height:13px;"></i>
+                    <i data-lucide="${chosen ? 'flag' : 'plus'}" style="width:14px;height:14px;"></i>
                 </button>
                 ${reco ? `<span class="alt-reco">${isFr ? 'Recommandé' : 'Suggested'}</span>` : ''}
             </div>`;
@@ -492,7 +492,7 @@ function _render(rows, depIcao, ctx = { mode: 'local' }) {
     }
 
     html += `<div style="font-size:var(--fs-legende); color:var(--text-muted); margin-top:10px; line-height:1.5;">
-        <i data-lucide="info" style="width:13px;height:13px;vertical-align:middle;"></i>
+        <i data-lucide="info" style="width:14px;height:14px;vertical-align:middle;"></i>
         ${isRoute
             ? (isFr
                 ? `<strong>Dégagement</strong> : terrains à moins de ${DEGAGEMENT_RAYON_NM} NM de l’arrivée, du plus proche au plus éloigné. Le bouton <strong>+</strong> le désigne terrain de dégagement : la branche carburant (arrivée → dégagement) s'ajoute au devis — Trajet + Dégagement + Réserve. <strong>En route</strong> : 8 terrains régulièrement espacés le long du trajet, pour un déroutement. « * » : METAR de la station la plus proche. Clique un terrain pour le charger. <strong>⚠</strong> : piste limitative ou insuffisante pour l'avion actif (performances d'atterrissage de la flotte, jamais recommandée si insuffisante).`

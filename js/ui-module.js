@@ -408,16 +408,16 @@ export function updateFavoritesUI(onSelect) {
 
         html += `<button class="history-item fav-item" data-icao="${escapeHtml(icao)}" style="display:flex; flex-direction:row; align-items:center; padding: 6px 8px 6px 4px; gap: 6px;">
             <div class="fav-drag-handle" title="${isFr ? 'Glisser pour classer' : 'Drag to reorder'}" style="padding: 2px; margin:0;">
-                <i data-lucide="grip-vertical" style="width:14px; height:14px; margin:0;"></i>
+                <i data-lucide="grip-vertical" style="width:14px;height:14px; margin:0;"></i>
             </div>
             <div class="fav-remove-btn fav-remove" data-icao="${escapeHtml(icao)}" style="padding: 2px; margin:0;">
-                <i data-lucide="x" style="width:16px; height:16px; margin:0;"></i>
+                <i data-lucide="x" style="width:16px;height:16px; margin:0;"></i>
             </div>
             <div style="display:flex; flex-direction:column; flex:1; min-width:0; text-align:left;">
                 <div style="display:flex; flex-direction:row; align-items:center; gap:4px; min-width:0;">
                     <span class="history-icao">${escapeHtml(icao)}</span>
                     <div class="fav-startup-btn fav-startup" data-icao="${escapeHtml(icao)}" title="${isFr ? (isStartup ? 'Ne plus charger au démarrage' : 'Charger au démarrage') : (isStartup ? 'Stop loading on startup' : 'Load on startup')}" style="padding:1px; cursor:pointer; opacity:${isStartup ? '1' : '0.4'}; color:${isStartup ? 'var(--c-warn)' : 'var(--text-muted)'};">
-                        <i data-lucide="${isStartup ? 'pin' : 'pin-off'}" style="width:14px; height:14px; margin:0;"></i>
+                        <i data-lucide="${isStartup ? 'pin' : 'pin-off'}" style="width:14px;height:14px; margin:0;"></i>
                     </div>
                     <span class="fav-status-badge" title=""></span>
                 </div>

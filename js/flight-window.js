@@ -120,7 +120,7 @@ function render(lat, lon) {
         <div class="flight-window-content fw-content">
             <div class="flight-window-status fw-status">
             <div class="flight-window-icon" style="width:42px; height:42px; border-radius:50%; background:${cfg.bg}; border:2px solid ${fg}; display:flex; align-items:center; justify-content:center; flex-shrink:0;">
-                <i data-lucide="${cfg.icon}" style="width:22px; height:22px; color:${fg};"></i>
+                <i data-lucide="${cfg.icon}" style="width:20px;height:20px; color:${fg};"></i>
                 </div>
                 <div class="fw-text">
                     <!-- PAS de white-space:nowrap sur le libellé : un libellé

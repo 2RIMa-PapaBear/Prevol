@@ -45,7 +45,7 @@ export function refreshWbWidget(icao = state.requestedIcao) {
         fleetBtn.className = 'fleet-open-btn';
         fleetBtn.title = lblManage;
         fleetBtn.style.cssText = 'background:none; border:1px solid var(--border-color); color:var(--text-muted); border-radius:6px; padding:3px 8px; font-size:var(--fs-legende); cursor:pointer; display:flex; align-items:center; gap:4px; margin-left:auto; margin-right:8px;';
-        fleetBtn.innerHTML = `<i data-lucide="plane" style="width:13px;height:13px;"></i> ${isFr ? 'Flotte' : 'Fleet'}`;
+        fleetBtn.innerHTML = `<i data-lucide="plane" style="width:14px;height:14px;"></i> ${isFr ? 'Flotte' : 'Fleet'}`;
         fleetBtn.addEventListener('click', (e) => e.stopPropagation());
         fleetBtn.addEventListener('click', () => {
             import('./fleet-ui.js').then(({ openFleetManager }) => openFleetManager(() => { refreshWbWidget(icao); })).catch(signalerModuleIndisponible);
@@ -131,7 +131,7 @@ function _render(body, ac, isFr) {
         <div class="wb-clamp-note" id="wb-clamp-note" role="status" hidden></div>
         <div class="wb-verdict" id="wb-verdict"></div>
         <div class="wb-note">
-            <i data-lucide="info" style="width:11px;height:11px;vertical-align:middle;"></i>
+            <i data-lucide="info" style="width:14px;height:14px;vertical-align:middle;"></i>
             ${isFr
                 ? (isNav
                     ? 'Carburant embarqué pré-rempli du plan de nav (modifiable) ; essence consommée = trajet du plan de vol (non modifiable). Point Arrivée = carburant embarqué − essence consommée. Enveloppe, postes et masse à vide : fenêtre Flotte.'

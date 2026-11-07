@@ -223,12 +223,12 @@ function _buildOverlay(code, numPages, data, isFr) {
     const btn = (id, t, h, extra = '') => `<button data-vac="${id}" title="${t}" style="background:none;border:1px solid var(--border-color,rgba(255,255,255,.15));border-radius:6px;color:var(--text-color,#F8FAFC);height:28px;cursor:pointer;font-size:var(--fs-corps);font-weight:700;${extra}">${h}</button>`;
     ov.innerHTML = `
         <div style="display:flex;align-items:center;gap:8px;padding:8px 12px;background:var(--panel-bg,#0F172A);border-bottom:1px solid var(--border-color,rgba(255,255,255,.15));flex:0 0 auto;flex-wrap:wrap;">
-            <i data-lucide="map" style="width:15px;height:15px;color:var(--primary,#38BDF8);"></i>
+            <i data-lucide="map" style="width:16px;height:16px;color:var(--primary,#38BDF8);"></i>
             <span style="font-weight:700;font-size:var(--fs-corps);color:var(--text-color,#F8FAFC);">${code}</span>
             <span style="font-size:var(--fs-legende);color:var(--text-muted,#94A3B8);">${isFr ? 'Carte VAC · Atterrissage à vue · SIA' : 'VAC · Visual approach · SIA'}</span>
             <span data-vac="badge" title="${isFr ? 'carte enregistrée sur cet appareil' : 'stored on this device'}" style="font-size:var(--fs-legende);font-weight:700;color:${data.offline ? '#2DD4BF' : 'var(--text-muted,#94A3B8)'};border:1px solid var(--border-color,rgba(255,255,255,.15));border-radius:4px;padding:2px 7px;">${badge}</span>
             <span style="flex:1;"></span>
-            ${btn('out', isFr ? 'Ouvrir le PDF original' : 'Open original PDF', `<i data-lucide="external-link" style="width:13px;height:13px;"></i>`, 'padding:0 9px;display:flex;align-items:center;')}
+            ${btn('out', isFr ? 'Ouvrir le PDF original' : 'Open original PDF', `<i data-lucide="external-link" style="width:14px;height:14px;"></i>`, 'padding:0 9px;display:flex;align-items:center;')}
             ${btn('minus', isFr ? 'Réduire' : 'Zoom out', '−', 'width:28px;')}
             <span data-vac="pct" style="font-family:'DM Mono',monospace;font-size:var(--fs-legende);color:var(--text-muted,#94A3B8);min-width:42px;text-align:center;">100%</span>
             ${btn('plus', isFr ? 'Agrandir' : 'Zoom in', '+', 'width:28px;')}

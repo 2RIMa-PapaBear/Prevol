@@ -429,7 +429,7 @@ function _renderLoading(container, from, to, alt, tas, burn, isNight, isFr) {
         <div class="fp-route-line">${escapeHtml(from)} → ${escapeHtml(to)}</div>
         ${_renderInputs(from, to, fromName, toName, alt, tas, burn, isNight, isFr)}
         <div class="fp-loading fp-empty">
-            <i data-lucide="loader-2" style="width:18px;height:18px;animation:spin 1s linear infinite;vertical-align:middle;margin-right:6px;"></i>
+            <i data-lucide="loader-2" style="width:20px;height:20px;animation:spin 1s linear infinite;vertical-align:middle;margin-right:6px;"></i>
             ${isFr ? 'Récupération des vents et du relief...' : 'Fetching winds and terrain...'}
         </div>
     `;
@@ -1056,14 +1056,14 @@ function _leg2InnerHtml(plan, isFr, isNight, tas, burn) {
         res += `<div class="fp-leg2-line">${t('Requis (étapes intégrées, avec vent)', 'Required (legs included, with wind)')} : <b class="fp-accent">${reqAbs} L</b>`
             + ` · ${t('à bord', 'on board')} : ${c.onBoard != null ? c.onBoard + ' L' : '—'}</div>`;
         if (manqueAbs != null && manqueAbs > 0) {
-            res += `<div class="fp-leg2-verdict warn"><i data-lucide="fuel" style="width:13px;height:13px;"></i> ${t(`Manque ${manqueAbs} L — <b>avitaillement à prévoir</b> (pompe, moyen de paiement).`,
+            res += `<div class="fp-leg2-verdict warn"><i data-lucide="fuel" style="width:14px;height:14px;"></i> ${t(`Manque ${manqueAbs} L — <b>avitaillement à prévoir</b> (pompe, moyen de paiement).`,
                 `Short by ${manqueAbs} L — <b>refuelling stop required</b> (pump, payment).`)}</div>`;
         } else if (c.onBoard != null) {
-            res += `<div class="fp-leg2-verdict ok"><i data-lucide="check" style="width:13px;height:13px;"></i> ${t('Toutes les étapes sont possibles sans complément de plein.', 'All legs are achievable without refuelling.')}</div>`;
+            res += `<div class="fp-leg2-verdict ok"><i data-lucide="check" style="width:14px;height:14px;"></i> ${t('Toutes les étapes sont possibles sans complément de plein.', 'All legs are achievable without refuelling.')}</div>`;
         } else {
             res += `<div class="fp-leg2-verdict" >${t('Renseigne le carburant embarqué dans le widget Centrage pour le verdict.', 'Fill the fuel on board in the Balance widget to get the verdict.')}</div>`;
         }
-        res += `<div class="fp-leg2-verdict ok"><i data-lucide="check" style="width:13px;height:13px;"></i> ${t('Intégrée au plan : tracée sur la carte, étapes et carburant couvrent les deux vols.',
+        res += `<div class="fp-leg2-verdict ok"><i data-lucide="check" style="width:14px;height:14px;"></i> ${t('Intégrée au plan : tracée sur la carte, étapes et carburant couvrent les deux vols.',
             'Included in the plan: drawn on the map, waypoints and fuel cover both legs.')}</div>`;
     } else if (c.leg2) {
         const l = c.leg2;
@@ -1073,10 +1073,10 @@ function _leg2InnerHtml(plan, isFr, isNight, tas, burn) {
             + `<div class="fp-leg2-line">${t('Requis 2 étapes', 'Required for both legs')} : <b class="fp-accent">${c.req2legs} L</b>`
             + ` · ${t('à bord', 'on board')} : ${c.onBoard != null ? c.onBoard + ' L' : '—'}</div>`;
         if (c.manque != null && c.manque > 0) {
-            res += `<div class="fp-leg2-verdict warn"><i data-lucide="fuel" style="width:13px;height:13px;"></i> ${t(`Manque ${c.manque} L — <b>avitaillement à prévoir</b> (pompe, moyen de paiement).`,
+            res += `<div class="fp-leg2-verdict warn"><i data-lucide="fuel" style="width:14px;height:14px;"></i> ${t(`Manque ${c.manque} L — <b>avitaillement à prévoir</b> (pompe, moyen de paiement).`,
                 `Short by ${c.manque} L — <b>refuelling stop required</b> (pump, payment).`)}</div>`;
         } else if (c.onBoard != null) {
-            res += `<div class="fp-leg2-verdict ok"><i data-lucide="check" style="width:13px;height:13px;"></i> ${t('Les deux étapes sont possibles sans complément de plein.', 'Both legs are achievable without refuelling.')}</div>`;
+            res += `<div class="fp-leg2-verdict ok"><i data-lucide="check" style="width:14px;height:14px;"></i> ${t('Les deux étapes sont possibles sans complément de plein.', 'Both legs are achievable without refuelling.')}</div>`;
         } else {
             res += `<div class="fp-leg2-verdict" >${t('Renseigne le carburant embarqué dans le widget Centrage pour le verdict.', 'Fill the fuel on board in the Balance widget to get the verdict.')}</div>`;
         }
@@ -1326,7 +1326,7 @@ function _renderResult(container, plan, isFr, isNight, alt, tas, burn) {
                  title="${isFr
                      ? 'Niveaux semi-circulaires VFR à plus de 3 000 ft au-dessus du sol (ASFC, SERA.5005 g), AIP ENR 1.7.5 ; en dessous, altitude libre) : route magnétique 000-179° = 3 500, 5 500, 7 500…, route 180-359° = 4 500, 6 500, 8 500… Sous l’altitude de transition (5 000 ft par défaut en France, AIP ENR 1.7 ; ailleurs, valeur de l’aérodrome le plus proche à moins de 30 NM de la route d’après l’AIP, ex. Chambéry 6 500 ft, Strasbourg 7 000 ft, Le Touquet 4 000 ft), on vole en altitude au QNH ; au-dessus, en niveau de vol calé 1013. Suggestion sur la route magnétique moyenne — à re-vérifier par tronçon si la route tourne.'
                      : 'VFR semi-circular levels more than 3,000 ft above ground (ASFC, SERA.5005 g), AIP ENR 1.7.5; below that, any altitude): magnetic track 000-179° = 3,500, 5,500, 7,500…, track 180-359° = 4,500, 6,500, 8,500… Below the transition altitude (5,000 ft by default in France, AIP ENR 1.7; elsewhere the value of the aerodrome within 30 NM of the route, from the AIP, e.g. Chambéry 6,500 ft, Strasbourg 7,000 ft, Le Touquet 4,000 ft) fly an altitude on QNH; above it, a flight level on 1013. Based on the mean magnetic track — re-check per leg if the route turns.'}" class="fp-wind-info">
-                <i data-lucide="move-vertical" style="width:13px;height:13px;flex:none;color:var(--primary);"></i>
+                <i data-lucide="move-vertical" style="width:14px;height:14px;flex:none;color:var(--primary);"></i>
                 <span>${level.isAltitude
                     ? (isFr
                         ? `Sous l’altitude de transition (${taFr}) : croisière en altitude, calage QNH — la plus proche conforme pour la route ${level.band}° est <b>${level.label}</b>`
@@ -1436,7 +1436,7 @@ function _renderResult(container, plan, isFr, isNight, alt, tas, burn) {
                     if (tc.qnhPenaltyFt > 0) parts.push(`${isFr ? 'calage' : 'setting'} ${tc.source ? tc.source.replace('METAR ', 'QNH ') : 'QNH'} −${tc.qnhPenaltyFt} ft ${isFr ? '(pire cas)' : '(worst case)'}`);
                     if (tc.tempPenaltyFt > 0) parts.push(`air froid −${tc.tempPenaltyFt} ft`);
                     return `<div class="fp-note">
-                        <i data-lucide="triangle-alert" style="width:12px;height:12px;vertical-align:middle;"></i>
+                        <i data-lucide="triangle-alert" style="width:14px;height:14px;vertical-align:middle;"></i>
                         ${isFr
                             ? `Marge calculée sur l'altitude VRAIE ≈ ${tc.trueFt} ft (${parts.join(' · ')}) — l'indiqué ${plan.cruiseAltFt} ft te met plus bas par temps froid/QNH bas.`
                             : `Margin computed on TRUE altitude ≈ ${tc.trueFt} ft (${parts.join(' · ')}) — indicated ${plan.cruiseAltFt} ft puts you lower in cold air/low QNH.`}
@@ -1444,7 +1444,7 @@ function _renderResult(container, plan, isFr, isNight, alt, tas, burn) {
                 })()}
                 ${cl.level !== 'ok' ? `
                     <div style="margin-top:6px; padding:6px 10px; background:rgba(${cl.level === 'danger' ? '239,68,68' : '245,158,11'},0.1); border-radius:6px; font-size:var(--fs-legende); color:${clearColor};">
-                        <i data-lucide="${cl.level === 'danger' ? 'alert-octagon' : 'alert-triangle'}" style="width:13px;height:13px;vertical-align:middle;"></i>
+                        <i data-lucide="${cl.level === 'danger' ? 'alert-octagon' : 'alert-triangle'}" style="width:14px;height:14px;vertical-align:middle;"></i>
                         ${cl.level === 'danger'
                             ? (cl.belowTerrain
                                 ? (isFr ? 'Altitude de croisière SOUS le relief — augmentez l\'altitude' : 'Cruise altitude BELOW terrain — climb higher')
@@ -1468,7 +1468,7 @@ function _renderResult(container, plan, isFr, isNight, alt, tas, burn) {
                 <div class="fp-section-title fp-row">
                     <span class="fp-ellipsis">${isFr ? 'Détail des waypoints (' + plan.legs.length + ')' : 'Leg details (' + plan.legs.length + ')'}</span>
                     ${plan.legs.length >= 3 ? `<button type="button" class="fp-invert-btn" title="${isFr ? 'Inverser complètement le sens des points de passage' : 'Completely reverse the waypoint order'}">
-                        <i data-lucide="arrow-down-up" style="width:11px;height:11px;"></i>
+                        <i data-lucide="arrow-down-up" style="width:14px;height:14px;"></i>
                         <span>${isFr ? 'Inverser' : 'Reverse'}</span>
                     </button>` : ''}
                 </div>
@@ -1535,7 +1535,7 @@ function _renderResult(container, plan, isFr, isNight, alt, tas, burn) {
         ` : ''}
 
         <div class="fp-footnote">
-            <i data-lucide="info" style="width:11px;height:11px;vertical-align:middle;"></i>
+            <i data-lucide="info" style="width:14px;height:14px;vertical-align:middle;"></i>
             ${isFr
                 ? 'Calculs basés sur le vent Open-Meteo à l\'altitude de croisière et l\'élévation du relief. Le POH de l\'avion reste la référence légale.'
                 : 'Computations based on Open-Meteo winds at cruise altitude and terrain elevation. The aircraft POH remains the legal reference.'}
@@ -1623,7 +1623,7 @@ function _confirmNavLogPdf(isFr, { file = false, local = false, fuelShort = null
                     </div>
                     <div class="fp-docs-sep">
                         <div class="fp-docs-kicker">
-                            <i data-lucide="clipboard-check" style="width:12px;height:12px;vertical-align:middle;"></i>
+                            <i data-lucide="clipboard-check" style="width:14px;height:14px;vertical-align:middle;"></i>
                             ${isFr ? ' Documents à bord — coche après vérification' : 'Documents on board — tick after checking'}
                         </div>
                         <div class="fp-docs-grid">
@@ -1650,7 +1650,7 @@ function _confirmNavLogPdf(isFr, { file = false, local = false, fuelShort = null
                             : 'Empty fields (pilot, c/sign, times, hobbs, ETA/ATA, checks) must be <b>filled in by hand</b>.'}
                     </p>
                     <div class="fp-warn-box">
-                        <i data-lucide="scale" style="width:13px;height:13px;vertical-align:middle;"></i>
+                        <i data-lucide="scale" style="width:14px;height:14px;vertical-align:middle;"></i>
                         ${isFr
                             ? ' Ce document ne remplace ni le POH de l\'avion, ni les cartes officielles, ni la préparation réglementaire du vol. <b>Le commandant de bord reste seul responsable</b> de la vérification des informations et de ses décisions.'
                             : ' This document does not replace the aircraft POH, official charts or the regulatory flight preparation. <b>The pilot-in-command remains solely responsible</b> for verifying the information and for their decisions.'}
@@ -1745,8 +1745,8 @@ function _renderInputs(from, to, fromName, toName, alt, tas, burn, isNight, isFr
                     <span class="fp-wp-num">${i + 1}.</span>
                     <span class="fp-wp-code">${escapeHtml(display)}</span>
                     ${!renamable || display !== name ? `<span class="fp-wp-name">${escapeHtml(name)}</span>` : ''}
-                    ${renamable ? `<button class="fp-wp-rename" data-icao="${escapeHtml(code)}" title="${isFr ? 'Renommer ce repère' : 'Rename this waypoint'}"><i data-lucide="pencil" style="width:12px;height:12px;"></i></button>` : ''}
-                    <button class="fp-wp-del" data-icao="${escapeHtml(code)}" title="${isFr ? 'Retirer ce waypoint du plan' : 'Remove this waypoint from the plan'}"><i data-lucide="x" style="width:12px;height:12px;"></i></button>
+                    ${renamable ? `<button class="fp-wp-rename" data-icao="${escapeHtml(code)}" title="${isFr ? 'Renommer ce repère' : 'Rename this waypoint'}"><i data-lucide="pencil" style="width:14px;height:14px;"></i></button>` : ''}
+                    <button class="fp-wp-del" data-icao="${escapeHtml(code)}" title="${isFr ? 'Retirer ce waypoint du plan' : 'Remove this waypoint from the plan'}"><i data-lucide="x" style="width:14px;height:14px;"></i></button>
                 </div>`;
             }).join('')}
         </div>` : '';
@@ -1768,11 +1768,11 @@ function _renderInputs(from, to, fromName, toName, alt, tas, burn, isNight, isFr
                 <span class="fp-wp-field">
                     <input type="text" id="fp-waypoints" value="${escapeHtml(waypointsValue)}" placeholder="${isFr ? 'LFPB LFOB puis Tab' : 'LFPB LFOB then Tab'}" class="fp-input fp-input-wp">
                     ${waypointsValue.trim().split(/\s+/).filter(Boolean).length >= 2 ? `<button type="button" class="fp-invert-btn" title="${isFr ? 'Inverser complètement le sens des points de passage' : 'Completely reverse the waypoint order'}">
-                        <i data-lucide="arrow-down-up" style="width:11px;height:11px;"></i>
+                        <i data-lucide="arrow-down-up" style="width:14px;height:14px;"></i>
                         <span>${isFr ? 'Inverser' : 'Reverse'}</span>
                     </button>` : ''}
                     ${wps.length && String(from).toUpperCase() !== String(to).toUpperCase() ? `<button type="button" class="fp-invert-btn fp-return-btn" data-mode="miroir" title="${isFr ? `Ajouter le retour par la même route : ${escapeHtml(to)} devient une étape posée, puis les points de l’aller en sens inverse jusqu’à ${escapeHtml(from)}` : `Add the return by the same route: ${escapeHtml(to)} becomes a stopover, then the outbound points in reverse back to ${escapeHtml(from)}`}">
-                        <i data-lucide="repeat" style="width:11px;height:11px;"></i>
+                        <i data-lucide="repeat" style="width:14px;height:14px;"></i>
                         <span>${isFr ? '+ Retour' : '+ Return'}</span>
                     </button>` : ''}
                 </span>

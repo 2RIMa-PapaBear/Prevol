@@ -109,7 +109,7 @@ export async function openTemsiPanel() {
     panel.innerHTML = `
         <div class="temsi-head">
             <h3>${isFr ? 'TEMSI — temps significatif' : 'TEMSI — significant weather'}</h3>
-            <button class="temsi-close" title="${isFr ? 'Fermer' : 'Close'}" aria-label="${isFr ? 'Fermer' : 'Close'}"><i data-lucide="x" style="width:15px;height:15px;"></i></button>
+            <button class="temsi-close" title="${isFr ? 'Fermer' : 'Close'}" aria-label="${isFr ? 'Fermer' : 'Close'}"><i data-lucide="x" style="width:16px;height:16px;"></i></button>
         </div>
         <div class="temsi-note">${isFr
             ? 'Cartes Météo-France (AEROWEB) — chaque vignette porte son heure de validité UTC et locale.'

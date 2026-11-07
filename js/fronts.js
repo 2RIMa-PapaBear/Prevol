@@ -87,7 +87,7 @@ export async function openFrontsPanel() {
     panel.innerHTML = `
         <div class="fronts-head">
             <h3>${isFr ? 'Fronts — situation générale' : 'Fronts — general situation'}</h3>
-            <button class="fronts-close" title="${isFr ? 'Fermer' : 'Close'}" aria-label="${isFr ? 'Fermer' : 'Close'}"><i data-lucide="x" style="width:15px;height:15px;"></i></button>
+            <button class="fronts-close" title="${isFr ? 'Fermer' : 'Close'}" aria-label="${isFr ? 'Fermer' : 'Close'}"><i data-lucide="x" style="width:16px;height:16px;"></i></button>
         </div>
         <div class="fronts-note">${isFr
             ? 'Cartes « fronts et isobares » Météo-France (AEROWEB) — analyse puis prévisions toutes les 6 h ; chaque vignette porte son heure de validité UTC et locale.'

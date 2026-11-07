@@ -176,7 +176,7 @@ const _tile = (key, icon, title, status, detail, extra = '') => `
         <div class="ff-tile-head">
             <i data-lucide="${icon}" style="width:14px;height:14px;color:${LVL[status] || LVL.warn};"></i>
             <span>${title}</span>
-            <i data-lucide="corner-down-right" style="width:10px;height:10px;margin-left:auto;color:var(--text-muted);opacity:.7;"></i>
+            <i data-lucide="corner-down-right" style="width:14px;height:14px;margin-left:auto;color:var(--text-muted);opacity:.7;"></i>
         </div>
         <div class="ff-tile-detail">${detail}</div>
         ${extra}
@@ -314,7 +314,7 @@ export async function showFlightFile(forceIcao) {
                 : (isFr ? 'Non configuré (flotte)' : 'Not configured (fleet)'))}
         </div>
         <div style="font-size:var(--fs-legende); color:var(--text-muted); margin-top:8px; line-height:1.4;">
-            <i data-lucide="info" style="width:11px;height:11px;vertical-align:middle;"></i>
+            <i data-lucide="info" style="width:14px;height:14px;vertical-align:middle;"></i>
             ${isFr
                 ? 'Vue de préparation — chaque rubrique doit être verte avant le vol. Clique sur une tuile pour aller à sa rubrique. La VAC est attestée à son ouverture et jointe au PDF du dossier ; le dossier NOTAM n\u2019est jamais mis en cache.'
                 : 'Preparation view — every tile should be green before flight. Click a tile to jump to its section. VAC is attested on opening and attached to the dossier PDF; the NOTAM briefing is never cached.'}
@@ -330,7 +330,7 @@ export async function showFlightFile(forceIcao) {
                         ? 'Le dossier s\u2019imprime quand les rubriques Météo, NOTAM, Carburant, Perfs et Centrage sont au vert — la VAC est facultative.'
                         : 'The dossier prints once Weather, NOTAM, Fuel, Runway perf and Balance tiles are green — VAC is optional.'))}"
             style="margin-top:10px; height:26px; padding:0 12px; font-size:var(--fs-legende);">
-            <i data-lucide="printer" style="width:13px;height:13px;vertical-align:-2px;"></i>
+            <i data-lucide="printer" style="width:14px;height:14px;vertical-align:-2px;"></i>
             ${isFr ? 'Imprimer le dossier de vol' : 'Print flight file'}
         </button>
         ${printReady ? '' : `<div class="ff-print-hint">${escapeHtml(_printHint(inp, t, isFr))}</div>`}
@@ -366,7 +366,7 @@ export async function showFlightFile(forceIcao) {
                 onStart: () => {
                     printBtn.disabled = true;
                     printBtn.setAttribute('aria-busy', 'true');
-                    printBtn.innerHTML = `<i data-lucide="loader" class="ff-spin" style="width:13px;height:13px;vertical-align:-2px;"></i> ${isFr ? 'Génération du dossier\u2026' : 'Generating the flight file\u2026'}`;
+                    printBtn.innerHTML = `<i data-lucide="loader" class="ff-spin" style="width:14px;height:14px;vertical-align:-2px;"></i> ${isFr ? 'Génération du dossier\u2026' : 'Generating the flight file\u2026'}`;
                     if (window.lucide) window.lucide.createIcons({ root: printBtn });
                 },
             });

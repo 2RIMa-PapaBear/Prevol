@@ -118,7 +118,7 @@ function _ensureCanvas(container) {
 
     const title = document.createElement('div');
     title.className = 'elev-title';
-    title.style.cssText = 'font-size:11px; color:var(--text-muted); margin-bottom:4px; font-weight:600;';
+    title.style.cssText = 'font-size:var(--fs-legende); color:var(--text-muted); margin-bottom:4px; font-weight:600;';
 
     _canvas = document.createElement('canvas');
     _canvas.id = 'elevation-canvas';
@@ -740,7 +740,7 @@ function _rdpHatchPattern() {
     const c = document.createElement('canvas');
     c.width = c.height = 8;
     const h = c.getContext('2d');
-    h.strokeStyle = 'rgba(239,68,68,0.50)';
+    h.strokeStyle = 'rgba(220,38,38,0.50)';
     h.lineWidth = 1.4;
     h.beginPath();
     h.moveTo(-2, 10); h.lineTo(10, -2);
@@ -768,7 +768,7 @@ function _drawZones(xOf, yOf, yMax, plotW, plotH) {
             if (rdp) {
                 _ctx.fillStyle = _rdpHatchPattern();
                 _ctx.fillRect(x0, yT, x1 - x0, yB - yT);
-                _ctx.strokeStyle = 'rgba(239,68,68,0.9)';
+                _ctx.strokeStyle = 'rgba(220,38,38,0.9)';
             } else {
                 _ctx.fillStyle = 'rgba(56,189,248,0.10)';
                 _ctx.fillRect(x0, yT, x1 - x0, yB - yT);
@@ -788,7 +788,7 @@ function _drawZones(xOf, yOf, yMax, plotW, plotH) {
                 const sx = xOf((g.segs[i - 1].fb + g.segs[i].fa) / 2);
                 if (sx <= x0 || sx >= x1) continue;
                 _ctx.setLineDash([3, 3]);
-                _ctx.strokeStyle = rdp ? 'rgba(239,68,68,0.5)' : 'rgba(56,189,248,0.5)';
+                _ctx.strokeStyle = rdp ? 'rgba(220,38,38,0.5)' : 'rgba(56,189,248,0.5)';
                 _ctx.lineWidth = 1;
                 _ctx.beginPath();
                 _ctx.moveTo(sx, yT + 1);

@@ -963,7 +963,7 @@ async function _loadNeighborCategories(minLat, minLon, maxLat, maxLon) {
             el.id = 'neighbors-loading';
             el.className = 'neighbors-loading';
             const isFr = state.lang === 'fr';
-            el.innerHTML = `<i data-lucide="loader-2" style="width:13px;height:13px;"></i>
+            el.innerHTML = `<i data-lucide="loader-2" style="width:14px;height:14px;"></i>
                 <span>${isFr ? 'Météo des terrains…' : 'Airfield weather…'}</span>`;
             document.getElementById('regional-map-body')?.appendChild(el);
             if (window.lucide) window.lucide.createIcons({ root: el });

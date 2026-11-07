@@ -242,7 +242,7 @@ export function openWatchdogPanel() {
                 </button>
 
                 <div style="font-size:var(--fs-legende); color:var(--text-muted); line-height:1.5; margin-top:4px;">
-                    <i data-lucide="info" style="width:11px;height:11px;vertical-align:middle;"></i>
+                    <i data-lucide="info" style="width:14px;height:14px;vertical-align:middle;"></i>
                     ${isFr
                         ? 'Seuls les changements d\'état (ex: VMC → IMC) déclenchent une alerte pour éviter le spam.'
                         : 'Only state changes (e.g. VMC → IMC) trigger an alert to avoid spam.'}

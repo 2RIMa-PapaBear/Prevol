@@ -7,6 +7,7 @@ import { getCurrentNotams } from './notam.js';
 import { zoneActivation, zoneActiveToday } from './azba.js';
 import { airacInForce } from './sia-data.js';
 
+export const RDP_COLOR = '#DC2626';
 const BASE_URL = 'https://api.core.openaip.net/api/airspaces';
 
 const IDB_NAME = 'openaip-cache';
@@ -111,11 +112,11 @@ export const AIRSPACE_STYLE = {
               line: '#1A1A1A', lineW: 2.4, dashArray: '5 5 14 5' },
     'GLIDER': { color: '#4ADE80', fill: 'rgba(74,222,128,0.08)', weight: 1, label: 'Planel' },
     'DROP': { color: '#94A3B8', fill: 'rgba(148,163,184,0.08)', weight: 1, label: 'Parachut.' },
-    'RESTRICTED': { color: '#EF4444', fill: 'rgba(239,68,68,0.18)', weight: 2, label: 'Réglementée',
-              line: '#EF4444', lineW: 1.2, slashes: true },
-    'DANGER': { color: '#EF4444', fill: 'rgba(239,68,68,0.12)', weight: 2, label: 'Dangereuse',
-              line: '#EF4444', lineW: 1.2, slashes: true },
-    'PROHIBITED': { color: '#DC2626', fill: 'rgba(220,38,38,0.25)', weight: 2.5, label: 'Interdite',
+    'RESTRICTED': { color: RDP_COLOR, fill: 'rgba(220,38,38,0.18)', weight: 2, label: 'Réglementée',
+              line: RDP_COLOR, lineW: 1.2, slashes: true },
+    'DANGER': { color: RDP_COLOR, fill: 'rgba(220,38,38,0.12)', weight: 2, label: 'Dangereuse',
+              line: RDP_COLOR, lineW: 1.2, slashes: true },
+    'PROHIBITED': { color: RDP_COLOR, fill: 'rgba(220,38,38,0.25)', weight: 2.5, label: 'Interdite',
               line: '#DC2626', lineW: 1.2, crosses: true },
     'SIV':   { color: '#2B5D34', fill: 'rgba(43,93,52,0.07)', weight: 2.5, label: 'SIV',
               line: '#2B5D34', lineW: 4, dashArray: '3 7.5' },
@@ -126,7 +127,7 @@ export const AIRSPACE_GROUPS = {
     tma:    { kinds: ['TMA'], label: 'TMA', en: 'TMA', color: '#3B82F6' },
     siv:    { kinds: ['SIV'], label: 'SIV', en: 'SIV', color: '#2B5D34' },
     atz:    { kinds: ['ATZ'], label: 'ATZ', en: 'ATZ', color: '#FBBF24' },
-    rpd:    { kinds: ['RESTRICTED', 'PROHIBITED', 'DANGER', 'DROP'], label: 'Zones R · P · D', en: 'R · P · D areas', color: '#DC2626' },
+    rpd:    { kinds: ['RESTRICTED', 'PROHIBITED', 'DANGER', 'DROP'], label: 'Zones R · P · D', en: 'R · P · D areas', color: RDP_COLOR },
     tmz:    { kinds: ['TMZ', 'RMZ'], label: 'TMZ / RMZ', en: 'TMZ / RMZ', color: '#1A1A1A' },
     autres: { kinds: ['GLIDER', 'ACRO', 'OTHER'], label: 'Planeurs & autres', en: 'Glider & others', color: '#4ADE80' },
 };
@@ -1400,7 +1401,7 @@ export function createAirspaceController(map) {
                 <button class="precip-toggle precip-toggle-airspaces" aria-pressed="false" title="${isFr ? 'Espaces aériens (CTR, TMA, classes...)' : 'Airspaces (CTR, TMA, classes...)'}">
                     <i data-lucide="hexagon" style="width:14px;height:14px;"></i>
                     <span>${isFr ? 'Espaces' : 'Airspaces'}</span>
-                    <span class="airspace-count" style="display:none; font-size:9px; background:rgba(56,189,248,0.2); color:#38BDF8; padding:0 5px; border-radius:8px; margin-left:2px; font-weight:700;"></span>
+                    <span class="airspace-count" style="display:none; font-size:11px; background:rgba(56,189,248,0.2); color:#38BDF8; padding:0 5px; border-radius:8px; margin-left:2px; font-weight:700;"></span>
                 </button>
             `;
             el.appendChild(group);

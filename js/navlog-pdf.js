@@ -42,6 +42,21 @@ export function typographieFr(doc) {
     doc.text = (t, ...r) => texte(Array.isArray(t) ? t.map(espacesFr) : (typeof t === 'string' ? espacesFr(t) : t), ...r);
     return doc;
 }
+export const ENTETE_BAS = 30.5;
+export function entetePage(doc, titre, info = '') {
+    const pw = doc.internal.pageSize.getWidth();
+    const L = 16.4, W = pw - 2 * L;
+    doc.setFillColor(17, 24, 39);
+    doc.rect(L, 14.3, W, 16.2, 'F');
+    doc.setFont('helvetica', 'bold'); doc.setFontSize(SZ.doc); doc.setTextColor(255, 255, 255);
+    doc.text(String(titre).replace(/→/g, '-'), L + W / 2, 25.2, { align: 'center' });
+    if (info) {
+        doc.setFont('helvetica', 'normal'); doc.setFontSize(7);
+        doc.text(String(info), L + W - 6, 25.2, { align: 'right' });
+    }
+    doc.setTextColor(...INK);
+    return ENTETE_BAS;
+}
 function _setInk(doc, rgb) { doc.setTextColor(rgb[0], rgb[1], rgb[2]); }
 function _wrap(doc, text, maxW) {
     const words = String(text || '').split(' ');
@@ -1611,18 +1626,17 @@ export function drawNotamAnnex(doc, items, isFr = true) {
     const W = doc.internal.pageSize.getWidth();
     const H = doc.internal.pageSize.getHeight();
     const M = 28;
-    const SZ_T = 11, SZ_G = 8.5, SZ_B = 7.5;
+    const SZ_G = 8.5, SZ_B = 7.5;
     let y = 0;
     const _inkAnnex = () => doc.setTextColor(...INK);
 
     const newPage = () => { doc.addPage(); y = M; _inkAnnex(); };
     const need = (h) => { if (y + h > H - M) newPage(); };
     newPage();
-    doc.setFont('helvetica', 'bold'); doc.setFontSize(SZ_T);
-    doc.text(isFr ? 'NOTAM sélectionnés — dossier de vol' : 'Selected NOTAM — flight dossier', M, y);
+    y = entetePage(doc, isFr ? 'NOTAM sélectionnés — dossier de vol' : 'Selected NOTAM — flight dossier') + 12;
     doc.setFont('helvetica', 'normal'); doc.setFontSize(6.5);
-    doc.text(isFr ? 'Source : SOFIA-Briefing (SIA) — extrait du dossier NOTAM du plan' : 'Source: SOFIA-Briefing (SIA)', M, y + 11);
-    y += 24;
+    doc.text(isFr ? 'Source : SOFIA-Briefing (SIA) — extrait du dossier NOTAM du plan' : 'Source: SOFIA-Briefing (SIA)', M, y);
+    y += 14;
 
     let lastGrp = '';
     for (const n of items) {
@@ -1672,21 +1686,19 @@ function notamPeriodLocal(n, isFr) {
 function notamBodyLocal(n) {
     return (n.multiLanguage && n.multiLanguage.itemE) || n.itemE || '';
 }
+export function vacPaysage(p) {
+    return Number.isFinite(p?.w) && Number.isFinite(p?.h) && p.w > p.h * 1.05;
+}
 export function drawVacPages(doc, vacs, isFr = true) {
     for (const v of vacs || []) {
         const pages = v.pages || [];
         pages.forEach((p, i) => {
-            doc.addPage([PAGE.w, PAGE.h], 'portrait');
-            const M = 16, B = 20;
-            doc.setFillColor(...DARK);
-            doc.rect(M, M, PAGE.w - 2 * M, 14, 'F');
-            doc.setFont('helvetica', 'bold'); doc.setFontSize(8.5);
-            doc.setTextColor(255, 255, 255);
-            doc.text(`VAC · ${v.label}`, M + 6, M + 10);
-            doc.setFont('helvetica', 'normal'); doc.setFontSize(7);
-            doc.text(`${v.airac || ''} · ${isFr ? 'page' : 'p.'} ${i + 1}/${pages.length}`,
-                PAGE.w - M - 6, M + 10, { align: 'right' });
-            const area = { x: M, y: M + B + 4, w: PAGE.w - 2 * M, h: PAGE.h - (M + B + 4) - M - 10 };
+            const paysage = vacPaysage(p);
+            const pw = paysage ? PAGE.h : PAGE.w, ph = paysage ? PAGE.w : PAGE.h;
+            doc.addPage([pw, ph], paysage ? 'landscape' : 'portrait');
+            const M = 16;
+            const haut = entetePage(doc, `VAC · ${v.label}`, `${v.airac || ''} · ${isFr ? 'page' : 'p.'} ${i + 1}/${pages.length}`) + 6;
+            const area = { x: M, y: haut, w: pw - 2 * M, h: ph - haut - M - 10 };
             const dim = Number.isFinite(p.w) && p.w > 0 && Number.isFinite(p.h) && p.h > 0;
             const w = dim ? p.w : area.w;
             const h = dim ? p.h : area.h;
@@ -1698,7 +1710,7 @@ export function drawVacPages(doc, vacs, isFr = true) {
             doc.setFont('helvetica', 'normal'); doc.setFontSize(5.5);
             doc.setTextColor(100, 116, 139);
             doc.text('Source : SIA — carte d’atterrissage à vue. Document d’aide à la préparation.',
-                PAGE.w / 2, PAGE.h - 4, { align: 'center' });
+                pw / 2, ph - 4, { align: 'center' });
             doc.setTextColor(...INK);
         });
     }
@@ -1815,13 +1827,11 @@ export function drawWeatherPage(doc, d) {
     const INNER = W - 2 * M;
     doc.addPage();
 
-    let y = 30;
-    doc.setFont('helvetica', 'bold'); doc.setFontSize(11); _setInk(doc, INK);
-    doc.text(d.isFr ? 'Météo au dossier' : 'Weather at briefing', M, y);
+    let y = entetePage(doc, d.isFr ? 'Météo au dossier' : 'Weather at briefing') + 12;
     doc.setFont('helvetica', 'normal'); doc.setFontSize(7);
     doc.setTextColor(100, 116, 139);
-    doc.text((d.isFr ? 'Messages chargés au moment de la génération — ' : 'Messages loaded at generation time — ') + d.generatedLabel, M, y + 9);
-    y += 26;
+    doc.text((d.isFr ? 'Messages chargés au moment de la génération — ' : 'Messages loaded at generation time — ') + d.generatedLabel, M, y);
+    y += 16;
 
     const bande = (txt) => {
         doc.setFillColor(...DARK);
@@ -1902,14 +1912,8 @@ export function drawSigwxPages(doc, charts, isFr = true) {
         const ph = paysage ? PAGE.w : PAGE.h;
         doc.addPage([pw, ph], paysage ? 'landscape' : 'portrait');
         const M = 14;
-        doc.setFillColor(...DARK);
-        doc.rect(M, M, pw - 2 * M, 13, 'F');
-        doc.setFont('helvetica', 'bold'); doc.setFontSize(8.5);
-        doc.setTextColor(255, 255, 255);
-        doc.text(String(c.title || c.kind || ''), M + 6, M + 9.2);
-        doc.setFont('helvetica', 'normal'); doc.setFontSize(7);
-        doc.text(String(c.when || ''), pw - M - 6, M + 9.2, { align: 'right' });
-        const zone = { x: M, y: M + 13 + 5, w: pw - 2 * M, h: ph - (M + 13 + 5) - M - 9 };
+        const haut = entetePage(doc, String(c.title || c.kind || ''), String(c.when || '')) + 5;
+        const zone = { x: M, y: haut, w: pw - 2 * M, h: ph - haut - M - 9 };
         const n = c.images.length, GAP = 8;
         c.images.forEach((im, i) => {
             const area = { x: zone.x, y: zone.y + i * (zone.h + GAP) / n, w: zone.w, h: (zone.h - (n - 1) * GAP) / n };

@@ -11,7 +11,7 @@ import {
 } from './oaci-radionav.js';
 const COLORS = {
     vor: RADIONAV_BLUE, 'vor-dme': RADIONAV_BLUE, ndb: RADIONAV_BLUE, dme: RADIONAV_BLUE, tacan: RADIONAV_BLUE, 'vor-tacan': RADIONAV_BLUE,
-    vrp: '#2563EB', obstacle: '#F87171',
+    vrp: '#15803D', obstacle: '#F87171',
 };
 const _esc = escapeHtml;
 function _radionavIcon(kind, it, withLabels) {
@@ -247,7 +247,8 @@ export function createRadioPointsController(map, deps = {}) {
         menuEl.className = 'rp-menu';
         menuEl.style.cssText = 'display:none;position:absolute;top:calc(100% + 6px);left:0;min-width:170px;'
             + 'background:var(--input-bg,#0F172A);border:1px solid var(--border-color,#334155);border-radius:10px;'
-            + 'padding:6px;z-index:1200;box-shadow:0 8px 24px rgba(0,0,0,.45);font-size:12px;color:var(--text-color,#E2E8F0);';
+            + 'padding:6px;z-index:1200;box-shadow:0 8px 24px rgba(0,0,0,.45);font-size:var(--fs-legende);color:var(--text-color,#E2E8F0);'
+            + 'max-height:min(70vh, 100%);overflow:auto;';
         menuEl.innerHTML = _menuHtml();
         group.appendChild(menuEl);
 
@@ -316,7 +317,7 @@ export function createRadioPointsController(map, deps = {}) {
             + row('data-rp-kind="vor-tacan"', 'VOR-TACAN', COLORS['vor-tacan'], icon('vor-tacan'))
             + row('data-rp-kind="vrp"', fr ? 'Points VFR' : 'VFR points', COLORS.vrp, icon('vrp'))
             + row('data-rp-kind="obstacle"', fr ? 'Obstacles' : 'Obstacles', COLORS.obstacle, icon('obstacle'))
-            + `<div style="padding:4px 8px 2px;font-size:9px;color:var(--text-muted,#94A3B8);border-top:1px solid var(--border-color,#334155);margin-top:4px;">${fr ? 'Points radio : SIA (France) + openAIP (monde) · maj' : 'Radio points: SIA (France) + openAIP (world) · upd'} <span class="rp-date">—</span></div>`;
+            + `<div style="padding:4px 8px 2px;font-size:11px;color:var(--text-muted,#94A3B8);border-top:1px solid var(--border-color,#334155);margin-top:4px;">${fr ? 'Points radio : SIA (France) + openAIP (monde) · maj' : 'Radio points: SIA (France) + openAIP (world) · upd'} <span class="rp-date">—</span></div>`;
     }
 
     function _syncFromState() {

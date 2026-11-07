@@ -190,7 +190,7 @@ function freqBlockHtml({ freqs, source, title }, isFr) {
                 ${hor ? `<span title="${escapeHtml(HOR_CODES[f.hor] || (isFr ? 'Code horaire eAIP — détail dans le complément AIP' : 'eAIP schedule code — see AIP supplement'))}" class="fq-hor">${hor}</span>` : ''}
             </div>
             ${(rem || atisTel) ? `<div title="${escapeHtml(rem)}" class="fq-rem">${atisTel ? `<a href="tel:${escapeHtml(atisTel.href)}" title="${isFr ? 'Appeler l’ATIS' : 'Call ATIS'}" style="display:inline-flex; align-items:center; gap:4px; color:var(--primary); text-decoration:none;">
-                <i data-lucide="phone" style="width:10px;height:10px;"></i>
+                <i data-lucide="phone" style="width:14px;height:14px;"></i>
                 <span class="fq-tel-num">${escapeHtml(atisTel.display)}</span>
             </a>` : ''}${remText ? `<span>${escapeHtml(remShort)}</span>` : ''}</div>` : ''}
         </div>`;
@@ -209,7 +209,7 @@ function freqBlockHtml({ freqs, source, title }, isFr) {
     html += `</div>`;
 
     html += `<div class="fq-note">
-        <i data-lucide="info" style="width:11px;height:11px;vertical-align:middle;"></i>
+        <i data-lucide="info" style="width:14px;height:14px;vertical-align:middle;"></i>
         ${freqSourceNote(source, isFr)}
     </div>`;
 
@@ -228,9 +228,9 @@ function freqSourceNote(source, isFr) {
 function subsection(icon, label, innerHtml, isFr) {
     return `<div class="card-ss">
         <button type="button" class="ss-head" title="${isFr ? 'Afficher/masquer' : 'Toggle'}">
-            <i data-lucide="${icon}" style="width:12px;height:12px;"></i>
+            <i data-lucide="${icon}" style="width:14px;height:14px;"></i>
             <span class="fq-btn-label">${escapeHtml(label)}</span>
-            <i data-lucide="chevron-down" class="ss-chev" style="width:13px;height:13px;transition:transform .15s;"></i>
+            <i data-lucide="chevron-down" class="ss-chev" style="width:14px;height:14px;transition:transform .15s;"></i>
         </button>
         <div class="ss-body">${innerHtml}</div>
     </div>`;
@@ -291,7 +291,7 @@ function terrainBlockHtml({ icao, ident, runways, sia, vac, avecCarte, icarus, t
         if (sia?.horAtsCode) inner += `<span class="fq-hor-ats">${escapeHtml(sia.horAtsCode)}</span>`;
         if (sia?.horAts) inner += `<div style="${sia.horAtsCode ? 'margin-top:5px;' : ''}padding:7px 11px; border-left:3px solid rgba(148,163,184,0.3); border-radius:6px; font-size:var(--fs-legende); color:var(--text-muted); line-height:1.55;">${sia.horAts.map(l => escapeHtml(l)).join('<br>')}</div>`;
         if (sia?.tel) inner += `<a href="tel:${escapeHtml(sia.tel.replace(/\s/g, ''))}" class="fq-tel">
-            <i data-lucide="phone" style="width:13px;height:13px;"></i>
+            <i data-lucide="phone" style="width:14px;height:14px;"></i>
             <span class="fq-tel-val">${escapeHtml(sia.tel)}</span>
             <span class="fq-tel-role">${isFr ? '· exploitant' : '· operator'}</span></a>`;
         html += subsection('clock', isFr ? 'Horaires du service' : 'Service hours', inner, isFr);
@@ -317,7 +317,7 @@ function terrainBlockHtml({ icao, ident, runways, sia, vac, avecCarte, icarus, t
             <i data-lucide="map" style="width:14px;height:14px;"></i>
             <span>${escapeHtml(isFr ? vac.labelFr : vac.labelEn)}</span>
             ${vac.country ? `<span class="fq-aside">${escapeHtml(vac.country)}</span>` : ''}
-            <i data-lucide="external-link" style="width:11px;height:11px;color:var(--text-muted);"></i>
+            <i data-lucide="external-link" style="width:14px;height:14px;color:var(--text-muted);"></i>
         </a>`;
     }
     if (icarus?.url) {
@@ -328,17 +328,17 @@ function terrainBlockHtml({ icao, ident, runways, sia, vac, avecCarte, icarus, t
             <i data-lucide="shield-alert" style="width:14px;height:14px;"></i>
             <span>${isFr ? 'Fiche Icarus (FFA)' : 'ICARUS sheet (FFA)'}</span>
             <span class="fq-aside">${isFr ? 'menaces locales du terrain' : 'local airfield hazards'}</span>
-            <i data-lucide="external-link" style="width:11px;height:11px;color:var(--text-muted);"></i>
+            <i data-lucide="external-link" style="width:14px;height:14px;color:var(--text-muted);"></i>
         </a>`;
         html += `<div class="fq-note-tight">
-            <i data-lucide="info" style="width:11px;height:11px;vertical-align:middle;"></i>
+            <i data-lucide="info" style="width:14px;height:14px;vertical-align:middle;"></i>
             ${isFr
                 ? 'Fiche ICARUS — FFA (Commission Prévention Sécurité) : complément non officiel, la VAC reste la référence. Lien sortant, aucune copie hébergée, © FFA.'
                 : 'ICARUS sheet — FFA (Safety &amp; Prevention Committee): unofficial supplement, the VAC chart remains the reference. Outbound link, no copy hosted, © FFA.'}
         </div>`;
     }
     html += `<div class="fq-note">
-        <i data-lucide="info" style="width:11px;height:11px;vertical-align:middle;"></i>
+        <i data-lucide="info" style="width:14px;height:14px;vertical-align:middle;"></i>
         ${terrainSourceNote(!!sia, isFr)}
     </div>`;
 

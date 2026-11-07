@@ -51,9 +51,9 @@ test('drawSigwxPages : images pleine page SANS déformation (ratio préservé, a
     const places = placements(raw);
     equal(places.length, 3, '3 images posées');
     const expect = [
-        { w: Math.min(567.32 / 1160, 364.53 / 827) * 1160, h: Math.min(567.32 / 1160, 364.53 / 827) * 827 },
-        { w: Math.min(391.53 / 1024, 540.32 / 1800) * 1024, h: Math.min(391.53 / 1024, 540.32 / 1800) * 1800 },
-        { w: Math.min(391.53 / 600, 540.32 / 539) * 600, h: Math.min(391.53 / 600, 540.32 / 539) * 539 },
+        { w: Math.min(567.32 / 1160, 361.03 / 827) * 1160, h: Math.min(567.32 / 1160, 361.03 / 827) * 827 },
+        { w: Math.min(391.53 / 1024, 536.82 / 1800) * 1024, h: Math.min(391.53 / 1024, 536.82 / 1800) * 1800 },
+        { w: Math.min(391.53 / 600, 536.82 / 539) * 600, h: Math.min(391.53 / 600, 536.82 / 539) * 539 },
     ];
     CHARTS.forEach((c, i) => {
         const p = places[i];
@@ -63,7 +63,7 @@ test('drawSigwxPages : images pleine page SANS déformation (ratio préservé, a
         const [pw, ph] = c.kind === 'temsi' ? [595.32, 419.53] : [419.53, 595.32];
         const top = ph - p.y - p.h;
         const touches = Math.abs(p.x - 14) < 1.5 || Math.abs(p.x + p.w - (pw - 14)) < 1.5
-            || Math.abs(top - 32) < 1.5 || Math.abs(top + p.h - (ph - 23)) < 1.5;
+            || Math.abs(top - 35.5) < 1.5 || Math.abs(top + p.h - (ph - 23)) < 1.5;
         ok(touches, `carte ${c.kind} : ajustée à la zone utile`);
     });
 });

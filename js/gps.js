@@ -337,7 +337,7 @@ function renderRot() {
     if (!rotBtn) return;
     const t = T();
     rotBtn.classList.toggle('active', rotationOn);
-    rotBtn.innerHTML = '<i data-lucide="compass" style="width:18px;height:18px;"></i>';
+    rotBtn.innerHTML = '<i data-lucide="compass" style="width:20px;height:20px;"></i>';
     rotBtn.title = rotationOn ? t.rotTitleRoute : t.rotTitleNord;
     if (window.lucide) window.lucide.createIcons({ root: rotBtn });
 }
@@ -553,11 +553,11 @@ async function openPanel() {
             <button class="gps-vol-btn" data-x="gpx">GPX</button>
             <button class="gps-vol-btn" data-x="kml">KML</button>
             <button class="gps-vol-btn" data-x="csv" title="${t.volCsvTitle || 'CSV G1000'}">CSV</button>
-            <button class="gps-vol-del" data-x="del" title="${t.volSuppr}"><i data-lucide="trash-2" style="width:13px;height:13px;"></i></button>
+            <button class="gps-vol-del" data-x="del" title="${t.volSuppr}"><i data-lucide="trash-2" style="width:14px;height:14px;"></i></button>
         </div>`;
     }).join('') : `<div class="gps-vols-empty">${t.volsAucun}</div>`;
     volsPanel.innerHTML = `<div class="gps-vols-head"><span>${t.volsTitle}</span>
-        <button class="gps-vols-close" title="${t.volsFermer}"><i data-lucide="x" style="width:15px;height:15px;"></i></button></div>
+        <button class="gps-vols-close" title="${t.volsFermer}"><i data-lucide="x" style="width:16px;height:16px;"></i></button></div>
         <div class="gps-vols-list">${rows}</div>`;
     if (window.lucide) window.lucide.createIcons({ root: volsPanel });
     volsPanel.querySelector('.gps-vols-close').addEventListener('click', closePanel);
@@ -587,7 +587,7 @@ function closePanel() { panelOpen = false; volsPanel.classList.remove('on'); }
 function render() {
     if (!btn) return;
     const t = T();
-    btn.innerHTML = '<i data-lucide="navigation" style="width:18px;height:18px;"></i>';
+    btn.innerHTML = '<i data-lucide="navigation" style="width:20px;height:20px;"></i>';
     btn.classList.toggle('active', mode !== 'off');
     btn.title = mode === 'off' ? t.title : t.titleStop;
     if (window.lucide) window.lucide.createIcons({ root: btn });
@@ -625,13 +625,13 @@ function mount() {
     cluster.className = 'gps-map-cluster';
     cluster.innerHTML = `
         <button class="gps-map-btn gps-led" id="gps-toggle-btn" title="${t.title}">
-            <i data-lucide="navigation" style="width:18px;height:18px;"></i>
+            <i data-lucide="navigation" style="width:20px;height:20px;"></i>
         </button>
         <button class="gps-map-btn" id="gps-recenter-btn" style="display:none" title="${t.recTitleFollow}">
-            <i data-lucide="locate" style="width:18px;height:18px;"></i>
+            <i data-lucide="locate" style="width:20px;height:20px;"></i>
         </button>
         <button class="gps-map-btn" id="gps-rot-btn" title="${t.rotTitleNord}">
-            <i data-lucide="compass" style="width:18px;height:18px;"></i>
+            <i data-lucide="compass" style="width:20px;height:20px;"></i>
         </button>`;
     const host = document.getElementById('regional-map');
     (host || bar).appendChild(cluster);

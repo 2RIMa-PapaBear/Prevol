@@ -627,7 +627,7 @@ function _renderWbSection() {
         <div class="fleet-wb-sub">${isFr ? 'Aperçu du centrogramme' : 'Centrogram preview'}</div>
         <div id="wb-preview" class="wb-preview"></div>
         <button class="wb-remove-btn" id="wb-remove-btn">
-            <i data-lucide="trash-2" style="width:11px;height:11px;"></i>
+            <i data-lucide="trash-2" style="width:14px;height:14px;"></i>
             ${isFr ? 'Retirer le centrage de cet avion' : 'Remove this aircraft W&B'}
         </button>
     `;
