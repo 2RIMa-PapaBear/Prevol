@@ -73,6 +73,12 @@ export const TAXI_MIN_DEP = 5;
 export const TAXI_MIN_ARR = 5;
 export const INTEGRATION_MIN = 5;
 const GROUND_MIN = TAXI_MIN_DEP + TAXI_MIN_ARR + INTEGRATION_MIN;
+// Forfait d'une escale intermédiaire : posé complet = intégration + roulage à l'arrivée + roulage au redépart ;
+// touch-and-go = intégration au circuit seule (pas de roulage) ; survol = rien.
+export function forfaitEscaleMin({ pose = false, touch = false } = {}) {
+    if (!pose) return 0;
+    return touch ? INTEGRATION_MIN : TAXI_MIN_DEP + TAXI_MIN_ARR + INTEGRATION_MIN;
+}
 // Vol local au voisinage du départ : 30 min de jour, 45 min de nuit (arrêté du 24/07/1991 § 5.6.4).
 // La nuit est retenue dès que le départ ou la fin estimée du vol y tombe (localFlightIsNight).
 export const LOCAL_RESERVE_MIN_DAY = 30;
@@ -439,7 +445,13 @@ export function navLogLegs(plan, { tasKt = null } = {}) {
             zSecuFt: zSecuFt(highest, margin), zRetFt: num(lg.cruiseAltFt ?? plan.cruiseAltFt),
             gsKt: num(lg.groundSpeed),
             tsvMin: (tasKt && lg.distanceNm) ? Math.round(lg.distanceNm / tasKt * 60) : null,
-            tavMin: num(lg.legTimeMin), fuelL: num(lg.fuel?.tripFuelL),
+            tavMin: num(lg.legTimeMin),
+            // Conso de la branche = vol + forfait de l'escale où elle arrive (déjà compté dans le roulage du devis).
+            fuelVolL: num(lg.fuel?.tripFuelL),
+            escaleMin: num(lg.escale?.min) ?? 0,
+            escaleL: num(lg.escale?.L) ?? 0,
+            fuelL: Number.isFinite(lg.fuel?.tripFuelL)
+                ? Math.round((lg.fuel.tripFuelL + (num(lg.escale?.L) ?? 0)) * 10) / 10 : null,
             pose: multi && i < legs.length - 1 && !!plan.legPoses?.[i],
             touch: multi && i < legs.length - 1 && !!plan.legPoses?.[i] && !!plan.legTouches?.[i],
             poseEnd: multi ? (plan.legPoses ? !!plan.legPoses[i] : i === legs.length - 1) : true,
@@ -448,6 +460,7 @@ export function navLogLegs(plan, { tasKt = null } = {}) {
         remain -= lg.distanceNm || 0;
         return row;
     });
+    out.totalFuelL = Math.round(out.reduce((s, r) => s + (r.fuelL || 0), 0) * 10) / 10;
     const div = plan.fuel?.diversion;
     if (div?.icao && Number.isFinite(div.distNm)) {
         out.push({
@@ -746,9 +759,12 @@ export async function computeMultiLegFlightPlan(route, params) {
     const touches = Array.isArray(params.touches) ? params.touches.map(c => String(c).toUpperCase()) : [];
     const legTouches = waypoints.slice(1).map((w, i) =>
         i < waypoints.length - 2 && legPoses[i] && touches.includes(String(w.icao).toUpperCase()));
-    const nbPosees = waypoints.slice(1, -1).filter(w => poses.includes(String(w.icao).toUpperCase())
-        && !touches.includes(String(w.icao).toUpperCase())).length;
-    const groundMin = GROUND_MIN * (1 + nbPosees);
+    // Chaque branche porte le forfait de l'escale où elle arrive ; la dernière arrive à destination (forfait de base).
+    legs.forEach((lg, i) => {
+        const min = i < legs.length - 1 ? forfaitEscaleMin({ pose: legPoses[i], touch: legTouches[i] }) : 0;
+        lg.escale = { min, L: Math.round(min / 60 * params.fuelBurnLph * 10) / 10 };
+    });
+    const groundMin = GROUND_MIN + legs.reduce((s, lg) => s + lg.escale.min, 0);
     const groundL = (groundMin / 60) * params.fuelBurnLph;
     const dest = waypoints[waypoints.length - 1];
     const destWind = legWinds[legWinds.length - 1] ?? null;

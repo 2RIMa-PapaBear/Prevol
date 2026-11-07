@@ -100,3 +100,4 @@ Les références sont celles citées par le code et les rapports d'audit. Celles
 | R48 | Profil : nuage cumuliforme estimé sur instabilité | CAPE ≥ 200 J/kg ou averses ≥ 0,1 mm | Estimation Prévol | js/cloud-section.js | `CAPE_DEVELOPPEMENT_JKG = 200` |
 | R49 | Profil : épaisseur exigée pour le « CB possible » estimé sur CAPE | 3 niveaux contigus dès SCT | Estimation Prévol | js/cloud-section.js | `NIVEAUX_CONTIGUS_MIN = 3` |
 | R50 | Profil : base des nuages, premier niveau AROME assez couvert | 12,5 % | Mesure METAR 23/10-06/11/2026 | js/cloud-section.js | `SEUIL_BASE_PCT = 12.5` |
+| R51 | Carburant : forfait d'une escale intermédiaire, ajouté au roulage du devis et à la conso de la branche qui y arrive | Posé 15 min, touch-and-go 5 min (intégration), survol 0 | NCO.OP.125 | js/flight-planner.js | `export function forfaitEscaleMin(` |

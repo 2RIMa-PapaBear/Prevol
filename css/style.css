@@ -3593,6 +3593,13 @@ body.panel-order-moving * {
 }
 
 .fp-navlog .fp-div-row td { color: var(--fg-warn, var(--c-warn)); font-style: italic; }
+/* Mention d'escale sur une ligne, centrée sous la conso, sans décaler la valeur ni l'élargir. */
+.fp-navlog .fp-conso { display: inline-block; }
+.fp-navlog .fp-escale {
+    display: block; width: 0; margin-left: 50%; white-space: nowrap;
+    font-size: var(--fs-legende); color: var(--text-muted);
+}
+.fp-navlog .fp-escale > span { display: inline-block; transform: translateX(-50%); }
 .fp-navlog .fp-div-tag {
     margin-left: 4px; padding: 0 5px; border-radius: 8px; font-size: var(--fs-legende); font-weight: 700; font-style: normal;
     border: 1px dashed rgba(245,158,11,0.8); color: var(--fg-warn, var(--c-warn));

@@ -10,7 +10,7 @@ import {
     cheapestWaypointInsertion,
     RESERVES,
     regulatoryReserveMin,
-    TAXI_MIN_DEP, TAXI_MIN_ARR, INTEGRATION_MIN,
+    TAXI_MIN_DEP, TAXI_MIN_ARR, INTEGRATION_MIN, forfaitEscaleMin,
     computeLeg2Fuel,
     withUnusableFuel,
     computeLocalFuelDevis, localReserveMin,
@@ -270,6 +270,30 @@ describe('computeFuel', () => {
         assert.equal(TAXI_MIN_DEP, 5);
         assert.equal(TAXI_MIN_ARR, 5);
         assert.equal(INTEGRATION_MIN, 5);
+    });
+
+    test('NCO.OP.125 : forfait d\'escale — posé 15 min, touch-and-go 5 min (intégration), survol 0', () => {
+        assert.equal(forfaitEscaleMin({ pose: true }), 15);
+        assert.equal(forfaitEscaleMin({ pose: true, touch: true }), 5);
+        assert.equal(forfaitEscaleMin({ pose: false }), 0);
+        assert.equal(forfaitEscaleMin(), 0);
+    });
+
+    test('NCO.OP.125 : la conso d\'une branche inclut le forfait de l\'escale où elle arrive', () => {
+        const plan = {
+            declination: 0,
+            legs: [
+                { from: { icao: 'A' }, to: { icao: 'B' }, distanceNm: 30, legTimeMin: 18, fuel: { tripFuelL: 7.5 }, escale: { min: 15, L: 6.3 } },
+                { from: { icao: 'B' }, to: { icao: 'C' }, distanceNm: 20, legTimeMin: 12, fuel: { tripFuelL: 5 }, escale: { min: 5, L: 2.1 } },
+                { from: { icao: 'C' }, to: { icao: 'D' }, distanceNm: 10, legTimeMin: 6, fuel: { tripFuelL: 2.5 }, escale: { min: 0, L: 0 } },
+            ],
+            legPoses: [true, true, true], legTouches: [false, true, false],
+        };
+        const rows = navLogLegs(plan);
+        assert.deepEqual(rows.map(r => r.fuelL), [13.8, 7.1, 2.5]);
+        assert.deepEqual(rows.map(r => r.escaleL), [6.3, 2.1, 0]);
+        assert.deepEqual(rows.map(r => r.fuelVolL), [7.5, 5, 2.5]);
+        assert.equal(rows.totalFuelL, 23.4);
     });
 });
 

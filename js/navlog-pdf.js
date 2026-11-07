@@ -550,7 +550,7 @@ function _drawCalcPage(doc, c) {
             doc.line(L, headBot + legs.length * rowH, R, headBot + legs.length * rowH);
             doc.setFont('courier', 'bold'); doc.setFontSize(8); _setInk(doc, BLUE);
             doc.text(fr ? 'TOTAL' : 'TOTAL', L + 1.5, totBase);
-            const tots = [`${c.distanceNm ?? '—'} NM`, '—', c.timeLabel || '—', `${c.fuel?.tripL ?? '—'} L`];
+            const tots = [`${c.distanceNm ?? '—'} NM`, '—', c.timeLabel || '—', `${c.fuel?.legsL ?? c.fuel?.tripL ?? '—'} L`];
             tots.forEach((v, i) => doc.text(String(v), COLR[i], totBase));
             doc.text('—', COLR[4], totBase);
             y = headBot + (legs.length + 1) * rowH + 10;
@@ -630,7 +630,7 @@ function _drawLegsContinuation(doc, c) {
             doc.line(L, headBot + legs.length * rowH, R, headBot + legs.length * rowH);
             doc.setFont('courier', 'bold'); doc.setFontSize(8); _setInk(doc, BLUE);
             doc.text('TOTAL', L + 1.5, totBase);
-            const tots = [(c.distanceNm ?? '-') + ' NM', '-', c.timeLabel || '-', (c.fuel && c.fuel.tripL != null ? c.fuel.tripL + ' L' : '-')];
+            const tots = [(c.distanceNm ?? '-') + ' NM', '-', c.timeLabel || '-', (c.fuel && (c.fuel.legsL ?? c.fuel.tripL) != null ? (c.fuel.legsL ?? c.fuel.tripL) + ' L' : '-')];
             tots.forEach((v, i) => doc.text(String(v), COLR[i], totBase));
             doc.text('-', COLR[4], totBase);
         }

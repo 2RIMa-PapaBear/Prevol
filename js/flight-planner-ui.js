@@ -559,6 +559,7 @@ async function _generateNavLogPdfInto(tab, { file = false, local = false } = {})
         timeLabel,
         fuel: {
             tripL: fuel.tripFuelL, reserveL: fuel.reserveL, totalL: fuel.totalL,
+            legsL: navLogLegs(plan).totalFuelL ?? fuel.tripFuelL,
             reserveMin: fuel.reserveMin ?? (stash.isNight ? RESERVES.NIGHT_MIN : RESERVES.DAY_MIN),
             groundMin: fuel.groundMin ?? 0, groundL: fuel.groundL ?? 0,
             diversionL: fuel.diversionL || 0,
@@ -1421,7 +1422,9 @@ function _renderResult(container, plan, isFr, isNight, alt, tas, burn) {
                                 <td data-label="${isFr ? 'Dist' : 'Dist'}">${r.distNm} NM</td>
                                 <td data-label="${isFr ? 'Cap' : 'Hdg'}">${r.cmDeg != null ? _deg3(r.cmDeg) + '°' : '—'}</td>
                                 <td data-label="ETE">${r.tavMin != null ? fmtTime(r.tavMin) : '—'}</td>
-                                <td data-label="${isFr ? 'Conso' : 'Fuel'}">${r.fuelL != null ? r.fuelL + ' L' : '—'}</td>
+                                <td data-label="${isFr ? 'Conso' : 'Fuel'}"><span class="fp-conso">${r.fuelL != null ? r.fuelL + ' L' : '—'}${r.escaleL > 0
+                                    ? `<span class="fp-escale" title="${isFr ? `Vol ${r.fuelVolL} L + forfait d’escale ${r.escaleMin} min` : `Flight ${r.fuelVolL} L + stop allowance ${r.escaleMin} min`}"><span>+ ${r.escaleL} L ${touch ? 'T&amp;G' : (isFr ? 'escale' : 'stop')}</span></span>`
+                                    : ''}</span></td>
                                 <td class="freq-cell" data-label="${isFr ? 'Fréq' : 'Freq'}">${f ? f.freq.toFixed(3) + (f.type ? ' ' + escapeHtml(f.type) : '') : '—'}</td>
                             </tr>`;
                         }).join('')}
@@ -1444,7 +1447,7 @@ function _renderResult(container, plan, isFr, isNight, alt, tas, burn) {
                             <td data-label="${isFr ? 'Dist' : 'Dist'}">${plan.totalDistanceNm} NM</td>
                             <td data-label="${isFr ? 'Cap' : 'Hdg'}">—</td>
                             <td data-label="ETE">${fmtTime(plan.totalTimeMin)}</td>
-                            <td data-label="${isFr ? 'Conso' : 'Fuel'}">${plan.fuel.tripFuelL} L</td>
+                            <td data-label="${isFr ? 'Conso' : 'Fuel'}">${navLogLegs(plan).totalFuelL ?? plan.fuel.tripFuelL} L</td>
                             <td class="freq-cell">—</td>
                         </tr>
                     </tbody>
