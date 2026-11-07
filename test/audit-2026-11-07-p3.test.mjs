@@ -58,3 +58,29 @@ describe('P3-B · calculs, suite (audit 07/11)', () => {
         assert.equal(legDeclination(null, 2), 2);
     });
 });
+
+describe('P3-C · libellés interface et PDF (audit 07/11, E-12, A-17, A-19)', () => {
+    test('Audit 07/11, E-12 : « Décollage : marge faible » au lieu de « Décollage ! »', async () => {
+        const { perfLevelText } = await import('../js/flight-file.js');
+        assert.equal(perfLevelText('caution', true), '\u00a0: marge faible');
+        assert.equal(perfLevelText('danger', true), '\u00a0: insuffisant');
+        assert.equal(perfLevelText('ok', true), ' ✓');
+    });
+    test('Audit 07/11, E-12 : titre aller-retour « LFRV → LFOO → LFRV »', async () => {
+        const { routeTitleCodes } = await import('../js/flight-planner.js');
+        const plan = { waypoints: [{ icao: 'LFRV' }, { icao: 'LFOO' }, { icao: 'LFRV' }], legPoses: [true, true] };
+        assert.equal(routeTitleCodes(plan).join(' → '), 'LFRV → LFOO → LFRV');
+        const survol = { waypoints: [{ icao: 'LFRV' }, { icao: 'VOR1' }, { icao: 'LFOO' }], legPoses: [false, true] };
+        assert.equal(routeTitleCodes(survol).join(' → '), 'LFRV → LFOO');
+    });
+    test('Audit 07/11, E-12 : bouton Alertes, nom accessible aligné sur le libellé visible', () => {
+        assert.match(I18N.fr.watchdogAria, /^Alertes/);
+    });
+    test('Audit 07/11, A-19 : espace insécable avant « : » et titre « TEMSI SFC–FL150 »', async () => {
+        const { espacesFr } = await import('../js/navlog-pdf.js');
+        const { titreSigwx } = await import('../js/sigwx-dossier.js');
+        assert.equal(espacesFr('Horomètre Départ :'), 'Horomètre Départ\u00a0:');
+        assert.equal(titreSigwx('TEMSI SFC -FL 150'), 'TEMSI SFC\u2013FL150');
+        assert.equal(titreSigwx('WINTEM FL 020 - 100'), 'WINTEM FL020\u2013100');
+    });
+});

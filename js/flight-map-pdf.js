@@ -705,8 +705,8 @@ export function drawFlightMapPage(doc, d) {
     doc.setTextColor(...MUTED);
     doc.text(
         isFr
-            ? 'Document généré automatiquement - aide à la préparation. Vérifiez chaque valeur avant le vol (météo, POH, VAC, NOTAM).'
-            : 'Automatically generated preparation aid - verify every value before flight (weather, POH, charts, NOTAM).',
+            ? 'Document généré automatiquement — aide à la préparation. Vérifie chaque valeur avant le vol (météo, POH, VAC, NOTAM).'
+            : 'Automatically generated preparation aid — verify every value before flight (weather, POH, charts, NOTAM).',
         PAGE.w / 2, PAGE.h - 5.5, { align: 'center' });
 
     return true;

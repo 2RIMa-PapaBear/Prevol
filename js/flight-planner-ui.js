@@ -110,7 +110,7 @@ import { getLastNotamFetchTs } from './notam.js';
 import { getSelectedNotams, getCurrentNotams } from './notam.js';
 import { computeWb, resolveLoads, stopBurnsL } from './wb-core.js';
 import { makeCollapsible } from './collapsible.js';
-import { nightCoverRows, computeFlightPlan, computeMultiLegFlightPlan, getDefaultAircraftPerf, greatCircleDistanceNm, computeLeg2Fuel, RESERVES, computeLocalFuelDevis, localReserveMin, localFlightIsNight, regulatoryReserveMin, vfrCruiseLevel, magneticTrackDeg, navLogLegs, meanGroundSpeedKt } from './flight-planner.js';
+import { nightCoverRows, computeFlightPlan, computeMultiLegFlightPlan, getDefaultAircraftPerf, greatCircleDistanceNm, computeLeg2Fuel, RESERVES, computeLocalFuelDevis, localReserveMin, localFlightIsNight, regulatoryReserveMin, vfrCruiseLevel, magneticTrackDeg, navLogLegs, meanGroundSpeedKt, routeTitleCodes } from './flight-planner.js';
 // Angle sur trois chiffres (000-359), vide si inconnu.
 // Schéma de piste du PDF : le SVG de l'écran (takeoff-profile.js) rendu en image, pour que
 // le dossier imprimé montre exactement la même représentation.
@@ -213,7 +213,7 @@ function _renderDayOnlyAlert(body, isFr) {
     alert.style.cssText = 'margin:6px 0 10px;padding:8px 10px;border:1px solid #EF4444;border-radius:8px;background:rgba(239,68,68,0.12);color:var(--text-color);font-size:var(--fs-legende);';
     const nom = escapeHtml(ac.registration || ac.name || '');
     alert.innerHTML = isFr
-        ? `⛔ <strong>${nom}</strong> est limité au <strong>VFR de jour</strong> par son manuel de vol : ce vol se fait en partie de nuit. Choisissez un autre avion ou un autre horaire.`
+        ? `⛔ <strong>${nom}</strong> est limité au <strong>VFR de jour</strong> par son manuel de vol : ce vol se fait en partie de nuit. Choisis un autre avion ou un autre horaire.`
         : `⛔ <strong>${nom}</strong> is limited to <strong>day VFR</strong> by its flight manual: part of this flight is at night. Choose another aircraft or another time.`;
     const first = body.querySelector('#fp-night-hint') || body.querySelector('.fp-result') || body.firstElementChild;
     body.insertBefore(alert, first);
@@ -592,6 +592,7 @@ async function _generateNavLogPdfInto(tab, { file = false, local = false } = {})
         isFr: state.lang === 'fr',
         local,
         fromIcao, toIcao,
+        routeTitle: routeTitleCodes(plan).join(' - '),
         fromName: getAirportByICAO(fromIcao)?.name || fromIcao,
         toName: getAirportByICAO(toIcao)?.name || toIcao,
         waypoints: (isMulti && plan.waypoints?.length > 2)
@@ -841,7 +842,7 @@ async function _generateNavLogPdfInto(tab, { file = false, local = false } = {})
                 isFr: isFr3, generatedLabel,
                 routeLabel: local
                     ? `${fromIcao} · ${isFr3 ? 'vol local' : 'local flight'}`
-                    : `${fromIcao} - ${toIcao}${state.diversionIcao ? ` · ${isFr3 ? 'dégagement' : 'alt.'} ${state.diversionIcao}` : ''}`,
+                    : `${routeTitleCodes(plan).join(' - ')}${state.diversionIcao ? ` · ${isFr3 ? 'dégagement' : 'alt.'} ${state.diversionIcao}` : ''}`,
                 aircraftLabel: `${ac.name || ''}${ac.registration ? ' (' + ac.registration + ')' : ''}`.trim() || '—',
                 rows, vac: tiles.vac.items.map(v => ({ icao: v.icao, ts: getVacConsultedTs(v.icao), jointe: vacPagesData.some(x => x.icao === v.icao) })),
                 vacAirac: vacInfo.airac,
@@ -946,7 +947,7 @@ async function _generateNavLogPdfInto(tab, { file = false, local = false } = {})
                 generatedLabel: new Date().toLocaleString([], { weekday: 'short', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'UTC' }) + ' UTC',
                 routeLabel: local
                     ? `${fromIcao} · ${isFr3 ? 'vol local' : 'local flight'}`
-                    : `${fromIcao} - ${toIcao}${state.diversionIcao ? ` · ${isFr3 ? 'dégagement' : 'alt.'} ${state.diversionIcao}` : ''}`,
+                    : `${routeTitleCodes(plan).join(' - ')}${state.diversionIcao ? ` · ${isFr3 ? 'dégagement' : 'alt.'} ${state.diversionIcao}` : ''}`,
                 route: mapRoute,
                 alternates: mapAlts,
                 notams: getCurrentNotams(),
@@ -1060,7 +1061,7 @@ function _leg2InnerHtml(plan, isFr, isNight, tas, burn) {
         } else if (c.onBoard != null) {
             res += `<div class="fp-leg2-verdict ok"><i data-lucide="check" style="width:13px;height:13px;"></i> ${t('Toutes les étapes sont possibles sans complément de plein.', 'All legs are achievable without refuelling.')}</div>`;
         } else {
-            res += `<div class="fp-leg2-verdict" >${t('Renseignez le carburant embarqué dans le widget Centrage pour le verdict.', 'Fill the fuel on board in the Balance widget to get the verdict.')}</div>`;
+            res += `<div class="fp-leg2-verdict" >${t('Renseigne le carburant embarqué dans le widget Centrage pour le verdict.', 'Fill the fuel on board in the Balance widget to get the verdict.')}</div>`;
         }
         res += `<div class="fp-leg2-verdict ok"><i data-lucide="check" style="width:13px;height:13px;"></i> ${t('Intégrée au plan : tracée sur la carte, étapes et carburant couvrent les deux vols.',
             'Included in the plan: drawn on the map, waypoints and fuel cover both legs.')}</div>`;
@@ -1077,10 +1078,10 @@ function _leg2InnerHtml(plan, isFr, isNight, tas, burn) {
         } else if (c.onBoard != null) {
             res += `<div class="fp-leg2-verdict ok"><i data-lucide="check" style="width:13px;height:13px;"></i> ${t('Les deux étapes sont possibles sans complément de plein.', 'Both legs are achievable without refuelling.')}</div>`;
         } else {
-            res += `<div class="fp-leg2-verdict" >${t('Renseignez le carburant embarqué dans le widget Centrage pour le verdict.', 'Fill the fuel on board in the Balance widget to get the verdict.')}</div>`;
+            res += `<div class="fp-leg2-verdict" >${t('Renseigne le carburant embarqué dans le widget Centrage pour le verdict.', 'Fill the fuel on board in the Balance widget to get the verdict.')}</div>`;
         }
     } else if (c.icaoInconnu) {
-        res += `<div class="fp-leg2-line fp-danger">${t('Terrain inconnu — chargez sa météo ou vérifiez le code.', 'Unknown airfield — load its weather or check the code.')}</div>`;
+        res += `<div class="fp-leg2-line fp-danger">${t('Terrain inconnu — charge sa météo ou vérifie le code.', 'Unknown airfield — load its weather or check the code.')}</div>`;
     }
     if (c.leg2) {
         res += `<div class="fp-leg2-note">${t('Vérification à refaire au sol avant le départ de la 2ᵉ étape (responsabilité du commandant de bord). Étape 2 sans dégagement propre.',
@@ -1296,7 +1297,7 @@ function _renderResult(container, plan, isFr, isNight, alt, tas, burn) {
 
     const impossibleTxt = impossibleLegsLabel(plan, isFr);
     container.innerHTML = `
-        <div class="fp-route-line">${escapeHtml(from)} → ${escapeHtml(to)}</div>
+        <div class="fp-route-line">${escapeHtml(routeTitleCodes(plan).join(' → ') || `${from} → ${to}`)}</div>
         ${_renderInputs(from, to, fromName, toName, alt, tas, burn, isNight, isFr)}
         ${impossibleTxt ? `<div class="fp-fuel-short fp-mt10" role="alert"><i data-lucide="wind" style="width:16px;height:16px;flex-shrink:0;"></i><span>${escapeHtml(impossibleTxt)}</span></div>` : ''}
 
@@ -1437,7 +1438,7 @@ function _renderResult(container, plan, isFr, isNight, alt, tas, burn) {
                     return `<div class="fp-note">
                         <i data-lucide="triangle-alert" style="width:12px;height:12px;vertical-align:middle;"></i>
                         ${isFr
-                            ? `Marge calculée sur l'altitude VRAIE ≈ ${tc.trueFt} ft (${parts.join(' · ')}) — l'indiqué ${plan.cruiseAltFt} ft vous met plus bas par temps froid/QNH bas.`
+                            ? `Marge calculée sur l'altitude VRAIE ≈ ${tc.trueFt} ft (${parts.join(' · ')}) — l'indiqué ${plan.cruiseAltFt} ft te met plus bas par temps froid/QNH bas.`
                             : `Margin computed on TRUE altitude ≈ ${tc.trueFt} ft (${parts.join(' · ')}) — indicated ${plan.cruiseAltFt} ft puts you lower in cold air/low QNH.`}
                     </div>`;
                 })()}
@@ -1607,8 +1608,8 @@ function _confirmNavLogPdf(isFr, { file = false, local = false, fuelShort = null
                     <p class="fp-para">
                         ${isFr
                             ? (local
-                                ? 'Ce dossier de vol local est <b>généré automatiquement</b> (METAR, NOTAM, devis carburant du widget Centrage). Ces valeurs sont une <b>aide à la préparation, pas une garantie</b>. Avant le vol, vérifiez chaque valeur :'
-                                : 'Ce log de nav est <b>généré automatiquement</b> à partir des données du planificateur (vent Open-Meteo estimé à l\'altitude de croisière, relief, performances saisies). Ces valeurs sont une <b>aide à la préparation, pas une garantie</b>. Avant tout usage en vol, vérifiez chaque valeur :')
+                                ? 'Ce dossier de vol local est <b>généré automatiquement</b> (METAR, NOTAM, devis carburant du widget Centrage). Ces valeurs sont une <b>aide à la préparation, pas une garantie</b>. Avant le vol, vérifie chaque valeur :'
+                                : 'Ce dossier de vol est <b>généré automatiquement</b> à partir des données du planificateur (vent Open-Meteo estimé à l\'altitude de croisière, relief, performances saisies). Ces valeurs sont une <b>aide à la préparation, pas une garantie</b>. Avant tout usage en vol, vérifie chaque valeur :')
                             : (local
                                 ? 'This local flight file is <b>generated automatically</b> (METAR, NOTAM, fuel quote from the Balance widget). These values are a <b>preparation aid, not a guarantee</b>. Before the flight, verify every value:'
                                 : 'This nav log is <b>generated automatically</b> from the flight planner data (estimated Open-Meteo wind at cruise altitude, terrain, entered performance). These values are a <b>preparation aid, not a guarantee</b>. Before any in-flight use, verify every value:')}
@@ -1623,14 +1624,14 @@ function _confirmNavLogPdf(isFr, { file = false, local = false, fuelShort = null
                     <div class="fp-docs-sep">
                         <div class="fp-docs-kicker">
                             <i data-lucide="clipboard-check" style="width:12px;height:12px;vertical-align:middle;"></i>
-                            ${isFr ? ' Documents à bord — cochez après vérification' : 'Documents on board — tick after checking'}
+                            ${isFr ? ' Documents à bord — coche après vérification' : 'Documents on board — tick after checking'}
                         </div>
                         <div class="fp-docs-grid">
                             ${(isFr ? [
                                 '<b>Licence</b> et certificat médical (ou licence ULM) à jour',
                                 '<b>Carnet de vol</b> à jour',
                                 '<b>Documents avion</b> : immatriculation, assurance RC, manuel de vol / fiche de pesée',
-                                '<b>Cartes du jour</b> : VAC départ / arrivée / dégagement + log de nav',
+                                '<b>Cartes du jour</b> : VAC départ / arrivée / dégagement + dossier de vol',
                             ] : [
                                 '<b>Licence</b> and medical (or microlight licence) valid',
                                 '<b>Logbook</b> up to date',
@@ -1702,7 +1703,7 @@ function _renderError(container, from, to, isFr) {
     container.innerHTML = `
         <div class="fp-empty fp-empty--compact">
             <i data-lucide="map-pin-off" style="width:20px;height:20px;"></i>
-            <div class="fp-mt6">${isFr ? 'Coordonnées des terrains indisponibles. Chargez d\'abord la météo de chaque terrain.' : 'Airport coordinates unavailable. Load weather for each airport first.'}</div>
+            <div class="fp-mt6">${isFr ? 'Coordonnées des terrains indisponibles. Charge d\'abord la météo de chaque terrain.' : 'Airport coordinates unavailable. Load weather for each airport first.'}</div>
         </div>
     `;
     if (window.lucide) window.lucide.createIcons({ root: container });

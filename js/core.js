@@ -72,9 +72,9 @@ export const I18N = {
         lblAeroHours: "<i data-lucide='sun' class='icon-sm'></i> <i data-lucide='moon' class='icon-sm'></i> Nuit aéronautique (règlement (UE) 923/2012, art. 2) : la plus prudente des deux limites — fin du crépuscule civil ou coucher du soleil + 30 min (et symétrique le matin).",
         errNoTaf: "Impossible de lire le message météo.",
         errNoData: "Aucune donnée récente trouvée pour",
-        errNetwork: "Erreur de connexion. Vérifiez votre réseau.",
+        errNetwork: "Erreur de connexion. Vérifie ton réseau.",
         errInvalidIcao: "Veuillez entrer un code aéroport valide à 4 lettres.",
-        errInvalidHpp: "Format d'heure invalide. Utilisez HH:MM.",
+        errInvalidHpp: "Format d'heure invalide. Utilise HH:MM.",
         searchInProgress: "Recherche en cours...",
         localTimeFormat: " (Il est actuellement {time} à {name} : {temp}°C, QNH {qnh} hPa [estimation Open-Meteo])",
         footerWarning: "Avertissement : outil d’aide à la préparation du vol. Il ne remplace ni les sources officielles (SIA, SOFIA, Météo-France), ni le manuel de vol, ni le jugement du pilote ; le commandant de bord reste seul responsable de ses décisions.",
@@ -98,7 +98,7 @@ export const I18N = {
         btnAddFavorite: "<i data-lucide='star' class='icon-sm'></i> Ajouter aux favoris",
         nightModeTitle: "Basculer thème clair/sombre",
         favorisTitle: "<i data-lucide='star' class='icon-sm'></i> Favoris",
-        favorisEmpty: "Aucun favori. Ajoutez un aéroport avec le bouton ci-dessous.",
+        favorisEmpty: "Aucun favori. Ajoute un aéroport avec le bouton ci-dessous.",
         warnClosest: "Attention : Aucun message {type} disponible pour {req}. Affichage du plus proche ({found}).",
         errNoMsgNear: "Aucun message {type} trouvé près de {req}.",
         errDb: "Erreur : Impossible de contacter la base de données des aéroports.",
@@ -233,7 +233,7 @@ export const I18N = {
         nightModeAria: "Basculer thème clair/sombre",
         cockpitModeAria: "Briefing express",
         shareAria: "Partager",
-        watchdogAria: "Surveillance favoris"
+        watchdogAria: "Alertes — surveillance des favoris"
     },
     en: {
         elevCloudsTitle: " · AROME clouds · estimated type",
@@ -412,7 +412,7 @@ export const I18N = {
         nightModeAria: "Toggle light/dark theme",
         cockpitModeAria: "Express briefing",
         shareAria: "Share",
-        watchdogAria: "Favorites watchdog"
+        watchdogAria: "Alerts — favorites watchdog"
     }
 };
 
@@ -798,7 +798,7 @@ async function _viaRelais(url, type, ttlSec, prioritaire = false) {
             if (!config.CORS_PROXY_KEY) {
                 if (raw == null) {
                     throw new Error(state.lang === 'fr'
-                        ? 'Service météo inaccessible (réseau) — réessayez.'
+                        ? 'Service météo inaccessible (réseau) — réessaie.'
                         : 'Weather service unreachable (network) — retry.');
                 }
                 throw new Error('__HTML_INATTENDU__');
@@ -811,7 +811,7 @@ async function _viaRelais(url, type, ttlSec, prioritaire = false) {
             } catch (e) {
                 if (e instanceof TypeError) {
                     throw new Error(state.lang === 'fr'
-                        ? 'Service météo inaccessible (réseau) — réessayez.'
+                        ? 'Service météo inaccessible (réseau) — réessaie.'
                         : 'Weather service unreachable (network) — retry.');
                 }
                 throw e;
@@ -891,19 +891,19 @@ async function _viaRelais(url, type, ttlSec, prioritaire = false) {
         if (ttlSec) _relaisCache.set(url, { ts: Date.now(), data });
         return data;
     } catch (e) {
-        if (e.name === 'AbortError') throw new Error(isFr ? "Délai d'attente dépassé. Le relai météo est surchargé — réessayez." : "Timeout. The weather relay is overloaded — please retry.");
+        if (e.name === 'AbortError') throw new Error(isFr ? "Délai d'attente dépassé. Le relai météo est surchargé — réessaie." : "Timeout. The weather relay is overloaded — please retry.");
         if (e.message?.startsWith('__PROXY_INDISPONIBLE__')) {
             const detail = e.message.split('|')[1] || '';
             throw new Error(isFr
-                ? `Relai Google Apps Script inaccessible (${detail}) — incident Google passager (réessayez) ou déploiement à vérifier (js/config.local.js).`
+                ? `Relai Google Apps Script inaccessible (${detail}) — incident Google passager (réessaie) ou déploiement à vérifier (js/config.local.js).`
                 : `Google Apps Script relay unreachable (${detail}) — transient Google issue (retry) or deployment to check (js/config.local.js).`);
         }
         if (e instanceof TypeError) {
             throw new Error(isFr
-                ? "Relai Google Apps Script inaccessible (réponse bloquée) — vérifiez le déploiement (js/config.local.js)."
+                ? "Relai Google Apps Script inaccessible (réponse bloquée) — vérifie le déploiement (js/config.local.js)."
                 : "Google Apps Script relay unreachable (blocked response) — check the deployment (js/config.local.js).");
         }
-        if (e.message === '__HTML_INATTENDU__') throw new Error(isFr ? "AviationWeather momentanément indisponible (réessayez)." : "AviationWeather temporarily unavailable (please retry).");
+        if (e.message === '__HTML_INATTENDU__') throw new Error(isFr ? "AviationWeather momentanément indisponible (réessaie)." : "AviationWeather temporarily unavailable (please retry).");
         throw e;
     }
 }
@@ -1054,7 +1054,7 @@ export function signalerModuleIndisponible(err) {
     const fr = state.lang === 'fr';
     const horsLigne = typeof navigator !== 'undefined' && navigator.onLine === false;
     const msg = horsLigne
-        ? (fr ? 'Fonction indisponible hors ligne : elle n’a pas encore été téléchargée. Reconnectez-vous une fois pour la mettre en cache.'
+        ? (fr ? 'Fonction indisponible hors ligne : elle n’a pas encore été téléchargée. Reconnecte-toi une fois pour la mettre en cache.'
               : 'Feature unavailable offline: it has not been downloaded yet. Go online once to cache it.')
         : (fr ? 'Chargement de la fonction impossible. Réessayez.' : 'Could not load this feature. Please retry.');
     const el = document.createElement('div');

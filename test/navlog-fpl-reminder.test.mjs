@@ -39,8 +39,8 @@ const INNER_RIGHT = 402.7 - 3;
 describe('bande plan de vol ATS (page 1 du log de nav)', () => {
     test('FR : dépôt 60/30 min + clôture obligatoire, dans le couloir libre, sans déborder', () => {
         const hits = traceFplTexts(sample);
-        const lead1 = hits.find(h => h.t === 'Plan de vol ATS : ');
-        const lead2 = hits.find(h => h.t === 'Clôture obligatoire : ');
+        const lead1 = hits.find(h => h.t === 'Plan de vol ATS : ');
+        const lead2 = hits.find(h => h.t === 'Clôture obligatoire : ');
         assert.ok(lead1 && lead1.bold, 'lead-in « Plan de vol ATS : » en gras');
         assert.ok(lead2 && lead2.bold, 'lead-in « Clôture obligatoire : » en gras');
         const dep = hits.find(h => h.t.includes('60 min'));

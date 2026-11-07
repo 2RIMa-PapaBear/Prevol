@@ -102,7 +102,7 @@ export async function openFrontsPanel() {
     const list = await fetchFrontsList();
     if (!list) {
         body.innerHTML = `<div class="fronts-wait">${isFr
-            ? 'Cartes des fronts indisponibles (relais AEROWEB injoignable — réessayez plus tard).'
+            ? 'Cartes des fronts indisponibles (relais AEROWEB injoignable — réessaie plus tard).'
             : 'Fronts charts unavailable (AEROWEB relay unreachable).'}</div>`;
         return;
     }

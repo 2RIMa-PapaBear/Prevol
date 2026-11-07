@@ -325,7 +325,7 @@ function _notamHtml(n) {
     const loc = n.itemA && n.itemA !== n.sectionCode ? `<span class="notam-loc">${escapeHtml(n.itemA)}</span>` : '';
     return `<li class="notam-item">
         <div class="notam-head">
-            <input type="checkbox" checked class="notam-ckb notam-check" data-nid="${escapeHtml(n.id)}" title="${isFr() ? 'Inclure dans le log de nav PDF' : 'Include in the nav log PDF'}">
+            <input type="checkbox" checked class="notam-ckb notam-check" data-nid="${escapeHtml(n.id)}" title="${isFr() ? 'Inclure dans le dossier de vol PDF' : 'Include in the flight file PDF'}">
             <b class="notam-title">${escapeHtml(notamTitle(n))}</b>${loc}
             <span class="notam-period">${escapeHtml(notamPeriod(n))}</span>
         </div>
@@ -485,7 +485,7 @@ async function _search(body, planRoute) {
     const majCounter = () => {
         const sel = getSelectedNotams().length;
         counter.textContent = isFr()
-            ? `${sel}/${_flat.length} NOTAM cochés → inclus dans le « log de nav » PDF`
+            ? `${sel}/${_flat.length} NOTAM cochés → inclus dans le dossier de vol PDF`
             : `${sel}/${_flat.length} NOTAM checked → included in the nav log PDF`;
     };
     const syncCat = (catBox) => {
@@ -621,7 +621,7 @@ function _staleDayBanner(el) {
     const d = new Date(_lastFetchTs);
     if (d.toDateString() === new Date().toDateString()) return;
     const fr = isFr();
-    el.innerHTML = `${escapeHtml(el.textContent)} <b class="notam-stale"> — ${fr ? `dossier du ${d.toLocaleDateString()} : actualisez !` : `briefing from ${d.toLocaleDateString()}: refresh!`}</b>`;
+    el.innerHTML = `${escapeHtml(el.textContent)} <b class="notam-stale"> — ${fr ? `dossier du ${d.toLocaleDateString()} : actualise !` : `briefing from ${d.toLocaleDateString()}: refresh!`}</b>`;
 }
 if (typeof window === 'undefined') {
 } else {

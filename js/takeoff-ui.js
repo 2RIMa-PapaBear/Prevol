@@ -244,7 +244,7 @@ function render(container, r, icao) {
         <div class="to-help-8">
             <i data-lucide="info" style="width:11px;height:11px;vertical-align:middle;"></i>
             ${isFr
-                ? `Distances corrigées densité-altitude, vent arrière et état de piste (réf. manuel de vol au niveau mer/ISA). « Flotte » pour gérer vos avions.`
+                ? `Distances corrigées densité-altitude, vent arrière et état de piste (réf. manuel de vol au niveau mer/ISA). « Flotte » pour gérer tes avions.`
                 : `Distances corrected for density altitude, tailwind and runway state (POH ref. at SL/ISA). "Fleet" to manage your aircraft.`}
         </div>` : `
         <div class="to-placeholder">
@@ -264,7 +264,7 @@ function render(container, r, icao) {
         <div class="to-ldg-warn">
             <i data-lucide="plane-landing" style="width:13px;height:13px;vertical-align:-2px;color:var(--c-warn);"></i>
             ${isFr
-                ? ` Pour calculer l'atterrissage${isNav ? ` à ${escapeHtml(ldgTarget)}` : ''}, renseignez les distances du manuel de vol dans la flotte — champs <b>« Atterr. roulement (ft) »</b> et <b>« Atterr. 50ft (ft) »</b>.`
+                ? ` Pour calculer l'atterrissage${isNav ? ` à ${escapeHtml(ldgTarget)}` : ''}, renseigne les distances du manuel de vol dans la flotte — champs <b>« Atterr. roulement (ft) »</b> et <b>« Atterr. 50ft (ft) »</b>.`
                 : ` To compute the landing${isNav ? ` at ${escapeHtml(ldgTarget)}` : ''}, enter the POH distances in the fleet — fields <b>"Landing roll (ft)"</b> and <b>"Landing 50ft (ft)"</b>.`}
             <button id="to-ldg-fleet" class="to-fleet-btn">${isFr ? 'Ouvrir la flotte' : 'Open fleet'}</button>
         </div>` : '')}

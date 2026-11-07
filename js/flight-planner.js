@@ -928,3 +928,9 @@ export function meanGroundSpeedKt(legs) {
     const heures = ok.reduce((a, l) => a + l.distanceNm / l.groundSpeed, 0);
     return Math.round(dist / heures);
 }
+export function routeTitleCodes(plan) {
+    const wps = plan?.waypoints;
+    if (!Array.isArray(wps) || wps.length < 2) return [plan?.from?.icao, plan?.to?.icao].filter(Boolean);
+    const escales = wps.slice(1, -1).filter((w, i) => plan.legPoses?.[i]).map(w => w.icao);
+    return [wps[0].icao, ...escales, wps[wps.length - 1].icao];
+}

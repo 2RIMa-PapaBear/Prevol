@@ -114,7 +114,7 @@ export async function renderObstacleSection(el, plan, isFr) {
                 ${g.conflit ? `<button type="button" class="agglo-btn agglo-btn-climb" data-climb="${leg.idx}:${g.altMiniFt}">${isFr ? 'Monter' : 'Climb'}</button>` : ''}
                 <button type="button" class="agglo-btn" data-zoom="${leg.idx}:${g.id}" title="${isFr ? 'Voir sur la carte' : 'Show on the map'}">${isFr ? 'Voir' : 'Show'}</button>
             </span></div>`;
-        return `${ko.length ? `<div class="agglo-alert"><b>${ko.length} ${isFr ? (ko.length > 1 ? 'obstacles à moins de 500 ft sous la croisière' : 'obstacle à moins de 500 ft sous la croisière') : (ko.length > 1 ? 'obstacles less than 500 ft below cruise' : 'obstacle less than 500 ft below cruise')}</b> — ${isFr ? 'montez ou contournez.' : 'climb or route around.'}</div>` : ''}
+        return `${ko.length ? `<div class="agglo-alert"><b>${ko.length} ${isFr ? (ko.length > 1 ? 'obstacles à moins de 500 ft sous la croisière' : 'obstacle à moins de 500 ft sous la croisière') : (ko.length > 1 ? 'obstacles less than 500 ft below cruise' : 'obstacle less than 500 ft below cruise')}</b> — ${isFr ? 'montez ou contourne.' : 'climb or route around.'}</div>` : ''}
             ${ko.map(ligne).join('')}
             ${ok.length ? `<details class="agglo-ok"${(_listeOkOuverte ?? !ko.length) ? ' open' : ''}><summary>${ok.length} ${isFr ? 'survolé(s) avec la marge' : 'cleared with margin'}</summary>${ok.map(ligne).join('')}</details>` : ''}`;
     })();

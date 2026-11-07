@@ -77,7 +77,7 @@ export function evaluateDensityAltitude(da) {
         return {
             level: 'caution',
             message: isFr
-                ? `Densité altitude à surveiller (${Math.round(da)} ft) — vérifiez vos performances`
+                ? `Densité altitude à surveiller (${Math.round(da)} ft) — vérifie tes performances`
                 : `Density altitude worth watching (${Math.round(da)} ft) — check your performance`,
         };
     }

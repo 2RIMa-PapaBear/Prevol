@@ -152,10 +152,7 @@ export function updateFinalUI(res, raw, forcedId) {
 
         const infoDiv = document.getElementById('lbl-info');
         if(infoDiv && memo) {
-            let displayName = memo.name;
-            if (apt && (!displayName || displayName === res.code)) {
-                displayName = apt.name;
-            }
+            const displayName = apt?.name || memo.name || res.code;
 
             let infoHtml = `<strong>${I18N[state.lang].lblAirport}</strong> `;
 
@@ -244,9 +241,8 @@ function demarrerHorlogeLocale(icao) {
         let tempStr = memo.temperature != null ? memo.temperature : '--';
         let qnhStr = memo.qnh != null ? memo.qnh : '--';
 
-        let displayName = memo.name;
         const apt = getAirportByICAO(icao);
-        if (apt && (!displayName || displayName === icao)) displayName = apt.name;
+        const displayName = apt?.name || memo.name || icao;
 
         let str = I18N[state.lang].localTimeFormat.replace('{time}', `${hh}:${mm}`).replace('{name}', displayName).replace('{temp}', tempStr).replace('{qnh}', qnhStr);
 
@@ -406,7 +402,7 @@ export function updateFavoritesUI(onSelect) {
         let apt = getAirportByICAO(icao);
         let displayName = apt ? apt.name : icao;
         if (state.memo[icao] === 'PENDING') displayName = I18N[state.lang].lblSearching;
-        else if (state.memo[icao] && typeof state.memo[icao] === 'object' && state.memo[icao].name) displayName = state.memo[icao].name;
+        else if (!apt && state.memo[icao] && typeof state.memo[icao] === 'object' && state.memo[icao].name) displayName = state.memo[icao].name;
 
         const isStartup = icao === startup;
 
@@ -517,7 +513,7 @@ export function renderSearchHistory(containerId, onSelect) {
         let apt = getAirportByICAO(icao);
         let displayName = apt ? apt.name : icao;
         if (state.memo[icao] === 'PENDING') displayName = tr.lblSearching;
-        else if (state.memo[icao] && typeof state.memo[icao] === 'object' && state.memo[icao].name) displayName = state.memo[icao].name;
+        else if (!apt && state.memo[icao] && typeof state.memo[icao] === 'object' && state.memo[icao].name) displayName = state.memo[icao].name;
 
         html += `
             <button class="history-item" data-icao="${escapeHtml(icao)}">

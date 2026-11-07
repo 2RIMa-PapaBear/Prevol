@@ -236,7 +236,7 @@ function _render() {
             const single = data && Array.isArray(data.fleet) && data.fleet.length === 1 ? data.fleet[0] : null;
             if (!single) {
                 alert(isFr
-                    ? 'Ce fichier ne contient pas un avion unique (flotte multiple ou invalide) — utilisez le bouton Importer de la flotte pour un fichier complet.'
+                    ? 'Ce fichier ne contient pas un avion unique (flotte multiple ou invalide) — utilise le bouton Importer de la flotte pour un fichier complet.'
                     : 'This file does not contain a single aircraft (multi-aircraft or invalid) — use the fleet Import button for a full file.');
                 return;
             }
@@ -354,7 +354,7 @@ function _applySuggestion(ac) {
         if (existing) {
             const isFr = state.lang === 'fr';
             const msg = isFr
-                ? `Appliquer le profil « ${ac.name} » ?\n\nLes distances, limites et la configuration de centrage seront REMPLACÉS par les valeurs du modèle. Le nom de l'avion et sa masse/bras à vide (votre pesée) sont conservés.`
+                ? `Appliquer le profil « ${ac.name} » ?\n\nLes distances, limites et la configuration de centrage seront REMPLACÉS par les valeurs du modèle. Le nom de l'avion et sa masse/bras à vide (ta pesée) sont conservés.`
                 : `Apply the “${ac.name}” profile?\n\nDistances, limits and the weight & balance setup will be REPLACED by the template values. The aircraft name and its empty weight/arm (your weighing) are kept.`;
             if (!confirm(msg)) { _hideSuggest(); return; }
             const set = (id, v) => { const el = document.getElementById(id); if (el) el.value = v ?? ''; };

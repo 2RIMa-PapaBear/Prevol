@@ -189,7 +189,7 @@ const CHART_COLORS = {
     ptTakeoff: 'var(--wb-takeoff, #34D399)',
     ptArrival: 'var(--wb-arrival, #FBBF24)',
     ptStop: 'var(--wb-stop, #F472B6)',
-    ptZfw: 'var(--wb-zfw, #F87171)',
+    ptZfw: 'var(--wb-zfw, var(--wb-empty, #94A3B8))',
     ptEmpty: 'var(--wb-empty, #94A3B8)',
 };
 function _fmtTick(v, unit) {

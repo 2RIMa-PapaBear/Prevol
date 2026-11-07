@@ -32,6 +32,16 @@ const COLS = [17.8, 114, 146, 184, 214, 248, 290, 327.7, 365.2, 402.7];
 const ROW_H = 22;
 const N_ROWS = 9;
 
+export function espacesFr(t) {
+    return String(t).replace(/ ([:;!?»])/g, ' $1').replace(/« /g, '« ');
+}
+export function typographieFr(doc) {
+    if (doc._typoFr) return doc;
+    doc._typoFr = true;
+    const texte = doc.text.bind(doc);
+    doc.text = (t, ...r) => texte(Array.isArray(t) ? t.map(espacesFr) : (typeof t === 'string' ? espacesFr(t) : t), ...r);
+    return doc;
+}
 function _setInk(doc, rgb) { doc.setTextColor(rgb[0], rgb[1], rgb[2]); }
 function _wrap(doc, text, maxW) {
     const words = String(text || '').split(' ');
@@ -55,7 +65,7 @@ function _footer(doc, isFr) {
     doc.setFont('helvetica', 'normal'); doc.setFontSize(6); _setInk(doc, MUTED);
     const pw = doc.internal.pageSize.getWidth(), ph = doc.internal.pageSize.getHeight();
     doc.text(isFr
-        ? 'Document généré automatiquement — aide à la préparation. Vérifiez chaque valeur avant le vol (météo, POH, VAC, NOTAM).'
+        ? 'Document généré automatiquement — aide à la préparation. Vérifie chaque valeur avant le vol (météo, POH, VAC, NOTAM).'
         : 'Automatically generated preparation aid — verify every value before flight (weather, POH, charts, NOTAM).',
         pw / 2, ph - 5.1, { align: 'center' });
 }
@@ -234,6 +244,7 @@ function _drawLogContinuation(doc, d) {
 
 export function drawNavLogPdf(jsPDFCtor, d) {
     const doc = new jsPDFCtor({ unit: 'pt', format: [PAGE.w, PAGE.h], orientation: 'portrait' });
+    if (d.isFr !== false) typographieFr(doc);
     doc.setFont('helvetica', 'normal');
     const fr = d.isFr !== false;
     const _field = (label, value, x, y) => {
@@ -270,7 +281,7 @@ export function drawNavLogPdf(jsPDFCtor, d) {
     vx = _field(fr ? 'Hr Départ :' : 'Dep time:', '', 17.8, B(1)); _rule(vx + 2, 188, B(1));
     vx = _field(fr ? 'Hr Arrivée :' : 'Arr time:', '', 17.8, B(2)); _rule(vx + 2, 188, B(2));
     vx = _field(fr ? 'Horomètre Départ :' : 'Hobbs start:', '', 17.8, B(3)); _rule(vx + 2, 188, B(3));
-    vx = _field(fr ? 'Horamètre Arrivée :' : 'Hobbs end:', '', 17.8, B(4)); _rule(vx + 2, 188, B(4));
+    vx = _field(fr ? 'Horomètre Arrivée :' : 'Hobbs end:', '', 17.8, B(4)); _rule(vx + 2, 188, B(4));
     _field(fr ? 'Distance :' : 'Distance:', `${d.distanceNm ?? ''} NM`, 17.8, B(5));
     _field(fr ? 'Temps de vol :' : 'Flight time:', d.timeLabel ?? '', 17.8, B(6));
     _field(fr ? 'Type :' : 'Type:', d.aircraftType || '', 195 + PAD, B(0));
@@ -392,7 +403,7 @@ function _drawCalcPage(doc, c) {
     doc.setDrawColor(...INK); doc.setLineWidth(0.8);
     doc.rect(15, 29.9, 388.6, 551.9, 'S');
     doc.setFont('courier', 'normal'); doc.setFontSize(8); _setInk(doc, MUTED);
-    doc.text(`${c.fromIcao} → ${c.toIcao}`.replace('→', '-'), L + 1.5, 45);
+    doc.text(c.routeTitle || `${c.fromIcao} - ${c.toIcao}`, L + 1.5, 45);
     const RIGHT_X = MID + 12, HALF_W = 180;
     doc.setFont('helvetica', 'bold'); doc.setFontSize(6.5); _setInk(doc, MUTED);
     doc.text(fr ? 'DÉPART' : 'FROM', L + 1.5, 57, { charSpace: 0.6 });
@@ -1915,7 +1926,7 @@ export function drawSigwxPages(doc, charts, isFr = true) {
         doc.setFont('helvetica', 'normal'); doc.setFontSize(5.5);
         doc.setTextColor(100, 116, 139);
         doc.text(isFr
-            ? 'Source : Météo-France (AEROWEB). Document d\u2019aide à la préparation — vérifiez la météo avant le vol.'
+            ? 'Source : Météo-France (AEROWEB). Document d\u2019aide à la préparation — vérifie la météo avant le vol.'
             : 'Source: Météo-France (AEROWEB). Preparation aid — check the weather before flight.',
             pw / 2, ph - 4, { align: 'center' });
         doc.setTextColor(...INK);

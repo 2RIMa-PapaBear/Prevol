@@ -916,7 +916,7 @@ function _mountFitPlanButton(bar) {
             hint.className = 'wp-insert-hint';
             document.getElementById('regional-map-body')?.appendChild(hint);
         }
-        hint.textContent = isFr ? 'Aucun plan de vol actif — saisissez une destination' : 'No active flight plan — enter a destination';
+        hint.textContent = isFr ? 'Aucun plan de vol actif — saisis une destination' : 'No active flight plan — enter a destination';
         hint.hidden = false;
         clearTimeout(hint._t);
         hint._t = setTimeout(() => { hint.hidden = true; }, 1800);

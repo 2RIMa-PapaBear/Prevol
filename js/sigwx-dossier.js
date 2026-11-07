@@ -28,6 +28,13 @@ export function selectEcheancesForWindow(echeances, startMs, endMs, maxN = Infin
     if (sel.length > maxN) sel = [sel[0], sel[sel.length - 1]];
     return sel;
 }
+export function titreSigwx(label) {
+    return String(label || '')
+        .replace(/FL\s+(\d{2,3})/g, 'FL$1')
+        .replace(/\s*-\s*(?=FL|\d)/g, '–')
+        .replace(/\s{2,}/g, ' ')
+        .trim();
+}
 export function plusLongueBande(vides, de = 0, a = vides.length) {
     let best = null, debut = -1;
     for (let i = Math.max(0, de); i <= Math.min(a, vides.length); i++) {
@@ -128,7 +135,7 @@ export async function collectSigwxCharts({ totalMin, isFr = true } = {}) {
             kind: j.kind,
             title: j.kind === 'fronts'
                 ? `${isFr ? 'Fronts' : 'Fronts'} · ${j.layer.label}`
-                : String(j.layer.label || (j.kind === 'wintem' ? 'WinTEM' : 'TEMSI')),
+                : titreSigwx(j.layer.label || (j.kind === 'wintem' ? 'WinTEM' : 'TEMSI')),
             when: `${isFr ? 'Valable' : 'Valid'} ${lab.utc} (${lab.loc}) · ${day}`,
             img: img.data, fmt: 'JPEG', w: img.w, h: img.h,
             panneaux: img.panneaux || null,

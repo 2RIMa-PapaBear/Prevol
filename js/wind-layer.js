@@ -71,7 +71,7 @@ export function mountWindLayer(map, bar) {
     const group = document.createElement('div');
     group.className = 'precip-control-group wind-ctl-group';
     group.innerHTML = `
-        <button class="precip-toggle wind-layer-btn" aria-pressed="false" title="${isFr ? 'Vent — flèches à l\u2019altitude affichée à droite (cliquez le nombre pour changer)' : 'Wind — arrows at the altitude shown on the right (click the number to change)'}">
+        <button class="precip-toggle wind-layer-btn" aria-pressed="false" title="${isFr ? 'Vent — flèches à l\u2019altitude affichée à droite (clique le nombre pour changer)' : 'Wind — arrows at the altitude shown on the right (click the number to change)'}">
             <i data-lucide="wind" style="width:14px;height:14px;"></i>
             <span class="wind-layer-label">${isFr ? 'Vent' : 'Wind'}</span>
         </button>

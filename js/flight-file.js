@@ -184,10 +184,16 @@ const _tile = (key, icon, title, status, detail, extra = '') => `
 
 // Raison visible du bouton Imprimer désactivé (le libellé seul ne disait pas pourquoi).
 function _printHint(inp, t, isFr) {
-    if (inp.mode === 'nav') return isFr ? 'Choisissez une destination pour imprimer le dossier.' : 'Set a destination to print the flight file.';
+    if (inp.mode === 'nav') return isFr ? 'Choisis une destination pour imprimer le dossier.' : 'Set a destination to print the flight file.';
     const noms = { weather: isFr ? 'Météo' : 'Weather', notam: 'NOTAM', fuel: isFr ? 'Carburant' : 'Fuel', perf: isFr ? 'Perfs piste' : 'Rwy perf', wb: isFr ? 'Centrage' : 'Balance' };
     const restes = Object.keys(noms).filter(k => t[k]?.status !== 'ok').map(k => noms[k]);
     return (isFr ? 'Impression possible quand ces rubriques sont au vert : ' : 'Printing unlocks once these are green: ') + restes.join(', ');
+}
+export function perfLevelText(level, isFr) {
+    if (!level) return ' —';
+    if (level === 'ok') return ' ✓';
+    if (level === 'danger') return isFr ? ' : insuffisant' : ': insufficient';
+    return isFr ? ' : marge faible' : ': low margin';
 }
 export function tileReason(key, t, inp, isFr) {
     const x = t[key];
@@ -300,8 +306,8 @@ export async function showFlightFile(forceIcao) {
                       + (inp.mode === 'nav' ? ` · ${isFr ? 'dégagement' : 'alternate'} ${inp.diversion ? '✓' : '—'}` : '')
                     : (isFr ? 'Devis non renseigné (durée ou plan)' : 'No fuel plan yet (duration or route)'))}
             ${_tile('perf', 'gauge', isFr ? 'Perfs piste' : 'Rwy perf', t.perf.status,
-                `${isFr ? 'Décollage' : 'Takeoff'} ${inp.takeoffLevel ? (inp.takeoffLevel === 'ok' ? '✓' : '!') : '—'}`
-                + ` · ${isFr ? 'atterrissage' : 'landing'} ${inp.landingLevel ? (inp.landingLevel === 'ok' ? '✓' : '!') : (isFr ? '—' : 'n/a')}`)}
+                `${isFr ? 'Décollage' : 'Takeoff'}${perfLevelText(inp.takeoffLevel, isFr)}`
+                + ` · ${isFr ? 'atterrissage' : 'landing'}${perfLevelText(inp.landingLevel, isFr)}`)}
             ${_tile('wb', 'weight', isFr ? 'Centrage' : 'Balance', t.wb.status,
                 t.wb.status === 'ok' ? (isFr ? 'Dans l\u2019enveloppe' : 'Within envelope')
                 : t.wb.status === 'danger' ? (isFr ? 'HORS LIMITES' : 'OUT OF LIMITS')
@@ -310,14 +316,14 @@ export async function showFlightFile(forceIcao) {
         <div style="font-size:var(--fs-legende); color:var(--text-muted); margin-top:8px; line-height:1.4;">
             <i data-lucide="info" style="width:11px;height:11px;vertical-align:middle;"></i>
             ${isFr
-                ? 'Vue de préparation — chaque rubrique doit être verte avant le vol. Cliquez sur une tuile pour aller à sa rubrique. La VAC est attestée à son ouverture et jointe au PDF du dossier ; le dossier NOTAM n\u2019est jamais mis en cache.'
+                ? 'Vue de préparation — chaque rubrique doit être verte avant le vol. Clique sur une tuile pour aller à sa rubrique. La VAC est attestée à son ouverture et jointe au PDF du dossier ; le dossier NOTAM n\u2019est jamais mis en cache.'
                 : 'Preparation view — every tile should be green before flight. Click a tile to jump to its section. VAC is attested on opening and attached to the dossier PDF; the NOTAM briefing is never cached.'}
         </div>
         <button id="ff-print" class="btn-primary" data-mode="${inp.mode}" ${printReady ? '' : 'disabled'}
             title="${inp.mode === 'nav'
                 ? (printReady
                     ? (isFr ? 'Générer le PDF du dossier de vol (log de nav + cartes TEMSI/WinTEM/fronts + VAC + NOTAM).' : 'Generate the flight file PDF (nav log + TEMSI/WinTEM/fronts charts + VAC + NOTAM).')
-                    : (isFr ? 'Choisissez une destination pour générer le PDF du dossier (log de nav + cartes TEMSI/WinTEM/fronts + VAC + NOTAM).' : 'Set a destination to generate the flight file PDF (nav log + TEMSI/WinTEM/fronts charts + VAC + NOTAM).'))
+                    : (isFr ? 'Choisis une destination pour générer le PDF du dossier (log de nav + cartes TEMSI/WinTEM/fronts + VAC + NOTAM).' : 'Set a destination to generate the flight file PDF (nav log + TEMSI/WinTEM/fronts charts + VAC + NOTAM).'))
                 : (printReady
                     ? (isFr ? 'Imprimer le dossier de vol local (page de garde, log terrain, météo, cartes TEMSI/WinTEM/fronts, NOTAM, carte, VAC, centrage).' : 'Print the local flight file (cover, field log, weather, TEMSI/WinTEM/fronts charts, NOTAM, map, VAC, balance).')
                     : (isFr

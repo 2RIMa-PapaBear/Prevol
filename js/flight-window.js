@@ -157,7 +157,7 @@ function _formatRemaining(minutes, isFr, urgent) {
     const m = minutes % 60;
     const timeStr = `${h}h${String(m).padStart(2, '0')}`;
     if (urgent) {
-        return isFr ? `⚠ Plus que ${timeStr} avant la nuit — prévoyez votre retour !` : `⚠ Only ${timeStr} before night — plan your return!`;
+        return isFr ? `Plus que ${timeStr} avant la nuit — prévois ton retour` : `Only ${timeStr} before night — plan your return`;
     }
     return isFr ? `${timeStr} restantes avant la nuit` : `${timeStr} before nightfall`;
 }
