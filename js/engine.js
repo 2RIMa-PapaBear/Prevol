@@ -930,7 +930,7 @@ export function renderWindCompass(containerId, windStr, runways = null, forcedId
         let l = a;
         let fontSize = 10;
         let fontWeight = 600;
-        let fill = T.dim;
+        let fill = T.tick ?? T.dim;
         
         if (a === 0) { l = 'N'; fontSize = 15; fontWeight = 800; fill = T.text; }
         else if (a === 90) { l = 'E'; fontSize = 15; fontWeight = 800; fill = T.text; }

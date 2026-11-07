@@ -289,6 +289,7 @@ header.card {
 .widget-pill.icing-caution { background: rgba(251, 191, 36, 0.18);  color: var(--fg-warn, var(--c-warn)); }
 .widget-pill.icing-danger  { background: rgba(248, 113, 113, 0.18); color: var(--cat-imc); }
 .widget-pill.icing-descent { background: rgba(249, 115, 22, 0.18);  color: var(--fg-orange, var(--c-warn)); }
+html.theme-light .widget-pill.icing-descent { background: #F5DFD2; color: #92400E; }
 .widget-footnote { font-size: var(--fs-legende); color: var(--text-muted); line-height: 1.35; }
 .widget-empty { color: var(--text-dim); font-style: italic; font-size: var(--fs-corps); }
 @media (max-width: 800px) { .decrypted-widgets { grid-template-columns: repeat(2, 1fr); } }
@@ -1276,7 +1277,14 @@ body.map-overlay-open { overflow: hidden; }
 .collapsible-header:focus-visible, .regional-map-header:focus-visible, .alternates-header:focus-visible, .ss-head:focus-visible { outline-offset: calc(-1 * var(--focus-ring-width)); }
 .collapsible-title {
     flex: 1;
+    margin: 0;
+    font: inherit;
+    color: inherit;
+    letter-spacing: inherit;
 }
+.collapsible-btn { display: inline-block; border-radius: 4px; }
+.collapsible-btn:focus-visible { outline-offset: 2px; }
+.mobile-tabs button[aria-current] { color: var(--primary-text, var(--primary)); }
 .collapsible-chevron {
     width: 18px !important;
     height: 18px !important;
@@ -3986,7 +3994,7 @@ html.theme-light .fw-aero { color: #1D4ED8; }
 .go-nogo-prep:not([hidden]) + .go-nogo-config-btn { margin-top: 0 !important; }
 
 .mobile-tabs { display: none; }
-@media (max-width: 760px) {
+@media (max-width: 1100px) {
     .mobile-tabs {
         position: fixed; left: 0; right: 0; bottom: 0; z-index: 3000;
         display: grid; grid-template-columns: repeat(5, minmax(0, 1fr));
@@ -4220,3 +4228,13 @@ html.theme-light :is(.notam-orig-toggle, .notam-orig-body, .notam-period) { colo
 .agglo-td-alt { font-family: 'DM Mono', monospace; font-weight: 700; white-space: nowrap; text-align: right; font-variant-numeric: tabular-nums; }
 .agglo-td-act { width: 1%; white-space: nowrap; }
 @media (pointer: coarse), (max-width: 767px) { .agglo-table .agglo-btn { min-height: 32px; } }
+#fp-night, .fp-docs-check, .docs-check, .notam-ckb { width: 20px; height: 20px; flex-shrink: 0; cursor: pointer; }
+.basemap-select:focus-visible, .wind-alt-select:focus-visible, .precip-slider:focus-visible { outline: var(--focus-ring-width) solid var(--focus-ring); outline-offset: 2px; }
+@media (pointer: coarse) {
+    input[type="checkbox"] { min-width: 20px !important; min-height: 20px !important; }
+    .fp-input, .fp-input-oaci { min-height: 44px; }
+    #flight-file-panel button[data-vac] { min-height: 44px !important; min-width: 44px; }
+    .fp-night-label, .fp-docs-label { min-height: 44px; align-items: center; }
+}
+.map-gesture-hint { position: absolute; inset: 0; z-index: 1100; display: flex; align-items: center; justify-content: center; padding: var(--sp-4); background: rgba(2, 6, 23, .45); color: #FFFFFF; font: 600 var(--fs-sous) 'DM Sans', sans-serif; text-align: center; pointer-events: none; opacity: 0; transition: opacity .2s ease; }
+.map-gesture-hint.visible { opacity: 1; }

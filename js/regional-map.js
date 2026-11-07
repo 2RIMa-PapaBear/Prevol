@@ -1,5 +1,6 @@
 import { state, I18N, fetchAvecRelais, memoGet, memoSet, surfaceLabel, escapeHtml, bboxAwc } from './core.js';
 import { installerDeclutter } from './map-declutter.js';
+import { installerGestesCarte } from './map-gestures.js';
 import { metarVisiCeilingHund } from './vfr-minima.js';
 import { getAirportByICAO, getAirportsInBbox, enrichAirport, forgetAirport } from './ui-module.js';
 import { parseWaypointsField, formatWaypointsField, registerFreeWpResolver, _wpDisplayName } from './flight-planner-ui.js';
@@ -192,6 +193,7 @@ function _ensureMapReady(lat, lon) {
             }
             _map = L.map(el, { zoomControl: true, attributionControl: true, maxZoom: 19, rotate: true }).setView([lat, lon], 7);
             registerMap(_map);
+            installerGestesCarte(_map, () => !!document.getElementById('regional-map-panel')?.classList.contains('map-fullscreen'));
             window.__regionalMap = _map;
             retourVueApresFiche(_map);
             mountAgglomerationLayer(_map);

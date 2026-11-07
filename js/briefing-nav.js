@@ -101,7 +101,15 @@ export function syncBriefingNav() {
             if (lbl) lbl.textContent = tr['tab_' + o.id] || o.id;
             const dot = btn.querySelector('.tab-dot');
             const niveaux = o.tuiles.map(k => parCle[k]);
-            if (dot) dot.className = 'tab-dot' + (tiles && o.tuiles.length && niveaux.some(Boolean) ? ' tab-dot--' + _pire(niveaux) : '');
+            const etat = tiles && o.tuiles.length && niveaux.some(Boolean) ? _pire(niveaux) : null;
+            if (dot) dot.className = 'tab-dot' + (etat ? ' tab-dot--' + etat : '');
+            let sr = btn.querySelector('.tab-etat');
+            if (!sr) {
+                sr = document.createElement('span');
+                sr.className = 'sr-only tab-etat';
+                btn.appendChild(sr);
+            }
+            sr.textContent = etat ? ` — ${tr['tabState_' + etat]}` : '';
         });
     }
 }
@@ -130,7 +138,10 @@ export function initBriefingNav() {
     barre?.addEventListener('click', (e) => {
         const btn = e.target.closest('[data-tab]');
         const onglet = btn && ONGLETS.find(o => o.id === btn.dataset.tab);
-        if (onglet) _reveal(onglet.cible());
+        if (!onglet) return;
+        barre.querySelectorAll('[data-tab]').forEach(b => b.toggleAttribute('aria-current', b === btn));
+        if (btn.hasAttribute('aria-current')) btn.setAttribute('aria-current', 'true');
+        _reveal(onglet.cible());
     });
 
     const panel = document.getElementById('flight-file-panel');

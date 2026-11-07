@@ -25,8 +25,15 @@ export function openFleetManager(onClose) {
     _ensureModal();
     _render();
     document.getElementById('fleet-overlay').style.display = 'flex';
+    document.addEventListener('keydown', _escFlotte);
+}
+function _escFlotte(e) {
+    if (e.key !== 'Escape') return;
+    if (document.querySelector('.modal-overlay.visible, #confirm-modal')) return;
+    closeFleetManager();
 }
 export function closeFleetManager() {
+    document.removeEventListener('keydown', _escFlotte);
     const overlay = document.getElementById('fleet-overlay');
     if (overlay) overlay.style.display = 'none';
     _hideSuggest();
@@ -309,7 +316,7 @@ function _setupNameAutocomplete() {
     });
 
     input.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape') { _hideSuggest(); input.blur(); }
+        if (e.key === 'Escape' && !box.hidden) { e.stopPropagation(); _hideSuggest(); input.blur(); }
         if (e.key === 'Enter' && !box.hidden) {
             const first = box.querySelector('.fleet-suggest-item');
             if (first) { e.preventDefault(); first.click(); }

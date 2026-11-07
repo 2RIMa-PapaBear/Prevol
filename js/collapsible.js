@@ -6,7 +6,7 @@ export function makeCollapsible(container, title, icon) {
     if (!container) return null;
     const existingBody = container.querySelector('[data-body]');
     if (existingBody) {
-        const titleEl = container.querySelector('.collapsible-title');
+        const titleEl = container.querySelector('.collapsible-btn') || container.querySelector('.collapsible-title');
         if (titleEl) titleEl.textContent = title;
         const iconEl = container.querySelector('.collapsible-header-icon');
         if (iconEl) iconEl.setAttribute('data-lucide', icon);
@@ -25,9 +25,9 @@ export function makeCollapsible(container, title, icon) {
 
     container.classList.add('collapsible-panel');
     container.innerHTML = `
-        <div class="collapsible-header" data-toggle role="button" tabindex="0" aria-expanded="${open}" aria-controls="${id}-body">
+        <div class="collapsible-header" data-toggle>
             <i data-lucide="${icon}" class="collapsible-header-icon" style="width:16px;height:16px;"></i>
-            <span class="collapsible-title">${title}</span>
+            <h2 class="collapsible-title"><span class="collapsible-btn">${title}</span></h2>
             <i data-lucide="chevron-down" class="collapsible-chevron"></i>
         </div>
         <div class="collapsible-body" id="${id}-body" data-body>${existingContent}</div>
@@ -41,7 +41,7 @@ export function makeCollapsible(container, title, icon) {
             } catch {  }
         }
     });
-    makeHeaderAccessible(header, container);
+    makeHeaderAccessible(header.querySelector('.collapsible-btn'), container, container.querySelector('[data-body]'));
     decorateOrderable(container);
 
     if (window.lucide) window.lucide.createIcons({ root: container });

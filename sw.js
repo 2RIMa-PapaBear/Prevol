@@ -90,6 +90,7 @@ const PRECACHE = [
     'js/lib-loader.js',
     'js/magvar.js',
     'js/map-declutter.js',
+    'js/map-gestures.js',
     'js/map-placement.js',
     'js/map-registry.js',
     'js/map-route-panel.js',

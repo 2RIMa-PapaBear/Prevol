@@ -84,3 +84,20 @@ describe('P3-C · libellés interface et PDF (audit 07/11, E-12, A-17, A-19)', (
         assert.equal(titreSigwx('WINTEM FL 020 - 100'), 'WINTEM FL020\u2013100');
     });
 });
+
+describe('P3-D · accessibilité et cibles (audit 07/11)', () => {
+    test('Audit 07/11, E-15 : état des onglets donné en texte, pas seulement en couleur', () => {
+        assert.equal(I18N.fr.tabState_warn, 'à faire');
+        assert.equal(I18N.fr.tabState_ok, 'fait');
+        assert.equal(I18N.fr.tabState_bad, 'alerte');
+        assert.ok(I18N.en.tabState_bad);
+    });
+    test('Audit 07/11, E-13 et E-16 : barre d\u2019onglets jusqu\u2019à 1100 px, gestes de carte', async () => {
+        const fs = await import('node:fs');
+        const css = fs.readFileSync(new URL('../css/style.css', import.meta.url), 'utf8');
+        assert.match(css, /@media \(max-width: 1100px\) \{\s*\.mobile-tabs \{/);
+        const js = fs.readFileSync(new URL('../js/map-gestures.js', import.meta.url), 'utf8');
+        assert.match(js, /map\.scrollWheelZoom\.disable\(\)/);
+        assert.match(js, /map\.dragging\.disable\(\)/);
+    });
+});

@@ -709,7 +709,7 @@ export function setLanguage(l) {
     const attrs = {
         'btn-lang-toggle': { 'aria-label': tr.langToggleAria },
         'btn-notice': { title: tr.noticeBtnTitle },
-        'btn-settings': { title: tr.utilSettings },
+        'btn-settings': { title: tr.utilSettings, 'aria-label': tr.utilSettings },
         'fav-strip': { 'aria-label': l === 'fr' ? 'Favoris' : 'Favorites' },
         'briefing-rail': { 'aria-label': tr.railAria },
         'mobile-tabs': { 'aria-label': tr.tabsAria },

@@ -10,6 +10,7 @@ export function themeTokens() {
             text: '#0F172A',
             muted: '#5B6774',
             dim: 'rgba(15, 23, 42, 0.45)',
+            tick: 'rgba(15, 23, 42, 0.65)',
             grid: 'rgba(15, 23, 42, 0.10)',
             gridStrong: 'rgba(15, 23, 42, 0.22)',
         }
@@ -18,6 +19,7 @@ export function themeTokens() {
             text: '#F1F5FB',
             muted: '#8FA0BC',
             dim: 'rgba(241, 245, 251, 0.35)',
+            tick: 'rgba(241, 245, 251, 0.35)',
             grid: 'rgba(241, 245, 251, 0.08)',
             gridStrong: 'rgba(241, 245, 251, 0.15)',
         };
