@@ -640,6 +640,7 @@ function _renderCloudRow() {
     // Le risque de CB reste affiché quel que soit le zoom, même si la tour sort du cadre.
     if (_cbGroupes.length) pastilles.push(`<span class="elev-cloud-note elev-cloud-note-cb">${tr.elevCbPossible} · ${tr.elevCbCheck}</span>`);
     if (nuagesHautsPresents(samples)) pastilles.push(`<span class="elev-cloud-note">${tr.elevHighClouds}</span>`);
+    if (samples?.length) pastilles.push(`<span class="elev-cloud-note">${tr.elevBaseModel}</span>`);
     const html = pastilles.length ? `<span class="elev-cloud-lbl">${tr.elevCloudsLbl}</span>${pastilles.join('')}` : '';
     if (html === _cloudRowHtml) return;
     _cloudRowHtml = html;

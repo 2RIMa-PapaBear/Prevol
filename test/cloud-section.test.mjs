@@ -129,14 +129,15 @@ describe('vent / température / base au niveau de vol', () => {
         assert.equal(windAtAltitude(null, 1000), null);
     });
 
-    test('cloudBaseFt : premier niveau ≥ SCT (37,5 %), null sinon', () => {
+    test('Mesure METAR 23/10-06/11/2026 : cloudBaseFt prend le premier niveau dès 12,5 %, null sinon', () => {
         assert.equal(cloudBaseFt(levels), 400, '1000 hPa à 90 % = base');
         assert.equal(cloudBaseFt(levels, 80), 400);
         assert.equal(cloudBaseFt([
             { altFt: 400, cover: 10 },
             { altFt: 2400, cover: 40 },
-        ]), 2400, 'niveau faible ignoré, base = couche suivante');
-        assert.equal(cloudBaseFt([{ altFt: 400, cover: 20 }]), null, 'FEW seul ≠ plafond');
+        ]), 2400, 'sous 12,5 %, niveau ignoré : base = couche suivante');
+        assert.equal(cloudBaseFt([{ altFt: 400, cover: 12.5 }, { altFt: 2400, cover: 90 }]), 400, 'dès 12,5 %, un niveau FEW fait la base');
+        assert.equal(cloudBaseFt([{ altFt: 400, cover: 12 }]), null, 'sous le seuil : pas de base');
         assert.equal(cloudBaseFt([]), null);
         assert.equal(cloudBaseFt(null), null);
     });

@@ -99,3 +99,4 @@ Les références sont celles citées par le code et les rapports d'audit. Celles
 | R47 | Profil : « CB possible » estimé sur instabilité et épaisseur | CAPE ≥ 1000 J/kg et 3 niveaux couverts | Estimation Prévol | js/cloud-section.js | `CAPE_CB_JKG = 1000` |
 | R48 | Profil : nuage cumuliforme estimé sur instabilité | CAPE ≥ 200 J/kg ou averses ≥ 0,1 mm | Estimation Prévol | js/cloud-section.js | `CAPE_DEVELOPPEMENT_JKG = 200` |
 | R49 | Profil : épaisseur exigée pour le « CB possible » estimé sur CAPE | 3 niveaux contigus dès SCT | Estimation Prévol | js/cloud-section.js | `NIVEAUX_CONTIGUS_MIN = 3` |
+| R50 | Profil : base des nuages, premier niveau AROME assez couvert | 12,5 % | Mesure METAR 23/10-06/11/2026 | js/cloud-section.js | `SEUIL_BASE_PCT = 12.5` |

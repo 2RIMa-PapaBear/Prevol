@@ -75,7 +75,11 @@ export function windAtAltitude(levels, altFt) {
         dirFrom: (Math.round(Math.atan2(-u, -v) * 180 / Math.PI) + 360) % 360,
     };
 }
-export function cloudBaseFt(levels, minCoverPct = 37.5) {
+// Mesuré contre 23 045 METAR (36 terrains, 23/10-06/11/2026) : à 37,5 %, 24 % des plafonds de 3 000 ft ou moins
+// étaient ratés et la base sortait trop haute (+222 ft) ; à 12,5 %, 10 % de ratés et -193 ft, pour 28 % de fausses
+// alertes par ciel clair au lieu de 12 %. Même seuil que le dessin des nuages (SEUIL_MASSE_PCT).
+export const SEUIL_BASE_PCT = 12.5;
+export function cloudBaseFt(levels, minCoverPct = SEUIL_BASE_PCT) {
     if (!Array.isArray(levels)) return null;
     for (const l of levels) {
         if (Number.isFinite(l.altFt) && Number.isFinite(l.cover) && l.cover >= minCoverPct) return l.altFt;
