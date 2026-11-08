@@ -902,8 +902,12 @@ function _pointsPlan() {
 function _bordGaucheVisible() {
     const panel = document.getElementById('regional-map-panel');
     const mrp = document.getElementById('map-route-panel');
-    return (panel?.classList.contains('map-fullscreen') && panel.classList.contains('mrp-ouvert') && mrp && !mrp.hidden)
-        ? mrp.offsetLeft + mrp.offsetWidth : 0;
+    // Le panneau est à côté de la carte, dans le même parent (map-route-panel.js) : mesure par
+    // décalages, qui ignore l'animation d'ouverture (transform) en cours.
+    const carte = document.getElementById('regional-map');
+    if (!(panel?.classList.contains('map-fullscreen') && panel.classList.contains('mrp-ouvert') && mrp && !mrp.hidden && carte)) return 0;
+    const memeParent = mrp.offsetParent === carte.offsetParent;
+    return Math.max(0, mrp.offsetLeft + mrp.offsetWidth - (memeParent ? carte.offsetLeft : 0));
 }
 
 // Cadre le plan sur la partie visible de la carte (bouton « Cadrer plan »). Renvoie false s'il n'y a pas de plan.

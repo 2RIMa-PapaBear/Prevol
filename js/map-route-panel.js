@@ -32,6 +32,18 @@ function _setReplie(on) {
     try { localStorage.setItem(LS_REPLIE, on ? '1' : '0'); } catch { }
 }
 
+// Cale le panneau sur l'emprise de la carte (marge de 12 px), dans le repère de leur parent commun.
+function _caler(el, map) {
+    if (el.parentElement === map) return;
+    const m = 12;
+    el.style.top = (map.offsetTop + m) + 'px';
+    el.style.left = (map.offsetLeft + m) + 'px';
+    // Repli : le panneau sort entièrement à gauche, marge du bloc parent comprise.
+    el.style.setProperty('--mrp-retrait', (map.offsetLeft + m) + 'px');
+    el.style.bottom = 'auto';
+    el.style.height = Math.max(0, map.offsetHeight - 2 * m) + 'px';
+}
+
 function _host() {
     const map = document.getElementById('regional-map');
     if (!map) return null;
@@ -40,7 +52,14 @@ function _host() {
         el = document.createElement('div');
         el.id = 'map-route-panel';
         el.className = 'mrp';
-        map.appendChild(el);
+        // Le panneau est posé à côté de la carte, pas dedans : Leaflet impose touch-action: none
+        // à son conteneur, et Safari (iPad) l'applique aussi aux descendants, même défilants.
+        // Dans la carte, le panneau ne défilait donc pas au doigt.
+        const hote = map.parentElement || map;
+        hote.appendChild(el);
+        _caler(el, map);
+        if (typeof ResizeObserver === 'function') new ResizeObserver(() => _caler(el, map)).observe(map);
+        window.addEventListener('map-fullscreen-changed', () => _caler(el, map));
         // La carte ne doit ni défiler ni recevoir les clics faits dans le panneau.
         const L = window.L;
         if (L?.DomEvent) { L.DomEvent.disableClickPropagation(el); L.DomEvent.disableScrollPropagation(el); }

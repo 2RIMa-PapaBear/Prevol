@@ -1084,9 +1084,9 @@ body.map-overlay-open { overflow: hidden; }
     border: 1px solid var(--border-color); border-radius: 18px; box-shadow: var(--card-shadow);
     font-size: var(--fs-corps); transition: transform 0.25s ease;
 }
-#regional-map-panel.map-fullscreen .mrp.mrp-replie { transform: translateX(calc(-100% - var(--sp-3, 12px))); }
+#regional-map-panel.map-fullscreen .mrp.mrp-replie { transform: translateX(calc(-100% - var(--mrp-retrait, var(--sp-3, 12px)))); }
 #regional-map-panel.map-fullscreen.mrp-ouvert .leaflet-left { left: min(372px, calc(100% - 44px)); }
-.mrp-corps { flex: 1; min-width: 0; overflow-y: auto; padding: var(--sp-3, 12px); display: flex; flex-direction: column; gap: var(--sp-3, 12px); }
+.mrp-corps { flex: 1; min-width: 0; overflow-y: auto; overscroll-behavior: contain; padding: var(--sp-3, 12px); display: flex; flex-direction: column; gap: var(--sp-3, 12px); }
 .mrp-toggle {
     position: absolute; top: 50%; right: -22px; transform: translateY(-50%); width: 22px; height: 48px;
     border: 1px solid var(--border-color); border-left: 0; border-radius: 0 10px 10px 0;
