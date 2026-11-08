@@ -141,7 +141,43 @@ export function legPdfLabel(lg, fr = true, sep = '-') {
     if (lg.pose) return `${base} (${fr ? 'posé' : 'stop'})`;
     return base;
 }
-function _drawNavTable(doc, rows, fr, top, nRows) {
+// Champs à remplir du log de nav. jsPDF ne déplace pas les champs quand le dossier
+// réordonne ses pages (movePage) : on note ici la page par son contenu, et les champs
+// ne sont posés qu'à la fin, par poserChampsLog, une fois les pages à leur place.
+function _noterChamp(doc, nom, x, y, w, h, opt = {}) {
+    const info = doc.internal.getCurrentPageInfo();
+    const page = doc.internal.pages[info.pageNumber];
+    (doc.__champsLog ||= []).push({ nom, page, x, y, w, h, ...opt });
+}
+export function poserChampsLog(doc) {
+    const champs = doc.__champsLog || [];
+    if (!champs.length || typeof doc.AcroFormTextField !== 'function') return [];
+    const pages = doc.internal.pages;
+    const courante = doc.internal.getCurrentPageInfo().pageNumber;
+    const poses = [];
+    for (const c of champs) {
+        const n = pages.indexOf(c.page);
+        if (n < 1) continue;
+        doc.setPage(n);
+        const f = new doc.AcroFormTextField();
+        f.fieldName = c.nom;
+        f.x = c.x; f.y = c.y; f.width = c.w; f.height = c.h;
+        f.textAlign = c.align || 'center';
+        f.multiline = !!c.multiligne;
+        doc.addField(f);
+        poses.push({ nom: c.nom, page: n });
+    }
+    doc.setPage(courante);
+    delete doc.__champsLog;
+    return poses;
+}
+// jsPDF n'écrit pas de police (/DA) pour les champs texte : les lecteurs règlent alors la
+// taille sur la hauteur du champ (pdf.js : environ hauteur / 1,6). 15 pt donnent un texte de 9 pt.
+const H_CHAMP = 15;
+export const CHAMP_HEA = (i) => `log.r${i}.hea`;
+export const CHAMP_HRA = (i) => `log.r${i}.hra`;
+
+function _drawNavTable(doc, rows, fr, top, nRows, offset = 0) {
     const T_HEAD_H = 27;
     const headers = fr
         ? [['FROM/TO'], ['Dist', 'restante'], ['Distance'], ['Z sécu', '±5 NM'], ['Z', 'retenue'], ['RM/CM'], ['Tsv/Tav'], ['HEA'], ['HRA']]
@@ -189,6 +225,8 @@ function _drawNavTable(doc, rows, fr, top, nRows) {
                 doc.setFont('helvetica', 'bold');
                 doc.text(String(row.tav), x0 + w1, base);
             }
+            _noterChamp(doc, CHAMP_HEA(offset + r), COLS[7] + 1, yTop + (ROW_H - H_CHAMP) / 2, COLS[8] - COLS[7] - 2, H_CHAMP);
+            _noterChamp(doc, CHAMP_HRA(offset + r), COLS[8] + 1, yTop + (ROW_H - H_CHAMP) / 2, COLS[9] - COLS[8] - 2, H_CHAMP);
         }
         doc.setDrawColor(...LINE); doc.setLineWidth(0.4);
         doc.line(COLS[0], yTop + ROW_H, COLS[COLS.length - 1], yTop + ROW_H);
@@ -252,7 +290,7 @@ function _drawLogContinuation(doc, d) {
         doc.text(fr ? 'VFR Flight Log (suite)' : 'VFR Flight Log (cont.)', PAGE.w / 2, 25.2, { align: 'center' });
         doc.setDrawColor(...INK); doc.setLineWidth(0.8);
         doc.rect(15, 29.9, 388.6, 551.9, 'S');
-        _drawNavTable(doc, chunk, fr, SUITE_TOP, SUITE_ROWS);
+        _drawNavTable(doc, chunk, fr, SUITE_TOP, SUITE_ROWS, i);
         _drawChecksBlock(doc, fr);
         _footer(doc, fr);
     }
@@ -293,16 +331,18 @@ export function drawNavLogPdf(jsPDFCtor, d) {
 
     const ROWS_Y = [50.9, 65.1, 79.2, 93.4, 107.5, 121.7, 135.9];
     const B = i => ROWS_Y[i] + 10.4;
-    let vx = _field(fr ? 'Pilote :' : 'Pilot:', '', 17.8, B(0)); _rule(vx + 2, 188, B(0));
-    vx = _field(fr ? 'Hr Départ :' : 'Dep time:', '', 17.8, B(1)); _rule(vx + 2, 188, B(1));
-    vx = _field(fr ? 'Hr Arrivée :' : 'Arr time:', '', 17.8, B(2)); _rule(vx + 2, 188, B(2));
-    vx = _field(fr ? 'Horomètre Départ :' : 'Hobbs start:', '', 17.8, B(3)); _rule(vx + 2, 188, B(3));
-    vx = _field(fr ? 'Horomètre Arrivée :' : 'Hobbs end:', '', 17.8, B(4)); _rule(vx + 2, 188, B(4));
+    // Ligne à compléter + champ posé dessus (même emprise que le trait).
+    const _blanc = (nom, x1, x2, y) => { _rule(x1, x2, y); _noterChamp(doc, nom, x1, y - 11, x2 - x1, 13.5, { align: 'left' }); };
+    let vx = _field(fr ? 'Pilote :' : 'Pilot:', '', 17.8, B(0)); _blanc('pilote', vx + 2, 188, B(0));
+    vx = _field(fr ? 'Hr Départ :' : 'Dep time:', '', 17.8, B(1)); _blanc('hrDep', vx + 2, 188, B(1));
+    vx = _field(fr ? 'Hr Arrivée :' : 'Arr time:', '', 17.8, B(2)); _blanc('hrArr', vx + 2, 188, B(2));
+    vx = _field(fr ? 'Horomètre Départ :' : 'Hobbs start:', '', 17.8, B(3)); _blanc('horoDep', vx + 2, 188, B(3));
+    vx = _field(fr ? 'Horomètre Arrivée :' : 'Hobbs end:', '', 17.8, B(4)); _blanc('horoArr', vx + 2, 188, B(4));
     _field(fr ? 'Distance :' : 'Distance:', `${d.distanceNm ?? ''} NM`, 17.8, B(5));
     _field(fr ? 'Temps de vol :' : 'Flight time:', d.timeLabel ?? '', 17.8, B(6));
     _field(fr ? 'Type :' : 'Type:', d.aircraftType || '', 195 + PAD, B(0));
     _field(fr ? 'Immat :' : 'Reg:', d.aircraftReg || '', 195 + PAD, B(1));
-    vx = _field('C/sign:', '', 195 + PAD, B(2)); _rule(vx + 2, 290 - PAD, B(2));
+    vx = _field('C/sign:', '', 195 + PAD, B(2)); _blanc('callsign', vx + 2, 290 - PAD, B(2));
     _field('QNH:', d.qnh || '', 290 + PAD, B(0));
     _field(fr ? 'Vent :' : 'Wind:', d.windDir != null ? `${d.windDir}/${String(d.windKt ?? '').padStart(2, '0')} Kt` : '', 290 + PAD, B(1));
     _field(fr ? 'Piste en service :' : 'Runway:', d.runway || '', 290 + PAD, B(2));
@@ -369,6 +409,8 @@ export function drawNavLogPdf(jsPDFCtor, d) {
     if (noteLines.length > 2) doc.text('…', 380, 210.5);
     doc.setDrawColor(...LINE); doc.setLineWidth(0.4);
     for (let i = 0; i < 6; i++) doc.line(17.9, 188 + i * 13, 402.7, 188 + i * 13);
+    // Notes libres : les lignes laissées par le METAR (deux premières lignes réservées).
+    _noterChamp(doc, 'notes', 17.9, 201.5, 402.7 - 17.9, 252 - 201.5, { align: 'left', multiligne: true, taille: 8.5 });
     _drawNavTable(doc, d.rows || [], fr, 256, N_ROWS);
     _drawChecksBlock(doc, fr);
 

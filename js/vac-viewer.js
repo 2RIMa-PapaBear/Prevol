@@ -1,4 +1,4 @@
-import { state } from './core.js';
+import { state, escapeHtml } from './core.js';
 import { bigDataUrl } from './data-base.js';
 
 let _indexPromise = null;
@@ -181,7 +181,19 @@ export async function openVac(icao) {
     const lib = await loadPdfjs().catch(() => null);
     if (!lib) { window.open(await vacUrl(code), '_blank', 'noopener'); return false; }
     const pdf = await lib.getDocument({ data: await data.blob.arrayBuffer(), isEvalSupported: false }).promise;
-    _buildOverlay(code, pdf.numPages, data, isFr);
+    const badge = data.stale
+        ? (isFr ? `hors ligne · cycle ${data.airac}` : `offline · cycle ${data.airac}`)
+        : (isFr ? (data.offline ? 'hors ligne' : 'enregistrée') : (data.offline ? 'offline' : 'stored'));
+    _buildOverlay({
+        title: code,
+        subtitle: isFr ? 'Carte VAC · Atterrissage à vue · SIA' : 'VAC · Visual approach · SIA',
+        icon: 'map',
+        badge, badgeOk: !!data.offline,
+        badgeTitle: isFr ? 'carte enregistrée sur cet appareil' : 'stored on this device',
+        numPages: pdf.numPages, isFr, blobUrl: URL.createObjectURL(data.blob),
+        onOut: async () => window.open(await vacUrl(code), '_blank', 'noopener'),
+    });
+    _ui.icao = code;
     _ui.pdf = pdf;
     await _showPage(1);
     _traceVacConsult(code);
@@ -203,6 +215,37 @@ export function getVacConsultedTs(icao) {
     } catch { return null; }
 }
 
+// Visionneuse générique : affiche dans l'appli un PDF produit par Prévol (dossier de vol, log de nav).
+// La page est ajustée à l'écran entier (largeur et hauteur), le PDF peut être imprimé, ouvert à part
+// ou téléchargé. Avec `saisie` (voir pdf-saisie-ui.js), les champs du PDF se remplissent et l'on écrit
+// au stylet ; impression et téléchargement prennent alors le PDF rempli.
+// Renvoie false si pdf.js n'a pas pu lire le document : l'appelant garde alors son mode d'ouverture habituel.
+export async function openPdfViewer(blob, { title = '', subtitle = '', filename = 'document.pdf', icon = 'file-text', saisie = null } = {}) {
+    const isFr = state.lang === 'fr';
+    let pdf = null, lib = null;
+    try {
+        lib = await loadPdfjs();
+        pdf = await lib.getDocument({ data: new Uint8Array(await blob.arrayBuffer()), isEvalSupported: false }).promise;
+    } catch (e) {
+        console.warn('visionneuse PDF indisponible :', String(e?.message || e).slice(0, 80));
+        return false;
+    }
+    const couche = saisie ? await saisie({ pdf, lib, blob, isFr }).catch((e) => {
+        console.warn('saisie PDF indisponible :', String(e?.message || e).slice(0, 80));
+        return null;
+    }) : null;
+    _buildOverlay({
+        title, subtitle, icon, numPages: pdf.numPages, isFr, fit: 'page',
+        exporter: couche ? () => couche.obtenirBlob() : async () => blob,
+        filename, couche,
+        annotationMode: couche ? lib.AnnotationMode.DISABLE : undefined,
+    });
+    _ui.pdf = pdf;
+    await _showPage(1);
+    return true;
+}
+export function pdfViewerOuvert() { return !!_ui; }
+
 async function _showPage(n) {
     if (!_ui?.pdf) return;
     _ui.pageNo = Math.min(_ui.numPages, Math.max(1, n));
@@ -212,23 +255,26 @@ async function _showPage(n) {
     await _zoomTo(null);
 }
 
-function _buildOverlay(code, numPages, data, isFr) {
+function _buildOverlay({ title, subtitle, icon = 'map', badge = '', badgeOk = false, badgeTitle = '', numPages, isFr, fit = 'height', onOut = null, exporter = null, filename = null, couche = null, annotationMode, blobUrl = null }) {
     _closeVac();
     const ov = document.createElement('div');
     ov.id = 'vac-overlay';
     ov.style.cssText = 'position:fixed;inset:0;z-index:4000;background:var(--bg-color,#020617);display:flex;flex-direction:column;';
-    const badge = data.stale
-        ? (isFr ? `hors ligne · cycle ${data.airac}` : `offline · cycle ${data.airac}`)
-        : (isFr ? (data.offline ? 'hors ligne' : 'enregistrée') : (data.offline ? 'offline' : 'stored'));
-    const btn = (id, t, h, extra = '') => `<button data-vac="${id}" title="${t}" style="background:none;border:1px solid var(--border-color,rgba(255,255,255,.15));border-radius:6px;color:var(--text-color,#F8FAFC);height:28px;cursor:pointer;font-size:var(--fs-corps);font-weight:700;${extra}">${h}</button>`;
+    const btn = (id, t, h, extra = '') => `<button data-vac="${id}" title="${t}" aria-label="${t}" style="background:none;border:1px solid var(--border-color,rgba(255,255,255,.15));border-radius:6px;color:var(--text-color,#F8FAFC);height:28px;cursor:pointer;font-size:var(--fs-corps);font-weight:700;${extra}">${h}</button>`;
+    const ico = (n) => `<i data-lucide="${n}" style="width:14px;height:14px;"></i>`;
+    const IB = 'padding:0 9px;display:flex;align-items:center;';
+    const peutExporter = !!(exporter || blobUrl);
     ov.innerHTML = `
         <div style="display:flex;align-items:center;gap:8px;padding:8px 12px;background:var(--panel-bg,#0F172A);border-bottom:1px solid var(--border-color,rgba(255,255,255,.15));flex:0 0 auto;flex-wrap:wrap;">
-            <i data-lucide="map" style="width:16px;height:16px;color:var(--primary,#38BDF8);"></i>
-            <span style="font-weight:700;font-size:var(--fs-corps);color:var(--text-color,#F8FAFC);">${code}</span>
-            <span style="font-size:var(--fs-legende);color:var(--text-muted,#94A3B8);">${isFr ? 'Carte VAC · Atterrissage à vue · SIA' : 'VAC · Visual approach · SIA'}</span>
-            <span data-vac="badge" title="${isFr ? 'carte enregistrée sur cet appareil' : 'stored on this device'}" style="font-size:var(--fs-legende);font-weight:700;color:${data.offline ? '#2DD4BF' : 'var(--text-muted,#94A3B8)'};border:1px solid var(--border-color,rgba(255,255,255,.15));border-radius:4px;padding:2px 7px;">${badge}</span>
+            <i data-lucide="${escapeHtml(icon)}" style="width:16px;height:16px;color:var(--primary,#38BDF8);"></i>
+            <span style="font-weight:700;font-size:var(--fs-corps);color:var(--text-color,#F8FAFC);">${escapeHtml(title)}</span>
+            ${subtitle ? `<span style="font-size:var(--fs-legende);color:var(--text-muted,#94A3B8);">${escapeHtml(subtitle)}</span>` : ''}
+            ${badge ? `<span data-vac="badge" title="${escapeHtml(badgeTitle)}" style="font-size:var(--fs-legende);font-weight:700;color:${badgeOk ? '#2DD4BF' : 'var(--text-muted,#94A3B8)'};border:1px solid var(--border-color,rgba(255,255,255,.15));border-radius:4px;padding:2px 7px;">${escapeHtml(badge)}</span>` : ''}
             <span style="flex:1;"></span>
-            ${btn('out', isFr ? 'Ouvrir le PDF original' : 'Open original PDF', `<i data-lucide="external-link" style="width:14px;height:14px;"></i>`, 'padding:0 9px;display:flex;align-items:center;')}
+            ${couche?.outilsHtml?.(btn, ico) || ''}
+            ${peutExporter ? btn('print', isFr ? 'Imprimer' : 'Print', ico('printer'), IB) : ''}
+            ${filename ? btn('dl', isFr ? 'Télécharger le PDF' : 'Download PDF', ico('download'), IB) : ''}
+            ${btn('out', isFr ? 'Ouvrir le PDF dans un onglet' : 'Open the PDF in a tab', ico('external-link'), IB)}
             ${btn('minus', isFr ? 'Réduire' : 'Zoom out', '−', 'width:28px;')}
             <span data-vac="pct" style="font-family:'DM Mono',monospace;font-size:var(--fs-legende);color:var(--text-muted,#94A3B8);min-width:42px;text-align:center;">100%</span>
             ${btn('plus', isFr ? 'Agrandir' : 'Zoom in', '+', 'width:28px;')}
@@ -240,13 +286,16 @@ function _buildOverlay(code, numPages, data, isFr) {
             ${btn('next', isFr ? 'Page suivante' : 'Next page', '›', 'width:26px;')}
         </div>
         <div data-vac="container" style="flex:1;overflow:auto;display:flex;align-items:flex-start;padding:14px;">
-            <canvas data-vac="canvas"></canvas>
+            <div data-vac="pagewrap" style="position:relative;margin:0 auto;flex:0 0 auto;box-shadow:0 1px 8px rgba(0,0,0,.35);">
+                <canvas data-vac="canvas" style="display:block;"></canvas>
+            </div>
         </div>`;
     document.body.appendChild(ov);
     if (window.lucide) window.lucide.createIcons({ root: ov });
     _ui = {
-        overlay: ov, icao: code,
+        overlay: ov, icao: null, fit, blobUrl, onKey: null, couche, annotationMode,
         canvas: ov.querySelector('[data-vac="canvas"]'),
+        wrap: ov.querySelector('[data-vac="pagewrap"]'),
         container: ov.querySelector('[data-vac="container"]'),
         pct: ov.querySelector('[data-vac="pct"]'),
         badge: ov.querySelector('[data-vac="badge"]'),
@@ -256,23 +305,74 @@ function _buildOverlay(code, numPages, data, isFr) {
         numPages, pageNo: 1,
         pdf: null, page: null, scale: null, renderTask: null,
     };
+    // Le PDF exporté (rempli s'il y a des saisies) est produit à la demande. Sur mobile, l'onglet est
+    // ouvert tout de suite, dans le geste de l'utilisateur, sinon le navigateur bloque la fenêtre.
+    const obtenirUrl = async () => {
+        if (exporter) return URL.createObjectURL(await exporter());
+        return blobUrl;
+    };
+    const ouvrirOnglet = async () => {
+        if (onOut) { onOut(); return; }
+        const w = window.open('', '_blank');
+        try { const u = await obtenirUrl(); if (w) w.location.href = u; else window.open(u, '_blank'); }
+        catch (e) { try { w?.close(); } catch { } console.warn('export PDF :', e?.message); }
+    };
     ov.querySelector('[data-vac="close"]').addEventListener('click', _closeVac);
-    ov.querySelector('[data-vac="out"]').addEventListener('click', async () => {
-        window.open(await vacUrl(code), '_blank', 'noopener');
+    ov.querySelector('[data-vac="out"]').addEventListener('click', ouvrirOnglet);
+    ov.querySelector('[data-vac="print"]')?.addEventListener('click', async () => {
+        if (_impressionMobile()) { ouvrirOnglet(); return; }
+        try { _printPdf(await obtenirUrl()); } catch (e) { console.warn('impression PDF :', e?.message); }
+    });
+    ov.querySelector('[data-vac="dl"]')?.addEventListener('click', async () => {
+        try {
+            const u = await obtenirUrl();
+            const a = document.createElement('a');
+            a.href = u; a.download = filename;
+            document.body.appendChild(a); a.click(); a.remove();
+        } catch (e) { console.warn('téléchargement PDF :', e?.message); }
     });
     ov.querySelector('[data-vac="plus"]').addEventListener('click', () => _zoom(1.3));
     ov.querySelector('[data-vac="minus"]').addEventListener('click', () => _zoom(1 / 1.3));
     _ui.prev?.addEventListener('click', () => _showPage(_ui.pageNo - 1));
     _ui.next?.addEventListener('click', () => _showPage(_ui.pageNo + 1));
     ov.querySelector('[data-vac="container"]').addEventListener('wheel', (e) => {
+        if (e.target.closest?.('textarea')) return;
         if (!e.ctrlKey) { e.preventDefault(); _zoom(e.deltaY < 0 ? 1.15 : 1 / 1.15); }
     }, { passive: false });
     const onKey = (e) => {
-        if (e.key === 'Escape') { _closeVac(); document.removeEventListener('keydown', onKey); }
+        // Pendant la saisie d'un champ, les flèches et Échap restent au champ.
+        if (e.target?.closest?.('input, textarea')) { if (e.key === 'Escape') e.target.blur(); return; }
+        if (e.key === 'Escape') _closeVac();
         if (_ui && e.key === 'ArrowLeft') _showPage(_ui.pageNo - 1);
         if (_ui && e.key === 'ArrowRight') _showPage(_ui.pageNo + 1);
     };
+    _ui.onKey = onKey;
     document.addEventListener('keydown', onKey);
+    couche?.brancher?.(ov);
+}
+
+function _impressionMobile() {
+    return /iPad|iPhone|iPod|Android/i.test(navigator.userAgent)
+        || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
+        || navigator.pdfViewerEnabled === false;
+}
+// Impression : le PDF est chargé dans un cadre caché et la boîte d'impression du navigateur s'ouvre
+// directement. Les navigateurs mobiles n'impriment pas un PDF depuis un cadre : on l'ouvre alors
+// dans un onglet, où le menu Partager / Imprimer du système prend le relais.
+function _printPdf(url) {
+    if (!url) return;
+    if (_impressionMobile()) { window.open(url, '_blank', 'noopener'); return; }
+    document.getElementById('pdf-print-frame')?.remove();
+    const f = document.createElement('iframe');
+    f.id = 'pdf-print-frame';
+    f.setAttribute('aria-hidden', 'true');
+    f.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0;';
+    f.addEventListener('load', () => {
+        try { f.contentWindow.focus(); f.contentWindow.print(); }
+        catch { window.open(url, '_blank', 'noopener'); }
+    }, { once: true });
+    f.src = url;
+    document.body.appendChild(f);
 }
 
 function _zoom(f) {
@@ -285,26 +385,38 @@ async function _zoomTo(scale) {
     const dpr = window.devicePixelRatio || 1;
     const availH = _ui.container.clientHeight - 28;
     const viewport1 = _ui.page.getViewport({ scale: 1 });
-    const fitH = availH / viewport1.height;
+    let fitH = availH / viewport1.height;
+    if (_ui.fit === 'page') fitH = Math.min(fitH, (_ui.container.clientWidth - 28) / viewport1.width);
     if (scale == null) scale = fitH;
     scale = Math.min(8, Math.max(0.3, scale));
     _ui.scale = scale;
     const viewport = _ui.page.getViewport({ scale });
     const canvas = _ui.canvas;
+    const w = Math.round(viewport.width), h = Math.round(viewport.height);
     canvas.width = Math.round(viewport.width * dpr);
     canvas.height = Math.round(viewport.height * dpr);
-    canvas.style.width = Math.round(viewport.width) + 'px';
-    canvas.style.height = Math.round(viewport.height) + 'px';
-    canvas.style.display = 'block';
-    canvas.style.margin = '0 auto';
+    canvas.style.width = w + 'px';
+    canvas.style.height = h + 'px';
+    _ui.wrap.style.width = w + 'px';
+    _ui.wrap.style.height = h + 'px';
     _ui.pct.textContent = Math.round((scale / fitH) * 100) + '%';
     const ctx = canvas.getContext('2d');
     _ui.renderTask?.cancel();
-    _ui.renderTask = _ui.page.render({ canvasContext: ctx, viewport, transform: dpr !== 1 ? [dpr, 0, 0, dpr, 0, 0] : undefined });
+    const opts = { canvasContext: ctx, viewport, transform: dpr !== 1 ? [dpr, 0, 0, dpr, 0, 0] : undefined };
+    if (_ui.annotationMode != null) opts.annotationMode = _ui.annotationMode;
+    _ui.renderTask = _ui.page.render(opts);
+    // La couche de saisie se pose sans attendre la fin du dessin de la page.
+    const page = _ui.page;
+    _ui.couche?.apresRendu?.({ page, viewport, wrap: _ui.wrap, pageIndex: _ui.pageNo - 1, dpr });
     await _ui.renderTask.promise.catch(() => {});
 }
 
 export function _closeVac() {
     if (_ui?.overlay?.parentNode) _ui.overlay.parentNode.removeChild(_ui.overlay);
+    if (_ui?.onKey) document.removeEventListener('keydown', _ui.onKey);
+    try { _ui?.couche?.fermer?.(); } catch { }
+    // L'onglet ouvert par « Ouvrir dans un onglet » garde son propre document : l'URL peut être libérée.
+    if (_ui?.blobUrl) { const u = _ui.blobUrl; setTimeout(() => URL.revokeObjectURL(u), 60000); }
+    _ui?.pdf?.destroy?.();
     _ui = null;
 }

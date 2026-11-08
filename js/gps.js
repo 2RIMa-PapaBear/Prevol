@@ -411,6 +411,11 @@ document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'hidden' && curVol) saveVol(curVol);
 });
 window.addEventListener('pagehide', () => { if (curVol) saveVol(curVol); });
+// Dossier de vol à remplir (dossier-vol.js), chargé à la première position.
+let _dossierMod = null;
+function _dossier(fn) {
+    (_dossierMod ||= import('./dossier-vol.js')).then(fn).catch(() => {});
+}
 function onFix(pos) {
     const c = pos.coords;
     const ll = [c.latitude, c.longitude];
@@ -441,14 +446,23 @@ function onFix(pos) {
         if (Number.isFinite(spd) && spd >= ftStartMs && Number.isFinite(lastAcc) && lastAcc <= CHRONO_ACC_MAX_M) {
             chronoUp = Math.min(chronoUp + 1, CHRONO_FIXES);
             chronoBelowT = null;
-            if (!curVol.flightStartT && chronoUp >= CHRONO_FIXES) curVol.flightStartT = t;
+            if (!curVol.flightStartT && chronoUp >= CHRONO_FIXES) {
+                curVol.flightStartT = t;
+                _dossier(m => m.surDecollage(t));
+            }
         } else {
             chronoUp = 0;
             if (curVol.flightStartT) {
                 if (chronoBelowT == null) chronoBelowT = t;
-                else if (t - chronoBelowT >= CHRONO_STOP_MS) { curVol.flightStartT = null; chronoBelowT = null; }
+                else if (t - chronoBelowT >= CHRONO_STOP_MS) {
+                    const tPose = chronoBelowT;
+                    curVol.flightStartT = null; chronoBelowT = null;
+                    _dossier(m => m.surAtterrissage(tPose, { lat: c.latitude, lon: c.longitude }));
+                }
             }
         }
+        // Passage aux points du plan → heures réelles proposées sur le log (fix assez précis seulement).
+        if (!(c.accuracy > 150)) _dossier(m => m.surPositionGps({ lat: c.latitude, lon: c.longitude, t }));
     }
     lastRecvT = Date.now();
     drawPlane(ll, lastHdg, lastAcc);
@@ -632,6 +646,9 @@ function mount() {
         </button>
         <button class="gps-map-btn" id="gps-rot-btn" title="${t.rotTitleNord}">
             <i data-lucide="compass" style="width:20px;height:20px;"></i>
+        </button>
+        <button class="gps-map-btn" id="gps-log-btn" style="display:none" title="${isFr() ? 'Log de nav à remplir (dernier dossier de vol)' : 'Nav log to fill in (latest flight file)'}" aria-label="${isFr() ? 'Log de nav à remplir' : 'Nav log to fill in'}">
+            <i data-lucide="notebook-pen" style="width:20px;height:20px;"></i>
         </button>`;
     const host = document.getElementById('regional-map');
     (host || bar).appendChild(cluster);
@@ -647,6 +664,14 @@ function mount() {
     btn = cluster.querySelector('#gps-toggle-btn');
     recBtn = cluster.querySelector('#gps-recenter-btn');
     rotBtn = cluster.querySelector('#gps-rot-btn');
+    // Accès en vol au log de nav du dernier dossier généré, conservé sur l'appareil.
+    const logBtn = cluster.querySelector('#gps-log-btn');
+    const majLogBtn = () => _dossier(m => m.aUnDossier().then(ok => { logBtn.style.display = ok ? '' : 'none'; }));
+    majLogBtn();
+    document.addEventListener('prevol:dossier-maj', (e) => { if (e.detail?.origine === 'nouveau') majLogBtn(); });
+    logBtn.addEventListener('click', () => {
+        import('./pdf-saisie-ui.js').then(m => m.ouvrirDossierEnregistre()).catch(() => {});
+    });
     volsBtn = groupVols.querySelector('#gps-vols-btn');
     volsCount = groupVols.querySelector('.gps-vols-count');
     if (window.lucide) window.lucide.createIcons({ root: cluster });

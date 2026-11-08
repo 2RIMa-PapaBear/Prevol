@@ -451,12 +451,10 @@ export function impossibleLegsLabel(plan, isFr) {
         : `Leg impossible with this wind (${ko.join(', ')}): headwind stronger than true airspeed — no fuel computed.`;
 }
 async function _generateNavLogPdf(opts = {}) {
-    const tab = window.open('', '_blank');
     try {
-        await _generateNavLogPdfInto(tab, opts);
+        await _generateNavLogPdfInto(opts);
     } catch (err) {
         console.error('Nav log PDF generation failed:', err);
-        try { tab?.close(); } catch {  }
         signalerModuleIndisponible(err);
     }
 }
@@ -469,8 +467,23 @@ export async function printFlightFile({ fuelShort = null, onStart = null } = {})
     await _generateNavLogPdf({ file: true, local });
 }
 
-async function _generateNavLogPdfInto(tab, { file = false, local = false } = {}) {
-    const { drawNavLogPdf, drawNotamAnnex, drawFileCover, drawWeatherPage, drawVacPages, drawElevationProfilePage, drawSigwxPages } = await import('./navlog-pdf.js');
+async function _generateNavLogPdfInto({ file = false, local = false } = {}) {
+    const { drawNavLogPdf, drawNotamAnnex, drawFileCover, drawWeatherPage, drawVacPages, drawElevationProfilePage, drawSigwxPages, poserChampsLog, CHAMP_HEA, CHAMP_HRA } = await import('./navlog-pdf.js');
+    // Ce qu'il faut à la saisie en vol : point d'arrivée de chaque ligne (passage GPS) et temps
+    // de branche (HEA). La ligne de dégagement n'est pas suivie : on n'y va qu'en cas de besoin.
+    const _metaSaisie = (lignesNav, branches, volLocal) => {
+        if (volLocal) return { points: [], lignes: [] };
+        const lignes = lignesNav.map((r, i) => ({ champHea: CHAMP_HEA(i), champHra: CHAMP_HRA(i), tavMin: r.tavMin ?? null, diversion: !!r.diversion }));
+        const points = [];
+        lignesNav.forEach((r, i) => {
+            if (r.diversion) return;
+            const to = branches[i]?.to;
+            const apt = to?.lat == null ? getAirportByICAO(r.toIcao) : null;
+            const lat = to?.lat ?? apt?.lat, lon = to?.lon ?? apt?.lon;
+            if (Number.isFinite(lat) && Number.isFinite(lon)) points.push({ champ: CHAMP_HRA(i), code: r.toIcao || '', lat, lon });
+        });
+        return { points, lignes: lignes.filter(l => !l.diversion) };
+    };
     const { drawFlightMapPage } = await import('./flight-map-pdf.js');
     const { buildFlightMapData } = await import('./flight-map-collect.js');
     let stash = state._lastNavPlan;
@@ -530,7 +543,7 @@ async function _generateNavLogPdfInto(tab, { file = false, local = false } = {})
             for (const [icao, role] of terrains) {
                 if (!icao || vus.has(icao)) continue;
                 vus.add(icao);
-                const r = await vacPageImages(icao, { win: (tab && !tab.closed) ? tab : null });
+                const r = await vacPageImages(icao);
                 if (r?.pages?.length) out.push({ icao, label: `${role} ${icao}`, airac: r.airac, pages: r.pages });
             }
         } catch (e) { console.warn('cartes VAC ignorées :', e.message); }
@@ -970,29 +983,30 @@ async function _generateNavLogPdfInto(tab, { file = false, local = false } = {})
     const filename = file
         ? (local ? `Dossier_${fromIcao}_local_${today}.pdf` : `Dossier_${fromIcao}-${toIcao}_${today}.pdf`)
         : `Log-nav_${fromIcao}-${toIcao}_${today}.pdf`;
-    if (tab && !tab.closed) {
-        try {
-            const dataUri = doc.output('datauristring');
-            const blobUrl = URL.createObjectURL(doc.output('blob'));
-        const title = (file
-            ? (local
-                ? (isFr3 ? `Dossier de vol local ${fromIcao}` : `Local flight file ${fromIcao}`)
-                : (isFr3 ? `Dossier de vol ${fromIcao}-${toIcao}` : `Flight file ${fromIcao}-${toIcao}`))
-            : (isFr3 ? `Log de nav ${fromIcao}-${toIcao}` : `Nav log ${fromIcao}-${toIcao}`))
-            + (typeof carteOmise === 'string' ? carteOmise : '');
-            tab.document.open();
-            tab.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>${title}</title>
-<style>html,body{margin:0;height:100%;overflow:hidden}iframe{border:0;width:100%;height:100%}
-#dl{position:fixed;right:10px;bottom:10px;z-index:9;font:12px/1 sans-serif;color:#e2e8f0;background:#1e293bdd;padding:7px 12px;border-radius:8px;text-decoration:none;border:1px solid #475569}
-#dl:hover{background:#334155dd}</style></head>
-<body><iframe src="${dataUri}" title="${title}"></iframe>
-<a id="dl" href="${blobUrl}" download="${filename}">${isFr3 ? '⤓ Télécharger le PDF' : '⤓ Download PDF'}</a></body></html>`);
-            tab.document.close();
-            return;
-        } catch (e) {
-            try { tab.location.href = doc.output('bloburl'); return; } catch {  }
-            try { tab.close(); } catch {  }
-        }
+    const title = file
+        ? (local
+            ? (isFr3 ? `Dossier de vol local ${fromIcao}` : `Local flight file ${fromIcao}`)
+            : (isFr3 ? `Dossier de vol ${fromIcao}-${toIcao}` : `Flight file ${fromIcao}-${toIcao}`))
+        : (isFr3 ? `Log de nav ${fromIcao}-${toIcao}` : `Nav log ${fromIcao}-${toIcao}`);
+    // Champs à remplir posés en dernier, une fois les pages du dossier à leur place.
+    try { poserChampsLog(doc); } catch (e) { console.warn('champs du log ignorés :', e.message); }
+    const blob = doc.output('blob');
+    // Le dossier est gardé sur l'appareil pour être rempli en vol (saisie, stylet, heures GPS).
+    try {
+        const { enregistrerDossier } = await import('./dossier-vol.js');
+        await enregistrerDossier({ blob, title, filename, meta: _metaSaisie(navLegs, legs, local) });
+    } catch (e) { console.warn('dossier non conservé :', e.message); }
+    // Le PDF s'affiche dans la visionneuse de l'appli (pdf.js, hors ligne) ; à défaut, il est téléchargé.
+    try {
+        const { openPdfViewer } = await import('./vac-viewer.js');
+        const { creerSaisieDossier } = await import('./pdf-saisie-ui.js');
+        if (await openPdfViewer(blob, {
+            title, filename, icon: 'file-text',
+            subtitle: carteOmise ? carteOmise.replace(/^ — /, '') : '',
+            saisie: creerSaisieDossier(),
+        })) return;
+    } catch (e) {
+        console.warn('visionneuse PDF indisponible :', e.message);
     }
     doc.save(filename);
 }

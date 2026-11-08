@@ -333,6 +333,12 @@ export async function showFlightFile(forceIcao) {
             <i data-lucide="printer" style="width:14px;height:14px;vertical-align:-2px;"></i>
             ${isFr ? 'Imprimer le dossier de vol' : 'Print flight file'}
         </button>
+        <button id="ff-log" type="button" class="btn-secondary"
+            title="${isFr ? 'Rouvrir le dernier dossier généré pour remplir le log de nav (saisie, stylet, heures GPS)' : 'Reopen the latest flight file to fill in the nav log (typing, stylus, GPS times)'}"
+            style="display:none; margin-top:6px; height:26px; padding:0 12px; font-size:var(--fs-legende);">
+            <i data-lucide="notebook-pen" style="width:14px;height:14px;vertical-align:-2px;"></i>
+            ${isFr ? 'Log à remplir' : 'Nav log to fill'}
+        </button>
         ${printReady ? '' : `<div class="ff-print-hint">${escapeHtml(_printHint(inp, t, isFr))}</div>`}
     `;
 
@@ -353,6 +359,13 @@ export async function showFlightFile(forceIcao) {
             if (e.key !== 'Enter' && e.key !== ' ') return;
             const tile = e.target.closest('.ff-tile[data-goto]');
             if (tile) { e.preventDefault(); _gotoTile(tile.dataset.goto, tile); }
+        });
+    }
+    const logBtn = body.querySelector('#ff-log');
+    if (logBtn) {
+        import('./dossier-vol.js').then(m => m.aUnDossier()).then(ok => { logBtn.style.display = ok ? '' : 'none'; }).catch(() => {});
+        logBtn.addEventListener('click', () => {
+            import('./pdf-saisie-ui.js').then(m => m.ouvrirDossierEnregistre()).catch(() => {});
         });
     }
     const printBtn = body.querySelector('#ff-print');
