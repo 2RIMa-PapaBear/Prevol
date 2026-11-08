@@ -560,6 +560,16 @@
 <li><strong>On a local flight</strong>: a <strong>zone around the observed airfield</strong> — <strong>20 NM by default, adjustable from 10 to 40 NM</strong> ("Radius" field in the panel) — including the briefing of <strong>every airfield within that radius</strong>, <strong>yours always first</strong>, with "no VFR NOTAM" stated for those with none.</li>
 </ul>
 <p>Only <strong>VFR</strong> NOTAM are shown, within your flight levels (plan FL plus a climb margin). Each family (obstacles, procedures, airspace regulations…) is collapsed: open what matters to you. Text is shown <strong>in French</strong> where the official translation exists, with validity period and hours of activity. <strong>Refresh</strong> fetches a fresh briefing — NOTAM are never cached.</p>
+<p><strong>Items to watch</strong>: every NOTAM is rated <strong>Critical</strong>, <strong>Caution</strong> or <strong>Info</strong>. The rating relies on its ICAO code, then on its text when that code is generic: aerodrome or runway closed, declared distances changed, VFR prohibited, R, P or D area active, firing… It takes your flight into account:</p>
+<ul>
+<li>only the departure, destination, stopover and alternate aerodromes count;</li>
+<li>the analysed window starts at the time chosen on the TAF chart, otherwise now, and lasts the flight time plus one hour;</li>
+<li>simple item D) hours are taken into account; other forms are flagged "check";</li>
+<li>an area whose base is above your cruise altitude (plus 1,000 ft) drops to "Info";</li>
+<li>a night-only restriction does not apply to a day flight;</li>
+<li>a closed runway that is not the runway in use for the wind drops to "Caution".</li>
+</ul>
+<p>A <strong>banner at the top of the briefing</strong> lists critical items and items to watch: a click opens the NOTAM in its category. Each NOTAM carries its badge, and a collapsed category shows how many it holds. No NOTAM is hidden: this sorting helps reading, it does not replace it.</p>
 <p><strong>Printing</strong>: a checkbox precedes every NOTAM and every category. Only <strong>checked</strong> NOTAM are appended, grouped in flight order, as an <strong>annex to the nav log PDF</strong> ("Print flight file" button).</p>
 
 <h3>AIP supplements (SIA)</h3>
