@@ -21,7 +21,7 @@ export function sanitizeRouteSnapshot(o) {
     if (!OACI.test(dep)) return null;
     const dest = OACI.test(_code(o.dest)) ? _code(o.dest) : null;
     const wps = Array.isArray(o.wps) ? o.wps.map(_wp).filter(Boolean).slice(0, 40) : [];
-    const liste = (a) => (Array.isArray(a) ? [...new Set(a.map(_code).filter(c => /^[A-Z0-9][A-Z0-9-]{0,9}$/.test(c)))] : []);
+    const liste = (a) => (Array.isArray(a) ? [...new Set(a.map(_code).filter(c => /^[A-Z0-9][A-Z0-9-]{0,9}(#\d+)?$/.test(c)))] : []);
     return {
         mode, dep, dest,
         wps: dest ? wps : [],

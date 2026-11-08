@@ -225,7 +225,7 @@ export function mountCircuitVacButton(row, ctx) {
         const dest = up(document.getElementById('route-to-input')?.value);
         const seq = Array.isArray(state.route) && state.route.length >= 2 ? state.route.map(up) : [];
         const depart = seq[0] || up(document.getElementById('route-from-input')?.value) || up(ctx.getIcao?.());
-        const poses = new Set((state.routePoses || []).map(up));
+        const poses = new Set((state.routePoses || []).map(c => up(c).replace(/#\d+$/, '')));
         const etapes = seq.slice(1, -1).filter(c => poses.has(c));
         const route = new Set([depart, dest, ...etapes, up(state.diversionIcao)].filter(valide));
         const proposes = new Set((dest ? state.degagementsProposes || [] : []).map(up).filter(c => valide(c) && !route.has(c)));

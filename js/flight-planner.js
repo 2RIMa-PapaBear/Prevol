@@ -859,13 +859,12 @@ export async function computeMultiLegFlightPlan(route, params) {
     const routeAirspaces = await loadRouteAirspaces(elevProfile, params.cruiseAltFt);
 
     const totalReserveL = (reserveMin / 60) * params.fuelBurnLph;
-    const poses = Array.isArray(params.poses) ? params.poses.map(c => String(c).toUpperCase()) : [];
+    const passages = passagesEscale(waypoints.map(w => w.icao));
     const legPoses = waypoints.slice(1).map((w, i) =>
-        i === waypoints.length - 2 || poses.includes(String(w.icao).toUpperCase()));
+        i === waypoints.length - 2 || escaleActive(params.poses, w.icao, passages[i + 1]));
     // Touch-and-go : atterrissage compté comme une étape (perfs, VAC, masse) mais sans forfait sol.
-    const touches = Array.isArray(params.touches) ? params.touches.map(c => String(c).toUpperCase()) : [];
     const legTouches = waypoints.slice(1).map((w, i) =>
-        i < waypoints.length - 2 && legPoses[i] && touches.includes(String(w.icao).toUpperCase()));
+        i < waypoints.length - 2 && legPoses[i] && escaleActive(params.touches, w.icao, passages[i + 1]));
     // Chaque branche porte le forfait de l'escale où elle arrive ; la dernière arrive à destination (forfait de base).
     legs.forEach((lg, i) => {
         const min = i < legs.length - 1 ? forfaitEscaleMin({ pose: legPoses[i], touch: legTouches[i] }) : 0;
@@ -915,6 +914,55 @@ export async function computeMultiLegFlightPlan(route, params) {
         routeAirspaces,
         isMultiLeg: true,
     };
+}
+// Escales (state.routePoses / routeTouches) : « LFXX » vaut pour chaque passage du terrain ; « LFXX#2 » pour son
+// 2ᵉ passage seulement, pour qu'un aller-retour puisse se poser à l'aller sans se poser au retour (ou l'inverse).
+export const escaleCode = (c) => String(c || '').trim().toUpperCase().replace(/#\d+$/, '');
+// Rang de passage (1, 2…) de chaque point de la route, le départ compris.
+export function passagesEscale(route) {
+    const vus = new Map();
+    return (route || []).map(c => {
+        const k = escaleCode(c);
+        const n = (vus.get(k) || 0) + 1;
+        vus.set(k, n);
+        return n;
+    });
+}
+export function escaleActive(liste, code, passage) {
+    const k = escaleCode(code);
+    return (Array.isArray(liste) ? liste : []).some(c => {
+        const s = String(c || '').trim().toUpperCase();
+        return s === k || s === `${k}#${passage}`;
+    });
+}
+// Survol → posé → touch-and-go → survol, pour le seul passage visé quand le terrain revient plusieurs fois.
+export function basculerEscale(poses, touches, route, code, passage) {
+    const k = escaleCode(code);
+    const nb = passagesEscale(route).filter((n, i) => escaleCode(route[i]) === k).length;
+    let p = (poses || []).map(c => String(c).toUpperCase());
+    let t = (touches || []).map(c => String(c).toUpperCase());
+    // Terrain répété : une entrée « LFXX » est éclatée en un passage par entrée avant de basculer celui-ci.
+    const eclater = (l) => (nb > 1 && l.includes(k))
+        ? [...l.filter(c => c !== k), ...Array.from({ length: nb }, (_, j) => `${k}#${j + 1}`)] : l;
+    p = eclater(p); t = eclater(t);
+    const cle = nb > 1 ? `${k}#${passage}` : k;
+    const sans = (l) => l.filter(c => c !== k && c !== `${k}#${passage}`);
+    const pose = escaleActive(p, k, passage), touch = escaleActive(t, k, passage);
+    if (!pose) { p = [...sans(p), cle]; t = sans(t); }
+    else if (!touch) t = [...sans(t), cle];
+    else { p = sans(p); t = sans(t); }
+    return { poses: [...new Set(p)], touches: [...new Set(t)] };
+}
+// Route parcourue à l'envers : le passage n sur N d'un terrain devient le passage N + 1 − n.
+export function inverserEscales(liste, route) {
+    const nb = new Map();
+    for (const c of route || []) nb.set(escaleCode(c), (nb.get(escaleCode(c)) || 0) + 1);
+    return (liste || []).map(c => {
+        const m = String(c).toUpperCase().match(/^(.*)#(\d+)$/);
+        if (!m) return c;
+        const n = nb.get(m[1]) || 0;
+        return n ? `${m[1]}#${n + 1 - Number(m[2])}` : c;
+    });
 }
 export async function computeMultiLegFromPair(fromIcao, toIcao, params) {
     return computeMultiLegFlightPlan([fromIcao, toIcao], params);

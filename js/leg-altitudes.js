@@ -66,9 +66,11 @@ export function renommerCodeAltitudes(ancien, nouveau) {
 export function renommerCodeRoute(etat, ancien, nouveau) {
     const a = String(ancien).toUpperCase();
     const rep = (c) => (String(c).toUpperCase() === a ? nouveau : c);
+    // Escale d'un seul passage (« LFXX#2 ») : le rang est conservé.
+    const repEscale = (c) => { const m = String(c).toUpperCase().match(/^(.*)#(\d+)$/); return m && m[1] === a ? `${nouveau}#${m[2]}` : rep(c); };
     if (Array.isArray(etat.route)) etat.route = etat.route.map(rep);
-    etat.routePoses = (etat.routePoses || []).map(rep);
-    etat.routeTouches = (etat.routeTouches || []).map(rep);
+    etat.routePoses = (etat.routePoses || []).map(repEscale);
+    etat.routeTouches = (etat.routeTouches || []).map(repEscale);
     if (String(etat.diversionIcao || '').toUpperCase() === a) etat.diversionIcao = nouveau;
 }
 export function legAltitudesFor(route) {

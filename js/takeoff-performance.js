@@ -600,12 +600,17 @@ export async function fetchTafWithFallback(icao) {
 }
 export function stopoverIcaos(route, poses) {
     if (!Array.isArray(route) || route.length < 3) return [];
+    // « LFXX » vaut pour chaque passage, « LFXX#2 » pour le 2ᵉ passage seulement (aller-retour).
     const set = new Set((Array.isArray(poses) ? poses : []).map(c => String(c).toUpperCase()));
+    const vus = new Map();
     const out = [];
-    for (const c of route.slice(1, -1)) {
+    route.forEach((c, i) => {
         const code = String(c || '').toUpperCase();
-        if (set.has(code) && /^[A-Z][A-Z0-9]{3}$/.test(code) && !out.includes(code)) out.push(code);
-    }
+        const n = (vus.get(code) || 0) + 1;
+        vus.set(code, n);
+        if (i === 0 || i === route.length - 1) return;
+        if ((set.has(code) || set.has(`${code}#${n}`)) && /^[A-Z][A-Z0-9]{3}$/.test(code) && !out.includes(code)) out.push(code);
+    });
     return out;
 }
 export async function evaluateLandingAtDestination(destIcao) {

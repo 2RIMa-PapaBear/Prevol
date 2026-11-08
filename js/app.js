@@ -25,7 +25,7 @@ import { showFrequenciesWidget } from './frequencies-ui.js';
 import { showFlightPlanner, parseWaypointsField, formatWaypointsField, majBoutonRetour } from './flight-planner-ui.js';
 import { retirerPoint } from './retrait-point.js';
 import { clearElevationChart, refreshElevationChart } from './elevation-chart.js';
-import { greatCircleDistanceNm, cheapestWaypointInsertion, trierDestinations } from './flight-planner.js';
+import { greatCircleDistanceNm, cheapestWaypointInsertion, trierDestinations, escaleCode } from './flight-planner.js';
 import { initCockpitMode, toggleCockpitMode } from './cockpit-mode.js';
 import { initPanelOrder } from './panel-order.js';
 import { openShareModal, hasPermalink, readPermalink } from './permalink.js';
@@ -85,7 +85,7 @@ export function handleDestinationChange() {
             const wpInput = document.getElementById('fp-waypoints');
             const wps = wpInput?.value.trim() ? parseWaypointsField(wpInput.value) : [];
             state.route = wps.length ? [depForNav, ...wps, toIcao] : null;
-            state.routePoses = (state.routePoses || []).filter(c => wps.includes(c));
+            state.routePoses = (state.routePoses || []).filter(c => wps.includes(escaleCode(c)));
         }
         _lastPlannedDest = toIcao;
     } else if (validDest) {

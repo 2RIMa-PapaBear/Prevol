@@ -33,8 +33,9 @@ if (typeof document !== 'undefined') {
 // points de passage, qui sont donc remis, avec les escales posées, une fois le plan du nouveau sens affiché.
 function _inverserPlanComplet(nouveauDep, points, nouvelleArr) {
     const seq = [nouveauDep, ...points, nouvelleArr];
-    const poses = [...(state.routePoses || [])];
-    const touches = [...(state.routeTouches || [])];
+    // Les passages numérotés (« LFXX#2 ») suivent le sens inverse du vol.
+    const poses = inverserEscales(state.routePoses || [], seq);
+    const touches = inverserEscales(state.routeTouches || [], seq);
     const icaoInput = document.getElementById('icaoInput');
     const fromInput = document.getElementById('route-from-input');
     const toInput = document.getElementById('route-to-input');
@@ -75,8 +76,12 @@ export function retourAuDepart({ miroir = false } = {}) {
     if (!toInput || !/^[A-Z][A-Z0-9]{3}$/.test(dep) || !/^[A-Z][A-Z0-9]{3}$/.test(cur) || cur === dep) return;
     const wps = parseWaypointsField(wpInput?.value || '');
     const next = [...wps, cur, ...(miroir ? [...wps].reverse() : [])];
-    state.routePoses = [...new Set([...(state.routePoses || []).map(c => String(c).toUpperCase()), cur])];
-    state.routeTouches = (state.routeTouches || []).filter(c => String(c).toUpperCase() !== cur);
+    // Retour en miroir : une escale de l'aller ne vaut que pour l'aller (1ᵉʳ passage) ; le retour reste en survol,
+    // chaque passage se règle ensuite à part avec son bouton.
+    const aller = (l) => (l || []).map(c => String(c).toUpperCase())
+        .map(c => (miroir && wps.includes(c) ? `${c}#1` : c));
+    state.routePoses = [...new Set([...aller(state.routePoses), cur])];
+    state.routeTouches = aller(state.routeTouches).filter(c => escaleCode(c) !== cur);
     if (wpInput) wpInput.value = formatWaypointsField(next);
     state.route = [dep, ...next, dep];
     toInput.value = dep;
@@ -110,7 +115,7 @@ import { getLastNotamFetchTs } from './notam.js';
 import { getSelectedNotams, getCurrentNotams } from './notam.js';
 import { computeWb, resolveLoads, stopBurnsL } from './wb-core.js';
 import { makeCollapsible } from './collapsible.js';
-import { nightCoverRows, computeFlightPlan, computeMultiLegFlightPlan, getDefaultAircraftPerf, greatCircleDistanceNm, computeLeg2Fuel, RESERVES, computeLocalFuelDevis, localReserveMin, localFlightIsNight, regulatoryReserveMin, vfrCruiseLevel, magneticTrackDeg, navLogLegs, meanGroundSpeedKt, routeTitleCodes, legMapLabel } from './flight-planner.js';
+import { nightCoverRows, computeFlightPlan, computeMultiLegFlightPlan, getDefaultAircraftPerf, greatCircleDistanceNm, computeLeg2Fuel, RESERVES, computeLocalFuelDevis, localReserveMin, localFlightIsNight, regulatoryReserveMin, vfrCruiseLevel, magneticTrackDeg, navLogLegs, meanGroundSpeedKt, routeTitleCodes, legMapLabel, escaleCode, basculerEscale, inverserEscales, passagesEscale } from './flight-planner.js';
 // Angle sur trois chiffres (000-359), vide si inconnu.
 // Schéma de piste du PDF : le SVG de l'écran (takeoff-profile.js) rendu en image, pour que
 // le dossier imprimé montre exactement la même représentation.
@@ -923,9 +928,6 @@ async function _generateNavLogPdfInto({ file = false, local = false } = {}) {
     let carteOmise = '';
     if (file) {
         try {
-            const posesCarte = new Set(local ? [] : _stopsPosees(plan));
-            const touchesCarte = new Set(local ? [] : (plan.waypoints || []).slice(1)
-                .filter((w, i) => plan.legTouches?.[i]).map(w => w.icao));
             const lignesLog = local ? [] : navLogLegs(plan).filter(r => !r.diversion);
             const mapRoute = routePts
                 .map((p, i) => ({
@@ -934,8 +936,8 @@ async function _generateNavLogPdfInto({ file = false, local = false } = {}) {
                     code: _wpDisplayName(p.icao),
                     name: getAirportByICAO(p.icao)?.name || '',
                     role: i === 0 ? 'dep' : (i === routePts.length - 1 ? 'dest' : 'wp'),
-                    pose: i > 0 && i < routePts.length - 1 && posesCarte.has(p.icao),
-                    touch: i > 0 && i < routePts.length - 1 && touchesCarte.has(p.icao),
+                    pose: i > 0 && i < routePts.length - 1 && !!lignesLog[i - 1]?.pose,
+                    touch: i > 0 && i < routePts.length - 1 && !!lignesLog[i - 1]?.touch,
                 }))
                 .filter((p) => p.lat != null && p.lon != null);
             const mapAlts = (altRows || [])
@@ -1500,12 +1502,13 @@ function _renderResult(container, plan, isFr, isNight, alt, tas, burn) {
                         </tr>
                     </thead>
                     <tbody>
-                        ${navLogLegs(plan).filter(r => !r.diversion).map((r, i, all) => {
+                        ${((passagesPlan) => navLogLegs(plan).filter(r => !r.diversion).map((r, i, all) => {
                             const f = _legMainFreq(r.toIcao);
                             const inter = i < all.length - 1;
                             const pose = r.pose, touch = r.touch;
+                            const passage = passagesPlan[i + 1] || 1;
                             const poseBtn = inter
-                                ? ` <button type="button" class="fp-pose-toggle${pose ? ' on' : ''}${touch ? ' touch' : ''}" data-icao="${escapeHtml(r.toIcao)}" title="${touch
+                                ? ` <button type="button" class="fp-pose-toggle${pose ? ' on' : ''}${touch ? ' touch' : ''}" data-icao="${escapeHtml(r.toIcao)}" data-passage="${passage}" title="${touch
                                     ? (isFr ? 'Touch-and-go (sans roulage) — cliquer pour la passer en survol' : 'Touch-and-go (no taxi) — click to make it an overfly')
                                     : pose
                                     ? (isFr ? 'Étape posée (arrêt complet) — cliquer pour un touch-and-go' : 'Full-stop landing — click for a touch-and-go')
@@ -1522,7 +1525,7 @@ function _renderResult(container, plan, isFr, isNight, alt, tas, burn) {
                                     : ''}</span></td>
                                 <td class="freq-cell" data-label="${isFr ? 'Fréq' : 'Freq'}">${f ? f.freq.toFixed(3) + (f.type ? ' ' + escapeHtml(f.type) : '') : '—'}</td>
                             </tr>`;
-                        }).join('')}
+                        }).join(''))(passagesEscale((plan.waypoints || []).map(w => w.icao)))}
                         ${(() => {
                             const dv = navLogLegs(plan).find(r => r.diversion);
                             if (!dv) return '';
@@ -1827,7 +1830,7 @@ function _wireInputs(container, from, to) {
             if (wpInput) {
                 const wps = parseWaypointsField(wpInput.value);
                 state.route = wps.length ? [from, ...wps, toLive] : null;
-                state.routePoses = (state.routePoses || []).filter(c => wps.includes(c));
+                state.routePoses = (state.routePoses || []).filter(c => wps.includes(escaleCode(c)));
             }
             showFlightPlanner(from, toLive);
             setTimeout(() => window.dispatchEvent(new CustomEvent('route-changed')), 0);
@@ -1850,18 +1853,13 @@ function _wireInputs(container, from, to) {
         btn.addEventListener('click', () => {
             const code = String(btn.dataset.icao || '').toUpperCase();
             if (!code) return;
-            // Cycle : survol → posé (arrêt complet) → touch-and-go → survol.
-            const poses = (state.routePoses || []).map(c => String(c).toUpperCase());
-            const touches = (state.routeTouches || []).map(c => String(c).toUpperCase());
-            if (!poses.includes(code)) {
-                state.routePoses = [...poses, code];
-                state.routeTouches = touches.filter(c => c !== code);
-            } else if (!touches.includes(code)) {
-                state.routeTouches = [...touches, code];
-            } else {
-                state.routePoses = poses.filter(c => c !== code);
-                state.routeTouches = touches.filter(c => c !== code);
-            }
+            // Cycle : survol → posé (arrêt complet) → touch-and-go → survol, pour ce passage seulement
+            // (un terrain vu à l'aller et au retour se règle séparément).
+            const route = (state.route || []).map(c => String(c || '').toUpperCase());
+            const passage = Number(btn.dataset.passage) || 1;
+            const r = basculerEscale(state.routePoses, state.routeTouches, route, code, passage);
+            state.routePoses = r.poses;
+            state.routeTouches = r.touches;
             recalc();
         });
     });

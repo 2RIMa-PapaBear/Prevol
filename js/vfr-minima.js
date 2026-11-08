@@ -187,13 +187,12 @@ export async function collectVfrMinima(plan) {
 
     const pts = [];
     if (dep?.lat != null) pts.push({ role: 'dep', icao: dep.icao, lat: dep.lat, lon: dep.lon, when: Date.now(), kind: 'metar' });
-    const posesIcao = new Set((state.routePoses || []).map(c => String(c).toUpperCase()));
     if (wps && wps.length > 2 && Array.isArray(plan.legs)) {
         let cum = 0;
         for (let i = 0; i + 1 < wps.length && i < plan.legs.length; i++) {
             cum += plan.legs[i].legTimeMin ?? 0;
             const w = wps[i + 1];
-            if (i + 1 < wps.length - 1 && w?.lat != null && posesIcao.has(String(w.icao).toUpperCase())) {
+            if (i + 1 < wps.length - 1 && w?.lat != null && plan.legPoses?.[i]) {
                 pts.push({ role: 'etape', icao: w.icao, lat: w.lat, lon: w.lon, when: Date.now() + cum * 60000, kind: 'taf' });
             }
         }
