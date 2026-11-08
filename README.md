@@ -109,6 +109,16 @@ dans une PWA installable qui fonctionne aussi hors ligne.
   par familles officielles. **Cases par NOTAM et par catégorie** : seuls
   les cochés sont ajoutés en **annexe du log de nav PDF**. Fraîcheur
   garantie par le bouton Actualiser (aucun cache).
+- **NOTAM classés par gravité** (`js/notam-hazards.js`) : chaque NOTAM est
+  classé **Critique**, **Attention** ou **Info**, d'après son code Q (OACI),
+  puis d'après son texte quand le code est générique (terrain ou piste
+  fermés, distances déclarées, VFR interdit, zone R/P/D active, tirs…).
+  Le classement tient compte du vol : terrains de départ, d'arrivée et de
+  dégagement, fenêtre horaire (heure choisie sur le graphique TAF, durée du
+  vol + 1 h), horaires D) simples, altitude de croisière, jour ou nuit, et
+  piste retenue au vent. Un **bandeau en tête du dossier** liste les points
+  critiques et à surveiller ; un clic ouvre le NOTAM. Aucun NOTAM n'est
+  masqué : l'analyse aide la lecture, elle ne la remplace pas.
 - **Radiophares et points VFR mondiaux** (openAIP, actualisés chaque
   semaine par un cron GitHub) : couches VOR / NDB / points de repère
   VFR activables case par case dans le menu du bouton « Espaces », avec

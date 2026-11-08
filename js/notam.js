@@ -2,6 +2,7 @@ import { config } from './config.js';
 import { getAirportByICAO, getAirportsInBbox } from './ui-module.js';
 import { state, memoGet, escapeHtml } from './core.js';
 import { makeCollapsible } from './collapsible.js';
+import { analyserNotams, bandeauHtml, fenetreVol, libelleNiveau, libelleSujet, libelleNotes } from './notam-hazards.js';
 
 const isFr = () => state.lang === 'fr';
 const CATS = () => (isFr() ? {
@@ -316,15 +317,34 @@ export async function fetchZonePib(icao, lat, lon, opts = {}) {
 }
 let _panel = null, _body = null;
 
-function _notamHtml(n) {
+const _RANG_NZ = { critique: 0, attention: 1, info: 2 };
+function _trier(list, hz) {
+    if (!hz) return list;
+    return [...list].sort((a, b) => (_RANG_NZ[hz.get(String(a.id))?.level] ?? 2) - (_RANG_NZ[hz.get(String(b.id))?.level] ?? 2));
+}
+function _badgeHtml(a) {
+    if (!a || a.level === 'info') return '';
+    const notes = libelleNotes(a, state.lang);
+    return `<span class="nz-badge nz-${a.level}"${notes ? ` title="${escapeHtml(notes)}"` : ''}>${escapeHtml(libelleNiveau(a.level, state.lang))} · ${escapeHtml(libelleSujet(a, state.lang))}</span>`;
+}
+// Pastilles dans le titre d'une catégorie repliée : un NOTAM critique ne reste pas caché dans un pli fermé.
+function _marqueCat(list, hz) {
+    if (!hz) return '';
+    let crit = 0, att = 0;
+    for (const n of list) { const l = hz.get(String(n.id))?.level; if (l === 'critique') crit++; else if (l === 'attention') att++; }
+    return (crit ? `<span class="nz-cat nz-critique">${crit} ${escapeHtml(libelleNiveau('critique', state.lang))}</span>` : '')
+        + (att ? `<span class="nz-cat nz-attention">${att} ${escapeHtml(libelleNiveau('attention', state.lang))}</span>` : '');
+}
+function _notamHtml(n, hz = null) {
+    const a = hz?.get(String(n.id));
     const body = notamBody(n).replace(/</g, '&lt;');
     const fr = n.multiLanguage && n.multiLanguage.itemE;
     const orig = (fr && n.itemE && n.itemE.trim() && n.itemE.trim() !== fr.trim())
         ? `<details class="notam-orig"><summary class="notam-orig-toggle">${isFr() ? 'Original (EN)' : 'Original (EN)'}</summary><div class="notam-orig-body">${n.itemE.replace(/</g, '&lt;')}</div></details>`
         : '';
     const loc = n.itemA && n.itemA !== n.sectionCode ? `<span class="notam-loc">${escapeHtml(n.itemA)}</span>` : '';
-    return `<li class="notam-item">
-        <div class="notam-head">
+    return `<li class="notam-item${a && a.level !== 'info' ? ` nz-item-${a.level}` : ''}" data-nz-id="${escapeHtml(n.id)}">
+        <div class="notam-head">${_badgeHtml(a)}
             <input type="checkbox" checked class="notam-ckb notam-check" data-nid="${escapeHtml(n.id)}" title="${isFr() ? 'Inclure dans le dossier de vol PDF' : 'Include in the flight file PDF'}">
             <b class="notam-title">${escapeHtml(notamTitle(n))}</b>${loc}
             <span class="notam-period">${escapeHtml(notamPeriod(n))}</span>
@@ -359,6 +379,7 @@ export function _renderPib(pib, planRoute = [], opts = {}) {
                 : (t ? `Points libres couverts par zone (${zc.obtenues} zones) : ${liste}`
                     : `Free waypoints covered by area (${zc.obtenues} areas): ${liste}`)}</p>`;
     }
+    if (opts.bannerHtml) html += opts.bannerHtml;
     const cats = { ...CATS(), ...CATS_FIR() }, groups = local ? GROUPS_LOCAL() : GROUPS();
     const dep = planRoute[0], arr = planRoute[planRoute.length - 1];
     const wps = pib.waypointDossiers || {};
@@ -377,9 +398,9 @@ export function _renderPib(pib, planRoute = [], opts = {}) {
             wpHtml += `<details class="notam-li">
                 <summary class="notam-toggle">
                     <input type="checkbox" checked class="notam-cat-ckb notam-check" ${tot2 ? '' : 'disabled'}>
-                    <span>${escapeHtml(icao)} — ${tot2 || aucun}</span>
+                    <span>${escapeHtml(icao)} — ${tot2 || aucun}</span>${tot2 ? _marqueCat(Object.values(vfr2).flat(), opts.hazards) : ''}
                 </summary>
-                ${tot2 ? `<ul class="notam-list">${Object.values(vfr2).flat().map(_notamHtml).join('')}</ul>` : ''}
+                ${tot2 ? `<ul class="notam-list">${_trier(Object.values(vfr2).flat(), opts.hazards).map(n => _notamHtml(n, opts.hazards)).join('')}</ul>` : ''}
             </details>`;
         }
     }
@@ -413,9 +434,9 @@ export function _renderPib(pib, planRoute = [], opts = {}) {
             html += `<details class="notam-li">
                 <summary class="notam-toggle">
                     <input type="checkbox" checked class="notam-cat-ckb notam-check">
-                    <span>${cats[cat] || cat} (${list.length})</span>
+                    <span>${cats[cat] || cat} (${list.length})</span>${_marqueCat(list, opts.hazards)}
                 </summary>
-                <ul class="notam-list">${list.map(_notamHtml).join('')}</ul>
+                <ul class="notam-list">${_trier(list, opts.hazards).map(n => _notamHtml(n, opts.hazards)).join('')}</ul>
             </details>`;
         }
     }
@@ -467,10 +488,15 @@ async function _search(body, planRoute) {
         return;
     }
     _flat = local ? collectFlatLocal(pib, route) : collectFlat(pib, route);
+    const ctxVol = await _contexteVol(route, local);
+    const analyses = analyserNotams(_flat, ctxVol);
+    const hazards = new Map(analyses.map(a => [a.id, a]));
+    state._notamHazards = analyses;
     _lastFetchTs = Date.now();
     state._notamsFlat = _flat;
     try { document.dispatchEvent(new CustomEvent('notams-updated')); } catch { }
-    const rendered = _renderPib(pib, route, { local, radiusNm: local ? getRadiusNm() : undefined, excludedDetails });
+    const rendered = _renderPib(pib, route, { local, radiusNm: local ? getRadiusNm() : undefined, excludedDetails,
+        hazards, bannerHtml: bandeauHtml(analyses, ctxVol, state.lang) });
     const again = document.createElement('button');
     again.className = 'btn-primary';
     again.style.cssText = 'margin:8px 0;padding:6px 12px;font-size:var(--fs-legende);';
@@ -509,9 +535,51 @@ async function _search(body, planRoute) {
     body.addEventListener('click', (e) => {
         if (e.target.classList?.contains('notam-cat-ckb')) e.stopPropagation();
     }, true);
+    body.addEventListener('click', (e) => {
+        const btn = e.target.closest?.('.nz-goto');
+        if (!btn) return;
+        const li = [...body.querySelectorAll('.notam-item')].find(x => x.dataset.nzId === btn.dataset.nid);
+        if (!li) return;
+        for (let d = li.closest('details'); d; d = d.parentElement?.closest('details')) d.open = true;
+        li.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        li.classList.remove('nz-flash');
+        void li.offsetWidth;
+        li.classList.add('nz-flash');
+    });
     majCounter();
     body.appendChild(again);
     again.addEventListener('click', () => _search(body, planRoute));
+}
+
+// Contexte de l'analyse (notam-hazards.js) : terrains du plan, fenêtre horaire, altitude, nuit, piste retenue.
+async function _contexteVol(route, local) {
+    const codes = (route || []).map(c => String(c || '').toUpperCase()).filter(Boolean);
+    const dep = codes[0] || null, dest = local ? dep : (codes[codes.length - 1] || null);
+    const alternates = [...codes.slice(1, -1), state.diversionIcao].filter(Boolean).map(c => String(c).toUpperCase());
+    const nav = state._lastNavPlan;
+    const plan = nav?.plan;
+    const dur = plan ? (plan.isMultiLeg ? plan.totalTimeMin : plan.legTimeMin) : null;
+    const { fromMs, toMs } = fenetreVol(Date.now(), state.manualTargetHour, dur);
+    let cruiseAltFt = Number(plan?.cruiseAltFt);
+    if (!Number.isFinite(cruiseAltFt)) cruiseAltFt = parseInt(document.getElementById('fp-cruise-alt')?.value || '', 10);
+    const runways = {};
+    try {
+        const [{ getActiveRunwayNameForIcao, _parseWindForAxial }, { runwayBelongsToAirport }, { getDeclinationForIcao }] = await Promise.all([
+            import('./takeoff-performance.js'), import('./runway-surface.js'), import('./magvar.js')]);
+        for (const icao of [dep, dest].filter(Boolean)) {
+            const apt = getAirportByICAO(icao);
+            if (!apt) continue;
+            if (state.activeRunwayName && runwayBelongsToAirport(apt, state.activeRunwayName)) { runways[icao] = state.activeRunwayName; continue; }
+            // Piste choisie au vent du METAR/TAF affiché seulement : sans vent connu, aucune piste n'est supposée.
+            if (String(state.lastParsed?.code || '').toUpperCase() !== icao) continue;
+            const w = _parseWindForAxial(String(state.lastParsed?.base?.vent?.[0]?.val || ''));
+            if (!w || !Number.isFinite(w.dir)) continue;
+            const r = getActiveRunwayNameForIcao(icao, w, getDeclinationForIcao(icao) || 0);
+            if (r) runways[icao] = r;
+        }
+    } catch { }
+    return { dep, dest, alternates, fromMs, toMs, cruiseAltFt: Number.isFinite(cruiseAltFt) && cruiseAltFt > 0 ? cruiseAltFt : null,
+        night: typeof nav?.isNight === 'boolean' ? nav.isNight : undefined, runways };
 }
 
 function _routeFromApp() {

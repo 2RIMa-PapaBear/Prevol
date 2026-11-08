@@ -98,6 +98,7 @@ const PRECACHE = [
     'js/metar.js',
     'js/navlog-pdf.js',
     'js/night-mode.js',
+    'js/notam-hazards.js',
     'js/notam.js',
     'js/oaci-radionav.js',
     'js/oaci-symbols.js',

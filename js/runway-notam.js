@@ -1,7 +1,7 @@
 const KINDS = ['TORA', 'TODA', 'ASDA', 'LDA'];
 const RE_KIND = /\b(TORA|TODA|ASDA|LDA)\b(?:\s*(?:RWY|PISTE)?\s*(\d{2}[LRC]?)\b)?[^0-9]{0,30}?(\d{3,4})\s?M\b/g;
 const RE_RWY = /\b(?:RWY|PISTE|QFU)\s*(\d{2}[LRC]?)(?:\s*\/\s*(\d{2}[LRC]?))?/g;
-const RE_RUNWAY_DIST = /\b(TORA|TODA|ASDA|LDA|DECLARED\s+DIST|DISTANCES?\s+DECLAREES?|DISPLACED\s+THR|THR\s+DISPLACED|SEUIL\s+DECALE|RWY\s+\d{2}[LRC]?\s+(?:SHORTENED|REDUCED|LENGTH))/;
+export const RE_RUNWAY_DIST = /\b(TORA|TODA|ASDA|LDA|DECLARED\s+DIST|DISTANCES?\s+DECLAREES?|DISPLACED\s+THR|THR\s+DISPLACED|SEUIL\s+DECALE|RWY\s+\d{2}[LRC]?\s+(?:SHORTENED|REDUCED|LENGTH))/;
 
 function _ms(v) {
     const t = v ? Date.parse(v) : NaN;

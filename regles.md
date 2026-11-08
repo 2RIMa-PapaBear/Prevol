@@ -101,6 +101,15 @@ Les références sont celles citées par le code et les rapports d'audit. Celles
 | R49 | Profil : épaisseur exigée pour le « CB possible » estimé sur CAPE | 3 niveaux contigus dès SCT | Estimation Prévol | js/cloud-section.js | `NIVEAUX_CONTIGUS_MIN = 3` |
 | R50 | Profil : base des nuages, premier niveau AROME assez couvert | 12,5 % | Mesure METAR 23/10-06/11/2026 | js/cloud-section.js | `SEUIL_BASE_PCT = 12.5` |
 | R51 | Carburant : forfait d'une escale intermédiaire, ajouté au roulage du devis et à la conso de la branche qui y arrive | Posé 15 min, touch-and-go 5 min (intégration), survol 0 | NCO.OP.125 | js/flight-planner.js | `export function forfaitEscaleMin(` |
+| R77 | NOTAM critique : terrain fermé (code Q FALC) | — | SERA.2010 b) ; OACI Doc 8126, codes NOTAM | js/notam-hazards.js | `{ q: /^FALC/, kind: 'ad_closed', level: 'critique' }` |
+| R78 | NOTAM critique : piste fermée (code Q MRLC) | — | SERA.2010 b) ; OACI Doc 8126, codes NOTAM | js/notam-hazards.js | `{ q: /^MRLC/, kind: 'rwy_closed', level: 'critique' }` |
+| R79 | NOTAM critique : distances déclarées ou seuil modifiés (codes Q MD, MT), « Attention » si aucune distance n'est citée | — | SERA.2010 b) ; OACI Doc 8126, codes NOTAM | js/notam-hazards.js | `if (kind === 'rwy_distances' && source === 'q' && !RE_RUNWAY_DIST.test(texte)) level = 'attention';` |
+| R80 | NOTAM : le texte relève toujours un NOTAM critique, « Attention » seulement si le code Q est générique ; jamais sur un NOTAM « trigger » d'AIP SUP | — | SERA.2010 b) | js/notam-hazards.js | `if (rt && !trigger && (rt.level === 'critique'` |
+| R81 | NOTAM : fenêtre analysée, durée du vol plus une marge | Durée + 60 min (1 h par défaut) | SERA.2010 b) ; estimation Prévol | js/notam-hazards.js | `MARGE_FENETRE_MIN = 60` |
+| R82 | NOTAM d'espace au-dessus de la croisière : classé « Info » | Base ≥ croisière + 1 000 ft | Estimation Prévol | js/notam-hazards.js | `MARGE_ALTITUDE_FT = 1000` |
+| R83 | NOTAM d'un terrain hors départ, arrivée, escale et dégagement : classé « Info » | — | Estimation Prévol | js/notam-hazards.js | `level = plafonne(level, 'info');` |
+| R84 | Piste fermée ou limitée qui n'est pas la piste retenue au vent : « Attention » au lieu de « Critique » ; si la piste retenue est elle-même fermée, les autres pistes ne sont pas déclassées | — | Estimation Prévol | js/notam-hazards.js | `notes.push({ key: 'other_rwy', rwy: retenue });` |
+| R85 | Horaires D) déclassés seulement s'ils sont lus en entier (HHMM-HHMM, H24) ; sinon « horaires D) à vérifier » | — | Estimation Prévol | js/notam-hazards.js | `if (!h && level !== 'info') notes.push({ key: 'check_hours' });` |
 
 ## Correctifs des audits du 07/11/2026
 
