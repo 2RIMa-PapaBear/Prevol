@@ -53,6 +53,7 @@ function _host() {
             el.classList.toggle('mrp-replie', on);
             document.getElementById('regional-map-panel')?.classList.toggle('mrp-ouvert', !on && !!_plan);
             _setReplie(on);
+            window.dispatchEvent(new CustomEvent(on ? 'map-route-panel-ferme' : 'map-route-panel-ouvert'));
         });
     }
     return el;

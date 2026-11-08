@@ -881,6 +881,70 @@ function _mountFullscreenButton(bar) {
         if (panel?.classList.contains('map-fullscreen')) _toggleMapFullscreen(false);
     });
 }
+// Points du plan de vol courant (départ, points en route, arrivée), en [lat, lon].
+function _pointsPlan() {
+    const toIcao = (document.getElementById('route-to-input')?.value || '').trim().toUpperCase();
+    const raw = (Array.isArray(state.route) && state.route.length >= 2)
+        ? state.route : [_currentIcao, toIcao];
+    const pts = [];
+    for (const c of raw) {
+        const code = String(c || '').toUpperCase();
+        if (!code) continue;
+        const apt = getAirportByICAO(code);
+        const memo = memoGet(code);
+        const lat = memo?.lat ?? apt?.lat ?? null, lon = memo?.lon ?? apt?.lon ?? null;
+        if (lat != null && lon != null) pts.push([lat, lon]);
+    }
+    return pts;
+}
+
+// Bord gauche de la partie visible de la carte : à droite du panneau Route s'il est ouvert en plein cadre.
+function _bordGaucheVisible() {
+    const panel = document.getElementById('regional-map-panel');
+    const mrp = document.getElementById('map-route-panel');
+    return (panel?.classList.contains('map-fullscreen') && panel.classList.contains('mrp-ouvert') && mrp && !mrp.hidden)
+        ? mrp.offsetLeft + mrp.offsetWidth : 0;
+}
+
+// Cadre le plan sur la partie visible de la carte (bouton « Cadrer plan »). Renvoie false s'il n'y a pas de plan.
+function _cadrerPlan() {
+    const pts = _pointsPlan();
+    if (pts.length < 2 || !_map) return false;
+    const marge = 40;
+    _decalagePanneau = 0; // nouveau cadrage : plus de décalage à défaire à la fermeture du panneau
+    _map.fitBounds(L.latLngBounds(pts), { paddingTopLeft: [_bordGaucheVisible() + marge, marge], paddingBottomRight: [marge, marge], maxZoom: 10 });
+    return true;
+}
+
+// Ouverture du panneau Route : si le tracé passe sous le panneau, la vue glisse vers la droite de la
+// largeur du panneau, sans changer le zoom. À la fermeture, elle revient de la même quantité.
+let _decalagePanneau = 0;
+function _decalerSousPanneau() {
+    if (!_map || _decalagePanneau) return;
+    const bord = _bordGaucheVisible();
+    if (!bord) return;
+    const masque = _pointsPlan().some(([lat, lon]) => _map.latLngToContainerPoint([lat, lon]).x < bord + 16);
+    if (!masque) return;
+    _decalagePanneau = bord;
+    _map.panBy([-bord, 0]);
+}
+function _annulerDecalage() {
+    if (_map && _decalagePanneau) _map.panBy([_decalagePanneau, 0]);
+    _decalagePanneau = 0;
+}
+if (typeof window !== 'undefined') {
+    window.addEventListener('map-route-panel-ouvert', _decalerSousPanneau);
+    window.addEventListener('map-route-panel-ferme', _annulerDecalage);
+    window.addEventListener('map-fullscreen-changed', (e) => {
+        // En quittant le plein cadre, la carte change de taille : le décalage n'a plus de sens.
+        if (!e.detail?.on) { _decalagePanneau = 0; return; }
+        // Après les invalidateSize de _toggleMapFullscreen : la taille de la carte est alors à jour.
+        setTimeout(() => {
+            if (document.getElementById('regional-map-panel')?.classList.contains('mrp-ouvert')) _decalerSousPanneau();
+        }, 400);
+    });
+}
+
 function _mountFitPlanButton(bar) {
     const isFr = state.lang === 'fr';
     const group = document.createElement('div');
@@ -893,27 +957,7 @@ function _mountFitPlanButton(bar) {
     bar.appendChild(group);
     if (window.lucide) window.lucide.createIcons({ root: group });
     group.querySelector('.map-fitplan-btn')?.addEventListener('click', () => {
-        const toIcao = (document.getElementById('route-to-input')?.value || '').trim().toUpperCase();
-        const raw = (Array.isArray(state.route) && state.route.length >= 2)
-            ? state.route : [_currentIcao, toIcao];
-        const pts = [];
-        for (const c of raw) {
-            const code = String(c || '').toUpperCase();
-            if (!code) continue;
-            const apt = getAirportByICAO(code);
-            const memo = memoGet(code);
-            const lat = memo?.lat ?? apt?.lat ?? null, lon = memo?.lon ?? apt?.lon ?? null;
-            if (lat != null && lon != null) pts.push([lat, lon]);
-        }
-        if (pts.length >= 2 && _map) {
-            // Panneau Route ouvert en plein cadre : le plan se centre sur la partie visible de la carte.
-            const panel = document.getElementById('regional-map-panel');
-            const mrp = document.getElementById('map-route-panel');
-            const gauche = (panel?.classList.contains('map-fullscreen') && panel.classList.contains('mrp-ouvert') && mrp && !mrp.hidden)
-                ? mrp.offsetLeft + mrp.offsetWidth + 40 : 40;
-            _map.fitBounds(L.latLngBounds(pts), { paddingTopLeft: [gauche, 40], paddingBottomRight: [40, 40], maxZoom: 10 });
-            return;
-        }
+        if (_cadrerPlan()) return;
         let hint = document.getElementById('fitplan-hint');
         if (!hint) {
             hint = document.createElement('div');
