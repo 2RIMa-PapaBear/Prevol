@@ -32,7 +32,7 @@ export async function renderParcsSection(el, plan, isFr) {
     const ko = tous.filter(x => x.t.conflit);
     const body = !res
         ? `<div class="agglo-muted">${isFr ? 'Données des parcs nationaux indisponibles.' : 'National park data unavailable.'}</div>`
-        : `${ko.length ? `<div class="agglo-alert"><b>${isFr ? 'Survol du cœur sous 1 000 m sol' : 'Core overflight below 1,000 m AGL'}</b> — ${isFr ? 'interdit sauf autorisation du directeur du parc : montez ou contourne.' : 'prohibited without the park director’s authorisation: climb or route around.'}</div>` : ''}
+        : `${ko.length ? `<div class="agglo-alert"><b>${isFr ? 'Survol du cœur sous 1 000 m sol' : 'Core overflight below 1,000 m AGL'}</b> — ${isFr ? 'interdit sauf autorisation du directeur du parc : montez ou contournez.' : 'prohibited without the park director’s authorisation: climb or route around.'}</div>` : ''}
             ${tous.map(ligne).join('')}`;
     el.innerHTML = `<div class="fp-section agglo-section">
         <div class="fp-section-title">${isFr ? 'Parcs nationaux' : 'National parks'}</div>

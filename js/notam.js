@@ -621,7 +621,7 @@ function _staleDayBanner(el) {
     const d = new Date(_lastFetchTs);
     if (d.toDateString() === new Date().toDateString()) return;
     const fr = isFr();
-    el.innerHTML = `${escapeHtml(el.textContent)} <b class="notam-stale"> — ${fr ? `dossier du ${d.toLocaleDateString()} : actualise !` : `briefing from ${d.toLocaleDateString()}: refresh!`}</b>`;
+    el.innerHTML = `${escapeHtml(el.textContent)} <b class="notam-stale"> — ${fr ? `dossier du ${d.toLocaleDateString()} : actualisez !` : `briefing from ${d.toLocaleDateString()}: refresh!`}</b>`;
 }
 if (typeof window === 'undefined') {
 } else {

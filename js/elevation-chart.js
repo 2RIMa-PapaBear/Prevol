@@ -232,7 +232,7 @@ function _draw() {
     _ctx.stroke();
     if (_noTerrain) {
         const fr = state.lang !== 'en';
-        const txt = fr ? 'Relief momentanément indisponible (service saturé), réessaie plus tard'
+        const txt = fr ? 'Relief momentanément indisponible (service saturé), réessayez plus tard'
                        : 'Terrain temporarily unavailable (service saturated), try again later';
         _ctx.font = '600 11px "DM Sans", sans-serif';
         const tw = _ctx.measureText(txt).width;

@@ -286,7 +286,7 @@ function _render(data) {
         : '';
     _panel.querySelector('.sup-summary').innerHTML = isFr
         ? `${escapeHtml(items.length)} Sup SIA en vigueur (base du ${genTxt}${staleHtml})`
-            + ` — affichées : ${matched.length}${nMatch ? ` dont <b style="color:var(--fg-warn, var(--c-warn));">${nMatch} pour ton vol</b>` : ''}`
+            + ` — affichées : ${matched.length}${nMatch ? ` dont <b style="color:var(--fg-warn, var(--c-warn));">${nMatch} pour votre vol</b>` : ''}`
         : `${items.length} SIA SUP in force (base ${genTxt}${staleHtml}) — shown: ${matched.length}`;
 
     body.innerHTML = matched.length ? matched.map(({ s, rel }) => {
@@ -300,7 +300,7 @@ function _render(data) {
                 <b class="sup-num">${escapeHtml(s.num)}</b>
                 <span class="sup-dates">${escapeHtml(s.start || '?')} → ${escapeHtml(s.end || '?')}</span>
                 <span class="sup-chips">${s.vfr ? '<i>VFR</i>' : ''}${s.ifr ? '<i>IFR</i>' : ''}${s.airac ? '<i>AIRAC</i>' : ''}</span>
-                ${rel.n ? `<span class="sup-plan">${isFr ? 'ton vol' : 'your flight'} · ${escapeHtml([...dTxt, ...m, ...rg].join(' · '))}</span>` : ''}
+                ${rel.n ? `<span class="sup-plan">${isFr ? 'votre vol' : 'your flight'} · ${escapeHtml([...dTxt, ...m, ...rg].join(' · '))}</span>` : ''}
                 ${/^https:\/\/www\.sia\.aviation-civile\.gouv\.fr\//.test(s.url || '') ? `<a class="sup-pdf" href="${escapeHtml(s.url)}" target="_blank" rel="noopener" title="${isFr ? 'PDF officiel SIA (nouvel onglet)' : 'Official SIA PDF (new tab)'}">PDF ↗</a>` : ''}
             </div>
             <div class="sup-subject">${escapeHtml(s.subject)}</div>
@@ -346,7 +346,7 @@ export async function initSupPanel() {
     _lastData = data || { items: [] };
     if (!data) {
         _panel.querySelector('.sup-summary').textContent = isFr
-            ? 'Base Sup SIA indisponible (réessaie plus tard).' : 'SIA SUP base unavailable.';
+            ? 'Base Sup SIA indisponible (réessayez plus tard).' : 'SIA SUP base unavailable.';
         return;
     }
     _render(data);

@@ -172,3 +172,21 @@ describe('Carte de vol du dossier : cap, distance, temps et altitude de chaque b
         assert.ok(textes.includes('147° · 85 NM · 57 min · 2 500 ft'));
     });
 });
+
+describe('Renommage d\u2019un waypoint créé sur la carte', () => {
+    test('le nouveau code remplace l\u2019ancien dans la route, les escales et le dégagement', async () => {
+        const { renommerCodeRoute } = await import('../js/leg-altitudes.js');
+        const etat = { route: ['LFRV', 'POINTE', 'LFOO'], routePoses: ['POINTE'], routeTouches: [], diversionIcao: null };
+        renommerCodeRoute(etat, 'POINTE', 'CHATEAU');
+        assert.deepEqual(etat.route, ['LFRV', 'CHATEAU', 'LFOO']);
+        assert.deepEqual(etat.routePoses, ['CHATEAU']);
+    });
+    test('les altitudes par branche suivent le nouveau code', async () => {
+        const mem = new Map();
+        globalThis.localStorage = { getItem: k => mem.get(k) ?? null, setItem: (k, v) => mem.set(k, String(v)), removeItem: k => mem.delete(k) };
+        const { renommerCodeAltitudes, setLegAltitude, legAltitudesFor } = await import('../js/leg-altitudes.js');
+        setLegAltitude(['LFRV', 'POINTE', 'LFOO'], 1, 3500);
+        renommerCodeAltitudes('POINTE', 'CHATEAU');
+        assert.equal(legAltitudesFor(['LFRV', 'CHATEAU', 'LFOO'])?.alts[1], 3500);
+    });
+});

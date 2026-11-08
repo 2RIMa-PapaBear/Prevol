@@ -124,7 +124,7 @@ export async function openTemsiPanel() {
     const list = await fetchTemsiList();
     if (!list) {
         body.innerHTML = `<div class="temsi-wait">${isFr
-            ? 'TEMSI indisponible (relais AEROWEB injoignable — réessaie plus tard).'
+            ? 'TEMSI indisponible (relais AEROWEB injoignable — réessayez plus tard).'
             : 'TEMSI unavailable (AEROWEB relay unreachable).'}</div>`;
         return;
     }

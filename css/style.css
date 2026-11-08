@@ -4241,3 +4241,21 @@ html.theme-light :is(.notam-orig-toggle, .notam-orig-body, .notam-period) { colo
 .map-gesture-hint.visible { opacity: 1; }
 
 .widget-value, [class*="value"] { font-variant-numeric: tabular-nums; }
+#regional-map-panel .gps-map-btn,
+html.theme-light #regional-map-panel .gps-map-btn,
+#regional-map-panel .regional-map .leaflet-bar a,
+html.theme-light #regional-map-panel .regional-map .leaflet-bar a,
+#regional-map-panel .basemap-floating .basemap-select,
+html.theme-light #regional-map-panel .basemap-floating .basemap-select {
+    background: rgba(15, 23, 42, 0.92) !important;
+    color: #FFFFFF !important;
+    border: 1.5px solid rgba(255, 255, 255, 0.9) !important;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35), 0 2px 8px rgba(0, 0, 0, 0.35);
+}
+#regional-map-panel .gps-map-btn:hover,
+#regional-map-panel .regional-map .leaflet-bar a:hover { background: #1E293B !important; }
+#regional-map-panel .gps-map-btn.active,
+html.theme-light #regional-map-panel .gps-map-btn.active { background: #1D4ED8 !important; border-color: #FFFFFF !important; }
+#regional-map-panel .regional-map .leaflet-bar { border: 0; box-shadow: none; }
+#regional-map-panel .regional-map .leaflet-bar a + a { margin-top: 4px; }
+#regional-map-panel .regional-map .leaflet-bar a { border-radius: 8px !important; }

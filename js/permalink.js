@@ -103,7 +103,7 @@ export function openShareModal() {
                     </button>
                 </div>
                 <div class="share-qr-section">
-                    <div class="share-qr-label">${isFr ? 'Scanne pour ouvrir sur mobile' : 'Scan to open on mobile'}</div>
+                    <div class="share-qr-label">${isFr ? 'Scannez pour ouvrir sur mobile' : 'Scan to open on mobile'}</div>
                     ${qrUrl ? `<img src="${escapeAttr(qrUrl)}" alt="QR code" class="share-qr-img"
                          onerror="this.style.display='none'; this.nextElementSibling.style.display='block';">`
                         : `<img src="" alt="" style="display:none;">`}
@@ -114,7 +114,7 @@ export function openShareModal() {
                 <div style="font-size:var(--fs-legende); color:var(--text-muted); margin-top:12px; line-height:1.5;">
                     <i data-lucide="info" style="width:14px;height:14px;vertical-align:middle;"></i>
                     ${isFr
-                        ? 'L\'URL encode le terrain, le type de message et l\'heure d\'arrivée. Celui qui l\'ouvre voit exactement ce que tu vois.'
+                        ? 'L\'URL encode le terrain, le type de message et l\'heure d\'arrivée. Celui qui l\'ouvre voit exactement ce que vous voyez.'
                         : 'The URL encodes the airfield, message type and arrival time. Opening it shows exactly what you see.'}
                 </div>
             </div>

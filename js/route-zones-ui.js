@@ -31,8 +31,8 @@ function _etat(z, isFr) {
 function _consigne(z, isFr) {
     if (z.rel === 'dessous') {
         const pres = z.margeFt < 100
-            ? (isFr ? 'à ton altitude' : 'at your altitude')
-            : (isFr ? `${_fmt(z.margeFt, isFr)} ft au-dessus de toi` : `${_fmt(z.margeFt, isFr)} ft above you`);
+            ? (isFr ? 'à votre altitude' : 'at your altitude')
+            : (isFr ? `${_fmt(z.margeFt, isFr)} ft au-dessus de vous` : `${_fmt(z.margeFt, isFr)} ft above you`);
         return { niv: 'warn', txt: isFr ? `Plancher ${pres} · restez dessous` : `Floor ${pres} · stay below` };
     }
     if (z.rel === 'dessus') {
@@ -41,8 +41,8 @@ function _consigne(z, isFr) {
     switch (z.action) {
         case 'interdit':
             return { niv: 'bad', txt: z.kind === 'P'
-                ? (isFr ? 'Zone interdite · contourne' : 'Prohibited area · route around')
-                : (isFr ? 'Classe A, interdite au VFR · contourne' : 'Class A, closed to VFR · route around') };
+                ? (isFr ? 'Zone interdite · contournez' : 'Prohibited area · route around')
+                : (isFr ? 'Classe A, interdite au VFR · contournez' : 'Class A, closed to VFR · route around') };
         case 'clairance':
             return { niv: 'bad', txt: isFr ? `Clairance ATC obligatoire (classe ${z.cls || 'D'}) · SERA.6001` : `ATC clearance required (class ${z.cls || 'D'}) · SERA.6001` };
         case 'contact':
@@ -130,7 +130,7 @@ function _resume(r, isFr) {
     if (s.contacts) p.push(`<span class="rz-n-bad">${n(s.contacts, 'contact radio', 'contacts radio', 'radio contact', 'radio contacts')}</span>`);
     if (s.planchers) p.push(`<span class="rz-n-warn">${n(s.planchers, 'plancher proche', 'planchers proches', 'close floor', 'close floors')}</span>`);
     if (s.activites) p.push(`<span class="rz-n-warn">${n(s.activites, 'à vérifier', 'à vérifier', 'to check', 'to check')}</span>`);
-    return p.length ? p.join(' · ') : (isFr ? 'Rien de particulier à ton altitude' : 'Nothing special at your altitude');
+    return p.length ? p.join(' · ') : (isFr ? 'Rien de particulier à votre altitude' : 'Nothing special at your altitude');
 }
 
 // Données nécessaires à buildRouteZoneList, tirées du plan calculé.
@@ -172,14 +172,14 @@ export async function renderRouteZonesSection(el, plan, isFr) {
         <div class="fp-section-title">${isFr ? 'Zones le long du tracé' : 'Airspace along the route'}</div>
         <input type="search" class="rz-recherche" placeholder="${isFr ? 'Rechercher une zone…' : 'Search an area…'}" aria-label="${isFr ? 'Rechercher une zone' : 'Search an area'}">
         <div class="rz-chips" role="group">
-            ${chip('alt', isFr ? 'À ton altitude' : 'At your altitude', r.items.length)}
+            ${chip('alt', isFr ? 'À votre altitude' : 'At your altitude', r.items.length)}
             ${chip('hors', isFr ? 'Dessus ou dessous' : 'Above or below', r.passees.length)}
             ${chip('toutes', isFr ? 'Toutes' : 'All', toutes.length)}
         </div>
         <div class="rz-prevoir"><div class="rz-prevoir-t">${isFr ? 'À prévoir sur cette route' : 'To plan on this route'}</div>${_resume(r, isFr)}</div>
         <div class="rz-liste"></div>
         <div class="agglo-attrib">${isFr
-            ? 'Selon l’altitude prévue de chaque branche, montée et descente comprises. Vérifie l’activité des zones (NOTAM, AZBA, SUP AIP) et les fréquences sur la carte et la VAC.'
+            ? 'Selon l’altitude prévue de chaque branche, montée et descente comprises. Vérifiez l’activité des zones (NOTAM, AZBA, SUP AIP) et les fréquences sur la carte et la VAC.'
             : 'Based on each leg’s planned altitude, including climb and descent. Check area activity (NOTAM, AZBA, AIP SUP) and frequencies on the chart and VAC.'}</div></div>`;
     const liste = el.querySelector('.rz-liste');
     const champ = el.querySelector('.rz-recherche');

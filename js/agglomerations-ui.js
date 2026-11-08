@@ -155,7 +155,7 @@ export async function renderAgglomerationSection(el, plan, isFr) {
             <thead><tr><th scope="col">${isFr ? 'Agglomération' : 'Built-up area'}</th><th scope="col">${isFr ? 'Alt. mini' : 'Min alt.'}</th><th scope="col" colspan="2"><span class="sr-only">${isFr ? 'Actions' : 'Actions'}</span></th></tr></thead>
             <tbody>${items.map(ligne).join('')}</tbody></table>`;
         const maxRequis = ko.reduce((m, x) => Math.max(m, x.sv.altMiniFt ?? 0), 0);
-        return `${ko.length ? `<div class="agglo-alert"><b>${ko.length} ${isFr ? (ko.length > 1 ? 'survols sous la hauteur mini' : 'survol sous la hauteur mini') : (ko.length > 1 ? 'overflights below minimum height' : 'overflight below minimum height')}</b> — ${isFr ? 'max requis' : 'max required'} ${_fmt(maxRequis)}&nbsp;ft. ${isFr ? 'Monte ou contourne.' : 'Climb or route around.'}</div>${tableau(ko)}` : ''}
+        return `${ko.length ? `<div class="agglo-alert"><b>${ko.length} ${isFr ? (ko.length > 1 ? 'survols sous la hauteur mini' : 'survol sous la hauteur mini') : (ko.length > 1 ? 'overflights below minimum height' : 'overflight below minimum height')}</b> — ${isFr ? 'max requis' : 'max required'} ${_fmt(maxRequis)}&nbsp;ft. ${isFr ? 'Montez ou contournez.' : 'Climb or route around.'}</div>${tableau(ko)}` : ''}
             ${nd.length ? `<div class="agglo-muted" style="margin-top:6px;">${isFr ? 'Relief indisponible — hauteur à vérifier :' : 'Terrain unavailable — check the height:'}</div>${tableau(nd)}` : ''}
             ${ok.length ? `<details class="agglo-ok"${(_listeOkOuverte ?? !ko.length) ? ' open' : ''}><summary>${ok.length} ${isFr ? 'survolée(s) à altitude suffisante' : 'overflown at a sufficient altitude'}</summary>${tableau(ok)}</details>` : ''}`;
     })();

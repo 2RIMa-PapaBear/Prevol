@@ -78,7 +78,7 @@ export function evaluateGoNoGo() {
                 level: 'danger',
                 icon: 'clock-alert',
                 text: isFr
-                    ? `METAR périmé (observé il y a ${fmtAge(ageMin)}) — actualise avant toute décision`
+                    ? `METAR périmé (observé il y a ${fmtAge(ageMin)}) — actualisez avant toute décision`
                     : `Stale METAR (observed ${fmtAge(ageMin)} ago) — refresh before deciding`,
             });
         } else if (lvl === 'aging') {
@@ -87,7 +87,7 @@ export function evaluateGoNoGo() {
                 level: 'caution',
                 icon: 'clock-alert',
                 text: isFr
-                    ? `METAR de ${fmtAge(ageMin)} — pense à actualiser`
+                    ? `METAR de ${fmtAge(ageMin)} — pensez à actualiser`
                     : `METAR ${fmtAge(ageMin)} old — consider refreshing`,
             });
         }
@@ -343,11 +343,11 @@ export function crosswindReason(windStrs, runways, declination, xwindLimitKt, is
     } else if (src.sector) {
         const sec = `${String(src.sector.from).padStart(3, '0')}V${String(src.sector.to).padStart(3, '0')}`;
         text = isFr
-            ? `Vent traversier ${kt} kt sur ${rwy} (secteur ${sec}, rafales comprises)${lim} — vérifie les limites avion`
+            ? `Vent traversier ${kt} kt sur ${rwy} (secteur ${sec}, rafales comprises)${lim} — vérifiez les limites avion`
             : `Crosswind ${kt} kt on ${rwy} (sector ${sec}, gusts included)${lim} — check aircraft limits`;
     } else {
         text = isFr
-            ? `Vent traversier ${kt} kt sur ${rwy}${lim} — vérifie les limites avion`
+            ? `Vent traversier ${kt} kt sur ${rwy}${lim} — vérifiez les limites avion`
             : `Crosswind ${kt} kt on ${rwy}${lim} — check aircraft limits`;
     }
     return { level: xw >= xwT.danger ? 'danger' : 'caution', icon: 'wind', text, crosswindKt: xw, runway: rwy };
@@ -456,7 +456,7 @@ export function renderGoNoGo() {
     };
 
     const verdictLabels = {
-        'GO': isFr ? 'GO — Tu peux voler' : 'GO — You can fly',
+        'GO': isFr ? 'GO — Vous pouvez voler' : 'GO — You can fly',
         'CAUTION': isFr ? 'PRUDENCE — Vol possible, soyez vigilant' : 'CAUTION — Flying possible, stay alert',
         'NO-GO': isFr ? 'NO-GO — Vol déconseillé/interdit' : 'NO-GO — Flight not recommended/prohibited',
     };
@@ -481,7 +481,7 @@ export function renderGoNoGo() {
     }
 
     container.innerHTML = `
-        <div class="go-nogo-content" style="display:flex; flex-direction:column; height:100%;" title="${isFr ? 'Verdict établi en fonction de tes réglages des minimums VFR.' : 'Verdict based on your VFR minima settings.'}">
+        <div class="go-nogo-content" style="display:flex; flex-direction:column; height:100%;" title="${isFr ? 'Verdict établi en fonction de vos réglages des minimums VFR.' : 'Verdict based on your VFR minima settings.'}">
             <div class="go-nogo-verdict-block" style="display:flex; flex-direction:column; align-items:center; gap:4px; padding-top:12px; padding-bottom:8px;">
                 <div class="go-nogo-icon" style="width:53px; height:53px; border-radius:50%; background:${result.color}22; border:3px solid ${result.color}; display:flex; align-items:center; justify-content:center;">
                     <i data-lucide="${icons[result.verdict]}" style="width:29px; height:29px; color:${result.color};"></i>

@@ -80,7 +80,7 @@ function _footer(doc, isFr) {
     doc.setFont('helvetica', 'normal'); doc.setFontSize(6); _setInk(doc, MUTED);
     const pw = doc.internal.pageSize.getWidth(), ph = doc.internal.pageSize.getHeight();
     doc.text(isFr
-        ? 'Document généré automatiquement — aide à la préparation. Vérifie chaque valeur avant le vol (météo, POH, VAC, NOTAM).'
+        ? 'Document généré automatiquement — aide à la préparation. Vérifiez chaque valeur avant le vol (météo, POH, VAC, NOTAM).'
         : 'Automatically generated preparation aid — verify every value before flight (weather, POH, charts, NOTAM).',
         pw / 2, ph - 5.1, { align: 'center' });
 }
@@ -164,10 +164,11 @@ function _drawNavTable(doc, rows, fr, top, nRows) {
         const base = yTop + 14.5;
         if (r < nData) {
             const row = rows[r];
-            const lab = legPdfLabel(row, fr);
+            let lab = legPdfLabel(row, fr);
             doc.setFont('helvetica', row.diversion ? 'bolditalic' : 'bold');
             doc.setFontSize(SZ.body);
             if (doc.getTextWidth(lab) > COLS[1] - COLS[0] - 4) doc.setFontSize(7);
+            if (doc.getTextWidth(lab) > COLS[1] - COLS[0] - 4) lab = _trunc(doc, lab, COLS[1] - COLS[0] - 4);
             _setInk(doc, row.diversion ? AMBER : INK);
             doc.text(lab, (COLS[0] + COLS[1]) / 2, base, { align: 'center' });
             doc.setFont('helvetica', 'normal'); doc.setFontSize(SZ.body); _setInk(doc, INK);
@@ -1930,7 +1931,7 @@ export function drawSigwxPages(doc, charts, isFr = true) {
         doc.setFont('helvetica', 'normal'); doc.setFontSize(5.5);
         doc.setTextColor(100, 116, 139);
         doc.text(isFr
-            ? 'Source : Météo-France (AEROWEB). Document d\u2019aide à la préparation — vérifie la météo avant le vol.'
+            ? 'Source : Météo-France (AEROWEB). Document d\u2019aide à la préparation — vérifiez la météo avant le vol.'
             : 'Source: Météo-France (AEROWEB). Preparation aid — check the weather before flight.',
             pw / 2, ph - 4, { align: 'center' });
         doc.setTextColor(...INK);

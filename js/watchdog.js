@@ -203,7 +203,7 @@ export function openWatchdogPanel() {
                     </div>
                     <div class="wd-setting-hint">
                         ${isFr
-                            ? 'Vérifie périodiquement la météo de tes terrains favoris et alerte en cas de dégradation.'
+                            ? 'Vérifie périodiquement la météo de vos terrains favoris et alerte en cas de dégradation.'
                             : 'Periodically checks your favorite airfields weather and alerts on degradation.'}
                     </div>
                 </div>

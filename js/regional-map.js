@@ -1,4 +1,5 @@
 import { state, I18N, fetchAvecRelais, memoGet, memoSet, surfaceLabel, escapeHtml, bboxAwc } from './core.js';
+import { renommerCodeRoute, renommerCodeAltitudes } from './leg-altitudes.js';
 import { installerDeclutter } from './map-declutter.js';
 import { installerGestesCarte } from './map-gestures.js';
 import { metarVisiCeilingHund } from './vfr-minima.js';
@@ -700,6 +701,8 @@ function _renameFreeWaypoint(code, name) {
             const i = codes.indexOf(code);
             if (i >= 0) codes[i] = newCode;
         }
+        renommerCodeRoute(state, code, newCode);
+        renommerCodeAltitudes(code, newCode);
     } else {
         enrichAirport(code, { name });
         memoSet(code, { name, lat: wp.lat, lon: wp.lon });
@@ -802,7 +805,7 @@ if (typeof document !== 'undefined') {
         if (!t) return null;
         for (const [code, wp] of _freeWaypoints) {
             const full = String(wp.name || '').trim().toUpperCase();
-            if (_wpDisplayName(code) === t || full === t) return code;
+            if (code === t || full === t) return code;
         }
         return null;
     });
@@ -918,7 +921,7 @@ function _mountFitPlanButton(bar) {
             hint.className = 'wp-insert-hint';
             document.getElementById('regional-map-body')?.appendChild(hint);
         }
-        hint.textContent = isFr ? 'Aucun plan de vol actif — saisis une destination' : 'No active flight plan — enter a destination';
+        hint.textContent = isFr ? 'Aucun plan de vol actif — saisissez une destination' : 'No active flight plan — enter a destination';
         hint.hidden = false;
         clearTimeout(hint._t);
         hint._t = setTimeout(() => { hint.hidden = true; }, 1800);

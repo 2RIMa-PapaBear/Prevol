@@ -55,6 +55,22 @@ export function reportAltitudes(ancienne, alts, nouvelle) {
     return null;
 }
 
+export function renommerCodeAltitudes(ancien, nouveau) {
+    const store = _readStore();
+    if (!store) return;
+    const a = String(ancien).toUpperCase(), n = String(nouveau).toUpperCase();
+    const segs = store.key.split('>');
+    if (!segs.includes(a)) return;
+    _writeStore({ key: segs.map(c => (c === a ? n : c)).join('>'), alts: store.alts });
+}
+export function renommerCodeRoute(etat, ancien, nouveau) {
+    const a = String(ancien).toUpperCase();
+    const rep = (c) => (String(c).toUpperCase() === a ? nouveau : c);
+    if (Array.isArray(etat.route)) etat.route = etat.route.map(rep);
+    etat.routePoses = (etat.routePoses || []).map(rep);
+    etat.routeTouches = (etat.routeTouches || []).map(rep);
+    if (String(etat.diversionIcao || '').toUpperCase() === a) etat.diversionIcao = nouveau;
+}
 export function legAltitudesFor(route) {
     if (!Array.isArray(route) || route.length < 2) return null;
     const key = routeKey(route);
