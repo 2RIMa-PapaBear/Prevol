@@ -110,7 +110,7 @@ import { getLastNotamFetchTs } from './notam.js';
 import { getSelectedNotams, getCurrentNotams } from './notam.js';
 import { computeWb, resolveLoads, stopBurnsL } from './wb-core.js';
 import { makeCollapsible } from './collapsible.js';
-import { nightCoverRows, computeFlightPlan, computeMultiLegFlightPlan, getDefaultAircraftPerf, greatCircleDistanceNm, computeLeg2Fuel, RESERVES, computeLocalFuelDevis, localReserveMin, localFlightIsNight, regulatoryReserveMin, vfrCruiseLevel, magneticTrackDeg, navLogLegs, meanGroundSpeedKt, routeTitleCodes } from './flight-planner.js';
+import { nightCoverRows, computeFlightPlan, computeMultiLegFlightPlan, getDefaultAircraftPerf, greatCircleDistanceNm, computeLeg2Fuel, RESERVES, computeLocalFuelDevis, localReserveMin, localFlightIsNight, regulatoryReserveMin, vfrCruiseLevel, magneticTrackDeg, navLogLegs, meanGroundSpeedKt, routeTitleCodes, legMapLabel } from './flight-planner.js';
 // Angle sur trois chiffres (000-359), vide si inconnu.
 // Schéma de piste du PDF : le SVG de l'écran (takeoff-profile.js) rendu en image, pour que
 // le dossier imprimé montre exactement la même représentation.
@@ -913,8 +913,10 @@ async function _generateNavLogPdfInto(tab, { file = false, local = false } = {})
             const posesCarte = new Set(local ? [] : _stopsPosees(plan));
             const touchesCarte = new Set(local ? [] : (plan.waypoints || []).slice(1)
                 .filter((w, i) => plan.legTouches?.[i]).map(w => w.icao));
+            const lignesLog = local ? [] : navLogLegs(plan).filter(r => !r.diversion);
             const mapRoute = routePts
                 .map((p, i) => ({
+                    legInfo: i > 0 ? legMapLabel(lignesLog[i - 1]) : '',
                     lat: p.lat, lon: p.lon,
                     code: _wpDisplayName(p.icao),
                     name: getAirportByICAO(p.icao)?.name || '',

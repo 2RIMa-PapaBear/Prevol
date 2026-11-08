@@ -145,3 +145,30 @@ describe('P3-F · divers (audit 07/11)', () => {
         assert.ok(!/placeholder="830"/.test(src), 'placeholders « ex. 830 »');
     });
 });
+
+describe('Carte de vol du dossier : cap, distance, temps et altitude de chaque branche', () => {
+    test('libellé de branche « 147° · 85 NM · 57 min · 2 500 ft »', async () => {
+        const { legMapLabel } = await import('../js/flight-planner.js');
+        assert.equal(legMapLabel({ cmDeg: 147, distNm: 85.3, tavMin: 57, zRetFt: 2500 }), '147° · 85 NM · 57 min · 2 500 ft');
+        assert.equal(legMapLabel({ cmDeg: 5, distNm: null, tavMin: null, zRetFt: null }), '005°');
+        assert.equal(legMapLabel(null), '');
+    });
+    test('le libellé est dessiné sur la carte du PDF', async () => {
+        globalThis.self = globalThis;
+        const hadWindow = 'window' in globalThis;
+        if (!hadWindow) globalThis.window = globalThis;
+        const jspdfMod = await import('../vendor/jspdf.umd.min.js');
+        const jsPDF = jspdfMod.default?.jsPDF || globalThis.jspdf?.jsPDF;
+        const { computeMapBounds, drawFlightMapPage, mapArea } = await import('../js/flight-map-pdf.js');
+        const route = [
+            { lat: 47.7192, lon: -2.7233, code: 'LFRV', role: 'dep' },
+            { lat: 46.9360, lon: -1.7890, code: 'LFOO', role: 'dest', legInfo: '147° · 85 NM · 57 min · 2 500 ft' },
+        ];
+        const doc = new jsPDF({ unit: 'pt', format: 'a5' });
+        const textes = [];
+        const t = doc.text.bind(doc);
+        doc.text = (s, ...r) => { textes.push(String(s)); return t(s, ...r); };
+        drawFlightMapPage(doc, { isFr: true, bounds: computeMapBounds(route, [], { aspect: mapArea().w / mapArea().h }), route, alternates: [], zones: [], legend: [], navaids: [] });
+        assert.ok(textes.includes('147° · 85 NM · 57 min · 2 500 ft'));
+    });
+});

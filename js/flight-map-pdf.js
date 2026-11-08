@@ -412,6 +412,12 @@ export function drawFlightMapPage(doc, d) {
             }
         }
     }
+    const etiquettesBranches = [];
+    for (let i = 1; i < rp.length; i++) {
+        const txt = rp[i].legInfo;
+        if (!txt) continue;
+        etiquettesBranches.push({ txt, a: rPts[i - 1], b: rPts[i] });
+    }
     const divAlt = (d.alternates || []).find((a) => a.diversion && Number.isFinite(a.lat) && Number.isFinite(a.lon));
     const destPt = rp.length >= 2 ? rp[rp.length - 1] : null;
     if (divAlt && destPt) {
@@ -435,6 +441,38 @@ export function drawFlightMapPage(doc, d) {
         doc.line(cx + 1.4 * ux, cy + 1.4 * uy, cx - 1.6 * ux - 2.2 * nx, cy - 1.6 * uy - 2.2 * ny);
     }
     const place = _makePlacer();
+    const poserEtiquettesBranches = () => {
+        for (const e of etiquettesBranches) {
+            doc.setFont('helvetica', 'bold');
+            doc.setFontSize(5.6);
+            const w = doc.getTextWidth(e.txt) + 3, h = 7.4;
+            const dx = e.b[0] - e.a[0], dy = e.b[1] - e.a[1];
+            const len = Math.hypot(dx, dy) || 1;
+            const nx = -dy / len, ny = dx / len;
+            let pose = false;
+            for (const f of [0.5, 0.38, 0.62, 0.28, 0.72]) {
+                for (const sens of [1, -1]) {
+                    const mx = e.a[0] + dx * f, my = e.a[1] + dy * f;
+                    const ecart = 6 + Math.abs(nx) * w / 2 + Math.abs(ny) * h / 2;
+                    const cx = mx + nx * ecart * sens, cy = my + ny * ecart * sens;
+                    const r = { x: cx - w / 2, y: cy - h / 2, w, h };
+                    if (r.x < map.x + 2 || r.x + w > map.x + map.w - 2 || r.y < map.y + 2 || r.y + h > map.y + map.h - 2) continue;
+                    if (!place(r)) continue;
+                    doc.setGState(new doc.GState({ opacity: 0.88 }));
+                    doc.setFillColor(255, 255, 255);
+                    doc.roundedRect(r.x, r.y, w, h, 1.5, 1.5, 'F');
+                    doc.setGState(new doc.GState({ opacity: 1 }));
+                    doc.setDrawColor(...ROUTE);
+                    doc.setLineWidth(0.5);
+                    doc.roundedRect(r.x, r.y, w, h, 1.5, 1.5, 'S');
+                    _label(doc, e.txt, cx, cy + 2, { size: 5.6, bold: true, color: INK, align: 'center' });
+                    pose = true;
+                    break;
+                }
+                if (pose) break;
+            }
+        }
+    };
     const clampToMap = (x, y) => [
         Math.min(Math.max(x, map.x + 8), map.x + map.w - 8),
         Math.min(Math.max(y, map.y + 8), map.y + map.h - 8),
@@ -496,6 +534,7 @@ export function drawFlightMapPage(doc, d) {
             _label(doc, p.freq, x + 5, hasName ? y + 10.8 : y + 5, { size: 4.8, bold: true, color: INK });
         }
     }
+    poserEtiquettesBranches();
 
     for (const a of d.alternates || []) {
         if (!Number.isFinite(a.lat) || !Number.isFinite(a.lon)) continue;

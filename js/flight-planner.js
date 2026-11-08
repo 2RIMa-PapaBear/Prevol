@@ -944,3 +944,12 @@ export function trierDestinations(matches, valUpper, distNm = () => null) {
         .sort((a, b) => (startsWithCode(b) ? 1 : 0) - (startsWithCode(a) ? 1 : 0) || dist(a) - dist(b))
         .slice(0, 8);
 }
+export function legMapLabel(r) {
+    if (!r) return '';
+    const parts = [];
+    if (Number.isFinite(r.cmDeg)) parts.push(`${String(Math.round(r.cmDeg) % 360).padStart(3, '0')}°`);
+    if (Number.isFinite(r.distNm)) parts.push(`${Math.round(r.distNm)} NM`);
+    if (Number.isFinite(r.tavMin)) parts.push(`${r.tavMin} min`);
+    if (Number.isFinite(r.zRetFt)) parts.push(`${Math.round(r.zRetFt).toLocaleString('fr-FR').replace(/\u202f|\u00a0/g, ' ')} ft`);
+    return parts.join(' · ');
+}
