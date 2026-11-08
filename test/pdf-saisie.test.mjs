@@ -1,6 +1,6 @@
 import test from 'node:test';
 import { equal, deepEqual, ok } from 'node:assert/strict';
-const { creerSuiviPassages, proposerHea, encreVersAnnotation, lireHeure, ajouterMinutes, heureUtc, distNm, PDFJS_INK } = await import('../js/pdf-saisie.js');
+const { creerSuiviPassages, calculerHea, encreVersAnnotation, lireHeure, ajouterMinutes, heureLocale, distNm, PDFJS_INK } = await import('../js/pdf-saisie.js');
 
 // Deux points du plan alignés nord-sud, à 20 NM l'un de l'autre.
 const A = { champ: 'log.r0.hra', code: 'AAAA', lat: 47.0, lon: -2.0 };
@@ -11,7 +11,7 @@ function trajet(latDepart, n, lon = -2.0) {
     return Array.from({ length: n }, (_, k) => ({ lat: latDepart + k / 60, lon, t: T0 + k * 30000 }));
 }
 
-test('lireHeure / ajouterMinutes / heureUtc : formats acceptés et passage de minuit', () => {
+test('lireHeure / ajouterMinutes / heureLocale : formats acceptés et passage de minuit', () => {
     equal(lireHeure('10:42'), 642);
     equal(lireHeure('1042'), 642);
     equal(lireHeure('942'), 582);
@@ -21,7 +21,9 @@ test('lireHeure / ajouterMinutes / heureUtc : formats acceptés et passage de mi
     equal(ajouterMinutes('23:50', 25), '00:15');
     equal(ajouterMinutes('10:15', 56), '11:11');
     equal(ajouterMinutes('', 10), '');
-    equal(heureUtc(Date.UTC(2026, 0, 1, 7, 5)), '07:05');
+    // Heure du fuseau de l'appareil (le test tourne en Europe/Paris puis en UTC).
+    equal(heureLocale(new Date(2026, 0, 1, 7, 5).getTime()), '07:05');
+    equal(heureLocale(new Date(2026, 6, 1, 23, 59).getTime()), '23:59');
 });
 
 test('suivi des passages : heure du point le plus proche, dans l’ordre du plan', () => {
@@ -57,15 +59,37 @@ test('suivi des passages : position invalide ignorée', () => {
     equal(s.index, 0);
 });
 
-test('HEA proposées : heure réelle précédente + temps de branche, chaîne coupée sans heure réelle', () => {
-    const lignes = [
-        { champHea: 'log.r0.hea', champHra: 'log.r0.hra', tavMin: 20 },
-        { champHea: 'log.r1.hea', champHra: 'log.r1.hra', tavMin: 15 },
-        { champHea: 'log.r2.hea', champHra: 'log.r2.hra', tavMin: 10 },
-    ];
-    deepEqual(proposerHea(lignes, { hrDep: '10:00' }), { 'log.r0.hea': '10:20' });
-    deepEqual(proposerHea(lignes, { hrDep: '10:00', 'log.r0.hra': '10:23' }), { 'log.r0.hea': '10:20', 'log.r1.hea': '10:38' });
-    deepEqual(proposerHea(lignes, {}), {});
+const LIGNES = [
+    { champHea: 'log.r0.hea', champHra: 'log.r0.hra', tavMin: 20 },
+    { champHea: 'log.r1.hea', champHra: 'log.r1.hra', tavMin: 15 },
+    { champHea: 'log.r2.hea', champHra: 'log.r2.hra', tavMin: 10 },
+];
+
+test('HEA calculées : décollage + temps prévus, de proche en proche', () => {
+    deepEqual(calculerHea(LIGNES, { hrDep: '10:00' }), { 'log.r0.hea': '10:20', 'log.r1.hea': '10:35', 'log.r2.hea': '10:45' });
+    // Sans heure de décollage, rien n'est calculé.
+    deepEqual(calculerHea(LIGNES, {}), {});
+});
+
+test('HEA calculées : décollage détecté par le GPS si l’heure de départ n’est pas saisie', () => {
+    deepEqual(calculerHea(LIGNES, {}, { hrDep: '09:58' }), { 'log.r0.hea': '10:18', 'log.r1.hea': '10:33', 'log.r2.hea': '10:43' });
+    // L'heure saisie prime sur la détection.
+    equal(calculerHea(LIGNES, { hrDep: '10:00' }, { hrDep: '09:58' })['log.r0.hea'], '10:20');
+});
+
+test('HEA calculées : recalées sur chaque HRA remplie', () => {
+    deepEqual(calculerHea(LIGNES, { hrDep: '10:00', 'log.r0.hra': '10:23' }),
+        { 'log.r0.hea': '10:20', 'log.r1.hea': '10:38', 'log.r2.hea': '10:48' });
+    deepEqual(calculerHea(LIGNES, { hrDep: '10:00', 'log.r0.hra': '10:23', 'log.r1.hra': '10:41' }),
+        { 'log.r0.hea': '10:20', 'log.r1.hea': '10:38', 'log.r2.hea': '10:51' });
+    // Une HRA proposée par le GPS mais non validée ne recale rien.
+    equal(calculerHea(LIGNES, { hrDep: '10:00' }, { 'log.r0.hra': '10:23' })['log.r1.hea'], '10:35');
+});
+
+test('HEA calculées : une HEA tapée à la main prime et sert de base à la suite', () => {
+    const r = calculerHea(LIGNES, { hrDep: '10:00', 'log.r0.hea': '10:25' });
+    equal(r['log.r0.hea'], undefined);
+    equal(r['log.r1.hea'], '10:40');
 });
 
 test('tracé au stylet → annotation Ink de pdf.js : points, segments et cadre englobant', () => {

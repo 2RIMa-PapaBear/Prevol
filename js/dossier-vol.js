@@ -1,7 +1,7 @@
 // Dossier de vol conservé sur l'appareil (IndexedDB) pour être rempli en vol, même hors ligne :
 // le PDF généré, les valeurs saisies dans ses champs, les tracés au stylet et les heures
 // proposées par le suivi GPS. Un seul dossier est gardé : le dernier généré.
-import { creerSuiviPassages, distNm, heureUtc } from './pdf-saisie.js';
+import { creerSuiviPassages, distNm, heureLocale } from './pdf-saisie.js';
 
 const IDB_NAME = 'prevol-dossier';
 const IDB_STORE = 'dossier';
@@ -100,7 +100,7 @@ function _suiviActif(d) {
 }
 function _proposer(d, champ, t) {
     if (!champ || !Number.isFinite(t)) return false;
-    const h = heureUtc(t);
+    const h = heureLocale(t);
     if (d.propositions[champ] === h) return false;
     d.propositions[champ] = h;
     return true;

@@ -11,10 +11,11 @@ export function distNm(a, b) {
     return 2 * R_NM * Math.asin(Math.min(1, Math.sqrt(h)));
 }
 
-// Heure UTC « HH:MM » d'un instant en ms.
-export function heureUtc(ms) {
+// Heure locale « HH:MM » d'un instant en ms (fuseau de l'appareil) : c'est l'heure que le pilote
+// lit à sa montre et inscrit sur le log (HEA, HRA, départ, arrivée).
+export function heureLocale(ms) {
     const d = new Date(ms);
-    return `${String(d.getUTCHours()).padStart(2, '0')}:${String(d.getUTCMinutes()).padStart(2, '0')}`;
+    return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
 }
 
 // « HH:MM » ou « HHMM » ou « HMM » → minutes depuis minuit, sinon null.
@@ -68,16 +69,22 @@ export function creerSuiviPassages(points, { rayonNm = 2, margeNm = 0.5 } = {}) 
     };
 }
 
-// Heures proposées pour les colonnes HEA : heure réelle connue de la ligne précédente
-// (ou heure de départ pour la première) + temps de la branche. Seules les valeurs saisies
-// ou validées servent de base : une proposition n'en engendre pas d'autre.
-export function proposerHea(lignes, valeurs) {
+// HEA remplies d'office : heure de décollage (saisie, sinon détectée par le GPS) + temps prévus
+// des branches, de proche en proche. Dès qu'une HRA est remplie, la suite repart de cette heure
+// réelle : les HEA suivantes se corrigent seules. Une HEA tapée à la main prime et sert de base.
+// Sans heure de décollage, rien n'est calculé.
+export function calculerHea(lignes, valeurs, propositions = {}) {
     const out = {};
-    let base = lireHeure(valeurs?.hrDep) != null ? valeurs.hrDep : null;
+    const v = valeurs || {};
+    const dep = lireHeure(v.hrDep) != null ? v.hrDep : (lireHeure(propositions?.hrDep) != null ? propositions.hrDep : null);
+    let base = dep;
     for (const l of lignes || []) {
-        if (base != null && Number.isFinite(l.tavMin) && l.champHea) out[l.champHea] = ajouterMinutes(base, l.tavMin);
-        const reel = l.champHra ? valeurs?.[l.champHra] : null;
-        base = lireHeure(reel) != null ? reel : null;
+        let hea = null;
+        if (l.champHea && lireHeure(v[l.champHea]) != null) hea = v[l.champHea];
+        else if (base != null && Number.isFinite(l.tavMin)) hea = ajouterMinutes(base, l.tavMin);
+        if (hea && l.champHea && !v[l.champHea]) out[l.champHea] = hea;
+        const reel = l.champHra ? v[l.champHra] : null;
+        base = lireHeure(reel) != null ? reel : hea;
     }
     return out;
 }

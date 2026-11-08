@@ -1,12 +1,17 @@
 // Couche de saisie de la visionneuse PDF (dossier de vol) :
 // - les champs du PDF deviennent des cases à remplir, posées sur la page ;
-// - les heures proposées (GPS, HEA calculées) s'affichent en orange dans les cases vides :
-//   Entrée ou « Valider » les reprend, une saisie les remplace ;
+// - les heures proposées par le GPS (HRA, départ, arrivée) s'affichent en orange dans les cases
+//   vides : Entrée ou « Valider » les reprend, une saisie les remplace ;
+// - les HEA se remplissent d'office (italique) : décollage + temps prévus, recalées sur chaque HRA
+//   remplie ; une HEA tapée à la main prime ;
+// - appui long sur une case HRA vide = « top » : l'heure locale du moment y est inscrite ;
 // - le mode stylet écrit à main levée (doigt, souris ou stylet ; la paume est ignorée
 //   dès qu'un stylet a été vu) ;
 // - tout est conservé sur l'appareil (dossier-vol.js) et réécrit dans le PDF exporté.
 import { lireDossier, majSaisie, EVT_MAJ } from './dossier-vol.js';
-import { proposerHea, encreVersAnnotation, lireHeure } from './pdf-saisie.js';
+import { calculerHea, encreVersAnnotation, lireHeure, heureLocale } from './pdf-saisie.js';
+
+const heureLocaleMaintenant = () => heureLocale(Date.now());
 
 const ENCRE = '#1E40AF';
 const ENCRE_RGB = [30, 64, 175];
@@ -17,9 +22,13 @@ const CSS = `
   background:rgba(56,189,248,.10);color:${ENCRE};font-family:Helvetica,Arial,sans-serif;padding:0 2px;outline:none;resize:none;line-height:1.2;}
 .pdfs-champ:focus{background:rgba(56,189,248,.22);box-shadow:0 0 0 1.5px #38BDF8;}
 .pdfs-champ.rempli{background:transparent;border-bottom-color:transparent;}
+.pdfs-champ.auto{font-style:italic;}
 .pdfs-champ.propose{background:rgba(245,158,11,.14);border-bottom:1px solid rgba(217,119,6,.7);}
 .pdfs-champ::placeholder{color:#B45309;opacity:1;font-style:italic;}
 .pdfs-champ{z-index:1;}
+.pdfs-champ.top-hra{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;}
+.pdfs-champ.top-charge{box-shadow:inset 0 0 0 2px #38BDF8;transition:box-shadow .45s;}
+.pdfs-champ.top-ok{background:rgba(45,212,191,.30)!important;transition:background .2s;}
 .pdfs-encre{position:absolute;inset:0;z-index:2;pointer-events:none;touch-action:auto;}
 .pdfs-encre.actif{pointer-events:auto;touch-action:none;cursor:crosshair;}
 #vac-overlay button[data-vac="stylo"][aria-pressed="true"]{background:var(--primary,#38BDF8)!important;color:#0F172A!important;border-color:var(--primary,#38BDF8)!important;}
@@ -44,12 +53,10 @@ export function creerSaisieDossier() {
         const champsParPage = new Map();
         let sauveTimer = null, attente = {};
 
-        const propositions = () => {
-            const p = { ...(d.propositions || {}) };
-            const hea = proposerHea(d.meta?.lignes || [], d.valeurs || {});
-            for (const [k, v] of Object.entries(hea)) if (!p[k]) p[k] = v;
-            return p;
-        };
+        // Propositions GPS (HRA, heures de départ et d'arrivée), à valider.
+        const propositions = () => ({ ...(d.propositions || {}) });
+        // HEA remplies d'office (décollage + temps prévus, recalées sur les HRA remplies).
+        const heaAuto = () => calculerHea(d.meta?.lignes || [], d.valeurs || {}, d.propositions || {});
         const enAttente = () => {
             const p = propositions();
             return Object.keys(p).filter(k => p[k] && !(d.valeurs || {})[k]);
@@ -76,15 +83,23 @@ export function creerSaisieDossier() {
         const majChamps = () => {
             if (!rendu) return;
             const p = propositions();
+            const auto = heaAuto();
             rendu.wrap.querySelectorAll('.pdfs-champ').forEach((el) => {
                 const nom = el.dataset.champ;
-                const v = (d.valeurs || {})[nom] || '';
+                const saisi = (d.valeurs || {})[nom] || '';
+                const calcule = !saisi && auto[nom] ? auto[nom] : '';
+                const v = saisi || calcule;
                 if (document.activeElement !== el && el.value !== v) el.value = v;
                 const prop = !el.value && p[nom] ? p[nom] : '';
                 el.placeholder = prop;
                 el.classList.toggle('rempli', !!el.value);
+                el.classList.toggle('auto', !!calcule && el.value === calcule);
                 el.classList.toggle('propose', !!prop);
-                el.title = prop ? (isFr ? `Proposé : ${prop} UTC — Entrée pour valider` : `Suggested: ${prop} UTC — Enter to accept`) : '';
+                el.title = prop
+                    ? (isFr ? `Proposé : ${prop} (heure locale) — Entrée pour valider` : `Suggested: ${prop} (local time) — Enter to accept`)
+                    : (calcule ? (isFr ? 'Calculée : décollage + temps prévus, recalée sur les HRA remplies' : 'Computed: take-off + planned times, reset on filled ATAs')
+                        : (el.classList.contains('top-hra') && !el.value ? (isFr ? 'Appui long : heure du moment (top)' : 'Long press: current time') : ''));
+                if (prop && el.classList.contains('top-hra')) el.title += isFr ? ' · appui long : heure du moment' : ' · long press: current time';
             });
         };
 
@@ -95,6 +110,42 @@ export function creerSaisieDossier() {
                 champsParPage.set(page.pageNumber, annots.filter(a => a.fieldType === 'Tx' && a.fieldName));
             }
             return champsParPage.get(page.pageNumber);
+        }
+        // « Top » pilote : appui long (0,5 s, doigt immobile) sur une case HRA vide → heure locale du
+        // moment. Une case déjà remplie n'est jamais écrasée ; le toucher simple reste la saisie.
+        const TOP_MS = 500, TOP_TOLERANCE_PX = 10;
+        function brancherTop(el, nom) {
+            el.classList.add('top-hra');
+            let minuterie = null, x0 = 0, y0 = 0, pid = null, tope = false;
+            const annuler = () => { clearTimeout(minuterie); minuterie = null; pid = null; el.classList.remove('top-charge'); };
+            el.addEventListener('pointerdown', (e) => {
+                tope = false;
+                if (e.button > 0 || (d.valeurs || {})[nom]) return;
+                x0 = e.clientX; y0 = e.clientY; pid = e.pointerId;
+                el.classList.add('top-charge');
+                minuterie = setTimeout(() => {
+                    minuterie = null; el.classList.remove('top-charge');
+                    if ((d.valeurs || {})[nom]) return;
+                    const h = heureLocaleMaintenant();
+                    el.value = h;
+                    sauver({ [nom]: h });
+                    majChamps();
+                    tope = true;
+                    setTimeout(() => { tope = false; }, 800);
+                    el.blur();
+                    el.classList.add('top-ok');
+                    setTimeout(() => el.classList.remove('top-ok'), 900);
+                    try { navigator.vibrate?.(30); } catch { }
+                }, TOP_MS);
+            });
+            el.addEventListener('pointermove', (e) => {
+                if (minuterie && e.pointerId === pid && Math.hypot(e.clientX - x0, e.clientY - y0) > TOP_TOLERANCE_PX) annuler();
+            });
+            for (const t of ['pointerup', 'pointercancel', 'pointerleave']) el.addEventListener(t, annuler);
+            // Après un top, le relâcher ne doit pas ouvrir le clavier ni le menu contextuel.
+            el.addEventListener('touchend', (e) => { if (tope) e.preventDefault(); });
+            el.addEventListener('contextmenu', (e) => { if (minuterie || tope) e.preventDefault(); });
+            el.addEventListener('focus', () => { if (tope) el.blur(); });
         }
         async function poserChamps(page, viewport, wrap, jeton) {
             const champs = await champsDe(page);
@@ -117,6 +168,7 @@ export function creerSaisieDossier() {
                     textAlign: a.textAlignment === 1 ? 'center' : (a.textAlignment === 2 ? 'right' : 'left'),
                 });
                 el.setAttribute('aria-label', a.alternativeText || a.fieldName);
+                if (/^log\.r\d+\.hra$/.test(a.fieldName)) brancherTop(el, a.fieldName);
                 el.addEventListener('input', () => { sauver({ [a.fieldName]: el.value }); majChamps(); });
                 el.addEventListener('change', () => el.dispatchEvent(new Event('blur')));
                 el.addEventListener('blur', () => {
@@ -249,15 +301,10 @@ export function creerSaisieDossier() {
                     majSaisie({ encre: { [pi]: traits } });
                 });
                 ov.querySelector('[data-vac="valider"]')?.addEventListener('click', () => {
+                    // Propositions GPS uniquement : les HEA, calculées, se recalent d'elles-mêmes.
                     const p = propositions();
                     const v = {};
-                    // Les HEA dépendent des HRA : on valide en plusieurs tours.
-                    for (let tour = 0; tour < 40; tour++) {
-                        const pp = tour ? propositions() : p;
-                        const ks = Object.keys(pp).filter(k => pp[k] && !(d.valeurs || {})[k]);
-                        if (!ks.length) break;
-                        for (const k of ks) { v[k] = pp[k]; d.valeurs = { ...d.valeurs, [k]: pp[k] }; }
-                    }
+                    for (const k of Object.keys(p)) if (p[k] && !(d.valeurs || {})[k]) v[k] = p[k];
                     sauver(v);
                     majChamps();
                 });
@@ -273,7 +320,8 @@ export function creerSaisieDossier() {
             async obtenirBlob() {
                 clearTimeout(sauveTimer);
                 if (Object.keys(attente).length) { const v = attente; attente = {}; await majSaisie({ valeurs: v }); }
-                const valeurs = d.valeurs || {};
+                // Les HEA calculées partent dans le PDF comme des valeurs saisies.
+                const valeurs = { ...heaAuto(), ...(d.valeurs || {}) };
                 const encre = d.encre || {};
                 const aEncre = Object.values(encre).some(t => t?.length);
                 if (!Object.keys(valeurs).length && !aEncre) return d.blob;
