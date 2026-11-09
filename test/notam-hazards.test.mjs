@@ -159,6 +159,10 @@ test('Libellés FR/EN et échappement HTML', () => {
     assert.equal(libelleSujet(a, 'fr'), 'Piste fermée 04/22');
     assert.equal(libelleSujet(a, 'en'), 'Runway closed 04/22');
     assert.match(libelleNotes(a, 'fr'), /piste retenue 26 non touchée/);
+    const f = analyserNotam(RWY_CLSD, { ...CTX, runways: { LFRV: '04' } });
+    assert.equal(libelleNotes(f, 'fr'), 'piste 04/22 fermée');
+    assert.equal(libelleNotes(f, 'en'), 'runway 04/22 closed');
+    assert.equal(libelleNotes(analyserNotam(DIST, { ...CTX, runways: { LFRV: '26' } }), 'fr'), 'concerne la piste retenue 26');
     const pieg = analyserNotam({ ...AD_CLSD, id: '"><img src=x>', itemA: 'LFPN' }, CTX);
     assert.doesNotMatch(bandeauHtml([pieg], CTX, 'fr'), /<img/);
 });

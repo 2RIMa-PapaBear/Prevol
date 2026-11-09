@@ -254,8 +254,10 @@ export function libelleSujet(a, lang = 'fr') {
     return `${_t(lang, `nzKind_${a.kind}`)}${pistes}`;
 }
 export function libelleNotes(a, lang = 'fr') {
-    return a.notes.map(nt => _t(lang, `nzNote_${nt.key}`)
-        .replace('{rwy}', nt.rwy || '')
+    // Piste du vent fermée : on le dit tel quel, avec la piste citée par le NOTAM (« piste 04/22 fermée »).
+    const ferme = (nt) => nt.key === 'retained_rwy' && a.kind === 'rwy_closed';
+    return a.notes.map(nt => _t(lang, `nzNote_${ferme(nt) ? 'retained_rwy_closed' : nt.key}`)
+        .replace('{rwy}', (ferme(nt) && a.pistes?.length ? a.pistes.join('/') : nt.rwy) || '')
         .replace('{at}', nt.at ? _fmtZ(nt.at) : '')).join(' · ');
 }
 

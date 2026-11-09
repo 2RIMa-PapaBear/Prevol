@@ -379,6 +379,11 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 ## Journal des versions
 <!-- Journal régénéré automatiquement par scripts/update-docs.mjs à chaque `npm run pub`. -->
 <!-- debut journal -->
+- **2026-11-09** — NOTAM : « piste 04/22 fermée » quand la piste du vent est fermée, « concerne la piste retenue » au lieu de « touche »
+- **2026-11-09** — NOTAM en mode Local : les NOTAM des terrains de la zone (dont le terrain lui-même) sont analysés dans le bandeau et inclus dans le PDF
+- **2026-11-09** — NOTAM : une piste fermée hors piste retenue n'est plus repliée dans le bandeau des points à surveiller
+- **2026-11-08** — Journal des versions : entrées du 08/11
+- **2026-11-08** — AIRAC: fréquences eAIP + sup AIP (2026-11-08)
 - **2026-11-08** — Notices : escales réglables par passage sur un aller-retour
 - **2026-11-08** — Aller-retour : Posé / T&G / Survol réglables séparément à l'aller et au retour
 - **2026-11-08** — Log de nav à remplir : HEA calculées d'office et recalées sur les HRA, top HRA par appui long, heures en heure locale
@@ -389,13 +394,8 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 - **2026-11-08** — NOTAM classés par gravité : code Q (OACI), texte en filet de sécurité et contexte du vol (terrains du plan, fenêtre horaire, horaires D),…
 - **2026-11-08** — Journal des versions : entrées des 07 et 08/11
 - **2026-11-08** — Interface au vouvoiement ; boutons de la carte contrastés (fond bleu nuit, liseré blanc) lisibles sur IGN Plan ; un waypoint renommé garde…
-- **2026-11-08** — Dossier PDF, carte de vol : cap magnétique, distance, temps et altitude retenue affichés sur chaque branche, comme à l'écran
-- **2026-11-08** — Audit 07/11, finitions : nom de terrain de la base SIA aussi dans la rose des vents, route restaurée sans ouvrir la liste d'autocomplétion,…
-- **2026-11-08** — Audit 07/11, lot P3-F : autocomplétion de destination limitée aux terrains français quand il y en a, « Ma flotte » propose de partir d'une…
-- **2026-11-08** — Audit 07/11, lot P3-E : tailles de police ramenées sur l'échelle (plancher 11 px), chiffres tabulaires, rose des vents en DM Mono, icônes…
-- **2026-11-07** — Audit 07/11, lot P3-D : barre d'onglets jusqu'à 1100 px, cases et champs à taille tactile (pointer: coarse), état des onglets en texte et…
 <!-- fin journal -->
-<!-- docs:lastSha=6e0bcbd4b299610e996422a00bb04c514488c7db -->
+<!-- docs:lastSha=a130fa6f4dd7a40f6a5ac98d6e54ac4aefa7ba16 -->
 
 
 
