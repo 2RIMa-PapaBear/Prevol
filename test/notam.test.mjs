@@ -170,3 +170,33 @@ test('_renderPib : codes de route et noms de repères échappés au rendu HTML',
     assert.ok(html.includes('&lt;script&gt;'), 'exclusion sous forme d’entité');
     assert.ok(html.includes('LFRV'), 'code OACI ordinaire inchangé');
 });
+
+import { normaliserPib } from '../js/notam.js';
+import { pistesFermees } from '../js/runway-notam.js';
+import { selectBestRunway } from '../js/engine.js';
+
+test('Aller-retour (départ = arrivée) : les NOTAM « ADDepAdes » de SOFIA sont rangés sous le départ', () => {
+    const n = { id: 5192, qLine: { traffic: 'IV' }, itemE: 'RWY 04/22 CLSD.' };
+    const pib = normaliserPib({ listnotams: { ADDepAdes: { aire_mouvement: [n] }, FIR: {} } });
+    assert.deepEqual(pib.listnotams.ADDep.aire_mouvement, [n]);
+    assert.equal(pib.listnotams.ADDepAdes, undefined);
+});
+
+test('SERA.2010 b) : piste fermée par NOTAM jamais retenue au vent, sauf choix du pilote', () => {
+    const notams = [
+        { itemA: 'LFRV', qLine: { code23: 'MR', code45: 'LC' }, itemE: 'RWY 04/22 CLSD.',
+            startValidity: '2026-11-09T07:00:00Z', endValidity: '2026-12-05T07:00:00Z' },
+        { itemA: 'LFRV', qLine: { code23: 'MD', code45: 'CH' }, itemE: 'RWY 08/26 DECLARED DISTANCES MODIFIED : TODA 26 = 815M' },
+    ];
+    const t = Date.parse('2026-11-09T18:00:00Z');
+    const f = pistesFermees(notams, 'LFRV', t, t + 6 * 3600000);
+    assert.deepEqual([...f].sort(), ['04', '22']);
+    assert.equal(pistesFermees(notams, 'LFRV', Date.parse('2026-12-06T00:00:00Z')).size, 0, 'NOTAM échu');
+    assert.equal(pistesFermees(notams, 'LFRM', t).size, 0, 'autre terrain');
+    const rw = ['04 (039°)/22 (219°)', '08 (082°)/26 (262°)'];
+    assert.equal(selectBestRunway(rw, { dir: 40, speed: 12 }, null, 0).active.name, '04');
+    const sel = selectBestRunway(rw, { dir: 40, speed: 12 }, null, 0, f);
+    assert.equal(sel.active.name, '08');
+    assert.equal(sel.list.find(r => r.id === '04-22').closed, true);
+    assert.equal(selectBestRunway(rw, { dir: 40, speed: 12 }, '04-22', 0, f).active.name, '04', 'choix explicite du pilote');
+});

@@ -140,6 +140,28 @@ test('Horaires D) : seule une forme lue en entier peut déclasser', () => {
     assert.equal(flou.notes[0].key, 'check_hours');
 });
 
+test('Horaires D) SR-SS : inactif de nuit, heure du coucher si le vol le chevauche, « à vérifier » sans heures de soleil', () => {
+    assert.equal(horairesQuotidiens('SR - SS'), 'jour');
+    const W = N(1968, 'WP', 'LW', 'LFRR', "WINCHED PARAGLIDERS OVER 'BEGANNE - SITE 1'",
+        { itemD: 'SR-SS', qLine: { scope: 'W', lower: 0, upper: 15 } });
+    const jours = [[Date.parse('2026-11-09T07:10:00Z'), Date.parse('2026-11-09T16:45:00Z')],
+        [Date.parse('2026-11-10T07:12:00Z'), Date.parse('2026-11-10T16:44:00Z')]];
+    const nuit = { ...CTX, night: true, jours, fromMs: Date.parse('2026-11-09T18:24:00Z'), toMs: Date.parse('2026-11-09T21:42:00Z') };
+    const off = analyserNotam(W, nuit);
+    assert.equal(off.level, 'info');
+    assert.equal(off.notes.at(-1).key, 'sr_ss_off');
+    assert.match(libelleNotes(off, 'fr'), /inactif pendant le vol/);
+    const soir = analyserNotam(W, { ...nuit, fromMs: Date.parse('2026-11-09T16:00:00Z'), toMs: Date.parse('2026-11-09T18:00:00Z') });
+    assert.equal(soir.level, 'attention');
+    assert.match(libelleNotes(soir, 'fr'), /actif jusqu'au coucher du soleil \(09\/11 16:45Z, SR-SS\)/);
+    const jour = analyserNotam(W, { ...nuit, night: false, fromMs: Date.parse('2026-11-09T10:00:00Z'), toMs: Date.parse('2026-11-09T12:00:00Z') });
+    assert.equal(jour.level, 'attention');
+    assert.equal(jour.notes.length, 0);
+    const sans = analyserNotam(W, { ...nuit, jours: null });
+    assert.equal(sans.level, 'attention');
+    assert.match(libelleNotes(sans, 'fr'), /SR-SS\) : à vérifier pour un vol de nuit/);
+});
+
 test('Liste : dédoublonnée, triée critique d\'abord, bandeau qui cite les critiques', () => {
     const out = analyserNotams([DME, AD_CLSD, RWY_CLSD, AD_CLSD, ZRT_TRIGGER], CTX);
     assert.equal(out.length, 4);

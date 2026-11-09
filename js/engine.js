@@ -5,6 +5,7 @@ import { parseWindLoose, parseRvr, parseDirectionalMinVisi, metarDataGaps, hasUn
 import { getDeclinationForIcao } from './magvar.js';
 import { themeTokens } from './night-mode.js';
 import { siaRunwayFor, siaSurfaceCode } from './sia-data.js';
+import { pistesFermees } from './runway-notam.js';
 function getWindColorBySpeed(speed) {
     if (speed == null) return 'var(--wind-calm, #94A3B8)';
     if (speed < 6)  return 'var(--wind-calm, #94A3B8)';
@@ -213,7 +214,13 @@ export function parseWindString(str) {
     return parseWindLoose(str);
 }
 
-export function selectBestRunway(runways, wind, forcedId = null, magDeclination = 0) {
+// Seuils fermés par NOTAM au terrain (dossier NOTAM chargé), pour la fenêtre des 6 prochaines heures.
+export function pistesFermeesPour(icao, nowMs = Date.now()) {
+    return pistesFermees(state._notamsFlat || [], icao, nowMs, nowMs + 6 * 3600000);
+}
+// `fermees` : seuils fermés par NOTAM. Une piste fermée n'est jamais retenue au vent ; elle reste dans la
+// liste, marquée `closed`, et seul un choix explicite du pilote (forcedId) peut la désigner.
+export function selectBestRunway(runways, wind, forcedId = null, magDeclination = 0, fermees = null) {
     if (!runways || runways.length === 0) return { active: null, list: [] };
     let magWindDir = null;
     if (wind && wind.dir !== null) {
@@ -231,11 +238,13 @@ export function selectBestRunway(runways, wind, forcedId = null, magDeclination 
         let hw2 = magWindDir !== null ? wind.speed * Math.cos((magWindDir - hdg2) * Math.PI / 180) : 0;
         let activeName = name1, activeHdg = hdg1, oppName = name2, oppHdg = hdg2, activeHw = hw1;
         if (hw2 > hw1) { activeName = name2; activeHdg = hdg2; oppName = name1; oppHdg = hdg1; activeHw = hw2; }
-        return { id: `${name1}-${name2}`, label: `(${name1}-${name2})`, name: activeName, hdg: activeHdg, oppositeName: oppName, oppositeHdg: oppHdg, hw: activeHw };
+        const closed = !!(fermees && (fermees.has(name1) || fermees.has(name2)));
+        return { id: `${name1}-${name2}`, label: `(${name1}-${name2})`, name: activeName, hdg: activeHdg, oppositeName: oppName, oppositeHdg: oppHdg, hw: activeHw, closed };
     }).filter(Boolean);
     if (wind && wind.dir !== null && wind.speed > 0) list.sort((a, b) => b.hw - a.hw);
-    
-    let active = list[0] || null;
+    list.sort((a, b) => a.closed - b.closed);
+
+    let active = list.find(r => !r.closed) || list[0] || null;
     let topList = list.slice(0, 6);
     if (forcedId) {
         const found = list.find(r => r.id === forcedId);
@@ -895,7 +904,8 @@ export function renderWindCompass(containerId, windStr, runways = null, forcedId
     const CX = 130, CY = 140, R_OUTER = 100;
     const uid = getUniqueId();
     
-    const rwyData = selectBestRunway(runways, wind, forcedId, getDeclinationForIcao(state.requestedIcao || state.lastParsed?.code));
+    const rwyIcao = state.requestedIcao || state.lastParsed?.code;
+    const rwyData = selectBestRunway(runways, wind, forcedId, getDeclinationForIcao(rwyIcao), pistesFermeesPour(rwyIcao));
     const bestRwy = rwyData.active;
     const rwyList = rwyData.list;
     state.activeRunwayName = bestRwy?.name || null;
@@ -1054,7 +1064,10 @@ export function renderWindCompass(containerId, windStr, runways = null, forcedId
             const bg = isActive ? 'rgba(74, 222, 128, 0.15)' : 'rgba(30, 41, 59, 0.5)';
             const col = isActive ? 'var(--c-ok-text, var(--c-ok))' : '#94A3B8';
             const border = isActive ? 'var(--c-ok)' : T.grid;
-            return `<div class="rwy-bubble" data-rwy-id="${rwy.id}" style="cursor:pointer;background:${bg};color:${col};border:1px solid ${border};padding:4px 10px;border-radius:12px;font-size:var(--fs-legende);font-weight:700;font-family:system-ui;transition:all 0.2s;">${rwy.label}</div>`;
+            // Piste fermée par NOTAM : signalée, et retenue seulement si le pilote la choisit lui-même.
+            const ferme = rwy.closed ? ` <span style="color:var(--c-bad);">${isFr ? 'fermée' : 'closed'}</span>` : '';
+            const titre = rwy.closed ? ` title="${isFr ? 'Piste fermée par NOTAM' : 'Runway closed by NOTAM'}"` : '';
+            return `<div class="rwy-bubble" data-rwy-id="${rwy.id}"${titre} style="cursor:pointer;background:${bg};color:${col};border:1px solid ${border};padding:4px 10px;border-radius:12px;font-size:var(--fs-legende);font-weight:700;font-family:system-ui;transition:all 0.2s;">${rwy.label}${ferme}</div>`;
         }).join('');
     }
 
@@ -1093,7 +1106,7 @@ export function publishActiveRunway(apt) {
         }
     }
     const rwyData = selectBestRunway(apt.runways, parseWindLoose(windStr), state.forcedRunway,
-        getDeclinationForIcao(state.requestedIcao || parsed.code));
+        getDeclinationForIcao(state.requestedIcao || parsed.code), pistesFermeesPour(apt.icao || state.requestedIcao || parsed.code));
     state.activeRunwayName = rwyData.active?.name || null;
 }
 

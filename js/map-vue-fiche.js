@@ -6,6 +6,10 @@ const _cartes = new WeakSet();
 // maxHeight ne compte que le contenu : s'y ajoutent les marges de la fiche, sa pointe et le recentrage (≈ 90 px).
 const MARGE_HAUTEUR_FICHE_PX = 90;
 const MIN_HAUTEUR_FICHE_PX = 120;
+// Largeur plancher des fiches (contenu) ; la place prise par les boutons de part et d'autre de la carte
+// et les marges intérieures de la fiche (2 × 50 + 26 px, voir route-pins.js) reste libre.
+const LARGEUR_MIN_FICHE_PX = 210;
+const MARGE_LARGEUR_FICHE_PX = 126;
 
 export function retourVueApresFiche(map) {
     if (!map || _cartes.has(map)) return;
@@ -22,11 +26,17 @@ export function retourVueApresFiche(map) {
         // Une fiche plus haute que la carte (METAR long, sur téléphone) défile dans la hauteur disponible
         // au lieu de sortir du cadre par le haut.
         const popup = e.popup;
+        if (!popup) return;
+        let maj = false;
         const max = Math.max(MIN_HAUTEUR_FICHE_PX, map.getSize().y - MARGE_HAUTEUR_FICHE_PX);
-        if (popup && popup.options.maxHeight !== max) {
-            popup.options.maxHeight = max;
-            popup.update();
+        if (popup.options.maxHeight !== max) { popup.options.maxHeight = max; maj = true; }
+        // Leaflet prend la largeur de la plus longue ligne : une fiche de terrain au nom court (« LFTQ Pouance »)
+        // sortait étroite, lignes et boutons tassés. Largeur plancher, bornée par la place entre les boutons.
+        if (/\bagglo-popup\b/.test(popup.options.className || '')) {
+            const min = Math.min(LARGEUR_MIN_FICHE_PX, Math.max(140, map.getSize().x - MARGE_LARGEUR_FICHE_PX));
+            if ((popup.options.minWidth || 0) < min) { popup.options.minWidth = min; maj = true; }
         }
+        if (maj) popup.update();
     });
     map.on('popupclose', () => {
         setTimeout(() => {

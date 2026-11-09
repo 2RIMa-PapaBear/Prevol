@@ -121,7 +121,7 @@ export function classerNotam(n) {
 export function horairesQuotidiens(itemD) {
     const d = String(itemD || '').trim().toUpperCase();
     if (!d) return null;
-    if (d === 'H24' || /^SRs*-s*SS$/.test(d)) return d === 'H24' ? [[0, 1440]] : 'jour';
+    if (d === 'H24' || /^SR\s*-\s*SS$/.test(d)) return d === 'H24' ? [[0, 1440]] : 'jour';
     if (!/^(\d{4}-\d{4}[\s,]*)+$/.test(d)) return null;
     const out = [];
     for (const m of d.matchAll(/(\d{2})(\d{2})-(\d{2})(\d{2})/g)) {
@@ -146,7 +146,8 @@ function _memePiste(cites, retenue) {
     return fins.some(f => cites.includes(f));
 }
 
-// C. Contexte : { dep, dest, alternates[], fromMs, toMs, cruiseAltFt, night, runways: { ICAO: 'RWY' } }.
+// C. Contexte : { dep, dest, alternates[], fromMs, toMs, cruiseAltFt, night, runways: { ICAO: 'RWY' },
+//   jours: [[leverMs, coucherMs], …] au terrain de départ, pour les horaires D) « SR-SS » }.
 export function analyserNotam(n, ctx = {}) {
     const base = classerNotam(n);
     let level = base.level;
@@ -173,7 +174,20 @@ export function analyserNotam(n, ctx = {}) {
         } else if (n?.itemD && String(n.itemD).trim()) {
             const h = horairesQuotidiens(n.itemD);
             if (h === 'jour') {
-                if (ctx.night === true) notes.push({ key: 'check_hours' });
+                // SR-SS : actif du lever au coucher du soleil. Avec les heures de soleil du terrain de départ
+                // (ctx.jours), on sait si l'activité croise le vol ; sans elles, un vol de nuit reste à vérifier.
+                const a = Math.max(fromMs, s ?? fromMs), b = Math.min(toMs, e ?? toMs);
+                const jours = Array.isArray(ctx.jours) && ctx.jours.length ? ctx.jours : null;
+                if (jours) {
+                    const actifs = jours.filter(([sr, ss]) => sr < b && ss > a);
+                    if (!actifs.length) {
+                        level = 'info';
+                        notes.push({ key: 'sr_ss_off' });
+                    } else if (!actifs.some(([sr, ss]) => sr <= a && ss >= b)) {
+                        const coucher = actifs.find(([, ss]) => ss > a && ss < b);
+                        notes.push(coucher ? { key: 'sr_ss_until', at: coucher[1] } : { key: 'sr_ss_from', at: actifs[0][0] });
+                    }
+                } else if (ctx.night === true) notes.push({ key: 'sr_ss_check' });
             } else if (h && !_horairesCroisent(h, Math.max(fromMs, s ?? fromMs), Math.min(toMs, e ?? toMs))) {
                 level = 'info';
                 notes.push({ key: 'out_hours' });

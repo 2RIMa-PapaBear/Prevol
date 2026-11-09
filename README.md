@@ -379,6 +379,10 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 ## Journal des versions
 <!-- Journal régénéré automatiquement par scripts/update-docs.mjs à chaque `npm run pub`. -->
 <!-- debut journal -->
+- **2026-11-09** — Piste fermée par NOTAM jamais retenue au vent ; NOTAM d'aller-retour (ADDepAdes) repris au départ ; horaires D) SR-SS calculés au lever et…
+- **2026-11-09** — AIRAC: fréquences eAIP + sup AIP (2026-11-09)
+- **2026-11-09** — openAIP: maj automatique espaces (crawl) (2026-11-09)
+- **2026-11-09** — openAIP: fréquences eAIP + radio-points + sup AIP (2026-11-09)
 - **2026-11-09** — NOTAM : « piste 04/22 fermée » quand la piste du vent est fermée, « concerne la piste retenue » au lieu de « touche »
 - **2026-11-09** — NOTAM en mode Local : les NOTAM des terrains de la zone (dont le terrain lui-même) sont analysés dans le bandeau et inclus dans le PDF
 - **2026-11-09** — NOTAM : une piste fermée hors piste retenue n'est plus repliée dans le bandeau des points à surveiller
@@ -390,12 +394,8 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 - **2026-11-08** — Carte plein cadre : le panneau Route défile au doigt sur tablette au lieu de déplacer la carte
 - **2026-11-08** — Log de nav à remplir dans l'appli : visionneuse PDF intégrée, champs à remplir, stylet et heures proposées par le GPS
 - **2026-11-08** — Carte plein cadre : à l'ouverture du panneau Route, la vue glisse vers la droite de la largeur du panneau si le tracé passe dessous, sans…
-- **2026-11-08** — Notices FR/EN : NOTAM classés par gravité (Critique, Attention, Info), bandeau des points à surveiller et règles de pertinence pour le vol
-- **2026-11-08** — NOTAM classés par gravité : code Q (OACI), texte en filet de sécurité et contexte du vol (terrains du plan, fenêtre horaire, horaires D),…
-- **2026-11-08** — Journal des versions : entrées des 07 et 08/11
-- **2026-11-08** — Interface au vouvoiement ; boutons de la carte contrastés (fond bleu nuit, liseré blanc) lisibles sur IGN Plan ; un waypoint renommé garde…
 <!-- fin journal -->
-<!-- docs:lastSha=a130fa6f4dd7a40f6a5ac98d6e54ac4aefa7ba16 -->
+<!-- docs:lastSha=52751a57ea1dad62b96dddfcdf407a3d12cb3524 -->
 
 
 

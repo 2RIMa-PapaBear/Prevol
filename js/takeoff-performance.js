@@ -4,7 +4,7 @@ import { densityAltitude, getPerformanceData } from './density-altitude.js';
 import { getAirportByICAO } from './ui-module.js';
 import { getActiveAircraft } from './aircraft-fleet.js';
 import { resolveLoads, computeWb } from './wb-core.js';
-import { selectBestRunway } from './engine.js';
+import { selectBestRunway, pistesFermeesPour } from './engine.js';
 import { getRunwaySurface, isSoftSurface, surfaceLabel, runwayBelongsToAirport } from './runway-surface.js';
 import { siaRunwayLengthFt, getSiaAirfield, getSiaRunways, siaDeclaredDistances } from './sia-data.js';
 import { runwayDistanceNotams, applyRunwayNotams } from './runway-notam.js';
@@ -82,7 +82,7 @@ function _getActiveRunwayName(apt, wind = null, magDeclination = 0) {
     if (state.activeRunwayName && runwayBelongsToAirport(apt, state.activeRunwayName)) {
         return state.activeRunwayName;
     }
-    const rwyData = selectBestRunway(apt.runways, wind, state.forcedRunway, magDeclination);
+    const rwyData = selectBestRunway(apt.runways, wind, state.forcedRunway, magDeclination, pistesFermeesPour(apt.icao));
     return rwyData?.active?.name || null;
 }
 export function isRunwayLengthAuto(icao) {
@@ -501,7 +501,7 @@ function _landingWind(icao, apt, winds, forced) {
     const first = typeof winds[0] === 'string' ? _parseWindForAxial(winds[0]) : winds[0];
     if (!first) return out;
     const dec = getDeclinationForIcao(icao) || 0;
-    const sel = selectBestRunway(apt.runways, first, forced, dec);
+    const sel = selectBestRunway(apt.runways, first, forced, dec, pistesFermeesPour(icao));
     if (!sel?.active) return out;
     const w = worstRunwayWind(winds, sel.active.hdg, dec);
     out.activeName = sel.active.name;

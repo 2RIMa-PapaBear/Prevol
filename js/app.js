@@ -879,6 +879,14 @@ document.addEventListener('DOMContentLoaded', async function () {
         if (state.requestedIcao) showRegionalMapFor(state.requestedIcao, true);
     });
 
+    // Dossier NOTAM chargé : une piste fermée ne peut plus être la piste retenue au vent (rose, perfs).
+    document.addEventListener('notams-updated', () => {
+        if (!state.lastParsed) return;
+        publishActiveRunway(getAirportByICAO(state.requestedIcao || state.lastParsed?.code));
+        state.lastRenderState = null;
+        genererGraphique();
+    });
+
     document.addEventListener('click', (e) => {
         const bubble = e.target.closest('.rwy-bubble');
         if (bubble) {

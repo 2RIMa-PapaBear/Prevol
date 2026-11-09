@@ -110,6 +110,8 @@ Les références sont celles citées par le code et les rapports d'audit. Celles
 | R83 | NOTAM d'un terrain hors départ, arrivée, escale et dégagement : classé « Info » | — | Estimation Prévol | js/notam-hazards.js | `level = plafonne(level, 'info');` |
 | R84 | Piste fermée ou limitée qui n'est pas la piste retenue au vent : « Attention » au lieu de « Critique » ; si la piste retenue est elle-même fermée, les autres pistes ne sont pas déclassées | — | Estimation Prévol | js/notam-hazards.js | `notes.push({ key: 'other_rwy', rwy: retenue });` |
 | R85 | Horaires D) déclassés seulement s'ils sont lus en entier (HHMM-HHMM, H24) ; sinon « horaires D) à vérifier » | — | Estimation Prévol | js/notam-hazards.js | `if (!h && level !== 'info') notes.push({ key: 'check_hours' });` |
+| R86 | Horaires D) « SR-SS » (lever au coucher du soleil, au terrain de départ) : « Info » si le vol est entièrement de nuit, heure du lever ou du coucher si le vol les chevauche ; sans heures de soleil, « à vérifier » pour un vol de nuit | — | Estimation Prévol | js/notam-hazards.js | `notes.push({ key: 'sr_ss_off' });` |
+| R87 | Piste fermée par NOTAM (code Q MRLC ou « RWY xx CLSD ») dans les 6 prochaines heures : jamais retenue au vent (rose, perfs, vent traversier), sauf choix explicite du pilote | 6 h | SERA.2010 b) | js/engine.js | `list.sort((a, b) => a.closed - b.closed);` |
 
 ## Correctifs des audits du 07/11/2026
 

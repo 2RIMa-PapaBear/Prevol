@@ -176,7 +176,18 @@ export async function openVac(icao) {
 
     let data = null;
     try { data = await fetchVac(code); } catch { data = null; }
-    if (!data) return false;
+    if (!data) {
+        // Jamais d'échec silencieux : le pilote qui touche « Voir » doit savoir pourquoi rien ne s'ouvre.
+        const idx = await loadVacIndex().catch(() => null);
+        if (idx && !idx.icacos?.includes(code)) {
+            alert(isFr ? `Pas de carte VAC du SIA pour ${code}.` : `No SIA VAC for ${code}.`);
+            return false;
+        }
+        alert(isFr
+            ? `Carte VAC de ${code} indisponible : téléchargement impossible (réseau ?) et carte non enregistrée sur cet appareil.`
+            : `${code} VAC unavailable: download failed (network?) and chart not stored on this device.`);
+        return false;
+    }
 
     const lib = await loadPdfjs().catch(() => null);
     if (!lib) { window.open(await vacUrl(code), '_blank', 'noopener'); return false; }

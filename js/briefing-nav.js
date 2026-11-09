@@ -64,7 +64,10 @@ export function syncBriefingNav() {
             if (compte) compte.textContent = `${faits}/${tiles.length}`;
             items.innerHTML = tiles.map(t => {
                 const titre = t.querySelector('.ff-tile-head span')?.textContent.trim() || t.dataset.goto;
-                const detail = t.querySelector('.ff-tile-detail')?.textContent.replace(/\s+/g, ' ').trim() || '';
+                // Texte de la tuile sans ses boutons (« Voir » des cartes VAC) : « LFRV à consulter · LFRM à consulter ».
+                const det = t.querySelector('.ff-tile-detail')?.cloneNode(true);
+                det?.querySelectorAll('button').forEach(b => b.replaceWith(' · '));
+                const detail = (det?.textContent || '').replace(/\s+/g, ' ').replace(/(\s*·\s*)+$/, '').replace(/\s*·\s*·\s*/g, ' · ').trim();
                 const niv = tileLevel(t);
                 return `<button type="button" class="rail-item" data-goto="${escapeHtml(t.dataset.goto)}">
                     <span class="rail-dot rail-dot--${niv}" aria-hidden="true"></span>

@@ -17,6 +17,30 @@ function _ref(n) {
     return `${n?.series || ''} ${n?.number || ''}${y ? '/' + y : ''}`.trim();
 }
 
+// Pistes fermées par NOTAM pendant la fenêtre : code Q MRLC, ou « RWY 04/22 CLSD » / « PISTE 04/22 FERMEE »
+// dans le texte. Renvoie les seuils fermés (« 04 », « 22 ») : le choix de piste au vent les écarte.
+const RE_FERMEE = /\b(?:RWY|PISTE)\s*(\d{2}[LRC]?)(?:\s*\/\s*(\d{2}[LRC]?))?\s+(?:CLSD|CLOSED|FERMEE?)\b/g;
+export function pistesFermees(notams, icao, fromMs = null, toMs = null) {
+    const code = String(icao || '').toUpperCase();
+    const out = new Set();
+    if (!code) return out;
+    for (const n of (Array.isArray(notams) ? notams : [])) {
+        const loc = String(n?.itemA || n?.location || '').toUpperCase();
+        if (!loc.split(/\s+/).includes(code)) continue;
+        const s = _ms(n?.startValidity), e = _ms(n?.endValidity);
+        if (toMs != null && s != null && s > toMs) continue;
+        if (fromMs != null && e != null && e < fromMs) continue;
+        const text = `${_text(n)} ${String(n?.multiLanguage?.itemE || '').toUpperCase().normalize('NFD').replace(/[̀-ͯ]/g, '')}`;
+        const q = `${n?.qLine?.code23 || ''}${n?.qLine?.code45 || ''}`.toUpperCase();
+        // Code MRLC sans « CLSD » collé à la piste : toutes les pistes citées (le texte d'un MRLC ne parle
+        // en principe que de la piste fermée).
+        let trouves = [...text.matchAll(RE_FERMEE)];
+        if (!trouves.length && q === 'MRLC') trouves = [...text.matchAll(RE_RWY)];
+        for (const m of trouves) { out.add(m[1]); if (m[2]) out.add(m[2]); }
+    }
+    return out;
+}
+
 export function parseRunwayDistances(text) {
     const t = String(text || '').toUpperCase().replace(/\s+/g, ' ');
     const rwys = [];

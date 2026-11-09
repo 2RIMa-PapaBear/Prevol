@@ -243,6 +243,16 @@ export async function fetchRoutePib(req) {
         return { error: isFr() ? 'Relais NOTAM injoignable' : 'NOTAM relay unreachable' };
     }
 }
+// Départ et arrivée sur le même terrain (aller-retour, vol local) : SOFIA range leurs NOTAM sous « ADDepAdes »
+// au lieu de « ADDep » et « ADDes ». On les remet sous le départ, sinon le terrain sortait vide.
+export function normaliserPib(pib) {
+    const L = pib?.listnotams;
+    if (L?.ADDepAdes && !Object.values(L.ADDep || {}).some(v => Array.isArray(v) && v.length)) {
+        L.ADDep = L.ADDepAdes;
+        delete L.ADDepAdes;
+    }
+    return pib;
+}
 export function collectFlat(pib, planRoute = []) {
     const isFrL = isFr();
     const groups = GROUPS();
@@ -491,14 +501,17 @@ async function _search(body, planRoute) {
         body.innerHTML = `<p class="notam-error">${tr ? 'Erreur : ' : 'Error: '}${escapeHtml(pib.error)}</p>`;
         return;
     }
+    normaliserPib(pib);
     _flat = local ? collectFlatLocal(pib, route) : collectFlat(pib, route);
+    // Publiés avant l'analyse : la piste retenue au vent est recalculée sans les pistes fermées par NOTAM
+    // (app.js), et l'analyse ci-dessous part de cette piste.
+    _lastFetchTs = Date.now();
+    state._notamsFlat = _flat;
+    try { document.dispatchEvent(new CustomEvent('notams-updated')); } catch { }
     const ctxVol = await _contexteVol(route, local);
     const analyses = analyserNotams(_flat, ctxVol);
     const hazards = new Map(analyses.map(a => [a.id, a]));
     state._notamHazards = analyses;
-    _lastFetchTs = Date.now();
-    state._notamsFlat = _flat;
-    try { document.dispatchEvent(new CustomEvent('notams-updated')); } catch { }
     const rendered = _renderPib(pib, route, { local, radiusNm: local ? getRadiusNm() : undefined, excludedDetails,
         hazards, bannerHtml: bandeauHtml(analyses, ctxVol, state.lang) });
     const again = document.createElement('button');
@@ -583,7 +596,23 @@ async function _contexteVol(route, local) {
         }
     } catch { }
     return { dep, dest, alternates, fromMs, toMs, cruiseAltFt: Number.isFinite(cruiseAltFt) && cruiseAltFt > 0 ? cruiseAltFt : null,
-        night: typeof nav?.isNight === 'boolean' ? nav.isNight : undefined, runways };
+        night: typeof nav?.isNight === 'boolean' ? nav.isNight : undefined, runways, jours: _joursSoleil(dep, fromMs, toMs) };
+}
+
+// Lever et coucher du soleil au terrain de départ, du jour avant au jour après la fenêtre de vol, pour les
+// horaires D) « SR-SS ». Sans SunCalc ni position du terrain : null, et le NOTAM reste « à vérifier ».
+function _joursSoleil(icao, fromMs, toMs) {
+    const sunCalc = globalThis.SunCalc;
+    const apt = icao ? (memoGet(icao) || getAirportByICAO(icao)) : null;
+    const lat = Number(apt?.lat), lon = Number(apt?.lon);
+    if (!sunCalc || !Number.isFinite(lat) || !Number.isFinite(lon) || !Number.isFinite(fromMs) || !Number.isFinite(toMs)) return null;
+    const out = [];
+    for (let j = Math.floor(fromMs / 86400000) - 1; j <= Math.floor(toMs / 86400000) + 1; j++) {
+        const t = sunCalc.getTimes(new Date(j * 86400000 + 12 * 3600000), lat, lon);
+        const sr = t?.sunrise?.getTime?.(), ss = t?.sunset?.getTime?.();
+        if (Number.isFinite(sr) && Number.isFinite(ss)) out.push([sr, ss]);
+    }
+    return out.length ? out : null;
 }
 
 function _routeFromApp() {

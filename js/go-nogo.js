@@ -1,6 +1,6 @@
 import { state, I18N, parseVisiToMeters, getCeiling, memoGet, getFlightCategory, findActiveValueAtHour, escapeHtml } from './core.js';
 import { airspaceContextFor } from './vfr-minima.js';
-import { selectBestRunway } from './engine.js';
+import { selectBestRunway, pistesFermeesPour } from './engine.js';
 import { parseWindLoose, hasUnmeasuredCeiling, metarDataGaps } from './metar.js';
 import { analyzeWeatherAlerts, analyzeForecastAlerts, openThresholdsModal } from './weather.js';
 import { getAirportByICAO } from './ui-module.js';
@@ -275,7 +275,7 @@ export function evaluateGoNoGo() {
     }
 
     const windStrs = tafWindCandidatesAt(parsed, parsed.isMetar ? null : _targetHour());
-    const xr = crosswindReason(windStrs, apt?.runways, getDeclinationForIcao(icao), getActiveAircraft()?.xwindLimitKt, isFr);
+    const xr = crosswindReason(windStrs, apt?.runways, getDeclinationForIcao(icao), getActiveAircraft()?.xwindLimitKt, isFr, pistesFermeesPour(icao));
     if (xr) {
         reasons.push(xr);
         if (xr.level === 'danger') verdict = 'NO-GO';
@@ -320,11 +320,11 @@ function _targetHour() {
         ? (new Date().getUTCHours() + new Date().getUTCMinutes() / 60)
         : state.manualTargetHour;
 }
-export function crosswindReason(windStrs, runways, declination, xwindLimitKt, isFr = true) {
+export function crosswindReason(windStrs, runways, declination, xwindLimitKt, isFr = true, fermees = null) {
     const list = (Array.isArray(windStrs) ? windStrs : [windStrs]).filter(Boolean);
     if (!list.length || !Array.isArray(runways) || !runways.length) return null;
     const dec = Number.isFinite(declination) ? declination : 0;
-    const rwyData = selectBestRunway(runways, parseWindLoose(list[0]), null, dec);
+    const rwyData = selectBestRunway(runways, parseWindLoose(list[0]), null, dec, fermees);
     if (!rwyData?.active) return null;
     const w = worstRunwayWind(list, rwyData.active.hdg, dec);
     if (!w) return null;

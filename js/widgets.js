@@ -96,8 +96,14 @@ async function _renderTempWidget(tempStr, nuageStr, icao) {
     const tr = _tr();
     const el = document.getElementById('widget-temp');
     if (!el) return;
+    const band = document.getElementById('widget-icing');
     const td = _parseTempDew(tempStr);
-    if (!td) { _emptyWidget('widget-temp', 'thermometer', tr.lblWidgetTemp); return; }
+    if (!td) {
+        _emptyWidget('widget-temp', 'thermometer', tr.lblWidgetTempDew);
+        if (band) band.innerHTML = `<span class="widget-band-title"><i data-lucide="snowflake" class="widget-title-icon"></i>${tr.lblWidgetIcing}</span><span class="widget-empty">--</span>`;
+        if (band && window.lucide) window.lucide.createIcons({ root: band });
+        return;
+    }
     if (Number.isFinite(td.temp) && Number.isFinite(td.dew) && td.dew > td.temp) {
         td.dew = null; td.spread = null;
     }
@@ -106,8 +112,15 @@ async function _renderTempWidget(tempStr, nuageStr, icao) {
         .replace('{t}', td.temp)
         .replace('{td}', td.dew != null ? td.dew : '—')
         .replace('{s}', td.spread != null ? td.spread : '—');
-    el.innerHTML = `<i data-lucide="thermometer" class="widget-watermark"></i><div class="widget-title"><i data-lucide="thermometer" class="widget-title-icon"></i>${tr.lblWidgetTemp}</div><div class="widget-body"><div class="widget-row widget-inline"><span class="widget-ig"><span class="widget-label">${tr.lblTempShort} :</span><span class="widget-data">${td.temp}°C</span></span><span class="widget-ig"><span class="widget-label">${tr.lblDewShort} :</span><span class="widget-data">${td.dew != null ? td.dew + '°C' : '—'}</span></span></div><div class="widget-row widget-inline"><span class="widget-ig"><span class="widget-label">${tr.lblWidgetSpread} :</span><span class="widget-data" style="color:${spreadColor};">${td.spread != null ? td.spread + '°C' : '—'}</span></span></div><div class="widget-row widget-stack"><span class="widget-label" title="${_escAttr(tr.tipIcingCell)}">${tr.lblWidgetIcingCell}</span><span id="widget-icing-slot"><span class="widget-sub">…</span></span></div><div class="widget-row widget-stack"><span class="widget-label" title="${_escAttr(carbLabelTip)}">${tr.lblWidgetIcingCarb}</span><span id="widget-carb-slot"><span class="widget-sub">…</span></span></div></div>`;
+    // Case compacte : la mesure (T / Td, écart). L'interprétation (givrage) va dans le bandeau sous les cases.
+    el.innerHTML = `<i data-lucide="thermometer" class="widget-watermark"></i><div class="widget-title"><i data-lucide="thermometer" class="widget-title-icon"></i>${tr.lblWidgetTempDew}</div><div class="widget-body"><div class="widget-value">${td.temp}°<span class="widget-unit">/</span> ${td.dew != null ? td.dew + '°' : '—'}</div><div class="widget-row"><span class="widget-label">${tr.lblWidgetSpread}</span><span class="widget-data" style="color:${spreadColor};">${td.spread != null ? td.spread + '°C' : '—'}</span></div></div>`;
     if (window.lucide) window.lucide.createIcons({ root: el });
+    if (band) {
+        band.innerHTML = `<span class="widget-band-title"><i data-lucide="snowflake" class="widget-title-icon"></i>${tr.lblWidgetIcing}</span>`
+            + `<span class="widget-band-item"><span class="widget-label" title="${_escAttr(tr.tipIcingCell)}">${tr.lblIcingCellShort}</span><span id="widget-icing-slot"><span class="widget-sub">…</span></span></span>`
+            + `<span class="widget-band-item"><span class="widget-label" title="${_escAttr(carbLabelTip)}">${tr.lblIcingCarbShort}</span><span id="widget-carb-slot"><span class="widget-sub">…</span></span></span>`;
+        if (window.lucide) window.lucide.createIcons({ root: band });
+    }
     _renderCarbIcingPill(td);
     try {
         const fl = icao ? await fetchFreezingLevel(icao) : null;

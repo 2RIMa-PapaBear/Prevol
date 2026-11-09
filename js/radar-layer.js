@@ -189,6 +189,7 @@ export function createPrecipController(map) {
         while (tmp.firstChild) { _mountedGroups.push(tmp.firstChild); el.appendChild(tmp.firstChild); }
 
         if (window.lucide) window.lucide.createIcons({ root: el });
+        _majCurseur();
         const radarBtn = el.querySelector('.precip-toggle-radar');
         radarBtn?.addEventListener('click', async () => {
             radarVisible = !radarVisible;
@@ -202,6 +203,7 @@ export function createPrecipController(map) {
                 _pause();
                 _removeRadarLayer();
             }
+            _majCurseur();
         });
         el.querySelector('.precip-play-btn')?.addEventListener('click', async () => {
             await _ensureInit();
@@ -214,7 +216,14 @@ export function createPrecipController(map) {
         });
     }
 
+    // Curseur et heure seulement radar affiché : éteint, il ne montrait qu'un point et un tiret.
+    function _majCurseur() {
+        const g = controlsEl?.querySelector('.precip-slider-group');
+        if (g) g.style.display = radarVisible && radarFrames.length ? '' : 'none';
+    }
+
     function _syncSliderMax() {
+        _majCurseur();
         if (!controlsEl) return;
         const slider = controlsEl.querySelector('.precip-slider');
         if (slider) slider.max = String(Math.max(0, radarFrames.length - 1));
@@ -234,6 +243,7 @@ export function createPrecipController(map) {
                 _pause();
                 _removeRadarLayer();
             }
+            _majCurseur();
         },
         preload() { return _ensureInit().then(_syncSliderMax); },
         destroy() {
