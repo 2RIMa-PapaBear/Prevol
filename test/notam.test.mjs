@@ -123,6 +123,15 @@ test('collectFlatLocal : zone 30 NM + FIR + Autres, annotés', () => {
         'défaut 20 NM sans rayon explicite');
     assert.ok(flat[1]._grp.startsWith('Autres'));
 });
+
+test('collectFlatLocal : les NOTAM des terrains de la zone (dont le terrain lui-même) sont repris', () => {
+    const pib = { listnotams: { ADSur: {}, FIR: {}, Other: {} },
+        waypointDossiers: { LFRV: { aire_mouvement: [{ id: 5192, qLine: { traffic: 'IV' } }] }, LFRI: {} } };
+    const flat = collectFlatLocal(pib, ['LFRV'], 20);
+    assert.equal(flat.length, 1);
+    assert.equal(flat[0].id, 5192);
+    assert.equal(flat[0]._grp, 'LFRV');
+});
 import { airfieldsWithinNm } from '../js/notam.js';
 
 const APS = [

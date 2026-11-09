@@ -267,6 +267,10 @@ export function collectFlatLocal(pib, planRoute = [], radiusNm = null) {
     const icao = planRoute[0];
     const out = [];
     const push = (gLabel, list) => { for (const n of list || []) { n._grp = gLabel; out.push(n); } };
+    // Terrains de la zone (le terrain lui-même en tête) : affichés à l'écran, ils doivent aussi
+    // être analysés pour le bandeau et partir dans la sélection et le PDF.
+    for (const [ad, dos] of Object.entries(pib.waypointDossiers || {}))
+        push(ad, flatVfr(dos));
     push(icao ? `${groups.ADSur} ${icao}` : groups.ADSur, flatVfr(pib.listnotams?.ADSur));
     push(groups.FIR, flatVfrFir(pib.listnotams?.FIR));
     push(groups.Other, flatVfr(pib.listnotams?.Other));
