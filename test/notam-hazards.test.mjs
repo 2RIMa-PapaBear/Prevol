@@ -115,6 +115,17 @@ test('Contexte : piste retenue fermée, les NOTAM de l\'autre piste ne sont plus
     assert.equal(out.find(a => a.id === '5192').notes.at(-1).key, 'retained_rwy');
 });
 
+test('Bandeau : piste fermée hors piste retenue jamais repliée parmi les points d\'attention', () => {
+    const autres = [1, 2, 3, 4, 5, 6].map(i => N(7000 + i, 'MX', 'LC', 'LFRV', `TWY ${i} CLSD`));
+    const ctx = { ...CTX, runways: { LFRV: '26' } };
+    const html = bandeauHtml(analyserNotams([DIST, RWY_CLSD, ...autres], ctx), ctx, 'fr');
+    const [vu, replie] = html.split('<details');
+    assert.ok(replie, 'les six points d\'attention ordinaires restent repliés');
+    assert.match(vu, /E5192\/26/);
+    assert.doesNotMatch(replie, /E5192\/26/);
+    assert.match(html, /7 Attention/);
+});
+
 test('Horaires D) : seule une forme lue en entier peut déclasser', () => {
     assert.deepEqual(horairesQuotidiens('0800-1130 1300-1700'), [[480, 690], [780, 1020]]);
     assert.deepEqual(horairesQuotidiens('H24'), [[0, 1440]]);

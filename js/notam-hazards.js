@@ -283,25 +283,30 @@ function _ligne(a, lang) {
         + (notes ? `<span class="nz-notes">${_esc(notes)}</span>` : '')
         + `</button></li>`;
 }
+// Un NOTAM critique déclassé parce qu'il touche une autre piste que celle retenue au vent (piste fermée,
+// distances réduites) reste en vue : la piste retenue n'est qu'une estimation, le vent peut tourner.
+const _horsRepli = (a) => a.base === 'critique' && a.notes.some(nt => nt.key === 'other_rwy');
 // Bandeau en tête du dossier : critiques toujours visibles, points d'attention repliés au-delà de cinq.
 export function bandeauHtml(analyses, ctx = {}, lang = 'fr') {
     const c = compterNiveaux(analyses);
     const crit = analyses.filter(a => a.level === 'critique');
-    const att = analyses.filter(a => a.level === 'attention');
-    const pireNiv = crit.length ? 'critique' : att.length ? 'attention' : 'info';
+    const attTous = analyses.filter(a => a.level === 'attention');
+    const attVus = attTous.filter(_horsRepli);
+    const att = attTous.filter(a => !_horsRepli(a));
+    const pireNiv = crit.length ? 'critique' : attTous.length ? 'attention' : 'info';
     const parts = [];
     if (Number.isFinite(ctx.fromMs)) parts.push(_t(lang, 'nzBannerWindow').replace('{from}', _fmtZ(ctx.fromMs)).replace('{to}', _fmtZ(ctx.toMs)));
     if (Number.isFinite(ctx.cruiseAltFt)) parts.push(_t(lang, 'nzBannerAlt').replace('{alt}', String(Math.round(ctx.cruiseAltFt))));
     if (ctx.night === true || ctx.night === false) parts.push(_t(lang, ctx.night ? 'nzBannerNight' : 'nzBannerDay'));
-    const compte = [crit.length && `${crit.length} ${libelleNiveau('critique', lang)}`, att.length && `${att.length} ${libelleNiveau('attention', lang)}`].filter(Boolean).join(' · ');
+    const compte = [crit.length && `${crit.length} ${libelleNiveau('critique', lang)}`, attTous.length && `${attTous.length} ${libelleNiveau('attention', lang)}`].filter(Boolean).join(' · ');
     let html = `<section class="nz-banner nz-banner-${pireNiv}" aria-label="${_esc(_t(lang, 'nzBannerTitle'))}">`
         + `<div class="nz-banner-title">${_esc(_t(lang, 'nzBannerTitle'))}${compte ? ` — ${_esc(compte)}` : ''}</div>`
         + (parts.length ? `<p class="nz-banner-ctx">${_esc(parts.join(' · '))}</p>` : '');
-    if (!crit.length && !att.length) html += `<p class="nz-banner-none">${_esc(_t(lang, 'nzBannerNone'))}</p>`;
-    if (crit.length) html += `<ul class="nz-list">${crit.map(a => _ligne(a, lang)).join('')}</ul>`;
+    if (!crit.length && !attTous.length) html += `<p class="nz-banner-none">${_esc(_t(lang, 'nzBannerNone'))}</p>`;
+    if (crit.length || attVus.length) html += `<ul class="nz-list">${[...crit, ...attVus].map(a => _ligne(a, lang)).join('')}</ul>`;
     if (att.length) {
         const liste = `<ul class="nz-list">${att.map(a => _ligne(a, lang)).join('')}</ul>`;
-        html += att.length > 5 && crit.length
+        html += att.length > 5 && (crit.length || attVus.length)
             ? `<details class="nz-more"><summary>${_esc(`${att.length} ${libelleNiveau('attention', lang)}`)}</summary>${liste}</details>`
             : liste;
     }
