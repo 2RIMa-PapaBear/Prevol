@@ -3954,14 +3954,10 @@ html.theme-light .fw-aero { color: #1D4ED8; }
 .btn-editor-toggle svg { width: 14px; height: 14px; }
 @media (pointer: coarse) { .btn-editor-toggle { min-height: 44px; } }
 
-/* ============ Favoris : bande de puces sous la recherche sur écran étroit ============ */
-.fav-strip { display: none; }
+/* ============ Favoris : la bande de puces sous la recherche est masquée (demande pilote 10/11 :
+   incomprise sous la recherche) ; les favoris restent dans leur colonne, en bas de page sur écran étroit ============ */
+.fav-strip { display: none !important; }
 @media (max-width: 1100px) {
-    .fav-strip:not(:empty) {
-        display: flex; gap: var(--sp-2); margin-top: var(--sp-2); padding-bottom: 2px;
-        overflow-x: auto; scrollbar-width: none;
-    }
-    .fav-strip::-webkit-scrollbar { display: none; }
     /* La colonne complète des favoris (retrait, ordre, démarrage) et l'historique passent en bas */
     .side-stack { order: 2; }
 }
