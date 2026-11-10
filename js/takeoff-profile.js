@@ -1,4 +1,7 @@
+import { runwaySurfacePaint, runwayTdzMarksSvg } from './runway-paint.js';
+
 let _uidSeq = 0;
+const escapeAttr = (v) => String(v).replace(/[^A-Za-z0-9]/g, '');
 
 const FT_TO_M = 0.3048;
 function ftToM(ft) { return Math.round(ft * FT_TO_M); }
@@ -122,26 +125,38 @@ function _pasRegle(totalM, w) {
     const maxLbl = Math.max(3, Math.floor(w / 62));
     return [100, 200, 250, 500, 1000, 2000].find(p => totalM / p <= maxLbl) || 5000;
 }
-// Piste, seuils (piano), numéros, axe ; rwyH = hauteur ; endX null = fin de piste hors cadre
-function _piste(p, W, endX, qfu, rh, known) {
+// Revêtement : même rendu que la piste de la rose des vents (runway-paint.js).
+// Revêtement inconnu : fond uni, comme sur la rose.
+const PISTE_NUE = '#1E293B';
+const MARQUE = '#94A3B8';
+function _souple(paint) { return !!paint && !paint.edge; }
+// Piste, bords, axe, traces de pneus ; rh = hauteur ; endX null = fin de piste hors cadre
+function _piste(p, W, endX, qfu, rh, known, surfaceCode, uid) {
     const x1 = endX ?? W;
-    p.push(`<rect data-rwy="1" x="0.5" y="${PRY}" width="${x1 - 1}" height="${rh}" rx="2" fill="${ASPHALTE}"/>`);
-    p.push(`<line x1="${x1 - 1}" y1="${PRY}" x2="1" y2="${PRY}" stroke="#E2E8F0" stroke-width="1.2"/>`
-        + `<line x1="1" y1="${PRY + rh}" x2="${x1 - 1}" y2="${PRY + rh}" stroke="#E2E8F0" stroke-width="1.2"/>`
-        + `<line x1="1" y1="${PRY}" x2="1" y2="${PRY + rh}" stroke="#E2E8F0" stroke-width="1.2"/>`);
-    if (endX != null) p.push(`<line x1="${endX - 1}" y1="${PRY}" x2="${endX - 1}" y2="${PRY + rh}" stroke="#E2E8F0" stroke-width="1.2"${known ? '' : ' stroke-dasharray="3 3"'}/>`);
-    p.push(`<line x1="${qfu ? 44 : 24}" y1="${PRY + rh / 2}" x2="${x1 - (endX != null && qfu ? 44 : 10)}" y2="${PRY + rh / 2}" stroke="#F8FAFC" stroke-width="1.3" stroke-dasharray="10 8" opacity="0.7"/>`);
+    const geom = { x: 0.5, y: PRY, w: x1 - 1, h: rh, finVisible: endX != null };
+    const paint = runwaySurfacePaint(surfaceCode ? String(surfaceCode).toUpperCase() : null, 0, 0, uid, geom);
+    if (paint) p.push(`<defs>${paint.defs}</defs>`);
+    p.push(`<rect data-rwy="1" data-surface="${surfaceCode ? escapeAttr(surfaceCode) : ''}" x="0.5" y="${PRY}" width="${x1 - 1}" height="${rh}" rx="2" fill="${paint ? paint.fill : PISTE_NUE}" stroke="#475569"/>`);
+    if (paint && paint.over) p.push(`<rect x="0.5" y="${PRY}" width="${x1 - 1}" height="${rh}" rx="2" fill="${paint.over}"/>`);
+    if (paint) p.push(paint.extra);
+    if (paint && paint.edge) {
+        p.push(`<line x1="1" y1="${PRY + 0.8}" x2="${x1 - 1}" y2="${PRY + 0.8}" stroke="#E8EDF4" stroke-width="0.9" opacity="0.75"/>`
+            + `<line x1="1" y1="${PRY + rh - 0.8}" x2="${x1 - 1}" y2="${PRY + rh - 0.8}" stroke="#E8EDF4" stroke-width="0.9" opacity="0.75"/>`);
+    }
+    if (endX != null && !known) p.push(`<line x1="${endX - 1}" y1="${PRY}" x2="${endX - 1}" y2="${PRY + rh}" stroke="${MARQUE}" stroke-width="1.2" stroke-dasharray="3 3"/>`);
+    p.push(`<line x1="${qfu ? 44 : 24}" y1="${PRY + rh / 2}" x2="${x1 - (endX != null && qfu ? 44 : 10)}" y2="${PRY + rh / 2}" stroke="${MARQUE}" stroke-width="2" stroke-dasharray="10 8" opacity="0.6"/>`);
+    if (paint && paint.tdz) p.push(runwayTdzMarksSvg(0, 0, paint.tdz, geom));
+    return paint;
 }
+// Seuils et numéros comme sur la rose : QFU en service en vert, QFU opposée en gris
 function _seuils(p, endX, qfu, rh) {
-    const bars = 6, bh = (rh - 6) / bars;
-    const piano = (x) => { for (let i = 0; i < bars; i++) p.push(`<rect x="${x}" y="${(PRY + 3 + i * bh).toFixed(1)}" width="13" height="${(bh - 1.6).toFixed(1)}" fill="#F8FAFC"/>`); };
-    piano(4);
-    if (endX != null) piano(endX - 17);
-    if (!qfu) return;
     const cy = PRY + rh / 2;
-    p.push(`<text x="29" y="${cy + 4.5}" transform="rotate(90 29 ${cy})" text-anchor="middle" font-family="${MONO}" font-weight="700" font-size="12.5" fill="#F8FAFC">${qfu}</text>`);
+    p.push(`<line x1="7" y1="${PRY + 3}" x2="7" y2="${PRY + rh - 3}" stroke="var(--c-ok)" stroke-width="3" opacity="0.9"/>`);
+    if (endX != null) p.push(`<line x1="${endX - 8}" y1="${PRY + 3}" x2="${endX - 8}" y2="${PRY + rh - 3}" stroke="${MARQUE}" stroke-width="2" opacity="0.7"/>`);
+    if (!qfu) return;
+    p.push(`<text x="22" y="${cy + 4.5}" transform="rotate(90 22 ${cy})" text-anchor="middle" font-family="${MONO}" font-weight="900" font-size="13" fill="var(--c-ok)">${qfu}</text>`);
     const opp = qfuOpposee(qfu);
-    if (endX != null && opp) p.push(`<text x="${endX - 29}" y="${cy + 4.5}" transform="rotate(-90 ${endX - 29} ${cy})" text-anchor="middle" font-family="${MONO}" font-weight="700" font-size="12.5" fill="#F8FAFC">${opp}</text>`);
+    if (endX != null && opp) p.push(`<text x="${endX - 23}" y="${cy + 4.5}" transform="rotate(-90 ${endX - 23} ${cy})" text-anchor="middle" font-family="${MONO}" font-weight="800" font-size="13" fill="${MARQUE}" opacity="0.7">${opp}</text>`);
 }
 // Repère au-dessus de la piste : trait vertical, triangle, libellé (row 0 = haut, 1 = bas)
 function _repere(p, x, W, txt, col, row) {
@@ -176,7 +191,7 @@ function _margeSecurite(p, x0, x1, xMax, rh, pct = 20) {
     if (xb - xa < 1) return;
     p.push(`<rect data-marge20="1" x="${xa}" y="${PRY + 4}" width="${xb - xa}" height="${rh - 8}" fill="${MARGE_COL}" opacity="0.4"/>`);
     p.push(`<line x1="${xb}" y1="${PRY + 2}" x2="${xb}" y2="${PRY + rh - 2}" stroke="${MARGE_COL}" stroke-width="1.5"/>`);
-    if (xb - xa >= 36) p.push(`<rect x="${(xa + xb) / 2 - 14}" y="${PRY + rh / 2 - 7}" width="28" height="14" rx="7" fill="#2B3240"/>`);
+    if (xb - xa >= 36) p.push(`<rect x="${(xa + xb) / 2 - 14}" y="${PRY + rh / 2 - 7}" width="28" height="14" rx="7" fill="${ASPHALTE}"/>`);
     if (xb - xa >= 36) p.push(`<text x="${(xa + xb) / 2}" y="${PRY + rh / 2 + 3.5}" text-anchor="middle" font-family="${MONO}" font-size="11" font-weight="700" fill="#F8FAFC">${pct} %</text>`);
 }
 function _hachures(uid, col) {
@@ -207,9 +222,9 @@ export function takeoffProfileSvg(r, isFr = true, width = 340) {
         ? 'Plan de piste au décollage : roulement jusqu’à la rotation, montée jusqu’au passage des 50 ft, piste restante'
         : 'Takeoff runway plan: ground roll to rotation, climb to 50 ft, remaining runway';
     p.push(_hachures(uid, L.col));
-    _piste(p, L.W, known ? L.rwyEndX : L.W, qfu, rh, known);
+    const paint = _piste(p, L.W, known ? L.rwyEndX : L.W, qfu, rh, known, r.surfaceCode, uid);
     // Roulement (couleur du verdict), montée jusqu'au 50 ft (bleu), piste restante hachurée
-    p.push(`<rect x="1" y="${PRY + 4}" width="${Math.max(0, L.liftX - 1)}" height="${rh - 8}" fill="${L.col}" opacity="0.55"/>`);
+    p.push(`<rect x="1" y="${PRY + 4}" width="${Math.max(0, L.liftX - 1)}" height="${rh - 8}" fill="${L.col}" opacity="${_souple(paint) ? 0.8 : 0.55}"/>`);
     p.push(`<rect x="${L.liftX}" y="${PRY + rh / 2 - 3}" width="${Math.max(0, L.fiftyDrawX - L.liftX)}" height="6" rx="1.5" fill="${MONTEE}"/>`);
     const majoreFt = r.fiftyMargined ?? r.fiftyFt * (1 + (r.marginPct ?? 20) / 100);
     if (L.fiftyX < L.xR) _margeSecurite(p, L.fiftyX, majoreFt * L.pxPerFt, L.xR - 1, rh, r.marginPct ?? 20);
@@ -240,11 +255,11 @@ export function landingProfileSvg(r, isFr = true, width = 340) {
         ? 'Plan de piste à l’atterrissage : passage des 50 ft au seuil, toucher, roulement jusqu’à l’arrêt complet, piste restante'
         : 'Landing runway plan: 50 ft at the threshold, touchdown, roll to a full stop, remaining runway';
     p.push(_hachures(uid, L.col));
-    _piste(p, L.XR, endX, qfu, rh, L.known);
+    const paint = _piste(p, L.XR, endX, qfu, rh, L.known, r.surfaceCode, uid);
     // Le seuil est au bord gauche (passage des 50 ft) : approche en bleu jusqu'au toucher, puis roulement
     const touchX = Math.max(30, Math.min((r.fiftyFt - Math.min(r.rollFt, r.fiftyFt)) * L.pxPerFt, L.stopX - 8));
     p.push(`<rect x="1" y="${PRY + rh / 2 - 3}" width="${touchX - 1}" height="6" rx="1.5" fill="${MONTEE}"/>`);
-    p.push(`<rect x="${touchX}" y="${PRY + 4}" width="${Math.max(0, L.stopX - touchX)}" height="${rh - 8}" fill="${L.col}" opacity="0.55"/>`);
+    p.push(`<rect x="${touchX}" y="${PRY + 4}" width="${Math.max(0, L.stopX - touchX)}" height="${rh - 8}" fill="${L.col}" opacity="${_souple(paint) ? 0.8 : 0.55}"/>`);
     const majoreX = (r.fiftyMargined ?? r.fiftyFt * (1 + (r.marginPct ?? 20) / 100)) * L.pxPerFt;
     if (L.stopInFrame) _margeSecurite(p, L.stopX, majoreX, (endX ?? L.XR) - 1, rh, r.marginPct ?? 20);
     if (L.known && r.margin != null && r.margin >= 0) _marge(p, uid, Math.min(majoreX, (endX ?? L.XR) - 1), (endX ?? L.XR) - 1, rh, L.col, `+${ftToM(r.margin)} m`);

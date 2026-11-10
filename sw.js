@@ -126,6 +126,7 @@ const PRECACHE = [
     'js/route-zones-ui.js',
     'js/route-zones.js',
     'js/runway-notam.js',
+    'js/runway-paint.js',
     'js/runway-surface.js',
     'js/runways-geo.js',
     'js/sia-data.js',

@@ -379,6 +379,7 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 ## Journal des versions
 <!-- Journal régénéré automatiquement par scripts/update-docs.mjs à chaque `npm run pub`. -->
 <!-- debut journal -->
+- **2026-11-10** — Performances piste : le plan de piste reprend le rendu du revêtement de la rose des vents (module partagé runway-paint.js : asphalte,…
 - **2026-11-10** — Audit 09/11 : piste du verdict sur le vent courant (R-01), message d'une autre station en PRUDENCE (R-02), pistes parallèles : la plus…
 - **2026-11-09** — Piste fermée par NOTAM jamais retenue au vent ; NOTAM d'aller-retour (ADDepAdes) repris au départ ; horaires D) SR-SS calculés au lever et…
 - **2026-11-09** — AIRAC: fréquences eAIP + sup AIP (2026-11-09)
@@ -393,9 +394,8 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 - **2026-11-08** — Aller-retour : Posé / T&G / Survol réglables séparément à l'aller et au retour
 - **2026-11-08** — Log de nav à remplir : HEA calculées d'office et recalées sur les HRA, top HRA par appui long, heures en heure locale
 - **2026-11-08** — Carte plein cadre : le panneau Route défile au doigt sur tablette au lieu de déplacer la carte
-- **2026-11-08** — Log de nav à remplir dans l'appli : visionneuse PDF intégrée, champs à remplir, stylet et heures proposées par le GPS
 <!-- fin journal -->
-<!-- docs:lastSha=eba4f86951838254e73629e094ff585699ec821b -->
+<!-- docs:lastSha=7737fa1e295bd9bab5c25252de5ed16d0fdaa16a -->
 
 
 

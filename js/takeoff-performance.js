@@ -251,6 +251,7 @@ function _takeoffVerdict(icao, daResult, corr, surfaceCode, headwindKt = null, r
             level: 'unknown',
             aircraftName: acRef.name,
             surfaceNote,
+            surfaceCode: surfaceCode || null,
             headwindKt,
             windFactor: corr.windFactor ?? 1,
             message: isFr
@@ -298,6 +299,7 @@ function _takeoffVerdict(icao, daResult, corr, surfaceCode, headwindKt = null, r
         margin: Math.round(margin),
         level,
         surfaceNote,
+        surfaceCode: surfaceCode || null,
         surfaceFactor: corr.surfaceFactor,
         surfaceState: corr.surfaceState,
         massFactor: corr.massFactor ?? 1,
@@ -431,6 +433,7 @@ function _landingVerdict(icao, daResult, corr, headwindKt, activeName, isForecas
         crosswindKt: extra.crosswindKt ?? null,
         crosswindSide: extra.crosswindSide ?? null,
         surfaceFactor: corr.surfaceFactor,
+        surfaceCode: extra.surfaceCode ?? null,
         windFactor: corr.windFactor,
         slopeFactor: corr.slopeFactor ?? 1,
     };
@@ -494,7 +497,7 @@ export function evaluateLandingPerformance(icao) {
         ..._massAndSlope(ac, icao, slopeRwy, 'arrival'),
     });
     if (!corr) return null;
-    return _landingVerdict(icao, daResult, corr, headwindKt, activeName || state.activeRunwayName, false, { crosswindKt, crosswindSide });
+    return _landingVerdict(icao, daResult, corr, headwindKt, activeName || state.activeRunwayName, false, { crosswindKt, crosswindSide, surfaceCode });
 }
 function _landingWind(icao, apt, winds, forced) {
     const out = { headwindKt: null, crosswindKt: null, crosswindSide: null, activeName: null };
@@ -537,7 +540,7 @@ export function evaluateLandingFromRaw(icao, metar) {
         ..._massAndSlope(ac, icao, activeName, 'arrival'),
     });
     if (!corr) return null;
-    return _landingVerdict(icao, daResult, corr, headwindKt, activeName, true, { crosswindKt, crosswindSide });
+    return _landingVerdict(icao, daResult, corr, headwindKt, activeName, true, { crosswindKt, crosswindSide, surfaceCode });
 }
 const _destLdgCache = new Map();
 const _DEST_TTL_MS = 10 * 60 * 1000;
