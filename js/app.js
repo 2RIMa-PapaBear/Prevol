@@ -303,7 +303,8 @@ export function telechargerMessage(typeMessage) {
     state.requestedIcao = icao;
     document.dispatchEvent(new CustomEvent('airport-changed', { detail: { icao } }));
 
-    textarea.value = tr.searchInProgress;
+    // Un seul signal de chargement : le bouton qui tourne (E-03, audit 09/11). La zone de texte se vide.
+    textarea.value = '';
     if(activeBtn) activeBtn.classList.add('btn-loading');
     
     document.getElementById('lbl-info').innerHTML = '';

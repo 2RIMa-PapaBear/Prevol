@@ -69,8 +69,8 @@ function _render(body, ac, isFr) {
     const stCell = (s) => `
         <label class="wb-load">
             <span class="wb-load-lab"><span class="lab">${escapeHtml(s.name)}</span>${s.maxKg ? ` <span class="val">Max ${_m(s.maxKg, u.mass)}</span>` : ''}</span>
-            <input type="number" step="any" min="0" name="wb-load" aria-label="Masse embarquée au poste" class="wb-load-in" data-key="st:${escapeHtml(s.name)}"${s.maxKg ? ` max="${Math.floor(massFromKg(s.maxKg, u.mass) * 10) / 10}"` : ''} data-max="${s.maxKg || ''}" value="${loads.masses[s.name] ?? ''}" placeholder="0">
-            <input type="range" name="wb-load-range" aria-label="Réglage de la masse" class="wb-load-range" data-key="st:${escapeHtml(s.name)}" min="0" max="${s.maxKg ? Math.max(1, Math.round(massFromKg(s.maxKg, u.mass))) : 150}" step="1" value="${Math.round(massFromKg(loads.masses[s.name] || 0, u.mass))}">
+            <input type="number" step="any" min="0" name="wb-load" aria-label="${isFr ? `Masse ${escapeHtml(s.name)}` : `${escapeHtml(s.name)} mass`}" class="wb-load-in" data-key="st:${escapeHtml(s.name)}"${s.maxKg ? ` max="${Math.floor(massFromKg(s.maxKg, u.mass) * 10) / 10}"` : ''} data-max="${s.maxKg || ''}" value="${loads.masses[s.name] ?? ''}" placeholder="0">
+            <input type="range" name="wb-load-range" aria-label="${isFr ? `Réglage de la masse ${escapeHtml(s.name)}` : `${escapeHtml(s.name)} mass slider`}" class="wb-load-range" data-key="st:${escapeHtml(s.name)}" min="0" max="${s.maxKg ? Math.max(1, Math.round(massFromKg(s.maxKg, u.mass))) : 150}" step="1" value="${Math.round(massFromKg(loads.masses[s.name] || 0, u.mass))}">
         </label>`;
     const unusableL = (ac.unusableFuelL > 0) ? ac.unusableFuelL : 0;
     // Quantité embarquée inutilisable comprise : plafond = capacité totale du réservoir.
@@ -81,7 +81,7 @@ function _render(body, ac, isFr) {
             : 'Fuel on board at takeoff, unusable fuel included (limit: total tank capacity).'}">
             <span class="wb-load-lab"><span class="lab">${isFr ? 'Carburant embarqué (L)' : 'Fuel on board (L)'}</span>${fuelMaxL ? ` <span class="val">Max ${fuelMaxL}</span>` : ''}</span>
             <input type="number" step="any" min="0"${fuelMaxL ? ` max="${fuelMaxL}"` : ''} id="wb-fuel-l" data-key="fuel" data-max="${fuelMaxL || ''}" value="${loads.fuelL || ''}" placeholder="0">
-            <input type="range" name="wb-load-range" aria-label="Réglage de la masse" class="wb-load-range" data-key="fuel" min="0" max="${fuelMaxL ? Math.max(1, Math.round(fuelMaxL)) : 200}" step="1" value="${Math.round(loads.fuelL || 0)}">
+            <input type="range" name="wb-load-range" aria-label="${isFr ? 'Réglage du carburant embarqué' : 'Fuel on board slider'}" class="wb-load-range" data-key="fuel" min="0" max="${fuelMaxL ? Math.max(1, Math.round(fuelMaxL)) : 200}" step="1" value="${Math.round(loads.fuelL || 0)}">
         </label>` : '';
     const burnHidden = (fuelSt && isNav)
         ? `<input type="hidden" id="wb-burn-l" data-key="burn" value="${loads.burnL || ''}">`

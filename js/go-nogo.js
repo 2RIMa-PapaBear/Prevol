@@ -1,6 +1,6 @@
 import { state, I18N, parseVisiToMeters, getCeiling, memoGet, getFlightCategory, findActiveValueAtHour, escapeHtml } from './core.js';
 import { airspaceContextFor } from './vfr-minima.js';
-import { selectBestRunway, pistesFermeesPour } from './engine.js';
+import { selectBestRunway, contextePistes } from './engine.js';
 import { parseWindLoose, hasUnmeasuredCeiling, metarDataGaps } from './metar.js';
 import { analyzeWeatherAlerts, analyzeForecastAlerts, openThresholdsModal } from './weather.js';
 import { getAirportByICAO } from './ui-module.js';
@@ -92,6 +92,19 @@ export function evaluateGoNoGo() {
             });
         }
     }
+    // Message d'une autre station collé à la main (R-02, audit 09/11) : vent et pistes ne sont pas ceux du terrain
+    // sélectionné. La substitution automatique par la station la plus proche a déjà son propre avertissement.
+    if (parsed?.code && state.requestedIcao && !state.warningMessage
+        && String(parsed.code).toUpperCase() !== String(state.requestedIcao).toUpperCase()) {
+        if (verdict === 'GO') verdict = 'CAUTION';
+        reasons.push({
+            level: 'caution',
+            icon: 'map-pin-off',
+            text: isFr
+                ? `Message de la station ${parsed.code} — pistes, traversier et perfs analysés pour ${state.requestedIcao}`
+                : `Message from station ${parsed.code} — runway, crosswind and performance analysed for ${state.requestedIcao}`,
+        });
+    }
     const zoneLbl = ctx?.zone
         ? ` (${ctx.zone}${ctx.classe ? ` · cl. ${ctx.classe}` : ''}${ctx.unknown ? (isFr ? ' · zones indisponibles' : ' · zones unavailable') : ''})`
         : (ctx?.unknown ? (isFr ? ' (zones indisponibles — repli contrôlé)' : ' (zones unavailable — controlled fallback)')
@@ -115,8 +128,8 @@ export function evaluateGoNoGo() {
             level: 'danger',
             icon: 'cloud-fog',
             text: isFr
-                ? `Conditions IMC — sous les minima VMC${zoneLbl} (SERA.5005)`
-                : `IMC conditions — below VMC minima${zoneLbl} (SERA.5005)`,
+                ? `Conditions IMC — sous les minima VMC${zoneLbl} (SERA.5005, seuils opérationnels Prévol)`
+                : `IMC conditions — below VMC minima${zoneLbl} (SERA.5005, Prévol operational thresholds)`,
         });
     } else if (v.level === 'caution') {
         if (verdict === 'GO') verdict = 'CAUTION';
@@ -275,7 +288,7 @@ export function evaluateGoNoGo() {
     }
 
     const windStrs = tafWindCandidatesAt(parsed, parsed.isMetar ? null : _targetHour());
-    const xr = crosswindReason(windStrs, apt?.runways, getDeclinationForIcao(icao), getActiveAircraft()?.xwindLimitKt, isFr, pistesFermeesPour(icao));
+    const xr = crosswindReason(windStrs, apt?.runways, getDeclinationForIcao(icao), getActiveAircraft()?.xwindLimitKt, isFr, contextePistes(icao, apt));
     if (xr) {
         reasons.push(xr);
         if (xr.level === 'danger') verdict = 'NO-GO';

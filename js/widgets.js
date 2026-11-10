@@ -83,7 +83,7 @@ function _renderVisiWidget(visiStr, nuageStr) {
     const ceilFt = ceilHund * 100;
     const ceilUnlimited = ceilHund >= 999;
     if (!visiStr && !nuageStr) { _emptyWidget('widget-visi', 'eye', tr.lblWidgetVisi); return; }
-    const visiLabel = visiStr ? (visiM >= 10000 ? '> 10 km' : `${(visiM / 1000).toFixed(1)} km`) : '--';
+    const visiLabel = visiStr ? (visiM >= 10000 ? '≥ 10 km' : `${(visiM / 1000).toFixed(1)} km`) : '--';
     const visiColor = !visiStr ? 'var(--text-muted)' : (visiM < 1500 ? CAT_COLORS.IMC : (visiM < 5000 ? CAT_COLORS.MARGINAL : CAT_COLORS.VMC));
     const ceilUnmeasured = !!nuageStr && hasUnmeasuredCeiling(nuageStr);
     const ceilLabel = !nuageStr ? '--' : ceilUnmeasured ? tr.lblCeilingUnknown : (ceilUnlimited ? tr.lblWidgetUnlimited : `${ceilFt} ft`);

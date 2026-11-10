@@ -776,7 +776,7 @@ async function _generateNavLogPdfInto({ file = false, local = false } = {}) {
             maxOffsetNm: 25,
             rows: altRows.map(r => ({
                 code: r.code, name: r.name, cat: r.cat.cat,
-                visiStr: r.cat.visiM == null ? '—' : (r.cat.visiM >= 10000 ? '>10 km' : `${r.cat.visiM} m`),
+                visiStr: r.cat.visiM == null ? '—' : (r.cat.visiM >= 10000 ? '10 km+' : `${r.cat.visiM} m`),
                 ceilStr: r.cat.ceilHund === 999 ? '—' : `${r.cat.ceilHund * 100} ft`,
                 windStr: r.cat.wind
                     ? `${r.cat.wind.dir == null ? 'VRB' : String(r.cat.wind.dir).padStart(3, '0') + '°'} ${r.cat.wind.speed}${r.cat.wind.gust ? 'G' + r.cat.wind.gust : ''} kt`
@@ -1803,8 +1803,8 @@ function _renderInputs(from, to, fromName, toName, alt, tas, burn, isNight, isFr
                 <span>${isFr ? 'Alt. croisière (ft)' : 'Cruise alt (ft)'}</span>
                 <input type="number" id="fp-cruise-alt" value="${alt}" min="0" step="500" class="fp-input">
             </label>
-            <label class="fp-input-label">
-                <span>${isFr ? 'Vitesse air (kt)' : 'TAS (kt)'}</span>
+            <label class="fp-input-label" title="${isFr ? 'Vitesse vraie (TAS), pas l’IAS lue au badin : TAS ≈ IAS + 2 % par 1 000 ft.' : 'True airspeed (TAS), not the IAS on the airspeed indicator: TAS ≈ IAS + 2 % per 1,000 ft.'}">
+                <span>${isFr ? 'Vitesse air — TAS (kt)' : 'TAS (kt)'}</span>
                 <input type="number" id="fp-tas" value="${tas}" min="1" step="5" class="fp-input">
             </label>
             <label class="fp-input-label" title="${isFr ? 'Consommation de croisière de l\u2019avion actif — PARAMÈTRE INFORMATIF : issue de la fiche avion (fenêtre Flotte), elle alimente le devis mais ne se modifie pas ici.' : 'Cruise burn of the active aircraft — INFORMATIONAL: from the aircraft sheet (Fleet window), it feeds the quote but is not editable here.'}">

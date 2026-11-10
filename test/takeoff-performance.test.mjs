@@ -242,3 +242,25 @@ tMarge('marge de sécurité de la fiche avion : pourcentage appliqué, borné à
     assertMarge.equal(safetyMarginPct({}), 20);
     assertMarge.equal(safetyMarginPct(null), 20);
 });
+
+import { getActiveRunwayNameForIcao } from '../js/takeoff-performance.js';
+import { enrichAirport } from '../js/ui-module.js';
+import { state as _etat } from '../js/core.js';
+
+test('R-01 audit 09/11 : la piste du verdict suit le vent du message courant, le choix du pilote reste prioritaire', () => {
+    enrichAirport('LFZZ', { runways: ['07 (070°)/25 (250°)', '12 (120°)/30 (300°)'], lat: 48, lon: -3 });
+    const avant = { a: _etat.activeRunwayName, f: _etat.forcedRunway };
+    try {
+        _etat.activeRunwayName = '07';
+        _etat.forcedRunway = null;
+        assert.equal(getActiveRunwayNameForIcao('LFZZ', { dir: 240, speed: 10, varFrom: 200, varTo: 290 }, 0), '25',
+            'la piste de la rose (message précédent) ne fige plus le verdict');
+        _etat.forcedRunway = '12-30';
+        assert.equal(getActiveRunwayNameForIcao('LFZZ', { dir: 240, speed: 10 }, 0), '30', 'paire choisie par le pilote respectée');
+        _etat.forcedRunway = null;
+        assert.equal(getActiveRunwayNameForIcao('LFZZ', null, 0), '07', 'sans vent : repli sur la piste de la rose');
+    } finally {
+        _etat.activeRunwayName = avant.a;
+        _etat.forcedRunway = avant.f;
+    }
+});

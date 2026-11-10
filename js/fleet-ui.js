@@ -155,6 +155,7 @@ function _render() {
                     ${AIRCRAFT_DB.map((a, i) => `<option value="${i}">${_esc(a.name)}</option>`).join('')}
                 </select></label>
             </div>
+            <p id="fleet-from-db-note" class="fleet-from-note" role="status" hidden>${isFr ? 'Fiche chargée — « Enregistrer et ajouter » pour l’ajouter à la flotte.' : 'Sheet loaded — “Save and add” to add it to the fleet.'}</p>
             <div class="fleet-form-row">
                 <label>${isFr ? 'Nom / modèle' : 'Name / model'}<div class="fleet-name-field">
                     <input type="text" id="fleet-name" placeholder="${isFr ? 'ex: Cessna 172 SP' : 'e.g. Cessna 172 SP'}" maxlength="40" autocomplete="off">
@@ -171,7 +172,7 @@ function _render() {
                 <label>${isFr ? 'Franch. 50ft SL/ISA (ft)' : '50ft obstacle SL/ISA (ft)'}<input type="number" id="fleet-50ft" placeholder="${isFr ? 'ex. 1400' : 'e.g. 1400'}" min="0" step="10"></label>
             </div>
             <div class="fleet-form-row">
-                <label>${isFr ? 'Vitesse croisière (kt)' : 'Cruise speed (kt)'}<input type="number" id="fleet-cruise" placeholder="${isFr ? 'ex. 110' : 'e.g. 110'}" min="0" step="5"></label>
+                <label title="${isFr ? 'Vitesse vraie (TAS) de croisière, pas l’IAS : TAS ≈ IAS + 2 % par 1 000 ft.' : 'True cruise airspeed (TAS), not IAS: TAS ≈ IAS + 2 % per 1,000 ft.'}">${isFr ? 'Vitesse croisière — TAS (kt)' : 'Cruise speed — TAS (kt)'}<input type="number" id="fleet-cruise"placeholder="${isFr ? 'ex. 110' : 'e.g. 110'}" min="0" step="5"></label>
                 <label>${isFr ? 'Conso croisière (L/h)' : 'Cruise burn (L/h)'}<input type="number" id="fleet-burn" placeholder="${isFr ? 'ex. 35' : 'e.g. 35'}" min="0" step="1"></label>
                 <label title="${isFr ? 'Quantité INUTILISABLE du manuel de vol (jamais consommable, ex. 6 L sous la pompe) — le carburant embarqué du centrage l\u2019inclut (plafond : capacité totale du poste), et le devis l\u2019ajoute au total requis ; vide = tout le plein est utilisable' : 'UNUSABLE quantity from the POH (never burnable, e.g. 6 L below the pick-up) — the W&B fuel on board includes it (limit: total station capacity), and the quote adds it to the required total; empty = the whole load is usable'}">${isFr ? 'Inutilisable (L)' : 'Unusable (L)'}<input type="number" id="fleet-unusable" placeholder="${isFr ? 'ex. 6' : 'e.g. 6'}" min="0" max="99" step="1"></label>
             </div>
@@ -304,8 +305,21 @@ function _render() {
     document.getElementById('fleet-from-db')?.addEventListener('change', (e) => {
         const ac = AIRCRAFT_DB[parseInt(e.target.value, 10)];
         e.target.value = '';
-        if (ac) _applySuggestion(ac);
+        if (ac) { _applySuggestion(ac); _modeAjoutFiche(true); }
     });
+}
+// Fiche intégrée chargée dans le formulaire (E-01, audit 09/11) : le bouton dit qu'il crée l'avion.
+function _modeAjoutFiche(actif) {
+    const isFr = state.lang === 'fr';
+    const enEdition = !!document.getElementById('fleet-edit-id')?.value;
+    const on = actif && !enEdition;
+    const btn = document.getElementById('fleet-save');
+    if (btn) {
+        btn.innerHTML = `<i data-lucide="save"></i> ${on ? (isFr ? 'Enregistrer et ajouter' : 'Save and add') : (isFr ? 'Enregistrer' : 'Save')}`;
+        if (window.lucide) window.lucide.createIcons({ root: btn });
+    }
+    const note = document.getElementById('fleet-from-db-note');
+    if (note) note.hidden = !on;
 }
 let _suggestDebounce = null;
 
@@ -481,6 +495,7 @@ function _fillForm(id) {
 
     document.getElementById('fleet-form-title').textContent = isFr ? 'Modifier l\'avion' : 'Edit aircraft';
     document.getElementById('fleet-cancel-form').style.display = 'inline-block';
+    _modeAjoutFiche(false);
 }
 function _resetForm() {
     const isFr = state.lang === 'fr';
@@ -508,6 +523,7 @@ function _resetForm() {
     _renderWbSection();
     document.getElementById('fleet-form-title').textContent = isFr ? 'Ajouter un avion' : 'Add an aircraft';
     document.getElementById('fleet-cancel-form').style.display = 'none';
+    _modeAjoutFiche(false);
     const errEl = document.getElementById('fleet-form-error');
     if (errEl) errEl.textContent = '';
     _hideSuggest();

@@ -68,7 +68,7 @@ describe('dossier PDF vol local (19/09)', () => {
         assert.ok(texts.some(t => /Performances de d[eé]collage — LFRV/i.test(t)), 'section décollage');
         assert.ok(texts.some(t => /^ATTERRISSAGE — LFRV/.test(t)), 'section atterrissage (titre de section, majuscules)');
         const iAtt = texts.findIndex(t => /^ATTERRISSAGE — LFRV/.test(t));
-        const iFranch = texts.findIndex((t, i) => i > iAtt && /FRANCH\. 50\sFT BRUT \//.test(t));
+        const iFranch = texts.findIndex((t, i) => i > iAtt && /FRANCH\. 50\sFT CORR\. \//.test(t));
         assert.match(texts[iFranch + 1] || '', /^\+20\s%$/, 'Audit 07/11, C-19 : libellé « +20 % » à la suite');
         assert.equal(texts[iFranch + 2], '336 m', 'atterrissage sans brut connu : majoré seul');
         const iRoll = texts.findIndex((t, i) => i > iFranch && /^ROULEMENT$/.test(t));

@@ -4,7 +4,7 @@ import { densityAltitude, getPerformanceData } from './density-altitude.js';
 import { getAirportByICAO } from './ui-module.js';
 import { getActiveAircraft } from './aircraft-fleet.js';
 import { resolveLoads, computeWb } from './wb-core.js';
-import { selectBestRunway, pistesFermeesPour } from './engine.js';
+import { selectBestRunway, contextePistes } from './engine.js';
 import { getRunwaySurface, isSoftSurface, surfaceLabel, runwayBelongsToAirport } from './runway-surface.js';
 import { siaRunwayLengthFt, getSiaAirfield, getSiaRunways, siaDeclaredDistances } from './sia-data.js';
 import { runwayDistanceNotams, applyRunwayNotams } from './runway-notam.js';
@@ -77,13 +77,18 @@ export function getActiveRunwayNameForIcao(icao, wind = null, magDeclination = 0
     const apt = getAirportByICAO(icao);
     return _getActiveRunwayName(apt, wind, magDeclination);
 }
+// Piste du verdict recalculée sur le vent COURANT (R-01, audit 09/11) : state.activeRunwayName, posé par la rose
+// après l'évaluation, peut dater du message précédent ; il ne sert plus que de repli sans vent. Le choix du pilote
+// (state.forcedRunway, identifiant de paire « 07L-25R ») reste respecté par selectBestRunway.
 function _getActiveRunwayName(apt, wind = null, magDeclination = 0) {
     if (!apt || !Array.isArray(apt.runways) || apt.runways.length === 0) return null;
-    if (state.activeRunwayName && runwayBelongsToAirport(apt, state.activeRunwayName)) {
-        return state.activeRunwayName;
+    const fermees = contextePistes(apt.icao, apt);
+    if (wind) {
+        const sel = selectBestRunway(apt.runways, wind, state.forcedRunway, magDeclination, fermees);
+        if (sel?.active?.name) return sel.active.name;
     }
-    const rwyData = selectBestRunway(apt.runways, wind, state.forcedRunway, magDeclination, pistesFermeesPour(apt.icao));
-    return rwyData?.active?.name || null;
+    if (state.activeRunwayName && runwayBelongsToAirport(apt, state.activeRunwayName)) return state.activeRunwayName;
+    return selectBestRunway(apt.runways, null, state.forcedRunway, magDeclination, fermees)?.active?.name || null;
 }
 export function isRunwayLengthAuto(icao) {
     if (!icao) return false;
@@ -273,11 +278,11 @@ function _takeoffVerdict(icao, daResult, corr, surfaceCode, headwindKt = null, r
             ? `Marge faible — ${acRef.name}: roulement ${ftToMNeed(rollMargined)} m, 50 ft ${ftToMNeed(fiftyMargined)} m (+${marginPct} %), ${dist}${surfaceNote}${windNote}${declNote}`
             : `Tight margin — ${acRef.name}: roll ${ftToMNeed(rollMargined)} m, 50 ft ${ftToMNeed(fiftyMargined)} m (+${marginPct}%), ${dist}${surfaceNote}${windNote}${declNote}`,
         limitative: isFr
-            ? `PISTE LIMITATIVE (décollage) — ${lim.what} brut ${ftToMNeed(lim.raw)} m tient dans ${lim.ref} ${ftToMAvail(lim.len)} m, mais +${marginPct} % (${ftToMNeed(lim.mar)} m) dépasse${surfaceNote}${windNote}${declNote} : utilisable en respectant exactement les vitesses du manuel — pleins gaz sur freins, rotation au bon moment`
-            : `LIMITING RUNWAY (takeoff) — raw ${lim.what} ${ftToMNeed(lim.raw)} m fits in ${lim.ref} ${ftToMAvail(lim.len)} m but +${marginPct}% (${ftToMNeed(lim.mar)} m) does not${surfaceNote}${windNote}${declNote}: fly the book speeds — full power before brake release, rotate on speed`,
+            ? `PISTE LIMITATIVE (décollage) — ${lim.what} corrigé ${ftToMNeed(lim.raw)} m tient dans ${lim.ref} ${ftToMAvail(lim.len)} m, mais +${marginPct} % (${ftToMNeed(lim.mar)} m) dépasse${surfaceNote}${windNote}${declNote} : utilisable en respectant exactement les vitesses du manuel — pleins gaz sur freins, rotation au bon moment`
+            : `LIMITING RUNWAY (takeoff) — corrected ${lim.what} ${ftToMNeed(lim.raw)} m fits in ${lim.ref} ${ftToMAvail(lim.len)} m but +${marginPct}% (${ftToMNeed(lim.mar)} m) does not${surfaceNote}${windNote}${declNote}: fly the book speeds — full power before brake release, rotate on speed`,
         danger: isFr
-            ? `DÉCOLLAGE IMPOSSIBLE — ${acRef.name}: même sans marge, ${lim.what} brut ${ftToMNeed(lim.raw)} m > ${lim.ref} ${ftToMAvail(lim.len)} m (manque ${ftToMNeed(lim.raw - lim.len)} m)${surfaceNote}${windNote}${declNote}`
-            : `TAKEOFF NOT POSSIBLE — ${acRef.name}: even raw ${lim.what} ${ftToMNeed(lim.raw)} m > ${lim.ref} ${ftToMAvail(lim.len)} m (short by ${ftToMNeed(lim.raw - lim.len)} m)${surfaceNote}${windNote}${declNote}`,
+            ? `DÉCOLLAGE IMPOSSIBLE — ${acRef.name}: même sans marge, ${lim.what} corrigé ${ftToMNeed(lim.raw)} m > ${lim.ref} ${ftToMAvail(lim.len)} m (manque ${ftToMNeed(lim.raw - lim.len)} m)${surfaceNote}${windNote}${declNote}`
+            : `TAKEOFF NOT POSSIBLE — ${acRef.name}: even corrected ${lim.what} ${ftToMNeed(lim.raw)} m > ${lim.ref} ${ftToMAvail(lim.len)} m (short by ${ftToMNeed(lim.raw - lim.len)} m)${surfaceNote}${windNote}${declNote}`,
     };
 
     return {
@@ -314,9 +319,7 @@ export function evaluateTakeoffPerformance(icao) {
     const apt = getAirportByICAO(icao);
     const winds = _windsForActiveRunway();
     const wind = _parseWindForAxial(winds[0]);
-    const roseRwy = state.activeRunwayName;
-    const activeRwy = (roseRwy && runwayBelongsToAirport(apt, roseRwy) ? roseRwy : null)
-        || getActiveRunwayNameForIcao(icao, wind, getDeclinationForIcao(icao));
+    const activeRwy = getActiveRunwayNameForIcao(icao, wind, getDeclinationForIcao(icao));
     const wc = _worstOnEnd(icao, apt, activeRwy, winds);
     const headwindKt = wc ? Math.round(wc.headwindKt) : null;
     const extra = { surfaceCode, wet, contaminated, headwindKt, ..._massAndSlope(ac, icao, activeRwy) };
@@ -334,9 +337,7 @@ export function evaluateTakeoffFromRaw(icao, metar) {
     const ac = getActiveAircraft();
     const apt = getAirportByICAO(icao);
     const wind = parseWindGroupToKt(metar.raw);
-    const roseRwy = state.activeRunwayName;
-    const activeRwy = (roseRwy && runwayBelongsToAirport(apt, roseRwy) ? roseRwy : null)
-        || getActiveRunwayNameForIcao(icao, wind, getDeclinationForIcao(icao));
+    const activeRwy = getActiveRunwayNameForIcao(icao, wind, getDeclinationForIcao(icao));
     const wc = _worstOnEnd(icao, apt, activeRwy, wind ? [wind] : []);
     const headwindKt = wc ? Math.round(wc.headwindKt) : null;
     const corr = correctedTakeoffDistance(daResult.pa, daResult.oat,
@@ -374,7 +375,7 @@ export function _rwyEndHeading(apt, rwyName) {
     }
     return null;
 }
-function _windsForActiveRunway() {
+export function _windsForActiveRunway() {
     const parsed = state.lastParsed;
     if (!parsed?.base) return [];
     if (parsed.isMetar) return tafWindCandidatesAt(parsed, null);
@@ -461,11 +462,11 @@ function _landingVerdict(icao, daResult, corr, headwindKt, activeName, isForecas
             ? `Marge faible — 50 ft ${ftToMNeed(fiftyMargined)} m (+${marginPct} %), ${ldaTxt}${hwTxt}${declNote}`
             : `Tight margin — 50 ft ${ftToMNeed(fiftyMargined)} m (+${marginPct}%), ${ldaTxt}${hwTxt}${declNote}`,
         limitative: isFr
-            ? `PISTE LIMITATIVE (atterrissage) — brut ${ftToMNeed(corr.fiftyFt)} m tient dans ${ldaTxt}, mais +${marginPct} % (${ftToMNeed(fiftyMargined)} m) dépasse${hwTxt}${declNote} : posé court au seuil, visée de la zone d'aboutissement, remise de gaz sinon`
-            : `LIMITING RUNWAY (landing) — raw ${ftToMNeed(corr.fiftyFt)} m fits in ${ldaTxt} but +${marginPct}% (${ftToMNeed(fiftyMargined)} m) does not${hwTxt}${declNote}: aim for the touchdown zone, go around if not stable`,
+            ? `PISTE LIMITATIVE (atterrissage) — 50 ft corrigé ${ftToMNeed(corr.fiftyFt)} m tient dans ${ldaTxt}, mais +${marginPct} % (${ftToMNeed(fiftyMargined)} m) dépasse${hwTxt}${declNote} : posé court au seuil, visée de la zone d'aboutissement, remise de gaz sinon`
+            : `LIMITING RUNWAY (landing) — corrected 50 ft ${ftToMNeed(corr.fiftyFt)} m fits in ${ldaTxt} but +${marginPct}% (${ftToMNeed(fiftyMargined)} m) does not${hwTxt}${declNote}: aim for the touchdown zone, go around if not stable`,
         danger: isFr
-            ? `ATTERRISSAGE IMPOSSIBLE — même sans marge, brut ${ftToMNeed(corr.fiftyFt)} m > ${ldaTxt} (manque ${ftToMNeed(corr.fiftyFt - rwyLen)} m)${hwTxt}${declNote}`
-            : `LANDING NOT POSSIBLE — even raw ${ftToMNeed(corr.fiftyFt)} m > ${ldaTxt} (short by ${ftToMNeed(corr.fiftyFt - rwyLen)} m)${hwTxt}${declNote}`,
+            ? `ATTERRISSAGE IMPOSSIBLE — même sans marge, 50 ft corrigé ${ftToMNeed(corr.fiftyFt)} m > ${ldaTxt} (manque ${ftToMNeed(corr.fiftyFt - rwyLen)} m)${hwTxt}${declNote}`
+            : `LANDING NOT POSSIBLE — even corrected 50 ft ${ftToMNeed(corr.fiftyFt)} m > ${ldaTxt} (short by ${ftToMNeed(corr.fiftyFt - rwyLen)} m)${hwTxt}${declNote}`,
     };
     return { ...base, fiftyMargined, marginPct, runwayLength: rwyLen, distLabel: decl?.rwy ? `LDA ${decl.rwy}` : 'LDA', declared: decl, margin: Math.round(margin), level, message: messages[level] };
 }
@@ -501,7 +502,7 @@ function _landingWind(icao, apt, winds, forced) {
     const first = typeof winds[0] === 'string' ? _parseWindForAxial(winds[0]) : winds[0];
     if (!first) return out;
     const dec = getDeclinationForIcao(icao) || 0;
-    const sel = selectBestRunway(apt.runways, first, forced, dec, pistesFermeesPour(icao));
+    const sel = selectBestRunway(apt.runways, first, forced, dec, contextePistes(icao, apt));
     if (!sel?.active) return out;
     const w = worstRunwayWind(winds, sel.active.hdg, dec);
     out.activeName = sel.active.name;

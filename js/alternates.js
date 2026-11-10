@@ -429,7 +429,7 @@ function _render(rows, depIcao, ctx = { mode: 'local' }) {
         const visiM = r.cat.visiM;
         const ceilFt = r.cat.ceilHund === 999 ? null : r.cat.ceilHund * 100;
         const wind = r.cat.wind;
-        const visiStr = visiM == null ? '—' : (visiM >= 10000 ? '>10km' : `${visiM}m`);
+        const visiStr = visiM == null ? '—' : (visiM >= 10000 ? '≥10km' : `${visiM}m`);
         const ceilStr = ceilFt !== null ? `${ceilFt}ft` : '∞';
         const windStr = wind ? `${wind.dir === null ? 'VRB' : String(wind.dir).padStart(3, '0') + '°'} ${wind.speed}${wind.gust ? 'G' + wind.gust : ''}` : '—';
         const star = r.metarFrom ? '*' : '';

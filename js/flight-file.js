@@ -279,7 +279,7 @@ export async function showFlightFile(forceIcao) {
         return `<div style="display:flex; align-items:center; gap:6px;">
             <span style="font-family:'DM Mono',monospace; font-weight:700;">${escapeHtml(v.icao)}</span>
             <span style="color:${seen ? LVL.ok : LVL.warn}; font-weight:600;">${seen ? (isFr ? 'consultée' : 'viewed') + ' ' + seenLbl : (isFr ? 'à consulter' : 'to view')}</span>
-            <button data-vac="${escapeHtml(v.icao)}" style="margin-left:auto; height:22px; padding:0 8px; border:1px solid var(--border-color); border-radius:6px; background:transparent; color:var(--primary); font:600 var(--fs-legende) 'DM Sans',sans-serif; cursor:pointer;">${isFr ? 'Voir' : 'View'}</button>
+            <button data-vac="${escapeHtml(v.icao)}" style="margin-left:auto; min-height:24px; padding:0 8px; border:1px solid var(--border-color); border-radius:6px; background:transparent; color:var(--primary); font:600 var(--fs-legende) 'DM Sans',sans-serif; cursor:pointer;">${isFr ? 'Voir' : 'View'}</button>
         </div>`;
     }).join('');
 

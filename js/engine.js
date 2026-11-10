@@ -29,7 +29,7 @@ function _parseVent(seg) {
 function _parseVisi(seg) {
     const mVi = seg.match(/\s(\d{4}|[PM]?\d+SM|[PM]?\d+\s\d+\/\d+SM|[PM]?\d+\/\d+SM)(?:NDV|NDZ|ND)?\s/); if (!mVi) return '';
     let valVisi = mVi[1]; const visiM = parseVisiToMeters(valVisi);
-    if (valVisi === '9999') valVisi = '> 10 km'; else if (/^\d{4}$/.test(valVisi)) valVisi += ' m'; else if (valVisi.includes('SM')) { const clean = valVisi.replace(/^P/, '> ').replace(/^M/, '< ').replace('SM', ' SM'); valVisi = `${clean} (${visiM == null ? '?' : (visiM / 1000).toFixed(1)} km)`; }
+    if (valVisi === '9999') valVisi = '≥ 10 km'; else if (/^\d{4}$/.test(valVisi)) valVisi += ' m'; else if (valVisi.includes('SM')) { const clean = valVisi.replace(/^P/, '> ').replace(/^M/, '< ').replace('SM', ' SM'); valVisi = `${clean} (${visiM == null ? '?' : (visiM / 1000).toFixed(1)} km)`; }
     const dirMin = parseDirectionalMinVisi(seg);
     if (dirMin) valVisi += ` · min ${String(dirMin.m).padStart(4, '0')} m ${dirMin.dir}`;
     const rvr = parseRvr(seg);
@@ -110,7 +110,7 @@ export function analyserMETAR(rawText) {
     if (mQnh) valQnh = `${parseInt(mQnh[1], 10)} hPa`; else { const mA = baseSeg.match(/\bA(\d{4})\b/); if (mA) { const inHg = parseInt(mA[1], 10) / 100; valQnh = `${Math.round(inHg * 33.8639)} hPa (${inHg.toFixed(2)} inHg)`; } }
     const baseSegPadded = ' ' + baseSeg + ' ';
     const valVent = _parseVent(baseSegPadded); let valVisi = _parseVisi(baseSegPadded); let valNuage = _parseNuage(baseSeg);
-    if (baseSeg.includes('CAVOK')) { valNuage = 'CAVOK'; if (!valVisi) valVisi = '> 10 km'; }
+    if (baseSeg.includes('CAVOK')) { valNuage = 'CAVOK'; if (!valVisi) valVisi = '≥ 10 km'; }
     const valTempsTrad = _parsePhenomenes(baseSeg, ['METAR','SPECI','AUTO','KT','MPS','KMH','CAVOK','NCD','NOSIG','RMK','BECMG','TEMPO','SM']);
     const endH = obsStartH + 2; const baseLayer = { start: obsStartH, end: endH, becmgEnd: endH, type: 'BASE', prob: '', color: PALETTE[0], _lvl: 0 };
     const processedData = { temp: [{ ...baseLayer, val: valTemp }], qnh: [{ ...baseLayer, val: valQnh }], vent: [{ ...baseLayer, val: valVent }], visi: [{ ...baseLayer, val: valVisi }], temps: [{ ...baseLayer, val: valTempsTrad }], nuage: [{ ...baseLayer, val: valNuage }], soleil: [] };
@@ -120,7 +120,7 @@ export function analyserMETAR(rawText) {
         if (seg.includes('NOSIG')) return;
         const isTempo = seg.includes('TEMPO'); if (!isTempo) paletteCounter++;
         const color = isTempo ? UNIFIED_RED : PALETTE[paletteCounter % PALETTE.length];
-        const tVent = _parseVent(' ' + seg + ' '), tVisi = _parseVisi(' ' + seg + ' ') || (seg.includes('CAVOK') ? '> 10 km' : ''), tNuage = _parseNuage(seg), tTemps = _parsePhenomenes(seg, ['METAR','SPECI','AUTO','KT','MPS','KMH','CAVOK','NCD','NOSIG','RMK','BECMG','TEMPO','SM']);
+        const tVent = _parseVent(' ' + seg + ' '), tVisi = _parseVisi(' ' + seg + ' ') || (seg.includes('CAVOK') ? '≥ 10 km' : ''), tNuage = _parseNuage(seg), tTemps = _parsePhenomenes(seg, ['METAR','SPECI','AUTO','KT','MPS','KMH','CAVOK','NCD','NOSIG','RMK','BECMG','TEMPO','SM']);
         let blockStart = obsStartH, blockEnd = endH;
         const mFm = seg.match(/FM(\d{2})(\d{2})/), mTl = seg.match(/TL(\d{2})(\d{2})/), mAt = seg.match(/AT(\d{2})(\d{2})/);
         if (mFm) { blockStart = parseInt(mFm[1], 10) + parseInt(mFm[2], 10) / 60.0; if (blockStart < obsStartH - 12) blockStart += 24; }
@@ -188,7 +188,7 @@ export function analyserTAF(rawText) {
         if (seg.includes('TEMPO') || /PROB\d{2}/.test(seg)) { type = 'TEMPO'; isTempo = true; if (calcStart !== null) { start = calcStart; end = calcEnd; } } 
         else if (seg.includes('BECMG')) { type = 'BECMG'; if (calcStart !== null) { start = calcStart; becmgEnd = calcEnd; cursorTime = start; } if (idx > 0) paletteCounter++; } 
         else if (seg.includes('FM')) { type = 'FM'; const mFm = seg.match(/FM(\d{2})(\d{2})\d{2}/); if (mFm) { const fd = parseInt(mFm[1], 10), fh = parseInt(mFm[2], 10); let fDiffH = (fd * 24 + fh) - (d1 * 24 + h1); if (fDiffH < -100) fDiffH += daysInMonth * 24; cursorTime = start = globalStartH + fDiffH; } if (idx > 0) paletteCounter++; }
-        const block = { start, end, becmgEnd, vent: _parseVent(seg), visi: _parseVisi(seg) || (seg.includes('CAVOK') ? '> 10 km' : ''), temps: _parsePhenomenes(seg, ['TEMPO','BECMG','PROB','FM','KT','MPS','KMH','CAVOK','NCD','NOSIG','RMK','TX','TN','SM']), nuage: _parseNuage(seg), type, prob: (seg.match(/(PROB\d{2})/) || [''])[0], color: isTempo ? UNIFIED_RED : PALETTE[paletteCounter % PALETTE.length] };
+        const block = { start, end, becmgEnd, vent: _parseVent(seg), visi: _parseVisi(seg) || (seg.includes('CAVOK') ? '≥ 10 km' : ''), temps: _parsePhenomenes(seg, ['TEMPO','BECMG','PROB','FM','KT','MPS','KMH','CAVOK','NCD','NOSIG','RMK','TX','TN','SM']), nuage: _parseNuage(seg), type, prob: (seg.match(/(PROB\d{2})/) || [''])[0], color: isTempo ? UNIFIED_RED : PALETTE[paletteCounter % PALETTE.length] };
         if (isTempo) tempoLayers.push(block); else baseLayers.push(block);
     });
 
@@ -218,9 +218,24 @@ export function parseWindString(str) {
 export function pistesFermeesPour(icao, nowMs = Date.now()) {
     return pistesFermees(state._notamsFlat || [], icao, nowMs, nowMs + 6 * 3600000);
 }
-// `fermees` : seuils fermés par NOTAM. Une piste fermée n'est jamais retenue au vent ; elle reste dans la
-// liste, marquée `closed`, et seul un choix explicite du pilote (forcedId) peut la désigner.
-export function selectBestRunway(runways, wind, forcedId = null, magDeclination = 0, fermees = null) {
+// Contexte du choix de piste d'un terrain : seuils fermés par NOTAM et longueur de chaque piste (SIA, à défaut
+// base des terrains), pour départager des pistes parallèles.
+export function contextePistes(icao, apt = null, nowMs = Date.now()) {
+    const longueur = (nom) => {
+        const sia = icao ? siaRunwayFor(icao, nom) : null;
+        if (sia && typeof sia.len === 'number') return sia.len;
+        const ft = apt?.runwayLengths?.[nom];
+        return typeof ft === 'number' ? ft * 0.3048 : null;
+    };
+    return { fermees: pistesFermeesPour(icao, nowMs), longueur };
+}
+// `ctx` : contexte de contextePistes (ou directement l'ensemble des seuils fermés).
+// Une piste fermée n'est jamais retenue au vent ; elle reste dans la liste, marquée `closed`, et seul un choix
+// explicite du pilote (forcedId) peut la désigner. À vent de face égal (pistes parallèles, ou sans vent), la plus
+// longue passe devant.
+export function selectBestRunway(runways, wind, forcedId = null, magDeclination = 0, ctx = null) {
+    const fermees = ctx instanceof Set ? ctx : ctx?.fermees || null;
+    const longueur = typeof ctx?.longueur === 'function' ? ctx.longueur : null;
     if (!runways || runways.length === 0) return { active: null, list: [] };
     let magWindDir = null;
     if (wind && wind.dir !== null) {
@@ -239,10 +254,13 @@ export function selectBestRunway(runways, wind, forcedId = null, magDeclination 
         let activeName = name1, activeHdg = hdg1, oppName = name2, oppHdg = hdg2, activeHw = hw1;
         if (hw2 > hw1) { activeName = name2; activeHdg = hdg2; oppName = name1; oppHdg = hdg1; activeHw = hw2; }
         const closed = !!(fermees && (fermees.has(name1) || fermees.has(name2)));
-        return { id: `${name1}-${name2}`, label: `(${name1}-${name2})`, name: activeName, hdg: activeHdg, oppositeName: oppName, oppositeHdg: oppHdg, hw: activeHw, closed };
+        const len = longueur ? (longueur(name1) ?? longueur(name2) ?? null) : null;
+        return { id: `${name1}-${name2}`, label: `(${name1}-${name2})`, name: activeName, hdg: activeHdg, oppositeName: oppName, oppositeHdg: oppHdg, hw: activeHw, closed, len };
     }).filter(Boolean);
-    if (wind && wind.dir !== null && wind.speed > 0) list.sort((a, b) => b.hw - a.hw);
-    list.sort((a, b) => a.closed - b.closed);
+    const auVent = !!(wind && wind.dir !== null && wind.speed > 0);
+    list.sort((a, b) => (a.closed - b.closed)
+        || (auVent ? Math.round(b.hw) - Math.round(a.hw) : 0)
+        || ((b.len ?? -1) - (a.len ?? -1)));
 
     let active = list.find(r => !r.closed) || list[0] || null;
     let topList = list.slice(0, 6);
@@ -905,7 +923,7 @@ export function renderWindCompass(containerId, windStr, runways = null, forcedId
     const uid = getUniqueId();
     
     const rwyIcao = state.requestedIcao || state.lastParsed?.code;
-    const rwyData = selectBestRunway(runways, wind, forcedId, getDeclinationForIcao(rwyIcao), pistesFermeesPour(rwyIcao));
+    const rwyData = selectBestRunway(runways, wind, forcedId, getDeclinationForIcao(rwyIcao), contextePistes(rwyIcao, apt));
     const bestRwy = rwyData.active;
     const rwyList = rwyData.list;
     state.activeRunwayName = bestRwy?.name || null;
@@ -1106,7 +1124,7 @@ export function publishActiveRunway(apt) {
         }
     }
     const rwyData = selectBestRunway(apt.runways, parseWindLoose(windStr), state.forcedRunway,
-        getDeclinationForIcao(state.requestedIcao || parsed.code), pistesFermeesPour(apt.icao || state.requestedIcao || parsed.code));
+        getDeclinationForIcao(state.requestedIcao || parsed.code), contextePistes(apt.icao || state.requestedIcao || parsed.code, apt));
     state.activeRunwayName = rwyData.active?.name || null;
 }
 

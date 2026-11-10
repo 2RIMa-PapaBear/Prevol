@@ -1,6 +1,6 @@
 import { state, surfaceLabel as _surfaceLabel, SOFT_SURFACES, refineSiaSurfaceCode } from './core.js';
 import { getAirportByICAO } from './ui-module.js';
-import { selectBestRunway, pistesFermeesPour } from './engine.js';
+import { selectBestRunway, contextePistes } from './engine.js';
 import { siaRunwayFor, siaSurfaceCode } from './sia-data.js';
 export const surfaceLabel = _surfaceLabel;
 export function isSoftSurface(code) {
@@ -35,6 +35,6 @@ function _resolveActiveRunwayName(apt) {
     if (state.activeRunwayName && runwayBelongsToAirport(apt, state.activeRunwayName)) {
         return state.activeRunwayName;
     }
-    const rwyData = selectBestRunway(apt.runways, null, state.forcedRunway, 0, pistesFermeesPour(apt.icao));
+    const rwyData = selectBestRunway(apt.runways, null, state.forcedRunway, 0, contextePistes(apt.icao, apt));
     return rwyData?.active?.name || null;
 }

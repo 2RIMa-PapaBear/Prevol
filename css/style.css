@@ -769,6 +769,9 @@ body.mode-local #alternates-container { display: none !important; }
     border: 1px solid var(--border-color);
     background: #0F172A;
 }
+/* Chargement : le texte reste sous les tuiles (volets Leaflet au-dessus), visible tant qu'elles n'ont pas couvert le cadre. */
+.regional-map[data-chargement] { position: relative; }
+.regional-map[data-chargement]::before { content: attr(data-chargement); position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: var(--text-muted); font-size: var(--fs-corps); z-index: 0; pointer-events: none; }
 .regional-map .leaflet-control-attribution { background: rgba(15,23,42,0.8) !important; color: var(--fg-slate, #94A3B8) !important; }
 .regional-map .leaflet-control-attribution a { color: var(--fg-info, #38BDF8) !important; }
 .regional-map .leaflet-bar a { background: #1E293B !important; color: #F8FAFC !important; border-color: var(--border-color) !important; }
@@ -1289,7 +1292,7 @@ body.map-overlay-open { overflow: hidden; }
     color: inherit;
     letter-spacing: inherit;
 }
-.collapsible-btn { display: inline-block; border-radius: 4px; }
+.collapsible-btn { display: inline-flex; align-items: center; min-height: 24px; border-radius: 4px; }
 .collapsible-btn:focus-visible { outline-offset: 2px; }
 .mobile-tabs button[aria-current] { color: var(--primary-text, var(--primary)); }
 .collapsible-chevron {
@@ -1551,6 +1554,7 @@ body.map-overlay-open { overflow: hidden; }
     line-height: 1.5;
 }
 .fleet-form-hint i { flex-shrink: 0; margin-top: 1px; }
+.fleet-from-note { margin: calc(-1 * var(--sp-1)) 0 var(--sp-2); font-size: var(--fs-legende); color: var(--c-ok-text, var(--c-ok)); }
 .fleet-io { display: flex; gap: 8px; margin: 10px 0 4px 0; }
 .fleet-io .fleet-io-btn {
     flex: 1;

@@ -237,9 +237,8 @@
     var st = document.createElement('style');
     st.textContent = '.acc-lightbox{position:fixed;inset:0;z-index:2000;display:none;align-items:center;justify-content:center;padding:24px;background:rgba(15,23,42,.82);cursor:zoom-out}.acc-lightbox.on{display:flex}.acc-lightbox img{max-width:94vw;max-height:90vh;border:1px solid rgba(255,255,255,.55);box-shadow:0 18px 60px rgba(0,0,0,.55)}';
     document.head.appendChild(st);
-    var img = document.createElement('img');
-    img.alt = '';
-    lb.appendChild(img);
+    // Image créée à la première ouverture : pas de <img> sans src dans la page (A-02, audit 09/11).
+    var img = null;
     document.body.appendChild(lb);
     lb.addEventListener('click', function () { lb.classList.remove('on'); });
     document.addEventListener('keydown', function (e) {
@@ -249,6 +248,7 @@
         var shot = e.target.closest && e.target.closest('.acc-shot img');
         if (!shot) return;
         e.preventDefault();
+        if (!img) { img = document.createElement('img'); lb.appendChild(img); }
         img.src = shot.currentSrc || shot.src;
         img.alt = shot.alt || '';
         lb.classList.add('on');

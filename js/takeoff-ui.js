@@ -3,12 +3,11 @@ import { makeCollapsible } from './collapsible.js';
 import { mountTakeoffProfile, mountLandingProfile } from './takeoff-profile.js';
 import {
     evaluateTakeoffPerformance, evaluateLandingPerformance, evaluateLandingAtDestination,
-    getRunwayLength, getAircraftRef, getActiveRunwayNameForIcao, _parseWindForAxial, stopoverIcaos,
+    getRunwayLength, getAircraftRef, getActiveRunwayNameForIcao, _parseWindForAxial, _windsForActiveRunway, stopoverIcaos,
 } from './takeoff-performance.js';
 import { getFleet, getActiveAircraft, getActiveAircraftId, setActiveAircraft } from './aircraft-fleet.js';
 import { getDeclinationForIcao } from './magvar.js';
-import { getActiveRunwaySurfaceInfo, surfaceLabel, isSoftSurface, runwayBelongsToAirport } from './runway-surface.js';
-import { getAirportByICAO } from './ui-module.js';
+import { getActiveRunwaySurfaceInfo, surfaceLabel, isSoftSurface } from './runway-surface.js';
 let _ldgSeq = 0;
 let _estSeq = 0;
 export function showTakeoffWidget(icao) {
@@ -146,7 +145,7 @@ function _ldgSectionHTML(landing, icao, isFr, activeRwyFallback, etape = false) 
                     : `${escapeHtml(icao)} has no METAR — weather from <b>${escapeHtml(landing.metarFrom)}</b> (${landing.metarDistNm} NM)`}
             </div>` : ''}
             <div class="to-metrics-grid">
-                <span title="${isFr ? 'Le premier chiffre (blanc) = performance calculée du jour, le second (ambre) = distance majorée de la marge de sécurité de l’avion (Flotte) pour la comparaison à la LDA.' : 'First figure (white) = calculated performance, second (amber) = distance with the aircraft safety margin (Fleet) for LDA comparison.'}"><span class="lab">${isFr ? 'Franch. 50ft' : '50 ft obst.'} :</span> <span class="val">${ftToM(landing.fiftyFt)}m${landing.fiftyMargined ? ` <span class="to-warn">→ ${ftToM(landing.fiftyMargined)}m (+${landing.marginPct ?? 20} %)</span>` : ''}</span></span>
+                <span title="${isFr ? 'Le premier chiffre (blanc) = performance calculée du jour, le second (ambre) = distance majorée de la marge de sécurité de l’avion (Flotte) pour la comparaison à la LDA.' : 'First figure (white) = calculated performance, second (amber) = distance with the aircraft safety margin (Fleet) for LDA comparison.'}"><span class="lab">${isFr ? '50 ft corrigé' : '50 ft corrected'} :</span> <span class="val">${ftToM(landing.fiftyFt)}m${landing.fiftyMargined ? ` · <span class="to-warn">${isFr ? 'avec marge' : 'with margin'} +${landing.marginPct ?? 20} % : ${ftToM(landing.fiftyMargined)}m</span>` : ''}</span></span>
                 <span><span class="lab">${isFr ? 'Roulement' : 'Roll'} :</span> <span class="val">${ftToM(landing.rollFt)}m</span></span>
                 <span><span class="lab">${isFr ? 'Vent' : 'Wind'} :</span> <span class="val" title="${isFr ? 'F : vent de face · A : vent arrière · D/G : composante de travers droite/gauche' : 'H: headwind · T: tailwind · R/L: crosswind right/left'}">${hw == null ? '—' : `${Math.abs(hw)}kt ${hw >= 0 ? (isFr ? 'F' : 'H') : (isFr ? 'A' : 'T')}`}${landing.crosswindKt != null ? ` / ${landing.crosswindKt}kt ${landing.crosswindSide === 'D' ? (isFr ? 'D' : 'R') : (isFr ? 'G' : 'L')}` : ''}</span></span>
                 <span><span class="lab">${isFr ? 'Revêtement' : 'Surface'} :</span> <span class="val">${surfInfo ? escapeHtml(surfInfo.label) : '—'}${landing.surfaceFactor > 1
@@ -177,19 +176,14 @@ function render(container, r, icao) {
     const isFr = state.lang === 'fr';
 
     const lblRoll = isFr ? 'Roulement' : 'Ground roll';
-    const lbl50ft = isFr ? 'Franch. 50ft' : '50 ft obstacle';
+    const lbl50ft = isFr ? '50 ft corrigé' : '50 ft corrected';
     const lblDa = isFr ? 'Densité-alt.' : 'Density alt.';
     const lblAcRef = isFr ? 'Réf. avion' : 'A/C ref';
     const ref = getAircraftRef();
-    let rwyWind = null;
-    const ventStr = state.lastParsed?.base?.vent?.[0]?.val;
-    if (ventStr) {
-        rwyWind = _parseWindForAxial(ventStr);
-    }
-    const activeRwy = (state.activeRunwayName
-        && runwayBelongsToAirport(getAirportByICAO(icao), state.activeRunwayName))
-        ? state.activeRunwayName
-        : getActiveRunwayNameForIcao(icao, rwyWind, getDeclinationForIcao(state.requestedIcao || state.lastParsed?.code));
+    // Même piste que le verdict (R-01, audit 09/11) : vent du message courant, à l'heure visée pour un TAF.
+    const ventStr = _windsForActiveRunway()[0];
+    const rwyWind = ventStr ? _parseWindForAxial(ventStr) : null;
+    const activeRwy = getActiveRunwayNameForIcao(icao, rwyWind, getDeclinationForIcao(icao));
     const surfInfo = getActiveRunwaySurfaceInfo(icao);
     const surfSoft = surfInfo ? isSoftSurface(surfInfo.code) : false;
     const surfState = (r?.surfaceState && r.surfaceState !== 'dry') ? _surfaceState(r.surfaceState, isFr) : '';

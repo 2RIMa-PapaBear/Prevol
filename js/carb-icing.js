@@ -5,6 +5,8 @@ export function estimateCarbTempC(oatC) {
     if (typeof oatC !== 'number' || isNaN(oatC)) return null;
     return { min: oatC - CARB_DROP_MAX_C, max: oatC - CARB_DROP_MIN_C };
 }
+// Zones inspirées de l'abaque FAA (FAA-P-8740-12). La branche « sévère » jusqu'à +12 °C à écart ≤ 3 °C est plus
+// large que l'abaque (≈ +10 °C) : borne prudente assumée, signalée dans les libellés (R-04, audit 09/11).
 export function evaluateCarbIcing(oatC, tdC) {
     if (typeof oatC !== 'number' || isNaN(oatC) ||
         typeof tdC !== 'number' || isNaN(tdC)) return null;
@@ -42,7 +44,7 @@ export function carbIcingReason(oatC, tdC, isFr) {
         level: 'caution',
         icon: 'snowflake',
         text: isFr
-            ? `Givrage carburateur sévère à toutes puissances (T ${oatC} °C, écart ${r.spread} °C) — réchauffage carbu au point fixe et en vol`
-            : `Serious carburettor icing at any power (OAT ${oatC} °C, spread ${r.spread} °C) — carb heat at run-up and in flight`,
+            ? `Givrage carburateur sévère à toutes puissances (T ${oatC} °C, écart ${r.spread} °C ; borne prudente Prévol) — réchauffage carbu au point fixe et en vol`
+            : `Serious carburettor icing at any power (OAT ${oatC} °C, spread ${r.spread} °C; Prévol conservative bound) — carb heat at run-up and in flight`,
     };
 }

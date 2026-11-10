@@ -710,7 +710,8 @@ function _drawLegsContinuation(doc, c) {
 }
 
 export function fiftyCell(fr, rawM, marM, pct) {
-    const label = fr ? `Franch. 50\u00a0ft brut / +${pct}\u00a0%` : `50\u00a0ft raw / +${pct}%`;
+    // \u00ab corr. \u00bb : la distance inclut d\u00e9j\u00e0 densit\u00e9, vent et rev\u00eatement ; seule la marge s'ajoute (C-04, audit 09/11).
+    const label = fr ? `Franch. 50\u00a0ft corr. / +${pct}\u00a0%` : `50\u00a0ft corr. / +${pct}%`;
     return [label, rawM != null ? `${rawM} / ${marM} m` : `${marM} m`];
 }
 function _drawLandingSection(doc, ldg, fromIcao, L, R, y, fr, etape = false) {

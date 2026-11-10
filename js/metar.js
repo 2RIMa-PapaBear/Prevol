@@ -23,7 +23,7 @@ export function parseVisiToMeters(visiStr) {
     }
     const mMatch = visiStr.match(/(\d{4})/);
     if (mMatch) return parseInt(mMatch[1], 10);
-    if (/>\s*10\s*km/i.test(visiStr) || /10\s*km\+/i.test(visiStr)) return 10000;
+    if (/[>≥]\s*10\s*km/i.test(visiStr) || /10\s*km\+/i.test(visiStr)) return 10000;
     return null;
 }
 export function parseWindGroupToKt(raw) {

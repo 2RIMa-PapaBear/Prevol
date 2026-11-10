@@ -156,7 +156,9 @@ export function updateFinalUI(res, raw, forcedId) {
 
             let infoHtml = `<strong>${I18N[state.lang].lblAirport}</strong> `;
 
-            if (aptCode !== res.code && state.warningMessage) {
+            // Station du message ≠ terrain sélectionné : les deux codes s'affichent toujours (R-02, audit 09/11),
+            // qu'il s'agisse de la station la plus proche ou d'un message collé à la main.
+            if (aptCode !== res.code) {
                 const reqApt = getAirportByICAO(aptCode);
                 const reqName = reqApt ? reqApt.name : aptCode;
                 const sourceLabel = res.isMetar ? I18N[state.lang].lblMetarFrom : I18N[state.lang].lblTafFrom;
@@ -259,7 +261,7 @@ export function updateFlightCategoryBadge(catObj, iconName, showAnim, isMetar, i
     const ceilFt = getCeiling(nuageStr || '') * 100;
 
     let windLabel = windStr ? `${speed} KT` : '--';
-    let visiLabel = visiStr ? (visiM >= 10000 ? '> 10 km' : (visiM/1000).toFixed(1)+' km') : '--';
+    let visiLabel = visiStr ? (visiM >= 10000 ? '≥ 10 km' : (visiM/1000).toFixed(1)+' km') : '--';
     const ceilUnmeasured = !!nuageStr && hasUnmeasuredCeiling(nuageStr);
     const unmeasuredGrp = ceilUnmeasured ? (String(nuageStr).match(/\b(BKN|OVC)\/{3}/)?.[0] || 'BKN///') : '';
     let ceilLabel = !nuageStr ? '--'

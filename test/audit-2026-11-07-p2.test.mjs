@@ -98,9 +98,9 @@ describe('P2-7 · dossier PDF (audit 07/11, A-07, A-08, C-18, C-19)', () => {
         assert.equal(Math.round(l.pxPerFt * 1e6), Math.round(t.pxPerFt * 1e6));
         assert.equal(l.rwyEndInFrame, true);
     });
-    test('Audit 07/11, C-19 : décollage et atterrissage affichent le 50 ft brut et majoré, libellé « +15 % »', () => {
+    test('Audit 07/11, C-19 : décollage et atterrissage affichent le 50 ft corrigé et majoré, libellé « +15 % »', () => {
         const [lab, val] = fiftyCell(true, 392, 451, 15);
-        assert.match(lab, /brut \/ \+15 %/);
+        assert.match(lab, /corr. \/ \+15 %/);
         assert.equal(val, '392 / 451 m');
     });
     test('Audit 07/11, C-18 : la vitesse sol est celle du temps de vol (moyenne pondérée des tronçons)', () => {

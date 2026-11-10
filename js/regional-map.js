@@ -188,6 +188,8 @@ function _ensureMapReady(lat, lon) {
         _mapReadyPromise = (async () => {
         const el = document.getElementById('regional-map');
             if (!el) return;
+            // Texte affiché sous les tuiles tant qu'elles ne couvrent pas le cadre (E-03, audit 09/11).
+            el.dataset.chargement = state.lang === 'en' ? 'Loading map…' : 'Chargement de la carte…';
             if (typeof L === 'undefined') {
                 try { await window.__chargerLib(['vendor/leaflet.min.css', 'vendor/leaflet.min.js', 'vendor/leaflet-rotate.js']); }
                 catch { console.warn('Leaflet indisponible (vendor/) — carte régionale inactive'); return; }
@@ -634,8 +636,9 @@ function _mountFreeWpLayers(code, wp) {
         interactive: true,
         keyboard: false,
         draggable: !coarse,
-        icon: L.divIcon({ className: 'pin-hit', iconSize: [16, 16], iconAnchor: [8, 8] }),
+        icon: L.divIcon({ className: 'pin-hit', iconSize: [24, 24], iconAnchor: [12, 12] }),
     }).addTo(_map);
+    hit.getElement()?.setAttribute('aria-label', code);
     hit.bindPopup(() => _freeWpPopupHtml(code), { maxWidth: 250, keepInView: true, className: CLASSE_POPUP });
     hit.on('contextmenu', (e) => {
         L.DomEvent.stopPropagation(e);
@@ -1108,7 +1111,7 @@ function _decodeMetarForPopup(raw) {
         const vc = metarVisiCeilingHund(raw);
         const m = vc?.visiM;
         if (m != null) {
-            d.visi = m >= 10000 ? '10 km+' : (m >= 1000 ? (m / 1000).toFixed(m % 1000 ? 1 : 0) + ' km' : m + ' m');
+            d.visi = m >= 10000 ? '≥ 10 km' : (m >= 1000 ? (m / 1000).toFixed(m % 1000 ? 1 : 0) + ' km' : m + ' m');
         }
     }
 
@@ -1332,8 +1335,10 @@ function _addAirportMarker(lat, lon, icao, name, cat, isCurrent, rawMetar = null
     const hit = L.marker([lat, lon], {
         interactive: true,
         keyboard: false,
-        icon: L.divIcon({ className: 'pin-hit', iconSize: [16, 16], iconAnchor: [8, 8] }),
+        icon: L.divIcon({ className: 'pin-hit', iconSize: [24, 24], iconAnchor: [12, 12] }),
     }).addTo(_map);
+    // Zone de clic de 24 px minimum et nommée (WCAG 2.5.8 et 4.1.2 ; E-02, audit 09/11).
+    hit.getElement()?.setAttribute('aria-label', name ? `${icao} ${name}` : icao);
     marker.oaciLabel = _addOaciLabel(lat, lon, icao, name, sym);
     if (!isCurrent && _neighborRunwayLayer) {
         const apt = getAirportByICAO(icao);
