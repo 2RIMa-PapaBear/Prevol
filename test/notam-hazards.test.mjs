@@ -99,13 +99,15 @@ test('Contexte : interdiction VFR de nuit sans objet pour un vol de jour', () =>
     assert.equal(analyserNotam(NIGHT, { ...CTX, night: true }).level, 'critique');
 });
 
-test('Contexte : piste fermée qui touche la piste retenue reste critique, autre piste en « Attention »', () => {
+test('SERA.2010 b) : piste fermée par NOTAM toujours critique, qu’elle soit la piste sélectionnée ou une autre', () => {
     const a = analyserNotam(RWY_CLSD, { ...CTX, runways: { LFRV: '22' } });
     assert.equal(a.level, 'critique');
     assert.equal(a.notes.at(-1).key, 'retained_rwy');
     const b = analyserNotam(RWY_CLSD, { ...CTX, runways: { LFRV: '26' } });
-    assert.equal(b.level, 'attention');
+    assert.equal(b.level, 'critique');
     assert.equal(b.notes.at(-1).key, 'other_rwy');
+    const d = analyserNotam(DIST, { ...CTX, runways: { LFRV: '22' } });
+    assert.equal(d.level, 'attention', 'les distances d’une autre piste restent déclassées');
 });
 
 test('Contexte : piste retenue fermée, les NOTAM de l\'autre piste ne sont plus déclassés', () => {
@@ -115,14 +117,14 @@ test('Contexte : piste retenue fermée, les NOTAM de l\'autre piste ne sont plus
     assert.equal(out.find(a => a.id === '5192').notes.at(-1).key, 'retained_rwy');
 });
 
-test('Bandeau : piste fermée hors piste retenue jamais repliée parmi les points d\'attention', () => {
+test('Bandeau : distances réduites d\'une autre piste jamais repliées parmi les points d\'attention', () => {
     const autres = [1, 2, 3, 4, 5, 6].map(i => N(7000 + i, 'MX', 'LC', 'LFRV', `TWY ${i} CLSD`));
-    const ctx = { ...CTX, runways: { LFRV: '26' } };
-    const html = bandeauHtml(analyserNotams([DIST, RWY_CLSD, ...autres], ctx), ctx, 'fr');
+    const ctx = { ...CTX, runways: { LFRV: '22' } };
+    const html = bandeauHtml(analyserNotams([DIST, ...autres], ctx), ctx, 'fr');
     const [vu, replie] = html.split('<details');
     assert.ok(replie, 'les six points d\'attention ordinaires restent repliés');
-    assert.match(vu, /E5192\/26/);
-    assert.doesNotMatch(replie, /E5192\/26/);
+    assert.match(vu, /E5229\/26/);
+    assert.doesNotMatch(replie, /E5229\/26/);
     assert.match(html, /7 Attention/);
 });
 
@@ -180,11 +182,11 @@ test('Libellés FR/EN et échappement HTML', () => {
     const a = analyserNotam(RWY_CLSD, { ...CTX, runways: { LFRV: '26' } });
     assert.equal(libelleSujet(a, 'fr'), 'Piste fermée 04/22');
     assert.equal(libelleSujet(a, 'en'), 'Runway closed 04/22');
-    assert.match(libelleNotes(a, 'fr'), /piste retenue 26 non touchée/);
+    assert.match(libelleNotes(a, 'fr'), /piste sélectionnée 26 non concernée/);
     const f = analyserNotam(RWY_CLSD, { ...CTX, runways: { LFRV: '04' } });
-    assert.equal(libelleNotes(f, 'fr'), 'piste 04/22 fermée');
-    assert.equal(libelleNotes(f, 'en'), 'runway 04/22 closed');
-    assert.equal(libelleNotes(analyserNotam(DIST, { ...CTX, runways: { LFRV: '26' } }), 'fr'), 'concerne la piste retenue 26');
+    assert.equal(libelleNotes(f, 'fr'), 'piste 04/22 fermée — choisissez une autre piste');
+    assert.equal(libelleNotes(f, 'en'), 'runway 04/22 closed — choose another runway');
+    assert.equal(libelleNotes(analyserNotam(DIST, { ...CTX, runways: { LFRV: '26' } }), 'fr'), 'concerne la piste sélectionnée 26');
     const pieg = analyserNotam({ ...AD_CLSD, id: '"><img src=x>', itemA: 'LFPN' }, CTX);
     assert.doesNotMatch(bandeauHtml([pieg], CTX, 'fr'), /<img/);
 });

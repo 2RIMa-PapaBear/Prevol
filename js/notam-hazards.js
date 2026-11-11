@@ -67,6 +67,7 @@ const RE_PISTES = /\b(?:RWY|PISTE|QFU)\s*(\d{2}[LRC]?)(?:\s*\/\s*(\d{2}[LRC]?))?
 const KINDS_TERRAIN = new Set(['ad_closed', 'ad_vfr_closed', 'ad_restricted', 'rwy_closed', 'rwy_vfr_closed',
     'rwy_distances', 'rwy_limited', 'taxiway', 'fuel', 'lighting', 'obstacle', 'works', 'birds', 'unserviceable']);
 const KINDS_PISTE = new Set(['rwy_closed', 'rwy_vfr_closed', 'rwy_distances', 'rwy_limited']);
+const KINDS_FERMETURE = new Set(['rwy_closed', 'rwy_vfr_closed']);
 const KINDS_NUIT = new Set(['lighting', 'ad_vfr_closed', 'rwy_vfr_closed', 'vfr_prohibited']);
 // Marge sous la base d'un NOTAM d'espace pour le considérer hors de votre altitude.
 export const MARGE_ALTITUDE_FT = 1000;
@@ -211,7 +212,9 @@ export function analyserNotam(n, ctx = {}) {
     if (KINDS_PISTE.has(base.kind) && retenue && base.pistes.length) {
         if (_memePiste(base.pistes, retenue)) notes.push({ key: 'retained_rwy', rwy: retenue });
         else if (level === 'critique') {
-            level = 'attention';
+            // Une piste fermée reste critique même si ce n'est pas la piste sélectionnée (choix pilote 10/11) :
+            // seules les limitations d'une autre piste (distances, restrictions) passent en « Attention ».
+            if (!KINDS_FERMETURE.has(base.kind)) level = 'attention';
             notes.push({ key: 'other_rwy', rwy: retenue });
         }
     }

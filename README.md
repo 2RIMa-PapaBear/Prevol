@@ -379,6 +379,8 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 ## Journal des versions
 <!-- Journal régénéré automatiquement par scripts/update-docs.mjs à chaque `npm run pub`. -->
 <!-- debut journal -->
+- **2026-11-11** — NOTAM : piste fermée toujours Critique ; mentions « piste sélectionnée 08 non concernée », « piste 04/22 fermée — choisissez une autre…
+- **2026-11-10** — AIRAC: fréquences eAIP + sup AIP (2026-11-10)
 - **2026-11-10** — Favoris : bande de puces sous la recherche masquée sur tablette et téléphone (les favoris restent dans leur colonne en bas de page)
 - **2026-11-10** — Performances piste : le plan de piste reprend le rendu du revêtement de la rose des vents (module partagé runway-paint.js : asphalte,…
 - **2026-11-10** — Audit 09/11 : piste du verdict sur le vent courant (R-01), message d'une autre station en PRUDENCE (R-02), pistes parallèles : la plus…
@@ -392,10 +394,8 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 - **2026-11-08** — Journal des versions : entrées du 08/11
 - **2026-11-08** — AIRAC: fréquences eAIP + sup AIP (2026-11-08)
 - **2026-11-08** — Notices : escales réglables par passage sur un aller-retour
-- **2026-11-08** — Aller-retour : Posé / T&G / Survol réglables séparément à l'aller et au retour
-- **2026-11-08** — Log de nav à remplir : HEA calculées d'office et recalées sur les HRA, top HRA par appui long, heures en heure locale
 <!-- fin journal -->
-<!-- docs:lastSha=7c8a358e1acc81403c2e38e5e215437630854a04 -->
+<!-- docs:lastSha=3bb2bbe004f8fdbf87b935ad7a0b40a09fdc661f -->
 
 
 
