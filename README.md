@@ -379,6 +379,7 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 ## Journal des versions
 <!-- Journal régénéré automatiquement par scripts/update-docs.mjs à chaque `npm run pub`. -->
 <!-- debut journal -->
+- **2026-11-12** — Textes : suppression des mentions internes sans intérêt pour le pilote (« borne prudente Prévol », « seuils opérationnels Prévol ») dans le…
 - **2026-11-11** — NOTAM : piste fermée toujours Critique ; mentions « piste sélectionnée 08 non concernée », « piste 04/22 fermée — choisissez une autre…
 - **2026-11-10** — AIRAC: fréquences eAIP + sup AIP (2026-11-10)
 - **2026-11-10** — Favoris : bande de puces sous la recherche masquée sur tablette et téléphone (les favoris restent dans leur colonne en bas de page)
@@ -393,9 +394,8 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 - **2026-11-09** — NOTAM : une piste fermée hors piste retenue n'est plus repliée dans le bandeau des points à surveiller
 - **2026-11-08** — Journal des versions : entrées du 08/11
 - **2026-11-08** — AIRAC: fréquences eAIP + sup AIP (2026-11-08)
-- **2026-11-08** — Notices : escales réglables par passage sur un aller-retour
 <!-- fin journal -->
-<!-- docs:lastSha=3bb2bbe004f8fdbf87b935ad7a0b40a09fdc661f -->
+<!-- docs:lastSha=14bea99f10d022a9ffd7ba3d91821d9ad4ae91d1 -->
 
 
 

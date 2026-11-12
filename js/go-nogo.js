@@ -128,8 +128,8 @@ export function evaluateGoNoGo() {
             level: 'danger',
             icon: 'cloud-fog',
             text: isFr
-                ? `Conditions IMC — sous les minima VMC${zoneLbl} (SERA.5005, seuils opérationnels Prévol)`
-                : `IMC conditions — below VMC minima${zoneLbl} (SERA.5005, Prévol operational thresholds)`,
+                ? `Conditions IMC — sous les minima VMC${zoneLbl} (SERA.5005)`
+                : `IMC conditions — below VMC minima${zoneLbl} (SERA.5005)`,
         });
     } else if (v.level === 'caution') {
         if (verdict === 'GO') verdict = 'CAUTION';

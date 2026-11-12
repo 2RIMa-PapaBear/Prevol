@@ -72,8 +72,8 @@ describe('carb-icing — raison du verdict GO/NO-GO', () => {
         const r = carbIcingReason(10, 7, true);
         assert.equal(r.level, 'caution');
         assert.equal(r.icon, 'snowflake');
-        assert.match(r.text, /Givrage carburateur sévère à toutes puissances \(T 10 °C, écart 3 °C ; borne prudente Prévol\)/);
-        assert.match(carbIcingReason(10, 7, false).text, /^Serious carburettor icing at any power \(OAT 10 °C, spread 3 °C; Prévol conservative bound\)/);
+        assert.match(r.text, /Givrage carburateur sévère à toutes puissances \(T 10 °C, écart 3 °C\)/);
+        assert.match(carbIcingReason(10, 7, false).text, /^Serious carburettor icing at any power \(OAT 10 °C, spread 3 °C\)/);
     });
 
     test('zones descente, léger, nul ou entrées invalides → pas de raison', () => {

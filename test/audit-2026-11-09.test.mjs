@@ -48,14 +48,14 @@ describe('Audit 09/11/2026', () => {
         assert.equal(metar.parseVisiToMeters('> 10 km'), 10000);
     });
 
-    test('R-03 audit 09/11 : l\'IMC cite les seuils opérationnels Prévol en plus de SERA.5005', () => {
+    test('R-03 audit 09/11 : l\'IMC cite SERA.5005, sans mention interne à Prévol', () => {
         globalThis.SunCalc = undefined;
         core.state.lastParsed = engine.analyserMETAR('LFRV 091200Z 24010KT 1000 BR OVC003 12/11 Q1014');
         core.state.requestedIcao = 'LFRV';
         try {
             const r = gng.evaluateGoNoGo();
             assert.equal(r.verdict, 'NO-GO');
-            assert.ok(r.reasons.some(x => /SERA\.5005, seuils opérationnels Prévol/.test(x.text)));
+            assert.ok(r.reasons.some(x => /\(SERA\.5005\)$/.test(x.text)));
         } finally {
             core.state.lastParsed = null;
             core.state.requestedIcao = null;
