@@ -309,14 +309,16 @@ export function evaluateGoNoGo() {
 // Nuit aéronautique (règlement (UE) 923/2012, art. 2) : NO-GO ; « fin de journée proche » n'existe que de jour.
 export function nightReason({ nightNow = false, navNight = false, closingMin = null, vfrDayOnly = false } = {}, isFr = true) {
     if (nightNow || navNight) {
-        const quand = nightNow ? '' : (isFr ? ' (vol prévu, arrivée + réserve)' : ' (planned flight, arrival + reserve)');
+        const quoi = nightNow
+            ? (isFr ? 'Nuit aéronautique' : 'Aeronautical night')
+            : (isFr ? 'Arrivée de nuit' : 'Night arrival');
         return {
             level: 'danger',
             icon: 'moon',
             night: true,
             text: vfrDayOnly
-                ? (isFr ? `Nuit aéronautique${quand} — avion limité au VFR de jour (manuel de vol)` : `Aeronautical night${quand} — aircraft limited to day VFR (flight manual)`)
-                : (isFr ? `Nuit aéronautique${quand} — qualification nuit requise` : `Aeronautical night${quand} — night rating required`),
+                ? (isFr ? `${quoi} — avion limité au VFR de jour (manuel de vol)` : `${quoi} — aircraft limited to day VFR (flight manual)`)
+                : (isFr ? `${quoi} — qualification nuit requise` : `${quoi} — night rating required`),
         };
     }
     if (Number.isFinite(closingMin) && closingMin >= 1) {
