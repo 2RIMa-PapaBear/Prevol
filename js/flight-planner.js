@@ -112,7 +112,7 @@ export function trueCruiseAltitude(cruiseFt, qnh, oat, source = null, elevFt = 0
 }
 // QNH et température du DÉPART, lus seulement si le terrain affiché est ce départ : pas de correction
 // plutôt qu'une correction calée sur un autre terrain.
-function _depQnhOat(fromIcao) {
+export function _depQnhOat(fromIcao) {
     try {
         const lp = state?.lastParsed;
         if (!lp?.raw) return null;

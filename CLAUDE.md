@@ -37,14 +37,14 @@ Prévol : PWA de briefing VFR (météo METAR/TAF, plan de vol, log de nav PDF, p
   - `wb-core.js` (calcul) et `wb-ui.js` (affichage) ;
   - `flight-planner.js` et `flight-planner-ui.js`.
   - Les tests importent directement les modules métier. Respecter ce découpage.
-- **`js/engine.js`** dessine le graphique METAR/TAF sur `<canvas id="tafCanvas">`. Il y a une ligne par paramètre, plus la ligne Soleil (SunCalc, chargé depuis cdnjs). `ui-module.js` le pilote. `taf-chart-capture.js` le réutilise pour le PDF, avec `state.chartNoSunLayer`.
+- **`js/engine.js`** dessine le graphique METAR/TAF sur `<canvas id="tafCanvas">`. Il y a une ligne par paramètre, plus la ligne Soleil (SunCalc, embarqué dans `vendor/`). `ui-module.js` le pilote. `taf-chart-capture.js` le réutilise pour le PDF, avec `state.chartNoSunLayer`.
 - **Thème.** Les couleurs canvas viennent de `themeTokens()` (`js/night-mode.js`). Les couleurs CSS passent par des variables de `css/style.css`, avec le thème clair sous `html.theme-light`.
 - **Tailles de texte.** L'interface suit une échelle à 5 crans définie dans `css/style.css` : `--fs-legende` (12 px), `--fs-corps` (14), `--fs-sous` (16), `--fs-titre` (20), `--fs-valeur` (32), y compris en style inline. Espacements : `--sp-1` à `--sp-6`. Restent hors échelle : les tailles d'affichage (24 px et plus), les graphiques, les libellés de carte et les pages générées (PDF, fenêtre d'impression), qui n'ont pas accès à ces variables. `--fs-min` (12 px sous 600 px) ne subsiste que pour ces exceptions.
 - **Données.** Les données aéronautiques sont en JSON dans `data/`, avec une donnée `airac` contrôlée par les gardes AIRAC. Elles sont produites par les scripts `scripts/fetch-*.mjs`, à partir des exports SIA téléchargés à la main dans `telechargement AIRAC/` ou des API.
   - `data/airspaces/cells/` (environ 27 000 fichiers) et `data/vac-sia/` sont trop gros pour l'envoi normal : ils partent par `npm run cells`.
   - Le canal test lit ces deux dossiers à la racine de la prod, via `bigDataUrl()` (`js/data-base.js`).
   - Le calage des cartes VAC sur la carte (`calage` de `data/vac-circuits.json`) se recalcule par `npm run vac-georef`, lancé aussi en fin de `scripts/fetch-vac-atlas.mjs`. Un test échoue si un calage ne correspond plus au PDF de `data/vac-sia/`.
-- **Hors ligne.** Les dépendances sont dans `vendor/` : Leaflet, jsPDF, pdf.js 4 (via `js/pdfjs-global.js`), Lucide, geomag.
+- **Hors ligne.** Les dépendances sont dans `vendor/` : Leaflet, jsPDF, pdf.js 4 (via `js/pdfjs-global.js`), Lucide, geomag, SunCalc 1.8.0 (heures de soleil et nuit aéronautique).
   - `sw.js` précache la coquille de l'appli.
   - En local, désenregistrer le service worker et vider les caches avant de recharger, sinon d'anciens CSS et JS sont servis.
 - **Outils de debug.** Les outils de calibration des circuits VAC (`js/vac-circuits.js`, `DEBUG_TOOLS`) ne s'activent que sur localhost, 127.0.0.1 ou [::1]. Ils ne doivent pas apparaître en prod. Pour simuler la prod en local, utiliser l'hôte `prevol.localhost`.

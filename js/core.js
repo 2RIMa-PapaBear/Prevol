@@ -100,6 +100,7 @@ export const I18N = {
         favorisTitle: "<i data-lucide='star' class='icon-sm'></i> Favoris",
         favorisEmpty: "Aucun favori. Ajoutez un aéroport avec le bouton ci-dessous.",
         warnClosest: "Attention : Aucun message {type} disponible pour {req}. Affichage du plus proche ({found}).",
+        warnNearestPlace: "Station la plus proche de « {req} » : {found}.",
         errNoMsgNear: "Aucun message {type} trouvé près de {req}.",
         errDb: "Erreur : Impossible de contacter la base de données des aéroports.",
         errZone: "Erreur : Aucun aéroport compatible trouvé dans la zone.",
@@ -337,6 +338,7 @@ export const I18N = {
         favorisTitle: "<i data-lucide='star' class='icon-sm'></i> Favorites",
         favorisEmpty: "No favorites. Add an airport below.",
         warnClosest: "Warning: No {type} message available for {req}. Displaying the closest one ({found}).",
+        warnNearestPlace: "Closest station to “{req}”: {found}.",
         errNoMsgNear: "No {type} message found near {req}.",
         errDb: "Error: Unable to contact the airport database.",
         errZone: "Error: No compatible airport found in this area.",
@@ -1029,6 +1031,8 @@ const _omCache = new Map();
 const _omPending = new Map();
 const _OM_DELAY = 1500;
 const _OM_RETRY_BASE = 3000;
+// Les requêtes passent une par une : sans délai maximal, une seule réponse qui n'arrive jamais bloque toutes les suivantes.
+const _OM_TIMEOUT = 10000;
 const _OM_FRESH_MS = 5 * 60 * 1000;
 const _OM_STALE_MS = 30 * 60 * 1000;
 const _OM_IDB = 'openmeteo:v1';
@@ -1109,7 +1113,7 @@ async function _omFetchQueued(url) {
 
         for (let attempt = 0; attempt < 3; attempt++) {
             try {
-                const res = await fetch(url);
+                const res = await fetch(url, { signal: AbortSignal.timeout(_OM_TIMEOUT) });
                 if (res.status === 429) {
                     const wait = _OM_RETRY_BASE * (attempt + 1);
                     console.warn(`Open-Meteo 429, retry ${attempt + 1}/3 dans ${wait}ms`);

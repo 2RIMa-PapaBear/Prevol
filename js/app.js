@@ -225,13 +225,14 @@ async function _enrichFromOpenAIP(icao) {
     enrichAirport(icao, enriched);
     if (typeof enriched.magneticDeclination === 'number') {
         try {
-            const { state: _s } = await import('./core.js');
             const LS_KEY = 'magvar-cache';
             const cache = JSON.parse(localStorage.getItem(LS_KEY) || '{}');
             cache[icao.toUpperCase()] = enriched.magneticDeclination;
             localStorage.setItem(LS_KEY, JSON.stringify(cache));
         } catch {  }
     }
+    // Le pilote a changé de terrain pendant la requête : les données restent en mémoire, l'affichage ne bouge pas.
+    if (String(state.requestedIcao || '').toUpperCase() !== String(icao).toUpperCase()) return;
     showFrequenciesWidget(icao);
     state.lastRenderState = null;
     genererGraphique();
@@ -281,6 +282,9 @@ export function telechargerMessage(typeMessage) {
     if (!inputVal) return;
     
     const icao = inputVal.toUpperCase();
+    const estCode = /^[A-Z][A-Z0-9]{3}$/.test(icao);
+    // Recherche par nom de lieu : le terrain retenu est la station trouvée, pas le texte saisi.
+    let parLieu = !estCode;
     const throttleKey = `${icao}_${typeMessage}`;
     const now = Date.now();
     if (lastFetchTime[throttleKey] && (now - lastFetchTime[throttleKey] < 2000)) return; 
@@ -300,8 +304,12 @@ export function telechargerMessage(typeMessage) {
 
     state.forcedRunway = null;
     state.manualTargetHour = null;
-    state.requestedIcao = icao;
-    document.dispatchEvent(new CustomEvent('airport-changed', { detail: { icao } }));
+    state.warningMessage = '';
+    // Un nom de ville n'est pas un terrain : le terrain courant ne change qu'une fois la station trouvée.
+    if (estCode) {
+        state.requestedIcao = icao;
+        document.dispatchEvent(new CustomEvent('airport-changed', { detail: { icao } }));
+    }
 
     // Un seul signal de chargement : le bouton qui tourne (E-03, audit 09/11). La zone de texte se vide.
     textarea.value = '';
@@ -327,15 +335,16 @@ export function telechargerMessage(typeMessage) {
     }
     function restaurerDepartSurEchecTaf() {
         if (typeMessage !== 'taf') return;
+        if (!navDepAvant && parLieu) return;
         state.requestedIcao = navDepAvant || icao;
         document.dispatchEvent(new CustomEvent('airport-changed', { detail: { icao: state.requestedIcao } }));
     }
 
     function traiterSucces(codeOaciFinal, texteMeteo, codeDemandeInitial, stationActuelle) {
         if (perime()) return;
-        state.requestedIcao = codeDemandeInitial || codeOaciFinal;
+        state.requestedIcao = parLieu ? codeOaciFinal : (codeDemandeInitial || codeOaciFinal);
         document.dispatchEvent(new CustomEvent('airport-changed', { detail: { icao: state.requestedIcao } }));
-        const estSubstitut = codeDemandeInitial && codeOaciFinal !== codeDemandeInitial.toUpperCase();
+        const estSubstitut = !parLieu && codeDemandeInitial && codeOaciFinal !== codeDemandeInitial.toUpperCase();
         const tafConsult = typeMessage === 'taf' && estSubstitut;
         document.getElementById('icaoInput').value = estSubstitut ? codeDemandeInitial : codeOaciFinal;
         addToHistory(state.requestedIcao || codeOaciFinal);
@@ -344,6 +353,8 @@ export function telechargerMessage(typeMessage) {
         
         if (estSubstitut) {
             state.warningMessage = tr.warnClosest.replace('{type}', typeMessage.toUpperCase()).replace('{req}', codeDemandeInitial).replace('{found}', codeOaciFinal);
+        } else if (parLieu) {
+            state.warningMessage = tr.warnNearestPlace.replace('{req}', inputVal).replace('{found}', codeOaciFinal);
         } else {
             state.warningMessage = ''; 
         }
@@ -499,16 +510,42 @@ export function telechargerMessage(typeMessage) {
     // (liste des stations de la zone, parfois lente) ne part que s'il n'a pas de message.
     const direct = (lat, lon, name) => chercherParallel([{ code: icao, name: name || icao, lat, lon, dist: 0 }], icao,
         () => lancerRechercheZone(lat, lon, icao, name));
-    if (icao.length === 4 && /^[A-Z][A-Z0-9]{3}$/.test(icao)) {
+    // villeSeule : 4 lettres qui ne sont ni une station ni un terrain connu (« NICE », « LYON », « METZ »).
+    // La recherche se limite alors aux villes et villages, pour ne pas afficher la météo d'un lieu sans rapport.
+    function chercherParLieu(villeSeule) {
+        parLieu = true;
+        const filtre = villeSeule ? '&featureType=settlement' : '';
+        fetchAvecRelais(`https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(inputVal)}&format=json&limit=1${filtre}`, 'json')
+            .then(data => {
+                if (perime()) return;
+                if (!data || data.length === 0) {
+                    throw new Error(villeSeule
+                        ? tr.errNoMsgNear.replace('{type}', typeMessage.toUpperCase()).replace('{req}', icao)
+                        : 'Lieu introuvable sur la carte.');
+                }
+                lancerRechercheZone(parseFloat(data[0].lat), parseFloat(data[0].lon), null, inputVal);
+            })
+            .catch(err => {
+                if (perime()) return;
+                restaurerDepartSurEchecTaf();
+                textarea.value = I18N[state.lang].lblErrorPrefix + err.message;
+                state.warningMessage = '';
+                state.lastRenderState = null;
+                genererGraphique();
+                nettoyerUI();
+            });
+    }
+    if (estCode) {
         fetchAvecRelais(`https://aviationweather.gov/api/data/stationinfo?ids=${icao}&format=json`, 'json', 3600, { prioritaire: true })
             .then(data => {
+                if (perime()) return;
                 if (data && data.length > 0) direct(data[0].lat, data[0].lon, data[0].site || data[0].name);
                 else {
                     const localApt = getAirportByICAO(icao);
                     if (localApt && localApt.lat != null && localApt.lon != null) {
                         direct(localApt.lat, localApt.lon, localApt.name);
                     } else {
-                        chercherParallel([{ code: icao }], icao);
+                        chercherParLieu(true);
                     }
                 }
             })
@@ -523,20 +560,7 @@ export function telechargerMessage(typeMessage) {
         return;
     }
 
-    fetchAvecRelais(`https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(inputVal)}&format=json&limit=1`, 'json')
-        .then(data => {
-            if (perime()) return;
-            if (!data || data.length === 0) throw new Error('Lieu introuvable sur la carte.');
-            lancerRechercheZone(parseFloat(data[0].lat), parseFloat(data[0].lon), null, inputVal);
-        })
-	    .catch(err => {
-            if (perime()) return;
-	            textarea.value = I18N[state.lang].lblErrorPrefix + err.message;
-            state.warningMessage = '';
-            state.lastRenderState = null;
-            genererGraphique();
-            nettoyerUI();
-        });
+    chercherParLieu(false);
 }
 
 function _retirerEcranLancement() {

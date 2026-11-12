@@ -9,10 +9,14 @@ import { loadIcarusIndex, icarusEntry } from './icarus.js';
 import { getDeclinationForIcao } from './magvar.js';
 import { getFlightMode } from './flight-mode.js';
 import { stopoverIcaos } from './takeoff-performance.js';
+// Seul le dernier appel affiche : un appel plus ancien, encore en attente de ses données, ne doit pas
+// réécrire le panneau avec les fréquences d'un autre terrain.
+let _freqSeq = 0;
 export async function showFrequenciesWidget(icao) {
     const freqContainer = document.getElementById('frequencies-widget');
     const terrainContainer = document.getElementById('airfield-widget');
     if (!freqContainer || !terrainContainer) return;
+    const seq = ++_freqSeq;
 
     if (!icao) {
         freqContainer.style.display = 'none';
@@ -25,6 +29,7 @@ export async function showFrequenciesWidget(icao) {
         initAirportsDB().catch(() => {}),
         loadIcarusIndex().catch(() => null),
     ]);
+    if (seq !== _freqSeq) return;
     const apt = getAirportByICAO(icao);
     const { source, freqs } = getAirportFreqs(icao, apt?.frequencies);
     const sia = aux ? getSiaAirfield(icao) : null;
@@ -34,6 +39,7 @@ export async function showFrequenciesWidget(icao) {
     const ident = identityRows(icao, apt, sia, isFr);
     const runways = runwayRows(icao, apt, sia);
     const avecCarte = await hasVac(icao).catch(() => false);
+    if (seq !== _freqSeq) return;
     const icarus = icarusEntry(icao);
     // Terrains du vol : départ, étapes posées, arrivée, dégagement (mode navigation).
     const others = [];
@@ -70,6 +76,7 @@ export async function showFrequenciesWidget(icao) {
             title: titre(role, code, 1),
         });
     }
+    if (seq !== _freqSeq) return;
     if (freqBlocks.length) {
         const body = makeCollapsible(freqContainer, isFr ? 'Fréquences' : 'Frequencies', 'headset');
         renderFrequencies(body, freqBlocks, isFr);

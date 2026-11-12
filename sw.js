@@ -41,6 +41,7 @@ const PRECACHE = [
     'vendor/geomag.js?v=1.600',
     'vendor/lucide.min.js?v=1.600',
     'vendor/qrcode.min.js?v=1.600',
+    'vendor/suncalc.min.js?v=1.600',
     'js/agglomerations-ui.js',
     'js/agglomerations.js',
     'js/aircraft-database.js',
@@ -164,6 +165,7 @@ const PRECACHE = [
     'vendor/pdfjs-4.10.38.min.js',
     'vendor/pdfjs-worker-4.10.38.min.js',
     'vendor/qrcode.min.js',
+    'vendor/suncalc.min.js',
     'css/chart.css',
     'css/fonts.css',
     'css/style.css',
@@ -185,7 +187,8 @@ async function trimCache(name, max) {
     try {
         const c = await caches.open(name);
         const keys = await c.keys();
-        if (keys.length > max) await caches.delete(name);
+        // Les clés sortent dans l'ordre d'entrée : seules les plus anciennes partent, pas tout le cache.
+        await Promise.all(keys.slice(0, Math.max(0, keys.length - max)).map((k) => c.delete(k)));
     } catch {  }
 }
 self.addEventListener('activate', (event) => {
@@ -242,10 +245,36 @@ async function networkFirst(request, cacheName = CACHE) {
         }
         return response;
     } catch {
-        return (await cache.match(request))
-            || (cacheName === CACHE ? (await cache.match('./')) : null)
-            || Response.error();
+        // Pas de repli sur la page d'accueil ici : un module ou un JSON absent doit échouer, pas recevoir du HTML.
+        return (await cache.match(request)) || Response.error();
     }
+}
+// Ouverture d'une page. Le réseau d'abord ; s'il ne répond pas en DELAI_PAGE_MS ou s'il échoue, la page part
+// du cache, et tout ce qu'elle charge ensuite aussi (pagesSurCache) : mêler une page en cache à des modules
+// venus du réseau donnerait deux versions de l'appli dans la même page.
+const DELAI_PAGE_MS = 5000;
+const pagesSurCache = new Set();
+async function ouvrirPage(event) {
+    const req = event.request;
+    const cache = await caches.open(CACHE);
+    const copie = (await cache.match(req)) || (await cache.match('./')) || null;
+    let garder = true;
+    const reseau = fetch(req, { cache: 'no-cache' }).then((response) => {
+        if (garder && response && response.ok) cache.put(req, response.clone()).catch(() => {});
+        return response;
+    });
+    if (!copie) return reseau.catch(() => Response.error());
+    let minuterie;
+    const tropLent = new Promise((r) => { minuterie = setTimeout(r, DELAI_PAGE_MS, null); });
+    const reponse = await Promise.race([reseau.catch(() => null), tropLent]);
+    clearTimeout(minuterie);
+    if (reponse) return reponse;
+    garder = false;
+    if (event.resultingClientId) {
+        if (pagesSurCache.size > 50) pagesSurCache.clear();
+        pagesSurCache.add(event.resultingClientId);
+    }
+    return copie;
 }
 self.addEventListener('fetch', (event) => {
     const req = event.request;
@@ -255,7 +284,7 @@ self.addEventListener('fetch', (event) => {
         return;
     }
     if (req.mode === 'navigate') {
-        event.respondWith(networkFirst(req));
+        event.respondWith(ouvrirPage(event));
         return;
     }
     if (req.method !== 'GET') return;
@@ -271,5 +300,7 @@ self.addEventListener('fetch', (event) => {
         event.respondWith(networkFirst(req, PDF_CACHE));
         return;
     }
-    event.respondWith(networkFirst(req));
+    event.respondWith(url.origin === self.location.origin && pagesSurCache.has(event.clientId)
+        ? cacheFirst(req)
+        : networkFirst(req));
 });

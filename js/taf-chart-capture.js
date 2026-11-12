@@ -1,10 +1,9 @@
 import { state } from './core.js';
 export async function captureTafChart(rawTaf) {
-    let mod = null;
-    try {
-        mod = await import('./app.js');
-    } catch { return null; }
-    if (!mod?.genererGraphique) return null;
+    // Le graphique se redessine par le rappel posé par app.js. Importer './app.js' ici en chargerait
+    // une seconde copie : la page le charge avec « ?v= », donc sous une autre adresse de module.
+    const generer = state.refreshCallback;
+    if (typeof generer !== 'function') return null;
 
     const input = document.getElementById('tafInput');
     const canvas = document.getElementById('tafCanvas');
@@ -34,7 +33,7 @@ export async function captureTafChart(rawTaf) {
         state.lastCacheKey = null;
         state.manualTargetHour = -1;
         state.chartNoSunLayer = true;
-        mod.genererGraphique();
+        generer();
         await new Promise((r) => {
             let done = false;
             const fin = () => { if (!done) { done = true; clearTimeout(timer); r(); } };
@@ -56,7 +55,7 @@ export async function captureTafChart(rawTaf) {
             state.chartRenderWidthOverride = savedW;
             Object.assign(state, saved);
             state.lastRenderState = null;
-            mod.genererGraphique();
+            generer();
         } catch {   }
     }
 }

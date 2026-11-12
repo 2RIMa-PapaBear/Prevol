@@ -379,6 +379,8 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 ## Journal des versions
 <!-- Journal régénéré automatiquement par scripts/update-docs.mjs à chaque `npm run pub`. -->
 <!-- debut journal -->
+- **2026-11-13** — Audit du 12/11 : état de piste sur codes composés, altitude vraie appliquée, longueur de piste prudente hors SIA, SunCalc embarqué,…
+- **2026-11-12** — AIRAC: fréquences eAIP + sup AIP (2026-11-12)
 - **2026-11-12** — Verdict nuit : « Arrivée de nuit » quand seul le vol prévu déborde sur la nuit, à la place de « Nuit aéronautique (vol prévu, arrivée +…
 - **2026-11-12** — Textes : suppression des mentions internes sans intérêt pour le pilote (« borne prudente Prévol », « seuils opérationnels Prévol ») dans le…
 - **2026-11-11** — NOTAM : piste fermée toujours Critique ; mentions « piste sélectionnée 08 non concernée », « piste 04/22 fermée — choisissez une autre…
@@ -392,10 +394,8 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 - **2026-11-09** — openAIP: fréquences eAIP + radio-points + sup AIP (2026-11-09)
 - **2026-11-09** — NOTAM : « piste 04/22 fermée » quand la piste du vent est fermée, « concerne la piste retenue » au lieu de « touche »
 - **2026-11-09** — NOTAM en mode Local : les NOTAM des terrains de la zone (dont le terrain lui-même) sont analysés dans le bandeau et inclus dans le PDF
-- **2026-11-09** — NOTAM : une piste fermée hors piste retenue n'est plus repliée dans le bandeau des points à surveiller
-- **2026-11-08** — Journal des versions : entrées du 08/11
 <!-- fin journal -->
-<!-- docs:lastSha=b5456503c85704bf7b2a57492fd1d137b25043d6 -->
+<!-- docs:lastSha=b2be2589fbfb6346c343caf6ef9902abea886ad6 -->
 
 
 

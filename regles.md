@@ -50,6 +50,7 @@ Les références sont celles citées par le code et les rapports d'audit. Celles
 | R18 | Niveaux semi-circulaires au-dessus de 3 000 ft ASFC | 3 000 ft | SERA.5005 g), AIP ENR 1.7.5 | js/flight-planner.js | `SEMICIRCULAR_MIN_FT = 3000` |
 | R19 | Altitude de transition | 5 000 ft | AIP ENR 1.7 | js/flight-planner.js | `TRANSITION_ALT_FT = 5000` |
 | R20 | Marge calculée sur l'altitude vraie (QNH bas, air froid) | 27,3 ft/hPa | Audit 23/10, M4 | js/flight-planner.js | `27.3 * (1013.25 - qnh)` |
+| R93 | Marge au relief : QNH et température lus dans le METAR du départ, dont le texte est conservé à l'analyse | — | Audit 23/10, M4 ; inspection du 12/11 | js/engine.js | `raw: metar` |
 | R21 | Pas de VFR au-dessus du FL195 | FL195 | SERA.5005 | js/airspace-profile.js | `MAX_BASE_FT = 19500` |
 | R22 | Zones R, D et P toujours montrées sur le profil | — | Consigne pilote 20/09, audit 27/09 A8 | js/airspace-profile.js | `const rdp = isRdpZone(as.name` |
 | R23 | Limites ASFC converties avec le relief, zone toujours élargie | — | Audit 27/09, M13 | js/airspace-profile.js | `const _elevs = points.map(p => p.elevFt)` |
@@ -78,6 +79,8 @@ Les références sont celles citées par le code et les rapports d'audit. Celles
 | R36 | Altitude pression | 27,3 ft/hPa | Atmosphère type OACI, audit 23/10 m10 | js/density-altitude.js | `27.3 * (1013.25 - qnhHpa)` |
 | R37 | Vent traversier : seuils génériques ou limite du manuel | 12 et 15 kt | Manuel de vol (traversier démontré) | js/go-nogo.js | `caution: limit ? Math.min(12, Math.round(limit * 0.8)) : 12,` |
 | R38 | Dégagement jamais proposé s'il est IMC ou inatterrissable pour l'avion | — | Audit 27/09 (le code cite NCO.OP.105, à confirmer) | js/alternates.js | `if (r?.cat?.cat === 'IMC') continue;` |
+| R91 | État de la piste lu dans le temps présent du message, même lecture au départ et à destination : contaminée (pluie forte, averse, orage, précipitation verglaçante, neige, grêle, grésil), mouillée (pluie, bruine, brume) | — | Estimation Prévol ; inspection du 12/11 | js/takeoff-performance.js | `return _wetFromTokens(raw);` |
+| R92 | Piste absente de la base : longueur de la plus courte piste connue du terrain, jamais la plus longue | — | Inspection du 12/11 | js/takeoff-performance.js | `const min = Math.min(...connues);` |
 
 ## Masse et centrage
 

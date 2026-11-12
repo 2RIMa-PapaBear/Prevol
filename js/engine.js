@@ -133,7 +133,8 @@ export function analyserMETAR(rawText) {
         if (isTempo) tempoLayers.push({ ...block, vent: tVent, visi: tVisi, temps: tTemps, nuage: tNuage });
         else { if (tVent) processedData.vent.push({ ...block, val: tVent }); if (tVisi) processedData.visi.push({ ...block, val: tVisi }); if (tTemps) processedData.temps.push({ ...block, val: tTemps }); if (tNuage) processedData.nuage.push({ ...block, val: tNuage }); }
     });
-    return { isMetar: true, code: codeOACI, validity: validStr, flightCat: calculateFlightCategoryRobust(valVisi, valNuage), weatherIcon: getWeatherIcon(valNuage, valTempsTrad), startH: obsStartH - 0.5, endH: endH + 0.5, base: processedData, tempo: tempoLayers, tafTemps: [], startYear, startMonth, startDay };
+    // raw : texte du message, relu par la correction d'altitude vraie (QNH, température) et l'état de la piste.
+    return { isMetar: true, raw: metar, code: codeOACI, validity: validStr, flightCat: calculateFlightCategoryRobust(valVisi, valNuage), weatherIcon: getWeatherIcon(valNuage, valTempsTrad), startH: obsStartH - 0.5, endH: endH + 0.5, base: processedData, tempo: tempoLayers, tafTemps: [], startYear, startMonth, startDay };
 }
 
 export function analyserTAF(rawText) {
@@ -210,7 +211,7 @@ export function analyserTAF(rawText) {
         } 
     });
     
-    return { isMetar: false, code: codeOACI, validity: validStr, startH: globalStartH, endH: globalEndH, base: processedData, tempo: tempoLayers, tafTemps, startYear, startMonth, startDay };
+    return { isMetar: false, raw: taf, code: codeOACI, validity: validStr, startH: globalStartH, endH: globalEndH, base: processedData, tempo: tempoLayers, tafTemps, startYear, startMonth, startDay };
 }
 export function parseWindString(str) {
     return parseWindLoose(str);

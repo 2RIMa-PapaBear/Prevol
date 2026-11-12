@@ -6,7 +6,7 @@ import { getActiveAircraft } from './aircraft-fleet.js';
 import { resolveLoads, computeWb } from './wb-core.js';
 import { selectBestRunway, contextePistes } from './engine.js';
 import { getRunwaySurface, isSoftSurface, surfaceLabel, runwayBelongsToAirport } from './runway-surface.js';
-import { siaRunwayLengthFt, getSiaAirfield, getSiaRunways, siaDeclaredDistances } from './sia-data.js';
+import { siaRunwayFor, getSiaAirfield, getSiaRunways, siaDeclaredDistances } from './sia-data.js';
 import { runwayDistanceNotams, applyRunwayNotams } from './runway-notam.js';
 import { tafWindCandidatesAt, worstRunwayWind } from './wind-components.js';
 import { getDeclinationForIcao } from './magvar.js';
@@ -17,33 +17,42 @@ const LS_RWY_LEN_PREFIX = 'rwy-length-';
 function ftToM(ft) { return Math.round(ft * FT_TO_M); }
 export function ftToMNeed(ft) { return Math.ceil(ft * FT_TO_M - 1e-6); }
 export function ftToMAvail(ft) { return Math.floor(ft * FT_TO_M + 1e-6); }
-export function getRunwayLength(icao) {
+// Longueur physique hors distances déclarées : celle de la piste demandée (SIA, puis base des terrains).
+// Piste inconnue de la base : la plus courte piste connue du terrain, jamais la plus longue. Si seule la plus
+// longue est connue, elle est retenue et signalée (basis « longue »).
+export function runwayLengthInfo(icao, rwyName = null) {
     if (!icao) return null;
-
     const apt = getAirportByICAO(icao);
-    const activeRwyName = apt ? _getActiveRunwayName(apt) : null;
-    const siaLen = siaRunwayLengthFt(icao, activeRwyName || undefined);
-    if (siaLen) return siaLen;
-
-    if (!apt) return null;
-    if (activeRwyName && apt.runwayLengths) {
-        const len = apt.runwayLengths[activeRwyName];
-        if (typeof len === 'number' && len > 0) return len;
+    const nom = String(rwyName || (apt ? _getActiveRunwayName(apt) : '') || '').split('/')[0].trim().toUpperCase();
+    if (nom) {
+        const r = siaRunwayFor(icao, nom);
+        if (r && typeof r.len === 'number' && r.len > 0) return { lenFt: Math.round(r.len * 3.28084), basis: 'piste' };
+        const len = apt?.runwayLengths?.[nom];
+        if (typeof len === 'number' && len > 0) return { lenFt: len, basis: 'piste' };
     }
-    if (typeof apt.longestRunway === 'number' && apt.longestRunway > 0) {
-        return apt.longestRunway;
+    const sia = (getSiaRunways(icao) || []).map(r => (typeof r.len === 'number' ? Math.round(r.len * 3.28084) : null));
+    const connues = (sia.length ? sia : Object.values(apt?.runwayLengths || {})).filter(v => typeof v === 'number' && v > 0);
+    if (connues.length) {
+        const min = Math.min(...connues);
+        return { lenFt: min, basis: connues.some(v => v !== min) ? 'courte' : 'piste' };
+    }
+    if (typeof apt?.longestRunway === 'number' && apt.longestRunway > 0) {
+        return { lenFt: apt.longestRunway, basis: (apt.runways?.length || 0) > 1 ? 'longue' : 'piste' };
     }
     return null;
+}
+export function getRunwayLength(icao, rwyName = null) {
+    return runwayLengthInfo(icao, rwyName)?.lenFt ?? null;
 }
 const DECL_WINDOW_MS = 6 * 3600000;
 export function getDeclaredForRunway(icao, rwyName, { nowMs = Date.now(), notams = state._notamsFlat } = {}) {
     if (!icao) return null;
     let base = rwyName ? siaDeclaredDistances(icao, rwyName) : null;
     if (!base) {
-        const lenFt = getRunwayLength(icao);
-        if (lenFt == null) return null;
-        const m = ftToMAvail(lenFt);
-        base = { rwy: rwyName ? String(rwyName).split('/')[0].trim().toUpperCase() : null, lenM: m, dispM: 0, tora: m, toda: m, asda: m, lda: m, source: 'physical', missing: ['tora', 'toda', 'asda', 'lda'], notam: {} };
+        const phys = runwayLengthInfo(icao, rwyName);
+        if (!phys) return null;
+        const m = ftToMAvail(phys.lenFt);
+        base = { rwy: rwyName ? String(rwyName).split('/')[0].trim().toUpperCase() : null, lenM: m, dispM: 0, tora: m, toda: m, asda: m, lda: m, source: 'physical', lengthBasis: phys.basis, missing: ['tora', 'toda', 'asda', 'lda'], notam: {} };
     }
     const info = runwayDistanceNotams(notams || [], icao, nowMs, nowMs + DECL_WINDOW_MS);
     const out = base.rwy ? applyRunwayNotams(base, base.rwy, info) : { ...base, notam: {} };
@@ -64,6 +73,15 @@ function _declNote(decl, kinds, isFr) {
         note += isFr
             ? ' · distances déclarées inconnues — longueur physique corrigée du seuil décalé'
             : ' · declared distances unknown — physical length less displaced threshold';
+    }
+    if (decl.lengthBasis === 'courte') {
+        note += isFr
+            ? ` · ${decl.rwy ? `piste ${decl.rwy} absente de la base` : 'piste en service inconnue'} — longueur de la plus courte piste du terrain`
+            : ` · ${decl.rwy ? `runway ${decl.rwy} not in the database` : 'runway in use unknown'} — length of the shortest runway of the airfield`;
+    } else if (decl.lengthBasis === 'longue') {
+        note += isFr
+            ? ' · longueur par piste inconnue — plus longue piste du terrain, à vérifier'
+            : ' · per-runway length unknown — longest runway of the airfield, to be checked';
     }
     if (decl.notamUnparsed?.length) {
         note += isFr
@@ -642,35 +660,30 @@ export async function evaluateLandingAtDestination(destIcao) {
         return landing;
     } catch { return null; }
 }
+// Groupe de temps présent d'un METAR ou d'un TAF (OACI annexe 3) : récent (RE), intensité ou voisinage,
+// descripteur, puis jusqu'à trois phénomènes. Un mot qui ne suit pas cette forme n'est pas du temps présent :
+// indicatif de station (LFSN, LFSG, LFPL), code couleur militaire (GRN), NOSIG, CAVOK.
+const WX_GROUP = /^(?:RE)?(?:[-+]|VC)?(?:MI|PR|BC|DR|BL|SH|TS|FZ)?(?:DZ|RA|SN|SG|IC|PL|GR|GS|UP|BR|FG|FU|VA|DU|SA|HZ|PO|SQ|FC|SS|DS){0,3}$/;
+// État de la piste déduit du message, une seule lecture pour le départ et la destination, quelle que soit la
+// langue de l'interface. Contaminée : pluie forte, averse, orage, précipitation verglaçante, neige, grêle, grésil.
+// Mouillée : pluie, bruine, brume. Seuls les groupes placés après le groupe date-heure sont lus.
 export function _wetFromTokens(raw) {
-    const groups = String(raw || '').toUpperCase().split(/\s+/)
-        .filter(t => /^[-+VC]{0,2}[A-Z]{2,8}$/.test(t))
-        .map(t => t.replace(/^VC/, ''))
+    const mots = String(raw || '').toUpperCase().split(/\s+/).filter(Boolean);
+    const iHeure = mots.findIndex(t => /^\d{6}Z$/.test(t));
+    const iRmk = mots.indexOf('RMK');
+    const groups = mots.slice(iHeure + 1, iRmk < 0 ? undefined : iRmk)
+        .filter(t => WX_GROUP.test(t))
+        .map(t => t.replace(/^RE/, '').replace(/^VC/, ''))
         .filter(t => /RA|SN|SG|PL|GR|GS|DZ|BR|SH|FZ|TS/.test(t));
-    const contaminated = groups.some(g => /\+RA|SH|FZ|TS|SN|SG|PL|GR|GS/.test(g));
+    const contaminated = groups.some(g => /\+.*RA|SH|FZ|TS|SN|SG|PL|GR|GS/.test(g));
     const wet = !contaminated && groups.some(g => /RA|DZ|BR/.test(g));
     return { wet, contaminated };
 }
 function _detectWetFromMetar() {
     const parsed = state.lastParsed;
     if (!parsed || !parsed.base) return { wet: false, contaminated: false };
-    const raw = (typeof document !== 'undefined'
-        ? document.getElementById('tafInput')?.value
-        : '') || '';
-    const rawUpper = raw.toUpperCase();
-    const tempsStr = (parsed.base.temps?.[0]?.val || '').toLowerCase();
-    const has = (code, translations) => {
-        if (new RegExp(`(^|\\s)[-+VC]{0,2}${code.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, 'i').test(rawUpper)) return true;
-        return translations.some(t => tempsStr.includes(t));
-    };
-    const contaminated =
-        has('+RA', ['pluie forte']) || has('SHRA', ['averse']) ||
-        has('SN', ['neige']) || has('SG', ['neige en grains']) ||
-        has('PL', ['granules de glace']) || has('FZRA', ['pluie se congelant', 'pluie verglaçante']) ||
-        has('FZDZ', ['bruine verglaçante', 'bruine se congelant']) || has('GR', ['grêle']) || has('GS', ['grésil']);
-    const wet = !contaminated && (
-        has('RA', ['pluie']) || has('DZ', ['bruine']) || has('BR', ['brume'])
-    );
-
-    return { wet, contaminated };
+    const raw = parsed.raw
+        || (typeof document !== 'undefined' ? document.getElementById('tafInput')?.value : '')
+        || '';
+    return _wetFromTokens(raw);
 }
