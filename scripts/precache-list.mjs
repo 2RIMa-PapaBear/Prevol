@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 
 // Liste de précache du service worker : coquille, ressources versionnées de index.html (?v=) et TOUS les
@@ -21,6 +22,22 @@ export function precacheList(root = ROOT) {
     return [...SHELL, ...versioned, ...files];
 }
 
+// Version de la base d'aérodromes : empreinte du contenu de data/airports.json (fins de ligne ignorées, pour
+// donner le même résultat sous Windows et en CI). Un fichier modifié change la version, donc le cache des navigateurs.
+export function airportsVersion(root = ROOT) {
+    const brut = fs.readFileSync(path.join(root, 'data', 'airports.json'), 'utf8').replace(/\r/g, '');
+    return '2.' + crypto.createHash('sha256').update(brut).digest('hex').slice(0, 8);
+}
+export function writeAirportsVersion(root = ROOT) {
+    const dbPath = path.join(root, 'js', 'db.js');
+    const db = fs.readFileSync(dbPath, 'utf8');
+    const re = /AIRPORTS_DB_VERSION = '[^']*'/;
+    if (!re.test(db)) throw new Error('constante AIRPORTS_DB_VERSION introuvable dans js/db.js');
+    const next = db.replace(re, `AIRPORTS_DB_VERSION = '${airportsVersion(root)}'`);
+    if (next !== db) fs.writeFileSync(dbPath, next);
+    return next !== db;
+}
+
 export function writePrecache(root = ROOT) {
     const swPath = path.join(root, 'sw.js');
     const sw = fs.readFileSync(swPath, 'utf8');
@@ -35,4 +52,5 @@ export function writePrecache(root = ROOT) {
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
     console.log(writePrecache() ? 'sw.js : liste PRECACHE mise à jour' : 'sw.js : liste PRECACHE déjà à jour');
+    console.log(writeAirportsVersion() ? 'js/db.js : version de la base aérodromes mise à jour' : 'js/db.js : version de la base aérodromes déjà à jour');
 }

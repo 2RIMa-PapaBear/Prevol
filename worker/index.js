@@ -19,10 +19,20 @@ export function ttlRelais(cible, ttlParam) {
     const max = /\/stationinfo$/.test(cible.pathname) ? TTL_MAX_STATIONS_SEC : TTL_MAX_METEO_SEC;
     return Math.min(max, Math.max(30, parseInt(ttlParam || '180', 10) || 180));
 }
+// Le relais ne sert que les chemins dont l'appli a besoin : l'API de données d'AviationWeather, la recherche
+// Nominatim et les cartes PDF du SIA. Tout autre chemin de ces hôtes est refusé.
+export function cibleAutorisee(cible) {
+    if (!cible || cible.protocol !== 'https:') return null;
+    const h = cible.hostname, p = cible.pathname;
+    if (h === 'www.sia.aviation-civile.gouv.fr') return SIA_CARTE_PDF.test(p) ? 'sia' : null;
+    if (h === 'aviationweather.gov' || h.endsWith('.aviationweather.gov')) return /^\/api\/data\/[a-z]+$/.test(p) ? 'meteo' : null;
+    if (h === 'nominatim.openstreetmap.org') return /^\/(search|reverse)$/.test(p) ? 'lieu' : null;
+    return null;
+}
 export function hoteFinalAutorise(h) {
     return HOSTS_AUTORISES.has(h) || h.endsWith('.aviationweather.gov') || h === 'www.sia.aviation-civile.gouv.fr';
 }
-function origineAutorisee(request) {
+export function origineAutorisee(request) {
     const o = request.headers.get('origin');
     if (!o) return true;
     let u; try { u = new URL(o); } catch { return false; }
@@ -503,9 +513,8 @@ async function handleGet(request, env, ctx) {
         if (request.method === 'OPTIONS') return reponse(204, null);
         if (request.method === 'HEAD') return reponse(200, null);
         if (request.method !== 'GET') return reponse(405, 'Méthode non supportée');
-        if (request.method === 'OPTIONS') return reponse(204, null);
-        if (request.method === 'HEAD') return reponse(200, null);
-        if (request.method !== 'GET') return reponse(405, 'Méthode non supportée');
+        // Un autre site ne peut pas se servir du relais depuis un navigateur.
+        if (!origineAutorisee(request)) return reponse(403, '<ERREUR origine non autorisée/>');
 
         const params = new URL(request.url).searchParams;
         const cibleBrute = params.get('url');
@@ -514,13 +523,9 @@ async function handleGet(request, env, ctx) {
         let cible;
         try { cible = new URL(cibleBrute); } catch { return reponse(400, '<ERREUR url invalide/>'); }
 
-        const estSiaCarte = cible.hostname === 'www.sia.aviation-civile.gouv.fr' && SIA_CARTE_PDF.test(cible.pathname);
-        const hoteAutorise = HOSTS_AUTORISES.has(cible.hostname)
-            || cible.hostname.endsWith('.aviationweather.gov')
-            || estSiaCarte;
-        if (cible.protocol !== 'https:' || !hoteAutorise) {
-            return reponse(403, '<ERREUR hôte non autorisé/>');
-        }
+        const genre = cibleAutorisee(cible);
+        if (!genre) return reponse(403, '<ERREUR hôte non autorisé/>');
+        const estSiaCarte = genre === 'sia';
 
         const ttl = estSiaCarte ? TTL_PDF_SEC : ttlRelais(cible, params.get('ttl'));
         const cache = caches.default;
@@ -657,24 +662,28 @@ async function pibNotam(request) {
         route.forEach(c => body.append('route[]', c));
     }
 
-    const appelSofia = async (extra) => {
-        const b = new URLSearchParams(body);
-        for (const [k, v] of Object.entries(extra || {})) b.set(k, v);
-        const res = await fetch(`${SOFIA}/sofia`, {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/x-www-form-urlencoded',
-                ...(cookie ? { 'Cookie': cookie } : {}),
-                'Referer': `${SOFIA}/sofia/pages/notamform.html`,
-                'X-Requested-With': 'XMLHttpRequest',
-                'Accept': 'application/json, text/javascript, */*; q=0.01',
-                'User-Agent': 'papabear56-meteo-relais/1.0',
-            },
-            body: b.toString(),
-        });
-        const txt = await res.text();
-        if (res.status !== 200 || !txt.trim().startsWith('{')) throw new Error(`SOFIA HTTP ${res.status}`);
-        return JSON.parse(JSON.parse(txt)['status.message']);
+    const posterSofia = (corps) => fetch(`${SOFIA}/sofia`, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/x-www-form-urlencoded',
+            ...(cookie ? { 'Cookie': cookie } : {}),
+            'Referer': `${SOFIA}/sofia/pages/notamform.html`,
+            'X-Requested-With': 'XMLHttpRequest',
+            'Accept': 'application/json, text/javascript, */*; q=0.01',
+            'User-Agent': 'papabear56-meteo-relais/1.0',
+        },
+        body: corps.toString(),
+    });
+    const lirePib = async (res) => {
+        const t = await res.text();
+        if (res.status !== 200 || !t.trim().startsWith('{')) return null;
+        return JSON.parse(JSON.parse(t)['status.message']);
+    };
+    const appelSofia = async () => {
+        const res = await posterSofia(body);
+        const pibLu = await lirePib(res);
+        if (!pibLu) throw new Error(`SOFIA HTTP ${res.status}`);
+        return pibLu;
     };
     const legPib = async (a, b) => {
         const lp = new URLSearchParams();
@@ -684,21 +693,7 @@ async function pibNotam(request) {
             lp.append(k, v);
         }
         lp.append('route[]', a); lp.append('route[]', b);
-        const res = await fetch(`${SOFIA}/sofia`, {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/x-www-form-urlencoded',
-                ...(cookie ? { 'Cookie': cookie } : {}),
-                'Referer': `${SOFIA}/sofia/pages/notamform.html`,
-                'X-Requested-With': 'XMLHttpRequest',
-                'Accept': 'application/json, text/javascript, */*; q=0.01',
-                'User-Agent': 'papabear56-meteo-relais/1.0',
-            },
-            body: lp.toString(),
-        });
-        const t = await res.text();
-        if (res.status !== 200 || !t.trim().startsWith('{')) return null;
-        return JSON.parse(JSON.parse(t)['status.message']);
+        return lirePib(await posterSofia(lp));
     };
     const zonePib = async (z) => {
         const zp = new URLSearchParams();
@@ -707,24 +702,10 @@ async function pibNotam(request) {
             zp.set(k, k === ':operation' ? 'postAreaPibRequest' : v);
         }
         zp.set('lat', z.lat); zp.set('long', z.long); zp.set('radius', String(z.radiusNm));
-        const res = await fetch(`${SOFIA}/sofia`, {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/x-www-form-urlencoded',
-                ...(cookie ? { 'Cookie': cookie } : {}),
-                'Referer': `${SOFIA}/sofia/pages/notamform.html`,
-                'X-Requested-With': 'XMLHttpRequest',
-                'Accept': 'application/json, text/javascript, */*; q=0.01',
-                'User-Agent': 'papabear56-meteo-relais/1.0',
-            },
-            body: zp.toString(),
-        });
-        const t = await res.text();
-        if (res.status !== 200 || !t.trim().startsWith('{')) return null;
-        return JSON.parse(JSON.parse(t)['status.message']);
+        return lirePib(await posterSofia(zp));
     };
 
-    const inner = await appelSofia({}).catch(async (e) => {
+    const inner = await appelSofia().catch(async (e) => {
         if (route.length < 2 || params.area) throw e;
         const chunks = await Promise.all(route.slice(0, -1).map((_, i) =>
             legPib(route[i], route[i + 1]).catch(() => null)));

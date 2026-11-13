@@ -339,7 +339,7 @@ describe('fetchAvecRelais — sérialisation relai', () => {
         try {
             const u1 = 'https://aviationweather.gov/api/data/metar?ids=LFZZ&format=raw';
             const u2 = 'https://aviationweather.gov/api/data/metar?ids=LFYY&format=raw';
-            await assert.rejects(fetchAvecRelais(u1), /relai Google Apps Script inaccessible/i);
+            await assert.rejects(fetchAvecRelais(u1), /relais météo inaccessible/i);
             assert.equal(await fetchAvecRelais(u2), 'OK-APRES');
         } finally { config.PROXY_URL = savedProxy; globalThis.fetch = _realFetch; }
     });

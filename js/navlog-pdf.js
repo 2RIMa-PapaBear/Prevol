@@ -477,12 +477,14 @@ function _drawCalcPage(doc, c) {
     cell(L, y, W, 29, fr ? 'Waypoints (optionnel)' : 'Waypoints (optional)',
          c.waypoints || '—', { color: c.waypoints ? BLUE : MUTED });
     y += 33;
-    const pw = (W - 3 * 7 - 68) / 3;
+    const pw = (W - 4 * 7 - 68) / 4;
     cell(L, y, pw, 29, fr ? 'Alt. croisière (ft)' : 'Cruise alt (ft)', c.cruiseAltFt ?? '—', { color: BLUE });
     const srcLbl = c.perfSource === 'manual' ? (fr ? ' · saisie manuelle' : ' · manual entry') : (c.perfSource ? (fr ? ' · fiche avion' : ' · aircraft sheet') : '');
     cell(L + pw + 7, y, pw, 29, (fr ? 'Vitesse air (kt)' : 'TAS (kt)') + srcLbl, c.tasKt ?? '—', { color: BLUE });
     cell(L + 2 * (pw + 7), y, pw, 29, (fr ? 'Conso (L/h)' : 'Burn (L/h)') + (c.perfSource ? (fr ? ' · fiche avion' : ' · aircraft sheet') : ''), c.fuelBurnLph ?? '—', { color: BLUE });
-    cell(L + 3 * (pw + 7), y, 68, 29, fr ? 'Vol de nuit' : 'Night',
+    cell(L + 3 * (pw + 7), y, pw, 29, (fr ? 'Départ' : 'Departure') + (c.departJour ? ' ' + c.departJour : '') + ' (UTC)',
+         c.departHeure || '—', { color: c.departHeure ? BLUE : MUTED });
+    cell(L + 4 * (pw + 7), y, 68, 29, fr ? 'Vol de nuit' : 'Night',
          c.isNight ? (fr ? 'Oui' : 'Yes') : (fr ? 'Non' : 'No'), { color: BLUE });
     y += 35;
     const cw4 = (W - 3 * 7) / 4;

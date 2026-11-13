@@ -248,7 +248,7 @@ export async function fetchCloudSection(profilePoints, opts = {}) {
     idxs.forEach((pi, k) => {
         const p = profilePoints[pi];
         if (p?.lat == null || p?.lon == null) return;
-        const tMs = Date.now() + Math.round(p.frac * totalMs);
+        const tMs = (Number.isFinite(opts.departMs) ? opts.departMs : Date.now()) + Math.round(p.frac * totalMs);
         const key = `${p.lat.toFixed(1)},${p.lon.toFixed(1)}@${Math.floor(tMs / 3600000)}`;
         const cached = _cache.get(key);
         if (cached && Date.now() - cached.ts < TTL_MS) { out[k] = cached.parsed; return; }

@@ -2532,10 +2532,14 @@ html.theme-light .wb-dot-zf { background: var(--wb-empty, #475569); }
 }
 .fp-inputs {
     display: grid;
-    grid-template-columns: 1fr 1fr 1fr auto;
+    grid-template-columns: repeat(4, 1fr);
     gap: 8px;
     align-items: end;
 }
+/* La coche Nuit partage la case de l'heure de départ, dont elle dépend. */
+.fp-depart-row { display: flex; align-items: center; gap: 8px; }
+.fp-depart-row .fp-input { flex: 1 1 auto; min-width: 0; }
+.fp-depart-row .fp-night-label { flex: 0 0 auto; padding-bottom: 0; }
 .fp-grid {
     display: grid;
     grid-template-columns: 1fr 1fr;

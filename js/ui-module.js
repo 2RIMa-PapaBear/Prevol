@@ -682,7 +682,7 @@ function _acGlobalClickHandler(e) {
     });
 }
 
-export function toggleLanguage() { setLanguage(state.lang === 'fr' ? 'en' : 'fr'); if (state.refreshCallback) state.refreshCallback(); }
+export function toggleLanguage() { setLanguage(state.lang === 'fr' ? 'en' : 'fr'); try { localStorage.setItem('prevol-lang', state.lang); } catch {} if (state.refreshCallback) state.refreshCallback(); }
 
 export function setLanguage(l) {
     state.lang = l;

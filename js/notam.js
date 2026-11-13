@@ -576,7 +576,7 @@ async function _contexteVol(route, local) {
     const nav = state._lastNavPlan;
     const plan = nav?.plan;
     const dur = plan ? (plan.isMultiLeg ? plan.totalTimeMin : plan.legTimeMin) : null;
-    const { fromMs, toMs } = fenetreVol(Date.now(), state.manualTargetHour, dur);
+    const { fromMs, toMs } = fenetreVol(Date.now(), state.planDepartHour ?? state.manualTargetHour, dur);
     let cruiseAltFt = Number(plan?.cruiseAltFt);
     if (!Number.isFinite(cruiseAltFt)) cruiseAltFt = parseInt(document.getElementById('fp-cruise-alt')?.value || '', 10);
     const runways = {};

@@ -551,6 +551,7 @@ const _state = {
     route: null,
 
     manualTargetHour: null,
+    planDepartHour: null,
     forcedRunway: null,
     activeRunwayName: null,
     isDragging: false,
@@ -1009,17 +1010,17 @@ async function _viaRelais(url, type, ttlSec, prioritaire = false) {
         if (ttlSec) _relaisCache.set(url, { ts: Date.now(), data });
         return data;
     } catch (e) {
-        if (e.name === 'AbortError') throw new Error(isFr ? "Délai d'attente dépassé. Le relai météo est surchargé — réessayez." : "Timeout. The weather relay is overloaded — please retry.");
+        if (e.name === 'AbortError') throw new Error(isFr ? "Délai d'attente dépassé. Le relais météo est surchargé — réessayez." : "Timeout. The weather relay is overloaded — please retry.");
         if (e.message?.startsWith('__PROXY_INDISPONIBLE__')) {
             const detail = e.message.split('|')[1] || '';
             throw new Error(isFr
-                ? `Relai Google Apps Script inaccessible (${detail}) — incident Google passager (réessayez) ou déploiement à vérifier (js/config.local.js).`
-                : `Google Apps Script relay unreachable (${detail}) — transient Google issue (retry) or deployment to check (js/config.local.js).`);
+                ? `Relais météo inaccessible (${detail}) — réessayez dans un instant.`
+                : `Weather relay unreachable (${detail}) — please retry in a moment.`);
         }
         if (e instanceof TypeError) {
             throw new Error(isFr
-                ? "Relai Google Apps Script inaccessible (réponse bloquée) — vérifie le déploiement (js/config.local.js)."
-                : "Google Apps Script relay unreachable (blocked response) — check the deployment (js/config.local.js).");
+                ? "Relais météo inaccessible (réponse bloquée) — réessayez dans un instant."
+                : "Weather relay unreachable (blocked response) — please retry in a moment.");
         }
         if (e.message === '__HTML_INATTENDU__') throw new Error(isFr ? "AviationWeather momentanément indisponible (réessayez)." : "AviationWeather temporarily unavailable (please retry).");
         throw e;

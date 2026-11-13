@@ -7,7 +7,7 @@ import {
     sanitizeStorage, initAirportsDB, updateFavoritesUI, renderSearchHistory,
     initAutocomplete, handleInput, handleScroll, toggleLanguage, setLanguage,
     updateFinalUI, _hideDashboard, addToHistory, toggleFavorite,
-    updateHighlights, getAirportByICAO, _selectAndFetch, enrichAirport,
+    updateHighlights, getAirportByICAO, getAirportsInBbox, _selectAndFetch, enrichAirport,
     getStartupFavorite, initGeoDepart
 } from './ui-module.js';
 import { initTheme, toggleTheme } from './night-mode.js';
@@ -468,7 +468,21 @@ export function telechargerMessage(typeMessage) {
             });
     }
 
+    // Terrains voisins : la base locale d'abord (immédiate), la liste des stations d'AviationWeather
+    // (souvent 10 à 20 s) seulement si aucun terrain local n'a de message.
     function lancerRechercheZone(lat, lon, targetIcao, targetName) {
+        if (perime()) return;
+        const locaux = getAirportsInBbox(lat - 1.5, lon - 1.5, lat + 1.5, lon + 1.5)
+            .filter(a => /^[A-Z][A-Z0-9]{3}$/.test(a.icao || '') && a.icao !== targetIcao)
+            .map(a => ({ code: a.icao, name: a.name || a.icao, lat: a.lat, lon: a.lon, dist: Math.pow(a.lat - lat, 2) + Math.pow((a.lon - lon) * Math.cos(lat * Math.PI / 180), 2) }))
+            .sort((a, b) => a.dist - b.dist);
+        if (!locaux.length) { rechercheZoneReseau(lat, lon, targetIcao, targetName); return; }
+        if (targetIcao) locaux.unshift({ code: targetIcao, name: targetName || targetIcao, lat, lon, dist: 0 });
+        chercherParallel(locaux, targetIcao || targetName || locaux[0].code,
+            () => rechercheZoneReseau(lat, lon, targetIcao, targetName));
+    }
+
+    function rechercheZoneReseau(lat, lon, targetIcao, targetName) {
         if (perime()) return;
         const minLat = lat - 1.5;
         const minLon = lon - 1.5;
@@ -604,7 +618,11 @@ document.addEventListener('DOMContentLoaded', async function () {
         console.info('%c✈ météo VFR %cv' + window.APP_VERSION, 'font-weight:700;color:#38BDF8', 'color:#94A3B8');
     } catch {  }
 
-    state.refreshCallback = genererGraphique; setLanguage('fr');
+    state.refreshCallback = genererGraphique;
+    // La langue choisie est reprise au lancement suivant.
+    let _langue = 'fr';
+    try { if (localStorage.getItem('prevol-lang') === 'en') _langue = 'en'; } catch {}
+    setLanguage(_langue);
     document.querySelectorAll('.btn-fetch-metar, .btn-fetch-taf, .btn-primary, .btn-secondary').forEach(btn => {
         btn.addEventListener('click', function(e) {
             const circle = document.createElement('span');

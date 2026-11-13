@@ -191,6 +191,8 @@ async function _routeTransitionAlt(points) {
         return transitionAltitudeFor(pts, d?.items);
     } catch { return transitionAltitudeFor([], []); }
 }
+// Heure de départ du plan : celle choisie par le pilote (params.departMs), sinon maintenant.
+const _departMs = (params) => (Number.isFinite(params?.departMs) ? params.departMs : Date.now());
 export function localFlightIsNight(icao, tripMin, nowMs = Date.now()) {
     if (typeof SunCalc === 'undefined' || !icao) return false;
     const memo = memoGet(icao);
@@ -644,7 +646,7 @@ export async function computeFlightPlan(fromIcao, toIcao, params) {
 
     const midLat = (fromLat + toLat) / 2;
     const midLon = (fromLon + toLon) / 2;
-    const midEtaMs = Date.now() + (distNm / (params.tasKt || 100)) * 3600000 / 2;
+    const midEtaMs = _departMs(params) + (distNm / (params.tasKt || 100)) * 3600000 / 2;
     const winds = await fetchWindsAloft(midLat, midLon, midEtaMs);
     const wind = winds ? getWindAtAltitude(winds, params.cruiseAltFt) : null;
 
@@ -772,9 +774,10 @@ export async function computeMultiLegFlightPlan(route, params) {
     const _tasKt = params.tasKt || 100;
     const _totalNm = legWindDistNm.reduce((s, d) => s + d, 0) || 1;
     let _cumNm = 0;
+    const _depMs = _departMs(params);
     const legEtasMs = legWindDistNm.map(d => {
         const midNm = _cumNm + d / 2; _cumNm += d;
-        return Date.now() + (midNm / _tasKt) * 3600000;
+        return _depMs + (midNm / _tasKt) * 3600000;
     });
     const legWindsRaw = await fetchWindsAloftMulti(legWindPoints, legEtasMs);
     const legAltOf = i => {

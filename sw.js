@@ -178,7 +178,10 @@ const PRECACHE = [
 self.addEventListener('install', (event) => {
     event.waitUntil(
         caches.open(CACHE)
-            .then((cache) => Promise.all(PRECACHE.map((u) => cache.add(u)
+            // Revalidation auprès du serveur (cache: 'no-cache') : un fichier inchangé revient en 304 sans être
+            // retéléchargé, et un fichier modifié n'est jamais repris tel quel du cache HTTP du navigateur.
+            .then((cache) => Promise.all(PRECACHE.map((u) => fetch(new Request(u, { cache: 'no-cache' }))
+                .then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return cache.put(u, r); })
                 .catch((e) => console.warn('SW precache manquant :', u, e && e.message)))))
             .then(() => self.skipWaiting()),
     );
