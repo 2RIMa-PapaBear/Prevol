@@ -2,6 +2,7 @@
 // Aucun calcul ici : l'état de chaque étape est lu sur les tuiles du Dossier de vol
 // (flight-file.js), qui restent la seule source de vérité.
 import { state, I18N, escapeHtml } from './core.js';
+import { allerAuPanneau } from './collapsible.js';
 
 const RANG = { ok: 0, warn: 1, bad: 2 };
 export function tileLevel(tile) {
@@ -30,7 +31,7 @@ function _reveal(el) {
     if (el.classList.contains('collapsible-panel') && !el.classList.contains('open')) {
         el.querySelector('[data-toggle]')?.click();
     }
-    el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    allerAuPanneau(el);
 }
 
 // Onglets du téléphone : cible de défilement et tuiles du dossier qui donnent l'état.

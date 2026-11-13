@@ -1,5 +1,5 @@
 import { state, escapeHtml, signalerModuleIndisponible } from './core.js';
-import { makeCollapsible } from './collapsible.js';
+import { makeCollapsible, allerAuPanneau } from './collapsible.js';
 import { getActiveAircraft } from './aircraft-fleet.js';
 import { computeWb, resolveLoads } from './wb-core.js';
 import { evaluateTakeoffPerformance, evaluateLandingPerformance, evaluateLandingAtDestination, stopoverIcaos } from './takeoff-performance.js';
@@ -126,7 +126,7 @@ function _reveal(el) {
         el.classList.add('open');
         try { localStorage.setItem('collapse-' + el.id, '1'); } catch {  }
     }
-    el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    allerAuPanneau(el);
 }
 export function focusFuelInput() {
     if (typeof document === 'undefined') return;

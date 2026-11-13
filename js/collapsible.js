@@ -64,6 +64,34 @@ export function makeHeaderAccessible(header, panel, body = null) {
         header.click();
     });
 }
+// Défilement vers un panneau. Le défilement doux vise la position calculée au départ : si la page change de
+// hauteur en route (carte, images, panneaux qui se remplissent) ou s'il est interrompu, il s'arrête à côté.
+// On surveille donc l'arrivée pendant 6 s et on recale d'un coup, sauf si l'utilisateur reprend la main.
+export function allerAuPanneau(el) {
+    if (!el) return;
+    el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    const GESTES = ['touchstart', 'wheel', 'keydown', 'mousedown'];
+    let abandon = false, dernier = null, stable = 0, tours = 0, avantRecalage = null;
+    const stop = () => { abandon = true; };
+    const fin = () => GESTES.forEach(t => window.removeEventListener(t, stop));
+    const suivre = () => {
+        if (abandon || !el.isConnected || ++tours > 40) return fin();
+        const top = Math.round(el.getBoundingClientRect().top);
+        stable = top === dernier ? stable + 1 : 0;
+        dernier = top;
+        // Immobile et mal placé : recalage immédiat, une seule fois par position (en bas de page, rien à gagner).
+        if (stable >= 2 && Math.abs(top) > 8 && top !== avantRecalage) {
+            avantRecalage = top;
+            el.scrollIntoView({ block: 'start' });
+            stable = 0;
+        }
+        setTimeout(suivre, 150);
+    };
+    setTimeout(() => {
+        GESTES.forEach(t => window.addEventListener(t, stop, { passive: true }));
+        suivre();
+    }, 150);
+}
 export function isCollapsible(container) {
     return !!container?.querySelector('[data-body]');
 }

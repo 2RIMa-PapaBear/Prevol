@@ -379,6 +379,7 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 ## Journal des versions
 <!-- Journal régénéré automatiquement par scripts/update-docs.mjs à chaque `npm run pub`. -->
 <!-- debut journal -->
+- **2026-11-13** — Défilement vers un panneau recalé à l'arrivée (tuiles du dossier de vol, rail, onglets) : la tuile NOTAM s'arrêtait à côté sur téléphone
 - **2026-11-13** — Champ Départ (UTC) du plan de vol repris dans le PDF, recherche par ville via la base locale, langue mémorisée, relais restreint aux…
 - **2026-11-13** — Audit du 12/11 : état de piste sur codes composés, altitude vraie appliquée, longueur de piste prudente hors SIA, SunCalc embarqué,…
 - **2026-11-12** — AIRAC: fréquences eAIP + sup AIP (2026-11-12)
@@ -393,9 +394,8 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 - **2026-11-09** — AIRAC: fréquences eAIP + sup AIP (2026-11-09)
 - **2026-11-09** — openAIP: maj automatique espaces (crawl) (2026-11-09)
 - **2026-11-09** — openAIP: fréquences eAIP + radio-points + sup AIP (2026-11-09)
-- **2026-11-09** — NOTAM : « piste 04/22 fermée » quand la piste du vent est fermée, « concerne la piste retenue » au lieu de « touche »
 <!-- fin journal -->
-<!-- docs:lastSha=9f1e73b7eea6d0ef7bd1a3ac2d11b72e1aba42fc -->
+<!-- docs:lastSha=66b4db258c094c7aa1603f6a71057e08562faaa7 -->
 
 
 
