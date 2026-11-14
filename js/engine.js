@@ -217,9 +217,15 @@ export function parseWindString(str) {
     return parseWindLoose(str);
 }
 
-// Seuils fermés par NOTAM au terrain (dossier NOTAM chargé), pour la fenêtre des 6 prochaines heures.
+// NOTAM connus : dossier NOTAM du panneau, plus ceux du terrain choisi, chargés dès son choix (notam.js).
+export function notamsConnus() {
+    const terrain = state._notamsTerrain?.list || [];
+    const dossier = state._notamsFlat || [];
+    return terrain.length ? [...dossier, ...terrain] : dossier;
+}
+// Seuils fermés par NOTAM au terrain, pour la fenêtre des 6 prochaines heures.
 export function pistesFermeesPour(icao, nowMs = Date.now()) {
-    return pistesFermees(state._notamsFlat || [], icao, nowMs, nowMs + 6 * 3600000);
+    return pistesFermees(notamsConnus(), icao, nowMs, nowMs + 6 * 3600000);
 }
 // Contexte du choix de piste d'un terrain : seuils fermés par NOTAM et longueur de chaque piste (SIA, à défaut
 // base des terrains), pour départager des pistes parallèles.
@@ -848,6 +854,10 @@ export function renderWindCompass(containerId, windStr, runways = null, forcedId
             <line x1="${CX - 11.2}" y1="${CY - 81}" x2="${CX - 11.2}" y2="${CY + 81}" stroke="#E8EDF4" stroke-width="0.9" opacity="0.75"/>` +
         `
             <line x1="${CX + 11.2}" y1="${CY - 81}" x2="${CX + 11.2}" y2="${CY + 81}" stroke="#E8EDF4" stroke-width="0.9" opacity="0.75"/>` : '';
+    // Piste retenue fermée par NOTAM (toutes les pistes du terrain le sont, ou choix du pilote) : croix de
+    // piste fermée sur le dessin, en plus de la mention « fermée » sous la rose.
+    const croix = (y) => `<path d="M${CX - 9} ${y - 9} L${CX + 9} ${y + 9} M${CX + 9} ${y - 9} L${CX - 9} ${y + 9}" stroke="var(--c-bad)" stroke-width="4" stroke-linecap="round"/>`;
+    const croixFermee = bestRwy?.closed ? `${croix(CY - 28)}${croix(CY + 28)}` : '';
     const runwaySvg = bestRwy ? `
         ${rwDefs}<g transform="rotate(${bestRwy.hdg}, ${CX}, ${CY})">
             <rect x="${CX - 12}" y="${CY - 85}" width="24" height="170" fill="${paint ? paint.fill : '#1E293B'}" rx="2" stroke="${T.grid}"/>
@@ -860,6 +870,7 @@ export function renderWindCompass(containerId, windStr, runways = null, forcedId
             <line x1="${CX - 9}" y1="${CY + 78}" x2="${CX + 9}" y2="${CY + 78}" stroke="var(--c-ok)" stroke-width="3" opacity="0.9" />
             <text x="${CX}" y="${CY + 75}" text-anchor="middle" fill="var(--c-ok)" font-size="13" font-weight="900">${bestRwy.name}</text>
             ${paint && paint.tdz ? runwayTdzMarksSvg(CX, CY, paint.tdz) : ''}
+            ${bestRwy.closed ? croixFermee : ''}
         </g>` : '';
 
     let arrowSvg = '';
@@ -945,12 +956,13 @@ export function renderWindCompass(containerId, windStr, runways = null, forcedId
     }
 
     let bubblesHtml = '';
-    if (rwyList.length > 1) {
+    // Une piste fermée est toujours signalée, même seule au terrain.
+    if (rwyList.length > 1 || rwyList.some(r => r.closed)) {
         bubblesHtml = rwyList.map(rwy => {
             const isActive = bestRwy && bestRwy.id === rwy.id;
             const bg = isActive ? 'rgba(74, 222, 128, 0.15)' : 'rgba(30, 41, 59, 0.5)';
             const col = isActive ? 'var(--c-ok-text, var(--c-ok))' : '#94A3B8';
-            const border = isActive ? 'var(--c-ok)' : T.grid;
+            const border = rwy.closed ? 'var(--c-bad)' : isActive ? 'var(--c-ok)' : T.grid;
             // Piste fermée par NOTAM : signalée, et retenue seulement si le pilote la choisit lui-même.
             const ferme = rwy.closed ? ` <span style="color:var(--c-bad);">${isFr ? 'fermée' : 'closed'}</span>` : '';
             const titre = rwy.closed ? ` title="${isFr ? 'Piste fermée par NOTAM' : 'Runway closed by NOTAM'}"` : '';

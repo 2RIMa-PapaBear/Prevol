@@ -4,7 +4,7 @@ import { densityAltitude, getPerformanceData } from './density-altitude.js';
 import { getAirportByICAO } from './ui-module.js';
 import { getActiveAircraft } from './aircraft-fleet.js';
 import { resolveLoads, computeWb } from './wb-core.js';
-import { selectBestRunway, contextePistes } from './engine.js';
+import { selectBestRunway, contextePistes, notamsConnus } from './engine.js';
 import { getRunwaySurface, isSoftSurface, surfaceLabel, runwayBelongsToAirport } from './runway-surface.js';
 import { siaRunwayFor, getSiaAirfield, getSiaRunways, siaDeclaredDistances } from './sia-data.js';
 import { runwayDistanceNotams, applyRunwayNotams } from './runway-notam.js';
@@ -45,7 +45,7 @@ export function getRunwayLength(icao, rwyName = null) {
     return runwayLengthInfo(icao, rwyName)?.lenFt ?? null;
 }
 const DECL_WINDOW_MS = 6 * 3600000;
-export function getDeclaredForRunway(icao, rwyName, { nowMs = Date.now(), notams = state._notamsFlat } = {}) {
+export function getDeclaredForRunway(icao, rwyName, { nowMs = Date.now(), notams = notamsConnus() } = {}) {
     if (!icao) return null;
     let base = rwyName ? siaDeclaredDistances(icao, rwyName) : null;
     if (!base) {

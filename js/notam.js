@@ -329,6 +329,34 @@ export async function fetchZonePib(icao, lat, lon, opts = {}) {
         return { error: isFr() ? 'Relais NOTAM injoignable' : 'NOTAM relay unreachable' };
     }
 }
+// NOTAM du terrain choisi, chargés dès son choix sans attendre le dossier : une piste fermée apparaît aussitôt
+// dans le choix de piste (rose des vents, performances, go/no-go). Requête aller-retour sur le terrain seul ;
+// rangés à part (state._notamsTerrain), ils ne remplacent pas le dossier affiché dans le panneau.
+const TERRAIN_TTL_MS = 15 * 60000;
+let _terrainSeq = 0, _terrainEnCours = null;
+export function chargerNotamsTerrain(icao, { fetchPib = fetchRoutePib, force = false } = {}) {
+    const code = String(icao || '').toUpperCase().trim();
+    if (!/^[A-Z][A-Z0-9]{3}$/.test(code)) return Promise.resolve(null);
+    const cur = state._notamsTerrain;
+    if (!force && cur?.icao === code && Date.now() - cur.ts < TERRAIN_TTL_MS) return Promise.resolve(cur);
+    // Le choix d'un terrain émet plusieurs « airport-changed » : une seule requête par terrain.
+    if (!force && _terrainEnCours?.icao === code) return _terrainEnCours.promesse;
+    const promesse = _chargerTerrain(code, fetchPib, ++_terrainSeq)
+        .finally(() => { if (_terrainEnCours?.promesse === promesse) _terrainEnCours = null; });
+    _terrainEnCours = { icao: code, promesse };
+    return promesse;
+}
+async function _chargerTerrain(code, fetchPib, seq) {
+    const pib = await fetchPib(buildPibRequest([code, code], { widthNm: 5, radiusAdNm: 5 }));
+    // Un autre terrain a été choisi pendant la requête : sa réponse seule compte.
+    if (seq !== _terrainSeq || !pib || pib.error) return null;
+    normaliserPib(pib);
+    const list = Object.values(pib.listnotams || {}).flatMap(g => (g && typeof g === 'object' && !Array.isArray(g)) ? flatVfr(g) : [])
+        .filter(n => String(n?.itemA || n?.location || '').toUpperCase().split(/\s+/).includes(code));
+    state._notamsTerrain = { icao: code, list, ts: Date.now() };
+    try { document.dispatchEvent(new CustomEvent('notams-updated')); } catch { }
+    return state._notamsTerrain;
+}
 let _panel = null, _body = null;
 
 const _RANG_NZ = { critique: 0, attention: 1, info: 2 };
@@ -748,6 +776,8 @@ document.addEventListener('clear-route', _resetOnModeChange);
 // Un plan modifié vide le dossier affiché : jamais de NOTAM d'un autre trajet à l'écran.
 window.addEventListener('route-changed', _resetOnModeChange);
 window.addEventListener('navplan-changed', _resetOnModeChange);
+document.addEventListener('airport-changed', (e) => { chargerNotamsTerrain(e.detail?.icao).catch(() => { }); });
+if (state.requestedIcao) chargerNotamsTerrain(state.requestedIcao).catch(() => { });
 window.__notamApi = { getSelectedNotams };
 }
 
