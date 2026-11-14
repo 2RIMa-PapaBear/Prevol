@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
     classerNotam, analyserNotam, analyserNotams, horairesQuotidiens, fenetreVol, bandeauHtml,
-    compterNiveaux, libelleSujet, libelleNotes, MARGE_FENETRE_MIN,
+    compterNiveaux, libelleSujet, libelleNotes, ordrePassage, MARGE_FENETRE_MIN,
 } from '../js/notam-hazards.js';
 
 // NOTAM calqués sur un dossier SOFIA réel (LFRV → LFPN, novembre 2026).
@@ -176,6 +176,16 @@ test('Liste : dédoublonnée, triée critique d\'abord, bandeau qui cite les cri
     assert.match(html, /data-nid="5262"/);
     assert.match(html, /ne remplace pas la lecture/);
     assert.match(bandeauHtml([], CTX, 'en'), /No critical NOTAM/);
+});
+
+test('Bandeau : points classés dans l\'ordre de passage (départ, posé intermédiaire, arrivée, déroutement)', () => {
+    const ferme = (id, icao, debut) => N(id, 'FA', 'LC', icao, 'AD CLOSED', { startValidity: debut });
+    const notams = [ferme(8001, 'LFOT', '2026-11-01T06:00:00Z'), ferme(8002, 'LFPN', '2026-11-02T06:00:00Z'),
+        ferme(8003, 'LFRM', '2026-11-03T06:00:00Z'), ferme(8004, 'LFRV', '2026-11-04T06:00:00Z'), R_ACT];
+    const ctx = { ...CTX, alternates: ['LFRM', 'LFOT'], diversion: 'LFOT' };
+    assert.deepEqual(ordrePassage(ctx), ['LFRV', 'LFRM', 'LFPN', 'LFOT']);
+    const html = bandeauHtml(analyserNotams(notams, ctx), ctx, 'fr');
+    assert.deepEqual([...html.matchAll(/data-nid="(\d+)"/g)].map(m => m[1]), ['8004', '8003', '8002', '8001', '2916']);
 });
 
 test('Libellés FR/EN et échappement HTML', () => {

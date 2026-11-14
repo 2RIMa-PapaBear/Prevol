@@ -595,7 +595,7 @@ async function _contexteVol(route, local) {
             if (r) runways[icao] = r;
         }
     } catch { }
-    return { dep, dest, alternates, fromMs, toMs, cruiseAltFt: Number.isFinite(cruiseAltFt) && cruiseAltFt > 0 ? cruiseAltFt : null,
+    return { dep, dest, alternates, diversion: state.diversionIcao || null, fromMs, toMs, cruiseAltFt: Number.isFinite(cruiseAltFt) && cruiseAltFt > 0 ? cruiseAltFt : null,
         night: typeof nav?.isNight === 'boolean' ? nav.isNight : undefined, runways, jours: _joursSoleil(dep, fromMs, toMs) };
 }
 

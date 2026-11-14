@@ -147,7 +147,8 @@ function _memePiste(cites, retenue) {
     return fins.some(f => cites.includes(f));
 }
 
-// C. Contexte : { dep, dest, alternates[], fromMs, toMs, cruiseAltFt, night, runways: { ICAO: 'RWY' },
+// C. Contexte : { dep, dest, alternates[] (posés intermédiaires puis déroutement), diversion, fromMs, toMs,
+//   cruiseAltFt, night, runways: { ICAO: 'RWY' },
 //   jours: [[leverMs, coucherMs], …] au terrain de départ, pour les horaires D) « SR-SS » }.
 export function analyserNotam(n, ctx = {}) {
     const base = classerNotam(n);
@@ -305,11 +306,26 @@ function _ligne(a, lang) {
 // Un NOTAM critique déclassé parce qu'il touche une autre piste que celle retenue au vent (piste fermée,
 // distances réduites) reste en vue : la piste retenue n'est qu'une estimation, le vent peut tourner.
 const _horsRepli = (a) => a.base === 'critique' && a.notes.some(nt => nt.key === 'other_rwy');
+// Terrains du plan dans l'ordre où le vol les rencontre : départ, posés intermédiaires, arrivée, déroutement.
+export function ordrePassage(ctx = {}) {
+    const maj = (s) => String(s).toUpperCase();
+    const div = ctx.diversion ? maj(ctx.diversion) : null;
+    const etapes = (ctx.alternates || []).filter(Boolean).map(maj).filter(c => c !== div);
+    return [...new Set([ctx.dep, ...etapes, ctx.dest, div].filter(Boolean).map(maj))];
+}
+// Tri stable : à terrain égal l'ordre de l'analyse (début de validité) est gardé ; les NOTAM hors terrain
+// du plan (zones, FIR) viennent après.
+function _parPassage(liste, ctx) {
+    const ordre = ordrePassage(ctx);
+    const rang = (a) => { const i = ordre.indexOf(String(a.icao || '').toUpperCase()); return i < 0 ? ordre.length : i; };
+    return [...liste].sort((a, b) => rang(a) - rang(b));
+}
 // Bandeau en tête du dossier : critiques toujours visibles, points d'attention repliés au-delà de cinq.
+// Dans chaque niveau, les points suivent l'ordre de passage du vol.
 export function bandeauHtml(analyses, ctx = {}, lang = 'fr') {
     const c = compterNiveaux(analyses);
-    const crit = analyses.filter(a => a.level === 'critique');
-    const attTous = analyses.filter(a => a.level === 'attention');
+    const crit = _parPassage(analyses.filter(a => a.level === 'critique'), ctx);
+    const attTous = _parPassage(analyses.filter(a => a.level === 'attention'), ctx);
     const attVus = attTous.filter(_horsRepli);
     const att = attTous.filter(a => !_horsRepli(a));
     const pireNiv = crit.length ? 'critique' : attTous.length ? 'attention' : 'info';

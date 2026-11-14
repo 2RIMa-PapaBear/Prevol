@@ -153,14 +153,14 @@ function _renderCarbIcingPill(td) {
         return;
     }
     const ZONES = {
-        serious: { cls: 'icing-danger',  lbl: tr.lblCarbSerious },
-        descent: { cls: 'icing-descent', lbl: tr.lblCarbDescent },
+        serious:  { cls: 'icing-danger',  lbl: tr.lblCarbSerious },
+        moderate: { cls: 'icing-descent', lbl: tr.lblCarbModerate },
+        descent:  { cls: 'icing-descent', lbl: tr.lblCarbDescent },
         light:   { cls: 'icing-caution', lbl: tr.lblCarbLight },
         none:    { cls: 'icing-ok',      lbl: tr.lblCarbNone },
     };
     const z = ZONES[r.level];
-    const tip = tr.tipCarbChart.replace('{t}', td.temp).replace('{td}', td.dew).replace('{s}', r.spread)
-        + ' — ' + tr.tipCarbTemp.replace('{min}', Math.round(r.carbMin)).replace('{max}', Math.round(r.carbMax));
+    const tip = tr.tipCarbChart.replace('{t}', td.temp).replace('{td}', td.dew).replace('{s}', r.spread);
     slot.innerHTML = `<span class="widget-pill ${z.cls}" title="${_escAttr(tip)}">${z.lbl}</span>`;
 }
 
