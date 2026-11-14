@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { getAirportFreqs, freqsDuTerrain, FREQ_AUTO_INFO_MHZ, getServiceFreq, getSiaAirac, _setSources, loadFreqSources, parseAtisTel } from '../js/freq-sia.js';
+import { getAirportFreqs, getVacFreqAirac, getServiceFreq, getSiaAirac, _setSources, loadFreqSources, parseAtisTel } from '../js/freq-sia.js';
 import { parseAdFrequencies } from '../scripts/fetch-freq-sia.mjs';
 
 const SIA = {
@@ -30,23 +30,63 @@ test('getAirportFreqs : overrides > SIA > openAIP', () => {
     assert.equal(oa.freqs.length, 1);
 });
 
-test('Arrêté du 17 juillet 1992 : terrain français sans fréquence propre → auto-information sur 123,500 MHz', () => {
-    assert.equal(FREQ_AUTO_INFO_MHZ, 123.5);
-    const lftq = { icao: 'LFTQ', name: 'Pouance' };
-    assert.deepEqual(freqsDuTerrain('lftq', lftq), {
-        source: 'commune',
-        freqs: [{ freq: 123.5, name: '', type: 'A/A', hor: null, rem: null, primary: false, commune: true }],
-    });
-    // Fréquences publiées : rendues telles quelles, sans fréquence commune ajoutée.
-    const lfrv = freqsDuTerrain('LFRV', { icao: 'LFRV' });
-    assert.equal(lfrv.source, 'sia');
-    assert.deepEqual(lfrv.freqs.map(f => f.freq), [122.605]);
-    const oa = freqsDuTerrain('LFTQ', { frequencies: [{ freq: 119.1, type: 'A/A', name: 'X' }] });
-    assert.equal(oa.source, 'openaip');
-    assert.deepEqual(oa.freqs.map(f => f.freq), [119.1]);
-    // Hors de France ou terrain absent de la base : rien n'est supposé.
-    assert.deepEqual(freqsDuTerrain('EGJJ', { icao: 'EGJJ' }).freqs, []);
-    assert.deepEqual(freqsDuTerrain('LFZZ', null).freqs, []);
+test('terrain français sans fréquence publiée (ni AIP, ni carte VAC) : aucune fréquence supposée', () => {
+    assert.deepEqual(getAirportFreqs('LFZZ', []), { source: 'openaip', freqs: [] });
+    assert.deepEqual(getAirportFreqs('LFZZ', undefined).freqs, []);
+});
+
+test('carte VAC seule source : fréquence du terrain lue sur la carte, organismes voisins à la suite', () => {
+    _setSources(SIA, OVERRIDES, null, { airac: '2026-10-29', airports: {
+        LFTQ: [{ type: 'A/A', name: '', value: '123.500', rem: '' }],
+        LFNN: [
+            { type: 'APP', name: 'MONTPELLIER Approche / Approach', value: '130.855', rem: '' },
+            { type: 'A/A', name: '', value: '119.505', rem: 'FR seulement/only' },
+        ],
+    } });
+    try {
+        const tq = getAirportFreqs('lftq', []);
+        assert.equal(tq.source, 'vac');
+        assert.equal(tq.recoupe, 'vac');
+        assert.deepEqual(tq.freqs, [{ freq: 123.5, type: 'A/A', hor: null, rem: null, name: '', primary: false, vac: true, autreOrganisme: false }]);
+        const nn = getAirportFreqs('LFNN', []).freqs;
+        assert.deepEqual(nn.map(x => [x.type, x.freq, x.name, x.autreOrganisme]), [
+            ['A/A', 119.505, 'FR seulement/only', false],
+            ['APP', 130.855, 'MONTPELLIER Approche / Approach', true],
+        ], 'la fréquence du terrain passe devant celle de l’approche voisine');
+    } finally { _setSources(SIA, OVERRIDES); }
+});
+
+test('AIP et carte VAC réunies : fréquence du terrain recoupée, écart signalé', () => {
+    const aip = { airac: '2026-10-29', airports: {
+        LFRV: [{ type: 'AFIS', name: 'VANNES Information', value: '122.605', hor: 'HO' }, { type: 'ATIS', name: 'VANNES', value: '124.130' }],
+        LFXX: [{ type: 'AFIS', name: 'AILLEURS Information', value: '118.300' }],
+    } };
+    _setSources(aip, OVERRIDES, null, { airac: '2026-10-29', airports: {
+        LFRV: [
+            { type: 'AFIS', name: '', value: '122.605', rem: 'voir/see TXT 01' },
+            { type: 'A/A', name: '', value: '122.605', rem: 'Absence ATS · FR seulement/only' },
+            { type: 'FIS', name: 'IROISE Information', value: '134.200', rem: '' },
+        ],
+        LFXX: [{ type: 'A/A', name: '', value: '123.500', rem: '' }],
+    } });
+    try {
+        const rv = getAirportFreqs('LFRV', []);
+        assert.equal(rv.source, 'sia');
+        assert.equal(rv.recoupe, 'accord', '122.605 figure dans l’AIP et sur la carte');
+        assert.deepEqual(rv.freqs.map(x => [x.type, x.freq, !!x.vac, x.primary]), [
+            ['AFIS', 122.605, true, true],
+            ['ATIS', 124.13, false, false],
+            ['FIS', 134.2, true, false],
+        ], 'les noms et horaires de l’AIP sont gardés ; la carte n’ajoute que ce qui manque');
+        assert.equal(rv.freqs[0].name, 'VANNES Information');
+        // Les deux publications ne donnent pas la même fréquence de terrain : les deux sont rendues, l'écart est dit.
+        const xx = getAirportFreqs('LFXX', []);
+        assert.equal(xx.recoupe, 'ecart');
+        assert.deepEqual(xx.freqs.map(x => x.freq), [118.3, 123.5]);
+        // Terrain sans carte lue : pas de recoupement possible.
+        _setSources(aip, OVERRIDES, null, { airac: '2026-10-29', airports: {} });
+        assert.equal(getAirportFreqs('LFRV', []).recoupe, null);
+    } finally { _setSources(SIA, OVERRIDES); }
 });
 
 test('openAIP sans drapeau primary : une fréquence promue, objets sources intacts', () => {
@@ -174,11 +214,12 @@ test('base XML AFIS/A-A : toutes les fréquences A/A de France (LFRP/LFRW/LFOM/L
         const hit = (d.airports[icao] || []).find(x => x.type === type && x.value === value);
         assert.ok(hit, `${icao} ${type} ${value} présent`);
     }
-    const lfom = d.airports.LFOM.filter(x => x.type === 'A/A');
-    assert.equal(lfom.length, 2);
-    assert.ok(lfom.some(x => x.name === 'LESSAY' && x.value === '128.930'));
+    // Lessay n'a que sa fréquence : « SAINT LAURENT 123.500 » était celle de SOOM (Guyane), attribuée à tort
+    // jusqu'au 14/11/2026 parce que le territoire du lien n'était pas lu.
+    assert.deepEqual(d.airports.LFOM.filter(x => x.type === 'A/A').map(x => [x.name, x.value]), [['LESSAY', '128.930']]);
     const nAA = Object.values(d.airports).flat().filter(x => x.type === 'A/A').length;
-    assert.ok(nAA >= 240 && Object.keys(d.airports).length >= 250, `volume plausible (${nAA} A/A / ${Object.keys(d.airports).length} terrains)`);
+    // 227 A/A sur 257 terrains au cycle 2026-10-29, une fois les fréquences d'outre-mer retirées de la métropole.
+    assert.ok(nAA >= 215 && Object.keys(d.airports).length >= 245, `volume plausible (${nAA} A/A / ${Object.keys(d.airports).length} terrains)`);
 });
 
 test('getAirportFreqs : fusion eAIP ⊕ XML AFIS/A-A, déduplication par fréquence', () => {
@@ -235,13 +276,18 @@ test('cache IDB : chaque fichier sous SA clé (régression bug clé unique)', as
     globalThis.fetch = async (url) => {
         if (String(url).includes('freq-aa-sia.json')) return { ok: true, json: async () => ({ airac: '2099-01-01', airports: {} }) };
         if (String(url).includes('freq-sia.json')) return { ok: true, json: async () => ({ airac: '2026-08-06', airports: { LFRV: [{ type: 'AFIS', name: 'VANNES Information', value: '122.605' }] } }) };
+        if (String(url).includes('freq-vac.json')) return { ok: true, json: async () => ({ airac: '2099-02-02', airports: {} }) };
         return { ok: true, json: async () => ({}) };
     };
     try {
         await loadFreqSources();
-        assert.deepEqual([...mem.keys()].sort(), ['sia-aa', 'sia:v3'], 'deux clés distinctes (avant le fix : une seule clé « freq » ; v3 = cartes VAC 05/09)');
+        // « sia-aa:v2 » : la clé a changé le 14/11/2026 pour que les appareils rechargent le fichier corrigé
+        // (des fréquences d'outre-mer y étaient attribuées à des terrains de métropole).
+        assert.deepEqual([...mem.keys()].sort(), ['sia-aa:v2', 'sia:v3', 'vac'], 'une clé par fichier (avant le fix : une seule clé « freq » ; v3 = cartes VAC 05/09)');
         assert.equal(mem.get('sia:v3').data.airac, '2026-08-06');
-        assert.equal(mem.get('sia-aa').data.airac, '2099-01-01');
+        assert.equal(mem.get('sia-aa:v2').data.airac, '2099-01-01');
+        assert.equal(mem.get('vac').data.airac, '2099-02-02');
+        assert.equal(getVacFreqAirac(), '2099-02-02');
         assert.equal(getSiaAirac(), '2026-08-06', 'airac lu depuis le fichier eAIP');
     } finally {
         globalThis.fetch = sauveFetch;

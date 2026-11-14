@@ -15,6 +15,7 @@ export const SIA_XML_BASES = {
     'freq-services-sia': 'fréquences organismes',
     'freq-aa-sia': 'fréquences AFIS/A-A',
     'vac-sia/index': 'cartes VAC (Atlas-VAC)',
+    'freq-vac': 'fréquences lues sur les cartes VAC',
     'freq-sia': 'fréquences eAIP (sondage quotidien fetch-freq-sia)',
 };
 export function checkSiaAirac(bases, now = Date.now()) {

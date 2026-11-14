@@ -51,7 +51,6 @@ Les références sont celles citées par le code et les rapports d'audit. Celles
 | R19 | Altitude de transition | 5 000 ft | AIP ENR 1.7 | js/flight-planner.js | `TRANSITION_ALT_FT = 5000` |
 | R20 | Marge calculée sur l'altitude vraie (QNH bas, air froid) | 27,3 ft/hPa | Audit 23/10, M4 | js/flight-planner.js | `27.3 * (1013.25 - qnh)` |
 | R93 | Marge au relief : QNH et température lus dans le METAR du départ, dont le texte est conservé à l'analyse | — | Audit 23/10, M4 ; inspection du 12/11 | js/engine.js | `raw: metar` |
-| R95 | Terrain français du vol sans fréquence propre publiée : auto-information sur la fréquence commune, affichée au cadre Fréquences | 123,500 MHz | Arrêté du 17 juillet 1992 (procédures générales de circulation aérienne pour l'utilisation des aérodromes) | js/freq-sia.js | `FREQ_AUTO_INFO_MHZ = 123.5` |
 | R21 | Pas de VFR au-dessus du FL195 | FL195 | SERA.5005 | js/airspace-profile.js | `MAX_BASE_FT = 19500` |
 | R22 | Zones R, D et P toujours montrées sur le profil | — | Consigne pilote 20/09, audit 27/09 A8 | js/airspace-profile.js | `const rdp = isRdpZone(as.name` |
 | R23 | Limites ASFC converties avec le relief, zone toujours élargie | — | Audit 27/09, M13 | js/airspace-profile.js | `const _elevs = points.map(p => p.elevFt)` |

@@ -39,6 +39,11 @@ import { loadFreqSources, getSiaAirac } from './freq-sia.js';
 import { getSiaAuxAirac, airacCycleInfo } from './sia-data.js';
 import { config, applyLocalOverride } from './config.js';
 import { loadSiaAux } from './sia-data.js';
+// Console de debug (dev/console-debug.js) : outil de développement, sur localhost, 127.0.0.1 ou [::1] seulement.
+// Le dossier dev/ n'est jamais déployé : en prod, cette ligne ne charge rien. « prevol.localhost » simule la prod.
+if (typeof location !== 'undefined' && /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)) {
+    import('../dev/console-debug.js').catch(() => {});
+}
 loadSiaAux();
 
 const lastFetchTime = {};

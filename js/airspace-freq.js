@@ -137,7 +137,7 @@ export async function terrainFreqText(icao) {
     if (typeof window !== 'undefined') {
         try { await Promise.race([loadFreqSources(), new Promise(r => setTimeout(r, 4000))]); } catch {  }
         const r = getAirportFreqs(code, []);
-        const entries = (r?.freqs || []).map((f) => ({ type: f.type, value: String(f.freq) }));
+        const entries = (r?.freqs || []).filter((f) => !f.autreOrganisme).map((f) => ({ type: f.type, value: String(f.freq) }));
         return aaAfisFreqText(entries);
     }
     _terrainNodeMap ??= (async () => {
@@ -146,11 +146,14 @@ export async function terrainFreqText(icao) {
             try { return JSON.parse(readFileSync(new URL(`../data/${f}`, import.meta.url), 'utf8')); } catch { return null; }
         };
         const map = {};
-        for (const src of [read('freq-sia.json'), read('freq-aa-sia.json')]) {
+        // Même réunion que dans le navigateur : AIP, puis fréquences du terrain lues sur sa carte VAC.
+        const vac = read('freq-vac.json');
+        const carte = vac ? { airports: Object.fromEntries(Object.entries(vac.airports || {}).map(([c, l]) => [c, (l || []).filter((f) => !f.name)])) } : null;
+        for (const src of [read('freq-sia.json'), read('freq-aa-sia.json'), carte]) {
             for (const [icao2, list] of Object.entries(src?.airports || {})) {
                 map[icao2] ||= [];
                 for (const f of list || []) {
-                    if (f && f.value && !map[icao2].some((x) => x.value === f.value)) {
+                    if (f && f.value && !map[icao2].some((x) => Number(x.value) === Number(f.value))) {
                         map[icao2].push({ type: f.type, value: String(f.value) });
                     }
                 }

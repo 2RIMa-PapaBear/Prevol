@@ -43,3 +43,5 @@ fs.writeFileSync(path.join(DIR, 'index.json'), JSON.stringify({ generatedAt: new
 console.log(`OK : ${icacos.length} cartes extraites → data/vac-sia/ (+ index.json, AIRAC ${airac})`);
 // Calage des nouvelles cartes sur la carte de l'appli (data/vac-circuits.json), une fois par cycle.
 execFileSync(process.execPath, [path.join(ROOT, 'scripts', 'georef-vac.mjs')], { stdio: 'inherit' });
+// Fréquences de l'en-tête des nouvelles cartes (data/freq-vac.json), une fois par cycle.
+execFileSync(process.execPath, [path.join(ROOT, 'scripts', 'fetch-freq-vac.mjs')], { stdio: 'inherit' });

@@ -920,20 +920,6 @@ body.mode-local #alternates-container { display: none !important; }
 .tma-arc text { fill: currentColor; font-family: 'DM Sans', Verdana, sans-serif; font-weight: 700; }
 .tma-arc .t1 { font-size: max(var(--fs-min, 0px), 10.5px); }
 .tma-arc .t2 { font-size: max(var(--fs-min, 0px), 10px); font-weight: 500; }
-.debug-zoom-badge {
-    position: absolute;
-    bottom: 22px;
-    left: 10px;
-    z-index: 1000;
-    padding: 2px 8px;
-    border-radius: 6px;
-    background: rgba(2, 6, 23, 0.75);
-    color: var(--fg-warn, var(--c-warn));
-    font-family: 'DM Mono', monospace;
-    font-size: var(--fs-legende);
-    font-weight: 700;
-    pointer-events: none;
-}
 .rp-menu .rp-menu-ic {
     display: inline-flex;
     align-items: center;
@@ -3735,7 +3721,7 @@ body.panel-order-moving * {
 .agglo-pop-alt span { display: block; font-size: var(--fs-legende); color: #475569; }
 .agglo-pop-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
 /* Une fiche ouverte passe devant les boutons de la carte : ils glissent sous le fond de carte le temps qu'elle reste ouverte. */
-.leaflet-container.fiche-ouverte :is(.leaflet-top, .leaflet-bottom, .gps-map-cluster, .basemap-floating, .debug-zoom-badge) { z-index: 390 !important; }
+.leaflet-container.fiche-ouverte :is(.leaflet-top, .leaflet-bottom, .gps-map-cluster, .basemap-floating) { z-index: 390 !important; }
 .agglo-pop-actions .agglo-btn { flex: 1 1 auto; min-width: 0; white-space: normal; text-align: center; }
 .agglo-pop .agglo-btn { background: #F1F5F9; color: #0F172A; border-color: #CBD5E1; }
 .agglo-pop .agglo-btn-climb { background: #2563EB; border-color: #2563EB; color: #fff; }

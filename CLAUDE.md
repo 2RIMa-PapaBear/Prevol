@@ -45,10 +45,11 @@ Prévol : PWA de briefing VFR (météo METAR/TAF, plan de vol, log de nav PDF, p
   - `data/airspaces/cells/` (environ 27 000 fichiers) et `data/vac-sia/` sont trop gros pour l'envoi normal : ils partent par `npm run cells`.
   - Le canal test lit ces deux dossiers à la racine de la prod, via `bigDataUrl()` (`js/data-base.js`).
   - Le calage des cartes VAC sur la carte (`calage` de `data/vac-circuits.json`) se recalcule par `npm run vac-georef`, lancé aussi en fin de `scripts/fetch-vac-atlas.mjs`. Un test échoue si un calage ne correspond plus au PDF de `data/vac-sia/`.
+  - **Fréquences des terrains.** Trois sources réunies par `getAirportFreqs()` (`js/freq-sia.js`) : l'eAIP (`data/freq-sia.json`), l'export XML SIA (`data/freq-aa-sia.json`) et l'en-tête des cartes VAC (`data/freq-vac.json`). Les terrains en auto-information sur la fréquence commune n'existent que sur leur carte VAC : `npm run vac-freq` la relit, lancé aussi en fin de `scripts/fetch-vac-atlas.mjs`. Aucune fréquence n'est supposée : sans publication, rien n'est affiché. `test/freq-vac.test.mjs` recoupe les sources et échoue si une carte a changé sans relecture.
 - **Hors ligne.** Les dépendances sont dans `vendor/` : Leaflet, jsPDF, pdf.js 4 (via `js/pdfjs-global.js`), Lucide, geomag, SunCalc 1.8.0 (heures de soleil et nuit aéronautique).
   - `sw.js` précache la coquille de l'appli.
   - En local, désenregistrer le service worker et vider les caches avant de recharger, sinon d'anciens CSS et JS sont servis.
-- **Outils de debug.** Les outils de calibration des circuits VAC (`js/vac-circuits.js`, `DEBUG_TOOLS`) ne s'activent que sur localhost, 127.0.0.1 ou [::1]. Ils ne doivent pas apparaître en prod. Pour simuler la prod en local, utiliser l'hôte `prevol.localhost`.
+- **Outils de debug.** Ils sont tous dans `dev/` : la console de debug (`dev/console-debug.js`, F2 ou bouton « DEBUG » en bas à gauche) et le badge de zoom de la carte régionale. `js/app.js` ne charge la console que sur localhost, 127.0.0.1 ou [::1]. Le dossier `dev/` n'est dans aucune liste de déploiement : rien de ce qu'il contient n'existe en prod ni sur le canal test, et `test/console-debug.test.mjs` échoue si un outil de debug revient dans `js/` ou `css/`. Tout nouvel outil de debug va dans `dev/`. Pour simuler la prod en local, utiliser l'hôte `prevol.localhost`.
 - **Relais.** Le relais CORS météo et NOTAM est le Cloudflare Worker de `worker/`. `scripts/dev-notam-relay.mjs` reproduit la route NOTAM en local. `apps-script/` est archivé et ne doit pas être redéployé.
 
 ## Documentation à tenir à jour

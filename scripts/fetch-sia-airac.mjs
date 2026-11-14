@@ -147,7 +147,10 @@ each('Frequence', (attrs, body) => {
     };
     (services.get(key) ?? services.set(key, []).get(key)).push(entry);
     if (m[2] === 'AFIS' || m[2] === 'A/A') {
-        rawAaAfis.push({ ad: m[1], type: m[2], name: m[3].replace(/\s*\.+\s*$/, '').trim(), ...entry });
+        // Le lien commence par le territoire : « [NT][TP][AFIS MAUPITI Information][118.300] » est NTTP (Polynésie),
+        // pas LFTP. Sans lui, une fréquence d'outre-mer était attribuée au terrain de métropole de mêmes lettres.
+        const terr = (attr(attrs, 'lk').match(/^\[([A-Z]{2})\]\[[A-Z0-9]{2}\]\[/) || [])[1] || null;
+        rawAaAfis.push({ terr, ad: m[1], type: m[2], name: m[3].replace(/\s*\.+\s*$/, '').trim(), ...entry });
     }
 });
 fs.writeFileSync(path.join(ROOT, 'data', 'freq-services-sia.json'), JSON.stringify({
@@ -219,7 +222,7 @@ console.log(`terrains France : ${airfields.length} → data/sia-airfields.json`)
 {
     const byAirport = {};
     for (const e of rawAaAfis) {
-        const icao = adLkToIcao.get(`[LF][${e.ad}]`);
+        const icao = e.terr ? adLkToIcao.get(`[${e.terr}][${e.ad}]`) : null;
         if (!icao) continue;
         const list = byAirport[icao] ??= [];
         if (!list.some(x => x.type === e.type && x.value === e.freq)) {

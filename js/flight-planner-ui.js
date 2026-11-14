@@ -262,9 +262,11 @@ function _getMainFreq(icao) {
 }
 function _legMainFreq(icao) {
     const { source, freqs } = getAirportFreqs(icao, getAirportByICAO(icao)?.frequencies || []);
-    const usable = freqs.filter(x => x.type !== 'VOLMET');
+    // Les fréquences d'un autre organisme nommé sur la carte VAC ne servent qu'à défaut de fréquence du terrain.
+    const tous = freqs.filter(x => x.type !== 'VOLMET');
+    const usable = tous.some(x => !x.autreOrganisme) ? tous.filter(x => !x.autreOrganisme) : tous;
     if (usable.length) {
-        const prio = ['TWR', 'AFIS', 'APP', 'FIS', 'ATIS', 'A/A'];
+        const prio = ['TWR', 'AFIS', 'A/A', 'APP', 'FIS', 'ATIS'];
         for (const t of prio) {
             let f = usable.find(x => x.type === t);
             if (t === 'A/A') {
@@ -281,9 +283,7 @@ function _legMainFreq(icao) {
         }
         return usable[0];
     }
-    if (/^LF/.test(String(icao || '')) && getAirportByICAO(icao)) {
-        return { freq: 123.5, type: 'STD' };
-    }
+    // Aucune fréquence publiée (ni AIP, ni carte VAC) : rien n'est supposé.
     return null;
 }
 function _preloadWaypointFreqs(plan, reRenderFn) {

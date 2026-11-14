@@ -44,17 +44,6 @@ let _currentIcao = null;
 
 let _runwayLayer = null;
 let _neighborRunwayLayer = null;
-const DEBUG_ZOOM = typeof location !== 'undefined'
-    && (/^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/.test(location.hostname));
-function _mountDebugZoomBadge() {
-    if (!DEBUG_ZOOM || !_map) return;
-    const el = document.createElement('div');
-    el.className = 'debug-zoom-badge';
-    el.textContent = 'z' + _map.getZoom();
-    _map.getContainer().appendChild(el);
-    const maj = () => { el.textContent = 'z' + _map.getZoom(); };
-    _map.on('zoom zoomend', maj);
-}
 let _currentRunwayPts = null;
 let _currentDesignators = [];
 const RUNWAY_MIN_ZOOM = 11;
@@ -201,7 +190,6 @@ function _ensureMapReady(lat, lon) {
             retourVueApresFiche(_map);
             mountAgglomerationLayer(_map);
             mountObstacleRouteLayer(_map);
-            _mountDebugZoomBadge();
             const savedBase = localStorage.getItem('mt-basemap');
             const baseKey = (savedBase && BASEMAPS[savedBase]) ? savedBase : 'ign-plan';
             _currentBaseLayer = BASEMAPS[baseKey]().addTo(_map);
@@ -1214,7 +1202,8 @@ async function _enrichForeignSymbolOa(marker, lat, lon, icao) {
 function _oaciFreqText(icao) {
     try {
         const { freqs } = getAirportFreqs(icao) || {};
-        const list = Array.isArray(freqs) ? freqs : [];
+        // Les fréquences d'un autre organisme nommé sur la carte VAC (tour ou approche voisine) sont écartées.
+        const list = (Array.isArray(freqs) ? freqs : []).filter(f => !f.autreOrganisme);
         const pick = list.find(f => /^TWR/i.test(f.type || ''))
             || list.find(f => /^AFIS$/i.test(f.type || ''))
             || list.find(f => /^A\/A$/i.test(f.type || ''));

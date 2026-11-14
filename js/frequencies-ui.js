@@ -2,7 +2,7 @@ import { state, escapeHtml } from './core.js';
 import { getAirportByICAO, initAirportsDB } from './ui-module.js';
 import { getVacLink } from './atc-info.js';
 import { makeCollapsible, makeHeaderAccessible } from './collapsible.js';
-import { loadFreqSources, freqsDuTerrain, getSiaAirac, parseAtisTel } from './freq-sia.js';
+import { loadFreqSources, getAirportFreqs, getSiaAirac, getVacFreqAirac, parseAtisTel } from './freq-sia.js';
 import { loadSiaAux, getSiaAirfield, getSiaRunways, getSiaAuxAirac } from './sia-data.js';
 import { hasVac, openVac } from './vac-viewer.js';
 import { loadIcarusIndex, icarusEntry } from './icarus.js';
@@ -31,7 +31,7 @@ export async function showFrequenciesWidget(icao) {
     ]);
     if (seq !== _freqSeq) return;
     const apt = getAirportByICAO(icao);
-    const { source, freqs } = freqsDuTerrain(icao, apt);
+    const { source, freqs, recoupe } = getAirportFreqs(icao, apt?.frequencies);
     const sia = aux ? getSiaAirfield(icao) : null;
     const vac = getVacLink(icao);
 
@@ -65,12 +65,12 @@ export async function showFrequenciesWidget(icao) {
     const freqBlocks = [];
     // Chaque terrain du vol garde son bloc, même sans fréquence connue : un terrain absent du cadre
     // passerait pour un oubli. Terrain consulté seul et sans fréquence : pas de cadre.
-    if (freqs.length || others.length) freqBlocks.push({ freqs, source, title: titre('dep', icao, 0) });
+    if (freqs.length || others.length) freqBlocks.push({ freqs, source, recoupe, title: titre('dep', icao, 0) });
     const blocks = [{ icao, ident, runways, sia, vac, avecCarte, icarus, title: titre('dep', icao, 1) }];
     for (const { code, role } of others) {
         const a2 = getAirportByICAO(code);
-        const f2 = freqsDuTerrain(code, a2);
-        freqBlocks.push({ freqs: f2.freqs, source: f2.source, title: titre(role, code, 0) });
+        const f2 = getAirportFreqs(code, a2?.frequencies);
+        freqBlocks.push({ freqs: f2.freqs, source: f2.source, recoupe: f2.recoupe, title: titre(role, code, 0) });
         const s2 = aux ? getSiaAirfield(code) : null;
         blocks.push({
             icao: code, ident: identityRows(code, a2, s2, isFr), runways: runwayRows(code, a2, s2), sia: s2,
@@ -175,7 +175,7 @@ function renderFrequencies(container, blocks, isFr) {
     if (window.lucide) window.lucide.createIcons({ root: container });
 }
 
-function freqBlockHtml({ freqs, source, title }, isFr) {
+function freqBlockHtml({ freqs, source, recoupe, title }, isFr) {
     const HOR_CODES = {
         H24: isFr ? 'Service permanent 24 h/24' : 'Continuous service',
         HO: isFr ? 'Service sur demande (hors horaires publiés)' : 'Service on request',
@@ -195,7 +195,7 @@ function freqBlockHtml({ freqs, source, title }, isFr) {
             <div class="fq-row">
                 <span style="font-family:'DM Mono',monospace; font-size:var(--fs-corps); font-weight:700; color:${isPrimary ? 'var(--c-info)' : 'var(--text-color)'}; min-width:70px;">${freqStr}</span>
                 ${f.type ? `<span class="fq-type">${escapeHtml(f.type)}</span>` : ''}
-                <span class="fq-name">${escapeHtml(f.commune ? (isFr ? 'Auto-information · fréquence commune' : 'Self-announce · common frequency') : (f.name || ''))}</span>
+                <span class="fq-name">${escapeHtml(f.name || (f.vac && f.type === 'A/A' ? (isFr ? 'Auto-information' : 'Self-announce') : ''))}</span>
                 ${hor ? `<span title="${escapeHtml(HOR_CODES[f.hor] || (isFr ? 'Code horaire eAIP — détail dans le complément AIP' : 'eAIP schedule code — see AIP supplement'))}" class="fq-hor">${hor}</span>` : ''}
             </div>
             ${(rem || atisTel) ? `<div title="${escapeHtml(rem)}" class="fq-rem">${atisTel ? `<a href="tel:${escapeHtml(atisTel.href)}" title="${isFr ? 'Appeler l’ATIS' : 'Call ATIS'}" style="display:inline-flex; align-items:center; gap:4px; color:var(--primary); text-decoration:none;">
@@ -219,24 +219,34 @@ function freqBlockHtml({ freqs, source, title }, isFr) {
 
     html += `<div class="fq-note">
         <i data-lucide="info" style="width:14px;height:14px;vertical-align:middle;"></i>
-        ${freqs.length ? freqSourceNote(source, isFr)
+        ${freqs.length ? freqSourceNote(source, recoupe, isFr)
             : (isFr ? 'Aucune fréquence connue pour ce terrain · consulter la carte d’aérodrome' : 'No frequency known for this airfield · check the aerodrome chart')}
     </div>`;
 
     return html;
 }
-function freqSourceNote(source, isFr) {
+// `recoupe` : 'accord' quand la fréquence du terrain publiée dans l'AIP figure aussi sur sa carte VAC,
+// 'ecart' quand les deux publications ne donnent pas la même, 'vac' quand la carte est la seule source.
+function freqSourceNote(source, recoupe, isFr) {
     const airac = getSiaAirac();
-    if (source === 'commune') {
-        return isFr
-            ? 'Aucune fréquence propre publiée par le SIA : auto-information sur la fréquence commune · à confirmer sur la carte VAC'
-            : 'No dedicated frequency published by SIA: self-announce on the common frequency · confirm on the VAC chart';
-    }
     if (source === 'overrides') return isFr ? 'Fréquences : corrections manuelles' : 'Frequencies: manual corrections';
-    if (source === 'sia') {
+    if (source === 'vac') {
+        const cycle = getVacFreqAirac();
         return isFr
+            ? `Fréquences : SIA · carte VAC du terrain${cycle ? ' (AIRAC ' + cycle + ')' : ''}`
+            : `Frequencies: SIA · airfield VAC chart${cycle ? ' (AIRAC ' + cycle + ')' : ''}`;
+    }
+    if (source === 'sia') {
+        const base = isFr
             ? `Fréquences : SIA · eAIP France${airac ? ' (AIRAC ' + airac + ')' : ''}`
             : `Frequencies: SIA French AIP${airac ? ' (AIRAC ' + airac + ')' : ''}`;
+        if (recoupe === 'accord') return base + (isFr ? ' · recoupées avec la carte VAC' : ' · cross-checked with the VAC chart');
+        if (recoupe === 'ecart') {
+            return `<strong style="color:var(--fg-warn, var(--c-warn));">${isFr
+                ? 'Écart entre l’AIP et la carte VAC du terrain : les deux fréquences sont affichées, vérifiez avant le vol.'
+                : 'AIP and the airfield VAC chart disagree: both frequencies are shown, check before the flight.'}</strong> ` + base;
+        }
+        return base;
     }
     return isFr ? 'Fréquences : OpenAIP' : 'Frequencies: OpenAIP';
 }

@@ -1,0 +1,147 @@
+/* Console de debug : outil de développement, chargé sur localhost seulement (dev/console-debug.js).
+   Palette propre, identique en thème clair et sombre : la console ne doit pas se confondre avec l'appli. */
+
+#dbg-bouton, #dbg-panneau {
+    --dbg-fond: #0B1220;
+    --dbg-fond2: #131C2E;
+    --dbg-trait: #2A3650;
+    --dbg-texte: #D7DEEA;
+    --dbg-sourd: #8493AD;
+    --dbg-erreur: #F87171;
+    --dbg-alerte: #FBBF24;
+    --dbg-info: #7DD3FC;
+    font-family: 'DM Mono', ui-monospace, Consolas, monospace;
+    font-size: var(--fs-legende, 12px);
+}
+#dbg-bouton[hidden], #dbg-panneau[hidden], #dbg-panneau [hidden] { display: none !important; }
+
+#dbg-bouton {
+    position: fixed;
+    left: 12px;
+    bottom: calc(12px + var(--tabs-h, 0px));
+    z-index: 10001;
+    padding: 6px 12px;
+    border: 1px solid var(--dbg-trait);
+    border-radius: 999px;
+    background: var(--dbg-fond);
+    color: var(--dbg-sourd);
+    font-weight: 700;
+    letter-spacing: .04em;
+    cursor: pointer;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, .35);
+}
+#dbg-bouton:hover { color: var(--dbg-texte); }
+#dbg-bouton.dbg-a-alerte { border-color: var(--dbg-alerte); color: var(--dbg-alerte); }
+#dbg-bouton.dbg-a-erreur { border-color: var(--dbg-erreur); color: var(--dbg-erreur); }
+
+#dbg-panneau {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 10001;
+    display: flex;
+    flex-direction: column;
+    height: 42vh;
+    background: var(--dbg-fond);
+    color: var(--dbg-texte);
+    border-top: 2px solid var(--dbg-trait);
+    box-shadow: 0 -8px 24px rgba(0, 0, 0, .4);
+}
+#dbg-panneau.dbg-petite { height: 24vh; }
+#dbg-panneau.dbg-moyenne { height: 42vh; }
+#dbg-panneau.dbg-grande { height: 72vh; }
+
+.dbg-tete {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 10px;
+    background: var(--dbg-fond2);
+    border-bottom: 1px solid var(--dbg-trait);
+}
+.dbg-titre { margin-right: 6px; color: var(--dbg-texte); letter-spacing: .04em; }
+.dbg-espace { flex: 1 1 auto; }
+
+.dbg-puce, .dbg-btn, .dbg-champ {
+    padding: 3px 9px;
+    border: 1px solid var(--dbg-trait);
+    border-radius: 6px;
+    background: transparent;
+    color: var(--dbg-sourd);
+    font: inherit;
+}
+.dbg-puce, .dbg-btn { cursor: pointer; }
+.dbg-btn:hover { color: var(--dbg-texte); border-color: var(--dbg-sourd); }
+.dbg-champ { color: var(--dbg-texte); background: var(--dbg-fond); }
+.dbg-recherche { width: 150px; }
+.dbg-puce { opacity: .45; }
+.dbg-puce.on { opacity: 1; }
+.dbg-puce.dbg-erreur { color: var(--dbg-erreur); border-color: var(--dbg-erreur); }
+.dbg-puce.dbg-alerte { color: var(--dbg-alerte); border-color: var(--dbg-alerte); }
+.dbg-puce.dbg-info { color: var(--dbg-info); border-color: var(--dbg-info); }
+
+.dbg-etat {
+    padding: 4px 10px;
+    color: var(--dbg-sourd);
+    border-bottom: 1px solid var(--dbg-trait);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.dbg-liste { flex: 1 1 auto; overflow-y: auto; overscroll-behavior: contain; }
+.dbg-ligne {
+    display: grid;
+    grid-template-columns: 62px 74px 1fr auto;
+    gap: 8px;
+    padding: 3px 10px;
+    border-bottom: 1px solid rgba(42, 54, 80, .55);
+    border-left: 3px solid transparent;
+    line-height: 1.45;
+}
+.dbg-ligne.dbg-erreur { border-left-color: var(--dbg-erreur); }
+.dbg-ligne.dbg-alerte { border-left-color: var(--dbg-alerte); }
+.dbg-ligne.dbg-info { border-left-color: var(--dbg-info); }
+.dbg-ligne.dbg-erreur .dbg-msg { color: #FECACA; }
+.dbg-ligne.dbg-alerte .dbg-msg { color: #FDE68A; }
+.dbg-depliable { cursor: pointer; }
+.dbg-depliable:hover { background: var(--dbg-fond2); }
+.dbg-heure, .dbg-cat { color: var(--dbg-sourd); }
+.dbg-msg { overflow-wrap: anywhere; }
+.dbg-fois { color: var(--dbg-sourd); font-weight: 700; }
+.dbg-detail {
+    margin: 0;
+    padding: 6px 10px 8px 157px;
+    background: var(--dbg-fond2);
+    color: var(--dbg-sourd);
+    font: inherit;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+.dbg-vide { padding: 14px 10px; color: var(--dbg-sourd); }
+
+/* Badge de zoom de la carte régionale (ancien outil de debug de js/regional-map.js, regroupé ici). */
+.dbg-zoom-carte {
+    position: absolute;
+    bottom: 22px;
+    left: 10px;
+    z-index: 1000;
+    padding: 2px 8px;
+    border-radius: 6px;
+    background: rgba(2, 6, 23, .75);
+    color: #FBBF24;
+    font-family: 'DM Mono', monospace;
+    font-size: var(--fs-legende, 12px);
+    font-weight: 700;
+    pointer-events: none;
+}
+.leaflet-container.fiche-ouverte .dbg-zoom-carte { z-index: 390 !important; }
+
+@media (max-width: 600px) {
+    .dbg-ligne { grid-template-columns: 58px 1fr auto; }
+    .dbg-cat { display: none; }
+    .dbg-detail { padding-left: 10px; }
+    .dbg-recherche { width: 100px; }
+}
