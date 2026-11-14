@@ -28,7 +28,14 @@ export function showTakeoffWidget(icao) {
         _renderWithNearestMetar(container, icao);
         return;
     }
-
+    // Météo affichée d'une autre station (terrain sans METAR, ou arrivée consultée) :
+    // le décollage se calcule quand même, sur le METAR du départ ou de la station la plus proche.
+    if (!result) {
+        _renderWidget(container, null, icao, null);
+        _renderWithNearestMetar(container, icao);
+        return;
+    }
+    ++_estSeq;
     _renderWidget(container, result, icao, null);
 }
 function _renderWidget(container, result, icao, note) {
@@ -57,24 +64,38 @@ function _renderWidget(container, result, icao, note) {
 }
 async function _renderWithNearestMetar(container, icao) {
     const seq = ++_estSeq;
+    // Rien d'exploitable : le message d'attente du décollage (s'il est affiché) le dit.
+    const _echec = () => {
+        if (seq !== _estSeq) return;
+        const ph = container.querySelector('.to-placeholder');
+        if (!ph) return;
+        const isFr = state.lang === 'fr';
+        ph.textContent = isFr
+            ? `Décollage · ${icao} — aucun METAR exploitable au départ ni à proximité : décollage non calculé.`
+            : `Takeoff · ${icao} — no usable METAR at departure or nearby: takeoff not computed.`;
+    };
     try {
         const { fetchMetarWithFallback, evaluateTakeoffFromRaw, getRunwayLength } =
             await import('./takeoff-performance.js');
         const { parseMetarQnhOat } = await import('./core.js');
         const mb = await fetchMetarWithFallback(icao);
-        if (!mb?.raw || seq !== _estSeq) return;
+        if (!mb?.raw) return _echec();
+        if (seq !== _estSeq) return;
         const { qnh, oat } = parseMetarQnhOat(mb.raw) || {};
-        if (qnh == null || oat == null || seq !== _estSeq) return;
+        if (qnh == null || oat == null) return _echec();
+        if (seq !== _estSeq) return;
         const apt = (await import('./ui-module.js')).getAirportByICAO(icao);
         const elevationFt = (apt && typeof apt.elevation === 'number') ? apt.elevation : 0;
         const result = evaluateTakeoffFromRaw(icao, { raw: mb.raw, qnh, oat, elevationFt });
-        if (!result || seq !== _estSeq) return;
+        if (!result) return _echec();
+        if (seq !== _estSeq) return;
         const isFr = state.lang === 'fr';
+        // METAR du terrain lui-même (arrivée affichée à l'écran) : pas d'estimation à signaler.
         const src = mb.from
             ? (isFr ? `météo estimée — METAR ${mb.from} à ${mb.distNm ?? '?'} NM` : `estimated weather — METAR ${mb.from}, ${mb.distNm ?? '?'} NM`)
-            : (isFr ? 'météo estimée' : 'estimated weather');
+            : null;
         _renderWidget(container, result, icao, src);
-    } catch {  }
+    } catch { _echec(); }
 }
 const FT_TO_M = 0.3048;
 function ftToM(ft) { return Math.round(ft * FT_TO_M); }
@@ -244,8 +265,8 @@ function render(container, r, icao) {
         <div class="to-placeholder">
             <i data-lucide="plane-takeoff" style="width:14px;height:14px;vertical-align:-2px;"></i>
             ${isFr
-                ? ` Décollage — le METAR affiché est celui de l'arrivée (TAF) : revenez au <b>départ</b> (bouton « Départ ») pour recalculer le décollage.`
-                : ` Takeoff — the displayed weather is the arrival (TAF): switch back to <b>departure</b> ("Departure" button) to recompute takeoff.`}
+                ? ` Décollage · ${escapeHtml(icao)} — recherche du METAR du départ ou de la station la plus proche…`
+                : ` Takeoff · ${escapeHtml(icao)} — looking for the departure METAR or the nearest station…`}
         </div>`}
         ${hasLdgRefs ? `
         <div class="to-stops">
