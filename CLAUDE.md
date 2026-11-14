@@ -7,10 +7,11 @@ Prévol : PWA de briefing VFR (météo METAR/TAF, plan de vol, log de nav PDF, p
 ## Commandes
 
 - Node.js 24 (version de la CI).
-- `npm test` lance toute la suite deux fois, en `TZ=Europe/Paris` puis en `UTC` (`scripts/run-tests.mjs`). Les deux doivent passer.
-- Pour un seul fichier : `node --test test/engine-wind.test.mjs`. Ajouter `TZ=UTC` pour reproduire la seconde passe.
+- `npm test` lance chaque fichier de la suite dans les deux fuseaux, `TZ=Europe/Paris` et `UTC`, en parallèle (`scripts/run-tests.mjs`). Les deux doivent passer. La suite complète dure une dizaine de secondes ; seuls les échecs sont détaillés (`npm test -- --detail` pour tout voir).
+- Pour quelques fichiers dans les deux fuseaux : `npm test -- engine-wind notam` (filtre sur le nom). Pour un seul fichier, un seul fuseau : `node --test test/engine-wind.test.mjs`, avec `TZ=UTC` pour l'autre fuseau.
+- **Garde-fou de durée.** Un fichier de test qui dépasse 20 s fait échouer `npm test`, même si ses tests passent. Un test n'attend jamais pour de vrai : les attentes du code testé (relances, espacement des requêtes) s'écoulent en temps virtuel avec `accelererHorloge()` de `test/aide-horloge.mjs`. Une minuterie posée au chargement d'un module ne doit pas retenir le processus Node (`?.unref?.()`).
 - **Un nouveau fichier de test n'est exécuté que s'il est ajouté à la liste du script `test-files` de `package.json`.** `npm test` lit cette liste, il ne parcourt pas `test/`.
-- Les fichiers `test/_*.mjs`, `test/check-*.mjs` et `test/*.html` sont des pages d'aperçu pour la vérification visuelle, pas des tests.
+- Les fichiers `test/_*.mjs`, `test/check-*.mjs` et `test/*.html` sont des pages d'aperçu pour la vérification visuelle, pas des tests. `test/aide-horloge.mjs` est une aide importée par les tests.
 - `npm run serve` sert la copie de travail sur 127.0.0.1:8690. Le port se passe en argument ou par `$PORT` ; `.claude/launch.json` utilise 8691.
 - `npm run precache` régénère la liste `PRECACHE` de `sw.js` et `AIRPORTS_DB_VERSION` (`js/db.js`), empreinte de `data/airports.json` : le relancer après toute modification de ce fichier. Un test échoue si `sw.js` n'est plus à jour, par exemple après l'ajout d'un module dans `js/`, `vendor/` ou `css/`.
 

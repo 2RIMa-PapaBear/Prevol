@@ -733,7 +733,11 @@ const _poll = setInterval(() => {
         _mount();
     }
 }, 500);
-setTimeout(() => clearInterval(_poll), 120000);
+const _finPoll = setTimeout(() => clearInterval(_poll), 120000);
+// Sous Node (tests avec une fenêtre simulée), ces deux minuteries ne doivent pas retenir le processus
+// pendant 120 s. Dans le navigateur, une minuterie est un nombre : aucun effet.
+_poll?.unref?.();
+_finPoll?.unref?.();
 function _resetOnModeChange() {
     _flat = [];
     const results = _body?.querySelector('#notam-results');

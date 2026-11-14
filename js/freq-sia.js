@@ -103,6 +103,17 @@ export function getAirportFreqs(icao, openaipFreqs) {
     }
     return { source: 'openaip', freqs: oaFreqs };
 }
+// Terrain français sans fréquence propre : l'auto-information se fait sur la fréquence commune
+// (arrêté du 17 juillet 1992, procédures générales de circulation aérienne pour l'utilisation des aérodromes).
+export const FREQ_AUTO_INFO_MHZ = 123.5;
+// Fréquences à afficher pour un terrain du vol : celles publiées, à défaut la fréquence commune pour un terrain
+// français connu de la base. `apt` est la fiche du terrain (null si inconnu) ; hors de France, la liste reste vide.
+export function freqsDuTerrain(icao, apt) {
+    const code = String(icao || '').toUpperCase();
+    const publiees = getAirportFreqs(code, apt?.frequencies);
+    if (publiees.freqs.length || !apt || !/^LF/.test(code)) return publiees;
+    return { source: 'commune', freqs: [{ freq: FREQ_AUTO_INFO_MHZ, name: '', type: 'A/A', hor: null, rem: null, primary: false, commune: true }] };
+}
 export function getServiceFreq(serviceName) {
     const s = _overrides?.services?.[String(serviceName || '').trim().toUpperCase()];
     return s || null;

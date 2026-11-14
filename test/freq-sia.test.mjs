@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { getAirportFreqs, getServiceFreq, getSiaAirac, _setSources, loadFreqSources, parseAtisTel } from '../js/freq-sia.js';
+import { getAirportFreqs, freqsDuTerrain, FREQ_AUTO_INFO_MHZ, getServiceFreq, getSiaAirac, _setSources, loadFreqSources, parseAtisTel } from '../js/freq-sia.js';
 import { parseAdFrequencies } from '../scripts/fetch-freq-sia.mjs';
 
 const SIA = {
@@ -28,6 +28,25 @@ test('getAirportFreqs : overrides > SIA > openAIP', () => {
     const oa = getAirportFreqs('EGJJ', [{ freq: 119.9, name: 'JERSEY', type: 'TWR', primary: true }]);
     assert.equal(oa.source, 'openaip');
     assert.equal(oa.freqs.length, 1);
+});
+
+test('Arrêté du 17 juillet 1992 : terrain français sans fréquence propre → auto-information sur 123,500 MHz', () => {
+    assert.equal(FREQ_AUTO_INFO_MHZ, 123.5);
+    const lftq = { icao: 'LFTQ', name: 'Pouance' };
+    assert.deepEqual(freqsDuTerrain('lftq', lftq), {
+        source: 'commune',
+        freqs: [{ freq: 123.5, name: '', type: 'A/A', hor: null, rem: null, primary: false, commune: true }],
+    });
+    // Fréquences publiées : rendues telles quelles, sans fréquence commune ajoutée.
+    const lfrv = freqsDuTerrain('LFRV', { icao: 'LFRV' });
+    assert.equal(lfrv.source, 'sia');
+    assert.deepEqual(lfrv.freqs.map(f => f.freq), [122.605]);
+    const oa = freqsDuTerrain('LFTQ', { frequencies: [{ freq: 119.1, type: 'A/A', name: 'X' }] });
+    assert.equal(oa.source, 'openaip');
+    assert.deepEqual(oa.freqs.map(f => f.freq), [119.1]);
+    // Hors de France ou terrain absent de la base : rien n'est supposé.
+    assert.deepEqual(freqsDuTerrain('EGJJ', { icao: 'EGJJ' }).freqs, []);
+    assert.deepEqual(freqsDuTerrain('LFZZ', null).freqs, []);
 });
 
 test('openAIP sans drapeau primary : une fréquence promue, objets sources intacts', () => {

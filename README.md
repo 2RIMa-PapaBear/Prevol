@@ -379,6 +379,7 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 ## Journal des versions
 <!-- Journal régénéré automatiquement par scripts/update-docs.mjs à chaque `npm run pub`. -->
 <!-- debut journal -->
+- **2026-11-14** — Cadre Fréquences : chaque terrain du vol garde son bloc (posé, toucher, dégagement), avec la fréquence commune 123,500 quand le SIA n'en…
 - **2026-11-14** — Givrage carburateur recalé sur le diagramme AESA / FFA (quatre zones, infobulle de température carburateur retirée) ; NOTAM à surveiller…
 - **2026-11-13** — AIRAC: fréquences eAIP + sup AIP (2026-11-13)
 - **2026-11-13** — Défilement vers un panneau recalé à l'arrivée (tuiles du dossier de vol, rail, onglets) : la tuile NOTAM s'arrêtait à côté sur téléphone
@@ -393,9 +394,8 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 - **2026-11-10** — Performances piste : le plan de piste reprend le rendu du revêtement de la rose des vents (module partagé runway-paint.js : asphalte,…
 - **2026-11-10** — Audit 09/11 : piste du verdict sur le vent courant (R-01), message d'une autre station en PRUDENCE (R-02), pistes parallèles : la plus…
 - **2026-11-09** — Piste fermée par NOTAM jamais retenue au vent ; NOTAM d'aller-retour (ADDepAdes) repris au départ ; horaires D) SR-SS calculés au lever et…
-- **2026-11-09** — AIRAC: fréquences eAIP + sup AIP (2026-11-09)
 <!-- fin journal -->
-<!-- docs:lastSha=5c2915b61146f6aaf37bdfdc33e09b9a714a5533 -->
+<!-- docs:lastSha=42ae21f973db3f7ad494644d444d43204332e6a7 -->
 
 
 

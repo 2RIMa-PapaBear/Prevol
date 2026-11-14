@@ -1,5 +1,8 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
+import { accelererHorloge } from './aide-horloge.mjs';
+// Relances et espacement des requêtes : attentes écoulées en temps virtuel.
+accelererHorloge();
 import {
     fetchCloudSection, sampleProfilePoints, coverOpacity, coverOkta, coverClass, cloudTopFt, chartCeilingFt,
     interpLevelValue, windAtAltitude, cloudBaseFt, cloudBaseColor, _clearCache,
