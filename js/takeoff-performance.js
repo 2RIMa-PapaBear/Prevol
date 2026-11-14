@@ -3,7 +3,7 @@ import { parseWindLoose } from './metar.js';
 import { densityAltitude, getPerformanceData } from './density-altitude.js';
 import { getAirportByICAO } from './ui-module.js';
 import { getActiveAircraft } from './aircraft-fleet.js';
-import { resolveLoads, computeWb } from './wb-core.js';
+import { resolveLoads, computeWb, stopBurnsL } from './wb-core.js';
 import { selectBestRunway, contextePistes, notamsConnus } from './engine.js';
 import { getRunwaySurface, isSoftSurface, surfaceLabel, runwayBelongsToAirport } from './runway-surface.js';
 import { siaRunwayFor, getSiaAirfield, getSiaRunways, siaDeclaredDistances } from './sia-data.js';
@@ -347,7 +347,8 @@ export function evaluateTakeoffPerformance(icao) {
     const corr = correctedTakeoffDistance(daResult.pa, daResult.oat, extra);
     return _takeoffVerdict(icao, daResult, corr, surfaceCode, headwindKt, activeRwy, wc?.headFrom);
 }
-export function evaluateTakeoffFromRaw(icao, metar) {
+// opts.escale : redécollage d'une étape (posé ou T&G), à la masse de l'avion à cette escale.
+export function evaluateTakeoffFromRaw(icao, metar, opts = {}) {
     if (!icao || !metar || metar.qnh == null || metar.oat == null) return null;
     const daResult = densityAltitude(metar.elevationFt ?? 0, metar.qnh, metar.oat);
     if (!daResult) return null;
@@ -361,16 +362,23 @@ export function evaluateTakeoffFromRaw(icao, metar) {
     const wc = _worstOnEnd(icao, apt, activeRwy, wind ? [wind] : []);
     const headwindKt = wc ? Math.round(wc.headwindKt) : null;
     const corr = correctedTakeoffDistance(daResult.pa, daResult.oat,
-        { surfaceCode, wet, contaminated, headwindKt, ..._massAndSlope(ac, icao, activeRwy) });
-    return _takeoffVerdict(icao, daResult, corr, surfaceCode, headwindKt, activeRwy, wc?.headFrom);
+        { surfaceCode, wet, contaminated, headwindKt, ..._massAndSlope(ac, icao, activeRwy, opts.escale ? 'escale' : 'takeoff') });
+    const res = _takeoffVerdict(icao, daResult, corr, surfaceCode, headwindKt, activeRwy, wc?.headFrom);
+    if (res && activeRwy) res.runwayName = activeRwy;
+    return res;
 }
 function _massAndSlope(ac, icao, activeRwyName, phase = 'takeoff') {
     const out = {};
     try {
         if (ac?.wb && Number.isFinite(ac.wb.refMassKg) && ac.wb.refMassKg > 0) {
             const loads = resolveLoads(ac.id);
-            const calc = computeWb(ac.wb, loads);
-            const m = calc?.[phase]?.massKg ?? calc?.takeoff?.massKg;
+            // Escale : carburant consommé jusqu'à l'étape déduit, comme dans le centrage.
+            const calc = phase === 'escale'
+                ? computeWb(ac.wb, { ...loads, stops: stopBurnsL(state._lastNavPlan?.plan) })
+                : computeWb(ac.wb, loads);
+            const mEscale = phase === 'escale'
+                ? calc?.stops?.find(st => String(st.icao).toUpperCase() === String(icao).toUpperCase())?.massKg : null;
+            const m = mEscale ?? calc?.[phase]?.massKg ?? calc?.takeoff?.massKg;
             if (Number.isFinite(m) && m > 0) out.massRatio = m / ac.wb.refMassKg;
         }
     } catch {   }
@@ -635,20 +643,39 @@ export function stopoverIcaos(route, poses) {
     });
     return out;
 }
+// METAR d'un terrain de la route (ou de la station la plus proche), gardé 10 min.
+async function _metarTerrain(code) {
+    let hit = _destLdgCache.get(code);
+    if (!hit || Date.now() - hit.ts >= _DEST_TTL_MS) {
+        const fb = await fetchMetarWithFallback(code);
+        if (!fb?.raw) return null;
+        hit = { ts: Date.now(), raw: fb.raw, metarFrom: fb.from, metarDistNm: fb.distNm };
+        _destLdgCache.set(code, hit);
+    }
+    return hit;
+}
+// Redécollage d'une étape (posé ou T&G) : météo du terrain, masse à l'escale.
+export async function evaluateTakeoffAtStop(icao) {
+    try {
+        const code = String(icao || '').toUpperCase();
+        if (!/^[A-Z][A-Z0-9]{3}$/.test(code)) return null;
+        const hit = await _metarTerrain(code);
+        if (!hit) return null;
+        const { qnh, oat } = parseMetarQnhOat(hit.raw);
+        if (qnh == null || oat == null) return null;
+        const elevFt = getSiaAirfield(code)?.elevFt ?? getAirportByICAO(code)?.elevation ?? 0;
+        const res = evaluateTakeoffFromRaw(code, { raw: hit.raw, qnh, oat, elevationFt: elevFt }, { escale: true });
+        if (res && hit.metarFrom) { res.metarFrom = hit.metarFrom; res.metarDistNm = hit.metarDistNm; }
+        return res;
+    } catch { return null; }
+}
 export async function evaluateLandingAtDestination(destIcao) {
     try {
         const code = String(destIcao || '').toUpperCase();
         if (!/^[A-Z][A-Z0-9]{3}$/.test(code)) return null;
 
-        let hit = _destLdgCache.get(code);
-        if (!hit || Date.now() - hit.ts >= _DEST_TTL_MS) {
-            let raw = '', metarFrom = null, metarDistNm = null;
-            const fb = await fetchMetarWithFallback(code);
-            if (fb) { raw = fb.raw; metarFrom = fb.from; metarDistNm = fb.distNm; }
-            if (!raw) return null;
-            hit = { ts: Date.now(), raw, metarFrom, metarDistNm };
-            _destLdgCache.set(code, hit);
-        }
+        const hit = await _metarTerrain(code);
+        if (!hit) return null;
         const { qnh, oat } = parseMetarQnhOat(hit.raw);
         let landing = null;
         if (qnh != null && oat != null) {

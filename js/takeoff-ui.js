@@ -2,7 +2,7 @@ import { state, escapeHtml, signalerModuleIndisponible } from './core.js';
 import { makeCollapsible } from './collapsible.js';
 import { mountTakeoffProfile, mountLandingProfile } from './takeoff-profile.js';
 import {
-    evaluateTakeoffPerformance, evaluateLandingPerformance, evaluateLandingAtDestination,
+    evaluateTakeoffPerformance, evaluateLandingPerformance, evaluateLandingAtDestination, evaluateTakeoffAtStop,
     getRunwayLength, getAircraftRef, getActiveRunwayNameForIcao, _parseWindForAxial, _windsForActiveRunway, stopoverIcaos,
 } from './takeoff-performance.js';
 import { getFleet, getActiveAircraft, getActiveAircraftId, setActiveAircraft } from './aircraft-fleet.js';
@@ -138,6 +138,45 @@ function _fillLanding(host, landing, icao, isFr, etape) {
     }
     if (window.lucide) window.lucide.createIcons({ root: host });
 }
+// Redécollage d'une étape : « T&G » quand l'escale est un touch-and-go, « étape » pour un posé.
+const _estTouch = (icao) => (state.routeTouches || []).some(t => String(t).toUpperCase().replace(/#\d+$/, '') === icao);
+function _tkoStopTitleHTML(icao, isFr) {
+    const quoi = _estTouch(icao) ? 'T&G' : (isFr ? 'étape' : 'stopover');
+    return `
+                    <div class="to-kicker">
+                        <i data-lucide="plane-takeoff" style="width:14px;height:14px;"></i>
+                        ${isFr ? 'Décollage' : 'Takeoff'} ${quoi} · ${escapeHtml(icao)}
+                    </div>`;
+}
+function _tkoStopLoadingHTML(icao, isFr) {
+    return _tkoStopTitleHTML(icao, isFr) + `
+                    <div class="to-empty">
+                        <i data-lucide="loader-2" style="width:16px;height:16px;animation:spin 1s linear infinite;vertical-align:middle;margin-right:6px;"></i>
+                        ${isFr ? `Calcul du décollage à ${escapeHtml(icao)} (météo du terrain)…` : `Computing takeoff at ${escapeHtml(icao)} (airfield weather)…`}
+                    </div>`;
+}
+function _fillTakeoffStop(host, tko, icao, isFr) {
+    if (!tko) {
+        host.innerHTML = _tkoStopTitleHTML(icao, isFr) + `
+                    <div class="to-empty-sm">
+                        ${isFr ? `Aucun METAR pour ${escapeHtml(icao)} ni à proximité — décollage non calculé.` : `No METAR for ${escapeHtml(icao)} or nearby — takeoff not computed.`}
+                    </div>`;
+    } else {
+        const src = tko.metarFrom
+            ? `<div class="to-alert-note">⚠ ${isFr ? `météo estimée — METAR ${escapeHtml(tko.metarFrom)} à ${tko.metarDistNm ?? '?'} NM` : `estimated weather — METAR ${escapeHtml(tko.metarFrom)}, ${tko.metarDistNm ?? '?'} NM`}</div>`
+            : '';
+        host.innerHTML = _tkoStopTitleHTML(icao, isFr) + src + _tkoBodyHTML(tko, icao, isFr, tko.runwayName, true) + `
+                    <div class="to-help-tight">
+                        <i data-lucide="info" style="width:14px;height:14px;vertical-align:middle;"></i>
+                        ${isFr
+                            ? `Masse à l'escale (carburant consommé jusqu'à l'étape déduit), météo du terrain${_estTouch(icao) ? ' — touch-and-go : distance comptée depuis l’arrêt, la piste restante après le toucher doit la couvrir' : ''}.`
+                            : `Mass at the stopover (fuel burnt so far deducted), airfield weather${_estTouch(icao) ? ' — touch-and-go: distance counted from standstill, the runway left after touchdown must cover it' : ''}.`}
+                    </div>`;
+        const prof = host.querySelector('.to-profile');
+        if (prof) mountTakeoffProfile(prof, tko, isFr);
+    }
+    if (window.lucide) window.lucide.createIcons({ root: host });
+}
 // Marge de sécurité de la fiche avion déduite de la longueur restante (50 ft majoré)
 function _margeTxt(v, isFr) {
     if (v?.fiftyMargined == null || v?.fiftyFt == null) return '';
@@ -193,27 +232,53 @@ function _ldgSectionHTML(landing, icao, isFr, activeRwyFallback, etape = false) 
                     : `Stop distances corrected for density altitude, wind and runway state (fleet POH refs)${landing.forecast ? ' — runway forecast from the arrival METAR wind, confirm on approach' : ''}.`}
             </div>`;
 }
-function render(container, r, icao) {
-    const isFr = state.lang === 'fr';
-
+// Distances de décollage, profil et piste : départ et redécollage des étapes.
+function _tkoBodyHTML(r, icao, isFr, activeRwy, escale = false) {
+    const surfInfo = getActiveRunwaySurfaceInfo(icao);
+    const surfSoft = surfInfo ? isSoftSurface(surfInfo.code) : false;
+    const surfState = (r?.surfaceState && r.surfaceState !== 'dry') ? _surfaceState(r.surfaceState, isFr) : '';
+    const ref = getAircraftRef();
+    const marginColor = _lvlColor(r.level);
+    const rwyLenM = r.runwayLength != null ? ftToM(r.runwayLength) : null;
     const lblRoll = isFr ? 'Roulement' : 'Ground roll';
     const lbl50ft = isFr ? '50 ft corrigé' : '50 ft corrected';
     const lblDa = isFr ? 'Densité-alt.' : 'Density alt.';
     const lblAcRef = isFr ? 'Réf. avion' : 'A/C ref';
-    const ref = getAircraftRef();
+    return `
+        <div class="to-metrics-grid">
+            <span><span class="lab">${lblRoll} :</span> <span class="val">${ftToM(r.groundRoll)}m</span></span>
+            <span><span class="lab">${lbl50ft} :</span> <span class="val">${ftToM(r.fiftyFt)}m</span></span>
+            <span><span class="lab">${lblDa} :</span> <span class="val">${r.da}ft</span></span>
+            <span><span class="lab">${isFr ? 'Revêtement' : 'Surface'} :</span> <span class="val">${surfInfo ? escapeHtml(surfInfo.label) : '—'}${r.surfaceFactor > 1
+                ? `${surfState ? ' · ' + surfState : ''} <span style="color:${surfSoft ? 'var(--c-warn)' : 'var(--c-info)'};">+${Math.round((r.surfaceFactor - 1) * 100)}%</span>` : ''}</span></span>
+            <span><span class="lab">${isFr ? 'Vent' : 'Wind'} :</span> <span class="val" title="${isFr ? 'F : vent de face · A : vent arrière' : 'H: headwind · T: tailwind'}">${r.headwindKt == null ? '—' : `${Math.abs(r.headwindKt)}kt ${r.headwindKt >= 0 ? (isFr ? 'F' : 'H') : (isFr ? 'A' : 'T')}`}${r.windFactor > 1
+                ? ` <span class="to-warn">+${Math.round((r.windFactor - 1) * 100)}%</span>` : ''}</span></span>
+            <span><span class="lab">${lblAcRef} :</span> <span class="val">${ftToM(ref.groundRoll)}/${ftToM(ref.fiftyFt)}m</span></span>
+        </div>
+        <div class="to-profile to-mt10"></div>
+        <div class="to-meta-row">
+            <span class="to-muted">${escale ? (isFr ? 'Piste prévue (vent METAR)' : 'Expected runway (METAR wind)') : (isFr ? 'Piste en service' : 'Runway in use')} :</span>
+            <span title="${escale ? (isFr ? 'Piste au vent du METAR du terrain, à confirmer sur place' : 'Runway into the airfield METAR wind, confirm on site') : (isFr ? 'Piste sélectionnée dans la rose des vents' : 'Runway selected in wind compass')}" class="to-mono">${activeRwy ? 'RWY ' + escapeHtml(activeRwy) : '—'}</span>
+            <span class="to-muted">·</span>
+            <span class="to-muted">${r?.declared ? 'TORA / TODA' : (isFr ? 'Longueur de piste' : 'Runway length')} :</span>
+            <span class="to-mono">${r?.declared ? `${r.declared.tora} / ${r.declared.toda} m` : (rwyLenM != null ? rwyLenM + ' m' : '—')}</span>
+            ${r.margin != null ? `
+                <span class="to-aside">${isFr ? 'Longueur restante' : 'Remaining length'} :</span>
+                <span style="font-family:'DM Mono',monospace; font-weight:500; color:${marginColor};">${r.margin >= 0 ? '+' : ''}${ftToM(r.margin)} m</span>
+                <span class="to-note">${_margeTxt(r, isFr)}</span>
+            ` : ''}
+        </div>`;
+}
+function render(container, r, icao) {
+    const isFr = state.lang === 'fr';
     // Même piste que le verdict (R-01, audit 09/11) : vent du message courant, à l'heure visée pour un TAF.
     const ventStr = _windsForActiveRunway()[0];
     const rwyWind = ventStr ? _parseWindForAxial(ventStr) : null;
     const activeRwy = getActiveRunwayNameForIcao(icao, rwyWind, getDeclinationForIcao(icao));
-    const surfInfo = getActiveRunwaySurfaceInfo(icao);
-    const surfSoft = surfInfo ? isSoftSurface(surfInfo.code) : false;
-    const surfState = (r?.surfaceState && r.surfaceState !== 'dry') ? _surfaceState(r.surfaceState, isFr) : '';
     const fleet = getFleet();
     const activeId = getActiveAircraftId();
     const lblAircraft = isFr ? 'Avion' : 'Aircraft';
 
-    const marginColor = r ? _lvlColor(r.level) : '#94A3B8';
-    const rwyLenM = r?.runwayLength != null ? ftToM(r.runwayLength) : null;
     const isNav = document.body.classList.contains('mode-nav');
     const destInput = (document.getElementById('route-to-input')?.value || '').trim().toUpperCase();
     const hasNavDest = isNav && /^[A-Z][A-Z0-9]{3}$/.test(destInput);
@@ -233,29 +298,7 @@ function render(container, r, icao) {
             <span class="to-ac-select" title="${isFr ? 'Avion actif — se change dans la fenêtre Flotte' : 'Active aircraft — change it in the Fleet window'}">${(() => { const ac = fleet.find(a => a.id === activeId) || acActive; return ac ? `${escapeHtml(ac.name)}${ac.registration ? ' (' + escapeHtml(ac.registration) + ')' : ''}` : '—'; })()}</span>
         </div>
         ${r ? `
-        <div class="to-metrics-grid">
-            <span><span class="lab">${lblRoll} :</span> <span class="val">${ftToM(r.groundRoll)}m</span></span>
-            <span><span class="lab">${lbl50ft} :</span> <span class="val">${ftToM(r.fiftyFt)}m</span></span>
-            <span><span class="lab">${lblDa} :</span> <span class="val">${r.da}ft</span></span>
-            <span><span class="lab">${isFr ? 'Revêtement' : 'Surface'} :</span> <span class="val">${surfInfo ? escapeHtml(surfInfo.label) : '—'}${r.surfaceFactor > 1
-                ? `${surfState ? ' · ' + surfState : ''} <span style="color:${surfSoft ? 'var(--c-warn)' : 'var(--c-info)'};">+${Math.round((r.surfaceFactor - 1) * 100)}%</span>` : ''}</span></span>
-            <span><span class="lab">${isFr ? 'Vent' : 'Wind'} :</span> <span class="val" title="${isFr ? 'F : vent de face · A : vent arrière' : 'H: headwind · T: tailwind'}">${r.headwindKt == null ? '—' : `${Math.abs(r.headwindKt)}kt ${r.headwindKt >= 0 ? (isFr ? 'F' : 'H') : (isFr ? 'A' : 'T')}`}${r.windFactor > 1
-                ? ` <span class="to-warn">+${Math.round((r.windFactor - 1) * 100)}%</span>` : ''}</span></span>
-            <span><span class="lab">${lblAcRef} :</span> <span class="val">${ftToM(ref.groundRoll)}/${ftToM(ref.fiftyFt)}m</span></span>
-        </div>
-        <div class="to-profile to-mt10"></div>
-        <div class="to-meta-row">
-            <span class="to-muted">${isFr ? 'Piste en service' : 'Runway in use'} :</span>
-            <span title="${isFr ? 'Piste sélectionnée dans la rose des vents' : 'Runway selected in wind compass'}" class="to-mono">${activeRwy ? 'RWY ' + escapeHtml(activeRwy) : '—'}</span>
-            <span class="to-muted">·</span>
-            <span class="to-muted">${r?.declared ? 'TORA / TODA' : (isFr ? 'Longueur de piste' : 'Runway length')} :</span>
-            <span class="to-mono">${r?.declared ? `${r.declared.tora} / ${r.declared.toda} m` : (rwyLenM != null ? rwyLenM + ' m' : '—')}</span>
-            ${r.margin != null ? `
-                <span class="to-aside">${isFr ? 'Longueur restante' : 'Remaining length'} :</span>
-                <span style="font-family:'DM Mono',monospace; font-weight:500; color:${marginColor};">${r.margin >= 0 ? '+' : ''}${ftToM(r.margin)} m</span>
-                <span class="to-note">${_margeTxt(r, isFr)}</span>
-            ` : ''}
-        </div>
+        ${_tkoBodyHTML(r, icao, isFr, activeRwy)}
         <div class="to-help-8">
             <i data-lucide="info" style="width:14px;height:14px;vertical-align:middle;"></i>
             ${isFr
@@ -270,7 +313,10 @@ function render(container, r, icao) {
         </div>`}
         ${hasLdgRefs ? `
         <div class="to-stops">
-            ${stops.map(c => `<div class="to-ldg-stop to-stop" data-icao="${escapeHtml(c)}">${_ldgLoadingHTML(c, isFr, true)}</div>`).join('')}
+            ${stops.map(c => `<div class="to-stop">
+                <div class="to-ldg-stop" data-icao="${escapeHtml(c)}">${_ldgLoadingHTML(c, isFr, true)}</div>
+                <div class="to-tko-stop to-mt10" data-icao="${escapeHtml(c)}">${_tkoStopLoadingHTML(c, isFr)}</div>
+            </div>`).join('')}
             <div class="to-ldg-body">
                 ${ldgSync ? _ldgSectionHTML(ldgSync, icao, isFr, activeRwy) : (isNav && hasNavDest ? _ldgLoadingHTML(ldgTarget, isFr, false) : '')}
             </div>
@@ -302,6 +348,12 @@ function render(container, r, icao) {
                 if (token !== _ldgSeq || !container.isConnected) return;
                 const host = container.querySelector(`.to-ldg-stop[data-icao="${CSS.escape(c)}"]`);
                 if (host) _fillLanding(host, landing, c, isFr, true);
+            });
+            // Posé ou T&G : l'avion repart de l'étape, son décollage se vérifie aussi.
+            evaluateTakeoffAtStop(c).then(tko => {
+                if (token !== _ldgSeq || !container.isConnected) return;
+                const host = container.querySelector(`.to-tko-stop[data-icao="${CSS.escape(c)}"]`);
+                if (host) _fillTakeoffStop(host, tko, c, isFr);
             });
         }
         if (divIcao) {
