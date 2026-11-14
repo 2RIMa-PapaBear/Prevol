@@ -8,7 +8,8 @@
 // - le mode stylet écrit à main levée (doigt, souris ou stylet ; la paume est ignorée
 //   dès qu'un stylet a été vu) ;
 // - tout est conservé sur l'appareil (dossier-vol.js) et réécrit dans le PDF exporté.
-import { lireDossier, majSaisie, EVT_MAJ } from './dossier-vol.js';
+import { lireDossier, majSaisie, razHeures, estChampHeure, EVT_MAJ } from './dossier-vol.js';
+import { confirmerIntegre } from './confirm-modal.js';
 import { calculerHea, encreVersAnnotation, lireHeure, heureLocale } from './pdf-saisie.js';
 
 const heureLocaleMaintenant = () => heureLocale(Date.now());
@@ -279,6 +280,7 @@ export function creerSaisieDossier() {
                 const IB = 'padding:0 9px;display:flex;align-items:center;gap:4px;';
                 return btn('valider', isFr ? 'Valider les heures proposées (orange)' : 'Accept the suggested times (orange)',
                     `${ico('check-check')}<span data-n style="font-size:var(--fs-legende);">0</span>`, IB + 'display:none;color:#F59E0B;border-color:rgba(245,158,11,.5);')
+                    + btn('raz', isFr ? 'Remettre les heures à zéro' : 'Clear all times', ico('timer-reset'), IB)
                     + btn('annuler', isFr ? 'Effacer le dernier trait' : 'Undo last stroke', ico('undo-2'), IB + 'display:none;')
                     + btn('stylo', isFr ? 'Écrire à main levée (stylet ou doigt)' : 'Freehand writing (stylus or finger)', ico('pen-line'), IB);
             },
@@ -299,6 +301,26 @@ export function creerSaisieDossier() {
                     d.encre = { ...(d.encre || {}), [pi]: traits };
                     rendu.encre?.redessiner();
                     majSaisie({ encre: { [pi]: traits } });
+                });
+                ov.querySelector('[data-vac="raz"]')?.addEventListener('click', async () => {
+                    const ok = await confirmerIntegre({
+                        titre: isFr ? 'Remettre les heures à zéro' : 'Clear all times',
+                        message: isFr
+                            ? "Les heures de départ et d'arrivée, les HEA, les HRA et les heures proposées par le GPS seront effacées. Pilote, indicatif, horomètres et tracés au stylet sont conservés."
+                            : 'Departure and arrival times, ETAs, ATAs and GPS-suggested times will be cleared. Pilot, call sign, Hobbs and pen strokes are kept.',
+                        ok: isFr ? 'Remettre à zéro' : 'Clear',
+                        icone: 'timer-reset',
+                    });
+                    if (!ok || !ov) return;
+                    // Saisies d'heure encore en attente d'enregistrement : abandonnées ; les autres partent avant.
+                    clearTimeout(sauveTimer);
+                    const reste = Object.fromEntries(Object.entries(attente).filter(([k]) => !estChampHeure(k)));
+                    attente = {};
+                    if (Object.keys(reste).length) majSaisie({ valeurs: reste });
+                    const nd = await razHeures();
+                    if (!nd) return;
+                    d = { ...d, valeurs: { ...nd.valeurs }, propositions: {}, suiviIndex: 0, raz: nd.raz };
+                    majChamps(); majBoutons();
                 });
                 ov.querySelector('[data-vac="valider"]')?.addEventListener('click', () => {
                     // Propositions GPS uniquement : les HEA, calculées, se recalent d'elles-mêmes.

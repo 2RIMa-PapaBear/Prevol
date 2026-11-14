@@ -1,7 +1,7 @@
 import { state, escapeHtml, signalerModuleIndisponible } from './core.js';
 import { makeCollapsible, allerAuPanneau } from './collapsible.js';
 import { getActiveAircraft } from './aircraft-fleet.js';
-import { computeWb, resolveLoads } from './wb-core.js';
+import { computeWb, resolveLoads, stopBurnsL } from './wb-core.js';
 import { evaluateTakeoffPerformance, evaluateLandingPerformance, evaluateLandingAtDestination, stopoverIcaos } from './takeoff-performance.js';
 import { getCurrentNotams, getLastNotamFetchTs, getSelectedNotams } from './notam.js';
 import { hasVac, openVac, getVacConsultedTs } from './vac-viewer.js';
@@ -102,7 +102,8 @@ export async function collectFileInputs() {
     if (mode !== 'nav') landingLevel = evaluateLandingPerformance(icao)?.level ?? null;
     let wbLevel = null;
     if (ac.wb) {
-        const w = computeWb(ac.wb, loads);
+        // Même calcul que le widget Centrage : en navigation, les escales comptent.
+        const w = computeWb(ac.wb, mode === 'nav' ? { ...loads, stops: stopBurnsL(state._lastNavPlan?.plan) } : loads);
         if (w?.points?.takeoff) wbLevel = w.level === 'ok' ? 'ok' : 'out';
     }
 
@@ -405,6 +406,7 @@ if (typeof document !== 'undefined') {
         _refreshFuelTileNow();
     });
     document.addEventListener('notam-selection-changed', _refreshNotamTileNow);
+    document.addEventListener('wb-recalc', (e) => _refreshWbTileNow(e.detail?.level ?? null));
     document.addEventListener('vac-consulted', (e) => _refreshVacTileNow(e.detail?.icao));
 }
 function _refreshFuelTileNow() {
@@ -440,6 +442,19 @@ function _refreshFuelTileNow() {
     const d = tile.querySelector('.ff-tile-detail');
     if (d && detail) d.textContent = detail;
     _setTileStatus(tile, status, reason);
+}
+// Tuile Centrage recalculée à chaque saisie du widget, sans attendre le rafraîchissement d'une minute.
+function _refreshWbTileNow(level) {
+    if (typeof document === 'undefined') return;
+    const tile = document.querySelector('#flight-file-panel .ff-tile[data-goto="wb"]');
+    if (!tile) return;
+    const isFr = state.lang === 'fr';
+    const status = level === 'ok' ? 'ok' : level === 'out' ? 'danger' : 'warn';
+    const d = tile.querySelector('.ff-tile-detail');
+    if (d) d.textContent = status === 'ok' ? (isFr ? 'Dans l’enveloppe' : 'Within envelope')
+        : status === 'danger' ? (isFr ? 'HORS LIMITES' : 'OUT OF LIMITS')
+        : (isFr ? 'Non configuré (flotte)' : 'Not configured (fleet)');
+    _setTileStatus(tile, status, status === 'danger' ? (isFr ? 'hors limites' : 'out of limits') : (isFr ? 'non configuré' : 'not configured'));
 }
 function _refreshNotamTileNow() {    if (typeof document === 'undefined') return;
     const tile = document.querySelector('#flight-file-panel .ff-tile[data-goto="notam"]');

@@ -96,7 +96,30 @@ export function majSaisie(patch) {
 }
 
 function _suiviActif(d) {
-    return !!d && Date.now() - (d.cree || 0) < SUIVI_MAX_MS;
+    // Après une remise à zéro des heures, le dossier resservant pour un nouveau vol, le délai repart de la RAZ.
+    return !!d && Date.now() - Math.max(d.cree || 0, d.raz || 0) < SUIVI_MAX_MS;
+}
+
+// Champs d'heure du log : départ, arrivée, HEA et HRA de chaque branche. Pilote, indicatif et horomètres
+// n'en sont pas.
+export const estChampHeure = (k) => k === 'hrDep' || k === 'hrArr' || /^log\.r\d+\.(hea|hra)$/.test(String(k));
+
+// Remise à zéro des heures : heures saisies et heures proposées par le GPS effacées, suivi des passages
+// repris au premier point. Les autres champs et les tracés au stylet restent.
+export function razHeures() {
+    return _enFile(async () => {
+        const d = await lireDossier();
+        if (!d) return null;
+        d.valeurs = Object.fromEntries(Object.entries(d.valeurs || {}).filter(([k]) => !estChampHeure(k)));
+        d.propositions = {};
+        d.suiviIndex = 0;
+        d.raz = Date.now();
+        d.modifie = d.raz;
+        _suivi = null;
+        await _ecrire(d);
+        _annoncer(d, 'raz');
+        return d;
+    });
 }
 function _proposer(d, champ, t) {
     if (!champ || !Number.isFinite(t)) return false;

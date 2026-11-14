@@ -353,6 +353,8 @@ function _buildOverlay({ title, subtitle, icon = 'map', badge = '', badgeOk = fa
     const onKey = (e) => {
         // Pendant la saisie d'un champ, les flèches et Échap restent au champ.
         if (e.target?.closest?.('input, textarea')) { if (e.key === 'Escape') e.target.blur(); return; }
+        // Une fenêtre de confirmation ouverte par-dessus garde Échap pour elle.
+        if (document.getElementById('confirm-modal')) return;
         if (e.key === 'Escape') _closeVac();
         if (_ui && e.key === 'ArrowLeft') _showPage(_ui.pageNo - 1);
         if (_ui && e.key === 'ArrowRight') _showPage(_ui.pageNo + 1);

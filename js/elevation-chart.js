@@ -144,7 +144,9 @@ function _ensureCanvas(container) {
 
     _attachListeners();
     if (window.ResizeObserver) {
-        const ro = new ResizeObserver(() => _draw());
+        // Redessin à l'image suivante : le canvas redimensionné dans le rappel relançait l'observateur.
+        let raf = 0;
+        const ro = new ResizeObserver(() => { cancelAnimationFrame(raf); raf = requestAnimationFrame(_draw); });
         ro.observe(_canvas);
         _canvas._ro = ro;
     }

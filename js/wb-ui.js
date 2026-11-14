@@ -376,6 +376,10 @@ function _recalc(body, ac, isFr, edited = null) {
     writeWbLoads(ac.id, loads);
 
     const calc = computeWb(wb, isNav ? { ...loads, stops: stopBurnsL(state._lastNavPlan?.plan) } : loads);
+    // Tuile Centrage du dossier de vol (et rail Briefing) : à jour dès la saisie, sur ce même calcul.
+    try {
+        document.dispatchEvent(new CustomEvent('wb-recalc', { detail: { level: calc?.points?.takeoff ? (calc.level === 'ok' ? 'ok' : 'out') : null } }));
+    } catch { }
     if (_chartDispose) { _chartDispose(); _chartDispose = null; }
     const host = body.querySelector('.wb-chart-host');
     if (host) _chartDispose = mountWbChart(host, wb, calc, isFr, isNav ? {} : { hideArrival: true });

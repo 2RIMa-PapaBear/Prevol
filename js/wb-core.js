@@ -308,11 +308,17 @@ export function mountWbChart(host, wb, calc, isFr = true, opts = {}) {
     const w = host.clientWidth;
     if (w > 0 && Math.abs(w - 340) > 8) render(w);
     if (typeof ResizeObserver !== 'undefined') {
+        // Redessin à l'image suivante, et seulement si la largeur a vraiment changé : redessiner dans le
+        // rappel change la hauteur du bloc observé et provoquait « ResizeObserver loop completed ».
+        let largeur = host.clientWidth, raf = 0;
         ro = new ResizeObserver((entries) => {
             const cw = entries[0]?.contentRect?.width;
-            if (cw > 0) render(cw);
+            if (!(cw > 0) || Math.abs(cw - largeur) < 1) return;
+            cancelAnimationFrame(raf);
+            raf = requestAnimationFrame(() => { largeur = cw; render(cw); });
         });
         ro.observe(host);
+        return () => { ro.disconnect(); cancelAnimationFrame(raf); host.innerHTML = ''; };
     }
-    return () => { if (ro) ro.disconnect(); host.innerHTML = ''; };
+    return () => { host.innerHTML = ''; };
 }

@@ -70,7 +70,10 @@ export function mountTakeoffProfile(host, r, isFr = true) {
     };
     fit();
     if (typeof ResizeObserver !== 'undefined') {
-        host._tpRo = new ResizeObserver(fit);
+        // Redessin à l'image suivante : redessiner dans le rappel change la taille du bloc observé
+        // (« ResizeObserver loop completed with undelivered notifications »).
+        let raf = 0;
+        host._tpRo = new ResizeObserver(() => { cancelAnimationFrame(raf); raf = requestAnimationFrame(fit); });
         host._tpRo.observe(host);
     }
 }
@@ -293,7 +296,10 @@ export function mountLandingProfile(host, r, isFr = true) {
     fit();
 
     if (typeof ResizeObserver !== 'undefined') {
-        host._tpRo = new ResizeObserver(fit);
+        // Redessin à l'image suivante : redessiner dans le rappel change la taille du bloc observé
+        // (« ResizeObserver loop completed with undelivered notifications »).
+        let raf = 0;
+        host._tpRo = new ResizeObserver(() => { cancelAnimationFrame(raf); raf = requestAnimationFrame(fit); });
         host._tpRo.observe(host);
     }
 }
