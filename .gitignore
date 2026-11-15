@@ -80,3 +80,6 @@ test/tmp-*.mjs
 
 # Dossier préparé à la main pour un envoi FTP manuel du canal test (régénérable)
 envoi-free-test/
+
+# Sauvegardes locales des bases de synchronisation (scripts/sauvegarde-sync.mjs)
+sauvegardes-sync/

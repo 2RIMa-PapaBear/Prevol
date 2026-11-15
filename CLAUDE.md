@@ -27,6 +27,7 @@ Prévol : PWA de briefing VFR (météo METAR/TAF, plan de vol, log de nav PDF, p
   - Il compare les fichiers par taille : un fichier modifié qui garde la même taille n'est pas renvoyé. `--dry-run` montre ce qui partirait.
   - Il refuse de partir si un `data/*.json` a un cycle AIRAC plus ancien que celui de `origin/Version-2.0`. Fusionner la prod d'abord, ou passer `--donnees-anciennes`.
 - **Mises à jour automatiques.** Des workflows planifiés (`update-airac-eaip.yml` chaque jour, `update-radio-points.yml` chaque semaine) commitent des données AIRAC sur `Version-2.0`. Toute branche de travail prend donc vite du retard sur les données : la fusionner avant de déployer sur test.
+- **Sauvegarde des bases de synchronisation** (`/prevol-sync-prod/` et `/prevol-sync/` sur Free, qui ne sauvegarde rien) : `scripts/sauvegarde-sync.mjs`, 4 fois par jour, sur le PC (tâche Windows « Prevol - sauvegarde synchro », `scripts/planifier-sauvegarde.ps1`, dossier `sauvegardes-sync/` gitignoré, 30 jours) et sur GitHub (`sauvegarde-sync.yml`, artefacts gardés 90 jours).
 - **Quota Free : 30 000 fichiers.** Au-delà, tout envoi FTP est refusé (`552 quota exceeded`). Éviter de multiplier les petits fichiers dans `data/` ; regrouper plutôt.
 - **Fichiers locaux, gitignorés et jamais envoyés :**
   - `js/config.local.js` : surcharge de configuration locale, par exemple un relais local ;
