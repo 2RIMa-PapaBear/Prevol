@@ -1,0 +1,297 @@
+// Synchronisation par code secret : interface et échanges avec sync/sync.php.
+// Canal test (et localhost) seulement : en prod, l'entrée de menu n'est pas créée et le serveur
+// n'existe pas (dossier sync/ hors de la liste du déploiement prod).
+import { state, I18N, escapeHtml } from './core.js';
+import {
+    nouveauCode, normaliserCode, identifiantDuCode, chiffrer, dechiffrer,
+    lireReglages, ecrireReglages, empreinte, decider,
+} from './sync-core.js';
+import { buildQrDataUrl } from './permalink.js';
+import { confirmerIntegre } from './confirm-modal.js';
+
+const URL_SERVEUR = 'sync/sync.php';
+const LS_CODE = 'sync-code';
+const LS_ETAT = 'sync-etat';
+const ADRESSE_TEST = 'https://papabear56.pages-perso.free.fr/test/';
+
+export function syncDisponible() {
+    if (typeof location === 'undefined') return false;
+    return /^\/test(\/|$)/.test(location.pathname) || /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
+}
+const t = (k) => (I18N[state.lang] || I18N.fr)[k] ?? I18N.fr[k] ?? k;
+
+// Sur le canal test, js/canal-test.js préfixe les clés (« test: ») dans getItem/setItem mais pas
+// dans key() : on ne liste que les clés du canal, sans leur préfixe.
+function stockage() {
+    const ls = window.localStorage;
+    const test = /^\/test(\/|$)/.test(location.pathname);
+    const cles = [];
+    for (let i = 0; i < ls.length; i++) {
+        const k = ls.key(i);
+        if (!k) continue;
+        if (!test) cles.push(k);
+        else if (k.startsWith('test:')) cles.push(k.slice(5));
+    }
+    return {
+        length: cles.length, key: (i) => cles[i] ?? null,
+        getItem: (k) => ls.getItem(k), setItem: (k, v) => ls.setItem(k, v), removeItem: (k) => ls.removeItem(k),
+    };
+}
+const lireCode = () => { try { return localStorage.getItem(LS_CODE); } catch { return null; } };
+const lireEtat = () => { try { return JSON.parse(localStorage.getItem(LS_ETAT)) || null; } catch { return null; } };
+const ecrireEtat = (e) => { try { e ? localStorage.setItem(LS_ETAT, JSON.stringify(e)) : localStorage.removeItem(LS_ETAT); } catch { } };
+
+async function appel(methode, id, corps) {
+    const url = methode === 'POST' ? URL_SERVEUR : `${URL_SERVEUR}?id=${id}`;
+    const res = await fetch(url, {
+        method: methode, cache: 'no-store',
+        headers: corps ? { 'Content-Type': 'application/json' } : undefined,
+        body: corps ? JSON.stringify(corps) : undefined,
+        signal: AbortSignal.timeout(15000),
+    });
+    let json = null;
+    try { json = await res.json(); } catch { }
+    return { status: res.status, json };
+}
+
+let _enCours = null;
+// choix : 'local' ou 'serveur' pour trancher un conflit. Renvoie
+// { action, recu? , conflit?, majServeur?, erreur? }.
+export function synchroniser(choix = null) {
+    if (!_enCours) _enCours = _synchroniser(choix).finally(() => { _enCours = null; });
+    return _enCours;
+}
+async function _synchroniser(choix, essai = 1) {
+    const code = lireCode();
+    if (!code) return { action: 'aucun-code' };
+    const id = await identifiantDuCode(code);
+    const st = stockage();
+    const locales = lireReglages(st);
+    const empLocale = empreinte(locales);
+
+    const lu = await appel('GET', id);
+    let revServeur = 0, donneesServeur = null, majServeur = null;
+    if (lu.status === 200 && (!Number.isInteger(lu.json?.rev) || typeof lu.json?.blob !== 'string')) {
+        return { action: 'erreur', erreur: t('syncErrServeur') }; // réponse qui n'est pas celle de sync.php
+    }
+    if (lu.status === 200) {
+        revServeur = lu.json.rev;
+        majServeur = lu.json.maj;
+        try { donneesServeur = (await dechiffrer(code, lu.json.blob)).donnees || {}; }
+        catch { return { action: 'erreur', erreur: t('syncErrBloc') }; }
+    } else if (lu.status !== 404) {
+        return { action: 'erreur', erreur: lu.status === 429 ? t('syncErrDebit') : t('syncErrServeur') };
+    }
+    const empServeur = donneesServeur ? empreinte(donneesServeur) : null;
+    let action = decider({ etat: lireEtat(), empreinteLocale: empLocale, revServeur, empreinteServeur: empServeur });
+    if (action === 'conflit') {
+        if (choix === 'local') action = 'envoyer';
+        else if (choix === 'serveur') action = 'recevoir';
+        else return { action, conflit: true, majServeur };
+    }
+    const maintenant = Date.now();
+    if (action === 'rien' || action === 'aligner') {
+        ecrireEtat({ rev: revServeur, empreinte: empLocale, date: maintenant });
+        return { action };
+    }
+    if (action === 'recevoir') {
+        const changes = ecrireReglages(st, donneesServeur);
+        ecrireEtat({ rev: revServeur, empreinte: empreinte(lireReglages(stockage())), date: maintenant });
+        return { action, recu: changes > 0 };
+    }
+    const blob = await chiffrer(code, { v: 1, maj: maintenant, donnees: locales });
+    const env = await appel('POST', id, { id, rev: revServeur, blob });
+    if (env.status === 409 && essai < 2) return _synchroniser(choix, essai + 1);
+    if (env.status !== 200) {
+        return { action: 'erreur', erreur: env.status === 413 ? t('syncErrTaille') : env.status === 429 ? t('syncErrDebit') : t('syncErrServeur') };
+    }
+    ecrireEtat({ rev: env.json.rev, empreinte: empLocale, date: maintenant });
+    return { action };
+}
+
+// ─── Fenêtre ─────────────────────────────────────────────────────────────
+let _codePropose = null;
+let _codeVisible = false;
+let _message = null;
+
+function _overlay() {
+    let o = document.getElementById('sync-overlay');
+    if (o) return o;
+    o = document.createElement('div');
+    o.id = 'sync-overlay';
+    o.className = 'fleet-overlay';
+    o.innerHTML = `<div class="fleet-modal" role="dialog" aria-modal="true" aria-labelledby="sync-titre">
+        <div class="fleet-modal-header">
+            <h2 id="sync-titre"><i data-lucide="refresh-cw" class="icon-sm"></i><span></span></h2>
+            <button class="fleet-close" data-act="fermer"><i data-lucide="x" class="icon-sm"></i></button>
+        </div>
+        <div id="sync-contenu" class="fleet-content"></div>
+    </div>`;
+    o.addEventListener('click', (e) => {
+        if (e.target === o) { fermerSynchro(); return; }
+        const b = e.target.closest('[data-act]');
+        if (b) _agir(b.dataset.act);
+    });
+    document.body.appendChild(o);
+    return o;
+}
+function _echap(e) { if (e.key === 'Escape') fermerSynchro(); }
+export function ouvrirSynchro({ codeSaisi = null } = {}) {
+    const o = _overlay();
+    _codePropose = null; _codeVisible = false; _message = null;
+    _rendre(codeSaisi);
+    o.style.display = 'flex';
+    document.addEventListener('keydown', _echap);
+}
+function ouvrirConflit() {
+    ouvrirSynchro();
+    _message = { conflit: true };
+    _rendre();
+}
+export function fermerSynchro() {
+    const o = document.getElementById('sync-overlay');
+    if (o) o.style.display = 'none';
+    document.removeEventListener('keydown', _echap);
+}
+
+const bouton = (act, texte, principal = false) =>
+    `<button type="button" class="${principal ? 'btn-primary' : 'btn-secondary'}" data-act="${act}" style="margin:var(--sp-1) var(--sp-2) var(--sp-1) 0">${escapeHtml(texte)}</button>`;
+const para = (texte, style = '') => `<p style="font-size:var(--fs-corps);line-height:1.5;margin:0 0 var(--sp-3);${style}">${texte}</p>`;
+function _blocCode(code) {
+    const lien = `${ADRESSE_TEST}#sync=${code}`;
+    const qr = buildQrDataUrl(lien, 180);
+    return `<div style="text-align:center;margin:var(--sp-3) 0">
+        <div style="font-family:monospace;font-size:var(--fs-sous);font-weight:700;letter-spacing:1px;word-break:break-all">${escapeHtml(code)}</div>
+        ${qr ? `<img src="${qr}" alt="${escapeHtml(t('syncQrAlt'))}" style="margin-top:var(--sp-2);background:#fff;padding:4px;border-radius:6px;max-width:180px">` : ''}
+    </div>`;
+}
+
+function _rendre(codeSaisi = null) {
+    const o = _overlay();
+    o.querySelector('#sync-titre span').textContent = t('syncTitre');
+    o.querySelector('[data-act="fermer"]').setAttribute('aria-label', t('syncFermer'));
+    const c = o.querySelector('#sync-contenu');
+    const code = lireCode();
+    const msg = _message ? para(escapeHtml(_message.texte), `color:${_message.erreur ? '#F87171' : 'var(--text-muted, inherit)'};font-weight:600`) : '';
+    let html = '';
+    if (_message?.conflit) {
+        html = para(escapeHtml(t('syncConflit'))) + bouton('garder-local', t('syncGarderLocal'), true) + bouton('prendre-serveur', t('syncPrendreServeur'));
+    } else if (code) {
+        const etat = lireEtat();
+        const affiche = _codeVisible ? _blocCode(code)
+            : `<div style="font-family:monospace;font-size:var(--fs-sous);margin:var(--sp-3) 0">${escapeHtml(code.slice(0, 4))}-••••-••••-••••-••••-••••-••</div>`;
+        html = para(escapeHtml(t('syncActif'))) + affiche
+            + bouton('voir-code', _codeVisible ? t('syncMasquerCode') : t('syncVoirCode'))
+            + para(escapeHtml(etat?.date ? `${t('syncDerniere')} ${new Date(etat.date).toLocaleString()}` : t('syncJamais')), 'margin-top:var(--sp-3);font-size:var(--fs-legende)')
+            + msg
+            + bouton('synchroniser', t('syncMaintenant'), true)
+            + '<div style="margin-top:var(--sp-4)">' + bouton('desactiver', t('syncDesactiver')) + bouton('effacer', t('syncEffacer')) + '</div>';
+    } else if (_codePropose) {
+        html = para(escapeHtml(t('syncNouveauCode'))) + _blocCode(_codePropose)
+            + para(`<strong>${escapeHtml(t('syncAvertissement'))}</strong>`, 'color:#F59E0B')
+            + bouton('activer-nouveau', t('syncActiver'), true) + bouton('annuler', t('syncAnnuler'));
+    } else {
+        html = para(escapeHtml(t('syncIntro'))) + para(escapeHtml(t('syncConfidentialite')), 'font-size:var(--fs-legende)')
+            + msg
+            + bouton('creer', t('syncCreer'), true)
+            + `<div style="margin-top:var(--sp-4)"><label for="sync-saisie" style="font-size:var(--fs-corps);display:block;margin-bottom:var(--sp-1)">${escapeHtml(t('syncSaisirLbl'))}</label>
+               <input id="sync-saisie" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false"
+                 placeholder="XXXX-XXXX-XXXX-XXXX-XXXX-XXXX-XX" value="${escapeHtml(codeSaisi || '')}"
+                 style="width:100%;box-sizing:border-box;font-family:monospace;font-size:var(--fs-corps);padding:var(--sp-2)"></div>`
+            + bouton('utiliser', t('syncUtiliser'));
+    }
+    c.innerHTML = html;
+    if (window.lucide) window.lucide.createIcons();
+}
+
+async function _lancer(choix = null) {
+    _message = { texte: t('syncEnCours') };
+    _rendre();
+    let r;
+    try { r = await synchroniser(choix); } catch { r = { action: 'erreur', erreur: t('syncErrReseau') }; }
+    if (r.conflit) { _message = { conflit: true }; _rendre(); return; }
+    if (r.action === 'erreur') { _message = { texte: r.erreur, erreur: true }; _rendre(); return; }
+    if (r.recu) { _message = { texte: t('syncRecu') }; _rendre(); setTimeout(() => location.reload(), 1200); return; }
+    _message = { texte: r.action === 'envoyer' ? t('syncEnvoye') : t('syncAJour') };
+    _rendre();
+}
+
+async function _agir(act) {
+    if (act === 'fermer' || act === 'annuler') { _codePropose = null; act === 'fermer' ? fermerSynchro() : _rendre(); return; }
+    if (act === 'creer') { _codePropose = nouveauCode(); _message = null; _rendre(); return; }
+    if (act === 'activer-nouveau') {
+        localStorage.setItem(LS_CODE, _codePropose); ecrireEtat(null); _codePropose = null;
+        await _lancer(); return;
+    }
+    if (act === 'utiliser') {
+        const code = normaliserCode(document.getElementById('sync-saisie')?.value);
+        if (!code) { _message = { texte: t('syncCodeInvalide'), erreur: true }; _rendre(document.getElementById('sync-saisie')?.value); return; }
+        localStorage.setItem(LS_CODE, code); ecrireEtat(null);
+        await _lancer(); return;
+    }
+    if (act === 'voir-code') { _codeVisible = !_codeVisible; _rendre(); return; }
+    if (act === 'synchroniser') { await _lancer(); return; }
+    if (act === 'garder-local') { await _lancer('local'); return; }
+    if (act === 'prendre-serveur') { await _lancer('serveur'); return; }
+    if (act === 'desactiver') {
+        if (!await confirmerIntegre({ titre: t('syncDesactiver'), message: t('syncConfirmDesactiver'), ok: t('syncDesactiver'), icone: 'log-out' })) return;
+        localStorage.removeItem(LS_CODE); ecrireEtat(null); _message = null; _rendre(); return;
+    }
+    if (act === 'effacer') {
+        if (!await confirmerIntegre({ titre: t('syncEffacer'), message: t('syncConfirmEffacer'), ok: t('syncEffacer') })) return;
+        try {
+            const r = await appel('DELETE', await identifiantDuCode(lireCode()));
+            if (r.status !== 200) throw new Error();
+            localStorage.removeItem(LS_CODE); ecrireEtat(null);
+            _message = { texte: t('syncEfface') };
+        } catch { _message = { texte: t('syncErrServeur'), erreur: true }; }
+        _rendre();
+    }
+}
+
+// ─── Démarrage ───────────────────────────────────────────────────────────
+let _minuterie = null;
+function _programmer() {
+    clearTimeout(_minuterie);
+    _minuterie = setTimeout(async () => {
+        try {
+            const r = await synchroniser();
+            if (r.conflit) ouvrirConflit();
+        } catch { }
+    }, 4000);
+}
+export function initSynchro() {
+    if (!syncDisponible()) return;
+    const menu = document.getElementById('settings-menu');
+    if (menu && !document.getElementById('btn-sync')) {
+        const b = document.createElement('button');
+        b.id = 'btn-sync';
+        b.className = 'settings-item';
+        b.title = t('syncTitre');
+        b.innerHTML = `<i data-lucide="refresh-cw" class="icon-sm"></i><span>${escapeHtml(t('syncMenu'))}</span>`;
+        b.addEventListener('click', () => ouvrirSynchro());
+        menu.querySelector('#btn-fleet')?.after(b);
+        if (window.lucide) window.lucide.createIcons();
+    }
+    // Lien du QR code : #sync=<code> ouvre la fenêtre, code prérempli (le fragment n'est jamais envoyé au serveur).
+    const m = location.hash.match(/(?:^#|&)sync=([A-Za-z0-9-]+)/);
+    if (m) {
+        history.replaceState(null, '', location.pathname + location.search);
+        if (!lireCode()) ouvrirSynchro({ codeSaisi: m[1] });
+    }
+    if (!lireCode()) return;
+    // Au lancement, puis après chaque changement de flotte et quand l'appli passe en arrière-plan.
+    // Une réception au lancement recharge la page une fois, pour que tout l'affichage la reprenne.
+    setTimeout(async () => {
+        try {
+            const r = await synchroniser();
+            if (r.conflit) ouvrirConflit();
+            else if (r.recu && !sessionStorage.getItem('sync-recharge')) {
+                sessionStorage.setItem('sync-recharge', '1');
+                location.reload();
+            }
+        } catch { }
+    }, 1500);
+    document.addEventListener('fleet-changed', _programmer);
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') synchroniser().catch(() => {}); });
+}

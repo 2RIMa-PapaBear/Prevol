@@ -20,6 +20,8 @@ const ALLOWED = [
     'notice-fr.html', 'notice-en.html',
     'fonts/', 'icon-180.png', 'assets/oaci-symboles/',
     'js/', 'css/', 'vendor/', 'data/', 'assets/accueil/',
+    // Synchronisation par code secret : canal test seulement (absent de la liste prod).
+    'sync/',
 ];
 const DENIED = [
     /^data\/airspaces\/cells\//,
@@ -33,7 +35,7 @@ function isAllowed(rel) {
 }
 function walkLocal(dir, base, out) {
     for (const f of fs.readdirSync(dir)) {
-        if (f.startsWith('.') && !(base === '' && f === '.htaccess')) continue;
+        if (f.startsWith('.') && !(f === '.htaccess' && (base === '' || base === 'sync'))) continue;
         const full = path.join(dir, f);
         const rel = base ? `${base}/${f}` : f;
         if (fs.statSync(full).isDirectory()) walkLocal(full, rel, out);

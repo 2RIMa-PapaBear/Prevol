@@ -137,6 +137,8 @@ const PRECACHE = [
     'js/sigmet.js',
     'js/sigwx-dossier.js',
     'js/sup-sia.js',
+    'js/sync-core.js',
+    'js/sync-ui.js',
     'js/taf-chart-capture.js',
     'js/takeoff-performance.js',
     'js/takeoff-profile.js',

@@ -647,6 +647,10 @@ document.addEventListener('DOMContentLoaded', async function () {
     try { if (localStorage.getItem('prevol-lang') === 'en') _langue = 'en'; } catch {}
     setLanguage(_langue);
     afficherBandeauHttps();
+    // Synchronisation par code secret : canal test et localhost seulement (js/sync-ui.js).
+    if (/^\/test(\/|$)/.test(location.pathname) || /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)) {
+        import('./sync-ui.js').then(m => m.initSynchro()).catch(() => {});
+    }
     document.querySelectorAll('.btn-fetch-metar, .btn-fetch-taf, .btn-primary, .btn-secondary').forEach(btn => {
         btn.addEventListener('click', function(e) {
             const circle = document.createElement('span');
