@@ -326,19 +326,13 @@ function terrainBlockHtml({ icao, ident, runways, sia, vac, avecCarte, icarus, t
         html += subsection('fuel', isFr ? 'Avitaillement' : 'Fuel', inner, isFr);
     }
     if (avecCarte) {
-        html += `<button data-vac-open="${escapeHtml(icao)}"
-           
-            onmouseover="this.style.background='rgba(56,189,248,0.15)'"
-            onmouseout="this.style.background='rgba(56,189,248,0.08)'" class="fq-cta-btn">
+        html += `<button data-vac-open="${escapeHtml(icao)}" class="fq-cta-btn">
             <i data-lucide="map" style="width:14px;height:14px;"></i>
             <span>${isFr ? 'Carte VAC · Atterrissage à vue' : 'VAC · Visual approach'}</span>
             <span class="fq-aside">${isFr ? 'lisible hors ligne' : 'works offline'}</span>
         </button>`;
     } else if (vac) {
-        html += `<a href="${escapeHtml(vac.url)}" target="_blank" rel="noopener noreferrer"
-           
-            onmouseover="this.style.background='rgba(56,189,248,0.15)'"
-            onmouseout="this.style.background='rgba(56,189,248,0.08)'" class="fq-cta-link">
+        html += `<a href="${escapeHtml(vac.url)}" target="_blank" rel="noopener noreferrer" class="fq-cta-link">
             <i data-lucide="map" style="width:14px;height:14px;"></i>
             <span>${escapeHtml(isFr ? vac.labelFr : vac.labelEn)}</span>
             ${vac.country ? `<span class="fq-aside">${escapeHtml(vac.country)}</span>` : ''}
@@ -346,10 +340,7 @@ function terrainBlockHtml({ icao, ident, runways, sia, vac, avecCarte, icarus, t
         </a>`;
     }
     if (icarus?.url) {
-        html += `<a href="${escapeHtml(icarus.url)}" target="_blank" rel="noopener noreferrer"
-           
-            onmouseover="this.style.background='rgba(56,189,248,0.15)'"
-            onmouseout="this.style.background='rgba(56,189,248,0.08)'" class="fq-cta-full">
+        html += `<a href="${escapeHtml(icarus.url)}" target="_blank" rel="noopener noreferrer" class="fq-cta-full">
             <i data-lucide="shield-alert" style="width:14px;height:14px;"></i>
             <span>${isFr ? 'Fiche Icarus (FFA)' : 'ICARUS sheet (FFA)'}</span>
             <span class="fq-aside">${isFr ? 'menaces locales du terrain' : 'local airfield hazards'}</span>

@@ -112,11 +112,22 @@
 .dbg-msg { overflow-wrap: anywhere; }
 .dbg-fois { color: var(--dbg-sourd); font-weight: 700; }
 .dbg-detail {
-    margin: 0;
-    padding: 6px 10px 8px 157px;
+    padding: 8px 10px 10px 157px;
     background: var(--dbg-fond2);
+    color: var(--dbg-texte);
+    font-family: 'DM Sans', system-ui, sans-serif;
+    font-size: var(--fs-corps, 14px);
+    line-height: 1.5;
+}
+.dbg-detail[hidden] { display: none; }
+.dbg-rubrique { margin: 0 0 6px; max-width: 80ch; }
+.dbg-rubrique b { color: var(--dbg-info); font-weight: 600; }
+.dbg-technique-titre { margin-top: 10px; color: var(--dbg-sourd); font-size: var(--fs-legende, 12px); }
+.dbg-technique {
+    margin: 2px 0 0;
     color: var(--dbg-sourd);
-    font: inherit;
+    font-family: 'DM Mono', monospace;
+    font-size: var(--fs-legende, 12px);
     white-space: pre-wrap;
     overflow-wrap: anywhere;
 }

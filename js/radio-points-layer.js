@@ -289,7 +289,7 @@ export function createRadioPointsController(map, deps = {}) {
                 ${slot || ''}
                 <span>${label}</span>
             </label>`;
-        const chip = (color) => `<span class="rp-menu-ic"><span style="width:18px;height:18px;border-radius:3px;background:${color};opacity:.9;border:1px solid rgba(255,255,255,.55);"></span></span>`;
+        const chip = (color) => `<span class="rp-menu-ic"><span style="width:22px;height:22px;border-radius:3px;background:${color};opacity:.9;"></span></span>`;
         const icon = (kind) => {
             const svg = kind === 'vrp'
                 ? `<svg viewBox="0 0 18 18" style="display:block;width:100%;height:100%">`

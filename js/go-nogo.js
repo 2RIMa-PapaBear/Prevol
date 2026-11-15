@@ -507,7 +507,7 @@ export function renderGoNoGo() {
             </div>
             ${reasonsHtml}
             <button type="button" id="go-nogo-prep" class="go-nogo-prep" hidden></button>
-            <button id="go-nogo-config" class="go-nogo-config-btn" title="${isFr ? 'Réglages des Minimums VFR' : 'VFR minima settings'}" style="background:none; border:none; cursor:pointer; padding:3px; border-radius:6px; color:var(--text-muted); opacity:0.6; transition:opacity 0.2s; display:flex; align-items:center; margin-left:auto; margin-top:auto; align-self:flex-end;" onmouseover="this.style.opacity=1" onmouseout="this.style.opacity=0.6">
+            <button id="go-nogo-config" class="go-nogo-config-btn" title="${isFr ? 'Réglages des Minimums VFR' : 'VFR minima settings'}" style="background:none; border:none; cursor:pointer; padding:3px; border-radius:6px; color:var(--text-muted); display:flex; align-items:center; margin-left:auto; margin-top:auto; align-self:flex-end;">
                 <i data-lucide="settings" style="width:16px;height:16px;"></i>
             </button>
         </div>

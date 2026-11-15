@@ -698,7 +698,7 @@ export function setLanguage(l) {
         'leg-clr': tr.legClr, 'leg-few': tr.legFew, 'leg-sct': tr.legSct, 'leg-bkn': tr.legBkn, 'leg-ovc': tr.legOvc, 'leg-vv': tr.legVv,
         'ui-title': tr.uiTitle, 'ui-subtitle': tr.uiSubtitle, 'lbl-notice': tr.noticeBtn,
         'lbl-util-express': tr.utilExpress, 'lbl-util-share': tr.utilShare, 'lbl-util-alerts': tr.utilAlerts,
-        'lbl-util-settings': tr.utilSettings, 'lbl-settings-lang': tr.settingsLang,
+        'lbl-util-settings': tr.utilSettings, 'lbl-settings-lang': tr.settingsLang, 'lbl-settings-fleet': tr.settingsFleet,
         'seg-local': tr.flightModeLocal, 'seg-nav': tr.flightModeNav,
         'search-history-title': tr.searchRecentTitle, 'history-title-text': tr.historyTitle,
         'lbl-alternates': tr.alternatesTitle, 'lbl-regional-map': tr.regionalMapTitle,
@@ -711,6 +711,7 @@ export function setLanguage(l) {
     const attrs = {
         'btn-lang-toggle': { 'aria-label': tr.langToggleAria },
         'btn-notice': { title: tr.noticeBtnTitle },
+        'btn-fleet': { title: tr.settingsFleetTitle },
         'btn-settings': { title: tr.utilSettings, 'aria-label': tr.utilSettings },
         'fav-strip': { 'aria-label': l === 'fr' ? 'Favoris' : 'Favorites' },
         'briefing-rail': { 'aria-label': tr.railAria },

@@ -432,10 +432,11 @@
 <table>
 <thead><tr><th>Bouton</th><th>Action</th></tr></thead>
 <tbody>
+<tr><td><span class="demo-btn"><i data-lucide="languages"></i> English</span></td><td>À gauche de la barre : passe l'interface en anglais (le bouton affiche alors « Français » pour revenir)</td></tr>
 <tr><td><span class="demo-btn"><i data-lucide="zap"></i> Briefing express</span></td><td>Vue cockpit épurée (verdict, vent, créneau en grand) ; un nouveau clic revient à la vue complète</td></tr>
 <tr><td><span class="demo-btn"><i data-lucide="share-2"></i> Partager</span></td><td>Génère un lien / QR code du briefing</td></tr>
 <tr><td><span class="demo-btn"><i data-lucide="bell"></i> Alertes</span></td><td>Surveillance automatique des favoris avec notifications</td></tr>
-<tr><td><span class="demo-btn"><i data-lucide="settings"></i> Réglages</span></td><td>Ouvre un menu qui regroupe trois commandes : <strong>Thème sombre / clair</strong> (bascule toute l'interface), <strong>English / Français</strong> (langue de l'interface) et <strong>Notice</strong> (ouvre cette notice). Échap referme le menu.</td></tr>
+<tr><td><span class="demo-btn"><i data-lucide="settings"></i> Réglages</span></td><td>Ouvre un menu qui regroupe trois commandes : <strong>Flotte</strong> (vos avions et leurs fiches, comme le bouton « Flotte » des performances et du centrage), <strong>Thème sombre / clair</strong> (bascule toute l'interface) et <strong>Notice</strong> (ouvre cette notice). Échap referme le menu.</td></tr>
 <tr><td><span class="demo-seg"><span class="on">Local</span><span>Navigation</span></span></td><td>Sous le titre : bascule entre vol local et navigation</td></tr>
 </tbody>
 </table>
@@ -450,6 +451,7 @@
 <li><strong>Avion actif</strong> : un avion est sélectionné comme actif pour le calcul des performances. Basculez entre vos avions d'un clic.</li>
 <li><strong>Marge de sécurité</strong> : chaque avion a sa propre marge (%, de 0 à 50, 20 % par défaut). Elle <strong>majore la distance de passage des 50 ft</strong> au décollage comme à l'atterrissage, et c'est cette distance majorée qui est comparée à la longueur de piste. Exemple : marge 15 %, passage des 50 ft à 682 m → 784 m retenus ; sur une piste de 1 530 m, il reste 746 m. Le pourcentage réellement appliqué est rappelé à côté de la longueur restante et dans le log de nav PDF. La marge est jugée <strong>faible</strong> (orange) quand il reste moins de 20 % de la piste au-delà de la distance majorée.</li>
 <li><strong>Sauvegarde</strong> : votre flotte est stockée dans votre navigateur.</li>
+<li><strong>Exporter / Importer</strong> : « Exporter » enregistre toute la flotte dans un fichier, l'icône d'export d'une ligne un seul avion. « Importer » lit un fichier d'un avion ou d'une flotte et vous laisse choisir : <strong>Ajouter</strong> ses avions à votre flotte (un avion déjà présent n'est pas recopié) ou <strong>Remplacer</strong> votre flotte par celle du fichier. L'icône d'import d'une ligne remplace cet avion-là par celui du fichier.</li>
 <li><strong>Partir d'une fiche</strong> : la liste en tête du formulaire reprend les fiches intégrées (WT9, DA20, DR400…) avec leurs distances, leur centrage et leur capacité carburant (en litres).</li>
 <li><strong>Vario et conso de montée</strong> (facultatifs) : quand les deux sont renseignés, le devis ajoute la surconsommation de la montée jusqu'au niveau de croisière.</li>
 <li><strong>Échap</strong> ferme la fenêtre.</li>
@@ -494,7 +496,7 @@
 <li>Givrage carburateur <strong>sévère à toutes puissances</strong> selon le diagramme température / point de rosée de l'AESA, repris par la FFA (température et point de rosée du METAR) → PRUDENCE, avec rappel du réchauffage carbu. Les zones « modéré en croisière, sévère en descente », « sévère en descente » et « léger » restent affichées dans le bandeau Givrage, sous les cases Vent, Visibilité, Temp / Rosée et QNH, sans changer le verdict. Ce diagramme est une aide de sensibilisation, le même pour tous les moteurs : le manuel de vol de votre avion prime.</li>
 </ol>
 <div class="success"><p><strong>Transparence</strong> : le verdict liste toujours toutes les raisons, les bloquantes (rouge) en tête. Aucune décision opaque.</p></div>
-<p><strong>Avion du verdict</strong> : la ligne « Avion : … » sous le verdict rappelle l'avion actif. Il se choisit dans la fenêtre <strong>Flotte</strong>, et le centrage, la nav et les performances le suivent. Ajouter une fiche ne la rend pas active.</p>
+<p><strong>Avion du verdict</strong> : la ligne « Avion : … » sous le verdict rappelle l'avion actif. Il se choisit dans la fenêtre <strong>Flotte</strong> ou dans le menu déroulant de la ligne avion des widgets Performances piste et Centrage, et le centrage, la nav et les performances le suivent. Ajouter une fiche ne la rend pas active.</p>
 <p><strong>Classe d'espace</strong> : les minima suivent la classe de l'espace du terrain, classe G par défaut. Une zone R, D ou P sur le terrain n'est jamais prise pour une classe : elle donne un motif séparé « Zone R 278 sur le terrain — vérifier l'activité ». Hors espace contrôlé, une base de nuages sous 500 ft rend le VFR impossible (IMC), et au-dessus de 3 000 ft AMSL et de 1 000 ft sol la visibilité requise passe à 5 km.</p>
 <p><strong>Ligne « Préparation »</strong> en bas de la bannière : elle reprend l'état du rail Briefing et du Dossier de vol (par exemple « Préparation 3/6 · à compléter : NOTAM, VAC, Carburant »). Elle ne modifie pas le verdict, qui juge les conditions du vol, mais rappelle ce qui reste à faire. Un clic mène à la première rubrique à compléter.</p>
 <p><strong>Bouton <i data-lucide="settings" class="li-ic"></i> dans l'en-tête du GO / NO-GO</strong> : ouvre le panneau de configuration de vos <strong>minima VFR personnels</strong> (plafond, visibilité, vent, rafales, température, QNH) — voir ci-dessous.</p>

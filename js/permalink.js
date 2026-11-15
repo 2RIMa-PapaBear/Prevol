@@ -104,8 +104,7 @@ export function openShareModal() {
                 </div>
                 <div class="share-qr-section">
                     <div class="share-qr-label">${isFr ? 'Scannez pour ouvrir sur mobile' : 'Scan to open on mobile'}</div>
-                    ${qrUrl ? `<img src="${escapeAttr(qrUrl)}" alt="QR code" class="share-qr-img"
-                         onerror="this.style.display='none'; this.nextElementSibling.style.display='block';">`
+                    ${qrUrl ? `<img src="${escapeAttr(qrUrl)}" alt="QR code" class="share-qr-img">`
                         : `<img src="" alt="" style="display:none;">`}
                     <div class="share-qr-fallback" style="${qrUrl ? 'display:none;' : ''}">
                         ${isFr ? 'QR code indisponible (hors ligne).' : 'QR code unavailable (offline).'}
@@ -121,6 +120,17 @@ export function openShareModal() {
         </div>
     `;
     document.body.appendChild(overlay);
+    // QR code injoignable (hors ligne) : message de remplacement. Écouteur posé ici, la CSP bloque « onerror » en ligne.
+    const qrImg = overlay.querySelector('.share-qr-img');
+    const qrEchec = () => {
+        qrImg.style.display = 'none';
+        const repli = overlay.querySelector('.share-qr-fallback');
+        if (repli) repli.style.display = 'block';
+    };
+    if (qrImg) {
+        qrImg.addEventListener('error', qrEchec);
+        if (qrImg.complete && !qrImg.naturalWidth) qrEchec();
+    }
     overlay.addEventListener('click', (e) => {
         if (e.target === overlay) closeShareModal();
     });

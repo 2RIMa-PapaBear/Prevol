@@ -295,7 +295,9 @@ function render(container, r, icao) {
     container.innerHTML = `
         <div class="to-aircraft-bar">
             <span class="to-aircraft-lbl">${lblAircraft}</span>
-            <span class="to-ac-select" title="${isFr ? 'Avion actif — se change dans la fenêtre Flotte' : 'Active aircraft — change it in the Fleet window'}">${(() => { const ac = fleet.find(a => a.id === activeId) || acActive; return ac ? `${escapeHtml(ac.name)}${ac.registration ? ' (' + escapeHtml(ac.registration) + ')' : ''}` : '—'; })()}</span>
+            <select id="to-aircraft-select" class="to-ac-select" title="${isFr ? 'Changer d\'avion' : 'Change aircraft'}" aria-label="${isFr ? 'Avion actif' : 'Active aircraft'}">
+                ${fleet.map(ac => `<option value="${escapeHtml(ac.id)}"${ac.id === (activeId || acActive?.id) ? ' selected' : ''}>${escapeHtml(ac.name)}${ac.registration ? ' (' + escapeHtml(ac.registration) + ')' : ''}</option>`).join('')}
+            </select>
         </div>
         ${r ? `
         ${_tkoBodyHTML(r, icao, isFr, activeRwy)}

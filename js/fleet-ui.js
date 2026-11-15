@@ -2,7 +2,7 @@ import { state, escapeHtml as _esc } from './core.js';
 import {
     getFleet, getActiveAircraftId, setActiveAircraft,
     addAircraft, updateAircraft, deleteAircraft,
-    exportFleetData, importFleetData, normalizeFleetImport,
+    exportFleetData, importFleetData, addFleetData, aircraftAlreadyInFleet, normalizeFleetImport,
     exportAircraftData, importAircraftData,
 } from './aircraft-fleet.js';
 import { searchAircraft, AIRCRAFT_DB } from './aircraft-database.js';
@@ -141,7 +141,7 @@ function _render() {
         <button id="fleet-export" class="btn-secondary fleet-io-btn" title="${isFr ? 'Télécharger la flotte en JSON (sauvegarde / transfert vers un autre appareil)' : 'Download the fleet as JSON (backup / transfer to another device)'}">
             <i data-lucide="download"></i> ${isFr ? 'Exporter' : 'Export'}
         </button>
-        <button id="fleet-import" class="btn-secondary fleet-io-btn" title="${isFr ? 'Charger une flotte exportée (remplace la flotte actuelle)' : 'Load an exported fleet (replaces the current one)'}">
+        <button id="fleet-import" class="btn-secondary fleet-io-btn" title="${isFr ? 'Charger un avion ou une flotte exportés : à ajouter à votre flotte ou à la place de celle-ci' : 'Load an exported aircraft or fleet: add it to your fleet or replace your fleet'}">
             <i data-lucide="upload"></i> ${isFr ? 'Importer' : 'Import'}
         </button>
         <input type="file" id="fleet-import-file" accept=".json,application/json" hidden>
@@ -293,12 +293,57 @@ function _render() {
                 alert(isFr ? 'Fichier de flotte invalide (attendu : un JSON exporté par le bouton Exporter).' : 'Invalid fleet file (expected: JSON exported via the Export button).');
                 return;
             }
-            const cur = getFleet();
-            const msg = isFr
-                ? `Remplacer la flotte actuelle (${cur.length} avion${cur.length > 1 ? 's' : ''}) par celle du fichier (${norm.fleet.length} avion${norm.fleet.length > 1 ? 's' : ''}) ?`
-                : `Replace the current fleet (${cur.length} aircraft) with the file's (${norm.fleet.length})?`;
-            if (!confirm(msg)) return;
-            if (importFleetData(data)) _render();
+            const n = norm.fleet.length;
+            const pl = (k) => (k > 1 ? 's' : '');
+            const nommer = (liste) => {
+                const noms = liste.map(a => `${a.name || a.type || '?'}${a.registration ? ' (' + a.registration + ')' : ''}`);
+                return noms.length > 6 ? noms.slice(0, 6).join(', ') + '…' : noms.join(', ');
+            };
+            const dejaLa = aircraftAlreadyInFleet(data);
+            const un = n === 1;
+            const lignes = isFr ? [
+                `Dans le fichier : ${nommer(norm.fleet)}.`,
+                `Vos avions aujourd'hui : ${nommer(getFleet())}.`,
+                ...(dejaLa.length ? [dejaLa.length === n
+                    ? (un ? 'Cet avion est déjà dans votre flotte, à l\'identique.' : 'Ces avions sont déjà tous dans votre flotte, à l\'identique.')
+                    : `Déjà dans votre flotte, à l'identique : ${nommer(dejaLa)}.`] : []),
+                '',
+                dejaLa.length === n
+                    ? '« Ajouter » ne changera rien.'
+                    : `« Ajouter » : ${un ? 'l\'avion du fichier rejoint' : `les avions du fichier rejoignent`} vos avions, qui sont tous conservés.`,
+                `« Remplacer » : vos avions sont effacés ; il ne reste que ${un ? 'l\'avion du fichier' : `les ${n} avions du fichier`}.`,
+            ] : [
+                `In the file: ${nommer(norm.fleet)}.`,
+                `Your aircraft today: ${nommer(getFleet())}.`,
+                ...(dejaLa.length ? [dejaLa.length === n
+                    ? (un ? 'This aircraft is already in your fleet, unchanged.' : 'All these aircraft are already in your fleet, unchanged.')
+                    : `Already in your fleet, unchanged: ${nommer(dejaLa)}.`] : []),
+                '',
+                dejaLa.length === n
+                    ? '“Add” will change nothing.'
+                    : `“Add”: ${un ? 'the file\'s aircraft joins' : 'the file\'s aircraft join'} your aircraft, which are all kept.`,
+                `“Replace”: your aircraft are deleted; only ${un ? 'the file\'s aircraft remains' : `the file's ${n} aircraft remain`}.`,
+            ];
+            const choix = await choisirIntegre({
+                titre: isFr ? (un ? 'Importer un avion' : `Importer ${n} avions`) : (un ? 'Import an aircraft' : `Import ${n} aircraft`),
+                icone: 'upload',
+                message: lignes.join('\n'),
+                choix: [
+                    { label: isFr ? 'Remplacer' : 'Replace', value: 'remplacer' },
+                    { label: isFr ? 'Ajouter' : 'Add', value: 'ajouter' },
+                ],
+            });
+            if (choix === 'remplacer') {
+                if (importFleetData(data)) _render();
+            } else if (choix === 'ajouter') {
+                const res = addFleetData(data);
+                if (!res) return;
+                _render();
+                if (!res.ajoutes) alert(isFr ? 'Ces avions sont déjà dans votre flotte : rien n\'a été ajouté.' : 'These aircraft are already in your fleet: nothing was added.');
+                else if (res.dejaPresents) alert(isFr
+                    ? `${res.ajoutes} avion${pl(res.ajoutes)} ajouté${pl(res.ajoutes)} ; ${res.dejaPresents} déjà présent${pl(res.dejaPresents)} dans la flotte, non recopié${pl(res.dejaPresents)}.`
+                    : `${res.ajoutes} aircraft added; ${res.dejaPresents} already in the fleet, not copied.`);
+            }
         } catch {
             alert(isFr ? 'Impossible de lire ce fichier (JSON attendu).' : 'Cannot read this file (JSON expected).');
         }

@@ -413,10 +413,11 @@
 <table>
 <thead><tr><th>Button</th><th>Action</th></tr></thead>
 <tbody>
+<tr><td><span class="demo-btn"><i data-lucide="languages"></i> Français</span></td><td>On the left of the toolbar: switches the interface to French (the button then shows “English” to switch back)</td></tr>
 <tr><td><span class="demo-btn"><i data-lucide="zap"></i> Express briefing</span></td><td>Cockpit view (verdict, wind, window in large format); click again to return to the full view</td></tr>
 <tr><td><span class="demo-btn"><i data-lucide="share-2"></i> Share</span></td><td>Generates a briefing link / QR code</td></tr>
 <tr><td><span class="demo-btn"><i data-lucide="bell"></i> Alerts</span></td><td>Automatic favorite monitoring with notifications</td></tr>
-<tr><td><span class="demo-btn"><i data-lucide="settings"></i> Settings</span></td><td>Opens a menu grouping three commands: <strong>Dark / light theme</strong> (switches the whole interface), <strong>Français / English</strong> (interface language) and <strong>Manual</strong> (opens this manual). Esc closes the menu.</td></tr>
+<tr><td><span class="demo-btn"><i data-lucide="settings"></i> Settings</span></td><td>Opens a menu grouping three commands: <strong>Fleet</strong> (your aircraft and their sheets, same as the “Fleet” button in performance and weight &amp; balance), <strong>Dark / light theme</strong> (switches the whole interface) and <strong>Manual</strong> (opens this manual). Esc closes the menu.</td></tr>
 <tr><td><span class="demo-seg"><span class="on">Local</span><span>Navigation</span></span></td><td>Below the title: toggle between local flight and navigation</td></tr>
 </tbody>
 </table>
@@ -431,6 +432,7 @@
 <li><strong>Active aircraft</strong>: one aircraft is selected as active for performance calculations. Switch with a single click.</li>
 <li><strong>Safety margin</strong>: each aircraft has its own margin (%, 0 to 50, 20% by default). It <strong>increases the 50 ft obstacle distance</strong> for both takeoff and landing, and this increased distance is the one compared with the runway length. Example: 15% margin, 50 ft reached at 682 m → 784 m used; on a 1,530 m runway, 746 m remain. The percentage actually applied is shown next to the remaining length and in the nav log PDF. The margin is flagged as <strong>tight</strong> (orange) when less than 20% of the runway remains beyond the increased distance.</li>
 <li><strong>Persistence</strong>: your fleet is stored in your browser.</li>
+<li><strong>Export / Import</strong>: “Export” saves the whole fleet to a file, the export icon on a row saves a single aircraft. “Import” reads a file holding one aircraft or a fleet and lets you choose: <strong>Add</strong> its aircraft to your fleet (an aircraft already there is not copied again) or <strong>Replace</strong> your fleet with the file's. The import icon on a row replaces that aircraft with the one from the file.</li>
 </ul>
 <p><strong>Start from a sheet</strong>: the list at the top of the form offers the built-in sheets (WT9, DA20, DR400…) with distances, weight &amp; balance and fuel capacity (litres). <strong>Climb rate and climb burn</strong> (optional): when both are set, the fuel quote adds the extra fuel burnt climbing to cruise level. <strong>Esc</strong> closes the window.</p>
 
@@ -474,7 +476,7 @@
 </ol>
 <p><strong>Airspace class</strong>: minima follow the class of the airfield's airspace, class G by default. An R, D or P area over the airfield is never taken as a class: it shows as a separate reason (“Area R 278 over the airfield — check its activity”). Outside controlled airspace, a cloud base below 500 ft makes VFR impossible (IMC), and above 3,000 ft AMSL and 1,000 ft AGL the required visibility is 5 km.</p>
 <div class="success"><p><strong>Transparency</strong>: the verdict always lists all reasons, blocking ones (red) first. No opaque decisions.</p></div>
-<p><strong>Verdict aircraft</strong>: the “Aircraft: …” line under the verdict shows the active aircraft. It is chosen in the <strong>Fleet</strong> window, and weight and balance, nav and performance follow it. Adding a sheet does not make it active.</p>
+<p><strong>Verdict aircraft</strong>: the “Aircraft: …” line under the verdict shows the active aircraft. It is chosen in the <strong>Fleet</strong> window or from the drop-down on the aircraft line of the Runway performance and Weight &amp; balance widgets, and weight and balance, nav and performance follow it. Adding a sheet does not make it active.</p>
 <p><strong>"Preparation" line</strong> at the bottom of the banner: it mirrors the Briefing rail and the Flight file (e.g. "Preparation 3/6 · to complete: NOTAM, VAC, Fuel"). It does not change the verdict, which judges flight conditions, but reminds you what is left to do. A click takes you to the first item to complete.</p>
 <p><strong><i data-lucide="settings" class="li-ic"></i> button in the GO / NO-GO header</strong>: opens the configuration panel for your <strong>personal VFR minima</strong> (ceiling, visibility, wind, gusts, temperature, QNH) — see below.</p>
 

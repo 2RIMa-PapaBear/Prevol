@@ -1540,13 +1540,13 @@ body.map-overlay-open { overflow: hidden; }
     line-height: 1.5;
 }
 .fleet-form-hint i { flex-shrink: 0; margin-top: 1px; }
+.fleet-from-note { margin: calc(-1 * var(--sp-1)) 0 var(--sp-2); font-size: var(--fs-legende); color: var(--c-ok-text, var(--c-ok)); }
 .fleet-immat { margin: calc(-1 * var(--sp-1)) 0 var(--sp-2); padding: var(--sp-2); border: 1px solid var(--border-color); border-radius: 6px; font-size: var(--fs-corps); }
 .fleet-immat-titre { display: flex; align-items: center; gap: var(--sp-2); flex-wrap: wrap; }
 .fleet-immat-src { margin-left: auto; font-size: var(--fs-legende); color: var(--text-muted); }
 .fleet-immat-choix { display: flex; flex-wrap: wrap; gap: var(--sp-1); margin-top: var(--sp-2); }
 .fleet-immat-btn { font-size: var(--fs-legende); padding: var(--sp-1) var(--sp-2); }
 .fleet-immat-vide { font-size: var(--fs-legende); color: var(--text-muted); }
-.fleet-from-note { margin: calc(-1 * var(--sp-1)) 0 var(--sp-2); font-size: var(--fs-legende); color: var(--c-ok-text, var(--c-ok)); }
 .fleet-io { display: flex; gap: 8px; margin: 10px 0 4px 0; }
 .fleet-io .fleet-io-btn {
     flex: 1;
@@ -1746,6 +1746,8 @@ body.map-overlay-open { overflow: hidden; }
     border-radius: 6px;
     padding: 6px 10px;
 }
+.wb-ac-select { flex: 1; min-width: 0; background: transparent; border: none; outline: none; cursor: pointer; padding: 0; }
+.wb-ac-select option, .to-ac-select option { color: var(--text-color); background: var(--panel-bg); font-weight: 600; }
 .wb-ac-reg {
     font-family: 'DM Mono', monospace;
     font-weight: 700;
@@ -3910,7 +3912,9 @@ html:not(.theme-light) :is(#btn-fetch-metar, #btn-fetch-taf, #ff-print, #notam-s
 html:not(.theme-light) :is(.sup-pdf, .fw-aero) { color: var(--c-info); }
 html.theme-light .fw-aero { color: #1D4ED8; }
 
-/* ============ Menu Réglages : thème, langue et notice regroupés ============ */
+/* ============ Menu Réglages : flotte, thème et notice regroupés ============ */
+/* Bouton de langue : sorti du menu, toujours visible à gauche de la barre d'outils. */
+:root .header-util .btn-lang { margin-right: auto; }
 .settings-wrapper { position: relative; }
 .settings-menu {
     position: absolute; top: calc(100% + 6px); right: 0; z-index: 1100;
@@ -3919,16 +3923,16 @@ html.theme-light .fw-aero { color: #1D4ED8; }
     box-shadow: 0 10px 25px var(--shadow);
 }
 .settings-menu[hidden] { display: none; }
-:root .header-util .settings-menu :is(#btn-theme, #btn-lang-toggle, #btn-notice) {
-    display: flex; align-items: center; gap: 10px; width: 100%; height: auto; min-height: 40px; padding: 0 12px;
+:root .header-util .settings-menu :is(#btn-fleet, #btn-theme, #btn-notice) {
+    display: flex; align-items: center; justify-content: flex-start; gap: 10px; width: 100%; height: auto; min-height: 40px; padding: 0 12px;
     background: none; border: none; border-radius: 6px; box-shadow: none; transform: none;
     color: var(--text-color); font: 600 var(--fs-corps) 'DM Sans', sans-serif;
     text-align: left; cursor: pointer; white-space: nowrap;
 }
-:root .header-util .settings-menu :is(#btn-theme, #btn-lang-toggle, #btn-notice):hover { background: var(--hover-bg); color: var(--primary-text); }
+:root .header-util .settings-menu :is(#btn-fleet, #btn-theme, #btn-notice):hover { background: var(--hover-bg); color: var(--primary-text); }
 :root .header-util .settings-menu svg { width: 16px; height: 16px; flex-shrink: 0; }
 @media (pointer: coarse) {
-    :root .header-util .settings-menu :is(#btn-theme, #btn-lang-toggle, #btn-notice) { min-height: 44px; }
+    :root .header-util .settings-menu :is(#btn-fleet, #btn-theme, #btn-notice) { min-height: 44px; }
 }
 
 /* ============ Message METAR/TAF brut replié sur une ligne ============ */
@@ -4002,6 +4006,9 @@ html.theme-light .fw-aero { color: #1D4ED8; }
 .go-nogo-prep:hover { background: var(--hover-bg); }
 .go-nogo-prep .rail-dot { margin-top: 3px; }
 .go-nogo-prep:not([hidden]) + .go-nogo-config-btn { margin-top: 0 !important; }
+/* Engrenage des minimums VFR : discret, éclairci au survol (en CSS, la CSP bloque les « onmouseover » en ligne). */
+.go-nogo-config-btn { opacity: 0.6; transition: opacity 0.2s; }
+.go-nogo-config-btn:hover, .go-nogo-config-btn:focus-visible { opacity: 1; }
 
 .mobile-tabs { display: none; }
 @media (max-width: 1100px) {
@@ -4118,7 +4125,7 @@ html.theme-light .fw-aero { color: #1D4ED8; }
 :root .fp-input-wp { font-family: 'DM Mono',monospace; text-transform: uppercase; flex: 1 1 auto; min-width: 0; }
 :root .fp-modal-rename { max-width: 360px; }
 :root .fp-modal-title-sm { display: flex; align-items: center; gap: 8px; font-size: var(--fs-sous); }
-:root .confirm-modal-msg { font-size: var(--fs-corps); color: var(--text-color); }
+:root .confirm-modal-msg { font-size: var(--fs-corps); color: var(--text-color); white-space: pre-line; line-height: 1.5; }
 :root .confirm-modal-ok { background: var(--bad-fill); }
 :root .confirm-modal-ok:hover { background: var(--bad-fill-hover); }
 :root .fp-field { display: flex; flex-direction: column; gap: 6px; font-size: var(--fs-legende); color: var(--text-muted); }
@@ -4154,6 +4161,7 @@ html.theme-light .fw-aero { color: #1D4ED8; }
 :root .fq-cta-btn { display: flex; align-items: center; gap: 8px; margin-top: 10px; width: 100%; padding: 9px 12px; background: rgba(56,189,248,0.08); border: 1px solid rgba(56,189,248,0.25); border-radius: 6px; color: var(--primary-text, var(--primary)); font-size: var(--fs-legende); font-weight: 600; cursor: pointer; transition: background 0.15s; }
 :root .fq-cta-link { display: flex; align-items: center; gap: 8px; margin-top: 10px; padding: 9px 12px; background: rgba(56,189,248,0.08); border: 1px solid rgba(56,189,248,0.25); border-radius: 6px; text-decoration: none; color: var(--primary); font-size: var(--fs-legende); font-weight: 600; transition: background 0.15s; }
 :root .fq-cta-full { display: flex; align-items: center; gap: 8px; margin-top: 6px; width: 100%; box-sizing: border-box; padding: 9px 12px; background: rgba(56,189,248,0.08); border: 1px solid rgba(56,189,248,0.25); border-radius: 6px; text-decoration: none; color: var(--primary); font-size: var(--fs-legende); font-weight: 600; transition: background 0.15s; }
+:root .fq-cta-btn:hover, :root .fq-cta-link:hover, :root .fq-cta-full:hover { background: rgba(56,189,248,0.15); }
 :root .fq-note-tight { font-size: var(--fs-legende); color: var(--text-muted); margin-top: 4px; }
 
 /* ============ Performances : styles uniques sortis de takeoff-ui.js ============ */

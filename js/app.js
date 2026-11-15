@@ -1,5 +1,5 @@
 import { state, memoSet, memoGet, escapeHtml, I18N, fetchOpenMeteo, isMetarLikeMessage, bboxAwc } from './core.js';
-import { fetchAvecRelais } from './core.js';
+import { fetchAvecRelais, signalerModuleIndisponible } from './core.js';
 import { analyserMETAR, analyserTAF, publishActiveRunway } from './engine.js';
 import { displayWeatherAlerts } from './weather.js';
 import { tzGet, tzPut } from './db.js';
@@ -729,6 +729,23 @@ document.addEventListener('DOMContentLoaded', async function () {
         const icao = state.requestedIcao;
         if (icao) refreshWbWidget(icao);
     });
+    // Chargement modifié dans le centrage : la masse change les distances de piste (au-delà de la masse de
+    // référence du manuel) et donc le verdict. Recalcul seulement quand une masse a réellement changé.
+    let _wbMasseVue = null, _wbMasseMinuteur = null;
+    document.addEventListener('wb-recalc', (e) => {
+        const d = e.detail || {};
+        const cle = `${d.acId}|${d.massKg}|${d.escales}`;
+        if (_wbMasseVue === null || d.acId == null) { _wbMasseVue = cle; return; }
+        if (cle === _wbMasseVue) return;
+        _wbMasseVue = cle;
+        clearTimeout(_wbMasseMinuteur);
+        _wbMasseMinuteur = setTimeout(() => {
+            const icao = state.requestedIcao;
+            if (!icao) return;
+            showTakeoffWidget(icao);
+            try { renderGoNoGo(); } catch { /* verdict indisponible : le widget piste reste à jour */ }
+        }, 300);
+    });
     let _fleetRefreshBusy = false;
     document.addEventListener('fleet-changed', () => {
         if (_fleetRefreshBusy) return;
@@ -1156,7 +1173,7 @@ if (typeof window !== 'undefined') {
     document.addEventListener('click', (e) => { if (e.target?.closest?.('#flight-mode-toggle')) plus_tard(); });
 }
 
-// Menu Réglages : thème, langue et notice, rangés derrière un seul bouton de la barre d'outils.
+// Menu Réglages : flotte, thème et notice, rangés derrière un seul bouton de la barre d'outils (la langue reste visible à part).
 function initSettingsMenu() {
     const btn = document.getElementById('btn-settings');
     const menu = document.getElementById('settings-menu');
@@ -1172,6 +1189,17 @@ function initSettingsMenu() {
         if (!menu.hidden) menu.querySelector('button')?.focus();
     });
     menu.addEventListener('click', () => ouvrir(false));
+    // Flotte : à la fermeture, les widgets qui dépendent de l'avion (performances, centrage) se recalculent.
+    document.getElementById('btn-fleet')?.addEventListener('click', () => {
+        import('./fleet-ui.js').then(({ openFleetManager }) => openFleetManager(() => {
+            const icao = state.requestedIcao;
+            if (!icao) return;
+            showTakeoffWidget(icao);
+            refreshWbWidget(icao);
+            state.lastRenderState = null;
+            state.refreshCallback?.();
+        })).catch(signalerModuleIndisponible);
+    });
     document.addEventListener('click', (e) => {
         if (!menu.hidden && !menu.contains(e.target) && !btn.contains(e.target)) ouvrir(false);
     });

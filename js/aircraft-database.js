@@ -157,7 +157,8 @@ export const AIRCRAFT_DB = [
         wb: {
             units: { mass: 'kg', arm: 'm' },
             emptyMassKg: 354, emptyArmMm: 2641,
-            mtowKg: 600, refMassKg: null,
+            // Masse de référence : distances du manuel (482 ft / 1027 ft, piste en dur, niveau de la mer, 15 °C) établies à la MTOW de 600 kg.
+            mtowKg: 600, refMassKg: 600,
             fuelDensity: 0.72,
             envelope: [
                 [405, 2704], [542.5, 2704], [600, 2748],

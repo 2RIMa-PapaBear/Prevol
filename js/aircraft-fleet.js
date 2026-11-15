@@ -71,6 +71,18 @@ export function getFleet() {
         }
     }
     if (wbMigrated) _writeLs(LS_FLEET, fleet);
+    // Masse de référence manquante sur un avion créé depuis une fiche intégrée qui l'a reçue depuis : reprise
+    // de la fiche, seulement si la MTOW est restée celle de la fiche (centrage non retouché sur ce point).
+    let refMigrated = false;
+    for (const a of fleet) {
+        if (!a?.wb || a.wb.refMassKg > 0) continue;
+        const fiche = AIRCRAFT_DB.find(c => c.type && c.type === a.type);
+        if (fiche?.wb?.refMassKg > 0 && fiche.wb.mtowKg === a.wb.mtowKg) {
+            a.wb.refMassKg = fiche.wb.refMassKg;
+            refMigrated = true;
+        }
+    }
+    if (refMigrated) _writeLs(LS_FLEET, fleet);
 
     return fleet;
 }
@@ -162,6 +174,40 @@ export function importFleetData(data) {
     _writeLs(LS_ACTIVE, norm.activeId);
     _notifyFleetChanged();
     return true;
+}
+// Ajoute à la flotte les avions d'un fichier exporté (un avion ou une flotte), sans rien effacer.
+// Un avion identique à un avion déjà présent (mêmes données, identifiant mis à part) n'est pas recopié ;
+// un identifiant déjà pris est renouvelé. Renvoie { ajoutes, dejaPresents } ou null si le fichier est invalide.
+// Comparaison sur la forme nettoyée : l'avion enregistré et celui du fichier passent par le même _sanitize.
+function _empreinte(a) { const { id, ...reste } = _sanitize(a); return JSON.stringify(reste); }
+// Avions du fichier déjà présents à l'identique dans la flotte (pour annoncer l'import avant de le faire).
+export function aircraftAlreadyInFleet(data) {
+    const norm = normalizeFleetImport(data);
+    if (!norm) return [];
+    const connues = new Set(getFleet().map(_empreinte));
+    return norm.fleet.filter(ac => connues.has(_empreinte(ac)));
+}
+export function addFleetData(data) {
+    const norm = normalizeFleetImport(data);
+    if (!norm) return null;
+    const fleet = getFleet();
+    const empreinte = _empreinte;
+    const connues = new Set(fleet.map(empreinte));
+    const ids = new Set(fleet.map(a => a.id));
+    let ajoutes = 0, dejaPresents = 0;
+    for (const ac of norm.fleet) {
+        const e = empreinte(ac);
+        if (connues.has(e)) { dejaPresents++; continue; }
+        const nouvel = { ...ac, id: ids.has(ac.id) ? _uid() : ac.id };
+        fleet.push(nouvel);
+        connues.add(e); ids.add(nouvel.id);
+        ajoutes++;
+    }
+    if (ajoutes) {
+        _writeLs(LS_FLEET, fleet);
+        _notifyFleetChanged();
+    }
+    return { ajoutes, dejaPresents };
 }
 export function exportAircraftData(id) {
     const ac = getFleet().find(a => a.id === id);

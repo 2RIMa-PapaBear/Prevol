@@ -95,6 +95,167 @@ export function texteJournal(lignes) {
     return lignes.map(l => `${hh(l.t)} [${l.niveau.toUpperCase()}] ${l.cat} : ${l.msg}${l.n > 1 ? ` (×${l.n})` : ''}${l.detail ? '\n    ' + l.detail.replace(/\n/g, '\n    ') : ''}`).join('\n');
 }
 
+// ---------------------------------------------------------------------------------------------------------
+// Explication en clair d'une ligne, pour un utilisateur qui n'est pas développeur → { quoi, effet, faire }.
+// ---------------------------------------------------------------------------------------------------------
+
+// Directives CSP : ce que la page s'interdit de charger ou d'exécuter.
+const CSP_CIBLES = {
+    'script-src-attr': ['un petit bout de code écrit directement sur un élément de la page (par exemple « onclick=… » sur un bouton)', 'le bouton ou le lien concerné peut ne rien faire quand on clique dessus'],
+    'script-src-elem': ['un script (programme) que la page voulait charger', 'une fonction de l\'appli peut manquer ou ne pas démarrer'],
+    'script-src': ['un script (programme) que la page voulait exécuter', 'une fonction de l\'appli peut manquer ou ne pas démarrer'],
+    'style-src-attr': ['une mise en forme écrite directement sur un élément de la page', 'un élément peut s\'afficher avec une couleur, une taille ou une position inattendue'],
+    'style-src-elem': ['une feuille de style (mise en forme)', 'une partie de l\'affichage peut être mal présentée'],
+    'style-src': ['une mise en forme', 'une partie de l\'affichage peut être mal présentée'],
+    'img-src': ['une image venant d\'un site non autorisé', 'une image ou une tuile de carte peut manquer'],
+    'connect-src': ['une connexion vers un site non autorisé (téléchargement de données)', 'une donnée (météo, NOTAM, carte…) peut ne pas arriver'],
+    'font-src': ['une police de caractères', 'le texte peut s\'afficher dans une police de remplacement, sans autre gêne'],
+    'frame-src': ['une page intégrée dans l\'appli', 'un cadre intégré peut rester vide'],
+    'worker-src': ['un programme de fond (service worker)', 'le fonctionnement hors ligne peut être touché'],
+    'media-src': ['un son ou une vidéo', 'un son ou une vidéo peut ne pas se lancer'],
+};
+
+const HTTP_CODES = {
+    400: 'le serveur n\'a pas compris la demande (demande mal formée)',
+    401: 'le serveur demande une identification qu\'il n\'a pas reçue',
+    403: 'le serveur refuse l\'accès',
+    404: 'le fichier ou la page demandée n\'existe pas à cette adresse',
+    408: 'le serveur a mis trop de temps à répondre',
+    429: 'trop de demandes envoyées en peu de temps : le serveur demande de patienter',
+    500: 'le serveur distant a eu un problème interne',
+    502: 'le relais n\'a pas pu joindre le serveur distant',
+    503: 'le serveur distant est indisponible ou en maintenance',
+    504: 'le serveur distant n\'a pas répondu à temps',
+};
+
+export function expliquer(ligne) {
+    const { cat = '', msg = '', niveau = 'info' } = ligne || {};
+    const SIGNALER = 'Si le problème se voit dans l\'appli, copiez la ligne (bouton Copier) et transmettez-la.';
+    const RIEN = 'Rien à faire.';
+
+    if (cat === 'Sécurité') {
+        const dir = (msg.match(/CSP : ([\w-]+)/) || [])[1] || '';
+        const cle = Object.keys(CSP_CIBLES).find(k => dir === k) || Object.keys(CSP_CIBLES).find(k => dir.startsWith(k));
+        const [objet, effet] = CSP_CIBLES[cle] || ['un élément de la page', 'une partie de l\'appli peut ne pas fonctionner comme prévu'];
+        return {
+            quoi: `La page a des règles de sécurité qui fixent ce qu'elle a le droit de charger ou d'exécuter (on les appelle « CSP »). Elle vient de bloquer ${objet}, parce que ce n'était pas autorisé.`,
+            effet: `${effet.charAt(0).toUpperCase()}${effet.slice(1)}. C'est la protection qui a fonctionné, pas une attaque.`,
+            faire: 'Vérifiez que ce que vous faisiez à ce moment marche toujours. Si oui, c\'est sans conséquence. Sinon, c\'est un oubli dans le code : copiez la ligne (bouton Copier) et transmettez-la.',
+        };
+    }
+
+    if (cat === 'Réseau') {
+        const http = msg.match(/^HTTP (\d{3})/);
+        if (http) {
+            const code = Number(http[1]);
+            const sens = HTTP_CODES[code] || (code >= 500 ? 'le serveur distant a eu un problème' : 'le serveur a refusé la demande');
+            return {
+                quoi: `L'appli a demandé un fichier ou une donnée sur Internet, et le serveur a répondu « erreur ${code} » : ${sens}.`,
+                effet: 'La donnée correspondante (météo, NOTAM, carte, fichier de l\'appli…) peut manquer ou être ancienne.',
+                faire: code >= 500 || code === 429 || code === 408
+                    ? 'Souvent passager : réessayez dans quelques minutes. Si cela dure, ' + SIGNALER.charAt(0).toLowerCase() + SIGNALER.slice(1)
+                    : 'Réessayer ne changera rien en général. ' + SIGNALER,
+            };
+        }
+        if (/^Requête lente/.test(msg)) return {
+            quoi: 'Une demande vers Internet a fini par aboutir, mais elle a pris beaucoup de temps.',
+            effet: 'L\'affichage de la donnée a été retardé. Rien n\'est perdu.',
+            faire: 'Vérifiez votre connexion. Si cela arrive souvent avec le même serveur, il est sans doute lent ou surchargé.',
+        };
+        if (/^Requête abandonnée/.test(msg)) return {
+            quoi: 'Une demande vers Internet a été arrêtée parce qu\'elle ne répondait pas assez vite.',
+            effet: 'La donnée correspondante peut manquer. L\'appli réessaie souvent d\'elle-même.',
+            faire: 'Vérifiez votre connexion, puis réessayez. ' + SIGNALER,
+        };
+        if (/^Requête en échec/.test(msg)) return {
+            quoi: 'Une demande vers Internet n\'a reçu aucune réponse : pas de connexion, serveur injoignable, ou demande bloquée par le navigateur.',
+            effet: 'La donnée correspondante (météo, NOTAM, carte…) manque.',
+            faire: 'Vérifiez que vous êtes bien connecté à Internet, puis réessayez. Si la connexion est bonne, ' + SIGNALER.charAt(0).toLowerCase() + SIGNALER.slice(1),
+        };
+        if (/^img non chargé/.test(msg)) return {
+            quoi: 'Une image n\'a pas pu être téléchargée (souvent un morceau de fond de carte, appelé « tuile »).',
+            effet: 'Un carré de la carte ou une image peut rester vide.',
+            faire: 'Sans gravité si cela reste rare. Vérifiez la connexion ; zoomer ou déplacer la carte relance souvent le téléchargement.',
+        };
+        if (/non chargé/.test(msg)) return {
+            quoi: 'Un fichier de l\'appli (programme ou mise en forme) n\'a pas pu être téléchargé.',
+            effet: 'Une partie de l\'appli peut ne pas fonctionner ou être mal affichée.',
+            faire: 'Rechargez la page. Si cela persiste, essayez le bouton « Vider le cache ». ' + SIGNALER,
+        };
+    }
+
+    if (cat === 'JS') {
+        let quoi = 'Le programme de l\'appli a rencontré une situation qu\'il n\'avait pas prévue et s\'est arrêté en cours d\'action.';
+        if (/Cannot read propert|undefined|null/i.test(msg)) quoi = 'Le programme a voulu utiliser une information qui n\'existait pas encore (donnée absente ou pas encore chargée) et s\'est arrêté en cours d\'action.';
+        else if (/is not a function/i.test(msg)) quoi = 'Le programme a essayé de lancer une action qui n\'existe pas (souvent un oubli après une modification du code).';
+        else if (/is not defined|ReferenceError/i.test(msg)) quoi = 'Le programme a utilisé un nom qu\'il ne connaît pas (souvent une faute de frappe ou un oubli dans le code).';
+        else if (/SyntaxError|Unexpected token|JSON/i.test(msg)) quoi = 'Le programme a reçu un texte qu\'il n\'a pas su lire : un fichier de données abîmé, ou une page d\'erreur reçue à la place des données attendues.';
+        else if (/Failed to fetch|NetworkError|Load failed/i.test(msg)) quoi = 'Le programme n\'a pas pu joindre Internet pour récupérer une donnée.';
+        else if (/QuotaExceeded/i.test(msg)) quoi = 'Le stockage du navigateur pour cette appli est plein.';
+        else if (/ResizeObserver loop/i.test(msg)) return {
+            quoi: 'Message interne du navigateur lors d\'un redimensionnement de l\'affichage.',
+            effet: 'Aucun : c\'est un avertissement connu et sans gravité.',
+            faire: RIEN,
+        };
+        else if (/^Promesse rejetée/.test(msg)) quoi = 'Une opération qui se déroulait en arrière-plan (téléchargement, calcul) a échoué sans que le programme ne s\'en occupe.';
+        return {
+            quoi,
+            effet: 'L\'action en cours (affichage, calcul, bouton) peut ne pas avoir abouti, ou un élément peut manquer à l\'écran.',
+            faire: 'Notez ce que vous faisiez juste avant. Rechargez la page pour repartir proprement. C\'est un défaut du programme : ' + SIGNALER.charAt(0).toLowerCase() + SIGNALER.slice(1),
+        };
+    }
+
+    if (cat === 'Console') return niveau === 'erreur'
+        ? {
+            quoi: 'Le programme lui-même signale qu\'une opération a échoué. Il l\'a prévu et a continué de fonctionner.',
+            effet: 'Une donnée ou une fonction précise peut manquer ; le reste de l\'appli marche.',
+            faire: 'Regardez si quelque chose manque à l\'écran. ' + SIGNALER,
+        }
+        : {
+            quoi: 'Le programme signale une situation inhabituelle, qu\'il a su gérer.',
+            effet: 'En général aucun : c\'est une information de prudence.',
+            faire: 'Rien à faire, sauf si un problème est visible dans l\'appli.',
+        };
+
+    if (cat === 'Pilote') return {
+        quoi: 'C\'est un message que l\'appli vous a affiché (alerte, avertissement ou verdict), recopié ici pour ne pas le perdre quand il disparaît de l\'écran.',
+        effet: niveau === 'erreur' ? 'C\'est une alerte importante pour la préparation du vol.' : 'C\'est une information pour la préparation du vol.',
+        faire: 'Ce n\'est pas un défaut du programme. Lisez le message : il concerne le vol, pas l\'appli.',
+    };
+
+    if (cat === 'Données') {
+        if (/périmé/.test(msg)) return {
+            quoi: 'Les données aéronautiques sont mises à jour par cycles de 28 jours (cycles « AIRAC »). Ce fichier date d\'un cycle passé.',
+            effet: 'Des informations (fréquences, espaces, pistes…) peuvent ne plus être à jour.',
+            faire: 'Les données doivent être régénérées puis republiées. En attendant, vérifiez les informations importantes dans les publications officielles du SIA.',
+        };
+        if (/illisible|impossible/.test(msg)) return {
+            quoi: 'Un fichier de données de l\'appli n\'a pas pu être lu.',
+            effet: 'Les informations qu\'il contient (fréquences, espaces, cartes…) manquent dans l\'appli.',
+            faire: 'Rechargez la page, puis essayez « Vider le cache ». ' + SIGNALER,
+        };
+        if (/diffèrent/.test(msg)) return {
+            quoi: 'Pour certains terrains, la fréquence radio publiée dans l\'AIP n\'est pas la même que celle imprimée sur la carte VAC.',
+            effet: 'Une des deux sources n\'est peut-être pas à jour. L\'appli affiche les deux pour que vous puissiez trancher.',
+            faire: 'Avant de voler vers un de ces terrains, vérifiez la fréquence dans les publications officielles du SIA.',
+        };
+        if (/Service worker/.test(msg)) return {
+            quoi: 'Le navigateur garde une copie de l\'appli pour qu\'elle marche hors ligne. Sur cet ordinateur de travail, cette copie peut être plus ancienne que vos derniers changements.',
+            effet: 'Vous risquez de voir une ancienne version de l\'appli.',
+            faire: 'Cliquez sur « Vider le cache » pour être sûr de voir la dernière version.',
+        };
+        return { quoi: 'Résultat de la vérification automatique des données de l\'appli.', effet: 'Aucun.', faire: RIEN };
+    }
+
+    if (cat === 'Perf') return {
+        quoi: 'L\'appli a été occupée par un calcul ou un dessin assez long pour que l\'écran ne réagisse plus pendant un instant.',
+        effet: 'Une impression de lenteur ou un petit gel. Rien n\'est perdu.',
+        faire: 'Rien à faire si c\'est rare. Si l\'appli gèle souvent, signalez ce que vous faisiez à ce moment.',
+    };
+
+    return null;
+}
+
 // Cycle AIRAC d'une base comparé au cycle en vigueur → { niveau, msg }.
 export function verdictAirac(fichier, airac, enVigueur) {
     if (!airac) return { niveau: 'info', msg: `${fichier} : pas de cycle AIRAC déclaré` };
@@ -307,6 +468,8 @@ function monterInterface(journal, actions) {
 
     const filtre = () => ({ niveaux: [...etat.niveaux], cat: etat.cat, texte: etat.texte });
     const heure = (t) => new Date(t).toTimeString().slice(0, 8);
+    // Lignes dépliées : elles restent ouvertes quand la liste se redessine à l'arrivée d'un nouveau message.
+    const ouvertes = new Set();
 
     function dessinerEtat() {
         const carte = window.__regionalMap;
@@ -345,11 +508,19 @@ function monterInterface(journal, actions) {
                 el('span', { className: 'dbg-msg', textContent: l.msg }),
                 ...(l.n > 1 ? [el('span', { className: 'dbg-fois', textContent: `×${l.n}` })] : []),
             ]);
-            if (l.detail) {
+            const clair = expliquer(l);
+            if (clair || l.detail) {
                 ligne.classList.add('dbg-depliable');
-                ligne.title = 'Cliquer pour le détail';
-                const detail = el('pre', { className: 'dbg-detail', textContent: l.detail, hidden: true });
-                ligne.addEventListener('click', () => { detail.hidden = !detail.hidden; });
+                ligne.title = 'Cliquer pour l\'explication';
+                const rubrique = (titre, texte) => el('p', { className: 'dbg-rubrique' }, [el('b', { textContent: titre + ' ' }), texte]);
+                const detail = el('div', { className: 'dbg-detail', hidden: !ouvertes.has(l.id) }, [
+                    ...(clair ? [rubrique('Ce qui se passe :', clair.quoi), rubrique('Conséquence :', clair.effet), rubrique('Que faire :', clair.faire)] : []),
+                    ...(l.detail ? [el('div', { className: 'dbg-technique-titre', textContent: 'Détail technique (pour le développeur)' }), el('pre', { className: 'dbg-technique', textContent: l.detail })] : []),
+                ]);
+                ligne.addEventListener('click', () => {
+                    detail.hidden = !detail.hidden;
+                    detail.hidden ? ouvertes.delete(l.id) : ouvertes.add(l.id);
+                });
                 return el('div', {}, [ligne, detail]);
             }
             return ligne;

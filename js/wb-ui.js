@@ -1,7 +1,7 @@
 import { state, escapeHtml, signalerModuleIndisponible } from './core.js';
 import { makeCollapsible } from './collapsible.js';
 import { getFlightMode } from './flight-mode.js';
-import { getActiveAircraft, fuelCapacityOf } from './aircraft-fleet.js';
+import { getActiveAircraft, getFleet, setActiveAircraft, fuelCapacityOf } from './aircraft-fleet.js';
 import { computeLocalFuelDevis, localFlightIsNight } from './flight-planner.js';
 import {
     computeWb, maxTakeoffMassKg, resolveLoads, writeWbLoads, mountWbChart, stopBurnsL,
@@ -113,7 +113,9 @@ function _render(body, ac, isFr) {
 
     body.innerHTML = `
         <div class="wb-ac-line">
-            <span class="wb-ac-reg">${escapeHtml(ac.registration || ac.name)}${ac.type ? ' · ' + escapeHtml(ac.type) : ''}</span>
+            <select id="wb-aircraft-select" class="wb-ac-reg wb-ac-select" title="${isFr ? 'Changer d’avion' : 'Change aircraft'}" aria-label="${isFr ? 'Avion actif' : 'Active aircraft'}">
+                ${getFleet().map(a => `<option value="${escapeHtml(a.id)}"${a.id === ac.id ? ' selected' : ''}>${escapeHtml(a.registration || a.name)}${a.type ? ' · ' + escapeHtml(a.type) : ''}</option>`).join('')}
+            </select>
             <span class="wb-units">${u.mass} / ${u.arm}</span>
         </div>
         <div class="fleet-wb-sub">${isFr ? `CHARGEMENT DU JOUR (${u.mass.toUpperCase()})` : `TODAY'S LOADING (${u.mass.toUpperCase()})`}</div>
@@ -142,6 +144,9 @@ function _render(body, ac, isFr) {
         </div>
     `;
     if (window.lucide) window.lucide.createIcons({ root: body });
+
+    // Avion actif : setActiveAircraft prévient l'appli (« fleet-changed »), qui redessine centrage et performances.
+    body.querySelector('#wb-aircraft-select')?.addEventListener('change', (e) => setActiveAircraft(e.target.value));
 
     body.querySelectorAll('.wb-load-in, #wb-fuel-l').forEach(input => {
         input.addEventListener('input', () => _recalc(body, ac, isFr, input));
@@ -378,7 +383,11 @@ function _recalc(body, ac, isFr, edited = null) {
     const calc = computeWb(wb, isNav ? { ...loads, stops: stopBurnsL(state._lastNavPlan?.plan) } : loads);
     // Tuile Centrage du dossier de vol (et rail Briefing) : à jour dès la saisie, sur ce même calcul.
     try {
-        document.dispatchEvent(new CustomEvent('wb-recalc', { detail: { level: calc?.points?.takeoff ? (calc.level === 'ok' ? 'ok' : 'out') : null } }));
+        document.dispatchEvent(new CustomEvent('wb-recalc', { detail: {
+            level: calc?.points?.takeoff ? (calc.level === 'ok' ? 'ok' : 'out') : null,
+            acId: ac.id, massKg: calc?.takeoff?.massKg ?? null,
+            escales: (calc?.stops || []).map(st => st.massKg).join('|'),
+        } }));
     } catch { }
     if (_chartDispose) { _chartDispose(); _chartDispose = null; }
     const host = body.querySelector('.wb-chart-host');

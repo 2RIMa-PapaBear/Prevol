@@ -85,6 +85,9 @@
     <div class="center-column">
     <header class="card">
         <div class="header-util" role="toolbar" aria-label="Outils">
+            <button id="btn-lang-toggle" class="util-btn btn-lang lang-fr" aria-label="Basculer entre français et anglais">
+                <i data-lucide="languages" class="icon-sm"></i><span id="lbl-settings-lang">English</span>
+            </button>
             <button id="btn-cockpit-mode" class="util-btn btn-cockpit-mode" title="Briefing express (vue cockpit)" aria-label="Briefing express" aria-pressed="false">
                 <i data-lucide="zap" class="icon-sm"></i><span class="util-lbl" id="lbl-util-express">Briefing express</span>
             </button>
@@ -99,13 +102,13 @@
                     <i data-lucide="settings" class="icon-sm"></i><span class="util-lbl" id="lbl-util-settings">Réglages</span>
                 </button>
                 <div id="settings-menu" class="settings-menu" hidden>
+                    <button id="btn-fleet" class="settings-item" title="Gérer les avions de la flotte">
+                        <i data-lucide="plane" class="icon-sm"></i><span id="lbl-settings-fleet">Flotte</span>
+                    </button>
                     <button id="btn-theme" class="settings-item btn-theme" title="Passer en thème clair" aria-label="Basculer thème clair/sombre" aria-pressed="false">
                         <i data-lucide="sun" class="theme-ic-light icon-sm"></i>
                         <i data-lucide="moon" class="theme-ic-dark icon-sm"></i>
                         <span class="theme-lbl">Clair</span>
-                    </button>
-                    <button id="btn-lang-toggle" class="settings-item lang-fr" aria-label="Basculer entre français et anglais">
-                        <i data-lucide="languages" class="icon-sm"></i><span id="lbl-settings-lang">English</span>
                     </button>
                     <button id="btn-notice" class="settings-item btn-help" title="Ouvrir la notice complète">
                         <i data-lucide="book-open" class="icon-sm"></i><span id="lbl-notice">Notice</span>
