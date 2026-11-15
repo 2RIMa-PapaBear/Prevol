@@ -20,7 +20,15 @@ function _ref(n) {
 // Pistes fermées par NOTAM pendant la fenêtre : code Q MRLC, ou « RWY 04/22 CLSD » / « PISTE 04/22 FERMEE »
 // dans le texte. Renvoie les seuils fermés (« 04 », « 22 ») : le choix de piste au vent les écarte.
 const RE_FERMEE = /\b(?:RWY|PISTE)\s*(\d{2}[LRC]?)(?:\s*\/\s*(\d{2}[LRC]?))?\s+(?:CLSD|CLOSED|FERMEE?)\b/g;
-export function pistesFermees(notams, icao, fromMs = null, toMs = null) {
+// Piste désignée par son revêtement, sans numéro : « UNPAVED RWY CLSD », « PISTE NON REVETUE FERMEE » (LFMD),
+// « GRASS RWY CLSD », « PISTE EN HERBE FERMEE », « PAVED RWY CLSD ». Le revêtement de chaque piste vient du SIA.
+const RE_FERMEE_SOUPLE = /\b(?:(?:UNPAVED|GRASS|GRASSED|TURF)\s+RWYS?\s+(?:CLSD|CLOSED)|PISTES?\s+(?:NON\s+REVETUES?|EN\s+HERBE|GAZONNEES?)\s+FERMEES?)\b/;
+const RE_FERMEE_DURE = /(?:^|[^A-Z])(?:(?:PAVED|HARD|ASPHALT|CONCRETE)\s+RWYS?\s+(?:CLSD|CLOSED)|PISTES?\s+(?:REVETUES?|EN\s+DUR|BITUMEES?)\s+FERMEES?)\b/;
+function _souple(surf) {
+    return /non\s*rev|herbe|gazon|grass|terre|gravier|sable|unpaved/i.test(String(surf || ''));
+}
+// `pistes` : pistes SIA du terrain ({ d: '17L/35R', surf: 'non revêtue' }), pour les NOTAM sans numéro.
+export function pistesFermees(notams, icao, fromMs = null, toMs = null, pistes = null) {
     const code = String(icao || '').toUpperCase();
     const out = new Set();
     if (!code) return out;
@@ -37,6 +45,14 @@ export function pistesFermees(notams, icao, fromMs = null, toMs = null) {
         let trouves = [...text.matchAll(RE_FERMEE)];
         if (!trouves.length && q === 'MRLC') trouves = [...text.matchAll(RE_RWY)];
         for (const m of trouves) { out.add(m[1]); if (m[2]) out.add(m[2]); }
+        if (!trouves.length && Array.isArray(pistes)) {
+            const souple = RE_FERMEE_SOUPLE.test(text), dure = RE_FERMEE_DURE.test(text);
+            for (const p of pistes) {
+                if (!p?.d || !p.surf) continue;
+                const s = _souple(p.surf);
+                if ((souple && s) || (dure && !s)) for (const id of String(p.d).split('/')) out.add(id.trim());
+            }
+        }
     }
     return out;
 }

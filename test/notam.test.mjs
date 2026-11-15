@@ -200,3 +200,23 @@ test('SERA.2010 b) : piste fermée par NOTAM jamais retenue au vent, sauf choix 
     assert.equal(sel.list.find(r => r.id === '04-22').closed, true);
     assert.equal(selectBestRunway(rw, { dir: 40, speed: 12 }, '04-22', 0, f).active.name, '04', 'choix explicite du pilote');
 });
+
+test('SERA.2010 b) : piste fermée désignée par son revêtement (« UNPAVED RWY CLSD », LFMD), résolue par les données SIA', () => {
+    const pistes = [
+        { d: '17/35', surf: 'revêtue' }, { d: '04/22', surf: 'revêtue' }, { d: '17L/35R', surf: 'non revêtue' },
+    ];
+    const mk = (itemE, fr = '') => ({ itemA: 'LFMD', qLine: { code23: 'MR', code45: 'LC' }, itemE,
+        multiLanguage: { itemE: fr }, startValidity: '2026-11-13T12:23:00Z', endValidity: '2026-11-16T08:00:00Z' });
+    const t = Date.parse('2026-11-15T10:00:00Z');
+    const souple = pistesFermees([mk('UNPAVED RWY CLSD.', 'PISTE NON REVETUE FERMEE.')], 'LFMD', t, t + 6 * 3600000, pistes);
+    assert.deepEqual([...souple].sort(), ['17L', '35R']);
+    assert.deepEqual([...pistesFermees([mk('', 'PISTE NON REVETUE FERMEE.')], 'LFMD', t, null, pistes)].sort(), ['17L', '35R'], 'texte français seul');
+    assert.deepEqual([...pistesFermees([mk('GRASS RWY CLSD.')], 'LFMD', t, null, [{ d: '08/26', surf: 'gazon' }])], ['08', '26'], 'piste en herbe');
+    assert.deepEqual([...pistesFermees([mk('PAVED RWY CLSD.')], 'LFMD', t, null, pistes)].sort(), ['04', '17', '22', '35'], '« PAVED » ne vise pas la piste non revêtue');
+    assert.equal(pistesFermees([mk('UNPAVED RWY CLSD.')], 'LFMD', t).size, 0, 'sans données SIA, rien n\'est supposé');
+    assert.equal(pistesFermees([mk('TWY A CLSD.')], 'LFMD', t, null, pistes).size, 0, 'taxiway fermé : aucune piste');
+    const rw = ['17 (173°)/35 (353°)', '17L (173°)/35R (353°)'];
+    const sel = selectBestRunway(rw, { dir: 170, speed: 10 }, null, 0, souple);
+    assert.equal(sel.active.name, '17');
+    assert.equal(sel.list.find(r => r.id === '17L-35R').closed, true);
+});

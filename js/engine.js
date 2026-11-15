@@ -4,7 +4,7 @@ import { parseVisiToMeters, parseWindGroupToKt, getCeiling, getFlightCategory, g
 import { parseWindLoose, parseRvr, parseDirectionalMinVisi, metarDataGaps, hasUnmeasuredCeiling } from './metar.js';
 import { getDeclinationForIcao } from './magvar.js';
 import { themeTokens } from './night-mode.js';
-import { siaRunwayFor, siaSurfaceCode } from './sia-data.js';
+import { siaRunwayFor, siaSurfaceCode, getSiaRunways } from './sia-data.js';
 import { pistesFermees } from './runway-notam.js';
 import { runwaySurfacePaint, runwayTdzMarksSvg } from './runway-paint.js';
 export { runwaySurfacePaint, runwayTdzMarksSvg };
@@ -225,7 +225,7 @@ export function notamsConnus() {
 }
 // Seuils fermés par NOTAM au terrain, pour la fenêtre des 6 prochaines heures.
 export function pistesFermeesPour(icao, nowMs = Date.now()) {
-    return pistesFermees(notamsConnus(), icao, nowMs, nowMs + 6 * 3600000);
+    return pistesFermees(notamsConnus(), icao, nowMs, nowMs + 6 * 3600000, getSiaRunways(icao));
 }
 // Contexte du choix de piste d'un terrain : seuils fermés par NOTAM et longueur de chaque piste (SIA, à défaut
 // base des terrains), pour départager des pistes parallèles.
