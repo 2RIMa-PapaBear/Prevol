@@ -77,3 +77,6 @@ test/tmp-*.mjs
 
 # Worktrees des sessions Claude Code
 .claude/worktrees/
+
+# Dossier préparé à la main pour un envoi FTP manuel du canal test (régénérable)
+envoi-free-test/
