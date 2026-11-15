@@ -104,12 +104,25 @@ if (vides.length) {
     else {
         await client.cd('/');
         await client.cd(REMOTE_DIR);
-        let del = 0;
+        // Free coupe parfois la connexion au fil des milliers de suppressions : reconnexion, puis
+        // la cellule est retentée ; au-delà de 3 échecs de suite, arrêt (relancer reprend le reste).
+        let del = 0, echecsSuite = 0;
         for (const name of vides) {
-            try { await client.remove(name); del++; } catch {  }
-            if (del && del % 1000 === 0) log(`  … ${del}/${vides.length} effacées`);
+            let ok = false;
+            for (let attempt = 1; attempt <= 2 && !ok; attempt++) {
+                try { await client.remove(name); ok = true; } catch {
+                    try {
+                        client.close();
+                        await client.access(creds);
+                        await client.cd(REMOTE_DIR);
+                    } catch {  }
+                }
+            }
+            if (ok) { del++; echecsSuite = 0; } else if (++echecsSuite >= 3) break;
+            if (del && del % 1000 === 0 && ok) log(`  … ${del}/${vides.length} effacées`);
         }
         log(`Cellules vides effacées : ${del}/${vides.length}`);
+        if (del < vides.length) { errors++; log('Effacement incomplet — RELANCER la commande : elle reprend le reste.'); }
     }
 }
 if (MIRROR && remoteOnly.length) {
