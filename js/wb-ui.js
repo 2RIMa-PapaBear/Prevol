@@ -4,7 +4,7 @@ import { getFlightMode } from './flight-mode.js';
 import { getActiveAircraft, getFleet, setActiveAircraft, fuelCapacityOf } from './aircraft-fleet.js';
 import { computeLocalFuelDevis, localFlightIsNight } from './flight-planner.js';
 import {
-    computeWb, maxTakeoffMassKg, resolveLoads, writeWbLoads, mountWbChart, stopBurnsL,
+    computeWb, resolveLoads, writeWbLoads, mountWbChart, stopBurnsL,
     armFromMm, massFromKg, massToKg, armDecimals,
 } from './wb-core.js';
 
@@ -243,41 +243,12 @@ function _flashClamped(input) {
     input.classList.add('wb-fuel-clamped');
     setTimeout(() => input.classList.remove('wb-fuel-clamped'), 900);
 }
-// La saisie qui ferait dépasser la masse maxi (MTOW, ou haut de l'enveloppe si la fiche n'a pas de MTOW)
-// est ramenée à ce qu'il reste de masse disponible.
+// Message sous les saisies quand une valeur dépasse une limite de la fiche avion (poste, réservoir).
 function _noteClamp(body, text) {
     const el = body.querySelector('#wb-clamp-note');
     if (!el) return;
     el.textContent = text || '';
     el.hidden = !text;
-}
-function _clampToMtow(body, wb, loads, edited, u, isFr) {
-    const maxKg = maxTakeoffMassKg(wb);
-    if (!maxKg || !edited) return;
-    const excessKg = computeWb(wb, loads).takeoff.massKg - maxKg;
-    if (!(excessKg > 1e-6)) return;
-    const key = edited.dataset.key || '';
-    let label, shown;
-    if (key === 'fuel') {
-        const density = wb.fuelDensity > 0 ? wb.fuelDensity : 0.72;
-        loads.fuelL = Math.max(0, Math.floor((loads.fuelL - excessKg / density) * 10) / 10);
-        edited.value = String(loads.fuelL);
-        label = isFr ? 'Carburant' : 'Fuel';
-        shown = `${loads.fuelL} L`;
-    } else if (key.startsWith('st:')) {
-        const name = key.slice(3);
-        const kg = Math.max(0, (loads.masses[name] || 0) - excessKg);
-        const v = Math.floor(massFromKg(kg, u.mass) * 10) / 10;
-        loads.masses[name] = massToKg(v, u.mass);
-        edited.value = String(v);
-        label = name;
-        shown = `${v} ${u.mass}`;
-    } else return;
-    _flashClamped(edited);
-    const maxTxt = `${_m(maxKg, u.mass)} ${u.mass}`;
-    _noteClamp(body, isFr
-        ? `${label} ramené à ${shown} : masse maximale de ${maxTxt} atteinte.`
-        : `${label} reduced to ${shown}: maximum mass of ${maxTxt} reached.`);
 }
 function _recalc(body, ac, isFr, edited = null) {
     const wb = ac.wb;
@@ -318,7 +289,6 @@ function _recalc(body, ac, isFr, edited = null) {
     }
     loads.fuelL = (isFinite(fl) && fl > 0) ? fl : 0;
     loads.burnL = (isFinite(bl) && bl > 0) ? bl : 0;
-    _clampToMtow(body, wb, loads, edited, u, isFr);
     fl = loads.fuelL;
     if (fuelIn) {
         const maxL = _num(fuelIn.dataset.max);
