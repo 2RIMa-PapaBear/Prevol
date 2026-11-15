@@ -906,12 +906,12 @@ body.mode-local #alternates-container { display: none !important; }
     border: 1px solid currentColor;
     border-radius: 3px;
     padding: 2px 6px 3px 6px;
-    background: transparent;
+    background: #fff;
 }
-.theme-light .siv-lab { color: #000; background: transparent; }
+.theme-light .siv-lab { color: #000; background: #fff; }
 .siv-lab-f { font-family: 'DM Mono', monospace; font-weight: 500; }
 .siv-lab-lim { font-weight: 500; font-size: var(--fs-legende); padding-left: 14px; opacity: 0.92; }
-.tma-lab { color: #000; align-items: center; }
+.tma-lab { color: #000; align-items: center; background: transparent; }
 .tma-lab span { text-align: center; }
 .tma-lab .tma-lab-lim { padding-left: 0; }
 .theme-light .tma-lab { color: #000; background: transparent; }
