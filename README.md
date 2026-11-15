@@ -188,6 +188,12 @@ dans une PWA installable qui fonctionne aussi hors ligne.
   dur sec/humide/contaminé), piste en service pilotée par la rose des vents,
   schéma en coupe (roulement → rotation → franchissement 50 ft) avec marge
   restante ou manque.
+- **Recherche par immatriculation** : dans la fiche flotte, l'immatriculation
+  tapée donne le type de l'avion (base OpenSky Network, tous pays) et les
+  fiches intégrées les plus proches ; une fenêtre « Fiche à compléter »
+  rappelle avant toute reprise de remplir la fiche avec le manuel de vol et
+  la pesée de l'avion. Données dans `data/immat/`, mises à jour par
+  `npm run immat`.
 - **Masse & centrage** : centrogramme par avion (enveloppe, postes, carburant),
   points Décollage / Arrivée / ZFW, page dédiée du PDF, pré-remplissage depuis
   le plan de nav en mode navigation. **Saisie plafonnée** au maximum de chaque
@@ -234,6 +240,7 @@ dans une PWA installable qui fonctionne aussi hors ligne.
 | [Open-Meteo](https://open-meteo.com/) | Prévisions, élévation, vents en altitude |
 | [openAIP](https://www.openaip.net/) | Terrains, espaces aériens mondiaux, radiophares et points VFR |
 | [RainViewer](https://rainviewer.com/) | Radar de précipitations |
+| [OpenSky Network](https://opensky-network.org/) | Base des aéronefs : type d'un avion d'après son immatriculation (fiche flotte) — usage non commercial |
 | Relais CORS (Cloudflare Worker, dossier `worker/`) | Proxy met en cache les requêtes météo |
 
 ## Développement

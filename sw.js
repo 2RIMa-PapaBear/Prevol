@@ -88,6 +88,7 @@ const PRECACHE = [
     'js/gps-vols.js',
     'js/gps.js',
     'js/icarus.js',
+    'js/immat.js',
     'js/leg-altitudes.js',
     'js/lib-loader.js',
     'js/magvar.js',

@@ -12,6 +12,7 @@
     "cells": "node scripts/upload-cells.mjs",
     "vac-georef": "node scripts/georef-vac.mjs",
     "vac-freq": "node scripts/fetch-freq-vac.mjs",
+    "immat": "node scripts/fetch-immat.mjs",
     "deploy:test": "node scripts/deploy-test.mjs",
     "deploy:test:dry": "node scripts/deploy-test.mjs --dry-run",
     "serve": "node scripts/serve-local.mjs",

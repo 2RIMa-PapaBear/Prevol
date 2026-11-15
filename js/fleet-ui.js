@@ -6,6 +6,8 @@ import {
     exportAircraftData, importAircraftData,
 } from './aircraft-fleet.js';
 import { searchAircraft, AIRCRAFT_DB } from './aircraft-database.js';
+import { choisirIntegre } from './confirm-modal.js';
+import { normImmat, chercherImmat, libelleFiche, fichesProches } from './immat.js';
 import {
     defaultStations, computeWb, resolveLoads, mountWbChart,
     armToMm, armFromMm, massToKg, massFromKg, armDecimals, envelopeSelfCrossings,
@@ -161,8 +163,9 @@ function _render() {
                     <input type="text" id="fleet-name" placeholder="${isFr ? 'ex: Cessna 172 SP' : 'e.g. Cessna 172 SP'}" maxlength="40" autocomplete="off">
                     <div class="fleet-suggest" id="fleet-suggest" role="listbox" hidden></div>
                 </div></label>
-                <label>${isFr ? 'Immatriculation' : 'Registration'}<input type="text" id="fleet-reg" placeholder="F-GABC" maxlength="12" style="text-transform:uppercase;"></label>
+                <label>${isFr ? 'Immatriculation' : 'Registration'}<input type="text" id="fleet-reg" placeholder="F-GABC" maxlength="12" autocomplete="off" style="text-transform:uppercase;" title="${isFr ? 'Tapez l’immatriculation : le type de l’avion est cherché dans la base OpenSky Network' : 'Type the registration: the aircraft type is looked up in the OpenSky Network database'}"></label>
             </div>
+            <div id="fleet-immat" class="fleet-immat" role="status" aria-live="polite" hidden></div>
             <div class="fleet-form-row">
                 <label>${isFr ? 'Type' : 'Type'}<input type="text" id="fleet-type" placeholder="${isFr ? 'ex: C172, DR400, ULM' : 'e.g. C172, DR400'}" maxlength="20"></label>
                 <label>${isFr ? 'Marge sécurité (%)' : 'Safety margin (%)'}<input type="number" id="fleet-margin" value="20" min="0" max="50" step="5"></label>
@@ -302,6 +305,7 @@ function _render() {
     });
 
     _setupNameAutocomplete();
+    _setupImmatLookup();
     document.getElementById('fleet-from-db')?.addEventListener('change', (e) => {
         const ac = AIRCRAFT_DB[parseInt(e.target.value, 10)];
         e.target.value = '';
@@ -322,6 +326,90 @@ function _modeAjoutFiche(actif) {
     if (note) note.hidden = !on;
 }
 let _suggestDebounce = null;
+
+// Immatriculation → type (base OpenSky, js/immat.js). Rien n'est rempli sans clic du pilote, et chaque
+// reprise passe par l'avertissement : la base donne le type, pas les chiffres de cet avion.
+let _immatDebounce = null;
+let _immatDemande = 0;
+const _lireTranche = async (chemin) => {
+    const r = await fetch(chemin);
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    return r.json();
+};
+function _setupImmatLookup() {
+    const input = document.getElementById('fleet-reg');
+    if (!input) return;
+    input.addEventListener('input', () => {
+        clearTimeout(_immatDebounce);
+        _immatDebounce = setTimeout(() => _chercherImmat(input.value), 350);
+    });
+}
+function _cacherImmat() {
+    clearTimeout(_immatDebounce);
+    _immatDemande++;
+    const box = document.getElementById('fleet-immat');
+    if (box) { box.hidden = true; box.innerHTML = ''; }
+}
+async function _chercherImmat(saisie) {
+    const box = document.getElementById('fleet-immat');
+    if (!box) return;
+    const isFr = state.lang === 'fr';
+    const demande = ++_immatDemande;
+    if (normImmat(saisie).length < 4) { box.hidden = true; box.innerHTML = ''; return; }
+    let f = null, panne = false;
+    try { f = await chercherImmat(saisie, _lireTranche); } catch { panne = true; }
+    if (demande !== _immatDemande) return;
+    if (!f) {
+        box.innerHTML = `<span class="fleet-immat-vide">${panne || !navigator.onLine
+            ? (isFr ? 'Base des immatriculations injoignable (hors ligne ?) : renseignez le type à la main.' : 'Registration database unreachable (offline?): enter the type by hand.')
+            : (isFr ? 'Immatriculation absente de la base OpenSky : renseignez le type à la main.' : 'Registration not in the OpenSky database: enter the type by hand.')}</span>`;
+        box.hidden = false;
+        return;
+    }
+    const proches = fichesProches(f);
+    box.innerHTML = `
+        <div class="fleet-immat-titre"><i data-lucide="search" class="icon-sm"></i>
+            <span><b>${_esc(f.immat)}</b> : ${_esc(libelleFiche(f) || (isFr ? 'type inconnu' : 'unknown type'))}</span>
+            <span class="fleet-immat-src">OpenSky Network</span></div>
+        <div class="fleet-immat-choix">
+            ${proches.map((ac, i) => `<button type="button" class="btn-secondary fleet-immat-btn" data-proche="${i}">${isFr ? 'Fiche' : 'Sheet'} ${_esc(ac.name)}</button>`).join('')}
+            <button type="button" class="btn-secondary fleet-immat-btn" data-proche="-1">${isFr ? 'Reprendre le type seul' : 'Use the type only'}</button>
+        </div>`;
+    box.hidden = false;
+    if (window.lucide) window.lucide.createIcons({ root: box });
+    box.querySelectorAll('[data-proche]').forEach(b => b.addEventListener('click', () => {
+        const i = +b.dataset.proche;
+        _reprendreImmat(f, i >= 0 ? proches[i] : null);
+    }));
+}
+async function _reprendreImmat(f, ac) {
+    const isFr = state.lang === 'fr';
+    const ok = await choisirIntegre({
+        titre: isFr ? 'Fiche à compléter' : 'Sheet to complete',
+        icone: 'alert-triangle',
+        message: isFr
+            ? `Le type vient de la base OpenSky Network : vérifiez-le sur le certificat d'immatriculation de ${f.immat}.\n\n`
+                + (ac ? `Les valeurs reprises sont celles du modèle générique « ${ac.name} », pas celles de votre avion.\n\n` : '')
+                + 'Remplissez la fiche avec le manuel de vol de cet avion (distances, vitesses, consommation, limites) et sa dernière fiche de pesée (masse et bras à vide) avant de vous en servir pour préparer un vol.'
+            : `The type comes from the OpenSky Network database: check it against the registration certificate of ${f.immat}.\n\n`
+                + (ac ? `The values loaded are those of the generic “${ac.name}” template, not of your aircraft.\n\n` : '')
+                + 'Fill in the sheet from this aircraft’s flight manual (distances, speeds, fuel burn, limits) and its latest weighing report (empty mass and arm) before using it to prepare a flight.',
+        choix: [{ label: isFr ? 'J’ai compris, je complète la fiche' : 'Understood, I will complete the sheet', value: true }],
+    });
+    if (!ok) return;
+    if (ac) {
+        _applySuggestion(ac);
+        _modeAjoutFiche(true);
+    }
+    const nameEl = document.getElementById('fleet-name');
+    if (nameEl && !nameEl.value.trim()) nameEl.value = [f.constructeur, f.modele].filter(Boolean).join(' ').slice(0, 40) || f.type;
+    const typeEl = document.getElementById('fleet-type');
+    if (typeEl && !typeEl.value.trim()) typeEl.value = (ac?.type || f.type || '').slice(0, 20);
+    const regEl = document.getElementById('fleet-reg');
+    if (regEl) regEl.value = f.immat;
+    _cacherImmat();
+    nameEl?.focus();
+}
 
 function _setupNameAutocomplete() {
     const input = document.getElementById('fleet-name');
@@ -472,6 +560,7 @@ function _fillForm(id) {
     document.getElementById('fleet-edit-id').value = ac.id;
     document.getElementById('fleet-name').value = ac.name || '';
     document.getElementById('fleet-reg').value = ac.registration || '';
+    _cacherImmat();
     document.getElementById('fleet-type').value = ac.type || '';
     document.getElementById('fleet-margin').value = ac.safetyMargin ?? 20;
     document.getElementById('fleet-roll').value = ac.groundRoll || '';
@@ -502,6 +591,7 @@ function _resetForm() {
     document.getElementById('fleet-edit-id').value = '';
     document.getElementById('fleet-name').value = '';
     document.getElementById('fleet-reg').value = '';
+    _cacherImmat();
     document.getElementById('fleet-type').value = '';
     document.getElementById('fleet-margin').value = 20;
     document.getElementById('fleet-roll').value = '';

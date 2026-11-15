@@ -1540,6 +1540,12 @@ body.map-overlay-open { overflow: hidden; }
     line-height: 1.5;
 }
 .fleet-form-hint i { flex-shrink: 0; margin-top: 1px; }
+.fleet-immat { margin: calc(-1 * var(--sp-1)) 0 var(--sp-2); padding: var(--sp-2); border: 1px solid var(--border-color); border-radius: 6px; font-size: var(--fs-corps); }
+.fleet-immat-titre { display: flex; align-items: center; gap: var(--sp-2); flex-wrap: wrap; }
+.fleet-immat-src { margin-left: auto; font-size: var(--fs-legende); color: var(--text-muted); }
+.fleet-immat-choix { display: flex; flex-wrap: wrap; gap: var(--sp-1); margin-top: var(--sp-2); }
+.fleet-immat-btn { font-size: var(--fs-legende); padding: var(--sp-1) var(--sp-2); }
+.fleet-immat-vide { font-size: var(--fs-legende); color: var(--text-muted); }
 .fleet-from-note { margin: calc(-1 * var(--sp-1)) 0 var(--sp-2); font-size: var(--fs-legende); color: var(--c-ok-text, var(--c-ok)); }
 .fleet-io { display: flex; gap: 8px; margin: 10px 0 4px 0; }
 .fleet-io .fleet-io-btn {
