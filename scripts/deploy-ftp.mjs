@@ -22,6 +22,7 @@ const ALLOWED = [
     'mentions-legales.html', 'confidentialite.html',
     'fonts/',
     'js/', 'css/', 'vendor/', 'data/', 'assets/accueil/',
+    'sync/',
 ];
 const DENIED = [/^data\/airspaces\/cells\//];
 

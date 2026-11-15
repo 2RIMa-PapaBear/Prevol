@@ -436,7 +436,7 @@
 <tr><td><span class="demo-btn"><i data-lucide="zap"></i> Briefing express</span></td><td>Vue cockpit épurée (verdict, vent, créneau en grand) ; un nouveau clic revient à la vue complète</td></tr>
 <tr><td><span class="demo-btn"><i data-lucide="share-2"></i> Partager</span></td><td>Génère un lien / QR code du briefing</td></tr>
 <tr><td><span class="demo-btn"><i data-lucide="bell"></i> Alertes</span></td><td>Surveillance automatique des favoris avec notifications</td></tr>
-<tr><td><span class="demo-btn"><i data-lucide="settings"></i> Réglages</span></td><td>Ouvre un menu qui regroupe trois commandes : <strong>Flotte</strong> (vos avions et leurs fiches, comme le bouton « Flotte » des performances et du centrage), <strong>Thème sombre / clair</strong> (bascule toute l'interface) et <strong>Notice</strong> (ouvre cette notice). Échap referme le menu.</td></tr>
+<tr><td><span class="demo-btn"><i data-lucide="settings"></i> Réglages</span></td><td>Ouvre un menu qui regroupe quatre commandes : <strong>Flotte</strong> (vos avions et leurs fiches, comme le bouton « Flotte » des performances et du centrage), <strong>Synchronisation</strong> (votre flotte et vos réglages sur tous vos appareils, voir plus bas), <strong>Thème sombre / clair</strong> (bascule toute l'interface) et <strong>Notice</strong> (ouvre cette notice). Échap referme le menu.</td></tr>
 <tr><td><span class="demo-seg"><span class="on">Local</span><span>Navigation</span></span></td><td>Sous le titre : bascule entre vol local et navigation</td></tr>
 </tbody>
 </table>
@@ -455,6 +455,18 @@
 <li><strong>Partir d'une fiche</strong> : la liste en tête du formulaire reprend les fiches intégrées (WT9, DA20, DR400…) avec leurs distances, leur centrage et leur capacité carburant (en litres).</li>
 <li><strong>Vario et conso de montée</strong> (facultatifs) : quand les deux sont renseignés, le devis ajoute la surconsommation de la montée jusqu'au niveau de croisière.</li>
 <li><strong>Échap</strong> ferme la fenêtre.</li>
+</ul>
+
+<h3>Synchroniser vos appareils</h3>
+<p>Retrouvez votre <strong>flotte</strong>, vos <strong>favoris</strong> et vos <strong>réglages</strong> (langue, thème, fond de carte, rayon NOTAM, minima locaux, chargements du centrage) sur le téléphone et l'ordinateur, sans compte ni adresse e-mail. Un <strong>code secret</strong> relie vos appareils.</p>
+<ul>
+<li><strong>Premier appareil</strong> : <strong>Réglages › Synchronisation › Créer un code</strong>. Notez le code affiché, puis « J'ai noté le code, activer ».</li>
+<li><strong>Autre appareil</strong> : scannez le QR code avec l'appareil photo, le code est rempli tout seul ; ou saisissez-le dans <strong>Réglages › Synchronisation</strong> (minuscules, espaces et tirets acceptés), puis « Utiliser ce code ».</li>
+<li><strong>Ensuite, rien à faire</strong> : la synchronisation part à l'ouverture de l'appli, quelques secondes après une modification de la flotte et quand vous quittez l'appli. Un appareil qui reçoit des données recharge la page. « Synchroniser maintenant » force un échange.</li>
+<li><strong>Deux appareils modifiés chacun de leur côté</strong> : l'appli vous demande quelle version garder, « Garder cet appareil » ou « Prendre les données du serveur ».</li>
+<li><strong>Confidentialité</strong> : les données sont chiffrées sur votre appareil avant l'envoi. Le serveur ne garde qu'un bloc illisible ; sans votre code, personne ne peut le lire, pas même l'auteur de Prévol.</li>
+<li><strong>Code perdu = données du serveur perdues</strong> : personne ne peut le retrouver. Gardez-le en lieu sûr ; « Afficher le code » le montre sur un appareil déjà relié. L'export de la flotte en fichier reste disponible.</li>
+<li><strong>Désactiver sur cet appareil</strong> oublie le code, sans rien effacer. <strong>Effacer du serveur</strong> supprime le bloc chiffré pour tous vos appareils ; les données de chaque appareil restent en place. Un bloc qui n'a servi à aucun appareil depuis 400 jours est effacé.</li>
 </ul>
 
 <h3>Centrage et centrogramme</h3>

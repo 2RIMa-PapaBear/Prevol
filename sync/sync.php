@@ -1,6 +1,5 @@
 <?php
-// Synchronisation Prévol (canal test uniquement : le dossier sync/ n'est pas dans la liste du
-// déploiement prod). Le serveur ne garde que des blocs chiffrés dans le navigateur (AES-GCM, clé
+// Synchronisation Prévol (prod : /sync/, canal test : /test/sync/, chacun sa base). Le serveur ne garde que des blocs chiffrés dans le navigateur (AES-GCM, clé
 // tirée du code secret du pilote, jamais transmise) : il ne peut ni lire ni relier les données à
 // une personne. L'identifiant reçu est lui-même dérivé du code ; on n'en stocke que l'empreinte.
 //
@@ -23,8 +22,10 @@ function repondre(int $code, array $corps): never {
     exit;
 }
 
-// Base hors du dossier publié (/test/ est recréé par deploy:test --mirror) : /prevol-sync/.
-$dossier = dirname(__DIR__, 2) . '/prevol-sync';
+// Base hors des dossiers publiés (/test/ est recréé par deploy:test --mirror), une par canal :
+// /prevol-sync/ pour le canal test (sa base d'origine), /prevol-sync-prod/ pour la prod.
+$canalTest = basename(dirname(__DIR__)) === 'test';
+$dossier = $canalTest ? dirname(__DIR__, 2) . '/prevol-sync' : dirname(__DIR__) . '/prevol-sync-prod';
 if (!is_dir($dossier) && !@mkdir($dossier, 0700, true)) repondre(500, ['erreur' => 'stockage']);
 $garde = $dossier . '/.htaccess';
 if (!is_file($garde)) {

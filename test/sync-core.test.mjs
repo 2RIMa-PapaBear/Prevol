@@ -82,10 +82,10 @@ test('décision : envoyer, recevoir, rien ou conflit selon ce qui a changé', ()
     assert.equal(decider({ etat, empreinteLocale: 'b', revServeur: 3, empreinteServeur: 'b' }), 'aligner');
 });
 
-test('canal test seulement : sync/ absent du déploiement prod, présent sur le canal test', () => {
+test('sync/ publié en prod et sur le canal test', () => {
     const prod = fs.readFileSync(new URL('../scripts/deploy-ftp.mjs', import.meta.url), 'utf8');
     const canal = fs.readFileSync(new URL('../scripts/deploy-test.mjs', import.meta.url), 'utf8');
     const liste = (s) => s.match(/const ALLOWED = \[([\s\S]*?)\];/)[1];
-    assert.ok(!/'sync\//.test(liste(prod)));
+    assert.ok(/'sync\/'/.test(liste(prod)));
     assert.ok(/'sync\/'/.test(liste(canal)));
 });

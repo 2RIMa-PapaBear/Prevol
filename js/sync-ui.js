@@ -1,6 +1,5 @@
 // Synchronisation par code secret : interface et échanges avec sync/sync.php.
-// Canal test (et localhost) seulement : en prod, l'entrée de menu n'est pas créée et le serveur
-// n'existe pas (dossier sync/ hors de la liste du déploiement prod).
+// Prod et canal test ont chacun leur base (voir sync/sync.php) : un code créé sur l'un est inconnu de l'autre.
 import { state, I18N, escapeHtml } from './core.js';
 import {
     nouveauCode, normaliserCode, identifiantDuCode, chiffrer, dechiffrer,
@@ -12,11 +11,11 @@ import { confirmerIntegre } from './confirm-modal.js';
 const URL_SERVEUR = 'sync/sync.php';
 const LS_CODE = 'sync-code';
 const LS_ETAT = 'sync-etat';
-const ADRESSE_TEST = 'https://papabear56.pages-perso.free.fr/test/';
+// Lien du QR code : l'adresse de l'appli ouverte (prod ou canal test), pour retomber sur la même base.
+const adresseAppli = () => new URL('./', location.href).href;
 
 export function syncDisponible() {
-    if (typeof location === 'undefined') return false;
-    return /^\/test(\/|$)/.test(location.pathname) || /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
+    return typeof location !== 'undefined' && typeof fetch === 'function';
 }
 const t = (k) => (I18N[state.lang] || I18N.fr)[k] ?? I18N.fr[k] ?? k;
 
@@ -158,7 +157,7 @@ const bouton = (act, texte, principal = false) =>
     `<button type="button" class="${principal ? 'btn-primary' : 'btn-secondary'}" data-act="${act}" style="margin:var(--sp-1) var(--sp-2) var(--sp-1) 0">${escapeHtml(texte)}</button>`;
 const para = (texte, style = '') => `<p style="font-size:var(--fs-corps);line-height:1.5;margin:0 0 var(--sp-3);${style}">${texte}</p>`;
 function _blocCode(code) {
-    const lien = `${ADRESSE_TEST}#sync=${code}`;
+    const lien = `${adresseAppli()}#sync=${code}`;
     const qr = buildQrDataUrl(lien, 180);
     return `<div style="text-align:center;margin:var(--sp-3) 0">
         <div style="font-family:monospace;font-size:var(--fs-sous);font-weight:700;letter-spacing:1px;word-break:break-all">${escapeHtml(code)}</div>

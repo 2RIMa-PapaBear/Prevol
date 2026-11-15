@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#F4EEDB">
 <title>Politique de confidentialité | Prévol</title>
-<meta name="description" content="Politique de confidentialité de Prévol : aucune donnée personnelle n'est envoyée à un serveur — pas de compte, pas de publicité, pas de traceur. Seuls vos réglages sont stockés sur votre appareil.">
+<meta name="description" content="Politique de confidentialité de Prévol : pas de compte, pas de publicité, pas de traceur. Vos réglages restent sur votre appareil ; la synchronisation facultative n'envoie qu'un bloc chiffré que le serveur ne peut pas lire.">
 <meta name="robots" content="index, follow">
 <link rel="canonical" href="https://papabear56.pages-perso.free.fr/confidentialite.html">
 <link rel="icon" href="favicon.ico" type="image/x-icon">
@@ -29,7 +29,9 @@
         <ul>
             <li><strong>Aucune donnée personnelle n'est envoyée à un serveur</strong> par Prévol : pas de compte,
                 pas d'inscription, pas de publicité, pas d'outil de mesure d'audience.</li>
-            <li>Vos réglages et favoris restent <strong>sur votre appareil</strong> uniquement.</li>
+            <li>Vos réglages et favoris restent <strong>sur votre appareil</strong>. Si vous activez la
+                <strong>synchronisation</strong> (facultative), ils partent sur le serveur sous forme d'un
+                <strong>bloc chiffré</strong> que l'éditeur ne peut pas lire.</li>
             <li>Si la géolocalisation est utilisée, <strong>votre position ne quitte jamais l'appareil</strong> :
                 la recherche du terrain le plus proche est calculée localement.</li>
         </ul>
@@ -48,6 +50,23 @@
         </table>
         <p>Pour tout effacer : paramètres de votre navigateur → « Données de site » pour
            papabear56.pages-perso.free.fr → supprimer.</p>
+
+        <h2>Synchronisation des appareils (facultative)</h2>
+        <p>Si vous l'activez (Réglages › Synchronisation), votre flotte, vos favoris et vos réglages
+           d'affichage sont <strong>chiffrés sur votre appareil</strong> (AES-GCM 256 bits) avec une clé tirée
+           de votre code secret, puis envoyés à l'hébergeur (Free). La clé et le code ne quittent jamais
+           votre appareil.</p>
+        <table class="gd-t">
+            <tr><th>Ce que garde le serveur</th><th>Ce qu'il ne peut pas savoir</th></tr>
+            <tr><td>Un bloc chiffré (64 Ko au plus), un numéro de version et la date de la dernière
+                modification, rangés sous l'empreinte d'un identifiant tiré du code</td>
+                <td>Le contenu du bloc, votre code, votre nom ou votre adresse e-mail (aucun n'est demandé)</td></tr>
+            <tr><td>L'empreinte de votre adresse IP, pendant une minute, pour limiter le nombre de demandes</td>
+                <td>Votre adresse IP elle-même (seule son empreinte est gardée, puis effacée)</td></tr>
+        </table>
+        <p>Le bloc est effacé à votre demande (« Effacer du serveur ») ou au bout de 400 jours sans
+           utilisation. Sans votre code, ni l'éditeur ni personne ne peut lire, retrouver ou vous attribuer
+           ces données ; c'est aussi pourquoi un code perdu ne peut pas être récupéré.</p>
 
         <h2>Ce qui circule sur le réseau</h2>
         <p>L'application interroge des sources publiques avec des paramètres <strong>anonymes</strong>
@@ -77,7 +96,8 @@
            Le calcul est effectué localement ; les coordonnées ne sont transmises à aucun service.</p>
 
         <h2>Vos droits</h2>
-        <p>Ne pouvant accéder aux données stockées sur votre appareil, l'éditeur n'a rien à supprimer :
+        <p>Ne pouvant accéder aux données stockées sur votre appareil ni lire les blocs synchronisés, l'éditeur n'a rien à supprimer
+           (le bloc synchronisé s'efface depuis l'appli, « Effacer du serveur ») :
            vous gardez le contrôle total (effacement du stockage du navigateur, désactivation de la
            géolocalisation dans les réglages du site). Pour toute question :
            contact — <span id="leg-mail"></span>.</p>

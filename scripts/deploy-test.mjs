@@ -20,7 +20,7 @@ const ALLOWED = [
     'notice-fr.html', 'notice-en.html',
     'fonts/', 'icon-180.png', 'assets/oaci-symboles/',
     'js/', 'css/', 'vendor/', 'data/', 'assets/accueil/',
-    // Synchronisation par code secret : canal test seulement (absent de la liste prod).
+    // Synchronisation par code secret (aussi en prod, base séparée).
     'sync/',
 ];
 const DENIED = [

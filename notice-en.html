@@ -417,7 +417,7 @@
 <tr><td><span class="demo-btn"><i data-lucide="zap"></i> Express briefing</span></td><td>Cockpit view (verdict, wind, window in large format); click again to return to the full view</td></tr>
 <tr><td><span class="demo-btn"><i data-lucide="share-2"></i> Share</span></td><td>Generates a briefing link / QR code</td></tr>
 <tr><td><span class="demo-btn"><i data-lucide="bell"></i> Alerts</span></td><td>Automatic favorite monitoring with notifications</td></tr>
-<tr><td><span class="demo-btn"><i data-lucide="settings"></i> Settings</span></td><td>Opens a menu grouping three commands: <strong>Fleet</strong> (your aircraft and their sheets, same as the “Fleet” button in performance and weight &amp; balance), <strong>Dark / light theme</strong> (switches the whole interface) and <strong>Manual</strong> (opens this manual). Esc closes the menu.</td></tr>
+<tr><td><span class="demo-btn"><i data-lucide="settings"></i> Settings</span></td><td>Opens a menu grouping four commands: <strong>Fleet</strong> (your aircraft and their sheets, same as the “Fleet” button in performance and weight &amp; balance), <strong>Sync</strong> (your fleet and settings on all your devices, see below), <strong>Dark / light theme</strong> (switches the whole interface) and <strong>Manual</strong> (opens this manual). Esc closes the menu.</td></tr>
 <tr><td><span class="demo-seg"><span class="on">Local</span><span>Navigation</span></span></td><td>Below the title: toggle between local flight and navigation</td></tr>
 </tbody>
 </table>
@@ -435,6 +435,18 @@
 <li><strong>Export / Import</strong>: “Export” saves the whole fleet to a file, the export icon on a row saves a single aircraft. “Import” reads a file holding one aircraft or a fleet and lets you choose: <strong>Add</strong> its aircraft to your fleet (an aircraft already there is not copied again) or <strong>Replace</strong> your fleet with the file's. The import icon on a row replaces that aircraft with the one from the file.</li>
 </ul>
 <p><strong>Start from a sheet</strong>: the list at the top of the form offers the built-in sheets (WT9, DA20, DR400…) with distances, weight &amp; balance and fuel capacity (litres). <strong>Climb rate and climb burn</strong> (optional): when both are set, the fuel quote adds the extra fuel burnt climbing to cruise level. <strong>Esc</strong> closes the window.</p>
+
+<h3>Sync your devices</h3>
+<p>Get your <strong>fleet</strong>, <strong>favourites</strong> and <strong>settings</strong> (language, theme, base map, NOTAM radius, local minima, weight &amp; balance loadings) on both your phone and your computer, with no account and no e-mail address. A <strong>secret code</strong> links your devices.</p>
+<ul>
+<li><strong>First device</strong>: <strong>Settings › Sync › Create a code</strong>. Write down the code shown, then “I have written the code down, enable”.</li>
+<li><strong>Other device</strong>: scan the QR code with the camera and the code is filled in for you; or type it in <strong>Settings › Sync</strong> (lower case, spaces and dashes accepted), then “Use this code”.</li>
+<li><strong>Then nothing to do</strong>: sync runs when the app opens, a few seconds after a fleet change and when you leave the app. A device that receives data reloads the page. “Sync now” forces an exchange.</li>
+<li><strong>Two devices changed separately</strong>: the app asks which version to keep, “Keep this device” or “Take the server data”.</li>
+<li><strong>Privacy</strong>: data is encrypted on your device before it is sent. The server only keeps an unreadable block; without your code nobody can read it, not even the author of Prévol.</li>
+<li><strong>Lost code = server data lost</strong>: nobody can recover it. Keep it safe; “Show the code” displays it on a device already linked. Exporting the fleet to a file is still available.</li>
+<li><strong>Disable on this device</strong> forgets the code without deleting anything. <strong>Delete from the server</strong> removes the encrypted block for all your devices; the data on each device stays in place. A block not used by any device for 400 days is deleted.</li>
+</ul>
 
 <h3>Weight &amp; balance / centre of gravity</h3>
 <p>Every aircraft in the fleet can hold its own <strong>weight &amp; balance</strong> configuration (from the weighing sheet and the Pilot Operating Handbook), used by a dedicated dashboard widget and by a page of the PDF nav log:</p>
