@@ -322,11 +322,7 @@ En local, la routine complète tient en une commande :
 npm run pub -- "message du commit"   # commit + push + attente du déploiement
 ```
 
-### Canal de test (`/test/`) — suspendu
-
-**Suspendu depuis le 15/11/2026** : le dossier `/test/` a été retiré de Free
-(quota de fichiers) et les essais se font en local (`npm run serve`). Le
-script reste disponible ; le relancer recrée le dossier (environ 700 fichiers).
+### Canal de test (`/test/`) — validation avant diffusion
 
 Chaque évolution est d'abord publiée sur le **canal test**, à côté de la
 production, pour approbation du pilote — la racine ne bouge ensuite que par
@@ -398,6 +394,10 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 ## Journal des versions
 <!-- Journal régénéré automatiquement par scripts/update-docs.mjs à chaque `npm run pub`. -->
 <!-- debut journal -->
+- **2026-11-15** — Canal test remis en place (validation avant prod), quota Free de 30 000 fichiers documenté
+- **2026-11-15** — Ancienne adresse HTTP renvoyée vers l'adresse HTTPS (bandeau d'export de la flotte si des données y sont enregistrées) ; cellules d'espaces…
+- **2026-11-15** — Flotte : avion choisi par menu déroulant dans Performances piste et Centrage, entrée « Flotte » au menu Réglages, import qui ajoute ou…
+- **2026-11-15** — Flotte : recherche du type d'un avion par son immatriculation (base OpenSky Network, tous pays) avec fiches intégrées proches, et fenêtre «…
 - **2026-11-14** — Performances piste : décollage calculé à chaque étape posée ou en T&G, sous son atterrissage (météo du terrain ou station la plus proche,…
 - **2026-11-14** — Performances piste : décollage calculé même quand le terrain de départ n'a pas de METAR et qu'une destination est saisie (METAR de la…
 - **2026-11-14** — Dossier de vol PDF : bouton de remise à zéro des heures (départ, arrivée, HEA, HRA, propositions GPS ; suivi GPS repris au premier point) ;…
@@ -409,12 +409,8 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 - **2026-11-13** — Défilement vers un panneau recalé à l'arrivée (tuiles du dossier de vol, rail, onglets) : la tuile NOTAM s'arrêtait à côté sur téléphone
 - **2026-11-13** — Champ Départ (UTC) du plan de vol repris dans le PDF, recherche par ville via la base locale, langue mémorisée, relais restreint aux…
 - **2026-11-13** — Audit du 12/11 : état de piste sur codes composés, altitude vraie appliquée, longueur de piste prudente hors SIA, SunCalc embarqué,…
-- **2026-11-12** — AIRAC: fréquences eAIP + sup AIP (2026-11-12)
-- **2026-11-12** — Verdict nuit : « Arrivée de nuit » quand seul le vol prévu déborde sur la nuit, à la place de « Nuit aéronautique (vol prévu, arrivée +…
-- **2026-11-12** — Textes : suppression des mentions internes sans intérêt pour le pilote (« borne prudente Prévol », « seuils opérationnels Prévol ») dans le…
-- **2026-11-11** — NOTAM : piste fermée toujours Critique ; mentions « piste sélectionnée 08 non concernée », « piste 04/22 fermée — choisissez une autre…
 <!-- fin journal -->
-<!-- docs:lastSha=be09f323012f6b594cf6c62167ba5f702904a2c2 -->
+<!-- docs:lastSha=c6a63c5a9a619156004430a6757440af070b8b14 -->
 
 
 

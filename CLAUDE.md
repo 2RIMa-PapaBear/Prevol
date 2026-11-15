@@ -23,10 +23,10 @@ Prévol : PWA de briefing VFR (météo METAR/TAF, plan de vol, log de nav PDF, p
   - le worker Cloudflare `worker/` est déployé via wrangler ;
   - le robot ajoute ensuite un commit `[deploy] bump versions PWA`, qui met à jour `?v=` dans `index.html` et `CACHE` dans `sw.js`.
   - Ne jamais pousser sur `Version-2.0` sans feu vert. `npm run pub -- "message"` fait commit + push + attente du déploiement.
-- **Canal test : suspendu.** Le dossier `/test/` a été retiré de Free le 15/11/2026 ; les essais se font en local (`npm run serve`). Ne pas lancer `npm run deploy:test` sans demande de l'utilisateur. Pour mémoire, le script publie l'état local de travail, y compris les fichiers non commités, sur `/test/` :
+- **Canal test.** `npm run deploy:test` publie l'état local de travail, y compris les fichiers non commités, sur `/test/` (environ 700 fichiers sur le quota Free). C'est le canal de validation avant la prod.
   - Il compare les fichiers par taille : un fichier modifié qui garde la même taille n'est pas renvoyé. `--dry-run` montre ce qui partirait.
   - Il refuse de partir si un `data/*.json` a un cycle AIRAC plus ancien que celui de `origin/Version-2.0`. Fusionner la prod d'abord, ou passer `--donnees-anciennes`.
-- **Mises à jour automatiques.** Des workflows planifiés (`update-airac-eaip.yml` chaque jour, `update-radio-points.yml` chaque semaine) commitent des données AIRAC sur `Version-2.0`. Toute branche de travail prend donc vite du retard sur les données : la fusionner avant de déployer.
+- **Mises à jour automatiques.** Des workflows planifiés (`update-airac-eaip.yml` chaque jour, `update-radio-points.yml` chaque semaine) commitent des données AIRAC sur `Version-2.0`. Toute branche de travail prend donc vite du retard sur les données : la fusionner avant de déployer sur test.
 - **Quota Free : 30 000 fichiers.** Au-delà, tout envoi FTP est refusé (`552 quota exceeded`). Éviter de multiplier les petits fichiers dans `data/` ; regrouper plutôt.
 - **Fichiers locaux, gitignorés et jamais envoyés :**
   - `js/config.local.js` : surcharge de configuration locale, par exemple un relais local ;
