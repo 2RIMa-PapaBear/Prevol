@@ -4,10 +4,14 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ftpSecure } from './ftp-config.mjs';
+import { FICHIER_CELLULES_VIDES, decoderVides } from '../js/cellules-vides.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const LOCAL_DIR = path.join(ROOT, 'data', 'airspaces', 'cells');
 const REMOTE_DIR = 'data/airspaces/cells';
+
+const VIDES_FILE = path.join(ROOT, FICHIER_CELLULES_VIDES);
+const VIDES = fs.existsSync(VIDES_FILE) ? decoderVides(JSON.parse(fs.readFileSync(VIDES_FILE, 'utf8'))) : new Set();
 
 const DRY = process.argv.includes('--dry-run');
 const MIRROR = process.argv.includes('--mirror');
@@ -53,18 +57,20 @@ try {
     client.close();
     process.exit(1);
 }
+const estVide = (n) => VIDES.has(n.replace(/\.json$/, ''));
 const toUpload = [...local.entries()]
-    .filter(([name, size]) => remote.get(name) !== size)
+    .filter(([name, size]) => !estVide(name) && remote.get(name) !== size)
     .map(([name]) => name);
-const remoteOnly = [...remote.keys()].filter(n => !local.has(n));
-log(`À envoyer : ${toUpload.length} · À jour : ${local.size - toUpload.length}` +
+const vides = [...remote.keys()].filter(estVide);
+const remoteOnly = [...remote.keys()].filter(n => !local.has(n) && !estVide(n));
+log(`À envoyer : ${toUpload.length} · À jour : ${local.size - toUpload.length} · Vides à effacer : ${vides.length}` +
     (remoteOnly.length ? ` · Distants orphelins : ${remoteOnly.length}${MIRROR ? ' (suppression)' : ' (rapport seul — --mirror pour supprimer)'}` : ''));
 if (toUpload.length <= 10) toUpload.forEach(f => log('  ↑ ' + f));
 else { toUpload.slice(0, 10).forEach(f => log('  ↑ ' + f)); log(`  … +${toUpload.length - 10} autres`); }
 if (remoteOnly.length && remoteOnly.length <= 5) remoteOnly.forEach(f => log('  ✂ orphelin : ' + f));
 
 if (DRY) { log('\nDRY-RUN : rien n\'a été envoyé.'); client.close(); process.exit(0); }
-if (!toUpload.length && !(MIRROR && remoteOnly.length)) { log('Rien à faire — cellules déjà synchronisées.'); client.close(); process.exit(0); }
+if (!toUpload.length && !vides.length && !(MIRROR && remoteOnly.length)) { log('Rien à faire — cellules déjà synchronisées.'); client.close(); process.exit(0); }
 let sent = 0, errors = 0;
 for (const name of toUpload) {
     let done = false;
@@ -78,6 +84,33 @@ for (const name of toUpload) {
         }
     }
     if (done && ++sent % 100 === 0) log(`  … ${sent}/${toUpload.length} envoyés`);
+}
+// Cellules vides : l'index part d'abord (les clients le consultent avant toute cellule), puis les
+// fichiers distants correspondants sont effacés (quota Free de 30 000 fichiers).
+if (vides.length) {
+    let indexOk = false;
+    for (let attempt = 1; attempt <= 3 && !indexOk; attempt++) {
+        try {
+            await client.cd('/');
+            await client.ensureDir(path.posix.dirname(FICHIER_CELLULES_VIDES));
+            await client.uploadFrom(VIDES_FILE, path.posix.basename(FICHIER_CELLULES_VIDES));
+            indexOk = true;
+        } catch (e) {
+            if (attempt === 3) console.error('  ✗ index des cellules vides : ' + String(e.message).slice(0, 80));
+            else await new Promise(r => setTimeout(r, 3000 * attempt));
+        }
+    }
+    if (!indexOk) { errors++; log('Index non envoyé : aucune cellule vide effacée.'); }
+    else {
+        await client.cd('/');
+        await client.cd(REMOTE_DIR);
+        let del = 0;
+        for (const name of vides) {
+            try { await client.remove(name); del++; } catch {  }
+            if (del && del % 1000 === 0) log(`  … ${del}/${vides.length} effacées`);
+        }
+        log(`Cellules vides effacées : ${del}/${vides.length}`);
+    }
 }
 if (MIRROR && remoteOnly.length) {
     let del = 0;

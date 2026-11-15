@@ -3,6 +3,7 @@ import { state, escapeHtml } from './core.js';
 import { getServiceFreq } from './freq-sia.js';
 import { horLabel, MAX_BASE_FT, isRdpZone } from './airspace-profile.js';
 import { bigDataUrl } from './data-base.js';
+import { FICHIER_CELLULES_VIDES, decoderVides } from './cellules-vides.js';
 import { getCurrentNotams } from './notam.js';
 import { zoneActivation, zoneActiveToday } from './azba.js';
 import { airacInForce } from './sia-data.js';
@@ -186,6 +187,27 @@ const OA_BACKOFF_MS = 20000;
 const CELL_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 const _cellCache = new Map();
 const _cellPending = new Map();
+// Index des cellules vides (js/cellules-vides.js), lu à côté des cellules (même serveur, bigDataUrl).
+// Sans index (hors ligne au premier lancement, fichier absent), retour à l'ancien comportement :
+// requête de la cellule, puis repli API si elle manque.
+let _videsPromise = null;
+function _cellulesVides() {
+    if (!_videsPromise) {
+        _videsPromise = (async () => {
+            try {
+                const res = await fetch(bigDataUrl(FICHIER_CELLULES_VIDES), { signal: AbortSignal.timeout(12000) });
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                const obj = await res.json();
+                _idbPut('cellules-vides', obj);
+                return decoderVides(obj);
+            } catch {
+                const cached = await _idbGet('cellules-vides');
+                return cached?.data ? decoderVides(cached.data) : null;
+            }
+        })();
+    }
+    return _videsPromise;
+}
 export function _expandFileItem(c) {
     const g = c.g;
     let geometry = null;
@@ -213,6 +235,11 @@ function _loadCellItems(lat, lon) {
     if (_cellCache.has(k)) return Promise.resolve(_cellCache.get(k));
     if (!_cellPending.has(k)) {
         _cellPending.set(k, (async () => {
+            if ((await _cellulesVides())?.has(k)) {
+                _cellCache.set(k, []);
+                _cellPending.delete(k);
+                return [];
+            }
             const idbKey = `cellfile:${k}`;
             const cached = await _idbGet(idbKey);
             if (cached?.data && Date.now() - cached.ts < CELL_TTL_MS) {

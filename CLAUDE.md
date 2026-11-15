@@ -23,10 +23,11 @@ Prévol : PWA de briefing VFR (météo METAR/TAF, plan de vol, log de nav PDF, p
   - le worker Cloudflare `worker/` est déployé via wrangler ;
   - le robot ajoute ensuite un commit `[deploy] bump versions PWA`, qui met à jour `?v=` dans `index.html` et `CACHE` dans `sw.js`.
   - Ne jamais pousser sur `Version-2.0` sans feu vert. `npm run pub -- "message"` fait commit + push + attente du déploiement.
-- **Canal test.** `npm run deploy:test` publie l'état local de travail, y compris les fichiers non commités, sur `/test/`. C'est le canal de validation avant la prod.
+- **Canal test : suspendu.** Le dossier `/test/` a été retiré de Free le 15/11/2026 ; les essais se font en local (`npm run serve`). Ne pas lancer `npm run deploy:test` sans demande de l'utilisateur. Pour mémoire, le script publie l'état local de travail, y compris les fichiers non commités, sur `/test/` :
   - Il compare les fichiers par taille : un fichier modifié qui garde la même taille n'est pas renvoyé. `--dry-run` montre ce qui partirait.
   - Il refuse de partir si un `data/*.json` a un cycle AIRAC plus ancien que celui de `origin/Version-2.0`. Fusionner la prod d'abord, ou passer `--donnees-anciennes`.
-- **Mises à jour automatiques.** Des workflows planifiés (`update-airac-eaip.yml` chaque jour, `update-radio-points.yml` chaque semaine) commitent des données AIRAC sur `Version-2.0`. Toute branche de travail prend donc vite du retard sur les données : la fusionner avant de déployer sur test.
+- **Mises à jour automatiques.** Des workflows planifiés (`update-airac-eaip.yml` chaque jour, `update-radio-points.yml` chaque semaine) commitent des données AIRAC sur `Version-2.0`. Toute branche de travail prend donc vite du retard sur les données : la fusionner avant de déployer.
+- **Quota Free : 30 000 fichiers.** Au-delà, tout envoi FTP est refusé (`552 quota exceeded`). Éviter de multiplier les petits fichiers dans `data/` ; regrouper plutôt.
 - **Fichiers locaux, gitignorés et jamais envoyés :**
   - `js/config.local.js` : surcharge de configuration locale, par exemple un relais local ;
   - `deploy.config.json` : identifiants FTP.
@@ -42,7 +43,8 @@ Prévol : PWA de briefing VFR (météo METAR/TAF, plan de vol, log de nav PDF, p
 - **Thème.** Les couleurs canvas viennent de `themeTokens()` (`js/night-mode.js`). Les couleurs CSS passent par des variables de `css/style.css`, avec le thème clair sous `html.theme-light`.
 - **Tailles de texte.** L'interface suit une échelle à 5 crans définie dans `css/style.css` : `--fs-legende` (12 px), `--fs-corps` (14), `--fs-sous` (16), `--fs-titre` (20), `--fs-valeur` (32), y compris en style inline. Espacements : `--sp-1` à `--sp-6`. Restent hors échelle : les tailles d'affichage (24 px et plus), les graphiques, les libellés de carte et les pages générées (PDF, fenêtre d'impression), qui n'ont pas accès à ces variables. `--fs-min` (12 px sous 600 px) ne subsiste que pour ces exceptions.
 - **Données.** Les données aéronautiques sont en JSON dans `data/`, avec une donnée `airac` contrôlée par les gardes AIRAC. Elles sont produites par les scripts `scripts/fetch-*.mjs`, à partir des exports SIA téléchargés à la main dans `telechargement AIRAC/` ou des API.
-  - `data/airspaces/cells/` (environ 27 000 fichiers) et `data/vac-sia/` sont trop gros pour l'envoi normal : ils partent par `npm run cells`.
+  - `data/airspaces/cells/` (environ 4 100 fichiers, gitignoré) et `data/vac-sia/` sont trop gros pour l'envoi normal : ils partent par `npm run cells`.
+  - Les cellules sans espace aérien n'ont pas de fichier : elles sont listées dans `data/airspaces/cells-vides.json` (`js/cellules-vides.js`), tenu à jour par `scripts/fetch-airspaces.mjs`. `npm run cells` envoie l'index puis efface sur Free les fichiers des cellules vides.
   - Le canal test lit ces deux dossiers à la racine de la prod, via `bigDataUrl()` (`js/data-base.js`).
   - Le calage des cartes VAC sur la carte (`calage` de `data/vac-circuits.json`) se recalcule par `npm run vac-georef`, lancé aussi en fin de `scripts/fetch-vac-atlas.mjs`. Un test échoue si un calage ne correspond plus au PDF de `data/vac-sia/`.
   - **Fréquences des terrains.** Trois sources réunies par `getAirportFreqs()` (`js/freq-sia.js`) : l'eAIP (`data/freq-sia.json`), l'export XML SIA (`data/freq-aa-sia.json`) et l'en-tête des cartes VAC (`data/freq-vac.json`). Les terrains en auto-information sur la fréquence commune n'existent que sur leur carte VAC : `npm run vac-freq` la relit, lancé aussi en fin de `scripts/fetch-vac-atlas.mjs`. Aucune fréquence n'est supposée : sans publication, rien n'est affiché. `test/freq-vac.test.mjs` recoupe les sources et échoue si une carte a changé sans relecture.

@@ -2,11 +2,20 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { FICHIER_CELLULES_VIDES, encoderVides, decoderVides } from '../js/cellules-vides.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DIR = path.join(ROOT, 'data', 'airspaces');
 const CELLS_DIR = path.join(DIR, 'cells');
 const CRAWL_STATE = path.join(DIR, '.crawl.json');
+const VIDES_FILE = path.join(ROOT, FICHIER_CELLULES_VIDES);
+const VIDES = (() => {
+    try { return decoderVides(JSON.parse(fs.readFileSync(VIDES_FILE, 'utf8'))); } catch { return new Set(); }
+})();
+function saveState(state) {
+    fs.writeFileSync(VIDES_FILE, JSON.stringify(encoderVides(VIDES)) + '\n');
+    fs.writeFileSync(CRAWL_STATE, JSON.stringify(state));
+}
 const BASE = 'https://api.core.openaip.net/api/airspaces';
 const LIMIT = 200;
 const MAX_BASE_FT = 19500;
@@ -199,7 +208,15 @@ async function crawlTile(bbox, key, now) {
         for (let lon = bbox[1]; lon < bbox[3]; lon++) {
             const k = `${lat}_${lon}`;
             const arr = byCell.has(k) ? [...byCell.get(k).values()] : [];
-            fs.writeFileSync(path.join(CELLS_DIR, `${k}.json`), JSON.stringify({ ts: now, n: arr.length, items: arr }));
+            const fichier = path.join(CELLS_DIR, `${k}.json`);
+            if (arr.length) {
+                VIDES.delete(k);
+                fs.writeFileSync(fichier, JSON.stringify({ ts: now, n: arr.length, items: arr }));
+            } else {
+                // Cellule vide : une entrée dans l'index au lieu d'un fichier (quota de fichiers Free).
+                VIDES.add(k);
+                fs.rmSync(fichier, { force: true });
+            }
             touched++;
         }
     }
@@ -240,14 +257,14 @@ async function main() {
         state.cursor = ti + 1;
         state.updated = touched;
         state.pending = [...pending];
-        fs.writeFileSync(CRAWL_STATE, JSON.stringify(state));
+        saveState(state);
         if (Date.now() > DEADLINE) { console.log('Budget épuisé — arrêt propre.'); break; }
         await sleep(DELAY_MS);
     }
 
     if (state.cursor >= tiles.length) state.cursor = 0;
     state.pending = [...pending];
-    fs.writeFileSync(CRAWL_STATE, JSON.stringify(state));
+    saveState(state);
     console.log(`OK : curseur ${state.cursor}/${tiles.length}, ${state.pending.length} tuile(s) en attente, ${touched} cellules écrites ce run.`);
 }
 

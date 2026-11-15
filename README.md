@@ -216,8 +216,10 @@ dans une PWA installable qui fonctionne aussi hors ligne.
   hors ligne (`npm run precache`), **suivi GPS** —
   géolocalisation exigée par les navigateurs en contexte sécurisé).
   C'est la seule adresse publiée : l'ancienne forme `http://…free.fr`
-  (HTTP seul, même espace Free) n'est plus reliée — Search Console
-  consolide ses éventuels crawls vers la canonique HTTPS.
+  (HTTP seul, même espace Free) renvoie vers elle (`js/vers-https.js`).
+  Un visiteur qui a déjà des données sur l'ancienne adresse (autre origine,
+  autre stockage) n'est pas redirigé d'office : un bandeau l'invite à
+  exporter sa flotte avant de passer à l'adresse sécurisée.
 - Le miroir GitHub Pages (metar-taf-pwa) a été retiré le 09/09/2026 —
   l'adresse HTTPS officielle est celle de Free ci-dessus.
 - **Interface française / anglaise**, thème sombre / clair.
@@ -289,13 +291,19 @@ sur rouge). Pour l'activer, **une seule fois** :
 
 Tant que ce secret est absent, le job affiche un avertissement (aucun échec)
 et le worker se déploie manuellement : `cd worker && npx wrangler deploy`.
-Les ~27 000 cellules openAIP
-(`data/airspaces/cells/`) sont **exclues de cet upload** (débit Free.fr
+Les cellules openAIP
+(`data/airspaces/cells/`, environ 4 100 fichiers) sont **exclues de cet upload** (débit Free.fr
 insuffisant) : elles partent par **`npm run cells`** — upload incrémental
 qui ne pousse que le delta (identifiants dans `deploy.config.json`,
 gitignoré, ou `FTP_HOST`/`FTP_USER`/`FTP_PASSWORD` ; `--dry-run` pour simuler,
 `--mirror` pour purger les orphelins). Le crawl hebdomadaire de la CI envoie
 lui-même les cellules qu'il produit.
+
+**Quota Free : 30 000 fichiers.** Les cellules sans espace aérien (océans,
+déserts, environ 22 600) n'ont plus de fichier : elles sont listées dans
+`data/airspaces/cells-vides.json` (17 Ko, `js/cellules-vides.js`), que l'appli
+consulte avant toute cellule. Le crawl tient cet index à jour, et
+`npm run cells` l'envoie puis efface sur Free les fichiers des cellules vides.
 
 **FTP chiffré (TLS) par défaut** pour tous les envois (prod, `/test/`,
 cellules, purge) : Free accepte TLS 1.3 sur `ftpperso.free.fr`. Repli en
@@ -314,7 +322,11 @@ En local, la routine complète tient en une commande :
 npm run pub -- "message du commit"   # commit + push + attente du déploiement
 ```
 
-### Canal de test (`/test/`) — validation avant diffusion
+### Canal de test (`/test/`) — suspendu
+
+**Suspendu depuis le 15/11/2026** : le dossier `/test/` a été retiré de Free
+(quota de fichiers) et les essais se font en local (`npm run serve`). Le
+script reste disponible ; le relancer recrée le dossier (environ 700 fichiers).
 
 Chaque évolution est d'abord publiée sur le **canal test**, à côté de la
 production, pour approbation du pilote — la racine ne bouge ensuite que par
