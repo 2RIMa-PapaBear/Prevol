@@ -1,4 +1,4 @@
-const CACHE = 'mt-shell-v601';
+const CACHE = 'mt-shell-v602';
 const FAMILLE_SHELL = CACHE.startsWith('mt-shell-vtest-') ? /^mt-shell-vtest-/ : /^mt-shell-v\d+$/;
 const TILES_CACHE = 'mt-tiles-v1';
 const PDF_CACHE = 'mt-pdf-v1';
@@ -30,19 +30,19 @@ const PRECACHE = [
     'manifest.webmanifest',
     'data/transition-altitudes.json',
     'data/parcs-nationaux.json',
-    'css/fonts.css?v=1.619',
-    'css/style.css?v=1.619',
-    'css/wind-compass-styles.css?v=1.619',
-    'js/anti-flash.js?v=1.619',
-    'js/app.js?v=1.619',
-    'js/canal-test.js?v=1.619',
-    'js/gps.js?v=1.619',
-    'js/lib-loader.js?v=1.619',
-    'js/vers-https.js?v=1.619',
-    'vendor/geomag.js?v=1.619',
-    'vendor/lucide.min.js?v=1.619',
-    'vendor/qrcode.min.js?v=1.619',
-    'vendor/suncalc.min.js?v=1.619',
+    'css/fonts.css?v=1.620',
+    'css/style.css?v=1.620',
+    'css/wind-compass-styles.css?v=1.620',
+    'js/anti-flash.js?v=1.620',
+    'js/app.js?v=1.620',
+    'js/canal-test.js?v=1.620',
+    'js/gps.js?v=1.620',
+    'js/lib-loader.js?v=1.620',
+    'js/vers-https.js?v=1.620',
+    'vendor/geomag.js?v=1.620',
+    'vendor/lucide.min.js?v=1.620',
+    'vendor/qrcode.min.js?v=1.620',
+    'vendor/suncalc.min.js?v=1.620',
     'js/agglomerations-ui.js',
     'js/agglomerations.js',
     'js/aircraft-database.js',
