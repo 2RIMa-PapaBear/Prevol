@@ -14,7 +14,7 @@ const RWY_FILL_FAMILIES = {
 export function runwayNumberHalo(paint) {
     if (!paint || paint.edge) return { attrs: '', opp: 0.7, qfuFill: null, oppFill: null };
     return {
-        attrs: ' stroke="#0B0E14" stroke-width="2.4" stroke-linejoin="round" paint-order="stroke"',
+        attrs: ' stroke="#05070A" stroke-width="2.4" stroke-linejoin="round" paint-order="stroke"',
         opp: 0.9, qfuFill: '#F8FAFC', oppFill: '#F8FAFC',
     };
 }
