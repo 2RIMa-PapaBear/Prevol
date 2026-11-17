@@ -1,4 +1,4 @@
-import { runwaySurfacePaint, runwayTdzMarksSvg } from './runway-paint.js';
+import { runwaySurfacePaint, runwayTdzMarksSvg, runwayNumberHalo } from './runway-paint.js';
 
 let _uidSeq = 0;
 const escapeAttr = (v) => String(v).replace(/[^A-Za-z0-9]/g, '');
@@ -152,14 +152,15 @@ function _piste(p, W, endX, qfu, rh, known, surfaceCode, uid) {
     return paint;
 }
 // Seuils et numéros comme sur la rose : QFU en service en vert, QFU opposée en gris
-function _seuils(p, endX, qfu, rh) {
+function _seuils(p, endX, qfu, rh, paint) {
+    const halo = runwayNumberHalo(paint);
     const cy = PRY + rh / 2;
     p.push(`<line x1="7" y1="${PRY + 3}" x2="7" y2="${PRY + rh - 3}" stroke="var(--c-ok)" stroke-width="3" opacity="0.9"/>`);
     if (endX != null) p.push(`<line x1="${endX - 8}" y1="${PRY + 3}" x2="${endX - 8}" y2="${PRY + rh - 3}" stroke="${MARQUE}" stroke-width="2" opacity="0.7"/>`);
     if (!qfu) return;
-    p.push(`<text x="22" y="${cy + 4.5}" transform="rotate(90 22 ${cy})" text-anchor="middle" font-family="${MONO}" font-weight="900" font-size="13" fill="var(--c-ok)">${qfu}</text>`);
+    p.push(`<text x="22" y="${cy + 4.5}" transform="rotate(90 22 ${cy})" text-anchor="middle" font-family="${MONO}" font-weight="900" font-size="13" fill="${halo.qfuFill || 'var(--c-ok)'}"${halo.attrs}>${qfu}</text>`);
     const opp = qfuOpposee(qfu);
-    if (endX != null && opp) p.push(`<text x="${endX - 23}" y="${cy + 4.5}" transform="rotate(-90 ${endX - 23} ${cy})" text-anchor="middle" font-family="${MONO}" font-weight="800" font-size="13" fill="${MARQUE}" opacity="0.7">${opp}</text>`);
+    if (endX != null && opp) p.push(`<text x="${endX - 23}" y="${cy + 4.5}" transform="rotate(-90 ${endX - 23} ${cy})" text-anchor="middle" font-family="${MONO}" font-weight="800" font-size="13" fill="${halo.oppFill || MARQUE}" opacity="${halo.opp}"${halo.attrs}>${opp}</text>`);
 }
 // Repère au-dessus de la piste : trait vertical, triangle, libellé (row 0 = haut, 1 = bas)
 function _repere(p, x, W, txt, col, row) {
@@ -232,7 +233,7 @@ export function takeoffProfileSvg(r, isFr = true, width = 340) {
     const majoreFt = r.fiftyMargined ?? r.fiftyFt * (1 + (r.marginPct ?? 20) / 100);
     if (L.fiftyX < L.xR) _margeSecurite(p, L.fiftyX, majoreFt * L.pxPerFt, L.xR - 1, rh, r.marginPct ?? 20);
     if (known && r.margin != null && r.margin >= 0) _marge(p, uid, L.fiftyEffX, L.rwyEndX - 1, rh, L.col, `+${ftToM(r.margin)} m`);
-    _seuils(p, known ? L.rwyEndX : null, qfu, rh);
+    _seuils(p, known ? L.rwyEndX : null, qfu, rh, paint);
     const rotTxt = `${isFr ? 'VR' : 'VR'} · ${ftToM(Math.min(r.groundRoll, r.fiftyFt))} m`;
     const inFrame = L.fiftyX <= L.xR - 1;
     const fiftyTxt = `50 ft · ${ftToM(r.fiftyFt)} m`;
@@ -266,7 +267,7 @@ export function landingProfileSvg(r, isFr = true, width = 340) {
     const majoreX = (r.fiftyMargined ?? r.fiftyFt * (1 + (r.marginPct ?? 20) / 100)) * L.pxPerFt;
     if (L.stopInFrame) _margeSecurite(p, L.stopX, majoreX, (endX ?? L.XR) - 1, rh, r.marginPct ?? 20);
     if (L.known && r.margin != null && r.margin >= 0) _marge(p, uid, Math.min(majoreX, (endX ?? L.XR) - 1), (endX ?? L.XR) - 1, rh, L.col, `+${ftToM(r.margin)} m`);
-    _seuils(p, endX, qfu, rh);
+    _seuils(p, endX, qfu, rh, paint);
     p.push(`<text x="2" y="15" font-family="${MONO}" font-size="11" font-weight="700" fill="${MONTEE}">50 ft</text>`);
     p.push(`<path d="M3 ${PRY - 9} h10 l-5 7z" fill="${MONTEE}"/>`);
     if (L.stopInFrame) _repere(p, L.stopX, L.XR, `${isFr ? 'arrêt' : 'stop'} · ${ftToM(r.fiftyFt)} m`, L.col, 0);
