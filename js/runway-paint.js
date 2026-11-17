@@ -8,15 +8,35 @@ const RWY_FILL_FAMILIES = {
     LAT: 'lat', GVL: 'gvl', BRI: 'bri', PSP: 'psp',
     SNO: 'sno', ICE: 'sno', WAT: 'wat',
 };
-// Numéros de seuil : sur un revêtement souple (herbe, terre…), le vert et le gris se noient dans le fond.
-// Les deux numéros y sont peints en blanc, détachés par un liseré sombre, comme sur une vraie piste ;
-// le trait de seuil vert reste le repère de la piste en service. Rien ne change sur une piste revêtue.
+// Numéros de seuil : blancs, détachés par un liseré sombre, sur tous les revêtements (comme une piste
+// peinte) ; le trait de seuil vert reste le repère de la piste en service.
 export function runwayNumberHalo(paint) {
-    if (!paint || paint.edge) return { attrs: '', opp: 0.7, qfuFill: null, oppFill: null };
     return {
         attrs: ' stroke="#05070A" stroke-width="2.4" stroke-linejoin="round" paint-order="stroke"',
         opp: 0.9, qfuFill: '#F8FAFC', oppFill: '#F8FAFC',
     };
+}
+// Peigne de seuil (bandes longitudinales entre le bout de piste et le numéro). Blanc, sauf sur la neige
+// (gris ardoise) ; aucun sur l'eau, qui n'est pas peinte.
+const DENTS = [-10.2, -7.4, -4.6, -1.8, 1.8, 4.6, 7.4, 10.2];
+function _couleurPeigne(paint) {
+    if (paint && paint.tdz === null) return null;
+    return paint && paint.fill === '#D7E6F0' ? '#334155' : '#F8FAFC';
+}
+// Rose des vents (piste verticale 24 × 170 centrée sur cx, cy) : un peigne à chaque bout.
+export function runwayThresholdKeysSvg(cx, cy, paint) {
+    const col = _couleurPeigne(paint);
+    if (!col) return '';
+    const bout = (y1, y2) => DENTS.map(d => `<rect x="${(cx + d - 0.8).toFixed(1)}" y="${y1}" width="1.6" height="${y2 - y1}" fill="${col}" opacity="0.9"/>`).join('');
+    return `<g class="rw-peigne">${bout(cy + 72, cy + 81)}${bout(cy - 81, cy - 72)}</g>`;
+}
+// Plan de piste horizontal { x, y, w, h, finVisible } : peigne au seuil de gauche, et à droite si la fin est visible.
+export function runwayThresholdKeysHoriz(g, paint) {
+    const col = _couleurPeigne(paint);
+    if (!col) return '';
+    const cy = g.y + g.h / 2, k = g.h / 24;
+    const bout = (x1) => DENTS.map(d => `<rect x="${x1}" y="${(cy + d * k - 0.8 * k).toFixed(1)}" width="8" height="${(1.6 * k).toFixed(1)}" fill="${col}" opacity="0.9"/>`).join('');
+    return `<g class="rw-peigne">${bout(g.x + 7.5)}${g.finVisible ? bout(g.x + g.w - 15.5) : ''}</g>`;
 }
 // geom (facultatif) : piste horizontale { x, y, w, h } du plan de piste (Performances piste).
 // Sans geom : piste verticale 24 × 170 centrée sur (cx, cy), celle de la rose des vents.

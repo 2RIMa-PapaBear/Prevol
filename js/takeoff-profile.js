@@ -1,4 +1,4 @@
-import { runwaySurfacePaint, runwayTdzMarksSvg, runwayNumberHalo } from './runway-paint.js';
+import { runwaySurfacePaint, runwayTdzMarksSvg, runwayNumberHalo, runwayThresholdKeysHoriz } from './runway-paint.js';
 
 let _uidSeq = 0;
 const escapeAttr = (v) => String(v).replace(/[^A-Za-z0-9]/g, '');
@@ -155,12 +155,13 @@ function _piste(p, W, endX, qfu, rh, known, surfaceCode, uid) {
 function _seuils(p, endX, qfu, rh, paint) {
     const halo = runwayNumberHalo(paint);
     const cy = PRY + rh / 2;
-    p.push(`<line x1="7" y1="${PRY + 3}" x2="7" y2="${PRY + rh - 3}" stroke="var(--c-ok)" stroke-width="3" opacity="0.9"/>`);
-    if (endX != null) p.push(`<line x1="${endX - 8}" y1="${PRY + 3}" x2="${endX - 8}" y2="${PRY + rh - 3}" stroke="${MARQUE}" stroke-width="2" opacity="0.7"/>`);
+    p.push(`<line x1="4.5" y1="${PRY + 2}" x2="4.5" y2="${PRY + rh - 2}" stroke="var(--c-ok)" stroke-width="3" opacity="0.95"/>`);
+    if (endX != null) p.push(`<line x1="${endX - 4.5}" y1="${PRY + 2}" x2="${endX - 4.5}" y2="${PRY + rh - 2}" stroke="${MARQUE}" stroke-width="2" opacity="0.8"/>`);
+    p.push(runwayThresholdKeysHoriz({ x: 0.5, y: PRY, w: (endX ?? 0) - 1, h: rh, finVisible: endX != null }, paint));
     if (!qfu) return;
-    p.push(`<text x="22" y="${cy + 4.5}" transform="rotate(90 22 ${cy})" text-anchor="middle" font-family="${MONO}" font-weight="900" font-size="13" fill="${halo.qfuFill || 'var(--c-ok)'}"${halo.attrs}>${qfu}</text>`);
+    p.push(`<text x="24" y="${cy + 4.5}" transform="rotate(90 24 ${cy})" text-anchor="middle" font-family="${MONO}" font-weight="900" font-size="13" fill="${halo.qfuFill || 'var(--c-ok)'}"${halo.attrs}>${qfu}</text>`);
     const opp = qfuOpposee(qfu);
-    if (endX != null && opp) p.push(`<text x="${endX - 23}" y="${cy + 4.5}" transform="rotate(-90 ${endX - 23} ${cy})" text-anchor="middle" font-family="${MONO}" font-weight="800" font-size="13" fill="${halo.oppFill || MARQUE}" opacity="${halo.opp}"${halo.attrs}>${opp}</text>`);
+    if (endX != null && opp) p.push(`<text x="${endX - 25}" y="${cy + 4.5}" transform="rotate(-90 ${endX - 25} ${cy})" text-anchor="middle" font-family="${MONO}" font-weight="800" font-size="13" fill="${halo.oppFill || MARQUE}" opacity="${halo.opp}"${halo.attrs}>${opp}</text>`);
 }
 // Repère au-dessus de la piste : trait vertical, triangle, libellé (row 0 = haut, 1 = bas)
 function _repere(p, x, W, txt, col, row) {

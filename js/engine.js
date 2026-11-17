@@ -6,7 +6,7 @@ import { getDeclinationForIcao } from './magvar.js';
 import { themeTokens } from './night-mode.js';
 import { siaRunwayFor, siaSurfaceCode, getSiaRunways } from './sia-data.js';
 import { pistesFermees } from './runway-notam.js';
-import { runwaySurfacePaint, runwayTdzMarksSvg, runwayNumberHalo } from './runway-paint.js';
+import { runwaySurfacePaint, runwayTdzMarksSvg, runwayNumberHalo, runwayThresholdKeysSvg } from './runway-paint.js';
 export { runwaySurfacePaint, runwayTdzMarksSvg };
 function getWindColorBySpeed(speed) {
     if (speed == null) return 'var(--wind-calm, #94A3B8)';
@@ -866,11 +866,12 @@ export function renderWindCompass(containerId, windStr, runways = null, forcedId
             ${paint ? paint.extra : ''}
             ${rwEdgeSvg}
             <line x1="${CX}" y1="${CY - 50}" x2="${CX}" y2="${CY + 50}" stroke="#94A3B8" stroke-width="2" stroke-dasharray="10,8" opacity="0.6" />
-            <line x1="${CX - 9}" y1="${CY - 78}" x2="${CX + 9}" y2="${CY - 78}" stroke="#94A3B8" stroke-width="2" opacity="0.7" />
+            <line x1="${CX - 10}" y1="${CY - 83.5}" x2="${CX + 10}" y2="${CY - 83.5}" stroke="#94A3B8" stroke-width="2" opacity="0.8" />
             <text x="${CX}" y="${CY - 60}" text-anchor="middle" fill="${halo.oppFill || '#94A3B8'}" font-size="13" font-weight="800" font-family="DM Mono, monospace" opacity="${halo.opp}"${halo.attrs} transform="rotate(180, ${CX}, ${CY - 64})">${bestRwy.oppositeName}</text>
-            <line x1="${CX - 9}" y1="${CY + 78}" x2="${CX + 9}" y2="${CY + 78}" stroke="var(--c-ok)" stroke-width="3" opacity="0.9" />
-            <text x="${CX}" y="${CY + 75}" text-anchor="middle" fill="${halo.qfuFill || 'var(--c-ok)'}" font-size="13" font-weight="900"${halo.attrs}>${bestRwy.name}</text>
+            <line x1="${CX - 10}" y1="${CY + 83}" x2="${CX + 10}" y2="${CY + 83}" stroke="var(--c-ok)" stroke-width="3" opacity="0.95" />
+            <text x="${CX}" y="${CY + 68}" text-anchor="middle" fill="${halo.qfuFill || 'var(--c-ok)'}" font-size="13" font-weight="900"${halo.attrs}>${bestRwy.name}</text>
             ${paint && paint.tdz ? runwayTdzMarksSvg(CX, CY, paint.tdz) : ''}
+            ${runwayThresholdKeysSvg(CX, CY, paint)}
             ${bestRwy.closed ? croixFermee : ''}
         </g>` : '';
 
