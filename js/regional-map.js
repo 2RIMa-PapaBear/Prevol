@@ -1155,11 +1155,7 @@ function _updateAirportSymByZoom() {
 
 function _applyAirportSymbol(marker, lat, lon, icao, sym) {
     if (!_map) return;
-    let bearing = oaciRunwayBearing(icao);
-    if (!Number.isFinite(bearing)) {
-        const paires = _parseRunwayPairs(getAirportByICAO(icao)?.runways || []);
-        if (paires.length) bearing = paires[0].hdg % 180;
-    }
+    const bearing = oaciRunwayBearing(icao, null, getAirportByICAO(icao));
     const svg = oaciSymbolSvg(sym.icon, bearing);
     if (!svg) return;
     const icon = L.divIcon({
@@ -1169,6 +1165,7 @@ function _applyAirportSymbol(marker, lat, lon, icao, sym) {
         iconAnchor: [OACI_SYMBOL_SIZE / 2, OACI_SYMBOL_SIZE / 2],
     });
     _oaciSymMarkers.add(marker);
+    marker.oaciSymIcon = sym.icon;
     if (marker.oaciIcon) {
         marker.oaciIcon.setIcon(icon);
     } else {
@@ -1180,22 +1177,24 @@ function _applyAirportSymbol(marker, lat, lon, icao, sym) {
     }
     _updateAirportSymByZoom();
 }
-const _foreignEnriched = new Set();
+// Terrain étranger : openAIP (mis en cache par openaip.js) complète ce que data/airports.json
+// ignore, le statut militaire, fermé ou hélistation. Le revêtement reste celui de la fiche locale.
 async function _enrichForeignSymbolOa(marker, lat, lon, icao) {
     const code = String(icao || '').toUpperCase();
-    if (_foreignEnriched.has(code)) return;
-    _foreignEnriched.add(code);
     try {
-        const { fetchAirportByIcao, _mapAirport } = await import('./openaip.js');
+        const { fetchAirportByIcao } = await import('./openaip.js');
         const oa = await fetchAirportByIcao(code);
-        if (!oa || typeof oa.military === 'undefined') return;
+        if (!oa || typeof oa.military === 'undefined' || !_map?.hasLayer(marker)) return;
         const sym = classifyForeignSymbolOa(oa);
-        if (!sym) return;
-        const current = marker.oaciIcon?.getElement()?.querySelector('svg')?.innerHTML || '';
-        const next = oaciSymbolSvg(sym.icon, oaciRunwayBearing(code)
-            ?? (_parseRunwayPairs(getAirportByICAO(code)?.runways || [])[0]?.hdg % 180));
-        if (next && !current.startsWith(next.slice(0, 80))) {
-            _applyAirportSymbol(marker, lat, lon, code, sym);
+        if (!sym || !/^(militaire|desaffecte|civil-helistation)/.test(sym.icon)) return;
+        if (marker.oaciSymIcon === sym.icon) return;
+        marker.setStyle({ fill: false, radius: 17, weight: 3.5, color: marker.oaciColor });
+        _applyAirportSymbol(marker, lat, lon, code, sym);
+        const info = marker.oaciLabel ? _oaciLabelMarkers.get(marker.oaciLabel) : null;
+        if (info) {
+            info.sym = sym;
+            const el = marker.oaciLabel.getElement();
+            if (el) el.innerHTML = _oaciLabelHtml(code, info.name, null, sym);
         }
     } catch {  }
 }
@@ -1317,10 +1316,9 @@ function _addAirportMarker(lat, lon, icao, name, cat, isCurrent, rawMetar = null
     }).addTo(_map);
     marker.icao = String(icao || '').toUpperCase();
 
-    if (sym) {
-        marker.oaciColor = color;
-        _applyAirportSymbol(marker, lat, lon, icao, sym);
-    }
+    marker.oaciColor = color;
+    if (sym) _applyAirportSymbol(marker, lat, lon, icao, sym);
+    if (!/^LF/i.test(marker.icao)) _enrichForeignSymbolOa(marker, lat, lon, marker.icao);
     const hit = L.marker([lat, lon], {
         interactive: true,
         keyboard: false,

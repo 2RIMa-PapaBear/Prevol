@@ -40,9 +40,27 @@ export function bearingDeg(a, b) {
     const x = Math.cos(f1) * Math.sin(f2) - Math.sin(f1) * Math.cos(f2) * Math.cos(dl);
     return (Math.atan2(y, x) / rad + 360) % 360;
 }
-export function oaciRunwayBearing(icao, siaRws = null) {
+// Piste la plus longue d'une fiche data/airports.json (terrains hors SIA, source OurAirports) :
+// cap du premier QFU (« 08 (086°)/26 (266°) ») et code de revêtement (ASP, GRE, WAT, U).
+export function foreignMainRunway(apt) {
+    const list = Array.isArray(apt?.runways) ? apt.runways : [];
+    let best = null;
+    for (const pair of list) {
+        const m = String(pair).match(/^\s*(\d{2}[LRC]?)\s*\((\d{3})°\)/);
+        if (!m) continue;
+        const len = Number(apt.runwayLengths?.[m[1]]) || 0;
+        if (!best || len > best.len) {
+            best = { desig: m[1], hdg: parseInt(m[2], 10), len, surf: apt.runwaySurfaces?.[m[1]] || apt.surface || null };
+        }
+    }
+    return best;
+}
+export function oaciRunwayBearing(icao, siaRws = null, apt = null) {
     const main = _mainRunway(siaRws ?? getSiaRunways(String(icao || '').toUpperCase()));
-    if (!main) return null;
+    if (!main) {
+        const etr = apt ? foreignMainRunway(apt) : null;
+        return etr ? etr.hdg % 180 : null;
+    }
     if (Number.isFinite(main.t1?.lat) && Number.isFinite(main.t2?.lat)) {
         return bearingDeg(main.t1, main.t2) % 180;
     }
@@ -142,11 +160,21 @@ export function classifyForeignSymbolOa(oa) {
     if (type.includes('HELI')) return { icon: 'civil-helistation', statut: 'ÉTR (openAIP)', surf: null };
     return { icon: 'civil-' + surface, statut: 'ÉTR (openAIP)', surf: surf || null };
 }
+// Terrain étranger d'après data/airports.json seul (hors ligne) : civil par défaut, le statut
+// militaire, fermé ou hélistation ne vient que d'openAIP (classifyForeignSymbolOa).
+export function classifyForeignSymbolApt(apt) {
+    const main = foreignMainRunway(apt);
+    if (!main) return null;
+    const surf = String(main.surf || '').toUpperCase();
+    if (surf === 'WAT') return { icon: 'civil-hydro', statut: 'ÉTR', surf };
+    const surface = /^(GRE|GRS|GRASS|DIRT|GRVL|SAND)$/.test(surf) ? 'bande' : 'piste-dur';
+    return { icon: 'civil-' + surface, statut: 'ÉTR', surf: surf || null };
+}
 export function classifyOaciSymbol(icao, siaAf = null, siaRws = null, apt = null) {
     const code = String(icao || '').toUpperCase();
     const manual = MANUAL_OVERRIDES.get(code);
     if (manual) return { icon: manual.icon, statut: 'MAN', surf: null };
-    if (!code.startsWith('LF')) return null;
+    if (!code.startsWith('LF')) return classifyForeignSymbolApt(apt);
     if (MILITARY_OVERRIDES.has(code)) {
         const main = _mainRunway(siaRws ?? getSiaRunways(code));
         const surface = (main?.surf && SOFT.test(main.surf)) ? 'bande' : 'piste-dur';

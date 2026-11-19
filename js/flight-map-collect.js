@@ -209,7 +209,7 @@ export async function compositeBasemapTiles(bounds, range, key) {
 export const compositeOtmTiles = (bounds, range) => compositeBasemapTiles(bounds, range, 'terrain');
 export async function withOaciInfo(pts) {
     try { await loadSiaAux(); } catch {  }
-    let elevByCode = null;
+    let aptByCode = null;
     try {
         let json = null;
         if (typeof document === 'undefined') {
@@ -223,16 +223,18 @@ export async function withOaciInfo(pts) {
             if (res.ok) json = await res.json();
         }
         const items = json?.items || json || [];
-        elevByCode = new Map((Array.isArray(items) ? items : []).map((a) => [a.icao, a.elevation]));
+        aptByCode = new Map((Array.isArray(items) ? items : []).map((a) => [a.icao, a]));
     } catch {  }
     return (pts || []).map((p) => {
-        if (!p?.code || !/^LF/i.test(p.code)) return p;
-        const cls = classifyOaciSymbol(p.code);
+        if (!p?.code) return p;
+        // Hors France, le symbole vient de data/airports.json (cap et revêtement de la plus longue piste).
+        const apt = aptByCode?.get(String(p.code).toUpperCase()) || null;
+        const cls = classifyOaciSymbol(p.code, null, null, apt);
         if (!cls) return p;
-        const elev = elevByCode?.get(p.code);
+        const elev = apt?.elevation;
         return {
             ...p,
-            oaci: { icon: cls.icon, bearing: oaciRunwayBearing(p.code) },
+            oaci: { icon: cls.icon, bearing: oaciRunwayBearing(p.code, null, apt) },
             elevFt: Number.isFinite(elev) ? Math.round(elev) : null,
         };
     });
