@@ -3748,6 +3748,23 @@ body.panel-order-moving * {
 .zone-pop-raw { margin: 6px 0 0; padding: 6px 8px; border-radius: 8px; background: #F1F5F9; color: #334155; font-family: 'DM Mono', monospace; font-size: var(--fs-legende); white-space: pre-wrap; word-break: break-word; }
 .zone-pop-input { width: 100%; box-sizing: border-box; margin-top: 6px; padding: 5px 8px; border-radius: 8px; border: 1px solid #CBD5E1; background: #fff; color: #0F172A; font: inherit; font-size: var(--fs-legende); }
 .zone-pop-input:focus { outline: none; border-color: var(--zone-c); }
+/* Zone R/D/P active maintenant (NOTAM, AZBA) : elle s'allume sur la carte, sa fiche détaille l'activation */
+.leaflet-interactive.zone-allumee { filter: drop-shadow(0 0 4px rgba(239, 68, 68, 0.85)); animation: zone-allumee 2.4s ease-in-out infinite; }
+@keyframes zone-allumee { 0%, 100% { fill-opacity: 0.32; } 50% { fill-opacity: 0.18; } }
+@media (prefers-reduced-motion: reduce) { .leaflet-interactive.zone-allumee { animation: none; } }
+.zone-pop-badge { margin-left: auto; padding: 1px 6px; border-radius: 4px; background: #DC2626; color: #fff; font-size: var(--fs-legende); font-weight: 700; letter-spacing: 0.04em; }
+.zone-pop-active .agglo-pop-head { display: flex; align-items: center; gap: var(--sp-1); }
+.zone-act-limites { display: inline-flex; flex-direction: column; align-items: center; margin: var(--sp-1) 0; font-family: 'DM Mono', monospace; font-size: var(--fs-corps); color: #0F172A; }
+.zone-act-limites b:first-child { padding-bottom: 2px; border-bottom: 2px solid #0F172A; }
+.zone-act-limites b:last-child { padding-top: 2px; }
+.zone-act-periode { display: grid; grid-template-columns: auto 1fr; column-gap: var(--sp-2); padding: 4px 8px; margin-bottom: 4px; border-radius: 8px; background: #F8FAFC; border-left: 3px solid #94A3B8; font-size: var(--fs-legende); color: #475569; }
+.zone-act-periode b { font-family: 'DM Mono', monospace; font-weight: 600; color: #0F172A; }
+.zone-act-periode.en-cours { background: #FEF2F2; border-left-color: #DC2626; }
+.zone-act-periode.en-cours b { color: #B91C1C; }
+.zone-act-periode.passee { opacity: 0.55; }
+.zone-act-notam { margin-top: 4px; font-size: var(--fs-legende); color: #334155; }
+.zone-act-notam summary { cursor: pointer; font-family: 'DM Mono', monospace; font-weight: 600; }
+.zone-act-texte { margin-top: 4px; max-height: 120px; overflow-y: auto; padding: 4px 6px; border-radius: 6px; background: #fff; border: 1px solid #E2E8F0; color: #334155; font-family: 'DM Mono', monospace; white-space: pre-wrap; word-break: break-word; }
 .agglo-popup .leaflet-popup-content-wrapper, .agglo-popup .leaflet-popup-tip { background: #fff; color: #0F172A; }
 .agglo-pop .agglo-btn { min-height: 0; }
 @media (pointer: coarse) { .agglo-pop .agglo-btn { min-height: 32px; padding: 4px 11px; } }

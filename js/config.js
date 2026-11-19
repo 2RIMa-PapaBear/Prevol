@@ -11,5 +11,6 @@ export async function applyLocalOverride() {
         if (m.OPENAIP_API_KEY) config.OPENAIP_API_KEY = m.OPENAIP_API_KEY;
         if (m.CORS_PROXY_KEY) config.CORS_PROXY_KEY = m.CORS_PROXY_KEY;
         if (m.NOTAM_RELAY_LOCAL) config.NOTAM_RELAY_URL = m.NOTAM_RELAY_LOCAL;
+        if (m.AZBA_RELAY_LOCAL) config.AZBA_RELAY_URL = m.AZBA_RELAY_LOCAL;
     } catch {  }
 }

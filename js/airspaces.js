@@ -4,8 +4,18 @@ import { getServiceFreq } from './freq-sia.js';
 import { horLabel, MAX_BASE_FT, isRdpZone } from './airspace-profile.js';
 import { bigDataUrl } from './data-base.js';
 import { FICHIER_CELLULES_VIDES, decoderVides } from './cellules-vides.js';
-import { getCurrentNotams } from './notam.js';
-import { zoneActivation, zoneActiveToday } from './azba.js';
+import { getCurrentNotams, getLastNotamFetchTs } from './notam.js';
+import { getAzbaNotams, getAzbaReleveA, demarrerAzba } from './azba-source.js';
+// NOTAM qui allument les zones : le dossier de la route (s'il est chargé) et l'activité RTBA nationale
+// (NOTAM AZBA, quelle que soit la route), sans doublon.
+function _notamsZones() {
+    const dossier = getCurrentNotams();
+    const azba = getAzbaNotams();
+    if (!azba.length) return dossier;
+    const vus = new Set(dossier.map(n => `${n.series}${n.number}/${n.year}`));
+    return dossier.concat(azba.filter(n => !vus.has(`${n.series}${n.number}/${n.year}`)));
+}
+import { zoneActivation, zoneActiveToday, zoneActivationDetails } from './azba.js';
 import { airacInForce } from './sia-data.js';
 
 export const RDP_COLOR = '#DC2626';
@@ -88,6 +98,9 @@ const ICAO_CLASS_MAP = {
 
 // Opacité de l'aplat d'une zone sélectionnée (clic sur la carte ou dans le panneau Route).
 export const ZONE_HIGHLIGHT_FILL = 0.22;
+// Zone R/D/P active maintenant d'après le dossier NOTAM (AZBA comprises) : elle « s'allume »,
+// aplat rouge plus franc et halo (classe CSS zone-allumee).
+export const ZONE_ACTIVE_FILL = 0.32;
 export const AIRSPACE_STYLE = {
     CTR:    { color: '#3B82F6', fill: 'rgba(59,130,246,0.10)', weight: 2, label: 'CTR',
               line: '#1A1A1A', lineW: 1.2, bandW: 12,
@@ -330,9 +343,10 @@ function _siaItemsForArea(minLat, minLon, maxLat, maxLon) {
 export function _rdpKey(name) {
     const n = String(name || '').toUpperCase();
     const noZeros = (k) => k.replace(/^(.)0+(\d)/, '$1$2');
-    let m = n.match(/^LF-([RDP]\d+)(?: ?([A-Z]\d?))?(?: ?(\(\d+\)))?\b/);
+    // Suffixe de tronçon : A, A1, S12, S6.1 ou NS (tronçons RTBA), même forme que notamZoneKeys (azba.js).
+    let m = n.match(/^LF-([RDP]\d+)(?: ?([A-Z]{1,2}(?:\d{1,2}(?:\.\d)?)?))?(?: ?(\(\d+\)))?(?![A-Z0-9]|\.\d)/);
     if (m) return noZeros(m[1] + (m[2] || '') + (m[3] || ''));
-    m = n.match(/^([RDP]) ?(\d+)(?: ?([A-Z]\d?))?(?: ?(\(\d+\)))?( |$)/);
+    m = n.match(/^([RDP]) ?(\d+)(?: ?([A-Z]{1,2}(?:\d{1,2}(?:\.\d)?)?))?(?: ?(\(\d+\)))?( |$)/);
     return m ? noZeros(m[1] + m[2] + (m[3] || '') + (m[4] || '')) : null;
 }
 export function _isZrt(name) {
@@ -759,7 +773,7 @@ function _activationLine(as, isFr) {
     try {
         const key = _rdpKey(as.name);
         if (!key) return '';
-        const notams = getCurrentNotams();
+        const notams = _notamsZones();
         if (!notams.length) return '';
 
         const act = zoneActivation(key, notams, Date.now(), _zoneSunTimes(as));
@@ -770,6 +784,81 @@ function _activationLine(as, isFr) {
             return `<span style="color:#EF4444;font-weight:700;">${isFr ? 'ACTIVE maintenant' : 'ACTIVE now'}${act.detail && act.detail !== 'H24' ? ` · ${isFr ? 'jusqu\u2019à' : 'until'} ${hhmm(act.detail.split('-')[1])}` : ''} (${escapeHtml(ref)})</span><br>`;
         }
         return `<span style="color:#F59E0B;font-weight:600;">${isFr ? 'Active aujourd\u2019hui' : 'Active today'} ${hhmm(act.detail)} (${escapeHtml(ref)})</span><br>`;
+    } catch { return ''; }
+}
+// Fiche d'une zone citée par le dossier NOTAM (AZBA comprises), au format :
+//   RTBA - R 57 [ACTIVE]
+//   1800 ft AGL
+//   ───────────
+//   800 ft AGL
+//   Active du jj/mm/aaaa hh:mm au jj/mm/aaaa hh:mm
+// puis la référence NOTAM et son texte complet. Renvoie '' si aucun NOTAM en vigueur ne cite la zone.
+function _limiteFiche(lim) {
+    const ft = _limitFt(lim);
+    if (ft == null) return '—';
+    if (ft <= 0) return 'SFC';
+    if (lim.ref === 'ASFC') return `${ft} ft AGL`;
+    if (lim.unit === 6) return `FL${String(Math.round(ft / 100)).padStart(3, '0')}`;
+    return `${ft} ft AMSL`;
+}
+function _activationCard(as, isFr, { name, st, lit, freqTxt }) {
+    try {
+        const key = _rdpKey(as.name);
+        const notams = key ? _notamsZones() : [];
+        const list = zoneActivationDetails(key, notams, Date.now(), _zoneSunTimes(as));
+        if (!list.length) return '';
+        const p = (x) => String(x).padStart(2, '0');
+        const date = (ms) => {
+            if (ms == null) return '?';
+            const d = new Date(ms);
+            return `${p(d.getDate())}/${p(d.getMonth() + 1)}/${d.getFullYear()} ${p(d.getHours())}:${p(d.getMinutes())}`;
+        };
+        const now = Date.now();
+        const type = list.some(a => a.rtba) ? 'RTBA' : st.label;
+        const periodes = [];
+        for (const a of list) for (const per of a.periods) periodes.push(per);
+        periodes.sort((x, y) => (x.start ?? 0) - (y.start ?? 0));
+        const vues = new Set();
+        const lignes = periodes.filter(per => {
+            const k = `${per.start}-${per.end}`;
+            if (vues.has(k)) return false;
+            vues.add(k);
+            return true;
+        }).map(per => {
+            const enCours = (per.start == null || per.start <= now) && (per.end == null || now < per.end);
+            const passee = per.end != null && per.end <= now;
+            return `<div class="zone-act-periode${enCours ? ' en-cours' : ''}${passee ? ' passee' : ''}">
+                <span>${isFr ? 'Active du' : 'Active from'}</span><b>${date(per.start)}</b>
+                <span>${isFr ? 'au' : 'to'}</span><b>${date(per.end)}</b>
+            </div>`;
+        }).join('');
+        const notamsTxt = list.map(a => {
+            const ref = `${a.notam.series} ${a.notam.number}/${String(a.notam.year).slice(-2)}`;
+            return `<details class="zone-act-notam">
+                <summary>NOTAM ${escapeHtml(ref)}${a.itemD ? ` · ${escapeHtml(a.itemD)}` : ''}</summary>
+                ${a.itemE ? `<div class="zone-act-texte">${escapeHtml(a.itemE)}</div>` : ''}
+            </details>`;
+        }).join('');
+        const hm = (t) => t ? new Date(t).toLocaleTimeString(isFr ? 'fr-FR' : 'en-GB', { hour: '2-digit', minute: '2-digit' }) : null;
+        const majDossier = list.some(a => a.source === 'dossier') ? hm(getLastNotamFetchTs()) : null;
+        const majAzba = list.some(a => a.source === 'azba') ? hm(getAzbaReleveA()) : null;
+        const sources = [
+            majAzba ? (isFr ? `NOTAM AZBA relevés sur SOFIA à ${majAzba}` : `AZBA NOTAMs read from SOFIA at ${majAzba}`) : null,
+            list.some(a => a.source === 'dossier') ? (isFr ? `dossier NOTAM chargé${majDossier ? ` à ${majDossier}` : ''}` : `NOTAM briefing loaded${majDossier ? ` at ${majDossier}` : ''}`) : null,
+        ].filter(Boolean).join(isFr ? ' et ' : ' and ');
+        return `<div class="agglo-pop zone-pop zone-act-fiche${lit ? ' zone-pop-active' : ''}" style="--zone-c:${st.color};">
+            <div class="agglo-pop-head"><span class="zone-pop-sw"></span>${escapeHtml(`${type} - ${name}`)}${lit ? '<span class="zone-pop-badge">ACTIVE</span>' : ''}</div>
+            <div class="zone-act-limites">
+                <b>${escapeHtml(_limiteFiche(as.upperLimit ?? as.upper))}</b>
+                <b>${escapeHtml(_limiteFiche(as.lowerLimit ?? as.lower))}</b>
+            </div>
+            ${lignes || `<div class="agglo-pop-row">${isFr ? 'Pas d’activation prévue aujourd’hui' : 'No activation planned today'}</div>`}
+            ${notamsTxt}
+            ${freqTxt ? `<div class="agglo-pop-note zone-pop-freq">${freqTxt}</div>` : ''}
+            <div class="agglo-pop-note">${isFr
+                ? `Heure locale. D’après : ${sources}. Ne remplace pas la consultation des NOTAM, SUP AIP et cartes AZBA.`
+                : `Local time. From: ${sources}. Does not replace checking NOTAMs, AIP SUPs and AZBA charts.`}</div>
+        </div>`;
     } catch { return ''; }
 }
 
@@ -968,6 +1057,7 @@ export function createAirspaceController(map) {
 
         const isFr = state.lang === 'fr';
         let count = 0;
+        const litPolys = [];
         const ringSigs = new Set();
         const ringSig = ring => ring.map(pt => pt[0].toFixed(4) + ',' + pt[1].toFixed(4)).join(';');
 
@@ -983,10 +1073,13 @@ export function createAirspaceController(map) {
             if (kind.kind === 'CTA') return;
             if (!activeGroups.has(_KIND_TO_GROUP[kind.kind] || 'autres')) return;
             const style = AIRSPACE_STYLE[kind.kind] || AIRSPACE_STYLE.OTHER;
-            const notams = getCurrentNotams();
+            const notams = _notamsZones();
             const activeToday = notams.length === 0
                 || zoneActiveToday({ hor: as.hor, key: _rdpKey(as.name) }, notams, Date.now(), _zoneSunTimes(as));
             const st = activeToday ? style : { ...style, dashArray: '8 5' };
+            const zoneKey = _rdpKey(as.name);
+            const lit = !!(zoneKey && notams.length)
+                && zoneActivation(zoneKey, notams, Date.now(), _zoneSunTimes(as))?.status === 'ACTIVE';
             const radiusKm = (as.radius && typeof as.radius.value === 'number') ? as.radius.value : 5;
             const rings = _geometryToLatLngs(as.geometry, radiusKm);
 
@@ -1008,7 +1101,7 @@ export function createAirspaceController(map) {
                 ${as.activity ? `<span style="font-style:italic;">${escapeHtml(as.activity)}</span><br>` : ''}${as.hor ? `<span style="font-style:italic;">${escapeHtml(horLabel(as.hor, isFr, as.horTxt))}</span><br>` : ''}${_activationLine(as, isFr)}${isFr ? 'Alt.' : 'Alt.'}: ${lower} → ${upper}
                 ${freqTxt ? `<br><span style="font-family:'DM Mono',monospace;">${freqTxt}</span>` : ''}`;
             const activation = _activationLine(as, isFr).replace(/<br>$/, '');
-            const card = `<div class="agglo-pop zone-pop" style="--zone-c:${st.color};">
+            const card = _activationCard(as, isFr, { name, st, lit, freqTxt }) || `<div class="agglo-pop zone-pop" style="--zone-c:${st.color};">
                 <div class="agglo-pop-head"><span class="zone-pop-sw"></span>${escapeHtml(st.label)}${clsDisplay}</div>
                 <div class="agglo-pop-name">${escapeHtml(name)}</div>
                 ${as.activity ? `<div class="agglo-pop-row">${escapeHtml(as.activity)}</div>` : ''}${as.hor ? `<div class="agglo-pop-row">${escapeHtml(horLabel(as.hor, isFr, as.horTxt))}</div>` : ''}${activation ? `<div class="agglo-pop-row">${activation}</div>` : ''}
@@ -1052,11 +1145,12 @@ export function createAirspaceController(map) {
                     color: st.line || st.color,
                     weight: st.lineW || st.weight,
                     fillColor: st.color,
-                    fillOpacity: 0,
+                    fillOpacity: lit ? ZONE_ACTIVE_FILL : 0,
                     dashArray: finalDash,
                     interactive: true,
-
+                    ...(lit ? { weight: (st.lineW || st.weight) + 1.5, className: 'zone-allumee' } : {}),
                 });
+                if (lit) litPolys.push(poly);
 
                 poly.bindTooltip(tooltip, { sticky: true, direction: 'top' });
                 // Pas d'info-bulle de survol par-dessus l'étiquette ouverte
@@ -1080,7 +1174,7 @@ export function createAirspaceController(map) {
                 });
 
                 polyMeta.set(poly, {
-                    ring, style: st, tooltip, card,
+                    ring, style: st, tooltip, card, lit,
 
                     summary: `${st.label} — ${escapeHtml(name)} (${lower} → ${upper})`,
                 });
@@ -1102,6 +1196,9 @@ export function createAirspaceController(map) {
             });
         });
 
+        // Comme sur la carte AZBA du SIA : une zone active reste visible même sous une zone inactive.
+        for (const p of litPolys) p.bringToFront();
+        litSig = _litSignature(items);
         _placeSivLabels();
 
         if (controlsEl) {
@@ -1340,14 +1437,16 @@ export function createAirspaceController(map) {
         poly.bringToFront();
         const st = (polyMeta.get(poly) || {}).style || {};
         // Zone sélectionnée : aplat translucide de sa couleur de bordure
-        poly.setStyle({ weight: (st.lineW || st.weight || 2) + 2.5, fillColor: st.color, fillOpacity: HIGHLIGHT_FILL });
+        const lit = (polyMeta.get(poly) || {}).lit;
+        poly.setStyle({ weight: (st.lineW || st.weight || 2) + 2.5, fillColor: st.color, fillOpacity: lit ? ZONE_ACTIVE_FILL : HIGHLIGHT_FILL });
         highlighted = poly;
     }
 
     function _unhighlight() {
         if (highlighted && polyMeta.has(highlighted)) {
             const m = polyMeta.get(highlighted);
-            highlighted.setStyle({ color: m.style.line || m.style.color, weight: m.style.lineW || m.style.weight, fillOpacity: 0 });
+            const w = m.style.lineW || m.style.weight;
+            highlighted.setStyle({ color: m.style.line || m.style.color, weight: m.lit ? w + 1.5 : w, fillOpacity: m.lit ? ZONE_ACTIVE_FILL : 0 });
         }
         highlighted = null;
     }
@@ -1375,7 +1474,7 @@ export function createAirspaceController(map) {
                         <span class="airspace-stack-name">${s.summary}</span>
                     </div>`)).join('')}
             </div>` : ''}`;
-        const popup = L.popup({ className: 'agglo-popup', maxWidth: 280, closeButton: true })
+        const popup = L.popup({ className: 'agglo-popup', maxWidth: 320, closeButton: true })
             .setLatLng(latlng)
             .setContent(html())
             .openOn(map);
@@ -1463,6 +1562,28 @@ export function createAirspaceController(map) {
     });
     const onNotamReady = () => { if (loaded && lastItems) _render(lastItems); };
     document.addEventListener('notam-dossier-ready', onNotamReady);
+    // Activité RTBA nationale : relevée dès que la carte existe, puis toutes les 30 min.
+    document.addEventListener('azba-updated', onNotamReady);
+    demarrerAzba();
+
+    // Une zone s'allume ou s'éteint à l'heure de son créneau : contrôle chaque minute,
+    // nouveau rendu seulement si l'ensemble des zones actives a changé.
+    let litSig = '';
+    function _litSignature(items) {
+        const notams = _notamsZones();
+        if (!notams.length || !Array.isArray(items)) return '';
+        const now = Date.now();
+        const keys = [];
+        for (const as of items) {
+            const k = _rdpKey(as.name);
+            if (k && zoneActivation(k, notams, now, _zoneSunTimes(as))?.status === 'ACTIVE') keys.push(k);
+        }
+        return keys.sort().join(',');
+    }
+    const litTimer = setInterval(() => {
+        if (!visible || !loaded || !lastItems) return;
+        if (_litSignature(lastItems) !== litSig) _render(lastItems);
+    }, 60 * 1000);
 
     function setGroup(g, on) {
         if (!AIRSPACE_GROUPS[g]) return;
@@ -1487,6 +1608,8 @@ export function createAirspaceController(map) {
             map.off('zoomend', onMapMove);
             map.off('click', onMapClick);
             document.removeEventListener('notam-dossier-ready', onNotamReady);
+            document.removeEventListener('azba-updated', onNotamReady);
+            clearInterval(litTimer);
             map.removeLayer(layerGroup);
             layerGroup = null;
             controlsEl = null;

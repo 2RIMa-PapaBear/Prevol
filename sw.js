@@ -54,6 +54,7 @@ const PRECACHE = [
     'js/anti-flash.js',
     'js/app.js',
     'js/atc-info.js',
+    'js/azba-source.js',
     'js/azba.js',
     'js/briefing-nav.js',
     'js/canal-test.js',

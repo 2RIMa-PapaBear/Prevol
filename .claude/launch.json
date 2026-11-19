@@ -9,6 +9,15 @@
         "serve"
       ],
       "port": 3000
+    },
+    {
+      "name": "relais-notam",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        "scripts/dev-notam-relay.mjs"
+      ],
+      "port": 8787,
+      "autoPort": false
     }
   ]
 }

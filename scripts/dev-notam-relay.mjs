@@ -2,6 +2,7 @@
 import http from 'node:http';
 import { mergePibChunks } from '../worker/fusion-pib.mjs';
 import { dureeSofia } from '../worker/index.js';
+import { filtrerAzba, AZBA_ZONE, AZBA_DUREE_MIN } from '../worker/azba-filtre.mjs';
 
 const SOFIA = 'https://sofia-briefing.aviation-civile.gouv.fr';
 const OACI = /^[A-Z][A-Z0-9]{3}$/;
@@ -64,6 +65,16 @@ function baseBody(p) {
 const server = http.createServer(async (req, res) => {
     const json = (code, obj) => { res.writeHead(code, { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*' }); res.end(JSON.stringify(obj)); };
     if (req.method === 'OPTIONS') { res.writeHead(204, { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*', 'Access-Control-Allow-Methods': 'POST, OPTIONS' }); return res.end(); }
+    if (req.method === 'GET' && req.url.startsWith('/azba')) {
+        // Même contrat que la route /azba du Worker (sans son cache de 30 min).
+        try {
+            const pib = await sofiaPib(baseBody({ area: AZBA_ZONE, durationMin: AZBA_DUREE_MIN }));
+            if (!pib?.listnotams) return json(502, { error: 'PIB sans listnotams' });
+            return json(200, { fetchedAt: new Date().toISOString(), source: 'SOFIA', notams: filtrerAzba(pib) });
+        } catch (e) {
+            return json(502, { error: String(e.message || e).slice(0, 200) });
+        }
+    }
     if (req.method !== 'POST' || !req.url.startsWith('/notam')) { res.writeHead(404); return res.end(); }
     try {
         const p = JSON.parse(await new Promise((ok) => { let d = ''; req.on('data', c => d += c); req.on('end', () => ok(d)); }));

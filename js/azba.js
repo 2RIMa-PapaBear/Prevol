@@ -24,11 +24,11 @@ function _parseItemD(s) {
         if (!g) continue;
 
         let days = null, weekdays = null;
-        let from = null, to = null;
-        const mPlage = g.match(/\b(SR|SS|\d{4})\s?-\s?(SR|SS|\d{4})\b/);
-        if (mPlage) { from = mPlage[1]; to = mPlage[2]; }
+        // Un même groupe peut porter plusieurs plages (« 0830-1100 1230-1600 ») : toutes sont gardées.
+        const plages = [...g.matchAll(/\b(SR|SS|\d{4})\s?-\s?(SR|SS|\d{4})\b/g)].map(m => [m[1], m[2]]);
+        const sansPlages = g.replace(/\b(SR|SS|\d{4})\s?-\s?(SR|SS|\d{4})\b/g, ' ');
 
-        for (const t of g.split(/\s+/)) {
+        for (const t of sansPlages.split(/\s+/)) {
             if (t === 'DAILY' || t === 'H24') continue;
             const wdRange = t.match(/^(MON|TUE|WED|THU|FRI|SAT|SUN)-(MON|TUE|WED|THU|FRI|SAT|SUN)$/);
             if (wdRange) {
@@ -43,7 +43,8 @@ function _parseItemD(s) {
             if (/^\d{1,2}$/.test(t) && +t >= 1 && +t <= 31) { (days ??= new Set()).add(+t); continue; }
         }
 
-        out.push({ days, weekdays, from, to });
+        if (!plages.length) out.push({ days, weekdays, from: null, to: null });
+        for (const [from, to] of plages) out.push({ days, weekdays, from, to });
     }
     return out.length ? out : null;
 }
@@ -54,10 +55,16 @@ export function notamZoneKeys(notam) {
     const texts = [notam?.itemE, notam?.multiLanguage?.itemE];
     for (const txt of texts) {
         const s = String(txt || '').toUpperCase();
-        const re = /(?:^|[^A-Z0-9])(?:LF-)?([RDP])\s?(\d{1,3})\s?([A-Z])?(?![A-Z0-9])/g;
+        // Suffixe de tronçon : lettre seule (R 45 A), lettre + chiffres (R 45 S1, R 49 H3),
+        // sous-tronçon (R 45 S6.1) ou deux lettres (R 45 NS). Même forme que _rdpKey (airspaces.js),
+        // zéros de tête retirés. Deux lettres peuvent être un mot (« R 45 TO R 46 ») : la clé sans
+        // suffixe est alors gardée aussi.
+        const re = /(?:^|[^A-Z0-9])(?:LF-)?([RDP])\s?(\d{1,4})\s?([A-Z]{1,2}(?:\d{1,2}(?:\.\d)?)?)?(?![A-Z0-9]|\.\d)/g;
         let m;
         while ((m = re.exec(s)) !== null) {
-            keys.add(m[1] + m[2] + (m[3] || ''));
+            const base = m[1] + parseInt(m[2], 10);
+            keys.add(base + (m[3] || ''));
+            if (/^[A-Z]{2}/.test(m[3] || '')) keys.add(base);
         }
     }
     _keysMemo.set(notam, keys);
@@ -94,15 +101,86 @@ function _statusToday(groups, nowD, sunTimes) {
     }
     return upcoming || { state: 'off', detail: '' };
 }
+// NOTAM AZBA (activité du RTBA, série Z, code Q RRCA) : l'item E donne les créneaux UTC tronçon par tronçon,
+//     ZONES AIRFORCE RTBA ACT
+//     ZONE R57 BRETAGNE
+//     0900-1100:ACTIVE
+//     1611-0059:ACTIVE
+// et l'item D est vide. Renvoie Map clé de zone → périodes absolues { start, end } (ms), bornées par la
+// validité du NOTAM ; null si le NOTAM n'a pas ce format.
+const _azbaMemo = new WeakMap();
+export function azbaSlots(n) {
+    if (!n || typeof n !== 'object') return null;
+    if (_azbaMemo.has(n)) return _azbaMemo.get(n);
+    const r = _azbaSlots(n);
+    _azbaMemo.set(n, r);
+    return r;
+}
+function _azbaSlots(n) {
+    const txt = String(n.itemE || n.multiLanguage?.itemE || '').toUpperCase();
+    if (!/\bRTBA\b/.test(txt) || !/^\s*ZONE\s/m.test(txt)) return null;
+    const st = Date.parse(n.startValidity || '');
+    const en = Date.parse(n.endValidity || '');
+    if (!Number.isFinite(st) || !Number.isFinite(en) || en <= st) return null;
+    const jour0 = Date.UTC(new Date(st).getUTCFullYear(), new Date(st).getUTCMonth(), new Date(st).getUTCDate());
+    const nbJours = Math.ceil((en - jour0) / 86400000);
+    const out = new Map();
+    let cle = null;
+    for (const ligne of txt.split(/\r?\n/)) {
+        const z = ligne.match(/^\s*ZONE\s+(?:LF-)?([RDP])\s?(\d{1,4})\s?([A-Z]{1,2}(?:\d{1,2}(?:\.\d)?)?)?(?=\s|$)/);
+        if (z) {
+            cle = z[1] + parseInt(z[2], 10) + (z[3] || '');
+            if (!out.has(cle)) out.set(cle, []);
+            continue;
+        }
+        if (!cle) continue;
+        for (const m of ligne.matchAll(/\b(\d{2})(\d{2})\s?-\s?(\d{2})(\d{2})\s*:\s*ACTIVE\b/g)) {
+            const a = +m[1] * 60 + +m[2], b = +m[3] * 60 + +m[4];
+            for (let j = 0; j < nbJours; j++) {
+                const base = jour0 + j * 86400000;
+                const s = Math.max(st, base + a * 60000);
+                const e = Math.min(en, base + (b <= a ? b + 1440 : b) * 60000);
+                if (e > s) out.get(cle).push({ start: s, end: e });
+            }
+        }
+    }
+    for (const per of out.values()) per.sort((x, y) => x.start - y.start);
+    return out.size ? out : null;
+}
+// Zones citées par un NOTAM : celles de son item E AZBA s'il en a un, sinon les désignateurs de l'item E.
+function _clesNotam(n) {
+    const az = azbaSlots(n);
+    return az ? new Set(az.keys()) : notamZoneKeys(n);
+}
+// « HHMM-HHMM » en heure locale d'une période absolue (même forme que le détail de zoneActivation).
+function _hhmmPeriode(p) {
+    const f = (ms) => { const d = new Date(ms); return `${String(d.getHours()).padStart(2, '0')}${String(d.getMinutes()).padStart(2, '0')}`; };
+    return `${f(p.start)}-${f(p.end)}`;
+}
+function _memeJourLocal(a, b) {
+    const x = new Date(a), y = new Date(b);
+    return x.getFullYear() === y.getFullYear() && x.getMonth() === y.getMonth() && x.getDate() === y.getDate();
+}
 export function zoneActivation(zoneKey, notams, now = Date.now(), sunTimes = null) {
     if (!zoneKey || !Array.isArray(notams) || !notams.length) return null;
     const nowD = new Date(now);
     let planned = null;
 
     for (const n of notams) {
-        if (!notamZoneKeys(n).has(zoneKey)) continue;
+        if (!_clesNotam(n).has(zoneKey)) continue;
         const st = Date.parse(n.startValidity || '');
         const en = Date.parse(n.endValidity || '');
+        const ref = { series: String(n.series || ''), number: n.number || 0, year: n.year || 0 };
+        const az = azbaSlots(n);
+        if (az) {
+            // Créneaux propres au tronçon : un NOTAM AZBA à venir aujourd'hui compte comme planifié.
+            for (const p of az.get(zoneKey) || []) {
+                if (p.start <= now && now < p.end) return { status: 'ACTIVE', detail: _hhmmPeriode(p), notam: ref };
+                if (p.start > now && _memeJourLocal(p.start, now) && !planned)
+                    planned = { status: 'PLANIFIEE', detail: _hhmmPeriode(p), notam: ref };
+            }
+            continue;
+        }
         if (Number.isFinite(st) && now < st) continue;
         if (Number.isFinite(en) && now > en) continue;
 
@@ -110,11 +188,111 @@ export function zoneActivation(zoneKey, notams, now = Date.now(), sunTimes = nul
         const r = groups
             ? _statusToday(groups, nowD, sunTimes)
             : { state: 'active', detail: 'H24' };
-        const ref = { series: String(n.series || ''), number: n.number || 0, year: n.year || 0 };
         if (r.state === 'active') return { status: 'ACTIVE', detail: r.detail, notam: ref };
         if (r.state === 'today' && !planned) planned = { status: 'PLANIFIEE', detail: r.detail, notam: ref };
     }
     return planned;
+}
+// Créneaux du jour d'un item D, en heure locale « HHMM-HHMM » (comme le détail de zoneActivation).
+function _slotsToday(groups, nowD, sunTimes) {
+    const dom = nowD.getUTCDate();
+    const wd = nowD.getUTCDay() === 0 ? 7 : nowD.getUTCDay();
+    const tzShift = -nowD.getTimezoneOffset();
+    const mod = (min) => ((min % 1440) + 1440) % 1440;
+    const hhmm = (min) => { min = mod(min + tzShift); return `${String(Math.floor(min / 60)).padStart(2, '0')}${String(min % 60).padStart(2, '0')}`; };
+    const versUtc = (tok) => {
+        const v = _toMin(tok, sunTimes, 0);
+        return v == null ? null : (tok === 'SR' || tok === 'SS') ? mod(v - tzShift) : v;
+    };
+    const out = [];
+    for (const g of groups) {
+        if (g.days && !g.days.has(dom)) continue;
+        if (g.weekdays && !g.weekdays.has(wd)) continue;
+        if (!g.from && !g.to) { out.push('H24'); continue; }
+        const a = g.from ? versUtc(g.from) : 0;
+        const b = g.to ? versUtc(g.to) : 24 * 60;
+        if (a == null || b == null) continue;
+        out.push(`${hhmm(a)}-${hhmm(b)}`);
+    }
+    return out;
+}
+// Périodes d'activation du jour en dates absolues (ms UTC), bornées par la validité du NOTAM.
+// Une plage qui passe minuit (« 2200-0100 ») finit le lendemain.
+function _periodsToday(groups, nowD, sunTimes, st, en) {
+    if (!groups) {
+        // Sans item D : active toute la validité du NOTAM.
+        return (Number.isFinite(st) || Number.isFinite(en))
+            ? [{ start: Number.isFinite(st) ? st : null, end: Number.isFinite(en) ? en : null }] : [];
+    }
+    const today0 = Date.UTC(nowD.getUTCFullYear(), nowD.getUTCMonth(), nowD.getUTCDate());
+    const tzShift = -nowD.getTimezoneOffset();
+    const mod = (min) => ((min % 1440) + 1440) % 1440;
+    const versUtc = (tok) => {
+        const v = _toMin(tok, sunTimes, 0);
+        return v == null ? null : (tok === 'SR' || tok === 'SS') ? mod(v - tzShift) : v;
+    };
+    const out = [];
+    // La veille compte pour une plage qui passe minuit et court encore aujourd'hui.
+    for (const off of [-1, 0]) {
+        const day0 = today0 + off * 86400000;
+        const d = new Date(day0);
+        const dom = d.getUTCDate();
+        const wd = d.getUTCDay() === 0 ? 7 : d.getUTCDay();
+        for (const g of groups) {
+            if (g.days && !g.days.has(dom)) continue;
+            if (g.weekdays && !g.weekdays.has(wd)) continue;
+            const a = g.from ? versUtc(g.from) : 0;
+            const b = g.to ? versUtc(g.to) : 24 * 60;
+            if (a == null || b == null) continue;
+            let s = day0 + a * 60000;
+            let e = day0 + (b <= a ? b + 1440 : b) * 60000;
+            if (off < 0 && e <= today0) continue;
+            if (Number.isFinite(st)) s = Math.max(s, st);
+            if (Number.isFinite(en)) e = Math.min(e, en);
+            if (e > s) out.push({ start: s, end: e });
+        }
+    }
+    return out.sort((x, y) => x.start - y.start);
+}
+// Niveau de la ligne Q (centaines de pieds) en pieds ; absent ou illisible → null.
+const _niveauFt = (v) => (v == null || v === '' || !Number.isFinite(Number(v))) ? null : Number(v) * 100;
+// Fiche complète d'activation d'une zone : chaque NOTAM en vigueur qui la cite, avec son état,
+// ses créneaux du jour, sa validité et son texte. Les NOTAM actifs viennent en tête.
+export function zoneActivationDetails(zoneKey, notams, now = Date.now(), sunTimes = null) {
+    if (!zoneKey || !Array.isArray(notams) || !notams.length) return [];
+    const nowD = new Date(now);
+    const rang = { ACTIVE: 0, PLANIFIEE: 1, OFF: 2 };
+    const out = [];
+    for (const n of notams) {
+        if (!_clesNotam(n).has(zoneKey)) continue;
+        const st = Date.parse(n.startValidity || '');
+        const en = Date.parse(n.endValidity || '');
+        const az = azbaSlots(n);
+        // Un NOTAM AZBA du lendemain (publié dès 17 h la veille) figure dans la fiche ; les autres NOTAM
+        // à venir non.
+        if (Number.isFinite(st) && now < st && !az) continue;
+        if (Number.isFinite(en) && now > en) continue;
+        const groups = az ? null : parseItemD(n.itemD);
+        const act = zoneActivation(zoneKey, [n], now, sunTimes);
+        const perAz = az ? (az.get(zoneKey) || []).filter(p => p.end > now) : null;
+        out.push({
+            notam: { series: String(n.series || ''), number: n.number || 0, year: n.year || 0 },
+            status: act ? act.status : 'OFF',
+            detail: act ? act.detail : '',
+            slotsToday: perAz ? perAz.filter(p => _memeJourLocal(p.start, now)).map(_hhmmPeriode)
+                : (groups ? _slotsToday(groups, nowD, sunTimes) : ['H24']),
+            periods: perAz || _periodsToday(groups, nowD, sunTimes, st, en),
+            rtba: !!az || /\b(RTBA|AZBA)\b/i.test(`${n.itemE || ''} ${n.multiLanguage?.itemE || ''}`),
+            source: n._source === 'azba' ? 'azba' : 'dossier',
+            start: Number.isFinite(st) ? st : null,
+            end: Number.isFinite(en) ? en : null,
+            itemD: String(n.itemD || '').trim(),
+            itemE: String(n.multiLanguage?.itemE || n.itemE || '').trim(),
+            lowerFt: _niveauFt(n.qLine?.lower),
+            upperFt: _niveauFt(n.qLine?.upper),
+        });
+    }
+    return out.sort((a, b) => rang[a.status] - rang[b.status]);
 }
 export function zoneActiveToday(zone, notams, now = Date.now(), sunTimes = null) {
     const hor = String(zone?.hor || '').toUpperCase();
@@ -122,7 +300,7 @@ export function zoneActiveToday(zone, notams, now = Date.now(), sunTimes = null)
     if (hor !== 'NOTAM' || !key || !Array.isArray(notams) || !notams.length) return true;
     let mentioned = false;
     for (const n of notams) {
-        if (!notamZoneKeys(n).has(key)) continue;
+        if (!_clesNotam(n).has(key)) continue;
         const st = Date.parse(n.startValidity || '');
         const en = Date.parse(n.endValidity || '');
         if ((Number.isFinite(st) && now < st) || (Number.isFinite(en) && now > en)) continue;

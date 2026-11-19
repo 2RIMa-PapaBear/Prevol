@@ -10,9 +10,10 @@ const CORS = {
     'Access-Control-Allow-Headers': '*',
 };
 import { mergePibChunks, ajouterZonesPib } from './fusion-pib.mjs';
+import { filtrerAzba, AZBA_ZONE, AZBA_DUREE_MIN, AZBA_CACHE_SEC } from './azba-filtre.mjs';
 
 const TTL_PDF_SEC = 7 * 86400;
-const ROUTES_A_COMPTE = /^\/(notam|temsi|fronts|sigmet)$/;
+const ROUTES_A_COMPTE = /^\/(notam|temsi|fronts|sigmet|azba)$/;
 const TTL_MAX_METEO_SEC = 300;
 const TTL_MAX_STATIONS_SEC = 3600;
 export function ttlRelais(cible, ttlParam) {
@@ -70,6 +71,13 @@ export default {
         if (request.method === 'GET' && url.pathname === '/fronts') {
             try {
                 return await frontsFrance(request, env, ctx);
+            } catch (e) {
+                return reponse(502, JSON.stringify({ error: String(e && e.message || 'erreur amont').slice(0, 200) }), 'application/json');
+            }
+        }
+        if (request.method === 'GET' && url.pathname === '/azba') {
+            try {
+                return await azbaFrance(ctx);
             } catch (e) {
                 return reponse(502, JSON.stringify({ error: String(e && e.message || 'erreur amont').slice(0, 200) }), 'application/json');
             }
@@ -736,6 +744,61 @@ async function pibNotam(request) {
         pib.waypointDossiers = Object.fromEntries(dossiers.filter(([a]) => a));
     }
     return reponse(200, JSON.stringify(pib), 'application/json');
+}
+
+// Activité RTBA de toute la métropole (NOTAM AZBA), indépendante de la route : un dossier de zone SOFIA
+// réduit aux NOTAM RTBA (worker/azba-filtre.mjs). Mis en cache 30 min : un seul appel SOFIA par
+// demi-heure, quel que soit le nombre d'utilisateurs.
+async function azbaFrance(ctx) {
+    const cache = caches.default;
+    const cle = new Request('https://sofia-briefing.aviation-civile.gouv.fr/prevol-cache/azba', { method: 'GET' });
+    const enCache = await cache.match(cle);
+    if (enCache) {
+        const sortie = reponse(200, await enCache.text(), 'application/json');
+        sortie.headers.set('X-Cache', 'HIT');
+        return sortie;
+    }
+    const SOFIA = 'https://sofia-briefing.aviation-civile.gouv.fr';
+    const page = await fetch(`${SOFIA}/sofia/pages/notamform.html`, { headers: { 'User-Agent': 'papabear56-meteo-relais/1.0' } });
+    const cookie = (page.headers.get('Set-Cookie') || '').split(';')[0];
+    const body = new URLSearchParams({
+        ':operation': 'postAreaPibRequest',
+        'valid_from': new Date().toISOString().replace(/\.\d{3}Z$/, 'Z'),
+        'duration': dureeSofia(AZBA_DUREE_MIN),
+        'traffic': 'V',
+        'fl_lower': '0',
+        'fl_upper': '999',
+        'width': '15',
+        'radiusAD': '30',
+        'uuid': crypto.randomUUID(),
+        'isFromSofia': 'true',
+        'lat': AZBA_ZONE.lat,
+        'long': AZBA_ZONE.long,
+        'radius': String(AZBA_ZONE.radiusNm),
+    });
+    const res = await fetch(`${SOFIA}/sofia`, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/x-www-form-urlencoded',
+            ...(cookie ? { 'Cookie': cookie } : {}),
+            'Referer': `${SOFIA}/sofia/pages/notamform.html`,
+            'X-Requested-With': 'XMLHttpRequest',
+            'Accept': 'application/json, text/javascript, */*; q=0.01',
+            'User-Agent': 'papabear56-meteo-relais/1.0',
+        },
+        body: body.toString(),
+    });
+    const t = await res.text();
+    if (res.status !== 200 || !t.trim().startsWith('{')) throw new Error(`SOFIA HTTP ${res.status}`);
+    const pib = JSON.parse(JSON.parse(t)['status.message']);
+    if (!pib?.listnotams) throw new Error('PIB sans listnotams');
+    const corps = JSON.stringify({ fetchedAt: new Date().toISOString(), source: 'SOFIA', notams: filtrerAzba(pib) });
+    try {
+        ctx.waitUntil(cache.put(cle, new Response(corps, {
+            headers: { 'Content-Type': 'application/json', 'Cache-Control': `max-age=${AZBA_CACHE_SEC}` },
+        })));
+    } catch { }
+    return reponse(200, corps, 'application/json');
 }
 
 function reponse(statut, corps, type = 'text/plain') {
