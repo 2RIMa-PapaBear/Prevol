@@ -9,7 +9,8 @@ export const AZBA_RAFRAICHIR_MS = 30 * 60 * 1000;
 // Leurs créneaux sont datés, donc des données de quelques heures restent justes pour ce qu'elles contiennent.
 export const AZBA_AGE_MAX_MS = 12 * 3600 * 1000;
 const CLE_STOCKAGE = 'prevol-azba-v1';
-const DELAI_MS = 20000;
+// Le relais répond tout de suite depuis son cache ; seul le tout premier relevé (cache vide) attend SOFIA, ~30 s.
+const DELAI_MS = 45000;
 
 let _notams = [];
 let _releveA = 0;

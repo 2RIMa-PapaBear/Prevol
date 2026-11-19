@@ -749,15 +749,32 @@ async function pibNotam(request) {
 // Activité RTBA de toute la métropole (NOTAM AZBA), indépendante de la route : un dossier de zone SOFIA
 // réduit aux NOTAM RTBA (worker/azba-filtre.mjs). Mis en cache 30 min : un seul appel SOFIA par
 // demi-heure, quel que soit le nombre d'utilisateurs.
+// Le dossier SOFIA pèse environ 3,4 Mo et met près de 30 s à venir : le dernier relevé est servi tout de suite
+// et, s'il a plus de 30 min, rafraîchi en arrière-plan. Il reste en cache 6 h ; l'appli l'écarte après 12 h.
+const AZBA_CLE_CACHE = 'https://sofia-briefing.aviation-civile.gouv.fr/prevol-cache/azba';
+let _azbaRafraichissement = null;
 async function azbaFrance(ctx) {
     const cache = caches.default;
-    const cle = new Request('https://sofia-briefing.aviation-civile.gouv.fr/prevol-cache/azba', { method: 'GET' });
+    const cle = new Request(AZBA_CLE_CACHE, { method: 'GET' });
     const enCache = await cache.match(cle);
     if (enCache) {
-        const sortie = reponse(200, await enCache.text(), 'application/json');
-        sortie.headers.set('X-Cache', 'HIT');
+        const corps = await enCache.text();
+        let age = Infinity;
+        try { age = Date.now() - Date.parse(JSON.parse(corps).fetchedAt); } catch { }
+        if (!(age < AZBA_CACHE_SEC * 1000) && !_azbaRafraichissement) {
+            _azbaRafraichissement = azbaReleve(cache, cle).catch(() => null).finally(() => { _azbaRafraichissement = null; });
+            ctx.waitUntil(_azbaRafraichissement);
+        }
+        const sortie = reponse(200, corps, 'application/json');
+        sortie.headers.set('X-Cache', age < AZBA_CACHE_SEC * 1000 ? 'HIT' : 'STALE');
         return sortie;
     }
+    // Premier relevé : le calcul continue même si l'appli abandonne, pour que le cache soit rempli.
+    const releve = azbaReleve(cache, cle);
+    ctx.waitUntil(releve.catch(() => null));
+    return reponse(200, await releve, 'application/json');
+}
+async function azbaReleve(cache, cle) {
     const SOFIA = 'https://sofia-briefing.aviation-civile.gouv.fr';
     const page = await fetch(`${SOFIA}/sofia/pages/notamform.html`, { headers: { 'User-Agent': 'papabear56-meteo-relais/1.0' } });
     const cookie = (page.headers.get('Set-Cookie') || '').split(';')[0];
@@ -793,12 +810,10 @@ async function azbaFrance(ctx) {
     const pib = JSON.parse(JSON.parse(t)['status.message']);
     if (!pib?.listnotams) throw new Error('PIB sans listnotams');
     const corps = JSON.stringify({ fetchedAt: new Date().toISOString(), source: 'SOFIA', notams: filtrerAzba(pib) });
-    try {
-        ctx.waitUntil(cache.put(cle, new Response(corps, {
-            headers: { 'Content-Type': 'application/json', 'Cache-Control': `max-age=${AZBA_CACHE_SEC}` },
-        })));
-    } catch { }
-    return reponse(200, corps, 'application/json');
+    await cache.put(cle, new Response(corps, {
+        headers: { 'Content-Type': 'application/json', 'Cache-Control': 'max-age=21600' },
+    })).catch(() => { });
+    return corps;
 }
 
 function reponse(statut, corps, type = 'text/plain') {
