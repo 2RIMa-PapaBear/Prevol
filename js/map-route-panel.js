@@ -25,8 +25,12 @@ const _dur = (min) => {
 const _nom = (icao) => getAirportByICAO(icao)?.name || '';
 const _deg = (v) => (Number.isFinite(v) ? String(Math.round(v) % 360).padStart(3, '0') + '°' : '');
 
+// Sans choix enregistré, le panneau démarre replié sur téléphone : déplié, il couvrait presque toute la carte.
+const _petitEcran = () => { try { return window.matchMedia('(max-width: 700px)').matches; } catch { return false; } };
 function _replie() {
-    try { return localStorage.getItem(LS_REPLIE) === '1'; } catch { return false; }
+    let v = null;
+    try { v = localStorage.getItem(LS_REPLIE); } catch { }
+    return v === null ? _petitEcran() : v === '1';
 }
 function _setReplie(on) {
     try { localStorage.setItem(LS_REPLIE, on ? '1' : '0'); } catch { }

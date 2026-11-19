@@ -1055,7 +1055,8 @@ body.mode-local #alternates-container { display: none !important; }
     min-height: 0;
     display: flex;
     flex-direction: column;
-    padding: 8px 10px 10px;
+    /* Encoche et barre système des téléphones */
+    padding: calc(8px + env(safe-area-inset-top)) calc(10px + env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom)) calc(10px + env(safe-area-inset-left));
 }
 #regional-map-panel.map-fullscreen .map-layers-bar { flex: 0 0 auto; }
 #regional-map-panel.map-fullscreen .gps-map-cluster { z-index: 3500; }
@@ -1066,6 +1067,12 @@ body.mode-local #alternates-container { display: none !important; }
     border-radius: 0;
 }
 body.map-overlay-open { overflow: hidden; }
+/* Téléphone (portrait ou paysage) : en plein cadre, la carte prend toute la hauteur ; le profil
+   d'élévation et la légende, empilés dessous, la réduisaient à une bande (mode Navigation). */
+@media (max-width: 700px), (max-height: 600px) {
+    #regional-map-panel.map-fullscreen #elevation-profile-container,
+    #regional-map-panel.map-fullscreen .regional-map-legend { display: none !important; } /* le profil porte un display:block en ligne */
+}
 .map-fs-btn .fs-ic-min { display: none; }
 #regional-map-panel.map-fullscreen .map-fs-btn .fs-ic-max { display: none; }
 #regional-map-panel.map-fullscreen .map-fs-btn .fs-ic-min { display: inline-flex; }
@@ -4051,6 +4058,8 @@ html.theme-light .fw-aero { color: #1D4ED8; }
     .tab-dot--warn { background: var(--c-warn); }
     .tab-dot--bad { background: var(--c-bad); }
     body.cockpit-mode .mobile-tabs { display: none; }
+    /* Carte en plein cadre : même z-index, la barre d'onglets passait par-dessus le bas de la carte. */
+    body.map-overlay-open .mobile-tabs { display: none; }
 }
 @media print { .mobile-tabs, .briefing-rail { display: none !important; } }
 

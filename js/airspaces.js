@@ -1058,6 +1058,7 @@ export function createAirspaceController(map) {
         const isFr = state.lang === 'fr';
         let count = 0;
         const litPolys = [];
+        const notams = _notamsZones();
         const ringSigs = new Set();
         const ringSig = ring => ring.map(pt => pt[0].toFixed(4) + ',' + pt[1].toFixed(4)).join(';');
 
@@ -1071,15 +1072,15 @@ export function createAirspaceController(map) {
 
             const kind = _decodeAirspace(as);
             if (kind.kind === 'CTA') return;
-            if (!activeGroups.has(_KIND_TO_GROUP[kind.kind] || 'autres')) return;
-            const style = AIRSPACE_STYLE[kind.kind] || AIRSPACE_STYLE.OTHER;
-            const notams = _notamsZones();
-            const activeToday = notams.length === 0
-                || zoneActiveToday({ hor: as.hor, key: _rdpKey(as.name) }, notams, Date.now(), _zoneSunTimes(as));
-            const st = activeToday ? style : { ...style, dashArray: '8 5' };
             const zoneKey = _rdpKey(as.name);
             const lit = !!(zoneKey && notams.length)
                 && zoneActivation(zoneKey, notams, Date.now(), _zoneSunTimes(as))?.status === 'ACTIVE';
+            // Une zone active (AZBA, NOTAM) s'affiche toujours, même couche Espaces ou case R · P · D décochée.
+            if (!lit && !(visible && activeGroups.has(_KIND_TO_GROUP[kind.kind] || 'autres'))) return;
+            const style = AIRSPACE_STYLE[kind.kind] || AIRSPACE_STYLE.OTHER;
+            const activeToday = notams.length === 0
+                || zoneActiveToday({ hor: as.hor, key: zoneKey }, notams, Date.now(), _zoneSunTimes(as));
+            const st = activeToday ? style : { ...style, dashArray: '8 5' };
             const radiusKm = (as.radius && typeof as.radius.value === 'number') ? as.radius.value : 5;
             const rings = _geometryToLatLngs(as.geometry, radiusKm);
 
@@ -1204,8 +1205,8 @@ export function createAirspaceController(map) {
         if (controlsEl) {
             const badge = controlsEl.querySelector('.airspace-count');
             if (badge) {
-                badge.textContent = count > 0 ? `${count}` : '';
-                badge.style.display = count > 0 ? 'inline-block' : 'none';
+                badge.textContent = visible && count > 0 ? `${count}` : '';
+                badge.style.display = visible && count > 0 ? 'inline-block' : 'none';
             }
         }
     }
@@ -1497,15 +1498,12 @@ export function createAirspaceController(map) {
         bind();
     }
 
+    // La couche reste sur la carte : couche Espaces masquée, elle ne dessine que les zones actives.
     function toggle(on) {
         visible = on;
-        if (on) {
-            layerGroup.addTo(map);
-
-            if (!loaded) loadForBounds(map.getBounds());
-        } else {
-            map.removeLayer(layerGroup);
-        }
+        if (!map.hasLayer(layerGroup)) layerGroup.addTo(map);
+        if (!loaded) loadForBounds(map.getBounds());
+        else if (lastItems) _render(lastItems);
         if (controlsEl) {
             const btn = controlsEl.querySelector('.precip-toggle-airspaces');
             if (btn) {
@@ -1540,7 +1538,7 @@ export function createAirspaceController(map) {
     function onMapMove() {
         updateBands();
         updateCrosses();
-        if (visible && map.getZoom() >= MIN_ZOOM) {
+        if ((visible || _notamsZones().length) && map.getZoom() >= MIN_ZOOM) {
             loadForBounds(map.getBounds());
         }
         _placeSivLabels();
@@ -1560,7 +1558,12 @@ export function createAirspaceController(map) {
         if (highlighted === openZonePoly) _unhighlight();
         openZonePopup = null; openZonePoly = null;
     });
-    const onNotamReady = () => { if (loaded && lastItems) _render(lastItems); };
+    // Dossier NOTAM ou relevé AZBA arrivé : redessiner, ou charger les zones si la couche Espaces
+    // n'a jamais été ouverte (les zones actives s'affichent sans elle).
+    const onNotamReady = () => {
+        if (loaded && lastItems) _render(lastItems);
+        else if (_notamsZones().length && map.getZoom() >= MIN_ZOOM) loadForBounds(map.getBounds());
+    };
     document.addEventListener('notam-dossier-ready', onNotamReady);
     // Activité RTBA nationale : relevée dès que la carte existe, puis toutes les 30 min.
     document.addEventListener('azba-updated', onNotamReady);
@@ -1581,7 +1584,7 @@ export function createAirspaceController(map) {
         return keys.sort().join(',');
     }
     const litTimer = setInterval(() => {
-        if (!visible || !loaded || !lastItems) return;
+        if (!loaded || !lastItems) return;
         if (_litSignature(lastItems) !== litSig) _render(lastItems);
     }, 60 * 1000);
 
