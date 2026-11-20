@@ -397,6 +397,7 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 ## Journal des versions
 <!-- Journal régénéré automatiquement par scripts/update-docs.mjs à chaque `npm run pub`. -->
 <!-- debut journal -->
+- **2026-11-20** — Notices FR/EN : bouton « Hors ligne » de la carte régionale (fond IGN gardé le long de la route pour un usage sans réseau)
 - **2026-11-20** — Carte hors ligne : bouton « Hors ligne » de la carte régionale qui garde le fond IGN Plan ou IGN Ortho sur 10 NM de part et d'autre de la…
 - **2026-11-20** — AIRAC: fréquences eAIP + sup AIP (2026-11-20)
 - **2026-11-20** — Aller-retour : bouton à bascule « A/R » (escale affichée et modifiable entre départ et destination, pastille « +N » des autres arrêts,…
@@ -411,9 +412,8 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 - **2026-11-17** — Numéros de seuil sur piste souple : liseré d'une teinte distincte des traces de gomme, pour qu'une piste sur l'eau reste reconnue sans…
 - **2026-11-17** — Pistes en herbe ou en terre : numéros de seuil peints en blanc cerné de noir (rose des vents et plan de piste des performances) pour rester…
 - **2026-11-16** — AIRAC: fréquences eAIP + sup AIP (2026-11-16)
-- **2026-11-16** — openAIP: maj automatique espaces (crawl) (2026-11-16)
 <!-- fin journal -->
-<!-- docs:lastSha=8287deb5930c69e547dad3482a3cab82a12f1b56 -->
+<!-- docs:lastSha=27abb95b2e463a3f18f9ac0a20b7b0fd18bbb4b8 -->
 
 
 
