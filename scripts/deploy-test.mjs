@@ -18,6 +18,9 @@ const warn = (m) => console.log('  ⚠ ' + m);
 const ALLOWED = [
     'index.html', 'accueil.html', 'sw.js', 'manifest.webmanifest', 'favicon.ico', 'icon.svg', '.htaccess',
     'notice-fr.html', 'notice-en.html',
+    // Pages liées depuis l'accueil : sans elles, ses liens menaient à une 404 sur le canal test.
+    'guide-metar.html', 'guide-taf.html', 'guide-fenetre-vfr.html',
+    'mentions-legales.html', 'confidentialite.html',
     'fonts/', 'icon-180.png', 'assets/oaci-symboles/',
     'js/', 'css/', 'vendor/', 'data/', 'assets/accueil/',
     // Synchronisation par code secret (aussi en prod, base séparée).
