@@ -158,3 +158,39 @@ export function altitudeProfile(legsFrac, { totalNm, sols = [] }) {
         return alt;
     };
 }
+
+// Zone P active en permanence : horaire publié « H24 », ou pas d'horaire. Une zone P activable par NOTAM
+// (horaire « NOTAM », ex. P 48) ne s'allume que sur NOTAM, comme les zones R et D.
+export function zonePPermanente(hor) {
+    const h = String(hor ?? '').trim().toUpperCase();
+    return !h || /\bH24\b/.test(h);
+}
+
+function _dansAnneau(lat, lon, ring) {
+    let dedans = false;
+    for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+        const [lai, loi] = ring[i], [laj, loj] = ring[j];
+        if (((lai > lat) !== (laj > lat)) && lon < (loj - loi) * (lat - lai) / (laj - lai) + loi) dedans = !dedans;
+    }
+    return dedans;
+}
+function _cote(a, b, c) {
+    return (b[1] - a[1]) * (c[0] - a[0]) - (b[0] - a[0]) * (c[1] - a[1]);
+}
+function _segmentsSeCoupent(a, b, c, d) {
+    const d1 = _cote(c, d, a), d2 = _cote(c, d, b), d3 = _cote(a, b, c), d4 = _cote(a, b, d);
+    return ((d1 > 0) !== (d2 > 0)) && ((d3 > 0) !== (d4 > 0)) && d1 !== 0 && d2 !== 0 && d3 !== 0 && d4 !== 0;
+}
+
+// La route (points [lat, lon]) traverse-t-elle la zone (anneau [lat, lon]) ? Un point de la route dans la
+// zone, ou un tronçon qui coupe sa limite, suffit : c'est la sélection latérale du profil d'élévation.
+export function routeTraverseAnneau(routePts, ring) {
+    if (!Array.isArray(routePts) || !routePts.length || !Array.isArray(ring) || ring.length < 3) return false;
+    if (routePts.some(([lat, lon]) => _dansAnneau(lat, lon, ring))) return true;
+    for (let i = 1; i < routePts.length; i++) {
+        for (let k = 0, j = ring.length - 1; k < ring.length; j = k++) {
+            if (_segmentsSeCoupent(routePts[i - 1], routePts[i], ring[j], ring[k])) return true;
+        }
+    }
+    return false;
+}

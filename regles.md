@@ -119,6 +119,7 @@ Les références sont celles citées par le code et les rapports d'audit. Celles
 | R89 | Message d'une autre station collé à la main : verdict au mieux PRUDENCE, raison citant les deux codes | — | Audit 09/11, R-02 | js/go-nogo.js | `if (parsed?.code && state.requestedIcao && !state.warningMessage` |
 | R90 | Pistes parallèles (ou vent de face égal, ou pas de vent) : la plus longue est retenue (longueur SIA, à défaut base des terrains) | — | Estimation Prévol | js/engine.js | `((b.len ?? -1) - (a.len ?? -1))` |
 | R94 | Givrage carburateur : zones du diagramme « Température / Point de rosée » de l'AESA ; seule la zone « sévère quelle que soit la puissance » passe le verdict en PRUDENCE | Zone bleue du diagramme (0 à 16 °C environ, écart jusqu'à 7,5 °C) | AESA, « Piston Engine Icing » ; FFA, Règle pratique « Temps d'hiver » (12/2022, `docs/2022-12-RP Temps d'hiver.pdf`) ; BEA, étude givrage (12/2023, `docs/Synthese_etude_givrage_VF_041223.pdf`) | js/carb-icing.js | `if (r?.level !== 'serious') return null;` |
+| R95 | Zone P traversée par le plan de vol : allumée sur la carte sans NOTAM, active H24 ; une zone P à horaire « NOTAM » ne s'allume que sur NOTAM | H24 | AIP France ENR 5.1 | js/route-zones.js | `export function zonePPermanente(hor) {` |
 
 ## Correctifs des audits du 07/11/2026
 

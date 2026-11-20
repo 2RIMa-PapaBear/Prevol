@@ -17,6 +17,12 @@ function _notamsZones() {
 }
 import { zoneActivation, zoneActiveToday, zoneActivationDetails } from './azba.js';
 import { airacInForce } from './sia-data.js';
+import { zonePPermanente, routeTraverseAnneau } from './route-zones.js';
+// Points [lat, lon] du plan de vol tracé sur la carte (route-weather.js), ou null sans plan de vol.
+function _routePts() {
+    const pts = typeof window !== 'undefined' ? window.__routePts : null;
+    return Array.isArray(pts) && pts.length >= 2 ? pts : null;
+}
 
 export const RDP_COLOR = '#DC2626';
 const BASE_URL = 'https://api.core.openaip.net/api/airspaces';
@@ -1066,6 +1072,7 @@ export function createAirspaceController(map) {
         let count = 0;
         const litPolys = [];
         const notams = _notamsZones();
+        const routePts = _routePts();
         const ringSigs = new Set();
         const ringSig = ring => ring.map(pt => pt[0].toFixed(4) + ',' + pt[1].toFixed(4)).join(';');
 
@@ -1080,16 +1087,20 @@ export function createAirspaceController(map) {
             const kind = _decodeAirspace(as);
             if (kind.kind === 'CTA') return;
             const zoneKey = _rdpKey(as.name);
-            const lit = !!(zoneKey && notams.length)
-                && zoneActivation(zoneKey, notams, Date.now(), _zoneSunTimes(as))?.status === 'ACTIVE';
+            const radiusKm = (as.radius && typeof as.radius.value === 'number') ? as.radius.value : 5;
+            let rings = null;
+            // Zone P active H24 traversée par le plan de vol : allumée d'office, sans NOTAM (AIP ENR 5.1).
+            const pRoute = kind.kind === 'PROHIBITED' && !!routePts && zonePPermanente(as.hor)
+                && (rings = _geometryToLatLngs(as.geometry, radiusKm)).some(r => routeTraverseAnneau(routePts, r));
+            const lit = pRoute || (!!(zoneKey && notams.length)
+                && zoneActivation(zoneKey, notams, Date.now(), _zoneSunTimes(as))?.status === 'ACTIVE');
             // Une zone active (AZBA, NOTAM) s'affiche toujours, même couche Espaces ou case R · P · D décochée.
             if (!lit && !(visible && activeGroups.has(_KIND_TO_GROUP[kind.kind] || 'autres'))) return;
             const style = AIRSPACE_STYLE[kind.kind] || AIRSPACE_STYLE.OTHER;
             const activeToday = notams.length === 0
                 || zoneActiveToday({ hor: as.hor, key: zoneKey }, notams, Date.now(), _zoneSunTimes(as));
             const st = activeToday ? style : { ...style, dashArray: '8 5' };
-            const radiusKm = (as.radius && typeof as.radius.value === 'number') ? as.radius.value : 5;
-            const rings = _geometryToLatLngs(as.geometry, radiusKm);
+            rings ??= _geometryToLatLngs(as.geometry, radiusKm);
 
             const name = as.name || as.designator || style.label;
             const lower = _limitTxt(as.lowerLimit ?? as.lower) ?? 'SFC';
@@ -1110,8 +1121,9 @@ export function createAirspaceController(map) {
                 ${freqTxt ? `<br><span style="font-family:'DM Mono',monospace;">${freqTxt}</span>` : ''}`;
             const activation = _activationLine(as, isFr).replace(/<br>$/, '');
             const card = _activationCard(as, isFr, { name, st, lit, freqTxt }) || `<div class="agglo-pop zone-pop" style="--zone-c:${st.color};">
-                <div class="agglo-pop-head"><span class="zone-pop-sw"></span>${escapeHtml(st.label)}${clsDisplay}</div>
+                <div class="agglo-pop-head"><span class="zone-pop-sw"></span>${escapeHtml(st.label)}${clsDisplay}${pRoute ? '<span class="zone-pop-badge">ACTIVE</span>' : ''}</div>
                 <div class="agglo-pop-name">${escapeHtml(name)}</div>
+                ${pRoute ? `<div class="agglo-pop-row">${isFr ? 'Active H24, traversée par votre route' : 'Active H24, crossed by your route'}</div>` : ''}
                 ${as.activity ? `<div class="agglo-pop-row">${escapeHtml(as.activity)}</div>` : ''}${as.hor ? `<div class="agglo-pop-row">${escapeHtml(horLabel(as.hor, isFr, as.horTxt))}</div>` : ''}${activation ? `<div class="agglo-pop-row">${activation}</div>` : ''}
                 <div class="agglo-pop-alt">${isFr ? 'Plancher' : 'Floor'} <b>${escapeHtml(lower)}</b> · ${isFr ? 'plafond' : 'ceiling'} <b>${escapeHtml(upper)}</b>
                     ${activeToday ? '' : `<span>${isFr ? 'Non active aujourd’hui (NOTAM)' : 'Not active today (NOTAM)'}</span>`}</div>
@@ -1545,7 +1557,7 @@ export function createAirspaceController(map) {
     function onMapMove() {
         updateBands();
         updateCrosses();
-        if ((visible || _notamsZones().length) && map.getZoom() >= MIN_ZOOM) {
+        if ((visible || _notamsZones().length || _routePts()) && map.getZoom() >= MIN_ZOOM) {
             loadForBounds(map.getBounds());
         }
         _placeSivLabels();
@@ -1572,6 +1584,12 @@ export function createAirspaceController(map) {
         else if (_notamsZones().length && map.getZoom() >= MIN_ZOOM) loadForBounds(map.getBounds());
     };
     document.addEventListener('notam-dossier-ready', onNotamReady);
+    // Plan de vol tracé, modifié ou effacé : les zones P traversées s'allument ou s'éteignent.
+    const onRouteDrawn = () => {
+        if (loaded && lastItems) _render(lastItems);
+        else if (_routePts() && map.getZoom() >= MIN_ZOOM) loadForBounds(map.getBounds());
+    };
+    document.addEventListener('route-drawn', onRouteDrawn);
     // Activité RTBA nationale : relevée dès que la carte existe, puis toutes les 30 min.
     document.addEventListener('azba-updated', onNotamReady);
     demarrerAzba();
@@ -1618,6 +1636,7 @@ export function createAirspaceController(map) {
             map.off('zoomend', onMapMove);
             map.off('click', onMapClick);
             document.removeEventListener('notam-dossier-ready', onNotamReady);
+            document.removeEventListener('route-drawn', onRouteDrawn);
             document.removeEventListener('azba-updated', onNotamReady);
             clearInterval(litTimer);
             map.removeLayer(layerGroup);

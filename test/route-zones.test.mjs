@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { computeRouteAirspaces } from '../js/airspace-profile.js';
 import {
     zoneKind, zoneAction, verticalRelation, buildRouteZoneList, legFractions, altitudeProfile, PLANCHER_PROCHE_FT,
+    zonePPermanente, routeTraverseAnneau,
 } from '../js/route-zones.js';
 
 const SQ = (lonMin, lonMax, latMin = 47, latMax = 48) => ({
@@ -125,4 +126,22 @@ test('buildRouteZoneList : entrées vides', () => {
     assert.deepEqual(r.items, []);
     assert.equal(r.branches, null);
     assert.equal(legFractions([{ nm: 0 }]), null);
+});
+
+test('AIP France ENR 5.1 : une zone P « H24 » ou sans horaire est permanente, une zone P « NOTAM » non', () => {
+    assert.equal(zonePPermanente('H24'), true);
+    assert.equal(zonePPermanente(null), true);
+    assert.equal(zonePPermanente(''), true);
+    assert.equal(zonePPermanente('NOTAM'), false);
+});
+
+test('AIP France ENR 5.1 : zone P allumée seulement si la route la traverse', () => {
+    const carre = [[47, 1], [47, 2], [48, 2], [48, 1], [47, 1]];
+    // Tronçon qui coupe la zone sans point à l'intérieur
+    assert.equal(routeTraverseAnneau([[47.5, 0], [47.5, 3]], carre), true);
+    // Point tournant dans la zone
+    assert.equal(routeTraverseAnneau([[46, 0], [47.5, 1.5], [46, 3]], carre), true);
+    // Route qui passe à côté
+    assert.equal(routeTraverseAnneau([[46.5, 0], [46.5, 3]], carre), false);
+    assert.equal(routeTraverseAnneau(null, carre), false);
 });
