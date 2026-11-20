@@ -8,355 +8,186 @@
     <link rel="canonical" href="https://papabear56.pages-perso.free.fr/notice-en.html">
     <title>User Manual — Prévol</title>
     <style>
+        /* Papier crème, encre et filets fins, comme la page d'accueil et les guides.
+           Bleu hydro pour les liens et le filet des sections ; filet tricolore sous le titre. */
         :root {
             --primary: #1E40AF;
             --text: #0F172A;
-            --bg: #F1F4F8;
-            --panel: #ffffff;
-            --border: rgba(15, 23, 42, 0.22);
+            --text-2: #334155;
+            --muted: #6B6458;
+            --bg: #F3EEE2;
+            --panel: #FFFDF8;
+            --raised: #F7F3EA;
+            --border: rgba(31, 27, 22, 0.12);
+            --border-strong: rgba(31, 27, 22, 0.22);
+            --warn: #B45309;
+            --bad: #B42318;
         }
         * { box-sizing: border-box; }
         body {
-            font-family: Verdana, "Segoe UI", sans-serif;
-            line-height: 1.6;
+            margin: 0;
+            font-family: 'DM Sans', Verdana, "Segoe UI", sans-serif;
+            font-size: 15px;
+            line-height: 1.65;
             color: var(--text);
             background: var(--bg);
-            margin: 0;
-            padding: 0;
         }
         .container {
-            max-width: 1000px;
-            margin: 0 auto;
-            padding: 20px;
+            max-width: 960px;
+            margin: 24px auto 48px;
+            padding: 8px 48px 48px;
             background: var(--panel);
-            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            box-shadow: 0 1px 2px rgba(31, 27, 22, 0.05), 0 8px 24px rgba(31, 27, 22, 0.06);
         }
+        h1, h2, h3 { font-family: 'DM Sans', Verdana, sans-serif; font-weight: 600; letter-spacing: 0; text-transform: none; color: var(--text); }
         h1 {
-            color: var(--primary);
-            border-bottom: 3px solid;
+            margin: 32px 0 0;
+            padding-bottom: 16px;
+            font-size: 32px;
+            line-height: 1.2;
+            border-bottom: 2px solid;
             border-image: linear-gradient(90deg, #1E40AF 0%, #FFFFFF 50%, #D52B1E 100%) 1;
-            padding-bottom: 10px;
-            margin-top: 40px;
         }
+        h1 + h2 { margin: 12px 0 0; padding: 0; border: none; font-size: 16px; font-weight: 400; color: var(--muted); }
         h2 {
-            color: #1E40AF;
-            border-left: 4px solid var(--primary);
+            margin: 48px 0 16px;
             padding-left: 12px;
-            margin-top: 30px;
+            font-size: 22px;
+            line-height: 1.3;
+            border-left: 3px solid var(--primary);
         }
-        h3 {
-            color: #2E7D32;
-            margin-top: 20px;
-        }
+        h3 { margin: 32px 0 8px; font-size: 16px; line-height: 1.4; }
+        h1 svg, h2 svg, h3 svg { width: 18px; height: 18px; margin-right: 8px; vertical-align: -2px; color: var(--muted); }
+        h1 svg { width: 24px; height: 24px; vertical-align: -3px; }
+        a { color: var(--primary); }
+        #toc + ol a { font-weight: 500; text-decoration: none; }
+        #toc + ol a:hover { text-decoration: underline; }
+        @media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
+        h2[id] { scroll-margin-top: 16px; }
+        hr { margin: 32px 0; border: none; border-top: 1px solid var(--border); }
         table {
             width: 100%;
-            border-collapse: collapse;
             margin: 20px 0;
-            background: white;
-            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+            border-collapse: separate;
+            border-spacing: 0;
+            background: var(--panel);
+            border: 1px solid var(--border-strong);
+            border-radius: 12px;
+            overflow: hidden;
+            font-size: 14px;
         }
-        th, td {
-            padding: 12px;
-            text-align: left;
-            border: 1px solid var(--border);
-        }
-        th {
-            background: var(--primary);
-            color: white;
-            font-weight: 600;
-        }
-        tr:nth-child(even) {
-            background: #f5f5f5;
-        }
+        th, td { padding: 12px 16px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--border); }
+        th + th, td + td { border-left: 1px solid var(--border); }
+        tr:last-child > td { border-bottom: none; }
+        th { background: var(--raised); color: var(--text); font-weight: 600; }
         code {
-            background: #f4f4f4;
-            padding: 2px 6px;
-            border-radius: 3px;
-            font-family: 'Courier New', monospace;
+            padding: 1px 6px;
+            background: var(--raised);
+            border: 1px solid var(--border);
+            border-radius: 4px;
+            font-family: 'DM Mono', Consolas, monospace;
             font-size: 0.9em;
         }
         pre {
-            background: #2d2d2d;
-            color: #f8f8f2;
-            padding: 15px;
-            border-radius: 5px;
+            margin: 16px 0;
+            padding: 16px;
             overflow-x: auto;
-            margin: 15px 0;
+            background: #1A1E27;
+            color: #EEF0F5;
+            border-radius: 8px;
+            font-family: 'DM Mono', Consolas, monospace;
+            font-size: 13px;
         }
-        pre code {
-            background: none;
-            color: inherit;
-            padding: 0;
+        pre code { padding: 0; background: none; border: none; color: inherit; }
+        /* Encadrés : surface neutre, la couleur ne marque que le filet de gauche. */
+        .success, .warning, .danger {
+            margin: 20px 0;
+            padding: 16px 20px;
+            background: var(--raised);
+            border: 1px solid var(--border);
+            border-left: 3px solid var(--primary);
+            border-radius: 0 8px 8px 0;
         }
-        .demo-lang { position: relative; display: inline-block; width: 22px; height: 16px; border-radius: 3px; overflow: hidden; vertical-align: -3px; }
+        .warning { border-left-color: var(--warn); }
+        .danger { border-left-color: var(--bad); }
+        .success > :first-child, .warning > :first-child, .danger > :first-child { margin-top: 0; }
+        .success > :last-child, .warning > :last-child, .danger > :last-child { margin-bottom: 0; }
+        /* Reproductions des contrôles de l'appli dans le texte */
+        .demo-lang { position: relative; display: inline-block; width: 22px; height: 16px; border-radius: 4px; overflow: hidden; vertical-align: -3px; }
         .demo-flag-fr, .demo-flag-en, .demo-flag-line { position: absolute; top: 0; left: 0; width: 100%; height: 100%; }
         .demo-flag-fr { background: url('https://flagcdn.com/w40/fr.png') no-repeat center center; background-size: cover; clip-path: polygon(0 0, 100% 0, 0 100%); }
         .demo-flag-en { background: url('https://flagcdn.com/w40/gb.png') no-repeat center center; background-size: cover; clip-path: polygon(100% 0, 100% 100%, 0 100%); }
         .demo-flag-line { background: linear-gradient(to top left, transparent 49.5%, rgba(255,255,255,0.4) 49.5%, rgba(255,255,255,0.4) 50.5%, transparent 50.5%); }
-        .demo-seg { display: inline-flex; border: 1px solid #cbd5e1; border-radius: 8px; padding: 2px; vertical-align: middle; background: #f8fafc; }
-        .demo-seg span { font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 6px; color: #64748b; }
-        .demo-seg span.on { background: #1E40AF; color: #fff; }
+        .demo-seg { display: inline-flex; padding: 2px; vertical-align: middle; background: var(--raised); border: 1px solid var(--border-strong); border-radius: 8px; }
+        .demo-seg span { padding: 2px 8px; border-radius: 6px; font-size: 12px; font-weight: 500; color: var(--muted); }
+        .demo-seg span.on { background: var(--primary); color: #fff; }
+        .demo-select, .demo-btn {
+            display: inline-flex; align-items: center; gap: 4px;
+            padding: 4px 8px; vertical-align: middle;
+            background: var(--panel); border: 1px solid var(--border-strong); border-radius: 6px;
+            font-size: 12px; font-weight: 500; color: var(--text-2);
+        }
+        .demo-btn { gap: 6px; }
+        .demo-btn svg { width: 14px; height: 14px; }
         .pin { display: inline-block; width: 12px; height: 12px; border-radius: 50%; border: 1px solid rgba(0,0,0,0.25); vertical-align: -2px; }
         .rwy { display: inline-block; width: 14px; height: 3px; border-radius: 2px; vertical-align: 2px; }
         .li-ic { width: 14px; height: 14px; vertical-align: -2px; }
-        .pin { display: inline-block; width: 12px; height: 12px; border-radius: 50%; border: 1px solid rgba(0,0,0,0.25); vertical-align: -2px; }
-        .demo-select { display: inline-flex; align-items: center; gap: 4px; border: 1px solid #cbd5e1; background: #fff; border-radius: 6px; padding: 3px 8px; font-size: 12px; color: #555; }
         .rp-sym svg { vertical-align: middle; }
-        .demo-btn { display: inline-flex; align-items: center; gap: 6px; border: 1px solid #cbd5e1; background: #fff; border-radius: 6px; padding: 4px 9px; font-size: 12px; font-weight: 500; color: #555; vertical-align: middle; }
-        .demo-btn svg { width: 14px; height: 14px; }
-        h1 svg, h2 svg, h3 svg { width: 20px; height: 20px; vertical-align: -3px; margin-right: 6px; }
-        .btn-back svg { width: 14px; height: 14px; }
-        .btn-floating-toc svg { width: 15px; height: 15px; }
-        .btn-back {
-            display: inline-flex;
-            align-items: center;
-            gap: 8px;
-            background: var(--panel);
-            color: #555;
-            padding: 5px 12px;
-            text-decoration: none;
-            border: 1px solid var(--border);
-            border-radius: 6px;
-            margin: 20px 0;
-            font-weight: 500;
-            font-size: 12px;
-            height: 26px;
-            transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
+        .btn-back, .btn-floating-toc {
+            display: inline-flex; align-items: center; gap: 8px;
+            padding: 6px 12px;
+            background: var(--panel); color: var(--text-2);
+            border: 1px solid var(--border-strong); border-radius: 8px;
+            font-size: 13px; font-weight: 500; text-decoration: none;
+            transition: background-color .15s, border-color .15s, color .15s;
         }
-        .btn-back:hover {
-            border-color: var(--primary);
-            color: var(--primary);
-            background: #f0f7fc;
-        }
-        .btn-back:active {
-            background: #e7f2fa;
-        }
-        .btn-back svg {
-            width: 14px;
-            height: 14px;
-            flex-shrink: 0;
-        }
-        .btn-back:hover svg {
-            transform: none;
-        }
-        .btn-floating-toc {
-            position: fixed;
-            bottom: 24px;
-            right: 24px;
-            display: inline-flex;
-            align-items: center;
-            gap: 7px;
-            background: var(--panel);
-            color: #555;
-            padding: 7px 13px;
-            text-decoration: none;
-            border: 1px solid var(--border);
-            border-radius: 999px;
-            font-weight: 500;
-            font-size: 12px;
-            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
-            transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
-            z-index: 1000;
-        }
-        .btn-floating-toc:hover {
-            border-color: var(--primary);
-            color: var(--primary);
-            background: #f0f7fc;
-        }
-        .toc {
-            background: #f0f7ff;
-            border-left: 4px solid var(--primary);
-            padding: 15px 20px;
-            margin: 20px 0;
-        }
-        .toc ul {
-            margin: 10px 0;
-            padding-left: 20px;
-        }
-        .warning {
-            background: #fff3cd;
-            border-left: 4px solid #ffc107;
-            padding: 15px;
-            margin: 20px 0;
-        }
-        .success {
-            background: #d4edda;
-            border-left: 4px solid #28a745;
-            padding: 15px;
-            margin: 20px 0;
-        }
-        .danger {
-            background: #f8d7da;
-            border-left: 4px solid #dc3545;
-            padding: 15px;
-            margin: 20px 0;
+        .btn-back { margin: 24px 0 0; }
+        .btn-floating-toc { position: fixed; right: 24px; bottom: 24px; z-index: 1000; box-shadow: 0 2px 8px rgba(31, 27, 22, 0.10); }
+        .btn-back:hover, .btn-floating-toc:hover { background: var(--raised); border-color: var(--text-2); color: var(--text); }
+        .btn-back svg, .btn-floating-toc svg { width: 14px; height: 14px; flex-shrink: 0; }
+        @media (max-width: 768px) {
+            body { font-size: 14px; }
+            .container { margin: 0; padding: 4px 16px 32px; border: none; border-radius: 0; box-shadow: none; }
+            h1 { font-size: 26px; }
+            h2 { margin-top: 40px; font-size: 20px; }
+            table { font-size: 13px; }
+            th, td { padding: 8px 10px; }
+            .btn-floating-toc { right: 16px; bottom: 16px; }
         }
         @media print {
-            .btn-back { display: none; }
-            .btn-floating-toc { display: none; }
-            body { background: white; }
-            .container { box-shadow: none; }
+            .btn-back, .btn-floating-toc { display: none; }
+            body { background: #fff; }
+            .container { margin: 0; padding: 0; border: none; box-shadow: none; }
         }
-        @media (max-width: 768px) {
-            .container { padding: 10px; }
-            table { font-size: 0.9em; }
-        }
-        .mockup { margin: 24px 0; }
-        .mockup-caption {
-            text-align: center;
-            font-size: 0.85em;
-            color: #666;
-            font-style: italic;
-            margin-top: 8px;
-        }
-        .mockup-stage {
-            background: #020617;
-            border-radius: 12px;
-            padding: 18px;
-            box-shadow: 0 4px 20px rgba(0,0,0,0.4);
-            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-            color: #F8FAFC;
-        }
-        .mck-gonogo {
-            border-radius: 10px;
-            border: 1px solid;
-            border-left-width: 5px;
-            padding: 16px 20px;
-        }
-        .mck-gonogo-header { display: flex; align-items: center; gap: 14px; }
-        .mck-gonogo-icon {
-            width: 52px; height: 52px; border-radius: 50%;
-            display: flex; align-items: center; justify-content: center;
-            font-size: 26px; border: 3px solid;
-        }
-        .mck-gonogo-verdict { font-size: 22px; font-weight: 900; letter-spacing: 1px; line-height: 1.1; }
-        .mck-gonogo-sub { font-size: 12px; color: #94A3B8; margin-top: 2px; }
-        .mck-gonogo-cat {
-            text-align: center; padding: 6px 14px;
-            background: rgba(0,0,0,0.35); border-radius: 8px; margin-left: auto;
-        }
-        .mck-gonogo-cat-lbl { font-size: 9px; color: #94A3B8; text-transform: uppercase; letter-spacing: 1px; }
-        .mck-gonogo-cat-val { font-size: 18px; font-weight: 700; }
-        .mck-reasons { margin-top: 12px; display: flex; flex-direction: column; gap: 6px; }
-        .mck-reason {
-            display: flex; align-items: center; gap: 8px;
-            padding: 7px 11px; border-radius: 6px; font-size: 12.5px;
-        }
-        .mck-reason-icon { font-size: 16px; flex-shrink: 0; }
-        .mck-go   { border-color: #10B981; background: rgba(16,185,129,0.08); }
-        .mck-go .mck-gonogo-icon { background: rgba(16,185,129,0.13); border-color: #10B981; color: #10B981; }
-        .mck-go .mck-gonogo-verdict, .mck-go .mck-gonogo-cat-val { color: #10B981; }
-        .mck-caution { border-color: #F59E0B; background: rgba(245,158,11,0.08); }
-        .mck-caution .mck-gonogo-icon { background: rgba(245,158,11,0.13); border-color: #F59E0B; color: #F59E0B; }
-        .mck-caution .mck-gonogo-verdict, .mck-caution .mck-gonogo-cat-val { color: #F59E0B; }
-        .mck-nogo { border-color: #EF4444; background: rgba(239,68,68,0.08); }
-        .mck-nogo .mck-gonogo-icon { background: rgba(239,68,68,0.13); border-color: #EF4444; color: #EF4444; }
-        .mck-nogo .mck-gonogo-verdict, .mck-nogo .mck-gonogo-cat-val { color: #EF4444; }
-        .mck-r-danger { background: rgba(239,68,68,0.1); color: #FCA5A5; }
-        .mck-r-caution { background: rgba(245,158,11,0.1); color: #FCD34D; }
-        .mck-r-ok { background: rgba(16,185,129,0.1); color: #6EE7B7; }
-        .mck-window {
-            border-radius: 10px; border: 1px solid; border-left-width: 4px;
-            padding: 14px 18px;
-        }
-        .mck-window-content { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
-        .mck-w-icon {
-            width: 42px; height: 42px; border-radius: 50%;
-            display: flex; align-items: center; justify-content: center;
-            font-size: 22px; border: 2px solid; flex-shrink: 0;
-        }
-        .mck-w-status { font-weight: 700; font-size: 13px; letter-spacing: 0.5px; }
-        .mck-w-detail { font-size: 12px; color: #94A3B8; margin-top: 2px; }
-        .mck-w-times { display: flex; gap: 16px; margin-left: auto; flex-wrap: wrap; }
-        .mck-w-time { text-align: center; }
-        .mck-w-time-lbl { color: #94A3B8; text-transform: uppercase; font-size: 9px; letter-spacing: 1px; }
-        .mck-w-time-val { font-family: 'Courier New', monospace; font-weight: 700; color: #F8FAFC; font-size: 14px; }
-        .mck-w-open { border-color: #10B981; background: rgba(16,185,129,0.12); }
-        .mck-w-open .mck-w-icon { background: rgba(16,185,129,0.13); border-color: #10B981; }
-        .mck-w-open .mck-w-status { color: #10B981; }
-        .mck-w-closing { border-color: #F59E0B; background: rgba(245,158,11,0.12); }
-        .mck-w-closing .mck-w-icon { background: rgba(245,158,11,0.13); border-color: #F59E0B; }
-        .mck-w-closing .mck-w-status { color: #F59E0B; }
-        .mck-w-night { border-color: #EF4444; background: rgba(239,68,68,0.12); }
-        .mck-w-night .mck-w-icon { background: rgba(239,68,68,0.13); border-color: #EF4444; }
-        .mck-w-night .mck-w-status { color: #EF4444; }
-        .mck-map {
-            border-radius: 8px; overflow: hidden; border: 1px solid #1E293B;
-            position: relative; height: 220px;
-            background:
-                linear-gradient(135deg, #0a1525 0%, #0d1830 100%);
-        }
-        .mck-map-grid {
-            position: absolute; inset: 0;
-            background-image:
-                linear-gradient(rgba(255,255,255,0.04) 1px, transparent 1px),
-                linear-gradient(90deg, rgba(255,255,255,0.04) 1px, transparent 1px);
-            background-size: 30px 30px;
-        }
-        .mck-map-route {
-            position: absolute; top: 30%; left: 15%; width: 60%; height: 0;
-            border-top: 2.5px dashed #FBBF24; transform: rotate(18deg); transform-origin: left center;
-        }
-        .mck-map-pin {
-            position: absolute; transform: translate(-50%, -50%);
-            width: 16px; height: 16px; border-radius: 50%;
-            border: 2px solid #fff; box-shadow: 0 0 8px rgba(0,0,0,0.5);
-        }
-        .mck-map-pin-lg { width: 22px; height: 22px; border-width: 3px; }
-        .mck-pin-vfr { background: #4ADE80; }
-        .mck-pin-mvfr { background: #1E40AF; }
-        .mck-pin-ifr { background: #F87171; }
-        .mck-pin-lifr { background: #D946EF; }
-        .mck-pin-current { background: #FBBF24; }
-        .mck-map-label {
-            position: absolute; transform: translate(-50%, 12px);
-            font-size: 9px; color: #94A3B8; font-family: monospace; white-space: nowrap;
-        }
-        .mck-map-radar {
-            position: absolute; top: 55%; left: 45%;
-            width: 90px; height: 60px; border-radius: 50%;
-            background: radial-gradient(ellipse, rgba(96,165,250,0.25), rgba(74,222,128,0.2) 50%, transparent 70%);
-            filter: blur(2px);
-        }
-        .mck-map-legend {
-            display: flex; gap: 14px; flex-wrap: wrap;
-            padding: 8px 4px 0; font-size: 11px; color: #94A3B8;
-        }
-        .mck-ml-item { display: flex; align-items: center; gap: 5px; }
-        .mck-ml-dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; border: 1px solid rgba(255,255,255,0.3); }
-        body { font-size: 14px; }
-        h1 { font-family: 'DM Sans', Verdana, sans-serif; font-size: 22px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; }
-        h2 { font-family: 'DM Sans', Verdana, sans-serif; font-size: 15px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; color: #0F172A; }
-        h3 { font-family: 'DM Sans', Verdana, sans-serif; font-size: 13.5px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; }
-        code, pre { font-family: 'DM Mono', Consolas, monospace; }
-        .container { border: 1px solid var(--border); border-radius: 9px; box-shadow: 0 3px 12px rgba(15, 23, 42, 0.12); }
 </style>
 </head>
 <body>
     <div class="container">
         <a href="index.html" class="btn-back"><i data-lucide="arrow-left"></i> Back to app</a>
-        <h1><i data-lucide="book-open"></i> USER MANUAL</h1>
-<h2>Complete Guide for VFR Pilots</h2>
+        <h1><i data-lucide="book-open"></i> User manual</h1>
+<h2>Complete guide for VFR pilots</h2>
 <hr />
-<h2 id="toc"><i data-lucide="list"></i> TABLE OF CONTENTS</h2>
+<h2 id="toc"><i data-lucide="list"></i> Table of contents</h2>
 <ol>
-<li><a href="#quick-start">Quick Start</a></li>
-<li><a href="#interface">Interface and Features</a></li>
-<li><a href="#decision">Decision Support</a></li>
-<li><a href="#situational">Situational Awareness</a></li>
+<li><a href="#quick-start">Quick start</a></li>
+<li><a href="#interface">Interface and features</a></li>
+<li><a href="#decision">Decision support</a></li>
+<li><a href="#situational">Situational awareness</a></li>
 <li><a href="#navigation">Navigation</a></li>
-<li><a href="#frequencies">Frequencies &amp; Airfield Info</a></li>
-<li><a href="#comfort">Comfort &amp; Customization</a></li>
-<li><a href="#metar-decoding">METAR Decoding</a></li>
-<li><a href="#taf-decoding">TAF Decoding</a></li>
-<li><a href="#vfr-minima">VFR Minima (VMC)</a></li>
-<li><a href="#examples">Practical Examples</a></li>
-<li><a href="#glossary">Aviation Glossary</a></li>
-<li><a href="#tips">Usage Tips</a></li>
+<li><a href="#frequencies">Frequencies and airfield info</a></li>
+<li><a href="#comfort">Comfort and customization</a></li>
+<li><a href="#metar-decoding">METAR decoding</a></li>
+<li><a href="#taf-decoding">TAF decoding</a></li>
+<li><a href="#vfr-minima">VFR minima (VMC)</a></li>
+<li><a href="#examples">Practical examples</a></li>
+<li><a href="#glossary">Aviation glossary</a></li>
+<li><a href="#tips">Usage tips</a></li>
 </ol>
 <hr />
-<h2 id="quick-start"><i data-lucide="rocket"></i> QUICK START</h2>
-<h3>First Use</h3>
+<h2 id="quick-start"><i data-lucide="rocket"></i> Quick start</h2>
+<h3>First use</h3>
 <ol>
 <li>Enter an <strong>ICAO code</strong> (e.g. <code>KJFK</code>) or an <strong>airfield name</strong> (e.g. <code>New York</code>) in the search bar.</li>
 <li>Click <strong>"METAR"</strong> (current observation) or <strong>"TAF"</strong> (forecast).</li>
@@ -366,20 +197,20 @@
 <p><strong>Tip</strong>: You can also paste a raw METAR or TAF message directly into the editor area (click into it: it expands). The tool will decode and display it.</p>
 </div>
 
-<h3>Arrival Cursor</h3>
+<h3>Arrival cursor</h3>
 <p>Click and drag on the chart to set your <strong>planned arrival time</strong> (UTC). All TAF forecasts recalculate at that instant. Double-click to reset.</p>
 <p>The flight plan has its own time: the <strong>Departure (UTC)</strong> field of the navigation plan. Winds aloft, night detection, the cloud cross-section and the NOTAM window are computed for that time, and a line at the top of the plan shows the departure and the estimated arrival. The departure time is also printed on the “Flight plan” page of the nav log PDF. With the field empty, the plan is computed for an immediate departure. A time more than one hour in the past means tomorrow.</p>
 <p>The <strong>Sun row</strong> plots the sun's elevation. At the planned arrival time, the icon shows day (yellow sun), low sun below 6° (orange), civil twilight (half sun on the horizon) or aeronautical night (the moon in today's actual phase). A legend under the row explains these icons and the sunrise and sunset markers.</p>
-<h2 id="interface"><i data-lucide="layout-dashboard"></i> INTERFACE AND FEATURES</h2>
+<h2 id="interface"><i data-lucide="layout-dashboard"></i> Interface and features</h2>
 
-<h3>Search and Autocomplete</h3>
+<h3>Search and autocomplete</h3>
 <ul>
 <li><strong>Smart search</strong>: type an ICAO code (<code>KLAX</code>) or a city/airfield name (<code>Boston</code>, <code>Logan</code>). For a city, the <strong>closest station</strong> becomes the current airfield: its code replaces what you typed and a banner recalls the city you asked for.</li>
 <li><strong>Autocomplete</strong> across <strong>17,000+ airports</strong> worldwide.</li>
 <li><strong>Nearest airport</strong>: if an airfield has no METAR/TAF, the tool automatically shows the nearest one (with a warning).</li>
 </ul>
 
-<h3>Raw Message Editor</h3>
+<h3>Raw message editor</h3>
 <p>The editor area displays the raw METAR/TAF message with <strong>syntax highlighting</strong>. You can edit it manually — the display updates in real time.</p>
 <p>It sits <strong>below the verdict and the decoded tiles</strong>: a multi-line message (a TAF, for instance) is <strong>collapsed to its first line</strong>. It expands when you click into it, or with the <strong>Show full message</strong> button on the right of the information line; the button then reads <strong>Collapse message</strong> and your choice is remembered.</p>
 
@@ -394,7 +225,7 @@
 </tbody>
 </table>
 
-<h3>Favorites and History</h3>
+<h3>Favorites and history</h3>
 <ul>
 <li><strong>Favorites</strong> (right column, above the history): add your frequent airports with the star icon.</li>
 <li><strong>History</strong> (right column): your recent searches for quick access.</li>
@@ -408,7 +239,7 @@
 <li><strong>On phones</strong>, a <strong>tab bar</strong> at the bottom of the screen leads to the Weather, Route, Aircraft, File and Map sections. The Weather, Aircraft and File tabs carry a status dot. The bar is hidden in Express briefing and when printing.</li>
 </ul>
 
-<h3>Header Buttons</h3>
+<h3>Header buttons</h3>
 <p>The header has two levels: a <strong>toolbar</strong> at the top, then the title and the mode selector.</p>
 <table>
 <thead><tr><th>Button</th><th>Action</th></tr></thead>
@@ -423,7 +254,7 @@
 </table>
 <p>On a phone, the toolbar shows icons only; a long press or hover gives each button's name.</p>
 
-<h3>My Aircraft Fleet</h3>
+<h3>My aircraft fleet</h3>
 <p>You rarely fly a single type of aircraft. <strong>Fleet management</strong> lets you register your aircraft, each with its own reference distances from the Pilot Operating Handbook (POH):</p>
 <ul>
 <li><strong>Adding an aircraft</strong>: click the "My fleet" button (plane icon, in the takeoff widget). Enter the name, registration, type and ground roll / 50 ft obstacle distances.</li>
@@ -458,9 +289,9 @@
 <li><strong>Units</strong>: input and display use the aircraft's own units.</li>
 <li><em>The centre-of-gravity chart is a preparation aid: the weighing sheet and the POH remain the legal reference.</em></li>
 </ul>
-<h2 id="decision"><i data-lucide="circle-check"></i> DECISION SUPPORT</h2>
+<h2 id="decision"><i data-lucide="circle-check"></i> Decision support</h2>
 
-<h3>GO / NO-GO Banner</h3>
+<h3>GO / NO-GO banner</h3>
 <p>The flagship feature: a banner that <strong>crosses all available data</strong> and displays a verdict at a glance.</p>
 <table>
 <thead><tr><th>Verdict</th><th>Color</th><th>Meaning</th></tr></thead>
@@ -492,16 +323,16 @@
 <p><strong>"Preparation" line</strong> at the bottom of the banner: it mirrors the Briefing rail and the Flight file (e.g. "Preparation 3/6 · to complete: NOTAM, VAC, Fuel"). It does not change the verdict, which judges flight conditions, but reminds you what is left to do. A click takes you to the first item to complete.</p>
 <p><strong><i data-lucide="settings" class="li-ic"></i> button in the GO / NO-GO header</strong>: opens the configuration panel for your <strong>personal VFR minima</strong> (ceiling, visibility, wind, gusts, temperature, QNH) — see below.</p>
 
-<h3>Density Altitude Calculator</h3>
+<h3>Density altitude calculator</h3>
 <p><strong>Density altitude</strong> is the altitude at which the standard atmosphere (ISA) would have the same density as the actual air. This is what determines your aircraft's real performance: climb rate, takeoff distance, landing distance.</p>
 <p>Computed from the field elevation, QNH and actual outside air temperature (OAT).</p>
 
-<h3>QNH Trend (3 h)</h3>
+<h3>QNH trend (3 h)</h3>
 <p>Every METAR contains the <strong>QNH</strong> (pressure reduced to sea level — the "Q1021" at the end of the message). By comparing the observations of the last 3 hours, the tool shows the <strong>trend</strong>: steady, rising (likely improvement) or falling.</p>
 <p>A <strong>fast fall — more than 2 hPa per hour</strong> — signals an approaching or deepening low: typically what precedes strengthening wind, lowering ceilings and precipitation. This reason then appears in the GO / NO-GO banner.</p>
 <p><em>Example: 14 h Q1018 → 15 h Q1015 → 16 h Q1011 = −7 hPa in 2 h (≈ 3.5 hPa/h): "fast fall" alert.</em> A valuable clue, not a certainty — the decision remains the pilot's.</p>
 
-<h3>Takeoff Performance Widget</h3>
+<h3>Takeoff performance widget</h3>
 <p>Estimates your <strong>corrected takeoff distances</strong> (ground roll + 50 ft obstacle) based on density altitude, surface (dry grass ×1.20, wet grass ×1.30 for takeoff and ×1.35 for landing; a contaminated runway is never counted as less penalising than a wet one), slope, wind and your active aircraft, and compares them to the AIP <strong>declared distances</strong>: ground roll against <strong>TORA</strong> and 50 ft point against <strong>TODA</strong> for takeoff, 50 ft point against <strong>LDA</strong> for landing. Without declared distances, the physical length is used, less the displaced threshold for landing, with the note “declared distances unknown”. A NOTAM within the flight window that reduces one of these distances is applied and quoted (“LDA 08 reduced to 815 m (NOTAM E 5229/26)”); an unreadable runway NOTAM triggers “check declared distances”. For landing, tailwind adds 5% per kt and headwind is only credited at 50% (gain capped at 15%). All of it is drawn on a <strong>top-down runway plan</strong> like the VAC chart:</p>
 <ul>
 <li>The runway with its thresholds, the <strong>runway numbers</strong> at both ends (white outlined in black, readable on every surface), <strong>threshold markings</strong> at each end (none on water) and the centreline; a scale in metres below.</li>
@@ -513,7 +344,7 @@
 <li>Runway length detected automatically (editable manually).</li>
 </ul>
 
-<h3>Personal VFR Minima</h3>
+<h3>Personal VFR minima</h3>
 <p>The <i data-lucide="settings" class="li-ic"></i> button in the GO / NO-GO header opens the configuration of your personal thresholds:</p>
 <ul>
 <li>Ceiling, visibility, wind, gusts (warning + danger threshold)</li>
@@ -521,9 +352,9 @@
 <li>Individual enable/disable for each parameter</li>
 <li>Saved in your browser, automatically restored</li>
 </ul>
-<h2 id="situational"><i data-lucide="map"></i> SITUATIONAL AWARENESS</h2>
+<h2 id="situational"><i data-lucide="map"></i> Situational awareness</h2>
 
-<h3>Day VFR Flight Window</h3>
+<h3>Day VFR flight window</h3>
 <p>Banner displaying <strong>sunrise and sunset times</strong> (UTC and local), flight window status (open / closing soon / night) and a <strong>countdown</strong> before nightfall. Updates live every minute.</p>
 <table>
 <thead><tr><th>Status</th><th>Color</th><th>Meaning</th></tr></thead>
@@ -534,7 +365,7 @@
 </tbody>
 </table>
 
-<h3>Interactive Regional Map</h3>
+<h3>Interactive regional map</h3>
 <p>Open the "Regional map" panel to display:</p>
 <p><strong>Gestures</strong>: the mouse wheel zooms after a click in the map, or with Ctrl; otherwise it scrolls the page. On a phone the map moves with two fingers, one finger scrolling the page; in full screen one finger is enough. Airfield names show from zoom 10, and a label that would overlap another is hidden (areas first, then airfields, then beacons).</p>
 <table>
@@ -597,11 +428,11 @@
 <h3>SIGMET / AIRMET</h3>
 <p>Active <strong>SIGMETs</strong> (hazardous phenomena: thunderstorms, severe icing, turbulence) and <strong>AIRMETs</strong> (moderate) near your airfield are detected and feed directly into the GO / NO-GO banner. Active SIGMETs/AIRMETs are also <strong>drawn on the regional map</strong> ("SIGMET" toolbar button — phenomenon polygons and areas, refreshed with the GO/NO-GO verdict).</p>
 
-<h3>Icing Level</h3>
+<h3>Icing level</h3>
 <p>Evaluates the <strong>freezing level</strong> (0°C isotherm) and the icing risk if clouds extend above it.</p>
-<h2 id="navigation"><i data-lucide="plane"></i> NAVIGATION</h2>
+<h2 id="navigation"><i data-lucide="plane"></i> Navigation</h2>
 
-<h3>Local / Navigation Mode</h3>
+<h3>Local / Navigation mode</h3>
 <p>The toggle button <strong><span class="demo-seg"><span class="on">Local</span><span>Navigation</span></span></strong> adapts the display:</p>
 <table>
 <thead><tr><th>Mode</th><th>Display</th></tr></thead>
@@ -614,14 +445,14 @@
 </table>
 <p>When you switch to Navigation mode, the <strong>"Departure → Destination" bar</strong> appears below the header, the regional map opens and the cursor lands in the Destination field — everything is ready to plan your flight.</p>
 
-<h3>Alternates Comparator</h3>
+<h3>Alternates comparator</h3>
 <p>In local flying, the panel lists <strong>diversion airfields</strong> around the observed field, sorted by viability. In Navigation mode with a destination, it shows <strong>8 airfields evenly spaced along the route</strong> (within 25 NM of the track): the closest to the route in each sector, in flight order, with category, visibility, ceiling, wind and offset from the track — with or without their own weather station, a "*" marking a METAR taken from the nearest reporting station. The <strong>nav log PDF</strong> carries exactly the same selection. Click a field to load it.</p>
 <p>The <strong>"Recommended"</strong> field is the one with the best score (weather category, distance, opening hours). A field missing from the civil SIA data (often military) is penalised and flagged "not in civil SIA data (military?)". <em>At night, lighting and opening hours are not checked: verify them on the VAC chart.</em></p>
 
-<h3>Departure → Destination Bar</h3>
+<h3>Departure → Destination bar</h3>
 <p>The Destination field accepts an <strong>ICAO code</strong> (LFPO) or an <strong>airfield / city name</strong> ("Poitiers"): the list proposes airfields with their <strong>distance from your departure</strong>, closest first. The selected airfield's name appears under the bar — a safeguard against typos. Changing the destination <strong>resets the flight plan</strong>: waypoints of the previous route are removed (markers you dropped on the map remain available).</p>
 
-<h3>Flight Planner</h3>
+<h3>Flight planner</h3>
 <p>As soon as a valid destination is entered, the "Flight plan" panel recomputes on every change:</p>
 <ul>
 <li><strong>Great-circle distance</strong>, true track, wind-corrected magnetic heading and magnetic track (automatic declination)</li>
@@ -633,7 +464,7 @@
 </ul>
 <p><strong>Cautious rounding</strong>: times are rounded up to the minute and fuel up to the tenth of a litre, totals coming from the unrounded sum; each leg's magnetic track uses the mean variation of its two ends. <strong>Impossible leg</strong>: when the headwind exceeds true airspeed, the leg is flagged “impossible with this wind”, with no ground speed or fuel computed. <strong>Route kept</strong>: Navigation mode, departure, destination, waypoints and stops (full stop or touch-and-go) come back when the page is reloaded.</p>
 
-<h3>Waypoints and Markers</h3>
+<h3>Waypoints and markers</h3>
 <p>Four ways to add a leg:</p>
 <ul>
 <li><strong>Airfield popup</strong> on the map: "+ Waypoint" button;</li>
@@ -647,13 +478,13 @@
 <p><strong>Free markers</strong>: a point dropped away from any known airfield defaults to <strong>its coordinates</strong> (e.g. 4851N 00221W). Name it at creation, or later via the <strong>pencil</strong> in the leg list or by clicking the marker (Rename). The new name is used everywhere: leg list, plan title, map, nav log and PDF file; a full stop or touch-and-go and the altitude of its legs are kept. A point dropped near a known airfield simply becomes that leg, named after the airfield. <strong>A marker can be moved</strong>: drag it with the mouse, or on a phone <strong>long-press</strong> it then drag — the map stays still, release to drop it; the plan recomputes at the new position.</p>
 <p><strong>Managing legs</strong>: the plan's leg list shows number, code and name, with a <strong>pencil</strong> (rename markers) and a <strong>cross</strong> to remove a leg. On the map, every leg and marker label carries a <strong>"×"</strong>: one click removes the leg from the plan — for a free marker, it also deletes its point from the map. Clicking a leg point offers "Rename" for markers. Departure and arrival carry their <strong>ICAO code as a label</strong> (green / red), legs their code (amber) and markers their name.</p>
 
-<h3>Saving and Importing a Plan</h3>
+<h3>Saving and importing a plan</h3>
 <p>The folder button in the "Departure → Destination" bar offers <strong>Save (JSON)</strong> — a 100% faithful native format (named markers, altitude, TAS, fuel burn, night flight) — plus <strong>GPX export</strong> (universal GPS: SkyDemon, Garmin…) and <strong>KML</strong> (Google Earth), then <strong>Import a plan</strong> (.json, .gpx, .kml). The save folder is chosen on first use and remembered. On import, any point carrying a known ICAO code becomes that airfield; others become named free markers, and the file's order is preserved.</p>
 
 <h3>Weather along the route</h3>
 <p>This is the <strong>regional map</strong> (below the airfield's METAR) doing it, automatically: every nearby airfield — including those along your route in Navigation mode — carries a <strong>coloured round pin</strong> showing its flight category computed from its METAR: <strong>green</strong> = VMC, <strong>blue</strong> = marginal, <strong>red</strong> = IMC (below VMC minima), <strong>grey</strong> = no weather station of its own (clicking shows the METAR of the nearest reporting station). The displayed airfield has a larger amber pin. <strong>Click a pin</strong> to open that airfield's METAR — handy to spot deteriorating weather toward your next leg. In that panel, the <strong>"VAC chart"</strong> button opens the airfield's visual approach chart inside the app. And a <strong>right-click on a pin</strong> adds that airfield to the flight plan as a waypoint (once a destination exists).</p>
 
-<h3>Elevation Profile</h3>
+<h3>Elevation profile</h3>
 <p>Samples the <strong>terrain elevation profile</strong> along the route to check the margin above terrain and obstacles: <strong>red</strong> below 500 ft (regulatory minimum height, SERA.5005 f) 2); 1,500 ft at night), <strong>orange</strong> below 1,000 ft (advised margin), green above. The margin is computed on the drawn profile (climb, cruise, descent), on screen and in the PDF. <strong>Airspaces crossed</strong> are shown too: on screen, hover the altitude band to read the sector and its frequency; intermediate points sit on the flight line at their crossing altitude, name in magenta; on the PDF nav log, each crossing is bounded by vertical lines (same blue as the map) with the <strong>sector name and frequency</strong> written vertically between the bounds.</p>
 <p>Airspace detection follows the <strong>actual route</strong>: a small P, R or D area is listed even if the route only clips it. Each area is compared with the planned altitude at the crossing point (climb and descent included), and <strong>class A to D CTAs</strong> are listed (clearance required).</p>
 <p><strong>Clouds (AROME model)</strong>: clouds are drawn along the route. The share of width they occupy follows the coverage: FEW and SCT as isolated clouds, BKN as a layer with gaps, OVC as a continuous layer. The position of each cloud and gap is <strong>illustrative</strong>: the model gives a percentage, not where the clouds are, and that percentage is itself approximated from humidity. Each layer has a <strong>small numbered circle</strong> against the altitude axis, with a dotted line at its height. Below the chart, the <strong>"Clouds"</strong> row details the layers visible at the profile's scale (e.g. "2 BKN 64 % · 1.800 · stratiform"): enlarge the profile to reveal higher layers; tap a layer to highlight it, tap again to clear it.</p>
@@ -686,7 +517,7 @@
 <li>Example: farm of 2 wind turbines, top 1,122 ft → minimum altitude 1,700 ft; leg planned at 1,500 ft → conflict, "Climb to 1,700 ft".</li>
 </ul>
 <p><strong>Map readability</strong>: built-up area and obstacle markers that touch are grouped under a counter; tap it to list them and climb in one go to the highest of their minimum altitudes, or zoom in to separate them. Leg labels alternate from one side of the route to the other and adapt to the leg's length on screen: one line, a two-line block (<code>107° 66NM</code>, <code>38' 2500ft</code>), or the heading alone — tap it to show the rest. A label only appears when more than 60% of its leg can be seen, neither off the map nor under a button. On a phone, the names of the route's airfields disappear at zoom 7 and below.</p>
-<h2 id="frequencies"><i data-lucide="radio-tower"></i> FREQUENCIES &amp; AIRFIELD INFO</h2>
+<h2 id="frequencies"><i data-lucide="radio-tower"></i> Frequencies and airfield info</h2>
 
 <p>In Navigation mode, the Frequencies and Airfield info tabs and the Runway performance panel cover <strong>every airfield of the flight</strong>: departure, full-stop stopovers, destination and alternate, each titled by its role ("Frequencies — stopover · LFRI"). They refresh as soon as the route, a stop or the alternate changes. Every airfield of the flight keeps its frequency block, touch-and-go airfields included. Frequencies come from the SIA AIP and from the header of the airfield's <strong>VAC chart</strong>, re-read at every AIRAC cycle: the chart is what gives the self-announce frequency of small airfields (usually 123.500 MHz, sometimes another one). The block note reads "cross-checked with the VAC chart" when both publications agree, and flags a discrepancy if there is one. Prévol never shows an assumed frequency: an airfield with no published frequency says so.</p>
 
@@ -698,13 +529,13 @@
 
 <h3>VAC chart — "Visual approach"</h3>
 <p>The button at the bottom of the Airfield info tab opens the <strong>official VAC chart</strong> (official SIA — every French metropolitan airfield, including the smallest) <strong>inside the app</strong>: zoom, page navigation (recent charts are multi-page) — and every chart you open is <strong>stored on your device</strong> for offline reading. Airfields without a VAC: link to the country's AIP portal.</p>
-<h2 id="comfort"><i data-lucide="moon"></i> COMFORT &amp; CUSTOMIZATION</h2>
+<h2 id="comfort"><i data-lucide="moon"></i> Comfort and customization</h2>
 
 
 <h3>Dark / light theme</h3>
 <p>The <strong>Theme</strong> command of the <strong>Settings</strong> menu switches the whole interface between the <strong>light theme</strong> (default) and a <strong>dark theme</strong> (your choice is remembered): texts, widgets, charts and map drawings follow immediately — handy in daylight on the club screen or to your taste. The app sticks to a <strong>reduced palette</strong>: one blue (actions, information), one green (fine), one amber (caution), one red (danger) and greys, in both themes.</p>
 
-<h3>Express Briefing (Cockpit View)</h3>
+<h3>Express briefing (cockpit view)</h3>
 <p>The <i data-lucide="maximize-2" class="li-ic"></i> button collapses the interface into a single centered column showing only the essentials in large format: GO/NO-GO verdict, flight category, wind/active runway, flight window. Designed for <strong>quick reading at 2 m</strong>.</p>
 
 <p><strong>Observation age</strong>: a small pill next to the airfield name shows how fresh the message is — <span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:#4ADE80;"></span> green (under an hour), <span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:#FBBF24;"></span> amber, <span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:#F87171;"></span> red (stale for briefing). It refreshes every minute and follows each message's own rhythm: a <strong>METAR</strong> (hourly observation) turns amber after an hour without renewal; a <strong>TAF</strong> (forecast issued every ~6 h) reads "Issued…" and stays green up to 6 h 30. If the network drops, the last message stays on display in red with its age: you always know what you are looking at.</p>
@@ -716,10 +547,10 @@
         <p>The PDF nav log uses <strong>exactly the on-screen values</strong> (MSA, magnetic track and heading, times, fuel) and the <strong>same runway plan</strong> as the Performance panel, with a landing page for each full-stop stopover and for the alternate. The <strong>VAC charts</strong> of the departure, stopovers, destination and alternate are attached to the flight file as well as to the plain nav log.</p>
         <p>On the <strong>flight map</strong>, the alternate is drawn as an amber dashed line from the destination, with distance, heading, time and fuel; full-stop stopovers are circled and marked "stop". The map also carries the <strong>frequencies of the day</strong>: each zone crossed (tower, approach or flight information) shows its name, its frequency and its vertical limits, and every airfield on the plan lists its information frequency (AFIS) when it broadcasts one.</p>
 
-<h3>Share by Link</h3>
+<h3>Share by link</h3>
 <p>The <i data-lucide="share-2" class="li-ic"></i> button generates a <strong>permalink</strong> containing the airfield, raw message and arrival time. A QR code lets you open it on mobile.</p>
 
-<h3>Favorites Watchdog</h3>
+<h3>Favorites watchdog</h3>
 <p>The <i data-lucide="bell" class="li-ic"></i> button activates <strong>background monitoring</strong> of your favorite airfields. Every 15 min (configurable), the tool recomputes each favorite's flight category and sends a <strong>browser notification</strong> if a field degrades to CAUTION or NO-GO. The tab must stay open.</p>
 
 <h3>Offline use</h3>
@@ -728,7 +559,7 @@
 
 <hr />
 
-<h2><i data-lucide="search"></i> METAR DECODING (THE ESSENTIALS)</h2>
+<h2 id="metar-decoding"><i data-lucide="search"></i> METAR decoding (the essentials)</h2>
 <p>The application decodes everything automatically — here are simply the keys to read a raw message at a glance.</p>
 <p><strong>Annotated example:</strong></p>
 <pre>LFRV 061230Z 24012KT 9999 FEW035 18/12 Q1021 NOSIG</pre>
@@ -746,9 +577,9 @@
 <tr><td><code>NOSIG</code></td><td>Trend</td><td>no change expected within 2 h; <code>TEMPO</code> = temporary, <code>BECMG</code> = becoming</td></tr>
 </tbody>
 </table>
-<p>Rarer codes are in the <a href="#glossaire">glossary</a>. The dashboard translates every message: flight category, wind and active runway, minima, trends.</p>
+<p>Rarer codes are in the <a href="#glossary">glossary</a>. The dashboard translates every message: flight category, wind and active runway, minima, trends.</p>
 
-<h2><i data-lucide="calendar"></i> TAF DECODING</h2>
+<h2 id="taf-decoding"><i data-lucide="calendar"></i> TAF decoding</h2>
 <h3>General structure</h3>
 <p><strong>TAF</strong> = Terminal Aerodrome Forecast (aerodrome forecast)</p>
 <pre><code>TAF LFPG 060500Z 0606/0712 27015KT 9999 SCT040
@@ -852,7 +683,7 @@
 <p><strong>Day 07 04h → Day 07 12h</strong> : These conditions maintained<br />
 → <i data-lucide="x" class="li-ic"></i> <strong>IMC</strong></p>
 <hr />
-<h2 id="vfr-minima"><i data-lucide="gauge"></i> VFR MINIMA (VMC)</h2>
+<h2 id="vfr-minima"><i data-lucide="gauge"></i> VFR minima (VMC)</h2>
 <p><strong>VMC</strong> = Visual Meteorological Conditions (weather conditions for visual flight)</p>
 <h3>Controlled airspace (classes A to E)</h3>
 <p>Below FL100 — speed limited to <strong>250 kt</strong>:</p>
@@ -992,10 +823,10 @@
 </tr>
 </tbody>
 </table>
-<p><strong>Important</strong> : Night VFR is <strong>NOT allowed</strong> in all European countries!</p>
+<p><strong>Important</strong> : Night VFR is <strong>not allowed</strong> in all European countries.</p>
 <hr />
-<h2><i data-lucide="file-text"></i> PRACTICAL EXAMPLES</h2>
-<h3>Example 1 : Excellent VFR (CAVOK)</h3>
+<h2 id="examples"><i data-lucide="file-text"></i> Practical examples</h2>
+<h3>Example 1 : excellent VFR (CAVOK)</h3>
 <pre><code>METAR LFPG 061200Z 27010KT CAVOK 18/08 Q1020 NOSIG
 </code></pre>
 <p><strong>Analysis</strong> :
@@ -1006,7 +837,7 @@
 - <i data-lucide="check" class="li-ic"></i> Stable pressure (1020 hPa - high pressure)</p>
 <p><strong>Verdict</strong> : <span class="pin" style="background:#4ADE80"></span> <strong>EXCELLENT VFR</strong> - Ideal for a navigation flight</p>
 <hr />
-<h3>Example 2 : Marginal VFR (low ceiling)</h3>
+<h3>Example 2 : marginal VFR (low ceiling)</h3>
 <pre><code>METAR LFPO 061200Z 34012KT 9999 SCT012 BKN025 11/09 Q1008
 </code></pre>
 <p><strong>Analysis</strong> :
@@ -1028,7 +859,7 @@
 - <i data-lucide="triangle-alert" class="li-ic"></i> Calm wind + T-Td spread 1°C → fog possible</p>
 <p><strong>Verdict</strong> : <span class="pin" style="background:#F87171"></span> <strong>IFR</strong> - VFR flight prohibited, fly IFR or wait for improvement</p>
 <hr />
-<h3>Example 4 : Severe IFR (thunderstorm)</h3>
+<h3>Example 4 : severe IFR (thunderstorm)</h3>
 <pre><code>METAR LFPO 061200Z 27025G40KT 2000 +TSRA BKN008 SCT015CB 15/13 Q0998
 </code></pre>
 <p><strong>Analysis</strong> :
@@ -1078,7 +909,7 @@
 - <i data-lucide="triangle-alert" class="li-ic"></i> 15h-18h: marginal, plan a backup plan
 - <i data-lucide="x" class="li-ic"></i> 18h-03h: temporary IFR, VFR flight not recommended</p>
 <hr />
-<h2><i data-lucide="book-open"></i> AVIATION GLOSSARY</h2>
+<h2 id="glossary"><i data-lucide="book-open"></i> Aviation glossary</h2>
 <h3>Weather terms</h3>
 <table>
 <thead>
@@ -1258,7 +1089,7 @@
 </tbody>
 </table>
 <hr />
-<h2><i data-lucide="lightbulb"></i> USAGE TIPS</h2>
+<h2 id="tips"><i data-lucide="lightbulb"></i> Usage tips</h2>
 <h3>Before the flight</h3>
 <ol>
 <li><strong>Check several sources</strong> :</li>
@@ -1312,13 +1143,13 @@
 - <i data-lucide="check" class="li-ic"></i> <strong>Alternates comparator</strong> and route weather (Navigation mode)
 - <i data-lucide="check" class="li-ic"></i> <strong>Flight planner</strong>: courses, times, fuel, terrain — with waypoints inserted at the shortest route and named markers dropped at the pointer
 - <i data-lucide="check" class="li-ic"></i> Generates the <strong>flight file PDF</strong> — A5 nav log, weather, NOTAM, map and VAC (opened in a tab, ready to print)</p>
-<p><strong>What the tool does NOT do (yet)</strong> :
+<p><strong>What the tool does not do (yet)</strong> :
 - <i data-lucide="x" class="li-ic"></i> Does not replace the official weather briefing
 - <i data-lucide="x" class="li-ic"></i> Does not make decisions for you (the verdict is an aid, not an order)
 - <i data-lucide="x" class="li-ic"></i> SIGMET covered in France and the United States; AIRMET: United States only for now</p>
-<p><strong>The final decision</strong> remains that of the <strong>pilot in command</strong>!</p>
+<p><strong>The final decision</strong> remains that of the <strong>pilot in command</strong>.</p>
 <hr />
-<h2><i data-lucide="phone"></i> ADDITIONAL RESOURCES</h2>
+<h2><i data-lucide="phone"></i> Additional resources</h2>
 <h3>Aviation weather websites (France)</h3>
 <ul>
 <li><strong>Météo France Aviation</strong> : https://aviation.meteo.fr</li>
@@ -1345,9 +1176,9 @@
 <li>IFR course (for advanced understanding)</li>
 </ul>
 <hr />
-<h2><i data-lucide="triangle-alert"></i> LEGAL DISCLAIMER</h2>
+<h2><i data-lucide="triangle-alert"></i> Legal disclaimer</h2>
 <p>This application is a <strong>decision-support tool</strong> only.</p>
-<p><strong>It does NOT replace in any way</strong> :
+<p><strong>It does not replace in any way</strong> :
 - An official weather briefing
 - The consultation of NOTAMs
 - The complete analysis of flight conditions
@@ -1358,36 +1189,9 @@
 <p><strong>Version</strong> : 2.0<br />
 <strong>Date</strong> : July 2026<br />
 <strong>Author</strong> : PapaBear</p>
-<p><strong>Safe flying and blue skies!</strong></p>
+<p><strong>Safe flying and blue skies</strong></p>
         <a href="index.html" class="btn-back"><i data-lucide="arrow-left"></i> Back to application</a>
     </div>
-<script>
-document.addEventListener('DOMContentLoaded', () => {
-    const toc = document.querySelector('ol'); 
-    if (!toc) return;
-
-    const headings = Array.from(document.querySelectorAll('h2, h3'));
-    
-    toc.querySelectorAll('li a').forEach((link, i) => {
-        const text = link.textContent.trim().toLowerCase();
-        const matchKey = text.split('(')[0].trim();
-
-        const target = headings.find(h => h.textContent.toLowerCase().includes(matchKey));
-        
-        if (target) {
-            const sectionId = 'chapitre-' + i;
-            target.id = sectionId;
-            
-            link.href = '#' + sectionId;
-            link.style.color = 'var(--primary)';
-            link.style.textDecoration = 'none';
-            link.style.fontWeight = '500';
-        }
-    });
-
-    document.documentElement.style.scrollBehavior = 'smooth';
-});
-</script>
 <a href="#toc" class="btn-floating-toc" title="Back to table of contents"><i data-lucide="chevron-up"></i> Contents</a>
     <script src="vendor/lucide.min.js"></script>
     <script>if (window.lucide) lucide.createIcons();</script>

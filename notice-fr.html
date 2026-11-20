@@ -8,356 +8,168 @@
     <link rel="canonical" href="https://papabear56.pages-perso.free.fr/notice-fr.html">
     <title>Notice d'utilisation — Prévol</title>
     <style>
+        /* Papier crème, encre et filets fins, comme la page d'accueil et les guides.
+           Bleu hydro pour les liens et le filet des sections ; filet tricolore sous le titre. */
         :root {
             --primary: #1E40AF;
             --text: #0F172A;
-            --bg: #F1F4F8;
-            --panel: #ffffff;
-            --border: rgba(15, 23, 42, 0.22);
+            --text-2: #334155;
+            --muted: #6B6458;
+            --bg: #F3EEE2;
+            --panel: #FFFDF8;
+            --raised: #F7F3EA;
+            --border: rgba(31, 27, 22, 0.12);
+            --border-strong: rgba(31, 27, 22, 0.22);
+            --warn: #B45309;
+            --bad: #B42318;
         }
         * { box-sizing: border-box; }
         body {
-            font-family: Verdana, "Segoe UI", sans-serif;
-            line-height: 1.6;
+            margin: 0;
+            font-family: 'DM Sans', Verdana, "Segoe UI", sans-serif;
+            font-size: 15px;
+            line-height: 1.65;
             color: var(--text);
             background: var(--bg);
-            margin: 0;
-            padding: 0;
         }
         .container {
-            max-width: 1000px;
-            margin: 0 auto;
-            padding: 20px;
+            max-width: 960px;
+            margin: 24px auto 48px;
+            padding: 8px 48px 48px;
             background: var(--panel);
-            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            box-shadow: 0 1px 2px rgba(31, 27, 22, 0.05), 0 8px 24px rgba(31, 27, 22, 0.06);
         }
+        h1, h2, h3 { font-family: 'DM Sans', Verdana, sans-serif; font-weight: 600; letter-spacing: 0; text-transform: none; color: var(--text); }
         h1 {
-            color: var(--primary);
-            border-bottom: 3px solid;
+            margin: 32px 0 0;
+            padding-bottom: 16px;
+            font-size: 32px;
+            line-height: 1.2;
+            border-bottom: 2px solid;
             border-image: linear-gradient(90deg, #1E40AF 0%, #FFFFFF 50%, #D52B1E 100%) 1;
-            padding-bottom: 10px;
-            margin-top: 40px;
         }
+        h1 + h2 { margin: 12px 0 0; padding: 0; border: none; font-size: 16px; font-weight: 400; color: var(--muted); }
         h2 {
-            color: #1E40AF;
-            border-left: 4px solid var(--primary);
+            margin: 48px 0 16px;
             padding-left: 12px;
-            margin-top: 30px;
+            font-size: 22px;
+            line-height: 1.3;
+            border-left: 3px solid var(--primary);
         }
-        h3 {
-            color: #2E7D32;
-            margin-top: 20px;
-        }
+        h3 { margin: 32px 0 8px; font-size: 16px; line-height: 1.4; }
+        h1 svg, h2 svg, h3 svg { width: 18px; height: 18px; margin-right: 8px; vertical-align: -2px; color: var(--muted); }
+        h1 svg { width: 24px; height: 24px; vertical-align: -3px; }
+        a { color: var(--primary); }
+        #toc + ol a { font-weight: 500; text-decoration: none; }
+        #toc + ol a:hover { text-decoration: underline; }
+        @media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
+        h2[id] { scroll-margin-top: 16px; }
+        hr { margin: 32px 0; border: none; border-top: 1px solid var(--border); }
         table {
             width: 100%;
-            border-collapse: collapse;
             margin: 20px 0;
-            background: white;
-            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+            border-collapse: separate;
+            border-spacing: 0;
+            background: var(--panel);
+            border: 1px solid var(--border-strong);
+            border-radius: 12px;
+            overflow: hidden;
+            font-size: 14px;
         }
-        th, td {
-            padding: 12px;
-            text-align: left;
-            border: 1px solid var(--border);
-        }
-        th {
-            background: var(--primary);
-            color: white;
-            font-weight: 600;
-        }
-        tr:nth-child(even) {
-            background: #f5f5f5;
-        }
+        th, td { padding: 12px 16px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--border); }
+        th + th, td + td { border-left: 1px solid var(--border); }
+        tr:last-child > td { border-bottom: none; }
+        th { background: var(--raised); color: var(--text); font-weight: 600; }
         code {
-            background: #f4f4f4;
-            padding: 2px 6px;
-            border-radius: 3px;
-            font-family: 'Courier New', monospace;
+            padding: 1px 6px;
+            background: var(--raised);
+            border: 1px solid var(--border);
+            border-radius: 4px;
+            font-family: 'DM Mono', Consolas, monospace;
             font-size: 0.9em;
         }
         pre {
-            background: #2d2d2d;
-            color: #f8f8f2;
-            padding: 15px;
-            border-radius: 5px;
+            margin: 16px 0;
+            padding: 16px;
             overflow-x: auto;
-            margin: 15px 0;
+            background: #1A1E27;
+            color: #EEF0F5;
+            border-radius: 8px;
+            font-family: 'DM Mono', Consolas, monospace;
+            font-size: 13px;
         }
-        pre code {
-            background: none;
-            color: inherit;
-            padding: 0;
+        pre code { padding: 0; background: none; border: none; color: inherit; }
+        /* Encadrés : surface neutre, la couleur ne marque que le filet de gauche. */
+        .success, .warning, .danger {
+            margin: 20px 0;
+            padding: 16px 20px;
+            background: var(--raised);
+            border: 1px solid var(--border);
+            border-left: 3px solid var(--primary);
+            border-radius: 0 8px 8px 0;
         }
-        .demo-lang { position: relative; display: inline-block; width: 22px; height: 16px; border-radius: 3px; overflow: hidden; vertical-align: -3px; }
+        .warning { border-left-color: var(--warn); }
+        .danger { border-left-color: var(--bad); }
+        .success > :first-child, .warning > :first-child, .danger > :first-child { margin-top: 0; }
+        .success > :last-child, .warning > :last-child, .danger > :last-child { margin-bottom: 0; }
+        /* Reproductions des contrôles de l'appli dans le texte */
+        .demo-lang { position: relative; display: inline-block; width: 22px; height: 16px; border-radius: 4px; overflow: hidden; vertical-align: -3px; }
         .demo-flag-fr, .demo-flag-en, .demo-flag-line { position: absolute; top: 0; left: 0; width: 100%; height: 100%; }
         .demo-flag-fr { background: url('https://flagcdn.com/w40/fr.png') no-repeat center center; background-size: cover; clip-path: polygon(0 0, 100% 0, 0 100%); }
         .demo-flag-en { background: url('https://flagcdn.com/w40/gb.png') no-repeat center center; background-size: cover; clip-path: polygon(100% 0, 100% 100%, 0 100%); }
         .demo-flag-line { background: linear-gradient(to top left, transparent 49.5%, rgba(255,255,255,0.4) 49.5%, rgba(255,255,255,0.4) 50.5%, transparent 50.5%); }
-        .demo-seg { display: inline-flex; border: 1px solid #cbd5e1; border-radius: 8px; padding: 2px; vertical-align: middle; background: #f8fafc; }
-        .demo-seg span { font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 6px; color: #64748b; }
-        .demo-seg span.on { background: #1E40AF; color: #fff; }
+        .demo-seg { display: inline-flex; padding: 2px; vertical-align: middle; background: var(--raised); border: 1px solid var(--border-strong); border-radius: 8px; }
+        .demo-seg span { padding: 2px 8px; border-radius: 6px; font-size: 12px; font-weight: 500; color: var(--muted); }
+        .demo-seg span.on { background: var(--primary); color: #fff; }
+        .demo-select, .demo-btn {
+            display: inline-flex; align-items: center; gap: 4px;
+            padding: 4px 8px; vertical-align: middle;
+            background: var(--panel); border: 1px solid var(--border-strong); border-radius: 6px;
+            font-size: 12px; font-weight: 500; color: var(--text-2);
+        }
+        .demo-btn { gap: 6px; }
+        .demo-btn svg { width: 14px; height: 14px; }
         .pin { display: inline-block; width: 12px; height: 12px; border-radius: 50%; border: 1px solid rgba(0,0,0,0.25); vertical-align: -2px; }
         .rwy { display: inline-block; width: 14px; height: 3px; border-radius: 2px; vertical-align: 2px; }
         .li-ic { width: 14px; height: 14px; vertical-align: -2px; }
-        .pin { display: inline-block; width: 12px; height: 12px; border-radius: 50%; border: 1px solid rgba(0,0,0,0.25); vertical-align: -2px; }
-        .demo-select { display: inline-flex; align-items: center; gap: 4px; border: 1px solid #cbd5e1; background: #fff; border-radius: 6px; padding: 3px 8px; font-size: 12px; color: #555; }
         .rp-sym svg { vertical-align: middle; }
-        .demo-btn { display: inline-flex; align-items: center; gap: 6px; border: 1px solid #cbd5e1; background: #fff; border-radius: 6px; padding: 4px 9px; font-size: 12px; font-weight: 500; color: #555; vertical-align: middle; }
-        .demo-btn svg { width: 14px; height: 14px; }
-        h1 svg, h2 svg, h3 svg { width: 20px; height: 20px; vertical-align: -3px; margin-right: 6px; }
-        .btn-back svg { width: 14px; height: 14px; }
-        .btn-floating-toc svg { width: 15px; height: 15px; }
-        .btn-back {
-            display: inline-flex;
-            align-items: center;
-            gap: 8px;
-            background: var(--panel);
-            color: #555;
-            padding: 5px 12px;
-            text-decoration: none;
-            border: 1px solid var(--border);
-            border-radius: 6px;
-            margin: 20px 0;
-            font-weight: 500;
-            font-size: 12px;
-            height: 26px;
-            transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
+        .btn-back, .btn-floating-toc {
+            display: inline-flex; align-items: center; gap: 8px;
+            padding: 6px 12px;
+            background: var(--panel); color: var(--text-2);
+            border: 1px solid var(--border-strong); border-radius: 8px;
+            font-size: 13px; font-weight: 500; text-decoration: none;
+            transition: background-color .15s, border-color .15s, color .15s;
         }
-        .btn-back:hover {
-            border-color: var(--primary);
-            color: var(--primary);
-            background: #f0f7fc;
-        }
-        .btn-back:active {
-            background: #e7f2fa;
-        }
-        .btn-back svg {
-            width: 14px;
-            height: 14px;
-            flex-shrink: 0;
-        }
-        .btn-back:hover svg {
-            transform: none;
-        }
-        .btn-floating-toc {
-            position: fixed;
-            bottom: 24px;
-            right: 24px;
-            display: inline-flex;
-            align-items: center;
-            gap: 7px;
-            background: var(--panel);
-            color: #555;
-            padding: 7px 13px;
-            text-decoration: none;
-            border: 1px solid var(--border);
-            border-radius: 999px;
-            font-weight: 500;
-            font-size: 12px;
-            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
-            transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
-            z-index: 1000;
-        }
-        .btn-floating-toc:hover {
-            border-color: var(--primary);
-            color: var(--primary);
-            background: #f0f7fc;
-        }
-        .toc {
-            background: #f0f7ff;
-            border-left: 4px solid var(--primary);
-            padding: 15px 20px;
-            margin: 20px 0;
-        }
-        .toc ul {
-            margin: 10px 0;
-            padding-left: 20px;
-        }
-        .warning {
-            background: #fff3cd;
-            border-left: 4px solid #ffc107;
-            padding: 15px;
-            margin: 20px 0;
-        }
-        .success {
-            background: #d4edda;
-            border-left: 4px solid #28a745;
-            padding: 15px;
-            margin: 20px 0;
-        }
-        .danger {
-            background: #f8d7da;
-            border-left: 4px solid #dc3545;
-            padding: 15px;
-            margin: 20px 0;
+        .btn-back { margin: 24px 0 0; }
+        .btn-floating-toc { position: fixed; right: 24px; bottom: 24px; z-index: 1000; box-shadow: 0 2px 8px rgba(31, 27, 22, 0.10); }
+        .btn-back:hover, .btn-floating-toc:hover { background: var(--raised); border-color: var(--text-2); color: var(--text); }
+        .btn-back svg, .btn-floating-toc svg { width: 14px; height: 14px; flex-shrink: 0; }
+        @media (max-width: 768px) {
+            body { font-size: 14px; }
+            .container { margin: 0; padding: 4px 16px 32px; border: none; border-radius: 0; box-shadow: none; }
+            h1 { font-size: 26px; }
+            h2 { margin-top: 40px; font-size: 20px; }
+            table { font-size: 13px; }
+            th, td { padding: 8px 10px; }
+            .btn-floating-toc { right: 16px; bottom: 16px; }
         }
         @media print {
-        .demo-lang { position: relative; display: inline-block; width: 22px; height: 16px; border-radius: 3px; overflow: hidden; vertical-align: -3px; }
-        .demo-flag-fr, .demo-flag-en, .demo-flag-line { position: absolute; top: 0; left: 0; width: 100%; height: 100%; }
-        .demo-flag-fr { background: url('https://flagcdn.com/w40/fr.png') no-repeat center center; background-size: cover; clip-path: polygon(0 0, 100% 0, 0 100%); }
-        .demo-flag-en { background: url('https://flagcdn.com/w40/gb.png') no-repeat center center; background-size: cover; clip-path: polygon(100% 0, 100% 100%, 0 100%); }
-        .demo-flag-line { background: linear-gradient(to top left, transparent 49.5%, rgba(255,255,255,0.4) 49.5%, rgba(255,255,255,0.4) 50.5%, transparent 50.5%); }
-        .demo-seg { display: inline-flex; border: 1px solid #cbd5e1; border-radius: 8px; padding: 2px; vertical-align: middle; background: #f8fafc; }
-        .demo-seg span { font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 6px; color: #64748b; }
-        .demo-seg span.on { background: #1E40AF; color: #fff; }
-        .pin { display: inline-block; width: 12px; height: 12px; border-radius: 50%; border: 1px solid rgba(0,0,0,0.25); vertical-align: -2px; }
-        .rwy { display: inline-block; width: 14px; height: 3px; border-radius: 2px; vertical-align: 2px; }
-        .li-ic { width: 14px; height: 14px; vertical-align: -2px; }
-        .pin { display: inline-block; width: 12px; height: 12px; border-radius: 50%; border: 1px solid rgba(0,0,0,0.25); vertical-align: -2px; }
-        .demo-select { display: inline-flex; align-items: center; gap: 4px; border: 1px solid #cbd5e1; background: #fff; border-radius: 6px; padding: 3px 8px; font-size: 12px; color: #555; }
-        .rp-sym svg { vertical-align: middle; }
-        .demo-btn { display: inline-flex; align-items: center; gap: 6px; border: 1px solid #cbd5e1; background: #fff; border-radius: 6px; padding: 4px 9px; font-size: 12px; font-weight: 500; color: #555; vertical-align: middle; }
-        .demo-btn svg { width: 14px; height: 14px; }
-        h1 svg, h2 svg, h3 svg { width: 20px; height: 20px; vertical-align: -3px; margin-right: 6px; }
-        .btn-back svg { width: 14px; height: 14px; }
-        .btn-floating-toc svg { width: 15px; height: 15px; }
-        .btn-back { display: none; }
-            .btn-floating-toc { display: none; }
-            body { background: white; }
-            .container { box-shadow: none; }
+            .btn-back, .btn-floating-toc { display: none; }
+            body { background: #fff; }
+            .container { margin: 0; padding: 0; border: none; box-shadow: none; }
         }
-        @media (max-width: 768px) {
-            .container { padding: 10px; }
-            table { font-size: 0.9em; }
-        }
-        .mockup { margin: 24px 0; }
-        .mockup-caption {
-            text-align: center;
-            font-size: 0.85em;
-            color: #666;
-            font-style: italic;
-            margin-top: 8px;
-        }
-        .mockup-stage {
-            background: #020617;
-            border-radius: 12px;
-            padding: 18px;
-            box-shadow: 0 4px 20px rgba(0,0,0,0.4);
-            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-            color: #F8FAFC;
-        }
-        .mck-gonogo {
-            border-radius: 10px;
-            border: 1px solid;
-            border-left-width: 5px;
-            padding: 16px 20px;
-        }
-        .mck-gonogo-header { display: flex; align-items: center; gap: 14px; }
-        .mck-gonogo-icon {
-            width: 52px; height: 52px; border-radius: 50%;
-            display: flex; align-items: center; justify-content: center;
-            font-size: 26px; border: 3px solid;
-        }
-        .mck-gonogo-verdict { font-size: 22px; font-weight: 900; letter-spacing: 1px; line-height: 1.1; }
-        .mck-gonogo-sub { font-size: 12px; color: #94A3B8; margin-top: 2px; }
-        .mck-gonogo-cat {
-            text-align: center; padding: 6px 14px;
-            background: rgba(0,0,0,0.35); border-radius: 8px; margin-left: auto;
-        }
-        .mck-gonogo-cat-lbl { font-size: 9px; color: #94A3B8; text-transform: uppercase; letter-spacing: 1px; }
-        .mck-gonogo-cat-val { font-size: 18px; font-weight: 700; }
-        .mck-reasons { margin-top: 12px; display: flex; flex-direction: column; gap: 6px; }
-        .mck-reason {
-            display: flex; align-items: center; gap: 8px;
-            padding: 7px 11px; border-radius: 6px; font-size: 12.5px;
-        }
-        .mck-reason-icon { font-size: 16px; flex-shrink: 0; }
-        .mck-go   { border-color: #10B981; background: rgba(16,185,129,0.08); }
-        .mck-go .mck-gonogo-icon { background: rgba(16,185,129,0.13); border-color: #10B981; color: #10B981; }
-        .mck-go .mck-gonogo-verdict, .mck-go .mck-gonogo-cat-val { color: #10B981; }
-        .mck-caution { border-color: #F59E0B; background: rgba(245,158,11,0.08); }
-        .mck-caution .mck-gonogo-icon { background: rgba(245,158,11,0.13); border-color: #F59E0B; color: #F59E0B; }
-        .mck-caution .mck-gonogo-verdict, .mck-caution .mck-gonogo-cat-val { color: #F59E0B; }
-        .mck-nogo { border-color: #EF4444; background: rgba(239,68,68,0.08); }
-        .mck-nogo .mck-gonogo-icon { background: rgba(239,68,68,0.13); border-color: #EF4444; color: #EF4444; }
-        .mck-nogo .mck-gonogo-verdict, .mck-nogo .mck-gonogo-cat-val { color: #EF4444; }
-        .mck-r-danger { background: rgba(239,68,68,0.1); color: #FCA5A5; }
-        .mck-r-caution { background: rgba(245,158,11,0.1); color: #FCD34D; }
-        .mck-r-ok { background: rgba(16,185,129,0.1); color: #6EE7B7; }
-        .mck-window {
-            border-radius: 10px; border: 1px solid; border-left-width: 4px;
-            padding: 14px 18px;
-        }
-        .mck-window-content { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
-        .mck-w-icon {
-            width: 42px; height: 42px; border-radius: 50%;
-            display: flex; align-items: center; justify-content: center;
-            font-size: 22px; border: 2px solid; flex-shrink: 0;
-        }
-        .mck-w-status { font-weight: 700; font-size: 13px; letter-spacing: 0.5px; }
-        .mck-w-detail { font-size: 12px; color: #94A3B8; margin-top: 2px; }
-        .mck-w-times { display: flex; gap: 16px; margin-left: auto; flex-wrap: wrap; }
-        .mck-w-time { text-align: center; }
-        .mck-w-time-lbl { color: #94A3B8; text-transform: uppercase; font-size: 9px; letter-spacing: 1px; }
-        .mck-w-time-val { font-family: 'Courier New', monospace; font-weight: 700; color: #F8FAFC; font-size: 14px; }
-        .mck-w-open { border-color: #10B981; background: rgba(16,185,129,0.12); }
-        .mck-w-open .mck-w-icon { background: rgba(16,185,129,0.13); border-color: #10B981; }
-        .mck-w-open .mck-w-status { color: #10B981; }
-        .mck-w-closing { border-color: #F59E0B; background: rgba(245,158,11,0.12); }
-        .mck-w-closing .mck-w-icon { background: rgba(245,158,11,0.13); border-color: #F59E0B; }
-        .mck-w-closing .mck-w-status { color: #F59E0B; }
-        .mck-w-night { border-color: #EF4444; background: rgba(239,68,68,0.12); }
-        .mck-w-night .mck-w-icon { background: rgba(239,68,68,0.13); border-color: #EF4444; }
-        .mck-w-night .mck-w-status { color: #EF4444; }
-        .mck-map {
-            border-radius: 8px; overflow: hidden; border: 1px solid #1E293B;
-            position: relative; height: 220px;
-            background:
-                linear-gradient(135deg, #0a1525 0%, #0d1830 100%);
-        }
-        .mck-map-grid {
-            position: absolute; inset: 0;
-            background-image:
-                linear-gradient(rgba(255,255,255,0.04) 1px, transparent 1px),
-                linear-gradient(90deg, rgba(255,255,255,0.04) 1px, transparent 1px);
-            background-size: 30px 30px;
-        }
-        .mck-map-route {
-            position: absolute; top: 30%; left: 15%; width: 60%; height: 0;
-            border-top: 2.5px dashed #FBBF24; transform: rotate(18deg); transform-origin: left center;
-        }
-        .mck-map-pin {
-            position: absolute; transform: translate(-50%, -50%);
-            width: 16px; height: 16px; border-radius: 50%;
-            border: 2px solid #fff; box-shadow: 0 0 8px rgba(0,0,0,0.5);
-        }
-        .mck-map-pin-lg { width: 22px; height: 22px; border-width: 3px; }
-        .mck-pin-vfr { background: #4ADE80; }
-        .mck-pin-mvfr { background: #1E40AF; }
-        .mck-pin-ifr { background: #F87171; }
-        .mck-pin-lifr { background: #D946EF; }
-        .mck-pin-current { background: #FBBF24; }
-        .mck-map-label {
-            position: absolute; transform: translate(-50%, 12px);
-            font-size: 9px; color: #94A3B8; font-family: monospace; white-space: nowrap;
-        }
-        .mck-map-radar {
-            position: absolute; top: 55%; left: 45%;
-            width: 90px; height: 60px; border-radius: 50%;
-            background: radial-gradient(ellipse, rgba(96,165,250,0.25), rgba(74,222,128,0.2) 50%, transparent 70%);
-            filter: blur(2px);
-        }
-        .mck-map-legend {
-            display: flex; gap: 14px; flex-wrap: wrap;
-            padding: 8px 4px 0; font-size: 11px; color: #94A3B8;
-        }
-        .mck-ml-item { display: flex; align-items: center; gap: 5px; }
-        .mck-ml-dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; border: 1px solid rgba(255,255,255,0.3); }
-        body { font-size: 14px; }
-        h1 { font-family: 'DM Sans', Verdana, sans-serif; font-size: 22px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; }
-        h2 { font-family: 'DM Sans', Verdana, sans-serif; font-size: 15px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; color: #0F172A; }
-        h3 { font-family: 'DM Sans', Verdana, sans-serif; font-size: 13.5px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; }
-        code, pre { font-family: 'DM Mono', Consolas, monospace; }
-        .container { border: 1px solid var(--border); border-radius: 9px; box-shadow: 0 3px 12px rgba(15, 23, 42, 0.12); }
 </style>
 </head>
 <body>
     <div class="container">
         <a href="index.html" class="btn-back"><i data-lucide="arrow-left"></i> Retour à l'application</a>
-        <h1><i data-lucide="book-open"></i> NOTICE D'UTILISATION</h1>
+        <h1><i data-lucide="book-open"></i> Notice d'utilisation</h1>
 <h2>Guide complet pour pilote VFR</h2>
 <hr />
-<h2 id="toc"><i data-lucide="list"></i> TABLE DES MATIÈRES</h2>
+<h2 id="toc"><i data-lucide="list"></i> Table des matières</h2>
 <ol>
 <li><a href="#demarrage">Démarrage rapide</a></li>
 <li><a href="#interface">Interface et fonctionnalités</a></li>
@@ -365,7 +177,7 @@
 <li><a href="#situation">Conscience situationnelle</a></li>
 <li><a href="#navigation">Navigation</a></li>
 <li><a href="#frequences">Fréquences et info terrain</a></li>
-<li><a href="#confort">Confort &amp; Personnalisation</a></li>
+<li><a href="#confort">Confort et personnalisation</a></li>
 <li><a href="#decryptage-metar">Décryptage METAR</a></li>
 <li><a href="#decryptage-taf">Décryptage TAF</a></li>
 <li><a href="#minima-vfr">Minima VFR (VMC)</a></li>
@@ -374,7 +186,7 @@
 <li><a href="#conseils">Conseils d'utilisation</a></li>
 </ol>
 <hr />
-<h2 id="demarrage"><i data-lucide="rocket"></i> DÉMARRAGE RAPIDE</h2>
+<h2 id="demarrage"><i data-lucide="rocket"></i> Démarrage rapide</h2>
 <h3>Première utilisation</h3>
 <ol>
 <li>Saisissez un <strong>code OACI</strong> (ex: <code>LFPG</code>) ou un <strong>nom de terrain</strong> (ex: <code>Paris</code>) dans la barre de recherche.</li>
@@ -389,7 +201,7 @@
 <p>Cliquez-glissez sur le graphique pour régler votre <strong>heure d'arrivée prévue</strong> (UTC). Toutes les prévisions TAF se recalculent à cet instant. Double-clic pour réinitialiser.</p>
 <p>Le plan de vol a sa propre heure : le champ <strong>Départ (UTC)</strong> du calcul de navigation. Le vent en altitude, la détection de la nuit, la coupe des nuages et la fenêtre des NOTAM sont calculés pour cette heure, et une ligne rappelle le départ et l'arrivée estimée en tête du calcul. L'heure de départ figure aussi sur la page « Calcul de navigation » du log de nav PDF. Champ vide, le plan est calculé pour un départ immédiat. Une heure déjà passée de plus d'une heure désigne le lendemain.</p>
 <p>La <strong>ligne Soleil</strong> trace la hauteur du soleil. À l'heure d'arrivée prévue, l'icône indique le jour (soleil jaune), le soleil bas sous 6° (orangé), le crépuscule civil (demi-soleil sur l'horizon) ou la nuit aéronautique (lune dans sa phase réelle du jour). Une légende sous la ligne rappelle ces icônes et les repères de lever et de coucher.</p>
-<h2 id="interface"><i data-lucide="layout-dashboard"></i> INTERFACE ET FONCTIONNALITÉS</h2>
+<h2 id="interface"><i data-lucide="layout-dashboard"></i> Interface et fonctionnalités</h2>
 
 <h3>Recherche et autocomplétion</h3>
 <ul>
@@ -479,7 +291,7 @@
 <li><strong>Unités</strong> : la saisie et l'affichage se font dans les unités de l'avion.</li>
 <li><em>Le centrogramme est une aide à la préparation : la fiche de pesée et le manuel de vol restent la référence légale.</em></li>
 </ul>
-<h2 id="decision"><i data-lucide="circle-check"></i> AIDE À LA DÉCISION</h2>
+<h2 id="decision"><i data-lucide="circle-check"></i> Aide à la décision</h2>
 
 <h3>Bannière GO / NO-GO</h3>
 <p>La fonctionnalité centrale : une bannière qui <strong>croise toutes les données disponibles</strong> et affiche un verdict en un coup d'œil.</p>
@@ -542,7 +354,7 @@
 <li>Activation/désactivation individuelle de chaque paramètre</li>
 <li>Sauvegarde dans le navigateur, restauration automatique</li>
 </ul>
-<h2 id="situation"><i data-lucide="map"></i> CONSCIENCE SITUATIONNELLE</h2>
+<h2 id="situation"><i data-lucide="map"></i> Conscience situationnelle</h2>
 
 <h3>Créneau de vol jour VFR</h3>
 <p>Bannière qui affiche les <strong>heures de lever et coucher du soleil</strong> (UTC et locales), le statut du créneau de vol (ouvert / bientôt fermé / nuit) et un <strong>compte à rebours</strong> avant la tombée de la nuit. Mise à jour en direct toutes les minutes.</p>
@@ -620,7 +432,7 @@
 
 <h3>Niveau de givrage</h3>
 <p>Évalue le <strong>niveau de congélation</strong> (isotherme 0°C) et le risque de givrage si les nuages s'étendent au-dessus.</p>
-<h2 id="navigation"><i data-lucide="plane"></i> NAVIGATION</h2>
+<h2 id="navigation"><i data-lucide="plane"></i> Navigation</h2>
 
 <h3>Mode Vol local / Navigation</h3>
 <p>Le bouton toggle <strong><span class="demo-seg"><span class="on">Local</span><span>Navigation</span></span></strong> adapte l'affichage :</p>
@@ -709,7 +521,7 @@
 <li>Exemple : parc de 2 éoliennes, sommet 1 122 ft → altitude mini 1 700 ft ; branche prévue à 1 500 ft → conflit, « Monter à 1 700 ft ».</li>
 </ul>
 <p><strong>Lisibilité sur la carte</strong> : les repères d'agglomération et d'obstacle qui se touchent sont regroupés sous un compteur ; touchez-le pour les lister et monter d'un coup à la plus élevée de leurs altitudes mini, ou zoomez pour les séparer. Les étiquettes d'étape se placent une fois sur deux de chaque côté de la route et s'adaptent à la longueur de la branche à l'écran : une ligne, un bloc de deux lignes (<code>107° 66NM</code>, <code>38' 2500ft</code>), ou le cap seul — touchez-le pour afficher le reste. Une étiquette n'apparaît que si plus de 60 % de sa branche se voit, ni hors de la carte ni sous un bouton. Sur téléphone, les noms des terrains de la route disparaissent au zoom 7 et en dessous.</p>
-<h2 id="frequences"><i data-lucide="radio-tower"></i> FRÉQUENCES ET INFO TERRAIN</h2>
+<h2 id="frequences"><i data-lucide="radio-tower"></i> Fréquences et info terrain</h2>
 
 <p>En mode Navigation, les onglets Fréquences et Info terrain, ainsi que le panneau Performances piste, couvrent <strong>tous les terrains du vol</strong> : départ, étapes posées, arrivée et dégagement, chacun titré par son rôle (« Fréquences d’étape · LFRI »). Ils se mettent à jour dès que la route, une pose ou le dégagement change. Chaque terrain du vol garde son bloc de fréquences, y compris un terrain de toucher. Les fréquences viennent de l'AIP du SIA et de l'en-tête de la <strong>carte VAC</strong> du terrain, relue à chaque cycle AIRAC : c'est elle qui donne la fréquence d'auto-information des petits terrains (123,500 MHz le plus souvent, parfois une autre). La note du bloc indique « recoupées avec la carte VAC » quand les deux publications concordent, et signale un écart s'il y en a un. Prévol n'affiche jamais de fréquence supposée : un terrain sans fréquence publiée le dit.</p>
 
@@ -721,7 +533,7 @@
 
 <h3>Carte VAC « Atterrissage à vue »</h3>
 <p>Le bouton en bas de l'onglet Info terrain ouvre la <strong>carte VAC officielle</strong> (officielle SIA — tous les terrains de métropole, y compris les plus petits) <strong>dans l'application</strong> : zoom, navigation des pages (les cartes récentes sont multipages) — et chaque carte consultée est <strong>enregistrée sur l'appareil</strong> pour lecture hors ligne. Terrains sans VAC : lien vers le portail AIP du pays.</p>
-<h2 id="confort"><i data-lucide="moon"></i> CONFORT &amp; PERSONNALISATION</h2>
+<h2 id="confort"><i data-lucide="moon"></i> Confort et personnalisation</h2>
 
 
 <h3>Thème sombre / clair</h3>
@@ -751,7 +563,7 @@
 
 <hr />
 
-<h2><i data-lucide="search"></i> DÉCRYPTAGE METAR (L'ESSENTIEL)</h2>
+<h2 id="decryptage-metar"><i data-lucide="search"></i> Décryptage METAR (l'essentiel)</h2>
 <p>L'application décode tout automatiquement — voici simplement les clés pour lire un message brut d'un coup d'œil.</p>
 <p><strong>Exemple annoté :</strong></p>
 <pre>LFRV 061230Z 24012KT 9999 FEW035 18/12 Q1021 NOSIG</pre>
@@ -771,7 +583,7 @@
 </table>
 <p>Les codes plus rares sont dans le <a href="#glossaire">glossaire</a>. Le tableau de bord de l'application traduit chaque message : catégorie de vol, vent et piste en service, minima, tendances.</p>
 
-<h2><i data-lucide="calendar"></i> DÉCRYPTAGE TAF</h2>
+<h2 id="decryptage-taf"><i data-lucide="calendar"></i> Décryptage TAF</h2>
 <h3>Structure générale</h3>
 <p><strong>TAF</strong> = Terminal Aerodrome Forecast (prévision aérodrome)</p>
 <pre><code>TAF LFPG 060500Z 0606/0712 27015KT 9999 SCT040
@@ -875,7 +687,7 @@
 <p><strong>07j 04h → 07j 12h</strong> : Maintien de ces conditions<br />
 → <i data-lucide="x" class="li-ic"></i> <strong>IFR</strong></p>
 <hr />
-<h2 id="minima-vfr"><i data-lucide="gauge"></i> MINIMA VFR (VMC)</h2>
+<h2 id="minima-vfr"><i data-lucide="gauge"></i> Minima VFR (VMC)</h2>
 <p><strong>VMC</strong> = Visual Meteorological Conditions (conditions météo de vol à vue)</p>
 <h3>Espace aérien contrôlé (classes A à E)</h3>
 <p>Sous FL100 — vitesse limitée à <strong>250 kt</strong> :</p>
@@ -1015,9 +827,9 @@
 </tr>
 </tbody>
 </table>
-<p><strong>Important</strong> : Le VFR de nuit n'est <strong>PAS autorisé</strong> dans tous les pays européens !</p>
+<p><strong>Important</strong> : Le VFR de nuit n'est <strong>pas autorisé</strong> dans tous les pays européens.</p>
 <hr />
-<h2><i data-lucide="file-text"></i> EXEMPLES PRATIQUES</h2>
+<h2 id="exemples"><i data-lucide="file-text"></i> Exemples pratiques</h2>
 <h3>Exemple 1 : VFR excellent (CAVOK)</h3>
 <pre><code>METAR LFPG 061200Z 27010KT CAVOK 18/08 Q1020 NOSIG
 </code></pre>
@@ -1101,7 +913,7 @@
 - <i data-lucide="triangle-alert" class="li-ic"></i> 15h-18h : marginal, prévoir plan B
 - <i data-lucide="x" class="li-ic"></i> 18h-03h : IFR temporaire, vol VFR déconseillé</p>
 <hr />
-<h2><i data-lucide="book-open"></i> GLOSSAIRE AVIATION</h2>
+<h2 id="glossaire"><i data-lucide="book-open"></i> Glossaire aviation</h2>
 <h3>Termes météo</h3>
 <table>
 <thead>
@@ -1281,7 +1093,7 @@
 </tbody>
 </table>
 <hr />
-<h2><i data-lucide="lightbulb"></i> CONSEILS D'UTILISATION</h2>
+<h2 id="conseils"><i data-lucide="lightbulb"></i> Conseils d'utilisation</h2>
 <h3>Avant le vol</h3>
 <ol>
 <li><strong>Consultez plusieurs sources</strong> :</li>
@@ -1335,13 +1147,13 @@
 - <i data-lucide="check" class="li-ic"></i> <strong>Comparateur d'alternates</strong> et météo de route (mode Navigation)
 - <i data-lucide="check" class="li-ic"></i> <strong>Planificateur de vol</strong> : caps, temps, carburant, relief — avec waypoints insérés au trajet le plus court et repères nommés posés au pointeur
 - <i data-lucide="check" class="li-ic"></i> Génère le <strong>dossier de vol PDF</strong> — log de nav A5, météo, NOTAM, carte et VAC (ouvert dans un onglet, prêt à imprimer)</p>
-<p><strong>Ce que l'outil ne fait PAS (encore)</strong> :
+<p><strong>Ce que l'outil ne fait pas (encore)</strong> :
 - <i data-lucide="x" class="li-ic"></i> Ne remplace pas le briefing météo officiel
 - <i data-lucide="x" class="li-ic"></i> Ne prend pas de décision à votre place (le verdict est une aide, pas un ordre)
 - <i data-lucide="x" class="li-ic"></i> SIGMET couverts en France et aux États-Unis ; AIRMET : États-Unis uniquement pour l'instant</p>
-<p><strong>La décision finale</strong> reste celle du <strong>commandant de bord</strong> !</p>
+<p><strong>La décision finale</strong> reste celle du <strong>commandant de bord</strong>.</p>
 <hr />
-<h2><i data-lucide="phone"></i> RESSOURCES COMPLÉMENTAIRES</h2>
+<h2><i data-lucide="phone"></i> Ressources complémentaires</h2>
 <h3>Sites météo aviation (France)</h3>
 <ul>
 <li><strong>Météo France Aviation</strong> : https://aviation.meteo.fr</li>
@@ -1368,7 +1180,7 @@
 <li>Stage IFR (pour compréhension avancée)</li>
 </ul>
 <hr />
-<h2><i data-lucide="triangle-alert"></i> AVERTISSEMENT LÉGAL</h2>
+<h2><i data-lucide="triangle-alert"></i> Avertissement légal</h2>
 <p>Cette application est un <strong>outil d'aide à la décision</strong> uniquement.</p>
 <p><strong>Elle ne remplace en AUCUN cas</strong> :
 - Un briefing météo officiel
@@ -1381,36 +1193,9 @@
 <p><strong>Version</strong> : 2.0<br />
 <strong>Date</strong> : Juillet 2026<br />
 <strong>Auteur</strong> : PapaBear</p>
-<p><strong>Vol sûr et ciel bleu !</strong></p>
+<p><strong>Bons vols et ciel bleu</strong></p>
         <a href="index.html" class="btn-back"><i data-lucide="arrow-left"></i> Retour à l'application</a>
     </div>
-<script>
-document.addEventListener('DOMContentLoaded', () => {
-    const toc = document.querySelector('ol'); 
-    if (!toc) return;
-
-    const headings = Array.from(document.querySelectorAll('h2, h3'));
-    
-    toc.querySelectorAll('li a').forEach((link, i) => {
-        const text = link.textContent.trim().toLowerCase();
-        const matchKey = text.split('(')[0].trim();
-
-        const target = headings.find(h => h.textContent.toLowerCase().includes(matchKey));
-        
-        if (target) {
-            const sectionId = 'chapitre-' + i;
-            target.id = sectionId; 
-            
-            link.href = '#' + sectionId;
-            link.style.color = 'var(--primary)';
-            link.style.textDecoration = 'none';
-            link.style.fontWeight = '500';
-        }
-    });
-
-    document.documentElement.style.scrollBehavior = 'smooth';
-});
-</script>
 <a href="#toc" class="btn-floating-toc" title="Retour à la table des matières"><i data-lucide="chevron-up"></i> Sommaire</a>
     <script src="vendor/lucide.min.js"></script>
     <script>if (window.lucide) lucide.createIcons();</script>

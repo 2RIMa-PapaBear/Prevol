@@ -397,6 +397,7 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 ## Journal des versions
 <!-- Journal régénéré automatiquement par scripts/update-docs.mjs à chaque `npm run pub`. -->
 <!-- debut journal -->
+- **2026-11-20** — Notices FR/EN plus sobres : papier crème, titres en casse normale, encadrés neutres à filet de couleur, tableaux allégés, CSS mort retiré,…
 - **2026-11-20** — Audit : synchro plafonnée à 5000 pilotes et transaction BEGIN IMMEDIATE (erreurs en JSON) ; relais : limite de débit sur…
 - **2026-11-20** — Interface plus sobre : fond graphite en thème sombre, libellés en casse normale, carte VMC sur surface neutre, boutons sans halo ni pilule,…
 - **2026-11-20** — Notices FR/EN : zones P traversées par le plan de vol allumées d'office sur la carte (actives H24), P 48 seulement sur NOTAM
@@ -411,9 +412,8 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 - **2026-11-19** — Zones RTBA (AZBA) allumées sur la carte d'après les NOTAM de toute la métropole, quelle que soit la route ; fiche au clic (plafond /…
 - **2026-11-19** — AIRAC: fréquences eAIP + sup AIP (2026-11-19)
 - **2026-11-18** — AIRAC: fréquences eAIP + sup AIP (2026-11-18)
-- **2026-11-17** — Pistes : numéros de seuil blancs cernés de noir sur tous les revêtements et peigne de seuil à chaque bout (gris ardoise sur la neige, aucun…
 <!-- fin journal -->
-<!-- docs:lastSha=b764b8fce7ca272f2ce790a69e811293498d430d -->
+<!-- docs:lastSha=4e3f56aa78fe8559f0c08f49787e2493214fedf0 -->
 
 
 
