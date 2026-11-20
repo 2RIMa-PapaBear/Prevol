@@ -1,4 +1,4 @@
-const CACHE = 'mt-shell-v618';
+const CACHE = 'mt-shell-v619';
 const FAMILLE_SHELL = CACHE.startsWith('mt-shell-vtest-') ? /^mt-shell-vtest-/ : /^mt-shell-v\d+$/;
 const TILES_CACHE = 'mt-tiles-v1';
 // Tuiles gardées par le bouton « Hors ligne » de la carte (js/carte-hors-ligne-ui.js), élaguées par la page.
@@ -32,19 +32,19 @@ const PRECACHE = [
     'manifest.webmanifest',
     'data/transition-altitudes.json',
     'data/parcs-nationaux.json',
-    'css/fonts.css?v=1.636',
-    'css/style.css?v=1.636',
-    'css/wind-compass-styles.css?v=1.636',
-    'js/anti-flash.js?v=1.636',
-    'js/app.js?v=1.636',
-    'js/canal-test.js?v=1.636',
-    'js/gps.js?v=1.636',
-    'js/lib-loader.js?v=1.636',
-    'js/vers-https.js?v=1.636',
-    'vendor/geomag.js?v=1.636',
-    'vendor/lucide.min.js?v=1.636',
-    'vendor/qrcode.min.js?v=1.636',
-    'vendor/suncalc.min.js?v=1.636',
+    'css/fonts.css?v=1.637',
+    'css/style.css?v=1.637',
+    'css/wind-compass-styles.css?v=1.637',
+    'js/anti-flash.js?v=1.637',
+    'js/app.js?v=1.637',
+    'js/canal-test.js?v=1.637',
+    'js/gps.js?v=1.637',
+    'js/lib-loader.js?v=1.637',
+    'js/vers-https.js?v=1.637',
+    'vendor/geomag.js?v=1.637',
+    'vendor/lucide.min.js?v=1.637',
+    'vendor/qrcode.min.js?v=1.637',
+    'vendor/suncalc.min.js?v=1.637',
     'js/agglomerations-ui.js',
     'js/agglomerations.js',
     'js/aircraft-database.js',
