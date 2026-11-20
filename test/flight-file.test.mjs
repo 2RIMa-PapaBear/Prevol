@@ -1,6 +1,6 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
-import { computeFileTiles } from '../js/flight-file.js';
+import { computeFileTiles, tileReason, perfLevelText } from '../js/flight-file.js';
 
 const BASE = {
     metarAgeMin: 30, tafState: 'loaded', arrWeather: null,
@@ -60,5 +60,70 @@ describe('computeFileTiles (B1 v1)', () => {
     test('centrage : hors limites → rouge ; non configuré → ambre', () => {
         assert.equal(computeFileTiles({ ...BASE, wbLevel: 'out' }).wb.status, 'danger');
         assert.equal(computeFileTiles({ ...BASE, wbLevel: null }).wb.status, 'warn');
+    });
+});
+
+describe('Tuile Météo : conditions VMC, pas seulement l’âge du METAR', () => {
+    test('SERA.5005 : IMC avec un METAR récent → rouge, raison « conditions IMC »', () => {
+        const inp = { ...BASE, metarAgeMin: 6, vmcLevel: 'danger' };
+        const t = computeFileTiles(inp);
+        assert.equal(t.weather.status, 'danger');
+        assert.equal(t.weather.vmc, 'danger');
+        assert.equal(tileReason('weather', t, inp, true), 'conditions IMC');
+        assert.equal(tileReason('weather', t, inp, false), 'IMC conditions');
+    });
+
+    test('SERA.5005 : visibilité ou nuages non transmis → rouge, VMC non vérifiables', () => {
+        const inp = { ...BASE, vmcLevel: 'unverified' };
+        const t = computeFileTiles(inp);
+        assert.equal(t.weather.status, 'danger');
+        assert.equal(tileReason('weather', t, inp, true), 'VMC non vérifiables');
+    });
+
+    test('SERA.5005 : conditions limites → ambre, raison « conditions VMC limites »', () => {
+        const inp = { ...BASE, vmcLevel: 'caution' };
+        const t = computeFileTiles(inp);
+        assert.equal(t.weather.status, 'warn');
+        assert.equal(tileReason('weather', t, inp, true), 'conditions VMC limites');
+    });
+
+    test('conditions limites ne masquent pas un METAR périmé (reste rouge)', () => {
+        assert.equal(computeFileTiles({ ...BASE, metarAgeMin: 180, vmcLevel: 'caution' }).weather.status, 'danger');
+    });
+
+    test('VMC, ou conditions inconnues (pas de message analysé) → statut inchangé', () => {
+        assert.equal(computeFileTiles({ ...BASE, vmcLevel: 'ok' }).weather.status, 'ok');
+        assert.equal(computeFileTiles({ ...BASE, vmcLevel: null }).weather.status, 'ok');
+        assert.equal(computeFileTiles({ ...BASE, tafState: null, vmcLevel: 'ok' }).weather.status, 'warn');
+    });
+});
+
+describe('Tuile Perfs piste : piste limitative distincte de la marge faible', () => {
+    test('distance tenue sans marge mais pas avec → ambre, « piste limitative »', () => {
+        const inp = { ...BASE, takeoffLevel: 'limitative' };
+        const t = computeFileTiles(inp);
+        assert.equal(t.perf.status, 'warn');
+        assert.equal(tileReason('perf', t, inp, true), 'piste limitative');
+        assert.equal(tileReason('perf', t, inp, false), 'limiting runway');
+        assert.equal(perfLevelText('limitative', true), ' : piste limitative');
+        assert.equal(perfLevelText('limitative', false), ': limiting runway');
+    });
+
+    test('atterrissage limitatif → « piste limitative » aussi', () => {
+        const inp = { ...BASE, landingLevel: 'limitative' };
+        assert.equal(tileReason('perf', computeFileTiles(inp), inp, true), 'piste limitative');
+    });
+
+    test('marge au-dessus de la distance majorée mais faible → « marge faible » inchangé', () => {
+        const inp = { ...BASE, takeoffLevel: 'caution' };
+        assert.equal(tileReason('perf', computeFileTiles(inp), inp, true), 'marge faible');
+        assert.equal(perfLevelText('caution', true), ' : marge faible');
+    });
+
+    test('limitatif au décollage, impossible à l’atterrissage → rouge, « marge insuffisante »', () => {
+        const inp = { ...BASE, takeoffLevel: 'limitative', landingLevel: 'danger' };
+        const t = computeFileTiles(inp);
+        assert.equal(t.perf.status, 'danger');
+        assert.equal(tileReason('perf', t, inp, true), 'marge insuffisante');
     });
 });

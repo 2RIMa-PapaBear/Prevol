@@ -150,3 +150,4 @@ Les références sont celles citées par le code et les rapports d'audit. Celles
 | R74 | Zone R, D ou P sur le terrain : motif séparé, jamais classe d'espace | — | Audit 07/11, R-13 | js/vfr-minima.js | `if (nom && !zonesRdp.includes(nom)) zonesRdp.push(nom);` |
 | R75 | Vent de face plus fort que la TAS : tronçon impossible, ni vitesse sol ni carburant calculés | GS ≤ 0 | Audit 07/11, C-08 | js/flight-planner.js | `export function fuelImpossible(fuel) {` |
 | R76 | Carburant et temps nécessaires arrondis au supérieur, distances disponibles à l'inférieur, totaux sur la somme non arrondie | 0,1 L, 1 min, 1 m | Audit 07/11, C-12 | js/flight-planner.js | `export const ceil1 = (x) => Math.ceil(x * 10 - 1e-6) / 10 + 0;` |
+| R96 | Dossier de vol : tuile Météo rouge en IMC ou VMC non vérifiables, ambre en conditions limites, quel que soit l'âge du METAR | — | SERA.5005 ; critique du 21/11/2026 | js/flight-file.js | `vmc === 'unverified') w = 'danger';` |

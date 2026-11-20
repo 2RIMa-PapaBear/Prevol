@@ -18,7 +18,12 @@ export function computeFileTiles(i) {
     let w = m;
     if (w === 'ok' && i.tafState == null) w = 'warn';
     if (w === 'ok' && i.arrWeather === false) w = 'warn';
-    t.weather = { status: w, metar: m, taf: i.tafState ?? null, arr: i.arrWeather == null ? null : !!i.arrWeather };
+    // Le vert veut dire « on peut voler », pas seulement « METAR récent » : IMC ou VMC non vérifiables passent au rouge,
+    // conditions limites à l'orange (SERA.5005, mêmes règles que le verdict).
+    const vmc = i.vmcLevel ?? null;
+    if (vmc === 'danger' || vmc === 'unverified') w = 'danger';
+    else if (vmc === 'caution' && w === 'ok') w = 'warn';
+    t.weather = { status: w, metar: m, vmc, taf: i.tafState ?? null, arr: i.arrWeather == null ? null : !!i.arrWeather };
     if (!i.notamCount) t.notam = { status: 'danger', count: 0 };
     else t.notam = {
         status: (i.notamAgeMin == null || i.notamAgeMin > 30) ? 'warn' : 'ok',
@@ -61,6 +66,8 @@ export async function collectFileInputs() {
     const hasDest = mode === 'nav' && /^[A-Z][A-Z0-9]{3}$/.test(destInput) && (destInput !== icao || boucle);
     const metarAgeMin = _metarAgeMin();
     const tafState = _tafState();
+    let vmcLevel = null;
+    try { vmcLevel = (await import('./go-nogo.js')).currentVmcLevel(); } catch {  }
     let arrWeather = null;
     let landingLevel = null;
     if (hasDest) {
@@ -109,7 +116,7 @@ export async function collectFileInputs() {
 
     return {
         mode, icao, dest: hasDest ? destInput : null,
-        metarAgeMin, tafState, arrWeather,
+        metarAgeMin, tafState, arrWeather, vmcLevel,
         notamCount, notamTotal, notamAgeMin, vac,
         fuelRequired, fuelOnBoard, fuelParts,
         fuelImpossible: mode === 'nav' && !!state._lastNavPlan?.plan?.fuel?.impossible,
@@ -193,6 +200,8 @@ function _printHint(inp, t, isFr) {
 export function perfLevelText(level, isFr) {
     if (!level) return ' —';
     if (level === 'ok') return ' ✓';
+    // Tient sans marge mais pas avec : ce n'est pas une « marge faible », c'est une piste limitative (−x m avec la marge).
+    if (level === 'limitative') return isFr ? ' : piste limitative' : ': limiting runway';
     if (level === 'danger') return isFr ? ' : insuffisant' : ': insufficient';
     return isFr ? ' : marge faible' : ': low margin';
 }
@@ -200,10 +209,13 @@ export function tileReason(key, t, inp, isFr) {
     const x = t[key];
     if (!x || x.status === 'ok') return '';
     if (key === 'weather') {
+        if (x.vmc === 'danger') return isFr ? 'conditions IMC' : 'IMC conditions';
+        if (x.vmc === 'unverified') return isFr ? 'VMC non vérifiables' : 'VMC cannot be checked';
         if (inp.metarAgeMin == null) return isFr ? 'METAR absent' : 'no METAR';
         if (x.metar !== 'ok') return isFr ? `METAR de ${_min(inp.metarAgeMin, isFr)}` : `METAR ${_min(inp.metarAgeMin, isFr)} old`;
         if (x.taf == null) return isFr ? 'TAF à charger' : 'TAF missing';
         if (x.arr === false) return isFr ? 'météo d’arrivée indisponible' : 'destination weather unavailable';
+        if (x.vmc === 'caution') return isFr ? 'conditions VMC limites' : 'marginal VMC';
         return '';
     }
     if (key === 'notam') return x.count ? (isFr ? 'dossier de plus de 30 min' : 'briefing older than 30 min') : (isFr ? 'dossier NOTAM non chargé' : 'NOTAM briefing not loaded');
@@ -220,7 +232,10 @@ export function tileReason(key, t, inp, isFr) {
     }
     if (key === 'perf') {
         if (inp.takeoffLevel == null) return isFr ? 'décollage non calculé' : 'takeoff not computed';
-        return x.status === 'danger' ? (isFr ? 'marge insuffisante' : 'insufficient margin') : (isFr ? 'marge faible' : 'low margin');
+        if (x.status === 'danger') return isFr ? 'marge insuffisante' : 'insufficient margin';
+        return [inp.takeoffLevel, inp.landingLevel].includes('limitative')
+            ? (isFr ? 'piste limitative' : 'limiting runway')
+            : (isFr ? 'marge faible' : 'low margin');
     }
     if (key === 'wb') return x.status === 'danger' ? (isFr ? 'hors limites' : 'out of limits') : (isFr ? 'non configuré' : 'not configured');
     return '';
@@ -287,7 +302,8 @@ export async function showFlightFile(forceIcao) {
     body.innerHTML = `
         <div class="ff-grid">
             ${_tile('weather', 'cloud-sun', isFr ? 'Météo' : 'Weather', t.weather.status,
-                `${isFr ? 'METAR' : 'METAR'} ${inp.metarAgeMin != null ? _min(inp.metarAgeMin, isFr) : '—'}`
+                ({ ok: 'VMC · ', caution: isFr ? 'VMC limites · ' : 'Marginal VMC · ', danger: 'IMC · ', unverified: isFr ? 'VMC non vérifiables · ' : 'VMC unverified · ' }[t.weather.vmc] || '')
+                + `METAR ${inp.metarAgeMin != null ? _min(inp.metarAgeMin, isFr) : '—'}`
                 + `${inp.arr != null ? ` · ${isFr ? 'arrivée' : 'dest.'} ${t.weather.arr ? '✓' : '?'}` : ''}`
                 + (t.weather.taf === 'loaded' ? '' : t.weather.taf === 'none'
                     ? ` · TAF ${isFr ? 'sans objet' : 'n/a'}`

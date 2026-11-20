@@ -47,6 +47,33 @@ function _currentVmc(ctx) {
     return { catObj, visiM, ceilFt, ceilUnknown: hasUnmeasuredCeiling(nuageStr || ''), gaps: metarDataGaps(visiStr, nuageStr) };
 }
 
+// Terrain, fenêtre jour/nuit et contexte d'espace aérien du message affiché (communs au verdict et au dossier).
+function _vmcContext(parsed, icao) {
+    const memo = memoGet(parsed.code);
+    const apt = getAirportByICAO(icao);
+    const lat = memo?.lat ?? apt?.lat ?? null;
+    const lon = memo?.lon ?? apt?.lon ?? null;
+    const flightWin = (lat != null && lon != null) ? computeFlightWindow(lat, lon) : null;
+    const nightNow = flightWin?.status === 'night' || flightWin?.status === 'before';
+    const navNight = state._navIsNight === true;
+    const ctx = state._airspaceCtx ? { ...state._airspaceCtx, isNight: nightNow || navNight } : null;
+    return { memo, apt, lat, lon, flightWin, nightNow, navNight, ctx };
+}
+
+// Conditions VMC du message affiché, mêmes règles que le verdict (SERA.5005) : 'ok', 'caution', 'danger',
+// 'unverified' (visibilité ou nuages non transmis) ou null sans message. Sert à la tuile Météo du dossier de vol.
+export function currentVmcLevel() {
+    const parsed = state.lastParsed;
+    if (!parsed) return null;
+    const { ctx } = _vmcContext(parsed, state.requestedIcao || parsed.code);
+    const vmc = _currentVmc(ctx);
+    if (!vmc) return null;
+    const level = vmc.catObj?.verdict?.level;
+    if (level === 'danger') return 'danger';
+    if (vmc.gaps?.visi || vmc.gaps?.cloud) return 'unverified';
+    return level === 'caution' ? 'caution' : level === 'ok' ? 'ok' : 'unverified';
+}
+
 export function evaluateGoNoGo() {
     const parsed = state.lastParsed;
     if (!parsed) return null;
@@ -56,14 +83,7 @@ export function evaluateGoNoGo() {
     const reasons = [];
     let verdict = 'GO';
 
-    const memo = memoGet(parsed.code);
-    const apt = getAirportByICAO(icao);
-    const lat = memo?.lat ?? apt?.lat ?? null;
-    const lon = memo?.lon ?? apt?.lon ?? null;
-    const flightWin = (lat != null && lon != null) ? computeFlightWindow(lat, lon) : null;
-    const nightNow = flightWin?.status === 'night' || flightWin?.status === 'before';
-    const navNight = state._navIsNight === true;
-    const ctx = state._airspaceCtx ? { ...state._airspaceCtx, isNight: nightNow || navNight } : null;
+    const { memo, apt, lat, lon, flightWin, nightNow, navNight, ctx } = _vmcContext(parsed, icao);
     const vmc = _currentVmc(ctx);
     const gaps = vmc?.gaps ?? { visi: true, cloud: true };
     const catObj = vmc?.catObj ?? { cat: 'UNKNOWN', verdict: { vmc: 'UNKNOWN', level: 'unknown', key: 'unknown' } };
