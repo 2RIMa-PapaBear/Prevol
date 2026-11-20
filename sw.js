@@ -228,7 +228,17 @@ function isTile(url) {
 }
 const isVacPdf = (url) =>
     url.origin === self.location.origin && url.pathname.toLowerCase().endsWith('.pdf');
-const isVersioned = (url) => /[?&]v=\d/.test(url.search);
+// Prod : ?v=<n>.<n> ; canal test : ?v=test.<horodatage> (deploy-test.mjs). Même stratégie sur les deux canaux.
+const isVersioned = (url) => /[?&]v=(\d|test\.)/.test(url.search);
+// Le cache des tuiles n'était élagué qu'au changement de version : entre deux mises à jour il grossissait
+// sans borne, et Chrome compte chaque tuile opaque pour plusieurs Mo de quota. Élagage toutes les 100 écritures.
+const ELAGAGE_TOUTES = 100;
+let _ecrituresTuiles = 0;
+function noterEcritureTuile(cacheName) {
+    if (cacheName !== TILES_CACHE || ++_ecrituresTuiles < ELAGAGE_TOUTES) return;
+    _ecrituresTuiles = 0;
+    trimCache(TILES_CACHE, TILES_MAX);
+}
 async function staleWhileRevalidate(request, cacheName = CACHE, secours = null) {
     const cache = await caches.open(cacheName);
     let cached = await cache.match(request);
@@ -239,7 +249,7 @@ async function staleWhileRevalidate(request, cacheName = CACHE, secours = null) 
     }
     const network = fetch(request).then((response) => {
         if (response && (response.ok || response.status === 0 || response.type === 'opaque')) {
-            cache.put(request, response.clone()).catch(() => {});
+            cache.put(request, response.clone()).then(() => noterEcritureTuile(cacheName), () => {});
         }
         return response;
     }).catch(() => cached || Response.error());

@@ -8,12 +8,14 @@ const CORS = {
     'Access-Control-Allow-Origin': '*',
     'Access-Control-Allow-Methods': 'GET, HEAD, OPTIONS',
     'Access-Control-Allow-Headers': '*',
+    'X-Content-Type-Options': 'nosniff',
 };
 import { mergePibChunks, ajouterZonesPib } from './fusion-pib.mjs';
 import { filtrerAzba, AZBA_ZONE, AZBA_DUREE_MIN, AZBA_CACHE_SEC } from './azba-filtre.mjs';
 
 const TTL_PDF_SEC = 7 * 86400;
 const ROUTES_A_COMPTE = /^\/(notam|temsi|fronts|sigmet|azba)$/;
+const ROUTES_LIMITEES = /^\/(temsi|fronts|sigmet|azba)$/;
 const TTL_MAX_METEO_SEC = 300;
 const TTL_MAX_STATIONS_SEC = 3600;
 export function ttlRelais(cible, ttlParam) {
@@ -48,6 +50,13 @@ export default {
         const url = new URL(request.url);
         if (ROUTES_A_COMPTE.test(url.pathname) && !origineAutorisee(request)) {
             return reponse(403, JSON.stringify({ error: 'Origin non autorisee' }), 'application/json');
+        }
+        // Le contrôle d'origine n'arrête que les navigateurs : un script sans en-tête Origin passe. Les routes
+        // servies avec le compte AEROWEB (et /azba, qui interroge SOFIA) ont donc aussi leur limite de débit.
+        if (request.method === 'GET' && ROUTES_LIMITEES.test(url.pathname) && env.LIMITEUR_METEO) {
+            const cle = request.headers.get('cf-connecting-ip') || 'inconnu';
+            const { success } = await env.LIMITEUR_METEO.limit({ key: cle });
+            if (!success) return reponse(429, JSON.stringify({ error: 'trop de requetes, reessayer dans une minute' }), 'application/json');
         }
         if (request.method === 'POST' && url.pathname === '/notam') {
             if (env.LIMITEUR_NOTAM) {
@@ -578,7 +587,8 @@ async function handleGet(request, env, ctx) {
         }
 
         const corps = await amont.text();
-        const type = typeAmont;
+        // Une page HTML amont n'est jamais rendue telle quelle sous l'origine du relais : elle part en texte.
+        const type = /text\/html|xhtml/i.test(typeAmont) ? 'text/plain; charset=utf-8' : typeAmont;
         const sortie = reponse(200, corps, type);
         sortie.headers.set('X-Cache', 'MISS');
         const estPageHtml = corps.trim().startsWith('<') && !corps.toLowerCase().includes('<?xml');

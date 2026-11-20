@@ -15,12 +15,19 @@ header('X-Content-Type-Options: nosniff');
 const TAILLE_MAX = 65536;        // octets de bloc chiffré par pilote
 const REQ_PAR_MINUTE = 30;       // par adresse IP
 const OUBLI_JOURS = 400;         // bloc non consulté depuis : effacé
+const BLOCS_MAX = 5000;          // pilotes au plus par base : borne l'espace disque (5000 × 64 Ko ≈ 320 Mo)
 
 function repondre(int $code, array $corps): never {
     http_response_code($code);
     echo json_encode($corps, JSON_UNESCAPED_SLASHES);
     exit;
 }
+
+// Aucune erreur PHP brute ne sort (elle donnerait le chemin du serveur) : toute exception devient une réponse JSON.
+ini_set('display_errors', '0');
+set_exception_handler(function (Throwable $e): void {
+    repondre(503, ['erreur' => 'serveur occupé']);
+});
 
 // Base hors des dossiers publiés (/test/ est recréé par deploy:test --mirror), une par canal :
 // /prevol-sync/ pour le canal test (sa base d'origine), /prevol-sync-prod/ pour la prod.
@@ -84,17 +91,23 @@ if ($methode === 'POST') {
     $rev = $entree['rev'] ?? null;
     if (!is_string($blob) || strlen($blob) > TAILLE_MAX || !preg_match('/^[A-Za-z0-9+\/=]+$/', $blob)) repondre(413, ['erreur' => 'bloc']);
     if (!is_int($rev) || $rev < 0) repondre(400, ['erreur' => 'rev']);
-    $db->beginTransaction();
+    // BEGIN IMMEDIATE : le verrou d'écriture est pris avant la lecture de rev. Deux envois simultanés
+    // passent alors l'un après l'autre (busy_timeout), au lieu que le second échoue faute de pouvoir prendre le verrou.
+    $db->exec('BEGIN IMMEDIATE');
     $b = $lire();
     $actuelle = $b ? (int)$b['rev'] : 0;
     if ($rev !== $actuelle) {
-        $db->rollBack();
+        $db->exec('ROLLBACK');
         repondre(409, $b ? ['rev' => $actuelle, 'blob' => $b['blob'], 'maj' => (int)$b['maj']] : ['rev' => 0]);
+    }
+    if (!$b && (int)$db->query('SELECT COUNT(*) FROM blocs')->fetchColumn() >= BLOCS_MAX) {
+        $db->exec('ROLLBACK');
+        repondre(507, ['erreur' => 'stockage plein']);
     }
     $t = time();
     $db->prepare('INSERT INTO blocs (cle, rev, blob, maj, vu) VALUES (?, ?, ?, ?, ?) ON CONFLICT(cle) DO UPDATE SET rev = excluded.rev, blob = excluded.blob, maj = excluded.maj, vu = excluded.vu')
         ->execute([$cle, $actuelle + 1, $blob, $t, $t]);
-    $db->commit();
+    $db->exec('COMMIT');
     repondre(200, ['rev' => $actuelle + 1, 'maj' => $t]);
 }
 

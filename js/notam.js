@@ -379,10 +379,10 @@ function _marqueCat(list, hz) {
 }
 function _notamHtml(n, hz = null) {
     const a = hz?.get(String(n.id));
-    const body = notamBody(n).replace(/</g, '&lt;');
+    const body = escapeHtml(notamBody(n));
     const fr = n.multiLanguage && n.multiLanguage.itemE;
     const orig = (fr && n.itemE && n.itemE.trim() && n.itemE.trim() !== fr.trim())
-        ? `<details class="notam-orig"><summary class="notam-orig-toggle">${isFr() ? 'Original (EN)' : 'Original (EN)'}</summary><div class="notam-orig-body">${n.itemE.replace(/</g, '&lt;')}</div></details>`
+        ? `<details class="notam-orig"><summary class="notam-orig-toggle">${isFr() ? 'Original (EN)' : 'Original (EN)'}</summary><div class="notam-orig-body">${escapeHtml(n.itemE)}</div></details>`
         : '';
     const loc = n.itemA && n.itemA !== n.sectionCode ? `<span class="notam-loc">${escapeHtml(n.itemA)}</span>` : '';
     return `<li class="notam-item${a && a.level !== 'info' ? ` nz-item-${a.level}` : ''}" data-nz-id="${escapeHtml(n.id)}">
