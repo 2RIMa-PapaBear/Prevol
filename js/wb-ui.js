@@ -118,7 +118,7 @@ function _render(body, ac, isFr) {
             </select>
             <span class="wb-units">${u.mass} / ${u.arm}</span>
         </div>
-        <div class="fleet-wb-sub">${isFr ? `CHARGEMENT DU JOUR (${u.mass.toUpperCase()})` : `TODAY'S LOADING (${u.mass.toUpperCase()})`}</div>
+        <div class="fleet-wb-sub">${isFr ? `Chargement du jour (${u.mass})` : `Today's loading (${u.mass})`}</div>
         ${line1.length ? `<div class="wb-load-grid">${line1.map(stCell).join('')}${fuelUp ? fuelCell : ''}</div>` : ''}
         ${(rest.length || (!fuelUp && fuelCell)) ? `<div class="wb-load-grid">${rest.map(stCell).join('')}${fuelUp ? '' : fuelCell}</div>` : ''}
         ${burnHidden}

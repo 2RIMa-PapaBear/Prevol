@@ -389,8 +389,8 @@ function _renderNightHint(body, isFr) {
     const txt = document.createElement('span');
     txt.style.cssText = 'flex:1 1 220px;color:var(--text-color);';
     txt.textContent = isFr
-        ? '⚠ Nuit détectée (départ, arrivée ou réserve dans la nuit aéronautique) — calcul « jour » choisi à la main (réserve 30 min, marge 1000 ft).'
-        : '⚠ Night detected (departure, arrival or reserve within aeronautical night) — “day” calculation chosen by hand (30 min reserve, 1000 ft clearance).';
+        ? 'Nuit détectée (départ, arrivée ou réserve dans la nuit aéronautique) — calcul « jour » choisi à la main (réserve 30 min, marge 1000 ft).'
+        : 'Night detected (departure, arrival or reserve within aeronautical night) — “day” calculation chosen by hand (30 min reserve, 1000 ft clearance).';
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.textContent = isFr ? 'Passer en calcul nuit (45 min)' : 'Switch to night (45 min)';
@@ -417,8 +417,8 @@ function _renderDayOnlyAlert(body, isFr) {
     alert.style.cssText = 'margin:6px 0 10px;padding:8px 10px;border:1px solid #EF4444;border-radius:8px;background:rgba(239,68,68,0.12);color:var(--text-color);font-size:var(--fs-legende);';
     const nom = escapeHtml(ac.registration || ac.name || '');
     alert.innerHTML = isFr
-        ? `⛔ <strong>${nom}</strong> est limité au <strong>VFR de jour</strong> par son manuel de vol : ce vol se fait en partie de nuit. Choisissez un autre avion ou un autre horaire.`
-        : `⛔ <strong>${nom}</strong> is limited to <strong>day VFR</strong> by its flight manual: part of this flight is at night. Choose another aircraft or another time.`;
+        ? `<strong>${nom}</strong> est limité au <strong>VFR de jour</strong> par son manuel de vol : ce vol se fait en partie de nuit. Choisissez un autre avion ou un autre horaire.`
+        : `<strong>${nom}</strong> is limited to <strong>day VFR</strong> by its flight manual: part of this flight is at night. Choose another aircraft or another time.`;
     const first = body.querySelector('#fp-night-hint') || body.querySelector('.fp-result') || body.firstElementChild;
     body.insertBefore(alert, first);
 }

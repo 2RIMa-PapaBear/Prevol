@@ -84,6 +84,10 @@ envoi-free-test/
 # Sauvegardes locales des bases de synchronisation (scripts/sauvegarde-sync.mjs)
 sauvegardes-sync/
 
+# Graphe de connaissances du code (Graphify, local, régénérable)
+graphify-out/
+.graphifyignore
+
 # Suivi des nouveautés pour les reels Instagram (fichier local)
 reels-instagram.md
 reels-scripts.md

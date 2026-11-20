@@ -7,7 +7,6 @@ import { loadSiaAux, getSiaAirfield, getSiaRunways, getSiaAuxAirac } from './sia
 import { hasVac, openVac } from './vac-viewer.js';
 import { loadIcarusIndex, icarusEntry } from './icarus.js';
 import { getDeclinationForIcao } from './magvar.js';
-import { getFlightMode } from './flight-mode.js';
 import { stopoverIcaos } from './takeoff-performance.js';
 // Seul le dernier appel affiche : un appel plus ancien, encore en attente de ses données, ne doit pas
 // réécrire le panneau avec les fréquences d'un autre terrain.
@@ -43,7 +42,9 @@ export async function showFrequenciesWidget(icao) {
     const icarus = icarusEntry(icao);
     // Terrains du vol : départ, étapes posées, arrivée, dégagement (mode navigation).
     const others = [];
-    if (getFlightMode() === 'nav') {
+    // Mode affiché lu sur la page, sans importer flight-mode.js : cet import fermait le cycle
+    // flight-mode → regional-map → flight-planner-ui → frequencies-ui → flight-mode.
+    if (document.body.classList.contains('mode-nav')) {
         const ok = (c) => /^[A-Z][A-Z0-9]{3}$/.test(c);
         const dest = ((document.getElementById('route-to-input')?.value || '').trim().toUpperCase())
             || (state.route?.length ? String(state.route[state.route.length - 1]).toUpperCase() : '');

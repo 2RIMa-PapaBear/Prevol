@@ -1,4 +1,4 @@
-import { I18N, PALETTE, UNIFIED_RED, REGEX_BLOCKS_PATTERN, segmentsColores, parseVisiToMeters, getCeiling, findActiveValueAtHour, CAT_COLORS, catColorRgba, getNearestAirport, getFlightCategory } from './core.js';
+import { I18N, PALETTE, UNIFIED_RED, REGEX_BLOCKS_PATTERN, segmentsColores, parseVisiToMeters, getCeiling, findActiveValueAtHour, CAT_COLORS, getNearestAirport, getFlightCategory } from './core.js';
 import { state, memoGet } from './core.js';
 import { escapeHtml } from './core.js';
 import { dessinerGraphique, updateWindCompass, calculateFlightCategoryRobust, selectBestRunway, getForecastAtHour, UNKNOWN_CATEGORY } from './engine.js';
@@ -273,9 +273,8 @@ export function updateFlightCategoryBadge(catObj, iconName, showAnim, isMetar, i
 
     const CAT_VAR = { VMC: 'var(--cat-vmc)', MARGINAL: 'var(--cat-marginal)', IMC: 'var(--cat-imc)' };
     const borderCol = CAT_VAR[catObj.cat] || CAT_COLORS.NONE;
-    const bgCol = catColorRgba(catObj.cat, 0.2);
-
-    b.style.background = bgCol;
+    // Surface neutre : la catégorie se lit dans le grand libellé coloré et la bordure, seul le verdict GO/NO-GO reste teinté.
+    b.style.background = '';
     b.style.borderColor = borderCol;
 
     let isFr = state.lang === 'fr';
@@ -288,15 +287,14 @@ export function updateFlightCategoryBadge(catObj, iconName, showAnim, isMetar, i
     let tempoHtml = '';
     if (tempoCatObj && tempoCatObj.cat !== 'VMC') {
         const tCol = CAT_VAR[tempoCatObj.cat] || CAT_COLORS.NONE;
-        tempoHtml = `<div style="color:${tCol}; font-size:var(--fs-titre); font-weight:800; margin-top:4px; letter-spacing: 0.5px;">${tempoProbLabel} ${catLabel(tempoCatObj.cat)}</div>`;
+        tempoHtml = `<div style="color:${tCol}; font-size:var(--fs-titre); font-weight:600; margin-top:4px;">${tempoProbLabel} ${catLabel(tempoCatObj.cat)}</div>`;
     }
 
     const bigLbl = catLabel(catObj.cat);
     let html = `
-        <i data-lucide="${iconName}" class="vfr-watermark-icon"></i>
         <div style="display:flex; flex-direction:column; height:100%; position:relative; z-index:1;">
             <div style="flex:1;">
-                <div class="dash-title vfr-card-title">${isMetar ? I18N[state.lang].lblObservation : I18N[state.lang].lblWeather}</div>
+                <div class="dash-title vfr-card-title">${isMetar ? I18N[state.lang].lblObservation.replace(/\s*:$/, '') : I18N[state.lang].lblWeather}</div>
                 <div class="vfr-cat" style="color:${borderCol}; font-size:${catFont(bigLbl)}px;">${bigLbl}</div>
                 ${catObj.cat === 'UNKNOWN' ? `<div style="font-size:var(--fs-legende); color:var(--text-muted); margin-top:2px;">${I18N[state.lang].lblCatUnknownSub}</div>` : ''}
                 ${tempoHtml}

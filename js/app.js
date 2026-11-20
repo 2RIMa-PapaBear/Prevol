@@ -649,20 +649,6 @@ document.addEventListener('DOMContentLoaded', async function () {
     afficherBandeauHttps();
     // Synchronisation des appareils par code secret (js/sync-ui.js, menu Réglages).
     import('./sync-ui.js').then(m => m.initSynchro()).catch(() => {});
-    document.querySelectorAll('.btn-fetch-metar, .btn-fetch-taf, .btn-primary, .btn-secondary').forEach(btn => {
-        btn.addEventListener('click', function(e) {
-            const circle = document.createElement('span');
-            const diameter = Math.max(this.clientWidth, this.clientHeight);
-            const rect = this.getBoundingClientRect();
-            circle.style.width = circle.style.height = diameter + 'px';
-            circle.style.left = (e.clientX - rect.left - diameter / 2) + 'px';
-            circle.style.top = (e.clientY - rect.top - diameter / 2) + 'px';
-            circle.className = 'ripple';
-            this.appendChild(circle);
-            setTimeout(() => circle.remove(), 600);
-        });
-    });
-
     document.getElementById('tafInput').addEventListener('input', handleInput);
     document.getElementById('tafInput').addEventListener('scroll', handleScroll);
     const _tafInput = document.getElementById('tafInput');

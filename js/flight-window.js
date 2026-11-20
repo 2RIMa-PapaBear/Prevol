@@ -81,28 +81,28 @@ function render(lat, lon) {
             color: '#10B981',
             bg: 'rgba(16, 185, 129, 0.12)',
             icon: 'sun',
-            label: isFr ? 'FENÊTRE DE VOL OUVERTE' : 'FLIGHT WINDOW OPEN',
+            label: isFr ? 'Fenêtre de vol ouverte' : 'Flight window open',
             detail: _formatRemaining(w.minutesLeft, isFr, false),
         },
         closing: {
             color: '#F59E0B',
             bg: 'rgba(245, 158, 11, 0.12)',
             icon: 'alert-triangle',
-            label: isFr ? 'FIN DE JOURNÉE PROCHE' : 'DAYLIGHT ENDING SOON',
+            label: isFr ? 'Fin de journée proche' : 'Daylight ending soon',
             detail: _formatRemaining(w.minutesLeft, isFr, true),
         },
         before: {
             color: '#F59E0B',
             bg: 'rgba(245, 158, 11, 0.12)',
             icon: 'sunrise',
-            label: isFr ? "PAS ENCORE EN HEURES DE JOUR" : 'NOT YET IN DAYLIGHT',
+            label: isFr ? "Pas encore en heures de jour" : 'Not yet in daylight',
             detail: isFr ? `Ouverture dans ${_mmss(w.minutesLeft)}` : `Opens in ${_mmss(w.minutesLeft)}`,
         },
         night: {
             color: 'var(--c-bad)',
             bg: 'rgba(239, 68, 68, 0.12)',
             icon: 'moon',
-            label: isFr ? 'NUIT AÉRONAUTIQUE' : 'AERONAUTICAL NIGHT',
+            label: isFr ? 'Nuit aéronautique' : 'Aeronautical night',
             detail: isFr
                 ? 'Qualification de nuit requise. Prochain lever civil demain matin.'
                 : 'Night rating required. Next civil sunrise tomorrow morning.',

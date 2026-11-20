@@ -239,9 +239,12 @@ export function takeoffProfileSvg(r, isFr = true, width = 340) {
     const inFrame = L.fiftyX <= L.xR - 1;
     const fiftyTxt = `50 ft · ${ftToM(r.fiftyFt)} m`;
     const serre = inFrame && (L.fiftyX - L.liftX) < (rotTxt.length + fiftyTxt.length) * 3.2 + 10;
-    _repere(p, L.liftX, L.W, rotTxt, L.col, serre ? 1 : 0);
-    if (inFrame) _repere(p, L.fiftyX, L.W, fiftyTxt, MONTEE, 0);
-    if (known && r.margin != null && r.margin < 0) {
+    const manque = known && r.margin != null && r.margin < 0;
+    // Le « manque » occupe la ligne du haut, au bout de piste : le repère 50 ft descend d'une ligne pour ne pas le chevaucher.
+    const fiftyRow = manque ? 1 : 0;
+    _repere(p, L.liftX, L.W, rotTxt, L.col, serre ? 1 - fiftyRow : 0);
+    if (inFrame) _repere(p, L.fiftyX, L.W, fiftyTxt, MONTEE, fiftyRow);
+    if (manque) {
         p.push(`<text x="${L.W - 2}" y="15" text-anchor="end" font-family="${MONO}" font-size="12" font-weight="700" fill="var(--c-bad)">${isFr ? 'manque' : 'short'} ${ftToM(Math.abs(r.margin))} m</text>`);
     }
     _regle(p, L.W, L.pxPerFt, known ? r.runwayLength : r.fiftyFt * 1.15, known ? `${ftToM(r.runwayLength)} m` : '', !known, isFr, muted);
