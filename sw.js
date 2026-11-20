@@ -1,6 +1,8 @@
 const CACHE = 'mt-shell-v610';
 const FAMILLE_SHELL = CACHE.startsWith('mt-shell-vtest-') ? /^mt-shell-vtest-/ : /^mt-shell-v\d+$/;
 const TILES_CACHE = 'mt-tiles-v1';
+// Tuiles gardées par le bouton « Hors ligne » de la carte (js/carte-hors-ligne-ui.js), élaguées par la page.
+const ROUTE_TILES_CACHE = 'mt-tiles-route-v1';
 const PDF_CACHE = 'mt-pdf-v1';
 const TILES_MAX = 1500;
 const PDF_MAX = 400;
@@ -59,6 +61,7 @@ const PRECACHE = [
     'js/briefing-nav.js',
     'js/canal-test.js',
     'js/carb-icing.js',
+    'js/carte-hors-ligne-ui.js',
     'js/cellules-vides.js',
     'js/cloud-section.js',
     'js/cockpit-mode.js',
@@ -146,6 +149,7 @@ const PRECACHE = [
     'js/takeoff-ui.js',
     'js/temsi.js',
     'js/terrain-tiles.js',
+    'js/tuiles-couloir.js',
     'js/ui-module.js',
     'js/vac-circuits.js',
     'js/vac-georef.js',
@@ -225,9 +229,14 @@ function isTile(url) {
 const isVacPdf = (url) =>
     url.origin === self.location.origin && url.pathname.toLowerCase().endsWith('.pdf');
 const isVersioned = (url) => /[?&]v=\d/.test(url.search);
-async function staleWhileRevalidate(request, cacheName = CACHE) {
+async function staleWhileRevalidate(request, cacheName = CACHE, secours = null) {
     const cache = await caches.open(cacheName);
-    const cached = await cache.match(request);
+    let cached = await cache.match(request);
+    // Une tuile gardée par la carte (balise image) est opaque : la rendre à une requête CORS la ferait échouer.
+    if (cached && cached.type === 'opaque' && request.mode === 'cors') cached = null;
+    if (!cached && secours) {
+        try { cached = await (await caches.open(secours)).match(request, { ignoreVary: true }); } catch {  }
+    }
     const network = fetch(request).then((response) => {
         if (response && (response.ok || response.status === 0 || response.type === 'opaque')) {
             cache.put(request, response.clone()).catch(() => {});
@@ -303,7 +312,7 @@ self.addEventListener('fetch', (event) => {
         return;
     }
     if (isTile(url)) {
-        event.respondWith(staleWhileRevalidate(req, TILES_CACHE));
+        event.respondWith(staleWhileRevalidate(req, TILES_CACHE, ROUTE_TILES_CACHE));
         return;
     }
     if (isVacPdf(url)) {

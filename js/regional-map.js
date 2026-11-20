@@ -21,6 +21,8 @@ import { registerMap } from './map-registry.js';
 import { mountAgglomerationLayer } from './agglomerations-ui.js';
 import { retourVueApresFiche } from './map-vue-fiche.js';
 import { mountObstacleRouteLayer } from './obstacles-route-ui.js';
+import { mountCarteHorsLigneButton } from './carte-hors-ligne-ui.js';
+import { FONDS_IGN } from './tuiles-couloir.js';
 import { etiquetteHtml, boutonEtiquette, CLASSE_POPUP } from './etiquette.js';
 import { mountWindLayer } from './wind-layer.js';
 import { mountTemsiButton, closeTemsiViewer } from './temsi.js';
@@ -156,10 +158,10 @@ const BASEMAPS = {
         attribution: 'Tiles © Esri — Source: Esri, Maxar, Earthstar Geographics',
         maxZoom: 19, maxNativeZoom: 19,
     }),
-    'ign-ortho': () => L.tileLayer('https://data.geopf.fr/wmts?SERVICE=WMTS&VERSION=1.0.0&REQUEST=GetTile&LAYER=ORTHOIMAGERY.ORTHOPHOTOS&STYLE=normal&TILEMATRIXSET=PM&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}&FORMAT=image/jpeg', {
+    'ign-ortho': () => L.tileLayer(FONDS_IGN['ign-ortho'].url, {
         attribution: 'IGN — Géoportaille — Licence Ouverte 2.0', maxZoom: 19, maxNativeZoom: 19,
     }),
-    'ign-plan': () => L.tileLayer('https://data.geopf.fr/wmts?SERVICE=WMTS&VERSION=1.0.0&REQUEST=GetTile&LAYER=GEOGRAPHICALGRIDSYSTEMS.PLANIGNV2&STYLE=normal&TILEMATRIXSET=PM&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}&FORMAT=image/png', {
+    'ign-plan': () => L.tileLayer(FONDS_IGN['ign-plan'].url, {
         attribution: 'IGN — Géoportaille — Licence Ouverte 2.0', maxZoom: 19, maxNativeZoom: 19,
     }),
     osm: () => L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
@@ -398,6 +400,17 @@ function _initLayerControls() {
     } catch (e) { console.error('vac circuits button failed:', e.message); }
     _wireFreeWaypointShortcuts();
     _mountFitPlanButton(row2);
+    try {
+        mountCarteHorsLigneButton(row2, {
+            getBaseKey: () => document.getElementById('regional-map')?.dataset.baseLayer,
+            setBaseKey: (cle) => {
+                const sel = document.querySelector('.basemap-select');
+                if (!sel || sel.value === cle) return;
+                sel.value = cle;
+                sel.dispatchEvent(new Event('change'));
+            },
+        });
+    } catch (e) { console.error('offline map button failed:', e.message); }
     _mountFullscreenButton(row2);
     window.addEventListener('route-changed', () => {
         if (!_map || !_currentIcao) return;

@@ -397,6 +397,8 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 ## Journal des versions
 <!-- Journal régénéré automatiquement par scripts/update-docs.mjs à chaque `npm run pub`. -->
 <!-- debut journal -->
+- **2026-11-20** — Carte hors ligne : bouton « Hors ligne » de la carte régionale qui garde le fond IGN Plan ou IGN Ortho sur 10 NM de part et d'autre de la…
+- **2026-11-20** — AIRAC: fréquences eAIP + sup AIP (2026-11-20)
 - **2026-11-20** — Aller-retour : bouton à bascule « A/R » (escale affichée et modifiable entre départ et destination, pastille « +N » des autres arrêts,…
 - **2026-11-20** — Carte : zones RTBA actives allumées même sans aucune couche cochée ; plein cadre sur téléphone (onglets masqués, profil et légende masqués…
 - **2026-11-19** — Carte : symbole OACI des terrains étrangers d'après data/airports.json (cap et revêtement de la plus longue piste), complété par openAIP…
@@ -410,10 +412,8 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 - **2026-11-17** — Pistes en herbe ou en terre : numéros de seuil peints en blanc cerné de noir (rose des vents et plan de piste des performances) pour rester…
 - **2026-11-16** — AIRAC: fréquences eAIP + sup AIP (2026-11-16)
 - **2026-11-16** — openAIP: maj automatique espaces (crawl) (2026-11-16)
-- **2026-11-16** — openAIP: fréquences eAIP + radio-points + sup AIP (2026-11-16)
-- **2026-11-15** — Centrage : la masse maxi au décollage peut être dépassée à la saisie (verdict rouge « masse décollage > MTOW ») ; pilote, passagers,…
 <!-- fin journal -->
-<!-- docs:lastSha=a04ba2341f97426bf289de5ea7d31873e2f60551 -->
+<!-- docs:lastSha=8287deb5930c69e547dad3482a3cab82a12f1b56 -->
 
 
 
