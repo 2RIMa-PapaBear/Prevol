@@ -147,6 +147,35 @@
         .btn-floating-toc { position: fixed; right: 24px; bottom: 24px; z-index: 1000; box-shadow: 0 2px 8px rgba(31, 27, 22, 0.10); }
         .btn-back:hover, .btn-floating-toc:hover { background: var(--raised); border-color: var(--text-2); color: var(--text); }
         .btn-back svg, .btn-floating-toc svg { width: 14px; height: 14px; flex-shrink: 0; }
+
+        /* Lecture : lignes de 72 caractères, résumés « En bref », détails repliés, sommaire latéral */
+        .container > p, .container > ul, .container > ol, details.detail > p, details.detail > ul, details.detail > ol,
+        .success, .warning, .danger { max-width: 72ch; }
+        .en-bref { margin: 4px 0 16px; padding: 12px 16px; max-width: 72ch; background: var(--raised); border-radius: 8px; color: var(--text); font-size: 15px; }
+        .en-bref > :first-child { margin-top: 0; } .en-bref > :last-child { margin-bottom: 0; }
+        .en-bref ol { margin: 8px 0 0; padding-left: 20px; }
+        .en-bref li { margin: 4px 0; }
+        h3 + .en-bref { padding: 0; background: none; color: var(--text-2); }
+        details.detail { margin: 4px 0 16px; }
+        details.detail > summary { cursor: pointer; display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border: 1px solid var(--border-strong); border-radius: 6px; background: var(--panel); color: var(--text-2); font-size: 13px; font-weight: 500; list-style: none; }
+        details.detail > summary::-webkit-details-marker { display: none; }
+        details.detail > summary::before { content: '▸'; font-size: 11px; transition: transform .15s; }
+        details.detail[open] > summary::before { transform: rotate(90deg); }
+        details.detail > summary:hover { background: var(--raised); color: var(--text); }
+        details.detail[open] > summary { margin-bottom: 8px; }
+        td p, li > p { margin: 0 0 8px; } td p:last-child, li > p:last-child { margin-bottom: 0; }
+        @media (min-width: 1360px) {
+            .container { margin-left: calc(50% - 368px); }
+            .toc-nav { position: fixed; top: 24px; left: calc(50% - 592px); width: 208px; max-height: calc(100vh - 48px); overflow-y: auto; font-size: 13px; }
+            .toc-nav h2 { margin: 0 0 8px; padding: 0; border: none; font-size: 13px; color: var(--muted); }
+            .toc-nav h2 svg { display: none; }
+            .toc-nav ol { margin: 0; padding-left: 20px; }
+            .toc-nav li { margin: 2px 0; }
+            .toc-nav a { color: var(--text-2); }
+            .toc-nav a.actif { color: var(--primary); font-weight: 600; }
+            .toc-nav + hr { display: none; }
+            .btn-floating-toc { display: none; }
+        }
         @media (max-width: 768px) {
             body { font-size: 14px; }
             .container { margin: 0; padding: 4px 16px 32px; border: none; border-radius: 0; box-shadow: none; }
@@ -169,6 +198,7 @@
         <h1><i data-lucide="book-open"></i> User manual</h1>
 <h2>Complete guide for VFR pilots</h2>
 <hr />
+<nav class="toc-nav" aria-label="Contents">
 <h2 id="toc"><i data-lucide="list"></i> Table of contents</h2>
 <ol>
 <li><a href="#quick-start">Quick start</a></li>
@@ -185,41 +215,45 @@
 <li><a href="#glossary">Aviation glossary</a></li>
 <li><a href="#tips">Usage tips</a></li>
 </ol>
+</nav>
 <hr />
 <h2 id="quick-start"><i data-lucide="rocket"></i> Quick start</h2>
+<div class="en-bref"><p><strong>Get started in five steps</strong></p><ol><li>Type the ICAO code or the airfield name, then METAR (observation) or TAF (forecast).</li><li>Read the verdict under the search: GO, CAUTION or NO-GO, with all its reasons, blocking ones first.</li><li>For a cross-country flight, switch to Navigation mode, enter the destination and your waypoints: heading, time, altitude and fuel are computed for each leg.</li><li>Turn the six Flight file tiles green: Weather, NOTAM, VAC, Fuel, Runway perf, Balance.</li><li>Click Print flight file: nav log, weather, NOTAMs, VAC charts and flight map in a single PDF.</li></ol><p>The rest of this manual details each feature: read it when you need it, not in one go.</p></div>
 <h3>First use</h3>
 <ol>
-<li>Enter an <strong>ICAO code</strong> (e.g. <code>KJFK</code>) or an <strong>airfield name</strong> (e.g. <code>New York</code>) in the search bar.</li>
-<li>Click <strong>"METAR"</strong> (current observation) or <strong>"TAF"</strong> (forecast).</li>
-<li>Everything draws automatically, from conclusion to detail: first the <strong>verdict</strong> (GO/NO-GO, wind, flight category) right below the search, then the decoded tiles (wind, visibility, temperature, QNH), the raw message and the chart. The flight window, Flight file, performance, frequencies and regional map follow.</li>
+<li>Enter an ICAO code (e.g. <code>KJFK</code>) or an airfield name (e.g. <code>New York</code>) in the search bar.</li>
+<li>Click "METAR" (current observation) or "TAF" (forecast).</li>
+<li>Everything draws automatically, from conclusion to detail: first the verdict (GO/NO-GO, wind, flight category) right below the search, then the decoded tiles (wind, visibility, temperature, QNH), the raw message and the chart. The flight window, Flight file, performance, frequencies and regional map follow.</li>
 </ol>
 <div class="success">
 <p><strong>Tip</strong>: You can also paste a raw METAR or TAF message directly into the editor area (click into it: it expands). The tool will decode and display it.</p>
 </div>
 
 <h3>Arrival cursor</h3>
-<p>Click and drag on the chart to set your <strong>planned arrival time</strong> (UTC). All TAF forecasts recalculate at that instant. Double-click to reset.</p>
-<p>The flight plan has its own time: the <strong>Departure (UTC)</strong> field of the navigation plan. Winds aloft, night detection, the cloud cross-section and the NOTAM window are computed for that time, and a line at the top of the plan shows the departure and the estimated arrival. The departure time is also printed on the “Flight plan” page of the nav log PDF. With the field empty, the plan is computed for an immediate departure. A time more than one hour in the past means tomorrow.</p>
-<p>The <strong>Sun row</strong> plots the sun's elevation. At the planned arrival time, the icon shows day (yellow sun), low sun below 6° (orange), civil twilight (half sun on the horizon) or aeronautical night (the moon in today's actual phase). A legend under the row explains these icons and the sunrise and sunset markers.</p>
+<p>Click and drag on the chart to set your planned arrival time (UTC). All TAF forecasts recalculate at that instant. Double-click to reset.</p>
+<p>The flight plan has its own time: the Departure (UTC) field of the navigation plan. Winds aloft, night detection, the cloud cross-section and the NOTAM window are computed for that time, and a line at the top of the plan shows the departure and the estimated arrival.</p>
+<p>The departure time is also printed on the “Flight plan” page of the nav log PDF. With the field empty, the plan is computed for an immediate departure. A time more than one hour in the past means tomorrow.</p>
+<p>The Sun row plots the sun's elevation. At the planned arrival time, the icon shows day (yellow sun), low sun below 6° (orange), civil twilight (half sun on the horizon) or aeronautical night (the moon in today's actual phase). A legend under the row explains these icons and the sunrise and sunset markers.</p>
 <h2 id="interface"><i data-lucide="layout-dashboard"></i> Interface and features</h2>
+<div class="en-bref"><p>Search, the raw message editor, the dashboard, the header buttons, your fleet and syncing between devices.</p></div>
 
 <h3>Search and autocomplete</h3>
 <ul>
-<li><strong>Smart search</strong>: type an ICAO code (<code>KLAX</code>) or a city/airfield name (<code>Boston</code>, <code>Logan</code>). For a city, the <strong>closest station</strong> becomes the current airfield: its code replaces what you typed and a banner recalls the city you asked for.</li>
+<li><strong>Smart search</strong>: type an ICAO code (<code>KLAX</code>) or a city/airfield name (<code>Boston</code>, <code>Logan</code>). For a city, the closest station becomes the current airfield: its code replaces what you typed and a banner recalls the city you asked for.</li>
 <li><strong>Autocomplete</strong> across <strong>17,000+ airports</strong> worldwide.</li>
 <li><strong>Nearest airport</strong>: if an airfield has no METAR/TAF, the tool automatically shows the nearest one (with a warning).</li>
 </ul>
 
 <h3>Raw message editor</h3>
-<p>The editor area displays the raw METAR/TAF message with <strong>syntax highlighting</strong>. You can edit it manually — the display updates in real time.</p>
-<p>It sits <strong>below the verdict and the decoded tiles</strong>: a multi-line message (a TAF, for instance) is <strong>collapsed to its first line</strong>. It expands when you click into it, or with the <strong>Show full message</strong> button on the right of the information line; the button then reads <strong>Collapse message</strong> and your choice is remembered.</p>
+<p>The editor area displays the raw METAR/TAF message with syntax highlighting. You can edit it manually — the display updates in real time.</p>
+<p>It sits below the verdict and the decoded tiles: a multi-line message (a TAF, for instance) is collapsed to its first line. It expands when you click into it, or with the Show full message button on the right of the information line; the button then reads Collapse message and your choice is remembered.</p>
 
 <h3>Dashboard (3 cells)</h3>
 <p>Below the search bar, three cells appear automatically:</p>
 <table>
 <thead><tr><th>Cell</th><th>Description</th></tr></thead>
 <tbody>
-<tr><td><strong><i data-lucide="wind" class="li-ic"></i> Wind Compass</strong></td><td>Wind rose with average wind, gusts, direction. Automatic best-runway selection. Click a runway bubble to force a choice. As soon as the airfield is chosen, its NOTAM are loaded: a <strong>runway closed by NOTAM</strong> is never selected for the wind, its bubble reads “closed” in red, and if you pick it anyway two red crosses bar it on the rose. Distances reduced by NOTAM are applied to the performance figures straight away.</td></tr>
+<tr><td><strong><i data-lucide="wind" class="li-ic"></i> Wind Compass</strong></td><td>Wind rose with average wind, gusts, direction. Automatic best-runway selection. Click a runway bubble to force a choice. As soon as the airfield is chosen, its NOTAM are loaded: a runway closed by NOTAM is never selected for the wind, its bubble reads “closed” in red, and if you pick it anyway two red crosses bar it on the rose. Distances reduced by NOTAM are applied to the performance figures straight away.</td></tr>
 <tr><td><strong><span class="pin" style="background:#4ADE80"></span> Flight Category</strong></td><td>VMC / Marginal / IMC badge (SERA.5005) computed from ceiling and visibility, according to the airspace class of the airfield (controlled C/D/E or G).</td></tr>
 <tr><td><strong><i data-lucide="check-circle" class="li-ic" style="color:#4ADE80"></i> GO / NO-GO</strong></td><td>Synthetic flight decision verdict (see "Decision Support").</td></tr>
 </tbody>
@@ -233,14 +267,14 @@
 <p><strong>On tablets and phones</strong>, the full favorites column (remove, reorder, load on startup) and the history move to the bottom of the page, collapsed by default: tap their title to open, tap again to close.</p>
 
 <h3>Briefing steps</h3>
-<p>As soon as an airfield is loaded, the app tracks briefing progress from the <strong>Flight file</strong> tiles (Weather, NOTAM, VAC, Fuel, Runway perf, Balance). A green dot means "done", orange "to check", red "blocking".</p>
+<p>As soon as an airfield is loaded, the app tracks briefing progress from the Flight file tiles (Weather, NOTAM, VAC, Fuel, Runway perf, Balance). A green dot means "done", orange "to check", red "blocking".</p>
 <ul>
-<li><strong>On large screens</strong>, a <strong>"Briefing" rail</strong> fills the left column and lists these steps with their state and the count of green steps (e.g. 4/6). Click a step to jump to its section.</li>
-<li><strong>On phones</strong>, a <strong>tab bar</strong> at the bottom of the screen leads to the Weather, Route, Aircraft, File and Map sections. The Weather, Aircraft and File tabs carry a status dot. The bar is hidden in Express briefing and when printing.</li>
+<li><strong>On large screens</strong>, a "Briefing" rail fills the left column and lists these steps with their state and the count of green steps (e.g. 4/6). Click a step to jump to its section.</li>
+<li><strong>On phones</strong>, a tab bar at the bottom of the screen leads to the Weather, Route, Aircraft, File and Map sections. The Weather, Aircraft and File tabs carry a status dot. The bar is hidden in Express briefing and when printing.</li>
 </ul>
 
 <h3>Header buttons</h3>
-<p>The header has two levels: a <strong>toolbar</strong> at the top, then the title and the mode selector.</p>
+<p>The header has two levels: a toolbar at the top, then the title and the mode selector.</p>
 <table>
 <thead><tr><th>Button</th><th>Action</th></tr></thead>
 <tbody>
@@ -248,51 +282,62 @@
 <tr><td><span class="demo-btn"><i data-lucide="zap"></i> Express briefing</span></td><td>Cockpit view (verdict, wind, window in large format); click again to return to the full view</td></tr>
 <tr><td><span class="demo-btn"><i data-lucide="share-2"></i> Share</span></td><td>Generates a briefing link / QR code</td></tr>
 <tr><td><span class="demo-btn"><i data-lucide="bell"></i> Alerts</span></td><td>Automatic favorite monitoring with notifications</td></tr>
-<tr><td><span class="demo-btn"><i data-lucide="settings"></i> Settings</span></td><td>Opens a menu grouping four commands: <strong>Fleet</strong> (your aircraft and their sheets, same as the “Fleet” button in performance and weight &amp; balance), <strong>Sync</strong> (your fleet and settings on all your devices, see below), <strong>Dark / light theme</strong> (switches the whole interface) and <strong>Manual</strong> (opens this manual). Esc closes the menu.</td></tr>
+<tr><td><span class="demo-btn"><i data-lucide="settings"></i> Settings</span></td><td>Opens a menu grouping four commands: Fleet (your aircraft and their sheets, same as the “Fleet” button in performance and weight &amp; balance), Sync (your fleet and settings on all your devices, see below), Dark / light theme (switches the whole interface) and Manual (opens this manual). Esc closes the menu.</td></tr>
 <tr><td><span class="demo-seg"><span class="on">Local</span><span>Navigation</span></span></td><td>Below the title: toggle between local flight and navigation</td></tr>
 </tbody>
 </table>
 <p>On a phone, the toolbar shows icons only; a long press or hover gives each button's name.</p>
 
 <h3>My aircraft fleet</h3>
-<p>You rarely fly a single type of aircraft. <strong>Fleet management</strong> lets you register your aircraft, each with its own reference distances from the Pilot Operating Handbook (POH):</p>
+<p class="en-bref">Save your aircraft with the distances from their flight manual: performance, weight and balance and navigation use the active aircraft. Always check a sheet against the POH and the weighing report.</p>
+<details class="detail"><summary>Full details</summary>
+<p>You rarely fly a single type of aircraft. Fleet management lets you register your aircraft, each with its own reference distances from the Pilot Operating Handbook (POH):</p>
 <ul>
 <li><strong>Adding an aircraft</strong>: click the "My fleet" button (plane icon, in the takeoff widget). Enter the name, registration, type and ground roll / 50 ft obstacle distances.</li>
-<li><strong>Registration lookup</strong>: type the registration (e.g. F-GKQA). The aircraft type appears under the field, from the OpenSky Network database (aircraft worldwide), with the closest built-in sheets. Pick a sheet, or “Use the type only”. A <strong>“Sheet to complete”</strong> window then reminds you that the type must be checked against the registration certificate and that the values loaded are those of a generic template: fill in the sheet from your aircraft's flight manual and latest weighing report before using it. Nothing is filled in without your consent. A registration missing from the database is entered by hand. Offline, only registrations already looked up are found.</li>
+<li><p><strong>Registration lookup</strong>: type the registration (e.g. F-GKQA). The aircraft type appears under the field, from the OpenSky Network database (aircraft worldwide), with the closest built-in sheets.</p><p>Pick a sheet, or “Use the type only”. A “Sheet to complete” window then reminds you that the type must be checked against the registration certificate and that the values loaded are those of a generic template: fill in the sheet from your aircraft's flight manual and latest weighing report before using it.</p><p>Nothing is filled in without your consent. A registration missing from the database is entered by hand. Offline, only registrations already looked up are found.</p></li>
 <li><strong>Autocomplete</strong>: as you type the name/model, the tool automatically suggests the most common aircraft (Cessna, Piper, Robin, Diamond, Cirrus…) with their reference distances pre-filled — and, for complete sheets (e.g. Dynamic WT9 LSA), also landing distances, cruise performance, limits and the full weight & balance. <em>Always verify against your aircraft's POH.</em></li>
 <li><strong>Active aircraft</strong>: one aircraft is selected as active for performance calculations. Switch with a single click.</li>
-<li><strong>Safety margin</strong>: each aircraft has its own margin (%, 0 to 50, 20% by default). It <strong>increases the 50 ft obstacle distance</strong> for both takeoff and landing, and this increased distance is the one compared with the runway length. Example: 15% margin, 50 ft reached at 682 m → 784 m used; on a 1,530 m runway, 746 m remain. The percentage actually applied is shown next to the remaining length and in the nav log PDF. The margin is flagged as <strong>tight</strong> (orange) when less than 20% of the runway remains beyond the increased distance.</li>
+<li><p><strong>Safety margin</strong>: each aircraft has its own margin (%, 0 to 50, 20% by default). It <strong>increases the 50 ft obstacle distance</strong> for both takeoff and landing, and this increased distance is the one compared with the runway length.</p><p>Example: 15% margin, 50 ft reached at 682 m → 784 m used; on a 1,530 m runway, 746 m remain. The percentage actually applied is shown next to the remaining length and in the nav log PDF.</p><p>The margin is flagged as tight (orange) when less than 20% of the runway remains beyond the increased distance.</p></li>
 <li><strong>Persistence</strong>: your fleet is stored in your browser.</li>
-<li><strong>Export / Import</strong>: “Export” saves the whole fleet to a file, the export icon on a row saves a single aircraft. “Import” reads a file holding one aircraft or a fleet and lets you choose: <strong>Add</strong> its aircraft to your fleet (an aircraft already there is not copied again) or <strong>Replace</strong> your fleet with the file's. The import icon on a row replaces that aircraft with the one from the file.</li>
+<li><strong>Export / Import</strong>: “Export” saves the whole fleet to a file, the export icon on a row saves a single aircraft. “Import” reads a file holding one aircraft or a fleet and lets you choose: Add its aircraft to your fleet (an aircraft already there is not copied again) or Replace your fleet with the file's. The import icon on a row replaces that aircraft with the one from the file.</li>
 </ul>
-<p><strong>Start from a sheet</strong>: the list at the top of the form offers the built-in sheets (WT9, DA20, DR400…) with distances, weight &amp; balance and fuel capacity (litres). <strong>Climb rate and climb burn</strong> (optional): when both are set, the fuel quote adds the extra fuel burnt climbing to cruise level. <strong>Esc</strong> closes the window.</p>
+<p><strong>Start from a sheet</strong>: the list at the top of the form offers the built-in sheets (WT9, DA20, DR400…) with distances, weight &amp; balance and fuel capacity (litres). Climb rate and climb burn (optional): when both are set, the fuel quote adds the extra fuel burnt climbing to cruise level. Esc closes the window.</p>
+</details>
 
 <h3>Sync your devices</h3>
-<p>Get your <strong>fleet</strong>, <strong>favourites</strong> and <strong>settings</strong> (language, theme, base map, NOTAM radius, local minima, weight &amp; balance loadings) on both your phone and your computer, with no account and no e-mail address. A <strong>secret code</strong> links your devices.</p>
+<p class="en-bref">A secret code links your devices, with no account: fleet, favorites and settings sync on their own, encrypted before they leave. Keep the code: once lost, nobody can recover it.</p>
+<details class="detail"><summary>Full details</summary>
+<p>Get your fleet, favourites and settings (language, theme, base map, NOTAM radius, local minima, weight &amp; balance loadings) on both your phone and your computer, with no account and no e-mail address. A secret code links your devices.</p>
 <ul>
-<li><strong>First device</strong>: <strong>Settings › Sync › Create a code</strong>. Write down the code shown, then “I have written the code down, enable”.</li>
-<li><strong>Other device</strong>: scan the QR code with the camera and the code is filled in for you; or type it in <strong>Settings › Sync</strong> (lower case, spaces and dashes accepted), then “Use this code”.</li>
+<li><strong>First device</strong>: Settings › Sync › Create a code. Write down the code shown, then “I have written the code down, enable”.</li>
+<li><strong>Other device</strong>: scan the QR code with the camera and the code is filled in for you; or type it in Settings › Sync (lower case, spaces and dashes accepted), then “Use this code”.</li>
 <li><strong>Then nothing to do</strong>: sync runs when the app opens, a few seconds after a fleet change and when you leave the app. A device that receives data reloads the page. “Sync now” forces an exchange.</li>
 <li><strong>Two devices changed separately</strong>: the app asks which version to keep, “Keep this device” or “Take the server data”.</li>
 <li><strong>Privacy</strong>: data is encrypted on your device before it is sent. The server only keeps an unreadable block; without your code nobody can read it, not even the author of Prévol.</li>
 <li><strong>Lost code = server data lost</strong>: nobody can recover it. Keep it safe; “Show the code” displays it on a device already linked. Exporting the fleet to a file is still available.</li>
-<li><strong>Disable on this device</strong> forgets the code without deleting anything. <strong>Delete from the server</strong> removes the encrypted block for all your devices; the data on each device stays in place. A block not used by any device for 400 days is deleted.</li>
+<li><strong>Disable on this device</strong> forgets the code without deleting anything. Delete from the server removes the encrypted block for all your devices; the data on each device stays in place. A block not used by any device for 400 days is deleted.</li>
 </ul>
+</details>
 
 <h3>Weight &amp; balance / centre of gravity</h3>
-<p>Every aircraft in the fleet can hold its own <strong>weight &amp; balance</strong> configuration (from the weighing sheet and the Pilot Operating Handbook), used by a dedicated dashboard widget and by a page of the PDF nav log:</p>
+<p class="en-bref">Enter the aircraft's weighing report once, then the day's load: the chart places takeoff, landing and zero fuel inside the envelope, and the verdict flags anything out of limits.</p>
+<details class="detail"><summary>Full details</summary>
+<p>Every aircraft in the fleet can hold its own weight &amp; balance configuration (from the weighing sheet and the Pilot Operating Handbook), used by a dedicated dashboard widget and by a page of the PDF nav log:</p>
 <ul>
-<li><strong>Configuration (Fleet window)</strong>: expand the "Weight &amp; balance" section of the aircraft sheet. Choose the aircraft's <strong>input units</strong> (mass kg/lbs, arm mm/m/ft/in — those of its weighing sheet), enter the <strong>empty mass</strong> and its <strong>CG</strong>, the MTOW, the <strong>fuel density</strong> (default 0.72 kg/L — avgas), the <strong>loading stations</strong> (pilot, passengers 1/2/3, baggage, fuel… each with its arm and a maximum: <strong>kg for the stations, litres for the fuel station</strong> — capacity) and the points of the <strong>CG envelope</strong> (mass × arm polygon, down to the lowest documented mass). A live preview of the centre-of-gravity chart updates as you type.</li>
-<li><strong>"Balance" dashboard widget</strong>: below "Takeoff performance", for the configured active aircraft. Enter the day's loading; <strong>fuel on board</strong> and <strong>fuel used</strong> are pre-filled from the navigation plan (editable). The chart shows the <strong style="color:#34D399;">Take-off</strong> (full loading), <strong style="color:#FBBF24;">Arrival</strong> (fuel minus consumption) and <strong style="color:#F87171;">ZFW</strong> (zero fuel) points, with the empty point in grey, the MTOW line and the envelope. A verdict banner tells whether everything sits inside the envelope (with forward/aft margins) or out of limits. A station above its maximum also turns the verdict <strong>OUT OF LIMITS</strong>, with the reason (screen, flight-file tile and PDF). If the aircraft sheet sets a <strong>minimum pilot weight</strong> (optional, from the flight manual), a lighter pilot also turns the verdict OUT OF LIMITS, with a ballast reminder.</li>
-<li><strong>Capped entry</strong>: a mass cannot exceed its station maximum (seat, baggage), nor fuel the total tank capacity (unusable included). A message above the verdict states which value was reduced and why. The <strong>maximum take-off mass</strong> (MTOW), however, can be exceeded when typing: the value is kept and the verdict turns <strong>OUT OF LIMITS</strong> (“takeoff weight &gt; MTOW”).</li>
+<li><p><strong>Configuration (Fleet window)</strong>: expand the "Weight &amp; balance" section of the aircraft sheet.</p><p>Then enter, in the units of its weighing sheet (mass kg/lbs, arm mm/m/ft/in):</p><ul><li>the empty mass and its CG, then the MTOW;</li><li>the fuel density (0.72 kg/L by default, avgas);</li><li>the loading stations (pilot, passengers 1/2/3, baggage, fuel…), each with its arm and maximum: kg for the stations, litres for fuel (capacity);</li><li>the points of the CG envelope (mass × arm polygon), down to the lowest documented mass.</li></ul><p>A live preview of the centre-of-gravity chart updates as you type.</p></li>
+<li><p><strong>"Balance" dashboard widget</strong>: below "Takeoff performance", for the configured active aircraft. Enter the day's loading; fuel on board and fuel used are pre-filled from the navigation plan (editable).</p><p>The chart shows the <strong style="color:#34D399;">Take-off</strong> (full loading), <strong style="color:#FBBF24;">Arrival</strong> (fuel minus consumption) and <strong style="color:#F87171;">ZFW</strong> (zero fuel) points, with the empty point in grey, the MTOW line and the envelope. A verdict banner tells whether everything sits inside the envelope (with forward/aft margins) or out of limits.</p><p>A station above its maximum also turns the verdict OUT OF LIMITS, with the reason (screen, flight-file tile and PDF). If the aircraft sheet sets a minimum pilot weight (optional, from the flight manual), a lighter pilot also turns the verdict OUT OF LIMITS, with a ballast reminder.</p></li>
+<li><strong>Capped entry</strong>: a mass cannot exceed its station maximum (seat, baggage), nor fuel the total tank capacity (unusable included). A message above the verdict states which value was reduced and why. The maximum take-off mass (MTOW), however, can be exceeded when typing: the value is kept and the verdict turns OUT OF LIMITS (“takeoff weight &gt; MTOW”).</li>
 <li><strong>PDF nav log</strong>: a configured aircraft adds a "Weight &amp; balance" page (loading table with moments + centre-of-gravity chart + CG at the three points). Unconfigured aircraft keep a 3-page log.</li>
 <li><strong>Units</strong>: input and display use the aircraft's own units.</li>
 <li><em>The centre-of-gravity chart is a preparation aid: the weighing sheet and the POH remain the legal reference.</em></li>
 </ul>
+</details>
+
 <h2 id="decision"><i data-lucide="circle-check"></i> Decision support</h2>
+<div class="en-bref"><p>The GO / CAUTION / NO-GO verdict and what feeds it: density altitude, QNH trend, runway performance and your personal minima.</p></div>
 
 <h3>GO / NO-GO banner</h3>
-<p>The flagship feature: a banner that <strong>crosses all available data</strong> and displays a verdict at a glance.</p>
+<p class="en-bref">The verdict crosses weather, night, wind, minima, SIGMETs and icing, and always lists all its reasons, blocking ones first.</p>
 <table>
 <thead><tr><th>Verdict</th><th>Color</th><th>Meaning</th></tr></thead>
 <tbody>
@@ -301,48 +346,55 @@
 <tr><td><strong>NO-GO</strong></td><td><i data-lucide="x-octagon" class="li-ic" style="color:#EF4444"></i> Red</td><td>Flight not recommended or prohibited — a critical parameter is exceeded</td></tr>
 </tbody>
 </table>
+<details class="detail"><summary>Full details</summary>
 <p><strong>Criteria automatically evaluated</strong>:</p>
 <ol>
-<li>Aeronautical night → NO-GO. Prévol uses the <strong>more cautious of the two limits</strong>: end of civil twilight or sunset + 30 min in the evening, civil dawn or sunrise − 30 min in the morning. The banner, the verdict, the nav calculation and the flight file all read the same time. The planned flight counts too: if the arrival or the reserve falls at night, the verdict is NO-GO. “Daylight ending soon” only shows by day.</li>
-<li><strong>Incomplete METAR</strong> (visibility or clouds not reported, e.g. <code>//// //////</code>) → NO-GO: VMC cannot be checked, and the Observation tile shows <strong>UNKNOWN</strong>, never VMC by default.</li>
+<li>Aeronautical night → NO-GO. Prévol uses the more cautious of the two limits: end of civil twilight or sunset + 30 min in the evening, civil dawn or sunrise − 30 min in the morning. The banner, the verdict, the nav calculation and the flight file all read the same time. The planned flight counts too: if the arrival or the reserve falls at night, the verdict is NO-GO. “Daylight ending soon” only shows by day.</li>
+<li><strong>Incomplete METAR</strong> (visibility or clouds not reported, e.g. <code>//// //////</code>) → NO-GO: VMC cannot be checked, and the Observation tile shows UNKNOWN, never VMC by default.</li>
 <li><strong>Stale METAR</strong>: its age is read from its time group (<code>060600Z</code>), including for a METAR pasted by hand.</li>
-<li>IMC conditions — below the VMC minima of the airspace class (ceiling and visibility; at night, a ceiling of at least 1,500 ft in every airspace). A ceiling not measured by an automatic station (<code>BKN///</code>, <code>OVC///</code>) is treated as <strong>unknown</strong>, never as unlimited. A <strong>directional minimum visibility</strong> (<code>3000 0800NE</code>) shows in the Visibility tile ("Min NE 800 m") and counts for the minima when below 1,500 m.</li>
+<li>IMC conditions — below the VMC minima of the airspace class (ceiling and visibility; at night, a ceiling of at least 1,500 ft in every airspace). A ceiling not measured by an automatic station (<code>BKN///</code>, <code>OVC///</code>) is treated as unknown, never as unlimited. A directional minimum visibility (<code>3000 0800NE</code>) shows in the Visibility tile ("Min NE 800 m") and counts for the minima when below 1,500 m.</li>
 <li>Personal minima danger alerts (red) → NO-GO</li>
 <li>VMC minima approached (under-cloud margin &lt; 1000 ft, or special VFR required) → CAUTION</li>
 <li>Personal minima warning alerts (orange) → CAUTION</li>
 <li>High density altitude (degraded performance)</li>
-<li>Crosswind (based on active runway, <strong>computed on the gust</strong> when there is one) against the active aircraft's limit. A <code>VRB</code> wind is taken as 100% crosswind; a <code>160V280</code> sector is assessed at its worst over the whole sector. On a TAF, the wind at the chosen hour counts, including active TEMPO, PROB and BECMG groups.</li>
+<li>Crosswind (based on active runway, computed on the gust when there is one) against the active aircraft's limit. A <code>VRB</code> wind is taken as 100% crosswind; a <code>160V280</code> sector is assessed at its worst over the whole sector. On a TAF, the wind at the chosen hour counts, including active TEMPO, PROB and BECMG groups.</li>
 <li>Falling QNH trend (imminent deterioration)</li>
 <li>SIGMET / AIRMET within 40 NM of the airfield or of any leg of the route: a turbulence or mountain-wave SIGMET → NO-GO, an AIRMET → CAUTION</li>
-<li>A message pasted by hand from <strong>another station</strong> than the selected airfield → CAUTION: that station's wind is used to judge the selected airfield's runways, and the header shows both codes.</li>
-<li>Carburettor icing <strong>serious at any power</strong> on the EASA temperature / dew point chart, also published by the FFA (METAR temperature and dew point) → CAUTION, with a carb heat reminder. The "moderate in cruise, serious at descent", "serious at descent" and "light" zones stay shown in the Icing strip, below the Wind, Visibility, Temp / Dew and QNH tiles, without changing the verdict. This chart is an awareness aid, the same for every engine: your aircraft flight manual prevails.</li>
+<li>A message pasted by hand from another station than the selected airfield → CAUTION: that station's wind is used to judge the selected airfield's runways, and the header shows both codes.</li>
+<li>Carburettor icing serious at any power on the EASA temperature / dew point chart, also published by the FFA (METAR temperature and dew point) → CAUTION, with a carb heat reminder. The "moderate in cruise, serious at descent", "serious at descent" and "light" zones stay shown in the Icing strip, below the Wind, Visibility, Temp / Dew and QNH tiles, without changing the verdict. This chart is an awareness aid, the same for every engine: your aircraft flight manual prevails.</li>
 </ol>
 <p><strong>Airspace class</strong>: minima follow the class of the airfield's airspace, class G by default. An R, D or P area over the airfield is never taken as a class: it shows as a separate reason (“Area R 278 over the airfield — check its activity”). Outside controlled airspace, a cloud base below 500 ft makes VFR impossible (IMC), and above 3,000 ft AMSL and 1,000 ft AGL the required visibility is 5 km.</p>
 <div class="success"><p><strong>Transparency</strong>: the verdict always lists all reasons, blocking ones (red) first. No opaque decisions.</p></div>
-<p><strong>Verdict aircraft</strong>: the “Aircraft: …” line under the verdict shows the active aircraft. It is chosen in the <strong>Fleet</strong> window or from the drop-down on the aircraft line of the Runway performance and Weight &amp; balance widgets, and weight and balance, nav and performance follow it. Adding a sheet does not make it active.</p>
+<p><strong>Verdict aircraft</strong>: the “Aircraft: …” line under the verdict shows the active aircraft. It is chosen in the Fleet window or from the drop-down on the aircraft line of the Runway performance and Weight &amp; balance widgets, and weight and balance, nav and performance follow it. Adding a sheet does not make it active.</p>
 <p><strong>"Preparation" line</strong> at the bottom of the banner: it mirrors the Briefing rail and the Flight file (e.g. "Preparation 3/6 · to complete: NOTAM, VAC, Fuel"). It does not change the verdict, which judges flight conditions, but reminds you what is left to do. A click takes you to the first item to complete.</p>
-<p><strong><i data-lucide="settings" class="li-ic"></i> button in the GO / NO-GO header</strong>: opens the configuration panel for your <strong>personal VFR minima</strong> (ceiling, visibility, wind, gusts, temperature, QNH) — see below.</p>
+<p><strong><i data-lucide="settings" class="li-ic"></i> button in the GO / NO-GO header</strong>: opens the configuration panel for your personal VFR minima (ceiling, visibility, wind, gusts, temperature, QNH) — see below.</p>
+</details>
 
 <h3>Density altitude calculator</h3>
 <p><strong>Density altitude</strong> is the altitude at which the standard atmosphere (ISA) would have the same density as the actual air. This is what determines your aircraft's real performance: climb rate, takeoff distance, landing distance.</p>
 <p>Computed from the field elevation, QNH and actual outside air temperature (OAT).</p>
 
 <h3>QNH trend (3 h)</h3>
-<p>Every METAR contains the <strong>QNH</strong> (pressure reduced to sea level — the "Q1021" at the end of the message). By comparing the observations of the last 3 hours, the tool shows the <strong>trend</strong>: steady, rising (likely improvement) or falling.</p>
+<p>Every METAR contains the QNH (pressure reduced to sea level — the "Q1021" at the end of the message). By comparing the observations of the last 3 hours, the tool shows the trend: steady, rising (likely improvement) or falling.</p>
 <p>A <strong>fast fall — more than 2 hPa per hour</strong> — signals an approaching or deepening low: typically what precedes strengthening wind, lowering ceilings and precipitation. This reason then appears in the GO / NO-GO banner.</p>
 <p><em>Example: 14 h Q1018 → 15 h Q1015 → 16 h Q1011 = −7 hPa in 2 h (≈ 3.5 hPa/h): "fast fall" alert.</em> A valuable clue, not a certainty — the decision remains the pilot's.</p>
 
 <h3>Takeoff performance widget</h3>
-<p>Estimates your <strong>corrected takeoff distances</strong> (ground roll + 50 ft obstacle) based on density altitude, surface (dry grass ×1.20, wet grass ×1.30 for takeoff and ×1.35 for landing; a contaminated runway is never counted as less penalising than a wet one), slope, wind and your active aircraft, and compares them to the AIP <strong>declared distances</strong>: ground roll against <strong>TORA</strong> and 50 ft point against <strong>TODA</strong> for takeoff, 50 ft point against <strong>LDA</strong> for landing. Without declared distances, the physical length is used, less the displaced threshold for landing, with the note “declared distances unknown”. A NOTAM within the flight window that reduces one of these distances is applied and quoted (“LDA 08 reduced to 815 m (NOTAM E 5229/26)”); an unreadable runway NOTAM triggers “check declared distances”. For landing, tailwind adds 5% per kt and headwind is only credited at 50% (gain capped at 15%). All of it is drawn on a <strong>top-down runway plan</strong> like the VAC chart:</p>
+<p class="en-bref">Takeoff and landing distances corrected for density altitude, surface, slope and wind, compared with the AIP declared distances and drawn on a top-down runway plan.</p>
+<details class="detail"><summary>Full details</summary>
+<p>The widget estimates your corrected takeoff distances (ground roll and 50 ft obstacle) from density altitude, surface, slope, wind and your active aircraft.</p><ul><li><strong>Surface</strong>: dry grass ×1.20; wet grass ×1.30 for takeoff and ×1.35 for landing. A contaminated runway is never counted as less penalising than a wet one.</li><li><strong>Compared with the AIP declared distances</strong>: ground roll against TORA and 50 ft point against TODA for takeoff; 50 ft point against LDA for landing.</li></ul>
+<p>Without declared distances, the physical length is used, less the displaced threshold for landing, with the note “declared distances unknown”. A NOTAM within the flight window that reduces one of these distances is applied and quoted (“LDA 08 reduced to 815 m (NOTAM E 5229/26)”); an unreadable runway NOTAM triggers “check declared distances”. For landing, tailwind adds 5% per kt and headwind is only credited at 50% (gain capped at 15%).</p>
+<p>All of it is drawn on a top-down runway plan like the VAC chart:</p>
 <ul>
-<li>The runway with its thresholds, the <strong>runway numbers</strong> at both ends (white outlined in black, readable on every surface), <strong>threshold markings</strong> at each end (none on water) and the centreline; a scale in metres below.</li>
-<li>The <strong>ground roll</strong> in the verdict colour (green, amber, red) up to the <strong>VR</strong> mark, then the <strong>climb</strong> in blue up to the <strong>50 ft</strong> mark.</li>
-<li>The aircraft <strong>safety margin</strong> as an amber band (e.g. "15 %"), then the <strong>remaining runway</strong> hatched with its length. If the runway is too short, the shortfall is shown in red.</li>
+<li>The runway with its thresholds, the runway numbers at both ends (white outlined in black, readable on every surface), threshold markings at each end (none on water) and the centreline; a scale in metres below.</li>
+<li>The ground roll in the verdict colour (green, amber, red) up to the VR mark, then the climb in blue up to the <strong>50 ft</strong> mark.</li>
+<li>The aircraft safety margin as an amber band (e.g. "15 %"), then the remaining runway hatched with its length. If the runway is too short, the shortfall is shown in red.</li>
 <li>"Remaining length" recalls the deducted margin, e.g. "+746 m (15% margin deducted: 102 m)".</li>
 <li><strong>Landing</strong> (local airfield, destination, full-stop stopovers and alternate): same plan, with 50 ft at the threshold, the approach in blue to touchdown, the roll to a full stop, the margin then the remaining runway. Values fit on one line, e.g. "50 ft obst.: 472m → 542m (+15 %)".</li>
 <li><strong>Stopover takeoff</strong>: each full-stop or touch-and-go stopover also shows its takeoff, below its landing, computed from the airfield weather (or the nearest station, flagged "estimated weather"), the runway into the METAR wind and the aircraft mass at the stopover (fuel burnt so far deducted). For a touch-and-go the distance is counted from standstill: the runway left after touchdown must cover it.</li>
 <li>Runway length detected automatically (editable manually).</li>
 </ul>
+</details>
 
 <h3>Personal VFR minima</h3>
 <p>The <i data-lucide="settings" class="li-ic"></i> button in the GO / NO-GO header opens the configuration of your personal thresholds:</p>
@@ -353,9 +405,10 @@
 <li>Saved in your browser, automatically restored</li>
 </ul>
 <h2 id="situational"><i data-lucide="map"></i> Situational awareness</h2>
+<div class="en-bref"><p>What is happening around the flight: daylight window, regional map, GPS tracking, NOTAMs, AIP supplements and SIGMETs.</p></div>
 
 <h3>Day VFR flight window</h3>
-<p>Banner displaying <strong>sunrise and sunset times</strong> (UTC and local), flight window status (open / closing soon / night) and a <strong>countdown</strong> before nightfall. Updates live every minute.</p>
+<p>Banner displaying sunrise and sunset times (UTC and local), flight window status (open / closing soon / night) and a countdown before nightfall. Updates live every minute.</p>
 <table>
 <thead><tr><th>Status</th><th>Color</th><th>Meaning</th></tr></thead>
 <tbody>
@@ -366,51 +419,63 @@
 </table>
 
 <h3>Interactive regional map</h3>
+<p class="en-bref">Nearby airfields colored by their weather, airspace, navaids, obstacles, radar and the VAC chart laid in place: each layer turns on when you ask from the toolbar.</p>
+<details class="detail"><summary>Full details</summary>
 <p>Open the "Regional map" panel to display:</p>
 <p><strong>Gestures</strong>: the mouse wheel zooms after a click in the map, or with Ctrl; otherwise it scrolls the page. On a phone the map moves with two fingers, one finger scrolling the page; in full screen one finger is enough. Airfield names show from zoom 10, and a label that would overlap another is hidden (areas first, then airfields, then beacons).</p>
 <table>
 <thead><tr><th>Layer</th><th>Description</th></tr></thead>
 <tbody>
 <tr><td><span class="demo-select">Satellite ▾</span></td><td><strong>Basemap</strong>: satellite, map or terrain — "Satellite" selector in the toolbar</td></tr>
-<tr><td><span class="demo-btn"><i data-lucide="cloud-rain"></i> Radar</span></td><td>Real-time precipitation — <strong>off by default</strong>; play/pause button and time slider once enabled</td></tr>
-<tr><td><span class="demo-btn"><i data-lucide="wifi-off"></i> Offline</span></td><td><strong>Offline map</strong>: keeps the <strong>IGN Plan</strong> or <strong>IGN Aerial</strong> base map 10 NM either side of the route, so it still shows without a network (see "Offline use")</td></tr>
+<tr><td><span class="demo-btn"><i data-lucide="cloud-rain"></i> Radar</span></td><td>Real-time precipitation — off by default; play/pause button and time slider once enabled</td></tr>
+<tr><td><span class="demo-btn"><i data-lucide="wifi-off"></i> Offline</span></td><td><strong>Offline map</strong>: keeps the IGN Plan or IGN Aerial base map 10 NM either side of the route, so it still shows without a network (see "Offline use")</td></tr>
 <tr><td><span class="pin" style="background:#FBBF24; width:15px; height:15px;"></span> <span class="rwy" style="background:#4ADE80"></span><span class="rwy" style="background:#94A3B8"></span><span class="rwy" style="background:#D6A24A"></span></td><td><strong>Current airfield</strong>: amber pin at the centre; runways drawn by surface (green = grass, grey = paved, ochre = dirt)</td></tr>
-<tr><td><span class="pin" style="background:#4ADE80"></span> <span class="pin" style="background:#1E40AF"></span> <span class="pin" style="background:#F87171"></span> <span class="pin" style="background:#94A3B8"></span></td><td><strong>Nearby airfields</strong>: every airfield in the visible area (up to France-wide scale, kept as you pan); coloured pins VMC / Marginal / IMC (green, blue, red — conservative "controlled worst-case" evaluation) for airfields that report a METAR, <strong>grey pins</strong> for the others — clicking those opens the METAR of the nearest reporting station</td></tr>
-<tr><td><span class="demo-btn"><i data-lucide="hexagon"></i> Airspaces</span></td><td><strong>Airspaces</strong>: official French data (SIA), extended worldwide — CTR, TMA, FIS, ATZ, R·P·D zones… per-family sub-ticks in the "Airspaces" menu (with icons, as on charts); click a zone: it <strong>fills with its colour</strong> and its label gives type, class, name, hours, NOTAM activation, floor / ceiling and frequencies. When several zones overlap at the clicked point (FIS in particular), they are listed under the label ("Also here"): a click shows the chosen one, even the one underneath (off by default). "ICAO chart" rendering: inner bands hugging controlled-airspace boundaries, <strong>P</strong> zones marked with "XXX" crosses, <strong>R/D</strong> zones hatched "/////", airfield labels (code · name · elevation · Tower frequency) and, from zoom 9, <strong>FIS sector labels</strong> placed on sector boundaries (name, frequency, vertical limits) — they follow your view and settle on the longest visible boundary</td></tr>
-<tr><td><span class="rp-sym"><svg width="18" height="18" viewBox="0 0 18 18" style="vertical-align:middle"><polygon points="9,1 16.5,5.3 16.5,13.7 9,18 1.5,13.7 1.5,5.3" fill="none" stroke="#60A5FA" stroke-width="1.8"/><circle cx="9" cy="9" r="1.4" fill="#60A5FA"/></svg> <svg width="18" height="18" viewBox="0 0 18 18" style="vertical-align:middle"><path d="M9 0.8 L9 6" stroke="#4ADE80" stroke-width="1.6"/><circle cx="9" cy="11" r="5.2" fill="none" stroke="#4ADE80" stroke-width="1.8"/><circle cx="9" cy="11" r="1.6" fill="#4ADE80"/></svg> <svg width="18" height="18" viewBox="0 0 18 18" style="vertical-align:middle"><path d="M9 1.5 L16 14 L2 14 Z" fill="none" stroke="#2563EB" stroke-width="1.8" stroke-linejoin="round"/><path d="M9 5.2 L13.3 12.4 L4.7 12.4 Z" fill="#2563EB" opacity="0.5"/></svg></span></td><td><strong>Radio nav aids &amp; VFR points</strong>: VOR, NDB and VFR reporting points — standard chart symbols, ticked per layer in the "Airspaces" menu; usable as flight-plan waypoints. VOR frequencies always shown as <strong>XXX.XX MHz</strong>; clicking a VOR, DME or TACAN draws its <strong>range circle</strong> (blue dashes), which stays on screen when you move the map. From zoom 11, VFR points show their code and description, like ICAO airfield names</td></tr>
+<tr><td><span class="pin" style="background:#4ADE80"></span> <span class="pin" style="background:#1E40AF"></span> <span class="pin" style="background:#F87171"></span> <span class="pin" style="background:#94A3B8"></span></td><td><strong>Nearby airfields</strong>: every airfield in the visible area (up to France-wide scale, kept as you pan); coloured pins VMC / Marginal / IMC (green, blue, red — conservative "controlled worst-case" evaluation) for airfields that report a METAR, grey pins for the others — clicking those opens the METAR of the nearest reporting station</td></tr>
+<tr><td><span class="demo-btn"><i data-lucide="hexagon"></i> Airspaces</span></td><td><p><strong>Airspaces</strong>: official French data (SIA), extended worldwide — CTR, TMA, FIS, ATZ, R·P·D zones… per-family sub-ticks in the "Airspaces" menu (with icons, as on charts); click a zone: it fills with its colour and its label gives type, class, name, hours, NOTAM activation, floor / ceiling and frequencies.</p><p>When several zones overlap at the clicked point (FIS in particular), they are listed under the label ("Also here"): a click shows the chosen one, even the one underneath (off by default).</p><p>"ICAO chart" rendering: inner bands hugging controlled-airspace boundaries, P zones marked with "XXX" crosses, R/D zones hatched "/////", airfield labels (code · name · elevation · Tower frequency) and, from zoom 9, FIS sector labels placed on sector boundaries (name, frequency, vertical limits) — they follow your view and settle on the longest visible boundary</p></td></tr>
+<tr><td><span class="rp-sym"><svg width="18" height="18" viewBox="0 0 18 18" style="vertical-align:middle"><polygon points="9,1 16.5,5.3 16.5,13.7 9,18 1.5,13.7 1.5,5.3" fill="none" stroke="#60A5FA" stroke-width="1.8"/><circle cx="9" cy="9" r="1.4" fill="#60A5FA"/></svg> <svg width="18" height="18" viewBox="0 0 18 18" style="vertical-align:middle"><path d="M9 0.8 L9 6" stroke="#4ADE80" stroke-width="1.6"/><circle cx="9" cy="11" r="5.2" fill="none" stroke="#4ADE80" stroke-width="1.8"/><circle cx="9" cy="11" r="1.6" fill="#4ADE80"/></svg> <svg width="18" height="18" viewBox="0 0 18 18" style="vertical-align:middle"><path d="M9 1.5 L16 14 L2 14 Z" fill="none" stroke="#2563EB" stroke-width="1.8" stroke-linejoin="round"/><path d="M9 5.2 L13.3 12.4 L4.7 12.4 Z" fill="#2563EB" opacity="0.5"/></svg></span></td><td><strong>Radio nav aids &amp; VFR points</strong>: VOR, NDB and VFR reporting points — standard chart symbols, ticked per layer in the "Airspaces" menu; usable as flight-plan waypoints. VOR frequencies always shown as XXX.XX MHz; clicking a VOR, DME or TACAN draws its range circle (blue dashes), which stays on screen when you move the map. From zoom 11, VFR points show their code and description, like ICAO airfield names</td></tr>
 <tr><td><span class="rp-sym"><svg width="18" height="18" viewBox="0 0 18 18" style="vertical-align:middle"><path d="M9 7.5 L9 16.5" stroke="#F87171" stroke-width="1.6"/><path d="M9 7 L9 1.5 M9 7 L4 10 M9 7 L14 10" stroke="#F87171" stroke-width="1.7" stroke-linecap="round"/><circle cx="9" cy="7" r="1.3" fill="#F87171"/></svg></span></td><td><strong>Obstacles</strong>: wind turbines, pylons, masts, water towers, chimneys… all over France and overseas — icon per type; click for height, top elevation and lighting (visible from regional zoom, off by default)</td></tr>
 </tbody>
 </table>
-<p><strong>"VAC pattern" button</strong>: lays the whole <em>Visual landing</em> page of the VAC chart in its place on the map (visible from zoom 11). Positioning is automatic and follows every new AIRAC edition. In <strong>local flight</strong> it shows the departure airfield and centres the map on it; in <strong>navigation</strong> it shows the departure, arrival and full-stop stopover airfields, plus the chosen alternate and those suggested around the arrival, without moving the map (a suggested alternate's chart appears as you get close to it). The VAC chart sits just above the base map: airspaces, route, radar and markers all pass in front of it.</p>
+<p><strong>"VAC pattern" button</strong>: lays the whole <em>Visual landing</em> page of the VAC chart in its place on the map (visible from zoom 11). Positioning is automatic and follows every new AIRAC edition.</p>
+<p>In local flight it shows the departure airfield and centres the map on it; in navigation it shows the departure, arrival and full-stop stopover airfields, plus the chosen alternate and those suggested around the arrival, without moving the map (a suggested alternate's chart appears as you get close to it).</p>
+<p>The VAC chart sits just above the base map: airspaces, route, radar and markers all pass in front of it.</p>
 <p><strong>Toolbar</strong> (two rows + map background switcher bottom-left): row 1 — Airspaces · Terrain · Fit plan · Full screen; row 2 — Wind · TEMSI · Fronts · SIGMET · Radar (play and clock slider included) · Offline. The radar and layers only switch on when you ask — nothing displays without your click.</p>
-<p><strong>Clicking a nearby airfield</strong>: the popup shows its decoded METAR (wind, visibility, ceiling, T/Td, QNH) and offers three actions — <strong>Load this airport</strong> (changes the observed airfield; in Navigation mode it becomes <strong>"Set as departure"</strong> and recomputes the plan), <strong>Set as destination</strong> and <strong>+ Waypoint</strong> (Navigation mode). <strong>Every airfield can be used</strong> as departure, destination or waypoint: if it has no weather station of its own, the popup first shows the reporting station (<em>"Weather from LFxx · N NM"</em>) and its METAR.</p>
+<p><strong>Clicking a nearby airfield</strong>: the popup shows its decoded METAR (wind, visibility, ceiling, T/Td, QNH) and offers three actions — Load this airport (changes the observed airfield; in Navigation mode it becomes "Set as departure" and recomputes the plan), Set as destination and + Waypoint (Navigation mode).</p>
+<p><strong>Every airfield can be used</strong> as departure, destination or waypoint: if it has no weather station of its own, the popup first shows the reporting station (<em>"Weather from LFxx · N NM"</em>) and its METAR.</p>
 <p><strong>Value</strong>: if nearby fields drop to Marginal/IMC, beware — the weather is closing in.</p>
 <p><strong>"Airfield" button</strong>: zooms directly to the current airfield to see runway details.</p>
+</details>
 
 <h3>GPS flight tracking</h3>
+<p class="en-bref">On a phone, the GPS button shows your position and track, keeps the screen on and records the flight, exportable as GPX, KML or CSV G1000.</p>
+<details class="detail"><summary>Full details</summary>
 <p>On the secure address <strong>https://papabear56.pages-perso.free.fr/</strong>, your phone can track your flight on the regional map. Commands are grouped as round icons, top right of the map:</p>
 <table>
 <thead><tr><th>Icon</th><th>Action</th></tr></thead>
 <tbody>
-<tr><td><span class="demo-btn"><i data-lucide="navigation"></i> GPS</span></td><td><strong>Starts and stops tracking</strong>: a white aircraft appears on your position with a precision circle, a <strong>magenta track</strong> draws behind you, and the amber dot on the icon corner means the screen will stay awake during the flight</td></tr>
-<tr><td><span class="demo-btn"><i data-lucide="locate"></i> Recenter</span></td><td>Visible while tracking: <strong>highlighted</strong>, the map follows the aircraft; drag the map to look elsewhere, then tap it to return to your position</td></tr>
-<tr><td><span class="demo-btn"><i data-lucide="compass"></i> North / Track</span></td><td><strong>Track</strong>: the map rotates so your heading points to the top of the screen; <strong>North</strong>: back to north-up (choice remembered)</td></tr>
-<tr><td><span class="demo-btn"><i data-lucide="focus"></i> <i data-lucide="maximize-2"></i></span></td><td><strong>Fit plan</strong> and <strong>Full view</strong>: frame the flight plan (within the visible part of the map when the Route panel is open), map on the whole screen. In Navigation mode, Full view opens a <strong>Route</strong> panel on the left: departure and arrival, distance, time, altitude, minimum fuel, legs (track, distance, time, altitude), alternate and airspace along the route. The <strong>⇅</strong> button of the Route line reverses the flight plan (departure and arrival swapped, waypoints and stops in reverse order; altitudes restart from the cruise altitude). The ‹ tab folds it away; when it opens over the route, the map slides to the right without changing zoom, and slides back when it closes. The <strong>Fit altitude to airspace</strong> button lowers the parts of the route that would enter a <strong>P, R or D</strong> area with a floor above ground (CTRs and TMAs do not change the altitude) to 200 ft below its floor, stepping down area after area if needed. It splits the route with <strong>DESC1300</strong>, <strong>MONT2300</strong>… free waypoints (target altitude in the name) where the altitude changes and sets each section’s altitude. The descent ends 1 NM before the area, no point is placed within 2 NM of an airfield, and a level shorter than 3 NM is merged into its lower neighbour. When terrain (plus the legal minimum height) prevents passing below, the area is flagged: clearance or route around. The computation never runs by itself: your altitudes stay yours until you click. Leg altitudes follow route edits: a point added on a leg keeps that leg’s altitude on both sides; when you remove a point between two legs at different altitudes, Prévol asks which one to keep.</td></tr>
+<tr><td><span class="demo-btn"><i data-lucide="navigation"></i> GPS</span></td><td><strong>Starts and stops tracking</strong>: a white aircraft appears on your position with a precision circle, a magenta track draws behind you, and the amber dot on the icon corner means the screen will stay awake during the flight</td></tr>
+<tr><td><span class="demo-btn"><i data-lucide="locate"></i> Recenter</span></td><td>Visible while tracking: highlighted, the map follows the aircraft; drag the map to look elsewhere, then tap it to return to your position</td></tr>
+<tr><td><span class="demo-btn"><i data-lucide="compass"></i> North / Track</span></td><td><strong>Track</strong>: the map rotates so your heading points to the top of the screen; North: back to north-up (choice remembered)</td></tr>
+<tr><td><span class="demo-btn"><i data-lucide="focus"></i> <i data-lucide="maximize-2"></i></span></td><td><p><strong>Fit plan</strong> and Full view: frame the flight plan (within the visible part of the map when the Route panel is open), map on the whole screen.</p><p>In Navigation mode, Full view opens a Route panel on the left: departure and arrival, distance, time, altitude, minimum fuel, legs (track, distance, time, altitude), alternate and airspace along the route.</p><p>The ⇅ button of the Route line reverses the flight plan (departure and arrival swapped, waypoints and stops in reverse order; altitudes restart from the cruise altitude). The ‹ tab folds it away; when it opens over the route, the map slides to the right without changing zoom, and slides back when it closes.</p><p>The Fit altitude to airspace button lowers the parts of the route that would enter a P, R or D area with a floor above ground (CTRs and TMAs do not change the altitude) to 200 ft below its floor, stepping down area after area if needed.</p><p>It splits the route with <strong>DESC1300</strong>, <strong>MONT2300</strong>… free waypoints (target altitude in the name) where the altitude changes and sets each section’s altitude.</p><p>The descent ends 1 NM before the area, no point is placed within 2 NM of an airfield, and a level shorter than 3 NM is merged into its lower neighbour. When terrain (plus the legal minimum height) prevents passing below, the area is flagged: clearance or route around.</p><p>The computation never runs by itself: your altitudes stay yours until you click. Leg altitudes follow route edits: a point added on a leg keeps that leg’s altitude on both sides; when you remove a point between two legs at different altitudes, Prévol asks which one to keep.</p></td></tr>
 </tbody>
 </table>
-<p><strong>Recorded flights</strong>: every tracking session is recorded automatically on the device (position, altitude, speed, heading, time) — sessions under 5 minutes are discarded. The <span class="demo-btn"><i data-lucide="download"></i> Flights</span> button in the toolbar lists your flights: show the track on the map ("Track" button), export it as <strong>GPX</strong>, <strong>KML</strong> or <strong>G1000 CSV</strong>, or delete it. Example: after a 1 h 20 flight, open "Flights", tap GPX — the file downloads and opens in Google Earth or your logbook.</p>
-<p><strong>In-flight info</strong>: tap the aircraft on the map — ground speed (kt), GPS altitude (ft), true track, flight time and tracking time appear on demand, continuously refreshed. If the GPS gives no position for 10 s, the aircraft is greyed out and a red label shows the age of the last known position. <strong>Flight time</strong> starts at the actual takeoff: the rotation speed of the aircraft selected in your fleet, minus 5 kt (a DR400 will not start its timer while taxiing). And the app <strong>keeps the screen awake</strong> as long as it stays in the foreground — for briefing and flight alike.</p>
+<p><strong>Recorded flights</strong>: every tracking session is recorded automatically on the device (position, altitude, speed, heading, time) — sessions under 5 minutes are discarded. The <span class="demo-btn"><i data-lucide="download"></i> Flights</span> button in the toolbar lists your flights: show the track on the map ("Track" button), export it as GPX, KML or <strong>G1000 CSV</strong>, or delete it. Example: after a 1 h 20 flight, open "Flights", tap GPX — the file downloads and opens in Google Earth or your logbook.</p>
+<p><strong>In-flight info</strong>: tap the aircraft on the map — ground speed (kt), GPS altitude (ft), true track, flight time and tracking time appear on demand, continuously refreshed. If the GPS gives no position for 10 s, the aircraft is greyed out and a red label shows the age of the last known position.</p>
+<p><strong>Flight time</strong> starts at the actual takeoff: the rotation speed of the aircraft selected in your fleet, minus 5 kt (a DR400 will not start its timer while taxiing). And the app keeps the screen awake as long as it stays in the foreground — for briefing and flight alike.</p>
 <p>Tracking requires a secure address: on <em>http://papabear56.free.fr/</em> (HTTP), the GPS button stays greyed out.</p>
+</details>
 
 <h3>NOTAM briefing (SOFIA)</h3>
-<p>The <strong>"NOTAM (SOFIA)"</strong> panel builds your official NOTAM briefing from the French SIA SOFIA-Briefing portal:</p>
+<p class="en-bref">The official NOTAM briefing for your flight over the next 36 hours, ranked Critical, Attention or Info by your airfields and altitude. Tick the ones to attach to the PDF.</p>
+<details class="detail"><summary>Full details</summary>
+<p>The "NOTAM (SOFIA)" panel builds your official NOTAM briefing from the French SIA SOFIA-Briefing portal:</p>
 <ul>
 <li><strong>Period covered</strong>: NOTAM in force from now to <strong>+36 h</strong>, so a briefing prepared the day before covers the next day's flight.</li>
-<li><strong>In navigation mode</strong>: the briefing follows your flight plan — <strong>departure</strong>, <strong>en-route</strong> (FIR) NOTAM, <strong>waypoints checked one by one</strong> (the panel states "no VFR NOTAM" when a field has none — the check is proven), then <strong>arrival</strong>.</li>
-<li><strong>On a local flight</strong>: a <strong>zone around the observed airfield</strong> — <strong>20 NM by default, adjustable from 10 to 40 NM</strong> ("Radius" field in the panel) — including the briefing of <strong>every airfield within that radius</strong>, <strong>yours always first</strong>, with "no VFR NOTAM" stated for those with none.</li>
+<li><strong>In navigation mode</strong>: the briefing follows your flight plan — departure, en-route (FIR) NOTAM, waypoints checked one by one (the panel states "no VFR NOTAM" when a field has none — the check is proven), then arrival.</li>
+<li><strong>On a local flight</strong>: a zone around the observed airfield — <strong>20 NM by default, adjustable from 10 to 40 NM</strong> ("Radius" field in the panel) — including the briefing of every airfield within that radius, yours always first, with "no VFR NOTAM" stated for those with none.</li>
 </ul>
-<p>Only <strong>VFR</strong> NOTAM are shown, within your flight levels (plan FL plus a climb margin). Each family (obstacles, procedures, airspace regulations…) is collapsed: open what matters to you. Text is shown <strong>in French</strong> where the official translation exists, with validity period and hours of activity. <strong>Refresh</strong> fetches a fresh briefing — NOTAM are never cached.</p>
-<p><strong>Items to watch</strong>: every NOTAM is rated <strong>Critical</strong>, <strong>Caution</strong> or <strong>Info</strong>. The rating relies on its ICAO code, then on its text when that code is generic: aerodrome or runway closed, declared distances changed, VFR prohibited, R, P or D area active, firing… It takes your flight into account:</p>
+<p>Only VFR NOTAM are shown, within your flight levels (plan FL plus a climb margin). Each family (obstacles, procedures, airspace regulations…) is collapsed: open what matters to you. Text is shown in French where the official translation exists, with validity period and hours of activity. Refresh fetches a fresh briefing — NOTAM are never cached.</p>
+<p><strong>Items to watch</strong>: every NOTAM is rated Critical, Caution or Info. The rating relies on its ICAO code, then on its text when that code is generic: aerodrome or runway closed, declared distances changed, VFR prohibited, R, P or D area active, firing… It takes your flight into account:</p>
 <ul>
 <li>only the departure, destination, stopover and alternate aerodromes count;</li>
 <li>the analysed window starts at the time chosen on the TAF chart, otherwise now, and lasts the flight time plus one hour;</li>
@@ -419,23 +484,25 @@
 <li>a night-only restriction does not apply to a day flight;</li>
 <li>a closed runway always stays "Critical"; reduced distances or a restriction on a runway other than the selected one drop to "Caution".</li>
 </ul>
-<p>A <strong>banner at the top of the briefing</strong> lists critical items and items to watch: a click opens the NOTAM in its category. Within each level they follow the order of the flight: departure, stopovers, destination, alternate, then areas and other NOTAM. Each NOTAM carries its badge, and a collapsed category shows how many it holds. No NOTAM is hidden: this sorting helps reading, it does not replace it.</p>
-<p><strong>Printing</strong>: a checkbox precedes every NOTAM and every category. Only <strong>checked</strong> NOTAM are appended, grouped in flight order, as an <strong>annex to the nav log PDF</strong> ("Print flight file" button).</p>
+<p>A banner at the top of the briefing lists critical items and items to watch: a click opens the NOTAM in its category. Within each level they follow the order of the flight: departure, stopovers, destination, alternate, then areas and other NOTAM. Each NOTAM carries its badge, and a collapsed category shows how many it holds. No NOTAM is hidden: this sorting helps reading, it does not replace it.</p>
+<p><strong>Printing</strong>: a checkbox precedes every NOTAM and every category. Only checked NOTAM are appended, grouped in flight order, as an annex to the nav log PDF ("Print flight file" button).</p>
+</details>
 
 <h3>AIP supplements (SIA)</h3>
-<p>The <strong>"AIP SUP (SIA)"</strong> panel lists the mainland France AIP supplements in force (temporary restricted areas, works, trials…), refreshed every morning. Supplements relevant to <strong>your flight</strong> come first, with their <strong>distance</strong>: those with an area within <strong>15 NM of the route</strong> (navigation) or <strong>50 NM of the airfield</strong> (local flight), or naming an airfield of the flight. Positions are read from the coordinates in the official PDF; the <strong>PDF ↗</strong> link opens the SIA document, which alone is authoritative.</p>
+<p>The "AIP SUP (SIA)" panel lists the mainland France AIP supplements in force (temporary restricted areas, works, trials…), refreshed every morning. Supplements relevant to your flight come first, with their distance: those with an area within <strong>15 NM of the route</strong> (navigation) or <strong>50 NM of the airfield</strong> (local flight), or naming an airfield of the flight. Positions are read from the coordinates in the official PDF; the PDF ↗ link opens the SIA document, which alone is authoritative.</p>
 
 <h3>SIGMET / AIRMET</h3>
-<p>Active <strong>SIGMETs</strong> (hazardous phenomena: thunderstorms, severe icing, turbulence) and <strong>AIRMETs</strong> (moderate) near your airfield are detected and feed directly into the GO / NO-GO banner. Active SIGMETs/AIRMETs are also <strong>drawn on the regional map</strong> ("SIGMET" toolbar button — phenomenon polygons and areas, refreshed with the GO/NO-GO verdict).</p>
+<p>Active SIGMETs (hazardous phenomena: thunderstorms, severe icing, turbulence) and AIRMETs (moderate) near your airfield are detected and feed directly into the GO / NO-GO banner. Active SIGMETs/AIRMETs are also drawn on the regional map ("SIGMET" toolbar button — phenomenon polygons and areas, refreshed with the GO/NO-GO verdict).</p>
 
 <h3>Icing level</h3>
-<p>Evaluates the <strong>freezing level</strong> (0°C isotherm) and the icing risk if clouds extend above it.</p>
+<p>Evaluates the freezing level (0°C isotherm) and the icing risk if clouds extend above it.</p>
 <h2 id="navigation"><i data-lucide="plane"></i> Navigation</h2>
+<div class="en-bref"><p>Planning a cross-country flight: destination, waypoints, leg-by-leg calculation, elevation profile, airspace, built-up areas and obstacles under the route.</p></div>
 
 <h3>Local / Navigation mode</h3>
-<p>The toggle button <strong><span class="demo-seg"><span class="on">Local</span><span>Navigation</span></span></strong> adapts the display:</p>
+<p>The toggle button <span class="demo-seg"><span class="on">Local</span><span>Navigation</span></span> adapts the display:</p>
 <table>
-<thead><tr><th>Mode</th><th>Display</th></tr></thead>
+<thead><tr><th colspan="2">Mode</th><th>Display</th></tr></thead>
 <tbody>
 <tr><td><span class="demo-seg"><span class="on">Local</span></span></td>
 <td><strong>Local</strong></td><td>Real-time METAR observation, wind/active runway, density altitude, day window, imminent deterioration</td></tr>
@@ -443,123 +510,198 @@
 <td><strong>Navigation</strong></td><td>TAF forecast at arrival time (ETA), viable alternates, en-route weather</td></tr>
 </tbody>
 </table>
-<p>When you switch to Navigation mode, the <strong>"Departure → Destination" bar</strong> appears below the header, the regional map opens and the cursor lands in the Destination field — everything is ready to plan your flight.</p>
+<p>When you switch to Navigation mode, the "Departure → Destination" bar appears below the header, the regional map opens and the cursor lands in the Destination field — everything is ready to plan your flight.</p>
 
 <h3>Alternates comparator</h3>
-<p>In local flying, the panel lists <strong>diversion airfields</strong> around the observed field, sorted by viability. In Navigation mode with a destination, it shows <strong>8 airfields evenly spaced along the route</strong> (within 25 NM of the track): the closest to the route in each sector, in flight order, with category, visibility, ceiling, wind and offset from the track — with or without their own weather station, a "*" marking a METAR taken from the nearest reporting station. The <strong>nav log PDF</strong> carries exactly the same selection. Click a field to load it.</p>
-<p>The <strong>"Recommended"</strong> field is the one with the best score (weather category, distance, opening hours). A field missing from the civil SIA data (often military) is penalised and flagged "not in civil SIA data (military?)". <em>At night, lighting and opening hours are not checked: verify them on the VAC chart.</em></p>
+<p>In local flying, the panel lists diversion airfields around the observed field, sorted by viability.</p>
+<p>In Navigation mode with a destination, it shows <strong>8 airfields evenly spaced along the route</strong> (within 25 NM of the track): the closest to the route in each sector, in flight order, with category, visibility, ceiling, wind and offset from the track — with or without their own weather station, a "*" marking a METAR taken from the nearest reporting station.</p>
+<p>The nav log PDF carries exactly the same selection. Click a field to load it.</p>
+<p>The "Recommended" field is the one with the best score (weather category, distance, opening hours). A field missing from the civil SIA data (often military) is penalised and flagged "not in civil SIA data (military?)". <em>At night, lighting and opening hours are not checked: verify them on the VAC chart.</em></p>
 
 <h3>Departure → Destination bar</h3>
-<p>The Destination field accepts an <strong>ICAO code</strong> (LFPO) or an <strong>airfield / city name</strong> ("Poitiers"): the list proposes airfields with their <strong>distance from your departure</strong>, closest first. The selected airfield's name appears under the bar — a safeguard against typos. Changing the destination <strong>resets the flight plan</strong>: waypoints of the previous route are removed (markers you dropped on the map remain available).</p>
+<p>The Destination field accepts an ICAO code (LFPO) or an airfield / city name ("Poitiers"): the list proposes airfields with their distance from your departure, closest first. The selected airfield's name appears under the bar — a safeguard against typos. Changing the destination resets the flight plan: waypoints of the previous route are removed (markers you dropped on the map remain available).</p>
 
 <h3>Flight planner</h3>
+<p class="en-bref">As soon as a destination is entered: distance, true and magnetic heading, wind, ground speed, time and fuel per leg, legal reserves and a suggested cruise level.</p>
+<details class="detail"><summary>Full details</summary>
 <p>As soon as a valid destination is entered, the "Flight plan" panel recomputes on every change:</p>
 <ul>
 <li><strong>Great-circle distance</strong>, true track, wind-corrected magnetic heading and magnetic track (automatic declination)</li>
 <li><strong>Surface and cruise wind</strong></li>
 <li><strong>Ground speed and estimated time</strong> per leg and cumulated</li>
 <li><strong>Speed and burn of the active aircraft</strong>: taken from its Fleet sheet at every aircraft change, unless a speed was typed by hand for that aircraft; the PDF states “aircraft sheet” or “manual entry”.</li>
-<li><strong>Estimated fuel + legal reserves</strong> (day/night VFR): when departure, arrival or reserve fall within aeronautical night, the <strong>Night</strong> box ticks itself and the reserve becomes 45 min; untick it to go back to “day” if the actual departure time is in daylight.</li>
-<li><strong>Suggested cruising level</strong>: the semicircular rule (SERA.5005 g)) applies once the planned altitude is 3,000 ft or more above the ground along the route, based on the <strong>magnetic track</strong> (000 to 179°: odd thousands + 500; 180 to 359°: even thousands + 500). Below the <strong>transition altitude</strong> the level is given as a QNH altitude ("3,500 ft"), above it as a flight level ("FL065"). The transition altitude is 5,000 ft, or the one published by the SIA for airfields near the route when it differs (Chambéry and Annecy 6,500 ft, Strasbourg 7,000 ft…)</li>
+<li><strong>Estimated fuel + legal reserves</strong> (day/night VFR): when departure, arrival or reserve fall within aeronautical night, the Night box ticks itself and the reserve becomes 45 min; untick it to go back to “day” if the actual departure time is in daylight.</li>
+<li><p><strong>Suggested cruising level</strong>: the semicircular rule (SERA.5005 g)) applies once the planned altitude is 3,000 ft or more above the ground along the route, based on the magnetic track (000 to 179°: odd thousands + 500; 180 to 359°: even thousands + 500).</p><p>Below the transition altitude the level is given as a QNH altitude ("3,500 ft"), above it as a flight level ("FL065"). The transition altitude is 5,000 ft, or the one published by the SIA for airfields near the route when it differs (Chambéry and Annecy 6,500 ft, Strasbourg 7,000 ft…)</p></li>
 </ul>
-<p><strong>Cautious rounding</strong>: times are rounded up to the minute and fuel up to the tenth of a litre, totals coming from the unrounded sum; each leg's magnetic track uses the mean variation of its two ends. <strong>Impossible leg</strong>: when the headwind exceeds true airspeed, the leg is flagged “impossible with this wind”, with no ground speed or fuel computed. <strong>Route kept</strong>: Navigation mode, departure, destination, waypoints and stops (full stop or touch-and-go) come back when the page is reloaded.</p>
+<p><strong>Cautious rounding</strong>: times are rounded up to the minute and fuel up to the tenth of a litre, totals coming from the unrounded sum; each leg's magnetic track uses the mean variation of its two ends.</p>
+<p><strong>Impossible leg</strong>: when the headwind exceeds true airspeed, the leg is flagged “impossible with this wind”, with no ground speed or fuel computed. Route kept: Navigation mode, departure, destination, waypoints and stops (full stop or touch-and-go) come back when the page is reloaded.</p>
+</details>
 
 <h3>Waypoints and markers</h3>
+<p class="en-bref">Add a waypoint from the map or the Waypoints field: it is inserted at the best position. The A/R button makes a round trip, and each waypoint can be overflown, a full stop or a touch-and-go.</p>
+<details class="detail"><summary>Full details</summary>
 <p>Four ways to add a leg:</p>
 <ul>
 <li><strong>Airfield popup</strong> on the map: "+ Waypoint" button;</li>
 <li><strong>right-click</strong> anywhere on the map;</li>
-<li>the plan's <strong>"Waypoints" field</strong>: ICAO codes or <strong>waypoint names</strong>, space-separated — VOR, NDB and VFR reporting points added to the plan appear under their real name (e.g. BNE, LOR, E2);</li>
+<li>the plan's "Waypoints" field: ICAO codes or waypoint names, space-separated — VOR, NDB and VFR reporting points added to the plan appear under their real name (e.g. BNE, LOR, E2);</li>
 <li>clicking a previously dropped marker → "+ Plan".</li>
 </ul>
-<p>Every addition is <strong>inserted at the best position</strong>: the tool tests all slots and keeps the shortest total route — an intermediate stop automatically slips in <em>before</em> a farther leg. The order of already-entered waypoints is always preserved. For a <strong>round trip</strong>, simply enter your departure airfield as the <strong>destination</strong>: previously dropped waypoints are kept and the whole loop is drawn on the map — the arrival shows as a ring around the departure, and every leg keeps its labels and weather pins.</p>
-<p><strong>Round trip in one click</strong>: the <strong>"R/T"</strong> button of the route bar (next to the destination) turns LFRV → LFRM into LFRV → LFRM → LFRV: the former destination becomes a full-stop stopover and the flight returns <strong>direct</strong> to the departure. The stopover shows between departure and destination ("Stop LFRM"): click it to change it (ICAO code or airfield name) and the round trip is recomputed. If there are other stops (full stop or touch-and-go), a <strong>"+N"</strong> badge flags them: hover it for the list, click it to edit them in the Waypoints field. The button stays highlighted; a second click restores the one-way flight as it was. A short message at the bottom of the screen confirms each switch. To come back <strong>by the same route</strong>, the <strong>"+ Return"</strong> button of the Waypoints field appends the outbound points in reverse order (LFRV A B LFRM B A LFRV).</p>
-<p><strong>Full stop or touch-and-go</strong>: in the leg details, each stopover button cycles from <strong>Overfly</strong> to <strong>Stop</strong> (full stop), then <strong>T&amp;G</strong> (touch-and-go). A touch-and-go counts as a landing (runway performance, VAC, frequencies, landing mass) and adds 5 min of circuit integration to the fuel, without taxi; a full stop adds 15 min (integration, taxi in and taxi out). This allowance shows in the Fuel column of the leg arriving at the stopover ("+ 6.3 L stop") and in the taxi line of the fuel estimate, without being counted twice. It is marked "T&amp;G" in the nav log and on the flight map. <strong>Round trip</strong>: an airfield passed on the way out and again on the way back has one button per passage, set separately — for instance a full stop outbound and a simple overfly on the return. With "+ Return", the outbound stopovers apply to the outbound leg only.</p>
-<p><strong>Free markers</strong>: a point dropped away from any known airfield defaults to <strong>its coordinates</strong> (e.g. 4851N 00221W). Name it at creation, or later via the <strong>pencil</strong> in the leg list or by clicking the marker (Rename). The new name is used everywhere: leg list, plan title, map, nav log and PDF file; a full stop or touch-and-go and the altitude of its legs are kept. A point dropped near a known airfield simply becomes that leg, named after the airfield. <strong>A marker can be moved</strong>: drag it with the mouse, or on a phone <strong>long-press</strong> it then drag — the map stays still, release to drop it; the plan recomputes at the new position.</p>
-<p><strong>Managing legs</strong>: the plan's leg list shows number, code and name, with a <strong>pencil</strong> (rename markers) and a <strong>cross</strong> to remove a leg. On the map, every leg and marker label carries a <strong>"×"</strong>: one click removes the leg from the plan — for a free marker, it also deletes its point from the map. Clicking a leg point offers "Rename" for markers. Departure and arrival carry their <strong>ICAO code as a label</strong> (green / red), legs their code (amber) and markers their name.</p>
+<p>Every addition is inserted at the best position: the tool tests all slots and keeps the shortest total route — an intermediate stop automatically slips in <em>before</em> a farther leg. The order of already-entered waypoints is always preserved.</p>
+<p>For a round trip, simply enter your departure airfield as the destination: previously dropped waypoints are kept and the whole loop is drawn on the map — the arrival shows as a ring around the departure, and every leg keeps its labels and weather pins.</p>
+<p><strong>Round trip in one click</strong>: the "R/T" button of the route bar (next to the destination) turns LFRV → LFRM into LFRV → LFRM → LFRV: the former destination becomes a full-stop stopover and the flight returns direct to the departure.</p>
+<p>The stopover shows between departure and destination ("Stop LFRM"): click it to change it (ICAO code or airfield name) and the round trip is recomputed. If there are other stops (full stop or touch-and-go), a "+N" badge flags them: hover it for the list, click it to edit them in the Waypoints field.</p>
+<p>The button stays highlighted; a second click restores the one-way flight as it was. A short message at the bottom of the screen confirms each switch.</p>
+<p>To come back by the same route, the "+ Return" button of the Waypoints field appends the outbound points in reverse order (LFRV A B LFRM B A LFRV).</p>
+<p><strong>Full stop or touch-and-go</strong>: in the leg details, each stopover button cycles from Overfly to Stop (full stop), then T&amp;G (touch-and-go).</p>
+<p>A touch-and-go counts as a landing (runway performance, VAC, frequencies, landing mass) and adds 5 min of circuit integration to the fuel, without taxi; a full stop adds 15 min (integration, taxi in and taxi out).</p>
+<p>This allowance shows in the Fuel column of the leg arriving at the stopover ("+ 6.3 L stop") and in the taxi line of the fuel estimate, without being counted twice. It is marked "T&amp;G" in the nav log and on the flight map.</p>
+<p><strong>Round trip</strong>: an airfield passed on the way out and again on the way back has one button per passage, set separately — for instance a full stop outbound and a simple overfly on the return. With "+ Return", the outbound stopovers apply to the outbound leg only.</p>
+<p><strong>Free markers</strong>: a point dropped away from any known airfield defaults to its coordinates (e.g. 4851N 00221W). Name it at creation, or later via the pencil in the leg list or by clicking the marker (Rename).</p>
+<p>The new name is used everywhere: leg list, plan title, map, nav log and PDF file; a full stop or touch-and-go and the altitude of its legs are kept. A point dropped near a known airfield simply becomes that leg, named after the airfield.</p>
+<p><strong>A marker can be moved</strong>: drag it with the mouse, or on a phone long-press it then drag — the map stays still, release to drop it; the plan recomputes at the new position.</p>
+<p><strong>Managing legs</strong>: the plan's leg list shows number, code and name, with a pencil (rename markers) and a cross to remove a leg.</p>
+<p>On the map, every leg and marker label carries a "×": one click removes the leg from the plan — for a free marker, it also deletes its point from the map. Clicking a leg point offers "Rename" for markers.</p>
+<p>Departure and arrival carry their ICAO code as a label (green / red), legs their code (amber) and markers their name.</p>
+</details>
 
 <h3>Saving and importing a plan</h3>
-<p>The folder button in the "Departure → Destination" bar offers <strong>Save (JSON)</strong> — a 100% faithful native format (named markers, altitude, TAS, fuel burn, night flight) — plus <strong>GPX export</strong> (universal GPS: SkyDemon, Garmin…) and <strong>KML</strong> (Google Earth), then <strong>Import a plan</strong> (.json, .gpx, .kml). The save folder is chosen on first use and remembered. On import, any point carrying a known ICAO code becomes that airfield; others become named free markers, and the file's order is preserved.</p>
+<p>The folder button in the "Departure → Destination" bar offers Save (JSON) — a 100% faithful native format (named markers, altitude, TAS, fuel burn, night flight) — plus GPX export (universal GPS: SkyDemon, Garmin…) and KML (Google Earth), then Import a plan (.json, .gpx, .kml). The save folder is chosen on first use and remembered. On import, any point carrying a known ICAO code becomes that airfield; others become named free markers, and the file's order is preserved.</p>
 
 <h3>Weather along the route</h3>
-<p>This is the <strong>regional map</strong> (below the airfield's METAR) doing it, automatically: every nearby airfield — including those along your route in Navigation mode — carries a <strong>coloured round pin</strong> showing its flight category computed from its METAR: <strong>green</strong> = VMC, <strong>blue</strong> = marginal, <strong>red</strong> = IMC (below VMC minima), <strong>grey</strong> = no weather station of its own (clicking shows the METAR of the nearest reporting station). The displayed airfield has a larger amber pin. <strong>Click a pin</strong> to open that airfield's METAR — handy to spot deteriorating weather toward your next leg. In that panel, the <strong>"VAC chart"</strong> button opens the airfield's visual approach chart inside the app. And a <strong>right-click on a pin</strong> adds that airfield to the flight plan as a waypoint (once a destination exists).</p>
+<p>This is the regional map (below the airfield's METAR) doing it, automatically: every nearby airfield — including those along your route in Navigation mode — carries a coloured round pin showing its flight category computed from its METAR: green = VMC, blue = marginal, red = IMC (below VMC minima), grey = no weather station of its own (clicking shows the METAR of the nearest reporting station).</p>
+<p>The displayed airfield has a larger amber pin. Click a pin to open that airfield's METAR — handy to spot deteriorating weather toward your next leg. In that panel, the "VAC chart" button opens the airfield's visual approach chart inside the app.</p>
+<p>And a right-click on a pin adds that airfield to the flight plan as a waypoint (once a destination exists).</p>
 
 <h3>Elevation profile</h3>
-<p>Samples the <strong>terrain elevation profile</strong> along the route to check the margin above terrain and obstacles: <strong>red</strong> below 500 ft (regulatory minimum height, SERA.5005 f) 2); 1,500 ft at night), <strong>orange</strong> below 1,000 ft (advised margin), green above. The margin is computed on the drawn profile (climb, cruise, descent), on screen and in the PDF. <strong>Airspaces crossed</strong> are shown too: on screen, hover the altitude band to read the sector and its frequency; intermediate points sit on the flight line at their crossing altitude, name in magenta; on the PDF nav log, each crossing is bounded by vertical lines (same blue as the map) with the <strong>sector name and frequency</strong> written vertically between the bounds.</p>
-<p>Airspace detection follows the <strong>actual route</strong>: a small P, R or D area is listed even if the route only clips it. Each area is compared with the planned altitude at the crossing point (climb and descent included), and <strong>class A to D CTAs</strong> are listed (clearance required).</p>
-<p><strong>Clouds (AROME model)</strong>: clouds are drawn along the route. The share of width they occupy follows the coverage: FEW and SCT as isolated clouds, BKN as a layer with gaps, OVC as a continuous layer. The position of each cloud and gap is <strong>illustrative</strong>: the model gives a percentage, not where the clouds are, and that percentage is itself approximated from humidity. Each layer has a <strong>small numbered circle</strong> against the altitude axis, with a dotted line at its height. Below the chart, the <strong>"Clouds"</strong> row details the layers visible at the profile's scale (e.g. "2 BKN 64 % · 1.800 · stratiform"): enlarge the profile to reveal higher layers; tap a layer to highlight it, tap again to clear it.</p>
-<p><strong>Estimated cloud type</strong>: the model does not give the cloud genus. Prévol estimates a family from instability, showers and thickness: <strong>stratiform</strong> in stable air, <strong>cumuliform</strong> in unstable air or with showers (CAPE of at least 200 J/kg), or <strong>possible CB</strong> (thunderstorm code, or CAPE of at least 1000 J/kg with at least 3 consecutive covered levels). The top of the drawn tower is not known. <strong>The absence of "possible CB" does not prove there is no CB</strong>: TEMSI and METAR remain the reference.</p>
-<p>The "Base" pills at the bottom give, as an altitude, the cloud base estimated by the model along the route: the first level covered at 12.5% or more, so sometimes a mere FEW. Compared with 15 days of METAR, this base missed about 1 low ceiling in 10, and up to 1 in 3 on the worst days; it also reported clouds under a clear sky in about 1 case in 4. <strong>Always check the METAR and TAF.</strong> Above, the Wind / °C row gives wind and temperature at the planned altitude.</p>
+<p class="en-bref">The cross-section of your route: terrain and obstacles (red under 500 ft, orange under 1,000 ft), airspace crossed and forecast clouds, to be confirmed with the METAR and TAF.</p>
+<details class="detail"><summary>Full details</summary>
+<p>Samples the terrain elevation profile along the route to check the margin above terrain and obstacles: red below 500 ft (regulatory minimum height, SERA.5005 f) 2); 1,500 ft at night), orange below 1,000 ft (advised margin), green above. The margin is computed on the drawn profile (climb, cruise, descent), on screen and in the PDF.</p>
+<p><strong>Airspaces crossed</strong> are shown too: on screen, hover the altitude band to read the sector and its frequency; intermediate points sit on the flight line at their crossing altitude, name in magenta; on the PDF nav log, each crossing is bounded by vertical lines (same blue as the map) with the sector name and frequency written vertically between the bounds.</p>
+<p>Airspace detection follows the actual route: a small P, R or D area is listed even if the route only clips it. Each area is compared with the planned altitude at the crossing point (climb and descent included), and class A to D CTAs are listed (clearance required).</p>
+<p><strong>Clouds (AROME model)</strong>: clouds are drawn along the route. The share of width they occupy follows the coverage: FEW and SCT as isolated clouds, BKN as a layer with gaps, OVC as a continuous layer.</p>
+<p>The position of each cloud and gap is illustrative: the model gives a percentage, not where the clouds are, and that percentage is itself approximated from humidity. Each layer has a small numbered circle against the altitude axis, with a dotted line at its height.</p>
+<p>Below the chart, the "Clouds" row details the layers visible at the profile's scale (e.g. "2 BKN 64 % · 1.800 · stratiform"): enlarge the profile to reveal higher layers; tap a layer to highlight it, tap again to clear it.</p>
+<p><strong>Estimated cloud type</strong>: the model does not give the cloud genus.</p>
+<p>Prévol estimates a family from instability, showers and thickness: stratiform in stable air, cumuliform in unstable air or with showers (CAPE of at least 200 J/kg), or possible CB (thunderstorm code, or CAPE of at least 1000 J/kg with at least 3 consecutive covered levels). The top of the drawn tower is not known.</p>
+<p><strong>The absence of "possible CB" does not prove there is no CB</strong>: TEMSI and METAR remain the reference.</p>
+<p>The "Base" pills at the bottom give, as an altitude, the cloud base estimated by the model along the route: the first level covered at 12.5% or more, so sometimes a mere FEW.</p>
+<p>Compared with 15 days of METAR, this base missed about 1 low ceiling in 10, and up to 1 in 3 on the worst days; it also reported clouds under a clear sky in about 1 case in 4.</p>
+<p><strong>Always check the METAR and TAF.</strong> Above, the Wind / °C row gives wind and temperature at the planned altitude.</p>
+</details>
+
 <h3>RTBA areas, R or D areas activated by NOTAM and P areas on the route</h3>
-<p>On the regional map, the sections of the French <strong>very low altitude network</strong> (RTBA) <strong>light up in red</strong> during their activation slots, whatever your route, even without a NOTAM briefing loaded and even with no layer ticked. Every 30 minutes Prévol reads the AZBA NOTAMs published on SOFIA for the whole of mainland France; the next day's ones appear from 5 pm the day before. An area lights up when its slot starts and goes out when it ends.</p>
+<p class="en-bref">RTBA legs and R or D areas activated by NOTAM light up in red during their slots. A P area crossed by your route lights up automatically.</p>
+<details class="detail"><summary>Full details</summary>
+<p>On the regional map, the sections of the French very low altitude network (RTBA) light up in red during their activation slots, whatever your route, even without a NOTAM briefing loaded and even with no layer ticked. Every 30 minutes Prévol reads the AZBA NOTAMs published on SOFIA for the whole of mainland France; the next day's ones appear from 5 pm the day before. An area lights up when its slot starts and goes out when it ends.</p>
 <p><strong>R and D areas activated by NOTAM</strong> (for example “LF-R203C LA COURTINE ACTIVATED”) light up the same way, from the same France-wide reading, following the NOTAM schedule. Temporary areas (ZRT) described by their coordinates in the NOTAM do not light up: check their NOTAM and the AIP SUP.</p>
-<p><strong>P areas</strong> (prohibited) are active at all times: a P area crossed by your flight plan <strong>lights up automatically</strong>, without a NOTAM and even with the Airspaces layer off, as soon as the route is drawn. When clicked, its label reads “Active H24, crossed by your route”. It goes off if you change the route to avoid it. A P area activated by NOTAM (such as P 48) only lights up on NOTAM, like an R or D area. Crossed P areas also appear, hatched in red, in the elevation profile.</p>
+<p><strong>P areas</strong> (prohibited) are active at all times: a P area crossed by your flight plan lights up automatically, without a NOTAM and even with the Airspaces layer off, as soon as the route is drawn.</p>
+<p>When clicked, its label reads “Active H24, crossed by your route”. It goes off if you change the route to avoid it. A P area activated by NOTAM (such as P 48) only lights up on NOTAM, like an R or D area. Crossed P areas also appear, hatched in red, in the elevation profile.</p>
 <p>Clicking an area opens its card: type and name (for example “RTBA - R 57”), ceiling above the line and floor below, then each “Active from … to …” period in UTC date and time (Z), as in NOTAMs, and the full NOTAM text. The card shows the time of the last reading. It does not replace checking NOTAMs, AIP SUPs (temporary exercise areas) and the SIA AZBA charts.</p>
+</details>
+
 <h3>Airspace along the route</h3>
-<p>In Navigation mode, the <strong>Full view</strong> map shows an <strong>“Airspace along the route”</strong> section in its Route panel. It lists the airspaces met <strong>in flight order</strong>, leg by leg, with their limits and position on the route (entry and exit NM). Each area carries an instruction, based on the leg’s planned altitude including climb and descent: <strong>ATC clearance required</strong> (class B, C or D CTR and TMA, SERA.6001), <strong>radio contact required</strong> (RMZ, ATZ) with the frequency, <strong>route around</strong> (P area, class A), <strong>check activity</strong> (R and D areas, with their schedule), <strong>contact advised</strong> (FIS sectors, class E) or, when the floor is less than 1,000 ft above you, <strong>stay below</strong>. The list is shown as a timeline, airfield by airfield: each area has its card (type, Active or Can be activated status, limits, instruction, large frequency), and consecutive FIS sectors are grouped on one line. A “To plan on this route” box counts contacts, close floors and areas to check. Three filters (<strong>At your altitude</strong>, <strong>Above or below</strong>, <strong>All</strong>) and a search field narrow the list. Clicking an area draws it on the map with a translucent fill in its outline colour and frames it; a second click clears it. Actual activity (NOTAM, AZBA, AIP SUP) still has to be checked.</p>
+<p class="en-bref">In the Route panel of the full view, the airspace met in flight order, each with its instruction: clearance, radio contact, avoid, or check activity.</p>
+<details class="detail"><summary>Full details</summary>
+<p>In Navigation mode, the Full view map shows an “Airspace along the route” section in its Route panel. It lists the airspaces met in flight order, leg by leg, with their limits and position on the route (entry and exit NM).</p>
+<p>Each area carries an instruction, based on the leg’s planned altitude including climb and descent:</p><ul><li><strong>ATC clearance required</strong>: class B, C or D CTR and TMA (SERA.6001);</li><li><strong>Radio contact required</strong>: RMZ, ATZ, with the frequency;</li><li><strong>Route around</strong>: P area, class A;</li><li><strong>Check activity</strong>: R and D areas, with their schedule;</li><li><strong>Contact advised</strong>: FIS sectors, class E;</li><li><strong>Stay below</strong>: floor less than 1,000 ft above you.</li></ul><p>The list is shown as a timeline, airfield by airfield: each area has its card (type, Active or Can be activated status, limits, instruction, large frequency), and consecutive FIS sectors are grouped on one line.</p>
+<p>A “To plan on this route” box counts contacts, close floors and areas to check. Three filters (At your altitude, Above or below, All) and a search field narrow the list.</p>
+<p>Clicking an area draws it on the map with a translucent fill in its outline colour and frames it; a second click clears it. Actual activity (NOTAM, AZBA, AIP SUP) still has to be checked.</p>
+</details>
+
 <h3>Built-up area overflight</h3>
-<p>In Navigation mode, each leg of the route is checked against the <strong>built-up areas</strong> lying within <strong>600 m</strong> of the track, outside 2 NM around the route airfields (takeoff and landing). The minimum height depends on the <strong>width of the built-up area</strong> (French order of 10/10/1957 as amended): under 1,200 m → <strong>500 m</strong> (1,000 m for multi-engine or turbine); 1,200 to 3,600 m → <strong>1,000 m</strong>; over 3,600 m → <strong>1,500 m</strong>. It is added to the ground elevation, then rounded up to the next hundred feet. The minimum altitude also accounts for the <strong>highest obstacle</strong> within 600 m of the overflown section, + 1,000 ft (SERA.5005 f) 1)), when it is more restrictive; the label says so ("Highest obstacle within 600 m: Pylône 634 ft").</p>
+<p class="en-bref">Each leg is compared with built-up areas within 600 m: the regulatory minimum altitude is computed and the Climb button fixes a leg that is too low.</p>
+<details class="detail"><summary>Full details</summary>
+<p>In Navigation mode, each leg of the route is checked against the built-up areas lying within <strong>600 m</strong> of the track, outside 2 NM around the route airfields (takeoff and landing).</p>
+<p>The minimum height depends on the width of the built-up area (French order of 10/10/1957 as amended): under 1,200 m → <strong>500 m</strong> (1,000 m for multi-engine or turbine); 1,200 to 3,600 m → <strong>1,000 m</strong>; over 3,600 m → <strong>1,500 m</strong>. It is added to the ground elevation, then rounded up to the next hundred feet.</p>
+<p>The minimum altitude also accounts for the highest obstacle within 600 m of the overflown section, + 1,000 ft (SERA.5005 f) 1)), when it is more restrictive; the label says so ("Highest obstacle within 600 m: Pylône 634 ft").</p>
 <ul>
-<li><strong>Navigation computation</strong>: the "Built-up areas" section lists the conflicts (planned altitude too low) with the <strong>Climb</strong> (sets the leg altitude) and <strong>Show</strong> (centres the map) buttons; overflights at a sufficient altitude are folded below.</li>
+<li><strong>Navigation computation</strong>: the "Built-up areas" section lists the conflicts (planned altitude too low) with the Climb (sets the leg altitude) and Show (centres the map) buttons; overflights at a sufficient altitude are folded below.</li>
 <li><strong>Map</strong>: each conflicting area is shaded yellow and marked with a pin; its label gives the width, minimum height, ground elevation, minimum and planned altitude, with "Climb to …" and "Show the town".</li>
 <li>Example: Étampes, 3.6 km wide → 1,000 m above ground (476 ft) → minimum altitude 3,800 ft; planned at 1,700 ft → conflict.</li>
 </ul>
 <p>Alternative: route around the town more than 600 m clear of built-up areas.</p>
+</details>
 
 <h3>National parks</h3>
-<p>Overflying the <strong>core areas of the national parks</strong> of mainland France (Vanoise, Écrins, Mercantour, Pyrénées, Cévennes, Port-Cros, Calanques, Forêts) is prohibited to powered aircraft below <strong>1,000 m above ground</strong>, unless authorised by the park director. In Navigation mode, each crossing of a park core is flagged in the navigation computation, with the minimum altitude (highest terrain of the crossed section + 1,000 m) and a <strong>Climb</strong> button. Not covered: overseas parks and nature reserves (rules specific to each decree).</p>
+<p>Overflying the core areas of the national parks of mainland France (Vanoise, Écrins, Mercantour, Pyrénées, Cévennes, Port-Cros, Calanques, Forêts) is prohibited to powered aircraft below <strong>1,000 m above ground</strong>, unless authorised by the park director. In Navigation mode, each crossing of a park core is flagged in the navigation computation, with the minimum altitude (highest terrain of the crossed section + 1,000 m) and a Climb button. Not covered: overseas parks and nature reserves (rules specific to each decree).</p>
 
 <h3>Obstacles under the route</h3>
-<p>Same principle for the <strong>obstacles</strong> of the SIA database (wind turbines, pylons, antennas, chimneys…) within <strong>600 m</strong> of the track, outside 2 NM around the route airfields: the minimum altitude is the <strong>top + 500 ft</strong> (SERA.5005 f) 2)), rounded up to the next hundred. Wind turbines less than 1,500 m apart are grouped into one <strong>wind farm</strong> (one line, highest top).</p>
+<p class="en-bref">Same principle for obstacles within 600 m of the track: minimum altitude at the top + 500 ft, with the Climb button.</p>
+<details class="detail"><summary>Full details</summary>
+<p>Same principle for the obstacles of the SIA database (wind turbines, pylons, antennas, chimneys…) within <strong>600 m</strong> of the track, outside 2 NM around the route airfields: the minimum altitude is the <strong>top + 500 ft</strong> (SERA.5005 f) 2)), rounded up to the next hundred. Wind turbines less than 1,500 m apart are grouped into one wind farm (one line, highest top).</p>
 <ul>
-<li><strong>Navigation computation</strong>: "Obstacles under the route (± 600 m)" section with the conflicts (<strong>Climb</strong> and <strong>Show</strong> buttons); obstacles cleared with the margin are folded below.</li>
+<li><strong>Navigation computation</strong>: "Obstacles under the route (± 600 m)" section with the conflicts (Climb and Show buttons); obstacles cleared with the margin are folded below.</li>
 <li><strong>Map</strong>: a marker (obstacle or wind turbine symbol) on each conflict; its label gives height, top, lighting, distance from track, minimum and planned altitude.</li>
 <li>Example: farm of 2 wind turbines, top 1,122 ft → minimum altitude 1,700 ft; leg planned at 1,500 ft → conflict, "Climb to 1,700 ft".</li>
 </ul>
-<p><strong>Map readability</strong>: built-up area and obstacle markers that touch are grouped under a counter; tap it to list them and climb in one go to the highest of their minimum altitudes, or zoom in to separate them. Leg labels alternate from one side of the route to the other and adapt to the leg's length on screen: one line, a two-line block (<code>107° 66NM</code>, <code>38' 2500ft</code>), or the heading alone — tap it to show the rest. A label only appears when more than 60% of its leg can be seen, neither off the map nor under a button. On a phone, the names of the route's airfields disappear at zoom 7 and below.</p>
-<h2 id="frequencies"><i data-lucide="radio-tower"></i> Frequencies and airfield info</h2>
+<p><strong>Map readability</strong>: built-up area and obstacle markers that touch are grouped under a counter; tap it to list them and climb in one go to the highest of their minimum altitudes, or zoom in to separate them.</p>
+<p>Leg labels alternate from one side of the route to the other and adapt to the leg's length on screen: one line, a two-line block (<code>107° 66NM</code>, <code>38' 2500ft</code>), or the heading alone — tap it to show the rest.</p>
+<p>A label only appears when more than 60% of its leg can be seen, neither off the map nor under a button. On a phone, the names of the route's airfields disappear at zoom 7 and below.</p>
+</details>
 
-<p>In Navigation mode, the Frequencies and Airfield info tabs and the Runway performance panel cover <strong>every airfield of the flight</strong>: departure, full-stop stopovers, destination and alternate, each titled by its role ("Frequencies — stopover · LFRI"). They refresh as soon as the route, a stop or the alternate changes. Every airfield of the flight keeps its frequency block, touch-and-go airfields included. Frequencies come from the SIA AIP and from the header of the airfield's <strong>VAC chart</strong>, re-read at every AIRAC cycle: the chart is what gives the self-announce frequency of small airfields (usually 123.500 MHz, sometimes another one). The block note reads "cross-checked with the VAC chart" when both publications agree, and flags a discrepancy if there is one. Prévol never shows an assumed frequency: an airfield with no published frequency says so.</p>
+<h2 id="frequencies"><i data-lucide="radio-tower"></i> Frequencies and airfield info</h2>
+<div class="en-bref"><p>The official frequencies, airfield sheet and VAC chart of every airfield of the flight. No frequency is ever assumed: without a publication, nothing is shown.</p></div>
+
+<p>In Navigation mode, the Frequencies and Airfield info tabs and the Runway performance panel cover every airfield of the flight: departure, full-stop stopovers, destination and alternate, each titled by its role ("Frequencies — stopover · LFRI"). They refresh as soon as the route, a stop or the alternate changes.</p>
+<p>Every airfield of the flight keeps its frequency block, touch-and-go airfields included. Frequencies come from the SIA AIP and from the header of the airfield's VAC chart, re-read at every AIRAC cycle: the chart is what gives the self-announce frequency of small airfields (usually 123.500 MHz, sometimes another one).</p>
+<p>The block note reads "cross-checked with the VAC chart" when both publications agree, and flags a discrepancy if there is one. Prévol never shows an assumed frequency: an airfield with no published frequency says so.</p>
 
 <h3>"Frequencies" tab</h3>
-<p>The airfield's <strong>official radio frequencies</strong> (official SIA in France, extended worldwide): Tower, Ground, Approach, ATIS, A/A… Each line carries its <strong>official remark</strong> (approach sectors, auxiliary frequency, covered FIS) and an <strong>hours code</strong> (H24, HO on request…) explained on hover. When the airfield publishes an <strong>ATIS telephone listening number</strong>, it is <strong>tap-to-call</strong>: on a phone, one tap dials the number to listen to the ATIS before the flight.</p>
+<p>The airfield's official radio frequencies (official SIA in France, extended worldwide): Tower, Ground, Approach, ATIS, A/A… Each line carries its official remark (approach sectors, auxiliary frequency, covered FIS) and an hours code (H24, HO on request…) explained on hover. When the airfield publishes an ATIS telephone listening number, it is tap-to-call: on a phone, one tap dials the number to listen to the ATIS before the flight.</p>
 
 <h3>"Airfield info" tab</h3>
-<p>The airfield sheet: <strong>elevation, variation (official, dated), VFR/IFR opening, status</strong>, <strong>runways at a glance</strong> (QFU, true bearing, length × width, surface, threshold elevations) and two <strong>collapsible sub-sections</strong>: <em>Service hours</em> (AFIS/ATS with the operator's phone) and <em>Fuel</em> (self-service pump, hours, payment).</p>
+<p>The airfield sheet: elevation, variation (official, dated), VFR/IFR opening, status, runways at a glance (QFU, true bearing, length × width, surface, threshold elevations) and two collapsible sub-sections: <em>Service hours</em> (AFIS/ATS with the operator's phone) and <em>Fuel</em> (self-service pump, hours, payment).</p>
 
 <h3>VAC chart — "Visual approach"</h3>
-<p>The button at the bottom of the Airfield info tab opens the <strong>official VAC chart</strong> (official SIA — every French metropolitan airfield, including the smallest) <strong>inside the app</strong>: zoom, page navigation (recent charts are multi-page) — and every chart you open is <strong>stored on your device</strong> for offline reading. Airfields without a VAC: link to the country's AIP portal.</p>
+<p>The button at the bottom of the Airfield info tab opens the official VAC chart (official SIA — every French metropolitan airfield, including the smallest) inside the app: zoom, page navigation (recent charts are multi-page) — and every chart you open is stored on your device for offline reading. Airfields without a VAC: link to the country's AIP portal.</p>
 <h2 id="comfort"><i data-lucide="moon"></i> Comfort and customization</h2>
+<div class="en-bref"><p>Theme, cockpit view, printable flight file, sharing, favorites watchdog and offline use.</p></div>
 
 
 <h3>Dark / light theme</h3>
-<p>The <strong>Theme</strong> command of the <strong>Settings</strong> menu switches the whole interface between the <strong>light theme</strong> (default) and a <strong>dark theme</strong> (your choice is remembered): texts, widgets, charts and map drawings follow immediately — handy in daylight on the club screen or to your taste. The app sticks to a <strong>reduced palette</strong>: one blue (actions, information), one green (fine), one amber (caution), one red (danger) and greys, in both themes.</p>
+<p>The Theme command of the Settings menu switches the whole interface between the light theme (default) and a dark theme (your choice is remembered): texts, widgets, charts and map drawings follow immediately — handy in daylight on the club screen or to your taste. The app sticks to a reduced palette: one blue (actions, information), one green (fine), one amber (caution), one red (danger) and greys, in both themes.</p>
 
 <h3>Express briefing (cockpit view)</h3>
 <p>The <i data-lucide="maximize-2" class="li-ic"></i> button collapses the interface into a single centered column showing only the essentials in large format: GO/NO-GO verdict, flight category, wind/active runway, flight window. Designed for <strong>quick reading at 2 m</strong>.</p>
 
-<p><strong>Observation age</strong>: a small pill next to the airfield name shows how fresh the message is — <span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:#4ADE80;"></span> green (under an hour), <span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:#FBBF24;"></span> amber, <span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:#F87171;"></span> red (stale for briefing). It refreshes every minute and follows each message's own rhythm: a <strong>METAR</strong> (hourly observation) turns amber after an hour without renewal; a <strong>TAF</strong> (forecast issued every ~6 h) reads "Issued…" and stays green up to 6 h 30. If the network drops, the last message stays on display in red with its age: you always know what you are looking at.</p>
+<p><strong>Observation age</strong>: a small pill next to the airfield name shows how fresh the message is — <span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:#4ADE80;"></span> green (under an hour), <span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:#FBBF24;"></span> amber, <span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:#F87171;"></span> red (stale for briefing).</p>
+<p>It refreshes every minute and follows each message's own rhythm: a METAR (hourly observation) turns amber after an hour without renewal; a TAF (forecast issued every ~6 h) reads "Issued…" and stays green up to 6 h 30.</p>
+<p>If the network drops, the last message stays on display in red with its age: you always know what you are looking at.</p>
 
 <h3>Printable flight file</h3>
-<p>In Navigation mode, the <strong>"Print flight file"</strong> button in the "Flight file" panel generates the complete PDF: cover page, A5 log (nav log, navigation computations, performance &amp; terrain, weight &amp; balance if the aircraft is configured), weather, NOTAM, flight map and integrated VAC charts. The <strong>destination → alternate</strong> line of the log fills its <strong>MSA</strong> (Z sécu) like the legs: highest terrain and obstacle within a <strong>±5 NM band</strong> around that branch, plus the legal margin (1,000 ft by day, 1,500 ft at night), rounded up to 500 ft. While the button is greyed out, the items still to complete are listed right below it. Beyond 9 legs, the nav log continues on a continuation page. A <strong>verification modal</strong> lists the automatically computed values to check before any in-flight use; once confirmed, the PDF <strong>opens in a browser tab</strong> for printing.</p>
+<p class="en-bref">One button builds the complete flight PDF: A5 nav log, weather, ticked NOTAMs, flight map and VAC charts, with exactly the values shown on screen.</p>
+<details class="detail"><summary>Full details</summary>
+<p>In Navigation mode, the "Print flight file" button in the "Flight file" panel generates the complete PDF: cover page, A5 log (nav log, navigation computations, performance &amp; terrain, weight &amp; balance if the aircraft is configured), weather, NOTAM, flight map and integrated VAC charts.</p>
+<p>The destination → alternate line of the log fills its MSA (Z sécu) like the legs: highest terrain and obstacle within a <strong>±5 NM band</strong> around that branch, plus the legal margin (1,000 ft by day, 1,500 ft at night), rounded up to 500 ft.</p>
+<p>While the button is greyed out, the items still to complete are listed right below it. Beyond 9 legs, the nav log continues on a continuation page. A verification modal lists the automatically computed values to check before any in-flight use; once confirmed, the PDF opens in a browser tab for printing.</p>
 <p><strong>Clear all times</strong>: in the flight file opened in the app, the timer button in the top bar clears, after confirmation, the departure and arrival times, the ETAs, the ATAs and the GPS-suggested times. Pilot, call sign, Hobbs and pen strokes are kept, and GPS tracking restarts from the first point: the same file can be reused to fly the route again.</p>
-<p>Each flight file tile states why it is not green (“on board 30 L, required 49.9 L”, “flight duration not set”…), and the Fuel tile opens Weight &amp; balance on the fuel on board field. Insufficient fuel is flagged in the verification window, with a “Go to fuel” link. The PDF prints the raw METAR and TAF used for each computation (departure, stops, destination, alternate), raw and factored 50 ft distances, each leg's magnetic heading, distance, time and altitude on the flight map, the flight's ground speed and WinTEM charts one level per page.</p>
-        <p>The PDF nav log uses <strong>exactly the on-screen values</strong> (MSA, magnetic track and heading, times, fuel) and the <strong>same runway plan</strong> as the Performance panel, with a landing page for each full-stop stopover and for the alternate. The <strong>VAC charts</strong> of the departure, stopovers, destination and alternate are attached to the flight file as well as to the plain nav log.</p>
-        <p>On the <strong>flight map</strong>, the alternate is drawn as an amber dashed line from the destination, with distance, heading, time and fuel; full-stop stopovers are circled and marked "stop". The map also carries the <strong>frequencies of the day</strong>: each zone crossed (tower, approach or flight information) shows its name, its frequency and its vertical limits, and every airfield on the plan lists its information frequency (AFIS) when it broadcasts one.</p>
+<p>Each flight file tile states why it is not green (“on board 30 L, required 49.9 L”, “flight duration not set”…), and the Fuel tile opens Weight &amp; balance on the fuel on board field. Insufficient fuel is flagged in the verification window, with a “Go to fuel” link.</p>
+<p>The PDF prints the raw METAR and TAF used for each computation (departure, stops, destination, alternate), raw and factored 50 ft distances, each leg's magnetic heading, distance, time and altitude on the flight map, the flight's ground speed and WinTEM charts one level per page.</p>
+        <p>The PDF nav log uses exactly the on-screen values (MSA, magnetic track and heading, times, fuel) and the same runway plan as the Performance panel, with a landing page for each full-stop stopover and for the alternate. The VAC charts of the departure, stopovers, destination and alternate are attached to the flight file as well as to the plain nav log.</p>
+        <p>On the flight map, the alternate is drawn as an amber dashed line from the destination, with distance, heading, time and fuel; full-stop stopovers are circled and marked "stop". The map also carries the frequencies of the day: each zone crossed (tower, approach or flight information) shows its name, its frequency and its vertical limits, and every airfield on the plan lists its information frequency (AFIS) when it broadcasts one.</p>
+</details>
 
 <h3>Share by link</h3>
-<p>The <i data-lucide="share-2" class="li-ic"></i> button generates a <strong>permalink</strong> containing the airfield, raw message and arrival time. A QR code lets you open it on mobile.</p>
+<p>The <i data-lucide="share-2" class="li-ic"></i> button generates a permalink containing the airfield, raw message and arrival time. A QR code lets you open it on mobile.</p>
 
 <h3>Favorites watchdog</h3>
-<p>The <i data-lucide="bell" class="li-ic"></i> button activates <strong>background monitoring</strong> of your favorite airfields. Every 15 min (configurable), the tool recomputes each favorite's flight category and sends a <strong>browser notification</strong> if a field degrades to CAUTION or NO-GO. The tab must stay open.</p>
+<p>The <i data-lucide="bell" class="li-ic"></i> button activates background monitoring of your favorite airfields. Every 15 min (configurable), the tool recomputes each favorite's flight category and sends a browser notification if a field degrades to CAUTION or NO-GO. The tab must stay open.</p>
 
 <h3>Offline use</h3>
-<p>On the first visit (and after each update), the application downloads <strong>all its features</strong>: fleet, weight and balance, flight-file printing, flight map… They remain available without a network. Data already viewed (last METAR, opened VAC charts) is kept; weather itself needs a connection. If a feature could not be downloaded yet, a <strong>"Feature unavailable offline"</strong> message appears instead of a button that does nothing. Tip: open the application once while online before leaving.</p>
-<p><strong>Base map without a network</strong>: the map keeps the areas you have already viewed. To be sure of having it all along the flight, draw your route then tap <span class="demo-btn"><i data-lucide="wifi-off"></i> Offline</span> in the regional map toolbar. Choose <strong>IGN Plan</strong> or <strong>IGN Aerial</strong>: the size is shown before the download (about 15 MB for 150 NM with IGN Plan). The map is kept <strong>10 NM either side of the route</strong>, from the overview down to zoom 12 (villages, roads, terrain); beyond that, the map only shows if you had already been there. The button shows the progress in %; tap it again to stop. Only IGN base maps can be kept: the terms of use of the satellite, street and terrain maps forbid it. Download preferably over Wi-Fi, before leaving.</p>
+<p class="en-bref">Open the app once while online before you leave: it then works without a network. The map's Offline button keeps the IGN base map along your route.</p>
+<details class="detail"><summary>Full details</summary>
+<p>On the first visit (and after each update), the application downloads all its features: fleet, weight and balance, flight-file printing, flight map… They remain available without a network. Data already viewed (last METAR, opened VAC charts) is kept; weather itself needs a connection. If a feature could not be downloaded yet, a "Feature unavailable offline" message appears instead of a button that does nothing. Tip: open the application once while online before leaving.</p>
+<p><strong>Base map without a network</strong>: the map keeps the areas you have already viewed. To be sure of having it all along the flight, draw your route then tap <span class="demo-btn"><i data-lucide="wifi-off"></i> Offline</span> in the regional map toolbar.</p>
+<p>Choose IGN Plan or IGN Aerial: the size is shown before the download (about 15 MB for 150 NM with IGN Plan).</p>
+<p>The map is kept <strong>10 NM either side of the route</strong>, from the overview down to zoom 12 (villages, roads, terrain); beyond that, the map only shows if you had already been there. The button shows the progress in %; tap it again to stop.</p>
+<p>Only IGN base maps can be kept: the terms of use of the satellite, street and terrain maps forbid it. Download preferably over Wi-Fi, before leaving.</p>
+</details>
 
 <hr />
 
 <h2 id="metar-decoding"><i data-lucide="search"></i> METAR decoding (the essentials)</h2>
+<div class="en-bref"><p>The app decodes everything. This section only gives the keys to read a raw METAR at a glance.</p></div>
 <p>The application decodes everything automatically — here are simply the keys to read a raw message at a glance.</p>
 <p><strong>Annotated example:</strong></p>
 <pre>LFRV 061230Z 24012KT 9999 FEW035 18/12 Q1021 NOSIG</pre>
@@ -567,7 +709,7 @@
 <thead><tr><th>Group</th><th>Meaning</th><th>Key points</th></tr></thead>
 <tbody>
 <tr><td><code>LFRV</code></td><td>Airfield</td><td>ICAO code</td></tr>
-<tr><td><code>061230Z</code></td><td>Date-time</td><td>6th of the month at 12:30 <strong>Z (UTC)</strong> — for legal time in metropolitan France, add 1 h in winter (CET), 2 h in summer (CEST)</td></tr>
+<tr><td><code>061230Z</code></td><td>Date-time</td><td>6th of the month at 12:30 Z (UTC) — for legal time in metropolitan France, add 1 h in winter (CET), 2 h in summer (CEST)</td></tr>
 <tr><td><code>24012KT</code></td><td>Wind</td><td>240° at 12 kt — <code>24015G25</code> = gusts 25 kt, <code>00000</code> = calm, <code>VRB</code> = variable</td></tr>
 <tr><td><code>9999</code></td><td>Visibility</td><td>in metres: <code>9999</code> = 10 km or more, <code>8000</code> = 8 km… <code>CAVOK</code> = vis ≥ 10 km, no cloud below 5 000 ft (or the minimum sector altitude if higher), no CB or TCU at any altitude, no significant weather</td></tr>
 <tr><td><code>-RA</code>, <code>TS</code>…</td><td>Present weather</td><td>between visibility and clouds: <code>-RA</code> light rain, <code>RA</code> rain, <code>TS</code> thunderstorm, <code>BR</code> mist, <code>FG</code> fog, <code>SN</code> snow (most common)</td></tr>
@@ -580,6 +722,7 @@
 <p>Rarer codes are in the <a href="#glossary">glossary</a>. The dashboard translates every message: flight category, wind and active runway, minima, trends.</p>
 
 <h2 id="taf-decoding"><i data-lucide="calendar"></i> TAF decoding</h2>
+<div class="en-bref"><p>How a TAF forecast reads: its structure, its change groups (BECMG, TEMPO, PROB, FM) and a commented example.</p></div>
 <h3>General structure</h3>
 <p><strong>TAF</strong> = Terminal Aerodrome Forecast (aerodrome forecast)</p>
 <pre><code>TAF LFPG 060500Z 0606/0712 27015KT 9999 SCT040
@@ -632,7 +775,7 @@
 │││││ └└└└────── From day 06 09h UTC
 └└└└└────────── Gradual change over this period
 </code></pre>
-<p>The change becomes <strong>permanent</strong> after the end of the period.</p>
+<p>The change becomes permanent after the end of the period.</p>
 <p><strong>TEMPO</strong> (TEMPOrary) : Temporary change</p>
 <pre><code>TEMPO 0615/0618 4000 SHRA BKN012
 │││││ ││││││││ ││││ ││││ │││││└─ BKN clouds at 1200 ft
@@ -642,7 +785,7 @@
 │││││ └└└└────────────────────── From day 06 15h UTC
 └└└└└────────────────────────── Temporary conditions (&lt; 1h at a time)
 </code></pre>
-<p>Conditions return to <strong>normal</strong> afterwards.</p>
+<p>Conditions return to normal afterwards.</p>
 <p><strong>PROB30/40</strong> : Probability of change</p>
 <pre><code>PROB40 0620/0624 2000 +TSRA BKN008CB
 │││││││││││││││ ││││ │││││ ││││││└─ CB at 800 ft
@@ -669,21 +812,22 @@
 </code></pre>
 <p><strong>Translation</strong> :</p>
 <p><strong>Day 06 06h → Day 06 09h</strong> : Wind 270° 15kt, vis ≥10km, scattered clouds 4000 ft<br />
-→ <i data-lucide="check" class="li-ic"></i> <strong>Excellent VMC</strong></p>
+→ <i data-lucide="check" class="li-ic"></i> Excellent VMC</p>
 <p><strong>Day 06 09h → Day 06 11h</strong> : Gradual change toward broken clouds 2000 ft<br />
-→ <i data-lucide="triangle-alert" class="li-ic"></i> <strong>Marginal</strong> (ceiling lowering)</p>
+→ <i data-lucide="triangle-alert" class="li-ic"></i> Marginal (ceiling lowering)</p>
 <p><strong>Day 06 11h → Day 06 15h</strong> : BKN clouds 2000 ft (maintained)<br />
-→ <i data-lucide="triangle-alert" class="li-ic"></i> <strong>Marginal</strong></p>
+→ <i data-lucide="triangle-alert" class="li-ic"></i> Marginal</p>
 <p><strong>Day 06 15h → Day 06 18h</strong> : Temporarily: vis 4000m, showers, BKN 1200 ft, CB 2000 ft<br />
-→ <i data-lucide="x" class="li-ic"></i> <strong>IMC</strong> (ceiling &lt; 1500 ft + vis &lt; 5 km + thunderstorms)</p>
+→ <i data-lucide="x" class="li-ic"></i> IMC (ceiling &lt; 1500 ft + vis &lt; 5 km + thunderstorms)</p>
 <p><strong>Day 06 18h → Day 07 02h</strong> : Return to BKN 2000 ft (no showers)<br />
-→ <i data-lucide="triangle-alert" class="li-ic"></i> <strong>Marginal</strong></p>
+→ <i data-lucide="triangle-alert" class="li-ic"></i> Marginal</p>
 <p><strong>Day 07 02h → Day 07 04h</strong> : Change: wind 340° 10kt, vis 8km, BKN 1400 ft<br />
-→ <i data-lucide="x" class="li-ic"></i> <strong>IMC</strong> (ceiling &lt; 1500 ft)</p>
+→ <i data-lucide="x" class="li-ic"></i> IMC (ceiling &lt; 1500 ft)</p>
 <p><strong>Day 07 04h → Day 07 12h</strong> : These conditions maintained<br />
-→ <i data-lucide="x" class="li-ic"></i> <strong>IMC</strong></p>
+→ <i data-lucide="x" class="li-ic"></i> IMC</p>
 <hr />
 <h2 id="vfr-minima"><i data-lucide="gauge"></i> VFR minima (VMC)</h2>
+<div class="en-bref"><p>The visibility and cloud clearance required in each airspace, special VFR and night flying. The official regulation prevails.</p></div>
 <p><strong>VMC</strong> = Visual Meteorological Conditions (weather conditions for visual flight)</p>
 <h3>Controlled airspace (classes A to E)</h3>
 <p>Below FL100 — speed limited to <strong>250 kt</strong>:</p>
@@ -718,7 +862,7 @@
 </div>
 <p>Above FL100 (no speed limit): <strong>visibility ≥ 8 km</strong>, same cloud separations.</p>
 <h3>Uncontrolled airspace (classes F and G)</h3>
-<p>Below the <strong>"S" surface</strong> — the higher of the two levels: <strong>3000 ft AMSL (QNH)</strong> or <strong>1000 ft above the ground</strong> — at <strong>IAS ≤ 140 kt</strong> and <strong>by day only</strong>:</p>
+<p>Below the "S" surface — the higher of the two levels: <strong>3000 ft AMSL (QNH)</strong> or <strong>1000 ft above the ground</strong> — at <strong>IAS ≤ 140 kt</strong> and by day only:</p>
 <table>
 <thead>
 <tr>
@@ -742,11 +886,11 @@
 </tbody>
 </table>
 <div class="success">
-<p><strong>Remember</strong>: near the ground, the 500 ft minimum height implies a <strong>deduced minimum ceiling &gt; 500 ft</strong>. Below the "S" surface at IAS ≤ 140 kt <strong>by day</strong>: <strong>visibility ≥ 1500 m and ceiling &gt; 500 ft</strong> — at night the minimum visibility returns to <strong>5 km</strong> (the 1500 m alleviation is strictly a day provision).</p>
+<p><strong>Remember</strong>: near the ground, the 500 ft minimum height implies a <strong>deduced minimum ceiling &gt; 500 ft</strong>. Below the "S" surface at IAS ≤ 140 kt by day: <strong>visibility ≥ 1500 m and ceiling &gt; 500 ft</strong> — at night the minimum visibility returns to <strong>5 km</strong> (the 1500 m alleviation is strictly a day provision).</p>
 </div>
 <p>Above the "S" surface and below FL100: <strong>visibility ≥ 5 km</strong>, clouds at 1500 m horizontally and 300 m (1000 ft) vertically.</p>
 <h3>Special VFR (SVFR)</h3>
-<p>Special VFR lets you take off, land or transit through controlled airspace by <strong>momentarily lowering its weather minima</strong>: conditions can make a flight legal in uncontrolled airspace yet forbidden in controlled airspace (e.g. 10 km / 1000 ft) — the special VFR clearance bridges the two.</p>
+<p>Special VFR lets you take off, land or transit through controlled airspace by momentarily lowering its weather minima: conditions can make a flight legal in uncontrolled airspace yet forbidden in controlled airspace (e.g. 10 km / 1000 ft) — the special VFR clearance bridges the two.</p>
 <p><strong>Pilot side</strong> (SERA.5010a):
 - ATC clearance mandatory — the controller is not required to issue it (traffic density, aerodrome weather, mandatory reporting points)
 - Forbidden at night for aeroplanes (only helicopters benefit from a French derogation)
@@ -756,7 +900,7 @@
 <p><strong>Safety — CFIT</strong>: flying with reduced weather minima is a contributing factor to controlled flight into terrain.</p>
 </div>
 <h3>Recommended VFR minimums</h3>
-<p>Beyond the regulatory minimums, here are the <strong>practical thresholds</strong> :</p>
+<p>Beyond the regulatory minimums, here are the practical thresholds :</p>
 <table>
 <thead>
 <tr>
@@ -823,9 +967,10 @@
 </tr>
 </tbody>
 </table>
-<p><strong>Important</strong> : Night VFR is <strong>not allowed</strong> in all European countries.</p>
+<p><strong>Important</strong> : Night VFR is not allowed in all European countries.</p>
 <hr />
 <h2 id="examples"><i data-lucide="file-text"></i> Practical examples</h2>
+<div class="en-bref"><p>Five real messages, from CAVOK to thunderstorm, and the decision that follows.</p></div>
 <h3>Example 1 : excellent VFR (CAVOK)</h3>
 <pre><code>METAR LFPG 061200Z 27010KT CAVOK 18/08 Q1020 NOSIG
 </code></pre>
@@ -835,7 +980,7 @@
 - <i data-lucide="check" class="li-ic"></i> No significant weather
 - <i data-lucide="check" class="li-ic"></i> Light/moderate wind (10 kt)
 - <i data-lucide="check" class="li-ic"></i> Stable pressure (1020 hPa - high pressure)</p>
-<p><strong>Verdict</strong> : <span class="pin" style="background:#4ADE80"></span> <strong>EXCELLENT VFR</strong> - Ideal for a navigation flight</p>
+<p><strong>Verdict</strong> : <span class="pin" style="background:#4ADE80"></span> EXCELLENT VFR - Ideal for a navigation flight</p>
 <hr />
 <h3>Example 2 : marginal VFR (low ceiling)</h3>
 <pre><code>METAR LFPO 061200Z 34012KT 9999 SCT012 BKN025 11/09 Q1008
@@ -846,7 +991,7 @@
 - <i data-lucide="triangle-alert" class="li-ic"></i> Scattered clouds from 1200 ft
 - <i data-lucide="triangle-alert" class="li-ic"></i> Small T-Td spread (2°C) → high humidity
 - <i data-lucide="triangle-alert" class="li-ic"></i> Falling pressure (1008 hPa)</p>
-<p><strong>Verdict</strong> : <span class="pin" style="background:#1E40AF"></span> <strong>MARGINAL VFR</strong> - Local flight OK, navigate with caution</p>
+<p><strong>Verdict</strong> : <span class="pin" style="background:#1E40AF"></span> MARGINAL VFR - Local flight OK, navigate with caution</p>
 <hr />
 <h3>Example 3 : IFR (reduced visibility)</h3>
 <pre><code>METAR LFRV 061200Z 00000KT 3000 BR SCT004 BKN010 10/09 Q1011
@@ -857,7 +1002,7 @@
 - <i data-lucide="x" class="li-ic"></i> Scattered clouds from 400 ft
 - Mist (BR)
 - <i data-lucide="triangle-alert" class="li-ic"></i> Calm wind + T-Td spread 1°C → fog possible</p>
-<p><strong>Verdict</strong> : <span class="pin" style="background:#F87171"></span> <strong>IFR</strong> - VFR flight prohibited, fly IFR or wait for improvement</p>
+<p><strong>Verdict</strong> : <span class="pin" style="background:#F87171"></span> IFR - VFR flight prohibited, fly IFR or wait for improvement</p>
 <hr />
 <h3>Example 4 : severe IFR (thunderstorm)</h3>
 <pre><code>METAR LFPO 061200Z 27025G40KT 2000 +TSRA BKN008 SCT015CB 15/13 Q0998
@@ -869,7 +1014,7 @@
 - Cumulonimbus (CB)
 - Strong wind with gusts (25G40 kt)
 - Pressure falling rapidly (998 hPa - low pressure)</p>
-<p><strong>Verdict</strong> : <span class="pin" style="background:#F87171"></span> <strong>SEVERE IFR + DANGEROUS CONDITIONS</strong><br />
+<p><strong>Verdict</strong> : <span class="pin" style="background:#F87171"></span> SEVERE IFR + DANGEROUS CONDITIONS<br />
 → Flight not recommended even under IFR (windshear, turbulence, lightning)</p>
 <hr />
 <h3>Example 5 : TAF with evolution</h3>
@@ -883,33 +1028,34 @@
 - Wind 270° 15kt
 - Vis ≥ 10 km
 - Scattered clouds 4000 ft
-- <span class="pin" style="background:#4ADE80"></span> <strong>EXCELLENT VFR</strong></p>
+- <span class="pin" style="background:#4ADE80"></span> EXCELLENT VFR</p>
 <p><strong>Day 06 15h → Day 06 17h</strong> (BECMG) :
 - Gradual transition to broken clouds 2000 ft
-- <span class="pin" style="background:#1E40AF"></span> <strong>MARGINAL VFR</strong> at the end of the period</p>
+- <span class="pin" style="background:#1E40AF"></span> MARGINAL VFR at the end of the period</p>
 <p><strong>Day 06 17h → Day 06 18h</strong> :
 - BKN clouds 2000 ft
-- <span class="pin" style="background:#1E40AF"></span> <strong>MARGINAL VFR</strong></p>
+- <span class="pin" style="background:#1E40AF"></span> MARGINAL VFR</p>
 <p><strong>Day 06 18h → Day 07 00h</strong> (TEMPO) :
 - Temporarily: vis 5km, showers, BKN 1200 ft
-- <span class="pin" style="background:#F87171"></span> <strong>Temporary IFR</strong> (&lt; 1h at a time)
+- <span class="pin" style="background:#F87171"></span> Temporary IFR (&lt; 1h at a time)
 - Between showers: return to marginal VFR</p>
 <p><strong>Day 07 00h → Day 07 03h</strong> :
 - BKN 2000 ft (without showers)
-- <span class="pin" style="background:#1E40AF"></span> <strong>MARGINAL VFR</strong></p>
+- <span class="pin" style="background:#1E40AF"></span> MARGINAL VFR</p>
 <p><strong>Day 07 03h → Day 07 05h</strong> (BECMG) :
 - Gradual transition toward CAVOK
 - Wind veers to 340° 10kt
-- <span class="pin" style="background:#4ADE80"></span> <strong>EXCELLENT VFR</strong> at the end of the period</p>
+- <span class="pin" style="background:#4ADE80"></span> EXCELLENT VFR at the end of the period</p>
 <p><strong>Day 07 05h → Day 07 18h</strong> :
 - CAVOK maintained
-- <span class="pin" style="background:#4ADE80"></span> <strong>EXCELLENT VFR</strong></p>
+- <span class="pin" style="background:#4ADE80"></span> EXCELLENT VFR</p>
 <p><strong>Flight decision</strong> :
 - <i data-lucide="check" class="li-ic"></i> Departure before 15h or after 05h: excellent
 - <i data-lucide="triangle-alert" class="li-ic"></i> 15h-18h: marginal, plan a backup plan
 - <i data-lucide="x" class="li-ic"></i> 18h-03h: temporary IFR, VFR flight not recommended</p>
 <hr />
 <h2 id="glossary"><i data-lucide="book-open"></i> Aviation glossary</h2>
+<div class="en-bref"><p>Weather terms, cloud abbreviations and useful conversions, to look up when needed.</p></div>
 <h3>Weather terms</h3>
 <table>
 <thead>
@@ -1090,6 +1236,7 @@
 </table>
 <hr />
 <h2 id="tips"><i data-lucide="lightbulb"></i> Usage tips</h2>
+<div class="en-bref"><p>Good habits before and during the flight, and the limits of the tool.</p></div>
 <h3>Before the flight</h3>
 <ol>
 <li><strong>Check several sources</strong> :</li>
@@ -1122,9 +1269,9 @@
 </ul>
 <h3>Chart interpretation</h3>
 <p><strong>Colored bands</strong> :
-- <span class="pin" style="background:#4ADE80"></span> <strong>VMC (Green)</strong> : visual meteorological conditions met
-- <span class="pin" style="background:#1E40AF"></span> <strong>Marginal (Blue)</strong> : VMC minima approached, increased vigilance, plan a backup plan
-- <span class="pin" style="background:#F87171"></span> <strong>IMC (Red)</strong> : below VMC minima — visual flight prohibited
+- <span class="pin" style="background:#4ADE80"></span> VMC (Green) : visual meteorological conditions met
+- <span class="pin" style="background:#1E40AF"></span> Marginal (Blue) : VMC minima approached, increased vigilance, plan a backup plan
+- <span class="pin" style="background:#F87171"></span> IMC (Red) : below VMC minima — visual flight prohibited
 </p>
 <p><strong>Solar curve</strong> :
 - Sunrise/sunset visible on the chart
@@ -1134,20 +1281,20 @@
 <p><strong>What the tool does</strong> :
 - <i data-lucide="check" class="li-ic"></i> Displays weather conditions and their time evolution graphically
 - <i data-lucide="check" class="li-ic"></i> Automatically parses METAR/TAF and computes the flight category
-- <i data-lucide="check" class="li-ic"></i> <strong>Synthetic GO / NO-GO verdict</strong> crossing all parameters
-- <i data-lucide="check" class="li-ic"></i> Computes <strong>density altitude</strong> (real aircraft performance)
-- <i data-lucide="check" class="li-ic"></i> Analyzes <strong>QNH pressure trend</strong> (deterioration detection)
-- <i data-lucide="check" class="li-ic"></i> Displays active <strong>SIGMET/AIRMET</strong>
-- <i data-lucide="check" class="li-ic"></i> Computes the <strong>day VFR flight window</strong> and alerts on aero night
-- <i data-lucide="check" class="li-ic"></i> <strong>Regional map</strong>: precipitation radar + nearby categories
-- <i data-lucide="check" class="li-ic"></i> <strong>Alternates comparator</strong> and route weather (Navigation mode)
-- <i data-lucide="check" class="li-ic"></i> <strong>Flight planner</strong>: courses, times, fuel, terrain — with waypoints inserted at the shortest route and named markers dropped at the pointer
-- <i data-lucide="check" class="li-ic"></i> Generates the <strong>flight file PDF</strong> — A5 nav log, weather, NOTAM, map and VAC (opened in a tab, ready to print)</p>
+- <i data-lucide="check" class="li-ic"></i> Synthetic GO / NO-GO verdict crossing all parameters
+- <i data-lucide="check" class="li-ic"></i> Computes density altitude (real aircraft performance)
+- <i data-lucide="check" class="li-ic"></i> Analyzes QNH pressure trend (deterioration detection)
+- <i data-lucide="check" class="li-ic"></i> Displays active SIGMET/AIRMET
+- <i data-lucide="check" class="li-ic"></i> Computes the day VFR flight window and alerts on aero night
+- <i data-lucide="check" class="li-ic"></i> Regional map: precipitation radar + nearby categories
+- <i data-lucide="check" class="li-ic"></i> Alternates comparator and route weather (Navigation mode)
+- <i data-lucide="check" class="li-ic"></i> Flight planner: courses, times, fuel, terrain — with waypoints inserted at the shortest route and named markers dropped at the pointer
+- <i data-lucide="check" class="li-ic"></i> Generates the flight file PDF — A5 nav log, weather, NOTAM, map and VAC (opened in a tab, ready to print)</p>
 <p><strong>What the tool does not do (yet)</strong> :
 - <i data-lucide="x" class="li-ic"></i> Does not replace the official weather briefing
 - <i data-lucide="x" class="li-ic"></i> Does not make decisions for you (the verdict is an aid, not an order)
 - <i data-lucide="x" class="li-ic"></i> SIGMET covered in France and the United States; AIRMET: United States only for now</p>
-<p><strong>The final decision</strong> remains that of the <strong>pilot in command</strong>.</p>
+<p><strong>The final decision</strong> remains that of the pilot in command.</p>
 <hr />
 <h2><i data-lucide="phone"></i> Additional resources</h2>
 <h3>Aviation weather websites (France)</h3>
@@ -1177,22 +1324,37 @@
 </ul>
 <hr />
 <h2><i data-lucide="triangle-alert"></i> Legal disclaimer</h2>
-<p>This application is a <strong>decision-support tool</strong> only.</p>
+<p>This application is a decision-support tool only.</p>
 <p><strong>It does not replace in any way</strong> :
 - An official weather briefing
 - The consultation of NOTAMs
 - The complete analysis of flight conditions
 - The judgment of the pilot in command</p>
 <p><strong>The pilot remains solely responsible</strong> for the safety of the flight and the decisions made.</p>
-<p>In case of doubt: <strong>stay on the ground</strong> or consult an instructor.</p>
+<p>In case of doubt: stay on the ground or consult an instructor.</p>
 <hr />
 <p><strong>Version</strong> : 2.0<br />
-<strong>Date</strong> : July 2026<br />
-<strong>Author</strong> : PapaBear</p>
+Date : July 2026<br />
+Author : PapaBear</p>
 <p><strong>Safe flying and blue skies</strong></p>
         <a href="index.html" class="btn-back"><i data-lucide="arrow-left"></i> Back to application</a>
     </div>
 <a href="#toc" class="btn-floating-toc" title="Back to table of contents"><i data-lucide="chevron-up"></i> Contents</a>
+<script>
+// Sommaire latéral : la section lue est surlignée.
+(() => {
+    const liens = [...document.querySelectorAll('.toc-nav a[href^="#"]')];
+    const cibles = liens.map(a => document.getElementById(a.getAttribute('href').slice(1))).filter(Boolean);
+    if (!('IntersectionObserver' in window) || !cibles.length) return;
+    const obs = new IntersectionObserver((entrees) => {
+        for (const e of entrees) {
+            if (!e.isIntersecting) continue;
+            liens.forEach(a => a.classList.toggle('actif', a.getAttribute('href') === '#' + e.target.id));
+        }
+    }, { rootMargin: '0px 0px -70% 0px' });
+    cibles.forEach(c => obs.observe(c));
+})();
+</script>
     <script src="vendor/lucide.min.js"></script>
     <script>if (window.lucide) lucide.createIcons();</script>
 </body>
