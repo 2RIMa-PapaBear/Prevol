@@ -383,6 +383,17 @@ a.acc-card:hover { border-color: var(--encre-2); }
 .gd-tip { border-left-color: var(--primary); background: rgba(30, 64, 175, .06); border-radius: 0 8px 8px 0; }
 .gd-also a { padding: 8px 16px; font-size: 13px; border-color: var(--filet); background: var(--papier-bloc); color: var(--encre); }
 .gd-also a:hover { background: var(--papier-2); border-color: var(--encre-2); color: var(--encre); }
+/* Confort de lecture des guides : texte en 15 px et lignes de 72 caractères au plus ;
+   tableaux et blocs de code gardent toute la largeur. */
+.gd-body p, .gd-body li, .gd-faq dt, .gd-faq dd, .gd-tip { font-size: 15px; line-height: 1.7; }
+.gd-body > p, .gd-body > ul, .gd-body > ol, .gd-trad, .gd-faq { max-width: 72ch; }
+.gd-trad { font-size: 14px; }
+.gd-t, .gd-code { font-size: 14px; }
+@media (max-width: 760px) {
+    .gd-body p, .gd-body li, .gd-faq dt, .gd-faq dd, .gd-tip { font-size: 14px; }
+    .gd-t { font-size: 13px; }
+    .gd-t td:first-child { white-space: normal; overflow-wrap: anywhere; width: 40%; }
+}
 @media (max-width: 760px) {
     .acc-page, .gd-page { margin: 12px auto 32px; padding: 0 16px 32px; border-radius: 12px; }
     .gd-hero, .acc-hero { padding: 32px 16px 24px; }
