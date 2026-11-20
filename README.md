@@ -58,9 +58,12 @@ dans une PWA installable qui fonctionne aussi hors ligne.
   local, les terrains viables autour du terrain observé. Le terrain
   « Recommandé » est le meilleur score ; un terrain absent des données SIA
   civiles (militaire) est pénalisé et signalé.
-- **Aller-retour** : bouton ↩ de la barre de route (l'arrivée devient une
-  étape posée, retour direct au départ) et bouton « + Retour » des waypoints
-  (retour par la même route). Chaque étape bascule entre Survol, Posé (arrêt
+- **Aller-retour** : bouton à bascule « A/R » de la barre de route (l'arrivée
+  devient une étape posée, affichée entre départ et destination et modifiable
+  sur place, pastille « +N » pour les autres arrêts ; retour direct
+  au départ ; un second clic rétablit
+  l'aller simple, un message confirme chaque bascule) et bouton « + Retour »
+  des waypoints (retour par la même route). Chaque étape bascule entre Survol, Posé (arrêt
   complet) et T&G (touch-and-go : atterrissage sans forfait de roulage).
 - **Niveau de croisière conseillé** : règle semi-circulaire sur la **route
   magnétique**, appliquée à partir de 3 000 ft au-dessus du sol de la route ;
@@ -394,6 +397,7 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 ## Journal des versions
 <!-- Journal régénéré automatiquement par scripts/update-docs.mjs à chaque `npm run pub`. -->
 <!-- debut journal -->
+- **2026-11-20** — Aller-retour : bouton à bascule « A/R » (escale affichée et modifiable entre départ et destination, pastille « +N » des autres arrêts,…
 - **2026-11-20** — Carte : zones RTBA actives allumées même sans aucune couche cochée ; plein cadre sur téléphone (onglets masqués, profil et légende masqués…
 - **2026-11-19** — Carte : symbole OACI des terrains étrangers d'après data/airports.json (cap et revêtement de la plus longue piste), complété par openAIP…
 - **2026-11-19** — AZBA : le relais sert toujours le dernier relevé et le rafraîchit en arrière-plan (dossier SOFIA de ~30 s), délai de l'appli porté à 45 s…
@@ -408,9 +412,8 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 - **2026-11-16** — openAIP: maj automatique espaces (crawl) (2026-11-16)
 - **2026-11-16** — openAIP: fréquences eAIP + radio-points + sup AIP (2026-11-16)
 - **2026-11-15** — Centrage : la masse maxi au décollage peut être dépassée à la saisie (verdict rouge « masse décollage > MTOW ») ; pilote, passagers,…
-- **2026-11-15** — AIRAC: fréquences eAIP + sup AIP (2026-11-15)
 <!-- fin journal -->
-<!-- docs:lastSha=0865345d799430c69fdd514dfed24bb20e95195a -->
+<!-- docs:lastSha=a04ba2341f97426bf289de5ea7d31873e2f60551 -->
 
 
 

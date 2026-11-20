@@ -3,7 +3,7 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { azbaSlots, zoneActivation, zoneActivationDetails, zoneActiveToday, notamZoneKeys, parseItemD } from '../js/azba.js';
-import { filtrerAzba, estNotamRtba } from '../worker/azba-filtre.mjs';
+import { filtrerAzba, estNotamRtba, estNotamActivationZone } from '../worker/azba-filtre.mjs';
 import { chargerAzba, getAzbaNotams, azbaUrl, AZBA_AGE_MAX_MS } from '../js/azba-source.js';
 import { _rdpKey } from '../js/airspaces.js';
 
@@ -119,6 +119,41 @@ describe('Worker : filtrerAzba', () => {
         assert.deepEqual(out.map(n => n.number), [618, 624]);
         assert.equal(out[0].itemE, Z618.itemE);
         assert.equal(estNotamRtba(autre), false);
+    });
+    // NOTAM réels relevés sur SOFIA le 20/11/2026.
+    const R3385 = { series: 'R', number: 3385, year: 26, itemA: 'LFBB', qLine: { code23: 'RR', code45: 'CA' }, itemD: '16 17 19 20 0730-1530 1930-0030', startValidity: '2026-11-16T07:30:00Z', endValidity: '2026-11-21T23:00:00Z', itemE: 'LF-R203C LA COURTINE ACTIVATED.' };
+    const R1522 = { series: 'R', number: 1522, year: 26, itemA: 'LFMM', qLine: { code23: 'RD', code45: 'CA' }, itemD: '', startValidity: '2026-05-23T19:35:00Z', endValidity: '2026-11-22T06:10:00Z', itemE: 'LF-D596 A/B/C ACTIVATED' };
+    test('garde aussi les activations de zones R et D françaises (RRCA, RDCA)', () => {
+        const zrt = { series: 'R', number: 2909, year: 26, itemA: 'LFOP', qLine: { code23: 'RT', code45: 'CA' }, itemE: "TEMPORARY RESTRICTED AREA (ZRT) 'DRONE ROUEN DEP'" };
+        const etrangere = { series: 'F', number: 3528, year: 26, itemA: 'EBBU', qLine: { code23: 'RR', code45: 'CA' }, itemE: 'EBR67 NIVELLES ACT' };
+        const modifiee = { series: 'R', number: 1636, year: 26, itemA: 'LFBB', qLine: { code23: 'RR', code45: 'CH' }, itemE: 'LF-R249 MODIFIED' };
+        const pib = { listnotams: { FIR: [R3385, R1522, zrt, etrangere, modifiee] } };
+        assert.deepEqual(filtrerAzba(pib).map(n => n.number).sort(), [1522, 3385]);
+        assert.equal(estNotamActivationZone(R3385), true);
+        assert.equal(estNotamActivationZone(zrt), false);
+        assert.equal(estNotamActivationZone(etrangere), false);
+        assert.equal(estNotamActivationZone(modifiee), false);
+    });
+    test('une zone R activée par NOTAM s’allume pendant ses créneaux de l’item D', () => {
+        assert.equal(zoneActivation('R203C', [R3385], T('2026-11-20T08:00:00Z'))?.status, 'ACTIVE');
+        // Entre les deux créneaux (0730-1530 et 1930-0030) : pas active, seulement prévue plus tard.
+        const apres = zoneActivation('R203C', [R3385], T('2026-11-20T17:00:00Z'));
+        assert.equal(apres?.status, 'PLANIFIEE');
+        // Créneau en UTC, comme l'item D du NOTAM, même quand il passe minuit.
+        assert.equal(apres.detail, '1930-0030');
+    });
+});
+
+describe('notamZoneKeys : sous-secteurs énumérés', () => {
+    test('« A B C », « A/B/C », « A AND B » et « A, B ET C » donnent chaque sous-secteur', () => {
+        assert.deepEqual([...notamZoneKeys({ itemE: 'AREAS LF-R68 A B C ACTIVATED' })], ['R68A', 'R68B', 'R68C']);
+        assert.deepEqual([...notamZoneKeys({ itemE: 'LF-D596 A/B/C ACTIVATED' })], ['D596A', 'D596B', 'D596C']);
+        assert.deepEqual([...notamZoneKeys({ itemE: 'R203 A AND B ACT' })], ['R203A', 'R203B']);
+        assert.deepEqual([...notamZoneKeys({ itemE: 'R 45 A, B ET C' })], ['R45A', 'R45B', 'R45C']);
+    });
+    test('un mot qui suit n’est pas pris pour un sous-secteur', () => {
+        assert.deepEqual([...notamZoneKeys({ itemE: 'R 45 A ACTIVATED' })], ['R45A']);
+        assert.deepEqual([...notamZoneKeys({ itemE: "LF-R3B 'VOUZIERS SECHAULT' ACT" })], ['R3B']);
     });
 });
 

@@ -22,7 +22,7 @@ import { showTakeoffWidget } from './takeoff-ui.js';
 import { showFlightFile } from './flight-file.js';
 import { refreshWbWidget } from './wb-ui.js';
 import { showFrequenciesWidget } from './frequencies-ui.js';
-import { showFlightPlanner, parseWaypointsField, formatWaypointsField, majBoutonRetour } from './flight-planner-ui.js';
+import { showFlightPlanner, parseWaypointsField, formatWaypointsField, majBoutonRetour, changerEscale } from './flight-planner-ui.js';
 import { retirerPoint } from './retrait-point.js';
 import { clearElevationChart, refreshElevationChart } from './elevation-chart.js';
 import { greatCircleDistanceNm, cheapestWaypointInsertion, trierDestinations, escaleCode } from './flight-planner.js';
@@ -906,6 +906,28 @@ document.addEventListener('DOMContentLoaded', async function () {
         filterList: _sortDestMatches,
         requireIcao: true,
         preferLocal: true,
+    });
+    // Escale de l'aller-retour, modifiable dans la barre de route (même recherche que la destination).
+    initAutocomplete('route-escale-input', (icao) => {
+        const inp = document.getElementById('route-escale-input');
+        if (inp) { inp.value = icao.toUpperCase(); inp.blur(); }
+        changerEscale(icao);
+    }, {
+        formatItem: _formatDestItem,
+        filterList: _sortDestMatches,
+        requireIcao: true,
+        preferLocal: true,
+    });
+    const escaleInput = document.getElementById('route-escale-input');
+    // Tout sélectionner à l'entrée dans le champ (après le clic, qui sinon replace le curseur) : la frappe remplace l'escale.
+    escaleInput?.addEventListener('focus', () => setTimeout(() => escaleInput.select(), 0));
+    escaleInput?.addEventListener('change', () => {
+        // Saisie directe d'un code OACI validée par Entrée ou en quittant le champ ; un nom passe par la liste.
+        const v = escaleInput.value.trim().toUpperCase();
+        if (/^[A-Z][A-Z0-9]{3}$/.test(v)) changerEscale(v);
+    });
+    escaleInput?.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') { escaleInput.blur(); changerEscale(''); }
     });
     document.addEventListener('set-destination', (e) => {
         const icao = e.detail?.icao;

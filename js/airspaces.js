@@ -778,7 +778,8 @@ function _activationLine(as, isFr) {
 
         const act = zoneActivation(key, notams, Date.now(), _zoneSunTimes(as));
         if (!act) return '';
-        const hhmm = (s) => String(s).replace(/(\d{2})(\d{2})/g, '$1h$2');
+        // Créneaux en UTC, comme dans le NOTAM : « 0730-1530 » devient « 07:30-15:30 Z ».
+        const hhmm = (s) => (String(s) === 'H24' ? 'H24' : String(s).replace(/(\d{2})(\d{2})/g, '$1:$2') + ' Z');
         const ref = `${act.notam.series} ${act.notam.number}/${String(act.notam.year).slice(-2)}`;
         if (act.status === 'ACTIVE') {
             return `<span style="color:#EF4444;font-weight:700;">${isFr ? 'ACTIVE maintenant' : 'ACTIVE now'}${act.detail && act.detail !== 'H24' ? ` · ${isFr ? 'jusqu\u2019à' : 'until'} ${hhmm(act.detail.split('-')[1])}` : ''} (${escapeHtml(ref)})</span><br>`;
@@ -808,10 +809,12 @@ function _activationCard(as, isFr, { name, st, lit, freqTxt }) {
         const list = zoneActivationDetails(key, notams, Date.now(), _zoneSunTimes(as));
         if (!list.length) return '';
         const p = (x) => String(x).padStart(2, '0');
+        // Date et heure UTC, comme dans les NOTAM : « 23/11/2026 23:59 Z ». Une heure locale à côté portait
+        // à confusion, car elle pouvait tomber le lendemain de la date affichée.
         const date = (ms) => {
             if (ms == null) return '?';
             const d = new Date(ms);
-            return `${p(d.getDate())}/${p(d.getMonth() + 1)}/${d.getFullYear()} ${p(d.getHours())}:${p(d.getMinutes())}`;
+            return `${p(d.getUTCDate())}/${p(d.getUTCMonth() + 1)}/${d.getUTCFullYear()} ${p(d.getUTCHours())}:${p(d.getUTCMinutes())} Z`;
         };
         const now = Date.now();
         const type = list.some(a => a.rtba) ? 'RTBA' : st.label;
@@ -842,8 +845,12 @@ function _activationCard(as, isFr, { name, st, lit, freqTxt }) {
         const hm = (t) => t ? new Date(t).toLocaleTimeString(isFr ? 'fr-FR' : 'en-GB', { hour: '2-digit', minute: '2-digit' }) : null;
         const majDossier = list.some(a => a.source === 'dossier') ? hm(getLastNotamFetchTs()) : null;
         const majAzba = list.some(a => a.source === 'azba') ? hm(getAzbaReleveA()) : null;
+        // Relevé national : NOTAM AZBA (RTBA) ou NOTAM d'activation de zones R et D de toute la France.
+        const nationalRtba = list.some(a => a.source === 'azba' && a.rtba);
         const sources = [
-            majAzba ? (isFr ? `NOTAM AZBA relevés sur SOFIA à ${majAzba}` : `AZBA NOTAMs read from SOFIA at ${majAzba}`) : null,
+            majAzba ? (isFr
+                ? `NOTAM ${nationalRtba ? 'AZBA' : 'd’activation'} de toute la France relevés sur SOFIA à ${majAzba}`
+                : `${nationalRtba ? 'AZBA' : 'activation'} NOTAMs for all of France read from SOFIA at ${majAzba}`) : null,
             list.some(a => a.source === 'dossier') ? (isFr ? `dossier NOTAM chargé${majDossier ? ` à ${majDossier}` : ''}` : `NOTAM briefing loaded${majDossier ? ` at ${majDossier}` : ''}`) : null,
         ].filter(Boolean).join(isFr ? ' et ' : ' and ');
         return `<div class="agglo-pop zone-pop zone-act-fiche${lit ? ' zone-pop-active' : ''}" style="--zone-c:${st.color};">
@@ -856,8 +863,8 @@ function _activationCard(as, isFr, { name, st, lit, freqTxt }) {
             ${notamsTxt}
             ${freqTxt ? `<div class="agglo-pop-note zone-pop-freq">${freqTxt}</div>` : ''}
             <div class="agglo-pop-note">${isFr
-                ? `Heure locale. D’après : ${sources}. Ne remplace pas la consultation des NOTAM, SUP AIP et cartes AZBA.`
-                : `Local time. From: ${sources}. Does not replace checking NOTAMs, AIP SUPs and AZBA charts.`}</div>
+                ? `Heures UTC (Z). D’après : ${sources}. Ne remplace pas la consultation des NOTAM, SUP AIP et cartes AZBA.`
+                : `Times in UTC (Z). From: ${sources}. Does not replace checking NOTAMs, AIP SUPs and AZBA charts.`}</div>
         </div>`;
     } catch { return ''; }
 }

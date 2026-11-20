@@ -1,5 +1,5 @@
-// Activité RTBA nationale (NOTAM AZBA), indépendante de la route prévue.
-// Le relais (route /azba du Worker) renvoie les NOTAM RTBA de toute la métropole relevés sur SOFIA,
+// Activité RTBA nationale (NOTAM AZBA) et zones R ou D activées par NOTAM, indépendantes de la route prévue.
+// Le relais (route /azba du Worker) renvoie ces NOTAM pour toute la métropole, relevés sur SOFIA,
 // mis en cache 30 min. Les zones s'allument d'après ces NOTAM, que la route passe par elles ou non.
 // Pas de DOM : l'événement « azba-updated » n'est émis que si un document existe.
 import { config } from './config.js';

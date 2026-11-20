@@ -1,4 +1,5 @@
-// Activité du RTBA (zones AZBA) pour toute la métropole, indépendamment de la route prévue.
+// Activité du RTBA (zones AZBA) et des zones R ou D activées par NOTAM pour toute la métropole,
+// indépendamment de la route prévue.
 //
 // Source : NOTAM SOFIA. Les créneaux réels du RTBA sont publiés la veille à partir de 17 h par des NOTAM
 // de série Z, code Q RRCA, dont l'item E liste chaque tronçon et ses créneaux UTC :
@@ -19,15 +20,25 @@ export function estNotamRtba(n) {
     return /\bRTBA\b/i.test(`${n.itemE || ''} ${n.multiLanguage?.itemE || ''}`);
 }
 
-// NOTAM RTBA d'un dossier SOFIA, sans doublon (un même NOTAM figure dans plusieurs rubriques),
-// réduits aux champs utiles à l'appli.
+// Activation d'une zone R ou D française par NOTAM (code Q RRCA ou RDCA, FIR LFxx à l'item A), par
+// exemple « LF-R203C LA COURTINE ACTIVATED » ou « LF-D596 A/B/C ACTIVATED » (constatés le 20/11/2026).
+// Les ZRT (code RTCA) sont écartées : elles sont décrites par leurs coordonnées dans le NOTAM et
+// n'existent pas dans les données de zones de l'appli, qui ne pourrait pas les allumer.
+export function estNotamActivationZone(n) {
+    const q = n?.qLine || {};
+    if (q.code45 !== 'CA' || (q.code23 !== 'RR' && q.code23 !== 'RD')) return false;
+    return /(^|\s)LF[A-Z]{2}(\s|$)/.test(String(n.itemA || '').toUpperCase());
+}
+
+// NOTAM RTBA et NOTAM d'activation de zones R ou D françaises d'un dossier SOFIA, sans doublon (un même
+// NOTAM figure dans plusieurs rubriques), réduits aux champs utiles à l'appli.
 export function filtrerAzba(pib) {
     const vus = new Map();
     const parcourir = (o) => {
         if (Array.isArray(o)) { o.forEach(parcourir); return; }
         if (!o || typeof o !== 'object') return;
         if (o.itemE && o.series) {
-            if (estNotamRtba(o)) vus.set(`${o.series}${o.number}/${o.year}`, o);
+            if (estNotamRtba(o) || estNotamActivationZone(o)) vus.set(`${o.series}${o.number}/${o.year}`, o);
             return;
         }
         Object.values(o).forEach(parcourir);

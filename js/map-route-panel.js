@@ -247,9 +247,13 @@ function _render() {
             </div>
             <div class="mrp-carte">
                 <div class="mrp-sous">${isFr ? 'Trajet' : 'Route'}
+                    <span class="mrp-sous-droite">
                     <span class="agglo-muted">${escales.length
                         ? `${escales.length} ${isFr ? (escales.length > 1 ? 'points en route' : 'point en route') : (escales.length > 1 ? 'waypoints' : 'waypoint')}`
-                        : (isFr ? 'Direct' : 'Direct')}</span></div>
+                        : (isFr ? 'Direct' : 'Direct')}</span>
+                    <button type="button" class="mrp-inverser" title="${isFr ? 'Inverser le plan de vol : départ et arrivée échangés, points de passage et escales dans l’ordre inverse' : 'Reverse the flight plan: departure and arrival swapped, waypoints and stops in reverse order'}" aria-label="${isFr ? 'Inverser le plan de vol' : 'Reverse the flight plan'}">
+                        <i data-lucide="arrow-down-up" style="width:14px;height:14px;"></i>
+                    </button></span></div>
                 ${trajet}
                 ${_adaptationHtml(_adaptation(p), isFr)}
                 ${div ? `<div class="mrp-sep"></div>${etape(div.toIcao, isFr ? 'Dégagement' : 'Alternate', 'mrp-deg')}
@@ -258,6 +262,7 @@ function _render() {
             <div class="mrp-carte" id="mrp-zones"></div>
         </div>`;
     renderRouteZonesSection(el.querySelector('#mrp-zones'), p, isFr);
+    try { window.lucide?.createIcons?.({ root: el }); } catch { /* icône absente : le bouton garde son titre */ }
 }
 
 // En quittant le plein cadre, le panneau disparaît : la zone dessinée aussi.

@@ -200,6 +200,17 @@
             <input type="text" id="route-from-input" placeholder="ex : LFRV ou Vannes" autocomplete="off" aria-autocomplete="list" aria-label="Départ de la navigation" style="text-transform:uppercase;font-family:'DM Mono',monospace;font-size:14px;font-weight:700;background:var(--input-bg);border:1px solid var(--border-color);color:var(--secondary);border-radius:6px;padding:6px 10px;width:100%;outline:none;">
         </div>
         <i data-lucide="arrow-right" class="route-arrow" style="width:16px;height:16px;color:var(--text-muted);flex-shrink:0;"></i>
+        <span id="route-escale" class="route-escale" hidden>
+            <span class="route-escale-pill">
+                <i data-lucide="plane-landing" style="width:14px;height:14px;"></i>
+                <span class="route-escale-lbl">Posé</span>
+                <span class="route-escale-field">
+                    <input type="text" id="route-escale-input" class="route-escale-code" maxlength="40" autocomplete="off" aria-autocomplete="list" aria-label="Escale de l'aller-retour" spellcheck="false">
+                </span>
+            </span>
+            <button type="button" id="route-escale-autres" class="route-escale-autres" hidden></button>
+            <i data-lucide="arrow-right" class="route-arrow" style="width:16px;height:16px;color:var(--text-muted);flex-shrink:0;"></i>
+        </span>
         <label for="route-to-input" style="font-size:11px;color:var(--text-muted);font-weight:600;display:flex;align-items:center;gap:6px;white-space:nowrap;">
             <i data-lucide="plane-landing" style="width:14px;height:14px;"></i>
             <span id="lbl-route-to">Destination</span>
@@ -207,8 +218,9 @@
         <div class="route-to-wrapper">
             <input type="text" id="route-to-input" placeholder="ex : LFPO ou Poitiers" autocomplete="off" aria-autocomplete="list" style="text-transform:uppercase;font-family:'DM Mono',monospace;font-size:14px;font-weight:600;background:var(--input-bg);border:1px solid var(--border-color);color:var(--primary);border-radius:6px;padding:6px 10px;width:100%;outline:none;">
         </div>
-        <button type="button" id="route-return-btn" class="plan-io-btn fp-return-btn" data-mode="direct" hidden title="Retour au départ" aria-label="Retour au départ">
-            <i data-lucide="undo-2" style="width:16px;height:16px;"></i>
+        <button type="button" id="route-return-btn" class="plan-io-btn fp-return-btn route-ar-btn" data-mode="direct" hidden aria-pressed="false" title="Faire un aller-retour" aria-label="Faire un aller-retour">
+            <i data-lucide="repeat" style="width:16px;height:16px;"></i>
+            <span class="route-ar-lbl">A/R</span>
         </button>
         <div class="plan-io-wrapper">
             <button id="plan-io-btn" class="plan-io-btn" title="Sauvegarder / importer le plan de vol (JSON, GPX, KML)" aria-haspopup="menu" aria-expanded="false">

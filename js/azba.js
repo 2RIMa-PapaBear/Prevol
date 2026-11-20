@@ -65,6 +65,11 @@ export function notamZoneKeys(notam) {
             const base = m[1] + parseInt(m[2], 10);
             keys.add(base + (m[3] || ''));
             if (/^[A-Z]{2}/.test(m[3] || '')) keys.add(base);
+            // Sous-secteurs énumérés après le premier : « LF-R68 A B C », « LF-D596 A/B/C », « R203 A AND B ».
+            if (/^[A-Z]$/.test(m[3] || '')) {
+                const suite = s.slice(re.lastIndex).match(/^(?:\s*(?:\/|,|-|\bAND\b|\bET\b)?\s*[A-Z](?![A-Z0-9]))+/);
+                for (const l of (suite?.[0] || '').match(/(?<![A-Z])[A-Z](?![A-Z0-9])/g) || []) keys.add(base + l);
+            }
         }
     }
     _keysMemo.set(notam, keys);
@@ -76,7 +81,7 @@ function _statusToday(groups, nowD, sunTimes) {
     const nowMin = nowD.getUTCHours() * 60 + nowD.getUTCMinutes();
     const tzShift = -nowD.getTimezoneOffset();
     const mod = (min) => ((min % 1440) + 1440) % 1440;
-    const hhmm = (min) => { min = mod(min + tzShift); return `${String(Math.floor(min / 60)).padStart(2, '0')}${String(min % 60).padStart(2, '0')}`; };
+    const hhmm = (min) => { min = mod(min); return `${String(Math.floor(min / 60)).padStart(2, '0')}${String(min % 60).padStart(2, '0')}`; };
     const versUtc = (tok) => {
         const v = _toMin(tok, sunTimes, 0);
         return v == null ? null : (tok === 'SR' || tok === 'SS') ? mod(v - tzShift) : v;
@@ -93,6 +98,8 @@ function _statusToday(groups, nowD, sunTimes) {
         if (!g.from && !g.to) return { state: 'active', detail: 'H24' };
         if (b <= a) {
             if (nowMin >= a || nowMin < b) return { state: 'active', detail: `${hhmm(a)}-${hhmm(b)}` };
+            // Créneau qui passe minuit, pas encore commencé (« 1930-0030 » à 17:00) : à venir aujourd'hui.
+            upcoming ??= { state: 'today', detail: `${hhmm(a)}-${hhmm(b)}` };
         } else if (nowMin >= a && nowMin < b) {
             return { state: 'active', detail: `${hhmm(a)}-${hhmm(b)}` };
         } else if (nowMin < a) {
@@ -152,9 +159,9 @@ function _clesNotam(n) {
     const az = azbaSlots(n);
     return az ? new Set(az.keys()) : notamZoneKeys(n);
 }
-// « HHMM-HHMM » en heure locale d'une période absolue (même forme que le détail de zoneActivation).
+// « HHMM-HHMM » en heure UTC d'une période absolue, comme dans les NOTAM (même forme que le détail de zoneActivation).
 function _hhmmPeriode(p) {
-    const f = (ms) => { const d = new Date(ms); return `${String(d.getHours()).padStart(2, '0')}${String(d.getMinutes()).padStart(2, '0')}`; };
+    const f = (ms) => { const d = new Date(ms); return `${String(d.getUTCHours()).padStart(2, '0')}${String(d.getUTCMinutes()).padStart(2, '0')}`; };
     return `${f(p.start)}-${f(p.end)}`;
 }
 function _memeJourLocal(a, b) {
@@ -193,13 +200,13 @@ export function zoneActivation(zoneKey, notams, now = Date.now(), sunTimes = nul
     }
     return planned;
 }
-// Créneaux du jour d'un item D, en heure locale « HHMM-HHMM » (comme le détail de zoneActivation).
+// Créneaux du jour d'un item D, en heure UTC « HHMM-HHMM », comme dans le NOTAM (même forme que le détail de zoneActivation).
 function _slotsToday(groups, nowD, sunTimes) {
     const dom = nowD.getUTCDate();
     const wd = nowD.getUTCDay() === 0 ? 7 : nowD.getUTCDay();
     const tzShift = -nowD.getTimezoneOffset();
     const mod = (min) => ((min % 1440) + 1440) % 1440;
-    const hhmm = (min) => { min = mod(min + tzShift); return `${String(Math.floor(min / 60)).padStart(2, '0')}${String(min % 60).padStart(2, '0')}`; };
+    const hhmm = (min) => { min = mod(min); return `${String(Math.floor(min / 60)).padStart(2, '0')}${String(min % 60).padStart(2, '0')}`; };
     const versUtc = (tok) => {
         const v = _toMin(tok, sunTimes, 0);
         return v == null ? null : (tok === 'SR' || tok === 'SS') ? mod(v - tzShift) : v;

@@ -706,6 +706,9 @@ header.card > .flight-window {
 .route-planner input:focus { border-color: var(--primary); }
 .route-planner .route-to-wrapper { flex: 1 1 170px; max-width: 320px; }
 .route-planner .route-from-wrapper { flex: 1 1 150px; max-width: 260px; min-width: 120px; }
+/* Aller-retour : les deux champs cèdent de la place à l'escale pour garder les boutons sur la ligne. */
+.route-planner:has(.route-escale:not([hidden])) .route-from-wrapper,
+.route-planner:has(.route-escale:not([hidden])) .route-to-wrapper { flex: 1 1 80px; min-width: 70px; }
 .route-to-name {
     flex-basis: 100%;
     font-size: var(--fs-legende);
@@ -728,7 +731,40 @@ header.card > .flight-window {
     .route-to-name { grid-area: 3 / 1 / auto / 3; align-self: center; }
     .route-planner #route-return-btn { grid-area: 3 / 3; }
     .route-planner .plan-io-wrapper { grid-area: 3 / 4; }
+    /* Aller-retour : l'escale prend sa ligne entre Départ et Destination, le reste descend d'un cran. */
+    .route-planner .route-escale { grid-area: 2 / 2 / auto / -1; }
+    .route-planner:has(.route-escale:not([hidden])) label[for="route-to-input"] { grid-area: 3 / 1; }
+    .route-planner:has(.route-escale:not([hidden])) .route-to-wrapper { grid-area: 3 / 2 / auto / -1; }
+    .route-planner:has(.route-escale:not([hidden])) .route-to-name { grid-area: 4 / 1 / auto / 3; }
+    .route-planner:has(.route-escale:not([hidden])) #route-return-btn { grid-area: 4 / 3; }
+    .route-planner:has(.route-escale:not([hidden])) .plan-io-wrapper { grid-area: 4 / 4; }
 }
+/* Escale posée de l'aller-retour, entre le départ et la destination. */
+.route-escale { display: inline-flex; align-items: center; gap: var(--sp-2); flex-shrink: 0; }
+.route-escale[hidden] { display: none; }
+.route-escale-pill {
+    display: inline-flex; align-items: center; gap: var(--sp-1);
+    padding: 5px var(--sp-2); border-radius: 6px;
+    border: 1px dashed var(--primary); color: var(--primary); background: var(--input-bg);
+    font-size: var(--fs-legende); font-weight: 600; white-space: nowrap;
+}
+.route-escale-autres {
+    padding: 2px var(--sp-2); border-radius: 999px; cursor: pointer;
+    font: 700 var(--fs-legende) 'DM Mono', monospace;
+    color: var(--primary); background: var(--input-bg); border: 1px solid var(--primary);
+}
+.route-escale-autres:hover { background: var(--primary); color: var(--panel-bg); }
+.route-escale-autres[hidden] { display: none; }
+.route-escale-field { position: relative; flex: 0 0 auto; min-width: 0; }
+.route-escale-code {
+    width: 7ch; padding: 1px 4px; margin: -1px 0; border-radius: 4px;
+    font: 700 var(--fs-corps) 'DM Mono', monospace; text-transform: uppercase;
+    color: inherit; background: transparent; border: 1px solid transparent; outline: none;
+}
+.route-escale-code:hover { border-color: var(--border-color); }
+.route-escale-code:focus { border-color: var(--primary); background: var(--panel-bg); width: 14ch; }
+/* Liste de l'escale : plus large que le champ, qui ne tient qu'un code OACI. */
+.route-escale-field .autocomplete-dropdown { right: auto; min-width: 260px; }
 .plan-io-wrapper { position: relative; flex-shrink: 0; }
 .plan-io-btn {
     display: flex; align-items: center; justify-content: center;
@@ -1110,6 +1146,13 @@ body.map-overlay-open { overflow: hidden; }
 .mrp-tuiles b { white-space: nowrap; }
 .mrp-tuiles b { font-size: var(--fs-corps); }
 .mrp-sous { font-weight: 700; margin-bottom: var(--sp-2, 8px); display: flex; justify-content: space-between; align-items: baseline; }
+.mrp-sous-droite { display: inline-flex; align-items: center; gap: var(--sp-2); font-weight: 400; }
+.mrp-inverser {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 28px; height: 28px; border-radius: 6px; cursor: pointer;
+    background: var(--input-bg); border: 1px solid var(--border-color); color: var(--text-muted);
+}
+.mrp-inverser:hover { border-color: var(--primary); color: var(--primary); }
 .mrp-wp { display: flex; align-items: center; gap: 8px; padding: 4px 0; }
 .mrp-wp-nom { flex: 1; min-width: 0; color: var(--text-muted); font-size: var(--fs-legende); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mrp-wp-role { font-size: var(--fs-legende); color: var(--text-muted); }
@@ -3627,6 +3670,25 @@ body.panel-order-moving * {
 .fp-navlog .fp-pose-toggle.on { background: rgba(230,0,126,0.14); color: #F472B6; border-color: rgba(230,0,126,0.45); }
 .fp-navlog .fp-pose-toggle.on.touch { background: rgba(56,189,248,0.14); color: var(--secondary); border-color: rgba(56,189,248,0.45); border-style: dashed; }
 .route-planner .plan-io-btn[hidden] { display: none; }
+/* Bouton A/R de la barre de route : icône + libellé, à bascule. */
+.route-planner .route-ar-btn {
+    width: auto; gap: var(--sp-1); padding: 0 var(--sp-2);
+    font: 700 var(--fs-legende) 'DM Mono', monospace; white-space: nowrap;
+}
+.route-planner .route-ar-btn.active {
+    background: var(--primary); border-color: var(--primary); color: var(--panel-bg);
+}
+.route-planner .route-ar-btn.active:hover { filter: brightness(1.1); color: var(--panel-bg); }
+/* Message bref (aller-retour créé ou annulé). */
+.route-message {
+    position: fixed; left: 50%; bottom: calc(var(--sp-6) + env(safe-area-inset-bottom, 0px));
+    transform: translate(-50%, 12px); z-index: 3000; max-width: calc(100vw - 32px);
+    padding: var(--sp-2) var(--sp-4); border-radius: 8px;
+    background: var(--panel-bg); color: var(--text-color, inherit); border: 1px solid var(--primary);
+    font-size: var(--fs-corps); box-shadow: 0 8px 20px rgba(0,0,0,0.3);
+    opacity: 0; pointer-events: none; transition: opacity 0.2s, transform 0.2s;
+}
+.route-message.visible { opacity: 1; transform: translate(-50%, 0); }
 
 .diversion-lbl-pin { background: none; border: none; }
 .diversion-lbl {
@@ -3768,8 +3830,7 @@ body.panel-order-moving * {
 .zone-act-periode b { font-family: 'DM Mono', monospace; font-weight: 600; color: #0F172A; }
 .zone-act-periode.en-cours { background: #FEF2F2; border-left-color: #DC2626; }
 .zone-act-periode.en-cours b { color: #B91C1C; }
-.zone-act-periode.passee { opacity: 0.55; }
-.zone-act-notam { margin-top: 4px; font-size: var(--fs-legende); color: #334155; }
+.zone-act-periode.passee { opacity: 0.55; }.zone-act-notam { margin-top: 4px; font-size: var(--fs-legende); color: #334155; }
 .zone-act-notam summary { cursor: pointer; font-family: 'DM Mono', monospace; font-weight: 600; }
 .zone-act-texte { margin-top: 4px; max-height: 120px; overflow-y: auto; padding: 4px 6px; border-radius: 6px; background: #fff; border: 1px solid #E2E8F0; color: #334155; font-family: 'DM Mono', monospace; white-space: pre-wrap; word-break: break-word; }
 .agglo-popup .leaflet-popup-content-wrapper, .agglo-popup .leaflet-popup-tip { background: #fff; color: #0F172A; }

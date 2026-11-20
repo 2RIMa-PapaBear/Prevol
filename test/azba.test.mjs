@@ -6,8 +6,11 @@ const N = (over = {}) => ({
     startValidity: '2026-09-01T00:00:00Z', endValidity: '2026-09-30T23:59:00Z',
     itemD: '', itemE: '', ...over,
 });
-const locRange = (a, b, at) => {
-    const shift = -new Date(at).getTimezoneOffset();
+// Le détail d'activation est en UTC, comme l'item D du NOTAM.
+const utcRange = (a, b) => `${a}-${b}`;
+// Heures locales converties en UTC (lever et coucher du soleil sont fournis en heure locale).
+const utcDeLocal = (a, b, at) => {
+    const shift = new Date(at).getTimezoneOffset();
     const f = (s) => {
         const min = ((parseInt(s.slice(0, 2), 10) * 60 + parseInt(s.slice(2), 10) + shift) % 1440 + 1440) % 1440;
         return `${String(Math.floor(min / 60)).padStart(2, '0')}${String(min % 60).padStart(2, '0')}`;
@@ -73,14 +76,14 @@ describe('zoneActivation (statut du jour)', () => {
     test('plage quotidienne couvrant 10h → ACTIVE 0600-1900', () => {
         const r = zoneActivation('R71', [N({ itemD: '0600-1900', itemE: 'R 71' })], now);
         assert.equal(r.status, 'ACTIVE');
-        assert.equal(r.detail, locRange('0600', '1900', now));
+        assert.equal(r.detail, utcRange('0600', '1900'));
         assert.equal(r.notam.series, 'P');
     });
 
     test('plage à venir aujourd\u2019hui → PLANIFIEE', () => {
         const r = zoneActivation('R71', [N({ itemD: '1400-1700', itemE: 'R 71' })], now);
         assert.equal(r.status, 'PLANIFIEE');
-        assert.equal(r.detail, locRange('1400', '1700', now));
+        assert.equal(r.detail, utcRange('1400', '1700'));
     });
 
     test('jour du mois non prévu (13 absent de 06 12 20) → null', () => {
@@ -132,11 +135,12 @@ describe('zoneActivation — item D en UTC (fiche audit n°1, 27/09)', () => {
         assert.equal(r?.status, 'ACTIVE');
     });
 
-    test('SR-SS : sunTimes en minutes locales → ACTIVE en pleine journée, détail local', () => {
+    test('SR-SS : sunTimes en minutes locales → ACTIVE en pleine journée, détail en UTC', () => {
         const r = zoneActivation('R71', [N({ itemD: 'SR-SS', itemE: 'R 71' })],
             new Date('2026-09-13T12:00:00').getTime(), { sr: 6 * 60 + 10, ss: 21 * 60 + 20 });
         assert.equal(r?.status, 'ACTIVE');
-        assert.equal(r.detail, '0610-2120');
+        const at = new Date('2026-09-13T12:00:00').getTime();
+        assert.equal(r.detail, utcDeLocal('0610', '2120', at));
     });
 });
 
@@ -146,7 +150,7 @@ describe('zoneActivation — bouclage minuit local (fiche audit n°27)', () => {
     test('2300-2350Z : ACTIVE à 23:15Z (heures locales du lendemain)', () => {
         const r = zoneActivation('R71', [N({ itemD: '2300-2350', itemE: 'R 71' })], Z('23:15'));
         assert.equal(r?.status, 'ACTIVE');
-        assert.equal(r.detail, locRange('2300', '2350', Z('23:15')));
+        assert.equal(r.detail, '2300-2350');
     });
 
     test('0000-0050Z : ACTIVE à 00:15Z (heures locales de la veille)', () => {

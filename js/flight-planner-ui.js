@@ -1,33 +1,50 @@
 import { state, escapeHtml, fetchAvecRelais, memoGet, parseMetarQnhOat, parseWindGroupToKt, signalerModuleIndisponible } from './core.js';
 import { getAirportByICAO, enrichAirport } from './ui-module.js';
 if (typeof document !== 'undefined') {
+    // Bouton « Inverser » du champ Waypoints et de la carte Trajet du panneau Route de la carte.
     document.addEventListener('click', (e) => {
-        const btn = e.target?.closest?.('.fp-invert-btn:not(.fp-return-btn)');
-        if (!btn) return;
-        const wpInput = document.getElementById('fp-waypoints');
-        if (!wpInput) return;
-        const wps = parseWaypointsField(wpInput.value);
-        if (wps.length < 2) return;
-        const inverse = [...wps].reverse();
-        // Inverser le plan entier : le départ et l'arrivée s'échangent aussi. Sans cela, seuls les points
-        // intermédiaires changeaient d'ordre et la route faisait des allers-retours (145 NM devenaient 231 NM).
-        const fromInput = document.getElementById('route-from-input');
-        const toInput = document.getElementById('route-to-input');
-        const dep = (fromInput?.value || '').trim().toUpperCase();
-        const arr = (toInput?.value || '').trim().toUpperCase();
-        const code = /^[A-Z][A-Z0-9]{3}$/;
-        if (fromInput && toInput && code.test(dep) && code.test(arr) && dep !== arr) {
-            _inverserPlanComplet(arr, inverse, dep);
-            return;
-        }
-        wpInput.value = formatWaypointsField(inverse);
-        wpInput.dispatchEvent(new Event('change'));
+        if (!e.target?.closest?.('.fp-invert-btn:not(.fp-return-btn), .mrp-inverser')) return;
+        inverserPlanDeVol();
+    });
+    // Pastille « +N » de la barre de route : amène au champ Waypoints, où se règlent les autres arrêts.
+    document.addEventListener('click', (e) => {
+        if (!e.target?.closest?.('#route-escale-autres')) return;
+        const wp = document.getElementById('fp-waypoints');
+        if (!wp) return;
+        wp.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        wp.focus({ preventScroll: true });
     });
     document.addEventListener('click', (e) => {
         const btn = e.target?.closest?.('.fp-return-btn');
         if (!btn) return;
-        retourAuDepart({ miroir: btn.dataset.mode === 'miroir' });
+        // Le bouton de la barre de route est une bascule : actif, il rétablit l'aller simple.
+        if (btn.id === 'route-return-btn' && btn.getAttribute('aria-pressed') === 'true') annulerRetour();
+        else retourAuDepart({ miroir: btn.dataset.mode === 'miroir' });
     });
+}
+// Inverser le plan entier : le départ et l'arrivée s'échangent aussi. Sans cela, seuls les points
+// intermédiaires changeaient d'ordre et la route faisait des allers-retours (145 NM devenaient 231 NM).
+// Boucle (départ = arrivée, aller-retour) : seul l'ordre des points s'inverse, escales comprises.
+export function inverserPlanDeVol() {
+    const wpInput = document.getElementById('fp-waypoints');
+    const fromInput = document.getElementById('route-from-input');
+    const toInput = document.getElementById('route-to-input');
+    const wps = parseWaypointsField(wpInput?.value || '');
+    const inverse = [...wps].reverse();
+    const dep = (fromInput?.value || '').trim().toUpperCase();
+    const arr = (toInput?.value || '').trim().toUpperCase();
+    const code = /^[A-Z][A-Z0-9]{3}$/;
+    if (fromInput && toInput && code.test(dep) && code.test(arr) && dep !== arr) {
+        _inverserPlanComplet(arr, inverse, dep);
+        return;
+    }
+    if (!wpInput || wps.length < 2) return;
+    const seq = [dep, ...inverse, arr];
+    state.routePoses = inverserEscales(state.routePoses || [], seq);
+    state.routeTouches = inverserEscales(state.routeTouches || [], seq);
+    state.route = seq;
+    wpInput.value = formatWaypointsField(inverse);
+    wpInput.dispatchEvent(new Event('change'));
 }
 // Même enchaînement que la restauration d'un plan (flight-plan-io.js) : changer le départ et l'arrivée efface les
 // points de passage, qui sont donc remis, avec les escales posées, une fois le plan du nouveau sens affiché.
@@ -75,6 +92,12 @@ export function retourAuDepart({ miroir = false } = {}) {
     const cur = (toInput?.value || '').trim().toUpperCase();
     if (!toInput || !/^[A-Z][A-Z0-9]{3}$/.test(dep) || !/^[A-Z][A-Z0-9]{3}$/.test(cur) || cur === dep) return;
     const wps = parseWaypointsField(wpInput?.value || '');
+    // Photo de l'aller simple, pour que le bouton A/R puisse le rétablir d'un second clic.
+    _allerSimple = {
+        from: dep, to: cur, miroir, wps: wpInput?.value || '',
+        poses: [...(state.routePoses || [])], touches: [...(state.routeTouches || [])],
+        route: Array.isArray(state.route) ? [...state.route] : null,
+    };
     const next = [...wps, cur, ...(miroir ? [...wps].reverse() : [])];
     // Retour en miroir : une escale de l'aller ne vaut que pour l'aller (1ᵉʳ passage) ; le retour reste en survol,
     // chaque passage se règle ensuite à part avec son bouton.
@@ -87,20 +110,165 @@ export function retourAuDepart({ miroir = false } = {}) {
     toInput.value = dep;
     toInput.dataset.leg2Posee = '1';
     toInput.dispatchEvent(new Event('input', { bubbles: true }));
+    const isFr = state.lang === 'fr';
+    _messageRoute(isFr
+        ? `Aller-retour : escale à ${cur}, retour ${miroir ? 'par la même route' : 'direct'} à ${dep}`
+        : `Round trip: stopover at ${cur}, ${miroir ? 'same route' : 'direct'} back to ${dep}`);
 }
-// Bouton « Retour au départ » de la barre de route : visible quand un plan aller est affiché.
+let _allerSimple = null;
+// Second clic sur le bouton A/R : l'aller simple d'avant l'aller-retour revient tel quel (destination, points, escales).
+export function annulerRetour() {
+    const snap = _allerSimple;
+    const toInput = document.getElementById('route-to-input');
+    if (!snap || !toInput) return;
+    _allerSimple = null;
+    const wpInput = document.getElementById('fp-waypoints');
+    if (wpInput) wpInput.value = snap.wps;
+    state.routePoses = snap.poses;
+    state.routeTouches = snap.touches;
+    state.route = snap.route;
+    toInput.value = snap.to;
+    toInput.dataset.leg2Posee = '1';
+    toInput.dispatchEvent(new Event('input', { bubbles: true }));
+    const isFr = state.lang === 'fr';
+    _messageRoute(isFr ? `Aller simple rétabli : ${snap.from} → ${snap.to}` : `One-way restored: ${snap.from} → ${snap.to}`);
+}
+// Arrêts de la route autres que le demi-tour, dans l'ordre de passage (un terrain repassé au retour compte deux fois).
+function _autresArrets(demiTour) {
+    const seq = Array.isArray(state.route) ? state.route.map(c => String(c).toUpperCase()) : [];
+    const poses = (state.routePoses || []).map(c => String(c).toUpperCase());
+    const touches = (state.routeTouches || []).map(c => String(c).toUpperCase());
+    const vus = {};
+    const out = [];
+    for (const c of seq.slice(1, -1)) {
+        vus[c] = (vus[c] || 0) + 1;
+        const cle = [c, `${c}#${vus[c]}`];
+        if (c === demiTour) continue;
+        if (cle.some(k => poses.includes(k))) out.push({ code: c, tg: false });
+        else if (cle.some(k => touches.includes(k))) out.push({ code: c, tg: true });
+    }
+    return out;
+}
+// Aller-retour restauré sans sa photo (page rechargée, plan importé) : l'aller simple se déduit de la route.
+// Retour en miroir : points symétriques autour d'une escale posée au centre ; retour direct : dernier point posé.
+function _deduireAllerSimple(dep) {
+    const seq = Array.isArray(state.route) ? state.route.map(c => String(c).toUpperCase()) : [];
+    if (seq.length < 3 || seq[0] !== dep || seq[seq.length - 1] !== dep) return null;
+    const wps = seq.slice(1, -1), n = wps.length;
+    const poses = (state.routePoses || []).map(c => String(c).toUpperCase());
+    const touches = (state.routeTouches || []).map(c => String(c).toUpperCase());
+    const pose = (c) => poses.includes(c) || poses.includes(`${c}#1`);
+    const mid = (n - 1) / 2;
+    const miroir = n >= 3 && n % 2 === 1 && pose(wps[mid]) && wps.every((c, i) => c === wps[n - 1 - i]);
+    const escale = miroir ? wps[mid] : wps[n - 1];
+    if (!escale || escale === dep || (!miroir && !poses.includes(escale))) return null;
+    const allerWps = miroir ? wps.slice(0, mid) : wps.slice(0, -1);
+    const versAller = (l) => [...new Set(l.filter(c => escaleCode(c) !== escale && !c.endsWith('#2'))
+        .map(c => (c.endsWith('#1') ? escaleCode(c) : c)))];
+    return {
+        from: dep, to: escale, miroir, wps: formatWaypointsField(allerWps),
+        poses: versAller(poses), touches: versAller(touches),
+        route: allerWps.length ? [dep, ...allerWps, escale] : null,
+    };
+}
+// Escale de l'aller-retour modifiée dans la barre de route : l'aller simple est repris avec la nouvelle
+// escale pour destination, puis l'aller-retour est reconstruit (même mode, direct ou miroir).
+export function changerEscale(icao) {
+    const snap = _allerSimple;
+    const code = String(icao || '').trim().toUpperCase();
+    const inp = document.getElementById('route-escale-input');
+    const toInput = document.getElementById('route-to-input');
+    if (!snap || !toInput) return;
+    if (!/^[A-Z][A-Z0-9]{3}$/.test(code) || code === snap.from || !getAirportByICAO(code)) {
+        if (inp) inp.value = snap.to;
+        if (code && code !== snap.to) {
+            _messageRoute(state.lang === 'fr' ? `Escale refusée : ${code} n'est pas un terrain connu ou c'est le départ` : `Stopover rejected: ${code} is unknown or is the departure`);
+        }
+        return;
+    }
+    if (code === snap.to) return;
+    const wpInput = document.getElementById('fp-waypoints');
+    if (wpInput) wpInput.value = snap.wps;
+    state.routePoses = [...snap.poses];
+    state.routeTouches = [...snap.touches];
+    const wps = parseWaypointsField(snap.wps);
+    state.route = wps.length ? [snap.from, ...wps, code] : null;
+    toInput.value = code;
+    retourAuDepart({ miroir: !!snap.miroir });
+}
+// Message bref en bas de l'écran, lu par les lecteurs d'écran (role="status").
+let _messageTimer = null;
+function _messageRoute(texte) {
+    let el = document.getElementById('route-message');
+    if (!el) {
+        el = document.createElement('div');
+        el.id = 'route-message';
+        el.className = 'route-message';
+        el.setAttribute('role', 'status');
+        el.setAttribute('aria-live', 'polite');
+        document.body.appendChild(el);
+    }
+    el.textContent = texte;
+    el.classList.add('visible');
+    clearTimeout(_messageTimer);
+    _messageTimer = setTimeout(() => el.classList.remove('visible'), 3500);
+}
+// Bouton « A/R » de la barre de route, à bascule : visible quand un plan aller est affiché (inactif),
+// ou quand l'aller-retour qu'il a créé est affiché (actif, un clic rétablit l'aller simple).
 export function majBoutonRetour(fromIcao, toIcao) {
     const btn = document.getElementById('route-return-btn');
     if (!btn) return;
     const from = String(fromIcao || '').toUpperCase(), to = String(toIcao || '').toUpperCase();
-    const ok = /^[A-Z][A-Z0-9]{3}$/.test(from) && /^[A-Z][A-Z0-9]{3}$/.test(to) && from !== to;
-    btn.hidden = !ok;
-    if (ok) {
-        const isFr = state.lang === 'fr';
+    const valides = /^[A-Z][A-Z0-9]{3}$/.test(from) && /^[A-Z][A-Z0-9]{3}$/.test(to);
+    const aller = valides && from !== to;
+    if (valides && from === to && _allerSimple?.from !== from) _allerSimple = _deduireAllerSimple(from);
+    const actif = valides && from === to && _allerSimple?.from === from;
+    // Un nouvel aller (autre destination ou autre départ) rend la photo caduque.
+    if (aller || (valides && !actif)) _allerSimple = null;
+    btn.hidden = !(aller || actif);
+    btn.setAttribute('aria-pressed', actif ? 'true' : 'false');
+    btn.classList.toggle('active', actif);
+    const isFr = state.lang === 'fr';
+    const lbl = btn.querySelector('.route-ar-lbl');
+    if (lbl) lbl.textContent = isFr ? 'A/R' : 'R/T';
+    if (aller) {
         btn.title = isFr
-            ? `Retour au départ : ${to} devient une étape posée et le vol revient à ${from} en direct`
-            : `Return to departure: ${to} becomes a stopover and the flight returns direct to ${from}`;
-        btn.setAttribute('aria-label', btn.title);
+            ? `Faire un aller-retour : ${to} devient une escale et le vol revient à ${from} en direct`
+            : `Make it a round trip: ${to} becomes a stopover and the flight returns direct to ${from}`;
+    } else if (actif) {
+        btn.title = isFr
+            ? `Annuler l'aller-retour : revenir à l'aller simple ${from} → ${_allerSimple.to}`
+            : `Undo the round trip: back to one-way ${from} → ${_allerSimple.to}`;
+    }
+    if (!btn.hidden) btn.setAttribute('aria-label', btn.title);
+    // Escale de l'aller-retour, affichée entre le départ et la destination.
+    const esc = document.getElementById('route-escale');
+    if (esc) {
+        esc.hidden = !actif;
+        if (actif) {
+            const code = _allerSimple.to;
+            const nom = getAirportByICAO(code)?.name || '';
+            esc.querySelector('.route-escale-lbl').textContent = isFr ? 'Posé' : 'Stop';
+            const inp = esc.querySelector('#route-escale-input');
+            if (inp && document.activeElement !== inp) inp.value = code;
+            if (inp) inp.setAttribute('aria-label', isFr ? 'Escale de l’aller-retour' : 'Round-trip stopover');
+            esc.title = (isFr ? `Escale posée à ${code}` : `Full-stop at ${code}`) + (nom ? ` (${nom})` : '')
+                + (isFr ? ' : saisissez un autre terrain pour la changer' : ': type another airfield to change it');
+        }
+        // Pastille « +N » : les autres arrêts (posés ou touch-and-go) de la route, réglés dans le champ Waypoints.
+        const autresBtn = esc.querySelector('#route-escale-autres');
+        if (autresBtn) {
+            const autres = actif ? _autresArrets(_allerSimple.to) : [];
+            autresBtn.hidden = !autres.length;
+            if (autres.length) {
+                autresBtn.textContent = `+${autres.length}`;
+                const liste = autres.map(a => `${a.code} (${a.tg ? 'T&G' : (isFr ? 'posé' : 'full stop')})`).join(', ');
+                autresBtn.title = isFr
+                    ? `${autres.length > 1 ? 'Autres arrêts' : 'Autre arrêt'} : ${liste}. Cliquez pour les modifier dans les waypoints.`
+                    : `Other stop${autres.length > 1 ? 's' : ''}: ${liste}. Click to edit them in the waypoints.`;
+                autresBtn.setAttribute('aria-label', autresBtn.title);
+            }
+        }
     }
 }
 import { getActiveAircraftId, getActiveAircraft, getFleet, updateAircraft, fuelCapacityOf } from './aircraft-fleet.js';
