@@ -397,6 +397,7 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 ## Journal des versions
 <!-- Journal régénéré automatiquement par scripts/update-docs.mjs à chaque `npm run pub`. -->
 <!-- debut journal -->
+- **2026-11-20** — Notices FR/EN : zones P traversées par le plan de vol allumées d'office sur la carte (actives H24), P 48 seulement sur NOTAM
 - **2026-11-20** — Zones P allumées sur la route : une zone P active H24 traversée par le plan de vol s'allume d'office sur la carte, même couche Espaces…
 - **2026-11-20** — Notices FR/EN : bouton « Hors ligne » de la carte régionale (fond IGN gardé le long de la route pour un usage sans réseau)
 - **2026-11-20** — Carte hors ligne : bouton « Hors ligne » de la carte régionale qui garde le fond IGN Plan ou IGN Ortho sur 10 NM de part et d'autre de la…
@@ -411,9 +412,8 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 - **2026-11-17** — Pistes : numéros de seuil blancs cernés de noir sur tous les revêtements et peigne de seuil à chaque bout (gris ardoise sur la neige, aucun…
 - **2026-11-17** — AIRAC: fréquences eAIP + sup AIP (2026-11-17)
 - **2026-11-17** — Numéros de seuil sur piste souple : liseré d'une teinte distincte des traces de gomme, pour qu'une piste sur l'eau reste reconnue sans…
-- **2026-11-17** — Pistes en herbe ou en terre : numéros de seuil peints en blanc cerné de noir (rose des vents et plan de piste des performances) pour rester…
 <!-- fin journal -->
-<!-- docs:lastSha=6cb8d7c1f9651ca321504ecd7d3427ba7be207bd -->
+<!-- docs:lastSha=a37a69c89d918aac6939251ed131ff2e173a08ea -->
 
 
 
