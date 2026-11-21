@@ -41,7 +41,9 @@ export function origineAutorisee(request) {
     let u; try { u = new URL(o); } catch { return false; }
     if (u.protocol === 'https:' && u.host === 'papabear56.pages-perso.free.fr') return true;
     if (u.protocol === 'http:' && u.host === 'papabear56.free.fr') return true;
-    if (/^https?:$/.test(u.protocol) && /^(127\.0\.0\.1|localhost|\[::1\])(:\d+)?$/.test(u.host)) return true;
+    // *.localhost (ex. prevol.localhost, qui simule la prod sans les outils de debug) : le navigateur
+    // le résout toujours vers la boucle locale, c'est donc le poste du développeur.
+    if (/^https?:$/.test(u.protocol) && /^(127\.0\.0\.1|(?:[a-z0-9-]+\.)*localhost|\[::1\])(:\d+)?$/.test(u.host)) return true;
     return false;
 }
 

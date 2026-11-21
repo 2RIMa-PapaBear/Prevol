@@ -38,9 +38,12 @@ describe('Relais Cloudflare : cibles et origines', async () => {
         assert.equal(origineAutorisee(req('http://papabear56.free.fr')), true);
         assert.equal(origineAutorisee(req('http://127.0.0.1:8690')), true);
         assert.equal(origineAutorisee(req('http://localhost:8691')), true);
+        assert.equal(origineAutorisee(req('http://prevol.localhost:8691')), true);
         assert.equal(origineAutorisee(req(null)), true);
         assert.equal(origineAutorisee(req('https://evil.example')), false);
         assert.equal(origineAutorisee(req('https://papabear56.free.fr.evil.example')), false);
+        assert.equal(origineAutorisee(req('https://localhost.evil.example')), false);
+        assert.equal(origineAutorisee(req('https://evil-localhost.example')), false);
     });
 
     test('route ?url= : un autre site reçoit 403 avant tout appel amont', async () => {
