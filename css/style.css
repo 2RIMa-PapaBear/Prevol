@@ -273,6 +273,42 @@ header.card {
 .widget-pill.icing-danger  { background: rgba(248, 113, 113, 0.18); color: var(--cat-imc); }
 .widget-pill.icing-descent { background: rgba(249, 115, 22, 0.18);  color: var(--fg-orange, var(--c-warn)); }
 html.theme-light .widget-pill.icing-descent { background: #F5DFD2; color: #92400E; }
+/* Pastille Carburateur du bandeau Givrage : bouton qui ouvre le diagramme de givrage carburateur. */
+.widget-pill-btn { border: 1px solid transparent; font-family: inherit; cursor: pointer; text-align: left; transition: border-color 0.2s, filter 0.2s; }
+.widget-pill-btn:hover { border-color: currentColor; filter: brightness(1.15); }
+.widget-pill-btn:focus-visible { outline: 2px solid var(--accent, currentColor); outline-offset: 2px; }
+/* Fenêtre du diagramme (js/carb-icing-chart.js) : couleurs des zones fixes, le reste suit le thème. */
+.cic-modal { max-width: 760px; max-height: 92vh; }
+.cic-modal .modal-header { padding: var(--sp-3) var(--sp-4); }
+.cic-modal .modal-body { padding: var(--sp-3) var(--sp-4); }
+.cic-titre-icone { width: 18px; height: 18px; margin-right: var(--sp-2); color: var(--text-muted); }
+.cic-situation, .cic-verdict, .cic-note { margin: 0 0 var(--sp-2); font-size: var(--fs-corps); color: var(--text-color); }
+.cic-verdict { display: flex; align-items: center; gap: var(--sp-2); flex-wrap: wrap; }
+.cic-note { font-size: var(--fs-legende); color: var(--text-muted); margin-bottom: 0; }
+.cic-pastille { width: 14px; height: 14px; border-radius: 3px; background: var(--cic-zone); border: 1px solid var(--border-color); flex: 0 0 auto; }
+.cic-cadre-svg { margin: var(--sp-2) 0 var(--sp-3); }
+.cic-svg { display: block; width: 100%; height: auto; font-family: inherit; }
+.cic-fond { fill: var(--inner-bg); }
+.cic-nuages { fill: var(--text-muted); fill-opacity: 0.10; }
+.cic-grille { stroke: var(--text-muted); stroke-opacity: 0.18; stroke-width: 1; }
+.cic-zone { stroke: none; }
+.cic-hr { fill: none; stroke: var(--text-muted); stroke-opacity: 0.75; stroke-width: 1; }
+.cic-hr-txt, .cic-hr-titre { fill: var(--text-muted); font-size: 11px; }
+.cic-hr-titre { font-weight: 700; letter-spacing: 0.04em; }
+.cic-zero { stroke: var(--text-color); stroke-width: 1.5; }
+.cic-satur { stroke: var(--text-color); stroke-width: 2.5; }
+.cic-satur-txt { fill: var(--text-color); font-size: 13px; font-weight: 800; letter-spacing: 0.05em; }
+.cic-cadre { fill: none; stroke: var(--border-color); stroke-width: 1; }
+.cic-axe { stroke: var(--text-muted); stroke-width: 1; }
+.cic-graduation { fill: var(--text-color); font-size: 12px; font-weight: 700; }
+.cic-axe-titre { fill: var(--text-color); font-size: 12px; font-weight: 800; letter-spacing: 0.04em; }
+.cic-leg { fill: var(--text-color); font-size: 12px; font-weight: 600; }
+.cic-leg-sous { fill: var(--text-muted); font-size: 11px; }
+.cic-leg-case { stroke: var(--border-color); stroke-width: 1; }
+.cic-guide { stroke: var(--text-color); stroke-width: 1.2; stroke-dasharray: 4 3; }
+.cic-point-halo { fill: none; stroke: var(--text-color); stroke-width: 2; }
+.cic-point-disque { fill: var(--text-color); stroke: var(--panel-bg); stroke-width: 2; }
+.cic-point-txt { fill: var(--text-color); font-size: 13px; font-weight: 800; paint-order: stroke; stroke: var(--inner-bg); stroke-width: 4px; stroke-linejoin: round; }
 .widget-footnote { font-size: var(--fs-legende); color: var(--text-muted); line-height: 1.35; }
 .widget-empty { color: var(--text-dim); font-size: var(--fs-corps); }
 @media (max-width: 800px) { .decrypted-widgets { grid-template-columns: repeat(2, 1fr); } }

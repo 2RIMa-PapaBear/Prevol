@@ -60,6 +60,7 @@ const PRECACHE = [
     'js/azba.js',
     'js/briefing-nav.js',
     'js/canal-test.js',
+    'js/carb-icing-chart.js',
     'js/carb-icing.js',
     'js/carte-hors-ligne-ui.js',
     'js/cellules-vides.js',

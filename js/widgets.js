@@ -5,6 +5,9 @@ import { evaluateIcingRisk, fetchFreezingLevel } from './freezing-level.js';
 import { evaluateCarbIcing } from './carb-icing.js';
 
 function _tr() { return I18N[state.lang]; }
+
+// Situation affichée dans le bandeau Givrage, reprise par la fenêtre du diagramme au moment du clic.
+const _givrage = { t: null, td: null, icao: null };
 const _escAttr = escapeHtml;
 
 export function showDecryptedWidgets(show) {
@@ -121,6 +124,7 @@ async function _renderTempWidget(tempStr, nuageStr, icao) {
             + `<span class="widget-band-item"><span class="widget-label" title="${_escAttr(carbLabelTip)}">${tr.lblIcingCarbShort}</span><span id="widget-carb-slot"><span class="widget-sub">…</span></span></span>`;
         if (window.lucide) window.lucide.createIcons({ root: band });
     }
+    _givrage.t = td.temp; _givrage.td = td.dew; _givrage.icao = icao || null;
     _renderCarbIcingPill(td);
     try {
         const fl = icao ? await fetchFreezingLevel(icao) : null;
@@ -161,7 +165,68 @@ function _renderCarbIcingPill(td) {
     };
     const z = ZONES[r.level];
     const tip = tr.tipCarbChart.replace('{t}', td.temp).replace('{td}', td.dew).replace('{s}', r.spread);
-    slot.innerHTML = `<span class="widget-pill ${z.cls}" title="${_escAttr(tip)}">${z.lbl}</span>`;
+    slot.innerHTML = `<button type="button" class="widget-pill widget-pill-btn ${z.cls}" data-diag-givrage title="${_escAttr(tip)}">${z.lbl}</button>`;
+}
+
+// Fenêtre du diagramme de givrage carburateur, ouverte par la pastille Carburateur du bandeau Givrage.
+// Elle marque la température et le point de rosée affichés à cet instant.
+export async function ouvrirDiagrammeGivrage() {
+    const tr = _tr();
+    const { carbIcingChartSvg, COULEURS_ZONES_CARBU } = await import('./carb-icing-chart.js');
+    document.getElementById('carb-icing-modal')?.remove();
+    const { t, td, icao } = _givrage;
+    const aPoint = Number.isFinite(t) && Number.isFinite(td);
+    const { svg, niveau, horsEchelle } = carbIcingChartSvg({ t: aPoint ? t : null, td: aPoint ? td : null, lang: state.lang });
+    const LBL = { serious: tr.lblCarbSerious, moderate: tr.lblCarbModerate, descent: tr.lblCarbDescent, light: tr.lblCarbLight, none: tr.lblCarbNone };
+    const sg = v => (v > 0 ? `+${v}` : `${v}`);
+    const situation = aPoint
+        ? tr.lblCarbDiagSituation
+            .replace('{icao}', icao ? escapeHtml(icao) + ' · ' : '')
+            .replace('{t}', sg(t)).replace('{td}', sg(td))
+            .replace('{s}', Math.round((t - td) * 10) / 10)
+        : tr.lblCarbDiagNoPoint;
+    const pastille = niveau
+        ? `<span class="cic-pastille" style="--cic-zone:${COULEURS_ZONES_CARBU[niveau] || 'var(--border-color)'}"></span><strong>${escapeHtml(LBL[niveau] || '')}</strong>`
+        : '';
+    const modal = document.createElement('div');
+    modal.id = 'carb-icing-modal';
+    modal.className = 'modal-overlay visible';
+    modal.setAttribute('role', 'dialog');
+    modal.setAttribute('aria-modal', 'true');
+    modal.setAttribute('aria-labelledby', 'carb-icing-modal-titre');
+    modal.innerHTML = `
+        <div class="modal-content cic-modal">
+            <div class="modal-header">
+                <h2 id="carb-icing-modal-titre"><i data-lucide="snowflake" class="cic-titre-icone"></i>${tr.lblCarbDiagTitle}</h2>
+                <button type="button" class="btn-close-modal" data-fermer aria-label="${_escAttr(tr.lblCarbDiagClose)}"><i data-lucide="x"></i></button>
+            </div>
+            <div class="modal-body">
+                <p class="cic-situation">${situation}${horsEchelle ? ` (${tr.lblCarbDiagOffScale})` : ''}</p>
+                ${pastille ? `<p class="cic-verdict">${tr.lblIcingCarbShort} : ${pastille}</p>` : ''}
+                <div class="cic-cadre-svg">${svg}</div>
+                <p class="cic-note">${tr.lblCarbDiagNote}</p>
+            </div>
+        </div>`;
+    document.body.appendChild(modal);
+    if (window.lucide) window.lucide.createIcons({ root: modal });
+    const retour = document.activeElement;
+    const fermer = () => {
+        document.removeEventListener('keydown', onKey);
+        modal.remove();
+        retour?.focus?.();
+    };
+    const onKey = e => { if (e.key === 'Escape') fermer(); };
+    modal.querySelector('[data-fermer]').addEventListener('click', fermer);
+    modal.addEventListener('click', e => { if (e.target === modal) fermer(); });
+    document.addEventListener('keydown', onKey);
+    modal.querySelector('[data-fermer]').focus();
+}
+
+// Un seul écouteur délégué : le bouton est recréé à chaque rendu du bandeau.
+if (typeof document !== 'undefined') {
+    document.addEventListener('click', e => {
+        if (e.target?.closest?.('[data-diag-givrage]')) ouvrirDiagrammeGivrage();
+    });
 }
 
 function _renderQnhWidget(qnhStr) {
