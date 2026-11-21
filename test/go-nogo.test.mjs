@@ -1,6 +1,61 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
-import { xwindThresholds, sortReasons } from '../js/go-nogo.js';
+import { xwindThresholds, sortReasons, splitReason, phraseVerdict } from '../js/go-nogo.js';
+
+describe('phraseVerdict (annonce lecteur d\'écran : verdict et titres, sans détails)', () => {
+    const r = (level, text) => ({ level, text });
+    test('NO-GO : compte des raisons et des bloquantes, titres seuls', () => {
+        const res = { verdict: 'NO-GO', reasons: [r('danger', 'Conditions IMC — sous les minima VMC'), r('caution', 'Plafond bas: 1300 ft')] };
+        assert.equal(phraseVerdict(res, true), 'Verdict NO-GO : 2 raisons, dont 1 bloquante. Conditions IMC, Plafond bas: 1300 ft.');
+        assert.equal(phraseVerdict(res, false), 'Verdict NO-GO: 2 reasons, 1 blocking. Conditions IMC, Plafond bas: 1300 ft.');
+    });
+    test('PRUDENCE en français, CAUTION en anglais, singulier sans bloquante', () => {
+        const res = { verdict: 'CAUTION', reasons: [r('caution', 'Zone R 278 sur le terrain — vérifier l’activité')] };
+        assert.equal(phraseVerdict(res, true), 'Verdict PRUDENCE : 1 raison. Zone R 278 sur le terrain.');
+        assert.equal(phraseVerdict(res, false), 'Verdict CAUTION: 1 reason. Zone R 278 sur le terrain.');
+    });
+    test('GO sans raison, ou verdict absent', () => {
+        assert.equal(phraseVerdict({ verdict: 'GO', reasons: [] }, true), 'Verdict GO.');
+        assert.equal(phraseVerdict(null), '');
+    });
+});
+
+describe('splitReason (bandeau GO/NO-GO : titre en couleur, détail atténué)', () => {
+    test('coupe au premier tiret long : titre court, détail complet', () => {
+        assert.deepEqual(
+            splitReason('Conditions IMC — sous les minima VMC (SIV NANTES 1) (SERA.5005)'),
+            { titre: 'Conditions IMC', detail: 'sous les minima VMC (SIV NANTES 1) (SERA.5005)' });
+    });
+
+    test('seul le premier tiret long coupe : les suivants restent dans le détail', () => {
+        const r = splitReason('PISTE LIMITATIVE (décollage) — 50 ft corrigé 881 m — pleins gaz sur freins');
+        assert.equal(r.titre, 'PISTE LIMITATIVE (décollage)');
+        assert.equal(r.detail, '50 ft corrigé 881 m — pleins gaz sur freins');
+    });
+
+    test('sans tiret long : tout reste en titre, détail vide', () => {
+        assert.deepEqual(splitReason('Plafond critique: 200 ft'), { titre: 'Plafond critique: 200 ft', detail: '' });
+        // Un trait d'union ou un tiret moyen ne coupent pas.
+        assert.equal(splitReason('Vent 10–15 kt - rafales').detail, '');
+    });
+
+    test('titre de plus de 70 caractères : pas de coupe, le motif se lit d\'un bloc', () => {
+        const long = 'x'.repeat(71);
+        assert.deepEqual(splitReason(`${long} — détail`), { titre: `${long} — détail`, detail: '' });
+        const juste = 'x'.repeat(70);
+        assert.deepEqual(splitReason(`${juste} — détail`), { titre: juste, detail: 'détail' });
+    });
+
+    test('tiret long en tête de texte : pas de titre vide', () => {
+        assert.deepEqual(splitReason(' — détail seul'), { titre: ' — détail seul', detail: '' });
+    });
+
+    test('entrée absente ou non textuelle : chaîne vide ou convertie, sans erreur', () => {
+        assert.deepEqual(splitReason(undefined), { titre: '', detail: '' });
+        assert.deepEqual(splitReason(null), { titre: '', detail: '' });
+        assert.deepEqual(splitReason(42), { titre: '42', detail: '' });
+    });
+});
 
 describe('sortReasons (verdict unifié : bloquants en tête)', () => {
     test('danger avant caution, ordre d\'origine conservé à gravité égale', () => {

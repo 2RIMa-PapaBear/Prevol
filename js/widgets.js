@@ -45,10 +45,11 @@ function _parseQnh(qnhStr) {
     return { hpa, inhg: m[2] || null };
 }
 
+// Une valeur ne prend de couleur que lorsqu'elle demande de l'attention : un vent faible
+// ou une visibilité VMC s'affichent en couleur de texte, comme la température.
+const _catTexte = (cat) => (cat === 'VMC' ? 'var(--text-color)' : CAT_COLORS[cat]);
 function _windSpeedColor(speed) {
-    if (speed == null) return 'var(--text-color)';
-    if (speed < 6) return 'var(--wind-calm, #94A3B8)';
-    if (speed < 12) return '#4ADE80';
+    if (speed == null || speed < 12) return 'var(--text-color)';
     if (speed < 20) return '#FBBF24';
     if (speed < 28) return '#F97316';
     return '#EF4444';
@@ -87,11 +88,11 @@ function _renderVisiWidget(visiStr, nuageStr) {
     const ceilUnlimited = ceilHund >= 999;
     if (!visiStr && !nuageStr) { _emptyWidget('widget-visi', 'eye', tr.lblWidgetVisi); return; }
     const visiLabel = visiStr ? (visiM >= 10000 ? '≥ 10 km' : `${(visiM / 1000).toFixed(1)} km`) : '--';
-    const visiColor = !visiStr ? 'var(--text-muted)' : (visiM < 1500 ? CAT_COLORS.IMC : (visiM < 5000 ? CAT_COLORS.MARGINAL : CAT_COLORS.VMC));
+    const visiColor = !visiStr ? 'var(--text-muted)' : _catTexte(visiM < 1500 ? "IMC" : (visiM < 5000 ? "MARGINAL" : "VMC"));
     const ceilUnmeasured = !!nuageStr && hasUnmeasuredCeiling(nuageStr);
     const ceilLabel = !nuageStr ? '--' : ceilUnmeasured ? tr.lblCeilingUnknown : (ceilUnlimited ? tr.lblWidgetUnlimited : `${ceilFt} ft`);
-    const ceilColor = !nuageStr ? 'var(--text-muted)' : ceilUnmeasured ? CAT_COLORS.NONE : (!ceilUnlimited && ceilFt < 600 ? CAT_COLORS.IMC : (!ceilUnlimited && ceilFt < 2500 ? CAT_COLORS.MARGINAL : CAT_COLORS.VMC));
-    el.innerHTML = `<i data-lucide="eye" class="widget-watermark"></i><div class="widget-title"><i data-lucide="eye" class="widget-title-icon"></i>${tr.lblWidgetVisi}</div><div class="widget-body"><div class="widget-value" style="color:${visiColor};">${visiLabel}</div>${dirMin ? `<div class="widget-row"><span class="widget-label">Min ${dirMin[2]}</span><span class="widget-data" style="color:${parseInt(dirMin[1], 10) < 1500 ? CAT_COLORS.IMC : (parseInt(dirMin[1], 10) < 5000 ? CAT_COLORS.MARGINAL : CAT_COLORS.VMC)};">${parseInt(dirMin[1], 10)} m</span></div>` : ''}<div class="widget-row"><span class="widget-label">${tr.lblWidgetCeiling}</span><span class="widget-data" style="color:${ceilColor};">${ceilLabel}</span></div></div>`;
+    const ceilColor = !nuageStr ? 'var(--text-muted)' : ceilUnmeasured ? CAT_COLORS.NONE : _catTexte(!ceilUnlimited && ceilFt < 600 ? "IMC" : (!ceilUnlimited && ceilFt < 2500 ? "MARGINAL" : "VMC"));
+    el.innerHTML = `<i data-lucide="eye" class="widget-watermark"></i><div class="widget-title"><i data-lucide="eye" class="widget-title-icon"></i>${tr.lblWidgetVisi}</div><div class="widget-body"><div class="widget-value" style="color:${visiColor};">${visiLabel}</div>${dirMin ? `<div class="widget-row"><span class="widget-label">Min ${dirMin[2]}</span><span class="widget-data" style="color:${_catTexte(parseInt(dirMin[1], 10) < 1500 ? 'IMC' : (parseInt(dirMin[1], 10) < 5000 ? 'MARGINAL' : 'VMC'))};">${parseInt(dirMin[1], 10)} m</span></div>` : ''}<div class="widget-row"><span class="widget-label">${tr.lblWidgetCeiling}</span><span class="widget-data" style="color:${ceilColor};">${ceilLabel}</span></div></div>`;
     if (window.lucide) window.lucide.createIcons({ root: el });
 }
 

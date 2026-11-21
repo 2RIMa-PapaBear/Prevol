@@ -1,3 +1,4 @@
+import { defilement } from './core.js';
 import { decorateOrderable } from './panel-order.js';
 
 const STATE_KEY_PREFIX = 'collapse-';
@@ -69,7 +70,7 @@ export function makeHeaderAccessible(header, panel, body = null) {
 // On surveille donc l'arrivée pendant 6 s et on recale d'un coup, sauf si l'utilisateur reprend la main.
 export function allerAuPanneau(el) {
     if (!el) return;
-    el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    el.scrollIntoView({ behavior: defilement(), block: 'start' });
     const GESTES = ['touchstart', 'wheel', 'keydown', 'mousedown'];
     let abandon = false, dernier = null, stable = 0, tours = 0, avantRecalage = null;
     const stop = () => { abandon = true; };

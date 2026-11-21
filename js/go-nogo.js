@@ -472,6 +472,35 @@ export async function refreshAirspaceCtx(icao) {
     document.dispatchEvent(new CustomEvent('airspace-ctx-updated', { detail: state._airspaceCtx }));
 }
 
+// Motifs dépliés par le pilote : le bandeau se redessine souvent (SIGMET, tendance QNH, thème).
+const _motifsOuverts = new Set();
+
+// Phrase lue par le lecteur d'écran : le verdict et les titres de ses raisons, sans les détails.
+export function phraseVerdict(result, isFr = true) {
+    if (!result) return '';
+    const libelle = result.verdict === 'CAUTION' ? (isFr ? 'PRUDENCE' : 'CAUTION') : result.verdict;
+    const raisons = result.reasons || [];
+    const bloquantes = raisons.filter(r => r.level === 'danger').length;
+    if (!raisons.length) return `Verdict ${libelle}.`;
+    const titres = raisons.map(r => splitReason(r.text).titre).join(', ');
+    const n = raisons.length;
+    const compte = isFr
+        ? `${n} raison${n > 1 ? 's' : ''}${bloquantes ? `, dont ${bloquantes} bloquante${bloquantes > 1 ? 's' : ''}` : ''}`
+        : `${n} reason${n > 1 ? 's' : ''}${bloquantes ? `, ${bloquantes} blocking` : ''}`;
+    return `Verdict ${libelle}${isFr ? ' : ' : ': '}${compte}. ${titres}.`;
+}
+
+// Le bandeau n'est plus une zone d'annonce : redessiné à chaque SIGMET ou tendance QNH,
+// il faisait relire tout son contenu. On n'annonce que si le verdict ou ses raisons changent.
+let _derniereAnnonce = '';
+function annoncerVerdict(result, isFr) {
+    const phrase = phraseVerdict(result, isFr);
+    if (!phrase || phrase === _derniereAnnonce) return;
+    _derniereAnnonce = phrase;
+    const zone = document.getElementById('sr-announcements');
+    if (zone) zone.textContent = phrase;
+}
+
 export function renderGoNoGo() {
     const container = document.getElementById('go-nogo-banner');
     if (!container) return;
@@ -498,16 +527,23 @@ export function renderGoNoGo() {
 
     let reasonsHtml = '';
     if (result.reasons.length > 0) {
-        reasonsHtml = '<div class="go-nogo-reasons" style="margin-top:6px; display:flex; flex-direction:column; gap:4px; flex:1; min-height:0; overflow-y:auto;">';
+        // Lecture en deux temps : le motif en couleur, son détail atténué en dessous (2 lignes,
+        // dépliable d'un toucher). Les motifs arrivent déjà triés, bloquants en tête (sortReasons).
+        reasonsHtml = '<ul class="go-nogo-reasons">';
         result.reasons.forEach(r => {
-            const col = r.level === 'danger' ? 'var(--c-bad)' : 'var(--c-warn)';
-            const dot = r.level === 'danger' ? 'var(--c-bad)' : 'var(--c-warn)';
-            reasonsHtml += `<div class="go-nogo-reason" style="display:flex; align-items:flex-start; gap:6px; padding:5px 8px; border-radius:5px; font-size:var(--fs-legende); line-height:1.3; color:${col};">
-                <span style="width:6px; height:6px; border-radius:50%; background:${dot}; flex-shrink:0; margin-top:4px;"></span>
-                <span>${escapeHtml(r.text)}</span>
-            </div>`;
+            const { titre, detail } = splitReason(r.text);
+            const niv = r.level === 'danger' ? 'bad' : 'warn';
+            reasonsHtml += detail
+                ? `<li class="go-nogo-reason go-nogo-reason--${niv}"><button type="button" class="go-nogo-reason-btn" data-titre="${escapeHtml(titre)}" aria-expanded="${_motifsOuverts.has(titre)}">
+                    <span class="go-nogo-reason-dot" aria-hidden="true"></span>
+                    <span class="go-nogo-reason-txt"><span class="go-nogo-reason-titre">${escapeHtml(titre)}</span><span class="sr-only"> — </span><span class="go-nogo-reason-detail">${escapeHtml(detail)}</span></span>
+                </button></li>`
+                : `<li class="go-nogo-reason go-nogo-reason--${niv}"><span class="go-nogo-reason-row">
+                    <span class="go-nogo-reason-dot" aria-hidden="true"></span>
+                    <span class="go-nogo-reason-txt"><span class="go-nogo-reason-titre">${escapeHtml(titre)}</span></span>
+                </span></li>`;
         });
-        reasonsHtml += '</div>';
+        reasonsHtml += '</ul>';
     } else if (result.verdict === 'GO') {
         reasonsHtml = `<div style="margin-top:6px; padding:6px 8px; font-size:var(--fs-legende); color:rgba(74,222,128,0.9); display:flex; align-items:center; gap:6px;">
             <span style="width:6px; height:6px; border-radius:50%; background:var(--c-ok); flex-shrink:0;"></span>
@@ -538,8 +574,23 @@ export function renderGoNoGo() {
     container.style.display = 'flex';
     if (window.lucide) window.lucide.createIcons({ root: container });
 
+    annoncerVerdict(result, isFr);
     container.querySelector('#go-nogo-config')?.addEventListener('click', openThresholdsModal);
+    container.querySelectorAll('.go-nogo-reason-btn').forEach(b => b.addEventListener('click', () => {
+        const ouvert = b.getAttribute('aria-expanded') !== 'true';
+        b.setAttribute('aria-expanded', String(ouvert));
+        if (ouvert) _motifsOuverts.add(b.dataset.titre); else _motifsOuverts.delete(b.dataset.titre);
+    }));
     syncBriefingNav();
+}
+
+// « Conditions IMC — sous les minima VMC (…) » → titre « Conditions IMC », détail « sous les minima… ».
+// Sans tiret long, ou si le titre serait trop long pour se lire d'un coup d'œil, tout reste en titre.
+export function splitReason(text) {
+    const s = String(text ?? '');
+    const k = s.indexOf(' — ');
+    if (k > 0 && k <= 70) return { titre: s.slice(0, k).trim(), detail: s.slice(k + 3).trim() };
+    return { titre: s, detail: '' };
 }
 
 function _formatAlertText(alert, isFr) {

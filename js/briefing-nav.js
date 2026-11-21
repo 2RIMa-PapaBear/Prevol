@@ -139,14 +139,53 @@ export function initBriefingNav() {
         else _reveal(document.getElementById('flight-file-panel'));
     });
     const barre = document.getElementById('mobile-tabs');
+    const marquer = (id) => barre?.querySelectorAll('[data-tab]').forEach(b => {
+        if (b.dataset.tab === id) b.setAttribute('aria-current', 'true');
+        else b.removeAttribute('aria-current');
+    });
+    let verrou = 0; // pendant le défilement lancé par un onglet, le suivi ne repasse pas par les sections traversées
     barre?.addEventListener('click', (e) => {
         const btn = e.target.closest('[data-tab]');
         const onglet = btn && ONGLETS.find(o => o.id === btn.dataset.tab);
         if (!onglet) return;
-        barre.querySelectorAll('[data-tab]').forEach(b => b.toggleAttribute('aria-current', b === btn));
-        if (btn.hasAttribute('aria-current')) btn.setAttribute('aria-current', 'true');
+        // Route : la saisie n'existe qu'en mode Navigation. Depuis le mode Local, l'onglet y passe
+        // (la bascule place le curseur dans la destination) au lieu de ne rien faire.
+        if (onglet.id === 'route' && !_visible(onglet.cible())) document.getElementById('flight-mode-toggle')?.click();
+        // Carte : on arrive sur la carte dépliée, pas sur son seul titre.
+        if (onglet.id === 'carte' && !onglet.cible()?.classList.contains('open')) document.getElementById('regional-map-toggle')?.click();
+        marquer(onglet.id);
+        verrou = Date.now() + 1200;
         _reveal(onglet.cible());
     });
+
+    // Onglet actif qui suit le défilement : la section dont le haut a passé le cinquième supérieur de l'écran
+    // (plus bas, un bloc court comme la saisie de route laisse la main à la section suivante dès son arrivée).
+    // En bas de page, les dernières sections ne peuvent plus monter jusque-là : on prend la plus basse visible.
+    let prevuSuivi = false;
+    const suivre = (sc) => {
+        prevuSuivi = false;
+        // Barre en position fixe : offsetParent vaut toujours null, on teste qu'elle est rendue.
+        if (!barre || !barre.getClientRects().length || Date.now() < verrou) return;
+        const seuil = window.innerHeight * 0.2;
+        const enBas = sc && sc.scrollTop + sc.clientHeight >= sc.scrollHeight - 4;
+        let choix = null, haut = -Infinity;
+        for (const o of ONGLETS) {
+            const el = o.cible();
+            if (!_visible(el)) continue;
+            const top = el.getBoundingClientRect().top;
+            if ((top <= seuil || (enBas && top < window.innerHeight)) && top > haut) { haut = top; choix = o.id; }
+        }
+        marquer(choix || 'meteo');
+    };
+    // Au chargement, avant tout défilement, la page s'ouvre sur la météo.
+    marquer('meteo');
+    document.addEventListener('scroll', (e) => {
+        if (prevuSuivi) return;
+        const t = e.target;
+        if (t !== document && t !== document.body && t !== document.documentElement) return;
+        prevuSuivi = true;
+        requestAnimationFrame(() => suivre(t === document ? document.scrollingElement : t));
+    }, { capture: true, passive: true });
 
     const panel = document.getElementById('flight-file-panel');
     if (panel) {

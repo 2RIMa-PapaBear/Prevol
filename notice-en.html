@@ -270,7 +270,7 @@
 <p>As soon as an airfield is loaded, the app tracks briefing progress from the Flight file tiles (Weather, NOTAM, VAC, Fuel, Runway perf, Balance). A green dot means "done", orange "to check", red "blocking".</p>
 <ul>
 <li><strong>On large screens</strong>, a "Briefing" rail fills the left column and lists these steps with their state and the count of green steps (e.g. 4/6). Click a step to jump to its section.</li>
-<li><strong>On phones</strong>, a tab bar at the bottom of the screen leads to the Weather, Route, Aircraft, File and Map sections. The Weather, Aircraft and File tabs carry a status dot. The bar is hidden in Express briefing and when printing.</li>
+<li><strong>On phones</strong>, a tab bar at the bottom of the screen leads to the Weather, Route, Aircraft, File and Map sections. The Weather, Aircraft and File tabs carry a status dot. The highlighted tab follows your reading: it changes as you scroll the page. In local-flight mode, the Route tab switches to Navigation mode and puts the cursor in the destination field; the Map tab opens the regional map if it was collapsed. The bar is hidden in Express briefing and when printing.</li>
 </ul>
 
 <h3>Header buttons</h3>
@@ -338,6 +338,7 @@
 
 <h3>GO / NO-GO banner</h3>
 <p class="en-bref">The verdict crosses weather, night, wind, minima, SIGMETs and icing, and always lists all its reasons, blocking ones first.</p>
+<p>Each reason reads in two steps: in colour, what the problem is (“IMC conditions”, “LIMITING RUNWAY (takeoff)”); in grey below, why and what to do, on two lines. Tap a reason to read its full detail, tap it again to fold it.</p>
 <table>
 <thead><tr><th>Verdict</th><th>Color</th><th>Meaning</th></tr></thead>
 <tbody>

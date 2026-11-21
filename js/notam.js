@@ -1,6 +1,6 @@
 import { config } from './config.js';
 import { getAirportByICAO, getAirportsInBbox } from './ui-module.js';
-import { state, memoGet, escapeHtml } from './core.js';
+import { state, memoGet, escapeHtml, defilement } from './core.js';
 import { makeCollapsible } from './collapsible.js';
 import { analyserNotams, bandeauHtml, fenetreVol, libelleNiveau, libelleSujet, libelleNotes } from './notam-hazards.js';
 
@@ -586,7 +586,7 @@ async function _search(body, planRoute) {
         const li = [...body.querySelectorAll('.notam-item')].find(x => x.dataset.nzId === btn.dataset.nid);
         if (!li) return;
         for (let d = li.closest('details'); d; d = d.parentElement?.closest('details')) d.open = true;
-        li.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        li.scrollIntoView({ behavior: defilement(), block: 'center' });
         li.classList.remove('nz-flash');
         void li.offsetWidth;
         li.classList.add('nz-flash');
@@ -680,7 +680,7 @@ function _mount() {
         host = dash.nextSibling;
         title = 'NOTAM (SOFIA)';
     }
-    _panel = document.createElement('aside');
+    _panel = document.createElement('section');
     _panel.id = 'notam-panel';
     _panel.className = 'card';
     host.parentElement.insertBefore(_panel, host);

@@ -1,10 +1,10 @@
+import { defilement } from './core.js';
 const STORAGE_KEY = 'cockpit-mode';
 const HIDDEN_SELECTORS = [
     '.side-column',
     '#route-planner',
     '#regional-map-panel',
-    '.legend-bar-bottom',
-    '.aero-legend-bar',
+    '.graph-legend',
     '#alertes-meteo',
     '#takeoff-widget',
     '#frequencies-widget',
@@ -28,7 +28,7 @@ export function setCockpitMode(enabled) {
     if (enabled) {
         const banner = document.getElementById('go-nogo-banner');
         if (banner && banner.style.display !== 'none') {
-            banner.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            banner.scrollIntoView({ behavior: defilement(), block: 'center' });
         }
     }
 }

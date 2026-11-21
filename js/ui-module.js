@@ -690,7 +690,7 @@ export function setLanguage(l) {
     const elIcao = document.getElementById('icaoInput'); if (elIcao) elIcao.placeholder = tr.placeholderIcao;
     const elTaf = document.getElementById('tafInput'); if (elTaf) elTaf.placeholder = tr.placeholderTaf;
     const dict = {
-        'lbl-source': tr.lblSource, 'lbl-aero-hours': tr.lblAeroHours,
+        'lbl-source': tr.lblSource, 'lbl-aero-hours': tr.lblAeroHours, 'lbl-footer-sources': tr.footerSources,
         'btn-add-favorite': tr.btnAddFavorite,
         'lbl-favoris-title': tr.favorisTitle, 'footer-warning': tr.footerWarning,
         'leg-clr': tr.legClr, 'leg-few': tr.legFew, 'leg-sct': tr.legSct, 'leg-bkn': tr.legBkn, 'leg-ovc': tr.legOvc, 'leg-vv': tr.legVv,

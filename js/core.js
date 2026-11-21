@@ -69,6 +69,7 @@ export const I18N = {
         placeholderTaf: "collez un message taf/metar ici...",
         lblArrival: "Heure d'arrivée prévue (UTC):",
         lblSource: "Source des données :",
+        footerSources: "Sources des données et version",
         lblAeroHours: "<i data-lucide='sun' class='icon-sm'></i> <i data-lucide='moon' class='icon-sm'></i> Nuit aéronautique (règlement (UE) 923/2012, art. 2) : la plus prudente des deux limites — fin du crépuscule civil ou coucher du soleil + 30 min (et symétrique le matin).",
         errNoTaf: "Impossible de lire le message météo.",
         errNoData: "Aucune donnée récente trouvée pour",
@@ -343,6 +344,7 @@ export const I18N = {
         placeholderTaf: "paste a taf/metar message here...",
         lblArrival: "Planned arrival time (UTC):",
         lblSource: "Weather data source:",
+        footerSources: "Data sources and version",
         lblAeroHours: "<i data-lucide='sun' class='icon-sm'></i> <i data-lucide='moon' class='icon-sm'></i> Aeronautical night (Regulation (EU) 923/2012, Art. 2): the more cautious of the two limits — end of civil twilight or sunset + 30 min (and the same in the morning).",
         errNoTaf: "Unable to parse weather message.", errNoData: "No recent data found for",
         errNetwork: "Connection error. Please check your network.", errInvalidIcao: "Please enter a valid 4-letter code.",
@@ -845,6 +847,14 @@ export function traduireCode(codeBrut) {
 export function bboxAwc(minLat, minLon, maxLat, maxLon) {
     return [minLat, minLon, maxLat, maxLon].map(v => Number(v).toFixed(3)).join(',');
 }
+// Comportement de défilement des scrollIntoView : instantané si l'utilisateur a demandé
+// « réduire les animations » (WCAG 2.3.3). Le CSS ne couvre pas un behavior passé en JavaScript.
+export function defilement() {
+    try {
+        return globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches ? 'auto' : 'smooth';
+    } catch { return 'smooth'; }
+}
+
 export function escapeHtml(text) {
     return String(text ?? '')
         .replace(/&/g, '&amp;')

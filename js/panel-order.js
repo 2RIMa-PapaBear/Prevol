@@ -208,7 +208,7 @@ function _onPointerDown(e) {
     if (target.closest?.('button, a, input, select, textarea, label')) return;
     const header = target.closest?.('.collapsible-header, .regional-map-header, .alternates-header');
     if (!header) return;
-    const panel = header.closest('aside');
+    const panel = header.closest('aside, section');
     if (!panel || !MOVABLE_SET.has(panel.id)) return;
     const container = panel.parentElement;
     if (!container?.classList.contains('center-column')) return;

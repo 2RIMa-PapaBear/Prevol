@@ -1,4 +1,4 @@
-import { state, escapeHtml } from './core.js';
+import { state, escapeHtml, defilement } from './core.js';
 import { getAirportByICAO } from './ui-module.js';
 import { getActiveAircraft } from './aircraft-fleet.js';
 import { setLegAltitude } from './leg-altitudes.js';
@@ -171,7 +171,7 @@ export async function renderAgglomerationSection(el, plan, isFr) {
         if (z && res) {
             const [i, id] = z.dataset.zoom.split(':').map(Number);
             const sv = res.legs[i]?.survols.find(s => s.id === id);
-            if (sv) { document.getElementById('regional-map')?.scrollIntoView?.({ behavior: 'smooth', block: 'center' }); _zoomOn(sv); }
+            if (sv) { document.getElementById('regional-map')?.scrollIntoView?.({ behavior: defilement(), block: 'center' }); _zoomOn(sv); }
         }
     });
 }

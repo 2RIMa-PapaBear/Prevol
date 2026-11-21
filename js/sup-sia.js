@@ -317,7 +317,7 @@ export async function initSupPanel() {
     const dash = document.getElementById('metar-dashboard');
     const parent = planner?.parentElement || dash?.parentElement;
     if (!parent) return;
-    _panel = document.createElement('aside');
+    _panel = document.createElement('section');
     _panel.id = 'sup-panel';
     _panel.className = 'card';
     const notam = document.getElementById('notam-panel');

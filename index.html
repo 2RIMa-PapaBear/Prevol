@@ -73,7 +73,7 @@
     <img src="icon-180.png" width="72" height="72" alt="" class="app-boot-logo">
     <span class="app-boot-txt">Prévol — chargement</span>
 </div>
-<a href="#main-content" class="skip-link">Aller au contenu principal</a>
+<a href="#contenu-principal" class="skip-link">Aller au contenu principal</a>
 <div aria-live="polite" aria-atomic="true" class="sr-only" id="sr-announcements"></div>
 <div class="container">
     <aside class="side-column side-column-left card" aria-label="Briefing">
@@ -83,8 +83,10 @@
         </nav>
     </aside>
     
-    <div class="center-column">
-    <header class="card">
+    <!-- Un seul repère « principal » : toute la colonne centrale. Dedans, l'en-tête et le pied ne sont plus
+         des repères de page, et les panneaux sont des <section> sans nom (pas des repères « complémentaires »). -->
+    <main class="center-column" id="contenu-principal" tabindex="-1">
+    <header class="card" role="none">
         <div class="header-util" role="toolbar" aria-label="Outils">
             <button id="btn-lang-toggle" class="util-btn btn-lang lang-fr" aria-label="Basculer entre français et anglais">
                 <i data-lucide="languages" class="icon-sm"></i><span id="lbl-settings-lang">English</span>
@@ -150,7 +152,7 @@
         <div id="fav-strip" class="fav-strip" role="group" aria-label="Favoris"></div>
 
         <div id="metar-dashboard" class="metar-dashboard">
-            <aside id="go-nogo-banner" class="dashboard-cell go-nogo" role="status" aria-live="polite" aria-atomic="true" style="display:none;"></aside>
+            <section id="go-nogo-banner" class="dashboard-cell go-nogo" style="display:none;"></section>
             <div id="wind-compass-container" class="dashboard-cell"></div>
             <div id="flight-cat-badge" class="dashboard-cell" role="status" aria-live="polite"></div>
         </div>
@@ -174,10 +176,22 @@
             </button>
         </div>
         <div id="lbl-warning" role="alert" aria-live="assertive"></div>
-        <div id="main-content" class="card" role="main">
+        <div id="main-content" class="card">
             <div class="graph-container" id="graphScroll" role="region" aria-label="Graphique météorologique">
                 <canvas id="tafCanvas" class="taf-canvas" role="img" aria-label="Visualisation graphique"></canvas>
                 <div id="canvas-description" class="sr-only" aria-live="polite"></div>
+            </div>
+            <!-- Légendes du graphique, juste sous lui : couverture nuageuse et définition de la nuit aéronautique. -->
+            <div class="graph-legend">
+                <div class="legend-bar">
+                    <div class="legend-item"><span class="tag-cloud" aria-hidden="true">NSC / NCD</span> <span id="leg-clr">Clair</span></div>
+                    <div class="legend-item"><span class="tag-cloud" aria-hidden="true">FEW</span> <span id="leg-few">Peu</span></div>
+                    <div class="legend-item"><span class="tag-cloud" aria-hidden="true">SCT</span> <span id="leg-sct">Épars</span></div>
+                    <div class="legend-item"><span class="tag-cloud tag-ceil" aria-hidden="true">BKN</span> <span id="leg-bkn">Fragmenté</span></div>
+                    <div class="legend-item"><span class="tag-cloud tag-ceil" aria-hidden="true">OVC</span> <span id="leg-ovc">Couvert</span></div>
+                    <div class="legend-item"><span class="tag-cloud tag-ceil" aria-hidden="true">VV</span> <span id="leg-vv">Invisible</span></div>
+                </div>
+                <p class="aero-legend-bar"><span id="lbl-aero-hours">Heures Aéronautiques</span></p>
             </div>
 
             <div id="alertes-meteo" class="alertes-container" style="display: none;"></div>
@@ -191,7 +205,7 @@
         </div>
 
     </header>
-    <aside id="route-planner" class="card route-planner" aria-label="Route de navigation">
+    <section id="route-planner" class="card route-planner" aria-label="Route de navigation">
         <label for="route-from-input" style="font-size:11px;color:var(--text-muted);font-weight:600;display:flex;align-items:center;gap:6px;white-space:nowrap;">
             <i data-lucide="plane-takeoff" style="width:14px;height:14px;"></i>
             <span id="lbl-route-from">Départ</span>
@@ -234,19 +248,19 @@
             </div>
         </div>
         <div id="route-to-name" class="route-to-name"></div>
-    </aside>
+    </section>
 
-    <aside id="flight-window-banner" class="card flight-window" role="status" aria-live="polite" style="display:none;"></aside>
-    <aside id="flight-file-panel" class="card flight-file-panel" style="display:none;"></aside>
+    <section id="flight-window-banner" class="card flight-window" role="status" aria-live="polite" style="display:none;"></section>
+    <section id="flight-file-panel" class="card flight-file-panel" style="display:none;"></section>
 
-    <aside id="takeoff-widget" class="card takeoff-panel" style="display:none;"></aside>
+    <section id="takeoff-widget" class="card takeoff-panel" style="display:none;"></section>
 
-    <aside id="wb-widget" class="card wb-panel" style="display:none;"></aside>
+    <section id="wb-widget" class="card wb-panel" style="display:none;"></section>
 
-    <aside id="airfield-widget" class="card frequencies-panel" style="display:none;"></aside>
-    <aside id="frequencies-widget" class="card frequencies-panel" style="display:none;"></aside>
+    <section id="airfield-widget" class="card frequencies-panel" style="display:none;"></section>
+    <section id="frequencies-widget" class="card frequencies-panel" style="display:none;"></section>
 
-    <aside id="alternates-container" class="card alternates-panel" style="display:none;">
+    <section id="alternates-container" class="card alternates-panel" style="display:none;">
         <div class="alternates-header" id="alternates-toggle">
             <i data-lucide="shuffle" class="icon-sm"></i>
             <span id="lbl-alternates">Alternates viables — terrains de déroutement</span>
@@ -255,11 +269,11 @@
         <div id="alternates-body" class="alternates-body">
             <div id="alternates-list"></div>
         </div>
-    </aside>
+    </section>
 
-    <aside id="flight-planner-panel" class="card flight-planner-panel" style="display:none;"></aside>
+    <section id="flight-planner-panel" class="card flight-planner-panel" style="display:none;"></section>
 
-    <aside id="regional-map-panel" class="card regional-map-panel">
+    <section id="regional-map-panel" class="card regional-map-panel">
         <div class="regional-map-header" id="regional-map-toggle">
             <i data-lucide="map" class="icon-sm"></i>
             <span id="lbl-regional-map">Carte régionale</span>
@@ -278,29 +292,19 @@
                 <span id="elev-route-label" style="display:none;"></span>
             </div>
         </div>
-    </aside>
+    </section>
 
-    <aside class="card aero-legend-bar" aria-label="Information heures aéronautiques">
-        <span id="lbl-aero-hours">Heures Aéronautiques</span>
-    </aside>
-
-    <aside class="card legend-bar legend-bar-bottom" role="complementary">
-        <div class="legend-item"><span class="tag-cloud" aria-hidden="true">NSC / NCD</span> <span id="leg-clr">Clair</span></div>
-        <div class="legend-item"><span class="tag-cloud" aria-hidden="true">FEW</span> <span id="leg-few">Peu</span></div>
-        <div class="legend-item"><span class="tag-cloud" aria-hidden="true">SCT</span> <span id="leg-sct">Épars</span></div>
-        <div class="legend-item"><span class="tag-cloud tag-ceil" aria-hidden="true">BKN</span> <span id="leg-bkn">Fragmenté</span></div>
-        <div class="legend-item"><span class="tag-cloud tag-ceil" aria-hidden="true">OVC</span> <span id="leg-ovc">Couvert</span></div>
-        <div class="legend-item"><span class="tag-cloud tag-ceil" aria-hidden="true">VV</span> <span id="leg-vv">Invisible</span></div>
-    </aside>
-
-    <footer class="footer-wrap">
+    <footer class="footer-wrap" role="none">
         <div class="footer">
-            <div>© PapaBear - Web version 3.1 · <span id="app-build">v?</span> | <a href="accueil.html" title="Page de présentation">Présentation</a> | <span id="lbl-source">Source des données :</span> <a href="https://aviationweather.gov" target="_blank" rel="noopener noreferrer">AviationWeather.gov</a> · Service de l'Information Aéronautique — Données originales téléchargées sur <a href="https://www.sia.aviation-civile.gouv.fr/" target="_blank" rel="noopener noreferrer">sia.aviation-civile.gouv.fr</a><span id="sia-airac"></span> · <a href="https://www.openaip.net/" target="_blank" rel="noopener noreferrer">openAIP</a> · Radar : <a href="https://librewxr.net" target="_blank" rel="noopener noreferrer">LibreWXR</a> (EUMETNET OPERA) CC-BY 4.0 — secours <a href="https://rainviewer.com" target="_blank" rel="noopener noreferrer">RainViewer</a></div>
             <div id="footer-warning" class="warning">Avertissement : outil d’aide à la préparation du vol. Il ne remplace ni les sources officielles (SIA, SOFIA, Météo-France), ni le manuel de vol, ni le jugement du pilote ; le commandant de bord reste seul responsable de ses décisions.</div>
+            <details class="footer-sources">
+            <summary id="lbl-footer-sources">Sources des données et version</summary>
+            <div>© PapaBear - Web version 3.1 · <span id="app-build">v?</span> | <a href="accueil.html" title="Page de présentation">Présentation</a> | <span id="lbl-source">Source des données :</span> <a href="https://aviationweather.gov" target="_blank" rel="noopener noreferrer">AviationWeather.gov</a> · Service de l'Information Aéronautique — Données originales téléchargées sur <a href="https://www.sia.aviation-civile.gouv.fr/" target="_blank" rel="noopener noreferrer">sia.aviation-civile.gouv.fr</a><span id="sia-airac"></span> · <a href="https://www.openaip.net/" target="_blank" rel="noopener noreferrer">openAIP</a> · Radar : <a href="https://librewxr.net" target="_blank" rel="noopener noreferrer">LibreWXR</a> (EUMETNET OPERA) CC-BY 4.0 — secours <a href="https://rainviewer.com" target="_blank" rel="noopener noreferrer">RainViewer</a></div>
+            </details>
         </div>
     </footer>
-    </div>
-    
+    </main>
+
     <div class="side-stack">
         <aside class="side-column side-column-fav card" aria-label="Aéroports favoris">
             <h3 id="lbl-favoris-title"><i data-lucide="star" class="icon-sm"></i> Favoris</h3>

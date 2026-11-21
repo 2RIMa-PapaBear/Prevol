@@ -1,4 +1,4 @@
-import { state, escapeHtml, fetchAvecRelais, memoGet, parseMetarQnhOat, parseWindGroupToKt, signalerModuleIndisponible } from './core.js';
+import { state, escapeHtml, fetchAvecRelais, memoGet, parseMetarQnhOat, parseWindGroupToKt, signalerModuleIndisponible, defilement } from './core.js';
 import { getAirportByICAO, enrichAirport } from './ui-module.js';
 if (typeof document !== 'undefined') {
     // Bouton « Inverser » du champ Waypoints et de la carte Trajet du panneau Route de la carte.
@@ -11,7 +11,7 @@ if (typeof document !== 'undefined') {
         if (!e.target?.closest?.('#route-escale-autres')) return;
         const wp = document.getElementById('fp-waypoints');
         if (!wp) return;
-        wp.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        wp.scrollIntoView({ behavior: defilement(), block: 'center' });
         wp.focus({ preventScroll: true });
     });
     document.addEventListener('click', (e) => {

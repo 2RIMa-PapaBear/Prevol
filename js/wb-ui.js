@@ -1,4 +1,4 @@
-import { state, escapeHtml, signalerModuleIndisponible } from './core.js';
+import { state, escapeHtml, signalerModuleIndisponible, defilement } from './core.js';
 import { makeCollapsible } from './collapsible.js';
 import { getFlightMode } from './flight-mode.js';
 import { getActiveAircraft, getFleet, setActiveAircraft, fuelCapacityOf } from './aircraft-fleet.js';
@@ -230,7 +230,7 @@ function _showFuelShort(body, text, isFr) {
     box.querySelector('span').textContent = text;
     box.querySelector('button').addEventListener('click', () => {
         const el = body.querySelector('#wb-fuel-l');
-        el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        el?.scrollIntoView({ behavior: defilement(), block: 'center' });
         el?.focus({ preventScroll: true });
         el?.select?.();
     });

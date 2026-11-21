@@ -1,4 +1,4 @@
-import { state, escapeHtml } from './core.js';
+import { state, escapeHtml, defilement } from './core.js';
 import { contexteSurvols, monterBranche } from './agglomerations-ui.js';
 import { evaluerObstaclesMemo, chargerObstacles, MARGE_OBSTACLE_FT, RAYON_M } from './obstacles-route.js';
 import { declarerPins, optionsPopupPin } from './route-pins.js';
@@ -130,7 +130,7 @@ export async function renderObstacleSection(el, plan, isFr) {
         if (z && res) {
             const [i, id] = [Number(z.dataset.zoom.split(':')[0]), z.dataset.zoom.slice(z.dataset.zoom.indexOf(':') + 1)];
             const g = res.legs[i]?.groupes.find(x => x.id === id);
-            if (g) { document.getElementById('regional-map')?.scrollIntoView?.({ behavior: 'smooth', block: 'center' }); _zoomOn(g); }
+            if (g) { document.getElementById('regional-map')?.scrollIntoView?.({ behavior: defilement(), block: 'center' }); _zoomOn(g); }
         }
     });
 }

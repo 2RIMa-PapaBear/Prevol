@@ -29,7 +29,8 @@ dans une PWA installable qui fonctionne aussi hors ligne.
   **givrage carburateur** (zones à risque ; la zone sévère à toutes puissances
   passe le GO/NO-GO en PRUDENCE), niveau de congélation, vents en altitude,
   plafond & visibilité.
-- **Verdict GO / NO-GO unifié** : raisons bloquantes en tête, et ligne
+- **Verdict GO / NO-GO unifié** : raisons bloquantes en tête, chacune avec
+  un titre en couleur et son détail en gris (dépliable d'un toucher), et ligne
   « Préparation » qui reprend l'état du rail Briefing (étapes à compléter,
   clic vers la première) sans changer le verdict.
 - **SIGMET / AIRMET** actifs autour du terrain : évalués pour le GO/NO-GO
@@ -397,6 +398,8 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 ## Journal des versions
 <!-- Journal régénéré automatiquement par scripts/update-docs.mjs à chaque `npm run pub`. -->
 <!-- debut journal -->
+- **2026-11-21** — Interface plus lisible et accessible : motifs du GO/NO-GO en titre coloré et détail dépliable, onglets du bas qui suivent le défilement…
+- **2026-11-21** — Nettoyage du dépôt : suppression des comptes rendus d'audit (docs/rapport-audit-*, compte rendu d'octobre, audit ergonomie, prompt d'audit,…
 - **2026-11-21** — Givrage : la pastille Carburateur du bandeau Givrage ouvre le diagramme AESA / FFA température / point de rosée (mêmes axes, zones,…
 - **2026-11-21** — Dossier de vol : la tuile Météo suit les conditions VMC (rouge en IMC ou VMC non vérifiables, orange en conditions limites, R96) et la…
 - **2026-11-20** — Notices FR/EN moins pénibles à lire : prise en main en cinq étapes, résumés « En bref », détails d'expert repliés, paragraphes découpés,…
@@ -410,10 +413,8 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 - **2026-11-20** — Notices FR/EN : bouton « Hors ligne » de la carte régionale (fond IGN gardé le long de la route pour un usage sans réseau)
 - **2026-11-20** — Carte hors ligne : bouton « Hors ligne » de la carte régionale qui garde le fond IGN Plan ou IGN Ortho sur 10 NM de part et d'autre de la…
 - **2026-11-20** — AIRAC: fréquences eAIP + sup AIP (2026-11-20)
-- **2026-11-20** — Aller-retour : bouton à bascule « A/R » (escale affichée et modifiable entre départ et destination, pastille « +N » des autres arrêts,…
-- **2026-11-20** — Carte : zones RTBA actives allumées même sans aucune couche cochée ; plein cadre sur téléphone (onglets masqués, profil et légende masqués…
 <!-- fin journal -->
-<!-- docs:lastSha=131ecb68bd27a74e55cbab58c507420e9f74153f -->
+<!-- docs:lastSha=2923e22d67ce84f5e147725aaeba5e7b60a7560c -->
 
 
 

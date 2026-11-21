@@ -1,4 +1,4 @@
-import { state, escapeHtml, signalerModuleIndisponible } from './core.js';
+import { state, escapeHtml, signalerModuleIndisponible, defilement } from './core.js';
 import { makeCollapsible, allerAuPanneau } from './collapsible.js';
 import { getActiveAircraft } from './aircraft-fleet.js';
 import { computeWb, resolveLoads, stopBurnsL } from './wb-core.js';
@@ -142,7 +142,7 @@ export function focusFuelInput() {
     const tenter = () => {
         const el = [...document.querySelectorAll('#wb-fuel-l')].find(_visible);
         if (el) {
-            el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            el.scrollIntoView({ behavior: defilement(), block: 'center' });
             el.focus({ preventScroll: true });
             el.select?.();
         } else if (++essais < 20) setTimeout(tenter, 100);
