@@ -1,7 +1,7 @@
 // ARCHIVE — relais désactivé le 25/10/2026 (déploiement Google archivé, URL /exec en 404).
 // Remplacé par le Worker Cloudflare meteo-relais. NE PAS redéployer en l'état :
 // le contrôle d'hôte par regex se contourne (https://aviationweather.gov:@autre-site/)
-// et le TTL est choisi par l'appelant (cf. docs/rapport-audit-2026-10-25.md, S2).
+// et le TTL est choisi par l'appelant.
 const DEFAULT_TTL_SEC = 180;
 const MIN_TTL_SEC = 30;
 const MAX_TTL_SEC = 3600;

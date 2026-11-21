@@ -4,7 +4,7 @@ Ce tableau liste les règles de sécurité et de réglementation que l'appli app
 
 Il est vérifié par `test/regles.test.mjs` : pour chaque ligne, le test cherche l'**ancre** dans le **fichier**. Si une règle disparaît ou change de valeur dans le code sans que ce tableau suive, le test échoue, et son nom cite la référence en cause. Une règle modifiée volontairement se reporte donc ici dans le même commit.
 
-Les références sont celles citées par le code et les rapports d'audit. Celles marquées « à confirmer » n'ont pas été relues sur le texte en vigueur.
+Les références sont celles citées par le code. Celles marquées « à confirmer » n'ont pas été relues sur le texte en vigueur.
 
 ## Liens
 
@@ -14,7 +14,6 @@ Les références sont celles citées par le code et les rapports d'audit. Celles
 - **Arrêté OPS-ULM du 17/02/2025** : [Légifrance](https://www.legifrance.gouv.fr/jorf/id/JORFTEXT000051234453). Une révision est entrée en vigueur le 01/07/2026.
 - **AIP France** : [SIA](https://www.sia.aviation-civile.gouv.fr/).
 - **Safety Sense** : notices de la CAA britannique, [liste](https://www.caa.co.uk/general-aviation/safety-topics/safety-sense-leaflets).
-- **Audits** : `docs/rapport-audit-*.md` et `docs/compte-rendu-audits-octobre-2026.md`.
 
 ## Minima météo VMC
 
