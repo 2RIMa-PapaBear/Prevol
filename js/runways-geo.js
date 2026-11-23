@@ -1,43 +1,18 @@
 import { siaThresholds } from './sia-data.js';
+import { idbOpen, idbGet, idbPut, creerStores } from './idb.js';
 
 const CSV_URL = 'https://davidmegginson.github.io/ourairports-data/runways.csv';
 const IDB_NAME = 'meteo-taf-cache';
-const IDB_VERSION = 1;
+const IDB_VERSION = 2;
 const IDB_STORE = 'runways-geo';
 let _thresholdsByIcao = null;
 let _loadPromise = null;
 
-function _idbOpen() {
-    return new Promise((resolve, reject) => {
-        if (typeof indexedDB === 'undefined') return reject(new Error('IDB indisponible'));
-        const req = indexedDB.open(IDB_NAME, IDB_VERSION);
-        req.onupgradeneeded = () => {
-            const db = req.result;
-            if (!db.objectStoreNames.contains(IDB_STORE)) db.createObjectStore(IDB_STORE);
-            if (!db.objectStoreNames.contains('openaip')) db.createObjectStore('openaip');
-        };
-        req.onsuccess = () => resolve(req.result);
-        req.onerror = () => reject(req.error);
-    });
-}
+function _idbOpen() { return idbOpen(IDB_NAME, IDB_VERSION, creerStores('sia-aux', IDB_STORE, 'openaip')); }
+function _idbGet(key) { return idbGet(_idbOpen, IDB_STORE, key); }
+function _idbPut(key, value) { return idbPut(_idbOpen, IDB_STORE, key, value); }
 
-function _idbGet(key) {
-    return _idbOpen().then(db => new Promise((resolve, reject) => {
-        const tx = db.transaction(IDB_STORE, 'readonly');
-        const req = tx.objectStore(IDB_STORE).get(key);
-        req.onsuccess = () => resolve(req.result || null);
-        req.onerror = () => reject(req.error);
-    })).catch(() => null);
-}
 
-function _idbPut(key, value) {
-    return _idbOpen().then(db => new Promise((resolve, reject) => {
-        const tx = db.transaction(IDB_STORE, 'readwrite');
-        tx.objectStore(IDB_STORE).put(value, key);
-        tx.oncomplete = () => resolve();
-        tx.onerror = () => reject(tx.error);
-    })).catch(() => {});
-}
 function _parseCsv(csv) {
     const lines = csv.split('\n');
     const result = new Map();

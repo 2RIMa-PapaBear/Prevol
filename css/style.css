@@ -37,7 +37,7 @@
     --cat-imc: var(--c-bad);
 
     --border-color: rgba(238, 240, 245, 0.09);
-    --border-hover: rgba(238, 240, 245, 0.22);
+    --border-hover: rgba(238, 240, 245, 0.38);
 
     --shadow: rgba(0, 0, 0, 0.45);
     --card-shadow: 0 1px 2px rgba(0, 0, 0, .25), 0 8px 24px rgba(0, 0, 0, .28);

@@ -1,40 +1,15 @@
 import { state, escapeHtml } from './core.js';
+import { idbOpen, idbGet, idbPut, creerStores } from './idb.js';
 
 const RELAY_TEMSI = 'https://meteo-relais.papabear56.workers.dev/temsi';
-const IDB_NAME = 'metar-taf-cache';
+const IDB_NAME = 'prevol-cache';
 const IDB_STORE = 'cache';
 const IMG_TTL_MS = 12 * 3600 * 1000;
 const LIST_TTL_MS = 10 * 60 * 1000;
 
-function _idb() {
-    return new Promise((resolve, reject) => {
-        if (typeof indexedDB === 'undefined') return reject(new Error('IDB indisponible'));
-        const req = indexedDB.open(IDB_NAME, 1);
-        req.onsuccess = () => resolve(req.result);
-        req.onerror = () => reject(req.error);
-    });
-}
-async function _idbGet(key) {
-    try {
-        const db = await _idb();
-        return await new Promise((resolve, reject) => {
-            const r = db.transaction(IDB_STORE).objectStore(IDB_STORE).get(key);
-            r.onsuccess = () => resolve(r.result);
-            r.onerror = () => reject(r.error);
-        });
-    } catch { return null; }
-}
-async function _idbPut(key, val) {
-    try {
-        const db = await _idb();
-        await new Promise((resolve, reject) => {
-            const tx = db.transaction(IDB_STORE, 'readwrite');
-            tx.objectStore(IDB_STORE).put(val, key);
-            tx.oncomplete = () => resolve();
-            tx.onerror = () => reject(tx.error);
-        });
-    } catch {  }
-}
+function _idb() { return idbOpen(IDB_NAME, 1, creerStores(IDB_STORE)); }
+function _idbGet(key) { return idbGet(_idb, IDB_STORE, key); }
+function _idbPut(key, val) { return idbPut(_idb, IDB_STORE, key, val); }
 export async function fetchTemsiList() {
     const key = 'temsi:list';
     const hit = await _idbGet(key);

@@ -1,5 +1,6 @@
 import { state, I18N, fetchAvecRelais } from './core.js';
 import { _distToSegmentNm } from './alternates.js';
+import { distanceNm } from './geo.js';
 const RELAY_SIGMET = 'https://meteo-relais.papabear56.workers.dev/sigmet';
 const EN_FRANCE = (lat, lon) => lat >= 41 && lat <= 52 && lon >= -6 && lon <= 11;
 export function parseAerowebSigmetXml(xml, doc) {
@@ -150,13 +151,7 @@ function _inferHazard(raw) {
 // Filtre géographique du GO/NO-GO (M5, audit 27/09) : sans position ou sans géométrie, le SIGMET est retenu.
 export const SIGMET_ROUTE_NM = 40;
 
-function _distNm(a, b) {
-    const R = 3440.065, rad = Math.PI / 180;
-    const dLat = (b.lat - a.lat) * rad, dLon = (b.lon - a.lon) * rad;
-    const s = Math.sin(dLat / 2) ** 2
-        + Math.cos(a.lat * rad) * Math.cos(b.lat * rad) * Math.sin(dLon / 2) ** 2;
-    return R * 2 * Math.atan2(Math.sqrt(s), Math.sqrt(1 - s));
-}
+function _distNm(a, b) { return distanceNm(a.lat, a.lon, b.lat, b.lon); }
 
 function _ptInPoly(pt, coords) {
     let inside = false;

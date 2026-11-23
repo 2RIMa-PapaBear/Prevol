@@ -10,6 +10,7 @@ import { siaRunwayFor, getSiaAirfield, getSiaRunways, siaDeclaredDistances } fro
 import { runwayDistanceNotams, applyRunwayNotams } from './runway-notam.js';
 import { tafWindCandidatesAt, worstRunwayWind } from './wind-components.js';
 import { getDeclinationForIcao } from './magvar.js';
+import { distanceNm as _haversineNm } from './geo.js';
 const DEFAULT_GROUND_ROLL = 830;
 const DEFAULT_50FT = 1400;
 const FT_TO_M = 0.3048;
@@ -578,13 +579,6 @@ async function _fetchMetarRaw(code) {
     } catch { return ''; }
 }
 
-function _haversineNm(lat1, lon1, lat2, lon2) {
-    const R = 3440.065, toRad = d => d * Math.PI / 180;
-    const dLat = toRad(lat2 - lat1), dLon = toRad(lon2 - lon1);
-    const a = Math.sin(dLat / 2) ** 2 +
-        Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2;
-    return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-}
 async function _nearestReportingStations(icao, max = 3) {
     const apt = getAirportByICAO(icao);
     if (!apt) return [];

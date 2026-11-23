@@ -1,4 +1,5 @@
 import { airacInForce } from './sia-data.js';
+import { idbOpen, idbGet, idbPut, creerStores } from './idb.js';
 
 export const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
 export const RADIO_POINTS_URL = 'data/radio-points.json';
@@ -88,40 +89,11 @@ export function parseObstacles(json) {
 const IDB_NAME = 'radio-points-cache';
 const IDB_STORE = 'world';
 
-function _openDB() {
-    return new Promise((resolve, reject) => {
-        if (typeof indexedDB === 'undefined') return reject(new Error('IDB indisponible'));
-        const req = indexedDB.open(IDB_NAME, 1);
-        req.onupgradeneeded = () => {
-            if (!req.result.objectStoreNames.contains(IDB_STORE)) req.result.createObjectStore(IDB_STORE);
-        };
-        req.onsuccess = () => resolve(req.result);
-        req.onerror = () => reject(req.error);
-    });
-}
+function _openDB() { return idbOpen(IDB_NAME, 1, creerStores(IDB_STORE)); }
+function _idbGet(key = RP_CACHE_KEY) { return idbGet(_openDB, IDB_STORE, key); }
+function _idbPut(entry, key = RP_CACHE_KEY) { return idbPut(_openDB, IDB_STORE, key, entry); }
 
-async function _idbGet(key = RP_CACHE_KEY) {
-    try {
-        const db = await _openDB();
-        return await new Promise((resolve, reject) => {
-            const req = db.transaction(IDB_STORE, 'readonly').objectStore(IDB_STORE).get(key);
-            req.onsuccess = () => { db.close(); resolve(req.result || null); };
-            req.onerror = () => { db.close(); resolve(null); };
-        });
-    } catch { return null; }
-}
 
-async function _idbPut(entry, key = RP_CACHE_KEY) {
-    try {
-        const db = await _openDB();
-        await new Promise((resolve, reject) => {
-            const tx = db.transaction(IDB_STORE, 'readwrite');
-            tx.objectStore(IDB_STORE).put(entry, key);
-            tx.oncomplete = () => { db.close(); resolve(); };
-            tx.onerror = () => { db.close(); resolve(); };
-        });
-    } catch {  }
-}
 const RP_CACHE_KEY = 'data-v6';
 const _idbGetObstacles = () => _idbGet('obstacles-sia2');
 const _idbPutObstacles = (entry) => _idbPut(entry, 'obstacles-sia2');

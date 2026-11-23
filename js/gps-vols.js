@@ -1,4 +1,5 @@
 import { getActiveAircraft } from './aircraft-fleet.js';
+import { distanceNm } from './geo.js';
 
 const VDB_NAME = 'mt-gps-test', VDB_STORE = 'vols';
 const VOLS_MAX = 50;
@@ -58,12 +59,7 @@ export async function volDel(id, onChange) {
 const EXPORT_SPEED_MS = 1.0;
 const EXPORT_DIST_M = 20;
 
-function _distM(a, b) {
-    const R = 6371000, rad = Math.PI / 180;
-    const dLat = (b[0] - a[0]) * rad, dLon = (b[1] - a[1]) * rad;
-    const s = Math.sin(dLat / 2) ** 2 + Math.cos(a[0] * rad) * Math.cos(b[0] * rad) * Math.sin(dLon / 2) ** 2;
-    return 2 * R * Math.asin(Math.sqrt(s));
-}
+function _distM(a, b) { return distanceNm(a[0], a[1], b[0], b[1]) * 1852; }
 
 export function exportPts(pts) {
     const ACC_MAX_M = 100;

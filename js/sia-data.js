@@ -1,5 +1,7 @@
+import { idbOpen, idbGet, idbPut, creerStores } from './idb.js';
+import { distanceNm } from './geo.js';
 const IDB_NAME = 'meteo-taf-cache';
-const IDB_VERSION = 1;
+const IDB_VERSION = 2;
 const IDB_STORE = 'sia-aux';
 const TTL_MS = 7 * 24 * 3600 * 1000;
 
@@ -8,35 +10,9 @@ let _airfields = null;
 let _byCode = null;
 let _auxAirac = null;
 let _loadPromise = null;
-function _idbOpen() {
-    return new Promise((resolve, reject) => {
-        if (typeof indexedDB === 'undefined') return reject(new Error('IDB indisponible'));
-        const req = indexedDB.open(IDB_NAME, IDB_VERSION);
-        req.onupgradeneeded = () => {
-            const db = req.result;
-            if (!db.objectStoreNames.contains(IDB_STORE)) db.createObjectStore(IDB_STORE);
-            ['runways-geo', 'openaip'].forEach(s => {
-                if (!db.objectStoreNames.contains(s)) db.createObjectStore(s);
-            });
-        };
-        req.onsuccess = () => resolve(req.result);
-        req.onerror = () => reject(req.error);
-    });
-}
-function _idbGet(key) {
-    return _idbOpen().then(db => new Promise(resolve => {
-        const tx = db.transaction(IDB_STORE, 'readonly');
-        const req = tx.objectStore(IDB_STORE).get(key);
-        req.onsuccess = () => resolve(req.result || null);
-        req.onerror = () => resolve(null);
-    })).catch(() => null);
-}
-function _idbPut(key, value) {
-    return _idbOpen().then(db => {
-        const tx = db.transaction(IDB_STORE, 'readwrite');
-        tx.objectStore(IDB_STORE).put({ ts: Date.now(), data: value }, key);
-    }).catch(() => {});
-}
+function _idbOpen() { return idbOpen(IDB_NAME, IDB_VERSION, creerStores(IDB_STORE, 'runways-geo', 'openaip')); }
+function _idbGet(key) { return idbGet(_idbOpen, IDB_STORE, key); }
+function _idbPut(key, value) { return idbPut(_idbOpen, IDB_STORE, key, { ts: Date.now(), data: value }); }
 export async function loadSiaAux() {
     if (_runways && _airfields) return { runways: _runways, airfields: _airfields };
     _loadPromise ??= (async () => {
@@ -119,12 +95,7 @@ export function siaRunwayLengthFt(icao, rwyName) {
     const r = siaRunwayFor(icao, rwyName) || (getSiaRunways(icao) || []).find(r => r.main) || null;
     return r && typeof r.len === 'number' ? Math.round(r.len * 3.28084) : null;
 }
-function _distM(a, b) {
-    const R = 6371000, rad = Math.PI / 180;
-    const dLat = (b.lat - a.lat) * rad, dLon = (b.lon - a.lon) * rad;
-    const h = Math.sin(dLat / 2) ** 2 + Math.cos(a.lat * rad) * Math.cos(b.lat * rad) * Math.sin(dLon / 2) ** 2;
-    return 2 * R * Math.asin(Math.sqrt(h));
-}
+function _distM(a, b) { return distanceNm(a.lat, a.lon, b.lat, b.lon) * 1852; }
 // Distances déclarées par QFU (AIP AD 2.13) ; à défaut, longueur physique, LDA diminuée du seuil décalé (audit 07/11, C-17).
 export function siaDeclaredDistances(icao, rwyName) {
     if (!rwyName) return null;

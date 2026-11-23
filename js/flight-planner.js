@@ -10,6 +10,7 @@ import { loadFreqSources, getServiceFreq } from './freq-sia.js';
 import { getSiaAirfield } from './sia-data.js';
 import { isAeroNight } from './engine.js';
 import { _distToSegmentNm } from './alternates.js';
+import { distanceNm as greatCircleDistanceNm } from './geo.js';
 function _officialElevFt(icao, apt = null) {
     return getSiaAirfield(icao)?.elevFt ?? apt?.elevation ?? null;
 }
@@ -328,16 +329,7 @@ async function _zSecuBand(elevReal) {
 const KT_TO_KMH = 1.852;
 const KMH_TO_KT = 1 / KT_TO_KMH;
 
-export function greatCircleDistanceNm(lat1, lon1, lat2, lon2) {
-
-    const R = 3440.065;
-    const toRad = (d) => d * Math.PI / 180;
-    const dLat = toRad(lat2 - lat1);
-    const dLon = toRad(lon2 - lon1);
-    const a = Math.sin(dLat / 2) ** 2 +
-        Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2;
-    return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-}
+export { greatCircleDistanceNm };
 
 export function trueCourseDeg(lat1, lon1, lat2, lon2) {
     const toRad = (d) => d * Math.PI / 180;

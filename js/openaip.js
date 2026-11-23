@@ -1,5 +1,6 @@
 import { config } from './config.js';
 import { injectMagvar } from './magvar.js';
+import { idbOpen, idbGet, idbPut, creerStores } from './idb.js';
 
 const BASE_URL = 'https://api.core.openaip.net/api/airports';
 const FT_PER_M = 3.28084;
@@ -8,42 +9,11 @@ const IDB_NAME = 'openaip-cache';
 const IDB_STORE = 'airports';
 const IDB_VERSION = 1;
 
-function _openDB() {
-    return new Promise((resolve, reject) => {
-        if (typeof indexedDB === 'undefined') return reject(new Error('IDB indisponible'));
-        const req = indexedDB.open(IDB_NAME, IDB_VERSION);
-        req.onupgradeneeded = () => {
-            const db = req.result;
-            if (!db.objectStoreNames.contains(IDB_STORE)) db.createObjectStore(IDB_STORE);
-        };
-        req.onsuccess = () => resolve(req.result);
-        req.onerror = () => reject(req.error);
-    });
-}
+function _openDB() { return idbOpen(IDB_NAME, IDB_VERSION, creerStores(IDB_STORE)); }
+function _idbGet(icao) { return idbGet(_openDB, IDB_STORE, icao.toUpperCase()); }
+function _idbPut(icao, data) { return idbPut(_openDB, IDB_STORE, icao.toUpperCase(), { data, ts: Date.now() }); }
 
-async function _idbGet(icao) {
-    try {
-        const db = await _openDB();
-        return await new Promise((resolve, reject) => {
-            const tx = db.transaction(IDB_STORE, 'readonly');
-            const req = tx.objectStore(IDB_STORE).get(icao.toUpperCase());
-            req.onsuccess = () => { db.close(); resolve(req.result || null); };
-            req.onerror = () => { db.close(); reject(req.error); };
-        });
-    } catch { return null; }
-}
 
-async function _idbPut(icao, data) {
-    try {
-        const db = await _openDB();
-        await new Promise((resolve, reject) => {
-            const tx = db.transaction(IDB_STORE, 'readwrite');
-            tx.objectStore(IDB_STORE).put({ data, ts: Date.now() }, icao.toUpperCase());
-            tx.oncomplete = () => { db.close(); resolve(); };
-            tx.onerror = () => { db.close(); reject(tx.error); };
-        });
-    } catch {   }
-}
 
 function _mapSurface(mainComposite) {
     switch (mainComposite) {

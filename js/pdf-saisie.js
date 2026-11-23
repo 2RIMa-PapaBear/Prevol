@@ -2,14 +2,9 @@
 // - détection du passage aux points du plan à partir des positions GPS ;
 // - heures proposées (HRA au passage, HEA = heure réelle précédente + temps de branche) ;
 // - conversion des tracés au stylet au format des annotations « Ink » de pdf.js.
+import { distanceNm } from './geo.js';
 
-const R_NM = 3440.065;
-export function distNm(a, b) {
-    const toR = Math.PI / 180;
-    const dLat = (b.lat - a.lat) * toR, dLon = (b.lon - a.lon) * toR;
-    const h = Math.sin(dLat / 2) ** 2 + Math.cos(a.lat * toR) * Math.cos(b.lat * toR) * Math.sin(dLon / 2) ** 2;
-    return 2 * R_NM * Math.asin(Math.min(1, Math.sqrt(h)));
-}
+export function distNm(a, b) { return distanceNm(a.lat, a.lon, b.lat, b.lon); }
 
 // Heure locale « HH:MM » d'un instant en ms (fuseau de l'appareil) : c'est l'heure que le pilote
 // lit à sa montre et inscrit sur le log (HEA, HRA, départ, arrivée).

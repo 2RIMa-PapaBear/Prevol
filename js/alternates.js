@@ -4,15 +4,11 @@ import { parseVisiToMeters, parseWindGroupToKt, getCeiling, CAT_COLORS, getFligh
 import { getSiaAirfield } from './sia-data.js';
 import { evaluateLandingFromRaw } from './takeoff-performance.js';
 import { airspaceContextFor, metarVisiCeilingHund } from './vfr-minima.js';
+import { distanceNm, distanceNm as _haversineNm } from './geo.js';
 
 const R_NM = 3440.065;
 const _toRad = d => d * Math.PI / 180;
-function _angDist(lat1, lon1, lat2, lon2) {
-    const dLat = _toRad(lat2 - lat1), dLon = _toRad(lon2 - lon1);
-    const a = Math.sin(dLat / 2) ** 2 +
-        Math.cos(_toRad(lat1)) * Math.cos(_toRad(lat2)) * Math.sin(dLon / 2) ** 2;
-    return 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-}
+function _angDist(lat1, lon1, lat2, lon2) { return distanceNm(lat1, lon1, lat2, lon2) / R_NM; }
 
 function _bearingRad(lat1, lon1, lat2, lon2) {
     const φ1 = _toRad(lat1), φ2 = _toRad(lat2), Δλ = _toRad(lon2 - lon1);
@@ -21,9 +17,6 @@ function _bearingRad(lat1, lon1, lat2, lon2) {
     return Math.atan2(y, x);
 }
 
-function _haversineNm(lat1, lon1, lat2, lon2) {
-    return _angDist(lat1, lon1, lat2, lon2) * R_NM;
-}
 export function _distToSegmentNm(p, a, b) {
     const d13 = _angDist(a.lat, a.lon, p.lat, p.lon);
     const th13 = _bearingRad(a.lat, a.lon, p.lat, p.lon);

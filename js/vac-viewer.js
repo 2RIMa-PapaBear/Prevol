@@ -1,5 +1,6 @@
 import { state, escapeHtml } from './core.js';
 import { bigDataUrl } from './data-base.js';
+import { idbOpen, idbGet, idbPut, creerStores } from './idb.js';
 
 let _indexPromise = null;
 function loadVacIndex() {
@@ -31,35 +32,9 @@ export async function vacUrl(icao) {
 const IDB_NAME = 'vac-cache';
 const IDB_STORE = 'vac';
 
-function _idbOpen() {
-    return new Promise((resolve, reject) => {
-        const req = indexedDB.open(IDB_NAME, 1);
-        req.onupgradeneeded = () => { if (!req.result.objectStoreNames.contains(IDB_STORE)) req.result.createObjectStore(IDB_STORE); };
-        req.onsuccess = () => resolve(req.result);
-        req.onerror = () => reject(req.error);
-    });
-}
-async function _idbGet(key) {
-    try {
-        const db = await _idbOpen();
-        return await new Promise((resolve, reject) => {
-            const r = db.transaction(IDB_STORE).objectStore(IDB_STORE).get(key);
-            r.onsuccess = () => resolve(r.result || null);
-            r.onerror = () => reject(r.error);
-        });
-    } catch { return null; }
-}
-async function _idbPut(key, value) {
-    try {
-        const db = await _idbOpen();
-        await new Promise((resolve, reject) => {
-            const tx = db.transaction(IDB_STORE, 'readwrite');
-            tx.objectStore(IDB_STORE).put(value, key);
-            tx.oncomplete = () => resolve();
-            tx.onerror = () => reject(tx.error);
-        });
-    } catch {  }
-}
+function _idbOpen() { return idbOpen(IDB_NAME, 1, creerStores(IDB_STORE)); }
+function _idbGet(key) { return idbGet(_idbOpen, IDB_STORE, key); }
+function _idbPut(key, value) { return idbPut(_idbOpen, IDB_STORE, key, value); }
 async function _purgeVacCyclesAnterieurs(airacEnVigueur) {
     if (!airacEnVigueur) return;
     const db = await _idbOpen();

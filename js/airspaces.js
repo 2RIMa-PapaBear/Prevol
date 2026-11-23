@@ -18,6 +18,7 @@ function _notamsZones() {
 import { zoneActivation, zoneActiveToday, zoneActivationDetails } from './azba.js';
 import { airacInForce } from './sia-data.js';
 import { zonePPermanente, routeTraverseAnneau } from './route-zones.js';
+import { idbOpen, idbGet, idbPut, creerStores } from './idb.js';
 // Points [lat, lon] du plan de vol tracé sur la carte (route-weather.js), ou null sans plan de vol.
 function _routePts() {
     const pts = typeof window !== 'undefined' ? window.__routePts : null;
@@ -157,43 +158,11 @@ const _KIND_TO_GROUP = (() => {
     return m;
 })();
 
-function _openDB() {
-    return new Promise((resolve, reject) => {
-        if (typeof indexedDB === 'undefined') return reject(new Error('IDB indisponible'));
-        const req = indexedDB.open(IDB_NAME, IDB_VERSION);
-        req.onupgradeneeded = () => {
-            const db = req.result;
-            if (!db.objectStoreNames.contains(IDB_STORE)) db.createObjectStore(IDB_STORE);
+function _openDB() { return idbOpen(IDB_NAME, IDB_VERSION, creerStores(IDB_STORE)); }
+function _idbGet(key) { return idbGet(_openDB, IDB_STORE, key); }
+function _idbPut(key, data) { return idbPut(_openDB, IDB_STORE, key, { data, ts: Date.now() }); }
 
-        };
-        req.onsuccess = () => resolve(req.result);
-        req.onerror = () => reject(req.error);
-    });
-}
 
-async function _idbGet(key) {
-    try {
-        const db = await _openDB();
-        return await new Promise((resolve) => {
-            const tx = db.transaction(IDB_STORE, 'readonly');
-            const req = tx.objectStore(IDB_STORE).get(key);
-            req.onsuccess = () => { db.close(); resolve(req.result || null); };
-            req.onerror = () => { db.close(); resolve(null); };
-        });
-    } catch { return null; }
-}
-
-async function _idbPut(key, data) {
-    try {
-        const db = await _openDB();
-        await new Promise((resolve) => {
-            const tx = db.transaction(IDB_STORE, 'readwrite');
-            tx.objectStore(IDB_STORE).put({ data, ts: Date.now() }, key);
-            tx.oncomplete = () => { db.close(); resolve(); };
-            tx.onerror = () => { db.close(); resolve(); };
-        });
-    } catch {   }
-}
 
 function _bboxKey(minLat, minLon, maxLat, maxLon) {
     const r = (x) => Math.round(x * 2) / 2;

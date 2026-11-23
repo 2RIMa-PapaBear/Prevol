@@ -6,6 +6,7 @@ let _overrides = null;
 let _loading = null;
 
 import { airacInForce } from './sia-data.js';
+import { idbOpen, idbGet, idbPut } from './idb.js';
 
 async function _fetchJsonCached(url, idbKey) {
     const cached = await _idbGet(idbKey);
@@ -21,38 +22,13 @@ async function _fetchJsonCached(url, idbKey) {
     } catch { return cached?.data || null; }
 }
 function _idbOpen() {
-    return new Promise((resolve, reject) => {
-        if (typeof indexedDB === 'undefined') return reject(new Error('no idb'));
-        const req = indexedDB.open('freq-sia-cache', 3);
-        req.onupgradeneeded = () => {
-            if (!req.result.objectStoreNames.contains('freq')) req.result.createObjectStore('freq');
-            try { req.transaction.objectStore('freq').clear(); } catch {  }
-        };
-        req.onsuccess = () => resolve(req.result);
-        req.onerror = () => reject(req.error);
+    return idbOpen('freq-sia-cache', 3, req => {
+        if (!req.result.objectStoreNames.contains('freq')) req.result.createObjectStore('freq');
+        try { req.transaction.objectStore('freq').clear(); } catch {  }
     });
 }
-async function _idbGet(key) {
-    try {
-        const db = await _idbOpen();
-        return await new Promise((resolve) => {
-            const r = db.transaction('freq', 'readonly').objectStore('freq').get(key);
-            r.onsuccess = () => { db.close(); resolve(r.result || null); };
-            r.onerror = () => { db.close(); resolve(null); };
-        });
-    } catch { return null; }
-}
-async function _idbPut(key, data) {
-    try {
-        const db = await _idbOpen();
-        await new Promise((resolve) => {
-            const tx = db.transaction('freq', 'readwrite');
-            tx.objectStore('freq').put({ data, ts: Date.now() }, key);
-            tx.oncomplete = () => { db.close(); resolve(); };
-            tx.onerror = () => { db.close(); resolve(); };
-        });
-    } catch {   }
-}
+function _idbGet(key) { return idbGet(_idbOpen, 'freq', key); }
+function _idbPut(key, data) { return idbPut(_idbOpen, 'freq', key, { data, ts: Date.now() }); }
 export function loadFreqSources() {
     _loading ??= (async () => {
         try {
