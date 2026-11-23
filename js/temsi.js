@@ -1,15 +1,10 @@
 import { state, escapeHtml } from './core.js';
-import { idbOpen, idbGet, idbPut, creerStores } from './idb.js';
+import { cachePrevolGet as _idbGet, cachePrevolPut as _idbPut } from './idb.js';
 
 const RELAY_TEMSI = 'https://meteo-relais.papabear56.workers.dev/temsi';
-const IDB_NAME = 'prevol-cache';
-const IDB_STORE = 'cache';
 const IMG_TTL_MS = 12 * 3600 * 1000;
 const LIST_TTL_MS = 10 * 60 * 1000;
 
-function _idb() { return idbOpen(IDB_NAME, 1, creerStores(IDB_STORE)); }
-function _idbGet(key) { return idbGet(_idb, IDB_STORE, key); }
-function _idbPut(key, val) { return idbPut(_idb, IDB_STORE, key, val); }
 export async function fetchTemsiList() {
     const key = 'temsi:list';
     const hit = await _idbGet(key);

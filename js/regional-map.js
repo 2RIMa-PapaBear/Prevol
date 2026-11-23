@@ -11,6 +11,7 @@ import { retirerPoint } from './retrait-point.js';
 import { HAZARD_COLORS } from './sigmet.js';
 import { showRouteWeather, resetRouteFit, waypointLabelHtml } from './route-weather.js';
 import { greatCircleDistanceNm } from './flight-planner.js';
+import { destinationPoint } from './geo.js';
 import { createPrecipController } from './radar-layer.js';
 import { createAirspaceController } from './airspaces.js';
 import { createRadioPointsController } from './radio-points-layer.js';
@@ -1450,13 +1451,8 @@ function _clearNeighborMarkers() {
 }
 
 function _destinationPoint(lat, lon, bearing, distM) {
-    const R = 6371000;
-    const br = bearing * Math.PI / 180;
-    const d = distM / R;
-    const lat1 = lat * Math.PI / 180, lon1 = lon * Math.PI / 180;
-    const lat2 = Math.asin(Math.sin(lat1) * Math.cos(d) + Math.cos(lat1) * Math.sin(d) * Math.cos(br));
-    const lon2 = lon1 + Math.atan2(Math.sin(br) * Math.sin(d) * Math.cos(lat1), Math.cos(d) - Math.sin(lat1) * Math.sin(lat2));
-    return [lat2 * 180 / Math.PI, lon2 * 180 / Math.PI];
+    const p = destinationPoint(lat, lon, bearing, distM / 1852);
+    return [p.lat, p.lon];
 }
 
 function _parseRunwayPairs(runways) {

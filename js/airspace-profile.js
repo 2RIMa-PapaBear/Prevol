@@ -1,3 +1,5 @@
+import { distanceNm } from './geo.js';
+
 const FT_PER_M = 3.28084;
 const ADMIN_NAME_RE = /\bFIR\b|\bUIR\b|\bLTA\b/;
 // Pas de VFR au-dessus du FL195 (SERA.5005) : une zone de plancher plus haut ne concerne aucun vol de l'appli.
@@ -51,11 +53,7 @@ export function pointInAirspace(lat, lon, geometry, radiusKm = 5) {
     }
     if (type === 'Point') {
         const [clon, clat] = geometry.coordinates;
-        const R = 6371, toRad = d => d * Math.PI / 180;
-        const d = 2 * R * Math.asin(Math.sqrt(
-            Math.sin(toRad(clat - lat) / 2) ** 2 +
-            Math.cos(toRad(lat)) * Math.cos(toRad(clat)) * Math.sin(toRad(clon - lon) / 2) ** 2));
-        return d <= radiusKm;
+        return distanceNm(lat, lon, clat, clon) * 1.852 <= radiusKm;
     }
     return false;
 }
@@ -75,12 +73,7 @@ export function crossedRanges(points, geometry, radiusKm, minSpan = MIN_SPAN_FRA
     return runs.filter(r => r[1] - r[0] >= minSpan);
 }
 const DENSIFY_NM = 0.25;
-function _nmBetween(a, b) {
-    const toRad = d => d * Math.PI / 180;
-    const h = Math.sin(toRad(b.lat - a.lat) / 2) ** 2
-        + Math.cos(toRad(a.lat)) * Math.cos(toRad(b.lat)) * Math.sin(toRad(b.lon - a.lon) / 2) ** 2;
-    return 2 * 3440.065 * Math.asin(Math.sqrt(h));
-}
+const _nmBetween = (a, b) => distanceNm(a.lat, a.lon, b.lat, b.lon);
 export function densifyRoutePoints(points, stepNm = DENSIFY_NM) {
     const ok = (points || []).filter(p => Number.isFinite(p.lat) && Number.isFinite(p.lon) && Number.isFinite(p.frac));
     if (ok.length < 2) return ok;

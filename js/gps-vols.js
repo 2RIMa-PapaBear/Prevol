@@ -1,18 +1,12 @@
 import { getActiveAircraft } from './aircraft-fleet.js';
-import { distanceNm } from './geo.js';
+import { distanceNm, initialBearingDeg, destinationPoint } from './geo.js';
+import { idbOpen } from './idb.js';
 
 const VDB_NAME = 'mt-gps-test', VDB_STORE = 'vols';
 const VOLS_MAX = 50;
 let _dbp = null;
 function idb() {
-    if (!_dbp) {
-        _dbp = new Promise((res, rej) => {
-            const rq = indexedDB.open(VDB_NAME, 1);
-            rq.onupgradeneeded = () => rq.result.createObjectStore(VDB_STORE, { keyPath: 'id' });
-            rq.onsuccess = () => res(rq.result);
-            rq.onerror = () => rej(rq.error);
-        });
-    }
+    if (!_dbp) _dbp = idbOpen(VDB_NAME, 1, rq => rq.result.createObjectStore(VDB_STORE, { keyPath: 'id' }));
     return _dbp;
 }
 export function volDurMs(v) {
@@ -76,13 +70,7 @@ export function exportPts(pts) {
     return out;
 }
 export const DERIVE_MAX_MS = 10000;
-export function bearingDeg(a, b) {
-    const rad = Math.PI / 180;
-    const φ1 = a[0] * rad, φ2 = b[0] * rad, Δλ = (b[1] - a[1]) * rad;
-    const y = Math.sin(Δλ) * Math.cos(φ2);
-    const x = Math.cos(φ1) * Math.sin(φ2) - Math.sin(φ1) * Math.cos(φ2) * Math.cos(Δλ);
-    return (Math.atan2(y, x) / rad + 360) % 360;
-}
+export function bearingDeg(a, b) { return initialBearingDeg(a[0], a[1], b[0], b[1]); }
 export function derivableDt(dtMs) {
     return Number.isFinite(dtMs) && dtMs > 0 && dtMs <= DERIVE_MAX_MS;
 }
@@ -92,11 +80,8 @@ export function deriveKinematics(prev, cur) {
     return { spdMs: _distM(prev.ll, cur.ll) / (dtMs / 1000), hdg: bearingDeg(prev.ll, cur.ll) };
 }
 export function destPointM(ll, hdgDeg, distM) {
-    const rad = Math.PI / 180, R = 6371000;
-    const φ1 = ll[0] * rad, λ1 = ll[1] * rad, θ = hdgDeg * rad, δ = distM / R;
-    const φ2 = Math.asin(Math.sin(φ1) * Math.cos(δ) + Math.cos(φ1) * Math.sin(δ) * Math.cos(θ));
-    const λ2 = λ1 + Math.atan2(Math.sin(θ) * Math.sin(δ) * Math.cos(φ1), Math.cos(δ) - Math.sin(φ1) * Math.sin(φ2));
-    return [φ2 / rad, ((λ2 / rad + 540) % 360) - 180];
+    const p = destinationPoint(ll[0], ll[1], hdgDeg, distM / 1852);
+    return [p.lat, ((p.lon + 540) % 360) - 180];
 }
 export function flightVectorGeom(ll, hdgDeg, spdMs, maxMin = 5, stepMin = 1) {
     if (!Number.isFinite(spdMs) || spdMs <= 0) return null;

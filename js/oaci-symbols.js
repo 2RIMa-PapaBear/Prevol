@@ -1,4 +1,5 @@
 import { getSiaAirfield, getSiaRunways } from './sia-data.js';
+import { initialBearingDeg } from './geo.js';
 
 export const OACI_SYMBOL_DIR = 'assets/oaci-symboles/couleurs';
 export const OACI_SYMBOL_SIZE = 30;
@@ -33,13 +34,7 @@ function _mainRunway(rws) {
     const list = Array.isArray(rws) ? rws : [];
     return list.filter(r => r.main)[0] || list[0] || null;
 }
-export function bearingDeg(a, b) {
-    const rad = Math.PI / 180;
-    const f1 = a.lat * rad, f2 = b.lat * rad, dl = (b.lon - a.lon) * rad;
-    const y = Math.sin(dl) * Math.cos(f2);
-    const x = Math.cos(f1) * Math.sin(f2) - Math.sin(f1) * Math.cos(f2) * Math.cos(dl);
-    return (Math.atan2(y, x) / rad + 360) % 360;
-}
+export function bearingDeg(a, b) { return initialBearingDeg(a.lat, a.lon, b.lat, b.lon); }
 // Piste la plus longue d'une fiche data/airports.json (terrains hors SIA, source OurAirports) :
 // cap du premier QFU (« 08 (086°)/26 (266°) ») et code de revêtement (ASP, GRE, WAT, U).
 export function foreignMainRunway(apt) {

@@ -14,6 +14,11 @@ export function creerStores(...stores) {
     };
 }
 
+// Base « prevol-cache » partagée par les caches météo et SIA (TEMSI, fronts, icarus, SUP AIP).
+const _ouvrirCachePrevol = () => idbOpen('prevol-cache', 1, creerStores('cache'));
+export const cachePrevolGet = (key) => idbGet(_ouvrirCachePrevol, 'cache', key);
+export const cachePrevolPut = (key, val) => idbPut(_ouvrirCachePrevol, 'cache', key, val);
+
 export async function idbGet(ouvrir, store, key) {
     try {
         const db = await ouvrir();

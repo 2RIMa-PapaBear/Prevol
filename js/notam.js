@@ -2,6 +2,7 @@ import { config } from './config.js';
 import { getAirportByICAO, getAirportsInBbox } from './ui-module.js';
 import { state, memoGet, escapeHtml, defilement } from './core.js';
 import { makeCollapsible } from './collapsible.js';
+import { distanceNm } from './geo.js';
 import { analyserNotams, bandeauHtml, fenetreVol, libelleNiveau, libelleSujet, libelleNotes } from './notam-hazards.js';
 
 const isFr = () => state.lang === 'fr';
@@ -167,13 +168,7 @@ function setRadiusNm(v) {
     try { localStorage.setItem('mt-notam-radius', String(clampRadiusNm(v))); } catch {  }
 }
 export function airfieldsWithinNm(centerLat, centerLon, radiusNm, allAirports, max = 10) {
-    const R = 3440.1;
-    const toRad = (d) => d * Math.PI / 180;
-    const dist = (a, b) => {
-        const dLat = toRad(b.lat - a.lat), dLon = toRad(b.lon - a.lon);
-        const h = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(a.lat)) * Math.cos(toRad(b.lat)) * Math.sin(dLon / 2) ** 2;
-        return 2 * R * Math.asin(Math.sqrt(h));
-    };
+    const dist = (a, b) => distanceNm(a.lat, a.lon, b.lat, b.lon);
     const centre = { lat: centerLat, lon: centerLon };
     const proches = (allAirports || [])
         .filter(a => Number.isFinite(a.lat) && Number.isFinite(a.lon) && a.icao)
@@ -196,12 +191,7 @@ export function zonesPointsLibres(route, coordOf, { demiCouloirNm = 15, max = 12
         if ((a.free || b.free) && ok(a) && ok(b)) troncons.push([a, b]);
     }
     if (!troncons.length) return [];
-    const R = 3440.1, rad = d => d * Math.PI / 180;
-    const distNm = (a, b) => {
-        const h = Math.sin(rad(b.lat - a.lat) / 2) ** 2
-            + Math.cos(rad(a.lat)) * Math.cos(rad(b.lat)) * Math.sin(rad(b.lon - a.lon) / 2) ** 2;
-        return 2 * R * Math.asin(Math.sqrt(h));
-    };
+    const distNm = (a, b) => distanceNm(a.lat, a.lon, b.lat, b.lon);
     const echantillonner = (d) => {
         const out = [];
         for (const [a, b] of troncons) {

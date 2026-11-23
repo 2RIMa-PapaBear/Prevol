@@ -1,5 +1,6 @@
 import { sampleElevationsTerrarium } from './terrain-tiles.js';
 import { distanceNm } from './geo.js';
+import { idbOpen, idbGet } from './idb.js';
 async function _fetchElevation(url) {
     const controller = new AbortController();
     const timeoutId = setTimeout(() => controller.abort(), 12000);
@@ -108,31 +109,13 @@ export async function fetchRouteElevation(fromLat, fromLon, toLat, toLon, sample
     }
 }
 const _IDB_NAME = 'route-elevation:v2';
+const _ouvrirIdb = () => idbOpen(_IDB_NAME, 1, req => req.result.createObjectStore('cache', { keyPath: 'key' }));
 async function _idbPutProfile(key, profile) {
-    const db = await new Promise((res, rej) => {
-        const r = indexedDB.open(_IDB_NAME, 1);
-        r.onupgradeneeded = () => r.result.createObjectStore('cache', { keyPath: 'key' });
-        r.onsuccess = () => res(r.result);
-        r.onerror = () => rej(r.error);
-    });
+    const db = await _ouvrirIdb();
     const tx = db.transaction('cache', 'readwrite');
     tx.objectStore('cache').put({ key, profile, ts: Date.now() });
 }
-async function _idbGetProfile(key) {
-    try {
-        const db = await new Promise((res, rej) => {
-            const r = indexedDB.open(_IDB_NAME, 1);
-            r.onupgradeneeded = () => r.result.createObjectStore('cache', { keyPath: 'key' });
-            r.onsuccess = () => res(r.result);
-            r.onerror = () => rej(r.error);
-        });
-        return await new Promise((res) => {
-            const t = db.transaction('cache').objectStore('cache').get(key);
-            t.onsuccess = () => res(t.result || null);
-            t.onerror = () => res(null);
-        });
-    } catch { return null; }
-}
+const _idbGetProfile = (key) => idbGet(_ouvrirIdb, 'cache', key);
 
 // minClearanceFt : marge conseillée (orange en dessous) ; legalMinFt : hauteur minimale réglementaire (rouge en dessous).
 export function evaluateClearance(profile, cruiseAltFt, minClearanceFt = 1000, obstacles = null, frFrom = 0, frTo = 1, legalMinFt = 0) {

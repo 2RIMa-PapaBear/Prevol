@@ -337,10 +337,15 @@ export function updateHighlights() {
     hl.scrollTop = tf.scrollTop;
 }
 
+// Liste JSON rangée dans localStorage (favoris, historique) ; vide si absente ou illisible.
+function _lireListe(cle) {
+    try { return JSON.parse(localStorage.getItem(cle)) || []; } catch { return []; }
+}
+
 export function addToHistory(icao) {
     if (!icao || icao.length !== 4) return;
     try {
-        let history = JSON.parse(localStorage.getItem('search-history')) || [];
+        let history = _lireListe('search-history');
         history = history.filter(item => item !== icao);
         history.unshift(icao);
         if (history.length > 8) history.pop();
@@ -351,17 +356,17 @@ export function addToHistory(icao) {
 export function toggleFavorite(icao) {
     if (!icao || icao.length !== 4) return;
     try {
-        let favs = JSON.parse(localStorage.getItem('favorites')) || [];
+        let favs = _lireListe('favorites');
         if (favs.includes(icao)) favs = favs.filter(f => f !== icao); else favs.push(icao);
         localStorage.setItem('favorites', JSON.stringify(favs));
     } catch (e) { console.warn('toggleFavorite failed:', e); }
 }
 
 export function isFavorite(icao) {
-    try { return (JSON.parse(localStorage.getItem('favorites')) || []).includes(icao); } catch (e) { console.warn('isFavorite failed:', e); return false; }
+    return _lireListe('favorites').includes(icao);
 }
 export function orderFavorites(fromIcao, toIcao, after = false) {
-    let favs = []; try { favs = JSON.parse(localStorage.getItem('favorites')) || []; } catch {}
+    const favs = _lireListe('favorites');
     const from = favs.indexOf(fromIcao);
     const to = favs.indexOf(toIcao);
     if (from < 0 || to < 0 || to === from) return favs;
@@ -392,7 +397,7 @@ function renderFavoriteStrip(favs, onSelect) {
 
 export function updateFavoritesUI(onSelect) {
     const c = document.getElementById('favorites-list'); if (!c) return;
-    let favs = []; try { favs = JSON.parse(localStorage.getItem('favorites')) || []; } catch {}
+    const favs = _lireListe('favorites');
     renderFavoriteStrip(favs, onSelect);
     if (favs.length === 0) { c.innerHTML = `<div class="history-empty">${I18N[state.lang].favorisEmpty}</div>`; return; }
     const isFr = state.lang === 'fr';
@@ -504,7 +509,7 @@ export function updateFavoritesUI(onSelect) {
 
 export function renderSearchHistory(containerId, onSelect) {
     const c = document.getElementById(containerId); if (!c) return;
-    let h = []; try { h = JSON.parse(localStorage.getItem('search-history')) || []; } catch {}
+    const h = _lireListe('search-history');
     const tr = I18N[state.lang];
     if (h.length === 0) { c.innerHTML = `<div class="history-empty">${tr.noRecentSearch || 'Aucune recherche récente.'}</div>`; return; }
 

@@ -1,4 +1,6 @@
 import { config } from './config.js';
+import { idbOpen, idbGet } from './idb.js';
+import { distanceNm } from './geo.js';
 
 export const UNIFIED_RED = "#BF360C";
 export const PALETTE = ["#1976D2", "#F57C00", "#00ACC1", "#5D4037", "#3949AB", "#455A64"];
@@ -1111,29 +1113,11 @@ const _OM_TIMEOUT = 10000;
 const _OM_FRESH_MS = 5 * 60 * 1000;
 const _OM_STALE_MS = 30 * 60 * 1000;
 const _OM_IDB = 'openmeteo:v1';
-async function _omIdbGet(url) {
-    try {
-        const db = await new Promise((res, rej) => {
-            const r = indexedDB.open(_OM_IDB, 1);
-            r.onupgradeneeded = () => r.result.createObjectStore('cache', { keyPath: 'url' });
-            r.onsuccess = () => res(r.result);
-            r.onerror = () => rej(r.error);
-        });
-        return await new Promise((res, rej) => {
-            const t = db.transaction('cache').objectStore('cache').get(url);
-            t.onsuccess = () => res(t.result || null);
-            t.onerror = () => rej(t.error);
-        });
-    } catch { return null; }
-}
+const _omIdbOpen = () => idbOpen(_OM_IDB, 1, r => r.result.createObjectStore('cache', { keyPath: 'url' }));
+const _omIdbGet = (url) => idbGet(_omIdbOpen, 'cache', url);
 async function _omIdbPut(url, data) {
     try {
-        const db = await new Promise((res, rej) => {
-            const r = indexedDB.open(_OM_IDB, 1);
-            r.onupgradeneeded = () => r.result.createObjectStore('cache', { keyPath: 'url' });
-            r.onsuccess = () => res(r.result);
-            r.onerror = () => rej(r.error);
-        });
+        const db = await _omIdbOpen();
         const tx = db.transaction('cache', 'readwrite');
         const store = tx.objectStore('cache');
         store.put({ url, data, ts: Date.now() });
@@ -1221,20 +1205,14 @@ async function _omFetchQueued(url) {
         _omRunning = false;
     }
 }
-const RAYON_TERRE_KM = 6371;
-
 export function getNearestAirport(lat, lon, liste, minRunwayM = 0) {
     if (!Number.isFinite(lat) || !Number.isFinite(lon) || !Array.isArray(liste)) return null;
-    const rad = Math.PI / 180;
     let best = null, bestKm = Infinity;
     for (const a of liste) {
         if (!a?.icao || !/^[A-Z][A-Z0-9]{3}$/.test(a.icao)) continue;
         if (!Number.isFinite(a.lat) || !Number.isFinite(a.lon)) continue;
         if (minRunwayM > 0 && (a.longestRunway || 0) < minRunwayM) continue;
-        const dLat = (a.lat - lat) * rad, dLon = (a.lon - lon) * rad;
-        const s = Math.sin(dLat / 2) ** 2
-            + Math.cos(lat * rad) * Math.cos(a.lat * rad) * Math.sin(dLon / 2) ** 2;
-        const km = 2 * RAYON_TERRE_KM * Math.asin(Math.sqrt(s));
+        const km = distanceNm(lat, lon, a.lat, a.lon) * 1.852;
         if (km < bestKm) { bestKm = km; best = a; }
     }
     return best

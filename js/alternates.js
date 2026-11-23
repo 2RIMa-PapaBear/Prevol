@@ -4,18 +4,13 @@ import { parseVisiToMeters, parseWindGroupToKt, getCeiling, CAT_COLORS, getFligh
 import { getSiaAirfield } from './sia-data.js';
 import { evaluateLandingFromRaw } from './takeoff-performance.js';
 import { airspaceContextFor, metarVisiCeilingHund } from './vfr-minima.js';
-import { distanceNm, distanceNm as _haversineNm } from './geo.js';
+import { distanceNm, initialBearingDeg } from './geo.js';
 
 const R_NM = 3440.065;
 const _toRad = d => d * Math.PI / 180;
 function _angDist(lat1, lon1, lat2, lon2) { return distanceNm(lat1, lon1, lat2, lon2) / R_NM; }
 
-function _bearingRad(lat1, lon1, lat2, lon2) {
-    const φ1 = _toRad(lat1), φ2 = _toRad(lat2), Δλ = _toRad(lon2 - lon1);
-    const y = Math.sin(Δλ) * Math.cos(φ2);
-    const x = Math.cos(φ1) * Math.sin(φ2) - Math.sin(φ1) * Math.cos(φ2) * Math.cos(Δλ);
-    return Math.atan2(y, x);
-}
+function _bearingRad(lat1, lon1, lat2, lon2) { return _toRad(initialBearingDeg(lat1, lon1, lat2, lon2)); }
 
 export function _distToSegmentNm(p, a, b) {
     const d13 = _angDist(a.lat, a.lon, p.lat, p.lon);
@@ -28,8 +23,8 @@ export function _distToSegmentNm(p, a, b) {
     const side = Math.sign(sinXtd) || 1;
     const atdNm = Math.max(0, Math.min(atd, segLen)) * R_NM;
     const segLenNm = segLen * R_NM;
-    if (atd < 0) return { nm: _haversineNm(p.lat, p.lon, a.lat, a.lon), side, atdNm, segLenNm };
-    if (atd > segLen) return { nm: _haversineNm(p.lat, p.lon, b.lat, b.lon), side, atdNm, segLenNm };
+    if (atd < 0) return { nm: distanceNm(p.lat, p.lon, a.lat, a.lon), side, atdNm, segLenNm };
+    if (atd > segLen) return { nm: distanceNm(p.lat, p.lon, b.lat, b.lon), side, atdNm, segLenNm };
     return { nm: Math.abs(xtd) * R_NM, side, atdNm, segLenNm };
 }
 export function _attachMetars(candidates, metarByCode, pool) {
@@ -40,7 +35,7 @@ export function _attachMetars(candidates, metarByCode, pool) {
         }
         let best = null;
         for (const s of emitters) {
-            const d = _haversineNm(c.lat, c.lon, s.lat, s.lon);
+            const d = distanceNm(c.lat, c.lon, s.lat, s.lon);
             if (!best || d < best.d) best = { s, d };
         }
         if (!best) return null;
@@ -67,7 +62,7 @@ export function _diversionScore(r, destPt, afInfo = null) {
     // Un dégagement doit d'abord être atterrissable par l'avion actif (NCO.OP.105) : atterrissage impossible
     // = score infini, le terrain reste listé mais n'est jamais proposé.
     const ldgPenalty = { ok: 0, caution: 1, limitative: 8, danger: Infinity }[r.ldg?.level] ?? 0;
-    const distNm = _haversineNm(destPt.lat, destPt.lon, r.lat, r.lon);
+    const distNm = distanceNm(destPt.lat, destPt.lon, r.lat, r.lon);
     const af = afInfo !== null ? afInfo : getSiaAirfield(r.code);
     const h24 = /H24/i.test(String(af?.horAtsCode || af?.horAts || ''));
     const prive = !!af?.prive;
@@ -152,7 +147,7 @@ export async function getEnRouteAlternates(routePts, maxOffsetNm = 25, maxRows =
         const kept = [];
         for (const c of candidates) {
             if (c.code && routeIcaos.has(c.code)) continue;
-            if (routePts.some(p => _haversineNm(c.lat, c.lon, p.lat, p.lon) < 1.5)) continue;
+            if (routePts.some(p => distanceNm(c.lat, c.lon, p.lat, p.lon) < 1.5)) continue;
             let best = null, bestPos = 0;
             let cumul = 0;
             for (let i = 0; i < routePts.length - 1; i++) {
@@ -215,7 +210,7 @@ export function _nearDestination(candidates, destPt, excludeIcaos = [], radiusNm
     const seen = new Set();
     return candidates
         .filter(c => c.code && !excl.has(c.code) && Number.isFinite(c.lat) && Number.isFinite(c.lon))
-        .map(c => ({ ...c, distArrNm: _haversineNm(destPt.lat, destPt.lon, c.lat, c.lon) }))
+        .map(c => ({ ...c, distArrNm: distanceNm(destPt.lat, destPt.lon, c.lat, c.lon) }))
         .filter(c => c.distArrNm >= 1.5 && c.distArrNm <= radiusNm)
         .sort((a, b) => a.distArrNm - b.distArrNm)
         .filter(c => (seen.has(c.code) ? false : (seen.add(c.code), true)))

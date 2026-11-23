@@ -1,11 +1,6 @@
-import { idbOpen, idbGet, idbPut, creerStores } from './idb.js';
+import { cachePrevolGet as _idbGet, cachePrevolPut as _idbPut } from './idb.js';
 const LIST_URL = () => 'data/icarus.json';
 const CACHE_TTL_MS = 24 * 3600 * 1000;
-const IDB_NAME = 'prevol-cache';
-const IDB_STORE = 'cache';
-function _idb() { return idbOpen(IDB_NAME, 1, creerStores(IDB_STORE)); }
-function _idbGet(key) { return idbGet(_idb, IDB_STORE, key); }
-function _idbPut(key, val) { return idbPut(_idb, IDB_STORE, key, val); }
 
 let _index = null;
 export async function loadIcarusIndex() {

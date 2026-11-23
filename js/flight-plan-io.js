@@ -2,6 +2,7 @@ import { state, memoGet } from './core.js';
 import { getAirportByICAO } from './ui-module.js';
 import { getActiveAircraft } from './aircraft-fleet.js';
 import { parseWaypointsField, formatWaypointsField } from './flight-planner-ui.js';
+import { idbOpen, idbGet, idbPut, creerStores } from './idb.js';
 
 const DB_NAME = 'mt-plan-io';
 const DIR_STORE = 'handles';
@@ -156,37 +157,9 @@ export function planPoints(plan) {
     return pts;
 }
 
-function _idb() {
-    return new Promise((resolve, reject) => {
-        const req = indexedDB.open(DB_NAME, 1);
-        req.onupgradeneeded = () => req.result.createObjectStore(DIR_STORE);
-        req.onsuccess = () => resolve(req.result);
-        req.onerror = () => reject(req.error);
-    });
-}
-
-async function _rememberDir(handle) {
-    try {
-        const db = await _idb();
-        await new Promise((res, rej) => {
-            const tx = db.transaction(DIR_STORE, 'readwrite');
-            tx.objectStore(DIR_STORE).put(handle, 'plan-dir');
-            tx.oncomplete = res; tx.onerror = () => rej(tx.error);
-        });
-    } catch {  }
-}
-
-async function _recallDir() {
-    try {
-        const db = await _idb();
-        return await new Promise((res, rej) => {
-            const tx = db.transaction(DIR_STORE, 'readonly');
-            const r = tx.objectStore(DIR_STORE).get('plan-dir');
-            r.onsuccess = () => res(r.result || null);
-            r.onerror = () => rej(r.error);
-        });
-    } catch { return null; }
-}
+const _idb = () => idbOpen(DB_NAME, 1, creerStores(DIR_STORE));
+const _rememberDir = (handle) => idbPut(_idb, DIR_STORE, 'plan-dir', handle);
+const _recallDir = () => idbGet(_idb, DIR_STORE, 'plan-dir');
 export async function savePlanFile(filename, content, mime) {
     let dir = await _recallDir();
     if (dir) {

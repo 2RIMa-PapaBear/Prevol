@@ -2,6 +2,7 @@
 // le PDF généré, les valeurs saisies dans ses champs, les tracés au stylet et les heures
 // proposées par le suivi GPS. Un seul dossier est gardé : le dernier généré.
 import { creerSuiviPassages, distNm, heureLocale } from './pdf-saisie.js';
+import { idbOpen, idbGet, creerStores } from './idb.js';
 
 const IDB_NAME = 'prevol-dossier';
 const IDB_STORE = 'dossier';
@@ -12,27 +13,8 @@ const SUIVI_MAX_MS = 18 * 3600e3;
 const RAYON_TERRAIN_NM = 3;
 export const EVT_MAJ = 'prevol:dossier-maj';
 
-function _ouvrir() {
-    return new Promise((resolve, reject) => {
-        const req = indexedDB.open(IDB_NAME, 1);
-        req.onupgradeneeded = () => { if (!req.result.objectStoreNames.contains(IDB_STORE)) req.result.createObjectStore(IDB_STORE); };
-        req.onsuccess = () => resolve(req.result);
-        req.onerror = () => reject(req.error);
-    });
-}
-async function _lire() {
-    if (typeof indexedDB === 'undefined') return null;
-    try {
-        const db = await _ouvrir();
-        const v = await new Promise((resolve, reject) => {
-            const r = db.transaction(IDB_STORE).objectStore(IDB_STORE).get(CLE);
-            r.onsuccess = () => resolve(r.result || null);
-            r.onerror = () => reject(r.error);
-        });
-        db.close();
-        return v;
-    } catch { return null; }
-}
+const _ouvrir = () => idbOpen(IDB_NAME, 1, creerStores(IDB_STORE));
+const _lire = () => idbGet(_ouvrir, IDB_STORE, CLE);
 async function _ecrire(v) {
     if (typeof indexedDB === 'undefined') return;
     try {

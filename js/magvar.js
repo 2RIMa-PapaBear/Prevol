@@ -59,25 +59,7 @@ function _declinationForIcao(icao) {
 }
 
 export async function getDeclinationForIcaoAsync(icao) {
-    if (!icao) return 0;
-    const key = icao.toUpperCase();
-    if (_sessionCache.has(key)) return _sessionCache.get(key);
-
-    const sia = getOfficialDeclination(key);
-    if (typeof sia === 'number') {
-        _sessionCache.set(key, sia);
-        _writeLs(key, sia);
-        return sia;
-    }
-
-    const lsCache = _readLs();
-    if (typeof lsCache[key]?.v === 'number') {
-        _sessionCache.set(key, lsCache[key].v);
-        return lsCache[key].v;
-    }
-
-    _fetchAndCache(icao);
-    return _sessionCache.get(key) ?? 0;
+    return _declinationForIcao(icao) ?? 0;
 }
 
 function _getCoords(icao) {

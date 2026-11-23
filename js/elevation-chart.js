@@ -6,7 +6,7 @@ import {
     cloudTopFt, coverClass, chartCeilingFt, cloudBaseFt, cloudBaseColor, interpLevelValue, windAtAltitude,
     familleColonne, groupesCb, nuagesHautsPresents, aleaStable, repartitionNuages, indexerNuages, niveauA, SEUIL_MASSE_PCT,
 } from './cloud-section.js';
-import { distanceNm } from './geo.js';
+import { distanceNm, initialBearingDeg } from './geo.js';
 
 const PAD = { top: 18, right: 16, bottom: 28, left: 52 };
 const MIN_H = 100;
@@ -414,11 +414,7 @@ function _fmtAlt(ft) {
 }
 function _bearingDeg(a, b) {
     if (!a || !b) return 0;
-    const toRad = d => d * Math.PI / 180;
-    const y = Math.sin(toRad(b.lon - a.lon)) * Math.cos(toRad(b.lat));
-    const x = Math.cos(toRad(a.lat)) * Math.sin(toRad(b.lat))
-        - Math.sin(toRad(a.lat)) * Math.cos(toRad(b.lat)) * Math.cos(toRad(b.lon - a.lon));
-    return (Math.atan2(y, x) * 180 / Math.PI + 360) % 360;
+    return initialBearingDeg(a.lat, a.lon, b.lat, b.lon);
 }
 function _cheminCumulus(p, ombre, x0, w, base, h, graine) {
     const n = Math.max(3, Math.round(w / 7));

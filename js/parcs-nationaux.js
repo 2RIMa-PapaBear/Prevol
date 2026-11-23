@@ -1,4 +1,5 @@
 import { sampleElevationsTerrarium } from './terrain-tiles.js';
+import { altitudeMiniFt } from './agglomerations.js';
 
 // Cœurs des parcs nationaux : survol motorisé interdit à moins de 1 000 m du sol, sauf autorisation du directeur
 // du parc (décrets de chaque parc ; contours INPN, scripts/fetch-parcs-nationaux.mjs).
@@ -18,9 +19,7 @@ export function loadParcs(fetchFn = (u) => fetch(u, { signal: AbortSignal.timeou
     return _data;
 }
 
-export function altitudeMiniFt(solFt, hauteurM) {
-    return Math.ceil((solFt + hauteurM * FT_PAR_M) / 100) * 100;
-}
+export { altitudeMiniFt };
 
 // Pair-impair sur les anneaux d'un polygone (extérieur + trous) ; anneaux en [lat, lon].
 function _dansPolygone(lat, lon, anneaux) {

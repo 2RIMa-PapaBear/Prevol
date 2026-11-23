@@ -398,6 +398,10 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 ## Journal des versions
 <!-- Journal régénéré automatiquement par scripts/update-docs.mjs à chaque `npm run pub`. -->
 <!-- debut journal -->
+- **2026-11-23** — Refactor : doublons regroupés (IndexedDB et cache commun, distance, cap et point d'arrivée, favoris, altitude mini, déclinaison, fenêtres…
+- **2026-11-23** — openAIP: maj automatique espaces (crawl) (2026-11-23)
+- **2026-11-23** — AIRAC: fréquences eAIP + sup AIP (2026-11-23)
+- **2026-11-23** — openAIP: fréquences eAIP + radio-points + sup AIP (2026-11-23)
 - **2026-11-23** — Refactor : cache IndexedDB et calcul de distance regroupés ; correctifs cache TEMSI/fronts/SUP AIP/icarus et SIA
 - **2026-11-21** — Relais météo : les adresses *.localhost (prevol.localhost, qui simule la prod sans les outils de debug) sont acceptées comme le poste local…
 - **2026-11-21** — AIRAC: fréquences eAIP + sup AIP (2026-11-21)
@@ -409,12 +413,8 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 - **2026-11-20** — Guides METAR, TAF et fenêtre VFR plus lisibles : texte en 15 px, lignes de 72 caractères au plus, tableaux lisibles sur téléphone ; pied de…
 - **2026-11-20** — Canal test : guides METAR/TAF/fenêtre VFR, mentions légales et confidentialité ajoutés à l'envoi (les liens de l'accueil menaient à une 404)
 - **2026-11-20** — Notices FR/EN plus sobres : papier crème, titres en casse normale, encadrés neutres à filet de couleur, tableaux allégés, CSS mort retiré,…
-- **2026-11-20** — Audit : synchro plafonnée à 5000 pilotes et transaction BEGIN IMMEDIATE (erreurs en JSON) ; relais : limite de débit sur…
-- **2026-11-20** — Interface plus sobre : fond graphite en thème sombre, libellés en casse normale, carte VMC sur surface neutre, boutons sans halo ni pilule,…
-- **2026-11-20** — Notices FR/EN : zones P traversées par le plan de vol allumées d'office sur la carte (actives H24), P 48 seulement sur NOTAM
-- **2026-11-20** — Zones P allumées sur la route : une zone P active H24 traversée par le plan de vol s'allume d'office sur la carte, même couche Espaces…
 <!-- fin journal -->
-<!-- docs:lastSha=120a7f62bb6bba9ef122f67d5400c7285f076fe6 -->
+<!-- docs:lastSha=9012210f86a074a4cbfdb72045b1d2af2654573b -->
 
 
 

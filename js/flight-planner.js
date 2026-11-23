@@ -10,7 +10,7 @@ import { loadFreqSources, getServiceFreq } from './freq-sia.js';
 import { getSiaAirfield } from './sia-data.js';
 import { isAeroNight } from './engine.js';
 import { _distToSegmentNm } from './alternates.js';
-import { distanceNm as greatCircleDistanceNm } from './geo.js';
+import { distanceNm as greatCircleDistanceNm, initialBearingDeg, destinationPoint } from './geo.js';
 function _officialElevFt(icao, apt = null) {
     return getSiaAirfield(icao)?.elevFt ?? apt?.elevation ?? null;
 }
@@ -277,19 +277,8 @@ async function _routeObstacles(elevProfile, corridorNm = OBSTACLE_CORRIDOR_NM) {
         return obstaclesNearRoute(elevProfile.points, data?.obstacles, corridorNm);
     } catch { return null; }
 }
-function _destPoint(lat, lon, brgDeg, distNm) {
-    const R = 3440.065, d = distNm / R, b = brgDeg * Math.PI / 180;
-    const p1 = lat * Math.PI / 180, l1 = lon * Math.PI / 180;
-    const p2 = Math.asin(Math.sin(p1) * Math.cos(d) + Math.cos(p1) * Math.sin(d) * Math.cos(b));
-    const l2 = l1 + Math.atan2(Math.sin(b) * Math.sin(d) * Math.cos(p1), Math.cos(d) - Math.sin(p1) * Math.sin(p2));
-    return { lat: p2 * 180 / Math.PI, lon: l2 * 180 / Math.PI };
-}
-function _bearingDeg(a, b) {
-    const p1 = a.lat * Math.PI / 180, p2 = b.lat * Math.PI / 180, dl = (b.lon - a.lon) * Math.PI / 180;
-    const y = Math.sin(dl) * Math.cos(p2);
-    const x = Math.cos(p1) * Math.sin(p2) - Math.sin(p1) * Math.cos(p2) * Math.cos(dl);
-    return (Math.atan2(y, x) * 180 / Math.PI + 360) % 360;
-}
+const _destPoint = destinationPoint;
+const _bearingDeg = (a, b) => initialBearingDeg(a.lat, a.lon, b.lat, b.lon);
 export function bandSamplePoints(points, offsetsNm = ZSECU_OFFSETS_NM) {
     const pts = (points || []).filter(p => Number.isFinite(p.lat) && Number.isFinite(p.lon));
     const out = [];
