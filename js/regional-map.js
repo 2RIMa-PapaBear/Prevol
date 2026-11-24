@@ -2,10 +2,10 @@ import { state, I18N, fetchAvecRelais, memoGet, memoSet, surfaceLabel, escapeHtm
 import { renommerCodeRoute, renommerCodeAltitudes } from './leg-altitudes.js';
 import { installerDeclutter } from './map-declutter.js';
 import { installerGestesCarte } from './map-gestures.js';
-import { metarVisiCeilingHund } from './vfr-minima.js';
+import { metarVisiCeilingHund, metarPopupDonnees } from './vfr-minima.js';
 import { getAirportByICAO, getAirportsInBbox, enrichAirport, forgetAirport } from './ui-module.js';
 import { parseWaypointsField, formatWaypointsField, registerFreeWpResolver, _wpDisplayName } from './flight-planner-ui.js';
-import { parseVisiToMeters, parseWindGroupToKt, getCeiling, getFlightCategory, parseMetarQnhOat, CAT_COLORS } from './core.js';
+import { parseVisiToMeters, getCeiling, getFlightCategory, CAT_COLORS } from './core.js';
 import { confirmerIntegre } from './confirm-modal.js';
 import { retirerPoint } from './retrait-point.js';
 import { HAZARD_COLORS } from './sigmet.js';
@@ -1100,47 +1100,7 @@ function _categoryFromMetar(raw) {
 }
 
 const CAT_PIN_COLORS = CAT_COLORS;
-function _decodeMetarForPopup(raw) {
-    if (!raw) return null;
-    const d = { wind: null, visi: null, ceiling: null, temp: null, dew: null, qnh: null };
-    const wg = parseWindGroupToKt(raw);
-    if (wg) {
-        const dir = wg.variable ? 'VRB' : wg.dir + '°';
-        d.wind = `${dir} ${wg.speed} kt` + (wg.gust != null ? ` (G ${wg.gust})` : '');
-    }
-    if (/\bCAVOK\b/.test(raw)) d.visi = 'CAVOK';
-    else {
-        const vc = metarVisiCeilingHund(raw);
-        const m = vc?.visiM;
-        if (m != null) {
-            d.visi = m >= 10000 ? '≥ 10 km' : (m >= 1000 ? (m / 1000).toFixed(m % 1000 ? 1 : 0) + ' km' : m + ' m');
-        }
-    }
-
-    if (!/CAVOK|NSC|SKC|NCD/.test(raw)) {
-        let ceil = null;
-        for (const cm of raw.matchAll(/\b(BKN|OVC)(\d{3})\b/g)) {
-            const alt = parseInt(cm[2], 10);
-            if (ceil === null || alt < ceil) ceil = alt;
-        }
-        if (ceil === null) {
-            const vv = raw.match(/\bVV(\d{3})\b/);
-            if (vv) ceil = parseInt(vv[1], 10);
-        }
-        if (ceil !== null) d.ceiling = ceil * 100 + ' ft';
-    }
-
-    const tm = raw.match(/\s(M?\d{2})\/(M?\d{2})?\s/);
-    if (tm) {
-        const parseT = (s) => s == null ? null : (s.startsWith('M') ? '-' + s.slice(1) : s) + '°C';
-        d.temp = parseT(tm[1]);
-        d.dew = parseT(tm[2]);
-    }
-    const qnhVal = parseMetarQnhOat(raw).qnh;
-    if (qnhVal != null) d.qnh = qnhVal + ' hPa';
-
-    return d;
-}
+const _decodeMetarForPopup = metarPopupDonnees;
 const _oaciSymMarkers = new Set();
 function _updateAirportSymByZoom() {
     if (!_map) return;

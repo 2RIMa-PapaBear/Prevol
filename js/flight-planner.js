@@ -601,6 +601,36 @@ export function computeLeg2Fuel({ distNm = null, localMin = null, tasKt, fuelBur
         totalL: ceil1(navL + groundL + reserveL),
     };
 }
+// Bilan carburant d'une 2ᵉ étape enchaînée sans ravitaillement. saisie : { icao, min } du formulaire ;
+// terrain : { lat, lon, name } du code saisi s'il est connu ; dest1 : arrivée de l'étape 1 ; fuelL : carburant
+// embarqué (0 ou null si non saisi) ; capaciteL : capacité totale des réservoirs ; totalL1 : requis de l'étape 1.
+// Vers un terrain : réserve réglementaire ; sans terrain, vol local de saisie.min minutes : réserve de vol local.
+export function leg2Bilan({ saisie = {}, terrain = null, dest1 = null, ac = null, isNight = false,
+    tasKt, burnLph, fuelL = null, capaciteL = null, totalL1 = null } = {}) {
+    const icao = String(saisie.icao || '').toUpperCase();
+    const icaoValide = /^[A-Z][A-Z0-9]{3}$/.test(icao);
+    const localMin = Math.max(0, Math.min(600, Math.round(parseFloat(saisie.min)) || 0));
+    let info = null;
+    if (icaoValide && terrain?.lat != null && terrain?.lon != null && dest1?.lat != null && dest1?.lon != null) {
+        info = { icao, name: terrain.name && terrain.name !== icao ? terrain.name : null,
+                 distNm: greatCircleDistanceNm(dest1.lat, dest1.lon, terrain.lat, terrain.lon) };
+    }
+    const perso = Number.isFinite(ac?.reserveExtraMin) ? Math.max(0, Math.min(60, ac.reserveExtraMin)) : 0;
+    const leg2 = (info || localMin > 0) ? computeLeg2Fuel({
+        distNm: info ? info.distNm : null,
+        localMin: info ? null : localMin,
+        tasKt, fuelBurnLph: burnLph,
+        reserveMin: (info ? regulatoryReserveMin({ isNight, isULM: !!ac?.isULM }) : localReserveMin(ac, isNight)) + perso,
+    }) : null;
+    const onBoardRaw = fuelL > 0 ? fuelL : null;
+    // Embarqué et requis comptent tous deux l'inutilisable : plafond = capacité totale.
+    const usable = capaciteL;
+    const onBoard = (onBoardRaw != null && usable != null) ? Math.min(onBoardRaw, usable) : onBoardRaw;
+    const req2legs = (leg2 && totalL1 != null) ? Math.round((totalL1 + leg2.totalL) * 10) / 10 : null;
+    const manque = (req2legs != null && onBoard != null) ? Math.round((req2legs - onBoard) * 10) / 10 : null;
+    return { icao: info ? info.icao : (icaoValide ? icao : ''), icaoInconnu: !info && icaoValide,
+             info, localMin, leg2, onBoard, onBoardRaw, usable, req2legs, manque };
+}
 
 export async function computeFlightPlan(fromIcao, toIcao, params) {
     if (!Number.isFinite(params?.tasKt) || params.tasKt <= 0) return null;

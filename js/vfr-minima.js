@@ -1,4 +1,4 @@
-import { state, memoGet, parseVisiToMeters, getCeiling, findActiveValueAtHour, evaluateVmc, VMC_MINIMA } from './core.js';
+import { state, memoGet, parseVisiToMeters, getCeiling, findActiveValueAtHour, evaluateVmc, VMC_MINIMA, parseWindGroupToKt, parseMetarQnhOat } from './core.js';
 import { hasUnmeasuredCeiling, parseDirectionalMinVisi, DIRECTIONAL_VISI_LIMIT_M } from './metar.js';
 // Visibilité retenue pour les minima : la minimale directionnelle si elle est sous 1 500 m (N15).
 function _withDirectionalMin(visiM, cleaned) {
@@ -36,6 +36,38 @@ export function metarVisiCeilingHund(raw) {
     visiM = _withDirectionalMin(visiM, cleaned);
     const ceilHund = clouds.length ? getCeiling(clouds.join(' ')) : 999;
     return { visiM, ceilHund };
+}
+// Valeurs affichées dans la bulle METAR de la carte. Le plafond suit getCeiling, comme le GO/NO-GO :
+// BKN, OVC ou VV le plus bas ; VV/// (ciel invisible, hauteur non mesurée) compte pour un plafond à 0.
+export function metarPopupDonnees(raw) {
+    if (!raw) return null;
+    const d = { wind: null, visi: null, ceiling: null, temp: null, dew: null, qnh: null };
+    const wg = parseWindGroupToKt(raw);
+    if (wg) {
+        const dir = wg.variable ? 'VRB' : wg.dir + '°';
+        d.wind = `${dir} ${wg.speed} kt` + (wg.gust != null ? ` (G ${wg.gust})` : '');
+    }
+    const vc = metarVisiCeilingHund(raw);
+    if (/\bCAVOK\b/.test(raw)) d.visi = 'CAVOK';
+    else {
+        const m = vc?.visiM;
+        if (m != null) {
+            d.visi = m >= 10000 ? '≥ 10 km' : (m >= 1000 ? (m / 1000).toFixed(m % 1000 ? 1 : 0) + ' km' : m + ' m');
+        }
+    }
+    const ceilHund = vc?.ceilHund;
+    if (ceilHund != null && ceilHund < 999) {
+        d.ceiling = ceilHund * 100 + ' ft' + (/\bVV\/\/\//.test(raw) && ceilHund === 0 ? ' (VV///)' : '');
+    }
+    const tm = raw.match(/\s(M?\d{2})\/(M?\d{2})?\s/);
+    if (tm) {
+        const parseT = (s) => s == null ? null : (s.startsWith('M') ? '-' + s.slice(1) : s) + '°C';
+        d.temp = parseT(tm[1]);
+        d.dew = parseT(tm[2]);
+    }
+    const qnhVal = parseMetarQnhOat(raw).qnh;
+    if (qnhVal != null) d.qnh = qnhVal + ' hPa';
+    return d;
 }
 export function metarVisiCeiling(raw) {
     if (!raw) return null;

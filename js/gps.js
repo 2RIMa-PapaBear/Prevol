@@ -2,7 +2,7 @@ import { state } from './core.js';
 import { etiquetteHtml, CLASSE_POPUP } from './etiquette.js';
 import { vrForType, chronoThresholdKt } from './aircraft-database.js';
 import { getActiveAircraft } from './aircraft-fleet.js';
-import { volSave, volAll, volDel, volDurMs, volName, toGpx, toKml, toG1000Csv, download, deriveKinematics, flightVectorGeom, DERIVE_MAX_MS } from './gps-vols.js';
+import { volSave, volAll, volDel, volDurMs, volName, toGpx, toKml, toG1000Csv, download, deriveKinematics, flightVectorGeom, DERIVE_MAX_MS, capEtVitesse, suivreChrono } from './gps-vols.js';
 import { readCurrentPlan, planPoints } from './flight-plan-io.js';
 import { getRegisteredMap } from './map-registry.js';
 
@@ -14,9 +14,6 @@ const VECTOR_MAX_MIN = 5;
 const VECTOR_MIN_MS = 5;
 const VECTOR_EMA = 0.35;
 let ftStartMs = chronoThresholdKt(55) / 1.94384;
-const CHRONO_FIXES = 3;
-const CHRONO_ACC_MAX_M = 50;
-const CHRONO_STOP_MS = 60000;
 let chronoUp = 0;
 let chronoBelowT = null;
 const VOL_MIN_MS = (typeof window !== 'undefined' && Number(window.__gpsVolMinMs)) || 300000;
@@ -423,10 +420,9 @@ function onFix(pos) {
     const prev = (lastFix && lastFixT) ? { ll: lastFix, t: lastFixT } : null;
     const dtMs = prev ? t - prev.t : null;
     const kin = deriveKinematics(prev, { ll, t });
-    if (Number.isFinite(c.heading)) { lastHdg = c.heading; haveHdg = true; }
-    else if (kin) { lastHdg = kin.hdg; haveHdg = true; }
-    else if (dtMs == null || dtMs > DERIVE_MAX_MS) haveHdg = false;
-    let spd = Number.isFinite(c.speed) ? c.speed : (kin ? kin.spdMs : null);
+    const cv = capEtVitesse(c, kin, dtMs, { hdg: lastHdg, ok: haveHdg });
+    lastHdg = cv.hdg; haveHdg = cv.ok;
+    const spd = cv.spd;
     if (dtMs != null && dtMs > DERIVE_MAX_MS && !Number.isFinite(c.speed) && !Number.isFinite(c.heading)) {
         if (!staleWarned) { staleWarned = true; showErr(T().errStale); }
     } else if (kin || Number.isFinite(c.speed) || Number.isFinite(c.heading)) staleWarned = false;
@@ -443,24 +439,11 @@ function onFix(pos) {
             hdg: haveHdg ? Math.round(lastHdg * 10) / 10 : null,
             acc: Number.isFinite(c.accuracy) ? c.accuracy : null,
         });
-        if (Number.isFinite(spd) && spd >= ftStartMs && Number.isFinite(lastAcc) && lastAcc <= CHRONO_ACC_MAX_M) {
-            chronoUp = Math.min(chronoUp + 1, CHRONO_FIXES);
-            chronoBelowT = null;
-            if (!curVol.flightStartT && chronoUp >= CHRONO_FIXES) {
-                curVol.flightStartT = t;
-                _dossier(m => m.surDecollage(t));
-            }
-        } else {
-            chronoUp = 0;
-            if (curVol.flightStartT) {
-                if (chronoBelowT == null) chronoBelowT = t;
-                else if (t - chronoBelowT >= CHRONO_STOP_MS) {
-                    const tPose = chronoBelowT;
-                    curVol.flightStartT = null; chronoBelowT = null;
-                    _dossier(m => m.surAtterrissage(tPose, { lat: c.latitude, lon: c.longitude }));
-                }
-            }
-        }
+        const ch = suivreChrono({ up: chronoUp, belowT: chronoBelowT, startT: curVol.flightStartT },
+            { t, spd, acc: lastAcc }, ftStartMs);
+        chronoUp = ch.up; chronoBelowT = ch.belowT; curVol.flightStartT = ch.startT;
+        if (ch.evt?.type === 'decollage') _dossier(m => m.surDecollage(ch.evt.t));
+        else if (ch.evt?.type === 'atterrissage') _dossier(m => m.surAtterrissage(ch.evt.t, { lat: c.latitude, lon: c.longitude }));
         // Passage aux points du plan → heures réelles proposées sur le log (fix assez précis seulement).
         if (!(c.accuracy > 150)) _dossier(m => m.surPositionGps({ lat: c.latitude, lon: c.longitude, t }));
     }

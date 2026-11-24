@@ -1,0 +1,203 @@
+// Calculs sortis des modules d'interface (audit séparation calcul / affichage, 24/11) :
+// chrono GPS (gps.js → gps-vols.js), carburant de la 2ᵉ étape (flight-planner-ui.js → flight-planner.js),
+// formulaire de centrage (fleet-ui.js → wb-core.js), bulle METAR de la carte (regional-map.js → vfr-minima.js).
+import { test, describe } from 'node:test';
+import assert from 'node:assert/strict';
+
+const _store = new Map();
+globalThis.localStorage = {
+    getItem: (k) => (_store.has(k) ? _store.get(k) : null),
+    setItem: (k, v) => _store.set(k, String(v)),
+    removeItem: (k) => _store.delete(k),
+    clear: () => _store.clear(),
+};
+
+const { suivreChrono, capEtVitesse, CHRONO_STOP_MS, DERIVE_MAX_MS } = await import('../js/gps-vols.js');
+const { leg2Bilan } = await import('../js/flight-planner.js');
+const { saisieWbVide, saisieDepuisWb, wbDepuisSaisie, nombreSaisi, massToKg, armToMm } = await import('../js/wb-core.js');
+const { metarPopupDonnees } = await import('../js/vfr-minima.js');
+const { distanceNm } = await import('../js/geo.js');
+
+describe('Chrono GPS du temps de vol', () => {
+    const SEUIL = 20;
+    const rapide = (t, acc = 10) => ({ t, spd: 25, acc });
+    const lent = (t) => ({ t, spd: 2, acc: 10 });
+    const enchainer = (fixes, etat = {}) => {
+        const evts = [];
+        for (const f of fixes) { etat = suivreChrono(etat, f, SEUIL); if (etat.evt) evts.push(etat.evt); }
+        return { etat, evts };
+    };
+
+    test('décollage au 3ᵉ fix rapide et précis, daté de ce fix', () => {
+        const { etat, evts } = enchainer([rapide(0), rapide(1000), rapide(2000)]);
+        assert.deepEqual(evts, [{ type: 'decollage', t: 2000 }]);
+        assert.equal(etat.startT, 2000);
+    });
+    test('deux fixes rapides ne suffisent pas', () => {
+        const { etat, evts } = enchainer([rapide(0), rapide(1000)]);
+        assert.deepEqual(evts, []);
+        assert.equal(etat.startT, null);
+    });
+    test('un fix moins précis que 50 m remet le compte à zéro', () => {
+        const { evts } = enchainer([rapide(0), rapide(1000, 60), rapide(2000), rapide(3000)]);
+        assert.deepEqual(evts, []);
+        const suite = enchainer([rapide(0), rapide(1000, 60), rapide(2000), rapide(3000), rapide(4000)]);
+        assert.deepEqual(suite.evts, [{ type: 'decollage', t: 4000 }]);
+    });
+    test('vitesse inconnue : pas de décollage', () => {
+        const { evts } = enchainer([0, 1000, 2000].map(t => ({ t, spd: null, acc: 10 })));
+        assert.deepEqual(evts, []);
+    });
+    test('atterrissage après 60 s sous le seuil, daté du premier fix lent', () => {
+        const enVol = { up: 3, belowT: null, startT: 1000 };
+        const a = enchainer([lent(10000), lent(10000 + CHRONO_STOP_MS - 1000)], enVol);
+        assert.deepEqual(a.evts, [], '59 s : pas encore posé');
+        const b = enchainer([lent(10000), lent(10000 + CHRONO_STOP_MS)], enVol);
+        assert.deepEqual(b.evts, [{ type: 'atterrissage', t: 10000 }]);
+        assert.equal(b.etat.startT, null);
+    });
+    test('un passage rapide relance l\'attente de l\'atterrissage', () => {
+        const enVol = { up: 3, belowT: null, startT: 1000 };
+        const { evts, etat } = enchainer([lent(10000), rapide(40000), lent(50000), lent(50000 + CHRONO_STOP_MS - 1000)], enVol);
+        assert.deepEqual(evts, []);
+        assert.equal(etat.belowT, 50000);
+    });
+});
+
+describe('Route et vitesse sol d\'un fix GPS', () => {
+    const kin = { hdg: 123, spdMs: 40 };
+    test('le GPS prime sur la dérivation', () => {
+        assert.deepEqual(capEtVitesse({ heading: 90, speed: 30 }, kin, 1000), { hdg: 90, ok: true, spd: 30 });
+    });
+    test('sans route ni vitesse GPS : dérivées du fix précédent', () => {
+        assert.deepEqual(capEtVitesse({}, kin, 1000), { hdg: 123, ok: true, spd: 40 });
+    });
+    test('sans dérivation : la route précédente reste valable un temps', () => {
+        assert.deepEqual(capEtVitesse({}, null, DERIVE_MAX_MS, { hdg: 45, ok: true }), { hdg: 45, ok: true, spd: null });
+        assert.deepEqual(capEtVitesse({}, null, DERIVE_MAX_MS + 1, { hdg: 45, ok: true }), { hdg: 45, ok: false, spd: null });
+        assert.equal(capEtVitesse({}, null, null, { hdg: 45, ok: true }).ok, false);
+    });
+});
+
+describe('Carburant de la 2ᵉ étape', () => {
+    const dest1 = { lat: 48, lon: 2 };
+    const terrain = { lat: 48.5, lon: 2.5, name: 'Terrain B' };
+    const base = { dest1, tasKt: 100, burnLph: 30, totalL1: 40 };
+
+    test('NCO.OP.125 : vers un terrain, réserve finale de 30 min de jour, 45 min de nuit', () => {
+        const jour = leg2Bilan({ ...base, saisie: { icao: 'lfbb' }, terrain });
+        assert.equal(jour.icao, 'LFBB');
+        assert.equal(jour.info.name, 'Terrain B');
+        assert.ok(Math.abs(jour.info.distNm - distanceNm(48, 2, 48.5, 2.5)) < 1e-9);
+        assert.equal(jour.leg2.isLocal, false);
+        assert.equal(jour.leg2.reserveMin, 30);
+        assert.equal(leg2Bilan({ ...base, saisie: { icao: 'LFBB' }, terrain, isNight: true }).leg2.reserveMin, 45);
+    });
+    test('Arrêté OPS-ULM art. 4.1.4 : réserve ULM de 15 min de jour vers un terrain', () => {
+        const b = leg2Bilan({ ...base, saisie: { icao: 'LFBB' }, terrain, ac: { isULM: true } });
+        assert.equal(b.leg2.reserveMin, 15);
+    });
+    test('Arrêté du 24/07/1991 § 5.6.4 : sans terrain, vol local avec sa réserve', () => {
+        const b = leg2Bilan({ ...base, saisie: { min: '60' } });
+        assert.equal(b.info, null);
+        assert.equal(b.localMin, 60);
+        assert.equal(b.leg2.isLocal, true);
+        assert.equal(b.leg2.reserveMin, 30);
+        assert.equal(b.leg2.totalL, 52.5);
+        assert.equal(b.req2legs, 92.5);
+    });
+    test('réserve personnelle ajoutée, limitée à 60 min ; durée locale limitée à 600 min', () => {
+        assert.equal(leg2Bilan({ ...base, saisie: { min: '60' }, ac: { reserveExtraMin: 10 } }).leg2.reserveMin, 40);
+        assert.equal(leg2Bilan({ ...base, saisie: { min: '60' }, ac: { reserveExtraMin: 90 } }).leg2.reserveMin, 90);
+        assert.equal(leg2Bilan({ ...base, saisie: { min: '900' } }).localMin, 600);
+        assert.equal(leg2Bilan({ ...base, saisie: { min: 'abc' } }).localMin, 0);
+    });
+    test('carburant embarqué plafonné à la capacité, manque calculé', () => {
+        const b = leg2Bilan({ ...base, saisie: { min: '60' }, fuelL: 80, capaciteL: 150 });
+        assert.equal(b.onBoard, 80);
+        assert.equal(b.manque, 12.5);
+        const plein = leg2Bilan({ ...base, saisie: { min: '60' }, fuelL: 200, capaciteL: 150 });
+        assert.equal(plein.onBoardRaw, 200);
+        assert.equal(plein.onBoard, 150);
+        assert.equal(plein.manque, -57.5);
+        assert.equal(leg2Bilan({ ...base, saisie: { min: '60' }, fuelL: 0 }).manque, null);
+    });
+    test('code OACI valide mais terrain inconnu : signalé, aucune étape calculée', () => {
+        const b = leg2Bilan({ ...base, saisie: { icao: 'LFZZ' } });
+        assert.equal(b.icaoInconnu, true);
+        assert.equal(b.icao, 'LFZZ');
+        assert.equal(b.leg2, null);
+        assert.equal(leg2Bilan({ ...base, saisie: { icao: 'XX' } }).icao, '');
+    });
+});
+
+describe('Formulaire de centrage', () => {
+    const wb = {
+        units: { mass: 'kg', arm: 'mm' },
+        emptyMassKg: 600, emptyArmMm: 900, mtowKg: 1000, minPilotKg: null, fuelDensity: 0.72,
+        envelope: [[600, 850], [1000, 850], [1000, 1000]],
+        stations: [
+            { name: 'Pilote', fuel: false, armMm: 950, maxKg: 130 },
+            { name: 'Essence', fuel: true, armMm: 1000, maxKg: null, capacityL: 100 },
+        ],
+    };
+    test('aller-retour données avion → saisie → données avion sans perte', () => {
+        assert.deepEqual(wbDepuisSaisie(saisieDepuisWb(wb)), wb);
+    });
+    test('virgule décimale et unités lbs / in converties en kg / mm', () => {
+        const d = saisieDepuisWb(wb);
+        d.units = { mass: 'lbs', arm: 'in' };
+        d.emptyMass = '1320,5'; d.emptyArm = '35,4';
+        d.envelope = [[1300, 33], [2200, 33], [2200, 39]];
+        const r = wbDepuisSaisie(d);
+        assert.equal(r.emptyMassKg, massToKg(1320.5, 'lbs'));
+        assert.equal(r.emptyArmMm, armToMm(35.4, 'in'));
+        assert.equal(nombreSaisi('3,5'), 3.5);
+    });
+    test('densité hors 0,5-1,2 ramenée à 0,72', () => {
+        const d = saisieDepuisWb(wb);
+        d.density = '2';
+        assert.equal(wbDepuisSaisie(d).fuelDensity, 0.72);
+        d.density = '0,8';
+        assert.equal(wbDepuisSaisie(d).fuelDensity, 0.8);
+    });
+    test('saisie refusée : masse à vide nulle ou enveloppe de moins de 3 points', () => {
+        const d = saisieDepuisWb(wb);
+        assert.equal(wbDepuisSaisie({ ...d, emptyMass: '0' }), null);
+        assert.equal(wbDepuisSaisie({ ...d, envelope: d.envelope.slice(0, 2) }), null);
+        assert.equal(wbDepuisSaisie(null), null);
+        assert.equal(wbDepuisSaisie(saisieWbVide()), null);
+    });
+});
+
+describe('Bulle METAR de la carte', () => {
+    test('Audit 07/11, R-19 : VV/// donne un plafond à 0 ft, comme le GO/NO-GO', () => {
+        const d = metarPopupDonnees('LFRN 241030Z 24012G25KT 0800 FG VV/// 08/08 Q1013');
+        assert.equal(d.ceiling, '0 ft (VV///)');
+        assert.equal(d.visi, '800 m');
+        assert.equal(d.wind, '240° 12 kt (G 25)');
+    });
+    test('le plafond retient le VV s\'il est plus bas qu\'un BKN', () => {
+        assert.equal(metarPopupDonnees('LFRN 241030Z 24012KT 3000 BR BKN010 VV002 08/07 Q1013').ceiling, '200 ft');
+    });
+    test('une couche BKN suivie de CB compte dans le plafond', () => {
+        const d = metarPopupDonnees('LFRN 241030Z 18010KT 9999 BKN015CB 15/M02 Q0998');
+        assert.equal(d.ceiling, '1500 ft');
+        assert.equal(d.dew, '-02°C');
+        assert.equal(d.visi, '≥ 10 km');
+    });
+    test('CAVOK et NSC : pas de plafond', () => {
+        const c = metarPopupDonnees('LFRN 241030Z VRB03KT CAVOK 12/05 Q1021');
+        assert.equal(c.visi, 'CAVOK');
+        assert.equal(c.ceiling, null);
+        assert.equal(c.wind, 'VRB 3 kt');
+        assert.equal(metarPopupDonnees('LFRN 241030Z 18010KT 9999 NSC 15/10 Q1015').ceiling, null);
+    });
+    test('visibilité en km arrondie, QNH en hPa', () => {
+        const d = metarPopupDonnees('LFRN 241030Z 18010KT 4500 BR SCT020 15/10 Q1015');
+        assert.equal(d.visi, '4.5 km');
+        assert.equal(d.ceiling, null);
+        assert.equal(d.qnh, '1015 hPa');
+        assert.equal(metarPopupDonnees(''), null);
+    });
+});

@@ -11,6 +11,7 @@ import { normImmat, chercherImmat, libelleFiche, fichesProches } from './immat.j
 import {
     defaultStations, computeWb, resolveLoads, mountWbChart,
     armToMm, armFromMm, massToKg, massFromKg, armDecimals, envelopeSelfCrossings,
+    saisieWbVide, saisieDepuisWb, wbDepuisSaisie, nombreSaisi,
 } from './wb-core.js';
 
 let _onCloseCallback = null;
@@ -669,64 +670,10 @@ function _formError(msg) {
     el.textContent = msg;
     document.getElementById('fleet-name')?.focus();
 }
-function _defaultWbDraft() {
-    return {
-        units: { mass: 'kg', arm: 'mm' },
-        emptyMass: '', emptyArm: '', mtow: '', minPilot: '', density: '0.72',
-        stations: defaultStations().map(s => ({ ...s, arm: '', max: '' })),
-        envelope: [],
-    };
-}
-function _wbDraftFrom(ac) {
-    const wb = ac.wb, u = wb.units;
-    const d = _defaultWbDraft();
-    d.units = { mass: u.mass, arm: u.arm };
-    d.emptyMass = String(+massFromKg(wb.emptyMassKg, u.mass).toFixed(1));
-    d.emptyArm = String(+armFromMm(wb.emptyArmMm, u.arm).toFixed(armDecimals(u.arm)));
-    d.mtow = wb.mtowKg ? String(Math.round(massFromKg(wb.mtowKg, u.mass))) : '';
-    d.minPilot = wb.minPilotKg ? String(Math.round(massFromKg(wb.minPilotKg, u.mass))) : '';
-    d.density = String(wb.fuelDensity);
-    d.stations = wb.stations.map(s => ({
-        name: s.name, fuel: !!s.fuel,
-        arm: (s.armMm != null && isFinite(s.armMm))
-            ? String(+armFromMm(s.armMm, u.arm).toFixed(armDecimals(u.arm))) : '',
-        max: s.fuel ? (s.capacityL ? String(s.capacityL) : '') : (s.maxKg ? String(Math.round(massFromKg(s.maxKg, u.mass))) : ''),
-    }));
-    d.envelope = wb.envelope.map(([m, a]) => [
-        +massFromKg(m, u.mass).toFixed(1),
-        +armFromMm(a, u.arm).toFixed(armDecimals(u.arm)),
-    ]);
-    return d;
-}
-function _num(v) { return parseFloat(String(v ?? '').replace(',', '.')); }
-function _draftToWb() {
-    const d = _wbDraft;
-    if (!d) return null;
-    const u = d.units;
-    const em = _num(d.emptyMass), ea = _num(d.emptyArm);
-    if (!isFinite(em) || em <= 0 || !isFinite(ea)) return null;
-    const envelope = d.envelope
-        .map(p => [_num(p[0]), _num(p[1])])
-        .filter(p => isFinite(p[0]) && p[0] > 0 && isFinite(p[1]))
-        .map(p => [massToKg(p[0], u.mass), armToMm(p[1], u.arm)]);
-    if (envelope.length < 3) return null;
-    const stations = d.stations
-        .map(s => ({ name: String(s.name || '').trim() || 'Poste', fuel: !!s.fuel,
-                     arm: _num(s.arm), max: _num(s.max) }))
-        .map(s => ({ name: s.name, fuel: s.fuel,
-                     armMm: isFinite(s.arm) ? armToMm(s.arm, u.arm) : null,
-                     maxKg: (!s.fuel && isFinite(s.max) && s.max > 0) ? massToKg(s.max, u.mass) : null,
-                     ...(s.fuel ? { capacityL: (isFinite(s.max) && s.max > 0) ? s.max : null } : {}) }));
-    const mt = _num(d.mtow), de = _num(d.density), mp = _num(d.minPilot);
-    return {
-        units: { mass: u.mass, arm: u.arm },
-        emptyMassKg: massToKg(em, u.mass), emptyArmMm: armToMm(ea, u.arm),
-        mtowKg: (isFinite(mt) && mt > 0) ? massToKg(mt, u.mass) : null,
-        minPilotKg: (isFinite(mp) && mp > 0) ? massToKg(mp, u.mass) : null,
-        fuelDensity: (isFinite(de) && de > 0.5 && de < 1.2) ? de : 0.72,
-        envelope, stations,
-    };
-}
+const _defaultWbDraft = saisieWbVide;
+const _wbDraftFrom = (ac) => saisieDepuisWb(ac.wb);
+const _num = nombreSaisi;
+const _draftToWb = () => wbDepuisSaisie(_wbDraft);
 function _renderWbSection() {
     const body = document.getElementById('fleet-wb-body');
     if (!body || !_wbDraft) return;

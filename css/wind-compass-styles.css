@@ -40,12 +40,12 @@ html:not(.theme-light) .wind-arrow-glow { display: inline; }
 
 .rwy-bubble:hover {
     transform: translateY(-2px);
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+    box-shadow: 0 4px 12px rgb(var(--rgb-noir) / 0.3);
 }
 
 .rwy-bubble.active {
     font-weight: 900;
-    box-shadow: 0 0 12px rgba(74, 222, 128, 0.3);
+    box-shadow: 0 0 12px rgb(var(--rgb-vert) / 0.3);
 }
 @media (prefers-reduced-motion: reduce) {
     .wind-arrow {

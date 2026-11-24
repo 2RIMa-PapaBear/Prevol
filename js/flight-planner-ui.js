@@ -283,7 +283,7 @@ import { getLastNotamFetchTs } from './notam.js';
 import { getSelectedNotams, getCurrentNotams } from './notam.js';
 import { computeWb, resolveLoads, stopBurnsL } from './wb-core.js';
 import { makeCollapsible } from './collapsible.js';
-import { nightCoverRows, computeFlightPlan, computeMultiLegFlightPlan, getDefaultAircraftPerf, greatCircleDistanceNm, computeLeg2Fuel, RESERVES, computeLocalFuelDevis, localReserveMin, localFlightIsNight, regulatoryReserveMin, vfrCruiseLevel, magneticTrackDeg, navLogLegs, meanGroundSpeedKt, routeTitleCodes, legMapLabel, escaleCode, basculerEscale, inverserEscales, passagesEscale } from './flight-planner.js';
+import { nightCoverRows, computeFlightPlan, computeMultiLegFlightPlan, getDefaultAircraftPerf, greatCircleDistanceNm, leg2Bilan, RESERVES, computeLocalFuelDevis, localFlightIsNight, vfrCruiseLevel, magneticTrackDeg, navLogLegs, meanGroundSpeedKt, routeTitleCodes, legMapLabel, escaleCode, basculerEscale, inverserEscales, passagesEscale } from './flight-planner.js';
 // Angle sur trois chiffres (000-359), vide si inconnu.
 // Schéma de piste du PDF : le SVG de l'écran (takeoff-profile.js) rendu en image, pour que
 // le dossier imprimé montre exactement la même représentation.
@@ -1230,37 +1230,20 @@ function _readLeg2(plan) {
 function _leg2Compute(plan, isNight, tas, burn) {
     const saved = _readLeg2(plan);
     const icao = String(saved.icao || '').toUpperCase();
-    const localMin = Math.max(0, Math.min(600, Math.round(parseFloat(saved.min)) || 0));
-    const dest1 = (Array.isArray(plan.waypoints) && plan.waypoints.length)
-        ? plan.waypoints[plan.waypoints.length - 1] : plan.to;
-    let info = null;
-    if (/^[A-Z][A-Z0-9]{3}$/.test(icao)) {
-        const apt = getAirportByICAO(icao);
-        const memo = memoGet(icao);
-        const lat = memo?.lat ?? apt?.lat ?? null, lon = memo?.lon ?? apt?.lon ?? null;
-        if (lat != null && lon != null && dest1?.lat != null && dest1?.lon != null) {
-            info = { icao, name: apt?.name && apt.name !== icao ? apt.name : null,
-                     distNm: greatCircleDistanceNm(dest1.lat, dest1.lon, lat, lon) };
-        }
-    }
+    const apt = icao ? getAirportByICAO(icao) : null;
+    const memo = icao ? memoGet(icao) : null;
+    const lat = memo?.lat ?? apt?.lat ?? null, lon = memo?.lon ?? apt?.lon ?? null;
     const ac = getActiveAircraft();
-    const perso = Number.isFinite(ac?.reserveExtraMin) ? Math.max(0, Math.min(60, ac.reserveExtraMin)) : 0;
-    const leg2 = (info || localMin > 0) ? computeLeg2Fuel({
-        distNm: info ? info.distNm : null,
-        localMin: info ? null : localMin,
-        tasKt: tas, fuelBurnLph: burn,
-        reserveMin: (info ? regulatoryReserveMin({ isNight, isULM: !!ac?.isULM }) : localReserveMin(ac, isNight)) + perso,
-    }) : null;
-    const loads = resolveLoads(getActiveAircraftId());
-    const onBoardRaw = loads.fuelL > 0 ? loads.fuelL : null;
-    // Embarqué et requis comptent tous deux l'inutilisable : plafond = capacité totale.
-    const usable = fuelCapacityOf(ac);
-    const onBoard = (onBoardRaw != null && usable != null) ? Math.min(onBoardRaw, usable) : onBoardRaw;
-    const req2legs = (leg2 && plan.fuel.totalL != null) ? Math.round((plan.fuel.totalL + leg2.totalL) * 10) / 10 : null;
-    const manque = (req2legs != null && onBoard != null) ? Math.round((req2legs - onBoard) * 10) / 10 : null;
-    return { saved, icao: info ? info.icao : (/^[A-Z][A-Z0-9]{3}$/.test(icao) ? icao : ''),
-             icaoInconnu: !info && /^[A-Z][A-Z0-9]{3}$/.test(icao),
-             info, localMin, leg2, onBoard, onBoardRaw, usable, req2legs, manque };
+    const bilan = leg2Bilan({
+        saisie: saved,
+        terrain: lat != null && lon != null ? { lat, lon, name: apt?.name } : null,
+        dest1: (Array.isArray(plan.waypoints) && plan.waypoints.length) ? plan.waypoints[plan.waypoints.length - 1] : plan.to,
+        ac, isNight, tasKt: tas, burnLph: burn,
+        fuelL: resolveLoads(getActiveAircraftId()).fuelL,
+        capaciteL: fuelCapacityOf(ac),
+        totalL1: plan.fuel.totalL,
+    });
+    return { saved, ...bilan };
 }
 
 function _leg2InnerHtml(plan, isFr, isNight, tas, burn) {

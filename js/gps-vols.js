@@ -79,6 +79,44 @@ export function deriveKinematics(prev, cur) {
     if (!derivableDt(dtMs)) return null;
     return { spdMs: _distM(prev.ll, cur.ll) / (dtMs / 1000), hdg: bearingDeg(prev.ll, cur.ll) };
 }
+// Route et vitesse sol d'un fix : celles du GPS, sinon dérivées du fix précédent. Sans l'une ni l'autre,
+// la route précédente reste valable tant que le fix précédent date de moins de DERIVE_MAX_MS.
+// prec : { hdg, ok } du fix précédent. Rend { hdg, ok, spd } (spd en m/s, null si inconnue).
+export function capEtVitesse(coords, kin, dtMs, prec = { hdg: 0, ok: false }) {
+    let hdg = prec.hdg, ok = prec.ok;
+    if (Number.isFinite(coords.heading)) { hdg = coords.heading; ok = true; }
+    else if (kin) { hdg = kin.hdg; ok = true; }
+    else if (dtMs == null || dtMs > DERIVE_MAX_MS) ok = false;
+    const spd = Number.isFinite(coords.speed) ? coords.speed : (kin ? kin.spdMs : null);
+    return { hdg, ok, spd };
+}
+// Chrono du temps de vol : décollage après CHRONO_FIXES fixes de suite au-dessus du seuil, chacun précis
+// à CHRONO_ACC_MAX_M près ; atterrissage après CHRONO_STOP_MS sous le seuil, daté du premier fix lent.
+export const CHRONO_FIXES = 3;
+export const CHRONO_ACC_MAX_M = 50;
+export const CHRONO_STOP_MS = 60000;
+// etat : { up, belowT, startT } ; fix : { t, spd (m/s), acc (m) } ; seuilMs : vitesse de décollage en m/s.
+// Rend le nouvel état et evt : null, { type: 'decollage', t } ou { type: 'atterrissage', t }.
+export function suivreChrono(etat, fix, seuilMs) {
+    let { up = 0, belowT = null, startT = null } = etat || {};
+    const { t, spd, acc } = fix;
+    let evt = null;
+    if (Number.isFinite(spd) && spd >= seuilMs && Number.isFinite(acc) && acc <= CHRONO_ACC_MAX_M) {
+        up = Math.min(up + 1, CHRONO_FIXES);
+        belowT = null;
+        if (!startT && up >= CHRONO_FIXES) { startT = t; evt = { type: 'decollage', t }; }
+    } else {
+        up = 0;
+        if (startT) {
+            if (belowT == null) belowT = t;
+            else if (t - belowT >= CHRONO_STOP_MS) {
+                evt = { type: 'atterrissage', t: belowT };
+                startT = null; belowT = null;
+            }
+        }
+    }
+    return { up, belowT, startT, evt };
+}
 export function destPointM(ll, hdgDeg, distM) {
     const p = destinationPoint(ll[0], ll[1], hdgDeg, distM / 1852);
     return [p.lat, ((p.lon + 540) % 360) - 180];

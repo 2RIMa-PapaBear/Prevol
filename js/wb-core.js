@@ -322,3 +322,63 @@ export function mountWbChart(host, wb, calc, isFr = true, opts = {}) {
     }
     return () => { host.innerHTML = ''; };
 }
+
+// Formulaire de centrage de la flotte : valeurs saisies (texte, unités du manuel) <-> données avion (kg, mm).
+// Virgule décimale acceptée ; densité hors 0,5-1,2 ramenée à 0,72 ; enveloppe de moins de 3 points refusée.
+export function saisieWbVide() {
+    return {
+        units: { mass: 'kg', arm: 'mm' },
+        emptyMass: '', emptyArm: '', mtow: '', minPilot: '', density: '0.72',
+        stations: defaultStations().map(s => ({ ...s, arm: '', max: '' })),
+        envelope: [],
+    };
+}
+export function saisieDepuisWb(wb) {
+    const u = wb.units;
+    const d = saisieWbVide();
+    d.units = { mass: u.mass, arm: u.arm };
+    d.emptyMass = String(+massFromKg(wb.emptyMassKg, u.mass).toFixed(1));
+    d.emptyArm = String(+armFromMm(wb.emptyArmMm, u.arm).toFixed(armDecimals(u.arm)));
+    d.mtow = wb.mtowKg ? String(Math.round(massFromKg(wb.mtowKg, u.mass))) : '';
+    d.minPilot = wb.minPilotKg ? String(Math.round(massFromKg(wb.minPilotKg, u.mass))) : '';
+    d.density = String(wb.fuelDensity);
+    d.stations = wb.stations.map(s => ({
+        name: s.name, fuel: !!s.fuel,
+        arm: (s.armMm != null && isFinite(s.armMm))
+            ? String(+armFromMm(s.armMm, u.arm).toFixed(armDecimals(u.arm))) : '',
+        max: s.fuel ? (s.capacityL ? String(s.capacityL) : '') : (s.maxKg ? String(Math.round(massFromKg(s.maxKg, u.mass))) : ''),
+    }));
+    d.envelope = wb.envelope.map(([m, a]) => [
+        +massFromKg(m, u.mass).toFixed(1),
+        +armFromMm(a, u.arm).toFixed(armDecimals(u.arm)),
+    ]);
+    return d;
+}
+export function nombreSaisi(v) { return parseFloat(String(v ?? '').replace(',', '.')); }
+export function wbDepuisSaisie(d) {
+    if (!d) return null;
+    const u = d.units;
+    const em = nombreSaisi(d.emptyMass), ea = nombreSaisi(d.emptyArm);
+    if (!isFinite(em) || em <= 0 || !isFinite(ea)) return null;
+    const envelope = d.envelope
+        .map(p => [nombreSaisi(p[0]), nombreSaisi(p[1])])
+        .filter(p => isFinite(p[0]) && p[0] > 0 && isFinite(p[1]))
+        .map(p => [massToKg(p[0], u.mass), armToMm(p[1], u.arm)]);
+    if (envelope.length < 3) return null;
+    const stations = d.stations
+        .map(s => ({ name: String(s.name || '').trim() || 'Poste', fuel: !!s.fuel,
+                     arm: nombreSaisi(s.arm), max: nombreSaisi(s.max) }))
+        .map(s => ({ name: s.name, fuel: s.fuel,
+                     armMm: isFinite(s.arm) ? armToMm(s.arm, u.arm) : null,
+                     maxKg: (!s.fuel && isFinite(s.max) && s.max > 0) ? massToKg(s.max, u.mass) : null,
+                     ...(s.fuel ? { capacityL: (isFinite(s.max) && s.max > 0) ? s.max : null } : {}) }));
+    const mt = nombreSaisi(d.mtow), de = nombreSaisi(d.density), mp = nombreSaisi(d.minPilot);
+    return {
+        units: { mass: u.mass, arm: u.arm },
+        emptyMassKg: massToKg(em, u.mass), emptyArmMm: armToMm(ea, u.arm),
+        mtowKg: (isFinite(mt) && mt > 0) ? massToKg(mt, u.mass) : null,
+        minPilotKg: (isFinite(mp) && mp > 0) ? massToKg(mp, u.mass) : null,
+        fuelDensity: (isFinite(de) && de > 0.5 && de < 1.2) ? de : 0.72,
+        envelope, stations,
+    };
+}

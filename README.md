@@ -398,6 +398,7 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 ## Journal des versions
 <!-- Journal régénéré automatiquement par scripts/update-docs.mjs à chaque `npm run pub`. -->
 <!-- debut journal -->
+- **2026-11-24** — Refactor : calculs sortis de l'interface (chrono GPS, carburant 2e étape, saisie centrage, bulle METAR) ; CSS : classes mortes retirées,…
 - **2026-11-23** — Refactor : doublons regroupés (IndexedDB et cache commun, distance, cap et point d'arrivée, favoris, altitude mini, déclinaison, fenêtres…
 - **2026-11-23** — openAIP: maj automatique espaces (crawl) (2026-11-23)
 - **2026-11-23** — AIRAC: fréquences eAIP + sup AIP (2026-11-23)
@@ -412,9 +413,8 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 - **2026-11-20** — Notices FR/EN moins pénibles à lire : prise en main en cinq étapes, résumés « En bref », détails d'expert repliés, paragraphes découpés,…
 - **2026-11-20** — Guides METAR, TAF et fenêtre VFR plus lisibles : texte en 15 px, lignes de 72 caractères au plus, tableaux lisibles sur téléphone ; pied de…
 - **2026-11-20** — Canal test : guides METAR/TAF/fenêtre VFR, mentions légales et confidentialité ajoutés à l'envoi (les liens de l'accueil menaient à une 404)
-- **2026-11-20** — Notices FR/EN plus sobres : papier crème, titres en casse normale, encadrés neutres à filet de couleur, tableaux allégés, CSS mort retiré,…
 <!-- fin journal -->
-<!-- docs:lastSha=9012210f86a074a4cbfdb72045b1d2af2654573b -->
+<!-- docs:lastSha=8be0d923621c83a3926c1989f75fef536b084bfc -->
 
 
 
