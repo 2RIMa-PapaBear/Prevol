@@ -98,3 +98,4 @@ lighthouse-reference.json
 fraicheur.md
 
 data/*.json.gz
+.deploy-test-empreintes.json

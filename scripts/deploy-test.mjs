@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import { Client } from 'basic-ftp';
+import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { Readable } from 'node:stream';
@@ -14,6 +15,8 @@ const REMOTE_TEST_DIR = 'test';
 
 const DRY = process.argv.includes('--dry-run');
 const MIRROR = process.argv.includes('--mirror');
+const FORCER = new Set((process.argv.find(a => a.startsWith('--forcer='))?.slice(9) || '').split(',').filter(Boolean));
+const EMPREINTES_PATH = path.join(ROOT, '.deploy-test-empreintes.json');
 
 const log = (m) => console.log(m);
 const warn = (m) => console.log('  ⚠ ' + m);
@@ -94,6 +97,15 @@ const patched = new Map();
 function sizeOf(rel) {
     return patched.has(rel) ? patched.get(rel).length : fs.statSync(path.join(ROOT, rel)).size;
 }
+function empreinte(rel) {
+    const contenu = patched.has(rel) ? patched.get(rel) : fs.readFileSync(path.join(ROOT, rel));
+    return createHash('sha1').update(contenu).digest('hex');
+}
+let empreintes = {};
+try { empreintes = JSON.parse(fs.readFileSync(EMPREINTES_PATH, 'utf8')); } catch { }
+const aEnvoyer = (rel) => ALWAYS.has(rel) || FORCER.has(rel)
+    || remoteFiles.get(rel) !== sizeOf(rel)
+    || (empreintes[rel] !== undefined && empreintes[rel] !== empreinte(rel));
 function sourceOf(rel) {
     return patched.has(rel)
         ? Readable.from(patched.get(rel))
@@ -143,7 +155,7 @@ try {
     process.exit(1);
 }
 const ALWAYS = new Set(['index.html', 'sw.js']);
-const toUpload = ordreUpload(localFiles.filter(rel => ALWAYS.has(rel) || remoteFiles.get(rel) !== sizeOf(rel)));
+const toUpload = ordreUpload(localFiles.filter(aEnvoyer));
 const remoteOnly = [...remoteFiles.keys()].filter(r => !localFiles.includes(r));
 log(`À envoyer : ${toUpload.length} · À jour : ${localFiles.length - toUpload.length}` +
     (remoteOnly.length ? ` · Distants orphelins : ${remoteOnly.length}${MIRROR ? ' (suppression)' : ' (rapport seul — --mirror pour supprimer)'}` : ''));
@@ -180,6 +192,7 @@ for (const rel of toUpload) {
             else await new Promise(r => setTimeout(r, 3000 * attempt));
         }
     }
+    if (done) empreintes[rel] = empreinte(rel);
     if (done && ++sent % 10 === 0) log(`  … ${sent}/${toUpload.length} envoyés`);
 }
 
@@ -196,6 +209,9 @@ if (MIRROR && remoteOnly.length) {
     log(`Orphelins distants supprimés : ${del}/${remoteOnly.length}`);
 }
 client.close();
+
+for (const rel of localFiles) if (empreintes[rel] === undefined && remoteFiles.get(rel) === sizeOf(rel)) empreintes[rel] = empreinte(rel);
+fs.writeFileSync(EMPREINTES_PATH, JSON.stringify(empreintes));
 
 log(`\nCANAL TEST : ${sent} envoyé(s), ${errors} en erreur` +
     (errors ? ' — RELANCER la commande : elle reprend là où elle s\'est arrêtée.' : ' — terminé.'));

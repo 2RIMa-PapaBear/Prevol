@@ -1,6 +1,18 @@
-function _avecGz(url) {
+export const DONNEES_COMPRESSEES = [
+    'data/airports.json',
+    'data/sia-airspaces.json',
+    'data/obstacles.json',
+    'data/radio-points.json',
+    'data/freq-sia.json',
+    'data/sia-runways.json',
+    'data/sia-airfields.json',
+];
+
+function _versionGz(url) {
     const i = url.indexOf('?');
-    return i < 0 ? `${url}.gz` : `${url.slice(0, i)}.gz${url.slice(i)}`;
+    const chemin = i < 0 ? url : url.slice(0, i);
+    if (!DONNEES_COMPRESSEES.includes(chemin)) return null;
+    return i < 0 ? `${chemin}.gz` : `${chemin}.gz${url.slice(i)}`;
 }
 
 async function _decoder(res) {
@@ -14,9 +26,10 @@ async function _decoder(res) {
 }
 
 export async function chargerJson(url, init = {}, doFetch = fetch) {
-    if (typeof DecompressionStream === 'function') {
+    const gz = _versionGz(url);
+    if (gz && typeof DecompressionStream === 'function') {
         try {
-            const res = await doFetch(_avecGz(url), init);
+            const res = await doFetch(gz, init);
             if (res.ok) return await _decoder(res);
         } catch (e) {
             if (init.signal?.aborted) throw e;

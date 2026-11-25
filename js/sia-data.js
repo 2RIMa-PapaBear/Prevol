@@ -1,4 +1,5 @@
 import { idbOpen, idbGet, idbPut, creerStores } from './idb.js';
+import { chargerJson } from './json-compresse.js';
 import { distanceNm } from './geo.js';
 const IDB_NAME = 'meteo-taf-cache';
 const IDB_VERSION = 2;
@@ -35,9 +36,7 @@ export async function loadSiaAux() {
             if (cached?.data && Date.now() - cached.ts < TTL_MS
                 && !(cached.data.airac && cached.data.airac < airacInForce())) return cached.data;
             try {
-                const res = await fetch(`${file}?t=${cached?.ts || 0}`, { signal: AbortSignal.timeout(10000) });
-                if (!res.ok) throw new Error(`HTTP ${res.status}`);
-                const data = await res.json();
+                const data = await chargerJson(`${file}?t=${cached?.ts || 0}`, { signal: AbortSignal.timeout(10000) });
                 _idbPut(key, data);
                 return data;
             } catch {

@@ -1,15 +1,11 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import zlib from 'node:zlib';
+import { DONNEES_COMPRESSEES } from '../js/json-compresse.js';
 
-export const DONNEES_COMPRESSEES = [
-    'data/airports.json',
-    'data/sia-airspaces.json',
-    'data/obstacles.json',
-    'data/radio-points.json',
-];
+export { DONNEES_COMPRESSEES };
 
-export const SCRIPT_COMPRESSION = 'scripts/donnees-compressees.mjs';
+export const SCRIPT_COMPRESSION = 'js/json-compresse.js';
 
 export const versCompresse = (rel) => `${rel}.gz`;
 

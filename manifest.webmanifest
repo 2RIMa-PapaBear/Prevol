@@ -47,5 +47,42 @@
       "type": "image/png",
       "purpose": "maskable"
     }
+  ],
+  "screenshots": [
+    {
+      "src": "assets/accueil/graphique-taf.jpg",
+      "sizes": "766x859",
+      "type": "image/jpeg",
+      "form_factor": "narrow",
+      "label": "Graphique METAR et TAF sur 24 heures, avec les heures de jour et de nuit"
+    },
+    {
+      "src": "assets/accueil/calcul-navigation.jpg",
+      "sizes": "800x912",
+      "type": "image/jpeg",
+      "form_factor": "narrow",
+      "label": "Calcul de la navigation : cap, temps de vol, carburant et minima VFR"
+    },
+    {
+      "src": "assets/accueil/centrage.jpg",
+      "sizes": "800x908",
+      "type": "image/jpeg",
+      "form_factor": "narrow",
+      "label": "Masse et centrage de votre avion"
+    },
+    {
+      "src": "assets/accueil/carte-navigation.jpg",
+      "sizes": "1440x1000",
+      "type": "image/jpeg",
+      "form_factor": "wide",
+      "label": "Carte de navigation avec la route, les espaces aériens et le profil des nuages"
+    },
+    {
+      "src": "assets/accueil/perfs-piste.jpg",
+      "sizes": "800x639",
+      "type": "image/jpeg",
+      "form_factor": "wide",
+      "label": "Performances au décollage et à l'atterrissage selon la piste"
+    }
   ]
 }

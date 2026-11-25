@@ -6,6 +6,7 @@ let _overrides = null;
 let _loading = null;
 
 import { airacInForce } from './sia-data.js';
+import { chargerJson } from './json-compresse.js';
 import { idbOpen, idbGet, idbPut } from './idb.js';
 
 async function _fetchJsonCached(url, idbKey) {
@@ -14,9 +15,7 @@ async function _fetchJsonCached(url, idbKey) {
         && !(cached.data.airac && cached.data.airac < airacInForce())) return cached.data;
     try {
         const sep = url.includes('?') ? '&' : '?';
-        const res = await fetch(url + `${sep}t=${cached?.ts || 0}`);
-        if (!res.ok) return cached?.data || null;
-        const data = await res.json();
+        const data = await chargerJson(url + `${sep}t=${cached?.ts || 0}`);
         _idbPut(idbKey, data);
         return data;
     } catch { return cached?.data || null; }

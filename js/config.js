@@ -6,7 +6,8 @@ export const config = {
 };
 export async function applyLocalOverride() {
     try {
-        const m = await import('./config.local.js');
+        const canalTest = typeof location !== 'undefined' && location.pathname.startsWith('/test/');
+        const m = await import(canalTest ? '/js/config.local.js' : './config.local.js');
         if (m.PROXY_URL) config.PROXY_URL = m.PROXY_URL;
         if (m.OPENAIP_API_KEY) config.OPENAIP_API_KEY = m.OPENAIP_API_KEY;
         if (m.CORS_PROXY_KEY) config.CORS_PROXY_KEY = m.CORS_PROXY_KEY;
