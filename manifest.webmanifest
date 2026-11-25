@@ -1,7 +1,8 @@
 {
   "name": "Prévol",
   "short_name": "Prévol",
-  "description": "Décodez et visualisez graphiquement les messages météo aéronautiques METAR et TAF. Outil gratuit pour pilotes.",
+  "id": "./",
+  "description": "Briefing VFR gratuit pour pilotes : METAR et TAF décodés, GO/NO-GO météo, planification de la nav, log de nav et dossier de vol PDF, cartes VAC, NOTAM, suivi GPS du vol.",
   "lang": "fr",
   "start_url": ".",
   "scope": ".",
@@ -9,12 +10,42 @@
   "orientation": "any",
   "background_color": "#020617",
   "theme_color": "#020617",
-  "categories": ["navigation", "utilities", "weather"],
+  "categories": [
+    "travel",
+    "utilities",
+    "weather",
+    "navigation"
+  ],
   "icons": [
-    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
-    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
-    { "src": "icon-maskable.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "maskable" },
-    { "src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-maskable.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "maskable"
+    },
+    {
+      "src": "icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
   ]
 }

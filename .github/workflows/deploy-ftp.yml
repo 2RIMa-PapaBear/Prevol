@@ -90,6 +90,9 @@ jobs:
       - name: Tests (bloquants — aucun déploiement sur rouge)
         run: npm test
 
+      - name: Garde-fou SEO (bloquant)
+        run: node scripts/seo-check.mjs
+
       - name: Déploiement FTP + bump versions
         env:
           FTP_HOST: ${{ secrets.FTP_SERVER }}
@@ -97,11 +100,15 @@ jobs:
           FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
         run: node scripts/deploy-ftp.mjs --bump ${{ steps.base.outputs.args }}
 
+      - name: IndexNow (Bing, Yandex) — non bloquant
+        continue-on-error: true
+        run: node scripts/indexnow.mjs ${{ steps.base.outputs.args }}
+
       - name: Commit du bump (pose le marqueur [deploy])
         run: |
           git config user.name "deploy-bot"
           git config user.email "deploy-bot@users.noreply.github.com"
-          git add index.html sw.js
+          git add index.html sw.js sitemap.xml
           if git diff --cached --quiet; then
             echo "Aucun bump à committer (rien n'a été déployé)."
           else

@@ -13,6 +13,7 @@ Prévol : PWA de briefing VFR (météo METAR/TAF, plan de vol, log de nav PDF, p
 - **Un nouveau fichier de test n'est exécuté que s'il est ajouté à la liste du script `test-files` de `package.json`.** `npm test` lit cette liste, il ne parcourt pas `test/`.
 - Les fichiers `test/_*.mjs`, `test/check-*.mjs` et `test/*.html` sont des pages d'aperçu pour la vérification visuelle, pas des tests. `test/aide-horloge.mjs` est une aide importée par les tests.
 - `npm run serve` sert la copie de travail sur 127.0.0.1:8690. Le port se passe en argument ou par `$PORT` ; `.claude/launch.json` utilise 8691.
+- `node scripts/seo-check.mjs` est le garde-fou SEO, bloquant avant l'envoi FTP de la prod. Les pages indexables sont listées dans `scripts/seo-pages.mjs`, qui sert aussi au sitemap (régénéré au déploiement), à IndexNow et au `noindex` du canal test : une nouvelle page publique s'y ajoute.
 - `npm run precache` régénère la liste `PRECACHE` de `sw.js` et `AIRPORTS_DB_VERSION` (`js/db.js`), empreinte de `data/airports.json` : le relancer après toute modification de ce fichier. Un test échoue si `sw.js` n'est plus à jour, par exemple après l'ajout d'un module dans `js/`, `vendor/` ou `css/`.
 
 ## Déploiement : à ne lancer qu'avec l'accord explicite de l'utilisateur

@@ -9,6 +9,7 @@ import { fileURLToPath } from 'node:url';
 import { bumpVersions } from './bump-version.mjs';
 import { ordreUpload } from './deploy-order.mjs';
 import { ftpSecure } from './ftp-config.mjs';
+import { ecrireSitemap } from './sitemap.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const CONFIG_PATH = path.join(ROOT, 'deploy.config.json');
@@ -16,7 +17,7 @@ const STATE_PATH = path.join(ROOT, 'deploy.state.json');
 const ALLOWED = [
     'index.html', 'accueil.html', 'sw.js', 'manifest.webmanifest', 'favicon.ico', 'icon.svg', 'icon-180.png', 'icon-192.png', 'icon-512.png', 'icon-maskable.svg', 'icon-maskable-512.png', '.htaccess',
     'notice-fr.html', 'notice-en.html',
-    'robots.txt', 'sitemap.xml', 'og-image.png',
+    'robots.txt', 'sitemap.xml', 'og-image.png', '0e1ec4c08714a3ac84cd140282ddb605.txt',
     'googlede163c2d99f6240d.html',
     'guide-metar.html', 'guide-taf.html', 'guide-fenetre-vfr.html',
     'mentions-legales.html', 'confidentialite.html',
@@ -196,6 +197,10 @@ if (BUMP) {
         b.write();
         for (const f of ['index.html', 'sw.js']) if (!uploads.includes(f)) uploads.push(f);
         log(`  ↻ bump appliqué : index.html ?v=${b.vHtml} · sw.js CACHE='${b.vShell}'`);
+        if (ecrireSitemap()) {
+            if (!uploads.includes('sitemap.xml')) uploads.push('sitemap.xml');
+            log('  ↻ sitemap.xml régénéré (lastmod tirés de git)');
+        }
     }
 }
 
