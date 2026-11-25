@@ -10,9 +10,35 @@ function _statusColor(base) {
 let _updateInterval = null;
 let _currentIcao = null;
 let _lastStatus = null;
+
+let _attenteTimer = null;
+
+function _finAttente() {
+    clearTimeout(_attenteTimer);
+    _attenteTimer = setTimeout(() => {
+        const container = typeof document !== 'undefined' ? document.getElementById('flight-window-banner') : null;
+        if (container?.classList.contains('fw-attente')) {
+            container.classList.remove('fw-attente');
+            container.style.display = 'none';
+        }
+    }, 15000);
+    _attenteTimer?.unref?.();
+}
+
+if (typeof document !== 'undefined') _finAttente();
+
+export function reserveFlightWindow() {
+    const container = document.getElementById('flight-window-banner');
+    if (!container) return;
+    stopLiveUpdate();
+    if (container.style.display === 'none') return;
+    container.classList.add('fw-attente');
+    _finAttente();
+}
 export function showFlightWindow(icao) {
     const container = document.getElementById('flight-window-banner');
     if (!container) return;
+    container.classList.remove('fw-attente');
 
     _currentIcao = icao;
     if (!icao || typeof SunCalc === 'undefined') {
@@ -36,7 +62,7 @@ export function showFlightWindow(icao) {
 }
 export function hideFlightWindow() {
     const container = document.getElementById('flight-window-banner');
-    if (container) container.style.display = 'none';
+    if (container) { container.classList.remove('fw-attente'); container.style.display = 'none'; }
     stopLiveUpdate();
     _currentIcao = null;
 }

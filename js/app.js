@@ -6,13 +6,13 @@ import { tzGet, tzPut } from './db.js';
 import {
     sanitizeStorage, initAirportsDB, updateFavoritesUI, renderSearchHistory,
     initAutocomplete, handleInput, handleScroll, toggleLanguage, setLanguage,
-    updateFinalUI, _hideDashboard, addToHistory, toggleFavorite,
+    updateFinalUI, _hideDashboard, _reserveDashboard, finAttenteMeteo, addToHistory, toggleFavorite,
     updateHighlights, getAirportByICAO, getAirportsInBbox, _selectAndFetch, enrichAirport,
     getStartupFavorite, initGeoDepart
 } from './ui-module.js';
 import { initTheme, toggleTheme } from './night-mode.js';
 import { dataAgeUpdate, initDataAge } from './data-age.js';
-import { showFlightWindow, hideFlightWindow } from './flight-window.js';
+import { showFlightWindow, hideFlightWindow, reserveFlightWindow } from './flight-window.js';
 import { initFlightMode, setFlightMode, getFlightMode } from './flight-mode.js';
 import { renderGoNoGo, refreshPressureTrend, refreshSigmet, refreshFreezingLevel, refreshAirspaceCtx } from './go-nogo.js';
 import { toggleRegionalMap, showRegionalMapFor } from './regional-map.js';
@@ -156,6 +156,7 @@ export function genererGraphique() {
 
     if (!raw.trim() || raw.includes('Recherche') || raw.includes('Aucun message') || raw.includes('Erreur') || raw.includes('Error')) {
         _hideDashboard();
+        if (raw.trim() && !raw.includes('Recherche')) { finAttenteMeteo(); hideFlightWindow(); }
         displayWeatherAlerts(null);
         renderGoNoGo();
         showTakeoffWidget(null);
@@ -327,10 +328,10 @@ export function telechargerMessage(typeMessage) {
         if (ctx) ctx.clearRect(0, 0, canvas.width, canvas.height);
     }
     
-    _hideDashboard();
+    _reserveDashboard();
     clearInterval(state.horlogeInterval);
     displayWeatherAlerts(null);
-    hideFlightWindow();
+    reserveFlightWindow();
     updateHighlights();
 
     function nettoyerUI() {

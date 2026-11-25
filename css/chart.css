@@ -44,7 +44,7 @@ body {
         repeating-linear-gradient(90deg, transparent 0 47px, rgb(var(--rgb-sepia) / 0.10) 47px 48px),
         var(--papier);
     color: var(--encre);
-    font-family: 'DM Sans', 'Segoe UI', sans-serif;
+    font-family: 'DM Sans', 'DM Sans Repli', 'Segoe UI', sans-serif;
 }
 
 .sr-only, .skip-link { display: none; }
@@ -291,7 +291,7 @@ table.gd-t { width: 100%; border-collapse: collapse; margin: 14px 0 20px; font-s
     --border-color: var(--filet);
 }
 body {
-    font-family: 'DM Sans', Verdana, sans-serif;
+    font-family: 'DM Sans', 'DM Sans Repli', Verdana, sans-serif;
     background: var(--papier);
 }
 .acc-page {
@@ -306,7 +306,7 @@ body {
     background: linear-gradient(90deg, var(--hydro) 0%, var(--blanc) 50%, var(--drapeau-rouge) 100%) top / 100% 3px no-repeat;
 }
 .gd-hero h1, .acc-hero h1 {
-    font-family: 'DM Sans', Verdana, sans-serif; font-weight: 600;
+    font-family: 'DM Sans', 'DM Sans Repli', Verdana, sans-serif; font-weight: 600;
     font-size: 28px; line-height: 1.2; letter-spacing: 0; text-transform: none; color: var(--encre);
 }
 /* Le nom peint sur la piste reste en capitales, comme une marque au sol. */
@@ -324,7 +324,7 @@ body {
 .gd-hero .gd-brand:hover { background: var(--papier-2); border-color: var(--encre-2); color: var(--encre); }
 .acc-go, .acc-cta a, .gd-also a {
     gap: 8px; padding: 12px 20px; border-radius: 8px;
-    font-family: 'DM Sans', Verdana, sans-serif; font-size: 14px; font-weight: 500; letter-spacing: 0;
+    font-family: 'DM Sans', 'DM Sans Repli', Verdana, sans-serif; font-size: 14px; font-weight: 500; letter-spacing: 0;
     transition: background-color .15s, border-color .15s, color .15s;
 }
 .acc-go, .acc-cta .acc-go, .acc-final .acc-go { background: var(--primary); border: 1px solid var(--primary); color: var(--blanc); }
@@ -346,7 +346,7 @@ body {
 .acc-shot .acc-shot-bar i { width: 8px; height: 8px; background: var(--filet); }
 .acc-shot .acc-shot-bar span { margin-left: 8px; font-size: 11px; letter-spacing: 0; }
 .acc-h2, .gd-body h2, .leg-h2 {
-    margin: 48px 0 4px; font-family: 'DM Sans', Verdana, sans-serif;
+    margin: 48px 0 4px; font-family: 'DM Sans', 'DM Sans Repli', Verdana, sans-serif;
     font-size: 22px; font-weight: 600; letter-spacing: 0; text-transform: none;
 }
 .acc-h2::after, .gd-body h2::after { width: 48px; height: 2px; margin-top: 8px; background: var(--encre); }

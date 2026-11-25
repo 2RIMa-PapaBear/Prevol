@@ -68,7 +68,7 @@
     }
     </script>
 </head>
-<body>
+<body class="attente-meteo">
 <div id="app-boot" class="app-boot" role="status" aria-live="polite">
     <img src="icon-180.png" width="72" height="72" alt="" class="app-boot-logo">
     <span class="app-boot-txt">Prévol — chargement</span>
@@ -132,6 +132,7 @@
                 </div>
             </div>
         </div>
+        <section id="flight-window-banner" class="card flight-window fw-attente" role="status" aria-live="polite"></section>
 
         <div class="hpp-group search-group">
             <label for="icaoInput" class="sr-only">Code OACI de l'aéroport</label>
@@ -250,7 +251,6 @@
         <div id="route-to-name" class="route-to-name"></div>
     </section>
 
-    <section id="flight-window-banner" class="card flight-window" role="status" aria-live="polite" style="display:none;"></section>
     <section id="flight-file-panel" class="card flight-file-panel" style="display:none;"></section>
 
     <section id="takeoff-widget" class="card takeoff-panel" style="display:none;"></section>

@@ -24,6 +24,7 @@
 <meta name="twitter:description" content="Du METAR au dossier de vol imprimé : météo, planification, log de nav, suivi GPS en direct. Gratuit.">
 <meta name="twitter:image" content="https://papabear56.pages-perso.free.fr/og-image.png">
 <link rel="icon" href="favicon.ico" type="image/x-icon">
+<link rel="preload" href="fonts/DMSans-300-700-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="css/fonts.css?v=1.0">
 <link rel="stylesheet" href="css/chart.css?v=1.373">
 
@@ -62,7 +63,7 @@
         <div class="acc-row acc-row--hero">
             <figure class="acc-shot" style="margin:0;">
                 <div class="acc-shot-bar"><i></i><i></i><i></i><span>carte plein écran · LFRS → LFRZ → LFRH → LFRV · panneau Route &amp; profil d'élévation</span></div>
-                <img class="acc-img-entiere" src="assets/accueil/carte-navigation.jpg" alt="Carte de navigation plein écran : panneau Route, cap, distance, temps et altitude par tronçon, agglomérations survolées et profil d'élévation avec vents et zones traversées" decoding="async">
+                <img class="acc-img-entiere" src="assets/accueil/carte-navigation.jpg" srcset="assets/accueil/carte-navigation-760.jpg 760w, assets/accueil/carte-navigation.jpg 1440w" sizes="(max-width: 820px) 100vw, 800px" width="1440" height="1000" fetchpriority="high" alt="Carte de navigation plein écran : panneau Route, cap, distance, temps et altitude par tronçon, agglomérations survolées et profil d'élévation avec vents et zones traversées">
             </figure>
         </div>
     </div>
@@ -104,7 +105,7 @@
         </div>
         <div class="acc-card">
             <h2><span class="acc-ic"><svg style="width:17px;height:17px;" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 2v4.5C10 7.3 9.3 8 8.5 8H4"/><path d="M18 2v4.5c0 .8.7 1.5 1.5 1.5H24"/><path d="M4 8v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8"/><path d="M10 12h4"/><path d="M12 10v4"/></svg></span> Fiches terrain &amp; cartes VAC</h2>
-            <p>Fréquences officielles, pistes et avitaillement de chaque terrain, et les 421 cartes VAC françaises dans l'appli.</p>
+            <p>Fréquences officielles, pistes et avitaillement de chaque terrain, et les 420 cartes VAC françaises dans l'appli.</p>
         </div>
     </div>
 
@@ -112,45 +113,45 @@
         <div class="acc-row acc-row--meteo">
             <figure class="acc-shot" style="margin:0;">
                 <div class="acc-shot-bar"><i></i><i></i><i></i><span>briefing · verdict GO / NO-GO en tête</span></div>
-                <img src="assets/accueil/briefing-verdict.jpg" alt="Briefing : fenêtre de vol, verdict GO, rose des vents avec piste en service et catégorie VMC" loading="lazy" decoding="async">
+                <img src="assets/accueil/briefing-verdict.jpg" width="766" height="638" alt="Briefing : fenêtre de vol, verdict GO, rose des vents avec piste en service et catégorie VMC" loading="lazy" decoding="async">
             </figure>
             <figure class="acc-shot" style="margin:0;">
                 <div class="acc-shot-bar"><i></i><i></i><i></i><span>graphique TAF · ligne Soleil</span></div>
-                <img src="assets/accueil/graphique-taf.jpg" alt="Graphique TAF : vent, visibilité, météo et plafond dans le temps, nuit aéronautique et ligne Soleil" loading="lazy" decoding="async">
+                <img src="assets/accueil/graphique-taf.jpg" width="766" height="859" alt="Graphique TAF : vent, visibilité, météo et plafond dans le temps, nuit aéronautique et ligne Soleil" loading="lazy" decoding="async">
             </figure>
         </div>
         <div class="acc-row acc-row--securite">
             <figure class="acc-shot" style="margin:0;">
                 <div class="acc-shot-bar"><i></i><i></i><i></i><span>performances piste · plan de piste</span></div>
-                <img src="assets/accueil/perfs-piste.jpg" alt="Performances piste : plan de piste vu de dessus au décollage et à l'atterrissage, VR, 50 ft, marge et piste restante" loading="lazy" decoding="async">
+                <img src="assets/accueil/perfs-piste.jpg" width="800" height="639" alt="Performances piste : plan de piste vu de dessus au décollage et à l'atterrissage, VR, 50 ft, marge et piste restante" loading="lazy" decoding="async">
             </figure>
             <figure class="acc-shot" style="margin:0;">
                 <div class="acc-shot-bar"><i></i><i></i><i></i><span>survol d'agglomérations · hauteurs minimales</span></div>
-                <img src="assets/accueil/survol-agglomerations.jpg" alt="Survol d'agglomérations : altitude minimale par agglomération survolée et bouton Monter" loading="lazy" decoding="async">
+                <img src="assets/accueil/survol-agglomerations.jpg" width="778" height="462" alt="Survol d'agglomérations : altitude minimale par agglomération survolée et bouton Monter" loading="lazy" decoding="async">
             </figure>
         </div>
         <div class="acc-row acc-row--prepa">
             <figure class="acc-shot" style="margin:0;">
                 <div class="acc-shot-bar"><i></i><i></i><i></i><span>calcul de navigation · 4 étapes</span></div>
-                <img src="assets/accueil/calcul-navigation.jpg" alt="Calcul de navigation : route, cap magnétique, vent, dérive, carburant et minima VFR" loading="lazy" decoding="async">
+                <img src="assets/accueil/calcul-navigation.jpg" width="800" height="912" alt="Calcul de navigation : route, cap magnétique, vent, dérive, carburant et minima VFR" loading="lazy" decoding="async">
             </figure>
             <figure class="acc-shot" style="margin:0;">
                 <div class="acc-shot-bar"><i></i><i></i><i></i><span>centrage &amp; centrogramme</span></div>
-                <img src="assets/accueil/centrage.jpg" alt="Masse et centrage : chargement du jour et centrogramme avec enveloppe" loading="lazy" decoding="async">
+                <img src="assets/accueil/centrage.jpg" width="800" height="908" alt="Masse et centrage : chargement du jour et centrogramme avec enveloppe" loading="lazy" decoding="async">
             </figure>
             <figure class="acc-shot" style="margin:0;">
                 <div class="acc-shot-bar"><i></i><i></i><i></i><span>dossier de vol · vérifications avant impression</span></div>
-                <img src="assets/accueil/avant-impression.jpg" alt="Dossier de vol : vérifications et documents à bord avant impression" loading="lazy" decoding="async">
+                <img src="assets/accueil/avant-impression.jpg" width="540" height="720" alt="Dossier de vol : vérifications et documents à bord avant impression" loading="lazy" decoding="async">
             </figure>
         </div>
         <div class="acc-row acc-row--dossier">
             <figure class="acc-shot" style="margin:0;">
                 <div class="acc-shot-bar"><i></i><i></i><i></i><span>dossier de vol · tuiles de préparation</span></div>
-                <img src="assets/accueil/dossier-de-vol.jpg" alt="Dossier de vol : tuiles météo, NOTAM, VAC, carburant, performances et centrage" loading="lazy" decoding="async">
+                <img src="assets/accueil/dossier-de-vol.jpg" width="800" height="347" alt="Dossier de vol : tuiles météo, NOTAM, VAC, carburant, performances et centrage" loading="lazy" decoding="async">
             </figure>
             <figure class="acc-shot" style="margin:0;">
                 <div class="acc-shot-bar"><i></i><i></i><i></i><span>dossier NOTAM (SOFIA)</span></div>
-                <img src="assets/accueil/dossier-notam.png" alt="Dossier NOTAM officiel SOFIA filtré VFR" loading="lazy" decoding="async">
+                <img src="assets/accueil/dossier-notam.png" width="800" height="560" alt="Dossier NOTAM officiel SOFIA filtré VFR" loading="lazy" decoding="async">
             </figure>
         </div>
     </div>
@@ -231,7 +232,7 @@
         if (!shot) return;
         e.preventDefault();
         if (!img) { img = document.createElement('img'); lb.appendChild(img); }
-        img.src = shot.currentSrc || shot.src;
+        img.src = shot.src;
         img.alt = shot.alt || '';
         lb.classList.add('on');
     });

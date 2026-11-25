@@ -127,13 +127,35 @@ export function sanitizeStorage() {
     });
 }
 
+let _attenteDashboard = null;
+function _finAttenteDashboard() {
+    clearTimeout(_attenteDashboard);
+    document.getElementById('metar-dashboard')?.classList.remove('db-attente');
+    document.getElementById('decrypted-widgets')?.classList.remove('db-attente');
+}
+export function finAttenteMeteo() {
+    document.body?.classList.remove('attente-meteo');
+}
+if (typeof document !== 'undefined') setTimeout(() => document.body?.classList.remove('attente-meteo'), 15000)?.unref?.();
 export function _showDashboard(isMetar) {
+    _finAttenteDashboard();
+    finAttenteMeteo();
     const d = document.getElementById('metar-dashboard'); if (d) d.classList.add('visible');
     showDecryptedWidgets(true);
 }
 export function _hideDashboard() {
+    _finAttenteDashboard();
     const d = document.getElementById('metar-dashboard'); if (d) d.classList.remove('visible');
     showDecryptedWidgets(false);
+}
+export function _reserveDashboard() {
+    const d = document.getElementById('metar-dashboard');
+    if (!d?.classList.contains('visible')) { _hideDashboard(); return; }
+    d.classList.add('db-attente');
+    document.getElementById('decrypted-widgets')?.classList.add('db-attente');
+    clearTimeout(_attenteDashboard);
+    _attenteDashboard = setTimeout(() => { _hideDashboard(); finAttenteMeteo(); }, 15000);
+    _attenteDashboard?.unref?.();
 }
 
 export function _selectAndFetch(icao) {
