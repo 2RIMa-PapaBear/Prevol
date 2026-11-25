@@ -36,7 +36,7 @@ dans une PWA installable qui fonctionne aussi hors ligne.
 - **SIGMET / AIRMET** actifs autour du terrain : évalués pour le GO/NO-GO
   et tracés sur la carte régionale (bouton « SIGMET », polygones du
   phénomène rafraîchis avec le verdict). Les PIREP ont été retirés.
-- **Radar de précipitations** (RainViewer) en superposition carte.
+- **Radar de précipitations** (LibreWXR, RainViewer en secours) en superposition carte.
 - **Fenêtre de vol jour VFR** avec alerte de nuit (crépuscules calculés).
 - **Mode cockpit** (briefing express ultra-lisible) et **thème clair /
   sombre** persistant (l'ancien « mode nuit rouge » a été remplacé par le
@@ -163,7 +163,7 @@ dans une PWA installable qui fonctionne aussi hors ligne.
   SIA (420 terrains de France, AIRAC), visionneuse pdf.js 4 avec zoom et
   pages, **consultable hors ligne** après première ouverture (cache
   IndexedDB).
-- **Bouton « Circuit VAC »** sur la carte régionale (prod et test) : pose
+- **Bouton « Circuit VAC »** sur la carte régionale (canal de test et poste local seulement, absent en prod) : pose
   la page « Atterrissage à vue » entière sur la carte à partir du zoom 11,
   avec son fond blanc. Le calage est calculé une fois par cycle AIRAC
   (`scripts/georef-vac.mjs`, lancé en fin de `fetch-vac-atlas.mjs` ou par
@@ -242,10 +242,11 @@ dans une PWA installable qui fonctionne aussi hors ligne.
 |---|---|
 | [aviationweather.gov](https://aviationweather.gov/) | METAR, TAF, SIGMET, infos stations |
 | [SIA](https://www.sia.aviation-civile.gouv.fr/) (eAIP + XML AIRAC) | Fréquences officielles des terrains, espaces aériens France, radiophares, obstacles — cycle AIRAC 28 j (paternité mentionnée dans l'application) |
-| [SOFIA-Briefing](https://sofia-briefing.aviation-civile.gouv.fr/) (SIA) | Dossiers NOTAM officiels (plan de vol et zone 30 NM), via le relais |
+| [SOFIA-Briefing](https://sofia-briefing.aviation-civile.gouv.fr/) (SIA) | Dossiers NOTAM officiels (plan de vol et zone de vol local, 20 NM par défaut, réglable de 10 à 40 NM), via le relais |
 | [Open-Meteo](https://open-meteo.com/) | Prévisions, élévation, vents en altitude |
 | [openAIP](https://www.openaip.net/) | Terrains, espaces aériens mondiaux, radiophares et points VFR |
-| [RainViewer](https://rainviewer.com/) | Radar de précipitations |
+| [LibreWXR](https://librewxr.net/) (EUMETNET OPERA, CC-BY 4.0) | Radar de précipitations |
+| [RainViewer](https://rainviewer.com/) | Radar de précipitations, en secours de LibreWXR |
 | [OpenSky Network](https://opensky-network.org/) | Base des aéronefs : type d'un avion d'après son immatriculation (fiche flotte) — usage non commercial |
 | Relais CORS (Cloudflare Worker, dossier `worker/`) | Proxy met en cache les requêtes météo |
 
@@ -398,6 +399,7 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 ## Journal des versions
 <!-- Journal régénéré automatiquement par scripts/update-docs.mjs à chaque `npm run pub`. -->
 <!-- debut journal -->
+- **2026-11-25** — Nouveau logo Prévol (concept Cap)
 - **2026-11-24** — Refactor : calculs sortis de l'interface (chrono GPS, carburant 2e étape, saisie centrage, bulle METAR) ; CSS : classes mortes retirées,…
 - **2026-11-23** — Refactor : doublons regroupés (IndexedDB et cache commun, distance, cap et point d'arrivée, favoris, altitude mini, déclinaison, fenêtres…
 - **2026-11-23** — openAIP: maj automatique espaces (crawl) (2026-11-23)
@@ -412,9 +414,8 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 - **2026-11-21** — Dossier de vol : la tuile Météo suit les conditions VMC (rouge en IMC ou VMC non vérifiables, orange en conditions limites, R96) et la…
 - **2026-11-20** — Notices FR/EN moins pénibles à lire : prise en main en cinq étapes, résumés « En bref », détails d'expert repliés, paragraphes découpés,…
 - **2026-11-20** — Guides METAR, TAF et fenêtre VFR plus lisibles : texte en 15 px, lignes de 72 caractères au plus, tableaux lisibles sur téléphone ; pied de…
-- **2026-11-20** — Canal test : guides METAR/TAF/fenêtre VFR, mentions légales et confidentialité ajoutés à l'envoi (les liens de l'accueil menaient à une 404)
 <!-- fin journal -->
-<!-- docs:lastSha=8be0d923621c83a3926c1989f75fef536b084bfc -->
+<!-- docs:lastSha=6c3ed9841b8e5cf3b41d6bccbbea1e65bba9f625 -->
 
 
 

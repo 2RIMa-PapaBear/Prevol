@@ -21,7 +21,7 @@ const ALLOWED = [
     // Pages liées depuis l'accueil : sans elles, ses liens menaient à une 404 sur le canal test.
     'guide-metar.html', 'guide-taf.html', 'guide-fenetre-vfr.html',
     'mentions-legales.html', 'confidentialite.html',
-    'fonts/', 'icon-180.png', 'assets/oaci-symboles/',
+    'fonts/', 'icon-180.png', 'icon-192.png', 'icon-512.png', 'icon-maskable.svg', 'icon-maskable-512.png', 'assets/oaci-symboles/',
     'js/', 'css/', 'vendor/', 'data/', 'assets/accueil/',
     // Synchronisation par code secret (aussi en prod, base séparée).
     'sync/',

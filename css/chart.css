@@ -313,7 +313,8 @@ body {
 .acc-hero .runway .mid h1 { font-size: 30px; font-weight: 600; letter-spacing: 4px; text-transform: uppercase; color: var(--papier-bloc); }
 .acc-hero .runway .thr i { background: var(--papier-bloc); }
 .acc-hero .runway .axe { background: repeating-linear-gradient(90deg, var(--papier-bloc) 0 16px, transparent 16px 28px); }
-.acc-logo { width: 56px; height: 56px; margin: 0 auto 16px; border-radius: 12px; border-color: var(--filet); }
+.acc-logo { width: 56px; height: 56px; margin: 0 auto 16px; border: 0; background: none; }
+.acc-logo img { width: 100%; height: 100%; display: block; }
 .acc-sub { margin: 4px auto 8px; color: var(--encre); font-weight: 500; font-size: 16px; }
 .gd-hero p, .acc-hero p { color: var(--muet); font-size: 14px; line-height: 1.6; }
 .gd-hero .gd-brand, .acc-hero .gd-brand {
