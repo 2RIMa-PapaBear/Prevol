@@ -213,6 +213,7 @@ a.acc-card { text-decoration: none; color: inherit; }
 .gd-body strong { color: var(--encre); }
 .gd-body a { color: var(--primary); text-decoration: none; }
 .gd-body a:hover { text-decoration: underline; }
+.gd-body :is(p, li, td) a { text-decoration: underline; text-underline-offset: 2px; }
 .gd-body ul, .gd-body ol { padding-left: 22px; margin: 8px 0 16px; }
 
 table.gd-t { width: 100%; border-collapse: collapse; margin: 14px 0 20px; font-size: 12.5px; }

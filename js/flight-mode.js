@@ -40,7 +40,7 @@ export function setFlightMode(mode, { focus = true } = {}) {
     const toggle = document.getElementById('flight-mode-toggle');
     if (toggle) {
         toggle.setAttribute('data-mode', mode);
-        toggle.setAttribute('aria-pressed', String(mode === 'nav'));
+        toggle.setAttribute('aria-checked', String(mode === 'nav'));
         updateToggleLabels();
     }
     if (mode === 'local') {
@@ -97,7 +97,7 @@ export function initFlightMode() {
     if (toggle) {
         if (navInitiale) {
             toggle.setAttribute('data-mode', 'nav');
-            toggle.setAttribute('aria-pressed', 'true');
+            toggle.setAttribute('aria-checked', 'true');
         }
         toggle.addEventListener('click', toggleFlightMode);
         updateToggleLabels();

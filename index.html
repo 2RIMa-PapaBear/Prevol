@@ -125,7 +125,7 @@
                 <span class="header-subtitle" id="ui-subtitle">Briefing VFR complet<br><span class="sub-l2">de la météo au dossier de vol</span></span>
             </div>
             <div class="header-controls">
-                <div id="flight-mode-toggle" class="flight-mode-toggle" role="switch" aria-label="Mode de vol" aria-pressed="false" data-mode="local" title="Basculer entre vol local et navigation">
+                <div id="flight-mode-toggle" class="flight-mode-toggle" role="switch" aria-label="Mode de vol" aria-checked="false" data-mode="local" title="Basculer entre vol local et navigation">
                     <span class="seg seg-local" id="seg-local">Local</span>
                     <span class="seg seg-nav" id="seg-nav">Navigation</span>
                     <span class="seg-slider"></span>
@@ -321,7 +321,7 @@
     </div>
 </div>
 
-<div id="canvasTooltip" class="canvas-tooltip" role="tooltip"></div>
+<div id="canvasTooltip" class="canvas-tooltip" aria-hidden="true"></div>
 
 <nav id="mobile-tabs" class="mobile-tabs" aria-label="Sections du briefing">
     <button type="button" data-tab="meteo"><i data-lucide="cloud-sun"></i><span class="tab-dot"></span><span class="tab-lbl">Météo</span></button>

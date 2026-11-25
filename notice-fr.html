@@ -183,6 +183,7 @@
         details.detail > summary:hover { background: var(--raised); color: var(--text); }
         details.detail[open] > summary { margin-bottom: 8px; }
         td p, li > p { margin: 0 0 8px; } td p:last-child, li > p:last-child { margin-bottom: 0; }
+        .toc-nav a { display: inline-block; min-height: 24px; line-height: 24px; }
         @media (min-width: 1360px) {
             .container { margin-left: calc(50% - 368px); }
             .toc-nav { position: fixed; top: 24px; left: calc(50% - 592px); width: 208px; max-height: calc(100vh - 48px); overflow-y: auto; font-size: 13px; }
@@ -212,7 +213,7 @@
 </style>
 </head>
 <body>
-    <div class="container">
+    <div class="container" role="main">
         <a href="index.html" class="btn-back"><i data-lucide="arrow-left"></i> Retour à l'application</a>
         <h1><i data-lucide="book-open"></i> Notice d'utilisation</h1>
 <h2>Guide complet pour pilote VFR</h2>
