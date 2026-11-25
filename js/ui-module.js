@@ -1,4 +1,5 @@
 import { I18N, PALETTE, UNIFIED_RED, REGEX_BLOCKS_PATTERN, segmentsColores, parseVisiToMeters, getCeiling, findActiveValueAtHour, CAT_COLORS, getNearestAirport, getFlightCategory } from './core.js';
+import { chargerJson } from './json-compresse.js';
 import { state, memoGet } from './core.js';
 import { escapeHtml } from './core.js';
 import { dessinerGraphique, updateWindCompass, calculateFlightCategoryRobust, selectBestRunway, getForecastAtHour, UNKNOWN_CATEGORY } from './engine.js';
@@ -47,9 +48,7 @@ export async function initAirportsDB() {
     }
 
     try {
-        const r = await fetch(`data/airports.json?v=${AIRPORTS_DB_VERSION}`);
-        if (!r.ok) throw new Error(`HTTP ${r.status}`);
-        const data = await r.json();
+        const data = await chargerJson(`data/airports.json?v=${AIRPORTS_DB_VERSION}`);
         AIRPORTS = Array.isArray(data) ? data : [];
         rebuildIndex();
 

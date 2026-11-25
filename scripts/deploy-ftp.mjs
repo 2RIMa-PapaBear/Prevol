@@ -10,6 +10,7 @@ import { bumpVersions } from './bump-version.mjs';
 import { ordreUpload } from './deploy-order.mjs';
 import { ftpSecure } from './ftp-config.mjs';
 import { ecrireSitemap } from './sitemap.mjs';
+import { DONNEES_COMPRESSEES, SCRIPT_COMPRESSION, versCompresse, compresser } from './donnees-compressees.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const CONFIG_PATH = path.join(ROOT, 'deploy.config.json');
@@ -54,6 +55,13 @@ const minifyToTemp = async (f) => {
     return tmp;
 };
 
+const compresseToTemp = (f) => {
+    const tmp = path.join(os.tmpdir(), 'prevol-gz', versCompresse(f).replace(/[\/]/g, '__'));
+    fs.mkdirSync(path.dirname(tmp), { recursive: true });
+    fs.writeFileSync(tmp, compresser(ROOT, f));
+    return tmp;
+};
+
 const log = (m) => console.log(m);
 const ok = (m) => console.log('  ✓ ' + m);
 const warn = (m) => console.log('  ⚠ ' + m);
@@ -94,6 +102,9 @@ function collectFiles() {
         if (!isAllowed(file)) { skipped.push(file); continue; }
         if (status === 'D') deletes.push(file);
         else uploads.push(file);
+    }
+    if (lines.some(l => l.split('	')[1] === SCRIPT_COMPRESSION)) {
+        for (const f of DONNEES_COMPRESSEES) if (!uploads.includes(f) && fs.existsSync(path.join(ROOT, f))) uploads.push(f);
     }
     if (skipped.length) {
         log(`Fichiers modifiés hors périmètre prod (ignorés) : ${skipped.join(', ')}`);
@@ -164,11 +175,16 @@ async function deploy(uploads, deletes, headSha) {
                 }
             }
             ok(`upload ${f}${minifiable(f) ? ' (minifié)' : ''}`);
+            if (DONNEES_COMPRESSEES.includes(f)) {
+                await client.uploadFrom(compresseToTemp(f), versCompresse(remote));
+                ok(`upload ${versCompresse(f)} (compressé)`);
+            }
         }
         for (const f of deletes) {
             const remote = (cfg.remoteRoot || '/') + f;
             try { await client.remove(remote); ok(`supprimé ${f}`); }
             catch { warn(`suppression impossible de ${f} (fichier absent côté serveur ?)`); }
+            if (DONNEES_COMPRESSEES.includes(f)) await client.remove(versCompresse(remote)).catch(() => {});
         }
     } finally {
         client.close();
@@ -187,7 +203,7 @@ if (note) {
 if (!uploads.length && !deletes.length) { log('Rien à déployer.'); process.exit(0); }
 
 log(DRY ? '=== SIMULATION (dry-run) — rien ne sera envoyé ===' : '=== DÉPLOIEMENT FTP ===');
-for (const f of uploads) log(`  ↑ ${f}`);
+for (const f of uploads) log(`  ↑ ${f}${DONNEES_COMPRESSEES.includes(f) ? ` (+ ${versCompresse(f)})` : ''}`);
 for (const f of deletes) log(`  × ${f} (suppression)`);
 if (BUMP) {
     if (DRY) {

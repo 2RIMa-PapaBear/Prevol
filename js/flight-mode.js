@@ -21,6 +21,7 @@ export function setFlightMode(mode, { focus = true } = {}) {
     document.body.classList.remove('mode-local', 'mode-nav');
     document.body.classList.add(mode === 'nav' ? 'mode-nav' : 'mode-local');
     const rp = document.getElementById('route-planner');
+    if (rp) delete rp.dataset.navInitiale;
     const search = document.querySelector('.center-column > header.card .hpp-group.search-group');
     if (rp && search) {
         if (mode === 'nav') {
@@ -89,10 +90,15 @@ function updateToggleLabels() {
     if (navLbl) navLbl.textContent = lang === 'fr' ? 'Navigation' : 'Nav';
 }
 export function initFlightMode() {
-    setFlightMode('local');
+    const navInitiale = document.getElementById('route-planner')?.dataset.navInitiale === '1';
+    if (!navInitiale) setFlightMode('local');
 
     const toggle = document.getElementById('flight-mode-toggle');
     if (toggle) {
+        if (navInitiale) {
+            toggle.setAttribute('data-mode', 'nav');
+            toggle.setAttribute('aria-pressed', 'true');
+        }
         toggle.addEventListener('click', toggleFlightMode);
         updateToggleLabels();
     }

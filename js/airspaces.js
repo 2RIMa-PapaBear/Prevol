@@ -1,4 +1,5 @@
 import { config } from './config.js';
+import { chargerJson } from './json-compresse.js';
 import { state, escapeHtml } from './core.js';
 import { getServiceFreq } from './freq-sia.js';
 import { horLabel, MAX_BASE_FT, isRdpZone } from './airspace-profile.js';
@@ -272,9 +273,7 @@ async function _loadSiaItems() {
             && !(cached.data.airac && cached.data.airac < airacInForce());
         if (frais) { _siaItems = stamp(cached.data.items); _siaOk = true; return _siaItems; }
         try {
-            const res = await fetch(`data/sia-airspaces.json?t=${cached?.ts || 0}`, { signal: AbortSignal.timeout(15000) });
-            if (!res.ok) throw new Error(`HTTP ${res.status}`);
-            const d = await res.json();
+            const d = await chargerJson(`data/sia-airspaces.json?t=${cached?.ts || 0}`, { signal: AbortSignal.timeout(15000) });
             _siaItems = stamp(d.items.map(_expandFileItem));
             _siaOk = true;
             _idbPut('sia:airspaces:v7', { items: _siaItems, airac: d.airac });

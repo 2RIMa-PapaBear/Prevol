@@ -1,4 +1,5 @@
 
+import { chargerJson } from './json-compresse.js';
 import {
     AIRSPACE_STYLE, AIRSPACE_GROUPS, MAX_BASE_FT, _limitFt, _limitTxt, _rdpKey,
     _expandFileItem, _decodeType, _decodeIcaoClass, _geometryToLatLngs, fetchAirspacesForBbox,
@@ -219,8 +220,7 @@ export async function withOaciInfo(pts) {
             const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
             json = JSON.parse(fs.readFileSync(path.join(root, 'data', 'airports.json'), 'utf8'));
         } else {
-            const res = await fetch('data/airports.json', { cache: 'no-store' });
-            if (res.ok) json = await res.json();
+            json = await chargerJson('data/airports.json', { cache: 'no-store' });
         }
         const items = json?.items || json || [];
         aptByCode = new Map((Array.isArray(items) ? items : []).map((a) => [a.icao, a]));
@@ -249,9 +249,7 @@ export async function collectNavaids(bounds, route) {
             const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
             json = JSON.parse(fs.readFileSync(path.join(root, 'data', 'radio-points.json'), 'utf8'));
         } else {
-            const res = await fetch('data/radio-points.json', { cache: 'no-store' });
-            if (!res.ok) throw new Error(`HTTP ${res.status}`);
-            json = await res.json();
+            json = await chargerJson('data/radio-points.json', { cache: 'no-store' });
         }
     } catch { return []; }
     const parsed = parseRadioPoints(json);

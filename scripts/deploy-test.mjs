@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { ordreUpload, fichiersIgnores, donneesEnRetard } from './deploy-order.mjs';
 import { ftpSecure } from './ftp-config.mjs';
 import { noindexCanalTest } from './seo-pages.mjs';
+import { DONNEES_COMPRESSEES, versCompresse, compresser } from './donnees-compressees.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const REMOTE_TEST_DIR = 'test';
@@ -77,6 +78,12 @@ const patched = new Map();
     man.name = `${man.name} — TEST`;
     man.short_name = `${man.short_name} T`;
     patched.set('manifest.webmanifest', Buffer.from(JSON.stringify(man, null, 2), 'utf8'));
+
+    for (const rel of DONNEES_COMPRESSEES.filter(f => localFiles.includes(f))) {
+        patched.set(versCompresse(rel), compresser(ROOT, rel));
+        localFiles.push(versCompresse(rel));
+    }
+    localFiles.sort();
 
     for (const rel of localFiles.filter(f => f.endsWith('.html'))) {
         const html = patched.has(rel) ? patched.get(rel).toString('utf8') : fs.readFileSync(path.join(ROOT, rel), 'utf8');

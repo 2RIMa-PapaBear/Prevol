@@ -96,3 +96,5 @@ reels/
 lighthouse-rapport/
 lighthouse-reference.json
 fraicheur.md
+
+data/*.json.gz

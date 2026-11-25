@@ -399,6 +399,7 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 ## Journal des versions
 <!-- Journal régénéré automatiquement par scripts/update-docs.mjs à chaque `npm run pub`. -->
 <!-- debut journal -->
+- **2026-11-25** — Vitesse de l'appli : données compressées au premier lancement (7,9 Mo → 3,1 Mo), bloc Route sans saut au retour d'une navigation enregistrée
 - **2026-11-25** — SEO lot 2 : Lighthouse CI et contrôle de fraîcheur ; plus aucun décalage à l'affichage (appli, accueil, guides), image d'accueil allégée,…
 - **2026-11-25** — SEO lot 1 : noindex du canal test, sitemap auto, IndexNow, garde-fou SEO en CI, balises des notices et titres
 - **2026-11-25** — AIRAC: fréquences eAIP + sup AIP (2026-11-25)
@@ -413,9 +414,8 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 - **2026-11-21** — AIRAC: fréquences eAIP + sup AIP (2026-11-21)
 - **2026-11-21** — Interface plus lisible et accessible : motifs du GO/NO-GO en titre coloré et détail dépliable, onglets du bas qui suivent le défilement…
 - **2026-11-21** — Nettoyage du dépôt : suppression des comptes rendus d'audit (docs/rapport-audit-*, compte rendu d'octobre, audit ergonomie, prompt d'audit,…
-- **2026-11-21** — Givrage : la pastille Carburateur du bandeau Givrage ouvre le diagramme AESA / FFA température / point de rosée (mêmes axes, zones,…
 <!-- fin journal -->
-<!-- docs:lastSha=f8e13c6e678d3df21ce6015911960b3491940ee1 -->
+<!-- docs:lastSha=072c39bfdbc5e89f74d2c6955823296a61ebffbd -->
 
 
 

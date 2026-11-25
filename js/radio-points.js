@@ -1,4 +1,5 @@
 import { airacInForce } from './sia-data.js';
+import { chargerJson } from './json-compresse.js';
 import { idbOpen, idbGet, idbPut, creerStores } from './idb.js';
 
 export const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
@@ -110,9 +111,7 @@ export async function loadRadioPoints(opts = {}) {
     if (!doFetch) return cached?.parsed ? { ...cached.parsed, stale: true } : null;
     try {
         const bust = (now - (cached?.ts ?? 0)) >= WEEK_MS ? `?t=${now}` : '';
-        const res = await doFetch(RADIO_POINTS_URL + bust, { cache: 'no-store' });
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const parsed = parseRadioPoints(await res.json());
+        const parsed = parseRadioPoints(await chargerJson(RADIO_POINTS_URL + bust, { cache: 'no-store' }, doFetch));
         if (!parsed) throw new Error('format inattendu');
         await _idbPut({ parsed, ts: now });
         return { ...parsed, stale: false };
@@ -132,9 +131,7 @@ export async function loadObstacles(opts = {}) {
     if (!doFetch) return cached?.parsed ? { ...cached.parsed, stale: true } : null;
     try {
         const bust = (now - (cached?.ts ?? 0)) >= WEEK_MS ? `?t=${now}` : '';
-        const res = await doFetch(OBSTACLES_URL + bust, { cache: 'no-store' });
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const parsed = parseObstacles(await res.json());
+        const parsed = parseObstacles(await chargerJson(OBSTACLES_URL + bust, { cache: 'no-store' }, doFetch));
         if (!parsed) throw new Error('format inattendu');
         await _idbPutObstacles({ parsed, ts: now });
         return { ...parsed, stale: false };
