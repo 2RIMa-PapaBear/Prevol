@@ -55,14 +55,31 @@ test('réglages : seules les clés prévues partent, le code et l’état de syn
 
 test('réglages reçus : remplacent les clés synchronisées, ignorent le reste', () => {
     const st = stockage({ 'ac-fleet': '[1]', 'ac-wb-loads-a': '{}', 'sync-code': 'MON-CODE', 'search-history': '[]' });
-    const n = ecrireReglages(st, { 'ac-fleet': '[2]', 'favorites': '["LFRN"]', 'sync-code': 'PIRATE', 'autre': 'x' });
-    assert.equal(n, 3);
+    const r = ecrireReglages(st, { 'ac-fleet': '[2]', 'favorites': '["LFRN"]', 'sync-code': 'PIRATE', 'autre': 'x' });
+    assert.deepEqual(r, { ok: true, changes: 3 });
     assert.equal(st.getItem('ac-fleet'), '[2]');
     assert.equal(st.getItem('favorites'), '["LFRN"]');
     assert.equal(st.getItem('ac-wb-loads-a'), null);
     assert.equal(st.getItem('sync-code'), 'MON-CODE');
     assert.equal(st.getItem('autre'), null);
     assert.equal(st.getItem('search-history'), '[]');
+});
+
+test('réglages reçus, stockage plein : tout ou rien, la synchro suivante réessaie sans conflit', () => {
+    const avant = { 'ac-fleet': 'ANCIENNE', 'ac-active-id': 'A', 'ac-wb-loads-B': 'chargB', 'favorites': '["LFRS"]' };
+    const serveur = { 'ac-fleet': 'NOUVELLE', 'ac-active-id': 'C', 'ac-wb-loads-C': 'chargC', 'favorites': '["LFRS","LFRZ"]' };
+    const st = stockage(avant);
+    let ecritures = 0;
+    const setItem = st.setItem;
+    st.setItem = (k, v) => {
+        if (++ecritures === 3) throw new DOMException('plein', 'QuotaExceededError');
+        return setItem(k, v);
+    };
+    const etat = { rev: 7, empreinte: empreinte(lireReglages(st)) };
+    assert.deepEqual(ecrireReglages(st, serveur), { ok: false, changes: 0 });
+    assert.deepEqual(Object.fromEntries(st.brut), avant, 'rien d’écrit, rien de supprimé : flotte et avion actif restent appariés');
+    assert.equal(decider({ etat, empreinteLocale: empreinte(lireReglages(st)), revServeur: 8, empreinteServeur: empreinte(serveur) }), 'recevoir',
+        'pas de faux conflit, donc jamais de demi-état proposé à l’envoi');
 });
 
 test('empreinte : identique pour les mêmes données, différente sinon', () => {

@@ -114,18 +114,30 @@ export function lireReglages(stockage) {
     for (const k of cles.sort()) donnees[k] = stockage.getItem(k);
     return donnees;
 }
-// Remplace les réglages synchronisés par ceux du serveur ; renvoie le nombre de clés changées.
+// Remplace les réglages synchronisés par ceux du serveur, tout ou rien : les écritures d'abord (elles seules peuvent
+// échouer, stockage plein), les suppressions ensuite. En cas d'échec, les clés déjà écrites reprennent leur valeur
+// d'avant et rien n'est supprimé : un état mélangé dépareillerait la flotte et l'avion actif.
+// Renvoie { ok, changes } (changes : nombre de clés changées).
 export function ecrireReglages(stockage, donnees) {
-    let changes = 0;
     const actuels = lireReglages(stockage);
+    const ecrites = [];
+    try {
+        for (const [k, v] of Object.entries(donnees || {})) {
+            if (!estCleSynchro(k) || typeof v !== 'string' || actuels[k] === v) continue;
+            stockage.setItem(k, v);
+            ecrites.push(k);
+        }
+    } catch {
+        for (const k of ecrites) {
+            try { k in actuels ? stockage.setItem(k, actuels[k]) : stockage.removeItem(k); } catch { }
+        }
+        return { ok: false, changes: 0 };
+    }
+    let changes = ecrites.length;
     for (const k of Object.keys(actuels)) {
-        if (!(k in donnees)) { stockage.removeItem(k); changes++; }
+        if (!(k in (donnees || {}))) { stockage.removeItem(k); changes++; }
     }
-    for (const [k, v] of Object.entries(donnees || {})) {
-        if (!estCleSynchro(k) || typeof v !== 'string') continue;
-        if (actuels[k] !== v) { stockage.setItem(k, v); changes++; }
-    }
-    return changes;
+    return { ok: true, changes };
 }
 export function empreinte(donnees) {
     const s = JSON.stringify(donnees);

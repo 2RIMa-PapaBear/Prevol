@@ -94,9 +94,11 @@ async function _synchroniser(choix, essai = 1) {
         return { action };
     }
     if (action === 'recevoir') {
-        const changes = ecrireReglages(st, donneesServeur);
+        // Échec (stockage plein) : rien n'a changé ici et l'état n'est pas noté, la prochaine synchro réessaie.
+        const ecrit = ecrireReglages(st, donneesServeur);
+        if (!ecrit.ok) return { action: 'erreur', erreur: t('syncErrStockage'), stockagePlein: true };
         ecrireEtat({ rev: revServeur, empreinte: empreinte(lireReglages(stockage())), date: maintenant });
-        return { action, recu: changes > 0 };
+        return { action, recu: ecrit.changes > 0 };
     }
     const blob = await chiffrer(code, { v: 1, maj: maintenant, donnees: locales });
     const env = await appel('POST', id, { id, rev: revServeur, blob });
@@ -145,6 +147,12 @@ export function ouvrirSynchro({ codeSaisi = null } = {}) {
 function ouvrirConflit() {
     ouvrirSynchro();
     _message = { conflit: true };
+    _rendre();
+}
+// Synchro automatique qui n'a pas pu écrire les réglages reçus : le pilote doit le savoir.
+function ouvrirStockagePlein(r) {
+    ouvrirSynchro();
+    _message = { texte: r.erreur, erreur: true };
     _rendre();
 }
 export function fermerSynchro() {
@@ -256,6 +264,7 @@ function _programmer() {
         try {
             const r = await synchroniser();
             if (r.conflit) ouvrirConflit();
+            else if (r.stockagePlein) ouvrirStockagePlein(r);
         } catch { }
     }, 4000);
 }
@@ -285,6 +294,7 @@ export function initSynchro() {
         try {
             const r = await synchroniser();
             if (r.conflit) ouvrirConflit();
+            else if (r.stockagePlein) ouvrirStockagePlein(r);
             else if (r.recu && !sessionStorage.getItem('sync-recharge')) {
                 sessionStorage.setItem('sync-recharge', '1');
                 location.reload();
