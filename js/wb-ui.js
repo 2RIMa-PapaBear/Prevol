@@ -1,4 +1,4 @@
-import { state, escapeHtml, signalerModuleIndisponible, defilement } from './core.js';
+import { state, I18N, escapeHtml, signalerModuleIndisponible, defilement } from './core.js';
 import { makeCollapsible } from './collapsible.js';
 import { getFlightMode } from './flight-mode.js';
 import { getActiveAircraft, getFleet, setActiveAircraft, fuelCapacityOf } from './aircraft-fleet.js';
@@ -237,6 +237,20 @@ function _showFuelShort(body, text, isFr) {
     body.prepend(box);
     if (window.lucide) window.lucide.createIcons({ root: box });
 }
+// Alerte tant que le stockage refuse le chargement ; retirée dès qu'une écriture réussit.
+function _signalerNonEnregistre(body, echec) {
+    const el = body.querySelector('#wb-save-warn');
+    if (!echec) { el?.remove(); return; }
+    if (el) return;
+    const box = document.createElement('div');
+    box.id = 'wb-save-warn';
+    box.className = 'fp-fuel-short';
+    box.setAttribute('role', 'alert');
+    box.innerHTML = '<i data-lucide="alert-triangle" style="width:16px;height:16px;flex-shrink:0;"></i><span></span>';
+    box.querySelector('span').textContent = I18N[state.lang].wbNotSaved;
+    body.prepend(box);
+    if (window.lucide) window.lucide.createIcons({ root: box });
+}
 function _flashClamped(input) {
     input.classList.remove('wb-fuel-clamped');
     void input.offsetWidth;
@@ -348,7 +362,7 @@ function _recalc(body, ac, isFr, edited = null) {
             }
         }
     }
-    writeWbLoads(ac.id, loads);
+    _signalerNonEnregistre(body, !writeWbLoads(ac.id, loads));
 
     const calc = computeWb(wb, isNav ? { ...loads, stops: stopBurnsL(state._lastNavPlan?.plan) } : loads);
     // Tuile Centrage du dossier de vol (et rail Briefing) : à jour dès la saisie, sur ce même calcul.

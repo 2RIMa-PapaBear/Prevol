@@ -1,4 +1,4 @@
-import { state, fetchAvecRelais, parseMetarQnhOat, parseWindGroupToKt, findActiveValueAtHour, bboxAwc } from './core.js';
+import { state, fetchAvecRelais, parseMetarQnhOat, parseWindGroupToKt, findActiveValueAtHour, bboxAwc, heureTafCourante } from './core.js';
 import { parseWindLoose } from './metar.js';
 import { densityAltitude, getPerformanceData } from './density-altitude.js';
 import { getAirportByICAO } from './ui-module.js';
@@ -408,7 +408,7 @@ export function _windsForActiveRunway() {
     const parsed = state.lastParsed;
     if (!parsed?.base) return [];
     if (parsed.isMetar) return tafWindCandidatesAt(parsed, null);
-    const h = state.manualTargetHour ?? (new Date().getUTCHours() + new Date().getUTCMinutes() / 60);
+    const h = state.manualTargetHour ?? heureTafCourante(parsed);
     const list = tafWindCandidatesAt(parsed, h);
     return list.length ? list : [parsed.base.vent?.[0]?.val].filter(Boolean);
 }

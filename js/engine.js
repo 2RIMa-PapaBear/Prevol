@@ -129,7 +129,9 @@ export function analyserMETAR(rawText) {
         if (mTl) { blockEnd = parseInt(mTl[1], 10) + parseInt(mTl[2], 10) / 60.0; if (blockEnd < obsStartH - 12) blockEnd += 24; }
         if (mAt) { blockStart = parseInt(mAt[1], 10) + parseInt(mAt[2], 10) / 60.0; if (blockStart < obsStartH - 12) blockStart += 24; }
         if (!mFm && !mTl && !mAt && !isTempo) blockStart = obsStartH + 1;
-        const block = { start: blockStart, end: blockEnd, becmgEnd: blockEnd, type: isTempo ? 'TEMPO' : 'BECMG', prob: '', color, _lvl: 0 };
+        // BECMG TL : changement terminé à TL, nouvelles conditions jusqu'à la fin de la tendance (TEMPO TL : fin à TL).
+        const finBloc = (!isTempo && mTl) ? endH : blockEnd;
+        const block = { start: blockStart, end: finBloc, becmgEnd: blockEnd, type: isTempo ? 'TEMPO' : 'BECMG', prob: '', color, _lvl: 0 };
         if (isTempo) tempoLayers.push({ ...block, vent: tVent, visi: tVisi, temps: tTemps, nuage: tNuage });
         else { if (tVent) processedData.vent.push({ ...block, val: tVent }); if (tVisi) processedData.visi.push({ ...block, val: tVisi }); if (tTemps) processedData.temps.push({ ...block, val: tTemps }); if (tNuage) processedData.nuage.push({ ...block, val: tNuage }); }
     });

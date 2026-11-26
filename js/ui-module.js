@@ -1,4 +1,4 @@
-import { I18N, PALETTE, UNIFIED_RED, REGEX_BLOCKS_PATTERN, segmentsColores, parseVisiToMeters, getCeiling, findActiveValueAtHour, CAT_COLORS, getNearestAirport, getFlightCategory } from './core.js';
+import { I18N, PALETTE, UNIFIED_RED, REGEX_BLOCKS_PATTERN, segmentsColores, parseVisiToMeters, getCeiling, findActiveValueAtHour, CAT_COLORS, getNearestAirport, getFlightCategory, heureTafCourante } from './core.js';
 import { chargerJson } from './json-compresse.js';
 import { state, memoGet } from './core.js';
 import { escapeHtml } from './core.js';
@@ -220,7 +220,7 @@ export function updateFinalUI(res, raw, forcedId) {
             updateFlightCategoryBadge(cat, res.weatherIcon, true, true, false, runways, forcedId, res.base?.vent?.[0]?.val, res.base?.visi?.[0]?.val, res.base?.nuage?.[0]?.val, tempoCatObj, tempoProb.trim());
             updateDecryptedWidgets(res, null);
         } else {
-            let targetH = state.manualTargetHour === null ? (new Date().getUTCHours() + new Date().getUTCMinutes()/60) : state.manualTargetHour;
+            let targetH = state.manualTargetHour === null ? heureTafCourante(res) : state.manualTargetHour;
 
             if (targetH >= res.startH && targetH <= res.endH) {
                 displayWeatherAlerts(raw, res, targetH);
@@ -245,7 +245,7 @@ export function updateFinalUI(res, raw, forcedId) {
             updateDecryptedWidgets(res, targetH);
         }
 
-        let targetHGraph = state.manualTargetHour === null ? (new Date().getUTCHours() + new Date().getUTCMinutes()/60) : state.manualTargetHour;
+        let targetHGraph = state.manualTargetHour === null ? heureTafCourante(res) : state.manualTargetHour;
         dessinerGraphique(res, targetHGraph, tz);
         state.rafId = null;
     };

@@ -146,7 +146,11 @@ export function stopBurnsL(plan) {
     }
     return out;
 }
+// Chargements que le stockage a refusés (plein, navigation privée) : relus à leur place pendant la séance,
+// pour que la perf décollage, le log de nav et le dossier de vol ne repartent pas sur l'ancien chargement.
+const _chargementsNonEnregistres = new Map();
 export function readWbLoads(acId) {
+    if (_chargementsNonEnregistres.has(acId)) return _chargementsNonEnregistres.get(acId);
     try {
         const raw = localStorage.getItem('ac-wb-loads-' + acId);
         if (!raw) return null;
@@ -156,12 +160,17 @@ export function readWbLoads(acId) {
                  fuelL: Number(v.fuelL) || 0, burnL: Number(v.burnL) || 0 };
     } catch { return null; }
 }
+// Renvoie false si le stockage refuse l'écriture : l'appelant prévient le pilote.
 export function writeWbLoads(acId, loads) {
+    const v = { masses: loads?.masses || {}, fuelL: Number(loads?.fuelL) || 0, burnL: Number(loads?.burnL) || 0 };
     try {
-        localStorage.setItem('ac-wb-loads-' + acId, JSON.stringify({
-            masses: loads?.masses || {}, fuelL: Number(loads?.fuelL) || 0, burnL: Number(loads?.burnL) || 0,
-        }));
-    } catch {  }
+        localStorage.setItem('ac-wb-loads-' + acId, JSON.stringify(v));
+        _chargementsNonEnregistres.delete(acId);
+        return true;
+    } catch {
+        _chargementsNonEnregistres.set(acId, v);
+        return false;
+    }
 }
 export function resolveLoads(acId, plan) {
     const saved = readWbLoads(acId);

@@ -1,4 +1,4 @@
-import { state, I18N, parseVisiToMeters, getCeiling, memoGet, getFlightCategory, findActiveValueAtHour, escapeHtml } from './core.js';
+import { state, I18N, parseVisiToMeters, getCeiling, memoGet, getFlightCategory, findActiveValueAtHour, escapeHtml, heureTafCourante } from './core.js';
 import { airspaceContextFor } from './vfr-minima.js';
 import { selectBestRunway, contextePistes } from './engine.js';
 import { parseWindLoose, hasUnmeasuredCeiling, metarDataGaps } from './metar.js';
@@ -34,7 +34,7 @@ function _currentVmc(ctx) {
         nuageStr = parsed.base?.nuage?.[0]?.val;
     } else {
         const targetH = state.manualTargetHour === null
-            ? (new Date().getUTCHours() + new Date().getUTCMinutes() / 60)
+            ? heureTafCourante(parsed)
             : state.manualTargetHour;
         visiStr = findActiveValueAtHour(parsed.base?.visi, targetH);
         nuageStr = findActiveValueAtHour(parsed.base?.nuage, targetH);
@@ -194,7 +194,7 @@ export function evaluateGoNoGo() {
         alerts = analyzeWeatherAlerts(raw);
     } else {
         const targetH = state.manualTargetHour === null
-            ? (new Date().getUTCHours() + new Date().getUTCMinutes() / 60)
+            ? heureTafCourante(parsed)
             : state.manualTargetHour;
         if (targetH >= parsed.startH && targetH <= parsed.endH) {
             alerts = analyzeForecastAlerts(parsed, targetH);
@@ -352,7 +352,7 @@ export function nightReason({ nightNow = false, navNight = false, closingMin = n
 }
 function _targetHour() {
     return state.manualTargetHour === null || state.manualTargetHour === undefined
-        ? (new Date().getUTCHours() + new Date().getUTCMinutes() / 60)
+        ? heureTafCourante(state.lastParsed)
         : state.manualTargetHour;
 }
 export function crosswindReason(windStrs, runways, declination, xwindLimitKt, isFr = true, fermees = null) {

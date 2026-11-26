@@ -55,6 +55,7 @@ export function catColorRgba(cat, alpha = 0.2) {
 
 export const I18N = {
     fr: {
+        wbNotSaved: "Chargement non enregistré : le stockage du navigateur est plein ou bloqué. Ces valeurs restent utilisées jusqu'à la fermeture de Prévol ; vérifiez-les avant chaque vol.",
         elevCloudsTitle: " · nuages AROME · type estimé",
         elevCloudsLbl: "Nuages",
         elevCloudChipTitle: "Surligner la couche dans le profil",
@@ -330,6 +331,7 @@ export const I18N = {
         nzGoTo: "Voir le NOTAM"
     },
     en: {
+        wbNotSaved: "Load not saved: browser storage is full or blocked. These values stay in use until you close Prévol; check them before each flight.",
         elevCloudsTitle: " · AROME clouds · estimated type",
         elevCloudsLbl: "Clouds",
         elevCloudChipTitle: "Highlight the layer in the profile",
@@ -819,6 +821,15 @@ export function inferUtcMonthOfDay(day, nowMs = Date.now()) {
         if (!best || ecart < best.ecart) best = { year: y, month: m, ecart };
     }
     return best ? { year: best.year, month: best.month } : { year: now.getUTCFullYear(), month: now.getUTCMonth() + 1 };
+}
+// Heure courante sur l'axe continu d'un TAF : heures depuis 00Z de son premier jour, donc 24 h et plus
+// après minuit UTC. Sans TAF daté (METAR, rien d'affiché) : heure UTC du jour.
+export function heureTafCourante(parsed, nowMs = Date.now()) {
+    const d = new Date(nowMs);
+    if (!parsed || parsed.isMetar || !Number.isFinite(parsed.startYear) || !Number.isFinite(parsed.startMonth) || !Number.isFinite(parsed.startDay)) {
+        return d.getUTCHours() + d.getUTCMinutes() / 60;
+    }
+    return (nowMs - Date.UTC(parsed.startYear, parsed.startMonth - 1, parsed.startDay)) / 3600000;
 }
 export function daysInUtcMonth(year, month) {
     return new Date(Date.UTC(year, month, 0)).getUTCDate();

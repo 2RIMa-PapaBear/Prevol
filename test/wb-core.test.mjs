@@ -188,6 +188,23 @@ describe('wb — chargement du jour (persistance + plan)', () => {
         assert.deepEqual(wb.resolveLoads('ac_y', null),
             { masses: { Pilote: 80 }, fuelL: 60, burnL: 20 });
     });
+    test('stockage plein : échec signalé, chargement relu pendant la séance, puis enregistré une fois le stockage réparé', () => {
+        const setItem = globalThis.localStorage.setItem;
+        const ancien = { masses: { Pilote: 70 }, fuelL: 50, burnL: 10 };
+        const nouveau = { masses: { Pilote: 95, Bagages: 30 }, fuelL: 100, burnL: 10 };
+        assert.equal(wb.writeWbLoads('ac_plein', ancien), true);
+        try {
+            globalThis.localStorage.setItem = () => { throw new DOMException('plein', 'QuotaExceededError'); };
+            assert.equal(wb.writeWbLoads('ac_plein', nouveau), false);
+            assert.deepEqual(wb.readWbLoads('ac_plein'), nouveau);
+            assert.deepEqual(wb.resolveLoads('ac_plein', null).masses, nouveau.masses,
+                'la perf décollage et le dossier de vol relisent le chargement saisi, pas l’ancien');
+        } finally {
+            globalThis.localStorage.setItem = setItem;
+        }
+        assert.equal(wb.writeWbLoads('ac_plein', nouveau), true);
+        assert.deepEqual(JSON.parse(globalThis.localStorage.getItem('ac-wb-loads-ac_plein')), nouveau);
+    });
 });
 
 describe('wb — SVG du centrogramme', () => {
