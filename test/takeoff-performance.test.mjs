@@ -264,3 +264,45 @@ test('R-01 audit 09/11 : la piste du verdict suit le vent du message courant, le
         _etat.forcedRunway = avant.f;
     }
 });
+
+describe('Masse au décollage et à l\'atterrissage (R97, R98, R99)', async () => {
+    const { _massAndSlope } = await import('../js/takeoff-performance.js');
+    const { writeWbLoads } = await import('../js/wb-core.js');
+    // Avion créé dans l'éditeur de flotte : centrage complet, MTOW 1 000 kg, pas de masse de référence.
+    const ac = {
+        id: 'ac_perso',
+        wb: {
+            units: { mass: 'kg', arm: 'mm' }, emptyMassKg: 600, emptyArmMm: 300, mtowKg: 1000, refMassKg: null,
+            fuelDensity: 0.72, envelope: [[0, 200], [2000, 200], [2000, 600], [0, 600]],
+            stations: [
+                { name: 'Pilote', armMm: 400, maxKg: null, fuel: false },
+                { name: 'Carburant', armMm: 300, maxKg: null, fuel: true },
+            ],
+        },
+    };
+    const ratio = (pilote) => {
+        writeWbLoads(ac.id, { masses: { Pilote: pilote }, fuelL: 0, burnL: 0 });
+        return _massAndSlope(ac, null, null).massRatio;
+    };
+
+    test('R99 : sans masse de référence, la MTOW sert de référence (1 100 kg pour 1 000 kg → rapport 1,10)', () => {
+        assert.ok(Math.abs(ratio(500) - 1.10) < 1e-9);
+    });
+    test('R99 : la masse de référence du manuel reste prioritaire sur la MTOW', () => {
+        const avecRef = { ...ac, wb: { ...ac.wb, refMassKg: 880 } };
+        writeWbLoads(ac.id, { masses: { Pilote: 500 }, fuelL: 0, burnL: 0 });
+        assert.ok(Math.abs(_massAndSlope(avecRef, null, null).massRatio - 1.25) < 1e-9);
+    });
+    test('R97 : 10 % au-dessus de la référence → décollage ×1,20', () => {
+        const c = correctedTakeoffDistance(0, 15, { massRatio: ratio(500) });
+        assert.ok(Math.abs(c.massFactor - 1.20) < 1e-9, `massFactor ${c.massFactor}`);
+    });
+    test('R97 : sous la référence, aucun crédit pour un avion léger', () => {
+        const c = correctedTakeoffDistance(0, 15, { massRatio: ratio(200) });
+        assert.equal(c.massFactor, 1);
+    });
+    test('R98 : 10 % au-dessus de la référence → atterrissage ×1,10', () => {
+        const c = correctedLandingDistance(0, 15, 500, 1200, { massRatio: ratio(500) });
+        assert.ok(Math.abs(c.massFactor - 1.10) < 1e-9, `massFactor ${c.massFactor}`);
+    });
+});

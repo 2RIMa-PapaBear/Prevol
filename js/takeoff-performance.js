@@ -368,10 +368,13 @@ export function evaluateTakeoffFromRaw(icao, metar, opts = {}) {
     if (res && activeRwy) res.runwayName = activeRwy;
     return res;
 }
-function _massAndSlope(ac, icao, activeRwyName, phase = 'takeoff') {
+export function _massAndSlope(ac, icao, activeRwyName, phase = 'takeoff') {
     const out = {};
+    // Masse des distances du manuel ; à défaut la MTOW (convention de la base d'avions) : un avion créé dans
+    // l'éditeur de flotte n'a pas de masse de référence, et restait sans majoration même au-delà de la MTOW.
+    const refKg = ac?.wb?.refMassKg > 0 ? ac.wb.refMassKg : ac?.wb?.mtowKg;
     try {
-        if (ac?.wb && Number.isFinite(ac.wb.refMassKg) && ac.wb.refMassKg > 0) {
+        if (ac?.wb && Number.isFinite(refKg) && refKg > 0) {
             const loads = resolveLoads(ac.id);
             // Escale : carburant consommé jusqu'à l'étape déduit, comme dans le centrage.
             const calc = phase === 'escale'
@@ -380,7 +383,7 @@ function _massAndSlope(ac, icao, activeRwyName, phase = 'takeoff') {
             const mEscale = phase === 'escale'
                 ? calc?.stops?.find(st => String(st.icao).toUpperCase() === String(icao).toUpperCase())?.massKg : null;
             const m = mEscale ?? calc?.[phase]?.massKg ?? calc?.takeoff?.massKg;
-            if (Number.isFinite(m) && m > 0) out.massRatio = m / ac.wb.refMassKg;
+            if (Number.isFinite(m) && m > 0) out.massRatio = m / refKg;
         }
     } catch {   }
     const slope = _calcRunwaySlopePct(icao, activeRwyName);

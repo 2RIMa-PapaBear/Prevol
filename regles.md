@@ -75,6 +75,9 @@ Les références sont celles citées par le code. Celles marquées « à confirm
 | R33 | Marge de piste = marge de la fiche avion | 20 % par défaut, 50 % au plus | Audit 27/10, M6 | js/takeoff-performance.js | `Math.max(0, Math.min(50, v)) : 20` |
 | R34 | Vent arrière au décollage | ×1,10 par 2 kt | Audit 27/09, fiche 14 | js/takeoff-performance.js | `windFactor = 1 + Math.abs(hwKt) * 0.05` |
 | R35 | Pente descendante jamais créditée au décollage | ×1,05 par 1 % montant | Audit 27/09, fiche 6 | js/takeoff-performance.js | `opts.slopePct > 0.05` |
+| R97 | Masse au-delà de la référence au décollage, jamais de crédit sous la référence | ×1,20 par 10 % | Manuel de vol, décision pilote | js/takeoff-performance.js | `massFactor = Math.pow(1.20, excessPct / 10)` |
+| R98 | Masse au-delà de la référence à l'atterrissage, jamais de crédit sous la référence | ×1,10 par 10 % | Manuel de vol, décision pilote | js/takeoff-performance.js | `massFactor = Math.pow(1.10, ((opts.massRatio - 1) * 100) / 10)` |
+| R99 | Masse de référence des performances : celle du manuel, à défaut la MTOW | — | Décision pilote 26/11 | js/takeoff-performance.js | `const refKg = ac?.wb?.refMassKg > 0 ? ac.wb.refMassKg : ac?.wb?.mtowKg` |
 | R36 | Altitude pression | 27,3 ft/hPa | Atmosphère type OACI, audit 23/10 m10 | js/density-altitude.js | `27.3 * (1013.25 - qnhHpa)` |
 | R37 | Vent traversier : seuils génériques ou limite du manuel | 12 et 15 kt | Manuel de vol (traversier démontré) | js/go-nogo.js | `caution: limit ? Math.min(12, Math.round(limit * 0.8)) : 12,` |
 | R38 | Dégagement jamais proposé s'il est IMC ou inatterrissable pour l'avion | — | Audit 27/09 (le code cite NCO.OP.105, à confirmer) | js/alternates.js | `if (r?.cat?.cat === 'IMC') continue;` |
