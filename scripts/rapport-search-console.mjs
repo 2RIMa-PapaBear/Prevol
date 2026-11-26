@@ -1,0 +1,186 @@
+#!/usr/bin/env node
+import { createSign } from 'node:crypto';
+import fs from 'node:fs';
+import { fileURLToPath } from 'node:url';
+
+export const SITE = 'https://papabear56.pages-perso.free.fr/';
+const JOUR = 86400000;
+const DECALAGE = 3;
+
+export const THEMES = [
+    { nom: 'Prévol (marque)', termes: ['prevol'] },
+    { nom: 'Briefing VFR', termes: ['briefing'] },
+    { nom: 'METAR', termes: ['metar'] },
+    { nom: 'TAF', termes: ['taf'] },
+    { nom: 'Fenêtre VFR', termes: ['fenetre'] },
+    { nom: 'Log de nav', termes: ['log de nav', 'lognav', 'log nav'] },
+];
+
+const sansAccent = (s) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+const jour = (d) => d.toISOString().slice(0, 10);
+
+export function periodes(aujourdhui) {
+    const fin = new Date(Date.UTC(aujourdhui.getUTCFullYear(), aujourdhui.getUTCMonth(), aujourdhui.getUTCDate()) - DECALAGE * JOUR);
+    const decaler = (n) => jour(new Date(fin - n * JOUR));
+    return {
+        actuelle: { debut: decaler(6), fin: decaler(0) },
+        precedente: { debut: decaler(13), fin: decaler(7) },
+    };
+}
+
+function jwt(cle, maintenant) {
+    const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
+    const iat = Math.floor(maintenant / 1000);
+    const corps = `${b64({ alg: 'RS256', typ: 'JWT' })}.${b64({
+        iss: cle.client_email,
+        scope: 'https://www.googleapis.com/auth/webmasters.readonly',
+        aud: 'https://oauth2.googleapis.com/token',
+        iat,
+        exp: iat + 3600,
+    })}`;
+    const signature = createSign('RSA-SHA256').update(corps).sign(cle.private_key, 'base64url');
+    return `${corps}.${signature}`;
+}
+
+async function jeton(cle) {
+    const res = await fetch('https://oauth2.googleapis.com/token', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: new URLSearchParams({ grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer', assertion: jwt(cle, Date.now()) }),
+    });
+    if (!res.ok) throw new Error(`Connexion Google refusée (HTTP ${res.status}) : ${(await res.text()).slice(0, 200)}`);
+    return (await res.json()).access_token;
+}
+
+async function interroger(acces, periode, dimensions, rowLimit = 1000) {
+    const url = `https://searchconsole.googleapis.com/webmasters/v3/sites/${encodeURIComponent(SITE)}/searchAnalytics/query`;
+    const res = await fetch(url, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${acces}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ startDate: periode.debut, endDate: periode.fin, dimensions, rowLimit }),
+    });
+    if (!res.ok) throw new Error(`Search Console refusée (HTTP ${res.status}) : ${(await res.text()).slice(0, 200)}`);
+    return (await res.json()).rows || [];
+}
+
+const vide = { clicks: 0, impressions: 0, ctr: 0, position: 0 };
+
+function cumul(lignes) {
+    const clicks = lignes.reduce((s, l) => s + l.clicks, 0);
+    const impressions = lignes.reduce((s, l) => s + l.impressions, 0);
+    const position = impressions ? lignes.reduce((s, l) => s + l.position * l.impressions, 0) / impressions : 0;
+    return { clicks, impressions, ctr: impressions ? clicks / impressions : 0, position };
+}
+
+export function parTheme(requetes) {
+    return THEMES.map(t => ({
+        nom: t.nom,
+        ...cumul(requetes.filter(r => t.termes.some(m => sansAccent(r.keys[0]).includes(m)))),
+    }));
+}
+
+const entier = (n) => Math.round(n).toLocaleString('fr-FR').replace(/ | /g, ' ');
+const pourcent = (n) => `${(n * 100).toFixed(1).replace('.', ',')} %`;
+const pos = (n) => (n ? n.toFixed(1).replace('.', ',') : '—');
+
+function ecart(a, b, sens = 1) {
+    if (!b) return a ? '(nouveau)' : '';
+    const d = a - b;
+    if (Math.abs(d) < 1e-9) return '(=)';
+    const fleche = d * sens > 0 ? '▲' : '▼';
+    return `(${fleche} ${d > 0 ? '+' : ''}${Number.isInteger(d) ? entier(d) : d.toFixed(1).replace('.', ',')})`;
+}
+
+const chemin = (url) => url.startsWith(SITE) ? `/${url.slice(SITE.length)}` : url;
+
+export function construireRapport({ periodes: p, totaux, requetes, pages }) {
+    const a = totaux.actuelle, b = totaux.precedente;
+    const avant = new Map(requetes.precedente.map(r => [r.keys[0], r]));
+    const pagesAvant = new Map(pages.precedente.map(r => [r.keys[0], r]));
+    const themesA = parTheme(requetes.actuelle), themesB = parTheme(requetes.precedente);
+    const L = [
+        `# Rapport Search Console — semaine du ${p.actuelle.debut} au ${p.actuelle.fin}`,
+        '',
+        `Comparaison avec la semaine du ${p.precedente.debut} au ${p.precedente.fin}. Les données Google ont environ ${DECALAGE} jours de retard.`,
+        '',
+        '## Vue d’ensemble',
+        '',
+        '| Indicateur | Cette semaine | Semaine précédente |',
+        '|---|---|---|',
+        `| Clics | ${entier(a.clicks)} ${ecart(a.clicks, b.clicks)} | ${entier(b.clicks)} |`,
+        `| Impressions | ${entier(a.impressions)} ${ecart(a.impressions, b.impressions)} | ${entier(b.impressions)} |`,
+        `| Taux de clic | ${pourcent(a.ctr)} | ${pourcent(b.ctr)} |`,
+        `| Position moyenne | ${pos(a.position)} ${b.position ? ecart(a.position, b.position, -1) : ''} | ${pos(b.position)} |`,
+        '',
+        '## Thèmes suivis',
+        '',
+        'Requêtes qui contiennent le thème, toutes formulations confondues. Une position plus petite est meilleure.',
+        '',
+        '| Thème | Clics | Impressions | Position |',
+        '|---|---|---|---|',
+        ...themesA.map((t, i) => `| ${t.nom} | ${entier(t.clicks)} ${ecart(t.clicks, themesB[i].clicks)} | ${entier(t.impressions)} ${ecart(t.impressions, themesB[i].impressions)} | ${pos(t.position)} ${themesB[i].position && t.position ? ecart(t.position, themesB[i].position, -1) : ''} |`),
+        '',
+        '## Requêtes principales',
+        '',
+    ];
+    const top = [...requetes.actuelle].sort((x, y) => y.clicks - x.clicks || y.impressions - x.impressions).slice(0, 20);
+    if (!top.length) L.push('Aucune requête sur la période.');
+    else {
+        L.push('| Requête | Clics | Impressions | Position |', '|---|---|---|---|');
+        for (const r of top) {
+            const v = avant.get(r.keys[0]) || vide;
+            L.push(`| ${r.keys[0].replace(/\|/g, '/')} | ${entier(r.clicks)} ${ecart(r.clicks, v.clicks)} | ${entier(r.impressions)} | ${pos(r.position)} ${v.position ? ecart(r.position, v.position, -1) : '(nouveau)'} |`);
+        }
+    }
+    L.push('', '## Pages', '');
+    const topPages = [...pages.actuelle].sort((x, y) => y.clicks - x.clicks || y.impressions - x.impressions).slice(0, 15);
+    if (!topPages.length) L.push('Aucune page affichée sur la période.');
+    else {
+        L.push('| Page | Clics | Impressions | Position |', '|---|---|---|---|');
+        for (const r of topPages) {
+            const v = pagesAvant.get(r.keys[0]) || vide;
+            L.push(`| ${chemin(r.keys[0])} | ${entier(r.clicks)} ${ecart(r.clicks, v.clicks)} | ${entier(r.impressions)} ${ecart(r.impressions, v.impressions)} | ${pos(r.position)} |`);
+        }
+    }
+    const montantes = requetes.actuelle
+        .filter(r => r.impressions >= 5 && (!avant.has(r.keys[0]) || avant.get(r.keys[0]).position - r.position >= 3))
+        .sort((x, y) => y.impressions - x.impressions)
+        .slice(0, 10);
+    if (montantes.length) {
+        L.push('', '## Requêtes nouvelles ou en forte progression', '', '| Requête | Impressions | Position |', '|---|---|---|');
+        for (const r of montantes) {
+            const v = avant.get(r.keys[0]);
+            L.push(`| ${r.keys[0].replace(/\|/g, '/')} | ${entier(r.impressions)} | ${pos(r.position)} ${v ? `(était ${pos(v.position)})` : '(nouvelle)'} |`);
+        }
+    }
+    return L.join('\n') + '\n';
+}
+
+async function principal() {
+    const brut = process.env.GSC_CLE_SERVICE;
+    if (!brut) { console.error('Secret GSC_CLE_SERVICE absent : clé du compte de service introuvable.'); process.exit(2); }
+    const cle = JSON.parse(brut);
+    const sortie = process.argv.find(a => a.startsWith('--sortie='))?.slice(9);
+    const p = periodes(new Date(process.env.RAPPORT_DATE || Date.now()));
+    const acces = await jeton(cle);
+    const [ta, tb, ra, rb, pa, pb] = await Promise.all([
+        interroger(acces, p.actuelle, []),
+        interroger(acces, p.precedente, []),
+        interroger(acces, p.actuelle, ['query']),
+        interroger(acces, p.precedente, ['query']),
+        interroger(acces, p.actuelle, ['page']),
+        interroger(acces, p.precedente, ['page']),
+    ]);
+    const md = construireRapport({
+        periodes: p,
+        totaux: { actuelle: ta[0] || vide, precedente: tb[0] || vide },
+        requetes: { actuelle: ra, precedente: rb },
+        pages: { actuelle: pa, precedente: pb },
+    });
+    if (sortie) fs.writeFileSync(sortie, md);
+    console.log(md);
+}
+
+if (process.argv[1] && fileURLToPath(import.meta.url) === fs.realpathSync(process.argv[1])) {
+    principal().catch(e => { console.error(e.message); process.exit(1); });
+}

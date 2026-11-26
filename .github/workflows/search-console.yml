@@ -1,0 +1,40 @@
+name: Rapport Search Console
+
+on:
+  schedule:
+    - cron: '30 6 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  rapport:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: Version-2.0
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: 24
+
+      - name: Rapport
+        env:
+          GSC_CLE_SERVICE: ${{ secrets.GSC_CLE_SERVICE }}
+        run: |
+          node scripts/rapport-search-console.mjs --sortie=rapport.md > /dev/null
+          cat rapport.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          PREFIXE="Rapport Search Console"
+          TITRE="$PREFIXE — $(head -1 rapport.md | sed 's/^.*semaine du /semaine du /')"
+          for NUM in $(gh issue list --state open --search "\"$PREFIXE\" in:title" --json number -q '.[].number'); do
+            gh issue close "$NUM" --comment "Remplacé par le rapport de la semaine suivante."
+          done
+          gh issue create --title "$TITRE" --body-file rapport.md

@@ -399,6 +399,7 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 ## Journal des versions
 <!-- Journal régénéré automatiquement par scripts/update-docs.mjs à chaque `npm run pub`. -->
 <!-- debut journal -->
+- **2026-11-26** — Rapport Search Console hebdomadaire en Issue GitHub chaque lundi (clics, impressions, positions, thèmes suivis, requêtes et pages)
 - **2026-11-25** — Données encore allégées (fréquences, pistes, terrains compressés), captures dans la fenêtre d'installation, canal test sans erreur et…
 - **2026-11-25** — Accessibilité à 100 (bouton Local/Navigation, liens soulignés dans le texte, zone principale, sommaire des notices) ; descriptions…
 - **2026-11-25** — Vitesse de l'appli : données compressées au premier lancement (7,9 Mo → 3,1 Mo), bloc Route sans saut au retour d'une navigation enregistrée
@@ -413,9 +414,8 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 - **2026-11-23** — openAIP: fréquences eAIP + radio-points + sup AIP (2026-11-23)
 - **2026-11-23** — Refactor : cache IndexedDB et calcul de distance regroupés ; correctifs cache TEMSI/fronts/SUP AIP/icarus et SIA
 - **2026-11-21** — Relais météo : les adresses *.localhost (prevol.localhost, qui simule la prod sans les outils de debug) sont acceptées comme le poste local…
-- **2026-11-21** — AIRAC: fréquences eAIP + sup AIP (2026-11-21)
 <!-- fin journal -->
-<!-- docs:lastSha=0c716163b80e790fe69b23d06bf1debfece86ae6 -->
+<!-- docs:lastSha=c50ea1b66f5ed1cb0c4719dc9604025be055eeff -->
 
 
 
