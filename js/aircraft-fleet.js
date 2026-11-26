@@ -363,9 +363,16 @@ function _sanitize(data) {
     if (typeof data.id === 'string' && data.id) out.id = data.id;
     return out;
 }
+// Valeurs que le stockage a refusées (plein, navigation privée), gardées en texte JSON et relues à leur place
+// pendant la séance, comme les chargements du centrage (wb-core.js). Sinon une fiche modifiée disparaissait dès
+// l'enregistrement, et l'avion par défaut changeait d'identifiant à chaque lecture.
+const _nonEnregistre = new Map();
+export function flotteNonEnregistree() {
+    return _nonEnregistre.size > 0;
+}
 function _readLs(key, fallback) {
     try {
-        const raw = localStorage.getItem(key);
+        const raw = _nonEnregistre.has(key) ? _nonEnregistre.get(key) : localStorage.getItem(key);
         if (raw == null) return fallback;
         return JSON.parse(raw);
     } catch {
@@ -374,8 +381,11 @@ function _readLs(key, fallback) {
 }
 
 function _writeLs(key, value) {
+    const raw = JSON.stringify(value);
     try {
-        localStorage.setItem(key, JSON.stringify(value));
+        localStorage.setItem(key, raw);
+        _nonEnregistre.delete(key);
     } catch {
+        _nonEnregistre.set(key, raw);
     }
 }

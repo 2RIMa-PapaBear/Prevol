@@ -89,6 +89,44 @@ describe('flotte — régression id (bug updateAircraft)', () => {
     });
 });
 
+describe('flotte — stockage plein : fiche gardée en mémoire pour la séance', () => {
+    const setItemNormal = globalThis.localStorage.setItem;
+    const remplir = () => { globalThis.localStorage.setItem = () => { throw new DOMException('plein', 'QuotaExceededError'); }; };
+    const reparer = () => {
+        globalThis.localStorage.setItem = setItemNormal;
+        fleet.importFleetData(fleet.exportFleetData()); // réécrit les deux clés, vide la mémoire de secours
+    };
+
+    test('nouvelle pesée non enregistrée : l’écran garde la nouvelle masse à vide et le signale', () => {
+        const ac = fleet.getActiveAircraft();
+        const ancienne = ac.wb.emptyMassKg;
+        remplir();
+        try {
+            fleet.updateAircraft(ac.id, { wb: { ...ac.wb, emptyMassKg: ancienne + 99 } });
+            assert.equal(fleet.getActiveAircraft().wb.emptyMassKg, ancienne + 99, 'pas de retour silencieux à l’ancienne pesée');
+            assert.equal(fleet.flotteNonEnregistree(), true);
+        } finally { reparer(); }
+    });
+
+    test('stockage réparé : l’écriture suivante enregistre la fiche et lève l’alerte', () => {
+        const ac = fleet.getActiveAircraft();
+        remplir();
+        fleet.updateAircraft(ac.id, { cruiseSpeedKt: 111 });
+        reparer();
+        assert.equal(fleet.flotteNonEnregistree(), false);
+        assert.equal(JSON.parse(_store.get('ac-fleet')).find(a => a.id === ac.id).cruiseSpeedKt, 111);
+    });
+
+    test('premier lancement avec un stockage plein : l’avion par défaut garde le même identifiant', () => {
+        remplir();
+        try {
+            const id = fleet.getActiveAircraft().id;
+            assert.equal(fleet.getActiveAircraft().id, id);
+            assert.equal(fleet.getFleet().length, 1);
+        } finally { reparer(); }
+    });
+});
+
 describe('flotte — export / import', () => {
     const WB = { emptyMassKg: 740, emptyArmMm: 2.393, envelope: [[740, 2393], [1050, 2450], [1050, 2600], [740, 2600]], stations: [{ name: 'Pilote', armMm: 2400, maxKg: 130 }] };
 

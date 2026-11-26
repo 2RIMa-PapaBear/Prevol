@@ -57,6 +57,7 @@ export const I18N = {
     fr: {
         majDisponible: "Nouvelle version de Prévol disponible. Rechargez pour l'utiliser : la page ouverte peut mal fonctionner d'ici là.",
         majRecharger: "Recharger",
+        fleetNotSaved: "Fiche avion non enregistrée : le stockage du navigateur est plein ou bloqué. Ces valeurs restent utilisées jusqu'à la fermeture de Prévol ; vérifiez-les avant chaque vol.",
         wbNotSaved: "Chargement non enregistré : le stockage du navigateur est plein ou bloqué. Ces valeurs restent utilisées jusqu'à la fermeture de Prévol ; vérifiez-les avant chaque vol.",
         elevCloudsTitle: " · nuages AROME · type estimé",
         elevCloudsLbl: "Nuages",
@@ -336,6 +337,7 @@ export const I18N = {
     en: {
         majDisponible: "A new version of Prévol is available. Reload to use it: the open page may not work properly until then.",
         majRecharger: "Reload",
+        fleetNotSaved: "Aircraft not saved: browser storage is full or blocked. These values stay in use until you close Prévol; check them before each flight.",
         wbNotSaved: "Load not saved: browser storage is full or blocked. These values stay in use until you close Prévol; check them before each flight.",
         elevCloudsTitle: " · AROME clouds · estimated type",
         elevCloudsLbl: "Clouds",

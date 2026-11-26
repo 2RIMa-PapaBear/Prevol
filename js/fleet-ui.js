@@ -1,6 +1,6 @@
-import { state, escapeHtml as _esc } from './core.js';
+import { state, I18N, escapeHtml as _esc } from './core.js';
 import {
-    getFleet, getActiveAircraftId, setActiveAircraft,
+    getFleet, getActiveAircraftId, setActiveAircraft, flotteNonEnregistree,
     addAircraft, updateAircraft, deleteAircraft,
     exportFleetData, importFleetData, addFleetData, aircraftAlreadyInFleet, normalizeFleetImport,
     exportAircraftData, importAircraftData,
@@ -93,7 +93,11 @@ function _render() {
     const isFr = state.lang === 'fr';
     const fleet = getFleet();
     const activeId = getActiveAircraftId();
-    let html = `<div class="fleet-list-section">
+    // Stockage plein : les fiches modifiées restent en mémoire pour la séance, le pilote doit le savoir.
+    let html = flotteNonEnregistree()
+        ? `<div class="fp-fuel-short" role="alert"><i data-lucide="alert-triangle" style="width:16px;height:16px;flex-shrink:0;"></i><span>${_esc(I18N[state.lang].fleetNotSaved)}</span></div>`
+        : '';
+    html += `<div class="fleet-list-section">
         <div class="fleet-section-title">${isFr ? 'Avions enregistrés' : 'Registered aircraft'} (${fleet.length})</div>`;
 
     fleet.forEach(ac => {
