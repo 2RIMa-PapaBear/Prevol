@@ -34,6 +34,7 @@ jobs:
         run: |
           PREFIXE="Rapport Search Console"
           TITRE="$PREFIXE — $(head -1 rapport.md | sed 's/^.*semaine du /semaine du /')"
+          if grep -q '^## À faire : robots.txt' rapport.md; then TITRE="$TITRE — À FAIRE : Disallow /test/ dans robots.txt"; fi
           for NUM in $(gh issue list --state open --search "\"$PREFIXE\" in:title" --json number -q '.[].number'); do
             gh issue close "$NUM" --comment "Remplacé par le rapport de la semaine suivante."
           done

@@ -52,15 +52,53 @@ async function jeton(cle) {
     return (await res.json()).access_token;
 }
 
-async function interroger(acces, periode, dimensions, rowLimit = 1000) {
+async function interroger(acces, periode, dimensions, rowLimit = 1000, filtres = null) {
     const url = `https://searchconsole.googleapis.com/webmasters/v3/sites/${encodeURIComponent(SITE)}/searchAnalytics/query`;
+    const corps = { startDate: periode.debut, endDate: periode.fin, dimensions, rowLimit };
+    if (filtres) corps.dimensionFilterGroups = [{ filters: filtres }];
     const res = await fetch(url, {
         method: 'POST',
         headers: { Authorization: `Bearer ${acces}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ startDate: periode.debut, endDate: periode.fin, dimensions, rowLimit }),
+        body: JSON.stringify(corps),
     });
     if (!res.ok) throw new Error(`Search Console refusée (HTTP ${res.status}) : ${(await res.text()).slice(0, 200)}`);
     return (await res.json()).rows || [];
+}
+
+// Canal test : robots.txt ne peut porter « Disallow: /test/ » qu'une fois /test/ sorti de l'index, sinon
+// Google ne relit plus le noindex de ces pages et les garde. Le rapport prévient quand le moment est venu.
+export const CANAL_TEST = `${SITE}test/`;
+export const JOURS_SANS_TEST = 28;
+
+async function inspecter(acces, url) {
+    const res = await fetch('https://searchconsole.googleapis.com/v1/urlInspection/index:inspect', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${acces}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ inspectionUrl: url, siteUrl: SITE, languageCode: 'fr' }),
+    });
+    if (!res.ok) throw new Error(`inspection refusée (HTTP ${res.status})`);
+    return (await res.json()).inspectionResult?.indexStatusResult || null;
+}
+
+// pagesTest : lignes « page » de /test/ sur JOURS_SANS_TEST jours ; inspection : indexStatusResult de /test/
+// (null si indisponible) ; robots : contenu de robots.txt.
+export function etatCanalTest({ pagesTest, inspection, robots }) {
+    if (/^\s*Disallow:\s*\/test\/\s*$/mi.test(robots || '')) return { pret: false, deja: true, lignes: [] };
+    const impressions = pagesTest.reduce((s, l) => s + l.impressions, 0);
+    // verdict PASS (indexée) ou PARTIAL (indexée avec réserves) ; NEUTRAL ou FAIL : hors de l'index.
+    const indexee = inspection ? ['PASS', 'PARTIAL'].includes(inspection.verdict) : null;
+    const pret = impressions === 0 && indexee === false;
+    const lignes = [
+        `- Pages /test/ affichées dans Google sur ${JOURS_SANS_TEST} jours : ${pagesTest.length} (${entier(impressions)} impressions).`,
+        inspection
+            ? `- Inspection de ${chemin(CANAL_TEST)} : ${inspection.coverageState || inspection.verdict || 'état inconnu'}${inspection.lastCrawlTime ? `, dernière visite ${inspection.lastCrawlTime.slice(0, 10)}` : ''}.`
+            : `- Inspection de ${chemin(CANAL_TEST)} indisponible cette semaine.`,
+        pret
+            ? '- **C’est le moment** : ajouter `Disallow: /test/` dans robots.txt puis déployer la prod.'
+            : '- Pas encore : attendre que /test/ ne soit plus affiché ni indexé avant d’ajouter `Disallow: /test/`.',
+    ];
+    if (pagesTest.length) lignes.push(...pagesTest.slice(0, 5).map(l => `  - ${chemin(l.keys[0])} : ${entier(l.impressions)} impressions`));
+    return { pret, deja: false, lignes };
 }
 
 const vide = { clicks: 0, impressions: 0, ctr: 0, position: 0 };
@@ -93,7 +131,7 @@ function ecart(a, b, sens = 1) {
 
 const chemin = (url) => url.startsWith(SITE) ? `/${url.slice(SITE.length)}` : url;
 
-export function construireRapport({ periodes: p, totaux, requetes, pages }) {
+export function construireRapport({ periodes: p, totaux, requetes, pages, canalTest = null }) {
     const a = totaux.actuelle, b = totaux.precedente;
     const avant = new Map(requetes.precedente.map(r => [r.keys[0], r]));
     const pagesAvant = new Map(pages.precedente.map(r => [r.keys[0], r]));
@@ -103,6 +141,7 @@ export function construireRapport({ periodes: p, totaux, requetes, pages }) {
         '',
         `Comparaison avec la semaine du ${p.precedente.debut} au ${p.precedente.fin}. Les données Google ont environ ${DECALAGE} jours de retard.`,
         '',
+        ...(canalTest?.pret ? ['## À faire : robots.txt', '', ...canalTest.lignes, ''] : []),
         '## Vue d’ensemble',
         '',
         '| Indicateur | Cette semaine | Semaine précédente |',
@@ -153,6 +192,7 @@ export function construireRapport({ periodes: p, totaux, requetes, pages }) {
             L.push(`| ${r.keys[0].replace(/\|/g, '/')} | ${entier(r.impressions)} | ${pos(r.position)} ${v ? `(était ${pos(v.position)})` : '(nouvelle)'} |`);
         }
     }
+    if (canalTest && !canalTest.pret && !canalTest.deja) L.push('', '## Canal test et robots.txt', '', ...canalTest.lignes);
     return L.join('\n') + '\n';
 }
 
@@ -171,11 +211,18 @@ async function principal() {
         interroger(acces, p.actuelle, ['page']),
         interroger(acces, p.precedente, ['page']),
     ]);
+    const longue = { debut: jour(new Date(Date.parse(p.actuelle.fin) - (JOURS_SANS_TEST - 1) * JOUR)), fin: p.actuelle.fin };
+    const pagesTest = await interroger(acces, longue, ['page'], 1000, [{ dimension: 'page', operator: 'contains', expression: '/test/' }]);
+    let inspection = null;
+    try { inspection = await inspecter(acces, CANAL_TEST); } catch (e) { console.warn(`Canal test : ${e.message}`); }
+    let robots = '';
+    try { robots = fs.readFileSync(new URL('../robots.txt', import.meta.url), 'utf8'); } catch { }
     const md = construireRapport({
         periodes: p,
         totaux: { actuelle: ta[0] || vide, precedente: tb[0] || vide },
         requetes: { actuelle: ra, precedente: rb },
         pages: { actuelle: pa, precedente: pb },
+        canalTest: etatCanalTest({ pagesTest, inspection, robots }),
     });
     if (sortie) fs.writeFileSync(sortie, md);
     console.log(md);
