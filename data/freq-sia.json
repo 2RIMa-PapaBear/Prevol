@@ -1,10 +1,10 @@
 {
- "generatedAt": "2026-10-29T12:54:37.016Z",
- "airac": "2026-10-29",
+ "generatedAt": "2026-11-26T16:48:15.929Z",
+ "airac": "2026-11-26",
  "source": "SIA eAIP France AD 2.17/2.18",
  "counts": {
   "airports": 141,
-  "frequencies": 1183,
+  "frequencies": 1199,
   "failed": 0
  },
  "airports": {
@@ -2079,7 +2079,7 @@
     "name": "AJACCIO Approche",
     "value": "121.050",
     "hor": "H24",
-    "rem": "Protection 50 NM jusqu'au FL250. Secteur/Sector KJ."
+    "rem": "Protection 50 NM jusqu'au FL 250. Secteur/Sector KJ."
    },
    {
     "type": "APP",
@@ -2098,14 +2098,14 @@
    {
     "type": "TWR",
     "name": "AJACCIO Tour",
-    "value": "118.075",
+    "value": "118.080",
     "hor": "H24",
     "rem": null
    },
    {
     "type": "VDF",
     "name": "AJACCIO Gonio",
-    "value": "118.075",
+    "value": "118.080",
     "hor": "H24",
     "rem": null
    },
@@ -3923,14 +3923,14 @@
    {
     "type": "TWR",
     "name": "PERPIGNAN Tour",
-    "value": "118.300",
+    "value": "118.305",
     "hor": "HO",
     "rem": null
    },
    {
     "type": "VDF",
     "name": "PERPIGNAN Gonio",
-    "value": "118.300",
+    "value": "118.305",
     "hor": "HO",
     "rem": null
    },
@@ -3944,7 +3944,7 @@
    {
     "type": "A/A",
     "name": "PERPIGNAN",
-    "value": "118.300",
+    "value": "118.305",
     "hor": "HX",
     "rem": "Absence ATS"
    },
@@ -3953,7 +3953,7 @@
     "name": "PL",
     "value": "111.75",
     "hor": "H24",
-    "rem": "42°45'21.0\"N 002°51'37.0\"E 124 ft 327°/224 m THR 15"
+    "rem": "42°45'21.0\"N 002°51'37.0\"E 124 ft 326°/224 m THR 15"
    }
   ],
   "LFMQ": [
@@ -7961,126 +7961,168 @@
    {
     "type": "APP",
     "name": "OCHEY Approche",
+    "value": "119.700",
+    "hor": "HOR ATS",
+    "rem": "Commune APP Transit / Common APP Transit"
+   },
+   {
+    "type": "APP",
+    "name": "OCHEY Approche",
+    "value": "121.500",
+    "hor": "HOR ATS",
+    "rem": "Détresse - Veillée / Distress - Monitored"
+   },
+   {
+    "type": "APP",
+    "name": "OCHEY Approche",
     "value": "123.300",
     "hor": "HOR ATS",
-    "rem": null
+    "rem": "Commune APP / Common to APP"
    },
    {
     "type": "APP",
     "name": "OCHEY Approche",
     "value": "127.250",
     "hor": "HOR ATS",
-    "rem": "fréquence approche CAG / GAT Approach frequency"
+    "rem": "Fréquence de transit - Veillée / Transit frequence - Monitored"
    },
    {
     "type": "APP",
     "name": "OCHEY Approche",
     "value": "139.075",
     "hor": "HOR ATS",
-    "rem": null
+    "rem": "Commune APP / Common to APP"
    },
    {
     "type": "APP",
     "name": "OCHEY Approche",
     "value": "142.150",
     "hor": "HOR ATS",
-    "rem": null
+    "rem": "Particulière APP / Particular to APP"
    },
    {
     "type": "APP",
     "name": "OCHEY Approche",
     "value": "142.450",
     "hor": "HOR ATS",
-    "rem": null
+    "rem": "Commune APP - Veillée / Common to APP - Monitored"
+   },
+   {
+    "type": "APP",
+    "name": "OCHEY Approche",
+    "value": "243.000",
+    "hor": "HOR ATS",
+    "rem": "Détresse - Veillée / Distress - Monitored"
    },
    {
     "type": "APP",
     "name": "OCHEY Approche",
     "value": "259.200",
     "hor": "HOR ATS",
-    "rem": null
+    "rem": "Particulière Radar 3 / Particular to radar 3"
    },
    {
     "type": "APP",
     "name": "OCHEY Approche",
     "value": "265.900",
     "hor": "HOR ATS",
-    "rem": null
+    "rem": "Combiné PAR / Combined to PAR"
    },
    {
     "type": "APP",
     "name": "OCHEY Approche",
     "value": "267.000",
     "hor": "HOR ATS",
-    "rem": "fréquence recueil CAM / OAT recovery frequency"
+    "rem": "Fréquence recueil CAM - Veillée / OAT recovery frequency - Monitored"
    },
    {
     "type": "APP",
     "name": "OCHEY Approche",
     "value": "292.125",
     "hor": "HOR ATS",
-    "rem": null
+    "rem": "Particulière Radar 1 / Particular to Radar 1"
    },
    {
     "type": "APP",
     "name": "OCHEY Approche",
     "value": "292.500",
     "hor": "HOR ATS",
-    "rem": null
+    "rem": "Particulière Radar 2 / Particular to Radar 2"
    },
    {
     "type": "APP",
     "name": "OCHEY Approche",
     "value": "315.025",
     "hor": "HOR ATS",
-    "rem": null
+    "rem": "Particulière APP - ATIS / Particular to APP - ATIS"
    },
    {
     "type": "APP",
     "name": "OCHEY Approche",
     "value": "336.100",
     "hor": "HOR ATS",
-    "rem": null
+    "rem": "Combiné PAR / Combined to PAR"
    },
    {
     "type": "APP",
     "name": "OCHEY Approche",
     "value": "336.450",
     "hor": "HOR ATS",
-    "rem": null
+    "rem": "Particulière Radar Départ / Particular to Radar departure"
    },
    {
     "type": "APP",
     "name": "OCHEY Approche",
     "value": "362.300",
     "hor": "HOR ATS",
-    "rem": null
+    "rem": "Combiné APP - Veillée / Combined to APP - Monitored"
+   },
+   {
+    "type": "APP",
+    "name": "OCHEY Approche",
+    "value": "379.750",
+    "hor": "HOR ATS",
+    "rem": "ATIS Secours / ATIS back up"
    },
    {
     "type": "TWR",
     "name": "OCHEY Sol",
     "value": "122.100",
     "hor": "HOR ATS",
-    "rem": null
-   },
-   {
-    "type": "TWR",
-    "name": "OCHEY Sol",
-    "value": "257.800",
-    "hor": "HOR ATS",
-    "rem": null
+    "rem": "Roulage VHF - Veillée / Taxiing VHF - Monitored"
    },
    {
     "type": "TWR",
     "name": "OCHEY Tour",
     "value": "130.275",
     "hor": "HOR ATS",
-    "rem": null
+    "rem": "Air/Sol VHF - Veillée / Air/Ground VHF - Monitored"
+   },
+   {
+    "type": "TWR",
+    "name": "OCHEY Tour",
+    "value": "257.800",
+    "hor": "HOR ATS",
+    "rem": "Roulage UHF - Veillée / Taxiing UHF - Monitored"
    },
    {
     "type": "TWR",
     "name": "OCHEY TOUR",
     "value": "344.025",
+    "hor": "HOR ATS",
+    "rem": "Air/Sol UHF - Veillée / Air/Ground UHF - Monitored"
+   },
+   {
+    "type": "VDF",
+    "name": "OCHEY Gonio",
+    "value": "119.700",
+    "hor": "HOR ATS",
+    "rem": null
+   },
+   {
+    "type": "VDF",
+    "name": "OCHEY Gonio",
+    "value": "121.500",
     "hor": "HOR ATS",
     "rem": null
    },
@@ -8109,6 +8151,76 @@
     "type": "VDF",
     "name": "OCHEY Gonio",
     "value": "142.450",
+    "hor": "HOR ATS",
+    "rem": null
+   },
+   {
+    "type": "UDF",
+    "name": "OCHEY Gonio",
+    "value": "259.200",
+    "hor": "HOR ATS",
+    "rem": null
+   },
+   {
+    "type": "UDF",
+    "name": "OCHEY Gonio",
+    "value": "344.025",
+    "hor": "HOR ATS",
+    "rem": null
+   },
+   {
+    "type": "UDF",
+    "name": "OCHEY Gonio",
+    "value": "336.450",
+    "hor": "HOR ATS",
+    "rem": null
+   },
+   {
+    "type": "UDF",
+    "name": "OCHEY Gonio",
+    "value": "243.000",
+    "hor": "HOR ATS",
+    "rem": null
+   },
+   {
+    "type": "UDF",
+    "name": "OCHEY Gonio",
+    "value": "257.000",
+    "hor": "HOR ATS",
+    "rem": null
+   },
+   {
+    "type": "UDF",
+    "name": "OCHEY Gonio",
+    "value": "265.900",
+    "hor": "HOR ATS",
+    "rem": null
+   },
+   {
+    "type": "UDF",
+    "name": "OCHEY Gonio",
+    "value": "267.000",
+    "hor": "HOR ATS",
+    "rem": null
+   },
+   {
+    "type": "UDF",
+    "name": "OCHEY Gonio",
+    "value": "292.500",
+    "hor": "HOR ATS",
+    "rem": null
+   },
+   {
+    "type": "UDF",
+    "name": "OCHEY Gonio",
+    "value": "293.150",
+    "hor": "HOR ATS",
+    "rem": null
+   },
+   {
+    "type": "UDF",
+    "name": "OCHEY Gonio",
+    "value": "336.100",
     "hor": "HOR ATS",
     "rem": null
    }
@@ -8991,21 +9103,12 @@
    "AD_2_LFBT_DATA_01.pdf",
    "AD_2_LFBT_DATA_RWY20_RNP_CODE.pdf",
    "AD_2_LFBT_DATA_RWY20_RNP_FASDB.pdf",
-   "AD_2_LFBT_DATA_SID_RWY02_RNAV_CODE.pdf",
    "AD_2_LFBT_DATA_SID_RWY02_RNAV_CODE_01.pdf",
-   "AD_2_LFBT_DATA_SID_RWY20_RNAV_CODE.pdf",
    "AD_2_LFBT_DATA_SID_RWY20_RNAV_CODE_01.pdf",
    "AD_2_LFBT_DATA_STAR_RWY_ALL_RNAV_CODE_01.pdf",
    "AD_2_LFBT_IAC_RWY02_VPT.pdf",
    "AD_2_LFBT_IAC_RWY20_ILS_LOC.pdf",
    "AD_2_LFBT_IAC_RWY20_ILS_LOC_MINIMA.pdf",
-   "AD_2_LFBT_IAC_RWY20_ILS_Y_LOC_Y.pdf",
-   "AD_2_LFBT_IAC_RWY20_ILS_Y_LOC_Y_MINIMA.pdf",
-   "AD_2_LFBT_IAC_RWY20_ILS_Z_LOC_Z.pdf",
-   "AD_2_LFBT_IAC_RWY20_ILS_Z_LOC_Z_MINIMA.pdf",
-   "AD_2_LFBT_IAC_RWY20_NDB_Y.pdf",
-   "AD_2_LFBT_IAC_RWY20_NDB_Z.pdf",
-   "AD_2_LFBT_IAC_RWY20_NDB_Z_MINIMA.pdf",
    "AD_2_LFBT_IAC_RWY20_RNP.pdf",
    "AD_2_LFBT_IAC_RWY20_RNP_MINIMA.pdf",
    "AD_2_LFBT_MIA_TEXT_01.pdf",
@@ -9400,62 +9503,34 @@
    "AD_2_LFKF_DATA_01.pdf",
    "AD_2_LFKF_DATA_RWY04_RNP_Y_CODE.pdf",
    "AD_2_LFKF_DATA_RWY04_RNP_Z_CODE.pdf",
-   "AD_2_LFKF_DATA_RWY05_RNP_CODE.pdf",
    "AD_2_LFKF_DATA_RWY22_RNP_Y_CODE.pdf",
    "AD_2_LFKF_DATA_RWY22_RNP_Z_CODE.pdf",
    "AD_2_LFKF_DATA_RWY22_RNP_Z_FASDB.pdf",
-   "AD_2_LFKF_DATA_RWY23_RNP_Y_CODE.pdf",
-   "AD_2_LFKF_DATA_RWY23_RNP_Z_CODE.pdf",
-   "AD_2_LFKF_DATA_RWY23_RNP_Z_FASDB.pdf",
    "AD_2_LFKF_DATA_SID_RWY04_RNAV_CODE_01.pdf",
-   "AD_2_LFKF_DATA_SID_RWY05_RNAV_CODE_01.pdf",
    "AD_2_LFKF_DATA_SID_RWY22_RNAV_CODE_01.pdf",
-   "AD_2_LFKF_DATA_SID_RWY23_RNAV_CODE_01.pdf",
-   "AD_2_LFKF_DATA_SID_RWY23_RNAV_OMNI_CODE_01.pdf",
    "AD_2_LFKF_DATA_STAR_RWY04_RNAV_CODE_01.pdf",
-   "AD_2_LFKF_DATA_STAR_RWY05_RNAV_CODE.pdf",
    "AD_2_LFKF_DATA_STAR_RWY22_RNAV_CODE_01.pdf",
-   "AD_2_LFKF_DATA_STAR_RWY23_RNAV_CODE.pdf",
    "AD_2_LFKF_IAC_RWY04_RNP_Y.pdf",
    "AD_2_LFKF_IAC_RWY04_RNP_Z.pdf",
    "AD_2_LFKF_IAC_RWY04_VOR.pdf",
-   "AD_2_LFKF_IAC_RWY05_RNP.pdf",
-   "AD_2_LFKF_IAC_RWY05_VOR.pdf",
    "AD_2_LFKF_IAC_RWY22_ILS.pdf",
    "AD_2_LFKF_IAC_RWY22_RNP_Y.pdf",
    "AD_2_LFKF_IAC_RWY22_RNP_Z.pdf",
-   "AD_2_LFKF_IAC_RWY23_ILS.pdf",
-   "AD_2_LFKF_IAC_RWY23_RNP_Y.pdf",
-   "AD_2_LFKF_IAC_RWY23_RNP_Z.pdf",
    "AD_2_LFKF_MIA_TEXT_01.pdf",
    "AD_2_LFKF_SID_RWY04_CONV.pdf",
    "AD_2_LFKF_SID_RWY04_CONV_INSTR_01.pdf",
    "AD_2_LFKF_SID_RWY04_RNAV.pdf",
    "AD_2_LFKF_SID_RWY04_RNAV_INSTR_01.pdf",
    "AD_2_LFKF_SID_RWY04_RNAV_INSTR_02.pdf",
-   "AD_2_LFKF_SID_RWY05_CONV.pdf",
-   "AD_2_LFKF_SID_RWY05_CONV_INSTR_01.pdf",
-   "AD_2_LFKF_SID_RWY05_RNAV.pdf",
-   "AD_2_LFKF_SID_RWY05_RNAV_INSTR_01.pdf",
-   "AD_2_LFKF_SID_RWY05_RNAV_INSTR_02.pdf",
    "AD_2_LFKF_SID_RWY22_CONV.pdf",
    "AD_2_LFKF_SID_RWY22_CONV_INSTR_01.pdf",
    "AD_2_LFKF_SID_RWY22_RNAV.pdf",
    "AD_2_LFKF_SID_RWY22_RNAV_INSTR_01.pdf",
    "AD_2_LFKF_SID_RWY22_RNAV_INSTR_02.pdf",
-   "AD_2_LFKF_SID_RWY23_CONV.pdf",
-   "AD_2_LFKF_SID_RWY23_CONV_INSTR_01.pdf",
-   "AD_2_LFKF_SID_RWY23_RNAV.pdf",
-   "AD_2_LFKF_SID_RWY23_RNAV_INSTR_01.pdf",
-   "AD_2_LFKF_SID_RWY23_RNAV_OMNI.pdf",
    "AD_2_LFKF_STAR_RWY04_CONV.pdf",
    "AD_2_LFKF_STAR_RWY04_RNAV.pdf",
-   "AD_2_LFKF_STAR_RWY05_CONV.pdf",
-   "AD_2_LFKF_STAR_RWY05_RNAV.pdf",
    "AD_2_LFKF_STAR_RWY22_CONV.pdf",
-   "AD_2_LFKF_STAR_RWY22_RNAV.pdf",
-   "AD_2_LFKF_STAR_RWY23_CONV.pdf",
-   "AD_2_LFKF_STAR_RWY23_RNAV.pdf"
+   "AD_2_LFKF_STAR_RWY22_RNAV.pdf"
   ],
   "LFKJ": [
    "AD_2_LFKJ_ADC_01.pdf",
@@ -9861,10 +9936,6 @@
    "AD_2_LFMD_IAC_RWY35_FNA_RNP_Z.pdf",
    "AD_2_LFMD_MIA_TEXT_01.pdf",
    "AD_2_LFMD_MIA_TEXT_02.pdf",
-   "AD_2_LFMD_SID_RWY17_CONV_INI_K.pdf",
-   "AD_2_LFMD_SID_RWY17_CONV_K.pdf",
-   "AD_2_LFMD_SID_RWY17_CONV_K_INSTR_01.pdf",
-   "AD_2_LFMD_SID_RWY17_CONV_K_INSTR_02.pdf",
    "AD_2_LFMD_SID_RWY17_RNAV.pdf",
    "AD_2_LFMD_SID_RWY17_RNAV_INSTR_01.pdf",
    "AD_2_LFMD_SID_RWY17_RNAV_INSTR_02.pdf"
@@ -9899,9 +9970,9 @@
    "AD_2_LFMI_DATA_RWY15_RNP_Z_CODE.pdf",
    "AD_2_LFMI_DATA_RWY33_RNP_Z_CODE.pdf",
    "AD_2_LFMI_GMC_01.pdf",
+   "AD_2_LFMI_IAC_RWY15_FNA_RNP_Z.pdf",
    "AD_2_LFMI_IAC_RWY15_INA_GNSS.pdf",
    "AD_2_LFMI_IAC_RWY33_RNP_Z.pdf",
-   "AD_2_LFMI_IAC_RWY_15_FNA_RNP_Z.pdf",
    "AD_2_LFMI_STAR_RWY_ALL_CONV.pdf"
   ],
   "LFMK": [
@@ -9938,8 +10009,6 @@
    "AD_2_LFML_DATA_RWY13R_FNA_RNP_Z_CODE.pdf",
    "AD_2_LFML_DATA_RWY13R_FNA_RNP_Z_FASDB.pdf",
    "AD_2_LFML_DATA_RWY13R_INA_RNAV_SUD_EST_CODE.pdf",
-   "AD_2_LFML_DATA_RWY13_INA_RNAV_NORD_CODE.pdf",
-   "AD_2_LFML_DATA_RWY13_INA_RNAV_SUD_CODE.pdf",
    "AD_2_LFML_DATA_RWY31L_FNA_RNP_X_AR_CODE.pdf",
    "AD_2_LFML_DATA_RWY31L_FNA_RNP_Z_CODE.pdf",
    "AD_2_LFML_DATA_RWY31R_FNA_ILS_Z_LOC_Z_CODE.pdf",
@@ -9963,17 +10032,11 @@
    "AD_2_LFML_GMC_02.pdf",
    "AD_2_LFML_GMC_03.pdf",
    "AD_2_LFML_IAC_RWY13L_FNA_ILS_Z_LOC_Z.pdf",
-   "AD_2_LFML_IAC_RWY13L_FNA_ILS_Z_Y_LOC_Z_Y.pdf",
    "AD_2_LFML_IAC_RWY13L_FNA_RNP_Z.pdf",
    "AD_2_LFML_IAC_RWY13L_FNA_RNP_Z_MINIMA.pdf",
    "AD_2_LFML_IAC_RWY13R_FNA_ILS_Z_LOC_Z.pdf",
-   "AD_2_LFML_IAC_RWY13R_FNA_ILS_Z_Y_LOC_Z_Y.pdf",
    "AD_2_LFML_IAC_RWY13R_FNA_RNP_Z.pdf",
    "AD_2_LFML_IAC_RWY13R_FNA_RNP_Z_MINIMA.pdf",
-   "AD_2_LFML_IAC_RWY13_INA_CONV_NORD.pdf",
-   "AD_2_LFML_IAC_RWY13_INA_CONV_SUD.pdf",
-   "AD_2_LFML_IAC_RWY13_INA_RNAV_NORD.pdf",
-   "AD_2_LFML_IAC_RWY13_INA_RNAV_SUD.pdf",
    "AD_2_LFML_IAC_RWY31L_FNA_RNP_X_AR.pdf",
    "AD_2_LFML_IAC_RWY31L_FNA_RNP_Z.pdf",
    "AD_2_LFML_IAC_RWY31L_VPT.pdf",
@@ -10005,7 +10068,6 @@
    "AD_2_LFML_SID_RWY31_RNAV_SUD_EST.pdf",
    "AD_2_LFML_SID_RWY31_RNAV_SUD_EST_INSTR_01.pdf",
    "AD_2_LFML_SID_RWY31_RNAV_SUD_EST_INSTR_02.pdf",
-   "AD_2_LFML_STAR_RWY13_RNAV_NORD.pdf",
    "AD_2_LFML_STAR_RWY13_RNAV_NORD_ARDEG_MTL.pdf",
    "AD_2_LFML_STAR_RWY13_RNAV_NORD_LERGA_BALSI_MTL.pdf",
    "AD_2_LFML_STAR_RWY31_RNAV_NORD.pdf",
@@ -10065,9 +10127,13 @@
    "AD_2_LFMP_DATA_01.pdf",
    "AD_2_LFMP_DATA_DEP_OMNI_RWY_ALL_RNAV_CODE.pdf",
    "AD_2_LFMP_DATA_RWY15_RNP_CODE.pdf",
+   "AD_2_LFMP_DATA_RWY33_ILS_Y_CODE.pdf",
    "AD_2_LFMP_DATA_RWY33_RNP_Y_CODE.pdf",
    "AD_2_LFMP_DATA_RWY33_RNP_Z_CODE.pdf",
    "AD_2_LFMP_DATA_RWY33_RNP_Z_FASDB.pdf",
+   "AD_2_LFMP_DATA_SID_RWY15_RNAV_CODE_01.pdf",
+   "AD_2_LFMP_DATA_SID_RWY33_RNAV_CODE_01.pdf",
+   "AD_2_LFMP_DATA_SID_RWY_ALL_DEP_RNAV_CODE_01.pdf",
    "AD_2_LFMP_DATA_SID_RWY_ALL_RNAV_CODE.pdf",
    "AD_2_LFMP_DATA_STAR_RWY15_RNAV_CODE_01.pdf",
    "AD_2_LFMP_DATA_STAR_RWY33_RNAV_CODE_01.pdf",
@@ -10075,16 +10141,26 @@
    "AD_2_LFMP_GMC_01.pdf",
    "AD_2_LFMP_IAC_RWY15_RNP.pdf",
    "AD_2_LFMP_IAC_RWY15_VPT.pdf",
+   "AD_2_LFMP_IAC_RWY33_ILS_Y_LOC_Y.pdf",
+   "AD_2_LFMP_IAC_RWY33_ILS_Z_LOC_Z.pdf",
    "AD_2_LFMP_IAC_RWY33_RNP_Y.pdf",
    "AD_2_LFMP_IAC_RWY33_RNP_Z.pdf",
    "AD_2_LFMP_IAC_RWY33_VOR.pdf",
    "AD_2_LFMP_SID_RWY15_CONV.pdf",
    "AD_2_LFMP_SID_RWY15_CONV_INSTR_01.pdf",
+   "AD_2_LFMP_SID_RWY15_RNAV.pdf",
+   "AD_2_LFMP_SID_RWY15_RNAV_INSTR_01.pdf",
    "AD_2_LFMP_SID_RWY33_CONV.pdf",
    "AD_2_LFMP_SID_RWY33_CONV_INSTR_01.pdf",
+   "AD_2_LFMP_SID_RWY33_CONV_INSTR_02.pdf",
+   "AD_2_LFMP_SID_RWY33_RNAV.pdf",
+   "AD_2_LFMP_SID_RWY33_RNAV_INSTR_01.pdf",
+   "AD_2_LFMP_SID_RWY_ALL_DEP_RNAV.pdf",
    "AD_2_LFMP_SID_RWY_ALL_RNAV.pdf",
    "AD_2_LFMP_SID_RWY_ALL_RNAV_INSTR_01.pdf",
    "AD_2_LFMP_STAR_RWY15_RNAV.pdf",
+   "AD_2_LFMP_STAR_RWY33_CONV.pdf",
+   "AD_2_LFMP_STAR_RWY33_RNAV.pdf",
    "AD_2_LFMP_STAR_RWY33_RNAV_CONV.pdf"
   ],
   "LFMQ": [
