@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#F4EEDB">
+<title>Log de nav VFR : préparer sa navigation pas à pas | Prévol</title>
+<meta name="description" content="Préparer un log de nav VFR : route, déclinaison, dérive, cap, vitesse sol, temps estimé et altitude de sécurité, avec un exemple chiffré pas à pas.">
+<meta name="robots" content="index, follow">
+<link rel="canonical" href="https://papabear56.pages-perso.free.fr/guide-log-de-nav.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Prévol">
+<meta property="og:title" content="Log de nav VFR : préparer sa navigation pas à pas">
+<meta property="og:description" content="Route vraie, route magnétique, dérive, cap, vitesse sol, temps estimé, altitude de sécurité : la méthode complète du log de nav VFR, avec un exemple chiffré.">
+<meta property="og:url" content="https://papabear56.pages-perso.free.fr/guide-log-de-nav.html">
+<meta property="og:locale" content="fr_FR">
+<meta property="og:image" content="https://papabear56.pages-perso.free.fr/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Prévol — préparer un log de nav VFR">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Log de nav VFR : préparer sa navigation pas à pas">
+<meta name="twitter:description" content="La méthode complète du log de nav VFR : route, dérive, cap, vitesse sol, temps estimé et altitude de sécurité, avec un exemple chiffré.">
+<meta name="twitter:image" content="https://papabear56.pages-perso.free.fr/og-image.png">
+<link rel="icon" href="favicon.ico" type="image/x-icon">
+<link rel="preload" href="fonts/DMSans-300-700-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/fonts.css?v=1.0">
+<link rel="stylesheet" href="css/chart.css?v=1.371">
+<style>
+.gd-fig { margin: 18px 0 24px; padding: 14px 12px 10px; border: 1px solid var(--filet-fin); border-radius: 8px; background: var(--papier-bloc); }
+.gd-fig svg { display: block; width: 100%; height: auto; max-width: 620px; margin: 0 auto; }
+.gd-fig figcaption { margin-top: 8px; font-size: 13px; line-height: 1.6; color: var(--muet); text-align: center; }
+.gd-fig text { font-family: 'DM Sans', sans-serif; font-size: 15px; fill: var(--encre); }
+.gd-fig .pt { font-size: 13px; fill: var(--muet); }
+.gd-fig .tr { fill: var(--route); font-weight: 600; }
+.gd-fig .tb { fill: var(--primary); font-weight: 600; }
+.gd-fig .ta { fill: var(--alerte); font-weight: 600; }
+.gd-fig .lr { stroke: var(--route); stroke-width: 3; fill: none; }
+.gd-fig .lb { stroke: var(--primary); stroke-width: 3; fill: none; }
+.gd-fig .la { stroke: var(--alerte); stroke-width: 2.5; fill: none; }
+.gd-fig .lm { stroke: var(--muet); stroke-width: 1.5; fill: none; }
+.gd-fig .tir { stroke-dasharray: 6 5; }
+.gd-fig .avion { fill: var(--primary); }
+.gd-vac { position: relative; max-width: 620px; margin: 0 auto; }
+.gd-vac img { display: block; width: 100%; height: auto; border: 1px solid var(--filet-fin); }
+.gd-fig .gd-vac svg { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; margin: 0; }
+.gd-fig .badge circle { fill: var(--route); stroke: #fff; stroke-width: 3; }
+.gd-fig .gd-vac .badge text { fill: #fff; font-size: 24px; font-weight: 700; text-anchor: middle; }
+.gd-legende { max-width: 620px; margin: 12px auto 0; padding-left: 22px; }
+.gd-body .gd-legende li { font-size: 14px; line-height: 1.6; margin-bottom: 4px; }
+.gd-legende li::marker { color: var(--route); font-weight: 700; }
+.gd-fig .mono { font-family: 'DM Mono', monospace; }
+.gd-fig .pv { fill: var(--ok); font-weight: 600; }
+.gd-fig .lv { stroke: var(--ok); stroke-width: 3; fill: none; }
+@media (max-width: 600px) { .gd-fig { padding: 10px 2px 8px; margin-left: -6px; margin-right: -6px; } }
+</style>
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    { "@type": "Question", "name": "Comment passer de la route vraie à la route magnétique ?",
+      "acceptedAnswer": { "@type": "Answer", "text": "On retranche la déclinaison magnétique, comptée positive lorsqu'elle est Est : route magnétique = route vraie − déclinaison. Avec une route vraie de 095° et une déclinaison de 2° Est, la route magnétique est de 093°." } },
+    { "@type": "Question", "name": "Comment calculer la dérive due au vent ?",
+      "acceptedAnswer": { "@type": "Answer", "text": "On calcule d'abord le facteur de base, 60 divisé par la vitesse propre en nœuds, puis la dérive maximale, égale à la vitesse du vent multipliée par ce facteur. La dérive du tronçon vaut la dérive maximale multipliée par le sinus de l'angle entre le vent et la route. On corrige ensuite le cap du côté d'où vient le vent." } },
+    { "@type": "Question", "name": "Comment estimer le temps de vol d'un tronçon ?",
+      "acceptedAnswer": { "@type": "Answer", "text": "On estime la vitesse sol en retranchant à la vitesse propre la composante de vent de face (vitesse du vent multipliée par le cosinus de l'angle au vent), puis on divise la distance par cette vitesse sol : temps en minutes = distance en NM × 60 / vitesse sol." } },
+    { "@type": "Question", "name": "Quelles altitudes de croisière choisir en VFR ?",
+      "acceptedAnswer": { "@type": "Answer", "text": "Au-dessus de 3 000 ft au-dessus du sol, le VFR vole aux niveaux semi-circulaires : milliers impairs plus 500 ft pour une route magnétique de 000° à 179°, milliers pairs plus 500 ft de 180° à 359° (SERA.5005). En dessous, l'altitude se choisit librement, au-dessus de l'altitude de sécurité du tronçon." } }
+  ]
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    { "@type": "ListItem", "position": 1, "name": "Prévol", "item": "https://papabear56.pages-perso.free.fr/accueil.html" },
+    { "@type": "ListItem", "position": 2, "name": "Préparer un log de nav VFR" }
+  ]
+}
+</script>
+
+</head>
+<body>
+<div class="acc-page" role="main">
+
+    <div class="gd-hero">
+        <a class="gd-brand" href="accueil.html"><svg style="width:14px;height:14px;" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"/></svg> Prévol — Guides du pilote</a>
+        <h1>Préparer un log de nav VFR</h1>
+        <p>Le log de nav est la feuille de route du vol à vue : pour chaque tronçon, le cap à tenir,
+           le temps à attendre, l'altitude à respecter. Bien préparé au sol, il libère la tête en vol.
+           Voici la méthode, étape par étape, avec un exemple chiffré.</p>
+    </div>
+
+    <div class="gd-body">
+
+        <h2>À quoi sert le log de nav ?</h2>
+        <p>En navigation à l'estime, le pilote vole un <strong>cap</strong> pendant un <strong>temps</strong>
+           et vérifie qu'il arrive bien sur le point prévu. Le log réunit, pour chaque tronçon entre deux
+           points tournants, tout ce qu'il faut pour le faire sans calcul en vol :</p>
+        <ul>
+            <li>la <strong>route</strong> et le <strong>cap</strong> à afficher, vent corrigé ;</li>
+            <li>la <strong>distance</strong> et le <strong>temps estimé</strong> du tronçon ;</li>
+            <li>l'<strong>altitude de sécurité</strong> et l'altitude retenue ;</li>
+            <li>des cases pour noter en vol l'heure estimée et l'heure réelle de passage.</li>
+        </ul>
+        <p>Une ligne de log, pour le tronçon calculé plus bas, avec un départ à 10 h 00 :</p>
+        <div style="overflow-x:auto">
+        <table class="gd-t" style="margin-bottom:6px">
+            <tr><th>Tronçon</th><th>Dist.</th><th>Z sécu</th><th>Z</th><th>Rm / Cm</th><th>Tsv / Tav</th><th>HEA</th><th>HRA</th></tr>
+            <tr><td>Départ → Lac</td><td>42 NM</td><td>2 500 ft</td><td>3 000 ft</td><td>093° / 102°</td><td>25 / 29 min</td><td>10 h 29</td><td>en vol</td></tr>
+        </table>
+        </div>
+        <p class="gd-trad">HEA : heure estimée d'arrivée au point. HRA : heure réelle, notée en vol au passage.</p>
+
+        <h2>Étape 1 — Tracer la route et choisir les points</h2>
+        <p>Sur la carte, reliez le départ, les points tournants et la destination. Choisissez des points
+           <strong>faciles à reconnaître</strong> d'en haut : un lac, une autoroute qui croise une rivière,
+           un village avec un clocher isolé. Mesurez pour chaque tronçon :</p>
+        <ul>
+            <li>la <strong>route vraie (Rv)</strong>, angle entre le nord géographique et le tracé ;</li>
+            <li>la <strong>distance</strong>, en milles nautiques (NM).</li>
+        </ul>
+        <figure class="gd-fig">
+            <svg viewBox="0 0 560 300" role="img" aria-label="Croquis : route tracée du départ au lac puis à l'arrivée, avec le nord vrai, le nord magnétique, la route vraie de 095 degrés et la route magnétique de 093 degrés">
+                <defs>
+                    <marker id="fa-r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--route)"/></marker>
+                    <marker id="fa-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--muet)"/></marker>
+                </defs>
+                <line class="lm" x1="80" y1="220" x2="80" y2="62" marker-end="url(#fa-m)"/>
+                <line class="lm tir" x1="80" y1="220" x2="113" y2="66" marker-end="url(#fa-m)"/>
+                <text class="pt" x="70" y="62" text-anchor="end">Nord vrai</text>
+                <text class="pt" x="122" y="62">Nord magnétique</text>
+                <text class="pt" x="96" y="48" text-anchor="middle">Dm</text>
+                <path class="lm" d="M80,140 A80,80 0 0 1 159.7,227"/>
+                <path class="lm tir" d="M111.2,73.3 A150,150 0 0 1 229.4,233.1"/>
+                <text x="92" y="207">Rv 095°</text>
+                <text x="188" y="100">Rm 093°</text>
+                <line class="lr" x1="80" y1="220" x2="384" y2="246.5" marker-end="url(#fa-r)"/>
+                <line class="lr" x1="420" y1="236" x2="494" y2="130" marker-end="url(#fa-r)"/>
+                <circle cx="80" cy="220" r="7" style="fill:var(--encre)"/>
+                <text x="80" y="250" text-anchor="middle">Départ</text>
+                <text class="tr" x="236" y="262" text-anchor="middle">42 NM</text>
+                <ellipse cx="408" cy="249" rx="24" ry="12" style="fill:var(--hydro-clair);stroke:var(--hydro);stroke-width:1.5"/>
+                <text x="408" y="285" text-anchor="middle">Lac (point tournant)</text>
+                <circle cx="500" cy="120" r="9" style="fill:none;stroke:var(--encre);stroke-width:2.5"/>
+                <line x1="490" y1="128" x2="510" y2="112" style="stroke:var(--encre);stroke-width:2.5"/>
+                <text x="500" y="100" text-anchor="middle">Arrivée</text>
+            </svg>
+            <figcaption>La route vraie se mesure depuis le nord vrai ; la route magnétique depuis le nord magnétique. L'écart Dm est exagéré sur le croquis.</figcaption>
+        </figure>
+
+        <h2>Étape 2 — De la route vraie à la route magnétique</h2>
+        <p>Le compas indique le nord magnétique, pas le nord géographique. L'écart entre les deux, la
+           <strong>déclinaison magnétique (Dm)</strong>, est de quelques degrés Est en France et figure
+           sur la carte. Avec une déclinaison Est comptée positive :</p>
+        <div class="gd-code">Rm = Rv − Dm</div>
+        <p class="gd-trad">Route vraie 095°, déclinaison 2° Est : route magnétique 093°.</p>
+
+        <h2>Étape 3 — Corriger le vent : dérive et cap</h2>
+        <p>Le vent pousse l'avion hors de sa route. Pour la tenir, on vole un <strong>cap</strong> décalé
+           du côté d'où vient le vent. La méthode mentale classique tient en trois lignes :</p>
+        <table class="gd-t">
+            <tr><th>Grandeur</th><th>Calcul</th></tr>
+            <tr><td>Fb</td><td>Facteur de base = 60 ÷ vitesse propre (Vp, en kt)</td></tr>
+            <tr><td>Xmax</td><td>Dérive maximale = vitesse du vent × Fb</td></tr>
+            <tr><td>X</td><td>Dérive du tronçon = Xmax × sinus de l'angle entre le vent et la route</td></tr>
+        </table>
+        <p>On ajoute la dérive à la route si le vent vient de la droite, on la retranche s'il vient de la
+           gauche : c'est le <strong>cap magnétique (Cm)</strong> à afficher.</p>
+        <figure class="gd-fig">
+            <svg viewBox="0 80 560 205" role="img" aria-label="Croquis : la route à tenir au 093, le vent venant de la droite, et le cap de l'avion tourné de 9 degrés vers le vent, au 102">
+                <defs>
+                    <marker id="fb-r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--route)"/></marker>
+                    <marker id="fb-b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--primary)"/></marker>
+                    <marker id="fb-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--alerte)"/></marker>
+                </defs>
+                <line class="lr" x1="60" y1="120" x2="530" y2="120" marker-end="url(#fb-r)"/>
+                <text class="tr" x="530" y="104" text-anchor="end">Route à tenir : Rm 093°</text>
+                <line class="lb" x1="60" y1="120" x2="356" y2="167" marker-end="url(#fb-b)"/>
+                <text class="tb" x="300" y="200">Cap affiché : Cm 102°</text>
+                <path class="lm" d="M190,120 A130,130 0 0 1 188.4,140.3"/>
+                <text x="174" y="112">X = 9°</text>
+                <path class="avion" transform="translate(250,150) rotate(99) scale(1.4)" d="M0,-14 L2,-6 L13,0 L13,3 L2,1 L1,9 L5,12 L5,14 L0,13 L-5,14 L-5,12 L-1,9 L-2,1 L-13,3 L-13,0 L-2,-6 Z"/>
+                <line class="la" x1="505" y1="245" x2="454" y2="190" marker-end="url(#fb-a)"/>
+                <line class="la" x1="435" y1="258" x2="384" y2="203" marker-end="url(#fb-a)"/>
+                <text class="ta" x="545" y="278" text-anchor="end">Vent du 140° · 20 kt</text>
+                <circle cx="60" cy="120" r="6" style="fill:var(--encre)"/>
+            </svg>
+            <figcaption>Le vent vient de la droite : on tourne le nez de X = 9° vers la droite, face au vent. L'avion avance « en crabe » et reste sur sa route.</figcaption>
+        </figure>
+        <div class="gd-tip">Repères de sinus à retenir : 30° → 0,5 ; 45° → 0,7 ; 60° → 0,9 ; au-delà de
+           60°, prenez la dérive maximale. Le calcul mental suffit largement en VFR.</div>
+
+        <h2>Étape 4 — Vitesse sol et temps estimé</h2>
+        <p>Le vent de face ralentit l'avion, le vent arrière l'accélère. La composante de face vaut la
+           vitesse du vent multipliée par le <strong>cosinus</strong> de l'angle au vent :</p>
+        <div class="gd-code">Vs ≈ Vp − vent × cos(angle au vent)
+Temps (min) = distance (NM) × 60 ÷ Vs</div>
+        <p>Le log garde souvent deux temps : le <strong>temps sans vent (Tsv)</strong>, distance × Fb,
+           et le <strong>temps avec vent (Tav)</strong>, celui qu'on attend réellement.</p>
+        <figure class="gd-fig">
+            <svg viewBox="0 0 560 230" role="img" aria-label="Croquis : le vent de 20 nœuds se décompose en 14 nœuds de face et 15 nœuds de travers ; la vitesse sol vaut 100 moins 14, soit 86 nœuds, et le tronçon dure 29 minutes">
+                <defs>
+                    <marker id="fc-r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--route)"/></marker>
+                    <marker id="fc-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--alerte)"/></marker>
+                    <marker id="fc-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--muet)"/></marker>
+                </defs>
+                <line class="lr" x1="30" y1="40" x2="250" y2="40" marker-end="url(#fc-r)"/>
+                <text class="tr" x="30" y="28">Route</text>
+                <line class="la" x1="230" y1="190" x2="157" y2="112" marker-end="url(#fc-a)"/>
+                <text class="ta" x="206" y="134">Vent 20 kt</text>
+                <line class="lr tir" x1="230" y1="190" x2="158" y2="190" marker-end="url(#fc-r)"/>
+                <text class="tr" x="194" y="214" text-anchor="middle">Face ≈ 14 kt</text>
+                <line class="lm tir" x1="155" y1="190" x2="155" y2="114" marker-end="url(#fc-m)"/>
+                <text class="pt" x="147" y="156" text-anchor="end">Travers</text>
+                <text class="pt" x="147" y="173" text-anchor="end">≈ 15 kt</text>
+                <text x="300" y="52">Vitesse propre Vp = 100 kt</text>
+                <rect x="300" y="62" width="220" height="22" rx="3" style="fill:var(--primary);opacity:.25"/>
+                <text class="tb" x="300" y="124">Vitesse sol Vs ≈ 86 kt</text>
+                <rect x="300" y="134" width="189" height="22" rx="3" style="fill:var(--primary)"/>
+                <rect x="489" y="134" width="31" height="22" rx="3" style="fill:var(--magenta-clair);stroke:var(--route);stroke-width:1.5;stroke-dasharray:4 3"/>
+                <text class="tr" x="504" y="176" text-anchor="middle">− 14</text>
+                <text x="300" y="212" style="font-weight:600">Tav = 42 × 60 ÷ 86 ≈ 29 min</text>
+            </svg>
+            <figcaption>C'est la composante de face qui ralentit l'avion : la vitesse sol vaut à peu près la vitesse propre moins le vent de face.</figcaption>
+        </figure>
+
+        <h2>Exemple complet d'un tronçon</h2>
+        <p>Un tronçon de <strong>42 NM</strong>, route magnétique <strong>093°</strong>, avion à
+           <strong>100 kt</strong> de vitesse propre, vent prévu du <strong>140° pour 20 kt</strong>.</p>
+        <table class="gd-t">
+            <tr><th>Étape</th><th>Calcul</th><th>Résultat</th></tr>
+            <tr><td>Fb</td><td>60 ÷ 100</td><td>0,6</td></tr>
+            <tr><td>Xmax</td><td>20 × 0,6</td><td>12°</td></tr>
+            <tr><td>Angle au vent</td><td>140 − 093</td><td>47°, vent de droite</td></tr>
+            <tr><td>Dérive X</td><td>12 × sin 47° ≈ 12 × 0,73</td><td>9°</td></tr>
+            <tr><td>Cap Cm</td><td>093 + 9</td><td>102°</td></tr>
+            <tr><td>Vs</td><td>100 − 20 × cos 47° ≈ 100 − 14</td><td>86 kt</td></tr>
+            <tr><td>Tsv</td><td>42 × 0,6</td><td>25 min</td></tr>
+            <tr><td>Tav</td><td>42 × 60 ÷ 86</td><td>29 min</td></tr>
+        </table>
+        <p>En vol : cap magnétique <strong>102°</strong>, corrigé si besoin de la déviation indiquée
+           sur la carte de compensation du compas, et le point tournant attendu <strong>29 minutes</strong> après le passage du point précédent.</p>
+
+        <h2>Étape 5 — L'altitude de sécurité et l'altitude retenue</h2>
+        <p>Pour chaque tronçon, repérez le <strong>point le plus haut</strong> (relief ou obstacle) dans
+           une bande de part et d'autre de la route, puis ajoutez une marge. Prévol retient le point le plus
+           haut à 5 NM de part et d'autre, plus 1 000 ft de jour (1 500 ft de nuit), arrondi aux 500 ft
+           supérieurs. Choisissez ensuite l'<strong>altitude de croisière</strong> au-dessus de cette
+           valeur, en tenant compte des espaces aériens et de la base des nuages.</p>
+        <figure class="gd-fig">
+            <svg viewBox="0 0 560 290" role="img" aria-label="Croquis en coupe : le point le plus haut du tronçon à 1 320 ft, plus 1 000 ft donne 2 320 ft, arrondi à une altitude de sécurité de 2 500 ft ; l'altitude retenue de 3 000 ft passe au-dessus, sous la base des nuages">
+                <defs>
+                    <marker id="fd-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--muet)"/></marker>
+                </defs>
+                <g style="fill:var(--papier-2);stroke:var(--muet);stroke-width:1.5">
+                    <path d="M95,70 a16,16 0 0 1 28,-14 a20,20 0 0 1 36,6 a14,14 0 0 1 10,8 z"/>
+                    <path d="M265,70 a18,18 0 0 1 30,-16 a22,22 0 0 1 40,6 a15,15 0 0 1 12,10 z"/>
+                    <path d="M425,70 a15,15 0 0 1 26,-12 a19,19 0 0 1 34,5 a13,13 0 0 1 10,7 z"/>
+                </g>
+                <text class="pt" x="24" y="92">Base des nuages ≈ 4 000 ft</text>
+                <line class="lb" x1="20" y1="120" x2="540" y2="120"/>
+                <text class="tb" x="540" y="113" text-anchor="end">Altitude retenue : 3 000 ft</text>
+                <path class="avion" transform="translate(220,120) rotate(90) scale(1.1)" d="M0,-14 L2,-6 L13,0 L13,3 L2,1 L1,9 L5,12 L5,14 L0,13 L-5,14 L-5,12 L-1,9 L-2,1 L-13,3 L-13,0 L-2,-6 Z"/>
+                <line class="lr" x1="20" y1="145" x2="540" y2="145"/>
+                <text class="tr" x="540" y="139" text-anchor="end">Z sécu : 2 500 ft</text>
+                <line class="lm tir" x1="20" y1="154" x2="540" y2="154"/>
+                <text class="pt" x="24" y="170">2 320 ft</text>
+                <line class="lm" x1="120" y1="202" x2="120" y2="158" marker-end="url(#fd-m)"/>
+                <text x="128" y="186">+ 1 000 ft</text>
+                <line class="lm tir" x1="20" y1="204" x2="540" y2="204"/>
+                <text class="pt" x="540" y="198" text-anchor="end">Point le plus haut : 1 320 ft (antenne)</text>
+                <path d="M20,270 L20,245 L80,238 L140,226 L200,232 L260,218 L320,215 L370,222 L430,230 L490,240 L540,246 L540,270 Z" style="fill:var(--ok);opacity:.22;stroke:var(--ok);stroke-width:1.5"/>
+                <line x1="320" y1="215" x2="320" y2="204" style="stroke:var(--encre);stroke-width:2"/>
+                <circle cx="320" cy="204" r="4" style="fill:var(--route)"/>
+                <text class="pt" x="280" y="262" text-anchor="middle">Relief sous le tronçon</text>
+            </svg>
+            <figcaption>Le tronçon en coupe : point le plus haut + 1 000 ft (1 500 ft de nuit), arrondi aux 500 ft supérieurs. L'altitude retenue passe au-dessus, sous les nuages.</figcaption>
+        </figure>
+        <p>Au-dessus de 3 000 ft au-dessus du sol, le VFR suit les <strong>niveaux semi-circulaires</strong>
+           (SERA.5005) selon la route magnétique :</p>
+        <table class="gd-t">
+            <tr><th>Route magnétique</th><th>Niveaux VFR</th></tr>
+            <tr><td>000° à 179°</td><td>Milliers impairs + 500 ft : 3 500, 5 500, 7 500 ft…</td></tr>
+            <tr><td>180° à 359°</td><td>Milliers pairs + 500 ft : 4 500, 6 500, 8 500 ft…</td></tr>
+        </table>
+        <figure class="gd-fig">
+            <svg viewBox="0 0 560 240" role="img" aria-label="Rose : de 000 à 179 degrés de route magnétique, milliers impairs plus 500 ft ; de 180 à 359 degrés, milliers pairs plus 500 ft">
+                <path d="M140,25 A95,95 0 0 1 140,215 Z" style="fill:var(--primary);fill-opacity:.12;stroke:var(--primary);stroke-width:2"/>
+                <path d="M140,215 A95,95 0 0 1 140,25 Z" style="fill:var(--magenta-clair);stroke:var(--route);stroke-width:2"/>
+                <text class="pt" x="140" y="18" text-anchor="middle">000°</text>
+                <text class="pt" x="140" y="234" text-anchor="middle">180°</text>
+                <text class="pt" x="241" y="125">090°</text>
+                <text class="pt" x="39" y="125" text-anchor="end">270°</text>
+                <text class="tb" x="186" y="114" text-anchor="middle">Impairs</text>
+                <text class="tb" x="186" y="136" text-anchor="middle">+ 500</text>
+                <text class="tr" x="94" y="114" text-anchor="middle">Pairs</text>
+                <text class="tr" x="94" y="136" text-anchor="middle">+ 500</text>
+                <text class="tb" x="290" y="82">Route magnétique 000° à 179°</text>
+                <text x="290" y="106">3 500 · 5 500 · 7 500 ft</text>
+                <text class="tr" x="290" y="152">Route magnétique 180° à 359°</text>
+                <text x="290" y="176">4 500 · 6 500 · 8 500 ft</text>
+            </svg>
+            <figcaption>Exemple : avec une route magnétique de 093°, on choisit 3 500 ou 5 500 ft une fois au-dessus de 3 000 ft sol.</figcaption>
+        </figure>
+
+        <h2>Le vrai log de nav, tel que Prévol l'imprime</h2>
+        <p>Voici la première page d'un log de nav préparé avec Prévol pour une navigation
+           <strong>Vannes → Cherbourg</strong> en DR400, par trois points tournants. Chaque colonne
+           reprend une étape de ce guide.</p>
+        <figure class="gd-fig">
+            <div class="gd-vac">
+                <img src="assets/guides/log-de-nav-prevol.jpg" width="933" height="861" loading="lazy" decoding="async" alt="Première page d'un log de nav imprimé par Prévol pour une navigation de Vannes à Cherbourg : en-tête, paramètres du jour et tableau des tronçons">
+                <svg viewBox="0 0 933 861" preserveAspectRatio="none" aria-hidden="true">
+                    <g class="badge"><circle cx="145" cy="530" r="19"/><text x="145" y="538">1</text></g>
+                    <g class="badge"><circle cx="330" cy="530" r="19"/><text x="330" y="538">2</text></g>
+                    <g class="badge"><circle cx="478" cy="530" r="19"/><text x="478" y="538">3</text></g>
+                    <g class="badge"><circle cx="598" cy="530" r="19"/><text x="598" y="538">4</text></g>
+                    <g class="badge"><circle cx="686" cy="530" r="19"/><text x="686" y="538">5</text></g>
+                    <g class="badge"><circle cx="812" cy="530" r="19"/><text x="812" y="538">6</text></g>
+                    <g class="badge"><circle cx="820" cy="108" r="19"/><text x="820" y="116">7</text></g>
+                </svg>
+            </div>
+            <ol class="gd-legende">
+                <li><strong>Les tronçons</strong>, de point en point : ici Vannes, trois terrains en points tournants, puis Cherbourg.</li>
+                <li><strong>La distance restante</strong> jusqu'à destination et <strong>la distance du tronçon</strong>, en NM (étape 1).</li>
+                <li><strong>L'altitude de sécurité</strong>, sur 5 NM de part et d'autre de la route, et <strong>l'altitude retenue</strong> (étape 5).</li>
+                <li><strong>La route et le cap magnétiques</strong> : avec un vent du 250° pour 12 kt, le cap se décale de 3 à 6° vers la gauche (étapes 2 et 3).</li>
+                <li><strong>Le temps sans vent et le temps avec vent</strong>, en minutes (étape 4).</li>
+                <li><strong>Les heures estimée et réelle</strong> restent vides : elles se remplissent en vol.</li>
+                <li><strong>Les paramètres du jour</strong> : QNH, vent, piste en service.</li>
+            </ol>
+            <figcaption>Log de nav imprimé par Prévol, avec des données d'exemple. <a href="assets/guides/log-de-nav-prevol.jpg">Voir la capture en grand</a>.</figcaption>
+        </figure>
+
+        <h2>En vol : faire vivre le log</h2>
+        <ul>
+            <li>Au passage de chaque point, notez l'<strong>heure réelle</strong> et calculez l'heure
+                estimée du point suivant.</li>
+            <li>Un écart de temps révèle un vent différent de la prévision : corrigez les estimées
+                suivantes, et le carburant avec elles.</li>
+            <li>Gardez un œil sur l'<strong>essence</strong> à chaque point : le
+                <a href="guide-carburant-vfr.html">devis carburant</a> se vérifie en vol, pas seulement au sol.</li>
+        </ul>
+
+        <h2>Pour aller plus loin</h2>
+        <div class="gd-also">
+            <a href="accueil.html"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:15px;height:15px;"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg> Accueil</a>
+            <a href="guide-carburant-vfr.html"><svg style="width:15px;height:15px;" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 13h2a2 2 0 0 1 2 2v2a2 2 0 0 0 4 0v-6.998a2 2 0 0 0-.59-1.42L18 5"/><path d="M14 21V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v16"/><path d="M2 21h13"/><path d="M3 9h11"/></svg> Calculer son carburant VFR</a>
+            <a href="guide-carte-vac.html"><svg style="width:15px;height:15px;" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.106 5.553a2 2 0 0 0 1.788 0l3.659-1.83A1 1 0 0 1 21 4.619v12.764a1 1 0 0 1-.553.894l-4.553 2.277a2 2 0 0 1-1.788 0l-4.212-2.106a2 2 0 0 0-1.788 0l-3.659 1.83A1 1 0 0 1 3 19.381V6.618a1 1 0 0 1 .553-.894l4.553-2.277a2 2 0 0 1 1.788 0z"/><path d="M15 5.764v15"/><path d="M9 3.236v15"/></svg> Lire une carte VAC</a>
+            <a href="guide-fenetre-vfr.html"><svg style="width:15px;height:15px;" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg> La fenêtre VFR</a>
+        </div>
+    </div>
+
+    <div class="acc-final">
+        <h2>Votre log de nav, calculé pour vous</h2>
+        <p>Prévol trace la route, applique la déclinaison et le vent prévu, calcule caps, temps, altitudes
+           de sécurité et carburant, puis imprime le log de nav prêt à emporter.</p>
+        <a class="acc-go" href="index.html"><svg style="width:19px;height:19px;" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m12 16 4-4-4-4"/><path d="M8 12h8"/></svg> Ouvrir l'application</a>
+    </div>
+
+    <div class="acc-foot">
+        <div style="font-weight:600;color:var(--encre);">© 2026 PapaBear — Prévol · Guides du pilote VFR</div>
+        <div>Sources : règles de l'air européennes (SERA.5005) · Service de l'Information Aéronautique</div>
+        <div><a href="accueil.html">Accueil</a> · <a href="mentions-legales.html">Mentions légales</a> · <a href="confidentialite.html">Confidentialité</a></div>
+        <div class="warning">Avertissement : ce guide est fourni à titre pédagogique et ne remplace ni la réglementation en vigueur, ni la formation en école, ni le jugement du commandant de bord.</div>
+    </div>
+
+</div>
+
+</body>
+</html>

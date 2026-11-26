@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#F4EEDB">
+<title>Carburant VFR : calculer son devis et sa réserve | Prévol</title>
+<meta name="description" content="Calculer le carburant d'une nav VFR : roulage, étape, réserve finale de 30 min de jour et 45 min de nuit, marge du commandant de bord, exemple chiffré.">
+<meta name="robots" content="index, follow">
+<link rel="canonical" href="https://papabear56.pages-perso.free.fr/guide-carburant-vfr.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Prévol">
+<meta property="og:title" content="Carburant VFR : calculer son devis et sa réserve">
+<meta property="og:description" content="Roulage, étape, dégagement, réserve finale réglementaire et marge : la méthode du devis carburant VFR, avec un exemple chiffré et les pièges à éviter.">
+<meta property="og:url" content="https://papabear56.pages-perso.free.fr/guide-carburant-vfr.html">
+<meta property="og:locale" content="fr_FR">
+<meta property="og:image" content="https://papabear56.pages-perso.free.fr/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Prévol — calculer son carburant VFR">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Carburant VFR : calculer son devis et sa réserve">
+<meta name="twitter:description" content="La méthode du devis carburant VFR : roulage, étape, dégagement, réserve finale et marge, avec un exemple chiffré.">
+<meta name="twitter:image" content="https://papabear56.pages-perso.free.fr/og-image.png">
+<link rel="icon" href="favicon.ico" type="image/x-icon">
+<link rel="preload" href="fonts/DMSans-300-700-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/fonts.css?v=1.0">
+<link rel="stylesheet" href="css/chart.css?v=1.371">
+<style>
+.gd-fig { margin: 18px 0 24px; padding: 14px 12px 10px; border: 1px solid var(--filet-fin); border-radius: 8px; background: var(--papier-bloc); }
+.gd-fig svg { display: block; width: 100%; height: auto; max-width: 620px; margin: 0 auto; }
+.gd-fig figcaption { margin-top: 8px; font-size: 13px; line-height: 1.6; color: var(--muet); text-align: center; }
+.gd-fig text { font-family: 'DM Sans', sans-serif; font-size: 15px; fill: var(--encre); }
+.gd-fig .pt { font-size: 13px; fill: var(--muet); }
+.gd-fig .tr { fill: var(--route); font-weight: 600; }
+.gd-fig .tb { fill: var(--primary); font-weight: 600; }
+.gd-fig .ta { fill: var(--alerte); font-weight: 600; }
+.gd-fig .lr { stroke: var(--route); stroke-width: 3; fill: none; }
+.gd-fig .lb { stroke: var(--primary); stroke-width: 3; fill: none; }
+.gd-fig .la { stroke: var(--alerte); stroke-width: 2.5; fill: none; }
+.gd-fig .lm { stroke: var(--muet); stroke-width: 1.5; fill: none; }
+.gd-fig .tir { stroke-dasharray: 6 5; }
+.gd-fig .avion { fill: var(--primary); }
+.gd-fig .mono { font-family: 'DM Mono', monospace; }
+.gd-fig .pv { fill: var(--ok); font-weight: 600; }
+.gd-fig .lv { stroke: var(--ok); stroke-width: 3; fill: none; }
+@media (max-width: 600px) { .gd-fig { padding: 10px 2px 8px; margin-left: -6px; margin-right: -6px; } }
+</style>
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    { "@type": "Question", "name": "Quelle réserve de carburant faut-il en VFR ?",
+      "acceptedAnswer": { "@type": "Answer", "text": "Pour un avion en vol non commercial (NCO.OP.125), il faut de quoi rejoindre l'aérodrome d'atterrissage prévu, puis voler encore au moins 30 minutes à l'altitude de croisière normale de jour, et 45 minutes de nuit. Pour un vol local de jour qui reste en vue de l'aérodrome de départ, la réserve descend à 10 minutes." } },
+    { "@type": "Question", "name": "Comment calculer le carburant d'une navigation VFR ?",
+      "acceptedAnswer": { "@type": "Answer", "text": "On additionne le roulage et l'intégration, le carburant de l'étape (temps de vol avec vent multiplié par la consommation horaire), le dégagement s'il est prévu, puis la réserve finale réglementaire. On ajoute enfin une marge laissée au jugement du commandant de bord, et on vérifie que le total tient dans le carburant utilisable." } },
+    { "@type": "Question", "name": "Le carburant inutilisable compte-t-il dans le devis ?",
+      "acceptedAnswer": { "@type": "Answer", "text": "Il ne compte jamais comme carburant disponible, mais il s'ajoute au carburant à embarquer. Le manuel de vol indique cette quantité, souvent quelques litres : elle reste dans les réservoirs et les circuits et ne peut pas alimenter le moteur en toutes circonstances. Le devis se calcule en carburant utilisable, puis on ajoute l'inutilisable pour connaître le carburant à bord." } }
+  ]
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    { "@type": "ListItem", "position": 1, "name": "Prévol", "item": "https://papabear56.pages-perso.free.fr/accueil.html" },
+    { "@type": "ListItem", "position": 2, "name": "Calculer son carburant VFR" }
+  ]
+}
+</script>
+
+</head>
+<body>
+<div class="acc-page" role="main">
+
+    <div class="gd-hero">
+        <a class="gd-brand" href="accueil.html"><svg style="width:14px;height:14px;" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"/></svg> Prévol — Guides du pilote</a>
+        <h1>Calculer son carburant VFR</h1>
+        <p>La panne sèche reste l'une des causes d'accident les plus évitables. Le devis carburant
+           répond à une seule question : en arrivant, que restera-t-il dans les réservoirs ? Voici
+           comment le construire, poste par poste.</p>
+    </div>
+
+    <div class="gd-body">
+
+        <h2>Ce que dit la réglementation</h2>
+        <p>Pour un avion en vol non commercial, la règle <strong>NCO.OP.125</strong> impose d'emporter de
+           quoi rejoindre l'aérodrome d'atterrissage prévu, puis de voler encore une durée minimale à
+           l'altitude de croisière normale : la <strong>réserve finale</strong>.</p>
+        <table class="gd-t">
+            <tr><th>Vol</th><th>Réserve finale minimale</th></tr>
+            <tr><td>Navigation de jour</td><td>30 minutes</td></tr>
+            <tr><td>Vol de nuit</td><td>45 minutes</td></tr>
+            <tr><td>Local de jour</td><td>10 minutes, si l'avion décolle et atterrit au même endroit en restant en vue du terrain</td></tr>
+        </table>
+        <p>Ces durées sont des <strong>minima</strong> : la réserve finale n'est pas faite pour être
+           consommée. Atterrir en l'ayant entamée est déjà une situation d'urgence carburant.</p>
+        <figure class="gd-fig">
+            <svg viewBox="0 0 560 165" role="img" aria-label="Réserve finale minimale : 10 minutes en local de jour en vue du terrain, 30 minutes en navigation de jour, 45 minutes de nuit">
+                <text x="160" y="40" text-anchor="end">Local, en vue du terrain</text>
+                <rect x="170" y="22" width="80" height="26" rx="3" style="fill:var(--primary);opacity:.35"/>
+                <text class="tb" x="260" y="40">10 min</text>
+                <text x="160" y="87" text-anchor="end">Navigation de jour</text>
+                <rect x="170" y="69" width="240" height="26" rx="3" style="fill:var(--primary);opacity:.65"/>
+                <text class="tb" x="420" y="87">30 min</text>
+                <text x="160" y="134" text-anchor="end">Vol de nuit</text>
+                <rect x="170" y="116" width="360" height="26" rx="3" style="fill:var(--primary)"/>
+                <text x="520" y="134" text-anchor="end" style="fill:#fff;font-weight:600">45 min</text>
+            </svg>
+            <figcaption>La réserve finale, en minutes de vol à l'altitude de croisière normale.</figcaption>
+        </figure>
+
+        <h2>Les postes du devis</h2>
+        <table class="gd-t">
+            <tr><th>Poste</th><th>Ce qu'il couvre</th></tr>
+            <tr><td>Roulage</td><td>Mise en route, roulage, essais moteur au départ et roulage à l'arrivée</td></tr>
+            <tr><td>Intégration</td><td>Arrivée et tour de piste à destination</td></tr>
+            <tr><td>Étape</td><td>Temps de vol avec vent × consommation horaire, montée comprise</td></tr>
+            <tr><td>Dégagement</td><td>Rejoindre un autre terrain si la destination devient impraticable</td></tr>
+            <tr><td>Réserve finale</td><td>30 min de jour, 45 min de nuit</td></tr>
+            <tr><td>Marge</td><td>Au jugement du commandant de bord : vent plus fort, détour, attente</td></tr>
+            <tr><td>Inutilisable</td><td>Quantité donnée par le manuel de vol, qui reste dans les réservoirs : elle s'ajoute au devis</td></tr>
+        </table>
+        <div class="gd-tip">Calculez l'étape avec le <strong>temps avec vent</strong> du
+           <a href="guide-log-de-nav.html">log de nav</a>, pas avec la distance divisée par la vitesse
+           propre : un vent de face de 20 kt sur une heure de vol coûte vite un quart d'heure
+           de carburant.</div>
+
+        <h2>Exemple chiffré</h2>
+        <p>Une navigation de jour, <strong>1 h 10</strong> de vol estimées vent compris, avion consommant
+           <strong>25 L/h</strong>, avec <strong>4 litres inutilisables</strong> selon son manuel de vol,
+           sans dégagement prévu. Prévol compte 5 minutes de roulage au départ,
+           5 à l'arrivée et 5 d'intégration.</p>
+        <table class="gd-t">
+            <tr><th>Poste</th><th>Calcul</th><th>Carburant</th></tr>
+            <tr><td>Roulage et intégration</td><td>15 min × 25 ÷ 60</td><td>6,3 L</td></tr>
+            <tr><td>Étape</td><td>70 min × 25 ÷ 60</td><td>29,2 L</td></tr>
+            <tr><td>Réserve finale</td><td>30 min × 25 ÷ 60</td><td>12,5 L</td></tr>
+            <tr><td>Minimum utilisable</td><td></td><td>48 L</td></tr>
+            <tr><td>Inutilisable</td><td>manuel de vol</td><td>4 L</td></tr>
+            <tr><td>Minimum à bord</td><td></td><td>52 L</td></tr>
+        </table>
+        <p>Le minimum réglementaire est de <strong>48 litres utilisables</strong>. Les 4 litres
+           inutilisables s'y ajoutent : il faut <strong>52 litres à bord</strong>. Avec une marge
+           d'un quart d'heure pour un vent plus fort que prévu, on décolle avec au moins
+           <strong>59 litres</strong> dans les réservoirs.</p>
+        <figure class="gd-fig">
+            <svg viewBox="0 0 560 185" role="img" aria-label="Barre du devis : carburant inutilisable 4 litres, roulage et intégration 6,3 litres, étape 29,2 litres, réserve finale 12,5 litres, soit 52 litres minimum à bord, plus une marge d'environ 7 litres pour emporter 59 litres">
+                <text class="pt" x="40" y="38">Inutilisable</text>
+                <text class="pt" x="74" y="58">Roulage</text>
+                <text x="239" y="58" text-anchor="middle">Étape</text>
+                <text x="406" y="58" text-anchor="middle">Réserve finale</text>
+                <text class="pt" x="484" y="58" text-anchor="middle">Marge</text>
+                <rect x="40" y="68" width="32" height="40" style="fill:var(--encre);opacity:.7"/>
+                <rect x="72" y="68" width="50" height="40" style="fill:var(--muet);opacity:.45"/>
+                <rect x="122" y="68" width="234" height="40" style="fill:var(--primary)"/>
+                <rect x="356" y="68" width="100" height="40" style="fill:var(--route)"/>
+                <rect x="456" y="68" width="56" height="40" style="fill:var(--ok);opacity:.55"/>
+                <text x="56" y="128" text-anchor="middle">4</text>
+                <text x="97" y="128" text-anchor="middle">6,3</text>
+                <text class="tb" x="239" y="128" text-anchor="middle">29,2 L</text>
+                <text class="tr" x="406" y="128" text-anchor="middle">12,5 L</text>
+                <text class="pv" x="484" y="128" text-anchor="middle">≈ 7 L</text>
+                <line class="lm tir" x1="456" y1="66" x2="456" y2="150"/>
+                <text x="450" y="168" text-anchor="end" style="font-weight:600">Minimum à bord : 52 L</text>
+                <line class="lm" x1="512" y1="66" x2="512" y2="150"/>
+                <text class="pv" x="518" y="168">59 L</text>
+            </svg>
+            <figcaption>Le devis de l'exemple : chaque poste s'empile, en commençant par le carburant inutilisable, qui ne sert jamais. Le minimum s'arrête à la réserve finale ; la marge s'ajoute au-dessus.</figcaption>
+        </figure>
+
+        <h2>Les pièges classiques</h2>
+        <ul>
+            <li><strong>Le carburant inutilisable</strong> est fréquent : quelques litres sur la plupart
+                des avions légers, parfois davantage. Il ne compte jamais comme disponible : ajoutez-le
+                au devis, et comparez le total à la capacité totale des réservoirs.</li>
+            <li><strong>Les jauges</strong> sont des indications, pas des mesures. Vérifiez le niveau
+                visuellement ou à la jauge graduée avant le vol.</li>
+            <li><strong>Les unités</strong> : un gallon américain vaut 3,785 litres. Une confusion entre
+                litres et gallons divise le carburant disponible par près de quatre.</li>
+            <li><strong>La consommation</strong> du manuel suppose un moteur réglé et une richesse
+                correcte. Utilisez la consommation réellement constatée sur l'avion, majorée si besoin.</li>
+            <li><strong>Le dégagement</strong> se calcule avec le vent de ce tronçon, qui peut être
+                défavorable même quand le reste de la nav ne l'est pas.</li>
+        </ul>
+
+        <h2>En vol : suivre la consommation</h2>
+        <p>À chaque point tournant, comparez le carburant restant à celui prévu. Si l'écart grandit, ne
+           l'ignorez pas : réduisez la puissance si c'est possible, raccourcissez la route, ou posez-vous
+           pour compléter. La décision de dérouter se prend tôt, quand toutes les options sont encore
+           ouvertes.</p>
+        <figure class="gd-fig">
+            <svg viewBox="0 0 560 270" role="img" aria-label="Courbe du carburant à bord : 59 litres au départ, environ 24 litres à l'arrivée après 85 minutes, toujours au-dessus de la réserve finale de 12,5 litres et des 4 litres inutilisables">
+                <rect x="60" y="217.2" width="470" height="12.8" style="fill:var(--encre);opacity:.18"/>
+                <text class="pt" x="70" y="227.5" style="font-size:12px">Inutilisable 4 L</text>
+                <rect x="60" y="177.2" width="470" height="40" style="fill:var(--magenta-clair)"/>
+                <line class="lr tir" x1="60" y1="177.2" x2="530" y2="177.2" style="stroke-width:1.5"/>
+                <text class="tr" x="70" y="202">Réserve finale 12,5 L : on n'y touche pas</text>
+                <line class="lm" x1="60" y1="30" x2="60" y2="230"/>
+                <line class="lm" x1="60" y1="230" x2="530" y2="230"/>
+                <text class="pt" x="52" y="45" text-anchor="end">59</text>
+                <text class="pt" x="52" y="234" text-anchor="end">0</text>
+                <text class="pt" x="60" y="252" text-anchor="middle">0</text>
+                <text class="pt" x="225" y="252" text-anchor="middle">30</text>
+                <text class="pt" x="390" y="252" text-anchor="middle">60</text>
+                <text class="pt" x="527" y="252" text-anchor="middle">85 min</text>
+                <polyline class="lb" points="60,41.2 87.5,47.9 472.5,141.4 527.5,154.8"/>
+                <circle cx="225" cy="81.2" r="5" style="fill:var(--primary)"/>
+                <circle cx="390" cy="121.2" r="5" style="fill:var(--primary)"/>
+                <text class="pt" x="232" y="72">point tournant : comparer</text>
+                <text class="pt" x="397" y="111">au carburant prévu</text>
+                <text class="tb" x="70" y="28">Au départ : 59 L</text>
+                <text class="tb" x="527" y="171" text-anchor="end">À l'arrivée : ≈ 24 L</text>
+            </svg>
+            <figcaption>Le carburant à bord au fil du vol de l'exemple : la courbe doit toujours rester au-dessus de la réserve finale, elle-même posée sur le carburant inutilisable.</figcaption>
+        </figure>
+
+        <h2>Pour aller plus loin</h2>
+        <div class="gd-also">
+            <a href="accueil.html"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:15px;height:15px;"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg> Accueil</a>
+            <a href="guide-log-de-nav.html"><svg style="width:15px;height:15px;" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="19" r="3"/><path d="M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15"/><circle cx="18" cy="5" r="3"/></svg> Préparer un log de nav</a>
+            <a href="guide-carte-vac.html"><svg style="width:15px;height:15px;" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.106 5.553a2 2 0 0 0 1.788 0l3.659-1.83A1 1 0 0 1 21 4.619v12.764a1 1 0 0 1-.553.894l-4.553 2.277a2 2 0 0 1-1.788 0l-4.212-2.106a2 2 0 0 0-1.788 0l-3.659 1.83A1 1 0 0 1 3 19.381V6.618a1 1 0 0 1 .553-.894l4.553-2.277a2 2 0 0 1 1.788 0z"/><path d="M15 5.764v15"/><path d="M9 3.236v15"/></svg> Lire une carte VAC</a>
+            <a href="guide-fenetre-vfr.html"><svg style="width:15px;height:15px;" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg> La fenêtre VFR</a>
+        </div>
+    </div>
+
+    <div class="acc-final">
+        <h2>Le devis carburant, calculé pour vous</h2>
+        <p>Prévol additionne roulage, étapes vent compris, escales, dégagement, réserve finale de jour
+           ou de nuit et carburant inutilisable de l'avion, puis reporte le devis dans le log de nav.</p>
+        <a class="acc-go" href="index.html"><svg style="width:19px;height:19px;" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m12 16 4-4-4-4"/><path d="M8 12h8"/></svg> Ouvrir l'application</a>
+    </div>
+
+    <div class="acc-foot">
+        <div style="font-weight:600;color:var(--encre);">© 2026 PapaBear — Prévol · Guides du pilote VFR</div>
+        <div>Sources : règlement européen des opérations, partie NCO (NCO.OP.125)</div>
+        <div><a href="accueil.html">Accueil</a> · <a href="mentions-legales.html">Mentions légales</a> · <a href="confidentialite.html">Confidentialité</a></div>
+        <div class="warning">Avertissement : ce guide est fourni à titre pédagogique et ne remplace ni la réglementation en vigueur, ni le manuel de vol de l'avion, ni le jugement du commandant de bord.</div>
+    </div>
+
+</div>
+
+</body>
+</html>

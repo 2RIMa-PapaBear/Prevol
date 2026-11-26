@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#F4EEDB">
+<title>Carte VAC : comment la lire avant d'arriver sur un terrain | Prévol</title>
+<meta name="description" content="Lire une carte VAC : fréquences, altitude du terrain, points d'entrée, tour de piste, pistes et consignes particulières, page par page, avant chaque arrivée.">
+<meta name="robots" content="index, follow">
+<link rel="canonical" href="https://papabear56.pages-perso.free.fr/guide-carte-vac.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Prévol">
+<meta property="og:title" content="Carte VAC : comment la lire avant d'arriver sur un terrain">
+<meta property="og:description" content="Fréquences, altitude du terrain, points d'entrée, tour de piste et consignes particulières : la carte d'approche à vue lue page par page, et ce qu'il faut en retenir au briefing.">
+<meta property="og:url" content="https://papabear56.pages-perso.free.fr/guide-carte-vac.html">
+<meta property="og:locale" content="fr_FR">
+<meta property="og:image" content="https://papabear56.pages-perso.free.fr/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Prévol — lire une carte VAC">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Carte VAC : comment la lire avant d'arriver sur un terrain">
+<meta name="twitter:description" content="La carte d'approche à vue lue page par page : fréquences, points d'entrée, tour de piste et consignes particulières.">
+<meta name="twitter:image" content="https://papabear56.pages-perso.free.fr/og-image.png">
+<link rel="icon" href="favicon.ico" type="image/x-icon">
+<link rel="preload" href="fonts/DMSans-300-700-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/fonts.css?v=1.0">
+<link rel="stylesheet" href="css/chart.css?v=1.371">
+<style>
+.gd-fig { margin: 18px 0 24px; padding: 14px 12px 10px; border: 1px solid var(--filet-fin); border-radius: 8px; background: var(--papier-bloc); }
+.gd-fig svg { display: block; width: 100%; height: auto; max-width: 620px; margin: 0 auto; }
+.gd-fig figcaption { margin-top: 8px; font-size: 13px; line-height: 1.6; color: var(--muet); text-align: center; }
+.gd-fig text { font-family: 'DM Sans', sans-serif; font-size: 15px; fill: var(--encre); }
+.gd-fig .pt { font-size: 13px; fill: var(--muet); }
+.gd-fig .tr { fill: var(--route); font-weight: 600; }
+.gd-fig .tb { fill: var(--primary); font-weight: 600; }
+.gd-fig .ta { fill: var(--alerte); font-weight: 600; }
+.gd-fig .lr { stroke: var(--route); stroke-width: 3; fill: none; }
+.gd-fig .lb { stroke: var(--primary); stroke-width: 3; fill: none; }
+.gd-fig .la { stroke: var(--alerte); stroke-width: 2.5; fill: none; }
+.gd-fig .lm { stroke: var(--muet); stroke-width: 1.5; fill: none; }
+.gd-fig .tir { stroke-dasharray: 6 5; }
+.gd-fig .avion { fill: var(--primary); }
+.gd-vac { position: relative; max-width: 620px; margin: 0 auto; }
+.gd-vac img { display: block; width: 100%; height: auto; border: 1px solid var(--filet-fin); }
+.gd-fig .gd-vac svg { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; margin: 0; }
+.gd-fig .badge circle { fill: var(--route); stroke: #fff; stroke-width: 1.5; }
+.gd-fig .badge text { fill: #fff; font-size: 11px; font-weight: 700; text-anchor: middle; }
+.gd-legende { max-width: 620px; margin: 12px auto 0; padding-left: 22px; }
+.gd-body .gd-legende li { font-size: 14px; line-height: 1.6; margin-bottom: 4px; }
+.gd-legende li::marker { color: var(--route); font-weight: 700; }
+.gd-fig .mono { font-family: 'DM Mono', monospace; }
+.gd-fig .pv { fill: var(--ok); font-weight: 600; }
+.gd-fig .lv { stroke: var(--ok); stroke-width: 3; fill: none; }
+@media (max-width: 600px) { .gd-fig { padding: 10px 2px 8px; margin-left: -6px; margin-right: -6px; } }
+</style>
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    { "@type": "Question", "name": "Qu'est-ce qu'une carte VAC ?",
+      "acceptedAnswer": { "@type": "Answer", "text": "La carte VAC (carte d'approche et d'atterrissage à vue) est la fiche officielle d'un aérodrome pour le vol à vue, publiée par le Service de l'Information Aéronautique. Elle donne les fréquences, l'altitude du terrain, les points d'entrée, le tour de piste, les pistes et les consignes particulières à respecter." } },
+    { "@type": "Question", "name": "De quel côté se fait le tour de piste ?",
+      "acceptedAnswer": { "@type": "Answer", "text": "Sauf indication contraire, les virages se font à gauche (SERA.3225). La carte VAC indique quand le tour de piste est à droite pour une piste donnée, ainsi que son altitude." } },
+    { "@type": "Question", "name": "Quelle fréquence utiliser sur un terrain sans contrôle ?",
+      "acceptedAnswer": { "@type": "Answer", "text": "Sur un terrain non contrôlé, les pilotes s'annoncent en auto-information sur la fréquence publiée sur la carte VAC, le plus souvent 123,500 MHz, mais pas toujours : il faut la vérifier pour chaque terrain." } }
+  ]
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    { "@type": "ListItem", "position": 1, "name": "Prévol", "item": "https://papabear56.pages-perso.free.fr/accueil.html" },
+    { "@type": "ListItem", "position": 2, "name": "Lire une carte VAC" }
+  ]
+}
+</script>
+
+</head>
+<body>
+<div class="acc-page" role="main">
+
+    <div class="gd-hero">
+        <a class="gd-brand" href="accueil.html"><svg style="width:14px;height:14px;" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"/></svg> Prévol — Guides du pilote</a>
+        <h1>Lire une carte VAC</h1>
+        <p>Arriver sur un terrain inconnu sans avoir lu sa carte VAC, c'est découvrir le tour de piste
+           en même temps que les autres trafics. Quelques minutes de lecture au sol suffisent pour
+           savoir par où entrer, à quelle altitude, et sur quelle fréquence parler.</p>
+    </div>
+
+    <div class="gd-body">
+
+        <h2>Qu'est-ce qu'une carte VAC ?</h2>
+        <p>La <strong>carte VAC</strong>, pour carte d'approche et d'atterrissage à vue, est la fiche
+           officielle d'un aérodrome pour le vol VFR. Publiée par le Service de l'Information
+           Aéronautique, elle est <strong>mise à jour régulièrement</strong> : utilisez toujours
+           l'édition en vigueur, jamais une impression gardée d'une année sur l'autre.</p>
+        <p>Elle se compose en général de plusieurs pages : une carte d'<strong>approche à vue</strong>,
+           une carte d'<strong>atterrissage à vue</strong>, et des pages de texte pour les consignes.</p>
+        <p>Tout au long de ce guide, l'exemple est la vraie carte de <strong>Vannes-Golfe du Morbihan
+           (LFRV)</strong>, dans son édition du 7 août 2025. Ces extraits illustrent la lecture :
+           ne les utilisez pas pour voler.</p>
+
+        <h2>L'en-tête : l'identité du terrain</h2>
+        <ul>
+            <li>Le <strong>nom</strong> et le <strong>code OACI</strong> du terrain, à quatre lettres.</li>
+            <li>L'<strong>altitude du terrain</strong>, base de calcul du tour de piste.</li>
+            <li>Les <strong>fréquences</strong> : tour de contrôle, information de vol, message
+                d'information automatique, ou auto-information (A/A).</li>
+            <li>Le <strong>statut</strong> du terrain : ouvert à la circulation aérienne publique,
+                ou à usage restreint, voire soumis à autorisation préalable (PPR).</li>
+        </ul>
+        <figure class="gd-fig">
+            <div class="gd-vac">
+                <img src="assets/guides/vac-lfrv-entete.jpg" width="933" height="258" loading="lazy" decoding="async" alt="En-tête de la carte VAC de Vannes-Golfe du Morbihan">
+                <svg viewBox="0 0 419.5 116" preserveAspectRatio="none" aria-hidden="true">
+                    <g class="badge"><circle cx="168" cy="22" r="9"/><text x="168" y="26.0">1</text></g>
+                    <g class="badge"><circle cx="270" cy="52.6" r="9"/><text x="270" y="56.6">2</text></g>
+                    <g class="badge"><circle cx="396" cy="52" r="9"/><text x="396" y="56.0">3</text></g>
+                    <g class="badge"><circle cx="153" cy="95" r="9"/><text x="153" y="99.0">4</text></g>
+                    <g class="badge"><circle cx="203" cy="104.5" r="9"/><text x="203" y="108.5">5</text></g>
+                </svg>
+            </div>
+            <ol class="gd-legende">
+                <li><strong>Statut et édition</strong> : « Ouvert à la CAP », c'est-à-dire à la circulation aérienne publique, édition du 7 août 2025.</li>
+                <li><strong>Altitude du terrain</strong> : 440 ft.</li>
+                <li><strong>Code OACI</strong> : LFRV.</li>
+                <li><strong>Information de vol (AFIS)</strong> sur 122,605 MHz, aux horaires publiés.</li>
+                <li><strong>En dehors de ces horaires</strong> : auto-information (A/A) sur la même fréquence, en français seulement.</li>
+            </ol>
+            <figcaption>L'en-tête de la carte VAC de Vannes. <a href="assets/guides/vac-lfrv-entete.jpg">Voir l'extrait en grand</a>.</figcaption>
+        </figure>
+
+        <h2>La carte d'approche à vue : arriver sur le terrain</h2>
+        <p>Elle montre l'environnement du terrain sur plusieurs kilomètres :</p>
+        <ul>
+            <li>les <strong>points d'entrée et de sortie</strong>, souvent notés N, S, E, W, à rejoindre
+                avant de s'intégrer ;</li>
+            <li>les <strong>cheminements</strong> imposés et leurs altitudes ;</li>
+            <li>les <strong>espaces aériens</strong> voisins et leurs limites ;</li>
+            <li>les <strong>zones à éviter</strong> : agglomérations, sites sensibles, survols interdits ;</li>
+            <li>les <strong>repères visuels</strong> et les <strong>obstacles</strong> marquants.</li>
+        </ul>
+        <figure class="gd-fig">
+            <div class="gd-vac">
+                <img src="assets/guides/vac-lfrv-approche.jpg" width="933" height="649" loading="lazy" decoding="async" alt="Environnement du terrain de Vannes sur sa carte VAC : points d'entrée, tour de piste, zones de parachutage">
+                <svg viewBox="0 108 419.5 292" preserveAspectRatio="none" aria-hidden="true">
+                    <g class="badge"><circle cx="194" cy="129.6" r="9"/><text x="194" y="133.6">1</text></g>
+                    <g class="badge"><circle cx="357.5" cy="252" r="9"/><text x="357.5" y="256.0">1</text></g>
+                    <g class="badge"><circle cx="338" cy="357.5" r="9"/><text x="338" y="361.5">1</text></g>
+                    <g class="badge"><circle cx="81" cy="342" r="9"/><text x="81" y="346.0">1</text></g>
+                    <g class="badge"><circle cx="285.5" cy="204.7" r="9"/><text x="285.5" y="208.7">2</text></g>
+                    <g class="badge"><circle cx="154" cy="252.8" r="9"/><text x="154" y="256.8">3</text></g>
+                    <g class="badge"><circle cx="200" cy="193.4" r="9"/><text x="200" y="197.4">4</text></g>
+                </svg>
+            </div>
+            <ol class="gd-legende">
+                <li><strong>Points d'entrée</strong> N, E, SE et W, à rejoindre avant de s'intégrer.</li>
+                <li><strong>Intégration et tour de piste</strong> : « 1400 (1000) », soit 1 400 ft au QNH, 1 000 ft au-dessus du terrain.</li>
+                <li><strong>Zone de parachutage</strong> au nord-ouest du terrain.</li>
+                <li><strong>Zones réglementées</strong> R 278 (du sol à 2 500 ft) et R 279 (de 2 500 ft au FL 145), en rose hachuré.</li>
+            </ol>
+            <figcaption>La partie « approche » de la carte VAC de Vannes. <a href="assets/guides/vac-lfrv-approche.jpg">Voir l'extrait en grand</a>.</figcaption>
+        </figure>
+
+        <h2>La carte d'atterrissage à vue : le terrain vu de dessus</h2>
+        <ul>
+            <li>Les <strong>pistes</strong> : orientation (QFU), longueur, largeur et revêtement.</li>
+            <li>Le <strong>tour de piste</strong> : côté et altitude, pour chaque piste.</li>
+            <li>Les <strong>voies de circulation</strong>, les parkings et la station carburant.</li>
+            <li>Les <strong>aides visuelles</strong> : balisage, indicateur de pente, manche à air.</li>
+        </ul>
+        <figure class="gd-fig">
+            <div class="gd-vac">
+                <img src="assets/guides/vac-lfrv-terrain.jpg" width="933" height="387" loading="lazy" decoding="async" alt="Plan du terrain de Vannes sur sa carte VAC : pistes, indicateur de pente, zone de parachutage, terminal">
+                <svg viewBox="0 392 419.5 174" preserveAspectRatio="none" aria-hidden="true">
+                    <g class="badge"><circle cx="287.8" cy="477.4" r="9"/><text x="287.8" y="481.4">1</text></g>
+                    <g class="badge"><circle cx="211.3" cy="486.4" r="9"/><text x="211.3" y="490.4">2</text></g>
+                    <g class="badge"><circle cx="327" cy="449.6" r="9"/><text x="327" y="453.6">3</text></g>
+                    <g class="badge"><circle cx="252.7" cy="424.4" r="9"/><text x="252.7" y="428.4">4</text></g>
+                    <g class="badge"><circle cx="136" cy="510" r="9"/><text x="136" y="514.0">5</text></g>
+                </svg>
+            </div>
+            <ol class="gd-legende">
+                <li><strong>Piste revêtue 04/22</strong>, orientée au 040° et au 220°.</li>
+                <li><strong>Piste en herbe 08/26</strong> de 995 × 60 m.</li>
+                <li><strong>Indicateur de pente (PAPI)</strong> : 3,5° en 22, 3° en 04.</li>
+                <li><strong>Zone de largage</strong> des parachutistes, au nord des pistes.</li>
+                <li><strong>Tour, terminal et parkings</strong> à l'ouest des pistes.</li>
+            </ol>
+            <figcaption>La partie « terrain » de la carte VAC de Vannes. <a href="assets/guides/vac-lfrv-terrain.jpg">Voir l'extrait en grand</a>.</figcaption>
+        </figure>
+        <div class="gd-tip">Sauf indication contraire, les virages du tour de piste se font
+           <strong>à gauche</strong> (SERA.3225). Quand la carte annonce un tour de piste
+           <strong>à droite</strong> pour une piste, c'est souvent pour éviter une zone habitée :
+           c'est l'information à ne pas manquer.</div>
+        <figure class="gd-fig">
+            <svg viewBox="0 0 560 290" role="img" aria-label="Tour de piste main gauche pour la piste 08 : montée initiale, vent traversier, vent arrière, étape de base et finale, tous les virages à gauche">
+                <defs>
+                    <marker id="vc-b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--primary)"/></marker>
+                </defs>
+                <rect x="160" y="225" width="260" height="18" rx="2" style="fill:var(--encre)"/>
+                <text x="180" y="239" style="fill:#fff;font-size:13px;font-weight:700">08</text>
+                <text x="400" y="239" text-anchor="end" style="fill:#fff;font-size:13px;font-weight:700">26</text>
+                <path class="lb" d="M420,234 L470,234 Q500,234 500,204 L500,165" marker-end="url(#vc-b)"/>
+                <path class="lb" d="M500,165 L500,100 Q500,70 470,70 L340,70" marker-end="url(#vc-b)"/>
+                <path class="lb" d="M340,70 L110,70 Q80,70 80,100 L80,160" marker-end="url(#vc-b)"/>
+                <path class="lb" d="M80,160 L80,204 Q80,234 110,234 L158,234" marker-end="url(#vc-b)"/>
+                <path class="avion" transform="translate(220,70) rotate(-90) scale(1.2)" d="M0,-14 L2,-6 L13,0 L13,3 L2,1 L1,9 L5,12 L5,14 L0,13 L-5,14 L-5,12 L-1,9 L-2,1 L-13,3 L-13,0 L-2,-6 Z"/>
+                <text x="300" y="56" text-anchor="middle" style="font-weight:600">Vent arrière</text>
+                <text x="490" y="150" text-anchor="end">Vent traversier</text>
+                <text x="92" y="150">Étape de base</text>
+                <text x="110" y="268" text-anchor="middle">Finale</text>
+                <text x="460" y="268" text-anchor="middle">Montée initiale</text>
+                <text class="pt" x="290" y="125" text-anchor="middle">Côté et altitude du tour de piste :</text>
+                <text class="pt" x="290" y="143" text-anchor="middle">lus sur la carte VAC</text>
+                <text class="pt" x="290" y="212" text-anchor="middle">Décollage et atterrissage face à l'est</text>
+            </svg>
+            <figcaption>Tour de piste main gauche pour la piste 08 : tous les virages se font à gauche, et le circuit se trouve au nord de la piste. Schéma de principe, sans terrain réel.</figcaption>
+        </figure>
+
+        <h2>Les pages de consignes</h2>
+        <p>Souvent négligées, elles contiennent pourtant ce qui fait la différence à l'arrivée :</p>
+        <ul>
+            <li>les <strong>horaires</strong> d'ouverture et de service ;</li>
+            <li>les <strong>procédures d'intégration</strong> et de départ propres au terrain ;</li>
+            <li>les <strong>consignes de bruit</strong> et les restrictions d'usage ;</li>
+            <li>les <strong>services</strong> disponibles : carburant, douane, restauration ;</li>
+            <li>les <strong>dangers</strong> particuliers : activité de vol à voile, parachutage, aéromodélisme.</li>
+        </ul>
+        <figure class="gd-fig">
+            <div class="gd-vac">
+                <img src="assets/guides/vac-lfrv-consignes.jpg" width="933" height="607" loading="lazy" decoding="async" alt="Consignes de la carte VAC de Vannes : parachutage, points de compte rendu, vol de nuit">
+                <svg viewBox="0 45 419.5 273" preserveAspectRatio="none" aria-hidden="true">
+                    <g class="badge"><circle cx="16" cy="75.6" r="9"/><text x="16" y="79.6">1</text></g>
+                    <g class="badge"><circle cx="16" cy="178.5" r="9"/><text x="16" y="182.5">2</text></g>
+                    <g class="badge"><circle cx="16" cy="295.9" r="9"/><text x="16" y="299.9">3</text></g>
+                </svg>
+            </div>
+            <ol class="gd-legende">
+                <li><strong>Consignes</strong> pendant l'activité parachutage : secteurs à ne pas survoler, pas de virage avant le seuil opposé, manche à air à reconnaître à l'est de la piste en dur.</li>
+                <li><strong>Points de compte rendu</strong> : ce que désignent N, E, SE et W, avec leurs coordonnées et leurs repères au sol (Colpo, silos d'Elven…).</li>
+                <li><strong>VFR de nuit</strong> : la voie de circulation B n'est pas utilisable.</li>
+            </ol>
+            <figcaption>Une page de consignes de la carte VAC de Vannes. <a href="assets/guides/vac-lfrv-consignes.jpg">Voir l'extrait en grand</a>.</figcaption>
+        </figure>
+
+        <h2>Ce qu'il faut en retenir au briefing</h2>
+        <table class="gd-t">
+            <tr><th>À noter</th><th>Pourquoi</th><th>À Vannes</th></tr>
+            <tr><td>Fréquence</td><td>Premier contact radio, ou annonces en auto-information</td><td>AFIS 122,605, sinon A/A</td></tr>
+            <tr><td>Point d'entrée</td><td>Où se présenter, selon la direction d'arrivée</td><td>N, E, SE ou W</td></tr>
+            <tr><td>Altitude du terrain</td><td>Pour calculer l'altitude du tour de piste et les performances</td><td>440 ft</td></tr>
+            <tr><td>Tour de piste</td><td>Côté et altitude, piste par piste</td><td>1 400 ft QNH</td></tr>
+            <tr><td>Pistes</td><td>Longueur disponible, revêtement, piste probable selon le vent</td><td>04/22 revêtue 1 530 m, 08/26 herbe 995 m</td></tr>
+            <tr><td>Consignes</td><td>Zones à ne pas survoler, horaires, autorisation préalable</td><td>Parachutage : éviter le N et le NW</td></tr>
+        </table>
+        <p>Sur un terrain sans contrôle, on s'annonce en <strong>auto-information</strong> sur la
+           fréquence publiée, le plus souvent <strong>123,500 MHz</strong>, mais pas toujours : elle se
+           vérifie sur la carte de chaque terrain. Pensez aussi à lire la carte de votre
+           <strong>terrain de dégagement</strong> : c'est celle qu'on n'a jamais le temps de lire en vol.</p>
+
+        <h2>Pour aller plus loin</h2>
+        <div class="gd-also">
+            <a href="accueil.html"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:15px;height:15px;"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg> Accueil</a>
+            <a href="guide-log-de-nav.html"><svg style="width:15px;height:15px;" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="19" r="3"/><path d="M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15"/><circle cx="18" cy="5" r="3"/></svg> Préparer un log de nav</a>
+            <a href="guide-carburant-vfr.html"><svg style="width:15px;height:15px;" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 13h2a2 2 0 0 1 2 2v2a2 2 0 0 0 4 0v-6.998a2 2 0 0 0-.59-1.42L18 5"/><path d="M14 21V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v16"/><path d="M2 21h13"/><path d="M3 9h11"/></svg> Calculer son carburant VFR</a>
+            <a href="guide-metar.html"><svg style="width:15px;height:15px;" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16.247 7.761a6 6 0 0 1 0 8.478"/><path d="M19.075 4.933a10 10 0 0 1 0 14.134"/><path d="M4.925 19.067a10 10 0 0 1 0-14.134"/><path d="M7.753 16.239a6 6 0 0 1 0-8.478"/><circle cx="12" cy="12" r="2"/></svg> Comment lire un METAR</a>
+        </div>
+    </div>
+
+    <div class="acc-final">
+        <h2>Les cartes VAC de votre vol, réunies pour vous</h2>
+        <p>Prévol affiche la carte VAC de chaque terrain du vol, la pose à sa place sur la carte de
+           navigation et l'ajoute au dossier de vol PDF, avec les fréquences publiées.</p>
+        <a class="acc-go" href="index.html"><svg style="width:19px;height:19px;" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m12 16 4-4-4-4"/><path d="M8 12h8"/></svg> Ouvrir l'application</a>
+    </div>
+
+    <div class="acc-foot">
+        <div style="font-weight:600;color:var(--encre);">© 2026 PapaBear — Prévol · Guides du pilote VFR</div>
+        <div>Sources : Service de l'Information Aéronautique (atlas VAC) · règles de l'air européennes (SERA.3225)</div>
+        <div><a href="accueil.html">Accueil</a> · <a href="mentions-legales.html">Mentions légales</a> · <a href="confidentialite.html">Confidentialité</a></div>
+        <div class="warning">Avertissement : ce guide est fourni à titre pédagogique et ne remplace ni la carte VAC en vigueur, ni la réglementation, ni le jugement du commandant de bord.</div>
+    </div>
+
+</div>
+
+</body>
+</html>

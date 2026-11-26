@@ -26,6 +26,26 @@
 <link rel="preload" href="fonts/DMSans-300-700-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="css/fonts.css?v=1.0">
 <link rel="stylesheet" href="css/chart.css?v=1.371">
+<style>
+.gd-fig { margin: 18px 0 24px; padding: 14px 12px 10px; border: 1px solid var(--filet-fin); border-radius: 8px; background: var(--papier-bloc); }
+.gd-fig svg { display: block; width: 100%; height: auto; max-width: 620px; margin: 0 auto; }
+.gd-fig figcaption { margin-top: 8px; font-size: 13px; line-height: 1.6; color: var(--muet); text-align: center; }
+.gd-fig text { font-family: 'DM Sans', sans-serif; font-size: 15px; fill: var(--encre); }
+.gd-fig .pt { font-size: 13px; fill: var(--muet); }
+.gd-fig .tr { fill: var(--route); font-weight: 600; }
+.gd-fig .tb { fill: var(--primary); font-weight: 600; }
+.gd-fig .ta { fill: var(--alerte); font-weight: 600; }
+.gd-fig .lr { stroke: var(--route); stroke-width: 3; fill: none; }
+.gd-fig .lb { stroke: var(--primary); stroke-width: 3; fill: none; }
+.gd-fig .la { stroke: var(--alerte); stroke-width: 2.5; fill: none; }
+.gd-fig .lm { stroke: var(--muet); stroke-width: 1.5; fill: none; }
+.gd-fig .tir { stroke-dasharray: 6 5; }
+.gd-fig .avion { fill: var(--primary); }
+.gd-fig .mono { font-family: 'DM Mono', monospace; }
+.gd-fig .pv { fill: var(--ok); font-weight: 600; }
+.gd-fig .lv { stroke: var(--ok); stroke-width: 3; fill: none; }
+@media (max-width: 600px) { .gd-fig { padding: 10px 2px 8px; margin-left: -6px; margin-right: -6px; } }
+</style>
 
 <script type="application/ld+json">
 {
@@ -109,6 +129,32 @@
         <p>Deux abréviations de fin de groupe : <strong>NSW</strong> (<em>no significant weather</em>,
            plus de phénomène significatif) et <strong>NSC</strong> (<em>no significant clouds</em>,
            plus de nuage significatif sous 5 000 ft).</p>
+        <figure class="gd-fig">
+            <svg viewBox="0 0 560 165" role="img" aria-label="Quatre mini-courbes de visibilité : FM bascule nette, BECMG évolution progressive puis durable, TEMPO épisodes brefs, PROB40 épisode seulement possible">
+                <g style="fill:var(--primary);opacity:.1">
+                    <rect x="200" y="30" width="50" height="100"/><rect x="330" y="30" width="50" height="100"/><rect x="480" y="30" width="50" height="100"/>
+                </g>
+                <g class="lm">
+                    <line x1="20" y1="130" x2="140" y2="130"/><line x1="160" y1="130" x2="280" y2="130"/><line x1="290" y1="130" x2="410" y2="130"/><line x1="430" y1="130" x2="550" y2="130"/>
+                </g>
+                <line class="lm tir" x1="70" y1="30" x2="70" y2="130"/>
+                <text class="mono tb" x="80" y="20" text-anchor="middle">FM</text>
+                <text class="mono tb" x="220" y="20" text-anchor="middle">BECMG</text>
+                <text class="mono tb" x="350" y="20" text-anchor="middle">TEMPO</text>
+                <text class="mono tb" x="490" y="20" text-anchor="middle">PROB40</text>
+                <path class="lb" d="M20,60 L70,60 L70,110 L140,110"/>
+                <path class="lb" d="M160,60 L200,60 L250,110 L280,110"/>
+                <path class="lb" d="M290,60 L335,60 L338,110 L346,110 L349,60 L360,60 L363,110 L370,110 L373,60 L410,60"/>
+                <path class="lb" d="M430,60 L550,60"/>
+                <path class="lb tir" d="M490,60 L493,110 L515,110 L518,60" style="stroke-width:2"/>
+                <text class="tb" x="504" y="100" text-anchor="middle" style="font-size:13px">40 %</text>
+                <text class="pt" x="80" y="152" text-anchor="middle">bascule nette</text>
+                <text class="pt" x="220" y="152" text-anchor="middle">change pour durer</text>
+                <text class="pt" x="350" y="152" text-anchor="middle">épisodes brefs</text>
+                <text class="pt" x="490" y="152" text-anchor="middle">peut-être</text>
+            </svg>
+            <figcaption>La courbe suit la visibilité (en haut : bonne ; en bas : dégradée). La zone teintée est la fenêtre horaire du groupe.</figcaption>
+        </figure>
 
         <div class="gd-tip">La règle d'or du briefing : dans un TAF, ce n'est pas la ligne la plus longue
            qui compte, c'est <strong>la plus défavorable pendant votre créneau horaire</strong>. Un plafond
@@ -128,6 +174,37 @@
            à 2 500 ft : l'amélioration est durable et rapide. <strong>PROB40 TEMPO 18-06 UTC</strong> :
            quatre chances sur dix de passages orageux avec visi 3 km et cumulonimbus en base à 1 000 ft.
            Le briefing se construit autour du FM de midi — et du risque orageux du soir.</p>
+        <figure class="gd-fig">
+            <svg viewBox="0 0 560 265" role="img" aria-label="Frise du TAF de Brest : conditions limites jusqu'à midi avec un TEMPO dégradé de 6 h à 10 h, bascule à midi vers de bonnes conditions, risque orageux PROB40 de 18 h à 6 h ; un vol prévu de 16 h à 19 h UTC croise le risque orageux">
+                <defs>
+                    <pattern id="ta-h" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="8" height="8" style="fill:var(--magenta-clair)"/><line x1="0" y1="0" x2="0" y2="8" style="stroke:var(--route);stroke-width:3"/></pattern>
+                </defs>
+                <rect x="220" y="30" width="48" height="145" style="fill:var(--primary);fill-opacity:.08;stroke:var(--primary);stroke-width:1.5;stroke-dasharray:5 4"/>
+                <text class="tb" x="244" y="22" text-anchor="middle">Votre vol</text>
+                <rect x="60" y="40" width="96" height="30" style="fill:var(--primary);fill-opacity:.35"/>
+                <text x="108" y="60" text-anchor="middle" style="font-size:13px">6 km · BKN012</text>
+                <rect x="156" y="40" width="384" height="30" style="fill:var(--ok);fill-opacity:.35"/>
+                <text x="400" y="60" text-anchor="middle" style="font-size:13px">≥ 10 km · SCT025</text>
+                <rect x="60" y="85" width="64" height="30" style="fill:url(#ta-h)"/>
+                <text class="tr" x="132" y="105" style="font-size:13px">TEMPO : 1 500 m · BKN004</text>
+                <rect x="252" y="130" width="192" height="30" style="fill:url(#ta-h)"/>
+                <text class="tr" x="452" y="150" style="font-size:13px">PROB40 orages</text>
+                <line x1="156" y1="30" x2="156" y2="175" style="stroke:var(--encre);stroke-width:2;stroke-dasharray:6 4"/>
+                <text x="152" y="22" text-anchor="end" style="font-weight:700">FM 12 Z</text>
+                <line class="lm" x1="60" y1="185" x2="540" y2="185"/>
+                <g class="lm"><line x1="60" y1="181" x2="60" y2="189"/><line x1="156" y1="181" x2="156" y2="189"/><line x1="252" y1="181" x2="252" y2="189"/><line x1="348" y1="181" x2="348" y2="189"/><line x1="444" y1="181" x2="444" y2="189"/><line x1="540" y1="181" x2="540" y2="189"/></g>
+                <g class="pt" text-anchor="middle"><text class="pt" x="60" y="205" text-anchor="middle">06 Z</text><text class="pt" x="156" y="205" text-anchor="middle">12 Z</text><text class="pt" x="252" y="205" text-anchor="middle">18 Z</text><text class="pt" x="348" y="205" text-anchor="middle">00 Z</text><text class="pt" x="444" y="205" text-anchor="middle">06 Z</text><text class="pt" x="540" y="205" text-anchor="middle">12 Z</text></g>
+                <text class="pt" x="156" y="224" text-anchor="middle">le 20</text>
+                <text class="pt" x="444" y="224" text-anchor="middle">le 21</text>
+                <rect x="60" y="240" width="16" height="12" style="fill:var(--primary);fill-opacity:.35"/>
+                <text class="pt" x="82" y="251">limite</text>
+                <rect x="150" y="240" width="16" height="12" style="fill:var(--ok);fill-opacity:.35"/>
+                <text class="pt" x="172" y="251">bon</text>
+                <rect x="230" y="240" width="16" height="12" style="fill:url(#ta-h)"/>
+                <text class="pt" x="252" y="251">dégradé ou orageux</text>
+            </svg>
+            <figcaption>Le TAF de Brest sur une frise. Pour un vol de 16 h à 19 h UTC, la ligne qui compte est le risque orageux qui commence à 18 h.</figcaption>
+        </figure>
 
         <h2>METAR ou TAF : qui dit quoi ?</h2>
         <table class="gd-t">

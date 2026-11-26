@@ -26,6 +26,26 @@
 <link rel="preload" href="fonts/DMSans-300-700-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="css/fonts.css?v=1.0">
 <link rel="stylesheet" href="css/chart.css?v=1.371">
+<style>
+.gd-fig { margin: 18px 0 24px; padding: 14px 12px 10px; border: 1px solid var(--filet-fin); border-radius: 8px; background: var(--papier-bloc); }
+.gd-fig svg { display: block; width: 100%; height: auto; max-width: 620px; margin: 0 auto; }
+.gd-fig figcaption { margin-top: 8px; font-size: 13px; line-height: 1.6; color: var(--muet); text-align: center; }
+.gd-fig text { font-family: 'DM Sans', sans-serif; font-size: 15px; fill: var(--encre); }
+.gd-fig .pt { font-size: 13px; fill: var(--muet); }
+.gd-fig .tr { fill: var(--route); font-weight: 600; }
+.gd-fig .tb { fill: var(--primary); font-weight: 600; }
+.gd-fig .ta { fill: var(--alerte); font-weight: 600; }
+.gd-fig .lr { stroke: var(--route); stroke-width: 3; fill: none; }
+.gd-fig .lb { stroke: var(--primary); stroke-width: 3; fill: none; }
+.gd-fig .la { stroke: var(--alerte); stroke-width: 2.5; fill: none; }
+.gd-fig .lm { stroke: var(--muet); stroke-width: 1.5; fill: none; }
+.gd-fig .tir { stroke-dasharray: 6 5; }
+.gd-fig .avion { fill: var(--primary); }
+.gd-fig .mono { font-family: 'DM Mono', monospace; }
+.gd-fig .pv { fill: var(--ok); font-weight: 600; }
+.gd-fig .lv { stroke: var(--ok); stroke-width: 3; fill: none; }
+@media (max-width: 600px) { .gd-fig { padding: 10px 2px 8px; margin-left: -6px; margin-right: -6px; } }
+</style>
 
 <script type="application/ld+json">
 {
@@ -81,6 +101,33 @@
         <h2>Le message, groupe par groupe</h2>
         <p>Prenons un exemple typique et décomposons-le :</p>
         <div class="gd-code">LFPB 201330Z 24010G20KT 9999 FEW025 18/12 Q1015 NOSIG=</div>
+        <figure class="gd-fig">
+            <svg viewBox="0 0 560 115" role="img" aria-label="Le METAR découpé en groupes : où, quand, vent, visibilité, nuages, température et point de rosée, QNH, tendance">
+                <g style="fill:var(--papier-2);stroke:var(--filet);stroke-width:1">
+                    <rect x="36" y="22" width="44" height="34" rx="4"/><rect x="81" y="22" width="71" height="34" rx="4"/><rect x="153" y="22" width="98" height="34" rx="4"/><rect x="252" y="22" width="44" height="34" rx="4"/><rect x="297" y="22" width="62" height="34" rx="4"/><rect x="360" y="22" width="53" height="34" rx="4"/><rect x="414" y="22" width="53" height="34" rx="4"/><rect x="468" y="22" width="53" height="34" rx="4"/>
+                </g>
+                <g class="mono">
+                    <text class="mono tb" x="40" y="45" textLength="36" lengthAdjust="spacingAndGlyphs">LFPB</text>
+                    <text class="mono tr" x="85" y="45" textLength="63" lengthAdjust="spacingAndGlyphs">201330Z</text>
+                    <text class="mono ta" x="157" y="45" textLength="90" lengthAdjust="spacingAndGlyphs">24010G20KT</text>
+                    <text class="mono pv" x="256" y="45" textLength="36" lengthAdjust="spacingAndGlyphs">9999</text>
+                    <text class="mono tb" x="301" y="45" textLength="54" lengthAdjust="spacingAndGlyphs">FEW025</text>
+                    <text class="mono tr" x="364" y="45" textLength="45" lengthAdjust="spacingAndGlyphs">18/12</text>
+                    <text class="mono ta" x="418" y="45" textLength="45" lengthAdjust="spacingAndGlyphs">Q1015</text>
+                    <text class="mono pv" x="472" y="45" textLength="45" lengthAdjust="spacingAndGlyphs">NOSIG</text>
+                </g>
+                <g class="lm"><line x1="58" y1="56" x2="58" y2="66"/><line x1="116" y1="56" x2="116" y2="88"/><line x1="202" y1="56" x2="202" y2="66"/><line x1="274" y1="56" x2="274" y2="88"/><line x1="328" y1="56" x2="328" y2="66"/><line x1="386" y1="56" x2="386" y2="88"/><line x1="440" y1="56" x2="440" y2="66"/><line x1="494" y1="56" x2="494" y2="88"/></g>
+                <text x="58" y="82" text-anchor="middle">Où</text>
+                <text x="116" y="104" text-anchor="middle">Quand</text>
+                <text x="202" y="82" text-anchor="middle">Vent</text>
+                <text x="274" y="104" text-anchor="middle">Visibilité</text>
+                <text x="328" y="82" text-anchor="middle">Nuages</text>
+                <text x="386" y="104" text-anchor="middle">T° / rosée</text>
+                <text x="440" y="82" text-anchor="middle">QNH</text>
+                <text x="494" y="104" text-anchor="middle">Tendance</text>
+            </svg>
+            <figcaption>Un METAR se lit toujours dans le même ordre : chaque groupe répond à une question.</figcaption>
+        </figure>
         <table class="gd-t">
             <tr><th>Groupe</th><th>Signification</th></tr>
             <tr><td>LFPB</td><td>Code OACI du terrain — Paris-Le Bourget</td></tr>
@@ -115,6 +162,29 @@
             <li><strong>00000KT</strong> : vent calme.</li>
             <li><strong>24010KT 210V270</strong> : la direction varie entre 210° et 270° — la variation (extremes croissants) apparaît en fin de groupe.</li>
         </ul>
+        <figure class="gd-fig">
+            <svg viewBox="0 0 560 250" role="img" aria-label="Rose des vents : le vent souffle du 240 degrés à 10 nœuds, rafales 20 nœuds, presque dans l'axe de la piste 25">
+                <defs>
+                    <marker id="mb-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--alerte)"/></marker>
+                </defs>
+                <circle cx="150" cy="125" r="95" class="lm"/>
+                <text class="pt" x="150" y="22" text-anchor="middle">N</text>
+                <text class="pt" x="150" y="238" text-anchor="middle">S</text>
+                <text class="pt" x="256" y="130">E</text>
+                <text class="pt" x="44" y="130" text-anchor="end">W</text>
+                <line x1="84" y1="149" x2="216" y2="101" style="stroke:var(--encre);stroke-width:12"/>
+                <text x="62" y="140" style="font-weight:700">07</text>
+                <text x="214" y="90" style="font-weight:700">25</text>
+                <line x1="46" y1="185" x2="122" y2="141" style="stroke:var(--alerte);stroke-width:5" marker-end="url(#mb-a)"/>
+                <text class="mono ta" x="300" y="70">24010G20KT</text>
+                <text x="300" y="104">Le vent souffle du 240°,</text>
+                <text x="300" y="126">10 kt, rafales à 20 kt.</text>
+                <text class="pt" x="300" y="160">La flèche part d'où vient le vent.</text>
+                <text class="pt" x="300" y="182">Ici, 10° d'écart avec la piste 25 :</text>
+                <text class="pt" x="300" y="204">presque face au vent.</text>
+            </svg>
+            <figcaption>Le vent se donne toujours par la direction d'où il vient, en degrés par rapport au nord vrai.</figcaption>
+        </figure>
         <div class="gd-tip">Comparez la direction et la force du vent à la piste en service :
            c'est le calcul vent de travers / vent arrière qui décide de la piste utilisable et des
            performances décollage. La rose des vents de Prévol le visualise pour chaque terrain.</div>
@@ -162,6 +232,30 @@
             <tr><td>OVC</td><td>8 octas</td><td>OVC008</td><td>couvert à 800 ft — plafond</td></tr>
             <tr><td>NSC</td><td colspan="3">aucun nuage significatif sous 5 000 ft</td></tr>
         </table>
+        <figure class="gd-fig">
+            <svg viewBox="0 0 560 210" role="img" aria-label="Le ciel en huitièmes : FEW 1 à 2 octas, SCT 3 à 4, BKN 5 à 7, OVC 8 ; le premier BKN ou OVC donne le plafond">
+                <g style="fill:var(--muet);opacity:.55">
+                    <path d="M80,80 L80,40 A40,40 0 0 1 120,80 Z"/>
+                    <path d="M210,80 L210,40 A40,40 0 0 1 210,120 Z"/>
+                    <path d="M340,80 L340,40 A40,40 0 1 1 300,80 Z"/>
+                    <circle cx="470" cy="80" r="40"/>
+                </g>
+                <g class="lm" style="stroke-width:2">
+                    <circle cx="80" cy="80" r="40"/><circle cx="210" cy="80" r="40"/><circle cx="340" cy="80" r="40"/><circle cx="470" cy="80" r="40"/>
+                </g>
+                <text class="mono" x="80" y="148" text-anchor="middle" style="font-weight:700">FEW</text>
+                <text class="mono" x="210" y="148" text-anchor="middle" style="font-weight:700">SCT</text>
+                <text class="mono tr" x="340" y="148" text-anchor="middle">BKN</text>
+                <text class="mono tr" x="470" y="148" text-anchor="middle">OVC</text>
+                <text class="pt" x="80" y="170" text-anchor="middle">1–2 octas</text>
+                <text class="pt" x="210" y="170" text-anchor="middle">3–4 octas</text>
+                <text class="pt" x="340" y="170" text-anchor="middle">5–7 octas</text>
+                <text class="pt" x="470" y="170" text-anchor="middle">8 octas</text>
+                <line class="lr" x1="300" y1="184" x2="510" y2="184" style="stroke-width:2"/>
+                <text class="tr" x="405" y="204" text-anchor="middle">Plafond</text>
+            </svg>
+            <figcaption>Le ciel découpé en huit parts (octas). Le premier groupe BKN ou OVC donne le plafond.</figcaption>
+        </figure>
         <p>Les suffixes <strong>CB</strong> (cumulonimbus) et <strong>TCU</strong> (towering cumulus)
            signalent les nuages dangereux : <strong>+TSRA BKN015CB</strong> est un message à prendre
            très au sérieux. Le premier groupe <strong>BKN</strong> ou <strong>OVC</strong> définit
