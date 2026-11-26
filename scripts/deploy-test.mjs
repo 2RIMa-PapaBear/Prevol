@@ -73,7 +73,10 @@ const patched = new Map();
         Buffer.from(idx.replace(/\?v=(\d+)\.(\d+)/g, `?v=test.${TS}`), 'utf8'));
 
     const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
-    const swPatched = sw.replace(/CACHE = '(mt-shell-v)(\d+)'/, `CACHE = 'mt-shell-vtest-${TS}'`);
+    // Les ?v= de PRECACHE suivent ceux de index.html : sinon le précache du canal test garde les adresses de la prod
+    // et les CSS et app.js de test ne sont pas disponibles hors ligne.
+    const swPatched = sw.replace(/CACHE = '(mt-shell-v)(\d+)'/, `CACHE = 'mt-shell-vtest-${TS}'`)
+        .replace(/\?v=(\d+)\.(\d+)/g, `?v=test.${TS}`);
     if (swPatched === sw) warn("constante CACHE 'mt-shell-vN' introuvable dans sw.js — shell test non versionné");
     patched.set('sw.js', Buffer.from(swPatched, 'utf8'));
 

@@ -1,4 +1,4 @@
-import { state } from './core.js';
+import { state, chargerModule } from './core.js';
 import { etiquetteHtml, CLASSE_POPUP } from './etiquette.js';
 import { vrForType, chronoThresholdKt } from './aircraft-database.js';
 import { getActiveAircraft } from './aircraft-fleet.js';
@@ -411,7 +411,7 @@ window.addEventListener('pagehide', () => { if (curVol) saveVol(curVol); });
 // Dossier de vol à remplir (dossier-vol.js), chargé à la première position.
 let _dossierMod = null;
 function _dossier(fn) {
-    (_dossierMod ||= import('./dossier-vol.js')).then(fn).catch(() => {});
+    (_dossierMod ||= chargerModule('./dossier-vol.js')).then(fn).catch(() => {});
 }
 function onFix(pos) {
     const c = pos.coords;
@@ -653,7 +653,7 @@ function mount() {
     majLogBtn();
     document.addEventListener('prevol:dossier-maj', (e) => { if (e.detail?.origine === 'nouveau') majLogBtn(); });
     logBtn.addEventListener('click', () => {
-        import('./pdf-saisie-ui.js').then(m => m.ouvrirDossierEnregistre()).catch(() => {});
+        chargerModule('./pdf-saisie-ui.js').then(m => m.ouvrirDossierEnregistre()).catch(() => {});
     });
     volsBtn = groupVols.querySelector('#gps-vols-btn');
     volsCount = groupVols.querySelector('.gps-vols-count');

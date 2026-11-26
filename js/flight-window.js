@@ -1,4 +1,4 @@
-import { state, I18N, memoGet } from './core.js';
+import { state, I18N, memoGet, chargerModule } from './core.js';
 import { getAirportByICAO } from './ui-module.js';
 import { isLightTheme } from './night-mode.js';
 import { aeroNightWindow } from './engine.js';
@@ -200,7 +200,7 @@ function startLiveUpdate(lat, lon) {
         const before = _lastStatus;
         render(lat, lon);
         if (before !== null && _lastStatus !== before) {
-            import('./go-nogo.js').then(m => m.renderGoNoGo()).catch(() => {});
+            chargerModule('./go-nogo.js').then(m => m.renderGoNoGo()).catch(() => {});
         }
     }, 60000);
 }

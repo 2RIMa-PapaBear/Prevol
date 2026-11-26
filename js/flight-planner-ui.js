@@ -1,4 +1,4 @@
-import { state, escapeHtml, fetchAvecRelais, memoGet, parseMetarQnhOat, parseWindGroupToKt, signalerModuleIndisponible, defilement } from './core.js';
+import { state, escapeHtml, fetchAvecRelais, memoGet, parseMetarQnhOat, parseWindGroupToKt, signalerModuleIndisponible, defilement, chargerModule } from './core.js';
 import { getAirportByICAO, enrichAirport } from './ui-module.js';
 if (typeof document !== 'undefined') {
     // Bouton « Inverser » du champ Waypoints et de la carte Trajet du panneau Route de la carte.
@@ -516,7 +516,7 @@ export async function showFlightPlanner(fromIcao, toIcao) {
         setMapRoutePlan(null);
         if (state._navIsNight) {
             state._navIsNight = false;
-            import('./go-nogo.js').then(m => m.renderGoNoGo()).catch(() => {});
+            chargerModule('./go-nogo.js').then(m => m.renderGoNoGo()).catch(() => {});
         }
         return;
     }
@@ -568,7 +568,7 @@ export async function showFlightPlanner(fromIcao, toIcao) {
     const navNightBefore = state._navIsNight === true;
     state._navIsNight = !!plan && (isNight || autoNight);
     if (navNightBefore !== state._navIsNight) {
-        import('./go-nogo.js').then(m => m.renderGoNoGo()).catch(() => {});
+        chargerModule('./go-nogo.js').then(m => m.renderGoNoGo()).catch(() => {});
     }
 
     setMapRoutePlan(plan, isFr);

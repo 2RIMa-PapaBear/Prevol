@@ -1,4 +1,4 @@
-import { state, escapeHtml, signalerModuleIndisponible, defilement } from './core.js';
+import { state, escapeHtml, signalerModuleIndisponible, defilement, chargerModule } from './core.js';
 import { makeCollapsible, allerAuPanneau } from './collapsible.js';
 import { getActiveAircraft } from './aircraft-fleet.js';
 import { computeWb, resolveLoads, stopBurnsL } from './wb-core.js';
@@ -67,7 +67,7 @@ export async function collectFileInputs() {
     const metarAgeMin = _metarAgeMin();
     const tafState = _tafState();
     let vmcLevel = null;
-    try { vmcLevel = (await import('./go-nogo.js')).currentVmcLevel(); } catch {  }
+    try { vmcLevel = (await chargerModule('./go-nogo.js')).currentVmcLevel(); } catch {  }
     let arrWeather = null;
     let landingLevel = null;
     if (hasDest) {
@@ -380,9 +380,9 @@ export async function showFlightFile(forceIcao) {
     }
     const logBtn = body.querySelector('#ff-log');
     if (logBtn) {
-        import('./dossier-vol.js').then(m => m.aUnDossier()).then(ok => { logBtn.style.display = ok ? '' : 'none'; }).catch(() => {});
+        chargerModule('./dossier-vol.js').then(m => m.aUnDossier()).then(ok => { logBtn.style.display = ok ? '' : 'none'; }).catch(() => {});
         logBtn.addEventListener('click', () => {
-            import('./pdf-saisie-ui.js').then(m => m.ouvrirDossierEnregistre()).catch(() => {});
+            chargerModule('./pdf-saisie-ui.js').then(m => m.ouvrirDossierEnregistre()).catch(() => {});
         });
     }
     const printBtn = body.querySelector('#ff-print');

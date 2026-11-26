@@ -1,5 +1,29 @@
 import { state, memoSet, memoGet, escapeHtml, I18N, fetchOpenMeteo, isMetarLikeMessage, bboxAwc } from './core.js';
-import { fetchAvecRelais, signalerModuleIndisponible } from './core.js';
+import { fetchAvecRelais, signalerModuleIndisponible, afficherNouvelleVersion, estEchecChargementModule, chargerModule } from './core.js';
+
+// Mise à jour de l'appli. Une PWA reprise depuis l'arrière-plan ne recharge pas sa page : le navigateur ne cherche
+// alors aucune nouvelle version. On la cherche au retour au premier plan (30 min d'écart au moins) ; quand un
+// nouveau service worker prend la main sur une page déjà contrôlée, la page est d'une version périmée : bandeau.
+const MAJ_ECART_MS = 30 * 60 * 1000;
+function initMiseAJour() {
+    const sw = navigator.serviceWorker;
+    const dejaControlee = !!sw.controller;
+    sw.addEventListener('controllerchange', () => { if (dejaControlee) afficherNouvelleVersion(); });
+    sw.register('sw.js').then((reg) => {
+        let derniere = Date.now();
+        document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState !== 'visible' || Date.now() - derniere < MAJ_ECART_MS) return;
+            derniere = Date.now();
+            reg.update().catch(() => {});
+        });
+    }).catch(() => {});
+    // Module chargé à la demande sans gestion d'erreur : un échec de chargement n'est pas passé sous silence.
+    window.addEventListener('unhandledrejection', (e) => {
+        if (!estEchecChargementModule(e.reason)) return;
+        if (navigator.onLine === false) signalerModuleIndisponible(e.reason);
+        else afficherNouvelleVersion();
+    });
+}
 import { analyserMETAR, analyserTAF, publishActiveRunway } from './engine.js';
 import { displayWeatherAlerts } from './weather.js';
 import { tzGet, tzPut } from './db.js';
@@ -615,9 +639,7 @@ document.addEventListener('DOMContentLoaded', async function () {
     initCockpitMode();
     initPanelOrder();
     initWatchdog();
-    if ('serviceWorker' in navigator) {
-        navigator.serviceWorker.register('sw.js').catch(() => {});
-    }
+    if ('serviceWorker' in navigator) initMiseAJour();
 
     sanitizeStorage(); await initAirportsDB();
     Promise.all([loadFreqSources().catch(() => null), loadSiaAux().catch(() => null)]).then(() => {
@@ -649,7 +671,7 @@ document.addEventListener('DOMContentLoaded', async function () {
     setLanguage(_langue);
     afficherBandeauHttps();
     // Synchronisation des appareils par code secret (js/sync-ui.js, menu Réglages).
-    import('./sync-ui.js').then(m => m.initSynchro()).catch(() => {});
+    chargerModule('./sync-ui.js').then(m => m.initSynchro()).catch(() => {});
     document.getElementById('tafInput').addEventListener('input', handleInput);
     document.getElementById('tafInput').addEventListener('scroll', handleScroll);
     const _tafInput = document.getElementById('tafInput');

@@ -55,6 +55,8 @@ export function catColorRgba(cat, alpha = 0.2) {
 
 export const I18N = {
     fr: {
+        majDisponible: "Nouvelle version de Prévol disponible. Rechargez pour l'utiliser : la page ouverte peut mal fonctionner d'ici là.",
+        majRecharger: "Recharger",
         wbNotSaved: "Chargement non enregistré : le stockage du navigateur est plein ou bloqué. Ces valeurs restent utilisées jusqu'à la fermeture de Prévol ; vérifiez-les avant chaque vol.",
         elevCloudsTitle: " · nuages AROME · type estimé",
         elevCloudsLbl: "Nuages",
@@ -331,6 +333,8 @@ export const I18N = {
         nzGoTo: "Voir le NOTAM"
     },
     en: {
+        majDisponible: "A new version of Prévol is available. Reload to use it: the open page may not work properly until then.",
+        majRecharger: "Reload",
         wbNotSaved: "Load not saved: browser storage is full or blocked. These values stay in use until you close Prévol; check them before each flight.",
         elevCloudsTitle: " · AROME clouds · estimated type",
         elevCloudsLbl: "Clouds",
@@ -1249,4 +1253,37 @@ export function signalerModuleIndisponible(err) {
         + 'padding:10px 14px;border-radius:8px;background:#7F1D1D;color:#fff;font-size:var(--fs-corps);box-shadow:0 4px 16px rgba(0,0,0,.3);';
     document.body.appendChild(el);
     setTimeout(() => el.remove(), 6000);
+}
+
+// Une nouvelle version de Prévol est en ligne alors que cette page tourne encore sur l'ancienne (service worker
+// remplacé, ou module chargé à la demande qui ne correspond plus aux modules déjà chargés). Bandeau persistant ;
+// le rechargement reste au choix du pilote (briefing en cours, suivi GPS en vol).
+export function afficherNouvelleVersion() {
+    if (typeof document === 'undefined' || document.getElementById('bandeau-maj')) return;
+    const tr = I18N[state.lang] || I18N.fr;
+    const el = document.createElement('div');
+    el.id = 'bandeau-maj';
+    el.className = 'bandeau-maj';
+    el.setAttribute('role', 'alert');
+    el.innerHTML = '<span></span><button type="button" class="btn-primary"></button>';
+    el.querySelector('span').textContent = tr.majDisponible;
+    const btn = el.querySelector('button');
+    btn.textContent = tr.majRecharger;
+    btn.addEventListener('click', () => location.reload());
+    document.body.appendChild(el);
+}
+// Erreur levée par import() quand le module ne peut pas être chargé ou lié (réseau, export absent d'une autre version).
+export function estEchecChargementModule(err) {
+    if (!err) return false;
+    if (err.name === 'SyntaxError') return true;
+    return err.name === 'TypeError' && /dynamically imported module|module script|importing a module|import/i.test(String(err.message));
+}
+// import() d'un module de js/ : un échec de chargement n'est jamais silencieux. Hors ligne : fonction pas encore
+// téléchargée ; en ligne : la page est d'une version plus ancienne que le module reçu, il faut recharger.
+export function chargerModule(chemin) {
+    return import(chemin).catch((err) => {
+        if (typeof navigator !== 'undefined' && navigator.onLine === false) signalerModuleIndisponible(err);
+        else afficherNouvelleVersion();
+        throw err;
+    });
 }
