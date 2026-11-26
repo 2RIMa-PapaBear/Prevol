@@ -1,17 +1,31 @@
 import { state, memoSet, memoGet, escapeHtml, I18N, fetchOpenMeteo, isMetarLikeMessage, bboxAwc } from './core.js';
-import { fetchAvecRelais, signalerModuleIndisponible, afficherNouvelleVersion, estEchecChargementModule, chargerModule } from './core.js';
+import { fetchAvecRelais, signalerModuleIndisponible, afficherNouvelleVersion, estEchecChargementModule, chargerModule, signalerHorsLigneIncomplet } from './core.js';
 
 // Mise à jour de l'appli. Une PWA reprise depuis l'arrière-plan ne recharge pas sa page : le navigateur ne cherche
 // alors aucune nouvelle version. On la cherche au retour au premier plan (30 min d'écart au moins) ; quand un
 // nouveau service worker prend la main sur une page déjà contrôlée, la page est d'une version périmée : bandeau.
 const MAJ_ECART_MS = 30 * 60 * 1000;
+// Copie hors ligne : le service worker compte les fichiers de la coquille absents de son cache.
+function verifierHorsLigne() {
+    const ctrl = navigator.serviceWorker.controller;
+    if (!ctrl) return;
+    const canal = new MessageChannel();
+    canal.port1.onmessage = (e) => {
+        const n = e.data && e.data.manquants;
+        if (typeof n === 'number' && n >= 0) signalerHorsLigneIncomplet(n > 0);
+    };
+    ctrl.postMessage({ type: 'etat-hors-ligne' }, [canal.port2]);
+}
 function initMiseAJour() {
     const sw = navigator.serviceWorker;
     const dejaControlee = !!sw.controller;
-    sw.addEventListener('controllerchange', () => { if (dejaControlee) afficherNouvelleVersion(); });
+    sw.addEventListener('controllerchange', () => { if (dejaControlee) afficherNouvelleVersion(); verifierHorsLigne(); });
     sw.register('sw.js').then((reg) => {
         let derniere = Date.now();
+        verifierHorsLigne();
+        window.addEventListener('online', verifierHorsLigne);
         document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'visible') verifierHorsLigne();
             if (document.visibilityState !== 'visible' || Date.now() - derniere < MAJ_ECART_MS) return;
             derniere = Date.now();
             reg.update().catch(() => {});

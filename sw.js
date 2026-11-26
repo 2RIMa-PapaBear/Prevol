@@ -196,16 +196,44 @@ const PRECACHE = [
     'fonts/DMMono-500-latin.woff2',
     'fonts/DMSans-300-700-latin.woff2',
 ];
+// Revalidation auprès du serveur (cache: 'no-cache') : un fichier inchangé revient en 304 sans être
+// retéléchargé, et un fichier modifié n'est jamais repris tel quel du cache HTTP du navigateur.
+const ESSAIS_PRECACHE = 3;
+async function precacher(cache, u) {
+    for (let essai = 1; ; essai++) {
+        try {
+            const r = await fetch(new Request(u, { cache: 'no-cache' }));
+            if (!r.ok) throw new Error('HTTP ' + r.status);
+            return await cache.put(u, r);
+        } catch (e) {
+            if (essai >= ESSAIS_PRECACHE) throw new Error('SW precache manquant : ' + u + ' (' + (e && e.message) + ')');
+            await new Promise((ok) => setTimeout(ok, 1000 * essai));
+        }
+    }
+}
+// Un fichier encore absent après ses essais fait échouer l'installation : le navigateur garde alors l'ancienne
+// version, complète, avec son cache, et réessaie plus tard. Une version incomplète ne remplace jamais une complète.
 self.addEventListener('install', (event) => {
     event.waitUntil(
         caches.open(CACHE)
-            // Revalidation auprès du serveur (cache: 'no-cache') : un fichier inchangé revient en 304 sans être
-            // retéléchargé, et un fichier modifié n'est jamais repris tel quel du cache HTTP du navigateur.
-            .then((cache) => Promise.all(PRECACHE.map((u) => fetch(new Request(u, { cache: 'no-cache' }))
-                .then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return cache.put(u, r); })
-                .catch((e) => console.warn('SW precache manquant :', u, e && e.message)))))
+            .then((cache) => Promise.all(PRECACHE.map((u) => precacher(cache, u))))
             .then(() => self.skipWaiting()),
     );
+});
+// La page demande si la coquille est complète en cache (le navigateur peut l'avoir élaguée faute de place).
+// Les fichiers absents sont retéléchargés d'abord : un module chargé à la demande ne reviendrait pas seul.
+async function etatHorsLigne() {
+    const c = await caches.open(CACHE);
+    const absents = [];
+    for (const u of PRECACHE) if (!(await c.match(u))) absents.push(u);
+    const resultats = await Promise.allSettled(absents.map((u) => precacher(c, u)));
+    return resultats.filter((r) => r.status === 'rejected').length;
+}
+self.addEventListener('message', (event) => {
+    if (!event.data || event.data.type !== 'etat-hors-ligne' || !event.ports || !event.ports[0]) return;
+    event.waitUntil(etatHorsLigne()
+        .then((manquants) => event.ports[0].postMessage({ manquants }))
+        .catch(() => event.ports[0].postMessage({ manquants: -1 })));
 });
 async function trimCache(name, max) {
     try {

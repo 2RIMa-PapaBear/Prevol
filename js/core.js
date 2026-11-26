@@ -57,6 +57,8 @@ export const I18N = {
     fr: {
         majDisponible: "Nouvelle version de Prévol disponible. Rechargez pour l'utiliser : la page ouverte peut mal fonctionner d'ici là.",
         majRecharger: "Recharger",
+        horsLigneIncomplet: "Copie hors ligne incomplète : certaines fonctions manqueront sans réseau. Reconnectez-vous avant le vol : Prévol la complète dès que le réseau revient.",
+        horsLigneCompris: "Compris",
         fleetNotSaved: "Fiche avion non enregistrée : le stockage du navigateur est plein ou bloqué. Ces valeurs restent utilisées jusqu'à la fermeture de Prévol ; vérifiez-les avant chaque vol.",
         wbNotSaved: "Chargement non enregistré : le stockage du navigateur est plein ou bloqué. Ces valeurs restent utilisées jusqu'à la fermeture de Prévol ; vérifiez-les avant chaque vol.",
         elevCloudsTitle: " · nuages AROME · type estimé",
@@ -337,6 +339,8 @@ export const I18N = {
     en: {
         majDisponible: "A new version of Prévol is available. Reload to use it: the open page may not work properly until then.",
         majRecharger: "Reload",
+        horsLigneIncomplet: "Offline copy incomplete: some features will be missing without a network. Reconnect before your flight: Prévol completes it as soon as the network is back.",
+        horsLigneCompris: "Got it",
         fleetNotSaved: "Aircraft not saved: browser storage is full or blocked. These values stay in use until you close Prévol; check them before each flight.",
         wbNotSaved: "Load not saved: browser storage is full or blocked. These values stay in use until you close Prévol; check them before each flight.",
         elevCloudsTitle: " · AROME clouds · estimated type",
@@ -1274,6 +1278,25 @@ export function afficherNouvelleVersion() {
     const btn = el.querySelector('button');
     btn.textContent = tr.majRecharger;
     btn.addEventListener('click', () => location.reload());
+    document.body.appendChild(el);
+}
+// Copie hors ligne de la coquille incomplète (installation interrompue, cache élagué par le navigateur) : le
+// pilote doit le savoir avant de partir. Le bandeau disparaît dès que la copie est de nouveau complète.
+export function signalerHorsLigneIncomplet(incomplet) {
+    if (typeof document === 'undefined') return;
+    const existant = document.getElementById('bandeau-hors-ligne');
+    if (!incomplet) { existant?.remove(); return; }
+    if (existant || signalerHorsLigneIncomplet.ferme) return;
+    const tr = I18N[state.lang] || I18N.fr;
+    const el = document.createElement('div');
+    el.id = 'bandeau-hors-ligne';
+    el.className = 'bandeau-maj bandeau-hors-ligne';
+    el.setAttribute('role', 'alert');
+    el.innerHTML = '<span></span><button type="button" class="btn-primary"></button>';
+    el.querySelector('span').textContent = tr.horsLigneIncomplet;
+    const btn = el.querySelector('button');
+    btn.textContent = tr.horsLigneCompris;
+    btn.addEventListener('click', () => { signalerHorsLigneIncomplet.ferme = true; el.remove(); });
     document.body.appendChild(el);
 }
 // Erreur levée par import() quand le module ne peut pas être chargé ou lié (réseau, export absent d'une autre version).
