@@ -399,6 +399,10 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 ## Journal des versions
 <!-- Journal régénéré automatiquement par scripts/update-docs.mjs à chaque `npm run pub`. -->
 <!-- debut journal -->
+- **2026-11-26** — Trois nouveaux guides (log de nav, carburant VFR, carte VAC) liés depuis l'accueil et les guides existants, ajoutés au sitemap et aux…
+- **2026-11-26** — CLAUDE.md : les cartes VAC (data/vac-sia) partent avec le déploiement prod, pas par npm run cells
+- **2026-11-26** — AIRAC 2026-11-26 : bases SIA (XML + AIXM + eAIP), obstacles, altitudes de transition et atlas VAC de novembre (11 cartes modifiées)
+- **2026-11-26** — AIRAC: fréquences eAIP + sup AIP (2026-11-26)
 - **2026-11-26** — Rapport Search Console hebdomadaire en Issue GitHub chaque lundi (clics, impressions, positions, thèmes suivis, requêtes et pages)
 - **2026-11-25** — Données encore allégées (fréquences, pistes, terrains compressés), captures dans la fenêtre d'installation, canal test sans erreur et…
 - **2026-11-25** — Accessibilité à 100 (bouton Local/Navigation, liens soulignés dans le texte, zone principale, sommaire des notices) ; descriptions…
@@ -410,12 +414,8 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 - **2026-11-24** — Refactor : calculs sortis de l'interface (chrono GPS, carburant 2e étape, saisie centrage, bulle METAR) ; CSS : classes mortes retirées,…
 - **2026-11-23** — Refactor : doublons regroupés (IndexedDB et cache commun, distance, cap et point d'arrivée, favoris, altitude mini, déclinaison, fenêtres…
 - **2026-11-23** — openAIP: maj automatique espaces (crawl) (2026-11-23)
-- **2026-11-23** — AIRAC: fréquences eAIP + sup AIP (2026-11-23)
-- **2026-11-23** — openAIP: fréquences eAIP + radio-points + sup AIP (2026-11-23)
-- **2026-11-23** — Refactor : cache IndexedDB et calcul de distance regroupés ; correctifs cache TEMSI/fronts/SUP AIP/icarus et SIA
-- **2026-11-21** — Relais météo : les adresses *.localhost (prevol.localhost, qui simule la prod sans les outils de debug) sont acceptées comme le poste local…
 <!-- fin journal -->
-<!-- docs:lastSha=c50ea1b66f5ed1cb0c4719dc9604025be055eeff -->
+<!-- docs:lastSha=420d1c42372062b9265df2760555dcd384c81242 -->
 
 
 
