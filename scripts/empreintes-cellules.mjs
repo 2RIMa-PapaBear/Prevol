@@ -38,3 +38,30 @@ export function nouveauManifeste(locales, manifeste, envoyes) {
     }
     return { v: 1, e };
 }
+
+// Envoi FTP résistant aux coupures de Free (ECONNRESET au fil des milliers de cellules) : après un échec,
+// reconnexion dans le bon dossier puis nouvel essai. Sans elle, le client restait fermé et chaque cellule
+// suivante échouait (« Client is closed ») après 9 s d'attente, jusqu'à la limite de 6 h du workflow.
+// echecsSuite compte les fichiers ratés de suite : à l'appelant d'abandonner au-delà d'un seuil.
+export const MAX_ECHECS_SUITE = 10;
+export function creerEnvoi(client, reconnecter, { essais = 3, attenteMs = 3000, dormir = (ms) => new Promise(r => setTimeout(r, ms)) } = {}) {
+    const etat = { echecsSuite: 0, derniere: null };
+    async function envoyer(source, cible, dossier) {
+        for (let essai = 1; essai <= essais; essai++) {
+            try {
+                await client.uploadFrom(source, cible);
+                etat.echecsSuite = 0;
+                return true;
+            } catch (e) {
+                etat.derniere = e;
+                if (essai < essais) {
+                    await dormir(attenteMs * essai);
+                    try { await reconnecter(dossier); } catch { }
+                }
+            }
+        }
+        etat.echecsSuite++;
+        return false;
+    }
+    return { envoyer, etat };
+}

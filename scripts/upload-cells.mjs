@@ -7,7 +7,7 @@ import { ftpSecure } from './ftp-config.mjs';
 import { FICHIER_CELLULES_VIDES, decoderVides } from '../js/cellules-vides.js';
 import { FICHIER_RENVOIS } from '../js/cellules-renvois.js';
 import { compresser } from './donnees-compressees.mjs';
-import { NOM_MANIFESTE, empreinte, lireManifeste, aEnvoyer, nouveauManifeste } from './empreintes-cellules.mjs';
+import { NOM_MANIFESTE, empreinte, lireManifeste, aEnvoyer, nouveauManifeste, creerEnvoi, MAX_ECHECS_SUITE } from './empreintes-cellules.mjs';
 import { Writable } from 'node:stream';
 const NOM_RENVOIS = path.posix.basename(FICHIER_RENVOIS);
 
@@ -106,18 +106,30 @@ if (DRY) { log('\nDRY-RUN : rien n\'a été envoyé.'); client.close(); process.
 if (!toUpload.length && !vides.length && !videsAEnvoyer && !(MIRROR && remoteOnly.length)) { log('Rien à faire — cellules déjà synchronisées.'); client.close(); process.exit(0); }
 let sent = 0, errors = 0;
 const envoyes = new Set();
-async function envoyer(source, cible, libelle) {
-    for (let attempt = 1; attempt <= 3; attempt++) {
-        try { await client.uploadFrom(source, cible); return true; } catch (e) {
-            if (attempt === 3) { errors++; console.error(`  ✗ ${libelle} : ${String(e.message).slice(0, 80)}`); }
-            else await new Promise(r => setTimeout(r, 3000 * attempt));
-        }
-    }
+async function reconnecter(dossier) {
+    client.close();
+    await client.access(creds);
+    await client.cd('/');
+    await client.ensureDir(dossier);
+}
+const envoi = creerEnvoi(client, reconnecter);
+async function envoyer(source, cible, libelle, dossier = REMOTE_DIR) {
+    if (await envoi.envoyer(source, cible, dossier)) return true;
+    errors++;
+    console.error(`  ✗ ${libelle} : ${String(envoi.etat.derniere?.message).slice(0, 80)}`);
     return false;
 }
 const cellules = toUpload.filter(n => !estIndexRenvois(n));
-for (const name of cellules) {
-    if (!await envoyer(path.join(LOCAL_DIR, name), name, name)) continue;
+for (const [i, name] of cellules.entries()) {
+    if (!await envoyer(path.join(LOCAL_DIR, name), name, name)) {
+        if (envoi.etat.echecsSuite < MAX_ECHECS_SUITE) continue;
+        // Connexion perdue malgré les reconnexions : arrêt. Le manifeste n'atteste que ce qui est parti,
+        // le run suivant reprend le reste.
+        const restantes = cellules.length - i - 1;
+        errors += restantes;
+        console.error(`  ✗ ${MAX_ECHECS_SUITE} cellules ratées de suite : arrêt, ${restantes} cellule(s) non tentée(s) — le run suivant les reprendra.`);
+        break;
+    }
     envoyes.add(name);
     if (++sent % 100 === 0) log(`  … ${sent}/${toUpload.length} envoyés`);
 }
@@ -126,7 +138,7 @@ let indexVidesOk = !videsAEnvoyer;
 if (videsAEnvoyer) {
     await client.cd('/');
     await client.ensureDir(path.posix.dirname(FICHIER_CELLULES_VIDES));
-    indexVidesOk = await envoyer(VIDES_FILE, NOM_VIDES, 'index des cellules vides');
+    indexVidesOk = await envoyer(VIDES_FILE, NOM_VIDES, 'index des cellules vides', path.posix.dirname(FICHIER_CELLULES_VIDES));
     await client.cd('/');
     await client.cd(REMOTE_DIR);
 }

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { empreinte, lireManifeste, aEnvoyer, nouveauManifeste } from '../scripts/empreintes-cellules.mjs';
+import { empreinte, lireManifeste, aEnvoyer, nouveauManifeste, creerEnvoi } from '../scripts/empreintes-cellules.mjs';
 
 const cellule = (ts, items) => Buffer.from(JSON.stringify({ ts, n: items.length, items }));
 const zone = (f) => ({ i: 'a', n: 'AARHUS TWR', f: [{ value: f }] });
@@ -40,4 +40,46 @@ test('un envoi raté garde son ancienne empreinte et repart au run suivant', () 
     const m = nouveauManifeste(locales, ancien, new Set(['1_1.json']));
     assert.deepEqual(m, { v: 1, e: { '1_1.json': 'neuf1', '2_2.json': 'vieux2' } });
     assert.deepEqual(aEnvoyer(locales, new Set(['1_1.json', '2_2.json', '3_3.json']), m.e), ['2_2.json', '3_3.json']);
+});
+
+test('coupure FTP en cours d\'envoi : reconnexion dans le bon dossier, le reste part', async () => {
+    // Faux client : la connexion tombe au 3ᵉ envoi et reste fermée jusqu'à la reconnexion.
+    let ferme = false, n = 0;
+    const recus = [], reconnexions = [];
+    const client = {
+        async uploadFrom(_src, cible) {
+            if (ferme) throw new Error('Client is closed because read ECONNRESET (data socket)');
+            if (++n === 3) { ferme = true; throw new Error('read ECONNRESET'); }
+            recus.push(cible);
+        },
+    };
+    const reconnecter = async (dossier) => { reconnexions.push(dossier); ferme = false; };
+    const { envoyer, etat } = creerEnvoi(client, reconnecter, { dormir: async () => {} });
+    for (const c of ['1_1.json', '2_2.json', '3_3.json', '4_4.json']) assert.equal(await envoyer(c, c, 'data/airspaces/cells'), true, c);
+    assert.deepEqual(recus, ['1_1.json', '2_2.json', '3_3.json', '4_4.json']);
+    assert.deepEqual(reconnexions, ['data/airspaces/cells']);
+    assert.equal(etat.echecsSuite, 0);
+});
+
+test('connexion perdue pour de bon : échecs comptés de suite, remis à zéro au premier succès', async () => {
+    let enPanne = true;
+    const client = { async uploadFrom() { if (enPanne) throw new Error('Client is closed'); } };
+    let tentatives = 0;
+    const { envoyer, etat } = creerEnvoi(client, async () => { tentatives++; throw new Error('refus'); }, { dormir: async () => {} });
+    assert.equal(await envoyer('a', 'a', 'd'), false);
+    assert.equal(await envoyer('b', 'b', 'd'), false);
+    assert.equal(etat.echecsSuite, 2);
+    assert.equal(tentatives, 4, 'deux reconnexions tentées par fichier (3 essais)');
+    assert.match(etat.derniere.message, /closed/);
+    enPanne = false;
+    assert.equal(await envoyer('c', 'c', 'd'), true);
+    assert.equal(etat.echecsSuite, 0);
+});
+
+test('upload-cells : la boucle des cellules s\'arrête après MAX_ECHECS_SUITE échecs de suite', async () => {
+    const fs = await import('node:fs');
+    const src = fs.readFileSync(new URL('../scripts/upload-cells.mjs', import.meta.url), 'utf8');
+    assert.match(src, /creerEnvoi\(client, reconnecter\)/);
+    assert.match(src, /envoi\.etat\.echecsSuite < MAX_ECHECS_SUITE\) continue;/);
+    assert.match(src, /'index des cellules vides', path\.posix\.dirname\(FICHIER_CELLULES_VIDES\)\)/);
 });
