@@ -14,6 +14,12 @@ export function creerStores(...stores) {
     };
 }
 
+// Base « openaip-cache » partagée par les aérodromes (openaip.js) et les espaces aériens (airspaces.js).
+// Chacun l'ouvrait en version 1 avec son seul magasin : le premier arrivé créait la base, l'autre magasin
+// n'existait jamais et sa mise en cache échouait en silence (cellules, index, base SIA). Une seule ouverture,
+// version 2 : les bases déjà créées reçoivent le magasin qui leur manque.
+export const ouvrirCacheOpenAip = () => idbOpen('openaip-cache', 2, creerStores('airports', 'airspaces'));
+
 // Base « prevol-cache » partagée par les caches météo et SIA (TEMSI, fronts, icarus, SUP AIP).
 const _ouvrirCachePrevol = () => idbOpen('prevol-cache', 1, creerStores('cache'));
 export const cachePrevolGet = (key) => idbGet(_ouvrirCachePrevol, 'cache', key);

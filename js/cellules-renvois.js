@@ -61,3 +61,14 @@ export function cellulesRenvoyees(index, cles) {
     }
     return [...plus];
 }
+
+// Cellule gardée sur l'appareil : servie sans requête seulement si elle vient du run de l'index en ligne
+// (ts de renvois.json). Un délai seul (7 jours) mélangeait l'index du dernier run et des cellules de la
+// semaine d'avant : une zone renvoyée pouvait manquer, un plafond corrigé rester ancien. Sans index daté
+// (ancien index, hors ligne au premier lancement), retour au délai.
+export const CELLULE_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+export function celluleAJour(cachee, tsIndex, now = Date.now()) {
+    if (!cachee?.data) return false;
+    if (tsIndex) return cachee.run === tsIndex;
+    return now - cachee.ts < CELLULE_TTL_MS;
+}

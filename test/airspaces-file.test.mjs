@@ -321,3 +321,52 @@ test('espaces aériens : cellule absente, aucune requête vers l\'API openAIP et
     assert.equal(appelsApi.length, 0);
     assert.equal(res.length, 3, 'les trois autres cellules sont rendues');
 });
+
+// Cellules gardées sur l'appareil : servies seulement si elles viennent du run de l'index en ligne (prompt 18).
+test('cellule gardée : même run servie, run différent rechargée même récente, sans index daté délai de 7 jours', async () => {
+    const { celluleAJour, CELLULE_TTL_MS } = await import('../js/cellules-renvois.js');
+    const now = Date.UTC(2026, 10, 27, 12);
+    const run = '2026-11-27T03:00:00.000Z', avant = '2026-11-20T03:00:00.000Z';
+    const gardee = (r, ageMs = 3600e3) => ({ data: [{ name: 'EK-R20' }], ts: now - ageMs, run: r });
+    assert.equal(celluleAJour(gardee(run), run, now), true, 'même run : pas de requête');
+    assert.equal(celluleAJour(gardee(avant), run, now), false, 'run précédent : rechargée, même gardée il y a 1 h');
+    assert.equal(celluleAJour(gardee(undefined), run, now), false, 'gardée avant les index datés : rechargée');
+    assert.equal(celluleAJour(gardee(avant, 6 * 86400e3), null, now), true, 'index sans date : délai de 7 jours');
+    assert.equal(celluleAJour(gardee(avant, CELLULE_TTL_MS), null, now), false);
+    assert.equal(celluleAJour(null, run, now), false);
+    assert.equal(celluleAJour({ ts: now }, null, now), false, 'pas de données gardées');
+});
+test('cellule : l\'URL porte le run de l\'index (cache HTTP et service worker), le script date l\'index', async () => {
+    const avant = globalThis.fetch;
+    const urls = [];
+    globalThis.fetch = async (url) => {
+        const u = String(url);
+        urls.push(u);
+        const rep = (status, corps) => ({ ok: status === 200, status, json: async () => corps });
+        if (u.includes('.json.gz')) return rep(404, null);
+        if (u.includes('sia-airspaces')) return rep(200, { items: [], airac: '2099-01-01' });
+        if (u.includes('cells-vides')) return rep(200, { v: 1, lat: {} });
+        if (u.includes('/cells/renvois.json')) return rep(200, { v: 1, ts: '2026-11-27T03:00:00.000Z', r: {} });
+        if (u.includes('/cells/')) return rep(200, { items: [] });
+        throw new Error('hors test : ' + u);
+    };
+    try {
+        const m = await import('../js/airspaces.js?run=url');
+        await m.fetchAirspacesForBbox(47.1, -1.8, 47.9, -1.2);
+    } finally { globalThis.fetch = avant; }
+    const cellules = urls.filter(u => /\/cells\/-?\d+_-?\d+\.json/.test(u));
+    assert.ok(cellules.length > 0);
+    for (const u of cellules) assert.match(u, /\?t=2026-11-27T03%3A00%3A00\.000Z$/, u);
+    const fs = await import('node:fs');
+    const src = fs.readFileSync(new URL('../scripts/fetch-airspaces.mjs', import.meta.url), 'utf8');
+    assert.match(src, /JSON\.stringify\(\{ v: renvois\.v, ts: now, r: renvois\.r \}\)/);
+});
+test('base openaip-cache : une seule ouverture, avec les magasins des aérodromes et des espaces aériens', async () => {
+    const fs = await import('node:fs');
+    const lire = (f) => fs.readFileSync(new URL(`../js/${f}`, import.meta.url), 'utf8');
+    assert.match(lire('idb.js'), /idbOpen\('openaip-cache', 2, creerStores\('airports', 'airspaces'\)\)/);
+    for (const f of ['openaip.js', 'airspaces.js']) {
+        assert.match(lire(f), /const _openDB = ouvrirCacheOpenAip;/, f);
+        assert.doesNotMatch(lire(f), /idbOpen\(/, `${f} : pas d'ouverture à part, qui ne créerait que son magasin`);
+    }
+});

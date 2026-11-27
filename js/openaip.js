@@ -1,15 +1,13 @@
 import { config } from './config.js';
 import { injectMagvar } from './magvar.js';
-import { idbOpen, idbGet, idbPut, creerStores } from './idb.js';
+import { idbGet, idbPut, ouvrirCacheOpenAip } from './idb.js';
 
 const BASE_URL = 'https://api.core.openaip.net/api/airports';
 const FT_PER_M = 3.28084;
 
-const IDB_NAME = 'openaip-cache';
 const IDB_STORE = 'airports';
-const IDB_VERSION = 1;
 
-function _openDB() { return idbOpen(IDB_NAME, IDB_VERSION, creerStores(IDB_STORE)); }
+const _openDB = ouvrirCacheOpenAip;
 function _idbGet(icao) { return idbGet(_openDB, IDB_STORE, icao.toUpperCase()); }
 function _idbPut(icao, data) { return idbPut(_openDB, IDB_STORE, icao.toUpperCase(), { data, ts: Date.now() }); }
 

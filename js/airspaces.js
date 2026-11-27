@@ -4,7 +4,7 @@ import { getServiceFreq } from './freq-sia.js';
 import { horLabel, MAX_BASE_FT, isRdpZone } from './airspace-profile.js';
 import { bigDataUrl } from './data-base.js';
 import { FICHIER_CELLULES_VIDES, decoderVides } from './cellules-vides.js';
-import { FICHIER_RENVOIS, cellulesRenvoyees, rectangleZone } from './cellules-renvois.js';
+import { FICHIER_RENVOIS, cellulesRenvoyees, rectangleZone, celluleAJour } from './cellules-renvois.js';
 import { getCurrentNotams, getLastNotamFetchTs } from './notam.js';
 import { getAzbaNotams, getAzbaReleveA, demarrerAzba } from './azba-source.js';
 // NOTAM qui allument les zones : le dossier de la route (s'il est chargé) et l'activité RTBA nationale
@@ -19,7 +19,7 @@ function _notamsZones() {
 import { zoneActivation, zoneActiveToday, zoneActivationDetails } from './azba.js';
 import { airacInForce } from './sia-data.js';
 import { zonePPermanente, routeTraverseAnneau } from './route-zones.js';
-import { idbOpen, idbGet, idbPut, creerStores } from './idb.js';
+import { idbGet, idbPut, ouvrirCacheOpenAip } from './idb.js';
 // Points [lat, lon] du plan de vol tracé sur la carte (route-weather.js), ou null sans plan de vol.
 function _routePts() {
     const pts = typeof window !== 'undefined' ? window.__routePts : null;
@@ -28,9 +28,7 @@ function _routePts() {
 
 export const RDP_COLOR = '#DC2626';
 
-const IDB_NAME = 'openaip-cache';
 const IDB_STORE = 'airspaces';
-const IDB_VERSION = 1;
 const MIN_ZOOM = 4;
 const MAX_VIEW_CELLS = 300;
 
@@ -157,7 +155,7 @@ const _KIND_TO_GROUP = (() => {
     return m;
 })();
 
-function _openDB() { return idbOpen(IDB_NAME, IDB_VERSION, creerStores(IDB_STORE)); }
+const _openDB = ouvrirCacheOpenAip;
 function _idbGet(key) { return idbGet(_openDB, IDB_STORE, key); }
 function _idbPut(key, data) { return idbPut(_openDB, IDB_STORE, key, { data, ts: Date.now() }); }
 
@@ -235,13 +233,14 @@ function _loadCellItems(lat, lon) {
                 return [];
             }
             const idbKey = `cellfile:${k}`;
-            const cached = await _idbGet(idbKey);
-            if (cached?.data && Date.now() - cached.ts < CELL_TTL_MS) {
+            const [cached, renvois] = await Promise.all([_idbGet(idbKey), _renvoisCellules()]);
+            const run = renvois?.ts || null;
+            if (celluleAJour(cached, run)) {
                 _cellCache.set(k, cached.data);
                 return cached.data;
             }
             try {
-                const res = await fetch(`${bigDataUrl(`data/airspaces/cells/${k}.json`)}?t=${cached?.ts || 0}`, {
+                const res = await fetch(`${bigDataUrl(`data/airspaces/cells/${k}.json`)}?t=${encodeURIComponent(run || cached?.ts || 0)}`, {
                     signal: AbortSignal.timeout(12000),
                 });
                 if (res.status === 404) {
@@ -250,7 +249,7 @@ function _loadCellItems(lat, lon) {
                 }
                 if (!res.ok) throw new Error(`HTTP ${res.status}`);
                 const items = (await res.json()).items.map(_expandFileItem);
-                _idbPut(idbKey, items);
+                idbPut(_openDB, IDB_STORE, idbKey, { data: items, ts: Date.now(), run });
                 _cellCache.set(k, items);
                 return items;
             } catch {

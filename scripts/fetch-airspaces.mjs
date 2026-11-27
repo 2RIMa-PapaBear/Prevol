@@ -173,7 +173,8 @@ async function main() {
     fs.writeFileSync(VIDES_FILE, JSON.stringify(encoderVides(VIDES)) + '\n');
     // Une zone n'est que dans la cellule de son premier sommet : les autres cellules qu'elle recoupe y renvoient.
     const renvois = calculerRenvois(new Map([...byCell].map(([k, m]) => [k, m.values()])));
-    fs.writeFileSync(path.join(ROOT, FICHIER_RENVOIS), JSON.stringify(renvois));
+    // Daté du run : l'appli ne sert une cellule gardée sur l'appareil que si elle vient du même run (prompt 18).
+    fs.writeFileSync(path.join(ROOT, FICHIER_RENVOIS), JSON.stringify({ v: renvois.v, ts: now, r: renvois.r }));
     fs.rmSync(CRAWL_STATE, { force: true });
     const nZones = [...byCell.values()].reduce((a, m) => a + m.size, 0);
     console.log(`OK : ${nZones} zones → ${pleines} cellules écrites, ${vides} cellules vides, ${Object.keys(renvois.r).length} cellules avec renvois.`);
