@@ -399,6 +399,11 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 ## Journal des versions
 <!-- Journal régénéré automatiquement par scripts/update-docs.mjs à chaque `npm run pub`. -->
 <!-- debut journal -->
+- **2026-11-27** — README : journal des versions (vents en altitude, calcul sans vent signalé, voyant GPS)
+- **2026-11-27** — Suivi GPS : voyant d'écran allumé juste après une libération du verrou par le système
+- **2026-11-27** — Plan de vol : calcul sans vent signalé quand le vent prévu est indisponible
+- **2026-11-27** — Vents en altitude : plus de vent pris à une heure distante de plus de 90 min de celle demandée
+- **2026-11-26** — Tests du précache : reprise après un échec, installation refusée après 3 essais, état hors ligne
 - **2026-11-26** — Copie hors ligne : bandeau quand la coquille est incomplète en cache, fichiers manquants retéléchargés, installation d'une nouvelle version…
 - **2026-11-26** — Flotte : fiche avion gardée en mémoire et alerte quand le stockage est plein
 - **2026-11-26** — Performances : MTOW comme masse de référence quand la fiche avion n'en a pas (R97 à R99)
@@ -409,13 +414,8 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 - **2026-11-26** — README : journal des versions (AIRAC novembre, nouveaux guides)
 - **2026-11-26** — Trois nouveaux guides (log de nav, carburant VFR, carte VAC) liés depuis l'accueil et les guides existants, ajoutés au sitemap et aux…
 - **2026-11-26** — CLAUDE.md : les cartes VAC (data/vac-sia) partent avec le déploiement prod, pas par npm run cells
-- **2026-11-26** — AIRAC 2026-11-26 : bases SIA (XML + AIXM + eAIP), obstacles, altitudes de transition et atlas VAC de novembre (11 cartes modifiées)
-- **2026-11-26** — AIRAC: fréquences eAIP + sup AIP (2026-11-26)
-- **2026-11-26** — Rapport Search Console hebdomadaire en Issue GitHub chaque lundi (clics, impressions, positions, thèmes suivis, requêtes et pages)
-- **2026-11-25** — Données encore allégées (fréquences, pistes, terrains compressés), captures dans la fenêtre d'installation, canal test sans erreur et…
-- **2026-11-25** — Accessibilité à 100 (bouton Local/Navigation, liens soulignés dans le texte, zone principale, sommaire des notices) ; descriptions…
 <!-- fin journal -->
-<!-- docs:lastSha=8a24565f3ac10e60a1d9c69d3152ef350b9d4394 -->
+<!-- docs:lastSha=f3e593d2856f55fcafe169dafdedd85349f5880f -->
 
 
 
