@@ -5,6 +5,7 @@ import { getActiveAircraft } from './aircraft-fleet.js';
 import { volSave, volAll, volDel, volDurMs, volName, toGpx, toKml, toG1000Csv, download, deriveKinematics, flightVectorGeom, DERIVE_MAX_MS, capEtVitesse, suivreChrono } from './gps-vols.js';
 import { readCurrentPlan, planPoints } from './flight-plan-io.js';
 import { getRegisteredMap } from './map-registry.js';
+import { demanderVerrou, etatVerrou, etatVoyant } from './wake-lock.js';
 
 const ROT_OFFSET = -45;
 const TRACE_MAX = 2000;
@@ -27,13 +28,12 @@ const T = () => isFr() ? {
     recenter: 'Recentrer',
     recTitleFollow: 'Recentrage auto actif — cliquer pour recentrer sur ma position',
     recTitlePaused: 'Recentrage en pause (carte déplacée) — cliquer pour recentrer et reprendre',
-    voyant: 'écran maintenu allumé',
-    voyantLock: 'Wake Lock actif — l\'écran restera allumé',
+    voyantLock: 'écran maintenu allumé',
     infoSpd: 'Vitesse sol', infoAlt: 'Altitude GPS', infoHdg: 'Route (vraie)',
     infoVol: 'Temps de vol', infoSuivi: 'Temps de suivi',
     infoAltNote: 'Altitude GPS (WGS84) — peut différer de l\'altitude baro.',
-    voyantNoLock: 'Wake Lock indisponible sur ce navigateur',
-    voyantLibere: 'Écran non maintenu allumé : verrou libéré par le système, il sera redemandé au retour sur Prévol',
+    voyantNoLock: 'ce navigateur ne peut pas garder l\'écran allumé : réglez la mise en veille de l\'appareil',
+    voyantLibere: 'écran plus maintenu allumé par le système : touchez l\'écran pour le rallumer',
     errDenied: 'Position indisponible : autorisez la localisation de ce site dans votre navigateur (icône cadenas → Autorisations → Localisation).',
     errOther: 'Position GPS introuvable pour le moment — réessayez.',
     errStale: 'Fixations GPS trop espacées (plus de 10 s) : vitesse et cap momentanément indisponibles.',
@@ -62,13 +62,12 @@ const T = () => isFr() ? {
     recenter: 'Recenter',
     recTitleFollow: 'Auto-centering on — click to center on my position',
     recTitlePaused: 'Centering paused (map moved) — click to center and resume',
-    voyant: 'screen kept awake',
-    voyantLock: 'Wake Lock active — screen will stay on',
+    voyantLock: 'screen kept on',
     infoSpd: 'Ground speed', infoAlt: 'GPS altitude', infoHdg: 'Track (true)',
     infoVol: 'Flight time', infoSuivi: 'Tracking time',
     infoAltNote: 'GPS altitude (WGS84) — may differ from baro altitude.',
-    voyantNoLock: 'Wake Lock unavailable on this browser',
-    voyantLibere: 'Screen not kept on: lock released by the system, it will be requested again when you return to Prévol',
+    voyantNoLock: 'this browser cannot keep the screen on: adjust the device sleep setting',
+    voyantLibere: 'screen no longer kept on by the system: touch the screen to turn it back on',
     errDenied: 'Position unavailable: allow location for this site in your browser (padlock icon → Permissions → Location).',
     errOther: 'GPS position not found right now — try again.',
     errStale: 'GPS fixes too far apart (over 10 s): speed and heading temporarily unavailable.',
@@ -100,13 +99,6 @@ function planeSvg(hdg) {
     </svg>`;
 }
 const CSS = `
-.gps-voyant {
-    display: none; align-items: center; gap: 4px; font-size: var(--fs-legende); color: #CBD5E1;
-    background: rgba(2, 6, 23, .7); border: 1px solid #334155; border-radius: 6px;
-    padding: 3px 7px; margin-left: 4px; white-space: nowrap;
-}
-.gps-voyant.on { display: inline-flex; }
-.gps-voyant::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: #FBBF24; box-shadow: 0 0 6px #FBBF24; }
 .gps-error {
     display: none; position: fixed; top: 150px; left: 10px; z-index: 4000; max-width: 380px;
     background: #450A0A; border: 1px solid #F87171; color: #FECACA; border-radius: 8px;
@@ -167,9 +159,11 @@ const CSS = `
 .gps-vols-count:empty { display: none; }
 .gps-led { position: relative; }
 .gps-led.on::after {
-    content: ''; position: absolute; top: 4px; right: 5px; width: 7px; height: 7px;
-    border-radius: 50%; background: #FBBF24; box-shadow: 0 0 6px #FBBF24;
+    content: ''; position: absolute; top: 4px; right: 5px; width: 7px; height: 7px; box-sizing: border-box;
+    border-radius: 50%; background: #86EFAC; box-shadow: 0 0 6px #86EFAC;
 }
+/* Boutons de la carte toujours sombres (style.css) : couleurs fixes ; anneau creux = écran non maintenu. */
+.gps-led.on.lock-perdu::after { background: transparent; border: 2px solid #FBBF24; box-shadow: 0 0 6px #FBBF24; }
 .gps-vol-del { background: none; border: none; color: #94A3B8; cursor: pointer; padding: 3px; display: flex; }
 .gps-vol-del:hover { color: #F87171; }
 .gps-vols-empty { color: #94A3B8; padding: 10px 0; }
@@ -177,7 +171,7 @@ const CSS = `
 let btn = null, recBtn = null, errBox = null, errTimer = null;
 let rotBtn = null, volsBtn = null, volsCount = null, volsPanel = null;
 let mode = 'off';
-let watchId = null, wakeLock = null, wakeLockLibere = false;
+let watchId = null, verrouTenu = null;
 let marker = null, circle = null, traceLine = null, traceCasing = null, trace = [];
 let lastFix = null, lastFixT = 0, lastHdg = 0, haveHdg = false;
 let lastAcc = 8;
@@ -387,35 +381,27 @@ function _volInfoHtml() {
         note: t.infoAltNote,
     });
 }
-// Le système peut libérer le verrou (économie d'énergie, appel, changement d'appli) : le voyant doit le montrer.
-// Il est redemandé au retour au premier plan (visibilitychange).
-async function requestWakeLock() {
-    if (wakeLock && !wakeLock.released) return;
-    try {
-        const verrou = await navigator.wakeLock.request('screen');
-        if (mode === 'off') { verrou.release().catch(() => {}); return; } // suivi arrêté pendant la demande
-        wakeLock = verrou;
-        wakeLockLibere = false;
-        verrou.addEventListener('release', () => {
-            if (wakeLock === verrou) { wakeLock = null; wakeLockLibere = mode !== 'off'; updateVoyant(); }
-        });
-    } catch (e) {  }
-    updateVoyant();
-}
-function releaseWakeLock() {
-    try { wakeLock && wakeLock.release(); } catch (e) {  }
-    wakeLock = null;
-    wakeLockLibere = false;
-    updateVoyant();
-}
+// Verrou d'écran : celui de wake-lock.js (tenu en permanence, redemandé au retour et au toucher).
+// Sa perte en suivi s'affiche sans survol : anneau orange sur le bouton et message de 8 s.
 function updateVoyant() {
     if (!btn) return;
     const t = T();
-    btn.classList.toggle('on', mode !== 'off');
-    if (mode !== 'off') btn.title = t.titleStop + ' — ' + (wakeLock ? t.voyantLock : (wakeLockLibere ? t.voyantLibere : t.voyantNoLock));
+    const verrou = etatVerrou();
+    const v = etatVoyant(mode, verrou);
+    btn.classList.toggle('on', !!v);
+    btn.classList.toggle('lock-ok', v?.cls === 'lock-ok');
+    btn.classList.toggle('lock-perdu', v?.cls === 'lock-perdu');
+    const label = v ? t.titleStop + ' — ' + t[v.cle] : t.title;
+    btn.title = label;
+    btn.setAttribute('aria-label', label);
+    // Appli passée en arrière-plan : le verrou tombe normalement et revient au retour, pas de message.
+    const msgLibere = t.voyantLibere[0].toUpperCase() + t.voyantLibere.slice(1);
+    if (v && verrouTenu === true && !verrou.actif && document.visibilityState === 'visible') showErr(msgLibere);
+    else if (verrou.actif && errBox?.textContent === msgLibere) errBox.classList.remove('on');
+    verrouTenu = v ? verrou.actif : null;
 }
+document.addEventListener('verrou-ecran', updateVoyant);
 document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'visible' && mode !== 'off') requestWakeLock();
     if (document.visibilityState === 'hidden' && curVol) saveVol(curVol);
 });
 window.addEventListener('pagehide', () => { if (curVol) saveVol(curVol); });
@@ -505,7 +491,7 @@ function start() {
     gpsSaveTimer = setInterval(() => { if (curVol) saveVol(curVol); }, 180000);
     mode = 'follow';
     render();
-    requestWakeLock();
+    demanderVerrou();
     watchId = navigator.geolocation.watchPosition(onFix, onErr,
         { enableHighAccuracy: true, maximumAge: 2000, timeout: 20000 });
     map.on('dragstart', onUserDrag);
@@ -518,7 +504,6 @@ function stop() {
     if (gpsSaveTimer) { clearInterval(gpsSaveTimer); gpsSaveTimer = null; }
     clearInterval(staleTimer); staleTimer = null;
     if (activeMap) activeMap.off('dragstart', onUserDrag);
-    releaseWakeLock();
     clearMarker();
     clearVector();
     if (curVol) {

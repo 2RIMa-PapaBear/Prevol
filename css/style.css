@@ -3904,7 +3904,6 @@ html.theme-light .basemap-floating .basemap-select { background: rgba(255, 255, 
 html.theme-light .gps-map-btn { background: rgba(255, 255, 255, 0.96); color: #0D1829; border-color: var(--border-color); box-shadow: var(--ombre-1); }
 html.theme-light .gps-map-btn:hover { background: #F1F5F9; }
 html.theme-light .gps-map-btn.active { background: #1D4ED8; border-color: #1D4ED8; color: #FFFFFF; }
-html.theme-light .gps-voyant { background: #FFFFFF; color: var(--text-color); border-color: var(--border-color); }
 /* Panneau des vols GPS */
 html.theme-light .gps-vols-panel { background: #FFFFFF; color: var(--text-color); border-color: var(--border-color); box-shadow: var(--card-shadow); }
 html.theme-light .gps-vols-head { border-bottom-color: var(--border-color); }
