@@ -220,3 +220,29 @@ test('SERA.2010 b) : piste fermée désignée par son revêtement (« UNPAVED RW
     assert.equal(sel.active.name, '17');
     assert.equal(sel.list.find(r => r.id === '17L-35R').closed, true);
 });
+
+// Dossier de la route gardé sur l'appareil (prompt 19) : restauré pour la même route pendant la fenêtre de 36 h (R44).
+test('Audit 27/10, N5 : dossier NOTAM gardé, restauré pour la même route pendant 36 h seulement', async () => {
+    const { cleDossier, dossierRestaurable } = await import('../js/notam.js');
+    const route = ['LFRN', 'VILLAINES', 'LFOT'];
+    const cle = cleDossier(route, 20, 65);
+    assert.equal(cle, 'R:LFRN>VILLAINES>LFOT:65');
+    assert.equal(cleDossier([' lfrn', 'LFOT '], 20, 65), 'R:LFRN>LFOT:65');
+    assert.notEqual(cleDossier(route, 20, 95), cle, 'autre plafond, autre dossier');
+    const local = { _local: true, icaos: ['LFRN'], _lat: 48.07, _lon: -1.73 };
+    assert.equal(cleDossier(local, 20, 65), 'L:LFRN:20:65');
+    assert.notEqual(cleDossier(local, 30, 65), cleDossier(local, 20, 65), 'autre rayon, autre dossier');
+    assert.equal(cleDossier([], 20, 65), null);
+
+    const now = Date.UTC(2026, 10, 27, 18);
+    const enr = (ageH, c = cle) => ({ v: 1, cle: c, ts: now - ageH * 3600e3, pib: { listnotams: {} } });
+    assert.equal(dossierRestaurable(enr(3), cle, now), true, 'même route, 3 h : restauré');
+    assert.equal(dossierRestaurable(enr(35.9), cle, now), true);
+    assert.equal(dossierRestaurable(enr(37), cle, now), false, 'au-delà de la fenêtre de 36 h');
+    assert.equal(dossierRestaurable(enr(1, 'R:LFRN>LFRD:65'), cle, now), false, 'autre route');
+    assert.equal(dossierRestaurable(enr(-1), cle, now), false, 'horloge incohérente');
+    assert.equal(dossierRestaurable({ ...enr(1), v: 0 }, cle, now), false, 'ancien format');
+    assert.equal(dossierRestaurable({ ...enr(1), pib: null }, cle, now), false);
+    assert.equal(dossierRestaurable(null, cle, now), false);
+    assert.equal(dossierRestaurable(enr(1), null, now), false, 'pas de plan');
+});

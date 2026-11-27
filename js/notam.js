@@ -1,6 +1,7 @@
 import { config } from './config.js';
 import { getAirportByICAO, getAirportsInBbox } from './ui-module.js';
 import { state, memoGet, escapeHtml, defilement } from './core.js';
+import { cachePrevolGet, cachePrevolPut } from './idb.js';
 import { makeCollapsible } from './collapsible.js';
 import { bandeauAgeNotam } from './data-age.js';
 import { distanceNm } from './geo.js';
@@ -280,6 +281,26 @@ export function collectFlatLocal(pib, planRoute = [], radiusNm = null) {
 
 let _flat = [];
 let _lastFetchTs = 0;
+// Clé de la route du dossier affiché : un plan inchangé (même événement « route-changed » relancé au
+// démarrage) ne l'efface pas, un plan modifié si.
+let _cleAffichee = null;
+
+// Dossier de la route gardé sur l'appareil (base prevol-cache) : le téléphone ferme souvent l'appli en
+// arrière-plan, et le dossier, seulement en mémoire, disparaissait, sans réseau pour le recharger en vol.
+// Restauré pour la même route (terrains, repères, rayon d'un vol local, plafond) pendant la fenêtre du
+// dossier (36 h, R44) ; le bandeau d'ancienneté dit alors son âge.
+const CLE_DOSSIER = 'notam:dossier-route';
+export function cleDossier(planRoute, radiusNm, flUpper) {
+    if (planRoute?._local) return `L:${planRoute.icaos?.[0] || ''}:${radiusNm}:${flUpper}`;
+    if (!Array.isArray(planRoute) || !planRoute.length) return null;
+    return `R:${planRoute.map(c => String(c).trim().toUpperCase()).join('>')}:${flUpper}`;
+}
+export function dossierRestaurable(enr, cle, now = Date.now()) {
+    if (!cle || !enr || enr.v !== 1 || enr.cle !== cle || !enr.pib || typeof enr.pib !== 'object') return false;
+    const age = now - enr.ts;
+    return Number.isFinite(age) && age >= 0 && age < NOTAM_WINDOW_MIN * 60000;
+}
+const _cleCourante = (planRoute) => cleDossier(planRoute, getRadiusNm(), planFlUpper());
 export function getSelectedNotams() {
     const boxes = document.querySelectorAll('#notam-results .notam-ckb');
     if (!boxes.length) return [];
@@ -488,7 +509,6 @@ async function _search(body, planRoute) {
     const excluded = local ? [] : planRoute.filter(c => _isFreeWp(c));
     const route = local ? planRoute.icaos
         : planRoute.filter(c => !_isFreeWp(c));
-    const excludedDetails = excluded.length ? _excludedItems(excluded, tr) : null;
     let pib;
     if (local) {
         const { _lat: lat, _lon: lon } = planRoute;
@@ -521,10 +541,22 @@ async function _search(body, planRoute) {
         return;
     }
     normaliserPib(pib);
+    const ts = Date.now();
+    const cle = _cleCourante(planRoute);
+    if (cle) cachePrevolPut(CLE_DOSSIER, { v: 1, cle, ts, pib }).catch?.(() => { });
+    await _afficherDossier(body, planRoute, pib, ts);
+}
+async function _afficherDossier(body, planRoute, pib, ts) {
+    const tr = isFr();
+    const local = !!planRoute._local;
+    const excluded = local ? [] : planRoute.filter(c => _isFreeWp(c));
+    const route = local ? planRoute.icaos : planRoute.filter(c => !_isFreeWp(c));
+    const excludedDetails = excluded.length ? _excludedItems(excluded, tr) : null;
     _flat = local ? collectFlatLocal(pib, route) : collectFlat(pib, route);
+    _cleAffichee = _cleCourante(planRoute);
     // Publiés avant l'analyse : la piste retenue au vent est recalculée sans les pistes fermées par NOTAM
     // (app.js), et l'analyse ci-dessous part de cette piste.
-    _lastFetchTs = Date.now();
+    _lastFetchTs = ts;
     state._notamsFlat = _flat;
     try { document.dispatchEvent(new CustomEvent('notams-updated')); } catch { }
     const ctxVol = await _contexteVol(route, local);
@@ -634,6 +666,18 @@ function _joursSoleil(icao, fromMs, toMs) {
     return out.length ? out : null;
 }
 
+// Au démarrage, zone des résultats, terrain, base des aérodromes et plan arrivent après le panneau, et la
+// route passe par des états intermédiaires : nouvel essai chaque seconde pendant 20 s tant qu'elle ne correspond pas.
+async function _restaurerDossier(essais = 20, enr) {
+    if (_flat.length) return;
+    if (enr === undefined) enr = await cachePrevolGet(CLE_DOSSIER).catch(() => null);
+    if (!enr) return;
+    const results = _body?.querySelector('#notam-results');
+    const planRoute = _routeFromApp();
+    const cle = _cleCourante(planRoute);
+    if (results && !_flat.length && dossierRestaurable(enr, cle)) { await _afficherDossier(results, planRoute, enr.pib, enr.ts); return; }
+    if (essais > 0) setTimeout(() => _restaurerDossier(essais - 1, enr), 1000)?.unref?.();
+}
 function _routeFromApp() {
     const fp = document.getElementById('flight-planner-panel');
     const hasPlanner = !!fp && fp.offsetParent !== null;
@@ -701,6 +745,7 @@ function _mount() {
     });
     _body.querySelector('#notam-search')?.addEventListener('click', () => _search(_body.querySelector('#notam-results'), _routeFromApp()));
     _refreshSummary();
+    _restaurerDossier();
 }
 
 function _refreshSummary() {
@@ -759,10 +804,16 @@ _finPoll?.unref?.();
 setInterval(_refreshSummary, 60000)?.unref?.();
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') _refreshSummary(); });
 function _resetOnModeChange() {
+    const cle = _cleCourante(_routeFromApp());
+    if (_flat.length && cle === _cleAffichee) { _refreshSummary(); return; }
+    // Un autre trajet : son dossier ne doit pas revenir (jamais de NOTAM d'un autre trajet à l'écran).
+    if (_cleAffichee) cachePrevolPut(CLE_DOSSIER, null).catch?.(() => { });
     _flat = [];
+    _cleAffichee = null;
     const results = _body?.querySelector('#notam-results');
     if (results) results.innerHTML = '';
     _refreshSummary();
+    _restaurerDossier();
 }
 document.addEventListener('clear-route', _resetOnModeChange);
 // Un plan modifié vide le dossier affiché : jamais de NOTAM d'un autre trajet à l'écran.
