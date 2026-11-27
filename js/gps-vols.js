@@ -95,27 +95,44 @@ export function capEtVitesse(coords, kin, dtMs, prec = { hdg: 0, ok: false }) {
 export const CHRONO_FIXES = 3;
 export const CHRONO_ACC_MAX_M = 50;
 export const CHRONO_STOP_MS = 60000;
-// etat : { up, belowT, startT } ; fix : { t, spd (m/s), acc (m) } ; seuilMs : vitesse de décollage en m/s.
-// Rend le nouvel état et evt : null, { type: 'decollage', t } ou { type: 'atterrissage', t }.
+// Coupure du suivi (écran éteint, appli en arrière-plan) : plus de CHRONO_TROU_MS sans fix. Un décollage ou un
+// atterrissage constaté seulement à la reprise n'a pas d'heure connue : evt.t vaut null, evt.entre = [début, fin]
+// de la coupure, et rien n'est proposé sur le log (prompt 20).
+export const CHRONO_TROU_MS = 120000;
+// etat : { up, belowT, startT, lastT, trouDebut } ; fix : { t, spd (m/s), acc (m) } ; seuilMs : vitesse de décollage en m/s.
+// Rend le nouvel état et evt : null, { type: 'decollage' | 'atterrissage', t } ou, après une coupure, { type, t: null, entre }.
 export function suivreChrono(etat, fix, seuilMs) {
-    let { up = 0, belowT = null, startT = null } = etat || {};
+    let { up = 0, belowT = null, startT = null, lastT = null, trouDebut = null } = etat || {};
     const { t, spd, acc } = fix;
     let evt = null;
-    if (Number.isFinite(spd) && spd >= seuilMs && Number.isFinite(acc) && acc <= CHRONO_ACC_MAX_M) {
+    if (Number.isFinite(lastT) && t - lastT > CHRONO_TROU_MS && trouDebut == null) trouDebut = lastT;
+    const net = Number.isFinite(spd) && Number.isFinite(acc) && acc <= CHRONO_ACC_MAX_M;
+    if (net && spd >= seuilMs) {
         up = Math.min(up + 1, CHRONO_FIXES);
         belowT = null;
-        if (!startT && up >= CHRONO_FIXES) { startT = t; evt = { type: 'decollage', t }; }
+        if (startT) trouDebut = null;
+        else if (up >= CHRONO_FIXES) {
+            startT = t;
+            evt = trouDebut != null ? { type: 'decollage', t: null, entre: [trouDebut, t] } : { type: 'decollage', t };
+            trouDebut = null;
+        }
     } else {
         up = 0;
-        if (startT) {
+        if (startT && trouDebut != null) {
+            // Ralenti avant la coupure : l'heure du premier fix lent reste la bonne. Sinon, heure inconnue.
+            if (net) {
+                evt = belowT != null ? { type: 'atterrissage', t: belowT } : { type: 'atterrissage', t: null, entre: [trouDebut, t] };
+                startT = null; belowT = null; trouDebut = null;
+            }
+        } else if (startT) {
             if (belowT == null) belowT = t;
             else if (t - belowT >= CHRONO_STOP_MS) {
                 evt = { type: 'atterrissage', t: belowT };
                 startT = null; belowT = null;
             }
-        }
+        } else if (net) trouDebut = null;
     }
-    return { up, belowT, startT, evt };
+    return { up, belowT, startT, lastT: t, trouDebut, evt };
 }
 export function destPointM(ll, hdgDeg, distM) {
     const p = destinationPoint(ll[0], ll[1], hdgDeg, distM / 1852);

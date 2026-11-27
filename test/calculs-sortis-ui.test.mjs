@@ -3,6 +3,7 @@
 // formulaire de centrage (fleet-ui.js → wb-core.js), bulle METAR de la carte (regional-map.js → vfr-minima.js).
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 
 const _store = new Map();
 globalThis.localStorage = {
@@ -12,7 +13,7 @@ globalThis.localStorage = {
     clear: () => _store.clear(),
 };
 
-const { suivreChrono, capEtVitesse, CHRONO_STOP_MS, DERIVE_MAX_MS } = await import('../js/gps-vols.js');
+const { suivreChrono, capEtVitesse, CHRONO_STOP_MS, CHRONO_TROU_MS, DERIVE_MAX_MS } = await import('../js/gps-vols.js');
 const { leg2Bilan } = await import('../js/flight-planner.js');
 const { saisieWbVide, saisieDepuisWb, wbDepuisSaisie, nombreSaisi, massToKg, armToMm } = await import('../js/wb-core.js');
 const { metarPopupDonnees } = await import('../js/vfr-minima.js');
@@ -61,6 +62,55 @@ describe('Chrono GPS du temps de vol', () => {
         const { evts, etat } = enchainer([lent(10000), rapide(40000), lent(50000), lent(50000 + CHRONO_STOP_MS - 1000)], enVol);
         assert.deepEqual(evts, []);
         assert.equal(etat.belowT, 50000);
+    });
+    // Coupure du suivi (écran éteint, appli en arrière-plan) : aucune heure inventée (prompt 20).
+    const MIN = 60000;
+    const vol = (t0) => [rapide(t0), rapide(t0 + 1000), rapide(t0 + 2000)];
+    test('vol suivi sans coupure : heures inchangées', () => {
+        const { evts } = enchainer([...vol(0), rapide(60000), rapide(120000), lent(180000), lent(180000 + CHRONO_STOP_MS)]);
+        assert.deepEqual(evts, [{ type: 'decollage', t: 2000 }, { type: 'atterrissage', t: 180000 }]);
+    });
+    test("atterrissage pendant une coupure de 7 min : pas d'heure, bornes de la coupure", () => {
+        const { etat, evts } = enchainer([...vol(0), rapide(60000), lent(60000 + 7 * MIN), lent(60000 + 7 * MIN + CHRONO_STOP_MS)]);
+        assert.deepEqual(evts, [{ type: 'decollage', t: 2000 }, { type: 'atterrissage', t: null, entre: [60000, 60000 + 7 * MIN] }]);
+        assert.equal(etat.startT, null);
+    });
+    test("ralenti avant la coupure : l'atterrissage garde l'heure du premier fix lent", () => {
+        const { evts } = enchainer([...vol(0), lent(60000), lent(60000 + 5 * MIN)]);
+        assert.deepEqual(evts[1], { type: 'atterrissage', t: 60000 });
+    });
+    test("décollage pendant une coupure : pas d'heure, bornes de la coupure", () => {
+        const { etat, evts } = enchainer([lent(0), ...vol(10 * MIN)]);
+        assert.deepEqual(evts, [{ type: 'decollage', t: null, entre: [0, 10 * MIN + 2000] }]);
+        assert.equal(etat.startT, 10 * MIN + 2000, 'le temps de vol reste compté depuis la reprise');
+    });
+    test("coupure au sol suivie d'un roulage suivi : décollage daté normalement", () => {
+        const { evts } = enchainer([lent(0), lent(10 * MIN), ...vol(11 * MIN)]);
+        assert.deepEqual(evts, [{ type: 'decollage', t: 11 * MIN + 2000 }]);
+    });
+    test('coupure de 5 min en croisière : aucun événement', () => {
+        const { etat, evts } = enchainer([...vol(0), rapide(60000), rapide(60000 + 5 * MIN), rapide(60000 + 5 * MIN + 1000)]);
+        assert.deepEqual(evts, [{ type: 'decollage', t: 2000 }]);
+        assert.equal(etat.trouDebut, null);
+    });
+    test('trou de 90 s, sous le seuil de coupure : comportement habituel', () => {
+        assert.ok(90000 < CHRONO_TROU_MS);
+        const { evts } = enchainer([...vol(0), rapide(60000), lent(150000), lent(150000 + CHRONO_STOP_MS)]);
+        assert.deepEqual(evts[1], { type: 'atterrissage', t: 150000 });
+    });
+    test('fixes imprécis à la reprise : on attend un fix précis', () => {
+        const flou = (t) => ({ t, spd: 2, acc: 200 });
+        const { etat, evts } = enchainer([...vol(0), rapide(60000), flou(60000 + 7 * MIN), flou(60000 + 9 * MIN)]);
+        assert.equal(evts.length, 1);
+        assert.notEqual(etat.startT, null);
+        const suite = enchainer([lent(60000 + 10 * MIN)], etat);
+        assert.deepEqual(suite.evts, [{ type: 'atterrissage', t: null, entre: [60000, 60000 + 10 * MIN] }]);
+    });
+    test("événement sans heure : gps.js ne le propose pas au log, le dossier l'ignore", () => {
+        const gps = fs.readFileSync(new URL('../js/gps.js', import.meta.url), 'utf8');
+        assert.match(gps, /if \(ch\.evt && ch\.evt\.t == null\) _signalerTrou\(ch\.evt\);\s*else if/);
+        const dossier = fs.readFileSync(new URL('../js/dossier-vol.js', import.meta.url), 'utf8');
+        assert.match(dossier, /export function surAtterrissage\(t, fix\) \{\s*\/\/[^\n]*\n\s*if \(!Number\.isFinite\(t\)\) return/);
     });
 });
 

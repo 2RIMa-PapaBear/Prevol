@@ -17,6 +17,8 @@ const VECTOR_EMA = 0.35;
 let ftStartMs = chronoThresholdKt(55) / 1.94384;
 let chronoUp = 0;
 let chronoBelowT = null;
+let chronoLastT = null;
+let chronoTrou = null;
 const VOL_MIN_MS = (typeof window !== 'undefined' && Number(window.__gpsVolMinMs)) || 300000;
 const ROT_KEY = 'mt-gps-rotation';
 
@@ -34,6 +36,8 @@ const T = () => isFr() ? {
     infoAltNote: 'Altitude GPS (WGS84) — peut différer de l\'altitude baro.',
     voyantNoLock: 'ce navigateur ne peut pas garder l\'écran allumé : réglez la mise en veille de l\'appareil',
     voyantLibere: 'écran plus maintenu allumé par le système : touchez l\'écran pour le rallumer',
+    chronoTrouDep: 'Décollage pendant une coupure du suivi GPS ({de}–{a}) : heure non proposée, saisissez-la sur le log.',
+    chronoTrouArr: 'Atterrissage pendant une coupure du suivi GPS ({de}–{a}) : heure non proposée, saisissez-la sur le log.',
     errDenied: 'Position indisponible : autorisez la localisation de ce site dans votre navigateur (icône cadenas → Autorisations → Localisation).',
     errOther: 'Position GPS introuvable pour le moment — réessayez.',
     errStale: 'Fixations GPS trop espacées (plus de 10 s) : vitesse et cap momentanément indisponibles.',
@@ -68,6 +72,8 @@ const T = () => isFr() ? {
     infoAltNote: 'GPS altitude (WGS84) — may differ from baro altitude.',
     voyantNoLock: 'this browser cannot keep the screen on: adjust the device sleep setting',
     voyantLibere: 'screen no longer kept on by the system: touch the screen to turn it back on',
+    chronoTrouDep: 'Takeoff during a GPS tracking gap ({de}–{a}): time not proposed, enter it on the log.',
+    chronoTrouArr: 'Landing during a GPS tracking gap ({de}–{a}): time not proposed, enter it on the log.',
     errDenied: 'Position unavailable: allow location for this site in your browser (padlock icon → Permissions → Location).',
     errOther: 'GPS position not found right now — try again.',
     errStale: 'GPS fixes too far apart (over 10 s): speed and heading temporarily unavailable.',
@@ -436,10 +442,11 @@ function onFix(pos) {
             hdg: haveHdg ? Math.round(lastHdg * 10) / 10 : null,
             acc: Number.isFinite(c.accuracy) ? c.accuracy : null,
         });
-        const ch = suivreChrono({ up: chronoUp, belowT: chronoBelowT, startT: curVol.flightStartT },
+        const ch = suivreChrono({ up: chronoUp, belowT: chronoBelowT, startT: curVol.flightStartT, lastT: chronoLastT, trouDebut: chronoTrou },
             { t, spd, acc: lastAcc }, ftStartMs);
-        chronoUp = ch.up; chronoBelowT = ch.belowT; curVol.flightStartT = ch.startT;
-        if (ch.evt?.type === 'decollage') _dossier(m => m.surDecollage(ch.evt.t));
+        chronoUp = ch.up; chronoBelowT = ch.belowT; curVol.flightStartT = ch.startT; chronoLastT = ch.lastT; chronoTrou = ch.trouDebut;
+        if (ch.evt && ch.evt.t == null) _signalerTrou(ch.evt);
+        else if (ch.evt?.type === 'decollage') _dossier(m => m.surDecollage(ch.evt.t));
         else if (ch.evt?.type === 'atterrissage') _dossier(m => m.surAtterrissage(ch.evt.t, { lat: c.latitude, lon: c.longitude }));
         // Passage aux points du plan → heures réelles proposées sur le log (fix assez précis seulement).
         if (!(c.accuracy > 150)) _dossier(m => m.surPositionGps({ lat: c.latitude, lon: c.longitude, t }));
@@ -460,6 +467,13 @@ function onErr(err) {
     if (err && err.code === 1) stop();
 }
 
+// Décollage ou atterrissage pendant une coupure du suivi : aucune heure inventée, le pilote est prévenu.
+// Heures locales, comme celles proposées sur le log.
+function _signalerTrou(evt) {
+    const hm = (ms) => { const d = new Date(ms); return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
+    const t = T();
+    showErr((evt.type === 'decollage' ? t.chronoTrouDep : t.chronoTrouArr).replace('{de}', hm(evt.entre[0])).replace('{a}', hm(evt.entre[1])));
+}
 function showErr(msg) {
     if (!errBox) return;
     errBox.textContent = msg;
@@ -512,7 +526,7 @@ function stop() {
         else volDel(curVol.id, updateVolsCount);
         curVol = null;
     }
-    chronoUp = 0; chronoBelowT = null;
+    chronoUp = 0; chronoBelowT = null; chronoLastT = null; chronoTrou = null;
     mode = 'off';
     render();
     renderRec();

@@ -141,6 +141,8 @@ export function surDecollage(t) {
 // Atterrissage (arrêt du chrono) : heure d'arrivée, et heure réelle du terrain du plan où l'avion
 // s'est posé, plus juste que le passage à la verticale.
 export function surAtterrissage(t, fix) {
+    // Heure inconnue (coupure du suivi) : ni proposition ni avancée du suivi.
+    if (!Number.isFinite(t)) return Promise.resolve();
     return _enFile(async () => {
         const d = await lireDossier();
         if (!d || !_suiviActif(d)) return;
