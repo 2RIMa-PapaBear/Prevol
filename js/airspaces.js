@@ -1,10 +1,10 @@
-import { config } from './config.js';
 import { chargerJson } from './json-compresse.js';
 import { state, escapeHtml } from './core.js';
 import { getServiceFreq } from './freq-sia.js';
 import { horLabel, MAX_BASE_FT, isRdpZone } from './airspace-profile.js';
 import { bigDataUrl } from './data-base.js';
 import { FICHIER_CELLULES_VIDES, decoderVides } from './cellules-vides.js';
+import { FICHIER_RENVOIS, cellulesRenvoyees, rectangleZone } from './cellules-renvois.js';
 import { getCurrentNotams, getLastNotamFetchTs } from './notam.js';
 import { getAzbaNotams, getAzbaReleveA, demarrerAzba } from './azba-source.js';
 // NOTAM qui allument les zones : le dossier de la route (s'il est chargé) et l'activité RTBA nationale
@@ -27,12 +27,10 @@ function _routePts() {
 }
 
 export const RDP_COLOR = '#DC2626';
-const BASE_URL = 'https://api.core.openaip.net/api/airspaces';
 
 const IDB_NAME = 'openaip-cache';
 const IDB_STORE = 'airspaces';
 const IDB_VERSION = 1;
-const TTL_MS = 30 * 24 * 60 * 60 * 1000;
 const MIN_ZOOM = 4;
 const MAX_VIEW_CELLS = 300;
 
@@ -165,14 +163,6 @@ function _idbPut(key, data) { return idbPut(_openDB, IDB_STORE, key, { data, ts:
 
 
 
-function _bboxKey(minLat, minLon, maxLat, maxLon) {
-    const r = (x) => Math.round(x * 2) / 2;
-    return `bbox_${r(minLat)}_${r(minLon)}_${r(maxLat)}_${r(maxLon)}`;
-}
-let _oaQueue = Promise.resolve();
-let _oaLastReq = 0;
-const OA_MIN_SPACING_MS = 1500;
-const OA_BACKOFF_MS = 20000;
 const CELL_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 const _cellCache = new Map();
 const _cellPending = new Map();
@@ -196,6 +186,21 @@ function _cellulesVides() {
         })();
     }
     return _videsPromise;
+}
+let _renvoisPromise = null;
+function _renvoisCellules() {
+    if (!_renvoisPromise) {
+        _renvoisPromise = (async () => {
+            try {
+                const obj = await chargerJson(bigDataUrl(FICHIER_RENVOIS), { signal: AbortSignal.timeout(12000) });
+                _idbPut('cellules-renvois', obj);
+                return obj;
+            } catch {
+                return (await _idbGet('cellules-renvois'))?.data || null;
+            }
+        })();
+    }
+    return _renvoisPromise;
 }
 export function _expandFileItem(c) {
     const g = c.g;
@@ -291,10 +296,6 @@ export function siaCoversPoint(lat, lon) {
         && lon >= SIA_COVERAGE[1] && lon <= SIA_COVERAGE[3];
 }
 
-function _bboxInSia(minLat, minLon, maxLat, maxLon) {
-    return minLat >= SIA_COVERAGE[0] && maxLat <= SIA_COVERAGE[2]
-        && minLon >= SIA_COVERAGE[1] && maxLon <= SIA_COVERAGE[3];
-}
 function _bboxOverlapsSia(minLat, minLon, maxLat, maxLon) {
     return minLat <= SIA_COVERAGE[2] && maxLat >= SIA_COVERAGE[0]
         && minLon <= SIA_COVERAGE[3] && maxLon >= SIA_COVERAGE[1];
@@ -445,120 +446,50 @@ async function _loadCellsGrid(minLat, minLon, maxLat, maxLon) {
     for (let lat = Math.floor(minLat); lat < Math.ceil(maxLat); lat++)
         for (let lon = Math.floor(minLon); lon < Math.ceil(maxLon); lon++)
             cells.push([lat, lon]);
-    const results = await Promise.all(cells.map(([la, lo]) => _loadCellItems(la, lo)));
+    const extra = cellulesRenvoyees(await _renvoisCellules(), cells.map(([la, lo]) => `${la}_${lo}`));
+    const [results, resExtra] = await Promise.all([
+        Promise.all(cells.map(([la, lo]) => _loadCellItems(la, lo))),
+        Promise.all(extra.map(k => _loadCellItems(...k.split('_').map(Number)))),
+    ]);
     const items = [...sia];
-    const missing = [];
-    results.forEach((r, i) => {
-        if (r) items.push(...r);
-        else missing.push(cells[i]);
-    });
-    if (sia.length) return { items: dropZrt(_siaOnlyFrance(_dropOpenAipDuplicates(items, sia))), missing };
-    return { items: dropZrt(items), missing };
+    for (const r of results) if (r) items.push(...r);
+    // Cellules d'origine des zones qui débordent : seules leurs zones qui recoupent la zone demandée.
+    const la0 = Math.floor(minLat), lo0 = Math.floor(minLon), la1 = Math.ceil(maxLat), lo1 = Math.ceil(maxLon);
+    for (const r of resExtra) {
+        for (const z of (r || [])) {
+            const rect = rectangleZone(z.geometry?.coordinates, z.radius?.value);
+            if (rect && rect[0] < la1 && rect[2] > la0 && rect[1] < lo1 && rect[3] > lo0) items.push(z);
+        }
+    }
+    if (sia.length) return { items: dropZrt(_siaOnlyFrance(_dropOpenAipDuplicates(items, sia))) };
+    return { items: dropZrt(items) };
 }
 
-export function fetchOpenAipItems(url) {
-    if (!config.OPENAIP_API_KEY) return Promise.resolve(null);
-    const run = async () => {
-        const wait = _oaLastReq + OA_MIN_SPACING_MS - Date.now();
-        if (wait > 0) await new Promise(r => setTimeout(r, wait));
-        _oaLastReq = Date.now();
-        for (let attempt = 0; attempt < 2; attempt++) {
-            try {
-                const res = await fetch(url, {
-                    headers: { 'x-openaip-api-key': config.OPENAIP_API_KEY },
-                    signal: AbortSignal.timeout(15000),
-                });
-                if (res.ok) {
-                    const d = await res.json();
-                    return Array.isArray(d?.items) ? d.items : null;
-                }
-                if (res.status === 429 && attempt === 0) {
-                    await new Promise(r => setTimeout(r, OA_BACKOFF_MS));
-                    _oaLastReq = Date.now();
-                    continue;
-                }
-                return null;
-            } catch {
-                if (attempt === 0) {
-                    await new Promise(r => setTimeout(r, 1500));
-                    _oaLastReq = Date.now();
-                    continue;
-                }
-                return null;
-            }
-        }
-        return null;
-    };
-    _oaQueue = _oaQueue.then(run, run);
-    return _oaQueue;
-}
-const _memTiles = new Map();
-// Espaces de la zone incomplets : en France, fetchAirspacesForBbox renvoie sans repli ce qu'il a, même quand
-// une cellule n'a pas pu être chargée (hors ligne, délai dépassé) ou que la base SIA manque. Le plan de vol
-// le signale au lieu de présenter une liste partielle comme complète. Hors France, le repli openAIP s'applique.
+// Espaces de la zone incomplets : fetchAirspacesForBbox renvoie ce qu'il a, même quand une cellule n'a pas pu
+// être chargée (hors ligne, délai dépassé) ou que la base SIA manque. Le plan de vol le signale au lieu de
+// présenter une liste partielle comme complète, en France comme ailleurs : openAIP a coupé les requêtes par
+// zone de son API, il n'y a plus de repli.
 export async function espacesIncomplets(minLat, minLon, maxLat, maxLon) {
     const lat0 = Math.floor(minLat), lon0 = Math.floor(minLon);
     let lat1 = Math.ceil(maxLat), lon1 = Math.ceil(maxLon);
     if (lat1 - lat0 > 12) lat1 = lat0 + 12;
     if (lon1 - lon0 > 12) lon1 = lon0 + 12;
-    if (!_bboxInSia(lat0, lon0, lat1, lon1)) return false;
-    await _loadSiaItems();
-    if (!siaAirspacesOk()) return true;
-    const cells = [];
-    for (let lat = lat0; lat < lat1; lat++) for (let lon = lon0; lon < lon1; lon++) cells.push(_loadCellItems(lat, lon));
-    return (await Promise.all(cells)).some(r => !r);
+    if (_bboxOverlapsSia(lat0, lon0, lat1, lon1)) {
+        await _loadSiaItems();
+        if (!siaAirspacesOk()) return true;
+    }
+    const cles = [];
+    for (let lat = lat0; lat < lat1; lat++) for (let lon = lon0; lon < lon1; lon++) cles.push(`${lat}_${lon}`);
+    cles.push(...cellulesRenvoyees(await _renvoisCellules(), cles));
+    return (await Promise.all(cles.map(k => _loadCellItems(...k.split('_').map(Number))))).some(r => !r);
 }
 export async function fetchAirspacesForBbox(minLat, minLon, maxLat, maxLon) {
-    {
-        const lat0 = Math.floor(minLat), lon0 = Math.floor(minLon);
-        let lat1 = Math.ceil(maxLat), lon1 = Math.ceil(maxLon);
-        if (lat1 - lat0 > 12) lat1 = lat0 + 12;
-        if (lon1 - lon0 > 12) lon1 = lon0 + 12;
-        const { items, missing } = await _loadCellsGrid(lat0, lon0, lat1, lon1);
-        const inSia = _bboxInSia(lat0, lon0, lat1, lon1);
-        if (items.length && (!missing.length || inSia)) return dropZrt(items);
-        if (items.length && missing.length) {
-            const api = await fetchAirspacesForBbox(missing[0][0], Math.min(...missing.map(c => c[1])), Math.max(...missing.map(c => c[0])) + 1, Math.max(...missing.map(c => c[1])) + 1);
-            const byId = new Map(items.map(it => [it._id, it]));
-            for (const it of (api || [])) byId.set(it._id, it);
-            return dropZrt([...byId.values()]);
-        }
-    }
-    const q = (x) => Math.floor(x);
-    const cl = (x) => Math.ceil(x);
-    const b = [q(minLat), q(minLon), cl(maxLat), cl(maxLon)];
-
-    const tiles = [];
-    for (let lat = b[0]; lat < b[2]; lat += 5) {
-        for (let lon = b[1]; lon < b[3]; lon += 5) {
-            tiles.push([lat, lon, Math.min(lat + 5, b[2]), Math.min(lon + 5, b[3])]);
-        }
-    }
-
-    const byId = new Map();
-    const absorb = (items) => {
-        for (const it of (items || [])) byId.set(it._id ?? JSON.stringify(it.name) + byId.size, it);
-    };
-
-    for (const [t0, t1, t2, t3] of tiles) {
-        const key = _bboxKey(t0, t1, t2, t3);
-        const cached = await _idbGet(key);
-        if (cached?.data && cached.ts > Date.now() - TTL_MS) {
-            absorb(cached.data);
-            _memTiles.set(key, cached.data);
-            continue;
-        }
-        if (cached?.data) absorb(cached.data);
-        const items = await fetchOpenAipItems(`${BASE_URL}?bbox=${t1},${t0},${t3},${t2}&limit=200`);
-        if (items) {
-            _idbPut(key, items);
-            _memTiles.set(key, items);
-            absorb(items);
-        } else if (_memTiles.has(key)) {
-            absorb(_memTiles.get(key));
-        }
-    }
-    return [...byId.values()];
+    const lat0 = Math.floor(minLat), lon0 = Math.floor(minLon);
+    let lat1 = Math.ceil(maxLat), lon1 = Math.ceil(maxLon);
+    if (lat1 - lat0 > 12) lat1 = lat0 + 12;
+    if (lon1 - lon0 > 12) lon1 = lon0 + 12;
+    const { items } = await _loadCellsGrid(lat0, lon0, lat1, lon1);
+    return dropZrt(items);
 }
 
 function _decodeAirspace(as) {
@@ -945,7 +876,7 @@ export function createAirspaceController(map) {
         }
         const viewKey = `${minLat}_${minLon}_${maxLat}_${maxLon}`;
         if (viewKey === lastBboxKey && loaded) return;
-        const { items: fileItems, missing } = await _loadCellsGrid(minLat, minLon, maxLat, maxLon);
+        const { items: fileItems } = await _loadCellsGrid(minLat, minLon, maxLat, maxLon);
         if (epoch !== _loadEpoch) return;
         lastBboxKey = viewKey; loaded = true;
 
@@ -957,24 +888,6 @@ export function createAirspaceController(map) {
         if (byId.size) {
             lastItems = dropZrt([...byId.values()]);
             _render(lastItems);
-        }
-
-        if (missing.length) {
-            const mLat0 = Math.min(...missing.map(c => c[0]));
-            const mLat1 = Math.max(...missing.map(c => c[0])) + 1;
-            const mLon0 = Math.min(...missing.map(c => c[1]));
-            const mLon1 = Math.max(...missing.map(c => c[1])) + 1;
-            for (let lat = mLat0; lat < mLat1; lat += 5) {
-                for (let lon = mLon0; lon < mLon1; lon += 5) {
-                    const items = await fetchOpenAipItems(`${BASE_URL}?bbox=${lon},${lat},${Math.min(lon + 5, mLon1)},${Math.min(lat + 5, mLat1)}&limit=200`);
-                    if (epoch !== _loadEpoch) return;
-                    if (items) absorb(items);
-                    if (byId.size) {
-                        lastItems = dropZrt([...byId.values()]);
-                        _render(lastItems);
-                    }
-                }
-            }
         }
     }
     const ZOOM_BAND_SCALE = { 7: 0.5, 8: 0.7, 9: 0.85, 10: 0.9 };

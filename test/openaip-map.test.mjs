@@ -67,3 +67,23 @@ test('_relabelUnk : helper du cache IDB (rôles déduits du nom)', () => {
     assert.equal(_relabelUnk('Radio locale'), '');
     assert.equal(_relabelUnk(''), '');
 });
+
+test('recherche d\'aérodromes sans clé locale : passe par le relais, sans clé openAIP envoyée', async () => {
+    const { config } = await import('../js/config.js');
+    const { searchAirports } = await import('../js/openaip.js');
+    const avant = globalThis.fetch, cle = config.OPENAIP_API_KEY;
+    const appels = [];
+    config.OPENAIP_API_KEY = '';
+    globalThis.fetch = async (url, init = {}) => {
+        appels.push({ url: String(url), entetes: init.headers || {} });
+        return { ok: true, json: async () => ({ items: [{ name: 'RENNES ST JACQUES', icaoCode: 'LFRN', country: 'FR', geometry: { coordinates: [-1.73, 48.07] } }] }) };
+    };
+    try {
+        const res = await searchAirports('Rennes', 3);
+        assert.equal(res.length, 1);
+        assert.equal(appels.length, 1);
+        assert.ok(appels[0].url.startsWith(`${config.PROXY_URL}/openaip/airports?search=Rennes&limit=3`), appels[0].url);
+        assert.equal(appels[0].url.includes('api.core.openaip.net'), false);
+        assert.equal('x-openaip-api-key' in appels[0].entetes, false);
+    } finally { globalThis.fetch = avant; config.OPENAIP_API_KEY = cle; }
+});

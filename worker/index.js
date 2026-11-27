@@ -14,8 +14,8 @@ import { mergePibChunks, ajouterZonesPib } from './fusion-pib.mjs';
 import { filtrerAzba, AZBA_ZONE, AZBA_DUREE_MIN, AZBA_CACHE_SEC } from './azba-filtre.mjs';
 
 const TTL_PDF_SEC = 7 * 86400;
-const ROUTES_A_COMPTE = /^\/(notam|temsi|fronts|sigmet|azba)$/;
-const ROUTES_LIMITEES = /^\/(temsi|fronts|sigmet|azba)$/;
+const ROUTES_A_COMPTE = /^\/(notam|temsi|fronts|sigmet|azba|openaip\/airports)$/;
+const ROUTES_LIMITEES = /^\/(temsi|fronts|sigmet|azba|openaip\/airports)$/;
 const TTL_MAX_METEO_SEC = 300;
 const TTL_MAX_STATIONS_SEC = 3600;
 export function ttlRelais(cible, ttlParam) {
@@ -100,9 +100,52 @@ export default {
                 return reponse(502, JSON.stringify({ error: String(e && e.message || 'erreur amont').slice(0, 200) }), 'application/json');
             }
         }
+        if (request.method === 'GET' && url.pathname === '/openaip/airports') {
+            try {
+                return await aeroportsOpenAip(url, env, ctx);
+            } catch (e) {
+                return reponse(502, JSON.stringify({ error: String(e && e.message || 'erreur amont').slice(0, 200) }), 'application/json');
+            }
+        }
         return handleGet(request, env, ctx);
     },
 };
+// Recherche d'aérodromes openAIP (par nom ou code OACI) avec la clé gardée en secret du worker
+// (wrangler secret put OPENAIP_API_KEY) : l'appli publiée n'a plus de clé à exposer.
+const OPENAIP_AEROPORTS = 'https://api.core.openaip.net/api/airports';
+const TTL_AEROPORTS_SEC = 86400;
+export function paramsAeroportsOpenAip(params) {
+    const search = String(params.get('search') || '').trim();
+    if (search.length < 2 || search.length > 60) return null;
+    const limit = borne(params.get('limit') ?? undefined, 1, 20, 8);
+    return { search, limit };
+}
+async function aeroportsOpenAip(url, env, ctx) {
+    if (!env.OPENAIP_API_KEY) return reponse(503, JSON.stringify({ error: 'cle openAIP absente du relais' }), 'application/json');
+    const p = paramsAeroportsOpenAip(url.searchParams);
+    if (!p) return reponse(400, JSON.stringify({ error: 'search : 2 a 60 caracteres' }), 'application/json');
+    const cible = `${OPENAIP_AEROPORTS}?search=${encodeURIComponent(p.search)}&limit=${p.limit}`;
+    const cache = caches.default;
+    const cle = new Request(cible, { method: 'GET' });
+    const enCache = await cache.match(cle);
+    if (enCache) {
+        const sortie = reponse(200, enCache.body, 'application/json');
+        sortie.headers.set('X-Cache', 'HIT');
+        return sortie;
+    }
+    const amont = await fetch(cible, {
+        headers: { 'x-openaip-api-key': env.OPENAIP_API_KEY, 'User-Agent': 'papabear56-meteo-relais/1.0' },
+        signal: AbortSignal.timeout(10000),
+    });
+    if (!amont.ok) return reponse(502, JSON.stringify({ error: `openAIP HTTP ${amont.status}` }), 'application/json');
+    const corps = await amont.text();
+    ctx.waitUntil(cache.put(cle, new Response(corps, {
+        headers: { 'Content-Type': 'application/json', 'Cache-Control': `public, max-age=${TTL_AEROPORTS_SEC}` },
+    })));
+    const sortie = reponse(200, corps, 'application/json');
+    sortie.headers.set('X-Cache', 'MISS');
+    return sortie;
+}
 const AEROWEB = 'https://aviation.meteo.fr';
 const FIR_FRANCE_DEFAULT = 'LFFF LFEE LFRR LFBB LFMH';
 let _aeroSession = { cookie: null, ts: 0 };

@@ -230,3 +230,94 @@ test('espaces aériens de la route : une cellule non chargée (hors ligne, déla
 test('espaces aériens de la route : base SIA non chargée, incomplets', async () => {
     assert.equal(await espaces('sia', { siaOk: false }), true);
 });
+
+// Zones qui débordent de la cellule de leur premier sommet : index des renvois (js/cellules-renvois.js).
+test('renvois : une zone à cheval sur plusieurs cellules y renvoie, sauf dans sa propre cellule', async () => {
+    const { calculerRenvois } = await import('../js/cellules-renvois.js');
+    const zone = { g: { t: 1, c: [[[-2.5, 47.2], [-0.5, 47.2], [-0.5, 48.3], [-2.5, 48.3], [-2.5, 47.2]]] } };
+    const { v, r } = calculerRenvois(new Map([['47_-3', [zone]]]));
+    assert.equal(v, 1);
+    assert.deepEqual(Object.keys(r).sort(), ['47_-1', '47_-2', '48_-1', '48_-2', '48_-3']);
+    assert.deepEqual(r['48_-1'], ['47_-3']);
+    assert.equal(r['47_-3'], undefined, 'pas de renvoi vers soi-même');
+});
+test('renvois : cercle élargi de son rayon, zone à cheval sur l\'antiméridien ignorée', async () => {
+    const { calculerRenvois } = await import('../js/cellules-renvois.js');
+    const cercle = { g: { t: 0, c: [2.95, 47.5] }, r: [10] };
+    const antimeridien = { g: { t: 1, c: [[[179.5, 60], [-179.5, 60], [-179.5, 61], [179.5, 60]]] } };
+    const { r } = calculerRenvois(new Map([['47_2', [cercle]], ['60_179', [antimeridien]]]));
+    assert.deepEqual(r['47_3'], ['47_2'], 'un cercle de 10 NM centré à 0,05° du bord déborde');
+    assert.equal(Object.values(r).flat().includes('60_179'), false);
+});
+test('renvois : cellules à charger en plus, sans doublon ni cellule déjà demandée, index absent toléré', async () => {
+    const { cellulesRenvoyees } = await import('../js/cellules-renvois.js');
+    const index = { v: 1, r: { '47_-2': ['46_-4', '48_-2'], '48_-2': ['46_-4', '45_0'] } };
+    assert.deepEqual(cellulesRenvoyees(index, ['47_-2', '48_-2']).sort(), ['45_0', '46_-4']);
+    assert.deepEqual(cellulesRenvoyees(null, ['47_-2']), []);
+    assert.deepEqual(cellulesRenvoyees({ items: [] }, ['47_-2']), []);
+});
+
+// Réseau simulé avec une cellule d'origine hors de la route (46_-4) et son index de renvois.
+async function avecRenvois(cas, appel, { origineKo = false } = {}) {
+    const avant = globalThis.fetch;
+    const cta = (n, lon, lat) => ({ i: n, n, ty: 26, ic: 3, lo: [1500, 1], up: [65, 6], f: null, g: { t: 1, c: [[[lon, lat], [lon + 0.8, lat], [lon + 0.8, lat + 0.8], [lon, lat]]] } });
+    globalThis.fetch = async (url) => {
+        const u = String(url);
+        const rep = (status, corps) => ({ ok: status === 200, status, json: async () => corps });
+        if (u.includes('.json.gz')) return rep(404, null);
+        if (u.includes('sia-airspaces')) return rep(200, { items: [], airac: '2099-01-01' });
+        if (u.includes('cells-vides')) return rep(200, { v: 1, lat: {} });
+        if (u.includes('/cells/renvois.json')) return rep(200, { v: 1, r: { '47_-2': ['46_-4'] } });
+        if (u.includes('/cells/46_-4.json')) {
+            if (origineKo) throw new TypeError('réseau coupé');
+            // Premier sommet en 46_-4, contour jusqu'en 47_-2 ; l'autre zone reste loin de la route.
+            return rep(200, { items: [{ ...cta('CTA DEBORDE', -3.9, 46.6), g: { t: 1, c: [[[-3.9, 46.6], [-1.6, 46.6], [-1.6, 47.4], [-3.9, 47.4], [-3.9, 46.6]]] } }, cta('CTA LOIN', -3.9, 46.05)] });
+        }
+        if (u.includes('/cells/')) return rep(200, { items: [] });
+        throw new Error('hors test : ' + u);
+    };
+    try {
+        return await appel(await import(`../js/airspaces.js?renvois=${cas}`));
+    } finally { globalThis.fetch = avant; }
+}
+test('renvois : la route charge une zone dont le premier sommet est dans une cellule qu\'elle ne touche pas', async () => {
+    const noms = (await avecRenvois('charge', m => m.fetchAirspacesForBbox(47.1, -1.8, 48.2, -1.5))).map(z => z.name);
+    assert.ok(noms.includes('CTA DEBORDE'), noms.join(', '));
+    assert.equal(noms.includes('CTA LOIN'), false, 'les autres zones de la cellule d\'origine restent écartées');
+});
+test('renvois : cellule d\'origine d\'une zone de la route non chargée, espaces incomplets', async () => {
+    const route = m => m.espacesIncomplets(47.1, -1.8, 48.2, -1.5);
+    assert.equal(await avecRenvois('complet', route), false);
+    assert.equal(await avecRenvois('origine', route, { origineKo: true }), true);
+});
+
+// openAIP a coupé les requêtes par zone : plus aucun repli vers son API, et l'alerte vaut aussi hors de France.
+async function horsFrance(cas, appel, { celluleKo = null } = {}) {
+    const avant = globalThis.fetch;
+    const appelsApi = [];
+    globalThis.fetch = async (url) => {
+        const u = String(url);
+        const rep = (status, corps) => ({ ok: status === 200, status, json: async () => corps });
+        if (u.includes('api.core.openaip.net')) { appelsApi.push(u); return rep(403, null); }
+        if (u.includes('.json.gz')) return rep(404, null);
+        if (u.includes('sia-airspaces')) throw new Error('base SIA demandée hors de sa couverture');
+        if (u.includes('cells-vides')) return rep(200, { v: 1, lat: {} });
+        if (u.includes('/cells/renvois.json')) return rep(404, null);
+        if (celluleKo && u.includes(`/cells/${celluleKo}.json`)) return rep(404, null);
+        if (u.includes('/cells/')) return rep(200, { items: [{ i: u, n: 'TMA WIEN 1', ty: 7, ic: 3, lo: [1500, 1], up: [95, 6], f: null, g: { t: 1, c: [[[13.2, 46.2], [13.6, 46.2], [13.6, 46.6], [13.2, 46.2]]] } }] });
+        throw new Error('hors test : ' + u);
+    };
+    try {
+        return { res: await appel(await import(`../js/airspaces.js?horsfrance=${cas}`)), appelsApi };
+    } finally { globalThis.fetch = avant; }
+}
+test('espaces aériens hors de France : une cellule absente les rend incomplets, toutes présentes non', async () => {
+    const route = m => m.espacesIncomplets(46.1, 13.1, 47.4, 14.6);
+    assert.equal((await horsFrance('complet', route)).res, false);
+    assert.equal((await horsFrance('ko', route, { celluleKo: '47_14' })).res, true);
+});
+test('espaces aériens : cellule absente, aucune requête vers l\'API openAIP et la route rend ce qu\'elle a', async () => {
+    const { res, appelsApi } = await horsFrance('api', m => m.fetchAirspacesForBbox(46.1, 13.1, 47.4, 14.6), { celluleKo: '47_14' });
+    assert.equal(appelsApi.length, 0);
+    assert.equal(res.length, 3, 'les trois autres cellules sont rendues');
+});

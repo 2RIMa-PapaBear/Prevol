@@ -31,8 +31,8 @@ Prévol : PWA de briefing VFR (météo METAR/TAF, plan de vol, log de nav PDF, p
 - **Mises à jour automatiques.** Des workflows planifiés (`update-airac-eaip.yml` chaque jour, `update-radio-points.yml` chaque semaine) commitent des données AIRAC sur `Version-2.0`. Toute branche de travail prend donc vite du retard sur les données : la fusionner avant de déployer sur test.
 - **Sauvegarde des bases de synchronisation** (`/prevol-sync-prod/` et `/prevol-sync/` sur Free, qui ne sauvegarde rien) : `scripts/sauvegarde-sync.mjs`, 4 fois par jour, sur le PC (tâche Windows « Prevol - sauvegarde synchro », `scripts/planifier-sauvegarde.ps1`, dossier `sauvegardes-sync/` gitignoré, 30 jours) et sur GitHub (`sauvegarde-sync.yml`, artefacts gardés 90 jours).
 - **Quota Free : 30 000 fichiers.** Au-delà, tout envoi FTP est refusé (`552 quota exceeded`). Éviter de multiplier les petits fichiers dans `data/` ; regrouper plutôt.
-- **Fichiers locaux, gitignorés et jamais envoyés :**
-  - `js/config.local.js` : surcharge de configuration locale, par exemple un relais local ;
+- **Fichiers locaux, gitignorés, à ne jamais envoyer.** Aucun script de déploiement ne les envoie, mais rien n'empêche un envoi FTP manuel : `js/config.local.js` a ainsi été servi à la racine de la prod du 18/10 au 27/11/2026, clé openAIP comprise (effacé depuis). L'appli le charge s'il existe sur le serveur (`applyLocalOverride()`, `js/config.js`), y compris depuis le canal test.
+  - `js/config.local.js` : surcharge de configuration locale (relais local, clé openAIP du poste de développement) ;
   - `deploy.config.json` : identifiants FTP.
 
 ## Architecture
@@ -57,7 +57,7 @@ Prévol : PWA de briefing VFR (météo METAR/TAF, plan de vol, log de nav PDF, p
   - `sw.js` précache la coquille de l'appli.
   - En local, désenregistrer le service worker et vider les caches avant de recharger, sinon d'anciens CSS et JS sont servis.
 - **Outils de debug.** Ils sont tous dans `dev/` : la console de debug (`dev/console-debug.js`, F2 ou bouton « DEBUG » en bas à gauche) et le badge de zoom de la carte régionale. `js/app.js` ne charge la console que sur localhost, 127.0.0.1 ou [::1]. Le dossier `dev/` n'est dans aucune liste de déploiement : rien de ce qu'il contient n'existe en prod ni sur le canal test, et `test/console-debug.test.mjs` échoue si un outil de debug revient dans `js/` ou `css/`. Tout nouvel outil de debug va dans `dev/`. Pour simuler la prod en local, utiliser l'hôte `prevol.localhost`.
-- **Relais.** Le relais CORS météo et NOTAM est le Cloudflare Worker de `worker/`. `scripts/dev-notam-relay.mjs` reproduit la route NOTAM en local. `apps-script/` est archivé et ne doit pas être redéployé.
+- **Relais.** Le relais CORS météo et NOTAM est le Cloudflare Worker de `worker/`. Il sert aussi la recherche d'aérodromes openAIP (`/openaip/airports`, `js/openaip.js`), avec la clé en secret du worker (`wrangler secret put OPENAIP_API_KEY`) : l'appli publiée n'a pas de clé openAIP. `scripts/dev-notam-relay.mjs` reproduit la route NOTAM en local. `apps-script/` est archivé et ne doit pas être redéployé.
 
 ## Documentation à tenir à jour
 

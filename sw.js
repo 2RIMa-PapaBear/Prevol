@@ -68,6 +68,7 @@ const PRECACHE = [
     'js/carb-icing-chart.js',
     'js/carb-icing.js',
     'js/carte-hors-ligne-ui.js',
+    'js/cellules-renvois.js',
     'js/cellules-vides.js',
     'js/cloud-section.js',
     'js/cockpit-mode.js',

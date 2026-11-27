@@ -72,3 +72,13 @@ test('dureeSofia : minutes converties en HHMM pour SOFIA (0001 à 9600)', async 
     equal(dureeSofia(10000), '9600');
     equal(dureeSofia('x'), '0001');
 });
+
+test('relais openAIP aérodromes : recherche de 2 à 60 caractères, limite bornée de 1 à 20', async () => {
+    const { paramsAeroportsOpenAip } = await import('../worker/index.js');
+    const p = (q) => paramsAeroportsOpenAip(new URLSearchParams(q));
+    equal(p('search=L'), null);
+    equal(p('search=' + 'x'.repeat(61)), null);
+    equal(JSON.stringify(p('search=%20LFRN%20&limit=1')), '{"search":"LFRN","limit":1}');
+    equal(p('search=Rennes&limit=500').limit, 20);
+    equal(p('search=Rennes').limit, 8);
+});

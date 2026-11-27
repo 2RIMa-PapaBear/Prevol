@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { FICHIER_CELLULES_VIDES, encoderVides, decoderVides } from '../js/cellules-vides.js';
+import { FICHIER_RENVOIS, calculerRenvois } from '../js/cellules-renvois.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DIR = path.join(ROOT, 'data', 'airspaces');
@@ -64,42 +65,6 @@ function limitToFt(lim) {
     if (lim.unit === 6) return lim.value * 100;
     if (lim.unit === 0) return Math.round(lim.value * 3.28084);
     return Math.round(lim.value);
-}
-const LAND_MASK = [
-    [-58, -125, 72, -52],
-    [15, -95, 33, -60],
-    [-56, -82, 13, -34],
-    [-48, 167, -33, 179],
-    [34, -10, 72, 42],
-    [71, 25, 78, 60],
-    [12, -18, 38, 52],
-    [-36, 8, 12, 52],
-    [-11, 90, 60, 128],
-    [-9, 92, -1, 120],
-    [47, 127, 54, 143],
-    [63, 165, 72, 180],
-    [-48, 110, 0, 155],
-    [47, -8, 61, -1],
-    [-55, -75, -63, -57],
-    [60, -50, 84, -20],
-    [-80, -180, -62, -160],
-    [-85, -10, -70, 60],
-    [63, 10, 71, 30],
-    [70, 42, 73, 75],
-    [24, 44, 42, 63],
-];
-function tilesWorld() {
-    const tiles = [];
-    for (let lat = -85; lat < 85; lat += 5) {
-        for (let lon = -180; lon < 180; lon += 5) {
-            const inLand = LAND_MASK.some(([a, b, c, d]) =>
-                lat + 5 > a && lat < c && lon + 5 > b && lon < d);
-            if (inLand) tiles.push([lat, lon, lat + 5, lon + 5]);
-        }
-    }
-    const d = (t) => Math.abs(t[0] + 2.5 - 47) + Math.abs(((t[1] + 2.5 - 2 + 540) % 360) - 180) * 0.5;
-    tiles.sort((a, b) => d(a) - d(b));
-    return tiles;
 }
 
 // Le dépôt bride les rafales (429) : relances espacées. Un fichier qui ne vient pas arrête tout,
@@ -186,10 +151,11 @@ async function main() {
         await sleep(DELAY_MS);
     }
 
-    // Cellules des terres sans zone : une entrée dans l'index au lieu d'un fichier (quota de fichiers Free).
+    // Toute cellule du globe sans zone va dans l'index (des plages par latitude, quelques Ko) au lieu d'un
+    // fichier (quota Free) : une cellule absente du serveur et de l'index est alors une vraie anomalie, que
+    // l'appli signale comme espaces incomplets, en France comme à l'étranger.
     const terres = new Set();
-    for (const [la, lo, lb, lrb] of tilesWorld())
-        for (let lat = la; lat < lb; lat++) for (let lon = lo; lon < lrb; lon++) terres.add(`${lat}_${lon}`);
+    for (let lat = -90; lat < 90; lat++) for (let lon = -180; lon < 180; lon++) terres.add(`${lat}_${lon}`);
     let pleines = 0, vides = 0;
     for (const k of new Set([...terres, ...byCell.keys()])) {
         const arr = byCell.has(k) ? [...byCell.get(k).values()] : [];
@@ -205,9 +171,12 @@ async function main() {
         }
     }
     fs.writeFileSync(VIDES_FILE, JSON.stringify(encoderVides(VIDES)) + '\n');
+    // Une zone n'est que dans la cellule de son premier sommet : les autres cellules qu'elle recoupe y renvoient.
+    const renvois = calculerRenvois(new Map([...byCell].map(([k, m]) => [k, m.values()])));
+    fs.writeFileSync(path.join(ROOT, FICHIER_RENVOIS), JSON.stringify(renvois));
     fs.rmSync(CRAWL_STATE, { force: true });
     const nZones = [...byCell.values()].reduce((a, m) => a + m.size, 0);
-    console.log(`OK : ${nZones} zones → ${pleines} cellules écrites, ${vides} cellules vides.`);
+    console.log(`OK : ${nZones} zones → ${pleines} cellules écrites, ${vides} cellules vides, ${Object.keys(renvois.r).length} cellules avec renvois.`);
 }
 
 main().catch(e => { console.error(e); process.exit(1); });

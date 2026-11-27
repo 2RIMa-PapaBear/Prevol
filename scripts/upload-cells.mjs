@@ -5,6 +5,9 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ftpSecure } from './ftp-config.mjs';
 import { FICHIER_CELLULES_VIDES, decoderVides } from '../js/cellules-vides.js';
+import { FICHIER_RENVOIS } from '../js/cellules-renvois.js';
+import { compresser } from './donnees-compressees.mjs';
+const NOM_RENVOIS = path.posix.basename(FICHIER_RENVOIS);
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const LOCAL_DIR = path.join(ROOT, 'data', 'airspaces', 'cells');
@@ -33,6 +36,9 @@ function credentials() {
 }
 
 if (!fs.existsSync(LOCAL_DIR)) { console.error('Dossier local introuvable : ' + LOCAL_DIR); process.exit(2); }
+// Copie compressée de l'index des renvois (Free ne compresse pas les JSON), lue en premier par l'appli.
+const RENVOIS_LOCAL = path.join(LOCAL_DIR, NOM_RENVOIS);
+if (fs.existsSync(RENVOIS_LOCAL)) fs.writeFileSync(`${RENVOIS_LOCAL}.gz`, compresser(ROOT, FICHIER_RENVOIS));
 const local = new Map();
 for (const f of fs.readdirSync(LOCAL_DIR)) {
     if (f.startsWith('.')) continue;
@@ -58,9 +64,18 @@ try {
     process.exit(1);
 }
 const estVide = (n) => VIDES.has(n.replace(/\.json$/, ''));
+const estIndexRenvois = (n) => n === NOM_RENVOIS || n === `${NOM_RENVOIS}.gz`;
+// Cellules d'origine citées par l'index : chacune doit exister en local, sinon l'appli suivrait un renvoi vers rien.
+const renvoisSansCellule = (() => {
+    if (!fs.existsSync(RENVOIS_LOCAL)) return [];
+    const { r = {} } = JSON.parse(fs.readFileSync(RENVOIS_LOCAL, 'utf8'));
+    return [...new Set(Object.values(r).flat())].filter(k => !local.has(`${k}.json`) || estVide(`${k}.json`));
+})();
 const toUpload = [...local.entries()]
     .filter(([name, size]) => !estVide(name) && remote.get(name) !== size)
-    .map(([name]) => name);
+    .map(([name]) => name)
+    // L'index des renvois part après les cellules : il ne doit jamais désigner une cellule pas encore en ligne.
+    .sort((a, b) => estIndexRenvois(a) - estIndexRenvois(b));
 const vides = [...remote.keys()].filter(estVide);
 const remoteOnly = [...remote.keys()].filter(n => !local.has(n) && !estVide(n));
 log(`À envoyer : ${toUpload.length} · À jour : ${local.size - toUpload.length} · Vides à effacer : ${vides.length}` +
@@ -68,11 +83,20 @@ log(`À envoyer : ${toUpload.length} · À jour : ${local.size - toUpload.length
 if (toUpload.length <= 10) toUpload.forEach(f => log('  ↑ ' + f));
 else { toUpload.slice(0, 10).forEach(f => log('  ↑ ' + f)); log(`  … +${toUpload.length - 10} autres`); }
 if (remoteOnly.length && remoteOnly.length <= 5) remoteOnly.forEach(f => log('  ✂ orphelin : ' + f));
+if (renvoisSansCellule.length) log(`⚠ Index des renvois : ${renvoisSansCellule.length} cellule(s) d'origine absente(s) — il ne partira pas.`);
 
 if (DRY) { log('\nDRY-RUN : rien n\'a été envoyé.'); client.close(); process.exit(0); }
 if (!toUpload.length && !vides.length && !(MIRROR && remoteOnly.length)) { log('Rien à faire — cellules déjà synchronisées.'); client.close(); process.exit(0); }
 let sent = 0, errors = 0;
 for (const name of toUpload) {
+    // L'index part en dernier, et seulement si toutes ses cellules d'origine existent et sont en ligne.
+    if (estIndexRenvois(name) && (errors || renvoisSansCellule.length)) {
+        errors++;
+        console.error(`  ✗ ${name} non envoyé : ` + (renvoisSansCellule.length
+            ? `${renvoisSansCellule.length} cellule(s) d'origine absente(s) (${renvoisSansCellule.slice(0, 5).join(', ')})`
+            : 'des cellules n\'ont pas pu être envoyées'));
+        continue;
+    }
     let done = false;
     for (let attempt = 1; attempt <= 3 && !done; attempt++) {
         try {

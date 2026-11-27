@@ -174,9 +174,21 @@ function _buildRunwayPairs(aipRunways) {
 
 const _memCache = new Map();
 
+// Clé locale (js/config.local.js, poste du développeur) : appel direct. Sinon, l'appli publiée passe par le
+// relais Cloudflare, qui garde la clé en secret : aucune clé n'est servie aux navigateurs.
+function _rechercheAeroports(search, limit, delaiMs) {
+    const q = `search=${encodeURIComponent(search)}&limit=${limit}`;
+    if (config.OPENAIP_API_KEY) {
+        return fetch(`${BASE_URL}?${q}`, {
+            headers: { 'x-openaip-api-key': config.OPENAIP_API_KEY },
+            signal: AbortSignal.timeout(delaiMs),
+        });
+    }
+    return fetch(`${config.PROXY_URL}/openaip/airports?${q}`, { signal: AbortSignal.timeout(delaiMs) });
+}
+
 export async function fetchAirportByIcao(icao, opts = {}) {
     if (!icao) return null;
-    if (!config.OPENAIP_API_KEY) return null;
     const key = icao.toUpperCase();
 
     if (!opts.forceRefresh && _memCache.has(key)) return _memCache.get(key);
@@ -191,11 +203,7 @@ export async function fetchAirportByIcao(icao, opts = {}) {
     }
 
     try {
-        const url = `${BASE_URL}?search=${encodeURIComponent(key)}&limit=1`;
-        const res = await fetch(url, {
-            headers: { 'x-openaip-api-key': config.OPENAIP_API_KEY },
-            signal: AbortSignal.timeout(12000),
-        });
+        const res = await _rechercheAeroports(key, 1, 12000);
         if (!res.ok) {
             console.warn('OpenAIP fetch failed:', res.status);
             return null;
@@ -222,13 +230,8 @@ export async function fetchAirportByIcao(icao, opts = {}) {
 
 export async function searchAirports(query, limit = 8) {
     if (!query || query.trim().length < 2) return [];
-    if (!config.OPENAIP_API_KEY) return [];
     try {
-        const url = `${BASE_URL}?search=${encodeURIComponent(query.trim())}&limit=${limit}`;
-        const res = await fetch(url, {
-            headers: { 'x-openaip-api-key': config.OPENAIP_API_KEY },
-            signal: AbortSignal.timeout(8000),
-        });
+        const res = await _rechercheAeroports(query.trim(), limit, 8000);
         if (!res.ok) return [];
         const data = await res.json();
         return (data.items || []).map(a => {

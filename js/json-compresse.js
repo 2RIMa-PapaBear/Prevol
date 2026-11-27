@@ -6,12 +6,15 @@ export const DONNEES_COMPRESSEES = [
     'data/freq-sia.json',
     'data/sia-runways.json',
     'data/sia-airfields.json',
+    // Index des renvois de cellules : envoyé par npm run cells (upload-cells.mjs), pas par les déploiements.
+    'data/airspaces/cells/renvois.json',
 ];
 
 function _versionGz(url) {
     const i = url.indexOf('?');
     const chemin = i < 0 ? url : url.slice(0, i);
-    if (!DONNEES_COMPRESSEES.includes(chemin)) return null;
+    // Canal test : bigDataUrl() lit les grosses données à la racine (« /data/… »).
+    if (!DONNEES_COMPRESSEES.includes(chemin.replace(/^\//, ''))) return null;
     return i < 0 ? `${chemin}.gz` : `${chemin}.gz${url.slice(i)}`;
 }
 
