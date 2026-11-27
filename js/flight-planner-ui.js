@@ -963,6 +963,7 @@ async function _generateNavLogPdfInto({ file = false, local = false } = {}) {
                 }).filter(w => w.frac != null)
                 : [],
             routeAirspaces: plan.routeAirspaces ?? null,
+            espacesIncomplets: !!plan.espacesAeriensIncomplets,
         };
     }
     const routePts = local
@@ -1502,6 +1503,7 @@ function _renderResult(container, plan, isFr, isNight, alt, tas, burn) {
         <div class="fp-route-line">${escapeHtml(routeTitleCodes(plan).map(_wpDisplayName).join(' → ') || `${from} → ${to}`)}</div>
         ${_renderInputs(from, to, fromName, toName, alt, tas, burn, isNight, isFr)}
         ${impossibleTxt ? `<div class="fp-fuel-short fp-mt10" role="alert"><i data-lucide="wind" style="width:16px;height:16px;flex-shrink:0;"></i><span>${escapeHtml(impossibleTxt)}</span></div>` : ''}
+        ${plan.espacesAeriensIncomplets ? `<div class="fp-fuel-short fp-mt10" role="alert"><i data-lucide="alert-triangle" style="width:16px;height:16px;flex-shrink:0;"></i><span>${escapeHtml(I18N[isFr ? 'fr' : 'en'].fpEspacesIncomplets)}</span></div>` : ''}
         ${plan.ventIndisponible ? `<div class="fp-fuel-short fp-mt10" role="alert"><i data-lucide="wind" style="width:16px;height:16px;flex-shrink:0;"></i><span>${escapeHtml(I18N[isFr ? 'fr' : 'en'].fpVentIndisponible)}</span></div>` : ''}
 
         <div class="fp-grid fp-grid-line fp-mt10">

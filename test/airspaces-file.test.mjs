@@ -200,3 +200,33 @@ test('_expandFileItem : code horaire SIA (hor) transporté', () => {
     const sans = _expandFileItem({ i: 'x', n: 'TMA RENNES 2', ty: 5, ic: null, lo: null, up: null, f: null, g: null });
     assert.equal(sans.hor, null, 'champ absent → null (openAIP)');
 });
+
+// Plan de vol : espaces aériens incomplets signalés. Réseau simulé, une copie du module par cas (caches séparés).
+async function espaces(cas, { siaOk = true, celluleKo = null } = {}) {
+    const avant = globalThis.fetch;
+    globalThis.fetch = async (url) => {
+        const u = String(url);
+        const rep = (status, corps) => ({ ok: status === 200, status, json: async () => corps });
+        if (u.includes('.json.gz')) return rep(404, null);
+        if (u.includes('sia-airspaces')) return siaOk ? rep(200, { items: [], airac: '2099-01-01' }) : rep(503, null);
+        if (u.includes('cells-vides')) return rep(200, { v: 1, lat: {} });
+        if (u.includes('/cells/')) {
+            if (celluleKo && u.includes(`/cells/${celluleKo}.json`)) throw new TypeError('réseau coupé');
+            return rep(200, { items: [] });
+        }
+        throw new Error('hors test : ' + u);
+    };
+    try {
+        const m = await import(`../js/airspaces.js?cas=${cas}`);
+        return await m.espacesIncomplets(47.1, -1.8, 48.2, -1.5);
+    } finally { globalThis.fetch = avant; }
+}
+test('espaces aériens de la route : complets quand base SIA et cellules sont chargées', async () => {
+    assert.equal(await espaces('complet'), false);
+});
+test('espaces aériens de la route : une cellule non chargée (hors ligne, délai) les rend incomplets', async () => {
+    assert.equal(await espaces('cellule', { celluleKo: '47_-2' }), true);
+});
+test('espaces aériens de la route : base SIA non chargée, incomplets', async () => {
+    assert.equal(await espaces('sia', { siaOk: false }), true);
+});

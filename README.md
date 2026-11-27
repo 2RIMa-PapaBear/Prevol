@@ -399,6 +399,8 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 ## Journal des versions
 <!-- Journal régénéré automatiquement par scripts/update-docs.mjs à chaque `npm run pub`. -->
 <!-- debut journal -->
+- **2026-11-27** — Plan de vol : alerte quand les espaces aériens de la route sont incomplets ; crawl openAIP : code HTTP des pages refusées et collecte d'une…
+- **2026-11-27** — AIRAC: fréquences eAIP + sup AIP (2026-11-27)
 - **2026-11-27** — README : journal des versions (vents en altitude, calcul sans vent signalé, voyant GPS)
 - **2026-11-27** — Suivi GPS : voyant d'écran allumé juste après une libération du verrou par le système
 - **2026-11-27** — Plan de vol : calcul sans vent signalé quand le vent prévu est indisponible
@@ -412,10 +414,8 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 - **2026-11-26** — TAF lu après minuit UTC : GO/NO-GO, alertes et vent des perfs sur la bonne période ; centrage : alerte quand le chargement n'est pas…
 - **2026-11-26** — Rapport Search Console : contrôle hebdomadaire de /test/ dans Google, alerte dans le titre de l'Issue quand Disallow: /test/ peut être posé…
 - **2026-11-26** — README : journal des versions (AIRAC novembre, nouveaux guides)
-- **2026-11-26** — Trois nouveaux guides (log de nav, carburant VFR, carte VAC) liés depuis l'accueil et les guides existants, ajoutés au sitemap et aux…
-- **2026-11-26** — CLAUDE.md : les cartes VAC (data/vac-sia) partent avec le déploiement prod, pas par npm run cells
 <!-- fin journal -->
-<!-- docs:lastSha=f3e593d2856f55fcafe169dafdedd85349f5880f -->
+<!-- docs:lastSha=a83b9302d39d52ab894c1a771ab27cb40fa22e61 -->
 
 
 

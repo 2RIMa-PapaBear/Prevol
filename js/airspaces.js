@@ -493,6 +493,21 @@ export function fetchOpenAipItems(url) {
     return _oaQueue;
 }
 const _memTiles = new Map();
+// Espaces de la zone incomplets : en France, fetchAirspacesForBbox renvoie sans repli ce qu'il a, même quand
+// une cellule n'a pas pu être chargée (hors ligne, délai dépassé) ou que la base SIA manque. Le plan de vol
+// le signale au lieu de présenter une liste partielle comme complète. Hors France, le repli openAIP s'applique.
+export async function espacesIncomplets(minLat, minLon, maxLat, maxLon) {
+    const lat0 = Math.floor(minLat), lon0 = Math.floor(minLon);
+    let lat1 = Math.ceil(maxLat), lon1 = Math.ceil(maxLon);
+    if (lat1 - lat0 > 12) lat1 = lat0 + 12;
+    if (lon1 - lon0 > 12) lon1 = lon0 + 12;
+    if (!_bboxInSia(lat0, lon0, lat1, lon1)) return false;
+    await _loadSiaItems();
+    if (!siaAirspacesOk()) return true;
+    const cells = [];
+    for (let lat = lat0; lat < lat1; lat++) for (let lon = lon0; lon < lon1; lon++) cells.push(_loadCellItems(lat, lon));
+    return (await Promise.all(cells)).some(r => !r);
+}
 export async function fetchAirspacesForBbox(minLat, minLon, maxLat, maxLon) {
     {
         const lat0 = Math.floor(minLat), lon0 = Math.floor(minLon);

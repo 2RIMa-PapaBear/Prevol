@@ -5,7 +5,7 @@ import { getDeclinationForIcao } from './magvar.js';
 import { fetchWindsAloft, fetchWindsAloftMulti, getWindAtAltitude, weightedMeanWind } from './winds-aloft.js';
 import { fetchRouteElevation, evaluateClearance, fetchMultiSegmentElevation, waypointFracs, _greatCirclePoints } from './route-elevation.js';
 import { computeRouteAirspaces, routeBbox } from './airspace-profile.js';
-import { fetchAirspacesForBbox } from './airspaces.js';
+import { fetchAirspacesForBbox, espacesIncomplets } from './airspaces.js';
 import { loadFreqSources, getServiceFreq } from './freq-sia.js';
 import { getSiaAirfield } from './sia-data.js';
 import { isAeroNight } from './engine.js';
@@ -45,11 +45,17 @@ export function _fallbackProfile(anchors) {
         noTerrain: true,
     };
 }
+// Renvoie les espaces traversés et s'ils sont incomplets (cellule ou base SIA non chargée) : à signaler.
 async function loadRouteAirspaces(elevProfile, cruiseAltFt) {
+    if (!elevProfile?.points?.length) return { groups: null, incomplets: false };
+    const bbox = routeBbox(elevProfile.points);
+    if (!bbox) return { groups: null, incomplets: false };
+    let incomplets = true;
+    try { incomplets = await espacesIncomplets(bbox[0], bbox[1], bbox[2], bbox[3]); } catch {  }
+    return { groups: await _routeAirspaceGroups(bbox, elevProfile, cruiseAltFt), incomplets };
+}
+async function _routeAirspaceGroups(bbox, elevProfile, cruiseAltFt) {
     try {
-        if (!elevProfile?.points?.length) return null;
-        const bbox = routeBbox(elevProfile.points);
-        if (!bbox) return null;
         const items = await fetchAirspacesForBbox(bbox[0], bbox[1], bbox[2], bbox[3]);
         if (!items?.length) return null;
         loadFreqSources();
@@ -697,7 +703,7 @@ export async function computeFlightPlan(fromIcao, toIcao, params) {
     const clearance = elevReal
         ? evaluateClearance(elevProfile, trueCruise.trueFt, clearanceRegFt, routeObstacles, 0, 1, legalClearanceFt)
         : null;
-    const routeAirspaces = await loadRouteAirspaces(elevProfile, params.cruiseAltFt);
+    const { groups: routeAirspaces, incomplets: espacesAeriensIncomplets } = await loadRouteAirspaces(elevProfile, params.cruiseAltFt);
 
     return {
         from: { icao: fromIcao, lat: fromLat, lon: fromLon, elevFt: fromApt?.elevation ?? null },
@@ -728,6 +734,7 @@ export async function computeFlightPlan(fromIcao, toIcao, params) {
         transitionAlt,
         trueCruise,
         routeAirspaces,
+        espacesAeriensIncomplets,
     };
 }
 
@@ -872,7 +879,7 @@ export async function computeMultiLegFlightPlan(route, params) {
     }
     const trueCruise = trueCruiseAltitude(params.cruiseAltFt, depWx?.qnh, depWx?.oat,
         depWx ? `METAR ${waypoints[0]?.icao}` : null, depWx?.elevFt);
-    const routeAirspaces = await loadRouteAirspaces(elevProfile, params.cruiseAltFt);
+    const { groups: routeAirspaces, incomplets: espacesAeriensIncomplets } = await loadRouteAirspaces(elevProfile, params.cruiseAltFt);
 
     const totalReserveL = (reserveMin / 60) * params.fuelBurnLph;
     const passages = passagesEscale(waypoints.map(w => w.icao));
@@ -929,6 +936,7 @@ export async function computeMultiLegFlightPlan(route, params) {
         transitionAlt,
         trueCruise,
         routeAirspaces,
+        espacesAeriensIncomplets,
         isMultiLeg: true,
     };
 }

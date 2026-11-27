@@ -1,0 +1,71 @@
+# ============================================================================
+# TUILE OPENAIP À LA DEMANDE — collecte une seule tuile 5° (coin sud-ouest),
+# pour diagnostiquer ou combler une tuile que le crawl hebdomadaire
+# (update-radio-points.yml) n'arrive pas à écrire. Le journal donne le code
+# HTTP de chaque page refusée. Les cellules obtenues partent par FTP, puis
+# l'index des cellules vides et l'état du crawl sont commités.
+# Pas de déploiement de l'appli : les cellules sont lues directement sur Free.
+# ============================================================================
+name: Tuile openAIP (à la demande)
+
+on:
+  workflow_dispatch:
+    inputs:
+      tuile:
+        description: 'Coin sud-ouest de la tuile 5° (lat,lon), par exemple 45,5'
+        required: true
+        default: '45,5'
+
+concurrency:
+  group: update-radio-points
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  tuile:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: Version-2.0
+
+      - name: Setup Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: 24
+
+      - name: Collecte de la tuile
+        env:
+          OPENAIP_API_KEY: ${{ secrets.OPENAIP_API_KEY }}
+          TUILE: ${{ inputs.tuile }}
+        run: node scripts/fetch-airspaces.mjs "--tuile=$TUILE"
+
+      - name: Envoi FTP des cellules
+        env:
+          FTP_HOST: ${{ secrets.FTP_SERVER }}
+          FTP_USER: ${{ secrets.FTP_USER }}
+          FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+        run: |
+          if [ ! -d data/airspaces/cells ] || [ -z "$(ls -A data/airspaces/cells)" ]; then
+            echo "Aucune cellule produite."
+          else
+            npm install --no-save basic-ftp@6.2.3
+            node scripts/upload-cells.mjs
+          fi
+
+      - name: Commit + push (index des cellules vides + état du crawl)
+        run: |
+          git config user.name "radio-points-bot"
+          git config user.email "radio-points-bot@users.noreply.github.com"
+          git add data/airspaces/
+          if git diff --cached --quiet; then
+            echo "Aucun changement d'index."
+          else
+            git commit -m "openAIP: tuile ${{ inputs.tuile }} collectée à la demande ($(date -u +%F))"
+            git fetch origin Version-2.0
+            git rebase origin/Version-2.0 || { git rebase --abort; exit 1; }
+            git push origin Version-2.0
+          fi

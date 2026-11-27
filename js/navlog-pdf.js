@@ -439,6 +439,10 @@ export function drawElevationProfilePage(doc, pr) {
     doc.rect(L - 1.4, 29.9, W + 2.8, PAGE.w - 29.9 - 12, 'S');
     doc.setFont('courier', 'normal'); doc.setFontSize(8); _setInk(doc, MUTED);
     doc.text(`${pr.fromIcao ?? ''} - ${pr.toIcao ?? ''} · ${pr.distTotalKm} km`, L + 1.5, 45);
+    if (pr.espacesIncomplets) {
+        doc.setFont('helvetica', 'bold'); doc.setFontSize(8); _setInk(doc, REDTX);
+        doc.text(fr ? 'ESPACES AÉRIENS INCOMPLETS : zones manquantes possibles, vérifiez la carte' : 'INCOMPLETE AIRSPACE: zones may be missing, check the chart', R - 1.5, 45, { align: 'right' });
+    }
     _drawElevationChart(doc, pr, L, R, 52, fr, 220);
 
     _footer(doc, fr);

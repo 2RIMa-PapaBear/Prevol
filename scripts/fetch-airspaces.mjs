@@ -130,7 +130,12 @@ async function fetchPage(key, bbox, page) {
                 continue;
             }
             if (res.status === 524 || res.status === 502 || res.status === 503) throw new Error('HTTP ' + res.status);
-            if (!res.ok) return null;
+            if (!res.ok) {
+                // Code et début de réponse : sans eux, une tuile qui échoue à chaque run reste inexpliquée.
+                const corps = (await res.text().catch(() => '')).replace(/\s+/g, ' ').slice(0, 200);
+                console.log(`  page ${page} : HTTP ${res.status} ${corps}`);
+                return null;
+            }
             return (await res.json()).items || [];
         } catch (e) {
             if (++netFails >= 2) { console.log(`  page ${page} : ${e.message} ×${netFails} — abandonnée`); return null; }
@@ -239,6 +244,17 @@ async function main() {
     console.log(`Crawl mondial : ${tiles.length} tuiles 5° (masque continental), curseur ${state.cursor}, ${state.pending.length} tuile(s) à reprendre, budget ${BUDGET_MIN || '∞'} min`);
 
     const now = new Date().toISOString();
+    // --tuile=45,5 : collecte cette seule tuile 5° (coin sud-ouest), par exemple pour combler un trou signalé.
+    if (args.tuile) {
+        const [la, lo] = args.tuile.split(',').map(Number);
+        const ti = tiles.findIndex(t => t[0] === la && t[1] === lo);
+        if (ti < 0) throw new Error(`Tuile ${args.tuile} inconnue (coin sud-ouest multiple de 5, sur terre)`);
+        const r = await crawlTile(tiles[ti], key, now);
+        if (r.ok) state.pending = (state.pending || []).filter(x => x !== ti);
+        saveState(state);
+        console.log(`Tuile ${args.tuile} (n° ${ti}) : ${r.ok ? 'complète' : 'INCOMPLÈTE'}, ${r.touched} cellules écrites.`);
+        return;
+    }
     let touched = 0;
     const pending = new Set((state.pending || []).filter(ti => Number.isInteger(ti) && ti >= 0 && ti < tiles.length));
     for (const ti of [...pending]) {
