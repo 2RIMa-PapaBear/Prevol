@@ -7,6 +7,8 @@ import { ftpSecure } from './ftp-config.mjs';
 import { FICHIER_CELLULES_VIDES, decoderVides } from '../js/cellules-vides.js';
 import { FICHIER_RENVOIS } from '../js/cellules-renvois.js';
 import { compresser } from './donnees-compressees.mjs';
+import { NOM_MANIFESTE, empreinte, lireManifeste, aEnvoyer, nouveauManifeste } from './empreintes-cellules.mjs';
+import { Writable } from 'node:stream';
 const NOM_RENVOIS = path.posix.basename(FICHIER_RENVOIS);
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -39,25 +41,37 @@ if (!fs.existsSync(LOCAL_DIR)) { console.error('Dossier local introuvable : ' + 
 // Copie compressée de l'index des renvois (Free ne compresse pas les JSON), lue en premier par l'appli.
 const RENVOIS_LOCAL = path.join(LOCAL_DIR, NOM_RENVOIS);
 if (fs.existsSync(RENVOIS_LOCAL)) fs.writeFileSync(`${RENVOIS_LOCAL}.gz`, compresser(ROOT, FICHIER_RENVOIS));
+// Nom → empreinte du contenu (voir empreintes-cellules.mjs : la taille seule laissait passer des corrections).
 const local = new Map();
 for (const f of fs.readdirSync(LOCAL_DIR)) {
     if (f.startsWith('.')) continue;
-    const st = fs.statSync(path.join(LOCAL_DIR, f));
-    if (st.isFile()) local.set(f, st.size);
+    const p = path.join(LOCAL_DIR, f);
+    if (fs.statSync(p).isFile()) local.set(f, empreinte(f, fs.readFileSync(p)));
 }
 log(`Cellules locales : ${local.size} fichiers`);
+const NOM_VIDES = path.posix.basename(FICHIER_CELLULES_VIDES);
+const empreinteVides = fs.existsSync(VIDES_FILE) ? empreinte(NOM_VIDES, fs.readFileSync(VIDES_FILE)) : null;
+const MANIFESTE_LOCAL = path.join(LOCAL_DIR, '.' + NOM_MANIFESTE);
 const creds = credentials();
 const client = new Client(30000);
 let remote = new Map();
+let manifeste = null;
 try {
     await client.access(creds);
     await client.ensureDir(REMOTE_DIR);
     const list = await client.list();
     for (const f of list) {
-        if (f.type !== 1) continue;
+        if (f.type !== 1 || f.name === NOM_MANIFESTE) continue;
         remote.set(f.name, f.size);
     }
     log(`Cellules distantes : ${remote.size} fichiers`);
+    if (list.some(f => f.name === NOM_MANIFESTE)) {
+        const morceaux = [];
+        await client.downloadTo(new Writable({ write(c, _e, fin) { morceaux.push(c); fin(); } }), NOM_MANIFESTE);
+        manifeste = lireManifeste(Buffer.concat(morceaux).toString('utf8'));
+    }
+    log(manifeste ? `Manifeste des empreintes : ${Object.keys(manifeste).length} entrées`
+        : 'Pas de manifeste des empreintes en ligne : tout repart une fois.');
 } catch (e) {
     console.error('Connexion/listing FTP impossible : ' + String(e.message).slice(0, 120));
     client.close();
@@ -71,14 +85,17 @@ const renvoisSansCellule = (() => {
     const { r = {} } = JSON.parse(fs.readFileSync(RENVOIS_LOCAL, 'utf8'));
     return [...new Set(Object.values(r).flat())].filter(k => !local.has(`${k}.json`) || estVide(`${k}.json`));
 })();
-const toUpload = [...local.entries()]
-    .filter(([name, size]) => !estVide(name) && remote.get(name) !== size)
-    .map(([name]) => name)
+const toUpload = aEnvoyer(local, remote, manifeste)
+    .filter(name => !estVide(name))
     // L'index des renvois part après les cellules : il ne doit jamais désigner une cellule pas encore en ligne.
     .sort((a, b) => estIndexRenvois(a) - estIndexRenvois(b));
 const vides = [...remote.keys()].filter(estVide);
 const remoteOnly = [...remote.keys()].filter(n => !local.has(n) && !estVide(n));
+// L'index des cellules vides suit le même manifeste : une cellule redevenue pleine en sort dès ce run,
+// sans attendre le déploiement prod.
+const videsAEnvoyer = empreinteVides != null && (vides.length > 0 || manifeste?.[NOM_VIDES] !== empreinteVides);
 log(`À envoyer : ${toUpload.length} · À jour : ${local.size - toUpload.length} · Vides à effacer : ${vides.length}` +
+    (videsAEnvoyer ? ' · Index des vides à envoyer' : '') +
     (remoteOnly.length ? ` · Distants orphelins : ${remoteOnly.length}${MIRROR ? ' (suppression)' : ' (rapport seul — --mirror pour supprimer)'}` : ''));
 if (toUpload.length <= 10) toUpload.forEach(f => log('  ↑ ' + f));
 else { toUpload.slice(0, 10).forEach(f => log('  ↑ ' + f)); log(`  … +${toUpload.length - 10} autres`); }
@@ -86,48 +103,56 @@ if (remoteOnly.length && remoteOnly.length <= 5) remoteOnly.forEach(f => log('  
 if (renvoisSansCellule.length) log(`⚠ Index des renvois : ${renvoisSansCellule.length} cellule(s) d'origine absente(s) — il ne partira pas.`);
 
 if (DRY) { log('\nDRY-RUN : rien n\'a été envoyé.'); client.close(); process.exit(0); }
-if (!toUpload.length && !vides.length && !(MIRROR && remoteOnly.length)) { log('Rien à faire — cellules déjà synchronisées.'); client.close(); process.exit(0); }
+if (!toUpload.length && !vides.length && !videsAEnvoyer && !(MIRROR && remoteOnly.length)) { log('Rien à faire — cellules déjà synchronisées.'); client.close(); process.exit(0); }
 let sent = 0, errors = 0;
-for (const name of toUpload) {
-    // L'index part en dernier, et seulement si toutes ses cellules d'origine existent et sont en ligne.
-    if (estIndexRenvois(name) && (errors || renvoisSansCellule.length)) {
+const envoyes = new Set();
+async function envoyer(source, cible, libelle) {
+    for (let attempt = 1; attempt <= 3; attempt++) {
+        try { await client.uploadFrom(source, cible); return true; } catch (e) {
+            if (attempt === 3) { errors++; console.error(`  ✗ ${libelle} : ${String(e.message).slice(0, 80)}`); }
+            else await new Promise(r => setTimeout(r, 3000 * attempt));
+        }
+    }
+    return false;
+}
+const cellules = toUpload.filter(n => !estIndexRenvois(n));
+for (const name of cellules) {
+    if (!await envoyer(path.join(LOCAL_DIR, name), name, name)) continue;
+    envoyes.add(name);
+    if (++sent % 100 === 0) log(`  … ${sent}/${toUpload.length} envoyés`);
+}
+// Ordre : cellules, index des vides (une cellule redevenue pleine n'y figure plus), puis index des renvois.
+let indexVidesOk = !videsAEnvoyer;
+if (videsAEnvoyer) {
+    await client.cd('/');
+    await client.ensureDir(path.posix.dirname(FICHIER_CELLULES_VIDES));
+    indexVidesOk = await envoyer(VIDES_FILE, NOM_VIDES, 'index des cellules vides');
+    await client.cd('/');
+    await client.cd(REMOTE_DIR);
+}
+for (const name of toUpload.filter(estIndexRenvois)) {
+    // Seulement si toutes ses cellules d'origine existent et sont en ligne.
+    if (errors || renvoisSansCellule.length) {
         errors++;
         console.error(`  ✗ ${name} non envoyé : ` + (renvoisSansCellule.length
             ? `${renvoisSansCellule.length} cellule(s) d'origine absente(s) (${renvoisSansCellule.slice(0, 5).join(', ')})`
-            : 'des cellules n\'ont pas pu être envoyées'));
+            : 'des fichiers n\'ont pas pu être envoyés'));
         continue;
     }
-    let done = false;
-    for (let attempt = 1; attempt <= 3 && !done; attempt++) {
-        try {
-            await client.uploadFrom(path.join(LOCAL_DIR, name), name);
-            done = true;
-        } catch (e) {
-            if (attempt === 3) { errors++; console.error(`  ✗ ${name} : ${String(e.message).slice(0, 80)}`); }
-            else await new Promise(r => setTimeout(r, 3000 * attempt));
-        }
-    }
-    if (done && ++sent % 100 === 0) log(`  … ${sent}/${toUpload.length} envoyés`);
+    if (await envoyer(path.join(LOCAL_DIR, name), name, name)) { envoyes.add(name); sent++; }
 }
-// Cellules vides : l'index part d'abord (les clients le consultent avant toute cellule), puis les
-// fichiers distants correspondants sont effacés (quota Free de 30 000 fichiers).
+// Manifeste en dernier : il n'atteste que ce qui est bien en ligne ; un envoi raté repart au run suivant.
+{
+    const m = nouveauManifeste(local, manifeste, envoyes);
+    const hVides = videsAEnvoyer ? (indexVidesOk ? empreinteVides : null) : manifeste?.[NOM_VIDES];
+    if (hVides != null) m.e[NOM_VIDES] = hVides;
+    fs.writeFileSync(MANIFESTE_LOCAL, JSON.stringify(m));
+    await envoyer(MANIFESTE_LOCAL, NOM_MANIFESTE, 'manifeste des empreintes');
+}
+// Cellules vides : leurs fichiers distants ne s'effacent qu'une fois l'index en ligne (quota Free de 30 000 fichiers).
 if (vides.length) {
-    let indexOk = false;
-    for (let attempt = 1; attempt <= 3 && !indexOk; attempt++) {
-        try {
-            await client.cd('/');
-            await client.ensureDir(path.posix.dirname(FICHIER_CELLULES_VIDES));
-            await client.uploadFrom(VIDES_FILE, path.posix.basename(FICHIER_CELLULES_VIDES));
-            indexOk = true;
-        } catch (e) {
-            if (attempt === 3) console.error('  ✗ index des cellules vides : ' + String(e.message).slice(0, 80));
-            else await new Promise(r => setTimeout(r, 3000 * attempt));
-        }
-    }
-    if (!indexOk) { errors++; log('Index non envoyé : aucune cellule vide effacée.'); }
+    if (!indexVidesOk) log('Index non envoyé : aucune cellule vide effacée.');
     else {
-        await client.cd('/');
-        await client.cd(REMOTE_DIR);
         // Free coupe parfois la connexion au fil des milliers de suppressions : reconnexion, puis
         // la cellule est retentée ; au-delà de 3 échecs de suite, arrêt (relancer reprend le reste).
         let del = 0, echecsSuite = 0;
