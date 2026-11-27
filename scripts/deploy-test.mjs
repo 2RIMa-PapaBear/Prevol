@@ -8,6 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { ordreUpload, fichiersIgnores, donneesEnRetard } from './deploy-order.mjs';
 import { ftpSecure } from './ftp-config.mjs';
 import { noindexCanalTest } from './seo-pages.mjs';
+import { controlerFichiersInterdits } from './fichiers-interdits.mjs';
 import { DONNEES_COMPRESSEES, versCompresse, compresser } from './donnees-compressees.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -170,7 +171,8 @@ if (DRY) { log('\nDRY-RUN : rien n\'a été envoyé. (La racine de production n\
 if (!toUpload.length && !(MIRROR && remoteOnly.length)) {
     log('Rien à faire — canal test déjà synchronisé. (Racine de production non touchée.)');
     client.close();
-    process.exit(0);
+    await controlerFichiersInterdits(log);
+    process.exit(process.exitCode ?? 0);
 }
 await client.ensureDir(REMOTE_TEST_DIR);
 let cwd = '';
@@ -221,4 +223,5 @@ log(`\nCANAL TEST : ${sent} envoyé(s), ${errors} en erreur` +
 log('URL : https://papabear56.pages-perso.free.fr/test/  (HTTP : http://papabear56.free.fr/test/)');
 log('Version affichée au footer : vtest.' + TS);
 log('La RACINE de production n\'a pas été modifiée.');
-process.exit(errors ? 1 : 0);
+await controlerFichiersInterdits(log);
+process.exit(errors ? 1 : (process.exitCode ?? 0));

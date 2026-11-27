@@ -4,10 +4,17 @@ export const config = {
     OPENAIP_API_KEY: '',
     CORS_PROXY_KEY: '',
 };
+// Surcharge locale (js/config.local.js, gitignoré : relais local, clé du poste de développement) : chargée
+// sur le poste du développeur seulement. En ligne, jamais, même si le fichier y était déposé : il l'a été
+// en prod du 18/10 au 27/11/2026, clé openAIP comprise, pour servir le canal test.
+// « prevol.localhost » simule la prod : pas de surcharge.
+export function chargeConfigLocale(hostname) {
+    return /^(localhost|127\.0\.0\.1|\[::1\])$/.test(String(hostname || ''));
+}
 export async function applyLocalOverride() {
+    if (typeof location === 'undefined' || !chargeConfigLocale(location.hostname)) return;
     try {
-        const canalTest = typeof location !== 'undefined' && location.pathname.startsWith('/test/');
-        const m = await import(canalTest ? '/js/config.local.js' : './config.local.js');
+        const m = await import('./config.local.js');
         if (m.PROXY_URL) config.PROXY_URL = m.PROXY_URL;
         if (m.OPENAIP_API_KEY) config.OPENAIP_API_KEY = m.OPENAIP_API_KEY;
         if (m.CORS_PROXY_KEY) config.CORS_PROXY_KEY = m.CORS_PROXY_KEY;

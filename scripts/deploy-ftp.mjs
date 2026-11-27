@@ -10,6 +10,7 @@ import { bumpVersions } from './bump-version.mjs';
 import { ordreUpload } from './deploy-order.mjs';
 import { ftpSecure } from './ftp-config.mjs';
 import { ecrireSitemap } from './sitemap.mjs';
+import { controlerFichiersInterdits } from './fichiers-interdits.mjs';
 import { DONNEES_COMPRESSEES, SCRIPT_COMPRESSION, versCompresse, compresser } from './donnees-compressees.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -133,6 +134,7 @@ async function verifyProd() {
     ok(`index.html prod : ${prodV} (local : ${localV})`);
     if (prodCache !== localCache) warn('le CACHE de sw.js diffère du local — bump oublié ? Les PWA ne se rafrachiront pas.');
     if (prodV !== localV) warn('les ?v= d\'index.html diffèrent du local — bump oublié ?');
+    await controlerFichiersInterdits(log);
 }
 function resolveConfig() {
     if (fs.existsSync(CONFIG_PATH)) {
@@ -200,7 +202,11 @@ if (note) {
     if (!DRY) saveState(headSha);
     process.exit(0);
 }
-if (!uploads.length && !deletes.length) { log('Rien à déployer.'); process.exit(0); }
+if (!uploads.length && !deletes.length) {
+    log('Rien à déployer.');
+    if (!DRY) await controlerFichiersInterdits(log);
+    process.exit(process.exitCode ?? 0);
+}
 
 log(DRY ? '=== SIMULATION (dry-run) — rien ne sera envoyé ===' : '=== DÉPLOIEMENT FTP ===');
 for (const f of uploads) log(`  ↑ ${f}${DONNEES_COMPRESSEES.includes(f) ? ` (+ ${versCompresse(f)})` : ''}`);
