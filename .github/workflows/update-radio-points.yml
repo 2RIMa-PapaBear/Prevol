@@ -1,9 +1,9 @@
 # ============================================================================
 # DONNÉES OPENAIP LOCALES — mises à jour automatiques.
 #
-#   HEBDOMADAIRE, LUNDI 05:30 UTC — crawl MONDIAL incrémental des espaces
-#   aériens par cellule 1° (data/airspaces/cells/, budget 4 h par run via
-#   .crawl.json ; l'API refuse les rafales, d'où un rythme espacé), data/
+#   HEBDOMADAIRE, LUNDI 05:30 UTC — espaces aériens mondiaux par cellule 1°
+#   (data/airspaces/cells/), tirés des exports openAIP par pays (l'API a
+#   coupé les requêtes par zone bbox en novembre 2026), data/
 #   radio-points.json (radiophares + points VFR mondiaux) et fréquences
 #   officielles SIA (eAIP).
 #   (Quotidien jusqu'au 09/09/2026 — passage hebdomadaire à la demande du
@@ -83,10 +83,8 @@ jobs:
             git push origin Version-2.0
           fi
 
-      - name: Crawl mondial des espaces aériens (cellules 1°, budget 4 h)
-        env:
-          OPENAIP_API_KEY: ${{ secrets.OPENAIP_API_KEY }}
-        run: node scripts/fetch-airspaces.mjs --budget-minutes=240
+      - name: Espaces aériens mondiaux (exports openAIP par pays, cellules 1°)
+        run: node scripts/fetch-airspaces.mjs
 
       # D1 (audit 25/10) : data/airspaces/cells/ est gitignoré et exclu du
       # déploiement FTP standard — sans cette étape, les cellules crawlées
@@ -115,9 +113,9 @@ jobs:
           if git diff --cached --quiet; then
             echo "Aucun changement de cellules aujourd'hui."
           else
-            git commit -m "openAIP: maj automatique espaces (crawl) ($(date -u +%F))"
-            # Le crawl a duré 4 h : la branche a presque à coup sûr avancé
-            # pendant ce temps. Ré-intégrer AVANT de pousser (rebase si
+            git commit -m "openAIP: maj automatique espaces (exports) ($(date -u +%F))"
+            # La branche a pu avancer pendant le run (données AIRAC,
+            # déploiements). Ré-intégrer AVANT de pousser (rebase si
             # propre, sinon merge où les données fraîches du run gagnent),
             # puis 3 ré-essais — le rejet définitif reste signalé en rouge.
             git fetch origin Version-2.0

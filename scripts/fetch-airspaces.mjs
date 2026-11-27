@@ -1,41 +1,26 @@
 #!/usr/bin/env node
 import fs from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { fileURLToPath } from 'node:url';
 import { FICHIER_CELLULES_VIDES, encoderVides, decoderVides } from '../js/cellules-vides.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DIR = path.join(ROOT, 'data', 'airspaces');
 const CELLS_DIR = path.join(DIR, 'cells');
+// Ancien état du crawl par bbox : obsolète depuis le passage aux exports par pays.
 const CRAWL_STATE = path.join(DIR, '.crawl.json');
 const VIDES_FILE = path.join(ROOT, FICHIER_CELLULES_VIDES);
 const VIDES = (() => {
     try { return decoderVides(JSON.parse(fs.readFileSync(VIDES_FILE, 'utf8'))); } catch { return new Set(); }
 })();
-function saveState(state) {
-    fs.writeFileSync(VIDES_FILE, JSON.stringify(encoderVides(VIDES)) + '\n');
-    fs.writeFileSync(CRAWL_STATE, JSON.stringify(state));
-}
-const BASE = 'https://api.core.openaip.net/api/airspaces';
-const LIMIT = 200;
+// openAIP a coupé les requêtes par zone (bbox, pos/dist) de son API : les espaces viennent
+// désormais de ses exports par pays, publics et régénérés chaque nuit.
+const EXPORTS = 'https://s3.openaip.net/openaip-system-exports';
 const MAX_BASE_FT = 19500;
-const DELAY_MS = 2500;
-
-const args = Object.fromEntries(process.argv.slice(2).map(a => a.replace(/^--/, '').split('=')));
-const BUDGET_MIN = Number(args['budget-minutes'] || 0) || 0;
-const DEADLINE = BUDGET_MIN ? Date.now() + BUDGET_MIN * 60000 : Infinity;
+const DELAY_MS = 1000;
 
 const sleep = (ms) => new Promise(r => setTimeout(r, ms));
 
-async function getKey() {
-    if (process.env.OPENAIP_API_KEY) return process.env.OPENAIP_API_KEY;
-    try {
-        const mod = await import(pathToFileURL(path.join(ROOT, 'js', 'config.local.js')).href);
-        return mod.OPENAIP_API_KEY;
-    } catch {
-        throw new Error('Clé openAIP introuvable : OPENAIP_API_KEY (env) ou js/config.local.js');
-    }
-}
 const TYPE_MAP = {
     0: 'OTHER', 1: 'RESTRICTED', 2: 'DANGER', 3: 'PROHIBITED', 4: 'CTR', 5: 'TMZ',
     6: 'RMZ', 7: 'TMA', 8: 'TMA', 9: 'TMA', 10: 'OTHER', 11: 'OTHER', 12: 'OTHER',
@@ -117,33 +102,35 @@ function tilesWorld() {
     return tiles;
 }
 
-async function fetchPage(key, bbox, page) {
-    let netFails = 0;
-    for (let attempt = 0; attempt < 8; attempt++) {
-        if (Date.now() > DEADLINE) return 'budget';
+// Le dépôt bride les rafales (429) : relances espacées. Un fichier qui ne vient pas arrête tout,
+// sans rien écrire, pour ne jamais marquer vides des cellules faute de données.
+async function telecharger(url, enTexte = false) {
+    for (let essai = 1; essai <= 6; essai++) {
         try {
-            const url = `${BASE}?bbox=${bbox[1]},${bbox[0]},${bbox[3]},${bbox[2]}&limit=${LIMIT}&page=${page}`;
-            const res = await fetch(url, { headers: { 'x-openaip-api-key': key } });
-            if (res.status === 429) {
-                console.log(`  429 (page ${page}) — pause 20 s`);
-                await sleep(20000);
-                continue;
-            }
-            if (res.status === 524 || res.status === 502 || res.status === 503) throw new Error('HTTP ' + res.status);
+            const res = await fetch(url);
+            if (res.status === 429 || res.status >= 500) throw new Error('HTTP ' + res.status);
             if (!res.ok) {
-                // Code et début de réponse : sans eux, une tuile qui échoue à chaque run reste inexpliquée.
                 const corps = (await res.text().catch(() => '')).replace(/\s+/g, ' ').slice(0, 200);
-                console.log(`  page ${page} : HTTP ${res.status} ${corps}`);
-                return null;
+                throw Object.assign(new Error(`HTTP ${res.status} ${corps}`), { definitif: true });
             }
-            return (await res.json()).items || [];
+            return enTexte ? await res.text() : await res.json();
         } catch (e) {
-            if (++netFails >= 2) { console.log(`  page ${page} : ${e.message} ×${netFails} — abandonnée`); return null; }
-            console.log(`  erreur page ${page} : ${e.message} — retente`);
-            await sleep(8000);
+            if (e.definitif || essai === 6) throw new Error(`${url} : ${e.message}`);
+            console.log(`  ${url.split('/').pop()} : ${e.message} — nouvel essai dans ${20 * essai} s`);
+            await sleep(20000 * essai);
         }
     }
-    return null;
+}
+async function paysExportes() {
+    const pays = [];
+    let jeton = '';
+    do {
+        const xml = await telecharger(`${EXPORTS}?list-type=2&max-keys=1000${jeton ? '&continuation-token=' + encodeURIComponent(jeton) : ''}`, true);
+        for (const m of xml.matchAll(/<Key>([a-z]{2})_asp\.json<\/Key>/g)) pays.push(m[1]);
+        jeton = xml.match(/<NextContinuationToken>([^<]+)<\/NextContinuationToken>/)?.[1] || '';
+    } while (jeton);
+    if (!pays.length) throw new Error("Aucun export d'espaces aériens (xx_asp.json) dans le dépôt openAIP");
+    return pays.sort();
 }
 
 const R4 = (v) => Math.round(v * 1e4) / 1e4;
@@ -170,118 +157,57 @@ function cellOf(it) {
     if (!Number.isFinite(lat) || !Number.isFinite(lon)) return null;
     return [Math.floor(lat), Math.floor(lon)];
 }
-async function collectBbox(key, bbox, byCell) {
-    let page = 1;
-    while (page < 40) {
-        const items = await fetchPage(key, bbox, page);
-        if (items === 'budget') return 'budget';
-        if (items === null) return 'failed';
-        for (const it of items) {
-            const nm = String(it.name || it.designator || '').toUpperCase();
-            if (ADMIN_RE.test(nm)) continue;
-            if ((limitToFt(it.lowerLimit) ?? 0) > MAX_BASE_FT) continue;
-            if (limitToFt(it.upperLimit) == null) continue;
-            const cell = cellOf(it);
-            if (!cell) continue;
-            const k = cell.join('_');
-            (byCell.get(k) ?? byCell.set(k, new Map()).get(k)).set(it._id, compactItem(it));
-        }
-        if (items.length < LIMIT) return 'ok';
-        page++;
-        await sleep(DELAY_MS);
-    }
-    return 'ok';
-}
-async function crawlTile(bbox, key, now) {
-    const byCell = new Map();
-    let st = await collectBbox(key, bbox, byCell);
-    if (st === 'failed') {
-        console.log(`  tuile ${bbox.join(',')} : repli en 4 quarts 2,5°`);
-        const [la, lo, lb, lrb] = bbox;
-        const mLat = (la + lb) / 2, mLon = (lo + lrb) / 2;
-        let qOk = 0;
-        for (const q of [[la, lo, mLat, mLon], [la, mLon, mLat, lrb], [mLat, lo, lb, mLon], [mLat, mLon, lb, lrb]]) {
-            const qs = await collectBbox(key, q, byCell);
-            if (qs === 'budget') return { ok: false, touched: 0, budget: true };
-            if (qs === 'ok') qOk++;
-        }
-        st = qOk > 0 ? 'partial' : 'failed';
-    }
-    if (st === 'failed') { console.log(`  tuile ${bbox.join(',')} : échec (quarts inclus)`); return { ok: false, touched: 0, budget: false }; }
-    let touched = 0;
-    for (let lat = bbox[0]; lat < bbox[2]; lat++) {
-        for (let lon = bbox[1]; lon < bbox[3]; lon++) {
-            const k = `${lat}_${lon}`;
-            const arr = byCell.has(k) ? [...byCell.get(k).values()] : [];
-            const fichier = path.join(CELLS_DIR, `${k}.json`);
-            if (arr.length) {
-                VIDES.delete(k);
-                fs.writeFileSync(fichier, JSON.stringify({ ts: now, n: arr.length, items: arr }));
-            } else {
-                // Cellule vide : une entrée dans l'index au lieu d'un fichier (quota de fichiers Free).
-                VIDES.add(k);
-                fs.rmSync(fichier, { force: true });
-            }
-            touched++;
-        }
-    }
-    const nZones = [...byCell.values()].reduce((a, m) => a + m.size, 0);
-    if (st === 'partial') {
-        console.log(`  tuile ${bbox.join(',')} : PARTIELLE (${nZones} zones) — complétée au run suivant`);
-        return { ok: false, touched, budget: false };
-    }
-    console.log(`  tuile ${bbox.join(',')} : ${nZones} zones → ${touched} cellules écrites`);
-    return { ok: true, touched, budget: false };
+function classer(it, byCell) {
+    const nm = String(it.name || it.designator || '').toUpperCase();
+    if (ADMIN_RE.test(nm)) return false;
+    if ((limitToFt(it.lowerLimit) ?? 0) > MAX_BASE_FT) return false;
+    if (limitToFt(it.upperLimit) == null) return false;
+    const cell = cellOf(it);
+    if (!cell) return false;
+    const k = cell.join('_');
+    (byCell.get(k) ?? byCell.set(k, new Map()).get(k)).set(it._id, compactItem(it));
+    return true;
 }
 
 async function main() {
-    const key = await getKey();
     fs.mkdirSync(CELLS_DIR, { recursive: true });
-
-    let state = { cursor: 0, updated: 0, pending: [] };
-    try { state = { ...state, pending: [], ...JSON.parse(fs.readFileSync(CRAWL_STATE, 'utf8')) }; } catch {  }
-    const tiles = tilesWorld();
-    console.log(`Crawl mondial : ${tiles.length} tuiles 5° (masque continental), curseur ${state.cursor}, ${state.pending.length} tuile(s) à reprendre, budget ${BUDGET_MIN || '∞'} min`);
-
     const now = new Date().toISOString();
-    // --tuile=45,5 : collecte cette seule tuile 5° (coin sud-ouest), par exemple pour combler un trou signalé.
-    if (args.tuile) {
-        const [la, lo] = args.tuile.split(',').map(Number);
-        const ti = tiles.findIndex(t => t[0] === la && t[1] === lo);
-        if (ti < 0) throw new Error(`Tuile ${args.tuile} inconnue (coin sud-ouest multiple de 5, sur terre)`);
-        const r = await crawlTile(tiles[ti], key, now);
-        if (r.ok) state.pending = (state.pending || []).filter(x => x !== ti);
-        saveState(state);
-        console.log(`Tuile ${args.tuile} (n° ${ti}) : ${r.ok ? 'complète' : 'INCOMPLÈTE'}, ${r.touched} cellules écrites.`);
-        return;
-    }
-    let touched = 0;
-    const pending = new Set((state.pending || []).filter(ti => Number.isInteger(ti) && ti >= 0 && ti < tiles.length));
-    for (const ti of [...pending]) {
-        if (Date.now() > DEADLINE) break;
-        const r = await crawlTile(tiles[ti], key, now);
-        touched += r.touched;
-        if (r.ok) pending.delete(ti);
-        if (r.budget) break;
-    }
+    const pays = await paysExportes();
+    console.log(`Exports openAIP : ${pays.length} pays`);
 
-    for (let ti = state.cursor; ti < tiles.length; ti++) {
-        const r = await crawlTile(tiles[ti], key, now);
-        touched += r.touched;
-        if (r.budget) { state.cursor = ti; break; }
-        if (!r.ok) pending.add(ti);
-        state.cursor = ti + 1;
-        state.updated = touched;
-        state.pending = [...pending];
-        saveState(state);
-        if (Date.now() > DEADLINE) { console.log('Budget épuisé — arrêt propre.'); break; }
+    // Tout est téléchargé avant d'écrire : une cellule n'est réécrite qu'avec toutes ses sources.
+    const byCell = new Map();
+    for (const cc of pays) {
+        const items = await telecharger(`${EXPORTS}/${cc}_asp.json`);
+        if (!Array.isArray(items)) throw new Error(`${cc}_asp.json : tableau attendu`);
+        let n = 0;
+        for (const it of items) if (classer(it, byCell)) n++;
+        console.log(`  ${cc} : ${items.length} espaces, ${n} retenus`);
         await sleep(DELAY_MS);
     }
 
-    if (state.cursor >= tiles.length) state.cursor = 0;
-    state.pending = [...pending];
-    saveState(state);
-    console.log(`OK : curseur ${state.cursor}/${tiles.length}, ${state.pending.length} tuile(s) en attente, ${touched} cellules écrites ce run.`);
+    // Cellules des terres sans zone : une entrée dans l'index au lieu d'un fichier (quota de fichiers Free).
+    const terres = new Set();
+    for (const [la, lo, lb, lrb] of tilesWorld())
+        for (let lat = la; lat < lb; lat++) for (let lon = lo; lon < lrb; lon++) terres.add(`${lat}_${lon}`);
+    let pleines = 0, vides = 0;
+    for (const k of new Set([...terres, ...byCell.keys()])) {
+        const arr = byCell.has(k) ? [...byCell.get(k).values()] : [];
+        const fichier = path.join(CELLS_DIR, `${k}.json`);
+        if (arr.length) {
+            VIDES.delete(k);
+            fs.writeFileSync(fichier, JSON.stringify({ ts: now, n: arr.length, items: arr }));
+            pleines++;
+        } else {
+            VIDES.add(k);
+            fs.rmSync(fichier, { force: true });
+            vides++;
+        }
+    }
+    fs.writeFileSync(VIDES_FILE, JSON.stringify(encoderVides(VIDES)) + '\n');
+    fs.rmSync(CRAWL_STATE, { force: true });
+    const nZones = [...byCell.values()].reduce((a, m) => a + m.size, 0);
+    console.log(`OK : ${nZones} zones → ${pleines} cellules écrites, ${vides} cellules vides.`);
 }
 
 main().catch(e => { console.error(e); process.exit(1); });

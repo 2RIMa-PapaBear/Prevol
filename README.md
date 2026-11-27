@@ -399,6 +399,7 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 ## Journal des versions
 <!-- Journal régénéré automatiquement par scripts/update-docs.mjs à chaque `npm run pub`. -->
 <!-- debut journal -->
+- **2026-11-27** — Espaces aériens : exports openAIP par pays à la place du crawl par zone, coupé par l'API
 - **2026-11-27** — Plan de vol : alerte quand les espaces aériens de la route sont incomplets ; crawl openAIP : code HTTP des pages refusées et collecte d'une…
 - **2026-11-27** — AIRAC: fréquences eAIP + sup AIP (2026-11-27)
 - **2026-11-27** — README : journal des versions (vents en altitude, calcul sans vent signalé, voyant GPS)
@@ -413,9 +414,8 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 - **2026-11-26** — Mise à jour de l'appli : bandeau « Nouvelle version disponible », plus d'échec silencieux au chargement d'un module, précache du canal test…
 - **2026-11-26** — TAF lu après minuit UTC : GO/NO-GO, alertes et vent des perfs sur la bonne période ; centrage : alerte quand le chargement n'est pas…
 - **2026-11-26** — Rapport Search Console : contrôle hebdomadaire de /test/ dans Google, alerte dans le titre de l'Issue quand Disallow: /test/ peut être posé…
-- **2026-11-26** — README : journal des versions (AIRAC novembre, nouveaux guides)
 <!-- fin journal -->
-<!-- docs:lastSha=a83b9302d39d52ab894c1a771ab27cb40fa22e61 -->
+<!-- docs:lastSha=aec1b3c8a2454e01ef1cd56b12b602f9cb6c9ed3 -->
 
 
 
