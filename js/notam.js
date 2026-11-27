@@ -2,6 +2,7 @@ import { config } from './config.js';
 import { getAirportByICAO, getAirportsInBbox } from './ui-module.js';
 import { state, memoGet, escapeHtml, defilement } from './core.js';
 import { makeCollapsible } from './collapsible.js';
+import { bandeauAgeNotam } from './data-age.js';
 import { distanceNm } from './geo.js';
 import { analyserNotams, bandeauHtml, fenetreVol, libelleNiveau, libelleSujet, libelleNotes } from './notam-hazards.js';
 
@@ -736,11 +737,9 @@ function _refreshSummary() {
     _staleDayBanner(el);
 }
 function _staleDayBanner(el) {
-    if (!_lastFetchTs) return;
-    const d = new Date(_lastFetchTs);
-    if (d.toDateString() === new Date().toDateString()) return;
-    const fr = isFr();
-    el.innerHTML = `${escapeHtml(el.textContent)} <b class="notam-stale"> — ${fr ? `dossier du ${d.toLocaleDateString()} : actualisez !` : `briefing from ${d.toLocaleDateString()}: refresh!`}</b>`;
+    const b = bandeauAgeNotam(_lastFetchTs);
+    if (!b) return;
+    el.innerHTML = `${escapeHtml(el.textContent)} <b class="${b.level === 'old' ? 'notam-stale' : 'notam-aging'}"> — ${escapeHtml(b.text)}</b>`;
 }
 if (typeof window === 'undefined') {
 } else {
@@ -756,6 +755,9 @@ const _finPoll = setTimeout(() => clearInterval(_poll), 120000);
 // pendant 120 s. Dans le navigateur, une minuterie est un nombre : aucun effet.
 _poll?.unref?.();
 _finPoll?.unref?.();
+// L'ancienneté du dossier se recalcule avec le temps : appli restée ouverte, téléphone rallumé avant le vol.
+setInterval(_refreshSummary, 60000)?.unref?.();
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') _refreshSummary(); });
 function _resetOnModeChange() {
     _flat = [];
     const results = _body?.querySelector('#notam-results');

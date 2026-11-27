@@ -77,3 +77,21 @@ test('nextAgeState : le type est porté et survit à une panne réseau', () => {
     const metar = nextAgeState(offline, { obsTimeMs: 2000, type: 'metar' });
     assert.equal(metar.type, 'metar');
 });
+
+test('SERA.2010 b) : ancienneté du dossier NOTAM jugée en durée, pas au jour calendaire', async () => {
+    const { bandeauAgeNotam } = await import('../js/data-age.js');
+    const now = Date.UTC(2026, 10, 27, 17, 0, 0);
+    const il = (min) => now - min * 60000;
+    assert.equal(bandeauAgeNotam(0, now, 'fr'), null, 'aucun dossier chargé : pas de bandeau');
+    assert.equal(bandeauAgeNotam(il(30), now, 'fr'), null, '30 min : à jour, comme la tuile du dossier de vol');
+    const aging = bandeauAgeNotam(il(70), now, 'fr');
+    assert.equal(aging.level, 'aging');
+    assert.equal(aging.text, 'dossier NOTAM chargé il y a 1 h 10 : pensez à l’actualiser');
+    const old = bandeauAgeNotam(il(11 * 60), now, 'fr');
+    assert.equal(old.level, 'old', 'chargé à 7 h, regardé à 18 h le même jour : périmé');
+    assert.equal(old.text, 'dossier NOTAM chargé il y a 11 h : actualisez-le avant de partir');
+    assert.match(bandeauAgeNotam(il(5 * 60), now, 'en').text, /^NOTAM briefing loaded 5 h ago: refresh it before you leave$/);
+    // Dossier de la veille à 23 h 50 (heure de Paris) regardé à 0 h 05 : 15 min, aucun bandeau, quel que soit le fuseau.
+    const veille = new Date(2026, 10, 26, 23, 50).getTime();
+    assert.equal(bandeauAgeNotam(veille, veille + 15 * 60000, 'fr'), null);
+});

@@ -336,7 +336,9 @@ export const I18N = {
         nzBannerDay: "de jour",
         nzBannerInfo: "{n} autres NOTAM classés « Info »",
         nzDisclaimer: "Tri automatique d’aide à la lecture : il ne remplace pas la lecture de tous les NOTAM.",
-        nzGoTo: "Voir le NOTAM"
+        nzGoTo: "Voir le NOTAM",
+        notamAgeAging: "dossier NOTAM chargé il y a {age} : pensez à l’actualiser",
+        notamAgeOld: "dossier NOTAM chargé il y a {age} : actualisez-le avant de partir"
     },
     en: {
         majDisponible: "A new version of Prévol is available. Reload to use it: the open page may not work properly until then.",
@@ -616,7 +618,9 @@ export const I18N = {
         nzBannerDay: "day",
         nzBannerInfo: "{n} other NOTAM rated “Info”",
         nzDisclaimer: "Automatic sorting to help reading: it does not replace reading every NOTAM.",
-        nzGoTo: "Show the NOTAM"
+        nzGoTo: "Show the NOTAM",
+        notamAgeAging: "NOTAM briefing loaded {age} ago: consider refreshing it",
+        notamAgeOld: "NOTAM briefing loaded {age} ago: refresh it before you leave"
     }
 };
 

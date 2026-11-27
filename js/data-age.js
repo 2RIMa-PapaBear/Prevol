@@ -1,7 +1,10 @@
-import { state } from './core.js';
+import { state, I18N } from './core.js';
 export const AGE_THRESHOLDS = {
     metar: { freshMin: 56, agingMin: 116 },
     taf:   { freshMin: 390, agingMin: 720 },
+    // Dossier NOTAM : à actualiser au-delà de 30 min, comme la tuile du dossier de vol ; périmé à 2 h.
+    // Un NOTAM publié dans la journée (piste fermée, zone activée) n'est pas dans un dossier plus ancien.
+    notam: { freshMin: 31, agingMin: 120 },
 };
 export function thresholdsFor(type) {
     return AGE_THRESHOLDS[type] || AGE_THRESHOLDS.metar;
@@ -39,6 +42,16 @@ export function fmtAge(min) {
     if (min < 60) return `${min} min`;
     const h = Math.floor(min / 60), m = min % 60;
     return m ? `${h} h ${String(m).padStart(2, '0')}` : `${h} h`;
+}
+// Bandeau d'ancienneté du dossier NOTAM : jugé à la durée écoulée, jamais au jour calendaire
+// (un dossier de 7 h restait « du jour » à 18 h, un dossier de 23 h 50 devenait ancien à minuit).
+export function bandeauAgeNotam(fetchTs, nowMs = Date.now(), lang = state.lang) {
+    if (!fetchTs) return null;
+    const min = metarAgeMin(fetchTs, nowMs);
+    const level = ageLevel(min, 'notam');
+    if (!level || level === 'fresh') return null;
+    const tr = I18N[lang] || I18N.fr;
+    return { level, text: tr[level === 'old' ? 'notamAgeOld' : 'notamAgeAging'].replace('{age}', fmtAge(min)) };
 }
 export function nextAgeState(prev, { obsTimeMs = null, offline = false, type = 'metar' } = {}) {
     if (offline) return { obsTimeMs: prev?.obsTimeMs ?? null, offline: true, type: prev?.type ?? type };

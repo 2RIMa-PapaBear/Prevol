@@ -4289,6 +4289,7 @@ html:not(.theme-light) .sup-pdf { color: var(--c-info); }
 :root .notam-radius-hint { color: var(--text-muted,#94A3B8); font-size: var(--fs-legende); }
 :root .notam-search-btn { padding: 6px 12px; font-size: var(--fs-legende); }
 :root .notam-stale { color: var(--fg-bad, var(--c-bad)); }
+:root .notam-aging { color: var(--fg-warn, var(--c-warn)); }
 :root .notam-orig { margin-top: 2px; }
 :root .notam-orig-toggle { cursor: pointer; color: var(--ardoise-400); font-size: var(--fs-legende); }
 :root .notam-orig-body { white-space: pre-wrap; font-size: var(--fs-legende); color: var(--ardoise-400); }
