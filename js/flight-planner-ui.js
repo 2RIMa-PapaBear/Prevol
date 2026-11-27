@@ -1,4 +1,4 @@
-import { state, escapeHtml, fetchAvecRelais, memoGet, parseMetarQnhOat, parseWindGroupToKt, signalerModuleIndisponible, defilement, chargerModule } from './core.js';
+import { state, I18N, escapeHtml, fetchAvecRelais, memoGet, parseMetarQnhOat, parseWindGroupToKt, signalerModuleIndisponible, defilement, chargerModule } from './core.js';
 import { getAirportByICAO, enrichAirport } from './ui-module.js';
 if (typeof document !== 'undefined') {
     // Bouton « Inverser » du champ Waypoints et de la carte Trajet du panneau Route de la carte.
@@ -824,7 +824,7 @@ async function _generateNavLogPdfInto({ file = false, local = false } = {}) {
         distanceKm: (() => { const km = isMulti ? plan.totalDistanceKm : plan.distanceKm; return km != null ? Math.round(km) : ''; })(),
         trueCourse: firstLeg.trueCourse ?? '', magHeading: firstLeg.magHeading ?? '',
         declination: plan.declination ?? 0,
-        wind: plan.wind || null, driftDeg: wc.driftDeg,
+        wind: plan.wind || null, ventIndisponible: !!plan.ventIndisponible, driftDeg: wc.driftDeg,
         groundSpeed: meanGroundSpeedKt(isMulti ? plan.legs : [plan]) ?? '',
         timeLabel,
         fuel: {
@@ -1502,6 +1502,7 @@ function _renderResult(container, plan, isFr, isNight, alt, tas, burn) {
         <div class="fp-route-line">${escapeHtml(routeTitleCodes(plan).map(_wpDisplayName).join(' → ') || `${from} → ${to}`)}</div>
         ${_renderInputs(from, to, fromName, toName, alt, tas, burn, isNight, isFr)}
         ${impossibleTxt ? `<div class="fp-fuel-short fp-mt10" role="alert"><i data-lucide="wind" style="width:16px;height:16px;flex-shrink:0;"></i><span>${escapeHtml(impossibleTxt)}</span></div>` : ''}
+        ${plan.ventIndisponible ? `<div class="fp-fuel-short fp-mt10" role="alert"><i data-lucide="wind" style="width:16px;height:16px;flex-shrink:0;"></i><span>${escapeHtml(I18N[isFr ? 'fr' : 'en'].fpVentIndisponible)}</span></div>` : ''}
 
         <div class="fp-grid fp-grid-line fp-mt10">
             <div class="fp-cell">

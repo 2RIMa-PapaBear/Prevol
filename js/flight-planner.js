@@ -707,6 +707,8 @@ export async function computeFlightPlan(fromIcao, toIcao, params) {
         trueCourse: Math.round(tc),
         declination,
         wind: wind ? { ...wind, altFt: params.cruiseAltFt } : null,
+        // Vent prévu absent (réseau, prévision hors de l'heure) : calcul sans vent, à signaler. Un calme réel vaut { speedKt: 0 }.
+        ventIndisponible: !wind,
         windCorrection: wc,
         trueHeading: Math.round(trueHdg),
         magHeading: magHdg,
@@ -909,6 +911,7 @@ export async function computeMultiLegFlightPlan(route, params) {
         totalDistanceKm: Math.round(totalDistanceNm * KT_TO_KMH),
         totalTimeMin: impossible ? null : ceilMin(totalTimeMin),
         wind: wind ? { ...wind, altFt: params.cruiseAltFt } : null,
+        ventIndisponible: legs.some(l => !l.wind),
         declination,
         fuel,
         cruiseAltFt: params.cruiseAltFt,

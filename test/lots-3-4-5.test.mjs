@@ -176,6 +176,39 @@ describe('Plan de vol : calcul à l\'heure de départ', async () => {
             const { computeFlightPlan } = await import('../js/flight-planner.js');
             const plan = await computeFlightPlan('LFRN', 'LFRS', { cruiseAltFt: 3000, tasKt: 100, fuelBurnLph: 30, departMs: j0 + 30 * 3600000 });
             assert.equal(plan.wind.speedKt, 30);
+            assert.equal(plan.ventIndisponible, false);
+        } finally { globalThis.fetch = fetchAvant; console.warn = warnAvant; }
+    });
+
+    test('vent prévu indisponible (heure hors prévision, réseau) : calcul sans vent signalé ; un calme réel ne l\'est pas', async () => {
+        core.memoSet('LFRN', { lat: 48.07, lon: -1.73 });
+        core.memoSet('LFRS', { lat: 47.15, lon: -1.61 });
+        core.memoSet('LFBD', { lat: 44.83, lon: -0.72 });
+        core.memoSet('LFBH', { lat: 46.18, lon: -1.20 });
+        const j0 = Math.floor(Date.now() / 86400000) * 86400000;
+        const fetchAvant = globalThis.fetch, warnAvant = console.warn;
+        console.warn = () => {};
+        globalThis.fetch = async (url) => {
+            const s = String(url);
+            if (!s.includes('api.open-meteo.com/v1/forecast') || !s.includes('windspeed')) throw new Error('hors test');
+            const n = s.match(/latitude=([^&]+)/)[1].split(',').length;
+            const hourly = { time: [] };
+            for (let h = 0; h < 48; h++) hourly.time.push(new Date(j0 + h * 3600000).toISOString().slice(0, 16));
+            for (const p of [1000, 975, 950, 925, 900, 850, 800, 700]) { hourly[`windspeed_${p}hPa`] = Array(48).fill(0); hourly[`winddirection_${p}hPa`] = Array(48).fill(0); }
+            return { ok: true, status: 200, json: async () => (n > 1 ? Array(n).fill({ hourly }) : { hourly }) };
+        };
+        try {
+            const { computeFlightPlan, computeMultiLegFlightPlan } = await import('../js/flight-planner.js');
+            const params = { cruiseAltFt: 3000, tasKt: 100, fuelBurnLph: 30 };
+            const calme = await computeFlightPlan('LFBD', 'LFBH', { ...params, departMs: j0 + 10 * 3600000 });
+            assert.equal(calme.wind.speedKt, 0);
+            assert.equal(calme.ventIndisponible, false, 'calme réel : pas d\'alerte');
+            const loin = await computeFlightPlan('LFBD', 'LFBH', { ...params, departMs: j0 + 5 * 86400000 });
+            assert.equal(loin.wind, null);
+            assert.equal(loin.ventIndisponible, true);
+            assert.equal(loin.groundSpeed, 100, 'calcul sans vent : vitesse sol = vitesse propre');
+            const multi = await computeMultiLegFlightPlan(['LFRN', 'LFBH', 'LFBD'], { ...params, departMs: j0 + 5 * 86400000 });
+            assert.equal(multi.ventIndisponible, true);
         } finally { globalThis.fetch = fetchAvant; console.warn = warnAvant; }
     });
 });

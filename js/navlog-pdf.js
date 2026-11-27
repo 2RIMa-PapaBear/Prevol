@@ -628,9 +628,13 @@ function _drawCalcPage(doc, c) {
             y = headBot + (legs.length + 1) * rowH + 10;
         }
         }
-    const note = fr
-        ? 'Calculs basés sur le vent Open-Meteo à l\'altitude de croisière et l\'élévation du relief. Le POH de l\'avion reste la référence légale.'
-        : 'Computations based on Open-Meteo winds at cruise altitude and terrain elevation. The aircraft POH remains the legal reference.';
+    const note = c.ventIndisponible
+        ? (fr
+            ? 'VENT PRÉVU INDISPONIBLE : cap, vitesse sol, temps et carburant calculés sans vent. Prévoyez une marge. Le POH de l\'avion reste la référence légale.'
+            : 'FORECAST WIND UNAVAILABLE: heading, ground speed, time and fuel computed with no wind. Allow a margin. The aircraft POH remains the legal reference.')
+        : (fr
+            ? 'Calculs basés sur le vent Open-Meteo à l\'altitude de croisière et l\'élévation du relief. Le POH de l\'avion reste la référence légale.'
+            : 'Computations based on Open-Meteo winds at cruise altitude and terrain elevation. The aircraft POH remains the legal reference.');
     const fy = FRAME_BOT - 24;
     doc.setDrawColor(...MUTED); doc.setLineWidth(0.5);
     doc.circle(L + 3.5, fy + 1, 3.2, 'S');
