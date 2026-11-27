@@ -6,6 +6,8 @@ const HPA_TO_FT = { 1000: 363, 975: 1061, 950: 1775, 925: 2503, 900: 3246, 850: 
 const KT_PER_KMH = 1 / 1.852;
 const _cache = new Map();
 const TTL_MS = 60 * 60 * 1000;
+// Prévision horaire : 30 min d'écart en temps normal, 1 h quand le départ est juste avant la première heure.
+const ECART_VENT_MAX_MS = 90 * 60 * 1000;
 function _targetMsFor(targetMs, idx) {
     if (Array.isArray(targetMs)) {
         const t = targetMs[idx];
@@ -23,6 +25,8 @@ function _parseWindsLocation(d, targetMs) {
         const dd = Math.abs(t - targetMs);
         if (dd < best) { best = dd; i = k; }
     }
+    // Au-delà, le vent serait celui d'une autre heure (prévision périmée, arrivée hors fenêtre) : pas de vent inventé.
+    if (best > ECART_VENT_MAX_MS) return null;
 
     const winds = [];
     for (const p of LEVELS_HPA) {

@@ -177,6 +177,27 @@ describe('fetchWindsAloftMulti — isobare/horaire (B1+M1, audit 27/09)', () => 
         }
     });
 
+    test('heure hors de la prévision : au-delà de 90 min de la plus proche, pas de vent (prévision périmée, arrivée hors fenêtre)', async () => {
+        _clearCache();
+        const orig = globalThis.fetch;
+        globalThis.fetch = async () =>
+            ({ ok: true, status: 200, json: async () => LOC(18.52, 37.04, 55.56, 180) });
+        const min = 60000;
+        const T10 = Date.UTC(2026, 8, 27, 10), T12 = Date.UTC(2026, 8, 27, 12);
+        try {
+            const P = { lat: 43.6, lon: 1.37 };
+            // Cache vidé à chaque appel : il regroupe les heures demandées par tranche d'une heure.
+            const vent = (t) => { _clearCache(); return fetchWindsAloft(P.lat, P.lon, t); };
+            assert.equal((await vent(T12 + 90 * min)).find(w => w.altFt === 1061).speedKt, 30, '90 min après la dernière heure : encore accepté');
+            assert.equal(await vent(T12 + 91 * min), null);
+            assert.equal(await vent(T12 + 3 * 86400000), null, '3 jours plus tard : pas le vent de la dernière heure');
+            assert.equal((await vent(T10 - 90 * min)).find(w => w.altFt === 1061).speedKt, 10, '90 min avant la première heure : encore accepté');
+            assert.equal(await vent(T10 - 91 * min), null);
+        } finally {
+            globalThis.fetch = orig;
+        }
+    });
+
     test('échec réseau : null par point, sans exception levée', async () => {
         _clearCache();
         const orig = globalThis.fetch;
