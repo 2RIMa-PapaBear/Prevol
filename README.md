@@ -399,23 +399,23 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 ## Journal des versions
 <!-- Journal régénéré automatiquement par scripts/update-docs.mjs à chaque `npm run pub`. -->
 <!-- debut journal -->
+- **2026-11-27** — openAIP: maj automatique espaces (exports) (2026-11-27)
+- **2026-11-27** — openAIP: fréquences eAIP + radio-points + sup AIP (2026-11-27)
+- **2026-11-27** — Cellules : reconnexion FTP après une coupure de Free pendant l'envoi
+- **2026-11-27** — Chrono GPS : aucune heure inventée après une coupure du suivi
+- **2026-11-27** — NOTAM : dossier de la route gardé sur l'appareil, restauré pour la même route pendant 36 h
+- **2026-11-27** — Espaces aériens : cellule gardée servie seulement si elle vient du run en ligne ; base openaip-cache réparée
+- **2026-11-27** — Secrets locaux : config.local.js chargé en local seulement, contrôle après chaque déploiement
+- **2026-11-27** — GPS : perte du verrou d'écran visible sans survol, un seul verrou d'écran
+- **2026-11-27** — NOTAM : ancienneté du dossier jugée en durée, recalculée chaque minute
+- **2026-11-27** — openAIP: fréquences eAIP + radio-points + sup AIP (2026-11-27)
+- **2026-11-27** — Cellules : manifeste d'empreintes à la place de la taille ; index des vides envoyé avant les renvois
+- **2026-11-27** — Espaces aériens : zones qui débordent de leur cellule, plus de repli openAIP par zone ; aérodromes openAIP par le relais
+- **2026-11-27** — openAIP: maj automatique espaces (exports) (2026-11-27)
+- **2026-11-27** — openAIP: fréquences eAIP + radio-points + sup AIP (2026-11-27)
 - **2026-11-27** — Espaces aériens : exports openAIP par pays à la place du crawl par zone, coupé par l'API
-- **2026-11-27** — Plan de vol : alerte quand les espaces aériens de la route sont incomplets ; crawl openAIP : code HTTP des pages refusées et collecte d'une…
-- **2026-11-27** — AIRAC: fréquences eAIP + sup AIP (2026-11-27)
-- **2026-11-27** — README : journal des versions (vents en altitude, calcul sans vent signalé, voyant GPS)
-- **2026-11-27** — Suivi GPS : voyant d'écran allumé juste après une libération du verrou par le système
-- **2026-11-27** — Plan de vol : calcul sans vent signalé quand le vent prévu est indisponible
-- **2026-11-27** — Vents en altitude : plus de vent pris à une heure distante de plus de 90 min de celle demandée
-- **2026-11-26** — Tests du précache : reprise après un échec, installation refusée après 3 essais, état hors ligne
-- **2026-11-26** — Copie hors ligne : bandeau quand la coquille est incomplète en cache, fichiers manquants retéléchargés, installation d'une nouvelle version…
-- **2026-11-26** — Flotte : fiche avion gardée en mémoire et alerte quand le stockage est plein
-- **2026-11-26** — Performances : MTOW comme masse de référence quand la fiche avion n'en a pas (R97 à R99)
-- **2026-11-26** — Synchro : réglages reçus écrits tout ou rien, message quand le stockage est plein
-- **2026-11-26** — Mise à jour de l'appli : bandeau « Nouvelle version disponible », plus d'échec silencieux au chargement d'un module, précache du canal test…
-- **2026-11-26** — TAF lu après minuit UTC : GO/NO-GO, alertes et vent des perfs sur la bonne période ; centrage : alerte quand le chargement n'est pas…
-- **2026-11-26** — Rapport Search Console : contrôle hebdomadaire de /test/ dans Google, alerte dans le titre de l'Issue quand Disallow: /test/ peut être posé…
 <!-- fin journal -->
-<!-- docs:lastSha=aec1b3c8a2454e01ef1cd56b12b602f9cb6c9ed3 -->
+<!-- docs:lastSha=0a2697a7631f6de7775843ad9bbad02728ccbe3b -->
 
 
 
