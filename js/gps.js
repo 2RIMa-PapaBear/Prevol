@@ -33,6 +33,7 @@ const T = () => isFr() ? {
     infoVol: 'Temps de vol', infoSuivi: 'Temps de suivi',
     infoAltNote: 'Altitude GPS (WGS84) — peut différer de l\'altitude baro.',
     voyantNoLock: 'Wake Lock indisponible sur ce navigateur',
+    voyantLibere: 'Écran non maintenu allumé : verrou libéré par le système, il sera redemandé au retour sur Prévol',
     errDenied: 'Position indisponible : autorisez la localisation de ce site dans votre navigateur (icône cadenas → Autorisations → Localisation).',
     errOther: 'Position GPS introuvable pour le moment — réessayez.',
     errStale: 'Fixations GPS trop espacées (plus de 10 s) : vitesse et cap momentanément indisponibles.',
@@ -67,6 +68,7 @@ const T = () => isFr() ? {
     infoVol: 'Flight time', infoSuivi: 'Tracking time',
     infoAltNote: 'GPS altitude (WGS84) — may differ from baro altitude.',
     voyantNoLock: 'Wake Lock unavailable on this browser',
+    voyantLibere: 'Screen not kept on: lock released by the system, it will be requested again when you return to Prévol',
     errDenied: 'Position unavailable: allow location for this site in your browser (padlock icon → Permissions → Location).',
     errOther: 'GPS position not found right now — try again.',
     errStale: 'GPS fixes too far apart (over 10 s): speed and heading temporarily unavailable.',
@@ -175,7 +177,7 @@ const CSS = `
 let btn = null, recBtn = null, errBox = null, errTimer = null;
 let rotBtn = null, volsBtn = null, volsCount = null, volsPanel = null;
 let mode = 'off';
-let watchId = null, wakeLock = null;
+let watchId = null, wakeLock = null, wakeLockLibere = false;
 let marker = null, circle = null, traceLine = null, traceCasing = null, trace = [];
 let lastFix = null, lastFixT = 0, lastHdg = 0, haveHdg = false;
 let lastAcc = 8;
@@ -385,23 +387,32 @@ function _volInfoHtml() {
         note: t.infoAltNote,
     });
 }
+// Le système peut libérer le verrou (économie d'énergie, appel, changement d'appli) : le voyant doit le montrer.
+// Il est redemandé au retour au premier plan (visibilitychange).
 async function requestWakeLock() {
+    if (wakeLock && !wakeLock.released) return;
     try {
-        wakeLock = await navigator.wakeLock.request('screen');
-        wakeLock.addEventListener('release', () => {  });
+        const verrou = await navigator.wakeLock.request('screen');
+        if (mode === 'off') { verrou.release().catch(() => {}); return; } // suivi arrêté pendant la demande
+        wakeLock = verrou;
+        wakeLockLibere = false;
+        verrou.addEventListener('release', () => {
+            if (wakeLock === verrou) { wakeLock = null; wakeLockLibere = mode !== 'off'; updateVoyant(); }
+        });
     } catch (e) {  }
     updateVoyant();
 }
 function releaseWakeLock() {
     try { wakeLock && wakeLock.release(); } catch (e) {  }
     wakeLock = null;
+    wakeLockLibere = false;
     updateVoyant();
 }
 function updateVoyant() {
     if (!btn) return;
     const t = T();
     btn.classList.toggle('on', mode !== 'off');
-    if (mode !== 'off') btn.title = t.titleStop + ' — ' + (wakeLock ? t.voyantLock : t.voyantNoLock);
+    if (mode !== 'off') btn.title = t.titleStop + ' — ' + (wakeLock ? t.voyantLock : (wakeLockLibere ? t.voyantLibere : t.voyantNoLock));
 }
 document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible' && mode !== 'off') requestWakeLock();
