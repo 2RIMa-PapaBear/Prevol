@@ -21,7 +21,7 @@ def fit(draw, text, font_fn, size, max_w):
             return f
         size -= 2
     return font_fn(size)
-shot = Image.open("docs/capture-meteo.png").convert("RGB")
+shot = Image.open("captures/capture-meteo.png").convert("RGB")
 sh = 500
 sw = round(shot.width * sh / shot.height)
 shot = shot.resize((sw, sh), Image.LANCZOS)

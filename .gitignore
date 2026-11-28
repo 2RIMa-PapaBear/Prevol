@@ -99,3 +99,6 @@ fraicheur.md
 
 data/*.json.gz
 .deploy-test-empreintes.json
+
+# Manuels, règlements et documents de travail : jamais sur GitHub ni en ligne
+docs/

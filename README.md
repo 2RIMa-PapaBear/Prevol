@@ -12,11 +12,11 @@ dans une PWA installable qui fonctionne aussi hors ligne.
 
 | Météo & rose des vents | Performance décollage |
 |:---:|:---:|
-| ![METAR décodé, rose des vents et widgets météo](docs/capture-meteo.png) | ![Panneau performance décollage avec schéma en coupe](docs/capture-perfs-decollage.png) |
+| ![METAR décodé, rose des vents et widgets météo](captures/capture-meteo.png) | ![Panneau performance décollage avec schéma en coupe](captures/capture-perfs-decollage.png) |
 
 | Calcul de navigation | Carte régionale & profil d'élévation |
 |:---:|:---:|
-| ![Calcul de navigation LFPB → LFRM](docs/capture-navigation.png) | ![Carte régionale avec route et profil d'élévation](docs/capture-carte-regionale.png) |
+| ![Calcul de navigation LFPB → LFRM](captures/capture-navigation.png) | ![Carte régionale avec route et profil d'élévation](captures/capture-carte-regionale.png) |
 
 ---
 

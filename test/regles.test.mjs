@@ -2,15 +2,15 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 
-// Chaque ligne de docs/regles.md doit retrouver son ancre dans le code : une règle supprimée
+// Chaque ligne de regles.md doit retrouver son ancre dans le code : une règle supprimée
 // ou modifiée sans mise à jour du tableau fait échouer un test nommé par sa référence.
 const RACINE = new URL('../', import.meta.url);
-const lignes = fs.readFileSync(new URL('docs/regles.md', RACINE), 'utf8').split(/\r?\n/)
+const lignes = fs.readFileSync(new URL('regles.md', RACINE), 'utf8').split(/\r?\n/)
     .filter(l => /^\|\s*R\d+\s*\|/.test(l))
     .map(l => l.split('|').slice(1, -1).map(c => c.trim()))
     .map(([id, regle, seuil, ref, fichier, ancre]) => ({ id, regle, seuil, ref, fichier, ancre: ancre.replace(/^`|`$/g, '') }));
 
-test('docs/regles.md : tableau lu, identifiants uniques', () => {
+test('regles.md : tableau lu, identifiants uniques', () => {
     assert.ok(lignes.length >= 40, `${lignes.length} règles lues`);
     const ids = lignes.map(r => r.id);
     assert.equal(new Set(ids).size, ids.length);
@@ -40,6 +40,6 @@ for (const r of lignes) {
     test(`${r.id} — ${r.ref} : ${r.regle}${seuil}`, () => {
         if (!sources.has(r.fichier)) sources.set(r.fichier, fs.readFileSync(new URL(r.fichier, RACINE), 'utf8'));
         assert.ok(contientAncre(sources.get(r.fichier), r.ancre),
-            `${r.fichier} ne contient plus « ${r.ancre} » : règle ${r.id} (${r.ref}) supprimée ou modifiée. Mettre à jour docs/regles.md.`);
+            `${r.fichier} ne contient plus « ${r.ancre} » : règle ${r.id} (${r.ref}) supprimée ou modifiée. Mettre à jour regles.md.`);
     });
 }
