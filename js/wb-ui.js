@@ -86,7 +86,7 @@ function _tanksHtml(def, q, isFr, armTxt, loadsHtml = '') {
                 <div class="wb-tanks-plan" style="aspect-ratio:${def.plan.w} / ${def.plan.h};">
                     <svg class="wb-tanks-svg" viewBox="0 0 ${def.plan.w} ${def.plan.h}" role="img" aria-label="${isFr ? 'Vue de dessus de l’avion : réservoirs, sièges et bagages' : 'Top view of the aircraft: tanks, seats and baggage'}"><g class="wb-plan-tanks"></g><g class="wb-plan-loads"></g></svg>
                     <div class="wb-tanks-lines" aria-hidden="true"></div>
-                    <svg class="wb-tanks-svg wb-tanks-textes" viewBox="0 0 ${def.plan.w} ${def.plan.h}" aria-hidden="true"><g class="wb-plan-tanks-txt"></g><g class="wb-plan-loads-txt"></g></svg>
+                    <svg class="wb-tanks-svg wb-tanks-textes" viewBox="0 0 ${def.plan.w} ${def.plan.h}" aria-hidden="true"><g class="wb-plan-loads-txt"></g></svg>
                 </div>
                 ${loadsHtml}
             </div>
@@ -109,7 +109,7 @@ function _tanksHtml(def, q, isFr, armTxt, loadsHtml = '') {
 function _drawTanks(body, def, q, isFr) {
     const svg = body.querySelector('.wb-plan-tanks');
     if (!svg) return;
-    let html = '', txt = '';
+    let html = '';
     let n = 0;
     for (const t of def.tanks) {
         const fills = partFills(t, q[t.id]);
@@ -124,15 +124,8 @@ function _drawTanks(body, def, q, isFr) {
                 + `<polygon class="wb-tank-outline" points="${pts}"/>`;
         });
         if (t.cap) html += `<circle class="wb-tank-cap" cx="${t.cap[0]}" cy="${t.cap[1]}" r="5"/><circle class="wb-tank-cap-dot" cx="${t.cap[0]}" cy="${t.cap[1]}" r="1.6"/>`;
-        const bas = def.lowLampL > 0 && (q[t.id] || 0) <= def.lowLampL;
-        const ly = t.labelY ?? 232;
-        txt += `<text class="wb-tank-side" x="${t.labelX}" y="${ly}" text-anchor="middle">${_majuscule(isFr ? t.fr : t.en)}</text>`
-            + `<text class="wb-tank-qty${bas ? ' low' : ''}" x="${t.labelX}" y="${ly + 24}" text-anchor="middle">${_litres(q[t.id] || 0)}</text>`;
     }
     svg.innerHTML = html;
-    // Textes dans le calque posé au-dessus du dessin : les traits de l'avion ne les barrent pas.
-    const txtG = body.querySelector('.wb-plan-tanks-txt');
-    if (txtG) txtG.innerHTML = txt;
     for (const t of def.tanks) {
         const v = q[t.id] || 0;
         const cellEl = body.querySelector(`.wb-tank[data-tank="${t.id}"]`);

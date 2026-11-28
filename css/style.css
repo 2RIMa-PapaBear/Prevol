@@ -99,6 +99,9 @@
     --carte-encre: #101828;
     --carte-bleu: #0040A0;
     --carte-rouge-mil: #E03020;
+    --rayon-local: #38BDF8;
+    --rayon-local-encre: #0C4A6E;
+    --rayon-local-fond: rgba(255, 255, 255, .92);
     --drapeau-bleu-doux: #5B8DEF;
     --drapeau-rouge: #D52B1E;
     --gris-impression-trait: #CCCCCC;
@@ -2090,9 +2093,6 @@ html.theme-light .wb-dot-zf { background: var(--wb-empty, #475569); }
 .wb-tank-outline { fill: var(--c-ok); fill-opacity: 0.12; stroke: var(--c-ok); stroke-width: 1.5; }
 .wb-tank-cap { fill: var(--inner-bg); stroke: var(--text-color); stroke-width: 1.5; }
 .wb-tank-cap-dot { fill: var(--text-color); }
-.wb-tank-side { font-size: 13px; fill: var(--text-muted); }
-.wb-tank-qty { font-family: 'DM Mono', monospace; font-size: 17px; font-weight: 700; fill: var(--text-color); }
-.wb-tank-qty.low { fill: var(--fg-bad, var(--c-bad)); }
 .wb-load-box { fill: var(--primary, var(--c-info)); fill-opacity: 0.1; stroke: var(--primary, var(--c-info)); stroke-width: 1.2; }
 .wb-load-level { fill: var(--primary, var(--c-info)); fill-opacity: 0.7; }
 .wb-load-level.over { fill: var(--fg-bad, var(--c-bad)); }
@@ -3882,7 +3882,7 @@ body.panel-order-moving * {
 .agglo-btn-climb:hover { background: var(--primary-fill-hover); }
 .agglo-pin { background: none; border: 0; }
 .rayon-local-icone { background: none; border: 0; }
-.rayon-local-etiquette { position: absolute; transform: translate(-50%, -50%); white-space: nowrap; font: 700 var(--fs-legende) 'DM Mono', monospace; color: #0C4A6E; background: rgba(255, 255, 255, .92); border: 1.5px solid #38BDF8; border-radius: var(--radius-full); padding: 2px 8px; box-shadow: var(--ombre-1); pointer-events: auto; }
+.rayon-local-etiquette { position: absolute; transform: translate(-50%, -50%); white-space: nowrap; font: 700 var(--fs-legende) 'DM Mono', monospace; color: var(--rayon-local-encre); background: var(--rayon-local-fond); border: 1.5px solid var(--rayon-local); border-radius: var(--radius-full); padding: 2px 8px; box-shadow: var(--ombre-1); pointer-events: auto; }
 .agglo-pin-ico { width: 28px; height: 28px; border-radius: var(--radius-sm); display: grid; place-items: center; background: var(--blanc); border: 2.5px solid var(--c-bad); box-shadow: var(--ombre-1); box-sizing: border-box; }
 .agglo-pin-nb { font: 700 var(--fs-corps) 'DM Mono', monospace; color: var(--c-bad); }
 .agglo-groupe-liste { display: flex; flex-direction: column; gap: var(--sp-1); margin: var(--sp-2) 0; max-height: 150px; overflow-y: auto; }

@@ -47,7 +47,7 @@ const _dr400 = ({ unusableL, rules, banquette }) => ({
         { station: 'Bagages', rects: [_rect(PLAN_DR400, DR400_REF, -0.32, 0.32, 1.72, 2.08)], label: true },
     ],
     tanks: [{
-        id: 'M', fr: 'principal', en: 'main', capacityL: 110, unusableL, labelX: 180, labelY: 168,
+        id: 'M', fr: 'principal', en: 'main', capacityL: 110, unusableL,
         cap: _dr(-0.5, 1.95),
         parts: [{ capacityL: 110, poly: _poly(PLAN_DR400, DR400_REF, -0.5, 0.5, 0.9, 1.34) }],
     }],
@@ -76,7 +76,7 @@ const _da20 = ({ capacityL, unusableL, rules, extension }) => ({
         ...(extension ? [{ station: 'Extension soute', rects: [_rect(PLAN_DA20, DA20_REF, -0.17, 0.17, 1.4, 1.75)], label: true }] : []),
     ],
     tanks: [{
-        id: 'M', fr: 'principal', en: 'main', capacityL, unusableL, labelX: 130, labelY: 164,
+        id: 'M', fr: 'principal', en: 'main', capacityL, unusableL,
         cap: _da(-0.55, 0.95),
         parts: [{ capacityL, poly: _poly(PLAN_DA20, DA20_REF, -0.46, 0.46, 0.56, 1.08) }],
     }],
@@ -129,14 +129,14 @@ export const FUEL_TANKS = {
         ],
         tanks: [
             {
-                id: 'L', fr: 'gauche', en: 'left', capacityL: 63, unusableL: 3.5, labelX: 180, cap: [195, 130],
+                id: 'L', fr: 'gauche', en: 'left', capacityL: 63, unusableL: 3.5, cap: [195, 130],
                 parts: [
                     { capacityL: 37, poly: [[224, 110], [259, 110], [259, 140], [224, 140]] },
                     { capacityL: 26, poly: [[170, 111.3], [220, 110], [220, 140], [170, 140]] },
                 ],
             },
             {
-                id: 'R', fr: 'droit', en: 'right', capacityL: 63, unusableL: 3.5, labelX: 420, cap: [406, 130],
+                id: 'R', fr: 'droit', en: 'right', capacityL: 63, unusableL: 3.5, cap: [406, 130],
                 parts: [
                     { capacityL: 37, poly: [[342, 110], [377, 110], [377, 140], [342, 140]] },
                     { capacityL: 26, poly: [[381, 110], [431, 111.3], [431, 140], [381, 140]] },
