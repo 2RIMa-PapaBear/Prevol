@@ -140,15 +140,16 @@ describe('symboles SVG recomposés (cardinaux COLLÉS, cotes mesurées)', () => 
     });
 });
 
-describe('MILITARY_OVERRIDES (saisies pilote)', () => {
-    test('LFRH Lorient Lann-Bihoué : militaire malgré statut SIA « RST »', () => {
-        assert.ok(MILITARY_OVERRIDES.has('LFRH'));
-        assert.equal(classifyOaciSymbol('LFRH', AF('RST'), RW('béton')).icon, 'militaire-piste-dur');
-        MILITARY_OVERRIDES.delete('LFRH');
+describe('MIXTE_OVERRIDES (saisies pilote)', () => {
+    test('LFRH Lorient Lann-Bihoué : civil et militaire malgré statut SIA « RST »', () => {
+        assert.ok(MIXTE_OVERRIDES.has('LFRH'));
+        assert.ok(!MILITARY_OVERRIDES.has('LFRH'));
+        assert.equal(classifyOaciSymbol('LFRH', AF('RST'), RW('béton')).icon, 'mixte-piste-dur');
+        MIXTE_OVERRIDES.delete('LFRH');
         try {
             assert.equal(classifyOaciSymbol('LFRH', AF('RST'), RW('béton')).icon, 'civil-piste-dur');
         } finally {
-            MILITARY_OVERRIDES.add('LFRH');
+            MIXTE_OVERRIDES.add('LFRH');
         }
     });
 });
@@ -163,8 +164,8 @@ describe('étrangers : RETOUR AUX OLIVES MÉTÉO (retour pilote 28/09)', () => {
         assert.equal(classifyOaciSymbol('ZZZZ', null, null, null), null);
     });
 
-    test('un LF reste prioritairement SIA (militaire LFRH malgré base)', () => {
-        assert.equal(classifyOaciSymbol('LFRH', { statut: 'RST' }, [{ d: '07/25', surf: 'béton', main: true }], { surface: 'ASP' }).icon, 'militaire-piste-dur');
+    test('un LF reste prioritairement SIA (civil et militaire LFRH malgré base)', () => {
+        assert.equal(classifyOaciSymbol('LFRH', { statut: 'RST' }, [{ d: '07/25', surf: 'béton', main: true }], { surface: 'ASP' }).icon, 'mixte-piste-dur');
     });
 });
 

@@ -415,6 +415,8 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 ## Journal des versions
 <!-- Journal régénéré automatiquement par scripts/update-docs.mjs à chaque `npm run pub`. -->
 <!-- debut journal -->
+- **2026-11-28** — Carte : LFRH Lorient Lann-Bihoué affiché en terrain civil et militaire (symbole OACI mixte) au lieu de militaire
+- **2026-11-28** — Verdict : pire cas TEMPO/PROB, SIGMET mieux lus (MTW, TSGR, limites en ligne, expirés), METAR incomplet jamais VMC, nuit à l'heure visée
 - **2026-11-28** — Carte régionale : bouton « Rayon » pour afficher ou masquer le rayon d'action du vol local (cadrage sur le cercle, choix gardé sur…
 - **2026-11-28** — Journal des versions : suppression des bandeaux de consignes du centrage
 - **2026-11-28** — Centrage : bandeaux de consignes du manuel retirés pour tous les avions (DR400-140, DA20-A1, WT9) ; notices ajustées
@@ -428,10 +430,8 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 - **2026-11-28** — Centrage DR400-120/140 et DA20-A1/C1 : réservoirs, sièges et bagages dessinés sur l'avion, chiffres des manuels (DA20-C1 AFM rév. 28, 800…
 - **2026-11-28** — Carte régionale : bouton « Circuit VAC » de nouveau affiché en prod
 - **2026-11-28** — Centrage WT9 LSA : réservoirs, sièges et soutes dessinés sur l'avion, chiffres du manuel 2021 (RES 16 L, 3,5 L inutilisables, 120 kg,…
-- **2026-11-28** — Notices : verdict au pire cas TEMPO/PROB, nuit à l'heure visée, SIGMET (MTW, TSGR, DS/SS, limites, expirés), METAR incomplet, QNH NO-GO dès…
-- **2026-11-27** — Notices et journal : dossier NOTAM gardé sur l'appareil, voyant GPS, coupure du suivi
 <!-- fin journal -->
-<!-- docs:lastSha=95d1ba73d8b4d999ceb584f4e1628ca092c73983 -->
+<!-- docs:lastSha=5089aeb7eb1dcaec635d300fd617e952af5d6a84 -->
 
 
 

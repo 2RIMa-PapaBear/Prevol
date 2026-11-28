@@ -12,10 +12,11 @@ export const MANUAL_OVERRIDES = new Map([
     ['LFPI', { icon: 'civil-helistation' }],
     ['LFPY', { icon: 'desaffecte' }],
 ]);
+// Lorient Lann-Bihoué : base de l'aéronavale ouverte au trafic civil (statut SIA « RST ») → symbole civil et militaire.
 export const MIXTE_OVERRIDES = new Set([
+    'LFRH',
 ]);
 export const MILITARY_OVERRIDES = new Set([
-    'LFRH',
     'LFBC',
     'LFBM',
     'LFKS',
