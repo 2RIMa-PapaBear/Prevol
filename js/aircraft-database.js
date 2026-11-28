@@ -151,23 +151,25 @@ export const AIRCRAFT_DB = [
         name: 'Dynamic WT9 LSA', type: 'WT9-LSA',
         groundRoll: 482, fiftyFt: 1027,
         safetyMargin: 15, cruiseSpeedKt: 100, fuelBurnLph: 18,
-        unusableFuelL: 6,
+        unusableFuelL: 7,
         xwindLimitKt: 12, reserveExtraMin: 5, vfrDayOnly: true,
         ldgRoll: 246, ldgFifty: 863,
         wb: {
             units: { mass: 'kg', arm: 'm' },
             emptyMassKg: 354, emptyArmMm: 2641,
             // Masse de référence : distances du manuel (482 ft / 1027 ft, piste en dur, niveau de la mer, 15 °C) établies à la MTOW de 600 kg.
-            mtowKg: 600, refMassKg: 600,
+            mtowKg: 600, refMassKg: 600, minPilotKg: 55,
             fuelDensity: 0.72,
             envelope: [
                 [405, 2704], [542.5, 2704], [600, 2748],
                 [600, 2824], [465.3, 2824], [445, 2810], [405, 2713],
             ],
             stations: [
-                { name: 'Pilote', armMm: 3130, maxKg: 115, fuel: false },
-                { name: 'Passager 1', armMm: 3130, maxKg: 115, fuel: false },
-                { name: 'Bagages', armMm: 3795, maxKg: 40, fuel: false },
+                { name: 'Pilote', armMm: 3130, maxKg: 120, fuel: false },
+                { name: 'Passager 1', armMm: 3130, maxKg: 120, fuel: false },
+                // POH AS-POH-01-000 R6 §6.5.1 : bagages avant 2 × 10 kg (bras 2,580 m), arrière 2 × 20 kg (bras 3,795 m).
+                { name: 'Bagages avant', armMm: 2580, maxKg: 20, fuel: false },
+                { name: 'Bagages arrière', armMm: 3795, maxKg: 40, fuel: false },
                 { name: 'Carburant', armMm: 2580, capacityL: 126, fuel: true },
             ],
         },

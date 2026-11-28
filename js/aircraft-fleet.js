@@ -3,6 +3,8 @@ import { AIRCRAFT_DB } from './aircraft-database.js';
 
 const LS_FLEET = 'ac-fleet';
 const LS_ACTIVE = 'ac-active-id';
+const LS_WT9_POH2021 = 'ac-wt9-poh2021';
+const LS_FICHES_IGNOREES = 'ac-fiches-ignorees';
 const DEFAULT_AIRCRAFT = (() => {
     const card = AIRCRAFT_DB.find(a => a.type === 'DR400-120');
     const def = { registration: '', ...card };
@@ -83,6 +85,23 @@ export function getFleet() {
         }
     }
     if (refMigrated) _writeLs(LS_FLEET, fleet);
+    // WT9 LSA créé depuis l'ancienne fiche (manuel 2013) : passage aux chiffres du POH AS-POH-01-000 R6 (2021),
+    // seulement pour les valeurs restées celles de l'ancienne fiche. Une seule fois : une valeur remise ensuite
+    // à la main par le pilote est conservée.
+    let wt9Migrated = false;
+    const fWt9 = _readLs(LS_WT9_POH2021, null) ? null : AIRCRAFT_DB.find(c => c.type === 'WT9-LSA');
+    if (fWt9) _writeLs(LS_WT9_POH2021, true);
+    for (const a of fleet) {
+        if (a?.type !== 'WT9-LSA' || !fWt9) continue;
+        const sig = (a.wb?.stations || []).map(s => `${s.name}/${s.armMm}/${s.maxKg ?? s.capacityL}`).join('|');
+        if (sig === 'Pilote/3130/115|Passager 1/3130/115|Bagages/3795/40|Carburant/2580/126') {
+            a.wb.stations = fWt9.wb.stations.map(s => ({ ...s }));
+            if (!(a.wb.minPilotKg > 0)) a.wb.minPilotKg = fWt9.wb.minPilotKg;
+            wt9Migrated = true;
+        }
+        if (a.unusableFuelL === 6) { a.unusableFuelL = fWt9.unusableFuelL; wt9Migrated = true; }
+    }
+    if (wt9Migrated) _writeLs(LS_FLEET, fleet);
 
     return fleet;
 }
@@ -131,6 +150,74 @@ export function updateAircraft(id, data) {
     _writeLs(LS_FLEET, fleet);
     _notifyFleetChanged();
     return fleet[idx];
+}
+// Mise à jour proposée depuis la base des avions. Seules les données du manuel de vol sont comparées :
+// la masse et le bras à vide (pesée de l'avion), l'immatriculation, les unités et les réglages personnels
+// (vitesse, consommation, marges, réserve perso) restent ceux du pilote.
+const _CHAMPS_FICHE = [
+    ['groundRoll', 'roulage au décollage', 'take-off roll'],
+    ['fiftyFt', 'décollage 15 m', 'take-off over 50 ft'],
+    ['ldgRoll', 'roulage à l’atterrissage', 'landing roll'],
+    ['ldgFifty', 'atterrissage 15 m', 'landing over 50 ft'],
+    ['unusableFuelL', 'carburant inutilisable', 'unusable fuel'],
+    ['xwindLimitKt', 'vent traversier démontré', 'demonstrated crosswind'],
+    ['vfrDayOnly', 'VFR de jour seulement', 'day VFR only'],
+];
+const _CHAMPS_CENTRAGE = [
+    ['mtowKg', 'masse maximale', 'maximum mass'],
+    ['refMassKg', 'masse de référence', 'reference mass'],
+    ['minPilotKg', 'masse minimale du pilote', 'minimum pilot mass'],
+    ['fuelDensity', 'densité du carburant', 'fuel density'],
+    ['envelope', 'enveloppe de centrage', 'CG envelope'],
+    ['stations', 'postes de chargement', 'loading stations'],
+];
+function _ficheDe(a) {
+    const f = a?.type ? AIRCRAFT_DB.find(c => c.type === a.type) : null;
+    return f?.wb ? f : null;
+}
+function _valeursFiche(fiche) {
+    const ref = _sanitize({ ...fiche, wb: fiche.wb });
+    const v = {};
+    for (const [k] of _CHAMPS_FICHE) v[k] = ref[k];
+    v.wb = {};
+    for (const [k] of _CHAMPS_CENTRAGE) v.wb[k] = ref.wb[k];
+    return v;
+}
+const _egal = (x, y) => JSON.stringify(x ?? null) === JSON.stringify(y ?? null);
+// Avions de la flotte dont la fiche de la base diffère, avec la liste des écarts. Un avion sans centrage n'est
+// pas concerné ; une proposition écartée ne revient qu'à la prochaine évolution de la fiche.
+export function fleetDbUpdates() {
+    const ignorees = _readLs(LS_FICHES_IGNOREES, {}) || {};
+    const out = [];
+    for (const a of getFleet()) {
+        const fiche = _ficheDe(a);
+        if (!fiche || !a.wb) continue;
+        const v = _valeursFiche(fiche);
+        const sig = JSON.stringify(v);
+        if (ignorees[a.id] === sig) continue;
+        // Les deux côtés passent par la même normalisation : un avion créé depuis la fiche ne diffère pas d'elle.
+        const n = _sanitize(a);
+        const changes = [];
+        for (const [k, fr, en] of _CHAMPS_FICHE) if (!_egal(n[k], v[k])) changes.push({ key: k, fr, en });
+        for (const [k, fr, en] of _CHAMPS_CENTRAGE) if (!_egal(n.wb?.[k], v.wb[k])) changes.push({ key: `wb.${k}`, fr, en });
+        if (changes.length) out.push({ id: a.id, label: a.registration || a.name, ficheName: fiche.name, changes, sig });
+    }
+    return out;
+}
+export function applyDbUpdate(id) {
+    const a = getFleet().find(x => x.id === id);
+    const fiche = _ficheDe(a);
+    if (!a || !fiche || !a.wb) return null;
+    const v = _valeursFiche(fiche);
+    return updateAircraft(id, { ...v, wb: { ...a.wb, ...v.wb } });
+}
+export function dismissDbUpdate(id) {
+    const a = getFleet().find(x => x.id === id);
+    const fiche = _ficheDe(a);
+    if (!fiche) return;
+    const ignorees = _readLs(LS_FICHES_IGNOREES, {}) || {};
+    ignorees[id] = JSON.stringify(_valeursFiche(fiche));
+    _writeLs(LS_FICHES_IGNOREES, ignorees);
 }
 export function deleteAircraft(id) {
     const fleet = getFleet();

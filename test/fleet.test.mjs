@@ -462,14 +462,16 @@ describe('base avions — Dynamic WT9 LSA (fiche complète)', () => {
         assert.equal(wt9.cruiseSpeedKt, 100);
         assert.equal(wt9.fuelBurnLph, 18);
         const st = n => wt9.wb.stations.find(s => s.name === n);
-        assert.equal(st('Bagages').maxKg, 40);
-        assert.equal(st('Pilote').maxKg, 115, 'manuel LSA §2.7 : 115 kg par siège');
+        assert.deepEqual([st('Bagages avant').maxKg, st('Bagages avant').armMm], [20, 2580], 'POH 2021 §6.5.1 : bagages avant 2 × 10 kg');
+        assert.deepEqual([st('Bagages arrière').maxKg, st('Bagages arrière').armMm], [40, 3795], 'POH 2021 §6.5.1 : bagages arrière 2 × 20 kg');
+        assert.equal(st('Pilote').maxKg, 120, 'POH 2021 §2.4 : 120 kg par siège');
+        assert.equal(wt9.wb.minPilotKg, 55, 'POH 2021 §6.4.2 : pilote 55 kg minimum');
         assert.equal(st('Carburant').capacityL, 126, 'manuel LSA §2.13 : 2 × 63 L');
-        assert.equal(wt9.unusableFuelL, 6, 'manuel LSA §2.13 : 2 × 2,9 L inutilisables → 120 L utilisables sur 126');
+        assert.equal(wt9.unusableFuelL, 7, 'POH 2021 §2.4 : 2 × 3,5 L inutilisables → 119 L utilisables sur 126');
         assert.equal(wt9.reserveExtraMin, 5);
     });
 
-    test('bloc centrage embarqué : masse/CG à vide, MTOW 600, enveloppe, 4 postes dont carburant', () => {
+    test('bloc centrage embarqué : masse/CG à vide, MTOW 600, enveloppe, 5 postes dont carburant', () => {
         const wt9 = acdb.AIRCRAFT_DB.find(a => a.type === 'WT9-LSA');
         assert.ok(wt9.wb);
         assert.equal(wt9.wb.emptyMassKg, 354);
@@ -477,13 +479,52 @@ describe('base avions — Dynamic WT9 LSA (fiche complète)', () => {
         assert.equal(wt9.wb.mtowKg, 600, 'MTOW LSA enregistré (verdict dépassement)');
         assert.equal(wt9.wb.fuelDensity, 0.72);
         assert.ok(wt9.wb.envelope.length >= 3, 'au moins 3 points d\'enveloppe');
-        assert.equal(wt9.wb.stations.length, 4);
+        assert.equal(wt9.wb.stations.length, 5);
         assert.ok(wt9.wb.stations.some(s => s.fuel), 'poste carburant présent');
         const ac = fleet.addAircraft({ ...wt9 });
         assert.equal(ac.wb.emptyMassKg, 354);
         assert.equal(ac.wb.mtowKg, 600);
-        assert.equal(ac.wb.stations.length, 4);
+        assert.equal(ac.wb.stations.length, 5);
         assert.equal(ac.ldgRoll, 246);
+    });
+
+    test('POH 2021 : un WT9 resté sur l\'ancienne fiche passe aux nouveaux chiffres, une seule fois', async () => {
+        // Module neuf : le test « stockage plein » plus haut laisse des clés en mémoire dans l'instance partagée.
+        const fleet = await import('../js/aircraft-fleet.js?poh2021');
+        const ancien = {
+            id: 'wt9old', name: 'Dynamic WT9 LSA', type: 'WT9-LSA', groundRoll: 482, fiftyFt: 1027, unusableFuelL: 6,
+            wb: {
+                units: { mass: 'kg', arm: 'm' }, emptyMassKg: 354, emptyArmMm: 2641, mtowKg: 600, refMassKg: 600,
+                envelope: [[405, 2704], [600, 2748], [600, 2824], [405, 2824]],
+                stations: [
+                    { name: 'Pilote', armMm: 3130, maxKg: 115, fuel: false },
+                    { name: 'Passager 1', armMm: 3130, maxKg: 115, fuel: false },
+                    { name: 'Bagages', armMm: 3795, maxKg: 40, fuel: false },
+                    { name: 'Carburant', armMm: 2580, capacityL: 126, fuel: true },
+                ],
+            },
+        };
+        _store.set('ac-fleet', JSON.stringify([ancien]));
+        const ac = fleet.getFleet()[0];
+        assert.equal(ac.unusableFuelL, 7, 'POH 2021 §2.4 : 2 × 3,5 L');
+        assert.equal(ac.wb.minPilotKg, 55);
+        assert.deepEqual(ac.wb.stations.map(s => `${s.name}/${s.maxKg ?? s.capacityL}`),
+            ['Pilote/120', 'Passager 1/120', 'Bagages avant/20', 'Bagages arrière/40', 'Carburant/126']);
+        fleet.updateAircraft('wt9old', { unusableFuelL: 6 });
+        assert.equal(fleet.getFleet()[0].unusableFuelL, 6, 'valeur remise à la main par le pilote : conservée');
+    });
+
+    test('POH 2021 : un WT9 retouché par le pilote garde ses postes', () => {
+        const wb = {
+            units: { mass: 'kg', arm: 'm' }, emptyMassKg: 360, emptyArmMm: 2641, mtowKg: 600,
+            envelope: [[405, 2704], [600, 2748], [600, 2824], [405, 2824]],
+            stations: [
+                { name: 'Pilote', armMm: 3130, maxKg: 110, fuel: false },
+                { name: 'Carburant', armMm: 2580, capacityL: 126, fuel: true },
+            ],
+        };
+        _store.set('ac-fleet', JSON.stringify([{ id: 'wt9perso', name: 'WT9', type: 'WT9-LSA', groundRoll: 482, fiftyFt: 1027, wb }]));
+        assert.deepEqual(fleet.getFleet()[0].wb.stations.map(s => s.name), ['Pilote', 'Carburant']);
     });
 
     test('la base ne contient JAMAIS d\'immatriculation ni d\'id (données personnelles)', () => {
@@ -589,5 +630,46 @@ describe('flotte — avion limité au VFR de jour (audit 27/10)', () => {
     test('la fiche WT9 LSA de la base est limitée au VFR de jour (manuel LSA § 2.12)', () => {
         const wt9 = acdb.searchAircraft('wt9').find(a => a.type === 'WT9-LSA');
         assert.equal(wt9.vfrDayOnly, true);
+    });
+});
+
+describe('flotte — mise à jour proposée depuis la base des avions', () => {
+    const wt9 = () => structuredClone(acdb.AIRCRAFT_DB.find(a => a.type === 'WT9-LSA'));
+
+    test('un avion créé depuis sa fiche, ou l\'avion par défaut, ne déclenche aucune proposition', () => {
+        fleet.getFleet();
+        for (const c of acdb.AIRCRAFT_DB.filter(c => c.wb)) fleet.addAircraft(structuredClone(c));
+        assert.deepEqual(fleet.fleetDbUpdates(), []);
+    });
+
+    test('fiche différente : écarts listés ; la mise à jour garde masse à vide et réglages personnels', () => {
+        const a = fleet.addAircraft({ ...wt9(), registration: 'F-HAYA' });
+        const st = a.wb.stations;
+        fleet.updateAircraft(a.id, {
+            cruiseSpeedKt: 95, unusableFuelL: 6,
+            wb: { ...a.wb, emptyMassKg: 360, emptyArmMm: 2650, stations: [st[0], st[1], { name: 'Bagages', armMm: 3795, maxKg: 40 }, st[4]] },
+        });
+        const m = fleet.fleetDbUpdates().find(x => x.id === a.id);
+        assert.deepEqual(m.changes.map(c => c.key), ['unusableFuelL', 'wb.stations']);
+        assert.equal(m.label, 'F-HAYA');
+        const r = fleet.applyDbUpdate(a.id);
+        assert.deepEqual([r.wb.emptyMassKg, r.wb.emptyArmMm, r.cruiseSpeedKt, r.registration], [360, 2650, 95, 'F-HAYA']);
+        assert.equal(r.unusableFuelL, 7);
+        assert.deepEqual(r.wb.stations.map(s => s.name), ['Pilote', 'Passager 1', 'Bagages avant', 'Bagages arrière', 'Carburant']);
+        assert.equal(fleet.fleetDbUpdates().some(x => x.id === a.id), false);
+    });
+
+    test('« Garder mes fiches » : la proposition ne revient pas tant que la fiche de la base ne change pas', () => {
+        const a = fleet.addAircraft({ ...wt9(), unusableFuelL: 6 });
+        assert.ok(fleet.fleetDbUpdates().some(x => x.id === a.id));
+        fleet.dismissDbUpdate(a.id);
+        assert.equal(fleet.fleetDbUpdates().some(x => x.id === a.id), false);
+        assert.equal(fleet.getFleet().find(x => x.id === a.id).unusableFuelL, 6, 'fiche du pilote inchangée');
+    });
+
+    test('avion sans type connu ou sans centrage : jamais concerné', () => {
+        fleet.addAircraft({ name: 'Perso', groundRoll: 400, fiftyFt: 800 });
+        fleet.addAircraft({ name: 'WT9 sans centrage', type: 'WT9-LSA', groundRoll: 400, fiftyFt: 800 });
+        assert.deepEqual(fleet.fleetDbUpdates(), []);
     });
 });

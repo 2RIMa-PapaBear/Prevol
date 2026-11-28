@@ -1,12 +1,16 @@
 import { state, I18N, escapeHtml, signalerModuleIndisponible, defilement } from './core.js';
 import { makeCollapsible } from './collapsible.js';
 import { getFlightMode } from './flight-mode.js';
-import { getActiveAircraft, getFleet, setActiveAircraft, fuelCapacityOf } from './aircraft-fleet.js';
+import {
+    getActiveAircraft, getFleet, setActiveAircraft, fuelCapacityOf,
+    fleetDbUpdates, applyDbUpdate, dismissDbUpdate,
+} from './aircraft-fleet.js';
 import { computeLocalFuelDevis, localFlightIsNight } from './flight-planner.js';
 import {
     computeWb, resolveLoads, writeWbLoads, mountWbChart, stopBurnsL,
     armFromMm, massFromKg, massToKg, armDecimals,
 } from './wb-core.js';
+import { fuelTanksOf, splitFuel, partFills } from './fuel-tanks.js';
 
 let _chartDispose = null;
 function _requiredFuel() {
@@ -21,6 +25,231 @@ function _requiredFuel() {
 const _m = (kg, u) => Math.round(massFromKg(kg, u));
 const _a = (mm, u) => String(+(armFromMm(mm, u).toFixed(armDecimals(u))));
 const _num = (v) => parseFloat(String(v ?? '').replace(',', '.'));
+const _r1 = (v) => Math.round(v * 10) / 10;
+const _litres = (v) => `${String(_r1(v)).replace('.', state.lang === 'fr' ? ',' : '.')} L`;
+const _majuscule = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+
+// Proposition de mise à jour quand la fiche d'un avion de la flotte a évolué dans la base des avions.
+function _majFlotteHtml(isFr) {
+    const majs = fleetDbUpdates();
+    if (!majs.length) return '';
+    const ligne = (m) => `<li><b>${escapeHtml(m.label)}</b>${m.label !== m.ficheName ? ` (${escapeHtml(m.ficheName)})` : ''} : ${m.changes.map(c => isFr ? c.fr : c.en).join(', ')}</li>`;
+    return `
+        <div class="wb-maj-flotte" role="status">
+            <div class="wb-maj-titre"><i data-lucide="refresh-cw" style="width:16px;height:16px;flex-shrink:0;"></i><span>${isFr
+                ? 'La base de données des avions a été mise à jour. Voulez-vous mettre à jour votre flotte ?'
+                : 'The aircraft database has been updated. Do you want to update your fleet?'}</span></div>
+            <ul>${majs.map(ligne).join('')}</ul>
+            <div class="wb-maj-note">${isFr
+                ? 'Votre masse à vide, son bras de levier, l’immatriculation et vos réglages personnels (vitesse, consommation, réserve) sont conservés.'
+                : 'Your empty mass and arm, registration and personal settings (speed, fuel burn, reserve) are kept.'}</div>
+            <div class="wb-maj-btns">
+                <button type="button" class="btn-primary" data-maj="oui">${isFr ? 'Mettre à jour' : 'Update'}</button>
+                <button type="button" class="btn-secondary" data-maj="non">${isFr ? 'Garder mes fiches' : 'Keep my sheets'}</button>
+            </div>
+        </div>`;
+}
+
+// Réservoirs dessinés sur la vue de dessus de l'avion, une saisie par réservoir.
+function _tanksHtml(def, q, isFr, armTxt, loadsHtml = '') {
+    const t0 = def.tanks.find(t => t.id === def.takeoffTank);
+    const rule = t0 ? `
+        <div class="wb-tanks-rule"><i data-lucide="alert-triangle" style="width:16px;height:16px;flex-shrink:0;"></i><span>${isFr
+            ? `Décollez sur le réservoir ${t0.fr} et gardez-le jusqu'à la moitié consommée : le retour carburant n'arrive que dans ce réservoir. En glissade, sélectionnez le réservoir le plus haut (manuel de vol §7.16.2, §4.19.2).`
+            : `Take off on the ${t0.en} tank and keep it until half is used: fuel return flows into this tank only. In a sideslip, select the higher tank (flight manual §7.16.2, §4.19.2).`}</span></div>` : '';
+    const cell = (t) => {
+        const nom = isFr ? `Réservoir ${t.fr}` : `${_majuscule(t.en)} tank`;
+        const btn = (v, txt) => `<button type="button" class="btn-secondary wb-tank-fill" data-tank="${t.id}" data-fill="${v}">${txt}</button>`;
+        return `
+        <div class="wb-tank" data-tank="${t.id}">
+            <div class="wb-tank-head"><span class="wb-tank-name">${nom}</span><span class="wb-tank-lamp" hidden>${isFr ? `Voyant RES ${def.lowLampL} L` : `RES light ${def.lowLampL} L`}</span></div>
+            <div class="wb-tank-ctl">
+                <input type="number" step="any" min="0" max="${t.capacityL}" class="wb-tank-in" data-tank="${t.id}" aria-label="${isFr ? `Carburant ${nom.toLowerCase()} (L)` : `${nom} fuel (L)`}" value="${q[t.id] || ''}" placeholder="0">
+                <span class="wb-tank-max">${isFr ? `L sur ${t.capacityL}` : `L of ${t.capacityL}`}</span>
+                <input type="range" class="wb-tank-range" data-tank="${t.id}" min="0" max="${t.capacityL}" step="0.5" value="${q[t.id] || 0}" aria-label="${isFr ? `Réglage ${nom.toLowerCase()}` : `${nom} slider`}">
+            </div>
+            <div class="wb-tank-btns">${btn(t.capacityL, isFr ? 'Plein' : 'Full')}${def.gaugeMaxL ? btn(def.gaugeMaxL, `${def.gaugeMaxL} L`) : ''}${btn(0, isFr ? 'Vide' : 'Empty')}</div>
+            <div class="wb-tank-gauge"></div>
+        </div>`;
+    };
+    const unus = def.tanks.map(t => t.unusableL || 0);
+    const unusTxt = unus.every(u => u === unus[0])
+        ? `${def.tanks.length} × ${_litres(unus[0])} ${isFr ? 'inutilisables' : 'unusable'}`
+        : `${_litres(unus.reduce((x, y) => x + y, 0))} ${isFr ? 'inutilisables' : 'unusable'}`;
+    const met = (k, lab, sub) => `<div class="wb-tanks-met-cell"><div class="lab">${lab}</div><div class="wb-tanks-met-val" data-met="${k}">—</div><div class="lab" data-met-sub="${k}">${sub}</div></div>`;
+    return `
+        <div class="wb-tanks">
+            ${rule}
+            <div class="wb-tanks-plan" style="aspect-ratio:${def.plan.w} / ${def.plan.h};">
+                <svg class="wb-tanks-svg" viewBox="0 0 ${def.plan.w} ${def.plan.h}" role="img" aria-label="${isFr ? 'Vue de dessus de l’avion : réservoirs, sièges et bagages' : 'Top view of the aircraft: tanks, seats and baggage'}"><g class="wb-plan-tanks"></g><g class="wb-plan-loads"></g></svg>
+                <div class="wb-tanks-lines" aria-hidden="true"></div>
+            </div>
+            ${loadsHtml}
+            <div class="wb-tanks-grid">${def.tanks.map(cell).join('')}</div>
+            <div class="wb-tanks-met">
+                ${met('tot', isFr ? 'Total à bord' : 'Total on board', '')}
+                ${met('use', isFr ? 'Utilisable' : 'Usable', unusTxt)}
+                ${met('req', isFr ? 'Requis (plan de vol)' : 'Required (flight plan)', '')}
+                ${met('ecart', isFr ? 'Écart gauche / droit' : 'Left / right difference', isFr ? 'sans effet sur le centrage' : 'no effect on balance')}
+            </div>
+            <div class="wb-tanks-sum">${isFr
+                ? `Les réservoirs sont au même bras de levier${armTxt ? ` (${armTxt} du point de référence du manuel)` : ''} : seul le total compte pour le centrage.`
+                : `The tanks share the same arm${armTxt ? ` (${armTxt} from the manual datum)` : ''}: only the total counts for balance.`}</div>
+        </div>`;
+}
+function _drawTanks(body, def, q, isFr) {
+    const svg = body.querySelector('.wb-plan-tanks');
+    if (!svg) return;
+    let html = '';
+    let n = 0;
+    for (const t of def.tanks) {
+        const fills = partFills(t, q[t.id]);
+        t.parts.forEach((p, i) => {
+            const xs = p.poly.map(pt => pt[0]), ys = p.poly.map(pt => pt[1]);
+            const x1 = Math.min(...xs), x2 = Math.max(...xs), yt = Math.min(...ys), yb = Math.max(...ys);
+            const fy = yb - (yb - yt) * fills[i];
+            const id = `wb-tank-clip-${t.id}-${n++}`;
+            const pts = p.poly.map(pt => pt.join(',')).join(' ');
+            html += `<clipPath id="${id}"><polygon points="${pts}"/></clipPath>`
+                + `<rect class="wb-tank-level" x="${x1}" y="${fy}" width="${x2 - x1}" height="${yb - fy}" clip-path="url(#${id})"/>`
+                + `<polygon class="wb-tank-outline" points="${pts}"/>`;
+        });
+        if (t.cap) html += `<circle class="wb-tank-cap" cx="${t.cap[0]}" cy="${t.cap[1]}" r="5"/><circle class="wb-tank-cap-dot" cx="${t.cap[0]}" cy="${t.cap[1]}" r="1.6"/>`;
+        const bas = (q[t.id] || 0) <= def.lowLampL;
+        html += `<text class="wb-tank-side" x="${t.labelX}" y="232" text-anchor="middle">${_majuscule(isFr ? t.fr : t.en)}</text>`
+            + `<text class="wb-tank-qty${bas ? ' low' : ''}" x="${t.labelX}" y="256" text-anchor="middle">${_litres(q[t.id] || 0)}</text>`;
+    }
+    svg.innerHTML = html;
+    for (const t of def.tanks) {
+        const v = q[t.id] || 0;
+        const cellEl = body.querySelector(`.wb-tank[data-tank="${t.id}"]`);
+        if (!cellEl) continue;
+        cellEl.querySelector('.wb-tank-lamp').hidden = v > def.lowLampL;
+        const rng = cellEl.querySelector('.wb-tank-range');
+        if (rng) rng.value = String(v);
+        const g = cellEl.querySelector('.wb-tank-gauge');
+        if (g && def.gaugeMaxL) {
+            g.textContent = v > def.gaugeMaxL
+                ? (isFr ? `Jauge : « ${def.gaugeMaxL}+ » (lisible jusqu’à ${def.gaugeMaxL} L seulement)` : `Gauge: "${def.gaugeMaxL}+" (reads up to ${def.gaugeMaxL} L only)`)
+                : (isFr ? `Jauge : ${Math.round(v)} L` : `Gauge: ${Math.round(v)} L`);
+        }
+    }
+    _tanksMetrics(body, def, q, isFr);
+}
+// Bilan sous le dessin : total, utilisable, requis du plan de vol ou du vol local, écart entre réservoirs.
+function _tanksMetrics(body, def, q, isFr) {
+    const box = body.querySelector('.wb-tanks-met');
+    if (!box) return;
+    const set = (k, v, sub, cls) => {
+        const el = box.querySelector(`[data-met="${k}"]`);
+        if (el) el.textContent = v;
+        const s = box.querySelector(`[data-met-sub="${k}"]`);
+        if (s && sub != null) { s.textContent = sub; s.className = `lab${cls ? ` ${cls}` : ''}`; }
+    };
+    const total = def.tanks.reduce((s, t) => s + (q[t.id] || 0), 0);
+    const usable = def.tanks.reduce((s, t) => s + Math.max(0, (q[t.id] || 0) - (t.unusableL || 0)), 0);
+    const vals = def.tanks.map(t => q[t.id] || 0);
+    const dens = getActiveAircraft()?.wb?.fuelDensity || 0.72;
+    set('tot', _litres(total), `${Math.round(total * dens)} kg (${isFr ? 'densité' : 'density'} ${String(dens).replace('.', isFr ? ',' : '.')})`);
+    set('use', _litres(usable));
+    set('ecart', _litres(Math.max(...vals) - Math.min(...vals)));
+    // Le requis comprend déjà l'inutilisable : il se compare au total embarqué.
+    const req = _requiredFuel();
+    if (req) {
+        const ok = total + 1e-9 >= req.totalL;
+        set('req', _litres(req.totalL), ok
+            ? (isFr ? `Suffisant : marge ${_litres(total - req.totalL)}` : `Enough: margin ${_litres(total - req.totalL)}`)
+            : (isFr ? `Manque ${_litres(req.totalL - total)}` : `Short by ${_litres(req.totalL - total)}`), ok ? 'ok' : 'bad');
+    } else {
+        set('req', '—', isFr ? 'Saisissez une durée ou un plan de vol' : 'Enter a duration or a flight plan', '');
+    }
+}
+// Jauges des sièges et des bagages sur le plan : remplissage = masse saisie / maximum du poste.
+function _drawLoads(body, def, ac, masses, isFr) {
+    const g = body.querySelector('.wb-plan-loads');
+    if (!g || !def.loads) return;
+    const u = ac.wb.units;
+    let html = '';
+    for (const l of def.loads) {
+        const st = ac.wb.stations.find(s => s.name === l.station);
+        if (!st || !(st.maxKg > 0)) continue;
+        const kg = masses[l.station] || 0;
+        const frac = Math.min(1, kg / st.maxKg);
+        const over = kg > st.maxKg + 1e-9;
+        const titre = `${l.station} : ${_m(kg, u.mass)} / ${_m(st.maxKg, u.mass)} ${u.mass}`;
+        for (const [x, y, w, h] of l.rects) {
+            const fh = h * frac;
+            html += `<g><title>${escapeHtml(titre)}</title>`
+                + `<rect class="wb-load-box" x="${x}" y="${y}" width="${w}" height="${h}" rx="3"/>`
+                + (fh > 0 ? `<rect class="wb-load-level${over ? ' over' : ''}" x="${x}" y="${y + h - fh}" width="${w}" height="${fh}" rx="3"/>` : '')
+                + '</g>';
+        }
+        if (l.label && kg > 0) {
+            const [x, y, w, h] = l.rects[0];
+            html += `<text class="wb-load-kg" x="${x + w / 2}" y="${y + h / 2 + 4}" text-anchor="middle">${_m(kg, u.mass)}</text>`;
+        }
+    }
+    g.innerHTML = html;
+}
+function _wireTanks(body, ac, isFr, def) {
+    const lines = body.querySelector('.wb-tanks-lines');
+    if (lines) {
+        const m = `url("${def.plan.src}")`;
+        lines.style.webkitMaskImage = m;
+        lines.style.maskImage = m;
+    }
+    const fuelIn = body.querySelector('#wb-fuel-l');
+    const inputOf = (id) => body.querySelector(`.wb-tank-in[data-tank="${CSS.escape(id)}"]`);
+    const apply = (edited) => {
+        const q = {};
+        let clamp = null;
+        for (const t of def.tanks) {
+            const inp = inputOf(t.id);
+            let v = _num(inp?.value);
+            if (isFinite(v) && v > t.capacityL + 1e-9) {
+                v = t.capacityL;
+                inp.value = String(v);
+                _flashClamped(inp);
+                clamp = t;
+            }
+            q[t.id] = (isFinite(v) && v > 0) ? v : 0;
+        }
+        if (fuelIn) fuelIn.value = String(_r1(Object.values(q).reduce((s, v) => s + v, 0)) || '');
+        _drawTanks(body, def, q, isFr);
+        _recalc(body, ac, isFr, edited || fuelIn);
+        if (clamp) _noteClamp(body, isFr
+            ? `Réservoir ${clamp.fr} limité à ${clamp.capacityL} L : capacité du manuel de vol.`
+            : `${_majuscule(clamp.en)} tank limited to ${clamp.capacityL} L: flight manual capacity.`);
+    };
+    body.querySelectorAll('.wb-tank-in').forEach(inp => inp.addEventListener('input', () => apply(inp)));
+    body.querySelectorAll('.wb-tank-range').forEach(rng => rng.addEventListener('input', () => {
+        const inp = inputOf(rng.dataset.tank);
+        if (inp) inp.value = rng.value;
+        apply(inp);
+    }));
+    body.querySelectorAll('.wb-tank-fill').forEach(btn => btn.addEventListener('click', () => {
+        const inp = inputOf(btn.dataset.tank);
+        if (inp) inp.value = btn.dataset.fill === '0' ? '' : btn.dataset.fill;
+        apply(inp);
+    }));
+    body._planDef = def;
+    _drawTanks(body, def, _tankQ(body, def), isFr);
+    const masses = {};
+    body.querySelectorAll('.wb-load-in').forEach(inp => {
+        const k = inp.dataset.key || '';
+        const v = _num(inp.value);
+        if (k.startsWith('st:') && isFinite(v) && v > 0) masses[k.slice(3)] = massToKg(v, ac.wb.units.mass);
+    });
+    _drawLoads(body, def, ac, masses, isFr);
+}
+function _tankQ(body, def) {
+    const q = {};
+    for (const t of def.tanks) {
+        const v = _num(body.querySelector(`.wb-tank-in[data-tank="${CSS.escape(t.id)}"]`)?.value);
+        q[t.id] = (isFinite(v) && v > 0) ? v : 0;
+    }
+    return q;
+}
 export function refreshWbWidget(icao = state.requestedIcao) {
     const container = document.getElementById('wb-widget');
     if (!container) return;
@@ -75,14 +304,27 @@ function _render(body, ac, isFr) {
     const unusableL = (ac.unusableFuelL > 0) ? ac.unusableFuelL : 0;
     // Quantité embarquée inutilisable comprise : plafond = capacité totale du réservoir.
     const fuelMaxL = fuelCapacityOf(ac);
-    const fuelCell = fuelSt ? `
-        <label class="wb-load wb-load-fuel" title="${isFr
-            ? 'Quantité embarquée au décollage, carburant inutilisable compris (plafond : capacité totale du réservoir).'
-            : 'Fuel on board at takeoff, unusable fuel included (limit: total tank capacity).'}">
+    // Avion décrit réservoir par réservoir (fuel-tanks.js) : le total embarqué devient la somme des réservoirs.
+    const tanksDef = fuelSt ? fuelTanksOf(ac, fuelMaxL) : null;
+    const tanksQ = tanksDef ? splitFuel(tanksDef, loads.fuelL, loads.tanksL) : null;
+    const fuelInit = tanksQ ? _r1(Object.values(tanksQ).reduce((s, v) => s + v, 0)) : loads.fuelL;
+    const fuelCell = (fuelSt && tanksDef)
+        ? `<input type="number" hidden readonly id="wb-fuel-l" data-key="fuel" data-max="${fuelMaxL || ''}" value="${fuelInit || ''}">`
+        : fuelSt ? `
+        <label class="wb-load wb-load-fuel" title="${tanksDef
+            ? (isFr ? 'Somme des réservoirs saisis ci-dessous, carburant inutilisable compris.' : 'Sum of the tanks entered below, unusable fuel included.')
+            : (isFr
+                ? 'Quantité embarquée au décollage, carburant inutilisable compris (plafond : capacité totale du réservoir).'
+                : 'Fuel on board at takeoff, unusable fuel included (limit: total tank capacity).')}">
             <span class="wb-load-lab"><span class="lab">${isFr ? 'Carburant embarqué (L)' : 'Fuel on board (L)'}</span>${fuelMaxL ? ` <span class="val">Max ${fuelMaxL}</span>` : ''}</span>
-            <input type="number" step="any" min="0"${fuelMaxL ? ` max="${fuelMaxL}"` : ''} id="wb-fuel-l" data-key="fuel" data-max="${fuelMaxL || ''}" value="${loads.fuelL || ''}" placeholder="0">
-            <input type="range" name="wb-load-range" aria-label="${isFr ? 'Réglage du carburant embarqué' : 'Fuel on board slider'}" class="wb-load-range" data-key="fuel" min="0" max="${fuelMaxL ? Math.max(1, Math.round(fuelMaxL)) : 200}" step="1" value="${Math.round(loads.fuelL || 0)}">
+            <input type="number" step="any" min="0"${fuelMaxL ? ` max="${fuelMaxL}"` : ''} id="wb-fuel-l" data-key="fuel" data-max="${fuelMaxL || ''}" value="${fuelInit || ''}" placeholder="0"${tanksDef ? ' readonly' : ''}>
+            ${tanksDef ? '' : `<input type="range" name="wb-load-range" aria-label="${isFr ? 'Réglage du carburant embarqué' : 'Fuel on board slider'}" class="wb-load-range" data-key="fuel" min="0" max="${fuelMaxL ? Math.max(1, Math.round(fuelMaxL)) : 200}" step="1" value="${Math.round(loads.fuelL || 0)}">`}
         </label>` : '';
+    // Avec le plan de l'avion, les postes de chargement passent sous le dessin, avant les réservoirs.
+    const tanksBlock = tanksDef
+        ? _tanksHtml(tanksDef, tanksQ, isFr, fuelSt.armMm != null ? `${_a(fuelSt.armMm, u.arm)} ${u.arm}` : '',
+            stations.length ? `<div class="wb-load-grid wb-plan-load-grid">${stations.map(stCell).join('')}</div>` : '')
+        : '';
     const burnHidden = (fuelSt && isNav)
         ? `<input type="hidden" id="wb-burn-l" data-key="burn" value="${loads.burnL || ''}">`
         : '';
@@ -118,9 +360,11 @@ function _render(body, ac, isFr) {
             </select>
             <span class="wb-units">${u.mass} / ${u.arm}</span>
         </div>
+        ${_majFlotteHtml(isFr)}
         <div class="fleet-wb-sub">${isFr ? `Chargement du jour (${u.mass})` : `Today's loading (${u.mass})`}</div>
+        ${tanksDef ? `${fuelCell}${tanksBlock}` : `
         ${line1.length ? `<div class="wb-load-grid">${line1.map(stCell).join('')}${fuelUp ? fuelCell : ''}</div>` : ''}
-        ${(rest.length || (!fuelUp && fuelCell)) ? `<div class="wb-load-grid">${rest.map(stCell).join('')}${fuelUp ? '' : fuelCell}</div>` : ''}
+        ${(rest.length || (!fuelUp && fuelCell)) ? `<div class="wb-load-grid">${rest.map(stCell).join('')}${fuelUp ? '' : fuelCell}</div>` : ''}`}
         ${burnHidden}
         ${durationGroup}${devisNav}
         <div class="wb-chart-host"></div>
@@ -147,10 +391,17 @@ function _render(body, ac, isFr) {
 
     // Avion actif : setActiveAircraft prévient l'appli (« fleet-changed »), qui redessine centrage et performances.
     body.querySelector('#wb-aircraft-select')?.addEventListener('change', (e) => setActiveAircraft(e.target.value));
+    body.querySelector('.wb-maj-flotte')?.addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-maj]');
+        if (!btn) return;
+        for (const m of fleetDbUpdates()) (btn.dataset.maj === 'oui' ? applyDbUpdate : dismissDbUpdate)(m.id);
+        refreshWbWidget();
+    });
 
     body.querySelectorAll('.wb-load-in, #wb-fuel-l').forEach(input => {
         input.addEventListener('input', () => _recalc(body, ac, isFr, input));
     });
+    if (tanksDef) _wireTanks(body, ac, isFr, tanksDef);
     const durEl = body.querySelector('#wb-local-min');
     durEl?.addEventListener('input', () => {
         try { localStorage.setItem('wb-local-min', String(durEl.value || '')); } catch {   }
@@ -229,7 +480,7 @@ function _showFuelShort(body, text, isFr) {
     box.innerHTML = `<i data-lucide="fuel" style="width:16px;height:16px;flex-shrink:0;"></i><span></span><button type="button" class="btn-secondary fp-fuel-goto">${isFr ? 'Aller au carburant' : 'Go to fuel'}</button>`;
     box.querySelector('span').textContent = text;
     box.querySelector('button').addEventListener('click', () => {
-        const el = body.querySelector('#wb-fuel-l');
+        const el = body.querySelector('.wb-tank-in') || body.querySelector('#wb-fuel-l');
         el?.scrollIntoView({ behavior: defilement(), block: 'center' });
         el?.focus({ preventScroll: true });
         el?.select?.();
@@ -287,6 +538,10 @@ function _recalc(body, ac, isFr, edited = null) {
         if (isFinite(v) && v > 0) loads.masses[name] = massToKg(v, u.mass);
         inp.classList.remove('wb-over');
     });
+    if (body._planDef) {
+        _drawLoads(body, body._planDef, ac, loads.masses, isFr);
+        _tanksMetrics(body, body._planDef, _tankQ(body, body._planDef), isFr);
+    }
     const fuelIn = body.querySelector('#wb-fuel-l');
     const bl = _num(body.querySelector('#wb-burn-l')?.value);
     let fl = _num(fuelIn?.value);
@@ -303,6 +558,11 @@ function _recalc(body, ac, isFr, edited = null) {
     }
     loads.fuelL = (isFinite(fl) && fl > 0) ? fl : 0;
     loads.burnL = (isFinite(bl) && bl > 0) ? bl : 0;
+    const tankIns = body.querySelectorAll('.wb-tank-in');
+    if (tankIns.length) {
+        loads.tanksL = {};
+        tankIns.forEach(inp => { const v = _num(inp.value); loads.tanksL[inp.dataset.tank] = (isFinite(v) && v > 0) ? v : 0; });
+    }
     fl = loads.fuelL;
     if (fuelIn) {
         const maxL = _num(fuelIn.dataset.max);

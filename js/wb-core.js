@@ -157,12 +157,14 @@ export function readWbLoads(acId) {
         const v = JSON.parse(raw);
         if (!v || typeof v !== 'object') return null;
         return { masses: (v.masses && typeof v.masses === 'object') ? v.masses : {},
-                 fuelL: Number(v.fuelL) || 0, burnL: Number(v.burnL) || 0 };
+                 fuelL: Number(v.fuelL) || 0, burnL: Number(v.burnL) || 0,
+                 ...(v.tanksL && typeof v.tanksL === 'object' ? { tanksL: v.tanksL } : {}) };
     } catch { return null; }
 }
 // Renvoie false si le stockage refuse l'écriture : l'appelant prévient le pilote.
 export function writeWbLoads(acId, loads) {
-    const v = { masses: loads?.masses || {}, fuelL: Number(loads?.fuelL) || 0, burnL: Number(loads?.burnL) || 0 };
+    const v = { masses: loads?.masses || {}, fuelL: Number(loads?.fuelL) || 0, burnL: Number(loads?.burnL) || 0,
+                ...(loads?.tanksL && typeof loads.tanksL === 'object' ? { tanksL: loads.tanksL } : {}) };
     try {
         localStorage.setItem('ac-wb-loads-' + acId, JSON.stringify(v));
         _chargementsNonEnregistres.delete(acId);
@@ -177,7 +179,7 @@ export function resolveLoads(acId, plan) {
     const burnL = (plan?.fuel?.tripFuelL > 0)
         ? Math.round((plan.fuel.tripFuelL + (Number(plan.fuel.groundL) || 0)) * 10) / 10
         : (saved ? saved.burnL : 0);
-    if (saved) return { masses: saved.masses, fuelL: saved.fuelL, burnL };
+    if (saved) return { masses: saved.masses, fuelL: saved.fuelL, burnL, ...(saved.tanksL ? { tanksL: saved.tanksL } : {}) };
     return {
         masses: {},
         fuelL: (plan?.fuel?.totalL > 0) ? Math.round(plan.fuel.totalL) : 0,

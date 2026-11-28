@@ -204,6 +204,14 @@ dans une PWA installable qui fonctionne aussi hors ligne.
   poste, à la capacité du réservoir et à la masse maximale au décollage (MTOW,
   ou haut de l'enveloppe) ; un poste en dépassement passe le verdict hors
   limites.
+- **Réservoirs dessinés (WT9 LSA)** : vue de dessus de l'avion tirée du
+  manuel, quantité saisie par réservoir (plein, 45 L, vide), jauge « 45+ »,
+  voyant RES à 16 L, consigne du réservoir gauche au décollage ; sièges et
+  soutes avant/arrière chargés sur le dessin ; bilan total, utilisable,
+  requis et écart gauche/droit. Chiffres du POH AS-POH-01-000 rév. 6 (2021).
+- **Mise à jour de la flotte** : quand la fiche d'un avion évolue dans la
+  base, le centrage propose de mettre la flotte à jour (écarts listés) ; masse
+  à vide, immatriculation et réglages personnels conservés.
 - **GO / NO-GO** : vent de travers calculé sur la **rafale** et comparé à la
   limite de l'avion actif ; plafond non mesuré (`BKN///`, `OVC///`) traité
   comme inconnu.
@@ -399,9 +407,10 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 ## Journal des versions
 <!-- Journal régénéré automatiquement par scripts/update-docs.mjs à chaque `npm run pub`. -->
 <!-- debut journal -->
+- **2026-11-28** — Centrage WT9 LSA : réservoirs, sièges et soutes dessinés sur l'avion, chiffres du manuel 2021 (RES 16 L, 3,5 L inutilisables, 120 kg,…
+- **2026-11-28** — Notices : verdict au pire cas TEMPO/PROB, nuit à l'heure visée, SIGMET (MTW, TSGR, DS/SS, limites, expirés), METAR incomplet, QNH NO-GO dès…
+- **2026-11-27** — Notices et journal : dossier NOTAM gardé sur l'appareil, voyant GPS, coupure du suivi
 - **2026-11-28** — Verdict : pire cas TEMPO/PROB, SIGMET mieux lus (MTW, TSGR, limites en ligne, expirés), METAR incomplet jamais VMC, nuit à l'heure visée
-- **2026-11-27** — openAIP: maj automatique espaces (exports) (2026-11-27)
-- **2026-11-27** — openAIP: fréquences eAIP + radio-points + sup AIP (2026-11-27)
 - **2026-11-27** — Cellules : reconnexion FTP après une coupure de Free pendant l'envoi
 - **2026-11-27** — Chrono GPS : aucune heure inventée après une coupure du suivi
 - **2026-11-27** — NOTAM : dossier de la route gardé sur l'appareil, restauré pour la même route pendant 36 h
@@ -411,12 +420,10 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 - **2026-11-27** — NOTAM : ancienneté du dossier jugée en durée, recalculée chaque minute
 - **2026-11-27** — openAIP: fréquences eAIP + radio-points + sup AIP (2026-11-27)
 - **2026-11-27** — Cellules : manifeste d'empreintes à la place de la taille ; index des vides envoyé avant les renvois
-- **2026-11-27** — Espaces aériens : zones qui débordent de leur cellule, plus de repli openAIP par zone ; aérodromes openAIP par le relais
 - **2026-11-27** — openAIP: maj automatique espaces (exports) (2026-11-27)
 - **2026-11-27** — openAIP: fréquences eAIP + radio-points + sup AIP (2026-11-27)
-- **2026-11-27** — Espaces aériens : exports openAIP par pays à la place du crawl par zone, coupé par l'API
 <!-- fin journal -->
-<!-- docs:lastSha=0a2697a7631f6de7775843ad9bbad02728ccbe3b -->
+<!-- docs:lastSha=870e149c7076ebd76ac50fef5a5f88accd5714f6 -->
 
 
 

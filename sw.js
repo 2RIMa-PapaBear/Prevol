@@ -97,6 +97,7 @@ const PRECACHE = [
     'js/freq-sia.js',
     'js/frequencies-ui.js',
     'js/fronts.js',
+    'js/fuel-tanks.js',
     'js/geo.js',
     'js/go-nogo.js',
     'js/gps-vols.js',
