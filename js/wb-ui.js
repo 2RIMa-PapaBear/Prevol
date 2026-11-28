@@ -52,13 +52,6 @@ function _majFlotteHtml(isFr) {
 
 // Réservoirs dessinés sur la vue de dessus de l'avion, une saisie par réservoir.
 function _tanksHtml(def, q, isFr, armTxt, loadsHtml = '') {
-    const t0 = def.tanks.find(t => t.id === def.takeoffTank);
-    const ruleBox = (txt) => `
-        <div class="wb-tanks-rule"><i data-lucide="alert-triangle" style="width:16px;height:16px;flex-shrink:0;"></i><span>${escapeHtml(txt)}</span></div>`;
-    const rule = (t0 ? ruleBox(isFr
-            ? `Décollez sur le réservoir ${t0.fr} et gardez-le jusqu'à la moitié consommée : le retour carburant n'arrive que dans ce réservoir. En glissade, sélectionnez le réservoir le plus haut (manuel de vol §7.16.2, §4.19.2).`
-            : `Take off on the ${t0.en} tank and keep it until half is used: fuel return flows into this tank only. In a sideslip, select the higher tank (flight manual §7.16.2, §4.19.2).`) : '')
-        + (def.rules || []).map(r => ruleBox(isFr ? r.fr : r.en)).join('');
     const seul = def.tanks.length === 1;
     const cell = (t) => {
         const nom = isFr ? `Réservoir ${t.fr}` : `${_majuscule(t.en)} tank`;
@@ -81,7 +74,6 @@ function _tanksHtml(def, q, isFr, armTxt, loadsHtml = '') {
     const met = (k, lab, sub) => `<div class="wb-tanks-met-cell"><div class="lab">${lab}</div><div class="wb-tanks-met-val" data-met="${k}">—</div><div class="lab" data-met-sub="${k}">${sub}</div></div>`;
     return `
         <div class="wb-tanks">
-            ${rule}
             <div class="wb-plan-zone">
                 <div class="wb-tanks-plan" style="aspect-ratio:${def.plan.w} / ${def.plan.h};">
                     <svg class="wb-tanks-svg" viewBox="0 0 ${def.plan.w} ${def.plan.h}" role="img" aria-label="${isFr ? 'Vue de dessus de l’avion : réservoirs, sièges et bagages' : 'Top view of the aircraft: tanks, seats and baggage'}"><g class="wb-plan-tanks"></g><g class="wb-plan-loads"></g></svg>

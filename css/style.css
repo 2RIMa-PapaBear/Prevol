@@ -2065,14 +2065,6 @@ html.theme-light .wb-dot-zf { background: var(--wb-empty, #475569); }
 .wb-maj-flotte ul b { color: var(--text-color); }
 .wb-maj-note { font-size: var(--fs-legende); color: var(--text-muted); }
 .wb-maj-btns { display: flex; gap: 8px; flex-wrap: wrap; }
-.wb-tanks-rule {
-    display: flex; align-items: center; gap: 6px;
-    font-size: var(--fs-legende);
-    color: var(--fg-warn, var(--c-warn));
-    background: rgb(var(--rgb-ambre) / 0.12);
-    border-radius: var(--radius-sm);
-    padding: 5px 8px;
-}
 .wb-tanks-plan { position: relative; width: 100%; max-width: 600px; margin: 0 auto; }
 /* Dessin et cases de chargement : assez de place, les cases se posent autour de l'avion (sièges devant les ailes,
    arrière derrière) ; sinon elles restent en grille sous le dessin. */
