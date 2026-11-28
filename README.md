@@ -415,6 +415,12 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 ## Journal des versions
 <!-- Journal régénéré automatiquement par scripts/update-docs.mjs à chaque `npm run pub`. -->
 <!-- debut journal -->
+- **2026-11-28** — Notices : rayon d'action du vol local sur la carte régionale, plans 3 vues du DR400 et du DA20 dans le centrage
+- **2026-11-28** — Centrage : masses et quantité de carburant affichées au-dessus du plan de l'avion, les traits ne barrent plus les chiffres (tous les avions)
+- **2026-11-28** — Centrage DA20 : plan retracé en traits pleins, ligne d'axe effacée, hélice redessinée ; étiquette du réservoir sous l'aile, cases Bagages…
+- **2026-11-28** — Carte régionale en vol local : cercle du rayon d'action aller-retour (durée prévue × TAS ÷ 2) ; centrage DR400 et DA20 : plans 3 vues…
+- **2026-11-28** — AIRAC: fréquences eAIP + sup AIP (2026-11-28)
+- **2026-11-28** — Dépôt : dossier docs/ retiré de git et ignoré (manuels et documents jamais sur GitHub ni en ligne) ; règles dans regles.md, captures du…
 - **2026-11-28** — Centrage DR400-120/140 et DA20-A1/C1 : réservoirs, sièges et bagages dessinés sur l'avion, chiffres des manuels (DA20-C1 AFM rév. 28, 800…
 - **2026-11-28** — Carte régionale : bouton « Circuit VAC » de nouveau affiché en prod
 - **2026-11-28** — Centrage WT9 LSA : réservoirs, sièges et soutes dessinés sur l'avion, chiffres du manuel 2021 (RES 16 L, 3,5 L inutilisables, 120 kg,…
@@ -424,14 +430,8 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 - **2026-11-27** — Cellules : reconnexion FTP après une coupure de Free pendant l'envoi
 - **2026-11-27** — Chrono GPS : aucune heure inventée après une coupure du suivi
 - **2026-11-27** — NOTAM : dossier de la route gardé sur l'appareil, restauré pour la même route pendant 36 h
-- **2026-11-27** — Espaces aériens : cellule gardée servie seulement si elle vient du run en ligne ; base openaip-cache réparée
-- **2026-11-27** — Secrets locaux : config.local.js chargé en local seulement, contrôle après chaque déploiement
-- **2026-11-27** — GPS : perte du verrou d'écran visible sans survol, un seul verrou d'écran
-- **2026-11-27** — NOTAM : ancienneté du dossier jugée en durée, recalculée chaque minute
-- **2026-11-27** — Cellules : manifeste d'empreintes à la place de la taille ; index des vides envoyé avant les renvois
-- **2026-11-27** — openAIP: fréquences eAIP + radio-points + sup AIP (2026-11-27)
 <!-- fin journal -->
-<!-- docs:lastSha=ba94e15cffc062e7ce4e6293096de3f377ff19ab -->
+<!-- docs:lastSha=8339eea323dd5cf52d9b1c8abd8e03aecb24aea7 -->
 
 
 
