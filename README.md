@@ -209,6 +209,14 @@ dans une PWA installable qui fonctionne aussi hors ligne.
   voyant RES à 16 L, consigne du réservoir gauche au décollage ; sièges et
   soutes avant/arrière chargés sur le dessin ; bilan total, utilisable,
   requis et écart gauche/droit. Chiffres du POH AS-POH-01-000 rév. 6 (2021).
+- **Réservoirs dessinés (DR400-120, DR400-140, DA20-A1, DA20-C1)** : vue de
+  dessus redessinée d'après les cotes publiées, réservoir unique avec sa
+  capacité, son inutilisable et ses repères de jauge (jauge manuelle du DA20),
+  consignes du manuel ; sièges, banquette et bagages chargés sur le dessin.
+  DA20-C1 aligné sur l'AFM rév. 28 (800 kg, enveloppe, extension de soute) ;
+  limite commune de 20 kg pour bagages et extension de soute contrôlée par le
+  verdict. Sièges avant du DR400-140 sans maximum (77 kg était une masse de
+  référence), sièges arrière 154 kg ; banquette du DR400-120 à 135 kg.
 - **Mise à jour de la flotte** : quand la fiche d'un avion évolue dans la
   base, le centrage propose de mettre la flotte à jour (écarts listés) ; masse
   à vide, immatriculation et réglages personnels conservés.
@@ -407,6 +415,8 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 ## Journal des versions
 <!-- Journal régénéré automatiquement par scripts/update-docs.mjs à chaque `npm run pub`. -->
 <!-- debut journal -->
+- **2026-11-28** — Centrage DR400-120/140 et DA20-A1/C1 : réservoirs, sièges et bagages dessinés sur l'avion, chiffres des manuels (DA20-C1 AFM rév. 28, 800…
+- **2026-11-28** — Carte régionale : bouton « Circuit VAC » de nouveau affiché en prod
 - **2026-11-28** — Centrage WT9 LSA : réservoirs, sièges et soutes dessinés sur l'avion, chiffres du manuel 2021 (RES 16 L, 3,5 L inutilisables, 120 kg,…
 - **2026-11-28** — Notices : verdict au pire cas TEMPO/PROB, nuit à l'heure visée, SIGMET (MTW, TSGR, DS/SS, limites, expirés), METAR incomplet, QNH NO-GO dès…
 - **2026-11-27** — Notices et journal : dossier NOTAM gardé sur l'appareil, voyant GPS, coupure du suivi
@@ -418,12 +428,10 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 - **2026-11-27** — Secrets locaux : config.local.js chargé en local seulement, contrôle après chaque déploiement
 - **2026-11-27** — GPS : perte du verrou d'écran visible sans survol, un seul verrou d'écran
 - **2026-11-27** — NOTAM : ancienneté du dossier jugée en durée, recalculée chaque minute
-- **2026-11-27** — openAIP: fréquences eAIP + radio-points + sup AIP (2026-11-27)
 - **2026-11-27** — Cellules : manifeste d'empreintes à la place de la taille ; index des vides envoyé avant les renvois
-- **2026-11-27** — openAIP: maj automatique espaces (exports) (2026-11-27)
 - **2026-11-27** — openAIP: fréquences eAIP + radio-points + sup AIP (2026-11-27)
 <!-- fin journal -->
-<!-- docs:lastSha=870e149c7076ebd76ac50fef5a5f88accd5714f6 -->
+<!-- docs:lastSha=ba94e15cffc062e7ce4e6293096de3f377ff19ab -->
 
 
 

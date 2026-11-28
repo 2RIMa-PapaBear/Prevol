@@ -9,6 +9,7 @@ globalThis.localStorage = {
 
 const fleet = await import('../js/aircraft-fleet.js');
 const acdb = await import('../js/aircraft-database.js');
+const { computeWb } = await import('../js/wb-core.js');
 
 beforeEach(() => { _store.clear(); });
 
@@ -391,6 +392,7 @@ describe('base avions — Robin DR400-120 Petit Prince (fiche complète POH)', (
         const st = n => dr.wb.stations.find(s => s.name === n);
         assert.equal(st('Pilote').armMm, 410);
         assert.equal(st('Banquette AR').armMm, 1190);
+        assert.equal(st('Banquette AR').maxKg, 135, 'MDV éd. 10 p. 2.05 : banquette 135 kg (297 lb)');
         assert.equal(st('Carburant').armMm, 1120);
         assert.ok(dr.wb.stations.some(s => s.fuel), 'poste carburant présent');
         const ac = fleet.addAircraft({ ...dr });
@@ -418,7 +420,8 @@ describe('base avions — Robin DR400-140B (fiche complète POH)', () => {
         assert.equal(dr.unusableFuelL, 1);
         const st = n => dr.wb.stations.find(s => s.name === n);
         assert.equal(st('Bagages').maxKg, 40);
-        assert.equal(st('Pilote').maxKg, 77);
+        assert.equal(st('Pilote').maxKg, null, 'p. 2.05 : 77 kg = masse de référence, pas une limite par siège');
+        assert.equal(st('Sièges AR').maxKg, 154, 'p. 2.05 : banquette 154 kg au total');
         assert.equal(st('Carburant').capacityL, 110, 'réservoir principal 110 L (2.06)');
         assert.equal(acdb.VR_KT['DR400-140'], 54, '7.24 : décollage à 100 km/h (54 kt)');
     });
@@ -443,8 +446,26 @@ describe('base avions — Robin DR400-140B (fiche complète POH)', () => {
         assert.equal(ac.wb.mtowKg, 1000);
         assert.equal(ac.wb.stations.length, 5);
         assert.equal(ac.ldgRoll, 591);
-        assert.equal(ac.wb.stations.find(s => s.name === 'Pilote').maxKg, 77,
-            'max par siège POH conservé (pas le garde-fou 130)');
+        assert.equal(ac.wb.stations.find(s => s.name === 'Pilote').maxKg, 130,
+            'siège sans max au manuel → garde-fou standard');
+        assert.equal(ac.wb.stations.find(s => s.name === 'Sièges AR').maxKg, 154);
+    });
+});
+describe('base avions — Diamond DA20-C1 (AFM rév. 28, 800 kg)', () => {
+    test('enveloppe §2.8, postes fig. 6.7, réservoir 93 L, soute + extension 20 kg au total', () => {
+        const c1 = acdb.AIRCRAFT_DB.find(a => a.type === 'DA20-C1');
+        assert.equal(c1.wb.mtowKg, 800);
+        assert.deepEqual(c1.wb.envelope, [[550, 202], [750, 202], [800, 205], [800, 309], [750, 317], [550, 317]]);
+        const st = n => c1.wb.stations.find(s => s.name === n);
+        assert.equal(st('Pilote').armMm, 143);
+        assert.equal(st('Extension soute').armMm, 1575);
+        assert.equal(st('Carburant').capacityL, 93);
+        assert.equal(c1.unusableFuelL, 2);
+        const ac = fleet.addAircraft({ ...c1 });
+        assert.deepEqual(ac.wb.groupMax, [{ names: ['Bagages', 'Extension soute'], maxKg: 20 }]);
+        const r = computeWb(ac.wb, { masses: { Pilote: 80, Bagages: 10, 'Extension soute': 15 }, fuelL: 50 });
+        assert.equal(r.level, 'danger', 'AFM fig. 6.7 : 25 kg en soute + extension > 20 kg');
+        assert.ok(r.overStations.some(o => o.name === 'Bagages + Extension soute'));
     });
 });
 describe('base avions — Dynamic WT9 LSA (fiche complète)', () => {

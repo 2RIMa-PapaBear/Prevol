@@ -124,6 +124,11 @@ export function computeWb(wb, loads = {}) {
     const overStations = rows
         .filter(r => !r.empty && !r.fuel && r.maxKg > 0 && r.massKg > r.maxKg + 1e-9)
         .map(r => ({ name: r.name, massKg: r.massKg, maxKg: r.maxKg }));
+    // Maximum commun à plusieurs postes (ex. DA20-C1 : soute + extension, 20 kg au total, AFM fig. 6.7).
+    for (const gr of (Array.isArray(wb.groupMax) ? wb.groupMax : [])) {
+        const kg = rows.filter(r => !r.empty && !r.fuel && gr.names.includes(r.name)).reduce((s, r) => s + r.massKg, 0);
+        if (gr.maxKg > 0 && kg > gr.maxKg + 1e-9) overStations.push({ name: gr.names.join(' + '), massKg: kg, maxKg: gr.maxKg });
+    }
     // Masse minimale du pilote (manuel de vol, facultative) : contrôlée sur le premier poste, dès qu'il est saisi.
     const pilotRow = rows.find(r => !r.empty && !r.fuel);
     const pilotUnder = (wb.minPilotKg > 0 && pilotRow && pilotRow.massKg > 0 && pilotRow.massKg < wb.minPilotKg - 1e-9)
@@ -359,6 +364,7 @@ export function saisieDepuisWb(wb) {
             ? String(+armFromMm(s.armMm, u.arm).toFixed(armDecimals(u.arm))) : '',
         max: s.fuel ? (s.capacityL ? String(s.capacityL) : '') : (s.maxKg ? String(Math.round(massFromKg(s.maxKg, u.mass))) : ''),
     }));
+    d.groupMax = Array.isArray(wb.groupMax) ? wb.groupMax : [];
     d.envelope = wb.envelope.map(([m, a]) => [
         +massFromKg(m, u.mass).toFixed(1),
         +armFromMm(a, u.arm).toFixed(armDecimals(u.arm)),
@@ -384,6 +390,8 @@ export function wbDepuisSaisie(d) {
                      maxKg: (!s.fuel && isFinite(s.max) && s.max > 0) ? massToKg(s.max, u.mass) : null,
                      ...(s.fuel ? { capacityL: (isFinite(s.max) && s.max > 0) ? s.max : null } : {}) }));
     const mt = nombreSaisi(d.mtow), de = nombreSaisi(d.density), mp = nombreSaisi(d.minPilot);
+    const groupMax = (Array.isArray(d.groupMax) ? d.groupMax : [])
+        .filter(g => g.names.every(n => stations.some(s => s.name === n)));
     return {
         units: { mass: u.mass, arm: u.arm },
         emptyMassKg: massToKg(em, u.mass), emptyArmMm: armToMm(ea, u.arm),
@@ -391,5 +399,8 @@ export function wbDepuisSaisie(d) {
         minPilotKg: (isFinite(mp) && mp > 0) ? massToKg(mp, u.mass) : null,
         fuelDensity: (isFinite(de) && de > 0.5 && de < 1.2) ? de : 0.72,
         envelope, stations,
+        // Maximum commun de la fiche, gardé tant que ses postes existent encore sous le même nom ;
+        // absent quand il n'y en a pas, pour que les fiches sans maximum commun restent inchangées.
+        ...(groupMax.length ? { groupMax } : {}),
     };
 }

@@ -39,7 +39,8 @@ export const AIRCRAFT_DB = [
             stations: [
                 { name: 'Pilote', armMm: 410, maxKg: null, fuel: false },
                 { name: 'Passager', armMm: 410, maxKg: null, fuel: false },
-                { name: 'Banquette AR', armMm: 1190, maxKg: null, fuel: false },
+                // MDV DR400/120 éd. 10 (1992, n/s ≥ 2210) p. 2.05 : banquette arrière 135 kg (297 lb) à 1,19 m.
+                { name: 'Banquette AR', armMm: 1190, maxKg: 135, fuel: false },
                 { name: 'Bagages', armMm: 1900, maxKg: 40, fuel: false },
                 { name: 'Carburant', armMm: 1120, capacityL: 110, fuel: true },
             ],
@@ -61,9 +62,11 @@ export const AIRCRAFT_DB = [
                 [650, 205], [750, 205], [1000, 428], [1000, 564], [650, 564],
             ],
             stations: [
-                { name: 'Pilote', armMm: 410, maxKg: 77, fuel: false },
-                { name: 'Passager', armMm: 410, maxKg: 77, fuel: false },
-                { name: 'Sièges AR', armMm: 1190, maxKg: 77, fuel: false },
+                // MDV DR400-140B éd. 6 rév. 6 p. 2.05 : « 2 × 77 kg » est la masse de référence du plan de chargement,
+                // pas une limite par siège ; seule la banquette a un maximum, 154 kg au total.
+                { name: 'Pilote', armMm: 410, maxKg: null, fuel: false },
+                { name: 'Passager', armMm: 410, maxKg: null, fuel: false },
+                { name: 'Sièges AR', armMm: 1190, maxKg: 154, fuel: false },
                 { name: 'Bagages', armMm: 1900, maxKg: 40, fuel: false },
                 { name: 'Carburant', armMm: 1120, capacityL: 110, fuel: true },
             ],
@@ -100,7 +103,37 @@ export const AIRCRAFT_DB = [
             ],
         },
     },
-    { name: 'Diamond DA20 C1 Eclipse', type: 'DA20-C1', groundRoll: 640, fiftyFt: 1200 },
+    {
+        // AFM DA20-C1 Doc DA202-C1 rév. 28 (28/02/2014), supplément « Gross Weight Increase (800 kg) » intégré.
+        // Décollage : abaque seul dans l'AFM, distances génériques conservées.
+        name: 'Diamond DA20 C1 Eclipse', type: 'DA20-C1',
+        groundRoll: 640, fiftyFt: 1200,
+        unusableFuelL: 2,
+        // §5.3.12 : atterrissage à 800 kg, niveau de la mer, 15 °C : 201 m de roulement, 414 m depuis 15 m.
+        ldgRoll: 659, ldgFifty: 1358,
+        wb: {
+            units: { mass: 'kg', arm: 'm' },
+            // Exemple du manuel (fig. 6.6 : 523 kg, 144,74 kg·m) : à remplacer par la pesée de l'avion.
+            emptyMassKg: 523, emptyArmMm: 277,
+            mtowKg: 800, refMassKg: 800,
+            fuelDensity: 0.72,
+            // §2.8 : A (750 ; 202), B (800 ; 205), C (800 ; 309), D (750 ; 317). Sous 750 kg, limites prolongées
+            // verticalement jusqu'au bas du diagramme fig. 6.8 (550 kg).
+            envelope: [
+                [550, 202], [750, 202], [800, 205], [800, 309], [750, 317], [550, 317],
+            ],
+            stations: [
+                { name: 'Pilote', armMm: 143, maxKg: null, fuel: false },
+                { name: 'Passager', armMm: 143, maxKg: null, fuel: false },
+                // Fig. 6.7 : soute 824 mm et extension 1575 mm, 20 kg au total pour les deux, filet obligatoire.
+                { name: 'Bagages', armMm: 824, maxKg: 20, fuel: false },
+                { name: 'Extension soute', armMm: 1575, maxKg: 20, fuel: false },
+                // §2.14 : réservoir unique de fuselage (circuit Type 2), 93 L dont 91 utilisables.
+                { name: 'Carburant', armMm: 824, capacityL: 93, fuel: true },
+            ],
+            groupMax: [{ names: ['Bagages', 'Extension soute'], maxKg: 20 }],
+        },
+    },
     { name: 'Diamond DA40 Star', type: 'DA40', groundRoll: 840, fiftyFt: 1550 },
     { name: 'Diamond DA40 NG', type: 'DA40NG', groundRoll: 950, fiftyFt: 1700 },
     { name: 'Diamond DA42 Twin Star', type: 'DA42', groundRoll: 950, fiftyFt: 1850 },

@@ -53,16 +53,19 @@ function _majFlotteHtml(isFr) {
 // Réservoirs dessinés sur la vue de dessus de l'avion, une saisie par réservoir.
 function _tanksHtml(def, q, isFr, armTxt, loadsHtml = '') {
     const t0 = def.tanks.find(t => t.id === def.takeoffTank);
-    const rule = t0 ? `
-        <div class="wb-tanks-rule"><i data-lucide="alert-triangle" style="width:16px;height:16px;flex-shrink:0;"></i><span>${isFr
+    const ruleBox = (txt) => `
+        <div class="wb-tanks-rule"><i data-lucide="alert-triangle" style="width:16px;height:16px;flex-shrink:0;"></i><span>${escapeHtml(txt)}</span></div>`;
+    const rule = (t0 ? ruleBox(isFr
             ? `Décollez sur le réservoir ${t0.fr} et gardez-le jusqu'à la moitié consommée : le retour carburant n'arrive que dans ce réservoir. En glissade, sélectionnez le réservoir le plus haut (manuel de vol §7.16.2, §4.19.2).`
-            : `Take off on the ${t0.en} tank and keep it until half is used: fuel return flows into this tank only. In a sideslip, select the higher tank (flight manual §7.16.2, §4.19.2).`}</span></div>` : '';
+            : `Take off on the ${t0.en} tank and keep it until half is used: fuel return flows into this tank only. In a sideslip, select the higher tank (flight manual §7.16.2, §4.19.2).`) : '')
+        + (def.rules || []).map(r => ruleBox(isFr ? r.fr : r.en)).join('');
+    const seul = def.tanks.length === 1;
     const cell = (t) => {
         const nom = isFr ? `Réservoir ${t.fr}` : `${_majuscule(t.en)} tank`;
         const btn = (v, txt) => `<button type="button" class="btn-secondary wb-tank-fill" data-tank="${t.id}" data-fill="${v}">${txt}</button>`;
         return `
         <div class="wb-tank" data-tank="${t.id}">
-            <div class="wb-tank-head"><span class="wb-tank-name">${nom}</span><span class="wb-tank-lamp" hidden>${isFr ? `Voyant RES ${def.lowLampL} L` : `RES light ${def.lowLampL} L`}</span></div>
+            <div class="wb-tank-head"><span class="wb-tank-name">${nom}</span>${def.lowLampL > 0 ? `<span class="wb-tank-lamp" hidden>${isFr ? `Voyant RES ${def.lowLampL} L` : `RES light ${def.lowLampL} L`}</span>` : ''}</div>
             <div class="wb-tank-ctl">
                 <input type="number" step="any" min="0" max="${t.capacityL}" class="wb-tank-in" data-tank="${t.id}" aria-label="${isFr ? `Carburant ${nom.toLowerCase()} (L)` : `${nom} fuel (L)`}" value="${q[t.id] || ''}" placeholder="0">
                 <span class="wb-tank-max">${isFr ? `L sur ${t.capacityL}` : `L of ${t.capacityL}`}</span>
@@ -74,7 +77,7 @@ function _tanksHtml(def, q, isFr, armTxt, loadsHtml = '') {
     };
     const unus = def.tanks.map(t => t.unusableL || 0);
     const unusTxt = unus.every(u => u === unus[0])
-        ? `${def.tanks.length} × ${_litres(unus[0])} ${isFr ? 'inutilisables' : 'unusable'}`
+        ? `${seul ? '' : `${def.tanks.length} × `}${_litres(unus[0])} ${isFr ? 'inutilisables' : 'unusable'}`
         : `${_litres(unus.reduce((x, y) => x + y, 0))} ${isFr ? 'inutilisables' : 'unusable'}`;
     const met = (k, lab, sub) => `<div class="wb-tanks-met-cell"><div class="lab">${lab}</div><div class="wb-tanks-met-val" data-met="${k}">—</div><div class="lab" data-met-sub="${k}">${sub}</div></div>`;
     return `
@@ -85,14 +88,18 @@ function _tanksHtml(def, q, isFr, armTxt, loadsHtml = '') {
                 <div class="wb-tanks-lines" aria-hidden="true"></div>
             </div>
             ${loadsHtml}
-            <div class="wb-tanks-grid">${def.tanks.map(cell).join('')}</div>
+            <div class="wb-tanks-grid"${seul ? ' style="grid-template-columns:minmax(0, 1fr);"' : ''}>${def.tanks.map(cell).join('')}</div>
             <div class="wb-tanks-met">
                 ${met('tot', isFr ? 'Total à bord' : 'Total on board', '')}
                 ${met('use', isFr ? 'Utilisable' : 'Usable', unusTxt)}
                 ${met('req', isFr ? 'Requis (plan de vol)' : 'Required (flight plan)', '')}
-                ${met('ecart', isFr ? 'Écart gauche / droit' : 'Left / right difference', isFr ? 'sans effet sur le centrage' : 'no effect on balance')}
+                ${seul ? '' : met('ecart', isFr ? 'Écart gauche / droit' : 'Left / right difference', isFr ? 'sans effet sur le centrage' : 'no effect on balance')}
             </div>
-            <div class="wb-tanks-sum">${isFr
+            <div class="wb-tanks-sum">${seul
+                ? (isFr
+                    ? `Réservoir au bras de levier${armTxt ? ` ${armTxt} du point de référence du manuel` : ' du manuel'}. Postes et réservoir placés sur le dessin à leur bras de levier ; silhouette redessinée d’après les cotes du manuel, formes indicatives.`
+                    : `Tank at the manual arm${armTxt ? ` of ${armTxt} from the datum` : ''}. Stations and tank are drawn at their arms; outline redrawn from the manual dimensions, shapes indicative.`)
+                : isFr
                 ? `Les réservoirs sont au même bras de levier${armTxt ? ` (${armTxt} du point de référence du manuel)` : ''} : seul le total compte pour le centrage.`
                 : `The tanks share the same arm${armTxt ? ` (${armTxt} from the manual datum)` : ''}: only the total counts for balance.`}</div>
         </div>`;
@@ -115,16 +122,18 @@ function _drawTanks(body, def, q, isFr) {
                 + `<polygon class="wb-tank-outline" points="${pts}"/>`;
         });
         if (t.cap) html += `<circle class="wb-tank-cap" cx="${t.cap[0]}" cy="${t.cap[1]}" r="5"/><circle class="wb-tank-cap-dot" cx="${t.cap[0]}" cy="${t.cap[1]}" r="1.6"/>`;
-        const bas = (q[t.id] || 0) <= def.lowLampL;
-        html += `<text class="wb-tank-side" x="${t.labelX}" y="232" text-anchor="middle">${_majuscule(isFr ? t.fr : t.en)}</text>`
-            + `<text class="wb-tank-qty${bas ? ' low' : ''}" x="${t.labelX}" y="256" text-anchor="middle">${_litres(q[t.id] || 0)}</text>`;
+        const bas = def.lowLampL > 0 && (q[t.id] || 0) <= def.lowLampL;
+        const ly = t.labelY ?? 232;
+        html += `<text class="wb-tank-side" x="${t.labelX}" y="${ly}" text-anchor="middle">${_majuscule(isFr ? t.fr : t.en)}</text>`
+            + `<text class="wb-tank-qty${bas ? ' low' : ''}" x="${t.labelX}" y="${ly + 24}" text-anchor="middle">${_litres(q[t.id] || 0)}</text>`;
     }
     svg.innerHTML = html;
     for (const t of def.tanks) {
         const v = q[t.id] || 0;
         const cellEl = body.querySelector(`.wb-tank[data-tank="${t.id}"]`);
         if (!cellEl) continue;
-        cellEl.querySelector('.wb-tank-lamp').hidden = v > def.lowLampL;
+        const lamp = cellEl.querySelector('.wb-tank-lamp');
+        if (lamp) lamp.hidden = v > def.lowLampL;
         const rng = cellEl.querySelector('.wb-tank-range');
         if (rng) rng.value = String(v);
         const g = cellEl.querySelector('.wb-tank-gauge');
@@ -132,9 +141,23 @@ function _drawTanks(body, def, q, isFr) {
             g.textContent = v > def.gaugeMaxL
                 ? (isFr ? `Jauge : « ${def.gaugeMaxL}+ » (lisible jusqu’à ${def.gaugeMaxL} L seulement)` : `Gauge: "${def.gaugeMaxL}+" (reads up to ${def.gaugeMaxL} L only)`)
                 : (isFr ? `Jauge : ${Math.round(v)} L` : `Gauge: ${Math.round(v)} L`);
+        } else if (g && def.gaugeMarksL) {
+            g.textContent = _gaugeMarksTxt(def, v, isFr);
         }
     }
     _tanksMetrics(body, def, q, isFr);
+}
+// Lecture attendue sur une jauge graduée (repères du manuel) : repère atteint ou intervalle entre deux repères.
+function _gaugeMarksTxt(def, v, isFr) {
+    const m = def.gaugeMarksL;
+    const lab = def.gaugeLabel ? (isFr ? def.gaugeLabel.fr : def.gaugeLabel.en) : (isFr ? 'Jauge' : 'Gauge');
+    const rep = (i) => (isFr ? `repère ${i} (${_litres(m[i])})` : `mark ${i} (${_litres(m[i])})`);
+    const pile = m.findIndex(x => Math.abs(x - v) < 0.5);
+    if (pile >= 0) return isFr ? `${lab} : ${rep(pile)}` : `${lab}: ${rep(pile)}`;
+    if (v < m[0]) return isFr ? `${lab} : sous le ${rep(0)}` : `${lab}: below ${rep(0)}`;
+    const i = m.findIndex((x, k) => k > 0 && v < x);
+    if (i < 0) return isFr ? `${lab} : au-delà du ${rep(m.length - 1)}` : `${lab}: above ${rep(m.length - 1)}`;
+    return isFr ? `${lab} : entre le ${rep(i - 1)} et le ${rep(i)}` : `${lab}: between ${rep(i - 1)} and ${rep(i)}`;
 }
 // Bilan sous le dessin : total, utilisable, requis du plan de vol ou du vol local, écart entre réservoirs.
 function _tanksMetrics(body, def, q, isFr) {
@@ -172,11 +195,13 @@ function _drawLoads(body, def, ac, masses, isFr) {
     let html = '';
     for (const l of def.loads) {
         const st = ac.wb.stations.find(s => s.name === l.station);
-        if (!st || !(st.maxKg > 0)) continue;
+        // Poste sans maximum au manuel : remplissage rapporté à une masse de dessin (refKg), jamais en dépassement.
+        const echelle = st?.maxKg > 0 ? st.maxKg : l.refKg;
+        if (!st || !(echelle > 0)) continue;
         const kg = masses[l.station] || 0;
-        const frac = Math.min(1, kg / st.maxKg);
-        const over = kg > st.maxKg + 1e-9;
-        const titre = `${l.station} : ${_m(kg, u.mass)} / ${_m(st.maxKg, u.mass)} ${u.mass}`;
+        const frac = Math.min(1, kg / echelle);
+        const over = st.maxKg > 0 && kg > st.maxKg + 1e-9;
+        const titre = st.maxKg > 0 ? `${l.station} : ${_m(kg, u.mass)} / ${_m(st.maxKg, u.mass)} ${u.mass}` : `${l.station} : ${_m(kg, u.mass)} ${u.mass}`;
         for (const [x, y, w, h] of l.rects) {
             const fh = h * frac;
             html += `<g><title>${escapeHtml(titre)}</title>`
@@ -305,7 +330,11 @@ function _render(body, ac, isFr) {
     // Quantité embarquée inutilisable comprise : plafond = capacité totale du réservoir.
     const fuelMaxL = fuelCapacityOf(ac);
     // Avion décrit réservoir par réservoir (fuel-tanks.js) : le total embarqué devient la somme des réservoirs.
-    const tanksDef = fuelSt ? fuelTanksOf(ac, fuelMaxL) : null;
+    let tanksDef = fuelSt ? fuelTanksOf(ac, fuelMaxL) : null;
+    // Réservoir unique : l'inutilisable est celui de la fiche du pilote (fenêtre Flotte), qui peut l'avoir corrigé.
+    if (tanksDef?.tanks.length === 1 && ac.unusableFuelL >= 0 && ac.unusableFuelL != null) {
+        tanksDef = { ...tanksDef, tanks: [{ ...tanksDef.tanks[0], unusableL: ac.unusableFuelL }] };
+    }
     const tanksQ = tanksDef ? splitFuel(tanksDef, loads.fuelL, loads.tanksL) : null;
     const fuelInit = tanksQ ? _r1(Object.values(tanksQ).reduce((s, v) => s + v, 0)) : loads.fuelL;
     const fuelCell = (fuelSt && tanksDef)

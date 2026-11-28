@@ -170,6 +170,7 @@ const _CHAMPS_CENTRAGE = [
     ['fuelDensity', 'densité du carburant', 'fuel density'],
     ['envelope', 'enveloppe de centrage', 'CG envelope'],
     ['stations', 'postes de chargement', 'loading stations'],
+    ['groupMax', 'maximum commun à plusieurs postes', 'shared maximum for several stations'],
 ];
 function _ficheDe(a) {
     const f = a?.type ? AIRCRAFT_DB.find(c => c.type === a.type) : null;
@@ -370,6 +371,11 @@ function _sanitizeWb(raw) {
     const minPilotKg = num(raw.minPilotKg);
     const density = num(raw.fuelDensity);
     const refMass = num(raw.refMassKg);
+    const groupMax = (Array.isArray(raw.groupMax) ? raw.groupMax : [])
+        .filter(g => g && Array.isArray(g.names) && num(g.maxKg) > 0)
+        .map(g => ({ names: g.names.map(n => String(n).slice(0, 24).trim()), maxKg: num(g.maxKg) }))
+        .filter(g => g.names.length > 1 && g.names.every(n => stations.some(s => s.name === n)))
+        .slice(0, 4);
     return {
         units: {
             mass: WB_MASS_UNITS.includes(raw.units?.mass) ? raw.units.mass : 'kg',
@@ -383,6 +389,8 @@ function _sanitizeWb(raw) {
         fuelDensity: density > 0.5 && density < 1.2 ? density : 0.72,
         envelope,
         stations,
+        // Absent quand la fiche n'en a pas : une flotte enregistrée sans maximum commun reste identique.
+        ...(groupMax.length ? { groupMax } : {}),
     };
 }
 function _fuelStationCapacityL(wb) {
