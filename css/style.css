@@ -3874,6 +3874,7 @@ body.panel-order-moving * {
 .agglo-btn-climb:hover { background: var(--primary-fill-hover); }
 .agglo-pin { background: none; border: 0; }
 .rayon-local-icone { background: none; border: 0; }
+body.mode-nav .rayon-local-groupe { display: none; }
 .rayon-local-etiquette { position: absolute; transform: translate(-50%, -50%); white-space: nowrap; font: 700 var(--fs-legende) 'DM Mono', monospace; color: var(--rayon-local-encre); background: var(--rayon-local-fond); border: 1.5px solid var(--rayon-local); border-radius: var(--radius-full); padding: 2px 8px; box-shadow: var(--ombre-1); pointer-events: auto; }
 .agglo-pin-ico { width: 28px; height: 28px; border-radius: var(--radius-sm); display: grid; place-items: center; background: var(--blanc); border: 2.5px solid var(--c-bad); box-shadow: var(--ombre-1); box-sizing: border-box; }
 .agglo-pin-nb { font: 700 var(--fs-corps) 'DM Mono', monospace; color: var(--c-bad); }

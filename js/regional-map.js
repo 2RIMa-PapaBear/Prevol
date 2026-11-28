@@ -23,7 +23,7 @@ import { mountAgglomerationLayer } from './agglomerations-ui.js';
 import { retourVueApresFiche } from './map-vue-fiche.js';
 import { mountObstacleRouteLayer } from './obstacles-route-ui.js';
 import { mountCarteHorsLigneButton } from './carte-hors-ligne-ui.js';
-import { mountRayonLocalLayer, rafraichirRayonLocal } from './rayon-local-ui.js';
+import { mountRayonLocalLayer, mountRayonLocalButton, rafraichirRayonLocal } from './rayon-local-ui.js';
 import { FONDS_IGN } from './tuiles-couloir.js';
 import { etiquetteHtml, boutonEtiquette, CLASSE_POPUP } from './etiquette.js';
 import { mountWindLayer } from './wind-layer.js';
@@ -408,6 +408,7 @@ function _initLayerControls() {
             },
         });
     } catch (e) { console.error('vac circuits button failed:', e.message); }
+    try { mountRayonLocalButton(row1); } catch (e) { console.error('range button failed:', e.message); }
     _wireFreeWaypointShortcuts();
     _mountFitPlanButton(row2);
     try {

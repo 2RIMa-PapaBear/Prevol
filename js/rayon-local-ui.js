@@ -5,9 +5,13 @@ import { destinationPoint } from './geo.js';
 
 // Carte régionale, mode local : cercle centré sur le terrain de départ, de rayon égal à la distance
 // aller-retour permise par la durée de vol prévue (champ « Durée de vol prévue » du centrage) à la TAS
-// de croisière de l'avion actif, vent nul. Rien en mode navigation ni sans durée.
+// de croisière de l'avion actif, vent nul. Rien en mode navigation ni sans durée. Affiché à la demande : bouton
+// « Rayon » de la barre de la carte, choix gardé sur l'appareil.
 const M_PAR_NM = 1852;
 const TAS_DEFAUT_KT = 110;
+const LS_VISIBLE = 'rm-rayon-local';
+
+let _visible = (() => { try { return localStorage.getItem(LS_VISIBLE) === '1'; } catch { return false; } })();
 
 let _map = null;
 let _getLatLon = null;
@@ -34,7 +38,7 @@ export function rafraichirRayonLocal() {
     const tasDefaut = !(ac?.cruiseSpeedKt > 0);
     const tas = tasDefaut ? TAS_DEFAUT_KT : ac.cruiseSpeedKt;
     const rayonNm = rayonActionLocalNm(min, tas);
-    if (!ll || rayonNm == null || document.body.classList.contains('mode-nav')) { _effacer(); return; }
+    if (!_visible || !ll || rayonNm == null || document.body.classList.contains('mode-nav')) { _effacer(); return; }
 
     const isFr = state.lang !== 'en';
     const nm = rayonNm >= 10 ? Math.round(rayonNm) : Math.round(rayonNm * 10) / 10;
@@ -59,6 +63,29 @@ export function rafraichirRayonLocal() {
     } else {
         _etiquette.setLatLng([nord.lat, nord.lon]).setIcon(icon);
     }
+}
+
+// Bouton de la barre d'outils : affiche ou masque le cercle, et cadre la carte dessus à l'affichage.
+export function mountRayonLocalButton(bar) {
+    const isFr = state.lang !== 'en';
+    const group = document.createElement('div');
+    group.className = 'precip-control-group rayon-local-groupe';
+    group.innerHTML = `
+        <button class="precip-toggle rayon-local-btn${_visible ? ' active' : ''}" aria-pressed="${String(_visible)}"
+            title="${isFr ? 'Afficher le rayon d’action aller-retour du vol local (durée de vol prévue du centrage, vitesse de croisière de l’avion)' : 'Show the local flight round-trip range (planned duration, aircraft cruise speed)'}">
+            <i data-lucide="circle-dashed" style="width:14px;height:14px;"></i>
+            <span>${isFr ? 'Rayon' : 'Range'}</span>
+        </button>`;
+    bar.appendChild(group);
+    if (window.lucide) window.lucide.createIcons({ root: group });
+    group.querySelector('.rayon-local-btn')?.addEventListener('click', (ev) => {
+        _visible = !_visible;
+        try { localStorage.setItem(LS_VISIBLE, _visible ? '1' : '0'); } catch { }
+        ev.currentTarget.setAttribute('aria-pressed', String(_visible));
+        ev.currentTarget.classList.toggle('active', _visible);
+        rafraichirRayonLocal();
+        if (_visible && _cercle && _map) _map.fitBounds(_cercle.getBounds(), { padding: [24, 24], animate: true });
+    });
 }
 
 export function mountRayonLocalLayer(map, getLatLon) {
