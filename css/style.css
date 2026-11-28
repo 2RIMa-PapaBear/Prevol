@@ -2079,6 +2079,7 @@ html.theme-light .wb-dot-zf { background: var(--wb-empty, #475569); }
     .wb-plan-slots .wb-load-slot { position: absolute; left: var(--sx); top: var(--sy); width: 28%; pointer-events: auto; }
 }
 .wb-tanks-svg, .wb-tanks-lines { position: absolute; inset: 0; width: 100%; height: 100%; }
+.wb-tanks-textes { pointer-events: none; }
 .wb-tanks-lines {
     background: var(--text-color);
     pointer-events: none;

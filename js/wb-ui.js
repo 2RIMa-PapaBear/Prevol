@@ -86,6 +86,7 @@ function _tanksHtml(def, q, isFr, armTxt, loadsHtml = '') {
                 <div class="wb-tanks-plan" style="aspect-ratio:${def.plan.w} / ${def.plan.h};">
                     <svg class="wb-tanks-svg" viewBox="0 0 ${def.plan.w} ${def.plan.h}" role="img" aria-label="${isFr ? 'Vue de dessus de l’avion : réservoirs, sièges et bagages' : 'Top view of the aircraft: tanks, seats and baggage'}"><g class="wb-plan-tanks"></g><g class="wb-plan-loads"></g></svg>
                     <div class="wb-tanks-lines" aria-hidden="true"></div>
+                    <svg class="wb-tanks-svg wb-tanks-textes" viewBox="0 0 ${def.plan.w} ${def.plan.h}" aria-hidden="true"><g class="wb-plan-tanks-txt"></g><g class="wb-plan-loads-txt"></g></svg>
                 </div>
                 ${loadsHtml}
             </div>
@@ -108,7 +109,7 @@ function _tanksHtml(def, q, isFr, armTxt, loadsHtml = '') {
 function _drawTanks(body, def, q, isFr) {
     const svg = body.querySelector('.wb-plan-tanks');
     if (!svg) return;
-    let html = '';
+    let html = '', txt = '';
     let n = 0;
     for (const t of def.tanks) {
         const fills = partFills(t, q[t.id]);
@@ -125,10 +126,13 @@ function _drawTanks(body, def, q, isFr) {
         if (t.cap) html += `<circle class="wb-tank-cap" cx="${t.cap[0]}" cy="${t.cap[1]}" r="5"/><circle class="wb-tank-cap-dot" cx="${t.cap[0]}" cy="${t.cap[1]}" r="1.6"/>`;
         const bas = def.lowLampL > 0 && (q[t.id] || 0) <= def.lowLampL;
         const ly = t.labelY ?? 232;
-        html += `<text class="wb-tank-side" x="${t.labelX}" y="${ly}" text-anchor="middle">${_majuscule(isFr ? t.fr : t.en)}</text>`
+        txt += `<text class="wb-tank-side" x="${t.labelX}" y="${ly}" text-anchor="middle">${_majuscule(isFr ? t.fr : t.en)}</text>`
             + `<text class="wb-tank-qty${bas ? ' low' : ''}" x="${t.labelX}" y="${ly + 24}" text-anchor="middle">${_litres(q[t.id] || 0)}</text>`;
     }
     svg.innerHTML = html;
+    // Textes dans le calque posé au-dessus du dessin : les traits de l'avion ne les barrent pas.
+    const txtG = body.querySelector('.wb-plan-tanks-txt');
+    if (txtG) txtG.innerHTML = txt;
     for (const t of def.tanks) {
         const v = q[t.id] || 0;
         const cellEl = body.querySelector(`.wb-tank[data-tank="${t.id}"]`);
@@ -173,7 +177,7 @@ function _drawLoads(body, def, ac, masses, isFr) {
     const g = body.querySelector('.wb-plan-loads');
     if (!g || !def.loads) return;
     const u = ac.wb.units;
-    let html = '';
+    let html = '', txt = '';
     for (const l of def.loads) {
         const st = ac.wb.stations.find(s => s.name === l.station);
         // Poste sans maximum au manuel : remplissage rapporté à une masse de dessin (refKg), jamais en dépassement.
@@ -192,10 +196,12 @@ function _drawLoads(body, def, ac, masses, isFr) {
         }
         if (l.label && kg > 0) {
             const [x, y, w, h] = l.rects[0];
-            html += `<text class="wb-load-kg" x="${x + w / 2}" y="${y + h / 2 + 4}" text-anchor="middle">${_m(kg, u.mass)}</text>`;
+            txt += `<text class="wb-load-kg" x="${x + w / 2}" y="${y + h / 2 + 4}" text-anchor="middle">${_m(kg, u.mass)}</text>`;
         }
     }
     g.innerHTML = html;
+    const txtG = body.querySelector('.wb-plan-loads-txt');
+    if (txtG) txtG.innerHTML = txt;
 }
 function _wireTanks(body, ac, isFr, def) {
     const lines = body.querySelector('.wb-tanks-lines');
