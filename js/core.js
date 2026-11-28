@@ -662,16 +662,7 @@ const _state = {
     baseInfoString: '',
 };
 
-export const state = new Proxy(_state, {
-    get(target, prop) {
-        return target[prop];
-    },
-    set(target, prop, value) {
-        const old = target[prop];
-        target[prop] = value;
-        return true;
-    },
-});
+export const state = _state;
 
 Object.defineProperty(_state, 'sunCache', {
     get() { return _state._sunCache; },

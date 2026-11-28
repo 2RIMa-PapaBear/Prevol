@@ -1,5 +1,5 @@
 import { state, I18N, fetchAvecRelais, memoGet, escapeHtml, bboxAwc } from './core.js';
-import { metarVisiCeilingHund } from './vfr-minima.js';
+import { metarCategorie } from './vfr-minima.js';
 import { getAirportByICAO } from './ui-module.js';
 import { parseVisiToMeters, CAT_COLORS, getFlightCategory } from './core.js';
 import { greatCircleDistanceNm, trueCourseDeg } from './flight-planner.js';
@@ -309,7 +309,7 @@ async function _loadCorridorMetars(map, routePoints, opts = {}) {
                 fillOpacity: 0.85,
             }).addTo(map);
 
-            marker.bindTooltip(`<strong>${escapeHtml(s.icaoId)}</strong> — <span style="color:${color};font-weight:700;">${cat}</span>`, { direction: 'top' });
+            marker.bindTooltip(`<strong>${escapeHtml(s.icaoId)}</strong> — <span style="color:${color};font-weight:700;">${cat === 'NONE' ? (state.lang === 'fr' ? 'METAR incomplet' : 'Incomplete METAR') : cat}</span>`, { direction: 'top' });
             _routeMarkers.push(marker);
         });
     } catch (e) {
@@ -667,10 +667,8 @@ function _clearRoute(map) {
 }
 
 function _categoryFromMetar(raw, altFt = null) {
-    const vc = metarVisiCeilingHund(raw);
-    const visiM = vc ? vc.visiM : null;
-    const ceilHund = vc ? vc.ceilHund : 999;
     // Couloir de route : minima SERA.5005 en pire cas « contrôlé », la classe réelle par tronçon n'étant
     // pas modélisée ici. À partir du FL100, la visibilité requise passe à 8 km.
-    return getFlightCategory(visiM, ceilHund, altFt != null ? { altFt } : null).cat;
+    // Visibilité ou plafond absents : « NONE », jamais VMC.
+    return metarCategorie(raw, altFt != null ? { altFt } : null).cat;
 }

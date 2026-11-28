@@ -193,14 +193,14 @@ export function analyserTAF(rawText) {
         if (seg.includes('TEMPO') || /PROB\d{2}/.test(seg)) { type = 'TEMPO'; isTempo = true; if (calcStart !== null) { start = calcStart; end = calcEnd; } } 
         else if (seg.includes('BECMG')) { type = 'BECMG'; if (calcStart !== null) { start = calcStart; becmgEnd = calcEnd; cursorTime = start; } if (idx > 0) paletteCounter++; } 
         else if (seg.includes('FM')) { type = 'FM'; const mFm = seg.match(/FM(\d{2})(\d{2})\d{2}/); if (mFm) { const fd = parseInt(mFm[1], 10), fh = parseInt(mFm[2], 10); let fDiffH = (fd * 24 + fh) - (d1 * 24 + h1); if (fDiffH < -100) fDiffH += daysInMonth * 24; cursorTime = start = globalStartH + fDiffH; } if (idx > 0) paletteCounter++; }
-        const block = { start, end, becmgEnd, vent: _parseVent(seg), visi: _parseVisi(seg) || (seg.includes('CAVOK') ? '≥ 10 km' : ''), temps: _parsePhenomenes(seg, ['TEMPO','BECMG','PROB','FM','KT','MPS','KMH','CAVOK','NCD','NOSIG','RMK','TX','TN','SM']), nuage: _parseNuage(seg), type, prob: (seg.match(/(PROB\d{2})/) || [''])[0], color: isTempo ? UNIFIED_RED : PALETTE[paletteCounter % PALETTE.length] };
+        const block = { start, end, becmgEnd, vent: _parseVent(seg), visi: _parseVisi(seg) || (seg.includes('CAVOK') ? '≥ 10 km' : ''), temps: _parsePhenomenes(seg, ['TEMPO','BECMG','PROB','FM','KT','MPS','KMH','CAVOK','NCD','NOSIG','RMK','TX','TN','SM']), nuage: _parseNuage(seg), type, prob: (seg.match(/(PROB\d{2})/) || [''])[0], color: isTempo ? UNIFIED_RED : PALETTE[paletteCounter % PALETTE.length], brut: segRaw.trim() };
         if (isTempo) tempoLayers.push(block); else baseLayers.push(block);
     });
 
     const processedData = { temp: [], qnh: [], vent: [], visi: [], temps: [], nuage: [], soleil: [] };
     baseLayers.forEach((blk, i) => { 
         let nextStart = globalEndH; if (i < baseLayers.length - 1) { const nextBlk = baseLayers[i + 1]; nextStart = (nextBlk.type === 'BECMG' && nextBlk.becmgEnd) ? nextBlk.becmgEnd : nextBlk.start; } 
-        ['vent', 'visi', 'temps', 'nuage'].forEach(k => processedData[k].push({ start: blk.start, end: nextStart, val: blk[k], type: blk.type, color: blk.color, _lvl: 0 })); 
+        ['vent', 'visi', 'temps', 'nuage'].forEach(k => processedData[k].push({ start: blk.start, end: nextStart, val: blk[k], type: blk.type, color: blk.color, _lvl: 0, brut: blk.brut })); 
     });
     
     ['vent', 'visi', 'temps', 'nuage'].forEach(k => { 
@@ -800,7 +800,7 @@ export function renderWindCompass(containerId, windStr, runways = null, forcedId
     const uid = getUniqueId();
     
     const rwyIcao = state.requestedIcao || state.lastParsed?.code;
-    const rwyData = selectBestRunway(runways, wind, forcedId, getDeclinationForIcao(rwyIcao), contextePistes(rwyIcao, apt));
+    const rwyData = selectBestRunway(runways, wind, forcedId, getDeclinationForIcao(rwyIcao, apt), contextePistes(rwyIcao, apt));
     const bestRwy = rwyData.active;
     const rwyList = rwyData.list;
     state.activeRunwayName = bestRwy?.name || null;
@@ -1009,7 +1009,7 @@ export function publishActiveRunway(apt) {
         }
     }
     const rwyData = selectBestRunway(apt.runways, parseWindLoose(windStr), state.forcedRunway,
-        getDeclinationForIcao(state.requestedIcao || parsed.code), contextePistes(apt.icao || state.requestedIcao || parsed.code, apt));
+        getDeclinationForIcao(state.requestedIcao || parsed.code, apt), contextePistes(apt.icao || state.requestedIcao || parsed.code, apt));
     state.activeRunwayName = rwyData.active?.name || null;
 }
 

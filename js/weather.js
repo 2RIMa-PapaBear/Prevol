@@ -368,48 +368,42 @@ export function analyzeWeatherAlerts(input) {
 
 export function analyzeForecastAlerts(parsedData, targetHour) {
     if (!parsedData || targetHour == null) return [];
-    
-    const getBase = (arr) => findActiveValueAtHour(arr, targetHour) || '';
 
+    // Pire cas à l'heure visée (R11) : la base, l'ancienne valeur pendant un BECMG en cours,
+    // et chaque TEMPO ou PROB actif. Un TEMPO ne remplace jamais une base plus pénalisante.
     const base = parsedData.base || {};
-    let activeVent = getBase(base.vent);
-    let activeVisi = getBase(base.visi);
-    let activeNuage = getBase(base.nuage);
-    let activeTemps = getBase(base.temps);
-
-    if (parsedData.tempo && Array.isArray(parsedData.tempo)) {
-        for (let i = parsedData.tempo.length - 1; i >= 0; i--) {
-            const t = parsedData.tempo[i];
-            if (targetHour >= t.start && targetHour < t.end) {
-                if (t.vent) activeVent = t.vent;
-                if (t.visi) activeVisi = t.visi;
-                if (t.nuage) activeNuage = t.nuage;
-                if (t.temps) activeTemps = t.temps;
-            }
-        }
-    }
+    const couvrants = (arr) => (arr || []).filter(b => b?.val && targetHour >= b.start && targetHour < b.end).map(b => b.val);
+    const tempos = (Array.isArray(parsedData.tempo) ? parsedData.tempo : [])
+        .filter(t => targetHour >= t.start && targetHour < t.end);
+    const vents = [...couvrants(base.vent), ...tempos.map(t => t.vent).filter(Boolean)];
+    const visis = [...couvrants(base.visi), ...tempos.map(t => t.visi).filter(Boolean)];
+    const nuages = [...couvrants(base.nuage), ...tempos.map(t => t.nuage).filter(Boolean)];
+    const temps = [...couvrants(base.temps), ...tempos.map(t => t.temps).filter(Boolean)];
 
     const v = { windSpd: null, windGust: null, visi: null, ceiling: null, cb: false, tcu: false, ts: false, gr: false, fz: false };
 
-    if (activeVent) {
-        const wind = parseWindLoose(activeVent);
-        if (wind) { v.windSpd = wind.speed; v.windGust = wind.gust; }
+    for (const s of vents) {
+        const wind = parseWindLoose(s);
+        if (!wind) continue;
+        if (Number.isFinite(wind.speed) && (v.windSpd == null || wind.speed > v.windSpd)) v.windSpd = wind.speed;
+        if (Number.isFinite(wind.gust) && (v.windGust == null || wind.gust > v.windGust)) v.windGust = wind.gust;
     }
 
-    if (activeVisi) {
-        v.visi = parseVisiToMeters(activeVisi);
+    for (const s of visis) {
+        const m = parseVisiToMeters(s);
+        if (m != null && (v.visi == null || m < v.visi)) v.visi = m;
     }
 
-    if (activeNuage) {
-        if (!activeNuage.includes('CAVOK') && !activeNuage.includes('NSC') && !activeNuage.includes('SKC') && !activeNuage.includes('NCD')) {
-            v.ceiling = getCeiling(activeNuage) * 100;
-            if (activeNuage.includes('CB')) v.cb = true;
-            if (activeNuage.includes('TCU')) v.tcu = true;
-        }
+    for (const s of nuages) {
+        if (s.includes('CAVOK') || s.includes('NSC') || s.includes('SKC') || s.includes('NCD')) continue;
+        const c = getCeiling(s) * 100;
+        if (Number.isFinite(c) && (v.ceiling == null || c < v.ceiling)) v.ceiling = c;
+        if (s.includes('CB')) v.cb = true;
+        if (s.includes('TCU')) v.tcu = true;
     }
 
-    if (activeTemps) {
-        const tLow = activeTemps.toLowerCase();
+    for (const s of temps) {
+        const tLow = s.toLowerCase();
         if (tLow.includes('orage') || tLow.includes('thunder')) v.ts = true;
         if (tLow.includes('grêle') || tLow.includes('grésil') || tLow.includes('hail') || tLow.includes('pellets')) v.gr = true;
         if (tLow.includes('congelant') || tLow.includes('verglaçant') || tLow.includes('freezing')) v.fz = true;

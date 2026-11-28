@@ -481,6 +481,8 @@ function _readPerf(acId) {
     return {
         tasKt: tasKt ?? def.tasKt,
         fuelBurnLph: fuelBurnLph ?? def.fuelBurnLph,
+        tasDefaut: tasKt == null,
+        burnDefaut: fuelBurnLph == null,
         reserveExtraMin: Number.isFinite(ac.reserveExtraMin) ? ac.reserveExtraMin : (def.reserveExtraMin ?? 0),
         unusableFuelL: (ac.unusableFuelL > 0) ? ac.unusableFuelL : (def.unusableFuelL ?? 0),
         isULM: !!ac.isULM,
@@ -564,6 +566,7 @@ export async function showFlightPlanner(fromIcao, toIcao) {
         plan.nightAuto = autoNight;
         plan.nightSource = _nightChoice ? 'manual' : 'auto';
         plan.tasSource = tasManual != null ? 'manual' : 'aircraft';
+        plan.perfDefauts = { tas: tasManual == null && !!perf.tasDefaut, burn: !!perf.burnDefaut };
     }
     const navNightBefore = state._navIsNight === true;
     state._navIsNight = !!plan && (isNight || autoNight);
@@ -1480,21 +1483,24 @@ function _renderResult(container, plan, isFr, isNight, alt, tas, burn) {
     const clearColor = cl?.level === 'danger' ? '#EF4444' : (cl?.level === 'caution' ? '#F59E0B' : '#10B981');
     state._lastNavPlan = { plan, tas, alt, burn, isNight, isFr };
     window.dispatchEvent(new CustomEvent('navplan-changed'));
-    const trackForLevel = (() => {
-        if (!isMulti) return magneticTrackDeg(plan.trueCourse, declination);
-        let sx = 0, sy = 0, w = 0;
-        for (const lg of (plan.legs || [])) {
-            const h = magneticTrackDeg(lg.trueCourse, lg.declination ?? declination);
-            if (!Number.isFinite(h)) continue;
-            const d = lg.distanceNm || 1;
-            sx += Math.sin(h * Math.PI / 180) * d;
-            sy += Math.cos(h * Math.PI / 180) * d;
-            w += d;
-        }
-        return w ? ((Math.atan2(sx, sy) * 180 / Math.PI) + 360) % 360 : null;
-    })();
     const ta = plan.transitionAlt || { taFt: 5000, icao: null };
-    const level = vfrCruiseLevel(cruiseAltFt, trackForLevel, plan.elevationProfile?.minFt, ta.taFt);
+    // Niveau semi-circulaire branche par branche, sur la route magnétique de chacune (SERA.5005 g) :
+    // un aller-retour ou un triangle n'a pas le même niveau conforme sur toutes ses branches.
+    const legLevels = isMulti
+        ? (plan.legs || []).map(lg => ({
+            lg,
+            lv: vfrCruiseLevel(lg.cruiseAltFt ?? cruiseAltFt, magneticTrackDeg(lg.trueCourse, lg.declination ?? declination),
+                plan.elevationProfile?.minFt, ta.taFt),
+        }))
+        : [];
+    const level = isMulti
+        ? (legLevels.find(x => x.lv)?.lv ?? null)
+        : vfrCruiseLevel(cruiseAltFt, magneticTrackDeg(plan.trueCourse, declination), plan.elevationProfile?.minFt, ta.taFt);
+    const levelsParBranche = new Set(legLevels.filter(x => x.lv).map(x => x.lv.label)).size > 1;
+    const levelsListe = levelsParBranche
+        ? legLevels.filter(x => x.lv).map(({ lg, lv }) =>
+            `${escapeHtml(_wpDisplayName(lg.from?.icao || ''))} → ${escapeHtml(_wpDisplayName(lg.to?.icao || ''))} (${lv.band}°) <b>${lv.label}</b>`).join(' ; ')
+        : '';
     const taFr = `${ta.taFt.toLocaleString('fr-FR')} ft${ta.icao ? `, ${ta.icao}` : ''}`;
     const taEn = `${ta.taFt.toLocaleString('en-US')} ft${ta.icao ? `, ${ta.icao}` : ''}`;
 
@@ -1504,6 +1510,9 @@ function _renderResult(container, plan, isFr, isNight, alt, tas, burn) {
         ${_renderInputs(from, to, fromName, toName, alt, tas, burn, isNight, isFr)}
         ${impossibleTxt ? `<div class="fp-fuel-short fp-mt10" role="alert"><i data-lucide="wind" style="width:16px;height:16px;flex-shrink:0;"></i><span>${escapeHtml(impossibleTxt)}</span></div>` : ''}
         ${plan.espacesAeriensIncomplets ? `<div class="fp-fuel-short fp-mt10" role="alert"><i data-lucide="alert-triangle" style="width:16px;height:16px;flex-shrink:0;"></i><span>${escapeHtml(I18N[isFr ? 'fr' : 'en'].fpEspacesIncomplets)}</span></div>` : ''}
+        ${(plan.perfDefauts?.tas || plan.perfDefauts?.burn) ? `<div class="fp-fuel-short fp-mt10" role="alert"><i data-lucide="alert-triangle" style="width:16px;height:16px;flex-shrink:0;"></i><span>${escapeHtml(isFr
+            ? `Fiche avion incomplète : ${[plan.perfDefauts.tas ? 'vitesse 110 kt' : '', plan.perfDefauts.burn ? 'consommation 35 L/h' : ''].filter(Boolean).join(' et ')} par défaut — renseignez les valeurs du manuel de vol`
+            : `Incomplete aircraft profile: default ${[plan.perfDefauts.tas ? 'speed 110 kt' : '', plan.perfDefauts.burn ? 'fuel flow 35 L/h' : ''].filter(Boolean).join(' and ')} — enter the flight manual values`)}</span></div>` : ''}
         ${plan.ventIndisponible ? `<div class="fp-fuel-short fp-mt10" role="alert"><i data-lucide="wind" style="width:16px;height:16px;flex-shrink:0;"></i><span>${escapeHtml(I18N[isFr ? 'fr' : 'en'].fpVentIndisponible)}</span></div>` : ''}
 
         <div class="fp-grid fp-grid-line fp-mt10">
@@ -1529,10 +1538,14 @@ function _renderResult(container, plan, isFr, isNight, alt, tas, burn) {
         ${level ? `
             <div
                  title="${isFr
-                     ? 'Niveaux semi-circulaires VFR à plus de 3 000 ft au-dessus du sol (ASFC, SERA.5005 g), AIP ENR 1.7.5 ; en dessous, altitude libre) : route magnétique 000-179° = 3 500, 5 500, 7 500…, route 180-359° = 4 500, 6 500, 8 500… Sous l’altitude de transition (5 000 ft par défaut en France, AIP ENR 1.7 ; ailleurs, valeur de l’aérodrome le plus proche à moins de 30 NM de la route d’après l’AIP, ex. Chambéry 6 500 ft, Strasbourg 7 000 ft, Le Touquet 4 000 ft), on vole en altitude au QNH ; au-dessus, en niveau de vol calé 1013. Suggestion sur la route magnétique moyenne — à re-vérifier par tronçon si la route tourne.'
-                     : 'VFR semi-circular levels more than 3,000 ft above ground (ASFC, SERA.5005 g), AIP ENR 1.7.5; below that, any altitude): magnetic track 000-179° = 3,500, 5,500, 7,500…, track 180-359° = 4,500, 6,500, 8,500… Below the transition altitude (5,000 ft by default in France, AIP ENR 1.7; elsewhere the value of the aerodrome within 30 NM of the route, from the AIP, e.g. Chambéry 6,500 ft, Strasbourg 7,000 ft, Le Touquet 4,000 ft) fly an altitude on QNH; above it, a flight level on 1013. Based on the mean magnetic track — re-check per leg if the route turns.'}" class="fp-wind-info">
+                     ? 'Niveaux semi-circulaires VFR à plus de 3 000 ft au-dessus du sol (ASFC, SERA.5005 g), AIP ENR 1.7.5 ; en dessous, altitude libre) : route magnétique 000-179° = 3 500, 5 500, 7 500…, route 180-359° = 4 500, 6 500, 8 500… Sous l’altitude de transition (5 000 ft par défaut en France, AIP ENR 1.7 ; ailleurs, valeur de l’aérodrome le plus proche à moins de 30 NM de la route d’après l’AIP, ex. Chambéry 6 500 ft, Strasbourg 7 000 ft, Le Touquet 4 000 ft), on vole en altitude au QNH ; au-dessus, en niveau de vol calé 1013. Calculé pour chaque branche sur sa propre route magnétique.'
+                     : 'VFR semi-circular levels more than 3,000 ft above ground (ASFC, SERA.5005 g), AIP ENR 1.7.5; below that, any altitude): magnetic track 000-179° = 3,500, 5,500, 7,500…, track 180-359° = 4,500, 6,500, 8,500… Below the transition altitude (5,000 ft by default in France, AIP ENR 1.7; elsewhere the value of the aerodrome within 30 NM of the route, from the AIP, e.g. Chambéry 6,500 ft, Strasbourg 7,000 ft, Le Touquet 4,000 ft) fly an altitude on QNH; above it, a flight level on 1013. Worked out for each leg on its own magnetic track.'}" class="fp-wind-info">
                 <i data-lucide="move-vertical" style="width:14px;height:14px;flex:none;color:var(--primary);"></i>
-                <span>${level.isAltitude
+                <span>${levelsParBranche
+                    ? (isFr
+                        ? `Niveau conforme différent selon la branche (altitude de transition ${taFr}) : ${levelsListe}`
+                        : `Complying level differs by leg (transition altitude ${taEn}): ${levelsListe}`)
+                    : level.isAltitude
                     ? (isFr
                         ? `Sous l’altitude de transition (${taFr}) : croisière en altitude, calage QNH — la plus proche conforme pour la route ${level.band}° est <b>${level.label}</b>`
                         : `Below the transition altitude (${taEn}): cruise on an altitude, QNH setting — nearest complying altitude for tracks ${level.band}° is <b>${level.label}</b>`)

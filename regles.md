@@ -28,7 +28,7 @@ Les références sont celles citées par le code. Celles marquées « à confirm
 | R07 | Pas de visibilité réduite de nuit, ni au-dessus de 3 000 ft AMSL et 1 000 ft ASFC hors espace contrôlé | 5 km | SERA.5005 c) 3) ii), SERA.5001 ; audit 07/11, R-14 | js/core.js | `((isNight || haut) ? VMC_MINIMA.CTRL_VISI_M : VMC_MINIMA.UNCTRL_VISI_M)` |
 | R08 | Classe G, base à 500 ft : légal mais prudence | 500 ft | SERA.3105 (fiche 8, audit 27/09) | js/core.js | `key: 'unctrl_lowceil'` |
 | R09 | Classe d'espace inconnue : minima « contrôlés » | — | Audit 27/09, N5 | js/vfr-minima.js | `controlled: true, unknown: true` |
-| R10 | Visibilité absente = inconnue, jamais 10 km | — | Ré-audit 26/09 | js/go-nogo.js | `const visiM = visiStr ? parseVisiToMeters(visiStr) : null;` |
+| R10 | Visibilité absente = inconnue, jamais 10 km | — | Ré-audit 26/09 | js/go-nogo.js | `let visiM = visiStr ? parseVisiToMeters(visiStr) : null;` |
 | R11 | TEMPO et PROB : le plus pénalisant est retenu | — | Audit 27/09, M7 | js/vfr-minima.js | `for (const b of (tafData.tempo` |
 
 ## Nuit aéronautique
@@ -101,6 +101,22 @@ Les références sont celles citées par le code. Celles marquées « à confirm
 | R44 | Fenêtre du dossier NOTAM | 36 h | Audit 27/10, N5 | js/notam.js | `NOTAM_WINDOW_MIN = 36 * 60` |
 | R45 | Points libres couverts par zone dans le dossier NOTAM | Demi-couloir 15 NM | Audit 27/10, N5 | js/notam.js | `demiCouloirNm = 15` |
 | R100 | Ancienneté du dossier NOTAM : à actualiser, puis périmé | Plus de 30 min ; 2 h | SERA.2010 b) ; estimation Prévol | js/data-age.js | `notam: { freshMin: 31, agingMin: 120 }` |
+| R101 | SIGMET, tendance QNH et isotherme 0 °C rechargés à chaque actualisation du terrain une fois le délai passé | 15 min ; 60 min | Prompt 21 ; estimation Prévol | js/data-age.js | `export const RECHARGE_MS = { sigmet: 15 * 60000, lente: 60 * 60000 };` |
+| R102 | SIGMET expiré écarté du GO/NO-GO et de la carte ; sans fin de validité lisible, il reste compté | Fin de VALID (UTC) | SERA.12005 ; prompt 21 | js/sigmet.js | `return fin == null || nowMs <= fin;` |
+| R103 | GO/NO-GO sur TAF : pire cas de la base, de l'ancienne valeur d'un BECMG en cours et des TEMPO et PROB actifs à l'heure visée | — | R11 ; audit du 28/11/2026 | js/go-nogo.js | `const couvre = (b) => b && h >= b.start && h < b.end;` |
+| R104 | Alertes TAF : un TEMPO ne remplace jamais une base plus pénalisante, le pire de chaque valeur est retenu | — | R11 ; audit du 28/11/2026 | js/weather.js | `.filter(t => targetHour >= t.start && targetHour < t.end);` |
+| R105 | SIGMET : MTW, TSGR, VA CLD, DS et SS reconnus dans le texte | — | Annexe 3 OACI, tableau A6-1 ; audit du 28/11/2026 | js/sigmet.js | `if (/\bMTW\b` |
+| R106 | SIGMET délimité par une ligne, un parallèle ou un méridien : tout le côté désigné compte, plus 40 NM autour de la limite | 40 NM | Annexe 3 OACI, tableau A6-1 ; audit du 28/11/2026 | js/sigmet.js | `if (limites.length) return _procheZoneLimites(limites, route, maxNm);` |
+| R107 | METAR sans visibilité ou sans plafond mesuré : catégorie « NONE » sur la carte, les dégagements, le couloir de route et les favoris, jamais VMC | — | Audit 07/11, R-01 ; audit du 28/11/2026 | js/vfr-minima.js | `return { ...res, cat: 'NONE', class: 'cat-none', incomplet: true, visiM, ceilHund };` |
+| R108 | Dégagement jamais proposé sur un METAR incomplet | — | R38 ; audit du 28/11/2026 | js/alternates.js | `if (r?.cat?.cat === 'NONE') continue;` |
+| R109 | Nuit du GO/NO-GO jugée à l'heure choisie sur le TAF, sinon au départ prévu, sinon maintenant | — | Règlement (UE) 923/2012, art. 2 ; audit du 28/11/2026 | js/go-nogo.js | `computeFlightWindow(lat, lon, _heureReferenceNuit(parsed))` |
+| R110 | Vol local : nuit dès qu'une partie de [départ, arrivée + réserve] tombe dans la nuit | 30 min | NCO.OP.125 ; R69 ; audit du 28/11/2026 | js/flight-planner.js | `const endMs = nowNum + (Math.max(0, tripMin` |
+| R111 | Vent traversier du verdict calculé sur la piste choisie par le pilote | — | Audit du 28/11/2026 | js/go-nogo.js | `selectBestRunway(runways, parseWindLoose(list[0]), forcedId, dec, fermees)` |
+| R112 | Densité-altitude ou tendance QNH en rouge : NO-GO ; la densité-altitude reste une prudence quand les distances de décollage sont calculées | 3 hPa/h | Audit du 28/11/2026 | js/go-nogo.js | `const level = evalDa.level === 'danger' && !toResult ? 'danger' : 'caution';` |
+| R113 | Altitude du terrain inconnue : ni densité-altitude ni distances calculées, jamais 0 ft supposé | — | Audit du 28/11/2026 | js/takeoff-performance.js | `!Number.isFinite(metar.elevationFt)) return null;` |
+| R114 | Piste mouillée ou contaminée : temps présent du METAR, groupes du TAF actifs à l'heure visée | — | Audit du 28/11/2026 | js/takeoff-performance.js | `const iFin = mots.findIndex((t, i) => i > debut` |
+| R115 | Niveau semi-circulaire calculé branche par branche sur la route magnétique de chacune | — | SERA.5005 g) ; audit du 28/11/2026 | js/flight-planner-ui.js | `const levelsParBranche =` |
+| R116 | Surconsommation de montée comptée sur chaque branche qui monte, depuis le terrain après un posé | — | Audit du 28/11/2026 | js/flight-planner.js | `const altDebutBranche = (i) =>` |
 | R46 | Profil : « CB possible » estimé sur code orage | Codes WMO 95, 96, 97, 99 | Estimation Prévol | js/cloud-section.js | `CODES_ORAGE = [95, 96, 97, 99]` |
 | R47 | Profil : « CB possible » estimé sur instabilité et épaisseur | CAPE ≥ 1000 J/kg et 3 niveaux couverts | Estimation Prévol | js/cloud-section.js | `CAPE_CB_JKG = 1000` |
 | R48 | Profil : nuage cumuliforme estimé sur instabilité | CAPE ≥ 200 J/kg ou averses ≥ 0,1 mm | Estimation Prévol | js/cloud-section.js | `CAPE_DEVELOPPEMENT_JKG = 200` |

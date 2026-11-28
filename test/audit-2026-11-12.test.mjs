@@ -54,8 +54,15 @@ describe('R91 · état de la piste lu dans le message (inspection du 12/11)', ()
         assert.equal(etat('LFRV 121000Z 24010KT 9999 SCT040 18/12 Q1013 GRN'), 'sèche');
         assert.equal(etat('LFRV 121000Z 24010KT 9999 SCT040 18/12 Q1013 RMK SN'), 'sèche');
     });
-    test('R91 inspection 12/11 : TAF, un phénomène prévu dans un groupe TEMPO compte', () => {
-        assert.equal(etat('LFRV 121100Z 1212/1312 24010KT 9999 BKN020 TEMPO 1214/1218 4000 SHRA'), 'contaminée');
+    test('R114 : TAF, un phénomène d’un groupe TEMPO compte pendant le TEMPO, pas en dehors', () => {
+        const taf = engine.analyserTAF('TAF LFRV 121100Z 1212/1312 24010KT 9999 BKN020 TEMPO 1214/1218 4000 SHRA');
+        const lu = (h) => { const r = tp._detectWetFromMetar(taf, h); return r.contaminated ? 'contaminée' : r.wet ? 'mouillée' : 'sèche'; };
+        assert.equal(lu(15), 'contaminée');
+        assert.equal(lu(20), 'sèche');
+    });
+    test('R114 : METAR, une tendance TEMPO ou BECMG n’est pas du temps présent', () => {
+        assert.equal(etat('LFRV 121000Z 24010KT 9999 SCT040 18/12 Q1013 TEMPO SHRA'), 'sèche');
+        assert.equal(etat('LFRV 121000Z 24010KT 6000 RA BKN020 12/10 Q1010 BECMG NSW'), 'mouillée');
     });
     test('R91 inspection 12/11 : au départ, TSRA donne « contaminée » en français comme en anglais', () => {
         ui.enrichAirport('LFZX', { runways: ['06 (060°)/24 (240°)'], elevation: 100, longestRunway: 3000, runwayLengths: { '06': 3000, '24': 3000 } });

@@ -200,7 +200,8 @@ async function _routeTransitionAlt(points) {
 }
 // Heure de départ du plan : celle choisie par le pilote (params.departMs), sinon maintenant.
 const _departMs = (params) => (Number.isFinite(params?.departMs) ? params.departMs : Date.now());
-export function localFlightIsNight(icao, tripMin, nowMs = Date.now()) {
+// Comme flightIsNight (R69) : nuit dès qu'une partie de [départ, arrivée + réserve] tombe dans la nuit.
+export function localFlightIsNight(icao, tripMin, nowMs = Date.now(), reserveMin = LOCAL_RESERVE_MIN_DAY) {
     if (typeof SunCalc === 'undefined' || !icao) return false;
     const memo = memoGet(icao);
     const apt = memo?.lat == null ? getAirportByICAO(icao) : null;
@@ -208,13 +209,15 @@ export function localFlightIsNight(icao, tripMin, nowMs = Date.now()) {
     const lon = memo?.lon ?? apt?.lon ?? null;
     if (lat == null || lon == null) return false;
     const nowNum = nowMs instanceof Date ? nowMs.getTime() : Number(nowMs);
-    const endMs = nowNum + Math.max(0, tripMin || 0) * 60000;
+    const endMs = nowNum + (Math.max(0, tripMin || 0) + Math.max(0, reserveMin || 0)) * 60000;
     return isAeroNight(lat, lon, new Date(nowNum)) || isAeroNight(lat, lon, new Date(endMs));
 }
 export const ceil1 = (x) => Math.ceil(x * 10 - 1e-6) / 10 + 0;
 export const ceilMin = (x) => Math.ceil(x - 1e-6) + 0;
 export function computeLocalFuelDevis(tripMin, ac = {}, isNight = false) {
-    const burn = ac?.fuelBurnLph ?? 35;
+    // Consommation absente de la fiche avion : 35 L/h par défaut, signalé au pilote (burnDefaut).
+    const burnDefaut = !(ac?.fuelBurnLph > 0);
+    const burn = burnDefaut ? 35 : ac.fuelBurnLph;
     const groundMin = TAXI_MIN_DEP + TAXI_MIN_ARR;
     const reserveBaseMin = localReserveMin(ac, isNight);
     const reserveMin = reserveBaseMin + (ac?.reserveExtraMin || 0);
@@ -225,7 +228,7 @@ export function computeLocalFuelDevis(tripMin, ac = {}, isNight = false) {
     const reserveL = ceil1(reserveRaw);
     const unusableL = ceil1(unusableRaw);
     return {
-        local: true, tripMin, tripFuelL: tripL,
+        local: true, tripMin, tripFuelL: tripL, burnLph: burn, burnDefaut,
         groundMin, groundL,
         reserveMin, reserveL,
         reserveBaseMin, reserveExtraMin: ac?.reserveExtraMin || 0,
@@ -750,9 +753,12 @@ export function nightCoverRows({ night = false, vfrDayOnly = false } = {}, isFr 
 }
 export function getDefaultAircraftPerf() {
     const ac = getActiveAircraft();
+    // Fiche avion incomplète : 110 kt et 35 L/h par défaut, signalés au pilote (tasDefaut, burnDefaut).
     return {
         tasKt: ac?.cruiseSpeedKt ?? 110,
         fuelBurnLph: ac?.fuelBurnLph ?? 35,
+        tasDefaut: ac?.cruiseSpeedKt == null,
+        burnDefaut: ac?.fuelBurnLph == null,
         reserveExtraMin: ac?.reserveExtraMin ?? 0,
         unusableFuelL: ac?.unusableFuelL ?? 0,
         climbFpm: ac?.climbFpm ?? null,
@@ -808,6 +814,12 @@ export async function computeMultiLegFlightPlan(route, params) {
         (legWindsRaw?.[i] ? getWindAtAltitude(legWindsRaw[i], legAltOf(i)) : null));
     const declination = getDeclinationForIcao(route[0], waypoints[0]);
 
+    const passages = passagesEscale(waypoints.map(w => w.icao));
+    const legPoses = waypoints.slice(1).map((w, i) =>
+        i === waypoints.length - 2 || escaleActive(params.poses, w.icao, passages[i + 1]));
+    // Montée comptée sur chaque branche qui monte : depuis le terrain après un posé, sinon depuis
+    // l'altitude de la branche précédente (une branche suivante plus haute coûte aussi sa montée).
+    const altDebutBranche = (i) => (i === 0 || legPoses[i - 1]) ? waypoints[i].elevFt : legAltOf(i - 1);
     const legDistNm = [];
     for (let i = 0; i < waypoints.length - 1; i++) {
         const a = waypoints[i], b = waypoints[i + 1];
@@ -822,7 +834,7 @@ export async function computeMultiLegFlightPlan(route, params) {
         const gsKt = wc.gsKt > 0 ? wc.gsKt : null;
         const legTimeMin = gsKt ? distNm / gsKt * 60 : null;
         const fuel = gsKt ? computeFuel(legTimeMin, params.fuelBurnLph, reserveMin, 0,
-            i === 0 ? climbExtraFuelL({ ...params, cruiseAltFt: altFt, depElevFt: a.elevFt }) : 0) : { tripFuelL: null, impossible: true };
+            climbExtraFuelL({ ...params, cruiseAltFt: altFt, depElevFt: altDebutBranche(i) })) : { tripFuelL: null, impossible: true };
         if (!gsKt) impossible = true;
 
         legs.push({
@@ -882,9 +894,6 @@ export async function computeMultiLegFlightPlan(route, params) {
     const { groups: routeAirspaces, incomplets: espacesAeriensIncomplets } = await loadRouteAirspaces(elevProfile, params.cruiseAltFt);
 
     const totalReserveL = (reserveMin / 60) * params.fuelBurnLph;
-    const passages = passagesEscale(waypoints.map(w => w.icao));
-    const legPoses = waypoints.slice(1).map((w, i) =>
-        i === waypoints.length - 2 || escaleActive(params.poses, w.icao, passages[i + 1]));
     // Touch-and-go : atterrissage compté comme une étape (perfs, VAC, masse) mais sans forfait sol.
     const legTouches = waypoints.slice(1).map((w, i) =>
         i < waypoints.length - 2 && legPoses[i] && escaleActive(params.touches, w.icao, passages[i + 1]));

@@ -85,7 +85,7 @@ async function _renderWithNearestMetar(container, icao) {
         if (qnh == null || oat == null) return _echec();
         if (seq !== _estSeq) return;
         const apt = (await import('./ui-module.js')).getAirportByICAO(icao);
-        const elevationFt = (apt && typeof apt.elevation === 'number') ? apt.elevation : 0;
+        const elevationFt = (apt && typeof apt.elevation === 'number') ? apt.elevation : null;
         const result = evaluateTakeoffFromRaw(icao, { raw: mb.raw, qnh, oat, elevationFt });
         if (!result) return _echec();
         if (seq !== _estSeq) return;

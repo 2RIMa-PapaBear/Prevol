@@ -11,10 +11,13 @@ import { runwayDistanceNotams, applyRunwayNotams } from './runway-notam.js';
 import { tafWindCandidatesAt, worstRunwayWind } from './wind-components.js';
 import { getDeclinationForIcao } from './magvar.js';
 import { distanceNm as _haversineNm } from './geo.js';
-const DEFAULT_GROUND_ROLL = 830;
-const DEFAULT_50FT = 1400;
 const FT_TO_M = 0.3048;
-const LS_RWY_LEN_PREFIX = 'rwy-length-';
+// Déclinaison du terrain, coordonnées de la base fournies : un terrain sans déclinaison SIA (étranger)
+// reçoit la valeur WMM dès le premier appel, et non 0°.
+function _declTerrain(icao) {
+    const a = getAirportByICAO(icao);
+    return getDeclinationForIcao(icao, a && Number.isFinite(a.lat) ? { lat: a.lat, lon: a.lon } : null);
+}
 function ftToM(ft) { return Math.round(ft * FT_TO_M); }
 export function ftToMNeed(ft) { return Math.ceil(ft * FT_TO_M - 1e-6); }
 export function ftToMAvail(ft) { return Math.floor(ft * FT_TO_M + 1e-6); }
@@ -108,14 +111,6 @@ function _getActiveRunwayName(apt, wind = null, magDeclination = 0) {
     }
     if (state.activeRunwayName && runwayBelongsToAirport(apt, state.activeRunwayName)) return state.activeRunwayName;
     return selectBestRunway(apt.runways, null, state.forcedRunway, magDeclination, fermees)?.active?.name || null;
-}
-export function isRunwayLengthAuto(icao) {
-    if (!icao) return false;
-    try {
-        const v = parseInt(localStorage.getItem(LS_RWY_LEN_PREFIX + icao.toUpperCase()), 10);
-        if (!isNaN(v) && v > 0) return false;
-    } catch {  }
-    return true;
 }
 export function getAircraftRef() {
     const ac = getActiveAircraft();
@@ -340,7 +335,7 @@ export function evaluateTakeoffPerformance(icao) {
     const apt = getAirportByICAO(icao);
     const winds = _windsForActiveRunway();
     const wind = _parseWindForAxial(winds[0]);
-    const activeRwy = getActiveRunwayNameForIcao(icao, wind, getDeclinationForIcao(icao));
+    const activeRwy = getActiveRunwayNameForIcao(icao, wind, _declTerrain(icao));
     const wc = _worstOnEnd(icao, apt, activeRwy, winds);
     const headwindKt = wc ? Math.round(wc.headwindKt) : null;
     const extra = { surfaceCode, wet, contaminated, headwindKt, ..._massAndSlope(ac, icao, activeRwy) };
@@ -350,8 +345,9 @@ export function evaluateTakeoffPerformance(icao) {
 }
 // opts.escale : redécollage d'une étape (posé ou T&G), à la masse de l'avion à cette escale.
 export function evaluateTakeoffFromRaw(icao, metar, opts = {}) {
-    if (!icao || !metar || metar.qnh == null || metar.oat == null) return null;
-    const daResult = densityAltitude(metar.elevationFt ?? 0, metar.qnh, metar.oat);
+    // Altitude du terrain inconnue : pas de calcul plutôt qu'un terrain supposé au niveau de la mer.
+    if (!icao || !metar || metar.qnh == null || metar.oat == null || !Number.isFinite(metar.elevationFt)) return null;
+    const daResult = densityAltitude(metar.elevationFt, metar.qnh, metar.oat);
     if (!daResult) return null;
 
     const surfaceCode = getRunwaySurface(icao);
@@ -359,7 +355,7 @@ export function evaluateTakeoffFromRaw(icao, metar, opts = {}) {
     const ac = getActiveAircraft();
     const apt = getAirportByICAO(icao);
     const wind = parseWindGroupToKt(metar.raw);
-    const activeRwy = getActiveRunwayNameForIcao(icao, wind, getDeclinationForIcao(icao));
+    const activeRwy = getActiveRunwayNameForIcao(icao, wind, _declTerrain(icao));
     const wc = _worstOnEnd(icao, apt, activeRwy, wind ? [wind] : []);
     const headwindKt = wc ? Math.round(wc.headwindKt) : null;
     const corr = correctedTakeoffDistance(daResult.pa, daResult.oat,
@@ -419,7 +415,7 @@ function _worstOnEnd(icao, apt, rwyName, winds) {
     if (!rwyName || !winds?.length) return null;
     const hdg = _rwyEndHeading(apt, rwyName);
     if (hdg == null) return null;
-    return worstRunwayWind(winds, hdg, getDeclinationForIcao(icao) || 0);
+    return worstRunwayWind(winds, hdg, _declTerrain(icao) || 0);
 }
 export function _headwindOnEnd(icao, apt, rwyName, wind) {
     const c = _worstOnEnd(icao, apt, rwyName, wind ? [wind] : []);
@@ -527,14 +523,15 @@ export function evaluateLandingPerformance(icao) {
         ..._massAndSlope(ac, icao, slopeRwy, 'arrival'),
     });
     if (!corr) return null;
-    return _landingVerdict(icao, daResult, corr, headwindKt, activeName || state.activeRunwayName, false, { crosswindKt, crosswindSide, surfaceCode });
+    // Piste de repli vérifiée : jamais celle d'un autre terrain (slopeRwy ne garde que celle du terrain évalué).
+    return _landingVerdict(icao, daResult, corr, headwindKt, slopeRwy, false, { crosswindKt, crosswindSide, surfaceCode });
 }
 function _landingWind(icao, apt, winds, forced) {
     const out = { headwindKt: null, crosswindKt: null, crosswindSide: null, activeName: null };
     if (!winds?.length || !apt?.runways) return out;
     const first = typeof winds[0] === 'string' ? _parseWindForAxial(winds[0]) : winds[0];
     if (!first) return out;
-    const dec = getDeclinationForIcao(icao) || 0;
+    const dec = _declTerrain(icao) || 0;
     const sel = selectBestRunway(apt.runways, first, forced, dec, contextePistes(icao, apt));
     if (!sel?.active) return out;
     const w = worstRunwayWind(winds, sel.active.hdg, dec);
@@ -552,8 +549,9 @@ export function _parseWindForAxial(ventStr) {
 export function evaluateLandingFromRaw(icao, metar) {
     const ac = getActiveAircraft();
     if (!ac?.ldgRoll || !ac?.ldgFifty) return null;
-    if (!icao || !metar || metar.qnh == null || metar.oat == null) return null;
-    const daResult = densityAltitude(metar.elevationFt ?? 0, metar.qnh, metar.oat);
+    // Altitude du terrain inconnue : pas de calcul plutôt qu'un terrain supposé au niveau de la mer.
+    if (!icao || !metar || metar.qnh == null || metar.oat == null || !Number.isFinite(metar.elevationFt)) return null;
+    const daResult = densityAltitude(metar.elevationFt, metar.qnh, metar.oat);
     if (!daResult) return null;
     let headwindKt = null;
     let crosswindKt = null;
@@ -660,7 +658,7 @@ export async function evaluateTakeoffAtStop(icao) {
         if (!hit) return null;
         const { qnh, oat } = parseMetarQnhOat(hit.raw);
         if (qnh == null || oat == null) return null;
-        const elevFt = getSiaAirfield(code)?.elevFt ?? getAirportByICAO(code)?.elevation ?? 0;
+        const elevFt = getSiaAirfield(code)?.elevFt ?? getAirportByICAO(code)?.elevation ?? null;
         const res = evaluateTakeoffFromRaw(code, { raw: hit.raw, qnh, oat, elevationFt: elevFt }, { escale: true });
         if (res && hit.metarFrom) { res.metarFrom = hit.metarFrom; res.metarDistNm = hit.metarDistNm; }
         return res;
@@ -676,7 +674,7 @@ export async function evaluateLandingAtDestination(destIcao) {
         const { qnh, oat } = parseMetarQnhOat(hit.raw);
         let landing = null;
         if (qnh != null && oat != null) {
-            const elevFt = getSiaAirfield(code)?.elevFt ?? getAirportByICAO(code)?.elevation ?? 0;
+            const elevFt = getSiaAirfield(code)?.elevFt ?? getAirportByICAO(code)?.elevation ?? null;
             landing = evaluateLandingFromRaw(code, { raw: hit.raw, qnh, oat, elevationFt: elevFt });
             if (landing) landing.metarRaw = hit.raw;
             if (landing && hit.metarFrom) { landing.metarFrom = hit.metarFrom; landing.metarDistNm = hit.metarDistNm; }
@@ -691,11 +689,14 @@ const WX_GROUP = /^(?:RE)?(?:[-+]|VC)?(?:MI|PR|BC|DR|BL|SH|TS|FZ)?(?:DZ|RA|SN|SG
 // État de la piste déduit du message, une seule lecture pour le départ et la destination, quelle que soit la
 // langue de l'interface. Contaminée : pluie forte, averse, orage, précipitation verglaçante, neige, grêle, grésil.
 // Mouillée : pluie, bruine, brume. Seuls les groupes placés après le groupe date-heure sont lus.
+// Temps présent seulement : la lecture s'arrête aux remarques et à la première tendance
+// (TEMPO, BECMG, PROB, FM, NOSIG). Une pluie prévue plus tard ne mouille pas la piste maintenant.
 export function _wetFromTokens(raw) {
     const mots = String(raw || '').toUpperCase().split(/\s+/).filter(Boolean);
     const iHeure = mots.findIndex(t => /^\d{6}Z$/.test(t));
-    const iRmk = mots.indexOf('RMK');
-    const groups = mots.slice(iHeure + 1, iRmk < 0 ? undefined : iRmk)
+    const debut = iHeure + 1;
+    const iFin = mots.findIndex((t, i) => i > debut && /^(RMK|TEMPO|BECMG|NOSIG|PROB\d{2}|FM\d{6})$/.test(t));
+    const groups = mots.slice(debut, iFin < 0 ? undefined : iFin)
         .filter(t => WX_GROUP.test(t))
         .map(t => t.replace(/^RE/, '').replace(/^VC/, ''))
         .filter(t => /RA|SN|SG|PL|GR|GS|DZ|BR|SH|FZ|TS/.test(t));
@@ -703,9 +704,19 @@ export function _wetFromTokens(raw) {
     const wet = !contaminated && groups.some(g => /RA|DZ|BR/.test(g));
     return { wet, contaminated };
 }
-function _detectWetFromMetar() {
-    const parsed = state.lastParsed;
+// METAR : temps présent. TAF : groupes actifs à l'heure visée (base, BECMG en cours, TEMPO et PROB).
+export function _detectWetFromMetar(parsed = state.lastParsed, heure = null) {
     if (!parsed || !parsed.base) return { wet: false, contaminated: false };
+    if (!parsed.isMetar) {
+        const h = heure ?? (state.manualTargetHour == null ? heureTafCourante(parsed) : state.manualTargetHour);
+        const actif = (b) => b && h >= b.start && h < b.end && b.brut;
+        const segs = [...(parsed.base.temps || []).filter(actif), ...(parsed.tempo || []).filter(actif)].map(b => b.brut);
+        if (segs.length) {
+            const r = segs.map(_wetFromTokens);
+            const contaminated = r.some(x => x.contaminated);
+            return { wet: !contaminated && r.some(x => x.wet), contaminated };
+        }
+    }
     const raw = parsed.raw
         || (typeof document !== 'undefined' ? document.getElementById('tafInput')?.value : '')
         || '';

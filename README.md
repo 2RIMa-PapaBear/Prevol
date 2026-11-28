@@ -399,6 +399,7 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 ## Journal des versions
 <!-- Journal régénéré automatiquement par scripts/update-docs.mjs à chaque `npm run pub`. -->
 <!-- debut journal -->
+- **2026-11-28** — Verdict : pire cas TEMPO/PROB, SIGMET mieux lus (MTW, TSGR, limites en ligne, expirés), METAR incomplet jamais VMC, nuit à l'heure visée
 - **2026-11-27** — openAIP: maj automatique espaces (exports) (2026-11-27)
 - **2026-11-27** — openAIP: fréquences eAIP + radio-points + sup AIP (2026-11-27)
 - **2026-11-27** — Cellules : reconnexion FTP après une coupure de Free pendant l'envoi

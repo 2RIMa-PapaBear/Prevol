@@ -6,13 +6,14 @@ import { analyzeWeatherAlerts, analyzeForecastAlerts, openThresholdsModal } from
 import { getAirportByICAO } from './ui-module.js';
 import { getPerformanceData, densityAltitude, evaluateDensityAltitude } from './density-altitude.js';
 import { computeFlightWindow } from './flight-window.js';
+import { fenetreVol } from './notam-hazards.js';
 import { fetchPressureTrend, evaluatePressureTrend } from './pressure-trend.js';
 import { evaluateSigmetAirmet } from './sigmet.js';
 import { fetchSigmetAirmet } from './sigmet.js';
 import { getDeclinationForIcao } from './magvar.js';
 import { evaluateIcingRisk, fetchFreezingLevel } from './freezing-level.js';
 import { evaluateTakeoffPerformance } from './takeoff-performance.js';
-import { getLastMetarObsMs, metarAgeMin, metarObsTimeMs, ageLevel, fmtAge } from './data-age.js';
+import { getLastMetarObsMs, metarAgeMin, metarObsTimeMs, ageLevel, fmtAge, aRecharger, RECHARGE_MS } from './data-age.js';
 import { getActiveAircraft } from './aircraft-fleet.js';
 import { isLightTheme } from './night-mode.js';
 import { carbIcingReason } from './carb-icing.js';
@@ -40,11 +41,47 @@ function _currentVmc(ctx) {
         nuageStr = findActiveValueAtHour(parsed.base?.nuage, targetH);
     }
     // Visibilité absente = inconnue, jamais 10 km supposés : pas de faux GO sur une donnée manquante.
-    const visiM = visiStr ? parseVisiToMeters(visiStr) : null;
-    const ceilHund = getCeiling(nuageStr || '');
+    let visiM = visiStr ? parseVisiToMeters(visiStr) : null;
+    let ceilHund = getCeiling(nuageStr || '');
+    let ceilUnknown = hasUnmeasuredCeiling(nuageStr || '');
+    let pireTempo = false;
+    let horsValidite = false;
+    if (!parsed.isMetar) {
+        const hv = state.manualTargetHour === null ? heureTafCourante(parsed) : state.manualTargetHour;
+        horsValidite = Number.isFinite(parsed.startH) && Number.isFinite(parsed.endH) && (hv < parsed.startH || hv >= parsed.endH);
+        // Pire cas à l'heure visée (R11) : ancienne valeur d'un BECMG en cours, TEMPO et PROB actifs.
+        const h = state.manualTargetHour === null ? heureTafCourante(parsed) : state.manualTargetHour;
+        const couvre = (b) => b && h >= b.start && h < b.end;
+        for (const b of (parsed.base?.visi || []).filter(b => b.val && couvre(b))) {
+            const m = parseVisiToMeters(b.val);
+            if (m != null && visiM != null && m < visiM) visiM = m;
+        }
+        for (const b of (parsed.base?.nuage || []).filter(b => b.val && couvre(b))) {
+            const c = getCeiling(b.val);
+            if (c < ceilHund) ceilHund = c;
+            if (hasUnmeasuredCeiling(b.val)) ceilUnknown = true;
+        }
+        for (const t of (parsed.tempo || []).filter(couvre)) {
+            const m = t.visi ? parseVisiToMeters(t.visi) : null;
+            if (m != null && visiM != null && m < visiM) { visiM = m; pireTempo = true; }
+            const c = t.nuage ? getCeiling(t.nuage) : 999;
+            if (c < ceilHund) { ceilHund = c; pireTempo = true; }
+            if (t.nuage && hasUnmeasuredCeiling(t.nuage)) ceilUnknown = true;
+        }
+    }
     const catObj = getFlightCategory(visiM, ceilHund, ctx ?? undefined);
     const ceilFt = ceilHund >= 999 ? null : ceilHund * 100;
-    return { catObj, visiM, ceilFt, ceilUnknown: hasUnmeasuredCeiling(nuageStr || ''), gaps: metarDataGaps(visiStr, nuageStr) };
+    return { catObj, visiM, ceilFt, ceilUnknown, pireTempo, horsValidite, gaps: metarDataGaps(visiStr, nuageStr) };
+}
+
+// Instant où se juge la nuit : l'heure choisie sur le TAF, sinon le départ prévu du plan de nav,
+// sinon maintenant. Un TAF regardé pour 19 h de novembre est jugé de nuit, même consulté à 14 h.
+export function _heureReferenceNuit(parsed, nowMs = Date.now()) {
+    if (parsed && !parsed.isMetar && Number.isFinite(state.manualTargetHour) && Number.isFinite(parsed.startYear)) {
+        return new Date(Date.UTC(parsed.startYear, parsed.startMonth - 1, parsed.startDay) + state.manualTargetHour * 3600000);
+    }
+    if (Number.isFinite(state.planDepartHour)) return new Date(fenetreVol(nowMs, state.planDepartHour).fromMs);
+    return new Date(nowMs);
 }
 
 // Terrain, fenêtre jour/nuit et contexte d'espace aérien du message affiché (communs au verdict et au dossier).
@@ -53,7 +90,7 @@ function _vmcContext(parsed, icao) {
     const apt = getAirportByICAO(icao);
     const lat = memo?.lat ?? apt?.lat ?? null;
     const lon = memo?.lon ?? apt?.lon ?? null;
-    const flightWin = (lat != null && lon != null) ? computeFlightWindow(lat, lon) : null;
+    const flightWin = (lat != null && lon != null) ? computeFlightWindow(lat, lon, _heureReferenceNuit(parsed)) : null;
     const nightNow = flightWin?.status === 'night' || flightWin?.status === 'before';
     const navNight = state._navIsNight === true;
     const ctx = state._airspaceCtx ? { ...state._airspaceCtx, isNight: nightNow || navNight } : null;
@@ -138,7 +175,9 @@ export function evaluateGoNoGo() {
         reasons.push({
             level: 'danger',
             icon: 'cloud-off',
-            text: parsed.isMetar
+            text: vmc?.horsValidite
+                ? (isFr ? 'Heure visée hors de la période de validité du TAF — VMC non vérifiables' : 'Target time outside the TAF validity period — VMC cannot be checked')
+                : parsed.isMetar
                 ? (isFr ? `METAR incomplet (${quoi} non transmis) — VMC non vérifiables` : `Incomplete METAR (${quoi} not reported) — VMC cannot be checked`)
                 : (isFr ? `Prévision incomplète (${quoi} absents) — VMC non vérifiables` : `Incomplete forecast (${quoi} missing) — VMC cannot be checked`),
         });
@@ -148,8 +187,8 @@ export function evaluateGoNoGo() {
             level: 'danger',
             icon: 'cloud-fog',
             text: isFr
-                ? `Conditions IMC — sous les minima VMC${zoneLbl} (SERA.5005)`
-                : `IMC conditions — below VMC minima${zoneLbl} (SERA.5005)`,
+                ? `Conditions IMC${vmc?.pireTempo ? ' en TEMPO/PROB' : ''} — sous les minima VMC${zoneLbl} (SERA.5005)`
+                : `IMC conditions${vmc?.pireTempo ? ' in TEMPO/PROB' : ''} — below VMC minima${zoneLbl} (SERA.5005)`,
         });
     } else if (v.level === 'caution') {
         if (verdict === 'GO') verdict = 'CAUTION';
@@ -162,7 +201,7 @@ export function evaluateGoNoGo() {
                     : `Ceiling ${vmc.ceilFt} ft — reduced margin to stay 1000 ft below cloud (SERA.5001)`)
                 : v.key === 'unctrl_lowceil'
                 ? (isFr
-                    ? `Plafond ${vmc.ceilFt} ft hors zone contrôlée — « hors nuages » légal (SERA.5005) mais très bas : garde 500 ft de hauteur minimale (SERA.3105)`
+                    ? `Plafond ${vmc.ceilFt} ft hors zone contrôlée — « hors nuages » légal (SERA.5005) mais très bas : gardez 500 ft de hauteur minimale (SERA.3105)`
                     : `Ceiling ${vmc.ceilFt} ft uncontrolled — “clear of cloud” legal (SERA.5005) but very low: 500 ft minimum-height guard (SERA.3105)`)
                 : (isFr
                     ? `Sous les minima VMC de l'espace contrôlé — VFR spécial possible sur clairance (≥ 1500 m, ≥ 600 ft, jour)`
@@ -227,19 +266,29 @@ export function evaluateGoNoGo() {
         else { if (verdict === 'GO') verdict = 'CAUTION'; reasons.push(nr); }
     }
 
+    const toResult = evaluateTakeoffPerformance(icao);
     const perf = getPerformanceData();
+    if (perf?.elevUnknown) {
+        if (verdict === 'GO') verdict = 'CAUTION';
+        reasons.push({ level: 'caution', icon: 'mountain', text: isFr
+            ? 'Altitude du terrain inconnue — densité-altitude et distances de décollage non calculées'
+            : 'Airfield elevation unknown — density altitude and takeoff distances not computed' });
+    }
     if (perf) {
         const daResult = densityAltitude(perf.elevationFt, perf.qnh, perf.oat);
         if (daResult) {
             const evalDa = evaluateDensityAltitude(daResult.da);
             if (evalDa && evalDa.level !== 'ok') {
-                if (verdict === 'GO') verdict = 'CAUTION';
-                reasons.push({ level: evalDa.level, icon: 'thermometer-sun', text: evalDa.message });
+                // Une raison rouge donne toujours NO-GO. Quand les distances de décollage sont calculées,
+                // ce sont elles qui jugent la piste : la densité-altitude reste alors une prudence.
+                const level = evalDa.level === 'danger' && !toResult ? 'danger' : 'caution';
+                if (level === 'danger') verdict = 'NO-GO';
+                else if (verdict === 'GO') verdict = 'CAUTION';
+                reasons.push({ level, icon: 'thermometer-sun', text: evalDa.message });
             }
         }
     }
 
-    const toResult = evaluateTakeoffPerformance(icao);
     if (toResult) {
         if (toResult.level === 'danger') {
             if (verdict !== 'NO-GO') verdict = 'NO-GO';
@@ -253,7 +302,9 @@ export function evaluateGoNoGo() {
     if (state._pressureTrend) {
         const evalPt = evaluatePressureTrend(state._pressureTrend);
         if (evalPt && evalPt.level !== 'ok') {
-            if (verdict === 'GO') verdict = 'CAUTION';
+            // Raison rouge (baisse d'au moins 3 hPa/h) : NO-GO, comme toute raison rouge.
+            if (evalPt.level === 'danger') verdict = 'NO-GO';
+            else if (verdict === 'GO') verdict = 'CAUTION';
             reasons.push({ level: evalPt.level, icon: evalPt.icon, text: evalPt.message });
         }
     }
@@ -308,7 +359,7 @@ export function evaluateGoNoGo() {
     }
 
     const windStrs = tafWindCandidatesAt(parsed, parsed.isMetar ? null : _targetHour());
-    const xr = crosswindReason(windStrs, apt?.runways, getDeclinationForIcao(icao), getActiveAircraft()?.xwindLimitKt, isFr, contextePistes(icao, apt));
+    const xr = crosswindReason(windStrs, apt?.runways, getDeclinationForIcao(icao, { lat, lon }), getActiveAircraft()?.xwindLimitKt, isFr, contextePistes(icao, apt), state.forcedRunway);
     if (xr) {
         reasons.push(xr);
         if (xr.level === 'danger') verdict = 'NO-GO';
@@ -355,11 +406,12 @@ function _targetHour() {
         ? heureTafCourante(state.lastParsed)
         : state.manualTargetHour;
 }
-export function crosswindReason(windStrs, runways, declination, xwindLimitKt, isFr = true, fermees = null) {
+// forcedId : piste choisie par le pilote (identifiant de paire « 07-25 »), respectée comme pour les performances.
+export function crosswindReason(windStrs, runways, declination, xwindLimitKt, isFr = true, fermees = null, forcedId = null) {
     const list = (Array.isArray(windStrs) ? windStrs : [windStrs]).filter(Boolean);
     if (!list.length || !Array.isArray(runways) || !runways.length) return null;
     const dec = Number.isFinite(declination) ? declination : 0;
-    const rwyData = selectBestRunway(runways, parseWindLoose(list[0]), null, dec, fermees);
+    const rwyData = selectBestRunway(runways, parseWindLoose(list[0]), forcedId, dec, fermees);
     if (!rwyData?.active) return null;
     const w = worstRunwayWind(list, rwyData.active.hdg, dec);
     if (!w) return null;
@@ -396,52 +448,51 @@ export function xwindThresholds(xwindLimitKt) {
     };
 }
 
-let _trendIcao = null;
+// Chargement réussi le plus récent ({ cle, t }) : rechargé à chaque actualisation une fois RECHARGE_MS passé.
+// Les valeurs restent affichées pendant le rechargement du même terrain ; un échec les retire.
+let _trendIcao = null, _trendCharge = null;
 
 export async function refreshPressureTrend(icao) {
-    if (!icao || icao === _trendIcao && state._pressureTrend) return;
+    if (!icao || state._pressureTrend && !aRecharger(_trendCharge, icao, Date.now(), RECHARGE_MS.lente)) return;
+    if (_trendIcao !== icao) state._pressureTrend = null;
     _trendIcao = icao;
-    state._pressureTrend = null;
     const trend = await fetchPressureTrend(icao);
-    if (trend && _trendIcao === icao) {
-        state._pressureTrend = trend;
-
-        renderGoNoGo();
-    }
+    if (_trendIcao !== icao) return;
+    state._pressureTrend = trend || null;
+    _trendCharge = trend ? { cle: icao, t: Date.now() } : null;
+    renderGoNoGo();
 }
 
-let _sigmetIcao = null;
-let _sigmetCoords = null;
+let _sigmetCle = null, _sigmetCharge = null;
 
 export async function refreshSigmet(lat, lon, icao) {
     if (lat == null || lon == null) return;
-    const key = `${lat.toFixed(1)},${lon.toFixed(1)}`;
-    if (icao === _sigmetIcao && _sigmetCoords === key && state._sigmets) return;
-    _sigmetIcao = icao;
-    _sigmetCoords = key;
-    state._sigmets = null;
+    const cle = `${icao}|${lat.toFixed(1)},${lon.toFixed(1)}`;
+    if (state._sigmets && !aRecharger(_sigmetCharge, cle, Date.now(), RECHARGE_MS.sigmet)) return;
+    if (_sigmetCle !== cle) state._sigmets = null;
+    _sigmetCle = cle;
     const sigmets = await fetchSigmetAirmet(lat, lon);
-    if (_sigmetIcao === icao) {
+    if (_sigmetCle === cle) {
         state._sigmetsUnavailable = sigmets == null;
         state._sigmets = sigmets;
+        _sigmetCharge = sigmets == null ? null : { cle, t: Date.now() };
         document.dispatchEvent(new CustomEvent('sigmets-updated', { detail: sigmets }));
         renderGoNoGo();
     }
 }
 
-let _freezingIcao = null;
+let _freezingIcao = null, _freezingCharge = null;
 
 export async function refreshFreezingLevel(icao) {
-    if (!icao || icao === _freezingIcao && state._freezingLevel != null) return;
+    if (!icao || state._freezingLevel != null && !aRecharger(_freezingCharge, icao, Date.now(), RECHARGE_MS.lente)) return;
+    if (_freezingIcao !== icao) { state._freezingLevel = null; state._freezingDewC = null; }
     _freezingIcao = icao;
-    state._freezingLevel = null;
-    state._freezingDewC = null;
     const fl = await fetchFreezingLevel(icao);
-    if (fl && _freezingIcao === icao) {
-        state._freezingLevel = fl.altFt;
-        state._freezingDewC = fl.dewPointC;
-        renderGoNoGo();
-    }
+    if (_freezingIcao !== icao) return;
+    state._freezingLevel = fl ? fl.altFt : null;
+    state._freezingDewC = fl ? fl.dewPointC : null;
+    _freezingCharge = fl ? { cle: icao, t: Date.now() } : null;
+    renderGoNoGo();
 }
 
 let _ctxIcao = null;

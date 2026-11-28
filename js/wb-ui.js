@@ -327,7 +327,10 @@ function _recalc(body, ac, isFr, edited = null) {
                     + cell(`${isFr ? 'Roulage' : 'Taxi'} ${req.groundMin} min`, `${req.groundL}L`)
                     + cell(`${isFr ? 'Réserve' : 'Reserve'} ${req.reserveMin} min`, `${req.reserveL}L`)
                     + (req.unusableL > 0 ? cell(inutLab, `${req.unusableL}L`) : '')
-                    + cell(isFr ? 'Total min. requis' : 'Total min. req.', `${req.totalL}L`, true);
+                    + cell(isFr ? 'Total min. requis' : 'Total min. req.', `${req.totalL}L`, true)
+                    + (req.burnDefaut ? `<div class="wb-fuel-cell" style="grid-column:1/-1;font-size:var(--fs-legende);color:var(--c-warn);"><span>${isFr
+                        ? 'Consommation absente de la fiche avion : 35 L/h par défaut — renseignez celle du manuel de vol'
+                        : 'Fuel flow missing from the aircraft profile: 35 L/h by default — enter the flight manual value'}</span></div>` : '');
             } else if (req) {
                 const n = (req.diversion?.fuelL ? 1 : 0) + (req.unusableL > 0 ? 1 : 0) + 4;
                 const court = n >= 6;

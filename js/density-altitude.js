@@ -1,5 +1,6 @@
 import { state, I18N, memoGet } from './core.js';
 import { getAirportByICAO } from './ui-module.js';
+import { getSiaAirfield } from './sia-data.js';
 const DEFAULT_DA_THRESHOLD = 3000;
 
 const STORAGE_KEY = 'density-altitude-threshold';
@@ -42,9 +43,12 @@ export function getPerformanceData() {
         return null;
     }
     const apt = getAirportByICAO(icao);
-    const elevationFt = (apt && typeof apt.elevation === 'number')
-        ? apt.elevation
-        : (memoGet(parsed.code)?.elevation ?? 0);
+    // Altitude inconnue : null, jamais 0 ft (densité-altitude sous-estimée en montagne).
+    const siaElev = getSiaAirfield(icao)?.elevFt;
+    const memoElev = memoGet(parsed.code)?.elevation;
+    const elevationFt = Number.isFinite(siaElev) ? siaElev
+        : (apt && typeof apt.elevation === 'number') ? apt.elevation
+        : (Number.isFinite(memoElev) ? memoElev : null);
     let qnh = null;
     let oat = null;
 
@@ -59,7 +63,7 @@ export function getPerformanceData() {
 
     if (qnh === null || oat === null) return null;
 
-    return { elevationFt, qnh, oat, icao };
+    return { elevationFt, qnh, oat, icao, elevUnknown: elevationFt == null };
 }
 export function evaluateDensityAltitude(da) {
     if (da == null || isNaN(da)) return null;
@@ -77,7 +81,7 @@ export function evaluateDensityAltitude(da) {
         return {
             level: 'caution',
             message: isFr
-                ? `Densité altitude à surveiller (${Math.round(da)} ft) — vérifie vos performances`
+                ? `Densité altitude à surveiller (${Math.round(da)} ft) — vérifiez vos performances`
                 : `Density altitude worth watching (${Math.round(da)} ft) — check your performance`,
         };
     }

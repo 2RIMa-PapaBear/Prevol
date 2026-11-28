@@ -40,7 +40,7 @@ globalThis.window = { addEventListener() {}, dispatchEvent() {} };
 const METARS = [
     { icaoId: 'LFRV', rawOb: 'METAR LFRV 011630Z AUTO 27006KT CAVOK 21/10 Q1021' },
     { icaoId: 'LFRC', rawOb: 'METAR LFRC 011630Z 27006KT 9999 OVC002 15/14 Q1021' },
-    { icaoId: 'LFOM', rawOb: 'METAR LFOM 011630Z 27006KT 6000 SCT030 18/12 Q1021' },
+    { icaoId: 'LFOM', rawOb: 'METAR LFOM 011630Z 27006KT 9999 BKN020 18/12 Q1021' },
 ];
 const jsonResponse = { ok: true, text: async () => JSON.stringify(METARS), json: async () => METARS };
 globalThis.fetch = async () => jsonResponse;

@@ -1,5 +1,5 @@
 import { state, fetchAvecRelais } from './core.js';
-import { metarVisiCeilingHund } from './vfr-minima.js';
+import { metarCategorie } from './vfr-minima.js';
 
 const LS_KEY = 'watchdog-settings';
 const DEFAULT_INTERVAL_MIN = 15;
@@ -96,14 +96,14 @@ async function _check() {
 }
 
 let _retryScheduled = false;
+// Minima SERA.5005 en pire cas (classe d'espace inconnue), comme la catégorie de la carte :
+// IMC = NO-GO, LIMITE = prudence, METAR incomplet = inconnu, jamais GO.
 function _evaluateState(raw) {
-    const vc = metarVisiCeilingHund(raw);
-    const visiM = vc ? vc.visiM : null;
-    const ceilHund = vc ? vc.ceilHund : 999;
-    if (ceilHund < 5 || (visiM != null && visiM < 1600)) return 'NO-GO';
-    if (ceilHund < 10 || (visiM != null && visiM < 4800)) return 'NO-GO';
-    if (ceilHund <= 30 || (visiM != null && visiM <= 8000)) return 'CAUTION';
-    return 'GO';
+    const cat = metarCategorie(raw, null).cat;
+    if (cat === 'IMC') return 'NO-GO';
+    if (cat === 'MARGINAL') return 'CAUTION';
+    if (cat === 'VMC') return 'GO';
+    return 'UNKNOWN';
 }
 function _isWorse(newState, oldState) {
     const rank = { 'GO': 0, 'CAUTION': 1, 'NO-GO': 2 };

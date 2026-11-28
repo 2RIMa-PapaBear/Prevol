@@ -6,6 +6,14 @@ export const AGE_THRESHOLDS = {
     // Un NOTAM publié dans la journée (piste fermée, zone activée) n'est pas dans un dossier plus ancien.
     notam: { freshMin: 31, agingMin: 120 },
 };
+// Prompt 21 (R101) : données météo annexes rechargées à chaque actualisation du terrain une fois ce délai
+// passé, même sans changer de terrain. Avant, seul un autre terrain les rechargeait : un SIGMET du matin
+// tenait jusqu'au soir.
+export const RECHARGE_MS = { sigmet: 15 * 60000, lente: 60 * 60000 };
+// dernier : { cle, t } du dernier chargement réussi, ou null.
+export function aRecharger(dernier, cle, nowMs, delaiMs) {
+    return !dernier || dernier.cle !== cle || !(nowMs - dernier.t < delaiMs);
+}
 export function thresholdsFor(type) {
     return AGE_THRESHOLDS[type] || AGE_THRESHOLDS.metar;
 }

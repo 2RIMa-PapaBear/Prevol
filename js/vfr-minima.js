@@ -1,4 +1,4 @@
-import { state, memoGet, parseVisiToMeters, getCeiling, findActiveValueAtHour, evaluateVmc, VMC_MINIMA, parseWindGroupToKt, parseMetarQnhOat } from './core.js';
+import { state, memoGet, parseVisiToMeters, getCeiling, findActiveValueAtHour, evaluateVmc, VMC_MINIMA, parseWindGroupToKt, parseMetarQnhOat, getFlightCategory } from './core.js';
 import { hasUnmeasuredCeiling, parseDirectionalMinVisi, DIRECTIONAL_VISI_LIMIT_M } from './metar.js';
 // Visibilité retenue pour les minima : la minimale directionnelle si elle est sous 1 500 m (N15).
 function _withDirectionalMin(visiM, cleaned) {
@@ -35,7 +35,23 @@ export function metarVisiCeilingHund(raw) {
     }
     visiM = _withDirectionalMin(visiM, cleaned);
     const ceilHund = clouds.length ? getCeiling(clouds.join(' ')) : 999;
-    return { visiM, ceilHund };
+    // Donnée absente ou non mesurée : la catégorie ne peut pas être VMC (R-01, audit 07/11).
+    const visiUnknown = visiM == null;
+    const ciel = cavok || /(?:^|\s)(NSC|NCD|SKC|CLR)(?=\s|$)/.test(cleaned) || clouds.length > 0;
+    const ceilUnknown = !ciel || (ceilHund >= 999 && clouds.some(c => /^(BKN|OVC)\/\/\//.test(c)));
+    return { visiM, ceilHund, visiUnknown, ceilUnknown };
+}
+// Catégorie d'un METAR brut (getFlightCategory), « NONE » quand la visibilité ou le plafond
+// manquent et que le message n'est pas déjà IMC : jamais de VMC sur une donnée absente.
+export function metarCategorie(raw, ctx = null) {
+    const vc = metarVisiCeilingHund(raw);
+    const visiM = vc ? vc.visiM : null;
+    const ceilHund = vc ? vc.ceilHund : 999;
+    const res = getFlightCategory(visiM, ceilHund, ctx);
+    if ((!vc || vc.visiUnknown || vc.ceilUnknown) && res.cat !== 'IMC') {
+        return { ...res, cat: 'NONE', class: 'cat-none', incomplet: true, visiM, ceilHund };
+    }
+    return { ...res, visiM, ceilHund };
 }
 // Valeurs affichées dans la bulle METAR de la carte. Le plafond suit getCeiling, comme le GO/NO-GO :
 // BKN, OVC ou VV le plus bas ; VV/// (ciel invisible, hauteur non mesurée) compte pour un plafond à 0.

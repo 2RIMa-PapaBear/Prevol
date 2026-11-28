@@ -3,7 +3,7 @@ import { getAirportByICAO, getAirportsInBbox } from './ui-module.js';
 import { parseVisiToMeters, parseWindGroupToKt, getCeiling, CAT_COLORS, getFlightCategory, parseMetarQnhOat } from './core.js';
 import { getSiaAirfield } from './sia-data.js';
 import { evaluateLandingFromRaw } from './takeoff-performance.js';
-import { airspaceContextFor, metarVisiCeilingHund } from './vfr-minima.js';
+import { airspaceContextFor, metarCategorie } from './vfr-minima.js';
 import { distanceNm, initialBearingDeg } from './geo.js';
 
 const R_NM = 3440.065;
@@ -78,6 +78,7 @@ export function recommendedAlternate(rows, destPt, afInfoOf = null) {
     let best = null;
     for (const r of rows || []) {
         if (r?.cat?.cat === 'IMC') continue;
+        if (r?.cat?.cat === 'NONE') continue; // METAR incomplet : VMC non vérifiables
         const s = _diversionScore(r, destPt, afInfoOf ? afInfoOf(r.code) : null);
         if (!Number.isFinite(s.score)) continue;
         if (!best || s.score < best.score) best = { code: r.code, score: s.score };
@@ -409,7 +410,7 @@ function _render(rows, depIcao, ctx = { mode: 'local' }) {
     const recoCode = (isRoute && ctx.destPt && !state.diversionIcao)
         ? recommendedAlternate(divRows, ctx.destPt)
         : null;
-    const catLbl = (c) => (c === 'MARGINAL' ? (isFr ? 'LIMITE' : 'MARGINAL') : c);
+    const catLbl = (c) => (c === 'MARGINAL' ? (isFr ? 'LIMITE' : 'MARGINAL') : c === 'NONE' ? (isFr ? 'INCOMPLET' : 'INCOMPLETE') : c);
     const headers = (extra) => [isFr ? 'Terrain' : 'Airfield', 'Cat.', 'Visi', isFr ? 'Plafond' : 'Ceiling', isFr ? 'Vent' : 'Wind', ...extra]
         .map(h => `<div class="alt-header">${h}</div>`).join('');
     const cells = (r) => {
@@ -517,12 +518,10 @@ function _render(rows, depIcao, ctx = { mode: 'local' }) {
 }
 
 function _categoryFromMetar(raw, ctx = null) {
-    const vc = metarVisiCeilingHund(raw);
-    const visiM = vc ? vc.visiM : null;
-    const ceilHund = vc ? vc.ceilHund : 999;
     const wind = parseWindGroupToKt(raw);
     // VMC/IMC selon la classe d'espace du terrain (SERA.5005), pire cas si elle est inconnue.
-    const cat = getFlightCategory(visiM, ceilHund, ctx).cat;
+    // Visibilité ou plafond absents : catégorie « NONE », jamais VMC (R38).
+    const { cat, visiM, ceilHund } = metarCategorie(raw, ctx);
 
     return { cat, visiM, ceilHund, wind };
 }

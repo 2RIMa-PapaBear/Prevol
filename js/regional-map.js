@@ -2,13 +2,13 @@ import { state, I18N, fetchAvecRelais, memoGet, memoSet, surfaceLabel, escapeHtm
 import { renommerCodeRoute, renommerCodeAltitudes } from './leg-altitudes.js';
 import { installerDeclutter } from './map-declutter.js';
 import { installerGestesCarte } from './map-gestures.js';
-import { metarVisiCeilingHund, metarPopupDonnees } from './vfr-minima.js';
+import { metarCategorie, metarPopupDonnees } from './vfr-minima.js';
 import { getAirportByICAO, getAirportsInBbox, enrichAirport, forgetAirport } from './ui-module.js';
 import { parseWaypointsField, formatWaypointsField, registerFreeWpResolver, _wpDisplayName } from './flight-planner-ui.js';
 import { parseVisiToMeters, getCeiling, getFlightCategory, CAT_COLORS } from './core.js';
 import { confirmerIntegre } from './confirm-modal.js';
 import { retirerPoint } from './retrait-point.js';
-import { HAZARD_COLORS } from './sigmet.js';
+import { HAZARD_COLORS, sigmetEnVigueur } from './sigmet.js';
 import { showRouteWeather, resetRouteFit, waypointLabelHtml } from './route-weather.js';
 import { greatCircleDistanceNm } from './flight-planner.js';
 import { destinationPoint } from './geo.js';
@@ -443,6 +443,7 @@ function createSigmetController(map) {
 
         const markers = [];
         for (const s of sigmets) {
+            if (!sigmetEnVigueur(s)) continue; // expiré : plus dessiné (R101)
             const color = HAZARD_COLORS[s.hazard] || HAZARD_COLORS.OTHER;
             const isAirmet = s.type === 'AIRMET';
             const label = isAirmet ? `AIRMET ${s.hazard}` : `SIGMET ${s.hazard}`;
@@ -1094,11 +1095,10 @@ async function _loadNeighborCategories(minLat, minLon, maxLat, maxLon) {
 }
 let _neighborRetryDone = false;
 
+const _catLibelle = (c) => (c === 'NONE' ? (state.lang === 'fr' ? 'METAR incomplet' : 'Incomplete METAR') : c);
 function _categoryFromMetar(raw) {
-    const vc = metarVisiCeilingHund(raw);
-    const visiM = vc ? vc.visiM : null;
-    const ceilHund = vc ? vc.ceilHund : 999;
-    return getFlightCategory(visiM, ceilHund, null);
+    // Visibilité ou plafond absents : pastille grise (« NONE »), jamais VMC.
+    return metarCategorie(raw, null);
 }
 
 const CAT_PIN_COLORS = CAT_COLORS;
@@ -1330,7 +1330,7 @@ function _addAirportMarker(lat, lon, icao, name, cat, isCurrent, rawMetar = null
     const label = isCurrent
         ? `<strong>${escapeHtml(icao)}</strong>${name ? ' — ' + escapeHtml(name) : ''}<br><em>${state.lang === 'fr' ? 'Terrain courant' : 'Current airport'}</em>`
         : (cat && !sub)
-            ? `<strong>${escapeHtml(icao)}</strong>${name ? ' — ' + escapeHtml(name) : ''}<br><span style="color:${color};font-weight:700;">${cat.cat}</span>`
+            ? `<strong>${escapeHtml(icao)}</strong>${name ? ' — ' + escapeHtml(name) : ''}<br><span style="color:${color};font-weight:700;">${_catLibelle(cat.cat)}</span>`
             : `<strong>${escapeHtml(icao)}</strong>${name ? ' — ' + escapeHtml(name) : ''}<br><span style="color:#94A3B8;font-weight:700;">${state.lang === 'fr' ? 'Sans METAR' : 'No METAR'}</span>`;
 
     hit.bindTooltip(label, { permanent: false, direction: 'top' });
@@ -1365,7 +1365,7 @@ function _addAirportMarker(lat, lon, icao, name, cat, isCurrent, rawMetar = null
                 ['QNH', dec.qnh],
             ] : (sub ? [[isFr ? 'Météo de' : 'Weather from', `${sub.from} · ${sub.distNm} NM`]] : []);
             hit.bindPopup(etiquetteHtml({
-                couleur: catColor, type: `${isFr ? 'Terrain' : 'Airfield'}${cat ? ' · ' + cat.cat : ''}`,
+                couleur: catColor, type: `${isFr ? 'Terrain' : 'Airfield'}${cat ? ' · ' + _catLibelle(cat.cat) : ''}`,
                 nom: `${escapeHtml(icao)}${sub ? '*' : ''}`, sousNom: nomTerrain,
                 lignes: rows.filter(([, v]) => v).map(([k, v]) => [k, escapeHtml(v)]),
                 brut: escapeHtml(rawMetar), boutons,
