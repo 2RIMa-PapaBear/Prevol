@@ -136,6 +136,7 @@ const PRECACHE = [
     'js/radar-layer.js',
     'js/radio-points-layer.js',
     'js/radio-points.js',
+    'js/rayon-local-ui.js',
     'js/regional-map.js',
     'js/retrait-point.js',
     'js/route-elevation.js',

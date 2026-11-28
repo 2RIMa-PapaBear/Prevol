@@ -94,6 +94,13 @@ export function localReserveMin(ac = {}, isNight = false) {
     if (isNight) return LOCAL_RESERVE_MIN_NIGHT;
     return ac?.isULM ? RESERVE_MIN_DAY_ULM : LOCAL_RESERVE_MIN_DAY;
 }
+// Rayon d'action d'un vol local (NM) : aller puis retour au terrain en « min » minutes de vol à la TAS
+// de croisière, vent nul. Moitié de la distance parcourue ; null sans durée ou sans vitesse.
+export function rayonActionLocalNm(min, tasKt) {
+    const m = Number(min), v = Number(tasKt);
+    if (!Number.isFinite(m) || m <= 0 || !Number.isFinite(v) || v <= 0) return null;
+    return v * Math.min(m, 600) / 60 / 2;
+}
 // Altitude VRAIE de croisière (M4, audit 23/10) : l'altitude indiquée surestime l'altitude vraie
 // par QNH bas (27,3 ft/hPa) ou air froid (4 ft par 1 000 ft et par °C sous ISA). La marge au relief
 // se calcule sur l'altitude vraie, et seul le sens défavorable est appliqué : chaud ou anticyclone

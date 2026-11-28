@@ -23,6 +23,7 @@ import { mountAgglomerationLayer } from './agglomerations-ui.js';
 import { retourVueApresFiche } from './map-vue-fiche.js';
 import { mountObstacleRouteLayer } from './obstacles-route-ui.js';
 import { mountCarteHorsLigneButton } from './carte-hors-ligne-ui.js';
+import { mountRayonLocalLayer, rafraichirRayonLocal } from './rayon-local-ui.js';
 import { FONDS_IGN } from './tuiles-couloir.js';
 import { etiquetteHtml, boutonEtiquette, CLASSE_POPUP } from './etiquette.js';
 import { mountWindLayer } from './wind-layer.js';
@@ -193,6 +194,13 @@ function _ensureMapReady(lat, lon) {
             retourVueApresFiche(_map);
             mountAgglomerationLayer(_map);
             mountObstacleRouteLayer(_map);
+            mountRayonLocalLayer(_map, () => {
+                const apt = _currentIcao ? getAirportByICAO(_currentIcao) : null;
+                const memo = _currentIcao ? memoGet(_currentIcao) : null;
+                const lat = memo?.lat ?? apt?.lat ?? null;
+                const lon = memo?.lon ?? apt?.lon ?? null;
+                return (lat != null && lon != null) ? { lat, lon } : null;
+            });
             const savedBase = localStorage.getItem('mt-basemap');
             const baseKey = (savedBase && BASEMAPS[savedBase]) ? savedBase : 'ign-plan';
             _currentBaseLayer = BASEMAPS[baseKey]().addTo(_map);
@@ -333,6 +341,7 @@ async function _initOrRefresh() {
     _clearNeighborMarkers();
     resetRouteFit();
     _addAirportMarker(lat, lon, _currentIcao, apt?.name || _currentIcao, null, true);
+    rafraichirRayonLocal();
     await _drawRunways(lat, lon, apt);
     if (_vacCircuits) _vacCircuits.refresh(_currentIcao);
     const vb = _viewBboxCapped(_map.getBounds());

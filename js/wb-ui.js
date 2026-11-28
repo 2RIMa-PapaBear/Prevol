@@ -72,7 +72,6 @@ function _tanksHtml(def, q, isFr, armTxt, loadsHtml = '') {
                 <input type="range" class="wb-tank-range" data-tank="${t.id}" min="0" max="${t.capacityL}" step="0.5" value="${q[t.id] || 0}" aria-label="${isFr ? `Réglage ${nom.toLowerCase()}` : `${nom} slider`}">
             </div>
             <div class="wb-tank-btns">${btn(t.capacityL, isFr ? 'Plein' : 'Full')}${def.gaugeMaxL ? btn(def.gaugeMaxL, `${def.gaugeMaxL} L`) : ''}${btn(0, isFr ? 'Vide' : 'Empty')}</div>
-            <div class="wb-tank-gauge"></div>
         </div>`;
     };
     const unus = def.tanks.map(t => t.unusableL || 0);
@@ -83,11 +82,13 @@ function _tanksHtml(def, q, isFr, armTxt, loadsHtml = '') {
     return `
         <div class="wb-tanks">
             ${rule}
-            <div class="wb-tanks-plan" style="aspect-ratio:${def.plan.w} / ${def.plan.h};">
-                <svg class="wb-tanks-svg" viewBox="0 0 ${def.plan.w} ${def.plan.h}" role="img" aria-label="${isFr ? 'Vue de dessus de l’avion : réservoirs, sièges et bagages' : 'Top view of the aircraft: tanks, seats and baggage'}"><g class="wb-plan-tanks"></g><g class="wb-plan-loads"></g></svg>
-                <div class="wb-tanks-lines" aria-hidden="true"></div>
+            <div class="wb-plan-zone">
+                <div class="wb-tanks-plan" style="aspect-ratio:${def.plan.w} / ${def.plan.h};">
+                    <svg class="wb-tanks-svg" viewBox="0 0 ${def.plan.w} ${def.plan.h}" role="img" aria-label="${isFr ? 'Vue de dessus de l’avion : réservoirs, sièges et bagages' : 'Top view of the aircraft: tanks, seats and baggage'}"><g class="wb-plan-tanks"></g><g class="wb-plan-loads"></g></svg>
+                    <div class="wb-tanks-lines" aria-hidden="true"></div>
+                </div>
+                ${loadsHtml}
             </div>
-            ${loadsHtml}
             <div class="wb-tanks-grid"${seul ? ' style="grid-template-columns:minmax(0, 1fr);"' : ''}>${def.tanks.map(cell).join('')}</div>
             <div class="wb-tanks-met">
                 ${met('tot', isFr ? 'Total à bord' : 'Total on board', '')}
@@ -97,8 +98,8 @@ function _tanksHtml(def, q, isFr, armTxt, loadsHtml = '') {
             </div>
             <div class="wb-tanks-sum">${seul
                 ? (isFr
-                    ? `Réservoir au bras de levier${armTxt ? ` ${armTxt} du point de référence du manuel` : ' du manuel'}. Postes et réservoir placés sur le dessin à leur bras de levier ; silhouette redessinée d’après les cotes du manuel, formes indicatives.`
-                    : `Tank at the manual arm${armTxt ? ` of ${armTxt} from the datum` : ''}. Stations and tank are drawn at their arms; outline redrawn from the manual dimensions, shapes indicative.`)
+                    ? `Réservoir au bras de levier${armTxt ? ` ${armTxt} du point de référence du manuel` : ' du manuel'}. Postes et réservoir placés sur le dessin à leur bras de levier${def.plan.credit ? ` ; ${def.plan.credit.fr}, contours indicatifs` : ''}.`
+                    : `Tank at the manual arm${armTxt ? ` of ${armTxt} from the datum` : ''}. Stations and tank are drawn at their arms${def.plan.credit ? `; ${def.plan.credit.en}, outlines indicative` : ''}.`)
                 : isFr
                 ? `Les réservoirs sont au même bras de levier${armTxt ? ` (${armTxt} du point de référence du manuel)` : ''} : seul le total compte pour le centrage.`
                 : `The tanks share the same arm${armTxt ? ` (${armTxt} from the manual datum)` : ''}: only the total counts for balance.`}</div>
@@ -136,28 +137,8 @@ function _drawTanks(body, def, q, isFr) {
         if (lamp) lamp.hidden = v > def.lowLampL;
         const rng = cellEl.querySelector('.wb-tank-range');
         if (rng) rng.value = String(v);
-        const g = cellEl.querySelector('.wb-tank-gauge');
-        if (g && def.gaugeMaxL) {
-            g.textContent = v > def.gaugeMaxL
-                ? (isFr ? `Jauge : « ${def.gaugeMaxL}+ » (lisible jusqu’à ${def.gaugeMaxL} L seulement)` : `Gauge: "${def.gaugeMaxL}+" (reads up to ${def.gaugeMaxL} L only)`)
-                : (isFr ? `Jauge : ${Math.round(v)} L` : `Gauge: ${Math.round(v)} L`);
-        } else if (g && def.gaugeMarksL) {
-            g.textContent = _gaugeMarksTxt(def, v, isFr);
-        }
     }
     _tanksMetrics(body, def, q, isFr);
-}
-// Lecture attendue sur une jauge graduée (repères du manuel) : repère atteint ou intervalle entre deux repères.
-function _gaugeMarksTxt(def, v, isFr) {
-    const m = def.gaugeMarksL;
-    const lab = def.gaugeLabel ? (isFr ? def.gaugeLabel.fr : def.gaugeLabel.en) : (isFr ? 'Jauge' : 'Gauge');
-    const rep = (i) => (isFr ? `repère ${i} (${_litres(m[i])})` : `mark ${i} (${_litres(m[i])})`);
-    const pile = m.findIndex(x => Math.abs(x - v) < 0.5);
-    if (pile >= 0) return isFr ? `${lab} : ${rep(pile)}` : `${lab}: ${rep(pile)}`;
-    if (v < m[0]) return isFr ? `${lab} : sous le ${rep(0)}` : `${lab}: below ${rep(0)}`;
-    const i = m.findIndex((x, k) => k > 0 && v < x);
-    if (i < 0) return isFr ? `${lab} : au-delà du ${rep(m.length - 1)}` : `${lab}: above ${rep(m.length - 1)}`;
-    return isFr ? `${lab} : entre le ${rep(i - 1)} et le ${rep(i)}` : `${lab}: between ${rep(i - 1)} and ${rep(i)}`;
 }
 // Bilan sous le dessin : total, utilisable, requis du plan de vol ou du vol local, écart entre réservoirs.
 function _tanksMetrics(body, def, q, isFr) {
@@ -320,8 +301,9 @@ function _render(body, ac, isFr) {
     const usable = (s) => s.armMm != null && isFinite(s.armMm);
     const stations = wb.stations.filter(s => !s.fuel && usable(s));
     const fuelSt = wb.stations.find(s => s.fuel && usable(s));
-    const stCell = (s) => `
-        <label class="wb-load">
+    // slot : coin haut gauche de la case sur le dessin de l'avion (px du plan), converti en pourcentage.
+    const stCell = (s, slot = null, plan = null) => `
+        <label class="wb-load${slot ? ' wb-load-slot' : ''}"${slot ? ` style="--sx:${(slot[0] / plan.w * 100).toFixed(2)}%;--sy:${(slot[1] / plan.h * 100).toFixed(2)}%;"` : ''}>
             <span class="wb-load-lab"><span class="lab">${escapeHtml(s.name)}</span>${s.maxKg ? ` <span class="val">Max ${_m(s.maxKg, u.mass)}</span>` : ''}</span>
             <input type="number" step="any" min="0" name="wb-load" aria-label="${isFr ? `Masse ${escapeHtml(s.name)}` : `${escapeHtml(s.name)} mass`}" class="wb-load-in" data-key="st:${escapeHtml(s.name)}"${s.maxKg ? ` max="${Math.floor(massFromKg(s.maxKg, u.mass) * 10) / 10}"` : ''} data-max="${s.maxKg || ''}" value="${loads.masses[s.name] ?? ''}" placeholder="0">
             <input type="range" name="wb-load-range" aria-label="${isFr ? `Réglage de la masse ${escapeHtml(s.name)}` : `${escapeHtml(s.name)} mass slider`}" class="wb-load-range" data-key="st:${escapeHtml(s.name)}" min="0" max="${s.maxKg ? Math.max(1, Math.round(massFromKg(s.maxKg, u.mass))) : 150}" step="1" value="${Math.round(massFromKg(loads.masses[s.name] || 0, u.mass))}">
@@ -352,7 +334,7 @@ function _render(body, ac, isFr) {
     // Avec le plan de l'avion, les postes de chargement passent sous le dessin, avant les réservoirs.
     const tanksBlock = tanksDef
         ? _tanksHtml(tanksDef, tanksQ, isFr, fuelSt.armMm != null ? `${_a(fuelSt.armMm, u.arm)} ${u.arm}` : '',
-            stations.length ? `<div class="wb-load-grid wb-plan-load-grid">${stations.map(stCell).join('')}</div>` : '')
+            stations.length ? `<div class="wb-load-grid wb-plan-load-grid${tanksDef.slots ? ' wb-plan-slots' : ''}">${stations.map(s => stCell(s, tanksDef.slots?.[s.name], tanksDef.plan)).join('')}</div>` : '')
         : '';
     const burnHidden = (fuelSt && isNav)
         ? `<input type="hidden" id="wb-burn-l" data-key="burn" value="${loads.burnL || ''}">`

@@ -2071,6 +2071,13 @@ html.theme-light .wb-dot-zf { background: var(--wb-empty, #475569); }
     padding: 5px 8px;
 }
 .wb-tanks-plan { position: relative; width: 100%; max-width: 600px; margin: 0 auto; }
+/* Dessin et cases de chargement : assez de place, les cases se posent autour de l'avion (sièges devant les ailes,
+   arrière derrière) ; sinon elles restent en grille sous le dessin. */
+.wb-plan-zone { position: relative; width: 100%; max-width: 600px; margin: 0 auto; container-type: inline-size; display: flex; flex-direction: column; gap: var(--sp-2); }
+@container (min-width: 520px) {
+    .wb-plan-slots { position: absolute; inset: 0; display: block; pointer-events: none; }
+    .wb-plan-slots .wb-load-slot { position: absolute; left: var(--sx); top: var(--sy); width: 28%; pointer-events: auto; }
+}
 .wb-tanks-svg, .wb-tanks-lines { position: absolute; inset: 0; width: 100%; height: 100%; }
 .wb-tanks-lines {
     background: var(--text-color);
@@ -3873,6 +3880,8 @@ body.panel-order-moving * {
 .agglo-btn-climb { background: var(--primary-fill); border-color: var(--primary-fill); color: var(--blanc); }
 .agglo-btn-climb:hover { background: var(--primary-fill-hover); }
 .agglo-pin { background: none; border: 0; }
+.rayon-local-icone { background: none; border: 0; }
+.rayon-local-etiquette { position: absolute; transform: translate(-50%, -50%); white-space: nowrap; font: 700 var(--fs-legende) 'DM Mono', monospace; color: #0C4A6E; background: rgba(255, 255, 255, .92); border: 1.5px solid #38BDF8; border-radius: var(--radius-full); padding: 2px 8px; box-shadow: var(--ombre-1); pointer-events: auto; }
 .agglo-pin-ico { width: 28px; height: 28px; border-radius: var(--radius-sm); display: grid; place-items: center; background: var(--blanc); border: 2.5px solid var(--c-bad); box-shadow: var(--ombre-1); box-sizing: border-box; }
 .agglo-pin-nb { font: 700 var(--fs-corps) 'DM Mono', monospace; color: var(--c-bad); }
 .agglo-groupe-liste { display: flex; flex-direction: column; gap: var(--sp-1); margin: var(--sp-2) 0; max-height: 150px; overflow-y: auto; }
