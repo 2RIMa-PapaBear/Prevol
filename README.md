@@ -415,6 +415,7 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 ## Journal des versions
 <!-- Journal régénéré automatiquement par scripts/update-docs.mjs à chaque `npm run pub`. -->
 <!-- debut journal -->
+- **2026-11-28** — Centrage : bandeaux de consignes du manuel retirés pour tous les avions (DR400-140, DA20-A1, WT9) ; notices ajustées
 - **2026-11-28** — Centrage : nom et quantité des réservoirs retirés du plan (tous les avions) ; étiquette du rayon d'action local : couleurs passées en…
 - **2026-11-28** — Notices : rayon d'action du vol local sur la carte régionale, plans 3 vues du DR400 et du DA20 dans le centrage
 - **2026-11-28** — Centrage : masses et quantité de carburant affichées au-dessus du plan de l'avion, les traits ne barrent plus les chiffres (tous les avions)
@@ -429,9 +430,8 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 - **2026-11-27** — Notices et journal : dossier NOTAM gardé sur l'appareil, voyant GPS, coupure du suivi
 - **2026-11-28** — Verdict : pire cas TEMPO/PROB, SIGMET mieux lus (MTW, TSGR, limites en ligne, expirés), METAR incomplet jamais VMC, nuit à l'heure visée
 - **2026-11-27** — Cellules : reconnexion FTP après une coupure de Free pendant l'envoi
-- **2026-11-27** — Chrono GPS : aucune heure inventée après une coupure du suivi
 <!-- fin journal -->
-<!-- docs:lastSha=56ee362f27ddb08783f98bb23df6dd7a84c5ae43 -->
+<!-- docs:lastSha=f0e9f5f5fd761aeb22029dc1c8ef0477749ffb8d -->
 
 
 
