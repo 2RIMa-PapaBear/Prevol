@@ -163,7 +163,7 @@ dans une PWA installable qui fonctionne aussi hors ligne.
   SIA (420 terrains de France, AIRAC), visionneuse pdf.js 4 avec zoom et
   pages, **consultable hors ligne** après première ouverture (cache
   IndexedDB).
-- **Bouton « Circuit VAC »** sur la carte régionale (canal de test et poste local seulement, absent en prod) : pose
+- **Bouton « Circuit VAC »** sur la carte régionale (prod et test) : pose
   la page « Atterrissage à vue » entière sur la carte à partir du zoom 11,
   avec son fond blanc. Le calage est calculé une fois par cycle AIRAC
   (`scripts/georef-vac.mjs`, lancé en fin de `fetch-vac-atlas.mjs` ou par

@@ -386,9 +386,7 @@ function _initLayerControls() {
     });
 
     _mountZoomAirfieldButton(row1);
-    const circuitVacAutorise = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)
-        || /^\/test(\/|$)/.test(location.pathname);
-    if (circuitVacAutorise) try {
+    try {
         _vacCircuits = mountCircuitVacButton(row1, {
             getMap: () => _map,
             getIcao: () => _currentIcao,
