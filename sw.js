@@ -109,6 +109,7 @@ const PRECACHE = [
     'js/icones-prevol.js',
     'js/idb.js',
     'js/immat.js',
+    'js/jauge-altitude-carte.js',
     'js/json-compresse.js',
     'js/leg-altitudes.js',
     'js/lib-loader.js',

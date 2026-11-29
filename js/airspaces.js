@@ -889,6 +889,8 @@ let _ctrMeasure = null;
 export function createAirspaceController(map) {
     let layerGroup = L.layerGroup().addTo(map);
     let visible = false;
+    // Altitude de la jauge de la carte (ft) : null = toutes les zones.
+    let plafondFt = null;
     const ZONE_POPUPS = true;
     const HIGHLIGHT_FILL = ZONE_HIGHLIGHT_FILL;
     let activeGroups = new Set();
@@ -1073,6 +1075,9 @@ export function createAirspaceController(map) {
             }
             if (/\bFIR\b|\bUIR\b|\bLTA\b/.test(String(as.name || as.designator || '').toUpperCase())) return;
             if (!as._sia && (as.type === 10 || as.type === 11 || as.type === 27)) return;
+            // Jauge d'altitude de la carte : zone masquée si son plancher est au-dessus de l'altitude choisie.
+            // Les SIV restent affichés à toute altitude (service d'information, pas une contrainte d'entrée).
+            if (plafondFt != null && _baseFt(as) > plafondFt && _decodeType(as) !== 'SIV') return;
 
             const kind = _decodeAirspace(as);
             if (kind.kind === 'CTA') return;
@@ -1872,6 +1877,13 @@ export function createAirspaceController(map) {
         getGroups,
         loadForBounds,
         toggle,
+        // Masque les zones dont le plancher est au-dessus de ft (null : plus de filtre).
+        setPlafond(ft) {
+            const v = Number.isFinite(ft) ? ft : null;
+            if (v === plafondFt) return;
+            plafondFt = v;
+            if (lastItems) _render(lastItems);
+        },
         get visible() { return visible; },
         destroy() {
             map.off('moveend', onMapMove);

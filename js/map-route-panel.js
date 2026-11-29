@@ -1,8 +1,8 @@
 // Panneau « Route » flottant à gauche de la carte en Plein cadre : trajet, branches, dégagement et
 // zones le long du tracé. Alimenté par flight-planner-ui.js à chaque calcul (setMapRoutePlan) ;
 // visible seulement quand la carte est en plein cadre (CSS #regional-map-panel.map-fullscreen).
-import { escapeHtml, memoGet } from './core.js';
-import { navLogLegs } from './flight-planner.js';
+import { escapeHtml, memoGet, state } from './core.js';
+import { navLogLegs, passagesEscale, basculerEscale } from './flight-planner.js';
 import { getAirportByICAO } from './ui-module.js';
 import { renderRouteZonesSection } from './route-zones-ui.js';
 import { routeBbox } from './airspace-profile.js';
@@ -69,6 +69,12 @@ function _host() {
         if (L?.DomEvent) { L.DomEvent.disableClickPropagation(el); L.DomEvent.disableScrollPropagation(el); }
         el.addEventListener('click', (e) => {
             if (e.target.closest?.('[data-mrp-adapter]')) { _appliquerAdaptation(); return; }
+            const suppr = e.target.closest?.('[data-mrp-suppr]');
+            if (suppr) { _fermerGlisses(el); _retirer(Number(suppr.dataset.mrpSuppr), suppr.dataset.icao); return; }
+            const esc = e.target.closest?.('[data-mrp-escale]');
+            if (esc) { _fermerGlisses(el); _basculerEscale(esc.dataset.mrpEscale, Number(esc.dataset.passage) || 1); return; }
+            // Le clic qui suit un glissement ne referme pas la ligne qu'il vient d'ouvrir.
+            if (Date.now() - _finGlisse > 400) _fermerGlisses(el);
             const carte = e.target.closest?.('.rz-carte, .rz-siv-l');
             if (carte) { _surligner(carte, el); return; }
             if (!e.target.closest?.('[data-mrp-toggle]')) return;
@@ -78,8 +84,59 @@ function _host() {
             _setReplie(on);
             window.dispatchEvent(new CustomEvent(on ? 'map-route-panel-ferme' : 'map-route-panel-ouvert'));
         });
+        _brancherGlisse(el);
+        _brancherDeplacement(el);
     }
     return el;
+}
+
+// Glissement au doigt d'un point en route : la ligne suit le doigt vers la gauche et reste ouverte
+// au-delà de la moitié du bouton « Retirer ». Un seul point ouvert à la fois ; le défilement
+// vertical du panneau reste au navigateur (touch-action: pan-y sur la ligne).
+const GLISSE_PX = 96;
+let _finGlisse = 0;
+function _fermerGlisses(panneau, sauf = null) {
+    panneau.querySelectorAll('.mrp-glisse.mrp-ouverte').forEach(g => {
+        if (g === sauf) return;
+        g.classList.remove('mrp-ouverte');
+        const l = g.querySelector('.mrp-wp');
+        if (l) l.style.transform = '';
+    });
+}
+function _brancherGlisse(panneau) {
+    let g = null, ligne = null, id = null, x0 = 0, y0 = 0, base = 0, dx = 0, actif = false;
+    const fin = (garder) => {
+        if (!g) return;
+        ligne.style.transition = '';
+        const ouvre = garder && actif && base + dx < -GLISSE_PX / 2;
+        g.classList.toggle('mrp-ouverte', ouvre);
+        ligne.style.transform = ouvre ? `translateX(${-GLISSE_PX}px)` : '';
+        if (actif) _finGlisse = Date.now();
+        g = ligne = id = null; actif = false;
+    };
+    panneau.addEventListener('pointerdown', (e) => {
+        if (e.pointerType === 'mouse' || e.target.closest?.('[data-mrp-poignee]')) return;
+        const l = e.target.closest?.('.mrp-glisse > .mrp-wp');
+        if (!l) { _fermerGlisses(panneau); return; }
+        g = l.parentElement; ligne = l; id = e.pointerId;
+        x0 = e.clientX; y0 = e.clientY; dx = 0; actif = false;
+        base = g.classList.contains('mrp-ouverte') ? -GLISSE_PX : 0;
+        _fermerGlisses(panneau, g);
+    });
+    panneau.addEventListener('pointermove', (e) => {
+        if (!g || e.pointerId !== id) return;
+        const ddx = e.clientX - x0, ddy = e.clientY - y0;
+        if (!actif) {
+            if (Math.abs(ddx) < 8 || Math.abs(ddx) < Math.abs(ddy)) return;
+            actif = true;
+            ligne.style.transition = 'none';
+            try { ligne.setPointerCapture(id); } catch { }
+        }
+        dx = ddx;
+        ligne.style.transform = `translateX(${Math.min(0, Math.max(-GLISSE_PX * 1.2, base + dx))}px)`;
+    });
+    panneau.addEventListener('pointerup', (e) => { if (e.pointerId === id) fin(true); });
+    panneau.addEventListener('pointercancel', (e) => { if (e.pointerId === id) fin(false); });
 }
 
 // Zone cliquée dans la liste : dessinée sur la carte, aplat translucide de la couleur de son contour
@@ -162,6 +219,119 @@ function _adaptationHtml(a, isFr) {
         ${conflits}</div>`;
 }
 
+// Glisser-déposer d'un point en route par sa poignée (souris ou doigt) : la ligne suit le pointeur,
+// un trait marque la place d'arrivée, le panneau défile près de ses bords. Départ et arrivée ne bougent pas.
+function _brancherDeplacement(panneau) {
+    let d = null;
+    const lignes = () => [...panneau.querySelectorAll('.mrp-glisse')];
+    const nettoyer = () => {
+        panneau.querySelectorAll('.mrp-cible-avant, .mrp-cible-apres').forEach(x => x.classList.remove('mrp-cible-avant', 'mrp-cible-apres'));
+    };
+    const placer = (y) => {
+        const autres = d.lignes.filter(g => g !== d.src);
+        let t = 0;
+        for (const g of autres) { const r = g.getBoundingClientRect(); if (r.top + r.height / 2 < y) t++; }
+        d.cible = t;
+        nettoyer();
+        if (t < d.rang) d.lignes[t].classList.add('mrp-cible-avant');
+        else if (t > d.rang) d.lignes[t].classList.add('mrp-cible-apres');
+    };
+    const bouger = (y) => {
+        d.src.style.transform = `translateY(${y - d.y0 + d.corps.scrollTop - d.scroll0}px)`;
+        placer(y);
+    };
+    const defiler = () => {
+        if (!d?.actif) return;
+        const r = d.corps.getBoundingClientRect();
+        const pas = d.y < r.top + 36 ? -8 : d.y > r.bottom - 36 ? 8 : 0;
+        if (pas) { d.corps.scrollTop += pas; bouger(d.y); }
+        d.raf = requestAnimationFrame(defiler);
+    };
+    const finir = (valider) => {
+        if (!d) return;
+        cancelAnimationFrame(d.raf);
+        nettoyer();
+        d.src.classList.remove('mrp-deplace');
+        d.src.style.transform = '';
+        panneau.classList.remove('mrp-tri');
+        const { actif, rang, cible, code } = d;
+        d = null;
+        if (actif) _finGlisse = Date.now();
+        if (valider && actif && cible != null && cible !== rang) _deplacer(rang, cible, code);
+    };
+    panneau.addEventListener('pointerdown', (e) => {
+        const poignee = e.target.closest?.('[data-mrp-poignee]');
+        if (!poignee || e.button > 0) return;
+        const src = poignee.closest('.mrp-glisse');
+        const ls = lignes();
+        const rang = ls.indexOf(src);
+        if (rang < 0) return;
+        e.preventDefault();
+        _fermerGlisses(panneau);
+        const corps = panneau.querySelector('.mrp-corps') || panneau;
+        d = { src, lignes: ls, rang, cible: null, code: src.querySelector('[data-mrp-suppr]')?.dataset.icao,
+            id: e.pointerId, y0: e.clientY, y: e.clientY, corps, scroll0: corps.scrollTop, actif: false, raf: 0 };
+        try { poignee.setPointerCapture(e.pointerId); } catch { }
+    });
+    panneau.addEventListener('pointermove', (e) => {
+        if (!d || e.pointerId !== d.id) return;
+        d.y = e.clientY;
+        if (!d.actif) {
+            if (Math.abs(e.clientY - d.y0) < 4) return;
+            d.actif = true;
+            d.src.classList.add('mrp-deplace');
+            panneau.classList.add('mrp-tri');
+            d.raf = requestAnimationFrame(defiler);
+        }
+        bouger(e.clientY);
+    });
+    panneau.addEventListener('pointerup', (e) => { if (d && e.pointerId === d.id) finir(true); });
+    panneau.addEventListener('pointercancel', (e) => { if (d && e.pointerId === d.id) finir(false); });
+    document.addEventListener('keydown', (e) => { if (d && e.key === 'Escape') finir(false); });
+}
+
+async function _deplacer(rang, cible, code) {
+    const wpInput = document.getElementById('fp-waypoints');
+    if (!wpInput || !code) return;
+    const { parseWaypointsField, formatWaypointsField } = await import('./flight-planner-ui.js');
+    const wps = parseWaypointsField(wpInput.value);
+    if (wps[rang] !== code) return;
+    const [pt] = wps.splice(rang, 1);
+    wps.splice(cible, 0, pt);
+    // Un même point ne se suit jamais (parseWaypointsField les fusionnerait) : déplacement refusé.
+    if (wps.some((c, i) => i > 0 && c === wps[i - 1])) return;
+    wpInput.value = formatWaypointsField(wps);
+    wpInput.dispatchEvent(new Event('change'));
+}
+
+// Survol → posé → touch-and-go → survol pour ce passage du terrain, puis recalcul du plan
+// (le champ des points relance le calcul, comme le bouton du log de nav).
+function _basculerEscale(code, passage) {
+    const wpInput = document.getElementById('fp-waypoints');
+    if (!wpInput || !code) return;
+    const route = (state.route || []).map(c => String(c || '').toUpperCase());
+    const r = basculerEscale(state.routePoses, state.routeTouches, route, String(code).toUpperCase(), passage);
+    state.routePoses = r.poses;
+    state.routeTouches = r.touches;
+    wpInput.dispatchEvent(new Event('change'));
+}
+
+// Retrait d'un point en route depuis le panneau. rang : position du point parmi les points en route
+// (0 = premier), pour ne retirer que ce passage quand le point revient (aller-retour).
+async function _retirer(rang, code) {
+    const wpInput = document.getElementById('fp-waypoints');
+    if (!wpInput || !code) return;
+    const { parseWaypointsField, formatWaypointsField } = await import('./flight-planner-ui.js');
+    const { retirerPoint } = await import('./retrait-point.js');
+    const wps = parseWaypointsField(wpInput.value);
+    const k = wps[rang] === code ? rang : wps.indexOf(code);
+    if (k < 0) return;
+    retirerPoint(code, () => {
+        wpInput.value = formatWaypointsField(wps.filter((_, j) => j !== k));
+        wpInput.dispatchEvent(new Event('change'));
+    }, k + 1);
+}
+
 async function _appliquerAdaptation() {
     if (!_plan) return;
     const a = _adaptation(_plan);
@@ -207,20 +377,47 @@ function _render() {
     const fuel = p.fuel?.totalL;
     const escales = route.slice(0, -1).map(r => r.toIcao);
 
-    const etape = (icao, role, cls) => `<div class="mrp-wp ${cls}">
+    // Point en route : corbeille au survol (souris), ou ligne glissée vers la gauche (doigt) qui
+    // découvre le bouton « Retirer » posé dessous.
+    // escale (aérodrome en route) : bouton Survol → Posé → T&G → Survol, comme dans le log de nav.
+    const escaleBtn = (icao, e) => {
+        const lib = e.touch ? 'T&G' : e.pose ? (isFr ? 'Posé' : 'Stop') : (isFr ? 'Survol' : 'Overfly');
+        const titre = e.touch
+            ? (isFr ? 'Touch-and-go (sans roulage) : cliquer pour le survoler' : 'Touch-and-go (no taxi): click to overfly')
+            : e.pose ? (isFr ? 'Étape posée (arrêt complet) : cliquer pour un touch-and-go' : 'Full-stop landing: click for a touch-and-go')
+                : (isFr ? 'Survolé : cliquer pour s’y poser' : 'Overflown: click to land there');
+        return `<button type="button" class="mrp-escale${e.touch ? ' mrp-escale-tg' : e.pose ? ' mrp-escale-pose' : ''}"
+            data-mrp-escale="${escapeHtml(icao)}" data-passage="${e.passage}" title="${titre}">${escapeHtml(lib)}</button>`;
+    };
+    const etape = (icao, role, cls, rang = null, escale = null) => {
+        const ligne = `<div class="mrp-wp ${cls}">
         <span class="mrp-dot"></span><b>${escapeHtml(icao)}</b>
         <span class="mrp-wp-nom">${escapeHtml(_nom(icao))}</span>
-        <span class="mrp-wp-role">${escapeHtml(role)}</span></div>`;
+        ${escale ? escaleBtn(icao, escale) : `<span class="mrp-wp-role">${escapeHtml(role)}</span>`}${rang == null ? '' : `
+        <button type="button" class="mrp-suppr" data-mrp-suppr="${rang}" data-icao="${escapeHtml(icao)}"
+            title="${isFr ? `Retirer ${escapeHtml(icao)} du plan` : `Remove ${escapeHtml(icao)} from the plan`}"
+            aria-label="${isFr ? `Retirer ${escapeHtml(icao)} du plan` : `Remove ${escapeHtml(icao)} from the plan`}"><i data-lucide="trash-2" style="width:14px;height:14px;"></i></button>
+        <span class="mrp-poignee" data-mrp-poignee title="${isFr ? 'Glisser pour déplacer ce point dans le trajet' : 'Drag to move this point along the route'}"><i data-lucide="grip-vertical" style="width:14px;height:14px;"></i></span>`}</div>`;
+        if (rang == null) return ligne;
+        return `<div class="mrp-glisse">
+        <button type="button" class="mrp-retirer" data-mrp-suppr="${rang}" data-icao="${escapeHtml(icao)}" tabindex="-1" aria-hidden="true">
+            <i data-lucide="trash-2" style="width:16px;height:16px;"></i>${isFr ? 'Retirer' : 'Remove'}</button>
+        ${ligne}</div>`;
+    };
     const branche = (r) => `<div class="mrp-leg">
         <span>${_deg(r.rmDeg)} · ${_fmt(r.distNm || 0, isFr)} NM · ${_dur(r.tavMin)}</span>
         <b>${Number.isFinite(r.zRetFt) ? _fmt(r.zRetFt, isFr) + ' ft' : ''}</b></div>`;
     let trajet = etape(from, isFr ? 'Départ' : 'Departure', 'mrp-dep');
+    const passages = passagesEscale([from, ...route.map(r => r.toIcao)]);
     route.forEach((r, i) => {
         trajet += branche(r);
         const last = i === route.length - 1;
         const role = last ? (isFr ? 'Arrivée' : 'Arrival')
             : r.touch ? 'T&G' : r.pose ? (isFr ? 'Posé' : 'Stop') : '';
-        trajet += etape(r.toIcao, role, last ? 'mrp-arr' : 'mrp-mid');
+        // Posé ou touch-and-go seulement sur un aérodrome (pas sur un repère libre ni un point VFR).
+        const apt = last ? null : getAirportByICAO(r.toIcao);
+        const escale = apt && !apt.freeWp ? { pose: !!r.pose, touch: !!r.touch, passage: passages[i + 1] || 1 } : null;
+        trajet += etape(r.toIcao, role, last ? 'mrp-arr' : 'mrp-mid', last ? null : i, escale);
     });
 
     el.hidden = false;

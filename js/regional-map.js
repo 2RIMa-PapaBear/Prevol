@@ -16,6 +16,7 @@ import { _oaciEtiquettesAGauche } from './oaci-symbols.js';
 export { OACI_VOISIN_NM, _oaciEtiquettesAGauche } from './oaci-symbols.js';
 import { createPrecipController } from './radar-layer.js';
 import { createAirspaceController } from './airspaces.js';
+import { monterJaugeAltitude, lireAltitudeJauge } from './jauge-altitude-carte.js';
 import { createRadioPointsController } from './radio-points-layer.js';
 import { getRunwayThresholds } from './runways-geo.js';
 import { hasVac, openVac } from './vac-viewer.js';
@@ -376,6 +377,8 @@ function _initLayerControls() {
     try { _mountBasemapSwitcher(null); } catch (e) { console.error('basemap switcher failed:', e.message); }
     _airspaces = createAirspaceController(_map);
     _airspaces.mountControls(row1);
+    _airspaces.setPlafond(lireAltitudeJauge());
+    monterJaugeAltitude(document.getElementById('regional-map'), (ft) => _airspaces?.setPlafond(ft));
     try {
         _radioPoints = createRadioPointsController(_map, {
             airspace: _airspaces,
@@ -938,36 +941,35 @@ function _cadrerPlan() {
     const pts = _pointsPlan();
     if (pts.length < 2 || !_map) return false;
     const marge = 40;
-    _decalagePanneau = 0; // nouveau cadrage : plus de décalage à défaire à la fermeture du panneau
     _map.fitBounds(L.latLngBounds(pts), { paddingTopLeft: [_bordGaucheVisible() + marge, marge], paddingBottomRight: [marge, marge], maxZoom: 10 });
     return true;
 }
 
-// Ouverture du panneau Route : si le tracé passe sous le panneau, la vue glisse vers la droite de la
-// largeur du panneau, sans changer le zoom. À la fermeture, elle revient de la même quantité.
-let _decalagePanneau = 0;
-function _decalerSousPanneau() {
-    if (!_map || _decalagePanneau) return;
+// Ouverture ou fermeture du panneau Route : le plan glisse au centre de la partie visible de la carte
+// (à droite du panneau ouvert, toute la carte une fois fermé), sans changer le zoom. S'il n'y tient
+// plus à ce zoom, il est recadré (dézoom).
+function _centrerPlan() {
+    const pts = _pointsPlan();
+    if (pts.length < 2 || !_map) return;
+    const marge = 40;
+    const taille = _map.getSize();
     const bord = _bordGaucheVisible();
-    if (!bord) return;
-    const masque = _pointsPlan().some(([lat, lon]) => _map.latLngToContainerPoint([lat, lon]).x < bord + 16);
-    if (!masque) return;
-    _decalagePanneau = bord;
-    _map.panBy([-bord, 0]);
-}
-function _annulerDecalage() {
-    if (_map && _decalagePanneau) _map.panBy([_decalagePanneau, 0]);
-    _decalagePanneau = 0;
+    const b = L.latLngBounds(pts);
+    const no = _map.latLngToContainerPoint(b.getNorthWest());
+    const se = _map.latLngToContainerPoint(b.getSouthEast());
+    if (se.x - no.x > taille.x - bord - 2 * marge || se.y - no.y > taille.y - 2 * marge) { _cadrerPlan(); return; }
+    const dx = (no.x + se.x) / 2 - (bord + (taille.x - bord) / 2);
+    const dy = (no.y + se.y) / 2 - taille.y / 2;
+    if (Math.abs(dx) > 2 || Math.abs(dy) > 2) _map.panBy([dx, dy]);
 }
 if (typeof window !== 'undefined') {
-    window.addEventListener('map-route-panel-ouvert', _decalerSousPanneau);
-    window.addEventListener('map-route-panel-ferme', _annulerDecalage);
+    window.addEventListener('map-route-panel-ouvert', _centrerPlan);
+    window.addEventListener('map-route-panel-ferme', _centrerPlan);
     window.addEventListener('map-fullscreen-changed', (e) => {
-        // En quittant le plein cadre, la carte change de taille : le décalage n'a plus de sens.
-        if (!e.detail?.on) { _decalagePanneau = 0; return; }
+        if (!e.detail?.on) return;
         // Après les invalidateSize de _toggleMapFullscreen : la taille de la carte est alors à jour.
         setTimeout(() => {
-            if (document.getElementById('regional-map-panel')?.classList.contains('mrp-ouvert')) _decalerSousPanneau();
+            if (document.getElementById('regional-map-panel')?.classList.contains('mrp-ouvert')) _centrerPlan();
         }, 400);
     });
 }

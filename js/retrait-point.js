@@ -5,9 +5,11 @@ import { legAltitudesFor, setLegAltitudes } from './leg-altitudes.js';
 import { choisirIntegre } from './confirm-modal.js';
 
 // appliquer() retire effectivement le point (champ des points, puis recalcul). Résout false si annulé.
-export async function retirerPoint(code, appliquer) {
+// indexRoute : rang du point dans state.route, quand il y figure plusieurs fois (aller-retour).
+export async function retirerPoint(code, appliquer, indexRoute = null) {
     const route = (Array.isArray(state.route) ? state.route : []).map(c => String(c).toUpperCase());
-    const i = route.indexOf(String(code || '').toUpperCase());
+    const cible = String(code || '').toUpperCase();
+    const i = Number.isInteger(indexRoute) && route[indexRoute] === cible ? indexRoute : route.indexOf(cible);
     const stock = (i > 0 && i < route.length - 1) ? legAltitudesFor(route) : null;
     const avant = stock?.alts[i - 1] ?? null, apres = stock?.alts[i] ?? null;
     if (!stock || avant === apres) { appliquer(); return true; }

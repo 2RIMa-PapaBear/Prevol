@@ -1156,6 +1156,35 @@ body.mode-local #alternates-container { display: none !important; }
 }
 #regional-map-panel.map-fullscreen .map-layers-bar { flex: 0 0 auto; }
 #regional-map-panel.map-fullscreen .gps-map-cluster { z-index: 3500; }
+/* Jauge d'altitude de la carte (jauge-altitude-carte.js), sous le bouton Plein cadre : couleurs
+   fixes sombres comme les boutons de la carte. --nb : nombre d'intervalles, --c / --cran : rang. */
+.jauge-alt[hidden] { display: none; }
+.jauge-alt {
+    width: 38px; display: flex; flex-direction: column; align-items: stretch;
+    background: rgb(var(--rgb-nuit-profonde) / 0.88); border: 1px solid var(--ardoise-700); border-radius: 10px;
+    color: var(--ardoise-200); user-select: none; -webkit-user-select: none;
+}
+.ja-valeur {
+    padding: 4px 0; text-align: center; font-size: 11px; font-weight: 700; letter-spacing: -.3px;
+    border-bottom: 1px solid var(--ardoise-700); color: var(--ardoise-400); font-variant-numeric: tabular-nums;
+}
+.ja-valeur.ja-actif { color: var(--ambre-400); }
+.ja-piste { position: relative; height: 168px; margin: 10px 0 8px; cursor: ns-resize; touch-action: none; outline: none; }
+.ja-piste:focus-visible { box-shadow: 0 0 0 2px var(--ciel-400); border-radius: 4px; }
+.ja-trait, .ja-lib, .ja-curseur, .ja-garde { position: absolute; bottom: calc(var(--c) / var(--nb) * 100%); }
+.ja-trait { left: 5px; width: 5px; height: 1px; background: var(--ardoise-500); }
+.ja-trait.ja-long { width: 9px; background: var(--ardoise-400); }
+.ja-lib { right: 3px; transform: translateY(50%); font-size: 9px; line-height: 1; color: var(--ardoise-400); font-variant-numeric: tabular-nums; }
+/* Bande des altitudes gardées, du sol au curseur. */
+.ja-garde { left: 3px; width: 2px; bottom: 0; height: calc(var(--cran) / var(--nb) * 100%); background: var(--ambre-400); border-radius: 1px; }
+.ja-curseur {
+    --c: var(--cran); left: 1px; right: 1px; height: 0; border-top: 2px solid var(--ambre-400);
+    transform: translateY(1px); pointer-events: none;
+}
+.ja-curseur::before {
+    content: ''; position: absolute; left: -1px; top: -6px;
+    border: 5px solid transparent; border-left: 6px solid var(--ambre-400); border-right: 0;
+}
 #regional-map-panel.map-fullscreen .regional-map {
     flex: 1;
     height: auto;
@@ -1216,6 +1245,38 @@ body.map-overlay-open { overflow: hidden; }
 .mrp-wp { display: flex; align-items: center; gap: 8px; padding: 4px 0; }
 .mrp-wp-nom { flex: 1; min-width: 0; color: var(--text-muted); font-size: var(--fs-legende); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mrp-wp-role { font-size: var(--fs-legende); color: var(--text-muted); }
+/* Survol, posé ou touch-and-go sur un aérodrome en route (mêmes couleurs que le log de nav). */
+.mrp-escale {
+    flex: none; padding: 2px 8px; border-radius: var(--radius-sm); cursor: pointer;
+    font: inherit; font-size: var(--fs-legende); font-weight: 700; line-height: 16px;
+    background: transparent; color: var(--text-muted); border: 1px solid var(--border-color);
+}
+.mrp-escale:hover, .mrp-escale:focus-visible { border-color: var(--primary); color: var(--primary); }
+.mrp-escale.mrp-escale-pose { background: rgb(var(--rgb-rose) / 0.14); color: var(--texte-rose); border-color: rgb(var(--rgb-rose) / 0.45); }
+.mrp-escale.mrp-escale-tg { background: rgb(var(--rgb-ciel) / 0.14); color: var(--secondary); border-color: rgb(var(--rgb-ciel) / 0.45); border-style: dashed; }
+/* Retrait d'un point en route : corbeille au survol à la souris, glissement vers la gauche au doigt. */
+.mrp-glisse { position: relative; overflow: hidden; border-radius: var(--radius-sm); }
+.mrp-glisse > .mrp-wp { position: relative; background: var(--inner-bg); touch-action: pan-y; transition: transform .2s ease; }
+.mrp-retirer {
+    position: absolute; top: 0; right: 0; bottom: 0; width: 96px;
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    border: none; background: var(--c-bad); color: var(--blanc);
+    font: inherit; font-size: var(--fs-legende); font-weight: 700; cursor: pointer;
+}
+.mrp-suppr { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; margin-right: -6px; padding: 0; border: none; border-radius: var(--radius-sm); background: none; color: var(--text-muted); cursor: pointer; opacity: 0; transition: opacity .15s; }
+.mrp-wp:hover .mrp-suppr, .mrp-suppr:focus-visible { opacity: 1; }
+.mrp-suppr:hover, .mrp-suppr:focus-visible { color: var(--fg-bad, var(--c-bad)); background: var(--input-bg); }
+/* Glisser-déposer d'un point en route par sa poignée. */
+.mrp-poignee { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 24px; margin-right: -4px; color: var(--text-muted); opacity: .5; cursor: grab; touch-action: none; }
+.mrp-wp:hover .mrp-poignee, .mrp-poignee:active { opacity: 1; }
+.mrp-tri, .mrp-tri * { cursor: grabbing !important; user-select: none; }
+.mrp-glisse.mrp-deplace { z-index: 2; overflow: visible; box-shadow: 0 6px 18px rgb(var(--rgb-noir) / 0.35); border-radius: var(--radius-sm); }
+.mrp-glisse.mrp-deplace > .mrp-wp { outline: 1px solid var(--primary); border-radius: var(--radius-sm); }
+.mrp-glisse.mrp-deplace > .mrp-retirer { visibility: hidden; }
+.mrp-cible-avant > .mrp-wp { box-shadow: inset 0 2px 0 var(--primary); }
+.mrp-cible-apres > .mrp-wp { box-shadow: inset 0 -2px 0 var(--primary); }
+/* Écran sans survol (tablette, téléphone) : pas de corbeille, le glissement la remplace. */
+@media (hover: none) { .mrp-suppr { display: none; } .mrp-poignee { opacity: .8; } }
 .mrp-dot { flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--c-info); }
 .mrp-dep .mrp-dot { background: var(--c-ok); }
 .mrp-arr .mrp-dot { background: var(--text-color); }
