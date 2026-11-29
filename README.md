@@ -82,8 +82,12 @@ dans une PWA installable qui fonctionne aussi hors ligne.
   d'un clic (« × »), espaces aériens — **base officielle SIA (XML
   AIRAC) en priorité**, complétée par openAIP (ATZ, reste du monde), radar.
   Représentation « **carte OACI** » : bandes intérieures collées aux
-  limites des espaces contrôlés, zones **P** marquées de croix « XXX »,
-  zones **R/D** hachurées, étiquettes d'aérodromes (code · nom ·
+  limites des espaces contrôlés, zones **R/P/D** bordées d'une bande
+  rayée à 45° avec leur **référence** (« R 278 ») au centre, ou juste à
+  côté avec un trait de rappel, sans jamais recouvrir un texte ou un
+  symbole ; **activités aériennes** (parachutage, voltige, ballons
+  captifs, aéromodélisme, treuillages de planeurs) aux symboles OACI,
+  reprises sur la carte de vol PDF ; étiquettes d'aérodromes (code · nom ·
   altitude · fréquence Tour) et **étiquettes SIV** sur les limites des
   secteurs (nom + fréquence + limites verticales, à partir de z9 —
   l'étiquette suit le cadrage et se pose sur la limite visible la plus
