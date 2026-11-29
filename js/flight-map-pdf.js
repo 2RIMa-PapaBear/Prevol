@@ -18,7 +18,7 @@ const INK = [17, 24, 39];
 const MUTED = [100, 116, 139];
 const SUB_INK = [51, 65, 85];
 const LINE = [148, 163, 184];
-const ROUTE = [230, 0, 126];
+const ROUTE = [213, 43, 30]; // rouge carte OACI, comme la route de la carte régionale
 const AMBER = [180, 83, 9];
 const PAPER = [253, 252, 248];
 const MIL_RED = [224, 48, 32];
@@ -635,7 +635,7 @@ export function drawFlightMapPage(doc, d) {
             doc.circle(x, y, 7, 'S');
         }
         if (p.oaci) {
-            oaciSymbolDrawPdf(doc, p.oaci.icon, p.oaci.bearing, x, y, isEnd ? 10 : 8.5);
+            oaciSymbolDrawPdf(doc, p.oaci.icon, p.oaci.bearing, x, y, isEnd ? 10 : 8.5, p.oaci.longueur);
             const g = aGauche.has(p);
             const lb = p.code ? _oaciLabel3(doc, p.pose ? { ...p, tag: p.touch ? 'T&G' : (isFr ? 'posé' : 'stop') } : p, x, y, g) : { w: 0, h: 0 };
             if (p.code) place.marquer({ x: g ? x - 5 - lb.w : x - 5, y: y - 4.2 - lb.h, w: 10 + lb.w, h: Math.max(lb.h + 5, 12) });
@@ -691,7 +691,7 @@ export function drawFlightMapPage(doc, d) {
         const clamped = x < map.x + 8 || x > map.x + map.w - 8 || y < map.y + 8 || y > map.y + map.h - 8;
         if (clamped) [x, y] = clampToMap(x, y);
         if (a.oaci) {
-            oaciSymbolDrawPdf(doc, a.oaci.icon, a.oaci.bearing, x, y, 8.5);
+            oaciSymbolDrawPdf(doc, a.oaci.icon, a.oaci.bearing, x, y, 8.5, a.oaci.longueur);
         }
         if (a.diversion && !a.oaci) {
             doc.setFillColor(...AMBER);

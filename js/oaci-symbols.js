@@ -51,6 +51,26 @@ export function foreignMainRunway(apt) {
     }
     return best;
 }
+// Classes de longueur de la légende OACI pour une piste en dur : plus de 2300 m, de 1000 à 2300 m, moins de 1000 m.
+export const OACI_PISTE_LONGUE_M = 2300;
+export const OACI_PISTE_MOYENNE_M = 1000;
+export function oaciClasseLongueur(longueurM) {
+    if (!Number.isFinite(longueurM) || longueurM <= 0) return null;
+    if (longueurM > OACI_PISTE_LONGUE_M) return 'longue';
+    if (longueurM >= OACI_PISTE_MOYENNE_M) return 'moyenne';
+    return 'courte';
+}
+// Longueur (m) de la plus longue piste en dur : fiches SIA pour la France, data/airports.json (pieds) ailleurs.
+export function oaciLongueurPisteDur(icao, siaRws = null, apt = null) {
+    const code = String(icao || '').toUpperCase();
+    const rws = siaRws ?? getSiaRunways(code);
+    if (Array.isArray(rws) && rws.length) {
+        const durs = rws.filter(r => Number.isFinite(r.len) && !(r.surf && SOFT.test(r.surf)));
+        return durs.length ? Math.max(...durs.map(r => r.len)) : null;
+    }
+    const etr = apt ? foreignMainRunway(apt) : null;
+    return etr?.len ? Math.round(etr.len * 0.3048) : null;
+}
 export function oaciRunwayBearing(icao, siaRws = null, apt = null) {
     const main = _mainRunway(siaRws ?? getSiaRunways(String(icao || '').toUpperCase()));
     if (!main) {
@@ -84,8 +104,43 @@ const SVG_TICKS = (c, attach, out, w) => {
         + `<rect x="${50 - out}" y="${x}" width="${h}" height="${w}"/>`
         + `</g>`;
 };
-export function oaciSymbolSvg(icon, bearing) {
+// Piste de plus de 2300 m : la piste elle-même, bouts chanfreinés, axe blanc, orientée selon son QFU.
+// Contour dans une boîte de 100 (axe vertical avant rotation).
+// Forme élancée (environ 1 sur 4) pour que l'axe de la piste se lise sans ambiguïté.
+const PISTE_LONGUE = [[42, 2], [58, 2], [63, 12], [63, 88], [58, 98], [42, 98], [37, 88], [37, 12]];
+const PISTE_LONGUE_AXE = { x: 47.5, y: 14, w: 5, h: 72 };
+// De 1000 à 2300 m : cercle à quatre taquets, barre de piste pleine orientée qui déborde du cercle,
+// trait blanc au centre.
+const PISTE_MOY = { r: 23.75, sw: 7.5, barW: 11, barH: 66, axeH: 34, axeW: 3 };
+function _svgPisteLongue(c, hdg) {
+    const pts = PISTE_LONGUE.map(([x, y]) => `${x},${y}`).join(' ');
+    const a = PISTE_LONGUE_AXE;
+    return SVG_OPEN
+        + `<g transform="rotate(${hdg} 50 50)">`
+        + `<polygon points="${pts}" fill="${c}"/>`
+        + `<rect x="${a.x}" y="${a.y}" width="${a.w}" height="${a.h}" fill="#fff"/>`
+        + `</g>` + SVG_CLOSE;
+}
+function _svgPisteMoyenne(c, hdg, st) {
+    const p = PISTE_MOY;
+    const attach = p.r + p.sw / 2;
+    return SVG_OPEN
+        + SVG_TICKS(c, attach, 48, 10.8)
+        + (st.doubleRing ? `<circle cx="50" cy="50" r="${attach + 5}" fill="none" stroke="${c}" stroke-width="4"/>` : '')
+        + `<circle cx="50" cy="50" r="${p.r}" fill="#fff" stroke="${c}" stroke-width="${p.sw}"/>`
+        + `<g transform="rotate(${hdg} 50 50)">`
+        + `<rect x="${50 - p.barW / 2}" y="${50 - p.barH / 2}" width="${p.barW}" height="${p.barH}" fill="${c}"/>`
+        + `<rect x="${50 - p.axeW / 2}" y="${50 - p.axeH / 2}" width="${p.axeW}" height="${p.axeH}" fill="#fff"/>`
+        + `</g>` + SVG_CLOSE;
+}
+export function oaciSymbolSvg(icon, bearing, longueurM = null) {
     const name = String(icon || '');
+    const classe = name.endsWith('piste-dur') ? oaciClasseLongueur(longueurM) : null;
+    const stL = OACI_STYLES[name.split('-')[0]];
+    if (stL && (classe === 'longue' || classe === 'moyenne')) {
+        const hdg = Number.isFinite(bearing) ? ((bearing % 180) + 180) % 180 : OACI_BAR_HEADING;
+        return classe === 'longue' ? _svgPisteLongue(stL.color, hdg) : _svgPisteMoyenne(stL.color, hdg, stL);
+    }
     if (name === 'desaffecte') {
         const c = '#141414';
         return SVG_OPEN
@@ -200,10 +255,56 @@ function _pdfQuad(doc, pts, style) {
     seg.push([pts[0][0] - pts[3][0], pts[0][1] - pts[3][1]]);
     doc.lines(seg, pts[0][0], pts[0][1], [1, 1], style, true);
 }
-export function oaciSymbolDrawPdf(doc, icon, bearing, cx, cy, sizePt = 9) {
+function _pdfPoly(doc, pts, style) {
+    const seg = [];
+    for (let i = 1; i < pts.length; i++) seg.push([pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]]);
+    doc.lines(seg, pts[0][0], pts[0][1], [1, 1], style, true);
+}
+export function oaciSymbolDrawPdf(doc, icon, bearing, cx, cy, sizePt = 9, longueurM = null) {
     const name = String(icon || '');
     const s = sizePt / 100;
     const P = (ux, uy) => [cx + (ux - 50) * s, cy + (uy - 50) * s];
+    const classe = name.endsWith('piste-dur') ? oaciClasseLongueur(longueurM) : null;
+    if (OACI_STYLES[name.split('-')[0]] && (classe === 'longue' || classe === 'moyenne')) {
+        const st = OACI_STYLES[name.split('-')[0]];
+        const c = PDF_COLORS[name.split('-')[0]] || PDF_COLORS.civil;
+        const hdg = Number.isFinite(bearing) ? ((bearing % 180) + 180) % 180 : OACI_BAR_HEADING;
+        const a = hdg * Math.PI / 180;
+        // Point (ux, uy) de la boîte de 100, tourné autour du centre de hdg degrés (sens horaire, comme le SVG).
+        const R = (ux, uy) => {
+            const dx = ux - 50, dy = uy - 50;
+            return [cx + (dx * Math.cos(a) - dy * Math.sin(a)) * s, cy + (dx * Math.sin(a) + dy * Math.cos(a)) * s];
+        };
+        const rect = (x, y, w, h) => [R(x, y), R(x + w, y), R(x + w, y + h), R(x, y + h)];
+        doc.setFillColor(...c);
+        doc.setDrawColor(...c);
+        if (classe === 'longue') {
+            _pdfPoly(doc, PISTE_LONGUE.map(([x, y]) => R(x, y)), 'F');
+            const ax = PISTE_LONGUE_AXE;
+            doc.setFillColor(255, 255, 255);
+            _pdfQuad(doc, rect(ax.x, ax.y, ax.w, ax.h), 'F');
+            return;
+        }
+        const p = PISTE_MOY, attach = p.r + p.sw / 2, tickW = 10.8, tickOut = 48, h = tickOut - attach;
+        [[50 - tickW / 2, 50 - tickOut, tickW, h], [50 + attach, 50 - tickW / 2, h, tickW],
+         [50 - tickW / 2, 50 + attach, tickW, h], [50 - tickOut, 50 - tickW / 2, h, tickW]]
+            .forEach(([x, y, w, hh]) => {
+                const p1 = P(x, y), p2 = P(x + w, y + hh);
+                doc.rect(p1[0], p1[1], p2[0] - p1[0], p2[1] - p1[1], 'F');
+            });
+        if (st.doubleRing) {
+            doc.setLineWidth(4 * s);
+            doc.circle(cx, cy, (attach + 5) * s, 'S');
+        }
+        doc.setFillColor(255, 255, 255);
+        doc.setLineWidth(p.sw * s);
+        doc.circle(cx, cy, p.r * s, 'FD');
+        doc.setFillColor(...c);
+        _pdfQuad(doc, rect(50 - p.barW / 2, 50 - p.barH / 2, p.barW, p.barH), 'F');
+        doc.setFillColor(255, 255, 255);
+        _pdfQuad(doc, rect(50 - p.axeW / 2, 50 - p.axeH / 2, p.axeW, p.axeH), 'F');
+        return;
+    }
     if (name === 'desaffecte') {
         const c = [20, 20, 20];
         doc.setDrawColor(...c);

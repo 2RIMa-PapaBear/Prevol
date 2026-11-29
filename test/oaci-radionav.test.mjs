@@ -51,9 +51,9 @@ test('radionavSymbolSvg : VOR-TACAN = trace nette du SVG pilote (evenodd)', () =
 test('radionavSymbolSvg : kind inconnu → erreur', () => {
     throws(() => radionavSymbolSvg('navaid-x'), /kind inconnu/);
 });
-test('radionavFreqText : TACAN entre parenthèses (légende « (D) LDV (115.15) »)', () => {
-    equal(radionavFreqText(115.15, 'tacan'), '(115.15)');
-    equal(radionavFreqText(116.2, 'tacan'), '(116.2)');
+test('radionavFreqText : TACAN entre parenthèses (légende « (D) LDV (115.150) »)', () => {
+    equal(radionavFreqText(115.15, 'tacan'), '(115.150)');
+    equal(radionavFreqText(116.2, 'tacan'), '(116.200)');
 });
 
 test('radionavMapSize : tailles relatives du document, NDB −30 %', () => {
@@ -70,20 +70,20 @@ function deepEqualish(a, b, msg) {
 
 test('radionavFreqText : NDB kHz entiers, VOR/DME MHz sans unité (carte papier)', () => {
     equal(radionavFreqText(413, 'ndb'), '413');
-    equal(radionavFreqText(110.4, 'vor'), '110.40');
-    equal(radionavFreqText(114.85, 'dme'), '114.85');
-    equal(radionavFreqText(110.4, 'vor-dme'), '110.40');
+    equal(radionavFreqText(110.4, 'vor'), '110.400');
+    equal(radionavFreqText(114.85, 'dme'), '114.850');
+    equal(radionavFreqText(110.4, 'vor-dme'), '110.400');
     equal(radionavFreqText(null, 'vor'), '');
 });
 
 test('radionavAnnotationHtml : (D) pour VOR-DME et DME, nom posé sur le cadre, pas de type', () => {
     const roa = radionavAnnotationHtml('vor-dme', { ident: 'ROA', freq: 110.4, officialName: 'ROANNE' }, { esc });
-    ok(roa.includes('(D) ROA 110.4'), 'préfixe (D) + ident + fréquence');
+    ok(roa.includes('(D) ROA 110.400'), 'préfixe (D) + ident + fréquence');
     ok(roa.includes('class="rn-name">ROANNE<'), 'nom sur le cadre');
     ok(!roa.includes('VOR-DME</'), 'pas de mot-type sous l encadré');
 
     const bne = radionavAnnotationHtml('vor', { ident: 'BNE', freq: 113.8, officialName: 'BOULOGNE' }, { esc });
-    ok(bne.includes('BNE 113.8'), 'VOR simple sans préfixe');
+    ok(bne.includes('BNE 113.800'), 'VOR simple sans préfixe');
     ok(!bne.includes('(D)'), 'pas de (D) sur un VOR simple');
 
     const alm = radionavAnnotationHtml('ndb', { ident: 'ALM', freq: 413, officialName: null }, { esc });
@@ -91,7 +91,7 @@ test('radionavAnnotationHtml : (D) pour VOR-DME et DME, nom posé sur le cadre, 
     ok(!alm.includes('rn-name'), 'pas de span nom');
 
     const bsn = radionavAnnotationHtml('dme', { ident: 'BSN', freq: 114.85, officialName: null }, { esc });
-    ok(bsn.includes('(D) BSN 114.85'), 'DME ENR avec (D) (légende)');
+    ok(bsn.includes('(D) BSN 114.850'), 'DME ENR avec (D) (légende)');
 });
 
 test('radionavAnnotationHtml : ident échappé (XSS)', () => {

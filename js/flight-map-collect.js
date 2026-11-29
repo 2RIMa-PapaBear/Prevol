@@ -10,7 +10,7 @@ import { computeMapBounds, pickTileZoom, safeTileRange, mapArea } from './flight
 import { loadZoneFreqServices, zoneFreqInfo, terrainFreqText } from './airspace-freq.js';
 import { parseRadioPoints } from './radio-points.js';
 import { loadSiaAux, getSiaAirfield, getSiaRunways } from './sia-data.js';
-import { classifyOaciSymbol, oaciRunwayBearing } from './oaci-symbols.js';
+import { classifyOaciSymbol, oaciRunwayBearing, oaciLongueurPisteDur } from './oaci-symbols.js';
 import { referenceRdp } from './rdp-etiquettes.js';
 const _hexRgb = (h) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
 const SCREEN_COLORS = Object.fromEntries(
@@ -251,7 +251,7 @@ export async function withOaciInfo(pts) {
         const elev = apt?.elevation;
         return {
             ...p,
-            oaci: { icon: cls.icon, bearing: oaciRunwayBearing(p.code, null, apt) },
+            oaci: { icon: cls.icon, bearing: oaciRunwayBearing(p.code, null, apt), longueur: oaciLongueurPisteDur(p.code, null, apt) },
             elevFt: Number.isFinite(elev) ? Math.round(elev) : null,
         };
     });

@@ -32,7 +32,7 @@ import { mountWindLayer } from './wind-layer.js';
 import { mountTemsiButton, closeTemsiViewer } from './temsi.js';
 import { mountFrontsButton, closeFrontsViewer } from './fronts.js';
 import { getAirportFreqs, loadFreqSources } from './freq-sia.js';
-import { classifyOaciSymbol, classifyForeignSymbolOa, oaciRunwayBearing, oaciSymbolSvg, OACI_SYMBOL_SIZE } from './oaci-symbols.js';
+import { classifyOaciSymbol, classifyForeignSymbolOa, oaciRunwayBearing, oaciLongueurPisteDur, oaciSymbolSvg, OACI_SYMBOL_SIZE } from './oaci-symbols.js';
 
 let _map = null;
 let _precip = null;
@@ -87,10 +87,7 @@ if (typeof document !== 'undefined') document.addEventListener('elevation-hover'
 });
 if (typeof document !== 'undefined') {
     loadFreqSources().then(() => {
-        for (const [mk, info] of _oaciLabelMarkers) {
-            const el = mk.getElement();
-            if (el) el.innerHTML = _oaciLabelHtml(info.icao, info.name, null, info.sym);
-        }
+        for (const [mk, info] of _oaciLabelMarkers) _renderOaciLabel(mk, info);
     }).catch(() => {  });
 }
 const RUNWAY_SURFACE_COLORS = {
@@ -426,6 +423,7 @@ function _initLayerControls() {
     } catch (e) { console.error('offline map button failed:', e.message); }
     _mountFullscreenButton(row2);
     window.addEventListener('route-changed', () => {
+        _refreshOaciRoles();
         if (!_map || !_currentIcao) return;
         const toInput = document.getElementById('route-to-input');
         const toIcao = toInput?.value?.trim().toUpperCase();
@@ -434,6 +432,7 @@ function _initLayerControls() {
         }
     });
     window.addEventListener('navplan-changed', () => {
+        _refreshOaciRoles();
         if (!_map || !_currentIcao) return;
         const toInput = document.getElementById('route-to-input');
         const toIcao = toInput?.value?.trim().toUpperCase();
@@ -1133,7 +1132,10 @@ function _updateAirportSymByZoom() {
             const r = sizeCls === 's7' ? 10.2 : (sizeCls === 's8' ? 11.9 : 17);
             const wgt = sizeCls === 's7' ? 2 : (sizeCls === 's8' ? 2.5 : 3.5);
             m.oaciIcon.setOpacity(1);
-            m.setStyle({ fill: false, radius: r, weight: wgt, color: m.oaciColor || '#FBBF24', opacity: 1 });
+            // Style carte OACI : dès que l'étiquette s'affiche, la météo passe dans son cartouche et l'anneau
+            // coloré disparaît. Le terrain chargé garde son halo ambre.
+            const anneau = m.isCurrent || z < OACI_LABEL_MIN_ZOOM ? 1 : 0;
+            m.setStyle({ fill: false, radius: r, weight: wgt, color: m.oaciColor || '#FBBF24', opacity: anneau });
         }
     }
     _applyVacCircuitMask();
@@ -1141,8 +1143,9 @@ function _updateAirportSymByZoom() {
 
 function _applyAirportSymbol(marker, lat, lon, icao, sym) {
     if (!_map) return;
-    const bearing = oaciRunwayBearing(icao, null, getAirportByICAO(icao));
-    const svg = oaciSymbolSvg(sym.icon, bearing);
+    const apt = getAirportByICAO(icao);
+    const bearing = oaciRunwayBearing(icao, null, apt);
+    const svg = oaciSymbolSvg(sym.icon, bearing, oaciLongueurPisteDur(icao, null, apt));
     if (!svg) return;
     const icon = L.divIcon({
         className: 'oaci-sym',
@@ -1179,8 +1182,7 @@ async function _enrichForeignSymbolOa(marker, lat, lon, icao) {
         const info = marker.oaciLabel ? _oaciLabelMarkers.get(marker.oaciLabel) : null;
         if (info) {
             info.sym = sym;
-            const el = marker.oaciLabel.getElement();
-            if (el) el.innerHTML = _oaciLabelHtml(code, info.name, null, sym);
+            _renderOaciLabel(marker.oaciLabel, info);
         }
     } catch {  }
 }
@@ -1196,7 +1198,21 @@ function _oaciFreqText(icao) {
     } catch {  }
     return '';
 }
-export function _oaciLabelHtml(icao, name, apt, sym = null) {
+// Cartouches du style carte OACI, sous l'étiquette : rôle dans le vol (DÉP, ARR) et météo en toutes lettres.
+// meteo : 'VMC' | 'MARGINAL' | 'IMC' | 'NONE' (METAR incomplet) | null (pas de METAR propre : rien).
+const _OACI_MET_MOT = { VMC: 'VMC', MARGINAL: { fr: 'LIMITE', en: 'MARGINAL' }, IMC: 'IMC', NONE: '–' };
+function _oaciTagsHtml({ role = null, meteo = null } = {}) {
+    const lang = state.lang === 'en' ? 'en' : 'fr';
+    const roleMot = role === 'dep' ? (lang === 'fr' ? 'DÉP' : 'DEP') : (role === 'arr' ? 'ARR' : '');
+    const m = _OACI_MET_MOT[meteo];
+    const metMot = m ? (typeof m === 'string' ? m : m[lang]) : '';
+    if (!roleMot && !metMot) return '';
+    return `<div class="oaci-tags">`
+        + (roleMot ? `<span class="oaci-role">${roleMot}</span>` : '')
+        + (metMot ? `<span class="oaci-met" style="background:${CAT_PIN_COLORS[meteo] || CAT_PIN_COLORS.NONE}">${metMot}</span>` : '')
+        + `</div>`;
+}
+export function _oaciLabelHtml(icao, name, apt, sym = null, tags = null) {
     const rec = apt ?? getAirportByICAO(icao);
     const elev = Number.isFinite(rec?.elevation) ? String(Math.round(rec.elevation)) : '';
     const data = [elev, _oaciFreqText(icao)].filter(Boolean).join(' ');
@@ -1205,10 +1221,28 @@ export function _oaciLabelHtml(icao, name, apt, sym = null) {
         + `<div class="oaci-code">${escapeHtml(icao)}</div>`
         + (name ? `<div class="oaci-name">${escapeHtml(name)}</div>` : '')
         + (data ? `<div class="oaci-data">${data}</div>` : '')
+        + (tags ? _oaciTagsHtml(tags) : '')
         + `</div>`;
 }
+// Rôle du terrain dans la navigation en cours : départ = terrain chargé, arrivée = destination saisie.
+function _oaciRole(icao, isCurrent) {
+    if (typeof document === 'undefined' || !document.body.classList.contains('mode-nav')) return null;
+    const dest = (document.getElementById('route-to-input')?.value || '').trim().toUpperCase();
+    if (isCurrent) return /^[A-Z][A-Z0-9]{3}$/.test(dest) ? 'dep' : null;
+    return dest && dest === String(icao || '').toUpperCase() ? 'arr' : null;
+}
+function _renderOaciLabel(mk, info) {
+    const el = mk?.getElement();
+    if (!el) return;
+    const tags = { role: _oaciRole(info.icao, info.isCurrent), meteo: info.meteo ?? null };
+    el.innerHTML = _oaciLabelHtml(info.icao, info.name, null, info.sym, tags);
+}
+function _refreshOaciRoles() {
+    for (const [mk, info] of _oaciLabelMarkers) _renderOaciLabel(mk, info);
+    _updateOaciLabelOffsets();
+}
 
-function _addOaciLabel(lat, lon, icao, name, sym = null) {
+function _addOaciLabel(lat, lon, icao, name, sym = null, extra = {}) {
     if (!_map) return null;
     const marker = L.marker([lat, lon], {
         interactive: false,
@@ -1219,9 +1253,9 @@ function _addOaciLabel(lat, lon, icao, name, sym = null) {
             iconAnchor: [0, 0],
         }),
     }).addTo(_map);
-    const el = marker.getElement();
-    if (el) el.innerHTML = _oaciLabelHtml(icao, name, null, sym);
-    _oaciLabelMarkers.set(marker, { icao, name, sym });
+    const info = { icao, name, sym, isCurrent: !!extra.isCurrent, meteo: extra.meteo ?? null };
+    _oaciLabelMarkers.set(marker, info);
+    _renderOaciLabel(marker, info);
     return marker;
 }
 
@@ -1315,6 +1349,7 @@ function _addAirportMarker(lat, lon, icao, name, cat, isCurrent, rawMetar = null
         fillOpacity: 0.85,
     }).addTo(_map);
     marker.icao = String(icao || '').toUpperCase();
+    marker.isCurrent = !!isCurrent;
 
     marker.oaciColor = color;
     if (sym) _applyAirportSymbol(marker, lat, lon, icao, sym);
@@ -1326,7 +1361,10 @@ function _addAirportMarker(lat, lon, icao, name, cat, isCurrent, rawMetar = null
     }).addTo(_map);
     // Zone de clic de 24 px minimum et nommée (WCAG 2.5.8 et 4.1.2 ; E-02, audit 09/11).
     hit.getElement()?.setAttribute('aria-label', name ? `${icao} ${name}` : icao);
-    marker.oaciLabel = _addOaciLabel(lat, lon, icao, name, sym);
+    // Le terrain chargé garde son halo ambre, sans cartouche météo : sa météo est dans le panneau.
+    // Sans METAR propre (aucun, ou emprunté à une station voisine) : pas de cartouche, la carte reste lisible.
+    const meteo = (isCurrent || !cat || sub) ? null : (cat.cat || 'NONE');
+    marker.oaciLabel = _addOaciLabel(lat, lon, icao, name, sym, { isCurrent, meteo });
     if (!isCurrent && _neighborRunwayLayer) {
         const apt = getAirportByICAO(icao);
         (async () => {

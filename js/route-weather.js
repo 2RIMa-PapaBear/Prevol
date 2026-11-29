@@ -11,6 +11,8 @@ import {
     formatEtiquetteEtape, placementEtiquetteEtape, decalageEtiquette, partVisibleSegment, PART_VISIBLE_MIN,
     directionNomTerrain, directionNomPoint, directionOpposee,
 } from './map-placement.js';
+// Rouge de la route, comme le trait au crayon sur la carte OACI (même teinte que les zones réglementées de la légende).
+export const ROUTE_ROUGE = '#D52B1E';
 
 // Le nom d'un point tournant ne touche ni son symbole de terrain ni la route.
 const ECART_NOM_POINT = { top: [0, -10], bottom: [0, 10], left: [-10, 0], right: [10, 0] };
@@ -135,9 +137,10 @@ export async function showRouteWeather(map, fromIcao, toIcao, opts = {}) {
         if (lat != null && lon != null) routePoints.push([lat, lon, icao]);
     }
     if (routePoints.length < 2) { _clearRoute(map); return; }
+    // Style carte OACI : trait rouge « au crayon », gradué tous les 10 NM.
     _routeLayer = L.polyline(routePoints.map(p => [p[0], p[1]]), {
-        color: '#E6007E',
-        weight: 4.5,
+        color: ROUTE_ROUGE,
+        weight: 3.5,
         opacity: 1,
     }).addTo(map);
     window.__routePts = routePoints.map(p => [p[0], p[1]]);
@@ -165,7 +168,7 @@ export async function showRouteWeather(map, fromIcao, toIcao, opts = {}) {
                 icon: L.divIcon({
                     className: 'route-chev-pin',
                     iconSize: [0, 0],
-                    html: `<svg class="route-chev" style="transform: rotate(${deg.toFixed(1)}deg);" width="14" height="10" viewBox="0 0 14 10"><path d="M3 1.2 L11 5 L3 8.8" fill="none" stroke="#E6007E" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+                    html: `<svg class="route-chev" style="transform: rotate(${deg.toFixed(1)}deg);" width="14" height="14" viewBox="0 0 14 14"><path d="M7 1 V13" stroke="${ROUTE_ROUGE}" stroke-width="2.2"/></svg>`,
                 }),
                 interactive: false,
                 keyboard: false,

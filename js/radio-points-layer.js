@@ -20,7 +20,8 @@ import { PLANEUR_COULEUR, PLANEUR_ZOOM_MIN, PLANEUR_VB, planeurTraces, cableEnCl
 import { ACTIVITES_SYMBOLES, ACTIVITES_ZOOM_AUTO, placerActivites } from './activites-symboles.js';
 const COLORS = {
     vor: RADIONAV_BLUE, 'vor-dme': RADIONAV_BLUE, ndb: RADIONAV_BLUE, dme: RADIONAV_BLUE, tacan: RADIONAV_BLUE, 'vor-tacan': RADIONAV_BLUE,
-    vrp: '#15803D', obstacle: '#F87171', para: PARA_COULEUR, voltige: VOLTIGE_COULEUR, ballon: BALLON_COULEUR, aeromodelisme: AEROMOD_COULEUR,
+    // Style carte OACI : points de report et obstacles à l'encre bleue, comme la radionavigation.
+    vrp: RADIONAV_BLUE, obstacle: RADIONAV_BLUE, para: PARA_COULEUR, voltige: VOLTIGE_COULEUR, ballon: BALLON_COULEUR, aeromodelisme: AEROMOD_COULEUR,
     planeur: PLANEUR_COULEUR,
 };
 const _esc = escapeHtml;

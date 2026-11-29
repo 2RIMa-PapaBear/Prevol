@@ -136,10 +136,10 @@ test('visibleKinds : radiophares OACI et points VFR AU MÊME niveau de zoom ; ob
     ok(LAYER_MIN_ZOOM.obstacle > zs[0], 'obstacles = couche plus locale (8 900 points FR)');
 });
 
-test('formatFreq : kHz entiers, MHz toujours à 2 décimales', () => {
+test('formatFreq : kHz entiers, MHz toujours à 3 décimales (XXX.YYY)', () => {
     equal(formatFreq(355, 1), '355 kHz');
-    equal(formatFreq(113.3, 2), '113.30 MHz');
-    equal(formatFreq(110, 2), '110.00 MHz');
+    equal(formatFreq(113.3, 2), '113.300 MHz');
+    equal(formatFreq(110, 2), '110.000 MHz');
     equal(formatFreq(null, 2), '');
 });
 

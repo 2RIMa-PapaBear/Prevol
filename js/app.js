@@ -41,6 +41,7 @@ function initMiseAJour() {
 import { analyserMETAR, analyserTAF, publishActiveRunway } from './engine.js';
 import { displayWeatherAlerts } from './weather.js';
 import { tzGet, tzPut } from './db.js';
+import { installerIconesPrevol } from './icones-prevol.js';
 import {
     sanitizeStorage, initAirportsDB, updateFavoritesUI, renderSearchHistory,
     initAutocomplete, handleInput, handleScroll, toggleLanguage, setLanguage,
@@ -77,6 +78,10 @@ import { loadFreqSources, getSiaAirac } from './freq-sia.js';
 import { getSiaAuxAirac, airacCycleInfo } from './sia-data.js';
 import { config, applyLocalOverride } from './config.js';
 import { loadSiaAux } from './sia-data.js';
+// Icônes d'interface au style carte OACI, branchées avant le premier dessin des icônes Lucide.
+if (typeof window !== 'undefined' && !installerIconesPrevol()) {
+    document.addEventListener('DOMContentLoaded', installerIconesPrevol, { once: true });
+}
 // Console de debug (dev/console-debug.js) : outil de développement, sur localhost, 127.0.0.1 ou [::1] seulement.
 // Le dossier dev/ n'est jamais déployé : en prod, cette ligne ne charge rien. « prevol.localhost » simule la prod.
 if (typeof location !== 'undefined' && /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)) {

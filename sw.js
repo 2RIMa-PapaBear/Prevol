@@ -106,6 +106,7 @@ const PRECACHE = [
     'js/gps-vols.js',
     'js/gps.js',
     'js/icarus.js',
+    'js/icones-prevol.js',
     'js/idb.js',
     'js/immat.js',
     'js/json-compresse.js',

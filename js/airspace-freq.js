@@ -2,6 +2,8 @@ import { getServiceFreq, loadFreqSources, getAirportFreqs } from './freq-sia.js'
 
 const _FREQ_KINDS = new Set(['CTR', 'TMA', 'CTA', 'SIV']);
 
+// Fréquence affichée toujours au format XXX.YYY (118.500), quelle que soit la source (openAIP envoie « 123.5 »).
+const _f3 = (v) => { const n = parseFloat(v); return Number.isFinite(n) ? n.toFixed(3) : String(v); };
 const _isVhf = (v) => {
     const f = parseFloat(v);
     return Number.isFinite(f) && f >= 118 && f <= 136.995;
@@ -59,7 +61,7 @@ export function zoneFreqInfo(as, kind, index) {
         .find((f) => f && f.value && _isVhf(f.value));
     if (own) {
         const fixed = own.name ? getServiceFreq(own.name) : null;
-        return { freq: String(fixed || own.value), tag: String(own.name || '').trim() };
+        return { freq: _f3(fixed || own.value), tag: String(own.name || '').trim() };
     }
     if (Array.isArray(index) && index.length) {
         const city = _normCity(zoneCity(as.name || as.designator));
@@ -81,7 +83,7 @@ export function zoneFreqInfo(as, kind, index) {
                     const fixed = _serviceOverride(fam, best.cityRaw);
                     return {
                         // 121.500 (détresse) n'est jamais la fréquence de contact d'un organisme.
-                        freq: String(fixed || best.freqs.find(f => parseFloat(f) !== 121.5) || best.freqs[0]),
+                        freq: _f3(fixed || best.freqs.find(f => parseFloat(f) !== 121.5) || best.freqs[0]),
                         tag: `${best.cityRaw} ${fam}`,
                     };
                 }
@@ -90,7 +92,7 @@ export function zoneFreqInfo(as, kind, index) {
     }
     const oa = (Array.isArray(as._oaFreqs) ? as._oaFreqs : [])
         .find((f) => f && f.value && _isVhf(f.value));
-    if (oa) return { freq: String(oa.value), tag: String(oa.name || '').trim() };
+    if (oa) return { freq: _f3(oa.value), tag: String(oa.name || '').trim() };
 
     return null;
 }
@@ -121,7 +123,7 @@ export function loadZoneFreqServices() {
 export function aaAfisFreqText(entries) {
     const pick = (t) => (Array.isArray(entries) ? entries : [])
         .filter((e) => e && e.type === t && _isVhf(e.value))
-        .map((e) => String(e.value))[0] || null;
+        .map((e) => _f3(e.value))[0] || null;
     const afis = pick('AFIS'), aa = pick('A/A');
     if (!afis && !aa) return null;
     const parts = [];

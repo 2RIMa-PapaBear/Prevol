@@ -1536,7 +1536,7 @@ function _drawElevationChart(doc, pr, L, R, yTopSection, fr, CH = 128) {
         };
         const fp = flightProfilePoints(_fpSegs, _groundAt);
         if (fp) {
-            doc.setDrawColor(230, 0, 126); doc.setLineWidth(1.1);
+            doc.setDrawColor(213, 43, 30); doc.setLineWidth(1.1); // rouge route OACI, comme le profil de la carte
             doc.setLineDashPattern([3, 2], 0);
             for (let i = 1; i < fp.length; i++) {
                 doc.line(xOf(fp[i - 1][0]), yOf(fp[i - 1][1]), xOf(fp[i][0]), yOf(fp[i][1]));

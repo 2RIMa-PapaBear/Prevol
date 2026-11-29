@@ -263,7 +263,7 @@ function _draw() {
         const fpPts = flightProfilePoints(_legSegs, _groundAtFrac);
         _fpPts = fpPts;
         if (fpPts) {
-            _ctx.strokeStyle = '#E6007E';
+            _ctx.strokeStyle = '#D52B1E';
             _ctx.lineWidth = 1.6;
             _ctx.setLineDash([6, 4]);
             _ctx.beginPath();
@@ -335,7 +335,7 @@ function _draw() {
             const lib = wp.name || wp.icao;
             const altVol = altitudeOnProfile(_fpPts, frac);
             const yPt = Number.isFinite(altVol) ? Math.max(padT + 2, yOf(altVol)) : padT + 2;
-            _ctx.fillStyle = Number.isFinite(altVol) ? '#E6007E' : '#FBBF24';
+            _ctx.fillStyle = Number.isFinite(altVol) ? '#D52B1E' : '#FBBF24';
             _ctx.beginPath();
             _ctx.arc(wx, yPt, 3, 0, Math.PI * 2);
             _ctx.fill();
@@ -350,7 +350,7 @@ function _draw() {
                 _ctx.lineJoin = 'round';
                 _ctx.strokeStyle = 'rgba(255,255,255,0.9)';
                 _ctx.strokeText(lib, wx + 5, yTxt);
-                _ctx.fillStyle = '#E6007E';
+                _ctx.fillStyle = '#D52B1E';
                 _ctx.fillText(lib, wx + 5, yTxt);
             } else {
                 _ctx.textAlign = 'center';
