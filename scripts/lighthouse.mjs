@@ -16,6 +16,20 @@ const SEULES = arg('pages', '').split(',').filter(Boolean);
 const SEUILS = { seo: 95, performance: 90 };
 const PAGE_APPLI = 'index.html';
 const TOLERANCE = { performance: 5, seo: 2 };
+// Les machines GitHub varient du simple au triple : le score de performance d'index.html suit leur puissance
+// (benchmarkIndex). En dessous de ce rapport avec la machine de la référence, un recul de performance n'est pas
+// concluant : alerte seule. Le SEO ne dépend pas de la machine, il reste comparé à chaque fois.
+const BANC_RAPPORT_MIN = 0.85;
+
+// Recul de performance jugé ou non selon la puissance des deux machines.
+function comparaisonPerf(m, ref) {
+    if (!ref?.banc || !m?.banc) return { concluant: false, raison: 'puissance de la machine de référence inconnue' };
+    const rapport = m.banc / ref.banc;
+    if (rapport < BANC_RAPPORT_MIN) {
+        return { concluant: false, raison: `machine plus lente que celle de la référence (puissance ${Math.round(m.banc)} contre ${Math.round(ref.banc)})` };
+    }
+    return { concluant: true };
+}
 
 const CLI = path.join(ROOT, 'node_modules', 'lighthouse', 'cli', 'index.js');
 if (!fs.existsSync(CLI)) {
@@ -59,6 +73,8 @@ function mesurer(p, n) {
         lcp: a['largest-contentful-paint']?.numericValue ?? null,
         cls: a['cumulative-layout-shift']?.numericValue ?? null,
         tbt: a['total-blocking-time']?.numericValue ?? null,
+        // Puissance du processeur de la machine qui mesure (plus haut = plus rapide).
+        banc: r.environment?.benchmarkIndex ?? null,
         echecsSeo: r.categories.seo?.auditRefs.filter(x => x.weight > 0 && a[x.id]?.score !== null && a[x.id]?.score < 1).map(x => x.id) ?? [],
     };
 }
@@ -85,8 +101,12 @@ for (const p of pages) {
         for (const [c, s] of Object.entries(SEUILS)) if (m[c] < s) alertes.push(`${p.file} : ${c} ${m[c]} < ${s} (appli : alerte seule)`);
         const ref = CIBLE === 'prod' ? reference?.pages?.[p.file] : null;
         if (ref) {
+            const perf = comparaisonPerf(m, ref);
             for (const [c, tol] of Object.entries(TOLERANCE)) {
-                if (m[c] < ref[c] - tol) echecs.push(`${p.file} : régression ${c} ${ref[c]} → ${m[c]} (tolérance ${tol})`);
+                if (!(m[c] < ref[c] - tol)) continue;
+                const msg = `${p.file} : régression ${c} ${ref[c]} → ${m[c]} (tolérance ${tol})`;
+                if (c === 'performance' && !perf.concluant) alertes.push(`${msg}, non concluante : ${perf.raison}`);
+                else echecs.push(msg);
             }
         }
     } else {
@@ -99,6 +119,10 @@ const lignes = [
     `# Lighthouse mobile — ${CIBLE} — ${new Date().toISOString().slice(0, 16).replace('T', ' ')} UTC`,
     '',
     `Médiane de ${RUNS} passage(s) par page. Seuils : SEO ≥ ${SEUILS.seo}, performance ≥ ${SEUILS.performance} (bloquants sauf sur ${PAGE_APPLI}, jugé sur sa régression).`,
+    '',
+    `Puissance de la machine (${PAGE_APPLI}) : ${resultats[PAGE_APPLI]?.banc ? Math.round(resultats[PAGE_APPLI].banc) : '—'}`
+        + (CIBLE === 'prod' ? `, référence : ${reference?.pages?.[PAGE_APPLI]?.banc ? Math.round(reference.pages[PAGE_APPLI].banc) : 'inconnue'}` : '')
+        + ` (recul de performance jugé si la machine garde au moins ${Math.round(BANC_RAPPORT_MIN * 100)} % de la puissance de référence).`,
     '',
     '| Page | Perf | SEO | Accessibilité | Bonnes pratiques | LCP | CLS | TBT |',
     '|---|---|---|---|---|---|---|---|',
@@ -121,7 +145,7 @@ fs.writeFileSync(path.join(SORTIE, 'rapport.md'), rapport);
 fs.writeFileSync(path.join(SORTIE, 'reference.json'), JSON.stringify({
     date: new Date().toISOString(),
     cible: CIBLE,
-    pages: Object.fromEntries(Object.entries(resultats).map(([f, m]) => [f, { performance: m.performance, seo: m.seo, accessibilite: m.accessibilite, lcp: m.lcp, cls: m.cls, tbt: m.tbt }])),
+    pages: Object.fromEntries(Object.entries(resultats).map(([f, m]) => [f, { performance: m.performance, seo: m.seo, accessibilite: m.accessibilite, lcp: m.lcp, cls: m.cls, tbt: m.tbt, banc: m.banc }])),
 }, null, 2));
 if (process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, rapport + '\n');
 console.log('\n' + rapport);

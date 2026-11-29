@@ -419,6 +419,7 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 ## Journal des versions
 <!-- Journal régénéré automatiquement par scripts/update-docs.mjs à chaque `npm run pub`. -->
 <!-- debut journal -->
+- **2026-11-29** — Lighthouse : recul de performance d'index.html jugé seulement sur une machine CI de puissance comparable à celle de la référence…
 - **2026-11-29** — Carte : l'étiquette d'un terrain voisin (nom, cartouche météo) ouvre sa fiche « Définir comme destination » ; zone de clic à la taille du…
 - **2026-11-29** — Notices : carte au style OACI (symboles selon la longueur de piste, cartouches météo et de rôle, route rouge graduée, icônes), fréquences…
 - **2026-11-29** — openAIP : terrain introuvable retenu pour la séance, pause après échec, appels simultanés regroupés
@@ -433,9 +434,8 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 - **2026-11-28** — Carte : LFRH Lorient Lann-Bihoué affiché en terrain civil et militaire (symbole OACI mixte) au lieu de militaire
 - **2026-11-28** — Verdict : pire cas TEMPO/PROB, SIGMET mieux lus (MTW, TSGR, limites en ligne, expirés), METAR incomplet jamais VMC, nuit à l'heure visée
 - **2026-11-28** — Carte régionale : bouton « Rayon » pour afficher ou masquer le rayon d'action du vol local (cadrage sur le cercle, choix gardé sur…
-- **2026-11-28** — Journal des versions : suppression des bandeaux de consignes du centrage
 <!-- fin journal -->
-<!-- docs:lastSha=9ef846726886aa395eeb651bede869b7392e51bf -->
+<!-- docs:lastSha=317f36aa463a2b0e105fcc0c8412fb726f52794a -->
 
 
 
