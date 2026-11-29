@@ -843,7 +843,8 @@ export function renderWindCompass(containerId, windStr, runways = null, forcedId
         else if (a === 270) { l = isFr ? 'O' : 'W'; fontSize = 15; fontWeight = 800; fill = T.text; }
         else {
             l = a.toString().padStart(3, '0');
-            R_TEXT = R_OUTER + 12;
+            // Caps intermédiaires à l'intérieur du cadran, sous les graduations.
+            R_TEXT = R_OUTER - 15;
         }
         
         const x = CX + Math.cos(r) * R_TEXT; 
