@@ -419,6 +419,11 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 ## Journal des versions
 <!-- Journal régénéré automatiquement par scripts/update-docs.mjs à chaque `npm run pub`. -->
 <!-- debut journal -->
+- **2026-11-29** — Notices : carte au style OACI (symboles selon la longueur de piste, cartouches météo et de rôle, route rouge graduée, icônes), fréquences…
+- **2026-11-29** — openAIP : terrain introuvable retenu pour la séance, pause après échec, appels simultanés regroupés
+- **2026-11-29** — Carte et interface au style carte OACI ; fréquences toujours au format XXX.YYY
+- **2026-11-29** — AIRAC: fréquences eAIP + sup AIP (2026-11-29)
+- **2026-11-29** — README : journal des versions
 - **2026-11-29** — Rose des vents : caps intermédiaires (030 à 330) dessinés à l'intérieur du cadran
 - **2026-11-29** — Carte : parachutage, voltige, ballons, aéromodélisme et planeurs affichés d'office dès le zoom 10 ; carte de vol PDF : activités toujours…
 - **2026-11-29** — Notices et README : bande rayée et références des zones R, P, D, activités aériennes, carte de vol PDF alignée sur la carte
@@ -429,13 +434,8 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 - **2026-11-28** — Carte régionale : bouton « Rayon » pour afficher ou masquer le rayon d'action du vol local (cadrage sur le cercle, choix gardé sur…
 - **2026-11-28** — Journal des versions : suppression des bandeaux de consignes du centrage
 - **2026-11-28** — Centrage : bandeaux de consignes du manuel retirés pour tous les avions (DR400-140, DA20-A1, WT9) ; notices ajustées
-- **2026-11-28** — Centrage : nom et quantité des réservoirs retirés du plan (tous les avions) ; étiquette du rayon d'action local : couleurs passées en…
-- **2026-11-28** — Notices : rayon d'action du vol local sur la carte régionale, plans 3 vues du DR400 et du DA20 dans le centrage
-- **2026-11-28** — Centrage : masses et quantité de carburant affichées au-dessus du plan de l'avion, les traits ne barrent plus les chiffres (tous les avions)
-- **2026-11-28** — Centrage DA20 : plan retracé en traits pleins, ligne d'axe effacée, hélice redessinée ; étiquette du réservoir sous l'aile, cases Bagages…
-- **2026-11-28** — Carte régionale en vol local : cercle du rayon d'action aller-retour (durée prévue × TAS ÷ 2) ; centrage DR400 et DA20 : plans 3 vues…
 <!-- fin journal -->
-<!-- docs:lastSha=74de88b0333bd81958b8503fd0795b9be34e2531 -->
+<!-- docs:lastSha=547e4073467cc5305d37607d34fb701e6d794a51 -->
 
 
 
