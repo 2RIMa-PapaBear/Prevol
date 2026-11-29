@@ -419,6 +419,7 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 ## Journal des versions
 <!-- Journal régénéré automatiquement par scripts/update-docs.mjs à chaque `npm run pub`. -->
 <!-- debut journal -->
+- **2026-11-29** — Zones : un NOTAM « trigger » (code Q en TT, annonce de SUP AIP) n'allume plus de zone (R1168/26 allumait D18 A1 et A3) ; profil d'élévation…
 - **2026-11-29** — Route : suppression de tous les points d'une boucle, l'ancien tracé, ses flèches et le profil d'élévation s'effacent
 - **2026-11-29** — Route : flèches de sens du vol de retour (graduation des 10 NM suivie d'une pointe, pointe seule au tiers des branches courtes), sur la…
 - **2026-11-29** — Lighthouse : recul de performance d'index.html jugé seulement sur une machine CI de puissance comparable à celle de la référence…
@@ -433,9 +434,8 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 - **2026-11-29** — Notices et README : bande rayée et références des zones R, P, D, activités aériennes, carte de vol PDF alignée sur la carte
 - **2026-11-29** — Carte : activités aériennes (parachutage, voltige, ballons, aéromodélisme, planeurs), bande rayée et références des zones R, P, D, report…
 - **2026-11-28** — Notices : verdict au pire cas TEMPO/PROB, nuit à l'heure visée, SIGMET (MTW, TSGR, DS/SS, limites, expirés), METAR incomplet, QNH NO-GO dès…
-- **2026-11-28** — Carte : LFRH Lorient Lann-Bihoué affiché en terrain civil et militaire (symbole OACI mixte) au lieu de militaire
 <!-- fin journal -->
-<!-- docs:lastSha=2fb31f69e7a7dd313fc396dedf7b4b26dd8e65e8 -->
+<!-- docs:lastSha=6f26f09908f9719a2d2b909b4d84fd34a27eac0e -->
 
 
 

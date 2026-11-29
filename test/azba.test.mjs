@@ -1,6 +1,6 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
-import { parseItemD, notamZoneKeys, zoneActivation, zoneActiveToday } from '../js/azba.js';
+import { parseItemD, notamZoneKeys, zoneActivation, zoneActiveToday, zoneActivationDetails, notamTrigger } from '../js/azba.js';
 const N = (over = {}) => ({
     series: 'P', number: 123, year: 2026,
     startValidity: '2026-09-01T00:00:00Z', endValidity: '2026-09-30T23:59:00Z',
@@ -209,5 +209,32 @@ describe('zoneActivation : jours de l\'item D en UTC (B9, audit 25/10)', () => {
     test('jours sans horaire : ACTIVE H24 le jour UTC indiqué', () => {
         const r = zoneActivation('R45A', [N('25')], Date.parse('2026-10-25T12:00:00Z'));
         assert.equal(r?.detail, 'H24');
+    });
+});
+
+describe('NOTAM « trigger » (code Q en TT) : annonce d\'un SUP AIP, aucune zone activée', () => {
+    // R1168/26 réel : annonce du SUP AIP 077/26, sans item D, qui met LF-D18 A1 en sommeil.
+    const R1168 = N({
+        series: 'R', number: 1168, year: 26,
+        startValidity: '2026-05-01T00:00:00Z', endValidity: '2027-04-30T23:59:00Z',
+        qLine: { code23: 'RT', code45: 'TT' }, itemD: undefined,
+        itemE: "NOTAM TRIGGER - SUP AIP 077/26. CREATION DE 7 ZONES REGLEMENTEES TEMPORAIRES ('ZRT') AU PROFIT D'ACTIVITES SPECIFIQUES DEFENSE, MISE EN SOMMEIL DES ZONES LF-D18A1 ET A2 ET MODIFICATION DES ZONES LF-D18A3 ET A5 EN FIR BREST ET BORDEAUX.",
+    });
+    const t = Date.parse('2026-11-29T12:00:00Z');
+    test('reconnu comme trigger par son code Q', () => {
+        assert.equal(notamTrigger(R1168), true);
+        assert.equal(notamTrigger(N({ qLine: { code23: 'RD', code45: 'CA' } })), false);
+    });
+    test('D18 A1 et D18 A3 ne sont pas allumées', () => {
+        assert.equal(zoneActivation('D18A1', [R1168], t), null);
+        assert.equal(zoneActivation('D18A3', [R1168], t), null);
+    });
+    test('une zone à activation par NOTAM reste pleine (pas « inactive aujourd\'hui »)', () => {
+        assert.equal(zoneActiveToday({ hor: 'NOTAM', key: 'D18A1' }, [R1168], t), true);
+    });
+    test('le NOTAM reste listé dans la fiche de la zone, sans activation', () => {
+        const fiche = zoneActivationDetails('D18A1', [R1168], t);
+        assert.equal(fiche.length, 1);
+        assert.equal(fiche[0].status, 'OFF');
     });
 });

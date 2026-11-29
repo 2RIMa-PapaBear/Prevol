@@ -168,13 +168,20 @@ function _memeJourLocal(a, b) {
     const x = new Date(a), y = new Date(b);
     return x.getFullYear() === y.getFullYear() && x.getMonth() === y.getMonth() && x.getDate() === y.getDate();
 }
+// NOTAM « trigger » (code Q en TT, ex. RTTT) : il annonce un SUP AIP et n'active aucune zone ; l'activation
+// éventuelle fera l'objet d'un autre NOTAM. Sans item D, il passait pour une activation H24 (R1168/26, qui met
+// pourtant LF-D18 A1 en sommeil). Il reste lisible dans la fiche de la zone et dans le dossier.
+export function notamTrigger(n) {
+    const q = `${n?.qLine?.code23 || ''}${n?.qLine?.code45 || ''}${n?.qLine?.code || ''}`.toUpperCase();
+    return /TT$/.test(q) || /^\s*(NOTAM\s+TRIGGER|TRIGGER\s+NOTAM)\b/i.test(String(n?.multiLanguage?.itemE || n?.itemE || ''));
+}
 export function zoneActivation(zoneKey, notams, now = Date.now(), sunTimes = null) {
     if (!zoneKey || !Array.isArray(notams) || !notams.length) return null;
     const nowD = new Date(now);
     let planned = null;
 
     for (const n of notams) {
-        if (!_clesNotam(n).has(zoneKey)) continue;
+        if (notamTrigger(n) || !_clesNotam(n).has(zoneKey)) continue;
         const st = Date.parse(n.startValidity || '');
         const en = Date.parse(n.endValidity || '');
         const ref = { series: String(n.series || ''), number: n.number || 0, year: n.year || 0 };
@@ -307,7 +314,7 @@ export function zoneActiveToday(zone, notams, now = Date.now(), sunTimes = null)
     if (hor !== 'NOTAM' || !key || !Array.isArray(notams) || !notams.length) return true;
     let mentioned = false;
     for (const n of notams) {
-        if (!_clesNotam(n).has(key)) continue;
+        if (notamTrigger(n) || !_clesNotam(n).has(key)) continue;
         const st = Date.parse(n.startValidity || '');
         const en = Date.parse(n.endValidity || '');
         if ((Number.isFinite(st) && now < st) || (Number.isFinite(en) && now > en)) continue;

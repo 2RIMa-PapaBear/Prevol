@@ -171,6 +171,9 @@ function _draw() {
 
     const dpr = window.devicePixelRatio || 1;
     const cw = _canvas.clientWidth;
+    // Profil masqué (section repliée, panneau caché, redimensionnement) : largeur nulle, rien à dessiner.
+    // Sans cette garde, l'image des nuages de largeur 0 faisait échouer drawImage (InvalidStateError).
+    if (cw < 1) return;
     const ch = Math.max(MIN_H, _canvas.clientHeight);
     _canvas.width = cw * dpr;
     _canvas.height = ch * dpr;
