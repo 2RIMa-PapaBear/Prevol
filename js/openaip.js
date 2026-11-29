@@ -185,12 +185,28 @@ function _rechercheAeroports(search, limit, delaiMs) {
     return fetch(`${config.PROXY_URL}/openaip/airports?${q}`, { signal: AbortSignal.timeout(delaiMs) });
 }
 
-export async function fetchAirportByIcao(icao, opts = {}) {
-    if (!icao) return null;
+// Moins d'appels à openAIP, dont la réponse prend souvent 2 s et parfois plus de 10 :
+// - terrain absent d'openAIP : retenu pour la séance (_memCache vaut null), plus redemandé ;
+// - échec réseau ou erreur du service : pas de nouvel essai pendant ECHEC_PAUSE_MS ;
+// - plusieurs demandes simultanées pour un même terrain : un seul appel, partagé.
+export const ECHEC_PAUSE_MS = 2 * 60 * 1000;
+const _echecs = new Map();
+const _enCours = new Map();
+
+export function fetchAirportByIcao(icao, opts = {}) {
+    if (!icao) return Promise.resolve(null);
     const key = icao.toUpperCase();
+    if (!opts.forceRefresh) {
+        if (_memCache.has(key)) return Promise.resolve(_memCache.get(key));
+        if (Date.now() - (_echecs.get(key) ?? -Infinity) < ECHEC_PAUSE_MS) return Promise.resolve(null);
+        if (_enCours.has(key)) return _enCours.get(key);
+    }
+    const p = _chargerAirport(key, opts).finally(() => { if (_enCours.get(key) === p) _enCours.delete(key); });
+    _enCours.set(key, p);
+    return p;
+}
 
-    if (!opts.forceRefresh && _memCache.has(key)) return _memCache.get(key);
-
+async function _chargerAirport(key, opts) {
     if (!opts.forceRefresh) {
         const cached = await _idbGet(key);
         if (cached?.data) {
@@ -204,11 +220,13 @@ export async function fetchAirportByIcao(icao, opts = {}) {
         const res = await _rechercheAeroports(key, 1, 12000);
         if (!res.ok) {
             console.warn('OpenAIP fetch failed:', res.status);
+            _echecs.set(key, Date.now());
             return null;
         }
         const data = await res.json();
         const item = data.items?.[0];
-        if (!item) return null;
+        if (!item) { _memCache.set(key, null); return null; }
+        _echecs.delete(key);
 
         const mapped = _mapAirport(item);
 
@@ -222,6 +240,7 @@ export async function fetchAirportByIcao(icao, opts = {}) {
         return mapped;
     } catch (e) {
         console.warn('OpenAIP fetch error:', e.message);
+        _echecs.set(key, Date.now());
         return null;
     }
 }
@@ -258,4 +277,6 @@ function _extractIcao(aip) {
 
 export function _clearMemCache() {
     _memCache.clear();
+    _echecs.clear();
+    _enCours.clear();
 }
