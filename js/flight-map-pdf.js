@@ -543,14 +543,14 @@ export function drawFlightMapPage(doc, d) {
         for (let i = 0; i + 1 < rp.length; i++) {
             const a = rp[i], b = rp[i + 1];
             const lenNm = _distNm(a, b);
-            if (lenNm < CHEV_SPACING_NM + CHEV_EXCL_NM) continue;
+            if (lenNm < 2 * CHEV_EXCL_NM + 0.5) continue;
             const ang = Math.atan2(rPts[i + 1][1] - rPts[i][1], rPts[i + 1][0] - rPts[i][0]);
             const ux = Math.cos(ang), uy = Math.sin(ang);
             const nx = -uy, ny = ux;
-            for (let s = CHEV_SPACING_NM; s <= lenNm - CHEV_EXCL_NM; s += CHEV_SPACING_NM) {
-                const f = s / lenNm;
+            const chevron = (dNm) => {
+                const f = dNm / lenNm;
                 const clat = a.lat + (b.lat - a.lat) * f, clon = a.lon + (b.lon - a.lon) * f;
-                if (rp.some((w) => _distNm({ lat: clat, lon: clon }, w) < CHEV_EXCL_NM)) continue;
+                if (rp.some((w) => _distNm({ lat: clat, lon: clon }, w) < CHEV_EXCL_NM)) return false;
                 const [cx, cy] = xy(clat, clon);
                 const tipX = cx + 1.4 * ux, tipY = cy + 1.4 * uy;
                 const backX = cx - 1.6 * ux, backY = cy - 1.6 * uy;
@@ -558,7 +558,12 @@ export function drawFlightMapPage(doc, d) {
                 doc.setLineWidth(1.1);
                 doc.line(tipX, tipY, backX + 2.2 * nx, backY + 2.2 * ny);
                 doc.line(tipX, tipY, backX - 2.2 * nx, backY - 2.2 * ny);
-            }
+                return true;
+            };
+            let poses = 0;
+            for (let s = CHEV_SPACING_NM; s <= lenNm - CHEV_EXCL_NM; s += CHEV_SPACING_NM) if (chevron(s)) poses++;
+            // Branche trop courte pour une marque des 10 NM : un chevron au tiers, comme sur la carte de l'appli.
+            if (!poses) chevron(Math.max(CHEV_EXCL_NM + 0.2, lenNm / 3));
         }
     }
     const etiquettesBranches = [];

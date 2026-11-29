@@ -152,28 +152,45 @@ export async function showRouteWeather(map, fromIcao, toIcao, opts = {}) {
         (lon2 - lon1) * 60 * Math.cos((lat1 + lat2) / 2 * _toRad),
     );
     _routeChevrons = [];
+    // Graduation des 10 NM (trait perpendiculaire) suivie d'une pointe dans le sens du vol, détourées de blanc
+    // pour rester lisibles sur le trait rouge. Une branche trop courte pour une graduation garde une pointe seule.
+    const marque = (lat, lon, deg, graduation) => {
+        const d = (graduation ? 'M6 1 V13 ' : '') + 'M9.5 2.5 L15.5 7 L9.5 11.5';
+        _routeChevrons.push(L.marker([lat, lon], {
+            icon: L.divIcon({
+                className: 'route-chev-pin',
+                iconSize: [0, 0],
+                html: `<svg class="route-chev" style="transform: rotate(${deg.toFixed(1)}deg);" width="20" height="14" viewBox="0 0 20 14">`
+                    + `<g fill="none" stroke-linecap="round" stroke-linejoin="round">`
+                    + `<path d="${d}" stroke="#fff" stroke-width="4.4"/>`
+                    + `<path d="${d}" stroke="${ROUTE_ROUGE}" stroke-width="2.2"/>`
+                    + `</g></svg>`,
+            }),
+            interactive: false,
+            keyboard: false,
+            zIndexOffset: -400,
+        }).addTo(map));
+    };
+    const loin = (lat, lon) => !routePoints.some(w => distNm(lat, lon, w[0], w[1]) < CHEV_EXCL_NM);
     for (let i = 0; i + 1 < routePoints.length; i++) {
         const a = routePoints[i], b = routePoints[i + 1];
         const lenNm = distNm(a[0], a[1], b[0], b[1]);
-        if (lenNm < CHEV_SPACING_NM + CHEV_EXCL_NM) continue;
+        if (lenNm < 2 * CHEV_EXCL_NM + 0.5) continue;
         const pa = map.latLngToLayerPoint([a[0], a[1]]);
         const pb = map.latLngToLayerPoint([b[0], b[1]]);
         const deg = Math.atan2(pb.y - pa.y, pb.x - pa.x) * 180 / Math.PI;
+        const auPoint = (dNm) => [a[0] + (b[0] - a[0]) * dNm / lenNm, a[1] + (b[1] - a[1]) * dNm / lenNm];
+        let poses = 0;
         for (let d = CHEV_SPACING_NM; d <= lenNm - CHEV_EXCL_NM; d += CHEV_SPACING_NM) {
-            const f = d / lenNm;
-            const clat = a[0] + (b[0] - a[0]) * f;
-            const clon = a[1] + (b[1] - a[1]) * f;
-            if (routePoints.some(w => distNm(clat, clon, w[0], w[1]) < CHEV_EXCL_NM)) continue;
-            _routeChevrons.push(L.marker([clat, clon], {
-                icon: L.divIcon({
-                    className: 'route-chev-pin',
-                    iconSize: [0, 0],
-                    html: `<svg class="route-chev" style="transform: rotate(${deg.toFixed(1)}deg);" width="14" height="14" viewBox="0 0 14 14"><path d="M7 1 V13" stroke="${ROUTE_ROUGE}" stroke-width="2.2"/></svg>`,
-                }),
-                interactive: false,
-                keyboard: false,
-                zIndexOffset: -400,
-            }).addTo(map));
+            const [clat, clon] = auPoint(d);
+            if (!loin(clat, clon)) continue;
+            marque(clat, clon, deg, true);
+            poses++;
+        }
+        if (!poses) {
+            // Au tiers de la branche : le milieu porte déjà l'étiquette cap / distance.
+            const [clat, clon] = auPoint(Math.max(CHEV_EXCL_NM + 0.2, lenNm / 3));
+            if (loin(clat, clon)) marque(clat, clon, deg, false);
         }
     }
     const isBoucle = fromIcao.toUpperCase() === toIcao.toUpperCase();

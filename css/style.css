@@ -992,7 +992,7 @@ body.mode-local #alternates-container { display: none !important; }
 .rpd-lab-trait { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; }
 .rpd-lab-trait line { stroke: var(--rouge-600); stroke-width: 1; }
 .route-chev-pin { pointer-events: none; }
-.route-chev { display: block; margin: -7px 0 0 -7px; }
+.route-chev { display: block; margin: -7px 0 0 -6px; transform-origin: 6px 7px; }
 .siv-lab {
     position: absolute; left: 0; top: 0; transform-origin: 0 0;
     display: flex; flex-direction: column; align-items: flex-start;
