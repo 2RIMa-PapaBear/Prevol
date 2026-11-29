@@ -516,6 +516,8 @@ export async function showFlightPlanner(fromIcao, toIcao) {
         majBoutonRetour(null, null);
         container.style.display = 'none';
         setMapRoutePlan(null);
+        // Plus de trajet (boucle ramenée au seul terrain de départ) : le profil d'élévation de l'ancien s'efface aussi.
+        clearElevationChart('elevation-profile-container');
         if (state._navIsNight) {
             state._navIsNight = false;
             chargerModule('./go-nogo.js').then(m => m.renderGoNoGo()).catch(() => {});

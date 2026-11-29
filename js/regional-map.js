@@ -9,7 +9,7 @@ import { parseVisiToMeters, getCeiling, getFlightCategory, CAT_COLORS } from './
 import { confirmerIntegre } from './confirm-modal.js';
 import { retirerPoint } from './retrait-point.js';
 import { HAZARD_COLORS, sigmetEnVigueur } from './sigmet.js';
-import { showRouteWeather, resetRouteFit, waypointLabelHtml } from './route-weather.js';
+import { showRouteWeather, resetRouteFit, waypointLabelHtml, effacerRoute } from './route-weather.js';
 import { greatCircleDistanceNm } from './flight-planner.js';
 import { destinationPoint } from './geo.js';
 import { _oaciEtiquettesAGauche } from './oaci-symbols.js';
@@ -352,6 +352,8 @@ async function _initOrRefresh() {
     if (_routeDrawable(toIcao)) {
         await showRouteWeather(_map, _currentIcao, toIcao, { skipIcao: _skipDisplayedIcao });
         if (myToken !== _refreshToken) return;
+    } else {
+        effacerRoute(_map);
     }
 
     setTimeout(() => _map.invalidateSize(), 50);
@@ -429,6 +431,8 @@ function _initLayerControls() {
         const toIcao = toInput?.value?.trim().toUpperCase();
         if (_routeDrawable(toIcao)) {
             showRouteWeather(_map, _currentIcao, toIcao, { skipMetars: true, skipIcao: _skipDisplayedIcao });
+        } else {
+            effacerRoute(_map);
         }
     });
     window.addEventListener('navplan-changed', () => {
@@ -438,6 +442,8 @@ function _initLayerControls() {
         const toIcao = toInput?.value?.trim().toUpperCase();
         if (_routeDrawable(toIcao)) {
             showRouteWeather(_map, _currentIcao, toIcao, { skipMetars: true, skipIcao: _skipDisplayedIcao });
+        } else {
+            effacerRoute(_map);
         }
     });
 }

@@ -666,6 +666,11 @@ function _commitAltEditor(route) {
     }));
 }
 
+// Plan vidé (destination effacée, ou boucle ramenée au seul terrain de départ) : l'ancien tracé s'efface.
+export function effacerRoute(map) {
+    if (map) _clearRoute(map);
+}
+
 function _clearRoute(map) {
     _closeAltEditors();
     _clearDiversion(map);
