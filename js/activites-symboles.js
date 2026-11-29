@@ -32,6 +32,8 @@ export const ACTIVITES_SYMBOLES = {
     },
 };
 // Ordre de placement : les sites d'aérodrome d'abord (emplacements fixes), puis par activité.
+// À partir de ce zoom, les symboles d'activités s'affichent sans qu'il faille cocher leur case.
+export const ACTIVITES_ZOOM_AUTO = 10;
 export const ACTIVITES_ORDRE = ['para', 'voltige', 'planeur', 'ballon', 'aeromodelisme'];
 
 // Taille du symbole (unités de sortie) : hauteur h donnée, largeur au prorata du viewBox.

@@ -279,14 +279,8 @@ export async function collectNavaids(bounds, route) {
     const d2 = (n) => Math.min(...(route || []).map((p) => (p.lat - n.lat) ** 2 + (p.lon - n.lon) ** 2));
     return inBox.sort((a, b2) => d2(a) - d2(b2)).slice(0, 24);
 }
-// Activités cochées sur la carte (parachutage, voltige, ballon, aéromodélisme, planeurs) ; null hors navigateur.
+// Fichiers des activités aériennes (parachutage, voltige, ballon, aéromodélisme, planeurs).
 export const ACTIVITES_FICHIERS = { para: 'parachutage', voltige: 'voltige', ballon: 'ballon', aeromodelisme: 'aeromodelisme', planeur: 'planeur' };
-export function chosenActivites() {
-    if (typeof document === 'undefined') return null;
-    const boxes = [...document.querySelectorAll('input[data-rp-kind]')];
-    if (!boxes.length) return null;
-    return new Set(boxes.filter(b => b.checked).map(b => b.dataset.rpKind).filter(k => ACTIVITES_FICHIERS[k]));
-}
 // Sites d'activités dans l'emprise de la carte : [{ kind, site }].
 export async function collectActivites(bounds, kinds = null) {
     const out = [];
@@ -346,7 +340,8 @@ export async function buildFlightMapData({
     const legend = zoneLegend(zones, isFr);
     const hasAzbaDash = zones.some((zn) => zn.dashed && zn.kind !== 'SIV');
     const navaids = await collectNavaids(bounds, route);
-    const activites = await collectActivites(bounds, chosenActivites());
+    // Activités aériennes : toujours reprises, comme sur la carte où elles s'affichent d'office dès le zoom 10.
+    const activites = await collectActivites(bounds);
     return {
         isFr, generatedLabel, routeLabel,
         bounds, tiles,

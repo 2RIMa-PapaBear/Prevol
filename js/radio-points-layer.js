@@ -17,7 +17,7 @@ import { VOLTIGE_COULEUR, VOLTIGE_ZOOM_MIN, VOLTIGE_VB, voltigeTraces, chargerVo
 import { BALLON_COULEUR, BALLON_ZOOM_MIN, BALLON_VB, ballonTraces, chargerBallon } from './ballon.js';
 import { AEROMOD_COULEUR, AEROMOD_ZOOM_MIN, AEROMOD_VB, aeromodTraces, chargerAeromodelisme } from './aeromodelisme.js';
 import { PLANEUR_COULEUR, PLANEUR_ZOOM_MIN, PLANEUR_VB, planeurTraces, cableEnClair, chargerPlaneur } from './planeur.js';
-import { ACTIVITES_SYMBOLES, placerActivites } from './activites-symboles.js';
+import { ACTIVITES_SYMBOLES, ACTIVITES_ZOOM_AUTO, placerActivites } from './activites-symboles.js';
 const COLORS = {
     vor: RADIONAV_BLUE, 'vor-dme': RADIONAV_BLUE, ndb: RADIONAV_BLUE, dme: RADIONAV_BLUE, tacan: RADIONAV_BLUE, 'vor-tacan': RADIONAV_BLUE,
     vrp: '#15803D', obstacle: '#F87171', para: PARA_COULEUR, voltige: VOLTIGE_COULEUR, ballon: BALLON_COULEUR, aeromodelisme: AEROMOD_COULEUR,
@@ -112,7 +112,10 @@ export function createRadioPointsController(map, deps = {}) {
     let menuEl = null;
 
     const isFr = () => state.lang === 'fr';
-    const anyEnabled = () => Object.values(enabled).some(Boolean);
+    // Activités aériennes : affichées d'office à partir du zoom 10 ; en dessous, selon leur case du menu.
+    const KINDS_ACTIVITES = ['para', 'voltige', 'ballon', 'aeromodelisme', 'planeur'];
+    const actif = (k) => enabled[k] || (KINDS_ACTIVITES.includes(k) && map.getZoom() >= ACTIVITES_ZOOM_AUTO);
+    const anyEnabled = () => Object.keys(enabled).some(actif);
 
     function ensureLayer() {
         layerGroup ??= L.layerGroup().addTo(map);
@@ -258,7 +261,8 @@ export function createRadioPointsController(map, deps = {}) {
     }
 
     function refresh() {
-        if (!layerGroup) return;
+        if (!layerGroup && !anyEnabled()) return;
+        ensureLayer();
         _garde = _ouvert && layerGroup.hasLayer(_ouvert) && _ouvert.isPopupOpen() ? _ouvert : null;
         _redessin = true;
         try { layerGroup.eachLayer((l) => { if (l !== _garde) layerGroup.removeLayer(l); }); } finally { _redessin = false; }
@@ -308,11 +312,11 @@ export function createRadioPointsController(map, deps = {}) {
         // symboles proches (ou au même point, comme 872 et 8915 à Aron) ne se recouvrent pas.
         const activites = [];
         for (const [kind, on, zMin, d] of [
-            ['para', enabled.para, PARA_ZOOM_MIN, paraData],
-            ['voltige', enabled.voltige, VOLTIGE_ZOOM_MIN, voltData],
-            ['ballon', enabled.ballon, BALLON_ZOOM_MIN, ballonData],
-            ['aeromodelisme', enabled.aeromodelisme, AEROMOD_ZOOM_MIN, aeromodData],
-            ['planeur', enabled.planeur, PLANEUR_ZOOM_MIN, planeurData],
+            ['para', actif('para'), PARA_ZOOM_MIN, paraData],
+            ['voltige', actif('voltige'), VOLTIGE_ZOOM_MIN, voltData],
+            ['ballon', actif('ballon'), BALLON_ZOOM_MIN, ballonData],
+            ['aeromodelisme', actif('aeromodelisme'), AEROMOD_ZOOM_MIN, aeromodData],
+            ['planeur', actif('planeur'), PLANEUR_ZOOM_MIN, planeurData],
         ]) {
             if (!on || zoom < zMin || !d?.items) continue;
             const { h, ref } = ACTIVITES_SYMBOLES[kind].taille(zoom);
@@ -352,11 +356,11 @@ export function createRadioPointsController(map, deps = {}) {
             Promise.all([
                 ensureData().catch(() => null),
                 enabled.obstacle ? ensureObstacles().catch(() => null) : null,
-                enabled.para ? ensurePara() : null,
-                enabled.voltige ? ensureVoltige() : null,
-                enabled.ballon ? ensureBallon() : null,
-                enabled.aeromodelisme ? ensureAeromod() : null,
-                enabled.planeur ? ensurePlaneur() : null,
+                actif('para') ? ensurePara() : null,
+                actif('voltige') ? ensureVoltige() : null,
+                actif('ballon') ? ensureBallon() : null,
+                actif('aeromodelisme') ? ensureAeromod() : null,
+                actif('planeur') ? ensurePlaneur() : null,
             ]).then(() => refresh());
         }, 200);
     }
