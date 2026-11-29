@@ -13,6 +13,29 @@ import {
 } from './map-placement.js';
 // Rouge de la route, comme le trait au crayon sur la carte OACI (même teinte que les zones réglementées de la légende).
 export const ROUTE_ROUGE = '#D52B1E';
+// Mine graphite (crayon HB) : la route est tracée comme au crayon de bois sur la carte papier.
+export const ROUTE_CRAYON = '#2B2D31';
+const FILTRE_CRAYON_ID = 'prevol-crayon';
+// Filtre SVG partagé, posé une fois dans la page : grain du papier qui troue la mine, bord légèrement tremblé.
+// Région en coordonnées de l'utilisateur : une branche horizontale ou verticale (boîte de hauteur ou de largeur
+// nulle) garde son trait, ce que la boîte englobante par défaut ne permettait pas.
+function _installerFiltreCrayon() {
+    if (typeof document === 'undefined' || document.getElementById(FILTRE_CRAYON_ID)) return;
+    const ns = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(ns, 'svg');
+    svg.setAttribute('width', '0');
+    svg.setAttribute('height', '0');
+    svg.setAttribute('aria-hidden', 'true');
+    svg.style.position = 'absolute';
+    svg.innerHTML = `<defs><filter id="${FILTRE_CRAYON_ID}" filterUnits="userSpaceOnUse" x="-20000" y="-20000" width="40000" height="40000" color-interpolation-filters="sRGB">`
+        + '<feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="3" result="grain"/>'
+        + '<feColorMatrix in="grain" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -1.0 1.3" result="trous"/>'
+        + '<feComposite in="SourceGraphic" in2="trous" operator="in" result="grene"/>'
+        + '<feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="1" seed="7" result="ondule"/>'
+        + '<feDisplacementMap in="grene" in2="ondule" scale="2.2" xChannelSelector="R" yChannelSelector="G"/>'
+        + '</filter></defs>';
+    document.body.appendChild(svg);
+}
 
 // Le nom d'un point tournant ne touche ni son symbole de terrain ni la route.
 const ECART_NOM_POINT = { top: [0, -10], bottom: [0, 10], left: [-10, 0], right: [10, 0] };
@@ -137,11 +160,13 @@ export async function showRouteWeather(map, fromIcao, toIcao, opts = {}) {
         if (lat != null && lon != null) routePoints.push([lat, lon, icao]);
     }
     if (routePoints.length < 2) { _clearRoute(map); return; }
-    // Style carte OACI : trait rouge « au crayon », gradué tous les 10 NM.
+    // Trait au crayon de bois (mine graphite), gradué tous les 10 NM, comme sur la carte papier.
+    _installerFiltreCrayon();
     _routeLayer = L.polyline(routePoints.map(p => [p[0], p[1]]), {
-        color: ROUTE_ROUGE,
-        weight: 3.5,
+        color: ROUTE_CRAYON,
+        weight: 4,
         opacity: 1,
+        className: 'route-crayon',
     }).addTo(map);
     window.__routePts = routePoints.map(p => [p[0], p[1]]);
     document.dispatchEvent(new CustomEvent('route-drawn'));
@@ -152,8 +177,8 @@ export async function showRouteWeather(map, fromIcao, toIcao, opts = {}) {
         (lon2 - lon1) * 60 * Math.cos((lat1 + lat2) / 2 * _toRad),
     );
     _routeChevrons = [];
-    // Graduation des 10 NM (trait perpendiculaire) suivie d'une pointe dans le sens du vol, détourées de blanc
-    // pour rester lisibles sur le trait rouge. Une branche trop courte pour une graduation garde une pointe seule.
+    // Graduation des 10 NM (trait perpendiculaire) suivie d'une pointe dans le sens du vol, au même crayon que la
+    // route. Une branche trop courte pour une graduation garde une pointe seule.
     const marque = (lat, lon, deg, graduation) => {
         const d = (graduation ? 'M6 1 V13 ' : '') + 'M9.5 2.5 L15.5 7 L9.5 11.5';
         _routeChevrons.push(L.marker([lat, lon], {
@@ -161,9 +186,8 @@ export async function showRouteWeather(map, fromIcao, toIcao, opts = {}) {
                 className: 'route-chev-pin',
                 iconSize: [0, 0],
                 html: `<svg class="route-chev" style="transform: rotate(${deg.toFixed(1)}deg);" width="20" height="14" viewBox="0 0 20 14">`
-                    + `<g fill="none" stroke-linecap="round" stroke-linejoin="round">`
-                    + `<path d="${d}" stroke="#fff" stroke-width="4.4"/>`
-                    + `<path d="${d}" stroke="${ROUTE_ROUGE}" stroke-width="2.2"/>`
+                    + `<g fill="none" stroke-linecap="round" stroke-linejoin="round" filter="url(#${FILTRE_CRAYON_ID})">`
+                    + `<path d="${d}" stroke="${ROUTE_CRAYON}" stroke-width="2.6"/>`
                     + `</g></svg>`,
             }),
             interactive: false,

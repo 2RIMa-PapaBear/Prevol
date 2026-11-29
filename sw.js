@@ -207,6 +207,7 @@ const PRECACHE = [
     'fonts/DMMono-400-latin.woff2',
     'fonts/DMMono-500-latin.woff2',
     'fonts/DMSans-300-700-latin.woff2',
+    'fonts/PatrickHand-400-latin.woff2',
 ];
 // Revalidation auprès du serveur (cache: 'no-cache') : un fichier inchangé revient en 304 sans être
 // retéléchargé, et un fichier modifié n'est jamais repris tel quel du cache HTTP du navigateur.
