@@ -12,6 +12,8 @@ import { HAZARD_COLORS, sigmetEnVigueur } from './sigmet.js';
 import { showRouteWeather, resetRouteFit, waypointLabelHtml } from './route-weather.js';
 import { greatCircleDistanceNm } from './flight-planner.js';
 import { destinationPoint } from './geo.js';
+import { _oaciEtiquettesAGauche } from './oaci-symbols.js';
+export { OACI_VOISIN_NM, _oaciEtiquettesAGauche } from './oaci-symbols.js';
 import { createPrecipController } from './radar-layer.js';
 import { createAirspaceController } from './airspaces.js';
 import { createRadioPointsController } from './radio-points-layer.js';
@@ -1262,11 +1264,19 @@ function _updateOaciLabelOffsets() {
     const z = _map.getZoom();
     const base = _oaciBaseOffset(z);
     const MARGIN = 15;
+    const marqueurs = [_airportMarkers[0], ..._neighborMarkers].filter(m => m?.oaciLabel);
+    const aGauche = _oaciEtiquettesAGauche(marqueurs.map(m => {
+        const ll = m.getLatLng();
+        return { id: m, lat: ll.lat, lon: ll.lng };
+    }));
     const apply = (marker, pts) => {
         const inner = marker?.oaciLabel?.getElement()?.querySelector('.oaci-in');
         if (!inner) return;
+        const gauche = aGauche.has(marker);
         if (z < RUNWAY_MIN_ZOOM || !pts || !pts.length) {
-            inner.style.left = ''; inner.style.bottom = '';
+            inner.style.left = gauche ? 'auto' : '';
+            inner.style.right = gauche ? 'var(--oaci-dx, 50px)' : '';
+            inner.style.bottom = '';
             return;
         }
         const pin = _map.latLngToContainerPoint(marker.getLatLng());
@@ -1276,7 +1286,13 @@ function _updateOaciLabelOffsets() {
             minX = Math.min(minX, p.x); maxX = Math.max(maxX, p.x);
             minY = Math.min(minY, p.y); maxY = Math.max(maxY, p.y);
         });
-        inner.style.left = Math.max(base, Math.round(maxX - pin.x) + MARGIN) + 'px';
+        if (gauche) {
+            inner.style.left = 'auto';
+            inner.style.right = Math.max(base, Math.round(pin.x - minX) + MARGIN) + 'px';
+        } else {
+            inner.style.right = '';
+            inner.style.left = Math.max(base, Math.round(maxX - pin.x) + MARGIN) + 'px';
+        }
         inner.style.bottom = Math.max(base, Math.round(pin.y - minY) + MARGIN) + 'px';
     };
     apply(_airportMarkers[0], _currentRunwayPts);
@@ -1402,6 +1418,7 @@ function _addAirportMarker(lat, lon, icao, name, cat, isCurrent, rawMetar = null
     marker.hit = hit;
     if (isCurrent) _airportMarkers.push(marker);
     else _neighborMarkers.push(marker);
+    _updateOaciLabelOffsets();
 }
 
 function _clearAirportMarkers() {

@@ -10,6 +10,39 @@ import { destinationPoint } from './geo.js';
 const M_PAR_NM = 1852;
 const TAS_DEFAUT_KT = 110;
 const LS_VISIBLE = 'rm-rayon-local';
+const ID_DEGRADE = 'rayon-local-degrade';
+const COULEUR_DEFAUT = '#EA580C';
+
+// Couleur du jeton CSS --rayon-local (même teinte que l'étiquette).
+function _couleur() {
+    try { return getComputedStyle(document.documentElement).getPropertyValue('--rayon-local').trim() || COULEUR_DEFAUT; }
+    catch { return COULEUR_DEFAUT; }
+}
+
+// Dégradé radial posé dans le SVG de Leaflet : transparent au centre, plus dense vers le bord du cercle,
+// pour lire la limite sans masquer le fond de carte à l'intérieur.
+function _poserDegrade(path, couleur) {
+    const svg = path?.ownerSVGElement;
+    if (!svg) return;
+    let grad = svg.querySelector(`#${ID_DEGRADE}`);
+    if (!grad) {
+        const NS = 'http://www.w3.org/2000/svg';
+        let defs = svg.querySelector('defs');
+        if (!defs) { defs = document.createElementNS(NS, 'defs'); svg.insertBefore(defs, svg.firstChild); }
+        grad = document.createElementNS(NS, 'radialGradient');
+        grad.id = ID_DEGRADE;
+        for (const [offset, opacite] of [['0%', 0], ['55%', 0], ['85%', 0.12], ['100%', 0.32]]) {
+            const stop = document.createElementNS(NS, 'stop');
+            stop.setAttribute('offset', offset);
+            stop.setAttribute('stop-opacity', String(opacite));
+            grad.appendChild(stop);
+        }
+        defs.appendChild(grad);
+    }
+    for (const stop of grad.children) stop.setAttribute('stop-color', couleur);
+    path.setAttribute('fill', `url(#${ID_DEGRADE})`);
+    path.setAttribute('fill-opacity', '1');
+}
 
 let _visible = (() => { try { return localStorage.getItem(LS_VISIBLE) === '1'; } catch { return false; } })();
 
@@ -47,14 +80,16 @@ export function rafraichirRayonLocal() {
         ? `Rayon d'action aller-retour : ${min} min de vol à ${tas} kt${tasDefaut ? ' (vitesse par défaut, à saisir dans la Flotte)' : ''}, vent nul`
         : `Round-trip range: ${min} min of flight at ${tas} kt${tasDefaut ? ' (default speed, set it in the Fleet)' : ''}, no wind`;
     const centre = [ll.lat, ll.lon];
+    const couleur = _couleur();
     if (!_cercle) {
         _cercle = L.circle(centre, {
-            radius: rayonNm * M_PAR_NM, color: '#38BDF8', weight: 2, opacity: 0.9, dashArray: '8 6',
-            fillColor: '#38BDF8', fillOpacity: 0.06, interactive: false, className: 'rayon-local-cercle',
+            radius: rayonNm * M_PAR_NM, color: couleur, weight: 2.5, opacity: 0.95, dashArray: '8 6',
+            fill: true, fillColor: couleur, fillOpacity: 1, interactive: false, className: 'rayon-local-cercle',
         }).addTo(_map);
     } else {
         _cercle.setLatLng(centre).setRadius(rayonNm * M_PAR_NM);
     }
+    _poserDegrade(_cercle._path, couleur);
     const nord = destinationPoint(ll.lat, ll.lon, 0, rayonNm);
     const html = `<span class="rayon-local-etiquette" title="${titre.replace(/"/g, '&quot;')}">${min} min · ${nmTxt} NM</span>`;
     const icon = L.divIcon({ className: 'rayon-local-icone', html, iconSize: null, iconAnchor: [0, 0] });

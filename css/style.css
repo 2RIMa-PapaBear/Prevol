@@ -99,8 +99,10 @@
     --carte-encre: #101828;
     --carte-bleu: #0040A0;
     --carte-rouge-mil: #E03020;
-    --rayon-local: #38BDF8;
-    --rayon-local-encre: #0C4A6E;
+    --carte-rouge-para: #E63939;
+    /* Rayon d'action : orange franc, absent des fonds Plan et Ortho (bleus, magenta, verts, jaune). */
+    --rayon-local: #EA580C;
+    --rayon-local-encre: #7C2D12;
     --rayon-local-fond: rgba(255, 255, 255, .92);
     --drapeau-bleu-doux: #5B8DEF;
     --drapeau-rouge: #D52B1E;
@@ -973,6 +975,21 @@ body.mode-local #alternates-container { display: none !important; }
 .leaflet-tooltip.rp-label .rp-lab-code { display: block; font-weight: 700; font-size: 11.5px; letter-spacing: .05em; color: var(--carte-bleu); }
 .leaflet-tooltip.rp-label .rp-lab-name { display: block; font-weight: 400; font-size: 10px; letter-spacing: .03em; text-transform: uppercase; }
 .siv-lab-pin { pointer-events: none; }
+/* Références des zones R, P, D : au centre de la zone ; hors zone, soulignées et reliées à la zone par un trait fin. */
+.rpd-lab-pin { pointer-events: none; }
+.rpd-lab {
+    position: absolute; left: 0; top: 0; box-sizing: border-box;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    white-space: nowrap; pointer-events: none;
+    font-family: 'DM Sans', 'DM Sans Repli', Verdana, sans-serif; font-weight: 700; font-size: var(--fs-legende);
+    /* Liseré blanc net autour des lettres (8 directions), adouci par un léger halo. */
+    text-shadow: 1px 0 var(--blanc), -1px 0 var(--blanc), 0 1px var(--blanc), 0 -1px var(--blanc),
+        1px 1px var(--blanc), -1px -1px var(--blanc), 1px -1px var(--blanc), -1px 1px var(--blanc),
+        1.5px 0 var(--blanc), -1.5px 0 var(--blanc), 0 1.5px var(--blanc), 0 -1.5px var(--blanc), 0 0 3px var(--blanc);
+}
+.rpd-lab-hors { border-bottom: 1px solid currentColor; }
+.rpd-lab-trait { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; }
+.rpd-lab-trait line { stroke: var(--rouge-600); stroke-width: 1; }
 .route-chev-pin { pointer-events: none; }
 .route-chev { display: block; margin: -5px 0 0 -7px; filter: drop-shadow(0 0 1.5px rgb(var(--rgb-nuit-profonde) / 0.85)); }
 .siv-lab {
@@ -994,6 +1011,13 @@ body.mode-local #alternates-container { display: none !important; }
 .tma-lab span { text-align: center; }
 .tma-lab .tma-lab-lim { padding-left: 0; }
 .theme-light .tma-lab { color: #000; background: transparent; }
+.ctr-lab .ctr-cls { display: inline-block; width: 14px; color: var(--blanc); text-align: center; line-height: 16px; font-weight: 400; font-size: 14px; }
+.ctr-arc text { stroke: var(--blanc); stroke-width: 3px; stroke-linejoin: round; paint-order: stroke; }
+.theme-light .ctr-arc text { stroke: #fff; }
+.ctr-arc .t1 { font-size: 11px; }
+.ctr-arc .t2 { font-family: 'DM Mono', monospace; }
+.ctr-arc text.ctr-cls-t, .theme-light .ctr-arc text.ctr-cls-t { fill: #fff; stroke: none; font-size: 15px; font-weight: 400; }
+.ctr-arc text.ctr-star { font-size: 13px; font-weight: 700; }
 .tma-arc { color: var(--noir); overflow: visible; pointer-events: none; }
 .theme-light .tma-arc { color: #000; }
 .tma-arc text { fill: currentColor; font-family: 'DM Sans', 'DM Sans Repli', Verdana, sans-serif; font-weight: 700; }
@@ -1030,6 +1054,22 @@ body.mode-local #alternates-container { display: none !important; }
     line-height: 1; background: rgb(var(--rgb-blanc) / 0.85); padding: 0 3px;
 }
 .leaflet-tooltip.rp-label-obstacle { color: var(--rouge-700); font-weight: 700; font-size: 10px; }
+/* Activités de parachutage : symbole OACI rouge, référence en haut à droite (taille posée en ligne selon le zoom).
+   Halo blanc sur les fonds clairs, aucun sur les fonds sombres (Satellite, IGN Ortho). */
+.para-marker { background: none; border: 0; }
+.para-sym { position: relative; display: block; }
+.para-ref { position: absolute; left: 100%; top: -0.45em; margin-left: 1px; color: var(--carte-rouge-para); font-family: 'DM Sans', 'DM Sans Repli', Verdana, sans-serif; font-weight: 400; line-height: 1; white-space: nowrap; pointer-events: none; text-shadow: 0 0 2px var(--blanc), 0 0 2px var(--blanc), 0 0 2px var(--blanc); }
+#regional-map:is([data-base-layer="satellite"], [data-base-layer="ign-ortho"]) .para-ref { text-shadow: none; }
+/* Parachute sur un aérodrome (en haut à gauche du terrain) : référence à gauche, côté extérieur */
+.para-ref.para-ref-g { left: auto; right: 100%; margin: 0 1px 0 0; }
+/* Fiche parachutage : un bloc par volume (limites, horaires), puis les remarques en paragraphes et listes */
+.para-vol + .para-vol { margin-top: var(--sp-1); }
+.para-hor { margin: 2px 0 0; padding: 0; list-style: none; font-size: var(--fs-legende); color: var(--ardoise-600); }
+.para-hor li + li { margin-top: 2px; }
+.para-rem { margin-top: var(--sp-2); font-size: var(--fs-legende); line-height: 1.4; color: var(--ardoise-600); }
+.para-rem p { margin: 0; }
+.para-rem p + p, .para-rem ul + p { margin-top: 4px; }
+.para-rem ul { margin: 2px 0 0; padding-left: 16px; }
 .leaflet-tooltip.route-dep-label,
 .leaflet-tooltip.route-arr-label {
     background: rgb(var(--rgb-nuit) / 0.92);
@@ -3883,6 +3923,10 @@ body.mode-nav .rayon-local-groupe { display: none; }
 .agglo-groupe-ligne:hover { color: var(--primary); }
 .agglo-popup .leaflet-popup-content { margin: 10px 12px; }
 .agglo-popup .agglo-pop { min-width: 0; }
+/* Fiche de zone décalée pour ne pas cacher les icônes (_placerFicheZone) : pointe tournée vers le point cliqué */
+.zone-pop-bas .leaflet-popup-tip-container { top: -20px; margin-top: 0; transform: rotate(180deg); }
+.zone-pop-droite .leaflet-popup-tip-container { left: -30px; top: calc(50% - 10px); margin: 0; transform: rotate(90deg); }
+.zone-pop-gauche .leaflet-popup-tip-container { left: calc(100% - 10px); top: calc(50% - 10px); margin: 0; transform: rotate(-90deg); }
 .agglo-pop { font-size: var(--fs-legende); line-height: 1.45; min-width: 210px; }
 .agglo-pop-head { display: flex; align-items: center; gap: 6px; font-size: var(--fs-legende); font-weight: 600; color: var(--c-bad); }
 .agglo-pop:not(.conflit) .agglo-pop-head { color: var(--ardoise-500); }
@@ -3894,7 +3938,6 @@ body.mode-nav .rayon-local-groupe { display: none; }
 .agglo-pop-alt span { display: block; font-size: var(--fs-legende); color: var(--ardoise-600); }
 .agglo-pop-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
 /* Une fiche ouverte passe devant les boutons de la carte : ils glissent sous le fond de carte le temps qu'elle reste ouverte. */
-.leaflet-container.fiche-ouverte :is(.leaflet-top, .leaflet-bottom, .gps-map-cluster, .basemap-floating) { z-index: 390 !important; }
 .agglo-pop-actions .agglo-btn { flex: 1 1 auto; min-width: 0; white-space: normal; text-align: center; }
 .agglo-pop .agglo-btn { background: var(--ardoise-100); color: var(--ardoise-900); border-color: var(--ardoise-300); }
 .agglo-pop .agglo-btn-climb { background: var(--primary-fill); border-color: var(--primary-fill); color: var(--blanc); }

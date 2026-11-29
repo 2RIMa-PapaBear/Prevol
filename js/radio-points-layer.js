@@ -9,9 +9,19 @@ import {
     RADIONAV_BLUE, RADIONAV_KINDS, RADIONAV_KIND_LABEL,
     radionavMarkerHtml, radionavMapSize, radionavSymbolSvg,
 } from './oaci-radionav.js';
+import {
+    PARA_COULEUR, PARA_ZOOM_MIN, parachuteTraces, sitesDansEmprise, chargerParachutage,
+    volumesTries, nomSite, horairesEnClair, limiteEnClair, remarquesStructurees,
+} from './parachutage.js';
+import { VOLTIGE_COULEUR, VOLTIGE_ZOOM_MIN, VOLTIGE_VB, voltigeTraces, chargerVoltige } from './voltige.js';
+import { BALLON_COULEUR, BALLON_ZOOM_MIN, BALLON_VB, ballonTraces, chargerBallon } from './ballon.js';
+import { AEROMOD_COULEUR, AEROMOD_ZOOM_MIN, AEROMOD_VB, aeromodTraces, chargerAeromodelisme } from './aeromodelisme.js';
+import { PLANEUR_COULEUR, PLANEUR_ZOOM_MIN, PLANEUR_VB, planeurTraces, cableEnClair, chargerPlaneur } from './planeur.js';
+import { ACTIVITES_SYMBOLES, placerActivites } from './activites-symboles.js';
 const COLORS = {
     vor: RADIONAV_BLUE, 'vor-dme': RADIONAV_BLUE, ndb: RADIONAV_BLUE, dme: RADIONAV_BLUE, tacan: RADIONAV_BLUE, 'vor-tacan': RADIONAV_BLUE,
-    vrp: '#15803D', obstacle: '#F87171',
+    vrp: '#15803D', obstacle: '#F87171', para: PARA_COULEUR, voltige: VOLTIGE_COULEUR, ballon: BALLON_COULEUR, aeromodelisme: AEROMOD_COULEUR,
+    planeur: PLANEUR_COULEUR,
 };
 const _esc = escapeHtml;
 function _radionavIcon(kind, it, withLabels) {
@@ -32,6 +42,20 @@ function _icon(kind) {
         html: `<svg width="18" height="18" viewBox="0 0 18 18" style="display:block;overflow:visible">${svg}</svg>`,
         iconSize: [18, 18],
         iconAnchor: [9, 9],
+    });
+}
+// Symbole d'activité OACI (parachutage, voltige, ballon, aéromodélisme, planeurs), référence en haut à droite
+// (à gauche si place.refG). place : boîte du symbole relative au site, choisie par placerActivites pour
+// qu'aucun symbole ni aucune référence ne se recouvrent (sur un aérodrome : emplacement propre à l'activité).
+function _activiteIcon(kind, site, place, ref) {
+    const { vb, traces } = ACTIVITES_SYMBOLES[kind];
+    const w = Math.round(place.w), h = Math.round(place.h);
+    const svg = `<svg width="${w}" height="${h}" viewBox="${vb.x} ${vb.y} ${vb.w} ${vb.h}" style="display:block;overflow:visible" aria-hidden="true">${traces()}</svg>`;
+    return L.divIcon({
+        className: 'para-marker',
+        html: `<span class="para-sym">${svg}<span class="para-ref${place.refG ? ' para-ref-g' : ''}" style="font-size:${ref}px">${_esc(site.ref)}</span></span>`,
+        iconSize: [w, h],
+        iconAnchor: [Math.round(-place.left), Math.round(-place.top)],
     });
 }
 const OBST_COLORS = COLORS.obstacle;
@@ -65,6 +89,11 @@ function _obstacleIcon(cat) {
 export function createRadioPointsController(map, deps = {}) {
     let data = null, loadPromise = null;
     let obstData = null, obstPromise = null;
+    let paraData = null, paraPromise = null;
+    let voltData = null, voltPromise = null;
+    let ballonData = null, ballonPromise = null;
+    let aeromodData = null, aeromodPromise = null;
+    let planeurData = null, planeurPromise = null;
     let layerGroup = null;
     let _portee = null;
     let _redessin = false;
@@ -78,7 +107,7 @@ export function createRadioPointsController(map, deps = {}) {
     function _cacherPortee() {
         if (_portee) { map.removeLayer(_portee); _portee = null; }
     }
-    const enabled = { vor: false, 'vor-dme': false, ndb: false, dme: false, tacan: false, 'vor-tacan': false, vrp: false, obstacle: false };
+    const enabled = { vor: false, 'vor-dme': false, ndb: false, dme: false, tacan: false, 'vor-tacan': false, vrp: false, obstacle: false, para: false, voltige: false, ballon: false, aeromodelisme: false, planeur: false };
     let refreshTimer = null;
     let menuEl = null;
 
@@ -100,6 +129,74 @@ export function createRadioPointsController(map, deps = {}) {
         if (obstData) return Promise.resolve(obstData);
         obstPromise ??= loadObstacles().then((d) => { obstData = d; return d; }).catch(() => null);
         return obstPromise;
+    }
+
+    function ensurePara() {
+        if (paraData) return Promise.resolve(paraData);
+        paraPromise ??= chargerParachutage().then((d) => { paraData = d; return d; }).catch(() => { paraPromise = null; return null; });
+        return paraPromise;
+    }
+
+    function ensureVoltige() {
+        if (voltData) return Promise.resolve(voltData);
+        voltPromise ??= chargerVoltige().then((d) => { voltData = d; return d; }).catch(() => { voltPromise = null; return null; });
+        return voltPromise;
+    }
+
+    function ensureBallon() {
+        if (ballonData) return Promise.resolve(ballonData);
+        ballonPromise ??= chargerBallon().then((d) => { ballonData = d; return d; }).catch(() => { ballonPromise = null; return null; });
+        return ballonPromise;
+    }
+
+    function ensureAeromod() {
+        if (aeromodData) return Promise.resolve(aeromodData);
+        aeromodPromise ??= chargerAeromodelisme().then((d) => { aeromodData = d; return d; }).catch(() => { aeromodPromise = null; return null; });
+        return aeromodPromise;
+    }
+
+    function ensurePlaneur() {
+        if (planeurData) return Promise.resolve(planeurData);
+        planeurPromise ??= chargerPlaneur().then((d) => { planeurData = d; return d; }).catch(() => { planeurPromise = null; return null; });
+        return planeurPromise;
+    }
+
+    // Fiche d'un site : nom lisible, puis un bloc par volume (limites, horaires), puis les remarques.
+    // Même fiche pour le parachutage, la voltige et les ballons captifs.
+    const ACTIVITES = {
+        para: { couleur: PARA_COULEUR, titre: ['Parachutage', 'Parachuting'], defaut: undefined },
+        voltige: { couleur: VOLTIGE_COULEUR, titre: ['Voltige', 'Aerobatics'], defaut: ['Zone de voltige', 'Aerobatics area'] },
+        ballon: { couleur: BALLON_COULEUR, titre: ['Ballon captif', 'Tethered balloon'], defaut: ['Ballon captif', 'Tethered balloon'] },
+        aeromodelisme: { couleur: AEROMOD_COULEUR, titre: ['Aéromodélisme', 'Model aircraft'], defaut: ["Site d'aéromodélisme", 'Model aircraft site'] },
+        // Planeurs : le câble de treuillage (commun ou non avec le vol libre) avant les remarques.
+        planeur: { couleur: PLANEUR_COULEUR, titre: ['Planeurs', 'Gliders'], defaut: ['Treuillage planeurs', 'Glider winch launching'], avant: cableEnClair },
+    };
+    function paraPopupHtml(site, activite = 'para') {
+        const fr = isFr();
+        const a = ACTIVITES[activite];
+        const { nom, sous } = nomSite(site, fr, a.defaut?.[fr ? 0 : 1]);
+        const volumes = volumesTries(site);
+        const blocs = volumes.map((v) => {
+            const hor = horairesEnClair(v, fr);
+            return `<div class="agglo-pop-alt para-vol"><b>${_esc(limiteEnClair(v.lo, fr))} → ${_esc(limiteEnClair(v.up, fr))}</b>`
+                + (hor.length ? `<ul class="para-hor">${hor.map((h) => `<li>${_esc(h)}</li>`).join('')}</ul>` : '')
+                + '</div>';
+        }).join('');
+        const vus = new Set();
+        const rem = volumes.flatMap((v) => remarquesStructurees(v.rem, fr)).filter((r) => {
+            const k = r.texte + '|' + r.liste.join('|');
+            return !vus.has(k) && vus.add(k);
+        });
+        const avant = a.avant ? `<div class="para-rem para-cable">${a.avant(site, fr).map((t) => `<p><b>${_esc(t)}</b></p>`).join('')}</div>` : '';
+        const remHtml = rem.length ? `<div class="para-rem">${rem.map((r) => `<p>${_esc(r.texte)}</p>`
+            + (r.liste.length ? `<ul>${r.liste.map((x) => `<li>${_esc(x)}</li>`).join('')}</ul>` : '')).join('')}</div>` : '';
+        return etiquetteHtml({
+            couleur: a.couleur,
+            type: `${a.titre[fr ? 0 : 1]} · ${fr ? 'référence' : 'reference'} ${_esc(site.ref)}`,
+            nom: _esc(nom),
+            sousNom: _esc(sous),
+            corps: blocs + avant + remHtml,
+        });
     }
 
     function popupHtml(kind, it) {
@@ -142,11 +239,30 @@ export function createRadioPointsController(map, deps = {}) {
         });
     }
 
+    // Marqueur dont l'étiquette est ouverte : gardé tel quel au redessin. Sinon, sur la carte réduite,
+    // le recadrage que fait Leaflet pour loger l'étiquette relance le redessin, qui retire le marqueur
+    // et referme aussitôt l'étiquette.
+    let _ouvert = null;
+    let _garde = null;
+    function _ajouter(m, cle) {
+        if (_garde && _garde._cleRp === cle) return;
+        m._cleRp = cle;
+        m.on('popupopen', () => { _ouvert = m; });
+        m.on('popupclose', () => {
+            if (_ouvert !== m) return;
+            _ouvert = null;
+            // L'étiquette fermée, le marqueur gardé reprend la taille du zoom courant.
+            if (!_redessin) scheduleRefresh();
+        });
+        m.addTo(layerGroup);
+    }
+
     function refresh() {
         if (!layerGroup) return;
+        _garde = _ouvert && layerGroup.hasLayer(_ouvert) && _ouvert.isPopupOpen() ? _ouvert : null;
         _redessin = true;
-        try { layerGroup.clearLayers(); } finally { _redessin = false; }
-        if (!anyEnabled()) { _cacherPortee(); return; }
+        try { layerGroup.eachLayer((l) => { if (l !== _garde) layerGroup.removeLayer(l); }); } finally { _redessin = false; }
+        if (!anyEnabled()) { if (_garde) map.closePopup(); layerGroup.clearLayers(); _cacherPortee(); return; }
         const zoom = map.getZoom();
         const kinds = visibleKinds(zoom);
         const b = map.getBounds().pad(0.2);
@@ -185,9 +301,32 @@ export function createRadioPointsController(map, deps = {}) {
                     const freqStr = it.freq != null ? formatFreq(it.freq, kind === 'ndb' ? 1 : 2) : '';
                     deps.createWaypoint?.(it.lat, it.lon, wpName, freqStr, kind === 'vrp' ? 'VRP' : RADIONAV_KIND_LABEL[kind]);
                 });
-                m.addTo(layerGroup);
+                _ajouter(m, `${kind}|${it.lat}|${it.lon}`);
             }
         }
+        // Activités (parachutage, voltige, ballon, aéromodélisme, planeurs) : placées ensemble, pour que deux
+        // symboles proches (ou au même point, comme 872 et 8915 à Aron) ne se recouvrent pas.
+        const activites = [];
+        for (const [kind, on, zMin, d] of [
+            ['para', enabled.para, PARA_ZOOM_MIN, paraData],
+            ['voltige', enabled.voltige, VOLTIGE_ZOOM_MIN, voltData],
+            ['ballon', enabled.ballon, BALLON_ZOOM_MIN, ballonData],
+            ['aeromodelisme', enabled.aeromodelisme, AEROMOD_ZOOM_MIN, aeromodData],
+            ['planeur', enabled.planeur, PLANEUR_ZOOM_MIN, planeurData],
+        ]) {
+            if (!on || zoom < zMin || !d?.items) continue;
+            const { h, ref } = ACTIVITES_SYMBOLES[kind].taille(zoom);
+            for (const site of sitesDansEmprise(d.items, b.getWest(), b.getSouth(), b.getEast(), b.getNorth())) {
+                const pt = map.latLngToContainerPoint([site.lat, site.lon]);
+                activites.push({ kind, site, x: pt.x, y: pt.y, h, ref });
+            }
+        }
+        const places = placerActivites(activites);
+        activites.forEach((a, i) => {
+            const m = L.marker([a.site.lat, a.site.lon], { icon: _activiteIcon(a.kind, a.site, places[i], a.ref), keyboard: false, zIndexOffset: -150 });
+            m.bindPopup(() => paraPopupHtml(a.site, a.kind), { maxWidth: 280, className: CLASSE_POPUP });
+            _ajouter(m, `${a.kind}|${a.site.ref}|${a.site.lat}|${a.site.lon}`);
+        });
         if (enabled.obstacle && kinds.obstacle && obstData?.obstacles) {
             let pts = filterBbox(obstData.obstacles, b.getWest(), b.getSouth(), b.getEast(), b.getNorth());
             if (pts.length > LAYER_MAX_POINTS.obstacle) pts = pts.slice(0, LAYER_MAX_POINTS.obstacle);
@@ -202,7 +341,7 @@ export function createRadioPointsController(map, deps = {}) {
                     m.bindTooltip(`${Math.round(it.hFt * 0.3048)} m`, { permanent: true, direction: 'right', className: 'rp-label rp-label-obstacle' });
                 }
                 m.bindPopup(() => obstaclePopupHtml(it), { maxWidth: 260, className: CLASSE_POPUP });
-                m.addTo(layerGroup);
+                _ajouter(m, `obstacle|${it.lat}|${it.lon}`);
             }
         }
     }
@@ -213,15 +352,21 @@ export function createRadioPointsController(map, deps = {}) {
             Promise.all([
                 ensureData().catch(() => null),
                 enabled.obstacle ? ensureObstacles().catch(() => null) : null,
+                enabled.para ? ensurePara() : null,
+                enabled.voltige ? ensureVoltige() : null,
+                enabled.ballon ? ensureBallon() : null,
+                enabled.aeromodelisme ? ensureAeromod() : null,
+                enabled.planeur ? ensurePlaneur() : null,
             ]).then(() => refresh());
         }, 200);
     }
 
     function setKind(kind, on) {
         enabled[kind] = !!on;
+        if (!on && _ouvert?._cleRp?.split('|')[0] === kind) map.closePopup();
         if (on) {
             ensureLayer();
-            (kind === 'obstacle' ? ensureObstacles() : ensureData()).then(() => refresh());
+            (kind === 'obstacle' ? ensureObstacles() : kind === 'para' ? ensurePara() : kind === 'voltige' ? ensureVoltige() : kind === 'ballon' ? ensureBallon() : kind === 'aeromodelisme' ? ensureAeromod() : kind === 'planeur' ? ensurePlaneur() : ensureData()).then(() => refresh());
         }
         else if (layerGroup) refresh();
     }
@@ -300,6 +445,16 @@ export function createRadioPointsController(map, deps = {}) {
                         + `<path d="M9 7.5 L9 16.5" stroke="currentColor" stroke-width="1.6"/>`
                         + `<path d="M9 7 L9 1.5 M9 7 L4 10 M9 7 L14 10" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>`
                         + `<circle cx="9" cy="7" r="1.3" fill="currentColor"/></svg>`
+                    : kind === 'para'
+                        ? `<svg viewBox="0 0 40 48" style="display:block;width:100%;height:100%">${parachuteTraces('currentColor')}</svg>`
+                    : kind === 'aeromodelisme'
+                        ? `<svg viewBox="${AEROMOD_VB.x} ${AEROMOD_VB.y} ${AEROMOD_VB.w} ${AEROMOD_VB.h}" style="display:block;width:100%;height:100%">${aeromodTraces('currentColor')}</svg>`
+                    : kind === 'planeur'
+                        ? `<svg viewBox="${PLANEUR_VB.x} ${PLANEUR_VB.y} ${PLANEUR_VB.w} ${PLANEUR_VB.h}" style="display:block;width:100%;height:100%">${planeurTraces('currentColor')}</svg>`
+                    : kind === 'ballon'
+                        ? `<svg viewBox="${BALLON_VB.x} ${BALLON_VB.y} ${BALLON_VB.w} ${BALLON_VB.h}" style="display:block;width:100%;height:100%">${ballonTraces('currentColor')}</svg>`
+                    : kind === 'voltige'
+                        ? `<svg viewBox="${VOLTIGE_VB.x} ${VOLTIGE_VB.y} ${VOLTIGE_VB.w} ${VOLTIGE_VB.h}" style="display:block;width:100%;height:100%">${voltigeTraces('currentColor')}</svg>`
                     : (radionavSymbolSvg(kind) || '').replaceAll(RADIONAV_BLUE, 'currentColor');
             return `<span class="rp-menu-ic" style="--rp-ic:${COLORS[kind]};">${svg}</span>`;
         };
@@ -317,6 +472,11 @@ export function createRadioPointsController(map, deps = {}) {
             + row('data-rp-kind="vor-tacan"', 'VOR-TACAN', COLORS['vor-tacan'], icon('vor-tacan'))
             + row('data-rp-kind="vrp"', fr ? 'Points VFR' : 'VFR points', COLORS.vrp, icon('vrp'))
             + row('data-rp-kind="obstacle"', fr ? 'Obstacles' : 'Obstacles', COLORS.obstacle, icon('obstacle'))
+            + row('data-rp-kind="para"', fr ? 'Parachutage' : 'Parachuting', COLORS.para, icon('para'))
+            + row('data-rp-kind="voltige"', fr ? 'Voltige' : 'Aerobatics', COLORS.voltige, icon('voltige'))
+            + row('data-rp-kind="ballon"', fr ? 'Ballon captif' : 'Tethered balloon', COLORS.ballon, icon('ballon'))
+            + row('data-rp-kind="aeromodelisme"', fr ? 'Aéromodélisme' : 'Model aircraft', COLORS.aeromodelisme, icon('aeromodelisme'))
+            + row('data-rp-kind="planeur"', fr ? 'Planeurs (treuillage)' : 'Gliders (winch)', COLORS.planeur, icon('planeur'))
             + `<div style="padding:4px 8px 2px;font-size:11px;color:var(--text-muted,#94A3B8);border-top:1px solid var(--border-color,#334155);margin-top:4px;">${fr ? 'Points radio : SIA (France) + openAIP (monde) · maj' : 'Radio points: SIA (France) + openAIP (world) · upd'} <span class="rp-date">—</span></div>`;
     }
 
@@ -330,7 +490,7 @@ export function createRadioPointsController(map, deps = {}) {
                 if (el) el.checked = groups[g];
             }
         }
-        for (const k of ['vor', 'vor-dme', 'ndb', 'dme', 'tacan', 'vor-tacan', 'vrp', 'obstacle']) {
+        for (const k of ['vor', 'vor-dme', 'ndb', 'dme', 'tacan', 'vor-tacan', 'vrp', 'obstacle', 'para', 'voltige', 'ballon', 'aeromodelisme', 'planeur']) {
             const el = menuEl?.querySelector(`[data-rp-kind="${k}"]`);
             if (el) el.checked = enabled[k];
         }

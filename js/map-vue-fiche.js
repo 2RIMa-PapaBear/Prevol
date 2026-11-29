@@ -10,6 +10,8 @@ const MIN_HAUTEUR_FICHE_PX = 120;
 // et les marges intérieures de la fiche (2 × 50 + 26 px, voir route-pins.js) reste libre.
 const LARGEUR_MIN_FICHE_PX = 210;
 const MARGE_LARGEUR_FICHE_PX = 126;
+// Place des colonnes de boutons de part et d'autre de la carte, laissée libre par les fiches.
+export const FICHE_MARGE_BOUTONS_PX = 50;
 
 export function retourVueApresFiche(map) {
     if (!map || _cartes.has(map)) return;
@@ -19,7 +21,8 @@ export function retourVueApresFiche(map) {
         if (!origine) origine = map.containerPointToLayerPoint([0, 0]);
     });
     map.on('dragstart zoomstart', () => { origine = null; });
-    // Fiche ouverte : les boutons de la carte passent derrière elle (voir .fiche-ouverte dans style.css).
+    // Les boutons de la carte (+, −, position, cadrer, agrandir…) restent toujours visibles, par-dessus les fiches :
+    // la carte défile pour que la fiche s'ouvre entre les deux colonnes de boutons (marge FICHE_MARGE_BOUTONS_PX).
     const conteneur = map.getContainer();
     map.on('popupopen', (e) => {
         conteneur.classList.add('fiche-ouverte');
@@ -28,6 +31,11 @@ export function retourVueApresFiche(map) {
         const popup = e.popup;
         if (!popup) return;
         let maj = false;
+        if (!popup.options.autoPanPaddingTopLeft) {
+            popup.options.autoPanPaddingTopLeft = [FICHE_MARGE_BOUTONS_PX, 10];
+            popup.options.autoPanPaddingBottomRight = [FICHE_MARGE_BOUTONS_PX, 10];
+            maj = true;
+        }
         const max = Math.max(MIN_HAUTEUR_FICHE_PX, map.getSize().y - MARGE_HAUTEUR_FICHE_PX);
         if (popup.options.maxHeight !== max) { popup.options.maxHeight = max; maj = true; }
         // Leaflet prend la largeur de la plus longue ligne : une fiche de terrain au nom court (« LFTQ Pouance »)

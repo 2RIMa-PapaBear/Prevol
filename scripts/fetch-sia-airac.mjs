@@ -288,3 +288,8 @@ fs.writeFileSync(path.join(ROOT, 'data', 'sia-runways.json'), JSON.stringify({
     count: Object.values(runways).reduce((a, v) => a + v.length, 0), items: runways,
 }));
 console.log(`pistes officielles : ${Object.values(runways).reduce((a, v) => a + v.length, 0)} pistes / ${Object.keys(runways).length} terrains → data/sia-runways.json`);
+
+// Sites de parachutage, zones de voltige, ballons captifs et aéromodélisme (points « Pje », « Vol », « Bal », « Aer »,
+// écartés plus haut faute de contour).
+import { execFileSync } from 'node:child_process';
+execFileSync(process.execPath, [path.join(ROOT, 'scripts', 'fetch-parachutage.mjs'), `--xml=${args.xml}`], { stdio: 'inherit' });

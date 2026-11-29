@@ -1,6 +1,7 @@
 import { chargerJson } from './json-compresse.js';
 import { state, escapeHtml } from './core.js';
 import { getServiceFreq } from './freq-sia.js';
+import { loadZoneFreqServices, zoneFreqInfo } from './airspace-freq.js';
 import { horLabel, MAX_BASE_FT, isRdpZone } from './airspace-profile.js';
 import { bigDataUrl } from './data-base.js';
 import { FICHIER_CELLULES_VIDES, decoderVides } from './cellules-vides.js';
@@ -19,6 +20,10 @@ function _notamsZones() {
 import { zoneActivation, zoneActiveToday, zoneActivationDetails } from './azba.js';
 import { airacInForce } from './sia-data.js';
 import { zonePPermanente, routeTraverseAnneau } from './route-zones.js';
+import { placerEtiquettesRdp, referenceRdp } from './rdp-etiquettes.js';
+import { FICHE_MARGE_BOUTONS_PX } from './map-vue-fiche.js';
+
+const RDP_KINDS = new Set(['RESTRICTED', 'DANGER', 'PROHIBITED']);
 import { idbGet, idbPut, ouvrirCacheOpenAip } from './idb.js';
 // Points [lat, lon] du plan de vol tracé sur la carte (route-weather.js), ou null sans plan de vol.
 function _routePts() {
@@ -72,7 +77,6 @@ const TYPE_MAP = {
     35: 'OTHER',
     36: 'CTR',
 };
-const TMA_LABELS_ON = false;
 const SIA_TYPE_MAP = {
     4:  'CTR',
     5:  'TMA',
@@ -106,10 +110,10 @@ export const ZONE_HIGHLIGHT_FILL = 0.22;
 // aplat rouge plus franc et halo (classe CSS zone-allumee).
 export const ZONE_ACTIVE_FILL = 0.32;
 export const AIRSPACE_STYLE = {
-    CTR:    { color: '#3B82F6', fill: 'rgba(59,130,246,0.10)', weight: 2, label: 'CTR',
+    CTR:    { color: '#0570C3', fill: 'rgba(5,112,195,0.10)', weight: 2, label: 'CTR',
               line: '#1A1A1A', lineW: 1.2, bandW: 12,
               dashArray: '14 5' },
-    TMA:    { color: '#3B82F6', fill: 'rgba(59,130,246,0.10)', weight: 2, label: 'TMA',
+    TMA:    { color: '#0570C3', fill: 'rgba(5,112,195,0.10)', weight: 2, label: 'TMA',
               line: '#1A1A1A', lineW: 1.2, bandW: 12 },
     CTA:    { color: '#3B82F6', fill: 'rgba(59,130,246,0.10)', weight: 1.5, label: 'CTA',
               line: '#1A1A1A', lineW: 1.2, bandW: 10 },
@@ -131,18 +135,18 @@ export const AIRSPACE_STYLE = {
     'GLIDER': { color: '#4ADE80', fill: 'rgba(74,222,128,0.08)', weight: 1, label: 'Planel' },
     'DROP': { color: '#94A3B8', fill: 'rgba(148,163,184,0.08)', weight: 1, label: 'Parachut.' },
     'RESTRICTED': { color: RDP_COLOR, fill: 'rgba(220,38,38,0.18)', weight: 2, label: 'Réglementée',
-              line: RDP_COLOR, lineW: 1.2, slashes: true },
+              line: RDP_COLOR, lineW: 1.2, hachures: true },
     'DANGER': { color: RDP_COLOR, fill: 'rgba(220,38,38,0.12)', weight: 2, label: 'Dangereuse',
-              line: RDP_COLOR, lineW: 1.2, slashes: true },
+              line: RDP_COLOR, lineW: 1.2, hachures: true },
     'PROHIBITED': { color: RDP_COLOR, fill: 'rgba(220,38,38,0.25)', weight: 2.5, label: 'Interdite',
-              line: '#DC2626', lineW: 1.2, crosses: true },
+              line: '#DC2626', lineW: 1.2, hachures: true },
     'SIV':   { color: '#2B5D34', fill: 'rgba(43,93,52,0.07)', weight: 2.5, label: 'SIV',
               line: '#2B5D34', lineW: 4, dashArray: '3 7.5' },
     'OTHER': { color: '#94A3B8', fill: 'rgba(148,163,184,0.06)', weight: 1, label: '?' },
 };
 export const AIRSPACE_GROUPS = {
-    ctr:    { kinds: ['CTR'], label: 'CTR', en: 'CTR', color: '#3B82F6' },
-    tma:    { kinds: ['TMA'], label: 'TMA', en: 'TMA', color: '#3B82F6' },
+    ctr:    { kinds: ['CTR'], label: 'CTR', en: 'CTR', color: '#0570C3' },
+    tma:    { kinds: ['TMA'], label: 'TMA', en: 'TMA', color: '#0570C3' },
     siv:    { kinds: ['SIV'], label: 'SIV', en: 'SIV', color: '#2B5D34' },
     atz:    { kinds: ['ATZ'], label: 'ATZ', en: 'ATZ', color: '#FBBF24' },
     rpd:    { kinds: ['RESTRICTED', 'PROHIBITED', 'DANGER', 'DROP'], label: 'Zones R · P · D', en: 'R · P · D areas', color: RDP_COLOR },
@@ -582,6 +586,25 @@ export function _tmaLabelText(cls, name, lowerTxt, upperTxt) {
     const k = (s) => String(s || '').replace(/\s*ft\s*(AMSM|AMSL|sol)?\s*$/i, '');
     return { l1, l2: `${k(lowerTxt)} - ${k(upperTxt)}` };
 }
+// Nom d'une CTR ou d'une TMA comme sur la carte OACI : « CTR SAINT NAZAIRE 2 » → « CTR 2 St NAZAIRE ».
+export function _ctrLabelNom(name, type = 'CTR') {
+    let s = String(name || '').trim().replace(new RegExp(`^${type}\\s+`, 'i'), '');
+    let part = '';
+    const m = s.match(/^(.*?)[\s-]+0*(\d+)$/);
+    if (m) { s = m[1]; part = m[2]; }
+    s = s.replace(/\bSAINTE\b/gi, 'Ste').replace(/\bSAINT\b/gi, 'St');
+    return part ? `${type} ${part} ${s}` : `${type} ${s}`;
+}
+// Limites verticales d'une CTR, plancher d'abord : « SFC - 1500 », « 1500 - 2500 », « SFC - 2000 ASFC », « SFC - FL080 ».
+export function _ctrLabelAlt(lowerTxt, upperTxt) {
+    const k = (t) => String(t || '').replace(/\s*ft\s*sol\s*$/i, ' ASFC').replace(/\s*ft\s*(AMSL)?\s*$/i, '');
+    return `${k(lowerTxt)} - ${k(upperTxt)}`;
+}
+// Fréquence d'une CTR, suivie d'un astérisque quand le service n'est pas H24 (horaires : voir AIP).
+export function _ctrLabelFreq(freq, hor) {
+    if (!freq) return null;
+    return `(${freq}${hor && hor !== 'H24' ? '*' : ''})`;
+}
 export function _netTurnDeg(pts) {
     if (!Array.isArray(pts) || pts.length < 3) return 0;
     const n = pts.length;
@@ -823,6 +846,29 @@ export function _geometryToLatLngs(geometry, radiusKm = 5) {
     }
     return rings;
 }
+// Quadrilatère écran (4 points {x,y}) et anneau écran (points {x,y}) : se coupent, ou l'un contient l'autre.
+function _segCoupe(a, b, c, d) {
+    const o = (p, q, r) => (q.x - p.x) * (r.y - p.y) - (q.y - p.y) * (r.x - p.x);
+    const d1 = o(c, d, a), d2 = o(c, d, b), d3 = o(a, b, c), d4 = o(a, b, d);
+    return ((d1 > 0) !== (d2 > 0)) && ((d3 > 0) !== (d4 > 0));
+}
+function _dansEcran(p, pts) {
+    let dedans = false;
+    for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
+        const a = pts[i], b = pts[j];
+        if (((a.y > p.y) !== (b.y > p.y)) && (p.x < (b.x - a.x) * (p.y - a.y) / (b.y - a.y) + a.x)) dedans = !dedans;
+    }
+    return dedans;
+}
+export function _quadSurAnneau(q, anneau) {
+    if (q.some((p) => _dansEcran(p, anneau))) return true;
+    if (anneau.some((p) => _dansEcran(p, q))) return true;
+    for (let i = 0; i < anneau.length; i++) {
+        const a = anneau[i], b = anneau[(i + 1) % anneau.length];
+        for (let k = 0; k < 4; k++) if (_segCoupe(a, b, q[k], q[(k + 1) % 4])) return true;
+    }
+    return false;
+}
 export { _crossSegments2D, _pZoneCrossSegments } from './zone-crosses.js';
 import { _pZoneCrossSegments } from './zone-crosses.js';
 
@@ -839,6 +885,7 @@ function _pointInRing(lat, lng, ring) {
     return inside;
 }
 
+let _ctrMeasure = null;
 export function createAirspaceController(map) {
     let layerGroup = L.layerGroup().addTo(map);
     let visible = false;
@@ -857,7 +904,25 @@ export function createAirspaceController(map) {
     let bandLayers = [];
     let crossLayers = [];
     let sivLabelZones = [];
+    // Contours des CTR affichées : l'étiquette d'une TMA évite de préférence de s'y poser.
+    let ctrRings = [];
     let sivLabelMarkers = [];
+    // Références des zones R, P, D (au centre de la zone, ou juste à côté, soulignées et reliées par un trait).
+    let rdpLabelZones = [];
+    let rdpLabelMarkers = [];
+    let rdpLabelTimer = null;
+    // Une couche qui pose ou retire ses repères (activités, terrains…) : les références se replacent.
+    if (typeof MutationObserver !== 'undefined') {
+        const obs = new MutationObserver((muts) => {
+            const autre = (n) => n.nodeType === 1 && !n.classList.contains('rpd-lab-pin');
+            if (muts.some((m) => [...m.addedNodes, ...m.removedNodes].some(autre))) _planifierRdpLabels(150);
+        });
+        const panes = map.getPanes?.() || {};
+        for (const p of [panes.markerPane, panes.tooltipPane]) if (p) obs.observe(p, { childList: true });
+    }
+    // Index des organismes (TWR, APP, FIS) : donne la fréquence des CTR qui n'en publient pas.
+    let zoneServices = null;
+    loadZoneFreqServices().then((idx) => { zoneServices = idx; _placeSivLabels(); }).catch(() => {});
 
     let _loadEpoch = 0;
 
@@ -923,10 +988,37 @@ export function createAirspaceController(map) {
     function updateBands() {
         bandLayers.forEach(b => {
             const w = _bandWidth(b.bandW);
-            if (w) b.poly.setStyle({ weight: w, opacity: 0.5 });
+            if (w) b.poly.setStyle({ weight: w, opacity: b.opacity ?? 0.5 });
             else b.poly.setStyle({ opacity: 0 });
             _syncClipD(b.poly);
         });
+    }
+    // Zones R, P, D : bande intérieure rayée de traits à 45° sur l'écran, quelle que soit
+    // l'orientation de la limite (motif SVG en coordonnées écran, sans rotation par segment).
+    // Largeur 8,5 px à zoom 11 et plus (bande des anciens traits obliques), réduite aux petits zooms.
+    const HACHURE_BAND_W = 17;
+    // Pas des rayures : 30 % de traits de plus qu'au pas de 5 px.
+    const HACHURE_PAS = 5 / 1.3, HACHURE_TRAIT = 1.2;
+    function _hachureUrl(svg, color) {
+        const id = 'oaci-hachure-' + String(color).replace(/[^0-9a-z]/gi, '');
+        if (!svg.querySelector('#' + id)) {
+            const NS = 'http://www.w3.org/2000/svg';
+            let defs = svg.querySelector('defs');
+            if (!defs) { defs = document.createElementNS(NS, 'defs'); svg.insertBefore(defs, svg.firstChild); }
+            const pat = document.createElementNS(NS, 'pattern');
+            pat.id = id;
+            pat.setAttribute('patternUnits', 'userSpaceOnUse');
+            pat.setAttribute('width', HACHURE_PAS);
+            pat.setAttribute('height', HACHURE_PAS);
+            pat.setAttribute('patternTransform', 'rotate(45)');
+            const r = document.createElementNS(NS, 'rect');
+            r.setAttribute('width', HACHURE_TRAIT);
+            r.setAttribute('height', HACHURE_PAS);
+            r.setAttribute('fill', color);
+            pat.appendChild(r);
+            defs.appendChild(pat);
+        }
+        return `url(#${id})`;
     }
     const P_CROSS_PX = { size: 12, spacing: 12 * Math.SQRT1_2, inset: 12 * Math.SQRT1_2 / 2 + 0.3, weight: 1.2 };
     function _crossSpec() {
@@ -959,7 +1051,10 @@ export function createAirspaceController(map) {
         bandLayers = [];
         crossLayers = [];
         sivLabelZones = [];
+        ctrRings = [];
         sivLabelMarkers = [];
+        rdpLabelZones = [];
+        rdpLabelMarkers = [];
         highlighted = null;
         if (!Array.isArray(items)) return;
 
@@ -1045,7 +1140,23 @@ export function createAirspaceController(map) {
                         bandLayers.push({ poly: band, bandW: st.bandW || 12 });
                     }
                 }
-                if (st.crosses || st.slashes) {
+                if (st.hachures) {
+                    const band = L.polygon(ring, {
+                        stroke: true, color: st.color, weight: _bandWidth(HACHURE_BAND_W),
+                        opacity: _bandWidth(HACHURE_BAND_W) ? 0.95 : 0,
+                        fill: false, interactive: false,
+                        lineCap: 'butt', lineJoin: 'miter',
+                    });
+                    layerGroup.addLayer(band);
+                    const svg = band._path?.ownerSVGElement;
+                    if (svg) {
+                        band.setStyle({ color: _hachureUrl(svg, st.color) });
+                        _clipBandInside(band, ring);
+                        bandLayers.push({ poly: band, bandW: HACHURE_BAND_W, opacity: 0.95 });
+                    } else {
+                        layerGroup.removeLayer(band);
+                    }
+                } else if (st.crosses || st.slashes) {
                     const slash = !!st.slashes;
                     const spec = _crossSpec();
                     const xl = L.polyline(spec ? _pZoneCrossSegments(ring, spec, slash) : [], {
@@ -1095,17 +1206,31 @@ export function createAirspaceController(map) {
                 });
                 layerGroup.addLayer(poly);
                 count++;
-                if ((kind.kind === 'SIV' || (TMA_LABELS_ON && kind.kind === 'TMA')) && !sivLabelDone && ring.length >= 3) {
+                if (kind.kind === 'CTR' && ring.length >= 3) ctrRings.push(ring);
+                if (RDP_KINDS.has(kind.kind) && ring.length >= 3) {
+                    const ref = referenceRdp(name);
+                    if (ref) rdpLabelZones.push({ nom: ref, ring, color: st.color });
+                }
+                if ((kind.kind === 'SIV' || kind.kind === 'CTR' || kind.kind === 'TMA') && !sivLabelDone && ring.length >= 3) {
                     sivLabelDone = true;
-                    if (kind.kind === 'SIV') {
+                    // CTR et TMA : même étiquette (classe, nom, fréquence) et altitudes le long de la limite.
+                    if (kind.kind === 'CTR' || kind.kind === 'TMA') {
+                        sivLabelZones.push({
+                            ring, type: 'CTR', as, color: st.color, bandW: activeToday ? st.bandW : 0,
+                            cls: /^[A-G]$/.test(cls || '') ? cls : null,
+                            espace: kind.kind, nom: _ctrLabelNom(name, kind.kind),
+                        });
+                        // Altitudes : seconde étiquette, mêmes règles, ailleurs sur la limite.
+                        sivLabelZones.push({
+                            ring, type: 'CTR', alt: true, espace: kind.kind, as, color: st.color, bandW: activeToday ? st.bandW : 0,
+                            cls: null, fq: null, nom: _ctrLabelAlt(lower, upper),
+                        });
+                    } else if (kind.kind === 'SIV') {
                         const own = (Array.isArray(as.frequencies) ? as.frequencies : [])
                             .find((f) => f && f.value);
                         const fq = own ? String(own.name ? (getServiceFreq(own.name) || own.value) : own.value) : null;
                         const nom = /^SIV\b/i.test(name) ? name : `SIV ${name}`;
                         sivLabelZones.push({ ring, nom, fq, lower, upper, type: 'SIV' });
-                    } else {
-                        const { l1, l2 } = _tmaLabelText(cls, name, lower, upper);
-                        sivLabelZones.push({ ring, l1, l2, type: 'TMA' });
                     }
                 }
             });
@@ -1115,6 +1240,7 @@ export function createAirspaceController(map) {
         for (const p of litPolys) p.bringToFront();
         litSig = _litSignature(items);
         _placeSivLabels();
+        _planifierRdpLabels();
 
         if (controlsEl) {
             const badge = controlsEl.querySelector('.airspace-count');
@@ -1122,6 +1248,64 @@ export function createAirspaceController(map) {
                 badge.textContent = visible && count > 0 ? `${count}` : '';
                 badge.style.display = visible && count > 0 ? 'inline-block' : 'none';
             }
+        }
+    }
+    // Les autres couches (terrains, activités, radiophares) se redessinent avec un léger délai après un
+    // déplacement : les références R, P, D se posent après elles, pour éviter leurs textes et symboles.
+    function _planifierRdpLabels(delai = 350) {
+        clearTimeout(rdpLabelTimer);
+        rdpLabelTimer = setTimeout(() => requestAnimationFrame(_placeRdpLabels), delai);
+    }
+    function _placeRdpLabels() {
+        for (const m of rdpLabelMarkers) layerGroup.removeLayer(m);
+        rdpLabelMarkers = [];
+        if (!rdpLabelZones.length || map.getZoom() < 9 || !map.hasLayer(layerGroup)) return;
+        const cont = map.getContainer();
+        const cr = cont.getBoundingClientRect();
+        const sz = map.getSize();
+        if (!sz.x || !sz.y) return;
+        // Textes et symboles déjà affichés : marqueurs et étiquettes de toutes les couches.
+        const occupes = [];
+        const panes = map.getPanes();
+        for (const [nom, pane] of Object.entries(panes)) {
+            if (/^(mapPane|tilePane|overlayPane|shadowPane|popupPane)$/.test(nom)) continue;
+            // Calques qui en contiennent d'autres (rotatePane, norotatePane) : leurs enfants sont lus à part.
+            if (pane.querySelector('.leaflet-pane')) continue;
+            for (const el of pane.children) {
+                if (el.classList.contains('rpd-lab-pin') || el.classList.contains('lbl-masque')) continue;
+                // Dessins vectoriels (contours, bandes, traits) : ce ne sont ni des textes ni des symboles.
+                if (el.tagName === 'svg' || el.tagName === 'CANVAS') continue;
+                for (const e of [el, ...el.querySelectorAll('*')]) {
+                    if (e.classList?.contains('lbl-masque')) continue;
+                    const r = e.getBoundingClientRect();
+                    if (!r.width || !r.height || r.width > sz.x * 0.6 || r.height > sz.y * 0.6) continue;
+                    occupes.push({ x: r.left - cr.left, y: r.top - cr.top, w: r.width, h: r.height });
+                }
+            }
+        }
+        const ctx = (_placeRdpLabels._ctx ??= document.createElement('canvas').getContext('2d'));
+        ctx.font = "700 12px 'DM Sans', 'DM Sans Repli', Verdana, sans-serif";
+        const LIGNE = 14, PAD = 3;
+        const mesure = (lignes) => ({
+            w: Math.ceil(Math.max(...lignes.map((l) => ctx.measureText(l).width))) + 2 * PAD,
+            h: lignes.length * LIGNE + 2,
+        });
+        const zones = rdpLabelZones.map((z) => ({ nom: z.nom, pts: z.ring.map(([la, lo]) => map.latLngToContainerPoint([la, lo])) }));
+        const vue = { x0: FICHE_MARGE_BOUTONS_PX, y0: 4, x1: sz.x - FICHE_MARGE_BOUTONS_PX, y1: sz.y - 4 };
+        const cadre = { x0: 0, y0: 0, x1: sz.x, y1: sz.y };
+        const poses = placerEtiquettesRdp(zones, { vue, cadre, occupes, mesure, marge: 3, bande: _bandWidth(HACHURE_BAND_W) / 2 });
+        for (const p of poses) {
+            const trait = p.trait
+                ? `<svg class="rpd-lab-trait" width="1" height="1"><line x1="${(p.trait.x1 - p.x).toFixed(1)}" y1="${(p.trait.y1 - p.y).toFixed(1)}" x2="${(p.trait.x2 - p.x).toFixed(1)}" y2="${(p.trait.y2 - p.y).toFixed(1)}"/></svg>`
+                : '';
+            const html = `<div class="rpd-lab${p.dedans ? '' : ' rpd-lab-hors'}" style="color:${RDP_COLOR};width:${p.w}px;height:${p.h}px;line-height:${LIGNE}px;">`
+                + p.lignes.map((l) => `<span>${escapeHtml(l)}</span>`).join('') + `</div>${trait}`;
+            const m = L.marker(map.containerPointToLatLng([p.x, p.y]), {
+                icon: L.divIcon({ className: 'rpd-lab-pin', iconSize: [0, 0], iconAnchor: [0, 0], html }),
+                interactive: false, keyboard: false, zIndexOffset: 1100,
+            });
+            layerGroup.addLayer(m);
+            rdpLabelMarkers.push(m);
         }
     }
     function _placeSivLabels() {
@@ -1136,7 +1320,7 @@ export function createAirspaceController(map) {
         const centerPt = map.latLngToContainerPoint(ctr);
         const cands = [];
         for (const z of sivLabelZones) {
-            const edges = sivLabelEdgeAll(z.ring, ctr, VIEW, 4);
+            const edges = sivLabelEdgeAll(z.ring, ctr, VIEW, z.type === 'CTR' ? 8 : 4);
             if (!edges.length) continue;
             let sc = null, pt = null;
             for (const e of edges) {
@@ -1154,12 +1338,18 @@ export function createAirspaceController(map) {
                 dCenter: Math.hypot(pt.x - centerPt.x, pt.y - centerPt.y),
             });
         }
-        cands.sort((a, c) => a.dCenter - c.dCenter);
+        // Les altitudes des CTR se placent après les noms, pour prendre une autre portion de la limite.
+        cands.sort((a, c) => (!!a.z.alt - !!c.z.alt) || a.dCenter - c.dCenter);
+        for (const z of sivLabelZones) {
+            if (z.type !== 'CTR' || z.alt || z.fq) continue;
+            const fi = zoneFreqInfo(z.as, z.espace || 'CTR', zoneServices);
+            z.fq = fi ? _ctrLabelFreq(fi.freq, z.as.hor) : null;
+        }
         const labelHtml = (z, deg, ty) => {
-            if (z.type === 'TMA') {
-                return `<div class="siv-lab tma-lab" style="transform: rotate(${deg.toFixed(1)}deg) translate(-50%, ${ty}px);">`
-                    + `<span>${escapeHtml(z.l1)}</span>`
-                    + `<span class="siv-lab-lim tma-lab-lim">${escapeHtml(z.l2)}</span>`
+            if (z.type === 'CTR') {
+                return `<div class="siv-lab tma-lab ctr-lab" style="color:${z.color}; transform: rotate(${deg.toFixed(1)}deg) translate(-50%, ${ty}px);">`
+                    + `<span>${z.cls ? `<b class="ctr-cls" style="background:${z.color}">${z.cls}</b> ` : ''}${escapeHtml(z.nom)}</span>`
+                    + (z.fq ? `<span class="tma-lab-lim">${escapeHtml(z.fq)}</span>` : '')
                     + `</div>`;
             }
             return `<div class="siv-lab" style="transform: rotate(${deg.toFixed(1)}deg) translate(-50%, ${ty}px);">`
@@ -1168,7 +1358,9 @@ export function createAirspaceController(map) {
                 + `</div>`;
         };
         let _arcUid = 0;
-        const tmaArcIcon = (z, e, t, side, W) => {
+        // Points écran de la limite autour du point d'ancrage, sur half px de part et d'autre,
+        // orientés pour que le texte se lise de gauche à droite.
+        const arcChain = (z, e, t, half) => {
             const n = z.ring.length;
             let idx = -1;
             for (let i = 0; i < n; i++) {
@@ -1181,7 +1373,6 @@ export function createAirspaceController(map) {
             const anchorPx = map.latLngToContainerPoint([
                 e.alat + t * (e.blat - e.alat), e.alng + t * (e.blng - e.alng),
             ]);
-            const half = (W + 16) / 2;
             const walk = (startIdx, dir) => {
                 const pts = [];
                 let need = half, i = startIdx, cur = anchorPx, guard = 0;
@@ -1202,46 +1393,122 @@ export function createAirspaceController(map) {
             const back = walk(idx, -1).reverse();
             const fwd = walk((idx + 1) % n, 1);
             const chain = [...back, anchorPx, ...fwd];
-            if (chain.length < 3 || !_isArcPts(chain)) return null;
+            if (chain.length < 2) return null;
             const c0 = chain[0], c1 = chain[chain.length - 1];
             const head = Math.atan2(c1.y - c0.y, c1.x - c0.x) * 180 / Math.PI;
             if (head > 90 || head < -90) chain.reverse();
-            const normals = chain.map((p, j) => {
+            return chain;
+        };
+        // Étiquette de CTR ou de TMA collée à l'intérieur de la limite et qui en suit le tracé :
+        // classe en lettre blanche sur carré plein (couleur de la CTR), nom, puis fréquence centrée dessous.
+        const ctrArcIcon = (z, e, t, side, W) => {
+            const chain = arcChain(z, e, t, (W + 16) / 2);
+            if (!chain) return null;
+            const down = chain.map((p, j) => {
                 const a = chain[Math.max(0, j - 1)], b = chain[Math.min(chain.length - 1, j + 1)];
                 const dx = b.x - a.x, dy = b.y - a.y, l = Math.hypot(dx, dy) || 1;
-                return { x: -dy / l * side, y: dx / l * side };
+                return { x: -dy / l, y: dx / l };
             });
-            const offset = (d) => chain.map((p, j) => ({
-                x: p.x + normals[j].x * d, y: p.y + normals[j].y * d,
-            }));
-            const d1 = 5 + 11.5, d2 = 5 + 27;
-            const line1 = offset(d1), line2 = offset(d2);
-            for (const q of [line1[0], line1[Math.floor(line1.length / 2)], line1[line1.length - 1]]) {
-                const ll = map.containerPointToLatLng(q);
-                if (!_pointInRing(ll.lat, ll.lng, z.ring)) return null;
+            const at = (y) => chain.map((p, j) => ({ x: p.x + down[j].x * y, y: p.y + down[j].y * y }));
+            const len = (pts) => pts.reduce((s, p, j) => j ? s + Math.hypot(p.x - pts[j - 1].x, p.y - pts[j - 1].y) : 0, 0);
+            // Carré de classe comme sur la carte OACI (lettre blanche maigre, astérisque en haut à gauche
+            // quand la CTR n'est pas H24). Au zoom 9, tout est réduit d'un cinquième.
+            const k = map.getZoom() <= 9 ? 0.8 : 1;
+            const BOX = 18 * k, BOXW = 16 * k, F1 = 12 * k, LH = 14 * k, FC = 15 * k, FS = 13 * k, F2 = 12 * k;
+            const star = z.cls && z.as?.hor && z.as.hor !== 'H24';
+            // Le nom touche toujours la limite, décalé de la bande bleue intérieure ; la fréquence est plus à l'intérieur.
+            // side > 0 : l'intérieur est sous le texte ; sinon au-dessus.
+            const band = (z.bandW ? _bandWidth(z.bandW) / 2 : 0) + 1;
+            const yBox = side > 0 ? band + BOX / 2 : -band - BOX / 2;
+            const yName = yBox + 4 * k, yFreq = side > 0 ? yName + LH : yName - LH;
+            const lBox = at(yBox), lName = at(yName), lFreq = at(yFreq);
+            for (const line of [lBox, lFreq]) {
+                for (const q of [line[0], line[Math.floor(line.length / 2)], line[line.length - 1]]) {
+                    const ll = map.containerPointToLatLng(q);
+                    if (!_pointInRing(ll.lat, ll.lng, z.ring)) return null;
+                }
             }
-            const m = 10;
+            const ctx = (_ctrMeasure ??= document.createElement('canvas').getContext('2d'));
+            ctx.font = `700 ${F1}px 'DM Sans', 'DM Sans Repli', Verdana, sans-serif`;
+            const nameW = ctx.measureText(z.nom).width;
+            const L1 = len(lName), Lb = len(lBox);
+            const starW = star ? 8 * k : 0;
+            const boxW = z.cls ? starW + BOXW + 4 * k : 0;
+            const s0 = Math.max(0, (L1 - boxW - nameW) / 2);
+            const fm = (s0 + starW + BOXW / 2) / (L1 || 1);
+            const lStar = at(yBox - BOX / 2 + 5 * k);
+            const fs = (s0 + 3 * k) / (L1 || 1);
+            const m = 12;
             let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
-            for (const p of [...line1, ...line2]) { x0 = Math.min(x0, p.x - m); y0 = Math.min(y0, p.y - m); x1 = Math.max(x1, p.x + m); y1 = Math.max(y1, p.y + m); }
+            for (const p of [...lBox, ...lFreq]) { x0 = Math.min(x0, p.x - m); y0 = Math.min(y0, p.y - m); x1 = Math.max(x1, p.x + m); y1 = Math.max(y1, p.y + m); }
             const w = Math.ceil(x1 - x0), h = Math.ceil(y1 - y0);
             const to = (pts) => pts.map((p, j) => `${j ? 'L' : 'M'}${(p.x - x0).toFixed(1)},${(p.y - y0).toFixed(1)}`).join('');
-            const uid = 'tmaArc' + (++_arcUid);
+            const uid = 'ctrArc' + (++_arcUid);
             const tl = map.containerPointToLatLng({ x: x0, y: y0 });
+            const boxStart = Math.max(0, fm * Lb - BOXW / 2);
+            // Emprise réelle : bande entre le haut et le bas du bloc de texte, marge comprise, découpée
+            // en quadrilatères le long de la limite.
+            const M = 4;
+            const yHaut = Math.min(yBox - BOX / 2, yName - F1, z.fq ? yFreq - F2 : Infinity) - M;
+            const yBas = Math.max(yBox + BOX / 2, yName + 4 * k, z.fq ? yFreq + 4 * k : -Infinity) + M;
+            const lH = at(yHaut), lB = at(yBas);
+            const forme = [];
+            for (let j = 0; j + 1 < chain.length; j++) forme.push([lH[j], lH[j + 1], lB[j + 1], lB[j]]);
             return {
+                forme,
                 tl: [tl.lat, tl.lng],
                 icon: L.divIcon({
                     className: 'siv-lab-pin',
                     iconSize: [w, h], iconAnchor: [0, 0],
-                    html: `<svg class="tma-arc" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">`
-                        + `<path id="${uid}1" d="${to(line1)}" fill="none"/>`
-                        + `<path id="${uid}2" d="${to(line2)}" fill="none"/>`
-                        + `<text class="t1"><textPath href="#${uid}1" startOffset="50%" text-anchor="middle">${escapeHtml(z.l1)}</textPath></text>`
-                        + `<text class="t2"><textPath href="#${uid}2" startOffset="50%" text-anchor="middle">${escapeHtml(z.l2)}</textPath></text>`
+                    html: `<svg class="tma-arc ctr-arc" data-espace="${z.espace}" style="color:${z.color}" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">`
+                        + `<path id="${uid}1" d="${to(lName)}" fill="none"/>`
+                        + `<path id="${uid}2" d="${to(lFreq)}" fill="none"/>`
+                        + (z.cls
+                            ? `<path id="${uid}3" d="${to(lBox)}" fill="none" stroke="${z.color}" stroke-width="${BOX}" stroke-linecap="butt"`
+                                + ` stroke-dasharray="0 ${boxStart.toFixed(1)} ${BOXW} 100000"/>`
+                                + `<text class="ctr-cls-t" dy="${(5.3 * k).toFixed(1)}" style="font-size:${FC}px; font-weight:400; fill:#fff; stroke:none"><textPath href="#${uid}3" startOffset="${(fm * Lb).toFixed(1)}" text-anchor="middle">${z.cls}</textPath></text>`
+                                + (star ? `<path id="${uid}4" d="${to(lStar)}" fill="none"/>`
+                                    + `<text class="ctr-star" style="font-size:${FS}px"><textPath href="#${uid}4" startOffset="${(fs * len(lStar)).toFixed(1)}" text-anchor="middle">*</textPath></text>` : '')
+                            : '')
+                        + `<text class="t1" style="font-size:${F1}px"><textPath href="#${uid}1" startOffset="${(s0 + boxW).toFixed(1)}">${escapeHtml(z.nom)}</textPath></text>`
+                        + (z.fq ? `<text class="t2" style="font-size:${F2}px"><textPath href="#${uid}2" startOffset="${(s0 + (boxW + nameW) / 2).toFixed(1)}" text-anchor="middle">${escapeHtml(z.fq)}</textPath></text>` : '')
                         + `</svg>`,
                 }),
             };
         };
         const placed = [];
+        // Emprise (rectangle tourné, marge comprise) de chaque étiquette posée : une étiquette n'en
+        // chevauche jamais une autre ; sans place libre, elle n'est pas affichée.
+        const placedPolys = [];
+        const MARGE_ETIQ = 4;
+        const _sepAxe = (A, B) => {
+            for (const P of [A, B]) {
+                for (let i = 0; i < P.length; i++) {
+                    const p1 = P[i], p2 = P[(i + 1) % P.length];
+                    const nx = p1.y - p2.y, ny = p2.x - p1.x;
+                    let aMin = Infinity, aMax = -Infinity, bMin = Infinity, bMax = -Infinity;
+                    for (const q of A) { const d = q.x * nx + q.y * ny; aMin = Math.min(aMin, d); aMax = Math.max(aMax, d); }
+                    for (const q of B) { const d = q.x * nx + q.y * ny; bMin = Math.min(bMin, d); bMax = Math.max(bMax, d); }
+                    if (aMax < bMin || bMax < aMin) return true;
+                }
+            }
+            return false;
+        };
+        // Une forme est une liste de polygones convexes : rectangle tourné, ou suite de quadrilatères
+        // le long de la limite pour une étiquette qui en suit le tracé.
+        // Étiquettes des terrains affichées (rectangles écran) : à éviter de préférence.
+        const contRect = map.getContainer().getBoundingClientRect();
+        const etiqTerrains = [...map.getContainer().querySelectorAll('.oaci-label .oaci-in')]
+            .map((el) => el.getBoundingClientRect())
+            .filter((r) => r.width > 0 && r.height > 0)
+            .map((r) => {
+                const x0 = r.left - contRect.left, y0 = r.top - contRect.top;
+                return [{ x: x0, y: y0 }, { x: x0 + r.width, y: y0 }, { x: x0 + r.width, y: y0 + r.height }, { x: x0, y: y0 + r.height }];
+            });
+        let _ctrEcran = null;
+        const ctrEcran = () => (_ctrEcran ??= ctrRings.map((r) => r.map(([la, lo]) => map.latLngToContainerPoint([la, lo]))));
+        const surTerrain = (poly) => etiqTerrains.some((p) => !_sepAxe(poly, p));
+        const chevauche = (forme) => placedPolys.some(f => f.some(p => forme.some(q => !_sepAxe(q, p))));
         for (const c of cands) {
             const z = c.z;
             const first = c.edges[0];
@@ -1259,7 +1526,7 @@ export function createAirspaceController(map) {
             sivLabelMarkers.push(lab);
             try {
             const el = lab.getElement()?.querySelector('.siv-lab');
-            const W = el ? el.offsetWidth : ((z.type === 'TMA' ? z.l1.length : z.nom.length) * 8 + 46);
+            const W = el ? el.offsetWidth : (z.nom.length * 8 + 46);
             const H = el ? el.offsetHeight : 34;
             let pick = null;
             const sz = map.getSize();
@@ -1274,12 +1541,21 @@ export function createAirspaceController(map) {
                 return Math.hypot(px - a.x - t * dx, py - a.y - t * dy);
             };
             const touchesRoute = (px, py) => segs.some(([a, b]) => distSeg(px, py, a, b) <= 12);
-            const badness = (c) => c.out + c.frame + c.route;
+            const estTma = z.espace === 'TMA';
+            const badness = (c) => c.out + c.frame + c.route + c.ctr + c.apt;
             const better = (a, b) => !b || badness(a) < badness(b)
                 || (badness(a) === badness(b) && a.route < b.route)
                 || (badness(a) === badness(b) && a.route === b.route && a.frame < b.frame)
                 || (badness(a) === badness(b) && a.route === b.route && a.frame === b.frame && a.k < b.k)
                 || (badness(a) === badness(b) && a.route === b.route && a.frame === b.frame && a.k === b.k && a.gap > b.gap);
+            // Si l'emprise réelle du texte dessiné (limite courbe, angle franchi) touche une étiquette
+            // déjà posée, la position est rejetée et la recherche reprend.
+            const rejets = new Set();
+            let arc = null;
+            // Position valable mais posée sur un nom de terrain : gardée en secours si rien de mieux.
+            let secours = null;
+            for (let essai = 0; essai < 20; essai++) {
+            pick = null; arc = null;
             search: for (let k = 0; k < c.edges.length; k++) {
                 const e = c.edges[k];
                 const sc2 = sivLabelScreen(
@@ -1288,7 +1564,7 @@ export function createAirspaceController(map) {
                     map.latLngToLayerPoint([e.clat, e.clng]),
                 );
                 if (!sc2) continue;
-                const ty = sc2.side > 0 ? 5 : -(5 + 35);
+                const ty = sc2.side > 0 ? 5 : -(5 + H);
                 const th = sc2.angle * Math.PI / 180, cos = Math.cos(th), sin = Math.sin(th);
                 const pinAt = (t) => {
                     const lat = e.alat + t * (e.blat - e.alat);
@@ -1297,7 +1573,7 @@ export function createAirspaceController(map) {
                     return { lat, lng, x: p.x, y: p.y };
                 };
                 const cornersOut = (pin) => {
-                    let out = 0, frame = 0, route = 0;
+                    let out = 0, frame = 0, route = 0, ctr = 0;
                     for (const [x, y] of [[0, 0], [W, 0], [W, H], [0, H], [W / 2, H / 2]]) {
                         const lx = x - W / 2, ly = y + ty;
                         const px = pin.x + lx * cos - ly * sin;
@@ -1306,40 +1582,61 @@ export function createAirspaceController(map) {
                         const ll = map.containerPointToLatLng({ x: px, y: py });
                         if (!_pointInRing(ll.lat, ll.lng, z.ring)) out++;
                         if (segs.length && touchesRoute(px, py)) route++;
+                        if (estTma && ctrRings.some((r) => _pointInRing(ll.lat, ll.lng, r))) ctr++;
                     }
-                    return { out, frame, route };
+                    return { out, frame, route, ctr };
                 };
+                const emprise = (pin) => [[-MARGE_ETIQ, -MARGE_ETIQ], [W + MARGE_ETIQ, -MARGE_ETIQ],
+                    [W + MARGE_ETIQ, H + MARGE_ETIQ], [-MARGE_ETIQ, H + MARGE_ETIQ]].map(([x, y]) => {
+                    const lx = x - W / 2, ly = y + ty;
+                    return { x: pin.x + lx * cos - ly * sin, y: pin.y + lx * sin + ly * cos };
+                });
                 const tGrid = [...new Set([0, 0.05, -0.05, 0.1, -0.1, 0.15, -0.15, 0.2, -0.2, 0.25, -0.25,
                     0.3, -0.3, 0.35, -0.35, 0.4, -0.4, 0.45, -0.45]
                     .map(o => Math.min(0.96, Math.max(0.04, e.mt + o))))];
                 for (const t of tGrid) {
                     const pin = pinAt(t);
-                    const { out, frame, route } = cornersOut(pin);
+                    const poly = emprise(pin);
+                    if (rejets.has(k + ':' + t) || chevauche([poly])) continue;
+                    const { out, frame, route, ctr } = cornersOut(pin);
+                    // Une étiquette de TMA (nom ou altitudes) posée sur une CTR prêterait à confusion : exclue.
+                    if (ctr) continue;
+                    const apt = surTerrain(poly) ? 2 : 0;
                     const gap = placed.length
                         ? Math.min(...placed.map(p => Math.hypot(p.x - pin.x, p.y - pin.y)))
                         : Infinity;
-                    const base = { k, t, out, frame, route, gap, pin, deg: sc2.angle, ty, edge: e, side: sc2.side };
-                    if (out === 0 && frame === 0 && route === 0 && gap >= 150) { pick = base; break search; }
+                    const base = { k, t, out, frame, route, ctr, apt, gap, pin, poly: [poly], deg: sc2.angle, ty, edge: e, side: sc2.side };
+                    if (out === 0 && frame === 0 && route === 0 && ctr === 0 && apt === 0 && gap >= 150) { pick = base; break search; }
                     if (better(base, pick)) pick = base;
                 }
             }
-            if (pick.frame >= 3) {
+            if (!pick || pick.frame >= 3) break;
+            if (z.type !== 'CTR') break;
+            arc = ctrArcIcon(z, pick.edge, pick.t, pick.side, W);
+            // Texte qui ne tient pas à l'intérieur de la limite : autre position (jamais d'étiquette encadrée).
+            // Test exact : un quadrilatère du texte (marge comprise) coupe le contour d'une CTR, ou l'un contient l'autre.
+            const surCtr = estTma && arc && ctrRings.length && arc.forme.some((q) => ctrEcran().some((r) => _quadSurAnneau(q, r)));
+            if (arc && !surCtr && !chevauche(arc.forme)) {
+                if (!arc.forme.some(surTerrain)) break;
+                secours ??= { pick, arc };
+            }
+            rejets.add(pick.k + ':' + pick.t);
+            pick = null;
+            }
+            if ((!pick || pick.frame >= 3) && secours) ({ pick, arc } = secours);
+            if (!pick || pick.frame >= 3 || (z.type === 'CTR' && !arc)) {
                 layerGroup.removeLayer(lab);
                 sivLabelMarkers.pop();
                 continue;
             }
-            if (pick.k !== 0 || pick.t !== first.mt) {
-                lab.setLatLng([pick.pin.lat, pick.pin.lng]);
-                lab.setIcon(L.divIcon({ className: 'siv-lab-pin', iconSize: [0, 0], html: labelHtml(z, pick.deg, pick.ty) }));
-            }
-            if (z.type === 'TMA') {
-                const arc = tmaArcIcon(z, pick.edge, pick.t, pick.side, W);
-                if (arc) {
-                    lab.setLatLng(arc.tl);
-                    lab.setIcon(arc.icon);
-                }
+            lab.setLatLng([pick.pin.lat, pick.pin.lng]);
+            lab.setIcon(L.divIcon({ className: 'siv-lab-pin', iconSize: [0, 0], html: labelHtml(z, pick.deg, pick.ty) }));
+            if (arc) {
+                lab.setLatLng(arc.tl);
+                lab.setIcon(arc.icon);
             }
             placed.push(pick.pin);
+            placedPolys.push(arc ? arc.forme : pick.poly);
             } catch (err) {
                 console.error('étiquette SIV', z.nom, ':', err?.message || err);
             }
@@ -1376,6 +1673,53 @@ export function createAirspaceController(map) {
         return found;
     }
 
+    // Fiche de zone placée au-dessus, au-dessous, à droite ou à gauche du point cliqué : du côté où elle cache
+    // le moins d'icônes de la carte (terrains, radiophares, activités…) sans sortir du cadre ; pointe vers le point.
+    function _placerFicheZone(popup, latlng) {
+        const el = popup.getElement();
+        const wrap = el?.querySelector('.leaflet-popup-content-wrapper');
+        if (!wrap) return;
+        const COTES = ['haut', 'bas', 'droite', 'gauche'];
+        el.classList.remove(...COTES.map((c) => 'zone-pop-' + c));
+        popup.options.offset = L.point(0, 7);
+        popup.options.autoPan = false;
+        popup.update();
+        const r0 = wrap.getBoundingClientRect();
+        const cadre = map.getContainer().getBoundingClientRect();
+        const cp = map.latLngToContainerPoint(latlng);
+        const px = cadre.left + cp.x, py = cadre.top + cp.y;
+        const W = r0.width, H = r0.height;
+        const d = Math.max(8, py - r0.bottom);
+        const icones = [...map.getPane('markerPane').children]
+            .map((m) => m.getBoundingClientRect())
+            .filter((r) => r.width > 0 && r.height > 0);
+        const cands = {
+            haut: { dx: 0, dy: 0, r: { left: px - W / 2, top: py - d - H } },
+            bas: { dx: 0, dy: H + 2 * d, r: { left: px - W / 2, top: py + d } },
+            droite: { dx: W / 2 + d, dy: H / 2 + d, r: { left: px + d, top: py - H / 2 } },
+            gauche: { dx: -(W / 2 + d), dy: H / 2 + d, r: { left: px - d - W, top: py - H / 2 } },
+        };
+        let choix = 'haut', mini = Infinity;
+        for (const c of COTES) {
+            const { left, top } = cands[c].r;
+            const right = left + W, bottom = top + H;
+            let score = 0;
+            for (const i of icones) {
+                if (i.left < right && i.right > left && i.top < bottom && i.bottom > top) score++;
+            }
+            // Fiche qui sort de la carte : à éviter (la carte devrait défiler pour la montrer).
+            // Côtés gauche et droit : colonnes de boutons de la carte (FICHE_MARGE_BOUTONS_PX, map-vue-fiche.js).
+            const deborde = Math.max(0, cadre.left + 50 - left) + Math.max(0, right - cadre.right + 50)
+                + Math.max(0, cadre.top + 4 - top) + Math.max(0, bottom - cadre.bottom + 4);
+            score += deborde > 0 ? 100 + deborde / 10 : 0;
+            if (score < mini) { mini = score; choix = c; }
+        }
+        el.classList.add('zone-pop-' + choix);
+        popup.options.offset = L.point(cands[choix].dx, 7 + cands[choix].dy);
+        popup.options.autoPan = true;
+        popup.update();
+    }
+
     // Étiquette de la zone cliquée (même gabarit que les obstacles) ; les autres zones
     // superposées au point cliqué sont listées dessous et deviennent la zone affichée au clic.
     function _showStackPopup(latlng, stacked, isFr, fromPoly = null) {
@@ -1389,11 +1733,12 @@ export function createAirspaceController(map) {
                         <span class="airspace-stack-name">${s.summary}</span>
                     </div>`)).join('')}
             </div>` : ''}`;
-        const popup = L.popup({ className: 'agglo-popup', maxWidth: 320, closeButton: true })
+        const popup = L.popup({ className: 'agglo-popup', maxWidth: 320, closeButton: true, autoPan: false })
             .setLatLng(latlng)
             .setContent(html())
             .openOn(map);
         openZonePopup = popup; openZonePoly = fromPoly;
+        _placerFicheZone(popup, latlng);
 
         const bind = () => {
             popup.getElement()?.querySelectorAll('.airspace-stack-item').forEach(el => {
@@ -1405,6 +1750,7 @@ export function createAirspaceController(map) {
                     _highlightPoly(target.poly);
                     openZonePoly = target.poly;
                     popup.setContent(html());
+                    _placerFicheZone(popup, latlng);
                     bind();
                 });
             });
@@ -1456,6 +1802,7 @@ export function createAirspaceController(map) {
             loadForBounds(map.getBounds());
         }
         _placeSivLabels();
+        _planifierRdpLabels();
     }
 
     function onMapClick() {

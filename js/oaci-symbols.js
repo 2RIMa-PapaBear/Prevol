@@ -1,5 +1,5 @@
 import { getSiaAirfield, getSiaRunways } from './sia-data.js';
-import { initialBearingDeg } from './geo.js';
+import { initialBearingDeg, distanceNm } from './geo.js';
 
 export const OACI_SYMBOL_DIR = 'assets/oaci-symboles/couleurs';
 export const OACI_SYMBOL_SIZE = 30;
@@ -281,4 +281,18 @@ export function oaciSymbolDrawPdf(doc, icon, bearing, cx, cy, sizePt = 9) {
         doc.line(...P(65, 54), ...P(57, 46));
         doc.line(...P(43, 46), ...P(57, 46));
     }
+}
+// Deux terrains à moins de 10 NM : l'annotation du plus à l'ouest passe en haut à gauche de son terrain,
+// pour ne pas se poser sur le voisin (annotation en haut à droite par défaut).
+export const OACI_VOISIN_NM = 10;
+export function _oaciEtiquettesAGauche(terrains) {
+    const gauche = new Set();
+    for (let i = 0; i < terrains.length; i++) {
+        for (let j = i + 1; j < terrains.length; j++) {
+            const a = terrains[i], b = terrains[j];
+            if (distanceNm(a.lat, a.lon, b.lat, b.lon) >= OACI_VOISIN_NM) continue;
+            gauche.add(a.lon <= b.lon ? a.id : b.id);
+        }
+    }
+    return gauche;
 }
