@@ -1244,8 +1244,9 @@ function _refreshOaciRoles() {
 
 function _addOaciLabel(lat, lon, icao, name, sym = null, extra = {}) {
     if (!_map) return null;
+    // Étiquette d'un terrain voisin cliquable : elle ouvre la même fiche que le symbole (cartouche météo compris).
     const marker = L.marker([lat, lon], {
-        interactive: false,
+        interactive: !extra.isCurrent,
         keyboard: false,
         icon: L.divIcon({
             className: 'oaci-label',
@@ -1354,10 +1355,13 @@ function _addAirportMarker(lat, lon, icao, name, cat, isCurrent, rawMetar = null
     marker.oaciColor = color;
     if (sym) _applyAirportSymbol(marker, lat, lon, icao, sym);
     if (!/^LF/i.test(marker.icao)) _enrichForeignSymbolOa(marker, lat, lon, marker.icao);
+    // Zone de clic à la taille du symbole OACI (30 px), au-dessus des étiquettes voisines.
+    const hitPx = sym ? OACI_SYMBOL_SIZE : 24;
     const hit = L.marker([lat, lon], {
         interactive: true,
         keyboard: false,
-        icon: L.divIcon({ className: 'pin-hit', iconSize: [24, 24], iconAnchor: [12, 12] }),
+        zIndexOffset: 1000,
+        icon: L.divIcon({ className: 'pin-hit', iconSize: [hitPx, hitPx], iconAnchor: [hitPx / 2, hitPx / 2] }),
     }).addTo(_map);
     // Zone de clic de 24 px minimum et nommée (WCAG 2.5.8 et 4.1.2 ; E-02, audit 09/11).
     hit.getElement()?.setAttribute('aria-label', name ? `${icao} ${name}` : icao);
@@ -1454,6 +1458,10 @@ function _addAirportMarker(lat, lon, icao, name, cat, isCurrent, rawMetar = null
     }
 
     marker.hit = hit;
+    if (!isCurrent && marker.oaciLabel) {
+        marker.oaciLabel.on('click', (e) => { L.DomEvent.stopPropagation(e); hit.openPopup(); });
+        marker.oaciLabel.on('contextmenu', (e) => hit.fire('contextmenu', e));
+    }
     if (isCurrent) _airportMarkers.push(marker);
     else _neighborMarkers.push(marker);
     _updateOaciLabelOffsets();

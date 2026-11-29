@@ -419,6 +419,7 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 ## Journal des versions
 <!-- Journal régénéré automatiquement par scripts/update-docs.mjs à chaque `npm run pub`. -->
 <!-- debut journal -->
+- **2026-11-29** — Carte : l'étiquette d'un terrain voisin (nom, cartouche météo) ouvre sa fiche « Définir comme destination » ; zone de clic à la taille du…
 - **2026-11-29** — Notices : carte au style OACI (symboles selon la longueur de piste, cartouches météo et de rôle, route rouge graduée, icônes), fréquences…
 - **2026-11-29** — openAIP : terrain introuvable retenu pour la séance, pause après échec, appels simultanés regroupés
 - **2026-11-29** — Carte et interface au style carte OACI ; fréquences toujours au format XXX.YYY
@@ -433,9 +434,8 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 - **2026-11-28** — Verdict : pire cas TEMPO/PROB, SIGMET mieux lus (MTW, TSGR, limites en ligne, expirés), METAR incomplet jamais VMC, nuit à l'heure visée
 - **2026-11-28** — Carte régionale : bouton « Rayon » pour afficher ou masquer le rayon d'action du vol local (cadrage sur le cercle, choix gardé sur…
 - **2026-11-28** — Journal des versions : suppression des bandeaux de consignes du centrage
-- **2026-11-28** — Centrage : bandeaux de consignes du manuel retirés pour tous les avions (DR400-140, DA20-A1, WT9) ; notices ajustées
 <!-- fin journal -->
-<!-- docs:lastSha=547e4073467cc5305d37607d34fb701e6d794a51 -->
+<!-- docs:lastSha=9ef846726886aa395eeb651bede869b7392e51bf -->
 
 
 
