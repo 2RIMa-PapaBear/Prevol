@@ -419,6 +419,9 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 ## Journal des versions
 <!-- Journal régénéré automatiquement par scripts/update-docs.mjs à chaque `npm run pub`. -->
 <!-- debut journal -->
+- **2026-11-30** — AIRAC: fréquences eAIP + sup AIP (2026-11-30)
+- **2026-11-30** — openAIP: fréquences eAIP + radio-points + sup AIP (2026-11-30)
+- **2026-11-29** — Carte : jauge d'altitude sous Plein cadre (sol à 10 000 ft par 500 ft) qui masque les zones à plancher plus haut, SIV toujours affichés ;…
 - **2026-11-29** — Carte : route au crayon graphite (grain de mine, flèches assorties), distincte des zones R, P, D rouges ; cartouches d'étape écrits à main…
 - **2026-11-29** — Zones : un NOTAM « trigger » (code Q en TT, annonce de SUP AIP) n'allume plus de zone (R1168/26 allumait D18 A1 et A3) ; profil d'élévation…
 - **2026-11-29** — Route : suppression de tous les points d'une boucle, l'ancien tracé, ses flèches et le profil d'élévation s'effacent
@@ -431,11 +434,8 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 - **2026-11-29** — AIRAC: fréquences eAIP + sup AIP (2026-11-29)
 - **2026-11-29** — README : journal des versions
 - **2026-11-29** — Rose des vents : caps intermédiaires (030 à 330) dessinés à l'intérieur du cadran
-- **2026-11-29** — Carte : parachutage, voltige, ballons, aéromodélisme et planeurs affichés d'office dès le zoom 10 ; carte de vol PDF : activités toujours…
-- **2026-11-29** — Notices et README : bande rayée et références des zones R, P, D, activités aériennes, carte de vol PDF alignée sur la carte
-- **2026-11-29** — Carte : activités aériennes (parachutage, voltige, ballons, aéromodélisme, planeurs), bande rayée et références des zones R, P, D, report…
 <!-- fin journal -->
-<!-- docs:lastSha=8996526473d43506d0dbfb16afe6868adb77f047 -->
+<!-- docs:lastSha=03fffc77b3e7c6a0d8850adba3ef5f1c7eec320b -->
 
 
 
