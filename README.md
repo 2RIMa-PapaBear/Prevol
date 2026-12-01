@@ -419,6 +419,8 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 ## Journal des versions
 <!-- Journal régénéré automatiquement par scripts/update-docs.mjs à chaque `npm run pub`. -->
 <!-- debut journal -->
+- **2026-12-01** — Dégagements : « INCOMPLET » abrégé en « INCPL » dans la colonne Cat., le bouton de dégagement reste visible sur téléphone
+- **2026-11-30** — Journal des versions : jauge d'altitude, panneau Route, données AIRAC du 30/11
 - **2026-11-30** — AIRAC: fréquences eAIP + sup AIP (2026-11-30)
 - **2026-11-30** — openAIP: fréquences eAIP + radio-points + sup AIP (2026-11-30)
 - **2026-11-29** — Carte : jauge d'altitude sous Plein cadre (sol à 10 000 ft par 500 ft) qui masque les zones à plancher plus haut, SIV toujours affichés ;…
@@ -432,10 +434,8 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 - **2026-11-29** — openAIP : terrain introuvable retenu pour la séance, pause après échec, appels simultanés regroupés
 - **2026-11-29** — Carte et interface au style carte OACI ; fréquences toujours au format XXX.YYY
 - **2026-11-29** — AIRAC: fréquences eAIP + sup AIP (2026-11-29)
-- **2026-11-29** — README : journal des versions
-- **2026-11-29** — Rose des vents : caps intermédiaires (030 à 330) dessinés à l'intérieur du cadran
 <!-- fin journal -->
-<!-- docs:lastSha=03fffc77b3e7c6a0d8850adba3ef5f1c7eec320b -->
+<!-- docs:lastSha=cf4eda1c4c3b966b0aa44dddd0be8a5cca5c671a -->
 
 
 

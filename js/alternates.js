@@ -410,7 +410,9 @@ function _render(rows, depIcao, ctx = { mode: 'local' }) {
     const recoCode = (isRoute && ctx.destPt && !state.diversionIcao)
         ? recommendedAlternate(divRows, ctx.destPt)
         : null;
-    const catLbl = (c) => (c === 'MARGINAL' ? (isFr ? 'LIMITE' : 'MARGINAL') : c === 'NONE' ? (isFr ? 'INCOMPLET' : 'INCOMPLETE') : c);
+    // « INCOMPLET » abrégé : en toutes lettres, il élargissait la colonne et poussait le bouton de dégagement hors de l'écran du téléphone.
+    const catLbl = (c) => (c === 'MARGINAL' ? (isFr ? 'LIMITE' : 'MARGINAL') : c === 'NONE' ? 'INCPL' : c);
+    const catTitre = (c) => (c === 'NONE' ? ` title="${isFr ? 'METAR incomplet : VMC non vérifiables' : 'Incomplete METAR: VMC cannot be checked'}"` : '');
     const headers = (extra) => [isFr ? 'Terrain' : 'Airfield', 'Cat.', 'Visi', isFr ? 'Plafond' : 'Ceiling', isFr ? 'Vent' : 'Wind', ...extra]
         .map(h => `<div class="alt-header">${h}</div>`).join('');
     const cells = (r) => {
@@ -430,7 +432,7 @@ function _render(rows, depIcao, ctx = { mode: 'local' }) {
                 <span class="alt-code">${escapeHtml(r.code)}${star}</span>
                 <span class="alt-name">${escapeHtml(r.name)}</span>
             </div>
-            <div class="alt-cell" style="color:${color}; font-weight:800;">${catLbl(r.cat.cat)}</div>
+            <div class="alt-cell" style="color:${color}; font-weight:800;"${catTitre(r.cat.cat)}>${catLbl(r.cat.cat)}</div>
             <div class="alt-cell" style="${visiM != null && visiM < 5000 ? 'color:var(--fg-bad-soft, var(--c-bad));' : ''}">${visiStr}</div>
             <div class="alt-cell" style="${ceilFt !== null && ceilFt < 1500 ? 'color:var(--fg-bad-soft, var(--c-bad));' : ''}">${ceilStr}</div>
             <div class="alt-cell">${windStr}</div>`;
