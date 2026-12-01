@@ -419,6 +419,7 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 ## Journal des versions
 <!-- Journal régénéré automatiquement par scripts/update-docs.mjs à chaque `npm run pub`. -->
 <!-- debut journal -->
+- **2026-12-01** — Carte : jauge d'altitude affichée seulement si CTR, TMA, R/P/D ou TMZ/RMZ sont cochés dans Espaces ; ATZ, planeurs et SIV jamais filtrés ;…
 - **2026-12-01** — Dégagements : « INCOMPLET » abrégé en « INCPL » dans la colonne Cat., le bouton de dégagement reste visible sur téléphone
 - **2026-11-30** — Journal des versions : jauge d'altitude, panneau Route, données AIRAC du 30/11
 - **2026-11-30** — AIRAC: fréquences eAIP + sup AIP (2026-11-30)
@@ -433,9 +434,8 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 - **2026-11-29** — Notices : carte au style OACI (symboles selon la longueur de piste, cartouches météo et de rôle, route rouge graduée, icônes), fréquences…
 - **2026-11-29** — openAIP : terrain introuvable retenu pour la séance, pause après échec, appels simultanés regroupés
 - **2026-11-29** — Carte et interface au style carte OACI ; fréquences toujours au format XXX.YYY
-- **2026-11-29** — AIRAC: fréquences eAIP + sup AIP (2026-11-29)
 <!-- fin journal -->
-<!-- docs:lastSha=cf4eda1c4c3b966b0aa44dddd0be8a5cca5c671a -->
+<!-- docs:lastSha=85caeec416574cea760fe4cfde8a55021983ac51 -->
 
 
 

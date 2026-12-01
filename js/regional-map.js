@@ -16,7 +16,7 @@ import { _oaciEtiquettesAGauche } from './oaci-symbols.js';
 export { OACI_VOISIN_NM, _oaciEtiquettesAGauche } from './oaci-symbols.js';
 import { createPrecipController } from './radar-layer.js';
 import { createAirspaceController } from './airspaces.js';
-import { monterJaugeAltitude, lireAltitudeJauge } from './jauge-altitude-carte.js';
+import { monterJaugeAltitude, lireAltitudeJauge, signalerUtiliteJauge } from './jauge-altitude-carte.js';
 import { createRadioPointsController } from './radio-points-layer.js';
 import { getRunwayThresholds } from './runways-geo.js';
 import { hasVac, openVac } from './vac-viewer.js';
@@ -379,6 +379,7 @@ function _initLayerControls() {
     _airspaces.mountControls(row1);
     _airspaces.setPlafond(lireAltitudeJauge());
     monterJaugeAltitude(document.getElementById('regional-map'), (ft) => _airspaces?.setPlafond(ft));
+    _airspaces.onFiltrage(signalerUtiliteJauge);
     try {
         _radioPoints = createRadioPointsController(_map, {
             airspace: _airspaces,

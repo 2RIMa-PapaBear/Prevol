@@ -1,6 +1,7 @@
 // Jauge verticale d'altitude de la carte, sous le bouton Plein cadre : les espaces aériens
-// (CTR, TMA, zones R, P, D…) dont le plancher est au-dessus de l'altitude choisie sont masqués ;
-// les SIV restent toujours affichés.
+// (CTR, TMA, zones R, P, D, TMZ/RMZ) dont le plancher est au-dessus de l'altitude choisie sont masqués ;
+// SIV, ATZ et planeurs restent toujours affichés. Elle n'apparaît que si la liste Espaces montre au moins un
+// groupe qu'elle filtre : voir signalerUtiliteJauge().
 // Du sol (0 ft) à 10 000 ft par crans de 500 ft ; tout en haut, « Tout » : aucun filtre.
 import { state } from './core.js';
 
@@ -23,6 +24,15 @@ export function lireAltitudeJauge() {
 }
 function _ecrire(ft) {
     try { if (ft == null) localStorage.removeItem(LS); else localStorage.setItem(LS, String(ft)); } catch { }
+}
+
+// Jauge utile (au moins un groupe filtrable coché) ; les cartes s'abonnent pour se cacher ou paraître.
+let _utile = true;
+const _ajusteurs = new Set();
+export function signalerUtiliteJauge(utile) {
+    if (utile === _utile) return;
+    _utile = utile;
+    for (const f of _ajusteurs) f();
 }
 
 const _fmt = (ft, isFr) => (ft === 0 ? (isFr ? 'SOL' : 'SFC') : ft.toLocaleString(isFr ? 'fr-FR' : 'en-US'));
@@ -53,6 +63,7 @@ function _ajusterHauteur(carte, el) {
     const piste = el.querySelector('.ja-piste');
     const ajuster = () => {
         if (!piste.isConnected) return;
+        if (!_utile) { el.hidden = true; return; }
         el.hidden = false;
         const haut = piste.getBoundingClientRect().top - carte.getBoundingClientRect().top;
         const dispo = carte.clientHeight - haut - 8 - 12;
@@ -60,6 +71,7 @@ function _ajusterHauteur(carte, el) {
         el.hidden = dispo < PISTE_MIN;
     };
     ajuster();
+    _ajusteurs.add(ajuster);
     if (typeof ResizeObserver === 'function') {
         const ro = new ResizeObserver(() => requestAnimationFrame(ajuster));
         ro.observe(carte);
@@ -76,8 +88,8 @@ function _creer(onChange) {
     const el = document.createElement('div');
     el.className = 'jauge-alt';
     el.title = isFr
-        ? 'Altitude de vol : les zones (CTR, TMA, R, P, D…) dont le plancher est plus haut sont masquées, les SIV restent affichés. Tout en haut : toutes les zones.'
-        : 'Flight altitude: airspace (CTR, TMA, R, P, D…) whose floor is higher is hidden; FIS areas stay shown. Top: all airspace.';
+        ? 'Altitude de vol : les zones (CTR, TMA, R, P, D, TMZ/RMZ) dont le plancher est plus haut sont masquées ; SIV, ATZ et planeurs restent affichés. Tout en haut : toutes les zones.'
+        : 'Flight altitude: airspace (CTR, TMA, R, P, D, TMZ/RMZ) whose floor is higher is hidden; FIS areas, ATZ and gliding areas stay shown. Top: all airspace.';
     let graduations = '';
     for (let c = 0; c <= NB; c++) {
         const ft = c * PAS_FT;

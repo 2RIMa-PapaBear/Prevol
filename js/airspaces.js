@@ -153,6 +153,8 @@ export const AIRSPACE_GROUPS = {
     tmz:    { kinds: ['TMZ', 'RMZ'], label: 'TMZ / RMZ', en: 'TMZ / RMZ', color: '#1A1A1A' },
     autres: { kinds: ['GLIDER', 'ACRO', 'OTHER'], label: 'Planeurs & autres', en: 'Glider & others', color: '#4ADE80' },
 };
+// Groupes filtrés par la jauge d'altitude de la carte (jauge-altitude-carte.js).
+const GROUPES_JAUGE = new Set(['ctr', 'tma', 'rpd', 'tmz']);
 const _KIND_TO_GROUP = (() => {
     const m = {};
     for (const [g, def] of Object.entries(AIRSPACE_GROUPS)) for (const k of def.kinds) m[k] = g;
@@ -894,6 +896,10 @@ export function createAirspaceController(map) {
     const ZONE_POPUPS = true;
     const HIGHLIGHT_FILL = ZONE_HIGHLIGHT_FILL;
     let activeGroups = new Set();
+    // Jauge d'altitude : utile seulement si la couche Espaces montre au moins un groupe qu'elle filtre.
+    const _ecouteursFiltrage = [];
+    const _filtrageUtile = () => visible && [...activeGroups].some(g => GROUPES_JAUGE.has(g));
+    const _notifierFiltrage = () => { const v = _filtrageUtile(); for (const cb of _ecouteursFiltrage) cb(v); };
     let lastItems = null;
     let loaded = false;
     let controlsEl = null;
@@ -1068,6 +1074,7 @@ export function createAirspaceController(map) {
         const ringSigs = new Set();
         const ringSig = ring => ring.map(pt => pt[0].toFixed(4) + ',' + pt[1].toFixed(4)).join(';');
 
+        const filtrageUtile = _filtrageUtile();
         items.forEach(as => {
             if (!isRdpZone(as.name || as.designator)) {
                 const baseFt = _baseFt(as);
@@ -1075,11 +1082,12 @@ export function createAirspaceController(map) {
             }
             if (/\bFIR\b|\bUIR\b|\bLTA\b/.test(String(as.name || as.designator || '').toUpperCase())) return;
             if (!as._sia && (as.type === 10 || as.type === 11 || as.type === 27)) return;
-            // Jauge d'altitude de la carte : zone masquée si son plancher est au-dessus de l'altitude choisie.
-            // Les SIV restent affichés à toute altitude (service d'information, pas une contrainte d'entrée).
-            if (plafondFt != null && _baseFt(as) > plafondFt && _decodeType(as) !== 'SIV') return;
-
             const kind = _decodeAirspace(as);
+            // Jauge d'altitude de la carte : zone masquée si son plancher est au-dessus de l'altitude choisie.
+            // Seuls CTR, TMA, R, P, D et TMZ/RMZ sont filtrés ; SIV, ATZ, planeurs et autres restent affichés.
+            // Jauge masquée (aucun groupe filtrable coché) : aucun filtre, une zone active reste affichée.
+            if (plafondFt != null && filtrageUtile && GROUPES_JAUGE.has(_KIND_TO_GROUP[kind.kind] || 'autres')
+                && _baseFt(as) > plafondFt) return;
             if (kind.kind === 'CTA') return;
             const zoneKey = _rdpKey(as.name);
             const radiusKm = (as.radius && typeof as.radius.value === 'number') ? as.radius.value : 5;
@@ -1766,6 +1774,7 @@ export function createAirspaceController(map) {
     // La couche reste sur la carte : couche Espaces masquée, elle ne dessine que les zones actives.
     function toggle(on) {
         visible = on;
+        _notifierFiltrage();
         if (!map.hasLayer(layerGroup)) layerGroup.addTo(map);
         if (!loaded) loadForBounds(map.getBounds());
         else if (lastItems) _render(lastItems);
@@ -1863,6 +1872,7 @@ export function createAirspaceController(map) {
     function setGroup(g, on) {
         if (!AIRSPACE_GROUPS[g]) return;
         if (on) activeGroups.add(g); else activeGroups.delete(g);
+        _notifierFiltrage();
         if (lastItems) _render(lastItems);
     }
     function getGroups() {
@@ -1884,6 +1894,8 @@ export function createAirspaceController(map) {
             plafondFt = v;
             if (lastItems) _render(lastItems);
         },
+        // cb(utile) : appelé quand la jauge d'altitude devient utile ou inutile, et tout de suite.
+        onFiltrage(cb) { _ecouteursFiltrage.push(cb); cb(_filtrageUtile()); },
         get visible() { return visible; },
         destroy() {
             map.off('moveend', onMapMove);
