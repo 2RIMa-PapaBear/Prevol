@@ -392,7 +392,6 @@ html.theme-light .widget-pill.icing-descent { background: #F5DFD2; color: #92400
 @media (max-width: 500px) {
     .decrypted-widgets { gap: var(--sp-2); }
     .widget-card { min-height: 0; }
-    .vfr-card .vfr-chips { display: none !important; }
 }
 @media (max-width: 340px) { .decrypted-widgets { grid-template-columns: 1fr; } }
 .ff-print-hint { margin-top: var(--sp-1); font-size: var(--fs-legende); color: var(--text-muted); line-height: 1.35; }
@@ -406,25 +405,28 @@ html.theme-light .widget-pill.icing-descent { background: #F5DFD2; color: #92400
 #footer-warning { color: var(--text-muted); font-weight: 600; }
 
 .vfr-card-title { color: var(--text-muted); margin-bottom: 8px; }
-.vfr-chip { display: flex; justify-content: space-between; align-items: center; background: var(--panel-bg); border: 1px solid var(--border-color); padding: 8px 12px; border-radius: var(--radius-sm); font-size: var(--fs-legende); width: 100%; margin: 0; }
-.vfr-chip-label { color: var(--text-muted); font-weight: 500; font-size: var(--fs-legende); }
-.vfr-chip-value { color: var(--text-color); font-weight: 600; font-variant-numeric: tabular-nums; }
+/* Cases vent, visibilité, température et QNH rangées dans la carte Observation (ui-module.js) :
+   une colonne sur le bureau, deux ou quatre quand la carte prend toute la largeur. */
+.vfr-widgets { flex: 1; display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); grid-auto-rows: 1fr; gap: var(--sp-2); margin-top: var(--sp-3); }
+.vfr-widgets[hidden] { display: none; }
+.vfr-widgets .widget-card { min-height: 0; padding: var(--sp-2) var(--sp-3); background: var(--panel-bg); }
+.vfr-widgets .widget-title { margin-bottom: var(--sp-1); }
 
 @media (max-width: 800px) { .metar-dashboard { grid-template-columns: 1fr; } }
-/* Téléphone : le verdict garde toute la largeur ; dessous, rose des vents et catégorie de vol côte à côte
-   au lieu de deux blocs d'un écran chacun. Le verdict porte seul la couleur d'alerte : la carte catégorie
+/* Téléphone : verdict, rose des vents puis carte Observation, chacun sur toute la largeur (la carte porte
+   les quatre cases de chiffres, en 2 × 2). Le verdict porte seul la couleur d'alerte : la carte catégorie
    garde un cadre neutre, sa couleur reste dans le grand libellé. Les cases de chiffres perdent leur cadre,
    le fond teinté suffit à les grouper. */
 @media (max-width: 600px) {
-    .metar-dashboard.visible { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: var(--sp-2); }
+    .metar-dashboard.visible { grid-template-columns: minmax(0, 1fr); gap: var(--sp-2); }
     .metar-dashboard #go-nogo-banner { grid-column: 1 / -1; }
     .metar-dashboard .dashboard-cell { min-height: 0; padding: var(--sp-2); }
-    #wind-compass-container svg { max-width: 200px; filter: none; }
+    #wind-compass-container svg { max-width: 200px !important; filter: none; } /* l’emporte sur le max-width en ligne de la rose */
     #flight-cat-badge { justify-content: center; border-color: transparent !important; }
     #flight-cat-badge > div { height: auto !important; } /* inline height:100% : laisser la carte centrer son contenu */
     #flight-cat-badge > div > div:first-child { flex: 0 0 auto; }
     #flight-cat-badge .vfr-cat { font-size: var(--fs-valeur) !important; overflow-wrap: anywhere; }
-    :is(#wind-compass-container, #flight-cat-badge, .decrypted-widgets .dashboard-cell) { border-color: transparent; }
+    :is(#wind-compass-container, #flight-cat-badge, .decrypted-widgets .dashboard-cell, .vfr-widgets .dashboard-cell) { border-color: transparent; }
 }
 
 .dash-alert-row { display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-radius: var(--radius-sm); margin-bottom: 6px; }
@@ -4142,9 +4144,7 @@ html.theme-light {
     --fg-warn-soft: var(--c-warn);
 }
 html.theme-light .vfr-card-title { color: var(--text-muted); }
-html.theme-light .vfr-chip { background: rgba(255, 255, 255, 0.78); border: 1px solid rgba(13, 24, 41, 0.08); backdrop-filter: none; }
-html.theme-light .vfr-chip-label { color: var(--text-muted); }
-html.theme-light .vfr-chip-value { color: var(--text-color); }
+html.theme-light .vfr-widgets .widget-card { background: rgba(255, 255, 255, 0.78); border: 1px solid rgba(13, 24, 41, 0.08); }
 html.theme-light .alt-cell { background: var(--inner-bg); }
 html.theme-light .side-column .btn-primary { background: var(--inner-bg); }
 /* Commandes posées sur la carte : blanches comme les étiquettes */
@@ -4216,7 +4216,7 @@ html.theme-light .btn-clear-history:hover { color: var(--fg-bad); }
 @media (max-width: 600px) {
     :root { --fs-min: 12px; }
     /* Valeurs servant à décider : 14 px */
-    .vfr-chip-value, .widget-data, .widget-pill, .to-metrics-grid .val, .wb-res-val,
+    .widget-data, .widget-pill, .to-metrics-grid .val, .wb-res-val,
     .wb-verdict, .go-nogo-verdict-block, .ff-tile-detail { font-size: var(--fs-corps); }
 }
 /* Zones tactiles d'au moins 44 px sur écran tactile */

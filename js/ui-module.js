@@ -1,9 +1,8 @@
-import { I18N, PALETTE, UNIFIED_RED, REGEX_BLOCKS_PATTERN, segmentsColores, parseVisiToMeters, getCeiling, findActiveValueAtHour, CAT_COLORS, getNearestAirport, getFlightCategory, heureTafCourante } from './core.js';
+import { I18N, PALETTE, UNIFIED_RED, REGEX_BLOCKS_PATTERN, segmentsColores, findActiveValueAtHour, CAT_COLORS, getNearestAirport, getFlightCategory, heureTafCourante } from './core.js';
 import { chargerJson } from './json-compresse.js';
 import { state, memoGet } from './core.js';
 import { escapeHtml } from './core.js';
 import { dessinerGraphique, updateWindCompass, calculateFlightCategoryRobust, selectBestRunway, getForecastAtHour, UNKNOWN_CATEGORY } from './engine.js';
-import { hasUnmeasuredCeiling, parseWindLoose } from './metar.js';
 import { displayWeatherAlerts } from './weather.js';
 import { updateDecryptedWidgets, showDecryptedWidgets } from './widgets.js';
 import { idbGetAirports, idbPutAirports, AIRPORTS_DB_VERSION } from './db.js';
@@ -274,21 +273,13 @@ function demarrerHorlogeLocale(icao) {
     majHorloge(); state.horlogeInterval = setInterval(majHorloge, 60000);
 }
 
+const WIDGETS_DANS_BADGE = ['widget-wind', 'widget-visi', 'widget-temp', 'widget-qnh'];
 export function updateFlightCategoryBadge(catObj, iconName, showAnim, isMetar, isTafFuture, runways, forcedId, windStr, visiStr, nuageStr, tempoCatObj = null, tempoProbLabel = '') {
     const b = document.getElementById('flight-cat-badge'); if (!b) return;
-
-    const speed = windStr ? (parseWindLoose(windStr)?.speed || 0) : 0;
-    const visiM = parseVisiToMeters(visiStr || '');
-    const ceilFt = getCeiling(nuageStr || '') * 100;
-
-    let windLabel = windStr ? `${speed} KT` : '--';
-    let visiLabel = visiStr ? (visiM >= 10000 ? '≥ 10 km' : (visiM/1000).toFixed(1)+' km') : '--';
-    const ceilUnmeasured = !!nuageStr && hasUnmeasuredCeiling(nuageStr);
-    const unmeasuredGrp = ceilUnmeasured ? (String(nuageStr).match(/\b(BKN|OVC)\/{3}/)?.[0] || 'BKN///') : '';
-    let ceilLabel = !nuageStr ? '--'
-        : ceilUnmeasured ? `${I18N[state.lang].lblCeilingUnknown} (${unmeasuredGrp})`
-        : /\bNCD\b/.test(nuageStr) ? I18N[state.lang].lblCeilingNcd
-        : (ceilFt === 99900 ? (I18N[state.lang].lblCeilingUnlimited || 'Unlimited') : ceilFt+' ft');
+    // Les cases vent, visibilité, température et QNH (widgets.js) sont rangées dans la carte : on les
+    // garde de côté avant de réécrire son contenu, puis on les y remet.
+    const cases = WIDGETS_DANS_BADGE.map(id => document.getElementById(id)).filter(Boolean);
+    const casesCachees = !!document.getElementById('decrypted-widgets')?.hidden;
 
     b.className = 'dashboard-cell vfr-card ' + (catObj.class || `cat-${catObj.cat.toLowerCase()}`);
 
@@ -299,9 +290,6 @@ export function updateFlightCategoryBadge(catObj, iconName, showAnim, isMetar, i
     b.style.borderColor = borderCol;
 
     let isFr = state.lang === 'fr';
-    let lblWind = isFr ? 'Vent' : 'Wind';
-    let lblVisi = isFr ? 'Visibilité' : 'Visibility';
-    let lblCeil = isFr ? 'Plafond' : 'Ceiling';
     const catLabel = (c) => (c === 'MARGINAL' ? (isFr ? 'LIMITE' : 'MARGINAL') : c === 'UNKNOWN' ? I18N[state.lang].lblCatUnknown : c);
     const catFont = (lbl) => lbl.length > 4 ? 34 : 52;
 
@@ -314,30 +302,18 @@ export function updateFlightCategoryBadge(catObj, iconName, showAnim, isMetar, i
     const bigLbl = catLabel(catObj.cat);
     let html = `
         <div style="display:flex; flex-direction:column; height:100%; position:relative; z-index:1;">
-            <div style="flex:1;">
+            <div style="flex:0 0 auto;">
                 <div class="dash-title vfr-card-title">${isMetar ? I18N[state.lang].lblObservation.replace(/\s*:$/, '') : I18N[state.lang].lblWeather}</div>
                 <div class="vfr-cat" style="color:${borderCol}; font-size:${catFont(bigLbl)}px;">${bigLbl}</div>
                 ${catObj.cat === 'UNKNOWN' ? `<div style="font-size:var(--fs-legende); color:var(--text-muted); margin-top:2px;">${I18N[state.lang].lblCatUnknownSub}</div>` : ''}
                 ${tempoHtml}
             </div>
-            <div class="vfr-chips" style="display:flex; flex-direction:column; gap:6px; margin-top:15px; width: 100%;">
-                <div class="vfr-chip">
-                    <span class="vfr-chip-label">${lblWind}</span>
-                    <span class="vfr-chip-value">${windLabel}</span>
-                </div>
-                <div class="vfr-chip">
-                    <span class="vfr-chip-label">${lblVisi}</span>
-                    <span class="vfr-chip-value">${visiLabel}</span>
-                </div>
-                <div class="vfr-chip">
-                    <span class="vfr-chip-label">${lblCeil}</span>
-                    <span class="vfr-chip-value">${ceilLabel}</span>
-                </div>
-            </div>
+            <div class="vfr-widgets"${casesCachees ? ' hidden' : ''}></div>
         </div>
     `;
 
     b.innerHTML = html;
+    b.querySelector('.vfr-widgets')?.append(...cases);
 
     const prevCat = b.dataset.lastCat;
     if (showAnim && catObj.cat !== prevCat) {

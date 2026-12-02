@@ -15,6 +15,9 @@ export function showDecryptedWidgets(show) {
     if (!el) return;
     if (show) { el.classList.add('visible'); el.hidden = false; }
     else { el.classList.remove('visible'); el.hidden = true; }
+    // Les quatre cases (vent, visibilité, température, QNH) vivent dans la carte Observation.
+    const cases = document.querySelector('#flight-cat-badge .vfr-widgets');
+    if (cases) cases.hidden = !show;
 }
 
 function _emptyWidget(id, iconName, titleText) {
@@ -90,7 +93,12 @@ function _renderVisiWidget(visiStr, nuageStr) {
     const visiLabel = visiStr ? (visiM >= 10000 ? '≥ 10 km' : `${(visiM / 1000).toFixed(1)} km`) : '--';
     const visiColor = !visiStr ? 'var(--text-muted)' : _catTexte(visiM < 1500 ? "IMC" : (visiM < 5000 ? "MARGINAL" : "VMC"));
     const ceilUnmeasured = !!nuageStr && hasUnmeasuredCeiling(nuageStr);
-    const ceilLabel = !nuageStr ? '--' : ceilUnmeasured ? tr.lblCeilingUnknown : (ceilUnlimited ? tr.lblWidgetUnlimited : `${ceilFt} ft`);
+    // Plafond non mesuré : le groupe en cause (BKN///) ; station automatique sans nuage détecté : NCD dit.
+    const groupeNonMesure = ceilUnmeasured ? (String(nuageStr).match(/\b(BKN|OVC)\/{3}/)?.[0] || 'BKN///') : '';
+    const ceilLabel = !nuageStr ? '--'
+        : ceilUnmeasured ? `${tr.lblCeilingUnknown} (${groupeNonMesure})`
+        : /\bNCD\b/.test(nuageStr) ? tr.lblCeilingNcd
+        : (ceilUnlimited ? tr.lblWidgetUnlimited : `${ceilFt} ft`);
     const ceilColor = !nuageStr ? 'var(--text-muted)' : ceilUnmeasured ? CAT_COLORS.NONE : _catTexte(!ceilUnlimited && ceilFt < 600 ? "IMC" : (!ceilUnlimited && ceilFt < 2500 ? "MARGINAL" : "VMC"));
     el.innerHTML = `<i data-lucide="eye" class="widget-watermark"></i><div class="widget-title"><i data-lucide="eye" class="widget-title-icon"></i>${tr.lblWidgetVisi}</div><div class="widget-body"><div class="widget-value" style="color:${visiColor};">${visiLabel}</div>${dirMin ? `<div class="widget-row"><span class="widget-label">Min ${dirMin[2]}</span><span class="widget-data" style="color:${_catTexte(parseInt(dirMin[1], 10) < 1500 ? 'IMC' : (parseInt(dirMin[1], 10) < 5000 ? 'MARGINAL' : 'VMC'))};">${parseInt(dirMin[1], 10)} m</span></div>` : ''}<div class="widget-row"><span class="widget-label">${tr.lblWidgetCeiling}</span><span class="widget-data" style="color:${ceilColor};">${ceilLabel}</span></div></div>`;
     if (window.lucide) window.lucide.createIcons({ root: el });
