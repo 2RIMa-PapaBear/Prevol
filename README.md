@@ -419,6 +419,8 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 ## Journal des versions
 <!-- Journal régénéré automatiquement par scripts/update-docs.mjs à chaque `npm run pub`. -->
 <!-- debut journal -->
+- **2026-12-03** — Communauté Discord : carte du serveur sur l'accueil, rappel en fin des guides, entrée Réglages › Communauté Discord dans l'appli ;…
+- **2026-12-03** — AIRAC: fréquences eAIP + sup AIP (2026-12-03)
 - **2026-12-03** — Accueil, guides et notices : style log de nav papier
 - **2026-12-02** — Météo : vent, visibilité/plafond, température et QNH rangés dans la carte Observation (puces en double supprimées) ; sur téléphone, rose et…
 - **2026-12-02** — AIRAC: fréquences eAIP + sup AIP (2026-12-02)
@@ -432,10 +434,8 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 - **2026-11-29** — Zones : un NOTAM « trigger » (code Q en TT, annonce de SUP AIP) n'allume plus de zone (R1168/26 allumait D18 A1 et A3) ; profil d'élévation…
 - **2026-11-29** — Route : suppression de tous les points d'une boucle, l'ancien tracé, ses flèches et le profil d'élévation s'effacent
 - **2026-11-29** — Route : flèches de sens du vol de retour (graduation des 10 NM suivie d'une pointe, pointe seule au tiers des branches courtes), sur la…
-- **2026-11-29** — Lighthouse : recul de performance d'index.html jugé seulement sur une machine CI de puissance comparable à celle de la référence…
-- **2026-11-29** — Carte : l'étiquette d'un terrain voisin (nom, cartouche météo) ouvre sa fiche « Définir comme destination » ; zone de clic à la taille du…
 <!-- fin journal -->
-<!-- docs:lastSha=88d6472d29acfc2285b869b9ed3315834b91c045 -->
+<!-- docs:lastSha=d5d5ad19932e3036bc6c91dce0895cab9975c0b9 -->
 
 
 

@@ -404,3 +404,13 @@ table.gd-t { background: var(--papier); border: 1.5px solid var(--encre); }
 .acc-foot { margin-top: 56px; padding-top: 18px; border-top: 1.5px solid var(--encre); text-align: left; font-size: 13px; }
 .gd-body h2, .leg-body h2 { text-transform: none; }
 .gd-body > h2:first-child, .leg-body > h2:first-child { margin-top: 28px; padding-top: 0; border-top: 0; }
+/* Tableaux de phrases (confidentialité) : colonnes égales, texte courant, retour à la ligne */
+.gd-t--texte { table-layout: fixed; }
+.gd-t--texte td:first-child { font-family: inherit; white-space: normal; width: auto; }
+/* Rappel Discord en fin de guide */
+.gd-discord { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; max-width: 860px; margin: 40px auto 0; padding: 14px 16px; background: var(--papier); border: 1.5px solid var(--encre); border-left: 6px solid #5865F2; }
+.gd-discord svg { width: 30px; height: 23px; flex: none; fill: #5865F2; }
+.gd-discord p { flex: 1 1 260px; margin: 0; font-size: 15px; line-height: 1.5; color: var(--encre-2); }
+.gd-discord strong { color: var(--encre); }
+.gd-discord a { flex: none; padding: 9px 16px; border: 1.5px solid var(--encre); border-radius: 3px; background: #5865F2; color: #FFFFFF; font-weight: 700; font-size: 14px; text-decoration: none; }
+.gd-discord a:hover { background: #4752C4; }

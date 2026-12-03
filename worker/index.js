@@ -107,6 +107,13 @@ export default {
                 return reponse(502, JSON.stringify({ error: String(e && e.message || 'erreur amont').slice(0, 200) }), 'application/json');
             }
         }
+        if (request.method === 'GET' && url.pathname === '/discord') {
+            try {
+                return await discordServeur(ctx);
+            } catch (e) {
+                return reponse(502, JSON.stringify({ error: String(e && e.message || 'erreur amont').slice(0, 200) }), 'application/json');
+            }
+        }
         return handleGet(request, env, ctx);
     },
 };
@@ -869,6 +876,43 @@ async function azbaReleve(cache, cle) {
         headers: { 'Content-Type': 'application/json', 'Cache-Control': 'max-age=21600' },
     })).catch(() => { });
     return corps;
+}
+
+// Carte Discord de la page de présentation : Discord ne sert pas son widget.json aux navigateurs
+// (pas d'en-tête CORS). Le relais le lit, en cache 5 min, et ne renvoie que le nécessaire : ni avatar,
+// ni identifiant. L'IP des visiteurs n'atteint donc jamais Discord.
+const DISCORD_WIDGET = 'https://discord.com/api/guilds/597089320389574666/widget.json';
+const TTL_DISCORD_SEC = 300;
+export function resumeDiscord(d) {
+    if (!d || typeof d !== 'object') return null;
+    const texte = (v, max) => String(v ?? '').slice(0, max);
+    return {
+        name: texte(d.name, 60),
+        presence_count: Math.max(0, d.presence_count | 0),
+        channels: (Array.isArray(d.channels) ? d.channels : []).slice(0, 20)
+            .map(s => ({ name: texte(s && s.name, 60), position: (s && s.position) | 0 })),
+        members: (Array.isArray(d.members) ? d.members : []).slice(0, 20)
+            .map(m => ({ username: texte(m && m.username, 40), status: ['online', 'idle', 'dnd'].includes(m && m.status) ? m.status : 'online' })),
+    };
+}
+async function discordServeur(ctx) {
+    const cache = caches.default;
+    const cle = new Request(DISCORD_WIDGET, { method: 'GET' });
+    const enCache = await cache.match(cle);
+    if (enCache) {
+        const sortie = reponse(200, enCache.body, 'application/json');
+        sortie.headers.set('X-Cache', 'HIT');
+        return sortie;
+    }
+    const amont = await fetch(DISCORD_WIDGET, { headers: { 'User-Agent': 'papabear56-meteo-relais/1.0' }, signal: AbortSignal.timeout(8000) });
+    if (!amont.ok) return reponse(502, JSON.stringify({ error: `Discord HTTP ${amont.status}` }), 'application/json');
+    const resume = resumeDiscord(await amont.json());
+    if (!resume) return reponse(502, JSON.stringify({ error: 'reponse Discord illisible' }), 'application/json');
+    const corps = JSON.stringify(resume);
+    ctx.waitUntil(cache.put(cle, new Response(corps, { headers: { 'Content-Type': 'application/json', 'Cache-Control': `public, max-age=${TTL_DISCORD_SEC}` } })));
+    const sortie = reponse(200, corps, 'application/json');
+    sortie.headers.set('Cache-Control', `public, max-age=${TTL_DISCORD_SEC}`);
+    return sortie;
 }
 
 function reponse(statut, corps, type = 'text/plain') {

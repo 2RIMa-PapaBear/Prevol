@@ -696,7 +696,7 @@ export function setLanguage(l) {
         'btn-add-favorite': tr.btnAddFavorite,
         'lbl-favoris-title': tr.favorisTitle, 'footer-warning': tr.footerWarning,
         'leg-clr': tr.legClr, 'leg-few': tr.legFew, 'leg-sct': tr.legSct, 'leg-bkn': tr.legBkn, 'leg-ovc': tr.legOvc, 'leg-vv': tr.legVv,
-        'ui-title': tr.uiTitle, 'ui-subtitle': tr.uiSubtitle, 'lbl-notice': tr.noticeBtn,
+        'ui-title': tr.uiTitle, 'ui-subtitle': tr.uiSubtitle, 'lbl-notice': tr.noticeBtn, 'lbl-discord': tr.discordBtn,
         'lbl-util-express': tr.utilExpress, 'lbl-util-share': tr.utilShare, 'lbl-util-alerts': tr.utilAlerts,
         'lbl-util-settings': tr.utilSettings, 'lbl-settings-lang': tr.settingsLang, 'lbl-settings-fleet': tr.settingsFleet,
         'seg-local': tr.flightModeLocal, 'seg-nav': tr.flightModeNav,
@@ -711,6 +711,7 @@ export function setLanguage(l) {
     const attrs = {
         'btn-lang-toggle': { 'aria-label': tr.langToggleAria },
         'btn-notice': { title: tr.noticeBtnTitle },
+        'btn-discord': { title: tr.discordBtnTitle },
         'btn-fleet': { title: tr.settingsFleetTitle },
         'btn-settings': { title: tr.utilSettings, 'aria-label': tr.utilSettings },
         'fav-strip': { 'aria-label': l === 'fr' ? 'Favoris' : 'Favorites' },
