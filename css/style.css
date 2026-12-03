@@ -4195,6 +4195,7 @@ html.theme-light .btn-clear-history:hover { color: var(--fg-bad); }
 :root .header-util .util-btn.active { background: var(--hover-bg-strong); color: var(--primary); }
 :root .header-util .btn-watchdog.active { background: rgb(var(--rgb-orange) / 0.12); color: var(--fg-warn2, var(--c-warn)); }
 :root .header-util .util-btn svg { width: 15px; height: 15px; }
+:root .header-util a.util-btn { text-decoration: none; }
 .header-util .lang-switcher { margin-left: 6px; }
 .header-util .btn-lang-toggle { width: 34px; height: 23px; min-height: 0; flex: 0 0 auto; }
 .header-util .btn-watchdog.active::after { top: 3px; right: 4px; }
@@ -4261,16 +4262,16 @@ html:not(.theme-light) .sup-pdf { color: var(--c-info); }
 #contenu-principal:focus { outline: none; }
 /* Saisies forcées en majuscules : l'exemple reste en casse normale (« ex : LFPO ou Poitiers »). */
 :is(#route-from-input, #route-to-input, #route-escale-input, #icaoInput)::placeholder { text-transform: none; }
-:root .header-util .settings-menu :is(#btn-fleet, #btn-theme, #btn-notice, #btn-discord) {
+:root .header-util .settings-menu :is(#btn-fleet, #btn-theme, #btn-notice) {
     display: flex; align-items: center; justify-content: flex-start; gap: 10px; width: 100%; height: auto; min-height: 40px; padding: 0 12px;
     background: none; border: none; border-radius: var(--radius-sm); box-shadow: none; transform: none;
     color: var(--text-color); font: 600 var(--fs-corps) 'DM Sans', 'DM Sans Repli', sans-serif;
-    text-align: left; text-decoration: none; cursor: pointer; white-space: nowrap;
+    text-align: left; cursor: pointer; white-space: nowrap;
 }
-:root .header-util .settings-menu :is(#btn-fleet, #btn-theme, #btn-notice, #btn-discord):hover { background: var(--hover-bg); color: var(--primary-text); }
+:root .header-util .settings-menu :is(#btn-fleet, #btn-theme, #btn-notice):hover { background: var(--hover-bg); color: var(--primary-text); }
 :root .header-util .settings-menu svg { width: 16px; height: 16px; flex-shrink: 0; }
 @media (pointer: coarse) {
-    :root .header-util .settings-menu :is(#btn-fleet, #btn-theme, #btn-notice, #btn-discord) { min-height: 44px; }
+    :root .header-util .settings-menu :is(#btn-fleet, #btn-theme, #btn-notice) { min-height: 44px; }
 }
 
 /* ============ Message METAR/TAF brut replié sur une ligne ============ */

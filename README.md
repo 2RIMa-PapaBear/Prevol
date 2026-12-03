@@ -419,6 +419,7 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 ## Journal des versions
 <!-- Journal régénéré automatiquement par scripts/update-docs.mjs à chaque `npm run pub`. -->
 <!-- debut journal -->
+- **2026-12-03** — Bouton Discord dans la barre d'outils, devant Briefing express ; le lien « Rejoindre » ne retombe plus sur l'invitation au nom de…
 - **2026-12-03** — Test console de debug : l'adresse workers.dev du relais n'est plus prise pour le dossier dev/
 - **2026-12-03** — Liens Discord : l'invitation n'affiche plus le nom de l'administrateur (redirection par le relais vers l'invitation du serveur)
 - **2026-12-03** — Couleurs Discord de l'accueil et des guides passées en variables CSS
@@ -433,9 +434,8 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 - **2026-11-30** — AIRAC: fréquences eAIP + sup AIP (2026-11-30)
 - **2026-11-30** — openAIP: fréquences eAIP + radio-points + sup AIP (2026-11-30)
 - **2026-11-29** — Carte : jauge d'altitude sous Plein cadre (sol à 10 000 ft par 500 ft) qui masque les zones à plancher plus haut, SIV toujours affichés ;…
-- **2026-11-29** — Carte : route au crayon graphite (grain de mine, flèches assorties), distincte des zones R, P, D rouges ; cartouches d'étape écrits à main…
 <!-- fin journal -->
-<!-- docs:lastSha=4c73ccca6734ab013f31407949f1b52d58282767 -->
+<!-- docs:lastSha=755ff139efc61ac8e4342d753f1644cf69c04c30 -->
 
 
 

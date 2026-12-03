@@ -909,7 +909,9 @@ async function discordServeur(ctx) {
     }
     const amont = await fetch(DISCORD_WIDGET, { headers: { 'User-Agent': 'papabear56-meteo-relais/1.0' }, signal: AbortSignal.timeout(8000) });
     if (!amont.ok) return reponse(502, JSON.stringify({ error: `Discord HTTP ${amont.status}` }), 'application/json');
-    const resume = resumeDiscord(await amont.json());
+    const brut = await amont.json();
+    memoriserInvite(ctx, inviteDiscord(brut));
+    const resume = resumeDiscord(brut);
     if (!resume) return reponse(502, JSON.stringify({ error: 'reponse Discord illisible' }), 'application/json');
     const corps = JSON.stringify(resume);
     ctx.waitUntil(cache.put(cle, new Response(corps, { headers: { 'Content-Type': 'application/json', 'Cache-Control': `public, max-age=${TTL_DISCORD_SEC}` } })));
@@ -920,27 +922,67 @@ async function discordServeur(ctx) {
 
 // Bouton « Rejoindre » : l'invitation permanente porte le nom de son auteur (« PapaBear t'a invité(e) »).
 // Celle du widget n'en a pas : Discord affiche alors « Vous avez été invité(e) à rejoindre Prevol ».
-// Elle expire au bout de 24 h et Discord la renouvelle : le relais redirige vers celle du moment,
-// et vers l'invitation permanente si le widget ne répond pas.
+// Elle expire au bout de 24 h et Discord la renouvelle : le relais redirige vers celle du moment.
+// Discord refuse par moments les appels venus de Cloudflare (adresses partagées, limite de requêtes) :
+// le relais réessaie, puis reprend la dernière invitation lue (par ce bouton ou par la carte de l'accueil)
+// tant qu'elle n'expire pas, et ne se rabat sur l'invitation permanente qu'en dernier recours.
 const DISCORD_INVITE_PERMANENTE = 'https://discord.gg/dVsG5xhukp';
+const CLE_INVITE = DISCORD_WIDGET + '?invite=1';
+const CLE_INVITE_DERNIERE = DISCORD_WIDGET + '?invite=derniere';
+const MARGE_INVITE_MS = 15 * 60 * 1000;
 export function inviteDiscord(d) {
     const v = d && typeof d.instant_invite === 'string' ? d.instant_invite : '';
     return /^https:\/\/discord\.(com|gg)\/(invite\/)?[A-Za-z0-9-]{2,32}$/.test(v) ? v : null;
 }
+// Durée de vie à donner à la dernière invitation connue : jusqu'à 15 min avant son expiration.
+// Expiration inconnue : 30 min seulement, l'invitation pouvant dater de près de 24 h.
+export function dureeInviteSec(expiresAt, maintenant = Date.now()) {
+    const fin = Date.parse(expiresAt || '');
+    if (!Number.isFinite(fin)) return 1800;
+    return Math.max(0, Math.floor((fin - MARGE_INVITE_MS - maintenant) / 1000));
+}
+async function lireWidgetInvite() {
+    for (let essai = 0; essai < 2; essai++) {
+        if (essai) await new Promise(r => setTimeout(r, 400));
+        try {
+            const amont = await fetch(DISCORD_WIDGET, { headers: { 'User-Agent': 'papabear56-meteo-relais/1.0' }, signal: AbortSignal.timeout(4000) });
+            if (amont.ok) return inviteDiscord(await amont.json());
+            if (amont.status !== 429 && amont.status < 500) return null;
+        } catch { /* nouvel essai */ }
+    }
+    return null;
+}
+function memoriserInvite(ctx, invite) {
+    if (!invite) return;
+    const cache = caches.default;
+    ctx.waitUntil((async () => {
+        await cache.put(new Request(CLE_INVITE), new Response(invite, { headers: { 'Cache-Control': `public, max-age=${TTL_DISCORD_SEC}` } }));
+        // Expiration lue auprès de Discord ; sans réponse, durée prudente.
+        let expire = null;
+        try {
+            const code = invite.split('/').pop();
+            const r = await fetch(`https://discord.com/api/v10/invites/${code}`, { headers: { 'User-Agent': 'papabear56-meteo-relais/1.0' }, signal: AbortSignal.timeout(4000) });
+            if (r.ok) expire = (await r.json()).expires_at;
+        } catch { /* durée prudente */ }
+        const duree = dureeInviteSec(expire);
+        if (duree > 60) await cache.put(new Request(CLE_INVITE_DERNIERE), new Response(invite, { headers: { 'Cache-Control': `public, max-age=${duree}` } }));
+    })().catch(() => {}));
+}
 async function discordRejoindre(ctx) {
     const cache = caches.default;
-    const cle = new Request(DISCORD_WIDGET + '?invite=1', { method: 'GET' });
-    let cible = null;
-    const enCache = await cache.match(cle);
-    if (enCache) cible = await enCache.text();
+    let source = 'cache';
+    let cible = await cache.match(new Request(CLE_INVITE)).then(r => r && r.text(), () => null);
     if (!cible) {
-        try {
-            const amont = await fetch(DISCORD_WIDGET, { headers: { 'User-Agent': 'papabear56-meteo-relais/1.0' }, signal: AbortSignal.timeout(5000) });
-            if (amont.ok) cible = inviteDiscord(await amont.json());
-        } catch { /* repli sur l'invitation permanente */ }
-        if (cible) ctx.waitUntil(cache.put(cle, new Response(cible, { headers: { 'Cache-Control': `public, max-age=${TTL_DISCORD_SEC}` } })));
+        source = 'widget';
+        cible = await lireWidgetInvite();
+        if (cible) memoriserInvite(ctx, cible);
     }
-    return new Response(null, { status: 302, headers: { Location: cible || DISCORD_INVITE_PERMANENTE, 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' } });
+    if (!cible) {
+        source = 'derniere';
+        cible = await cache.match(new Request(CLE_INVITE_DERNIERE)).then(r => r && r.text(), () => null);
+    }
+    if (!cible) source = 'secours';
+    return new Response(null, { status: 302, headers: { Location: cible || DISCORD_INVITE_PERMANENTE, 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'X-Discord-Source': source } });
 }
 
 function reponse(statut, corps, type = 'text/plain') {
