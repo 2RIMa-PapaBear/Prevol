@@ -96,11 +96,12 @@
            pseudonymes des membres connectés, tels que Discord les rend publics. Ces informations sont
            lues par le relais technique (Cloudflare Workers) décrit ci-dessus, sans avatar ni identifiant :
            <strong>votre navigateur ne contacte pas Discord</strong> et aucun cookie Discord n'est déposé
-           en affichant la page. Seul le bouton « Rejoindre le serveur » vous mène sur
-           <strong>discord.com</strong>, qui applique alors sa
+           en affichant la page. Seuls les liens « Rejoindre » (page de présentation, guides, menu Réglages
+           de l'application) vous mènent sur <strong>discord.com</strong> : ils passent par ce même relais,
+           qui vous redirige vers l'invitation en cours sans rien enregistrer. Discord applique alors sa
            <a href="https://discord.com/privacy" rel="noopener">politique de confidentialité</a>.
            Rejoindre le serveur est facultatif et se fait avec votre propre compte Discord.
-           L'application elle-même n'affiche pas cette carte.</p>
+           L'application elle-même n'affiche pas cette carte, seulement le lien.</p>
 
         <h2>Géolocalisation</h2>
         <p>La géolocalisation n'est utilisée que si vous avez accordé la permission à votre navigateur,

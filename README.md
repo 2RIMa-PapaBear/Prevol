@@ -419,6 +419,7 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 ## Journal des versions
 <!-- Journal régénéré automatiquement par scripts/update-docs.mjs à chaque `npm run pub`. -->
 <!-- debut journal -->
+- **2026-12-03** — Liens Discord : l'invitation n'affiche plus le nom de l'administrateur (redirection par le relais vers l'invitation du serveur)
 - **2026-12-03** — Couleurs Discord de l'accueil et des guides passées en variables CSS
 - **2026-12-03** — Communauté Discord : carte du serveur sur l'accueil, rappel en fin des guides, entrée Réglages › Communauté Discord dans l'appli ;…
 - **2026-12-03** — AIRAC: fréquences eAIP + sup AIP (2026-12-03)
@@ -433,9 +434,8 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 - **2026-11-29** — Carte : jauge d'altitude sous Plein cadre (sol à 10 000 ft par 500 ft) qui masque les zones à plancher plus haut, SIV toujours affichés ;…
 - **2026-11-29** — Carte : route au crayon graphite (grain de mine, flèches assorties), distincte des zones R, P, D rouges ; cartouches d'étape écrits à main…
 - **2026-11-29** — Zones : un NOTAM « trigger » (code Q en TT, annonce de SUP AIP) n'allume plus de zone (R1168/26 allumait D18 A1 et A3) ; profil d'élévation…
-- **2026-11-29** — Route : suppression de tous les points d'une boucle, l'ancien tracé, ses flèches et le profil d'élévation s'effacent
 <!-- fin journal -->
-<!-- docs:lastSha=3ec57e4cbc99adddd4687cb5b307c63a0847e8bc -->
+<!-- docs:lastSha=bba7ebee0c94061a92b5b2e9f0ea06d6ccc5474c -->
 
 
 

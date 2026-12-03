@@ -107,6 +107,9 @@ export default {
                 return reponse(502, JSON.stringify({ error: String(e && e.message || 'erreur amont').slice(0, 200) }), 'application/json');
             }
         }
+        if (request.method === 'GET' && url.pathname === '/discord/rejoindre') {
+            return await discordRejoindre(ctx);
+        }
         if (request.method === 'GET' && url.pathname === '/discord') {
             try {
                 return await discordServeur(ctx);
@@ -913,6 +916,31 @@ async function discordServeur(ctx) {
     const sortie = reponse(200, corps, 'application/json');
     sortie.headers.set('Cache-Control', `public, max-age=${TTL_DISCORD_SEC}`);
     return sortie;
+}
+
+// Bouton « Rejoindre » : l'invitation permanente porte le nom de son auteur (« PapaBear t'a invité(e) »).
+// Celle du widget n'en a pas : Discord affiche alors « Vous avez été invité(e) à rejoindre Prevol ».
+// Elle expire au bout de 24 h et Discord la renouvelle : le relais redirige vers celle du moment,
+// et vers l'invitation permanente si le widget ne répond pas.
+const DISCORD_INVITE_PERMANENTE = 'https://discord.gg/dVsG5xhukp';
+export function inviteDiscord(d) {
+    const v = d && typeof d.instant_invite === 'string' ? d.instant_invite : '';
+    return /^https:\/\/discord\.(com|gg)\/(invite\/)?[A-Za-z0-9-]{2,32}$/.test(v) ? v : null;
+}
+async function discordRejoindre(ctx) {
+    const cache = caches.default;
+    const cle = new Request(DISCORD_WIDGET + '?invite=1', { method: 'GET' });
+    let cible = null;
+    const enCache = await cache.match(cle);
+    if (enCache) cible = await enCache.text();
+    if (!cible) {
+        try {
+            const amont = await fetch(DISCORD_WIDGET, { headers: { 'User-Agent': 'papabear56-meteo-relais/1.0' }, signal: AbortSignal.timeout(5000) });
+            if (amont.ok) cible = inviteDiscord(await amont.json());
+        } catch { /* repli sur l'invitation permanente */ }
+        if (cible) ctx.waitUntil(cache.put(cle, new Response(cible, { headers: { 'Cache-Control': `public, max-age=${TTL_DISCORD_SEC}` } })));
+    }
+    return new Response(null, { status: 302, headers: { Location: cible || DISCORD_INVITE_PERMANENTE, 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' } });
 }
 
 function reponse(statut, corps, type = 'text/plain') {
