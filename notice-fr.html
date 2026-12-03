@@ -211,6 +211,23 @@
             .container { margin: 0; padding: 0; border: none; box-shadow: none; }
         }
 </style>
+<style id="couche-log">
+        /* Couche « log de nav » : papier quadrillé, impression noire, Archivo, comme l'accueil. */
+        :root { --primary: #1E40AF; --text: #16181D; --text-2: #3B4049; --muted: #626874; --bg: #FFFFFF; --panel: #FFFFFF; --raised: #E9EDF5; --border: rgba(22, 24, 29, 0.16); --border-strong: #16181D; --grille: rgba(120, 150, 205, 0.16); }
+        body { font-family: 'Archivo', 'Segoe UI', sans-serif; background: repeating-linear-gradient(0deg, transparent 0 19px, var(--grille) 19px 20px), repeating-linear-gradient(90deg, transparent 0 19px, var(--grille) 19px 20px), var(--bg); }
+        .container { border: 1.5px solid var(--border-strong); border-radius: 0; box-shadow: 6px 6px 0 rgba(22, 24, 29, 0.08); }
+        h1, h2, h3 { font-family: 'Archivo', sans-serif; }
+        h1 { font-weight: 800; font-size: clamp(30px, 4.4vw, 44px); line-height: 1.04; letter-spacing: -0.03em; }
+        h2 { font-weight: 800; letter-spacing: -0.02em; padding-left: 0; padding-top: 12px; border-left: 0; border-top: 1.5px solid var(--border-strong); }
+        h3 { font-weight: 700; }
+        table { border: 1.5px solid var(--border-strong); border-radius: 0; }
+        th { border-bottom: 1.5px solid var(--border-strong); }
+        code { border-radius: 0; }
+        hr { display: none; }
+        pre { border-radius: 0; }
+        .success, .warning, .danger { background: var(--panel); border: 1.5px solid var(--border-strong); border-left-width: 6px; border-radius: 0; }
+        .success { border-left-color: var(--primary); } .warning { border-left-color: var(--warn); } .danger { border-left-color: var(--bad); }
+    </style>
 </head>
 <body>
     <div class="container" role="main">

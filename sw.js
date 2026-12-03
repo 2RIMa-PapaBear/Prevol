@@ -200,6 +200,7 @@ const PRECACHE = [
     'vendor/pdfjs-worker-4.10.38.min.js',
     'vendor/qrcode.min.js',
     'vendor/suncalc.min.js',
+    'css/accueil.css',
     'css/chart.css',
     'css/fonts.css',
     'css/style.css',

@@ -4,7 +4,7 @@
 <meta name="google-site-verification" content="os-zlfT3wzk-IMUqsgJwGcq-2rKRPwDYvhWg0pSnsko" />
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="theme-color" content="#F4EEDB">
+<meta name="theme-color" content="#FFFFFF">
 <title>Prévol — Briefing VFR gratuit : météo, nav et dossier de vol</title>
 <meta name="description" content="Briefing VFR gratuit, du METAR au dossier de vol : météo décryptée, log de nav, carburant et suivi GPS en vol. 17 000+ terrains, sur PC et mobile.">
 <meta name="robots" content="index, follow">
@@ -24,202 +24,152 @@
 <meta name="twitter:description" content="Du METAR au dossier de vol imprimé : météo, planification, log de nav, suivi GPS en direct. Gratuit.">
 <meta name="twitter:image" content="https://papabear56.pages-perso.free.fr/og-image.png">
 <link rel="icon" href="favicon.ico" type="image/x-icon">
-<link rel="preload" href="fonts/DMSans-300-700-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/Archivo-400-700-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="css/fonts.css?v=1.0">
-<link rel="stylesheet" href="css/chart.css?v=1.373">
-
-
+<link rel="stylesheet" href="css/accueil.css?v=1.1">
 </head>
 <body>
-<div class="acc-page" role="main">
+<a class="saut" href="#contenu">Aller au contenu</a>
 
-    <div class="acc-hero">
-        
-        <div class="acc-logo"><img src="icon.svg" width="56" height="56" alt=""></div>
-        <div class="runway">
-            <div class="thr"><i></i><i></i><i></i><i></i><i></i><i></i></div>
-            <div class="mid">
-                <h1>Prévol</h1>
-                <div class="axe"></div>
+<header class="tete">
+    <div class="cadre">
+        <a class="marque" href="accueil.html"><img src="icon.svg" width="32" height="32" alt="">Prévol</a>
+        <nav aria-label="Navigation principale">
+            <a href="#fonctions">Fonctions</a>
+            <a href="#guides">Guides</a>
+            <a class="bouton" href="index.html">Ouvrir l'application</a>
+        </nav>
+    </div>
+</header>
+
+<main id="contenu">
+    <section class="hero">
+        <div class="cadre hero-grille">
+            <div>
+                <h1>Du METAR au dossier de vol imprimé.</h1>
+                <p class="chapeau">Le briefing VFR complet&nbsp;: verdict GO / NO-GO en tête, météo décryptée, carte de navigation avec cap, temps et altitude par tronçon, performances piste, carburant et dossier imprimable, sur PC comme sur téléphone.</p>
+                <div class="actions">
+                    <a class="bouton" href="index.html">Ouvrir l'application</a>
+                    <a class="bouton bouton--discret" href="#fonctions">Voir les fonctions</a>
+                </div>
             </div>
-            <div class="thr"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+            <figure class="log" aria-label="Exemple de log de navigation rempli : Nantes, Saint-Nazaire, Lorient, Vannes, 112 NM en 1 h 06, METAR de Vannes, verdict GO">
+                <div class="log-titre"><b>Log de navigation</b><span>exemple</span></div>
+                <div class="log-entete"><div><span class="champ">Avion</span><span class="main"><span class="ecrit " style="--i:1">DR400</span></span></div><div><span class="champ">Date</span><span class="main"><span class="ecrit " style="--i:2">02/12</span></span></div><div><span class="champ">Vitesse propre</span><span class="main"><span class="ecrit " style="--i:3">100 kt</span></span></div><div><span class="champ">QNH</span><span class="main"><span class="ecrit " style="--i:4">1018</span></span></div></div>
+                <div class="meteo">
+                    <span class="champ">Météo arrivée</span>
+                    <span class="main"><span class="ecrit " style="--i:5">METAR LFRV 021030Z 24012KT 9999 FEW030 SCT045 11/07 Q1018</span></span>
+                    <div class="go" aria-hidden="true"><span>GO</span><svg viewBox="0 0 100 60" preserveAspectRatio="none"><path d="M14,32 C10,10 86,2 93,26 C99,50 26,60 9,40 C1,28 24,9 58,8"/></svg></div>
+                </div>
+                <table>
+                    <thead><tr><th>Point tournant</th><th class="num">Rv</th><th class="num">Dist NM</th><th class="num opt">Alt ft</th><th class="num">Temps</th><th class="num opt">HEA</th></tr></thead>
+                    <tbody><tr><td><span class="ecrit " style="--i:6">LFRS Nantes</span></td><td class="num"><span class="ecrit " style="--i:7"></span></td><td class="num"><span class="ecrit " style="--i:8"></span></td><td class="num opt"><span class="ecrit " style="--i:9"></span></td><td class="num"><span class="ecrit " style="--i:10"></span></td><td class="num opt"><span class="ecrit " style="--i:11">10:40</span></td></tr><tr><td><span class="ecrit " style="--i:12">LFRZ St-Nazaire</span></td><td class="num"><span class="ecrit " style="--i:13">292°</span></td><td class="num"><span class="ecrit " style="--i:14">24</span></td><td class="num opt"><span class="ecrit " style="--i:15">2500</span></td><td class="num"><span class="ecrit " style="--i:16">14′</span></td><td class="num opt"><span class="ecrit " style="--i:17">10:54</span></td></tr><tr><td><span class="ecrit " style="--i:18">LFRH Lorient</span></td><td class="num"><span class="ecrit " style="--i:19">298°</span></td><td class="num"><span class="ecrit " style="--i:20">59</span></td><td class="num opt"><span class="ecrit " style="--i:21">2500</span></td><td class="num"><span class="ecrit " style="--i:22">35′</span></td><td class="num opt"><span class="ecrit " style="--i:23">11:29</span></td></tr><tr><td><span class="ecrit " style="--i:24">LFRV Vannes</span></td><td class="num"><span class="ecrit " style="--i:25">094°</span></td><td class="num"><span class="ecrit " style="--i:26">29</span></td><td class="num opt"><span class="ecrit " style="--i:27">2000</span></td><td class="num"><span class="ecrit " style="--i:28">17′</span></td><td class="num opt"><span class="ecrit " style="--i:29">11:46</span></td></tr></tbody>
+                    <tfoot><tr><td class="libelle">Total</td><td></td><td class="num"><span class="ecrit " style="--i:30">112</span></td><td class="opt"></td><td class="num"><span class="ecrit " style="--i:31">1 h 06</span></td><td class="opt"></td></tr></tfoot>
+                </table>
+                <div class="fleche main" aria-hidden="true"><svg viewBox="0 0 70 46"><path d="M62,44 C58,24 40,10 8,6 M8,6 L18,1 M8,6 L16,14"/></svg>rempli par Prévol,<br>imprimé en A5</div>
+            </figure>
         </div>
-        <div class="acc-sub">Le briefing VFR complet, du METAR au dossier de vol imprimé.</div>
-        <p>Verdict GO / NO-GO en tête, météo décryptée à la minute, carte de navigation avec cap, temps et altitude
-           par tronçon, survols contrôlés, performances piste, carburant et dossier imprimable, sur PC comme sur téléphone.</p>
-        <div class="acc-cta">
-            <a class="acc-go" href="index.html"><svg style="width:19px;height:19px;" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m12 16 4-4-4-4"/><path d="M8 12h8"/></svg> Ouvrir l'application</a>
-            <a class="acc-ghost" href="#fonctions"><svg style="width:17px;height:17px;" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h.01"/><path d="M3 12h.01"/><path d="M3 19h.01"/><path d="M8 5h13"/><path d="M8 12h13"/><path d="M8 19h13"/></svg> Tout découvrir</a>
+        <div class="cadre">
+            <dl class="chiffres">
+                <div><dt>17 000+</dt><dd>terrains</dd></div>
+                <div><dt>1 500+</dt><dd>zones aériennes SIA</dd></div>
+                <div><dt>950+</dt><dd>points VFR et radiophares</dd></div>
+                <div><dt>TEMSI et WINTEM</dt><dd>du jour</dd></div>
+            </dl>
         </div>
-        <div class="acc-stats">
-            <span><b>17 000+</b> terrains</span>
-            <span><b>1 500+</b> zones aériennes SIA</span>
-            <span><b>950+</b> points VFR &amp; radiophares</span>
-            <span><b>TEMSI &amp; WINTEM</b> du jour</span>
-        </div>
-    </div>
+    </section>
 
-    <div class="acc-shots">
-        <div class="acc-row acc-row--hero">
-            <figure class="acc-shot" style="margin:0;">
-                <div class="acc-shot-bar"><i></i><i></i><i></i><span>carte plein écran · LFRS → LFRZ → LFRH → LFRV · panneau Route &amp; profil d'élévation</span></div>
-                <img class="acc-img-entiere" src="assets/accueil/carte-navigation.jpg" srcset="assets/accueil/carte-navigation-760.jpg 760w, assets/accueil/carte-navigation.jpg 1440w" sizes="(max-width: 820px) 100vw, 800px" width="1440" height="1000" fetchpriority="high" alt="Carte de navigation plein écran : panneau Route, cap, distance, temps et altitude par tronçon, agglomérations survolées et profil d'élévation avec vents et zones traversées">
-            </figure>
+    <section class="section" id="fonctions">
+        <div class="cadre">
+            <h2 class="titre-section">Tout ce qu'il faut pour préparer, et vivre, un vol VFR</h2>
+            <p class="intro">Chaque information vient d'une source officielle&nbsp;; rien ne remplace pour autant votre jugement de commandant de bord.</p>
+            <div class="checklist">
+                <div class="phase-bandeau"><h3>Briefing</h3><p>Savoir si l'on part, et pourquoi.</p></div>
+                <ul class="items"><li><div class="case"><span></span></div><h4>Météo décryptée, temps réel</h4><p>Le verdict GO / NO-GO en tête, ses raisons d'abord, puis le METAR et le TAF en clair avec la ligne Soleil.</p></li><li><div class="case"><span></span></div><h4>Cartes Météo-France</h4><p>TEMSI, vents en altitude et fronts, à l'échéance la plus proche de votre arrivée, consultables hors ligne.</p></li></ul>
+                <div class="captures captures--2">
+                    <figure class="capture"><img src="assets/accueil/briefing-verdict.jpg" width="766" height="638" alt="Briefing : fenêtre de vol, verdict GO, rose des vents avec piste en service et catégorie VMC" loading="lazy" decoding="async"><figcaption>le verdict en tête du briefing</figcaption></figure>
+                    <figure class="capture"><img src="assets/accueil/graphique-taf.jpg" width="766" height="859" alt="Graphique TAF : vent, visibilité, météo et plafond dans le temps, nuit aéronautique et ligne Soleil" loading="lazy" decoding="async"><figcaption>le TAF en graphique, avec la ligne Soleil</figcaption></figure>
+                </div>
+                <div class="phase-bandeau"><h3>Préparation</h3><p>Tracer la nav et vérifier l'avion.</p></div>
+                <ul class="items"><li><div class="case"><span></span></div><h4>Carte régionale</h4><p>Votre route sur la carte : cap, temps et altitude par tronçon, terrains colorés selon leur météo, espaces SIA et radar.</p></li><li><div class="case"><span></span></div><h4>Planification et carburant</h4><p>Plan multi-étapes ou aller-retour, escales posées ou touch-and-go, devis carburant avec réserves et log de nav A5.</p></li><li><div class="case"><span></span></div><h4>Flotte, perfs et centrage</h4><p>Distances de décollage et d'atterrissage corrigées sur un plan de piste, et centrogramme de chaque avion de la flotte.</p></li><li><div class="case"><span></span></div><h4>Survols et obstacles</h4><p>Agglomérations et obstacles survolés, avec l'altitude minimale réglementaire et un bouton Monter, plus le profil d'élévation.</p></li><li><div class="case"><span></span></div><h4>Fiches terrain et cartes VAC</h4><p>Fréquences officielles, pistes et avitaillement de chaque terrain, et les 420 cartes VAC françaises dans l'appli.</p></li></ul>
+                <div class="captures captures--1">
+                    <figure class="capture"><img src="assets/accueil/carte-navigation.jpg" srcset="assets/accueil/carte-navigation-760.jpg 760w, assets/accueil/carte-navigation.jpg 1440w" sizes="(max-width: 1160px) 100vw, 1100px" width="1440" height="1000" alt="Carte de navigation plein écran : route LFRS, LFRZ, LFRH, LFRV avec panneau Route et profil d'élévation" loading="lazy" decoding="async"><figcaption>la même nav dans l'appli, avec le profil d'élévation</figcaption></figure>
+                </div>
+                <div class="captures captures--2b">
+                    <figure class="capture"><img src="assets/accueil/perfs-piste.jpg" width="800" height="639" alt="Performances piste : plan de piste vu de dessus au décollage et à l'atterrissage, VR, 50 ft, marge et piste restante" loading="lazy" decoding="async"><figcaption>perfs piste sur un plan de piste</figcaption></figure>
+                    <figure class="capture"><img src="assets/accueil/survol-agglomerations.jpg" width="778" height="462" alt="Survol d'agglomérations : altitude minimale par agglomération survolée et bouton Monter" loading="lazy" decoding="async"><figcaption>hauteurs minimales de survol</figcaption></figure>
+                </div>
+                <div class="captures captures--3">
+                    <figure class="capture"><img src="assets/accueil/calcul-navigation.jpg" width="800" height="912" alt="Calcul de navigation : route, cap magnétique, vent, dérive, carburant et minima VFR" loading="lazy" decoding="async"><figcaption>calcul de nav en 4 étapes</figcaption></figure>
+                    <figure class="capture"><img src="assets/accueil/centrage.jpg" width="800" height="908" alt="Masse et centrage : chargement du jour et centrogramme avec enveloppe" loading="lazy" decoding="async"><figcaption>masse et centrage</figcaption></figure>
+                    <figure class="capture"><img src="assets/accueil/avant-impression.jpg" width="540" height="720" alt="Dossier de vol : vérifications et documents à bord avant impression" loading="lazy" decoding="async"><figcaption>vérifs avant impression</figcaption></figure>
+                </div>
+                <div class="phase-bandeau"><h3>Dossier et vol</h3><p>Tout sur papier, puis la trace en l'air.</p></div>
+                <ul class="items"><li><div class="case"><span></span></div><h4>Dossier de vol</h4><p>NOTAM, Sup AIP, cartes VAC et carte de vol réunis dans un PDF, avec six tuiles qui passent au vert avant le vol.</p></li><li><div class="case"><span></span></div><h4>Suivi du vol en direct</h4><p>Votre position et votre trace sur la carte en vol, une alerte avant le crépuscule, et chaque nav rejouable au retour.</p></li></ul>
+                <div class="captures captures--d">
+                    <figure class="capture"><img src="assets/accueil/dossier-de-vol.jpg" width="800" height="347" alt="Dossier de vol : tuiles météo, NOTAM, VAC, carburant, performances et centrage" loading="lazy" decoding="async"><figcaption>les six tuiles du dossier</figcaption></figure>
+                    <figure class="capture"><img src="assets/accueil/dossier-notam.png" width="800" height="560" alt="Dossier NOTAM officiel SOFIA filtré VFR" loading="lazy" decoding="async"><figcaption>NOTAM SOFIA, filtrés VFR</figcaption></figure>
+                </div>
+            </div>
         </div>
-    </div>
+    </section>
 
-    <h2 class="acc-h2" id="fonctions">Tout ce qu'il faut pour préparer — et vivre — un vol VFR</h2>
-    <p class="acc-h2sub">Chaque information vient d'une source officielle ; mais rien ne remplace votre jugement de commandant de bord.</p>
-    <div class="acc-grid">
-        <div class="acc-card">
-            <h2><span class="acc-ic"><svg style="width:17px;height:17px;" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="M20 12h2"/><path d="m19.07 4.93-1.41 1.41"/><path d="M15.947 12.65a4 4 0 0 0-5.925-4.128"/><path d="M13 22H7a5 5 0 1 1 4.9-6H13a3 3 0 0 1 0 6Z"/></svg></span> Météo décryptée, temps réel</h2>
-            <p>Le verdict GO / NO-GO en tête, ses raisons d'abord, puis le METAR et le TAF en clair avec la ligne Soleil.</p>
+    <section class="section">
+        <div class="cadre">
+            <h2 class="titre-section">Trois étapes, un dossier prêt</h2>
+            <p class="intro">De l'idée du vol au PDF dans la poche.</p>
+            <ol class="etapes">
+                <li><h3>Choisissez un terrain</h3><p>Saisissez son code OACI ou son nom&nbsp;: la météo du jour s'affiche, décryptée.</p></li>
+                <li><h3>Tracez la navigation</h3><p>Départ, étapes, destination&nbsp;: route, carburant, NOTAM et minima suivent.</p></li>
+                <li><h3>Imprimez le dossier</h3><p>Log de nav A5, météo, cartes VAC et carte de vol&nbsp;: un PDF complet à emporter.</p></li>
+            </ol>
         </div>
-        <div class="acc-card">
-            <h2><span class="acc-ic"><svg style="width:17px;height:17px;" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.106 5.553a2 2 0 0 0 1.788 0l3.659-1.83A1 1 0 0 1 21 4.619v12.764a1 1 0 0 1-.553.894l-4.553 2.277a2 2 0 0 1-1.788 0l-4.212-2.106a2 2 0 0 0-1.788 0l-3.659 1.83A1 1 0 0 1 3 19.381V6.618a1 1 0 0 1 .553-.894l4.553-2.277a2 2 0 0 1 1.788 0z"/><path d="M15 5.764v15"/><path d="M9 3.236v15"/></svg></span> Carte régionale</h2>
-            <p>Votre route sur la carte : cap, temps et altitude par tronçon, terrains colorés selon leur météo, espaces SIA et radar.</p>
+    </section>
+    <section class="section" id="guides">
+        <div class="cadre">
+                <h2 class="titre-section">Apprendre à préparer un vol</h2>
+                <p class="intro">Six guides pour faire le travail à la main, puis l'application pour le faire avec vous.</p>
+                <div class="guides">
+                    <div>
+                        <h3>Comprendre la météo aéronautique</h3>
+                        <ul>
+                            <li><a href="guide-metar.html"><strong>Comment lire un METAR</strong><span>Vent, visibilité, plafond, QNH, tendances&nbsp;: le message décodé groupe par groupe, avec deux exemples réels traduits ligne à ligne.</span></a></li>
+                            <li><a href="guide-taf.html"><strong>Comment décoder un TAF</strong><span>FM, BECMG, TEMPO, PROB30&nbsp;: les groupes d'évolution qui disent où va la météo, et les pièges à éviter au briefing.</span></a></li>
+                            <li><a href="guide-fenetre-vfr.html"><strong>La fenêtre VFR</strong><span>Visibilité et plafond minimum par espace aérien, la règle d'or du briefing, et la méthode pour vérifier la fenêtre du jour.</span></a></li>
+                        </ul>
+                    </div>
+                    <div>
+                        <h3>Préparer la navigation</h3>
+                        <ul>
+                            <li><a href="guide-log-de-nav.html"><strong>Préparer un log de nav</strong><span>Route, déclinaison, dérive, cap, vitesse sol et temps estimé&nbsp;: la méthode pas à pas, avec un tronçon calculé de bout en bout.</span></a></li>
+                            <li><a href="guide-carburant-vfr.html"><strong>Calculer son carburant VFR</strong><span>Roulage, étape, dégagement, réserve finale de jour et de nuit&nbsp;: le devis carburant poste par poste, et les pièges à éviter.</span></a></li>
+                            <li><a href="guide-carte-vac.html"><strong>Lire une carte VAC</strong><span>Fréquences, points d'entrée, tour de piste et consignes&nbsp;: la carte d'approche à vue lue page par page avant d'arriver.</span></a></li>
+                        </ul>
+                    </div>
+                </div>
         </div>
-        <div class="acc-card">
-            <h2><span class="acc-ic"><svg style="width:17px;height:17px;" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16.326A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 .5 8.973"/><path d="m13 12-3 5h4l-3 5"/></svg></span> Cartes Météo-France</h2>
-            <p>TEMSI, vents en altitude et fronts, à l'échéance la plus proche de votre arrivée, consultables hors ligne.</p>
-        </div>
-        <div class="acc-card">
-            <h2><span class="acc-ic"><svg style="width:17px;height:17px;" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="3 11 22 2 13 21 11 13 3 11"/></svg></span> Planification &amp; carburant</h2>
-            <p>Plan multi-étapes ou aller-retour, escales posées ou touch-and-go, devis carburant avec réserves et log de nav A5.</p>
-        </div>
-        <div class="acc-card">
-            <h2><span class="acc-ic"><svg style="width:17px;height:17px;" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/><path d="m9 13 2 2 4-4"/></svg></span> Dossier de vol</h2>
-            <p>NOTAM, Sup AIP, cartes VAC et carte de vol réunis dans un PDF, avec six tuiles qui passent au vert avant le vol.</p>
-        </div>
-        <div class="acc-card">
-            <h2><span class="acc-ic"><svg style="width:17px;height:17px;" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 22h20"/><path d="M6.36 17.4 4 17l-2-4 1.1-.55a2 2 0 0 1 1.8 0l.17.1a2 2 0 0 0 1.8 0L8 12 5 6l.9-.45a2 2 0 0 1 2.09.2l4.02 3a2 2 0 0 0 2.1.2l4.19-2.06a2.41 2.41 0 0 1 1.73-.17L21 7a1.4 1.4 0 0 1 .87 1.99l-.38.76c-.23.46-.6.84-1.07 1.08L7.58 17.2a2 2 0 0 1-1.22.18Z"/></svg></span> Flotte, perfs &amp; centrage</h2>
-            <p>Distances de décollage et d'atterrissage corrigées sur un plan de piste, et centrogramme de chaque avion de la flotte.</p>
-        </div>
-        <div class="acc-card">
-            <h2><span class="acc-ic"><svg style="width:17px;height:17px;" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m13.5 6.5-3.148-3.148a1.205 1.205 0 0 0-1.704 0L6.352 5.648a1.205 1.205 0 0 0 0 1.704L9.5 10.5"/><path d="M16.5 7.5 19 5"/><path d="m17.5 10.5 3.148 3.148a1.205 1.205 0 0 1 0 1.704l-2.296 2.296a1.205 1.205 0 0 1-1.704 0L13.5 14.5"/><path d="M9 21a6 6 0 0 0-6-6"/><path d="M9.352 10.648a1.205 1.205 0 0 0 0 1.704l2.296 2.296a1.205 1.205 0 0 0 1.704 0l4.296-4.296a1.205 1.205 0 0 0 0-1.704l-2.296-2.296a1.205 1.205 0 0 0-1.704 0z"/></svg></span> Suivi du vol en direct</h2>
-            <p>Votre position et votre trace sur la carte en vol, une alerte avant le crépuscule, et chaque nav rejouable au retour.</p>
-        </div>
-        <div class="acc-card">
-            <h2><span class="acc-ic"><svg style="width:17px;height:17px;" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4.9 16.1C1 12.2 1 5.8 4.9 1.9"/><path d="M7.8 4.7a6.14 6.14 0 0 0-.8 7.5"/><circle cx="12" cy="9" r="2"/><path d="M16.2 4.8c2 2 2.26 5.11.8 7.47"/><path d="M19.1 1.9a9.9 9.9 0 0 1 0 14.1"/><path d="M9.5 18h5"/><path d="m8 22 4-11 4 11"/></svg></span> Survols &amp; obstacles</h2>
-            <p>Agglomérations et obstacles survolés, avec l'altitude minimale réglementaire et un bouton Monter, plus le profil d'élévation.</p>
-        </div>
-        <div class="acc-card">
-            <h2><span class="acc-ic"><svg style="width:17px;height:17px;" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 2v4.5C10 7.3 9.3 8 8.5 8H4"/><path d="M18 2v4.5c0 .8.7 1.5 1.5 1.5H24"/><path d="M4 8v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8"/><path d="M10 12h4"/><path d="M12 10v4"/></svg></span> Fiches terrain &amp; cartes VAC</h2>
-            <p>Fréquences officielles, pistes et avitaillement de chaque terrain, et les 420 cartes VAC françaises dans l'appli.</p>
-        </div>
-    </div>
+            </section>
 
-    <div class="acc-shots">
-        <div class="acc-row acc-row--meteo">
-            <figure class="acc-shot" style="margin:0;">
-                <div class="acc-shot-bar"><i></i><i></i><i></i><span>briefing · verdict GO / NO-GO en tête</span></div>
-                <img src="assets/accueil/briefing-verdict.jpg" width="766" height="638" alt="Briefing : fenêtre de vol, verdict GO, rose des vents avec piste en service et catégorie VMC" loading="lazy" decoding="async">
-            </figure>
-            <figure class="acc-shot" style="margin:0;">
-                <div class="acc-shot-bar"><i></i><i></i><i></i><span>graphique TAF · ligne Soleil</span></div>
-                <img src="assets/accueil/graphique-taf.jpg" width="766" height="859" alt="Graphique TAF : vent, visibilité, météo et plafond dans le temps, nuit aéronautique et ligne Soleil" loading="lazy" decoding="async">
-            </figure>
+    <section class="final">
+        <div class="cadre">
+            <div>
+                <div><h2>Préparer la prochaine nav</h2><p>Aucune inscription, aucune installation&nbsp;: ça tourne dans le navigateur.</p></div>
+                <a class="bouton" href="index.html">Ouvrir l'application</a>
+            </div>
         </div>
-        <div class="acc-row acc-row--securite">
-            <figure class="acc-shot" style="margin:0;">
-                <div class="acc-shot-bar"><i></i><i></i><i></i><span>performances piste · plan de piste</span></div>
-                <img src="assets/accueil/perfs-piste.jpg" width="800" height="639" alt="Performances piste : plan de piste vu de dessus au décollage et à l'atterrissage, VR, 50 ft, marge et piste restante" loading="lazy" decoding="async">
-            </figure>
-            <figure class="acc-shot" style="margin:0;">
-                <div class="acc-shot-bar"><i></i><i></i><i></i><span>survol d'agglomérations · hauteurs minimales</span></div>
-                <img src="assets/accueil/survol-agglomerations.jpg" width="778" height="462" alt="Survol d'agglomérations : altitude minimale par agglomération survolée et bouton Monter" loading="lazy" decoding="async">
-            </figure>
-        </div>
-        <div class="acc-row acc-row--prepa">
-            <figure class="acc-shot" style="margin:0;">
-                <div class="acc-shot-bar"><i></i><i></i><i></i><span>calcul de navigation · 4 étapes</span></div>
-                <img src="assets/accueil/calcul-navigation.jpg" width="800" height="912" alt="Calcul de navigation : route, cap magnétique, vent, dérive, carburant et minima VFR" loading="lazy" decoding="async">
-            </figure>
-            <figure class="acc-shot" style="margin:0;">
-                <div class="acc-shot-bar"><i></i><i></i><i></i><span>centrage &amp; centrogramme</span></div>
-                <img src="assets/accueil/centrage.jpg" width="800" height="908" alt="Masse et centrage : chargement du jour et centrogramme avec enveloppe" loading="lazy" decoding="async">
-            </figure>
-            <figure class="acc-shot" style="margin:0;">
-                <div class="acc-shot-bar"><i></i><i></i><i></i><span>dossier de vol · vérifications avant impression</span></div>
-                <img src="assets/accueil/avant-impression.jpg" width="540" height="720" alt="Dossier de vol : vérifications et documents à bord avant impression" loading="lazy" decoding="async">
-            </figure>
-        </div>
-        <div class="acc-row acc-row--dossier">
-            <figure class="acc-shot" style="margin:0;">
-                <div class="acc-shot-bar"><i></i><i></i><i></i><span>dossier de vol · tuiles de préparation</span></div>
-                <img src="assets/accueil/dossier-de-vol.jpg" width="800" height="347" alt="Dossier de vol : tuiles météo, NOTAM, VAC, carburant, performances et centrage" loading="lazy" decoding="async">
-            </figure>
-            <figure class="acc-shot" style="margin:0;">
-                <div class="acc-shot-bar"><i></i><i></i><i></i><span>dossier NOTAM (SOFIA)</span></div>
-                <img src="assets/accueil/dossier-notam.png" width="800" height="560" alt="Dossier NOTAM officiel SOFIA filtré VFR" loading="lazy" decoding="async">
-            </figure>
-        </div>
-    </div>
+    </section>
+</main>
 
-    <h2 class="acc-h2">Trois étapes, un dossier prêt</h2>
-    <p class="acc-h2sub">De l'idée du vol au PDF dans la poche.</p>
-    <div class="acc-steps">
-        <div class="acc-step"><b>1</b><div><span>Choisissez un terrain</span><p>Saisissez son code OACI ou son nom — la météo du jour s'affiche, décryptée.</p></div></div>
-        <div class="acc-step"><b>2</b><div><span>Tracez la navigation</span><p>Départ, étapes, destination : route, carburant, NOTAM et minima suivent.</p></div></div>
-        <div class="acc-step"><b>3</b><div><span>Imprimez le dossier</span><p>Log de nav A5, météo, cartes VAC et carte de vol — un PDF complet à emporter.</p></div></div>
+<footer class="pied">
+    <div class="cadre">
+        <p class="signature">© 2026 PapaBear, Prévol, version web 3.1</p>
+        <p>Questions et retours de pilotes&nbsp;: <a id="acc-mail" href="#contact" title="Écrire au développeur"></a></p>
+        <p>Sources&nbsp;: AviationWeather.gov, Météo-France (AEROWEB), Open-Meteo, Service de l'Information Aéronautique (SIA), openAIP, LibreWXR (radars EUMETNET OPERA), RainViewer, © OpenStreetMap contributors, OpenTopoMap, Esri, Maxar, Earthstar Geographics, Mapzen / AWS Terrain Tiles.</p>
+        <p><a href="mentions-legales.html">Mentions légales</a> &nbsp;|&nbsp; <a href="confidentialite.html">Politique de confidentialité</a></p>
+        <p class="avertissement">Avertissement&nbsp;: cet outil est fourni à titre purement indicatif et ne remplace ni le briefing officiel, ni le manuel de vol de l'avion, ni les cartes réglementaires.</p>
     </div>
+</footer>
 
-    <h2 class="acc-h2" id="guides">Comprendre la météo aéronautique</h2>
-    <p class="acc-h2sub">Trois guides pour apprendre à lire le ciel — puis l'application pour le décrypter à votre place.</p>
-    <div class="acc-grid">
-        <a class="acc-card" href="guide-metar.html" style="text-decoration:none;">
-            <h2><span class="acc-ic"><svg style="width:17px;height:17px;" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16.247 7.761a6 6 0 0 1 0 8.478"/><path d="M19.075 4.933a10 10 0 0 1 0 14.134"/><path d="M4.925 19.067a10 10 0 0 1 0-14.134"/><path d="M7.753 16.239a6 6 0 0 1 0-8.478"/><circle cx="12" cy="12" r="2"/></svg></span> Comment lire un METAR</h2>
-            <p>Vent, visibilité, plafond, QNH, tendances : le message décodé groupe par groupe,
-               avec deux exemples réels traduits ligne à ligne.</p>
-        </a>
-        <a class="acc-card" href="guide-taf.html" style="text-decoration:none;">
-            <h2><span class="acc-ic"><svg style="width:17px;height:17px;" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg></span> Comment décoder un TAF</h2>
-            <p>FM, BECMG, TEMPO, PROB30 : les groupes d'évolution qui disent où va la météo,
-               et les pièges à éviter au briefing.</p>
-        </a>
-        <a class="acc-card" href="guide-fenetre-vfr.html" style="text-decoration:none;">
-            <h2><span class="acc-ic"><svg style="width:17px;height:17px;" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg></span> La fenêtre VFR</h2>
-            <p>Visibilité et plafond minimum par espace aérien, la règle d'or du briefing,
-               et la méthode pour vérifier la fenêtre du jour.</p>
-        </a>
-    </div>
-
-    <h2 class="acc-h2">Préparer la navigation</h2>
-    <p class="acc-h2sub">Trois guides pour préparer la nav à la main — puis l'application pour la calculer avec vous.</p>
-    <div class="acc-grid">
-        <a class="acc-card" href="guide-log-de-nav.html" style="text-decoration:none;">
-            <h2><span class="acc-ic"><svg style="width:17px;height:17px;" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="19" r="3"/><path d="M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15"/><circle cx="18" cy="5" r="3"/></svg></span> Préparer un log de nav</h2>
-            <p>Route, déclinaison, dérive, cap, vitesse sol et temps estimé : la méthode pas à pas,
-               avec un tronçon calculé de bout en bout.</p>
-        </a>
-        <a class="acc-card" href="guide-carburant-vfr.html" style="text-decoration:none;">
-            <h2><span class="acc-ic"><svg style="width:17px;height:17px;" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 13h2a2 2 0 0 1 2 2v2a2 2 0 0 0 4 0v-6.998a2 2 0 0 0-.59-1.42L18 5"/><path d="M14 21V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v16"/><path d="M2 21h13"/><path d="M3 9h11"/></svg></span> Calculer son carburant VFR</h2>
-            <p>Roulage, étape, dégagement, réserve finale de jour et de nuit : le devis carburant
-               poste par poste, et les pièges à éviter.</p>
-        </a>
-        <a class="acc-card" href="guide-carte-vac.html" style="text-decoration:none;">
-            <h2><span class="acc-ic"><svg style="width:17px;height:17px;" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.106 5.553a2 2 0 0 0 1.788 0l3.659-1.83A1 1 0 0 1 21 4.619v12.764a1 1 0 0 1-.553.894l-4.553 2.277a2 2 0 0 1-1.788 0l-4.212-2.106a2 2 0 0 0-1.788 0l-3.659 1.83A1 1 0 0 1 3 19.381V6.618a1 1 0 0 1 .553-.894l4.553-2.277a2 2 0 0 1 1.788 0z"/><path d="M15 5.764v15"/><path d="M9 3.236v15"/></svg></span> Lire une carte VAC</h2>
-            <p>Fréquences, points d'entrée, tour de piste et consignes : la carte d'approche à vue
-               lue page par page avant d'arriver.</p>
-        </a>
-    </div>
-
-    <div class="acc-final">
-        <h2>Préparer la prochaine nav</h2>
-        <p>Aucune inscription, aucune installation — ça tourne dans le navigateur.</p>
-        <a class="acc-go" href="index.html"><svg style="width:19px;height:19px;" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m12 16 4-4-4-4"/><path d="M8 12h8"/></svg> Ouvrir l'application</a>
-    </div>
-
-    <div class="acc-foot">
-        <div style="font-weight:600;color:var(--encre);">© 2026 PapaBear — Prévol · Web version 3.1</div>
-        <div>Contact — questions et retours de pilotes : <a id="acc-mail" href="#contact" title="Écrire au développeur"></a></div>
-        <div>Sources : AviationWeather.gov · Météo-France (AEROWEB) · Open-Meteo · Service de l'Information Aéronautique (SIA) · openAIP · LibreWXR (radars EUMETNET OPERA) · RainViewer · © OpenStreetMap contributors · OpenTopoMap · Esri, Maxar, Earthstar Geographics · Mapzen / AWS Terrain Tiles</div>
-        <div><a href="mentions-legales.html">Mentions légales</a> · <a href="confidentialite.html">Politique de confidentialité</a></div>
-        <div class="warning">Avertissement : cet outil est fourni à titre purement indicatif et ne remplace
-             ni le briefing officiel, ni le manuel de vol de l'avion, ni les cartes réglementaires.</div>
-    </div>
-
-</div>
 <script>
     document.addEventListener('DOMContentLoaded', () => {
         const a = document.getElementById('acc-mail');
@@ -237,10 +187,6 @@
     lb.setAttribute('role', 'dialog');
     lb.setAttribute('aria-modal', 'true');
     lb.setAttribute('aria-label', 'Capture agrandie');
-    var st = document.createElement('style');
-    st.textContent = '.acc-lightbox{position:fixed;inset:0;z-index:2000;display:none;align-items:center;justify-content:center;padding:24px;background:rgba(15,23,42,.82);cursor:zoom-out}.acc-lightbox.on{display:flex}.acc-lightbox img{max-width:94vw;max-height:90vh;border:1px solid rgba(255,255,255,.55);box-shadow:0 18px 60px rgba(0,0,0,.55)}';
-    document.head.appendChild(st);
-    // Image créée à la première ouverture : pas de <img> sans src dans la page (A-02, audit 09/11).
     var img = null;
     document.body.appendChild(lb);
     lb.addEventListener('click', function () { lb.classList.remove('on'); });
@@ -248,11 +194,11 @@
         if (e.key === 'Escape') lb.classList.remove('on');
     });
     document.addEventListener('click', function (e) {
-        var shot = e.target.closest && e.target.closest('.acc-shot img');
+        var shot = e.target.closest && e.target.closest('.capture img');
         if (!shot) return;
         e.preventDefault();
         if (!img) { img = document.createElement('img'); lb.appendChild(img); }
-        img.src = shot.src;
+        img.src = shot.currentSrc || shot.src;
         img.alt = shot.alt || '';
         lb.classList.add('on');
     });
