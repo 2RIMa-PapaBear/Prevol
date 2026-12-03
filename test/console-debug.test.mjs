@@ -39,7 +39,8 @@ describe('Console de debug : jamais en prod', () => {
                 assert.doesNotMatch(src, /debug-zoom-badge|DEBUG_ZOOM|DEBUG_TOOLS/, `${dossier}/${f} : outil de debug à regrouper dans dev/`);
             }
         }
-        assert.doesNotMatch(lire('index.html'), /console-debug|dev\//);
+        // « workers.dev/ » (adresse du relais) n'est pas le dossier dev/ : un point devant est exclu.
+        assert.doesNotMatch(lire('index.html'), /console-debug|(?<![\w.])dev\//);
     });
 });
 
