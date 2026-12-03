@@ -35,6 +35,8 @@
     --rgb-hydro: 30 64 175;
     --rgb-sepia: 122 113 88;
     --rgb-brun-encre: 31 27 22;
+    --discord: #5865F2;
+    --discord-fonce: #4752C4;
 }
 
 body {
@@ -408,9 +410,9 @@ table.gd-t { background: var(--papier); border: 1.5px solid var(--encre); }
 .gd-t--texte { table-layout: fixed; }
 .gd-t--texte td:first-child { font-family: inherit; white-space: normal; width: auto; }
 /* Rappel Discord en fin de guide */
-.gd-discord { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; max-width: 860px; margin: 40px auto 0; padding: 14px 16px; background: var(--papier); border: 1.5px solid var(--encre); border-left: 6px solid #5865F2; }
-.gd-discord svg { width: 30px; height: 23px; flex: none; fill: #5865F2; }
+.gd-discord { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; max-width: 860px; margin: 40px auto 0; padding: 14px 16px; background: var(--papier); border: 1.5px solid var(--encre); border-left: 6px solid var(--discord); }
+.gd-discord svg { width: 30px; height: 23px; flex: none; fill: var(--discord); }
 .gd-discord p { flex: 1 1 260px; margin: 0; font-size: 15px; line-height: 1.5; color: var(--encre-2); }
 .gd-discord strong { color: var(--encre); }
-.gd-discord a { flex: none; padding: 9px 16px; border: 1.5px solid var(--encre); border-radius: 3px; background: #5865F2; color: #FFFFFF; font-weight: 700; font-size: 14px; text-decoration: none; }
-.gd-discord a:hover { background: #4752C4; }
+.gd-discord a { flex: none; padding: 9px 16px; border: 1.5px solid var(--encre); border-radius: 3px; background: var(--discord); color: var(--blanc); font-weight: 700; font-size: 14px; text-decoration: none; }
+.gd-discord a:hover { background: var(--discord-fonce); }

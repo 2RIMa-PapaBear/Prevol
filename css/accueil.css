@@ -19,6 +19,13 @@
     --rgb-encre: 22 24 29;
     --rgb-nuit: 15 42 74;
     --rgb-noir: 0 0 0;
+    --rgb-blanc: 255 255 255;
+    --dc-blurple: #5865F2;
+    --dc-blurple-fonce: #4752C4;
+    --rgb-dc-blurple: 88 101 242;
+    --dc-en-ligne: #23A55A;
+    --dc-absent: #F0B232;
+    --dc-occupe: #F23F43;
     --filet: rgb(var(--rgb-encre) / 0.16);
     --trait: var(--encre);
     --tricolore: linear-gradient(90deg, var(--bleu) 0%, var(--blanc) 50%, var(--rouge) 100%);
@@ -151,25 +158,25 @@ a { color: var(--bleu); }
 
 .communaute { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 380px); gap: 32px clamp(24px, 4vw, 48px); align-items: start; }
 /* Carte Discord : la fiche papier de l'accueil, aux couleurs de Discord (blurple, salons #, avatars ronds) */
-.discord { --dc-blurple: #5865F2; --dc-blurple-fonce: #4752C4; overflow: hidden; }
+.discord { overflow: hidden; }
 .dc-tete { display: flex; align-items: center; gap: 10px; padding: 10px 12px; background: var(--dc-blurple); color: var(--blanc); border-bottom: 1.5px solid var(--trait); }
 .dc-logo { width: 26px; height: 20px; fill: currentColor; flex: none; }
 .dc-tete b { font-size: 17px; font-weight: 800; letter-spacing: 0.01em; }
 .dc-presence { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; }
-.dc-presence:not(:empty)::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: #23A55A; box-shadow: 0 0 0 2px rgb(255 255 255 / 0.9); }
+.dc-presence:not(:empty)::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--dc-en-ligne); box-shadow: 0 0 0 2px rgb(var(--rgb-blanc) / 0.9); }
 .dc-serveur { padding: 4px 12px 8px; border-bottom: 1.5px solid var(--trait); background: var(--bandeau); }
 .dc-serveur .main { display: block; font-size: 26px; line-height: 1.15; }
 .dc-ligne { padding: 6px 12px 10px; border-bottom: 1px solid var(--filet); }
 .dc-salons { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 2px; }
 .dc-salons li { display: flex; align-items: baseline; gap: 8px; padding: 3px 8px; border-radius: 4px; font-family: var(--main); color: var(--stylo); font-size: 20px; line-height: 1.2; }
 .dc-salons li::before { content: '#'; font-family: 'Archivo', sans-serif; font-weight: 700; font-size: 17px; color: var(--muet); }
-.dc-salons li:hover { background: rgb(88 101 242 / 0.08); }
+.dc-salons li:hover { background: rgb(var(--rgb-dc-blurple) / 0.08); }
 .dc-membres { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 6px; font-size: 15px; font-weight: 600; color: var(--encre-2); }
 .dc-membres li { display: flex; align-items: center; gap: 10px; overflow-wrap: anywhere; }
 .dc-avatar { position: relative; flex: none; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: var(--dc-blurple); color: var(--blanc); font-size: 14px; font-weight: 800; border: 1.5px solid var(--encre); }
-.dc-statut { position: absolute; right: -3px; bottom: -3px; width: 11px; height: 11px; border-radius: 50%; border: 2px solid var(--papier); background: #23A55A; }
-.dc-statut.dc-idle { background: #F0B232; }
-.dc-statut.dc-dnd { background: #F23F43; }
+.dc-statut { position: absolute; right: -3px; bottom: -3px; width: 11px; height: 11px; border-radius: 50%; border: 2px solid var(--papier); background: var(--dc-en-ligne); }
+.dc-statut.dc-idle { background: var(--dc-absent); }
+.dc-statut.dc-dnd { background: var(--dc-occupe); }
 .dc-pied { padding: 12px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .dc-pied .main { font-size: 20px; transform: rotate(-2deg); }
 .dc-bouton { background: var(--dc-blurple); border-color: var(--encre); }

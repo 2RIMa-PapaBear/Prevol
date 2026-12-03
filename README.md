@@ -419,6 +419,7 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 ## Journal des versions
 <!-- Journal régénéré automatiquement par scripts/update-docs.mjs à chaque `npm run pub`. -->
 <!-- debut journal -->
+- **2026-12-03** — Couleurs Discord de l'accueil et des guides passées en variables CSS
 - **2026-12-03** — Communauté Discord : carte du serveur sur l'accueil, rappel en fin des guides, entrée Réglages › Communauté Discord dans l'appli ;…
 - **2026-12-03** — AIRAC: fréquences eAIP + sup AIP (2026-12-03)
 - **2026-12-03** — Accueil, guides et notices : style log de nav papier
@@ -433,9 +434,8 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 - **2026-11-29** — Carte : route au crayon graphite (grain de mine, flèches assorties), distincte des zones R, P, D rouges ; cartouches d'étape écrits à main…
 - **2026-11-29** — Zones : un NOTAM « trigger » (code Q en TT, annonce de SUP AIP) n'allume plus de zone (R1168/26 allumait D18 A1 et A3) ; profil d'élévation…
 - **2026-11-29** — Route : suppression de tous les points d'une boucle, l'ancien tracé, ses flèches et le profil d'élévation s'effacent
-- **2026-11-29** — Route : flèches de sens du vol de retour (graduation des 10 NM suivie d'une pointe, pointe seule au tiers des branches courtes), sur la…
 <!-- fin journal -->
-<!-- docs:lastSha=d5d5ad19932e3036bc6c91dce0895cab9975c0b9 -->
+<!-- docs:lastSha=3ec57e4cbc99adddd4687cb5b307c63a0847e8bc -->
 
 
 
