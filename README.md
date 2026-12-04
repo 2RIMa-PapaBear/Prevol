@@ -419,6 +419,7 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 ## Journal des versions
 <!-- Journal régénéré automatiquement par scripts/update-docs.mjs à chaque `npm run pub`. -->
 <!-- debut journal -->
+- **2026-12-04** — Sélecteur départ / destination : pastille du code OACI sur un jeton de couleur
 - **2026-12-04** — Sélecteur de la vue nav plus clair : « METAR départ » et « TAF destination », avec le code OACI de chaque terrain
 - **2026-12-04** — AIRAC: fréquences eAIP + sup AIP (2026-12-04)
 - **2026-12-03** — Bouton Discord dans la barre d'outils, devant Briefing express ; le lien « Rejoindre » ne retombe plus sur l'invitation au nom de…
@@ -433,9 +434,8 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 - **2026-12-01** — Carte : jauge d'altitude affichée seulement si CTR, TMA, R/P/D ou TMZ/RMZ sont cochés dans Espaces ; ATZ, planeurs et SIV jamais filtrés ;…
 - **2026-12-01** — Dégagements : « INCOMPLET » abrégé en « INCPL » dans la colonne Cat., le bouton de dégagement reste visible sur téléphone
 - **2026-11-30** — Journal des versions : jauge d'altitude, panneau Route, données AIRAC du 30/11
-- **2026-11-30** — AIRAC: fréquences eAIP + sup AIP (2026-11-30)
 <!-- fin journal -->
-<!-- docs:lastSha=2a3808111b0d26146c94efd34a85813c2d9c8717 -->
+<!-- docs:lastSha=7641d82160d5d29b21d78e2e85fcc9d46583b6f5 -->
 
 
 

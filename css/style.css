@@ -584,7 +584,7 @@ body.mode-nav .dep-dest-toggle { display: flex; }
     background: rgb(var(--rgb-nuit) / 0.35);
 }
 .dep-dest-code:empty { display: none; }
-.dep-dest-btn.active .dep-dest-code { background: rgb(255 255 255 / 0.2); }
+.dep-dest-btn.active .dep-dest-code { background: rgb(var(--rgb-blanc) / 0.2); }
 .dep-dest-btn.active {
     background: var(--primary-fill);
     color: white;
