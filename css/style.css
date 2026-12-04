@@ -575,6 +575,16 @@ body.mode-nav .dep-dest-toggle { display: flex; }
     white-space: nowrap;
 }
 .dep-dest-btn:hover { color: var(--text-color); }
+.dep-dest-code {
+    font-family: 'DM Mono', monospace;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    padding: 1px 6px;
+    border-radius: 4px;
+    background: rgb(var(--rgb-nuit) / 0.35);
+}
+.dep-dest-code:empty { display: none; }
+.dep-dest-btn.active .dep-dest-code { background: rgb(255 255 255 / 0.2); }
 .dep-dest-btn.active {
     background: var(--primary-fill);
     color: white;

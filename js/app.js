@@ -835,6 +835,30 @@ document.addEventListener('DOMContentLoaded', async function () {
         const icao = document.getElementById('icaoInput').value.trim().toUpperCase();
         if (icao.length === 4) { toggleFavorite(icao); updateFavoritesUI(_selectAndFetch); }
     });
+    // Code OACI affiché dans chaque bouton du sélecteur départ / destination, tenu à jour
+    // à chaque changement des champs de route, y compris quand le code les remplit.
+    const _majCodesDepDest = () => {
+        const code = (id) => {
+            const v = (document.getElementById(id)?.value || '').trim().toUpperCase();
+            return /^[A-Z][A-Z0-9]{3}$/.test(v) ? v : '';
+        };
+        const dep = document.getElementById('dep-dest-code-dep');
+        const dest = document.getElementById('dep-dest-code-dest');
+        if (dep) dep.textContent = code('route-from-input');
+        if (dest) dest.textContent = code('route-to-input');
+    };
+    const _valeurNative = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value');
+    ['route-from-input', 'route-to-input'].forEach(id => {
+        const champ = document.getElementById(id);
+        if (!champ || !_valeurNative) return;
+        Object.defineProperty(champ, 'value', {
+            configurable: true,
+            get() { return _valeurNative.get.call(this); },
+            set(v) { _valeurNative.set.call(this, v); _majCodesDepDest(); },
+        });
+        champ.addEventListener('input', _majCodesDepDest);
+    });
+    _majCodesDepDest();
     document.querySelectorAll('.dep-dest-btn').forEach(btn => {
         btn.addEventListener('click', () => {
             const side = btn.dataset.side;

@@ -202,8 +202,8 @@
 
             <div class="audio-controls">
                 <div id="dep-dest-toggle" class="dep-dest-toggle">
-                    <button class="dep-dest-btn active" data-side="dep"><i data-lucide="plane-takeoff" class="icon-sm" aria-hidden="true"></i><span id="lbl-dep-btn">Départ</span></button>
-                    <button class="dep-dest-btn" data-side="dest"><i data-lucide="plane-landing" class="icon-sm" aria-hidden="true"></i><span id="lbl-dest-btn">Destination</span></button>
+                    <button class="dep-dest-btn active" id="btn-side-dep" data-side="dep" title="Afficher le METAR du terrain de départ"><i data-lucide="plane-takeoff" class="icon-sm" aria-hidden="true"></i><span id="lbl-dep-btn">METAR départ</span><span class="dep-dest-code" id="dep-dest-code-dep"></span></button>
+                    <button class="dep-dest-btn" id="btn-side-dest" data-side="dest" title="Afficher le TAF du terrain de destination"><i data-lucide="plane-landing" class="icon-sm" aria-hidden="true"></i><span id="lbl-dest-btn">TAF destination</span><span class="dep-dest-code" id="dep-dest-code-dest"></span></button>
                 </div>
             </div>
         </div>

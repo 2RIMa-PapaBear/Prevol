@@ -710,6 +710,8 @@ export function setLanguage(l) {
     Object.keys(dict).forEach(id => { const el = document.getElementById(id); if (el) el.innerHTML = dict[id]; });
     const attrs = {
         'btn-lang-toggle': { 'aria-label': tr.langToggleAria },
+        'btn-side-dep': { title: tr.depBtnTitle },
+        'btn-side-dest': { title: tr.destBtnTitle },
         'btn-notice': { title: tr.noticeBtnTitle },
         'btn-discord': { title: tr.discordBtnTitle },
         'btn-fleet': { title: tr.settingsFleetTitle },
