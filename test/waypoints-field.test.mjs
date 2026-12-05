@@ -37,6 +37,13 @@ describe('parseWaypointsField — noms affichés → codes', () => {
         assert.deepEqual(parseWaypointsField('LFRI LFRI LFOV'), ['LFRI', 'LFOV']);
     });
 
+    test('départ répété en tête ou destination répétée en fin : retirés (sinon branche de 0 NM)', () => {
+        assert.deepEqual(parseWaypointsField('LFRN LFBH LFBD', { dep: 'LFRN', dest: 'LFBD' }), ['LFBH']);
+        assert.deepEqual(parseWaypointsField('lfrn LFRN LFBH', { dep: 'LFRN', dest: 'LFBD' }), ['LFBH']);
+        assert.deepEqual(parseWaypointsField('LFBH LFRN LFOV', { dep: 'LFRN', dest: 'LFBD' }), ['LFBH', 'LFRN', 'LFOV'], 'retour par le départ en cours de route : gardé');
+        assert.deepEqual(parseWaypointsField('LFRN LFBD', { dep: 'LFRN', dest: 'LFBD' }), []);
+    });
+
     test('valeur vide → liste vide', () => {
         assert.deepEqual(parseWaypointsField('   '), []);
     });

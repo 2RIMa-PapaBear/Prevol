@@ -238,3 +238,40 @@ describe('NOTAM « trigger » (code Q en TT) : annonce d\'un SUP AIP, aucune zon
         assert.equal(fiche[0].status, 'OFF');
     });
 });
+
+describe('item D : plages de jours et créneau qui passe minuit', () => {
+    const Z = (d) => N({ itemD: d, itemE: 'R 71' });
+    test('« 12-15 0800-1700 » : jours 12 à 15 seulement', () => {
+        assert.deepEqual([...parseItemD('12-15 0800-1700')[0].days], [12, 13, 14, 15]);
+        assert.equal(zoneActivation('R71', [Z('12-15 0800-1700')], Date.parse('2026-09-13T10:00:00Z'))?.status, 'ACTIVE');
+        assert.equal(zoneActivation('R71', [Z('12-15 0800-1700')], Date.parse('2026-09-20T10:00:00Z')), null);
+    });
+    test('« 29-02 » à cheval sur deux mois : 29, 30, 31, 1, 2', () => {
+        assert.deepEqual([...parseItemD('29-02 0800-1700')[0].days].sort((a, b) => a - b), [1, 2, 29, 30, 31]);
+    });
+    test('« 12 2200-0200 » : encore actif le 13 à 01:00Z', () => {
+        assert.equal(zoneActivation('R71', [Z('12 2200-0200')], Date.parse('2026-09-13T01:00:00Z'))?.status, 'ACTIVE');
+        assert.notEqual(zoneActivation('R71', [Z('12 2200-0200')], Date.parse('2026-09-12T01:00:00Z'))?.status, 'ACTIVE', 'pas la nuit du 11 au 12');
+    });
+});
+
+describe('Champ D : plusieurs jours, chacun avec sa plage, dans un même groupe', () => {
+    test('« MON 0800-1200 WED 1400-1600 » : lundi le matin seulement, mercredi l\'après-midi seulement', () => {
+        const g = parseItemD('MON 0800-1200 WED 1400-1600');
+        const vu = g.map(x => [[...(x.weekdays || [])].join(), x.from, x.to]);
+        assert.deepEqual(vu, [['1', '0800', '1200'], ['3', '1400', '1600']]);
+    });
+    test('« MON WED 0800-1200 » reste une plage commune aux deux jours', () => {
+        const g = parseItemD('MON WED 0800-1200');
+        assert.deepEqual(g.map(x => [[...x.weekdays].join(), x.from, x.to]), [['1,3', '0800', '1200']]);
+    });
+    test('« 05 0830-1100 1230-1600 » garde les deux plages du même jour', () => {
+        const g = parseItemD('05 0830-1100 1230-1600');
+        assert.deepEqual(g.map(x => [[...x.days].join(), x.from, x.to]), [['5', '0830', '1100'], ['5', '1230', '1600']]);
+    });
+});
+
+test('Champ D : un mot inconnu après une plage n\'ouvre pas une journée entière', () => {
+    const g = parseItemD('MON 0800-1200 EXC');
+    assert.deepEqual(g.map(x => [[...x.weekdays].join(), x.from, x.to]), [['1', '0800', '1200']]);
+});

@@ -495,6 +495,17 @@ export async function refreshFreezingLevel(icao) {
     renderGoNoGo();
 }
 
+// Contexte d'espace aérien du terrain : `isNight` est recalculé à chaque lecture, pour que les minima
+// et les couleurs basculent à la nuit aéronautique même si la page reste ouverte (SERA.5005 c)).
+export function contexteEspaceAerien(base, lat, lon, maintenant = () => new Date()) {
+    return Object.defineProperty({ ...base }, 'isNight', {
+        enumerable: true,
+        get() {
+            try { return ['night', 'before'].includes(computeFlightWindow(lat, lon, maintenant())?.status); } catch { return false; }
+        },
+    });
+}
+
 let _ctxIcao = null;
 export async function refreshAirspaceCtx(icao) {
     if (!icao) return;
@@ -509,16 +520,13 @@ export async function refreshAirspaceCtx(icao) {
     let ctx = null;
     try { ctx = await airspaceContextFor(icao, lat, lon); } catch {  }
     if (_ctxIcao !== icao) return;
-    let isNight = false;
-    try { isNight = ['night', 'before'].includes(computeFlightWindow(lat, lon)?.status); } catch {  }
-    state._airspaceCtx = {
+    state._airspaceCtx = contexteEspaceAerien({
         zone: ctx?.zone ?? null,
         classe: ctx?.classe ?? '',
         controlled: !!ctx?.controlled,
         unknown: !!ctx?.unknown,
         zonesRdp: Array.isArray(ctx?.zonesRdp) ? ctx.zonesRdp : [],
-        isNight,
-    };
+    }, lat, lon);
     renderGoNoGo();
     document.dispatchEvent(new CustomEvent('airspace-ctx-updated', { detail: state._airspaceCtx }));
 }

@@ -23,13 +23,22 @@ function _parseItemD(s) {
         const g = gRaw.trim();
         if (!g) continue;
 
-        let days = null, weekdays = null;
+        let days = null, weekdays = null, plages = [];
         // Un même groupe peut porter plusieurs plages (« 0830-1100 1230-1600 ») : toutes sont gardées.
-        const plages = [...g.matchAll(/\b(SR|SS|\d{4})\s?-\s?(SR|SS|\d{4})\b/g)].map(m => [m[1], m[2]]);
-        const sansPlages = g.replace(/\b(SR|SS|\d{4})\s?-\s?(SR|SS|\d{4})\b/g, ' ');
+        // Un jour écrit après une plage ouvre un nouveau segment (« MON 0800-1200 WED 1400-1600 ») :
+        // chaque jour ne garde que ses propres plages.
+        const pousser = () => {
+            if (!plages.length) out.push({ days, weekdays, from: null, to: null });
+            for (const [from, to] of plages) out.push({ days, weekdays, from, to });
+        };
+        const jetons = g.replace(/\b(SR|SS|\d{4})\s?-\s?(SR|SS|\d{4})\b/g, ' $1-$2 ').trim().split(/\s+/);
 
-        for (const t of sansPlages.split(/\s+/)) {
+        for (const t of jetons) {
             if (t === 'DAILY' || t === 'H24') continue;
+            const plage = t.match(/^(SR|SS|\d{4})-(SR|SS|\d{4})$/);
+            if (plage) { plages.push([plage[1], plage[2]]); continue; }
+            const estJour = /^(MON|TUE|WED|THU|FRI|SAT|SUN)(-(MON|TUE|WED|THU|FRI|SAT|SUN))?$/.test(t) || /^\d{1,2}(-\d{1,2})?$/.test(t);
+            if (plages.length && estJour) { pousser(); days = null; weekdays = null; plages = []; }
             const wdRange = t.match(/^(MON|TUE|WED|THU|FRI|SAT|SUN)-(MON|TUE|WED|THU|FRI|SAT|SUN)$/);
             if (wdRange) {
                 weekdays ??= new Set();
@@ -41,10 +50,19 @@ function _parseItemD(s) {
             }
             if (WEEKDAYS[t]) { (weekdays ??= new Set()).add(WEEKDAYS[t]); continue; }
             if (/^\d{1,2}$/.test(t) && +t >= 1 && +t <= 31) { (days ??= new Set()).add(+t); continue; }
+            // Plage de jours « 12-15 », éventuellement à cheval sur deux mois (« 29-02 »).
+            const jRange = t.match(/^(\d{1,2})-(\d{1,2})$/);
+            if (jRange && +jRange[1] >= 1 && +jRange[1] <= 31 && +jRange[2] >= 1 && +jRange[2] <= 31) {
+                days ??= new Set();
+                for (let d = +jRange[1]; ; d = d % 31 + 1) {
+                    days.add(d);
+                    if (d === +jRange[2]) break;
+                }
+                continue;
+            }
         }
 
-        if (!plages.length) out.push({ days, weekdays, from: null, to: null });
-        for (const [from, to] of plages) out.push({ days, weekdays, from, to });
+        pousser();
     }
     return out.length ? out : null;
 }
@@ -87,19 +105,26 @@ function _statusToday(groups, nowD, sunTimes) {
         return v == null ? null : (tok === 'SR' || tok === 'SS') ? mod(v - tzShift) : v;
     };
 
+    // Veille (jour UTC) : un créneau qui passe minuit (« 12 2200-0200 ») court encore le 13 avant 02:00.
+    const veille = new Date(nowD.getTime() - 86400000);
+    const ydom = veille.getUTCDate(), ywd = veille.getUTCDay() === 0 ? 7 : veille.getUTCDay();
+    const vaut = (g, d, w) => (!g.days || g.days.has(d)) && (!g.weekdays || g.weekdays.has(w));
     let upcoming = null;
     for (const g of groups) {
-        if (g.days && !g.days.has(dom)) continue;
-        if (g.weekdays && !g.weekdays.has(wd)) continue;
+        const ajd = vaut(g, dom, wd), hier = vaut(g, ydom, ywd);
+        if (!ajd && !hier) continue;
 
         let a = g.from ? versUtc(g.from) : 0;
         let b = g.to ? versUtc(g.to) : 24 * 60;
         if (a == null || b == null) continue;
-        if (!g.from && !g.to) return { state: 'active', detail: 'H24' };
+        if (!g.from && !g.to) { if (ajd) return { state: 'active', detail: 'H24' }; continue; }
         if (b <= a) {
-            if (nowMin >= a || nowMin < b) return { state: 'active', detail: `${hhmm(a)}-${hhmm(b)}` };
+            if ((ajd && nowMin >= a) || (hier && nowMin < b)) return { state: 'active', detail: `${hhmm(a)}-${hhmm(b)}` };
+            if (!ajd) continue;
             // Créneau qui passe minuit, pas encore commencé (« 1930-0030 » à 17:00) : à venir aujourd'hui.
             upcoming ??= { state: 'today', detail: `${hhmm(a)}-${hhmm(b)}` };
+        } else if (!ajd) {
+            continue;
         } else if (nowMin >= a && nowMin < b) {
             return { state: 'active', detail: `${hhmm(a)}-${hhmm(b)}` };
         } else if (nowMin < a) {

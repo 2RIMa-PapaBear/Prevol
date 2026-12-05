@@ -58,3 +58,24 @@ describe('M6 — buildQrDataUrl : encodeur QR local (S9 tenu)', () => {
         assert.ok(/vendor\/qrcode\.min\.js/.test(idx), 'script vendor non chargé par index.html');
     });
 });
+
+describe('permalienValide : ce que le lien partagé applique', () => {
+    test('l\'heure du lien (t) est gardée quand elle est un quart d\'heure plausible', () => {
+        const l = permalink.permalienValide({ icao: 'LFRN', t: 5.25 });
+        assert.equal(l.t, 5.25);
+        assert.equal(permalink.permalienValide({ icao: 'LFRN', t: NaN }).t, null);
+        assert.equal(permalink.permalienValide({ icao: 'LFRN', t: 999 }).t, null);
+    });
+
+    test('un VOR (3 lettres) ou un point libre dans la route ne fait pas perdre les autres points', () => {
+        const l = permalink.permalienValide({ icao: 'LFRN', dest: 'LFRS', wp: 'LFRV NTS LAC-BLEU LFEW' });
+        assert.equal(l.wp, 'LFRV NTS LAC-BLEU LFEW');
+    });
+
+    test('codes invalides écartés', () => {
+        const l = permalink.permalienValide({ icao: 'X1', dest: 'LFRS', wp: 'LFRV' });
+        assert.equal(l.icao, null);
+        assert.equal(permalink.permalienValide({ icao: 'LFRN', dest: '12', wp: 'LFRV' }).wp, '');
+        assert.equal(permalink.permalienValide({ icao: 'LFRN', dest: 'LFRS', wp: 'TROPLONGCODE1' }).wp, '');
+    });
+});

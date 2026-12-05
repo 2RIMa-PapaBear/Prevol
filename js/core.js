@@ -1003,7 +1003,9 @@ async function _viaRelais(url, type, ttlSec, prioritaire = false) {
                 const res = await fetch(url, { cache: 'no-store', signal: AbortSignal.timeout(8000) });
                 if (res.ok) {
                     const raw = await res.text();
-                    return type === 'json' ? (raw.trim() === '' ? [] : JSON.parse(raw)) : raw;
+                    const data = type === 'json' ? (raw.trim() === '' ? [] : JSON.parse(raw)) : raw;
+                    if (ttlSec) _relaisCache.set(url, { ts: Date.now(), data });
+                    return data;
                 }
                 if (res.status >= 400 && res.status < 500) break;
                 lastErr = new Error('HTTP ' + res.status);

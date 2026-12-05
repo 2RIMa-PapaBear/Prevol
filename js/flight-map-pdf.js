@@ -891,15 +891,26 @@ export function drawFlightMapPage(doc, d) {
     doc.setFont('helvetica', 'normal');
     doc.setFontSize(8);
     doc.setTextColor(...MUTED);
-    doc.text(String(d.routeLabel || ''), M + 10, M + 27);
 
     const denom = Math.round((mppPt * 72000) / 25.4 / 10000) * 10000;
     doc.setFontSize(7);
-    doc.text(
+    const echelle = (
         `${isFr ? 'Échelle' : 'Scale'} 1:${denom.toLocaleString('fr-FR').replace(/\u202f|\u00a0/g, ' ')}`
-            + (hasTiles ? ` · ${isFr ? 'fond' : 'base'} ${d.tiles.label || 'OpenTopoMap'}` : ''),
-        rx, M + 14, { align: 'right' });
-    doc.text(String(d.generatedLabel || ''), rx, M + 26, { align: 'right' });
+            + (hasTiles ? ` · ${isFr ? 'fond' : 'base'} ${d.tiles.label || 'OpenTopoMap'}` : '')
+    );
+    const genere = String(d.generatedLabel || '');
+    doc.text(echelle, rx, M + 14, { align: 'right' });
+    doc.text(genere, rx, M + 26, { align: 'right' });
+    // Titre de route : il s'arrête avant l'échelle et la date (route à nombreux points).
+    const gaucheDroite = rx - Math.max(doc.getTextWidth(echelle), doc.getTextWidth(genere));
+    doc.setFontSize(8);
+    const maxTitre = gaucheDroite - 8 - (M + 10);
+    let titre = String(d.routeLabel || '');
+    if (doc.getTextWidth(titre) > maxTitre) {
+        while (titre.length > 1 && doc.getTextWidth(titre + '…') > maxTitre) titre = titre.slice(0, -1);
+        titre = titre.trimEnd() + '…';
+    }
+    doc.text(titre, M + 10, M + 27);
     let lx = M + 10;
     const ly = M + PAGE.h - 2 * M - 8.5;
     doc.setFontSize(6.2);

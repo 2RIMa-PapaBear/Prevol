@@ -419,6 +419,7 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 ## Journal des versions
 <!-- Journal régénéré automatiquement par scripts/update-docs.mjs à chaque `npm run pub`. -->
 <!-- debut journal -->
+- **2026-12-05** — Corrections de fiabilité : heures NOTAM et AZBA en UTC avec « Z », nuit aéronautique suivie à l'heure, vent traversier supérieur à la…
 - **2026-12-05** — Vue nav : un second clic sur « TAF destination » ne prend plus la destination pour le départ (le METAR départ affichait la destination et…
 - **2026-12-04** — Sélecteur départ / destination : pastille du code OACI sur un jeton de couleur
 - **2026-12-04** — Sélecteur de la vue nav plus clair : « METAR départ » et « TAF destination », avec le code OACI de chaque terrain
@@ -433,9 +434,8 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 - **2026-12-02** — Météo : vent, visibilité/plafond, température et QNH rangés dans la carte Observation (puces en double supprimées) ; sur téléphone, rose et…
 - **2026-12-02** — AIRAC: fréquences eAIP + sup AIP (2026-12-02)
 - **2026-12-01** — Carte : jauge d'altitude affichée seulement si CTR, TMA, R/P/D ou TMZ/RMZ sont cochés dans Espaces ; ATZ, planeurs et SIV jamais filtrés ;…
-- **2026-12-01** — Dégagements : « INCOMPLET » abrégé en « INCPL » dans la colonne Cat., le bouton de dégagement reste visible sur téléphone
 <!-- fin journal -->
-<!-- docs:lastSha=9ce6f0b49cc1e72ef5d66c53b0bf770ef83e92ea -->
+<!-- docs:lastSha=bc7c9c2c64f0c2219f33def3002acadae9adf12f -->
 
 
 

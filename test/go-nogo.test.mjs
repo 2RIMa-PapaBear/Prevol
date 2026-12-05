@@ -1,6 +1,6 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
-import { xwindThresholds, sortReasons, splitReason, phraseVerdict } from '../js/go-nogo.js';
+import { xwindThresholds, sortReasons, splitReason, phraseVerdict, contexteEspaceAerien } from '../js/go-nogo.js';
 
 describe('phraseVerdict (annonce lecteur d\'écran : verdict et titres, sans détails)', () => {
     const r = (level, text) => ({ level, text });
@@ -93,5 +93,21 @@ describe('xwindThresholds (A3 : limite traversier par avion)', () => {
         const t = xwindThresholds(25);
         assert.equal(t.caution, 12);
         assert.equal(t.danger, 25);
+    });
+});
+
+describe('Contexte d\'espace aérien : la nuit suit l\'heure, pas l\'instant du chargement', () => {
+    test('SERA.5005 c) : chargé de jour, le contexte passe à la nuit après le coucher du soleil', () => {
+        const avant = globalThis.SunCalc;
+        const h = (hh, mm) => new Date(Date.UTC(2026, 11, 5, hh, mm));
+        globalThis.SunCalc = { getTimes: () => ({ sunrise: h(7, 30), sunset: h(15, 55), dawn: h(6, 55), dusk: h(16, 35) }) };
+        try {
+        let t = Date.UTC(2026, 11, 5, 12, 0);
+        const ctx = contexteEspaceAerien({ controlled: false }, 48.85, 2.35, () => new Date(t));
+        assert.equal(ctx.isNight, false);
+        t = Date.UTC(2026, 11, 5, 22, 0);
+        assert.equal(ctx.isNight, true);
+        assert.equal({ ...ctx }.isNight, true);
+        } finally { globalThis.SunCalc = avant; }
     });
 });

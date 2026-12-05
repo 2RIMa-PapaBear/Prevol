@@ -168,9 +168,11 @@ export function waypointFracs(profile, waypoints) {
     const fr = [];
     for (const wp of waypoints) {
         if (wp?.lat == null || wp?.lon == null) return null;
+        // Les étapes se suivent : chacune est cherchée après la précédente (circuit fermé, aller-retour).
+        const apres = fr.length ? fr[fr.length - 1] : -Infinity;
         let best = null, bestD = Infinity;
         for (const p of profile.points) {
-            if (p.lat == null || p.lon == null) continue;
+            if (p.lat == null || p.lon == null || !(p.frac >= apres)) continue;
             const d = _haversineNm(p.lat, p.lon, wp.lat, wp.lon);
             if (d < bestD) { bestD = d; best = p.frac; }
         }

@@ -258,8 +258,11 @@ export function selectBestRunway(runways, wind, forcedId = null, magDeclination 
         const m1 = parts[0].match(/(\d{2}[LRC]?)(?:.*?(\d{3})°?)?/);
         const m2 = parts[1].match(/(\d{2}[LRC]?)(?:.*?(\d{3})°?)?/);
         if(!m1 || !m2) return null;
-        const name1 = m1[1].replace(/[^\dLRC]/g,''), hdg1 = m1[2] ? parseInt(m1[2], 10) : parseInt(name1, 10)*10;
-        const name2 = m2[1].replace(/[^\dLRC]/g,''), hdg2 = m2[2] ? parseInt(m2[2], 10) : parseInt(name2, 10)*10;
+        // Le cap explicite (« 05 (060°) ») est vrai (openAIP trueHeading) ; le numéro de
+        // piste est magnétique. Le vent étant comparé en magnétique, le cap vrai est converti.
+        const enMag = (vrai) => ((Math.round(vrai - (Number.isFinite(magDeclination) ? magDeclination : 0)) % 360) + 360) % 360 || 360;
+        const name1 = m1[1].replace(/[^\dLRC]/g,''), hdg1 = m1[2] ? enMag(parseInt(m1[2], 10)) : parseInt(name1, 10)*10;
+        const name2 = m2[1].replace(/[^\dLRC]/g,''), hdg2 = m2[2] ? enMag(parseInt(m2[2], 10)) : parseInt(name2, 10)*10;
         let hw1 = magWindDir !== null ? wind.speed * Math.cos((magWindDir - hdg1) * Math.PI / 180) : 0;
         let hw2 = magWindDir !== null ? wind.speed * Math.cos((magWindDir - hdg2) * Math.PI / 180) : 0;
         let activeName = name1, activeHdg = hdg1, oppName = name2, oppHdg = hdg2, activeHw = hw1;
@@ -318,7 +321,7 @@ export function getForecastAtHour(tafData, targetHour) {
         if (targetHour >= b.start && targetHour < b.end) {
             const tVisi = b.visi || activeVisiStr;
             const tNuage = b.nuage || activeNuageStr;
-            const tCatObj = getFlightCategory(parseVisiToMeters(tVisi), getCeiling(tNuage));
+            const tCatObj = withUnknownCategory(getFlightCategory(parseVisiToMeters(tVisi), getCeiling(tNuage)), tVisi, tNuage);
 
             if (tCatObj.cat !== 'VMC') {
                 const getSev = (c) => c === 'IMC' ? 3 : (c === 'MARGINAL' ? 2 : 1);

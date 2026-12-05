@@ -68,7 +68,7 @@ import { clearElevationChart, refreshElevationChart } from './elevation-chart.js
 import { greatCircleDistanceNm, cheapestWaypointInsertion, trierDestinations, escaleCode } from './flight-planner.js';
 import { initCockpitMode, toggleCockpitMode } from './cockpit-mode.js';
 import { initPanelOrder } from './panel-order.js';
-import { openShareModal, hasPermalink, readPermalink } from './permalink.js';
+import { openShareModal, hasPermalink, readPermalink, permalienValide } from './permalink.js';
 import { initWatchdog, openWatchdogPanel, getWatchdogSettings } from './watchdog.js';
 import { fetchAirportByIcao } from './openaip.js';
 import { initPlanIo, readCurrentPlan, restorePlan } from './flight-plan-io.js';
@@ -132,7 +132,7 @@ export function handleDestinationChange() {
             state.routePoses = []; state.routeTouches = [];
         } else {
             const wpInput = document.getElementById('fp-waypoints');
-            const wps = wpInput?.value.trim() ? parseWaypointsField(wpInput.value) : [];
+            const wps = wpInput?.value.trim() ? parseWaypointsField(wpInput.value, { dep: depForNav, dest: toIcao }) : [];
             state.route = wps.length ? [depForNav, ...wps, toIcao] : null;
             state.routePoses = (state.routePoses || []).filter(c => wps.includes(escaleCode(c)));
         }
@@ -273,14 +273,6 @@ async function _enrichFromOpenAIP(icao) {
     const enriched = await fetchAirportByIcao(icao);
     if (!enriched) return;
     enrichAirport(icao, enriched);
-    if (typeof enriched.magneticDeclination === 'number') {
-        try {
-            const LS_KEY = 'magvar-cache';
-            const cache = JSON.parse(localStorage.getItem(LS_KEY) || '{}');
-            cache[icao.toUpperCase()] = enriched.magneticDeclination;
-            localStorage.setItem(LS_KEY, JSON.stringify(cache));
-        } catch {  }
-    }
     // Le pilote a changé de terrain pendant la requête : les données restent en mémoire, l'affichage ne bouge pas.
     if (String(state.requestedIcao || '').toUpperCase() !== String(icao).toUpperCase()) return;
     showFrequenciesWidget(icao);
@@ -1176,12 +1168,12 @@ document.addEventListener('DOMContentLoaded', async function () {
     });
     resizeObserver.observe(document.getElementById('graphScroll'));
     if (hasPermalink()) {
-        const link = readPermalink();
-        if (link.icao && /^[A-Z][A-Z0-9]{3}$/.test(link.icao)) {
+        const link = permalienValide(readPermalink());
+        if (link.icao) {
             const input = document.getElementById('icaoInput');
             if (input) input.value = link.icao;
             if (link.mode === 'nav') setFlightMode('nav');
-            const destVal = /^[A-Z][A-Z0-9]{3}$/.test(link.dest || '') ? link.dest : null;
+            const destVal = link.dest;
             if (destVal) {
                 const toInput = document.getElementById('route-to-input');
                 if (toInput) toInput.value = destVal;
@@ -1189,8 +1181,12 @@ document.addEventListener('DOMContentLoaded', async function () {
                 const toNameEl = document.getElementById('route-to-name');
                 if (toNameEl) toNameEl.textContent = apt?.name || (state.lang === 'fr' ? '(terrain inconnu)' : '(unknown airfield)');
             }
-            setTimeout(() => telechargerMessage(link.taf ? 'taf' : 'metar'), 300);
-            if (destVal && link.wp && /^([A-Z][A-Z0-9]{3})(\s+[A-Z][A-Z0-9]{3})*$/.test(link.wp)) {
+            setTimeout(() => {
+                telechargerMessage(link.taf ? 'taf' : 'metar');
+                // Heure du graphique partagée : posée après la remise à zéro du chargement, avant le tracé.
+                if (link.t != null) state.manualTargetHour = link.t;
+            }, 300);
+            if (destVal && link.wp) {
                 const wps = link.wp;
                 const inject = (tries) => {
                     const wpInput = document.getElementById('fp-waypoints');

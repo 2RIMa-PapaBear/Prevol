@@ -5,7 +5,7 @@ import { cachePrevolGet, cachePrevolPut } from './idb.js';
 import { makeCollapsible } from './collapsible.js';
 import { bandeauAgeNotam } from './data-age.js';
 import { distanceNm } from './geo.js';
-import { analyserNotams, bandeauHtml, fenetreVol, libelleNiveau, libelleSujet, libelleNotes } from './notam-hazards.js';
+import { analyserNotams, bandeauHtml, fenetreVolCible, libelleNiveau, libelleSujet, libelleNotes } from './notam-hazards.js';
 
 const isFr = () => state.lang === 'fr';
 const CATS = () => (isFr() ? {
@@ -76,8 +76,10 @@ export function notamPeriod(n) {
         const p = (x) => String(x).padStart(2, '0');
         return `${p(d.getUTCDate())}/${p(d.getUTCMonth() + 1)} ${p(d.getUTCHours())}:${p(d.getUTCMinutes())}Z`;
     };
-    let s = n.startValidityFormat || fmt(n.startValidity);
-    const fin = n.endValidityFormat || fmt(n.endValidity);
+    // Validités SOFIA en UTC : « Z » après chaque heure qui ne l'a pas.
+    const z = (v) => String(v || '').replace(/(\b\d{2}:\d{2})(?!\d|Z|\s*UTC)/g, '$1Z');
+    let s = z(n.startValidityFormat) || fmt(n.startValidity);
+    const fin = z(n.endValidityFormat) || fmt(n.endValidity);
     s = `${s || '?'} → ${fin || '?'}`;
     if (n.itemD && n.itemD.trim()) s += ` (${n.itemD.trim()})`;
     return s;
@@ -242,6 +244,25 @@ export function normaliserPib(pib) {
     if (L?.ADDepAdes && !Object.values(L.ADDep || {}).some(v => Array.isArray(v) && v.length)) {
         L.ADDep = L.ADDepAdes;
         delete L.ADDepAdes;
+    }
+    // SOFIA livre les terrains survolés, les dégagements et « Autres » en liste de blocs par terrain
+    // ({ code, name, catégorie: [NOTAM] }) : on les fusionne par catégorie, sans doublon, comme le relais
+    // le fait quand il assemble des tronçons. Sinon ces NOTAM n'étaient ni affichés ni analysés.
+    for (const key of ['ADDeg', 'ADSur', 'Other']) {
+        if (!Array.isArray(L?.[key])) continue;
+        const cat = {}, vus = new Set();
+        for (const blk of L[key]) {
+            for (const [k, list] of Object.entries(blk || {})) {
+                if (!Array.isArray(list)) continue;
+                for (const n of list) {
+                    const id = n?.id != null ? String(n.id) : null;
+                    if (!n || (id && vus.has(id))) continue;
+                    if (id) vus.add(id);
+                    (cat[k] = cat[k] || []).push(n);
+                }
+            }
+        }
+        L[key] = cat;
     }
     return pib;
 }
@@ -488,7 +509,7 @@ export function _renderPib(pib, planRoute = [], opts = {}) {
             html += `<details class="notam-li">
                 <summary class="notam-toggle">
                     <input type="checkbox" checked class="notam-cat-ckb notam-check">
-                    <span>${cats[cat] || cat} (${list.length})</span>${_marqueCat(list, opts.hazards)}
+                    <span>${escapeHtml(cats[cat] || cat)} (${list.length})</span>${_marqueCat(list, opts.hazards)}
                 </summary>
                 <ul class="notam-list">${_trier(list, opts.hazards).map(n => _notamHtml(n, opts.hazards)).join('')}</ul>
             </details>`;
@@ -502,7 +523,11 @@ export function planFlUpper() {
     return Math.ceil(v / 100) + 10;
 }
 
-async function _search(body, planRoute) {
+// Numéro de la dernière recherche : la réponse d'une recherche dépassée (route changée entre-temps) est ignorée.
+let _searchSeq = 0;
+const _corpsBranches = new WeakSet();
+export async function _search(body, planRoute) {
+    const jeton = ++_searchSeq;
     const tr = isFr();
     body.innerHTML = `<p class="notam-msg">${tr ? 'Recherche du dossier NOTAM…' : 'Fetching NOTAM…'}</p>`;
     const local = !!planRoute._local;
@@ -536,6 +561,7 @@ async function _search(body, planRoute) {
         }
         pib = await fetchRoutePib(req);
     }
+    if (jeton !== _searchSeq) return;
     if (pib.error) {
         body.innerHTML = `<p class="notam-error">${tr ? 'Erreur : ' : 'Error: '}${escapeHtml(pib.error)}</p>`;
         return;
@@ -578,10 +604,19 @@ async function _afficherDossier(body, planRoute, pib, ts) {
     body.appendChild(counter);
     const majCounter = () => {
         const sel = getSelectedNotams().length;
-        counter.textContent = isFr()
+        const c = body.querySelector?.('#notam-pdf-counter') || counter;
+        c.textContent = isFr()
             ? `${sel}/${_flat.length} NOTAM cochés → inclus dans le dossier de vol PDF`
             : `${sel}/${_flat.length} NOTAM checked → included in the nav log PDF`;
     };
+    // La zone des résultats est réutilisée à chaque actualisation : ses écouteurs ne sont posés qu'une fois.
+    if (!_corpsBranches.has(body)) _brancherResultats(body, majCounter);
+    majCounter();
+    body.appendChild(again);
+    again.addEventListener('click', () => _search(body, planRoute));
+}
+function _brancherResultats(body, majCounter) {
+    _corpsBranches.add(body);
     const syncCat = (catBox) => {
         const boxes = [...catBox.closest('details').querySelectorAll('.notam-ckb')];
         const checked = boxes.filter(b => b.checked).length;
@@ -614,9 +649,6 @@ async function _afficherDossier(body, planRoute, pib, ts) {
         void li.offsetWidth;
         li.classList.add('nz-flash');
     });
-    majCounter();
-    body.appendChild(again);
-    again.addEventListener('click', () => _search(body, planRoute));
 }
 
 // Contexte de l'analyse (notam-hazards.js) : terrains du plan, fenêtre horaire, altitude, nuit, piste retenue.
@@ -627,7 +659,7 @@ async function _contexteVol(route, local) {
     const nav = state._lastNavPlan;
     const plan = nav?.plan;
     const dur = plan ? (plan.isMultiLeg ? plan.totalTimeMin : plan.legTimeMin) : null;
-    const { fromMs, toMs } = fenetreVol(Date.now(), state.planDepartHour ?? state.manualTargetHour, dur);
+    const { fromMs, toMs } = fenetreVolCible(Date.now(), state.planDepartHour, state.lastParsed, state.manualTargetHour, dur);
     let cruiseAltFt = Number(plan?.cruiseAltFt);
     if (!Number.isFinite(cruiseAltFt)) cruiseAltFt = parseInt(document.getElementById('fp-cruise-alt')?.value || '', 10);
     const runways = {};

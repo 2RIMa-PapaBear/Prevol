@@ -76,6 +76,20 @@ function _trunc(doc, text, maxW) {
     while (t.length > 1 && doc.getTextWidth(t + '…') > maxW) t = t.slice(0, -1);
     return t + '…';
 }
+// Texte ramené à maxW : police réduite jusqu'à minSize, puis coupé sur `lignes` lignes, la dernière tronquée.
+function _ajuste(doc, text, maxW, size, minSize, lignes = 1) {
+    const t = String(text ?? '');
+    for (let sz = size; sz >= minSize - 1e-9; sz -= 0.5) {
+        doc.setFontSize(sz);
+        if (doc.getTextWidth(t) <= maxW) return { size: sz, lines: [t] };
+    }
+    doc.setFontSize(minSize);
+    const coupees = lignes > 1 ? doc.splitTextToSize(t, maxW) : [t];
+    const lines = coupees.slice(0, lignes);
+    if (coupees.length > lignes) lines[lignes - 1] = coupees.slice(lignes - 1).join(' ');
+    lines[lines.length - 1] = _trunc(doc, lines[lines.length - 1], maxW);
+    return { size: minSize, lines };
+}
 function _footer(doc, isFr) {
     doc.setFont('helvetica', 'normal'); doc.setFontSize(6); _setInk(doc, MUTED);
     const pw = doc.internal.pageSize.getWidth(), ph = doc.internal.pageSize.getHeight();
@@ -110,6 +124,12 @@ function _cell(doc, x, yc, w, h, label, value, opt = {}) {
     doc.setFont('courier', 'bold'); doc.setFontSize(opt.size || 10.5);
     _setInk(doc, opt.color || INK);
     const wrap = !uneLigne;
+    if (opt.lignes === 2 && doc.getTextWidth(String(value ?? '—')) > w - 14) {
+        const { lines } = _ajuste(doc, value, w - 14, (opt.size || 10.5) - 1, 7, 2);
+        if (lines.length === 1) doc.text(lines[0], x + 7, yc + h - 7);
+        else doc.text(lines, x + 7, yc + h - 13.5, { lineHeightFactor: 1.05 });
+        return;
+    }
     doc.text(_trunc(doc, value ?? '—', w - 14), x + 7, yc + h - (wrap ? 5 : 7));
 }
 function _section(doc, L, R, title, ys) {
@@ -465,7 +485,8 @@ function _drawCalcPage(doc, c) {
     doc.setDrawColor(...INK); doc.setLineWidth(0.8);
     doc.rect(15, 29.9, 388.6, 551.9, 'S');
     doc.setFont('courier', 'normal'); doc.setFontSize(8); _setInk(doc, MUTED);
-    doc.text(c.routeTitle || `${c.fromIcao} - ${c.toIcao}`, L + 1.5, 45);
+    doc.text(_ajuste(doc, c.routeTitle || `${c.fromIcao} - ${c.toIcao}`, 403.6 - 3 - (L + 1.5), 8, 5.5).lines[0], L + 1.5, 45);
+    doc.setFontSize(8);
     const RIGHT_X = MID + 12, HALF_W = 180;
     doc.setFont('helvetica', 'bold'); doc.setFontSize(6.5); _setInk(doc, MUTED);
     doc.text(fr ? 'DÉPART' : 'FROM', L + 1.5, 57, { charSpace: 0.6 });
@@ -479,7 +500,7 @@ function _drawCalcPage(doc, c) {
     doc.line(MID + 2.5, 69.5, MID + 7, 65.5);
     let y = 80;
     cell(L, y, W, 29, fr ? 'Waypoints (optionnel)' : 'Waypoints (optional)',
-         c.waypoints || '—', { color: c.waypoints ? BLUE : MUTED });
+         c.waypoints || '—', { color: c.waypoints ? BLUE : MUTED, lignes: 2 });
     y += 33;
     const pw = (W - 4 * 7 - 68) / 4;
     cell(L, y, pw, 29, fr ? 'Alt. croisière (ft)' : 'Cruise alt (ft)', c.cruiseAltFt ?? '—', { color: BLUE });
@@ -1734,8 +1755,10 @@ function notamPeriodLocal(n, isFr) {
         const p = (x) => String(x).padStart(2, '0');
         return `${p(d.getUTCDate())}/${p(d.getUTCMonth() + 1)} ${p(d.getUTCHours())}:${p(d.getUTCMinutes())}Z`;
     };
-    let s = n.startValidityFormat || fmt(n.startValidity);
-    return `${s || '?'} → ${n.endValidityFormat || fmt(n.endValidity) || '?'}${n.itemD ? ' (' + n.itemD.trim() + ')' : ''}`;
+    // Validités SOFIA en UTC : « Z » après chaque heure qui ne l'a pas (comme notamPeriod, notam.js).
+    const z = (v) => String(v || '').replace(/(\b\d{2}:\d{2})(?!\d|Z|\s*UTC)/g, '$1Z');
+    let s = z(n.startValidityFormat) || fmt(n.startValidity);
+    return `${s || '?'} → ${z(n.endValidityFormat) || fmt(n.endValidity) || '?'}${n.itemD ? ' (' + n.itemD.trim() + ')' : ''}`;
 }
 function notamBodyLocal(n) {
     return (n.multiLanguage && n.multiLanguage.itemE) || n.itemE || '';
@@ -1763,7 +1786,8 @@ export function drawVacPages(doc, vacs, isFr = true) {
             } catch (e) { console.warn('page VAC non insérée :', e.message); }
             doc.setFont('helvetica', 'normal'); doc.setFontSize(5.5);
             doc.setTextColor(100, 116, 139);
-            doc.text('Source : SIA — carte d’atterrissage à vue. Document d’aide à la préparation.',
+            doc.text(isFr ? 'Source : SIA — carte d’atterrissage à vue. Document d’aide à la préparation.'
+                : 'Source: SIA — visual approach chart. Preparation aid.',
                 pw / 2, ph - 4, { align: 'center' });
             doc.setTextColor(...INK);
         });
@@ -1783,9 +1807,10 @@ export function drawFileCover(doc, d) {
     doc.setTextColor(100, 116, 139);
     doc.text(d.generatedLabel, W / 2, y, { align: 'center' });
     y += 16;
-    doc.setFont('helvetica', 'bold'); doc.setFontSize(11); _setInk(doc, INK);
-    doc.text(String(d.routeLabel || '').replace(/→/g, '-'), W / 2, y, { align: 'center' });
-    y += 12;
+    doc.setFont('helvetica', 'bold'); _setInk(doc, INK);
+    const titre = _ajuste(doc, String(d.routeLabel || '').replace(/→/g, '-'), W - 2 * M, 11, 8, 2);
+    titre.lines.forEach((l, i) => doc.text(l, W / 2, y + i * (titre.size + 2), { align: 'center' }));
+    y += 12 + (titre.lines.length - 1) * (titre.size + 2);
     doc.setFont('helvetica', 'normal'); doc.setFontSize(8.5);
     doc.setTextColor(71, 85, 105);
     doc.text(d.aircraftLabel, W / 2, y, { align: 'center' });
@@ -1815,11 +1840,13 @@ export function drawFileCover(doc, d) {
         doc.setDrawColor(...LINE); doc.setLineWidth(0.5);
         doc.rect(M, y, W - 2 * M, h);
         doc.setFont('helvetica', 'bold'); doc.setFontSize(8.5); _setInk(doc, INK);
-        doc.text('Cartes VAC', M + 8, y + 13);
+        doc.text(d.isFr ? 'Cartes VAC' : 'VAC charts', M + 8, y + 13);
         let vy = y + 27;
         for (const v of d.vac) {
-            const seen = v.ts
-                ? new Date(v.ts).toLocaleString([], { timeZone: 'UTC', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) + ' UTC'
+            const p2 = (n) => String(n).padStart(2, '0');
+            const dt = v.ts ? new Date(v.ts) : null;
+            const seen = dt
+                ? `${p2(dt.getUTCDate())}/${p2(dt.getUTCMonth() + 1)} ${p2(dt.getUTCHours())}:${p2(dt.getUTCMinutes())}Z`
                 : null;
             doc.setFont('helvetica', 'bold'); doc.setFontSize(8);
             doc.text(v.icao, M + 8, vy);

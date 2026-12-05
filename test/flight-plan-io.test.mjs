@@ -181,3 +181,21 @@ describe('parseGpx — rtept sans nom / attributs inversés (N6+N7, audit 27/09)
         assert.ok(Math.abs(pts[1].lat - 48.07) < 1e-5);
     });
 });
+
+describe('Import KML/GPX d\'autres logiciels', () => {
+    test('KML : <Placemark id="…"> est lu comme les autres', () => {
+        const kml = '<kml><Document><Placemark id="p1"><name>LFPN</name><Point><coordinates>2.11,48.75,0</coordinates></Point></Placemark>'
+            + '<Placemark id="p2"><name>LFPT</name><Point><coordinates>2.04,49.10,0</coordinates></Point></Placemark></Document></kml>';
+        assert.deepEqual(parseKml(kml).map(p => p.name), ['LFPN', 'LFPT']);
+    });
+    test('KML et GPX : nom en CDATA conservé', () => {
+        const kml = '<kml><Placemark><name><![CDATA[Étang & phare]]></name><Point><coordinates>2.1,48.7,0</coordinates></Point></Placemark></kml>';
+        assert.equal(parseKml(kml)[0].name, 'Étang & phare');
+        const gpx = '<gpx><rte><rtept lat="48.7" lon="2.1"><name><![CDATA[Étang & phare]]></name></rtept><rtept lat="49" lon="2"/></rte></gpx>';
+        assert.equal(parseGpx(gpx)[0].name, 'Étang & phare');
+    });
+    test('GPX : attributs lat/lon entre apostrophes', () => {
+        const gpx = "<gpx><rte><rtept lat='48.75' lon='2.11'><name>A</name></rtept><rtept lat='49.1' lon='-2.04'/></rte></gpx>";
+        assert.deepEqual(parseGpx(gpx).map(p => [p.lat, p.lon]), [[48.75, 2.11], [49.1, -2.04]]);
+    });
+});

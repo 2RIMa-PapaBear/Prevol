@@ -14,8 +14,15 @@ const DEFAULT_AIRCRAFT = (() => {
 function _uid() {
     return 'ac_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7);
 }
+// Identifiant d'avion sûr à placer dans un attribut HTML (data-id) ou une clé de stockage.
+const _idValide = (id) => typeof id === 'string' && /^[\w-]{1,64}$/.test(id);
 export function getFleet() {
-    let fleet = _readLs(LS_FLEET, []);
+    // Clé abîmée (valeur brute écrite par la synchro, édition à la main) : on garde les seuls avions lisibles.
+    const lu = _readLs(LS_FLEET, []);
+    let fleet = Array.isArray(lu) ? lu.filter(a => a && typeof a === 'object' && !Array.isArray(a)) : [];
+    if (!Array.isArray(lu) || fleet.length !== lu.length) {
+        if (fleet.length) _writeLs(LS_FLEET, fleet);
+    }
     if (fleet.length === 0) {
         const oldRef = _readLs('ac-takeoff-ref', null);
         if (oldRef && typeof oldRef.groundRoll === 'number') {
@@ -40,7 +47,7 @@ export function getFleet() {
     }
     let firstRepaired = null;
     for (const a of fleet) {
-        if (typeof a.id !== 'string' || !a.id) {
+        if (!_idValide(a.id)) {
             a.id = _uid();
             if (!firstRepaired) firstRepaired = a;
         }
@@ -249,7 +256,7 @@ export function normalizeFleetImport(data) {
     for (const a of list) {
         if (!a || typeof a !== 'object') return null;
         const ac = _sanitize(a);
-        if (typeof ac.id !== 'string' || !ac.id) ac.id = _uid();
+        if (!_idValide(ac.id)) ac.id = _uid();
         fleet.push(ac);
     }
     const activeId = fleet.some(a => a.id === data.activeId) ? data.activeId : fleet[0].id;
@@ -455,7 +462,7 @@ function _sanitize(data) {
         ldgFifty: isNaN(lf) || lf <= 0 ? null : lf,
         wb: _sanitizeWb(data.wb),
     };
-    if (typeof data.id === 'string' && data.id) out.id = data.id;
+    if (_idValide(data.id)) out.id = data.id;
     return out;
 }
 // Valeurs que le stockage a refusées (plein, navigation privée), gardées en texte JSON et relues à leur place

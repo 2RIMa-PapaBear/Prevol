@@ -60,12 +60,12 @@ function _altRange(altAt, fa, fb) {
 
 // Position verticale de la route par rapport à la zone :
 //  traverse : la route passe dans la tranche [lo, up] ;
-//  dessous  : la zone est au-dessus de la route (plancher >= altitude maxi prévue) ;
-//  dessus   : la zone est sous la route (plafond <= altitude mini prévue).
+//  dessous  : la zone est au-dessus de la route (plancher > altitude maxi prévue ; limites comprises dans la zone) ;
+//  dessus   : la zone est sous la route (plafond < altitude mini prévue).
 export function verticalRelation(lo, up, alt) {
     if (!alt) return { rel: 'traverse', margeFt: null };
-    if (Number.isFinite(lo) && lo >= alt.max) return { rel: 'dessous', margeFt: lo - alt.max };
-    if (Number.isFinite(up) && up <= alt.min) return { rel: 'dessus', margeFt: alt.min - up };
+    if (Number.isFinite(lo) && lo > alt.max) return { rel: 'dessous', margeFt: lo - alt.max };
+    if (Number.isFinite(up) && up < alt.min) return { rel: 'dessus', margeFt: alt.min - up };
     return { rel: 'traverse', margeFt: null };
 }
 

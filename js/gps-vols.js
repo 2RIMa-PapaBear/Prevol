@@ -125,7 +125,10 @@ export function suivreChrono(etat, fix, seuilMs) {
                 startT = null; belowT = null; trouDebut = null;
             }
         } else if (startT) {
-            if (belowT == null) belowT = t;
+            // Seul un fix précis et lent ouvre l'attente de l'atterrissage ; un fix rapide, même imprécis,
+            // l'annule ; un fix sans vitesse ou lent mais imprécis ne prouve rien (ni posé, ni en vol).
+            if (Number.isFinite(spd) && spd >= seuilMs) belowT = null;
+            else if (belowT == null) { if (net) belowT = t; }
             else if (t - belowT >= CHRONO_STOP_MS) {
                 evt = { type: 'atterrissage', t: belowT };
                 startT = null; belowT = null;
@@ -223,15 +226,15 @@ ${arrays.map(a => `          <gx:SimpleArrayData name="${a.n}">
 ${a.vals.map(x => `            <gx:value>${x}</gx:value>`).join('\n')}
           </gx:SimpleArrayData>`).join('\n')}
         </ExtendedData>` : '';
+    const escK = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
     const route = (routePts && routePts.length >= 2)
         ? `\n    <Placemark>
-      <name>${routePts[0].name}-${routePts[routePts.length - 1].name}${routeLabel ? ' ' + routeLabel : ''}</name>
+      <name>${escK(`${routePts[0].name}-${routePts[routePts.length - 1].name}${routeLabel ? ' ' + routeLabel : ''}`)}</name>
       <Style><LineStyle><color>fff8bd38</color><width>3</width></LineStyle></Style>
       <LineString><coordinates>${routePts.map(p => `${p.lon.toFixed(6)},${p.lat.toFixed(6)},0`).join(' ')}</coordinates></LineString>
     </Placemark>`
         : '';
     const { avion, reg } = aircraftMention();
-    const escK = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
     const desc = avion ? `\n    <description>${escK(avion)}</description>` : '';
     const nom = reg ? `${reg} · ${volName(v)}` : volName(v);
     return `<?xml version="1.0" encoding="UTF-8"?>

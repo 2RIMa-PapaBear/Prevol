@@ -40,6 +40,11 @@ export function getDeclinationForIcao(icao, coords = null) {
 function _declinationForIcao(icao) {
     if (!icao) return null;
     const key = String(icao).toUpperCase();
+    // Point libre : il peut être déplacé ou son nom réutilisé ailleurs, la déclinaison suit sa position.
+    const libre = memoGet(icao) || memoGet(key);
+    if (libre?.freeWp && Number.isFinite(libre.lat) && Number.isFinite(libre.lon)) {
+        return getMagneticDeclination(libre.lat, libre.lon);
+    }
 
     if (_sessionCache.has(key)) return _sessionCache.get(key);
     const sia = getOfficialDeclination(key);

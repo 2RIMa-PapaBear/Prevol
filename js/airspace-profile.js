@@ -42,15 +42,30 @@ function _pointInRing(lat, lon, ring) {
     }
     return inside;
 }
+// Axes de voltige du SIA : anneau d'aire nulle (2 points distincts). Le ray-casting n'y voit jamais rien :
+// ils se lisent comme un segment, avec une marge latérale d'1 NM.
+const AXE_MARGE_NM = 1;
+function _distSegmentNm(lat, lon, a, b) {
+    const k = Math.cos(lat * Math.PI / 180);
+    const ax = (a[0] - lon) * k, ay = a[1] - lat, bx = (b[0] - lon) * k, by = b[1] - lat;
+    const dx = bx - ax, dy = by - ay, l2 = dx * dx + dy * dy;
+    const t = l2 ? Math.max(0, Math.min(1, -(ax * dx + ay * dy) / l2)) : 0;
+    return Math.hypot(ax + t * dx, ay + t * dy) * 60;
+}
+function _dansAnneau(lat, lon, ring) {
+    const distincts = [];
+    for (const p of ring) if (!distincts.some(q => q[0] === p[0] && q[1] === p[1])) distincts.push(p);
+    if (distincts.length === 2) return _distSegmentNm(lat, lon, distincts[0], distincts[1]) <= AXE_MARGE_NM;
+    return _pointInRing(lat, lon, ring);
+}
 export function pointInAirspace(lat, lon, geometry, radiusKm = 5) {
     if (!geometry) return false;
     const type = geometry.type;
-    if (type === 'Polygon') {
-        return geometry.coordinates.some(ring => _pointInRing(lat, lon, ring));
-    }
-    if (type === 'MultiPolygon') {
-        return geometry.coordinates.some(poly => poly.some(ring => _pointInRing(lat, lon, ring)));
-    }
+    // GeoJSON : premier anneau = contour extérieur, les suivants = trous.
+    const dansPoly = (poly) => !!poly?.length && _dansAnneau(lat, lon, poly[0])
+        && !poly.slice(1).some(trou => _pointInRing(lat, lon, trou));
+    if (type === 'Polygon') return dansPoly(geometry.coordinates);
+    if (type === 'MultiPolygon') return geometry.coordinates.some(dansPoly);
     if (type === 'Point') {
         const [clon, clat] = geometry.coordinates;
         return distanceNm(lat, lon, clat, clon) * 1.852 <= radiusKm;
@@ -212,9 +227,10 @@ export function computeRouteAirspaces(points, items, opts) {
                 overl.cls ??= s.cls;
                 overl.act ??= s.act;
                 overl.hor ??= s.hor;
+                overl.horTxt ??= s.horTxt;
                 overl.freq ??= s.freq;
             } else {
-                list.push({ fa: s.fa, fb: s.fb, lo: s.lo, up: s.up, cls: s.cls, zone: s.zone, freq: s.freq, act: s.act, hor: s.hor });
+                list.push({ fa: s.fa, fb: s.fb, lo: s.lo, up: s.up, cls: s.cls, zone: s.zone, freq: s.freq, act: s.act, hor: s.hor, horTxt: s.horTxt });
                 byZone.set(zk, list);
             }
         }

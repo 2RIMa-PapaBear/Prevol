@@ -90,11 +90,17 @@ export function parseGpx(text) {
     }
     return pts;
 }
+// <name>, en clair ou en CDATA (Google Earth, SkyDemon…).
+function _nomXml(bloc) {
+    const m = bloc.match(/<name>\s*(?:<!\[CDATA\[([\s\S]*?)\]\]>|([^<]*))\s*<\/name>/);
+    if (!m) return '';
+    return (m[1] != null ? m[1] : _xmlDecode(m[2] || '')).trim();
+}
 function _gpxPoint(attrs, inner) {
-    const lat = (attrs.match(/\blat="([-\d.]+)"/) || [])[1];
-    const lon = (attrs.match(/\blon="([-\d.]+)"/) || [])[1];
+    const lat = (attrs.match(/\blat=["']([-\d.]+)["']/) || [])[1];
+    const lon = (attrs.match(/\blon=["']([-\d.]+)["']/) || [])[1];
     if (lat == null || lon == null) return null;
-    const name = _xmlDecode((inner.match(/<name>([^<]*)<\/name>/) || [])[1] || '').trim();
+    const name = _nomXml(inner);
     return { lat: parseFloat(lat), lon: parseFloat(lon), name };
 }
 
@@ -119,18 +125,17 @@ ${marks}
 }
 export function parseKml(text) {
     const pts = [];
-    const pm = /<Placemark>([\s\S]*?)<\/Placemark>/g;
+    const pm = /<Placemark\b[^>]*>([\s\S]*?)<\/Placemark>/g;
     let m;
     while ((m = pm.exec(text)) !== null) {
         const block = m[1];
-        const nm = block.match(/<name>([^<]*)<\/name>/);
         const co = block.match(/<coordinates>([^<]*)<\/coordinates>/);
         if (!co) continue;
         if (/<LineString|<Polygon|<Track/.test(block)) continue;
         const xyz = co[1].trim().split(/[\s,]+/).map(Number);
         if (!isFinite(xyz[0]) || !isFinite(xyz[1])) continue;
         if (co[1].trim().split(/\s+/).length > 1) continue;
-        pts.push({ lat: xyz[1], lon: xyz[0], name: _xmlDecode(nm ? nm[1] : '').trim() });
+        pts.push({ lat: xyz[1], lon: xyz[0], name: _nomXml(block) });
     }
     return pts;
 }

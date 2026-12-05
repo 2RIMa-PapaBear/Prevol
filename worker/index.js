@@ -533,6 +533,9 @@ function md5 ( str ) {
 }
 
 
+// AEROWEB répond en ISO-8859-1 : text() décoderait en UTF-8 et remplacerait chaque accent par U+FFFD.
+const texteLatin1 = async (r) => new TextDecoder('iso-8859-1').decode(await r.arrayBuffer());
+
 async function sigmetFrance(request, env, ctx) {
     if (!env.AEROWEB_USER || !env.AEROWEB_PASS) {
         return reponse(503, JSON.stringify({ error: 'secrets AEROWEB absents (wrangler secret put AEROWEB_USER / AEROWEB_PASS)' }), 'application/json');
@@ -544,7 +547,7 @@ async function sigmetFrance(request, env, ctx) {
     const cle = new Request(AEROWEB + '/sigmet/' + codes, { method: 'GET' });
     const enCache = await cache.match(cle);
     if (enCache) {
-        const sortie = reponse(200, enCache.body, 'text/xml; charset=ISO-8859-1');
+        const sortie = reponse(200, enCache.body, 'text/xml; charset=UTF-8');
         sortie.headers.set('X-Cache', 'HIT');
         return sortie;
     }
@@ -555,7 +558,7 @@ async function sigmetFrance(request, env, ctx) {
         headers: { 'content-type': 'application/x-www-form-urlencoded', cookie },
         body: 'mode=xml&codes=' + encodeURIComponent(codes),
     });
-    let xml = await r.text();
+    let xml = await texteLatin1(r);
     if (!/<\/root>|<fir/.test(xml)) {
         _aeroSession = { cookie: null, ts: 0 };
         const cookie2 = await aerowebLogin(env);
@@ -564,16 +567,16 @@ async function sigmetFrance(request, env, ctx) {
             headers: { 'content-type': 'application/x-www-form-urlencoded', cookie: cookie2 },
             body: 'mode=xml&codes=' + encodeURIComponent(codes),
         });
-        xml = await r2.text();
+        xml = await texteLatin1(r2);
     }
     if (!/<\/root>|<fir/.test(xml)) {
         return reponse(502, JSON.stringify({ error: 'réponse AEROWEB inattendue' }), 'application/json');
     }
-    const sortie = reponse(200, xml, 'text/xml; charset=ISO-8859-1');
+    const sortie = reponse(200, xml, 'text/xml; charset=UTF-8');
     try {
         ctx.waitUntil(caches.default.put(cle, new Response(xml, {
             headers: {
-                'Content-Type': 'text/xml; charset=ISO-8859-1',
+                'Content-Type': 'text/xml; charset=UTF-8',
                 'Cache-Control': 'public, s-maxage=240',
             },
         })));
@@ -601,7 +604,10 @@ async function handleGet(request, env, ctx) {
 
         const ttl = estSiaCarte ? TTL_PDF_SEC : ttlRelais(cible, params.get('ttl'));
         const cache = caches.default;
-        const cle = new Request(cible.toString(), { method: 'GET' });
+        // La durée demandée fait partie de la clé (paramètre de requête : le cache ignore le fragment) : une copie gardée 300 s ne sert pas une demande à 30 s.
+        const cleUrl = new URL(cible.toString());
+        if (!estSiaCarte) cleUrl.searchParams.set('__ttl', String(ttl));
+        const cle = new Request(cleUrl.toString(), { method: 'GET' });
         const enCache = await cache.match(cle);
         if (enCache) {
             const sortie = reponse(200, enCache.body, enCache.headers.get('Content-Type'));
@@ -610,13 +616,26 @@ async function handleGet(request, env, ctx) {
         }
         // Délai borné : un amont qui ne répond plus (constaté sur aviationweather.gov le 03/11/2026)
         // gardait la requête ouverte au-delà de 15 s ; l'appli bascule plus vite sur son repli.
+        // Redirections suivies à la main : chaque adresse est contrôlée avant d'être appelée (avec « follow »,
+        // la requête partait vers l'hôte redirigé avant le contrôle de l'adresse finale).
         let amont;
         try {
-            amont = await fetch(cible.toString(), {
-                headers: { 'User-Agent': 'papabear56-meteo-relais/1.0' },
-                redirect: 'follow',
-                signal: AbortSignal.timeout(estSiaCarte ? 25000 : 8000),
-            });
+            const signal = AbortSignal.timeout(estSiaCarte ? 25000 : 8000);
+            let adresse = cible;
+            for (let saut = 0; ; saut++) {
+                amont = await fetch(adresse.toString(), {
+                    headers: { 'User-Agent': 'papabear56-meteo-relais/1.0' },
+                    redirect: 'manual',
+                    signal,
+                });
+                if (amont.status < 300 || amont.status > 399) break;
+                let suivante = null;
+                try { suivante = new URL(amont.headers.get('Location') || '', adresse); } catch { }
+                if (saut >= 4 || !suivante || !cibleAutorisee(suivante)) {
+                    return reponse(200, 'PROXY_ERROR: redirection hors hote autorise');
+                }
+                adresse = suivante;
+            }
         } catch (e) {
             const delai = e && (e.name === 'TimeoutError' || e.name === 'AbortError');
             console.error('relais amont injoignable', cible.hostname, e && e.message);

@@ -215,3 +215,29 @@ describe('N15 — visibilité minimale directionnelle', () => {
         assert.equal(r.visiM, 4000);
     });
 });
+
+describe('Minima VFR à l\'heure de départ saisie', () => {
+    const plan = {
+        totalTimeMin: 120, fuel: { groundMin: 30 },
+        waypoints: [{ icao: 'LFAA', lat: 45, lon: 2 }, { icao: 'LFBB', lat: 46, lon: 2 }, { icao: 'LFCC', lat: 47, lon: 2 }],
+        legs: [{ legTimeMin: 60 }, { legTimeMin: 60 }], legPoses: [true],
+    };
+    const NOW = Date.UTC(2026, 11, 5, 8, 0);
+    test('départ dans 3 h : TAF au départ à l\'heure saisie, étape et destination décalées d\'autant', async () => {
+        const { pointsVfrMinima } = await import('../js/vfr-minima.js');
+        const dep = NOW + 3 * 3600000;
+        const pts = pointsVfrMinima(plan, dep, NOW);
+        assert.equal(pts[0].role, 'dep');
+        assert.equal(pts[0].when, dep);
+        assert.equal(pts[0].kind, 'taf', 'un METAR ne dit rien du temps dans 3 h');
+        assert.equal(pts[1].role, 'etape');
+        assert.ok(pts[1].when >= dep + 60 * 60000, 'étape après le départ saisi');
+        assert.equal(pts[2].role, 'dest');
+        assert.equal(pts[2].when, dep + (120 + 25) * 60000, 'atterrissage : vol + sol sans roulage arrivée');
+    });
+    test('départ immédiat : METAR au départ', async () => {
+        const { pointsVfrMinima } = await import('../js/vfr-minima.js');
+        const pts = pointsVfrMinima(plan, NOW, NOW);
+        assert.equal(pts[0].kind, 'metar');
+    });
+});

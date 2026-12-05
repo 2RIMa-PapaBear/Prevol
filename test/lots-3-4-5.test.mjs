@@ -230,3 +230,45 @@ describe('Base d\'aérodromes et file Open-Meteo', async () => {
         assert.doesNotMatch(lire('js/taf-chart-capture.js'), /import\(['"]\.\/app\.js['"]\)/);
     });
 });
+
+describe('Fenêtre des NOTAM à l\'heure choisie sur le graphique TAF', () => {
+    test('heure du curseur comptée depuis le jour de début du TAF, pas depuis aujourd\'hui', async () => {
+        const { fenetreVolCible } = await import('../js/notam-hazards.js');
+        const now = Date.UTC(2026, 11, 5, 8, 0);
+        const taf = { isMetar: false, startYear: 2026, startMonth: 12, startDay: 4 };
+        // TAF commencé le 4 ; curseur à 30 h = le 5 à 06Z.
+        assert.equal(fenetreVolCible(now, null, taf, 30, 60).fromMs, Date.UTC(2026, 11, 5, 6, 0));
+        // L'heure du champ Départ reste prioritaire.
+        assert.equal(fenetreVolCible(now, 14, taf, 30, 60).fromMs, Date.UTC(2026, 11, 5, 14, 0));
+        // Ni départ ni curseur : maintenant.
+        assert.equal(fenetreVolCible(now, null, taf, null, 60).fromMs, now);
+    });
+});
+
+describe('Capture du graphique TAF pour le PDF', () => {
+    test('après la capture, devicePixelRatio suit de nouveau l\'écran (pas de valeur figée)', async () => {
+        const { state } = await import('../js/core.js');
+        const { captureTafChart } = await import('../js/taf-chart-capture.js');
+        let dprEcran = 1;
+        // Attribut « remplaçable » du navigateur : l'affectation crée une propriété propre qui masque l'écran.
+        const proto = {
+            get devicePixelRatio() { return dprEcran; },
+            set devicePixelRatio(v) { Object.defineProperty(this, 'devicePixelRatio', { value: v, writable: true, configurable: true, enumerable: true }); },
+        };
+        const avant = { window: globalThis.window, document: globalThis.document, raf: globalThis.requestAnimationFrame, cb: state.refreshCallback };
+        globalThis.window = Object.create(proto);
+        const el = { value: '', classList: { contains: () => false, add() {}, remove() {} } };
+        const canvas = { width: 760, height: 300, toDataURL: () => 'data:image/jpeg;base64,' + 'A'.repeat(300) };
+        globalThis.document = { documentElement: el, getElementById: (id) => id === 'tafCanvas' ? canvas : el };
+        globalThis.requestAnimationFrame = (f) => setTimeout(f, 0);
+        state.refreshCallback = () => {};
+        try {
+            assert.ok(await captureTafChart('TAF LFRN 051100Z 0512/0612 24010KT 9999 SCT030'));
+            dprEcran = 1.5; // fenêtre déplacée sur un autre écran ou zoom du navigateur
+            assert.equal(globalThis.window.devicePixelRatio, 1.5);
+        } finally {
+            globalThis.window = avant.window; globalThis.document = avant.document;
+            globalThis.requestAnimationFrame = avant.raf; state.refreshCallback = avant.cb;
+        }
+    });
+});

@@ -153,14 +153,18 @@ export function parseAdFrequencies(html) {
         const name = (nameCell.replace(/\(FR\)/g, '\u0001').split('\u0001')[0] || nameCell).trim()
             .replace(/\s*\(EN\).*$/i, '').trim();
         if (/^(A\/A|DEL|GND|TWR|AFIS|APP|ATIS|ATM|FIS|TCA|SMR|SFA)$/i.test(type) || name) {
-            const hor = (cells.find(c => /^(H24|HO|HX|HC|HJ|UZ|\d{2,4}-\d{2,4})/.test(c)) || '').slice(0, 12);
+            const hor = cells.find(c => /^(H24|HO|HX|HC|HJ|UZ|\d{2,4}-\d{2,4})/.test(c)) || '';
             const rem = cells
                 .filter(c => c !== freqCell && c !== type && c !== nameCell && c !== hor && !/^\d{2,3}\.\d{2,3}\s*MHz$/i.test(c))
                 .join(' ')
                 .replace(/\s+/g, ' ')
                 .trim()
                 .slice(0, 160) || null;
-            out.push({ type: type.toUpperCase().slice(0, 12), name: name.slice(0, 60), value, hor, rem });
+            // Le SIA range le sol et le prévol sous TWR : le nom du service donne le vrai type.
+            let typ = type.toUpperCase().slice(0, 12);
+            if (/(?:^|\s)Sol$/i.test(name)) typ = 'GND';
+            else if (/(?:^|\s)Pr[ée]vol$/i.test(name)) typ = 'DEL';
+            out.push({ type: typ, name: name.slice(0, 60), value, hor, rem });
         }
     }
     const seen = new Set();

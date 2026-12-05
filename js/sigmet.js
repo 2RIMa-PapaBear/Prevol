@@ -21,12 +21,25 @@ export function parseAerowebSigmetXml(xml, doc) {
     return out;
 }
 
+// Un message « CNL SIGMET n » annule le SIGMET n de la même FIR : ni l'un ni l'autre ne compte plus.
+export function retireSigmetAnnules(list) {
+    if (!Array.isArray(list)) return list;
+    const id = (raw) => { const m = /\b([A-Z]{4})\s+(SIGMET|AIRMET)\s+(\w+)/i.exec(raw || ''); return m ? `${m[1]} ${m[2]} ${m[3]}`.toUpperCase() : null; };
+    const annules = new Set();
+    for (const s of list) {
+        const m = /\bCNL\s+(SIGMET|AIRMET)\s+(\w+)/i.exec(s?.raw || '');
+        const fir = /\b([A-Z]{4})\s+(?:SIGMET|AIRMET)\b/i.exec(s?.raw || '');
+        if (m && fir) annules.add(`${fir[1]} ${m[1]} ${m[2]}`.toUpperCase());
+    }
+    return list.filter(s => !/\bCNL\s+(?:SIGMET|AIRMET)\b/i.test(s?.raw || '') && !annules.has(id(s?.raw)));
+}
+
 export async function fetchSigmetAirmet(lat, lon, radiusDeg = 5) {
     if (lat == null || lon == null) return [];
     if (EN_FRANCE(lat, lon)) {
         try {
             const xml = await fetchAvecRelais(RELAY_SIGMET + '?codes=LFFF%20LFEE%20LFRR%20LFBB%20LFMH', 'text', 240);
-            const items = parseAerowebSigmetXml(String(xml || ''));
+            const items = retireSigmetAnnules(parseAerowebSigmetXml(String(xml || '')));
             if (items.length) {
                 return items.map(item => {
                     const allCoords = _extractCoords(item.raw);
@@ -83,7 +96,7 @@ export async function fetchSigmetAirmet(lat, lon, radiusDeg = 5) {
             }
         }
 
-        return relevant;
+        return retireSigmetAnnules(relevant);
     } catch (e) {
         console.warn('SIGMET/AIRMET fetch failed:', e);
         return null;
@@ -117,8 +130,9 @@ function _dmsToDeg(digits, degLen) {
     if (digits.length === degLen + 2) {
         return parseInt(digits.slice(0, degLen), 10) + parseInt(digits.slice(degLen), 10) / 60;
     }
-    const rest = digits.slice(2);
-    return parseInt(digits.slice(0, 2), 10) + (rest ? parseInt(rest, 10) / 60 : 0);
+    // Longueur inhabituelle (E0050) : les degrés tiennent toujours sur degLen chiffres.
+    const rest = digits.slice(degLen);
+    return parseInt(digits.slice(0, degLen), 10) + (rest.length === 2 ? parseInt(rest, 10) / 60 : 0);
 }
 function _toLeafletRing(coords) {
     return coords.map(c => [c.lat, c.lon]);

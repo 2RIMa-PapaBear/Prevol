@@ -1,4 +1,4 @@
-import test from 'node:test';
+import test, { describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { getAirportFreqs, getVacFreqAirac, getServiceFreq, getSiaAirac, _setSources, loadFreqSources, parseAtisTel } from '../js/freq-sia.js';
 import { parseAdFrequencies } from '../scripts/fetch-freq-sia.mjs';
@@ -293,4 +293,43 @@ test('cache IDB : chaque fichier sous SA clé (régression bug clé unique)', as
         globalThis.fetch = sauveFetch;
         delete globalThis.indexedDB;
     }
+});
+
+describe('Fréquence principale d\'une branche du log de nav', () => {
+    test('« Sol » et « Prévol » classés TWR par le SIA ne sont pas la fréquence de la branche', async () => {
+        const { frequencePrincipale } = await import('../js/freq-sia.js');
+        const f = frequencePrincipale([
+            { type: 'TWR', name: 'LE TOUQUET Sol', freq: 121.755 },
+            { type: 'TWR', name: 'LE TOUQUET Prévol', freq: 121.98 },
+            { type: 'TWR', name: 'LE TOUQUET Tour', freq: 118.45 },
+        ], 'LE TOUQUET');
+        assert.equal(f.freq, 118.45);
+    });
+    test('fréquences UHF militaires (hors 118.000–136.975) écartées', async () => {
+        const { frequencePrincipale } = await import('../js/freq-sia.js');
+        const f = frequencePrincipale([
+            { type: 'TWR', name: 'CAZAUX Tour', freq: 243.0 },
+            { type: 'APP', name: 'CAZAUX Approche', freq: 134.1 },
+        ], 'CAZAUX');
+        assert.equal(f.freq, 134.1);
+    });
+    test('aucune fréquence VHF utilisable : null', async () => {
+        const { frequencePrincipale } = await import('../js/freq-sia.js');
+        assert.equal(frequencePrincipale([{ type: 'TWR', name: 'X Tour', freq: 257.8 }], 'X'), null);
+    });
+});
+
+test('parseAdFrequencies : « Sol » en GND, « Prévol » en DEL, horaire non tronqué', () => {
+    const html = `<table>
+<tr><td>TWR</td><td>LE TOUQUET Sol (FR)</td><td>121.755 MHz</td><td>HO</td></tr>
+<tr><td>TWR</td><td>LE TOUQUET Prévol (FR)</td><td>121.980 MHz</td><td>HO</td></tr>
+<tr><td>TWR</td><td>LE TOUQUET Tour (FR)</td><td>118.450 MHz</td><td>0700-1900 (0600-1800)</td></tr>
+</table>`;
+    const out = parseAdFrequencies(html);
+    assert.equal(out.find(f => f.value === '121.755').type, 'GND');
+    assert.equal(out.find(f => f.value === '121.980').type, 'DEL');
+    const twr = out.find(f => f.value === '118.450');
+    assert.equal(twr.type, 'TWR');
+    assert.equal(twr.hor, '0700-1900 (0600-1800)');
+    assert.equal(twr.rem, null, 'l\'horaire ne se retrouve pas en remarque');
 });

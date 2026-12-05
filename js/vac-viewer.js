@@ -279,7 +279,7 @@ function _buildOverlay({ title, subtitle, icon = 'map', badge = '', badgeOk = fa
     document.body.appendChild(ov);
     if (window.lucide) window.lucide.createIcons({ root: ov });
     _ui = {
-        overlay: ov, icao: null, fit, blobUrl, onKey: null, couche, annotationMode,
+        overlay: ov, icao: null, fit, blobUrl, urls: _registreUrls(), onKey: null, couche, annotationMode,
         canvas: ov.querySelector('[data-vac="canvas"]'),
         wrap: ov.querySelector('[data-vac="pagewrap"]'),
         container: ov.querySelector('[data-vac="container"]'),
@@ -294,7 +294,7 @@ function _buildOverlay({ title, subtitle, icon = 'map', badge = '', badgeOk = fa
     // Le PDF exporté (rempli s'il y a des saisies) est produit à la demande. Sur mobile, l'onglet est
     // ouvert tout de suite, dans le geste de l'utilisateur, sinon le navigateur bloque la fenêtre.
     const obtenirUrl = async () => {
-        if (exporter) return URL.createObjectURL(await exporter());
+        if (exporter) { const b = await exporter(); return (_ui?.urls || _registreUrls()).creer(b); }
         return blobUrl;
     };
     const ouvrirOnglet = async () => {
@@ -399,12 +399,26 @@ async function _zoomTo(scale) {
     await _ui.renderTask.promise.catch(() => {});
 }
 
+// URL blob créées à chaque impression ou ouverture dans un onglet : toutes libérées à la fermeture.
+export function _registreUrls(api = URL) {
+    let urls = [];
+    return {
+        creer(blob) { const u = api.createObjectURL(blob); urls.push(u); return u; },
+        liberer(delaiMs = 0) {
+            const liste = urls; urls = [];
+            const tout = () => liste.forEach(u => api.revokeObjectURL(u));
+            if (delaiMs > 0) setTimeout(tout, delaiMs); else tout();
+        },
+    };
+}
+
 export function _closeVac() {
     if (_ui?.overlay?.parentNode) _ui.overlay.parentNode.removeChild(_ui.overlay);
     if (_ui?.onKey) document.removeEventListener('keydown', _ui.onKey);
     try { _ui?.couche?.fermer?.(); } catch { }
     // L'onglet ouvert par « Ouvrir dans un onglet » garde son propre document : l'URL peut être libérée.
     if (_ui?.blobUrl) { const u = _ui.blobUrl; setTimeout(() => URL.revokeObjectURL(u), 60000); }
+    _ui?.urls?.liberer(60000);
     _ui?.pdf?.destroy?.();
     _ui = null;
 }

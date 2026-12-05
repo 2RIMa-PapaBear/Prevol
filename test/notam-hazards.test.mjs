@@ -200,3 +200,12 @@ test('Libellés FR/EN et échappement HTML', () => {
     const pieg = analyserNotam({ ...AD_CLSD, id: '"><img src=x>', itemA: 'LFPN' }, CTX);
     assert.doesNotMatch(bandeauHtml([pieg], CTX, 'fr'), /<img/);
 });
+
+test('SERA.2010 b) : « RWY 04 AND 22 CLSD » et « PISTES 04 ET 22 FERMEES » sont critiques, les deux seuils cités', () => {
+    for (const itemE of ['RWY 04 AND 22 CLSD.', 'PISTES 04 ET 22 FERMÉES.']) {
+        const c = classerNotam({ itemE, qLine: { code23: 'MX', code45: 'XX' } });
+        assert.equal(c.level, 'critique', itemE);
+        assert.equal(c.kind, 'rwy_closed', itemE);
+        assert.deepEqual([...c.pistes].sort(), ['04', '22'], itemE);
+    }
+});

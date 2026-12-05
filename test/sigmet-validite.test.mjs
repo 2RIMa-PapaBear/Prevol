@@ -58,3 +58,18 @@ test('Prompt 21 : les trois chargements du GO/NO-GO passent par aRecharger, la c
     const carte = fs.readFileSync(new URL('../js/regional-map.js', import.meta.url), 'utf8');
     assert.match(carte, /if \(!sigmetEnVigueur\(s\)\) continue;/);
 });
+
+test('SERA.12005 : un SIGMET d’annulation (CNL) et le SIGMET qu’il annule sont retirés', async () => {
+    const { retireSigmetAnnules } = await import('../js/sigmet.js');
+    const s3 = { raw: 'LFFF SIGMET 3 VALID 051200/051600 LFPW- LFFF FRANCE FIR EMBD TS OBS N4800 E00200 - N4900 E00300 - N4800 E00400' };
+    const s4 = { raw: 'LFFF SIGMET 4 VALID 051300/051600 LFPW- LFFF FRANCE FIR CNL SIGMET 3 051200/051600=' };
+    const s5 = { raw: 'LFEE SIGMET 3 VALID 051200/051600 LFPW- LFEE REIMS FIR SEV TURB FCST' };
+    assert.deepEqual(retireSigmetAnnules([s3, s4, s5]), [s5]);
+});
+
+test('SERA.12005 : longitude à 4 chiffres « E0050 » lue 5°, pas 0,83°', async () => {
+    const { _extractCoords } = await import('../js/sigmet.js');
+    const c = _extractCoords('WI N4800 E0050 - N4900 E0060');
+    assert.equal(c[0].lon, 5);
+    assert.equal(c[1].lon, 6);
+});

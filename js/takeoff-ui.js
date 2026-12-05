@@ -8,6 +8,7 @@ import {
 import { getFleet, getActiveAircraft, getActiveAircraftId, setActiveAircraft } from './aircraft-fleet.js';
 import { getDeclinationForIcao } from './magvar.js';
 import { getActiveRunwaySurfaceInfo, surfaceLabel, isSoftSurface } from './runway-surface.js';
+import { getSiaAirfield } from './sia-data.js';
 let _ldgSeq = 0;
 let _estSeq = 0;
 export function showTakeoffWidget(icao) {
@@ -85,7 +86,7 @@ async function _renderWithNearestMetar(container, icao) {
         if (qnh == null || oat == null) return _echec();
         if (seq !== _estSeq) return;
         const apt = (await import('./ui-module.js')).getAirportByICAO(icao);
-        const elevationFt = (apt && typeof apt.elevation === 'number') ? apt.elevation : null;
+        const elevationFt = getSiaAirfield(icao)?.elevFt ?? ((apt && typeof apt.elevation === 'number') ? apt.elevation : null);
         const result = evaluateTakeoffFromRaw(icao, { raw: mb.raw, qnh, oat, elevationFt });
         if (!result) return _echec();
         if (seq !== _estSeq) return;

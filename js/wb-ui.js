@@ -8,7 +8,7 @@ import {
 import { computeLocalFuelDevis, localFlightIsNight } from './flight-planner.js';
 import {
     computeWb, resolveLoads, writeWbLoads, mountWbChart, stopBurnsL,
-    armFromMm, massFromKg, massToKg, armDecimals,
+    armFromMm, massFromKg, massToKg, armDecimals, saisieMasse,
 } from './wb-core.js';
 import { fuelTanksOf, splitFuel, partFills } from './fuel-tanks.js';
 
@@ -296,7 +296,7 @@ function _render(body, ac, isFr) {
     const stCell = (s, slot = null, plan = null) => `
         <label class="wb-load${slot ? ' wb-load-slot' : ''}"${slot ? ` style="--sx:${(slot[0] / plan.w * 100).toFixed(2)}%;--sy:${(slot[1] / plan.h * 100).toFixed(2)}%;"` : ''}>
             <span class="wb-load-lab"><span class="lab">${escapeHtml(s.name)}</span>${s.maxKg ? ` <span class="val">Max ${_m(s.maxKg, u.mass)}</span>` : ''}</span>
-            <input type="number" step="any" min="0" name="wb-load" aria-label="${isFr ? `Masse ${escapeHtml(s.name)}` : `${escapeHtml(s.name)} mass`}" class="wb-load-in" data-key="st:${escapeHtml(s.name)}"${s.maxKg ? ` max="${Math.floor(massFromKg(s.maxKg, u.mass) * 10) / 10}"` : ''} data-max="${s.maxKg || ''}" value="${loads.masses[s.name] ?? ''}" placeholder="0">
+            <input type="number" step="any" min="0" name="wb-load" aria-label="${isFr ? `Masse ${escapeHtml(s.name)}` : `${escapeHtml(s.name)} mass`}" class="wb-load-in" data-key="st:${escapeHtml(s.name)}"${s.maxKg ? ` max="${Math.floor(massFromKg(s.maxKg, u.mass) * 10) / 10}"` : ''} data-max="${s.maxKg || ''}" value="${saisieMasse(loads.masses[s.name], u.mass)}" placeholder="0">
             <input type="range" name="wb-load-range" aria-label="${isFr ? `Réglage de la masse ${escapeHtml(s.name)}` : `${escapeHtml(s.name)} mass slider`}" class="wb-load-range" data-key="st:${escapeHtml(s.name)}" min="0" max="${s.maxKg ? Math.max(1, Math.round(massFromKg(s.maxKg, u.mass))) : 150}" step="1" value="${Math.round(massFromKg(loads.masses[s.name] || 0, u.mass))}">
         </label>`;
     const unusableL = (ac.unusableFuelL > 0) ? ac.unusableFuelL : 0;

@@ -46,7 +46,7 @@ test('zoneAction : selon type et classe', () => {
 test('verticalRelation : traverse, dessous, dessus', () => {
     const alt = { min: 1500, max: 1500 };
     assert.deepEqual(verticalRelation(0, 2500, alt), { rel: 'traverse', margeFt: null });
-    assert.deepEqual(verticalRelation(1500, 2500, alt), { rel: 'dessous', margeFt: 0 });
+    assert.deepEqual(verticalRelation(1500, 2500, alt), { rel: 'traverse', margeFt: null }, 'plancher compris dans la zone');
     assert.deepEqual(verticalRelation(2500, 3500, alt), { rel: 'dessous', margeFt: 1000 });
     assert.deepEqual(verticalRelation(0, 900, alt), { rel: 'dessus', margeFt: 600 });
     assert.equal(verticalRelation(1500, 2500, null).rel, 'traverse', 'sans altitude : traverse');
@@ -81,11 +81,11 @@ test('buildRouteZoneList : ordre du vol, consignes, zones passées comptées à 
     assert.equal(ctr.freq, '118.300', 'fréquence fournie par freqOf');
     assert.equal(r.items.find(z => z.zone === 'SIV TEST').freq, '125.700');
     const tma = r.items.find(z => z.zone === 'TMA HAUTE');
-    assert.equal(tma.rel, 'dessous');
-    assert.equal(tma.margeFt, 0);
+    assert.equal(tma.rel, 'traverse', 'plancher à l’altitude de croisière : dans la zone');
+    assert.equal(tma.action, 'clairance');
     assert.equal(r.items.find(z => z.zone === 'TMA LOIN').margeFt, PLANCHER_PROCHE_FT);
     assert.deepEqual(r.passees.map(z => z.zone), ['D 12'], 'zone sous la route : seulement comptée');
-    assert.deepEqual(r.resume, { contacts: 0, clairances: 1, interdits: 0, planchers: 2, activites: 0, passees: 1 });
+    assert.deepEqual(r.resume, { contacts: 0, clairances: 2, interdits: 0, planchers: 1, activites: 0, passees: 1 });
     assert.equal(r.branches[0].items.length, 4);
 });
 
@@ -144,4 +144,12 @@ test('AIP France ENR 5.1 : zone P allumée seulement si la route la traverse', (
     // Route qui passe à côté
     assert.equal(routeTraverseAnneau([[46.5, 0], [46.5, 3]], carre), false);
     assert.equal(routeTraverseAnneau(null, carre), false);
+});
+
+test('SERA.6001 : en croisière pile au plancher ou au plafond, la route est dans la zone', async () => {
+    const { verticalRelation: vr } = await import('../js/route-zones.js');
+    assert.equal(vr(1500, 4500, { min: 1500, max: 1500 }).rel, 'traverse', 'au plancher');
+    assert.equal(vr(0, 1500, { min: 1500, max: 1500 }).rel, 'traverse', 'au plafond');
+    assert.equal(vr(1600, 4500, { min: 1500, max: 1500 }).rel, 'dessous');
+    assert.equal(vr(0, 1400, { min: 1500, max: 1500 }).rel, 'dessus');
 });

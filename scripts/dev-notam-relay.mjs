@@ -1,12 +1,10 @@
 #!/usr/bin/env node
 import http from 'node:http';
-import { mergePibChunks } from '../worker/fusion-pib.mjs';
-import { dureeSofia } from '../worker/index.js';
+import { pathToFileURL } from 'node:url';
+import worker, { dureeSofia } from '../worker/index.js';
 import { filtrerAzba, AZBA_ZONE, AZBA_DUREE_MIN } from '../worker/azba-filtre.mjs';
 
 const SOFIA = 'https://sofia-briefing.aviation-civile.gouv.fr';
-const OACI = /^[A-Z][A-Z0-9]{3}$/;
-const isCode = (c) => OACI.test(c) && !/^ZZ[A-Z]{2}$/.test(c);
 let _cookie = '';
 async function sofiaSession() {
     const page = await fetch(`${SOFIA}/sofia/pages/notamform.html`);
@@ -62,10 +60,17 @@ function baseBody(p) {
     return b;
 }
 
-const server = http.createServer(async (req, res) => {
-    const json = (code, obj) => { res.writeHead(code, { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*' }); res.end(JSON.stringify(obj)); };
-    if (req.method === 'OPTIONS') { res.writeHead(204, { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*', 'Access-Control-Allow-Methods': 'POST, OPTIONS' }); return res.end(); }
-    if (req.method === 'GET' && req.url.startsWith('/azba')) {
+const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*', 'Access-Control-Allow-Methods': 'GET, POST, OPTIONS' };
+const json = (code, obj) => new Response(JSON.stringify(obj), { status: code, headers: { ...CORS, 'Content-Type': 'application/json' } });
+
+// /notam passe par le gestionnaire du Worker lui-même : validation, zones des points libres (N5),
+// dossiers par branche, repli tronçon par tronçon et contrôle d'origine restent ceux de la prod.
+// /azba garde une version locale : celle du Worker s'appuie sur le cache Cloudflare (caches.default).
+export async function relais(request) {
+    const url = new URL(request.url);
+    if (url.pathname === '/notam') return worker.fetch(request, {}, { waitUntil() {} });
+    if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS });
+    if (request.method === 'GET' && url.pathname.startsWith('/azba')) {
         // Même contrat que la route /azba du Worker (sans son cache de 30 min).
         try {
             const pib = await sofiaPib(baseBody({ area: AZBA_ZONE, durationMin: AZBA_DUREE_MIN }));
@@ -75,47 +80,27 @@ const server = http.createServer(async (req, res) => {
             return json(502, { error: String(e.message || e).slice(0, 200) });
         }
     }
-    if (req.method !== 'POST' || !req.url.startsWith('/notam')) { res.writeHead(404); return res.end(); }
-    try {
-        const p = JSON.parse(await new Promise((ok) => { let d = ''; req.on('data', c => d += c); req.on('end', () => ok(d)); }));
-        const route = (p.route || []).map(c => String(c).toUpperCase()).filter(isCode);
-        if (!route.length) return json(400, { error: 'route vide' });
+    return new Response(null, { status: 404 });
+}
 
-        let inner;
+function demarrer() {
+    const server = http.createServer(async (req, res) => {
         try {
-            inner = await sofiaPib(baseBody({ ...p, route }));
+            const corpsReq = await new Promise((ok) => { const d = []; req.on('data', c => d.push(c)); req.on('end', () => ok(Buffer.concat(d))); });
+            const entetes = new Headers();
+            for (const [k, v] of Object.entries(req.headers)) if (typeof v === 'string') entetes.set(k, v);
+            const request = new Request(`http://127.0.0.1:8787${req.url}`, {
+                method: req.method, headers: entetes,
+                body: ['GET', 'HEAD'].includes(req.method) ? undefined : corpsReq,
+            });
+            const r = await relais(request);
+            res.writeHead(r.status, Object.fromEntries(r.headers));
+            res.end(Buffer.from(await r.arrayBuffer()));
         } catch (e) {
-            if (route.length < 2 || p.area) throw e;
-            const chunks = await Promise.all(route.slice(0, -1).map((_, i) =>
-                sofiaPib(baseBody({ ...p, route: [route[i], route[i + 1]] })).catch(() => null)));
-            const valid = chunks.filter(c => c && c.listnotams);
-            if (!valid.length) throw e;
-            inner = mergePibChunks(valid);
+            res.writeHead(502, { ...CORS, 'Content-Type': 'application/json' });
+            res.end(JSON.stringify({ error: String(e.message || e).slice(0, 200) }));
         }
-        if (!inner?.listnotams) return json(502, { error: 'PIB sans listnotams' });
-
-        const legs = Array.isArray(p.legs) ? p.legs : [];
-        if (legs.length) {
-            const dossiers = await Promise.all(legs.map(async ([a, b]) => {
-                if (!isCode(a) || !isCode(b)) return [a, null];
-                try {
-                const lb = new URLSearchParams();
-                for (const [k, v] of baseBody({ ...p, route: [a, b] }).entries()) {
-                    if (k === 'lat' || k === 'long' || k === 'radius') continue;
-                    lb.append(k, v);
-                }
-                    const leg = await sofiaPib(lb);
-                    const dep = {};
-                    for (const [cat, list] of Object.entries(leg.listnotams?.ADDep || {}))
-                        if (Array.isArray(list) && list.length) dep[cat] = list;
-                    return [a, dep];
-                } catch { return [a, null]; }
-            }));
-            inner.waypointDossiers = Object.fromEntries(dossiers.filter(([a]) => a));
-        }
-        return json(200, inner);
-    } catch (e) {
-        return json(502, { error: String(e.message || e).slice(0, 200) });
-    }
-});
-server.listen(8787, '127.0.0.1', () => console.log('DEV-NOTAM-RELAY prêt sur http://127.0.0.1:8787/notam (contrat du Worker, en local)'));
+    });
+    server.listen(8787, '127.0.0.1', () => console.log('DEV-NOTAM-RELAY prêt sur http://127.0.0.1:8787/notam (gestionnaire du Worker, en local)'));
+}
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) demarrer();

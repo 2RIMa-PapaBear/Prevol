@@ -12,6 +12,7 @@ export async function captureTafChart(rawTaf) {
     const html = document.documentElement;
     const wasLight = html.classList.contains('theme-light');
     const savedDpr = window.devicePixelRatio;
+    const dprPropre = Object.prototype.hasOwnProperty.call(window, 'devicePixelRatio');
     const savedVal = input.value;
     const savedW = state.chartRenderWidthOverride ?? null;
     const saved = {
@@ -49,7 +50,10 @@ export async function captureTafChart(rawTaf) {
         return null;
     } finally {
         try {
-            window.devicePixelRatio = savedDpr;
+            // Affecter devicePixelRatio crée une propriété qui masque celle de l'écran : la retirer
+            // pour que la valeur suive de nouveau le zoom et l'écran.
+            if (dprPropre) window.devicePixelRatio = savedDpr;
+            else delete window.devicePixelRatio;
             if (!wasLight) html.classList.remove('theme-light');
             input.value = savedVal;
             state.chartRenderWidthOverride = savedW;

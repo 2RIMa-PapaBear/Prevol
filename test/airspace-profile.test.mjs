@@ -1,4 +1,4 @@
-import { test } from 'node:test';
+import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import {
     limitToFt, routeBbox, pointInAirspace, crossedRanges,
@@ -37,7 +37,7 @@ test('routeBbox : marges et cas vide', () => {
 test('pointInAirspace : Polygon, MultiPolygon, Point+rayon, LineString', () => {
     assert.equal(pointInAirspace(47.5, 1.5, SQ(1, 2)), true);
     assert.equal(pointInAirspace(46.5, 1.5, SQ(1, 2)), false);
-    assert.equal(pointInAirspace(47.5, 1.5, { type: 'MultiPolygon', coordinates: [[SQ(0, 0.5).coordinates[0], SQ(1, 2).coordinates[0]]] }), true);
+    assert.equal(pointInAirspace(47.5, 1.5, { type: 'MultiPolygon', coordinates: [[SQ(0, 0.5).coordinates[0]], [SQ(1, 2).coordinates[0]]] }), true);
     assert.equal(pointInAirspace(47.5, 1.5, { type: 'Point', coordinates: [1.5, 47.5] }, 5), true);
     assert.equal(pointInAirspace(47.5, 1.5, { type: 'Point', coordinates: [3, 47.5] }, 5), false);
     assert.equal(pointInAirspace(47.5, 1.5, { type: 'LineString', coordinates: [[1, 47], [2, 48]] }), false);
@@ -229,4 +229,35 @@ test('computeRouteAirspaces : fréquence portée par SEGMENT, pas par groupe', (
     assert.equal(nord.freq, '126.950');
     assert.equal(sud.freq, '134.000', 'le SUD porte SA fréquence, pas celle du NORD');
     assert.ok(sud.fa > nord.fb, 'secteurs disjoints le long de la route');
+});
+
+test('computeRouteAirspaces : le texte d\'horaire publié (horTxt) suit chaque segment jusqu\'au profil', () => {
+    const z = { ...zone('X', '118.100', 0, 5000, SQ(0.5, 0.8), 'X INFORMATION'), hor: 'HX', horTxt: 'LUN-VEN 0700-1700' };
+    const groups = computeRouteAirspaces(ROUTE, [z]);
+    assert.equal(groups[0].segs[0].horTxt, 'LUN-VEN 0700-1700');
+});
+
+// Axes de voltige du SIA (Vol 6695…) : anneau de 3 points dont 2 distincts, d'aire nulle.
+// Le ray-casting ne voit jamais un point à l'intérieur : on les traite comme un segment avec une marge latérale.
+const AXE_VOLTIGE = { type: 'Polygon', coordinates: [[[1.5061, 43.8533], [1.52, 43.8333], [1.5061, 43.8533]]] };
+test('axe de voltige d\'aire nulle : un point sur l\'axe ou à moins d\'1 NM est dans la zone', () => {
+    const mLat = (43.8533 + 43.8333) / 2, mLon = (1.5061 + 1.52) / 2;
+    assert.equal(pointInAirspace(mLat, mLon, AXE_VOLTIGE), true);
+    assert.equal(pointInAirspace(mLat + 0.005, mLon + 0.005, AXE_VOLTIGE), true);
+});
+test('axe de voltige d\'aire nulle : un point à 5 NM de l\'axe reste dehors', () => {
+    assert.equal(pointInAirspace(43.93, 1.51, AXE_VOLTIGE), false);
+});
+
+describe('Polygone à trou : le trou est hors de l\'espace', () => {
+    const ext = [[0, 0], [10, 0], [10, 10], [0, 10], [0, 0]];
+    const trou = [[4, 4], [6, 4], [6, 6], [4, 6], [4, 4]];
+    test('un point dans le trou n\'est pas dans l\'espace', () => {
+        assert.equal(pointInAirspace(5, 5, { type: 'Polygon', coordinates: [ext, trou] }), false);
+        assert.equal(pointInAirspace(5, 5, { type: 'MultiPolygon', coordinates: [[ext, trou]] }), false);
+    });
+    test('un point entre l\'extérieur et le trou reste dans l\'espace', () => {
+        assert.equal(pointInAirspace(2, 2, { type: 'Polygon', coordinates: [ext, trou] }), true);
+        assert.equal(pointInAirspace(2, 2, { type: 'MultiPolygon', coordinates: [[ext, trou]] }), true);
+    });
 });

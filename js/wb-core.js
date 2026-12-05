@@ -4,6 +4,8 @@ export function armToMm(v, unit) { return v * (MM_PER_ARM[unit] || 1); }
 export function armFromMm(v, unit) { return v / (MM_PER_ARM[unit] || 1); }
 export function massToKg(v, unit) { return unit === 'lbs' ? v / LB_PER_KG : v; }
 export function massFromKg(v, unit) { return unit === 'lbs' ? v * LB_PER_KG : v; }
+// Valeur d'un champ de masse : enregistrée en kg, affichée dans l'unité de l'avion, au dixième.
+export function saisieMasse(kg, unit) { return Number.isFinite(kg) ? Math.round(massFromKg(kg, unit) * 10) / 10 : ''; }
 export function armDecimals(unit) { return { m: 3, in: 2, ft: 1 }[unit] || 0; }
 export const DEFAULT_STATION_MAX_KG = {
     'pilote': 130, 'passager 1': 130, 'passager 2': 130, 'passager 3': 130, 'bagages': 40,

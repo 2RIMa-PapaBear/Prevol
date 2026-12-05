@@ -17,7 +17,9 @@ test('notamTitle : série/numéro/année + code Q', () => {
 });
 
 test('notamPeriod : validités formatées + horaires item D', () => {
-    assert.equal(notamPeriod(N), '25 11 2025 14:01 → 25 09 2026 19:00 (0600-1900)');
+    assert.equal(notamPeriod(N), '25 11 2025 14:01Z → 25 09 2026 19:00Z (0600-1900)');
+    assert.equal(notamPeriod({ startValidityFormat: '01 12 2026 08:00Z', endValidityFormat: '02 12 2026 17:00 EST' }), '01 12 2026 08:00Z → 02 12 2026 17:00Z EST', 'heure UTC : un seul Z');
+    assert.equal(notamPeriod({ startValidityFormat: '01 12 2026 08:00', endValidityFormat: 'PERM' }), '01 12 2026 08:00Z → PERM');
     assert.equal(notamPeriod({ startValidityFormat: 'x', endValidityFormat: 'y' }), 'x → y');
 });
 
@@ -171,6 +173,13 @@ test('_renderPib : codes de route et noms de repères échappés au rendu HTML',
     assert.ok(html.includes('LFRV'), 'code OACI ordinaire inchangé');
 });
 
+test('_renderPib : catégorie inconnue renvoyée par SOFIA échappée au rendu HTML', () => {
+    const n = { id: 1, qLine: { traffic: 'V' }, itemE: 'TEST' };
+    const html = _renderPib({ listnotams: { ADDep: { '<img src=x onerror=alert(1)>': [n] } } }, ['LFRN', 'LFRV']);
+    assert.ok(!html.includes('<img src=x'), 'clé de catégorie échappée');
+    assert.ok(html.includes('&lt;img src=x'));
+});
+
 import { normaliserPib } from '../js/notam.js';
 import { pistesFermees } from '../js/runway-notam.js';
 import { selectBestRunway } from '../js/engine.js';
@@ -245,4 +254,79 @@ test('Audit 27/10, N5 : dossier NOTAM gardé, restauré pour la même route pend
     assert.equal(dossierRestaurable({ ...enr(1), pib: null }, cle, now), false);
     assert.equal(dossierRestaurable(null, cle, now), false);
     assert.equal(dossierRestaurable(enr(1), null, now), false, 'pas de plan');
+});
+
+test('normaliserPib : ADSur, ADDeg et Other en liste de blocs par terrain (forme SOFIA brute) ne perdent aucun NOTAM', async () => {
+    const { normaliserPib: norm, collectFlat } = await import('../js/notam.js');
+    const n = (id) => ({ id, qLine: { traffic: 'V' } });
+    const pib = norm({ listnotams: {
+        ADDep: { aire_mouvement: [n(1)] }, ADDes: {}, FIR: {},
+        ADSur: [{ code: 'LFRV', name: 'VANNES', aire_mouvement: [n(2)], obstacles: [n(3)] },
+                { code: 'LFRN', name: 'RENNES', aire_mouvement: [n(4), n(2)] }],
+        ADDeg: [{ code: 'LFRD', name: 'DINARD', autres_info: [n(5)] }],
+        Other: [],
+    } });
+    const ids = collectFlat(pib, ['LFRS', 'LFRN']).map(x => x.id).sort();
+    assert.deepEqual(ids, [1, 2, 3, 4, 5]);
+    assert.deepEqual(pib.listnotams.ADSur.aire_mouvement.map(x => x.id), [2, 4], 'blocs fusionnés par catégorie, sans doublon');
+});
+
+import { _search } from '../js/notam.js';
+
+test('_search : la réponse d\'une recherche plus ancienne, arrivée en dernier, n\'écrase pas la plus récente', async () => {
+    const fetchAvant = globalThis.fetch, docAvant = globalThis.document;
+    globalThis.document = docAvant || { getElementById: () => null };
+    let libererAncienne;
+    const reponse = (msg) => ({ ok: false, status: 500, json: async () => ({ error: msg }) });
+    let appel = 0;
+    globalThis.fetch = () => (++appel === 1
+        ? new Promise((r) => { libererAncienne = () => r(reponse('ANCIENNE')); })
+        : Promise.resolve(reponse('RECENTE')));
+    try {
+        const body = { innerHTML: '' };
+        const p1 = _search(body, ['LFRN', 'LFRV']);
+        const p2 = _search(body, ['LFRN', 'LFBD']);
+        await p2;
+        libererAncienne();
+        await p1;
+        assert.match(body.innerHTML, /RECENTE/);
+    } finally { globalThis.fetch = fetchAvant; globalThis.document = docAvant; }
+});
+
+test('_search : actualiser le dossier ne pose pas une seconde fois les écouteurs de la zone des résultats', async () => {
+    const fetchAvant = globalThis.fetch, docAvant = globalThis.document;
+    globalThis.document = {
+        getElementById: () => null, dispatchEvent: () => true, querySelectorAll: () => [], querySelector: () => null,
+        createElement: () => ({ style: {}, addEventListener() {} }),
+    };
+    globalThis.fetch = async () => ({ ok: true, status: 200, json: async () => ({ listnotams: {} }) });
+    try {
+        const ecouteurs = [];
+        const body = {
+            innerHTML: '', addEventListener: (type) => ecouteurs.push(type),
+            appendChild() {}, querySelector: () => null, querySelectorAll: () => [],
+        };
+        await _search(body, ['LFRN', 'LFRV']);
+        const apres1 = ecouteurs.length;
+        assert.ok(apres1 > 0);
+        await _search(body, ['LFRN', 'LFRV']);
+        assert.equal(ecouteurs.length, apres1);
+    } finally { globalThis.fetch = fetchAvant; globalThis.document = docAvant; }
+});
+
+test('SERA.2010 b) : « RWY 04 AND 22 CLSD » et « PISTES 04 ET 22 FERMÉES » ferment les deux seuils', () => {
+    const t = Date.parse('2026-12-05T10:00:00Z');
+    const mk = (itemE, q = { code23: 'MR', code45: 'XX' }) => ({ itemA: 'LFRV', qLine: q, itemE,
+        startValidity: '2026-12-05T07:00:00Z', endValidity: '2026-12-05T18:00:00Z' });
+    assert.deepEqual([...pistesFermees([mk('RWY 04 AND 22 CLSD.')], 'LFRV', t)].sort(), ['04', '22']);
+    assert.deepEqual([...pistesFermees([mk('RWY 04 AND 22 CLSD.', { code23: 'MR', code45: 'LC' })], 'LFRV', t)].sort(), ['04', '22'], 'code MRLC');
+    assert.deepEqual([...pistesFermees([mk('RWY 04/22 AND 08/26 CLSD.')], 'LFRV', t)].sort(), ['04', '08', '22', '26']);
+    assert.deepEqual([...pistesFermees([mk('PISTES 04 ET 22 FERMÉES.')], 'LFRV', t)].sort(), ['04', '22']);
+});
+
+test('SERA.2010 b) : un texte NOTAM français accentué dans itemE (« PISTE 04/22 FERMÉE ») est reconnu', () => {
+    const t = Date.parse('2026-12-05T10:00:00Z');
+    const n = { itemA: 'LFRV', qLine: { code23: 'MX', code45: 'XX' }, itemE: 'PISTE 04/22 FERMÉE.',
+        startValidity: '2026-12-05T07:00:00Z', endValidity: '2026-12-05T18:00:00Z' };
+    assert.deepEqual([...pistesFermees([n], 'LFRV', t)].sort(), ['04', '22']);
 });

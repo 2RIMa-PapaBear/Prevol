@@ -31,7 +31,8 @@ export function mergePibChunks(chunks) {
             for (const blk of (c.listnotams[key] || [])) {
                 const ex = blocks.find(x => (x.code || '') === (blk.code || ''));
                 if (ex) mergeAdBlock(ex, blk);
-                else blocks.push(blk);
+                // Copie (listes comprises) : la fusion ne doit pas écrire dans le tronçon reçu.
+                else blocks.push(Object.fromEntries(Object.entries(blk).map(([k, v]) => [k, Array.isArray(v) ? [...v] : v])));
             }
         }
         const cat = {};

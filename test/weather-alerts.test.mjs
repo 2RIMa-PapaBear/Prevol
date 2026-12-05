@@ -52,3 +52,23 @@ describe('analyzeWeatherAlerts — vent MPS/KMH converti en kt', () => {
         assert.equal(a[0].value, 39);
     });
 });
+
+describe('analyzeWeatherAlerts — orage et grêle dans un groupe de temps présent', () => {
+    const valeurs = (metar) => analyzeWeatherAlerts(metar).filter(a => a.category === 'phenomenon').map(a => a.value);
+    const M = (wx) => `LFRS 051200Z 24012KT 9999 ${wx} BKN030CB 18/12 Q1010`;
+
+    for (const wx of ['TSGR', '+TSRAGR', 'TSSN', 'TSPL', 'TSGS', '-TSRA', 'VCTS', 'TS']) {
+        test(`« ${wx} » déclenche l'alerte orage`, () => {
+            assert.ok(valeurs(M(wx)).includes('TS'), `${wx} : ${valeurs(M(wx))}`);
+        });
+    }
+    for (const wx of ['TSGR', '+TSRAGR', 'SHGR', 'SHGS', 'TSGS', 'GR']) {
+        test(`« ${wx} » déclenche l'alerte grêle`, () => {
+            assert.ok(valeurs(M(wx)).includes('GR'), `${wx} : ${valeurs(M(wx))}`);
+        });
+    }
+    test('ni orage ni grêle dans un METAR sans ces phénomènes (TEMPO, RMK, NOSIG)', () => {
+        const v = valeurs('LFRS 051200Z 24012KT 9999 -RA BKN030 18/12 Q1010 TEMPO SHRA RMK GRASS NOSIG');
+        assert.ok(!v.includes('TS') && !v.includes('GR'), String(v));
+    });
+});

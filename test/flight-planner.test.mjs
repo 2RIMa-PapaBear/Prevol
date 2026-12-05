@@ -1,5 +1,6 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import {
     greatCircleDistanceNm,
     trueCourseDeg,
@@ -152,6 +153,12 @@ describe('windCorrection', () => {
         const r = windCorrection(90, 100, { dir: 270, speedKt: 20 });
         assert.equal(r.headwindKt, -20);
         assert.ok(r.gsKt > 115, `GS ${r.gsKt} devrait être ~120`);
+    });
+
+    test('vent traversier ≥ TAS avec composante arrière → route intenable, GS 0', () => {
+        // Vent 60 kt du 100° pour une route au 000° à 50 kt : traversier 59 kt > TAS.
+        const r = windCorrection(0, 50, { dir: 100, speedKt: 60 });
+        assert.equal(r.gsKt, 0, `GS ${r.gsKt} : l'avion ne peut pas tenir la route`);
     });
 
     test('TAS ≤ 0 → pas de calcul (sécurité)', () => {
@@ -551,5 +558,45 @@ describe('navLogLegs — source unique des tronçons (écran et PDF)', () => {
         assert.equal(one[0].fuelL, 12);
         assert.equal(one[0].poseEnd, true);
         assert.equal(zSecuFt(1400, 1500), 3000, 'marge de nuit');
+    });
+});
+
+describe('Heure d\'atterrissage prévue (nuit aéronautique)', () => {
+    test('départ = mise en route : roulage départ, intégration et escales comptés, pas le roulage arrivée', async () => {
+        const { minutesJusquAtterrissage } = await import('../js/flight-planner.js');
+        // 60 min de vol, forfait sol 15 min (5 roulage départ + 5 roulage arrivée + 5 intégration) + escale 15 min.
+        assert.equal(minutesJusquAtterrissage({ totalTimeMin: 60, fuel: { groundMin: 30 } }), 85);
+        assert.equal(minutesJusquAtterrissage({ legTimeMin: 40, fuel: { groundMin: 15 } }), 50);
+        assert.equal(minutesJusquAtterrissage({ totalTimeMin: null, fuel: null }), 0);
+    });
+});
+
+describe('computeMultiLegFlightPlan : total et déclinaison', () => {
+    test('le temps total est la somme des temps de branche affichés ; la déclinaison est arrondie au dixième', async () => {
+        const core = await import('../js/core.js');
+        core.memoSet('ZZTA', { lat: 47.0, lon: 1.0 });
+        core.memoSet('ZZTB', { lat: 47.31, lon: 1.13 });
+        core.memoSet('ZZTC', { lat: 47.62, lon: 1.27 });
+        const fetchAvant = globalThis.fetch, warnAvant = console.warn, winAvant = globalThis.window;
+        console.warn = () => {};
+        globalThis.fetch = async () => { throw new Error('hors ligne'); };
+        globalThis.window = { ...(winAvant || {}), geomag: { field: () => ({ declination: 1.23456 }) } };
+        try {
+            const { computeMultiLegFlightPlan } = await import('../js/flight-planner.js');
+            const plan = await computeMultiLegFlightPlan(['ZZTA', 'ZZTB', 'ZZTC'], { cruiseAltFt: 3000, tasKt: 105, fuelBurnLph: 30 });
+            const somme = plan.legs.reduce((s, l) => s + l.legTimeMin, 0);
+            assert.equal(plan.totalTimeMin, somme);
+            assert.equal(plan.declination, 1.2);
+        } finally { globalThis.fetch = fetchAvant; console.warn = warnAvant; globalThis.window = winAvant; }
+    });
+});
+
+describe('Élévation des terrains : la valeur SIA d\'abord, airports.json en repli', () => {
+    // LFKK (Montmeilleur) n'a pas d'élévation dans airports.json ; la SIA publie 2992 ft.
+    const src = (f) => readFileSync(new URL(`../js/${f}`, import.meta.url), "utf8");
+    test('flight-planner, takeoff-ui et flight-map-collect ne lisent jamais apt.elevation sans la SIA', () => {
+        assert.doesNotMatch(src('flight-planner.js'), /elevFt: (from|to)Apt\?\.elevation/);
+        assert.match(src('takeoff-ui.js'), /const elevationFt = getSiaAirfield\(icao\)\?\.elevFt \?\?/);
+        assert.doesNotMatch(src('flight-map-collect.js'), /const elev = apt\?\.elevation;/);
     });
 });

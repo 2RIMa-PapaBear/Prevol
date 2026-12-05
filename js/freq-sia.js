@@ -111,6 +111,30 @@ export function getAirportFreqs(icao, openaipFreqs) {
     }
     return { source: 'openaip', freqs: oaFreqs };
 }
+// Fréquence à afficher pour un terrain sur une branche du log de nav. Écartées : VOLMET, sol et prévol
+// (classés TWR par le SIA) et toute fréquence hors de la bande VHF aviation 118.000–136.975 (UHF militaires,
+// radiobalises). Les fréquences d'un autre organisme nommé sur la carte VAC ne servent qu'à défaut.
+export function frequencePrincipale(freqs, nomTerrain = '') {
+    const tous = (freqs || []).filter(x => x.type !== 'VOLMET'
+        && !/(?:^|[\s-])(?:sol|pr[ée]vol|ground|delivery)(?:$|[\s-])/i.test(x.name || '')
+        && Number.isFinite(x.freq) && x.freq >= 118 && x.freq <= 136.975 + 1e-6);
+    const usable = tous.some(x => !x.autreOrganisme) ? tous.filter(x => !x.autreOrganisme) : tous;
+    if (!usable.length) return null;
+    for (const t of ['TWR', 'AFIS', 'A/A', 'APP', 'FIS', 'ATIS']) {
+        let f = usable.find(x => x.type === t);
+        if (t === 'A/A') {
+            const cands = usable.filter(x => x.type === t);
+            if (cands.length > 1) {
+                const word = String(nomTerrain).split(/[\s-]/)[0]?.toUpperCase();
+                f = cands.find(x => word && (x.name || '').toUpperCase().includes(word))
+                    || cands.find(x => Math.abs((x.freq || 0) - 123.5) > 0.001)
+                    || cands[0];
+            }
+        }
+        if (f) return f;
+    }
+    return usable[0];
+}
 export function getServiceFreq(serviceName) {
     const s = _overrides?.services?.[String(serviceName || '').trim().toUpperCase()];
     return s || null;

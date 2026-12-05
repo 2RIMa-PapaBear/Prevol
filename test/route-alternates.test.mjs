@@ -254,3 +254,9 @@ test('_nearDestination : dégagement cherché autour de l\'arrivée, jamais prè
     ok(Math.abs(r[0].distArrNm - 6) < 0.2, `distArrNm=${r[0].distArrNm}`);
     ok(r.every(c => c.distArrNm <= DEGAGEMENT_RAYON_NM));
 });
+
+test('METAR emprunté : une station à plus de 25 NM ne représente plus le terrain, candidat écarté', () => {
+    // Terrain à ~60 NM de LFPB et ~75 NM de LFRM : aucun METAR représentatif.
+    const rows = _attachMetars([{ code: '', name: 'LOIN', lat: 48.97, lon: 3.95, offsetNm: 1, side: 1 }], METARS, POOL);
+    assert.deepEqual(rows, []);
+});

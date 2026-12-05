@@ -8,7 +8,8 @@ export function parseSiaNavaids(xml) {
         const m = (each.attr(attrs, 'lk') || '').match(/^\[[A-Za-z]{2}\]\[([A-Z-]+) ([^\]]+)\]$/);
         if (!m) return;
         const f = parseFloat(String(each.txt(body, 'Frequence') || '').replace(',', '.'));
-        if (!Number.isFinite(f)) return;
+        // Fréquence publiée à 0 (VLI, SON, SLU) : absente.
+        if (!Number.isFinite(f) || f <= 0) return;
         const portee = parseInt(String(each.txt(body, 'Portee') || ''), 10);
         navFreq.set(`${m[1]} ${m[2]}`, {
             f, u: m[1] === 'NDB' ? 1 : 2,
@@ -46,7 +47,8 @@ export function parseSiaVrps(xml) {
         if (!/^\[LF\]/.test(each.attr(attrs, 'lk'))) return;
         if (each.txt(body, 'NavType') !== 'VFR') return;
         const lat = parseFloat(each.txt(body, 'Latitude')), lon = parseFloat(each.txt(body, 'Longitude'));
-        if (!Number.isFinite(lat) || !Number.isFinite(lon)) return;
+        // Position 0,0 (TF-MC, golfe de Guinée) : non publiée en réalité.
+        if (!Number.isFinite(lat) || !Number.isFinite(lon) || (lat === 0 && lon === 0)) return;
         const desc = (each.txt(body, 'Description') || '').replace(/\s+/g, ' ').trim();
         vrps.push([each.txt(body, 'Ident') || '', Math.round(lat * 1e5) / 1e5, Math.round(lon * 1e5) / 1e5, 'FR', desc || null]);
     });
@@ -93,7 +95,8 @@ export function mergeIntoRadioPoints(rp, sia, { effDate, aixmNames } = {}) {
             && Math.abs(n.lat - o[2]) < 0.35 && Math.abs(n.lon - o[3]) < 0.5);
         if (!s) return o;
         s.used = true;
-        return [s.k, s.ident, s.lat, s.lon, s.f ?? o[4] ?? null, s.u ?? o[5] ?? null, metaOf(s)];
+        const ancienne = o[4] > 0;
+        return [s.k, s.ident, s.lat, s.lon, s.f ?? (ancienne ? o[4] : null), s.u ?? (ancienne ? o[5] ?? null : null), metaOf(s)];
     });
     let added = 0;
     for (const s of pending) if (!s.used) { merged.push([s.k, s.ident, s.lat, s.lon, s.f, s.u, metaOf(s)]); added++; }

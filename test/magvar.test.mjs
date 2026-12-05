@@ -68,3 +68,31 @@ describe('magvar : point sans OACI ni coordonnées en mémoire (M8, audit 27/10)
         assert.equal(getDeclinationForIcao(null, { lat: NaN, lon: 1 }), 0);
     });
 });
+
+describe('magvar : point libre déplacé (déclinaison suivie par position, pas par code)', () => {
+    beforeEach(() => { store.clear(); _clearSessionCache(); });
+
+    test('un point libre « LAC » déplacé de Brest en Corse prend la déclinaison de sa nouvelle position', async () => {
+        const { memoSet } = await import('../js/core.js');
+        const geomagAvant = globalThis.window.geomag;
+        globalThis.window.geomag = { field: (lat, lon) => ({ declination: 0.6 + 0.25 * lon }) };
+        try {
+            memoSet('LAC', { lat: 48.4, lon: -4.5, freeWp: true });
+            assert.equal(getDeclinationForIcao('LAC'), 0.6 + 0.25 * -4.5);
+            memoSet('LAC', { lat: 42.7, lon: 9.4, freeWp: true });
+            assert.equal(getDeclinationForIcao('LAC'), 0.6 + 0.25 * 9.4);
+            _clearSessionCache();
+            assert.equal(getDeclinationForIcao('LAC'), 0.6 + 0.25 * 9.4);
+        } finally {
+            globalThis.window.geomag = geomagAvant;
+        }
+    });
+});
+
+describe('Cache de déclinaison : une seule clé, celle que lit magvar.js', () => {
+    test('app.js n\'écrit plus l\'ancienne clé « magvar-cache » que rien ne relit', async () => {
+        const { readFileSync } = await import('node:fs');
+        const src = readFileSync(new URL('../js/app.js', import.meta.url), 'utf8');
+        assert.doesNotMatch(src, /['"]magvar-cache['"]/);
+    });
+});

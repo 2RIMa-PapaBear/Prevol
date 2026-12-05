@@ -103,7 +103,7 @@ function _render() {
     fleet.forEach(ac => {
         const isActive = ac.id === activeId;
         html += `
-            <div class="fleet-item ${isActive ? 'fleet-item-active' : ''}" data-id="${ac.id}">
+            <div class="fleet-item ${isActive ? 'fleet-item-active' : ''}" data-id="${_esc(ac.id)}">
                 <div class="fleet-item-info">
                     <div class="fleet-item-name">${_esc(ac.name)} ${ac.registration ? `<span class="fleet-item-reg">(${_esc(ac.registration)})</span>` : ''}${ac.wb ? ` <span class="fleet-wb-badge" title="${isFr ? 'Centrage configuré' : 'Weight & balance configured'}">${isFr ? 'centrage' : 'W&B'}</span>` : ''}</div>
                     <div class="fleet-item-stats">
@@ -122,19 +122,19 @@ function _render() {
                     </div>
                 </div>
                 <div class="fleet-item-actions">
-                    <button class="fleet-mini-btn fleet-activate ${isActive ? 'active' : ''}" data-action="activate" data-id="${ac.id}" title="${isFr ? 'Définir actif' : 'Set active'}">
+                    <button class="fleet-mini-btn fleet-activate ${isActive ? 'active' : ''}" data-action="activate" data-id="${_esc(ac.id)}" title="${isFr ? 'Définir actif' : 'Set active'}">
                         <i data-lucide="${isActive ? 'check-circle-2' : 'circle'}"></i>
                     </button>
-                    <button class="fleet-mini-btn" data-action="edit" data-id="${ac.id}" title="${isFr ? 'Éditer' : 'Edit'}">
+                    <button class="fleet-mini-btn" data-action="edit" data-id="${_esc(ac.id)}" title="${isFr ? 'Éditer' : 'Edit'}">
                         <i data-lucide="pencil"></i>
                     </button>
-                    <button class="fleet-mini-btn" data-action="export-one" data-id="${ac.id}" title="${isFr ? 'Exporter cet avion (JSON, centrage compris)' : 'Export this aircraft (JSON, W&B included)'}">
+                    <button class="fleet-mini-btn" data-action="export-one" data-id="${_esc(ac.id)}" title="${isFr ? 'Exporter cet avion (JSON, centrage compris)' : 'Export this aircraft (JSON, W&B included)'}">
                         <i data-lucide="download"></i>
                     </button>
-                    <button class="fleet-mini-btn" data-action="import-one" data-id="${ac.id}" title="${isFr ? 'Remplacer cet avion par un fichier exporté' : 'Replace this aircraft from an exported file'}">
+                    <button class="fleet-mini-btn" data-action="import-one" data-id="${_esc(ac.id)}" title="${isFr ? 'Remplacer cet avion par un fichier exporté' : 'Replace this aircraft from an exported file'}">
                         <i data-lucide="upload"></i>
                     </button>
-                    <button class="fleet-mini-btn fleet-delete" data-action="delete" data-id="${ac.id}" title="${isFr ? 'Supprimer' : 'Delete'}" ${fleet.length <= 1 ? 'disabled' : ''}>
+                    <button class="fleet-mini-btn fleet-delete" data-action="delete" data-id="${_esc(ac.id)}" title="${isFr ? 'Supprimer' : 'Delete'}" ${fleet.length <= 1 ? 'disabled' : ''}>
                         <i data-lucide="trash-2"></i>
                     </button>
                 </div>

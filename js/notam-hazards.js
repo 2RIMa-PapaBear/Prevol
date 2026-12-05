@@ -45,7 +45,7 @@ export const REGLES_Q = [
 // B. Texte : motifs testés sur l'item E anglais et sa version française, en majuscules sans accents.
 export const REGLES_TEXTE = [
     { re: /\b(AD|AERODROME|TERRAIN)\s+(CLSD|CLOSED|FERME)\b/, kind: 'ad_closed', level: 'critique' },
-    { re: /\b(RWY|PISTE)(\s+\d{2}[LRC]?(\s*\/\s*\d{2}[LRC]?)?)?\s+(CLSD|CLOSED|FERMEE?)\b/, kind: 'rwy_closed', level: 'critique' },
+    { re: /\b(RWYS?|PISTES?)(\s+\d{2}[LRC]?(\s*(\/|,|&|\bAND\b|\bET\b)\s*\d{2}[LRC]?)*)?\s+(CLSD|CLOSED|FERMEES?)\b/, kind: 'rwy_closed', level: 'critique' },
     { re: RE_RUNWAY_DIST, kind: 'rwy_distances', level: 'critique' },
     { re: /\bVFR\s+(PROHIBITED|NOT\s+AUTHORI[SZ]ED|INTERDITS?)\b|\b(CLOSED|FERMEE?)\s+(TO|AUX?)\s+VFR\b/, kind: 'vfr_prohibited', level: 'critique' },
     { re: /\bRESERVED\s+FOR\s+(HOME\s+)?BASED\b|\bRESERVEE?\s+AUX\s+AERONEFS\s+BASES\b/, kind: 'ad_restricted', level: 'critique' },
@@ -61,7 +61,8 @@ export const REGLES_TEXTE = [
 ];
 const RE_SUSPENDU = /\b(SUSPENDED|SUSPENDUE?S?|CANCELLED|CNL|ANNULEE?S?)\b/;
 const RE_NUIT = /\b(NIGHT|NUIT|VFR\s*N)\b|\bSS\s*(PLUS|\+)/;
-const RE_PISTES = /\b(?:RWY|PISTE|QFU)\s*(\d{2}[LRC]?)(?:\s*\/\s*(\d{2}[LRC]?))?/g;
+// Seuils cités, y compris en liste : « RWY 04 AND 22 », « PISTES 04 ET 22 », « RWY 04/22 ».
+const RE_PISTES = /\b(?:RWYS?|PISTES?|QFU)\s*(\d{2}[LRC]?(?:\s*(?:\/|,|&|\bAND\b|\bET\b)\s*\d{2}[LRC]?)*)/g;
 
 // Sujets propres à un terrain : hors départ, arrivée et dégagement, ils ne sont qu'informatifs.
 const KINDS_TERRAIN = new Set(['ad_closed', 'ad_vfr_closed', 'ad_restricted', 'rwy_closed', 'rwy_vfr_closed',
@@ -88,7 +89,7 @@ export function pistesCitees(texte) {
     const out = new Set();
     let m;
     RE_PISTES.lastIndex = 0;
-    while ((m = RE_PISTES.exec(texte))) { out.add(m[1]); if (m[2]) out.add(m[2]); }
+    while ((m = RE_PISTES.exec(texte))) for (const id of m[1].match(/\d{2}[LRC]?/g)) out.add(id);
     return [...out];
 }
 
@@ -294,6 +295,17 @@ export function fenetreVol(nowMs, heureUtc = null, dureeMin = null) {
     return { fromMs: from, toMs: from + (d + MARGE_FENETRE_MIN) * 60000 };
 }
 
+// Fenêtre de vol du plan : heure du champ « Départ » d'abord ; sinon l'heure choisie sur le graphique TAF,
+// comptée en heures depuis minuit UTC du jour de début du TAF (elle peut dépasser 24) ; sinon maintenant.
+export function fenetreVolCible(nowMs, departHeureUtc, parsed, heureTaf, dureeMin = null) {
+    if (Number.isFinite(departHeureUtc)) return fenetreVol(nowMs, departHeureUtc, dureeMin);
+    if (Number.isFinite(heureTaf) && parsed && !parsed.isMetar && Number.isFinite(parsed.startYear)) {
+        const from = Date.UTC(parsed.startYear, parsed.startMonth - 1, parsed.startDay) + heureTaf * 3600000;
+        const d = Number.isFinite(dureeMin) && dureeMin > 0 ? dureeMin : DUREE_DEFAUT_MIN;
+        return { fromMs: from, toMs: from + (d + MARGE_FENETRE_MIN) * 60000 };
+    }
+    return fenetreVol(nowMs, null, dureeMin);
+}
 const _esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 function _ligne(a, lang) {
     const notes = libelleNotes(a, lang);

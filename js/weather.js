@@ -359,8 +359,12 @@ export function analyzeWeatherAlerts(input) {
     if (/TCU\b/.test(weatherText)) v.tcu = true;
     if (/CB\b/.test(weatherText)) v.cb = true;
 
-    if (/\bTS\b|\b\+?TSRA\b|\bVCTS\b/.test(weatherText)) v.ts = true;
-    if (/\bGR\b/.test(weatherText)) v.gr = true;
+    // Groupes de temps présent OMM (TSGR, +TSRAGR, SHGS, VCTS…) : l'orage ou la grêle peut être n'importe où dans le groupe.
+    const groupesTemps = weatherText.split(/\s+RMK\s/)[0].split(/\s+/)
+        .map(g => g.match(/^(?:[+-]|VC)?((?:MI|BC|PR|DR|BL|SH|TS|FZ|DZ|RA|SN|SG|IC|PL|GR|GS|UP|BR|FG|FU|VA|DU|SA|HZ|PY|PO|SQ|FC|SS|DS)+)$/))
+        .filter(Boolean).map(m => m[1].match(/../g));
+    if (groupesTemps.some(c => c.includes('TS'))) v.ts = true;
+    if (groupesTemps.some(c => c.includes('GR') || c.includes('GS'))) v.gr = true;
     if (/\bFZ/.test(weatherText)) v.fz = true;
     
     return _buildAlertsFromValues(v);

@@ -248,7 +248,7 @@ export async function withOaciInfo(pts) {
         const apt = aptByCode?.get(String(p.code).toUpperCase()) || null;
         const cls = classifyOaciSymbol(p.code, null, null, apt);
         if (!cls) return p;
-        const elev = apt?.elevation;
+        const elev = getSiaAirfield(p.code)?.elevFt ?? apt?.elevation;
         return {
             ...p,
             oaci: { icon: cls.icon, bearing: oaciRunwayBearing(p.code, null, apt), longueur: oaciLongueurPisteDur(p.code, null, apt) },

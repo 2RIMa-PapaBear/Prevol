@@ -196,6 +196,14 @@ describe('P0-4 · distances déclarées et NOTAM de piste (audit 07/11, C-17)', 
         assert.equal(d.lda, 915);
         assert.equal(d.toda, 995);
     });
+    test('Distances déclarées à l\'heure de départ saisie : NOTAM actif au départ prévu (dans 9 h 30) appliqué', () => {
+        const prev = core.state.planDepartHour;
+        core.state.planDepartHour = 17.5;
+        try {
+            const d = tp.getDeclaredForRunway('LFRV', '08', { nowMs: Date.UTC(2026, 10, 8, 8), notams: [NOTAM] });
+            assert.equal(d.lda, 815);
+        } finally { core.state.planDepartHour = prev; }
+    });
     test('Audit 07/11, C-17 : « LDA RWY 08 REDUCED TO 815M » est lu ; un NOTAM de distances illisible est signalé', () => {
         assert.deepEqual(rn.parseRunwayDistances('LDA RWY 08 REDUCED TO 815M'), [{ rwy: '08', kind: 'lda', m: 815 }]);
         const info = rn.runwayDistanceNotams([{ itemA: 'LFRV', series: 'E', number: '1', year: '2026', itemE: 'DECLARED DIST RWY 08 MODIFIED, SEE AIP SUP' }], 'LFRV');

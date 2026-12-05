@@ -694,3 +694,27 @@ describe('flotte — mise à jour proposée depuis la base des avions', () => {
         assert.deepEqual(fleet.fleetDbUpdates(), []);
     });
 });
+
+describe('flotte : clé de stockage abîmée ou identifiant piégé', () => {
+    for (const brut of ['null', '{}', '42', '[null]', '[42,"x"]']) {
+        test(`ac-fleet = ${brut} : la flotte se reconstruit sans erreur`, () => {
+            _store.set('ac-fleet', brut);
+            const liste = fleet.getFleet();
+            assert.ok(Array.isArray(liste) && liste.length >= 1);
+            assert.ok(liste.every(a => a && typeof a === 'object' && typeof a.id === 'string'));
+            assert.ok(fleet.getActiveAircraft());
+        });
+    }
+
+    test('import : un identifiant hors de [A-Za-z0-9_-]{1,64} est remplacé', () => {
+        const piege = '"><img src=x onerror=alert(1)>';
+        const norm = fleet.normalizeFleetImport({ fleet: [{ name: 'X', id: piege }], activeId: piege });
+        assert.match(norm.fleet[0].id, /^[\w-]{1,64}$/);
+        assert.equal(norm.activeId, norm.fleet[0].id);
+    });
+
+    test('stockage : un identifiant piégé déjà enregistré est remplacé à la lecture', () => {
+        _store.set('ac-fleet', JSON.stringify([{ name: 'X', id: 'a"b<c' }]));
+        assert.match(fleet.getFleet()[0].id, /^[\w-]{1,64}$/);
+    });
+});

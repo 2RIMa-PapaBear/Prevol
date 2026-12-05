@@ -1,4 +1,5 @@
 import { state, memoGet, parseVisiToMeters, getCeiling, findActiveValueAtHour, evaluateVmc, VMC_MINIMA, parseWindGroupToKt, parseMetarQnhOat, getFlightCategory } from './core.js';
+import { minutesJusquAtterrissage } from './flight-planner.js';
 import { hasUnmeasuredCeiling, parseDirectionalMinVisi, DIRECTIONAL_VISI_LIMIT_M } from './metar.js';
 // Visibilité retenue pour les minima : la minimale directionnelle si elle est sous 1 500 m (N15).
 function _withDirectionalMin(visiM, cleaned) {
@@ -220,7 +221,29 @@ async function _airspaceContext(icao, lat, lon) {
     if (!out.unknown) _ctxCache.set(key, out);
     return out;
 }
-export async function collectVfrMinima(plan) {
+// Points évalués et heure de chacun, à partir de l'heure de départ saisie (mise en route).
+// Le METAR ne vaut que pour un départ dans l'heure ; au-delà, le TAF à l'heure de départ.
+export function pointsVfrMinima(plan, departMs, nowMs = Date.now()) {
+    const wps = Array.isArray(plan?.waypoints) && plan.waypoints.length ? plan.waypoints : null;
+    const dep = wps ? wps[0] : plan?.from;
+    const arr = wps ? wps[wps.length - 1] : plan?.to;
+    const pts = [];
+    const depKind = departMs - nowMs <= 60 * 60000 ? 'metar' : 'taf';
+    if (dep?.lat != null) pts.push({ role: 'dep', icao: dep.icao, lat: dep.lat, lon: dep.lon, when: departMs, kind: depKind });
+    if (wps && wps.length > 2 && Array.isArray(plan.legs)) {
+        let cum = 0;
+        for (let i = 0; i + 1 < wps.length && i < plan.legs.length; i++) {
+            cum += plan.legs[i].legTimeMin ?? 0;
+            const w = wps[i + 1];
+            if (i + 1 < wps.length - 1 && w?.lat != null && plan.legPoses?.[i]) {
+                pts.push({ role: 'etape', icao: w.icao, lat: w.lat, lon: w.lon, when: departMs + cum * 60000, kind: 'taf' });
+            }
+        }
+    }
+    if (arr?.lat != null) pts.push({ role: 'dest', icao: arr.icao, lat: arr.lat, lon: arr.lon, when: departMs + minutesJusquAtterrissage(plan) * 60000, kind: 'taf' });
+    return pts;
+}
+export async function collectVfrMinima(plan, departMs = Date.now()) {
     const [{ fetchMetarWithFallback, fetchTafWithFallback },
            { analyserTAF, isAeroNight },
            { getAirportByICAO }] = await Promise.all([
@@ -228,24 +251,10 @@ export async function collectVfrMinima(plan) {
         import('./engine.js'),
         import('./ui-module.js'),
     ]);
-    const etaMs = Date.now() + ((plan.totalTimeMin ?? plan.legTimeMin ?? 0) * 60000);
+    const pts = pointsVfrMinima(plan, departMs, Date.now());
+    const etaMs = departMs + minutesJusquAtterrissage(plan) * 60000;
     const wps = Array.isArray(plan.waypoints) && plan.waypoints.length ? plan.waypoints : null;
-    const dep = wps ? wps[0] : plan.from;
     const arr = wps ? wps[wps.length - 1] : plan.to;
-
-    const pts = [];
-    if (dep?.lat != null) pts.push({ role: 'dep', icao: dep.icao, lat: dep.lat, lon: dep.lon, when: Date.now(), kind: 'metar' });
-    if (wps && wps.length > 2 && Array.isArray(plan.legs)) {
-        let cum = 0;
-        for (let i = 0; i + 1 < wps.length && i < plan.legs.length; i++) {
-            cum += plan.legs[i].legTimeMin ?? 0;
-            const w = wps[i + 1];
-            if (i + 1 < wps.length - 1 && w?.lat != null && plan.legPoses?.[i]) {
-                pts.push({ role: 'etape', icao: w.icao, lat: w.lat, lon: w.lon, when: Date.now() + cum * 60000, kind: 'taf' });
-            }
-        }
-    }
-    if (arr?.lat != null) pts.push({ role: 'dest', icao: arr.icao, lat: arr.lat, lon: arr.lon, when: etaMs, kind: 'taf' });
     const divIcao = String(state?.diversionIcao || '').toUpperCase();
     if (/^[A-Z][A-Z0-9]{3}$/.test(divIcao) && divIcao !== String(arr?.icao || '').toUpperCase()) {
         const apt = getAirportByICAO(divIcao);

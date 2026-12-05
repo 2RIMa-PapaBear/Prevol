@@ -123,3 +123,16 @@ describe('m16 — GPX/KML tronqués : erreur explicite, plus d\'import partiel s
         await assert.rejects(() => io.importPlanFile(file), /incomplet/);
     });
 });
+
+describe('TAF : un groupe TEMPO à plafond non mesuré est INCONNU, jamais VMC', () => {
+    test('TEMPO BKN/// sur une base VMC → catégorie TEMPO INCONNU', () => {
+        const taf = {
+            base: { visi: [{ start: 0, end: 24, val: '9999' }], nuage: [{ start: 0, end: 24, val: 'SCT030' }], temps: [] },
+            tempo: [{ start: 10, end: 14, type: 'TEMPO', nuage: 'BKN///' }], startH: 0, endH: 24,
+        };
+        const f = engine.getForecastAtHour(taf, 12);
+        assert.equal(f.catObj.cat, 'VMC');
+        assert.equal(f.tempoCatObj?.cat, 'UNKNOWN');
+        assert.equal(f.tempoProb, 'TEMPO');
+    });
+});

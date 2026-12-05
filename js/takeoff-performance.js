@@ -11,6 +11,7 @@ import { runwayDistanceNotams, applyRunwayNotams } from './runway-notam.js';
 import { tafWindCandidatesAt, worstRunwayWind } from './wind-components.js';
 import { getDeclinationForIcao } from './magvar.js';
 import { distanceNm as _haversineNm } from './geo.js';
+import { fenetreVol } from './notam-hazards.js';
 const FT_TO_M = 0.3048;
 // Déclinaison du terrain, coordonnées de la base fournies : un terrain sans déclinaison SIA (étranger)
 // reçoit la valeur WMM dès le premier appel, et non 0°.
@@ -58,7 +59,14 @@ export function getDeclaredForRunway(icao, rwyName, { nowMs = Date.now(), notams
         const m = ftToMAvail(phys.lenFt);
         base = { rwy: rwyName ? String(rwyName).split('/')[0].trim().toUpperCase() : null, lenM: m, dispM: 0, tora: m, toda: m, asda: m, lda: m, source: 'physical', lengthBasis: phys.basis, missing: ['tora', 'toda', 'asda', 'lda'], notam: {} };
     }
-    const info = runwayDistanceNotams(notams || [], icao, nowMs, nowMs + DECL_WINDOW_MS);
+    // Fenêtre : de maintenant à 6 h, étendue jusqu'au départ saisi et à l'atterrissage prévu (+ 1 h) :
+    // un NOTAM actif à un moment quelconque de ce créneau réduit les distances (prudence).
+    const departMs = fenetreVol(nowMs, state.planDepartHour).fromMs;
+    const plan = state._lastNavPlan?.plan;
+    const dureeMin = Number(plan?.totalTimeMin ?? plan?.legTimeMin) || 0;
+    const fromMs = Math.min(nowMs, departMs);
+    const toMs = Math.max(nowMs + DECL_WINDOW_MS, departMs + (dureeMin + 60) * 60000);
+    const info = runwayDistanceNotams(notams || [], icao, fromMs, toMs);
     const out = base.rwy ? applyRunwayNotams(base, base.rwy, info) : { ...base, notam: {} };
     out.notamUnparsed = info.unparsed;
     return out;
@@ -386,7 +394,9 @@ export function _massAndSlope(ac, icao, activeRwyName, phase = 'takeoff') {
     if (slope != null) out.slopePct = slope;
     return out;
 }
-export function _rwyEndHeading(apt, rwyName) {
+// Cap magnétique d'un seuil. Le cap explicite des données (openAIP trueHeading) est vrai :
+// on retranche la déclinaison (Est positive). Le numéro de piste est déjà magnétique.
+export function _rwyEndHeading(apt, rwyName, declination = 0) {
     if (!apt || !rwyName || !Array.isArray(apt.runways)) return null;
     const want = String(rwyName).replace(/[^\dLRC]/g, '');
     if (!want) return null;
@@ -397,7 +407,9 @@ export function _rwyEndHeading(apt, rwyName) {
             const m = part.match(/(\d{2}[LRC]?)(?:.*?(\d{3})°?)?/);
             if (!m) continue;
             if (m[1].replace(/[^\dLRC]/g, '') === want) {
-                return m[2] ? parseInt(m[2], 10) : parseInt(want, 10) * 10;
+                if (!m[2]) return parseInt(want, 10) * 10;
+                const dec = Number.isFinite(declination) ? declination : 0;
+                return ((Math.round(parseInt(m[2], 10) - dec) % 360) + 360) % 360 || 360;
             }
         }
     }
@@ -413,9 +425,10 @@ export function _windsForActiveRunway() {
 }
 function _worstOnEnd(icao, apt, rwyName, winds) {
     if (!rwyName || !winds?.length) return null;
-    const hdg = _rwyEndHeading(apt, rwyName);
+    const dec = _declTerrain(icao) || 0;
+    const hdg = _rwyEndHeading(apt, rwyName, dec);
     if (hdg == null) return null;
-    return worstRunwayWind(winds, hdg, _declTerrain(icao) || 0);
+    return worstRunwayWind(winds, hdg, dec);
 }
 export function _headwindOnEnd(icao, apt, rwyName, wind) {
     const c = _worstOnEnd(icao, apt, rwyName, wind ? [wind] : []);

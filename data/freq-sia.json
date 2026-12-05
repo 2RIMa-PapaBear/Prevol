@@ -56,7 +56,7 @@
   ],
   "LFAT": [
    {
-    "type": "TWR",
+    "type": "GND",
     "name": "LE TOUQUET Sol",
     "value": "121.755",
     "hor": "HO",
@@ -318,14 +318,14 @@
     "rem": "Sur instruction CTL"
    },
    {
-    "type": "TWR",
+    "type": "GND",
     "name": "MERIGNAC Sol",
     "value": "121.730",
     "hor": "H24",
     "rem": "Sur instruction CTL"
    },
    {
-    "type": "TWR",
+    "type": "GND",
     "name": "MERIGNAC Sol",
     "value": "121.905",
     "hor": "H24",
@@ -1150,14 +1150,14 @@
     "rem": "Secteur EST - Contrôle en TMA. Appareils non-équipés 8,33 KHz : voir AD 2 LFBO.23. Secteurs AE 1 à 5 East Sector - Control within TMA. Aircraft non 8.33 KHz-equ"
    },
    {
-    "type": "TWR",
+    "type": "DEL",
     "name": "BLAGNAC Prevol",
     "value": "121.705",
     "hor": "H24",
     "rem": "Appareils non-équipés 8,33 KHz : voir AD 2 LFBO.23. Aircraft non 8.33 KHz-equipped : see AD 2 LFBO.23."
    },
    {
-    "type": "TWR",
+    "type": "GND",
     "name": "BLAGNAC Sol",
     "value": "121.905",
     "hor": "H24",
@@ -1257,7 +1257,7 @@
     "rem": "Fréquence supplétive/Auxiliary frequency."
    },
    {
-    "type": "TWR",
+    "type": "GND",
     "name": "PAU Sol",
     "value": "121.755",
     "hor": "HO",
@@ -1301,7 +1301,7 @@
   ],
   "LFBR": [
    {
-    "type": "TWR",
+    "type": "GND",
     "name": "MURET Sol",
     "value": "121.755",
     "hor": "HX",
@@ -1354,7 +1354,7 @@
   ],
   "LFBT": [
    {
-    "type": "TWR",
+    "type": "GND",
     "name": "LOURDES Sol",
     "value": "121.805",
     "hor": "HX",
@@ -1451,7 +1451,7 @@
     "rem": "Réservée ATT/SPAR - Reserved for ATT/SPAR"
    },
    {
-    "type": "TWR",
+    "type": "GND",
     "name": "DAX Sol",
     "value": "121.775",
     "hor": "HO",
@@ -1502,7 +1502,7 @@
     "rem": "Secteur/Sector BZ."
    },
    {
-    "type": "TWR",
+    "type": "GND",
     "name": "BIARRITZ Sol",
     "value": "121.955",
     "hor": "HO",
@@ -1738,7 +1738,7 @@
   ],
   "LFGA": [
    {
-    "type": "TWR",
+    "type": "GND",
     "name": "COLMAR Sol",
     "value": "121.880",
     "hor": "HO",
@@ -1867,7 +1867,7 @@
     "rem": "ACFT à l'ARR ou au DEP d'EPINAL MIRECOURT et NANCY ESSEY ACFT inbound or outbound EPINAL MIRECOURT and NANCY ESSEY"
    },
    {
-    "type": "TWR",
+    "type": "GND",
     "name": "LORRAINE Sol",
     "value": "121.705",
     "hor": "HO",
@@ -1978,7 +1978,7 @@
     "rem": "Fréquence supplétive/Auxiliary frequency. Jusqu'au FL200/Up to FL200. Secteur/Sector KC."
    },
    {
-    "type": "TWR",
+    "type": "GND",
     "name": "BASTIA Sol",
     "value": "121.830",
     "hor": "H24",
@@ -2022,7 +2022,7 @@
   ],
   "LFKC": [
    {
-    "type": "TWR",
+    "type": "GND",
     "name": "CALVI Sol",
     "value": "121.705",
     "hor": "HO",
@@ -2045,7 +2045,7 @@
   ],
   "LFKF": [
    {
-    "type": "TWR",
+    "type": "GND",
     "name": "FIGARI Sol",
     "value": "121.805",
     "hor": "HX",
@@ -2089,7 +2089,7 @@
     "rem": null
    },
    {
-    "type": "TWR",
+    "type": "GND",
     "name": "AJACCIO Sol",
     "value": "121.705",
     "hor": "H24",
@@ -2426,7 +2426,7 @@
     "rem": "Secteurs/Sectors CN 1 et/and 2."
    },
    {
-    "type": "TWR",
+    "type": "GND",
     "name": "CLERMONT Sol",
     "value": "121.955",
     "hor": "H24",
@@ -2479,7 +2479,7 @@
   ],
   "LFLG": [
    {
-    "type": "TWR",
+    "type": "GND",
     "name": "LE VERSOUD Sol",
     "value": "121.655",
     "hor": "HO",
@@ -2567,14 +2567,14 @@
     "rem": "Jusqu'au FL200 / Up to FL200"
    },
    {
-    "type": "TWR",
+    "type": "DEL",
     "name": "SAINT EX Prevol",
     "value": "121.655",
     "hor": "H24",
     "rem": null
    },
    {
-    "type": "TWR",
+    "type": "GND",
     "name": "SAINT EX Sol",
     "value": "121.830",
     "hor": "H24",
@@ -2653,7 +2653,7 @@
     "rem": "Appareils non équipés 8,33 KHz : voir AD 2 LFLN.23 Non-8.33 KHz ACFT : see AD 2 LFLN.23"
    },
    {
-    "type": "TWR",
+    "type": "GND",
     "name": "SAINT YAN Sol",
     "value": "121.805",
     "hor": "HO",
@@ -2713,7 +2713,7 @@
   ],
   "LFLP": [
    {
-    "type": "TWR",
+    "type": "GND",
     "name": "ANNECY Sol",
     "value": "121.730",
     "hor": "HO",
@@ -2743,7 +2743,7 @@
   ],
   "LFLS": [
    {
-    "type": "TWR",
+    "type": "GND",
     "name": "GRENOBLE Sol",
     "value": "121.930",
     "hor": "HO",
@@ -2865,7 +2865,7 @@
   ],
   "LFLY": [
    {
-    "type": "TWR",
+    "type": "GND",
     "name": "BRON Sol",
     "value": "121.705",
     "hor": "HO",
@@ -2916,7 +2916,7 @@
   ],
   "LFMA": [
    {
-    "type": "TWR",
+    "type": "GND",
     "name": "AIX Sol",
     "value": "121.605",
     "hor": "HO",
@@ -2995,7 +2995,7 @@
     "rem": "RADAR"
    },
    {
-    "type": "TWR",
+    "type": "GND",
     "name": "LE LUC Sol",
     "value": "121.850",
     "hor": "HOR ATS",
@@ -3060,7 +3060,7 @@
   ],
   "LFMD": [
    {
-    "type": "TWR",
+    "type": "GND",
     "name": "CANNES Sol",
     "value": "121.805",
     "hor": "HO",
@@ -3232,21 +3232,21 @@
     "rem": null
    },
    {
-    "type": "TWR",
+    "type": "GND",
     "name": "ISTRES Sol",
     "value": "121.850",
     "hor": "HOR ATS",
     "rem": null
    },
    {
-    "type": "TWR",
+    "type": "GND",
     "name": "ISTRES Sol",
     "value": "122.100",
     "hor": "HOR ATS",
     "rem": null
    },
    {
-    "type": "TWR",
+    "type": "GND",
     "name": "ISTRES Sol",
     "value": "397.050",
     "hor": "HOR ATS",
@@ -3502,14 +3502,14 @@
     "rem": "Secteur/Sector MB."
    },
    {
-    "type": "TWR",
+    "type": "DEL",
     "name": "PROVENCE Prevol",
     "value": "121.730",
     "hor": "H24",
     "rem": "Appareils non-équipés 8,33 KHz : voir AD 2 LFML.23 Non-8.33 kHz aircraft : see AD 2 LFML.23"
    },
    {
-    "type": "TWR",
+    "type": "GND",
     "name": "PROVENCE Sol",
     "value": "121.905",
     "hor": "H24",
@@ -3672,14 +3672,14 @@
     "rem": "FREQ arrivée Ouest. Secteurs/Sectors NO 1 et/and 2."
    },
    {
-    "type": "TWR",
+    "type": "DEL",
     "name": "NICE Prevol",
     "value": "121.780",
     "hor": "H24",
     "rem": null
    },
    {
-    "type": "TWR",
+    "type": "GND",
     "name": "NICE Sol",
     "value": "121.705",
     "hor": "H24",
@@ -3914,7 +3914,7 @@
   ],
   "LFMP": [
    {
-    "type": "TWR",
+    "type": "GND",
     "name": "PERPIGNAN Sol",
     "value": "121.780",
     "hor": "HO",
@@ -4023,7 +4023,7 @@
     "rem": "Secteur d'approche FE (REF ENR 2.2). Appareils non-équipés 8,33 KHz : voir AD 2 LFMT.23 Approach sector FE (REF ENR 2.2). Non-8.33 kHz aircraft : see AD 2 LFMT."
    },
    {
-    "type": "TWR",
+    "type": "GND",
     "name": "MONTPELLIER Sol",
     "value": "121.955",
     "hor": "H24",
@@ -4132,7 +4132,7 @@
   ],
   "LFMV": [
    {
-    "type": "TWR",
+    "type": "GND",
     "name": "AVIGNON Sol",
     "value": "121.755",
     "hor": "HO",
@@ -5317,14 +5317,14 @@
     "rem": "FREQ pour service d'approche uniquement sur AD Pontoise. / FREQ for service approach to PONTOISE AD only."
    },
    {
-    "type": "TWR",
+    "type": "DEL",
     "name": "LE BOURGET Prevol",
     "value": "121.955",
     "hor": "HO",
     "rem": null
    },
    {
-    "type": "TWR",
+    "type": "GND",
     "name": "LE BOURGET Sol",
     "value": "121.905",
     "hor": "HO",
@@ -5431,42 +5431,42 @@
     "rem": "Canal 8.33"
    },
    {
-    "type": "TWR",
+    "type": "DEL",
     "name": "DE GAULLE Prevol",
     "value": "121.730",
     "hor": "H24",
     "rem": "Canal 8.33"
    },
    {
-    "type": "TWR",
+    "type": "DEL",
     "name": "DE GAULLE Prevol",
     "value": "121.840",
     "hor": "H24",
     "rem": "Canal 8.33"
    },
    {
-    "type": "TWR",
+    "type": "GND",
     "name": "DE GAULLE Sol",
     "value": "121.610",
     "hor": "H24",
     "rem": "Canal 8.33"
    },
    {
-    "type": "TWR",
+    "type": "GND",
     "name": "DE GAULLE Sol",
     "value": "121.780",
     "hor": "H24",
     "rem": "Canal 8.33"
    },
    {
-    "type": "TWR",
+    "type": "GND",
     "name": "DE GAULLE Sol",
     "value": "121.810",
     "hor": "H24",
     "rem": "Canal 8.33"
    },
    {
-    "type": "TWR",
+    "type": "GND",
     "name": "DE GAULLE Sol",
     "value": "121.980",
     "hor": "H24",
@@ -5701,7 +5701,7 @@
     "rem": null
    },
    {
-    "type": "TWR",
+    "type": "GND",
     "name": "TOUSSUS Sol",
     "value": "122.130",
     "hor": "HO",
@@ -5801,21 +5801,21 @@
     "rem": "Fréquence supplétive reservée aux DEP/Auxiliary frequency only for DEP."
    },
    {
-    "type": "TWR",
+    "type": "DEL",
     "name": "ORLY Prevol",
     "value": "121.555",
     "hor": "HO",
     "rem": "Eléments de PLN et paramètres de DEP."
    },
    {
-    "type": "TWR",
+    "type": "GND",
     "name": "ORLY Sol",
     "value": "121.705",
     "hor": "H24",
     "rem": null
    },
    {
-    "type": "TWR",
+    "type": "GND",
     "name": "ORLY Sol",
     "value": "121.815",
     "hor": "H24",
@@ -6133,7 +6133,7 @@
     "rem": null
    },
    {
-    "type": "TWR",
+    "type": "GND",
     "name": "ETAIN Sol",
     "value": "138.100",
     "hor": "HOR ATS",
@@ -6237,7 +6237,7 @@
     "rem": "O/R TWR Radar mobile susceptible d'être déplacé sans préavis/Mobile radar likely to be displaced without prior notice"
    },
    {
-    "type": "TWR",
+    "type": "GND",
     "name": "PHALSBOURG Sol",
     "value": "139.600",
     "hor": "HOR ATS",
@@ -6379,7 +6379,7 @@
     "rem": "Secteur QR-Contrôle en TMA. Secteur/Sector QR (SIV 6.1 à/to SIV 6.4)."
    },
    {
-    "type": "TWR",
+    "type": "GND",
     "name": "LILLE Sol",
     "value": "121.855",
     "hor": "HO",
@@ -6437,7 +6437,7 @@
   ],
   "LFQT": [
    {
-    "type": "TWR",
+    "type": "GND",
     "name": "MERVILLE Sol",
     "value": "121.680",
     "hor": "HO",
@@ -6592,7 +6592,7 @@
   ],
   "LFRG": [
    {
-    "type": "TWR",
+    "type": "GND",
     "name": "DEAUVILLE Sol",
     "value": "118.305",
     "hor": "HO",
@@ -6692,14 +6692,14 @@
     "rem": "Fréquence supplétive / Réservé MIL. / Auxiliary frequency / Reserved for MIL."
    },
    {
-    "type": "TWR",
+    "type": "GND",
     "name": "LORIENT Sol",
     "value": "119.700",
     "hor": "HO",
     "rem": "Fréquence supplétive de Lorient Tour / Auxiliary frequency Lorient Tower"
    },
    {
-    "type": "TWR",
+    "type": "GND",
     "name": "LORIENT Sol",
     "value": "387.600",
     "hor": "HO",
@@ -6922,7 +6922,7 @@
   ],
   "LFRK": [
    {
-    "type": "TWR",
+    "type": "GND",
     "name": "CAEN Sol",
     "value": "121.790",
     "hor": "HO",
@@ -7043,7 +7043,7 @@
     "rem": "Contrôle d'Approche/Approach control"
    },
    {
-    "type": "TWR",
+    "type": "GND",
     "name": "LANVEOC Sol",
     "value": "121.900",
     "hor": "HOR ATS",
@@ -7180,7 +7180,7 @@
     "rem": "Secteur COTENTIN/COTENTIN sector. Secteurs/Sectors JC 1 à/to 4"
    },
    {
-    "type": "TWR",
+    "type": "GND",
     "name": "RENNES Sol",
     "value": "121.730",
     "hor": "H24",
@@ -7312,7 +7312,7 @@
     "rem": "Secteurs/Sectors RS 1 à/to 4."
    },
    {
-    "type": "TWR",
+    "type": "GND",
     "name": "NANTES Sol",
     "value": "121.655",
     "hor": "HO",
@@ -7539,14 +7539,14 @@
     "rem": "Canal 25 : supplétive sur instruction ATC / 25 kHz frequency. Auxiliary FREQ on ATC instruction"
    },
    {
-    "type": "TWR",
+    "type": "DEL",
     "name": "BALE Prevol",
     "value": "121.955",
     "hor": "H24",
     "rem": "Canal 8.33. Appareils non-équipés 8.33 KHz : voir AD 2 LFSB.23 8.33 frequency. Non-8.33 kHz aircraft : see AD 2 LFSB.23"
    },
    {
-    "type": "TWR",
+    "type": "GND",
     "name": "BALE Sol",
     "value": "121.605",
     "hor": "H24",
@@ -8085,7 +8085,7 @@
     "rem": "ATIS Secours / ATIS back up"
    },
    {
-    "type": "TWR",
+    "type": "GND",
     "name": "OCHEY Sol",
     "value": "122.100",
     "hor": "HOR ATS",
@@ -8297,7 +8297,7 @@
     "rem": "FL < 115 ; secteur SC / sector SC"
    },
    {
-    "type": "TWR",
+    "type": "GND",
     "name": "STRASBOURG Sol",
     "value": "121.805",
     "hor": "H24",
@@ -8639,7 +8639,7 @@
   ],
   "LFTW": [
    {
-    "type": "TWR",
+    "type": "GND",
     "name": "GARONS Sol",
     "value": "121.805",
     "hor": "HO",

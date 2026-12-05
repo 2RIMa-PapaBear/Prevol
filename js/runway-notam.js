@@ -9,7 +9,9 @@ function _ms(v) {
 }
 
 function _text(n) {
-    return String(n?.itemE || n?.multiLanguage?.itemE || '').toUpperCase().replace(/\s+/g, ' ');
+    // Accents retirés : un itemE rédigé en français (« FERMÉE ») se lit comme « FERMEE ».
+    return String(n?.itemE || n?.multiLanguage?.itemE || '').normalize('NFD').replace(/[̀-ͯ]/g, '')
+        .toUpperCase().replace(/\s+/g, ' ');
 }
 
 function _ref(n) {
@@ -19,7 +21,8 @@ function _ref(n) {
 
 // Pistes fermées par NOTAM pendant la fenêtre : code Q MRLC, ou « RWY 04/22 CLSD » / « PISTE 04/22 FERMEE »
 // dans le texte. Renvoie les seuils fermés (« 04 », « 22 ») : le choix de piste au vent les écarte.
-const RE_FERMEE = /\b(?:RWY|PISTE)\s*(\d{2}[LRC]?)(?:\s*\/\s*(\d{2}[LRC]?))?\s+(?:CLSD|CLOSED|FERMEE?)\b/g;
+// Plusieurs seuils reliés par « / », « , », « AND » ou « ET » : « RWY 04 AND 22 CLSD », « PISTES 04 ET 22 FERMEES ».
+const RE_FERMEE = /\b(?:RWYS?|PISTES?)\s*(\d{2}[LRC]?(?:\s*(?:\/|,|&|\bAND\b|\bET\b)\s*\d{2}[LRC]?)*)\s+(?:CLSD|CLOSED|FERMEES?)\b/g;
 // Piste désignée par son revêtement, sans numéro : « UNPAVED RWY CLSD », « PISTE NON REVETUE FERMEE » (LFMD),
 // « GRASS RWY CLSD », « PISTE EN HERBE FERMEE », « PAVED RWY CLSD ». Le revêtement de chaque piste vient du SIA.
 const RE_FERMEE_SOUPLE = /\b(?:(?:UNPAVED|GRASS|GRASSED|TURF)\s+RWYS?\s+(?:CLSD|CLOSED)|PISTES?\s+(?:NON\s+REVETUES?|EN\s+HERBE|GAZONNEES?)\s+FERMEES?)\b/;
@@ -44,7 +47,9 @@ export function pistesFermees(notams, icao, fromMs = null, toMs = null, pistes =
         // en principe que de la piste fermée).
         let trouves = [...text.matchAll(RE_FERMEE)];
         if (!trouves.length && q === 'MRLC') trouves = [...text.matchAll(RE_RWY)];
-        for (const m of trouves) { out.add(m[1]); if (m[2]) out.add(m[2]); }
+        for (const m of trouves) {
+            for (const id of (m.slice(1).filter(Boolean).join(' ').match(/\d{2}[LRC]?/g) || [])) out.add(id);
+        }
         if (!trouves.length && Array.isArray(pistes)) {
             const souple = RE_FERMEE_SOUPLE.test(text), dure = RE_FERMEE_DURE.test(text);
             for (const p of pistes) {

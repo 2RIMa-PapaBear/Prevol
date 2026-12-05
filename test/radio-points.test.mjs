@@ -249,3 +249,19 @@ test('parseRadioPoints : méta officielle SIA des navaids (nom phraséologique +
     equal(lgl.officialName, null, 'openAIP sans méta');
     equal(lgl.rangeNm, null);
 });
+
+test('formatFreq : une fréquence nulle ou à 0 ne s\'affiche pas', () => {
+    strictEqual(formatFreq(0, 1), '');
+    strictEqual(formatFreq(0, 2), '');
+    strictEqual(formatFreq(114.85, 2), '114.850 MHz');
+});
+
+test('loadObstacles : deux appels simultanés (carte, plan de vol, obstacles de route) ne téléchargent le fichier qu\'une fois', async () => {
+    let appels = 0;
+    const file = { generatedAt: 'x', obstacles: [[0, 1, 2, 80, 300, 1, 'E1', 'Eolienne(s)']] };
+    const fetchImpl = async () => { appels++; await new Promise(r => setTimeout(r, 5)); return { ok: true, json: async () => file }; };
+    const [a, b] = await Promise.all([loadObstacles({ fetchImpl, now: 5000 }), loadObstacles({ fetchImpl, now: 5000 })]);
+    equal(appels, 1);
+    equal(a.obstacles.length, 1);
+    equal(b.obstacles.length, 1);
+});

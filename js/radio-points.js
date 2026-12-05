@@ -66,7 +66,7 @@ export function visibleKinds(zoom) {
     };
 }
 export function formatFreq(freq, unit) {
-    if (freq == null) return '';
+    if (freq == null || !(+freq > 0)) return '';
     // VHF toujours au format XXX.YYY MHz
     return unit === 1 ? `${freq} kHz` : `${(+freq).toFixed(3)} MHz`;
 }
@@ -119,7 +119,17 @@ export async function loadRadioPoints(opts = {}) {
         return cached?.parsed ? { ...cached.parsed, stale: true } : null;
     }
 }
-export async function loadObstacles(opts = {}) {
+// Un seul chargement à la fois : la carte, le plan de vol et les obstacles de route le demandent ensemble.
+// Seul un appel aux mêmes options (fetchImpl, now) partage le chargement en cours.
+let _obstaclesEnCours = null, _obstaclesOpts = null;
+const _memesOpts = (a, b) => a.fetchImpl === b.fetchImpl && a.now === b.now;
+export function loadObstacles(opts = {}) {
+    if (_obstaclesEnCours && _memesOpts(_obstaclesOpts, opts)) return _obstaclesEnCours;
+    const p = _chargerObstacles(opts).finally(() => { if (_obstaclesEnCours === p) _obstaclesEnCours = null; });
+    _obstaclesEnCours = p; _obstaclesOpts = opts;
+    return p;
+}
+async function _chargerObstacles(opts) {
     const doFetch = opts.fetchImpl ?? (typeof fetch === 'function' ? fetch : null);
     const now = opts.now ?? Date.now();
 

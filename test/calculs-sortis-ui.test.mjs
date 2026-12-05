@@ -63,6 +63,34 @@ describe('Chrono GPS du temps de vol', () => {
         assert.deepEqual(evts, []);
         assert.equal(etat.belowT, 50000);
     });
+    // Fixes inexploitables en vol (précision > 50 m, vitesse inconnue) : pas de faux atterrissage.
+    const enCroisiere = { up: 3, belowT: null, startT: 1000, lastT: 1000 };
+    const serie = (t0, n, f) => Array.from({ length: n }, (_, i) => f(t0 + i * 1000));
+    test('fixes rapides mais imprécis pendant 2 min en vol : aucun atterrissage', () => {
+        const { etat, evts } = enchainer(serie(2000, 120, t => rapide(t, 80)), enCroisiere);
+        assert.deepEqual(evts, []);
+        assert.equal(etat.startT, 1000);
+        assert.equal(etat.belowT, null);
+    });
+    test('vitesse inconnue pendant 2 min en vol : aucun atterrissage', () => {
+        const { etat, evts } = enchainer(serie(2000, 120, t => ({ t, spd: null, acc: 10 })), enCroisiere);
+        assert.deepEqual(evts, []);
+        assert.equal(etat.startT, 1000);
+    });
+    test("fixes lents mais imprécis en vol : l'attente de l'atterrissage ne démarre pas", () => {
+        const { etat, evts } = enchainer(serie(2000, 120, t => ({ t, spd: 2, acc: 80 })), enCroisiere);
+        assert.deepEqual(evts, []);
+        assert.equal(etat.belowT, null);
+    });
+    test("un fix rapide, même imprécis, annule l'attente de l'atterrissage", () => {
+        const { etat, evts } = enchainer([lent(10000), rapide(20000, 80), lent(30000), lent(30000 + CHRONO_STOP_MS - 1000)], enCroisiere);
+        assert.deepEqual(evts, []);
+        assert.equal(etat.belowT, 30000);
+    });
+    test("posé constaté par un fix précis, puis fixes sans vitesse : atterrissage daté du premier fix lent", () => {
+        const { evts } = enchainer([lent(10000), ...serie(11000, 60, t => ({ t, spd: null, acc: 10 }))], enCroisiere);
+        assert.deepEqual(evts, [{ type: 'atterrissage', t: 10000 }]);
+    });
     // Coupure du suivi (écran éteint, appli en arrière-plan) : aucune heure inventée (prompt 20).
     const MIN = 60000;
     const vol = (t0) => [rapide(t0), rapide(t0 + 1000), rapide(t0 + 2000)];
@@ -249,5 +277,15 @@ describe('Bulle METAR de la carte', () => {
         assert.equal(d.ceiling, null);
         assert.equal(d.qnh, '1015 hPa');
         assert.equal(metarPopupDonnees(''), null);
+    });
+});
+
+describe('Centrage : masse affichée dans l\'unité de l\'avion', () => {
+    test('avion en livres : 80 kg enregistrés s\'affichent 176,4 lbs et se relisent 80 kg', async () => {
+        const { saisieMasse } = await import('../js/wb-core.js');
+        assert.equal(saisieMasse(80, 'lbs'), 176.4);
+        assert.ok(Math.abs(massToKg(saisieMasse(80, 'lbs'), 'lbs') - 80) < 0.05, 'aller-retour sans perte');
+        assert.equal(saisieMasse(80, 'kg'), 80);
+        assert.equal(saisieMasse(undefined, 'lbs'), '');
     });
 });

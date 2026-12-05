@@ -24,3 +24,15 @@ test('pdf.js : tout getDocument de l\'app désactive l\'eval des polices (CVE-20
     if (!appels.length) throw new Error('aucun appel getDocument trouvé — ancre périmée');
     for (const [f, a] of appels) if (!/isEvalSupported:\s*false/.test(a)) throw new Error(`${f} : ${a}`);
 });
+
+test('visualiseur PDF : chaque URL blob créée pour imprimer ou ouvrir est libérée à la fermeture', async () => {
+    const { _registreUrls } = await import('../js/vac-viewer.js');
+    const crees = [], liberees = [];
+    const urlApi = { createObjectURL: (b) => { const u = 'blob:' + crees.length; crees.push(u); return u; }, revokeObjectURL: (u) => liberees.push(u) };
+    const reg = _registreUrls(urlApi);
+    reg.creer({}); reg.creer({}); reg.creer({});
+    reg.liberer();
+    equal(liberees.join(' '), crees.join(' '));
+    reg.liberer();
+    equal(liberees.length, 3, 'pas de double libération');
+});

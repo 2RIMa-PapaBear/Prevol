@@ -256,3 +256,12 @@ describe('renderWindCompass — LFRV 08/26 « non revêtue » (SIA réel inject�
         } finally { state.requestedIcao = prev; }
     });
 });
+
+test('Vent de piste : cap de piste vrai (openAIP) et vent vrai du METAR, sans double déclinaison', async () => {
+    const { selectBestRunway } = await import('../js/engine.js');
+    // Déclinaison exagérée (10° E) : vent vrai 060° pile dans l'axe vrai 060° de la piste 05.
+    const r = selectBestRunway(['05 (060°)/23 (240°)'], { dir: 60, speed: 20 }, null, 10);
+    assert.equal(r.active.name, '05');
+    assert.equal(Math.round(r.active.hw * 10) / 10, 20, 'vent de face entier');
+    assert.equal(r.active.hdg, 50, 'cap rendu en magnétique (QFU)');
+});

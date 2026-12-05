@@ -242,3 +242,20 @@ test('garde-fou : sans emprise, aucune page ajoutée', () => {
     equal(drawFlightMapPage(doc, { bounds: null }), false);
     equal(doc.getNumberOfPages(), n0);
 });
+
+test('titre de route long : il s\'arrête avant l\'échelle et la date, à droite', () => {
+    const doc = new jsPDF({ unit: 'pt', format: 'a5', orientation: 'landscape' });
+    const textes = [];
+    const orig = doc.text.bind(doc);
+    doc.text = (t, x, y, o = {}) => { textes.push({ s: String(t), x, y, align: o.align, w: doc.getTextWidth(String(t)) }); return orig(t, x, y, o); };
+    const codes = ['LFRN', 'LFRD', 'LFRZ', 'LFRS', 'LFFI', 'LFBH', 'LFBD', 'LFDH', 'LFCW', 'LFCI', 'LFMK', 'LFTW', 'LFMT', 'LFNH', 'LFMN', 'LFKJ', 'LFKB'];
+    const route = [{ ...LFRV, role: 'dep' }, { ...LFOO, role: 'dest' }];
+    drawFlightMapPage(doc, { isFr: true, routeLabel: codes.join(' → '), generatedLabel: 'Généré le 05/12/2026 14:30Z',
+        bounds: computeMapBounds(route), tiles: null, route, alternates: [], zones: [] });
+    const titre = textes.find(e => /LFRN/.test(e.s));
+    ok(titre);
+    const droite = textes.filter(e => e.align === 'right' && Math.abs(e.y - titre.y) < 14);
+    ok(droite.length);
+    const gaucheDroite = Math.min(...droite.map(e => e.x - e.w));
+    ok(titre.x + titre.w <= gaucheDroite - 6, `titre jusqu'à ${(titre.x + titre.w).toFixed(0)}, texte de droite dès ${gaucheDroite.toFixed(0)}`);
+});

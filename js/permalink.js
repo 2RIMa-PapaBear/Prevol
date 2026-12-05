@@ -38,6 +38,17 @@ export function readPermalink() {
         wp: (params.get('wp') || '').replace(/[<>"'`=&;]/g, '').trim().toUpperCase(),
     };
 }
+// Valeurs du lien partagé qu'on peut appliquer : codes OACI de terrain, heure du graphique (heures depuis le début
+// du TAF, au quart d'heure), points de route OACI, VOR ou points libres (codes de parseWaypointsField).
+const _OACI = /^[A-Z][A-Z0-9]{3}$/;
+const _ROUTE = /^[A-Z0-9][A-Z0-9-]{0,9}(?:\s+[A-Z0-9][A-Z0-9-]{0,9})*$/;
+export function permalienValide(link) {
+    const icao = _OACI.test(link?.icao || '') ? link.icao : null;
+    const dest = icao && _OACI.test(link?.dest || '') ? link.dest : null;
+    const t = Number.isFinite(link?.t) && link.t >= 0 && link.t <= 36 ? Math.round(link.t * 4) / 4 : null;
+    const wp = dest && _ROUTE.test(link?.wp || '') ? link.wp : '';
+    return { icao, dest, t, wp, mode: link?.mode ?? null, taf: !!link?.taf };
+}
 export function hasPermalink() {
     return new URLSearchParams(window.location.search).has('icao');
 }

@@ -242,3 +242,10 @@ test('flightVectorGeom : vitesse inutilisable → null ; longueur proportionnell
     const l = (spd) => distM(O, flightVectorGeom(O, 65, spd).axis[1]);
     assert.ok(Math.abs(l(28.29) / l(56.58) - 0.5) < 0.001, 'vitesse doublée → longueur doublée');
 });
+
+test('toKml : les noms de la route (points libres, libellé) sont échappés, le KML reste du XML valide', () => {
+    const route = [{ name: 'LFRN', lat: 48.07, lon: -1.73 }, { name: 'A&B <lac>', lat: 48.2, lon: -1.5 }];
+    const k = toKml(VOL, route, 'via R&D');
+    assert.ok(k.includes('<name>LFRN-A&amp;B &lt;lac&gt; via R&amp;D</name>'));
+    assert.ok(!/&(?!amp;|lt;|gt;|quot;|apos;|#)/.test(k));
+});

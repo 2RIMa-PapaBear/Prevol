@@ -498,3 +498,18 @@ test('bboxAwc : coordonnées arrondies au millième (aviationweather répond 400
     assert.equal(bboxAwc(45, -1, 46.5, 0), '45.000,-1.000,46.500,0.000');
     for (const v of bboxAwc(0.1 + 0.2, -0.1 - 0.2, 1 / 3, -2 / 3).split(',')) assert.match(v, /^-?\d+\.\d{3}$/);
 });
+
+test('fetchAvecRelais : une route du relais lui-même (SIGMET, ttl 240 s) est servie depuis le cache local pendant le ttl', async () => {
+    const { config } = await import('../js/config.js');
+    const savedProxy = config.PROXY_URL;
+    const fetchAvant = globalThis.fetch;
+    config.PROXY_URL = 'https://relais.test/';
+    let appels = 0;
+    globalThis.fetch = async () => { appels++; return { ok: true, status: 200, text: async () => '<root/>' }; };
+    try {
+        const u = 'https://relais.test/sigmet?codes=LFRR';
+        assert.equal(await fetchAvecRelais(u, 'text', 240), '<root/>');
+        assert.equal(await fetchAvecRelais(u, 'text', 240), '<root/>');
+        assert.equal(appels, 1);
+    } finally { config.PROXY_URL = savedProxy; globalThis.fetch = fetchAvant; }
+});

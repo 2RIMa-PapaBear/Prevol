@@ -191,3 +191,14 @@ test('survol du profil : altitude sur la ligne dessinée et couleur réglementai
     assert.equal(clearanceColor(1200, 1500), '#FBBF24', 'marge de nuit 1500 ft');
     assert.equal(clearanceColor(1600, 1500), '#4ADE80');
 });
+
+test('waypointFracs : circuit fermé A → B → C → A, le retour est en fin de profil', () => {
+    // Triangle : A(0,0) → B(0,1) → C(1,0.5) → A(0,0), points du profil dans l'ordre du vol.
+    const seg = (a, b, f0, f1, n = 10) => Array.from({ length: n }, (_, i) => ({
+        lat: a[0] + (b[0] - a[0]) * i / n, lon: a[1] + (b[1] - a[1]) * i / n, frac: f0 + (f1 - f0) * i / n, elevFt: 0,
+    }));
+    const A = [0, 0], B = [0, 1], C = [1, 0.5];
+    const points = [...seg(A, B, 0, 1 / 3), ...seg(B, C, 1 / 3, 2 / 3), ...seg(C, A, 2 / 3, 1), { lat: 0, lon: 0, frac: 1, elevFt: 0 }];
+    const fr = waypointFracs({ points }, [A, B, C, A].map(([lat, lon]) => ({ lat, lon })));
+    assert.deepEqual(fr.map(f => Math.round(f * 100) / 100), [0, 0.33, 0.67, 1]);
+});

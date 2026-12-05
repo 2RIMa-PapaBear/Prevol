@@ -27,6 +27,8 @@ export function _distToSegmentNm(p, a, b) {
     if (atd > segLen) return { nm: distanceNm(p.lat, p.lon, b.lat, b.lon), side, atdNm, segLenNm };
     return { nm: Math.abs(xtd) * R_NM, side, atdNm, segLenNm };
 }
+// Au-delà de 25 NM, le METAR d'une autre station ne dit plus rien du terrain : candidat écarté.
+export const METAR_EMPRUNT_MAX_NM = 25;
 export function _attachMetars(candidates, metarByCode, pool) {
     const emitters = pool.filter(s => s.code && metarByCode[s.code]);
     return candidates.map(c => {
@@ -38,7 +40,7 @@ export function _attachMetars(candidates, metarByCode, pool) {
             const d = distanceNm(c.lat, c.lon, s.lat, s.lon);
             if (!best || d < best.d) best = { s, d };
         }
-        if (!best) return null;
+        if (!best || best.d > METAR_EMPRUNT_MAX_NM) return null;
         return {
             ...c,
             raw: metarByCode[best.s.code],

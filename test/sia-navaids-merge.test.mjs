@@ -131,3 +131,29 @@ test('verifySiaLayer : un navaid SIA dégradé (fréquence perdue) est REFUSÉ',
     const snapVrps = { ...snap, vrps: [['a', 1, 1, 'FR', null], ['b', 2, 2, 'FR', null]] };
     ok(/VRP SIA/.test(verifySiaLayer(sansVrps, snapVrps)), 'VRP manquants → anomalie');
 });
+
+test('parseSiaVrps : un VRP publié à 0,0 (TF-MC, export SIA 2026-11-26) est écarté', () => {
+    const xml = `<Export>
+  <NavFix lk="[LF][VFR TF-MC]"><NavType>VFR</NavType><Ident>TF-MC</Ident><Latitude>0</Latitude><Longitude>0</Longitude></NavFix>
+  <NavFix lk="[LF][VFR LF-AB]"><NavType>VFR</NavType><Ident>LF-AB</Ident><Latitude>47.5</Latitude><Longitude>0</Longitude></NavFix>
+</Export>`;
+    deepEqual(parseSiaVrps(xml).map(v => v[0]), ['LF-AB']);
+});
+
+test('parseSiaNavaids : une fréquence publiée à 0 (VLI, SON, SLU) est traitée comme absente', () => {
+    const xml = `<Export effDate="2026-11-26">
+  <RadioNav lk="[NV][NDB SON]"><Frequence>0</Frequence><NomPhraseo>SANTO</NomPhraseo></RadioNav>
+  <NavFix lk="[NV][NDB SON]"><NavType>NDB</NavType><Ident>SON</Ident><Latitude>-15.5</Latitude><Longitude>167.2</Longitude></NavFix>
+</Export>`;
+    const [son] = parseSiaNavaids(xml).navaids;
+    equal(son.f, null);
+    equal(son.u, null);
+});
+
+test('mergeIntoRadioPoints : une fréquence à 0 déjà présente dans la base n\'est pas reprise', () => {
+    const rp = { navaids: [['ndb', 'SON', -15.50613, 167.2166, 0, 1, ['SANTO', null]]] };
+    const sia = { navaids: [{ k: 'ndb', ident: 'SON', lat: -15.50613, lon: 167.2166, f: null, u: null, n: 'SANTO', r: null }] };
+    mergeIntoRadioPoints(rp, sia, { effDate: '2026-11-26' });
+    equal(rp.navaids[0][4], null);
+    equal(rp.navaids[0][5], null);
+});

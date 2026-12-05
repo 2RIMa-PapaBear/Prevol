@@ -60,3 +60,11 @@ test('mergePibChunks : ADDeg fusionnés, tronçons vides tolérés', () => {
 test('mergePibChunks : aucun chunk exploitable → erreur explicite', () => {
     assert.throws(() => mergePibChunks([null, { listnotams: null }]), /aucun tronçon/);
 });
+
+test('mergePibChunks ne modifie pas les tronçons reçus (un même terrain dans deux tronçons)', () => {
+    const chunk = (id) => ({ listnotams: { ADDep: {}, ADDes: {}, ADDeg: [{ code: 'LFRN', aerodrome: [{ id }] }], FIR: {} } });
+    const a = chunk('A1'), b = chunk('B1');
+    const avant = JSON.stringify([a, b]);
+    mergePibChunks([a, b]);
+    assert.strictEqual(JSON.stringify([a, b]), avant);
+});

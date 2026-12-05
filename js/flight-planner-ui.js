@@ -283,7 +283,7 @@ import { getLastNotamFetchTs } from './notam.js';
 import { getSelectedNotams, getCurrentNotams } from './notam.js';
 import { computeWb, resolveLoads, stopBurnsL } from './wb-core.js';
 import { makeCollapsible } from './collapsible.js';
-import { nightCoverRows, computeFlightPlan, computeMultiLegFlightPlan, getDefaultAircraftPerf, greatCircleDistanceNm, leg2Bilan, RESERVES, computeLocalFuelDevis, localFlightIsNight, vfrCruiseLevel, magneticTrackDeg, navLogLegs, meanGroundSpeedKt, routeTitleCodes, legMapLabel, escaleCode, basculerEscale, inverserEscales, passagesEscale } from './flight-planner.js';
+import { nightCoverRows, computeFlightPlan, computeMultiLegFlightPlan, getDefaultAircraftPerf, greatCircleDistanceNm, leg2Bilan, RESERVES, computeLocalFuelDevis, localFlightIsNight, vfrCruiseLevel, magneticTrackDeg, navLogLegs, meanGroundSpeedKt, routeTitleCodes, legMapLabel, escaleCode, basculerEscale, inverserEscales, passagesEscale, minutesJusquAtterrissage } from './flight-planner.js';
 // Angle sur trois chiffres (000-359), vide si inconnu.
 // Schéma de piste du PDF : le SVG de l'écran (takeoff-profile.js) rendu en image, pour que
 // le dossier imprimé montre exactement la même représentation.
@@ -360,7 +360,7 @@ function _renderDepartHint(body, plan, isFr) {
     const depMs = _departPlanMs();
     const d = new Date(depMs);
     const h = _hZ(depMs);
-    const dur = plan?.totalTimeMin ?? plan?.legTimeMin ?? 0;
+    const dur = minutesJusquAtterrissage(plan);
     const arr = _hZ(depMs + dur * 60000);
     const jour = d.toLocaleDateString(isFr ? 'fr-FR' : 'en-GB', { day: '2-digit', month: '2-digit', timeZone: 'UTC' });
     const hint = document.createElement('div');
@@ -378,7 +378,7 @@ function _nightAtEndpoints(plan, fromIcao, toIcao) {
             ? plan.waypoints : null;
         const dep = wps ? wps[0] : _coordsOf(fromIcao);
         const dest = wps ? wps[wps.length - 1] : _coordsOf(toIcao);
-        const dur = plan?.totalTimeMin ?? plan?.legTimeMin ?? 0;
+        const dur = minutesJusquAtterrissage(plan);
         return flightIsNight(dep, dest, _departPlanMs(), dur, RESERVES.DAY_MIN) === true;
     } catch { return false; }
 }
@@ -429,30 +429,8 @@ function _getMainFreq(icao) {
     return primary || apt.frequencies[0];
 }
 function _legMainFreq(icao) {
-    const { source, freqs } = getAirportFreqs(icao, getAirportByICAO(icao)?.frequencies || []);
-    // Les fréquences d'un autre organisme nommé sur la carte VAC ne servent qu'à défaut de fréquence du terrain.
-    const tous = freqs.filter(x => x.type !== 'VOLMET');
-    const usable = tous.some(x => !x.autreOrganisme) ? tous.filter(x => !x.autreOrganisme) : tous;
-    if (usable.length) {
-        const prio = ['TWR', 'AFIS', 'A/A', 'APP', 'FIS', 'ATIS'];
-        for (const t of prio) {
-            let f = usable.find(x => x.type === t);
-            if (t === 'A/A') {
-                const cands = usable.filter(x => x.type === t);
-                if (cands.length > 1) {
-                    const apt = getAirportByICAO(icao);
-                    const word = (apt?.name || '').split(/[\s-]/)[0]?.toUpperCase();
-                    f = cands.find(x => word && (x.name || '').toUpperCase().includes(word))
-                        || cands.find(x => Math.abs((x.freq || 0) - 123.5) > 0.001)
-                        || cands[0];
-                }
-            }
-            if (f) return f;
-        }
-        return usable[0];
-    }
-    // Aucune fréquence publiée (ni AIP, ni carte VAC) : rien n'est supposé.
-    return null;
+    const { freqs } = getAirportFreqs(icao, getAirportByICAO(icao)?.frequencies || []);
+    return frequencePrincipale(freqs, getAirportByICAO(icao)?.name || '');
 }
 function _preloadWaypointFreqs(plan, reRenderFn) {
     if (!plan?.waypoints) return;
@@ -648,8 +626,8 @@ function _renderLoading(container, from, to, alt, tas, burn, isNight, isFr) {
 }
 function _divWindTxt(isFr) {
     return isFr
-        ? 'Tronçon impossible avec ce vent : vent de face plus fort que la TAS sur la branche de dégagement — pas de calcul carburant'
-        : 'Leg impossible with this wind: headwind stronger than TAS on the alternate leg — no fuel computed';
+        ? 'Tronçon impossible avec ce vent : vent plus fort que la TAS (de face ou de travers) sur la branche de dégagement — pas de calcul carburant'
+        : 'Leg impossible with this wind: wind (head or cross) stronger than TAS on the alternate leg — no fuel computed';
 }
 export function impossibleLegsLabel(plan, isFr) {
     const legs = plan?.isMultiLeg ? (plan.legs || []) : (plan ? [plan] : []);
@@ -657,8 +635,8 @@ export function impossibleLegsLabel(plan, isFr) {
     if (plan?.fuel?.diversion?.impossible) ko.push(`${isFr ? 'dégagement' : 'alternate'} ${plan.fuel.diversion.icao}`);
     if (!ko.length) return '';
     return isFr
-        ? `Tronçon impossible avec ce vent (${ko.join(', ')}) : vent de face plus fort que la vitesse propre — pas de calcul carburant.`
-        : `Leg impossible with this wind (${ko.join(', ')}): headwind stronger than true airspeed — no fuel computed.`;
+        ? `Tronçon impossible avec ce vent (${ko.join(', ')}) : vent plus fort que la vitesse propre (de face ou de travers) — pas de calcul carburant.`
+        : `Leg impossible with this wind (${ko.join(', ')}): wind (head or cross) stronger than true airspeed — no fuel computed.`;
 }
 async function _generateNavLogPdf(opts = {}) {
     try {
@@ -1439,7 +1417,7 @@ function _attachMinima(container, plan, isFr) {
     if (!block) return;
     const token = Symbol('minima');
     block._minimaToken = token;
-    collectVfrMinima(plan).then(rows => {
+    collectVfrMinima(plan, _departPlanMs()).then(rows => {
         if (block._minimaToken !== token || !block.isConnected) return;
         state._vfrMinima = rows;
         block.innerHTML = _minimaSectionInner(plan, isFr);
@@ -1936,7 +1914,16 @@ export function _wpDisplayName(code) {
 }
 let _resolveFreeWpToken = null;
 export function registerFreeWpResolver(fn) { _resolveFreeWpToken = fn; }
-export function parseWaypointsField(value) {
+// { dep, dest } facultatifs : le départ tapé en tête ou la destination tapée en fin ne sont pas des points tournants
+// (la route les ajoute déjà, ce serait une branche de 0 NM).
+export function parseWaypointsField(value, { dep = '', dest = '' } = {}) {
+    const codes = _parseWaypointCodes(value);
+    const d = String(dep || '').toUpperCase(), a = String(dest || '').toUpperCase();
+    while (d && codes[0] === d) codes.shift();
+    while (a && codes[codes.length - 1] === a) codes.pop();
+    return codes;
+}
+function _parseWaypointCodes(value) {
     const out = [];
     for (const t of String(value || '').toUpperCase().split(/\s+/)) {
         if (!t) continue;
@@ -2043,7 +2030,7 @@ function _wireInputs(container, from, to) {
             const toLive = (document.getElementById('route-to-input')?.value || '').trim().toUpperCase() || to;
             const wpInput = container.querySelector('#fp-waypoints');
             if (wpInput) {
-                const wps = parseWaypointsField(wpInput.value);
+                const wps = parseWaypointsField(wpInput.value, { dep: from, dest: toLive });
                 state.route = wps.length ? [from, ...wps, toLive] : null;
                 state.routePoses = (state.routePoses || []).filter(c => wps.includes(escaleCode(c)));
             }

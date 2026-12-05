@@ -74,12 +74,13 @@ export function extraireSitesSia(xml, type) {
         const espLk = attr((body.match(/<Espace [^>]*>/) || [''])[0], 'lk');
         const site = sites.get(espLk);
         if (!site) return;
-        // Point : <Geometrie> d'une seule paire ; cercle : centre de grc(lat lon:rayon...).
+        // Point : <Geometrie> d'une seule paire, qui fait foi ; à défaut, centre de grc(lat lon:rayon...).
+        // Le SIA publie parfois un centre de cercle faux (Vol 6105 Vatry : centre à Lille, point à Vatry).
         const geo = (txt(body, 'Geometrie') || '').split('\n').map(l => l.trim()).filter(Boolean);
         const grc = (txt(body, 'Contour') || '').match(/(?:grc|cir)\(\s*(-?[\d.]+)\s+(-?[\d.]+)\s*:/);
         let lat = null, lon = null;
-        if (grc) { lat = +grc[1]; lon = +grc[2]; }
-        else if (geo.length === 1) [lat, lon] = geo[0].split(',').map(Number);
+        if (geo.length === 1) [lat, lon] = geo[0].split(',').map(Number);
+        if ((!Number.isFinite(lat) || !Number.isFinite(lon)) && grc) { lat = +grc[1]; lon = +grc[2]; }
         if (!Number.isFinite(lat) || !Number.isFinite(lon)) return;
         parties.set(attr(attrs, 'lk'), { espLk, lat, lon, nom: decode(txt(body, 'NomUsuel')) });
     });

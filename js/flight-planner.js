@@ -80,6 +80,13 @@ export const TAXI_MIN_DEP = 5;
 export const TAXI_MIN_ARR = 5;
 export const INTEGRATION_MIN = 5;
 const GROUND_MIN = TAXI_MIN_DEP + TAXI_MIN_ARR + INTEGRATION_MIN;
+// Minutes entre la mise en route (heure « Départ » du plan) et l'atterrissage final : temps de vol,
+// plus le temps au sol déjà écoulé (roulage départ, intégration, escales), sans le roulage à l'arrivée.
+export function minutesJusquAtterrissage(plan) {
+    const vol = plan?.totalTimeMin ?? plan?.legTimeMin ?? 0;
+    const sol = Number.isFinite(plan?.fuel?.groundMin) ? Math.max(0, plan.fuel.groundMin - TAXI_MIN_ARR) : 0;
+    return (Number.isFinite(vol) ? vol : 0) + sol;
+}
 // Forfait d'une escale intermédiaire : posé complet = intégration + roulage à l'arrivée + roulage au redépart ;
 // touch-and-go = intégration au circuit seule (pas de roulage) ; survol = rien.
 export function forfaitEscaleMin({ pose = false, touch = false } = {}) {
@@ -384,7 +391,8 @@ export function windCorrection(tcTrueCap, tasKt, wind) {
     const wcaRad = Math.asin(sinWca);
     const wcaDeg = wcaRad * 180 / Math.PI;
 
-    const gsKt = Math.max(0, tasKt * Math.cos(wcaRad) - headwind);
+    // Vent traversier ≥ TAS : aucun cap ne tient la route, quelle que soit la composante arrière.
+    const gsKt = Math.abs(crosswind) >= tasKt ? 0 : Math.max(0, tasKt * Math.cos(wcaRad) - headwind);
 
     return {
         wcaDeg: Math.round(wcaDeg * 10) / 10,
@@ -716,8 +724,8 @@ export async function computeFlightPlan(fromIcao, toIcao, params) {
     const { groups: routeAirspaces, incomplets: espacesAeriensIncomplets } = await loadRouteAirspaces(elevProfile, params.cruiseAltFt);
 
     return {
-        from: { icao: fromIcao, lat: fromLat, lon: fromLon, elevFt: fromApt?.elevation ?? null },
-        to: { icao: toIcao, lat: toLat, lon: toLon, elevFt: toApt?.elevation ?? null },
+        from: { icao: fromIcao, lat: fromLat, lon: fromLon, elevFt: _officialElevFt(fromIcao, fromApt) },
+        to: { icao: toIcao, lat: toLat, lon: toLon, elevFt: _officialElevFt(toIcao, toApt) },
         distanceNm: Math.round(distNm * 10) / 10,
         distanceKm: distKm,
         trueCourse: Math.round(tc),
@@ -819,7 +827,7 @@ export async function computeMultiLegFlightPlan(route, params) {
     };
     const legWinds = legWindPoints.map((_, i) =>
         (legWindsRaw?.[i] ? getWindAtAltitude(legWindsRaw[i], legAltOf(i)) : null));
-    const declination = getDeclinationForIcao(route[0], waypoints[0]);
+    const declination = Math.round(getDeclinationForIcao(route[0], waypoints[0]) * 10) / 10;
 
     const passages = passagesEscale(waypoints.map(w => w.icao));
     const legPoses = waypoints.slice(1).map((w, i) =>
@@ -863,7 +871,7 @@ export async function computeMultiLegFlightPlan(route, params) {
         legDistNm.push(distNm);
 
         totalDistanceNm += distNm;
-        totalTimeMin += legTimeMin ?? 0;
+        totalTimeMin += legTimeMin == null ? 0 : ceilMin(legTimeMin);
         totalTripFuelL += fuel.tripRawL ?? 0;
     }
     const legCoords = [];

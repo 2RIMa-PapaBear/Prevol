@@ -306,3 +306,9 @@ describe('Masse au décollage et à l\'atterrissage (R97, R98, R99)', async () =
         assert.ok(Math.abs(c.massFactor - 1.10) < 1e-9, `massFactor ${c.massFactor}`);
     });
 });
+
+test('Vent de piste : _rwyEndHeading convertit le cap vrai openAIP en magnétique', () => {
+    assert.equal(_rwyEndHeading({ runways: ['05 (060°)/23 (240°)'] }, '05', 10), 50);
+    assert.equal(_rwyEndHeading({ runways: ['05 (005°)/23 (185°)'] }, '05', 10), 355);
+    assert.equal(_rwyEndHeading({ runways: ['05/23'] }, '05', 10), 50, 'cap tiré du numéro : déjà magnétique');
+});
