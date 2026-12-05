@@ -1,5 +1,6 @@
 import { state, memoSet, memoGet, escapeHtml, I18N, fetchOpenMeteo, isMetarLikeMessage, bboxAwc } from './core.js';
 import { fetchAvecRelais, signalerModuleIndisponible, afficherNouvelleVersion, estEchecChargementModule, chargerModule, signalerHorsLigneIncomplet } from './core.js';
+import { basculeDepDest } from './selecteur-dep-dest.js';
 
 // Mise à jour de l'appli. Une PWA reprise depuis l'arrière-plan ne recharge pas sa page : le navigateur ne cherche
 // alors aucune nouvelle version. On la cherche au retour au premier plan (30 min d'écart au moins) ; quand un
@@ -861,25 +862,19 @@ document.addEventListener('DOMContentLoaded', async function () {
     _majCodesDepDest();
     document.querySelectorAll('.dep-dest-btn').forEach(btn => {
         btn.addEventListener('click', () => {
-            const side = btn.dataset.side;
             const input = document.getElementById('icaoInput');
-            const toInput = document.getElementById('route-to-input');
-            if (side === 'dep') {
-                if (_depIcao) {
-                    input.value = _depIcao;
-                    _depIcao = null;
-                    _viewingDest = false;
-                    telechargerMessage('metar');
-                }
-            } else {
-                const destIcao = (toInput?.value || '').trim().toUpperCase();
-                if (destIcao && /^[A-Z][A-Z0-9]{3}$/.test(destIcao)) {
-                    _depIcao = input.value.trim().toUpperCase();
-                    _viewingDest = true;
-                    input.value = destIcao;
-                    telechargerMessage('taf');
-                }
-            }
+            const action = basculeDepDest(btn.dataset.side, {
+                affiche: input.value,
+                depart: document.getElementById('route-from-input')?.value,
+                destination: document.getElementById('route-to-input')?.value,
+                departMemo: _depIcao,
+                vueDest: _viewingDest,
+            });
+            if (!action) return;
+            _depIcao = action.departMemo;
+            _viewingDest = action.vueDest;
+            input.value = action.icao;
+            telechargerMessage(action.message);
             document.querySelectorAll('.dep-dest-btn').forEach(b => b.classList.toggle('active', b === btn));
         });
     });

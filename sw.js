@@ -159,6 +159,7 @@ const PRECACHE = [
     'js/runway-paint.js',
     'js/runway-surface.js',
     'js/runways-geo.js',
+    'js/selecteur-dep-dest.js',
     'js/sia-data.js',
     'js/sigmet.js',
     'js/sigwx-dossier.js',
