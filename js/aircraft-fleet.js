@@ -4,6 +4,7 @@ import { AIRCRAFT_DB } from './aircraft-database.js';
 const LS_FLEET = 'ac-fleet';
 const LS_ACTIVE = 'ac-active-id';
 const LS_WT9_POH2021 = 'ac-wt9-poh2021';
+const LS_WT9_ATTERRISSAGE = 'ac-wt9-atterrissage-poh2021';
 const LS_FICHES_IGNOREES = 'ac-fiches-ignorees';
 const DEFAULT_AIRCRAFT = (() => {
     const card = AIRCRAFT_DB.find(a => a.type === 'DR400-120');
@@ -109,6 +110,17 @@ export function getFleet() {
         if (a.unusableFuelL === 6) { a.unusableFuelL = fWt9.unusableFuelL; wt9Migrated = true; }
     }
     if (wt9Migrated) _writeLs(LS_FLEET, fleet);
+    const fWt9Ldg = _readLs(LS_WT9_ATTERRISSAGE, null) ? null : AIRCRAFT_DB.find(c => c.type === 'WT9-LSA');
+    if (fWt9Ldg) {
+        _writeLs(LS_WT9_ATTERRISSAGE, true);
+        let ldgMigrated = false;
+        for (const a of fleet) {
+            if (a?.type !== 'WT9-LSA') continue;
+            if (a.ldgRoll === 246) { a.ldgRoll = fWt9Ldg.ldgRoll; ldgMigrated = true; }
+            if (a.ldgFifty === 863) { a.ldgFifty = fWt9Ldg.ldgFifty; ldgMigrated = true; }
+        }
+        if (ldgMigrated) _writeLs(LS_FLEET, fleet);
+    }
 
     return fleet;
 }

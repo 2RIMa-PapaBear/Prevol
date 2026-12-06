@@ -190,8 +190,8 @@ export const AIRCRAFT_DB = [
         safetyMargin: 15, cruiseSpeedKt: 100, fuelBurnLph: 18,
         unusableFuelL: 7,
         xwindLimitKt: 12, reserveExtraMin: 5, vfrDayOnly: true,
-        ldgRoll: 246, ldgFifty: 863,
-        // Approche volets 35° à 65 kt (POH WT9 LSA, § 4.5.9).
+        ldgRoll: 404, ldgFifty: 1358,
+        // POH AS-POH-01-000 R6 (2021) : atterrissage § 5.7 (volets 2, 24°, piste en dur sèche, freiné), approche 65 kt § 4.15.1.
         approachSpeedKt: 65,
         wb: {
             units: { mass: 'kg', arm: 'm' },

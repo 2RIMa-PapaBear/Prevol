@@ -419,6 +419,7 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 ## Journal des versions
 <!-- Journal régénéré automatiquement par scripts/update-docs.mjs à chaque `npm run pub`. -->
 <!-- debut journal -->
+- **2026-12-06** — WT9 LSA : distances d'atterrissage du POH 2021 (404 ft de roulement, 1 358 ft depuis 15 m, volets 24°) au lieu de celles du manuel 2013,…
 - **2026-12-06** — Plan de vol obligatoire signalé quand la nav franchit une frontière (tracés officiels du SIA) ou relie deux pays : alerte dans le calcul de…
 - **2026-12-06** — AIRAC: fréquences eAIP + sup AIP (2026-12-06)
 - **2026-12-06** — AIP belge (skeyes) avant openAIP en Belgique et à Luxembourg : cartes VAC posées sur la carte régionale (16 terrains, ELLX compris),…
@@ -433,9 +434,8 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 - **2026-12-03** — Bouton Discord dans la barre d'outils, devant Briefing express ; le lien « Rejoindre » ne retombe plus sur l'invitation au nom de…
 - **2026-12-03** — Test console de debug : l'adresse workers.dev du relais n'est plus prise pour le dossier dev/
 - **2026-12-03** — Liens Discord : l'invitation n'affiche plus le nom de l'administrateur (redirection par le relais vers l'invitation du serveur)
-- **2026-12-03** — Couleurs Discord de l'accueil et des guides passées en variables CSS
 <!-- fin journal -->
-<!-- docs:lastSha=73dc96aa74ff5659bb910fb16b14aab217b9dd3f -->
+<!-- docs:lastSha=e86daa5a577dcbea263f5d41baddfc319ab862bc -->
 
 
 

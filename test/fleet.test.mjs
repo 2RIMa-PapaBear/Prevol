@@ -476,8 +476,8 @@ describe('base avions — Dynamic WT9 LSA (fiche complète)', () => {
         assert.equal(wt9.name, 'Dynamic WT9 LSA');
         assert.equal(wt9.groundRoll, 482);
         assert.equal(wt9.fiftyFt, 1027);
-        assert.equal(wt9.ldgRoll, 246);
-        assert.equal(wt9.ldgFifty, 863);
+        assert.equal(wt9.ldgRoll, 404, 'POH 2021 § 5.7 : roulement 404 ft, volets 24°');
+        assert.equal(wt9.ldgFifty, 1358, 'POH 2021 § 5.7 : 1 358 ft depuis 15 m, volets 24°');
         assert.equal(wt9.xwindLimitKt, 12, 'manuel de vol WT9 LSA Speed S §2.15 : 6 m/s, 12 kt');
         assert.equal(wt9.safetyMargin, 15);
         assert.equal(wt9.cruiseSpeedKt, 100);
@@ -506,7 +506,7 @@ describe('base avions — Dynamic WT9 LSA (fiche complète)', () => {
         assert.equal(ac.wb.emptyMassKg, 354);
         assert.equal(ac.wb.mtowKg, 600);
         assert.equal(ac.wb.stations.length, 5);
-        assert.equal(ac.ldgRoll, 246);
+        assert.equal(ac.ldgRoll, 404);
     });
 
     test('POH 2021 : un WT9 resté sur l\'ancienne fiche passe aux nouveaux chiffres, une seule fois', async () => {
@@ -533,6 +533,22 @@ describe('base avions — Dynamic WT9 LSA (fiche complète)', () => {
             ['Pilote/120', 'Passager 1/120', 'Bagages avant/20', 'Bagages arrière/40', 'Carburant/126']);
         fleet.updateAircraft('wt9old', { unusableFuelL: 6 });
         assert.equal(fleet.getFleet()[0].unusableFuelL, 6, 'valeur remise à la main par le pilote : conservée');
+    });
+
+    test('POH 2021 § 5.7 : un WT9 resté sur les distances d’atterrissage du manuel 2013 passe à 404 / 1 358 ft, une seule fois', async () => {
+        const fleet = await import('../js/aircraft-fleet.js?atterrissage2021');
+        _store.delete('ac-wt9-atterrissage-poh2021');
+        _store.set('ac-fleet', JSON.stringify([
+            { id: 'wt9a', name: 'Dynamic WT9 LSA', type: 'WT9-LSA', groundRoll: 482, fiftyFt: 1027, ldgRoll: 246, ldgFifty: 863 },
+            { id: 'wt9b', name: 'WT9', type: 'WT9-LSA', groundRoll: 482, fiftyFt: 1027, ldgRoll: 300, ldgFifty: 900 },
+            { id: 'dr', name: 'DR400', type: 'DR400-120', groundRoll: 935, fiftyFt: 2083, ldgRoll: 246, ldgFifty: 863 },
+        ]));
+        const [a, b, dr] = fleet.getFleet();
+        assert.deepEqual([a.ldgRoll, a.ldgFifty], [404, 1358]);
+        assert.deepEqual([b.ldgRoll, b.ldgFifty], [300, 900], 'valeurs du pilote conservées');
+        assert.deepEqual([dr.ldgRoll, dr.ldgFifty], [246, 863], 'autre type non touché');
+        fleet.updateAircraft('wt9a', { ldgRoll: 246, ldgFifty: 863 });
+        assert.deepEqual([fleet.getFleet()[0].ldgRoll, fleet.getFleet()[0].ldgFifty], [246, 863], 'valeurs remises à la main : conservées');
     });
 
     test('POH 2021 : un WT9 retouché par le pilote garde ses postes', () => {
