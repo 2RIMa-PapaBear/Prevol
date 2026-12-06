@@ -57,6 +57,7 @@ Les références sont celles citées par le code. Celles marquées « à confirm
 | R138 | Belgique : l'AIP belge (skeyes) fait foi pour les R, D, P, CTR, TMA, CTA, RMZ et TMZ ; leur double openAIP est écarté ; les espaces voisins et les zones que l'AIP belge ne décrit pas en ENR 5.1 (TSA, TRA, HTA, LFA) restent ceux d'openAIP | — | AIP Belgique ENR 2.1, ENR 5.1, AD 2.17 ; consigne pilote 06/12/2026 | js/airspaces.js | `const _TYPES_AIP_BE = new Set(['RESTRICTED', 'DANGER', 'PROHIBITED', 'CTR', 'TMA', 'CTA', 'RMZ', 'TMZ']);` |
 | R139 | Belgique : contour d'une tournure non reconnue (arc, cercle) refusé plutôt que tracé faux | — | AIP Belgique ENR 2.1, ENR 5.1, AD 2.17 | scripts/fetch-airspaces-be.mjs | `if (tournureInconnue(reste, tete)) return null;` |
 | R140 | Fréquences des terrains belges et luxembourgeois (même AIP) : celles de l'AIP belge (AD 2.18) avant openAIP, bande VHF seule, 121.500 écartée, aucune fréquence supposée | 118.000–136.975 MHz | AIP Belgique AD 2.18 ; consigne pilote 06/12/2026 | scripts/fetch-freq-be.mjs | `f >= 118 && f <= 136.975 + 1e-6 && Math.abs(f - 121.5) > 1e-6` |
+| R141 | Vol qui franchit une frontière (route qui coupe une frontière publiée par le SIA, ou terrains de deux pays dans le même plan de vol) : plan de vol obligatoire, déposé au moins 60 min avant le départ ; un plan par tronçon, coupé à chaque posé complet | 60 min | SERA.4001 b) 6) ; AIP France ENR 1.10, FRA.4001 d) ; AIP Belgique ENR 1.10 ; consigne pilote 06/12/2026 | js/frontieres.js | `export const DELAI_DEPOT_FRONTIERE_MIN = 60;` |
 
 ## Carburant
 

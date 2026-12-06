@@ -413,14 +413,18 @@ export function drawNavLogPdf(jsPDFCtor, d) {
             ['ATS flight plan: ', 'file at least 30 min before departure for domestic VFR · 60 min if the flight crosses a border'],
             ['Mandatory closure: ', 'arrival report right after landing — otherwise search and rescue'],
         ];
-    FPL_LINES.forEach(([lead, rest], i) => {
+    // Vol transfrontalier (js/frontieres.js) : la première ligne passe en rouge, avec la frontière franchie.
+    if (d.pdv) FPL_LINES[0] = [d.pdv.lead, d.pdv.suite, true];
+    FPL_LINES.forEach(([lead, rest, alerte], i) => {
         const yLine = [158, 166.6][i];
         let x = 17.9;
-        doc.setFont('helvetica', 'bold'); doc.setFontSize(7); _setInk(doc, GREEN_INK);
+        doc.setFont('helvetica', 'bold'); doc.setFontSize(7); _setInk(doc, alerte ? RED : GREEN_INK);
         doc.text(lead, x, yLine);
         x += doc.getTextWidth(lead) + 1.5;
         doc.setFont('helvetica', 'normal');
-        doc.text(rest, x, yLine);
+        // Bord utile de la bande : 3 pt avant son cadre (402,7 pt).
+        const { lines } = _ajuste(doc, rest, 399.7 - x, 7, 5.5);
+        doc.text(lines[0], x, yLine);
     });
     doc.setFont('helvetica', 'bold'); doc.setFontSize(SZ.title); _setInk(doc, INK);
     doc.text(fr ? 'Notes :' : 'Notes:', 18.2, 177.9);

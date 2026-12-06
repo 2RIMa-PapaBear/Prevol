@@ -74,4 +74,31 @@ describe('bande plan de vol ATS (page 1 du log de nav)', () => {
             assert.ok(end <= INNER_RIGHT, `« ${l.t}${rest.t} » finit à ${Math.round(end)} pt > ${INNER_RIGHT} pt`);
         }
     });
+
+    test('SERA.4001 b) 6) : vol transfrontalier, la première ligne devient « PLAN DE VOL OBLIGATOIRE » en rouge, sans déborder', () => {
+        const hits = [];
+        const Patched = class extends jsPDF {
+            constructor(opts) {
+                super(opts);
+                const dText = this.text.bind(this);
+                this.text = (t, x, y, o) => {
+                    if (this.internal.getCurrentPageInfo().pageNumber === 1 && y > ZONE_TOP && y < ZONE_BOTTOM) {
+                        hits.push({ t: String(t).replace(/[  ]/g, ' '), x, y, couleur: this.getTextColor(), w: this.getTextWidth(String(t)) });
+                    }
+                    return dText(t, x, y, o);
+                };
+            }
+        };
+        const suite = 'LFQQ → EBOS, frontière France–Belgique franchie 8 min après le décollage · dépôt au moins 60 min avant le départ';
+        drawNavLogPdf(Patched, { ...sample, pdv: { lead: 'PLAN DE VOL OBLIGATOIRE : ', suite } });
+        const lead = hits.find(h => h.t === 'PLAN DE VOL OBLIGATOIRE : ');
+        assert.ok(lead, 'mention présente');
+        // Rouge RED (220, 38, 38) de navlog-pdf.js, arrondi d'une unité par jsPDF.
+        assert.match(lead.couleur.toLowerCase(), /^#dc2[56]2[56]$/, 'mention en rouge');
+        const rest = hits.find(h => Math.abs(h.y - lead.y) < 0.01 && h.x > lead.x);
+        assert.ok(rest.t.startsWith('LFQQ → EBOS'), 'frontière franchie indiquée');
+        assert.ok(rest.x + rest.w <= INNER_RIGHT, `ligne finie à ${Math.round(rest.x + rest.w)} pt > ${INNER_RIGHT} pt`);
+        assert.ok(!hits.some(h => h.t === 'Plan de vol ATS : '), 'rappel générique remplacé');
+        assert.ok(hits.some(h => h.t === 'Clôture obligatoire : '), 'rappel de clôture conservé');
+    });
 });

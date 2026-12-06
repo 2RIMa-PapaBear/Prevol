@@ -331,7 +331,7 @@ import { renderParcsSection } from './parcs-nationaux-ui.js';
 import { setMapRoutePlan } from './map-route-panel.js';
 import { retirerPoint } from './retrait-point.js';
 import { fetchAirportByIcao } from './openaip.js';
-import { loadFreqSources, getAirportFreqs } from './freq-sia.js';
+import { loadFreqSources, getAirportFreqs, frequencePrincipale } from './freq-sia.js';
 import { getSiaAirfield } from './sia-data.js';
 
 const LS_PERF_PREFIX = 'ac-perf-';
@@ -986,12 +986,15 @@ async function _generateNavLogPdfInto({ file = false, local = false } = {}) {
         };
     }
 
+    // Frontière franchie : la ligne « Plan de vol ATS » du log devient « PLAN DE VOL OBLIGATOIRE » (SERA.4001 b) 6)).
+    const pdv = local ? null : await chargerModule('./frontieres-ui.js')
+        .then(m => m.plandeVolPourPdf(state._lastNavPlan?.plan)).catch(() => null);
     const doc = drawNavLogPdf(window.jspdf.jsPDF, {
         isFr: state.lang === 'fr',
         aircraftType: ac.type || '', aircraftReg: ac.registration || '',
         qnh, windDir, windKt, runway,
         distanceNm: totalNm ?? '', timeLabel,
-        metarRaw, rows, calc, perf, centro,
+        metarRaw, rows, calc, perf, centro, pdv,
     });
     const _notamAnnexe = () => {
         try {
@@ -1759,6 +1762,8 @@ function _renderResult(container, plan, isFr, isNight, alt, tas, burn) {
     if (state.planDepartHour != null) _renderDepartHint(container, plan, isFr);
     if (nightDetected) _renderNightHint(container, isFr);
     if (getActiveAircraft()?.vfrDayOnly && (isNight || nightDetected)) _renderDayOnlyAlert(container, isFr);
+    // Frontière franchie : plan de vol obligatoire (SERA.4001 b) 6)), js/frontieres-ui.js.
+    chargerModule('./frontieres-ui.js').then(m => m.afficherAlertePlanificateur(container, plan)).catch(() => {});
 }
 function _confirmNavLogPdf(isFr, { file = false, local = false, fuelShort = null } = {}) {
     return new Promise(resolve => {

@@ -395,6 +395,37 @@ html.theme-light .widget-pill.icing-descent { background: #F5DFD2; color: #92400
 }
 @media (max-width: 340px) { .decrypted-widgets { grid-template-columns: 1fr; } }
 .ff-print-hint { margin-top: var(--sp-1); font-size: var(--fs-legende); color: var(--text-muted); line-height: 1.35; }
+/* Plan de vol obligatoire (vol transfrontalier, js/frontieres-ui.js) */
+.ff-pdv { margin-bottom: var(--sp-2); padding: var(--sp-2) var(--sp-3); border: 1px solid var(--c-bad); border-left-width: 4px; border-radius: var(--radius-sm); font-size: var(--fs-legende); line-height: 1.45; color: var(--text-color); }
+.ff-pdv.ff-pdv-ok { border-color: var(--c-ok); }
+.ff-pdv-tete { display: flex; align-items: center; gap: var(--sp-1); font-size: var(--fs-corps); color: var(--c-bad); }
+.ff-pdv.ff-pdv-ok .ff-pdv-tete { color: var(--c-ok); }
+.ff-pdv-actions { display: flex; align-items: center; flex-wrap: wrap; gap: var(--sp-3); margin-top: var(--sp-2); }
+.ff-pdv-actions label { display: flex; align-items: center; gap: var(--sp-1); cursor: pointer; }
+.fp-pdv-btn, .ff-pdv-btn { min-height: 28px; padding: 0 var(--sp-3); font-size: var(--fs-legende); }
+.fp-fuel-short.fp-pdv-info { border-color: var(--c-warn); }
+.fp-fuel-short.fp-pdv-info > i, .fp-fuel-short.fp-pdv-info > svg { color: var(--c-warn); }
+.pdv-modal { max-width: 640px; width: calc(100vw - 24px); max-height: calc(100vh - 32px); display: flex; flex-direction: column; }
+.pdv-modal .modal-body { overflow: auto; font-size: var(--fs-corps); }
+.pdv-modal .modal-footer { display: flex; gap: var(--sp-2); justify-content: flex-end; flex-wrap: wrap; }
+.pdv-sofia { display: inline-flex; align-items: center; text-decoration: none; padding: 0 var(--sp-3); min-height: 32px; }
+.pdv-aide { margin: 0 0 var(--sp-3); color: var(--text-muted); font-size: var(--fs-legende); line-height: 1.45; }
+.pdv-saisies { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: var(--sp-2); margin-bottom: var(--sp-3); }
+.pdv-champ { display: flex; flex-direction: column; gap: 2px; font-size: var(--fs-legende); color: var(--text-muted); }
+.pdv-champ input { min-height: 30px; padding: 0 var(--sp-2); border: 1px solid var(--border-color); border-radius: var(--radius-sm); background: var(--inner-bg, transparent); color: var(--text-color); font: 500 var(--fs-corps) 'DM Mono', monospace; }
+.pdv-plan { border-top: 1px solid var(--border-color); padding-top: var(--sp-3); margin-top: var(--sp-3); }
+.pdv-plan h3 { margin: 0 0 2px; font-size: var(--fs-sous); }
+.pdv-motif { margin: 0 0 var(--sp-2); color: var(--text-muted); font-size: var(--fs-legende); }
+.pdv-plan > .pdv-champ { margin-bottom: var(--sp-2); max-width: 260px; }
+.pdv-cases { width: 100%; border-collapse: collapse; font-size: var(--fs-legende); }
+.pdv-cases th { text-align: left; font-weight: 600; color: var(--text-muted); padding: 3px var(--sp-2) 3px 0; vertical-align: top; width: 42%; }
+.pdv-cases td { padding: 3px 0; word-break: break-word; }
+.pdv-cases code { font-family: 'DM Mono', monospace; font-size: var(--fs-corps); color: var(--text-color); }
+.pdv-manque { display: inline-block; padding: 0 6px; border-radius: 8px; background: rgb(var(--rgb-ambre) / 0.18); color: var(--fg-warn, var(--c-warn)); font-weight: 600; }
+.pdv-manque-note { margin: var(--sp-2) 0 0; font-size: var(--fs-legende); color: var(--fg-warn, var(--c-warn)); }
+.pdv-message { margin: var(--sp-2) 0; padding: var(--sp-2) var(--sp-3); border-radius: var(--radius-sm); background: var(--inner-bg, rgba(0,0,0,0.2)); font: 500 var(--fs-corps) 'DM Mono', monospace; white-space: pre-wrap; word-break: break-word; }
+.pdv-copier { min-height: 28px; padding: 0 var(--sp-3); font-size: var(--fs-legende); }
+.pdv-marque { display: flex; align-items: center; justify-content: center; border-radius: 50%; background: var(--bad-fill); border: 2px solid var(--blanc); color: var(--blanc); font-size: var(--fs-corps); line-height: 1; box-shadow: var(--ombre-1); }
 .ff-spin { animation: spin 1s linear infinite; }
 #ff-print[aria-busy="true"] { cursor: progress; opacity: .8; }
 .fp-fuel-short { display: flex; align-items: center; flex-wrap: wrap; gap: var(--sp-2); margin-bottom: var(--sp-3); padding: var(--sp-2) var(--sp-3); border: 1px solid var(--c-bad); border-left-width: 4px; border-radius: var(--radius-sm); color: var(--text-color); font-size: var(--fs-corps); line-height: 1.4; }

@@ -373,6 +373,7 @@ export async function showFlightFile(forceIcao) {
         ${printReady ? '' : `<div class="ff-print-hint">${escapeHtml(_printHint(inp, t, isFr))}</div>`}
     `;
 
+    chargerModule('./frontieres-ui.js').then(m => m.afficherBandeauDossier(body, inp.mode)).catch(() => {});
     body.querySelectorAll('.ff-tile[data-goto]').forEach(tile => {
         tile.dataset.reason = tileReason(tile.dataset.goto, t, inp, isFr);
     });

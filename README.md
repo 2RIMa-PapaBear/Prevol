@@ -419,6 +419,8 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 ## Journal des versions
 <!-- Journal régénéré automatiquement par scripts/update-docs.mjs à chaque `npm run pub`. -->
 <!-- debut journal -->
+- **2026-12-06** — Plan de vol obligatoire signalé quand la nav franchit une frontière (tracés officiels du SIA) ou relie deux pays : alerte dans le calcul de…
+- **2026-12-06** — AIRAC: fréquences eAIP + sup AIP (2026-12-06)
 - **2026-12-06** — AIP belge (skeyes) avant openAIP en Belgique et à Luxembourg : cartes VAC posées sur la carte régionale (16 terrains, ELLX compris),…
 - **2026-12-06** — Audit du 06/12/2026 : dossier de vol plus sûr (tuile NOTAM rouge tant qu'aucun dossier n'est chargé, avertissement quand le navigateur…
 - **2026-12-06** — Carte VAC de LFPZ (Saint-Cyr-l'École) recalée de 90 m vers le nord et 20 m vers l'est sur le satellite
@@ -432,10 +434,8 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 - **2026-12-03** — Test console de debug : l'adresse workers.dev du relais n'est plus prise pour le dossier dev/
 - **2026-12-03** — Liens Discord : l'invitation n'affiche plus le nom de l'administrateur (redirection par le relais vers l'invitation du serveur)
 - **2026-12-03** — Couleurs Discord de l'accueil et des guides passées en variables CSS
-- **2026-12-03** — Communauté Discord : carte du serveur sur l'accueil, rappel en fin des guides, entrée Réglages › Communauté Discord dans l'appli ;…
-- **2026-12-03** — AIRAC: fréquences eAIP + sup AIP (2026-12-03)
 <!-- fin journal -->
-<!-- docs:lastSha=c4874ba1d1398afa31321ec43ab7ba6f25d61200 -->
+<!-- docs:lastSha=73dc96aa74ff5659bb910fb16b14aab217b9dd3f -->
 
 
 
