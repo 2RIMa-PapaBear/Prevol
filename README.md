@@ -419,6 +419,7 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 ## Journal des versions
 <!-- Journal régénéré automatiquement par scripts/update-docs.mjs à chaque `npm run pub`. -->
 <!-- debut journal -->
+- **2026-12-06** — Carte VAC de LFPZ (Saint-Cyr-l'École) recalée de 90 m vers le nord et 20 m vers l'est sur le satellite
 - **2026-12-06** — Cartes VAC : 25 cartes dont la piste était dessinée à côté de la piste réelle (environ 100 m au nord et 115 m à l'est sur les cartes au…
 - **2026-12-05** — Corrections de fiabilité : heures NOTAM et AZBA en UTC avec « Z », nuit aéronautique suivie à l'heure, vent traversier supérieur à la…
 - **2026-12-05** — Vue nav : un second clic sur « TAF destination » ne prend plus la destination pour le départ (le METAR départ affichait la destination et…
@@ -433,9 +434,8 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 - **2026-12-03** — AIRAC: fréquences eAIP + sup AIP (2026-12-03)
 - **2026-12-03** — Accueil, guides et notices : style log de nav papier
 - **2026-12-02** — Météo : vent, visibilité/plafond, température et QNH rangés dans la carte Observation (puces en double supprimées) ; sur téléphone, rose et…
-- **2026-12-02** — AIRAC: fréquences eAIP + sup AIP (2026-12-02)
 <!-- fin journal -->
-<!-- docs:lastSha=513e8445b43bbea9763ba200f9caad8b37670c1a -->
+<!-- docs:lastSha=4d97f3860ce017f05c893998e7413d396718cf9d -->
 
 
 
