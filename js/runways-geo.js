@@ -1,4 +1,5 @@
 import { siaThresholds } from './sia-data.js';
+import { loadBeRunways, beThresholds } from './runways-be.js';
 import { idbOpen, idbGet, idbPut, creerStores } from './idb.js';
 
 const CSV_URL = 'https://davidmegginson.github.io/ourairports-data/runways.csv';
@@ -113,6 +114,10 @@ export async function getRunwayThresholds(icao) {
     if (!icao) return [];
     const sia = siaThresholds(icao);
     if (sia.length > 0) return sia;
+    // Belgique et Luxembourg : seuils de l'AIP (AD 2.12) avant OurAirports.
+    await loadBeRunways().catch(() => null);
+    const be = beThresholds(icao);
+    if (be.length > 0) return be;
     const map = await loadRunwaysCsv();
     if (!map) return [];
     return map.get(icao.toUpperCase()) || [];

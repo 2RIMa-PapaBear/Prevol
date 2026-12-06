@@ -36,3 +36,26 @@ test('visualiseur PDF : chaque URL blob créée pour imprimer ou ouvrir est lib�
     reg.liberer();
     equal(liberees.length, 3, 'pas de double libération');
 });
+
+test('VAC belges : index réuni SIA + AIP belge, chaque terrain garde son dossier et son cycle', async () => {
+    const { reunirIndexVac } = await import('../js/vac-viewer.js');
+    const idx = reunirIndexVac({ airac: '2026-11-26', icacos: ['LFRV'] }, { airac: '2026-12-24', icacos: ['EBCI', 'LFRV'] });
+    equal(idx.icacos.join(' '), 'LFRV EBCI', 'un terrain présent dans les deux reste au SIA');
+    equal(idx.dossier.EBCI, 'vac-be');
+    equal(idx.dossier.LFRV, undefined);
+    equal(idx.airacDe.EBCI, '2026-12-24');
+    equal(idx.airac, '2026-11-26');
+    equal(reunirIndexVac(null, null), null);
+    equal(reunirIndexVac(null, { airac: 'x', icacos: ['EBCI'] }).icacos[0], 'EBCI', 'SIA absent : les cartes belges restent');
+});
+
+test('VAC belges : data/vac-be/index.json liste un PDF par terrain belge (npm run vac-be)', async () => {
+    const fs = await import('node:fs');
+    const idx = JSON.parse(fs.readFileSync(new URL('../data/vac-be/index.json', import.meta.url), 'utf8'));
+    ok(/^\d{4}-\d{2}-\d{2}$/.test(idx.airac), 'cycle AIRAC');
+    ok(idx.icacos.length > 0);
+    for (const c of idx.icacos) {
+        ok(/^E[BL][A-Z]{2}$/.test(c), `${c} : terrain belge ou luxembourgeois`);
+        ok(fs.existsSync(new URL(`../data/vac-be/${c}.pdf`, import.meta.url)), `${c}.pdf présent`);
+    }
+});

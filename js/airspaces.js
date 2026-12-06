@@ -225,6 +225,8 @@ export function _expandFileItem(c) {
         frequencies: c.f || [], radius: Array.isArray(c.r) ? { value: c.r[0] } : null,
         activity: c.act || null,
         hor: c.hor || null,
+        horTxt: c.horTxt || null,
+        ...(c.fa ? { frontiereApprochee: true } : {}),
         geometry,
     };
 }
@@ -282,30 +284,44 @@ let _siaEnCours = false;
 let _siaOk = false;
 let _siaEchecTs = 0;
 
+// Espaces officiels : SIA (France) et AIP belge (skeyes, data/be-airspaces.json). Les deux sont marqués _sia
+// (codes de type du SIA, priorité sur openAIP) ; les espaces belges portent aussi _be.
+async function _chargerOfficiel(fichier, cle, be) {
+    const stamp = (arr) => { for (const it of arr) { it._sia = true; if (be) it._be = true; } return arr; };
+    const cached = await _idbGet(cle);
+    const frais = cached?.data?.items?.length
+        && Date.now() - cached.ts < CELL_TTL_MS
+        && !(cached.data.airac && cached.data.airac < airacInForce());
+    if (frais) return { items: stamp(cached.data.items), ok: true };
+    try {
+        const d = await chargerJson(`${fichier}?t=${cached?.ts || 0}`, { signal: AbortSignal.timeout(15000) });
+        const items = stamp(d.items.map(_expandFileItem));
+        _idbPut(cle, { items, airac: d.airac });
+        return { items, ok: true };
+    } catch {
+        // Hors ligne : la copie gardée sert, mais une copie d'un cycle AIRAC dépassé n'est pas complète
+        // (audit du 06/12/2026 : elle passait pour à jour).
+        const ok = !!(cached?.data?.items?.length) && !(cached.data.airac && cached.data.airac < airacInForce());
+        return { items: stamp(cached?.data?.items || []), ok };
+    }
+}
+// Belgique (rectangle large) : une route qui y passe a besoin du fichier de l'AIP belge pour être complète.
+const BE_COUVERTURE = [49.4, 2.4, 51.6, 6.5];
+let _beOk = false;
 async function _loadSiaItems() {
-    if (_siaItems && (_siaOk || Date.now() - _siaEchecTs < NOUVEL_ESSAI_MS)) return _siaItems;
+    if (_siaItems && ((_siaOk && _beOk) || Date.now() - _siaEchecTs < NOUVEL_ESSAI_MS)) return _siaItems;
     // Nouvel essai après un échec : une seule tentative à la fois, les appels concurrents l'attendent.
-    if (_siaItems && !_siaOk && !_siaEnCours) _siaPending = null;
+    if (_siaItems && !(_siaOk && _beOk) && !_siaEnCours) _siaPending = null;
     if (!_siaPending) _siaEnCours = true;
     _siaPending ??= (async () => {
-        const stamp = (arr) => { for (const it of arr) it._sia = true; return arr; };
-        const cached = await _idbGet('sia:airspaces:v7');
-        const frais = cached?.data?.items?.length
-            && Date.now() - cached.ts < CELL_TTL_MS
-            && !(cached.data.airac && cached.data.airac < airacInForce());
-        if (frais) { _siaItems = stamp(cached.data.items); _siaOk = true; return _siaItems; }
-        try {
-            const d = await chargerJson(`data/sia-airspaces.json?t=${cached?.ts || 0}`, { signal: AbortSignal.timeout(15000) });
-            _siaItems = stamp(d.items.map(_expandFileItem));
-            _siaOk = true;
-            _idbPut('sia:airspaces:v7', { items: _siaItems, airac: d.airac });
-        } catch {
-            // Hors ligne : la copie gardée sert, mais une copie d'un cycle AIRAC dépassé n'est pas complète
-            // (audit du 06/12/2026 : elle passait pour à jour).
-            _siaOk = !!(cached?.data?.items?.length) && !(cached.data.airac && cached.data.airac < airacInForce());
-            _siaItems = stamp(cached?.data?.items || []);
-            _siaEchecTs = Date.now();
-        }
+        const [fr, be] = await Promise.all([
+            _chargerOfficiel('data/sia-airspaces.json', 'sia:airspaces:v8', false),
+            _chargerOfficiel('data/be-airspaces.json', 'be:airspaces:v1', true),
+        ]);
+        _siaItems = [...fr.items, ...be.items];
+        _siaOk = fr.ok;
+        _beOk = be.ok;
+        if (!(_siaOk && _beOk)) _siaEchecTs = Date.now();
         return _siaItems;
     })().finally(() => { _siaEnCours = false; });
     return _siaPending;
@@ -466,8 +482,45 @@ function _dansAnneau(lon, lat, ring) {
     }
     return dedans;
 }
+// Belgique : l'AIP belge fait foi pour les R, D, P, CTR, TMA, CTA, RMZ et TMZ. Un espace openAIP de ces types
+// est écarté quand l'AIP belge le décrit déjà : doublon par nom ou par forme (_dropOpenAipDuplicates), ou
+// marque belge dans le nom (« EB-R41 », « EBLG TMA1 », « BRUSSELS TMA 2 », secteurs « CTA EAST 4B ») avec le
+// centre dans un espace de l'AIP belge. Les espaces voisins (Luxembourg, Pays-Bas, France) et les zones
+// militaires que l'extraction ne reprend pas (TSA, TRA, HTA, LFA, « LOWER CTA ») restent ceux d'openAIP.
+const _TYPES_AIP_BE = new Set(['RESTRICTED', 'DANGER', 'PROHIBITED', 'CTR', 'TMA', 'CTA', 'RMZ', 'TMZ']);
+const _NOM_ESPACE_BELGE = /^EB-?[A-Z]{0,2}\d|^EB[A-Z]{2}\b|^(?!LOWER\b).*\bBRUSSELS\b|^CTA (?:EAST|WEST|SOUTH|NORTH|[EWSN]) ?\d/;
+const _trZone = () => I18N[state.lang] || I18N.fr;
+export function _aipBelgePrioritaire(items) {
+    // Même terrain écrit autrement (« ANTWERP CTR » pour « ANTWERPEN CTR ») : type et six premières lettres.
+    const racine = (z) => `${_decodeType(z)}|${String(z.name || '').toUpperCase()
+        .replace(/\b(?:CTR|TMA|CTA|RMZ|TMZ)\b/g, '').replace(/[^A-Z ]/g, ' ').trim().split(/\s+/)[0]?.slice(0, 6) || ''}`;
+    const be = items.filter(z => z._be)
+        .map(z => ({ st: _geomStats(z), ring: z.geometry?.coordinates?.[0], racine: racine(z) }))
+        .filter(s => s.st && Array.isArray(s.ring) && s.ring.length >= 3);
+    if (!be.length) return items;
+    // Même espace : centre dans le contour belge, ou rectangles englobants communs à plus de moitié (la moyenne
+    // des sommets d'un contour concave, CTA EAST 4B, tombe hors de lui).
+    const recouvre = (st, liste) => liste.some(({ st: { bbox }, ring }) => {
+        if (st.cx >= bbox[0] && st.cx <= bbox[2] && st.cy >= bbox[1] && st.cy <= bbox[3] && _dansAnneau(st.cx, st.cy, ring)) return true;
+        const b = st.bbox;
+        const iw = Math.min(b[2], bbox[2]) - Math.max(b[0], bbox[0]), ih = Math.min(b[3], bbox[3]) - Math.max(b[1], bbox[1]);
+        if (iw <= 0 || ih <= 0) return false;
+        const inter = iw * ih;
+        return inter / ((b[2] - b[0]) * (b[3] - b[1]) + (bbox[2] - bbox[0]) * (bbox[3] - bbox[1]) - inter) >= 0.5;
+    });
+    return items.filter(z => {
+        if (z._sia || !_TYPES_AIP_BE.has(_decodeType(z))) return true;
+        const st = _geomStats(z);
+        if (!st) return true;
+        if (_NOM_ESPACE_BELGE.test(String(z.name || '').trim().toUpperCase())) return !recouvre(st, be);
+        // Une partie luxembourgeoise ou néerlandaise décrite par l'AIP belge n'écarte que son double openAIP
+        // posé dans cette même partie, pas l'espace voisin qui porte le même nom.
+        const r = racine(z);
+        return !recouvre(st, be.filter(b => b.racine === r));
+    });
+}
 export function _siaOnlyFrance(items) {
-    const sia = items.filter(z => z._sia)
+    const sia = items.filter(z => z._sia && !z._be)
         .map(z => ({ st: _geomStats(z), ring: z.geometry?.coordinates?.[0] }))
         .filter(s => s.st && Array.isArray(s.ring) && s.ring.length >= 3);
     const dansLeSia = (lon, lat) => sia.some(({ st: { bbox }, ring }) =>
@@ -505,7 +558,7 @@ async function _loadCellsGrid(minLat, minLon, maxLat, maxLon) {
             if (rect && rect[0] < la1 && rect[2] > la0 && rect[1] < lo1 && rect[3] > lo0) items.push(z);
         }
     }
-    if (sia.length) return { items: dropZrt(_siaOnlyFrance(_dropOpenAipDuplicates(items, sia))) };
+    if (sia.length) return { items: dropZrt(_aipBelgePrioritaire(_siaOnlyFrance(_dropOpenAipDuplicates(items, sia)))) };
     return { items: dropZrt(items) };
 }
 
@@ -521,6 +574,8 @@ export async function espacesIncomplets(minLat, minLon, maxLat, maxLon) {
     if (_bboxOverlapsSia(lat0, lon0, lat1, lon1)) {
         await _loadSiaItems();
         if (!siaAirspacesOk()) return true;
+        const [a, b, c, d] = BE_COUVERTURE;
+        if (!_beOk && minLat <= c && maxLat >= a && minLon <= d && maxLon >= b) return true;
     }
     const cles = [];
     for (let lat = lat0; lat < lat1; lat++) for (let lon = lon0; lon < lon1; lon++) cles.push(`${lat}_${lon}`);
@@ -1209,6 +1264,8 @@ export function createAirspaceController(map) {
                 <div class="agglo-pop-alt">${isFr ? 'Plancher' : 'Floor'} <b>${escapeHtml(lower)}</b> · ${isFr ? 'plafond' : 'ceiling'} <b>${escapeHtml(upper)}</b>
                     ${activeToday ? '' : `<span>${isFr ? 'Non active aujourd’hui (NOTAM)' : 'Not active today (NOTAM)'}</span>`}</div>
                 ${freqTxt ? `<div class="agglo-pop-note zone-pop-freq">${freqTxt}</div>` : ''}
+                ${as._be ? `<div class="agglo-pop-note">${escapeHtml(_trZone().zoneSourceBe)}</div>` : ''}
+                ${as.frontiereApprochee ? `<div class="agglo-pop-note">${escapeHtml(_trZone().zoneFrontiereApprochee)}</div>` : ''}
             </div>`;
             let sivLabelDone = false;
             rings.forEach((ring, ringIdx) => {

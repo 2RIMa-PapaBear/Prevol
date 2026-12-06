@@ -283,7 +283,7 @@ test('cache IDB : chaque fichier sous SA clé (régression bug clé unique)', as
         await loadFreqSources();
         // « sia-aa:v2 » : la clé a changé le 14/11/2026 pour que les appareils rechargent le fichier corrigé
         // (des fréquences d'outre-mer y étaient attribuées à des terrains de métropole).
-        assert.deepEqual([...mem.keys()].sort(), ['sia-aa:v2', 'sia:v3', 'vac'], 'une clé par fichier (avant le fix : une seule clé « freq » ; v3 = cartes VAC 05/09)');
+        assert.deepEqual([...mem.keys()].sort(), ['be', 'sia-aa:v2', 'sia:v3', 'vac'], 'une clé par fichier (avant le fix : une seule clé « freq » ; v3 = cartes VAC 05/09 ; be = AIP belge)');
         assert.equal(mem.get('sia:v3').data.airac, '2026-08-06');
         assert.equal(mem.get('sia-aa:v2').data.airac, '2099-01-01');
         assert.equal(mem.get('vac').data.airac, '2099-02-02');

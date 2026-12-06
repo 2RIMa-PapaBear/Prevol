@@ -19,6 +19,7 @@ import { createAirspaceController } from './airspaces.js';
 import { monterJaugeAltitude, lireAltitudeJauge, signalerUtiliteJauge } from './jauge-altitude-carte.js';
 import { createRadioPointsController } from './radio-points-layer.js';
 import { getRunwayThresholds } from './runways-geo.js';
+import { bePistesSansPosition } from './runways-be.js';
 import { hasVac, openVac } from './vac-viewer.js';
 import { mountCircuitVacButton } from './vac-circuits.js';
 import { registerMap } from './map-registry.js';
@@ -404,9 +405,10 @@ function _initLayerControls() {
         _vacCircuits = mountCircuitVacButton(row1, {
             getMap: () => _map,
             getIcao: () => _currentIcao,
-            getAirportLatLon: () => {
-                const apt = _currentIcao ? getAirportByICAO(_currentIcao) : null;
-                const memo = _currentIcao ? memoGet(_currentIcao) : null;
+            // Terrain affiché par défaut, ou un autre terrain de la route (VAC belges : hors base SIA).
+            getAirportLatLon: (code = _currentIcao) => {
+                const apt = code ? getAirportByICAO(code) : null;
+                const memo = code ? memoGet(code) : null;
                 const lat = memo?.lat ?? apt?.lat ?? null;
                 const lon = memo?.lon ?? apt?.lon ?? null;
                 return (lat != null && lon != null) ? { lat, lon } : null;
@@ -1415,7 +1417,7 @@ function _addAirportMarker(lat, lon, icao, name, cat, isCurrent, rawMetar = null
                     .filter(rw => isFinite(rw.lat) && isFinite(rw.lon) && isFinite(rw.lat2) && isFinite(rw.lon2))
                     .map(rw => ({ endA: [rw.lat, rw.lon], endB: [rw.lat2, rw.lon2], desigAtEndA: rw.desig, desigAtEndB: rw.desig2 }));
             } catch {  }
-            if (!rws.length) rws = apt ? _computeRunwaysFromCentroid(lat, lon, apt) : [];
+            if (!rws.length && !bePistesSansPosition(icao)) rws = apt ? _computeRunwaysFromCentroid(lat, lon, apt) : [];
             if (!rws.length || !_neighborRunwayLayer) return;
             marker.oaciRunwayPts = rws.flatMap(rw => [rw.endA, rw.endB]);
             rws.forEach(rw => {
@@ -1569,7 +1571,8 @@ async function _drawRunways(lat, lon, apt) {
             }));
     }
 
-    if (drawn.length === 0) {
+    // Pistes publiées par l'AIP belge sans coordonnées de seuil (EBSH) : aucun croquis inventé autour de l'ARP.
+    if (drawn.length === 0 && !bePistesSansPosition(_currentIcao)) {
         drawn = _computeRunwaysFromCentroid(lat, lon, apt);
     }
 

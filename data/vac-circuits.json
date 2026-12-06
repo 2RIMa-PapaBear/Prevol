@@ -10039,6 +10039,374 @@
         "vacHash": "f418810d5e29dc84",
         "airac": "2026-11-26"
       }
+    },
+    "EBST": {
+      "name": "EBST",
+      "patterns": [],
+      "calage": {
+        "page": 1,
+        "bounds": [
+          [
+            50.66403,
+            5.060042
+          ],
+          [
+            50.930199,
+            5.357972
+          ]
+        ],
+        "rotDeg": -89.999,
+        "mParPt": 35.23,
+        "methode": "graduations-releves",
+        "confirme": true,
+        "vacHash": "e2060cfb4329ff99",
+        "airac": "2026-11-26"
+      }
+    },
+    "EBAW": {
+      "name": "EBAW",
+      "patterns": [],
+      "calage": {
+        "page": 1,
+        "bounds": [
+          [
+            50.933347,
+            4.174671
+          ],
+          [
+            51.465647,
+            4.775678
+          ]
+        ],
+        "rotDeg": -90.001,
+        "mParPt": 70.46,
+        "methode": "graduations-releves",
+        "confirme": true,
+        "vacHash": "772b4bccb33213d3",
+        "airac": "2026-11-26"
+      }
+    },
+    "EBBR": {
+      "name": "EBBR",
+      "patterns": [],
+      "calage": {
+        "page": 1,
+        "bounds": [
+          [
+            50.552314,
+            4.054844
+          ],
+          [
+            51.218665,
+            4.802123
+          ]
+        ],
+        "rotDeg": -0.001,
+        "mParPt": 88.2,
+        "methode": "graduations-releves",
+        "confirme": true,
+        "vacHash": "02f972ed0cd9b3e1",
+        "airac": "2026-11-26"
+      }
+    },
+    "EBGB": {
+      "name": "EBGB",
+      "patterns": [],
+      "calage": {
+        "page": 1,
+        "bounds": [
+          [
+            50.901199,
+            4.264482
+          ],
+          [
+            51.101132,
+            4.489254
+          ]
+        ],
+        "rotDeg": 0.01,
+        "mParPt": 26.46,
+        "methode": "graduations-releves",
+        "confirme": true,
+        "vacHash": "e26aa3cf7d45eb22",
+        "airac": "2026-11-26"
+      }
+    },
+    "EBCI": {
+      "name": "EBCI",
+      "patterns": [],
+      "calage": {
+        "page": 1,
+        "bounds": [
+          [
+            50.115117,
+            4.092039
+          ],
+          [
+            50.780287,
+            4.83107
+          ]
+        ],
+        "rotDeg": -90.006,
+        "mParPt": 88.05,
+        "methode": "graduations-releves",
+        "confirme": true,
+        "vacHash": "8d6b3ff681dcf933",
+        "airac": "2026-11-26"
+      }
+    },
+    "EBKH": {
+      "name": "EBKH",
+      "patterns": [],
+      "calage": {
+        "page": 1,
+        "bounds": [
+          [
+            51.05285,
+            5.077847
+          ],
+          [
+            51.319028,
+            5.378294
+          ]
+        ],
+        "rotDeg": -89.966,
+        "mParPt": 35.23,
+        "methode": "graduations-releves",
+        "confirme": true,
+        "vacHash": "e79ea1c6475267f0",
+        "airac": "2026-11-26"
+      }
+    },
+    "EBKT": {
+      "name": "EBKT",
+      "patterns": [],
+      "calage": {
+        "page": 1,
+        "bounds": [
+          [
+            50.629033,
+            3.02421
+          ],
+          [
+            51.028242,
+            3.471357
+          ]
+        ],
+        "rotDeg": -89.996,
+        "mParPt": 52.84,
+        "methode": "graduations-releves",
+        "confirme": true,
+        "vacHash": "92bac1600b2d1e70",
+        "airac": "2026-11-26"
+      }
+    },
+    "EBLG": {
+      "name": "EBLG",
+      "patterns": [],
+      "calage": {
+        "page": 1,
+        "bounds": [
+          [
+            50.310622,
+            5.040202
+          ],
+          [
+            50.977034,
+            5.783699
+          ]
+        ],
+        "rotDeg": -0.001,
+        "mParPt": 88.21,
+        "methode": "graduations-releves",
+        "confirme": true,
+        "vacHash": "616ab803d7673f2b",
+        "airac": "2026-11-26"
+      }
+    },
+    "EBMO": {
+      "name": "EBMO",
+      "patterns": [],
+      "calage": {
+        "page": 1,
+        "bounds": [
+          [
+            50.724965,
+            3.005038
+          ],
+          [
+            50.991097,
+            3.303316
+          ]
+        ],
+        "rotDeg": -90,
+        "mParPt": 35.23,
+        "methode": "graduations-releves",
+        "confirme": true,
+        "vacHash": "70bf5c93fbc1670d",
+        "airac": "2026-11-26"
+      }
+    },
+    "EBOS": {
+      "name": "EBOS",
+      "patterns": [],
+      "calage": {
+        "page": 1,
+        "bounds": [
+          [
+            50.654291,
+            2.302074
+          ],
+          [
+            51.718412,
+            3.503205
+          ]
+        ],
+        "rotDeg": -90.044,
+        "mParPt": 140.85,
+        "methode": "graduations-releves",
+        "confirme": true,
+        "vacHash": "884af8f353542220",
+        "airac": "2026-11-26"
+      }
+    },
+    "EBSP": {
+      "name": "EBSP",
+      "patterns": [],
+      "calage": {
+        "page": 1,
+        "bounds": [
+          [
+            50.386508,
+            5.790694
+          ],
+          [
+            50.586574,
+            6.013159
+          ]
+        ],
+        "rotDeg": 0.008,
+        "mParPt": 26.48,
+        "methode": "graduations-releves",
+        "confirme": true,
+        "vacHash": "a5e7b9461fb6ce23",
+        "airac": "2026-11-26"
+      }
+    },
+    "ELLX": {
+      "name": "ELLX",
+      "patterns": [],
+      "calage": {
+        "page": 1,
+        "bounds": [
+          [
+            49.3782,
+            5.747386
+          ],
+          [
+            50.046185,
+            6.477812
+          ]
+        ],
+        "rotDeg": -0.001,
+        "mParPt": 88.33,
+        "methode": "graduations-releves",
+        "confirme": true,
+        "vacHash": "dceba1fb2b61babc",
+        "airac": "2026-11-26"
+      }
+    },
+    "EBBE": {
+      "name": "EBBE",
+      "patterns": [],
+      "calage": {
+        "page": 1,
+        "bounds": [
+          [
+            50.179742,
+            4.229299
+          ],
+          [
+            51.181964,
+            5.348332
+          ]
+        ],
+        "rotDeg": 0.088,
+        "mParPt": 132.66,
+        "methode": "points-appui",
+        "confirme": true,
+        "vacHash": "60a51aaf5604e1bc",
+        "airac": "2026-11-26"
+      }
+    },
+    "EBBL": {
+      "name": "EBBL",
+      "patterns": [],
+      "calage": {
+        "page": 1,
+        "bounds": [
+          [
+            50.564293,
+            4.826437
+          ],
+          [
+            51.567453,
+            5.955808
+          ]
+        ],
+        "rotDeg": -0.04,
+        "mParPt": 132.78,
+        "methode": "points-appui",
+        "confirme": true,
+        "vacHash": "984e5382e6d59d90",
+        "airac": "2026-11-26"
+      }
+    },
+    "EBFN": {
+      "name": "EBFN",
+      "patterns": [],
+      "calage": {
+        "page": 1,
+        "bounds": [
+          [
+            50.665789,
+            2.344494
+          ],
+          [
+            51.524813,
+            3.312211
+          ]
+        ],
+        "rotDeg": -0.129,
+        "mParPt": 113.71,
+        "methode": "points-appui",
+        "confirme": true,
+        "vacHash": "0fb59194d5470e7b",
+        "airac": "2026-11-26"
+      }
+    },
+    "EBFS": {
+      "name": "EBFS",
+      "patterns": [],
+      "calage": {
+        "page": 1,
+        "bounds": [
+          [
+            49.775589,
+            4.134704
+          ],
+          [
+            50.634366,
+            5.08398
+          ]
+        ],
+        "rotDeg": 0.04,
+        "mParPt": 113.67,
+        "methode": "points-appui",
+        "confirme": true,
+        "vacHash": "7e74a586504a9cc6",
+        "airac": "2026-11-26"
+      }
     }
   }
 }

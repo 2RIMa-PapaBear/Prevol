@@ -2,6 +2,7 @@ const TTL_MS = 7 * 24 * 60 * 60 * 1000;
 let _sia = null;
 let _siaAa = null;
 let _vac = null;
+let _be = null;
 let _overrides = null;
 let _loading = null;
 
@@ -34,15 +35,17 @@ export function loadFreqSources() {
             const res = await fetch('data/freq-overrides.json', { cache: 'no-cache' });
             if (res.ok) _overrides = await res.json();
         } catch {   }
-        const [sia, aa, vac] = await Promise.all([
+        const [sia, aa, vac, be] = await Promise.all([
             _fetchJsonCached('data/freq-sia.json?v=3', 'sia:v3'),
             _fetchJsonCached('data/freq-aa-sia.json', 'sia-aa:v2'),
             _fetchJsonCached('data/freq-vac.json', 'vac'),
+            _fetchJsonCached('data/freq-be.json', 'be'),
         ]);
         _sia = sia;
         _siaAa = aa;
         _vac = vac;
-        if (!_sia && !_siaAa && !_vac) _loading = null;
+        _be = be;
+        if (!_sia && !_siaAa && !_vac && !_be) _loading = null;
     })();
     return _loading;
 }
@@ -72,6 +75,17 @@ export function getAirportFreqs(icao, openaipFreqs) {
             freq: parseFloat(f.value), name: f.name || '', type: f.type || '', hor: f.hor || null,
             primary: /^(TWR|AFIS|APP)$/i.test(f.type || ''),
         })) };
+    }
+    // Terrain belge : l'AIP belge (AD 2.18, data/freq-be.json, scripts/fetch-freq-be.mjs) passe avant openAIP,
+    // comme le SIA en France. Sans publication, rien n'est supposé : on retombe sur openAIP seulement si l'AIP
+    // belge ne donne aucune fréquence pour ce terrain. Le Luxembourg (EL) est publié dans le même AIP.
+    const be = /^E[BL][A-Z]{2}$/.test(code) ? _be?.airports?.[code] : null;
+    if (Array.isArray(be) && be.length) {
+        return { source: 'aip-be', recoupe: null, freqs: be.filter(f => !_isGonio(f)).map(f => ({
+            freq: parseFloat(f.value), name: f.name || '', type: f.type || '',
+            hor: f.hor || null, rem: f.rem || null,
+            primary: /^(TWR|AFIS|APP)$/i.test(f.type || ''),
+        })).filter(f => Number.isFinite(f.freq)) };
     }
     const sia = _sia?.airports?.[code];
     const aa = _siaAa?.airports?.[code];
@@ -152,6 +166,7 @@ export function parseAtisTel(rem) {
 }
 export function getSiaAirac() { return _sia?.airac || null; }
 export function getVacFreqAirac() { return _vac?.airac || null; }
+export function getBeFreqAirac() { return _be?.airac || null; }
 export function hasSiaEaip(icao) {
     const code = String(icao || '').toUpperCase();
     return Array.isArray(_sia?.airports?.[code]) && _sia.airports[code].length > 0;
@@ -161,4 +176,4 @@ export function getCharts(icao) {
     const all = _sia?.charts?.[code];
     return Array.isArray(all) ? all : null;
 }
-export function _setSources(sia, overrides, siaAa, vac = null) { _sia = sia; _overrides = overrides; _siaAa = siaAa; _vac = vac; }
+export function _setSources(sia, overrides, siaAa, vac = null, be = null) { _sia = sia; _overrides = overrides; _siaAa = siaAa; _vac = vac; _be = be; }

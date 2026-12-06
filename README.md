@@ -419,6 +419,7 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 ## Journal des versions
 <!-- Journal régénéré automatiquement par scripts/update-docs.mjs à chaque `npm run pub`. -->
 <!-- debut journal -->
+- **2026-12-06** — AIP belge (skeyes) avant openAIP en Belgique et à Luxembourg : cartes VAC posées sur la carte régionale (16 terrains, ELLX compris),…
 - **2026-12-06** — Audit du 06/12/2026 : dossier de vol plus sûr (tuile NOTAM rouge tant qu'aucun dossier n'est chargé, avertissement quand le navigateur…
 - **2026-12-06** — Carte VAC de LFPZ (Saint-Cyr-l'École) recalée de 90 m vers le nord et 20 m vers l'est sur le satellite
 - **2026-12-06** — Cartes VAC : 25 cartes dont la piste était dessinée à côté de la piste réelle (environ 100 m au nord et 115 m à l'est sur les cartes au…
@@ -433,9 +434,8 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 - **2026-12-03** — Couleurs Discord de l'accueil et des guides passées en variables CSS
 - **2026-12-03** — Communauté Discord : carte du serveur sur l'accueil, rappel en fin des guides, entrée Réglages › Communauté Discord dans l'appli ;…
 - **2026-12-03** — AIRAC: fréquences eAIP + sup AIP (2026-12-03)
-- **2026-12-03** — Accueil, guides et notices : style log de nav papier
 <!-- fin journal -->
-<!-- docs:lastSha=7422634c78fa1202b68c939662890843f9880262 -->
+<!-- docs:lastSha=c4874ba1d1398afa31321ec43ab7ba6f25d61200 -->
 
 
 

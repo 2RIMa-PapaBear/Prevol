@@ -92,6 +92,16 @@ async function _calageEnregistre(code, bytes, cle) {
     return { page: c.page || 1, bounds: c.bounds, rotDeg: c.rotDeg || 0, confirme: c.confirme !== false };
 }
 
+// Rectangle d'une page tournée d'un nombre impair de quarts de tour autour de son centre : hauteur et largeur
+// (en mètres) échangées.
+export function _boundsTournes(bounds, quarts) {
+    if (quarts % 2 === 0) return bounds;
+    const [[s, w], [n, e]] = bounds;
+    const la = (s + n) / 2, lo = (w + e) / 2, cs = Math.cos(la * Math.PI / 180);
+    const demiLat = (e - w) / 2 * cs, demiLon = (n - s) / 2 / cs;
+    return [[la - demiLat, lo - demiLon], [la + demiLat, lo + demiLon]];
+}
+
 // Bandes blanches à gauche et à droite du contenu de la page, en fraction de sa largeur.
 // Elles sont masquées à l'affichage (clip-path) : le calage reste celui de la page entière.
 function _margesLaterales(c2, w, h) {
@@ -147,7 +157,13 @@ function _calqueVac(icao, arpRepli) {
             if (!geo) return null;
             const page = await pdf.getPage(geo.page);
             const echelle = Math.min(6, Math.max(2, 2400 / Math.max(...page.view.slice(2))));
-            const vp = page.getViewport({ scale: echelle });
+            // Carte dessinée couchée (VAC belges, nord à gauche : rotDeg ≈ -90) : la page est tournée par quarts
+            // de tour au rendu, et seul le reste passe par la rotation CSS de _tourner. Celle-ci tourne l'image
+            // autour de son centre avant le déplacement de Leaflet, qui tourne avec elle : sans effet visible à
+            // 1°, plusieurs kilomètres d'écart à 90°.
+            const quarts = Math.round((geo.rotDeg || 0) / 90);
+            const vp = page.getViewport({ scale: echelle, rotation: (((page.rotate || 0) - quarts * 90) % 360 + 360) % 360 });
+            if (quarts) geo = { ...geo, bounds: _boundsTournes(geo.bounds, quarts), rotDeg: geo.rotDeg - quarts * 90 };
             const cv = document.createElement('canvas');
             cv.width = Math.ceil(vp.width);
             cv.height = Math.ceil(vp.height);
@@ -247,14 +263,19 @@ export function mountCircuitVacButton(row, ctx) {
         const { route, proposes } = _terrainsRoute();
         // Dégagements proposés : chargés seulement près de la vue, pour ne pas rendre six PDF d'un coup.
         const vue = map.getBounds().pad(0.5);
-        const aCharger = [...route, ...[...proposes].filter(icao => {
+        // Position du terrain : base SIA, sinon base des terrains (VAC belges et luxembourgeoises).
+        const position = (icao) => {
             const af = getSiaAirfield(icao);
-            return Number.isFinite(af?.lat) && Number.isFinite(af?.lon) && vue.contains([af.lat, af.lon]);
+            return Number.isFinite(af?.lat) && Number.isFinite(af?.lon) ? { lat: af.lat, lon: af.lon } : ctx.getAirportLatLon?.(icao) || null;
+        };
+        const aCharger = [...route, ...[...proposes].filter(icao => {
+            const pos = position(icao);
+            return pos && vue.contains([pos.lat, pos.lon]);
         })];
         for (const icao of aCharger) {
             if (allSt.imgs.has(icao) || allSt.pending.has(icao)) continue;
             allSt.pending.add(icao);
-            _calqueVac(icao, null).then(c => {
+            _calqueVac(icao, position(icao)).then(c => {
                 allSt.pending.delete(icao);
                 if (!c || !st.active || !allSt.layer) return;
                 const img = L.imageOverlay(c.url, c.bounds, { pane: _imgPane(map), interactive: false, className: 'vac-circuit-img' });

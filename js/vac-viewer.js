@@ -5,14 +5,33 @@ import { idbOpen, idbGet, idbPut, creerStores } from './idb.js';
 let _indexPromise = null;
 // Un échec n'est pas mémorisé : l'appel suivant redemande l'index (audit du 06/12/2026 ; avant, un seul échec
 // réseau bloquait toutes les VAC jusqu'au rechargement de la page).
+// Deux sources : les VAC du SIA (data/vac-sia, France) et celles de l'AIP belge (data/vac-be, scripts/fetch-vac-be.py).
+// L'index réuni garde, pour chaque terrain belge, son dossier et son cycle AIRAC.
+async function _lireIndex(chemin) {
+    try {
+        const r = await fetch(bigDataUrl(chemin), { cache: 'no-cache' });
+        if (!r.ok) return null;
+        const d = await r.json();
+        return (d && Array.isArray(d.icacos)) ? d : null;
+    } catch { return null; }
+}
+export function reunirIndexVac(sia, be) {
+    if (!sia && !be) return null;
+    const idx = { ...(sia || {}), airac: sia?.airac || be?.airac || '', icacos: [...(sia?.icacos || [])], dossier: {}, airacDe: {} };
+    for (const code of be?.icacos || []) {
+        if (idx.icacos.includes(code)) continue;
+        idx.icacos.push(code);
+        idx.dossier[code] = 'vac-be';
+        idx.airacDe[code] = be.airac || '';
+    }
+    return idx;
+}
+const _dossierVac = (idx, code) => idx?.dossier?.[code] || 'vac-sia';
+const _airacVac = (idx, code) => idx?.airacDe?.[code] ?? idx?.airac ?? '';
 function loadVacIndex() {
     const p = _indexPromise ??= (async () => {
-        try {
-            const r = await fetch(bigDataUrl('data/vac-sia/index.json'), { cache: 'no-cache' });
-            if (!r.ok) return null;
-            const d = await r.json();
-            return (d && Array.isArray(d.icacos)) ? d : null;
-        } catch { return null; }
+        const [sia, be] = await Promise.all([_lireIndex('data/vac-sia/index.json'), _lireIndex('data/vac-be/index.json')]);
+        return reunirIndexVac(sia, be);
     })();
     p.then(d => { if (!d && _indexPromise === p) _indexPromise = null; });
     return p;
@@ -28,8 +47,8 @@ export async function getVacIndexInfo() {
 export async function vacUrl(icao) {
     const code = String(icao || '').toUpperCase();
     const idx = await loadVacIndex();
-    const airac = idx?.airac || '';
-    return `${bigDataUrl(`data/vac-sia/${code}.pdf`)}${airac ? `?v=${airac}` : ''}`;
+    const airac = _airacVac(idx, code);
+    return `${bigDataUrl(`data/${_dossierVac(idx, code)}/${code}.pdf`)}${airac ? `?v=${airac}` : ''}`;
 }
 
 const IDB_NAME = 'vac-cache';
@@ -48,16 +67,21 @@ async function _idbSupprimer(key) {
     });
     db.close?.();
 }
-async function _purgeVacCyclesAnterieurs(airacEnVigueur) {
-    if (!airacEnVigueur) return;
+// Chaque carte est comparée au cycle de sa propre source : les cartes belges et françaises ne changent pas
+// forcément de cycle le même jour.
+async function _purgeVacCyclesAnterieurs(idx) {
+    if (!idx) return;
     const db = await _idbOpen();
     const keys = await new Promise((resolve, reject) => {
         const req = db.transaction(IDB_STORE, 'readonly').objectStore(IDB_STORE).getAllKeys();
         req.onsuccess = () => resolve(req.result || []);
         req.onerror = () => reject(req.error);
     });
-    const vieux = keys.filter(k => typeof k === 'string' && k.includes(':VAC:')
-        && k.slice(k.lastIndexOf(':VAC:') + 5) < airacEnVigueur);
+    const vieux = keys.filter(k => {
+        if (typeof k !== 'string' || !k.includes(':VAC:')) return false;
+        const enVigueur = _airacVac(idx, k.slice(0, k.indexOf(':VAC:')));
+        return !!enVigueur && k.slice(k.lastIndexOf(':VAC:') + 5) < enVigueur;
+    });
     if (!vieux.length) { db.close(); return; }
     await new Promise((resolve, reject) => {
         const tx = db.transaction(IDB_STORE, 'readwrite');
@@ -93,17 +117,17 @@ export async function fetchVac(icao) {
             ? { blob: vieille.blob, airac: vieille.airac || null, source: 'enregistree', stale: true }
             : null;
     }
-    const airac = idx.airac || null;
+    const airac = _airacVac(idx, code) || null;
     if (!idx.icacos?.includes(code)) return null;
     const cle = `${code}:VAC:${airac}`;
-    _purgeVacCyclesAnterieurs(airac).catch(() => {});
+    _purgeVacCyclesAnterieurs(idx).catch(() => {});
 
     const cached = await _idbGet(cle);
     if (cached?.blob instanceof Blob) {
         return { blob: cached.blob, airac, source: 'enregistree', cle };
     }
     try {
-        const res = await fetch(`${bigDataUrl(`data/vac-sia/${code}.pdf`)}${airac ? `?v=${airac}` : ''}`, { signal: AbortSignal.timeout(20000) });
+        const res = await fetch(`${bigDataUrl(`data/${_dossierVac(idx, code)}/${code}.pdf`)}${airac ? `?v=${airac}` : ''}`, { signal: AbortSignal.timeout(20000) });
         if (res.ok) {
             const blob = await res.blob();
             if (blob.size > 500) {
@@ -189,7 +213,7 @@ export async function openVac(icao) {
         // Jamais d'échec silencieux : le pilote qui touche « Voir » doit savoir pourquoi rien ne s'ouvre.
         const idx = await loadVacIndex().catch(() => null);
         if (idx && !idx.icacos?.includes(code)) {
-            alert(isFr ? `Pas de carte VAC du SIA pour ${code}.` : `No SIA VAC for ${code}.`);
+            alert((I18N[state.lang] || I18N.fr).vacAbsente.replace('{code}', code));
             return false;
         }
         alert(isFr
@@ -216,9 +240,10 @@ export async function openVac(icao) {
     const badge = data.stale
         ? trV.vacBadgeNonVerifie.replace('{cycle}', data.airac || '?')
         : enregistree ? trV.vacBadgeEnregistree : trV.vacBadgeTelechargee;
+    const belge = _dossierVac(await loadVacIndex().catch(() => null), code) === 'vac-be';
     _buildOverlay({
         title: code,
-        subtitle: isFr ? 'Carte VAC · Atterrissage à vue · SIA' : 'VAC · Visual approach · SIA',
+        subtitle: belge ? trV.vacSousTitreBe : trV.vacSousTitreSia,
         icon: 'map',
         badge, badgeOk: enregistree && !data.stale,
         badgeTitle: isFr ? 'carte enregistrée sur cet appareil' : 'stored on this device',

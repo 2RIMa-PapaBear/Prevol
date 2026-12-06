@@ -54,6 +54,9 @@ Les références sont celles citées par le code. Celles marquées « à confirm
 | R22 | Zones R, D et P toujours montrées sur le profil | — | Consigne pilote 20/09, audit 27/09 A8 | js/airspace-profile.js | `const rdp = isRdpZone(as.name` |
 | R23 | Limites ASFC converties avec le relief, zone toujours élargie | — | Audit 27/09, M13 | js/airspace-profile.js | `const _elevs = points.map(p => p.elevFt)` |
 | R118 | Zones R, D, P et parachutage : en France le SIA seul fait foi ; une zone openAIP n'est écartée que si elle est française (nom « LF- », « ZRT », « PARACHUTAGE », ou sans marque étrangère et centre dans un espace SIA) ; les zones étrangères proches de la frontière restent affichées | — | Audit du 06/12/2026, P1-4 | js/airspaces.js | `if (_NOM_ZONE_ETRANGERE.test(nom)) return true;` |
+| R138 | Belgique : l'AIP belge (skeyes) fait foi pour les R, D, P, CTR, TMA, CTA, RMZ et TMZ ; leur double openAIP est écarté ; les espaces voisins et les zones que l'AIP belge ne décrit pas en ENR 5.1 (TSA, TRA, HTA, LFA) restent ceux d'openAIP | — | AIP Belgique ENR 2.1, ENR 5.1, AD 2.17 ; consigne pilote 06/12/2026 | js/airspaces.js | `const _TYPES_AIP_BE = new Set(['RESTRICTED', 'DANGER', 'PROHIBITED', 'CTR', 'TMA', 'CTA', 'RMZ', 'TMZ']);` |
+| R139 | Belgique : contour d'une tournure non reconnue (arc, cercle) refusé plutôt que tracé faux | — | AIP Belgique ENR 2.1, ENR 5.1, AD 2.17 | scripts/fetch-airspaces-be.mjs | `if (tournureInconnue(reste, tete)) return null;` |
+| R140 | Fréquences des terrains belges et luxembourgeois (même AIP) : celles de l'AIP belge (AD 2.18) avant openAIP, bande VHF seule, 121.500 écartée, aucune fréquence supposée | 118.000–136.975 MHz | AIP Belgique AD 2.18 ; consigne pilote 06/12/2026 | scripts/fetch-freq-be.mjs | `f >= 118 && f <= 136.975 + 1e-6 && Math.abs(f - 121.5) > 1e-6` |
 
 ## Carburant
 

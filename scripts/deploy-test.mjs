@@ -35,6 +35,7 @@ const ALLOWED = [
 const DENIED = [
     /^data\/airspaces\/cells\//,
     /^data\/vac-sia\//,
+    /^data\/vac-be\//,
     /^js\/config\.local\.js$/,
 ];
 

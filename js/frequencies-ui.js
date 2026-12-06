@@ -1,9 +1,10 @@
-import { state, escapeHtml } from './core.js';
+import { state, escapeHtml, I18N } from './core.js';
 import { getAirportByICAO, initAirportsDB } from './ui-module.js';
 import { getVacLink } from './atc-info.js';
 import { makeCollapsible, makeHeaderAccessible } from './collapsible.js';
-import { loadFreqSources, getAirportFreqs, getSiaAirac, getVacFreqAirac, parseAtisTel } from './freq-sia.js';
+import { loadFreqSources, getAirportFreqs, getSiaAirac, getVacFreqAirac, getBeFreqAirac, parseAtisTel } from './freq-sia.js';
 import { loadSiaAux, getSiaAirfield, getSiaRunways, getSiaAuxAirac, airacCycleInfo } from './sia-data.js';
+import { loadBeRunways, getBeRunways } from './runways-be.js';
 import { hasVac, openVac } from './vac-viewer.js';
 import { loadIcarusIndex, icarusEntry } from './icarus.js';
 import { getDeclinationForIcao } from './magvar.js';
@@ -25,6 +26,7 @@ export async function showFrequenciesWidget(icao) {
     const [, aux] = await Promise.all([
         loadFreqSources(),
         loadSiaAux().catch(() => null),
+        loadBeRunways().catch(() => null),
         initAirportsDB().catch(() => {}),
         loadIcarusIndex().catch(() => null),
     ]);
@@ -139,8 +141,13 @@ function runwayRows(icao, apt, sia) {
     };
 
     const siaRw = getSiaRunways(icao);
-    if (siaRw?.length) {
-        for (const r of siaRw) {
+    // Belgique et Luxembourg : AIP belge (AD 2.12), même format que le SIA.
+    const beRw = siaRw?.length ? null : getBeRunways(icao);
+    const officielles = siaRw?.length ? siaRw : beRw;
+    if (officielles?.length) {
+        rows.source = siaRw?.length ? 'sia' : 'be';
+        rows.releve = !siaRw?.length && officielles.some(r => r.releve === 'satellite');
+        for (const r of officielles) {
             rows.push({
                 d: r.d,
                 cap: Number.isFinite(r.brg) ? Math.round(r.brg) : null,
@@ -154,6 +161,7 @@ function runwayRows(icao, apt, sia) {
         return rows;
     }
 
+    rows.source = 'openaip';
     for (const str of (apt?.runways || [])) {
         const m = String(str).match(/^(\w+)\s*\((\d+)°\)\s*\/\s*(\w+)\s*\((\d+)°\)$/);
         const qfu1 = m?.[1], qfu2 = m?.[3];
@@ -233,6 +241,13 @@ function freqBlockHtml({ freqs, source, recoupe, title }, isFr) {
 function freqSourceNote(source, recoupe, isFr) {
     const airac = getSiaAirac();
     if (source === 'overrides') return isFr ? 'Fréquences : corrections manuelles' : 'Frequencies: manual corrections';
+    if (source === 'aip-be') {
+        const cycle = getBeFreqAirac();
+        const tr = I18N[state.lang] || I18N.fr;
+        const perime = cycle && airacCycleInfo(cycle)?.expired
+            ? ` <strong style="color:var(--fg-warn, var(--c-warn));">${tr.freqBePerime}</strong>` : '';
+        return tr.freqSourceBe + (cycle ? ` (AIRAC ${cycle})` : '') + perime;
+    }
     if (source === 'vac') {
         const cycle = getVacFreqAirac();
         return isFr
@@ -308,7 +323,7 @@ function terrainBlockHtml({ icao, ident, runways, sia, vac, avecCarte, icarus, t
             const dims = [r.lenM != null ? `${r.lenM}` : null, r.widM != null ? `${r.widM}` : null].filter(Boolean).join(' × ');
             html += `<div class="fq-rwy">
                 <span class="fq-rwy-id">${escapeHtml(r.d)}${r.main ? ' ★' : ''}</span>
-                ${r.cap != null ? `<span class="fq-rwy-cap">${String(r.cap).padStart(3, '0')}°${sia ? (isFr ? ' vrai' : ' true') : ''}</span>` : ''}
+                ${r.cap != null ? `<span class="fq-rwy-cap">${String(r.cap).padStart(3, '0')}°${runways.source !== 'openaip' ? (isFr ? ' vrai' : ' true') : ''}</span>` : ''}
                 ${dims ? `<span class="fq-rwy-dims">${dims} m</span>` : ''}
                 <span class="fq-rwy-meta">
                     ${r.surf ? escapeHtml(r.surf) : ''}${r.surf && r.thr ? ' · ' : ''}${r.thr ? `${isFr ? 'seuils' : 'thr.'} <span class="fq-mono">${escapeHtml(r.thr)}</span>` : ''}
@@ -316,7 +331,8 @@ function terrainBlockHtml({ icao, ident, runways, sia, vac, avecCarte, icarus, t
             </div>`;
         }
         html += `</div>`;
-        html += `<div class="fq-rwy-note">${isFr ? '★ piste principale · caps et dimensions officiels SIA' : '★ main runway · official SIA data'}</div>`;
+        const trR = I18N[state.lang] || I18N.fr;
+        html += `<div class="fq-rwy-note">${({ sia: trR.rwyNoteSia, be: trR.rwyNoteBe })[runways.source] || trR.rwyNoteOpenaip}${runways.releve ? ` · ${trR.rwyNoteReleve}` : ''}</div>`;
     }
     if (sia?.horAts || sia?.tel) {
         let inner = '';

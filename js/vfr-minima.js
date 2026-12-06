@@ -179,11 +179,13 @@ async function _airspaceContext(icao, lat, lon) {
         const { fetchAirspacesForBbox, _decodeType, _decodeIcaoClass, siaAirspacesOk, siaCoversPoint } =
             await import('./airspaces.js');
         const { pointInAirspace, limitToFt } = await import('./airspace-profile.js');
-        siaOk = siaAirspacesOk();
         inSiaCov = siaCoversPoint(lat, lon);
         const d = 0.15;
         const items = await fetchAirspacesForBbox(lat - d, lon - d, lat + d, lon + d);
         if (!Array.isArray(items)) throw new Error('cellules de zones indisponibles');
+        // Lu après le chargement : avant, au premier appel, la base passait pour absente et un terrain sans
+        // CTR ni TMA au sol perdait ses zones R, D, P (contexte « inconnu »).
+        siaOk = siaAirspacesOk();
         let best = null;
         const zonesRdp = [];
         for (const it of items) {

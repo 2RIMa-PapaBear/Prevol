@@ -201,11 +201,12 @@ test('LFOX : carte au 1/150 000 confirmée par son cercle ARP à 44 m', async ()
     ok(g.ecartSymboleM < 60, `cercle ARP à ${g.ecartSymboleM} m`);
 });
 
-test('data/vac-circuits.json : chaque calage enregistré correspond au PDF VAC présent (npm run vac-georef)', async () => {
+test('data/vac-circuits.json : chaque calage enregistré correspond au PDF VAC présent (npm run vac-georef, npm run vac-georef-be)', async () => {
     const { createHash } = await import('node:crypto');
     const items = JSON.parse(readFileSync(new URL('../data/vac-circuits.json', import.meta.url), 'utf8')).items;
+    const dossier = code => (/^E[BL]/.test(code) ? 'vac-be' : 'vac-sia');
     const perimes = Object.entries(items).filter(([code, it]) => it.calage
-        && createHash('sha256').update(readFileSync(new URL(`../data/vac-sia/${code}.pdf`, import.meta.url))).digest('hex').slice(0, 16) !== it.calage.vacHash)
+        && createHash('sha256').update(readFileSync(new URL(`../data/${dossier(code)}/${code}.pdf`, import.meta.url))).digest('hex').slice(0, 16) !== it.calage.vacHash)
         .map(([code]) => code);
     deepEqual(perimes, [], 'calages à refaire');
     ok(Object.values(items).filter(it => it.calage).length > 400, 'cartes calées');

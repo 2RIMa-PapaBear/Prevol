@@ -1,0 +1,934 @@
+{
+ "generatedAt": "2026-12-06T15:41:08.461Z",
+ "airac": "2026-11-26",
+ "source": "AIP Belgique (skeyes) AD 2.18, eAIP_Package_12-2026",
+ "counts": {
+  "airports": 41,
+  "frequencies": 120,
+  "fiches": 53
+ },
+ "airports": {
+  "EBAM": [
+   {
+    "type": "A/A",
+    "name": "Amougies Radio",
+    "value": "119.755",
+    "hor": "see EBAM AD 2.3",
+    "rem": "INFO only, no ATC ( En / Nl / Fr )"
+   }
+  ],
+  "EBAR": [
+   {
+    "type": "A/A",
+    "name": "Sterpenich Radio",
+    "value": "123.430",
+    "hor": null,
+    "rem": "INFO only, no ATC"
+   }
+  ],
+  "EBAV": [
+   {
+    "type": "A/A",
+    "name": "Hannut Radio",
+    "value": "129.980",
+    "hor": null,
+    "rem": "INFO only, no ATC"
+   }
+  ],
+  "EBAW": [
+   {
+    "type": "TWR",
+    "name": "Antwerpen Tower",
+    "value": "135.205",
+    "hor": "HS",
+    "rem": "Primary frequency 8.33 KHZ CH"
+   },
+   {
+    "type": "TWR",
+    "name": "Antwerpen Tower",
+    "value": "125.630",
+    "hor": "HS",
+    "rem": "Supplementary frequency 8.33 KHZ CH"
+   },
+   {
+    "type": "GND",
+    "name": "Antwerpen Ground",
+    "value": "121.905",
+    "hor": "HS",
+    "rem": "Ground movement control 8.33 KHZ CH"
+   },
+   {
+    "type": "ATIS",
+    "name": "Antwerpen Information",
+    "value": "124.205",
+    "hor": "H24",
+    "rem": "D-ATIS available (see GEN 3.4.3, § 4.2 ) 8.33 KHZ CH"
+   },
+   {
+    "type": "VDF",
+    "name": "Antwerpen Homer",
+    "value": "135.205",
+    "hor": "HS",
+    "rem": "8.33 KHZ CH"
+   }
+  ],
+  "EBBE": [
+   {
+    "type": "TWR",
+    "name": "Beauvechain Tower",
+    "value": "130.730",
+    "hor": "HO",
+    "rem": "Primary frequency"
+   },
+   {
+    "type": "TWR",
+    "name": "Beauvechain Tower",
+    "value": "122.100",
+    "hor": "HO",
+    "rem": "Secondary frequency"
+   },
+   {
+    "type": "GND",
+    "name": "Beauvechain Ground",
+    "value": "121.855",
+    "hor": "HO",
+    "rem": "Primary frequency"
+   },
+   {
+    "type": "GND",
+    "name": "Beauvechain Ground",
+    "value": "122.100",
+    "hor": "HO",
+    "rem": "Secondary frequency"
+   },
+   {
+    "type": "APP",
+    "name": "Beauvechain Approach",
+    "value": "122.830",
+    "hor": "HO",
+    "rem": "Primary frequency"
+   },
+   {
+    "type": "APP",
+    "name": "Beauvechain Approach",
+    "value": "121.460",
+    "hor": "HO",
+    "rem": "Secondary frequency"
+   },
+   {
+    "type": "APP",
+    "name": "Beauvechain Final (3)",
+    "value": "119.630",
+    "hor": "HO",
+    "rem": "Primary frequency"
+   },
+   {
+    "type": "APP",
+    "name": "Beauvechain Final (3)",
+    "value": "123.300",
+    "hor": "HO",
+    "rem": "Secondary frequency"
+   }
+  ],
+  "EBBL": [
+   {
+    "type": "TWR",
+    "name": "Kleine-Brogel Tower",
+    "value": "134.105",
+    "hor": "HO",
+    "rem": "Primary frequency"
+   },
+   {
+    "type": "TWR",
+    "name": "Kleine-Brogel Tower",
+    "value": "122.100",
+    "hor": "HO",
+    "rem": "Secondary frequency"
+   },
+   {
+    "type": "GND",
+    "name": "Kleine-Brogel Ground",
+    "value": "122.100",
+    "hor": "HO",
+    "rem": "Secondary frequency"
+   },
+   {
+    "type": "APP",
+    "name": "Kleine-Brogel Approach",
+    "value": "134.480",
+    "hor": "HO",
+    "rem": "Primary frequency"
+   },
+   {
+    "type": "APP",
+    "name": "Kleine-Brogel Approach",
+    "value": "121.460",
+    "hor": "HO",
+    "rem": "Secondary frequency"
+   },
+   {
+    "type": "APP",
+    "name": "Kleine-Brogel PAR",
+    "value": "123.300",
+    "hor": "HO",
+    "rem": "Primary frequency"
+   }
+  ],
+  "EBBN": [
+   {
+    "type": "A/A",
+    "name": "Büllingen Radio",
+    "value": "118.980",
+    "hor": null,
+    "rem": "INFO only, no ATC"
+   }
+  ],
+  "EBBR": [
+   {
+    "type": "APP",
+    "name": "Brussels Arrival",
+    "value": "118.255",
+    "hor": "H24",
+    "rem": "For ARR TFC except for TFC BLW FL 065 requesting to enter Brussels TMA 8.33 KHZ CH"
+   },
+   {
+    "type": "APP",
+    "name": "Brussels Departure",
+    "value": "126.630",
+    "hor": "H24",
+    "rem": "For DEP TFC and for TFC requesting to enter Brussels TMA BLW FL 065 8.33 KHZ CH"
+   },
+   {
+    "type": "APP",
+    "name": "Brussels Approach",
+    "value": "120.105",
+    "hor": "H24",
+    "rem": "For ARR TFC on ATC instruction only 8.33 KHZ CH"
+   },
+   {
+    "type": "APP",
+    "name": "Brussels Approach",
+    "value": "135.040",
+    "hor": "H24",
+    "rem": "For DEP or ARR TFC on ATC instruction only 8.33 KHZ CH"
+   },
+   {
+    "type": "APP",
+    "name": "Brussels Approach",
+    "value": "127.580",
+    "hor": "H24",
+    "rem": "For DEP or ARR TFC on ATC instruction only 8.33 KHZ CH"
+   },
+   {
+    "type": "TWR",
+    "name": "Brussels Tower",
+    "value": "118.605",
+    "hor": "H24",
+    "rem": "8.33 KHZ CH"
+   },
+   {
+    "type": "TWR",
+    "name": "Brussels Tower",
+    "value": "120.780",
+    "hor": "H24",
+    "rem": "8.33 KHZ CH"
+   },
+   {
+    "type": "TWR",
+    "name": "Brussels Tower",
+    "value": "127.155",
+    "hor": "H24",
+    "rem": "Spare frequency 8.33 KHZ CH"
+   },
+   {
+    "type": "GND",
+    "name": "Brussels Ground (1)",
+    "value": "121.880",
+    "hor": "H24",
+    "rem": "8.33 KHZ CH"
+   },
+   {
+    "type": "GND",
+    "name": "Brussels Ground (1)",
+    "value": "121.660",
+    "hor": "H24",
+    "rem": "8.33 KHZ CH"
+   },
+   {
+    "type": "GND",
+    "name": "Brussels Ground (1)",
+    "value": "118.055",
+    "hor": "H24",
+    "rem": "8.33 KHZ CH"
+   },
+   {
+    "type": "GND",
+    "name": "Brussels Ground (1)",
+    "value": "121.705",
+    "hor": "H24",
+    "rem": "Spare frequency 8.33 KHZ CH"
+   },
+   {
+    "type": "DEL",
+    "name": "Brussels Delivery",
+    "value": "121.955",
+    "hor": "H24",
+    "rem": "8.33 KHZ CH"
+   },
+   {
+    "type": "ATIS",
+    "name": "Brussels Arrival",
+    "value": "132.480",
+    "hor": "H24",
+    "rem": "8.33 KHZ CH"
+   },
+   {
+    "type": "ATIS",
+    "name": "Brussels Departure",
+    "value": "121.755",
+    "hor": "H24",
+    "rem": "8.33 KHZ CH"
+   },
+   {
+    "type": "VDF",
+    "name": "Brussels Homer",
+    "value": "120.105",
+    "hor": "H24",
+    "rem": "8.33 KHZ CH"
+   },
+   {
+    "type": "VDF",
+    "name": "Brussels Homer",
+    "value": "118.255",
+    "hor": "H24",
+    "rem": "8.33 KHZ CH"
+   },
+   {
+    "type": "VDF",
+    "name": "Brussels Homer",
+    "value": "118.605",
+    "hor": "H24",
+    "rem": "8.33 KHZ CH"
+   }
+  ],
+  "EBBT": [
+   {
+    "type": "A/A",
+    "name": "Brasschaat Radio",
+    "value": "122.905",
+    "hor": "see EBBT AD 2.3",
+    "rem": "INFO only, no ATC ( En )"
+   }
+  ],
+  "EBBY": [
+   {
+    "type": "A/A",
+    "name": "Baisy-Thy radio",
+    "value": "132.005",
+    "hor": null,
+    "rem": "INFO only, no ATC"
+   }
+  ],
+  "EBBZ": [
+   {
+    "type": "A/A",
+    "name": "Buzet radio",
+    "value": "118.740",
+    "hor": null,
+    "rem": "INFO only, no ATC"
+   }
+  ],
+  "EBCF": [
+   {
+    "type": "A/A",
+    "name": "Cerfontaine Radio",
+    "value": "123.205",
+    "hor": "see EBCF AD 2.3",
+    "rem": "INFO only, no ATC ( En / Nl / Fr )"
+   }
+  ],
+  "EBCI": [
+   {
+    "type": "APP",
+    "name": "Charleroi Approach",
+    "value": "133.130",
+    "hor": "HS",
+    "rem": "Primary frequency 8.33 KHZ CH"
+   },
+   {
+    "type": "APP",
+    "name": "Charleroi Approach",
+    "value": "128.730",
+    "hor": "HS",
+    "rem": "Supplementary frequency 8.33 KHZ CH"
+   },
+   {
+    "type": "TWR",
+    "name": "Charleroi Tower",
+    "value": "121.305",
+    "hor": "HS",
+    "rem": "Primary frequency 8.33 KHZ CH"
+   },
+   {
+    "type": "GND",
+    "name": "Charleroi Ground",
+    "value": "121.805",
+    "hor": "HS",
+    "rem": "Ground movement control 8.33 KHZ CH"
+   },
+   {
+    "type": "ATIS",
+    "name": "Charleroi Information (1)",
+    "value": "134.630",
+    "hor": "H24",
+    "rem": "8.33 KHZ CH"
+   },
+   {
+    "type": "VDF",
+    "name": "Charleroi Homer",
+    "value": "121.305",
+    "hor": "HS",
+    "rem": "8.33 KHZ CH"
+   },
+   {
+    "type": "VDF",
+    "name": "Charleroi Homer",
+    "value": "121.805",
+    "hor": "HS",
+    "rem": "8.33 KHZ CH"
+   },
+   {
+    "type": "VDF",
+    "name": "Charleroi Homer",
+    "value": "133.130",
+    "hor": "HS",
+    "rem": "8.33 KHZ CH"
+   },
+   {
+    "type": "VDF",
+    "name": "Charleroi Homer",
+    "value": "128.730",
+    "hor": "HS",
+    "rem": "8.33 KHZ CH"
+   }
+  ],
+  "EBCV": [
+   {
+    "type": "TWR",
+    "name": "Chièvres Tower",
+    "value": "128.855",
+    "hor": "HO",
+    "rem": "(1) Primary frequency (2) Ground control frequency OPR USAF"
+   },
+   {
+    "type": "TWR",
+    "name": "Chièvres Tower",
+    "value": "122.100",
+    "hor": "HO",
+    "rem": "(1) Primary frequency (2) Ground control frequency OPR USAF"
+   }
+  ],
+  "EBEH": [
+   {
+    "type": "A/A",
+    "name": "Plate Taille Radio",
+    "value": "130.130",
+    "hor": "see EBEH AD 2.3",
+    "rem": "INFO only, no ATC ( En /Fr)"
+   }
+  ],
+  "EBFN": [
+   {
+    "type": "TWR",
+    "name": "Koksijde Tower",
+    "value": "122.100",
+    "hor": "HO",
+    "rem": "Primary frequency"
+   },
+   {
+    "type": "GND",
+    "name": "Koksijde Ground",
+    "value": "122.100",
+    "hor": "HO",
+    "rem": "Primary frequency"
+   },
+   {
+    "type": "APP",
+    "name": "Koksijde Approach",
+    "value": "121.055",
+    "hor": "HO",
+    "rem": "Primary frequency"
+   },
+   {
+    "type": "APP",
+    "name": "Koksijde Approach",
+    "value": "121.460",
+    "hor": "HO",
+    "rem": "Secondary frequency"
+   },
+   {
+    "type": "APP",
+    "name": "Koksijde PAR",
+    "value": "123.300",
+    "hor": "HO",
+    "rem": "Primary frequency"
+   }
+  ],
+  "EBFS": [
+   {
+    "type": "TWR",
+    "name": "Florennes Tower",
+    "value": "125.880",
+    "hor": "HO",
+    "rem": "Primary frequency"
+   },
+   {
+    "type": "TWR",
+    "name": "Florennes Tower",
+    "value": "122.100",
+    "hor": "HO",
+    "rem": "Secondary frequency"
+   },
+   {
+    "type": "GND",
+    "name": "Florennes Ground",
+    "value": "122.100",
+    "hor": "HO",
+    "rem": "Primary frequency"
+   },
+   {
+    "type": "APP",
+    "name": "Florennes Approach",
+    "value": "124.380",
+    "hor": "HO",
+    "rem": "Primary frequency"
+   },
+   {
+    "type": "APP",
+    "name": "Florennes Approach",
+    "value": "121.460",
+    "hor": "HO",
+    "rem": "Secondary frequency"
+   },
+   {
+    "type": "APP",
+    "name": "Florennes Approach",
+    "value": "123.300",
+    "hor": "HO",
+    "rem": "Secondary frequency"
+   }
+  ],
+  "EBGB": [
+   {
+    "type": "A/A",
+    "name": "Grimbergen Radio",
+    "value": "119.505",
+    "hor": "see EBGB AD 2.3",
+    "rem": "INFO only, no ATC ( En / Nl )"
+   }
+  ],
+  "EBGG": [
+   {
+    "type": "A/A",
+    "name": "Overboelare Radio",
+    "value": "124.155",
+    "hor": "see EBGG AD 2.3",
+    "rem": "INFO only, no ATC ( En / Nl )"
+   }
+  ],
+  "EBHN": [
+   {
+    "type": "A/A",
+    "name": "Hoevenen Radio",
+    "value": "135.005",
+    "hor": "see EBHN AD 2.3",
+    "rem": "INFO only, no ATC ( En / Nl )"
+   }
+  ],
+  "EBKH": [
+   {
+    "type": "A/A",
+    "name": "Balen Radio",
+    "value": "120.310",
+    "hor": "see EBKH AD 2.3",
+    "rem": "INFO only, no ATC ( En / Nl )"
+   }
+  ],
+  "EBKT": [
+   {
+    "type": "AFIS",
+    "name": "Kortrijk Information",
+    "value": "120.255",
+    "hor": "HO",
+    "rem": "Primary frequency 8.33 KHZ CH"
+   },
+   {
+    "type": "AFIS",
+    "name": "Kortrijk Information",
+    "value": "134.055",
+    "hor": "HO",
+    "rem": "Spare frequency 8.33 KHZ CH"
+   }
+  ],
+  "EBLE": [
+   {
+    "type": "A/A",
+    "name": "Beverlo Radio",
+    "value": "125.530",
+    "hor": "see AD-2.3",
+    "rem": "INFO only, no ATC ( En )"
+   }
+  ],
+  "EBLG": [
+   {
+    "type": "APP",
+    "name": "Liège Approach",
+    "value": "119.280",
+    "hor": "H24",
+    "rem": "Primary frequency 8.33 KHZ CH"
+   },
+   {
+    "type": "TWR",
+    "name": "Liège Tower",
+    "value": "118.130",
+    "hor": "H24",
+    "rem": "Primary frequency 8.33 KHZ CH"
+   },
+   {
+    "type": "TWR",
+    "name": "Liège Tower",
+    "value": "130.630",
+    "hor": "H24",
+    "rem": "Supplementary frequency 8.33 KHZ CH"
+   },
+   {
+    "type": "GND",
+    "name": "Liège Ground",
+    "value": "121.915",
+    "hor": "H24",
+    "rem": "Ground movement control and start-up clearance 8.33 KHZ CH"
+   },
+   {
+    "type": "ATIS",
+    "name": "Liège Information (1)",
+    "value": "126.255",
+    "hor": "H24",
+    "rem": "8.33 KHZ CH"
+   },
+   {
+    "type": "VDF",
+    "name": "Liège Homer",
+    "value": "119.280",
+    "hor": "H24",
+    "rem": "8.33 KHZ CH"
+   },
+   {
+    "type": "VDF",
+    "name": "Liège Homer",
+    "value": "118.130",
+    "hor": "H24",
+    "rem": "8.33 KHZ CH"
+   },
+   {
+    "type": "VDF",
+    "name": "Liège Homer",
+    "value": "130.630",
+    "hor": "H24",
+    "rem": "8.33 KHZ CH"
+   }
+  ],
+  "EBML": [
+   {
+    "type": "A/A",
+    "name": "Maillen Radio",
+    "value": "118.765",
+    "hor": null,
+    "rem": "INFO only, no ATC"
+   }
+  ],
+  "EBMO": [
+   {
+    "type": "A/A",
+    "name": "Moorsele Radio",
+    "value": "120.505",
+    "hor": "see EBMO AD 2.3",
+    "rem": "INFO only, no ATC ( En )"
+   }
+  ],
+  "EBNM": [
+   {
+    "type": "A/A",
+    "name": "Namur Radio",
+    "value": "118.515",
+    "hor": "see EBNM AD 2.3",
+    "rem": "INFO only, no ATC ( En / Fr )"
+   }
+  ],
+  "EBOS": [
+   {
+    "type": "APP",
+    "name": "Oostende Approach",
+    "value": "120.605",
+    "hor": "H24",
+    "rem": "Primary frequency 8.33 KHZ CH"
+   },
+   {
+    "type": "APP",
+    "name": "Oostende Approach",
+    "value": "124.340",
+    "hor": "H24",
+    "rem": "Supplementary frequency 8.33 KHZ CH"
+   },
+   {
+    "type": "TWR",
+    "name": "Oostende Tower",
+    "value": "118.180",
+    "hor": "H24",
+    "rem": "Primary frequency 8.33 KHZ CH"
+   },
+   {
+    "type": "TWR",
+    "name": "Oostende Tower",
+    "value": "124.340",
+    "hor": "H24",
+    "rem": "Supplementary frequency 8.33 KHZ CH"
+   },
+   {
+    "type": "GND",
+    "name": "Oostende Ground",
+    "value": "118.180",
+    "hor": "HO",
+    "rem": "Primary frequency 8.33 KHZ CH Unless notified by ATIS , ground control will be provided on this FREQ using call sign Oostende Tower."
+   },
+   {
+    "type": "GND",
+    "name": "Oostende Ground",
+    "value": "121.980",
+    "hor": "HO",
+    "rem": "8.33 KHZ CH When notified by ATIS , ground control will be provided on this FREQ using call sign Oostende Ground."
+   },
+   {
+    "type": "GND",
+    "name": "Oostende Ground",
+    "value": "124.340",
+    "hor": "H24",
+    "rem": "Supplementary frequency 8.33 KHZ CH"
+   },
+   {
+    "type": "ATIS",
+    "name": "Oostende Information",
+    "value": "126.130",
+    "hor": "H24",
+    "rem": "8.33 KHZ CH D-ATIS AVBL (see GEN 3.4.3, § 4.2 )"
+   },
+   {
+    "type": "VDF",
+    "name": "Oostende Homer",
+    "value": "118.180",
+    "hor": "H24",
+    "rem": "8.33 KHZ CH"
+   },
+   {
+    "type": "VDF",
+    "name": "Oostende Homer",
+    "value": "120.605",
+    "hor": "H24",
+    "rem": "8.33 KHZ CH"
+   },
+   {
+    "type": "VDF",
+    "name": "Oostende Homer",
+    "value": "124.340",
+    "hor": "H24",
+    "rem": "Supplementary frequency 8.33 KHZ CH"
+   }
+  ],
+  "EBSG": [
+   {
+    "type": "A/A",
+    "name": "Saint-Ghislain Radio",
+    "value": "119.555",
+    "hor": "see EBSG AD 2.3",
+    "rem": "INFO only, no ATC ( En / Fr )"
+   }
+  ],
+  "EBSH": [
+   {
+    "type": "A/A",
+    "name": "Saint-Hubert Radio",
+    "value": "122.180",
+    "hor": "see EBSH AD 2.3",
+    "rem": "INFO only, no ATC ( En / Fr )"
+   }
+  ],
+  "EBSL": [
+   {
+    "type": "A/A",
+    "name": "Zutendaal Radio",
+    "value": "134.930",
+    "hor": "see AD-2.3",
+    "rem": "INFO only, no ATC (En/Nl)"
+   }
+  ],
+  "EBSP": [
+   {
+    "type": "A/A",
+    "name": "Spa Radio",
+    "value": "124.640",
+    "hor": "see EBSP AD 2.3",
+    "rem": "INFO only, no ATC ( En / Fr )"
+   }
+  ],
+  "EBST": [
+   {
+    "type": "A/A",
+    "name": "Brustem Radio",
+    "value": "119.980",
+    "hor": "see EBST AD 2.3",
+    "rem": "Mandatory two-way radio INFO only, no ATC ( En )"
+   }
+  ],
+  "EBTN": [
+   {
+    "type": "A/A",
+    "name": "Goetsenhoven Radio",
+    "value": "125.380",
+    "hor": "see EBTN AD 2.3",
+    "rem": "INFO only, no ATC ( En / Nl )"
+   }
+  ],
+  "EBTX": [
+   {
+    "type": "A/A",
+    "name": "Theux Radio",
+    "value": "119.005",
+    "hor": "see EBTX AD 2.3",
+    "rem": "INFO only, no ATC (En/ Fr )"
+   }
+  ],
+  "EBTY": [
+   {
+    "type": "A/A",
+    "name": "Tournai Radio",
+    "value": "118.430",
+    "hor": "see EBTY AD 2.3",
+    "rem": "INFO only, no ATC ( En / Fr )"
+   }
+  ],
+  "EBZH": [
+   {
+    "type": "A/A",
+    "name": "Hasselt Radio",
+    "value": "118.330",
+    "hor": "see EBZH AD 2.3",
+    "rem": "INFO only, no ATC ( En / Nl )"
+   }
+  ],
+  "EBZR": [
+   {
+    "type": "A/A",
+    "name": "Zoersel Radio",
+    "value": "123.805",
+    "hor": "see EBZR AD 2.3",
+    "rem": "INFO only, no ATC ( En )"
+   }
+  ],
+  "EBZU": [
+   {
+    "type": "A/A",
+    "name": "Zuienkerke Radio",
+    "value": "123.430",
+    "hor": null,
+    "rem": "INFO only, no ATC"
+   }
+  ],
+  "EBZW": [
+   {
+    "type": "A/A",
+    "name": "Genk Radio",
+    "value": "120.405",
+    "hor": "see EBZW AD 2.3",
+    "rem": "INFO only, no ATC ( En )"
+   }
+  ],
+  "ELLX": [
+   {
+    "type": "APP",
+    "name": "Luxembourg Radar",
+    "value": "120.885",
+    "hor": "H24",
+    "rem": "Primary 8.33 KHZ CH DOC : 80 NM - FL 200 Reduced radio coverage below 2 500 FT in the north of Luxembourg."
+   },
+   {
+    "type": "APP",
+    "name": "Luxembourg Radar",
+    "value": "120.165",
+    "hor": "H24",
+    "rem": "Spare 8.33 KHZ CH DOC : 25 NM - FL 100"
+   },
+   {
+    "type": "APP",
+    "name": "Luxembourg Radar",
+    "value": "119.950",
+    "hor": "H24",
+    "rem": "Spare DOC : 25 NM - FL 100"
+   },
+   {
+    "type": "APP",
+    "name": "Luxembourg Arrival",
+    "value": "118.905",
+    "hor": "HX",
+    "rem": "Control service on final approach with radar. 8.33 KHZ CH On ATC instructions only. Only state CS on initial contact. DOC : 40 NM - FL 200"
+   },
+   {
+    "type": "TWR",
+    "name": "Luxembourg Tower",
+    "value": "118.105",
+    "hor": "H24",
+    "rem": "Primary 8.33 KHZ CH DOC : 25 NM - FL 040"
+   },
+   {
+    "type": "TWR",
+    "name": "Luxembourg Tower",
+    "value": "120.165",
+    "hor": "H24",
+    "rem": "Spare 8.33 KHZ CH DOC : 25 NM - FL 100"
+   },
+   {
+    "type": "TWR",
+    "name": "Luxembourg Tower",
+    "value": "119.950",
+    "hor": "H24",
+    "rem": "Spare DOC : 25 NM - FL 100"
+   },
+   {
+    "type": "DEL",
+    "name": "Luxembourg Delivery",
+    "value": "121.855",
+    "hor": "H24",
+    "rem": "Clearance delivery. 8.33 KHZ CH DOC : 5 NM - GND See ELLX AD 2.22, § 3.1"
+   },
+   {
+    "type": "ATIS",
+    "name": "Luxembourg ATIS",
+    "value": "134.755",
+    "hor": "H24",
+    "rem": "8.33 KHZ CH DOC : 40 NM - FL 150 See ELLX AD 2.23"
+   },
+   {
+    "type": "VDF",
+    "name": "Luxembourg Homer",
+    "value": "118.105",
+    "hor": "H24",
+    "rem": "8.33 KHZ CH"
+   },
+   {
+    "type": "VDF",
+    "name": "Luxembourg Homer",
+    "value": "120.885",
+    "hor": "H24",
+    "rem": "8.33 KHZ CH"
+   }
+  ]
+ }
+}

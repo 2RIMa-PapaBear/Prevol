@@ -19,6 +19,8 @@ test('dataset : structure et AIRAC', () => {
 
 test('dataset : chaque circuit est cohérent avec les pistes SIA du terrain', () => {
     for (const [icao, ad] of Object.entries(DATA.items)) {
+        // Cartes VAC de l'AIP belge (Belgique, Luxembourg) : calage seul, sans circuit ni piste dans la base SIA française.
+        if (/^E[BL]/.test(icao) && !ad.patterns.length) continue;
         const rwys = SIA_RWY[icao];
         ok(Array.isArray(rwys) && rwys.length, `${icao} présent dans data/sia-runways.json`);
         for (const p of ad.patterns) {

@@ -55,6 +55,13 @@ const VAC_PROVIDERS = [
         url: () => 'https://ops.skeyes.be/',
         label: { fr: 'eAIP (skeyes)', en: 'eAIP (skeyes)' },
     },
+    {
+        // Luxembourg : publié dans l'AIP « Belgium and Luxembourg » de skeyes.
+        match: /^EL[A-Z]{2}$/,
+        country: 'Luxembourg',
+        url: () => 'https://ops.skeyes.be/',
+        label: { fr: 'eAIP (skeyes)', en: 'eAIP (skeyes)' },
+    },
 ];
 
 export function getVacLink(icao) {
