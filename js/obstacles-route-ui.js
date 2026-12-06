@@ -1,4 +1,4 @@
-import { state, escapeHtml, defilement } from './core.js';
+import { state, escapeHtml, defilement, I18N } from './core.js';
 import { contexteSurvols, monterBranche } from './agglomerations-ui.js';
 import { evaluerObstaclesMemo, chargerObstacles, MARGE_OBSTACLE_FT, RAYON_M } from './obstacles-route.js';
 import { declarerPins, optionsPopupPin } from './route-pins.js';
@@ -114,7 +114,8 @@ export async function renderObstacleSection(el, plan, isFr) {
                 ${g.conflit ? `<button type="button" class="agglo-btn agglo-btn-climb" data-climb="${leg.idx}:${g.altMiniFt}">${isFr ? 'Monter' : 'Climb'}</button>` : ''}
                 <button type="button" class="agglo-btn" data-zoom="${leg.idx}:${g.id}" title="${isFr ? 'Voir sur la carte' : 'Show on the map'}">${isFr ? 'Voir' : 'Show'}</button>
             </span></div>`;
-        return `${ko.length ? `<div class="agglo-alert"><b>${ko.length} ${isFr ? (ko.length > 1 ? 'obstacles à moins de 500 ft sous la croisière' : 'obstacle à moins de 500 ft sous la croisière') : (ko.length > 1 ? 'obstacles less than 500 ft below cruise' : 'obstacle less than 500 ft below cruise')}</b> — ${isFr ? 'montez ou contournez.' : 'climb or route around.'}</div>` : ''}
+        const perimee = res.basePerimee ? `<div class="agglo-alert">${(isFr ? I18N.fr : I18N.en).obstBasePerimee}</div>` : '';
+        return perimee + `${ko.length ? `<div class="agglo-alert"><b>${ko.length} ${isFr ? (ko.length > 1 ? `obstacles à moins de ${MARGE_OBSTACLE_FT} ft sous la croisière` : `obstacle à moins de ${MARGE_OBSTACLE_FT} ft sous la croisière`) : (ko.length > 1 ? `obstacles less than ${MARGE_OBSTACLE_FT} ft below cruise` : `obstacle less than ${MARGE_OBSTACLE_FT} ft below cruise`)}</b> — ${isFr ? 'montez ou contournez.' : 'climb or route around.'}</div>` : ''}
             ${ko.map(ligne).join('')}
             ${ok.length ? `<details class="agglo-ok"${(_listeOkOuverte ?? !ko.length) ? ' open' : ''}><summary>${ok.length} ${isFr ? 'survolé(s) avec la marge' : 'cleared with margin'}</summary>${ok.map(ligne).join('')}</details>` : ''}`;
     })();
@@ -123,7 +124,12 @@ export async function renderObstacleSection(el, plan, isFr) {
         ${body}
         <div class="agglo-attrib">${isFr ? ATTRIBUTION_FR : ATTRIBUTION_EN}</div></div>`;
     el.querySelector('details.agglo-ok')?.addEventListener('toggle', (e) => { _listeOkOuverte = e.target.open; });
+    // Un seul écouteur par élément, qui lit le dernier rendu (audit du 06/12/2026, voir agglomerations-ui).
+    el._obstaclesCtx = { plan, res };
+    if (el.dataset.ecouteObstacles) return;
+    el.dataset.ecouteObstacles = '1';
     el.addEventListener('click', (e) => {
+        const { plan, res } = el._obstaclesCtx || {};
         const c = e.target.closest?.('[data-climb]');
         if (c) { const [i, alt] = c.dataset.climb.split(':').map(Number); monterBranche(plan, i, alt); return; }
         const z = e.target.closest?.('[data-zoom]');

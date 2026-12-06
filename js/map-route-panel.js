@@ -204,7 +204,9 @@ function _adaptation(p) {
 
 function _adaptationHtml(a, isFr) {
     if (!a) return '';
-    const conflits = a.conflits.map(c => `<div class="mrp-adapt-ko">${isFr
+    const conflits = a.conflits.map(c => c.reliefInconnu ? `<div class="mrp-adapt-ko">${isFr
+        ? `${escapeHtml(c.zones.join(', '))} : relief indisponible, passage dessous non proposé · vérifiez le relief ou demandez une clairance`
+        : `${escapeHtml(c.zones.join(', '))}: terrain unavailable, no descent below proposed · check the terrain or request a clearance`}</div>` : `<div class="mrp-adapt-ko">${isFr
         ? `${escapeHtml(c.zones.join(', '))} : passage dessous impossible (plafond ${_fmt(c.plafondFt, isFr)} ft, relief ${_fmt(c.solMiniFt, isFr)} ft mini) · clairance ou contournement`
         : `${escapeHtml(c.zones.join(', '))}: cannot pass below (ceiling ${_fmt(c.plafondFt, isFr)} ft, terrain ${_fmt(c.solMiniFt, isFr)} ft min) · clearance or route around`}</div>`).join('');
     if (!a.change) {

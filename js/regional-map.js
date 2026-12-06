@@ -161,10 +161,10 @@ const BASEMAPS = {
         maxZoom: 19, maxNativeZoom: 19,
     }),
     'ign-ortho': () => L.tileLayer(FONDS_IGN['ign-ortho'].url, {
-        attribution: 'IGN — Géoportaille — Licence Ouverte 2.0', maxZoom: 19, maxNativeZoom: 19,
+        attribution: 'IGN — Géoportail — Licence Ouverte 2.0', maxZoom: 19, maxNativeZoom: 19,
     }),
     'ign-plan': () => L.tileLayer(FONDS_IGN['ign-plan'].url, {
-        attribution: 'IGN — Géoportaille — Licence Ouverte 2.0', maxZoom: 19, maxNativeZoom: 19,
+        attribution: 'IGN — Géoportail — Licence Ouverte 2.0', maxZoom: 19, maxNativeZoom: 19,
     }),
     osm: () => L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
         attribution: '© OpenStreetMap contributors', maxZoom: 19,
@@ -185,7 +185,7 @@ function _ensureMapReady(lat, lon) {
             el.dataset.chargement = state.lang === 'en' ? 'Loading map…' : 'Chargement de la carte…';
             if (typeof L === 'undefined') {
                 try { await window.__chargerLib(['vendor/leaflet.min.css', 'vendor/leaflet.min.js', 'vendor/leaflet-rotate.js']); }
-                catch { console.warn('Leaflet indisponible (vendor/) — carte régionale inactive'); return; }
+                catch { console.warn('Leaflet indisponible (vendor/) — carte régionale inactive'); _mapReadyPromise = null; return; }
             }
             _map = L.map(el, { zoomControl: true, attributionControl: true, maxZoom: 19, rotate: true }).setView([lat, lon], 7);
             registerMap(_map);
@@ -1100,18 +1100,45 @@ async function _loadNeighborCategories(minLat, minLon, maxLat, maxLon) {
             _addAirportMarker(pos.lat, pos.lon, a.icao, a.name, null, false, raw);
             _displayedNeighborsIcao.add(a.icao);
         });
-        if (Object.keys(metarByCode).length === 0 && localAirports.length > 1 && !_neighborRetryDone) {
-            _neighborRetryDone = true;
-            console.warn('[voisins] Aucun METAR récupéré — nouvelle tentative dans 4 s');
-            setTimeout(() => { _neighborRetryDone = false; _loadNeighborCategories(minLat, minLon, maxLat, maxLon); }, 4000);
-        }
+        if (Object.keys(metarByCode).length === 0 && localAirports.length > 1) _nouvelEssaiVoisins(minLat, minLon, maxLat, maxLon);
     } catch (e) {
         console.warn('Neighbor categories load failed:', e);
+        _nouvelEssaiVoisins(minLat, minLon, maxLat, maxLon);
     } finally {
         setLoading(false);
     }
 }
 let _neighborRetryDone = false;
+// Une seule nouvelle tentative, 4 s plus tard, après avoir retiré les pastilles grises posées faute de METAR.
+function _nouvelEssaiVoisins(minLat, minLon, maxLat, maxLon) {
+    if (_neighborRetryDone) return;
+    _neighborRetryDone = true;
+    console.warn('[voisins] Aucun METAR récupéré — nouvelle tentative dans 4 s');
+    setTimeout(() => {
+        _clearNeighborMarkers();
+        _loadNeighborCategories(minLat, minLon, maxLat, maxLon).finally(() => { _neighborRetryDone = false; });
+    }, 4000);
+}
+// Pastilles des terrains voisins rafraîchies toutes les 10 min : une carte ouverte depuis deux heures
+// montrait des METAR anciens (audit du 06/12/2026).
+const VOISINS_RAFRAICHIR_MS = 10 * 60 * 1000;
+// Carte masquée (onglet ou volet fermé) : pas de requête. Les anciennes pastilles restent affichées jusqu'à
+// l'arrivée des nouvelles, au lieu de disparaître pendant le chargement (revue du 06/12/2026).
+setInterval(() => {
+    if (!_map || !_lastNeighborsBbox || document.hidden) return;
+    if (!_map.getContainer()?.offsetParent) return;
+    const b = _lastNeighborsBbox;
+    const anciensMarqueurs = _neighborMarkers;
+    const anciennesPistes = _neighborRunwayLayer?.getLayers() || [];
+    _neighborMarkers = [];
+    _displayedNeighborsIcao.clear();
+    _metarByIcao = {};
+    _stationPosByIcao = {};
+    _loadNeighborCategories(b.minLat, b.minLon, b.maxLat, b.maxLon).finally(() => {
+        anciensMarqueurs.forEach(_retirerMarqueur);
+        anciennesPistes.forEach(l => _neighborRunwayLayer?.removeLayer(l));
+    });
+}, VOISINS_RAFRAICHIR_MS)?.unref?.();
 
 const _catLibelle = (c) => (c === 'NONE' ? (state.lang === 'fr' ? 'METAR incomplet' : 'Incomplete METAR') : c);
 function _categoryFromMetar(raw) {
@@ -1431,8 +1458,10 @@ function _addAirportMarker(lat, lon, icao, name, cat, isCurrent, rawMetar = null
         if (rawMetar) {
             const dec = _decodeMetarForPopup(rawMetar);
             const catColor = cat ? (CAT_PIN_COLORS[cat.cat] || '#94A3B8') : '#94A3B8';
+            const obs = String(rawMetar).match(/\b(\d{2})(\d{2})(\d{2})Z\b/);
             const rows = dec ? [
                 ...(sub ? [[isFr ? 'Météo de' : 'Weather from', `${sub.from} · ${sub.distNm} NM`]] : []),
+                [isFr ? 'Observé' : 'Observed', obs ? `${obs[1]} · ${obs[2]}:${obs[3]} Z` : null],
                 [isFr ? 'Vent' : 'Wind', dec.wind],
                 [isFr ? 'Visi' : 'Vis', dec.visi],
                 [isFr ? 'Plafond' : 'Ceiling', dec.ceiling],
@@ -1476,15 +1505,23 @@ function _addAirportMarker(lat, lon, icao, name, cat, isCurrent, rawMetar = null
     _updateOaciLabelOffsets();
 }
 
+// Symbole, zone de clic et anneau retirés ensemble, et sortis de la liste restylée au zoom : une infobulle
+// « Terrain courant » ou un anneau VMC d'un chargement précédent restait sur la carte (audit du 06/12/2026).
+function _retirerMarqueur(m) {
+    _removeAirportDecor(m);
+    if (m?.hit) _map.removeLayer(m.hit);
+    _map.removeLayer(m);
+    _oaciSymMarkers.delete(m);
+}
 function _clearAirportMarkers() {
-    _airportMarkers.forEach(m => { _removeAirportDecor(m); _map.removeLayer(m); });
+    _airportMarkers.forEach(_retirerMarqueur);
     _airportMarkers = [];
     _currentRunwayPts = null;
 }
 function _clearHitMarkers(arr) { arr.forEach(m => _map.removeLayer(m)); }
 
 function _clearNeighborMarkers() {
-    _neighborMarkers.forEach(m => { _removeAirportDecor(m); _map.removeLayer(m.hit || m); });
+    _neighborMarkers.forEach(_retirerMarqueur);
     _neighborMarkers = [];
     _neighborRunwayLayer?.clearLayers();
     _displayedNeighborsIcao.clear();

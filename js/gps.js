@@ -53,7 +53,8 @@ const T = () => isFr() ? {
     volSuppr: 'Supprimer ce vol',
     volSupprConf: 'Supprimer ce vol ? Les points enregistrés seront perdus définitivement (exportez GPX/CSV avant si besoin).',
     volTrace: 'Afficher ou masquer la trace de ce vol sur la carte',
-    volCsvTitle: 'CSV format G1000 (Garmin) — le mieux reconnu par les analyseurs de vols',
+    volCsvTitle: 'CSV format G1000 (Garmin) — le mieux reconnu par les analyseurs de vols. Altitudes : hauteur GPS WGS84, environ 150 à 180 ft au-dessus de l\'altitude réelle en France',
+    volsAnciensEffaces: 'Plus de 50 vols enregistrés : le plus ancien vient d\'être effacé. Exportez les vols à garder.',
     volSaveErr: 'Impossible d\'enregistrer le vol (stockage indisponible) — il reste exportable depuis cette page ouverte',
     volsStoreErr: 'Stockage des vols indisponible (navigation privée ?) — impossible de lire l\'historique',
     routePrevue: '(prévu)',
@@ -89,7 +90,8 @@ const T = () => isFr() ? {
     volSuppr: 'Delete this flight',
     volSupprConf: 'Delete this flight? Recorded points will be lost for good (export GPX/CSV first if needed).',
     volTrace: 'Show or hide this flight\'s track on the map',
-    volCsvTitle: 'G1000 (Garmin) CSV — best recognized by flight analyzers',
+    volCsvTitle: 'G1000 (Garmin) CSV — best recognized by flight analyzers. Altitudes: WGS84 GPS height, about 150 to 180 ft above true altitude in France',
+    volsAnciensEffaces: 'More than 50 flights recorded: the oldest one has just been deleted. Export the flights you want to keep.',
     volSaveErr: 'Flight cannot be saved (storage unavailable) — it remains exportable from this open page',
     volsStoreErr: 'Flight storage unavailable (private browsing?) — history cannot be read',
     routePrevue: '(planned)',
@@ -308,8 +310,13 @@ async function updateVolsCount() {
     } catch { volsCount.textContent = ''; }
 }
 let volsSaveWarned = false;
+let volsEffacesSignale = false;
 async function saveVol(vol) {
-    const ok = await volSave(vol, updateVolsCount);
+    const ok = await volSave(vol, updateVolsCount, () => {
+        if (volsEffacesSignale) return;
+        volsEffacesSignale = true;
+        showErr(T().volsAnciensEffaces);
+    });
     if (!ok && !volsSaveWarned) {
         volsSaveWarned = true;
         showErr(T().volSaveErr);
@@ -584,7 +591,8 @@ async function openPanel() {
         row.querySelector('[data-x="kml"]').addEventListener('click', () => download(volName(v) + '.kml', toKml(v, routeAtClick(), t.routePrevue), 'application/vnd.google-earth.kml+xml'));
         row.querySelector('[data-x="csv"]').addEventListener('click', () => download(volName(v) + '.csv', toG1000Csv(v), 'text/csv'));
         row.querySelector('[data-x="del"]').addEventListener('click', async () => {
-            if (!confirm(t.volSupprConf)) return;
+            const { confirmerIntegre } = await import('./confirm-modal.js');
+            if (!await confirmerIntegre({ message: t.volSupprConf, ok: state.lang === 'en' ? 'Delete' : 'Supprimer' })) return;
             if (replayVolId === v.id) resetReplay();
             await volDel(v.id, updateVolsCount); openPanel();
         });
@@ -761,5 +769,7 @@ function _tryMount() {
 }
 if (!_tryMount()) {
     window.addEventListener('prevol:map-ready', () => _tryMount());
-    const poll = setInterval(() => { if (_tryMount()) clearInterval(poll); }, 1000);
+    // Page sans carte : la recherche s'arrête après une minute, l'événement prevol:map-ready suffit ensuite.
+    let essais = 0;
+    const poll = setInterval(() => { if (_tryMount() || ++essais >= 60) clearInterval(poll); }, 1000);
 }

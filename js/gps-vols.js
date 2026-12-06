@@ -12,7 +12,8 @@ function idb() {
 export function volDurMs(v) {
     return (v.pts.length ? v.pts[v.pts.length - 1].t : v.id) - v.id;
 }
-export async function volSave(vol, onChange) {
+// onEfface(n) : appelé quand les plus anciens vols, au-delà de VOLS_MAX, viennent d'être effacés (audit du 06/12/2026).
+export async function volSave(vol, onChange, onEfface) {
     try {
         const db = await idb();
         const tx = db.transaction(VDB_STORE, 'readwrite');
@@ -23,13 +24,15 @@ export async function volSave(vol, onChange) {
             rq.onsuccess = () => res(rq.result || []);
             rq.onerror = () => rej(rq.error);
         });
-        for (const k of keys.sort((a, b) => b - a).slice(VOLS_MAX)) st.delete(k);
+        const anciens = keys.sort((a, b) => b - a).slice(VOLS_MAX);
+        for (const k of anciens) st.delete(k);
         await new Promise((res, rej) => {
             tx.oncomplete = () => res();
             tx.onerror = () => rej(tx.error);
             tx.onabort = () => rej(tx.error);
         });
         onChange?.();
+        if (anciens.length) onEfface?.(anciens.length);
         return true;
     } catch (e) { return false;  }
 }
@@ -235,7 +238,10 @@ ${a.vals.map(x => `            <gx:value>${x}</gx:value>`).join('\n')}
     </Placemark>`
         : '';
     const { avion, reg } = aircraftMention();
-    const desc = avion ? `\n    <description>${escK(avion)}</description>` : '';
+    // Hauteur GPS au-dessus de l'ellipsoïde WGS84, pas l'altitude : en France, environ 45 à 55 m (150 à 180 ft)
+    // de plus que l'altitude au-dessus du niveau de la mer (audit du 06/12/2026).
+    const noteAlt = 'Altitudes : hauteur GPS au-dessus de l\u2019ellipsoïde WGS84, environ 150 à 180 ft au-dessus de l\u2019altitude réelle en France.';
+    const desc = `\n    <description>${escK(avion ? `${avion} · ${noteAlt}` : noteAlt)}</description>`;
     const nom = reg ? `${reg} · ${volName(v)}` : volName(v);
     return `<?xml version="1.0" encoding="UTF-8"?>
 <kml xmlns="http://www.opengis.net/kml/2.2" xmlns:gx="http://www.google.com/kml/ext/2.2">

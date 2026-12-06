@@ -1,5 +1,6 @@
 const KINDS = ['TORA', 'TODA', 'ASDA', 'LDA'];
-const RE_KIND = /\b(TORA|TODA|ASDA|LDA)\b(?:\s*(?:RWY|PISTE)?\s*(\d{2}[LRC]?)\b)?[^0-9]{0,30}?(\d{3,4})\s?M\b/g;
+// Distances en mètres ou en pieds (converties au mètre inférieur) ; audit du 06/12/2026.
+const RE_KIND = /\b(TORA|TODA|ASDA|LDA)\b(?:\s*(?:RWY|PISTE)?\s*(\d{2}[LRC]?)\b)?[^0-9]{0,30}?(\d{3,5})\s?(M|FT)\b/g;
 const RE_RWY = /\b(?:RWY|PISTE|QFU)\s*(\d{2}[LRC]?)(?:\s*\/\s*(\d{2}[LRC]?))?/g;
 export const RE_RUNWAY_DIST = /\b(TORA|TODA|ASDA|LDA|DECLARED\s+DIST|DISTANCES?\s+DECLAREES?|DISPLACED\s+THR|THR\s+DISPLACED|SEUIL\s+DECALE|RWY\s+\d{2}[LRC]?\s+(?:SHORTENED|REDUCED|LENGTH))/;
 
@@ -67,17 +68,20 @@ export function parseRunwayDistances(text) {
     const rwys = [];
     let m;
     RE_RWY.lastIndex = 0;
-    while ((m = RE_RWY.exec(t))) rwys.push({ at: m.index, id: m[1] });
+    while ((m = RE_RWY.exec(t))) rwys.push({ at: m.index, ids: [m[1], m[2]].filter(Boolean) });
     const out = [];
     RE_KIND.lastIndex = 0;
     while ((m = RE_KIND.exec(t))) {
-        let rwy = m[2] || null;
-        if (!rwy) {
-            const before = rwys.filter(r => r.at < m.index).pop();
-            rwy = before?.id || rwys[0]?.id || null;
+        // « RWY 04/22 TORA … » : sans sens précisé, la réduction vaut pour les deux seuils (prudent).
+        let ids = m[2] ? [m[2]] : null;
+        if (!ids) {
+            const before = rwys.filter(r => r.at < m.index).pop() || rwys[0];
+            ids = before?.ids?.length ? before.ids : null;
         }
-        if (!rwy) continue;
-        out.push({ rwy, kind: m[1].toLowerCase(), m: parseInt(m[3], 10) });
+        if (!ids) continue;
+        const val = parseInt(m[3], 10);
+        const metres = m[4] === 'FT' ? Math.floor(val * 0.3048) : val;
+        for (const rwy of ids) out.push({ rwy, kind: m[1].toLowerCase(), m: metres });
     }
     return out;
 }

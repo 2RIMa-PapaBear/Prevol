@@ -15,6 +15,14 @@ export function cheminInterdit(rel) {
         || segs[0] === 'node_modules';
 }
 
+// Origines appelées seulement sur le poste de développement, avec les clés de js/config.local.js
+// (openAIP direct, corsproxy.io). La CSP d'index.html, celle de la prod, ne les autorise pas.
+export const ORIGINES_DEV = ['https://api.core.openaip.net', 'https://corsproxy.io'];
+
+export function cspDev(html) {
+    return html.replace(/(connect-src [^;"]*)/, (m) => `${m} ${ORIGINES_DEV.filter(o => !m.includes(o)).join(' ')}`.trimEnd());
+}
+
 const MIME = {
     '.html': 'text/html; charset=utf-8',
     '.js': 'text/javascript; charset=utf-8',
@@ -36,7 +44,8 @@ const server = http.createServer(async (req, res) => {
         const file = path.normalize(path.join(ROOT, p));
         const rel = path.relative(ROOT, file);
         if (rel.startsWith('..') || path.isAbsolute(rel) || cheminInterdit(rel)) { res.writeHead(403); return res.end(); }
-        const data = await readFile(file);
+        let data = await readFile(file);
+        if (path.extname(file).toLowerCase() === '.html') data = cspDev(data.toString('utf8'));
         res.writeHead(200, {
             'Content-Type': MIME[path.extname(file).toLowerCase()] || 'application/octet-stream',
             'Cache-Control': 'no-store',

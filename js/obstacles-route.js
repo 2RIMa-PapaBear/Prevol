@@ -93,7 +93,10 @@ export function grouperObstacles(hits, distM = GROUPE_M) {
 export async function chargerObstacles() {
     const d = await loadObstacles();
     if (!d?.obstacles?.length) throw new Error('base d’obstacles indisponible');
-    return d.obstacles;
+    // Copie gardée d'un cycle expiré (réseau absent) : le contrôle la signale (audit du 06/12/2026).
+    const liste = d.obstacles.slice();
+    liste.perimee = d.stale === true;
+    return liste;
 }
 
 // legs : [{ from, to, altFt }] — renvoie par branche les groupes d'obstacles et leur altitude mini (sommet + 500 ft)
@@ -109,7 +112,7 @@ export async function evaluerObstacles(legs, { exclusions = [], load = chargerOb
         return { idx, from: l.from, to: l.to, altFt: l.altFt, groupes };
     });
     const conflits = out.flatMap(l => l.groupes.filter(g => g.conflit).map(g => ({ ...g, legIdx: l.idx, leg: l })));
-    return { legs: out, conflits };
+    return { legs: out, conflits, basePerimee: obstacles.perimee === true };
 }
 
 let _memo = { key: null, promise: null };

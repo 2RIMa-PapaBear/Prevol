@@ -6,7 +6,7 @@ import {
     cloudTopFt, coverClass, chartCeilingFt, cloudBaseFt, cloudBaseColor, interpLevelValue, windAtAltitude,
     familleColonne, groupesCb, nuagesHautsPresents, aleaStable, repartitionNuages, indexerNuages, niveauA, SEUIL_MASSE_PCT,
 } from './cloud-section.js';
-import { distanceNm, initialBearingDeg } from './geo.js';
+import { initialBearingDeg } from './geo.js';
 
 const PAD = { top: 18, right: 16, bottom: 28, left: 52 };
 const MIN_H = 100;
@@ -384,7 +384,13 @@ function _draw() {
             const nm = Math.round(pt.frac * _distTotalKm / 1.852);
             const altVol = altitudeOnProfile(_fpPts, _hoverFrac) ?? _legAltAt(_hoverFrac);
             const clearance = Math.round(altVol - pt.elevFt);
-            const lines = [
+            // Relief indisponible : ni altitude du sol ni marge, plutôt qu'une marge calculée sur un sol à 0 ft
+            // (audit du 06/12/2026).
+            const lines = _noTerrain ? [
+                (I18N[state.lang] || I18N.fr).elevReliefInconnu,
+                `${nm} NM`,
+                (I18N[state.lang] || I18N.fr).elevMargeInconnue,
+            ] : [
                 `${Math.round(pt.elevFt)} ft`,
                 `${nm} NM`,
                 clearance >= 0 ? `+${clearance} ft` : `${clearance} ft`,
@@ -403,7 +409,7 @@ function _draw() {
 
             _ctx.font = '9px "DM Mono", monospace';
             _ctx.textAlign = 'left';
-            const colors = ['#FB923C', T.muted, clearanceColor(clearance, _clearanceRegFt, _clearanceLegalFt)];
+            const colors = _noTerrain ? [T.muted, T.muted, T.muted] : ['#FB923C', T.muted, clearanceColor(clearance, _clearanceRegFt, _clearanceLegalFt)];
             lines.forEach((line, i) => {
                 _ctx.fillStyle = colors[i];
                 _ctx.fillText(line, tipX + 6, tipY + 12 + i * 11);
@@ -914,15 +920,30 @@ function _groundAtFrac(frac) {
     return pt ? pt.elevFt : 0;
 }
 
-function _findWaypointFrac(wp) {
-    if (!_profile?.points || !wp) return null;
+// Point en route projeté sur le segment de profil le plus proche, pas posé sur le point de profil le plus
+// proche : les changements d'altitude du dessin tombent à l'aplomb du point (audit du 06/12/2026).
+export function fracSurProfil(points, wp) {
+    if (!Array.isArray(points) || !wp) return null;
+    const pts = points.filter(p => p.lat != null && p.lon != null && Number.isFinite(p.frac));
+    if (!pts.length) return null;
+    if (pts.length === 1) return pts[0].frac;
+    const k = Math.cos(wp.lat * Math.PI / 180);
     let best = null, bestD = Infinity;
-    for (const p of _profile.points) {
-        if (p.lat == null || p.lon == null) continue;
-        const d = _haversineKm(p.lat, p.lon, wp.lat, wp.lon);
-        if (d < bestD) { bestD = d; best = p.frac; }
+    for (let i = 0; i + 1 < pts.length; i++) {
+        const a = pts[i], b = pts[i + 1];
+        const ax = (a.lon - wp.lon) * k, ay = a.lat - wp.lat;
+        const bx = (b.lon - wp.lon) * k, by = b.lat - wp.lat;
+        const dx = bx - ax, dy = by - ay;
+        const l2 = dx * dx + dy * dy;
+        const u = l2 > 0 ? Math.max(0, Math.min(1, -(ax * dx + ay * dy) / l2)) : 0;
+        const d = (ax + u * dx) ** 2 + (ay + u * dy) ** 2;
+        if (d < bestD) { bestD = d; best = a.frac + u * (b.frac - a.frac); }
     }
     return best;
+}
+function _findWaypointFrac(wp) {
+    if (!_profile?.points || !wp) return null;
+    return fracSurProfil(_profile.points, wp);
 }
 
 function _attachListeners() {
@@ -1034,4 +1055,3 @@ function _onTouchMove(e) {
     }
 }
 
-function _haversineKm(lat1, lon1, lat2, lon2) { return distanceNm(lat1, lon1, lat2, lon2) * 1.852; }

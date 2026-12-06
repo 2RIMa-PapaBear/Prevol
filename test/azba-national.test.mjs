@@ -174,3 +174,20 @@ describe('appli : chargerAzba', () => {
         assert.equal(getAzbaNotams().length, 1);
     });
 });
+
+describe('Audit 06/12, P2-12 : état du relevé AZBA, pour que la carte dise quand l’activité RTBA est inconnue', () => {
+    test('aucun relevé réussi : « attente » avant la première réponse, « absent » après un échec', async () => {
+        const src = await import('../js/azba-source.js?p2-12-absent');
+        assert.equal(src.etatAzba(), 'attente');
+        assert.equal(await src.chargerAzba({ fetchImpl: async () => { throw new Error('réseau'); } }), false);
+        assert.equal(src.etatAzba(), 'absent');
+    });
+    test('relevé réussi : « ok » pendant 12 h, « ancien » au-delà, même si un relevé suivant échoue', async () => {
+        const src = await import('../js/azba-source.js?p2-12-ancien');
+        const fetchedAt = '2026-12-06T08:00:00Z';
+        assert.equal(await src.chargerAzba({ fetchImpl: async () => ({ ok: true, json: async () => ({ fetchedAt, notams: [Z618] }) }) }), true);
+        assert.equal(src.etatAzba(T(fetchedAt) + 3600e3), 'ok');
+        assert.equal(await src.chargerAzba({ fetchImpl: async () => ({ ok: false, json: async () => ({ error: 'SOFIA HTTP 500' }) }) }), false);
+        assert.equal(src.etatAzba(T(fetchedAt) + src.AZBA_AGE_MAX_MS + 1000), 'ancien');
+    });
+});

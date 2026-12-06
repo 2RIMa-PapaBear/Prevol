@@ -28,6 +28,8 @@ export const AIRCRAFT_DB = [
         unusableFuelL: 10,
         xwindLimitKt: 22, reserveExtraMin: 0,
         ldgRoll: 690, ldgFifty: 1640,
+        // Finale volets 2 crans 120 km/h (check-list club DR400-120, « Approche atterrissage »).
+        approachSpeedKt: 65,
         wb: {
             units: { mass: 'kg', arm: 'm' },
             emptyMassKg: 541, emptyArmMm: 309,
@@ -87,6 +89,8 @@ export const AIRCRAFT_DB = [
         unusableFuelL: 2,
         xwindLimitKt: 15, reserveExtraMin: 0,
         ldgRoll: 790, ldgFifty: 1532,
+        // Vitesse d'approche volets LDG 57 kt (manuel de vol DA20-A1, § 4.4.11).
+        approachSpeedKt: 57,
         wb: {
             units: { mass: 'kg', arm: 'm' },
             emptyMassKg: 520, emptyArmMm: 285,
@@ -187,6 +191,8 @@ export const AIRCRAFT_DB = [
         unusableFuelL: 7,
         xwindLimitKt: 12, reserveExtraMin: 5, vfrDayOnly: true,
         ldgRoll: 246, ldgFifty: 863,
+        // Approche volets 35° à 65 kt (POH WT9 LSA, § 4.5.9).
+        approachSpeedKt: 65,
         wb: {
             units: { mass: 'kg', arm: 'm' },
             emptyMassKg: 354, emptyArmMm: 2641,
@@ -301,4 +307,10 @@ export function vrForType(type) {
 export const CHRONO_MARGIN_KT = 5;
 export function chronoThresholdKt(vrKt) {
     return Math.max(10, vrKt - CHRONO_MARGIN_KT);
+}
+
+// Modèle « générique » : distances de décollage seules, sans centrage ni chiffres du manuel de vol.
+// Le formulaire de la flotte le dit quand il en reprend un (audit du 06/12/2026, P2-18).
+export function estModeleGenerique(ac) {
+    return !!ac && !ac.wb;
 }

@@ -9,6 +9,7 @@ let _thresholdsByIcao = null;
 let _loadPromise = null;
 
 function _idbOpen() { return idbOpen(IDB_NAME, IDB_VERSION, creerStores('sia-aux', IDB_STORE, 'openaip')); }
+export const SEUILS_CSV_MS = 30 * 24 * 3600 * 1000;
 function _idbGet(key) { return idbGet(_idbOpen, IDB_STORE, key); }
 function _idbPut(key, value) { return idbPut(_idbOpen, IDB_STORE, key, value); }
 
@@ -72,12 +73,21 @@ export async function loadRunwaysCsv() {
     if (_loadPromise) return _loadPromise;
 
     _loadPromise = (async () => {
-        const CACHE_KEY = 'thresholds-v1';
+        // Seuils OurAirports gardés 30 jours, puis relus : un seuil étranger déplacé finit par être vu. La copie
+        // ancienne (ou celle de l'ancien format, sans date) ne sert plus qu'en secours (audit du 06/12/2026).
+        const CACHE_KEY = 'thresholds-v2';
         const cached = await _idbGet(CACHE_KEY);
-        if (cached && typeof cached === 'string' && cached.length > 1000) {
-            _thresholdsByIcao = _parseCsv(cached);
+        const ancienne = typeof cached?.csv === 'string' && cached.csv.length > 1000 ? cached.csv
+            : await _idbGet('thresholds-v1').then(v => (typeof v === 'string' && v.length > 1000 ? v : null)).catch(() => null);
+        if (ancienne && cached?.csv === ancienne && Date.now() - (cached.ts || 0) < SEUILS_CSV_MS) {
+            _thresholdsByIcao = _parseCsv(ancienne);
             return _thresholdsByIcao;
         }
+        const secours = () => {
+            if (!ancienne) return null;
+            _thresholdsByIcao = _parseCsv(ancienne);
+            return _thresholdsByIcao;
+        };
         try {
             const controller = new AbortController();
             const timeoutId = setTimeout(() => controller.abort(), 25000);
@@ -85,17 +95,19 @@ export async function loadRunwaysCsv() {
             clearTimeout(timeoutId);
             if (!res.ok) throw new Error('HTTP ' + res.status);
             const csv = await res.text();
-            if (!csv || csv.length < 1000) return null;
+            if (!csv || csv.length < 1000) return secours();
             _thresholdsByIcao = _parseCsv(csv);
-            _idbPut(CACHE_KEY, csv);
+            _idbPut(CACHE_KEY, { csv, ts: Date.now() });
             return _thresholdsByIcao;
         } catch (e) {
             console.warn('Runways CSV load failed:', e.message);
-            return null;
+            return secours();
         }
     })();
-
-    return _loadPromise;
+    // Échec sans copie : pas mémorisé, l'appel suivant réessaie.
+    const p = _loadPromise;
+    p.then(r => { if (!r && _loadPromise === p) _loadPromise = null; });
+    return p;
 }
 export async function getRunwayThresholds(icao) {
     if (!icao) return [];

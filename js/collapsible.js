@@ -1,4 +1,4 @@
-import { defilement } from './core.js';
+import { defilement, escapeHtml } from './core.js';
 import { decorateOrderable } from './panel-order.js';
 
 const STATE_KEY_PREFIX = 'collapse-';
@@ -27,8 +27,8 @@ export function makeCollapsible(container, title, icon) {
     container.classList.add('collapsible-panel');
     container.innerHTML = `
         <div class="collapsible-header" data-toggle>
-            <i data-lucide="${icon}" class="collapsible-header-icon" style="width:16px;height:16px;"></i>
-            <h2 class="collapsible-title"><span class="collapsible-btn">${title}</span></h2>
+            <i data-lucide="${escapeHtml(icon)}" class="collapsible-header-icon" style="width:16px;height:16px;"></i>
+            <h2 class="collapsible-title"><span class="collapsible-btn">${escapeHtml(title)}</span></h2>
             <i data-lucide="chevron-down" class="collapsible-chevron"></i>
         </div>
         <div class="collapsible-body" id="${id}-body" data-body>${existingContent}</div>

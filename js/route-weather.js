@@ -1,5 +1,6 @@
 import { state, I18N, fetchAvecRelais, memoGet, escapeHtml, bboxAwc } from './core.js';
 import { metarCategorie } from './vfr-minima.js';
+import { metarObsTimeMs, metarAgeMin, AGE_THRESHOLDS } from './data-age.js';
 import { getAirportByICAO } from './ui-module.js';
 import { parseVisiToMeters, CAT_COLORS, getFlightCategory } from './core.js';
 import { greatCircleDistanceNm, trueCourseDeg } from './flight-planner.js';
@@ -552,10 +553,11 @@ function _drawLegLabels(map, routePoints) {
             : null;
         if (!leg && !fallback) continue;
         const tc = trueCourseDeg(aLat, aLon, bLat, bLon);
-        const decl = getDeclinationForIcao(routePoints[i][2], { lat: aLat, lon: aLon }) ?? 0;
+        // Déclinaison inconnue : pas de cap affiché, plutôt qu'un cap vrai présenté comme magnétique (audit du 06/12/2026).
+        const decl = getDeclinationForIcao(routePoints[i][2], { lat: aLat, lon: aLon });
         const magFallback = fallback?.magHeading != null
             ? fallback.magHeading
-            : Math.round(((tc - decl) % 360 + 360) % 360);
+            : Number.isFinite(decl) ? Math.round(((tc - decl) % 360 + 360) % 360) : null;
         const legForText = {
             magHeading: leg?.magHeading != null ? leg.magHeading : magFallback,
             distanceNm: leg?.distanceNm ?? greatCircleDistanceNm(aLat, aLon, bLat, bLon),
@@ -715,9 +717,12 @@ function _clearRoute(map) {
     _legLabelMarkers = [];
 }
 
-function _categoryFromMetar(raw, altFt = null) {
+export function _categoryFromMetar(raw, altFt = null, nowMs = Date.now()) {
     // Couloir de route : minima SERA.5005 en pire cas « contrôlé », la classe réelle par tronçon n'étant
     // pas modélisée ici. À partir du FL100, la visibilité requise passe à 8 km.
     // Visibilité ou plafond absents : « NONE », jamais VMC.
+    // METAR de 2 h ou plus (station muette) : gris, pas la couleur d'une observation passée (audit du 06/12/2026).
+    const age = metarAgeMin(metarObsTimeMs(raw, nowMs), nowMs);
+    if (age == null || age >= AGE_THRESHOLDS.metar.agingMin) return 'NONE';
     return metarCategorie(raw, altFt != null ? { altFt } : null).cat;
 }

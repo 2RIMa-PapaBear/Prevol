@@ -169,7 +169,11 @@ const _CHAMPS_FICHE = [
     ['unusableFuelL', 'carburant inutilisable', 'unusable fuel'],
     ['xwindLimitKt', 'vent traversier démontré', 'demonstrated crosswind'],
     ['vfrDayOnly', 'VFR de jour seulement', 'day VFR only'],
+    ['approachSpeedKt', 'vitesse d’approche', 'approach speed'],
 ];
+// Champs que la base ne renseigne pas pour tous les modèles : sans valeur dans la base, la saisie du pilote
+// n'est ni signalée comme écart ni effacée par une mise à jour.
+const _CHAMPS_FACULTATIFS = new Set(['approachSpeedKt']);
 const _CHAMPS_CENTRAGE = [
     ['mtowKg', 'masse maximale', 'maximum mass'],
     ['refMassKg', 'masse de référence', 'reference mass'],
@@ -186,7 +190,7 @@ function _ficheDe(a) {
 function _valeursFiche(fiche) {
     const ref = _sanitize({ ...fiche, wb: fiche.wb });
     const v = {};
-    for (const [k] of _CHAMPS_FICHE) v[k] = ref[k];
+    for (const [k] of _CHAMPS_FICHE) if (!(_CHAMPS_FACULTATIFS.has(k) && ref[k] == null)) v[k] = ref[k];
     v.wb = {};
     for (const [k] of _CHAMPS_CENTRAGE) v.wb[k] = ref.wb[k];
     return v;
@@ -206,7 +210,7 @@ export function fleetDbUpdates() {
         // Les deux côtés passent par la même normalisation : un avion créé depuis la fiche ne diffère pas d'elle.
         const n = _sanitize(a);
         const changes = [];
-        for (const [k, fr, en] of _CHAMPS_FICHE) if (!_egal(n[k], v[k])) changes.push({ key: k, fr, en });
+        for (const [k, fr, en] of _CHAMPS_FICHE) if (k in v && !_egal(n[k], v[k])) changes.push({ key: k, fr, en });
         for (const [k, fr, en] of _CHAMPS_CENTRAGE) if (!_egal(n.wb?.[k], v.wb[k])) changes.push({ key: `wb.${k}`, fr, en });
         if (changes.length) out.push({ id: a.id, label: a.registration || a.name, ficheName: fiche.name, changes, sig });
     }
@@ -426,6 +430,7 @@ function _sanitize(data) {
     const rem = parseInt(data.reserveExtraMin, 10);
     const lr = parseInt(data.ldgRoll, 10);
     const lf = parseInt(data.ldgFifty, 10);
+    const vapp = parseInt(data.approachSpeedKt, 10);
     const cfpm = parseInt(data.climbFpm, 10);
     const cburn = parseFloat(data.climbBurnLph);
     let uf = parseFloat(data.unusableFuelL);
@@ -460,8 +465,13 @@ function _sanitize(data) {
         vfrDayOnly: data.vfrDayOnly === true || data.vfrDayOnly === 'true' || data.vfrDayOnly === 1,
         ldgRoll: isNaN(lr) || lr <= 0 ? null : lr,
         ldgFifty: isNaN(lf) || lf <= 0 ? null : lf,
+        // Vitesse d'approche du manuel (IAS, kt) : majoration du vent arrière à l'atterrissage (Safety Sense 7).
+        approachSpeedKt: isNaN(vapp) || vapp < 30 || vapp > 150 ? null : vapp,
         wb: _sanitizeWb(data.wb),
     };
+    // Distances absentes remplacées par celles du DR400-120 : la fiche le garde, la Flotte l'affiche
+    // jusqu'à ce que le pilote les saisisse (audit du 06/12/2026).
+    if (isNaN(gr) || gr <= 0 || isNaN(ft) || ft <= 0) out.distancesParDefaut = true;
     if (_idValide(data.id)) out.id = data.id;
     return out;
 }

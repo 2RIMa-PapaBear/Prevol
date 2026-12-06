@@ -122,3 +122,15 @@ describe('pressure-trend — evaluatePressureTrend (niveaux et messages)', () =>
         assert.equal(r.icon, 'minus');
     });
 });
+
+describe('Audit 06/12, P3 : tendance QNH robuste à l\'arrondi', () => {
+    test('deux relevés à 30 min (1013 puis 1012) : pas de tendance', async () => {
+        STUB_DATA = [M(2.5, 'Q1013'), M(2, 'Q1012')];
+        assert.equal(await fetchPressureTrend('LFLY'), null);
+    });
+    test('pente des moindres carrés sur tous les relevés', async () => {
+        STUB_DATA = [M(4, 'Q1013'), M(3, 'Q1013'), M(2.5, 'Q1012'), M(2, 'Q1012')];
+        const t = await fetchPressureTrend('LFLY');
+        assert.ok(t.trendHpaPerHour > -1 && t.trendHpaPerHour < 0, String(t.trendHpaPerHour));
+    });
+});

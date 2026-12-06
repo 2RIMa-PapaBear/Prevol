@@ -13,7 +13,7 @@ const SIGNES_CODE = 26; // 26 × 5 bits ≥ 128 bits
 // Réglages repris d'un appareil à l'autre. Le code lui-même et l'état de synchro n'en font jamais partie.
 export const CLES_SYNCHRO = [
     'ac-fleet', 'ac-active-id', 'favorites', 'startup-favorite', 'wb-local-min',
-    'mt-notam-radius', 'mt-basemap', 'prevol-lang', 'theme-mode', 'theme-chosen',
+    'mt-notam-radius', 'mt-basemap', 'prevol-lang', 'theme-mode', 'theme-chosen', 'pilote-qualif-nuit',
 ];
 export const PREFIXES_SYNCHRO = ['ac-wb-loads-'];
 export function estCleSynchro(k) {

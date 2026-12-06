@@ -151,7 +151,8 @@ test('toGpx/toKml portent le type + immatriculation de l avion actif', async () 
     assert.ok(g.includes('<desc>WT9-LSA · F-QA01</desc>'), 'desc GPX');
     assert.ok(/<name>F-QA01 · vol-\d{8}-\d{4}<\/name>/.test(g), 'nom de trace préfixé immat');
     assert.ok(/<name>F-QA01 · vol-\d{8}-\d{4}<\/name>/.test(k), 'nom KML préfixé immat');
-    assert.ok(k.includes('<description>WT9-LSA · F-QA01</description>'), 'description KML');
+    // Depuis l'audit du 06/12/2026, la description KML ajoute la note sur la hauteur ellipsoïdale du GPS.
+    assert.ok(k.includes('<description>WT9-LSA · F-QA01 · Altitudes : hauteur GPS'), 'description KML');
     assert.equal((g.match(/<trkpt /g) || []).length, 2);
 });
 test('deriveKinematics : vitesse + cap dérivés entre fixations proches', () => {

@@ -87,16 +87,23 @@ export function planZoneAltitudes({ legs, totalNm, segs, solAt = null, hauteurMi
             paliers.splice(v === g ? i - 1 : i, 2, fusion);
         }
         // Relief : un palier abaissé ne descend pas sous le sol + hauteur mini ; sinon conflit, croisière gardée.
+        // Relief inconnu (pas de profil, aucun point lisible) : aucune descente proposée (audit du 06/12/2026, P2-16).
         const morceaux = paliers.map(p => {
             const out = { fa: p.fa, fb: p.fb, altFt: p.altFt, zones: [...p.zones] };
-            if (p.altFt >= croisiere || typeof solAt !== 'function') return out;
+            if (p.altFt >= croisiere) return out;
+            const reliefInconnu = () => {
+                conflits.push({ idx, zones: out.zones, fa: p.fa, fb: p.fb, plafondFt: p.altFt, solMiniFt: null, reliefInconnu: true });
+                return { fa: p.fa, fb: p.fb, altFt: croisiere, zones: [] };
+            };
+            if (typeof solAt !== 'function') return reliefInconnu();
             let solMax = null;
             const m = Math.max(2, Math.ceil((p.fb - p.fa) * totalNm / PAS_NM));
             for (let k = 0; k <= m; k++) {
                 const sol = solAt(p.fa + (p.fb - p.fa) * k / m);
                 if (Number.isFinite(sol) && (solMax == null || sol > solMax)) solMax = sol;
             }
-            const mini = solMax != null ? Math.ceil((solMax + hauteurMiniFt) / 100) * 100 : 0;
+            if (solMax == null) return reliefInconnu();
+            const mini = Math.ceil((solMax + hauteurMiniFt) / 100) * 100;
             if (p.altFt >= mini) return out;
             conflits.push({ idx, zones: out.zones, fa: p.fa, fb: p.fb, plafondFt: p.altFt, solMiniFt: mini });
             return { fa: p.fa, fb: p.fb, altFt: croisiere, zones: [] };

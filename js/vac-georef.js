@@ -615,7 +615,8 @@ export function resoudreParPiste(d, arp, pistes) {
             }
         }
     }
-    return meilleur ? { ...meilleur.res, arpDansCadre: true, rms: 0, parPiste: true, preuves: meilleur.quoi } : null;
+    // rms null : aucun résidu mesuré (calage par la piste), pas un calage parfait (audit du 06/12/2026).
+    return meilleur ? { ...meilleur.res, arpDansCadre: true, rms: null, parPiste: true, preuves: meilleur.quoi } : null;
 }
 
 // Points VFR : étiquette (« AS ») près d'un symbole triangle. Ceux hors du cadre sont dessinés au bord

@@ -112,3 +112,13 @@ describe('_greatCirclePoints (F12 : échantillonnage orthodromique)', () => {
         assert.deepEqual(_greatCirclePoints(5, 5, 6, 6, 0), []);
     });
 });
+
+describe('Audit 06/12, P2-15 : relief échantillonné environ tous les 1 NM', () => {
+    test('FRA.5005 c) 5) : 60 NM → 61 points (1 NM), plus 20 points sur une branche courte, 300 au plus', async () => {
+        const { nbEchantillonsRelief, PAS_RELIEF_NM } = await import('../js/route-elevation.js');
+        assert.equal(PAS_RELIEF_NM, 1);
+        assert.equal(nbEchantillonsRelief(60), 61);
+        assert.equal(nbEchantillonsRelief(5), 20);
+        assert.equal(nbEchantillonsRelief(500), 300);
+    });
+});

@@ -6,7 +6,7 @@ import { analyzeWeatherAlerts, analyzeForecastAlerts, openThresholdsModal } from
 import { getAirportByICAO } from './ui-module.js';
 import { getPerformanceData, densityAltitude, evaluateDensityAltitude } from './density-altitude.js';
 import { computeFlightWindow } from './flight-window.js';
-import { fenetreVol } from './notam-hazards.js';
+import { heureReferenceVol } from './notam-hazards.js';
 import { fetchPressureTrend, evaluatePressureTrend } from './pressure-trend.js';
 import { evaluateSigmetAirmet } from './sigmet.js';
 import { fetchSigmetAirmet } from './sigmet.js';
@@ -77,11 +77,7 @@ function _currentVmc(ctx) {
 // Instant où se juge la nuit : l'heure choisie sur le TAF, sinon le départ prévu du plan de nav,
 // sinon maintenant. Un TAF regardé pour 19 h de novembre est jugé de nuit, même consulté à 14 h.
 export function _heureReferenceNuit(parsed, nowMs = Date.now()) {
-    if (parsed && !parsed.isMetar && Number.isFinite(state.manualTargetHour) && Number.isFinite(parsed.startYear)) {
-        return new Date(Date.UTC(parsed.startYear, parsed.startMonth - 1, parsed.startDay) + state.manualTargetHour * 3600000);
-    }
-    if (Number.isFinite(state.planDepartHour)) return new Date(fenetreVol(nowMs, state.planDepartHour).fromMs);
-    return new Date(nowMs);
+    return new Date(heureReferenceVol(nowMs, parsed, state.manualTargetHour, state.planDepartHour));
 }
 
 // Terrain, fenêtre jour/nuit et contexte d'espace aérien du message affiché (communs au verdict et au dossier).
@@ -227,7 +223,7 @@ export function evaluateGoNoGo() {
         });
     }
 
-    const raw = document.getElementById('tafInput')?.value || '';
+    const raw = (typeof document !== 'undefined' ? document.getElementById('tafInput')?.value : '') || '';
     let alerts = [];
     if (parsed.isMetar) {
         alerts = analyzeWeatherAlerts(raw);
@@ -235,7 +231,7 @@ export function evaluateGoNoGo() {
         const targetH = state.manualTargetHour === null
             ? heureTafCourante(parsed)
             : state.manualTargetHour;
-        if (targetH >= parsed.startH && targetH <= parsed.endH) {
+        if (targetH >= parsed.startH && targetH < parsed.endH) {
             alerts = analyzeForecastAlerts(parsed, targetH);
         }
     }
@@ -260,6 +256,7 @@ export function evaluateGoNoGo() {
         nightNow, navNight,
         closingMin: flightWin?.status === 'closing' ? flightWin.minutesLeft : null,
         vfrDayOnly: !!getActiveAircraft()?.vfrDayOnly,
+        qualifNuit: qualifNuitPilote(),
     }, isFr);
     if (nr) {
         if (nr.level === 'danger') { verdict = 'NO-GO'; reasons.unshift(nr); }
@@ -336,13 +333,22 @@ export function evaluateGoNoGo() {
     }
 
     if (state._freezingLevel != null) {
-        const nuageStr = parsed.base?.nuage?.[0]?.val || '';
-        const tempStr = parsed.base?.temp?.[0]?.val || '';
+        // Nuages et température à l'heure visée, pas au premier groupe du TAF (audit du 06/12/2026, P2-9).
+        const hGivrage = parsed.isMetar ? null : _targetHour();
+        const auGroupe = (blocs) => (hGivrage == null ? blocs?.[0]?.val : findActiveValueAtHour(blocs, hGivrage)) || '';
+        const nuageStr = auGroupe(parsed.base?.nuage);
+        const tempStr = auGroupe(parsed.base?.temp);
         const tM = tempStr.match(/(-?\d+)\s*°C\s*\/\s*(-?\d+)\s*°C/);
         const tempC = tM ? parseInt(tM[1], 10) : null;
         const tdC = tM ? parseInt(tM[2], 10)
             : (typeof state._freezingDewC === 'number' ? state._freezingDewC : null);
-        const icing = evaluateIcingRisk(state._freezingLevel, nuageStr, tempC, tdC);
+        // Le pire du groupe de base et des TEMPO/PROB en cours à l'heure visée (R104).
+        const nuagesTempo = hGivrage == null ? []
+            : (parsed.tempo || []).filter(b => b.nuage && hGivrage >= b.start && hGivrage < b.end).map(b => b.nuage);
+        const RANG = { ok: 0, caution: 1, danger: 2 };
+        const icing = [nuageStr, ...nuagesTempo]
+            .map(n => evaluateIcingRisk(state._freezingLevel, n, tempC, tdC))
+            .reduce((pire, r) => (r && (!pire || (RANG[r.level] ?? 0) > (RANG[pire.level] ?? 0)) ? r : pire), null);
         if (icing && icing.level !== 'ok') {
             if (icing.level === 'danger') {
                 if (verdict !== 'NO-GO') verdict = 'NO-GO';
@@ -377,12 +383,34 @@ export function evaluateGoNoGo() {
     const aircraftName = acv ? `${acv.name || ''}${acv.registration ? ` (${acv.registration})` : ''}`.trim() : '';
     return { verdict, reasons: sortReasons(reasons), color: colors[verdict] || '#94A3B8', cat, aircraftName };
 }
-// Nuit aéronautique (règlement (UE) 923/2012, art. 2) : NO-GO ; « fin de journée proche » n'existe que de jour.
-export function nightReason({ nightNow = false, navNight = false, closingMin = null, vfrDayOnly = false } = {}, isFr = true) {
+// Réglage du pilote « qualifié VFR de nuit », décoché par défaut, gardé sur l'appareil et synchronisé.
+export const CLE_QUALIF_NUIT = 'pilote-qualif-nuit';
+export function qualifNuitPilote() {
+    try { return globalThis.localStorage?.getItem(CLE_QUALIF_NUIT) === '1'; } catch { return false; }
+}
+export function setQualifNuitPilote(oui) {
+    try {
+        if (oui) globalThis.localStorage?.setItem(CLE_QUALIF_NUIT, '1');
+        else globalThis.localStorage?.removeItem(CLE_QUALIF_NUIT);
+    } catch { }
+}
+// Nuit aéronautique (règlement (UE) 923/2012, art. 2) : NO-GO, sauf pilote qualifié VFR de nuit sur un avion
+// autorisé de nuit (PRUDENCE) ; « fin de journée proche » n'existe que de jour.
+export function nightReason({ nightNow = false, navNight = false, closingMin = null, vfrDayOnly = false, qualifNuit = false } = {}, isFr = true) {
     if (nightNow || navNight) {
         const quoi = nightNow
             ? (isFr ? 'Nuit aéronautique' : 'Aeronautical night')
             : (isFr ? 'Arrivée de nuit' : 'Night arrival');
+        if (qualifNuit && !vfrDayOnly) {
+            return {
+                level: 'caution',
+                icon: 'moon',
+                night: true,
+                text: isFr
+                    ? `${quoi} — vol VFR de nuit : réserve 45 min (NCO.OP.125), marge 1 500 ft`
+                    : `${quoi} — night VFR flight: 45 min reserve (NCO.OP.125), 1,500 ft clearance`,
+            };
+        }
         return {
             level: 'danger',
             icon: 'moon',
@@ -484,14 +512,17 @@ export async function refreshSigmet(lat, lon, icao) {
 let _freezingIcao = null, _freezingCharge = null;
 
 export async function refreshFreezingLevel(icao) {
-    if (!icao || state._freezingLevel != null && !aRecharger(_freezingCharge, icao, Date.now(), RECHARGE_MS.lente)) return;
-    if (_freezingIcao !== icao) { state._freezingLevel = null; state._freezingDewC = null; }
-    _freezingIcao = icao;
-    const fl = await fetchFreezingLevel(icao);
-    if (_freezingIcao !== icao) return;
+    // Isotherme 0 °C à l'heure du vol (heure TAF choisie ou départ prévu), comme la nuit (audit du 06/12/2026).
+    const cibleMs = _heureReferenceNuit(state.lastParsed).getTime();
+    const cle = icao + '@' + Math.round(cibleMs / 3600000);
+    if (!icao || state._freezingLevel != null && !aRecharger(_freezingCharge, cle, Date.now(), RECHARGE_MS.lente)) return;
+    if (_freezingIcao !== cle) { state._freezingLevel = null; state._freezingDewC = null; }
+    _freezingIcao = cle;
+    const fl = await fetchFreezingLevel(icao, cibleMs);
+    if (_freezingIcao !== cle) return;
     state._freezingLevel = fl ? fl.altFt : null;
     state._freezingDewC = fl ? fl.dewPointC : null;
-    _freezingCharge = fl ? { cle: icao, t: Date.now() } : null;
+    _freezingCharge = fl ? { cle, t: Date.now() } : null;
     renderGoNoGo();
 }
 
@@ -658,6 +689,8 @@ function _formatAlertText(alert, isFr) {
     if (alert.category === 'ceiling') unit = ' ft';
     else if (alert.category === 'visibility') unit = ' m';
     else if (alert.category === 'wind' || alert.category === 'gusts') unit = ' kt';
+    else if (alert.category === 'temperature') unit = ' °C';
+    else if (alert.category === 'qnh') unit = ' hPa';
     return alert.value !== null ? `${alert.title}: ${alert.value}${unit}` : alert.title;
 }
 if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {

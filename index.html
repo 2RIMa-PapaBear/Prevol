@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
     <meta charset="UTF-8">
-    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https://meteo-relais.papabear56.workers.dev https://api.open-meteo.com https://api.core.openaip.net https://api.librewxr.net https://api.rainviewer.com https://aviationweather.gov https://nominatim.openstreetmap.org https://corsproxy.io https://s3.amazonaws.com https://davidmegginson.github.io https://*.opentopomap.org https://data.geopf.fr; worker-src 'self' blob:; frame-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; manifest-src 'self'">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https://meteo-relais.papabear56.workers.dev https://api.open-meteo.com https://api.librewxr.net https://api.rainviewer.com https://aviationweather.gov https://nominatim.openstreetmap.org https://s3.amazonaws.com https://davidmegginson.github.io https://*.opentopomap.org https://data.geopf.fr; worker-src 'self' blob:; frame-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; manifest-src 'self'">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>Prévol — Météo METAR/TAF et préparation de vol VFR</title>
     <meta name="description" content="Préparez votre vol VFR : METAR et TAF décodés, GO/NO-GO météo, planification, log de nav PDF, NOTAM, cartes VAC et suivi GPS en direct. Gratuit, PC et mobile.">
@@ -110,6 +110,9 @@
                 <div id="settings-menu" class="settings-menu" hidden>
                     <button id="btn-fleet" class="settings-item" title="Gérer les avions de la flotte">
                         <i data-lucide="plane" class="icon-sm"></i><span id="lbl-settings-fleet">Flotte</span>
+                    </button>
+                    <button id="btn-night-rating" class="settings-item" role="menuitemcheckbox" aria-checked="false" title="Cochez si vous détenez la qualification VFR de nuit : la nuit passe de NO-GO à PRUDENCE sur un avion autorisé de nuit">
+                        <i data-lucide="moon" class="icon-sm"></i><span id="lbl-settings-night">Qualifié VFR de nuit</span><span class="settings-check" aria-hidden="true">✓</span>
                     </button>
                     <button id="btn-theme" class="settings-item btn-theme" title="Passer en thème clair" aria-label="Basculer thème clair/sombre" aria-pressed="false">
                         <i data-lucide="sun" class="theme-ic-light icon-sm"></i>

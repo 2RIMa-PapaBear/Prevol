@@ -271,8 +271,14 @@ export function initPanelOrder() {
         _applySavedOrder(container);
     };
     scan();
-    new MutationObserver(() => requestAnimationFrame(scan))
-        .observe(container, { childList: true, subtree: true });
+    // Le sous-arbre reste suivi (un panneau redessiné perd sa poignée), mais les mutations de la carte Leaflet
+    // (tuiles, marqueurs) sont ignorées et un seul tri est fait par image (audit du 06/12/2026).
+    let _scanPrevu = false;
+    new MutationObserver((muts) => {
+        if (_scanPrevu || !muts.some(m => !m.target.closest?.('.leaflet-container'))) return;
+        _scanPrevu = true;
+        requestAnimationFrame(() => { _scanPrevu = false; scan(); });
+    }).observe(container, { childList: true, subtree: true });
 
     document.addEventListener('pointerdown', _onPointerDown);
     document.addEventListener('pointermove', _onPointerMove);

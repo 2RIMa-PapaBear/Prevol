@@ -8,6 +8,10 @@ export const SEUIL_MOYENNE_M = 1200;
 export const SEUIL_GRANDE_M = 3600;
 export const RAYON_M = 600;
 export const PAS_M = 100;
+// Sol d'une agglomération : un point de relief tous les 500 m de survol, 40 au plus (audit du 06/12/2026 :
+// 5 points ne suffisaient pas pour une grande ville survolée sur 10 km).
+export const PAS_SOL_M = 500;
+export const SOL_POINTS_MAX = 40;
 export const EXCLUSION_AD_M = 3704;
 const FT_PAR_M = 3.28084;
 const CELL_DIR = 'data/agglomerations';
@@ -142,7 +146,8 @@ export function survolsBranche(a, b, aggloms, { exclusions = [], multi = false }
         }
     }
     return [...hits.values()].sort((x, y) => x.first - y.first).map(({ ag, idx }) => {
-        const pick = idx.length <= 5 ? idx : [0, 1, 2, 3, 4].map(k => idx[Math.round(k * (idx.length - 1) / 4)]);
+        const nb = Math.min(SOL_POINTS_MAX, Math.max(5, Math.ceil(idx.length * PAS_M / PAS_SOL_M) + 1));
+        const pick = idx.length <= nb ? idx : Array.from({ length: nb }, (_, k) => idx[Math.round(k * (idx.length - 1) / (nb - 1))]);
         const pt = (i) => proj.ll(ax + (bx - ax) * i / n, ay + (by - ay) * i / n);
         return {
             id: ag.id, nom: ag.nom, largeurM: ag.largeurM, km2: ag.km2, bbox: ag.bbox, rings: ag.rings,

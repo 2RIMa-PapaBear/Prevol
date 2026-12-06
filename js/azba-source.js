@@ -37,6 +37,15 @@ export function getAzbaNotams(now = Date.now()) {
     return _releveA && now - _releveA < AZBA_AGE_MAX_MS ? _notams : [];
 }
 export function getAzbaReleveA() { return _releveA; }
+// État du relevé, pour que la carte dise quand l'activité RTBA est inconnue (audit du 06/12/2026, P2-12) :
+// « ok » relevé de moins de 12 h ; « ancien » relevé plus vieux ; « absent » aucun relevé réussi après
+// au moins une tentative ; « attente » premier relevé en cours.
+let _tentative = false;
+export function etatAzba(now = Date.now()) {
+    if (_releveA && now - _releveA < AZBA_AGE_MAX_MS) return 'ok';
+    if (_releveA) return 'ancien';
+    return _tentative ? 'absent' : 'attente';
+}
 
 export function azbaUrl() {
     return config.AZBA_RELAY_URL || `${String(config.PROXY_URL || '').replace(/\/$/, '')}/azba`;
@@ -49,13 +58,13 @@ export async function chargerAzba({ fetchImpl = (typeof fetch === 'function' ? f
         try {
             const res = await fetchImpl(azbaUrl(), { signal: AbortSignal.timeout(DELAI_MS) });
             const data = await res.json();
-            if (!res.ok || data?.error || !Array.isArray(data?.notams)) return false;
+            if (!res.ok || data?.error || !Array.isArray(data?.notams)) { _tentative = true; _publier(); return false; }
             const t = Date.parse(data.fetchedAt || '') || Date.now();
             _adopter(data.notams, t);
             try { localStorage.setItem(CLE_STOCKAGE, JSON.stringify({ fetchedAt: new Date(t).toISOString(), notams: data.notams })); } catch { }
             _publier();
             return true;
-        } catch { return false; } finally { _enCours = null; }
+        } catch { _tentative = true; _publier(); return false; } finally { _enCours = null; _tentative = true; }
     })();
     return _enCours;
 }

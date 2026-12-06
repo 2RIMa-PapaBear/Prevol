@@ -929,7 +929,8 @@ export function drawFlightMapPage(doc, d) {
         doc.setFont('helvetica', 'italic');
         doc.setFontSize(5.5);
         doc.setTextColor(...MUTED);
-        doc.text(d.legendNote, rx, ly, { align: 'right' });
+        // Une note par ligne, la dernière sur la ligne de la légende, les autres au-dessus.
+        String(d.legendNote).split('\n').reverse().forEach((note, i) => doc.text(note, rx, ly - i * 6.5, { align: 'right' }));
     }
     doc.setFont('helvetica', 'normal');
     doc.setFontSize(6);

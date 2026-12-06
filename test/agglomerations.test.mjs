@@ -55,7 +55,7 @@ describe('survol des agglomérations', () => {
         assert.equal(traverse.length, 1);
         assert.equal(traverse[0].nom, 'Dedans');
         assert.equal(traverse[0].hauteurM, 500);
-        assert.ok(traverse[0].points.length >= 1 && traverse[0].points.length <= 5);
+        assert.ok(traverse[0].points.length >= 1 && traverse[0].points.length <= 40);
         // bord nord à 48.505 ; 400 m au nord ≈ +0.0036°, 900 m ≈ +0.0081°
         assert.equal(survolsBranche({ lat: 48.5086, lon: 0.9 }, { lat: 48.5086, lon: 1.1 }, ag).length, 1);
         assert.equal(survolsBranche({ lat: 48.5131, lon: 0.9 }, { lat: 48.5131, lon: 1.1 }, ag).length, 0);

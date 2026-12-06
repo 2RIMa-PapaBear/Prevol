@@ -680,6 +680,24 @@ describe('flotte — mise à jour proposée depuis la base des avions', () => {
         assert.equal(fleet.fleetDbUpdates().some(x => x.id === a.id), false);
     });
 
+    test('Safety Sense 7 : vitesse d’approche saisie par le pilote, absente de la base, jamais signalée ni effacée', () => {
+        const c1 = structuredClone(acdb.AIRCRAFT_DB.find(a => a.type === 'DA20-C1'));
+        assert.equal(c1.approachSpeedKt, undefined, 'la base ne la renseigne pas pour le DA20-C1');
+        const a = fleet.addAircraft({ ...c1, approachSpeedKt: 60, unusableFuelL: 1 });
+        const m = fleet.fleetDbUpdates().find(x => x.id === a.id);
+        assert.ok(m && !m.changes.some(c => c.key === 'approachSpeedKt'));
+        assert.equal(fleet.applyDbUpdate(a.id).approachSpeedKt, 60);
+    });
+
+    test('Safety Sense 7 : WT9 de la flotte sans vitesse d’approche → mise à jour proposée (65 kt, POH § 4.5.9)', () => {
+        const { approachSpeedKt, ...sans } = wt9();
+        assert.equal(approachSpeedKt, 65);
+        const a = fleet.addAircraft(sans);
+        const m = fleet.fleetDbUpdates().find(x => x.id === a.id);
+        assert.deepEqual(m.changes.map(c => c.key), ['approachSpeedKt']);
+        assert.equal(fleet.applyDbUpdate(a.id).approachSpeedKt, 65);
+    });
+
     test('« Garder mes fiches » : la proposition ne revient pas tant que la fiche de la base ne change pas', () => {
         const a = fleet.addAircraft({ ...wt9(), unusableFuelL: 6 });
         assert.ok(fleet.fleetDbUpdates().some(x => x.id === a.id));
@@ -717,4 +735,13 @@ describe('flotte : clé de stockage abîmée ou identifiant piégé', () => {
         _store.set('ac-fleet', JSON.stringify([{ name: 'X', id: 'a"b<c' }]));
         assert.match(fleet.getFleet()[0].id, /^[\w-]{1,64}$/);
     });
+});
+
+test('Audit 06/12, P2-18 : les modèles sans centrage sont marqués génériques, les fiches complètes non', async () => {
+    const { AIRCRAFT_DB, estModeleGenerique } = await import('../js/aircraft-database.js');
+    const par = (n) => AIRCRAFT_DB.find(a => a.name === n);
+    assert.equal(estModeleGenerique(par('Cessna 152')), true);
+    assert.equal(estModeleGenerique(par('Dynamic WT9 LSA')), false);
+    assert.equal(estModeleGenerique(null), false);
+    assert.ok(AIRCRAFT_DB.filter(estModeleGenerique).length > 100);
 });

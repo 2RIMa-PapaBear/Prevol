@@ -513,3 +513,22 @@ test('fetchAvecRelais : une route du relais lui-même (SIGMET, ttl 240 s) est se
         assert.equal(appels, 1);
     } finally { config.PROXY_URL = savedProxy; globalThis.fetch = fetchAvant; }
 });
+
+describe('Audit 06/12, P2-14 : repli Open-Meteo sur le dernier relevé', async () => {
+    const { repliOpenMeteoUtilisable, OM_REPLI_MAX_MS } = await import('../js/core.js');
+    test('relevé de moins de 3 h : utilisable ; plus vieux, sans date ou vide : jamais', () => {
+        const now = Date.parse('2026-12-06T12:00:00Z');
+        assert.equal(OM_REPLI_MAX_MS, 3 * 3600 * 1000);
+        assert.equal(repliOpenMeteoUtilisable({ data: { hourly: {} }, ts: now - 2 * 3600e3 }, now), true);
+        assert.equal(repliOpenMeteoUtilisable({ data: { hourly: {} }, ts: now - 4 * 3600e3 }, now), false);
+        assert.equal(repliOpenMeteoUtilisable({ data: { hourly: {} } }, now), false);
+        assert.equal(repliOpenMeteoUtilisable(null, now), false);
+    });
+});
+
+test('Audit 06/12, P3 : température lue sans rosée (12///) et en fin de message (M02/M05=)', async () => {
+    const { parseMetarQnhOat } = await import('../js/core.js');
+    assert.equal(parseMetarQnhOat('METAR LFRN 061200Z 27010KT 9999 12/// Q1013').oat, 12);
+    assert.equal(parseMetarQnhOat('METAR LFRN 061200Z 27010KT 9999 M02/M05=').oat, -2);
+    assert.equal(parseMetarQnhOat('METAR LFRN 061200Z 27010KT 9999 15/10 Q1015').oat, 15);
+});

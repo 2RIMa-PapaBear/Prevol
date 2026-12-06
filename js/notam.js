@@ -520,7 +520,10 @@ export function _renderPib(pib, planRoute = [], opts = {}) {
 export function planFlUpper() {
     const v = parseInt(document.getElementById('fp-cruise-alt')?.value || '', 10);
     if (!Number.isFinite(v) || v <= 0) return 999;
-    return Math.ceil(v / 100) + 10;
+    // La branche la plus haute du plan fixe le plafond, pas l'altitude de base (audit du 06/12/2026, P2-17).
+    const legs = state._lastNavPlan?.plan?.legs;
+    const alts = Array.isArray(legs) ? legs.map(l => Number(l?.cruiseAltFt)).filter(a => Number.isFinite(a) && a > 0) : [];
+    return Math.ceil(Math.max(v, ...alts) / 100) + 10;
 }
 
 // Numéro de la dernière recherche : la réponse d'une recherche dépassée (route changée entre-temps) est ignorée.

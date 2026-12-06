@@ -267,6 +267,7 @@ function demarrerHorlogeLocale(icao) {
         const displayName = apt?.name || memo.name || icao;
 
         let str = I18N[state.lang].localTimeFormat.replace('{time}', `${hh}:${mm}`).replace('{name}', displayName).replace('{temp}', tempStr).replace('{qnh}', qnhStr);
+        if (memo.tzEstime) str += ` [${I18N[state.lang].fuseauEstime}]`;
 
         infoDiv.innerHTML = state.baseInfoString + `<span style="opacity:0.8;font-size:0.9em;margin-left:8px;">${escapeHtml(str)}</span>`;
     };
@@ -274,6 +275,27 @@ function demarrerHorlogeLocale(icao) {
 }
 
 const WIDGETS_DANS_BADGE = ['widget-wind', 'widget-visi', 'widget-temp', 'widget-qnh'];
+// Résultat openAIP sans code OACI : le terrain de la base dont le nom contient celui choisi. Avec la position du
+// résultat, le candidat doit être à moins de 5 NM ; sans position, seul un nom exact ou un candidat unique est
+// pris. Plus de « premier trouvé » : un homonyme lointain n'est plus chargé à la place (audit du 06/12/2026).
+export const HOMONYME_MAX_NM = 5;
+export function codeHomonyme(apt, base) {
+    const norm = s => String(s).toUpperCase().replace(/[\s\-_'.]/g, '');
+    const target = norm(apt?.name || '');
+    if (target.length < 4) return null;
+    const cands = (base || []).filter(a => a.name && a.icao && norm(a.name).includes(target));
+    if (!cands.length) return null;
+    if (Number.isFinite(apt.lat) && Number.isFinite(apt.lon)) {
+        const k = Math.cos(apt.lat * Math.PI / 180);
+        const nm = a => Number.isFinite(a.lat) && Number.isFinite(a.lon)
+            ? 60 * Math.hypot(a.lat - apt.lat, (a.lon - apt.lon) * k) : Infinity;
+        const proche = cands.reduce((m, a) => (nm(a) < nm(m) ? a : m), cands[0]);
+        return nm(proche) <= HOMONYME_MAX_NM ? proche.icao : null;
+    }
+    if (cands.length === 1) return cands[0].icao;
+    const exacts = cands.filter(a => norm(a.name) === target);
+    return exacts.length === 1 ? exacts[0].icao : null;
+}
 export function updateFlightCategoryBadge(catObj, iconName, showAnim, isMetar, isTafFuture, runways, forcedId, windStr, visiStr, nuageStr, tempoCatObj = null, tempoProbLabel = '') {
     const b = document.getElementById('flight-cat-badge'); if (!b) return;
     // Les cases vent, visibilité, température et QNH (widgets.js) sont rangées dans la carte : on les
@@ -296,7 +318,7 @@ export function updateFlightCategoryBadge(catObj, iconName, showAnim, isMetar, i
     let tempoHtml = '';
     if (tempoCatObj && tempoCatObj.cat !== 'VMC') {
         const tCol = CAT_VAR[tempoCatObj.cat] || CAT_COLORS.NONE;
-        tempoHtml = `<div style="color:${tCol}; font-size:var(--fs-titre); font-weight:600; margin-top:4px;">${tempoProbLabel} ${catLabel(tempoCatObj.cat)}</div>`;
+        tempoHtml = `<div style="color:${tCol}; font-size:var(--fs-titre); font-weight:600; margin-top:4px;">${escapeHtml(tempoProbLabel)} ${catLabel(tempoCatObj.cat)}</div>`;
     }
 
     const bigLbl = catLabel(catObj.cat);
@@ -590,18 +612,7 @@ export function initAutocomplete(inputId, onSelect, opts = {}) {
 
                 let value = apt.icao;
 
-                if (!value && apt.name) {
-                    const norm = s => String(s).toUpperCase().replace(/[\s\-_'.]/g, '');
-                    const target = norm(apt.name);
-                    if (target.length >= 4) {
-                        const cands = AIRPORTS.filter(a => a.name && a.icao && norm(a.name).includes(target));
-                        if (cands.length === 1) value = cands[0].icao;
-                        else if (cands.length > 1) {
-                            const exact = cands.find(a => norm(a.name) === target);
-                            value = (exact || cands[0]).icao;
-                        }
-                    }
-                }
+                if (!value && apt.name) value = codeHomonyme(apt, AIRPORTS);
 
                 if (!value) value = apt.name;
 
@@ -698,7 +709,7 @@ export function setLanguage(l) {
         'leg-clr': tr.legClr, 'leg-few': tr.legFew, 'leg-sct': tr.legSct, 'leg-bkn': tr.legBkn, 'leg-ovc': tr.legOvc, 'leg-vv': tr.legVv,
         'ui-title': tr.uiTitle, 'ui-subtitle': tr.uiSubtitle, 'lbl-notice': tr.noticeBtn, 'lbl-discord': tr.discordBtn,
         'lbl-util-express': tr.utilExpress, 'lbl-util-share': tr.utilShare, 'lbl-util-alerts': tr.utilAlerts,
-        'lbl-util-settings': tr.utilSettings, 'lbl-settings-lang': tr.settingsLang, 'lbl-settings-fleet': tr.settingsFleet,
+        'lbl-util-settings': tr.utilSettings, 'lbl-settings-lang': tr.settingsLang, 'lbl-settings-fleet': tr.settingsFleet, 'lbl-settings-night': tr.settingsNight,
         'seg-local': tr.flightModeLocal, 'seg-nav': tr.flightModeNav,
         'search-history-title': tr.searchRecentTitle, 'history-title-text': tr.historyTitle,
         'lbl-alternates': tr.alternatesTitle, 'lbl-regional-map': tr.regionalMapTitle,
@@ -715,6 +726,7 @@ export function setLanguage(l) {
         'btn-notice': { title: tr.noticeBtnTitle },
         'btn-discord': { title: tr.discordBtnTitle },
         'btn-fleet': { title: tr.settingsFleetTitle },
+        'btn-night-rating': { title: tr.settingsNightTitle },
         'btn-settings': { title: tr.utilSettings, 'aria-label': tr.utilSettings },
         'fav-strip': { 'aria-label': l === 'fr' ? 'Favoris' : 'Favorites' },
         'briefing-rail': { 'aria-label': tr.railAria },

@@ -18,7 +18,11 @@ const ROUTES_A_COMPTE = /^\/(notam|temsi|fronts|sigmet|azba|openaip\/airports)$/
 const ROUTES_LIMITEES = /^\/(temsi|fronts|sigmet|azba|openaip\/airports)$/;
 const TTL_MAX_METEO_SEC = 300;
 const TTL_MAX_STATIONS_SEC = 3600;
+// Recherche de lieux Nominatim : un nom de lieu ne change pas d'un jour à l'autre, et la charte d'usage de
+// Nominatim demande de garder les réponses en cache (audit du 06/12/2026, P2-5).
+export const TTL_LIEU_SEC = 86400;
 export function ttlRelais(cible, ttlParam) {
+    if (cible.hostname === 'nominatim.openstreetmap.org') return TTL_LIEU_SEC;
     const max = /\/stationinfo$/.test(cible.pathname) ? TTL_MAX_STATIONS_SEC : TTL_MAX_METEO_SEC;
     return Math.min(max, Math.max(30, parseInt(ttlParam || '180', 10) || 180));
 }
@@ -157,6 +161,10 @@ async function aeroportsOpenAip(url, env, ctx) {
     return sortie;
 }
 const AEROWEB = 'https://aviation.meteo.fr';
+// Délais d'attente des sources amont : un serveur muet ne retient plus la requête jusqu'à la limite du worker,
+// l'appli reçoit une erreur et passe à son repli (audit du 06/12/2026, P2-1).
+export const DELAI_AEROWEB_MS = 10000;
+export const DELAI_SOFIA_MS = 15000;
 const FIR_FRANCE_DEFAULT = 'LFFF LFEE LFRR LFBB LFMH';
 let _aeroSession = { cookie: null, ts: 0 };
 const AERO_SESSION_TTL_MS = 25 * 60 * 1000;
@@ -183,6 +191,50 @@ async function aerowebLogin(env) {
     return cookies;
 }
 const TEMSI_TYPE_OK = /^(sigwx|wintemp)\/fr\/france(\/fl\d{2,3})?$/;
+// Type d'une image AEROWEB, lu sur ses premiers octets et non sur l'en-tête : une session fermée côté
+// AEROWEB renvoie sa page de connexion en HTTP 200 sous l'adresse de l'image (audit du 06/12/2026, P1-1).
+export function typeImageAeroweb(bytes) {
+    const b = new Uint8Array(bytes instanceof ArrayBuffer ? bytes : (bytes?.buffer ?? new ArrayBuffer(0)), bytes?.byteOffset ?? 0, Math.min(12, bytes?.byteLength ?? 0));
+    if (b.length >= 8 && b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4E && b[3] === 0x47) return 'image/png';
+    if (b.length >= 6 && b[0] === 0x47 && b[1] === 0x49 && b[2] === 0x46 && b[3] === 0x38) return 'image/gif';
+    if (b.length >= 3 && b[0] === 0xFF && b[1] === 0xD8 && b[2] === 0xFF) return 'image/jpeg';
+    if (b.length >= 12 && b[0] === 0x52 && b[1] === 0x49 && b[2] === 0x46 && b[3] === 0x46
+        && b[8] === 0x57 && b[9] === 0x45 && b[10] === 0x42 && b[11] === 0x50) return 'image/webp';
+    return null;
+}
+// Seule une image est servie et mise en cache. Autre chose (page de connexion, erreur HTML) : session
+// effacée, reconnexion, un second essai, puis une erreur JSON ; une page HTML amont n'est jamais rendue.
+async function imageAeroweb(urlImg, env, ctx, libelle) {
+    const cache = caches.default;
+    const cle = new Request(urlImg);
+    const hit = await cache.match(cle);
+    if (hit) {
+        const bytes = await hit.arrayBuffer();
+        const type = typeImageAeroweb(bytes);
+        if (type) {
+            const out = reponse(200, bytes, type);
+            out.headers.set('X-Cache', 'HIT');
+            return out;
+        }
+        ctx.waitUntil(cache.delete(cle));
+    }
+    for (let essai = 1; essai <= 2; essai++) {
+        const cookie = await aerowebLogin(env);
+        const r = await fetch(urlImg, { headers: { cookie }, signal: AbortSignal.timeout(DELAI_AEROWEB_MS) });
+        if (!r.ok) return reponse(502, JSON.stringify({ error: 'image ' + libelle + ' indisponible (HTTP ' + r.status + ')' }), 'application/json');
+        const bytes = await r.arrayBuffer();
+        const type = typeImageAeroweb(bytes);
+        if (type) {
+            ctx.waitUntil(cache.put(cle, new Response(bytes, { headers: { 'content-type': type, 'cache-control': 'public, max-age=1800' } })));
+            const out = reponse(200, bytes, type);
+            out.headers.set('Cache-Control', 'public, max-age=1800');
+            return out;
+        }
+        _aeroSession = { cookie: null, ts: 0 };
+    }
+    return reponse(502, JSON.stringify({ error: 'image ' + libelle + ' indisponible (AEROWEB n’a pas renvoyé d’image)' }), 'application/json');
+}
+
 export function parseTemsiLayers(html) {
     const layers = [];
     const reBlock = /<span>([^<]+)<\/span>([\s\S]*?)(?=<span>|$)/g;
@@ -216,22 +268,7 @@ async function temsiFrance(request, env, ctx) {
         const date = (params.get('date') || '').replace(/\D/g, '');
         if (!/^\d{14}$/.test(date)) return reponse(400, JSON.stringify({ error: 'date invalide (YYYYMMDDHHMMSS)' }), 'application/json');
         const urlImg = AEROWEB + '/affiche_image.php?type=' + imgType + '&date=' + date + '&mode=img';
-        const cle = new Request(urlImg);
-        const hit = await cache.match(cle);
-        if (hit) {
-            const out = reponse(200, hit.body, hit.headers.get('content-type') || 'image/png');
-            out.headers.set('X-Cache', 'HIT');
-            return out;
-        }
-        const cookie = await aerowebLogin(env);
-        const r = await fetch(urlImg, { headers: { cookie } });
-        if (!r.ok) return reponse(502, JSON.stringify({ error: 'image TEMSI indisponible (HTTP ' + r.status + ')' }), 'application/json');
-        const ct = r.headers.get('content-type') || 'image/png';
-        const bytes = await r.arrayBuffer();
-        ctx.waitUntil(cache.put(cle, new Response(bytes, { headers: { 'content-type': ct, 'cache-control': 'public, max-age=1800' } })));
-        const out = reponse(200, bytes, ct);
-        out.headers.set('Cache-Control', 'public, max-age=1800');
-        return out;
+        return imageAeroweb(urlImg, env, ctx, 'TEMSI');
     }
     const cleListe = new Request(AEROWEB + '/temsi/liste/france');
     const hitListe = await cache.match(cleListe);
@@ -244,7 +281,7 @@ async function temsiFrance(request, env, ctx) {
     let html = '';
     for (let essai = 1; essai <= 2; essai++) {
         const cookie = await aerowebLogin(env);
-        const r = await fetch(urlListe, { headers: { cookie } });
+        const r = await fetch(urlListe, { headers: { cookie }, signal: AbortSignal.timeout(DELAI_AEROWEB_MS) });
         html = await r.text();
         if (/goCartesAnim/.test(html)) break;
         _aeroSession = { cookie: null, ts: 0 };
@@ -294,22 +331,7 @@ async function frontsFrance(request, env, ctx) {
         const date = (params.get('date') || '').replace(/\D/g, '');
         if (!/^\d{14}$/.test(date)) return reponse(400, JSON.stringify({ error: 'date invalide (YYYYMMDDHHMMSS)' }), 'application/json');
         const urlImg = AEROWEB + '/affiche_image.php?type=' + imgType + '&date=' + date + '&mode=img';
-        const cle = new Request(urlImg);
-        const hit = await cache.match(cle);
-        if (hit) {
-            const out = reponse(200, hit.body, hit.headers.get('content-type') || 'image/png');
-            out.headers.set('X-Cache', 'HIT');
-            return out;
-        }
-        const cookie = await aerowebLogin(env);
-        const r = await fetch(urlImg, { headers: { cookie } });
-        if (!r.ok) return reponse(502, JSON.stringify({ error: 'image fronts indisponible (HTTP ' + r.status + ')' }), 'application/json');
-        const ct = r.headers.get('content-type') || 'image/png';
-        const bytes = await r.arrayBuffer();
-        ctx.waitUntil(cache.put(cle, new Response(bytes, { headers: { 'content-type': ct, 'cache-control': 'public, max-age=1800' } })));
-        const out = reponse(200, bytes, ct);
-        out.headers.set('Cache-Control', 'public, max-age=1800');
-        return out;
+        return imageAeroweb(urlImg, env, ctx, 'fronts');
     }
     const cleListe = new Request(AEROWEB + '/fronts/liste/europeouest');
     const hitListe = await cache.match(cleListe);
@@ -322,7 +344,7 @@ async function frontsFrance(request, env, ctx) {
     let html = '';
     for (let essai = 1; essai <= 2; essai++) {
         const cookie = await aerowebLogin(env);
-        const r = await fetch(urlListe, { headers: { cookie } });
+        const r = await fetch(urlListe, { headers: { cookie }, signal: AbortSignal.timeout(DELAI_AEROWEB_MS) });
         html = await r.text();
         if (/affiche_image\.php/.test(html)) break;
         _aeroSession = { cookie: null, ts: 0 };
@@ -557,6 +579,7 @@ async function sigmetFrance(request, env, ctx) {
         method: 'POST',
         headers: { 'content-type': 'application/x-www-form-urlencoded', cookie },
         body: 'mode=xml&codes=' + encodeURIComponent(codes),
+        signal: AbortSignal.timeout(DELAI_AEROWEB_MS),
     });
     let xml = await texteLatin1(r);
     if (!/<\/root>|<fir/.test(xml)) {
@@ -566,6 +589,7 @@ async function sigmetFrance(request, env, ctx) {
             method: 'POST',
             headers: { 'content-type': 'application/x-www-form-urlencoded', cookie: cookie2 },
             body: 'mode=xml&codes=' + encodeURIComponent(codes),
+            signal: AbortSignal.timeout(DELAI_AEROWEB_MS),
         });
         xml = await texteLatin1(r2);
     }
@@ -613,6 +637,13 @@ async function handleGet(request, env, ctx) {
             const sortie = reponse(200, enCache.body, enCache.headers.get('Content-Type'));
             sortie.headers.set('X-Cache', 'HIT');
             return sortie;
+        }
+        // Nominatim limite chaque client à une requête par seconde : le relais, qui parle pour tous les
+        // utilisateurs, a sa limite par adresse (P2-5).
+        if (genre === 'lieu' && env?.LIMITEUR_METEO) {
+            const cleIp = 'lieu:' + (request.headers.get('cf-connecting-ip') || 'inconnu');
+            const { success } = await env.LIMITEUR_METEO.limit({ key: cleIp });
+            if (!success) return reponse(429, 'PROXY_ERROR: trop de requetes, reessayer dans une minute');
         }
         // Délai borné : un amont qui ne répond plus (constaté sur aviationweather.gov le 03/11/2026)
         // gardait la requête ouverte au-delà de 15 s ; l'appli bascule plus vite sur son repli.
@@ -680,6 +711,11 @@ async function handleGet(request, env, ctx) {
 const NOTAM_BODY_MAX = 16 * 1024;
 const NOTAM_ROUTE_MAX = 25;
 const NOTAM_ZONES_MAX = 12;
+// Budget commun des requêtes PIB envoyées à SOFIA par une demande NOTAM : avec la page du formulaire, on reste
+// sous les 50 sous-requêtes du plan gratuit Cloudflare. Dans l'ordre : dossier de route, repli par tronçons,
+// zones des points libres, dossiers de départ des branches ; au-delà, l'appel n'est pas fait et compte comme
+// indisponible (audit du 06/12/2026, P2-2).
+export const SOFIA_PIB_MAX = 48;
 const isCodeNotam = (c) => { const s = String(c || '').toUpperCase(); return /^[A-Z][A-Z0-9]{3}$/.test(s) && !/^ZZ[A-Z]{2}$/.test(s); };
 const borne = (v, min, max, def) => { const n = Math.round(Number(v)); return Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : def; };
 // SOFIA attend la durée de validité en HHMM (0001 à 9600) ; en minutes brutes il répond 500 (constaté le 30/10/2026).
@@ -732,7 +768,7 @@ async function pibNotam(request) {
     if (params.erreur) return reponse(400, JSON.stringify({ error: params.erreur }), 'application/json');
     const isCode = isCodeNotam;
     const route = params.route;
-    const page = await fetch(`${SOFIA}/sofia/pages/notamform.html`, { headers: { 'User-Agent': 'papabear56-meteo-relais/1.0' } });
+    const page = await fetch(`${SOFIA}/sofia/pages/notamform.html`, { headers: { 'User-Agent': 'papabear56-meteo-relais/1.0' }, signal: AbortSignal.timeout(DELAI_SOFIA_MS) });
     const cookie = (page.headers.get('Set-Cookie') || '').split(';')[0];
     const body = new URLSearchParams({
         ':operation': params.area ? 'postAreaPibRequest' : 'postNarrowRoutePibRequest',
@@ -754,7 +790,14 @@ async function pibNotam(request) {
         route.forEach(c => body.append('route[]', c));
     }
 
-    const posterSofia = (corps) => fetch(`${SOFIA}/sofia`, {
+    let pibRestants = SOFIA_PIB_MAX;
+    let budgetRefus = false;
+    const posterSofia = (corps) => {
+        if (pibRestants <= 0) { budgetRefus = true; return Promise.reject(new Error('budget SOFIA épuisé')); }
+        pibRestants--;
+        return posterSofiaSansBudget(corps);
+    };
+    const posterSofiaSansBudget = (corps) => fetch(`${SOFIA}/sofia`, {
         method: 'POST',
         headers: {
             'Content-Type': 'application/x-www-form-urlencoded',
@@ -765,6 +808,7 @@ async function pibNotam(request) {
             'User-Agent': 'papabear56-meteo-relais/1.0',
         },
         body: corps.toString(),
+        signal: AbortSignal.timeout(DELAI_SOFIA_MS),
     });
     const lirePib = async (res) => {
         const t = await res.text();
@@ -827,6 +871,7 @@ async function pibNotam(request) {
         }));
         pib.waypointDossiers = Object.fromEntries(dossiers.filter(([a]) => a));
     }
+    if (budgetRefus) pib.budgetSofiaAtteint = true; // seulement si une requête a vraiment été refusée
     return reponse(200, JSON.stringify(pib), 'application/json');
 }
 
@@ -860,7 +905,7 @@ async function azbaFrance(ctx) {
 }
 async function azbaReleve(cache, cle) {
     const SOFIA = 'https://sofia-briefing.aviation-civile.gouv.fr';
-    const page = await fetch(`${SOFIA}/sofia/pages/notamform.html`, { headers: { 'User-Agent': 'papabear56-meteo-relais/1.0' } });
+    const page = await fetch(`${SOFIA}/sofia/pages/notamform.html`, { headers: { 'User-Agent': 'papabear56-meteo-relais/1.0' }, signal: AbortSignal.timeout(DELAI_SOFIA_MS) });
     const cookie = (page.headers.get('Set-Cookie') || '').split(';')[0];
     const body = new URLSearchParams({
         ':operation': 'postAreaPibRequest',
@@ -888,6 +933,7 @@ async function azbaReleve(cache, cle) {
             'User-Agent': 'papabear56-meteo-relais/1.0',
         },
         body: body.toString(),
+        signal: AbortSignal.timeout(DELAI_SOFIA_MS),
     });
     const t = await res.text();
     if (res.status !== 200 || !t.trim().startsWith('{')) throw new Error(`SOFIA HTTP ${res.status}`);

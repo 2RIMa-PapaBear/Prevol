@@ -13,59 +13,54 @@ export function _decodeTerrarium(r, g, b) {
 }
 
 const _tileCache = new Map();
+// Seules les tuiles touchées par les points sont lues (et non tout le rectangle de la route) : une longue
+// route en diagonale garde un zoom fin. Chaque point prend le plus haut des quatre pixels qui l'entourent,
+// jamais une moyenne : l'interpolation arrondissait les sommets, dans le sens défavorable (audit du 06/12/2026).
+export function zoomPourTuiles(points, maxTuiles = MAX_TILES, zMax = BASE_ZOOM, zMin = 6) {
+    for (let z = zMax; ; z--) {
+        const set = new Set();
+        for (const p of points) {
+            const gx = _lonToTileX(p.lon, z) * TILE, gy = _latToTileY(p.lat, z) * TILE;
+            for (const [dx, dy] of [[0, 0], [1, 0], [0, 1], [1, 1]]) {
+                set.add(`${Math.floor((Math.floor(gx) + dx) / TILE)}/${Math.floor((Math.floor(gy) + dy) / TILE)}`);
+            }
+        }
+        if (set.size <= maxTuiles || z <= zMin) return { z, tuiles: [...set] };
+    }
+}
+export function maxQuatrePixels(lire, gx, gy) {
+    const x0 = Math.floor(gx), y0 = Math.floor(gy);
+    return Math.max(lire(x0, y0), lire(x0 + 1, y0), lire(x0, y0 + 1), lire(x0 + 1, y0 + 1));
+}
 export async function sampleElevationsTerrarium(points) {
     const ok = (points || []).filter(p => Number.isFinite(p?.lat) && Number.isFinite(p?.lon));
     if (!ok.length) return null;
-    let z = BASE_ZOOM, tx0, tx1, ty0, ty1;
-    for (;;) {
-        const xs = ok.map(p => _lonToTileX(p.lon, z));
-        const ys = ok.map(p => _latToTileY(p.lat, z));
-        tx0 = Math.floor(Math.min(...xs)); tx1 = Math.floor(Math.max(...xs));
-        ty0 = Math.floor(Math.min(...ys)); ty1 = Math.floor(Math.max(...ys));
-        if ((tx1 - tx0 + 1) * (ty1 - ty0 + 1) <= MAX_TILES || z <= 6) break;
-        z--;
-    }
-
-    const w = (tx1 - tx0 + 1) * TILE, h = (ty1 - ty0 + 1) * TILE;
-    const canvas = typeof OffscreenCanvas !== 'undefined'
-        ? new OffscreenCanvas(w, h)
-        : Object.assign(document.createElement('canvas'), { width: w, height: h });
-    const ctx = canvas.getContext('2d', { willReadFrequently: true });
-    const jobs = [];
-    for (let tx = tx0; tx <= tx1; tx++) {
-        for (let ty = ty0; ty <= ty1; ty++) {
-            jobs.push((async () => {
-                const key = `${z}/${tx}/${ty}`;
-                let bmp = _tileCache.get(key);
-                if (!bmp) {
-                    const res = await fetch(`https://s3.amazonaws.com/elevation-tiles-prod/terrarium/${key}.png`,
-                        { signal: AbortSignal.timeout(10000) });
-                    if (!res.ok) throw new Error(`tuile ${key} HTTP ${res.status}`);
-                    bmp = await createImageBitmap(await res.blob());
-                    if (_tileCache.size > 120) _tileCache.clear();
-                    _tileCache.set(key, bmp);
-                }
-                ctx.drawImage(bmp, (tx - tx0) * TILE, (ty - ty0) * TILE);
-            })());
+    const { z, tuiles } = zoomPourTuiles(ok);
+    const pixels = new Map();
+    await Promise.all(tuiles.map(async (cle) => {
+        const key = `${z}/${cle}`;
+        let bmp = _tileCache.get(key);
+        if (!bmp) {
+            const res = await fetch(`https://s3.amazonaws.com/elevation-tiles-prod/terrarium/${key}.png`,
+                { signal: AbortSignal.timeout(10000) });
+            if (!res.ok) throw new Error(`tuile ${key} HTTP ${res.status}`);
+            bmp = await createImageBitmap(await res.blob());
+            if (_tileCache.size > 120) _tileCache.clear();
+            _tileCache.set(key, bmp);
         }
-    }
-    await Promise.all(jobs);
-    const data = ctx.getImageData(0, 0, w, h).data;
-    const px = (gx, gy) => {
-        const x = Math.min(w - 1, Math.max(0, gx - tx0 * TILE));
-        const y = Math.min(h - 1, Math.max(0, gy - ty0 * TILE));
-        const i = (Math.round(y) * w + Math.round(x)) * 4;
+        const canvas = typeof OffscreenCanvas !== 'undefined'
+            ? new OffscreenCanvas(TILE, TILE)
+            : Object.assign(document.createElement('canvas'), { width: TILE, height: TILE });
+        const ctx = canvas.getContext('2d', { willReadFrequently: true });
+        ctx.drawImage(bmp, 0, 0);
+        pixels.set(cle, ctx.getImageData(0, 0, TILE, TILE).data);
+    }));
+    const lire = (gx, gy) => {
+        const tx = Math.floor(gx / TILE), ty = Math.floor(gy / TILE);
+        const data = pixels.get(`${tx}/${ty}`);
+        if (!data) return -Infinity;
+        const i = ((gy - ty * TILE) * TILE + (gx - tx * TILE)) * 4;
         return _decodeTerrarium(data[i], data[i + 1], data[i + 2]);
     };
-    const bilinear = (gx, gy) => {
-        const x0 = Math.floor(gx - tx0 * TILE), y0 = Math.floor(gy - ty0 * TILE);
-        const fx = gx - tx0 * TILE - x0, fy = gy - ty0 * TILE - y0;
-        const v00 = px(tx0 * TILE + x0, ty0 * TILE + y0);
-        const v10 = px(tx0 * TILE + x0 + 1, ty0 * TILE + y0);
-        const v01 = px(tx0 * TILE + x0, ty0 * TILE + y0 + 1);
-        const v11 = px(tx0 * TILE + x0 + 1, ty0 * TILE + y0 + 1);
-        return v00 * (1 - fx) * (1 - fy) + v10 * fx * (1 - fy) + v01 * (1 - fx) * fy + v11 * fx * fy;
-    };
-
-    return ok.map(p => Math.round(bilinear(_lonToTileX(p.lon, z) * TILE, _latToTileY(p.lat, z) * TILE)));
+    return ok.map(p => Math.round(maxQuatrePixels(lire, _lonToTileX(p.lon, z) * TILE, _latToTileY(p.lat, z) * TILE)));
 }

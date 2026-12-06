@@ -3,7 +3,9 @@ import { temsiLabels, nearestEcheance, temsiTargetMs } from './temsi.js';
 import { cachePrevolGet as _idbGet, cachePrevolPut as _idbPut } from './idb.js';
 
 const RELAY_FRONTS = 'https://meteo-relais.papabear56.workers.dev/fronts';
-const IMG_TTL_MS = 12 * 3600 * 1000;
+// Une carte amendée garde la même échéance : l'image est redemandée après 1 h, et la copie gardée ne sert
+// plus que si le relais ne répond pas (audit du 06/12/2026).
+export const IMG_TTL_MS = 3600 * 1000;
 const LIST_TTL_MS = 10 * 60 * 1000;
 
 export async function fetchFrontsList() {
@@ -38,7 +40,7 @@ export async function fetchFrontsImageBlob(type, utc) {
         return blob;
     } catch (e) {
         console.warn('fronts image indisponible :', e.message);
-        return null;
+        return hit?.blob instanceof Blob ? hit.blob : null;
     }
 }
 export async function fetchFrontsImage(type, utc) {

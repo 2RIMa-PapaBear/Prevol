@@ -241,3 +241,13 @@ describe('Minima VFR à l\'heure de départ saisie', () => {
         assert.equal(pts[0].kind, 'metar');
     });
 });
+
+test('Audit 06/12, P3 : un TEMPO à couche BKN non mesurée rend le plafond inconnu', () => {
+    const taf = {
+        startYear: 2026, startMonth: 12, startDay: 6,
+        base: { visi: [{ start: 0, end: 24, val: '9999' }], nuage: [{ start: 0, end: 24, val: 'FEW040' }] },
+        tempo: [{ start: 10, end: 14, visi: '9999', nuage: 'BKN///' }],
+    };
+    assert.equal(tafVisiCeilingAt(taf, Date.UTC(2026, 11, 6, 12)).ceilingUnknown, true);
+    assert.notEqual(tafVisiCeilingAt(taf, Date.UTC(2026, 11, 6, 16)).ceilingUnknown, true);
+});

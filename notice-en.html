@@ -427,7 +427,7 @@
 <p class="en-bref">Takeoff and landing distances corrected for density altitude, surface, slope and wind, compared with the AIP declared distances and drawn on a top-down runway plan.</p>
 <details class="detail"><summary>Full details</summary>
 <p>The widget estimates your corrected takeoff distances (ground roll and 50 ft obstacle) from density altitude, surface, slope, wind and your active aircraft.</p><ul><li><strong>Surface</strong>: dry grass ×1.20; wet grass ×1.30 for takeoff and ×1.35 for landing. A contaminated runway is never counted as less penalising than a wet one. The runway state is read from the METAR present weather (a TEMPO or BECMG trend does not count), or from the TAF groups active at the chosen hour: a shower forecast for the evening does not wet the runway in the morning.</li><li><strong>Compared with the AIP declared distances</strong>: ground roll against TORA and 50 ft point against TODA for takeoff; 50 ft point against LDA for landing.</li></ul>
-<p>Without declared distances, the physical length is used, less the displaced threshold for landing, with the note “declared distances unknown”. A NOTAM within the flight window that reduces one of these distances is applied and quoted (“LDA 08 reduced to 815 m (NOTAM E 5229/26)”); an unreadable runway NOTAM triggers “check declared distances”. For landing, tailwind adds 5% per kt and headwind is only credited at 50% (gain capped at 15%).</p>
+<p>Without declared distances, the physical length is used, less the displaced threshold for landing, with the note “declared distances unknown”. A NOTAM within the flight window that reduces one of these distances is applied and quoted (“LDA 08 reduced to 815 m (NOTAM E 5229/26)”); an unreadable runway NOTAM triggers “check declared distances”. For landing, tailwind increases the distance as the CAA recommends (Safety Sense 7): +40% for a tailwind equal to 10% of the approach speed, about +8% per kt for a 50 kt approach. The approach speed is taken from the aircraft sheet (editable in the Fleet), 50 kt if not set. Headwind is only credited at 50% (gain capped at 15%).</p>
 <p>All of it is drawn on a top-down runway plan like the VAC chart:</p>
 <ul>
 <li>The runway with its thresholds, the runway numbers at both ends (white outlined in black, readable on every surface), threshold markings at each end (none on water) and the centreline; a scale in metres below.</li>
@@ -444,7 +444,7 @@
 <p>The <i data-lucide="settings" class="li-ic"></i> button in the GO / NO-GO header opens the configuration of your personal thresholds:</p>
 <ul>
 <li>Ceiling, visibility, wind, gusts (warning + danger threshold)</li>
-<li>Temperature (high + low) and QNH (high + low)</li>
+<li>Temperature (high + low) and QNH (high + low), read from the METAR: a "warning" threshold gives CAUTION, a "danger" threshold gives NO-GO, like ceiling or wind</li>
 <li>Individual enable/disable for each parameter</li>
 <li>Saved in your browser, automatically restored</li>
 </ul>
@@ -647,7 +647,7 @@
 <p><strong>R and D areas activated by NOTAM</strong> (for example “LF-R203C LA COURTINE ACTIVATED”) light up the same way, from the same France-wide reading, following the NOTAM schedule. Temporary areas (ZRT) described by their coordinates in the NOTAM do not light up: check their NOTAM and the AIP SUP.</p>
 <p><strong>P areas</strong> (prohibited) are active at all times: a P area crossed by your flight plan lights up automatically, without a NOTAM and even with the Airspaces layer off, as soon as the route is drawn.</p>
 <p>When clicked, its label reads “Active H24, crossed by your route”. It goes off if you change the route to avoid it. A P area activated by NOTAM (such as P 48) only lights up on NOTAM, like an R or D area. Crossed P areas also appear, hatched in red, in the elevation profile.</p>
-<p>Clicking an area opens its card: type and name (for example “RTBA - R 57”), ceiling above the line and floor below, then each “Active from … to …” period in UTC date and time (Z), as in NOTAMs, and the full NOTAM text. The card shows the time of the last reading. It does not replace checking NOTAMs, AIP SUPs (temporary exercise areas) and the SIA AZBA charts.</p>
+<p>Clicking an area opens its card: type and name (for example “RTBA - R 57”), ceiling above the line and floor below, then each “Active from … to …” period in UTC date and time (Z), as in NOTAMs, and the full NOTAM text. If the AZBA survey is unavailable or more than 12 h old, an “RTBA activity unknown” box appears at the bottom of the map: an unlit RTBA area then does not prove there is no activity. The card shows the time of the last reading. It does not replace checking NOTAMs, AIP SUPs (temporary exercise areas) and the SIA AZBA charts.</p>
 </details>
 
 <h3>Airspace along the route</h3>

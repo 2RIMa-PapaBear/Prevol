@@ -72,3 +72,33 @@ describe('analyzeWeatherAlerts — orage et grêle dans un groupe de temps prés
         assert.ok(!v.includes('TS') && !v.includes('GR'), String(v));
     });
 });
+
+describe('Audit 06/12, P2-13 : seuils « Température » et « QNH » de la fenêtre des minima lus sur le METAR', () => {
+    const cat = (metar, c) => analyzeWeatherAlerts(metar).filter(a => a.category === c);
+    test('seuils par défaut : 36 °C → prudence, 41 °C → danger, 20 °C → rien', () => {
+        assert.equal(cat('LFMN 061200Z 18008KT CAVOK 36/12 Q1015', 'temperature')[0].level, 'warning');
+        assert.equal(cat('LFMN 061200Z 18008KT CAVOK 41/12 Q1015', 'temperature')[0].level, 'danger');
+        assert.equal(cat('LFMN 061200Z 18008KT CAVOK 20/12 Q1015', 'temperature').length, 0);
+    });
+    test('température négative « M22 » → grand froid, danger', () => {
+        const a = cat('LFSB 060600Z 36005KT CAVOK M22/M25 Q1032', 'temperature');
+        assert.equal(a[0].level, 'danger');
+        assert.equal(a[0].value, -22);
+    });
+    test('QNH : 1032 → prudence (QNH élevé), 979 → danger (QNH bas), 1013 → rien', () => {
+        assert.equal(cat('LFRN 061200Z 27015KT 9999 BKN030 08/05 Q1032', 'qnh')[0].level, 'warning');
+        assert.equal(cat('LFRN 061200Z 27015KT 9999 BKN030 08/05 Q0979', 'qnh')[0].level, 'danger');
+        assert.equal(cat('LFRN 061200Z 27015KT 9999 BKN030 08/05 Q1013', 'qnh').length, 0);
+    });
+    test('les remarques ne comptent pas, et un TAF n’a ni température ni QNH', () => {
+        assert.equal(cat('KXYZ 171753Z AUTO 18012KT 10SM FEW031 18/07 A2992 RMK AO2 T45/12 ', 'temperature').length, 0);
+        assert.equal(cat('TAF LFRN 060500Z 0606/0706 27010KT 9999 BKN030 TX18/0614Z TN05/0705Z', 'temperature').length, 0);
+    });
+});
+
+test('Audit 06/12, P3 : CB ou TCU en remarque (RMK) ne donne pas d\'alerte « observé »', () => {
+    const a = analyzeWeatherAlerts('METAR LFRN 061200Z 27010KT 9999 FEW040 12/08 Q1015 RMK CB DSNT E');
+    assert.equal(a.some(x => x.value === 'CB'), false);
+    const b = analyzeWeatherAlerts('METAR LFRN 061200Z 27010KT 9999 FEW040CB 12/08 Q1015');
+    assert.ok(b.some(x => x.value === 'CB'));
+});

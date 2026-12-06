@@ -3,6 +3,7 @@ import { getAirportByICAO } from './ui-module.js';
 import { getActiveAircraft } from './aircraft-fleet.js';
 import { parseWaypointsField, formatWaypointsField } from './flight-planner-ui.js';
 import { idbOpen, idbGet, idbPut, creerStores } from './idb.js';
+import { legAltitudesFor, setLegAltitudes } from './leg-altitudes.js';
 
 const DB_NAME = 'mt-plan-io';
 const DIR_STORE = 'handles';
@@ -32,6 +33,10 @@ export function readCurrentPlan() {
         tasKt: tas ? parseInt(tas, 10) : null,
         burnLph: burn ? parseInt(burn, 10) : null,
         night: night === true,
+        // Escales (posés, touchés) et altitudes par branche : un plan rechargé les retrouve (audit du 06/12/2026).
+        poses: [...(state.routePoses || [])],
+        touches: [...(state.routeTouches || [])],
+        legAltsFt: legAltitudesFor(state.route || [])?.alts ?? null,
     };
 }
 
@@ -293,7 +298,12 @@ export function restorePlan(planOrPoints, settings = null) {
         if (settings?.cruiseAltFt != null) { const el = document.getElementById('fp-cruise-alt'); if (el) el.value = settings.cruiseAltFt; }
         if (settings?.tasKt != null) { const el = document.getElementById('fp-tas'); if (el) el.value = settings.tasKt; }
         if (settings?.burnLph != null) { const el = document.getElementById('fp-burn'); if (el) el.value = settings.burnLph; }
-        if (settings?.night === true) { const el = document.getElementById('fp-night'); if (el) el.checked = true; }
+        // Le fichier fixe la case « nuit » dans les deux sens : un plan de jour rechargé après un plan de nuit
+        // n'hérite plus de la nuit (audit du 06/12/2026).
+        if (typeof settings?.night === 'boolean') { const el = document.getElementById('fp-night'); if (el) el.checked = settings.night; }
+        if (Array.isArray(settings?.legAltsFt) && settings.legAltsFt.length === state.route.length - 1) {
+            setLegAltitudes(state.route, settings.legAltsFt);
+        }
         wpInput.dispatchEvent(new Event('change'));
     };
     setTimeout(() => applySettings(20), 1500);
@@ -373,7 +383,9 @@ export function initPlanIo() {
                 try {
                     await importPlanFile(f);
                 } catch (err) {
-                    alert((state.lang === 'fr' ? 'Import impossible : ' : 'Import failed: ') + err.message);
+                    const { choisirIntegre } = await import('./confirm-modal.js');
+                    const fr = state.lang === 'fr';
+                    choisirIntegre({ titre: fr ? 'Import impossible' : 'Import failed', message: err.message, icone: 'alert-triangle', choix: [{ label: 'OK', value: true }] });
                 }
             });
         }

@@ -12,6 +12,12 @@ export function isRdpZone(name) {
     return RDP_NAME_RE.test(String(name || '').trim());
 }
 const MIN_SPAN_FRAC = 0.012;
+// Seuil aussi borné en distance : 1,2 % d'une nav de 200 NM faisait 2,4 NM, et le coin d'une CTR coupé sur
+// 2 NM disparaissait de la liste. Au plus 0,5 NM (audit du 06/12/2026).
+export const MIN_SPAN_NM = 0.5;
+export function seuilTraversee(totalNm) {
+    return totalNm > 0 ? Math.min(MIN_SPAN_FRAC, MIN_SPAN_NM / totalNm) : MIN_SPAN_FRAC;
+}
 const MERGE_TOL_FRAC = 0.02;
 export function limitToFt(lim) {
     if (!lim || !Number.isFinite(lim.value)) return null;
@@ -187,7 +193,7 @@ export function computeRouteAirspaces(points, items, opts) {
         if (cruise != null && !rdp && lo > cruise + ALT_TOLERANCE_FT) continue;
 
         const allRanges = crossedRanges(dense.length >= 2 ? dense : points, as.geometry,
-            (as.radius && Number.isFinite(as.radius.value)) ? as.radius.value : 5, rdp ? 0 : MIN_SPAN_FRAC);
+            (as.radius && Number.isFinite(as.radius.value)) ? as.radius.value : 5, rdp ? 0 : seuilTraversee(totalNm));
         const ranges = (cruise == null || rdp) ? allRanges : allRanges.filter(([fa, fb]) => {
             let minAlt = Infinity;
             for (const p of dense) {

@@ -4,6 +4,11 @@ const TILES_CACHE = 'mt-tiles-v1';
 // Tuiles gardées par le bouton « Hors ligne » de la carte (js/carte-hors-ligne-ui.js), élaguées par la page.
 const ROUTE_TILES_CACHE = 'mt-tiles-route-v1';
 const PDF_CACHE = 'mt-pdf-v1';
+// Données JSON lues en cours de route (data/…, hors cellules d'espaces) : cache à part, que l'activation d'une
+// nouvelle version n'efface pas. Dans le cache de la coquille, elles manquaient hors ligne après chaque mise à
+// jour, jusqu'à leur prochaine lecture en ligne (audit du 06/12/2026, P2-19).
+const DATA_CACHE = 'mt-data-v1';
+const DATA_MAX = 150;
 const TILES_MAX = 1500;
 const PDF_MAX = 400;
 const NO_CACHE_HOSTS = [
@@ -266,7 +271,7 @@ self.addEventListener('activate', (event) => {
                 keys.filter((k) => k !== CACHE && FAMILLE_SHELL.test(k))
                     .map((k) => caches.delete(k)),
             ))
-            .then(() => Promise.all([trimCache(TILES_CACHE, TILES_MAX), trimCache(PDF_CACHE, PDF_MAX)]))
+            .then(() => Promise.all([trimCache(TILES_CACHE, TILES_MAX), trimCache(PDF_CACHE, PDF_MAX), trimCache(DATA_CACHE, DATA_MAX)]))
             .then(() => self.clients.claim()),
     );
 });
@@ -279,6 +284,26 @@ function isTile(url) {
     return TILE_HOSTS.some((h) => host === h || host.endsWith('.' + h))
         || url.pathname.startsWith('/data/airspaces/cells/')
         || url.pathname.includes('/data/agglomerations/');
+}
+const isDonnees = (url) =>
+    url.origin === self.location.origin && /\/data\/.+\.json(\.gz)?$/.test(url.pathname) && !isTile(url);
+// Réseau d'abord ; hors ligne, la dernière copie gardée (même avec un autre ?t=), puis la copie du précache.
+// La copie est rangée sous l'URL sans ?t= : une seule entrée par fichier, au lieu d'une par horodatage
+// jusqu'à la prochaine activation (revue du 06/12/2026).
+async function donneesReseauDabord(request) {
+    const cache = await caches.open(DATA_CACHE);
+    const u = new URL(request.url);
+    const cle = u.origin + u.pathname;
+    try {
+        const response = await fetch(request, { cache: 'no-cache' });
+        if (response && response.ok) cache.put(cle, response.clone()).catch(() => {});
+        return response;
+    } catch {
+        return (await cache.match(cle))
+            || (await cache.match(request, { ignoreSearch: true }))
+            || (await (await caches.open(CACHE)).match(request, { ignoreSearch: true }))
+            || Response.error();
+    }
 }
 const isVacPdf = (url) =>
     url.origin === self.location.origin && url.pathname.toLowerCase().endsWith('.pdf');
@@ -381,6 +406,10 @@ self.addEventListener('fetch', (event) => {
     }
     if (isVacPdf(url)) {
         event.respondWith(networkFirst(req, PDF_CACHE));
+        return;
+    }
+    if (isDonnees(url)) {
+        event.respondWith(donneesReseauDabord(req));
         return;
     }
     event.respondWith(url.origin === self.location.origin && pagesSurCache.has(event.clientId)

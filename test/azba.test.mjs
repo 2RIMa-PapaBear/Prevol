@@ -135,12 +135,11 @@ describe('zoneActivation — item D en UTC (fiche audit n°1, 27/09)', () => {
         assert.equal(r?.status, 'ACTIVE');
     });
 
-    test('SR-SS : sunTimes en minutes locales → ACTIVE en pleine journée, détail en UTC', () => {
+    test('SR-SS : sunTimes en minutes UTC → ACTIVE en pleine journée, détail en UTC (audit du 06/12/2026)', () => {
         const r = zoneActivation('R71', [N({ itemD: 'SR-SS', itemE: 'R 71' })],
-            new Date('2026-09-13T12:00:00').getTime(), { sr: 6 * 60 + 10, ss: 21 * 60 + 20 });
+            Date.parse('2026-09-13T12:00:00Z'), { sr: 4 * 60 + 10, ss: 19 * 60 + 20 });
         assert.equal(r?.status, 'ACTIVE');
-        const at = new Date('2026-09-13T12:00:00').getTime();
-        assert.equal(r.detail, utcDeLocal('0610', '2120', at));
+        assert.equal(r.detail, '0410-1920');
     });
 });
 

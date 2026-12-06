@@ -1,5 +1,5 @@
 import { chargerJson } from './json-compresse.js';
-import { state, escapeHtml } from './core.js';
+import { state, escapeHtml, I18N } from './core.js';
 import { getServiceFreq } from './freq-sia.js';
 import { loadZoneFreqServices, zoneFreqInfo } from './airspace-freq.js';
 import { horLabel, MAX_BASE_FT, isRdpZone } from './airspace-profile.js';
@@ -7,7 +7,7 @@ import { bigDataUrl } from './data-base.js';
 import { FICHIER_CELLULES_VIDES, decoderVides } from './cellules-vides.js';
 import { FICHIER_RENVOIS, cellulesRenvoyees, rectangleZone, celluleAJour } from './cellules-renvois.js';
 import { getCurrentNotams, getLastNotamFetchTs } from './notam.js';
-import { getAzbaNotams, getAzbaReleveA, demarrerAzba } from './azba-source.js';
+import { getAzbaNotams, getAzbaReleveA, demarrerAzba, etatAzba } from './azba-source.js';
 // NOTAM qui allument les zones : le dossier de la route (s'il est chargé) et l'activité RTBA nationale
 // (NOTAM AZBA, quelle que soit la route), sans doublon.
 function _notamsZones() {
@@ -228,6 +228,10 @@ export function _expandFileItem(c) {
         geometry,
     };
 }
+// Cellules servies depuis une copie d'un passage précédent, faute de réseau : la liste est incomplète
+// (espacesIncomplets le dit) et la cellule est retentée après une minute (audit du 06/12/2026).
+const _cellulesPerimees = new Set();
+const NOUVEL_ESSAI_MS = 60000;
 function _loadCellItems(lat, lon) {
     const k = `${lat}_${lon}`;
     if (_cellCache.has(k)) return Promise.resolve(_cellCache.get(k));
@@ -257,9 +261,12 @@ function _loadCellItems(lat, lon) {
                 const items = (await res.json()).items.map(_expandFileItem);
                 idbPut(_openDB, IDB_STORE, idbKey, { data: items, ts: Date.now(), run });
                 _cellCache.set(k, items);
+                _cellulesPerimees.delete(k);
                 return items;
             } catch {
                 _cellCache.set(k, cached?.data || null);
+                if (cached?.data) _cellulesPerimees.add(k);
+                setTimeout(() => { if (_cellCache.get(k) === (cached?.data || null)) _cellCache.delete(k); }, NOUVEL_ESSAI_MS)?.unref?.();
                 return cached?.data || null;
             } finally {
                 _cellPending.delete(k);
@@ -271,10 +278,15 @@ function _loadCellItems(lat, lon) {
 const SIA_COVERAGE = [41, -63, 52, 12];
 let _siaItems = null;
 let _siaPending = null;
+let _siaEnCours = false;
 let _siaOk = false;
+let _siaEchecTs = 0;
 
 async function _loadSiaItems() {
-    if (_siaItems) return _siaItems;
+    if (_siaItems && (_siaOk || Date.now() - _siaEchecTs < NOUVEL_ESSAI_MS)) return _siaItems;
+    // Nouvel essai après un échec : une seule tentative à la fois, les appels concurrents l'attendent.
+    if (_siaItems && !_siaOk && !_siaEnCours) _siaPending = null;
+    if (!_siaPending) _siaEnCours = true;
     _siaPending ??= (async () => {
         const stamp = (arr) => { for (const it of arr) it._sia = true; return arr; };
         const cached = await _idbGet('sia:airspaces:v7');
@@ -288,11 +300,14 @@ async function _loadSiaItems() {
             _siaOk = true;
             _idbPut('sia:airspaces:v7', { items: _siaItems, airac: d.airac });
         } catch {
-            _siaOk = !!(cached?.data?.items?.length);
+            // Hors ligne : la copie gardée sert, mais une copie d'un cycle AIRAC dépassé n'est pas complète
+            // (audit du 06/12/2026 : elle passait pour à jour).
+            _siaOk = !!(cached?.data?.items?.length) && !(cached.data.airac && cached.data.airac < airacInForce());
             _siaItems = stamp(cached?.data?.items || []);
+            _siaEchecTs = Date.now();
         }
         return _siaItems;
-    })();
+    })().finally(() => { _siaEnCours = false; });
     return _siaPending;
 }
 export function siaAirspacesOk() { return _siaOk === true; }
@@ -309,10 +324,11 @@ function _siaItemsForArea(minLat, minLon, maxLat, maxLon) {
     if (!_siaItems) return [];
     const out = [];
     for (const it of _siaItems) {
-        const ring = it.geometry?.coordinates?.[0];
-        if (!Array.isArray(ring) || !ring.length) continue;
+        // Tous les anneaux extérieurs : un MultiPolygon n'est plus ignoré (audit du 06/12/2026).
+        const rings = anneauxExterieurs(it.geometry);
+        if (!rings.length) continue;
         let a = 90, b = -90, c = 180, d2 = -180;
-        for (const [lon, lat] of ring) {
+        for (const ring of rings) for (const [lon, lat] of ring) {
             if (lat < a) a = lat; if (lat > b) b = lat;
             if (lon < c) c = lon; if (lon > d2) d2 = lon;
         }
@@ -435,11 +451,34 @@ export function _dropOpenAipDuplicates(items, sia) {
     });
 }
 const _REGULATED_KINDS = new Set(['RESTRICTED', 'DANGER', 'PROHIBITED', 'DROP']);
+// Zones réglementées openAIP : en France le SIA seul fait foi, à l'étranger openAIP reste la seule source.
+// Le rectangle de couverture SIA déborde sur l'Espagne, l'Italie, la Suisse, la Belgique et l'Angleterre :
+// une zone n'est écartée que si elle est française, par son nom (« LF-R45 », « ZRT … », « PARACHUTAGE … » ;
+// openAIP écrit aussi « LR- » trois zones françaises) ou, sans marque étrangère, par son centre posé dans
+// un espace du SIA. « LFA06 ARDENNES » est belge (Low Flying Area), d'où le « LF- » avec tiret.
+const _NOM_ZONE_FRANCAISE = /^(?:LF-|LR-|Z[RDI]T\b|PARACHUTAGE\b)/;
+const _NOM_ZONE_ETRANGERE = /^(?:L[A-EG-Z]|E[A-Z]|C[A-Z]|K[A-Z])[A-Z]?-?[A-Z]?\d|^LFA\d|^(?:TRA|TSA|HTA)|\((?:PA|UAV|FIRINGAREA|ACRO|AIRWORK|LASERBEAM|ULM)\)| (?:E[A-Z]|L[A-EG-Z])[A-Z]{2}$/;
+function _dansAnneau(lon, lat, ring) {
+    let dedans = false;
+    for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+        const [xi, yi] = ring[i], [xj, yj] = ring[j];
+        if ((yi > lat) !== (yj > lat) && lon < (xj - xi) * (lat - yi) / (yj - yi) + xi) dedans = !dedans;
+    }
+    return dedans;
+}
 export function _siaOnlyFrance(items) {
+    const sia = items.filter(z => z._sia)
+        .map(z => ({ st: _geomStats(z), ring: z.geometry?.coordinates?.[0] }))
+        .filter(s => s.st && Array.isArray(s.ring) && s.ring.length >= 3);
+    const dansLeSia = (lon, lat) => sia.some(({ st: { bbox }, ring }) =>
+        lon >= bbox[0] && lon <= bbox[2] && lat >= bbox[1] && lat <= bbox[3] && _dansAnneau(lon, lat, ring));
     return items.filter(z => {
         if (z._sia || !_REGULATED_KINDS.has(_decodeType(z))) return true;
+        const nom = String(z.name || '').trim().toUpperCase();
+        if (_NOM_ZONE_FRANCAISE.test(nom)) return false;
+        if (_NOM_ZONE_ETRANGERE.test(nom)) return true;
         const st = _geomStats(z);
-        return !(st && siaCoversPoint(st.cy, st.cx));
+        return !(st && siaCoversPoint(st.cy, st.cx) && dansLeSia(st.cx, st.cy));
     });
 }
 
@@ -486,7 +525,8 @@ export async function espacesIncomplets(minLat, minLon, maxLat, maxLon) {
     const cles = [];
     for (let lat = lat0; lat < lat1; lat++) for (let lon = lon0; lon < lon1; lon++) cles.push(`${lat}_${lon}`);
     cles.push(...cellulesRenvoyees(await _renvoisCellules(), cles));
-    return (await Promise.all(cles.map(k => _loadCellItems(...k.split('_').map(Number))))).some(r => !r);
+    const lus = await Promise.all(cles.map(k => _loadCellItems(...k.split('_').map(Number))));
+    return lus.some(r => !r) || cles.some(k => _cellulesPerimees.has(k));
 }
 export async function fetchAirspacesForBbox(minLat, minLon, maxLat, maxLon) {
     const lat0 = Math.floor(minLat), lon0 = Math.floor(minLon);
@@ -510,7 +550,8 @@ export function _decodeType(as) {
     }
 
     const t = String(as.type || '').toUpperCase();
-    if (t === 'CTR' || t === 'D') return 'CTR';
+    if (t === 'CTR') return 'CTR';
+    if (t === 'D') return 'DANGER';
     if (t === 'TMA') return 'TMA';
     if (t === 'CTA') return 'CTA';
     if (t === 'ATZ') return 'ATZ';
@@ -696,22 +737,57 @@ export function sivLabelScreen(pa, pb, pc) {
 function _baseFt(as) {
     return _limitFt(as.lowerLimit ?? as.lower) ?? 0;
 }
-function _zoneSunTimes(as) {
+// Plancher comparé à la jauge d'altitude de la carte. Un plancher en FL est une altitude-pression : par QNH bas,
+// il est plus bas que FL × 100 (FL065 vers 5 850 ft à 990 hPa). Sans QNH sur la carte, on retire 1 000 ft
+// (environ 28 ft par hPa, QNH jusqu'à 977 hPa) avant de masquer la zone (audit du 06/12/2026).
+export const MARGE_FL_JAUGE_FT = 1000;
+export function plancherJaugeFt(as) {
+    const lim = as?.lowerLimit ?? as?.lower;
+    const base = _limitFt(lim) ?? 0;
+    return lim?.unit === 6 ? base - MARGE_FL_JAUGE_FT : base;
+}
+// Anneaux extérieurs d'un Polygon (un) ou d'un MultiPolygon (un par polygone).
+export function anneauxExterieurs(geometry) {
+    const c = geometry?.coordinates;
+    if (!Array.isArray(c)) return [];
+    const rings = geometry.type === 'MultiPolygon' ? c.map(p => p?.[0]) : [c[0]];
+    return rings.filter(r => Array.isArray(r) && r.length && Array.isArray(r[0]));
+}
+// Premier anneau extérieur, que la géométrie soit un Polygon ou un MultiPolygon (audit du 06/12/2026).
+export function premierAnneau(geometry) {
+    const c = geometry?.coordinates;
+    if (!Array.isArray(c)) return null;
+    const ring = geometry.type === 'MultiPolygon' ? c[0]?.[0] : c[0];
+    return Array.isArray(ring) && ring.length && Array.isArray(ring[0]) ? ring : null;
+}
+// Lever et coucher du soleil sur la zone, en minutes UTC (azba.js les attend en UTC), pour le jour de `atMs`.
+export function zoneSunTimes(as, atMs = Date.now()) {
     try {
-        const ring = as.geometry?.coordinates?.[0];
-        if (Array.isArray(ring) && ring.length && window.SunCalc) {
+        const ring = premierAnneau(as?.geometry);
+        const sc = (typeof window !== 'undefined' && window.SunCalc) || globalThis.SunCalc;
+        if (ring && sc) {
             let lat = 0, lon = 0;
-            for (const [lo, la] of ring.slice(0, 50)) { lat += la; lon += lo; }
-            const t = window.SunCalc.getTimes(Date.now(), lat / Math.min(50, ring.length), lon / Math.min(50, ring.length));
-            if (t?.sunrise instanceof Date && t?.sunset instanceof Date) {
+            const pts = ring.slice(0, 50);
+            for (const [lo, la] of pts) { lat += la; lon += lo; }
+            const t = sc.getTimes(new Date(atMs), lat / pts.length, lon / pts.length);
+            if (t?.sunrise instanceof Date && t?.sunset instanceof Date && !isNaN(t.sunrise) && !isNaN(t.sunset)) {
                 return {
-                    sr: t.sunrise.getHours() * 60 + t.sunrise.getMinutes(),
-                    ss: t.sunset.getHours() * 60 + t.sunset.getMinutes(),
+                    sr: t.sunrise.getUTCHours() * 60 + t.sunrise.getUTCMinutes(),
+                    ss: t.sunset.getUTCHours() * 60 + t.sunset.getUTCMinutes(),
                 };
             }
         }
     } catch {   }
     return null;
+}
+const _soleilParZone = new WeakMap();
+function _zoneSunTimes(as) {
+    const jour = Math.floor(Date.now() / 86400000);
+    const memo = as && typeof as === 'object' ? _soleilParZone.get(as) : null;
+    if (memo && memo.jour === jour) return memo.v;
+    const v = zoneSunTimes(as, Date.now());
+    if (as && typeof as === 'object') _soleilParZone.set(as, { jour, v });
+    return v;
 }
 function _activationLine(as, isFr) {
     try {
@@ -786,7 +862,8 @@ function _activationCard(as, isFr, { name, st, lit, freqTxt }) {
                 ${a.itemE ? `<div class="zone-act-texte">${escapeHtml(a.itemE)}</div>` : ''}
             </details>`;
         }).join('');
-        const hm = (t) => t ? new Date(t).toLocaleTimeString(isFr ? 'fr-FR' : 'en-GB', { hour: '2-digit', minute: '2-digit' }) : null;
+        // Heures de relevé en UTC « Z », comme les créneaux NOTAM de la même fiche (audit du 06/12/2026).
+        const hm = (t) => t ? new Date(t).toISOString().slice(11, 16) + 'Z' : null;
         const majDossier = list.some(a => a.source === 'dossier') ? hm(getLastNotamFetchTs()) : null;
         const majAzba = list.some(a => a.source === 'azba') ? hm(getAzbaReleveA()) : null;
         // Relevé national : NOTAM AZBA (RTBA) ou NOTAM d'activation de zones R et D de toute la France.
@@ -920,8 +997,9 @@ export function createAirspaceController(map) {
     let rdpLabelMarkers = [];
     let rdpLabelTimer = null;
     // Une couche qui pose ou retire ses repères (activités, terrains…) : les références se replacent.
+    let obs = null;
     if (typeof MutationObserver !== 'undefined') {
-        const obs = new MutationObserver((muts) => {
+        obs = new MutationObserver((muts) => {
             const autre = (n) => n.nodeType === 1 && !n.classList.contains('rpd-lab-pin');
             if (muts.some((m) => [...m.addedNodes, ...m.removedNodes].some(autre))) _planifierRdpLabels(150);
         });
@@ -1087,7 +1165,7 @@ export function createAirspaceController(map) {
             // Seuls CTR, TMA, R, P, D et TMZ/RMZ sont filtrés ; SIV, ATZ, planeurs et autres restent affichés.
             // Jauge masquée (aucun groupe filtrable coché) : aucun filtre, une zone active reste affichée.
             if (plafondFt != null && filtrageUtile && GROUPES_JAUGE.has(_KIND_TO_GROUP[kind.kind] || 'autres')
-                && _baseFt(as) > plafondFt) return;
+                && plancherJaugeFt(as) > plafondFt) return;
             if (kind.kind === 'CTA') return;
             const zoneKey = _rdpKey(as.name);
             const radiusKm = (as.radius && typeof as.radius.value === 'number') ? as.radius.value : 5;
@@ -1115,7 +1193,7 @@ export function createAirspaceController(map) {
                 .filter(f => f && f.value)
                 .map(f => {
                     const fixed = f.name ? getServiceFreq(f.name) : null;
-                    return `${fixed || f.value}${f.name ? ` ${escapeHtml(f.name)}` : ''}`;
+                    return `${fixed || escapeHtml(String(f.value))}${f.name ? ` ${escapeHtml(f.name)}` : ''}`;
                 })
                 .join('<br>');
             const tooltip = `<strong>${escapeHtml(name)}</strong><br>
@@ -1835,7 +1913,26 @@ export function createAirspaceController(map) {
     });
     // Dossier NOTAM ou relevé AZBA arrivé : redessiner, ou charger les zones si la couche Espaces
     // n'a jamais été ouverte (les zones actives s'affichent sans elle).
+    // Relevé AZBA en échec ou de plus de 12 h : la carte le dit, pour qu'aucune zone RTBA allumée ne passe
+    // pour un RTBA inactif (audit du 06/12/2026, P2-12).
+    let azbaEl = null;
+    function _majEtatAzba() {
+        const etat = etatAzba();
+        const host = map.getContainer?.();
+        if (!host || etat === 'ok' || etat === 'attente') { azbaEl?.remove(); azbaEl = null; return; }
+        if (!azbaEl) {
+            azbaEl = document.createElement('div');
+            azbaEl.className = 'azba-etat';
+            azbaEl.setAttribute('role', 'status');
+            host.appendChild(azbaEl);
+        }
+        const tr = I18N[state.lang] || I18N.fr;
+        const d = new Date(getAzbaReleveA());
+        const h = `${String(d.getUTCHours()).padStart(2, '0')}:${String(d.getUTCMinutes()).padStart(2, '0')}Z`;
+        azbaEl.textContent = etat === 'ancien' ? tr.azbaAncien.replace('{h}', h) : tr.azbaAbsent;
+    }
     const onNotamReady = () => {
+        _majEtatAzba();
         if (loaded && lastItems) _render(lastItems);
         else if (_notamsZones().length && map.getZoom() >= MIN_ZOOM) loadForBounds(map.getBounds());
     };
@@ -1865,6 +1962,7 @@ export function createAirspaceController(map) {
         return keys.sort().join(',');
     }
     const litTimer = setInterval(() => {
+        _majEtatAzba();
         if (!loaded || !lastItems) return;
         if (_litSignature(lastItems) !== litSig) _render(lastItems);
     }, 60 * 1000);
@@ -1905,6 +2003,10 @@ export function createAirspaceController(map) {
             document.removeEventListener('route-drawn', onRouteDrawn);
             document.removeEventListener('azba-updated', onNotamReady);
             clearInterval(litTimer);
+            // Observateur des volets et minuterie des références R/P/D libérés (audit du 06/12/2026).
+            obs?.disconnect(); obs = null;
+            clearTimeout(rdpLabelTimer);
+            azbaEl?.remove(); azbaEl = null;
             map.removeLayer(layerGroup);
             layerGroup = null;
             controlsEl = null;

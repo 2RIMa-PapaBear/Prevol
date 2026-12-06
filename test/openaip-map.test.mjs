@@ -19,7 +19,7 @@ test('fréquence openAIP type UNK : rôle déduit du nom, sinon PAS d\u2019étiq
         { type: 16, value: '119.9', name: 'TWR Ploermel' },
         { type: 16, value: '120.5', name: 'AFIS' },
         { type: 16, value: '121.5', name: 'Approche' },
-        { type: 10, value: '118.4', name: 'TWR' },
+        { type: 14, value: '118.4', name: 'TWR' },
     ]).frequencies;
     const at = (v) => fs.find(x => x.freq === v);
     assert.equal(at(118.255).type, 'A/A', '« A/A » reconnu');
@@ -36,15 +36,29 @@ test('fréquence openAIP sans type connu → COM (inchangé)', () => {
     assert.equal(f[0].type, 'COM');
 });
 
-test('VOLMET codée mais nommée « A/A » : le nom PRIME (retour pilote 12/09 — LFTA 123.500)', () => {
+test('Unicom (12) nommée « A/A » : le nom PRIME (retour pilote 12/09 — LFTA 123.500, alors lue VOLMET)', () => {
     const fs = apt([
         { type: 12, value: '123.500', name: 'A/A', primary: true },
-        { type: 12, value: '126.4', name: 'VOLMET' },
-        { type: 5, value: '118.4', name: 'AFIS' },
+        { type: 21, value: '126.4', name: 'VOLMET' },
+        { type: 22, value: '118.4', name: 'AFIS' },
     ]).frequencies;
-    assert.equal(fs.find(x => x.freq === 123.5).type, 'A/A', 'nom « A/A » requalifie la VOLMET codée');
-    assert.equal(fs.find(x => x.freq === 126.4).type, 'VOLMET', 'VOLMET sans nom contradicatoire : conservée');
-    assert.equal(fs.find(x => x.freq === 118.4).type, 'AFIS', 'type réel non VOLMET : inchangé');
+    assert.equal(fs.find(x => x.freq === 123.5).type, 'A/A', 'nom « A/A » requalifie l’Unicom');
+    assert.equal(fs.find(x => x.freq === 126.4).type, 'VOLMET', 'VOLMET (21) conservée');
+    assert.equal(fs.find(x => x.freq === 118.4).type, 'AFIS', 'AFIS (22) inchangé');
+});
+
+test('table des types openAIP conforme au schéma de l’API (audit du 06/12/2026)', () => {
+    const fs = apt([
+        { type: 5, value: '121.7', name: 'Delivery' },
+        { type: 10, value: '120.0', name: 'Info' },
+        { type: 14, value: '118.1', name: 'Tower' },
+        { type: 22, value: '119.0', name: 'Info AFIS' },
+    ]).frequencies;
+    const at = (v) => fs.find(x => x.freq === v).type;
+    assert.equal(at(121.7), 'DEL');
+    assert.equal(at(120.0), 'INFO');
+    assert.equal(at(118.1), 'TWR');
+    assert.equal(at(119.0), 'AFIS');
 });
 
 test('aucune fréquence ne sort jamais étiquetée UNK', () => {
@@ -52,7 +66,7 @@ test('aucune fréquence ne sort jamais étiquetée UNK', () => {
         { type: 16, value: '118.255', name: 'A/A' },
         { type: 16, value: '121.0', name: 'Radio locale' },
         { type: 16, value: '122.0', name: '' },
-        { type: 5, value: '118.4', name: 'AFIS' },
+        { type: 22, value: '118.4', name: 'AFIS' },
     ]).frequencies;
     assert.ok(fs.every(x => x.type !== 'UNK'), 'zéro UNK dans la sortie');
 });

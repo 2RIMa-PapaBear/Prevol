@@ -36,6 +36,9 @@ export function retireSigmetAnnules(list) {
 
 export async function fetchSigmetAirmet(lat, lon, radiusDeg = 5) {
     if (lat == null || lon == null) return [];
+    // En France, seule AEROWEB fait foi : la NOAA ne sert pas les SIGMET français (constat C1, audit 13/09), son
+    // repli ne trouverait rien et ferait passer une panne pour « aucun SIGMET » (audit 06/12, P1-3). Relais en
+    // échec ou réponse sans </root> : SIGMET indisponibles (null).
     if (EN_FRANCE(lat, lon)) {
         try {
             const xml = await fetchAvecRelais(RELAY_SIGMET + '?codes=LFFF%20LFEE%20LFRR%20LFBB%20LFMH', 'text', 240);
@@ -58,6 +61,7 @@ export async function fetchSigmetAirmet(lat, lon, radiusDeg = 5) {
             }
             if (/<\/root>/.test(String(xml || ''))) return [];
         } catch {  }
+        return null;
     }
 
     try {

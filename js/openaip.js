@@ -9,7 +9,15 @@ const IDB_STORE = 'airports';
 
 const _openDB = ouvrirCacheOpenAip;
 function _idbGet(icao) { return idbGet(_openDB, IDB_STORE, icao.toUpperCase()); }
-function _idbPut(icao, data) { return idbPut(_openDB, IDB_STORE, icao.toUpperCase(), { data, ts: Date.now() }); }
+function _idbPut(icao, data) { return idbPut(_openDB, IDB_STORE, icao.toUpperCase(), { data, ts: Date.now(), v: CACHE_VERSION }); }
+// Fiche d'un terrain openAIP gardée 30 jours, puis redemandée ; la copie gardée ne sert plus qu'en secours quand
+// le service ne répond pas. CACHE_VERSION 2 : fiches réécrites après la correction de la table des types de
+// fréquence (audit du 06/12/2026).
+export const CACHE_OPENAIP_MS = 30 * 24 * 3600 * 1000;
+export const CACHE_VERSION = 2;
+export function cacheOpenAipFrais(entree, nowMs = Date.now()) {
+    return !!entree?.data && entree.v === CACHE_VERSION && Number.isFinite(entree.ts) && nowMs - entree.ts < CACHE_OPENAIP_MS;
+}
 
 
 
@@ -27,6 +35,7 @@ function _mapSurface(mainComposite) {
 }
 
 function _mToFt(m) { return Math.round(m * FT_PER_M); }
+const TYPES_GENERIQUES = ['UNK', 'COM', 'INFO', 'UNICOM', 'MULTICOM', 'CTAF'];
 export function _relabelUnk(name) {
     const n = String(name || '');
     if (/\bA\s*\/\s*A\b|AIR[\s\/-]?AIR/i.test(n)) return 'A/A';
@@ -44,7 +53,7 @@ function _sanitizeCachedAirport(key, data) {
             const byName = f && _relabelUnk(f.name);
             if (f && byName && ['UNK', 'COM', 'VOLMET'].includes(f.type)) f.type = byName;
         }
-        _idbPut(key, data);
+        // Pas de réécriture en base : elle daterait du jour une copie ancienne, qui passerait pour fraîche.
     }
     return data;
 }
@@ -81,27 +90,13 @@ export function _mapAirport(aip) {
         dominantSurface = Object.entries(surfCounts).sort((a, b) => b[1] - a[1])[0][0];
     }
 
+    // Énumération « frequency type » du schéma de l'API openAIP (airport-schema.json, vérifiée le 06/12/2026).
+    // L'ancienne table était décalée (5 → AFIS au lieu de Delivery, 10 → TWR au lieu d'Information, pas de 22).
     const FREQ_TYPE_LABELS = {
-        0: 'APP',
-        1: 'ARR',
-        2: 'DEP',
-        3: 'CTR',
-        4: 'FIS',
-        5: 'AFIS',
-        6: 'RAD',
-        7: 'INFO',
-        8: 'DEL',
-        9: 'GND',
-        10: 'TWR',
-        11: 'ATIS',
-        12: 'VOLMET',
-        13: 'OPS',
-        14: 'TWR',
-        15: 'ATIS',
-        16: 'UNK',
-        17: 'AOC',
-        18: 'EMER',
-        19: 'SAFETY',
+        0: 'APP', 1: 'APRON', 2: 'ARR', 3: 'ACC', 4: 'CTAF', 5: 'DEL', 6: 'DEP', 7: 'FIS', 8: 'GLIDING',
+        9: 'GND', 10: 'INFO', 11: 'MULTICOM', 12: 'UNICOM', 13: 'RADAR', 14: 'TWR', 15: 'ATIS', 16: 'UNK',
+        17: 'UNK', 18: 'AIRMET', 19: 'AWOS', 20: 'LIGHTS', 21: 'VOLMET', 22: 'AFIS', 23: 'ASOS', 24: 'AWIS',
+        25: 'EMER', 26: 'DEL', 27: 'RCO', 28: 'GCO', 29: 'FSS', 30: 'CLASS C', 31: 'CLASS B', 32: 'VFR ADV', 33: 'TRSA',
     };
     const frequencies = (aip.frequencies || [])
         .filter(f => f && f.value)
@@ -109,7 +104,8 @@ export function _mapAirport(aip) {
             let label = FREQ_TYPE_LABELS[f.type] ?? 'COM';
             if (label === 'UNK') label = _relabelUnk(f.name);
             const byName = _relabelUnk(f.name);
-            if (byName && ['UNK', 'COM', 'VOLMET'].includes(label)) label = byName;
+            // Types génériques (Radio, Other, Information, Unicom, Multicom, CTAF) : le nom donné au terrain prime.
+            if (byName && TYPES_GENERIQUES.includes(label)) label = byName;
             return {
                 freq: parseFloat(f.value),
                 name: f.name || '',
@@ -207,21 +203,26 @@ export function fetchAirportByIcao(icao, opts = {}) {
 }
 
 async function _chargerAirport(key, opts) {
-    if (!opts.forceRefresh) {
-        const cached = await _idbGet(key);
-        if (cached?.data) {
-            const data = _sanitizeCachedAirport(key, cached.data);
-            _memCache.set(key, data);
-            return data;
-        }
+    const cached = opts.forceRefresh ? null : await _idbGet(key);
+    if (cacheOpenAipFrais(cached)) {
+        const data = _sanitizeCachedAirport(key, cached.data);
+        _memCache.set(key, data);
+        return data;
     }
+    // Copie ancienne ou d'une version précédente : servie seulement si le service ne répond pas.
+    const secours = () => {
+        if (!cached?.data) return null;
+        const data = _sanitizeCachedAirport(key, cached.data);
+        _memCache.set(key, data);
+        return data;
+    };
 
     try {
         const res = await _rechercheAeroports(key, 1, 12000);
         if (!res.ok) {
             console.warn('OpenAIP fetch failed:', res.status);
             _echecs.set(key, Date.now());
-            return null;
+            return secours();
         }
         const data = await res.json();
         const item = data.items?.[0];
@@ -241,7 +242,7 @@ async function _chargerAirport(key, opts) {
     } catch (e) {
         console.warn('OpenAIP fetch error:', e.message);
         _echecs.set(key, Date.now());
-        return null;
+        return secours();
     }
 }
 

@@ -23,14 +23,15 @@ const VAC_PROVIDERS = [
 
         match: /^ED[A-Z]{2}$/,
         country: 'Germany',
-        url: () => 'https://www.dfs.de/homepage/de/flugsicherung/aeronautical-information-service/aip-vfr/',
+        // Liens vérifiés le 06/12/2026 (audit) : l'ancienne page DFS et l'ancienne page ENAIRE répondaient 404.
+        url: () => 'https://aip.dfs.de/basicVFR/',
         label: { fr: 'AIP VFR (DFS)', en: 'AIP VFR (DFS)' },
     },
     {
 
         match: /^LE[A-Z]{2}$/,
         country: 'Spain',
-        url: () => 'https://www.enaire.es/servicios-a-la-navegacion-aerea/servicios-informacion-aeronautica',
+        url: () => 'https://aip.enaire.es/AIP/',
         label: { fr: 'eAIP (ENAIRE)', en: 'eAIP (ENAIRE)' },
     },
     {

@@ -1,4 +1,4 @@
-import { I18N, parseVisiToMeters, parseWindGroupToKt, getCeiling, findActiveValueAtHour } from './core.js';
+import { I18N, parseVisiToMeters, parseWindGroupToKt, getCeiling, findActiveValueAtHour, parseMetarQnhOat } from './core.js';
 import { state } from './core.js';
 import { parseWindLoose } from './metar.js';
 
@@ -234,6 +234,12 @@ export function openThresholdsModal() {
         const visiW = fl('visibility-warning', 1000, 5000);
         const windW = fl('wind-warning', 1, 15);
         const gustW = fl('gusts-warning', 1, 20);
+        const nb = (id, min, max, fb) => {
+            const n = parseInt(document.getElementById(id).value, 10);
+            return Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : fb;
+        };
+        const tempWH = nb('temp-warning-high', -60, 60, 35), tempWL = nb('temp-warning-low', -60, 60, -10);
+        const qnhWH = nb('qnh-warning-high', 900, 1100, 1030), qnhWL = nb('qnh-warning-low', 900, 1100, 990);
         const newTh = {
             ...th,
             ceiling: {
@@ -256,19 +262,21 @@ export function openThresholdsModal() {
                 warning: gustW,
                 danger: Math.max(fl('gusts-danger', 1, 30), gustW)
             },
+            // Température et QNH : une saisie de 0 est gardée (« || 35 » la remplaçait), valeurs bornées et
+            // seuil critique jamais plus permissif que le seuil d'alerte (audit du 06/12/2026).
             temperature: {
                 enabled: document.getElementById('toggle-temperature').checked,
-                warningHigh: parseInt(document.getElementById('temp-warning-high').value, 10) || 35,
-                dangerHigh: parseInt(document.getElementById('temp-danger-high').value, 10) || 40,
-                warningLow: parseInt(document.getElementById('temp-warning-low').value, 10) || -10,
-                dangerLow: parseInt(document.getElementById('temp-danger-low').value, 10) || -20
+                warningHigh: tempWH,
+                dangerHigh: Math.max(nb('temp-danger-high', -60, 60, 40), tempWH),
+                warningLow: tempWL,
+                dangerLow: Math.min(nb('temp-danger-low', -60, 60, -20), tempWL)
             },
             qnh: {
                 enabled: document.getElementById('toggle-qnh').checked,
-                warningHigh: parseInt(document.getElementById('qnh-warning-high').value, 10) || 1030,
-                dangerHigh: parseInt(document.getElementById('qnh-danger-high').value, 10) || 1040,
-                warningLow: parseInt(document.getElementById('qnh-warning-low').value, 10) || 990,
-                dangerLow: parseInt(document.getElementById('qnh-danger-low').value, 10) || 980
+                warningHigh: qnhWH,
+                dangerHigh: Math.max(nb('qnh-danger-high', 900, 1100, 1040), qnhWH),
+                warningLow: qnhWL,
+                dangerLow: Math.min(nb('qnh-danger-low', 900, 1100, 980), qnhWL)
             }
         };
         saveThresholds(newTh);
@@ -323,6 +331,24 @@ function _buildAlertsFromValues(v) {
     if (v.tcu) alerts.push({ category:'phenomenon', level:'warning', icon:'cloud', title: txtTcu, value:'TCU' });
     if (v.gr) alerts.push({ category:'phenomenon', level:'danger', icon:'cloud-snow', title: txtGrele, value:'GR' });
     if (v.fz) alerts.push({ category:'phenomenon', level:'warning', icon:'snowflake', title: txtGivrage, value:'FZ' });
+
+    // Seuils « Température » et « QNH » de la fenêtre des minima, lus sur le METAR (audit du 06/12/2026, P2-13).
+    const seuilT = th.temperature;
+    if (seuilT?.enabled && Number.isFinite(v.temp)) {
+        const chaud = tr.alertTempHigh || 'Forte chaleur', froid = tr.alertTempLow || 'Grand froid';
+        if (v.temp >= seuilT.dangerHigh) alerts.push({ category:'temperature', level:'danger', icon:'thermometer', title: chaud, value:v.temp });
+        else if (v.temp >= seuilT.warningHigh) alerts.push({ category:'temperature', level:'warning', icon:'thermometer', title: chaud, value:v.temp });
+        else if (v.temp <= seuilT.dangerLow) alerts.push({ category:'temperature', level:'danger', icon:'thermometer', title: froid, value:v.temp });
+        else if (v.temp <= seuilT.warningLow) alerts.push({ category:'temperature', level:'warning', icon:'thermometer', title: froid, value:v.temp });
+    }
+    const seuilQ = th.qnh;
+    if (seuilQ?.enabled && Number.isFinite(v.qnh)) {
+        const haut = tr.alertQnhHigh || 'QNH très élevé', bas = tr.alertQnhLow || 'QNH très bas';
+        if (v.qnh >= seuilQ.dangerHigh) alerts.push({ category:'qnh', level:'danger', icon:'gauge', title: haut, value:v.qnh });
+        else if (v.qnh >= seuilQ.warningHigh) alerts.push({ category:'qnh', level:'warning', icon:'gauge', title: haut, value:v.qnh });
+        else if (v.qnh <= seuilQ.dangerLow) alerts.push({ category:'qnh', level:'danger', icon:'gauge', title: bas, value:v.qnh });
+        else if (v.qnh <= seuilQ.warningLow) alerts.push({ category:'qnh', level:'warning', icon:'gauge', title: bas, value:v.qnh });
+    }
     
     return alerts;
 }
@@ -354,7 +380,9 @@ export function analyzeWeatherAlerts(input) {
     if (/\bVV\/\/\//.test(text)) v.ceiling = 0;
     
     const afterTimeMatch = text.match(/\d{6}Z\s+(.*)/);
-    const weatherText = afterTimeMatch ? afterTimeMatch[1] : text;
+    // Remarques (RMK) écartées : « CB DSNT » ou « TCU » en remarque n'est pas un phénomène observé sur le
+    // terrain (audit du 06/12/2026). La tendance (TEMPO, BECMG) reste lue : prévision à deux heures.
+    const weatherText = (afterTimeMatch ? afterTimeMatch[1] : text).split(/\s+RMK\b/)[0];
 
     if (/TCU\b/.test(weatherText)) v.tcu = true;
     if (/CB\b/.test(weatherText)) v.cb = true;
@@ -366,6 +394,10 @@ export function analyzeWeatherAlerts(input) {
     if (groupesTemps.some(c => c.includes('TS'))) v.ts = true;
     if (groupesTemps.some(c => c.includes('GR') || c.includes('GS'))) v.gr = true;
     if (/\bFZ/.test(weatherText)) v.fz = true;
+    // Température et QNH du METAR (groupes « 12/08 » et « Q1013 », remarques exclues) ; un TAF n'en a pas.
+    const qo = parseMetarQnhOat(` ${weatherText.split(/\s+RMK\s/)[0]} `);
+    v.temp = qo.oat;
+    v.qnh = qo.qnh;
     
     return _buildAlertsFromValues(v);
 }
@@ -453,7 +485,7 @@ export function displayWeatherAlerts(rawText, parsedData = null, targetHour = nu
             const lvl = alert.level === 'danger' ? 'danger' : 'warning';
             let shortText = alert.title;
             if (alert.value !== null && alert.value !== undefined && alert.category !== 'phenomenon') {
-                shortText = `${alert.title.split(' ')[0]} ${alert.value}${alert.category === 'ceiling' ? ' ft' : (alert.category === 'visibility' ? ' m' : (alert.category === 'wind' || alert.category === 'gusts' ? ' kt' : ''))}`;
+                shortText = `${alert.title.split(' ')[0]} ${alert.value}${alert.category === 'ceiling' ? ' ft' : (alert.category === 'visibility' ? ' m' : (alert.category === 'wind' || alert.category === 'gusts' ? ' kt' : (alert.category === 'temperature' ? ' °C' : (alert.category === 'qnh' ? ' hPa' : ''))))}`;
             }
             html += `<div class="dash-alert-row ${lvl}">
                 <i data-lucide="${alert.icon}" stroke-width="2.5" class="alert-emoji"></i>

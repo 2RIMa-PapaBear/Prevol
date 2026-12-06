@@ -17,7 +17,14 @@ const ENDPOINT = 'https://api.open-meteo.com/v1/elevation';
 const FT_PER_M = 3.28084;
 
 const DEFAULT_SAMPLES = 20;
-const MAX_SAMPLES = 100;
+// Un point par NM environ : une crête entre deux points de 3 NM n'était pas vue (audit du 06/12/2026, P2-15).
+// Les tuiles Terrarium sont lues en local ; le repli Open-Meteo est interrogé par paquets de 100 points.
+export const PAS_RELIEF_NM = 1;
+const MAX_SAMPLES = 300;
+const OM_MAX_POINTS = 100;
+export function nbEchantillonsRelief(distNm) {
+    return Math.max(20, Math.min(MAX_SAMPLES, Math.round(distNm / PAS_RELIEF_NM) + 1));
+}
 
 const _cache = new Map();
 const TTL_MS = 24 * 60 * 60 * 1000;
@@ -28,7 +35,7 @@ export async function fetchRouteElevation(fromLat, fromLon, toLat, toLon, sample
     let n = DEFAULT_SAMPLES;
     if (samples == null) {
         const distNm = _haversineNm(fromLat, fromLon, toLat, toLon);
-        n = Math.max(20, Math.min(MAX_SAMPLES, Math.round(distNm / 3)));
+        n = nbEchantillonsRelief(distNm);
     } else {
         n = Math.max(2, Math.min(samples, MAX_SAMPLES));
     }
@@ -57,16 +64,19 @@ export async function fetchRouteElevation(fromLat, fromLon, toLat, toLon, sample
             if (Array.isArray(elevs) && elevs.length !== n) elevs = null;
         } catch { elevs = null; }
         if (!elevs) {
-            const url = `${ENDPOINT}?latitude=${lats.join(',')}&longitude=${lons.join(',')}`;
-            let data;
-            try {
-                data = await _fetchElevation(url);
-            } catch (e) {
-                console.warn('Route elevation fetch error:', e.message);
-                return null;
+            elevs = [];
+            for (let i0 = 0; i0 < n; i0 += OM_MAX_POINTS) {
+                const url = `${ENDPOINT}?latitude=${lats.slice(i0, i0 + OM_MAX_POINTS).join(',')}&longitude=${lons.slice(i0, i0 + OM_MAX_POINTS).join(',')}`;
+                let data;
+                try {
+                    data = await _fetchElevation(url);
+                } catch (e) {
+                    console.warn('Route elevation fetch error:', e.message);
+                    return null;
+                }
+                if (!Array.isArray(data?.elevation)) return null;
+                elevs.push(...data.elevation);
             }
-            if (!data) return null;
-            elevs = data?.elevation;
         }
         if (!Array.isArray(elevs) || elevs.length !== n) return null;
 

@@ -4,6 +4,8 @@ import { legFractions } from '../js/route-zones.js';
 import { zoneAEviter, planZoneAltitudes, appliquerMorceaux, MARGE_PLANCHER_FT } from '../js/zone-altitudes.js';
 
 const seg = (zone, fa, fb, lo, up, cls = null) => ({ zone, fa, fb, lo, up, cls });
+// Relief plat au niveau de la mer : ces tests portent sur la découpe, pas sur le relief.
+const SOL0 = () => 0;
 
 test('zoneAEviter : seulement les zones R, P et D à plancher au-dessus du sol', () => {
     assert.equal(zoneAEviter(seg('TMA PARIS 2', 0, 0.1, 1500, 2500, 'A')), false, 'espace contrôlé : altitude inchangée');
@@ -19,7 +21,7 @@ test('zoneAEviter : seulement les zones R, P et D à plancher au-dessus du sol',
 
 test('planZoneAltitudes : portion abaissée sous le plancher, coupure en deux points', () => {
     const legs = legFractions([{ nm: 100, altFt: 2500 }]);
-    const r = planZoneAltitudes({ legs, totalNm: 100, segs: [seg('R 1 TEST', 0.4, 0.6, 1500, 6500)] });
+    const r = planZoneAltitudes({ solAt: SOL0, legs, totalNm: 100, segs: [seg('R 1 TEST', 0.4, 0.6, 1500, 6500)] });
     const m = r.branches[0].morceaux;
     assert.equal(m.length, 3);
     assert.equal(m[0].altFt, 2500);
@@ -32,7 +34,7 @@ test('planZoneAltitudes : portion abaissée sous le plancher, coupure en deux po
 
 test('planZoneAltitudes : zone au départ, pas de point près du terrain', () => {
     const legs = legFractions([{ nm: 30, altFt: 2500 }]);
-    const r = planZoneAltitudes({ legs, totalNm: 30, segs: [seg('R 205 /2', 0, 0.2, 1500, 2500)] });
+    const r = planZoneAltitudes({ solAt: SOL0, legs, totalNm: 30, segs: [seg('R 205 /2', 0, 0.2, 1500, 2500)] });
     const m = r.branches[0].morceaux;
     assert.equal(m.length, 2);
     assert.equal(m[0].fa, 0);
@@ -41,13 +43,13 @@ test('planZoneAltitudes : zone au départ, pas de point près du terrain', () =>
 
 test('planZoneAltitudes : TMA traversée → altitude inchangée', () => {
     const legs = legFractions([{ nm: 50, altFt: 2500 }]);
-    const r = planZoneAltitudes({ legs, totalNm: 50, segs: [seg('TMA PARIS 2', 0.2, 0.6, 1500, 2500, 'A')] });
+    const r = planZoneAltitudes({ solAt: SOL0, legs, totalNm: 50, segs: [seg('TMA PARIS 2', 0.2, 0.6, 1500, 2500, 'A')] });
     assert.equal(r.branches[0].morceaux.length, 1);
 });
 
 test('planZoneAltitudes : zone survolée ou plancher bien au-dessus → rien ne change', () => {
     const legs = legFractions([{ nm: 50, altFt: 2500 }]);
-    const r = planZoneAltitudes({ legs, totalNm: 50, segs: [seg('D 12', 0.2, 0.4, 0, 900), seg('R 9', 0.3, 0.5, 8500, 11500)] });
+    const r = planZoneAltitudes({ solAt: SOL0, legs, totalNm: 50, segs: [seg('D 12', 0.2, 0.4, 0, 900), seg('R 9', 0.3, 0.5, 8500, 11500)] });
     assert.equal(r.branches[0].morceaux.length, 1);
     assert.equal(r.branches[0].morceaux[0].altFt, 2500);
 });
@@ -63,14 +65,14 @@ test('planZoneAltitudes : relief trop haut sous la zone → conflit, altitude in
 
 test('planZoneAltitudes : paliers successifs, chacun sous sa propre zone', () => {
     const legs = legFractions([{ nm: 100, altFt: 3000 }]);
-    const r = planZoneAltitudes({ legs, totalNm: 100, segs: [seg('R 10', 0.30, 0.40, 2500, 6500), seg('R 11', 0.41, 0.50, 2000, 6500)] });
+    const r = planZoneAltitudes({ solAt: SOL0, legs, totalNm: 100, segs: [seg('R 10', 0.30, 0.40, 2500, 6500), seg('R 11', 0.41, 0.50, 2000, 6500)] });
     assert.deepEqual(r.branches[0].morceaux.map(m => m.altFt), [3000, 2300, 1800, 3000]);
     assert.deepEqual(r.branches[0].morceaux[2].zones, ['R 11'], 'zone qui fixe le palier');
 });
 
 test('planZoneAltitudes : remontée trop courte entre deux zones → palier bas continu', () => {
     const legs = legFractions([{ nm: 100, altFt: 3000 }]);
-    const r = planZoneAltitudes({ legs, totalNm: 100, segs: [seg('R 10', 0.30, 0.40, 2000, 6500), seg('R 11', 0.42, 0.50, 2000, 6500)] });
+    const r = planZoneAltitudes({ solAt: SOL0, legs, totalNm: 100, segs: [seg('R 10', 0.30, 0.40, 2000, 6500), seg('R 11', 0.42, 0.50, 2000, 6500)] });
     assert.deepEqual(r.branches[0].morceaux.map(m => m.altFt), [3000, 1800, 3000]);
 });
 
@@ -93,8 +95,19 @@ test('appliquerMorceaux : points insérés à leur place, une altitude par tron�
 test('planZoneAltitudes : sous une zone, on tombe dans une autre plus basse → descente jusqu’à une altitude libre', () => {
     const legs = legFractions([{ nm: 100, altFt: 2500 }]);
     // Survolée à 2 500 ft (plafond 2 000), traversée une fois descendu à 1 800 ft sous la R 205.
-    const r = planZoneAltitudes({ legs, totalNm: 100, segs: [seg('R 205 /3', 0.3, 0.6, 2000, 2500), seg('R 35 B', 0.4, 0.5, 1500, 2000)] });
+    const r = planZoneAltitudes({ solAt: SOL0, legs, totalNm: 100, segs: [seg('R 205 /3', 0.3, 0.6, 2000, 2500), seg('R 35 B', 0.4, 0.5, 1500, 2000)] });
     const m = r.branches[0].morceaux;
     assert.deepEqual(m.map(x => x.altFt), [2500, 1800, 1300, 1800, 2500]);
     assert.deepEqual(m[2].zones, ['R 35 B']);
+});
+
+test('Audit 06/12, P2-16 : relief inconnu → aucune descente proposée, conflit « relief inconnu »', () => {
+    const legs = legFractions([{ nm: 100, altFt: 2500 }]);
+    for (const solAt of [null, () => null]) {
+        const r = planZoneAltitudes({ legs, totalNm: 100, segs: [seg('R 1 TEST', 0.4, 0.6, 1500, 6500)], solAt });
+        assert.deepEqual(r.branches[0].morceaux.map(m => m.altFt), [2500], 'croisière gardée');
+        assert.equal(r.conflits.length, 1);
+        assert.equal(r.conflits[0].reliefInconnu, true);
+        assert.equal(r.conflits[0].solMiniFt, null);
+    }
 });

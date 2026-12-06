@@ -1,12 +1,17 @@
 // Gabarit commun des étiquettes de la carte (modèle : étiquette des zones SIV) :
 // pastille et type dans la couleur de l'objet, nom en gras, lignes, bloc teinté, note, boutons.
-// Le contenu est déjà échappé par l'appelant (HTML de confiance).
+// Le contenu est déjà échappé par l'appelant (HTML de confiance) : toute donnée externe (SIA, METAR, openAIP,
+// saisie) passe par escapeHtml ou _esc avant d'arriver ici. test/audit-2026-12-06-p3.test.mjs relit les appelants.
+// La couleur, insérée dans un attribut style, est vérifiée ici (audit du 06/12/2026).
 export const CLASSE_POPUP = 'agglo-popup';
+const COULEUR_DEFAUT = '#64748B';
+const COULEUR_SURE = /^(#[0-9a-f]{3,8}|rgba?\([\d.,\s%]+\)|var\(--[\w-]+\))$/i;
+export const couleurEtiquette = (c) => (typeof c === 'string' && COULEUR_SURE.test(c.trim()) ? c.trim() : COULEUR_DEFAUT);
 
-export function etiquetteHtml({ couleur = '#64748B', type = '', nom = '', sousNom = '', lignes = [], bloc = '', blocNote = '', brut = '', note = '', boutons = [], corps = '' }) {
+export function etiquetteHtml({ couleur = COULEUR_DEFAUT, type = '', nom = '', sousNom = '', lignes = [], bloc = '', blocNote = '', brut = '', note = '', boutons = [], corps = '' }) {
     const l = lignes.filter(Boolean);
     const b = boutons.filter(Boolean);
-    return `<div class="agglo-pop zone-pop" style="--zone-c:${couleur};">
+    return `<div class="agglo-pop zone-pop" style="--zone-c:${couleurEtiquette(couleur)};">
         ${type ? `<div class="agglo-pop-head"><span class="zone-pop-sw"></span>${type}</div>` : ''}
         ${nom ? `<div class="agglo-pop-name">${nom}${sousNom ? ` <span class="zone-pop-sub">${sousNom}</span>` : ''}</div>` : ''}
         ${l.map(x => (Array.isArray(x)

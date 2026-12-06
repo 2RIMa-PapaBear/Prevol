@@ -109,3 +109,18 @@ test('drawSigwxPages : dimensions dégénérées → repli pleine zone, PDF sans
             `repli pleine zone (${p.w.toFixed(0)}×${p.h.toFixed(0)} pt)`);
     }
 });
+
+test('Audit 06/12, P2-10 : cartes manquantes signalées par une page, jamais omises sans mention', async () => {
+    const { drawSigwxAbsence, sigwxManquantes } = await import('../js/navlog-pdf.js');
+    equal(sigwxManquantes(CHARTS).length, 0);
+    equal(sigwxManquantes([CHARTS[1]]).join(','), 'temsi,fronts');
+    equal(sigwxManquantes([]).join(','), 'temsi,wintem,fronts');
+    const doc = new jsPDF({ unit: 'pt', format: 'a5' });
+    const n0 = doc.getNumberOfPages();
+    equal(drawSigwxAbsence(doc, [], true), false, 'rien ne manque : pas de page');
+    equal(doc.getNumberOfPages(), n0);
+    equal(drawSigwxAbsence(doc, sigwxManquantes([CHARTS[1]]), true), true);
+    equal(doc.getNumberOfPages(), n0 + 1);
+    const raw = Buffer.from(doc.output('arraybuffer')).toString('latin1');
+    ok(hasText(raw, 'TEMSI, fronts'), 'les cartes absentes sont nommées');
+});

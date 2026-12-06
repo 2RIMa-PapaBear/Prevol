@@ -5,10 +5,26 @@ const _cache = new Map();
 const TTL_MS = 30 * 60 * 1000;
 const VFR_ICING_MAX_FT = 10000;
 
-export async function fetchFreezingLevel(icao) {
+// Heure du vol (ms) : la valeur horaire la plus proche, à 90 min au plus ; sinon la valeur actuelle
+// (audit du 06/12/2026 : un TAF regardé pour demain était jugé sur le 0 °C d'aujourd'hui).
+export function valeurHoraireProche(hourly, cibleMs, champ, ecartMaxMs = 90 * 60000) {
+    const temps = hourly?.time;
+    const vals = hourly?.[champ];
+    if (!Array.isArray(temps) || !Array.isArray(vals) || !Number.isFinite(cibleMs)) return null;
+    let best = null, bestEcart = Infinity;
+    temps.forEach((h, i) => {
+        const ms = Date.parse(String(h).endsWith('Z') ? h : h + 'Z');
+        const ecart = Math.abs(ms - cibleMs);
+        if (Number.isFinite(ms) && ecart < bestEcart && typeof vals[i] === 'number') { best = vals[i]; bestEcart = ecart; }
+    });
+    return bestEcart <= ecartMaxMs ? best : null;
+}
+export async function fetchFreezingLevel(icao, cibleMs = null) {
     if (!icao) return null;
+    const heureCible = Number.isFinite(cibleMs) && Math.abs(cibleMs - Date.now()) > 90 * 60000 ? cibleMs : null;
+    const cleCache = heureCible == null ? icao : `${icao}@${Math.round(heureCible / 3600000)}`;
 
-    const cached = _cache.get(icao);
+    const cached = _cache.get(cleCache);
     if (cached && Date.now() - cached.ts < TTL_MS) return cached.value;
 
     const memo = memoGet(icao);
@@ -18,12 +34,14 @@ export async function fetchFreezingLevel(icao) {
 
     try {
 
-        const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=freezing_level_height,relative_humidity_2m,dew_point_2m&timezone=auto`;
+        const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=freezing_level_height,relative_humidity_2m,dew_point_2m`
+            + (heureCible != null ? '&hourly=freezing_level_height,relative_humidity_2m,dew_point_2m&timezone=GMT&forecast_days=3' : '&timezone=auto');
         let data;
         try { data = await fetchOpenMeteo(url); } catch { return null; }
         if (!data) return null;
 
-        const heightM = data?.current?.freezing_level_height;
+        const horaire = (champ) => heureCible != null ? valeurHoraireProche(data?.hourly, heureCible, champ) : null;
+        const heightM = horaire('freezing_level_height') ?? data?.current?.freezing_level_height;
         if (typeof heightM !== 'number' || isNaN(heightM)) return null;
 
         const altFt = Math.round(heightM * 3.28084);
@@ -31,10 +49,11 @@ export async function fetchFreezingLevel(icao) {
         const value = {
             altFt,
             source: 'Open-Meteo',
-            humidity: typeof data?.current?.relative_humidity_2m === 'number' ? data.current.relative_humidity_2m : null,
-            dewPointC: typeof data?.current?.dew_point_2m === 'number' ? data.current.dew_point_2m : null,
+            humidity: horaire('relative_humidity_2m') ?? (typeof data?.current?.relative_humidity_2m === 'number' ? data.current.relative_humidity_2m : null),
+            dewPointC: horaire('dew_point_2m') ?? (typeof data?.current?.dew_point_2m === 'number' ? data.current.dew_point_2m : null),
+            heureMs: heureCible != null && horaire('freezing_level_height') != null ? heureCible : null,
         };
-        _cache.set(icao, { value, ts: Date.now() });
+        _cache.set(cleCache, { value, ts: Date.now() });
         return value;
     } catch (e) {
         console.warn('Freezing level fetch failed:', e);

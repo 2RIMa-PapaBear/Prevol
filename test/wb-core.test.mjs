@@ -177,8 +177,9 @@ describe('wb — chargement du jour (persistance + plan)', () => {
         assert.deepEqual(wb.readWbLoads('ac_x'), LOADS);
     });
     test('resolveLoads : essence consommée TOUJOURS du plan courant, le reste mémorisé', () => {
+        // Litre supérieur depuis l'audit du 06/12/2026 : 96,4 L requis → 97 L chargés, jamais « Manque 0,4 L ».
         assert.deepEqual(wb.resolveLoads('ac_y', { fuel: { totalL: 96.4, tripFuelL: 58.3 } }),
-            { masses: {}, fuelL: 96, burnL: 58.3 });
+            { masses: {}, fuelL: 97, burnL: 58.3 });
         assert.equal(wb.resolveLoads('ac_z', { fuel: { totalL: 96.4, tripFuelL: 46.3, groundL: 6.3 } }).burnL, 52.6,
             'Audit 07/11, C-14 : carburant brûlé à l’arrivée = trajet + roulage et escales');
         assert.equal(wb.resolveLoads('ac_y', null).fuelL, 0);

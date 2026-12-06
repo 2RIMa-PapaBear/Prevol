@@ -104,8 +104,9 @@ async function blobToJpeg(blob, quality = 0.92, { decoupe = false } = {}) {
         URL.revokeObjectURL(url);
     }
 }
-export async function collectSigwxCharts({ totalMin, isFr = true } = {}) {
-    const start = Date.now();
+// Cartes choisies sur la fenêtre du vol [départ, départ + durée], pas sur « maintenant » (audit du 06/12/2026, P2-8).
+export async function collectSigwxCharts({ totalMin, isFr = true, departMs = Date.now() } = {}) {
+    const start = Number.isFinite(+departMs) ? +departMs : Date.now();
     const end = start + (Number.isFinite(+totalMin) && +totalMin > 0 ? +totalMin : 60) * 60000;
     const [tList, fList] = await Promise.all([fetchTemsiList(), fetchFrontsList()]);
 

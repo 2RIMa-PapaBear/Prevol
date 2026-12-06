@@ -1,5 +1,7 @@
-import { state, memoSet, memoGet, escapeHtml, I18N, fetchOpenMeteo, isMetarLikeMessage, bboxAwc } from './core.js';
-import { fetchAvecRelais, signalerModuleIndisponible, afficherNouvelleVersion, estEchecChargementModule, chargerModule, signalerHorsLigneIncomplet } from './core.js';
+import { state, memoSet, memoGet, escapeHtml, I18N, fetchOpenMeteo, isMetarLikeMessage, bboxAwc, fuseauRepli } from './core.js';
+import { fetchAvecRelais, signalerModuleIndisponible, afficherNouvelleVersion, estEchecChargementModule, chargerModule, signalerHorsLigneIncomplet, signalerStockageEnEchec } from './core.js';
+import { EVENEMENT_ECHEC_IDB, evenementsIdb } from './idb.js';
+evenementsIdb.addEventListener(EVENEMENT_ECHEC_IDB, (e) => signalerStockageEnEchec(!!e.detail?.quota));
 import { basculeDepDest } from './selecteur-dep-dest.js';
 
 // Mise à jour de l'appli. Une PWA reprise depuis l'arrière-plan ne recharge pas sa page : le navigateur ne cherche
@@ -250,15 +252,16 @@ export function genererGraphique() {
                     if (d && d.utc_offset_seconds !== undefined) {
                         const prev = `${memo.tzOffset}|${memo.temperature}|${memo.qnh}`;
                         memo.tzOffset = d.utc_offset_seconds / 3600;
+                        memo.tzEstime = false;
                         memo.temperature = d.current ? d.current.temperature_2m : null;
                         memo.qnh = d.current ? d.current.pressure_msl : null;
                         tzPut(res.code, { name: memo.name, lat: memo.lat, lon: memo.lon, tzOffset: memo.tzOffset });
                         const next = `${memo.tzOffset}|${memo.temperature}|${memo.qnh}`;
                         if (prev !== next) { state.lastRenderState = null; setTimeout(() => genererGraphique(), 0); }
                     } else if (memo.tzOffset === 'FETCHING') {
-                        memo.tzOffset = -(new Date().getTimezoneOffset() / 60);
+                        const r = fuseauRepli(res.code); memo.tzOffset = r.offset; memo.tzEstime = r.estime;
                     }
-                }).catch(() => { if (memo.tzOffset === 'FETCHING') memo.tzOffset = -(new Date().getTimezoneOffset() / 60); });
+                }).catch(() => { if (memo.tzOffset === 'FETCHING') { const r = fuseauRepli(res.code); memo.tzOffset = r.offset; memo.tzEstime = r.estime; } });
         }
     }
 
@@ -393,10 +396,14 @@ export function telechargerMessage(typeMessage) {
         renderSearchHistory('search-history-list', _selectAndFetch);
         try { localStorage.setItem('last-icao', state.requestedIcao || codeOaciFinal); } catch {  }
         
+        // Station de remplacement : sa distance au terrain demandé est donnée, elle peut aller jusqu'à 90 NM
+        // environ (audit du 06/12/2026). dist : carré de l'écart en degrés, longitude corrigée du cosinus.
+        const distNm = Number.isFinite(stationActuelle?.dist) && stationActuelle.dist > 0 ? Math.round(Math.sqrt(stationActuelle.dist) * 60) : null;
+        const trouve = distNm != null ? tr.stationRemplacement.replace('{code}', codeOaciFinal).replace('{nm}', distNm) : codeOaciFinal;
         if (estSubstitut) {
-            state.warningMessage = tr.warnClosest.replace('{type}', typeMessage.toUpperCase()).replace('{req}', codeDemandeInitial).replace('{found}', codeOaciFinal);
+            state.warningMessage = tr.warnClosest.replace('{type}', typeMessage.toUpperCase()).replace('{req}', codeDemandeInitial).replace('{found}', trouve);
         } else if (parLieu) {
-            state.warningMessage = tr.warnNearestPlace.replace('{req}', inputVal).replace('{found}', codeOaciFinal);
+            state.warningMessage = tr.warnNearestPlace.replace('{req}', inputVal).replace('{found}', trouve);
         } else {
             state.warningMessage = ''; 
         }
@@ -659,12 +666,14 @@ document.addEventListener('DOMContentLoaded', async function () {
         const airac = dates[0];
         const el = document.getElementById('sia-airac');
         if (el && airac) {
-            el.textContent = `, mise à jour du ${airac.split('-').reverse().join('/')}`;
+            // Textes dans I18N (audit du 06/12/2026 : le bandeau était en français même en anglais).
+            const L = I18N[state.lang] || I18N.fr;
+            el.textContent = L.airacMaj.replace('{date}', airac.split('-').reverse().join('/'));
             const info = airacCycleInfo(airac);
             if (info?.expired) {
-                el.textContent += ` — CYCLE PÉRIMÉ (le ${new Date(info.nextMs).toLocaleDateString()}), mettez les données à jour`;
-                el.style.color = '#F87171';
-                el.title = 'Les données SIA (espaces, VAC, pistes) datent d\'un cycle AIRAC expiré.';
+                el.textContent += L.airacPerime.replace('{date}', new Date(info.nextMs).toISOString().slice(0, 10).split('-').reverse().join('/'));
+                el.style.color = 'var(--c-bad)';
+                el.title = L.airacPerimeTitre;
             }
         }
     }).catch(() => {});
@@ -1286,6 +1295,20 @@ function initSettingsMenu() {
             state.refreshCallback?.();
         })).catch(signalerModuleIndisponible);
     });
+    // Qualification VFR de nuit : la nuit passe de NO-GO à PRUDENCE, le verdict se recalcule aussitôt.
+    const nuit = document.getElementById('btn-night-rating');
+    if (nuit) {
+        import('./go-nogo.js').then(({ qualifNuitPilote, setQualifNuitPilote }) => {
+            nuit.setAttribute('aria-checked', String(qualifNuitPilote()));
+            nuit.addEventListener('click', () => {
+                const oui = !qualifNuitPilote();
+                setQualifNuitPilote(oui);
+                nuit.setAttribute('aria-checked', String(oui));
+                state.lastRenderState = null;
+                state.refreshCallback?.();
+            });
+        }).catch(signalerModuleIndisponible);
+    }
     document.addEventListener('click', (e) => {
         if (!menu.hidden && !menu.contains(e.target) && !btn.contains(e.target)) ouvrir(false);
     });

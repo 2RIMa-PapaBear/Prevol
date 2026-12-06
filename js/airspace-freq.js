@@ -6,7 +6,8 @@ const _FREQ_KINDS = new Set(['CTR', 'TMA', 'CTA', 'SIV']);
 const _f3 = (v) => { const n = parseFloat(v); return Number.isFinite(n) ? n.toFixed(3) : String(v); };
 const _isVhf = (v) => {
     const f = parseFloat(v);
-    return Number.isFinite(f) && f >= 118 && f <= 136.995;
+    // Même borne que freq-sia.js : dernier canal VHF aviation 136.975 (audit du 06/12/2026).
+    return Number.isFinite(f) && f >= 118 && f <= 136.975 + 1e-6;
 };
 function _normCity(s) {
     return String(s || '').toUpperCase()

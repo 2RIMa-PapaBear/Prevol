@@ -127,6 +127,17 @@ describe('P0-3 · nuit aéronautique, une seule source (audit 07/11, E-02, R-08,
         assert.equal(soir.minutesLeft, 26);
         assert.match(gng.nightReason({ closingMin: soir.minutesLeft }, true).text, /Fin de journée proche \(26 min avant la nuit\)/);
     });
+    test('Règlement (UE) 923/2012 art. 2 : pilote qualifié VFR de nuit → PRUDENCE, sauf avion limité au VFR de jour', () => {
+        assert.equal(gng.nightReason({ nightNow: true }, true).level, 'danger');
+        const q = gng.nightReason({ nightNow: true, qualifNuit: true }, true);
+        assert.equal(q.level, 'caution');
+        assert.equal(q.night, true);
+        assert.match(q.text, /réserve 45 min \(NCO\.OP\.125\), marge 1 500 ft/);
+        assert.equal(gng.nightReason({ navNight: true, qualifNuit: true }, false).level, 'caution');
+        const jour = gng.nightReason({ nightNow: true, qualifNuit: true, vfrDayOnly: true }, true);
+        assert.equal(jour.level, 'danger');
+        assert.match(jour.text, /avion limité au VFR de jour/);
+    });
     test('Règlement (UE) 923/2012 art. 2 : jamais « fin de journée proche (0 min) » — sous la minute, c\'est la nuit', () => {
         globalThis.SunCalc = stub;
         assert.equal(fw.computeFlightWindow(47.72, -2.72, new Date(T(17, 16).getTime() - 20000)).status, 'night');
@@ -246,8 +257,8 @@ describe('P1-2 · TAF : vent de l\'heure du vol (audit 07/11, R-04)', () => {
 });
 
 describe('P1-3 · atterrissage : vent arrière et crédit de face (audit 07/11, C-03, C-04)', () => {
-    test('Audit 07/11, C-03 : WT9 SL ISA 863 ft, vent arrière 5 kt → 1079 ft', () => {
-        assert.equal(tp.correctedLandingDistance(0, 15, 246, 863, { headwindKt: -5 }).fiftyFt, 1079);
+    test('Safety Sense 7 : WT9 SL ISA 863 ft, vent arrière 5 kt, Vapp inconnue (50 kt) → ×1,40 → 1208 ft', () => {
+        assert.equal(tp.correctedLandingDistance(0, 15, 246, 863, { headwindKt: -5 }).fiftyFt, 1208);
     });
     test('Décision pilote 07/11 : vent de face 20 kt crédité à 50 % → 777 ft', () => {
         assert.equal(tp.correctedLandingDistance(0, 15, 246, 863, { headwindKt: 20 }).fiftyFt, 777);
@@ -255,8 +266,8 @@ describe('P1-3 · atterrissage : vent arrière et crédit de face (audit 07/11, 
     test('Décision pilote 07/11 : vent de face 40 kt → plancher ×0,85 → 734 ft', () => {
         assert.equal(tp.correctedLandingDistance(0, 15, 246, 863, { headwindKt: 40 }).fiftyFt, 734);
     });
-    test('Audit 07/11, C-03 : plus de plafond à +60 % (vent arrière 15 kt → ×1,75)', () => {
-        assert.ok(Math.abs(tp.correctedLandingDistance(0, 15, 246, 863, { headwindKt: -15 }).windFactor - 1.75) < 1e-9);
+    test('Safety Sense 7 : pas de plafond (vent arrière 15 kt, Vapp inconnue → ×2,20)', () => {
+        assert.ok(Math.abs(tp.correctedLandingDistance(0, 15, 246, 863, { headwindKt: -15 }).windFactor - 2.2) < 1e-9);
     });
 });
 
@@ -394,5 +405,23 @@ describe('P1-11 · avion actif visible dans le verdict (audit 07/11, E-01)', () 
         const r = gng.evaluateGoNoGo();
         assert.equal(r.aircraftName, fleet.getActiveAircraft().name);
         core.state.lastParsed = null;
+    });
+});
+
+describe('Audit 06/12, P2-11 · carte du dossier sans groupe coché', () => {
+    const carre = (lat, lon) => ({ type: 'Polygon', coordinates: [[[lon, lat], [lon + 0.2, lat], [lon + 0.2, lat + 0.2], [lon, lat + 0.2], [lon, lat]]] });
+    const zoneP = { name: 'LF-P 23 CIVAUX', type: 3, geometry: carre(46.4, 0.6) };
+    const zoneR = { name: 'LF-R 45 A', type: 1, hor: 'NOTAM', geometry: carre(47.0, 1.0) };
+    const ctr = { name: 'CTR POITIERS', type: 4, geometry: carre(46.5, 0.3) };
+    test('AIP ENR 5.1 : zone P permanente traversée par la route gardée, même aucun groupe coché ; le reste écarté', () => {
+        const route = [[46.3, 0.5], [46.7, 0.9]];
+        const z = fmc.normalizeZones([zoneP, zoneR, ctr], { groups: new Set(), routePts: route });
+        assert.deepEqual(z.map(x => x.kind), ['PROHIBITED']);
+    });
+    test('Audit 06/12, P2-11 : sans route ni NOTAM, aucun groupe coché → aucune zone', () => {
+        assert.equal(fmc.normalizeZones([zoneP, zoneR, ctr], { groups: new Set() }).length, 0);
+    });
+    test('Audit 06/12, P2-11 : groupes non lus (pas de cases) → toutes les zones', () => {
+        assert.equal(fmc.normalizeZones([zoneP, zoneR, ctr], { groups: null }).length, 3);
     });
 });

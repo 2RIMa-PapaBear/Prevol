@@ -9,6 +9,7 @@ import { fetchAirspacesForBbox, espacesIncomplets } from './airspaces.js';
 import { loadFreqSources, getServiceFreq } from './freq-sia.js';
 import { getSiaAirfield } from './sia-data.js';
 import { isAeroNight } from './engine.js';
+import { heureReferenceVol } from './notam-hazards.js';
 import { _distToSegmentNm } from './alternates.js';
 import { distanceNm as greatCircleDistanceNm, initialBearingDeg, destinationPoint } from './geo.js';
 function _officialElevFt(icao, apt = null) {
@@ -68,7 +69,8 @@ async function _routeAirspaceGroups(bbox, elevProfile, cruiseAltFt) {
     } catch { return null; }
 }
 // Réserve finale en navigation : 30 min de jour (NCO.OP.125, plus strict que les 20 min de l'arrêté
-// du 24/07/1991 § 5.6.3), 45 min de nuit ; ULM 15 min de jour (arrêté du 17/02/2025, art. 4.1.4).
+// du 24/07/1991 § 5.6.3), 45 min de nuit ; ULM 15 min de jour (arrêté du 17/02/2025, annexe § 4.1.4, inchangé
+// par l'arrêté du 16/03/2026, relu le 06/12/2026). L'ULM vole de jour (art. 3, II, 3°) : la nuit reste à 45 min.
 const RESERVE_MIN_DAY = 30;
 const RESERVE_MIN_NIGHT = 45;
 const RESERVE_MIN_DAY_ULM = 15;
@@ -109,7 +111,8 @@ export function rayonActionLocalNm(min, tasKt) {
     return v * Math.min(m, 600) / 60 / 2;
 }
 // Altitude VRAIE de croisière (M4, audit 23/10) : l'altitude indiquée surestime l'altitude vraie
-// par QNH bas (27,3 ft/hPa) ou air froid (4 ft par 1 000 ft et par °C sous ISA). La marge au relief
+// par QNH bas (27,3 ft/hPa) ou air froid (4 ft par 1 000 ft et par °C sous ISA). Calé au QNH du départ,
+// l'altimètre ne se trompe que si le QNH baisse en route : la retenue QNH est un pire cas, dit comme tel. La marge au relief
 // se calcule sur l'altitude vraie, et seul le sens défavorable est appliqué : chaud ou anticyclone
 // ne donnent aucun crédit.
 export function trueCruiseAltitude(cruiseFt, qnh, oat, source = null, elevFt = 0) {
@@ -144,6 +147,32 @@ export function _depQnhOat(fromIcao) {
         const wx = parseMetarQnhOat(lp.raw) || {};
         return (wx.qnh != null || wx.oat != null) ? { ...wx, elevFt: _officialElevFt(fromIcao, getAirportByICAO(fromIcao)) ?? 0 } : null;
     } catch { return null; }
+}
+// METAR propre du terrain de début d'une branche (pas de station voisine : la pression d'un autre terrain
+// n'est pas celle-ci). Absent ou illisible : null, la branche garde le départ.
+async function _legQnhOat(icao) {
+    try {
+        if (!/^[A-Z][A-Z0-9]{3}$/.test(String(icao || ''))) return null;
+        const { fetchMetarWithFallback } = await import('./takeoff-performance.js');
+        const m = await fetchMetarWithFallback(icao);
+        if (!m?.raw || m.from) return null;
+        const wx = parseMetarQnhOat(m.raw) || {};
+        return (wx.qnh != null || wx.oat != null)
+            ? { ...wx, elevFt: _officialElevFt(icao, getAirportByICAO(icao)) ?? 0 } : null;
+    } catch { return null; }
+}
+// Pire cas de deux relevés : QNH le plus bas, température la plus froide (sens défavorable seulement).
+export function pireQnhOat(dep, leg, depIcao, legIcao) {
+    if (!leg) return dep ? { ...dep, source: `METAR ${depIcao}` } : null;
+    if (!dep) return { ...leg, source: `METAR ${legIcao}` };
+    const qnhLeg = leg.qnh != null && (dep.qnh == null || leg.qnh < dep.qnh);
+    const oatLeg = leg.oat != null && (dep.oat == null || leg.oat < dep.oat);
+    return {
+        qnh: qnhLeg ? leg.qnh : dep.qnh,
+        oat: oatLeg ? leg.oat : dep.oat,
+        elevFt: oatLeg ? leg.elevFt : dep.elevFt,
+        source: `METAR ${qnhLeg || oatLeg ? legIcao : depIcao}`,
+    };
 }
 // Marge conseillée : 1 000 ft le jour, 1 500 ft la nuit (FRA.5005 c) 5)).
 export function clearanceMinFt(isNight = false) {
@@ -215,7 +244,12 @@ async function _routeTransitionAlt(points) {
 // Heure de départ du plan : celle choisie par le pilote (params.departMs), sinon maintenant.
 const _departMs = (params) => (Number.isFinite(params?.departMs) ? params.departMs : Date.now());
 // Comme flightIsNight (R69) : nuit dès qu'une partie de [départ, arrivée + réserve] tombe dans la nuit.
-export function localFlightIsNight(icao, tripMin, nowMs = Date.now(), reserveMin = LOCAL_RESERVE_MIN_DAY) {
+// Heure du vol local : celle du verdict (heure choisie sur le TAF, sinon départ prévu, sinon maintenant).
+// Un vol prévu ce soir et préparé l'après-midi est jugé de nuit (audit du 06/12/2026, P2-6).
+export function heureDuVolMs(nowMs = Date.now()) {
+    return heureReferenceVol(nowMs, state.lastParsed, state.manualTargetHour, state.planDepartHour);
+}
+export function localFlightIsNight(icao, tripMin, nowMs = heureDuVolMs(), reserveMin = LOCAL_RESERVE_MIN_DAY) {
     if (typeof SunCalc === 'undefined' || !icao) return false;
     const memo = memoGet(icao);
     const apt = memo?.lat == null ? getAirportByICAO(icao) : null;
@@ -886,13 +920,17 @@ export async function computeMultiLegFlightPlan(route, params) {
     const clearanceRegFt = clearanceMinFt(params.isNight);
     const legalClearanceFt = clearanceLegalFt(params.isNight);
     const depWx = _depQnhOat(waypoints[0]?.icao);
+    // Chaque branche est corrigée sur le pire du départ et de son terrain de début (METAR propre seulement) :
+    // à 300 NM, la pression n'est plus celle du départ (audit du 06/12/2026).
+    const legWx = await Promise.all(legs.map((_, i) => i === 0 ? null : _legQnhOat(waypoints[i]?.icao)));
+    const pireWx = (i) => pireQnhOat(depWx, legWx[i], waypoints[0]?.icao, waypoints[i]?.icao);
     const wpFr = elevReal ? waypointFracs(elevProfile, waypoints) : null;
     let clearance = null;
     const legClearances = [];
     if (elevReal && wpFr) {
         for (let i = 0; i < legs.length; i++) {
-            const trueI = trueCruiseAltitude(legs[i].cruiseAltFt, depWx?.qnh, depWx?.oat,
-                depWx ? `METAR ${waypoints[0]?.icao}` : null, depWx?.elevFt);
+            const wxI = pireWx(i);
+            const trueI = trueCruiseAltitude(legs[i].cruiseAltFt, wxI?.qnh, wxI?.oat, wxI?.source ?? null, wxI?.elevFt);
             const c = evaluateClearance(elevProfile, trueI.trueFt, clearanceRegFt, routeObstacles,
                 wpFr[i], wpFr[i + 1], legalClearanceFt);
             legClearances.push(c);
@@ -906,7 +944,10 @@ export async function computeMultiLegFlightPlan(route, params) {
     }
     const trueCruise = trueCruiseAltitude(params.cruiseAltFt, depWx?.qnh, depWx?.oat,
         depWx ? `METAR ${waypoints[0]?.icao}` : null, depWx?.elevFt);
-    const { groups: routeAirspaces, incomplets: espacesAeriensIncomplets } = await loadRouteAirspaces(elevProfile, params.cruiseAltFt);
+    // Espaces retenus jusqu'à la branche la plus haute : une TMA traversée par une branche montée n'est pas
+    // écartée sur l'altitude de base (audit du 06/12/2026, P2-17).
+    const altPlusHaute = Math.max(params.cruiseAltFt || 0, ...legs.map(l => Number(l?.cruiseAltFt)).filter(Number.isFinite));
+    const { groups: routeAirspaces, incomplets: espacesAeriensIncomplets } = await loadRouteAirspaces(elevProfile, altPlusHaute || params.cruiseAltFt);
 
     const totalReserveL = (reserveMin / 60) * params.fuelBurnLph;
     // Touch-and-go : atterrissage compté comme une étape (perfs, VAC, masse) mais sans forfait sol.

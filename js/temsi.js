@@ -1,8 +1,11 @@
 import { state, escapeHtml } from './core.js';
+import { heureReferenceVol } from './notam-hazards.js';
 import { cachePrevolGet as _idbGet, cachePrevolPut as _idbPut } from './idb.js';
 
 const RELAY_TEMSI = 'https://meteo-relais.papabear56.workers.dev/temsi';
-const IMG_TTL_MS = 12 * 3600 * 1000;
+// Une carte amendée garde la même échéance : l'image est redemandée après 1 h, et la copie gardée ne sert
+// plus que si le relais ne répond pas (audit du 06/12/2026).
+export const IMG_TTL_MS = 3600 * 1000;
 const LIST_TTL_MS = 10 * 60 * 1000;
 
 export async function fetchTemsiList() {
@@ -37,7 +40,7 @@ export async function fetchTemsiImageBlob(type, utc) {
         return blob;
     } catch (e) {
         console.warn('TEMSI image indisponible :', e.message);
-        return null;
+        return hit?.blob instanceof Blob ? hit.blob : null;
     }
 }
 export async function fetchTemsiImage(type, utc) {
@@ -63,9 +66,12 @@ export function nearestEcheance(echeances, targetMs) {
     }
     return best;
 }
-export function temsiTargetMs() {
+// Échéance mise en avant : fin du vol, comptée depuis l'heure du vol (heure choisie sur le TAF, sinon
+// départ prévu, sinon maintenant), pas depuis l'heure où les cartes sont ouvertes (audit du 06/12/2026, P2-8).
+export function temsiTargetMs(nowMs = Date.now()) {
     const totalMin = state._lastNavPlan?.plan?.totalTimeMin;
-    return Date.now() + (Number.isFinite(+totalMin) && +totalMin > 0 ? +totalMin : 60) * 60000;
+    const departMs = heureReferenceVol(nowMs, state.lastParsed, state.manualTargetHour, state.planDepartHour);
+    return departMs + (Number.isFinite(+totalMin) && +totalMin > 0 ? +totalMin : 60) * 60000;
 }
 export async function openTemsiPanel() {
     if (typeof document === 'undefined') return;

@@ -1,6 +1,6 @@
 import { I18N, PALETTE, UNIFIED_RED, REGEX_BLOCKS_PATTERN, TEMPO_LINE_COLOR, sunCacheGet, sunCacheSet } from './core.js';
 import { state } from './core.js';
-import { parseVisiToMeters, parseWindGroupToKt, getCeiling, getFlightCategory, getWeatherIcon, inferUtcMonthOfDay, daysInUtcMonth, traduireCode, findActiveValueAtHour, surfaceLabel, SOFT_SURFACES, refineSiaSurfaceCode, memoGet, escapeHtml } from './core.js';
+import { parseVisiToMeters, parseWindGroupToKt, getCeiling, getFlightCategory, getWeatherIcon, inferUtcMonthOfDay, daysInUtcMonth, traduireCode, findActiveValueAtHour, surfaceLabel, SOFT_SURFACES, refineSiaSurfaceCode, memoGet, escapeHtml, heureTafCourante } from './core.js';
 import { parseWindLoose, parseRvr, parseDirectionalMinVisi, metarDataGaps, hasUnmeasuredCeiling } from './metar.js';
 import { getDeclinationForIcao } from './magvar.js';
 import { themeTokens } from './night-mode.js';
@@ -793,7 +793,7 @@ export function renderWindCompass(containerId, windStr, runways = null, forcedId
 
     if (!wind) {
         state.activeRunwayName = null;
-        host.innerHTML = `${nameHtml}<div class="dash-title">${isFr ? 'Vent' : 'Wind'}</div><div style="flex:1;display:flex;align-items:center;justify-content:center;color:"+T.dim+";">—</div>`;
+        host.innerHTML = `${nameHtml}<div class="dash-title">${isFr ? 'Vent' : 'Wind'}</div><div style="flex:1;display:flex;align-items:center;justify-content:center;color:${T.dim};">—</div>`;
         return;
     }
     
@@ -996,22 +996,25 @@ export function renderWindCompass(containerId, windStr, runways = null, forcedId
     `;
     if (window.lucide && surfHtml) window.lucide.createIcons({ root: host });
 }
+// Vent du TAF à l'heure visée (heure choisie sur le graphique, sinon maintenant), jamais le premier groupe
+// du TAF, qui peut dater de plusieurs heures (audit du 06/12/2026, P2-9). La piste en service prend le
+// groupe de base, comme le verdict (R111) ; la rose montre en plus le vent d'un TEMPO en cours.
+export function ventPisteTaf(parsed, heureVisee = null, { avecTempo = false } = {}) {
+    if (!parsed) return null;
+    if (parsed.isMetar) return parsed.base?.vent?.[0]?.val || null;
+    const h = Number.isFinite(heureVisee) ? heureVisee : heureTafCourante(parsed);
+    if (avecTempo) {
+        const tempo = parsed.tempo || [];
+        for (let i = tempo.length - 1; i >= 0; i--) {
+            if (h >= tempo[i].start && h < tempo[i].end && tempo[i].vent) return tempo[i].vent;
+        }
+    }
+    return findActiveValueAtHour(parsed.base?.vent, h);
+}
 export function publishActiveRunway(apt) {
     const parsed = state.lastParsed;
     if (!apt || !Array.isArray(apt.runways) || !parsed) return;
-    let windStr = null;
-    if (parsed.isMetar) windStr = parsed.base?.vent?.[0]?.val || null;
-    else {
-        const h = state.manualTargetHour;
-        if (h == null) windStr = parsed.base?.vent?.[0]?.val || null;
-        else {
-            windStr = findActiveValueAtHour(parsed.base?.vent, h);
-            const tempoArr = parsed.tempo || [];
-            for (let i = tempoArr.length - 1; i >= 0; i--) {
-                if (h >= tempoArr[i].start && h < tempoArr[i].end && tempoArr[i].vent) { windStr = tempoArr[i].vent; break; }
-            }
-        }
-    }
+    const windStr = ventPisteTaf(parsed, state.manualTargetHour);
     const rwyData = selectBestRunway(apt.runways, parseWindLoose(windStr), state.forcedRunway,
         getDeclinationForIcao(state.requestedIcao || parsed.code, apt), contextePistes(apt.icao || state.requestedIcao || parsed.code, apt));
     state.activeRunwayName = rwyData.active?.name || null;
@@ -1019,15 +1022,6 @@ export function publishActiveRunway(apt) {
 
 export function updateWindCompass(parsedData, targetHour, timeLabel, runways = null, forcedId = null, apt = null) {
     if (!parsedData) return renderWindCompass('wind-compass-container', null);
-    let windStr = null;
-    if (parsedData.isMetar) windStr = parsedData.base?.vent?.[0]?.val || null;
-    else {
-        const h = targetHour; if (h == null) windStr = parsedData.base?.vent?.[0]?.val || null;
-        else {
-            windStr = findActiveValueAtHour(parsedData.base?.vent, h);
-            const tempoArr = parsedData.tempo || [];
-            for (let i = tempoArr.length - 1; i >= 0; i--) if (h >= tempoArr[i].start && h < tempoArr[i].end && tempoArr[i].vent) { windStr = tempoArr[i].vent; break; }
-        }
-    }
+    const windStr = ventPisteTaf(parsedData, targetHour, { avecTempo: true });
     renderWindCompass('wind-compass-container', windStr, runways, forcedId, apt);
 }

@@ -54,7 +54,9 @@ test('Prompt 21 : les trois chargements du GO/NO-GO passent par aRecharger, la c
     const gng = fs.readFileSync(new URL('../js/go-nogo.js', import.meta.url), 'utf8');
     assert.match(gng, /aRecharger\(_trendCharge, icao, Date\.now\(\), RECHARGE_MS\.lente\)/);
     assert.match(gng, /aRecharger\(_sigmetCharge, cle, Date\.now\(\), RECHARGE_MS\.sigmet\)/);
-    assert.match(gng, /aRecharger\(_freezingCharge, icao, Date\.now\(\), RECHARGE_MS\.lente\)/);
+    // Clé « terrain@heure du vol » depuis l'audit du 06/12/2026 (P2-9) : un nouveau créneau recharge l'isotherme.
+    assert.match(gng, /aRecharger\(_freezingCharge, cle, Date\.now\(\), RECHARGE_MS\.lente\)/);
+    assert.match(gng, /const cle = icao \+ '@' \+ Math\.round\(cibleMs \/ 3600000\);/);
     const carte = fs.readFileSync(new URL('../js/regional-map.js', import.meta.url), 'utf8');
     assert.match(carte, /if \(!sigmetEnVigueur\(s\)\) continue;/);
 });

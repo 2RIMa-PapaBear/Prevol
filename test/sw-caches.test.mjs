@@ -110,3 +110,19 @@ test('état hors ligne : complet, fichier élagué puis retéléchargé, fichier
     enLigne = false;
     deepEqual((await sw.etat()).manquants, 1);
 });
+
+test('Audit 06/12, P2-19 : le cache des données (data/*.json) survit à l’activation d’une nouvelle version', async () => {
+    const courant = SRC.match(/CACHE = '(mt-shell-v\d+)'/)[1];
+    const reste = await activer(SRC, ['mt-shell-v1', courant, 'mt-data-v1']);
+    deepEqual(reste, [courant, 'mt-data-v1'].sort());
+});
+
+// Audit du 06/12/2026 : le nom du cache des tuiles de la carte hors ligne est écrit dans sw.js et dans
+// tuiles-couloir.js ; un changement d'un seul côté couperait la carte hors ligne sans erreur.
+test('cache des tuiles hors ligne : même nom dans sw.js et tuiles-couloir.js', async () => {
+    const { readFileSync } = await import('node:fs');
+    const { CACHE_TUILES_ROUTE } = await import('../js/tuiles-couloir.js');
+    const sw = readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
+    const m = sw.match(/const ROUTE_TILES_CACHE = '([^']+)'/);
+    deepEqual(m?.[1], CACHE_TUILES_ROUTE);
+});

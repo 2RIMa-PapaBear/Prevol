@@ -14,16 +14,22 @@ const NB = MAX_FT / PAS_FT; // crans 0 (sol) à NB (10 000 ft) ; NB + 1 = Tout
 export const altitudeDuCran = (c) => (c > NB ? null : Math.max(0, c) * PAS_FT);
 export const cranDeAltitude = (ft) => (ft == null ? NB + 1 : Math.round(Math.min(MAX_FT, Math.max(0, ft)) / PAS_FT));
 
-export function lireAltitudeJauge() {
+// Réglage gardé 12 h, puis retour à « Tout » : une jauge oubliée ne masque plus, des jours plus tard, une zone
+// active par NOTAM dont le plancher est au-dessus du cran (audit du 06/12/2026). Un ancien réglage sans date
+// (simple nombre) est ignoré.
+export const JAUGE_DUREE_MS = 12 * 3600 * 1000;
+export function lireAltitudeJauge(nowMs = Date.now()) {
     try {
         const s = localStorage.getItem(LS);
         if (s === null || s === '') return null;
-        const v = Number(s);
+        const o = JSON.parse(s);
+        const v = Number(o?.ft);
+        if (!Number.isFinite(o?.ts) || nowMs - o.ts > JAUGE_DUREE_MS) return null;
         return Number.isFinite(v) && v >= 0 && v <= MAX_FT && v % PAS_FT === 0 ? v : null;
     } catch { return null; }
 }
 function _ecrire(ft) {
-    try { if (ft == null) localStorage.removeItem(LS); else localStorage.setItem(LS, String(ft)); } catch { }
+    try { if (ft == null) localStorage.removeItem(LS); else localStorage.setItem(LS, JSON.stringify({ ft, ts: Date.now() })); } catch { }
 }
 
 // Jauge utile (au moins un groupe filtrable coché) ; les cartes s'abonnent pour se cacher ou paraître.

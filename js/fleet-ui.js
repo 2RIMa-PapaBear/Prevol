@@ -5,7 +5,7 @@ import {
     exportFleetData, importFleetData, addFleetData, aircraftAlreadyInFleet, normalizeFleetImport,
     exportAircraftData, importAircraftData,
 } from './aircraft-fleet.js';
-import { searchAircraft, AIRCRAFT_DB } from './aircraft-database.js';
+import { searchAircraft, AIRCRAFT_DB, estModeleGenerique } from './aircraft-database.js';
 import { choisirIntegre } from './confirm-modal.js';
 import { normImmat, chercherImmat, libelleFiche, fichesProches } from './immat.js';
 import {
@@ -105,7 +105,7 @@ function _render() {
         html += `
             <div class="fleet-item ${isActive ? 'fleet-item-active' : ''}" data-id="${_esc(ac.id)}">
                 <div class="fleet-item-info">
-                    <div class="fleet-item-name">${_esc(ac.name)} ${ac.registration ? `<span class="fleet-item-reg">(${_esc(ac.registration)})</span>` : ''}${ac.wb ? ` <span class="fleet-wb-badge" title="${isFr ? 'Centrage configuré' : 'Weight & balance configured'}">${isFr ? 'centrage' : 'W&B'}</span>` : ''}</div>
+                    <div class="fleet-item-name">${_esc(ac.name)} ${ac.registration ? `<span class="fleet-item-reg">(${_esc(ac.registration)})</span>` : ''}${ac.wb ? ` <span class="fleet-wb-badge" title="${isFr ? 'Centrage configuré' : 'Weight & balance configured'}">${isFr ? 'centrage' : 'W&B'}</span>` : ''}${ac.distancesParDefaut ? ` <span class="fleet-wb-badge fleet-defaut-badge" title="${isFr ? 'Roulage et 50 ft absents de la fiche : valeurs du DR400-120 en attendant les vôtres' : 'Ground roll and 50 ft missing: DR400-120 values until you enter yours'}">${isFr ? 'distances DR400 par défaut' : 'default DR400 distances'}</span>` : ''}</div>
                     <div class="fleet-item-stats">
                         <span title="${isFr ? 'Roulement au niveau mer/ISA' : 'Ground roll at SL/ISA'}">${ac.groundRoll} ft</span>
                         <span>·</span>
@@ -162,6 +162,7 @@ function _render() {
                     ${AIRCRAFT_DB.map((a, i) => `<option value="${i}">${_esc(a.name)}</option>`).join('')}
                 </select></label>
             </div>
+            <p id="fleet-generic-note" class="fleet-from-note fleet-generic-note" role="status" hidden></p>
             <p id="fleet-from-db-note" class="fleet-from-note" role="status" hidden>${isFr ? 'Fiche chargée — « Enregistrer et ajouter » pour l’ajouter à la flotte.' : 'Sheet loaded — “Save and add” to add it to the fleet.'}</p>
             <div class="fleet-form-row">
                 <label>${isFr ? 'Nom / modèle' : 'Name / model'}<div class="fleet-name-field">
@@ -198,6 +199,7 @@ function _render() {
             <div class="fleet-form-row">
                 <label title="${isFr ? 'Distances d\u2019atterrissage POH niveau mer/ISA (roulement et franchissement 50 ft) — alimentent la section Atterrissage quand le terrain observé est la destination' : 'POH landing distances at SL/ISA (roll and 50 ft) — feed the Landing section when the observed field is the destination'}">${isFr ? 'Atterr. roulement (ft)' : 'Landing roll (ft)'}<input type="number" id="fleet-ldg-roll" placeholder="${isFr ? 'ex. 725' : 'e.g. 725'}" min="0" step="10"></label>
                 <label>${isFr ? 'Atterr. 50ft (ft)' : 'Landing 50ft (ft)'}<input type="number" id="fleet-ldg-50ft" placeholder="${isFr ? 'ex. 1400' : 'e.g. 1400'}" min="0" step="10"></label>
+                <label title="${isFr ? 'Vitesse d’approche finale du manuel (IAS). Elle règle la majoration du vent arrière à l’atterrissage (Safety Sense 7 : +40 % pour un vent arrière de 10 % de cette vitesse). Vide : 50 kt, soit +8 % par nœud.' : 'Final approach speed from the flight manual (IAS). It sets the landing tailwind increase (Safety Sense 7: +40 % for a tailwind of 10 % of this speed). Empty: 50 kt, i.e. +8 % per knot.'}">${isFr ? 'Vit. approche (kt)' : 'Approach speed (kt)'}<input type="number" id="fleet-vapp" placeholder="${isFr ? 'ex. 65' : 'e.g. 65'}" min="30" max="150" step="1"></label>
             </div>
             <details class="fleet-wb" id="fleet-wb-section">
                 <summary>
@@ -515,9 +517,22 @@ function _renderSuggest(query) {
     });
 }
 
+// Modèle générique repris : avertissement visible jusqu'à la remise à zéro du formulaire (P2-18).
+function _noteModele(ac) {
+    const note = document.getElementById('fleet-generic-note');
+    if (!note) return;
+    const isFr = state.lang === 'fr';
+    note.hidden = !estModeleGenerique(ac);
+    if (!note.hidden) {
+        note.textContent = isFr
+            ? `Valeurs du modèle générique « ${ac.name} » : distances de décollage moyennes, ni centrage ni chiffres de votre avion. Complétez la fiche avec son manuel de vol et sa dernière pesée avant de préparer un vol.`
+            : `Values from the generic “${ac.name}” template: average take-off distances, no weight & balance and nothing specific to your aircraft. Complete the sheet from its flight manual and latest weighing report before preparing a flight.`;
+    }
+}
 function _applySuggestion(ac) {
     const nameEl = document.getElementById('fleet-name');
     if (!ac) return;
+    _noteModele(ac);
     const editId = document.getElementById('fleet-edit-id')?.value;
     if (editId) {
         const existing = getFleet().find(a => a.id === editId);
@@ -533,6 +548,7 @@ function _applySuggestion(ac) {
             set('fleet-50ft', ac.fiftyFt);
             set('fleet-ldg-roll', ac.ldgRoll);
             set('fleet-ldg-50ft', ac.ldgFifty);
+            set('fleet-vapp', ac.approachSpeedKt);
             set('fleet-cruise', ac.cruiseSpeedKt);
             set('fleet-burn', ac.fuelBurnLph);
             set('fleet-unusable', ac.unusableFuelL);
@@ -570,6 +586,7 @@ function _applySuggestion(ac) {
     const ext = [
         ['fleet-ldg-roll', ac.ldgRoll],
         ['fleet-ldg-50ft', ac.ldgFifty],
+        ['fleet-vapp', ac.approachSpeedKt],
         ['fleet-cruise', ac.cruiseSpeedKt],
         ['fleet-burn', ac.fuelBurnLph],
         ['fleet-unusable', ac.unusableFuelL],
@@ -627,6 +644,7 @@ function _fillForm(id) {
     document.getElementById('fleet-dayonly').checked = !!ac.vfrDayOnly;
     document.getElementById('fleet-ldg-roll').value = ac.ldgRoll || '';
     document.getElementById('fleet-ldg-50ft').value = ac.ldgFifty || '';
+    document.getElementById('fleet-vapp').value = ac.approachSpeedKt || '';
 
     _wbDraft = ac.wb ? _wbDraftFrom(ac) : _defaultWbDraft();
     _wbTouched = false; _wbRemove = false;
@@ -637,6 +655,7 @@ function _fillForm(id) {
     _modeAjoutFiche(false);
 }
 function _resetForm() {
+    _noteModele(null);
     const isFr = state.lang === 'fr';
     document.getElementById('fleet-edit-id').value = '';
     document.getElementById('fleet-name').value = '';
@@ -658,6 +677,7 @@ function _resetForm() {
     document.getElementById('fleet-dayonly').checked = false;
     document.getElementById('fleet-ldg-roll').value = '';
     document.getElementById('fleet-ldg-50ft').value = '';
+    document.getElementById('fleet-vapp').value = '';
     _wbDraft = _defaultWbDraft();
     _wbTouched = false; _wbRemove = false;
     _renderWbSection();
@@ -883,6 +903,7 @@ function _doSave() {
     const reserveExtra = document.getElementById('fleet-reserve-extra').value.trim();
     const ldgRoll = document.getElementById('fleet-ldg-roll').value.trim();
     const ldgFifty = document.getElementById('fleet-ldg-50ft').value.trim();
+    const vapp = document.getElementById('fleet-vapp').value.trim();
 
     const data = {
         name,
@@ -903,6 +924,7 @@ function _doSave() {
         vfrDayOnly: document.getElementById('fleet-dayonly').checked,
         ldgRoll: ldgRoll || null,
         ldgFifty: ldgFifty || null,
+        approachSpeedKt: vapp || null,
     };
     if (_wbRemove) {
         data.wb = null;

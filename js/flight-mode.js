@@ -1,4 +1,4 @@
-import { state, signalerModuleIndisponible } from './core.js';
+import { state, signalerModuleIndisponible, I18N } from './core.js';
 import { showAlternates } from './alternates.js';
 import { clearElevationChart } from './elevation-chart.js';
 import { openRegionalMap } from './regional-map.js';
@@ -83,11 +83,12 @@ export function toggleFlightMode() {
 function updateToggleLabels() {
     const toggle = document.getElementById('flight-mode-toggle');
     if (!toggle) return;
-    const lang = state.lang || 'fr';
+    // Libellés lus dans I18N (audit du 06/12/2026), comme le titre du bouton.
+    const L = I18N[state.lang] || I18N.fr;
     const localLbl = toggle.querySelector('.seg-local');
     const navLbl = toggle.querySelector('.seg-nav');
-    if (localLbl) localLbl.textContent = lang === 'fr' ? 'Local' : 'Local';
-    if (navLbl) navLbl.textContent = lang === 'fr' ? 'Navigation' : 'Nav';
+    if (localLbl) localLbl.textContent = L.flightModeLocal;
+    if (navLbl) navLbl.textContent = L.flightModeNav;
 }
 export function initFlightMode() {
     const navInitiale = document.getElementById('route-planner')?.dataset.navInitiale === '1';

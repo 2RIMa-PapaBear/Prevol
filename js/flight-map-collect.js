@@ -2,10 +2,11 @@
 import { chargerJson } from './json-compresse.js';
 import {
     AIRSPACE_STYLE, AIRSPACE_GROUPS, MAX_BASE_FT, _limitFt, _limitTxt, _rdpKey,
-    _expandFileItem, _decodeType, _decodeIcaoClass, _geometryToLatLngs, fetchAirspacesForBbox,
-    _ctrLabelNom, _ctrLabelAlt, _ctrLabelFreq,
+    _expandFileItem, _decodeType, _decodeIcaoClass, _geometryToLatLngs, fetchAirspacesForBbox, espacesIncomplets,
+    _ctrLabelNom, _ctrLabelAlt, _ctrLabelFreq, zoneSunTimes,
 } from './airspaces.js';
-import { zoneActiveToday } from './azba.js';
+import { zoneActiveToday, zoneActivation } from './azba.js';
+import { zonePPermanente, routeTraverseAnneau } from './route-zones.js';
 import { computeMapBounds, pickTileZoom, safeTileRange, mapArea } from './flight-map-pdf.js';
 import { loadZoneFreqServices, zoneFreqInfo, terrainFreqText } from './airspace-freq.js';
 import { parseRadioPoints } from './radio-points.js';
@@ -28,7 +29,7 @@ export function chosenGroups() {
     if (!boxes.length) return null;
     return new Set(boxes.filter(b => b.checked).map(b => b.dataset.rpAirgroup));
 }
-export function normalizeZones(items, { notams = [], now = Date.now(), services = null, groups = null } = {}) {
+export function normalizeZones(items, { notams = [], now = Date.now(), services = null, groups = null, routePts = null } = {}) {
     const kindToGroup = {};
     for (const [g, def] of Object.entries(AIRSPACE_GROUPS)) for (const k of def.kinds) kindToGroup[k] = g;
     const allowed = groups === null ? null : new Set(
@@ -45,12 +46,22 @@ export function normalizeZones(items, { notams = [], now = Date.now(), services 
         if (!as._sia && (as.type === 10 || as.type === 11 || as.type === 27)) continue;
         const baseFt = _limitFt(as.lowerLimit ?? as.lower) ?? 0;
         if (baseFt > MAX_BASE_FT) continue;
-        if (allowed && !allowed.has(kind0)) continue;
+        // Comme à l'écran : une zone active (AZBA, NOTAM) ou une zone P permanente traversée par la route
+        // figure toujours, même groupe décoché (audit du 06/12/2026, P2-11).
+        const allumee = () => {
+            if (kind0 === 'PROHIBITED' && Array.isArray(routePts) && routePts.length >= 2 && zonePPermanente(as.hor)) {
+                const rk = (as.radius && typeof as.radius.value === 'number') ? as.radius.value : 5;
+                if (_geometryToLatLngs(as.geometry, rk).some(r => routeTraverseAnneau(routePts, r))) return true;
+            }
+            const cle = _rdpKey(as.name);
+            return !!(cle && notams.length) && zoneActivation(cle, notams, now, zoneSunTimes(as, now))?.status === 'ACTIVE';
+        };
+        if (allowed && !allowed.has(kind0) && !allumee()) continue;
 
         const kind = kind0;
         const color = PRINT_COLORS[kind] || PRINT_COLORS.OTHER;
         const dashedAzba = notams.length > 0
-            && !zoneActiveToday({ hor: as.hor, key: _rdpKey(as.name) }, notams, now, null);
+            && !zoneActiveToday({ hor: as.hor, key: _rdpKey(as.name) }, notams, now, zoneSunTimes(as, now));
         const radiusKm = (as.radius && typeof as.radius.value === 'number') ? as.radius.value : 5;
         const rings = _geometryToLatLngs(as.geometry, radiusKm);
         if (!rings.length) continue;
@@ -277,8 +288,12 @@ export async function collectNavaids(bounds, route) {
     const inBox = all.filter((n) => n.lat >= bounds.minLat && n.lat <= bounds.maxLat
         && n.lon >= bounds.minLon && n.lon <= bounds.maxLon);
     const d2 = (n) => Math.min(...(route || []).map((p) => (p.lat - n.lat) ** 2 + (p.lon - n.lon) ** 2));
-    return inBox.sort((a, b2) => d2(a) - d2(b2)).slice(0, 24);
+    // Les 24 plus proches de la route ; le nombre de moyens omis est gardé pour la légende (audit du 06/12/2026).
+    const retenus = inBox.sort((a, b2) => d2(a) - d2(b2)).slice(0, NAVAIDS_MAX);
+    retenus.omis = Math.max(0, inBox.length - NAVAIDS_MAX);
+    return retenus;
 }
+export const NAVAIDS_MAX = 24;
 // Fichiers des activités aériennes (parachutage, voltige, ballon, aéromodélisme, planeurs).
 export const ACTIVITES_FICHIERS = { para: 'parachutage', voltige: 'voltige', ballon: 'ballon', aeromodelisme: 'aeromodelisme', planeur: 'planeur' };
 // Sites d'activités dans l'emprise de la carte : [{ kind, site }].
@@ -308,7 +323,7 @@ export async function collectActivites(bounds, kinds = null) {
 }
 export async function buildFlightMapData({
     isFr = true, generatedLabel = '', routeLabel = '',
-    route = [], alternates = [], notams = [],
+    route = [], alternates = [], notams = [], heureVolMs = Date.now(),
 } = {}) {
     if (!route.length && !alternates.length) return null;
     const bounds = computeMapBounds(route, alternates, { aspect: mapArea().w / mapArea().h });
@@ -317,10 +332,14 @@ export async function buildFlightMapData({
 
     let tiles = null;
     try { tiles = await compositeBasemapTiles(bounds, range, chosenBasemap()); } catch {  }
+    // Espaces non chargés (hors ligne, cellule en échec, base SIA d'un autre cycle) : la carte le dit, comme le
+    // profil d'élévation (« ESPACES AÉRIENS INCOMPLETS ») ; audit du 06/12/2026.
     let items = [];
+    let espacesKo = false;
     try {
         items = await fetchAirspacesForBbox(bounds.minLat, bounds.minLon, bounds.maxLat, bounds.maxLon) || [];
-    } catch {  }
+    } catch { espacesKo = true; }
+    try { espacesKo = espacesKo || await espacesIncomplets(bounds.minLat, bounds.minLon, bounds.maxLat, bounds.maxLon); } catch {  }
     let services = null;
     try { services = await loadZoneFreqServices(); } catch {  }
     const withTerrainFreq = async (pts) => {
@@ -336,7 +355,11 @@ export async function buildFlightMapData({
     const routeT = await withOaciInfo(await withTerrainFreq(route));
     const alternatesT = await withOaciInfo(await withTerrainFreq(alternates));
 
-    const zones = normalizeZones(items, { notams, now: Date.now(), services, groups: chosenGroups() });
+    const groupes = chosenGroups();
+    const routePts = (route || []).filter(p => Number.isFinite(p?.lat) && Number.isFinite(p?.lon)).map(p => [p.lat, p.lon]);
+    const zones = normalizeZones(items, { notams, now: heureVolMs, services, groups: groupes, routePts });
+    // Aucun groupe coché : la carte le dit, pour qu'une carte sans espaces ne passe pas pour un ciel libre.
+    const sansGroupe = groupes !== null && groupes.size === 0;
     const legend = zoneLegend(zones, isFr);
     const hasAzbaDash = zones.some((zn) => zn.dashed && zn.kind !== 'SIV');
     const navaids = await collectNavaids(bounds, route);
@@ -346,9 +369,17 @@ export async function buildFlightMapData({
         isFr, generatedLabel, routeLabel,
         bounds, tiles,
         route: routeT, alternates: alternatesT, zones, legend, navaids, activites,
-        legendNote: hasAzbaDash
-            ? (isFr ? 'Plein : active ou sans info · pointillé : non active ce jour (AZBA)'
-                : 'Solid: active or unknown · dashed: not active today (AZBA)')
-            : '',
+        legendNote: [
+            espacesKo ? (isFr ? 'ESPACES AÉRIENS INCOMPLETS : données non chargées, vérifiez la carte VAC et l\u2019AIP'
+                : 'INCOMPLETE AIRSPACE: data not loaded, check the VAC chart and the AIP') : '',
+            tiles?.missingTiles > 0 ? (isFr ? `Fond de carte incomplet : ${tiles.missingTiles} tuile(s) manquante(s)`
+                : `Incomplete basemap: ${tiles.missingTiles} missing tile(s)`) : '',
+            navaids.omis > 0 ? (isFr ? `Radiophares : les ${NAVAIDS_MAX} plus proches de la route (${navaids.omis} omis)`
+                : `Radio aids: the ${NAVAIDS_MAX} closest to the route (${navaids.omis} omitted)`) : '',
+            sansGroupe ? (isFr ? 'Espaces aériens non cochés sur la carte : seules les zones actives et les P traversées figurent'
+                : 'No airspace group ticked on the map: only active areas and crossed P areas are shown') : '',
+            hasAzbaDash ? (isFr ? 'Plein : active ou sans info · pointillé : non active ce jour (AZBA)'
+                : 'Solid: active or unknown · dashed: not active today (AZBA)') : '',
+        ].filter(Boolean).join('\n'),
     };
 }

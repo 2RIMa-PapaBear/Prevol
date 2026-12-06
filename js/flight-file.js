@@ -8,6 +8,7 @@ import { hasVac, openVac, getVacConsultedTs } from './vac-viewer.js';
 import { getLastMetarObsMs } from './data-age.js';
 import { computeLocalFuelDevis, localFlightIsNight } from './flight-planner.js';
 const _isNav = () => typeof document !== 'undefined' && document.body?.classList.contains('mode-nav');
+export const VAC_CONSULTEE_MS = 24 * 3600 * 1000;
 
 // Couleurs de la palette réduite (variables de thème)
 const LVL = { ok: 'var(--c-ok)', warn: 'var(--c-warn)', danger: 'var(--c-bad)' };
@@ -24,7 +25,13 @@ export function computeFileTiles(i) {
     if (vmc === 'danger' || vmc === 'unverified') w = 'danger';
     else if (vmc === 'caution' && w === 'ok') w = 'warn';
     t.weather = { status: w, metar: m, vmc, taf: i.tafState ?? null, arr: i.arrWeather == null ? null : !!i.arrWeather };
-    if (!i.notamCount) t.notam = { status: 'danger', count: 0 };
+    // Dossier chargé sans aucun NOTAM sur la zone (petit terrain) : vert ou orange selon l'âge, comme un dossier
+    // non vide ; « non chargé » reste rouge (audit du 06/12/2026).
+    if (!i.notamCount && i.notamLoaded && !i.notamTotal) t.notam = {
+        status: (i.notamAgeMin == null || i.notamAgeMin > 30) ? 'warn' : 'ok',
+        count: 0, vide: true, ageMin: i.notamAgeMin,
+    };
+    else if (!i.notamCount) t.notam = { status: 'danger', count: 0 };
     else t.notam = {
         status: (i.notamAgeMin == null || i.notamAgeMin > 30) ? 'warn' : 'ok',
         count: i.notamCount, ageMin: i.notamAgeMin,
@@ -78,14 +85,19 @@ export async function collectFileInputs() {
     const notamTotal = getCurrentNotams().length;
     const notamCount = notamTotal ? getSelectedNotams().length : 0;
     const ts = getLastNotamFetchTs();
-    const notamAgeMin = ts ? Math.round((Date.now() - ts) / 60000) : null;
+    // getLastNotamFetchTs() vaut 0 tant qu'aucun dossier n'est chargé (revue du 06/12/2026).
+    const notamLoaded = ts > 0;
+    const notamAgeMin = notamLoaded ? Math.round((Date.now() - ts) / 60000) : null;
     // VAC à consulter : départ, étapes posées, arrivée, dégagement (mêmes terrains que le PDF).
     const etapes = hasDest ? stopoverIcaos(state.route, state.routePoses) : [];
     const fields = [...new Set([icao, ...etapes, hasDest ? destInput : null, hasDest ? (state.diversionIcao || null) : null]
         .filter(v => v && /^[A-Z][A-Z0-9]{3}$/.test(v)))];
     const vac = [];
     for (const f of fields) {
-        vac.push({ icao: f, hasVac: await hasVac(f), consulted: !!getVacConsultedTs(f) });
+        // Consultation valable 24 h : une carte vue la veille peut avoir été remplacée par un nouveau cycle AIRAC
+        // (audit du 06/12/2026). Au-delà, la tuile repasse à « à consulter ».
+        const vu = getVacConsultedTs(f);
+        vac.push({ icao: f, hasVac: await hasVac(f), consulted: !!vu && Date.now() - vu < VAC_CONSULTEE_MS });
     }
     const loads = resolveLoads(ac.id);
     const fuelOnBoard = loads.fuelL > 0 ? loads.fuelL : null;
@@ -117,7 +129,7 @@ export async function collectFileInputs() {
     return {
         mode, icao, dest: hasDest ? destInput : null,
         metarAgeMin, tafState, arrWeather, vmcLevel,
-        notamCount, notamTotal, notamAgeMin, vac,
+        notamCount, notamTotal, notamAgeMin, notamLoaded, vac,
         fuelRequired, fuelOnBoard, fuelParts,
         fuelImpossible: mode === 'nav' && !!state._lastNavPlan?.plan?.fuel?.impossible,
         diversion: mode === 'nav' ? !!state.diversionIcao : null,
@@ -218,7 +230,7 @@ export function tileReason(key, t, inp, isFr) {
         if (x.vmc === 'caution') return isFr ? 'conditions VMC limites' : 'marginal VMC';
         return '';
     }
-    if (key === 'notam') return x.count ? (isFr ? 'dossier de plus de 30 min' : 'briefing older than 30 min') : (isFr ? 'dossier NOTAM non chargé' : 'NOTAM briefing not loaded');
+    if (key === 'notam') return (x.count || x.vide) ? (isFr ? 'dossier de plus de 30 min' : 'briefing older than 30 min') : (isFr ? 'dossier NOTAM non chargé' : 'NOTAM briefing not loaded');
     if (key === 'vac') {
         const restes = x.items.filter(v => !v.consulted).map(v => v.icao);
         return (isFr ? 'à consulter : ' : 'to view: ') + restes.join(', ');
@@ -288,9 +300,9 @@ export async function showFlightFile(forceIcao) {
         ? !!inp.dest
         : ['weather', 'notam', 'fuel', 'perf', 'wb'].every(k => t[k]?.status === 'ok');
     const vacRows = t.vac.items.map(v => {
-        const seen = getVacConsultedTs(v.icao);
+        const seen = v.consulted ? getVacConsultedTs(v.icao) : null;
         const seenLbl = seen
-            ? new Date(seen).toLocaleTimeString([], { timeZone: 'UTC', hour: '2-digit', minute: '2-digit', hour12: false }) + ' UTC'
+            ? new Date(seen).toISOString().replace(/^\d{4}-(\d{2})-(\d{2})T(\d{2}:\d{2}).*$/, '$2/$1 $3') + ' UTC'
             : null;
         return `<div style="display:flex; align-items:center; gap:6px;">
             <span style="font-family:'DM Mono',monospace; font-weight:700;">${escapeHtml(v.icao)}</span>
@@ -304,14 +316,16 @@ export async function showFlightFile(forceIcao) {
             ${_tile('weather', 'cloud-sun', isFr ? 'Météo' : 'Weather', t.weather.status,
                 ({ ok: 'VMC · ', caution: isFr ? 'VMC limites · ' : 'Marginal VMC · ', danger: 'IMC · ', unverified: isFr ? 'VMC non vérifiables · ' : 'VMC unverified · ' }[t.weather.vmc] || '')
                 + `METAR ${inp.metarAgeMin != null ? _min(inp.metarAgeMin, isFr) : '—'}`
-                + `${inp.arr != null ? ` · ${isFr ? 'arrivée' : 'dest.'} ${t.weather.arr ? '✓' : '?'}` : ''}`
+                + `${inp.arrWeather != null ? ` · ${isFr ? 'arrivée' : 'dest.'} ${t.weather.arr ? '✓' : '?'}` : ''}`
                 + (t.weather.taf === 'loaded' ? '' : t.weather.taf === 'none'
                     ? ` · TAF ${isFr ? 'sans objet' : 'n/a'}`
                     : ` · TAF ${isFr ? 'à charger' : 'missing'}`))}
             ${_tile('notam', 'triangle-alert', 'NOTAM', t.notam.status,
                 inp.notamCount
                     ? `${inp.notamCount}/${inp.notamTotal} ${isFr ? 'NOTAM · il y a' : 'NOTAM ·'} ${_min(inp.notamAgeMin, isFr)}`
-                    : (isFr ? 'Aucun dossier chargé' : 'No briefing loaded'))}
+                    : t.notam.vide
+                        ? `${isFr ? 'Aucun NOTAM sur la zone · il y a' : 'No NOTAM in the area ·'} ${_min(inp.notamAgeMin, isFr)}`
+                        : (isFr ? 'Aucun dossier chargé' : 'No briefing loaded'))}
             ${_tile('vac', 'map', 'VAC', t.vac.status,
                 t.vac.items.length ? vacRows : (isFr ? 'Aucune VAC publiée sur ce vol' : 'No VAC charts on this flight'))}
             ${_tile('fuel', 'fuel', isFr ? 'Carburant' : 'Fuel', t.fuel.status,

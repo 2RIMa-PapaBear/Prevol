@@ -7,14 +7,16 @@
 # positifs de harnais QA sur la 1ʳᵉ analyse) et le relais de dev. Les
 # versions de l'action sont maintenues à jour par Dependabot
 # (cf. .github/dependabot.yml, écosystème github-actions).
+#
+# PLUS D'ANALYSE AUTOMATIQUE : le workflow est désactivé sur GitHub depuis le
+# 06/10/2026. Il ne part plus à chaque push ni chaque lundi, seulement à la
+# main (onglet Actions > CodeQL > Run workflow, après l'avoir réactivé), par
+# exemple avant une série prod (audit du 06/12/2026, P2-3).
 # ============================================================================
 name: CodeQL
 
 on:
-  push:
-    branches: [Version-2.0]
-  schedule:
-    - cron: '17 3 * * 1'   # lundi 03:17 UTC (05:17 Paris), creux trafic
+  workflow_dispatch:
 
 jobs:
   analyze:

@@ -103,7 +103,10 @@ export function cloudTopFt(section, minCoverPct = 15) {
     }
     return top;
 }
-function _parseLocation(d, targetMs, groundFt) {
+// Heure de passage hors de la prévision AROME (au-delà d'environ 48 h) : pas de colonne plutôt que la dernière
+// heure disponible présentée comme celle du vol (audit du 06/12/2026).
+export const ECART_HEURE_MAX_MS = 90 * 60 * 1000;
+export function _parseLocation(d, targetMs, groundFt) {
     const h = d?.hourly;
     if (!h || !Array.isArray(h.time) || h.time.length === 0) return null;
     let i = 0, best = Infinity;
@@ -113,6 +116,7 @@ function _parseLocation(d, targetMs, groundFt) {
         const dd = Math.abs(t - targetMs);
         if (dd < best) { best = dd; i = k; }
     }
+    if (best > ECART_HEURE_MAX_MS) return null;
 
     const levels = [];
     for (const p of LEVELS_HPA) {

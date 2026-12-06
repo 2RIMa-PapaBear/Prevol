@@ -91,7 +91,10 @@ export function rafraichirRayonLocal() {
     }
     _poserDegrade(_cercle._path, couleur);
     const nord = destinationPoint(ll.lat, ll.lon, 0, rayonNm);
-    const html = `<span class="rayon-local-etiquette" title="${titre.replace(/"/g, '&quot;')}">${min} min · ${nmTxt} NM</span>`;
+    // L'étiquette visible dit elle-même « vent nul » et la vitesse par défaut, pas seulement l'infobulle : par vent
+    // fort, le retour face au vent n'est pas tenu dans ce cercle (audit du 06/12/2026).
+    const precision = `${isFr ? 'vent nul' : 'no wind'}${tasDefaut ? ` · ${tas} kt ${isFr ? 'par défaut' : 'default'}` : ''}`;
+    const html = `<span class="rayon-local-etiquette" title="${titre.replace(/"/g, '&quot;')}">${min} min · ${nmTxt} NM · ${precision}</span>`;
     const icon = L.divIcon({ className: 'rayon-local-icone', html, iconSize: null, iconAnchor: [0, 0] });
     if (!_etiquette) {
         _etiquette = L.marker([nord.lat, nord.lon], { icon, interactive: false, keyboard: false, zIndexOffset: 300 }).addTo(_map);

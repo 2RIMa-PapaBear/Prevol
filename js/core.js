@@ -55,10 +55,25 @@ export function catColorRgba(cat, alpha = 0.2) {
 
 export const I18N = {
     fr: {
+        azbaAbsent: "Activité RTBA inconnue : relevé AZBA indisponible. Aucune zone RTBA n'est allumée sur la carte ; consultez les NOTAM AZBA.",
+        azbaAncien: "Activité RTBA inconnue : dernier relevé AZBA à {h}, il y a plus de 12 h. Consultez les NOTAM AZBA.",
         majDisponible: "Nouvelle version de Prévol disponible. Rechargez pour l'utiliser : la page ouverte peut mal fonctionner d'ici là.",
         majRecharger: "Recharger",
         horsLigneIncomplet: "Copie hors ligne incomplète : certaines fonctions manqueront sans réseau. Reconnectez-vous avant le vol : Prévol la complète dès que le réseau revient.",
         horsLigneCompris: "Compris",
+        stockagePlein: "Stockage du navigateur plein : les copies hors ligne (cartes, zones, VAC, cartes météo) ne s'enregistrent plus. Libérez de la place (cartes hors ligne enregistrées) avant de partir sans réseau.",
+        stockageEchec: "Le navigateur refuse d'enregistrer les copies hors ligne (cartes, zones, VAC, cartes météo) : sans réseau, elles manqueront. Rechargez la page ; en navigation privée, ce stockage peut être bloqué.",
+        vacIllisible: "Carte VAC de {code} illisible : la copie enregistrée est effacée, réessayez en ligne.",
+        vacBadgeNonVerifie: "enregistrée · cycle {cycle} non vérifié",
+        vacBadgeEnregistree: "enregistrée",
+        vacBadgeTelechargee: "téléchargée",
+        vacPdfEchec: "Le PDF n'a pas pu être produit (saisies comprises). Réessayez, ou ouvrez la carte dans un onglet.",
+        elevReliefInconnu: "relief ?",
+        elevMargeInconnue: "marge ?",
+        altTafEtaDanger: "TAF sous les minima à l'arrivée",
+        obstBasePerimee: "Base d'obstacles d'un cycle AIRAC périmé (hors ligne) : des obstacles récents peuvent manquer, vérifiez la carte VAC.",
+        parcsAltNonVerifiee: "non vérifiée (relief indisponible)",
+        parcsReliefIndispo: "Relief indisponible : la hauteur de 1 000 m sol au-dessus du cœur n'a pas pu être vérifiée.",
         fpEspacesIncomplets: "Espaces aériens incomplets sur cette route : une partie des zones (CTR, TMA, zones R, D, P) n'a pas pu être chargée. Reconnectez-vous et recalculez avant le vol.",
         fpVentIndisponible: "Vent prévu indisponible : cap, vitesse sol, temps de vol et carburant sont calculés sans vent. Prévoyez une marge et recalculez une fois le réseau revenu.",
         fleetNotSaved: "Fiche avion non enregistrée : le stockage du navigateur est plein ou bloqué. Ces valeurs restent utilisées jusqu'à la fermeture de Prévol ; vérifiez-les avant chaque vol.",
@@ -88,6 +103,11 @@ export const I18N = {
         errInvalidHpp: "Format d'heure invalide. Utilisez HH:MM.",
         searchInProgress: "Recherche en cours...",
         localTimeFormat: " (Il est actuellement {time} à {name} : {temp}°C, QNH {qnh} hPa [estimation Open-Meteo])",
+        fuseauEstime: "heure de l'appareil, fuseau du terrain inconnu",
+        airacMaj: ", mise à jour du {date}",
+        airacPerime: " — CYCLE PÉRIMÉ (le {date}), mettez les données à jour",
+        airacPerimeTitre: "Les données SIA (espaces, VAC, pistes) datent d'un cycle AIRAC expiré.",
+        stationRemplacement: "{code} à {nm} NM",
         footerWarning: "Avertissement : outil d’aide à la préparation du vol. Il ne remplace ni les sources officielles (SIA, SOFIA, Météo-France), ni le manuel de vol, ni le jugement du pilote ; le commandant de bord reste seul responsable de ses décisions.",
         legClr: "Clair", legFew: "Peu", legSct: "Épars",
         legBkn: "Fragmenté", legOvc: "Couvert", legVv: "Invisible",
@@ -145,6 +165,10 @@ export const I18N = {
         alertWindWarn: "Vent fort",
         alertWindDang: "Vent très fort",
         alertGustWarn: "Rafales fortes",
+        alertTempHigh: "Forte chaleur",
+        alertTempLow: "Grand froid",
+        alertQnhHigh: "QNH très élevé",
+        alertQnhLow: "QNH très bas",
         alertGustDang: "Rafales critiques",
         alertsTitle: "ALERTES MINIMA VFR",
         configThresholds: "Configurer",
@@ -251,7 +275,7 @@ export const I18N = {
         syncErrTaille: "Données trop volumineuses pour la synchronisation.",
         syncErrBloc: "Les données du serveur sont illisibles avec ce code.",
         syncQrAlt: "QR code du lien de synchronisation",
-        utilSettings: "Réglages", settingsLang: "English", settingsFleet: "Flotte", settingsFleetTitle: "Gérer les avions de la flotte",
+        utilSettings: "Réglages", settingsLang: "English", settingsFleet: "Flotte", settingsFleetTitle: "Gérer les avions de la flotte", settingsNight: "Qualifié VFR de nuit", settingsNightTitle: "Cochez si vous détenez la qualification VFR de nuit : la nuit passe de NO-GO à PRUDENCE sur un avion autorisé de nuit",
         railTitle: "Briefing", railAria: "Étapes du briefing", tabsAria: "Sections du briefing",
         rail_ok: "fait", rail_warn: "à vérifier", rail_bad: "bloquant",
         tabState_ok: "fait", tabState_warn: "à faire", tabState_bad: "alerte",
@@ -345,10 +369,25 @@ export const I18N = {
         notamAgeOld: "dossier NOTAM chargé il y a {age} : actualisez-le avant de partir"
     },
     en: {
+        azbaAbsent: "RTBA activity unknown: AZBA survey unavailable. No RTBA area is lit on the map; check the AZBA NOTAMs.",
+        azbaAncien: "RTBA activity unknown: last AZBA survey at {h}, more than 12 h ago. Check the AZBA NOTAMs.",
         majDisponible: "A new version of Prévol is available. Reload to use it: the open page may not work properly until then.",
         majRecharger: "Reload",
         horsLigneIncomplet: "Offline copy incomplete: some features will be missing without a network. Reconnect before your flight: Prévol completes it as soon as the network is back.",
         horsLigneCompris: "Got it",
+        stockagePlein: "Browser storage full: offline copies (maps, airspaces, VAC charts, weather charts) are no longer saved. Free up space (saved offline maps) before flying without a network.",
+        stockageEchec: "The browser refuses to save offline copies (maps, airspaces, VAC charts, weather charts): they will be missing without a network. Reload the page; private browsing may block this storage.",
+        vacIllisible: "{code} VAC unreadable: the stored copy has been deleted, try again online.",
+        vacBadgeNonVerifie: "stored · cycle {cycle} not checked",
+        vacBadgeEnregistree: "stored",
+        vacBadgeTelechargee: "downloaded",
+        vacPdfEchec: "The PDF could not be produced (with your entries). Try again, or open the chart in a tab.",
+        elevReliefInconnu: "terrain ?",
+        elevMargeInconnue: "margin ?",
+        altTafEtaDanger: "TAF below minima at ETA",
+        obstBasePerimee: "Obstacle database from an expired AIRAC cycle (offline): recent obstacles may be missing, check the VAC chart.",
+        parcsAltNonVerifiee: "not checked (terrain unavailable)",
+        parcsReliefIndispo: "Terrain unavailable: the 1,000 m AGL height over the core could not be checked.",
         fpEspacesIncomplets: "Incomplete airspace on this route: some areas (CTR, TMA, R, D, P zones) could not be loaded. Reconnect and recompute before your flight.",
         fpVentIndisponible: "Forecast wind unavailable: heading, ground speed, flight time and fuel are computed with no wind. Allow a margin and recompute once the network is back.",
         fleetNotSaved: "Aircraft not saved: browser storage is full or blocked. These values stay in use until you close Prévol; check them before each flight.",
@@ -375,6 +414,11 @@ export const I18N = {
         errNetwork: "Connection error. Please check your network.", errInvalidIcao: "Please enter a valid 4-letter code.",
         errInvalidHpp: "Invalid time format. Use HH:MM.", searchInProgress: "Searching...",
         localTimeFormat: " (Currently at {time} in {name}: {temp}°C, QNH {qnh} hPa [Open-Meteo estimate])",
+        fuseauEstime: "device time, airfield time zone unknown",
+        airacMaj: ", updated {date}",
+        airacPerime: " — EXPIRED CYCLE (since {date}), update the data",
+        airacPerimeTitre: "SIA data (airspaces, VAC, runways) come from an expired AIRAC cycle.",
+        stationRemplacement: "{code} at {nm} NM",
         footerWarning: "Warning: flight preparation aid. It does not replace official sources (SIA, SOFIA, weather services), the aircraft flight manual or the pilot’s judgement; the pilot in command remains solely responsible for every decision.",
         legClr: "Clear", legFew: "Few", legSct: "Scattered", legBkn: "Broken", legOvc: "Overcast", legVv: "Invisible",
 
@@ -431,6 +475,10 @@ export const I18N = {
         alertWindWarn: "Strong wind",
         alertWindDang: "Critical wind",
         alertGustWarn: "Strong gusts",
+        alertTempHigh: "High temperature",
+        alertTempLow: "Severe cold",
+        alertQnhHigh: "Very high QNH",
+        alertQnhLow: "Very low QNH",
         alertGustDang: "Critical gusts",
         alertsTitle: "VFR MINIMA ALERTS",
         configThresholds: "Configure",
@@ -537,7 +585,7 @@ export const I18N = {
         syncErrTaille: "Data too large to sync.",
         syncErrBloc: "The server data cannot be read with this code.",
         syncQrAlt: "QR code of the sync link",
-        utilSettings: "Settings", settingsLang: "Français", settingsFleet: "Fleet", settingsFleetTitle: "Manage the aircraft fleet",
+        utilSettings: "Settings", settingsLang: "Français", settingsFleet: "Fleet", settingsFleetTitle: "Manage the aircraft fleet", settingsNight: "Night VFR rated", settingsNightTitle: "Tick if you hold a night VFR rating: night turns from NO-GO to CAUTION on an aircraft approved for night flight",
         railTitle: "Briefing", railAria: "Briefing steps", tabsAria: "Briefing sections",
         rail_ok: "done", rail_warn: "to check", rail_bad: "blocking",
         tabState_ok: "done", tabState_warn: "to do", tabState_bad: "alert",
@@ -710,6 +758,20 @@ export function memoSet(icao, val) {
     state.memo[icao] = val;
 }
 export function memoGet(icao) { return state.memo[icao]; }
+// Fuseau d'un terrain quand Open-Meteo ne répond pas : heure de Paris pour la métropole (codes LF), calculée par
+// le navigateur avec l'heure d'été ; ailleurs, le fuseau de l'appareil, marqué estimé (audit du 06/12/2026).
+export function fuseauRepli(icao, nowMs = Date.now()) {
+    if (/^LF[A-Z]{2}$/.test(String(icao || '').toUpperCase())) {
+        try {
+            const p = Object.fromEntries(new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Paris', hourCycle: 'h23',
+                year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' })
+                .formatToParts(new Date(nowMs)).map(x => [x.type, x.value]));
+            const local = Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour, +p.minute);
+            return { offset: Math.round((local - Math.floor(nowMs / 60000) * 60000) / 1800000) / 2, estime: false };
+        } catch {  }
+    }
+    return { offset: -(new Date(nowMs).getTimezoneOffset() / 60), estime: true };
+}
 export { parseVisiToMeters, parseWindGroupToKt, getCeiling, parseWindLoose, parseRvr } from './metar.js';
 
 export function findActiveValueAtHour(blocks, targetHour) {
@@ -724,7 +786,8 @@ export function parseMetarQnhOat(raw) {
     const s = String(raw || '');
     const mQ = s.match(/\bQ(\d{4})\b/);
     const mA = mQ ? null : s.match(/\bA(\d{4})\b/);
-    const mT = s.match(/\s(M?\d{2})\/M?\d{2}\s/);
+    // Rosée absente (12///) ou groupe en fin de message (M02/M05=) : la température reste lue.
+    const mT = s.match(/\s(M?\d{2})\/(?:M?\d{2}|\/\/)?(?=\s|=|$)/);
     return {
         qnh: mQ ? parseInt(mQ[1], 10)
             : mA ? Math.round(parseInt(mA[1], 10) / 100 * 33.8639)
@@ -1007,10 +1070,10 @@ async function _viaRelais(url, type, ttlSec, prioritaire = false) {
                     if (ttlSec) _relaisCache.set(url, { ts: Date.now(), data });
                     return data;
                 }
-                if (res.status >= 400 && res.status < 500) break;
                 lastErr = new Error('HTTP ' + res.status);
+                if (res.status >= 400 && res.status < 500) break;
             } catch (e) { lastErr = e; }
-            await new Promise(r => setTimeout(r, 1200));
+            if (attempt < 1) await new Promise(r => setTimeout(r, 1200));
         }
         throw lastErr || new Error('relais injoignable');
     }
@@ -1144,6 +1207,9 @@ const _OM_RETRY_BASE = 3000;
 const _OM_TIMEOUT = 10000;
 const _OM_FRESH_MS = 5 * 60 * 1000;
 const _OM_STALE_MS = 30 * 60 * 1000;
+// Repli sur le dernier relevé quand Open-Meteo ne répond pas (erreur réseau, HTTP en erreur, 429 répétés) :
+// 3 h au plus, et jamais présenté comme frais (audit du 06/12/2026, P2-14).
+export const OM_REPLI_MAX_MS = 3 * 3600 * 1000;
 const _OM_IDB = 'openmeteo:v1';
 const _omIdbOpen = () => idbOpen(_OM_IDB, 1, r => r.result.createObjectStore('cache', { keyPath: 'url' }));
 const _omIdbGet = (url) => idbGet(_omIdbOpen, 'cache', url);
@@ -1168,6 +1234,9 @@ async function _omIdbPut(url, data) {
     } catch {  }
 }
 
+export function repliOpenMeteoUtilisable(releve, now = Date.now()) {
+    return !!(releve?.data && Number.isFinite(releve.ts) && now - releve.ts < OM_REPLI_MAX_MS);
+}
 export async function fetchOpenMeteo(url) {
 
     const cached = _omCache.get(url);
@@ -1213,7 +1282,7 @@ async function _omFetchQueued(url) {
                 }
                 if (!res.ok) {
                     console.warn(`Open-Meteo HTTP ${res.status}`);
-                    return null;
+                    break;
                 }
                 const data = await res.json();
                 _omCache.set(url, { data, ts: Date.now() });
@@ -1221,13 +1290,14 @@ async function _omFetchQueued(url) {
                 return data;
             } catch (e) {
                 console.warn('Open-Meteo fetch error:', e.message);
-                return null;
+                break;
             }
         }
-        console.warn('Open-Meteo: 3 retries épuisés pour', url.slice(0, 60), '— dernier relevé connu si disponible');
+        console.warn('Open-Meteo indisponible pour', url.slice(0, 60), '— dernier relevé de moins de 3 h si disponible');
         const stale = await _omIdbGet(url);
-        if (stale?.data) {
-            _omCache.set(url, { data: stale.data, ts: Date.now() });
+        if (repliOpenMeteoUtilisable(stale)) {
+            // Gardé avec sa propre date : l'appel suivant retente le réseau au lieu de le croire frais.
+            _omCache.set(url, { data: stale.data, ts: stale.ts });
             return stale.data;
         }
         return null;
@@ -1306,6 +1376,22 @@ export function signalerHorsLigneIncomplet(incomplet) {
     const btn = el.querySelector('button');
     btn.textContent = tr.horsLigneCompris;
     btn.addEventListener('click', () => { signalerHorsLigneIncomplet.ferme = true; el.remove(); });
+    document.body.appendChild(el);
+}
+// Écriture IndexedDB refusée (événement de idb.js) : un seul bandeau par session, fermable.
+export function signalerStockageEnEchec(quota) {
+    if (typeof document === 'undefined' || signalerStockageEnEchec.vu) return;
+    signalerStockageEnEchec.vu = true;
+    const tr = I18N[state.lang] || I18N.fr;
+    const el = document.createElement('div');
+    el.id = 'bandeau-stockage';
+    el.className = 'bandeau-maj bandeau-hors-ligne';
+    el.setAttribute('role', 'alert');
+    el.innerHTML = '<span></span><button type="button" class="btn-primary"></button>';
+    el.querySelector('span').textContent = quota ? tr.stockagePlein : tr.stockageEchec;
+    const btn = el.querySelector('button');
+    btn.textContent = tr.horsLigneCompris;
+    btn.addEventListener('click', () => el.remove());
     document.body.appendChild(el);
 }
 // Erreur levée par import() quand le module ne peut pas être chargé ou lié (réseau, export absent d'une autre version).

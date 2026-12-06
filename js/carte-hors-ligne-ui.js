@@ -45,7 +45,11 @@ async function _telecharger(urls, cache, signal, onProgres) {
         while (i < urls.length && !signal.aborted) {
             const url = urls[i++];
             try {
-                if (!(await cache.match(url))) {
+                const deja = await cache.match(url);
+                // Tuile déjà gardée : remise en cache pour passer en fin d'ordre d'insertion, l'élagage retire ainsi
+                // d'abord les tuiles des routes les plus anciennes (audit du 06/12/2026).
+                if (deja) await cache.put(url, deja);
+                else {
                     // Une seconde tentative : la Géoplateforme laisse parfois échouer une requête isolée.
                     let rep = await fetch(url, { mode: 'cors', signal }).catch(() => null);
                     if (!rep?.ok && !signal.aborted) rep = await fetch(url, { mode: 'cors', signal });

@@ -2,31 +2,31 @@ import { state } from './core.js';
 import { getWindAtAltitude, fetchWindsAloftMulti } from './winds-aloft.js';
 import { escapeHtml } from './core.js';
 
-const MIN_ZOOM = 6;
 const GRID_CELLS = 9;
 const GRID_MIN_CELLS = 6;
 const MAX_POINTS = 96;
 const _color = (kt) => kt < 10 ? '#94A3B8' : kt < 20 ? '#4ADE80' : kt < 30 ? '#F59E0B' : '#EF4444';
 let _manualAltFt = 2000;
+// En mode nav, les flèches suivent l'altitude de croisière du plan. Un choix dans la liste n'est qu'un réglage
+// d'affichage : il ne réécrit plus l'altitude de croisière (audit du 06/12/2026) et vaut tant que la croisière
+// du plan ne change pas.
+let _choixNav = null;
 
+function _croisierePlan() {
+    if (typeof document === 'undefined' || !document.body?.classList.contains('mode-nav')) return null;
+    const v = parseInt(document.getElementById('fp-cruise-alt')?.value, 10);
+    return Number.isFinite(v) && v > 0 ? v : null;
+}
 export function windLayerAltFt() {
-    if (typeof document === 'undefined') return _manualAltFt;
-    const input = document.getElementById('fp-cruise-alt');
-    if (input && document.body.classList.contains('mode-nav')) {
-        const v = parseInt(input.value, 10);
-        if (Number.isFinite(v) && v > 0) return v;
-    }
-    return _manualAltFt;
+    const croisiere = _croisierePlan();
+    if (croisiere == null) return _manualAltFt;
+    if (_choixNav && _choixNav.croisiere === croisiere) return _choixNav.altFt;
+    return croisiere;
 }
 export function setWindLayerAltFt(altFt, { rerender = null } = {}) {
     _manualAltFt = Number.isFinite(+altFt) && +altFt > 0 ? +altFt : 2000;
-    if (typeof document !== 'undefined' && document.body.classList.contains('mode-nav')) {
-        const input = document.getElementById('fp-cruise-alt');
-        if (input) {
-            input.value = String(_manualAltFt);
-            input.dispatchEvent(new Event('input', { bubbles: true }));
-        }
-    }
+    const croisiere = _croisierePlan();
+    _choixNav = croisiere != null ? { altFt: _manualAltFt, croisiere } : null;
     rerender?.();
 }
 export function buildWindGrid(minLat, minLon, maxLat, maxLon, cells = GRID_CELLS, maxPoints = MAX_POINTS) {
@@ -62,6 +62,18 @@ export async function fetchWindGrid(pts, altFt) {
         console.warn('wind grid fetch failed:', e.message);
         return null;
     }
+}
+// Message bref (6 s) à côté d'un bouton de couche dont les données n'ont pas pu être chargées (audit du 06/12/2026).
+export function signalerIndispo(group, texte) {
+    if (!group || typeof document === 'undefined') return;
+    group.querySelector('.couche-indispo')?.remove();
+    const s = document.createElement('span');
+    s.className = 'couche-indispo';
+    s.setAttribute('role', 'status');
+    s.textContent = texte;
+    s.style.cssText = 'font-size:var(--fs-legende);color:var(--fg-warn, var(--c-warn));margin-left:var(--sp-1);white-space:nowrap;';
+    group.appendChild(s);
+    setTimeout(() => s.remove(), 6000);
 }
 export function mountWindLayer(map, bar) {
     if (!map || !bar || bar.querySelector('.wind-layer-btn')) return;
@@ -104,7 +116,10 @@ export function mountWindLayer(map, bar) {
         if (!pts.length) return;
         const results = await fetchWindGrid(pts, altFt);
         if (myEpoch !== epoch) return;
-        if (!results) return;
+        if (!results) {
+            signalerIndispo(group, isFr ? 'Vent indisponible' : 'Wind unavailable');
+            return;
+        }
 
         for (const r of results) {
             const toward = (r.dir + 180) % 360;

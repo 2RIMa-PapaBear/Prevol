@@ -1,4 +1,5 @@
 import { state, I18N, fetchAvecRelais } from './core.js';
+export const TENDANCE_MIN_H = 2;
 export async function fetchPressureTrend(icao) {
     if (!icao) return null;
     try {
@@ -36,9 +37,15 @@ export async function fetchPressureTrend(icao) {
         const newest = points[points.length - 1];
         const deltaHpa = newest.qnh - oldest.qnh;
         const hoursSpan = (newest.time - oldest.time) / 3600000;
-        if (hoursSpan < 0.5) return null;
-
-        const trendHpaPerHour = deltaHpa / hoursSpan;
+        // Pente des moindres carrés sur tous les relevés, et 2 h d'écart au moins : avec des QNH entiers,
+        // deux relevés à 30 min (1013 puis 1012) donnaient -2 hPa/h sur un simple arrondi (audit du 06/12/2026).
+        if (hoursSpan < TENDANCE_MIN_H) return null;
+        const xs = points.map(p => (p.time - oldest.time) / 3600000);
+        const mx = xs.reduce((s, x) => s + x, 0) / xs.length;
+        const my = points.reduce((s, p) => s + p.qnh, 0) / points.length;
+        let num = 0, den = 0;
+        points.forEach((p, i) => { num += (xs[i] - mx) * (p.qnh - my); den += (xs[i] - mx) ** 2; });
+        const trendHpaPerHour = den > 0 ? num / den : deltaHpa / hoursSpan;
 
         return {
             trendHpaPerHour,

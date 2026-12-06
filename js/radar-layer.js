@@ -182,7 +182,7 @@ export function createPrecipController(map) {
                 </button>
             </div>
             <div class="precip-slider-group">
-                <input type="range" name="precip-frame" aria-label="Horloge animation radar" class="precip-slider" min="0" max="${Math.max(0, radarFrames.length - 1)}" value="${frameIdx}" step="1" aria-label="${isFr ? 'Horloge animation' : 'Animation clock'}">
+                <input type="range" name="precip-frame" class="precip-slider" min="0" max="${Math.max(0, radarFrames.length - 1)}" value="${frameIdx}" step="1" aria-label="${isFr ? 'Horloge animation' : 'Animation clock'}">
                 <span class="precip-time-label">—</span>
             </div>
         `;
@@ -197,6 +197,16 @@ export function createPrecipController(map) {
             radarBtn.setAttribute('aria-pressed', String(radarVisible));
             if (radarVisible) {
                 await _ensureInit();
+                // Les deux sources ont échoué : le bouton s'éteint et le dit (audit du 06/12/2026).
+                if (!_initOk) {
+                    radarVisible = false;
+                    radarBtn.classList.remove('active');
+                    radarBtn.setAttribute('aria-pressed', 'false');
+                    const { signalerIndispo } = await import('./wind-layer.js');
+                    signalerIndispo(radarBtn.parentElement, isFr ? 'Radar indisponible, réessayez plus tard' : 'Radar unavailable, try again later');
+                    _majCurseur();
+                    return;
+                }
                 _showRadarFrame();
                 _syncSliderMax();
             } else {

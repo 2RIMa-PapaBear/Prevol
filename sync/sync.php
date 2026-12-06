@@ -16,6 +16,7 @@ const TAILLE_MAX = 65536;        // octets de bloc chiffré par pilote
 const REQ_PAR_MINUTE = 30;       // par adresse IP
 const OUBLI_JOURS = 400;         // bloc non consulté depuis : effacé
 const BLOCS_MAX = 5000;          // pilotes au plus par base : borne l'espace disque (5000 × 64 Ko ≈ 320 Mo)
+const PURGE_ABANDON_JOURS = 30;  // base pleine : blocs jamais réécrits ni relus depuis, effacés (audit du 06/12/2026)
 
 function repondre(int $code, array $corps): never {
     http_response_code($code);
@@ -101,8 +102,15 @@ if ($methode === 'POST') {
         repondre(409, $b ? ['rev' => $actuelle, 'blob' => $b['blob'], 'maj' => (int)$b['maj']] : ['rev' => 0]);
     }
     if (!$b && (int)$db->query('SELECT COUNT(*) FROM blocs')->fetchColumn() >= BLOCS_MAX) {
-        $db->exec('ROLLBACK');
-        repondre(507, ['erreur' => 'stockage plein']);
+        // Base pleine : des identifiants créés en masse (rev 1, jamais relus) bloqueraient toute inscription
+        // pendant 400 jours. Ceux-là sont effacés d'abord, et l'événement est journalisé. « Jamais relu » :
+        // vu = maj (une lecture avance vu), pour ne pas effacer la sauvegarde unique d'un vrai pilote.
+        $db->prepare('DELETE FROM blocs WHERE rev = 1 AND vu = maj AND vu < ?')->execute([time() - PURGE_ABANDON_JOURS * 86400]);
+        error_log('prevol-sync : base pleine, blocs abandonnés purgés');
+        if ((int)$db->query('SELECT COUNT(*) FROM blocs')->fetchColumn() >= BLOCS_MAX) {
+            $db->exec('ROLLBACK');
+            repondre(507, ['erreur' => 'stockage plein']);
+        }
     }
     $t = time();
     $db->prepare('INSERT INTO blocs (cle, rev, blob, maj, vu) VALUES (?, ?, ?, ?, ?) ON CONFLICT(cle) DO UPDATE SET rev = excluded.rev, blob = excluded.blob, maj = excluded.maj, vu = excluded.vu')

@@ -155,7 +155,8 @@ function _calqueVac(icao, arpRepli) {
             await page.render({ canvasContext: c2, viewport: vp }).promise;
             const blob = await new Promise(res => cv.toBlob(res, 'image/png'));
             if (!blob) return null;
-            return { url: URL.createObjectURL(blob), bounds: geo.bounds, rotDeg: geo.rotDeg, page: geo.page, marges: _margesLaterales(c2, cv.width, cv.height) };
+            // Calage non confirmé et sans calage de secours : la page est posée, mais signalée (audit du 06/12/2026).
+            return { url: URL.createObjectURL(blob), bounds: geo.bounds, rotDeg: geo.rotDeg, page: geo.page, marges: _margesLaterales(c2, cv.width, cv.height), approx: geo.confirme === false };
         } finally { pdf.destroy?.(); }
     })().catch(e => { console.info('Carte VAC : positionnement impossible —', e?.message || e); return null; });
     p.then(r => { if (!r) _vacCalques.delete(code); });
@@ -180,7 +181,9 @@ export function mountCircuitVacButton(row, ctx) {
 
     const st = { active: false, layer: null, layerIcao: null, img: null, rotation: 0, marges: null, icao: null, drawing: false, pendingDraw: null };
 
-    const _style = document.createElement('style');
+    // Une seule feuille de style, même si le bouton est monté plusieurs fois (audit du 06/12/2026).
+    const _style = document.getElementById('vac-circuits-style') || document.createElement('style');
+    _style.id = 'vac-circuits-style';
     _style.textContent = `
         .vac-circuit-btn[aria-pressed="true"] { background:rgba(15,23,42,.92); color:#F8FAFC; }
         .vac-circuit-label { display:flex;align-items:center;gap:5px;padding:3px 8px;border-radius:6px;
@@ -189,7 +192,7 @@ export function mountCircuitVacButton(row, ctx) {
         .vac-circuit-label .vac-badge { background:#F59E0B;color:#1C1917;border-radius:4px;
             padding:1px 4px;font-size:9px;font-weight:800;letter-spacing:.02em; }
         .vac-circuit-label.dark { background:rgba(10,16,30,.92);border-color:rgba(248,250,252,.35);color:#F8FAFC; }`;
-    document.head.appendChild(_style);
+    if (!_style.isConnected) document.head.appendChild(_style);
 
     const allSt = { layer: null, imgs: new Map(), pending: new Set() };
 
@@ -260,12 +263,14 @@ export function mountCircuitVacButton(row, ctx) {
                 _rogner(img, c.marges);
                 // Pages voisines qui se chevauchent : un dégagement proposé ne cache pas un terrain de la route.
                 if (!route.has(icao)) img.bringToBack();
-                allSt.imgs.set(icao, { img });
+                const badge = c.approx ? _badgeApprox(c.bounds, icao).addTo(allSt.layer) : null;
+                allSt.imgs.set(icao, { img, badge });
             }).catch(() => { allSt.pending.delete(icao); });
         }
         for (const [icao, e] of [...allSt.imgs]) {
             if (!route.has(icao) && !proposes.has(icao)) {
                 allSt.layer.removeLayer(e.img);
+                if (e.badge) allSt.layer.removeLayer(e.badge);
                 allSt.imgs.delete(icao);
             }
         }
@@ -290,6 +295,22 @@ export function mountCircuitVacButton(row, ctx) {
                 html: `<svg style="transform: rotate(${deg.toFixed(1)}deg);" width="13" height="9" viewBox="0 0 13 9"><path d="M2.5 1 L10 4.5 L2.5 8" fill="none" stroke="#0B1220" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
             }),
             interactive: false, keyboard: false, zIndexOffset: -350,
+        });
+    }
+
+    // Étiquette posée au bord nord de la page VAC dont le calage automatique n'est pas confirmé.
+    function _badgeApprox(bounds, icao) {
+        const isFrL = isFr();
+        const b = L.latLngBounds(bounds);
+        const dark = !document.documentElement?.classList?.contains('theme-light');
+        return L.marker([b.getNorth(), b.getCenter().lng], {
+            icon: L.divIcon({
+                className: 'vac-circuit-lbl-pin',
+                iconSize: [0, 0],
+                html: `<div class="vac-circuit-label${dark ? ' dark' : ''}"><span>${escapeHtml(icao)}</span>`
+                    + `<span class="vac-badge">${isFrL ? 'calage approximatif' : 'approximate placement'}</span></div>`,
+            }),
+            interactive: false, keyboard: false, zIndexOffset: 500,
         });
     }
 
@@ -356,6 +377,7 @@ export function mountCircuitVacButton(row, ctx) {
                 st.img = L.imageOverlay(calque.url, calque.bounds, { pane: _imgPane(map), interactive: false, className: 'vac-circuit-img' }).addTo(lg);
                 st.rotation = calque.rotDeg;
                 st.marges = calque.marges;
+                if (calque.approx) _badgeApprox(calque.bounds, icao).addTo(lg);
                 any = true;
             } else {
                 any = await _circuitsVectoriels(icao, lg, map);

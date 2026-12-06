@@ -75,6 +75,29 @@ describe('B1 — localFlightIsNight(icao, tripMin, nowMs)', () => {
     });
 });
 
+describe('Audit 06/12, P2-6 — heure du vol local', () => {
+    test('Règlement (UE) 923/2012 art. 2 : vol local prévu à 21:30Z, préparé à 12:00Z → jugé à 21:30Z, donc de nuit (réserve 45 min)', async () => {
+        const { state } = await import('../js/core.js');
+        const avant = { p: state.planDepartHour, h: state.manualTargetHour, l: state.lastParsed };
+        try {
+            state.lastParsed = null; state.manualTargetHour = null; state.planDepartHour = 21.5;
+            const h = fp.heureDuVolMs(T(12, 0).getTime());
+            assert.equal(h, T(21, 30).getTime());
+            assert.equal(fp.localFlightIsNight('LFRV', 60, h), true);
+            assert.equal(fp.localFlightIsNight('LFRV', 60, T(12, 0)), false, 'à l’heure de préparation, le même vol serait de jour');
+        } finally { state.planDepartHour = avant.p; state.manualTargetHour = avant.h; state.lastParsed = avant.l; }
+    });
+    test('R109 : l’heure choisie sur le TAF passe avant le départ prévu ; sans l’une ni l’autre, maintenant', async () => {
+        const { heureReferenceVol } = await import('../js/notam-hazards.js');
+        const taf = { isMetar: false, startYear: 2026, startMonth: 6, startDay: 21 };
+        const now = T(12, 0).getTime();
+        assert.equal(heureReferenceVol(now, taf, 22, 15), T(22, 0).getTime());
+        assert.equal(heureReferenceVol(now, taf, null, 15), T(15, 0).getTime());
+        assert.equal(heureReferenceVol(now, { isMetar: true }, 22, null), now, 'un METAR n’a pas d’heure choisie');
+        assert.equal(heureReferenceVol(now, null, null, null), now);
+    });
+});
+
 describe('B1 — engine.flightIsNight(dep, dest, depMs, durMin)', () => {
     const dep = { lat: 47.2, lon: -1.6 };
     const dest = { lat: 48.7, lon: 2.4 };

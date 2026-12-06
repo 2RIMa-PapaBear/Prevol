@@ -1,5 +1,6 @@
 import { state, fetchAvecRelais } from './core.js';
 import { metarCategorie } from './vfr-minima.js';
+import { metarObsTimeMs, metarAgeMin, AGE_THRESHOLDS } from './data-age.js';
 
 const LS_KEY = 'watchdog-settings';
 const DEFAULT_INTERVAL_MIN = 15;
@@ -69,15 +70,11 @@ async function _check() {
 
         for (const icao of favs) {
             const raw = metarByCode[icao.toUpperCase()];
-            if (!raw) {
-                _lastStates.set(icao, 'UNKNOWN');
-                _updateFavoriteBadge(icao, 'UNKNOWN', isFr);
-                continue;
-            }
-
-            const newState = _evaluateState(raw);
+            const newState = raw ? etatSurveillance(raw) : 'UNKNOWN';
             const oldState = _lastStates.get(icao);
-            if (oldState && _isWorse(newState, oldState)) {
+            // Un terrain connu dont le METAR disparaît ou vieillit est signalé : sa dernière couleur verte ne vaut
+            // plus (audit du 06/12/2026).
+            if (oldState && (_isWorse(newState, oldState) || (newState === 'UNKNOWN' && oldState !== 'UNKNOWN'))) {
                 alerts.push({ icao, oldState, newState, raw });
             }
             _lastStates.set(icao, newState);
@@ -98,6 +95,12 @@ async function _check() {
 let _retryScheduled = false;
 // Minima SERA.5005 en pire cas (classe d'espace inconnue), comme la catégorie de la carte :
 // IMC = NO-GO, LIMITE = prudence, METAR incomplet = inconnu, jamais GO.
+// METAR de plus de 2 h (seuil « ancien » du bandeau d'âge) : état inconnu, pas la couleur d'une observation passée.
+export function etatSurveillance(raw, nowMs = Date.now()) {
+    const age = metarAgeMin(metarObsTimeMs(raw, nowMs), nowMs);
+    if (age == null || age >= AGE_THRESHOLDS.metar.agingMin) return 'UNKNOWN';
+    return _evaluateState(raw);
+}
 function _evaluateState(raw) {
     const cat = metarCategorie(raw, null).cat;
     if (cat === 'IMC') return 'NO-GO';
@@ -130,8 +133,8 @@ function _updateFavoriteBadge(icao, weatherState, isFr = true) {
     badge.style.background = colors[weatherState] || 'transparent';
     badge.style.borderColor = colors[weatherState] || 'transparent';
     badge.title = isFr
-        ? { 'GO': 'Météo favorable', 'CAUTION': 'Météo en dégradation — prudence', 'NO-GO': 'Météo défavorable — NO-GO', 'UNKNOWN': 'METAR indisponible — état inconnu' }[weatherState] || weatherState
-        : { 'GO': 'Good weather', 'CAUTION': 'Degrading weather — caution', 'NO-GO': 'Unfavorable weather — NO-GO', 'UNKNOWN': 'METAR unavailable — unknown state' }[weatherState] || weatherState;
+        ? { 'GO': 'Météo favorable', 'CAUTION': 'Météo en dégradation — prudence', 'NO-GO': 'Météo défavorable — NO-GO', 'UNKNOWN': 'METAR indisponible ou de plus de 2 h — état inconnu' }[weatherState] || weatherState
+        : { 'GO': 'Good weather', 'CAUTION': 'Degrading weather — caution', 'NO-GO': 'Unfavorable weather — NO-GO', 'UNKNOWN': 'METAR unavailable or older than 2 h — unknown state' }[weatherState] || weatherState;
     badge.setAttribute('aria-label', badge.title);
     const chip = document.getElementById('fav-strip')?.querySelector(`[data-icao="${icao.toUpperCase()}"]`);
     if (chip) {
@@ -150,12 +153,13 @@ function _notify(alerts, isFr) {
     const titles = {
         'NO-GO': isFr ? 'NO-GO' : 'NO-GO',
         'CAUTION': isFr ? 'PRUDENCE' : 'CAUTION',
+        'UNKNOWN': isFr ? 'METAR indisponible ou ancien' : 'METAR unavailable or old',
     };
 
     const body = alerts.map(a => `${a.icao} → ${titles[a.newState] || a.newState}`).join('\n');
     const title = isFr
-        ? `${alerts.length} terrain(s) dégradé(s)`
-        : `${alerts.length} airfield(s) degraded`;
+        ? `${alerts.length} terrain(s) dégradé(s) ou sans METAR récent`
+        : `${alerts.length} airfield(s) degraded or without recent METAR`;
 
     try {
         new Notification(title, { body, icon: 'icon.svg', tag: 'watchdog' });

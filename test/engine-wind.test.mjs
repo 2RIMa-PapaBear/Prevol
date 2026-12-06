@@ -1,6 +1,6 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
-import { analyserMETAR, renderWindCompass, runwaySurfacePaint, runwayTdzMarksSvg } from '../js/engine.js';
+import { analyserMETAR, renderWindCompass, runwaySurfacePaint, runwayTdzMarksSvg, ventPisteTaf } from '../js/engine.js';
 import { refineSiaSurfaceCode, surfaceLabel, state } from '../js/core.js';
 import { _importForTests } from '../js/sia-data.js';
 import { parseWindLoose } from '../js/metar.js';
@@ -264,4 +264,27 @@ test('Vent de piste : cap de piste vrai (openAIP) et vent vrai du METAR, sans do
     assert.equal(r.active.name, '05');
     assert.equal(Math.round(r.active.hw * 10) / 10, 20, 'vent de face entier');
     assert.equal(r.active.hdg, 50, 'cap rendu en magnétique (QFU)');
+});
+
+describe('Audit 06/12, P2-9 : vent du TAF pour la piste en service et la rose', () => {
+    // TAF du 06/12, base 0612 à 0618 : 27010KT jusqu'à 10 h, puis BECMG 09015KT ; TEMPO 12-14 h 09025G35KT.
+    const taf = {
+        isMetar: false, startYear: 2026, startMonth: 12, startDay: 6,
+        base: { vent: [{ start: 6, end: 10, val: '270° 10 kt' }, { start: 10, end: 18, val: '090° 15 kt' }] },
+        tempo: [{ start: 12, end: 14, vent: '090° 25 kt G35' }],
+    };
+    test('R111 : sans heure choisie, le vent est celui de maintenant, pas du premier groupe', () => {
+        const maintenant = Date.UTC(2026, 11, 6, 15, 0);
+        const realNow = Date.now;
+        Date.now = () => maintenant;
+        try { assert.equal(ventPisteTaf(taf, null), '090° 15 kt'); } finally { Date.now = realNow; }
+    });
+    test('R111 : heure choisie → groupe de base à cette heure ; la piste ne prend pas le TEMPO, la rose le montre', () => {
+        assert.equal(ventPisteTaf(taf, 8), '270° 10 kt');
+        assert.equal(ventPisteTaf(taf, 13), '090° 15 kt');
+        assert.equal(ventPisteTaf(taf, 13, { avecTempo: true }), '090° 25 kt G35');
+    });
+    test('METAR : le vent observé', () => {
+        assert.equal(ventPisteTaf({ isMetar: true, base: { vent: [{ val: '240° 12 kt' }] } }, 13), '240° 12 kt');
+    });
 });

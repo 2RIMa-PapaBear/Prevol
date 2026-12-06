@@ -189,9 +189,40 @@ test('_siaOnlyFrance : couverture SIA = [41,-63,52,12] — bord DOM compris', ()
         type: 3, name: 'P X',
         geometry: { type: 'Polygon', coordinates: [[[lon, lat], [lon + 0.1, lat], [lon + 0.1, lat + 0.1], [lon, lat]]] },
     });
-    const out = _siaOnlyFrance([zone(16.2, -61.5), zone(42.0, 9.0)]);
-    assert.equal(out.length, 1);
-    assert.ok(Math.abs(out[0].geometry.coordinates[0][0][1] - 16.2) < 1e-9, 'seule la zone hors couverture survit');
+    const sia = { ...zone(41.9, 8.9), name: 'SIV AJACCIO', type: 33, _sia: true };
+    sia.geometry = { type: 'Polygon', coordinates: [[[8.5, 41.5], [9.5, 41.5], [9.5, 42.5], [8.5, 42.5], [8.5, 41.5]]] };
+    const out = _siaOnlyFrance([zone(16.2, -61.5), zone(42.0, 9.0), sia]);
+    assert.deepEqual(out.map(z => z.geometry.coordinates[0][0][1]), [16.2, 41.5], 'seule la zone hors couverture survit');
+});
+
+test('Audit 06/12, P1-4 : zones R/D/P étrangères du rectangle SIA gardées, zones françaises écartées', () => {
+    const zone = (name, lat, lon, type = 1) => ({
+        type, name,
+        geometry: { type: 'Polygon', coordinates: [[[lon, lat], [lon + 0.1, lat], [lon + 0.1, lat + 0.1], [lon, lat]]] },
+    });
+    // Un SIV français qui déborde sur la Suisse et la Belgique, comme ceux de Genève ou de Lille.
+    const siv = { name: 'SIV TEST', type: 33, _sia: true,
+        geometry: { type: 'Polygon', coordinates: [[[2, 46], [8, 46], [8, 51], [2, 51], [2, 46]]] } };
+    const etrangeres = [
+        zone('LSR5 BIERE', 46.55, 6.35),               // Suisse, sous un SIV français
+        zone('LED14 RENEDO DE ESGUEVAS', 41.7, -4.6),  // Espagne
+        zone('LI-P246-CASTEL GANDOLFO', 41.7, 11.9),   // Italie
+        zone('EGR095 SARK', 49.43, -2.36),             // îles Anglo-Normandes
+        zone('LFA06 ARDENNES 06', 49.9, 5.4),          // Belgique : « LFA » sans tiret
+        zone('TRA SA - TRA SOUTH ALPHA', 50.0, 4.78),  // Belgique, sous un SIV français
+        zone('FLY ROMA (PA)', 41.9, 12.7, 28),         // Italie, parachutage
+        zone('PARA BREMGARTEN EDTG', 47.9, 7.6, 28),   // Allemagne, code OACI en fin de nom
+        zone('D126 BULFORD', 51.2, -1.8),              // Angleterre, hors de tout espace SIA
+    ];
+    const francaises = [
+        zone('LF-R45 A', 47.0, 2.5),
+        zone('LF-D16C GLENAN', 47.67, -5.76),          // en mer, hors des SIV : écartée par son nom
+        zone('LR-R601 NEVACHE', 45.0, 6.6),            // zone française écrite « LR- » par openAIP
+        zone('PARACHUTAGE VICHY', 46.2, 3.4, 28),
+        zone('PARA MAGNY COUR', 46.86, 3.16, 28),      // sans marque, centre sous un espace SIA
+    ];
+    const out = _siaOnlyFrance([...etrangeres, ...francaises, siv]);
+    assert.deepEqual(out.map(z => z.name), [...etrangeres.map(z => z.name), 'SIV TEST']);
 });
 
 test('_expandFileItem : code horaire SIA (hor) transporté', () => {

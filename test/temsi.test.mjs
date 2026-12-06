@@ -61,3 +61,18 @@ test('nearestEcheance + temsiTargetMs : mise en avant intelligente', () => {
     const apres = Date.now();
     ok(t1 >= avant + 3600000 && t1 <= apres + 3600000, 'sans plan : now + 1 h (bornes mesurées, sans tolérance arbitraire)');
 });
+
+test('Audit 06/12, P2-8 : échéance TEMSI mise en avant comptée depuis le départ prévu, pas depuis l’ouverture des cartes', async () => {
+    const { state } = await import('../js/core.js');
+    const avant = { p: state.planDepartHour, h: state.manualTargetHour, l: state.lastParsed, n: state._lastNavPlan };
+    try {
+        state.lastParsed = null; state.manualTargetHour = null; state._lastNavPlan = null;
+        state.planDepartHour = 18;
+        const now = Date.parse('2026-12-06T09:00:00Z');
+        equal(temsiTargetMs(now), Date.parse('2026-12-06T19:00:00Z'), 'départ 18:00Z + 1 h par défaut');
+        const echs = [{ utc: '20261206090000' }, { utc: '20261206120000' }, { utc: '20261206180000' }];
+        equal(nearestEcheance(echs, temsiTargetMs(now)).utc, '20261206180000');
+        state.planDepartHour = null;
+        equal(temsiTargetMs(now), now + 3600000, 'sans heure du vol : maintenant + 1 h');
+    } finally { state.planDepartHour = avant.p; state.manualTargetHour = avant.h; state.lastParsed = avant.l; state._lastNavPlan = avant.n; }
+});

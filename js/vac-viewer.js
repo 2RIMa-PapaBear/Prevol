@@ -1,10 +1,12 @@
-import { state, escapeHtml } from './core.js';
+import { state, escapeHtml, I18N } from './core.js';
 import { bigDataUrl } from './data-base.js';
 import { idbOpen, idbGet, idbPut, creerStores } from './idb.js';
 
 let _indexPromise = null;
+// Un échec n'est pas mémorisé : l'appel suivant redemande l'index (audit du 06/12/2026 ; avant, un seul échec
+// réseau bloquait toutes les VAC jusqu'au rechargement de la page).
 function loadVacIndex() {
-    _indexPromise ??= (async () => {
+    const p = _indexPromise ??= (async () => {
         try {
             const r = await fetch(bigDataUrl('data/vac-sia/index.json'), { cache: 'no-cache' });
             if (!r.ok) return null;
@@ -12,7 +14,8 @@ function loadVacIndex() {
             return (d && Array.isArray(d.icacos)) ? d : null;
         } catch { return null; }
     })();
-    return _indexPromise;
+    p.then(d => { if (!d && _indexPromise === p) _indexPromise = null; });
+    return p;
 }
 export function hasVac(icao) {
     const code = String(icao || '').toUpperCase();
@@ -35,6 +38,16 @@ const IDB_STORE = 'vac';
 function _idbOpen() { return idbOpen(IDB_NAME, 1, creerStores(IDB_STORE)); }
 function _idbGet(key) { return idbGet(_idbOpen, IDB_STORE, key); }
 function _idbPut(key, value) { return idbPut(_idbOpen, IDB_STORE, key, value); }
+async function _idbSupprimer(key) {
+    const db = await _idbOpen();
+    await new Promise((resolve, reject) => {
+        const tx = db.transaction(IDB_STORE, 'readwrite');
+        tx.objectStore(IDB_STORE).delete(key);
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+    });
+    db.close?.();
+}
 async function _purgeVacCyclesAnterieurs(airacEnVigueur) {
     if (!airacEnVigueur) return;
     const db = await _idbOpen();
@@ -55,17 +68,39 @@ async function _purgeVacCyclesAnterieurs(airacEnVigueur) {
     db.close();
     console.info(`VAC : ${vieux.length} carte(s) du ou des cycles précédents purgée(s) du cache`);
 }
+// Carte la plus récente enregistrée pour ce terrain, quel que soit le cycle : sert quand l'index manque.
+async function _derniereEnregistree(code) {
+    const db = await _idbOpen();
+    try {
+        const keys = await new Promise((resolve, reject) => {
+            const req = db.transaction(IDB_STORE, 'readonly').objectStore(IDB_STORE).getAllKeys();
+            req.onsuccess = () => resolve(req.result || []);
+            req.onerror = () => reject(req.error);
+        });
+        const cle = keys.filter(k => typeof k === 'string' && k.startsWith(`${code}:VAC:`)).sort().pop();
+        return cle ? await _idbGet(cle) : null;
+    } finally { db.close?.(); }
+}
+// source : 'enregistree' (IndexedDB) ou 'reseau'. stale : index indisponible, la carte enregistrée est servie
+// sans pouvoir vérifier qu'elle est du cycle en vigueur.
 export async function fetchVac(icao) {
     const code = String(icao || '').toUpperCase();
     const idx = await loadVacIndex();
-    const airac = idx?.airac || null;
-    if (!idx?.icacos?.includes(code)) return null;
+    if (!idx) {
+        // Hors ligne juste après une mise à jour : l'index manque, mais la carte est peut-être enregistrée.
+        const vieille = await _derniereEnregistree(code).catch(() => null);
+        return vieille?.blob instanceof Blob
+            ? { blob: vieille.blob, airac: vieille.airac || null, source: 'enregistree', stale: true }
+            : null;
+    }
+    const airac = idx.airac || null;
+    if (!idx.icacos?.includes(code)) return null;
     const cle = `${code}:VAC:${airac}`;
     _purgeVacCyclesAnterieurs(airac).catch(() => {});
 
     const cached = await _idbGet(cle);
     if (cached?.blob instanceof Blob) {
-        return { blob: cached.blob, airac, offline: true };
+        return { blob: cached.blob, airac, source: 'enregistree', cle };
     }
     try {
         const res = await fetch(`${bigDataUrl(`data/vac-sia/${code}.pdf`)}${airac ? `?v=${airac}` : ''}`, { signal: AbortSignal.timeout(20000) });
@@ -73,11 +108,10 @@ export async function fetchVac(icao) {
             const blob = await res.blob();
             if (blob.size > 500) {
                 _idbPut(cle, { airac, blob, ts: Date.now() });
-                return { blob, airac, offline: false };
+                return { blob, airac, source: 'reseau', cle };
             }
         }
     } catch {  }
-    if (cached?.blob instanceof Blob) return { blob: cached.blob, airac: cached.airac, offline: true, stale: true };
     return null;
 }
 
@@ -166,15 +200,27 @@ export async function openVac(icao) {
 
     const lib = await loadPdfjs().catch(() => null);
     if (!lib) { window.open(await vacUrl(code), '_blank', 'noopener'); return false; }
-    const pdf = await lib.getDocument({ data: await data.blob.arrayBuffer(), isEvalSupported: false }).promise;
+    // PDF illisible (copie enregistrée abîmée) : message au pilote et copie effacée, la prochaine ouverture la
+    // retélécharge (audit du 06/12/2026).
+    let pdf;
+    try {
+        pdf = await lib.getDocument({ data: await data.blob.arrayBuffer(), isEvalSupported: false }).promise;
+    } catch {
+        if (data.cle) _idbSupprimer(data.cle).catch(() => {});
+        alert((I18N[state.lang] || I18N.fr).vacIllisible.replace('{code}', code));
+        return false;
+    }
+    // Le badge dit d'où vient la carte (enregistrée sur l'appareil ou téléchargée), pas l'état du réseau.
+    const enregistree = data.source === 'enregistree';
+    const trV = I18N[state.lang] || I18N.fr;
     const badge = data.stale
-        ? (isFr ? `hors ligne · cycle ${data.airac}` : `offline · cycle ${data.airac}`)
-        : (isFr ? (data.offline ? 'hors ligne' : 'enregistrée') : (data.offline ? 'offline' : 'stored'));
+        ? trV.vacBadgeNonVerifie.replace('{cycle}', data.airac || '?')
+        : enregistree ? trV.vacBadgeEnregistree : trV.vacBadgeTelechargee;
     _buildOverlay({
         title: code,
         subtitle: isFr ? 'Carte VAC · Atterrissage à vue · SIA' : 'VAC · Visual approach · SIA',
         icon: 'map',
-        badge, badgeOk: !!data.offline,
+        badge, badgeOk: enregistree && !data.stale,
         badgeTitle: isFr ? 'carte enregistrée sur cet appareil' : 'stored on this device',
         numPages: pdf.numPages, isFr, blobUrl: URL.createObjectURL(data.blob),
         onOut: async () => window.open(await vacUrl(code), '_blank', 'noopener'),
@@ -297,17 +343,22 @@ function _buildOverlay({ title, subtitle, icon = 'map', badge = '', badgeOk = fa
         if (exporter) { const b = await exporter(); return (_ui?.urls || _registreUrls()).creer(b); }
         return blobUrl;
     };
+    // Échec de l'écriture du PDF rempli : le pilote le sait, au lieu d'un bouton qui ne fait rien (audit du 06/12/2026).
+    const signalerEchec = (quoi, e) => {
+        console.warn(`${quoi} PDF :`, e?.message);
+        alert((I18N[state.lang] || I18N.fr).vacPdfEchec);
+    };
     const ouvrirOnglet = async () => {
         if (onOut) { onOut(); return; }
         const w = window.open('', '_blank');
         try { const u = await obtenirUrl(); if (w) w.location.href = u; else window.open(u, '_blank'); }
-        catch (e) { try { w?.close(); } catch { } console.warn('export PDF :', e?.message); }
+        catch (e) { try { w?.close(); } catch { } signalerEchec('export', e); }
     };
     ov.querySelector('[data-vac="close"]').addEventListener('click', _closeVac);
     ov.querySelector('[data-vac="out"]').addEventListener('click', ouvrirOnglet);
     ov.querySelector('[data-vac="print"]')?.addEventListener('click', async () => {
         if (_impressionMobile()) { ouvrirOnglet(); return; }
-        try { _printPdf(await obtenirUrl()); } catch (e) { console.warn('impression PDF :', e?.message); }
+        try { _printPdf(await obtenirUrl()); } catch (e) { signalerEchec('impression', e); }
     });
     ov.querySelector('[data-vac="dl"]')?.addEventListener('click', async () => {
         try {
@@ -315,7 +366,7 @@ function _buildOverlay({ title, subtitle, icon = 'map', badge = '', badgeOk = fa
             const a = document.createElement('a');
             a.href = u; a.download = filename;
             document.body.appendChild(a); a.click(); a.remove();
-        } catch (e) { console.warn('téléchargement PDF :', e?.message); }
+        } catch (e) { signalerEchec('téléchargement', e); }
     });
     ov.querySelector('[data-vac="plus"]').addEventListener('click', () => _zoom(1.3));
     ov.querySelector('[data-vac="minus"]').addEventListener('click', () => _zoom(1 / 1.3));

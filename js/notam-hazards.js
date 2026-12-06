@@ -295,6 +295,15 @@ export function fenetreVol(nowMs, heureUtc = null, dureeMin = null) {
     return { fromMs: from, toMs: from + (d + MARGE_FENETRE_MIN) * 60000 };
 }
 
+// Heure du vol (ms) : l'heure choisie sur le graphique TAF, sinon le départ prévu, sinon maintenant (R109).
+// Partagée par le verdict, le vol local (nuit, réserve) et le dossier, pour qu'ils jugent tous le même instant.
+export function heureReferenceVol(nowMs, parsed, heureTaf, departHeureUtc) {
+    if (parsed && !parsed.isMetar && Number.isFinite(heureTaf) && Number.isFinite(parsed.startYear)) {
+        return Date.UTC(parsed.startYear, parsed.startMonth - 1, parsed.startDay) + heureTaf * 3600000;
+    }
+    if (Number.isFinite(departHeureUtc)) return fenetreVol(nowMs, departHeureUtc).fromMs;
+    return nowMs;
+}
 // Fenêtre de vol du plan : heure du champ « Départ » d'abord ; sinon l'heure choisie sur le graphique TAF,
 // comptée en heures depuis minuit UTC du jour de début du TAF (elle peut dépasser 24) ; sinon maintenant.
 export function fenetreVolCible(nowMs, departHeureUtc, parsed, heureTaf, dureeMin = null) {

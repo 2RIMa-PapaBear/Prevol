@@ -44,7 +44,8 @@ describe('bande plan de vol ATS (page 1 du log de nav)', () => {
         assert.ok(lead1 && lead1.bold, 'lead-in « Plan de vol ATS : » en gras');
         assert.ok(lead2 && lead2.bold, 'lead-in « Clôture obligatoire : » en gras');
         const dep = hits.find(h => h.t.includes('60 min'));
-        assert.ok(dep.t.includes('frontière ou vol contrôlé'), '60 min lié à frontière/vol contrôlé');
+        // R137 (AIP France ENR 1.10, FRA.4001) : 60 min pour un vol qui franchit une frontière.
+        assert.ok(dep.t.includes('60 min si le vol franchit une frontière'), '60 min lié au vol transfrontalier');
         assert.ok(dep.t.includes('30 min') && dep.t.includes('VFR intérieur'), '30 min lié au VFR intérieur');
         for (const h of hits) {
             assert.ok(h.y > ZONE_TOP && h.y < ZONE_BOTTOM, `ligne « ${h.t} » à y=${h.y} hors couloir libre`);

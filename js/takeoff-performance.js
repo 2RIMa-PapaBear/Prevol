@@ -181,8 +181,20 @@ export function correctedTakeoffDistance(pressureAltFt, oatDegC, opts = {}) {
         windFactor,
     };
 }
-// Atterrissage : ×1,05 par 1 000 ft et par 10 °C au-dessus d'ISA ; vent arrière +5 % par kt, sans plafond, comme
-// au décollage ; vent de face crédité à 50 % (−0,5 % par kt, plancher ×0,85, décision pilote 07/11) ;
+// Vent arrière à l'atterrissage, Safety Sense 7 (CAA) : +40 % pour un vent arrière égal à 10 % de la vitesse
+// d'approche, soit ×(1 + 4 × vent arrière / Vapp). Vapp inconnue : 50 kt, le cas le plus défavorable d'un avion
+// léger (+8 % par kt). Sans plafond.
+export const VAPP_DEFAUT_KT = 50;
+export function vappValide(v) {
+    const n = Number(v);
+    return Number.isFinite(n) && n >= 30 && n <= 150 ? n : null;
+}
+export function facteurVentArriereAtterrissage(ventArriereKt, vappKt) {
+    const tw = Math.abs(Number(ventArriereKt) || 0);
+    return 1 + 4 * tw / (vappValide(vappKt) ?? VAPP_DEFAUT_KT);
+}
+// Atterrissage : ×1,05 par 1 000 ft et par 10 °C au-dessus d'ISA ; vent arrière selon Safety Sense 7 (ci-dessus) ;
+// vent de face crédité à 50 % (−0,5 % par kt, plancher ×0,85, décision pilote 07/11) ;
 // ×1,10 par 10 % de masse ; ×1,05 par 1 % de pente DESCENDANTE. La pente montante n'est pas créditée.
 export function correctedLandingDistance(pressureAltFt, oatDegC, refRollFt, refFiftyFt, opts = {}) {
     if (!Number.isFinite(refRollFt) || refRollFt <= 0
@@ -197,7 +209,7 @@ export function correctedLandingDistance(pressureAltFt, oatDegC, refRollFt, refF
     let windFactor = 1;
     const hw = Number.isFinite(opts.headwindKt) ? opts.headwindKt : 0;
     if (hw >= 0) windFactor = Math.max(0.85, 1 - 0.5 * hw / 100);
-    else windFactor = 1 + Math.abs(hw) * 0.05;
+    else windFactor = facteurVentArriereAtterrissage(hw, opts.approachSpeedKt);
 
     const soft = opts.surfaceCode ? isSoftSurface(opts.surfaceCode) : false;
     const surfaceFactor = surfaceFactorFor('landing', soft, opts);
@@ -440,7 +452,7 @@ export function _calcRunwaySlopePct(icao, rwyName) {
         const rwys = getSiaRunways(icao);
         if (!Array.isArray(rwys) || !rwys.length) return null;
         const num = String(rwyName).split('/')[0].trim();
-        let rwy = rwys.find(r => (r.d || '').includes(num));
+        let rwy = rwys.find(r => String(r.d || '').split('/').some(x => x.trim() === num));
         if (!rwy) {
             const base = num.replace(/[LRC]$/i, '');
             rwy = rwys.find(r => String(r.d || '').split('/')
@@ -493,9 +505,17 @@ function _landingVerdict(icao, daResult, corr, headwindKt, activeName, isForecas
     const fiftyMargined = Math.round(corr.fiftyFt * (1 + marginPct / 100));
     const margin = rwyLen - fiftyMargined;
     const level = runwayLevel(corr.fiftyFt, fiftyMargined, rwyLen);
+    // Vent arrière : majoration Safety Sense 7 affichée, avec la vitesse d'approche retenue (celle de la fiche,
+    // sinon 50 kt par défaut, à saisir dans la Flotte).
+    const vapp = vappValide(ac?.approachSpeedKt);
+    const twTxt = headwindKt != null && headwindKt < 0 && corr.windFactor > 1
+        ? (isFr
+            ? ` +${Math.round((corr.windFactor - 1) * 100)} % (Safety Sense 7, Vapp ${vapp ?? `${VAPP_DEFAUT_KT} kt par défaut, à saisir dans la Flotte`}${vapp ? ' kt' : ''})`
+            : ` +${Math.round((corr.windFactor - 1) * 100)}% (Safety Sense 7, Vapp ${vapp ?? `${VAPP_DEFAUT_KT} kt by default, set it in the Fleet`}${vapp ? ' kt' : ''})`)
+        : '';
     const hwTxt = headwindKt == null ? '' : (isFr
-        ? ` · vent ${headwindKt >= 0 ? 'de face' : 'arrière'} ${Math.abs(headwindKt)} kt`
-        : ` · ${headwindKt >= 0 ? 'headwind' : 'tailwind'} ${Math.abs(headwindKt)} kt`);
+        ? ` · vent ${headwindKt >= 0 ? 'de face' : 'arrière'} ${Math.abs(headwindKt)} kt${twTxt}`
+        : ` · ${headwindKt >= 0 ? 'headwind' : 'tailwind'} ${Math.abs(headwindKt)} kt${twTxt}`);
     const messages = {
         ok: isFr
             ? `Atterrissage OK — 50 ft ${ftToMNeed(fiftyMargined)} m (+${marginPct} %), ${ldaTxt}${hwTxt}${declNote}`
@@ -532,7 +552,7 @@ export function evaluateLandingPerformance(icao) {
     const slopeRwy = activeName
         || (state.activeRunwayName && runwayBelongsToAirport(apt, state.activeRunwayName) ? state.activeRunwayName : null);
     const corr = correctedLandingDistance(daResult.pa, daResult.oat, ac.ldgRoll, ac.ldgFifty, {
-        headwindKt: headwindKt ?? 0, surfaceCode, wet, contaminated,
+        headwindKt: headwindKt ?? 0, surfaceCode, wet, contaminated, approachSpeedKt: ac.approachSpeedKt,
         ..._massAndSlope(ac, icao, slopeRwy, 'arrival'),
     });
     if (!corr) return null;
@@ -577,7 +597,7 @@ export function evaluateLandingFromRaw(icao, metar) {
     const surfaceCode = getRunwaySurface(icao);
     const { wet, contaminated } = _wetFromTokens(metar.raw || '');
     const corr = correctedLandingDistance(daResult.pa, daResult.oat, ac.ldgRoll, ac.ldgFifty, {
-        headwindKt: headwindKt ?? 0, surfaceCode, wet, contaminated,
+        headwindKt: headwindKt ?? 0, surfaceCode, wet, contaminated, approachSpeedKt: ac.approachSpeedKt,
         ..._massAndSlope(ac, icao, activeName, 'arrival'),
     });
     if (!corr) return null;
@@ -635,6 +655,25 @@ export async function fetchTafWithFallback(icao) {
         if (r2) return { raw: r2, from: st.code, distNm: st.distNm };
     }
     return null;
+}
+// Rang du passage qui fait l'escale (le même que stopoverIcaos) : « LFXX#2 » (T&G au retour seulement)
+// ne marque plus le passage aller ; « LFXX » vaut pour tous les passages (audit du 06/12/2026).
+export function rangEscale(route, poses, icao) {
+    const set = new Set((poses || []).map(c => String(c).toUpperCase()));
+    const vus = new Map();
+    const r = Array.isArray(route) ? route : [];
+    for (let i = 0; i < r.length; i++) {
+        const code = String(r[i] || '').toUpperCase();
+        const n = (vus.get(code) || 0) + 1;
+        vus.set(code, n);
+        if (i === 0 || i === r.length - 1 || code !== icao) continue;
+        if (set.has(code) || set.has(`${code}#${n}`)) return n;
+    }
+    return 1;
+}
+export function estTouchEscale(route, poses, touches, icao) {
+    const rang = rangEscale(route, poses, icao);
+    return (touches || []).some(t => { const s = String(t).toUpperCase(); return s === icao || s === `${icao}#${rang}`; });
 }
 export function stopoverIcaos(route, poses) {
     if (!Array.isArray(route) || route.length < 3) return [];

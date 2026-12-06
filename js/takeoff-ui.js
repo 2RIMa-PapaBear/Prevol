@@ -3,7 +3,7 @@ import { makeCollapsible } from './collapsible.js';
 import { mountTakeoffProfile, mountLandingProfile } from './takeoff-profile.js';
 import {
     evaluateTakeoffPerformance, evaluateLandingPerformance, evaluateLandingAtDestination, evaluateTakeoffAtStop,
-    getRunwayLength, getAircraftRef, getActiveRunwayNameForIcao, _parseWindForAxial, _windsForActiveRunway, stopoverIcaos,
+    getRunwayLength, getAircraftRef, getActiveRunwayNameForIcao, _parseWindForAxial, _windsForActiveRunway, stopoverIcaos, ftToMNeed, ftToMAvail, estTouchEscale,
 } from './takeoff-performance.js';
 import { getFleet, getActiveAircraft, getActiveAircraftId, setActiveAircraft } from './aircraft-fleet.js';
 import { getDeclinationForIcao } from './magvar.js';
@@ -98,8 +98,9 @@ async function _renderWithNearestMetar(container, icao) {
         _renderWidget(container, result, icao, src);
     } catch { _echec(); }
 }
-const FT_TO_M = 0.3048;
-function ftToM(ft) { return Math.round(ft * FT_TO_M); }
+// Comme le dossier PDF : requis au mètre supérieur, disponible (et marge) au mètre inférieur (audit du 06/12/2026).
+function ftToM(ft) { return ftToMNeed(ft); }
+function ftToMDispo(ft) { return ftToMAvail(ft); }
 function _surfaceState(state, isFr) {
     if (state === 'contaminated') return isFr ? 'contaminée' : 'contaminated';
     if (state === 'wet') return isFr ? 'humide' : 'wet';
@@ -140,7 +141,7 @@ function _fillLanding(host, landing, icao, isFr, etape) {
     if (window.lucide) window.lucide.createIcons({ root: host });
 }
 // Redécollage d'une étape : « T&G » quand l'escale est un touch-and-go, « étape » pour un posé.
-const _estTouch = (icao) => (state.routeTouches || []).some(t => String(t).toUpperCase().replace(/#\d+$/, '') === icao);
+const _estTouch = (icao) => estTouchEscale(state.route, state.routePoses, state.routeTouches, icao);
 function _tkoStopTitleHTML(icao, isFr) {
     const quoi = _estTouch(icao) ? 'T&G' : (isFr ? 'étape' : 'stopover');
     return `
@@ -188,7 +189,7 @@ function _margeTxt(v, isFr) {
 function _ldgSectionHTML(landing, icao, isFr, activeRwyFallback, etape = false) {
     const hw = landing.headwindKt;
     const surfInfo = getActiveRunwaySurfaceInfo(icao);
-    const ldgLenM = landing.runwayLength != null ? ftToM(landing.runwayLength) : null;
+    const ldgLenM = landing.runwayLength != null ? ftToMDispo(landing.runwayLength) : null;
     const rwyLbl = landing.forecast
         ? (isFr ? 'Piste prévue (vent METAR)' : 'Forecast rwy (METAR wind)')
         : (isFr ? 'Piste en service' : 'Runway in use');
@@ -222,7 +223,7 @@ function _ldgSectionHTML(landing, icao, isFr, activeRwyFallback, etape = false) 
                 <span class="to-mono">${ldgLenM != null ? ldgLenM + ' m' : '—'}</span>
                 ${landing.margin != null ? `
                     <span class="to-aside">${isFr ? 'Restant' : 'Remaining'} :</span>
-                    <span style="font-family:'DM Mono',monospace; font-weight:500; color:${_lvlColor(landing.level)};">${landing.margin >= 0 ? '+' : ''}${ftToM(landing.margin)} m</span>
+                    <span style="font-family:'DM Mono',monospace; font-weight:500; color:${_lvlColor(landing.level)};">${landing.margin >= 0 ? '+' : ''}${ftToMDispo(landing.margin)} m</span>
                     <span class="to-note">${_margeTxt(landing, isFr)}</span>
                 ` : ''}
             </div>
@@ -240,7 +241,7 @@ function _tkoBodyHTML(r, icao, isFr, activeRwy, escale = false) {
     const surfState = (r?.surfaceState && r.surfaceState !== 'dry') ? _surfaceState(r.surfaceState, isFr) : '';
     const ref = getAircraftRef();
     const marginColor = _lvlColor(r.level);
-    const rwyLenM = r.runwayLength != null ? ftToM(r.runwayLength) : null;
+    const rwyLenM = r.runwayLength != null ? ftToMDispo(r.runwayLength) : null;
     const lblRoll = isFr ? 'Roulement' : 'Ground roll';
     const lbl50ft = isFr ? '50 ft corrigé' : '50 ft corrected';
     const lblDa = isFr ? 'Densité-alt.' : 'Density alt.';
@@ -265,7 +266,7 @@ function _tkoBodyHTML(r, icao, isFr, activeRwy, escale = false) {
             <span class="to-mono">${r?.declared ? `${r.declared.tora} / ${r.declared.toda} m` : (rwyLenM != null ? rwyLenM + ' m' : '—')}</span>
             ${r.margin != null ? `
                 <span class="to-aside">${isFr ? 'Longueur restante' : 'Remaining length'} :</span>
-                <span style="font-family:'DM Mono',monospace; font-weight:500; color:${marginColor};">${r.margin >= 0 ? '+' : ''}${ftToM(r.margin)} m</span>
+                <span style="font-family:'DM Mono',monospace; font-weight:500; color:${marginColor};">${r.margin >= 0 ? '+' : ''}${ftToMDispo(r.margin)} m</span>
                 <span class="to-note">${_margeTxt(r, isFr)}</span>
             ` : ''}
         </div>`;
@@ -391,7 +392,9 @@ function render(container, r, icao) {
         });
     }
     const fleetBtn = container.closest('.collapsible-panel')?.querySelector('#to-fleet-btn');
-    if (fleetBtn) {
+    // Un seul écouteur : à chaque rendu, il s'en ajoutait un, et un clic ouvrait la Flotte N fois (audit du 06/12/2026).
+    if (fleetBtn && !fleetBtn.dataset.ecoute) {
+        fleetBtn.dataset.ecoute = '1';
         fleetBtn.addEventListener('click', () => {
             import('./fleet-ui.js').then(({ openFleetManager }) => openFleetManager(() => {
                 showTakeoffWidget(icao);

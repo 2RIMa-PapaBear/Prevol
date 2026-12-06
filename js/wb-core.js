@@ -189,7 +189,8 @@ export function resolveLoads(acId, plan) {
     if (saved) return { masses: saved.masses, fuelL: saved.fuelL, burnL, ...(saved.tanksL ? { tanksL: saved.tanksL } : {}) };
     return {
         masses: {},
-        fuelL: (plan?.fuel?.totalL > 0) ? Math.round(plan.fuel.totalL) : 0,
+        // Litre supérieur : 45,4 L requis donnaient 45 L et « Manque 0,4 L » aussitôt (audit du 06/12/2026).
+        fuelL: (plan?.fuel?.totalL > 0) ? Math.ceil(plan.fuel.totalL - 1e-9) : 0,
         burnL,
     };
 }

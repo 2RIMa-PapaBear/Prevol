@@ -3,7 +3,7 @@ import { getAirportByICAO, initAirportsDB } from './ui-module.js';
 import { getVacLink } from './atc-info.js';
 import { makeCollapsible, makeHeaderAccessible } from './collapsible.js';
 import { loadFreqSources, getAirportFreqs, getSiaAirac, getVacFreqAirac, parseAtisTel } from './freq-sia.js';
-import { loadSiaAux, getSiaAirfield, getSiaRunways, getSiaAuxAirac } from './sia-data.js';
+import { loadSiaAux, getSiaAirfield, getSiaRunways, getSiaAuxAirac, airacCycleInfo } from './sia-data.js';
 import { hasVac, openVac } from './vac-viewer.js';
 import { loadIcarusIndex, icarusEntry } from './icarus.js';
 import { getDeclinationForIcao } from './magvar.js';
@@ -118,9 +118,10 @@ function identityRows(icao, apt, sia, isFr) {
             RST: isFr ? 'Usage restreint' : 'Restricted use',
             PRV: isFr ? 'Usage privé' : 'Private use',
             MIL: isFr ? 'Militaire' : 'Military',
-            OFF: isFr ? 'Fermé (OFF)' : 'Closed (OFF)',
+            OFF: isFr ? '⚠ Fermé (OFF) : vérifiez la carte VAC et les NOTAM' : '⚠ Closed (OFF): check the VAC chart and NOTAMs',
         };
-        if (STATUTS[sia.statut]) rows.push({ l: isFr ? 'Statut' : 'Status', v: STATUTS[sia.statut] });
+        // Terrain fermé : ligne en rouge, pas une ligne d'identité ordinaire (audit du 06/12/2026).
+        if (STATUTS[sia.statut]) rows.push({ l: isFr ? 'Statut' : 'Status', v: STATUTS[sia.statut], alerte: sia.statut === 'OFF' });
     } else if (apt?.country) {
         rows.push({ l: isFr ? 'Pays' : 'Country', v: apt.country });
     }
@@ -128,11 +129,12 @@ function identityRows(icao, apt, sia, isFr) {
 }
 function runwayRows(icao, apt, sia) {
     const rows = [];
+    const fr = state.lang === 'fr';
     const surfWorld = (code) => {
         const s = String(code || '').toUpperCase();
-        if (/ASP|CONC|BITU|PEM/.test(s)) return 'revêtue';
-        if (/GRS|GRASS/.test(s)) return 'herbe';
-        if (/GRV|DIRT|EARTH/.test(s)) return 'non revêtue';
+        if (/ASP|CONC|BITU|PEM/.test(s)) return fr ? 'revêtue' : 'paved';
+        if (/GRS|GRASS/.test(s)) return fr ? 'herbe' : 'grass';
+        if (/GRV|DIRT|EARTH/.test(s)) return fr ? 'non revêtue' : 'unpaved';
         return s || '';
     };
 
@@ -238,9 +240,13 @@ function freqSourceNote(source, recoupe, isFr) {
             : `Frequencies: SIA · airfield VAC chart${cycle ? ' (AIRAC ' + cycle + ')' : ''}`;
     }
     if (source === 'sia') {
-        const base = isFr
+        // Hors ligne, la copie gardée d'un cycle expiré reste servie : la note le dit (audit du 06/12/2026).
+        const perime = airac && airacCycleInfo(airac)?.expired
+            ? ` <strong style="color:var(--fg-warn, var(--c-warn));">${isFr ? '· cycle AIRAC périmé, vérifiez sur l’AIP en vigueur' : '· expired AIRAC cycle, check the current AIP'}</strong>`
+            : '';
+        const base = (isFr
             ? `Fréquences : SIA · eAIP France${airac ? ' (AIRAC ' + airac + ')' : ''}`
-            : `Frequencies: SIA French AIP${airac ? ' (AIRAC ' + airac + ')' : ''}`;
+            : `Frequencies: SIA French AIP${airac ? ' (AIRAC ' + airac + ')' : ''}`) + perime;
         if (recoupe === 'accord') return base + (isFr ? ' · recoupées avec la carte VAC' : ' · cross-checked with the VAC chart');
         if (recoupe === 'ecart') {
             return `<strong style="color:var(--fg-warn, var(--c-warn));">${isFr
@@ -292,7 +298,7 @@ function terrainBlockHtml({ icao, ident, runways, sia, vac, avecCarte, icarus, t
         html += `<div class="fq-ident">` + ident.map(r =>
             `<div class="fq-ident-row">
                 <span class="fq-ident-key">${escapeHtml(r.l)} :</span>
-                <span style="color:var(--text-color); font-weight:500;${r.mono ? " font-family:'DM Mono',monospace; font-size:var(--fs-corps);" : ''}">${escapeHtml(r.v)}</span>
+                <span style="color:${r.alerte ? 'var(--c-bad)' : 'var(--text-color)'}; font-weight:${r.alerte ? 700 : 500};${r.mono ? " font-family:'DM Mono',monospace; font-size:var(--fs-corps);" : ''}">${escapeHtml(r.v)}</span>
             </div>`
         ).join('') + `</div>`;
     }

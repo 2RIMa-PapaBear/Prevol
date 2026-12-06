@@ -164,7 +164,13 @@ export async function renderAgglomerationSection(el, plan, isFr) {
         ${body}
         <div class="agglo-attrib">${isFr ? ATTRIBUTION_FR : ATTRIBUTION_EN}</div></div>`;
     el.querySelector('details.agglo-ok')?.addEventListener('toggle', (e) => { _listeOkOuverte = e.target.open; });
+    // Un seul écouteur par élément, qui lit le dernier rendu : avant, chaque rendu en ajoutait un, et « Monter »
+    // montait autant de fois (audit du 06/12/2026).
+    el._aggloCtx = { plan, res };
+    if (el.dataset.ecouteAgglo) return;
+    el.dataset.ecouteAgglo = '1';
     el.addEventListener('click', (e) => {
+        const { plan, res } = el._aggloCtx || {};
         const c = e.target.closest?.('[data-climb]');
         if (c) { const [i, alt] = c.dataset.climb.split(':').map(Number); monterBranche(plan, i, alt); return; }
         const z = e.target.closest?.('[data-zoom]');

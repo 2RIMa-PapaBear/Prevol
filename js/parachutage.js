@@ -441,8 +441,12 @@ const _REM_ANGLAIS_FR = [
 export function remarquesStructurees(rem, fr = true) {
     let lignes = (rem || []).map((x) => String(x).trim()).filter(Boolean);
     if (fr) {
-        // Traductions anglaises publiées à la suite de la remarque française : retirées.
-        lignes = lignes.filter((l) => !/^(?:Below\s+\d|Permanent contact|Reserved for|Actual activity|Activity (?:reserved|announced)|Radio controlled)/i.test(l));
+        // Traductions anglaises publiées à la suite de la remarque française : retirées, mais seulement si la fiche a
+        // bien un texte français. Une remarque publiée en anglais seul reste affichée (audit du 06/12/2026 ; les
+        // 17 lignes anglaises des données du jour ont toutes leur version française).
+        const anglaise = (l) => /^(?:Below\s+\d|Permanent contact|Reserved for|Actual activity|Activity (?:reserved|announced)|Radio controlled)/i.test(l);
+        const francaise = (l) => !anglaise(l) && /[àâçéèêëîïôûù]|\b(?:de|du|des|le|la|les|selon|vols?|sous)\b/i.test(l);
+        if (lignes.some(francaise)) lignes = lignes.filter((l) => !anglaise(l));
         lignes = lignes.map((l) => _REM_ANGLAIS_FR.reduce((s, [re, vf]) => s.replace(re, vf), l));
     }
     const out = [];

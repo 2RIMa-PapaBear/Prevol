@@ -86,9 +86,21 @@ describe('correctedLandingDistance — MÉTHODE RÉFÉRENCE', () => {
         assert.equal(l.rollFt, 950);
     });
 
-    test('Audit 07/11, C-03 : vent ARRIÈRE 10 kt : +5 % par kt, ×1,50', () => {
+    test('Safety Sense 7 : vent ARRIÈRE 10 kt, Vapp inconnue (50 kt) : +8 % par kt, ×1,80', () => {
         const l = correctedLandingDistance(0, 15, 1000, 2000, { headwindKt: -10 });
-        assert.equal(l.windFactor, 1.50);
+        assert.ok(Math.abs(l.windFactor - 1.8) < 1e-9);
+    });
+
+    test('Safety Sense 7 : vent arrière égal à 10 % de la Vapp → +40 % (Vapp 65 kt, 6,5 kt)', () => {
+        const l = correctedLandingDistance(0, 15, 1000, 2000, { headwindKt: -6.5, approachSpeedKt: 65 });
+        assert.ok(Math.abs(l.windFactor - 1.4) < 1e-9);
+    });
+
+    test('Safety Sense 7 : Vapp hors bornes (20 kt, 200 kt) ignorée → 50 kt', () => {
+        for (const v of [20, 200, null, 'abc']) {
+            const l = correctedLandingDistance(0, 15, 1000, 2000, { headwindKt: -5, approachSpeedKt: v });
+            assert.ok(Math.abs(l.windFactor - 1.4) < 1e-9, String(v));
+        }
     });
 
     test('REVÊTEMENT atterrissage : dure mouillée ×1,15 (référence)', () => {
@@ -311,4 +323,14 @@ test('Vent de piste : _rwyEndHeading convertit le cap vrai openAIP en magnétiqu
     assert.equal(_rwyEndHeading({ runways: ['05 (060°)/23 (240°)'] }, '05', 10), 50);
     assert.equal(_rwyEndHeading({ runways: ['05 (005°)/23 (185°)'] }, '05', 10), 355);
     assert.equal(_rwyEndHeading({ runways: ['05/23'] }, '05', 10), 50, 'cap tiré du numéro : déjà magnétique');
+});
+
+describe('Audit 06/12, P3 : piste SIA trouvée par extrémité exacte', () => {
+    test('« 06 » ne prend pas la piste « 16/34 » listée en premier', () => {
+        _siaForTests({ LFTSX: [
+            { d: '16/34', len: 1000, main: true, t1: { id: '16', altFt: 100 }, t2: { id: '34', altFt: 100 } },
+            { d: '06/24', len: 1000, main: false, t1: { id: '06', altFt: 100 }, t2: { id: '24', altFt: 150 } },
+        ] });
+        assert.equal(_calcRunwaySlopePct('LFTSX', '06'), 1.5);
+    });
 });

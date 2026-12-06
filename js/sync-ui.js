@@ -57,6 +57,9 @@ let _enCours = null;
 // choix : 'local' ou 'serveur' pour trancher un conflit. Renvoie
 // { action, recu? , conflit?, majServeur?, erreur? }.
 export function synchroniser(choix = null) {
+    // Un choix du pilote (« Garder ces réglages ») arrivé pendant une synchro en cours est rejoué après elle,
+    // au lieu d'être perdu (audit du 06/12/2026).
+    if (_enCours && choix) return _enCours.catch(() => null).then(() => synchroniser(choix));
     if (!_enCours) _enCours = _synchroniser(choix).finally(() => { _enCours = null; });
     return _enCours;
 }

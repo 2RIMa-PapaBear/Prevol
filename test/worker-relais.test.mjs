@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
-const worker = (await import('../worker/index.js')).default;
+const { default: worker, typeImageAeroweb } = await import('../worker/index.js');
 
 // Cache Cloudflare simulé : clé = URL de la requête.
 function installer(amont) {
@@ -71,5 +71,115 @@ test('relais SIGMET : le XML AEROWEB en ISO-8859-1 garde ses accents jusqu\'à l
         const charset = (res.headers.get('content-type').match(/charset=([^;]+)/i) || [, 'utf-8'])[1];
         const texte = new TextDecoder(charset).decode(await res.arrayBuffer());
         assert.match(texte, /<fir>C\u00f4te<\/fir>/);
+    } finally { env.restaurer(); }
+});
+
+const PNG = Uint8Array.from([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0, 0, 0, 0]);
+const PAGE_CONNEXION = '<html><body><form action="login_valid.php">Identifiant</form></body></html>';
+const IMG_TEMSI = 'https://relais.test/temsi?img=sigwx/fr/france&date=20261206120000';
+
+test('Audit 06/12, P1-1 : image TEMSI — session AEROWEB fermée, page de connexion écartée, reconnexion et image servie', async () => {
+    let essais = 0;
+    const env = installer((url) => {
+        if (url.endsWith('/login.php')) return new Response('', { headers: { 'set-cookie': 'PHPSESSID=b; path=/' } });
+        if (url.endsWith('/login_valid.php')) return new Response('ok');
+        // Premier appel : AEROWEB a fermé la session et renvoie sa page de connexion en 200.
+        return ++essais === 1
+            ? new Response(PAGE_CONNEXION, { headers: { 'content-type': 'text/html' } })
+            : new Response(PNG, { headers: { 'content-type': 'text/html' } });
+    });
+    try {
+        const res = await worker.fetch(new Request(IMG_TEMSI), { AEROWEB_USER: 'u', AEROWEB_PASS: 'p' }, env.ctx);
+        assert.equal(res.status, 200);
+        assert.equal(res.headers.get('content-type'), 'image/png', 'type lu sur les octets, pas sur l’en-tête amont');
+        assert.equal(essais, 2);
+        const garde = [...env.store.values()].map(r => r.headers.get('content-type'));
+        assert.ok(garde.every(ct => ct === 'image/png'), 'seule l’image est mise en cache : ' + garde.join(', '));
+    } finally { env.restaurer(); }
+});
+
+test('Audit 06/12, P1-1 : image fronts — page HTML amont jamais rendue ni mise en cache, erreur JSON', async () => {
+    const env = installer((url) => {
+        if (url.endsWith('/login.php')) return new Response('', { headers: { 'set-cookie': 'PHPSESSID=c; path=/' } });
+        if (url.endsWith('/login_valid.php')) return new Response('ok');
+        return new Response(PAGE_CONNEXION, { headers: { 'content-type': 'image/png' } });
+    });
+    try {
+        const res = await worker.fetch(new Request('https://relais.test/fronts?img=front/europeouest&date=20261206120000'),
+            { AEROWEB_USER: 'u', AEROWEB_PASS: 'p' }, env.ctx);
+        assert.equal(res.status, 502);
+        assert.match(res.headers.get('content-type'), /application\/json/);
+        assert.doesNotMatch(await res.text(), /<form/);
+        assert.equal([...env.store.keys()].filter(k => /affiche_image/.test(k)).length, 0);
+    } finally { env.restaurer(); }
+});
+
+test('Audit 06/12, P1-1 : typeImageAeroweb reconnaît PNG, GIF, JPEG et WebP, rien d’autre', () => {
+    assert.equal(typeImageAeroweb(PNG.buffer), 'image/png');
+    assert.equal(typeImageAeroweb(new TextEncoder().encode('GIF89a......')), 'image/gif');
+    assert.equal(typeImageAeroweb(Uint8Array.from([0xFF, 0xD8, 0xFF, 0xE0])), 'image/jpeg');
+    assert.equal(typeImageAeroweb(new TextEncoder().encode('RIFF\0\0\0\0WEBPVP8 ')), 'image/webp');
+    assert.equal(typeImageAeroweb(new TextEncoder().encode(PAGE_CONNEXION)), null);
+    assert.equal(typeImageAeroweb(new TextEncoder().encode('<svg xmlns="http://www.w3.org/2000/svg"/>')), null);
+    assert.equal(typeImageAeroweb(new ArrayBuffer(0)), null);
+});
+
+test('Audit 06/12, P2-1 : chaque appel amont du worker a un délai d\'attente', async () => {
+    const { readFile } = await import('node:fs/promises');
+    const src = await readFile(new URL('../worker/index.js', import.meta.url), 'utf8');
+    const sansSignal = [];
+    for (const m of src.matchAll(/(?<!async )\bfetch\(/g)) {
+        let prof = 0, i = m.index + 5;
+        for (; i < src.length; i++) {
+            if (src[i] === '(') prof++;
+            else if (src[i] === ')' && --prof === 0) break;
+        }
+        const appel = src.slice(m.index, i + 1);
+        if (!/signal\s*[:,}]/.test(appel)) sansSignal.push(appel.split('\n')[0]);
+    }
+    assert.deepEqual(sansSignal, []);
+});
+
+test('Audit 06/12, P2-2 : une demande NOTAM ne dépasse pas le budget de requêtes SOFIA', async () => {
+    const { SOFIA_PIB_MAX } = await import('../worker/index.js');
+    const codes = Array.from({ length: 25 }, (_, i) => 'LF' + String.fromCharCode(65 + (i % 26)) + String.fromCharCode(65 + Math.floor(i / 26)));
+    let posts = 0;
+    const pibVide = JSON.stringify({ 'status.message': JSON.stringify({ listnotams: { ADDep: { X: [{ id: 1 }] } } }) });
+    const env = installer(async (url, init) => {
+        if (/notamform/.test(url)) return new Response('', { headers: { 'Set-Cookie': 'S=1; Path=/' } });
+        posts++;
+        const corps = String(init.body || '');
+        // Le dossier de route entier échoue : le relais passe aux tronçons, puis aux zones et aux branches.
+        if ((corps.match(/route%5B%5D/g) || []).length > 2) return new Response('err', { status: 500 });
+        return new Response(pibVide, { status: 200 });
+    });
+    try {
+        const legs = codes.slice(0, -1).map((c, i) => [c, codes[i + 1]]);
+        const zones = Array.from({ length: 12 }, () => ({ lat: '4800N', long: '00200E', radiusNm: 10 }));
+        const req = new Request('https://relais.test/notam', {
+            method: 'POST', headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({ route: codes, legs, zones }),
+        });
+        const r = await worker.fetch(req, {}, env.ctx);
+        assert.ok(posts <= SOFIA_PIB_MAX, `${posts} requêtes PIB`);
+        assert.ok(env.appels.length < 50, `${env.appels.length} sous-requêtes`);
+        if (r.status === 200) assert.equal((await r.json()).budgetSofiaAtteint, true);
+    } finally { env.restaurer(); }
+});
+
+test('Audit 06/12, P2-5 : recherche de lieux gardée 24 h et soumise à la limite de débit', async () => {
+    const { ttlRelais, TTL_LIEU_SEC } = await import('../worker/index.js');
+    const lieu = 'https://nominatim.openstreetmap.org/search?q=Vannes&format=json';
+    assert.equal(ttlRelais(new URL(lieu), '30'), TTL_LIEU_SEC);
+    assert.equal(ttlRelais(new URL(METAR), '30'), 30);
+    const env = installer(async () => new Response('[]', { status: 200, headers: { 'Content-Type': 'application/json' } }));
+    try {
+        const refuse = { LIMITEUR_METEO: { limit: async () => ({ success: false }) } };
+        const r = await worker.fetch(relais(lieu), refuse, env.ctx);
+        assert.equal(r.status, 429);
+        assert.equal(env.appels.length, 0);
+        const ok = { LIMITEUR_METEO: { limit: async () => ({ success: true }) } };
+        assert.equal((await worker.fetch(relais(lieu), ok, env.ctx)).status, 200);
+        assert.equal(env.appels.length, 1);
     } finally { env.restaurer(); }
 });

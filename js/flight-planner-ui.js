@@ -283,7 +283,7 @@ import { getLastNotamFetchTs } from './notam.js';
 import { getSelectedNotams, getCurrentNotams } from './notam.js';
 import { computeWb, resolveLoads, stopBurnsL } from './wb-core.js';
 import { makeCollapsible } from './collapsible.js';
-import { nightCoverRows, computeFlightPlan, computeMultiLegFlightPlan, getDefaultAircraftPerf, greatCircleDistanceNm, leg2Bilan, RESERVES, computeLocalFuelDevis, localFlightIsNight, vfrCruiseLevel, magneticTrackDeg, navLogLegs, meanGroundSpeedKt, routeTitleCodes, legMapLabel, escaleCode, basculerEscale, inverserEscales, passagesEscale, minutesJusquAtterrissage } from './flight-planner.js';
+import { nightCoverRows, computeFlightPlan, computeMultiLegFlightPlan, getDefaultAircraftPerf, greatCircleDistanceNm, leg2Bilan, RESERVES, computeLocalFuelDevis, localFlightIsNight, heureDuVolMs, vfrCruiseLevel, magneticTrackDeg, navLogLegs, meanGroundSpeedKt, routeTitleCodes, legMapLabel, escaleCode, basculerEscale, inverserEscales, passagesEscale, minutesJusquAtterrissage } from './flight-planner.js';
 // Angle sur trois chiffres (000-359), vide si inconnu.
 // Schéma de piste du PDF : le SVG de l'écran (takeoff-profile.js) rendu en image, pour que
 // le dossier imprimé montre exactement la même représentation.
@@ -656,7 +656,7 @@ export async function printFlightFile({ fuelShort = null, onStart = null } = {})
 }
 
 async function _generateNavLogPdfInto({ file = false, local = false } = {}) {
-    const { drawNavLogPdf, drawNotamAnnex, drawFileCover, drawWeatherPage, drawVacPages, drawElevationProfilePage, drawSigwxPages, poserChampsLog, CHAMP_HEA, CHAMP_HRA } = await import('./navlog-pdf.js');
+    const { drawNavLogPdf, drawNotamAnnex, drawFileCover, drawWeatherPage, drawVacPages, drawElevationProfilePage, drawSigwxPages, drawSigwxAbsence, sigwxManquantes, poserChampsLog, CHAMP_HEA, CHAMP_HRA } = await import('./navlog-pdf.js');
     // Ce qu'il faut à la saisie en vol : point d'arrivée de chaque ligne (passage GPS) et temps
     // de branche (HEA). La ligne de dégagement n'est pas suivie : on n'y va qu'en cas de besoin.
     const _metaSaisie = (lignesNav, branches, volLocal) => {
@@ -1097,9 +1097,13 @@ async function _generateNavLogPdfInto({ file = false, local = false } = {}) {
             drawWeatherPage(doc, { isFr: isFr3, generatedLabel, dep, terrains });
             try {
                 const { collectSigwxCharts } = await import('./sigwx-dossier.js');
-                const charts = await collectSigwxCharts({ totalMin: totalMin || 0, isFr: isFr3 });
+                const charts = await collectSigwxCharts({ totalMin: totalMin || 0, isFr: isFr3, departMs: local ? heureDuVolMs() : _departPlanMs() });
                 if (charts.length) drawSigwxPages(doc, charts, isFr3);
-            } catch (e) { console.warn('cartes TEMSI/WinTEM/fronts ignorées :', e.message); }
+                drawSigwxAbsence(doc, sigwxManquantes(charts), isFr3);
+            } catch (e) {
+                console.warn('cartes TEMSI/WinTEM/fronts ignorées :', e.message);
+                try { drawSigwxAbsence(doc, sigwxManquantes([]), isFr3); } catch {  }
+            }
             doc.movePage(n0 + 1, 1);
         } catch (e) {
             console.warn('pages dossier de vol ignorées :', e.message);
@@ -1153,6 +1157,8 @@ async function _generateNavLogPdfInto({ file = false, local = false } = {}) {
                 route: mapRoute,
                 alternates: mapAlts,
                 notams: getCurrentNotams(),
+                // Activation des zones jugée à l'heure du vol, pas à celle où le dossier est fait (P2-7).
+                heureVolMs: local ? heureDuVolMs() : _departPlanMs(),
             });
             if (mapData) drawFlightMapPage(doc, mapData);
         } catch (e) {
@@ -1631,8 +1637,10 @@ function _renderResult(container, plan, isFr, isNight, alt, tas, burn) {
                     const tc = plan.trueCruise;
                     if (!tc || !(tc.qnhPenaltyFt > 0 || tc.tempPenaltyFt > 0)) return '';
                     const parts = [];
-                    if (tc.qnhPenaltyFt > 0) parts.push(`${isFr ? 'calage' : 'setting'} ${tc.source ? tc.source.replace('METAR ', 'QNH ') : 'QNH'} −${tc.qnhPenaltyFt} ft ${isFr ? '(pire cas)' : '(worst case)'}`);
-                    if (tc.tempPenaltyFt > 0) parts.push(`air froid −${tc.tempPenaltyFt} ft`);
+                    if (tc.qnhPenaltyFt > 0) parts.push(isFr
+                        ? `${tc.source ? tc.source.replace('METAR ', 'QNH ') : 'QNH'} sous 1013 : −${tc.qnhPenaltyFt} ft si le QNH baisse en route ou si l'altimètre n'est pas recalé (pire cas)`
+                        : `${tc.source ? tc.source.replace('METAR ', 'QNH ') : 'QNH'} below 1013: −${tc.qnhPenaltyFt} ft if QNH falls en route or the altimeter is not reset (worst case)`);
+                    if (tc.tempPenaltyFt > 0) parts.push(`${isFr ? 'air froid' : 'cold air'} −${tc.tempPenaltyFt} ft`);
                     return `<div class="fp-note">
                         <i data-lucide="triangle-alert" style="width:14px;height:14px;vertical-align:middle;"></i>
                         ${isFr
@@ -2033,6 +2041,7 @@ function _wireInputs(container, from, to) {
                 const wps = parseWaypointsField(wpInput.value, { dep: from, dest: toLive });
                 state.route = wps.length ? [from, ...wps, toLive] : null;
                 state.routePoses = (state.routePoses || []).filter(c => wps.includes(escaleCode(c)));
+                state.routeTouches = (state.routeTouches || []).filter(c => wps.includes(escaleCode(c)));
             }
             showFlightPlanner(from, toLive);
             setTimeout(() => window.dispatchEvent(new CustomEvent('route-changed')), 0);

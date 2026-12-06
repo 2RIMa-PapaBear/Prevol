@@ -238,9 +238,6 @@ export function classifyOaciSymbol(icao, siaAf = null, siaRws = null, apt = null
     if (af.statut === 'PRV') {
         return { icon: 'prive', statut: af.statut, surf: main?.surf || null };
     }
-    if (MILITARY_OVERRIDES.has(code)) {
-        return { icon: 'militaire-' + surface, statut: 'MIL (saisie pilote)', surf: main?.surf || null };
-    }
     if (af.statut === 'MIL' || MIXTE_OVERRIDES.has(code)) {
         return { icon: MIXTE_OVERRIDES.has(code) ? 'mixte-' + surface : 'militaire-' + surface, statut: MIXTE_OVERRIDES.has(code) ? 'MIX' : af.statut, surf: main?.surf || null };
     }
@@ -376,11 +373,17 @@ export function oaciSymbolDrawPdf(doc, icon, bearing, cx, cy, sizePt = 9, longue
         doc.circle(cx, cy, discR * s, 'F');
         doc.setDrawColor(255, 255, 255);
         doc.setLineWidth(7 * s);
+        // Même ancre que le symbole de la carte (SVG) : tige, jas, arc inférieur et deux pattes (audit du 06/12/2026).
         doc.line(...P(50, 29), ...P(50, 60));
         doc.line(...P(35, 36), ...P(65, 36));
-        doc.line(...P(35, 54), ...P(43, 46));
-        doc.line(...P(65, 54), ...P(57, 46));
-        doc.line(...P(43, 46), ...P(57, 46));
+        const N = 12;
+        for (let i = 0; i < N; i++) {
+            const a1 = Math.PI * (1 - i / N), a2 = Math.PI * (1 - (i + 1) / N);
+            doc.line(...P(50 + 15 * Math.cos(a1), 54 + 13 * Math.sin(a1)), ...P(50 + 15 * Math.cos(a2), 54 + 13 * Math.sin(a2)));
+        }
+        doc.setLineWidth(6 * s);
+        doc.line(...P(31, 49), ...P(38, 56));
+        doc.line(...P(69, 49), ...P(62, 56));
     }
 }
 // Deux terrains à moins de 10 NM : l'annotation du plus à l'ouest passe en haut à gauche de son terrain,

@@ -405,11 +405,12 @@ export function drawNavLogPdf(jsPDFCtor, d) {
     });
     const FPL_LINES = fr
         ? [
-            ['Plan de vol ATS : ', 'dépôt au moins 60 min avant départ (frontière ou vol contrôlé) · 30 min en VFR intérieur'],
+            // AIP France ENR 1.10 et FRA.4001 : 30 min en VFR intérieur, 60 min pour un vol qui franchit une frontière (R137).
+            ['Plan de vol ATS : ', 'dépôt au moins 30 min avant le départ en VFR intérieur · 60 min si le vol franchit une frontière'],
             ['Clôture obligatoire : ', 'compte rendu d\u2019arrivée dès l\u2019atterrissage — sinon déclenchement des recherches'],
         ]
         : [
-            ['ATS flight plan: ', 'file at least 60 min before departure (border/controlled) · 30 min domestic VFR'],
+            ['ATS flight plan: ', 'file at least 30 min before departure for domestic VFR · 60 min if the flight crosses a border'],
             ['Mandatory closure: ', 'arrival report right after landing — otherwise search and rescue'],
         ];
     FPL_LINES.forEach(([lead, rest], i) => {
@@ -513,19 +514,22 @@ function _drawCalcPage(doc, c) {
          c.isNight ? (fr ? 'Oui' : 'Yes') : (fr ? 'Non' : 'No'), { color: BLUE });
     y += 35;
     const cw4 = (W - 3 * 7) / 4;
+    // En multi-étapes, cap, vent et dérive de ces cases sont ceux de la 1re branche : l'étiquette le dit, le détail
+    // par branche suit plus bas (audit du 06/12/2026).
+    const b1 = c.isMultiLeg ? (fr ? ' · 1re branche' : ' · 1st leg') : '';
     y = section(null, y);
     cell(L, y, cw4, 29, fr ? 'Distance' : 'Distance', `${c.distanceNm ?? '—'} NM`, { size: 9.5 });
-    cell(L + cw4 + 7, y, cw4, 29, fr ? 'Cap vrai (TC)' : 'True course', `${pad3(c.trueCourse)}°`);
-    cell(L + 2 * (cw4 + 7), y, cw4, 29, fr ? 'Cap magnétique' : 'Magnetic heading',
+    cell(L + cw4 + 7, y, cw4, 29, (fr ? 'Cap vrai (TC)' : 'True course') + b1, `${pad3(c.trueCourse)}°`);
+    cell(L + 2 * (cw4 + 7), y, cw4, 29, (fr ? 'Cap magnétique' : 'Magnetic heading') + b1,
          `${pad3(c.magHeading)}°`, { color: BLUE, size: 12 });
     cell(L + 3 * (cw4 + 7), y, cw4, 29, fr ? 'Déclinaison' : 'Declination',
          `${(c.declination ?? 0) > 0 ? '+' : ''}${c.declination ?? 0}°`);
     y += 33;
     y = section(null, y);
-    cell(L, y, cw4, 29, fr ? `Vent à ${c.cruiseAltFt ?? ''} ft` : `Wind at ${c.cruiseAltFt ?? ''} ft`,
+    cell(L, y, cw4, 29, (fr ? `Vent à ${c.cruiseAltFt ?? ''} ft` : `Wind at ${c.cruiseAltFt ?? ''} ft`) + b1,
          c.wind ? `${pad3(c.wind.dir)}° / ${c.wind.speedKt} kt` : '—', { size: 9.5 });
     const dr = c.driftDeg;
-    cell(L + cw4 + 7, y, cw4, 29, fr ? 'Dérive' : 'Drift',
+    cell(L + cw4 + 7, y, cw4, 29, (fr ? 'Dérive' : 'Drift') + b1,
          c.wind ? `${(dr ?? 0) > 0 ? '+' : ''}${dr ?? '—'}°` : '—',
          Math.abs(dr ?? 0) >= 10 ? { color: AMBER, size: 9.5 } : { size: 9.5 });
     cell(L + 2 * (cw4 + 7), y, cw4, 29, fr ? 'Vitesse sol (GS)' : 'Ground speed', (c.groundSpeed != null && c.groundSpeed !== '') ? `${c.groundSpeed} kt` : '—', { size: 9.5 });
@@ -1877,7 +1881,7 @@ export function drawFileCover(doc, d) {
     const lines = doc.splitTextToSize(warn, W - 2 * M);
     doc.text(lines, M, PAGE.h - 30 - lines.length * 8);
 }
-function _metarSummary(raw, isFr) {
+export function _metarSummary(raw, isFr) {
     const s = String(raw || '');
     const out = [];
     const w = s.match(/\b(\d{3}|VRB)(\d{2,3})(?:G(\d{2,3}))?(KT|MPS|KMH)\b/);
@@ -1890,8 +1894,12 @@ function _metarSummary(raw, isFr) {
     else {
         const v = s.match(/\s(\d{4})\s/);
         if (v) out.push(`${isFr ? 'visibilité' : 'visibility'} ${+v[1] >= 9999 ? (isFr ? '10 km ou plus' : '10 km or more') : v[1] + ' m'}`);
-        const clouds = [...s.matchAll(/\b(FEW|SCT|BKN|OVC)(\d{3})\b/g)]
-            .map(m => `${m[1]} ${+m[2] * 100} ft`);
+        // « BKN010CB », « SCT030TCU » et la visibilité verticale « VV002 » sont lus : le résumé ne tait plus
+        // la couche la plus dangereuse (audit du 06/12/2026).
+        const clouds = [...s.matchAll(/\b(FEW|SCT|BKN|OVC)(\d{3})(CB|TCU)?\b/g)]
+            .map(m => `${m[1]} ${+m[2] * 100} ft${m[3] ? ' ' + m[3] : ''}`);
+        const vv = s.match(/\bVV(\d{3}|\/\/\/)\b/);
+        if (vv) clouds.push(vv[1] === '///' ? (isFr ? 'ciel invisible (VV///)' : 'sky obscured (VV///)') : `VV ${+vv[1] * 100} ft`);
         if (clouds.length) out.push(clouds.join(', '));
     }
     const t = s.match(/\s(M?\d{2})\/(M?\d{2})\s/);
@@ -1985,6 +1993,29 @@ export function sigwxPageSpecs(charts) {
         }
     }
     return out;
+}
+// Cartes TEMSI, WinTEM ou fronts absentes (relais injoignable, échéance manquante) : une page le dit et
+// renvoie vers AEROWEB, au lieu d'un dossier qui les omet sans mention (audit du 06/12/2026, P2-10).
+export function sigwxManquantes(charts) {
+    const presentes = new Set((charts || []).map(c => c?.kind));
+    return ['temsi', 'wintem', 'fronts'].filter(k => !presentes.has(k));
+}
+export function drawSigwxAbsence(doc, manquantes, isFr = true) {
+    if (!Array.isArray(manquantes) || !manquantes.length) return false;
+    const noms = { temsi: 'TEMSI', wintem: 'WinTEM', fronts: isFr ? 'fronts' : 'fronts (surface analysis)' };
+    doc.addPage([PAGE.w, PAGE.h], 'portrait');
+    const pw = doc.internal.pageSize.getWidth();
+    const L = 16.4;
+    let y = entetePage(doc, isFr ? 'Cartes météo manquantes' : 'Missing weather charts') + 14;
+    const liste = manquantes.map(k => noms[k] || k).join(', ');
+    const texte = isFr
+        ? `Cartes absentes de ce dossier : ${liste}. Elles n’ont pas pu être obtenues au moment où le dossier a été fait (AEROWEB injoignable ou échéance non publiée). Consultez-les sur aviation.meteo.fr avant le vol.`
+        : `Charts missing from this file: ${liste}. They could not be retrieved when the file was made (AEROWEB unreachable or forecast time not published). Check them on aviation.meteo.fr before flight.`;
+    doc.setFont('helvetica', 'bold'); doc.setFontSize(SZ.body);
+    doc.setTextColor(180, 83, 9);
+    for (const ligne of doc.splitTextToSize(texte, pw - 2 * L)) { doc.text(ligne, L, y); y += SZ.body * 1.4; }
+    doc.setTextColor(...INK);
+    return true;
 }
 export function drawSigwxPages(doc, charts, isFr = true) {
     for (const c of sigwxPageSpecs(charts)) {

@@ -29,3 +29,18 @@ describe('terrain-tiles : Mercator slippy', () => {
         assert.ok(y > 710 && y < 718, `Y plausible (${y})`);
     });
 });
+
+describe('Audit 06/12, P3 : relief Terrarium prudent', () => {
+    test('le point prend le plus haut des quatre pixels voisins, pas une moyenne', async () => {
+        const { maxQuatrePixels } = await import('../js/terrain-tiles.js');
+        const grille = { '10/20': 100, '11/20': 900, '10/21': 200, '11/21': 300 };
+        assert.equal(maxQuatrePixels((x, y) => grille[`${x}/${y}`], 10.1, 20.1), 900);
+    });
+    test('longue route en diagonale : seules les tuiles touchées comptent, le zoom reste fin', async () => {
+        const { zoomPourTuiles } = await import('../js/terrain-tiles.js');
+        const pts = Array.from({ length: 300 }, (_, i) => ({ lat: 43 + i * 0.02, lon: -1 + i * 0.025 }));
+        const { z, tuiles } = zoomPourTuiles(pts);
+        assert.ok(tuiles.length <= 40);
+        assert.ok(z >= 8, `zoom ${z}`);
+    });
+});

@@ -118,6 +118,28 @@ describe('fetchSigmetAirmet : échec ≠ « aucun SIGMET » (B5, audit 25/10)', 
         } finally { globalThis.fetch = vrai; console.warn = warn; }
     });
 
+    test('Audit 06/12, P1-3 : en France, relais AEROWEB en échec → null, sans repli NOAA', async () => {
+        const vrai = globalThis.fetch;
+        const warn = console.warn;
+        const urls = [];
+        globalThis.fetch = async (u) => { urls.push(String(u)); throw new Error('relais coupé'); };
+        console.warn = () => {};
+        try {
+            const { fetchSigmetAirmet } = await import('../js/sigmet.js');
+            assert.equal(await fetchSigmetAirmet(47.5, -1.5), null);
+            assert.ok(!urls.some(u => u.includes('aviationweather.gov')), 'aucun appel à la NOAA');
+        } finally { globalThis.fetch = vrai; console.warn = warn; }
+    });
+
+    test('Audit 06/12, P1-3 : en France, réponse sans </root> (page de connexion) → null', async () => {
+        const vrai = globalThis.fetch;
+        globalThis.fetch = async () => new Response('<html>connexion</html>', { status: 200, headers: { 'Content-Type': 'text/html' } });
+        try {
+            const { fetchSigmetAirmet } = await import('../js/sigmet.js');
+            assert.equal(await fetchSigmetAirmet(45.2, 5.7), null);
+        } finally { globalThis.fetch = vrai; }
+    });
+
     test('SIGMET sans coordonnées ni position dans le texte → non retenu (plus de passe-droit mondial)', async () => {
         const vrai = globalThis.fetch;
         globalThis.fetch = async () => new Response(JSON.stringify([{ rawAirSigmet: 'SIGMET loin sans coords KZZZ' }]),

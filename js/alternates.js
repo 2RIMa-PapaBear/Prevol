@@ -2,8 +2,8 @@ import { state, I18N, fetchAvecRelais, memoGet, escapeHtml, bboxAwc } from './co
 import { getAirportByICAO, getAirportsInBbox } from './ui-module.js';
 import { parseVisiToMeters, parseWindGroupToKt, getCeiling, CAT_COLORS, getFlightCategory, parseMetarQnhOat } from './core.js';
 import { getSiaAirfield } from './sia-data.js';
-import { evaluateLandingFromRaw } from './takeoff-performance.js';
-import { airspaceContextFor, metarCategorie } from './vfr-minima.js';
+import { evaluateLandingFromRaw, fetchTafWithFallback } from './takeoff-performance.js';
+import { airspaceContextFor, metarCategorie, tafVisiCeilingAt, evaluateVfrMinima } from './vfr-minima.js';
 import { distanceNm, initialBearingDeg } from './geo.js';
 
 const R_NM = 3440.065;
@@ -50,6 +50,34 @@ export function _attachMetars(candidates, metarByCode, pool) {
     }).filter(Boolean);
 }
 export const _parseMetarQnhOat = parseMetarQnhOat;
+// Heure d'arrivée estimée du plan de nav affiché : départ prévu + durée jusqu'à l'atterrissage ; null sans plan.
+async function _etaPlanMs() {
+    try {
+        const plan = state._lastNavPlan?.plan;
+        if (!plan) return null;
+        const { heureDuVolMs, minutesJusquAtterrissage } = await import('./flight-planner.js');
+        const min = minutesJusquAtterrissage(plan);
+        return Number.isFinite(min) ? heureDuVolMs(Date.now()) + min * 60000 : null;
+    } catch { return null; }
+}
+// TAF propre de chaque dégagement, lu à l'heure d'arrivée estimée (+ 30 min) : le METAR actuel ne dit pas
+// le temps qu'il fera au moment du déroutement (audit du 06/12/2026).
+async function _attachTafEta(rows, ctxByCode) {
+    const etaMs = await _etaPlanMs();
+    if (!Number.isFinite(etaMs)) return;
+    let analyserTAF;
+    try { ({ analyserTAF } = await import('./engine.js')); } catch { return; }
+    await Promise.all(rows.map(async (row) => {
+        try {
+            const t = row.code ? await fetchTafWithFallback(row.code) : null;
+            if (!t?.raw || t.from) return;
+            const vc = tafVisiCeilingAt(analyserTAF(t.raw), etaMs + 30 * 60000);
+            if (!vc) return;
+            const v = evaluateVfrMinima({ controlled: !!ctxByCode[row.code]?.controlled, visiM: vc.visiM, ceilingFt: vc.ceilingFt });
+            row.tafEta = { level: v.level, key: v.key, whenMs: etaMs + 30 * 60000 };
+        } catch {  }
+    }));
+}
 function _attachLandingPerf(rows) {
     return rows.map(row => {
         const { qnh, oat } = _parseMetarQnhOat(row.raw);
@@ -81,6 +109,10 @@ export function recommendedAlternate(rows, destPt, afInfoOf = null) {
     for (const r of rows || []) {
         if (r?.cat?.cat === 'IMC') continue;
         if (r?.cat?.cat === 'NONE') continue; // METAR incomplet : VMC non vérifiables
+        // Jamais recommandé sur le METAR d'une autre station, ni sous les minima du TAF à l'heure d'arrivée
+        // estimée (audit du 06/12/2026) : le terrain reste dans la liste, avec son « * » ou sa mention TAF.
+        if (r?.metarFrom) continue;
+        if (r?.tafEta?.level === 'danger') continue;
         const s = _diversionScore(r, destPt, afInfoOf ? afInfoOf(r.code) : null);
         if (!Number.isFinite(s.score)) continue;
         if (!best || s.score < best.score) best = { code: r.code, score: s.score };
@@ -257,7 +289,9 @@ export async function getDestinationAlternates(destPt, excludeIcaos = [], maxRow
             })
             .filter(Boolean)
             .slice(0, maxRows);
-        return rows.length ? _attachLandingPerf(rows) : null;
+        if (!rows.length) return null;
+        await _attachTafEta(rows, ctxByCode);
+        return _attachLandingPerf(rows);
     } catch (e) {
         console.warn('Destination alternates load failed:', e);
         return null;
@@ -433,6 +467,7 @@ function _render(rows, depIcao, ctx = { mode: 'local' }) {
             <div class="alt-cell alt-cell-name" title="${escapeHtml(nameTitle)}" data-icao="${escapeHtml(r.code)}">
                 <span class="alt-code">${escapeHtml(r.code)}${star}</span>
                 <span class="alt-name">${escapeHtml(r.name)}</span>
+                ${r.tafEta?.level === 'danger' ? `<span class="alt-taf-eta" style="color:var(--fg-bad-soft, var(--c-bad));font-size:var(--fs-legende);">${(I18N[state.lang] || I18N.fr).altTafEtaDanger}</span>` : ''}
             </div>
             <div class="alt-cell" style="color:${color}; font-weight:800;"${catTitre(r.cat.cat)}>${catLbl(r.cat.cat)}</div>
             <div class="alt-cell" style="${visiM != null && visiM < 5000 ? 'color:var(--fg-bad-soft, var(--c-bad));' : ''}">${visiStr}</div>

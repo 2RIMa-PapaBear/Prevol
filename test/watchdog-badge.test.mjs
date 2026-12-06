@@ -37,10 +37,14 @@ globalThis.document = {
     documentElement: { lang: 'fr' },
 };
 globalThis.window = { addEventListener() {}, dispatchEvent() {} };
+// METAR datés de 10 min avant le test : depuis l'audit du 06/12/2026, un METAR de 116 min ou plus rend le
+// voyant gris (etatSurveillance), une date figée vieillirait le test.
+const _d = new Date(Date.now() - 10 * 60000);
+const OBS = String(_d.getUTCDate()).padStart(2, '0') + String(_d.getUTCHours()).padStart(2, '0') + String(_d.getUTCMinutes()).padStart(2, '0') + 'Z';
 const METARS = [
-    { icaoId: 'LFRV', rawOb: 'METAR LFRV 011630Z AUTO 27006KT CAVOK 21/10 Q1021' },
-    { icaoId: 'LFRC', rawOb: 'METAR LFRC 011630Z 27006KT 9999 OVC002 15/14 Q1021' },
-    { icaoId: 'LFOM', rawOb: 'METAR LFOM 011630Z 27006KT 9999 BKN020 18/12 Q1021' },
+    { icaoId: 'LFRV', rawOb: `METAR LFRV ${OBS} AUTO 27006KT CAVOK 21/10 Q1021` },
+    { icaoId: 'LFRC', rawOb: `METAR LFRC ${OBS} 27006KT 9999 OVC002 15/14 Q1021` },
+    { icaoId: 'LFOM', rawOb: `METAR LFOM ${OBS} 27006KT 9999 BKN020 18/12 Q1021` },
 ];
 const jsonResponse = { ok: true, text: async () => JSON.stringify(METARS), json: async () => METARS };
 globalThis.fetch = async () => jsonResponse;
@@ -106,7 +110,7 @@ describe('watchdog — favori sans METAR (N4, audit 27/09)', () => {
     test('la donnée revenue n est pas une « dégradation » : olive réelle, pas d alerte', async () => {
         const withLFER = [
             ...METARS,
-            { icaoId: 'LFER', rawOb: 'METAR LFER 011630Z 27006KT CAVOK 18/10 Q1021' },
+            { icaoId: 'LFER', rawOb: `METAR LFER ${OBS} 27006KT CAVOK 18/10 Q1021` },
         ];
         globalThis.fetch = async () => ({
             ok: true,

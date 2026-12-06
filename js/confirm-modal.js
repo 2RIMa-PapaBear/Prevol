@@ -60,7 +60,15 @@ export function confirmerIntegre({ titre, message, ok, icone = 'trash-2' } = {})
             btn?.focus();
             btn.addEventListener('click', () => done(true));
         },
-        onKey: (e, done) => { if (e.key === 'Enter') { e.preventDefault(); done(true); } },
+        // Entrée confirme seulement si le focus n'est pas sur un autre bouton : Tab vers « Annuler » puis Entrée
+        // annule, comme un clic (audit du 06/12/2026).
+        onKey: (e, done) => {
+            if (e.key !== 'Enter') return;
+            const cible = e.target?.closest?.('button');
+            if (cible && !cible.hasAttribute('data-ok')) return;
+            e.preventDefault();
+            done(true);
+        },
     });
 }
 

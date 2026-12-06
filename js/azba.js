@@ -1,7 +1,12 @@
 const WEEKDAYS = { MON: 1, TUE: 2, WED: 3, THU: 4, FRI: 5, SAT: 6, SUN: 7 };
+// SR et SS en minutes UTC (audit du 06/12/2026 : calculés en heure locale puis ramenés par le fuseau de
+// l'appareil, ils étaient faux d'une à deux heures hors de France). Inconnus : 04:00Z et 20:30Z, plus tôt et
+// plus tard que tout lever et coucher en métropole, donc une fenêtre d'activité jamais trop courte.
+export const SR_DEFAUT_UTC_MIN = 4 * 60;
+export const SS_DEFAUT_UTC_MIN = 20 * 60 + 30;
 function _toMin(token, sunTimes, tzShift = 0) {
-    if (token === 'SR') return sunTimes?.sr ?? 6 * 60 + 30;
-    if (token === 'SS') return sunTimes?.ss ?? 19 * 60 + 45;
+    if (token === 'SR') return sunTimes?.sr ?? SR_DEFAUT_UTC_MIN;
+    if (token === 'SS') return sunTimes?.ss ?? SS_DEFAUT_UTC_MIN;
     if (/^\d{4}$/.test(token)) return (((parseInt(token.slice(0, 2), 10) * 60 + parseInt(token.slice(2), 10) + tzShift) % 1440) + 1440) % 1440;
     return null;
 }
@@ -97,12 +102,11 @@ function _statusToday(groups, nowD, sunTimes) {
     const dom = nowD.getUTCDate();
     const wd = nowD.getUTCDay() === 0 ? 7 : nowD.getUTCDay();
     const nowMin = nowD.getUTCHours() * 60 + nowD.getUTCMinutes();
-    const tzShift = -nowD.getTimezoneOffset();
     const mod = (min) => ((min % 1440) + 1440) % 1440;
     const hhmm = (min) => { min = mod(min); return `${String(Math.floor(min / 60)).padStart(2, '0')}${String(min % 60).padStart(2, '0')}`; };
     const versUtc = (tok) => {
         const v = _toMin(tok, sunTimes, 0);
-        return v == null ? null : (tok === 'SR' || tok === 'SS') ? mod(v - tzShift) : v;
+        return v == null ? null : mod(v);
     };
 
     // Veille (jour UTC) : un créneau qui passe minuit (« 12 2200-0200 ») court encore le 13 avant 02:00.
@@ -236,12 +240,11 @@ export function zoneActivation(zoneKey, notams, now = Date.now(), sunTimes = nul
 function _slotsToday(groups, nowD, sunTimes) {
     const dom = nowD.getUTCDate();
     const wd = nowD.getUTCDay() === 0 ? 7 : nowD.getUTCDay();
-    const tzShift = -nowD.getTimezoneOffset();
     const mod = (min) => ((min % 1440) + 1440) % 1440;
     const hhmm = (min) => { min = mod(min); return `${String(Math.floor(min / 60)).padStart(2, '0')}${String(min % 60).padStart(2, '0')}`; };
     const versUtc = (tok) => {
         const v = _toMin(tok, sunTimes, 0);
-        return v == null ? null : (tok === 'SR' || tok === 'SS') ? mod(v - tzShift) : v;
+        return v == null ? null : mod(v);
     };
     const out = [];
     for (const g of groups) {
@@ -264,11 +267,10 @@ function _periodsToday(groups, nowD, sunTimes, st, en) {
             ? [{ start: Number.isFinite(st) ? st : null, end: Number.isFinite(en) ? en : null }] : [];
     }
     const today0 = Date.UTC(nowD.getUTCFullYear(), nowD.getUTCMonth(), nowD.getUTCDate());
-    const tzShift = -nowD.getTimezoneOffset();
     const mod = (min) => ((min % 1440) + 1440) % 1440;
     const versUtc = (tok) => {
         const v = _toMin(tok, sunTimes, 0);
-        return v == null ? null : (tok === 'SR' || tok === 'SS') ? mod(v - tzShift) : v;
+        return v == null ? null : mod(v);
     };
     const out = [];
     // La veille compte pour une plage qui passe minuit et court encore aujourd'hui.

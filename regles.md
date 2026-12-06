@@ -37,7 +37,7 @@ Les références sont celles citées par le code. Celles marquées « à confirm
 |---|---|---|---|---|---|
 | R12 | Nuit = la plus prudente des deux limites : min(fin du crépuscule civil, coucher + 30 min) le soir, max(aube civile, lever − 30 min) le matin | 30 min | Règlement (UE) 923/2012, art. 2 ; décision pilote 07/11/2026 | js/engine.js | `nightStart: new Date(_validDate(times.dusk) ? Math.min(times.dusk.getTime(), ss30) : ss30)` |
 | R13 | Bandeau, GO/NO-GO, nav et PDF lisent la même fenêtre de nuit | — | Règlement (UE) 923/2012, art. 2 ; audit 07/11, E-02 | js/flight-window.js | `const aeroStart = w.nightEnd;` |
-| R14 | Nuit aéronautique (avant l'aube comprise, ou vol prévu de nuit) : verdict NO-GO ; « fin de journée proche » seulement de jour | — | Règlement (UE) 923/2012, art. 2 ; audit 07/11, R-08 | js/go-nogo.js | `if (nightNow || navNight) {` |
+| R14 | Nuit aéronautique (avant l'aube comprise, ou vol prévu de nuit) : verdict NO-GO, ramené à PRUDENCE si le pilote a coché « Qualifié VFR de nuit » (Réglages) et que l'avion n'est pas limité au VFR de jour ; « fin de journée proche » seulement de jour | — | Règlement (UE) 923/2012, art. 2 ; audit 07/11, R-08 ; audit 06/12, P3-3 | js/go-nogo.js | `if (nightNow || navNight) {` |
 | R15 | Avion limité au VFR de jour par son manuel : vol de nuit signalé | — | Manuel de vol (WT9 LSA § 2.12) | js/go-nogo.js | `getActiveAircraft()?.vfrDayOnly` |
 
 ## Hauteurs, niveaux et espaces
@@ -53,6 +53,7 @@ Les références sont celles citées par le code. Celles marquées « à confirm
 | R21 | Pas de VFR au-dessus du FL195 | FL195 | SERA.5005 | js/airspace-profile.js | `MAX_BASE_FT = 19500` |
 | R22 | Zones R, D et P toujours montrées sur le profil | — | Consigne pilote 20/09, audit 27/09 A8 | js/airspace-profile.js | `const rdp = isRdpZone(as.name` |
 | R23 | Limites ASFC converties avec le relief, zone toujours élargie | — | Audit 27/09, M13 | js/airspace-profile.js | `const _elevs = points.map(p => p.elevFt)` |
+| R118 | Zones R, D, P et parachutage : en France le SIA seul fait foi ; une zone openAIP n'est écartée que si elle est française (nom « LF- », « ZRT », « PARACHUTAGE », ou sans marque étrangère et centre dans un espace SIA) ; les zones étrangères proches de la frontière restent affichées | — | Audit du 06/12/2026, P1-4 | js/airspaces.js | `if (_NOM_ZONE_ETRANGERE.test(nom)) return true;` |
 
 ## Carburant
 
@@ -60,7 +61,7 @@ Les références sont celles citées par le code. Celles marquées « à confirm
 |---|---|---|---|---|---|
 | R24 | Réserve finale en navigation, de jour | 30 min | NCO.OP.125 | js/flight-planner.js | `RESERVE_MIN_DAY = 30` |
 | R25 | Réserve finale de nuit | 45 min | NCO.OP.125 | js/flight-planner.js | `RESERVE_MIN_NIGHT = 45` |
-| R26 | Réserve ULM de jour | 15 min | Arrêté OPS-ULM du 17/02/2025, art. 4.1.4 (à confirmer sur la révision du 01/07/2026) | js/flight-planner.js | `RESERVE_MIN_DAY_ULM = 15` |
+| R26 | Réserve ULM de jour (l'ULM vole en VFR de jour : la nuit, la réserve avion de 45 min s'applique par prudence) | 15 min | Arrêté ULM du 17/02/2025, annexe § 4.1.4, relu sur Légifrance le 06/12/2026 : inchangé par l'arrêté modificatif du 16/03/2026 | js/flight-planner.js | `RESERVE_MIN_DAY_ULM = 15` |
 | R27 | Réserve d'un vol local, de jour | 30 min | Arrêté du 24/07/1991, annexe § 5.6.4 | js/flight-planner.js | `LOCAL_RESERVE_MIN_DAY = 30` |
 | R28 | Réserve d'un vol local, de nuit | 45 min | Arrêté du 24/07/1991, annexe § 5.6.4 | js/flight-planner.js | `LOCAL_RESERVE_MIN_NIGHT = 45` |
 | R29 | Carburant pour rejoindre le dégagement, vent compris | — | NCO.OP.125 | js/flight-planner.js | `export function computeDiversionLeg(` |
@@ -111,12 +112,32 @@ Les références sont celles citées par le code. Celles marquées « à confirm
 | R108 | Dégagement jamais proposé sur un METAR incomplet | — | R38 ; audit du 28/11/2026 | js/alternates.js | `if (r?.cat?.cat === 'NONE') continue;` |
 | R109 | Nuit du GO/NO-GO jugée à l'heure choisie sur le TAF, sinon au départ prévu, sinon maintenant | — | Règlement (UE) 923/2012, art. 2 ; audit du 28/11/2026 | js/go-nogo.js | `computeFlightWindow(lat, lon, _heureReferenceNuit(parsed))` |
 | R110 | Vol local : nuit dès qu'une partie de [départ, arrivée + réserve] tombe dans la nuit | 30 min | NCO.OP.125 ; R69 ; audit du 28/11/2026 | js/flight-planner.js | `const endMs = nowNum + (Math.max(0, tripMin` |
+| R120 | Vol local : nuit (et réserve de nuit) jugée à l'heure du vol : heure choisie sur le TAF, sinon départ prévu, sinon maintenant | — | R109 ; audit du 06/12/2026, P2-6 | js/flight-planner.js | `localFlightIsNight(icao, tripMin, nowMs = heureDuVolMs()` |
+| R121 | Carte du dossier PDF : activation des zones (AZBA, NOTAM) jugée à l'heure du vol, pas à l'heure où le dossier est fait | — | R109 ; audit du 06/12/2026, P2-7 | js/flight-map-collect.js | `normalizeZones(items, { notams, now: heureVolMs,` |
+| R122 | Cartes TEMSI, WinTEM et fronts choisies sur [départ, départ + durée] ; échéance mise en avant comptée depuis l'heure du vol | 60 min sans plan | R109 ; audit du 06/12/2026, P2-8 | js/temsi.js | `const departMs = heureReferenceVol(nowMs, state.lastParsed, state.manualTargetHour, state.planDepartHour);` |
+| R123 | Piste en service, rose des vents et givrage cellule lus sur le TAF à l'heure visée (sinon maintenant), jamais sur son premier groupe ; givrage : pire de la base et des TEMPO en cours | — | R104, R111 ; audit du 06/12/2026, P2-9 | js/engine.js | `const h = Number.isFinite(heureVisee) ? heureVisee : heureTafCourante(parsed);` |
+| R124 | Carte du dossier PDF : une zone active (AZBA, NOTAM) ou une zone P permanente traversée par la route figure toujours, même groupe décoché ; aucun groupe coché = mention sous la légende | — | AIP ENR 5.1 ; audit du 06/12/2026, P2-11 | js/flight-map-collect.js | `if (allowed && !allowed.has(kind0) && !allumee()) continue;` |
+| R125 | Relevé AZBA en échec ou de plus de 12 h : la carte affiche « Activité RTBA inconnue », jamais un RTBA présenté comme inactif | 12 h | Audit du 06/12/2026, P2-12 | js/azba-source.js | `if (_releveA && now - _releveA < AZBA_AGE_MAX_MS) return 'ok';` |
+| R126 | Dossier PDF : cartes TEMSI, WinTEM ou fronts absentes nommées sur une page « Cartes météo manquantes », jamais omises sans mention | — | Audit du 06/12/2026, P2-10 | js/navlog-pdf.js | `return ['temsi', 'wintem', 'fronts'].filter(k => !presentes.has(k));` |
+| R127 | Seuils « Température » et « QNH » de la fenêtre des minima appliqués au METAR (remarques exclues) ; une alerte rouge donne NO-GO comme les autres seuils | 35/40 °C, -10/-20 °C, 1030/1040 hPa, 990/980 hPa par défaut | Audit du 06/12/2026, P2-13 | js/weather.js | `const qo = parseMetarQnhOat(` |
+| R128 | Open-Meteo indisponible : repli sur le dernier relevé de moins de 3 h seulement, gardé avec sa date (jamais présenté comme frais) | 3 h | Audit du 06/12/2026, P2-14 | js/core.js | `now - releve.ts < OM_REPLI_MAX_MS` |
+| R129 | Relief du profil échantillonné environ tous les 1 NM (20 à 300 points par branche) | 1 NM | FRA.5005 c) 5) ; audit du 06/12/2026, P2-15 | js/route-elevation.js | `export const PAS_RELIEF_NM = 1;` |
+| R130 | « Adapter l'altitude aux zones » : relief inconnu = aucune descente proposée, croisière gardée et conflit signalé | — | SERA.5005 f) ; audit du 06/12/2026, P2-16 | js/zone-altitudes.js | `if (typeof solAt !== 'function') return reliefInconnu();` |
+| R131 | Plafond de la requête NOTAM et filtre des espaces traversés calculés sur la branche la plus haute du plan | +1 000 ft (NOTAM) | Audit du 06/12/2026, P2-17 | js/notam.js | `return Math.ceil(Math.max(v, ...alts) / 100) + 10;` |
+| R132 | Flotte : un modèle générique repris (distances moyennes, sans centrage) est signalé dans le formulaire jusqu'à sa remise à zéro | — | Audit du 06/12/2026, P2-18 | js/fleet-ui.js | `note.hidden = !estModeleGenerique(ac);` |
+| R133 | Hors ligne : les données data/*.json lues en cours de route ont leur propre cache, conservé d'une version à l'autre | 150 fichiers | Audit du 06/12/2026, P2-19 | sw.js | `const DATA_CACHE = 'mt-data-v1';` |
+| R135 | Relais NOTAM : au plus 48 requêtes PIB SOFIA par demande (sous les 50 sous-requêtes Cloudflare) ; route, puis tronçons, zones, branches ; au-delà, dossier indisponible | 48 | Audit du 06/12/2026, P2-2 | worker/index.js | `export const SOFIA_PIB_MAX = 48;` |
+| R136 | Relais : la recherche de lieux Nominatim a sa limite de débit par adresse et ses réponses gardées 24 h (charte d'usage Nominatim) | 24 h | Audit du 06/12/2026, P2-5 | worker/index.js | `export const TTL_LIEU_SEC = 86400;` |
+| R137 | Log de nav : délai de dépôt du plan de vol ATS imprimé (VFR intérieur, vol transfrontalier) | 30 min / 60 min | AIP France ENR 1.10, FRA.4001 ; audit du 06/12/2026 | js/navlog-pdf.js | `dépôt au moins 30 min avant le départ en VFR intérieur` |
+| R134 | Relais : chaque appel à une source amont (AEROWEB, SOFIA, openAIP, Discord, relais générique) a un délai d'attente ; un amont muet donne une erreur, l'appli passe à son repli | 10 s AEROWEB, 15 s SOFIA | Audit du 06/12/2026, P2-1 | worker/index.js | `export const DELAI_SOFIA_MS = 15000;` |
 | R111 | Vent traversier du verdict calculé sur la piste choisie par le pilote | — | Audit du 28/11/2026 | js/go-nogo.js | `selectBestRunway(runways, parseWindLoose(list[0]), forcedId, dec, fermees)` |
 | R112 | Densité-altitude ou tendance QNH en rouge : NO-GO ; la densité-altitude reste une prudence quand les distances de décollage sont calculées | 3 hPa/h | Audit du 28/11/2026 | js/go-nogo.js | `const level = evalDa.level === 'danger' && !toResult ? 'danger' : 'caution';` |
 | R113 | Altitude du terrain inconnue : ni densité-altitude ni distances calculées, jamais 0 ft supposé | — | Audit du 28/11/2026 | js/takeoff-performance.js | `!Number.isFinite(metar.elevationFt)) return null;` |
 | R114 | Piste mouillée ou contaminée : temps présent du METAR, groupes du TAF actifs à l'heure visée | — | Audit du 28/11/2026 | js/takeoff-performance.js | `const iFin = mots.findIndex((t, i) => i > debut` |
 | R115 | Niveau semi-circulaire calculé branche par branche sur la route magnétique de chacune | — | SERA.5005 g) ; audit du 28/11/2026 | js/flight-planner-ui.js | `const levelsParBranche =` |
 | R116 | Surconsommation de montée comptée sur chaque branche qui monte, depuis le terrain après un posé | — | Audit du 28/11/2026 | js/flight-planner.js | `const altDebutBranche = (i) =>` |
+| R119 | Cartes TEMSI et fronts : le relais ne sert et ne garde en cache qu'une image reconnue à ses octets (PNG, GIF, JPEG, WebP) ; page de connexion AEROWEB = reconnexion, un second essai, puis « indisponible », jamais une page HTML amont | 30 min de cache | Audit du 06/12/2026, P1-1 | worker/index.js | `const type = typeImageAeroweb(bytes);` |
+| R117 | SIGMET en France : AEROWEB seul fait foi ; relais en échec ou réponse illisible = « SIGMET indisponibles », jamais « aucun SIGMET » ni repli NOAA | — | Audit du 06/12/2026, P1-3 | js/sigmet.js | `seule AEROWEB fait foi` |
 | R46 | Profil : « CB possible » estimé sur code orage | Codes WMO 95, 96, 97, 99 | Estimation Prévol | js/cloud-section.js | `CODES_ORAGE = [95, 96, 97, 99]` |
 | R47 | Profil : « CB possible » estimé sur instabilité et épaisseur | CAPE ≥ 1000 J/kg et 3 niveaux couverts | Estimation Prévol | js/cloud-section.js | `CAPE_CB_JKG = 1000` |
 | R48 | Profil : nuage cumuliforme estimé sur instabilité | CAPE ≥ 200 J/kg ou averses ≥ 0,1 mm | Estimation Prévol | js/cloud-section.js | `CAPE_DEVELOPPEMENT_JKG = 200` |
@@ -154,7 +175,7 @@ Les références sont celles citées par le code. Celles marquées « à confirm
 | R59 | Décollage : roulement majoré ≤ TORA, 50 ft majoré ≤ TODA ; atterrissage : 50 ft majoré ≤ LDA | — | AIP AD 2.13 ; audit 07/11, C-17 | js/takeoff-performance.js | `const lvlRoll = runwayLevel(corr.groundRoll, rollMargined, toraFt);` |
 | R60 | Distances déclarées inconnues : longueur physique, LDA diminuée du seuil décalé | — | Audit 07/11, C-17 | js/sia-data.js | `lda: Math.max(0, r.len - dispM)` |
 | R61 | NOTAM de la fenêtre de vol réduisant TORA, TODA, ASDA ou LDA : plus petite valeur retenue | 6 h | Audit 07/11, C-17 | js/runway-notam.js | `if (cur == null || r.m < cur) {` |
-| R62 | Atterrissage, vent arrière : +5 % par kt, sans plafond | ×1,05 par kt | Audit 07/11, C-03 | js/takeoff-performance.js | `else windFactor = 1 + Math.abs(hw) * 0.05;` |
+| R62 | Atterrissage, vent arrière : +40 % pour un vent arrière égal à 10 % de la vitesse d'approche, sans plafond ; Vapp inconnue = 50 kt | ×(1 + 4 × vent arrière / Vapp), soit +8 % par kt à 50 kt | CAA Safety Sense 7 ; décision pilote 06/12/2026 (audit 06/12, P1-2) | js/takeoff-performance.js | `else windFactor = facteurVentArriereAtterrissage(hw, opts.approachSpeedKt);` |
 | R63 | Atterrissage, vent de face crédité à 50 % | −0,5 % par kt, plancher ×0,85 | Décision pilote 07/11 ; audit C-04 | js/takeoff-performance.js | `windFactor = Math.max(0.85, 1 - 0.5 * hw / 100)` |
 | R64 | Âge du METAR lu dans son groupe ddhhmmZ (METAR collé ou ancien) | 116 min | Audit 07/11, R-06 | js/go-nogo.js | `const obsMs = metarObsTimeMs(rawTxt) ?? getLastMetarObsMs();` |
 | R65 | Classes B, C et D : clairance ATC, pas simple contact | — | SERA.6001 ; audit 07/11, R-10 | js/route-zones.js | `if (cls === 'B' || cls === 'C' || cls === 'D') return 'clairance';` |

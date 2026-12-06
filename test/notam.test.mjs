@@ -330,3 +330,16 @@ test('SERA.2010 b) : un texte NOTAM français accentué dans itemE (« PISTE 04/
         startValidity: '2026-12-05T07:00:00Z', endValidity: '2026-12-05T18:00:00Z' };
     assert.deepEqual([...pistesFermees([n], 'LFRV', t)].sort(), ['04', '22']);
 });
+
+test('Audit 06/12, P2-17 : plafond de la requête NOTAM sur la branche la plus haute, pas sur l’altitude de base', async () => {
+    const { planFlUpper } = await import('../js/notam.js');
+    const { state } = await import('../js/core.js');
+    const docAvant = globalThis.document, planAvant = state._lastNavPlan;
+    globalThis.document = { getElementById: (id) => (id === 'fp-cruise-alt' ? { value: '2500' } : null) };
+    try {
+        state._lastNavPlan = null;
+        assert.equal(planFlUpper(), 35, 'base 2 500 ft → FL25 + 10');
+        state._lastNavPlan = { plan: { legs: [{ cruiseAltFt: 2500 }, { cruiseAltFt: 6500 }, { cruiseAltFt: 3500 }] } };
+        assert.equal(planFlUpper(), 75, 'branche à 6 500 ft → FL65 + 10');
+    } finally { globalThis.document = docAvant; state._lastNavPlan = planAvant; }
+});

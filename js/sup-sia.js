@@ -1,4 +1,5 @@
 import { state, escapeHtml } from './core.js';
+import { heureReferenceVol } from './notam-hazards.js';
 
 import { makeCollapsible } from './collapsible.js';
 
@@ -173,7 +174,9 @@ function _render(data) {
     const isFr = state.lang === 'fr';
     const body = _panel?.querySelector('.sup-body');
     if (!body) return;
-    const dayIso = new Date().toISOString().slice(0, 10);
+    // Jour UTC du vol préparé (heure choisie sur le TAF, sinon départ prévu, sinon maintenant), pas celui de
+    // l'appareil : un dossier préparé la veille filtre les Sup du lendemain (audit du 06/12/2026).
+    const dayIso = new Date(heureReferenceVol(Date.now(), state.lastParsed, state.manualTargetHour, state.planDepartHour)).toISOString().slice(0, 10);
     const isNav = document.body.classList.contains('mode-nav');
     const icaos = isNav ? planIcaos() : (state.requestedIcao ? [state.requestedIcao] : []);
     let regs = isNav ? planRegions() : [];
@@ -257,7 +260,8 @@ function _render(data) {
     _panel.querySelector('.sup-summary').innerHTML = isFr
         ? `${escapeHtml(items.length)} Sup SIA en vigueur (base du ${genTxt}${staleHtml})`
             + ` — affichées : ${matched.length}${nMatch ? ` dont <b style="color:var(--fg-warn, var(--c-warn));">${nMatch} pour votre vol</b>` : ''}`
-        : `${items.length} SIA SUP in force (base ${genTxt}${staleHtml}) — shown: ${matched.length}`;
+        : `${escapeHtml(items.length)} SIA SUP in force (base ${genTxt}${staleHtml})`
+            + ` — shown: ${matched.length}${nMatch ? `, <b style="color:var(--fg-warn, var(--c-warn));">${nMatch} for your flight</b>` : ''}`;
 
     body.innerHTML = matched.length ? matched.map(({ s, rel }) => {
         const m = rel.i, rg = rel.r;
@@ -300,7 +304,7 @@ export async function initSupPanel() {
         <div class="sup-summary" style="font-size:var(--fs-legende);color:var(--text-muted);margin:2px 0 6px;"></div>
         <div class="sup-filters">
             <label><input type="checkbox" class="sup-f-vfr" checked> ${isFr ? 'VFR' : 'VFR'}</label>
-            <label><input type="checkbox" class="sup-f-today" checked> ${isFr ? "en vigueur aujourd'hui" : 'in force today'}</label>
+            <label><input type="checkbox" class="sup-f-today" checked> ${isFr ? 'en vigueur le jour du vol' : 'in force on the flight day'}</label>
             <input type="search" class="sup-f-q" placeholder="${isFr ? 'Rechercher (numéro, objet…)' : 'Search (number, subject…)'}">
         </div>
         <div class="sup-body"></div>`;

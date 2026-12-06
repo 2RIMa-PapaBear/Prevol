@@ -87,6 +87,11 @@ function _obstacleIcon(cat) {
     });
 }
 
+function _plusProches(pts, centre, n) {
+    const k = Math.cos(centre.lat * Math.PI / 180);
+    const d2 = (p) => ((p.lat - centre.lat) ** 2) + ((p.lon - centre.lng) * k) ** 2;
+    return pts.slice().sort((a, b) => d2(a) - d2(b)).slice(0, n);
+}
 export function createRadioPointsController(map, deps = {}) {
     let data = null, loadPromise = null;
     let obstData = null, obstPromise = null;
@@ -182,8 +187,11 @@ export function createRadioPointsController(map, deps = {}) {
         const volumes = volumesTries(site);
         const blocs = volumes.map((v) => {
             const hor = horairesEnClair(v, fr);
+            const brut = String(v?.horTxt || v?.hor || '').trim();
             return `<div class="agglo-pop-alt para-vol"><b>${_esc(limiteEnClair(v.lo, fr))} → ${_esc(limiteEnClair(v.up, fr))}</b>`
                 + (hor.length ? `<ul class="para-hor">${hor.map((h) => `<li>${_esc(h)}</li>`).join('')}</ul>` : '')
+                // Horaire brut du SIA, replié sous la traduction : le pilote peut vérifier la réécriture (audit du 06/12/2026).
+                + (brut ? `<details class="para-hor-brut"><summary>${fr ? 'Horaire publié (SIA)' : 'Published schedule (SIA)'}</summary><pre style="white-space:pre-wrap;margin:0;font-size:var(--fs-legende);">${_esc(brut)}</pre></details>` : '')
                 + '</div>';
         }).join('');
         const vus = new Set();
@@ -274,7 +282,8 @@ export function createRadioPointsController(map, deps = {}) {
         if (data) for (const kind of [...RADIONAV_KINDS, 'vrp']) {
             if (!enabled[kind] || !kinds[kind]) continue;
             let pts = filterBbox(data[kind] || [], b.getWest(), b.getSouth(), b.getEast(), b.getNorth());
-            if (pts.length > LAYER_MAX_POINTS[kind]) pts = pts.slice(0, LAYER_MAX_POINTS[kind]);
+            // Au-delà du plafond, les plus proches du centre de la vue, pas les premiers du fichier (audit du 06/12/2026).
+            if (pts.length > LAYER_MAX_POINTS[kind]) pts = _plusProches(pts, map.getCenter(), LAYER_MAX_POINTS[kind]);
             const withLabels = zoom >= LABEL_MIN_ZOOM[kind];
             const oaci = RADIONAV_KINDS.includes(kind);
             for (const it of pts) {
@@ -334,7 +343,10 @@ export function createRadioPointsController(map, deps = {}) {
         });
         if (enabled.obstacle && kinds.obstacle && obstData?.obstacles) {
             let pts = filterBbox(obstData.obstacles, b.getWest(), b.getSouth(), b.getEast(), b.getNorth());
-            if (pts.length > LAYER_MAX_POINTS.obstacle) pts = pts.slice(0, LAYER_MAX_POINTS.obstacle);
+            // Au-delà du plafond, les plus hauts d'abord : ce sont eux qui comptent pour le vol (audit du 06/12/2026).
+            if (pts.length > LAYER_MAX_POINTS.obstacle) {
+                pts = pts.slice().sort((a, c) => (c.elevFt ?? c.hFt ?? 0) - (a.elevFt ?? a.hFt ?? 0)).slice(0, LAYER_MAX_POINTS.obstacle);
+            }
             const withLabels = zoom >= LABEL_MIN_ZOOM.obstacle;
             for (const it of pts) {
                 const m = L.marker([it.lat, it.lon], {
@@ -375,14 +387,17 @@ export function createRadioPointsController(map, deps = {}) {
         }
         else if (layerGroup) refresh();
     }
-    map.on('popupopen', (e) => {
+    const _surPopup = (e) => {
         const btn = e.popup?.getElement()?.querySelector?.('.rp-wp-btn');
         if (!btn) return;
         btn.addEventListener('click', () => {
             map.closePopup();
             deps.createWaypoint?.(+btn.dataset.lat, +btn.dataset.lon, btn.dataset.name, btn.dataset.freq, btn.dataset.kind);
         });
-    });
+    };
+    map.on('popupopen', _surPopup);
+    // Écouteurs du document posés par mountControls, retirés par destroy() (audit du 06/12/2026).
+    const _ecoutesDoc = [];
     function mountControls(bar) {
         const oldBtn = bar.querySelector('.precip-toggle-airspaces');
         if (!oldBtn || bar.querySelector('.rp-menu')) return;
@@ -408,11 +423,14 @@ export function createRadioPointsController(map, deps = {}) {
             e.stopPropagation();
             menuEl.style.display === 'block' ? close() : open();
         });
-        document.addEventListener('click', (e) => {
-            if (menuEl.style.display !== 'block') return;
+        const surClic = (e) => {
+            if (!menuEl || menuEl.style.display !== 'block') return;
             if (!menuEl.contains(e.target) && !btn.contains(e.target)) close();
-        });
-        document.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
+        };
+        const surTouche = (e) => { if (e.key === 'Escape' && menuEl) close(); };
+        document.addEventListener('click', surClic);
+        document.addEventListener('keydown', surTouche);
+        _ecoutesDoc.push(['click', surClic], ['keydown', surTouche]);
 
         menuEl.addEventListener('change', (e) => {
             const kind = e.target?.dataset?.rpKind;
@@ -516,6 +534,9 @@ export function createRadioPointsController(map, deps = {}) {
             clearTimeout(refreshTimer);
             map.off('moveend', scheduleRefresh);
             map.off('zoomend', scheduleRefresh);
+            map.off('click', _cacherPortee);
+            map.off('popupopen', _surPopup);
+            for (const [type, fn] of _ecoutesDoc.splice(0)) document.removeEventListener(type, fn);
             if (layerGroup) { map.removeLayer(layerGroup); layerGroup = null; }
             menuEl?.remove();
             menuEl = null;

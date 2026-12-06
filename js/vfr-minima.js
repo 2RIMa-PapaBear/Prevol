@@ -7,11 +7,11 @@ function _withDirectionalMin(visiM, cleaned) {
     return (visiM != null && d && d.m < DIRECTIONAL_VISI_LIMIT_M) ? Math.min(visiM, d.m) : visiM;
 }
 export const VFR_MINIMA = VMC_MINIMA;
-export function evaluateVfrMinima({ controlled, visiM, ceilingFt, isNight = false }) {
+export function evaluateVfrMinima({ controlled, visiM, ceilingFt, isNight = false, altFt = null, groundFt = null }) {
     if (visiM == null || ceilingFt == null || !Number.isFinite(visiM) || !Number.isFinite(ceilingFt)) {
         return { level: 'unknown', key: 'unknown' };
     }
-    const v = evaluateVmc({ controlled, visiM, ceilingFt, isNight });
+    const v = evaluateVmc({ controlled, visiM, ceilingFt, isNight, altFt, groundFt });
     return { level: v.level, key: v.key };
 }
 export function metarVisiCeilingHund(raw) {
@@ -150,6 +150,8 @@ export function tafVisiCeilingAt(tafData, dateMs) {
             if (tVisi != null && (visiM == null || tVisi < visiM)) visiM = tVisi;
             const tHund = b.nuage ? getCeiling(b.nuage) : null;
             if (tHund != null && (hund == null || tHund < hund)) hund = tHund;
+            // Couche BKN/OVC non mesurée dans un TEMPO : plafond inconnu, comme pour la base (audit du 06/12/2026).
+            if (b.nuage && hasUnmeasuredCeiling(b.nuage)) unmeasured = true;
         }
     }
     if (visiM == null && hund == null) return null;
@@ -271,6 +273,7 @@ export async function collectVfrMinima(plan, departMs = Date.now()) {
         try {
             const apt = getAirportByICAO(p.icao);
             row.name = apt?.name && apt.name !== p.icao ? apt.name : null;
+            if (Number.isFinite(apt?.elevation)) row.elevFt = apt.elevation;
         } catch {  }
         try {
             const ctx = await _airspaceContext(p.icao, p.lat, p.lon);
@@ -308,7 +311,11 @@ export async function collectVfrMinima(plan, departMs = Date.now()) {
             const { isAeroNight } = await import('./engine.js');
             row.isNight = isAeroNight(p.lat, p.lon, new Date(p.when));
         } catch {  }
-        row.verdict = evaluateVfrMinima({ controlled: row.controlled, visiM: row.visiM, ceilingFt: row.ceilingFt, isNight: row.isNight });
+        // Minima jugés au tour de piste (1 000 ft sol, terrain en altitude compris) : la bande 1 500 m de
+        // SERA.5005 a) vaut jusqu'à 1 000 ft ASFC ; au-delà, 5 km (R73 ; audit du 06/12/2026).
+        const elev = row.elevFt ?? null;
+        row.verdict = evaluateVfrMinima({ controlled: row.controlled, visiM: row.visiM, ceilingFt: row.ceilingFt, isNight: row.isNight,
+            altFt: elev != null ? elev + 1000 : null, groundFt: elev });
         rows.push(row);
     }
     return rows;

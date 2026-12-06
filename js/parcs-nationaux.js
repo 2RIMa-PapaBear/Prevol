@@ -6,7 +6,9 @@ import { altitudeMiniFt } from './agglomerations.js';
 // La traversée est échantillonnée tous les PAS_M ; l'altitude minimale part du point le plus haut du relief
 // sous la portion traversée.
 export const PAS_M = 250;
-export const MAX_ECHANTILLONS = 60;
+// 200 points au plus : un point tous les 250 m jusqu'à 50 km de traversée (60 avant l'audit du 06/12/2026, soit
+// 15 km seulement, au-delà une crête entre deux points pouvait échapper).
+export const MAX_ECHANTILLONS = 200;
 const FT_PAR_M = 3.28084;
 const URL_DATA = 'data/parcs-nationaux.json';
 
