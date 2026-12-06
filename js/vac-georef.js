@@ -693,7 +693,46 @@ export function resoudreParCroixPiste(d, arp, pistes) {
     return { mParPt, rotDeg: 0, rms: null, versLatLon, versPoint, arpPt: [sym.x, sym.y], arpDansCadre: true, ecartSymboleM: 0, parCroixPiste: true };
 }
 
-export async function georeferencerVac(pdf, OPS, arp, pistes = [], vrps = []) {
+// Décalage qui pose la piste dessinée sur les seuils SIA : un barreau de même cap (à 3°) et de même
+// longueur (à 5 %) que la piste, le plus proche. Sert aux cartes dont le symbole ARP et les graduations
+// concordent mais où la piste est dessinée à côté de la piste réelle (LFFU : 100 m au nord, 120 m à l'est).
+export function decalagePiste(r, d, pistes) {
+    const cs = Math.cos((r.versLatLon(d.W / 2, d.H / 2)[0]) * RAD);
+    // Plusieurs pistes reconnues (LFMV : 17/35 et 17R/35L) : moyenne des décalages de chacune.
+    const parPiste = [];
+    for (const p of (pistes || []).filter(x => [x.t1?.lat, x.t1?.lon, x.t2?.lat, x.t2?.lon].every(Number.isFinite))) {
+        let meilleur = null;
+        const lenM = Math.hypot((p.t2.lat - p.t1.lat) * M_PAR_DEG, (p.t2.lon - p.t1.lon) * M_PAR_DEG * cs);
+        const capP = Math.atan2((p.t2.lon - p.t1.lon) * cs, p.t2.lat - p.t1.lat);
+        for (const b of barreaux(d.formes)) {
+            const A = r.versLatLon(...b.A), B = r.versLatLon(...b.B);
+            const L = Math.hypot((B[0] - A[0]) * M_PAR_DEG, (B[1] - A[1]) * M_PAR_DEG * cs);
+            if (Math.abs(L / lenM - 1) > 0.05) continue;
+            let dc = Math.abs(Math.atan2((B[1] - A[1]) * cs, B[0] - A[0]) - capP) / RAD % 180;
+            if (Math.min(dc, 180 - dc) > 1.5) continue;
+            // Largeur publiée connue : un barreau bien plus large ou plus étroit n'est pas la piste
+            // (LFFU : bande de 95 m pour une piste de 60 m, écartée aussi par son cap ; LFMV : piste de
+            // 45 m dessinée sur 71 m avec ses accotements).
+            if (p.wid > 0 && Math.abs(b.w * r.mParPt / p.wid - 1) > 0.6) continue;
+            for (const [a, c] of [[A, B], [B, A]]) {
+                const dN = ((p.t1.lat - a[0]) + (p.t2.lat - c[0])) / 2 * M_PAR_DEG;
+                const dE = ((p.t1.lon - a[1]) + (p.t2.lon - c[1])) / 2 * M_PAR_DEG * cs;
+                const ecart = Math.hypot(dN, dE);
+                if (!meilleur || ecart < meilleur.ecartM) meilleur = { nordM: dN, estM: dE, ecartM: ecart };
+            }
+        }
+        if (meilleur) parPiste.push(meilleur);
+    }
+    if (!parPiste.length) return null;
+    const nordM = parPiste.reduce((s, x) => s + x.nordM, 0) / parPiste.length;
+    const estM = parPiste.reduce((s, x) => s + x.estM, 0) / parPiste.length;
+    return { nordM, estM, ecartM: Math.hypot(nordM, estM), nPistes: parPiste.length };
+}
+
+export const SEUIL_RECALE_PISTE_M = 50;
+export const MAX_RECALE_PISTE_M = 400;
+
+export async function georeferencerVac(pdf, OPS, arp, pistes = [], vrps = [], { surPiste = 'auto' } = {}) {
     if (!pdf || !OPS || !Number.isFinite(arp?.lat) || !Number.isFinite(arp?.lon)) return null;
     // Rang 3 : graduations confirmées par un repère indépendant (symbole ARP au bon endroit ou échelle
     // graphique de même valeur). Rang 2 : graduations seules, ajustement net, ou piste dessinée confirmée.
@@ -746,6 +785,17 @@ export async function georeferencerVac(pdf, OPS, arp, pistes = [], vrps = []) {
     if (!choix) return null;
     const { no, d, r, att, confirme } = choix;
     const centre = r.versLatLon(d.W / 2, d.H / 2);
+    // Calage sur la piste : l'échelle reste celle du calage retenu, la carte est seulement déplacée pour
+    // que la piste dessinée tombe sur les seuils SIA. Beaucoup de cartes au 1/25 000 ont leur dessin
+    // décalé d'environ 100 m au nord et 115 m à l'est de leurs graduations et du symbole ARP (LFFU, LFAR,
+    // LFJT, LFCO…), l'ordre de grandeur d'un écart NTF / WGS 84. 'auto' : appliqué de 50 à 400 m d'écart ;
+    // au-delà, c'est un autre rectangle pris pour la piste (LFPH, LFFN, LFCZ). true l'impose, false l'interdit.
+    let recalePiste = surPiste ? decalagePiste(r, d, pistes) : null;
+    if (surPiste === 'auto' && !(recalePiste?.ecartM > SEUIL_RECALE_PISTE_M && recalePiste.ecartM <= MAX_RECALE_PISTE_M)) recalePiste = null;
+    if (recalePiste) {
+        centre[0] += recalePiste.nordM / M_PAR_DEG;
+        centre[1] += recalePiste.estM / (M_PAR_DEG * Math.cos(centre[0] * RAD));
+    }
     const demiLat = d.H / 2 * r.mParPt / M_PAR_DEG;
     const demiLon = d.W / 2 * r.mParPt / (M_PAR_DEG * Math.cos(centre[0] * RAD));
     return {
@@ -763,6 +813,7 @@ export async function georeferencerVac(pdf, OPS, arp, pistes = [], vrps = []) {
         confirme,
         pageAtt: att,
         preuves: r.preuves,
+        recalePiste,
         bounds: [[centre[0] - demiLat, centre[1] - demiLon], [centre[0] + demiLat, centre[1] + demiLon]],
     };
 }

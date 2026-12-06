@@ -446,6 +446,54 @@ function monterInterface(journal, actions) {
     const choixCat = el('select', { className: 'dbg-champ', title: 'Catégorie' }, [el('option', { value: '', textContent: 'Toutes les catégories' }), ...CATEGORIES.map(c => el('option', { value: c, textContent: c }))]);
     const recherche = el('input', { className: 'dbg-champ dbg-recherche', type: 'search', placeholder: 'Filtrer…' });
     const btn = (texte, title, action) => { const b = el('button', { type: 'button', className: 'dbg-btn', textContent: texte, title }); b.addEventListener('click', action); return b; };
+    // Transparence de la carte VAC : règle CSS sur son panneau Leaflet (vac-circuits-img), qui vaut aussi
+    // pour les cartes posées plus tard. Réglage gardé d'une session à l'autre.
+    const styleVac = el('style', { id: 'dbg-vac-opacite' });
+    document.head.appendChild(styleVac);
+    const appliquerVac = (pct) => { styleVac.textContent = `.leaflet-vac-circuits-img-pane { opacity: ${pct / 100}; }`; };
+    const valeurVac = el('span', { className: 'dbg-vac-valeur' });
+    const curseurVac = el('input', { type: 'range', min: '0', max: '100', step: '5', className: 'dbg-vac-curseur', title: 'Opacité de la carte VAC sur la carte régionale' });
+    curseurVac.value = lire('dbg-vac-opacite', '100');
+    const majVac = () => { valeurVac.textContent = `${curseurVac.value} %`; appliquerVac(+curseurVac.value); ecrire('dbg-vac-opacite', curseurVac.value); };
+    curseurVac.addEventListener('input', majVac);
+    majVac();
+    const reglageVac = el('label', { className: 'dbg-vac', title: 'Opacité de la carte VAC sur la carte régionale' }, [el('span', { textContent: 'Carte VAC' }), curseurVac, valeurVac]);
+
+    // Déplacement de la carte VAC par pas de 5 m, pour mesurer à l'œil le décalage à enregistrer
+    // (items.<OACI>.ajustementM de data/vac-circuits.json). Affichage seulement : rien n'est enregistré.
+    const PAS_M = 5;
+    const decal = { nordM: 0, estM: 0 };
+    const bornesOrig = new WeakMap();
+    const calquesVac = () => {
+        const carte = window.__regionalMap, L = window.L, res = [];
+        carte?.eachLayer(c => { if (L && c instanceof L.ImageOverlay && c.options?.className === 'vac-circuit-img') res.push(c); });
+        return res;
+    };
+    const texteDecal = el('span', { className: 'dbg-vac-valeur dbg-vac-decal' });
+    const appliquerDecal = () => {
+        texteDecal.textContent = `N ${decal.nordM >= 0 ? '+' : ''}${decal.nordM} · E ${decal.estM >= 0 ? '+' : ''}${decal.estM} m`;
+        for (const c of calquesVac()) {
+            if (!bornesOrig.has(c)) bornesOrig.set(c, c.getBounds());
+            const b = bornesOrig.get(c);
+            const dLat = decal.nordM / 111320, dLon = decal.estM / (111320 * Math.cos(b.getCenter().lat * Math.PI / 180));
+            c.setBounds([[b.getSouth() + dLat, b.getWest() + dLon], [b.getNorth() + dLat, b.getEast() + dLon]]);
+        }
+    };
+    const fleche = (txt, titre, dN, dE) => btn(txt, titre, () => { decal.nordM += dN; decal.estM += dE; appliquerDecal(); });
+    const deplacerVac = el('span', { className: 'dbg-vac', title: 'Déplace la carte VAC affichée (5 m par clic) — affichage seulement' }, [
+        fleche('↑', 'Carte VAC 5 m vers le nord', PAS_M, 0), fleche('↓', 'Carte VAC 5 m vers le sud', -PAS_M, 0),
+        fleche('←', 'Carte VAC 5 m vers l\'ouest', 0, -PAS_M), fleche('→', 'Carte VAC 5 m vers l\'est', 0, PAS_M),
+        texteDecal,
+        btn('0', 'Remet la carte VAC à son calage', () => { decal.nordM = 0; decal.estM = 0; appliquerDecal(); }),
+    ]);
+    // Carte VAC posée plus tard (changement de terrain) : le décalage en cours s'y applique aussi.
+    const brancherCarte = () => {
+        const carte = window.__regionalMap;
+        if (!carte) { setTimeout(brancherCarte, 2000); return; }
+        carte.on('layeradd', (e) => { if (e.layer?.options?.className === 'vac-circuit-img' && (decal.nordM || decal.estM)) setTimeout(appliquerDecal, 0); });
+    };
+    brancherCarte();
+    texteDecal.textContent = 'N +0 · E +0 m';
     const etatBarre = el('div', { className: 'dbg-etat' });
     const liste = el('div', { className: 'dbg-liste' });
     liste.setAttribute('role', 'log');
@@ -455,15 +503,48 @@ function monterInterface(journal, actions) {
             el('strong', { className: 'dbg-titre', textContent: 'Console de debug' }),
             ...Object.values(puces), choixCat, recherche,
             el('span', { className: 'dbg-espace' }),
+            reglageVac, deplacerVac,
             btn('Revérifier', 'Relance la vérification des données (cycles AIRAC, fréquences, service worker)', () => actions.verifierDonnees()),
             btn('Vider le cache', 'Désenregistre le service worker, vide ses caches et recharge la page', () => actions.viderServiceWorker()),
             btn('Copier', 'Copie les lignes affichées dans le presse-papiers', () => navigator.clipboard?.writeText(texteJournal(journal.filtrer(filtre()))).catch(() => {})),
             btn('Effacer', 'Efface le journal', () => journal.vider()),
-            btn('Taille', 'Change la hauteur de la console', () => { etat.taille = (etat.taille + 1) % TAILLES.length; ecrire('dbg-taille', String(etat.taille)); dessiner(); }),
+            btn('Taille', 'Change la hauteur de la console (annule la hauteur réglée à la souris)', () => { etat.taille = (etat.taille + 1) % TAILLES.length; ecrire('dbg-taille', String(etat.taille)); poserHauteur(null); dessiner(); }),
             btn('Masquer', 'Masque la console (F2)', () => basculer(false)),
         ]),
         etatBarre, liste,
     );
+
+    // Hauteur réglée à la souris : poignée sur le bord haut de la console, gardée d'une session à l'autre.
+    const poignee = el('div', { className: 'dbg-poignee', title: 'Glisser pour changer la hauteur de la console (double-clic : hauteur par défaut)' });
+    panneau.prepend(poignee);
+    const HAUTEUR_MIN = 80;
+    const poserHauteur = (px) => {
+        if (px == null) { panneau.style.height = ''; try { localStorage.removeItem('dbg-hauteur'); } catch { /* stockage indisponible */ } return; }
+        const h = Math.round(Math.max(HAUTEUR_MIN, Math.min(window.innerHeight - 40, px)));
+        panneau.style.height = `${h}px`;
+        ecrire('dbg-hauteur', String(h));
+    };
+    const hauteurGardee = Number(lire('dbg-hauteur', ''));
+    if (hauteurGardee > 0) poserHauteur(hauteurGardee);
+    poignee.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        poignee.setPointerCapture(e.pointerId);
+        const depart = e.clientY, h0 = panneau.getBoundingClientRect().height;
+        panneau.classList.add('dbg-redim');
+        const bouger = (ev) => poserHauteur(h0 + depart - ev.clientY);
+        const finir = (ev) => {
+            // Position du relâchement prise aussi : un glisser rapide n'envoie pas toujours de dernier pointermove.
+            if (ev?.type === 'pointerup') bouger(ev);
+            panneau.classList.remove('dbg-redim');
+            poignee.removeEventListener('pointermove', bouger);
+            poignee.removeEventListener('pointerup', finir);
+            poignee.removeEventListener('pointercancel', finir);
+        };
+        poignee.addEventListener('pointermove', bouger);
+        poignee.addEventListener('pointerup', finir);
+        poignee.addEventListener('pointercancel', finir);
+    });
+    poignee.addEventListener('dblclick', () => poserHauteur(null));
     document.body.append(bouton, panneau);
 
     const filtre = () => ({ niveaux: [...etat.niveaux], cat: etat.cat, texte: etat.texte });

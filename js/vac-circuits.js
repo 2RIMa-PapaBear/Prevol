@@ -140,7 +140,8 @@ function _calqueVac(icao, arpRepli) {
             if (!geo) {
                 const vrps = ((await loadRadioPoints().catch(() => null))?.vrp || [])
                     .filter(v => v.cc === 'FR' && Math.abs(v.lat - arp.lat) < 0.4 && Math.abs(v.lon - arp.lon) < 0.6);
-                geo = await georeferencerVac(pdf, lib.OPS, arp, getSiaRunways(code) || [], vrps);
+                geo = await georeferencerVac(pdf, lib.OPS, arp, getSiaRunways(code) || [], vrps,
+                    { surPiste: (await getCircuitsFor(code))?.calerSurPiste ?? 'auto' });
                 if (!geo?.confirme) geo = await _calageEnregistre(code, bytes, 'calageSecours') || geo;
             }
             if (!geo) return null;

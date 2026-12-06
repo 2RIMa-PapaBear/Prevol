@@ -37,7 +37,9 @@ for (const code of codes) {
     if (ad) {
         const pdf = await pdfjs.getDocument({ data: new Uint8Array(buf), isEvalSupported: false, fontExtraProperties: true, disableFontFace: true, verbosity: 0 }).promise;
         const proches = vrps.filter(v => Math.abs(v.lat - ad.lat) < 0.4 && Math.abs(v.lon - ad.lon) < 0.6);
-        try { geo = await georeferencerVac(pdf, pdfjs.OPS, ad, pistes[code] || [], proches); }
+        // Piste dessinée à côté de la piste réelle : carte posée sur la piste SIA (règle 'auto' de georeferencerVac).
+        // items.<OACI>.calerSurPiste : true l'impose, false l'interdit.
+        try { geo = await georeferencerVac(pdf, pdfjs.OPS, ad, pistes[code] || [], proches, { surPiste: item.calerSurPiste ?? 'auto' }); }
         finally { await pdf.destroy(); }
     }
     // Ancien calage manuel vérifié : préféré à un calage non confirmé, tant que la carte n'a pas changé.
@@ -53,12 +55,25 @@ for (const code of codes) {
         item.calage = {
             page: geo.page, bounds: geo.bounds.map(p => p.map(r6)), rotDeg: Math.round(geo.rotDeg * 1000) / 1000,
             mParPt: Math.round(geo.mParPt * 100) / 100, methode: geo.methode, confirme: geo.confirme, vacHash, airac,
+            ...(geo.recalePiste ? { recalePiste: { nordM: Math.round(geo.recalePiste.nordM), estM: Math.round(geo.recalePiste.estM) } } : {}),
         };
         bilan.calees++;
         if (!geo.confirme) bilan.nonConfirmees.push(code);
     } else {
         delete item.calage;
         bilan.echecs.push(code);
+    }
+    // Ajustement mesuré à l'œil sur le satellite (flèches de la console de debug), gardé tant que la carte
+    // VAC est la même : items.<OACI>.ajustementM = { nordM, estM, vacHash }.
+    const aj = item.ajustementM;
+    if (item.calage && aj?.vacHash === vacHash && (aj.nordM || aj.estM)) {
+        const [[s0, w0], [n0, e0]] = item.calage.bounds;
+        const dLat = aj.nordM / 111320, dLon = aj.estM / (111320 * Math.cos((s0 + n0) / 2 * Math.PI / 180));
+        item.calage.bounds = [[r6(s0 + dLat), r6(w0 + dLon)], [r6(n0 + dLat), r6(e0 + dLon)]];
+        item.calage.ajustementM = { nordM: aj.nordM, estM: aj.estM };
+    } else if (aj && aj.vacHash !== vacHash) {
+        delete item.ajustementM;
+        console.log(`  ${code} : carte VAC changée, ajustement manuel abandonné (à remesurer)`);
     }
 }
 // L'en-tête suit l'édition de l'Atlas sur laquelle les calages viennent d'être calculés.

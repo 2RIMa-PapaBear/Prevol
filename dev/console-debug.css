@@ -156,3 +156,20 @@
     .dbg-detail { padding-left: 10px; }
     .dbg-recherche { width: 100px; }
 }
+
+/* Curseur d'opacité de la carte VAC */
+.dbg-vac { display: inline-flex; align-items: center; gap: 6px; color: var(--dbg-sourd); font-size: 12px; }
+.dbg-vac-curseur { width: 110px; accent-color: #38BDF8; cursor: pointer; }
+.dbg-vac-valeur { min-width: 38px; text-align: right; color: var(--dbg-texte); font-variant-numeric: tabular-nums; }
+
+/* Poignée de redimensionnement en hauteur, sur le bord haut de la console */
+.dbg-poignee {
+    position: absolute; left: 0; right: 0; top: -5px; height: 10px;
+    cursor: ns-resize; z-index: 1; touch-action: none;
+}
+.dbg-poignee::after {
+    content: ''; position: absolute; left: 50%; top: 3px; width: 48px; height: 4px;
+    margin-left: -24px; border-radius: 2px; background: var(--dbg-sourd); opacity: .5;
+}
+.dbg-poignee:hover::after, .dbg-redim .dbg-poignee::after { opacity: 1; }
+.dbg-redim { user-select: none; }
