@@ -122,10 +122,9 @@ const _cmpNom =(a, b) => String(a).localeCompare(String(b), 'fr', { numeric: tru
 // mesure(lignes) → { w, h } du bloc de texte ; marge : écart minimal avec les autres textes et symboles.
 // Retour : [{ lignes, x, y, w, h, dedans, trait: { x1, y1, x2, y2 } | null }] (x, y : coin haut gauche du bloc).
 // cadre : partie visible de la carte (par défaut, vue) ; seules les zones visibles au moins à visibleMin
-// (50 % de leur surface), ou dont la partie visible couvre au moins visibleMinVue de la vue (4 %), reçoivent leur
-// référence : une grande zone traversée en bord de carte a son nom (audit du 06/12/2026). bande : épaisseur de la bande hachurée, à l'intérieur de
+// (50 % de leur surface) reçoivent leur référence. bande : épaisseur de la bande hachurée, à l'intérieur de
 // chaque zone ; aucune référence ne touche le contour ni la bande d'une zone R, P, D, la sienne comme les autres.
-export function placerEtiquettesRdp(zones, { vue, cadre = vue, occupes = [], mesure, marge = 2, ecarts = [10, 16, 24, 36], visibleMin = 0.5, visibleMinVue = 0.04, bande = 0, penetration = bande + 3 } = {}) {
+export function placerEtiquettesRdp(zones, { vue, cadre = vue, occupes = [], mesure, marge = 2, ecarts = [10, 16, 24, 36], visibleMin = 0.5, bande = 0, penetration = bande + 3 } = {}) {
     const dansVue = (r) => r.x >= vue.x0 && r.y >= vue.y0 && r.x + r.w <= vue.x1 && r.y + r.h <= vue.y1;
     // Zones visibles, avec leur emprise.
     const zs = [], traits = [];
@@ -136,9 +135,8 @@ export function placerEtiquettesRdp(zones, { vue, cadre = vue, occupes = [], mes
         if (bx1 < vue.x0 || bx0 > vue.x1 || by1 < vue.y0 || by0 > vue.y1) continue;
         traits.push({ pts: z.pts, bb: { x0: bx0, y0: by0, x1: bx1, y1: by1 } });
         const aire = _aire(z.pts);
-        const aireVue = Math.max(0, (cadre.x1 - cadre.x0) * (cadre.y1 - cadre.y0));
         const visible = aire > 0 ? _aire(_coupeRect(z.pts, cadre)) : 0;
-        if (!(aire > 0) || (visible < visibleMin * aire && visible < visibleMinVue * aireVue)) continue;
+        if (!(aire > 0) || visible < visibleMin * aire) continue;
         zs.push({ ...z, bb: { x0: bx0, y0: by0, x1: bx1, y1: by1 }, aire });
     }
     // Points de chaque zone (dans la vue), du plus central au moins central.

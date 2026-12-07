@@ -240,17 +240,15 @@ describe('METAR du couloir de route', () => {
 });
 
 describe('références des zones R, P, D', () => {
-    test('grande zone traversée en bord de carte : référence posée ; petite partie visible : rien', async () => {
+    test('référence posée seulement si la moitié de la zone est visible', async () => {
         const { placerEtiquettesRdp } = await import('../js/rdp-etiquettes.js');
         const vue = { x0: 0, y0: 0, x1: 400, y1: 300 };
         const mesure = () => ({ w: 40, h: 12 });
         const carre = (x0, y0, x1, y1) => [{ x: x0, y: y0 }, { x: x1, y: y0 }, { x: x1, y: y1 }, { x: x0, y: y1 }];
-        // 200 × 300 visibles sur 2 000 × 2 000 : 1,5 % de la zone, la moitié de la vue.
         const grande = placerEtiquettesRdp([{ nom: 'R 45', pts: carre(200, -800, 2200, 1200) }], { vue, mesure });
-        assert.equal(grande.length, 1);
-        // 10 × 30 visibles : 0,25 % de la vue.
-        const bord = placerEtiquettesRdp([{ nom: 'R 46', pts: carre(390, -800, 2390, 1200) }], { vue, mesure });
-        assert.equal(bord.length, 0);
+        assert.equal(grande.length, 0);
+        const moitie = placerEtiquettesRdp([{ nom: 'R 46', pts: carre(100, 50, 500, 250) }], { vue, mesure });
+        assert.equal(moitie.length, 1);
     });
 });
 
