@@ -11,6 +11,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { altitudesSolFt } from './lib/relief-terrarium.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -35,6 +36,20 @@ export const extraireParachutage = (xml) => extraireSitesSia(xml, 'Pje');
 export const extraireVoltige = (xml) => extraireSitesSia(xml, 'Vol');
 export const extraireBallon = (xml) => extraireSitesSia(xml, 'Bal');
 export const extraireAeromodelisme = (xml) => extraireSitesSia(xml, 'Aer');
+
+const _plafond = (up) => { const m = String(up || '').match(/^(\d+) ft (AMSL|ASFC)$/); return m ? { ft: +m[1], ref: m[2] } : null; };
+export async function ajouterHauteursAeromod(items, altitudesSol = altitudesSolFt) {
+    const amsl = items.filter((s) => s.volumes.some((v) => _plafond(v.up)?.ref === 'AMSL'));
+    const sol = new Map((await altitudesSol(amsl)).map((a, i) => [amsl[i], a]));
+    return items.map((s) => {
+        const h = Math.max(...s.volumes.map((v) => {
+            const l = _plafond(v.up);
+            if (!l) return NaN;
+            return l.ref === 'ASFC' ? l.ft : Math.max(0, Math.floor((l.ft - sol.get(s)) / 100) * 100);
+        }).filter(Number.isFinite));
+        return Number.isFinite(h) ? { ...s, h } : s;
+    });
+}
 
 // Activité planeurs : sites de treuillage qui concernent les planeurs (« TrPla », « TrPVL » planeurs et
 // vol libre, « TrVL » dont la remarque parle de planeurs). Pour chacun, le câble : commun avec le vol libre
@@ -127,7 +142,8 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
         ['aeromodelisme', extraireAeromodelisme, "sites d'aéromodélisme"],
         ['planeur', extrairePlaneur, 'sites de treuillage planeurs'],
     ]) {
-        const items = extraire(xml);
+        let items = extraire(xml);
+        if (fichier === 'aeromodelisme') items = await ajouterHauteursAeromod(items);
         fs.writeFileSync(path.join(ROOT, 'data', `${fichier}.json`), JSON.stringify({
             generatedAt: new Date().toISOString(), airac: effDate, count: items.length, items,
         }));

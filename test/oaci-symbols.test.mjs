@@ -99,7 +99,7 @@ describe('symboles SVG recomposés (cardinaux COLLÉS, cotes mesurées)', () => 
         assert.ok(svg.includes('rotate(133.5 50 50)'), 'canal pivoté au cap');
         assert.ok(svg.includes('<rect x="44.6" y="2" width="10.8" height="12"'), 'trait N collé (+1 px : largeur 10,8)');
         assert.equal((svg.match(/<rect /g) || []).length, 5, '4 cardinaux + canal');
-        assert.ok(svg.includes('r="36" fill="#0040A0"'), 'disque');
+        assert.ok(svg.includes('r="36" fill="#174294"'), 'disque');
         assert.ok(!svg.includes('r="25.6"'), 'civil : pas d anneau externe');
     });
 
@@ -126,7 +126,7 @@ describe('symboles SVG recomposés (cardinaux COLLÉS, cotes mesurées)', () => 
 
     test('privé : P blanc sur disque r36 ; désaffecté : anneau noir barré X, sans cardinaux', () => {
         const p = oaciSymbolSvg('prive', null);
-        assert.ok(p.includes('r="36" fill="#0040A0"') && p.includes('<circle cx="55" cy="37" r="14"'));
+        assert.ok(p.includes('r="36" fill="#174294"') && p.includes('<circle cx="55" cy="37" r="14"'));
         const d = oaciSymbolSvg('desaffecte', null);
         assert.ok(d.includes('#141414') && (d.match(/<line /g) || []).length === 2, 'X sans cardinaux');
         assert.ok(!d.includes('<rect'), 'pas de traits cardinaux sur le désaffecté');

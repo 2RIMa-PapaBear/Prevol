@@ -20,7 +20,7 @@ function _notamsZones() {
 import { zoneActivation, zoneActiveToday, zoneActivationDetails } from './azba.js';
 import { airacInForce } from './sia-data.js';
 import { zonePPermanente, routeTraverseAnneau } from './route-zones.js';
-import { placerEtiquettesRdp, referenceRdp } from './rdp-etiquettes.js';
+import { placerEtiquettesRdp, referenceRdp, altitudesRdp } from './rdp-etiquettes.js';
 import { FICHE_MARGE_BOUTONS_PX } from './map-vue-fiche.js';
 import { loadTerritoireBeLu, territoireBeLu, dansBeLu } from './territoire-be-lu.js';
 
@@ -227,6 +227,9 @@ export function _expandFileItem(c) {
         activity: c.act || null,
         hor: c.hor || null,
         horTxt: c.horTxt || null,
+        ...(Array.isArray(c.rq) && c.rq.length ? { remarquesAltitude: c.rq } : {}),
+        ...(c.amx ? { altitudeMax: c.amx } : {}),
+        ...(Array.isArray(c.gf) ? { gestionnaire: { freq: c.gf[0], indicatif: c.gf[1] } } : {}),
         ...(c.fa ? { frontiereApprochee: true } : {}),
         geometry,
     };
@@ -316,7 +319,7 @@ async function _loadSiaItems() {
     if (!_siaPending) _siaEnCours = true;
     _siaPending ??= (async () => {
         const [fr, be, territoire] = await Promise.all([
-            _chargerOfficiel('data/sia-airspaces.json', 'sia:airspaces:v8', false),
+            _chargerOfficiel('data/sia-airspaces.json', 'sia:airspaces:v9', false),
             _chargerOfficiel('data/be-airspaces.json', 'be:airspaces:v2', true),
             loadTerritoireBeLu(),
         ]);
@@ -904,6 +907,16 @@ function _limiteFiche(lim) {
     if (lim.unit === 6) return `FL${String(Math.round(ft / 100)).padStart(3, '0')}`;
     return `${ft} ft AMSL`;
 }
+function _remarquesAltitudeHtml(as, isFr) {
+    const rq = as.remarquesAltitude;
+    if (!Array.isArray(rq) || !rq.length) return '';
+    return `<div class="agglo-pop-note zone-pop-rq"><b>${isFr ? 'AIP :' : 'AIP (French):'}</b> ${rq.map(escapeHtml).join('<br>')}</div>`;
+}
+function _gestionnaireHtml(as, isFr) {
+    const g = as.gestionnaire;
+    if (!g) return '';
+    return `<div class="agglo-pop-note zone-pop-freq">${isFr ? 'Gestionnaire' : 'Managed by'} ${escapeHtml(g.indicatif)} ${escapeHtml(g.freq)}</div>`;
+}
 function _activationCard(as, isFr, { name, st, lit, freqTxt }) {
     try {
         const key = _rdpKey(as.name);
@@ -956,12 +969,26 @@ function _activationCard(as, isFr, { name, st, lit, freqTxt }) {
                 : `${nationalRtba ? 'AZBA' : 'activation'} NOTAMs for all of France read from SOFIA at ${majAzba}`) : null,
             list.some(a => a.source === 'dossier') ? (isFr ? `dossier NOTAM chargé${majDossier ? ` à ${majDossier}` : ''}` : `NOTAM briefing loaded${majDossier ? ` at ${majDossier}` : ''}`) : null,
         ].filter(Boolean).join(isFr ? ' et ' : ' and ');
+        const pubHaut = _limiteFiche(as.upperLimit ?? as.upper);
+        const pubBas = _limiteFiche(as.lowerLimit ?? as.lower);
+        const limN = list.find(a => a.plafondNotam || a.plancherNotam);
+        const haut = limN?.plafondNotam?.txt ?? pubHaut;
+        const bas = limN?.plancherNotam?.txt ?? pubBas;
+        const refN = limN ? `${limN.notam.series} ${limN.notam.number}/${String(limN.notam.year).slice(-2)}` : '';
+        const noteLimites = !limN ? ''
+            : (haut !== pubHaut || bas !== pubBas)
+                ? (isFr ? `Limites du NOTAM ${refN}. Publiées dans l’AIP : ${pubHaut} / ${pubBas}.`
+                    : `Limits from NOTAM ${refN}. Published in the AIP: ${pubHaut} / ${pubBas}.`)
+                : (isFr ? `Limites confirmées par le NOTAM ${refN}.` : `Limits confirmed by NOTAM ${refN}.`);
         return `<div class="agglo-pop zone-pop zone-act-fiche${lit ? ' zone-pop-active' : ''}" style="--zone-c:${st.color};">
             <div class="agglo-pop-head"><span class="zone-pop-sw"></span>${escapeHtml(`${type} - ${name}`)}${lit ? '<span class="zone-pop-badge">ACTIVE</span>' : ''}</div>
             <div class="zone-act-limites">
-                <b>${escapeHtml(_limiteFiche(as.upperLimit ?? as.upper))}</b>
-                <b>${escapeHtml(_limiteFiche(as.lowerLimit ?? as.lower))}</b>
+                <b>${escapeHtml(haut)}</b>
+                <b>${escapeHtml(bas)}</b>
             </div>
+            ${noteLimites ? `<div class="agglo-pop-note">${escapeHtml(noteLimites)}</div>` : ''}
+            ${_remarquesAltitudeHtml(as, isFr)}
+            ${_gestionnaireHtml(as, isFr)}
             ${lignes || `<div class="agglo-pop-row">${isFr ? 'Pas d’activation prévue aujourd’hui' : 'No activation planned today'}</div>`}
             ${notamsTxt}
             ${freqTxt ? `<div class="agglo-pop-note zone-pop-freq">${freqTxt}</div>` : ''}
@@ -1082,9 +1109,10 @@ export function createAirspaceController(map) {
     let obs = null;
     if (typeof MutationObserver !== 'undefined') {
         obs = new MutationObserver((muts) => {
-            const autre = (n) => n.nodeType === 1 && !n.classList.contains('rpd-lab-pin');
+            const autre = (n) => n.nodeType === 1 && !n.classList.contains('rpd-lab-pin') && !n.classList.contains('lbl-survol');
             if (muts.some((m) => [...m.addedNodes, ...m.removedNodes].some(autre))) _planifierRdpLabels(150);
         });
+        map.on?.('tooltipopen', (e) => { if (!e.tooltip?.options?.permanent) e.tooltip?.getElement?.()?.classList.add('lbl-survol'); });
         const panes = map.getPanes?.() || {};
         for (const p of [panes.markerPane, panes.tooltipPane]) if (p) obs.observe(p, { childList: true });
     }
@@ -1290,6 +1318,8 @@ export function createAirspaceController(map) {
                 ${as.activity ? `<div class="agglo-pop-row">${escapeHtml(as.activity)}</div>` : ''}${as.hor ? `<div class="agglo-pop-row">${escapeHtml(horLabel(as.hor, isFr, as.horTxt))}</div>` : ''}${activation ? `<div class="agglo-pop-row">${activation}</div>` : ''}
                 <div class="agglo-pop-alt">${isFr ? 'Plancher' : 'Floor'} <b>${escapeHtml(lower)}</b> · ${isFr ? 'plafond' : 'ceiling'} <b>${escapeHtml(upper)}</b>
                     ${activeToday ? '' : `<span>${isFr ? 'Non active aujourd’hui (NOTAM)' : 'Not active today (NOTAM)'}</span>`}</div>
+                ${_remarquesAltitudeHtml(as, isFr)}
+                ${_gestionnaireHtml(as, isFr)}
                 ${freqTxt ? `<div class="agglo-pop-note zone-pop-freq">${freqTxt}</div>` : ''}
                 ${as._be ? `<div class="agglo-pop-note">${escapeHtml(_trZone().zoneSourceBe)}</div>` : ''}
                 ${as.frontiereApprochee ? `<div class="agglo-pop-note">${escapeHtml(_trZone().zoneFrontiereApprochee)}</div>` : ''}
@@ -1384,29 +1414,24 @@ export function createAirspaceController(map) {
                 if (kind.kind === 'CTR' && ring.length >= 3) ctrRings.push(ring);
                 if (RDP_KINDS.has(kind.kind) && ring.length >= 3) {
                     const ref = referenceRdp(name);
-                    if (ref) rdpLabelZones.push({ nom: ref, ring, color: st.color });
+                    if (ref) rdpLabelZones.push({
+                        nom: ref, ring, color: st.color,
+                        lignes: [{ t: ref, nom: true }, ...altitudesRdp(as.lowerLimit ?? as.lower, as.upperLimit ?? as.upper, as.altitudeMax, as.gestionnaire)],
+                    });
                 }
                 if ((kind.kind === 'SIV' || kind.kind === 'CTR' || kind.kind === 'TMA') && !sivLabelDone && ring.length >= 3) {
                     sivLabelDone = true;
-                    // CTR et TMA : même étiquette (classe, nom, fréquence) et altitudes le long de la limite.
-                    if (kind.kind === 'CTR' || kind.kind === 'TMA') {
-                        sivLabelZones.push({
-                            ring, type: 'CTR', as, color: st.color, bandW: activeToday ? st.bandW : 0,
-                            cls: /^[A-G]$/.test(cls || '') ? cls : null,
-                            espace: kind.kind, nom: _ctrLabelNom(name, kind.kind),
-                        });
-                        // Altitudes : seconde étiquette, mêmes règles, ailleurs sur la limite.
-                        sivLabelZones.push({
-                            ring, type: 'CTR', alt: true, espace: kind.kind, as, color: st.color, bandW: activeToday ? st.bandW : 0,
-                            cls: null, fq: null, nom: _ctrLabelAlt(lower, upper),
-                        });
-                    } else if (kind.kind === 'SIV') {
-                        const own = (Array.isArray(as.frequencies) ? as.frequencies : [])
-                            .find((f) => f && f.value);
-                        const fq = own ? String(own.name ? (getServiceFreq(own.name) || own.value) : own.value) : null;
-                        const nom = /^SIV\b/i.test(name) ? name : `SIV ${name}`;
-                        sivLabelZones.push({ ring, nom, fq, lower, upper, type: 'SIV' });
-                    }
+                    // CTR, TMA et SIV : même étiquette (classe, nom, fréquence) et altitudes le long de la limite.
+                    sivLabelZones.push({
+                        ring, type: 'CTR', as, color: st.color, bandW: activeToday ? st.bandW : 0,
+                        cls: /^[A-G]$/.test(cls || '') ? cls : null,
+                        espace: kind.kind, nom: _ctrLabelNom(name, kind.kind),
+                    });
+                    // Altitudes : seconde étiquette, mêmes règles, ailleurs sur la limite.
+                    sivLabelZones.push({
+                        ring, type: 'CTR', alt: true, espace: kind.kind, as, color: st.color, bandW: activeToday ? st.bandW : 0,
+                        cls: null, fq: null, nom: _ctrLabelAlt(lower, upper),
+                    });
                 }
             });
         });
@@ -1447,7 +1472,7 @@ export function createAirspaceController(map) {
             // Calques qui en contiennent d'autres (rotatePane, norotatePane) : leurs enfants sont lus à part.
             if (pane.querySelector('.leaflet-pane')) continue;
             for (const el of pane.children) {
-                if (el.classList.contains('rpd-lab-pin') || el.classList.contains('lbl-masque')) continue;
+                if (el.classList.contains('rpd-lab-pin') || el.classList.contains('lbl-masque') || el.classList.contains('lbl-survol')) continue;
                 // Dessins vectoriels (contours, bandes, traits) : ce ne sont ni des textes ni des symboles.
                 if (el.tagName === 'svg' || el.tagName === 'CANVAS') continue;
                 for (const e of [el, ...el.querySelectorAll('*')]) {
@@ -1460,21 +1485,38 @@ export function createAirspaceController(map) {
         }
         const ctx = (_placeRdpLabels._ctx ??= document.createElement('canvas').getContext('2d'));
         ctx.font = "700 12px 'DM Sans', 'DM Sans Repli', Verdana, sans-serif";
-        const LIGNE = 14, PAD = 3;
-        const mesure = (lignes) => ({
-            w: Math.ceil(Math.max(...lignes.map((l) => ctx.measureText(l).width))) + 2 * PAD,
-            h: lignes.length * LIGNE + 2,
-        });
-        const zones = rdpLabelZones.map((z) => ({ nom: z.nom, pts: z.ring.map(([la, lo]) => map.latLngToContainerPoint([la, lo])) }));
+        const LIGNE = 14, PAD = 3, BARRE_RDP_PX = 38, ECART_SOUS_BLOCS_PX = 8;
+        const mesure = (lignes, blocs = []) => {
+            const cadre = blocs.some((b) => b.freq);
+            const barre = blocs.some((b) => b.barre || b.souligne) ? BARRE_RDP_PX : 0;
+            const sousBlocs = Math.max(1, blocs.filter((b) => b.nom).length);
+            return {
+                w: Math.ceil(Math.max(barre, ...lignes.map((l) => ctx.measureText(l).width))) + 2 * PAD + (cadre ? 14 : 0),
+                h: lignes.length * LIGNE + 2 + (sousBlocs - 1) * ECART_SOUS_BLOCS_PX,
+            };
+        };
+        const zones = rdpLabelZones.map((z) => ({ nom: z.nom, lignes: z.lignes, pts: z.ring.map(([la, lo]) => map.latLngToContainerPoint([la, lo])) }));
         const vue = { x0: FICHE_MARGE_BOUTONS_PX, y0: 4, x1: sz.x - FICHE_MARGE_BOUTONS_PX, y1: sz.y - 4 };
         const cadre = { x0: 0, y0: 0, x1: sz.x, y1: sz.y };
         const poses = placerEtiquettesRdp(zones, { vue, cadre, occupes, mesure, marge: 3, bande: _bandWidth(HACHURE_BAND_W) / 2 });
         for (const p of poses) {
             const trait = p.trait
-                ? `<svg class="rpd-lab-trait" width="1" height="1"><line x1="${(p.trait.x1 - p.x).toFixed(1)}" y1="${(p.trait.y1 - p.y).toFixed(1)}" x2="${(p.trait.x2 - p.x).toFixed(1)}" y2="${(p.trait.y2 - p.y).toFixed(1)}"/></svg>`
+                ? `<svg class="rpd-lab-trait" width="1" height="1"><line x1="${(p.trait.x1 - p.x).toFixed(1)}" y1="${(p.trait.y1 - p.y).toFixed(1)}" x2="${(p.trait.x2 - p.x).toFixed(1)}" y2="${(p.trait.y2 - p.y).toFixed(1)}"/><circle cx="${(p.trait.x2 - p.x).toFixed(1)}" cy="${(p.trait.y2 - p.y).toFixed(1)}" r="2.6"/></svg>`
                 : '';
-            const html = `<div class="rpd-lab${p.dedans ? '' : ' rpd-lab-hors'}" style="color:${RDP_COLOR};width:${p.w}px;height:${p.h}px;line-height:${LIGNE}px;">`
-                + p.lignes.map((l) => `<span>${escapeHtml(l)}</span>`).join('') + `</div>${trait}`;
+            const sousBlocs = [];
+            for (const l of p.blocs) {
+                if (l.nom || !sousBlocs.length) sousBlocs.push([]);
+                sousBlocs[sousBlocs.length - 1].push(l);
+            }
+            const ligneHtml = (l) => `<span class="${[l.nom ? 'rpd-nom' : '', l.souligne ? 'rpd-souligne' : '', l.barre ? 'rpd-barre' : '', l.altMax ? 'rpd-altmax' : '', l.freq ? 'rpd-freq' : '', l.indicatif ? 'rpd-indicatif' : ''].filter(Boolean).join(' ')}">${escapeHtml(l.t)}</span>`;
+            const sousBlocHtml = (b) => {
+                const f = b.findIndex((l) => l.freq);
+                if (f < 0) return `<div class="rpd-sous">${b.map(ligneHtml).join('')}</div>`;
+                return `<div class="rpd-sous"><div class="rpd-cadre">${b.slice(0, f + 1).map(ligneHtml).join('')}</div>${b.slice(f + 1).map(ligneHtml).join('')}</div>`;
+            };
+            const html = `<div class="rpd-lab" style="color:${RDP_COLOR};width:${p.w}px;height:${p.h}px;line-height:${LIGNE}px;gap:${ECART_SOUS_BLOCS_PX}px;">`
+                + sousBlocs.map(sousBlocHtml).join('')
+                + `</div>${trait}`;
             const m = L.marker(map.containerPointToLatLng([p.x, p.y]), {
                 icon: L.divIcon({ className: 'rpd-lab-pin', iconSize: [0, 0], iconAnchor: [0, 0], html }),
                 interactive: false, keyboard: false, zIndexOffset: 1100,

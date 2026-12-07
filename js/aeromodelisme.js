@@ -2,9 +2,15 @@
 // planeur rouges, référence en haut à droite). Module métier, sans DOM : testable sous Node.
 // Les noms, limites, horaires et remarques passent par les mêmes traducteurs que le parachutage.
 import { chargerJson } from './json-compresse.js';
-import { PARA_COULEUR, PARA_ZOOM_MIN, paraSurTerrain } from './parachutage.js';
+import { PARA_ZOOM_MIN, paraSurTerrain } from './parachutage.js';
 
-export const AEROMOD_COULEUR = PARA_COULEUR;
+export const AEROMOD_COULEUR = '#EF7F05';
+export const AEROMOD_COULEURS = { jusqua1000: '#EF7F05', jusqua2000: '#AE4191', auDela: '#E30A16' };
+export function aeromodCouleur(site) {
+    const h = site?.h;
+    if (!Number.isFinite(h) || h <= 1000) return AEROMOD_COULEURS.jusqua1000;
+    return h <= 2000 ? AEROMOD_COULEURS.jusqua2000 : AEROMOD_COULEURS.auDela;
+}
 export const AEROMOD_ZOOM_MIN = PARA_ZOOM_MIN;
 // Hauteur du symbole et taille de la référence (px) selon le zoom.
 export const aeromodTaille = (zoom) => (zoom >= 10 ? { h: 26, ref: 14 } : { h: 22, ref: 12 });

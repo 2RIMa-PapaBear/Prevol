@@ -52,6 +52,8 @@ export function filtrerAzba(pib) {
             startValidity: n.startValidity, endValidity: n.endValidity,
             itemD: n.itemD || '',
             itemE: n.itemE || '',
+            itemF: n.itemF || '',
+            itemG: n.itemG || '',
             qLine: {
                 code23: n.qLine?.code23, code45: n.qLine?.code45, traffic: n.qLine?.traffic,
                 lower: n.qLine?.lower, upper: n.qLine?.upper,

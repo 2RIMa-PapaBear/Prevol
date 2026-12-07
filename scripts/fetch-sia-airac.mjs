@@ -2,6 +2,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { remarquesAltitude, altitudeMaxRemarque, frequencesCentresMilitaires, frequenceGestionnaire } from './lib/remarques-altitude.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const args = Object.fromEntries(process.argv.slice(2).map(a => a.replace(/^--/, '').split('=').map(decodeURIComponent)));
@@ -92,6 +93,14 @@ const TYPE_NUM = {
     Vol: 14, TrPla: 14, TrPVL: 14, TrVL: 14,
     TMZ: 11, RMZ: 12, 'RMZ-TMZ': 11,
 };
+const TYPES_RPD = new Set([2, 3, 15]);
+const CENTRES_MILITAIRES = frequencesCentresMilitaires(xml);
+const rqAltitude = (remarque) => {
+    const rq = remarquesAltitude(remarque);
+    const amx = altitudeMaxRemarque(rq);
+    const gf = frequenceGestionnaire(remarque, CENTRES_MILITAIRES);
+    return { ...(rq.length ? { rq } : {}), ...(amx ? { amx } : {}), ...(gf ? { gf } : {}) };
+};
 const zonesOut = [];
 each('Volume', (attrs, body) => {
     const partieLk = attr((body.match(/<Partie [^>]*\/>/) || body.match(/<Partie [^>]*>/) || [''])[0], 'lk');
@@ -128,6 +137,7 @@ each('Volume', (attrs, body) => {
         hor: txt(body, 'HorCode') || '',
         cl: (txt(body, 'Classe') || '').toUpperCase(),
         horTxt: txt(body, 'HorTxt') || '',
+        ...(TYPES_RPD.has(ty) ? rqAltitude(txt(body, 'Remarque')) : {}),
         g: { t: 1, c: [partie.ring] },
     });
 });

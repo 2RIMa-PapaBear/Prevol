@@ -9,8 +9,7 @@ const TILE = 256;
 import { radionavFreqText, TACAN_PDF_PATH, VORTACAN_PDF_PATH } from './oaci-radionav.js';
 import { oaciSymbolDrawPdf, _oaciEtiquettesAGauche } from './oaci-symbols.js';
 import { _crossSegments2D } from './zone-crosses.js';
-import { ACTIVITES_SYMBOLES, placerActivites } from './activites-symboles.js';
-import { PARA_COULEUR } from './parachutage.js';
+import { ACTIVITES_SYMBOLES, placerActivites, couleurActivite, referenceDedans } from './activites-symboles.js';
 import { dessinerSvgPdf } from './pdf-svg.js';
 import { placerEtiquettesRdp } from './rdp-etiquettes.js';
 
@@ -187,9 +186,16 @@ function _activitesPdf(doc, activites, xy, area, occupes) {
         const p = places[i];
         const { vb, traces } = ACTIVITES_SYMBOLES[e.kind];
         const ox = e.x + p.left, oy = e.y + p.top;
-        dessinerSvgPdf(doc, traces(PARA_COULEUR), ox, oy, p.h / vb.h, vb);
+        const couleur = couleurActivite(e.kind, e.site);
+        dessinerSvgPdf(doc, traces(couleur), ox, oy, p.h / vb.h, vb);
         const ref = String(e.site.ref ?? '');
-        if (ref) {
+        const dedans = ref ? referenceDedans(e.kind, ref, { left: ox, top: oy, w: p.w, h: p.h }, e.ref) : null;
+        if (dedans) {
+            doc.setFont('helvetica', 'bold');
+            doc.setFontSize(dedans.taille);
+            doc.setTextColor(..._hexRgb(couleur));
+            doc.text(ref, dedans.x, dedans.y + dedans.taille * 0.35, { align: 'center' });
+        } else if (ref) {
             doc.setFont('helvetica', 'normal');
             doc.setFontSize(e.ref);
             const tw = doc.getTextWidth(ref);
@@ -199,7 +205,7 @@ function _activitesPdf(doc, activites, xy, area, occupes) {
             doc.setFillColor(255, 255, 255);
             doc.rect(tx - 0.3, ty, tw + 0.6, e.ref, 'F');
             doc.setGState(new doc.GState({ opacity: 1 }));
-            doc.setTextColor(..._hexRgb(PARA_COULEUR));
+            doc.setTextColor(..._hexRgb(couleur));
             doc.text(ref, tx, ty + e.ref * 0.78);
             boites.push({ x: tx, y: ty, w: tw, h: e.ref });
         }
@@ -214,17 +220,18 @@ function _rectsOverlap(a, b) {
 }
 // Références des zones R, P, D (comme sur la carte) : au centre de la zone, une ligne par zone superposée ;
 // sans place dedans, juste à côté, soulignées et reliées à la zone par un trait fin de la même couleur.
-const RDP_PDF = { taille: 6, ligne: 6.6, pad: 1.2 };
+const RDP_PDF = { taille: 6, ligne: 6.6, pad: 1.2, barre: 19, ecartBarre: 1.4, cadre: 3, ecartSousBlocs: 3.5 };
 function _rdpEtiquettesPdf(doc, zones, area, occupes) {
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(RDP_PDF.taille);
-    const mesure = (lignes) => ({
-        w: Math.max(...lignes.map((l) => doc.getTextWidth(l))) + 2 * RDP_PDF.pad,
-        h: lignes.length * RDP_PDF.ligne + 0.8,
+    const mesure = (lignes, blocs = []) => ({
+        w: Math.max(blocs.some((b) => b.barre || b.souligne) ? RDP_PDF.barre : 0, ...lignes.map((l) => doc.getTextWidth(l))) + 2 * RDP_PDF.pad
+            + (blocs.some((b) => b.freq) ? 2 * RDP_PDF.cadre : 0),
+        h: lignes.length * RDP_PDF.ligne + 0.8 + Math.max(0, blocs.filter((b) => b.nom).length - 1) * RDP_PDF.ecartSousBlocs,
     });
     const vue = { x0: area.x + 3, y0: area.y + 3, x1: area.x + area.w - 3, y1: area.y + area.h - 3 };
     const cadre = { x0: area.x, y0: area.y, x1: area.x + area.w, y1: area.y + area.h };
-    const poses = placerEtiquettesRdp(zones, { vue, cadre, occupes, mesure, marge: 1, ecarts: [1.2, 3, 6, 12, 20], bande: HACHURE_PDF.bande });
+    const poses = placerEtiquettesRdp(zones, { vue, cadre, occupes, mesure, marge: 1, ecarts: [4, 6, 9, 14, 20], bande: HACHURE_PDF.bande });
     const col = _hex(zones[0].color);
     for (const p of poses) {
         if (typeof doc.GState === 'function') {
@@ -234,14 +241,38 @@ function _rdpEtiquettesPdf(doc, zones, area, occupes) {
             doc.rect(p.x, p.y, p.w, p.h, 'F');
             doc.restoreGraphicsState();
         }
-        p.lignes.forEach((l, i) => _label(doc, l, p.x + p.w / 2, p.y + (i + 1) * RDP_PDF.ligne - 1.2,
-            { size: RDP_PDF.taille, bold: true, color: col, align: 'center' }));
-        if (p.dedans) continue;
+        const blocs = p.blocs?.length ? p.blocs : p.lignes.map((t) => ({ t }));
+        const cx = p.x + p.w / 2;
+        let y = p.y, debut = null;
+        const sousBlocs = [];
+        blocs.forEach((b, i) => {
+            if (b.nom && i > 0) y += RDP_PDF.ecartSousBlocs;
+            if (b.nom || debut == null) { debut = { haut: y, freq: false }; sousBlocs.push(debut); }
+            y += RDP_PDF.ligne;
+            debut.bas = y;
+            if (b.freq) { debut.freq = true; debut.basCadre = y; }
+            _label(doc, b.t, cx, y - 1.2, { size: b.freq ? RDP_PDF.taille + 0.8 : RDP_PDF.taille, bold: true, color: col, align: 'center' });
+            doc.setDrawColor(...col);
+            doc.setLineDashPattern([], 0);
+            if (b.barre || b.souligne) {
+                doc.setLineWidth(0.6);
+                doc.line(cx - RDP_PDF.barre / 2, y - 1.2 + RDP_PDF.ecartBarre, cx + RDP_PDF.barre / 2, y - 1.2 + RDP_PDF.ecartBarre);
+            }
+        });
+        for (const sb of sousBlocs.filter((b) => b.freq)) {
+            const x0 = p.x + 0.4, x1 = p.x + p.w - 0.4, h0 = sb.haut + RDP_PDF.ligne / 2, h1 = sb.basCadre - RDP_PDF.ligne / 2;
+            doc.setLineWidth(0.6);
+            doc.line(x0, h0, x0, h1);
+            doc.line(x1, h0, x1, h1);
+            for (const yy of [h0, h1]) { doc.line(x0, yy, x0 + 2.2, yy); doc.line(x1 - 2.2, yy, x1, yy); }
+        }
+        if (p.dedans || !p.trait) continue;
         doc.setDrawColor(...col);
-        doc.setLineWidth(0.35);
+        doc.setLineWidth(0.6);
         doc.setLineDashPattern([], 0);
-        doc.line(p.x, p.y + p.h, p.x + p.w, p.y + p.h);
-        if (p.trait) doc.line(p.trait.x1, p.trait.y1, p.trait.x2, p.trait.y2);
+        doc.line(p.trait.x1, p.trait.y1, p.trait.x2, p.trait.y2);
+        doc.setFillColor(...col);
+        doc.circle(p.trait.x2, p.trait.y2, 1.1, 'F');
     }
 }
 function _makePlacer() {
@@ -263,7 +294,7 @@ function _niceScale(mppPagePt) {
     }
     return { nm: 20, pt: (20 * 1852) / mppPagePt };
 }
-const RN_BLUE = [0, 64, 160];
+const RN_BLUE = [23, 66, 148];
 function _rnHexPath(doc, cx, cy, w, h) {
     const hw = w / 2, hh = h / 2, tf = hw * 0.58;
     const pts = [[cx - hw, cy], [cx - hw + tf, cy - hh], [cx + hw - tf, cy - hh],

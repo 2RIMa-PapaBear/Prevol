@@ -1,5 +1,5 @@
 // Zones de voltige (SIA, espaces « Vol ») : symbole de la carte OACI 1/500 000 (boucle et avion
-// en piqué, rouges ; référence en haut à droite). Module métier, sans DOM : testable sous Node.
+// en piqué, rouges ; référence dans la boucle). Module métier, sans DOM : testable sous Node.
 // Les noms, limites, horaires et remarques passent par les mêmes traducteurs que le parachutage.
 import { chargerJson } from './json-compresse.js';
 import { PARA_COULEUR, PARA_ZOOM_MIN, paraSurTerrain } from './parachutage.js';
@@ -7,8 +7,9 @@ import { PARA_COULEUR, PARA_ZOOM_MIN, paraSurTerrain } from './parachutage.js';
 export const VOLTIGE_COULEUR = PARA_COULEUR;
 export const VOLTIGE_ZOOM_MIN = PARA_ZOOM_MIN;
 // Hauteur du symbole et taille de la référence (px) selon le zoom.
-export const voltigeTaille = (zoom) => (zoom >= 10 ? { h: 26, ref: 14 } : { h: 22, ref: 12 });
-// Symbole détouré de la légende OACI, boucle fermée (la référence est portée à côté, pas dedans).
+export const voltigeTaille = (zoom) => (zoom >= 10 ? { h: 40, ref: 11 } : { h: 32, ref: 9 });
+export const VOLTIGE_REF = { x: 49, y: 41, w: 44 };
+// Symbole détouré de la légende OACI, boucle fermée, référence inscrite dans la boucle.
 // viewBox 10 8 75 86 ; centre de la boucle (46, 44) = ancre du symbole.
 export const VOLTIGE_VB = { x: 10, y: 8, w: 75, h: 86, cx: 46, cy: 44 };
 export function voltigeSvg(h, couleur = VOLTIGE_COULEUR) {

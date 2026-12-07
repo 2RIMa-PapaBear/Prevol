@@ -88,8 +88,8 @@ export function oaciIconRotation(icon, bearing) {
     return ((bearing - OACI_BAR_HEADING + 90) % 180 + 180) % 180 - 90;
 }
 const OACI_STYLES = {
-    civil: { color: '#0040A0', k: 1.0, doubleRing: false },
-    mixte: { color: '#0040A0', k: 1.0, doubleRing: true },
+    civil: { color: '#174294', k: 1.0, doubleRing: false },
+    mixte: { color: '#174294', k: 1.0, doubleRing: true },
     militaire: { color: '#E03020', k: 1.0, doubleRing: true },
 };
 
@@ -244,7 +244,7 @@ export function classifyOaciSymbol(icao, siaAf = null, siaRws = null, apt = null
     return { icon: 'civil-' + surface, statut: af.statut, surf: main?.surf || null };
 }
 const PDF_COLORS = {
-    civil: [0, 64, 160], mixte: [0, 64, 160], militaire: [224, 48, 32],
+    civil: [23, 66, 148], mixte: [23, 66, 148], militaire: [224, 48, 32],
 };
 function _pdfQuad(doc, pts, style) {
     const seg = [];

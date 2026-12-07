@@ -97,7 +97,7 @@
     --rouge-700: #B91C1C;
     --sarcelle-700: #00695C;
     --carte-encre: #101828;
-    --carte-bleu: #0040A0;
+    --carte-bleu: #174294;
     --route-rouge: #D52B1E;
     --route-crayon: #2B2D31;
     --carte-rouge-mil: #E03020;
@@ -1032,9 +1032,25 @@ body.mode-local #alternates-container { display: none !important; }
         1px 1px var(--blanc), -1px -1px var(--blanc), 1px -1px var(--blanc), -1px 1px var(--blanc),
         1.5px 0 var(--blanc), -1.5px 0 var(--blanc), 0 1.5px var(--blanc), 0 -1.5px var(--blanc), 0 0 3px var(--blanc);
 }
-.rpd-lab-hors { border-bottom: 1px solid currentColor; }
+.rpd-sous, .rpd-sous .rpd-cadre { display: flex; flex-direction: column; align-items: center; }
+.rpd-sous .rpd-cadre {
+    padding: 0 7px;
+    background:
+        linear-gradient(currentColor, currentColor) left 7px / 1.5px calc(100% - 14px) no-repeat,
+        linear-gradient(currentColor, currentColor) right 7px / 1.5px calc(100% - 14px) no-repeat,
+        linear-gradient(currentColor, currentColor) left 7px / 5px 1.5px no-repeat,
+        linear-gradient(currentColor, currentColor) right 7px / 5px 1.5px no-repeat,
+        linear-gradient(currentColor, currentColor) left calc(100% - 7px) / 5px 1.5px no-repeat,
+        linear-gradient(currentColor, currentColor) right calc(100% - 7px) / 5px 1.5px no-repeat;
+}
+.rpd-lab .rpd-freq { font-style: normal; font-weight: 900; letter-spacing: .03em; }
+.rpd-lab span { font-style: italic; }
+.rpd-lab .rpd-souligne, .rpd-lab .rpd-barre { position: relative; line-height: 12px; padding-bottom: 2px; }
+.rpd-lab .rpd-souligne::after, .rpd-lab .rpd-barre::after { content: ''; position: absolute; left: 50%; bottom: 0; width: var(--rpd-barre, 38px); height: 1.5px; background: currentColor; transform: translateX(-50%); }
+.rpd-lab .rpd-altmax { font-weight: 500; }
 .rpd-lab-trait { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; }
-.rpd-lab-trait line { stroke: var(--rouge-600); stroke-width: 1; }
+.rpd-lab-trait line { stroke: var(--rouge-600); stroke-width: 1.6; stroke-linecap: round; }
+.rpd-lab-trait circle { fill: var(--rouge-600); stroke: var(--blanc); stroke-width: 1; }
 .route-chev-pin { pointer-events: none; }
 /* Route au crayon de bois : grain du papier et bord tremblé (filtre SVG posé par route-weather.js). */
 .leaflet-overlay-pane path.route-crayon { filter: url(#prevol-crayon); }
@@ -1077,7 +1093,7 @@ body.mode-local #alternates-container { display: none !important; }
     width: 24px;
     height: 24px;
     flex: 0 0 24px;
-    color: var(--rp-ic, #0040A0);
+    color: var(--rp-ic, #174294);
     background: var(--blanc);
     border-radius: var(--radius-xs);
 }
@@ -1109,6 +1125,7 @@ body.mode-local #alternates-container { display: none !important; }
 #regional-map:is([data-base-layer="satellite"], [data-base-layer="ign-ortho"]) .para-ref { text-shadow: none; }
 /* Parachute sur un aérodrome (en haut à gauche du terrain) : référence à gauche, côté extérieur */
 .para-ref.para-ref-g { left: auto; right: 100%; margin: 0 1px 0 0; }
+.para-ref.para-ref-dedans { right: auto; margin: 0; transform: translate(-50%, -50%); line-height: 1; font-weight: 500; letter-spacing: -0.04em; }
 /* Fiche parachutage : un bloc par volume (limites, horaires), puis les remarques en paragraphes et listes */
 .para-vol + .para-vol { margin-top: var(--sp-1); }
 .para-hor { margin: 2px 0 0; padding: 0; list-style: none; font-size: var(--fs-legende); color: var(--ardoise-600); }

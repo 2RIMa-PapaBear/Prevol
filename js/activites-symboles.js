@@ -1,9 +1,10 @@
 // Symboles d'activités OACI (parachutage, voltige, ballon captif, aéromodélisme, planeurs) : géométrie commune
 // à la carte et au PDF, et placement sans chevauchement. Module métier, sans DOM : testable sous Node.
 import { paraTaille, parachuteTraces, paraSurTerrain, PARA_DECALAGE_TERRAIN, PARA_DECALAGE_DIAG } from './parachutage.js';
-import { VOLTIGE_VB, voltigeTaille, voltigeTraces } from './voltige.js';
+import { VOLTIGE_VB, VOLTIGE_REF, voltigeTaille, voltigeTraces } from './voltige.js';
 import { BALLON_VB, ballonTaille, ballonTraces } from './ballon.js';
-import { AEROMOD_VB, aeromodTaille, aeromodTraces } from './aeromodelisme.js';
+import { AEROMOD_VB, aeromodTaille, aeromodTraces, aeromodCouleur } from './aeromodelisme.js';
+import { PARA_COULEUR } from './parachutage.js';
 import { PLANEUR_VB, planeurTaille, planeurTraces } from './planeur.js';
 
 // vb : viewBox du tracé ; ancre : point du tracé posé sur le site ; terrain : emplacement autour d'un aérodrome,
@@ -15,7 +16,7 @@ export const ACTIVITES_SYMBOLES = {
         terrain: (w, h) => ({ left: -(w + D), top: -(h + D), refG: true }),
     },
     voltige: {
-        vb: VOLTIGE_VB, ancre: { x: VOLTIGE_VB.cx, y: VOLTIGE_VB.cy }, taille: voltigeTaille, traces: voltigeTraces,
+        vb: VOLTIGE_VB, ancre: { x: VOLTIGE_VB.cx, y: VOLTIGE_VB.cy }, taille: voltigeTaille, traces: voltigeTraces, refDedans: VOLTIGE_REF,
         terrain: (w, h) => ({ left: -w / 2, top: -(h + T) }),
     },
     ballon: {
@@ -23,7 +24,7 @@ export const ACTIVITES_SYMBOLES = {
         terrain: null,
     },
     aeromodelisme: {
-        vb: AEROMOD_VB, ancre: { x: AEROMOD_VB.cx, y: AEROMOD_VB.cy }, taille: aeromodTaille, traces: aeromodTraces,
+        vb: AEROMOD_VB, ancre: { x: AEROMOD_VB.cx, y: AEROMOD_VB.cy }, taille: aeromodTaille, traces: aeromodTraces, couleur: aeromodCouleur,
         terrain: (w) => ({ left: -w / 2, top: T }),
     },
     planeur: {
@@ -35,6 +36,19 @@ export const ACTIVITES_SYMBOLES = {
 // À partir de ce zoom, les symboles d'activités s'affichent sans qu'il faille cocher leur case.
 export const ACTIVITES_ZOOM_AUTO = 10;
 export const ACTIVITES_ORDRE = ['para', 'voltige', 'planeur', 'ballon', 'aeromodelisme'];
+
+export const couleurActivite = (kind, site) => ACTIVITES_SYMBOLES[kind]?.couleur?.(site) ?? PARA_COULEUR;
+
+export function referenceDedans(kind, ref, place, taille) {
+    const def = ACTIVITES_SYMBOLES[kind]?.refDedans;
+    if (!def) return null;
+    const k = place.h / ACTIVITES_SYMBOLES[kind].vb.h, n = Math.max(1, String(ref ?? '').length);
+    return {
+        x: place.left + (def.x - ACTIVITES_SYMBOLES[kind].vb.x) * k,
+        y: place.top + (def.y - ACTIVITES_SYMBOLES[kind].vb.y) * k,
+        taille: Math.min(taille, def.w * k / (0.68 * n)),
+    };
+}
 
 // Taille du symbole (unités de sortie) : hauteur h donnée, largeur au prorata du viewBox.
 export function dimensionsSymbole(kind, h) {
@@ -55,7 +69,8 @@ export function boiteParDefaut(kind, site, h, k = 1) {
 }
 
 // Emprise de la référence, portée en haut à droite du symbole (à gauche si refG).
-function _boiteRef(b, ref, taille, k) {
+function _boiteRef(b, ref, taille, k, kind) {
+    if (ACTIVITES_SYMBOLES[kind]?.refDedans) return { left: b.left, top: b.top, w: 0, h: 0 };
     const w = String(ref ?? '').length * 0.58 * taille;
     const top = b.top - 0.45 * taille;
     return { left: b.refG ? b.left - k - w : b.left + b.w + k, top, w, h: taille };
@@ -99,7 +114,7 @@ export function placerActivites(entrees, { k = 1, occupes = [], marge = 2 * k } 
         let choix = null, mini = Infinity;
         for (const c of cands) {
             const sym = { left: e.x + c.left, top: e.y + c.top, w, h };
-            const ref = _boiteRef(sym, e.site?.ref, e.ref, k);
+            const ref = _boiteRef(sym, e.site?.ref, e.ref, k, e.kind);
             let s = 0;
             for (const p of prises) s += _recouvrement(sym, p, marge) + _recouvrement(ref, p, marge);
             if (s < mini) { mini = s; choix = c; }
@@ -107,7 +122,7 @@ export function placerActivites(entrees, { k = 1, occupes = [], marge = 2 * k } 
         }
         res[i] = choix;
         const sym = { left: e.x + choix.left, top: e.y + choix.top, w, h, refG: choix.refG };
-        prises.push(sym, _boiteRef(sym, e.site?.ref, e.ref, k));
+        prises.push(sym, _boiteRef(sym, e.site?.ref, e.ref, k, e.kind));
     }
     return res;
 }

@@ -1,4 +1,4 @@
-export const RADIONAV_BLUE = '#0040A0';
+export const RADIONAV_BLUE = '#174294';
 export const RADIONAV_KINDS = ['vor', 'vor-dme', 'ndb', 'dme', 'tacan', 'vor-tacan'];
 export const RADIONAV_KIND_LABEL = { vor: 'VOR', 'vor-dme': 'VOR-DME', ndb: 'NDB', dme: 'DME', tacan: 'TACAN', 'vor-tacan': 'VOR-TACAN' };
 export const RADIONAV_DOC_SIZE = { vor: [43, 39], 'vor-dme': [50, 38], ndb: [78, 78], dme: [52, 39], tacan: [58, 55], 'vor-tacan': [58, 55] };

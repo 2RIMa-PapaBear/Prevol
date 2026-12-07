@@ -17,7 +17,7 @@ import { VOLTIGE_COULEUR, VOLTIGE_ZOOM_MIN, VOLTIGE_VB, voltigeTraces, chargerVo
 import { BALLON_COULEUR, BALLON_ZOOM_MIN, BALLON_VB, ballonTraces, chargerBallon } from './ballon.js';
 import { AEROMOD_COULEUR, AEROMOD_ZOOM_MIN, AEROMOD_VB, aeromodTraces, chargerAeromodelisme } from './aeromodelisme.js';
 import { PLANEUR_COULEUR, PLANEUR_ZOOM_MIN, PLANEUR_VB, planeurTraces, cableEnClair, chargerPlaneur } from './planeur.js';
-import { ACTIVITES_SYMBOLES, ACTIVITES_ZOOM_AUTO, placerActivites } from './activites-symboles.js';
+import { ACTIVITES_SYMBOLES, ACTIVITES_ZOOM_AUTO, placerActivites, couleurActivite, referenceDedans } from './activites-symboles.js';
 const COLORS = {
     vor: RADIONAV_BLUE, 'vor-dme': RADIONAV_BLUE, ndb: RADIONAV_BLUE, dme: RADIONAV_BLUE, tacan: RADIONAV_BLUE, 'vor-tacan': RADIONAV_BLUE,
     // Style carte OACI : points de report et obstacles à l'encre bleue, comme la radionavigation.
@@ -51,10 +51,15 @@ function _icon(kind) {
 function _activiteIcon(kind, site, place, ref) {
     const { vb, traces } = ACTIVITES_SYMBOLES[kind];
     const w = Math.round(place.w), h = Math.round(place.h);
-    const svg = `<svg width="${w}" height="${h}" viewBox="${vb.x} ${vb.y} ${vb.w} ${vb.h}" style="display:block;overflow:visible" aria-hidden="true">${traces()}</svg>`;
+    const couleur = couleurActivite(kind, site);
+    const svg = `<svg width="${w}" height="${h}" viewBox="${vb.x} ${vb.y} ${vb.w} ${vb.h}" style="display:block;overflow:visible" aria-hidden="true">${traces(couleur)}</svg>`;
+    const dedans = referenceDedans(kind, site.ref, { left: 0, top: 0, w, h }, ref);
+    const refHtml = dedans
+        ? `<span class="para-ref para-ref-dedans" style="left:${dedans.x.toFixed(1)}px;top:${dedans.y.toFixed(1)}px;font-size:${dedans.taille.toFixed(1)}px;color:${couleur}">${_esc(site.ref)}</span>`
+        : `<span class="para-ref${place.refG ? ' para-ref-g' : ''}" style="font-size:${ref}px;color:${couleur}">${_esc(site.ref)}</span>`;
     return L.divIcon({
         className: 'para-marker',
-        html: `<span class="para-sym">${svg}<span class="para-ref${place.refG ? ' para-ref-g' : ''}" style="font-size:${ref}px">${_esc(site.ref)}</span></span>`,
+        html: `<span class="para-sym">${svg}${refHtml}</span>`,
         iconSize: [w, h],
         iconAnchor: [Math.round(-place.left), Math.round(-place.top)],
     });
@@ -203,7 +208,7 @@ export function createRadioPointsController(map, deps = {}) {
         const remHtml = rem.length ? `<div class="para-rem">${rem.map((r) => `<p>${_esc(r.texte)}</p>`
             + (r.liste.length ? `<ul>${r.liste.map((x) => `<li>${_esc(x)}</li>`).join('')}</ul>` : '')).join('')}</div>` : '';
         return etiquetteHtml({
-            couleur: a.couleur,
+            couleur: ACTIVITES_SYMBOLES[activite]?.couleur ? couleurActivite(activite, site) : a.couleur,
             type: `${a.titre[fr ? 0 : 1]} · ${fr ? 'référence' : 'reference'} ${_esc(site.ref)}`,
             nom: _esc(nom),
             sousNom: _esc(sous),

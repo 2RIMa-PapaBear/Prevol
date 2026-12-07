@@ -1,6 +1,5 @@
-// Références des zones R, P, D (« R 278 », « D 18 A2 ») : au centre de la zone, une ligne par zone quand
-// plusieurs zones se superposent ; sans place dans la zone, posées juste à côté, soulignées et reliées à la
-// zone par un trait fin. Aucune étiquette ne recouvre un texte ou un symbole déjà posé (occupes).
+// Références des zones R, P, D (« R 278 », « D 18 A2 ») : au centre de leur zone dès que le texte y tient en
+// entier ; sinon juste à côté, reliées à la zone par un trait fin. Les zones de même contour partagent un bloc.
 // Module métier, sans DOM : coordonnées écran (carte) ou page (PDF), mêmes unités partout.
 
 // Référence affichée d'une zone : son nom SIA (« R 278 », « D 18 A2 », « R 196 C SUP »), sans le préfixe
@@ -9,6 +8,35 @@ export function referenceRdp(nom) {
     const n = String(nom || '').trim().replace(/^LF-/i, '').replace(/\s+/g, ' ');
     const m = n.match(/^([RDP]) ?(\d+)(.*)$/i);
     return m ? `${m[1].toUpperCase()} ${m[2]}${m[3]}`.trim() : null;
+}
+
+const PLAFOND_CARTE_OACI_FT = 11500;
+const _ftLimite = (l) => {
+    if (!l || !Number.isFinite(+l.value)) return null;
+    if (l.unit === 6) return +l.value * 100;
+    if (l.unit === 0) return Math.round(+l.value * 3.28084);
+    return +l.value;
+};
+const _texteLimite = (l) => {
+    const ft = _ftLimite(l);
+    if (ft == null) return null;
+    if (ft <= 0) return 'SFC';
+    if (l.unit === 6) return `FL ${String(Math.round(+l.value)).padStart(3, '0')}`;
+    return l.ref === 'ASFC' ? `${ft} ASFC` : String(ft);
+};
+export function altitudesRdp(plancher, plafond, altitudeMax = null, gestionnaire = null) {
+    const haut = _ftLimite(plafond), bas = _ftLimite(plancher);
+    if (haut == null) return [];
+    const out = [];
+    if (Number.isFinite(altitudeMax) && altitudeMax > 0) out.push({ t: `ALT MAX : ${altitudeMax}`, altMax: true });
+    const plafondTxt = haut > PLAFOND_CARTE_OACI_FT && plafond.ref !== 'ASFC' ? '+' : _texteLimite(plafond);
+    if (bas == null || bas <= 0) out.push({ t: plafondTxt, souligne: true });
+    else out.push({ t: plafondTxt, barre: true }, { t: _texteLimite(plancher) });
+    if (gestionnaire?.freq) {
+        out.push({ t: gestionnaire.freq, freq: true });
+        if (gestionnaire.indicatif) out.push({ t: gestionnaire.indicatif, indicatif: true });
+    }
+    return out;
 }
 
 const _dedans = (x, y, pts) => {
@@ -97,7 +125,7 @@ const _cmpNom =(a, b) => String(a).localeCompare(String(b), 'fr', { numeric: tru
 // (50 % de leur surface), ou dont la partie visible couvre au moins visibleMinVue de la vue (4 %), reçoivent leur
 // référence : une grande zone traversée en bord de carte a son nom (audit du 06/12/2026). bande : épaisseur de la bande hachurée, à l'intérieur de
 // chaque zone ; aucune référence ne touche le contour ni la bande d'une zone R, P, D, la sienne comme les autres.
-export function placerEtiquettesRdp(zones, { vue, cadre = vue, occupes = [], mesure, marge = 2, ecarts = [3, 8, 16, 30], visibleMin = 0.5, visibleMinVue = 0.04, bande = 0 } = {}) {
+export function placerEtiquettesRdp(zones, { vue, cadre = vue, occupes = [], mesure, marge = 2, ecarts = [10, 16, 24, 36], visibleMin = 0.5, visibleMinVue = 0.04, bande = 0, penetration = bande + 3 } = {}) {
     const dansVue = (r) => r.x >= vue.x0 && r.y >= vue.y0 && r.x + r.w <= vue.x1 && r.y + r.h <= vue.y1;
     // Zones visibles, avec leur emprise.
     const zs = [], traits = [];
@@ -113,7 +141,7 @@ export function placerEtiquettesRdp(zones, { vue, cadre = vue, occupes = [], mes
         if (!(aire > 0) || (visible < visibleMin * aire && visible < visibleMinVue * aireVue)) continue;
         zs.push({ ...z, bb: { x0: bx0, y0: by0, x1: bx1, y1: by1 }, aire });
     }
-    // Point le plus à l'intérieur (dans la vue) de chaque zone : sert à regrouper les zones superposées.
+    // Points de chaque zone (dans la vue), du plus central au moins central.
     const centres = (z, n = 24) => {
         const x0 = Math.max(z.bb.x0, vue.x0), x1 = Math.min(z.bb.x1, vue.x1);
         const y0 = Math.max(z.bb.y0, vue.y0), y1 = Math.min(z.bb.y1, vue.y1);
@@ -130,10 +158,11 @@ export function placerEtiquettesRdp(zones, { vue, cadre = vue, occupes = [], mes
         return out.sort((a, b) => b.s - a.s);
     };
     for (const z of zs) { z.cands = centres(z); z.pole = z.cands[0] || { x: (z.bb.x0 + z.bb.x1) / 2, y: (z.bb.y0 + z.bb.y1) / 2 }; }
-    // Regroupement : deux zones dont chacune contient le centre de l'autre (zones superposées, R 278 / R 279).
+    const memeContour = (a, b) => ['x0', 'y0', 'x1', 'y1'].every((k) => Math.abs(a.bb[k] - b.bb[k]) <= 2)
+        && Math.abs(a.aire - b.aire) <= 0.02 * Math.max(a.aire, b.aire);
     const groupes = [];
     for (const z of zs.sort((a, b) => a.aire - b.aire)) {
-        const g = groupes.find((gr) => gr.zones.some((o) => _dedans(z.pole.x, z.pole.y, o.pts) && _dedans(o.pole.x, o.pole.y, z.pts)));
+        const g = groupes.find((gr) => memeContour(gr.zones[0], z));
         if (g) { if (!g.zones.some((o) => o.nom === z.nom)) g.zones.push(z); } else groupes.push({ zones: [z] });
     }
     const prises = occupes.map((o) => ({ ...o }));
@@ -148,18 +177,24 @@ export function placerEtiquettesRdp(zones, { vue, cadre = vue, occupes = [], mes
     const res = [];
     for (const g of groupes) {
         const ref = g.zones[0]; // la plus petite : le bloc doit tenir dans toutes
-        const lignes = g.zones.map((z) => z.nom).sort(_cmpNom);
-        const { w, h } = mesure(lignes);
+        const blocs = [...g.zones].sort((a, b) => _cmpNom(a.nom, b.nom))
+            .flatMap((z) => (Array.isArray(z.lignes) && z.lignes.length ? z.lignes : [{ t: z.nom }]));
+        const lignes = blocs.map((l) => l.t);
+        const { w, h } = mesure(lignes, blocs);
         let pose = null;
-        // 1) Dans la zone : du point le plus central vers les autres.
-        for (const c of ref.cands.slice(0, 150)) {
+        const tientDansZones = (r, ecart) => g.zones.every((z) => _coins(r).every((p) => _dedans(p.x, p.y, z.pts))
+            && _distRectContour(r, z.pts) >= ecart);
+        let secours = null;
+        const sCentre = (ref.cands[0]?.s ?? 0) * 0.5;
+        for (const c of ref.cands) {
             const r = { x: c.x - w / 2, y: c.y - h / 2, w, h };
-            if (!dansVue(r)) continue;
-            if (!g.zones.every((z) => _coins(r).every((p) => _dedans(p.x, p.y, z.pts)) && !_contourDansRect(r, z.pts))) continue;
-            if (!libre(r) || !loinDesTraits(r)) continue;
-            pose = { ...r, dedans: true, trait: null };
-            break;
+            if (secours && c.s < sCentre) break;
+            if (!dansVue(r) || !tientDansZones(r, marge) || !libre(r)) continue;
+            if (c.s >= sCentre && tientDansZones(r, bande + marge) && loinDesTraits(r)) { pose = r; break; }
+            secours ??= r;
         }
+        pose ??= secours;
+        if (pose) pose = { ...pose, dedans: true, trait: null };
         // 2) Hors zone, au plus près du contour : points pris tout le long de la limite (partie visible), étiquette
         //    posée contre chacun d'eux (à droite, à gauche, dessus, dessous, en diagonale), à des écarts croissants.
         //    Les positions sont essayées de la plus proche à la plus éloignée : la première libre l'emporte.
@@ -201,6 +236,11 @@ export function placerEtiquettesRdp(zones, { vue, cadre = vue, occupes = [], mes
                     const q = plusProcheContour(b.x, b.y, ref.pts);
                     if (!trait || q.d < trait.d) trait = { x1: b.x, y1: b.y, x2: q.x, y2: q.y, d: q.d };
                 }
+                const ux = (trait.x2 - trait.x1) / (trait.d || 1), uy = (trait.y2 - trait.y1) / (trait.d || 1);
+                for (const k of [penetration, penetration / 2]) {
+                    const x = trait.x2 + ux * k, y = trait.y2 + uy * k;
+                    if (_dedans(x, y, ref.pts)) { trait.x2 = x; trait.y2 = y; break; }
+                }
                 pose = { ...r, dedans: false, trait: { x1: trait.x1, y1: trait.y1, x2: trait.x2, y2: trait.y2 } };
                 break;
             }
@@ -211,7 +251,7 @@ export function placerEtiquettesRdp(zones, { vue, cadre = vue, occupes = [], mes
             const t = pose.trait;
             prises.push({ x: Math.min(t.x1, t.x2), y: Math.min(t.y1, t.y2), w: Math.abs(t.x2 - t.x1) || 1, h: Math.abs(t.y2 - t.y1) || 1 });
         }
-        res.push({ lignes, ...pose });
+        res.push({ lignes, blocs, ...pose });
     }
     return res;
 }

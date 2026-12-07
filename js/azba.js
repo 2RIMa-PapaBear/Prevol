@@ -297,6 +297,19 @@ function _periodsToday(groups, nowD, sunTimes, st, en) {
 }
 // Niveau de la ligne Q (centaines de pieds) en pieds ; absent ou illisible → null.
 const _niveauFt = (v) => (v == null || v === '' || !Number.isFinite(Number(v))) ? null : Number(v) * 100;
+export function limiteNotam(v) {
+    const t = String(v ?? '').trim().toUpperCase().replace(/\s+/g, ' ');
+    if (!t) return null;
+    if (/^(SFC|GND)$/.test(t)) return { txt: 'SFC', ft: 0, ref: 'SFC' };
+    if (t === 'UNL') return { txt: 'UNL', ft: Infinity, ref: 'UNL' };
+    let m = t.match(/^FL ?(\d{2,3})$/);
+    if (m) return { txt: `FL${m[1].padStart(3, '0')}`, ft: Number(m[1]) * 100, ref: 'FL' };
+    m = t.match(/^(\d{1,6}) ?(FT|M) ?(AGL|ASFC|AMSL|MSL)?$/);
+    if (!m) return null;
+    const ft = m[2] === 'M' ? Math.round(Number(m[1]) * 3.28084) : Number(m[1]);
+    const sol = m[3] === 'AGL' || m[3] === 'ASFC';
+    return { txt: `${ft} ft ${sol ? 'AGL' : 'AMSL'}`, ft, ref: sol ? 'ASFC' : 'AMSL' };
+}
 // Fiche complète d'activation d'une zone : chaque NOTAM en vigueur qui la cite, avec son état,
 // ses créneaux du jour, sa validité et son texte. Les NOTAM actifs viennent en tête.
 export function zoneActivationDetails(zoneKey, notams, now = Date.now(), sunTimes = null) {
@@ -331,6 +344,8 @@ export function zoneActivationDetails(zoneKey, notams, now = Date.now(), sunTime
             itemE: String(n.multiLanguage?.itemE || n.itemE || '').trim(),
             lowerFt: _niveauFt(n.qLine?.lower),
             upperFt: _niveauFt(n.qLine?.upper),
+            plancherNotam: az ? null : limiteNotam(n.itemF),
+            plafondNotam: az ? null : limiteNotam(n.itemG),
         });
     }
     return out.sort((a, b) => rang[a.status] - rang[b.status]);
