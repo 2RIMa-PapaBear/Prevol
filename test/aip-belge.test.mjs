@@ -7,7 +7,13 @@ globalThis.indexedDB = undefined;
 const { grilleTableau, typeService, frequencesAd218, frequencesUlm, cycleAirac } = await import('../scripts/fetch-freq-be.mjs');
 const { coord, arc, limitesLaterales, niveau, limitesVerticales, nomZone } = await import('../scripts/fetch-airspaces-be.mjs');
 const { getAirportFreqs, _setSources } = await import('../js/freq-sia.js');
-const { _aipBelgePrioritaire, _expandFileItem } = await import('../js/airspaces.js');
+const { _aipBelgePrioritaire, _sansOpenAipBeLu, _expandFileItem } = await import('../js/airspaces.js');
+const { paysBeLu, loadTerritoireBeLu, codeBeLu } = await import('../js/territoire-be-lu.js');
+const { paysFrontiere, chargerFrontieres, cheminFrontiere } = await import('../scripts/fetch-airspaces-be.mjs');
+const { balisesEnr41, pointsVfrAd2 } = await import('../scripts/fetch-radio-be.mjs');
+const { typeSport } = await import('../scripts/fetch-airspaces-be.mjs');
+const { applyBeLayer, verifyBeLayer } = await import('../scripts/lib/sia-navaids.mjs');
+const territoire = await loadTerritoireBeLu();
 
 test('cycle AIRAC : « valid from 26 NOV 2026 » → 2026-11-26', () => {
     assert.equal(cycleAirac('<p>AIRAC AMDT, valid from 26 NOV 2026</p>'), '2026-11-26');
@@ -45,7 +51,7 @@ test('terrain ULM : fréquence lue dans « Basic Information »', () => {
     assert.deepEqual(f.map(x => `${x.type} ${x.name} ${x.value}`), ['A/A Büllingen Radio 118.980']);
 });
 
-test('getAirportFreqs : terrain belge, AIP belge avant openAIP ; sans publication, openAIP', () => {
+test('R140 : getAirportFreqs, terrain belge ou luxembourgeois, AIP belge seule ; sans publication, aucune fréquence', () => {
     _setSources({ airports: {} }, { airports: {}, services: {} }, null, null, {
         airac: '2026-11-26',
         airports: { EBCI: [
@@ -58,7 +64,8 @@ test('getAirportFreqs : terrain belge, AIP belge avant openAIP ; sans publicatio
     assert.equal(ci.source, 'aip-be');
     assert.deepEqual(ci.freqs.map(f => `${f.type} ${f.freq}`), ['APP 133.13', 'TWR 121.305'], 'radiogoniomètre écarté');
     assert.equal(ci.freqs.every(f => f.primary), true);
-    assert.equal(getAirportFreqs('EBMB', [{ freq: 123.5, name: 'X', type: 'A/A' }]).source, 'openaip');
+    assert.deepEqual(getAirportFreqs('EBMB', [{ freq: 123.5, name: 'X', type: 'A/A' }]), { source: 'aip-be', recoupe: null, freqs: [] });
+    assert.deepEqual(getAirportFreqs('ELNT', [{ freq: 123.5, name: 'X', type: 'A/A' }]).freqs, []);
     _setSources(null, null, null);
 });
 
@@ -189,4 +196,107 @@ test('EBSH : seuils relevés sur photo satellite, cohérents avec l\'AD 2.12 (lo
     }
     assert.equal(beThresholds('EBSH').length, 4);
     assert.equal(bePistesSansPosition('EBSH'), false);
+});
+
+test('R142 : contour Belgique-Luxembourg (GISCO et mer de la FIR de Bruxelles)', () => {
+    assert.ok(territoire?.items?.length >= 3);
+    assert.equal(paysBeLu(50.85, 4.35, territoire), 'BE', 'Bruxelles');
+    assert.equal(paysBeLu(51.22, 4.40, territoire), 'BE', 'Anvers');
+    assert.equal(paysBeLu(49.61, 6.13, territoire), 'LU', 'Luxembourg');
+    assert.equal(paysBeLu(51.30, 2.60, territoire), 'BE', 'mer du Nord, FIR de Bruxelles');
+    assert.equal(paysBeLu(50.85, 5.69, territoire), null, 'Maastricht');
+    assert.equal(paysBeLu(50.63, 3.06, territoire), null, 'Lille');
+    assert.equal(paysBeLu(50.77, 6.08, territoire), null, 'Aix-la-Chapelle');
+    assert.equal(codeBeLu('EBCI'), true);
+    assert.equal(codeBeLu('ellx'), true);
+    assert.equal(codeBeLu('LFQQ'), false);
+});
+
+test('R142 : aucun espace openAIP en Belgique ni au Luxembourg, voisins gardés', () => {
+    const carre = (x, y, d = 0.1) => ({ t: 1, c: [[[x, y], [x + d, y], [x + d, y + d], [x, y + d], [x, y]]] });
+    const be = (n, ty, g) => Object.assign(_expandFileItem({ i: n, n, ty, lo: [0, 1], up: [2500, 1], g }), { _sia: true, _be: true });
+    const oa = (n, ty, g) => _expandFileItem({ i: n, n, ty, lo: [0, 1], up: [2500, 1], g });
+    const items = [
+        be('TSA27A - LEGLISE', 15, carre(5.6, 49.8)),
+        oa('TSA27A LEGLISE', 1, carre(5.6, 49.8)),
+        oa('SPA PJE', 28, carre(5.85, 50.48)),
+        oa('LUXEMBOURG TMA 1+5', 7, { t: 1, c: [[[5.73, 49.3], [6.5, 49.3], [6.5, 49.55], [5.73, 49.55], [5.73, 49.3]]] }),
+        oa('MAASTRICHT CTR', 4, carre(5.7, 50.85)),
+        oa('CTR LILLE', 4, carre(3.0, 50.55)),
+        oa('EHTSA 23 MARGRATEN (NOTAM)', 9, carre(5.8, 50.8)),
+    ];
+    const noms = _sansOpenAipBeLu(items, territoire).map(z => z.name);
+    assert.deepEqual(noms, ['TSA27A - LEGLISE', 'MAASTRICHT CTR', 'CTR LILLE', 'EHTSA 23 MARGRATEN (NOTAM)']);
+    assert.deepEqual(_sansOpenAipBeLu(items, null).map(z => z.name), ['TSA27A - LEGLISE'], 'sans contour, aucun espace openAIP');
+});
+
+test('R144 : frontières des espaces belges suivies sur le SIA ou GISCO, jamais openAIP', () => {
+    assert.equal(paysFrontiere('Belgian-Dutch'), 'BE-NL');
+    assert.equal(paysFrontiere('BELGIUM_GERMANY'), 'BE-DE');
+    assert.equal(paysFrontiere('French-Luxembourg'), 'FR-LU');
+    const lignes = chargerFrontieres();
+    assert.ok(lignes.some(l => l.sia && l.paire === 'BE-FR'));
+    assert.ok(lignes.some(l => !l.sia && l.pays === 'BE'));
+    const fr = cheminFrontiere(coord('493247N 0054907E'), coord('494738N 0054729E'), 'Belgian-Luxembourg', lignes);
+    assert.ok(Array.isArray(fr) && fr.length > 3, 'frontière belgo-luxembourgeoise suivie');
+    assert.equal(cheminFrontiere(coord('505311N 0042013E'), coord('505000N 0043000E'), 'Belgian-Dutch', lignes), null, 'points loin de la frontière');
+    const src = fs.readFileSync(new URL('../scripts/fetch-airspaces-be.mjs', import.meta.url), 'utf8');
+    assert.equal(/airspaces[\/'", ]+cells/.test(src), false, 'plus de lecture des cellules openAIP');
+});
+
+test('R138 : data/be-airspaces.json reprend les zones militaires de l\'ENR 5.2', () => {
+    const z = JSON.parse(fs.readFileSync(new URL('../data/be-airspaces.json', import.meta.url), 'utf8'));
+    const noms = z.items.map(i => i.n);
+    for (const n of ['TSA27A - LEGLISE', 'TRA/TSA S5 - NEUFCHATEAU AREA', 'LFA06 - ARDENNES 06', 'HTA12B - SINT-TRUIDEN HELICOPTER TRAINING AREA']) {
+        assert.ok(noms.includes(n), n);
+    }
+    assert.ok(noms.some(n => /^ELTSA/.test(n)), 'TSA luxembourgeoises');
+    assert.match(z.source, /ENR 5\.2/);
+    for (const n of ['ZUTENDAAL', 'SPA', 'USELDANGE GLIDER SECTOR NORTH', 'LOW FLYING AREA GOLF 5 EAST', 'SINT-TRUIDEN ATZ', 'NAMUR ATZ', 'KLEINE-BROGEL CTR 2', 'LUXEMBOURG TMA 2A', 'BEAUVECHAIN CLIMB-OUT SECTOR 1']) {
+        assert.ok(noms.includes(n), n);
+    }
+    assert.ok(!noms.includes('LUXEMBOURG TMA 3'), 'TMA 3 de Luxembourg : celle du SIA');
+    assert.equal(z.items.find(i => i.n === 'SINT-TRUIDEN ATZ').ty, 6);
+});
+
+test('R138 : nature des sites sportifs de l\'ENR 5.5', () => {
+    assert.equal(typeSport('Parachuting'), 1);
+    assert.equal(typeSport('Glider activity. Glider towing.'), 14);
+    assert.equal(typeSport('Training area for free manned balloons.'), 2);
+});
+
+test('R143 : points de report VFR des AD 2.22 (tableau et texte)', () => {
+    const tete = '<table><thead><tr><th>Name</th><th>Associated landmark</th><th>Position</th></tr></thead><tbody>';
+    const html = tete + '<tr><td>NW</td><td>railway station of Obaix-Buzet</td><td>503210N 0042148E</td></tr></tbody></table>'
+        + '<p>report 5 NM inbound reporting point DADDI (505121.74N 0030522.97E) or TURBI (505343.72N 0031035.61E) at 1 500 FT</p>'
+        + '<p>Due to traffic at LFAK (510200N 0023300E)</p>';
+    assert.deepEqual(pointsVfrAd2(html, 'EBCI'), [
+        ['NW', 50.53611, 4.36333, 'BE', 'EBCI · railway station of Obaix-Buzet'],
+        ['DADDI', 50.85604, 3.08971, 'BE', 'EBCI'],
+        ['TURBI', 50.89548, 3.17656, 'BE', 'EBCI'],
+    ]);
+    assert.equal(pointsVfrAd2(tete + '<tr><td>ALPHA</td><td>Church</td><td>494138N 0060407E</td></tr></tbody></table>', 'ELLX')[0][3], 'LU');
+    const couche = JSON.parse(fs.readFileSync(new URL('../data/be-radio-layer.json', import.meta.url), 'utf8'));
+    for (const n of ['ALBER', 'LONDI', 'ROMEO', 'MERSA']) assert.ok(couche.vrps.some(v => v[0] === n), n);
+});
+
+test('R143 : balises de l\'ENR 4.1 et points radio sans openAIP en Belgique ni au Luxembourg', () => {
+    const html = '<table><tbody><tr><td>Brussels DVOR / DME (2°E/2025)</td><td>BUB</td><td>114.600 MHZ ( CH 93X)</td><td>H24</td><td>505408N 0043217E</td><td>200 FT AMSL</td><td>DOC : 100 NM - FL 500</td></tr>'
+        + '<tr><td>Liège DME</td><td>LIE</td><td>CH 85Y</td><td>H24</td><td>504203N 0053258E</td><td>700 FT</td><td>DOC : 40 NM - FL 250</td></tr></tbody></table>';
+    const b = balisesEnr41(html);
+    assert.deepEqual(b.map(x => [x.k, x.ident, x.f, x.n, x.r]), [['vor-dme', 'BUB', 114.6, 'BRUSSELS', 100], ['dme', 'LIE', null, 'LIEGE', 40]]);
+    const rp = {
+        navaids: [[1, 'ONO', 50.5, 4.5, 110, 2], [1, 'EHV', 51.448, 5.375, 117.2, 2], ['vor-dme', 'CMB', 50.228, 3.15, 112.6, 2, null]],
+        vrps: [['ALBER', 51.238, 4.5, 'BE'], ['X', 49.6, 6.1, ''], ['VRP FR', 50.5, 3.0, 'FR'], ['NL1', 51.5, 5.5, 'NL']],
+    };
+    const vrps = [['NW', 50.53611, 4.36333, 'BE', 'EBCI · gare']];
+    applyBeLayer(rp, { airac: '2026-11-26', navaids: b, vrps }, territoire, paysBeLu);
+    assert.deepEqual(rp.navaids.map(n => n[1]), ['EHV', 'CMB', 'BUB', 'LIE']);
+    assert.deepEqual(rp.vrps.map(v => v[0]), ['VRP FR', 'NL1', 'NW']);
+    assert.equal(verifyBeLayer(rp, { navaids: b, vrps }, territoire, paysBeLu), null);
+    assert.match(verifyBeLayer(rp, { navaids: b, vrps: [] }, territoire, paysBeLu), /openAIP/, 'point belge absent de la couche de l\'AIP');
+    assert.match(verifyBeLayer({ navaids: [[1, 'ONO', 50.5, 4.5]], vrps: [] }, { navaids: [] }, territoire, paysBeLu), /openAIP/);
+    const fichier = JSON.parse(fs.readFileSync(new URL('../data/radio-points.json', import.meta.url), 'utf8'));
+    const couche = JSON.parse(fs.readFileSync(new URL('../data/be-radio-layer.json', import.meta.url), 'utf8'));
+    assert.equal(verifyBeLayer(fichier, couche, territoire, paysBeLu), null, 'data/radio-points.json');
 });

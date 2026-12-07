@@ -76,12 +76,11 @@ export function getAirportFreqs(icao, openaipFreqs) {
             primary: /^(TWR|AFIS|APP)$/i.test(f.type || ''),
         })) };
     }
-    // Terrain belge : l'AIP belge (AD 2.18, data/freq-be.json, scripts/fetch-freq-be.mjs) passe avant openAIP,
-    // comme le SIA en France. Sans publication, rien n'est supposé : on retombe sur openAIP seulement si l'AIP
-    // belge ne donne aucune fréquence pour ce terrain. Le Luxembourg (EL) est publié dans le même AIP.
-    const be = /^E[BL][A-Z]{2}$/.test(code) ? _be?.airports?.[code] : null;
-    if (Array.isArray(be) && be.length) {
-        return { source: 'aip-be', recoupe: null, freqs: be.filter(f => !_isGonio(f)).map(f => ({
+    // Terrain belge ou luxembourgeois : l'AIP belge (AD 2.18, data/freq-be.json) seul, jamais openAIP. Sans
+    // publication, aucune fréquence.
+    if (/^E[BL][A-Z]{2}$/.test(code)) {
+        const be = _be?.airports?.[code];
+        return { source: 'aip-be', recoupe: null, freqs: (Array.isArray(be) ? be : []).filter(f => !_isGonio(f)).map(f => ({
             freq: parseFloat(f.value), name: f.name || '', type: f.type || '',
             hor: f.hor || null, rem: f.rem || null,
             primary: /^(TWR|AFIS|APP)$/i.test(f.type || ''),

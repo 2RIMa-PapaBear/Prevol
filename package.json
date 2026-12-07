@@ -18,6 +18,8 @@
     "runways-be": "node scripts/fetch-runways-be.mjs",
     "freq-be": "node scripts/fetch-freq-be.mjs",
     "airspaces-be": "node scripts/fetch-airspaces-be.mjs",
+    "radio-be": "node scripts/fetch-radio-be.mjs && node scripts/fetch-radio-points.mjs --sia-only",
+    "territoire-be-lu": "node scripts/fetch-territoire-be-lu.mjs",
     "immat": "node scripts/fetch-immat.mjs",
     "deploy:test": "node scripts/deploy-test.mjs",
     "deploy:test:dry": "node scripts/deploy-test.mjs --dry-run",

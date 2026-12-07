@@ -22,6 +22,7 @@ import { airacInForce } from './sia-data.js';
 import { zonePPermanente, routeTraverseAnneau } from './route-zones.js';
 import { placerEtiquettesRdp, referenceRdp } from './rdp-etiquettes.js';
 import { FICHE_MARGE_BOUTONS_PX } from './map-vue-fiche.js';
+import { loadTerritoireBeLu, territoireBeLu, dansBeLu } from './territoire-be-lu.js';
 
 const RDP_KINDS = new Set(['RESTRICTED', 'DANGER', 'PROHIBITED']);
 import { idbGet, idbPut, ouvrirCacheOpenAip } from './idb.js';
@@ -306,7 +307,7 @@ async function _chargerOfficiel(fichier, cle, be) {
     }
 }
 // Belgique (rectangle large) : une route qui y passe a besoin du fichier de l'AIP belge pour être complète.
-const BE_COUVERTURE = [49.4, 2.4, 51.6, 6.5];
+const BE_COUVERTURE = [49.4, 1.9, 51.6, 6.6];
 let _beOk = false;
 async function _loadSiaItems() {
     if (_siaItems && ((_siaOk && _beOk) || Date.now() - _siaEchecTs < NOUVEL_ESSAI_MS)) return _siaItems;
@@ -314,17 +315,22 @@ async function _loadSiaItems() {
     if (_siaItems && !(_siaOk && _beOk) && !_siaEnCours) _siaPending = null;
     if (!_siaPending) _siaEnCours = true;
     _siaPending ??= (async () => {
-        const [fr, be] = await Promise.all([
+        const [fr, be, territoire] = await Promise.all([
             _chargerOfficiel('data/sia-airspaces.json', 'sia:airspaces:v8', false),
-            _chargerOfficiel('data/be-airspaces.json', 'be:airspaces:v1', true),
+            _chargerOfficiel('data/be-airspaces.json', 'be:airspaces:v2', true),
+            loadTerritoireBeLu(),
         ]);
         _siaItems = [...fr.items, ...be.items];
         _siaOk = fr.ok;
-        _beOk = be.ok;
+        _beOk = be.ok && !!territoire;
         if (!(_siaOk && _beOk)) _siaEchecTs = Date.now();
         return _siaItems;
     })().finally(() => { _siaEnCours = false; });
     return _siaPending;
+}
+function _bboxOverlapsBeLu(minLat, minLon, maxLat, maxLon) {
+    const [a, b, c, d] = BE_COUVERTURE;
+    return minLat <= c && maxLat >= a && minLon <= d && maxLon >= b;
 }
 export function siaAirspacesOk() { return _siaOk === true; }
 export function siaCoversPoint(lat, lon) {
@@ -456,7 +462,7 @@ export function _dropOpenAipDuplicates(items, sia) {
         const freqs = (Array.isArray(z.frequencies) ? z.frequencies : []).filter(f => f && f.value);
         if (freqs.length) {
             const twin = twinFor(z);
-            if (twin) {
+            if (twin && !twin._be) {
                 twin._oaFreqs ||= [];
                 for (const f of freqs) {
                     if (!twin._oaFreqs.some(x => x.value === f.value)) twin._oaFreqs.push(f);
@@ -482,12 +488,10 @@ function _dansAnneau(lon, lat, ring) {
     }
     return dedans;
 }
-// Belgique : l'AIP belge fait foi pour les R, D, P, CTR, TMA, CTA, RMZ et TMZ. Un espace openAIP de ces types
-// est écarté quand l'AIP belge le décrit déjà : doublon par nom ou par forme (_dropOpenAipDuplicates), ou
-// marque belge dans le nom (« EB-R41 », « EBLG TMA1 », « BRUSSELS TMA 2 », secteurs « CTA EAST 4B ») avec le
-// centre dans un espace de l'AIP belge. Les espaces voisins (Luxembourg, Pays-Bas, France) et les zones
-// militaires que l'extraction ne reprend pas (TSA, TRA, HTA, LFA, « LOWER CTA ») restent ceux d'openAIP.
-const _TYPES_AIP_BE = new Set(['RESTRICTED', 'DANGER', 'PROHIBITED', 'CTR', 'TMA', 'CTA', 'RMZ', 'TMZ']);
+// Belgique et Luxembourg : aucun espace openAIP (_sansOpenAipBeLu, contour de data/territoire-be-lu.json) ; l'AIP
+// belge les décrit tous. _aipBelgePrioritaire écarte en plus le double openAIP d'un espace belge qui déborde
+// chez un voisin (« EB-R41 », « EBLG TMA1 », « BRUSSELS TMA 2 », secteurs « CTA EAST 4B »).
+const _TYPES_AIP_BE = new Set(['RESTRICTED', 'DANGER', 'PROHIBITED', 'CTR', 'TMA', 'CTA', 'RMZ', 'TMZ', 'ATZ', 'GLIDER', 'DROP']);
 const _NOM_ESPACE_BELGE = /^EB-?[A-Z]{0,2}\d|^EB[A-Z]{2}\b|^(?!LOWER\b).*\bBRUSSELS\b|^CTA (?:EAST|WEST|SOUTH|NORTH|[EWSN]) ?\d/;
 const _trZone = () => I18N[state.lang] || I18N.fr;
 export function _aipBelgePrioritaire(items) {
@@ -517,6 +521,28 @@ export function _aipBelgePrioritaire(items) {
         // posé dans cette même partie, pas l'espace voisin qui porte le même nom.
         const r = racine(z);
         return !recouvre(st, be.filter(b => b.racine === r));
+    });
+}
+const _NOM_BE_LU = /\bE[BL][A-Z]{2}\b|^E[BL]-?[A-Z]?\d|^ELTSA|^EBBU|^LOW FLYING AREA\b|^(?:TRA|TSA|HTA|LFA|CBA)\b|^TRA\/TSA|\bBRUSSELS\b|^LUXEMBOURG\b|\bLUXEMBOURG TMA\b|KLEINE.?BROGEL|ELSENBORN|MEEUWEN/;
+const _NOM_VOISIN = /\b(?:EH|ED|ET|LF)[A-Z]{2}\b|^(?:EH|ED|ET)[A-Z]{0,3}[- ]?\d|^LF-|\bMAASTRICHT\b/;
+export function _sansOpenAipBeLu(items, territoire = territoireBeLu()) {
+    if (!territoire) return items.filter(z => z._sia);
+    return items.filter(z => {
+        if (z._sia) return true;
+        const nom = String(z.name || '').trim().toUpperCase();
+        if (_NOM_VOISIN.test(nom)) return true;
+        const g = z.geometry;
+        if (g?.type === 'Point') return !dansBeLu(g.coordinates?.[1], g.coordinates?.[0], territoire);
+        const ring = g?.coordinates?.[0];
+        if (!Array.isArray(ring) || !ring.length) return true;
+        const pas = Math.max(1, Math.floor(ring.length / 40));
+        let dedans = 0, total = 0;
+        for (let k = 0; k < ring.length; k += pas) {
+            total++;
+            if (dansBeLu(ring[k][1], ring[k][0], territoire)) dedans++;
+        }
+        if (dedans * 2 >= total) return false;
+        return !(dedans > 0 && _NOM_BE_LU.test(nom));
     });
 }
 export function _siaOnlyFrance(items) {
@@ -558,8 +584,9 @@ async function _loadCellsGrid(minLat, minLon, maxLat, maxLon) {
             if (rect && rect[0] < la1 && rect[2] > la0 && rect[1] < lo1 && rect[3] > lo0) items.push(z);
         }
     }
-    if (sia.length) return { items: dropZrt(_aipBelgePrioritaire(_siaOnlyFrance(_dropOpenAipDuplicates(items, sia)))) };
-    return { items: dropZrt(items) };
+    const horsBeLu = _bboxOverlapsBeLu(minLat, minLon, maxLat, maxLon) ? _sansOpenAipBeLu(items) : items;
+    if (sia.length) return { items: dropZrt(_aipBelgePrioritaire(_siaOnlyFrance(_dropOpenAipDuplicates(horsBeLu, sia)))) };
+    return { items: dropZrt(horsBeLu) };
 }
 
 // Espaces de la zone incomplets : fetchAirspacesForBbox renvoie ce qu'il a, même quand une cellule n'a pas pu

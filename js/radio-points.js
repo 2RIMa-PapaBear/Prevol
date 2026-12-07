@@ -34,7 +34,7 @@ export function parseRadioPoints(json) {
     for (const v of json.vrps) {
         const [name, lat, lon, cc, desc] = v;
         if (!name || !Number.isFinite(lat) || !Number.isFinite(lon)) continue;
-        vrp.push({ name: String(name), lat, lon, cc: cc || '', desc: desc || null, sia: cc === 'FR' && !!desc });
+        vrp.push({ name: String(name), lat, lon, cc: cc || '', desc: desc || null, sia: cc === 'FR' && !!desc, aipBe: (cc === 'BE' || cc === 'LU') && !!desc });
     }
     return {
         ...buckets, generatedAt: json.generatedAt || '', counts: json.counts || {},

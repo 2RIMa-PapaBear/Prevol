@@ -101,3 +101,26 @@ test('recherche d\'aérodromes sans clé locale : passe par le relais, sans clé
         assert.equal('x-openaip-api-key' in appels[0].entetes, false);
     } finally { globalThis.fetch = avant; config.OPENAIP_API_KEY = cle; }
 });
+
+test('R142 : aérodromes belges et luxembourgeois jamais demandés à openAIP, ni proposés par sa recherche', async () => {
+    const { fetchAirportByIcao, searchAirports } = await import('../js/openaip.js');
+    const appels = [];
+    const fetchOrigine = globalThis.fetch;
+    globalThis.fetch = async (url) => {
+        appels.push(String(url));
+        return { ok: true, json: async () => ({ items: [
+            { name: 'Charleroi', icaoId: 'EBCI', country: 'BE', geometry: { coordinates: [4.45, 50.46] } },
+            { name: 'Noertrange', country: 'LU', geometry: { coordinates: [5.92, 49.98] } },
+            { name: 'Lille', icaoId: 'LFQQ', country: 'FR', geometry: { coordinates: [3.1, 50.56] } },
+        ] }) };
+    };
+    try {
+        assert.equal(await fetchAirportByIcao('EBCI'), null);
+        assert.equal(await fetchAirportByIcao('ellx'), null);
+        assert.equal(appels.length, 0, 'aucun appel pour un code EB ou EL');
+        const r = await searchAirports('Char', 5);
+        assert.deepEqual(r.map(a => a.name), ['Lille']);
+    } finally {
+        globalThis.fetch = fetchOrigine;
+    }
+});

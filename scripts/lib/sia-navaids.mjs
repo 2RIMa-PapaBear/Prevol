@@ -151,3 +151,51 @@ function _each(xml) {
     fn.txt = (body, tag) => (body.match(new RegExp(`<${tag}>([^<]*)</${tag}>`)) || [])[1]?.trim() ?? null;
     return fn;
 }
+
+export function applyBeLayer(rp, be, territoire, paysBeLu) {
+    const dedans = (lat, lon) => paysBeLu(lat, lon, territoire) !== null;
+    const avant = (rp.navaids || []).length;
+    rp.navaids = (rp.navaids || []).filter((o) => typeof o[0] === 'string' || !dedans(o[2], o[3]));
+    const retires = avant - rp.navaids.length;
+    let ajoutes = 0;
+    for (const s of (be?.navaids || [])) {
+        if (!dedans(s.lat, s.lon)) continue;
+        const jumeau = rp.navaids.some((o) => typeof o[0] === 'string' && o[1] === s.ident && o[0] === s.k
+            && Math.abs(o[2] - s.lat) < 0.05 && Math.abs(o[3] - s.lon) < 0.05);
+        if (jumeau) continue;
+        rp.navaids.push([s.k, s.ident, s.lat, s.lon, s.f, s.u, (s.n || s.r) ? [s.n, s.r] : null]);
+        ajoutes++;
+    }
+    const vrpsAvant = (rp.vrps || []).length;
+    rp.vrps = (rp.vrps || []).filter((v) => v[3] === 'FR' || (v[3] !== 'BE' && v[3] !== 'LU' && !dedans(v[1], v[2])));
+    const vrpsOpenAip = vrpsAvant - rp.vrps.length;
+    rp.vrps.push(...(be?.vrps || []).map((v) => [...v]));
+    rp.counts = rp.counts || {};
+    rp.counts.vrpsBe = (be?.vrps || []).length;
+    rp.counts.navaidsBe = ajoutes;
+    rp.counts.navaidsOpenAipBeLuDropped = retires;
+    rp.counts.vrpsOpenAipBeLuDropped = vrpsOpenAip;
+    if (be?.airac) rp.beAirac = be.airac;
+    return { ajoutes, retires, vrpsRetires: vrpsOpenAip, vrpsAjoutes: rp.counts.vrpsBe };
+}
+export function verifyBeLayer(rp, be, territoire, paysBeLu) {
+    if (!territoire) return 'contour Belgique-Luxembourg absent (data/territoire-be-lu.json)';
+    for (const o of (rp.navaids || [])) {
+        if (typeof o[0] !== 'string' && paysBeLu(o[2], o[3], territoire)) return `balise openAIP en Belgique ou au Luxembourg : ${o[1]}`;
+    }
+    const officiels = new Set((be?.vrps || []).map((v) => `${v[0]}|${v[1]}|${v[2]}`));
+    for (const v of (rp.vrps || [])) {
+        const cle = `${v[0]}|${v[1]}|${v[2]}`;
+        if ((v[3] === 'BE' || v[3] === 'LU') && !officiels.has(cle)) return `point de report openAIP en Belgique ou au Luxembourg : ${v[0]}`;
+        if (v[3] !== 'FR' && !officiels.has(cle) && paysBeLu(v[1], v[2], territoire)) return `point de report openAIP en Belgique ou au Luxembourg : ${v[0]}`;
+    }
+    const belges = (rp.vrps || []).filter((v) => v[3] === 'BE' || v[3] === 'LU');
+    if (belges.length !== officiels.size) return `points de report de l'AIP belge : ${belges.length} dans le fichier, ${officiels.size} attendus`;
+    for (const s of (be?.navaids || [])) {
+        if (!paysBeLu(s.lat, s.lon, territoire)) continue;
+        if (!(rp.navaids || []).some((n) => n[1] === s.ident && Math.abs(n[2] - s.lat) < 0.05 && Math.abs(n[3] - s.lon) < 0.05)) {
+            return `balise de l'AIP belge absente : ${s.ident} (${s.k})`;
+        }
+    }
+    return null;
+}

@@ -1,6 +1,7 @@
 import { config } from './config.js';
 import { injectMagvar } from './magvar.js';
 import { idbGet, idbPut, ouvrirCacheOpenAip } from './idb.js';
+import { codeBeLu } from './territoire-be-lu.js';
 
 const BASE_URL = 'https://api.core.openaip.net/api/airports';
 const FT_PER_M = 3.28084;
@@ -192,6 +193,7 @@ const _enCours = new Map();
 export function fetchAirportByIcao(icao, opts = {}) {
     if (!icao) return Promise.resolve(null);
     const key = icao.toUpperCase();
+    if (codeBeLu(key)) return Promise.resolve(null);
     if (!opts.forceRefresh) {
         if (_memCache.has(key)) return Promise.resolve(_memCache.get(key));
         if (Date.now() - (_echecs.get(key) ?? -Infinity) < ECHEC_PAUSE_MS) return Promise.resolve(null);
@@ -262,7 +264,7 @@ export async function searchAirports(query, limit = 8) {
                 lon,
                 type: a.type,
             };
-        }).filter(a => a.name);
+        }).filter(a => a.name && !codeBeLu(a.icao) && !/^(?:BE|LU)$/i.test(a.country));
     } catch {
         return [];
     }

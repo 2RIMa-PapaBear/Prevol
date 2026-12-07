@@ -161,7 +161,7 @@ function runwayRows(icao, apt, sia) {
         return rows;
     }
 
-    rows.source = 'openaip';
+    rows.source = /^E[BL][A-Z]{2}$/.test(String(icao || '').toUpperCase()) ? 'ourairports' : 'openaip';
     for (const str of (apt?.runways || [])) {
         const m = String(str).match(/^(\w+)\s*\((\d+)°\)\s*\/\s*(\w+)\s*\((\d+)°\)$/);
         const qfu1 = m?.[1], qfu2 = m?.[3];
@@ -332,7 +332,7 @@ function terrainBlockHtml({ icao, ident, runways, sia, vac, avecCarte, icarus, t
         }
         html += `</div>`;
         const trR = I18N[state.lang] || I18N.fr;
-        html += `<div class="fq-rwy-note">${({ sia: trR.rwyNoteSia, be: trR.rwyNoteBe })[runways.source] || trR.rwyNoteOpenaip}${runways.releve ? ` · ${trR.rwyNoteReleve}` : ''}</div>`;
+        html += `<div class="fq-rwy-note">${({ sia: trR.rwyNoteSia, be: trR.rwyNoteBe, ourairports: trR.rwyNoteOurairports })[runways.source] || trR.rwyNoteOpenaip}${runways.releve ? ` · ${trR.rwyNoteReleve}` : ''}</div>`;
     }
     if (sia?.horAts || sia?.tel) {
         let inner = '';

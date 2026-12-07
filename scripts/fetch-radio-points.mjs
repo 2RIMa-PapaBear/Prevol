@@ -2,11 +2,14 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { mergeIntoRadioPoints, applySiaVrps, verifySiaLayer, loadSiaRadioLayer } from './lib/sia-navaids.mjs';
+import { mergeIntoRadioPoints, applySiaVrps, verifySiaLayer, loadSiaRadioLayer, applyBeLayer, verifyBeLayer } from './lib/sia-navaids.mjs';
+import { paysBeLu } from '../js/territoire-be-lu.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const OUT = path.join(ROOT, 'data', 'radio-points.json');
 const SIA_LAYER = path.join(ROOT, 'data', 'sia-radio-layer.json');
+const BE_LAYER = path.join(ROOT, 'data', 'be-radio-layer.json');
+const TERRITOIRE = path.join(ROOT, 'data', 'territoire-be-lu.json');
 const BASE = 'https://api.core.openaip.net/api';
 const LIMIT = 200;
 const DELAY_MS = 150;
@@ -20,6 +23,13 @@ if (!snap) {
     console.error('Règle pilote : SIA en priorité, openAIP ne fait que compléter —');
     console.error('refus de générer un fichier sans sa base officielle.');
     console.error('Régénérer la base : node scripts/fetch-sia-airac.mjs --xml=<XML_SIA_date.xml>');
+    process.exit(1);
+}
+const lireJson = (f) => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch { return null; } };
+const beLayer = lireJson(BE_LAYER);
+const territoire = lireJson(TERRITOIRE);
+if (!beLayer || !territoire) {
+    console.error('BASE BELGE MANQUANTE : data/be-radio-layer.json ou data/territoire-be-lu.json absent : openAIP n’est jamais utilisé en Belgique ni au Luxembourg.');
     process.exit(1);
 }
 console.log(`Base SIA chargée : ${snap.navaids.length} navaids + ${(snap.vrps || []).length} VRP officiels (AIRAC ${snap.airac})`);
@@ -63,12 +73,14 @@ const r5 = (v) => Math.round(v * 1e5) / 1e5;
 function applyBaseSia(rp) {
     const st = mergeIntoRadioPoints(rp, snap, { effDate: snap.airac });
     applySiaVrps(rp, snap.vrps || [], { effDate: snap.airac });
+    const be = applyBeLayer(rp, beLayer, territoire, paysBeLu);
+    console.log(`AIP belge : ${be.ajoutes} balises et ${be.vrpsAjoutes} points de report ajoutés, ${be.retires} balises et ${be.vrpsRetires} points de report openAIP retirés (Belgique, Luxembourg)`);
     return st;
 }
 if (SIA_ONLY) {
     const rp = JSON.parse(fs.readFileSync(OUT, 'utf8'));
     const st = applyBaseSia(rp);
-    const err = verifySiaLayer(rp, snap);
+    const err = verifySiaLayer(rp, snap) || verifyBeLayer(rp, beLayer, territoire, paysBeLu);
     if (err) {
         console.error('INTÉGRITÉ SIA REFUSÉE : ' + err + ' — fichier NON modifié.');
         process.exit(1);
@@ -117,7 +129,7 @@ const out = {
     vrps,
 };
 const st = applyBaseSia(out);
-const integrite = verifySiaLayer(out, snap);
+const integrite = verifySiaLayer(out, snap) || verifyBeLayer(out, beLayer, territoire, paysBeLu);
 if (integrite) {
     console.error('INTÉGRITÉ SIA REFUSÉE : ' + integrite + ' — fichier NON régénéré '
         + '(l ancien data/radio-points.json est conservé).');

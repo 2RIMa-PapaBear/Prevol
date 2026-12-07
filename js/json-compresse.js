@@ -1,6 +1,7 @@
 export const DONNEES_COMPRESSEES = [
     'data/airports.json',
     'data/sia-airspaces.json',
+    'data/be-airspaces.json',
     'data/obstacles.json',
     'data/radio-points.json',
     'data/freq-sia.json',

@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 // modules js/ (chargés sans ?v= par import()), vendor/, css/ et polices, pour que l'appli marche hors ligne
 // même si un module n'a jamais été ouvert (audit 27/10, N6/N12). Régénérée par `npm run precache` (un test vérifie que sw.js est à jour).
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const SHELL = ['./', 'index.html', 'notice-fr.html', 'notice-en.html', 'favicon.ico', 'icon.svg', 'icon-180.png', 'icon-192.png', 'icon-512.png', 'icon-maskable.svg', 'icon-maskable-512.png', 'manifest.webmanifest', 'data/transition-altitudes.json', 'data/parcs-nationaux.json', 'data/frontieres.json'];
+const SHELL = ['./', 'index.html', 'notice-fr.html', 'notice-en.html', 'favicon.ico', 'icon.svg', 'icon-180.png', 'icon-192.png', 'icon-512.png', 'icon-maskable.svg', 'icon-maskable-512.png', 'manifest.webmanifest', 'data/transition-altitudes.json', 'data/parcs-nationaux.json', 'data/frontieres.json', 'data/territoire-be-lu.json'];
 const DIRS = [['js', /^(?!config\.local\.js$).*\.js$/], ['vendor', /\.(js|css)$/], ['css', /\.css$/], ['fonts', /-latin\.woff2$/]];
 
 export function precacheList(root = ROOT) {
