@@ -165,6 +165,7 @@ const AEROWEB = 'https://aviation.meteo.fr';
 // l'appli reçoit une erreur et passe à son repli (audit du 06/12/2026, P2-1).
 export const DELAI_AEROWEB_MS = 10000;
 export const DELAI_SOFIA_MS = 15000;
+export const DELAI_SOFIA_AZBA_MS = 40000;
 const FIR_FRANCE_DEFAULT = 'LFFF LFEE LFRR LFBB LFMH';
 let _aeroSession = { cookie: null, ts: 0 };
 const AERO_SESSION_TTL_MS = 25 * 60 * 1000;
@@ -933,7 +934,7 @@ async function azbaReleve(cache, cle) {
             'User-Agent': 'papabear56-meteo-relais/1.0',
         },
         body: body.toString(),
-        signal: AbortSignal.timeout(DELAI_SOFIA_MS),
+        signal: AbortSignal.timeout(DELAI_SOFIA_AZBA_MS),
     });
     const t = await res.text();
     if (res.status !== 200 || !t.trim().startsWith('{')) throw new Error(`SOFIA HTTP ${res.status}`);
