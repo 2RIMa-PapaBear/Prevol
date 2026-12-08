@@ -106,6 +106,8 @@
     --rayon-local: #EA580C;
     --rayon-local-encre: #7C2D12;
     --rayon-local-fond: rgba(255, 255, 255, .92);
+    --onglet-volet: #EA580C;
+    --onglet-volet-fonce: #C2410C;
     --drapeau-bleu-doux: #5B8DEF;
     --drapeau-rouge: #D52B1E;
     --gris-impression-trait: #CCCCCC;
@@ -1276,9 +1278,12 @@ body.map-overlay-open { overflow: hidden; }
 .mrp-corps { flex: 1; min-width: 0; overflow-y: auto; overscroll-behavior: contain; padding: var(--sp-3, 12px); display: flex; flex-direction: column; gap: var(--sp-3, 12px); }
 .mrp-toggle {
     position: absolute; top: 50%; right: -22px; transform: translateY(-50%); width: 22px; height: 48px;
-    border: 1px solid var(--border-color); border-left: 0; border-radius: 0 var(--radius-md) var(--radius-md) 0;
-    background: var(--panel-bg, var(--bg-card)); color: var(--text-color); font-size: var(--fs-sous); cursor: pointer; padding: 0;
+    border: 1px solid var(--onglet-volet-fonce); border-left: 0; border-radius: 0 var(--radius-md) var(--radius-md) 0;
+    background: var(--onglet-volet); color: var(--blanc); font-size: var(--fs-titre); font-weight: 700; line-height: 1; cursor: pointer; padding: 0;
+    box-shadow: var(--ombre-1);
 }
+.mrp-toggle:hover { background: var(--onglet-volet-fonce); }
+.mrp-toggle:focus-visible { outline: 2px solid var(--blanc); outline-offset: -4px; }
 .mrp.mrp-replie .mrp-toggle { transform: translateY(-50%) scaleX(-1); border-radius: var(--radius-md) 0 0 var(--radius-md); }
 .mrp-titre { font-size: var(--fs-sous); font-weight: 700; }
 .mrp-carte { background: var(--inner-bg); border: 1px solid var(--border-color); border-radius: var(--radius-lg); padding: var(--sp-3, 12px); }
