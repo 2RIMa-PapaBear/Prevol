@@ -17,7 +17,7 @@ import { VOLTIGE_COULEUR, VOLTIGE_ZOOM_MIN, VOLTIGE_VB, voltigeTraces, chargerVo
 import { BALLON_COULEUR, BALLON_ZOOM_MIN, BALLON_VB, ballonTraces, chargerBallon } from './ballon.js';
 import { AEROMOD_COULEUR, AEROMOD_ZOOM_MIN, AEROMOD_VB, aeromodTraces, chargerAeromodelisme } from './aeromodelisme.js';
 import { PLANEUR_COULEUR, PLANEUR_ZOOM_MIN, PLANEUR_VB, planeurTraces, cableEnClair, chargerPlaneur } from './planeur.js';
-import { ITI_COULEUR } from './itineraires-vfr.js';
+import { ITI_COULEUR, triangleSvg, TRIANGLE_REPORT } from './itineraires-vfr.js';
 import { ACTIVITES_SYMBOLES, ACTIVITES_ZOOM_AUTO, placerActivites, couleurActivite, referenceDedans } from './activites-symboles.js';
 const COLORS = {
     vor: RADIONAV_BLUE, 'vor-dme': RADIONAV_BLUE, ndb: RADIONAV_BLUE, dme: RADIONAV_BLUE, tacan: RADIONAV_BLUE, 'vor-tacan': RADIONAV_BLUE,
@@ -36,6 +36,9 @@ function _radionavIcon(kind, it, withLabels) {
     });
 }
 function _icon(kind) {
+    if (kind === 'vrp') {
+        return L.divIcon({ className: 'rp-marker rp-vrp', html: triangleSvg(true, TRIANGLE_REPORT), iconSize: [TRIANGLE_REPORT, TRIANGLE_REPORT], iconAnchor: [TRIANGLE_REPORT / 2, TRIANGLE_REPORT * 8 / 13] });
+    }
     const c = COLORS[kind];
     const svg = `<path d="M9 1.5 L16 14 L2 14 Z" fill="none" stroke="${c}" stroke-width="1.8" stroke-linejoin="round"/>`
         + `<path d="M9 5.2 L13.3 12.4 L4.7 12.4 Z" fill="${c}" opacity="0.5"/>`;
@@ -356,7 +359,6 @@ export function createRadioPointsController(map, deps = {}) {
             }
             const withLabels = zoom >= LABEL_MIN_ZOOM.obstacle;
             for (const it of pts) {
-                if (kind === 'vrp' && deps.itineraires?.couvre?.(it.lat, it.lon)) continue;
                 const m = L.marker([it.lat, it.lon], {
                     icon: _obstacleIcon(it.cat),
                     keyboard: false,
@@ -469,9 +471,7 @@ export function createRadioPointsController(map, deps = {}) {
         const chip = (color) => `<span class="rp-menu-ic"><span style="width:22px;height:22px;border-radius:3px;background:${color};opacity:.9;"></span></span>`;
         const icon = (kind) => {
             const svg = kind === 'vrp'
-                ? `<svg viewBox="0 0 18 18" style="display:block;width:100%;height:100%">`
-                    + `<path d="M9 1.5 L16 14 L2 14 Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>`
-                    + `<path d="M9 5.2 L13.3 12.4 L4.7 12.4 Z" fill="currentColor" opacity="0.5"/></svg>`
+                ? triangleSvg(true, TRIANGLE_REPORT)
                 : kind === 'obstacle'
                     ? `<svg viewBox="0 0 18 18" style="display:block;width:100%;height:100%">`
                         + `<path d="M9 7.5 L9 16.5" stroke="currentColor" stroke-width="1.6"/>`

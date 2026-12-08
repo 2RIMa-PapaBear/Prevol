@@ -6,7 +6,8 @@ export const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
 export const RADIO_POINTS_URL = 'data/radio-points.json';
 export const OBSTACLES_URL = 'data/obstacles.json';
 export const LAYER_MIN_ZOOM = { vor: 6, 'vor-dme': 6, ndb: 6, dme: 6, tacan: 6, 'vor-tacan': 6, vrp: 6, obstacle: 10 };
-export const LABEL_MIN_ZOOM = { vor: 7, 'vor-dme': 7, ndb: 7, dme: 7, tacan: 7, 'vor-tacan': 7, vrp: 11, obstacle: 13 };
+export const ZOOM_NOMS_POINTS_REPORT = 9;
+export const LABEL_MIN_ZOOM = { vor: 7, 'vor-dme': 7, ndb: 7, dme: 7, tacan: 7, 'vor-tacan': 7, vrp: ZOOM_NOMS_POINTS_REPORT, obstacle: 13 };
 export const LAYER_MAX_POINTS = { vor: 400, 'vor-dme': 400, ndb: 400, dme: 400, tacan: 400, 'vor-tacan': 400, vrp: 800, obstacle: 800 };
 export const OBSTACLE_CATS = ['EOLIENNE', 'ANTENNE', 'CHEMINEE', 'CHATEAU_D_EAU', 'BATIMENT', 'AUTRE'];
 export function classifyNavaid(freq, unit) {

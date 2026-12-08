@@ -1,11 +1,12 @@
 import { state, escapeHtml } from './core.js';
 import { chargerJson } from './json-compresse.js';
 import { etiquetteHtml, boutonEtiquette, CLASSE_POPUP } from './etiquette.js';
+import { ZOOM_NOMS_POINTS_REPORT } from './radio-points.js';
 
 export const ITI_COULEUR = '#174294';
 export const ITI_ZOOM_AUTO = 9;
 export const ITI_ZOOM_MIN = 7;
-export const ITI_ZOOM_POINTS = 9;
+export const ITI_ZOOM_POINTS = ZOOM_NOMS_POINTS_REPORT;
 export const estAerodrome = (p) => /^(LF|LS)[A-Z]{2}$/.test(p[2] || '');
 export const sansTriangle = (p) => estAerodrome(p) || /\bVOR\b/.test(p[3] || '');
 
@@ -53,7 +54,9 @@ export function statutsPoints(donnees) {
     return res;
 }
 
-export function triangleSvg(plein, taille = 13) {
+export const TRIANGLE_REPORT = 13;
+
+export function triangleSvg(plein, taille = TRIANGLE_REPORT) {
     return `<svg viewBox="0 0 14 13" width="${taille}" height="${taille}" style="display:block;overflow:visible">`
         + `<path d="M7 1.2 L13 11.8 L1 11.8 Z" fill="${plein ? ITI_COULEUR : '#fff'}" stroke="#fff" stroke-width="3" stroke-linejoin="round" paint-order="stroke"/>`
         + `<path d="M7 1.2 L13 11.8 L1 11.8 Z" fill="${plein ? ITI_COULEUR : '#fff'}" stroke="${ITI_COULEUR}" stroke-width="1.6" stroke-linejoin="round"/></svg>`;
@@ -189,7 +192,7 @@ export function createItinerairesVfrLayer(map) {
                     vus.add(cle);
                     const statut = statuts.get(cle) || null;
                     const m = L.marker([p[0], p[1]], {
-                        icon: L.divIcon({ className: 'iti-point', iconSize: [13, 13], iconAnchor: [6.5, 8], html: triangleSvg(statut?.s === 'obligatoire') }),
+                        icon: L.divIcon({ className: 'iti-point', iconSize: [TRIANGLE_REPORT, TRIANGLE_REPORT], iconAnchor: [TRIANGLE_REPORT / 2, TRIANGLE_REPORT * 8 / 13], html: triangleSvg(statut?.s === 'obligatoire') }),
                     }).bindPopup(() => fichePoint(p, it, fr(), statut), { maxWidth: 260, className: CLASSE_POPUP });
                     if (p[2]) {
                         const nom = p[3] && !p[4] ? escapeHtml(p[3].replace(/^AD /, '').slice(0, 28)) : '';
