@@ -733,6 +733,58 @@ export function _ctrLabelFreq(freq, hor) {
     if (!freq) return null;
     return `(${freq}${hor && hor !== 'H24' ? '*' : ''})`;
 }
+export function _reechantillonner(pts, pas) {
+    if (!Array.isArray(pts) || pts.length < 2) return pts;
+    const out = [pts[0]];
+    let reste = pas;
+    for (let i = 1; i < pts.length; i++) {
+        let a = pts[i - 1];
+        const b = pts[i];
+        let d = Math.hypot(b.x - a.x, b.y - a.y);
+        while (d >= reste) {
+            const r = reste / d;
+            a = { x: a.x + (b.x - a.x) * r, y: a.y + (b.y - a.y) * r };
+            out.push(a);
+            d -= reste;
+            reste = pas;
+        }
+        reste -= d;
+    }
+    const fin = pts[pts.length - 1], der = out[out.length - 1];
+    if (Math.hypot(fin.x - der.x, fin.y - der.y) > 0.5) out.push(fin);
+    return out;
+}
+export function _sansRetour(pts, normales) {
+    const out = [pts[0]];
+    let der = pts[0];
+    for (let j = 1; j < pts.length; j++) {
+        const n = normales[j], p = pts[j];
+        if ((p.x - der.x) * n.y - (p.y - der.y) * n.x > 0) der = p;
+        out.push(der);
+    }
+    return out;
+}
+export function _virageTotalDeg(pts) {
+    let total = 0, prec = null;
+    for (let j = 1; j < pts.length; j++) {
+        const dx = pts[j].x - pts[j - 1].x, dy = pts[j].y - pts[j - 1].y;
+        if (Math.hypot(dx, dy) < 0.5) continue;
+        const a = Math.atan2(dy, dx) * 180 / Math.PI;
+        if (prec != null) total += Math.abs(((a - prec + 540) % 360) - 180);
+        prec = a;
+    }
+    return total;
+}
+export function _coudeMaxDeg(pts, portee) {
+    const caps = [];
+    for (let j = 1; j < pts.length; j++) {
+        const dx = pts[j].x - pts[j - 1].x, dy = pts[j].y - pts[j - 1].y;
+        if (Math.hypot(dx, dy) >= 0.5) caps.push(Math.atan2(dy, dx) * 180 / Math.PI);
+    }
+    let max = 0;
+    for (let j = portee; j < caps.length; j++) max = Math.max(max, Math.abs(((caps[j] - caps[j - portee] + 540) % 360) - 180));
+    return max;
+}
 export function _netTurnDeg(pts) {
     if (!Array.isArray(pts) || pts.length < 3) return 0;
     const n = pts.length;
@@ -1619,20 +1671,25 @@ export function createAirspaceController(map) {
         // Étiquette de CTR ou de TMA collée à l'intérieur de la limite et qui en suit le tracé :
         // classe en lettre blanche sur carré plein (couleur de la CTR), nom, puis fréquence centrée dessous.
         const ctrArcIcon = (z, e, t, side, W) => {
-            const chain = arcChain(z, e, t, (W + 16) / 2);
-            if (!chain) return null;
+            const brut = arcChain(z, e, t, (W + 16) / 2);
+            if (!brut) return null;
+            const fin = _reechantillonner(brut, 3);
+            const chain = fin.map((p, j) => {
+                const a = Math.max(0, j - 3), b = Math.min(fin.length - 1, j + 3);
+                let x = 0, y = 0;
+                for (let i = a; i <= b; i++) { x += fin[i].x; y += fin[i].y; }
+                return { x: x / (b - a + 1), y: y / (b - a + 1) };
+            });
             const down = chain.map((p, j) => {
-                const a = chain[Math.max(0, j - 1)], b = chain[Math.min(chain.length - 1, j + 1)];
+                const a = chain[Math.max(0, j - 4)], b = chain[Math.min(chain.length - 1, j + 4)];
                 const dx = b.x - a.x, dy = b.y - a.y, l = Math.hypot(dx, dy) || 1;
                 return { x: -dy / l, y: dx / l };
             });
-            const at = (y) => chain.map((p, j) => ({ x: p.x + down[j].x * y, y: p.y + down[j].y * y }));
+            const at = (y) => _sansRetour(chain.map((p, j) => ({ x: p.x + down[j].x * y, y: p.y + down[j].y * y })), down);
             const len = (pts) => pts.reduce((s, p, j) => j ? s + Math.hypot(p.x - pts[j - 1].x, p.y - pts[j - 1].y) : 0, 0);
-            // Carré de classe comme sur la carte OACI (lettre blanche maigre, astérisque en haut à gauche
-            // quand la CTR n'est pas H24). Au zoom 9, tout est réduit d'un cinquième.
+            // Carré de classe comme sur la carte OACI (lettre blanche maigre). Au zoom 9, tout est réduit d'un cinquième.
             const k = map.getZoom() <= 9 ? 0.8 : 1;
-            const BOX = 18 * k, BOXW = 16 * k, F1 = 12 * k, LH = 14 * k, FC = 15 * k, FS = 13 * k, F2 = 12 * k;
-            const star = z.cls && z.as?.hor && z.as.hor !== 'H24';
+            const BOX = 18 * k, BOXW = 16 * k, F1 = 12 * k, LH = 14 * k, FC = 15 * k, F2 = 12 * k;
             // Le nom touche toujours la limite, décalé de la bande bleue intérieure ; la fréquence est plus à l'intérieur.
             // side > 0 : l'intérieur est sous le texte ; sinon au-dessus.
             const band = (z.bandW ? _bandWidth(z.bandW) / 2 : 0) + 1;
@@ -1649,12 +1706,16 @@ export function createAirspaceController(map) {
             ctx.font = `700 ${F1}px 'DM Sans', 'DM Sans Repli', Verdana, sans-serif`;
             const nameW = ctx.measureText(z.nom).width;
             const L1 = len(lName), Lb = len(lBox);
-            const starW = star ? 8 * k : 0;
-            const boxW = z.cls ? starW + BOXW + 4 * k : 0;
+            const boxW = z.cls ? BOXW + 4 * k : 0;
+            if (L1 < boxW + nameW || _virageTotalDeg(lName) > 110 || _coudeMaxDeg(lName, 4) > 50) return null;
+            if (z.fq) {
+                ctx.font = `700 ${F2}px 'DM Mono', monospace`;
+                const fqW = ctx.measureText(z.fq).width;
+                const milieu = Math.max(0, (L1 - boxW - nameW) / 2) + (boxW + nameW) / 2;
+                if (milieu - fqW / 2 < 0 || milieu + fqW / 2 > len(lFreq)) return null;
+            }
             const s0 = Math.max(0, (L1 - boxW - nameW) / 2);
-            const fm = (s0 + starW + BOXW / 2) / (L1 || 1);
-            const lStar = at(yBox - BOX / 2 + 5 * k);
-            const fs = (s0 + 3 * k) / (L1 || 1);
+            const fm = (s0 + BOXW / 2) / (L1 || 1);
             const m = 12;
             let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
             for (const p of [...lBox, ...lFreq]) { x0 = Math.min(x0, p.x - m); y0 = Math.min(y0, p.y - m); x1 = Math.max(x1, p.x + m); y1 = Math.max(y1, p.y + m); }
@@ -1683,10 +1744,7 @@ export function createAirspaceController(map) {
                         + (z.cls
                             ? `<path id="${uid}3" d="${to(lBox)}" fill="none" stroke="${z.color}" stroke-width="${BOX}" stroke-linecap="butt"`
                                 + ` stroke-dasharray="0 ${boxStart.toFixed(1)} ${BOXW} 100000"/>`
-                                + `<text class="ctr-cls-t" dy="${(5.3 * k).toFixed(1)}" style="font-size:${FC}px; font-weight:400; fill:#fff; stroke:none"><textPath href="#${uid}3" startOffset="${(fm * Lb).toFixed(1)}" text-anchor="middle">${z.cls}</textPath></text>`
-                                + (star ? `<path id="${uid}4" d="${to(lStar)}" fill="none"/>`
-                                    + `<text class="ctr-star" style="font-size:${FS}px"><textPath href="#${uid}4" startOffset="${(fs * len(lStar)).toFixed(1)}" text-anchor="middle">*</textPath></text>` : '')
-                            : '')
+                                + `<text class="ctr-cls-t" dy="${(5.3 * k).toFixed(1)}" style="font-size:${FC}px; font-weight:400; fill:#fff; stroke:none"><textPath href="#${uid}3" startOffset="${(fm * Lb).toFixed(1)}" text-anchor="middle">${z.cls}</textPath></text>`                            : '')
                         + `<text class="t1" style="font-size:${F1}px"><textPath href="#${uid}1" startOffset="${(s0 + boxW).toFixed(1)}">${escapeHtml(z.nom)}</textPath></text>`
                         + (z.fq ? `<text class="t2" style="font-size:${F2}px"><textPath href="#${uid}2" startOffset="${(s0 + (boxW + nameW) / 2).toFixed(1)}" text-anchor="middle">${escapeHtml(z.fq)}</textPath></text>` : '')
                         + `</svg>`,

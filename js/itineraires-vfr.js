@@ -1,0 +1,237 @@
+import { state, escapeHtml } from './core.js';
+import { chargerJson } from './json-compresse.js';
+import { etiquetteHtml, boutonEtiquette, CLASSE_POPUP } from './etiquette.js';
+
+export const ITI_COULEUR = '#174294';
+export const ITI_ZOOM_AUTO = 9;
+export const ITI_ZOOM_MIN = 7;
+export const ITI_ZOOM_POINTS = 9;
+export const estAerodrome = (p) => /^(LF|LS)[A-Z]{2}$/.test(p[2] || '');
+export const sansTriangle = (p) => estAerodrome(p) || /\bVOR\b/.test(p[3] || '');
+
+export const ITI_STYLES = {
+    'obligatoire-radio': { poids: 2.5, tirets: null },
+    'obligatoire-sans-radio': { poids: 2.5, tirets: '14 7' },
+    recommande: { poids: 2.5, tirets: '6 5' },
+    conditionnel: { poids: 2.5, tirets: '14 5 3 5' },
+};
+
+let _promesse = null;
+export function chargerItinerairesVfr() {
+    _promesse ??= chargerJson('data/itineraires-vfr.json', { signal: AbortSignal.timeout(15000) })
+        .then((d) => (Array.isArray(d?.itineraires) ? d : { itineraires: [] }))
+        .catch((e) => { _promesse = null; throw e; });
+    return _promesse;
+}
+
+export function categoriesBranche(it, k) {
+    const n = it.branches[k].length - 1;
+    return it.segments?.[k] || Array.from({ length: n }, () => it.cat);
+}
+
+export function styleSegment(cat, conditionnel) {
+    return conditionnel ? ITI_STYLES.conditionnel : (ITI_STYLES[cat] || ITI_STYLES.recommande);
+}
+
+export function reportObligatoire(it, p) {
+    return it.reportObligatoire === true || (Array.isArray(it.reportObligatoire) && it.reportObligatoire.includes(p[2]));
+}
+
+export const clePoint = (lat, lon) => `${(+lat).toFixed(4)},${(+lon).toFixed(4)}`;
+
+export function statutsPoints(donnees) {
+    const res = new Map();
+    for (const [k, r] of Object.entries(donnees.reports || {})) {
+        const [la, lo] = k.split(',');
+        res.set(clePoint(la, lo), { s: r.s, src: r.src });
+    }
+    for (const it of donnees.itineraires) {
+        for (const p of it.branches.flat()) {
+            if (reportObligatoire(it, p)) res.set(clePoint(p[0], p[1]), { s: 'obligatoire', src: `AIP ${it.src || 'ENR 3.3.1'}` });
+        }
+    }
+    return res;
+}
+
+export function triangleSvg(plein, taille = 13) {
+    return `<svg viewBox="0 0 14 13" width="${taille}" height="${taille}" style="display:block;overflow:visible">`
+        + `<path d="M7 1.2 L13 11.8 L1 11.8 Z" fill="${plein ? ITI_COULEUR : '#fff'}" stroke="#fff" stroke-width="3" stroke-linejoin="round" paint-order="stroke"/>`
+        + `<path d="M7 1.2 L13 11.8 L1 11.8 Z" fill="${plein ? ITI_COULEUR : '#fff'}" stroke="${ITI_COULEUR}" stroke-width="1.6" stroke-linejoin="round"/></svg>`;
+}
+
+export function libelleCategorie(cat, fr = true) {
+    if (cat === 'obligatoire-radio') return fr ? 'obligatoire avec contact radio' : 'compulsory with radio contact';
+    if (cat === 'obligatoire-sans-radio') return fr ? 'obligatoire sans contact radio' : 'compulsory without radio contact';
+    if (cat === 'mixte') return fr ? 'recommandé et obligatoire selon les tronçons' : 'recommended or compulsory by segment';
+    return fr ? 'recommandé' : 'recommended';
+}
+
+const _nomPoint = (p) => p[2] || p[3] || '?';
+
+export function ficheItineraire(it, airac, fr = true) {
+    const calc = it.branches.some(b => b.some(p => p[4]));
+    const trajets = it.branches.map(b => b.map(p => escapeHtml(_nomPoint(p)) + (p[4] ? '*' : '')).join(' → '));
+    const tronconsHtml = it.segments
+        ? it.branches.flatMap((b, k) => categoriesBranche(it, k).map((c, i) => `${escapeHtml(_nomPoint(b[i]))}-${escapeHtml(_nomPoint(b[i + 1]))} : ${libelleCategorie(c, fr)}`))
+            .filter((v, i, a) => a.indexOf(v) === i)
+        : [];
+    const attributs = [
+        libelleCategorie(it.cat, fr),
+        it.conditionnel ? (fr ? 'conditionnel' : 'conditional') : '',
+        it.sensUnique ? (fr ? 'à sens unique' : 'one way') : '',
+        it.helico ? (fr ? 'hélicoptères' : 'helicopters') : '',
+    ].filter(Boolean).join(' · ');
+    const report = it.reportObligatoire === true
+        ? (fr ? 'Points de report obligatoires' : 'Compulsory reporting points')
+        : Array.isArray(it.reportObligatoire) ? `${fr ? 'Point de report obligatoire' : 'Compulsory reporting point'} : ${escapeHtml(it.reportObligatoire.join(', '))}` : '';
+    return etiquetteHtml({
+        couleur: ITI_COULEUR,
+        type: `${it.src === 'ENR 3.3.3' ? (fr ? 'Itinéraire VFR de survol maritime' : 'VFR sea crossing route') : (fr ? 'Itinéraire VFR de jour' : 'Day VFR route')} · ${attributs}`,
+        nom: escapeHtml(it.zone),
+        sousNom: it.nom ? escapeHtml(it.nom) : '',
+        lignes: [
+            it.alt ? [fr ? 'Altitude' : 'Altitude', escapeHtml(it.alt)] : '',
+            ...trajets.map((t, i) => [trajets.length > 1 ? `${fr ? 'Variante' : 'Option'} ${i + 1}` : (fr ? 'Points' : 'Points'), t]),
+            ...tronconsHtml,
+            report,
+        ],
+        bloc: it.rem ? escapeHtml(it.rem) : '',
+        note: `${calc ? (fr ? '* Position calculée depuis la radiale et la distance du VOR publiées (précision de l’ordre de 1 NM). ' : '* Position computed from the published VOR radial and distance (accuracy about 1 NM). ') : ''}`
+            + `${fr ? 'Source : SIA, AIP' : 'Source: SIA, AIP'} ${escapeHtml(it.src || 'ENR 3.3.1')}${airac ? ` · AIRAC ${escapeHtml(airac)}` : ''}`,
+    });
+}
+
+export function fichePoint(p, it, fr = true, statut = reportObligatoire(it, p) ? { s: 'obligatoire' } : null) {
+    const nom = p[2] && p[3] ? `${p[2]} - ${p[3]}` : _nomPoint(p);
+    const bouton = boutonEtiquette('+ Waypoint', {
+        classe: 'rp-wp-btn', principal: true,
+        titre: fr ? 'Ajouter comme waypoint du plan de navigation' : 'Add as waypoint to the flight plan',
+        attrs: `data-lat="${p[0]}" data-lon="${p[1]}" data-name="${escapeHtml(nom)}" data-freq="" data-kind="VRP"`,
+    });
+    return etiquetteHtml({
+        couleur: ITI_COULEUR,
+        type: statut?.s === 'obligatoire' ? (fr ? 'Point de report obligatoire' : 'Compulsory reporting point')
+            : statut?.s === 'sur-demande' ? (fr ? 'Point de report sur demande' : 'On-request reporting point')
+                : (fr ? 'Point de report (statut non publié)' : 'Reporting point (status not published)'),
+        nom: escapeHtml(p[2] || _nomPoint(p)),
+        sousNom: escapeHtml([it.zone, it.nom].filter(Boolean).join(' · ')),
+        lignes: [
+            p[2] && p[3] ? escapeHtml(p[3]) : '',
+            p[4] ? [fr ? 'Calculé depuis' : 'Computed from', escapeHtml(p[4])] : '',
+        ],
+        note: [
+            p[4] ? (fr ? 'Position calculée (précision de l’ordre de 1 NM).' : 'Computed position (accuracy about 1 NM).') : '',
+            statut?.src ? `${fr ? 'Symbole' : 'Symbol'} : ${escapeHtml(statut.src)}` : (fr ? 'Ni l’AIP ni les cartes VAC n’indiquent son statut.' : 'Neither the AIP nor the VAC charts give its status.'),
+        ].filter(Boolean).join(' '),
+        boutons: [bouton],
+    });
+}
+
+function _fleche(map, a, b) {
+    const pa = map.latLngToContainerPoint(a), pb = map.latLngToContainerPoint(b);
+    const deg = Math.atan2(pb.y - pa.y, pb.x - pa.x) * 180 / Math.PI;
+    const m = map.containerPointToLatLng({ x: (pa.x + pb.x) / 2, y: (pa.y + pb.y) / 2 });
+    return L.marker(m, {
+        interactive: false, keyboard: false,
+        icon: L.divIcon({
+            className: 'iti-fleche', iconSize: [14, 14], iconAnchor: [7, 7],
+            html: `<svg viewBox="0 0 14 14" width="14" height="14" style="transform:rotate(${deg.toFixed(0)}deg)"><path d="M1 1.5 L13 7 L1 12.5 L4.5 7 Z" fill="${ITI_COULEUR}" stroke="#fff" stroke-width="1" stroke-linejoin="round"/></svg>`,
+        }),
+    });
+}
+
+export function createItinerairesVfrLayer(map) {
+    let donnees = null;
+    let groupe = null;
+    let coche = false;
+    let chargement = null;
+    const fr = () => state.lang !== 'en';
+    const visible = () => coche || map.getZoom() >= ITI_ZOOM_AUTO;
+    const ecouteurs = new Set();
+    let statuts = null;
+    const prevenir = () => { for (const f of ecouteurs) f(); };
+
+    function dessiner() {
+        if (!groupe) return;
+        groupe.clearLayers();
+        if (!visible() || !donnees || map.getZoom() < ITI_ZOOM_MIN) return;
+        const vue = map.getBounds().pad(0.3);
+        const points = map.getZoom() >= ITI_ZOOM_POINTS;
+        const vus = new Set();
+        statuts ??= statutsPoints(donnees);
+        for (const it of donnees.itineraires) {
+            if (!it.branches.some(b => b.some(p => vue.contains([p[0], p[1]])))) continue;
+            const fiche = () => ficheItineraire(it, donnees.airac, fr());
+            const faits = new Set();
+            it.branches.forEach((b, k) => {
+                const cats = categoriesBranche(it, k);
+                for (let i = 0; i + 1 < b.length; i++) {
+                    const a = [b[i][0], b[i][1]], c = [b[i + 1][0], b[i + 1][1]];
+                    const cle = `${a}|${c}`;
+                    if (faits.has(cle)) continue;
+                    faits.add(cle);
+                    const s = styleSegment(cats[i], it.conditionnel);
+                    L.polyline([a, c], { color: '#fff', weight: s.poids + 2.5, opacity: 0.6, interactive: false, dashArray: s.tirets, lineCap: 'butt' }).addTo(groupe);
+                    L.polyline([a, c], { color: ITI_COULEUR, weight: s.poids, opacity: 1, dashArray: s.tirets, lineCap: 'butt' })
+                        .bindPopup(fiche, { maxWidth: 320, className: CLASSE_POPUP })
+                        .addTo(groupe);
+                    L.polyline([a, c], { color: '#000', weight: 14, opacity: 0, lineCap: 'butt' })
+                        .bindPopup(fiche, { maxWidth: 320, className: CLASSE_POPUP })
+                        .addTo(groupe);
+                    if (it.sensUnique) _fleche(map, a, c).addTo(groupe);
+                }
+            });
+            if (!points) continue;
+            for (const b of it.branches) {
+                for (const p of b) {
+                    const cle = clePoint(p[0], p[1]);
+                    if (vus.has(cle) || sansTriangle(p)) continue;
+                    vus.add(cle);
+                    const statut = statuts.get(cle) || null;
+                    const m = L.marker([p[0], p[1]], {
+                        icon: L.divIcon({ className: 'iti-point', iconSize: [13, 13], iconAnchor: [6.5, 8], html: triangleSvg(statut?.s === 'obligatoire') }),
+                    }).bindPopup(() => fichePoint(p, it, fr(), statut), { maxWidth: 260, className: CLASSE_POPUP });
+                    if (p[2]) {
+                        const nom = p[3] && !p[4] ? escapeHtml(p[3].replace(/^AD /, '').slice(0, 28)) : '';
+                        m.bindTooltip(`<span class="rp-lab-code">${escapeHtml(p[2])}${p[4] ? '*' : ''}</span>` + (nom ? `<span class="rp-lab-name">${nom}</span>` : ''),
+                            { permanent: true, direction: 'right', offset: [6, -2], className: 'rp-label iti-label' });
+                    }
+                    m.addTo(groupe);
+                }
+            }
+        }
+    }
+
+    function charger() {
+        if (donnees) return Promise.resolve(donnees);
+        chargement ??= chargerItinerairesVfr().then((d) => { donnees = d; statuts = null; prevenir(); return d; }).catch(() => { chargement = null; return null; });
+        return chargement;
+    }
+
+    const surVue = () => {
+        groupe ??= L.layerGroup().addTo(map);
+        if (visible() && !donnees) charger().then(dessiner);
+        else dessiner();
+    };
+    map.on('moveend zoomend', surVue);
+    surVue();
+
+    return {
+        get actif() { return coche; },
+        async set(on) {
+            coche = !!on;
+            surVue();
+            prevenir();
+        },
+        couvre(lat, lon) {
+            if (!donnees || !visible() || map.getZoom() < ITI_ZOOM_POINTS) return false;
+            donnees._points ??= donnees.itineraires.flatMap(it => it.branches.flat().filter(p => !sansTriangle(p)));
+            return donnees._points.some(p => Math.abs(p[0] - lat) < 0.0015 && Math.abs(p[1] - lon) < 0.002);
+        },
+        ecouter(f) { ecouteurs.add(f); return () => ecouteurs.delete(f); },
+        destroy() {
+            map.off('moveend zoomend', surVue);
+            if (groupe) { map.removeLayer(groupe); groupe = null; }
+        },
+    };
+}

@@ -17,6 +17,7 @@ import { VOLTIGE_COULEUR, VOLTIGE_ZOOM_MIN, VOLTIGE_VB, voltigeTraces, chargerVo
 import { BALLON_COULEUR, BALLON_ZOOM_MIN, BALLON_VB, ballonTraces, chargerBallon } from './ballon.js';
 import { AEROMOD_COULEUR, AEROMOD_ZOOM_MIN, AEROMOD_VB, aeromodTraces, chargerAeromodelisme } from './aeromodelisme.js';
 import { PLANEUR_COULEUR, PLANEUR_ZOOM_MIN, PLANEUR_VB, planeurTraces, cableEnClair, chargerPlaneur } from './planeur.js';
+import { ITI_COULEUR } from './itineraires-vfr.js';
 import { ACTIVITES_SYMBOLES, ACTIVITES_ZOOM_AUTO, placerActivites, couleurActivite, referenceDedans } from './activites-symboles.js';
 const COLORS = {
     vor: RADIONAV_BLUE, 'vor-dme': RADIONAV_BLUE, ndb: RADIONAV_BLUE, dme: RADIONAV_BLUE, tacan: RADIONAV_BLUE, 'vor-tacan': RADIONAV_BLUE,
@@ -292,6 +293,7 @@ export function createRadioPointsController(map, deps = {}) {
             const withLabels = zoom >= LABEL_MIN_ZOOM[kind];
             const oaci = RADIONAV_KINDS.includes(kind);
             for (const it of pts) {
+                if (kind === 'vrp' && deps.itineraires?.couvre?.(it.lat, it.lon)) continue;
                 const m = L.marker([it.lat, it.lon], {
                     icon: oaci ? _radionavIcon(kind, it, withLabels) : _icon(kind),
                     keyboard: false,
@@ -354,6 +356,7 @@ export function createRadioPointsController(map, deps = {}) {
             }
             const withLabels = zoom >= LABEL_MIN_ZOOM.obstacle;
             for (const it of pts) {
+                if (kind === 'vrp' && deps.itineraires?.couvre?.(it.lat, it.lon)) continue;
                 const m = L.marker([it.lat, it.lon], {
                     icon: _obstacleIcon(it.cat),
                     keyboard: false,
@@ -439,7 +442,8 @@ export function createRadioPointsController(map, deps = {}) {
 
         menuEl.addEventListener('change', (e) => {
             const kind = e.target?.dataset?.rpKind;
-            if (kind) setKind(kind, e.target.checked);
+            if (e.target?.dataset?.rpIti != null) deps.itineraires?.set(e.target.checked);
+            else if (kind) setKind(kind, e.target.checked);
             else {
                 const group = e.target?.dataset?.rpAirgroup;
                 if (group && deps.airspace) {
@@ -499,6 +503,8 @@ export function createRadioPointsController(map, deps = {}) {
             + row('data-rp-kind="tacan"', 'TACAN', COLORS.tacan, icon('tacan'))
             + row('data-rp-kind="vor-tacan"', 'VOR-TACAN', COLORS['vor-tacan'], icon('vor-tacan'))
             + row('data-rp-kind="vrp"', fr ? 'Points VFR' : 'VFR points', COLORS.vrp, icon('vrp'))
+            + (deps.itineraires ? row('data-rp-iti', fr ? 'Itinéraires VFR' : 'VFR routes', ITI_COULEUR,
+                `<span class="rp-menu-ic" style="--rp-ic:${ITI_COULEUR};"><svg viewBox="0 0 18 18" style="display:block;width:100%;height:100%"><path d="M2 14 L8 6 L16 9" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="4 2.5" stroke-linecap="round"/><circle cx="8" cy="6" r="1.8" fill="#fff" stroke="currentColor" stroke-width="1.3"/></svg></span>`) : '')
             + row('data-rp-kind="obstacle"', fr ? 'Obstacles' : 'Obstacles', COLORS.obstacle, icon('obstacle'))
             + row('data-rp-kind="para"', fr ? 'Parachutage' : 'Parachuting', COLORS.para, icon('para'))
             + row('data-rp-kind="voltige"', fr ? 'Voltige' : 'Aerobatics', COLORS.voltige, icon('voltige'))
@@ -522,6 +528,8 @@ export function createRadioPointsController(map, deps = {}) {
             const el = menuEl?.querySelector(`[data-rp-kind="${k}"]`);
             if (el) el.checked = enabled[k];
         }
+        const iti = menuEl?.querySelector('[data-rp-iti]');
+        if (iti) iti.checked = !!deps.itineraires?.actif;
         const d = menuEl?.querySelector('.rp-date');
         if (d) d.textContent = data?.generatedAt ? data.generatedAt.slice(0, 10) : '…';
     }
@@ -529,6 +537,7 @@ export function createRadioPointsController(map, deps = {}) {
     map.on('moveend', scheduleRefresh);
     map.on('click', _cacherPortee);
     map.on('zoomend', scheduleRefresh);
+    const _finEcoute = deps.itineraires?.ecouter?.(scheduleRefresh);
 
     return {
         mountControls,
@@ -539,6 +548,7 @@ export function createRadioPointsController(map, deps = {}) {
             clearTimeout(refreshTimer);
             map.off('moveend', scheduleRefresh);
             map.off('zoomend', scheduleRefresh);
+            _finEcoute?.();
             map.off('click', _cacherPortee);
             map.off('popupopen', _surPopup);
             for (const [type, fn] of _ecoutesDoc.splice(0)) document.removeEventListener(type, fn);

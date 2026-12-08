@@ -1,0 +1,4411 @@
+{
+ "generatedAt": "2026-12-08T18:16:21.415Z",
+ "airac": "2026-11-26",
+ "source": "SIA eAIP France ENR 3.3.1 (itinéraires de transit VFR de jour) et ENR 3.3.3 (survol de la Méditerranée occidentale)",
+ "itineraires": [
+  {
+   "fir": "FIR BORDEAUX",
+   "zone": "ZONE LFR 31A1",
+   "nom": "Itinéraire Ouest",
+   "horsEspaces": false,
+   "cat": "recommande",
+   "alt": null,
+   "rem": "Itinéraire recommandé",
+   "branches": [
+    [
+     [
+      44.8,
+      -1.24167,
+      "ON",
+      "Ouest Le Grand Crohot"
+     ],
+     [
+      44.63333,
+      -1.26667,
+      "O1",
+      "Ouest Le Cap Ferret"
+     ],
+     [
+      44.45,
+      -1.225,
+      "O2",
+      "Est Biscarrosse Plage"
+     ],
+     [
+      44.41667,
+      -1.15,
+      "OS",
+      "Nord Est Biscarrosse Ville"
+     ]
+    ]
+   ]
+  },
+  {
+   "fir": "FIR BORDEAUX",
+   "zone": "ZONES LFR 31A1 ET A3",
+   "nom": "Itinéraire Est",
+   "horsEspaces": false,
+   "cat": "recommande",
+   "alt": null,
+   "rem": "Itinéraire recommandé",
+   "branches": [
+    [
+     [
+      44.86667,
+      -1.075,
+      "EN",
+      "Est Le Porge"
+     ],
+     [
+      44.71667,
+      -0.95833,
+      "E1",
+      "Ouest Lubec"
+     ],
+     [
+      44.625,
+      -0.85,
+      "E2",
+      "Echangeur autoroutier"
+     ],
+     [
+      44.46667,
+      -0.85,
+      "ES",
+      "Sud Est Lugos"
+     ]
+    ]
+   ]
+  },
+  {
+   "fir": "FIR BORDEAUX",
+   "zone": "ZONE LFR 40A DAX",
+   "nom": "Itinéraire Nord",
+   "horsEspaces": false,
+   "cat": "obligatoire-radio",
+   "alt": "450 (1500) AMSL MNM",
+   "rem": "SUR AUTORISATION après / contact DAX TWR 118.325 MHz / Itinéraires obligatoires utilisables dans les deux sens. · Entre N et NEA, suivre RN 124.",
+   "branches": [
+    [
+     [
+      43.85389,
+      -0.91889,
+      "NE",
+      "Croisement RD413/ligne HT, 1.5 km W Lesgor - 026°/10.5 NM DX"
+     ],
+     [
+      43.82361,
+      -0.96667,
+      "NG",
+      "Gare de triage 3km Sud-Est Laluque - 019°/8NM DX"
+     ],
+     [
+      43.75722,
+      -1.00944,
+      "NEA",
+      "Château d’eau à proximité de la voie de chemin de fer, Nord Saint-Vincent de Paul - 012°/3.7 NM DX"
+     ],
+     [
+      43.73389,
+      -1.10667,
+      "N",
+      "Antenne à l'Ouest de l'échangeur D824 et D16 - 302°/4.1 NM DX"
+     ],
+     [
+      43.62972,
+      -1.39611,
+      "W",
+      "Gare de péage Bénesse-Maremne - 256°/16.5 NM DX"
+     ]
+    ]
+   ]
+  },
+  {
+   "fir": "FIR BORDEAUX",
+   "zone": "ZONE LFR 40A DAX",
+   "nom": "Itinéraire Sud",
+   "horsEspaces": false,
+   "cat": "obligatoire-radio",
+   "alt": "450 (1500) AMSL MNM",
+   "rem": "SUR AUTORISATION après / contact DAX TWR 118.325 MHz / Itinéraires obligatoires utilisables dans les deux sens.",
+   "branches": [
+    [
+     [
+      43.49,
+      -0.78556,
+      "SE",
+      "Orthez - 139°/16.3 NM DX"
+     ],
+     [
+      43.52417,
+      -0.90972,
+      "SEA",
+      "Puyoô - 153°/16.6 NM DX"
+     ],
+     [
+      43.54667,
+      -1.195,
+      "BG",
+      "Bec du Gave - 219°/11.6 NM DX"
+     ]
+    ]
+   ]
+  },
+  {
+   "fir": "FIR BORDEAUX",
+   "zone": "ZONE LFR 40A DAX",
+   "nom": "Itinéraire Nord/Sud",
+   "horsEspaces": false,
+   "cat": "obligatoire-radio",
+   "alt": "450 (1500) AMSL MNM",
+   "rem": "SUR AUTORISATION après / contact DAX TWR 118.325 MHz / Itinéraires obligatoires utilisables dans les deux sens.",
+   "branches": [
+    [
+     [
+      43.73389,
+      -1.10667,
+      "N",
+      "Antenne à l'Ouest de l’échangeur D824 et D16 - 302°/4.1 NM DX"
+     ],
+     [
+      43.69806,
+      -1.07306,
+      "N2",
+      "Château d'eau Saubagnac 271°/2 NM DX"
+     ],
+     [
+      43.6892,
+      -1.0689,
+      "LFBY",
+      "AD DAX SEYRESSE"
+     ],
+     [
+      43.64528,
+      -1.01389,
+      "E",
+      "Bâtiment Est de la carrière de Bénesse - 168°/3.2 NM DX"
+     ],
+     [
+      43.52417,
+      -0.90972,
+      "SEA",
+      "Puyoô - 153°/11.6 NM DX"
+     ]
+    ]
+   ]
+  },
+  {
+   "fir": "FIR BORDEAUX",
+   "zone": "CTR BLAGNAC",
+   "nom": "Itinéraire NA1",
+   "horsEspaces": false,
+   "cat": "recommande",
+   "alt": null,
+   "rem": null,
+   "branches": [
+    [
+     [
+      43.78333,
+      1.35,
+      "N",
+      "Ville de Castelnau d’Estrêtefonds"
+     ],
+     [
+      43.70389,
+      1.39194,
+      "NA",
+      "Gare de triage de Saint Jory"
+     ],
+     [
+      43.65833,
+      1.42528,
+      "EA",
+      "Péage autoroutier de Toulouse nord"
+     ],
+     [
+      43.64528,
+      1.38333,
+      "EB",
+      "Château d’eau cylindrique de Blagnac"
+     ]
+    ]
+   ]
+  },
+  {
+   "fir": "FIR BORDEAUX",
+   "zone": "CTR BLAGNAC",
+   "nom": "Itinéraire WH1",
+   "horsEspaces": false,
+   "cat": "recommande",
+   "alt": null,
+   "rem": null,
+   "branches": [
+    [
+     [
+      43.68556,
+      1.10278,
+      "WH",
+      "Relais hertzien"
+     ],
+     [
+      43.64028,
+      1.22806,
+      "WF",
+      "Lac de la Bordette. Forêt de Bouconne"
+     ],
+     [
+      43.60639,
+      1.30694,
+      "WD",
+      "N124 Echangeur NR 6"
+     ]
+    ]
+   ]
+  },
+  {
+   "fir": "FIR BORDEAUX",
+   "zone": "CTR BLAGNAC",
+   "nom": "Itinéraire EN1",
+   "horsEspaces": false,
+   "cat": "recommande",
+   "alt": null,
+   "rem": null,
+   "branches": [
+    [
+     [
+      43.74028,
+      1.59167,
+      "EN",
+      "Echangeur A68 Nord de Montastruc"
+     ],
+     [
+      43.65833,
+      1.42528,
+      "EA",
+      "Péage autoroutier de Toulouse nord"
+     ],
+     [
+      43.64528,
+      1.38333,
+      "EB",
+      "Château d’eau cylindrique de Blagnac"
+     ]
+    ]
+   ]
+  },
+  {
+   "fir": "FIR BREST",
+   "zone": "ZONE LFD 18A / TMA 1 LORIENT",
+   "nom": null,
+   "horsEspaces": false,
+   "cat": "obligatoire-sans-radio",
+   "alt": "3000 ft AMSL MAX",
+   "rem": "Itinéraire obligatoire sans contact radio. · En TMA 1 LORIENT de classe D (entre 2500 et 3000 ft AMSL) : dérogation transpondeur auprès de LORIENT APP (02 97 12 90 35) avant décollage de Quiberon ou de Belle-Île.",
+   "branches": [
+    [
+     [
+      47.3261,
+      -3.1989,
+      "LFEA",
+      "AD Belle île"
+     ],
+     [
+      47.4814,
+      -3.1017,
+      "LFEQ",
+      "AD Quiberon"
+     ]
+    ]
+   ]
+  },
+  {
+   "fir": "FIR BREST",
+   "zone": "CTR CAEN",
+   "nom": null,
+   "horsEspaces": false,
+   "cat": "recommande",
+   "alt": null,
+   "rem": "Itinéraires obligatoires / Tronçon NK-EK-EY : recommandé, utilisable dans les 2 sens.",
+   "branches": [
+    [
+     [
+      49.21194,
+      -0.40333,
+      "NK",
+      "Tour de télécommunication de St Contest 041°/3,1 NM CAN"
+     ],
+     [
+      49.22389,
+      -0.27556,
+      "EK",
+      "Cimenterie de Ranville 066°/7,7 NM CAN"
+     ],
+     [
+      49.14083,
+      -0.25389,
+      "EY",
+      "Sucrerie de Cagny 104°/8,2 NM CAN"
+     ]
+    ]
+   ]
+  },
+  {
+   "fir": "FIR BREST",
+   "zone": "CTR CAEN",
+   "nom": null,
+   "horsEspaces": false,
+   "cat": "obligatoire-radio",
+   "alt": null,
+   "rem": "Itinéraires obligatoires / Tronçon NK-EK-EY : recommandé, utilisable dans les 2 sens.",
+   "branches": [
+    [
+     [
+      49.19361,
+      -0.86444,
+      "W",
+      "Giratoire de la forêt de Balleroy 274°/16,1 NM CAN"
+     ],
+     [
+      49.07806,
+      -0.64139,
+      "SW",
+      "Pont sur la 4 voies au sud-est de Villers Bocage 232°/9,3 NM CAN"
+     ],
+     [
+      49.09917,
+      -0.51222,
+      "SC",
+      "Château d'eau d'Evrecy 207°/5 NM CAN"
+     ]
+    ],
+    [
+     [
+      49.19361,
+      -0.86444,
+      "W",
+      "Giratoire de la forêt de Balleroy 274°/16,1 NM CAN"
+     ],
+     [
+      49.07806,
+      -0.64139,
+      "SW",
+      "Pont sur la 4 voies au sud-est de Villers Bocage 232°/9,3 NM CAN"
+     ],
+     [
+      48.99389,
+      -0.49222,
+      "SK",
+      "Boucle de l'Orne au nord-ouest de Thury-Harcourt 188°/10,9 NM CAN"
+     ]
+    ]
+   ]
+  },
+  {
+   "fir": "FIR BREST",
+   "zone": "CTR LORIENT",
+   "nom": "Itinéraire Nord",
+   "horsEspaces": false,
+   "cat": "recommande",
+   "alt": "Avions : 1200 ft AMSL / HEL : 700 ft AMSL / Sauf clairance contraire",
+   "rem": "Itinéraire de transit recommandé utilisable dans les deux sens. / Itinéraire préférentiel. / Contact radio obligatoire LORIENT TWR avant NE ou W.",
+   "branches": [
+    [
+     [
+      47.85833,
+      -3.75,
+      "W",
+      "Pont-Aven"
+     ],
+     [
+      47.86528,
+      -3.54167,
+      "NW",
+      "Pont ferroviaire, SE de Quimperlé"
+     ],
+     [
+      47.91667,
+      -3.34722,
+      "N",
+      "Carrefour D769 - D2, W Plouay"
+     ],
+     [
+      47.86917,
+      -3.06278,
+      "NE",
+      "Echangeur N24, W Baud"
+     ]
+    ]
+   ]
+  },
+  {
+   "fir": "FIR BREST",
+   "zone": "CTR LORIENT",
+   "nom": "Itinéraire Sud",
+   "horsEspaces": false,
+   "cat": "mixte",
+   "segments": [
+    [
+     "obligatoire-radio",
+     "obligatoire-radio",
+     "obligatoire-radio",
+     "obligatoire-radio",
+     "recommande"
+    ]
+   ],
+   "conditionnel": true,
+   "reportObligatoire": [
+    "A"
+   ],
+   "alt": "Avions : 1000 ft AMSL / HEL : 500 ft AMSL / Sauf clairance contraire",
+   "rem": "Itinéraire de transit recommandé utilisable dans les deux sens. / Sur autorisation de LORIENT TWR. / Contact radio obligatoire LORIENT TWR avant E ou W. / Inutilisable entre E et EL à et en dessous de 1000 ft AMSL lorsque la zone LF-R 1 E PUMA est active. / - Tronçon A-E : recommandé. Le point A est un point de report obligatoire (proximité zone LF-R14). / - Tronçon E-EL-SL-WL-W : obligatoire.",
+   "branches": [
+    [
+     [
+      47.85833,
+      -3.75,
+      "W",
+      "Pont-Aven"
+     ],
+     [
+      47.8,
+      -3.58333,
+      "WL",
+      "Clohars Carnoet"
+     ],
+     [
+      47.69722,
+      -3.45,
+      "SL",
+      "Pointe du Talut"
+     ],
+     [
+      47.71944,
+      -3.34722,
+      "EL",
+      "Anse de Port Louis"
+     ],
+     [
+      47.67639,
+      -3.2,
+      "E",
+      "Pont Lorois"
+     ],
+     [
+      47.68278,
+      -3.02333,
+      "A",
+      "Auray"
+     ]
+    ]
+   ]
+  },
+  {
+   "fir": "FIR BREST",
+   "zone": "CTR LANDIVISIAU",
+   "nom": null,
+   "horsEspaces": false,
+   "cat": "recommande",
+   "conditionnel": true,
+   "alt": "1200 AMSL MAX",
+   "rem": "Itinéraires recommandés utilisables dans les 2 sens. / Contacter LANDI APP pendant HOR activation CTR avant de rentrer dans la CTR. · Inutilisables lorsque la zone LF-R294 A est active.",
+   "branches": [
+    [
+     [
+      48.61028,
+      -4.37889,
+      "NWL",
+      "Kerdroc croisement RD25/RD38"
+     ],
+     [
+      48.68056,
+      -3.99722,
+      "NEL",
+      "Saint-Pol de Léon"
+     ]
+    ]
+   ]
+  },
+  {
+   "fir": "FIR BREST",
+   "zone": "CTR LANDIVISIAU",
+   "nom": null,
+   "horsEspaces": false,
+   "cat": "recommande",
+   "conditionnel": true,
+   "alt": "1200 AMSL MAX",
+   "rem": "Itinéraires recommandés utilisables dans les 2 sens. / Contacter LANDI APP pendant HOR activation CTR avant de rentrer dans la CTR. · Inutilisables lorsque la zone LF-R294 A est active.",
+   "branches": [
+    [
+     [
+      48.41667,
+      -4.2,
+      "SWL",
+      "Pencran, sud des antennes"
+     ],
+     [
+      48.49444,
+      -4.04167,
+      "SEL",
+      "Lampaul Guimiliau"
+     ],
+     [
+      48.52222,
+      -3.94444,
+      "EL",
+      "Saint-Thégonnec"
+     ]
+    ]
+   ]
+  },
+  {
+   "fir": "FIR BREST",
+   "zone": "CTR LANVEOC",
+   "nom": null,
+   "horsEspaces": false,
+   "cat": "recommande",
+   "alt": null,
+   "rem": "Itinéraire recommandé utilisable dans les 2 sens. / Contacter LANVEOC APP pendant HOR activation CTR avant de rentrer dans la CTR.",
+   "branches": [
+    [
+     [
+      48.40667,
+      -4.37417,
+      "K",
+      "Le Relecq-Kerhuon"
+     ],
+     [
+      48.37,
+      -4.26111,
+      "SG",
+      "Daoulas"
+     ],
+     [
+      48.28333,
+      -4.13333,
+      "LF",
+      "Le Faou, intersection 4 voies / voie ferrée / lignes électriques"
+     ]
+    ]
+   ]
+  },
+  {
+   "fir": "FIR BREST",
+   "zone": "TMA NANTES (référence VOR DME NTS)",
+   "nom": "Transit EST",
+   "horsEspaces": false,
+   "cat": "recommande",
+   "alt": "Selon information · NANTES INFO",
+   "rem": "Itinéraires recommandés utilisables dans les 2 sens. · Premier contact NANTES INFO.",
+   "branches": [
+    [
+     [
+      47.37222,
+      -1.02111,
+      "E1",
+      "Pont de Varades"
+     ],
+     [
+      47.08389,
+      -1.26889,
+      "E2",
+      "Clisson"
+     ],
+     [
+      46.83806,
+      -1.41722,
+      "E3",
+      "Saint Denis lès Lucs"
+     ]
+    ]
+   ]
+  },
+  {
+   "fir": "FIR BREST",
+   "zone": "TMA NANTES (référence VOR DME NTS)",
+   "nom": "Transit OUEST",
+   "horsEspaces": false,
+   "cat": "recommande",
+   "alt": null,
+   "rem": null,
+   "branches": [
+    [
+     [
+      47.44056,
+      -1.5,
+      "W1",
+      "Nort sur Erdre"
+     ],
+     [
+      47.29167,
+      -1.87806,
+      "W2",
+      "Cordemais"
+     ],
+     [
+      47.04333,
+      -1.9525,
+      "W3",
+      "Bourgneuf en Retz"
+     ],
+     [
+      46.84694,
+      -1.88083,
+      "W4",
+      "Challans"
+     ]
+    ]
+   ]
+  },
+  {
+   "fir": "FIR MARSEILLE",
+   "zone": "TMA CHAMBERY (référence VOR DME CBY)",
+   "nom": "Itinéraire Est",
+   "horsEspaces": false,
+   "cat": "recommande",
+   "conditionnel": true,
+   "alt": "4000 ft AMSL MNM",
+   "rem": "Itinéraires de transit recommandés du 15 décembre au 15 avril, utilisables dans les deux sens. · Contacter CHAMBERY APP : 123.7 MHz.",
+   "branches": [
+    [
+     [
+      46.04472,
+      6.2575,
+      "NE",
+      "Col d’Evires (jonction A41/N203) - 064°/23 NM CBY"
+     ],
+     [
+      45.93528,
+      6.16806,
+      "E",
+      "Les Glaisins (échangeur) - 079°/17.5 NM CBY"
+     ],
+     [
+      45.81667,
+      6.02028,
+      "ALBY",
+      "Alby sur Chéran - 109°/11.7 NM CBY"
+     ],
+     [
+      45.71417,
+      5.92389,
+      "EY",
+      "Grésy sur Aix - 145°/12.3 NM CBY"
+     ],
+     [
+      45.54306,
+      5.95667,
+      "SB",
+      "Ouest de la Zone industrielle de l’Albanne"
+     ]
+    ]
+   ]
+  },
+  {
+   "fir": "FIR MARSEILLE",
+   "zone": "TMA CHAMBERY (référence VOR DME CBY)",
+   "nom": "Itinéraire Ouest",
+   "horsEspaces": false,
+   "cat": "recommande",
+   "alt": "4500 ft AMSL MAX",
+   "rem": "L’attention des usagers est attirée sur la présence de parapentistes sur les reliefs.",
+   "branches": [
+    [
+     [
+      46.03444,
+      6.10722,
+      "N",
+      "Cruseilles - 058°/17.2 NM CBY"
+     ],
+     [
+      45.96667,
+      6.03333,
+      "NW",
+      "Lac de La Balme - 066°/12.6 NM CBY"
+     ],
+     [
+      45.84306,
+      5.77917,
+      "WC",
+      "Culoz - 158°/2.5 NM CBY"
+     ],
+     [
+      45.75806,
+      5.70556,
+      "WB",
+      "Belley - 196°/7.7 NM CBY"
+     ],
+     [
+      45.59806,
+      5.63167,
+      "WG",
+      "Saint Genix sur Guiers - 197°/17.8 NM CBY"
+     ]
+    ],
+    [
+     [
+      46.03444,
+      6.10722,
+      "N",
+      "Cruseilles - 058°/17.2 NM CBY"
+     ],
+     [
+      45.96667,
+      6.03333,
+      "NW",
+      "Lac de La Balme - 066°/12.6 NM CBY"
+     ],
+     [
+      45.84306,
+      5.77917,
+      "WC",
+      "Culoz - 158°/2.5 NM CBY"
+     ],
+     [
+      45.84806,
+      5.65333,
+      "WV",
+      "Virieu le Grand - 245°/4.8 NM CBY"
+     ]
+    ]
+   ]
+  },
+  {
+   "fir": "FIR MARSEILLE",
+   "zone": "TMA CLERMONT (référence VOR DME CFA)",
+   "nom": null,
+   "horsEspaces": false,
+   "cat": "recommande",
+   "alt": "900 (3000) AMSL MAX",
+   "rem": null,
+   "branches": [
+    [
+     [
+      45.95972,
+      3.47417,
+      "NE",
+      "Puy Guillaume"
+     ],
+     [
+      45.75472,
+      3.53833,
+      "SE",
+      "Courpière"
+     ]
+    ]
+   ]
+  },
+  {
+   "fir": "FIR MARSEILLE",
+   "zone": "TMA GENEVE",
+   "nom": "Itinéraire Ouest",
+   "horsEspaces": false,
+   "cat": "recommande",
+   "alt": "5500 ft AMSL MAX",
+   "rem": "Itinéraire de transit recommandé aux usagers non familiers des TMA GENEVE, utilisable dans les deux sens. / Contacter GENEVE INFO. / Recommended for traffic not familiar with Geneva's TMAs, both directions. / Contact GENEVE INFO. · 5000 ft AMSL MNM",
+   "branches": [
+    [
+     [
+      46.15611,
+      5.61083,
+      "NA",
+      "extrémité Est du Lac de Nantua – 340°/17 NM CBY"
+     ],
+     [
+      45.99806,
+      5.69806,
+      "HA",
+      "Hotonnes – 340°/7 NM CBY"
+     ],
+     [
+      45.96028,
+      5.835,
+      "SY",
+      "Seyssel – 035°/6 NM CBY"
+     ]
+    ]
+   ]
+  },
+  {
+   "fir": "FIR MARSEILLE",
+   "zone": "TMA GENEVE",
+   "nom": "Itinéraire Sud",
+   "horsEspaces": false,
+   "cat": "recommande",
+   "alt": "FL075 ou au dessus / FL075 or above",
+   "rem": "Itinéraire de transit recommandé utilisable dans les deux sens. / Contacter GENEVE INFO. / Recommended transit available in both directions. / Contact GENEVE INFO.",
+   "branches": [
+    [
+     [
+      45.93083,
+      6.10639,
+      "LFLP",
+      null
+     ],
+     [
+      46.07282,
+      6.30318,
+      null,
+      "La Roche sur Foron"
+     ],
+     [
+      46.45988,
+      6.84316,
+      null,
+      "Vevey"
+     ]
+    ]
+   ]
+  },
+  {
+   "fir": "FIR MARSEILLE",
+   "zone": "TMA GENEVE",
+   "nom": "Itinéraire centre",
+   "horsEspaces": false,
+   "cat": "recommande",
+   "alt": "FL100 ou au dessus / FL100 or above",
+   "rem": "Itinéraire de transit recommandé utilisable dans les deux sens. / Contacter GENEVE INFO. / Recommended transit available in both directions. / Contact GENEVE INFO.",
+   "branches": [
+    [
+     [
+      46.36426,
+      6.02429,
+      null,
+      "Col de la faucille"
+     ],
+     [
+      46.25025,
+      6.12693,
+      "LSGG",
+      "THR 22"
+     ],
+     [
+      46.07282,
+      6.30318,
+      null,
+      "La Roche sur Foron"
+     ]
+    ]
+   ]
+  },
+  {
+   "fir": "FIR MARSEILLE",
+   "zone": "TMA LYON",
+   "nom": "Itinéraire Est TMA Lyon",
+   "horsEspaces": false,
+   "cat": "recommande",
+   "alt": null,
+   "rem": "Itinéraire recommandé utilisable dans les deux sens. · Info connue de LYON INFO. / L'attention des usagers est attirée sur : La présence de planeurs.La concentration possible du trafic VFR sur cet itinéraire.",
+   "branches": [
+    [
+     [
+      46.06944,
+      5.32528,
+      "PA",
+      "Pont d'Ain, bifurcation autoroutes A40 et A42"
+     ],
+     [
+      45.96389,
+      5.37528,
+      "AM",
+      "Travers Est Ambérieu en Bugey"
+     ],
+     [
+      45.88263,
+      5.34759,
+      "LG",
+      "Pont Sud de Lagnieu"
+     ],
+     [
+      45.55798,
+      5.46407,
+      "PN",
+      "Pont autoroute Sud-Est de La Tour du Pin"
+     ],
+     [
+      45.47194,
+      5.55583,
+      "PU",
+      "Nord lac de Paladru"
+     ],
+     [
+      45.44028,
+      5.59467,
+      "MA",
+      "Travers Est de Massieu"
+     ],
+     [
+      45.36028,
+      5.625,
+      "VN",
+      "Travers Est Voiron"
+     ],
+     [
+      45.32139,
+      5.60611,
+      "MO",
+      "Echangeur autoroute A48 de Moirans"
+     ],
+     [
+      45.13583,
+      5.32472,
+      "SM",
+      "Echangeur autoroute A49 Saint Marcellin"
+     ]
+    ]
+   ]
+  },
+  {
+   "fir": "FIR MARSEILLE",
+   "zone": "CTR FIGARI",
+   "nom": null,
+   "horsEspaces": false,
+   "cat": "recommande",
+   "reportObligatoire": true,
+   "alt": "WAF <---> SAF · ALT préférentielle",
+   "rem": "Itinéraire utilisable dans les deux sens. · Les points de report sont des points de compte-rendu obligatoire et doivent permettre au pilote de recaler sa navigation et d’éviter toute interférence avec le trafic IFR. · 500 ft AMSL · Contact radio obligatoire avec FIGARI TWR.",
+   "branches": [
+    [
+     [
+      41.49556,
+      8.92889,
+      "WF",
+      "Tour de Roccapina"
+     ],
+     [
+      41.47528,
+      8.98417,
+      "WAF",
+      "Tour d’Olmeto"
+     ],
+     [
+      41.39222,
+      9.09861,
+      "SAF",
+      "Campo di Feno"
+     ],
+     [
+      41.38694,
+      9.14444,
+      "SF",
+      "Phare de la Madonetta"
+     ]
+    ]
+   ]
+  },
+  {
+   "fir": "FIR MARSEILLE",
+   "zone": "CTR MONTPELLIER",
+   "nom": "Itinéraire Sud",
+   "horsEspaces": false,
+   "cat": "recommande",
+   "alt": "1000 AMSL MAX",
+   "rem": "Itinéraire recommandé.",
+   "branches": [
+    [
+     [
+      43.46611,
+      3.81528,
+      "SF",
+      "Etang de VIC - 226°/9.7 NM FJR"
+     ],
+     [
+      43.5125,
+      3.88361,
+      "SW",
+      "Cathédrale de Maguelone - 225°/5,6 NM FJR"
+     ],
+     [
+      43.48278,
+      4.14194,
+      "ES",
+      "500 m travers Sud phare de l’Espiguette - 128°/9,3 NM FJR"
+     ],
+     [
+      43.46,
+      4.2325,
+      "SA",
+      null
+     ]
+    ]
+   ]
+  },
+  {
+   "fir": "FIR MARSEILLE",
+   "zone": "CTR ISTRES et zone LF-R 108B ISTRES",
+   "nom": null,
+   "horsEspaces": false,
+   "cat": "mixte",
+   "segments": [
+    [
+     "obligatoire-radio",
+     "obligatoire-radio",
+     "obligatoire-radio",
+     "obligatoire-radio",
+     "recommande",
+     "recommande"
+    ],
+    [
+     "obligatoire-radio",
+     "obligatoire-radio",
+     "obligatoire-radio",
+     "obligatoire-radio",
+     "recommande",
+     "recommande"
+    ]
+   ],
+   "alt": "S : 1000 ft AMSL · SW : 700 ft AMSL · SW-SD-SL : 1000 ft AMSL MAX · SL-SB : 1000 ft AMSL MNM / 1500 ft AMSL MAX · SB-SA : 1000 ft AMSL MAX · SA :1000 ft AMSL · ES :1000 ft AMSL MAX",
+   "rem": "Itinéraire utilisable dans les deux sens. · Tronçon S-SW-SD-SL-SB : obligatoire. · Contacter CAMARGUE Contrôle",
+   "branches": [
+    [
+     [
+      43.32444,
+      5.17222,
+      "S",
+      "Carry-le-Rouet, 133°/5.3 NM MTG"
+     ],
+     [
+      43.32444,
+      5.04167,
+      "SW",
+      "Carro, 206°/4.2 NM MTG"
+     ],
+     [
+      43.37528,
+      4.82972,
+      "SD",
+      "Travers Sud Port-Saint-Louis-du-Rhône"
+     ],
+     [
+      43.41444,
+      4.68972,
+      "SL",
+      "1,7 Nm Ouest Salin-de-Giraud"
+     ],
+     [
+      43.43972,
+      4.42306,
+      "SB",
+      "1500 m travers Sud Saintes-Maries-de-la-Mer"
+     ],
+     [
+      43.46,
+      4.2325,
+      "SA",
+      null
+     ],
+     [
+      43.56361,
+      4.19278,
+      "AM",
+      "Remparts d’Aigues Mortes, 095°/9.6 NM FJR"
+     ]
+    ],
+    [
+     [
+      43.32444,
+      5.17222,
+      "S",
+      "Carry-le-Rouet, 133°/5.3 NM MTG"
+     ],
+     [
+      43.32444,
+      5.04167,
+      "SW",
+      "Carro, 206°/4.2 NM MTG"
+     ],
+     [
+      43.37528,
+      4.82972,
+      "SD",
+      "Travers Sud Port-Saint-Louis-du-Rhône"
+     ],
+     [
+      43.41444,
+      4.68972,
+      "SL",
+      "1,7 Nm Ouest Salin-de-Giraud"
+     ],
+     [
+      43.43972,
+      4.42306,
+      "SB",
+      "1500 m travers Sud Saintes-Maries-de-la-Mer"
+     ],
+     [
+      43.46,
+      4.2325,
+      "SA",
+      null
+     ],
+     [
+      43.48278,
+      4.14194,
+      "ES",
+      "(500 m Sud du phare de l’Espiguette), 128°/9.3 NM FJR"
+     ]
+    ]
+   ]
+  },
+  {
+   "fir": "FIR MARSEILLE",
+   "zone": "ZONE LF-R 77 A1 - SALON",
+   "nom": "Itinéraires Nord/Sud",
+   "horsEspaces": false,
+   "cat": "recommande",
+   "alt": "1700 ft AMSL · LP - LR : 3000 ft AMSL MAX",
+   "rem": "Itinéraires de transit recommandés utilisables dans les deux sens. · Contact obligatoire SALON APP / 135,150 MHz avant le premier point de report puis suivre les instructions. · Itinéraires de transit recommandés utilisables dans les deux sens. / Contact obligatoire SALON APP 135,150 avant le premier point de report puis suivre instructions.",
+   "branches": [
+    [
+     [
+      43.81083,
+      5.04222,
+      "CV",
+      "Cavaillon (Pont TGV sur la Durance)"
+     ],
+     [
+      43.73972,
+      5.20111,
+      "ME",
+      "Barrage de Mallemort (1.8 km nord-est de Mallemort)"
+     ],
+     [
+      43.72222,
+      5.27528,
+      "LR",
+      "La Roque (croisement RD561/RD67d)"
+     ],
+     [
+      43.61639,
+      5.315,
+      "LP",
+      "St Cannat - La Pile, 034°/17 NM MTG"
+     ]
+    ],
+    [
+     [
+      43.81083,
+      5.04222,
+      "CV",
+      "Cavaillon (Pont TGV sur la Durance)"
+     ],
+     [
+      43.74056,
+      5.09111,
+      "PS",
+      "Senas (Gare de péage autoroute A7)"
+     ]
+    ],
+    [
+     [
+      43.81083,
+      5.04222,
+      "CV",
+      "Cavaillon (Pont TGV sur la Durance)"
+     ],
+     [
+      43.73972,
+      5.20111,
+      "ME",
+      "Barrage de Mallemort (1.8 km nord-est de Mallemort)"
+     ],
+     [
+      43.61639,
+      5.315,
+      "LP",
+      "St Cannat– La Pile, (034°/17 NM MTG)"
+     ]
+    ]
+   ]
+  },
+  {
+   "fir": "FIR MARSEILLE",
+   "zone": "ZONE LF-R 77 A1 – SALON",
+   "nom": "Itinéraire Est/Ouest",
+   "horsEspaces": false,
+   "cat": "recommande",
+   "alt": "1700 ft AMSL · EG – PS 1300 ft AMSL MAX",
+   "rem": "Itinéraires de transit recommandés. · Utilisables dans les deux sens. / Contact obligatoire SALON APP / 135,150 MHz avant le premier point de report puis suivre clairance.",
+   "branches": [
+    [
+     [
+      43.72222,
+      5.27528,
+      "LR",
+      "La Roque (croisement RD561/RD67d)"
+     ],
+     [
+      43.74056,
+      5.09111,
+      "PS",
+      "Senas (Gare de péage autoroute A7)"
+     ],
+     [
+      43.71972,
+      5.02444,
+      "EG",
+      "Eyguières (inflexion route D569 au nord de l’agglomération)"
+     ]
+    ]
+   ]
+  },
+  {
+   "fir": "FIR MARSEILLE",
+   "zone": "ZONE LF-R 276 Patrouille de France",
+   "nom": "Itinéraire de contournement Est",
+   "horsEspaces": false,
+   "cat": "recommande",
+   "conditionnel": true,
+   "alt": "2000 ft AMSL",
+   "rem": "Itinéraire recommandé utilisable dans les deux sens lorsque la LF-R276 PAF est active.",
+   "branches": [
+    [
+     [
+      43.555,
+      5.28389,
+      "NA",
+      "Ventabren (intersection A8 et D19), 038°/13.3 NM MTG"
+     ],
+     [
+      43.62694,
+      5.40472,
+      "CB",
+      "château de CABANNE, 042°/20.0 NM MTG"
+     ],
+     [
+      43.71111,
+      5.36472,
+      "CD",
+      "pont sur la Durance au sud de la commune de Cadenet, 032°/22.9 NM MTG"
+     ],
+     [
+      43.72222,
+      5.27528,
+      "LR",
+      "La Roque (croisement RD561/RD67d)"
+     ]
+    ]
+   ]
+  },
+  {
+   "fir": "FIR MARSEILLE",
+   "zone": "CTA TOULON - LF-R 64",
+   "nom": "Cheminement SUD",
+   "horsEspaces": false,
+   "cat": "obligatoire-radio",
+   "alt": "1500 ft ASFC",
+   "rem": "Itinéraire de transit obligatoire utilisable dans les 2 sens. Sur autorisation de TOULON TRANSIT. · En cas d'attente à BT, privilégier une attente au Nord de la LF-P 63 (pour éviter la pénétration des LF-P 48 et 63).",
+   "branches": [
+    [
+     [
+      43.16139,
+      6.61806,
+      "ET",
+      "Cap Lardier"
+     ],
+     [
+      43.08,
+      6.39583,
+      "BT",
+      "Sud Cap Benat"
+     ],
+     [
+      42.96417,
+      6.23889,
+      "CT",
+      "Sud Ile de Porquerolles"
+     ],
+     [
+      43.04167,
+      5.81667,
+      "PT",
+      "Cap Sicié"
+     ],
+     [
+      43.14417,
+      5.60444,
+      "WT",
+      "1 NM Sud Cap de l’Aigle"
+     ]
+    ]
+   ]
+  },
+  {
+   "fir": "FIR MARSEILLE",
+   "zone": "Zone LF-R 55 B - ORANGE",
+   "nom": null,
+   "horsEspaces": false,
+   "cat": "recommande",
+   "alt": "1700 ft AMSL MAX",
+   "rem": "Itinéraire recommandé utilisable dans les 2 sens. · Contact radio obligatoire avec ORANGE 118.925 avant pénétration.",
+   "branches": [
+    [
+     [
+      44.48528,
+      4.69417,
+      "VV",
+      "Viviers"
+     ],
+     [
+      44.37417,
+      4.63306,
+      "BA",
+      "Bourg St Andéol"
+     ],
+     [
+      44.25694,
+      4.6225,
+      "PE",
+      "Pont St Esprit"
+     ],
+     [
+      44.16306,
+      4.60417,
+      "BC",
+      "Bagnols sur Cèze"
+     ],
+     [
+      44.09111,
+      4.59722,
+      "CX",
+      "Connaux"
+     ],
+     [
+      44.06028,
+      4.78972,
+      "NW",
+      "Roquemaure"
+     ],
+     [
+      43.98722,
+      4.82472,
+      "NA",
+      "Ile de la Barthelasse"
+     ]
+    ]
+   ]
+  },
+  {
+   "fir": "FIR MARSEILLE",
+   "zone": "CTR PROVENCE",
+   "nom": "Itinéraires Nord",
+   "horsEspaces": false,
+   "cat": "recommande",
+   "alt": "LP : 1700 ft AMSL si R77A1 active · NA : 1500 ft AMSL",
+   "rem": "Itinéraires utilisables dans les deux sens. · Tronçon LP - NA recommandé",
+   "branches": [
+    [
+     [
+      43.61639,
+      5.315,
+      "LP",
+      "St Cannat - La Pile, 034°/17 NM MTG"
+     ],
+     [
+      43.555,
+      5.28389,
+      "NA",
+      "Ventabren (intersection A8 et D19), 038°/13.3 NM MTG"
+     ]
+    ]
+   ]
+  },
+  {
+   "fir": "FIR MARSEILLE",
+   "zone": "CTR PROVENCE",
+   "nom": "Itinéraires Sud",
+   "horsEspaces": false,
+   "cat": "mixte",
+   "segments": [
+    [
+     "obligatoire-radio",
+     "recommande"
+    ]
+   ],
+   "alt": "SW - S : 700 ft AMSL · S-SC : 1500 AMSL MAX",
+   "rem": "Tronçon SW - S obligatoire · Tronçon S - SC recommandé · Contacter PROVENCE TWR : · Itinéraire Nord et Est : 133,100 MHz · Itinéraire Sud : 132,950 MHz",
+   "branches": [
+    [
+     [
+      43.32444,
+      5.04167,
+      "SW",
+      "Carro – 206°/4.2 NM MTG"
+     ],
+     [
+      43.32444,
+      5.17222,
+      "S",
+      "Carry-le-Rouet, 133°/5.3 NM MTG"
+     ],
+     [
+      43.21056,
+      5.30194,
+      "SC",
+      "1 NM Ouest Cap Croisette - 136°/14.1 NM MTG"
+     ]
+    ]
+   ]
+  },
+  {
+   "fir": "FIR MARSEILLE",
+   "zone": "CTR PROVENCE",
+   "nom": "Itinéraires Est",
+   "horsEspaces": false,
+   "cat": "recommande",
+   "alt": "EA à 1500 ft AMSL · E à 2000 ft AMSL MAX",
+   "rem": null,
+   "branches": [
+    [
+     [
+      43.43203,
+      5.38436,
+      "EA",
+      "Echangeur autoroutier de Cabriés"
+     ],
+     [
+      43.44,
+      5.45167,
+      "E",
+      "Terril au Sud Ouest de Gardanne"
+     ]
+    ]
+   ]
+  },
+  {
+   "fir": "FIR MARSEILLE",
+   "zone": "PARC NATIONAL DES CALANQUES",
+   "nom": null,
+   "horsEspaces": false,
+   "cat": "recommande",
+   "alt": "SC 1500 ft AMSL MAX · SR 1650 ft AMSL · SR-WT 1650 ft AMSL",
+   "rem": "Itinéraire recommandé, utilisable dans les 2 sens. · Contacter PROVENCE Info · (1) Tronçon SR-WT situé en espace de classe G",
+   "branches": [
+    [
+     [
+      43.21056,
+      5.30194,
+      "SC",
+      "1 NM Ouest Cap Croisette"
+     ],
+     [
+      43.15389,
+      5.38194,
+      "SR",
+      "1NM de l'île du Riou"
+     ],
+     [
+      43.14417,
+      5.60444,
+      "WT",
+      "1NM Sud Cap de l’Aigle"
+     ]
+    ]
+   ]
+  },
+  {
+   "fir": "FIR MARSEILLE",
+   "zone": "CTR NICE - CTR CANNES",
+   "nom": null,
+   "horsEspaces": false,
+   "cat": "recommande",
+   "conditionnel": true,
+   "helico": true,
+   "reportObligatoire": true,
+   "alt": "ALT préférentielle 1000 ft AMSL · SB - EC · ALT préférentielle / 500 ft AMSL (de jour) · SB - DR / ALT préférentielle / 1000 ft AMSL",
+   "rem": "E - 1.5 NM Sud Port de Menton. · Itinéraire de transit utilisable dans les deux sens. · Réservé prioritairement aux HEL et aux ACFT en travail aérien. · Autres ACFT : utilisable hors activation de la zone LF-R 225 Nice et sur autorisation ATC. · Les points de report sont des points de compte-rendu obligatoire et doivent permettre au pilote de recaler sa navigation · Contact radio obligatoire avec : · - NICE TWR (entre E et SA). - CANNES TWR (entre SA et DR).",
+   "branches": [
+    [
+     [
+      43.70139,
+      7.42694,
+      "EC",
+      "Sud Musée océanographique Monaco"
+     ],
+     [
+      43.65472,
+      7.34556,
+      "EA",
+      "Travers pointe du Colombier"
+     ],
+     [
+      43.63719,
+      7.3025,
+      "TE",
+      null
+     ],
+     [
+      43.58889,
+      7.22783,
+      "TS",
+      null
+     ],
+     [
+      43.53528,
+      7.145,
+      "SB",
+      "1 NM Sud Cap Gros"
+     ],
+     [
+      43.48889,
+      7.04694,
+      "SA",
+      "1 NM Sud Ile St Honorat"
+     ],
+     [
+      43.43583,
+      6.935,
+      "SW",
+      "1 NM Sud Est Cap Roux"
+     ],
+     [
+      43.39833,
+      6.85556,
+      "DR",
+      "0.8 NM Sud du Phare du Cap du Dramont"
+     ]
+    ]
+   ]
+  },
+  {
+   "fir": "FIR MARSEILLE",
+   "zone": "LF-R 225 NICE",
+   "nom": null,
+   "horsEspaces": false,
+   "cat": "recommande",
+   "reportObligatoire": true,
+   "alt": "500 ft AMSL",
+   "rem": "Itinéraire utilisable jour et nuit dans les 2 sens et réservé : · - HJ : aux HEL et aux ACFT en travail aérien. · - HN : aux HEL multi-moteurs. · Les points de report sont des points de compte-rendu obligatoire et doivent permettre au pilote de recaler sa navigation. et d’éviter toute interférence avec le trafic IFR. / Contact radio obligatoire avec NICE TWR.",
+   "branches": [
+    [
+     [
+      43.70139,
+      7.42694,
+      "EC",
+      "Sud Musée océanographique Monaco"
+     ],
+     [
+      43.65472,
+      7.34556,
+      "EA",
+      "Travers pointe du Colombier"
+     ],
+     [
+      43.63719,
+      7.3025,
+      "TE",
+      null
+     ],
+     [
+      43.58889,
+      7.22783,
+      "TS",
+      null
+     ],
+     [
+      43.53528,
+      7.145,
+      "SB",
+      "1 NM Sud Cap Gros"
+     ]
+    ]
+   ]
+  },
+  {
+   "fir": "FIR MARSEILLE",
+   "zone": "TMA NICE",
+   "nom": "Itinéraire Sud",
+   "horsEspaces": false,
+   "cat": "recommande",
+   "reportObligatoire": true,
+   "alt": "FL 065 MNM",
+   "rem": "Itinéraires de transit recommandés utilisables dans les 2 sens. · Les points de report sont des points de compte rendu obligatoire sur les trajectoires en TMA de classe D · Contact radio obligatoire avec NICE INFO. · Depuis l'AWY A3 : point ND - (Travers nord Mont du Gros Bessillon), puis AD Cuers, AD La Mole et STP VOR-DME. · Itinéraires utilisables dans les deux sens. Les points de report sont des points de compte rendu - obligatoire sur les trajectoires en TMA de classe D. Contact radio obligatoire avec NICE INFO. · Du point DG - Draguignan : point ND - (Travers nord Mont du Gros Bessillon) puis AD Cuers, AD La Môle et STP VOR-DME.",
+   "branches": [
+    [
+     [
+      43.21944,
+      6.60167,
+      "STP",
+      "VOR-DME"
+     ],
+     [
+      43.20639,
+      6.4825,
+      null,
+      "AD La Môle"
+     ],
+     [
+      43.2475,
+      6.12722,
+      null,
+      "AD Cuers"
+     ]
+    ]
+   ]
+  },
+  {
+   "fir": "FIR MARSEILLE",
+   "zone": "TMA NICE",
+   "nom": "Itinéraire Nord",
+   "horsEspaces": false,
+   "cat": "recommande",
+   "reportObligatoire": true,
+   "alt": null,
+   "rem": "Itinéraires de transit recommandés utilisables dans les 2 sens. · Les points de report sont des points de compte rendu obligatoire sur les trajectoires en TMA de classe D · Contact radio obligatoire avec NICE INFO. · Depuis l'AWY A3 : point ND - (Travers nord Mont du Gros Bessillon), puis AD Cuers, AD La Mole et STP VOR-DME. · Itinéraires utilisables dans les deux sens. Les points de report sont des points de compte rendu - obligatoire sur les trajectoires en TMA de classe D. Contact radio obligatoire avec NICE INFO. · Du point DG - Draguignan : point ND - (Travers nord Mont du Gros Bessillon) puis AD Cuers, AD La Môle et STP VOR-DME.",
+   "branches": [
+    [
+     [
+      43.55833,
+      6.11111,
+      "ND",
+      "Travers nord Mont du Gros Bessillon"
+     ],
+     [
+      43.55833,
+      6.46139,
+      "DG",
+      "Draguignan"
+     ]
+    ]
+   ]
+  },
+  {
+   "fir": "FIR MARSEILLE",
+   "zone": "TMA NICE",
+   "nom": "Itinéraire Ouest",
+   "horsEspaces": false,
+   "cat": "recommande",
+   "reportObligatoire": true,
+   "alt": null,
+   "rem": "Itinéraires de transit recommandés utilisables dans les 2 sens. · Les points de report sont des points de compte rendu obligatoire sur les trajectoires en TMA de classe D · Contact radio obligatoire avec NICE INFO. · Depuis l'AWY A3 : point ND - (Travers nord Mont du Gros Bessillon), puis AD Cuers, AD La Mole et STP VOR-DME. · Itinéraires utilisables dans les deux sens. Les points de report sont des points de compte rendu - obligatoire sur les trajectoires en TMA de classe D. Contact radio obligatoire avec NICE INFO. · Du point DG - Draguignan : point ND - (Travers nord Mont du Gros Bessillon) puis AD Cuers, AD La Môle et STP VOR-DME.",
+   "branches": [
+    [
+     [
+      43.2475,
+      6.12722,
+      null,
+      "AD Cuers"
+     ],
+     [
+      43.55833,
+      6.11111,
+      "ND",
+      "Travers nord Mont du Gros Bessillon"
+     ]
+    ]
+   ]
+  },
+  {
+   "fir": "FIR MARSEILLE",
+   "zone": "LFR 95 LE LUC",
+   "nom": "Cheminement Ouest - Est",
+   "horsEspaces": false,
+   "cat": "recommande",
+   "alt": "FL 055 MAX",
+   "rem": "Itinéraire de transit recommandé · Contacter LE LUC APP 122.2 MHz",
+   "branches": [
+    [
+     [
+      43.52222,
+      5.70306,
+      "PL",
+      "Puyloubier - Château du Général"
+     ],
+     [
+      43.56056,
+      6.01028,
+      "BJ",
+      "Barjols, Rond-point"
+     ],
+     [
+      43.55833,
+      6.46139,
+      "DG",
+      "Draguignan, Pylône"
+     ]
+    ]
+   ]
+  },
+  {
+   "fir": "FIR MARSEILLE",
+   "zone": "LFR 95 LE LUC",
+   "nom": "Cheminement Nord - Sud",
+   "horsEspaces": false,
+   "cat": "recommande",
+   "alt": null,
+   "rem": "sortir vers LA MOLE.",
+   "branches": [
+    [
+     [
+      43.64639,
+      6.06361,
+      "MY",
+      "Montmeyan, travers Nord lycée"
+     ],
+     [
+      43.56056,
+      6.01028,
+      "BJ",
+      "Barjols, Rond point"
+     ],
+     [
+      43.40806,
+      5.91861,
+      "TV",
+      "Tourves, ruines du château"
+     ],
+     [
+      43.33944,
+      6.12083,
+      "SA",
+      "Ste-Anastasie, travers Sud gymnase"
+     ]
+    ]
+   ]
+  },
+  {
+   "fir": "FIR MARSEILLE",
+   "zone": "LFR 95 LE LUC",
+   "nom": "Cheminement Ouest - Sud",
+   "horsEspaces": false,
+   "cat": "recommande",
+   "alt": null,
+   "rem": "sortir vers LA MOLE.",
+   "branches": [
+    [
+     [
+      43.52222,
+      5.70306,
+      "PL",
+      "Puyloubier - Château du Général"
+     ],
+     [
+      43.40806,
+      5.91861,
+      "TV",
+      "Tourves, ruines du château"
+     ],
+     [
+      43.33944,
+      6.12083,
+      "SA",
+      "Ste-Anastasie, travers Sud gymnase"
+     ]
+    ]
+   ]
+  },
+  {
+   "fir": "FIR MARSEILLE",
+   "zone": "LFR 65 SOLENZARA",
+   "nom": null,
+   "horsEspaces": false,
+   "cat": "recommande",
+   "alt": "1500 ft AMSL MAX",
+   "rem": "Itinéraire de transit recommandé utilisable dans les 2 sens. · Contacter ZARA APP 119.9 avant pénétration en LF-R65. Contournement LFKS par l’ouest.",
+   "branches": [
+    [
+     [
+      41.71389,
+      9.40694,
+      "AS",
+      "Tour de FAUTEA"
+     ],
+     [
+      42.05583,
+      9.38417,
+      "AW",
+      "Travers ouest du terrain de Ghisonaccia"
+     ],
+     [
+      42.34028,
+      9.54028,
+      "AN",
+      "Port de COMPOLORO"
+     ]
+    ]
+   ]
+  },
+  {
+   "fir": "FIR PARIS",
+   "zone": "CTR AVORD (Référence VOR DME CHX)",
+   "nom": null,
+   "horsEspaces": false,
+   "cat": "recommande",
+   "alt": "ALT préférentielle : 2100 ft AMSL",
+   "rem": "Itinéraires recommandés utilisables dans les deux sens. Contacter AVORD APP 119.700 avant entrée CTR.",
+   "branches": [
+    [
+     [
+      47.09768,
+      2.46304,
+      "BN",
+      "Saint Germain du Puy (intersection N151 et D955) - 064°/32.6 NM CHX"
+     ],
+     [
+      47.13936,
+      2.7838,
+      "NE",
+      "Chaumoux-Marcilly (intersection N151 et D10) - 068°/45.7 NM CHX"
+     ]
+    ]
+   ]
+  },
+  {
+   "fir": "FIR PARIS",
+   "zone": "CTR AVORD (Référence VOR DME CHX)",
+   "nom": null,
+   "horsEspaces": false,
+   "cat": "recommande",
+   "alt": "ALT préférentielle : 1500 ft AMSL",
+   "rem": "Itinéraires recommandés utilisables dans les deux sens. Contacter AVORD APP 119.700 avant entrée CTR.",
+   "branches": [
+    [
+     [
+      47.05718,
+      2.42771,
+      "BS",
+      "Intersection N76 et N142 (Sud-Est Bourges) - 067°/30.4 NM CHX"
+     ],
+     [
+      46.92864,
+      2.60815,
+      "S",
+      "La Chaussée (intersection N76 et D36) - 083°/35.8 NM CHX"
+     ]
+    ]
+   ]
+  },
+  {
+   "fir": "FIR PARIS",
+   "zone": "TMA ORLEANS partie 1.1",
+   "nom": null,
+   "horsEspaces": false,
+   "cat": "recommande",
+   "alt": "ALT préférentielle / 1600 ft AMSL",
+   "rem": "Itinéraires recommandés utilisables dans les deux sens sur clairance BRICY APP 122,7.",
+   "branches": [
+    [
+     [
+      48.19389,
+      1.94778,
+      "ONE",
+      "Toury"
+     ],
+     [
+      48.07778,
+      2.06083,
+      "OE",
+      "Neuville aux bois"
+     ],
+     [
+      47.8475,
+      2.03639,
+      "OSE",
+      "Sandillon"
+     ]
+    ]
+   ]
+  },
+  {
+   "fir": "FIR PARIS",
+   "zone": "TMA EVREUX Partie 1",
+   "nom": null,
+   "horsEspaces": false,
+   "cat": "recommande",
+   "alt": "ALT préférentielle 1600 ft AMSL",
+   "rem": "Itinéraires recommandés utilisables dans les deux sens sur clairance EVREUX APP 118.125.",
+   "branches": [
+    [
+     [
+      49.17778,
+      1.54444,
+      "ET",
+      "Tourny (Distillerie sortie Sud sur D3)"
+     ],
+     [
+      49.23778,
+      1.40472,
+      "EG",
+      "Les Andelys (Château Gaillard)"
+     ],
+     [
+      49.24722,
+      1.18056,
+      "EL",
+      "Louviers (péage d’Incarville)"
+     ]
+    ]
+   ]
+  },
+  {
+   "fir": "FIR PARIS",
+   "zone": "TMA EVREUX Partie 1",
+   "nom": null,
+   "horsEspaces": false,
+   "cat": "recommande",
+   "alt": "ALT préférentielle 1600 ft AMSL",
+   "rem": "Itinéraires recommandés utilisables dans les deux sens sur clairance EVREUX APP 118.125.",
+   "branches": [
+    [
+     [
+      48.84722,
+      1.21667,
+      "WS",
+      "Jonction des lignes HT"
+     ],
+     [
+      48.875,
+      1.08333,
+      "WD",
+      "Damville (étang)"
+     ],
+     [
+      48.95,
+      0.95,
+      "WC",
+      "Conches en Ouche (déchetterie / D140)"
+     ],
+     [
+      49.13611,
+      0.90278,
+      "WN",
+      "Le Neubourg (hippodrome)"
+     ]
+    ]
+   ]
+  },
+  {
+   "fir": "FIR PARIS",
+   "zone": "TMA EVREUX Partie 1",
+   "nom": null,
+   "horsEspaces": false,
+   "cat": "recommande",
+   "alt": "ALT préférentielle 1600 ft AMSL",
+   "rem": "Itinéraires recommandés utilisables dans les deux sens sur clairance EVREUX APP 118.125. · Contacter ROUEN TWR (120.200) avant d’arriver sur le point E.",
+   "branches": [
+    [
+     [
+      49.17778,
+      1.54444,
+      "ET",
+      "Tourny (Distillerie sortie Sud sur D3)"
+     ],
+     [
+      49.23778,
+      1.40472,
+      "EG",
+      "Les Andelys (Château Gaillard)"
+     ],
+     [
+      49.35861,
+      1.35889,
+      "E",
+      "Rouen - Fleury sur Andelle"
+     ]
+    ]
+   ]
+  },
+  {
+   "fir": "FIR REIMS",
+   "zone": "TMA BALE",
+   "nom": "Transit Est",
+   "horsEspaces": false,
+   "cat": "recommande",
+   "alt": "Altitude préférentielle / N - NE - E : / / 2500 ft AMSL",
+   "rem": "Pour entrer dans la TMA, premier contact radio obligatoire sur BALE TWR / 3 min avant le premier point de report.",
+   "branches": [
+    [
+     [
+      47.81503,
+      7.54275,
+      "N",
+      "Pont de Chalampé sur le Rhin"
+     ],
+     [
+      47.70747,
+      7.58089,
+      "NE",
+      "Intersection routes nationales N3 et K6345"
+     ],
+     [
+      47.61928,
+      7.57236,
+      "E",
+      "Barrage (pointe Sud ilôt sur le Rhin) N de Huningue"
+     ]
+    ]
+   ]
+  },
+  {
+   "fir": "FIR REIMS",
+   "zone": "CTR LORRAINE",
+   "nom": "Cheminement Ouest",
+   "horsEspaces": false,
+   "cat": "recommande",
+   "alt": "1900 ft AMSL",
+   "rem": null,
+   "branches": [
+    [
+     [
+      48.88361,
+      6.06139,
+      "SW",
+      "ville de PONT A MOUSSON"
+     ],
+     [
+      49.07806,
+      6.07417,
+      "NW",
+      "ville d’ARS SUR MOSELLE"
+     ]
+    ]
+   ]
+  },
+  {
+   "fir": "FIR REIMS",
+   "zone": "CTR LORRAINE",
+   "nom": "Cheminement Nord",
+   "horsEspaces": false,
+   "cat": "recommande",
+   "alt": "1600 ft AMSL · 1900 ft AMSL",
+   "rem": "Itinéraires recommandés utilisables dans les deux sens. / Contacter LORRAINE TWR.",
+   "branches": [
+    [
+     [
+      49.19861,
+      6.27917,
+      "N1",
+      "poste haute tension EDF VIGY"
+     ],
+     [
+      49.07583,
+      6.22333,
+      "NE",
+      "village de PELTRE"
+     ],
+     [
+      49.00667,
+      6.20556,
+      "M",
+      "village de VERNY"
+     ]
+    ]
+   ]
+  },
+  {
+   "fir": "FIR REIMS",
+   "zone": "CTR LORRAINE",
+   "nom": "Cheminement Est",
+   "horsEspaces": false,
+   "cat": "recommande",
+   "alt": "2100 ft AMSL",
+   "rem": null,
+   "branches": [
+    [
+     [
+      48.74167,
+      6.35139,
+      "S",
+      "village de Champenoux"
+     ],
+     [
+      48.84722,
+      6.45417,
+      "SE",
+      "village de Fresnes-en-Saulnois"
+     ],
+     [
+      48.99,
+      6.43528,
+      "E",
+      "village de Han-sur-Nied"
+     ]
+    ]
+   ]
+  },
+  {
+   "fir": "FIR REIMS",
+   "zone": "CTR LORRAINE",
+   "nom": "Cheminement Nord-Ouest",
+   "horsEspaces": false,
+   "cat": "recommande",
+   "alt": "1900 ft AMSL",
+   "rem": null,
+   "branches": [
+    [
+     [
+      49.07806,
+      6.07417,
+      "NW",
+      "ville d’Ars sur Moselle"
+     ],
+     [
+      49.03639,
+      6.11194,
+      "W",
+      "Intersection de l'autoroute A31 et de la rocade N431"
+     ],
+     [
+      49.00667,
+      6.20556,
+      "M",
+      "village de Verny"
+     ]
+    ]
+   ]
+  },
+  {
+   "fir": "FIR REIMS",
+   "zone": "CTR LORRAINE",
+   "nom": "Cheminement Nord-Ouest – Nord-Est",
+   "horsEspaces": false,
+   "cat": "recommande",
+   "alt": "1900 ft AMSL",
+   "rem": null,
+   "branches": [
+    [
+     [
+      49.07806,
+      6.07417,
+      "NW",
+      "ville d’Ars sur Moselle"
+     ],
+     [
+      49.07583,
+      6.22333,
+      "NE",
+      "village de PELTRE"
+     ]
+    ]
+   ]
+  },
+  {
+   "fir": "FIR REIMS",
+   "zone": "CTR LUXEUIL",
+   "nom": "Itinéraire Nord-Sud (2)",
+   "horsEspaces": false,
+   "cat": "recommande",
+   "alt": "Altitude préférentielle · 2000 ft AMSL",
+   "rem": "Itinéraires recommandés utilisables dans les deux sens. · Contacter LUXEUIL APP 129.925(1) avant entrée CTR. · (1) en cas d’échec 123.300",
+   "branches": [
+    [
+     [
+      48,
+      6.26667,
+      "WN",
+      "Bains-les-Bains"
+     ],
+     [
+      47.76667,
+      6.10417,
+      "W",
+      "Favernay"
+     ],
+     [
+      47.68889,
+      6.04722,
+      "WS",
+      "Port-sur-Saone"
+     ]
+    ]
+   ]
+  },
+  {
+   "fir": "FIR REIMS",
+   "zone": "CTR LUXEUIL",
+   "nom": "Itinéraire Est-Ouest",
+   "horsEspaces": false,
+   "cat": "recommande",
+   "alt": "Altitude préférentielle · 1800 ft AMSL",
+   "rem": "(2) Tronçon W - WS situé en espace de classe G en dessous de 3500 ft AMSL.",
+   "branches": [
+    [
+     [
+      47.65556,
+      6.55417,
+      "SE",
+      "Frotey-les-Lure"
+     ],
+     [
+      47.66389,
+      6.35278,
+      "SP",
+      "Pomoy"
+     ],
+     [
+      47.69444,
+      6.28056,
+      "S",
+      "Saulx"
+     ],
+     [
+      47.68889,
+      6.04722,
+      "WS",
+      "Port-sur-Saone"
+     ]
+    ]
+   ]
+  },
+  {
+   "fir": "FIR REIMS",
+   "zone": "CTR OCHEY",
+   "nom": null,
+   "horsEspaces": false,
+   "cat": "recommande",
+   "alt": "1500 ft AMSL",
+   "rem": "Itinéraire recommandé · Contacter OCHEY APP 127.250",
+   "branches": [
+    [
+     [
+      48.83344,
+      6.15697,
+      "N",
+      "Est Dieulouard",
+      "004°/31.2 NM EPL"
+     ],
+     [
+      48.75972,
+      6.12278,
+      "E",
+      "Frouard (acieries)"
+     ],
+     [
+      48.67889,
+      5.88083,
+      "S",
+      "Toul (gare SNCF)"
+     ],
+     [
+      48.68861,
+      5.62,
+      "W",
+      "Void (pont sur le canal)"
+     ]
+    ]
+   ]
+  },
+  {
+   "fir": "FIR REIMS",
+   "zone": "CTR STRASBOURG",
+   "nom": "Cheminement Ouest (Référence STR VOR DME)",
+   "horsEspaces": false,
+   "cat": "recommande",
+   "alt": "1500 ft AMSL",
+   "rem": "Itinéraire recommandé. · Contacter STRASBOURG TWR avant entrée en CTR.",
+   "branches": [
+    [
+     [
+      48.68972,
+      7.49889,
+      "W",
+      "Bâtiment industriel caractéristique"
+     ],
+     [
+      48.56944,
+      7.52806,
+      "W1",
+      "Village d’Ergersheim, intersection D30/D45"
+     ],
+     [
+      48.52,
+      7.49778,
+      "W2",
+      "Rond-point Dorlisheim"
+     ],
+     [
+      48.32111,
+      7.48833,
+      "S",
+      "Nouvelle jonction autoroute"
+     ]
+    ]
+   ]
+  },
+  {
+   "fir": "FIR REIMS",
+   "zone": "CTR STRASBOURG",
+   "nom": "Cheminement Nord-Est",
+   "horsEspaces": false,
+   "cat": "recommande",
+   "alt": "1500 ft AMSL",
+   "rem": "Contacter STRASBOURG TWR avant entrée en CTR",
+   "branches": [
+    [
+     [
+      48.57361,
+      7.80167,
+      "N1",
+      "Pont de l’Europe entre STRASBOURG et KEHL"
+     ],
+     [
+      48.68389,
+      7.87556,
+      "NE",
+      "Sud du village de GAMBSHEIM"
+     ]
+    ]
+   ]
+  },
+  {
+   "fir": "FIR BORDEAUX",
+   "zone": "TRANSIT ANGOULEME",
+   "nom": null,
+   "horsEspaces": true,
+   "cat": "recommande",
+   "alt": "2300 ft AMSL MAX",
+   "rem": "Itinéraires recommandés utilisables dans les deux sens en cas de possible activité IFR sur l’aérodrome d’ANGOULEME · Contact : ANGOULEME INFO 123.155 MHz",
+   "branches": [
+    [
+     [
+      45.81056,
+      0.1925,
+      "NW",
+      "Intersection N10 et D15"
+     ],
+     [
+      45.7775,
+      0.19222,
+      "NA",
+      "Entrepôts de la Poutardière"
+     ],
+     [
+      45.72944,
+      0.21917,
+      "LFBU",
+      "ARP LFBU"
+     ],
+     [
+      45.69194,
+      0.15083,
+      "SA",
+      "Nord du plan d’eau de Saint-Yriex"
+     ]
+    ],
+    [
+     [
+      45.81056,
+      0.1925,
+      "NW",
+      "Intersection N10 et D15"
+     ],
+     [
+      45.7775,
+      0.19222,
+      "NA",
+      "Entrepôts de la Poutardière"
+     ],
+     [
+      45.72944,
+      0.21917,
+      "LFBU",
+      "ARP LFBU"
+     ],
+     [
+      45.7025,
+      0.26472,
+      "SE",
+      "Echangeur N141/Antenne"
+     ],
+     [
+      45.66111,
+      0.25944,
+      "S",
+      "Village de Touvre"
+     ]
+    ]
+   ]
+  },
+  {
+   "fir": "FIR BORDEAUX",
+   "zone": "TRANSIT ANGOULEME",
+   "nom": null,
+   "horsEspaces": true,
+   "cat": "recommande",
+   "alt": null,
+   "rem": "Itinéraires recommandés utilisables dans les deux sens en cas de possible activité IFR sur l’aérodrome d’ANGOULEME",
+   "branches": [
+    [
+     [
+      45.79361,
+      0.29361,
+      "NE",
+      "Carrière au nord de la forêt de la Braconne"
+     ],
+     [
+      45.72944,
+      0.21917,
+      "LFBU",
+      "ARP LFBU"
+     ],
+     [
+      45.69194,
+      0.15083,
+      "SA",
+      "Nord du plan d’eau de Saint-Yriex"
+     ]
+    ],
+    [
+     [
+      45.79361,
+      0.29361,
+      "NE",
+      "Carrière au nord de la forêt de la Braconne"
+     ],
+     [
+      45.72944,
+      0.21917,
+      "LFBU",
+      "ARP LFBU"
+     ],
+     [
+      45.7025,
+      0.26472,
+      "SE",
+      "Echangeur N141/Antenne"
+     ],
+     [
+      45.66111,
+      0.25944,
+      "S",
+      "Village de Touvre"
+     ]
+    ]
+   ]
+  },
+  {
+   "fir": "FIR BORDEAUX",
+   "zone": "TRANSIT BIARRITZ",
+   "nom": "Itinéraire Nord-Est",
+   "horsEspaces": true,
+   "cat": "recommande",
+   "alt": "300 (1000) MNM",
+   "rem": "Itinéraires de transit recommandés utilisables dans les deux sens",
+   "branches": [
+    [
+     [
+      43.51972,
+      -1.4025,
+      "NE",
+      "Château d’eau"
+     ],
+     [
+      43.54611,
+      -1.195,
+      "BG",
+      "Bec-de-Gave"
+     ]
+    ]
+   ]
+  },
+  {
+   "fir": "FIR BORDEAUX",
+   "zone": "TRANSIT BIARRITZ",
+   "nom": "Itinéraire Est",
+   "horsEspaces": true,
+   "cat": "recommande",
+   "alt": "450 (1500) MAX",
+   "rem": "Itinéraires de transit recommandés utilisables dans les deux sens",
+   "branches": [
+    [
+     [
+      43.54611,
+      -1.195,
+      "BG",
+      "Bec-de-Gave"
+     ],
+     [
+      43.46667,
+      -1.28694,
+      "E",
+      "Intersection D936 et sortie n°4 autoroute A64"
+     ],
+     [
+      43.385,
+      -1.305,
+      "SH",
+      "Hasparren centre bourg"
+     ]
+    ]
+   ]
+  },
+  {
+   "fir": "FIR BORDEAUX",
+   "zone": "TRANSIT BIARRITZ",
+   "nom": "Itinéraire Sud-Est",
+   "horsEspaces": true,
+   "cat": "recommande",
+   "alt": "450 (1500)",
+   "rem": "Itinéraires de transit recommandés utilisables dans les deux sens",
+   "branches": [
+    [
+     [
+      43.385,
+      -1.305,
+      "SH",
+      "Hasparren centre bourg"
+     ],
+     [
+      43.36778,
+      -1.4225,
+      "SE",
+      "Cambo Arnaga"
+     ]
+    ]
+   ]
+  },
+  {
+   "fir": "FIR BORDEAUX",
+   "zone": "TRANSIT TOULOUSE SUD",
+   "nom": null,
+   "horsEspaces": true,
+   "cat": "recommande",
+   "alt": "1800 ft AMSL MAX",
+   "rem": "Itinéraire de transit recommandé utilisable dans les deux sens",
+   "branches": [
+    [
+     [
+      43.35833,
+      1.275,
+      "SN",
+      "Ville de Noë"
+     ],
+     [
+      43.4,
+      1.44167,
+      "SA",
+      "Boucle de l’Ariège"
+     ],
+     [
+      43.44972,
+      1.62917,
+      "SB",
+      "Silos de Baziège"
+     ],
+     [
+      43.48333,
+      1.66667,
+      "SL",
+      "Ville de Labastide Beauvoir"
+     ]
+    ]
+   ]
+  },
+  {
+   "fir": "FIR PARIS FIR REIMS",
+   "zone": "TRANSIT PARC NATIONAL DE FORETS (021)",
+   "nom": "Couloir de transit Sud-Ouest",
+   "horsEspaces": true,
+   "cat": "obligatoire-sans-radio",
+   "conditionnel": true,
+   "alt": "ALT MNM autorisée : / - 01/03-15/08 : 3000 ft AMSL / / - en dehors de cette période : 2300 ft AMSL",
+   "rem": "Obligatoire sans contact radio dans la restriction définie à l’ENR 5.7.3 - (021) Parc National de Forêts / Inutilisable lorsque les R45 A et/ou S2 sont actives",
+   "branches": [
+    [
+     [
+      47.80722,
+      4.81389,
+      null,
+      "400 m de part et d’autre d’un axe de coordonnées"
+     ],
+     [
+      47.79167,
+      4.84083,
+      null,
+      null
+     ]
+    ]
+   ]
+  },
+  {
+   "fir": "FIR PARIS FIR REIMS",
+   "zone": "TRANSIT PARC NATIONAL DE FORETS (021)",
+   "nom": "Couloir de transit Nord-Ouest",
+   "horsEspaces": true,
+   "cat": "obligatoire-sans-radio",
+   "alt": "ALT MNM autorisée : / - 01/03-15/08 : 3000 ft AMSL / / - en dehors de cette période : 2300 ft AMSL",
+   "rem": "Obligatoire sans contact radio dans la restriction définie à l’ENR 5.7.3 - (021) Parc National de Forêts",
+   "branches": [
+    [
+     [
+      47.90139,
+      4.78194,
+      null,
+      "800 m de part et d’autre d’un axe de coordonnées"
+     ],
+     [
+      47.88278,
+      4.81167,
+      null,
+      null
+     ]
+    ]
+   ]
+  },
+  {
+   "fir": "FIR PARIS FIR REIMS",
+   "zone": "TRANSIT PARC NATIONAL DE FORETS (021)",
+   "nom": "Couloir de transit Nord-Est",
+   "horsEspaces": true,
+   "cat": "obligatoire-sans-radio",
+   "alt": "ALT MNM autorisée : / - 01/03-15/08 : 3300 ft AMSL / / - en dehors de cette période : 2600 ft AMSL",
+   "rem": "Obligatoire sans contact radio dans la restriction définie à l’ENR 5.7.3 - (021) Parc National de Forêts",
+   "branches": [
+    [
+     [
+      47.92861,
+      5.02361,
+      null,
+      "400 m de part et d’autre d’un axe de coordonnées"
+     ],
+     [
+      47.91,
+      5.065,
+      null,
+      null
+     ]
+    ]
+   ]
+  },
+  {
+   "fir": "FIR PARIS FIR REIMS",
+   "zone": "TRANSIT PARC NATIONAL DE FORETS (021)",
+   "nom": "Couloir de transit Sud-Est",
+   "horsEspaces": true,
+   "cat": "obligatoire-sans-radio",
+   "conditionnel": true,
+   "alt": "ALT MNM autorisée : / - 01/03-15/08 : 3400 ft AMSL / / - en dehors de cette période : 2700 ft AMSL",
+   "rem": "Obligatoire sans contact radio dans la restriction définie à l’ENR 5.7.3 - (021) Parc National de Forêts / Inutilisable lorsque les R45 A et/ou S2 sont actives",
+   "branches": [
+    [
+     [
+      47.85611,
+      5.07278,
+      null,
+      "400 m de part et d’autre d’un axe de coordonnées"
+     ],
+     [
+      47.85833,
+      5.08972,
+      null,
+      null
+     ]
+    ]
+   ]
+  },
+  {
+   "fir": "FIR MARSEILLE",
+   "zone": "TRANSIT MONTPELLIER",
+   "nom": null,
+   "horsEspaces": true,
+   "cat": "recommande",
+   "alt": "1000 ft AMSL MAX · 1000 ft AMSL",
+   "rem": "Itinéraires de transit recommandés utilisables dans les deux sens, suivre clairance. · Contacter · MONTPELLIER INFO (FREQ suivant secteur SIV) · CAMARGUE Contrôle",
+   "branches": [
+    [
+     [
+      43.43972,
+      4.42306,
+      "SB",
+      "1500 m travers Sud Saintes-Maries de la Mer"
+     ],
+     [
+      43.46,
+      4.2325,
+      "SA",
+      null
+     ],
+     [
+      43.48278,
+      4.14194,
+      "ES",
+      "500 m Sud du phare de l’Espiguette"
+     ]
+    ],
+    [
+     [
+      43.43972,
+      4.42306,
+      "SB",
+      "1500 m travers Sud Saintes-Maries de la Mer"
+     ],
+     [
+      43.46,
+      4.2325,
+      "SA",
+      null
+     ],
+     [
+      43.56361,
+      4.19278,
+      "AM",
+      "Rempart d’Aigues-Mortes"
+     ]
+    ]
+   ]
+  },
+  {
+   "fir": "FIR MARSEILLE",
+   "zone": "LA MOLE / ST TROPEZ",
+   "nom": "Itinéraire de départ",
+   "horsEspaces": true,
+   "cat": "recommande",
+   "sensUnique": true,
+   "helico": true,
+   "alt": "500 ft ASFC MNM",
+   "rem": "Itinéraires de transit recommandés à sens unique réservés aux HEL",
+   "branches": [
+    [
+     [
+      43.20833,
+      6.52583,
+      "HE",
+      null
+     ],
+     [
+      43.2225,
+      6.55389,
+      "HD1",
+      null
+     ],
+     [
+      43.20667,
+      6.62222,
+      "HD2",
+      null
+     ],
+     [
+      43.20139,
+      6.66722,
+      "HD3",
+      null
+     ]
+    ]
+   ]
+  },
+  {
+   "fir": "FIR MARSEILLE",
+   "zone": "LA MOLE / ST TROPEZ",
+   "nom": "Itinéraire d'arrivée",
+   "horsEspaces": true,
+   "cat": "recommande",
+   "sensUnique": true,
+   "helico": true,
+   "alt": null,
+   "rem": "Itinéraires de transit recommandés à sens unique réservés aux HEL",
+   "branches": [
+    [
+     [
+      43.25278,
+      6.58639,
+      "HA1",
+      null
+     ],
+     [
+      43.23889,
+      6.58417,
+      "HA2",
+      null
+     ],
+     [
+      43.22889,
+      6.55944,
+      "HA3",
+      null
+     ],
+     [
+      43.20833,
+      6.52583,
+      "HE",
+      null
+     ]
+    ]
+   ]
+  },
+  {
+   "fir": "FIR MARSEILLE",
+   "zone": "TRANSIT EST FIGARI",
+   "nom": null,
+   "horsEspaces": true,
+   "cat": "recommande",
+   "alt": "2500 ft AMSL MAX",
+   "rem": "Itinéraire de transit recommandé · Utilisable dans les deux sens, cause activité IFR sur l'aérodrome de FIGARI.",
+   "branches": [
+    [
+     [
+      41.71389,
+      9.40694,
+      "AS",
+      "Tour de Fautea"
+     ],
+     [
+      41.5925,
+      9.37222,
+      "EAF",
+      "Punta di a Chiappa"
+     ],
+     [
+      41.46417,
+      9.27722,
+      "EF",
+      "Punta di Rondinara"
+     ]
+    ]
+   ]
+  },
+  {
+   "fir": "MARSEILLE",
+   "zone": "Survol de la Méditerranée occidentale",
+   "nom": "Itinéraire permanent : STP - LERMA - MERLU - LONSU - NW AJACCIO",
+   "src": "ENR 3.3.3",
+   "horsEspaces": false,
+   "cat": "obligatoire-radio",
+   "alt": null,
+   "rem": "Plan de vol obligatoire, contact radio permanent avec NICE, AJACCIO ou BASTIA INFO (FRA.5006, ENR 3.3.3 § 3)",
+   "branches": [
+    [
+     [
+      43.21947,
+      6.60181,
+      "STP",
+      "VOR STP"
+     ],
+     [
+      43.16594,
+      7.07297,
+      "LERMA",
+      null
+     ],
+     [
+      43.08,
+      7.79333,
+      "MERLU",
+      null
+     ],
+     [
+      42.77686,
+      8.02397,
+      "LONSU",
+      null
+     ],
+     [
+      42.12111,
+      8.51639,
+      "NW",
+      "NW Ajaccio - En mer"
+     ]
+    ]
+   ]
+  },
+  {
+   "fir": "MARSEILLE",
+   "zone": "Survol de la Méditerranée occidentale",
+   "nom": "Itinéraire permanent : STP - LERMA - MERLU - GURPA - MB - NW BASTIA",
+   "src": "ENR 3.3.3",
+   "horsEspaces": false,
+   "cat": "obligatoire-radio",
+   "alt": null,
+   "rem": "Plan de vol obligatoire, contact radio permanent avec NICE, AJACCIO ou BASTIA INFO (FRA.5006, ENR 3.3.3 § 3)",
+   "branches": [
+    [
+     [
+      43.21947,
+      6.60181,
+      "STP",
+      "VOR STP"
+     ],
+     [
+      43.16594,
+      7.07297,
+      "LERMA",
+      null
+     ],
+     [
+      43.08,
+      7.79333,
+      "MERLU",
+      null
+     ],
+     [
+      43.01864,
+      8.28642,
+      "GURPA",
+      null
+     ],
+     [
+      42.9275,
+      8.94167,
+      "MB",
+      null
+     ],
+     [
+      42.67222,
+      9.38278,
+      "NW",
+      "NW Bastia - Col de Téghime"
+     ]
+    ]
+   ]
+  },
+  {
+   "fir": "MARSEILLE",
+   "zone": "Survol de la Méditerranée occidentale",
+   "nom": "Itinéraire permanent : STP - LERMA - MERLU - XC - WC CALVI - NW CALVI",
+   "src": "ENR 3.3.3",
+   "horsEspaces": false,
+   "cat": "obligatoire-radio",
+   "alt": null,
+   "rem": "Plan de vol obligatoire, contact radio permanent avec NICE, AJACCIO ou BASTIA INFO (FRA.5006, ENR 3.3.3 § 3) · de jour uniquement",
+   "branches": [
+    [
+     [
+      43.21947,
+      6.60181,
+      "STP",
+      "VOR STP"
+     ],
+     [
+      43.16594,
+      7.07297,
+      "LERMA",
+      null
+     ],
+     [
+      43.08,
+      7.79333,
+      "MERLU",
+      null
+     ],
+     [
+      42.87528,
+      8.15889,
+      "XC",
+      null
+     ],
+     [
+      42.61917,
+      8.61361,
+      "WC",
+      "WC Calvi - En mer"
+     ],
+     [
+      42.57528,
+      8.69083,
+      "NW",
+      "NW Calvi - En mer"
+     ]
+    ]
+   ]
+  },
+  {
+   "fir": "MARSEILLE",
+   "zone": "Survol de la Méditerranée occidentale",
+   "nom": "Itinéraire permanent : CANNES - SW Cannes - LERMA - OMARD - MERLU - LONSU - NW AJACCIO",
+   "src": "ENR 3.3.3",
+   "horsEspaces": false,
+   "cat": "obligatoire-radio",
+   "alt": null,
+   "rem": "Plan de vol obligatoire, contact radio permanent avec NICE, AJACCIO ou BASTIA INFO (FRA.5006, ENR 3.3.3 § 3) · itinéraire réservé aux ACFT au départ ou à destination des AD de CANNES-MANDELIEU et NICE-COTE D'AZUR",
+   "branches": [
+    [
+     [
+      43.5464,
+      6.9542,
+      "LFMD",
+      "AD CANNES"
+     ],
+     [
+      43.43583,
+      6.935,
+      "SW",
+      "SW Cannes - 1 NM Sud-Est Cap Roux"
+     ],
+     [
+      43.16594,
+      7.07297,
+      "LERMA",
+      null
+     ],
+     [
+      43.10472,
+      7.59111,
+      "OMARD",
+      null
+     ],
+     [
+      43.08,
+      7.79333,
+      "MERLU",
+      null
+     ],
+     [
+      42.77686,
+      8.02397,
+      "LONSU",
+      null
+     ],
+     [
+      42.12111,
+      8.51639,
+      "NW",
+      "NW Ajaccio - En mer"
+     ]
+    ]
+   ]
+  },
+  {
+   "fir": "MARSEILLE",
+   "zone": "Survol de la Méditerranée occidentale",
+   "nom": "Itinéraire permanent : CANNES - SW Cannes - LERMA - OMARD - MERLU - MB - NW BASTIA",
+   "src": "ENR 3.3.3",
+   "horsEspaces": false,
+   "cat": "obligatoire-radio",
+   "alt": null,
+   "rem": "Plan de vol obligatoire, contact radio permanent avec NICE, AJACCIO ou BASTIA INFO (FRA.5006, ENR 3.3.3 § 3) · itinéraire réservé aux ACFT au départ ou à destination des AD de CANNES-MANDELIEU et NICE-COTE D'AZUR",
+   "branches": [
+    [
+     [
+      43.5464,
+      6.9542,
+      "LFMD",
+      "AD CANNES"
+     ],
+     [
+      43.43583,
+      6.935,
+      "SW",
+      "SW Cannes - 1 NM Sud-Est Cap Roux"
+     ],
+     [
+      43.16594,
+      7.07297,
+      "LERMA",
+      null
+     ],
+     [
+      43.10472,
+      7.59111,
+      "OMARD",
+      null
+     ],
+     [
+      43.08,
+      7.79333,
+      "MERLU",
+      null
+     ],
+     [
+      42.9275,
+      8.94167,
+      "MB",
+      null
+     ],
+     [
+      42.67222,
+      9.38278,
+      "NW",
+      "NW Bastia - Col de Téghime"
+     ]
+    ]
+   ]
+  },
+  {
+   "fir": "MARSEILLE",
+   "zone": "Survol de la Méditerranée occidentale",
+   "nom": "Itinéraire permanent : CANNES - SW Cannes - LERMA - OMARD - MERLU - XC - WC CALVI - NW CALVI",
+   "src": "ENR 3.3.3",
+   "horsEspaces": false,
+   "cat": "obligatoire-radio",
+   "alt": null,
+   "rem": "Plan de vol obligatoire, contact radio permanent avec NICE, AJACCIO ou BASTIA INFO (FRA.5006, ENR 3.3.3 § 3) · itinéraire réservé aux ACFT au départ ou à destination des AD de CANNES-MANDELIEU et NICECOTE D'AZUR, de jour uniquement",
+   "branches": [
+    [
+     [
+      43.5464,
+      6.9542,
+      "LFMD",
+      "AD CANNES"
+     ],
+     [
+      43.43583,
+      6.935,
+      "SW",
+      "SW Cannes - 1 NM Sud-Est Cap Roux"
+     ],
+     [
+      43.16594,
+      7.07297,
+      "LERMA",
+      null
+     ],
+     [
+      43.10472,
+      7.59111,
+      "OMARD",
+      null
+     ],
+     [
+      43.08,
+      7.79333,
+      "MERLU",
+      null
+     ],
+     [
+      42.87528,
+      8.15889,
+      "XC",
+      null
+     ],
+     [
+      42.61917,
+      8.61361,
+      "WC",
+      "WC Calvi - En mer"
+     ],
+     [
+      42.57528,
+      8.69083,
+      "NW",
+      "NW Calvi - En mer"
+     ]
+    ]
+   ]
+  },
+  {
+   "fir": "MARSEILLE",
+   "zone": "Survol de la Méditerranée occidentale",
+   "nom": "Itinéraire permanent : E NICE - HN - NW AJACCIO",
+   "src": "ENR 3.3.3",
+   "horsEspaces": false,
+   "cat": "obligatoire-radio",
+   "helico": true,
+   "alt": null,
+   "rem": "Plan de vol obligatoire, contact radio permanent avec NICE, AJACCIO ou BASTIA INFO (FRA.5006, ENR 3.3.3 § 3) · itinéraire réservé aux hélicoptères · depuis MONACO",
+   "branches": [
+    [
+     [
+      43.75,
+      7.51111,
+      "E",
+      "E Nice - 1.5 NM au Sud du port de Menton. Associé aussi à LNMC."
+     ],
+     [
+      43.24111,
+      8.38306,
+      "HN",
+      null
+     ],
+     [
+      42.12111,
+      8.51639,
+      "NW",
+      "NW Ajaccio - En mer"
+     ]
+    ]
+   ]
+  },
+  {
+   "fir": "MARSEILLE",
+   "zone": "Survol de la Méditerranée occidentale",
+   "nom": "Itinéraire permanent : E NICE - HN - MB - NW BASTIA",
+   "src": "ENR 3.3.3",
+   "horsEspaces": false,
+   "cat": "obligatoire-radio",
+   "helico": true,
+   "alt": null,
+   "rem": "Plan de vol obligatoire, contact radio permanent avec NICE, AJACCIO ou BASTIA INFO (FRA.5006, ENR 3.3.3 § 3) · itinéraire réservé aux hélicoptères · depuis MONACO",
+   "branches": [
+    [
+     [
+      43.75,
+      7.51111,
+      "E",
+      "E Nice - 1.5 NM au Sud du port de Menton. Associé aussi à LNMC."
+     ],
+     [
+      43.24111,
+      8.38306,
+      "HN",
+      null
+     ],
+     [
+      42.9275,
+      8.94167,
+      "MB",
+      null
+     ],
+     [
+      42.67222,
+      9.38278,
+      "NW",
+      "NW Bastia - Col de Téghime"
+     ]
+    ]
+   ]
+  },
+  {
+   "fir": "MARSEILLE",
+   "zone": "Survol de la Méditerranée occidentale",
+   "nom": "Itinéraire permanent : E NICE - HN - MB - IR - CALVI",
+   "src": "ENR 3.3.3",
+   "horsEspaces": false,
+   "cat": "obligatoire-radio",
+   "helico": true,
+   "alt": null,
+   "rem": "Plan de vol obligatoire, contact radio permanent avec NICE, AJACCIO ou BASTIA INFO (FRA.5006, ENR 3.3.3 § 3) · itinéraire réservé aux hélicoptères, de jour uniquement · depuis MONACO",
+   "branches": [
+    [
+     [
+      43.75,
+      7.51111,
+      "E",
+      "E Nice - 1.5 NM au Sud du port de Menton. Associé aussi à LNMC."
+     ],
+     [
+      43.24111,
+      8.38306,
+      "HN",
+      null
+     ],
+     [
+      42.9275,
+      8.94167,
+      "MB",
+      null
+     ],
+     [
+      42.64444,
+      8.93167,
+      "IR",
+      "L'Ile Rousse"
+     ],
+     [
+      42.5244,
+      8.7931,
+      "LFKC",
+      "AD CALVI"
+     ]
+    ]
+   ]
+  },
+  {
+   "fir": "MARSEILLE",
+   "zone": "Survol de la Méditerranée occidentale",
+   "nom": "Itinéraire permanent : AJACCIO - S AJACCIO - POULP",
+   "src": "ENR 3.3.3",
+   "horsEspaces": false,
+   "cat": "obligatoire-radio",
+   "alt": null,
+   "rem": "Plan de vol obligatoire, contact radio permanent avec NICE, AJACCIO ou BASTIA INFO (FRA.5006, ENR 3.3.3 § 3) · vers ALGHERO",
+   "branches": [
+    [
+     [
+      41.9239,
+      8.8025,
+      "LFKJ",
+      "AD AJACCIO"
+     ],
+     [
+      41.66194,
+      8.72333,
+      "S",
+      "S Ajaccio - En mer"
+     ],
+     [
+      41.33333,
+      8.57,
+      "POULP",
+      null
+     ]
+    ]
+   ]
+  },
+  {
+   "fir": "MARSEILLE",
+   "zone": "Survol de la Méditerranée occidentale",
+   "nom": "Itinéraire permanent : AJACCIO - S AJACCIO - NEGAT",
+   "src": "ENR 3.3.3",
+   "horsEspaces": false,
+   "cat": "obligatoire-radio",
+   "alt": null,
+   "rem": "Plan de vol obligatoire, contact radio permanent avec NICE, AJACCIO ou BASTIA INFO (FRA.5006, ENR 3.3.3 § 3) · VOR MHN 112.6 · vers MAHON",
+   "branches": [
+    [
+     [
+      41.9239,
+      8.8025,
+      "LFKJ",
+      "AD AJACCIO"
+     ],
+     [
+      41.66194,
+      8.72333,
+      "S",
+      "S Ajaccio - En mer"
+     ],
+     [
+      41.41167,
+      7.86278,
+      "NEGAT",
+      null
+     ]
+    ]
+   ]
+  },
+  {
+   "fir": "MARSEILLE",
+   "zone": "Survol de la Méditerranée occidentale",
+   "nom": "Itinéraire permanent : BTA - DOKAR",
+   "src": "ENR 3.3.3",
+   "horsEspaces": false,
+   "cat": "obligatoire-radio",
+   "alt": null,
+   "rem": "Plan de vol obligatoire, contact radio permanent avec NICE, AJACCIO ou BASTIA INFO (FRA.5006, ENR 3.3.3 § 3) · 500 ft AMSL/FL 050 · Itinéraire soumis à autorisation de GROSSETO APP en cas d'activité de la LI-D 29 \"PIANOSA\" · vers VOR OST en Italie",
+   "branches": [
+    [
+     [
+      42.57358,
+      9.47482,
+      "BTA",
+      "VOR BTA"
+     ],
+     [
+      42.50083,
+      9.75,
+      "DOKAR",
+      null
+     ]
+    ]
+   ]
+  },
+  {
+   "fir": "MARSEILLE",
+   "zone": "Survol de la Méditerranée occidentale",
+   "nom": "Itinéraire permanent : BASTIA - MOULE",
+   "src": "ENR 3.3.3",
+   "horsEspaces": false,
+   "cat": "obligatoire-radio",
+   "alt": null,
+   "rem": "Plan de vol obligatoire, contact radio permanent avec NICE, AJACCIO ou BASTIA INFO (FRA.5006, ENR 3.3.3 § 3) · vers ILE D'ELBE",
+   "branches": [
+    [
+     [
+      42.55,
+      9.4847,
+      "LFKB",
+      "AD BASTIA"
+     ],
+     [
+      42.62135,
+      9.75,
+      "MOULE",
+      null
+     ]
+    ]
+   ]
+  },
+  {
+   "fir": "MARSEILLE",
+   "zone": "Survol de la Méditerranée occidentale",
+   "nom": "Itinéraire permanent : BASTIA - NW BASTIA - TORTU",
+   "src": "ENR 3.3.3",
+   "horsEspaces": false,
+   "cat": "obligatoire-radio",
+   "alt": null,
+   "rem": "Plan de vol obligatoire, contact radio permanent avec NICE, AJACCIO ou BASTIA INFO (FRA.5006, ENR 3.3.3 § 3) · vers GENES",
+   "branches": [
+    [
+     [
+      42.55,
+      9.4847,
+      "LFKB",
+      "AD BASTIA"
+     ],
+     [
+      42.67222,
+      9.38278,
+      "NW",
+      "NW Bastia - Col de Téghime"
+     ],
+     [
+      43.38833,
+      8.95833,
+      "TORTU",
+      null
+     ]
+    ]
+   ]
+  },
+  {
+   "fir": "MARSEILLE",
+   "zone": "Survol de la Méditerranée occidentale",
+   "nom": "Itinéraire permanent : CALVI - IR - MB - TORTU",
+   "src": "ENR 3.3.3",
+   "horsEspaces": false,
+   "cat": "obligatoire-radio",
+   "alt": null,
+   "rem": "Plan de vol obligatoire, contact radio permanent avec NICE, AJACCIO ou BASTIA INFO (FRA.5006, ENR 3.3.3 § 3) · de jour uniquement · vers GENES",
+   "branches": [
+    [
+     [
+      42.5244,
+      8.7931,
+      "LFKC",
+      "AD CALVI"
+     ],
+     [
+      42.64444,
+      8.93167,
+      "IR",
+      "L'Ile Rousse"
+     ],
+     [
+      42.9275,
+      8.94167,
+      "MB",
+      null
+     ],
+     [
+      43.38833,
+      8.95833,
+      "TORTU",
+      null
+     ]
+    ]
+   ]
+  },
+  {
+   "fir": "MARSEILLE",
+   "zone": "Survol de la Méditerranée occidentale",
+   "nom": "Itinéraire complémentaire Continent – Corse : CANNES - SA Cannes - MERLU - XC - WC Calvi - NW Calvi",
+   "src": "ENR 3.3.3",
+   "horsEspaces": false,
+   "cat": "obligatoire-radio",
+   "conditionnel": true,
+   "alt": "1000 ft AMSL maximum de jour",
+   "rem": "Plan de vol obligatoire, contact radio permanent avec NICE, AJACCIO ou BASTIA INFO (FRA.5006, ENR 3.3.3 § 3) · itinéraire réservé aux ACFT au départ ou à destination des AD de CANNES-MANDELIEU et NICE-COTE D'AZUR · Ces itinéraires bidirectionnels sont utilisables uniquement sur clairance du contrôle ; Altitude max 2000ft AMSL de nuit, 1000ft AMSL de jour",
+   "branches": [
+    [
+     [
+      43.5464,
+      6.9542,
+      "LFMD",
+      "AD CANNES"
+     ],
+     [
+      43.48889,
+      7.04694,
+      "SA",
+      "SA Cannes - 1NM au Sud de l'île St Honorat"
+     ],
+     [
+      43.08,
+      7.79333,
+      "MERLU",
+      null
+     ],
+     [
+      42.87528,
+      8.15889,
+      "XC",
+      null
+     ],
+     [
+      42.61917,
+      8.61361,
+      "WC",
+      "WC Calvi - En mer"
+     ],
+     [
+      42.57528,
+      8.69083,
+      "NW",
+      "NW Calvi - En mer"
+     ]
+    ]
+   ]
+  },
+  {
+   "fir": "MARSEILLE",
+   "zone": "Survol de la Méditerranée occidentale",
+   "nom": "Itinéraire complémentaire Continent – Corse : CANNES - SA Cannes - MERLU - NW AJACCIO",
+   "src": "ENR 3.3.3",
+   "horsEspaces": false,
+   "cat": "obligatoire-radio",
+   "conditionnel": true,
+   "alt": "1000 ft AMSL maximum de jour",
+   "rem": "Plan de vol obligatoire, contact radio permanent avec NICE, AJACCIO ou BASTIA INFO (FRA.5006, ENR 3.3.3 § 3) · itinéraire réservé aux ACFT au départ ou à destination des AD de CANNES-MANDELIEU et NICE-COTE D'AZUR · Ces itinéraires bidirectionnels sont utilisables uniquement sur clairance du contrôle ; Altitude max 2000ft AMSL de nuit, 1000ft AMSL de jour",
+   "branches": [
+    [
+     [
+      43.5464,
+      6.9542,
+      "LFMD",
+      "AD CANNES"
+     ],
+     [
+      43.48889,
+      7.04694,
+      "SA",
+      "SA Cannes - 1NM au Sud de l'île St Honorat"
+     ],
+     [
+      43.08,
+      7.79333,
+      "MERLU",
+      null
+     ],
+     [
+      42.12111,
+      8.51639,
+      "NW",
+      "NW Ajaccio - En mer"
+     ]
+    ]
+   ]
+  },
+  {
+   "fir": "MARSEILLE",
+   "zone": "Survol de la Méditerranée occidentale",
+   "nom": "Itinéraire complémentaire Continent – Corse : STP - DA - LONSU - NW AJACCIO",
+   "src": "ENR 3.3.3",
+   "horsEspaces": false,
+   "cat": "obligatoire-radio",
+   "conditionnel": true,
+   "alt": null,
+   "rem": "Plan de vol obligatoire, contact radio permanent avec NICE, AJACCIO ou BASTIA INFO (FRA.5006, ENR 3.3.3 § 3) · Ces itinéraires bidirectionnels sont utilisables uniquement : de jour ; si les zones LF-D 54 A et/ou C sont inactives ; L’information concernant la disponibilité des itinéraires précités est annoncée par NICE INFO ; L’attention des usagers est attirée sur le faible préavis de fermeture de ces itinéraires (H-30 min).",
+   "branches": [
+    [
+     [
+      43.21947,
+      6.60181,
+      "STP",
+      "VOR STP"
+     ],
+     [
+      43.05861,
+      7.1275,
+      "DA",
+      null
+     ],
+     [
+      42.77686,
+      8.02397,
+      "LONSU",
+      null
+     ],
+     [
+      42.12111,
+      8.51639,
+      "NW",
+      "NW Ajaccio - En mer"
+     ]
+    ]
+   ]
+  },
+  {
+   "fir": "MARSEILLE",
+   "zone": "Survol de la Méditerranée occidentale",
+   "nom": "Itinéraire complémentaire Continent – Corse : STP - DC - XC - WC CALVI - NW CALVI",
+   "src": "ENR 3.3.3",
+   "horsEspaces": false,
+   "cat": "obligatoire-radio",
+   "conditionnel": true,
+   "alt": null,
+   "rem": "Plan de vol obligatoire, contact radio permanent avec NICE, AJACCIO ou BASTIA INFO (FRA.5006, ENR 3.3.3 § 3) · Ces itinéraires bidirectionnels sont utilisables uniquement : de jour ; si les zones LF-D 54 A et/ou C sont inactives ; L’information concernant la disponibilité des itinéraires précités est annoncée par NICE INFO ; L’attention des usagers est attirée sur le faible préavis de fermeture de ces itinéraires (H-30 min).",
+   "branches": [
+    [
+     [
+      43.21947,
+      6.60181,
+      "STP",
+      "VOR STP"
+     ],
+     [
+      43.11194,
+      7.10028,
+      "DC",
+      null
+     ],
+     [
+      42.87528,
+      8.15889,
+      "XC",
+      null
+     ],
+     [
+      42.61917,
+      8.61361,
+      "WC",
+      "WC Calvi - En mer"
+     ],
+     [
+      42.57528,
+      8.69083,
+      "NW",
+      "NW Calvi - En mer"
+     ]
+    ]
+   ]
+  },
+  {
+   "fir": "MARSEILLE",
+   "zone": "Survol de la Méditerranée occidentale",
+   "nom": "Itinéraire complémentaire Continent – Corse : CANNES - SW Cannes - LERMA - DA - LONSU - NW AJACCIO",
+   "src": "ENR 3.3.3",
+   "horsEspaces": false,
+   "cat": "obligatoire-radio",
+   "conditionnel": true,
+   "alt": null,
+   "rem": "Plan de vol obligatoire, contact radio permanent avec NICE, AJACCIO ou BASTIA INFO (FRA.5006, ENR 3.3.3 § 3) · itinéraire réservé aux ACFT au départ ou à destination des AD de CANNES-MANDELIEU et NICE-COTE D'AZUR · Ces itinéraires bidirectionnels sont utilisables uniquement : de jour ; si les zones LF-D 54 A et/ou C sont inactives ; L’information concernant la disponibilité des itinéraires précités est annoncée par NICE INFO ; L’attention des usagers est attirée sur le faible préavis de fermeture de ces itinéraires (H-30 min).",
+   "branches": [
+    [
+     [
+      43.5464,
+      6.9542,
+      "LFMD",
+      "AD CANNES"
+     ],
+     [
+      43.43583,
+      6.935,
+      "SW",
+      "SW Cannes - 1 NM Sud-Est Cap Roux"
+     ],
+     [
+      43.16594,
+      7.07297,
+      "LERMA",
+      null
+     ],
+     [
+      43.05861,
+      7.1275,
+      "DA",
+      null
+     ],
+     [
+      42.77686,
+      8.02397,
+      "LONSU",
+      null
+     ],
+     [
+      42.12111,
+      8.51639,
+      "NW",
+      "NW Ajaccio - En mer"
+     ]
+    ]
+   ]
+  },
+  {
+   "fir": "MARSEILLE",
+   "zone": "Survol de la Méditerranée occidentale",
+   "nom": "Itinéraire complémentaire Continent – Corse : CANNES - SW Cannes - LERMA - DC - XC - WC Calvi - NW Calvi",
+   "src": "ENR 3.3.3",
+   "horsEspaces": false,
+   "cat": "obligatoire-radio",
+   "conditionnel": true,
+   "alt": null,
+   "rem": "Plan de vol obligatoire, contact radio permanent avec NICE, AJACCIO ou BASTIA INFO (FRA.5006, ENR 3.3.3 § 3) · itinéraire réservé aux ACFT au départ ou à destination des AD de CANNES-MANDELIEU et NICE-COTE D'AZUR · Ces itinéraires bidirectionnels sont utilisables uniquement : de jour ; si les zones LF-D 54 A et/ou C sont inactives ; L’information concernant la disponibilité des itinéraires précités est annoncée par NICE INFO ; L’attention des usagers est attirée sur le faible préavis de fermeture de ces itinéraires (H-30 min).",
+   "branches": [
+    [
+     [
+      43.5464,
+      6.9542,
+      "LFMD",
+      "AD CANNES"
+     ],
+     [
+      43.43583,
+      6.935,
+      "SW",
+      "SW Cannes - 1 NM Sud-Est Cap Roux"
+     ],
+     [
+      43.16594,
+      7.07297,
+      "LERMA",
+      null
+     ],
+     [
+      43.11194,
+      7.10028,
+      "DC",
+      null
+     ],
+     [
+      42.87528,
+      8.15889,
+      "XC",
+      null
+     ],
+     [
+      42.61917,
+      8.61361,
+      "WC",
+      "WC Calvi - En mer"
+     ],
+     [
+      42.57528,
+      8.69083,
+      "NW",
+      "NW Calvi - En mer"
+     ]
+    ]
+   ]
+  },
+  {
+   "fir": "MARSEILLE",
+   "zone": "Survol de la Méditerranée occidentale",
+   "nom": "Itinéraire complémentaire Italie – Corse : MB - MIRSA",
+   "src": "ENR 3.3.3",
+   "horsEspaces": false,
+   "cat": "obligatoire-radio",
+   "conditionnel": true,
+   "alt": null,
+   "rem": "Plan de vol obligatoire, contact radio permanent avec NICE, AJACCIO ou BASTIA INFO (FRA.5006, ENR 3.3.3 § 3) · Ces itinéraires bidirectionnels sont liés à la configuration du dispositif ARR/DEP de Bastia ; Ils sont utilisables uniquement de jour ; L’information concernant la disponibilité des itinéraires précités est annoncée par BASTIA INFO.",
+   "branches": [
+    [
+     [
+      42.9275,
+      8.94167,
+      "MB",
+      null
+     ],
+     [
+      42.82278,
+      9.75,
+      "MIRSA",
+      null
+     ]
+    ]
+   ]
+  },
+  {
+   "fir": "MARSEILLE",
+   "zone": "Survol de la Méditerranée occidentale",
+   "nom": "Itinéraire complémentaire Italie – Corse : BTA - DOBIM",
+   "src": "ENR 3.3.3",
+   "horsEspaces": false,
+   "cat": "obligatoire-radio",
+   "conditionnel": true,
+   "alt": null,
+   "rem": "Plan de vol obligatoire, contact radio permanent avec NICE, AJACCIO ou BASTIA INFO (FRA.5006, ENR 3.3.3 § 3) · Ces itinéraires bidirectionnels sont liés à la configuration du dispositif ARR/DEP de Bastia ; Ils sont utilisables uniquement de jour ; L’information concernant la disponibilité des itinéraires précités est annoncée par BASTIA INFO.",
+   "branches": [
+    [
+     [
+      42.57358,
+      9.47482,
+      "BTA",
+      "VOR BTA"
+     ],
+     [
+      42.95389,
+      9.75,
+      "DOBIM",
+      null
+     ]
+    ]
+   ]
+  }
+ ],
+ "reports": {
+  "43.16594,7.07297": {
+   "s": "obligatoire",
+   "src": "AIP ENR 1.2-15, carte des itinéraires de survol en VFR de la Méditerranée occidentale"
+  },
+  "43.08,7.79333": {
+   "s": "sur-demande",
+   "src": "AIP ENR 1.2-15, carte des itinéraires de survol en VFR de la Méditerranée occidentale"
+  },
+  "42.77686,8.02397": {
+   "s": "obligatoire",
+   "src": "AIP ENR 1.2-15, carte des itinéraires de survol en VFR de la Méditerranée occidentale"
+  },
+  "42.12111,8.51639": {
+   "s": "obligatoire",
+   "src": "AIP ENR 1.2-15, carte des itinéraires de survol en VFR de la Méditerranée occidentale"
+  },
+  "43.01864,8.28642": {
+   "s": "obligatoire",
+   "src": "AIP ENR 1.2-15, carte des itinéraires de survol en VFR de la Méditerranée occidentale"
+  },
+  "42.9275,8.94167": {
+   "s": "sur-demande",
+   "src": "AIP ENR 1.2-15, carte des itinéraires de survol en VFR de la Méditerranée occidentale"
+  },
+  "42.67222,9.38278": {
+   "s": "obligatoire",
+   "src": "AIP ENR 1.2-15, carte des itinéraires de survol en VFR de la Méditerranée occidentale"
+  },
+  "42.87528,8.15889": {
+   "s": "obligatoire",
+   "src": "AIP ENR 1.2-15, carte des itinéraires de survol en VFR de la Méditerranée occidentale"
+  },
+  "42.61917,8.61361": {
+   "s": "obligatoire",
+   "src": "AIP ENR 1.2-15, carte des itinéraires de survol en VFR de la Méditerranée occidentale"
+  },
+  "42.57528,8.69083": {
+   "s": "obligatoire",
+   "src": "AIP ENR 1.2-15, carte des itinéraires de survol en VFR de la Méditerranée occidentale"
+  },
+  "43.10472,7.59111": {
+   "s": "sur-demande",
+   "src": "AIP ENR 1.2-15, carte des itinéraires de survol en VFR de la Méditerranée occidentale"
+  },
+  "43.24111,8.38306": {
+   "s": "obligatoire",
+   "src": "AIP ENR 1.2-15, carte des itinéraires de survol en VFR de la Méditerranée occidentale"
+  },
+  "42.64444,8.93167": {
+   "s": "obligatoire",
+   "src": "AIP ENR 1.2-15, carte des itinéraires de survol en VFR de la Méditerranée occidentale"
+  },
+  "41.66194,8.72333": {
+   "s": "obligatoire",
+   "src": "AIP ENR 1.2-15, carte des itinéraires de survol en VFR de la Méditerranée occidentale"
+  },
+  "41.33333,8.57": {
+   "s": "obligatoire",
+   "src": "AIP ENR 1.2-15, carte des itinéraires de survol en VFR de la Méditerranée occidentale"
+  },
+  "41.41167,7.86278": {
+   "s": "obligatoire",
+   "src": "AIP ENR 1.2-15, carte des itinéraires de survol en VFR de la Méditerranée occidentale"
+  },
+  "42.50083,9.75": {
+   "s": "obligatoire",
+   "src": "AIP ENR 1.2-15, carte des itinéraires de survol en VFR de la Méditerranée occidentale"
+  },
+  "42.62135,9.75": {
+   "s": "obligatoire",
+   "src": "AIP ENR 1.2-15, carte des itinéraires de survol en VFR de la Méditerranée occidentale"
+  },
+  "43.38833,8.95833": {
+   "s": "obligatoire",
+   "src": "AIP ENR 1.2-15, carte des itinéraires de survol en VFR de la Méditerranée occidentale"
+  },
+  "43.05861,7.1275": {
+   "s": "sur-demande",
+   "src": "AIP ENR 1.2-15, carte des itinéraires de survol en VFR de la Méditerranée occidentale"
+  },
+  "43.11194,7.10028": {
+   "s": "sur-demande",
+   "src": "AIP ENR 1.2-15, carte des itinéraires de survol en VFR de la Méditerranée occidentale"
+  },
+  "42.82278,9.75": {
+   "s": "obligatoire",
+   "src": "AIP ENR 1.2-15, carte des itinéraires de survol en VFR de la Méditerranée occidentale"
+  },
+  "42.95389,9.75": {
+   "s": "obligatoire",
+   "src": "AIP ENR 1.2-15, carte des itinéraires de survol en VFR de la Méditerranée occidentale"
+  },
+  "43.68556,1.10278": {
+   "s": "obligatoire",
+   "src": "VAC LFBF, LFBO"
+  },
+  "43.64028,1.22806": {
+   "s": "obligatoire",
+   "src": "VAC LFBF, LFBO"
+  },
+  "43.60639,1.30694": {
+   "s": "obligatoire",
+   "src": "VAC LFBF, LFBO"
+  },
+  "43.78333,1.35": {
+   "s": "obligatoire",
+   "src": "VAC LFBO"
+  },
+  "43.70389,1.39194": {
+   "s": "obligatoire",
+   "src": "VAC LFBO"
+  },
+  "43.65833,1.42528": {
+   "s": "obligatoire",
+   "src": "VAC LFBO, LFCL"
+  },
+  "43.64528,1.38333": {
+   "s": "obligatoire",
+   "src": "VAC LFBO"
+  },
+  "43.74028,1.59167": {
+   "s": "obligatoire",
+   "src": "VAC LFBO"
+  },
+  "43.35833,1.275": {
+   "s": "sur-demande",
+   "src": "VAC LFBO, LFBR"
+  },
+  "43.4,1.44167": {
+   "s": "sur-demande",
+   "src": "VAC LFBO, LFBR"
+  },
+  "43.44972,1.62917": {
+   "s": "sur-demande",
+   "src": "VAC LFBO, LFCL"
+  },
+  "43.48333,1.66667": {
+   "s": "sur-demande",
+   "src": "VAC LFBO, LFCL"
+  },
+  "45.81056,0.1925": {
+   "s": "sur-demande",
+   "src": "VAC LFBU"
+  },
+  "45.7775,0.19222": {
+   "s": "sur-demande",
+   "src": "VAC LFBU"
+  },
+  "45.69194,0.15083": {
+   "s": "sur-demande",
+   "src": "VAC LFBU"
+  },
+  "45.7025,0.26472": {
+   "s": "sur-demande",
+   "src": "VAC LFBU"
+  },
+  "45.66111,0.25944": {
+   "s": "sur-demande",
+   "src": "VAC LFBU"
+  },
+  "45.79361,0.29361": {
+   "s": "sur-demande",
+   "src": "VAC LFBU"
+  },
+  "43.85389,-0.91889": {
+   "s": "obligatoire",
+   "src": "VAC LFBY"
+  },
+  "43.82361,-0.96667": {
+   "s": "obligatoire",
+   "src": "VAC LFBY"
+  },
+  "43.75722,-1.00944": {
+   "s": "obligatoire",
+   "src": "VAC LFBY"
+  },
+  "43.73389,-1.10667": {
+   "s": "obligatoire",
+   "src": "VAC LFBY"
+  },
+  "43.62972,-1.39611": {
+   "s": "obligatoire",
+   "src": "VAC LFBY"
+  },
+  "43.49,-0.78556": {
+   "s": "obligatoire",
+   "src": "VAC LFBY"
+  },
+  "43.52417,-0.90972": {
+   "s": "obligatoire",
+   "src": "VAC LFBY"
+  },
+  "43.54667,-1.195": {
+   "s": "obligatoire",
+   "src": "VAC LFBY"
+  },
+  "43.69806,-1.07306": {
+   "s": "obligatoire",
+   "src": "VAC LFBY"
+  },
+  "43.64528,-1.01389": {
+   "s": "obligatoire",
+   "src": "VAC LFBY"
+  },
+  "43.54611,-1.195": {
+   "s": "obligatoire",
+   "src": "VAC LFBY"
+  },
+  "43.51972,-1.4025": {
+   "s": "obligatoire",
+   "src": "VAC LFBZ"
+  },
+  "43.46667,-1.28694": {
+   "s": "obligatoire",
+   "src": "VAC LFBZ"
+  },
+  "43.385,-1.305": {
+   "s": "obligatoire",
+   "src": "VAC LFBZ"
+  },
+  "44.63333,-1.26667": {
+   "s": "sur-demande",
+   "src": "VAC LFCH"
+  },
+  "44.45,-1.225": {
+   "s": "sur-demande",
+   "src": "VAC LFCH"
+  },
+  "47.81503,7.54275": {
+   "s": "obligatoire",
+   "src": "VAC LFGB, LFSB"
+  },
+  "47.70747,7.58089": {
+   "s": "obligatoire",
+   "src": "VAC LFGB, LFSB"
+  },
+  "48.88361,6.06139": {
+   "s": "obligatoire",
+   "src": "VAC LFJL"
+  },
+  "49.07806,6.07417": {
+   "s": "obligatoire",
+   "src": "VAC LFJL"
+  },
+  "49.07583,6.22333": {
+   "s": "obligatoire",
+   "src": "VAC LFJL"
+  },
+  "49.00667,6.20556": {
+   "s": "obligatoire",
+   "src": "VAC LFJL"
+  },
+  "48.74167,6.35139": {
+   "s": "obligatoire",
+   "src": "VAC LFJL"
+  },
+  "48.84722,6.45417": {
+   "s": "obligatoire",
+   "src": "VAC LFJL"
+  },
+  "48.99,6.43528": {
+   "s": "obligatoire",
+   "src": "VAC LFJL"
+  },
+  "49.03639,6.11194": {
+   "s": "obligatoire",
+   "src": "VAC LFJL"
+  },
+  "42.34028,9.54028": {
+   "s": "obligatoire",
+   "src": "VAC LFKB"
+  },
+  "41.49556,8.92889": {
+   "s": "obligatoire",
+   "src": "VAC LFKF"
+  },
+  "41.47528,8.98417": {
+   "s": "obligatoire",
+   "src": "VAC LFKF"
+  },
+  "41.39222,9.09861": {
+   "s": "obligatoire",
+   "src": "VAC LFKF"
+  },
+  "41.38694,9.14444": {
+   "s": "obligatoire",
+   "src": "VAC LFKF"
+  },
+  "41.46417,9.27722": {
+   "s": "obligatoire",
+   "src": "VAC LFKF"
+  },
+  "45.81667,6.02028": {
+   "s": "obligatoire",
+   "src": "VAC LFLB, LFLP (cartes divergentes)"
+  },
+  "45.71417,5.92389": {
+   "s": "obligatoire",
+   "src": "VAC LFLB"
+  },
+  "45.54306,5.95667": {
+   "s": "obligatoire",
+   "src": "VAC LFLB"
+  },
+  "45.75806,5.70556": {
+   "s": "obligatoire",
+   "src": "VAC LFLB"
+  },
+  "45.96389,5.37528": {
+   "s": "sur-demande",
+   "src": "VAC LFLL"
+  },
+  "45.88263,5.34759": {
+   "s": "sur-demande",
+   "src": "VAC LFLL"
+  },
+  "45.55798,5.46407": {
+   "s": "sur-demande",
+   "src": "VAC LFLL, LFLS"
+  },
+  "46.04472,6.2575": {
+   "s": "sur-demande",
+   "src": "VAC LFLP"
+  },
+  "45.93528,6.16806": {
+   "s": "sur-demande",
+   "src": "VAC LFLP"
+  },
+  "46.03444,6.10722": {
+   "s": "sur-demande",
+   "src": "VAC LFLP"
+  },
+  "45.96667,6.03333": {
+   "s": "sur-demande",
+   "src": "VAC LFLP"
+  },
+  "45.47194,5.55583": {
+   "s": "sur-demande",
+   "src": "VAC LFLS"
+  },
+  "45.36028,5.625": {
+   "s": "sur-demande",
+   "src": "VAC LFLS"
+  },
+  "45.32139,5.60611": {
+   "s": "sur-demande",
+   "src": "VAC LFLS"
+  },
+  "45.13583,5.32472": {
+   "s": "sur-demande",
+   "src": "VAC LFLS"
+  },
+  "43.16139,6.61806": {
+   "s": "obligatoire",
+   "src": "VAC LFMC, LFTZ (cartes divergentes)"
+  },
+  "43.08,6.39583": {
+   "s": "obligatoire",
+   "src": "VAC LFMC"
+  },
+  "43.48889,7.04694": {
+   "s": "obligatoire",
+   "src": "VAC LFMD, LFMN (cartes divergentes)"
+  },
+  "43.43583,6.935": {
+   "s": "obligatoire",
+   "src": "VAC LFMD"
+  },
+  "43.39833,6.85556": {
+   "s": "obligatoire",
+   "src": "VAC LFMD"
+  },
+  "43.37528,4.82972": {
+   "s": "obligatoire",
+   "src": "VAC LFMI"
+  },
+  "43.41444,4.68972": {
+   "s": "obligatoire",
+   "src": "VAC LFMI"
+  },
+  "43.81083,5.04222": {
+   "s": "obligatoire",
+   "src": "VAC LFMI, LFMV, LFMY"
+  },
+  "43.74056,5.09111": {
+   "s": "obligatoire",
+   "src": "VAC LFMI, LFMY"
+  },
+  "43.71972,5.02444": {
+   "s": "obligatoire",
+   "src": "VAC LFMI, LFNE"
+  },
+  "43.32444,5.17222": {
+   "s": "obligatoire",
+   "src": "VAC LFML"
+  },
+  "43.61639,5.315": {
+   "s": "obligatoire",
+   "src": "VAC LFML"
+  },
+  "43.555,5.28389": {
+   "s": "obligatoire",
+   "src": "VAC LFML, LFMY"
+  },
+  "43.62694,5.40472": {
+   "s": "obligatoire",
+   "src": "VAC LFML"
+  },
+  "43.43203,5.38436": {
+   "s": "obligatoire",
+   "src": "VAC LFML"
+  },
+  "43.44,5.45167": {
+   "s": "obligatoire",
+   "src": "VAC LFML"
+  },
+  "43.58889,7.22783": {
+   "s": "obligatoire",
+   "src": "VAC LFMN"
+  },
+  "43.53528,7.145": {
+   "s": "obligatoire",
+   "src": "VAC LFMN"
+  },
+  "43.46611,3.81528": {
+   "s": "obligatoire",
+   "src": "VAC LFMT"
+  },
+  "43.5125,3.88361": {
+   "s": "obligatoire",
+   "src": "VAC LFMT"
+  },
+  "43.48278,4.14194": {
+   "s": "obligatoire",
+   "src": "VAC LFMT"
+  },
+  "43.56361,4.19278": {
+   "s": "obligatoire",
+   "src": "VAC LFMT"
+  },
+  "44.06028,4.78972": {
+   "s": "obligatoire",
+   "src": "VAC LFMV"
+  },
+  "43.98722,4.82472": {
+   "s": "obligatoire",
+   "src": "VAC LFMV"
+  },
+  "43.73972,5.20111": {
+   "s": "obligatoire",
+   "src": "VAC LFMY"
+  },
+  "43.72222,5.27528": {
+   "s": "obligatoire",
+   "src": "VAC LFMY"
+  },
+  "49.35861,1.35889": {
+   "s": "obligatoire",
+   "src": "VAC LFOP"
+  },
+  "48.61028,-4.37889": {
+   "s": "obligatoire",
+   "src": "VAC LFRB, LFRJ"
+  },
+  "48.41667,-4.2": {
+   "s": "sur-demande",
+   "src": "VAC LFRB, LFRJ, LFRL"
+  },
+  "48.40667,-4.37417": {
+   "s": "obligatoire",
+   "src": "VAC LFRB, LFRJ, LFRL"
+  },
+  "48.37,-4.26111": {
+   "s": "sur-demande",
+   "src": "VAC LFRB, LFRJ, LFRL"
+  },
+  "47.85833,-3.75": {
+   "s": "obligatoire",
+   "src": "VAC LFRH"
+  },
+  "47.91667,-3.34722": {
+   "s": "obligatoire",
+   "src": "VAC LFRH"
+  },
+  "47.86917,-3.06278": {
+   "s": "obligatoire",
+   "src": "VAC LFRH"
+  },
+  "47.8,-3.58333": {
+   "s": "obligatoire",
+   "src": "VAC LFRH"
+  },
+  "47.69722,-3.45": {
+   "s": "obligatoire",
+   "src": "VAC LFRH"
+  },
+  "47.71944,-3.34722": {
+   "s": "obligatoire",
+   "src": "VAC LFRH"
+  },
+  "47.67639,-3.2": {
+   "s": "obligatoire",
+   "src": "VAC LFRH"
+  },
+  "47.68278,-3.02333": {
+   "s": "obligatoire",
+   "src": "VAC LFRH"
+  },
+  "48.68056,-3.99722": {
+   "s": "sur-demande",
+   "src": "VAC LFRJ"
+  },
+  "48.49444,-4.04167": {
+   "s": "sur-demande",
+   "src": "VAC LFRJ"
+  },
+  "48.52222,-3.94444": {
+   "s": "sur-demande",
+   "src": "VAC LFRJ"
+  },
+  "49.21194,-0.40333": {
+   "s": "obligatoire",
+   "src": "VAC LFRK"
+  },
+  "49.22389,-0.27556": {
+   "s": "obligatoire",
+   "src": "VAC LFRK"
+  },
+  "49.14083,-0.25389": {
+   "s": "obligatoire",
+   "src": "VAC LFRK"
+  },
+  "49.19361,-0.86444": {
+   "s": "obligatoire",
+   "src": "VAC LFRK"
+  },
+  "49.07806,-0.64139": {
+   "s": "obligatoire",
+   "src": "VAC LFRK"
+  },
+  "49.09917,-0.51222": {
+   "s": "obligatoire",
+   "src": "VAC LFRK"
+  },
+  "48.99389,-0.49222": {
+   "s": "obligatoire",
+   "src": "VAC LFRK"
+  },
+  "48.28333,-4.13333": {
+   "s": "obligatoire",
+   "src": "VAC LFRL"
+  },
+  "47.61928,7.57236": {
+   "s": "obligatoire",
+   "src": "VAC LFSB"
+  },
+  "48.68972,7.49889": {
+   "s": "obligatoire",
+   "src": "VAC LFST"
+  },
+  "48.32111,7.48833": {
+   "s": "obligatoire",
+   "src": "VAC LFST"
+  },
+  "48.68389,7.87556": {
+   "s": "obligatoire",
+   "src": "VAC LFST"
+  },
+  "43.20833,6.52583": {
+   "s": "sur-demande",
+   "src": "VAC LFTZ"
+  },
+  "43.2225,6.55389": {
+   "s": "sur-demande",
+   "src": "VAC LFTZ"
+  },
+  "43.20667,6.62222": {
+   "s": "sur-demande",
+   "src": "VAC LFTZ"
+  },
+  "43.20139,6.66722": {
+   "s": "sur-demande",
+   "src": "VAC LFTZ"
+  },
+  "43.25278,6.58639": {
+   "s": "sur-demande",
+   "src": "VAC LFTZ"
+  },
+  "43.23889,6.58417": {
+   "s": "sur-demande",
+   "src": "VAC LFTZ"
+  },
+  "43.22889,6.55944": {
+   "s": "sur-demande",
+   "src": "VAC LFTZ"
+  }
+ }
+}

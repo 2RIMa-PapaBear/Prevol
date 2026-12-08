@@ -18,6 +18,7 @@ import { createPrecipController } from './radar-layer.js';
 import { createAirspaceController } from './airspaces.js';
 import { monterJaugeAltitude, lireAltitudeJauge, signalerUtiliteJauge } from './jauge-altitude-carte.js';
 import { createRadioPointsController } from './radio-points-layer.js';
+import { createItinerairesVfrLayer } from './itineraires-vfr.js';
 import { getRunwayThresholds } from './runways-geo.js';
 import { bePistesSansPosition } from './runways-be.js';
 import { hasVac, openVac } from './vac-viewer.js';
@@ -384,6 +385,7 @@ function _initLayerControls() {
     try {
         _radioPoints = createRadioPointsController(_map, {
             airspace: _airspaces,
+            itineraires: createItinerairesVfrLayer(_map),
             createWaypoint: (lat, lon, name, freq, kind) => _createFreeWaypoint(lat, lon, name, freq, kind),
         });
         _radioPoints.mountControls(row1);

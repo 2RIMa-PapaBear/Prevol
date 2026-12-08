@@ -39,14 +39,24 @@ export async function lirePage(page, OPS) {
     let ctm = vp.transform.slice();
     const pile = [];
     const ap = (x, y) => [ctm[0] * x + ctm[2] * y + ctm[4], ctm[1] * x + ctm[3] * y + ctm[5]];
+    const PEINT = new Map([[OPS.fill, 'f'], [OPS.eoFill, 'f'], [OPS.stroke, 's'], [OPS.closeStroke, 's'],
+        [OPS.fillStroke, 'fs'], [OPS.eoFillStroke, 'fs'], [OPS.closeFillStroke, 'fs'], [OPS.closeEOFillStroke, 'fs']]);
+    let remplissage = '#000000', pileCouleurs = [], debutFormes = formes.length;
     for (let i = 0; i < ol.fnArray.length; i++) {
         const fn = ol.fnArray[i], a = ol.argsArray[i];
-        if (fn === OPS.save) pile.push(ctm);
-        else if (fn === OPS.restore) ctm = pile.pop() || ctm;
+        if (PEINT.has(fn)) {
+            for (const f of formes.slice(debutFormes)) { f.peint ??= PEINT.get(fn); f.remplissage ??= remplissage; }
+            debutFormes = formes.length;
+        }
+        if (fn === OPS.setFillRGBColor) remplissage = typeof a?.[0] === 'string' ? a[0] : `rgb(${a})`;
+        else if (fn === OPS.setFillGray) remplissage = `gray(${a?.[0]})`;
+        if (fn === OPS.save) { pile.push(ctm); pileCouleurs.push(remplissage); }
+        else if (fn === OPS.restore) { ctm = pile.pop() || ctm; remplissage = pileCouleurs.pop() ?? remplissage; }
         else if (fn === OPS.transform) ctm = _mul(ctm, a);
         else if (fn === OPS.paintFormXObjectBegin) { pile.push(ctm); if (a?.[0]) ctm = _mul(ctm, a[0]); }
         else if (fn === OPS.paintFormXObjectEnd) ctm = pile.pop() || ctm;
         else if (fn === OPS.constructPath) {
+            debutFormes = formes.length;
             const [ops, c] = a;
             let k = 0, cur = null, debut = null, nCourbes = 0;
             const pts = [];
