@@ -419,6 +419,7 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 ## Journal des versions
 <!-- Journal régénéré automatiquement par scripts/update-docs.mjs à chaque `npm run pub`. -->
 <!-- debut journal -->
+- **2026-12-08** — Vols enregistrés : la trace d'un vol s'affiche en trait continu, et non plus en pointillés, sans les pics des relevés GPS imprécis
 - **2026-12-08** — Carte nav : onglet du volet Route en orange, plus visible
 - **2026-12-07** — Zones R, P et D : l'étiquette n'apparaît que si au moins la moitié de la zone est visible à l'écran, une grande zone seulement entrevue en…
 - **2026-12-07** — Zones R, P et D étiquetées comme sur la carte OACI : nom, plafond et plancher en fraction, ALT MAX et remarques d'altitude du SIA,…
@@ -433,9 +434,8 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 - **2026-12-06** — Cartes VAC : 25 cartes dont la piste était dessinée à côté de la piste réelle (environ 100 m au nord et 115 m à l'est sur les cartes au…
 - **2026-12-05** — Corrections de fiabilité : heures NOTAM et AZBA en UTC avec « Z », nuit aéronautique suivie à l'heure, vent traversier supérieur à la…
 - **2026-12-05** — Vue nav : un second clic sur « TAF destination » ne prend plus la destination pour le départ (le METAR départ affichait la destination et…
-- **2026-12-04** — Sélecteur départ / destination : pastille du code OACI sur un jeton de couleur
 <!-- fin journal -->
-<!-- docs:lastSha=8e3b0d39819598715a46552c36b461ead5e90f96 -->
+<!-- docs:lastSha=658583f4ce0146d6f971caae873122a23152792d -->
 
 
 

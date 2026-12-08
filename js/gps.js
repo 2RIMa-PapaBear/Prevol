@@ -359,12 +359,13 @@ function toggleReplay(v) {
     if (!map) return;
     if (replayVolId === v.id) { resetReplay(); return; }
     resetReplay();
-    const replayPts = v.pts.map(p => [p.lat, p.lon]);
+    const precis = v.pts.filter(p => !(p.acc > 150));
+    const replayPts = (precis.length >= 2 ? precis : v.pts).map(p => [p.lat, p.lon]);
     const pane = gpsPane(map, 'gps-trace');
-    replayCasing = L.polyline(replayPts, { color: TRACE_CASING, weight: 8, opacity: .8, interactive: false, pane }).addTo(map);
+    const trait = { interactive: false, lineCap: 'round', lineJoin: 'round', smoothFactor: 1.5, pane };
+    replayCasing = L.polyline(replayPts, { ...trait, color: TRACE_CASING, weight: 8, opacity: .9 }).addTo(map);
     replayLine = L.polyline(replayPts, {
-        color: TRACE_COLOR, weight: 5, opacity: .8, dashArray: '6 6',
-        interactive: false, className: 'gps-replay-path', pane,
+        ...trait, color: TRACE_COLOR, weight: 5, opacity: 1, className: 'gps-replay-path',
     }).addTo(map);
     replayVolId = v.id;
     map.fitBounds(replayLine.getBounds(), { padding: [40, 40] });
