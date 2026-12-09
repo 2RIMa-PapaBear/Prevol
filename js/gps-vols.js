@@ -12,8 +12,26 @@ function idb() {
 export function volDurMs(v) {
     return (v.pts.length ? v.pts[v.pts.length - 1].t : v.id) - v.id;
 }
+export const evenementsVols = new EventTarget();
+const LS_EFFACES = 'sync-vols-effaces';
+function _ls() { try { return typeof localStorage !== 'undefined' ? localStorage : null; } catch { return null; } }
+export function effacementsEnAttente() {
+    try { return JSON.parse(_ls()?.getItem(LS_EFFACES)) || []; } catch { return []; }
+}
+export function oublierEffacements(ids) {
+    const reste = effacementsEnAttente().filter(e => !ids.includes(e.id));
+    try { reste.length ? _ls()?.setItem(LS_EFFACES, JSON.stringify(reste)) : _ls()?.removeItem(LS_EFFACES); } catch { }
+}
+function _noterEffacements(ids, purge) {
+    const ls = _ls();
+    if (!ls || !ls.getItem('sync-code') || !ids.length) return;
+    const liste = effacementsEnAttente().filter(e => !ids.includes(e.id));
+    for (const id of ids) liste.push({ id, purge });
+    try { ls.setItem(LS_EFFACES, JSON.stringify(liste)); } catch { }
+    evenementsVols.dispatchEvent(new Event('changement'));
+}
 // onEfface(n) : appelé quand les plus anciens vols, au-delà de VOLS_MAX, viennent d'être effacés (audit du 06/12/2026).
-export async function volSave(vol, onChange, onEfface) {
+export async function volSave(vol, onChange, onEfface, { signaler = true } = {}) {
     try {
         const db = await idb();
         const tx = db.transaction(VDB_STORE, 'readwrite');
@@ -32,7 +50,8 @@ export async function volSave(vol, onChange, onEfface) {
             tx.onabort = () => rej(tx.error);
         });
         onChange?.();
-        if (anciens.length) onEfface?.(anciens.length);
+        if (anciens.length) { _noterEffacements(anciens, true); onEfface?.(anciens.length); }
+        if (signaler && vol.endedAt) evenementsVols.dispatchEvent(new Event('changement'));
         return true;
     } catch (e) { return false;  }
 }
@@ -46,10 +65,17 @@ export async function volAll() {
     return all.sort((a, b) => b.id - a.id);
 }
 
-export async function volDel(id, onChange) {
+export async function volDel(id, onChange, { partout = false } = {}) {
     try {
         const db = await idb();
-        db.transaction(VDB_STORE, 'readwrite').objectStore(VDB_STORE).delete(id);
+        await new Promise((res, rej) => {
+            const tx = db.transaction(VDB_STORE, 'readwrite');
+            tx.objectStore(VDB_STORE).delete(id);
+            tx.oncomplete = () => res();
+            tx.onerror = () => rej(tx.error);
+            tx.onabort = () => rej(tx.error);
+        });
+        if (partout) _noterEffacements([id], false);
         onChange?.();
     } catch (e) {  }
 }

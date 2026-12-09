@@ -2,7 +2,7 @@ import { state, chargerModule } from './core.js';
 import { etiquetteHtml, CLASSE_POPUP } from './etiquette.js';
 import { vrForType, chronoThresholdKt } from './aircraft-database.js';
 import { getActiveAircraft } from './aircraft-fleet.js';
-import { volSave, volAll, volDel, volDurMs, volName, toGpx, toKml, toG1000Csv, download, deriveKinematics, flightVectorGeom, DERIVE_MAX_MS, capEtVitesse, suivreChrono } from './gps-vols.js';
+import { volSave, volAll, volDel, evenementsVols,volDurMs, volName, toGpx, toKml, toG1000Csv, download, deriveKinematics, flightVectorGeom, DERIVE_MAX_MS, capEtVitesse, suivreChrono } from './gps-vols.js';
 import { readCurrentPlan, planPoints } from './flight-plan-io.js';
 import { getRegisteredMap } from './map-registry.js';
 import { demanderVerrou, etatVerrou, etatVoyant } from './wake-lock.js';
@@ -595,7 +595,7 @@ async function openPanel() {
             const { confirmerIntegre } = await import('./confirm-modal.js');
             if (!await confirmerIntegre({ message: t.volSupprConf, ok: state.lang === 'en' ? 'Delete' : 'Supprimer' })) return;
             if (replayVolId === v.id) resetReplay();
-            await volDel(v.id, updateVolsCount); openPanel();
+            await volDel(v.id, updateVolsCount, { partout: true }); openPanel();
         });
     });
 }
@@ -748,6 +748,11 @@ function mount() {
         }
         updateVolsCount();
     })();
+    evenementsVols.addEventListener('recus', () => {
+        updateVolsCount();
+        if (panelOpen) openPanel();
+        if (replayVolId != null) volAll().then(all => { if (!all.some(v => v.id === replayVolId)) resetReplay(); }).catch(() => {});
+    });
     updateVolsCount();
     render();
 }

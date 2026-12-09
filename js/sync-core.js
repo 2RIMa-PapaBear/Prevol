@@ -103,6 +103,36 @@ export async function dechiffrer(code, blob) {
     return JSON.parse(new TextDecoder().decode(clair));
 }
 
+export async function chiffrerOctets(code, octets) {
+    const { cle } = await deriver(code);
+    const iv = cryptoApi().getRandomValues(new Uint8Array(12));
+    const ct = new Uint8Array(await cryptoApi().subtle.encrypt({ name: 'AES-GCM', iv }, cle, octets));
+    const tout = new Uint8Array(iv.length + ct.length);
+    tout.set(iv); tout.set(ct, iv.length);
+    return b64(tout);
+}
+export async function dechiffrerOctets(code, blob) {
+    const { cle } = await deriver(code);
+    const tout = deB64(blob);
+    return new Uint8Array(await cryptoApi().subtle.decrypt({ name: 'AES-GCM', iv: tout.slice(0, 12) }, cle, tout.slice(12)));
+}
+const _clesVols = new Map();
+export async function identifiantVol(code, volId) {
+    let cle = _clesVols.get(code);
+    if (!cle) {
+        const brut = depuisBase32(String(code).replace(/-/g, ''));
+        if (!brut || brut.length !== OCTETS_CODE) throw new Error('code invalide');
+        const subtle = cryptoApi().subtle;
+        const base = await subtle.importKey('raw', brut, 'HKDF', false, ['deriveKey']);
+        cle = await subtle.deriveKey(
+            { name: 'HKDF', hash: 'SHA-256', salt: new TextEncoder().encode('prevol-sync-v1'), info: new TextEncoder().encode('vols') },
+            base, { name: 'HMAC', hash: 'SHA-256', length: 256 }, false, ['sign']);
+        _clesVols.set(code, cle);
+    }
+    const sig = await cryptoApi().subtle.sign('HMAC', cle, new TextEncoder().encode(String(volId)));
+    return [...new Uint8Array(sig).slice(0, 16)].map(b => b.toString(16).padStart(2, '0')).join('');
+}
+
 // Réglages à synchroniser, lus dans un stockage de type localStorage (triés : empreinte stable).
 export function lireReglages(stockage) {
     const donnees = {};

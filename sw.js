@@ -178,6 +178,7 @@ const PRECACHE = [
     'js/sup-sia.js',
     'js/sync-core.js',
     'js/sync-ui.js',
+    'js/sync-vols.js',
     'js/taf-chart-capture.js',
     'js/takeoff-performance.js',
     'js/takeoff-profile.js',

@@ -2,7 +2,7 @@
 // Prod et canal test ont chacun leur base (voir sync/sync.php) : un code créé sur l'un est inconnu de l'autre.
 import { state, I18N, escapeHtml } from './core.js';
 import {
-    nouveauCode, normaliserCode, identifiantDuCode, chiffrer, dechiffrer,
+    nouveauCode, normaliserCode, identifiantDuCode, identifiantVol, chiffrer, dechiffrer,
     lireReglages, ecrireReglages, empreinte, decider,
 } from './sync-core.js';
 import { buildQrDataUrl } from './permalink.js';
@@ -11,6 +11,7 @@ import { confirmerIntegre } from './confirm-modal.js';
 const URL_SERVEUR = 'sync/sync.php';
 const LS_CODE = 'sync-code';
 const LS_ETAT = 'sync-etat';
+const LS_VOLS_EFFACES = 'sync-vols-effaces';
 // Lien du QR code : l'adresse de l'appli ouverte (prod ou canal test), pour retomber sur la même base.
 const adresseAppli = () => new URL('./', location.href).href;
 
@@ -40,8 +41,8 @@ const lireCode = () => { try { return localStorage.getItem(LS_CODE); } catch { r
 const lireEtat = () => { try { return JSON.parse(localStorage.getItem(LS_ETAT)) || null; } catch { return null; } };
 const ecrireEtat = (e) => { try { e ? localStorage.setItem(LS_ETAT, JSON.stringify(e)) : localStorage.removeItem(LS_ETAT); } catch { } };
 
-async function appel(methode, id, corps) {
-    const url = methode === 'POST' ? URL_SERVEUR : `${URL_SERVEUR}?id=${id}`;
+async function appel(methode, id, corps, suite = '') {
+    const url = methode === 'POST' ? URL_SERVEUR : `${URL_SERVEUR}?id=${id}${suite}`;
     const res = await fetch(url, {
         method: methode, cache: 'no-store',
         headers: corps ? { 'Content-Type': 'application/json' } : undefined,
@@ -111,6 +112,84 @@ async function _synchroniser(choix, essai = 1) {
     }
     ecrireEtat({ rev: env.json.rev, empreinte: empLocale, date: maintenant });
     return { action };
+}
+
+const VOLS_INTERVALLE_MS = 60000;
+const VOLS_REQUETES_MAX = 12;
+let _volsEnCours = null, _volsDernier = 0, _volsRelance = false;
+export function synchroniserVols({ force = false } = {}) {
+    if (_volsEnCours) { if (force) _volsRelance = true; return _volsEnCours; }
+    if (!force && Date.now() - _volsDernier < VOLS_INTERVALLE_MS) return Promise.resolve(null);
+    _volsDernier = Date.now();
+    _volsEnCours = _synchroniserVols().catch(() => null).finally(() => {
+        _volsEnCours = null;
+        if (_volsRelance) { _volsRelance = false; synchroniserVols({ force: true }); }
+    });
+    return _volsEnCours;
+}
+async function _synchroniserVols() {
+    const code = lireCode();
+    if (!code) return null;
+    const [gv, sv] = await Promise.all([import('./gps-vols.js'), import('./sync-vols.js')]);
+    const id = await identifiantDuCode(code);
+    let budget = VOLS_REQUETES_MAX;
+
+    const attente = gv.effacementsEnAttente();
+    const envoyes = [];
+    for (const e of attente) {
+        if (budget <= 0) break;
+        budget--;
+        const r = await appel('DELETE', id, null, `&vol=${await identifiantVol(code, e.id)}${e.purge ? '&purge=1' : ''}`);
+        if (r.status !== 200) break;
+        envoyes.push(e.id);
+    }
+    gv.oublierEffacements(envoyes);
+    const ignores = await Promise.all(attente.filter(e => !envoyes.includes(e.id)).map(e => identifiantVol(code, e.id)));
+
+    if (budget-- <= 0) return null;
+    const liste = await appel('GET', id, null, '&vols=liste');
+    if (liste.status !== 200 || !Array.isArray(liste.json?.vols)) return null;
+    const tous = await gv.volAll();
+    const locaux = await Promise.all(tous.map(async v => ({
+        id: v.id, v: await identifiantVol(code, v.id), termine: !!v.endedAt && (v.pts?.length || 0) >= 2,
+    })));
+    const plan = sv.planifierVols({ locaux, serveur: liste.json.vols, ignores });
+    let recus = 0;
+    for (const lid of plan.aEffacerIci) { await gv.volDel(lid); recus++; }
+
+    for (let i = 0; i < plan.aRecevoir.length && budget > 0; i += sv.VOLS_PAR_ENVOI) {
+        budget--;
+        const r = await appel('GET', id, null, `&vols=${plan.aRecevoir.slice(i, i + sv.VOLS_PAR_ENVOI).join(',')}`);
+        if (r.status !== 200 || !Array.isArray(r.json?.vols)) break;
+        for (const { blob } of r.json.vols) {
+            try {
+                const vol = await sv.deballerVol(code, blob);
+                if (await gv.volSave(vol, null, null, { signaler: false })) recus++;
+            } catch { }
+        }
+    }
+
+    const parId = new Map(tous.map(v => [v.id, v]));
+    let lot = [];
+    const envoyerLot = async () => {
+        if (!lot.length) return true;
+        budget--;
+        const r = await appel('POST', id, { id, vols: lot });
+        lot = [];
+        return r.status === 200;
+    };
+    for (const lid of plan.aEnvoyer) {
+        if (budget <= 0) break;
+        const vol = parId.get(lid);
+        const blob = vol ? await sv.emballerVol(code, vol) : null;
+        if (!blob) continue;
+        lot.push({ v: await identifiantVol(code, lid), blob });
+        if (lot.length >= sv.VOLS_PAR_ENVOI && !await envoyerLot()) { lot = []; break; }
+    }
+    if (budget > 0) await envoyerLot();
+
+    if (recus) gv.evenementsVols.dispatchEvent(new Event('recus'));
+    return { recus };
 }
 
 // ─── Fenêtre ─────────────────────────────────────────────────────────────
@@ -221,6 +300,7 @@ async function _lancer(choix = null) {
     try { r = await synchroniser(choix); } catch { r = { action: 'erreur', erreur: t('syncErrReseau') }; }
     if (r.conflit) { _message = { conflit: true }; _rendre(); return; }
     if (r.action === 'erreur') { _message = { texte: r.erreur, erreur: true }; _rendre(); return; }
+    if (!r.recu) await synchroniserVols({ force: true });
     if (r.recu) { _message = { texte: t('syncRecu') }; _rendre(); setTimeout(() => location.reload(), 1200); return; }
     _message = { texte: r.action === 'envoyer' ? t('syncEnvoye') : t('syncAJour') };
     _rendre();
@@ -245,14 +325,14 @@ async function _agir(act) {
     if (act === 'prendre-serveur') { await _lancer('serveur'); return; }
     if (act === 'desactiver') {
         if (!await confirmerIntegre({ titre: t('syncDesactiver'), message: t('syncConfirmDesactiver'), ok: t('syncDesactiver'), icone: 'log-out' })) return;
-        localStorage.removeItem(LS_CODE); ecrireEtat(null); _message = null; _rendre(); return;
+        localStorage.removeItem(LS_CODE); localStorage.removeItem(LS_VOLS_EFFACES); ecrireEtat(null); _message = null; _rendre(); return;
     }
     if (act === 'effacer') {
         if (!await confirmerIntegre({ titre: t('syncEffacer'), message: t('syncConfirmEffacer'), ok: t('syncEffacer') })) return;
         try {
             const r = await appel('DELETE', await identifiantDuCode(lireCode()));
             if (r.status !== 200) throw new Error();
-            localStorage.removeItem(LS_CODE); ecrireEtat(null);
+            localStorage.removeItem(LS_CODE); localStorage.removeItem(LS_VOLS_EFFACES); ecrireEtat(null);
             _message = { texte: t('syncEfface') };
         } catch { _message = { texte: t('syncErrServeur'), erreur: true }; }
         _rendre();
@@ -301,9 +381,18 @@ export function initSynchro() {
             else if (r.recu && !sessionStorage.getItem('sync-recharge')) {
                 sessionStorage.setItem('sync-recharge', '1');
                 location.reload();
+                return;
             }
+            if (r.action !== 'erreur') await synchroniserVols();
         } catch { }
     }, 1500);
     document.addEventListener('fleet-changed', _programmer);
-    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') synchroniser().catch(() => {}); });
+    document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'hidden') synchroniser().then(() => synchroniserVols()).catch(() => {});
+    });
+    let minuterieVols = null;
+    import('./gps-vols.js').then(gv => gv.evenementsVols.addEventListener('changement', () => {
+        clearTimeout(minuterieVols);
+        minuterieVols = setTimeout(() => synchroniserVols({ force: true }), 4000);
+    })).catch(() => {});
 }
