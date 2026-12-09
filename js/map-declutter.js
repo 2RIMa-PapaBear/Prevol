@@ -25,6 +25,11 @@ const SOURCES = [
     { prio: 2, sel: '.rp-label', cible: (el) => el },
 ];
 
+export function enCoursDeRetrait(el) {
+    const bulle = el?.closest?.('.leaflet-tooltip, .leaflet-popup');
+    return !!bulle && (bulle.style.opacity === '0' || !bulle.parentNode);
+}
+
 export function decluttrerCarte(map) {
     const cont = map?.getContainer?.();
     if (!cont || !cont.isConnected) return;
@@ -33,6 +38,7 @@ export function decluttrerCarte(map) {
     const cibles = [];
     for (const s of SOURCES) {
         cont.querySelectorAll(s.sel).forEach(el => {
+            if (enCoursDeRetrait(el)) return;
             const r = el.getBoundingClientRect();
             if (!r.width || !r.height) return;
             cibles.push(s.cible(el));

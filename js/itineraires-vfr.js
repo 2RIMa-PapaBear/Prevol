@@ -154,8 +154,13 @@ export function createItinerairesVfrLayer(map) {
     let statuts = null;
     const prevenir = () => { for (const f of ecouteurs) f(); };
 
+    let ouvert = null;
+    let enAttente = false;
+
     function dessiner() {
         if (!groupe) return;
+        if (ouvert && groupe.hasLayer(ouvert)) { enAttente = true; return; }
+        enAttente = false;
         groupe.clearLayers();
         if (!visible() || !donnees || map.getZoom() < ITI_ZOOM_MIN) return;
         const vue = map.getBounds().pad(0.3);
@@ -216,7 +221,15 @@ export function createItinerairesVfrLayer(map) {
         if (visible() && !donnees) charger().then(dessiner);
         else dessiner();
     };
+    const surOuverture = (e) => { if (groupe?.hasLayer(e.popup?._source)) ouvert = e.popup._source; };
+    const surFermeture = (e) => {
+        if (!ouvert || e.popup?._source !== ouvert) return;
+        ouvert = null;
+        if (enAttente) dessiner();
+    };
     map.on('moveend zoomend', surVue);
+    map.on('popupopen', surOuverture);
+    map.on('popupclose', surFermeture);
     surVue();
 
     return {
@@ -234,6 +247,8 @@ export function createItinerairesVfrLayer(map) {
         ecouter(f) { ecouteurs.add(f); return () => ecouteurs.delete(f); },
         destroy() {
             map.off('moveend zoomend', surVue);
+            map.off('popupopen', surOuverture);
+            map.off('popupclose', surFermeture);
             if (groupe) { map.removeLayer(groupe); groupe = null; }
         },
     };
