@@ -346,17 +346,18 @@
 </details>
 
 <h3>Synchroniser vos appareils</h3>
-<p class="en-bref">Un code secret relie vos appareils, sans compte : flotte, favoris et réglages se synchronisent seuls, chiffrés avant l'envoi. Gardez le code : perdu, personne ne peut le retrouver.</p>
+<p class="en-bref">Un code secret relie vos appareils, sans compte : flotte, favoris, réglages et vols enregistrés se synchronisent seuls, chiffrés avant l'envoi. Gardez le code : perdu, personne ne peut le retrouver.</p>
 <details class="detail"><summary>Tous les détails</summary>
-<p>Retrouvez votre flotte, vos favoris et vos réglages (langue, thème, fond de carte, rayon NOTAM, minima locaux, chargements du centrage) sur le téléphone et l'ordinateur, sans compte ni adresse e-mail. Un code secret relie vos appareils.</p>
+<p>Retrouvez votre flotte, vos favoris, vos réglages (langue, thème, fond de carte, rayon NOTAM, minima locaux, chargements du centrage) et vos vols enregistrés au GPS sur le téléphone et l'ordinateur, sans compte ni adresse e-mail. Un code secret relie vos appareils.</p>
 <ul>
 <li><strong>Premier appareil</strong> : Réglages › Synchronisation › Créer un code. Notez le code affiché, puis « J'ai noté le code, activer ».</li>
 <li><strong>Autre appareil</strong> : scannez le QR code avec l'appareil photo, le code est rempli tout seul ; ou saisissez-le dans Réglages › Synchronisation (minuscules, espaces et tirets acceptés), puis « Utiliser ce code ».</li>
 <li><strong>Ensuite, rien à faire</strong> : la synchronisation part à l'ouverture de l'appli, quelques secondes après une modification de la flotte et quand vous quittez l'appli. Un appareil qui reçoit des données recharge la page. « Synchroniser maintenant » force un échange.</li>
+<li><strong>Vols enregistrés</strong> : un vol terminé passe sur vos autres appareils quelques secondes après l'arrêt du suivi GPS, avec sa trace, son altitude et sa vitesse ; il s'exporte ensuite depuis n'importe lequel. Un vol supprimé à la main l'est sur tous vos appareils. Un vol reçu ne remplace jamais celui de l'appareil qui l'a enregistré. Sur un long vol, les points peuvent être espacés de quelques secondes (virages et changements d'altitude toujours gardés) ; l'appareil qui a enregistré le vol garde tous les points. Les 50 derniers vols sont gardés. Une première synchronisation de nombreux vols se fait en plusieurs fois.</li>
 <li><strong>Deux appareils modifiés chacun de leur côté</strong> : l'appli vous demande quelle version garder, « Garder cet appareil » ou « Prendre les données du serveur ».</li>
 <li><strong>Confidentialité</strong> : les données sont chiffrées sur votre appareil avant l'envoi. Le serveur ne garde qu'un bloc illisible ; sans votre code, personne ne peut le lire, pas même l'auteur de Prévol.</li>
 <li><strong>Code perdu = données du serveur perdues</strong> : personne ne peut le retrouver. Gardez-le en lieu sûr ; « Afficher le code » le montre sur un appareil déjà relié. L'export de la flotte en fichier reste disponible.</li>
-<li><strong>Désactiver sur cet appareil</strong> oublie le code, sans rien effacer. Effacer du serveur supprime le bloc chiffré pour tous vos appareils ; les données de chaque appareil restent en place. Un bloc qui n'a servi à aucun appareil depuis 400 jours est effacé.</li>
+<li><strong>Désactiver sur cet appareil</strong> oublie le code, sans rien effacer. Effacer du serveur supprime le bloc chiffré et les vols pour tous vos appareils ; les données de chaque appareil restent en place. Un bloc qui n'a servi à aucun appareil depuis 400 jours est effacé.</li>
 </ul>
 </details>
 
@@ -511,7 +512,7 @@
 </tbody>
 </table>
 <p><strong>Vols enregistrés</strong> : chaque session de suivi est enregistrée automatiquement sur le téléphone (position, altitude, vitesse, cap, heure) — les sessions de moins de 5 minutes ne sont pas conservées.</p>
-<p>Le bouton <span class="demo-btn"><i data-lucide="download"></i> Vols</span> de la barre liste vos vols : affichez la trace sur la carte (bouton « Trace »), exportez-la en GPX, KML ou <strong>CSV G1000</strong>, ou supprimez-la.</p>
+<p>Le bouton <span class="demo-btn"><i data-lucide="download"></i> Vols</span> de la barre liste vos vols : affichez la trace sur la carte (bouton « Trace »), exportez-la en GPX, KML ou <strong>CSV G1000</strong>, ou supprimez-la. Avec la synchronisation activée, vos vols se retrouvent sur vos autres appareils (voir « Synchroniser vos appareils »).</p>
 <p>Exemple : après un vol de 1 h 20, ouvrez « Vols », touchez GPX — le fichier se télécharge et s'ouvre dans Google Earth ou votre carnet de vol.</p>
 <p><strong>Infos en vol</strong> : touchez l'avion sur la carte — vitesse sol (kt), altitude GPS (ft), route vraie, temps de vol et temps de suivi s'affichent à la demande, rafraîchis en continu.</p>
 <p>Si le GPS ne donne plus de position pendant 10 s, l'avion se grise et une étiquette rouge indique l'âge de la dernière position connue.</p>
