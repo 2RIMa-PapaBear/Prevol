@@ -6,7 +6,7 @@ import vm from 'node:vm';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { analyserEnr331, analyserMediterranee, lireFixesAixm, accrocherAuxVrp } from './lib/itineraires-vfr.mjs';
-import { lireStatutsVac } from './lib/statut-vac.mjs';
+import { lireVacs } from './lib/statut-vac.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const OUT = path.join(ROOT, 'data', 'itineraires-vfr.json');
@@ -69,6 +69,40 @@ function geomag() {
     return (lat, lon) => g.field(lat, lon, 0).declination;
 }
 
+const _cle3 = (lat, lon) => `${lat.toFixed(3)},${lon.toFixed(3)}`;
+
+export function itinerairesVac(cheminements, terrains, existants) {
+    const connus = existants.map(it => new Set(it.branches.flat().map(p => _cle3(p[0], p[1]))));
+    const res = [];
+    for (const [code, liens] of Object.entries(cheminements).sort(([a], [b]) => a.localeCompare(b))) {
+        const ad = terrains[code];
+        const point = (v) => v
+            ? [Math.round(v.lat * 1e5) / 1e5, Math.round(v.lon * 1e5) / 1e5, v.name.split('-').slice(1).join('-'), v.desc || null]
+            : [Math.round(ad.lat * 1e5) / 1e5, Math.round(ad.lon * 1e5) / 1e5, code, ad.nom];
+        const obligatoire = ad.horAtsCode ? 'obligatoire-radio' : 'obligatoire-sans-radio';
+        const garde = liens.filter(l => {
+            const a = _cle3(l.a.lat, l.a.lon), b = l.b ? _cle3(l.b.lat, l.b.lon) : null;
+            return !b || !connus.some(s => s.has(a) && s.has(b));
+        });
+        if (!garde.length) continue;
+        const cats = garde.map(l => [l.tirets ? 'recommande' : obligatoire]);
+        const toutes = [...new Set(cats.flat())];
+        res.push({
+            fir: null,
+            zone: `${ad.nom} (${code})`,
+            nom: null,
+            src: `VAC ${code}`,
+            horsEspaces: false,
+            cat: toutes.length === 1 ? toutes[0] : 'mixte',
+            segments: toutes.length === 1 ? undefined : cats,
+            alt: null,
+            rem: null,
+            branches: garde.map(l => [point(l.a), point(l.b)]),
+        });
+    }
+    return res;
+}
+
 async function main() {
     const args = Object.fromEntries(process.argv.slice(2).map(a => a.replace(/^--/, '').split('=')));
     let html, airac;
@@ -101,14 +135,19 @@ async function main() {
     if (!args['sans-vac']) {
         const terrains = Object.fromEntries(lire('sia-airfields.json').items.map(a => [a.code, a]));
         process.stdout.write(`Lecture des symboles sur les cartes VAC (${points.size} points)…`);
-        const vac = await lireStatutsVac(ROOT, [...points.values()], { terrains, vrps, journal: () => process.stdout.write('.') });
+        const vac = await lireVacs(ROOT, [...points.values()], { terrains, vrps, journal: () => process.stdout.write('.') });
         process.stdout.write('\n');
-        Object.assign(reports, vac);
+        Object.assign(reports, vac.statuts);
+        const ajoutes = itinerairesVac(vac.cheminements, terrains, itineraires);
+        itineraires.push(...ajoutes);
+        const traces = new Set(itineraires.flatMap(it => it.branches.flat().map(p => `${p[0]},${p[1]}`)));
+        for (const k of Object.keys(reports)) if (!traces.has(k)) delete reports[k];
+        console.log(`${ajoutes.length} terrains avec des cheminements lus sur la carte VAC (${ajoutes.reduce((s, i) => s + i.branches.length, 0)} tronçons)`);
     }
     fs.writeFileSync(OUT, JSON.stringify({
         generatedAt: new Date().toISOString(),
         airac,
-        source: 'SIA eAIP France ENR 3.3.1 (itinéraires de transit VFR de jour) et ENR 3.3.3 (survol de la Méditerranée occidentale)',
+        source: 'SIA eAIP France ENR 3.3.1 (itinéraires de transit VFR de jour), ENR 3.3.3 (survol de la Méditerranée occidentale) et cartes VAC (cheminements)',
         itineraires,
         reports,
     }, null, 1));

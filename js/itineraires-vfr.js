@@ -89,18 +89,23 @@ export function ficheItineraire(it, airac, fr = true) {
         : Array.isArray(it.reportObligatoire) ? `${fr ? 'Point de report obligatoire' : 'Compulsory reporting point'} : ${escapeHtml(it.reportObligatoire.join(', '))}` : '';
     return etiquetteHtml({
         couleur: ITI_COULEUR,
-        type: `${it.src === 'ENR 3.3.3' ? (fr ? 'Itinéraire VFR de survol maritime' : 'VFR sea crossing route') : (fr ? 'Itinéraire VFR de jour' : 'Day VFR route')} · ${attributs}`,
+        type: `${it.src === 'ENR 3.3.3' ? (fr ? 'Itinéraire VFR de survol maritime' : 'VFR sea crossing route') : /^VAC /.test(it.src || '') ? (fr ? 'Cheminement VFR de la carte VAC' : 'VFR route from the VAC chart') : (fr ? 'Itinéraire VFR de jour' : 'Day VFR route')} · ${attributs}`,
         nom: escapeHtml(it.zone),
         sousNom: it.nom ? escapeHtml(it.nom) : '',
         lignes: [
             it.alt ? [fr ? 'Altitude' : 'Altitude', escapeHtml(it.alt)] : '',
-            ...trajets.map((t, i) => [trajets.length > 1 ? `${fr ? 'Variante' : 'Option'} ${i + 1}` : (fr ? 'Points' : 'Points'), t]),
+            ...(/^VAC /.test(it.src || '')
+                ? [[fr ? 'Tronçons' : 'Segments', trajets.join(' · ')]]
+                : trajets.map((t, i) => [trajets.length > 1 ? `${fr ? 'Variante' : 'Option'} ${i + 1}` : (fr ? 'Points' : 'Points'), t])),
             ...tronconsHtml,
             report,
         ],
         bloc: it.rem ? escapeHtml(it.rem) : '',
         note: `${calc ? (fr ? '* Position calculée depuis la radiale et la distance du VOR publiées (précision de l’ordre de 1 NM). ' : '* Position computed from the published VOR radial and distance (accuracy about 1 NM). ') : ''}`
-            + `${fr ? 'Source : SIA, AIP' : 'Source: SIA, AIP'} ${escapeHtml(it.src || 'ENR 3.3.1')}${airac ? ` · AIRAC ${escapeHtml(airac)}` : ''}`,
+            + (/^VAC /.test(it.src || '')
+                ? (fr ? `Source : SIA, carte ${escapeHtml(it.src)}, tracé relevé sur la carte` : `Source: SIA, ${escapeHtml(it.src)} chart, traced from the chart`)
+                : `${fr ? 'Source : SIA, AIP' : 'Source: SIA, AIP'} ${escapeHtml(it.src || 'ENR 3.3.1')}`)
+            + `${airac ? ` · AIRAC ${escapeHtml(airac)}` : ''}`,
     });
 }
 
@@ -221,7 +226,10 @@ export function createItinerairesVfrLayer(map) {
         if (visible() && !donnees) charger().then(dessiner);
         else dessiner();
     };
-    const surOuverture = (e) => { if (groupe?.hasLayer(e.popup?._source)) ouvert = e.popup._source; };
+    const surOuverture = (e) => {
+        const source = e.popup?._source;
+        if (source && groupe?.hasLayer(source)) ouvert = source;
+    };
     const surFermeture = (e) => {
         if (!ouvert || e.popup?._source !== ouvert) return;
         ouvert = null;

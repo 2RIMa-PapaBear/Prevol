@@ -1,7 +1,7 @@
 {
- "generatedAt": "2026-12-08T18:16:21.415Z",
+ "generatedAt": "2026-12-11T14:46:17.396Z",
  "airac": "2026-11-26",
- "source": "SIA eAIP France ENR 3.3.1 (itinéraires de transit VFR de jour) et ENR 3.3.3 (survol de la Méditerranée occidentale)",
+ "source": "SIA eAIP France ENR 3.3.1 (itinéraires de transit VFR de jour), ENR 3.3.3 (survol de la Méditerranée occidentale) et cartes VAC (cheminements)",
  "itineraires": [
   {
    "fir": "FIR BORDEAUX",
@@ -3808,6 +3808,3568 @@
      ]
     ]
    ]
+  },
+  {
+   "fir": null,
+   "zone": "ALBERT BRAY (LFAQ)",
+   "nom": null,
+   "src": "VAC LFAQ",
+   "horsEspaces": false,
+   "cat": "obligatoire-radio",
+   "alt": null,
+   "rem": null,
+   "branches": [
+    [
+     [
+      49.90556,
+      2.6325,
+      "WA",
+      "Mémorial à l'Ouest de Cerisy"
+     ],
+     [
+      49.88694,
+      2.51167,
+      "W",
+      "Mémorial au Sud de Corbie"
+     ]
+    ],
+    [
+     [
+      49.90556,
+      2.6325,
+      "WA",
+      "Mémorial à l'Ouest de Cerisy"
+     ],
+     [
+      49.97006,
+      2.69262,
+      "LFAQ",
+      "ALBERT BRAY"
+     ]
+    ],
+    [
+     [
+      49.92389,
+      2.75972,
+      "SA",
+      "Village de Cappy sur le canal de la Somme."
+     ],
+     [
+      49.87389,
+      2.83472,
+      "S",
+      "Intersection D1029 et autoroute A1."
+     ]
+    ],
+    [
+     [
+      49.92389,
+      2.75972,
+      "SA",
+      "Village de Cappy sur le canal de la Somme."
+     ],
+     [
+      49.97006,
+      2.69262,
+      "LFAQ",
+      "ALBERT BRAY"
+     ]
+    ],
+    [
+     [
+      50.01611,
+      2.67333,
+      "NA",
+      "Extrémité Nord du parc d'activité Henry Potez."
+     ],
+     [
+      50.06556,
+      2.66222,
+      "N",
+      "Village de Hamel sur la D50."
+     ]
+    ],
+    [
+     [
+      50.01611,
+      2.67333,
+      "NA",
+      "Extrémité Nord du parc d'activité Henry Potez."
+     ],
+     [
+      49.97006,
+      2.69262,
+      "LFAQ",
+      "ALBERT BRAY"
+     ]
+    ]
+   ]
+  },
+  {
+   "fir": null,
+   "zone": "LE TOUQUET ELIZABETH II (LFAT)",
+   "nom": null,
+   "src": "VAC LFAT",
+   "horsEspaces": false,
+   "cat": "obligatoire-radio",
+   "alt": null,
+   "rem": null,
+   "branches": [
+    [
+     [
+      50.63528,
+      1.57667,
+      "NA",
+      "Plage de Hardelot."
+     ],
+     [
+      50.58083,
+      1.57889,
+      "NB",
+      "Nord de la plage de Sainte-Cécile, travers Ouest du camping."
+     ]
+    ],
+    [
+     [
+      50.58083,
+      1.57889,
+      "NB",
+      "Nord de la plage de Sainte-Cécile, travers Ouest du camping."
+     ],
+     [
+      50.51485,
+      1.62758,
+      "LFAT",
+      "LE TOUQUET ELIZABETH II"
+     ]
+    ],
+    [
+     [
+      50.41806,
+      1.64778,
+      "S",
+      "Ville de Rang du Fliers."
+     ],
+     [
+      50.51485,
+      1.62758,
+      "LFAT",
+      "LE TOUQUET ELIZABETH II"
+     ]
+    ],
+    [
+     [
+      50.49056,
+      1.71944,
+      "EA",
+      "Intersection ligne haute tension avec la Canche."
+     ],
+     [
+      50.51485,
+      1.62758,
+      "LFAT",
+      "LE TOUQUET ELIZABETH II"
+     ]
+    ]
+   ]
+  },
+  {
+   "fir": null,
+   "zone": "AGEN LA GARENNE (LFBA)",
+   "nom": null,
+   "src": "VAC LFBA",
+   "horsEspaces": false,
+   "cat": "obligatoire-radio",
+   "alt": null,
+   "rem": null,
+   "branches": [
+    [
+     [
+      44.11142,
+      0.53128,
+      "WB",
+      "Village de LAPLUME"
+     ],
+     [
+      44.22861,
+      0.35197,
+      "W",
+      "Silos de FEUGAROLLE"
+     ]
+    ],
+    [
+     [
+      44.11142,
+      0.53128,
+      "WB",
+      "Village de LAPLUME"
+     ],
+     [
+      44.17471,
+      0.59062,
+      "LFBA",
+      "AGEN LA GARENNE"
+     ]
+    ],
+    [
+     [
+      44.21414,
+      0.48469,
+      "WA",
+      "Village de SERIGNAC"
+     ],
+     [
+      44.22861,
+      0.35197,
+      "W",
+      "Silos de FEUGAROLLE"
+     ]
+    ],
+    [
+     [
+      44.21414,
+      0.48469,
+      "WA",
+      "Village de SERIGNAC"
+     ],
+     [
+      44.17471,
+      0.59062,
+      "LFBA",
+      "AGEN LA GARENNE"
+     ]
+    ],
+    [
+     [
+      44.13486,
+      0.66058,
+      "SA",
+      "Village de LAYRAC"
+     ],
+     [
+      44.17471,
+      0.59062,
+      "LFBA",
+      "AGEN LA GARENNE"
+     ]
+    ],
+    [
+     [
+      44.19283,
+      0.64653,
+      "NA",
+      "Pont RN113/voie ferrée"
+     ],
+     [
+      44.17471,
+      0.59062,
+      "LFBA",
+      "AGEN LA GARENNE"
+     ]
+    ]
+   ]
+  },
+  {
+   "fir": null,
+   "zone": "BORDEAUX MERIGNAC (LFBD)",
+   "nom": null,
+   "src": "VAC LFBD",
+   "horsEspaces": false,
+   "cat": "obligatoire-sans-radio",
+   "alt": null,
+   "rem": null,
+   "branches": [
+    [
+     [
+      44.89361,
+      -0.66889,
+      "EA",
+      "Carrefour D1215/D1 Le Taillan"
+     ],
+     [
+      45.00833,
+      -0.6125,
+      "NE",
+      "Macau"
+     ]
+    ],
+    [
+     [
+      44.89361,
+      -0.66889,
+      "EA",
+      "Carrefour D1215/D1 Le Taillan"
+     ],
+     [
+      44.82865,
+      -0.71534,
+      "LFBD",
+      "BORDEAUX MERIGNAC"
+     ]
+    ],
+    [
+     [
+      44.70417,
+      -0.77,
+      "SW",
+      "Antenne croix d'Hins"
+     ],
+     [
+      44.76972,
+      -0.77111,
+      "OA",
+      "Usine déchetterie"
+     ]
+    ],
+    [
+     [
+      44.76972,
+      -0.77111,
+      "OA",
+      "Usine déchetterie"
+     ],
+     [
+      44.82865,
+      -0.71534,
+      "LFBD",
+      "BORDEAUX MERIGNAC"
+     ]
+    ]
+   ]
+  },
+  {
+   "fir": null,
+   "zone": "BERGERAC DORDOGNE PERIGORD (LFBE)",
+   "nom": null,
+   "src": "VAC LFBE",
+   "horsEspaces": false,
+   "cat": "obligatoire-radio",
+   "alt": null,
+   "rem": null,
+   "branches": [
+    [
+     [
+      44.66769,
+      0.39642,
+      "SW",
+      "Village de Eymet (Eglise)"
+     ],
+     [
+      44.77519,
+      0.52186,
+      "SA",
+      "Village de Colombier (château d'eau)"
+     ]
+    ],
+    [
+     [
+      44.87544,
+      0.54867,
+      "NA",
+      "Village de Pélissous (Château d'eau)"
+     ],
+     [
+      44.93125,
+      0.43036,
+      "NW",
+      "Croisement route D709 - ligne HT"
+     ]
+    ],
+    [
+     [
+      44.87544,
+      0.54867,
+      "NA",
+      "Village de Pélissous (Château d'eau)"
+     ],
+     [
+      44.91942,
+      0.56075,
+      "NE",
+      "Croisement route N21 - Ligne HT"
+     ]
+    ],
+    [
+     [
+      44.87544,
+      0.54867,
+      "NA",
+      "Village de Pélissous (Château d'eau)"
+     ],
+     [
+      44.82443,
+      0.52053,
+      "LFBE",
+      "BERGERAC DORDOGNE PERIGORD"
+     ]
+    ],
+    [
+     [
+      44.77519,
+      0.52186,
+      "SA",
+      "Village de Colombier (château d'eau)"
+     ],
+     [
+      44.73031,
+      0.60719,
+      "SE",
+      "Eglise du village de Issigeac"
+     ]
+    ],
+    [
+     [
+      44.77519,
+      0.52186,
+      "SA",
+      "Village de Colombier (château d'eau)"
+     ],
+     [
+      44.82443,
+      0.52053,
+      "LFBE",
+      "BERGERAC DORDOGNE PERIGORD"
+     ]
+    ]
+   ]
+  },
+  {
+   "fir": null,
+   "zone": "LA ROCHELLE ILE DE RE (LFBH)",
+   "nom": null,
+   "src": "VAC LFBH",
+   "horsEspaces": false,
+   "cat": "obligatoire-sans-radio",
+   "alt": null,
+   "rem": null,
+   "branches": [
+    [
+     [
+      46.12139,
+      -1.11,
+      "SA",
+      "Virage en forme de \"S\" de la RN137"
+     ],
+     [
+      46.07556,
+      -1.07667,
+      "S",
+      "Hippodrome de CHATELAILLON"
+     ]
+    ],
+    [
+     [
+      46.23444,
+      -1.15972,
+      "NA",
+      "Lieu-dit LA PELLE"
+     ],
+     [
+      46.205,
+      -1.10222,
+      "EA",
+      "Village de ST XANDRE"
+     ]
+    ],
+    [
+     [
+      46.23444,
+      -1.15972,
+      "NA",
+      "Lieu-dit LA PELLE"
+     ],
+     [
+      46.295,
+      -1.10639,
+      "N",
+      "Village de CHARRON"
+     ]
+    ],
+    [
+     [
+      46.2025,
+      -1.02778,
+      "E",
+      "Lieu-dit USSEAU-Rond-point N137/N11"
+     ],
+     [
+      46.205,
+      -1.10222,
+      "EA",
+      "Village de ST XANDRE"
+     ]
+    ],
+    [
+     [
+      46.2025,
+      -1.02778,
+      "E",
+      "Lieu-dit USSEAU-Rond-point N137/N11"
+     ],
+     [
+      46.07556,
+      -1.07667,
+      "S",
+      "Hippodrome de CHATELAILLON"
+     ]
+    ],
+    [
+     [
+      46.2025,
+      -1.02778,
+      "E",
+      "Lieu-dit USSEAU-Rond-point N137/N11"
+     ],
+     [
+      46.295,
+      -1.10639,
+      "N",
+      "Village de CHARRON"
+     ]
+    ]
+   ]
+  },
+  {
+   "fir": null,
+   "zone": "LIMOGES BELLEGARDE (LFBL)",
+   "nom": null,
+   "src": "VAC LFBL",
+   "horsEspaces": false,
+   "cat": "obligatoire-sans-radio",
+   "alt": null,
+   "rem": null,
+   "branches": [
+    [
+     [
+      45.76667,
+      1.23944,
+      "SA",
+      "Carrière"
+     ],
+     [
+      45.86076,
+      1.18031,
+      "LFBL",
+      "LIMOGES BELLEGARDE"
+     ]
+    ],
+    [
+     [
+      45.93333,
+      1.03333,
+      "NW",
+      "Oradour Sur Glane"
+     ],
+     [
+      45.86667,
+      1.08333,
+      "WA",
+      "Carrière"
+     ]
+    ],
+    [
+     [
+      45.86667,
+      1.08333,
+      "WA",
+      "Carrière"
+     ],
+     [
+      45.86076,
+      1.18031,
+      "LFBL",
+      "LIMOGES BELLEGARDE"
+     ]
+    ],
+    [
+     [
+      45.895,
+      1.29389,
+      "EA",
+      "Echangeur routier"
+     ],
+     [
+      45.88333,
+      1.4,
+      "E",
+      "Saint Priest Taurion"
+     ]
+    ]
+   ]
+  },
+  {
+   "fir": null,
+   "zone": "PAU PYRENEES (LFBP)",
+   "nom": null,
+   "src": "VAC LFBP",
+   "horsEspaces": false,
+   "cat": "obligatoire-sans-radio",
+   "alt": null,
+   "rem": null,
+   "branches": [
+    [
+     [
+      43.32111,
+      -0.57778,
+      "SW",
+      "Monein"
+     ],
+     [
+      43.3799,
+      -0.41851,
+      "LFBP",
+      "PAU PYRENEES"
+     ]
+    ],
+    [
+     [
+      43.46,
+      -0.32278,
+      "NE",
+      "Intersection RN 134 / D 944"
+     ],
+     [
+      43.42,
+      -0.34611,
+      "NA",
+      "Navaillès Angos : Château d'eau"
+     ]
+    ]
+   ]
+  },
+  {
+   "fir": null,
+   "zone": "ANGOULEME BRIE CHAMPNIERS (LFBU)",
+   "nom": null,
+   "src": "VAC LFBU",
+   "horsEspaces": false,
+   "cat": "recommande",
+   "alt": null,
+   "rem": null,
+   "branches": [
+    [
+     [
+      45.81056,
+      0.1925,
+      "NW",
+      "Intersection N10 et D15"
+     ],
+     [
+      45.79361,
+      0.29361,
+      "NE",
+      "Carrière au Nord de la forêt de la Braconne"
+     ]
+    ]
+   ]
+  },
+  {
+   "fir": null,
+   "zone": "DAX SEYRESSE (LFBY)",
+   "nom": null,
+   "src": "VAC LFBY",
+   "horsEspaces": false,
+   "cat": "obligatoire-sans-radio",
+   "alt": null,
+   "rem": null,
+   "branches": [
+    [
+     [
+      43.64528,
+      -1.01389,
+      "E",
+      "Bâtiment Est de la carrière de Bénesse"
+     ],
+     [
+      43.68917,
+      -1.06889,
+      "LFBY",
+      "DAX SEYRESSE"
+     ]
+    ]
+   ]
+  },
+  {
+   "fir": null,
+   "zone": "BIARRITZ PAYS BASQUE (LFBZ)",
+   "nom": null,
+   "src": "VAC LFBZ",
+   "horsEspaces": false,
+   "cat": "mixte",
+   "segments": [
+    [
+     "obligatoire-radio"
+    ],
+    [
+     "obligatoire-radio"
+    ],
+    [
+     "obligatoire-radio"
+    ],
+    [
+     "obligatoire-radio"
+    ],
+    [
+     "obligatoire-radio"
+    ],
+    [
+     "recommande"
+    ]
+   ],
+   "alt": null,
+   "rem": null,
+   "branches": [
+    [
+     [
+      43.65583,
+      -1.44833,
+      "NC",
+      "Capbreton : phare digue Nord"
+     ],
+     [
+      43.53028,
+      -1.52361,
+      "NA",
+      "Embouchure de l'Adour"
+     ]
+    ],
+    [
+     [
+      43.49278,
+      -1.5525,
+      "NP",
+      "Phare de Biarritz"
+     ],
+     [
+      43.43222,
+      -1.60083,
+      "SB",
+      "Bidard-plage du centre"
+     ]
+    ],
+    [
+     [
+      43.49278,
+      -1.5525,
+      "NP",
+      "Phare de Biarritz"
+     ],
+     [
+      43.53028,
+      -1.52361,
+      "NA",
+      "Embouchure de l'Adour"
+     ]
+    ],
+    [
+     [
+      43.43222,
+      -1.60083,
+      "SB",
+      "Bidard-plage du centre"
+     ],
+     [
+      43.40167,
+      -1.66,
+      "SW",
+      "Chapelle Nord baie de St-Jean-de-Luz"
+     ]
+    ],
+    [
+     [
+      43.53028,
+      -1.52361,
+      "NA",
+      "Embouchure de l'Adour"
+     ],
+     [
+      43.51972,
+      -1.4025,
+      "NE",
+      "Château d'eau"
+     ]
+    ],
+    [
+     [
+      43.53028,
+      -1.52361,
+      "NA",
+      "Embouchure de l'Adour"
+     ],
+     [
+      43.46831,
+      -1.53116,
+      "LFBZ",
+      "BIARRITZ PAYS BASQUE"
+     ]
+    ]
+   ]
+  },
+  {
+   "fir": null,
+   "zone": "TOULOUSE LASBORDES (LFCL)",
+   "nom": null,
+   "src": "VAC LFCL",
+   "horsEspaces": false,
+   "cat": "recommande",
+   "alt": null,
+   "rem": null,
+   "branches": [
+    [
+     [
+      43.69389,
+      1.66139,
+      "AE",
+      "Lac de Laragou"
+     ],
+     [
+      43.58778,
+      1.49861,
+      "LFCL",
+      "TOULOUSE LASBORDES"
+     ]
+    ]
+   ]
+  },
+  {
+   "fir": null,
+   "zone": "L'ALPE D'HUEZ (LFHU)",
+   "nom": null,
+   "src": "VAC LFHU",
+   "horsEspaces": false,
+   "cat": "obligatoire-sans-radio",
+   "alt": null,
+   "rem": null,
+   "branches": [
+    [
+     [
+      45.075,
+      6.10417,
+      "S",
+      "Col de Cluy"
+     ],
+     [
+      45.04167,
+      6.14722,
+      "SE",
+      "Lac du Chambon"
+     ]
+    ]
+   ]
+  },
+  {
+   "fir": null,
+   "zone": "BASTIA PORETTA (LFKB)",
+   "nom": null,
+   "src": "VAC LFKB",
+   "horsEspaces": false,
+   "cat": "obligatoire-sans-radio",
+   "alt": null,
+   "rem": null,
+   "branches": [
+    [
+     [
+      42.70278,
+      9.46333,
+      "N",
+      "Travers port de Bastia"
+     ],
+     [
+      42.61944,
+      9.43556,
+      "NA",
+      "Hippodrome de Casatorra"
+     ]
+    ],
+    [
+     [
+      42.70278,
+      9.46333,
+      "N",
+      "Travers port de Bastia"
+     ],
+     [
+      42.86111,
+      9.48083,
+      "N1",
+      "Tour de Losse"
+     ]
+    ],
+    [
+     [
+      42.52222,
+      9.44389,
+      "SA",
+      "Centrale électrique de Casamozza"
+     ],
+     [
+      42.6,
+      9.36611,
+      "W",
+      "Col du Lancone"
+     ]
+    ],
+    [
+     [
+      42.52222,
+      9.44389,
+      "SA",
+      "Centrale électrique de Casamozza"
+     ],
+     [
+      42.61944,
+      9.43556,
+      "NA",
+      "Hippodrome de Casatorra"
+     ]
+    ],
+    [
+     [
+      42.52222,
+      9.44389,
+      "SA",
+      "Centrale électrique de Casamozza"
+     ],
+     [
+      42.33889,
+      9.54111,
+      "S",
+      "Port de Campoloro"
+     ]
+    ],
+    [
+     [
+      42.52222,
+      9.44389,
+      "SA",
+      "Centrale électrique de Casamozza"
+     ],
+     [
+      42.50833,
+      9.37167,
+      "SW",
+      "Usine de Barchetta"
+     ]
+    ],
+    [
+     [
+      42.6,
+      9.36611,
+      "W",
+      "Col du Lancone"
+     ],
+     [
+      42.61944,
+      9.43556,
+      "NA",
+      "Hippodrome de Casatorra"
+     ]
+    ],
+    [
+     [
+      42.61944,
+      9.43556,
+      "NA",
+      "Hippodrome de Casatorra"
+     ],
+     [
+      42.67222,
+      9.38278,
+      "NW",
+      "Col de Téghime"
+     ]
+    ]
+   ]
+  },
+  {
+   "fir": null,
+   "zone": "CALVI SAINTE CATHERINE (LFKC)",
+   "nom": null,
+   "src": "VAC LFKC",
+   "horsEspaces": false,
+   "cat": "obligatoire-radio",
+   "alt": null,
+   "rem": null,
+   "branches": [
+    [
+     [
+      42.64444,
+      8.93167,
+      "IR",
+      "L'Ile Rousse"
+     ],
+     [
+      42.61222,
+      8.85222,
+      "E",
+      "Punta San Damiano"
+     ]
+    ],
+    [
+     [
+      42.61222,
+      8.85222,
+      "E",
+      "Punta San Damiano"
+     ],
+     [
+      42.58306,
+      8.72444,
+      "N",
+      "La Revellata"
+     ]
+    ],
+    [
+     [
+      42.61222,
+      8.85222,
+      "E",
+      "Punta San Damiano"
+     ],
+     [
+      42.54111,
+      8.79917,
+      "EA",
+      "Cantone"
+     ]
+    ],
+    [
+     [
+      42.58306,
+      8.72444,
+      "N",
+      "La Revellata"
+     ],
+     [
+      42.57528,
+      8.69083,
+      "NW",
+      "En mer"
+     ]
+    ]
+   ]
+  },
+  {
+   "fir": null,
+   "zone": "AJACCIO NAPOLEON BONAPARTE (LFKJ)",
+   "nom": null,
+   "src": "VAC LFKJ",
+   "horsEspaces": false,
+   "cat": "mixte",
+   "segments": [
+    [
+     "recommande"
+    ],
+    [
+     "obligatoire-sans-radio"
+    ],
+    [
+     "recommande"
+    ],
+    [
+     "obligatoire-sans-radio"
+    ]
+   ],
+   "alt": null,
+   "rem": null,
+   "branches": [
+    [
+     [
+      42.12111,
+      8.51639,
+      "NW",
+      "En mer"
+     ],
+     [
+      41.96194,
+      8.72778,
+      "NWA",
+      "Travers chateau de la Punta"
+     ]
+    ],
+    [
+     [
+      41.66194,
+      8.72333,
+      "S",
+      "En mer"
+     ],
+     [
+      41.73889,
+      8.65833,
+      "SA",
+      "Capu di Muru"
+     ]
+    ],
+    [
+     [
+      41.66194,
+      8.72333,
+      "S",
+      "En mer"
+     ],
+     [
+      41.81028,
+      8.84833,
+      "SEA",
+      "Bocca Darghellaju"
+     ]
+    ],
+    [
+     [
+      41.73889,
+      8.65833,
+      "SA",
+      "Capu di Muru"
+     ],
+     [
+      41.85361,
+      8.79167,
+      "SB",
+      "Sud de la plage d' Agosta"
+     ]
+    ]
+   ]
+  },
+  {
+   "fir": null,
+   "zone": "CLERMONT FERRAND AUVERGNE (LFLC)",
+   "nom": null,
+   "src": "VAC LFLC",
+   "horsEspaces": false,
+   "cat": "obligatoire-radio",
+   "alt": null,
+   "rem": null,
+   "branches": [
+    [
+     [
+      45.73444,
+      3.15306,
+      "SA",
+      "Pont travers Courmon sur A 75"
+     ],
+     [
+      45.65333,
+      3.16861,
+      "S",
+      "Echangeur de Champeix"
+     ]
+    ],
+    [
+     [
+      45.7225,
+      3.33722,
+      "SB",
+      "Billom"
+     ],
+     [
+      45.65333,
+      3.16861,
+      "S",
+      "Echangeur de Champeix"
+     ]
+    ],
+    [
+     [
+      45.84139,
+      3.16028,
+      "NA",
+      "Péage de Gerzat"
+     ],
+     [
+      45.91417,
+      3.21694,
+      "NB",
+      "Ennezat (Silos)"
+     ]
+    ],
+    [
+     [
+      45.84139,
+      3.16028,
+      "NA",
+      "Péage de Gerzat"
+     ],
+     [
+      45.78597,
+      3.16245,
+      "LFLC",
+      "CLERMONT FERRAND AUVERGNE"
+     ]
+    ]
+   ]
+  },
+  {
+   "fir": null,
+   "zone": "LYON SAINT EXUPERY (LFLL)",
+   "nom": null,
+   "src": "VAC LFLL",
+   "horsEspaces": false,
+   "cat": "obligatoire-sans-radio",
+   "alt": null,
+   "rem": null,
+   "branches": [
+    [
+     [
+      45.845,
+      4.83333,
+      "NW",
+      "Barrage de Couzon"
+     ],
+     [
+      45.89194,
+      4.80111,
+      "N",
+      "Gare de triage de SAINT GERMAIN AU MONT D'OR"
+     ]
+    ],
+    [
+     [
+      45.58972,
+      4.79667,
+      "S",
+      "Echangeur routier de CHASSE SUR RHONE"
+     ],
+     [
+      45.64972,
+      4.84056,
+      "SA",
+      "Gare de triage de Feyzin"
+     ]
+    ],
+    [
+     [
+      45.72306,
+      5.22972,
+      "EA",
+      "Rond-point Ouest de CREMIEU"
+     ],
+     [
+      45.72917,
+      5.15389,
+      "MC",
+      "Stade de CHAVAGNEUX"
+     ]
+    ]
+   ]
+  },
+  {
+   "fir": null,
+   "zone": "SAINT YAN (LFLN)",
+   "nom": null,
+   "src": "VAC LFLN",
+   "horsEspaces": false,
+   "cat": "obligatoire-radio",
+   "alt": null,
+   "rem": null,
+   "branches": [
+    [
+     [
+      46.40694,
+      3.90083,
+      "WA",
+      "Le Pin, château d'eau au SE de la localité"
+     ],
+     [
+      46.50667,
+      3.81611,
+      "NW",
+      "Pierrefite sur Loire"
+     ]
+    ],
+    [
+     [
+      46.40694,
+      3.90083,
+      "WA",
+      "Le Pin, château d'eau au SE de la localité"
+     ],
+     [
+      46.33472,
+      3.96278,
+      "SA",
+      "ABM W ville d'Avrilly, ABM E château d'eau d'Avrilly"
+     ]
+    ],
+    [
+     [
+      46.40694,
+      3.90083,
+      "WA",
+      "Le Pin, château d'eau au SE de la localité"
+     ],
+     [
+      46.40662,
+      4.02099,
+      "LFLN",
+      "SAINT YAN"
+     ]
+    ],
+    [
+     [
+      46.58194,
+      4.23944,
+      "NE",
+      "Génelard"
+     ],
+     [
+      46.44,
+      4.14083,
+      "EA",
+      "Paray le Monial, embranchement ferroviaire au SE de la ville"
+     ]
+    ],
+    [
+     [
+      46.33472,
+      3.96278,
+      "SA",
+      "ABM W ville d'Avrilly, ABM E château d'eau d'Avrilly"
+     ],
+     [
+      46.20306,
+      4.07778,
+      "S",
+      "Iguerande"
+     ]
+    ],
+    [
+     [
+      46.33472,
+      3.96278,
+      "SA",
+      "ABM W ville d'Avrilly, ABM E château d'eau d'Avrilly"
+     ],
+     [
+      46.40662,
+      4.02099,
+      "LFLN",
+      "SAINT YAN"
+     ]
+    ],
+    [
+     [
+      46.44,
+      4.14083,
+      "EA",
+      "Paray le Monial, embranchement ferroviaire au SE de la ville"
+     ],
+     [
+      46.43389,
+      4.275,
+      "E",
+      "Charolles"
+     ]
+    ],
+    [
+     [
+      46.44,
+      4.14083,
+      "EA",
+      "Paray le Monial, embranchement ferroviaire au SE de la ville"
+     ],
+     [
+      46.40662,
+      4.02099,
+      "LFLN",
+      "SAINT YAN"
+     ]
+    ]
+   ]
+  },
+  {
+   "fir": null,
+   "zone": "ANNECY MEYTHET (LFLP)",
+   "nom": null,
+   "src": "VAC LFLP",
+   "horsEspaces": false,
+   "cat": "obligatoire-radio",
+   "alt": null,
+   "rem": null,
+   "branches": [
+    [
+     [
+      46.04472,
+      6.2575,
+      "NE",
+      "Col d'Evires (jonction A410 et D1203)"
+     ],
+     [
+      46.00444,
+      6.13167,
+      "NA",
+      "Echangeur A41 / A410"
+     ]
+    ],
+    [
+     [
+      46.00444,
+      6.13167,
+      "NA",
+      "Echangeur A41 / A410"
+     ],
+     [
+      46.03444,
+      6.10722,
+      "N",
+      "Cruseilles"
+     ]
+    ]
+   ]
+  },
+  {
+   "fir": null,
+   "zone": "LYON BRON (LFLY)",
+   "nom": null,
+   "src": "VAC LFLY",
+   "horsEspaces": false,
+   "cat": "mixte",
+   "segments": [
+    [
+     "obligatoire-radio"
+    ],
+    [
+     "obligatoire-radio"
+    ],
+    [
+     "obligatoire-radio"
+    ],
+    [
+     "obligatoire-radio"
+    ],
+    [
+     "recommande"
+    ]
+   ],
+   "alt": null,
+   "rem": null,
+   "branches": [
+    [
+     [
+      45.64972,
+      4.84056,
+      "SA",
+      "Gare de triage de FEYZIN"
+     ],
+     [
+      45.72952,
+      4.93884,
+      "LFLY",
+      "LYON BRON"
+     ]
+    ],
+    [
+     [
+      45.845,
+      4.83333,
+      "NW",
+      "Barrage de COUZON."
+     ],
+     [
+      45.72952,
+      4.93884,
+      "LFLY",
+      "LYON BRON"
+     ]
+    ],
+    [
+     [
+      45.72333,
+      5.02333,
+      "MS",
+      "Rond point routier Sud-Est de GENAS."
+     ],
+     [
+      45.71694,
+      5.07056,
+      "TW",
+      "Rond-point Ouest de SATOLAS"
+     ]
+    ],
+    [
+     [
+      45.72333,
+      5.02333,
+      "MS",
+      "Rond point routier Sud-Est de GENAS."
+     ],
+     [
+      45.72952,
+      4.93884,
+      "LFLY",
+      "LYON BRON"
+     ]
+    ],
+    [
+     [
+      45.85694,
+      4.91333,
+      "NA",
+      "Intersection A46/TGV/D1083."
+     ],
+     [
+      45.72952,
+      4.93884,
+      "LFLY",
+      "LYON BRON"
+     ]
+    ]
+   ]
+  },
+  {
+   "fir": null,
+   "zone": "CANNES MANDELIEU (LFMD)",
+   "nom": null,
+   "src": "VAC LFMD",
+   "horsEspaces": false,
+   "cat": "obligatoire-radio",
+   "alt": null,
+   "rem": null,
+   "branches": [
+    [
+     [
+      43.55389,
+      6.79389,
+      "WL",
+      "Pointe Sud du lac de St Cassien"
+     ],
+     [
+      43.54639,
+      6.95417,
+      "LFMD",
+      "CANNES MANDELIEU"
+     ]
+    ]
+   ]
+  },
+  {
+   "fir": null,
+   "zone": "CARCASSONNE SALVAZA (LFMK)",
+   "nom": null,
+   "src": "VAC LFMK",
+   "horsEspaces": false,
+   "cat": "obligatoire-radio",
+   "alt": null,
+   "rem": null,
+   "branches": [
+    [
+     [
+      43.26861,
+      2.40056,
+      "NC",
+      "Conques Sur Orbiel"
+     ],
+     [
+      43.21582,
+      2.30854,
+      "LFMK",
+      "CARCASSONNE SALVAZA"
+     ]
+    ],
+    [
+     [
+      43.15556,
+      2.30583,
+      "SF",
+      "Coufoullens"
+     ],
+     [
+      43.05444,
+      2.21667,
+      "S",
+      "Limoux"
+     ]
+    ],
+    [
+     [
+      43.15556,
+      2.30583,
+      "SF",
+      "Coufoullens"
+     ],
+     [
+      43.21582,
+      2.30854,
+      "LFMK",
+      "CARCASSONNE SALVAZA"
+     ]
+    ],
+    [
+     [
+      43.25417,
+      2.1775,
+      "WA",
+      "Alzonne"
+     ],
+     [
+      43.21582,
+      2.30854,
+      "LFMK",
+      "CARCASSONNE SALVAZA"
+     ]
+    ]
+   ]
+  },
+  {
+   "fir": null,
+   "zone": "MARSEILLE PROVENCE (LFML)",
+   "nom": null,
+   "src": "VAC LFML",
+   "horsEspaces": false,
+   "cat": "obligatoire-sans-radio",
+   "alt": null,
+   "rem": null,
+   "branches": [
+    [
+     [
+      43.37408,
+      5.18793,
+      "SA",
+      "Est de Chateauneuf les Martigues"
+     ],
+     [
+      43.32444,
+      5.17222,
+      "S",
+      "South of Carry le Rouet"
+     ]
+    ],
+    [
+     [
+      43.37408,
+      5.18793,
+      "SA",
+      "Est de Chateauneuf les Martigues"
+     ],
+     [
+      43.40758,
+      5.18481,
+      "SB",
+      "Confluence étang de Bolmon et canal de Marseille"
+     ]
+    ],
+    [
+     [
+      43.47139,
+      5.24239,
+      "NB",
+      "Antenne du radar de Vitrolles"
+     ],
+     [
+      43.43203,
+      5.38436,
+      "EA",
+      "Echangeur autoroutier au Sud de Cabriès"
+     ]
+    ],
+    [
+     [
+      43.47139,
+      5.24239,
+      "NB",
+      "Antenne du radar de Vitrolles"
+     ],
+     [
+      43.41047,
+      5.32461,
+      "EB",
+      "Carrefour routier aménagé à l'Est des Pennes Mirabeau"
+     ]
+    ],
+    [
+     [
+      43.47139,
+      5.24239,
+      "NB",
+      "Antenne du radar de Vitrolles"
+     ],
+     [
+      43.555,
+      5.28389,
+      "NA",
+      "Ventabren (intersection A8 et D19)"
+     ]
+    ],
+    [
+     [
+      43.43203,
+      5.38436,
+      "EA",
+      "Echangeur autoroutier au Sud de Cabriès"
+     ],
+     [
+      43.41047,
+      5.32461,
+      "EB",
+      "Carrefour routier aménagé à l'Est des Pennes Mirabeau"
+     ]
+    ]
+   ]
+  },
+  {
+   "fir": null,
+   "zone": "NICE COTE D'AZUR (LFMN)",
+   "nom": null,
+   "src": "VAC LFMN",
+   "horsEspaces": false,
+   "cat": "obligatoire-sans-radio",
+   "alt": null,
+   "rem": null,
+   "branches": [
+    [
+     [
+      43.6975,
+      7.18667,
+      "NB",
+      "Pont sur le Var au sud péage autoroute St Isidore"
+     ],
+     [
+      43.75,
+      7.18889,
+      "NA",
+      null
+     ]
+    ],
+    [
+     [
+      43.66,
+      6.98,
+      "EW",
+      "Golf au sud du village d'Opio"
+     ],
+     [
+      43.66541,
+      7.21498,
+      "LFMN",
+      "NICE COTE D'AZUR"
+     ]
+    ]
+   ]
+  },
+  {
+   "fir": null,
+   "zone": "PERPIGNAN RIVESALTES (LFMP)",
+   "nom": null,
+   "src": "VAC LFMP",
+   "horsEspaces": false,
+   "cat": "recommande",
+   "alt": null,
+   "rem": null,
+   "branches": [
+    [
+     [
+      42.91028,
+      3.05583,
+      "NL",
+      "Phare maritime de Cap Leucate"
+     ],
+     [
+      42.87667,
+      2.99861,
+      "NF",
+      "Presqu'île de Port Fitou"
+     ]
+    ],
+    [
+     [
+      42.91028,
+      3.05583,
+      "NL",
+      "Phare maritime de Cap Leucate"
+     ],
+     [
+      42.77889,
+      3.03861,
+      "E",
+      "Embouchure de l'Agly"
+     ]
+    ],
+    [
+     [
+      42.77889,
+      3.03861,
+      "E",
+      "Embouchure de l'Agly"
+     ],
+     [
+      42.76389,
+      2.98694,
+      "EA",
+      "Pont sur l'Agly entre Saint Laurent et Torreilles."
+     ]
+    ],
+    [
+     [
+      42.77889,
+      3.03861,
+      "E",
+      "Embouchure de l'Agly"
+     ],
+     [
+      42.70306,
+      3.0375,
+      "PC",
+      "Entrée Port de Canet"
+     ]
+    ],
+    [
+     [
+      42.76389,
+      2.98694,
+      "EA",
+      "Pont sur l'Agly entre Saint Laurent et Torreilles."
+     ],
+     [
+      42.70306,
+      3.0375,
+      "PC",
+      "Entrée Port de Canet"
+     ]
+    ],
+    [
+     [
+      42.70306,
+      3.0375,
+      "PC",
+      "Entrée Port de Canet"
+     ],
+     [
+      42.61972,
+      3.03917,
+      "SC",
+      "Entrée Port de Saint-Cyprien"
+     ]
+    ],
+    [
+     [
+      42.61972,
+      3.03917,
+      "SC",
+      "Entrée Port de Saint-Cyprien"
+     ],
+     [
+      42.60833,
+      2.86056,
+      "MS",
+      "Mas Sabola échangeur D900/D612"
+     ]
+    ],
+    [
+     [
+      42.60833,
+      2.86056,
+      "MS",
+      "Mas Sabola échangeur D900/D612"
+     ],
+     [
+      42.68194,
+      2.75917,
+      "WS",
+      "Plan d'eau de Bosigues entre le Soler et Saint Feliu."
+     ]
+    ]
+   ]
+  },
+  {
+   "fir": null,
+   "zone": "MONTPELLIER MEDITERRANEE (LFMT)",
+   "nom": null,
+   "src": "VAC LFMT",
+   "horsEspaces": false,
+   "cat": "obligatoire-sans-radio",
+   "alt": null,
+   "rem": null,
+   "branches": [
+    [
+     [
+      43.68,
+      3.98083,
+      "NE",
+      "Château d'eau de Castries"
+     ],
+     [
+      43.62528,
+      4.00389,
+      "NC",
+      "Château d'eau de Mauguio"
+     ]
+    ],
+    [
+     [
+      43.57861,
+      4.10083,
+      "ER",
+      "Nord Echangeur routier D62 / D61#Au Nord de La Grande Motte"
+     ],
+     [
+      43.56361,
+      4.19278,
+      "AM",
+      "Remparts de la cité médiévale d'Aigues Mortes"
+     ]
+    ]
+   ]
+  },
+  {
+   "fir": null,
+   "zone": "BEZIERS VIAS (LFMU)",
+   "nom": null,
+   "src": "VAC LFMU",
+   "horsEspaces": false,
+   "cat": "obligatoire-sans-radio",
+   "alt": null,
+   "rem": null,
+   "branches": [
+    [
+     [
+      43.27056,
+      3.50583,
+      "SE",
+      "Cap d'Agde"
+     ],
+     [
+      43.32343,
+      3.3534,
+      "LFMU",
+      "BEZIERS VIAS"
+     ]
+    ],
+    [
+     [
+      43.21278,
+      3.24,
+      "AD",
+      "Embouchure de l'Aude"
+     ],
+     [
+      43.32343,
+      3.3534,
+      "LFMU",
+      "BEZIERS VIAS"
+     ]
+    ],
+    [
+     [
+      43.47472,
+      3.44528,
+      "PZ",
+      "Pezenas"
+     ],
+     [
+      43.32343,
+      3.3534,
+      "LFMU",
+      "BEZIERS VIAS"
+     ]
+    ],
+    [
+     [
+      43.42056,
+      3.23694,
+      "NB",
+      "Lieuran les Beziers"
+     ],
+     [
+      43.32343,
+      3.3534,
+      "LFMU",
+      "BEZIERS VIAS"
+     ]
+    ]
+   ]
+  },
+  {
+   "fir": null,
+   "zone": "BEAUVAIS TILLE (LFOB)",
+   "nom": null,
+   "src": "VAC LFOB",
+   "horsEspaces": false,
+   "cat": "obligatoire-sans-radio",
+   "alt": null,
+   "rem": null,
+   "branches": [
+    [
+     [
+      49.39778,
+      2.12889,
+      "S",
+      "Echangeur de l'A16 à Allone"
+     ],
+     [
+      49.32917,
+      2.2,
+      "SE",
+      "Croisement de la RD1001 avec les D2 et D44 à Noailles"
+     ]
+    ],
+    [
+     [
+      49.39778,
+      2.12889,
+      "S",
+      "Echangeur de l'A16 à Allone"
+     ],
+     [
+      49.32389,
+      2.08,
+      "SW",
+      "Travers Ouest d'un relais de television près de l'A16,au lieu dit \"Le bois de Molle\""
+     ]
+    ],
+    [
+     [
+      49.39778,
+      2.12889,
+      "S",
+      "Echangeur de l'A16 à Allone"
+     ],
+     [
+      49.45442,
+      2.11281,
+      "LFOB",
+      "BEAUVAIS TILLE"
+     ]
+    ],
+    [
+     [
+      49.52361,
+      2.1875,
+      "N",
+      "Croisement de l' A16 sur la RD 1001 au lieu dit \"Le bois Saint Martin\"."
+     ],
+     [
+      49.45442,
+      2.11281,
+      "LFOB",
+      "BEAUVAIS TILLE"
+     ]
+    ],
+    [
+     [
+      49.41944,
+      1.9375,
+      "W",
+      "\"Le pont qui penche\",sur la N31"
+     ],
+     [
+      49.42778,
+      2.03972,
+      "WB",
+      "Goincourt."
+     ]
+    ],
+    [
+     [
+      49.42778,
+      2.03972,
+      "WB",
+      "Goincourt."
+     ],
+     [
+      49.45442,
+      2.11281,
+      "LFOB",
+      "BEAUVAIS TILLE"
+     ]
+    ]
+   ]
+  },
+  {
+   "fir": null,
+   "zone": "ORLEANS BRICY (LFOJ)",
+   "nom": null,
+   "src": "VAC LFOJ",
+   "horsEspaces": false,
+   "cat": "obligatoire-sans-radio",
+   "alt": null,
+   "rem": null,
+   "branches": [
+    [
+     [
+      47.90278,
+      1.84722,
+      "SE",
+      "Echangeur autoroutier ouest Orléans"
+     ],
+     [
+      47.98778,
+      1.76056,
+      "LFOJ",
+      "ORLEANS BRICY"
+     ]
+    ]
+   ]
+  },
+  {
+   "fir": null,
+   "zone": "CHALONS VATRY (LFOK)",
+   "nom": null,
+   "src": "VAC LFOK",
+   "horsEspaces": false,
+   "cat": "obligatoire-sans-radio",
+   "alt": null,
+   "rem": null,
+   "branches": [
+    [
+     [
+      48.91194,
+      4.28611,
+      "N",
+      "Echangeur autoroutier A26 et D5"
+     ],
+     [
+      48.82389,
+      4.22417,
+      "N1",
+      "Usine à l'Ouest de Vatry"
+     ]
+    ],
+    [
+     [
+      48.67083,
+      4.17333,
+      "S",
+      "Intersection autoroute A26 avec D98 et voie de chemin de fer"
+     ],
+     [
+      48.735,
+      4.19222,
+      "SW",
+      "Silo de stokage à l'Ouest de Sommesous"
+     ]
+    ],
+    [
+     [
+      48.735,
+      4.19222,
+      "SW",
+      "Silo de stokage à l'Ouest de Sommesous"
+     ],
+     [
+      48.7475,
+      4.06222,
+      "WA",
+      "Ville de Connantray-Vaurefroy"
+     ]
+    ],
+    [
+     [
+      48.72722,
+      3.9,
+      "W",
+      "Sucrerie de Connantre"
+     ],
+     [
+      48.7475,
+      4.06222,
+      "WA",
+      "Ville de Connantray-Vaurefroy"
+     ]
+    ]
+   ]
+  },
+  {
+   "fir": null,
+   "zone": "ROUEN VALLEE DE SEINE (LFOP)",
+   "nom": null,
+   "src": "VAC LFOP",
+   "horsEspaces": false,
+   "cat": "obligatoire-sans-radio",
+   "alt": null,
+   "rem": null,
+   "branches": [
+    [
+     [
+      49.35861,
+      1.35889,
+      "E",
+      "FLEURY SUR ANDELLE"
+     ],
+     [
+      49.31222,
+      1.23722,
+      "S",
+      "Ecluses Etangs de POSES"
+     ]
+    ],
+    [
+     [
+      49.35861,
+      1.35889,
+      "E",
+      "FLEURY SUR ANDELLE"
+     ],
+     [
+      49.39095,
+      1.18394,
+      "LFOP",
+      "ROUEN VALLEE DE SEINE"
+     ]
+    ],
+    [
+     [
+      49.31222,
+      1.23722,
+      "S",
+      "Ecluses Etangs de POSES"
+     ],
+     [
+      49.26806,
+      1.13722,
+      "SB",
+      "Aire d'autoroute de BORD"
+     ]
+    ],
+    [
+     [
+      49.31222,
+      1.23722,
+      "S",
+      "Ecluses Etangs de POSES"
+     ],
+     [
+      49.39095,
+      1.18394,
+      "LFOP",
+      "ROUEN VALLEE DE SEINE"
+     ]
+    ],
+    [
+     [
+      49.48972,
+      1.145,
+      "N",
+      "Echangeur autoroutier d'ISNEAUVILLE"
+     ],
+     [
+      49.39095,
+      1.18394,
+      "LFOP",
+      "ROUEN VALLEE DE SEINE"
+     ]
+    ],
+    [
+     [
+      49.31,
+      0.99917,
+      "W",
+      "Viaduc d'ORIVAL"
+     ],
+     [
+      49.26806,
+      1.13722,
+      "SB",
+      "Aire d'autoroute de BORD"
+     ]
+    ],
+    [
+     [
+      49.31,
+      0.99917,
+      "W",
+      "Viaduc d'ORIVAL"
+     ],
+     [
+      49.39095,
+      1.18394,
+      "LFOP",
+      "ROUEN VALLEE DE SEINE"
+     ]
+    ],
+    [
+     [
+      49.26806,
+      1.13722,
+      "SB",
+      "Aire d'autoroute de BORD"
+     ],
+     [
+      49.39095,
+      1.18394,
+      "LFOP",
+      "ROUEN VALLEE DE SEINE"
+     ]
+    ]
+   ]
+  },
+  {
+   "fir": null,
+   "zone": "PARIS LE BOURGET (LFPB)",
+   "nom": null,
+   "src": "VAC LFPB",
+   "horsEspaces": false,
+   "cat": "mixte",
+   "segments": [
+    [
+     "recommande"
+    ],
+    [
+     "obligatoire-sans-radio"
+    ],
+    [
+     "recommande"
+    ]
+   ],
+   "alt": null,
+   "rem": null,
+   "branches": [
+    [
+     [
+      48.93222,
+      2.48083,
+      "E2",
+      "Intersection A3/ voie ferré"
+     ],
+     [
+      48.97417,
+      2.36583,
+      "W2",
+      "Jonction N1/N16"
+     ]
+    ],
+    [
+     [
+      48.93222,
+      2.48083,
+      "E2",
+      "Intersection A3/ voie ferré"
+     ],
+     [
+      48.89861,
+      2.55722,
+      "E1",
+      "Château d'eau de Montfermeil."
+     ]
+    ],
+    [
+     [
+      48.97417,
+      2.36583,
+      "W2",
+      "Jonction N1/N16"
+     ],
+     [
+      48.96953,
+      2.44149,
+      "LFPB",
+      "PARIS LE BOURGET"
+     ]
+    ]
+   ]
+  },
+  {
+   "fir": null,
+   "zone": "ETAIN ROUVRES (LFQE)",
+   "nom": null,
+   "src": "VAC LFQE",
+   "horsEspaces": false,
+   "cat": "obligatoire-sans-radio",
+   "alt": null,
+   "rem": null,
+   "branches": [
+    [
+     [
+      49.16139,
+      5.82389,
+      "E1",
+      "Pont sur l¿Orne"
+     ],
+     [
+      49.21,
+      5.73917,
+      "E",
+      "Bechamps"
+     ]
+    ],
+    [
+     [
+      49.33167,
+      5.66361,
+      "N",
+      "Silo Spincourt"
+     ],
+     [
+      49.23389,
+      5.60583,
+      "W",
+      "Foameix Ornel"
+     ]
+    ],
+    [
+     [
+      49.21,
+      5.73917,
+      "E",
+      "Bechamps"
+     ],
+     [
+      49.06111,
+      5.70972,
+      "S",
+      "étang de Doncourt aux Templiers"
+     ]
+    ],
+    [
+     [
+      49.21,
+      5.73917,
+      "E",
+      "Bechamps"
+     ],
+     [
+      49.22909,
+      5.67604,
+      "LFQE",
+      "ETAIN ROUVRES"
+     ]
+    ],
+    [
+     [
+      49.19889,
+      5.53861,
+      "W1",
+      "Abaucourt Hautecourt"
+     ],
+     [
+      49.23389,
+      5.60583,
+      "W",
+      "Foameix Ornel"
+     ]
+    ]
+   ]
+  },
+  {
+   "fir": null,
+   "zone": "LILLE LESQUIN (LFQQ)",
+   "nom": null,
+   "src": "VAC LFQQ",
+   "horsEspaces": false,
+   "cat": "mixte",
+   "segments": [
+    [
+     "obligatoire-sans-radio"
+    ],
+    [
+     "obligatoire-sans-radio"
+    ],
+    [
+     "obligatoire-sans-radio"
+    ],
+    [
+     "obligatoire-sans-radio"
+    ],
+    [
+     "obligatoire-sans-radio"
+    ],
+    [
+     "obligatoire-sans-radio"
+    ],
+    [
+     "obligatoire-sans-radio"
+    ],
+    [
+     "recommande"
+    ]
+   ],
+   "alt": null,
+   "rem": null,
+   "branches": [
+    [
+     [
+      50.51833,
+      3.13361,
+      "SA",
+      "Rond point à l'Est de Pont à Marcq et au Nord du golf.."
+     ],
+     [
+      50.47111,
+      3.22778,
+      "SE",
+      "Echangeur autoroute A23 avec route D938."
+     ]
+    ],
+    [
+     [
+      50.51833,
+      3.13361,
+      "SA",
+      "Rond point à l'Est de Pont à Marcq et au Nord du golf.."
+     ],
+     [
+      50.45722,
+      2.97139,
+      "SW",
+      "Pont de l'autoroute A1 et pont ligne TGV sur le canal de la DEULE."
+     ]
+    ],
+    [
+     [
+      50.51833,
+      3.13361,
+      "SA",
+      "Rond point à l'Est de Pont à Marcq et au Nord du golf.."
+     ],
+     [
+      50.56343,
+      3.08682,
+      "LFQQ",
+      "LILLE LESQUIN"
+     ]
+    ],
+    [
+     [
+      50.45722,
+      2.97139,
+      "SW",
+      "Pont de l'autoroute A1 et pont ligne TGV sur le canal de la DEULE."
+     ],
+     [
+      50.52278,
+      2.79306,
+      "W",
+      "Intersection voie SNCF et canal au Sud de LA BASSEE."
+     ]
+    ],
+    [
+     [
+      50.52278,
+      2.79306,
+      "W",
+      "Intersection voie SNCF et canal au Sud de LA BASSEE."
+     ],
+     [
+      50.64528,
+      2.92917,
+      "N",
+      "Intersection autoroute A25 et ligne TGV."
+     ]
+    ],
+    [
+     [
+      50.52278,
+      2.79306,
+      "W",
+      "Intersection voie SNCF et canal au Sud de LA BASSEE."
+     ],
+     [
+      50.56343,
+      3.08682,
+      "LFQQ",
+      "LILLE LESQUIN"
+     ]
+    ],
+    [
+     [
+      50.64528,
+      2.92917,
+      "N",
+      "Intersection autoroute A25 et ligne TGV."
+     ],
+     [
+      50.56343,
+      3.08682,
+      "LFQQ",
+      "LILLE LESQUIN"
+     ]
+    ],
+    [
+     [
+      50.60306,
+      3.11333,
+      "NG",
+      "Verticale Le golf de Lille Métropole"
+     ],
+     [
+      50.56343,
+      3.08682,
+      "LFQQ",
+      "LILLE LESQUIN"
+     ]
+    ]
+   ]
+  },
+  {
+   "fir": null,
+   "zone": "MERVILLE CALONNE (LFQT)",
+   "nom": null,
+   "src": "VAC LFQT",
+   "horsEspaces": false,
+   "cat": "obligatoire-radio",
+   "alt": null,
+   "rem": null,
+   "branches": [
+    [
+     [
+      50.77528,
+      2.56389,
+      "N",
+      "Relais hertzien 2 NM Sud Steenvoorde"
+     ],
+     [
+      50.68333,
+      2.57083,
+      "NA",
+      "Château de La Motte-au-Bois"
+     ]
+    ],
+    [
+     [
+      50.68333,
+      2.57083,
+      "NA",
+      "Château de La Motte-au-Bois"
+     ],
+     [
+      50.6166,
+      2.64009,
+      "LFQT",
+      "MERVILLE CALONNE"
+     ]
+    ],
+    [
+     [
+      50.64083,
+      2.745,
+      "EA",
+      "Château d'eau à l'Est d'Estaires"
+     ],
+     [
+      50.6166,
+      2.64009,
+      "LFQT",
+      "MERVILLE CALONNE"
+     ]
+    ],
+    [
+     [
+      50.54111,
+      2.65056,
+      "SA",
+      "Rond-point au Nord-Est de Béthune"
+     ],
+     [
+      50.6166,
+      2.64009,
+      "LFQT",
+      "MERVILLE CALONNE"
+     ]
+    ],
+    [
+     [
+      50.62639,
+      2.55111,
+      "WA",
+      "Intersection RD 916 et rivière Lys"
+     ],
+     [
+      50.6166,
+      2.64009,
+      "LFQT",
+      "MERVILLE CALONNE"
+     ]
+    ]
+   ]
+  },
+  {
+   "fir": null,
+   "zone": "BREST BRETAGNE (LFRB)",
+   "nom": null,
+   "src": "VAC LFRB",
+   "horsEspaces": false,
+   "cat": "obligatoire-sans-radio",
+   "alt": null,
+   "rem": null,
+   "branches": [
+    [
+     [
+      48.50417,
+      -4.42278,
+      "PA",
+      "Château d'eau de Plabennec"
+     ],
+     [
+      48.42972,
+      -4.61722,
+      "WG",
+      "St Renan"
+     ]
+    ],
+    [
+     [
+      48.50417,
+      -4.42278,
+      "PA",
+      "Château d'eau de Plabennec"
+     ],
+     [
+      48.56667,
+      -4.52833,
+      "NG",
+      "Lannilis"
+     ]
+    ],
+    [
+     [
+      48.50417,
+      -4.42278,
+      "PA",
+      "Château d'eau de Plabennec"
+     ],
+     [
+      48.61028,
+      -4.37889,
+      "NWL",
+      "Kerdroc, croisement de la RD25/RD38."
+     ]
+    ]
+   ]
+  },
+  {
+   "fir": null,
+   "zone": "DEAUVILLE NORMANDIE (LFRG)",
+   "nom": null,
+   "src": "VAC LFRG",
+   "horsEspaces": false,
+   "cat": "obligatoire-sans-radio",
+   "alt": null,
+   "rem": null,
+   "branches": [
+    [
+     [
+      49.28556,
+      -0.10222,
+      "WG",
+      "Dives-sur-mer"
+     ],
+     [
+      49.33917,
+      0.045,
+      "WD",
+      "Mont Canisy"
+     ]
+    ],
+    [
+     [
+      49.43917,
+      0.37278,
+      "NG",
+      "Confluence Risle-Seine"
+     ],
+     [
+      49.43667,
+      0.2725,
+      "ED",
+      "pont de Normandie"
+     ]
+    ],
+    [
+     [
+      49.43667,
+      0.2725,
+      "ED",
+      "pont de Normandie"
+     ],
+     [
+      49.36339,
+      0.16,
+      "LFRG",
+      "DEAUVILLE NORMANDIE"
+     ]
+    ],
+    [
+     [
+      49.21472,
+      0.21611,
+      "SG",
+      "Croisée ligne HT"
+     ],
+     [
+      49.275,
+      0.19917,
+      "SD",
+      "Lac de Pont l' Evêque"
+     ]
+    ],
+    [
+     [
+      49.36083,
+      0.49056,
+      "EG",
+      "Lac de Pont Audemer"
+     ],
+     [
+      49.36339,
+      0.16,
+      "LFRG",
+      "DEAUVILLE NORMANDIE"
+     ]
+    ],
+    [
+     [
+      49.33917,
+      0.045,
+      "WD",
+      "Mont Canisy"
+     ],
+     [
+      49.36339,
+      0.16,
+      "LFRG",
+      "DEAUVILLE NORMANDIE"
+     ]
+    ],
+    [
+     [
+      49.275,
+      0.19917,
+      "SD",
+      "Lac de Pont l' Evêque"
+     ],
+     [
+      49.36339,
+      0.16,
+      "LFRG",
+      "DEAUVILLE NORMANDIE"
+     ]
+    ]
+   ]
+  },
+  {
+   "fir": null,
+   "zone": "LORIENT LANN BIHOUE (LFRH)",
+   "nom": null,
+   "src": "VAC LFRH",
+   "horsEspaces": false,
+   "cat": "obligatoire-radio",
+   "alt": null,
+   "rem": null,
+   "branches": [
+    [
+     [
+      47.91667,
+      -3.34722,
+      "N",
+      "Carrefour D769/D2, Ouest Plouay"
+     ],
+     [
+      47.83,
+      -3.3375,
+      "NL",
+      "Carrefour St Severin"
+     ]
+    ],
+    [
+     [
+      47.71944,
+      -3.34722,
+      "EL",
+      "Anse de Port Louis"
+     ],
+     [
+      47.76056,
+      -3.44,
+      "LFRH",
+      "LORIENT LANN BIHOUE"
+     ]
+    ],
+    [
+     [
+      47.69722,
+      -3.45,
+      "SL",
+      "Pointe du Talut"
+     ],
+     [
+      47.64444,
+      -3.45,
+      "S",
+      "Port Tudy (Groix)"
+     ]
+    ],
+    [
+     [
+      47.69722,
+      -3.45,
+      "SL",
+      "Pointe du Talut"
+     ],
+     [
+      47.76056,
+      -3.44,
+      "LFRH",
+      "LORIENT LANN BIHOUE"
+     ]
+    ],
+    [
+     [
+      47.8,
+      -3.58333,
+      "WL",
+      "Clohars - Carnoet"
+     ],
+     [
+      47.76056,
+      -3.44,
+      "LFRH",
+      "LORIENT LANN BIHOUE"
+     ]
+    ],
+    [
+     [
+      47.83,
+      -3.3375,
+      "NL",
+      "Carrefour St Severin"
+     ],
+     [
+      47.76056,
+      -3.44,
+      "LFRH",
+      "LORIENT LANN BIHOUE"
+     ]
+    ],
+    [
+     [
+      47.80583,
+      -3.45917,
+      "NG",
+      "Echangeur de Guidel sur la N 165"
+     ],
+     [
+      47.76056,
+      -3.44,
+      "LFRH",
+      "LORIENT LANN BIHOUE"
+     ]
+    ]
+   ]
+  },
+  {
+   "fir": null,
+   "zone": "CAEN CARPIQUET (LFRK)",
+   "nom": null,
+   "src": "VAC LFRK",
+   "horsEspaces": false,
+   "cat": "obligatoire-radio",
+   "alt": null,
+   "rem": null,
+   "branches": [
+    [
+     [
+      49.21194,
+      -0.40333,
+      "NK",
+      "Tour de télécommunication de St Contest"
+     ],
+     [
+      49.17328,
+      -0.44987,
+      "LFRK",
+      "CAEN CARPIQUET"
+     ]
+    ],
+    [
+     [
+      49.09917,
+      -0.51222,
+      "SC",
+      "Château d'eau d'Evrecy"
+     ],
+     [
+      49.17328,
+      -0.44987,
+      "LFRK",
+      "CAEN CARPIQUET"
+     ]
+    ]
+   ]
+  },
+  {
+   "fir": null,
+   "zone": "RENNES SAINT JACQUES (LFRN)",
+   "nom": null,
+   "src": "VAC LFRN",
+   "horsEspaces": false,
+   "cat": "obligatoire-sans-radio",
+   "alt": null,
+   "rem": null,
+   "branches": [
+    [
+     [
+      47.98194,
+      -1.58444,
+      "SE",
+      "Corps Nuds"
+     ],
+     [
+      48.02306,
+      -1.74389,
+      "S",
+      "Bruz"
+     ]
+    ],
+    [
+     [
+      48.18556,
+      -1.65028,
+      "NE",
+      "Betton"
+     ],
+     [
+      48.125,
+      -1.75833,
+      "N",
+      "Vezin Le Coquet (transformateur EDF)"
+     ]
+    ],
+    [
+     [
+      47.96972,
+      -1.79528,
+      "SW",
+      "Guichen"
+     ],
+     [
+      48.02306,
+      -1.74389,
+      "S",
+      "Bruz"
+     ]
+    ],
+    [
+     [
+      48.02306,
+      -1.74389,
+      "S",
+      "Bruz"
+     ],
+     [
+      48.07193,
+      -1.73223,
+      "LFRN",
+      "RENNES SAINT JACQUES"
+     ]
+    ],
+    [
+     [
+      48.125,
+      -1.75833,
+      "N",
+      "Vezin Le Coquet (transformateur EDF)"
+     ],
+     [
+      48.15778,
+      -1.83083,
+      "NW",
+      "St Gilles"
+     ]
+    ],
+    [
+     [
+      48.125,
+      -1.75833,
+      "N",
+      "Vezin Le Coquet (transformateur EDF)"
+     ],
+     [
+      48.07193,
+      -1.73223,
+      "LFRN",
+      "RENNES SAINT JACQUES"
+     ]
+    ]
+   ]
+  },
+  {
+   "fir": null,
+   "zone": "QUIMPER PLUGUFFAN (LFRQ)",
+   "nom": null,
+   "src": "VAC LFRQ",
+   "horsEspaces": false,
+   "cat": "obligatoire-radio",
+   "alt": null,
+   "rem": null,
+   "branches": [
+    [
+     [
+      48.04306,
+      -4.20417,
+      "NW",
+      "Guengat"
+     ],
+     [
+      48.00444,
+      -4.16111,
+      "N",
+      "Intersection D784/D765"
+     ]
+    ],
+    [
+     [
+      48.00444,
+      -4.16111,
+      "N",
+      "Intersection D784/D765"
+     ],
+     [
+      48.04,
+      -4.06917,
+      "NE",
+      "Ty Sanguer"
+     ]
+    ],
+    [
+     [
+      48.00444,
+      -4.16111,
+      "N",
+      "Intersection D784/D765"
+     ],
+     [
+      47.97495,
+      -4.16788,
+      "LFRQ",
+      "QUIMPER PLUGUFFAN"
+     ]
+    ],
+    [
+     [
+      47.95556,
+      -4.35833,
+      "W",
+      "Pouldreuzic"
+     ],
+     [
+      47.93972,
+      -4.17806,
+      "S",
+      "Intersection 4 voies route de Plomelin"
+     ]
+    ],
+    [
+     [
+      47.95556,
+      -4.35833,
+      "W",
+      "Pouldreuzic"
+     ],
+     [
+      47.86972,
+      -4.22194,
+      "SW",
+      "Pont l'Abbé"
+     ]
+    ],
+    [
+     [
+      47.93972,
+      -4.17806,
+      "S",
+      "Intersection 4 voies route de Plomelin"
+     ],
+     [
+      47.8875,
+      -4.11806,
+      "SE",
+      "Pont de Cornouaille"
+     ]
+    ],
+    [
+     [
+      47.93972,
+      -4.17806,
+      "S",
+      "Intersection 4 voies route de Plomelin"
+     ],
+     [
+      47.86972,
+      -4.22194,
+      "SW",
+      "Pont l'Abbé"
+     ]
+    ],
+    [
+     [
+      47.93972,
+      -4.17806,
+      "S",
+      "Intersection 4 voies route de Plomelin"
+     ],
+     [
+      47.97495,
+      -4.16788,
+      "LFRQ",
+      "QUIMPER PLUGUFFAN"
+     ]
+    ]
+   ]
+  },
+  {
+   "fir": null,
+   "zone": "NANTES ATLANTIQUE (LFRS)",
+   "nom": null,
+   "src": "VAC LFRS",
+   "horsEspaces": false,
+   "cat": "obligatoire-sans-radio",
+   "alt": null,
+   "rem": null,
+   "branches": [
+    [
+     [
+      47.09639,
+      -1.44917,
+      "E",
+      "Rond point du Butay (silo et château d'eau)"
+     ],
+     [
+      47.15702,
+      -1.60781,
+      "LFRS",
+      "NANTES ATLANTIQUE"
+     ]
+    ]
+   ]
+  },
+  {
+   "fir": null,
+   "zone": "BALE-MULHOUSE (LFSB)",
+   "nom": null,
+   "src": "VAC LFSB",
+   "horsEspaces": false,
+   "cat": "obligatoire-sans-radio",
+   "alt": null,
+   "rem": null,
+   "branches": [
+    [
+     [
+      47.58889,
+      7.49528,
+      "WB",
+      "Radar"
+     ],
+     [
+      47.6325,
+      7.23583,
+      "W",
+      "Cimenterie N d'Altkirch"
+     ]
+    ],
+    [
+     [
+      47.52656,
+      7.71478,
+      "S",
+      "Pont sur autoroute au NE de Pratteln"
+     ],
+     [
+      47.61928,
+      7.57236,
+      "E",
+      "Barrage (pointe Sud îlot sur le Rhin) N de Huningue"
+     ]
+    ]
+   ]
+  },
+  {
+   "fir": null,
+   "zone": "BRIVE SOUILLAC (LFSL)",
+   "nom": null,
+   "src": "VAC LFSL",
+   "horsEspaces": false,
+   "cat": "obligatoire-radio",
+   "alt": null,
+   "rem": null,
+   "branches": [
+    [
+     [
+      44.99056,
+      1.52667,
+      "SA",
+      "Gare de péage A20"
+     ],
+     [
+      44.90167,
+      1.50111,
+      "S",
+      "Echangeur A20 à Souillac"
+     ]
+    ],
+    [
+     [
+      44.99056,
+      1.52667,
+      "SA",
+      "Gare de péage A20"
+     ],
+     [
+      44.93694,
+      1.60889,
+      "E",
+      "MARTEL : village médiéval avec 7 tours"
+     ]
+    ],
+    [
+     [
+      44.99056,
+      1.52667,
+      "SA",
+      "Gare de péage A20"
+     ],
+     [
+      45.03964,
+      1.48567,
+      "LFSL",
+      "BRIVE SOUILLAC"
+     ]
+    ],
+    [
+     [
+      45.09861,
+      1.52,
+      "NA",
+      "Echangeur A20 à Noailles"
+     ],
+     [
+      45.14722,
+      1.48528,
+      "N",
+      "Carrefour A20 et N89"
+     ]
+    ],
+    [
+     [
+      45.09861,
+      1.52,
+      "NA",
+      "Echangeur A20 à Noailles"
+     ],
+     [
+      45.03964,
+      1.48567,
+      "LFSL",
+      "BRIVE SOUILLAC"
+     ]
+    ],
+    [
+     [
+      44.975,
+      1.32694,
+      "W",
+      "Château de SALIGNAC"
+     ],
+     [
+      45.03964,
+      1.48567,
+      "LFSL",
+      "BRIVE SOUILLAC"
+     ]
+    ]
+   ]
+  },
+  {
+   "fir": null,
+   "zone": "STRASBOURG ENTZHEIM (LFST)",
+   "nom": null,
+   "src": "VAC LFST",
+   "horsEspaces": false,
+   "cat": "obligatoire-sans-radio",
+   "alt": null,
+   "rem": null,
+   "branches": [
+    [
+     [
+      48.47694,
+      7.75194,
+      "E",
+      "Base nautique de PLOBSHEIM"
+     ],
+     [
+      48.50833,
+      7.69667,
+      "EB",
+      "Echangeur routier RN83/RN353"
+     ]
+    ],
+    [
+     [
+      48.525,
+      7.66528,
+      "EA",
+      "Echangeur routier A35/D400"
+     ],
+     [
+      48.50833,
+      7.69667,
+      "EB",
+      "Echangeur routier RN83/RN353"
+     ]
+    ],
+    [
+     [
+      48.74833,
+      7.68417,
+      "N",
+      "Echangeur autoroutier Brumath Nord A4/A340"
+     ],
+     [
+      48.60278,
+      7.59583,
+      "WB",
+      "Village ITTENHEIM sur RN4"
+     ]
+    ],
+    [
+     [
+      48.60278,
+      7.59583,
+      "WB",
+      "Village ITTENHEIM sur RN4"
+     ],
+     [
+      48.68972,
+      7.49889,
+      "W",
+      "Bâtiment industriel caractéristique"
+     ]
+    ],
+    [
+     [
+      48.60278,
+      7.59583,
+      "WB",
+      "Village ITTENHEIM sur RN4"
+     ],
+     [
+      48.56417,
+      7.6,
+      "WA",
+      "Château d'eau KOLBSHEIM"
+     ]
+    ]
+   ]
+  },
+  {
+   "fir": null,
+   "zone": "CUERS PIERREFEU (LFTF)",
+   "nom": null,
+   "src": "VAC LFTF",
+   "horsEspaces": false,
+   "cat": "obligatoire-sans-radio",
+   "alt": null,
+   "rem": null,
+   "branches": [
+    [
+     [
+      43.29333,
+      6.15278,
+      "PV",
+      "rondpoint NE du village Puget-ville"
+     ],
+     [
+      43.24759,
+      6.12729,
+      "LFTF",
+      "CUERS PIERREFEU"
+     ]
+    ],
+    [
+     [
+      43.19139,
+      6.03528,
+      "SL",
+      "Solliès-Pont"
+     ],
+     [
+      43.24759,
+      6.12729,
+      "LFTF",
+      "CUERS PIERREFEU"
+     ]
+    ],
+    [
+     [
+      43.23417,
+      6.28472,
+      "CO",
+      "Collobrières - Carrefour 1NM W du village"
+     ],
+     [
+      43.24759,
+      6.12729,
+      "LFTF",
+      "CUERS PIERREFEU"
+     ]
+    ]
+   ]
+  },
+  {
+   "fir": null,
+   "zone": "SAINTE LEOCADIE (LFYS)",
+   "nom": null,
+   "src": "VAC LFYS",
+   "horsEspaces": false,
+   "cat": "obligatoire-sans-radio",
+   "alt": null,
+   "rem": null,
+   "branches": [
+    [
+     [
+      42.47083,
+      2.03361,
+      "N",
+      "Pont sur voie ferrée"
+     ],
+     [
+      42.44722,
+      2.01083,
+      "LFYS",
+      "SAINTE LEOCADIE"
+     ]
+    ],
+    [
+     [
+      42.44556,
+      2.04889,
+      "E",
+      "Point côté 1558 m (entre ERR et LIO)."
+     ],
+     [
+      42.44722,
+      2.01083,
+      "LFYS",
+      "SAINTE LEOCADIE"
+     ]
+    ],
+    [
+     [
+      42.425,
+      1.99361,
+      "SW",
+      "Chapelle de NAHUJA"
+     ],
+     [
+      42.44722,
+      2.01083,
+      "LFYS",
+      "SAINTE LEOCADIE"
+     ]
+    ],
+    [
+     [
+      42.45083,
+      1.955,
+      "W",
+      "Rond point D68-D30"
+     ],
+     [
+      42.44722,
+      2.01083,
+      "LFYS",
+      "SAINTE LEOCADIE"
+     ]
+    ]
+   ]
   }
  ],
  "reports": {
@@ -3825,7 +7387,7 @@
   },
   "42.12111,8.51639": {
    "s": "obligatoire",
-   "src": "AIP ENR 1.2-15, carte des itinéraires de survol en VFR de la Méditerranée occidentale"
+   "src": "VAC LFKJ"
   },
   "43.01864,8.28642": {
    "s": "obligatoire",
@@ -3837,7 +7399,7 @@
   },
   "42.67222,9.38278": {
    "s": "obligatoire",
-   "src": "AIP ENR 1.2-15, carte des itinéraires de survol en VFR de la Méditerranée occidentale"
+   "src": "VAC LFKB"
   },
   "42.87528,8.15889": {
    "s": "obligatoire",
@@ -3845,11 +7407,11 @@
   },
   "42.61917,8.61361": {
    "s": "obligatoire",
-   "src": "AIP ENR 1.2-15, carte des itinéraires de survol en VFR de la Méditerranée occidentale"
+   "src": "VAC LFKC"
   },
   "42.57528,8.69083": {
    "s": "obligatoire",
-   "src": "AIP ENR 1.2-15, carte des itinéraires de survol en VFR de la Méditerranée occidentale"
+   "src": "VAC LFKC"
   },
   "43.10472,7.59111": {
    "s": "sur-demande",
@@ -3861,11 +7423,11 @@
   },
   "42.64444,8.93167": {
    "s": "obligatoire",
-   "src": "AIP ENR 1.2-15, carte des itinéraires de survol en VFR de la Méditerranée occidentale"
+   "src": "VAC LFKC"
   },
   "41.66194,8.72333": {
    "s": "obligatoire",
-   "src": "AIP ENR 1.2-15, carte des itinéraires de survol en VFR de la Méditerranée occidentale"
+   "src": "VAC LFKJ"
   },
   "41.33333,8.57": {
    "s": "obligatoire",
@@ -3903,6 +7465,106 @@
    "s": "obligatoire",
    "src": "AIP ENR 1.2-15, carte des itinéraires de survol en VFR de la Méditerranée occidentale"
   },
+  "49.90556,2.6325": {
+   "s": "obligatoire",
+   "src": "VAC LFAQ"
+  },
+  "49.88694,2.51167": {
+   "s": "obligatoire",
+   "src": "VAC LFAQ"
+  },
+  "49.92389,2.75972": {
+   "s": "obligatoire",
+   "src": "VAC LFAQ"
+  },
+  "49.87389,2.83472": {
+   "s": "obligatoire",
+   "src": "VAC LFAQ"
+  },
+  "50.01611,2.67333": {
+   "s": "obligatoire",
+   "src": "VAC LFAQ"
+  },
+  "50.06556,2.66222": {
+   "s": "obligatoire",
+   "src": "VAC LFAQ"
+  },
+  "50.63528,1.57667": {
+   "s": "obligatoire",
+   "src": "VAC LFAT"
+  },
+  "50.58083,1.57889": {
+   "s": "obligatoire",
+   "src": "VAC LFAT"
+  },
+  "50.41806,1.64778": {
+   "s": "obligatoire",
+   "src": "VAC LFAT"
+  },
+  "50.49056,1.71944": {
+   "s": "obligatoire",
+   "src": "VAC LFAT"
+  },
+  "44.11142,0.53128": {
+   "s": "obligatoire",
+   "src": "VAC LFBA"
+  },
+  "44.21414,0.48469": {
+   "s": "obligatoire",
+   "src": "VAC LFBA"
+  },
+  "44.13486,0.66058": {
+   "s": "obligatoire",
+   "src": "VAC LFBA"
+  },
+  "44.19283,0.64653": {
+   "s": "obligatoire",
+   "src": "VAC LFBA"
+  },
+  "44.22861,0.35197": {
+   "s": "obligatoire",
+   "src": "VAC LFBA"
+  },
+  "44.89361,-0.66889": {
+   "s": "obligatoire",
+   "src": "VAC LFBD"
+  },
+  "45.00833,-0.6125": {
+   "s": "obligatoire",
+   "src": "VAC LFBD"
+  },
+  "44.70417,-0.77": {
+   "s": "obligatoire",
+   "src": "VAC LFBD"
+  },
+  "44.76972,-0.77111": {
+   "s": "obligatoire",
+   "src": "VAC LFBD"
+  },
+  "44.66769,0.39642": {
+   "s": "obligatoire",
+   "src": "VAC LFBE"
+  },
+  "44.87544,0.54867": {
+   "s": "obligatoire",
+   "src": "VAC LFBE"
+  },
+  "44.93125,0.43036": {
+   "s": "obligatoire",
+   "src": "VAC LFBE"
+  },
+  "44.77519,0.52186": {
+   "s": "obligatoire",
+   "src": "VAC LFBE"
+  },
+  "44.73031,0.60719": {
+   "s": "obligatoire",
+   "src": "VAC LFBE"
+  },
+  "44.91942,0.56075": {
+   "s": "obligatoire",
+   "src": "VAC LFBE"
+  },
   "43.68556,1.10278": {
    "s": "obligatoire",
    "src": "VAC LFBF, LFBO"
@@ -3914,6 +7576,50 @@
   "43.60639,1.30694": {
    "s": "obligatoire",
    "src": "VAC LFBF, LFBO"
+  },
+  "46.12139,-1.11": {
+   "s": "obligatoire",
+   "src": "VAC LFBH"
+  },
+  "46.23444,-1.15972": {
+   "s": "obligatoire",
+   "src": "VAC LFBH"
+  },
+  "46.2025,-1.02778": {
+   "s": "obligatoire",
+   "src": "VAC LFBH"
+  },
+  "46.205,-1.10222": {
+   "s": "obligatoire",
+   "src": "VAC LFBH"
+  },
+  "46.07556,-1.07667": {
+   "s": "obligatoire",
+   "src": "VAC LFBH"
+  },
+  "46.295,-1.10639": {
+   "s": "obligatoire",
+   "src": "VAC LFBH"
+  },
+  "45.76667,1.23944": {
+   "s": "obligatoire",
+   "src": "VAC LFBL"
+  },
+  "45.93333,1.03333": {
+   "s": "obligatoire",
+   "src": "VAC LFBL"
+  },
+  "45.86667,1.08333": {
+   "s": "obligatoire",
+   "src": "VAC LFBL"
+  },
+  "45.895,1.29389": {
+   "s": "obligatoire",
+   "src": "VAC LFBL"
+  },
+  "45.88333,1.4": {
+   "s": "obligatoire",
+   "src": "VAC LFBL"
   },
   "43.78333,1.35": {
    "s": "obligatoire",
@@ -3950,6 +7656,18 @@
   "43.48333,1.66667": {
    "s": "sur-demande",
    "src": "VAC LFBO, LFCL"
+  },
+  "43.32111,-0.57778": {
+   "s": "obligatoire",
+   "src": "VAC LFBP"
+  },
+  "43.46,-0.32278": {
+   "s": "obligatoire",
+   "src": "VAC LFBP"
+  },
+  "43.42,-0.34611": {
+   "s": "obligatoire",
+   "src": "VAC LFBP"
   },
   "45.81056,0.1925": {
    "s": "sur-demande",
@@ -4031,6 +7749,26 @@
    "s": "obligatoire",
    "src": "VAC LFBZ"
   },
+  "43.65583,-1.44833": {
+   "s": "obligatoire",
+   "src": "VAC LFBZ"
+  },
+  "43.49278,-1.5525": {
+   "s": "obligatoire",
+   "src": "VAC LFBZ"
+  },
+  "43.43222,-1.60083": {
+   "s": "obligatoire",
+   "src": "VAC LFBZ"
+  },
+  "43.53028,-1.52361": {
+   "s": "obligatoire",
+   "src": "VAC LFBZ"
+  },
+  "43.40167,-1.66": {
+   "s": "obligatoire",
+   "src": "VAC LFBZ"
+  },
   "44.63333,-1.26667": {
    "s": "sur-demande",
    "src": "VAC LFCH"
@@ -4039,6 +7777,10 @@
    "s": "sur-demande",
    "src": "VAC LFCH"
   },
+  "43.69389,1.66139": {
+   "s": "sur-demande",
+   "src": "VAC LFCL"
+  },
   "47.81503,7.54275": {
    "s": "obligatoire",
    "src": "VAC LFGB, LFSB"
@@ -4046,6 +7788,14 @@
   "47.70747,7.58089": {
    "s": "obligatoire",
    "src": "VAC LFGB, LFSB"
+  },
+  "45.075,6.10417": {
+   "s": "obligatoire",
+   "src": "VAC LFHU"
+  },
+  "45.04167,6.14722": {
+   "s": "obligatoire",
+   "src": "VAC LFHU"
   },
   "48.88361,6.06139": {
    "s": "obligatoire",
@@ -4083,6 +7833,46 @@
    "s": "obligatoire",
    "src": "VAC LFKB"
   },
+  "42.70278,9.46333": {
+   "s": "obligatoire",
+   "src": "VAC LFKB"
+  },
+  "42.52222,9.44389": {
+   "s": "obligatoire",
+   "src": "VAC LFKB"
+  },
+  "42.6,9.36611": {
+   "s": "obligatoire",
+   "src": "VAC LFKB"
+  },
+  "42.61944,9.43556": {
+   "s": "obligatoire",
+   "src": "VAC LFKB"
+  },
+  "42.86111,9.48083": {
+   "s": "obligatoire",
+   "src": "VAC LFKB"
+  },
+  "42.33889,9.54111": {
+   "s": "obligatoire",
+   "src": "VAC LFKB"
+  },
+  "42.50833,9.37167": {
+   "s": "obligatoire",
+   "src": "VAC LFKB"
+  },
+  "42.61222,8.85222": {
+   "s": "obligatoire",
+   "src": "VAC LFKC"
+  },
+  "42.58306,8.72444": {
+   "s": "obligatoire",
+   "src": "VAC LFKC"
+  },
+  "42.54111,8.79917": {
+   "s": "obligatoire",
+   "src": "VAC LFKC"
+  },
   "41.49556,8.92889": {
    "s": "obligatoire",
    "src": "VAC LFKF"
@@ -4103,6 +7893,22 @@
    "s": "obligatoire",
    "src": "VAC LFKF"
   },
+  "41.96194,8.72778": {
+   "s": "obligatoire",
+   "src": "VAC LFKJ"
+  },
+  "41.73889,8.65833": {
+   "s": "obligatoire",
+   "src": "VAC LFKJ"
+  },
+  "41.85361,8.79167": {
+   "s": "obligatoire",
+   "src": "VAC LFKJ"
+  },
+  "41.81028,8.84833": {
+   "s": "obligatoire",
+   "src": "VAC LFKJ"
+  },
   "45.81667,6.02028": {
    "s": "obligatoire",
    "src": "VAC LFLB, LFLP (cartes divergentes)"
@@ -4119,6 +7925,26 @@
    "s": "obligatoire",
    "src": "VAC LFLB"
   },
+  "45.73444,3.15306": {
+   "s": "obligatoire",
+   "src": "VAC LFLC"
+  },
+  "45.7225,3.33722": {
+   "s": "obligatoire",
+   "src": "VAC LFLC"
+  },
+  "45.84139,3.16028": {
+   "s": "obligatoire",
+   "src": "VAC LFLC"
+  },
+  "45.65333,3.16861": {
+   "s": "obligatoire",
+   "src": "VAC LFLC"
+  },
+  "45.91417,3.21694": {
+   "s": "obligatoire",
+   "src": "VAC LFLC"
+  },
   "45.96389,5.37528": {
    "s": "sur-demande",
    "src": "VAC LFLL"
@@ -4130,6 +7956,66 @@
   "45.55798,5.46407": {
    "s": "sur-demande",
    "src": "VAC LFLL, LFLS"
+  },
+  "45.845,4.83333": {
+   "s": "obligatoire",
+   "src": "VAC LFLL, LFLY"
+  },
+  "45.85694,4.91333": {
+   "s": "sur-demande",
+   "src": "VAC LFLL, LFLY"
+  },
+  "45.89194,4.80111": {
+   "s": "obligatoire",
+   "src": "VAC LFLL, LFLY (cartes divergentes)"
+  },
+  "45.58972,4.79667": {
+   "s": "sur-demande",
+   "src": "VAC LFLL, LFLY"
+  },
+  "45.71694,5.07056": {
+   "s": "obligatoire",
+   "src": "VAC LFLL, LFLY"
+  },
+  "45.64972,4.84056": {
+   "s": "obligatoire",
+   "src": "VAC LFLL, LFLY"
+  },
+  "45.72306,5.22972": {
+   "s": "obligatoire",
+   "src": "VAC LFLL"
+  },
+  "45.72917,5.15389": {
+   "s": "obligatoire",
+   "src": "VAC LFLL"
+  },
+  "46.40694,3.90083": {
+   "s": "obligatoire",
+   "src": "VAC LFLN"
+  },
+  "46.50667,3.81611": {
+   "s": "obligatoire",
+   "src": "VAC LFLN"
+  },
+  "46.58194,4.23944": {
+   "s": "obligatoire",
+   "src": "VAC LFLN"
+  },
+  "46.33472,3.96278": {
+   "s": "obligatoire",
+   "src": "VAC LFLN"
+  },
+  "46.20306,4.07778": {
+   "s": "obligatoire",
+   "src": "VAC LFLN"
+  },
+  "46.44,4.14083": {
+   "s": "obligatoire",
+   "src": "VAC LFLN"
+  },
+  "46.43389,4.275": {
+   "s": "obligatoire",
+   "src": "VAC LFLN"
   },
   "46.04472,6.2575": {
    "s": "sur-demande",
@@ -4144,6 +8030,10 @@
    "src": "VAC LFLP"
   },
   "45.96667,6.03333": {
+   "s": "sur-demande",
+   "src": "VAC LFLP"
+  },
+  "46.00444,6.13167": {
    "s": "sur-demande",
    "src": "VAC LFLP"
   },
@@ -4163,6 +8053,10 @@
    "s": "sur-demande",
    "src": "VAC LFLS"
   },
+  "45.72333,5.02333": {
+   "s": "obligatoire",
+   "src": "VAC LFLY"
+  },
   "43.16139,6.61806": {
    "s": "obligatoire",
    "src": "VAC LFMC, LFTZ (cartes divergentes)"
@@ -4180,6 +8074,10 @@
    "src": "VAC LFMD"
   },
   "43.39833,6.85556": {
+   "s": "obligatoire",
+   "src": "VAC LFMD"
+  },
+  "43.55389,6.79389": {
    "s": "obligatoire",
    "src": "VAC LFMD"
   },
@@ -4202,6 +8100,22 @@
   "43.71972,5.02444": {
    "s": "obligatoire",
    "src": "VAC LFMI, LFNE"
+  },
+  "43.26861,2.40056": {
+   "s": "obligatoire",
+   "src": "VAC LFMK"
+  },
+  "43.15556,2.30583": {
+   "s": "obligatoire",
+   "src": "VAC LFMK"
+  },
+  "43.05444,2.21667": {
+   "s": "obligatoire",
+   "src": "VAC LFMK"
+  },
+  "43.25417,2.1775": {
+   "s": "obligatoire",
+   "src": "VAC LFMK"
   },
   "43.32444,5.17222": {
    "s": "obligatoire",
@@ -4227,6 +8141,22 @@
    "s": "obligatoire",
    "src": "VAC LFML"
   },
+  "43.37408,5.18793": {
+   "s": "obligatoire",
+   "src": "VAC LFML"
+  },
+  "43.47139,5.24239": {
+   "s": "obligatoire",
+   "src": "VAC LFML"
+  },
+  "43.41047,5.32461": {
+   "s": "obligatoire",
+   "src": "VAC LFML"
+  },
+  "43.40758,5.18481": {
+   "s": "obligatoire",
+   "src": "VAC LFML"
+  },
   "43.58889,7.22783": {
    "s": "obligatoire",
    "src": "VAC LFMN"
@@ -4234,6 +8164,50 @@
   "43.53528,7.145": {
    "s": "obligatoire",
    "src": "VAC LFMN"
+  },
+  "43.6975,7.18667": {
+   "s": "obligatoire",
+   "src": "VAC LFMN"
+  },
+  "43.66,6.98": {
+   "s": "obligatoire",
+   "src": "VAC LFMN"
+  },
+  "43.75,7.18889": {
+   "s": "obligatoire",
+   "src": "VAC LFMN"
+  },
+  "42.91028,3.05583": {
+   "s": "sur-demande",
+   "src": "VAC LFMP"
+  },
+  "42.87667,2.99861": {
+   "s": "obligatoire",
+   "src": "VAC LFMP"
+  },
+  "42.77889,3.03861": {
+   "s": "obligatoire",
+   "src": "VAC LFMP"
+  },
+  "42.76389,2.98694": {
+   "s": "obligatoire",
+   "src": "VAC LFMP"
+  },
+  "42.70306,3.0375": {
+   "s": "sur-demande",
+   "src": "VAC LFMP"
+  },
+  "42.61972,3.03917": {
+   "s": "sur-demande",
+   "src": "VAC LFMP"
+  },
+  "42.60833,2.86056": {
+   "s": "obligatoire",
+   "src": "VAC LFMP"
+  },
+  "42.68194,2.75917": {
+   "s": "obligatoire",
+   "src": "VAC LFMP"
   },
   "43.46611,3.81528": {
    "s": "obligatoire",
@@ -4251,6 +8225,34 @@
    "s": "obligatoire",
    "src": "VAC LFMT"
   },
+  "43.68,3.98083": {
+   "s": "obligatoire",
+   "src": "VAC LFMT"
+  },
+  "43.62528,4.00389": {
+   "s": "obligatoire",
+   "src": "VAC LFMT"
+  },
+  "43.57861,4.10083": {
+   "s": "obligatoire",
+   "src": "VAC LFMT"
+  },
+  "43.27056,3.50583": {
+   "s": "obligatoire",
+   "src": "VAC LFMU"
+  },
+  "43.21278,3.24": {
+   "s": "obligatoire",
+   "src": "VAC LFMU"
+  },
+  "43.47472,3.44528": {
+   "s": "obligatoire",
+   "src": "VAC LFMU"
+  },
+  "43.42056,3.23694": {
+   "s": "obligatoire",
+   "src": "VAC LFMU"
+  },
   "44.06028,4.78972": {
    "s": "obligatoire",
    "src": "VAC LFMV"
@@ -4267,9 +8269,157 @@
    "s": "obligatoire",
    "src": "VAC LFMY"
   },
+  "49.39778,2.12889": {
+   "s": "obligatoire",
+   "src": "VAC LFOB"
+  },
+  "49.32917,2.2": {
+   "s": "obligatoire",
+   "src": "VAC LFOB"
+  },
+  "49.52361,2.1875": {
+   "s": "obligatoire",
+   "src": "VAC LFOB"
+  },
+  "49.32389,2.08": {
+   "s": "obligatoire",
+   "src": "VAC LFOB"
+  },
+  "49.41944,1.9375": {
+   "s": "obligatoire",
+   "src": "VAC LFOB"
+  },
+  "49.42778,2.03972": {
+   "s": "obligatoire",
+   "src": "VAC LFOB"
+  },
+  "47.90278,1.84722": {
+   "s": "obligatoire",
+   "src": "VAC LFOJ"
+  },
+  "48.91194,4.28611": {
+   "s": "obligatoire",
+   "src": "VAC LFOK"
+  },
+  "48.82389,4.22417": {
+   "s": "obligatoire",
+   "src": "VAC LFOK"
+  },
+  "48.67083,4.17333": {
+   "s": "obligatoire",
+   "src": "VAC LFOK"
+  },
+  "48.735,4.19222": {
+   "s": "obligatoire",
+   "src": "VAC LFOK"
+  },
+  "48.72722,3.9": {
+   "s": "obligatoire",
+   "src": "VAC LFOK"
+  },
+  "48.7475,4.06222": {
+   "s": "obligatoire",
+   "src": "VAC LFOK"
+  },
   "49.35861,1.35889": {
    "s": "obligatoire",
    "src": "VAC LFOP"
+  },
+  "49.31222,1.23722": {
+   "s": "obligatoire",
+   "src": "VAC LFOP"
+  },
+  "49.48972,1.145": {
+   "s": "obligatoire",
+   "src": "VAC LFOP"
+  },
+  "49.31,0.99917": {
+   "s": "obligatoire",
+   "src": "VAC LFOP"
+  },
+  "49.26806,1.13722": {
+   "s": "obligatoire",
+   "src": "VAC LFOP"
+  },
+  "48.93222,2.48083": {
+   "s": "obligatoire",
+   "src": "VAC LFPB"
+  },
+  "48.97417,2.36583": {
+   "s": "obligatoire",
+   "src": "VAC LFPB"
+  },
+  "48.89861,2.55722": {
+   "s": "obligatoire",
+   "src": "VAC LFPB"
+  },
+  "49.16139,5.82389": {
+   "s": "obligatoire",
+   "src": "VAC LFQE"
+  },
+  "49.33167,5.66361": {
+   "s": "obligatoire",
+   "src": "VAC LFQE"
+  },
+  "49.21,5.73917": {
+   "s": "obligatoire",
+   "src": "VAC LFQE"
+  },
+  "49.19889,5.53861": {
+   "s": "obligatoire",
+   "src": "VAC LFQE"
+  },
+  "49.06111,5.70972": {
+   "s": "obligatoire",
+   "src": "VAC LFQE"
+  },
+  "49.23389,5.60583": {
+   "s": "obligatoire",
+   "src": "VAC LFQE"
+  },
+  "50.51833,3.13361": {
+   "s": "obligatoire",
+   "src": "VAC LFQQ"
+  },
+  "50.47111,3.22778": {
+   "s": "obligatoire",
+   "src": "VAC LFQQ"
+  },
+  "50.45722,2.97139": {
+   "s": "obligatoire",
+   "src": "VAC LFQQ"
+  },
+  "50.52278,2.79306": {
+   "s": "obligatoire",
+   "src": "VAC LFQQ"
+  },
+  "50.64528,2.92917": {
+   "s": "obligatoire",
+   "src": "VAC LFQQ"
+  },
+  "50.60306,3.11333": {
+   "s": "sur-demande",
+   "src": "VAC LFQQ"
+  },
+  "50.77528,2.56389": {
+   "s": "obligatoire",
+   "src": "VAC LFQT"
+  },
+  "50.68333,2.57083": {
+   "s": "obligatoire",
+   "src": "VAC LFQT"
+  },
+  "50.64083,2.745": {
+   "s": "obligatoire",
+   "src": "VAC LFQT"
+  },
+  "50.54111,2.65056": {
+   "s": "obligatoire",
+   "src": "VAC LFQT"
+  },
+  "50.62639,2.55111": {
+   "s": "obligatoire",
+   "src": "VAC LFQT"
   },
   "48.61028,-4.37889": {
    "s": "obligatoire",
@@ -4286,6 +8436,46 @@
   "48.37,-4.26111": {
    "s": "sur-demande",
    "src": "VAC LFRB, LFRJ, LFRL"
+  },
+  "48.50417,-4.42278": {
+   "s": "obligatoire",
+   "src": "VAC LFRB"
+  },
+  "48.42972,-4.61722": {
+   "s": "obligatoire",
+   "src": "VAC LFRB"
+  },
+  "48.56667,-4.52833": {
+   "s": "obligatoire",
+   "src": "VAC LFRB"
+  },
+  "49.28556,-0.10222": {
+   "s": "obligatoire",
+   "src": "VAC LFRG"
+  },
+  "49.43917,0.37278": {
+   "s": "obligatoire",
+   "src": "VAC LFRG"
+  },
+  "49.43667,0.2725": {
+   "s": "obligatoire",
+   "src": "VAC LFRG"
+  },
+  "49.21472,0.21611": {
+   "s": "obligatoire",
+   "src": "VAC LFRG"
+  },
+  "49.36083,0.49056": {
+   "s": "obligatoire",
+   "src": "VAC LFRG"
+  },
+  "49.33917,0.045": {
+   "s": "obligatoire",
+   "src": "VAC LFRG"
+  },
+  "49.275,0.19917": {
+   "s": "obligatoire",
+   "src": "VAC LFRG"
   },
   "47.85833,-3.75": {
    "s": "obligatoire",
@@ -4316,6 +8506,18 @@
    "src": "VAC LFRH"
   },
   "47.68278,-3.02333": {
+   "s": "obligatoire",
+   "src": "VAC LFRH"
+  },
+  "47.83,-3.3375": {
+   "s": "obligatoire",
+   "src": "VAC LFRH"
+  },
+  "47.80583,-3.45917": {
+   "s": "obligatoire",
+   "src": "VAC LFRH"
+  },
+  "47.64444,-3.45": {
    "s": "obligatoire",
    "src": "VAC LFRH"
   },
@@ -4363,9 +8565,101 @@
    "s": "obligatoire",
    "src": "VAC LFRL"
   },
+  "47.98194,-1.58444": {
+   "s": "obligatoire",
+   "src": "VAC LFRN"
+  },
+  "48.18556,-1.65028": {
+   "s": "obligatoire",
+   "src": "VAC LFRN"
+  },
+  "47.96972,-1.79528": {
+   "s": "obligatoire",
+   "src": "VAC LFRN"
+  },
+  "48.02306,-1.74389": {
+   "s": "obligatoire",
+   "src": "VAC LFRN"
+  },
+  "48.125,-1.75833": {
+   "s": "obligatoire",
+   "src": "VAC LFRN"
+  },
+  "48.15778,-1.83083": {
+   "s": "obligatoire",
+   "src": "VAC LFRN"
+  },
+  "48.04306,-4.20417": {
+   "s": "obligatoire",
+   "src": "VAC LFRQ"
+  },
+  "48.00444,-4.16111": {
+   "s": "obligatoire",
+   "src": "VAC LFRQ"
+  },
+  "48.04,-4.06917": {
+   "s": "obligatoire",
+   "src": "VAC LFRQ"
+  },
+  "47.95556,-4.35833": {
+   "s": "obligatoire",
+   "src": "VAC LFRQ"
+  },
+  "47.93972,-4.17806": {
+   "s": "obligatoire",
+   "src": "VAC LFRQ"
+  },
+  "47.8875,-4.11806": {
+   "s": "obligatoire",
+   "src": "VAC LFRQ"
+  },
+  "47.86972,-4.22194": {
+   "s": "obligatoire",
+   "src": "VAC LFRQ"
+  },
+  "47.09639,-1.44917": {
+   "s": "obligatoire",
+   "src": "VAC LFRS"
+  },
   "47.61928,7.57236": {
    "s": "obligatoire",
    "src": "VAC LFSB"
+  },
+  "47.58889,7.49528": {
+   "s": "obligatoire",
+   "src": "VAC LFSB"
+  },
+  "47.6325,7.23583": {
+   "s": "obligatoire",
+   "src": "VAC LFSB"
+  },
+  "47.52656,7.71478": {
+   "s": "obligatoire",
+   "src": "VAC LFSB"
+  },
+  "44.99056,1.52667": {
+   "s": "obligatoire",
+   "src": "VAC LFSL"
+  },
+  "44.90167,1.50111": {
+   "s": "obligatoire",
+   "src": "VAC LFSL"
+  },
+  "45.09861,1.52": {
+   "s": "obligatoire",
+   "src": "VAC LFSL"
+  },
+  "45.14722,1.48528": {
+   "s": "obligatoire",
+   "src": "VAC LFSL"
+  },
+  "44.975,1.32694": {
+   "s": "obligatoire",
+   "src": "VAC LFSL"
+  },
+  "44.93694,1.60889": {
+   "s": "obligatoire",
+   "src": "VAC LFSL"
   },
   "48.68972,7.49889": {
    "s": "obligatoire",
@@ -4378,6 +8672,42 @@
   "48.68389,7.87556": {
    "s": "obligatoire",
    "src": "VAC LFST"
+  },
+  "48.47694,7.75194": {
+   "s": "obligatoire",
+   "src": "VAC LFST"
+  },
+  "48.525,7.66528": {
+   "s": "obligatoire",
+   "src": "VAC LFST"
+  },
+  "48.74833,7.68417": {
+   "s": "obligatoire",
+   "src": "VAC LFST"
+  },
+  "48.60278,7.59583": {
+   "s": "obligatoire",
+   "src": "VAC LFST"
+  },
+  "48.50833,7.69667": {
+   "s": "obligatoire",
+   "src": "VAC LFST"
+  },
+  "48.56417,7.6": {
+   "s": "obligatoire",
+   "src": "VAC LFST"
+  },
+  "43.29333,6.15278": {
+   "s": "obligatoire",
+   "src": "VAC LFTF"
+  },
+  "43.19139,6.03528": {
+   "s": "obligatoire",
+   "src": "VAC LFTF"
+  },
+  "43.23417,6.28472": {
+   "s": "obligatoire",
+   "src": "VAC LFTF"
   },
   "43.20833,6.52583": {
    "s": "sur-demande",
@@ -4406,6 +8736,22 @@
   "43.22889,6.55944": {
    "s": "sur-demande",
    "src": "VAC LFTZ"
+  },
+  "42.47083,2.03361": {
+   "s": "obligatoire",
+   "src": "VAC LFYS"
+  },
+  "42.44556,2.04889": {
+   "s": "obligatoire",
+   "src": "VAC LFYS"
+  },
+  "42.425,1.99361": {
+   "s": "obligatoire",
+   "src": "VAC LFYS"
+  },
+  "42.45083,1.955": {
+   "s": "obligatoire",
+   "src": "VAC LFYS"
   }
  }
 }

@@ -26,18 +26,75 @@ export function symboleTriangles(groupe) {
     return groupe.some(t => t.peint !== 's' && _sombre(t.couleur)) ? 'obligatoire' : 'sur-demande';
 }
 
-export async function lireStatutsVac(ROOT, points, { terrains, vrps, journal = () => {} }) {
+const _sommeRgb = (c) => { const m = /rgb\((\d+),\s*(\d+),\s*(\d+)\)/.exec(c || ''); return m ? +m[1] + +m[2] + +m[3] : 765; };
+
+export function traitsCheminement(d) {
+    return d.segs.filter(sg => sg.trait && _sommeRgb(sg.trait.couleur) < 250
+        && sg.trait.epaisseur > 1.1 && sg.trait.epaisseur < 1.9 && Math.hypot(sg[2] - sg[0], sg[3] - sg[1]) > 2);
+}
+
+function _distSeg(px, py, s) {
+    const dx = s[2] - s[0], dy = s[3] - s[1], l2 = dx * dx + dy * dy || 1;
+    const t = Math.max(0, Math.min(1, ((px - s[0]) * dx + (py - s[1]) * dy) / l2));
+    return Math.hypot(px - s[0] - t * dx, py - s[1] - t * dy);
+}
+
+const _angle = (dx, dy) => { const a = Math.atan2(dy, dx) * 180 / Math.PI; return ((a % 180) + 180) % 180; };
+
+export function relie(a, b, traits, { margeA = 7, margeB = 7, ecartB = 0, couverture = 0.55 } = {}) {
+    const L = Math.hypot(b.x - a.x, b.y - a.y);
+    if (L < margeA + margeB + 6) return null;
+    const ang = _angle(b.x - a.x, b.y - a.y);
+    const utiles = traits.filter(sg => {
+        const d = Math.abs(_angle(sg[2] - sg[0], sg[3] - sg[1]) - ang);
+        return Math.min(d, 180 - d) < 10;
+    });
+    let n = 0, ok = 0, tirets = 0;
+    for (let s = margeA; s <= L - margeB; s += 1) {
+        const t = s / L, x = a.x + (b.x - a.x) * t, y = a.y + (b.y - a.y) * t;
+        n++;
+        const sg = utiles.find(g => _distSeg(x, y, g) < 2 + ecartB * t);
+        if (sg) { ok++; if (sg.trait.tirets) tirets++; }
+    }
+    if (!n || ok / n < couverture) return null;
+    return { tirets: tirets > ok / 2 };
+}
+
+export function cheminementsPage(noeuds, traits) {
+    const res = [];
+    for (let i = 0; i < noeuds.length; i++) {
+        for (let j = i + 1; j < noeuds.length; j++) {
+            let a = noeuds[i], b = noeuds[j];
+            if (a.terrain && b.terrain) continue;
+            if (a.terrain) [a, b] = [b, a];
+            const L = Math.hypot(b.x - a.x, b.y - a.y);
+            const entre = noeuds.some(c => c !== a && c !== b && (() => {
+                const t = ((c.x - a.x) * (b.x - a.x) + (c.y - a.y) * (b.y - a.y)) / (L * L);
+                return t > 0.08 && t < 0.92 && _distSeg(c.x, c.y, [a.x, a.y, b.x, b.y]) < 10;
+            })());
+            if (entre) continue;
+            const r = relie(a, b, traits, b.terrain ? { margeB: 14, ecartB: 5 } : {});
+            if (r) res.push({ a, b, tirets: r.tirets });
+        }
+    }
+    return res;
+}
+
+export async function lireVacs(ROOT, points, { terrains, vrps, journal = () => {} }) {
     const pdfjs = await import(pathToFileURL(path.join(ROOT, 'vendor/pdfjs-4.10.38.min.js')).href);
     pdfjs.GlobalWorkerOptions.workerSrc = pathToFileURL(path.join(ROOT, 'vendor/pdfjs-worker-4.10.38.min.js')).href;
     const G = await import(pathToFileURL(path.join(ROOT, 'js/vac-georef.js')).href);
     const dossier = path.join(ROOT, 'data/vac-sia');
-    if (!fs.existsSync(dossier)) return {};
-    const lus = {};
+    if (!fs.existsSync(dossier)) return { statuts: {}, cheminements: {} };
+    const lus = {}, cheminements = {};
     const codes = fs.readdirSync(dossier).filter(f => /^[A-Z0-9]{4}\.pdf$/.test(f)).map(f => f.slice(0, 4)).sort();
     for (const code of codes) {
         const ad = terrains[code];
         if (!ad) continue;
-        const candidats = points.filter(p => Math.abs(p.lat - ad.lat) < 0.6 && Math.abs(p.lon - ad.lon) < 0.8);
+        const siens = vrps.filter(v => v.name.split('-')[0] === code.slice(2) && !v.name.includes('-H-')
+            && Math.abs(v.lat - ad.lat) < 0.6 && Math.abs(v.lon - ad.lon) < 0.8);
+        const candidats = [...points.filter(p => Math.abs(p.lat - ad.lat) < 0.6 && Math.abs(p.lon - ad.lon) < 0.8),
+            ...siens.map(v => ({ lat: v.lat, lon: v.lon }))];
         if (!candidats.length) continue;
         const proches = vrps.filter(v => Math.abs(v.lat - ad.lat) < 0.6 && Math.abs(v.lon - ad.lon) < 0.8);
         const pdf = await pdfjs.getDocument({ data: new Uint8Array(fs.readFileSync(path.join(dossier, `${code}.pdf`))), isEvalSupported: false, fontExtraProperties: true, disableFontFace: true, verbosity: 0 }).promise;
@@ -64,17 +121,37 @@ export async function lireStatutsVac(ROOT, points, { terrains, vrps, journal = (
                     const s = symboleTriangles(pres(q));
                     if (s) (lus[`${p.lat},${p.lon}`] ??= []).push({ s, vac: code });
                 }
+                const noeuds = siens.map(v => {
+                    const q = calage.r.versPoint(v.lat, v.lon);
+                    if (!dedans(q, 3) || !pres(q).length) return null;
+                    const t = pres(q)[0];
+                    return { x: t.x, y: t.y, v };
+                }).filter(Boolean);
+                const qa = calage.r.versPoint(ad.lat, ad.lon);
+                if (dedans(qa)) noeuds.push({ x: qa[0], y: qa[1], terrain: true });
+                if (noeuds.filter(n => !n.terrain).length < 2) continue;
+                const liens = cheminementsPage(noeuds, traitsCheminement(d));
+                if (liens.length) (cheminements[code] ??= []).push(...liens.map(l => ({ a: l.a.v, b: l.b.terrain ? null : l.b.v, tirets: l.tirets, page: no, trace: [l.a.x, l.a.y, l.b.x, l.b.y].map(Math.round) })));
             }
         } finally {
             await pdf.destroy();
         }
         journal(code);
     }
-    const res = {};
+    const statuts = {};
     for (const [cle, avis] of Object.entries(lus)) {
         const s = new Set(avis.map(a => a.s));
         const vacs = [...new Set(avis.map(a => a.vac))];
-        res[cle] = { s: s.size === 1 ? [...s][0] : 'obligatoire', src: `VAC ${vacs.join(', ')}${s.size > 1 ? ' (cartes divergentes)' : ''}` };
+        statuts[cle] = { s: s.size === 1 ? [...s][0] : 'obligatoire', src: `VAC ${vacs.join(', ')}${s.size > 1 ? ' (cartes divergentes)' : ''}` };
     }
-    return res;
+    for (const [code, liste] of Object.entries(cheminements)) {
+        const vus = new Set();
+        cheminements[code] = liste.filter(l => {
+            const k = [l.a.name, l.b?.name || code].sort().join('|');
+            if (vus.has(k)) return false;
+            vus.add(k);
+            return true;
+        });
+    }
+    return { statuts, cheminements };
 }

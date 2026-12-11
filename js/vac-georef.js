@@ -42,21 +42,30 @@ export async function lirePage(page, OPS) {
     const PEINT = new Map([[OPS.fill, 'f'], [OPS.eoFill, 'f'], [OPS.stroke, 's'], [OPS.closeStroke, 's'],
         [OPS.fillStroke, 'fs'], [OPS.eoFillStroke, 'fs'], [OPS.closeFillStroke, 'fs'], [OPS.closeEOFillStroke, 'fs']]);
     let remplissage = '#000000', pileCouleurs = [], debutFormes = formes.length;
+    let trait = { couleur: '#000000', epaisseur: 1, tirets: false }, pileTraits = [], debutSegs = 0;
+    const echelle = () => Math.sqrt(Math.abs(ctm[0] * ctm[3] - ctm[1] * ctm[2]));
     for (let i = 0; i < ol.fnArray.length; i++) {
         const fn = ol.fnArray[i], a = ol.argsArray[i];
         if (PEINT.has(fn)) {
             for (const f of formes.slice(debutFormes)) { f.peint ??= PEINT.get(fn); f.remplissage ??= remplissage; }
             debutFormes = formes.length;
+            if (PEINT.get(fn).includes('s')) for (const sg of segs.slice(debutSegs)) sg.trait ??= trait;
+            debutSegs = segs.length;
         }
+        if (fn === OPS.setStrokeRGBColor) trait = { ...trait, couleur: typeof a?.[0] === 'string' ? a[0] : `rgb(${a})` };
+        else if (fn === OPS.setStrokeGray) trait = { ...trait, couleur: `gray(${a?.[0]})` };
+        else if (fn === OPS.setLineWidth) trait = { ...trait, epaisseur: (a?.[0] || 0) * echelle() };
+        else if (fn === OPS.setDash) trait = { ...trait, tirets: Array.isArray(a?.[0]) && a[0].length > 0 };
         if (fn === OPS.setFillRGBColor) remplissage = typeof a?.[0] === 'string' ? a[0] : `rgb(${a})`;
         else if (fn === OPS.setFillGray) remplissage = `gray(${a?.[0]})`;
-        if (fn === OPS.save) { pile.push(ctm); pileCouleurs.push(remplissage); }
-        else if (fn === OPS.restore) { ctm = pile.pop() || ctm; remplissage = pileCouleurs.pop() ?? remplissage; }
+        if (fn === OPS.save) { pile.push(ctm); pileCouleurs.push(remplissage); pileTraits.push(trait); }
+        else if (fn === OPS.restore) { ctm = pile.pop() || ctm; remplissage = pileCouleurs.pop() ?? remplissage; trait = pileTraits.pop() ?? trait; }
         else if (fn === OPS.transform) ctm = _mul(ctm, a);
         else if (fn === OPS.paintFormXObjectBegin) { pile.push(ctm); if (a?.[0]) ctm = _mul(ctm, a[0]); }
         else if (fn === OPS.paintFormXObjectEnd) ctm = pile.pop() || ctm;
         else if (fn === OPS.constructPath) {
             debutFormes = formes.length;
+            debutSegs = segs.length;
             const [ops, c] = a;
             let k = 0, cur = null, debut = null, nCourbes = 0;
             const pts = [];
