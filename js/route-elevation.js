@@ -118,7 +118,7 @@ export async function fetchRouteElevation(fromLat, fromLon, toLat, toLon, sample
         return null;
     }
 }
-const _IDB_NAME = 'route-elevation:v2';
+const _IDB_NAME = 'route-elevation:v3';
 const _ouvrirIdb = () => idbOpen(_IDB_NAME, 1, req => req.result.createObjectStore('cache', { keyPath: 'key' }));
 async function _idbPutProfile(key, profile) {
     const db = await _ouvrirIdb();
