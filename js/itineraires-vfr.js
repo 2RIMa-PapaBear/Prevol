@@ -184,11 +184,13 @@ export function createItinerairesVfrLayer(map) {
                     if (faits.has(cle)) continue;
                     faits.add(cle);
                     const s = styleSegment(cats[i], it.conditionnel);
-                    L.polyline([a, c], { color: '#fff', weight: s.poids + 2.5, opacity: 0.6, interactive: false, dashArray: s.tirets, lineCap: 'butt' }).addTo(groupe);
-                    L.polyline([a, c], { color: ITI_COULEUR, weight: s.poids, opacity: 1, dashArray: s.tirets, lineCap: 'butt' })
+                    const via = b.length === 2 ? it.traces?.[k] : null;
+                    const trace = via ? [a, ...via, c] : [a, c];
+                    L.polyline(trace, { color: '#fff', weight: s.poids + 2.5, opacity: 0.6, interactive: false, dashArray: s.tirets, lineCap: 'butt' }).addTo(groupe);
+                    L.polyline(trace, { color: ITI_COULEUR, weight: s.poids, opacity: 1, dashArray: s.tirets, lineCap: 'butt' })
                         .bindPopup(fiche, { maxWidth: 320, className: CLASSE_POPUP })
                         .addTo(groupe);
-                    L.polyline([a, c], { color: '#000', weight: 14, opacity: 0, lineCap: 'butt' })
+                    L.polyline(trace, { color: '#000', weight: 14, opacity: 0, lineCap: 'butt' })
                         .bindPopup(fiche, { maxWidth: 320, className: CLASSE_POPUP })
                         .addTo(groupe);
                     if (it.sensUnique) _fleche(map, a, c).addTo(groupe);

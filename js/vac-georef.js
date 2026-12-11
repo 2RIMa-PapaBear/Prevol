@@ -35,22 +35,26 @@ const _mul = (m, n) => [m[0] * n[0] + m[2] * n[1], m[1] * n[0] + m[3] * n[1], m[
 export async function lirePage(page, OPS) {
     const vp = page.getViewport({ scale: 1 });
     const ol = await page.getOperatorList();
-    const segs = [], cercles = [], formes = [];
+    const segs = [], cercles = [], formes = [], courbes = [];
     let ctm = vp.transform.slice();
     const pile = [];
     const ap = (x, y) => [ctm[0] * x + ctm[2] * y + ctm[4], ctm[1] * x + ctm[3] * y + ctm[5]];
     const PEINT = new Map([[OPS.fill, 'f'], [OPS.eoFill, 'f'], [OPS.stroke, 's'], [OPS.closeStroke, 's'],
         [OPS.fillStroke, 'fs'], [OPS.eoFillStroke, 'fs'], [OPS.closeFillStroke, 'fs'], [OPS.closeEOFillStroke, 'fs']]);
     let remplissage = '#000000', pileCouleurs = [], debutFormes = formes.length;
-    let trait = { couleur: '#000000', epaisseur: 1, tirets: false }, pileTraits = [], debutSegs = 0;
+    let trait = { couleur: '#000000', epaisseur: 1, tirets: false }, pileTraits = [], debutSegs = 0, debutCourbes = 0;
     const echelle = () => Math.sqrt(Math.abs(ctm[0] * ctm[3] - ctm[1] * ctm[2]));
     for (let i = 0; i < ol.fnArray.length; i++) {
         const fn = ol.fnArray[i], a = ol.argsArray[i];
         if (PEINT.has(fn)) {
             for (const f of formes.slice(debutFormes)) { f.peint ??= PEINT.get(fn); f.remplissage ??= remplissage; }
             debutFormes = formes.length;
-            if (PEINT.get(fn).includes('s')) for (const sg of segs.slice(debutSegs)) sg.trait ??= trait;
+            if (PEINT.get(fn).includes('s')) {
+                for (const sg of segs.slice(debutSegs)) sg.trait ??= trait;
+                for (const cb of courbes.slice(debutCourbes)) cb.trait ??= trait;
+            }
             debutSegs = segs.length;
+            debutCourbes = courbes.length;
         }
         if (fn === OPS.setStrokeRGBColor) trait = { ...trait, couleur: typeof a?.[0] === 'string' ? a[0] : `rgb(${a})` };
         else if (fn === OPS.setStrokeGray) trait = { ...trait, couleur: `gray(${a?.[0]})` };
@@ -66,17 +70,38 @@ export async function lirePage(page, OPS) {
         else if (fn === OPS.constructPath) {
             debutFormes = formes.length;
             debutSegs = segs.length;
+            debutCourbes = courbes.length;
             const [ops, c] = a;
             let k = 0, cur = null, debut = null, nCourbes = 0;
             const pts = [];
             // Sous-chemins faits de seuls segments : candidats « barreau de piste » (polygone allongé).
             let sp = [], spCourbe = false;
+            let trace = [];
+            const finTrace = () => { if (trace.courbe && trace.length > 2) courbes.push({ pts: trace }); trace = []; };
+            const bezier = (p0, p1, p2, p3) => {
+                for (let i = 1; i <= 8; i++) {
+                    const t = i / 8, u = 1 - t;
+                    trace.push([u * u * u * p0[0] + 3 * u * u * t * p1[0] + 3 * u * t * t * p2[0] + t * t * t * p3[0],
+                        u * u * u * p0[1] + 3 * u * u * t * p1[1] + 3 * u * t * t * p2[1] + t * t * t * p3[1]]);
+                }
+                trace.courbe = true;
+            };
             const finSp = () => { if (sp.length >= 3 && sp.length <= 12 && !spCourbe) formes.push(sp); sp = []; spCourbe = false; };
             for (const op of ops) {
-                if (op === OPS.moveTo) { finSp(); cur = debut = ap(c[k], c[k + 1]); k += 2; pts.push(cur); sp.push(cur); }
-                else if (op === OPS.lineTo) { const n = ap(c[k], c[k + 1]); k += 2; if (cur) segs.push([cur[0], cur[1], n[0], n[1]]); cur = n; sp.push(n); }
-                else if (op === OPS.curveTo) { k += 6; cur = ap(c[k - 2], c[k - 1]); pts.push(cur); nCourbes++; spCourbe = true; }
-                else if (op === OPS.curveTo2 || op === OPS.curveTo3) { k += 4; cur = ap(c[k - 2], c[k - 1]); pts.push(cur); nCourbes++; spCourbe = true; }
+                if (op === OPS.moveTo) { finSp(); finTrace(); cur = debut = ap(c[k], c[k + 1]); k += 2; pts.push(cur); sp.push(cur); trace.push(cur); }
+                else if (op === OPS.lineTo) { const n = ap(c[k], c[k + 1]); k += 2; if (cur) segs.push([cur[0], cur[1], n[0], n[1]]); cur = n; sp.push(n); trace.push(n); }
+                else if (op === OPS.curveTo) {
+                    const p1 = ap(c[k], c[k + 1]), p2 = ap(c[k + 2], c[k + 3]); k += 6;
+                    const n = ap(c[k - 2], c[k - 1]);
+                    if (cur) bezier(cur, p1, p2, n);
+                    cur = n; pts.push(cur); nCourbes++; spCourbe = true;
+                }
+                else if (op === OPS.curveTo2 || op === OPS.curveTo3) {
+                    const p = ap(c[k], c[k + 1]); k += 4;
+                    const n = ap(c[k - 2], c[k - 1]);
+                    if (cur) bezier(cur, op === OPS.curveTo2 ? cur : p, op === OPS.curveTo2 ? p : n, n);
+                    cur = n; pts.push(cur); nCourbes++; spCourbe = true;
+                }
                 else if (op === OPS.rectangle) {
                     finSp();
                     const [x, y, w, h] = c.slice(k, k + 4); k += 4;
@@ -87,6 +112,7 @@ export async function lirePage(page, OPS) {
                 else if (op === OPS.closePath) { if (cur && debut) segs.push([cur[0], cur[1], debut[0], debut[1]]); cur = debut; }
             }
             finSp();
+            finTrace();
             if (nCourbes >= 4 && pts.length >= 4) {
                 const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
                 const w = Math.max(...xs) - Math.min(...xs), h = Math.max(...ys) - Math.min(...ys);
@@ -96,7 +122,7 @@ export async function lirePage(page, OPS) {
             }
         }
     }
-    return { segs, cercles, formes, textes: _textesDessines(ol, OPS, page, vp.transform), W: vp.width, H: vp.height };
+    return { segs, cercles, formes, courbes, textes: _textesDessines(ol, OPS, page, vp.transform), W: vp.width, H: vp.height };
 }
 
 // Texte tel qu'il est dessiné : chaque glyphe des opérateurs showText, avec son code d'origine,

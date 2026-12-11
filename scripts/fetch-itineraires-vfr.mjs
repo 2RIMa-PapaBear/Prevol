@@ -79,13 +79,12 @@ export function itinerairesVac(cheminements, terrains, existants) {
         const point = (v) => v
             ? [Math.round(v.lat * 1e5) / 1e5, Math.round(v.lon * 1e5) / 1e5, v.name.split('-').slice(1).join('-'), v.desc || null]
             : [Math.round(ad.lat * 1e5) / 1e5, Math.round(ad.lon * 1e5) / 1e5, code, ad.nom];
-        const obligatoire = ad.horAtsCode ? 'obligatoire-radio' : 'obligatoire-sans-radio';
         const garde = liens.filter(l => {
             const a = _cle3(l.a.lat, l.a.lon), b = l.b ? _cle3(l.b.lat, l.b.lon) : null;
             return !b || !connus.some(s => s.has(a) && s.has(b));
         });
         if (!garde.length) continue;
-        const cats = garde.map(l => [l.tirets ? 'recommande' : obligatoire]);
+        const cats = garde.map(l => [l.tirets ? 'recommande' : 'obligatoire-radio']);
         const toutes = [...new Set(cats.flat())];
         res.push({
             fir: null,
@@ -98,6 +97,9 @@ export function itinerairesVac(cheminements, terrains, existants) {
             alt: null,
             rem: null,
             branches: garde.map(l => [point(l.a), point(l.b)]),
+            traces: garde.some(l => l.via?.length)
+                ? garde.map(l => l.via?.length ? l.via.map(([la, lo]) => [Math.round(la * 1e5) / 1e5, Math.round(lo * 1e5) / 1e5]) : null)
+                : undefined,
         });
     }
     return res;

@@ -28,9 +28,34 @@ export function symboleTriangles(groupe) {
 
 const _sommeRgb = (c) => { const m = /rgb\((\d+),\s*(\d+),\s*(\d+)\)/.exec(c || ''); return m ? +m[1] + +m[2] + +m[3] : 765; };
 
+const _styleCheminement = (t) => t && _sommeRgb(t.couleur) < 250 && t.epaisseur > 1.1 && t.epaisseur < 1.9;
+
 export function traitsCheminement(d) {
-    return d.segs.filter(sg => sg.trait && _sommeRgb(sg.trait.couleur) < 250
-        && sg.trait.epaisseur > 1.1 && sg.trait.epaisseur < 1.9 && Math.hypot(sg[2] - sg[0], sg[3] - sg[1]) > 2);
+    return d.segs.filter(sg => _styleCheminement(sg.trait) && Math.hypot(sg[2] - sg[0], sg[3] - sg[1]) > 2);
+}
+
+export function courbesCheminement(d) {
+    return (d.courbes || []).filter(cb => _styleCheminement(cb.trait)
+        && Math.hypot(cb.pts.at(-1)[0] - cb.pts[0][0], cb.pts.at(-1)[1] - cb.pts[0][1]) > 20);
+}
+
+export function liensCourbes(noeuds, courbes) {
+    const proche = (q) => {
+        let mieux = null;
+        for (const n of noeuds) {
+            const dist = Math.hypot(n.x - q[0], n.y - q[1]);
+            if (dist < (n.terrain ? 18 : 12) && (!mieux || dist < mieux.dist)) mieux = { n, dist };
+        }
+        return mieux?.n;
+    };
+    const res = [];
+    for (const cb of courbes) {
+        let a = proche(cb.pts[0]), b = proche(cb.pts.at(-1)), via = cb.pts.slice(1, -1);
+        if (!a || !b || a === b || (a.terrain && b.terrain)) continue;
+        if (a.terrain) { [a, b] = [b, a]; via = via.reverse(); }
+        res.push({ a, b, tirets: !!cb.trait.tirets, via: via.filter((_, i) => i % 2 === 1) });
+    }
+    return res;
 }
 
 function _distSeg(px, py, s) {
@@ -130,8 +155,9 @@ export async function lireVacs(ROOT, points, { terrains, vrps, journal = () => {
                 const qa = calage.r.versPoint(ad.lat, ad.lon);
                 if (dedans(qa)) noeuds.push({ x: qa[0], y: qa[1], terrain: true });
                 if (noeuds.filter(n => !n.terrain).length < 2) continue;
-                const liens = cheminementsPage(noeuds, traitsCheminement(d));
-                if (liens.length) (cheminements[code] ??= []).push(...liens.map(l => ({ a: l.a.v, b: l.b.terrain ? null : l.b.v, tirets: l.tirets, page: no, trace: [l.a.x, l.a.y, l.b.x, l.b.y].map(Math.round) })));
+                const liens = [...cheminementsPage(noeuds, traitsCheminement(d)), ...liensCourbes(noeuds, courbesCheminement(d))];
+                if (liens.length) (cheminements[code] ??= []).push(...liens.map(l => ({ a: l.a.v, b: l.b.terrain ? null : l.b.v, tirets: l.tirets, page: no, trace: [l.a.x, l.a.y, l.b.x, l.b.y].map(Math.round),
+                    via: l.via?.map(q => calage.r.versLatLon(q[0], q[1])) })));
             }
         } finally {
             await pdf.destroy();

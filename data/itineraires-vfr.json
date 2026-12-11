@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-11T14:46:17.396Z",
+ "generatedAt": "2026-12-11T16:09:28.920Z",
  "airac": "2026-11-26",
  "source": "SIA eAIP France ENR 3.3.1 (itinéraires de transit VFR de jour), ENR 3.3.3 (survol de la Méditerranée occidentale) et cartes VAC (cheminements)",
  "itineraires": [
@@ -4075,7 +4075,7 @@
    "nom": null,
    "src": "VAC LFBD",
    "horsEspaces": false,
-   "cat": "obligatoire-sans-radio",
+   "cat": "obligatoire-radio",
    "alt": null,
    "rem": null,
    "branches": [
@@ -4239,7 +4239,7 @@
    "nom": null,
    "src": "VAC LFBH",
    "horsEspaces": false,
-   "cat": "obligatoire-sans-radio",
+   "cat": "obligatoire-radio",
    "alt": null,
    "rem": null,
    "branches": [
@@ -4335,7 +4335,7 @@
    "nom": null,
    "src": "VAC LFBL",
    "horsEspaces": false,
-   "cat": "obligatoire-sans-radio",
+   "cat": "obligatoire-radio",
    "alt": null,
    "rem": null,
    "branches": [
@@ -4403,7 +4403,7 @@
    "nom": null,
    "src": "VAC LFBP",
    "horsEspaces": false,
-   "cat": "obligatoire-sans-radio",
+   "cat": "obligatoire-radio",
    "alt": null,
    "rem": null,
    "branches": [
@@ -4469,7 +4469,7 @@
    "nom": null,
    "src": "VAC LFBY",
    "horsEspaces": false,
-   "cat": "obligatoire-sans-radio",
+   "cat": "obligatoire-radio",
    "alt": null,
    "rem": null,
    "branches": [
@@ -4607,6 +4607,72 @@
   },
   {
    "fir": null,
+   "zone": "ARCACHON LA TESTE DE BUCH (LFCH)",
+   "nom": null,
+   "src": "VAC LFCH",
+   "horsEspaces": false,
+   "cat": "obligatoire-radio",
+   "alt": null,
+   "rem": null,
+   "branches": [
+    [
+     [
+      44.60333,
+      -1.12694,
+      "N",
+      "Nord de l'hippodrome"
+     ],
+     [
+      44.64361,
+      -1.04833,
+      "NE",
+      "Bassin de décantation à l'Est du port de la Mole."
+     ]
+    ]
+   ],
+   "traces": [
+    [
+     [
+      44.60018,
+      -1.12738
+     ],
+     [
+      44.60299,
+      -1.12636
+     ],
+     [
+      44.60526,
+      -1.12291
+     ],
+     [
+      44.60681,
+      -1.11807
+     ],
+     [
+      44.61449,
+      -1.06164
+     ],
+     [
+      44.61509,
+      -1.05814
+     ],
+     [
+      44.61654,
+      -1.05436
+     ],
+     [
+      44.61892,
+      -1.05126
+     ],
+     [
+      44.62233,
+      -1.0498
+     ]
+    ]
+   ]
+  },
+  {
+   "fir": null,
    "zone": "TOULOUSE LASBORDES (LFCL)",
    "nom": null,
    "src": "VAC LFCL",
@@ -4628,6 +4694,37 @@
       "LFCL",
       "TOULOUSE LASBORDES"
      ]
+    ],
+    [
+     [
+      43.56389,
+      1.4975,
+      "AS",
+      "ASTRIUM Deux bâtiments blancs"
+     ],
+     [
+      43.53333,
+      1.55278,
+      "PI",
+      "PISCINE"
+     ]
+    ]
+   ],
+   "traces": [
+    null,
+    [
+     [
+      43.55775,
+      1.5052
+     ],
+     [
+      43.55053,
+      1.51732
+     ],
+     [
+      43.54188,
+      1.53321
+     ]
     ]
    ]
   },
@@ -4637,7 +4734,7 @@
    "nom": null,
    "src": "VAC LFHU",
    "horsEspaces": false,
-   "cat": "obligatoire-sans-radio",
+   "cat": "obligatoire-radio",
    "alt": null,
    "rem": null,
    "branches": [
@@ -4663,7 +4760,7 @@
    "nom": null,
    "src": "VAC LFKB",
    "horsEspaces": false,
-   "cat": "obligatoire-sans-radio",
+   "cat": "obligatoire-radio",
    "alt": null,
    "rem": null,
    "branches": [
@@ -4861,13 +4958,13 @@
      "recommande"
     ],
     [
-     "obligatoire-sans-radio"
+     "obligatoire-radio"
     ],
     [
      "recommande"
     ],
     [
-     "obligatoire-sans-radio"
+     "obligatoire-radio"
     ]
    ],
    "alt": null,
@@ -5005,7 +5102,7 @@
    "nom": null,
    "src": "VAC LFLL",
    "horsEspaces": false,
-   "cat": "obligatoire-sans-radio",
+   "cat": "obligatoire-radio",
    "alt": null,
    "rem": null,
    "branches": [
@@ -5214,6 +5311,102 @@
       "N",
       "Cruseilles"
      ]
+    ],
+    [
+     [
+      45.87556,
+      6.07611,
+      "SA",
+      "Château d¿eau"
+     ],
+     [
+      45.81667,
+      6.02028,
+      "ALBY",
+      "Alby sur Chéran"
+     ]
+    ]
+   ],
+   "traces": [
+    null,
+    null,
+    [
+     [
+      45.87281,
+      6.07545
+     ],
+     [
+      45.87069,
+      6.07288
+     ],
+     [
+      45.86866,
+      6.07044
+     ],
+     [
+      45.86673,
+      6.06824
+     ],
+     [
+      45.8647,
+      6.06591
+     ],
+     [
+      45.86234,
+      6.06363
+     ],
+     [
+      45.85915,
+      6.06184
+     ],
+     [
+      45.85467,
+      6.06096
+     ],
+     [
+      45.85002,
+      6.06075
+     ],
+     [
+      45.84641,
+      6.06058
+     ],
+     [
+      45.84346,
+      6.06038
+     ],
+     [
+      45.84078,
+      6.06006
+     ],
+     [
+      45.83766,
+      6.05948
+     ],
+     [
+      45.83381,
+      6.05757
+     ],
+     [
+      45.82949,
+      6.05286
+     ],
+     [
+      45.82497,
+      6.04388
+     ],
+     [
+      45.82194,
+      6.03607
+     ],
+     [
+      45.81949,
+      6.02954
+     ],
+     [
+      45.81755,
+      6.02419
+     ]
     ]
    ]
   },
@@ -5416,7 +5609,7 @@
    "nom": null,
    "src": "VAC LFML",
    "horsEspaces": false,
-   "cat": "obligatoire-sans-radio",
+   "cat": "obligatoire-radio",
    "alt": null,
    "rem": null,
    "branches": [
@@ -5512,7 +5705,7 @@
    "nom": null,
    "src": "VAC LFMN",
    "horsEspaces": false,
-   "cat": "obligatoire-sans-radio",
+   "cat": "obligatoire-radio",
    "alt": null,
    "rem": null,
    "branches": [
@@ -5542,6 +5735,70 @@
       7.21498,
       "LFMN",
       "NICE COTE D'AZUR"
+     ]
+    ],
+    [
+     [
+      43.6975,
+      7.18667,
+      "NB",
+      "Pont sur le Var au sud péage autoroute St Isidore"
+     ],
+     [
+      43.66541,
+      7.21498,
+      "LFMN",
+      "NICE COTE D'AZUR"
+     ]
+    ]
+   ],
+   "traces": [
+    null,
+    null,
+    [
+     [
+      43.69189,
+      7.18366
+     ],
+     [
+      43.6879,
+      7.18504
+     ],
+     [
+      43.68427,
+      7.18653
+     ],
+     [
+      43.68177,
+      7.1875
+     ],
+     [
+      43.68024,
+      7.18773
+     ],
+     [
+      43.67891,
+      7.18768
+     ],
+     [
+      43.67765,
+      7.18765
+     ],
+     [
+      43.67634,
+      7.18797
+     ],
+     [
+      43.67492,
+      7.18859
+     ],
+     [
+      43.67341,
+      7.18927
+     ],
+     [
+      43.6722,
+      7.18981
      ]
     ]
    ]
@@ -5676,7 +5933,7 @@
    "nom": null,
    "src": "VAC LFMT",
    "horsEspaces": false,
-   "cat": "obligatoire-sans-radio",
+   "cat": "obligatoire-radio",
    "alt": null,
    "rem": null,
    "branches": [
@@ -5716,7 +5973,7 @@
    "nom": null,
    "src": "VAC LFMU",
    "horsEspaces": false,
-   "cat": "obligatoire-sans-radio",
+   "cat": "obligatoire-radio",
    "alt": null,
    "rem": null,
    "branches": [
@@ -5784,7 +6041,7 @@
    "nom": null,
    "src": "VAC LFOB",
    "horsEspaces": false,
-   "cat": "obligatoire-sans-radio",
+   "cat": "obligatoire-radio",
    "alt": null,
    "rem": null,
    "branches": [
@@ -5880,7 +6137,7 @@
    "nom": null,
    "src": "VAC LFOJ",
    "horsEspaces": false,
-   "cat": "obligatoire-sans-radio",
+   "cat": "obligatoire-radio",
    "alt": null,
    "rem": null,
    "branches": [
@@ -5906,7 +6163,7 @@
    "nom": null,
    "src": "VAC LFOK",
    "horsEspaces": false,
-   "cat": "obligatoire-sans-radio",
+   "cat": "obligatoire-radio",
    "alt": null,
    "rem": null,
    "branches": [
@@ -5974,7 +6231,7 @@
    "nom": null,
    "src": "VAC LFOP",
    "horsEspaces": false,
-   "cat": "obligatoire-sans-radio",
+   "cat": "obligatoire-radio",
    "alt": null,
    "rem": null,
    "branches": [
@@ -6104,7 +6361,7 @@
      "recommande"
     ],
     [
-     "obligatoire-sans-radio"
+     "obligatoire-radio"
     ],
     [
      "recommande"
@@ -6163,7 +6420,7 @@
    "nom": null,
    "src": "VAC LFQE",
    "horsEspaces": false,
-   "cat": "obligatoire-sans-radio",
+   "cat": "obligatoire-radio",
    "alt": null,
    "rem": null,
    "branches": [
@@ -6248,25 +6505,25 @@
    "cat": "mixte",
    "segments": [
     [
-     "obligatoire-sans-radio"
+     "obligatoire-radio"
     ],
     [
-     "obligatoire-sans-radio"
+     "obligatoire-radio"
     ],
     [
-     "obligatoire-sans-radio"
+     "obligatoire-radio"
     ],
     [
-     "obligatoire-sans-radio"
+     "obligatoire-radio"
     ],
     [
-     "obligatoire-sans-radio"
+     "obligatoire-radio"
     ],
     [
-     "obligatoire-sans-radio"
+     "obligatoire-radio"
     ],
     [
-     "obligatoire-sans-radio"
+     "obligatoire-radio"
     ],
     [
      "recommande"
@@ -6477,7 +6734,7 @@
    "nom": null,
    "src": "VAC LFRB",
    "horsEspaces": false,
-   "cat": "obligatoire-sans-radio",
+   "cat": "obligatoire-radio",
    "alt": null,
    "rem": null,
    "branches": [
@@ -6531,7 +6788,7 @@
    "nom": null,
    "src": "VAC LFRG",
    "horsEspaces": false,
-   "cat": "obligatoire-sans-radio",
+   "cat": "obligatoire-radio",
    "alt": null,
    "rem": null,
    "branches": [
@@ -6791,7 +7048,7 @@
    "nom": null,
    "src": "VAC LFRN",
    "horsEspaces": false,
-   "cat": "obligatoire-sans-radio",
+   "cat": "obligatoire-radio",
    "alt": null,
    "rem": null,
    "branches": [
@@ -7011,7 +7268,7 @@
    "nom": null,
    "src": "VAC LFRS",
    "horsEspaces": false,
-   "cat": "obligatoire-sans-radio",
+   "cat": "obligatoire-radio",
    "alt": null,
    "rem": null,
    "branches": [
@@ -7028,6 +7285,117 @@
       "LFRS",
       "NANTES ATLANTIQUE"
      ]
+    ],
+    [
+     [
+      47.25722,
+      -1.68528,
+      "NW",
+      "Sautron"
+     ],
+     [
+      47.15702,
+      -1.60781,
+      "LFRS",
+      "NANTES ATLANTIQUE"
+     ]
+    ],
+    [
+     [
+      47.20722,
+      -1.78639,
+      "W",
+      "Ecluse du canal de la Martinière"
+     ],
+     [
+      47.15702,
+      -1.60781,
+      "LFRS",
+      "NANTES ATLANTIQUE"
+     ]
+    ]
+   ],
+   "traces": [
+    null,
+    [
+     [
+      47.24212,
+      -1.68129
+     ],
+     [
+      47.22689,
+      -1.6765
+     ],
+     [
+      47.21053,
+      -1.66955
+     ],
+     [
+      47.19629,
+      -1.66037
+     ],
+     [
+      47.19153,
+      -1.65598
+     ],
+     [
+      47.18701,
+      -1.65122
+     ],
+     [
+      47.18278,
+      -1.64626
+     ],
+     [
+      47.17889,
+      -1.64129
+     ]
+    ],
+    [
+     [
+      47.20211,
+      -1.78522
+     ],
+     [
+      47.19961,
+      -1.78391
+     ],
+     [
+      47.19637,
+      -1.78114
+     ],
+     [
+      47.19312,
+      -1.77641
+     ],
+     [
+      47.18872,
+      -1.76392
+     ],
+     [
+      47.1825,
+      -1.74228
+     ],
+     [
+      47.17599,
+      -1.71764
+     ],
+     [
+      47.17072,
+      -1.69615
+     ],
+     [
+      47.16732,
+      -1.67783
+     ],
+     [
+      47.16426,
+      -1.6559
+     ],
+     [
+      47.16181,
+      -1.63517
+     ]
     ]
    ]
   },
@@ -7037,7 +7405,7 @@
    "nom": null,
    "src": "VAC LFSB",
    "horsEspaces": false,
-   "cat": "obligatoire-sans-radio",
+   "cat": "obligatoire-radio",
    "alt": null,
    "rem": null,
    "branches": [
@@ -7173,7 +7541,7 @@
    "nom": null,
    "src": "VAC LFST",
    "horsEspaces": false,
-   "cat": "obligatoire-sans-radio",
+   "cat": "obligatoire-radio",
    "alt": null,
    "rem": null,
    "branches": [
@@ -7255,7 +7623,7 @@
    "nom": null,
    "src": "VAC LFTF",
    "horsEspaces": false,
-   "cat": "obligatoire-sans-radio",
+   "cat": "obligatoire-radio",
    "alt": null,
    "rem": null,
    "branches": [
@@ -7309,7 +7677,7 @@
    "nom": null,
    "src": "VAC LFYS",
    "horsEspaces": false,
-   "cat": "obligatoire-sans-radio",
+   "cat": "obligatoire-radio",
    "alt": null,
    "rem": null,
    "branches": [
@@ -7777,7 +8145,23 @@
    "s": "sur-demande",
    "src": "VAC LFCH"
   },
+  "44.64361,-1.04833": {
+   "s": "obligatoire",
+   "src": "VAC LFCH"
+  },
+  "44.60333,-1.12694": {
+   "s": "obligatoire",
+   "src": "VAC LFCH"
+  },
   "43.69389,1.66139": {
+   "s": "sur-demande",
+   "src": "VAC LFCL"
+  },
+  "43.53333,1.55278": {
+   "s": "sur-demande",
+   "src": "VAC LFCL"
+  },
+  "43.56389,1.4975": {
    "s": "sur-demande",
    "src": "VAC LFCL"
   },
@@ -8034,6 +8418,10 @@
    "src": "VAC LFLP"
   },
   "46.00444,6.13167": {
+   "s": "sur-demande",
+   "src": "VAC LFLP"
+  },
+  "45.87556,6.07611": {
    "s": "sur-demande",
    "src": "VAC LFLP"
   },
@@ -8616,6 +9004,14 @@
   "47.86972,-4.22194": {
    "s": "obligatoire",
    "src": "VAC LFRQ"
+  },
+  "47.20722,-1.78639": {
+   "s": "obligatoire",
+   "src": "VAC LFRS"
+  },
+  "47.25722,-1.68528": {
+   "s": "obligatoire",
+   "src": "VAC LFRS"
   },
   "47.09639,-1.44917": {
    "s": "obligatoire",
