@@ -1,5 +1,5 @@
 import { state, memoGet, parseVisiToMeters, getCeiling, findActiveValueAtHour, evaluateVmc, VMC_MINIMA, parseWindGroupToKt, parseMetarQnhOat, getFlightCategory } from './core.js';
-import { minutesJusquAtterrissage } from './flight-planner.js';
+import { minutesJusquAtterrissage } from './route-outils.js';
 import { hasUnmeasuredCeiling, parseDirectionalMinVisi, DIRECTIONAL_VISI_LIMIT_M } from './metar.js';
 // Visibilité retenue pour les minima : la minimale directionnelle si elle est sous 1 500 m (N15).
 function _withDirectionalMin(visiM, cleaned) {

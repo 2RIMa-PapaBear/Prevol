@@ -1112,7 +1112,24 @@ export function _quadSurAnneau(q, anneau) {
 export { _crossSegments2D, _pZoneCrossSegments } from './zone-crosses.js';
 import { _pZoneCrossSegments } from './zone-crosses.js';
 
+const _rectAnneaux = new WeakMap();
+function _rectAnneau(ring) {
+    let r = _rectAnneaux.get(ring);
+    if (!r) {
+        r = [Infinity, -Infinity, Infinity, -Infinity];
+        for (const p of ring) {
+            if (p[0] < r[0]) r[0] = p[0];
+            if (p[0] > r[1]) r[1] = p[0];
+            if (p[1] < r[2]) r[2] = p[1];
+            if (p[1] > r[3]) r[3] = p[1];
+        }
+        _rectAnneaux.set(ring, r);
+    }
+    return r;
+}
 function _pointInRing(lat, lng, ring) {
+    const r = _rectAnneau(ring);
+    if (lat < r[0] || lat > r[1] || lng < r[2] || lng > r[3]) return false;
     let inside = false;
     for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
         const lati = ring[i][0], loni = ring[i][1];
@@ -1577,7 +1594,13 @@ export function createAirspaceController(map) {
             rdpLabelMarkers.push(m);
         }
     }
+    let sivLabelRaf = 0;
     function _placeSivLabels() {
+        if (typeof requestAnimationFrame !== 'function') { _placeSivLabelsMaintenant(); return; }
+        if (sivLabelRaf) return;
+        sivLabelRaf = requestAnimationFrame(() => { sivLabelRaf = 0; _placeSivLabelsMaintenant(); });
+    }
+    function _placeSivLabelsMaintenant() {
         for (const m of sivLabelMarkers) layerGroup.removeLayer(m);
         sivLabelMarkers = [];
         if (!sivLabelZones.length || map.getZoom() < 9) return;
@@ -1785,24 +1808,32 @@ export function createAirspaceController(map) {
         const surTerrain = (poly) => etiqTerrains.some((p) => !_sepAxe(poly, p));
         const chevauche = (forme) => placedPolys.some(f => f.some(p => forme.some(q => !_sepAxe(q, p))));
         for (const c of cands) {
-            const z = c.z;
             const first = c.edges[0];
-            let sc = c.sc0;
-            let lab = L.marker([first.mlat, first.mlng], {
+            c.lab = L.marker([first.mlat, first.mlng], {
                 icon: L.divIcon({
                     className: 'siv-lab-pin', iconSize: [0, 0],
-                    html: labelHtml(z, sc.angle, sc.side > 0 ? 5 : -(5 + 35)),
+                    html: labelHtml(c.z, c.sc0.angle, c.sc0.side > 0 ? 5 : -(5 + 35)),
                 }),
                 interactive: false,
                 keyboard: false,
                 zIndexOffset: 1200,
             });
-            layerGroup.addLayer(lab);
-            sivLabelMarkers.push(lab);
+            layerGroup.addLayer(c.lab);
+            sivLabelMarkers.push(c.lab);
+        }
+        for (const c of cands) {
             try {
-            const el = lab.getElement()?.querySelector('.siv-lab');
-            const W = el ? el.offsetWidth : (z.nom.length * 8 + 46);
-            const H = el ? el.offsetHeight : 34;
+                const el = c.lab.getElement()?.querySelector('.siv-lab');
+                c.W = el ? el.offsetWidth : (c.z.nom.length * 8 + 46);
+                c.H = el ? el.offsetHeight : 34;
+            } catch { c.W = c.z.nom.length * 8 + 46; c.H = 34; }
+        }
+        for (const c of cands) {
+            const z = c.z;
+            const lab = c.lab;
+            try {
+            const W = c.W;
+            const H = c.H;
             let pick = null;
             const sz = map.getSize();
             const routeSegs = (Array.isArray(window.__routePts) ? window.__routePts : [])
@@ -1901,7 +1932,7 @@ export function createAirspaceController(map) {
             if ((!pick || pick.frame >= 3) && secours) ({ pick, arc } = secours);
             if (!pick || pick.frame >= 3 || (z.type === 'CTR' && !arc)) {
                 layerGroup.removeLayer(lab);
-                sivLabelMarkers.pop();
+                sivLabelMarkers.splice(sivLabelMarkers.indexOf(lab), 1);
                 continue;
             }
             lab.setLatLng([pick.pin.lat, pick.pin.lng]);

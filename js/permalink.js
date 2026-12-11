@@ -1,5 +1,5 @@
 import { state, escapeHtml } from './core.js';
-import { parseWaypointsField } from './flight-planner-ui.js';
+import { parseWaypointsField } from './route-outils.js';
 export function buildPermalink() {
     const url = new URL(window.location.href);
     url.search = '';

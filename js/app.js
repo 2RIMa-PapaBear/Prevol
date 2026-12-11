@@ -56,18 +56,15 @@ import { initTheme, toggleTheme } from './night-mode.js';
 import { dataAgeUpdate, initDataAge } from './data-age.js';
 import { showFlightWindow, hideFlightWindow, reserveFlightWindow } from './flight-window.js';
 import { initFlightMode, setFlightMode, getFlightMode } from './flight-mode.js';
-import { renderGoNoGo, refreshPressureTrend, refreshSigmet, refreshFreezingLevel, refreshAirspaceCtx } from './go-nogo.js';
-import { toggleRegionalMap, showRegionalMapFor } from './regional-map.js';
-import { showAlternates } from './alternates.js';
 import { preloadDeclination } from './magvar.js';
-import { showTakeoffWidget } from './takeoff-ui.js';
-import { showFlightFile } from './flight-file.js';
-import { refreshWbWidget } from './wb-ui.js';
-import { showFrequenciesWidget } from './frequencies-ui.js';
-import { showFlightPlanner, parseWaypointsField, formatWaypointsField, majBoutonRetour, changerEscale } from './flight-planner-ui.js';
+import {
+    renderGoNoGo, refreshPressureTrend, refreshSigmet, refreshFreezingLevel, refreshAirspaceCtx,
+    toggleRegionalMap, showRegionalMapFor, showAlternates, showTakeoffWidget, showFlightFile, refreshWbWidget,
+    showFrequenciesWidget, showFlightPlanner, majBoutonRetour, changerEscale, clearElevationChart, refreshElevationChart,
+    chargerModulesLourds, prechargerModulesLourds,
+} from './modules-lourds.js';
+import { parseWaypointsField, formatWaypointsField, greatCircleDistanceNm, cheapestWaypointInsertion, trierDestinations, escaleCode } from './route-outils.js';
 import { retirerPoint } from './retrait-point.js';
-import { clearElevationChart, refreshElevationChart } from './elevation-chart.js';
-import { greatCircleDistanceNm, cheapestWaypointInsertion, trierDestinations, escaleCode } from './flight-planner.js';
 import { initCockpitMode, toggleCockpitMode } from './cockpit-mode.js';
 import { initPanelOrder } from './panel-order.js';
 import { openShareModal, hasPermalink, readPermalink, permalienValide } from './permalink.js';
@@ -1176,6 +1173,7 @@ document.addEventListener('DOMContentLoaded', async function () {
         resizeDebounce = setTimeout(() => { state.lastRenderState = null; genererGraphique(); }, 60);
     });
     resizeObserver.observe(document.getElementById('graphScroll'));
+    if (hasPermalink() || loadRouteSnapshot()?.mode === 'nav') await chargerModulesLourds().catch(() => {});
     if (hasPermalink()) {
         const link = permalienValide(readPermalink());
         if (link.icao) {
@@ -1230,6 +1228,7 @@ document.addEventListener('DOMContentLoaded', async function () {
         });
     }
     requestAnimationFrame(_retirerEcranLancement);
+    prechargerModulesLourds();
 });
 
 let _routePersistReady = false;

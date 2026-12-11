@@ -12,6 +12,8 @@ import { isAeroNight } from './engine.js';
 import { heureReferenceVol } from './notam-hazards.js';
 import { _distToSegmentNm } from './alternates.js';
 import { distanceNm as greatCircleDistanceNm, initialBearingDeg, destinationPoint } from './geo.js';
+import { TAXI_MIN_DEP, TAXI_MIN_ARR, INTEGRATION_MIN, minutesJusquAtterrissage, cheapestWaypointInsertion, escaleCode, estTerrainFrancais, trierDestinations } from './route-outils.js';
+export { TAXI_MIN_DEP, TAXI_MIN_ARR, INTEGRATION_MIN, minutesJusquAtterrissage, cheapestWaypointInsertion, escaleCode, estTerrainFrancais, trierDestinations };
 function _officialElevFt(icao, apt = null) {
     return getSiaAirfield(icao)?.elevFt ?? apt?.elevation ?? null;
 }
@@ -78,17 +80,7 @@ export function regulatoryReserveMin({ isNight = false, isULM = false } = {}) {
     if (isNight) return RESERVE_MIN_NIGHT;
     return isULM ? RESERVE_MIN_DAY_ULM : RESERVE_MIN_DAY;
 }
-export const TAXI_MIN_DEP = 5;
-export const TAXI_MIN_ARR = 5;
-export const INTEGRATION_MIN = 5;
 const GROUND_MIN = TAXI_MIN_DEP + TAXI_MIN_ARR + INTEGRATION_MIN;
-// Minutes entre la mise en route (heure « Départ » du plan) et l'atterrissage final : temps de vol,
-// plus le temps au sol déjà écoulé (roulage départ, intégration, escales), sans le roulage à l'arrivée.
-export function minutesJusquAtterrissage(plan) {
-    const vol = plan?.totalTimeMin ?? plan?.legTimeMin ?? 0;
-    const sol = Number.isFinite(plan?.fuel?.groundMin) ? Math.max(0, plan.fuel.groundMin - TAXI_MIN_ARR) : 0;
-    return (Number.isFinite(vol) ? vol : 0) + sol;
-}
 // Forfait d'une escale intermédiaire : posé complet = intégration + roulage à l'arrivée + roulage au redépart ;
 // touch-and-go = intégration au circuit seule (pas de roulage) ; survol = rien.
 export function forfaitEscaleMin({ pose = false, touch = false } = {}) {
@@ -385,30 +377,6 @@ export function trueCourseDeg(lat1, lon1, lat2, lon2) {
     const y = Math.sin(Δλ) * Math.cos(φ2);
     const x = Math.cos(φ1) * Math.sin(φ2) - Math.sin(φ1) * Math.cos(φ2) * Math.cos(Δλ);
     return (toDeg(Math.atan2(y, x)) + 360) % 360;
-}
-export function cheapestWaypointInsertion(depIcao, wps, destIcao, newIcao, coordsOf) {
-    const dep = coordsOf(depIcao);
-    const dest = coordsOf(destIcao);
-    const x = coordsOf(newIcao);
-    const legCoords = wps.map(coordsOf);
-    if (!dep || !dest || !x || legCoords.some(c => !c)) return null;
-
-    const legLen = (seq) => {
-        let s = 0;
-        for (let i = 0; i < seq.length - 1; i++) {
-            s += greatCircleDistanceNm(seq[i].lat, seq[i].lon, seq[i + 1].lat, seq[i + 1].lon);
-        }
-        return s;
-    };
-
-    let bestIdx = null;
-    let bestLen = Infinity;
-    for (let i = 0; i <= wps.length; i++) {
-        const seq = [dep, ...legCoords.slice(0, i), x, ...legCoords.slice(i), dest];
-        const len = legLen(seq);
-        if (len < bestLen) { bestLen = len; bestIdx = i; }
-    }
-    return bestIdx;
 }
 
 export function windCorrection(tcTrueCap, tasKt, wind) {
@@ -1007,7 +975,6 @@ export async function computeMultiLegFlightPlan(route, params) {
 }
 // Escales (state.routePoses / routeTouches) : « LFXX » vaut pour chaque passage du terrain ; « LFXX#2 » pour son
 // 2ᵉ passage seulement, pour qu'un aller-retour puisse se poser à l'aller sans se poser au retour (ou l'inverse).
-export const escaleCode = (c) => String(c || '').trim().toUpperCase().replace(/#\d+$/, '');
 // Rang de passage (1, 2…) de chaque point de la route, le départ compris.
 export function passagesEscale(route) {
     const vus = new Map();
@@ -1071,16 +1038,6 @@ export function routeTitleCodes(plan) {
     if (!Array.isArray(wps) || wps.length < 2) return [plan?.from?.icao, plan?.to?.icao].filter(Boolean);
     const escales = wps.slice(1, -1).filter((w, i) => plan.legPoses?.[i]).map(w => w.icao);
     return [wps[0].icao, ...escales, wps[wps.length - 1].icao];
-}
-export const estTerrainFrancais = (a) => a?.country === 'France' || /^LF[A-Z0-9]{2}$/.test(String(a?.icao || '').toUpperCase());
-export function trierDestinations(matches, valUpper, distNm = () => null) {
-    const fr = matches.filter(estTerrainFrancais);
-    const base = fr.length ? fr : [...matches];
-    const startsWithCode = a => a.icao && a.icao.toUpperCase().startsWith(valUpper);
-    const dist = a => distNm(a) ?? 1e9;
-    return base
-        .sort((a, b) => (startsWithCode(b) ? 1 : 0) - (startsWithCode(a) ? 1 : 0) || dist(a) - dist(b))
-        .slice(0, 8);
 }
 export function legMapLabel(r) {
     if (!r) return '';

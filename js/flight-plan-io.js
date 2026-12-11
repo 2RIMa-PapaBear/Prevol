@@ -1,7 +1,8 @@
 import { state, memoGet } from './core.js';
 import { getAirportByICAO } from './ui-module.js';
 import { getActiveAircraft } from './aircraft-fleet.js';
-import { parseWaypointsField, formatWaypointsField } from './flight-planner-ui.js';
+import { parseWaypointsField, formatWaypointsField } from './route-outils.js';
+import { chargerModulesLourds } from './modules-lourds.js';
 import { idbOpen, idbGet, idbPut, creerStores } from './idb.js';
 import { legAltitudesFor, setLegAltitudes } from './leg-altitudes.js';
 
@@ -310,25 +311,30 @@ export function restorePlan(planOrPoints, settings = null) {
     return true;
 }
 
+async function restaurerApresChargement(plan, settings) {
+    await chargerModulesLourds();
+    return restorePlan(plan, settings);
+}
+
 export async function importPlanFile(file) {
     const text = await file.text();
     const ext = (file.name.split('.').pop() || '').toLowerCase();
     if (ext === 'json') {
         const p = parsePlanJson(text);
         if (!p) throw new Error('JSON non reconnu (pas un plan de cette app)');
-        return restorePlan(p, p);
+        return restaurerApresChargement(p, p);
     }
     if (ext === 'gpx') {
         if (!/<\/gpx\s*>/i.test(text)) throw new Error('GPX incomplet (balise </gpx> manquante) — fichier tronqué ?');
         const pts = parseGpx(text);
         if (pts.length < 2) throw new Error('GPX sans rtept/wpt exploitable');
-        return restorePlan(pts);
+        return restaurerApresChargement(pts);
     }
     if (ext === 'kml' || ext === 'xml') {
         if (!/<\/kml\s*>/i.test(text)) throw new Error('KML incomplet (balise </kml> manquante) — fichier tronqué ?');
         const pts = parseKml(text);
         if (pts.length < 2) throw new Error('KML sans Placemark Point exploitable');
-        return restorePlan(pts);
+        return restaurerApresChargement(pts);
     }
     throw new Error('Format non supporté : ' + ext);
 }

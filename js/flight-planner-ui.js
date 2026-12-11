@@ -1,5 +1,7 @@
 import { state, I18N, escapeHtml, fetchAvecRelais, memoGet, parseMetarQnhOat, parseWindGroupToKt, signalerModuleIndisponible, defilement, chargerModule } from './core.js';
 import { getAirportByICAO, enrichAirport } from './ui-module.js';
+import { parseWaypointsField, formatWaypointsField, registerFreeWpResolver } from './route-outils.js';
+export { parseWaypointsField, formatWaypointsField, registerFreeWpResolver };
 if (typeof document !== 'undefined') {
     // Bouton « Inverser » du champ Waypoints et de la carte Trajet du panneau Route de la carte.
     document.addEventListener('click', (e) => {
@@ -1924,33 +1926,6 @@ function _renderError(container, from, to, isFr) {
 export function _wpDisplayName(code) {
     const apt = getAirportByICAO(code);
     return apt?.freeWp && apt.name ? apt.name : code;
-}
-let _resolveFreeWpToken = null;
-export function registerFreeWpResolver(fn) { _resolveFreeWpToken = fn; }
-// { dep, dest } facultatifs : le départ tapé en tête ou la destination tapée en fin ne sont pas des points tournants
-// (la route les ajoute déjà, ce serait une branche de 0 NM).
-export function parseWaypointsField(value, { dep = '', dest = '' } = {}) {
-    const codes = _parseWaypointCodes(value);
-    const d = String(dep || '').toUpperCase(), a = String(dest || '').toUpperCase();
-    while (d && codes[0] === d) codes.shift();
-    while (a && codes[codes.length - 1] === a) codes.pop();
-    return codes;
-}
-function _parseWaypointCodes(value) {
-    const out = [];
-    for (const t of String(value || '').toUpperCase().split(/\s+/)) {
-        if (!t) continue;
-        if (/^[A-Z][A-Z0-9]{3}$/.test(t)) { out.push(t); continue; }
-        const code = _resolveFreeWpToken?.(t);
-        if (code && /^[A-Z0-9][A-Z0-9-]{0,9}$/.test(code)) out.push(code);
-    }
-    // Un même point peut revenir (retour par la même route), mais jamais deux fois de suite.
-    return out.filter((c, i) => c !== out[i - 1]);
-}
-export function formatWaypointsField(codes) {
-    return (Array.isArray(codes) ? codes : [])
-        .map(c => String(c).toUpperCase())
-        .join(' ');
 }
 
 function _renderInputs(from, to, fromName, toName, alt, tas, burn, isNight, isFr) {

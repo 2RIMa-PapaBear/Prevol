@@ -1,7 +1,5 @@
 import { state, signalerModuleIndisponible, I18N } from './core.js';
-import { showAlternates } from './alternates.js';
-import { clearElevationChart } from './elevation-chart.js';
-import { openRegionalMap } from './regional-map.js';
+import { showAlternates, clearElevationChart, openRegionalMap } from './modules-lourds.js';
 
 const STORAGE_KEY = 'flight-mode';
 export function getFlightMode() {
