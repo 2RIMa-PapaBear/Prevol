@@ -34,6 +34,45 @@ export function traitsCheminement(d) {
     return d.segs.filter(sg => _styleCheminement(sg.trait) && Math.hypot(sg[2] - sg[0], sg[3] - sg[1]) > 2);
 }
 
+export function flechesVac(d) {
+    const res = [];
+    for (const f of d.formes) {
+        if (!f.peint?.includes('f') || _sommeRgb(f.remplissage) >= 250) continue;
+        const p = Math.hypot(f.at(-1)[0] - f[0][0], f.at(-1)[1] - f[0][1]) < 0.3 ? f.slice(0, -1) : f;
+        if (p.length !== 4) continue;
+        const xs = p.map(q => q[0]), ys = p.map(q => q[1]);
+        const taille = Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys));
+        if (taille < 4 || taille > 14) continue;
+        const croix = p.map((q, i) => {
+            const a = p[(i + 3) % 4], b = p[(i + 1) % 4];
+            return (q[0] - a[0]) * (b[1] - q[1]) - (q[1] - a[1]) * (b[0] - q[0]);
+        });
+        const positifs = croix.filter(c => c > 0).length;
+        if (positifs !== 1 && positifs !== 3) continue;
+        const k = croix.findIndex(c => (positifs === 1) === (c > 0));
+        const encoche = p[k], pointe = p[(k + 2) % 4];
+        const L = Math.hypot(pointe[0] - encoche[0], pointe[1] - encoche[1]);
+        if (L < 2) continue;
+        res.push({ x: xs.reduce((s, v) => s + v, 0) / 4, y: ys.reduce((s, v) => s + v, 0) / 4, dx: (pointe[0] - encoche[0]) / L, dy: (pointe[1] - encoche[1]) / L });
+    }
+    return res;
+}
+
+export function sensLien(a, b, fleches, via = []) {
+    const trace = [[a.x, a.y], ...via, [b.x, b.y]];
+    let somme = 0;
+    for (const f of fleches) {
+        for (let i = 0; i + 1 < trace.length; i++) {
+            const s = [...trace[i], ...trace[i + 1]];
+            const L = Math.hypot(s[2] - s[0], s[3] - s[1]);
+            if (L < 0.5 || _distSeg(f.x, f.y, s) > 3.5) continue;
+            const cos = (f.dx * (s[2] - s[0]) + f.dy * (s[3] - s[1])) / L;
+            if (Math.abs(cos) > 0.85) { somme += Math.sign(cos); break; }
+        }
+    }
+    return Math.sign(somme);
+}
+
 export function courbesCheminement(d) {
     return (d.courbes || []).filter(cb => _styleCheminement(cb.trait)
         && Math.hypot(cb.pts.at(-1)[0] - cb.pts[0][0], cb.pts.at(-1)[1] - cb.pts[0][1]) > 20);
@@ -53,7 +92,7 @@ export function liensCourbes(noeuds, courbes) {
         let a = proche(cb.pts[0]), b = proche(cb.pts.at(-1)), via = cb.pts.slice(1, -1);
         if (!a || !b || a === b || (a.terrain && b.terrain)) continue;
         if (a.terrain) { [a, b] = [b, a]; via = via.reverse(); }
-        res.push({ a, b, tirets: !!cb.trait.tirets, via: via.filter((_, i) => i % 2 === 1) });
+        res.push({ a, b, tirets: !!cb.trait.tirets, via: via.filter((_, i) => i % 2 === 1), viaPage: via });
     }
     return res;
 }
@@ -148,16 +187,17 @@ export async function lireVacs(ROOT, points, { terrains, vrps, journal = () => {
                 }
                 const noeuds = siens.map(v => {
                     const q = calage.r.versPoint(v.lat, v.lon);
-                    if (!dedans(q, 3) || !pres(q).length) return null;
-                    const t = pres(q)[0];
-                    return { x: t.x, y: t.y, v };
+                    if (!dedans(q, 3)) return null;
+                    const t = T.map(t => ({ t, e: Math.hypot(t.x - q[0], t.y - q[1]) })).filter(o => o.e < 6).sort((x, y) => x.e - y.e)[0]?.t;
+                    return t ? { x: t.x, y: t.y, v } : null;
                 }).filter(Boolean);
                 const qa = calage.r.versPoint(ad.lat, ad.lon);
                 if (dedans(qa)) noeuds.push({ x: qa[0], y: qa[1], terrain: true });
                 if (noeuds.filter(n => !n.terrain).length < 2) continue;
                 const liens = [...cheminementsPage(noeuds, traitsCheminement(d)), ...liensCourbes(noeuds, courbesCheminement(d))];
+                const fleches = flechesVac(d);
                 if (liens.length) (cheminements[code] ??= []).push(...liens.map(l => ({ a: l.a.v, b: l.b.terrain ? null : l.b.v, tirets: l.tirets, page: no, trace: [l.a.x, l.a.y, l.b.x, l.b.y].map(Math.round),
-                    via: l.via?.map(q => calage.r.versLatLon(q[0], q[1])) })));
+                    via: l.via?.map(q => calage.r.versLatLon(q[0], q[1])), sens: sensLien(l.a, l.b, fleches, l.viaPage) })));
             }
         } finally {
             await pdf.destroy();

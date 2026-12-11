@@ -100,6 +100,7 @@ export function itinerairesVac(cheminements, terrains, existants) {
             traces: garde.some(l => l.via?.length)
                 ? garde.map(l => l.via?.length ? l.via.map(([la, lo]) => [Math.round(la * 1e5) / 1e5, Math.round(lo * 1e5) / 1e5]) : null)
                 : undefined,
+            sens: garde.some(l => l.sens) ? garde.map(l => l.sens || 0) : undefined,
         });
     }
     return res;

@@ -73,7 +73,13 @@ const _nomPoint = (p) => p[2] || p[3] || '?';
 
 export function ficheItineraire(it, airac, fr = true) {
     const calc = it.branches.some(b => b.some(p => p[4]));
-    const trajets = it.branches.map(b => b.map(p => escapeHtml(_nomPoint(p)) + (p[4] ? '*' : '')).join(' → '));
+    const trajets = it.branches.map((b, k) => {
+        const noms = b.map(p => escapeHtml(_nomPoint(p)) + (p[4] ? '*' : ''));
+        if (!/^VAC /.test(it.src || '')) return noms.join(' → ');
+        const sens = it.sens?.[k] || 0;
+        if (!sens) return noms.join(' – ');
+        return (sens > 0 ? noms : [...noms].reverse()).join(' → ') + (fr ? ' (sens unique)' : ' (one way)');
+    });
     const tronconsHtml = it.segments
         ? it.branches.flatMap((b, k) => categoriesBranche(it, k).map((c, i) => `${escapeHtml(_nomPoint(b[i]))}-${escapeHtml(_nomPoint(b[i + 1]))} : ${libelleCategorie(c, fr)}`))
             .filter((v, i, a) => a.indexOf(v) === i)
@@ -194,6 +200,12 @@ export function createItinerairesVfrLayer(map) {
                         .bindPopup(fiche, { maxWidth: 320, className: CLASSE_POPUP })
                         .addTo(groupe);
                     if (it.sensUnique) _fleche(map, a, c).addTo(groupe);
+                    const sens = it.sens?.[k] || 0;
+                    if (sens) {
+                        const m = Math.floor((trace.length - 1) / 2);
+                        const de = trace[m], vers = trace[m + 1];
+                        _fleche(map, sens > 0 ? de : vers, sens > 0 ? vers : de).addTo(groupe);
+                    }
                 }
             });
             if (!points) continue;

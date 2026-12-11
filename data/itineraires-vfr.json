@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-11T16:09:28.920Z",
+ "generatedAt": "2026-12-11T16:49:40.240Z",
  "airac": "2026-11-26",
  "source": "SIA eAIP France ENR 3.3.1 (itinéraires de transit VFR de jour), ENR 3.3.3 (survol de la Méditerranée occidentale) et cartes VAC (cheminements)",
  "itineraires": [
@@ -3931,6 +3931,20 @@
     ],
     [
      [
+      50.44361,
+      1.84556,
+      "E",
+      "Etangs de Marles sur Canche."
+     ],
+     [
+      50.49056,
+      1.71944,
+      "EA",
+      "Intersection ligne haute tension avec la Canche."
+     ]
+    ],
+    [
+     [
       50.58083,
       1.57889,
       "NB",
@@ -3991,6 +4005,20 @@
       "Village de LAPLUME"
      ],
      [
+      44.06383,
+      0.65128,
+      "S",
+      "Village d' ASTAFFORT"
+     ]
+    ],
+    [
+     [
+      44.11142,
+      0.53128,
+      "WB",
+      "Village de LAPLUME"
+     ],
+     [
       44.22861,
       0.35197,
       "W",
@@ -4041,6 +4069,20 @@
     ],
     [
      [
+      44.06383,
+      0.65128,
+      "S",
+      "Village d' ASTAFFORT"
+     ],
+     [
+      44.13486,
+      0.66058,
+      "SA",
+      "Village de LAYRAC"
+     ]
+    ],
+    [
+     [
       44.13486,
       0.66058,
       "SA",
@@ -4067,6 +4109,16 @@
       "AGEN LA GARENNE"
      ]
     ]
+   ],
+   "sens": [
+    -1,
+    -1,
+    0,
+    -1,
+    0,
+    1,
+    0,
+    0
    ]
   },
   {
@@ -4079,6 +4131,20 @@
    "alt": null,
    "rem": null,
    "branches": [
+    [
+     [
+      44.89361,
+      -0.66889,
+      "EA",
+      "Carrefour D1215/D1 Le Taillan"
+     ],
+     [
+      45.02889,
+      -0.79694,
+      "N",
+      "Castelnau-de Médoc"
+     ]
+    ],
     [
      [
       44.89361,
@@ -4109,6 +4175,34 @@
     ],
     [
      [
+      45.02889,
+      -0.79694,
+      "N",
+      "Castelnau-de Médoc"
+     ],
+     [
+      44.9075,
+      -0.74722,
+      "NA",
+      "Carrefour D1215/D6 St Médard"
+     ]
+    ],
+    [
+     [
+      45.00833,
+      -0.6125,
+      "NE",
+      "Macau"
+     ],
+     [
+      44.9075,
+      -0.74722,
+      "NA",
+      "Carrefour D1215/D6 St Médard"
+     ]
+    ],
+    [
+     [
       44.70417,
       -0.77,
       "SW",
@@ -4123,10 +4217,108 @@
     ],
     [
      [
+      44.70417,
+      -0.77,
+      "SW",
+      "Antenne croix d'Hins"
+     ],
+     [
+      44.775,
+      -0.69167,
+      "SA",
+      "Usine Gazinet"
+     ]
+    ],
+    [
+     [
+      44.97556,
+      -0.88083,
+      "NW",
+      "Ste Hélène"
+     ],
+     [
+      44.9075,
+      -0.74722,
+      "NA",
+      "Carrefour D1215/D6 St Médard"
+     ]
+    ],
+    [
+     [
+      44.9075,
+      -0.74722,
+      "NA",
+      "Carrefour D1215/D6 St Médard"
+     ],
+     [
+      44.82865,
+      -0.71534,
+      "LFBD",
+      "BORDEAUX MERIGNAC"
+     ]
+    ],
+    [
+     [
       44.76972,
       -0.77111,
       "OA",
       "Usine déchetterie"
+     ],
+     [
+      44.71667,
+      -0.69028,
+      "S",
+      "Carrefour D1010/D214 La Birade"
+     ]
+    ],
+    [
+     [
+      44.76972,
+      -0.77111,
+      "OA",
+      "Usine déchetterie"
+     ],
+     [
+      44.82865,
+      -0.71534,
+      "LFBD",
+      "BORDEAUX MERIGNAC"
+     ]
+    ],
+    [
+     [
+      44.74583,
+      -0.50417,
+      "SE",
+      "Ile de La Lande"
+     ],
+     [
+      44.775,
+      -0.69167,
+      "SA",
+      "Usine Gazinet"
+     ]
+    ],
+    [
+     [
+      44.71667,
+      -0.69028,
+      "S",
+      "Carrefour D1010/D214 La Birade"
+     ],
+     [
+      44.775,
+      -0.69167,
+      "SA",
+      "Usine Gazinet"
+     ]
+    ],
+    [
+     [
+      44.775,
+      -0.69167,
+      "SA",
+      "Usine Gazinet"
      ],
      [
       44.82865,
@@ -4409,6 +4601,20 @@
    "branches": [
     [
      [
+      43.27889,
+      -0.38778,
+      "SE",
+      "Jurançon : Rond point RN 134 / D100"
+     ],
+     [
+      43.33667,
+      -0.46056,
+      "SA",
+      "Rond point RN 117 / D509 / Silos de Lescar"
+     ]
+    ],
+    [
+     [
       43.32111,
       -0.57778,
       "SW",
@@ -4419,6 +4625,20 @@
       -0.41851,
       "LFBP",
       "PAU PYRENEES"
+     ]
+    ],
+    [
+     [
+      43.415,
+      -0.57556,
+      "W",
+      "Ouest Artix : Intersection A64 / lignes H.T."
+     ],
+     [
+      43.33667,
+      -0.46056,
+      "SA",
+      "Rond point RN 117 / D509 / Silos de Lescar"
      ]
     ],
     [
@@ -4513,6 +4733,9 @@
      "obligatoire-radio"
     ],
     [
+     "obligatoire-radio"
+    ],
+    [
      "recommande"
     ]
    ],
@@ -4569,6 +4792,20 @@
       "Bidard-plage du centre"
      ],
      [
+      43.41722,
+      -1.49472,
+      "S",
+      "Colline Ste Barbe"
+     ]
+    ],
+    [
+     [
+      43.43222,
+      -1.60083,
+      "SB",
+      "Bidard-plage du centre"
+     ],
+     [
       43.40167,
       -1.66,
       "SW",
@@ -4603,6 +4840,15 @@
       "BIARRITZ PAYS BASQUE"
      ]
     ]
+   ],
+   "sens": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1
    ]
   },
   {
@@ -4669,6 +4915,9 @@
       -1.0498
      ]
     ]
+   ],
+   "sens": [
+    -1
    ]
   },
   {
@@ -4726,6 +4975,10 @@
       1.53321
      ]
     ]
+   ],
+   "sens": [
+    1,
+    0
    ]
   },
   {
@@ -4752,6 +5005,9 @@
       "Lac du Chambon"
      ]
     ]
+   ],
+   "sens": [
+    -1
    ]
   },
   {
@@ -5533,6 +5789,9 @@
       "CANNES MANDELIEU"
      ]
     ]
+   ],
+   "sens": [
+    1
    ]
   },
   {
@@ -5585,6 +5844,20 @@
       2.30854,
       "LFMK",
       "CARCASSONNE SALVAZA"
+     ]
+    ],
+    [
+     [
+      43.25417,
+      2.1775,
+      "WA",
+      "Alzonne"
+     ],
+     [
+      43.28222,
+      2.08639,
+      "W",
+      "Villepinte"
      ]
     ],
     [
@@ -5725,80 +5998,65 @@
     ],
     [
      [
-      43.66,
-      6.98,
-      "EW",
-      "Golf au sud du village d'Opio"
+      43.66833,
+      7.19722,
+      "WN",
+      "Pont de l'autoroute sur le Var"
      ],
-     [
-      43.66541,
-      7.21498,
-      "LFMN",
-      "NICE COTE D'AZUR"
-     ]
-    ],
-    [
      [
       43.6975,
       7.18667,
       "NB",
       "Pont sur le Var au sud péage autoroute St Isidore"
-     ],
-     [
-      43.66541,
-      7.21498,
-      "LFMN",
-      "NICE COTE D'AZUR"
      ]
     ]
    ],
    "traces": [
     null,
-    null,
     [
      [
-      43.69189,
-      7.18366
-     ],
-     [
-      43.6879,
-      7.18504
-     ],
-     [
-      43.68427,
-      7.18653
-     ],
-     [
-      43.68177,
-      7.1875
-     ],
-     [
-      43.68024,
-      7.18773
-     ],
-     [
-      43.67891,
-      7.18768
-     ],
-     [
-      43.67765,
-      7.18765
-     ],
-     [
-      43.67634,
-      7.18797
-     ],
-     [
-      43.67492,
-      7.18859
+      43.6722,
+      7.18981
      ],
      [
       43.67341,
       7.18927
      ],
      [
-      43.6722,
-      7.18981
+      43.67492,
+      7.18859
+     ],
+     [
+      43.67634,
+      7.18797
+     ],
+     [
+      43.67765,
+      7.18765
+     ],
+     [
+      43.67891,
+      7.18768
+     ],
+     [
+      43.68024,
+      7.18773
+     ],
+     [
+      43.68177,
+      7.1875
+     ],
+     [
+      43.68427,
+      7.18653
+     ],
+     [
+      43.6879,
+      7.18504
+     ],
+     [
+      43.69189,
+      7.18366
      ]
     ]
    ]
@@ -6037,6 +6295,96 @@
   },
   {
    "fir": null,
+   "zone": "SALON DE PROVENCE (LFMY)",
+   "nom": null,
+   "src": "VAC LFMY",
+   "horsEspaces": false,
+   "cat": "obligatoire-radio",
+   "alt": null,
+   "rem": null,
+   "branches": [
+    [
+     [
+      43.59389,
+      5.19472,
+      "S",
+      "Lançon de Provence péage autoroute."
+     ],
+     [
+      43.60306,
+      5.10833,
+      "LFMY",
+      "SALON DE PROVENCE"
+     ]
+    ]
+   ],
+   "traces": [
+    [
+     [
+      43.58994,
+      5.17212
+     ],
+     [
+      43.58704,
+      5.16231
+     ],
+     [
+      43.5849,
+      5.15509
+     ],
+     [
+      43.58368,
+      5.15082
+     ],
+     [
+      43.58204,
+      5.14399
+     ],
+     [
+      43.58157,
+      5.14014
+     ],
+     [
+      43.58181,
+      5.13773
+     ],
+     [
+      43.58229,
+      5.13521
+     ],
+     [
+      43.58307,
+      5.13214
+     ],
+     [
+      43.58437,
+      5.12915
+     ],
+     [
+      43.58597,
+      5.12631
+     ],
+     [
+      43.58765,
+      5.12371
+     ],
+     [
+      43.58959,
+      5.12138
+     ],
+     [
+      43.59174,
+      5.11947
+     ],
+     [
+      43.59348,
+      5.11818
+     ]
+    ]
+   ]
+  },
+  {
+   "fir": null,
    "zone": "BEAUVAIS TILLE (LFOB)",
    "nom": null,
    "src": "VAC LFOB",
@@ -6155,6 +6503,9 @@
       "ORLEANS BRICY"
      ]
     ]
+   ],
+   "sens": [
+    1
    ]
   },
   {
@@ -6658,6 +7009,34 @@
    "branches": [
     [
      [
+      50.64611,
+      2.40806,
+      "W",
+      "Silos à l'Est d'Aires-sur-la-Lys"
+     ],
+     [
+      50.68333,
+      2.57083,
+      "NA",
+      "Château de La Motte-au-Bois"
+     ]
+    ],
+    [
+     [
+      50.64611,
+      2.40806,
+      "W",
+      "Silos à l'Est d'Aires-sur-la-Lys"
+     ],
+     [
+      50.62639,
+      2.55111,
+      "WA",
+      "Intersection RD 916 et rivière Lys"
+     ]
+    ],
+    [
+     [
       50.77528,
       2.56389,
       "N",
@@ -6992,6 +7371,20 @@
       -3.45917,
       "NG",
       "Echangeur de Guidel sur la N 165"
+     ],
+     [
+      47.76056,
+      -3.44,
+      "LFRH",
+      "LORIENT LANN BIHOUE"
+     ]
+    ],
+    [
+     [
+      47.86528,
+      -3.54167,
+      "NW",
+      "Pont ferroviaire, SE de Quimperlé"
      ],
      [
       47.76056,
@@ -7417,6 +7810,20 @@
       "Radar"
      ],
      [
+      47.6,
+      7.38139,
+      "WA",
+      "Entre les 2 lignes HT balisées sur la route de la crête."
+     ]
+    ],
+    [
+     [
+      47.6,
+      7.38139,
+      "WA",
+      "Entre les 2 lignes HT balisées sur la route de la crête."
+     ],
+     [
       47.6325,
       7.23583,
       "W",
@@ -7615,6 +8022,13 @@
       "Château d'eau KOLBSHEIM"
      ]
     ]
+   ],
+   "sens": [
+    0,
+    -1,
+    0,
+    0,
+    0
    ]
   },
   {
@@ -7905,7 +8319,15 @@
    "s": "obligatoire",
    "src": "VAC LFBD"
   },
+  "44.97556,-0.88083": {
+   "s": "obligatoire",
+   "src": "VAC LFBD"
+  },
   "44.76972,-0.77111": {
+   "s": "obligatoire",
+   "src": "VAC LFBD"
+  },
+  "44.74583,-0.50417": {
    "s": "obligatoire",
    "src": "VAC LFBD"
   },
@@ -8024,6 +8446,10 @@
   "43.48333,1.66667": {
    "s": "sur-demande",
    "src": "VAC LFBO, LFCL"
+  },
+  "43.27889,-0.38778": {
+   "s": "obligatoire",
+   "src": "VAC LFBP"
   },
   "43.32111,-0.57778": {
    "s": "obligatoire",
@@ -8554,10 +8980,6 @@
    "src": "VAC LFMN"
   },
   "43.6975,7.18667": {
-   "s": "obligatoire",
-   "src": "VAC LFMN"
-  },
-  "43.66,6.98": {
    "s": "obligatoire",
    "src": "VAC LFMN"
   },

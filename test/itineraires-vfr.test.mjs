@@ -7,7 +7,7 @@ import {
 } from '../scripts/lib/itineraires-vfr.mjs';
 import { trianglesVac, symboleTriangles } from '../scripts/lib/statut-vac.mjs';
 import { CARTE_SURVOL_MED } from '../scripts/fetch-itineraires-vfr.mjs';
-import { statutsPoints, sansTriangle, clePoint, fichePoint } from '../js/itineraires-vfr.js';
+import { statutsPoints, sansTriangle, clePoint, fichePoint, createItinerairesVfrLayer } from '../js/itineraires-vfr.js';
 
 const HTML_MED = '<p>MEDITERRANEE OCCIDENTALE : ITINERAIRES ET PROCEDURES DE SURVOL EN VFR</p>'
     + '<p>2.1</p><p>Itinéraires permanents</p><p>2.1</p><p>Permanent routes</p>'
@@ -190,4 +190,26 @@ test('Données : itinéraires Continent – Corse présents, chaque statut se ra
     }
     const merlu = d.itineraires.flatMap(it => it.branches.flat()).find(p => p[2] === 'MERLU');
     assert.equal(d.reports[`${merlu[0]},${merlu[1]}`].s, 'sur-demande');
+});
+
+test('Carte : une fiche ouverte hors de la couche (zone aérienne superposée) ne fait pas planter l’ouverture', () => {
+    const ecoutes = {};
+    const groupe = {
+        addTo() { return this; },
+        clearLayers() {},
+        hasLayer(l) { if (l === undefined) throw new TypeError("Cannot use 'in' operator to search for '_leaflet_id' in undefined"); return false; },
+    };
+    const ancienL = globalThis.L;
+    globalThis.L = { layerGroup: () => groupe };
+    try {
+        const map = {
+            on(noms, f) { for (const n of noms.split(' ')) (ecoutes[n] ??= []).push(f); },
+            getZoom: () => 5,
+        };
+        createItinerairesVfrLayer(map);
+        assert.doesNotThrow(() => { for (const f of ecoutes.popupopen) f({ popup: {} }); });
+        assert.doesNotThrow(() => { for (const f of ecoutes.popupclose) f({ popup: {} }); });
+    } finally {
+        globalThis.L = ancienL;
+    }
 });
