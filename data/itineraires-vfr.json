@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-11T16:49:40.240Z",
+ "generatedAt": "2026-12-11T20:38:29.196Z",
  "airac": "2026-11-26",
  "source": "SIA eAIP France ENR 3.3.1 (itinéraires de transit VFR de jour), ENR 3.3.3 (survol de la Méditerranée occidentale) et cartes VAC (cheminements)",
  "itineraires": [
@@ -8275,6 +8275,10 @@
    "s": "obligatoire",
    "src": "VAC LFAT"
   },
+  "50.44361,1.84556": {
+   "s": "obligatoire",
+   "src": "VAC LFAT"
+  },
   "50.58083,1.57889": {
    "s": "obligatoire",
    "src": "VAC LFAT"
@@ -8295,6 +8299,10 @@
    "s": "obligatoire",
    "src": "VAC LFBA"
   },
+  "44.06383,0.65128": {
+   "s": "obligatoire",
+   "src": "VAC LFBA"
+  },
   "44.13486,0.66058": {
    "s": "obligatoire",
    "src": "VAC LFBA"
@@ -8311,6 +8319,10 @@
    "s": "obligatoire",
    "src": "VAC LFBD"
   },
+  "45.02889,-0.79694": {
+   "s": "obligatoire",
+   "src": "VAC LFBD"
+  },
   "45.00833,-0.6125": {
    "s": "obligatoire",
    "src": "VAC LFBD"
@@ -8323,11 +8335,23 @@
    "s": "obligatoire",
    "src": "VAC LFBD"
   },
+  "44.9075,-0.74722": {
+   "s": "obligatoire",
+   "src": "VAC LFBD"
+  },
   "44.76972,-0.77111": {
    "s": "obligatoire",
    "src": "VAC LFBD"
   },
   "44.74583,-0.50417": {
+   "s": "obligatoire",
+   "src": "VAC LFBD"
+  },
+  "44.71667,-0.69028": {
+   "s": "obligatoire",
+   "src": "VAC LFBD"
+  },
+  "44.775,-0.69167": {
    "s": "obligatoire",
    "src": "VAC LFBD"
   },
@@ -8455,11 +8479,19 @@
    "s": "obligatoire",
    "src": "VAC LFBP"
   },
+  "43.415,-0.57556": {
+   "s": "obligatoire",
+   "src": "VAC LFBP"
+  },
   "43.46,-0.32278": {
    "s": "obligatoire",
    "src": "VAC LFBP"
   },
   "43.42,-0.34611": {
+   "s": "obligatoire",
+   "src": "VAC LFBP"
+  },
+  "43.33667,-0.46056": {
    "s": "obligatoire",
    "src": "VAC LFBP"
   },
@@ -8517,7 +8549,7 @@
   },
   "43.54667,-1.195": {
    "s": "obligatoire",
-   "src": "VAC LFBY"
+   "src": "VAC LFBY, LFBZ"
   },
   "43.69806,-1.07306": {
    "s": "obligatoire",
@@ -8529,7 +8561,7 @@
   },
   "43.54611,-1.195": {
    "s": "obligatoire",
-   "src": "VAC LFBY"
+   "src": "VAC LFBY, LFBZ"
   },
   "43.51972,-1.4025": {
    "s": "obligatoire",
@@ -8552,6 +8584,10 @@
    "src": "VAC LFBZ"
   },
   "43.43222,-1.60083": {
+   "s": "obligatoire",
+   "src": "VAC LFBZ"
+  },
+  "43.41722,-1.49472": {
    "s": "obligatoire",
    "src": "VAC LFBZ"
   },
@@ -8596,6 +8632,10 @@
    "src": "VAC LFGB, LFSB"
   },
   "47.70747,7.58089": {
+   "s": "obligatoire",
+   "src": "VAC LFGB, LFSB"
+  },
+  "47.61928,7.57236": {
    "s": "obligatoire",
    "src": "VAC LFGB, LFSB"
   },
@@ -8855,6 +8895,10 @@
    "s": "sur-demande",
    "src": "VAC LFLS"
   },
+  "45.44028,5.59467": {
+   "s": "sur-demande",
+   "src": "VAC LFLS"
+  },
   "45.36028,5.625": {
    "s": "sur-demande",
    "src": "VAC LFLS"
@@ -8879,13 +8923,17 @@
    "s": "obligatoire",
    "src": "VAC LFMC"
   },
+  "43.64639,6.06361": {
+   "s": "obligatoire",
+   "src": "VAC LFMC"
+  },
   "43.48889,7.04694": {
    "s": "obligatoire",
    "src": "VAC LFMD, LFMN (cartes divergentes)"
   },
   "43.43583,6.935": {
    "s": "obligatoire",
-   "src": "VAC LFMD"
+   "src": "VAC LFMD, LFMN"
   },
   "43.39833,6.85556": {
    "s": "obligatoire",
@@ -8894,6 +8942,10 @@
   "43.55389,6.79389": {
    "s": "obligatoire",
    "src": "VAC LFMD"
+  },
+  "43.32444,5.04167": {
+   "s": "obligatoire",
+   "src": "VAC LFMI, LFML (cartes divergentes)"
   },
   "43.37528,4.82972": {
    "s": "obligatoire",
@@ -8907,13 +8959,17 @@
    "s": "obligatoire",
    "src": "VAC LFMI, LFMV, LFMY"
   },
+  "43.73972,5.20111": {
+   "s": "obligatoire",
+   "src": "VAC LFMI, LFMY"
+  },
   "43.74056,5.09111": {
    "s": "obligatoire",
    "src": "VAC LFMI, LFMY"
   },
   "43.71972,5.02444": {
    "s": "obligatoire",
-   "src": "VAC LFMI, LFNE"
+   "src": "VAC LFMI, LFMY, LFNE"
   },
   "43.26861,2.40056": {
    "s": "obligatoire",
@@ -8928,6 +8984,10 @@
    "src": "VAC LFMK"
   },
   "43.25417,2.1775": {
+   "s": "obligatoire",
+   "src": "VAC LFMK"
+  },
+  "43.28222,2.08639": {
    "s": "obligatoire",
    "src": "VAC LFMK"
   },
@@ -8971,12 +9031,24 @@
    "s": "obligatoire",
    "src": "VAC LFML"
   },
+  "43.65472,7.34556": {
+   "s": "obligatoire",
+   "src": "VAC LFMN"
+  },
+  "43.63719,7.3025": {
+   "s": "obligatoire",
+   "src": "VAC LFMN"
+  },
   "43.58889,7.22783": {
    "s": "obligatoire",
    "src": "VAC LFMN"
   },
   "43.53528,7.145": {
    "s": "obligatoire",
+   "src": "VAC LFMN"
+  },
+  "43.66833,7.19722": {
+   "s": "sur-demande",
    "src": "VAC LFMN"
   },
   "43.6975,7.18667": {
@@ -9071,11 +9143,11 @@
    "s": "obligatoire",
    "src": "VAC LFMV"
   },
-  "43.73972,5.20111": {
+  "43.72222,5.27528": {
    "s": "obligatoire",
    "src": "VAC LFMY"
   },
-  "43.72222,5.27528": {
+  "43.59389,5.19472": {
    "s": "obligatoire",
    "src": "VAC LFMY"
   },
@@ -9211,6 +9283,10 @@
    "s": "sur-demande",
    "src": "VAC LFQQ"
   },
+  "50.64611,2.40806": {
+   "s": "obligatoire",
+   "src": "VAC LFQT"
+  },
   "50.77528,2.56389": {
    "s": "obligatoire",
    "src": "VAC LFQT"
@@ -9288,6 +9364,10 @@
    "src": "VAC LFRG"
   },
   "47.85833,-3.75": {
+   "s": "obligatoire",
+   "src": "VAC LFRH"
+  },
+  "47.86528,-3.54167": {
    "s": "obligatoire",
    "src": "VAC LFRH"
   },
@@ -9439,11 +9519,11 @@
    "s": "obligatoire",
    "src": "VAC LFRS"
   },
-  "47.61928,7.57236": {
+  "47.58889,7.49528": {
    "s": "obligatoire",
    "src": "VAC LFSB"
   },
-  "47.58889,7.49528": {
+  "47.6,7.38139": {
    "s": "obligatoire",
    "src": "VAC LFSB"
   },
@@ -9514,6 +9594,10 @@
   "48.56417,7.6": {
    "s": "obligatoire",
    "src": "VAC LFST"
+  },
+  "43.33944,6.12083": {
+   "s": "obligatoire",
+   "src": "VAC LFTF"
   },
   "43.29333,6.15278": {
    "s": "obligatoire",

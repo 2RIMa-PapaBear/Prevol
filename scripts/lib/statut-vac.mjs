@@ -21,6 +21,11 @@ const _sombre = (c) => {
     return m.length === 2 ? +m[1] < 0.5 : (+m[1] + +m[2] + +m[3]) < 400;
 };
 
+export function symboleProche(T, q, rayon = 6) {
+    const t = T.map(t => ({ t, e: Math.hypot(t.x - q[0], t.y - q[1]) })).filter(o => o.e < rayon).sort((a, b) => a.e - b.e)[0]?.t;
+    return t ? T.filter(u => Math.hypot(u.x - t.x, u.y - t.y) < TOLERANCE_PT) : [];
+}
+
 export function symboleTriangles(groupe) {
     if (!groupe.length) return null;
     return groupe.some(t => t.peint !== 's' && _sombre(t.couleur)) ? 'obligatoire' : 'sur-demande';
@@ -182,7 +187,7 @@ export async function lireVacs(ROOT, points, { terrains, vrps, journal = () => {
                 for (const p of candidats) {
                     const q = calage.r.versPoint(p.lat, p.lon);
                     if (!dedans(q, 5)) continue;
-                    const s = symboleTriangles(pres(q));
+                    const s = symboleTriangles(symboleProche(T, q));
                     if (s) (lus[`${p.lat},${p.lon}`] ??= []).push({ s, vac: code });
                 }
                 const noeuds = siens.map(v => {
