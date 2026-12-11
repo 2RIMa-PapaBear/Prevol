@@ -59,7 +59,8 @@ export async function lirePage(page, OPS) {
         if (fn === OPS.setStrokeRGBColor) trait = { ...trait, couleur: typeof a?.[0] === 'string' ? a[0] : `rgb(${a})` };
         else if (fn === OPS.setStrokeGray) trait = { ...trait, couleur: `gray(${a?.[0]})` };
         else if (fn === OPS.setLineWidth) trait = { ...trait, epaisseur: (a?.[0] || 0) * echelle() };
-        else if (fn === OPS.setDash) trait = { ...trait, tirets: Array.isArray(a?.[0]) && a[0].length > 0 };
+        else if (fn === OPS.setDash) trait = { ...trait, tirets: Array.isArray(a?.[0]) && a[0].length > 0, motif: Array.isArray(a?.[0]) && a[0].length ? a[0].map(v => v * echelle()) : null };
+        else if (fn === OPS.setLineCap) trait = { ...trait, bout: a?.[0] ?? 0 };
         if (fn === OPS.setFillRGBColor) remplissage = typeof a?.[0] === 'string' ? a[0] : `rgb(${a})`;
         else if (fn === OPS.setFillGray) remplissage = `gray(${a?.[0]})`;
         if (fn === OPS.save) { pile.push(ctm); pileCouleurs.push(remplissage); pileTraits.push(trait); }

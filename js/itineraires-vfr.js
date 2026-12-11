@@ -13,8 +13,8 @@ export const sansTriangle = (p) => estAerodrome(p) || /\bVOR\b/.test(p[3] || '')
 export const ITI_STYLES = {
     'obligatoire-radio': { poids: 2.5, tirets: null },
     'obligatoire-sans-radio': { poids: 2.5, tirets: '14 7' },
-    recommande: { poids: 2.5, tirets: '6 5' },
-    conditionnel: { poids: 2.5, tirets: '14 5 3 5' },
+    recommande: { poids: 3, tirets: '0.1 7', bout: 'round' },
+    specialise: { poids: 2.5, tirets: '14 5 3 5' },
 };
 
 let _promesse = null;
@@ -30,8 +30,8 @@ export function categoriesBranche(it, k) {
     return it.segments?.[k] || Array.from({ length: n }, () => it.cat);
 }
 
-export function styleSegment(cat, conditionnel) {
-    return conditionnel ? ITI_STYLES.conditionnel : (ITI_STYLES[cat] || ITI_STYLES.recommande);
+export function styleSegment(cat) {
+    return ITI_STYLES[cat] || ITI_STYLES.recommande;
 }
 
 export function reportObligatoire(it, p) {
@@ -65,6 +65,7 @@ export function triangleSvg(plein, taille = TRIANGLE_REPORT) {
 export function libelleCategorie(cat, fr = true) {
     if (cat === 'obligatoire-radio') return fr ? 'obligatoire avec contact radio' : 'compulsory with radio contact';
     if (cat === 'obligatoire-sans-radio') return fr ? 'obligatoire sans contact radio' : 'compulsory without radio contact';
+    if (cat === 'specialise') return fr ? 'itinéraire spécialisé (utilisation indiquée sur la carte VAC)' : 'specialized route (use shown on the VAC chart)';
     if (cat === 'mixte') return fr ? 'recommandé et obligatoire selon les tronçons' : 'recommended or compulsory by segment';
     return fr ? 'recommandé' : 'recommended';
 }
@@ -189,11 +190,11 @@ export function createItinerairesVfrLayer(map) {
                     const cle = `${a}|${c}`;
                     if (faits.has(cle)) continue;
                     faits.add(cle);
-                    const s = styleSegment(cats[i], it.conditionnel);
+                    const s = styleSegment(cats[i]);
                     const via = b.length === 2 ? it.traces?.[k] : null;
                     const trace = via ? [a, ...via, c] : [a, c];
-                    L.polyline(trace, { color: '#fff', weight: s.poids + 2.5, opacity: 0.6, interactive: false, dashArray: s.tirets, lineCap: 'butt' }).addTo(groupe);
-                    L.polyline(trace, { color: ITI_COULEUR, weight: s.poids, opacity: 1, dashArray: s.tirets, lineCap: 'butt' })
+                    L.polyline(trace, { color: '#fff', weight: s.poids + 2.5, opacity: 0.6, interactive: false, dashArray: s.tirets, lineCap: s.bout || 'butt' }).addTo(groupe);
+                    L.polyline(trace, { color: ITI_COULEUR, weight: s.poids, opacity: 1, dashArray: s.tirets, lineCap: s.bout || 'butt' })
                         .bindPopup(fiche, { maxWidth: 320, className: CLASSE_POPUP })
                         .addTo(groupe);
                     L.polyline(trace, { color: '#000', weight: 14, opacity: 0, lineCap: 'butt' })

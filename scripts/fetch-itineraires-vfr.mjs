@@ -84,7 +84,7 @@ export function itinerairesVac(cheminements, terrains, existants) {
             return !b || !connus.some(s => s.has(a) && s.has(b));
         });
         if (!garde.length) continue;
-        const cats = garde.map(l => [l.tirets ? 'recommande' : 'obligatoire-radio']);
+        const cats = garde.map(l => [{ points: 'recommande', tirets: 'obligatoire-sans-radio', specialise: 'specialise' }[l.genre] || 'obligatoire-radio']);
         const toutes = [...new Set(cats.flat())];
         res.push({
             fir: null,

@@ -21,9 +21,24 @@ const _sombre = (c) => {
     return m.length === 2 ? +m[1] < 0.5 : (+m[1] + +m[2] + +m[3]) < 400;
 };
 
-export function symboleProche(T, q, rayon = 6) {
-    const t = T.map(t => ({ t, e: Math.hypot(t.x - q[0], t.y - q[1]) })).filter(o => o.e < rayon).sort((a, b) => a.e - b.e)[0]?.t;
-    return t ? T.filter(u => Math.hypot(u.x - t.x, u.y - t.y) < TOLERANCE_PT) : [];
+export function apparierSymboles(T, projetes, rayon = 10) {
+    const symboles = [];
+    for (const t of T) {
+        const s = symboles.find(s => Math.hypot(s.x - t.x, s.y - t.y) < TOLERANCE_PT);
+        if (s) s.T.push(t); else symboles.push({ x: t.x, y: t.y, T: [t] });
+    }
+    const plusProche = (q, liste, f) => {
+        let m = null;
+        for (const o of liste) { const e = Math.hypot(f(o)[0] - q[0], f(o)[1] - q[1]); if (!m || e < m.e) m = { o, e }; }
+        return m;
+    };
+    const res = new Map();
+    for (const [cle, q] of projetes) {
+        const s = plusProche(q, symboles, s => [s.x, s.y]);
+        if (!s || s.e >= rayon) continue;
+        if (s.e <= plusProche([s.o.x, s.o.y], [...projetes], ([, p]) => p).e + 2) res.set(cle, s.o);
+    }
+    return res;
 }
 
 export function symboleTriangles(groupe) {
@@ -33,7 +48,18 @@ export function symboleTriangles(groupe) {
 
 const _sommeRgb = (c) => { const m = /rgb\((\d+),\s*(\d+),\s*(\d+)\)/.exec(c || ''); return m ? +m[1] + +m[2] + +m[3] : 765; };
 
-const _styleCheminement = (t) => t && _sommeRgb(t.couleur) < 250 && t.epaisseur > 1.1 && t.epaisseur < 1.9;
+export function genreTrait(t) {
+    if (!t || _sommeRgb(t.couleur) >= 250) return null;
+    const m = t.motif;
+    if (m?.length === 2 && m[0] < 0.5 && m[1] > 2 && m[1] < 6 && t.epaisseur > 1.5 && t.epaisseur < 3.2) return 'points';
+    if (m?.length === 4 && m[0] > 2 * m[2] && t.epaisseur > 1.1 && t.epaisseur < 2.1) return 'specialise';
+    if (t.epaisseur <= 1.1 || t.epaisseur >= 1.9) return null;
+    if (!m) return 'plein';
+    if (m.length === 2 && m[0] >= 1.5 && m[0] <= 10 && m[1] >= 1.5 && m[1] <= 4.5) return 'tirets';
+    return null;
+}
+
+const _styleCheminement = (t) => !!genreTrait(t);
 
 export function traitsCheminement(d) {
     return d.segs.filter(sg => _styleCheminement(sg.trait) && Math.hypot(sg[2] - sg[0], sg[3] - sg[1]) > 2);
@@ -97,7 +123,7 @@ export function liensCourbes(noeuds, courbes) {
         let a = proche(cb.pts[0]), b = proche(cb.pts.at(-1)), via = cb.pts.slice(1, -1);
         if (!a || !b || a === b || (a.terrain && b.terrain)) continue;
         if (a.terrain) { [a, b] = [b, a]; via = via.reverse(); }
-        res.push({ a, b, tirets: !!cb.trait.tirets, via: via.filter((_, i) => i % 2 === 1), viaPage: via });
+        res.push({ a, b, genre: genreTrait(cb.trait), via: via.filter((_, i) => i % 2 === 1), viaPage: via });
     }
     return res;
 }
@@ -118,15 +144,16 @@ export function relie(a, b, traits, { margeA = 7, margeB = 7, ecartB = 0, couver
         const d = Math.abs(_angle(sg[2] - sg[0], sg[3] - sg[1]) - ang);
         return Math.min(d, 180 - d) < 10;
     });
-    let n = 0, ok = 0, tirets = 0;
+    let n = 0, ok = 0;
+    const genres = {};
     for (let s = margeA; s <= L - margeB; s += 1) {
         const t = s / L, x = a.x + (b.x - a.x) * t, y = a.y + (b.y - a.y) * t;
         n++;
         const sg = utiles.find(g => _distSeg(x, y, g) < 2 + ecartB * t);
-        if (sg) { ok++; if (sg.trait.tirets) tirets++; }
+        if (sg) { ok++; const g = genreTrait(sg.trait); genres[g] = (genres[g] || 0) + 1; }
     }
     if (!n || ok / n < couverture) return null;
-    return { tirets: tirets > ok / 2 };
+    return { genre: Object.entries(genres).sort((x, y) => y[1] - x[1])[0][0] };
 }
 
 export function cheminementsPage(noeuds, traits) {
@@ -143,7 +170,7 @@ export function cheminementsPage(noeuds, traits) {
             })());
             if (entre) continue;
             const r = relie(a, b, traits, b.terrain ? { margeB: 14, ecartB: 5 } : {});
-            if (r) res.push({ a, b, tirets: r.tirets });
+            if (r) res.push({ a, b, genre: r.genre });
         }
     }
     return res;
@@ -184,16 +211,20 @@ export async function lireVacs(ROOT, points, { terrains, vrps, journal = () => {
                     if (!calage || n > calage.n) calage = { r, n };
                 }
                 if (!calage || calage.n < MIN_VRP_CONFIRMES) continue;
-                for (const p of candidats) {
+                const projetes = new Map();
+                for (const p of [...proches, ...candidats]) {
                     const q = calage.r.versPoint(p.lat, p.lon);
-                    if (!dedans(q, 5)) continue;
-                    const s = symboleTriangles(symboleProche(T, q));
-                    if (s) (lus[`${p.lat},${p.lon}`] ??= []).push({ s, vac: code });
+                    if (dedans(q, 3)) projetes.set(`${p.lat},${p.lon}`, q);
+                }
+                const symboles = apparierSymboles(T, projetes);
+                for (const p of candidats) {
+                    const cle = `${p.lat},${p.lon}`;
+                    if (!dedans(projetes.get(cle), 5) || !symboles.has(cle)) continue;
+                    const s = symboleTriangles(symboles.get(cle).T);
+                    if (s) (lus[cle] ??= []).push({ s, vac: code });
                 }
                 const noeuds = siens.map(v => {
-                    const q = calage.r.versPoint(v.lat, v.lon);
-                    if (!dedans(q, 3)) return null;
-                    const t = T.map(t => ({ t, e: Math.hypot(t.x - q[0], t.y - q[1]) })).filter(o => o.e < 6).sort((x, y) => x.e - y.e)[0]?.t;
+                    const t = symboles.get(`${v.lat},${v.lon}`);
                     return t ? { x: t.x, y: t.y, v } : null;
                 }).filter(Boolean);
                 const qa = calage.r.versPoint(ad.lat, ad.lon);
@@ -201,7 +232,8 @@ export async function lireVacs(ROOT, points, { terrains, vrps, journal = () => {
                 if (noeuds.filter(n => !n.terrain).length < 2) continue;
                 const liens = [...cheminementsPage(noeuds, traitsCheminement(d)), ...liensCourbes(noeuds, courbesCheminement(d))];
                 const fleches = flechesVac(d);
-                if (liens.length) (cheminements[code] ??= []).push(...liens.map(l => ({ a: l.a.v, b: l.b.terrain ? null : l.b.v, tirets: l.tirets, page: no, trace: [l.a.x, l.a.y, l.b.x, l.b.y].map(Math.round),
+                const militaire = d.textes.some(t => /\bDIRCAM\b/.test(t.s));
+                if (liens.length) (cheminements[code] ??= []).push(...liens.map(l => ({ a: l.a.v, b: l.b.terrain ? null : l.b.v, genre: militaire && l.genre === 'tirets' ? 'specialise' : l.genre, page: no, trace: [l.a.x, l.a.y, l.b.x, l.b.y].map(Math.round),
                     via: l.via?.map(q => calage.r.versLatLon(q[0], q[1])), sens: sensLien(l.a, l.b, fleches, l.viaPage) })));
             }
         } finally {

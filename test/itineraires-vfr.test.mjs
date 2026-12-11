@@ -5,9 +5,9 @@ import {
     coordonnees, pointDepuisRadial, estConditionnel, bulletsMediterranee, texteMediterranee,
     analyserMediterranee, lireFixesAixm, accrocherAuxVrp,
 } from '../scripts/lib/itineraires-vfr.mjs';
-import { trianglesVac, symboleTriangles } from '../scripts/lib/statut-vac.mjs';
+import { trianglesVac, symboleTriangles, genreTrait, apparierSymboles } from '../scripts/lib/statut-vac.mjs';
 import { CARTE_SURVOL_MED } from '../scripts/fetch-itineraires-vfr.mjs';
-import { statutsPoints, sansTriangle, clePoint, fichePoint, createItinerairesVfrLayer } from '../js/itineraires-vfr.js';
+import { statutsPoints, sansTriangle, clePoint, fichePoint, createItinerairesVfrLayer, styleSegment } from '../js/itineraires-vfr.js';
 
 const HTML_MED = '<p>MEDITERRANEE OCCIDENTALE : ITINERAIRES ET PROCEDURES DE SURVOL EN VFR</p>'
     + '<p>2.1</p><p>Itinéraires permanents</p><p>2.1</p><p>Permanent routes</p>'
@@ -212,4 +212,35 @@ test('Carte : une fiche ouverte hors de la couche (zone aérienne superposée) n
     } finally {
         globalThis.L = ancienL;
     }
+});
+
+test('GEN 2.3-5 : sur une VAC, trait plein = obligatoire avec radio, tirets = obligatoire sans radio, pointillés = recommandé', () => {
+    const sombre = 'rgb(44,46,53)';
+    assert.equal(genreTrait({ couleur: sombre, epaisseur: 1.41, motif: null }), 'plein');
+    assert.equal(genreTrait({ couleur: sombre, epaisseur: 1.41, motif: [5.95, 2.99] }), 'tirets');
+    assert.equal(genreTrait({ couleur: sombre, epaisseur: 1.41, motif: [2.99, 2.99] }), 'tirets');
+    assert.equal(genreTrait({ couleur: sombre, epaisseur: 2.26, motif: [0.03, 4.51] }), 'points');
+    assert.equal(genreTrait({ couleur: sombre, epaisseur: 1.41, motif: [7.96, 2.99, 1.41, 2.99] }), 'specialise');
+    assert.equal(genreTrait({ couleur: sombre, epaisseur: 1.69, motif: [2.82, 2.82, 8.46, 2.82] }), null, 'limite de RMZ');
+    assert.equal(genreTrait({ couleur: 'rgb(0,115,192)', epaisseur: 0.99, motif: [5.95, 2.99] }), null, 'limite d’espace bleue');
+    assert.equal(styleSegment('recommande').bout, 'round');
+    assert.equal(styleSegment('obligatoire-radio').tirets, null);
+});
+
+test('VAC : un point se rattache au triangle dont il est le plus proche, sans prendre celui d’un voisin', () => {
+    const T = [{ x: 100, y: 100 }, { x: 140, y: 100 }];
+    const r = apparierSymboles(T, new Map([['a', [108.5, 100]], ['b', [131, 100]], ['c', [139, 101]]]));
+    assert.equal(r.get('a').x, 100, 'triangle à 8,5 pt, sans autre point plus près');
+    assert.equal(r.get('c').x, 140);
+    assert.equal(r.has('b'), false, 'le triangle de c est plus proche de c');
+});
+
+test('Données : Landivisiau, NL et SL reliés au terrain en pointillés de la VAC, donc recommandés', () => {
+    const d = JSON.parse(fs.readFileSync(new URL('../data/itineraires-vfr.json', import.meta.url)));
+    const it = d.itineraires.find(i => i.src === 'VAC LFRJ');
+    const noms = it.branches.map(b => b.map(p => p[2]).sort().join('-'));
+    assert.ok(noms.includes('LFRJ-NL') && noms.includes('LFRJ-SL'), noms.join(' '));
+    assert.equal(it.cat, 'recommande');
+    const bu = d.itineraires.find(i => i.src === 'VAC LFBU');
+    assert.ok(!bu.branches.some(b => b.map(p => p[2]).sort().join('-') === 'NE-NW'), 'la limite de la RMZ d’Angoulême n’est pas un cheminement');
 });
