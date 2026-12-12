@@ -1197,6 +1197,10 @@ body.mode-local #alternates-container { display: none !important; }
     padding: 10px 4px 2px; font-size: var(--fs-legende); color: var(--text-muted);
 }
 .map-legend-item { display: flex; align-items: center; gap: 5px; }
+.regional-map-legend--traits { padding-top: 4px; }
+.map-legend-item > svg { flex: none; display: block; }
+html:not(.theme-light) .regional-map-legend--traits svg path[stroke="#174294"] { stroke: #7fa2e6; }
+html:not(.theme-light) .regional-map-legend--traits svg path[fill="#174294"] { fill: #7fa2e6; }
 @media (max-width: 600px) {
     .regional-map-legend { gap: var(--sp-1) 10px; padding: 6px 4px 0; }
 }

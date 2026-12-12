@@ -716,6 +716,8 @@ export function setLanguage(l) {
         'lbl-route-from': tr.routeFrom, 'lbl-route-to': tr.routeTo,
         'lbl-no-metar': tr.mapNoMetar, 'lbl-current-apt': tr.mapCurrentApt,
         'lbl-cat-vmc': tr.mapCatVmc, 'lbl-cat-lim': tr.mapCatLim, 'lbl-cat-imc': tr.mapCatImc,
+        'lbl-leg-iti-radio': tr.legItiRadio, 'lbl-leg-iti-sans-radio': tr.legItiSansRadio, 'lbl-leg-iti-reco': tr.legItiReco,
+        'lbl-leg-iti-spec': tr.legItiSpec, 'lbl-leg-iti-sens': tr.legItiSens, 'lbl-leg-pt-obl': tr.legPtObl, 'lbl-leg-pt-dem': tr.legPtDem,
         'lbl-dep-btn': tr.depBtn, 'lbl-dest-btn': tr.destBtn,
     };
     Object.keys(dict).forEach(id => { const el = document.getElementById(id); if (el) el.innerHTML = dict[id]; });
