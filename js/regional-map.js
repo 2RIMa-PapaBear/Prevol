@@ -386,13 +386,15 @@ function _initLayerControls() {
     monterJaugeAltitude(document.getElementById('regional-map'), (ft) => _airspaces?.setPlafond(ft));
     _airspaces.onFiltrage(signalerUtiliteJauge);
     try { monterLimitesFir(_map, _airspaces); } catch (e) { console.error('fir layer failed:', e.message); }
-    try { monterSurvolReglemente(_map, _airspaces); } catch (e) { console.error('survol layer failed:', e.message); }
+    let survol = null;
+    try { survol = monterSurvolReglemente(_map); } catch (e) { console.error('survol layer failed:', e.message); }
     try {
         const itineraires = createItinerairesVfrLayer(_map);
         try { mountIfrTrianglesLayer(_map, itineraires); } catch (e) { console.error('ifr triangles failed:', e.message); }
         _radioPoints = createRadioPointsController(_map, {
             airspace: _airspaces,
             itineraires,
+            survol,
             createWaypoint: (lat, lon, name, freq, kind) => _createFreeWaypoint(lat, lon, name, freq, kind),
         });
         _radioPoints.mountControls(row1);

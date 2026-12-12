@@ -21,6 +21,7 @@ import { ITI_COULEUR, triangleSvg, TRIANGLE_REPORT } from './itineraires-vfr.js'
 import { ROSE_KINDS, roseVorGeometrie, declinaisonGeomag } from './rose-vor.js';
 import { obstacleRepresente, symboleObstacle, etiquettesObstacle, obstacleTraces, vbObstacle, feuTraces, FEU_VB } from './obstacles-symboles.js';
 import { chargerJson } from './json-compresse.js';
+import { SURVOL_COULEUR, PRN_SVG } from './survol-reglemente.js';
 import { ACTIVITES_SYMBOLES, ACTIVITES_ZOOM_AUTO, placerActivites, couleurActivite, referenceDedans, symboleActivite, activiteCable } from './activites-symboles.js';
 const COLORS = {
     vor: RADIONAV_BLUE, 'vor-dme': RADIONAV_BLUE, ndb: RADIONAV_BLUE, dme: RADIONAV_BLUE, tacan: RADIONAV_BLUE, 'vor-tacan': RADIONAV_BLUE,
@@ -489,6 +490,7 @@ export function createRadioPointsController(map, deps = {}) {
         menuEl.addEventListener('change', (e) => {
             const kind = e.target?.dataset?.rpKind;
             if (e.target?.dataset?.rpIti != null) deps.itineraires?.set(e.target.checked);
+            else if (e.target?.dataset?.rpSurvol != null) deps.survol?.set(e.target.checked);
             else if (kind) setKind(kind, e.target.checked);
             else {
                 const group = e.target?.dataset?.rpAirgroup;
@@ -552,7 +554,9 @@ export function createRadioPointsController(map, deps = {}) {
             + row('data-rp-kind="voltige"', fr ? 'Voltige' : 'Aerobatics', COLORS.voltige, icon('voltige'))
             + row('data-rp-kind="ballon"', fr ? 'Ballon captif' : 'Tethered balloon', COLORS.ballon, icon('ballon'))
             + row('data-rp-kind="aeromodelisme"', fr ? 'Aéromodélisme' : 'Model aircraft', COLORS.aeromodelisme, icon('aeromodelisme'))
-            + row('data-rp-kind="planeur"', fr ? 'Planeurs (treuillage)' : 'Gliders (winch)', COLORS.planeur, icon('planeur')))
+            + row('data-rp-kind="planeur"', fr ? 'Planeurs (treuillage)' : 'Gliders (winch)', COLORS.planeur, icon('planeur'))
+            + (deps.survol ? row('data-rp-survol', fr ? 'Parcs et réserves' : 'Parks and reserves', SURVOL_COULEUR,
+                `<span class="rp-menu-ic">${PRN_SVG.replace('width="14" height="14" style="display:block"', 'style="display:block;width:100%;height:100%"')}</span>`) : ''))
             + '</div>'
             + `<div style="padding:4px 8px 2px;font-size:11px;color:var(--text-muted,#94A3B8);border-top:1px solid var(--border-color,#334155);margin-top:4px;">${fr ? 'Points radio : SIA (France), AIP Belgique (Belgique, Luxembourg), openAIP (reste du monde) · maj' : 'Radio points: SIA (France), Belgian AIP (Belgium, Luxembourg), openAIP (rest of the world) · upd'} <span class="rp-date">—</span></div>`;
     }
@@ -573,6 +577,8 @@ export function createRadioPointsController(map, deps = {}) {
         }
         const iti = menuEl?.querySelector('[data-rp-iti]');
         if (iti) iti.checked = !!deps.itineraires?.actif;
+        const survol = menuEl?.querySelector('[data-rp-survol]');
+        if (survol) survol.checked = !!deps.survol?.actif;
         const d = menuEl?.querySelector('.rp-date');
         if (d) d.textContent = data?.generatedAt ? data.generatedAt.slice(0, 10) : '…';
     }

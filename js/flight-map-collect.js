@@ -470,7 +470,7 @@ export async function buildFlightMapData({
     const activites = await collectActivites(bounds);
     const trianglesIfr = await collectTrianglesIfr(bounds);
     const limitesFir = sansGroupe ? [] : await collectLimitesFir(bounds);
-    const survols = sansGroupe ? null : await collectSurvols(bounds);
+    const survols = await collectSurvols(bounds);
     const obstacles = await collectObstacles(bounds);
     return {
         isFr, generatedLabel, routeLabel,

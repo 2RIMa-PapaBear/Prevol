@@ -41,7 +41,7 @@ function _anneaux(f) {
         .filter((r) => r.length >= 4);
 }
 
-export function construireReserves(geojson, prn) {
+export function construireReserves(geojson, prn, airac = null) {
     const reserves = (geojson?.features || [])
         .filter((f) => !/p[ée]rim[eè]tre de protection/i.test(f.properties?.nom_site || f.properties?.nom || ''))
         .map((f) => ({ f, nom: f.properties.nom_site || f.properties.nom, cle: normaliser(f.properties.nom_site || f.properties.nom), anneaux: _anneaux(f) }));
@@ -60,7 +60,7 @@ export function construireReserves(geojson, prn) {
             anneaux: retenues.flatMap((r) => r.anneaux),
         });
     }
-    return { data: { generatedAt: new Date().toISOString(), source: 'INPN via API Carto IGN (module Nature), réserves naturelles nationales', items }, absents };
+    return { data: { generatedAt: new Date().toISOString(), airac, source: 'INPN via API Carto IGN (module Nature), réserves naturelles nationales', items }, absents };
 }
 
 async function _toutCharger() {
@@ -73,13 +73,19 @@ async function _toutCharger() {
     return { type: 'FeatureCollection', features };
 }
 
-if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-    const src = process.argv.find((a) => a.startsWith('--src='));
-    const geojson = src ? JSON.parse(fs.readFileSync(src.slice(6), 'utf8')) : await _toutCharger();
-    const prn = JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'survol-reglemente.json'), 'utf8')).prn;
-    const { data, absents } = construireReserves(geojson, prn);
+export async function majReserves({ src = null } = {}) {
+    const geojson = src ? JSON.parse(fs.readFileSync(src, 'utf8')) : await _toutCharger();
+    if (!geojson.features.length) throw new Error('API Carto : aucune réserve naturelle nationale reçue');
+    const survols = JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'survol-reglemente.json'), 'utf8'));
+    const { data, absents } = construireReserves(geojson, survols.prn, survols.airac ?? null);
     fs.writeFileSync(OUT, JSON.stringify(data) + '\n');
     const pts = data.items.reduce((t, i) => t + i.anneaux.reduce((u, r) => u + r.length, 0), 0);
     console.log(`${data.items.length} réserves rattachées, ${pts} sommets → data/reserves-naturelles.json (${Math.round(fs.statSync(OUT).size / 1024)} ko)`);
     if (absents.length) console.log(`Sans contour (point SIA conservé) : ${absents.join(' · ')}`);
+    return data;
+}
+
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+    const src = process.argv.find((a) => a.startsWith('--src='));
+    await majReserves({ src: src ? src.slice(6) : null });
 }

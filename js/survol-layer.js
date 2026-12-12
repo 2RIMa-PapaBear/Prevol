@@ -2,6 +2,7 @@ import { state, escapeHtml } from './core.js';
 import { chargerJson } from './json-compresse.js';
 import { loadParcs } from './parcs-nationaux.js';
 import { traitsLimite } from './fir-limites.js';
+import { ACTIVITES_ZOOM_AUTO } from './activites-symboles.js';
 import {
     SURVOL_COULEUR, SURVOL_ZOOM_MIN, PARC_POINTS, PRN_SVG, SUR_SVG,
     sensInterieur, hauteurSurvolTexte, centreAnneau, hauteurParcFt, fusionnerReserves, anneauxPrn, anneauPrincipal,
@@ -19,11 +20,13 @@ function _info(type, item) {
     return `${escapeHtml(lib)}${item.n ? ` (${escapeHtml(item.n)})` : ''}${nom ? `<br><b>${escapeHtml(nom)}</b>` : ''}<br>${fr ? 'Hauteur minimale de survol' : 'Minimum overflight height'} : ${h}`;
 }
 
-export function monterSurvolReglemente(map, espaces) {
+export function monterSurvolReglemente(map) {
     const groupe = L.layerGroup().addTo(map);
     let donnees = null;
     let chargement = null;
-    let visible = false;
+    let coche = false;
+    const ecouteurs = new Set();
+    const visible = () => coche || map.getZoom() >= ACTIVITES_ZOOM_AUTO;
     const trait = { color: SURVOL_COULEUR, weight: 1.5, opacity: 1, interactive: false };
 
     const hauteur = (ll, txt) => L.marker(ll, {
@@ -54,7 +57,7 @@ export function monterSurvolReglemente(map, espaces) {
 
     function dessiner() {
         groupe.clearLayers();
-        if (!visible || !donnees || map.getZoom() < SURVOL_ZOOM_MIN) return;
+        if (!visible() || !donnees || map.getZoom() < SURVOL_ZOOM_MIN) return;
         const vue = map.getBounds().pad(0.2);
         for (const parc of donnees.parcs) {
             const [s, w, n, e] = parc.bbox;
@@ -78,9 +81,8 @@ export function monterSurvolReglemente(map, espaces) {
         for (const item of donnees.sur) if (vue.contains(item.p)) symbole(item, 'sur');
     }
 
-    function afficher(on) {
-        visible = on;
-        if (visible && !donnees) {
+    function afficher() {
+        if (visible() && !donnees) {
             chargement ??= Promise.all([
                 chargerJson('data/survol-reglemente.json', { signal: AbortSignal.timeout(15000) }),
                 loadParcs().catch(() => []),
@@ -94,7 +96,16 @@ export function monterSurvolReglemente(map, espaces) {
         dessiner();
     }
 
-    map.on('moveend zoomend', dessiner);
-    espaces.onVisible(afficher);
-    return { dessiner };
+    map.on('moveend zoomend', afficher);
+    afficher();
+    return {
+        get actif() { return coche; },
+        set(on) {
+            coche = !!on;
+            afficher();
+            for (const f of ecouteurs) f();
+        },
+        ecouter(f) { ecouteurs.add(f); return () => ecouteurs.delete(f); },
+        dessiner,
+    };
 }

@@ -163,6 +163,13 @@ console.log(`FIR : ${firs.length} → ${firLignes.length} limites → data/fir-l
 const survols = extraireSurvols(xml);
 fs.writeFileSync(path.join(ROOT, 'data', 'survol-reglemente.json'), JSON.stringify({ airac: effDate, ...survols }));
 console.log(`survol réglementé : ${survols.prn.length} parcs et réserves, ${survols.sur.length} installations → data/survol-reglemente.json`);
+try {
+    const { majReserves } = await import('./fetch-reserves-naturelles.mjs');
+    await majReserves();
+} catch (e) {
+    console.error(`RÉSERVES NATURELLES NON MISES À JOUR (${e.message}) : relancer node scripts/fetch-reserves-naturelles.mjs`);
+    process.exitCode = 1;
+}
 const { feux } = extraireFeux(xml);
 fs.writeFileSync(path.join(ROOT, 'data', 'feux-sol.json'), JSON.stringify({ airac: effDate, feux }));
 console.log(`feux aéronautiques au sol hors AD : ${feux.length} → data/feux-sol.json`);

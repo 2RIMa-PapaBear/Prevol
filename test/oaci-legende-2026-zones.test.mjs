@@ -238,4 +238,8 @@ test('Légende SCAN OACI 2026 : réserves naturelles du SIA dessinées par leur 
     const d = lire('reserves-naturelles.json');
     assert.ok(d.items.length >= 70 && d.items.every((i) => /^PRN /.test(i.n) && i.anneaux.length));
     assert.ok(lire('survol-reglemente.json').prn.every((p) => typeof p.nu === 'string'));
+    const survols = lire('survol-reglemente.json');
+    assert.equal(d.airac, survols.airac, 'réserves à régénérer avec l\'export SIA : node scripts/fetch-reserves-naturelles.mjs');
+    const prnSia = new Map(survols.prn.map((p) => [p.n, p]));
+    assert.ok(d.items.every((i) => prnSia.has(i.n) && !prnSia.get(i.n).c), 'chaque contour se rattache à un PRN SIA publié comme un point');
 });
