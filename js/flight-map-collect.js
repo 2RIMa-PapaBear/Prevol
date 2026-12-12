@@ -11,6 +11,7 @@ import { computeMapBounds, pickTileZoom, safeTileRange, mapArea } from './flight
 import { loadZoneFreqServices, zoneFreqInfo, terrainFreqText } from './airspace-freq.js';
 import { parseRadioPoints, parseObstacles } from './radio-points.js';
 import { obstacleRepresente } from './obstacles-symboles.js';
+import { fusionnerReserves, anneauxPrn } from './survol-reglemente.js';
 import { loadSiaAux, getSiaAirfield, getSiaRunways } from './sia-data.js';
 import { classifyOaciSymbol, oaciRunwayBearing, oaciLongueurPisteDur, oaciNomCarte, oaciLongueurHm } from './oaci-symbols.js';
 import { nomRmzTmz, referenceRdp, zoneFaibleSuperficie, altitudesRdp, rtbaNuitSeule } from './rdp-etiquettes.js';
@@ -380,8 +381,10 @@ export async function collectSurvols(bounds) {
     let d = null, parcs = [];
     try { d = await _lireDonnee('survol-reglemente.json'); } catch { d = null; }
     try { parcs = (await _lireDonnee('parcs-nationaux.json'))?.items || []; } catch { parcs = []; }
+    let reserves = null;
+    try { reserves = await _lireDonnee('reserves-naturelles.json'); } catch { reserves = null; }
     return {
-        prn: (d?.prn || []).filter((i) => (i.c ? i.c.some(dedans) : dedans(i.p))),
+        prn: fusionnerReserves(d?.prn, reserves).filter((i) => (anneauxPrn(i) ? anneauxPrn(i).some((a) => a.some(dedans)) : dedans(i.p))),
         sur: (d?.sur || []).filter((i) => dedans(i.p)),
         parcs: parcs.filter((p) => p.polygones.some((poly) => poly[0].some(dedans))),
     };

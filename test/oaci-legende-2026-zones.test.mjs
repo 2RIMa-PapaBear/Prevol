@@ -226,3 +226,16 @@ describe('Itinéraires VFR : altitudes sur les tronçons', () => {
         assert.equal(altitudesItineraire(iti('Selon information · NANTES INFO', 'E1-E2')).troncons.size, 0);
     });
 });
+
+test('Légende SCAN OACI 2026 : réserves naturelles du SIA dessinées par leur contour INPN quand il est rattaché', async () => {
+    const { fusionnerReserves, anneauxPrn } = await import('../js/survol-reglemente.js');
+    const { normaliser } = await import('../scripts/fetch-reserves-naturelles.mjs');
+    assert.equal(normaliser("Marais De Müllembourg"), normaliser('MARAIS DU MULLEMBOURG'));
+    const anneau = [[49, 0], [49.1, 0], [49.1, 0.1], [49, 0]];
+    const prn = fusionnerReserves([{ n: 'PRN 020', p: [49.05, 0.05] }, { n: 'PRN 999', p: [45, 1] }], { items: [{ n: 'PRN 020', nom: 'Estuaire', anneaux: [anneau] }] });
+    assert.deepEqual(anneauxPrn(prn[0]), [anneau]);
+    assert.equal(anneauxPrn(prn[1]), null, 'sans contour : point SIA conservé');
+    const d = lire('reserves-naturelles.json');
+    assert.ok(d.items.length >= 70 && d.items.every((i) => /^PRN /.test(i.n) && i.anneaux.length));
+    assert.ok(lire('survol-reglemente.json').prn.every((p) => typeof p.nu === 'string'));
+});

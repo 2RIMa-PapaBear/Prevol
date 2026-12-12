@@ -16,7 +16,8 @@ export function extraireSurvols(xml) {
         const geom = ((m[3].match(/<Geometrie>([^<]*)/) || [])[1] || '').split('\n').map((l) => l.trim().split(',').map(Number))
             .filter((c) => c.length === 2 && c.every(Number.isFinite));
         const r = (c) => [Math.round(c[0] * 1e4) / 1e4, Math.round(c[1] * 1e4) / 1e4];
-        const item = { n: cle, h: plafonds.get(cle) ?? null };
+        const nu = ((m[3].match(/<NomUsuel>([^<]*)/) || [])[1] || '').trim();
+        const item = { n: cle, h: plafonds.get(cle) ?? null, ...(nu ? { nu } : {}) };
         if (ancres.length >= 3) item.c = (geom.length >= ancres.length ? geom : ancres).map(r);
         else if (ancres.length) item.p = r(ancres[0]);
         else continue;

@@ -25,7 +25,7 @@ export const HAUTEUR_M = 1000;
 const TOL_M = 60;
 
 // Douglas-Peucker en mètres (projection locale équirectangulaire).
-function _simplifier(ring, tolM) {
+export function _simplifier(ring, tolM) {
     if (ring.length <= 4) return ring;
     const lat0 = ring[0][1] * Math.PI / 180;
     const kx = 111320 * Math.cos(lat0), ky = 110574;

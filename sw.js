@@ -45,6 +45,7 @@ const PRECACHE = [
     'data/territoire-be-lu.json',
     'data/fir-limites.json',
     'data/survol-reglemente.json',
+    'data/reserves-naturelles.json',
     'css/fonts.css?v=1.721',
     'css/style.css?v=1.721',
     'css/wind-compass-styles.css?v=1.721',

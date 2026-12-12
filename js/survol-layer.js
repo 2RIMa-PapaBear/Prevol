@@ -4,7 +4,7 @@ import { loadParcs } from './parcs-nationaux.js';
 import { traitsLimite } from './fir-limites.js';
 import {
     SURVOL_COULEUR, SURVOL_ZOOM_MIN, PARC_POINTS, PRN_SVG, SUR_SVG,
-    sensInterieur, hauteurSurvolTexte, centreAnneau, hauteurParcFt,
+    sensInterieur, hauteurSurvolTexte, centreAnneau, hauteurParcFt, fusionnerReserves, anneauxPrn, anneauPrincipal,
 } from './survol-reglemente.js';
 
 function _info(type, item) {
@@ -15,7 +15,8 @@ function _info(type, item) {
             ? (fr ? `Cœur du parc national ${item.nom}` : `${item.nom} national park core`)
             : (fr ? 'Parc ou réserve naturelle' : 'Park or nature reserve');
     const h = item.hauteurM ? `${hauteurParcFt(item.hauteurM)} ft ASFC` : `${Math.round(item.h)} ft ASFC`;
-    return `${escapeHtml(lib)}${item.n ? ` (${escapeHtml(item.n)})` : ''}<br>${fr ? 'Hauteur minimale de survol' : 'Minimum overflight height'} : ${h}`;
+    const nom = item.nu || '';
+    return `${escapeHtml(lib)}${item.n ? ` (${escapeHtml(item.n)})` : ''}${nom ? `<br><b>${escapeHtml(nom)}</b>` : ''}<br>${fr ? 'Hauteur minimale de survol' : 'Minimum overflight height'} : ${h}`;
 }
 
 export function monterSurvolReglemente(map, espaces) {
@@ -66,11 +67,12 @@ export function monterSurvolReglemente(map, espaces) {
             if (plus) hauteur(centreAnneau(plus), hauteurSurvolTexte(parc));
         }
         for (const item of donnees.prn) {
-            if (item.c) {
-                if (!item.c.some((p) => vue.contains(p))) continue;
-                contour(item.c, item, 'prn');
+            const anneaux = anneauxPrn(item);
+            if (anneaux) {
+                if (!anneaux.some((a) => a.some((p) => vue.contains(p)))) continue;
+                for (const a of anneaux) contour(a, item, 'prn');
                 const txt = hauteurSurvolTexte(item);
-                if (txt) hauteur(centreAnneau(item.c), txt);
+                if (txt) hauteur(centreAnneau(anneauPrincipal(anneaux)), txt);
             } else if (vue.contains(item.p)) symbole(item, 'prn');
         }
         for (const item of donnees.sur) if (vue.contains(item.p)) symbole(item, 'sur');
@@ -82,8 +84,9 @@ export function monterSurvolReglemente(map, espaces) {
             chargement ??= Promise.all([
                 chargerJson('data/survol-reglemente.json', { signal: AbortSignal.timeout(15000) }),
                 loadParcs().catch(() => []),
-            ]).then(([d, parcs]) => {
-                donnees = { prn: d?.prn || [], sur: d?.sur || [], parcs };
+                chargerJson('data/reserves-naturelles.json', { signal: AbortSignal.timeout(15000) }).catch(() => null),
+            ]).then(([d, parcs, reserves]) => {
+                donnees = { prn: fusionnerReserves(d?.prn, reserves), sur: d?.sur || [], parcs };
                 dessiner();
             }).catch(() => { chargement = null; });
             return;

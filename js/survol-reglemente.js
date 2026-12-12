@@ -22,6 +22,20 @@ export function hauteurSurvolTexte(item) {
     return Number.isFinite(item.h) && item.h !== SURVOL_HAUTEUR_DEFAUT_FT ? `${Math.round(item.h)} ASFC` : null;
 }
 
+export function fusionnerReserves(prn, reserves) {
+    const parPrn = new Map((reserves?.items || []).map((r) => [r.n, r]));
+    return (prn || []).map((p) => {
+        const r = !p.c && parPrn.get(p.n);
+        return r?.anneaux?.length ? { ...p, cs: r.anneaux, reserve: r.nom } : p;
+    });
+}
+
+export const anneauxPrn = (item) => item.cs || (item.c ? [item.c] : null);
+
+export function anneauPrincipal(anneaux) {
+    return anneaux.reduce((m, a) => (!m || a.length > m.length ? a : m), null);
+}
+
 export function centreAnneau(anneau) {
     let la = 0, lo = 0;
     for (const [y, x] of anneau) { la += y; lo += x; }

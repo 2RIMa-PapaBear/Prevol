@@ -15,7 +15,7 @@ import { dessinerSvgPdf } from './pdf-svg.js';
 import { placerEtiquettesRdp, RTBA_STYLE } from './rdp-etiquettes.js';
 import { traitsLimite } from './fir-limites.js';
 import { symboleObstacle, etiquettesObstacle, obstacleTraces, vbObstacle, feuTraces, FEU_VB } from './obstacles-symboles.js';
-import { SURVOL_COULEUR, sensInterieur, hauteurSurvolTexte, centreAnneau } from './survol-reglemente.js';
+import { SURVOL_COULEUR, sensInterieur, hauteurSurvolTexte, centreAnneau, anneauxPrn, anneauPrincipal } from './survol-reglemente.js';
 
 const INK = [17, 24, 39];
 const MUTED = [100, 116, 139];
@@ -265,9 +265,10 @@ function _survolsPdf(doc, s, xy) {
     }
     const r = SURVOL_PDF.symbole / 2;
     for (const item of s.prn || []) {
-        if (item.c) {
-            contour(item.c);
-            const [x, y] = xy(...centreAnneau(item.c));
+        const anneaux = anneauxPrn(item);
+        if (anneaux) {
+            for (const a of anneaux) contour(a);
+            const [x, y] = xy(...centreAnneau(anneauPrincipal(anneaux)));
             hauteur(x, y, hauteurSurvolTexte(item));
             continue;
         }
