@@ -194,3 +194,35 @@ test('RMZ et TMZ : étiquette avec le type et le nom de la zone', async () => {
     assert.equal(nomRmzTmz('RMZ LE HAVRE', 'RMZ-TMZ'), 'RMZ-TMZ LE HAVRE');
     assert.equal(nomRmzTmz('', 'TMZ'), 'TMZ');
 });
+
+describe('Itinéraires VFR : altitudes sur les tronçons', () => {
+    const iti = (alt, ...branches) => ({ alt, branches: branches.map((b) => b.split('-').map((c, i) => [43 + i / 10, 5, c, null])) });
+    const tr = (r) => Object.fromEntries(r.troncons);
+
+    test('altitude unique écrite sur chaque tronçon, pieds seuls, AMSL implicite', async () => {
+        const { altitudesItineraire, altitudeCourte } = await import('../js/itineraires-altitudes.js');
+        assert.equal(altitudeCourte('450 (1500) AMSL MNM'), '1500 ft MIN');
+        assert.equal(altitudeCourte('FL 065 MNM'), 'FL065 MIN');
+        assert.equal(altitudeCourte('FL075 ou au dessus / FL075 or above'), 'FL075 MIN');
+        assert.equal(altitudeCourte('500 ft ASFC MNM'), '500 ft ASFC MIN');
+        assert.deepEqual(tr(altitudesItineraire(iti('ALT préférentielle 1600 ft AMSL', 'A-B-C'))), { '0:0': '1600 ft préf.', '0:1': '1600 ft préf.' });
+    });
+
+    test('altitudes propres à un tronçon, valeur générale sur les autres, altitude d\'un point à part', async () => {
+        const { altitudesItineraire } = await import('../js/itineraires-altitudes.js');
+        assert.deepEqual(tr(altitudesItineraire(iti('1700 ft AMSL · LP - LR : 3000 ft AMSL MAX', 'CV-ME-LR-LP'))), { '0:0': '1700 ft', '0:1': '1700 ft', '0:2': '3000 ft MAX' });
+        const r = altitudesItineraire(iti('EA à 1500 ft AMSL · E à 2000 ft AMSL MAX', 'EA-E'));
+        assert.equal(r.troncons.size, 0);
+        assert.deepEqual(r.points.map((p) => [p.p[2], p.texte]), [['EA', '1500 ft'], ['E', '2000 ft MAX']]);
+    });
+
+    test('Lorient : avions et hélicoptères ; parc national : valeur de la période du vol ; valeurs sans tronçon : rien', async () => {
+        const { altitudesItineraire } = await import('../js/itineraires-altitudes.js');
+        assert.equal(tr(altitudesItineraire(iti('Avions : 1200 ft AMSL / HEL : 700 ft AMSL / Sauf clairance contraire', 'W-NW')))['0:0'], '1200 ft avions / 700 ft HEL');
+        const foret = iti('ALT MNM autorisée : / - 01/03-15/08 : 3000 ft AMSL / / - en dehors de cette période : 2300 ft AMSL', 'A-B');
+        assert.equal(tr(altitudesItineraire(foret, Date.UTC(2026, 5, 1)))['0:0'], '3000 ft MIN');
+        assert.equal(tr(altitudesItineraire(foret, Date.UTC(2026, 11, 1)))['0:0'], '2300 ft MIN');
+        assert.equal(altitudesItineraire(iti('1600 ft AMSL · 1900 ft AMSL', 'N1-NE-M')).troncons.size, 0);
+        assert.equal(altitudesItineraire(iti('Selon information · NANTES INFO', 'E1-E2')).troncons.size, 0);
+    });
+});

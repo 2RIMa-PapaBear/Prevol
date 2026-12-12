@@ -2,6 +2,8 @@ import { state, escapeHtml } from './core.js';
 import { chargerJson } from './json-compresse.js';
 import { etiquetteHtml, boutonEtiquette, CLASSE_POPUP } from './etiquette.js';
 import { ZOOM_NOMS_POINTS_REPORT } from './radio-points.js';
+import { altitudesItineraire } from './itineraires-altitudes.js';
+import { heureReferenceVol } from './notam-hazards.js';
 
 export const ITI_COULEUR = '#174294';
 export const ITI_ZOOM_AUTO = 9;
@@ -155,6 +157,28 @@ function _fleche(map, a, b) {
     });
 }
 
+function _altitudeTroncon(map, trace, texte) {
+    const m = Math.floor((trace.length - 1) / 2);
+    const a = map.latLngToLayerPoint(trace[m]), b = map.latLngToLayerPoint(trace[m + 1]);
+    let ang = Math.atan2(b.y - a.y, b.x - a.x) * 180 / Math.PI;
+    if (ang > 90) ang -= 180; else if (ang < -90) ang += 180;
+    const mil = [(trace[m][0] + trace[m + 1][0]) / 2, (trace[m][1] + trace[m + 1][1]) / 2];
+    return L.marker(mil, {
+        interactive: false, keyboard: false,
+        icon: L.divIcon({ className: 'iti-alt', iconSize: [0, 0], html: `<span style="transform:rotate(${ang.toFixed(1)}deg) translate(-50%,-120%)">${escapeHtml(texte)}</span>` }),
+    });
+}
+
+function _altitudePoint(p, texte) {
+    return L.marker([p[0], p[1]], {
+        interactive: false, keyboard: false,
+        icon: L.divIcon({
+            className: 'iti-alt iti-alt-point', iconSize: [0, 0],
+            html: `<svg width="22" height="18" viewBox="-22 -18 22 18" style="position:absolute;left:-22px;top:-18px;overflow:visible"><path d="M-3 -3 L-20 -16" stroke="currentColor" stroke-width="1.2" fill="none"/></svg><span style="transform:translate(-100%,-100%);left:-21px;top:-15px">${escapeHtml(texte)}</span>`,
+        }),
+    });
+}
+
 export function createItinerairesVfrLayer(map) {
     let donnees = null;
     let groupe = null;
@@ -183,6 +207,7 @@ export function createItinerairesVfrLayer(map) {
             if (!it.branches.some(b => b.some(p => vue.contains([p[0], p[1]])))) continue;
             const fiche = () => ficheItineraire(it, donnees.airac, fr());
             const faits = new Set();
+            const alts = points ? altitudesItineraire(it, heureReferenceVol(Date.now(), state.lastParsed, state.manualTargetHour, state.planDepartHour)) : null;
             it.branches.forEach((b, k) => {
                 const cats = categoriesBranche(it, k);
                 for (let i = 0; i + 1 < b.length; i++) {
@@ -200,6 +225,8 @@ export function createItinerairesVfrLayer(map) {
                     L.polyline(trace, { color: '#000', weight: 14, opacity: 0, lineCap: 'butt' })
                         .bindPopup(fiche, { maxWidth: 320, className: CLASSE_POPUP })
                         .addTo(groupe);
+                    const altTxt = alts?.troncons.get(`${k}:${i}`);
+                    if (altTxt) _altitudeTroncon(map, trace, altTxt).addTo(groupe);
                     if (it.sensUnique) _fleche(map, a, c).addTo(groupe);
                     const sens = it.sens?.[k] || 0;
                     if (sens) {
@@ -210,6 +237,7 @@ export function createItinerairesVfrLayer(map) {
                 }
             });
             if (!points) continue;
+            for (const { p, texte } of alts?.points || []) _altitudePoint(p, texte).addTo(groupe);
             for (const b of it.branches) {
                 for (const p of b) {
                     const cle = clePoint(p[0], p[1]);

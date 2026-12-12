@@ -124,6 +124,7 @@ const PRECACHE = [
     'js/ifr-triangles-ui.js',
     'js/ifr-triangles.js',
     'js/immat.js',
+    'js/itineraires-altitudes.js',
     'js/itineraires-vfr.js',
     'js/jauge-altitude-carte.js',
     'js/json-compresse.js',
