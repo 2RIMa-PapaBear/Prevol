@@ -726,7 +726,7 @@ function mount() {
             if (m.parentElement !== document.body) document.body.appendChild(m);
             const r = btn.getBoundingClientRect();
             m.style.position = 'fixed';
-            m.style.left = Math.max(8, Math.min(r.left, window.innerWidth - 185)) + 'px';
+            m.style.left = Math.max(8, Math.min(r.left, window.innerWidth - m.offsetWidth - 8)) + 'px';
             m.style.top = (r.bottom + 6) + 'px';
             m.style.zIndex = 4000;
             m.style.maxHeight = '60vh';

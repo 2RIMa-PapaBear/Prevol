@@ -606,6 +606,7 @@ function _drawCalcPage(doc, c) {
                     : (fr ? `Marge de franchissement réduite (< ${reg} ft conseillés)` : `Reduced terrain clearance (< ${reg} ft advised)`)) - 2;
         }
     }
+    if (c.volsMilitaires) y = _alertBanner(doc, L, R, W, y, false, c.volsMilitaires) - 2;
     const allLegs = (c.isMultiLeg && Array.isArray(c.legs)) ? c.legs : [];
     if (allLegs.length) {
         y = section(`${fr ? 'Détail des waypoints' : 'Leg details'} (${allLegs.filter(lg => !lg.diversion).length})`, y);

@@ -14,6 +14,7 @@ import { ACTIVITES_SYMBOLES, placerActivites, couleurActivite, referenceDedans, 
 import { dessinerSvgPdf } from './pdf-svg.js';
 import { placerEtiquettesRdp, RTBA_STYLE } from './rdp-etiquettes.js';
 import { traitsLimite } from './fir-limites.js';
+import { symboleObstacle, etiquettesObstacle, obstacleTraces, vbObstacle, feuTraces, FEU_VB } from './obstacles-symboles.js';
 import { SURVOL_COULEUR, sensInterieur, hauteurSurvolTexte, centreAnneau } from './survol-reglemente.js';
 
 const INK = [17, 24, 39];
@@ -198,6 +199,51 @@ function _ringPathPts(doc, pts) {
 // Symboles d'activités (parachutage, voltige, ballon, aéromodélisme, planeurs), dessinés comme sur la carte
 // au zoom 10 et à l'échelle du PDF, placés sans se recouvrir ni recouvrir les terrains et radiophares.
 const ACTIVITE_PDF_K = 0.36;
+const OBST_PDF = { hauteur: 7.6, feu: 6, taille: 5, couleur: '#174294' };
+function _obstaclesPdf(doc, d, xy, map) {
+    if (!d) return;
+    const rgb = [1, 3, 5].map((i) => parseInt(OBST_PDF.couleur.slice(i, i + 2), 16));
+    const s = OBST_PDF.hauteur / 32;
+    const dedans = (x, y) => x >= map.x && x <= map.x + map.w && y >= map.y && y <= map.y + map.h;
+    for (const f of d.feux || []) {
+        const [x, y] = xy(f.p[0], f.p[1]);
+        if (!dedans(x, y)) continue;
+        const k = OBST_PDF.feu / FEU_VB.w;
+        dessinerSvgPdf(doc, feuTraces(OBST_PDF.couleur), x - (FEU_VB.cx - FEU_VB.x) * k, y - (FEU_VB.cy - FEU_VB.y) * k, k, FEU_VB);
+    }
+    const occupes = [];
+    const libre = (b) => !occupes.some((o) => b[0] < o[2] && b[2] > o[0] && b[1] < o[3] && b[3] > o[1]);
+    const tries = (d.obstacles || []).slice().sort((a, b) => (b.elevFt ?? 0) - (a.elevFt ?? 0));
+    for (const o of tries) {
+        const [x, y] = xy(o.lat, o.lon);
+        if (!dedans(x, y)) continue;
+        const sym = symboleObstacle(o);
+        const vb = vbObstacle(sym);
+        const ox = x - (vb.cx - vb.x) * s, oy = y - (vb.cy - vb.y) * s;
+        dessinerSvgPdf(doc, obstacleTraces(sym, OBST_PDF.couleur), ox, oy, s, vb);
+        occupes.push([ox, oy, ox + vb.w * s, oy + vb.h * s]);
+    }
+    for (const o of tries) {
+        const [x, y] = xy(o.lat, o.lon);
+        if (!dedans(x, y)) continue;
+        const e = etiquettesObstacle(o);
+        const vb = vbObstacle(symboleObstacle(o));
+        const lx = x + (vb.w - vb.cx + vb.x) * s + 0.6, haut = y - (vb.cy - vb.y) * s;
+        doc.setFont('helvetica', 'bolditalic');
+        doc.setFontSize(OBST_PDF.taille + 0.6);
+        const w1 = e.sommet ? doc.getTextWidth(e.sommet) : 0;
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(OBST_PDF.taille);
+        const w2 = e.hauteur ? doc.getTextWidth(e.hauteur) : 0;
+        const l1 = haut + OBST_PDF.taille * 0.75, l2 = l1 + OBST_PDF.taille * 0.95;
+        const boite = [lx, haut - 0.3, lx + Math.max(w1, w2), l2 + 1];
+        if (!libre(boite)) continue;
+        occupes.push(boite);
+        if (e.sommet) _label(doc, e.sommet, lx, l1, { size: OBST_PDF.taille + 0.6, bold: true, italic: true, color: rgb });
+        if (e.hauteur) _label(doc, e.hauteur, lx, l2, { size: OBST_PDF.taille, bold: true, color: rgb });
+    }
+}
+
 const SURVOL_PDF = { trait: 0.6, pas: 5.5, long: 1.4, rayon: 0.55, symbole: 5.6, taille: 5.6 };
 function _survolsPdf(doc, s, xy) {
     if (!s) return;
@@ -797,6 +843,7 @@ export function drawFlightMapPage(doc, d) {
         if (cx < map.x + 8 || cx > map.x + map.w - 8 || cy < map.y + 8 || cy > map.y + map.h - 8) continue;
         labelCands.push({ cx, cy, zone, area: (maxX - minX) * (maxY - minY) });
     }
+    _obstaclesPdf(doc, d.obstacles, xy, map);
     for (const t of d.trianglesIfr || []) _triangleIfrPdf(doc, t, xy);
     for (const n of d.navaids || []) if (ROSE_KINDS.includes(n.kind)) _roseVorPdf(doc, n, xy);
     const rp = (d.route || []).filter((p) => Number.isFinite(p.lat) && Number.isFinite(p.lon));

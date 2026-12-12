@@ -5,6 +5,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { remarquesAltitude, altitudeMaxRemarque, frequencesCentresMilitaires, frequenceGestionnaire } from './lib/remarques-altitude.mjs';
 import { limitesFir } from '../js/fir-limites.js';
 import { extraireSurvols } from './lib/survol-reglemente.mjs';
+import { extraireFeux } from './lib/feux-sol.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const args = Object.fromEntries(process.argv.slice(2).map(a => a.replace(/^--/, '').split('=').map(decodeURIComponent)));
@@ -162,6 +163,9 @@ console.log(`FIR : ${firs.length} → ${firLignes.length} limites → data/fir-l
 const survols = extraireSurvols(xml);
 fs.writeFileSync(path.join(ROOT, 'data', 'survol-reglemente.json'), JSON.stringify({ airac: effDate, ...survols }));
 console.log(`survol réglementé : ${survols.prn.length} parcs et réserves, ${survols.sur.length} installations → data/survol-reglemente.json`);
+const { feux } = extraireFeux(xml);
+fs.writeFileSync(path.join(ROOT, 'data', 'feux-sol.json'), JSON.stringify({ airac: effDate, feux }));
+console.log(`feux aéronautiques au sol hors AD : ${feux.length} → data/feux-sol.json`);
 const withFreq = zonesOut.filter(z => z.f).length;
 console.log(`espaces : ${zonesOut.length} zones officielles (${withFreq} avec fréquence) → data/sia-airspaces.json`);
 const services = new Map();

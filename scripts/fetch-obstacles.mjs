@@ -66,6 +66,7 @@ for (const [, body] of xml.matchAll(/<Obs>([\s\S]*?)<\/Obs>/g)) {
         g('codeLgt') === 'Y' ? 1 : 0,
         (g('txtName') || '').slice(0, 12) || null,
         type.slice(0, 24),
+        g('codeGroup') === 'Y' ? 1 : 0,
     ]);
     byCat[cat]++;
     byType[type] = (byType[type] ?? 0) + 1;

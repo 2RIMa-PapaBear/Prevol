@@ -112,3 +112,78 @@ describe('Légende SCAN OACI 2026 : règles de survol', () => {
         assert.ok(d.prn.every((i) => (i.c ? i.c.length >= 3 : i.p.length === 2) && Number.isFinite(i.h)));
     });
 });
+
+describe('Légende SCAN OACI 2026 : obstacles', () => {
+    test('Légende SCAN OACI 2026 : seuls les obstacles de 300 ft sol et plus sont représentés', async () => {
+        const { obstacleRepresente, OBSTACLE_SEUIL_FT } = await import('../js/obstacles-symboles.js');
+        assert.equal(OBSTACLE_SEUIL_FT, 300);
+        assert.equal(obstacleRepresente({ hFt: 299 }), false);
+        assert.equal(obstacleRepresente({ hFt: 300 }), true);
+        assert.equal(obstacleRepresente({ hFt: null }), false);
+    });
+
+    test('Légende SCAN OACI 2026 : symbole élevé dès 500 ft, double pour un groupe, rayons si balisé ; éolienne et câble à part', async () => {
+        const { symboleObstacle, obstacleTraces } = await import('../js/obstacles-symboles.js');
+        assert.deepEqual(symboleObstacle({ cat: 1, hFt: 499, grp: 0, lgt: 0, type: 'Pylône' }), { forme: 'obstacle', eleve: false, groupe: false, balise: false });
+        assert.deepEqual(symboleObstacle({ cat: 1, hFt: 500, grp: 1, lgt: 1, type: 'Pylône' }), { forme: 'obstacle', eleve: true, groupe: true, balise: true });
+        assert.equal(symboleObstacle({ cat: 0, hFt: 400 }).forme, 'eolienne');
+        assert.equal(symboleObstacle({ cat: 1, hFt: 400, type: 'Câble' }).forme, 'cable');
+        const simple = obstacleTraces({ forme: 'obstacle', eleve: false, groupe: false, balise: false }, '#000');
+        const groupe = obstacleTraces({ forme: 'obstacle', eleve: false, groupe: true, balise: false }, '#000');
+        assert.equal((groupe.match(/<circle/g) || []).length, 2 * (simple.match(/<circle/g) || []).length);
+    });
+
+    test('Légende SCAN OACI 2026 : étiquette altitude du sommet, hauteur sol entre parenthèses, en ft', async () => {
+        const { etiquettesObstacle } = await import('../js/obstacles-symboles.js');
+        assert.deepEqual(etiquettesObstacle({ elevFt: 916, hFt: 552 }), { sommet: '916', hauteur: '(552)' });
+    });
+
+    test('Légende SCAN OACI 2026 : feux aéronautiques au sol à plus de 3 km de tout aérodrome', async () => {
+        const { FEUX_DISTANCE_AD_KM } = await import('../scripts/lib/feux-sol.mjs');
+        assert.equal(FEUX_DISTANCE_AD_KM, 3);
+        const d = lire('feux-sol.json');
+        assert.ok(d.feux.length > 0 && d.feux.every((f) => f.p.length === 2));
+        assert.ok(lire('obstacles.json').obstacles.every((o) => o.length === 9));
+    });
+});
+
+describe('Légende SCAN OACI 2026 : vols militaires à basse altitude', () => {
+    const stub = { getTimes: (d) => { const j = new Date(d); return { sunrise: new Date(Date.UTC(j.getUTCFullYear(), j.getUTCMonth(), j.getUTCDate(), 7, 0)), sunset: new Date(Date.UTC(j.getUTCFullYear(), j.getUTCMonth(), j.getUTCDate(), 16, 0)) }; } };
+
+    test('Code du travail L3133-1 : jours fériés nationaux, Pâques mobile', async () => {
+        const { joursFeries } = await import('../js/vols-militaires-bas.js');
+        const j = joursFeries(2026);
+        assert.equal(j.size, 11);
+        for (const d of ['2026-01-01', '2026-04-06', '2026-05-14', '2026-05-25', '2026-07-14', '2026-12-25']) assert.ok(j.has(d), d);
+    });
+
+    test('Légende SCAN OACI 2026 : lundi à vendredi, jours fériés exceptés, de LS-30 à CS+30', async () => {
+        const { periodeVolsMilitaires, jourOuvre } = await import('../js/vols-militaires-bas.js');
+        const avant = globalThis.SunCalc;
+        globalThis.SunCalc = stub;
+        try {
+            assert.equal(jourOuvre(Date.UTC(2026, 11, 14, 12)), true);
+            assert.equal(jourOuvre(Date.UTC(2026, 11, 12, 12)), false, 'samedi');
+            assert.equal(jourOuvre(Date.UTC(2026, 11, 25, 12)), false, 'Noël');
+            assert.equal(periodeVolsMilitaires(Date.UTC(2026, 11, 14, 6, 35), 47, 2), true, 'LS-25');
+            assert.equal(periodeVolsMilitaires(Date.UTC(2026, 11, 14, 6, 25), 47, 2), false, 'LS-35');
+            assert.equal(periodeVolsMilitaires(Date.UTC(2026, 11, 14, 16, 30), 47, 2), true, 'CS+30');
+            assert.equal(periodeVolsMilitaires(Date.UTC(2026, 11, 14, 16, 31), 47, 2), false);
+        } finally { globalThis.SunCalc = avant; }
+    });
+
+    test('Légende SCAN OACI 2026 : alerte sous 1500 ft ASFC seulement', async () => {
+        const { alerteVolsMilitaires, texteVolsMilitaires, VOL_MIL_HAUTEUR_FT } = await import('../js/vols-militaires-bas.js');
+        assert.equal(VOL_MIL_HAUTEUR_FT, 1500);
+        const avant = globalThis.SunCalc;
+        globalThis.SunCalc = stub;
+        try {
+            const profil = { points: [{ frac: 0, elevFt: 300 }, { frac: 0.5, elevFt: 1200 }, { frac: 1, elevFt: 400 }] };
+            const b = (altFt, h) => ({ debutMs: Date.UTC(2026, 11, 14, h), finMs: Date.UTC(2026, 11, 14, h, 40), altFt, frFrom: 0, frTo: 1, from: { lat: 47, lon: 2 }, to: { lat: 47.5, lon: 2.5 } });
+            assert.deepEqual(alerteVolsMilitaires(profil, [b(2500, 10)]), { branches: [{ branche: 0, hauteurFt: 1300 }], hauteurMinFt: 1300 });
+            assert.equal(alerteVolsMilitaires(profil, [b(2700, 10)]), null, '1500 ft sol : pas d\'alerte');
+            assert.equal(alerteVolsMilitaires(profil, [b(2500, 20)]), null, 'de nuit');
+            assert.match(texteVolsMilitaires({ volsMilitaires: { branches: [{ branche: 0, hauteurFt: 1300 }], hauteurMinFt: 1300 } }), /1500 ft ASFC/);
+        } finally { globalThis.SunCalc = avant; }
+    });
+});

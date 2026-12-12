@@ -9,7 +9,8 @@ import { zoneActiveToday, zoneActivation } from './azba.js';
 import { zonePPermanente, routeTraverseAnneau } from './route-zones.js';
 import { computeMapBounds, pickTileZoom, safeTileRange, mapArea } from './flight-map-pdf.js';
 import { loadZoneFreqServices, zoneFreqInfo, terrainFreqText } from './airspace-freq.js';
-import { parseRadioPoints } from './radio-points.js';
+import { parseRadioPoints, parseObstacles } from './radio-points.js';
+import { obstacleRepresente } from './obstacles-symboles.js';
 import { loadSiaAux, getSiaAirfield, getSiaRunways } from './sia-data.js';
 import { classifyOaciSymbol, oaciRunwayBearing, oaciLongueurPisteDur, oaciNomCarte, oaciLongueurHm } from './oaci-symbols.js';
 import { referenceRdp, zoneFaibleSuperficie, altitudesRdp, rtbaNuitSeule } from './rdp-etiquettes.js';
@@ -363,6 +364,14 @@ async function _lireDonnee(fichier) {
     return chargerJson(`data/${fichier}`);
 }
 
+export async function collectObstacles(bounds) {
+    const dedans = (la, lo) => la >= bounds.minLat && la <= bounds.maxLat && lo >= bounds.minLon && lo <= bounds.maxLon;
+    let obstacles = [], feux = [];
+    try { obstacles = (parseObstacles(await _lireDonnee('obstacles.json'))?.obstacles || []).filter((o) => obstacleRepresente(o) && dedans(o.lat, o.lon)); } catch { obstacles = []; }
+    try { feux = ((await _lireDonnee('feux-sol.json'))?.feux || []).filter((f) => dedans(f.p[0], f.p[1])); } catch { feux = []; }
+    return { obstacles, feux };
+}
+
 export async function collectSurvols(bounds) {
     const m = 0.1;
     const dedans = ([la, lo]) => la >= bounds.minLat - m && la <= bounds.maxLat + m && lo >= bounds.minLon - m && lo <= bounds.maxLon + m;
@@ -457,10 +466,11 @@ export async function buildFlightMapData({
     const trianglesIfr = await collectTrianglesIfr(bounds);
     const limitesFir = sansGroupe ? [] : await collectLimitesFir(bounds);
     const survols = sansGroupe ? null : await collectSurvols(bounds);
+    const obstacles = await collectObstacles(bounds);
     return {
         isFr, generatedLabel, routeLabel,
         bounds, tiles,
-        route: routeT, alternates: alternatesT, zones, legend, navaids, activites, trianglesIfr, limitesFir, survols,
+        route: routeT, alternates: alternatesT, zones, legend, navaids, activites, trianglesIfr, limitesFir, survols, obstacles,
         legendNote: [
             espacesKo ? (isFr ? 'ESPACES AÉRIENS INCOMPLETS : données non chargées, vérifiez la carte VAC et l\u2019AIP'
                 : 'INCOMPLETE AIRSPACE: data not loaded, check the VAC chart and the AIP') : '',

@@ -194,7 +194,7 @@ test('parseObstacles : familles SIA, balisage, rejets ; loadObstacles sans rése
         ],
     });
     equal(parsed.obstacles.length, 5, '5 valides sur 6');
-    deepStrictEqual(parsed.obstacles[0], { cat: 0, lat: 43.43, lon: 2.23, hFt: 410, elevFt: 1657, lgt: 1, name: '22033', type: 'Eolienne(s)' });
+    deepStrictEqual(parsed.obstacles[0], { cat: 0, lat: 43.43, lon: 2.23, hFt: 410, elevFt: 1657, lgt: 1, name: '22033', type: 'Eolienne(s)', grp: 0 });
     equal(parsed.obstacles[1].lgt, 0, 'balisage non → 0');
     equal(parsed.obstacles[2].name, '', 'numéro absent → chaîne vide');
     equal(parsed.obstacles[3].hFt, null, 'hauteur inconnue → null');

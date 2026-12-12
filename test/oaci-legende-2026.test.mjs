@@ -90,7 +90,8 @@ describe('Légende SCAN OACI 2026 : espaces contrôlés', () => {
     test('Légende SCAN OACI 2026 : TMA et CTA de plancher ≥ FL 115 ou ≥ 3000 ft ASFC non représentées', () => {
         assert.equal(espaceControleNonRepresente('TMA', { value: 115, unit: 6 }), true);
         assert.equal(espaceControleNonRepresente('TMA', { value: 105, unit: 6 }), false);
-        assert.equal(espaceControleNonRepresente('CTA', { value: 3000, unit: 1, ref: 'ASFC' }), true);
+        assert.equal(espaceControleNonRepresente('CTA', { value: 3500, unit: 1, ref: 'ASFC' }), false, '3500 ASFC sous le FL 115 en plaine : représentée');
+        assert.equal(espaceControleNonRepresente('CTA', { value: 11500, unit: 1, ref: 'ASFC' }), true);
         assert.equal(espaceControleNonRepresente('TMA', { value: 3000, unit: 1 }), false, '3000 ft AMSL représentée');
         for (const k of ['RESTRICTED', 'DANGER', 'PROHIBITED', 'CTR', 'SIV', 'LTA']) {
             assert.equal(espaceControleNonRepresente(k, { value: 195, unit: 6 }), false, k);

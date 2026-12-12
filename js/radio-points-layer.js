@@ -19,6 +19,8 @@ import { AEROMOD_COULEUR, AEROMOD_ZOOM_MIN, AEROMOD_VB, aeromodTraces, chargerAe
 import { PLANEUR_COULEUR, PLANEUR_ZOOM_MIN, PLANEUR_VB, planeurTraces, cableEnClair, chargerPlaneur } from './planeur.js';
 import { ITI_COULEUR, triangleSvg, TRIANGLE_REPORT } from './itineraires-vfr.js';
 import { ROSE_KINDS, roseVorGeometrie, declinaisonGeomag } from './rose-vor.js';
+import { obstacleRepresente, symboleObstacle, etiquettesObstacle, obstacleTraces, vbObstacle, feuTraces, FEU_VB } from './obstacles-symboles.js';
+import { chargerJson } from './json-compresse.js';
 import { ACTIVITES_SYMBOLES, ACTIVITES_ZOOM_AUTO, placerActivites, couleurActivite, referenceDedans, symboleActivite, activiteCable } from './activites-symboles.js';
 const COLORS = {
     vor: RADIONAV_BLUE, 'vor-dme': RADIONAV_BLUE, ndb: RADIONAV_BLUE, dme: RADIONAV_BLUE, tacan: RADIONAV_BLUE, 'vor-tacan': RADIONAV_BLUE,
@@ -84,30 +86,28 @@ function _activiteIcon(kind, site, place, ref) {
     });
 }
 const OBST_COLORS = COLORS.obstacle;
-function _obstacleIcon(cat) {
-    const c = OBST_COLORS;
-    const svg = cat === 0
-        ? `<path d="M9 7.5 L9 16.5" stroke="${c}" stroke-width="1.6"/>`
-            + `<path d="M9 7 L9 1.5 M9 7 L4 10 M9 7 L14 10" stroke="${c}" stroke-width="1.7" stroke-linecap="round"/>`
-            + `<circle cx="9" cy="7" r="1.3" fill="${c}"/>`
-        : cat === 1
-            ? `<path d="M5 16 L9 2.5 L13 16" fill="none" stroke="${c}" stroke-width="1.5" stroke-linejoin="round"/>`
-                + `<path d="M6.6 11.5 L11.4 11.5 M5.8 14 L12.2 14" stroke="${c}" stroke-width="1.1"/>`
-                + `<circle cx="9" cy="2.5" r="1.1" fill="${c}"/>`
-            : cat === 2
-                ? `<path d="M7.3 16.5 L7.3 6 L10.7 6 L10.7 16.5 Z" fill="none" stroke="${c}" stroke-width="1.5" stroke-linejoin="round"/>`
-                    + `<path d="M6.4 6 L11.6 6" stroke="${c}" stroke-width="1.9" stroke-linecap="round"/>`
-                : cat === 3
-                    ? `<path d="M4.8 4.2 L13.2 4.2 L13.2 9 L4.8 9 Z" fill="${c}" opacity="0.85"/>`
-                        + `<path d="M5.8 9 L5.8 15.5 M12.2 9 L12.2 15.5 M9 9 L9 15.5" stroke="${c}" stroke-width="1.2"/>`
-                    : cat === 4
-                        ? `<rect x="5.5" y="5.5" width="7" height="7" fill="${c}" opacity="0.85"/>`
-                        : `<circle cx="9" cy="9" r="2.6" fill="${c}"/>`;
+const OBST_HAUTEUR_PX = 20;
+function _obstacleIcon(it, avecEtiquettes) {
+    const sym = symboleObstacle(it);
+    const vb = vbObstacle(sym);
+    const k = OBST_HAUTEUR_PX / 32;
+    const w = vb.w * k, h = vb.h * k;
+    const e = avecEtiquettes ? etiquettesObstacle(it) : {};
+    const lab = e.sommet || e.hauteur
+        ? `<span class="obst-lab">${e.sommet ? `<b>${e.sommet}</b>` : ''}${e.hauteur ? `<span>${e.hauteur}</span>` : ''}</span>` : '';
     return L.divIcon({
         className: 'rp-marker rp-obstacle',
-        html: `<svg width="18" height="18" viewBox="0 0 18 18" style="display:block;overflow:visible">${svg}</svg>`,
-        iconSize: [18, 18],
-        iconAnchor: cat === 0 || cat === 1 ? [9, 16] : [9, 9],
+        html: `<svg width="${_f2(w)}" height="${_f2(h)}" viewBox="${vb.x} ${vb.y} ${vb.w} ${vb.h}" style="display:block;overflow:visible">${obstacleTraces(sym, OBST_COLORS)}</svg>${lab}`,
+        iconSize: [w, h],
+        iconAnchor: [(vb.cx - vb.x) * k, (vb.cy - vb.y) * k],
+    });
+}
+const _f2 = (v) => +v.toFixed(1);
+function _feuIcon() {
+    return L.divIcon({
+        className: 'rp-marker rp-feu',
+        html: `<svg width="16" height="16" viewBox="${FEU_VB.x} ${FEU_VB.y} ${FEU_VB.w} ${FEU_VB.h}" style="display:block;overflow:visible">${feuTraces(OBST_COLORS)}</svg>`,
+        iconSize: [16, 16], iconAnchor: [8, 8],
     });
 }
 
@@ -158,9 +158,11 @@ export function createRadioPointsController(map, deps = {}) {
         return loadPromise;
     }
 
+    let feux = null;
     function ensureObstacles() {
         if (obstData) return Promise.resolve(obstData);
-        obstPromise ??= loadObstacles().then((d) => { obstData = d; return d; }).catch(() => null);
+        feux ??= chargerJson('data/feux-sol.json').then((d) => d?.feux || []).catch(() => { feux = null; return []; });
+        obstPromise ??= Promise.all([loadObstacles(), feux]).then(([d, f]) => { obstData = d ? { ...d, feux: f } : null; return obstData; }).catch(() => null);
         return obstPromise;
     }
 
@@ -256,6 +258,17 @@ export function createRadioPointsController(map, deps = {}) {
             bloc: it.freq != null ? `${fr ? 'Fréquence' : 'Frequency'} <b>${_esc(freqStr)}</b>` : '',
             blocNote: it.rangeNm ? `${fr ? 'Portée' : 'Range'} ${it.rangeNm} NM ${fr ? '(cercle sur la carte)' : '(circle on the map)'}` : '',
             boutons: [bouton],
+        });
+    }
+    function feuPopupHtml(f) {
+        const fr = isFr();
+        return etiquetteHtml({
+            couleur: OBST_COLORS, type: fr ? 'Feu aéronautique au sol' : 'Aeronautical ground light',
+            nom: _esc(f.n || ''),
+            lignes: [
+                f.s ? [fr ? 'Signal' : 'Signal', _esc(f.s)] : '',
+                f.h ? [fr ? 'Horaires' : 'Hours', _esc(f.h)] : '',
+            ],
         });
     }
     function obstaclePopupHtml(it) {
@@ -369,23 +382,37 @@ export function createRadioPointsController(map, deps = {}) {
             _ajouter(m, `${a.kind}|${a.site.ref}|${a.site.lat}|${a.site.lon}`);
         });
         if (enabled.obstacle && kinds.obstacle && obstData?.obstacles) {
-            let pts = filterBbox(obstData.obstacles, b.getWest(), b.getSouth(), b.getEast(), b.getNorth());
+            let pts = filterBbox(obstData.obstacles, b.getWest(), b.getSouth(), b.getEast(), b.getNorth()).filter(obstacleRepresente);
             // Au-delà du plafond, les plus hauts d'abord : ce sont eux qui comptent pour le vol (audit du 06/12/2026).
             if (pts.length > LAYER_MAX_POINTS.obstacle) {
                 pts = pts.slice().sort((a, c) => (c.elevFt ?? c.hFt ?? 0) - (a.elevFt ?? a.hFt ?? 0)).slice(0, LAYER_MAX_POINTS.obstacle);
             }
             const withLabels = zoom >= LABEL_MIN_ZOOM.obstacle;
+            const etiquetes = new Set();
+            if (withLabels) {
+                const occupes = [];
+                for (const it of pts.slice().sort((a, c) => (c.elevFt ?? 0) - (a.elevFt ?? 0))) {
+                    const q = map.latLngToContainerPoint([it.lat, it.lon]);
+                    const boite = [q.x + 6, q.y - 24, q.x + 40, q.y - 2];
+                    if (occupes.some((o) => boite[0] < o[2] && boite[2] > o[0] && boite[1] < o[3] && boite[3] > o[1])) continue;
+                    occupes.push(boite);
+                    etiquetes.add(it);
+                }
+            }
             for (const it of pts) {
                 const m = L.marker([it.lat, it.lon], {
-                    icon: _obstacleIcon(it.cat),
+                    icon: _obstacleIcon(it, etiquetes.has(it)),
                     keyboard: false,
                     zIndexOffset: -250,
                 });
-                if (withLabels && it.hFt != null) {
-                    m.bindTooltip(`${Math.round(it.hFt * 0.3048)} m`, { permanent: true, direction: 'right', className: 'rp-label rp-label-obstacle' });
-                }
                 m.bindPopup(() => obstaclePopupHtml(it), { maxWidth: 260, className: CLASSE_POPUP });
-                _ajouter(m, `obstacle|${it.lat}|${it.lon}`);
+                _ajouter(m, `obstacle${etiquetes.has(it) ? 'E' : ''}|${it.lat}|${it.lon}`);
+            }
+            for (const f of obstData.feux || []) {
+                if (!b.contains(f.p)) continue;
+                const m = L.marker(f.p, { icon: _feuIcon(), keyboard: false, zIndexOffset: -260 });
+                m.bindPopup(() => feuPopupHtml(f), { maxWidth: 260, className: CLASSE_POPUP });
+                _ajouter(m, `feu|${f.p[0]}|${f.p[1]}`);
             }
         }
     }
@@ -490,10 +517,7 @@ export function createRadioPointsController(map, deps = {}) {
             const svg = kind === 'vrp'
                 ? triangleSvg(true, TRIANGLE_REPORT)
                 : kind === 'obstacle'
-                    ? `<svg viewBox="0 0 18 18" style="display:block;width:100%;height:100%">`
-                        + `<path d="M9 7.5 L9 16.5" stroke="currentColor" stroke-width="1.6"/>`
-                        + `<path d="M9 7 L9 1.5 M9 7 L4 10 M9 7 L14 10" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>`
-                        + `<circle cx="9" cy="7" r="1.3" fill="currentColor"/></svg>`
+                    ? `<svg viewBox="0 6 24 26" style="display:block;width:100%;height:100%">${obstacleTraces({ forme: 'obstacle', eleve: false, groupe: false, balise: true }, 'currentColor')}</svg>`
                     : kind === 'para'
                         ? `<svg viewBox="0 0 40 48" style="display:block;width:100%;height:100%">${parachuteTraces('currentColor')}</svg>`
                     : kind === 'aeromodelisme'
@@ -507,12 +531,13 @@ export function createRadioPointsController(map, deps = {}) {
                     : (radionavSymbolSvg(kind) || '').replaceAll(RADIONAV_BLUE, 'currentColor');
             return `<span class="rp-menu-ic" style="--rp-ic:${COLORS[kind]};">${svg}</span>`;
         };
-        let html = '';
+        let espaces = '';
         for (const [g, def] of Object.entries(AIRSPACE_GROUPS)) {
             if (g === 'autres') continue;
-            html += row(`data-rp-airgroup="${g}"`, fr ? def.label : def.en, def.color, chip(def.color));
+            espaces += row(`data-rp-airgroup="${g}"`, fr ? def.label : def.en, def.color, chip(def.color));
         }
-        return html
+        const col = (html) => `<div class="rp-menu-col">${html}</div>`;
+        return '<div class="rp-menu-cols">' + col(espaces) + col(''
             + row('data-rp-kind="vor"', 'VOR', COLORS.vor, icon('vor'))
             + row('data-rp-kind="vor-dme"', 'VOR-DME', COLORS['vor-dme'], icon('vor-dme'))
             + row('data-rp-kind="ndb"', 'NDB', COLORS.ndb, icon('ndb'))
@@ -521,13 +546,14 @@ export function createRadioPointsController(map, deps = {}) {
             + row('data-rp-kind="vor-tacan"', 'VOR-TACAN', COLORS['vor-tacan'], icon('vor-tacan'))
             + row('data-rp-kind="vrp"', fr ? 'Points VFR' : 'VFR points', COLORS.vrp, icon('vrp'))
             + (deps.itineraires ? row('data-rp-iti', fr ? 'Itinéraires VFR' : 'VFR routes', ITI_COULEUR,
-                `<span class="rp-menu-ic" style="--rp-ic:${ITI_COULEUR};"><svg viewBox="0 0 18 18" style="display:block;width:100%;height:100%"><path d="M2 14 L8 6 L16 9" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="4 2.5" stroke-linecap="round"/><circle cx="8" cy="6" r="1.8" fill="#fff" stroke="currentColor" stroke-width="1.3"/></svg></span>`) : '')
-            + row('data-rp-kind="obstacle"', fr ? 'Obstacles' : 'Obstacles', COLORS.obstacle, icon('obstacle'))
+                `<span class="rp-menu-ic" style="--rp-ic:${ITI_COULEUR};"><svg viewBox="0 0 18 18" style="display:block;width:100%;height:100%"><path d="M2 14 L8 6 L16 9" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="4 2.5" stroke-linecap="round"/><circle cx="8" cy="6" r="1.8" fill="#fff" stroke="currentColor" stroke-width="1.3"/></svg></span>`) : ''))
+            + col(row('data-rp-kind="obstacle"', fr ? 'Obstacles' : 'Obstacles', COLORS.obstacle, icon('obstacle'))
             + row('data-rp-kind="para"', fr ? 'Parachutage' : 'Parachuting', COLORS.para, icon('para'))
             + row('data-rp-kind="voltige"', fr ? 'Voltige' : 'Aerobatics', COLORS.voltige, icon('voltige'))
             + row('data-rp-kind="ballon"', fr ? 'Ballon captif' : 'Tethered balloon', COLORS.ballon, icon('ballon'))
             + row('data-rp-kind="aeromodelisme"', fr ? 'Aéromodélisme' : 'Model aircraft', COLORS.aeromodelisme, icon('aeromodelisme'))
-            + row('data-rp-kind="planeur"', fr ? 'Planeurs (treuillage)' : 'Gliders (winch)', COLORS.planeur, icon('planeur'))
+            + row('data-rp-kind="planeur"', fr ? 'Planeurs (treuillage)' : 'Gliders (winch)', COLORS.planeur, icon('planeur')))
+            + '</div>'
             + `<div style="padding:4px 8px 2px;font-size:11px;color:var(--text-muted,#94A3B8);border-top:1px solid var(--border-color,#334155);margin-top:4px;">${fr ? 'Points radio : SIA (France), AIP Belgique (Belgique, Luxembourg), openAIP (reste du monde) · maj' : 'Radio points: SIA (France), Belgian AIP (Belgium, Luxembourg), openAIP (rest of the world) · upd'} <span class="rp-date">—</span></div>`;
     }
 

@@ -169,13 +169,15 @@ export function styleEspaceControle(kind, cls) {
         ...(kind === 'CTR' ? { lineW: OACI_CTR_STYLE.lineW, dashArray: OACI_CTR_STYLE.dashArray } : { dashArray: undefined }),
     };
 }
-// Légende SCAN OACI 2026 : espaces contrôlés (TMA, CTA) de plancher ≥ FL 115 ou ≥ 3000 ft ASFC non représentés ;
-// les LTA retenues (classe E, Alpes et Pyrénées) font exception. Zones P, R et D jamais filtrées par leur plancher.
+// Légende SCAN OACI 2026 : espace couvert jusqu'au FL 115 ou 3000 ft ASFC, le plus élevé des deux ; TMA et CTA de
+// plancher au-dessus non représentées. Plancher ASFC masqué seulement à 11 500 ft ASFC et plus (au-dessus du FL 115
+// sur tout relief) ; les LTA retenues (classe E, Alpes et Pyrénées) font exception. Zones P, R et D jamais filtrées.
 export function espaceControleNonRepresente(kind, lim) {
     if ((kind !== 'TMA' && kind !== 'CTA') || !lim || !Number.isFinite(+lim.value)) return false;
     if (lim.unit === 6) return +lim.value >= 115;
-    return lim.ref === 'ASFC' && _limitFt(lim) >= 3000;
+    return lim.ref === 'ASFC' && _limitFt(lim) >= PLANCHER_ASFC_HORS_CARTE_FT;
 }
+export const PLANCHER_ASFC_HORS_CARTE_FT = 11500;
 export function _ltaHorsCarte(as) {
     return /\bLTA\b/.test(String(as.name || as.designator || '').toUpperCase()) && !(as._sia && as.type === 37);
 }

@@ -285,6 +285,7 @@ import { getLastNotamFetchTs } from './notam.js';
 import { getSelectedNotams, getCurrentNotams } from './notam.js';
 import { computeWb, resolveLoads, stopBurnsL } from './wb-core.js';
 import { makeCollapsible } from './collapsible.js';
+import { texteVolsMilitaires } from './vols-militaires-bas.js';
 import { nightCoverRows, computeFlightPlan, computeMultiLegFlightPlan, getDefaultAircraftPerf, greatCircleDistanceNm, leg2Bilan, RESERVES, computeLocalFuelDevis, localFlightIsNight, heureDuVolMs, vfrCruiseLevel, magneticTrackDeg, navLogLegs, meanGroundSpeedKt, routeTitleCodes, legMapLabel, escaleCode, basculerEscale, inverserEscales, passagesEscale, minutesJusquAtterrissage } from './flight-planner.js';
 // Angle sur trois chiffres (000-359), vide si inconnu.
 // Schéma de piste du PDF : le SVG de l'écran (takeoff-profile.js) rendu en image, pour que
@@ -830,6 +831,7 @@ async function _generateNavLogPdfInto({ file = false, local = false } = {}) {
             clearanceLegalFt: plan.clearanceLegalFt ?? 500,
             belowTerrain: !!plan.clearance.belowTerrain,
         } : null,
+        volsMilitaires: plan.volsMilitaires ? texteVolsMilitaires(plan, state.lang === 'fr') : null,
         isMultiLeg: isMulti,
         legs: navLegs.map(r => ({
             from: _wpDisplayName(r.fromIcao), to: _wpDisplayName(r.toIcao), dist: r.distNm != null ? Math.round(r.distNm) : '',
@@ -1665,6 +1667,12 @@ function _renderResult(container, plan, isFr, isNight, alt, tas, burn) {
                             : (isFr
                                 ? `Marge de franchissement réduite (< ${plan.clearanceRegFt ?? 1000} ft conseillés${isNight ? ' — nuit' : ''})`
                                 : `Reduced terrain clearance (< ${plan.clearanceRegFt ?? 1000} ft advised${isNight ? ' — night' : ''})`)}
+                    </div>
+                ` : ''}
+                ${plan.volsMilitaires ? `
+                    <div class="fp-note fp-vols-mil">
+                        <i data-lucide="plane" style="width:14px;height:14px;vertical-align:middle;"></i>
+                        ${escapeHtml(texteVolsMilitaires(plan, isFr))}
                     </div>
                 ` : ''}
             </div>

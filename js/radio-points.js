@@ -7,7 +7,7 @@ export const RADIO_POINTS_URL = 'data/radio-points.json';
 export const OBSTACLES_URL = 'data/obstacles.json';
 export const LAYER_MIN_ZOOM = { vor: 6, 'vor-dme': 6, ndb: 6, dme: 6, tacan: 6, 'vor-tacan': 6, vrp: 6, obstacle: 10 };
 export const ZOOM_NOMS_POINTS_REPORT = 9;
-export const LABEL_MIN_ZOOM = { vor: 7, 'vor-dme': 7, ndb: 7, dme: 7, tacan: 7, 'vor-tacan': 7, vrp: ZOOM_NOMS_POINTS_REPORT, obstacle: 13 };
+export const LABEL_MIN_ZOOM = { vor: 7, 'vor-dme': 7, ndb: 7, dme: 7, tacan: 7, 'vor-tacan': 7, vrp: ZOOM_NOMS_POINTS_REPORT, obstacle: 11 };
 export const LAYER_MAX_POINTS = { vor: 400, 'vor-dme': 400, ndb: 400, dme: 400, tacan: 400, 'vor-tacan': 400, vrp: 800, obstacle: 800 };
 export const OBSTACLE_CATS = ['EOLIENNE', 'ANTENNE', 'CHEMINEE', 'CHATEAU_D_EAU', 'BATIMENT', 'AUTRE'];
 export function classifyNavaid(freq, unit) {
@@ -74,7 +74,7 @@ export function formatFreq(freq, unit) {
 export function parseObstacles(json) {
     if (!json || !Array.isArray(json.obstacles)) return null;
     const obstacles = [];
-    for (const [cat, lat, lon, hFt, elevFt, lgt, name, type] of json.obstacles) {
+    for (const [cat, lat, lon, hFt, elevFt, lgt, name, type, grp] of json.obstacles) {
         if (!Number.isFinite(lat) || !Number.isFinite(lon)) continue;
         const c = Number.isFinite(+cat) ? Math.min(5, Math.max(0, +cat)) : 5;
         obstacles.push({
@@ -84,6 +84,7 @@ export function parseObstacles(json) {
             lgt: lgt === 1 || lgt === true ? 1 : 0,
             name: name ? String(name) : '',
             type: type ? String(type) : '',
+            grp: grp === 1 ? 1 : 0,
         });
     }
     return { obstacles, generatedAt: json.generatedAt || '', airac: json.airac || '' };
@@ -97,8 +98,8 @@ function _idbPut(entry, key = RP_CACHE_KEY) { return idbPut(_openDB, IDB_STORE, 
 
 
 const RP_CACHE_KEY = 'data-v6';
-const _idbGetObstacles = () => _idbGet('obstacles-sia2');
-const _idbPutObstacles = (entry) => _idbPut(entry, 'obstacles-sia2');
+const _idbGetObstacles = () => _idbGet('obstacles-sia3');
+const _idbPutObstacles = (entry) => _idbPut(entry, 'obstacles-sia3');
 export async function loadRadioPoints(opts = {}) {
     const doFetch = opts.fetchImpl ?? (typeof fetch === 'function' ? fetch : null);
     const now = opts.now ?? Date.now();

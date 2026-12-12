@@ -3,6 +3,7 @@ import { getAirportByICAO } from './ui-module.js';
 import { getActiveAircraft } from './aircraft-fleet.js';
 import { getDeclinationForIcao } from './magvar.js';
 import { fetchWindsAloft, fetchWindsAloftMulti, getWindAtAltitude, weightedMeanWind } from './winds-aloft.js';
+import { alerteVolsMilitaires } from './vols-militaires-bas.js';
 import { fetchRouteElevation, evaluateClearance, fetchMultiSegmentElevation, waypointFracs, _greatCirclePoints } from './route-elevation.js';
 import { computeRouteAirspaces, routeBbox } from './airspace-profile.js';
 import { fetchAirspacesForBbox, espacesIncomplets } from './airspaces.js';
@@ -724,6 +725,11 @@ export async function computeFlightPlan(fromIcao, toIcao, params) {
         ? evaluateClearance(elevProfile, trueCruise.trueFt, clearanceRegFt, routeObstacles, 0, 1, legalClearanceFt)
         : null;
     const { groups: routeAirspaces, incomplets: espacesAeriensIncomplets } = await loadRouteAirspaces(elevProfile, params.cruiseAltFt);
+    const volsMilitaires = elevReal ? alerteVolsMilitaires(elevProfile, [{
+        debutMs: _departMs(params), finMs: _departMs(params) + (legTimeMin ?? 0) * 60000,
+        altFt: params.cruiseAltFt, frFrom: 0, frTo: 1,
+        from: { lat: fromLat, lon: fromLon }, to: { lat: toLat, lon: toLon },
+    }]) : null;
 
     return {
         from: { icao: fromIcao, lat: fromLat, lon: fromLon, elevFt: _officialElevFt(fromIcao, fromApt) },
@@ -755,6 +761,7 @@ export async function computeFlightPlan(fromIcao, toIcao, params) {
         trueCruise,
         routeAirspaces,
         espacesAeriensIncomplets,
+        volsMilitaires,
     };
 }
 
@@ -944,7 +951,17 @@ export async function computeMultiLegFlightPlan(route, params) {
         reserveMin,
     }, diversion), params.unusableFuelL);
     const fuel = impossible ? fuelImpossible(fuel0) : fuel0;
+    let volsMilitaires = null;
+    if (elevReal && wpFr) {
+        let t = _depMs;
+        volsMilitaires = alerteVolsMilitaires(elevProfile, legs.map((lg, i) => {
+            const debutMs = t;
+            t += ((lg.legTimeMin ?? 0) + (lg.escale?.min ?? 0)) * 60000;
+            return { debutMs, finMs: debutMs + (lg.legTimeMin ?? 0) * 60000, altFt: lg.cruiseAltFt, frFrom: wpFr[i], frTo: wpFr[i + 1], from: lg.from, to: lg.to };
+        }));
+    }
     return {
+        volsMilitaires,
         waypoints,
         legs,
         totalDistanceNm: Math.round(totalDistanceNm * 10) / 10,
