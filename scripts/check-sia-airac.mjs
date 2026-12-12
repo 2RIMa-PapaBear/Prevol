@@ -22,6 +22,7 @@ export const SIA_XML_BASES = {
     'vac-sia/index': 'cartes VAC (Atlas-VAC)',
     'freq-vac': 'fréquences lues sur les cartes VAC',
     'freq-sia': 'fréquences eAIP (sondage quotidien fetch-freq-sia)',
+    'ifr-hors-controle': 'triangles IFR hors espace contrôlé (GEN 1.7)',
 };
 export function checkSiaAirac(bases, now = Date.now()) {
     const reference = airacInForce(now);

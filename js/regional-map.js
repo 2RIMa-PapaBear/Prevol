@@ -25,6 +25,7 @@ import { hasVac, openVac } from './vac-viewer.js';
 import { mountCircuitVacButton } from './vac-circuits.js';
 import { registerMap } from './map-registry.js';
 import { mountAgglomerationLayer } from './agglomerations-ui.js';
+import { mountIfrTrianglesLayer } from './ifr-triangles-ui.js';
 import { retourVueApresFiche } from './map-vue-fiche.js';
 import { mountObstacleRouteLayer } from './obstacles-route-ui.js';
 import { mountCarteHorsLigneButton } from './carte-hors-ligne-ui.js';
@@ -35,7 +36,7 @@ import { mountWindLayer } from './wind-layer.js';
 import { mountTemsiButton, closeTemsiViewer } from './temsi.js';
 import { mountFrontsButton, closeFrontsViewer } from './fronts.js';
 import { getAirportFreqs, loadFreqSources } from './freq-sia.js';
-import { classifyOaciSymbol, classifyForeignSymbolOa, oaciRunwayBearing, oaciLongueurPisteDur, oaciSymbolSvg, OACI_SYMBOL_SIZE } from './oaci-symbols.js';
+import { classifyOaciSymbol, classifyForeignSymbolOa, oaciRunwayBearing, oaciLongueurPisteDur, oaciSymbolSvg, OACI_SYMBOL_SIZE, oaciNomCarte, oaciLongueurHm } from './oaci-symbols.js';
 
 let _map = null;
 let _precip = null;
@@ -383,9 +384,11 @@ function _initLayerControls() {
     monterJaugeAltitude(document.getElementById('regional-map'), (ft) => _airspaces?.setPlafond(ft));
     _airspaces.onFiltrage(signalerUtiliteJauge);
     try {
+        const itineraires = createItinerairesVfrLayer(_map);
+        try { mountIfrTrianglesLayer(_map, itineraires); } catch (e) { console.error('ifr triangles failed:', e.message); }
         _radioPoints = createRadioPointsController(_map, {
             airspace: _airspaces,
-            itineraires: createItinerairesVfrLayer(_map),
+            itineraires,
             createWaypoint: (lat, lon, name, freq, kind) => _createFreeWaypoint(lat, lon, name, freq, kind),
         });
         _radioPoints.mountControls(row1);
@@ -1255,11 +1258,12 @@ function _oaciTagsHtml({ role = null, meteo = null } = {}) {
 export function _oaciLabelHtml(icao, name, apt, sym = null, tags = null) {
     const rec = apt ?? getAirportByICAO(icao);
     const elev = Number.isFinite(rec?.elevation) ? String(Math.round(rec.elevation)) : '';
-    const data = [elev, _oaciFreqText(icao)].filter(Boolean).join(' ');
+    const data = [elev ? `<span class="oaci-alt">${elev}</span>` : '', _oaciFreqText(icao), oaciLongueurHm(icao, rec)].filter(Boolean).join(' ');
     const mil = String(sym?.icon || '').startsWith('militaire') ? ' oaci-mil' : '';
+    const nom = oaciNomCarte(icao, name);
     return `<div class="oaci-in${mil}">`
         + `<div class="oaci-code">${escapeHtml(icao)}</div>`
-        + (name ? `<div class="oaci-name">${escapeHtml(name)}</div>` : '')
+        + (nom ? `<div class="oaci-name">${escapeHtml(nom)}</div>` : '')
         + (data ? `<div class="oaci-data">${data}</div>` : '')
         + (tags ? _oaciTagsHtml(tags) : '')
         + `</div>`;

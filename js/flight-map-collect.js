@@ -1,7 +1,7 @@
 
 import { chargerJson } from './json-compresse.js';
 import {
-    AIRSPACE_STYLE, AIRSPACE_GROUPS, MAX_BASE_FT, _limitFt, _limitTxt, _rdpKey,
+    AIRSPACE_STYLE, AIRSPACE_GROUPS, styleEspaceControle, espaceControleNonRepresente, _ltaHorsCarte, MAX_BASE_FT, _limitFt, _limitTxt, _rdpKey,
     _expandFileItem, _decodeType, _decodeIcaoClass, _geometryToLatLngs, fetchAirspacesForBbox, espacesIncomplets,
     _ctrLabelNom, _ctrLabelAlt, _ctrLabelFreq, zoneSunTimes,
 } from './airspaces.js';
@@ -11,8 +11,9 @@ import { computeMapBounds, pickTileZoom, safeTileRange, mapArea } from './flight
 import { loadZoneFreqServices, zoneFreqInfo, terrainFreqText } from './airspace-freq.js';
 import { parseRadioPoints } from './radio-points.js';
 import { loadSiaAux, getSiaAirfield, getSiaRunways } from './sia-data.js';
-import { classifyOaciSymbol, oaciRunwayBearing, oaciLongueurPisteDur } from './oaci-symbols.js';
+import { classifyOaciSymbol, oaciRunwayBearing, oaciLongueurPisteDur, oaciNomCarte, oaciLongueurHm } from './oaci-symbols.js';
 import { referenceRdp } from './rdp-etiquettes.js';
+import { triangleIfrPoints } from './ifr-triangles.js';
 const _hexRgb = (h) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
 const SCREEN_COLORS = Object.fromEntries(
     Object.entries(AIRSPACE_STYLE).map(([k, v]) => [k, _hexRgb(v.color)])
@@ -40,9 +41,10 @@ export function normalizeZones(items, { notams = [], now = Date.now(), services 
         const as = raw && raw.geometry ? raw : _expandFileItem(raw);
         if (!as || !as.geometry || !as.geometry.coordinates) continue;
         const nameU = String(as.name || as.designator || '').toUpperCase();
-        if (/\bFIR\b|\bUIR\b|\bLTA\b/.test(nameU)) continue;
+        if (/\bFIR\b|\bUIR\b/.test(nameU) || _ltaHorsCarte(as)) continue;
         const kind0 = _decodeType(as) || 'OTHER';
         if (kind0 === 'CTA') continue;
+        if (espaceControleNonRepresente(kind0, as.lowerLimit ?? as.lower)) continue;
         if (!as._sia && (as.type === 10 || as.type === 11 || as.type === 27)) continue;
         const baseFt = _limitFt(as.lowerLimit ?? as.lower) ?? 0;
         if (baseFt > MAX_BASE_FT) continue;
@@ -77,17 +79,21 @@ export function normalizeZones(items, { notams = [], now = Date.now(), services 
             if (fi) freq = ctrTma ? _ctrLabelFreq(fi.freq, as.hor) : (fi.tag ? `${fi.freq} ${fi.tag}` : fi.freq);
         }
         let cls = null;
-        if (ctrTma) {
+        if (ctrTma || kind === 'LTA') {
             try { cls = String(_decodeIcaoClass(as) || as.icaoClass || as.classe || '').trim().toUpperCase(); } catch { cls = ''; }
             if (!/^[A-G]$/.test(cls)) cls = null;
         }
+        const sc = cls ? styleEspaceControle(kind, cls) : null;
+        const oaci = sc?.bande ? sc : null;
         const DARK = [26, 26, 26];
         const SIVC = [43, 93, 52];
         const MARKED = new Set(['PROHIBITED', 'RESTRICTED', 'DANGER', 'A', 'B', 'C']);
         const SLASH = new Set(['A', 'B', 'C']);
         // Zones R, P, D : bande intérieure rayée à 45°, comme sur la carte.
         const HACHURES = new Set(['RESTRICTED', 'DANGER', 'PROHIBITED']);
-        const lineStyle = kind === 'SIV'
+        const lineStyle = oaci
+            ? { color: _hexRgb(oaci.line), w: kind === 'CTR' ? 0.9 : oaci.lineW * 0.42, dash: kind === 'CTR' ? [4.2, 1.3] : null }
+            : kind === 'SIV'
             ? { color: SIVC, w: 2.0, dash: [2, 4.5] }
             : (kind === 'RMZ' || kind === 'TMZ')
                 ? { color: DARK, w: 1.0, dash: [3, 3, 8, 3] }
@@ -99,9 +105,11 @@ export function normalizeZones(items, { notams = [], now = Date.now(), services 
         const BANDED = { CTR: 5, TMA: 5 };
         out.push({
             rings,
-            color, fill: color,
+            color: oaci ? _hexRgb(oaci.line) : color, fill: color,
             lineStyle,
-            bandW: BANDED[kind] ?? 0,
+            bandW: oaci ? oaci.bandW * 5 / 12 : (BANDED[kind] ?? 0),
+            bande: oaci ? _hexRgb(oaci.bande) : null,
+            bandeOpacite: oaci ? oaci.bandeOpacite : null,
             crosses: false,
             slashes: SLASH.has(kind),
             hachures: HACHURES.has(kind),
@@ -264,6 +272,8 @@ export async function withOaciInfo(pts) {
             ...p,
             oaci: { icon: cls.icon, bearing: oaciRunwayBearing(p.code, null, apt), longueur: oaciLongueurPisteDur(p.code, null, apt) },
             elevFt: Number.isFinite(elev) ? Math.round(elev) : null,
+            nomCarte: oaciNomCarte(p.code, p.name),
+            longueurHm: oaciLongueurHm(p.code, apt),
         };
     });
 }
@@ -321,6 +331,22 @@ export async function collectActivites(bounds, kinds = null) {
     }
     return out;
 }
+export async function collectTrianglesIfr(bounds) {
+    let json = null;
+    try {
+        if (typeof document === 'undefined') {
+            const { default: fs } = await import('node:fs');
+            const { default: path } = await import('node:path');
+            const { fileURLToPath } = await import('node:url');
+            const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+            json = JSON.parse(fs.readFileSync(path.join(root, 'data', 'ifr-hors-controle.json'), 'utf8'));
+        } else {
+            json = await chargerJson('data/ifr-hors-controle.json');
+        }
+    } catch { return []; }
+    const dedans = ([la, lo]) => la >= bounds.minLat && la <= bounds.maxLat && lo >= bounds.minLon && lo <= bounds.maxLon;
+    return (json?.items || []).map((it) => triangleIfrPoints(it)).filter((pts) => pts.some(dedans));
+}
 export async function buildFlightMapData({
     isFr = true, generatedLabel = '', routeLabel = '',
     route = [], alternates = [], notams = [], heureVolMs = Date.now(),
@@ -365,10 +391,11 @@ export async function buildFlightMapData({
     const navaids = await collectNavaids(bounds, route);
     // Activités aériennes : toujours reprises, comme sur la carte où elles s'affichent d'office dès le zoom 10.
     const activites = await collectActivites(bounds);
+    const trianglesIfr = await collectTrianglesIfr(bounds);
     return {
         isFr, generatedLabel, routeLabel,
         bounds, tiles,
-        route: routeT, alternates: alternatesT, zones, legend, navaids, activites,
+        route: routeT, alternates: alternatesT, zones, legend, navaids, activites, trianglesIfr,
         legendNote: [
             espacesKo ? (isFr ? 'ESPACES AÉRIENS INCOMPLETS : données non chargées, vérifiez la carte VAC et l\u2019AIP'
                 : 'INCOMPLETE AIRSPACE: data not loaded, check the VAC chart and the AIP') : '',

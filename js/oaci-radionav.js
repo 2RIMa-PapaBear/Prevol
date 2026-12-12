@@ -66,7 +66,7 @@ export function radionavFreqText(freq, kind) {
 export function radionavAnnotationHtml(kind, it, opts = {}) {
     // Échappement HTML par défaut : un appelant qui oublie `esc` n'injecte rien (audit du 06/12/2026).
     const esc = opts.esc || ((s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]));
-    const dPrefix = (kind === 'vor-dme' || kind === 'dme' || kind === 'vor-tacan') ? '(D) ' : '';
+    const dPrefix = (kind === 'vor-dme' || kind === 'dme' || kind === 'vor-tacan' || kind === 'tacan') ? '(D) ' : '';
     const freq = radionavFreqText(it.freq, kind);
     const box = `${dPrefix}${esc(it.ident)}${freq ? ' ' + freq : ''}`;
     const name = it.officialName ? `<span class="rn-name">${esc(it.officialName)}</span>` : '';

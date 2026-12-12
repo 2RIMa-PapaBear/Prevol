@@ -26,32 +26,38 @@ const resetSources = () => _setSources(SIA, null, AA);
 resetSources();
 
 describe('Étiquettes OACI (légende SCAN-OACI 1/500 000)', () => {
-    test('LFBI : trois lignes — code, nom, altitude + fréquence TWR', () => {
+    test('LFBI : trois lignes — code, nom en capitales, altitude en italique + fréquence TWR', () => {
         const html = _oaciLabelHtml('LFBI', 'Poitiers Biard', { elevation: 423 });
         assert.ok(html.includes('<div class="oaci-code">LFBI</div>'));
-        assert.ok(html.includes('<div class="oaci-name">Poitiers Biard</div>'));
-        assert.ok(html.includes('<div class="oaci-data">423 118.505</div>'));
+        assert.ok(html.includes('<div class="oaci-name">POITIERS BIARD</div>'));
+        assert.ok(html.includes('<div class="oaci-data"><span class="oaci-alt">423</span> 118.505</div>'));
+    });
+
+    test('longueur de piste en hectomètres tronqués après la fréquence', () => {
+        const html = _oaciLabelHtml('LFBI', 'Poitiers Biard', { elevation: 423, runwayLengths: { '03/21': 7874 } });
+        assert.ok(html.includes('<span class="oaci-alt">423</span> 118.505 23</div>'));
+        assert.ok(!_oaciLabelHtml('LFBI', 'X', { elevation: 423, runwayLengths: { a: 300 } }).includes(' 0<'));
     });
 
     test('fréquence à 3 décimales même si la source est moins précise', () => {
         _setSources({ airports: { LFXX: [{ type: 'TWR', name: 'X Tour', value: '118.5', hor: 'H24' }] } }, null, { airports: {} });
-        assert.ok(_oaciLabelHtml('LFXX', 'X', { elevation: 100 }).includes('100 118.500'));
+        assert.ok(_oaciLabelHtml('LFXX', 'X', { elevation: 100 }).includes('<span class="oaci-alt">100</span> 118.500'));
         resetSources();
     });
 
     test('AFIS avant A/A quand les deux existent (XML SIA)', () => {
         const html = _oaciLabelHtml('LFQX', 'Moissy', { elevation: 260 });
-        assert.ok(html.includes('<div class="oaci-data">260 122.605</div>'));
+        assert.ok(html.includes('<div class="oaci-data"><span class="oaci-alt">260</span> 122.605</div>'));
     });
 
     test('A/A seul (Abbeville) : altitude + A/A, sans unité', () => {
         const html = _oaciLabelHtml('LFOI', 'Abbeville', { elevation: 220 });
-        assert.ok(html.includes('<div class="oaci-data">220 120.060</div>'));
+        assert.ok(html.includes('<div class="oaci-data"><span class="oaci-alt">220</span> 120.060</div>'));
     });
 
     test('terrain sans fréquence : altitude seule (LFAM Berck)', () => {
         const html = _oaciLabelHtml('LFAM', 'Berck Sur Mer', { elevation: 32 });
-        assert.ok(html.includes('<div class="oaci-data">32</div>'));
+        assert.ok(html.includes('<div class="oaci-data"><span class="oaci-alt">32</span></div>'));
         assert.ok(!html.includes('123.500'));
     });
 
@@ -59,7 +65,7 @@ describe('Étiquettes OACI (légende SCAN-OACI 1/500 000)', () => {
         assert.ok(_oaciLabelHtml('LFOI', 'Abbeville', {}).includes('<div class="oaci-data">120.060</div>'));
         const vide = _oaciLabelHtml('LFZZ', 'Nulle Part', {});
         assert.ok(!vide.includes('oaci-data'));
-        assert.ok(vide.includes('LFZZ') && vide.includes('Nulle Part'));
+        assert.ok(vide.includes('LFZZ') && vide.includes('NULLE PART'));
     });
 
     test('terrain MILITAIRE : classe oaci-mil — police au rouge du pictogramme (pilote 30/09)', () => {
@@ -86,6 +92,6 @@ describe('Étiquettes OACI (légende SCAN-OACI 1/500 000)', () => {
     test('nom échappé (anti-XSS)', () => {
         const html = _oaciLabelHtml('LFBI', '<script>x</script>', { elevation: 423 });
         assert.ok(!html.includes('<script>'));
-        assert.ok(html.includes('&lt;script&gt;'));
+        assert.ok(html.includes('&lt;SCRIPT&gt;'));
     });
 });

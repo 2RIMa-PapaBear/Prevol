@@ -3853,10 +3853,9 @@ html.theme-light .data-age-badge.age-old   { color: var(--c-bad); background: rg
     left: var(--oaci-dx, 50px);
     bottom: var(--oaci-dy, 50px);
 }
-/* Code OACI, altitude et fréquence en italique ; nom en capitales grasses, comme sur la carte au 1/500 000. */
+/* Légende SCAN OACI 2026 : seule l'altitude est en italique ; nom en capitales grasses. */
 .leaflet-container .oaci-label .oaci-code {
     font-weight: 700;
-    font-style: italic;
     font-size: var(--fs-legende);
     letter-spacing: .02em;
 }
@@ -3867,9 +3866,9 @@ html.theme-light .data-age-badge.age-old   { color: var(--c-bad); background: rg
     letter-spacing: .01em;
     line-height: 1.1;
 }
+.leaflet-container .oaci-label .oaci-alt { font-style: italic; }
 .leaflet-container .oaci-label .oaci-data {
     font-weight: 700;
-    font-style: italic;
     font-size: var(--fs-legende);
     font-variant-numeric: tabular-nums;
     word-spacing: .35em;

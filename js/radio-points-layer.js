@@ -18,6 +18,7 @@ import { BALLON_COULEUR, BALLON_ZOOM_MIN, BALLON_VB, ballonTraces, chargerBallon
 import { AEROMOD_COULEUR, AEROMOD_ZOOM_MIN, AEROMOD_VB, aeromodTraces, chargerAeromodelisme } from './aeromodelisme.js';
 import { PLANEUR_COULEUR, PLANEUR_ZOOM_MIN, PLANEUR_VB, planeurTraces, cableEnClair, chargerPlaneur } from './planeur.js';
 import { ITI_COULEUR, triangleSvg, TRIANGLE_REPORT } from './itineraires-vfr.js';
+import { ROSE_KINDS, roseVorGeometrie, declinaisonGeomag } from './rose-vor.js';
 import { ACTIVITES_SYMBOLES, ACTIVITES_ZOOM_AUTO, placerActivites, couleurActivite, referenceDedans } from './activites-symboles.js';
 const COLORS = {
     vor: RADIONAV_BLUE, 'vor-dme': RADIONAV_BLUE, ndb: RADIONAV_BLUE, dme: RADIONAV_BLUE, tacan: RADIONAV_BLUE, 'vor-tacan': RADIONAV_BLUE,
@@ -26,6 +27,19 @@ const COLORS = {
     planeur: PLANEUR_COULEUR,
 };
 const _esc = escapeHtml;
+function _roseVor(it) {
+    const g = roseVorGeometrie(it.lat, it.lon, declinaisonGeomag(it.lat, it.lon));
+    if (!g) return null;
+    const opt = { color: RADIONAV_BLUE, interactive: false };
+    const plein = { ...opt, weight: 1, fill: true, fillColor: RADIONAV_BLUE, fillOpacity: 1 };
+    return L.featureGroup([
+        L.circle(g.centre, { ...opt, radius: g.rayonNm * 1852, weight: 1.5, fill: false }),
+        L.polyline(g.graduations, { ...opt, weight: 2 }),
+        ...g.cardinaux.map((t) => L.polygon(t, plein)),
+        L.polyline(g.nord.ligne, { ...opt, weight: 1.5 }),
+        L.polygon(g.nord.pointe, plein),
+    ]);
+}
 function _radionavIcon(kind, it, withLabels) {
     const [w, h] = radionavMapSize(kind);
     return L.divIcon({
@@ -326,6 +340,7 @@ export function createRadioPointsController(map, deps = {}) {
                     deps.createWaypoint?.(it.lat, it.lon, wpName, freqStr, kind === 'vrp' ? 'VRP' : RADIONAV_KIND_LABEL[kind]);
                 });
                 _ajouter(m, `${kind}|${it.lat}|${it.lon}`);
+                if (ROSE_KINDS.includes(kind)) _roseVor(it)?.addTo(layerGroup);
             }
         }
         // Activités (parachutage, voltige, ballon, aéromodélisme, planeurs) : placées ensemble, pour que deux

@@ -79,6 +79,7 @@ const TYPE_MAP = {
     36: 'CTR',
 };
 const SIA_TYPE_MAP = {
+    37: 'LTA',
     4:  'CTR',
     5:  'TMA',
     34: 'CTA',
@@ -118,6 +119,7 @@ export const AIRSPACE_STYLE = {
               line: '#1A1A1A', lineW: 1.2, bandW: 12 },
     CTA:    { color: '#3B82F6', fill: 'rgba(59,130,246,0.10)', weight: 1.5, label: 'CTA',
               line: '#1A1A1A', lineW: 1.2, bandW: 10 },
+    LTA:    { color: '#204897', fill: 'rgba(49,121,206,0.10)', weight: 1, label: 'LTA' },
     ATZ:    { color: '#FBBF24', fill: 'rgba(251,191,36,0.08)', weight: 1.2, label: 'ATZ' },
     ACRO:   { color: '#A855F7', fill: 'rgba(168,85,247,0.08)', weight: 1, label: 'Voltige' },
     'A':    { color: '#DC2626', fill: 'rgba(220,38,38,0.10)',  weight: 1.5, label: 'A',
@@ -145,9 +147,40 @@ export const AIRSPACE_STYLE = {
               line: '#2B5D34', lineW: 4, dashArray: '3 7.5' },
     'OTHER': { color: '#94A3B8', fill: 'rgba(148,163,184,0.06)', weight: 1, label: '?' },
 };
+// Légende SCAN OACI 2026, espaces contrôlés : TMA selon la classe (A rouge, B C D bleu, E bleu clair à bande double),
+// CTR de classe B, C ou D en trait crénelé ; bande teintée comme la carte papier sur fond blanc.
+let _clipSeq = 0;
+export const OACI_CLASSE_STYLE = {
+    A:   { line: '#E30817', lineW: 1, bande: '#E20A26', bandeOpacite: 0.65, bandW: 12 },
+    BCD: { line: '#03318B', lineW: 1.2, bande: '#02339D', bandeOpacite: 0.55, bandW: 12 },
+    E:   { line: '#204897', lineW: 1, bande: '#3179CE', bandeOpacite: 0.35, bandW: 24 },
+};
+export const OACI_CTR_STYLE = { lineW: 2.2, dashArray: '10 3' };
+export function styleEspaceControle(kind, cls) {
+    const base = AIRSPACE_STYLE[kind] || AIRSPACE_STYLE.OTHER;
+    if (kind !== 'TMA' && kind !== 'CTR' && kind !== 'LTA') return base;
+    const c = cls === 'A' ? 'A' : cls === 'E' ? 'E' : /^[BCD]$/.test(cls || '') ? 'BCD' : null;
+    if (!c || (kind === 'CTR' && c !== 'BCD')) return base;
+    const k = OACI_CLASSE_STYLE[c];
+    return {
+        ...base, color: k.line, line: k.line, lineW: k.lineW, bandW: k.bandW,
+        bande: k.bande, bandeOpacite: k.bandeOpacite,
+        ...(kind === 'CTR' ? { lineW: OACI_CTR_STYLE.lineW, dashArray: OACI_CTR_STYLE.dashArray } : { dashArray: undefined }),
+    };
+}
+// Légende SCAN OACI 2026 : espaces contrôlés (TMA, CTA) de plancher ≥ FL 115 ou ≥ 3000 ft ASFC non représentés ;
+// les LTA retenues (classe E, Alpes et Pyrénées) font exception. Zones P, R et D jamais filtrées par leur plancher.
+export function espaceControleNonRepresente(kind, lim) {
+    if ((kind !== 'TMA' && kind !== 'CTA') || !lim || !Number.isFinite(+lim.value)) return false;
+    if (lim.unit === 6) return +lim.value >= 115;
+    return lim.ref === 'ASFC' && _limitFt(lim) >= 3000;
+}
+export function _ltaHorsCarte(as) {
+    return /\bLTA\b/.test(String(as.name || as.designator || '').toUpperCase()) && !(as._sia && as.type === 37);
+}
 export const AIRSPACE_GROUPS = {
     ctr:    { kinds: ['CTR'], label: 'CTR', en: 'CTR', color: '#0570C3' },
-    tma:    { kinds: ['TMA'], label: 'TMA', en: 'TMA', color: '#0570C3' },
+    tma:    { kinds: ['TMA', 'LTA'], label: 'TMA', en: 'TMA', color: '#0570C3' },
     siv:    { kinds: ['SIV'], label: 'SIV', en: 'SIV', color: '#2B5D34' },
     atz:    { kinds: ['ATZ'], label: 'ATZ', en: 'ATZ', color: '#FBBF24' },
     rpd:    { kinds: ['RESTRICTED', 'PROHIBITED', 'DANGER', 'DROP'], label: 'Zones R · P · D', en: 'R · P · D areas', color: RDP_COLOR },
@@ -319,7 +352,7 @@ async function _loadSiaItems() {
     if (!_siaPending) _siaEnCours = true;
     _siaPending ??= (async () => {
         const [fr, be, territoire] = await Promise.all([
-            _chargerOfficiel('data/sia-airspaces.json', 'sia:airspaces:v9', false),
+            _chargerOfficiel('data/sia-airspaces.json', 'sia:airspaces:v10', false),
             _chargerOfficiel('data/be-airspaces.json', 'be:airspaces:v2', true),
             loadTerritoireBeLu(),
         ]);
@@ -1225,7 +1258,6 @@ export function createAirspaceController(map) {
         const f = z <= 6 ? 0 : (ZOOM_BAND_SCALE[z] ?? 1);
         return f ? bandW * f : 0;
     }
-    let _clipSeq = 0;
     function _clipBandInside(band, ring) {
         const el = band._path;
         if (!el || !el.ownerSVGElement) return;
@@ -1337,9 +1369,10 @@ export function createAirspaceController(map) {
                 const baseFt = _baseFt(as);
                 if (baseFt > MAX_BASE_FT) return;
             }
-            if (/\bFIR\b|\bUIR\b|\bLTA\b/.test(String(as.name || as.designator || '').toUpperCase())) return;
+            if (/\bFIR\b|\bUIR\b/.test(String(as.name || as.designator || '').toUpperCase()) || _ltaHorsCarte(as)) return;
             if (!as._sia && (as.type === 10 || as.type === 11 || as.type === 27)) return;
             const kind = _decodeAirspace(as);
+            if (espaceControleNonRepresente(kind.kind, as.lowerLimit ?? as.lower)) return;
             // Jauge d'altitude de la carte : zone masquée si son plancher est au-dessus de l'altitude choisie.
             // Seuls CTR, TMA, R, P, D et TMZ/RMZ sont filtrés ; SIV, ATZ, planeurs et autres restent affichés.
             // Jauge masquée (aucun groupe filtrable coché) : aucun filtre, une zone active reste affichée.
@@ -1356,7 +1389,7 @@ export function createAirspaceController(map) {
                 && zoneActivation(zoneKey, notams, Date.now(), _zoneSunTimes(as))?.status === 'ACTIVE');
             // Une zone active (AZBA, NOTAM) s'affiche toujours, même couche Espaces ou case R · P · D décochée.
             if (!lit && !(visible && activeGroups.has(_KIND_TO_GROUP[kind.kind] || 'autres'))) return;
-            const style = AIRSPACE_STYLE[kind.kind] || AIRSPACE_STYLE.OTHER;
+            const style = styleEspaceControle(kind.kind, kind.classLetter);
             const activeToday = notams.length === 0
                 || zoneActiveToday({ hor: as.hor, key: zoneKey }, notams, Date.now(), _zoneSunTimes(as));
             const st = activeToday ? style : { ...style, dashArray: '8 5' };
@@ -1404,14 +1437,14 @@ export function createAirspaceController(map) {
                     const w = _bandWidth(st.bandW || 12);
                     if (w) {
                         const band = L.polygon(ring, {
-                            stroke: true, color: st.color, weight: w,
-                            opacity: 0.5,
+                            stroke: true, color: st.bande || st.color, weight: w,
+                            opacity: st.bandeOpacite ?? 0.5,
                             fill: false, interactive: false,
                             lineCap: 'butt', lineJoin: 'round',
                         });
                         layerGroup.addLayer(band);
                         _clipBandInside(band, ring);
-                        bandLayers.push({ poly: band, bandW: st.bandW || 12 });
+                        bandLayers.push({ poly: band, bandW: st.bandW || 12, opacity: st.bandeOpacite ?? 0.5 });
                     }
                 }
                 if (st.hachures) {

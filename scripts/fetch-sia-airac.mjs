@@ -92,7 +92,10 @@ const TYPE_NUM = {
     Pje: 1,
     Vol: 14, TrPla: 14, TrPVL: 14, TrVL: 14,
     TMZ: 11, RMZ: 12, 'RMZ-TMZ': 11,
+    LTA: 37,
 };
+// Légende SCAN OACI 2026 : seules les LTA de classe E au-dessus des Alpes et des Pyrénées sont représentées.
+const LTA_RETENUE = /^\d+\s+(Alpes|Pyrenees)\b/i;
 const TYPES_RPD = new Set([2, 3, 15]);
 const CENTRES_MILITAIRES = frequencesCentresMilitaires(xml);
 const rqAltitude = (remarque) => {
@@ -121,6 +124,7 @@ each('Volume', (attrs, body) => {
     };
 
     const partie = esp.parties.find(p => p.nom && partieLk.endsWith(`[${p.nom}]`)) || esp.parties[0];
+    if (ty === 37 && !(LTA_RETENUE.test(partie.nom) && (txt(body, 'Classe') || '').toUpperCase() === 'E')) return;
     const act = (txt(body, 'Activite') || '');
     const freqMatch = act.match(/(\d{3}\.\d{2,3})/);
     const whoMatch = act.split('#')[1]?.replace(/\d{3}\.\d{2,3}/, '').trim() || '';

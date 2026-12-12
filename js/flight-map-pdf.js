@@ -7,6 +7,7 @@ const LEG_H = 15;
 const TILE = 256;
 
 import { radionavFreqText, TACAN_PDF_PATH, VORTACAN_PDF_PATH } from './oaci-radionav.js';
+import { ROSE_KINDS, roseVorGeometrie, declinaisonGeomag } from './rose-vor.js';
 import { oaciSymbolDrawPdf, _oaciEtiquettesAGauche } from './oaci-symbols.js';
 import { _crossSegments2D } from './zone-crosses.js';
 import { ACTIVITES_SYMBOLES, placerActivites, couleurActivite, referenceDedans } from './activites-symboles.js';
@@ -21,6 +22,7 @@ const ROUTE = [213, 43, 30]; // rouge carte OACI, comme la route de la carte ré
 const AMBER = [180, 83, 9];
 const PAPER = [253, 252, 248];
 const MIL_RED = [224, 48, 32];
+const OACI_BLEU = [23, 66, 148];
 export function mapArea() {
     return {
         x: M + 10,
@@ -170,6 +172,51 @@ function _ringPathPts(doc, pts) {
 // Symboles d'activités (parachutage, voltige, ballon, aéromodélisme, planeurs), dessinés comme sur la carte
 // au zoom 10 et à l'échelle du PDF, placés sans se recouvrir ni recouvrir les terrains et radiophares.
 const ACTIVITE_PDF_K = 0.36;
+function _triangleIfrPdf(doc, pts, xy) {
+    const [a, g, d] = pts.map(([la, lo]) => xy(la, lo));
+    const pas = 1.6;
+    const dedans = (x, y) => {
+        const s1 = (g[0] - a[0]) * (y - a[1]) - (g[1] - a[1]) * (x - a[0]);
+        const s2 = (d[0] - g[0]) * (y - g[1]) - (d[1] - g[1]) * (x - g[0]);
+        const s3 = (a[0] - d[0]) * (y - d[1]) - (a[1] - d[1]) * (x - d[0]);
+        return (s1 >= 0 && s2 >= 0 && s3 >= 0) || (s1 <= 0 && s2 <= 0 && s3 <= 0);
+    };
+    const xs = [a[0], g[0], d[0]], ys = [a[1], g[1], d[1]];
+    doc.setFillColor(...MIL_RED);
+    for (let x = Math.ceil(Math.min(...xs) / pas) * pas; x <= Math.max(...xs); x += pas) {
+        for (let y = Math.ceil(Math.min(...ys) / pas) * pas; y <= Math.max(...ys); y += pas) {
+            if (dedans(x, y)) doc.circle(x, y, 0.3, 'F');
+        }
+    }
+    doc.setDrawColor(...MIL_RED);
+    doc.setLineWidth(0.6);
+    doc.line(g[0], g[1], a[0], a[1]);
+    doc.line(a[0], a[1], d[0], d[1]);
+}
+function _roseVorPdf(doc, n, xy) {
+    const g = roseVorGeometrie(n.lat, n.lon, declinaisonGeomag(n.lat, n.lon));
+    if (!g) return;
+    const [cx, cy] = xy(n.lat, n.lon);
+    const [, yn] = xy(n.lat + g.rayonNm / 60, n.lon);
+    doc.setDrawColor(...OACI_BLEU);
+    doc.setFillColor(...OACI_BLEU);
+    doc.setLineWidth(0.5);
+    doc.circle(cx, cy, Math.abs(cy - yn), 'S');
+    doc.setLineWidth(0.6);
+    for (const [p1, p2] of g.graduations) {
+        const [x1, y1] = xy(...p1), [x2, y2] = xy(...p2);
+        doc.line(x1, y1, x2, y2);
+    }
+    const plein = (t) => {
+        const [a, b, c] = t.map((p) => xy(...p));
+        doc.triangle(a[0], a[1], b[0], b[1], c[0], c[1], 'F');
+    };
+    g.cardinaux.forEach(plein);
+    const [l1, l2] = g.nord.ligne.map((p) => xy(...p));
+    doc.setLineWidth(0.5);
+    doc.line(l1[0], l1[1], l2[0], l2[1]);
+    plein(g.nord.pointe);
+}
 function _activitesPdf(doc, activites, xy, area, occupes) {
     const K = ACTIVITE_PDF_K;
     const ent = [];
@@ -353,7 +400,7 @@ function _rnSymbol(doc, kind, x, y) {
     }
 }
 function _rnAnnotation(doc, n, x, y, freqTxt, place) {
-    const dPrefix = (n.kind === 'vor-dme' || n.kind === 'dme') ? '(D) ' : '';
+    const dPrefix = (n.kind === 'vor-dme' || n.kind === 'dme' || n.kind === 'vor-tacan' || n.kind === 'tacan') ? '(D) ' : '';
     const boxTxt = `${dPrefix}${n.ident}${freqTxt ? ' ' + freqTxt : ''}`;
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(4.6);
@@ -362,7 +409,7 @@ function _rnAnnotation(doc, n, x, y, freqTxt, place) {
     const gap = 2.6;
     const bx = x + 3.6 + gap;
     const by = y - 4.4;
-    if (place && !place({ x: x - 4.5, y: by - 3, w: bx + bw - x + 4.5, h: bh + 7 })) return;
+    if (place && !place({ x: bx, y: by - 3, w: bw, h: bh + 7 })) return;
     doc.setDrawColor(...RN_BLUE);
     doc.setLineWidth(0.35);
     doc.setGState(new doc.GState({ opacity: 0.85 }));
@@ -372,14 +419,14 @@ function _rnAnnotation(doc, n, x, y, freqTxt, place) {
     doc.setTextColor(...RN_BLUE);
     doc.text(boxTxt, bx + 1.3, by + bh - 1.3);
     if (n.name) {
-        doc.setFontSize(4.6);
-        const nw = doc.getTextWidth(n.name) + 1.6;
+        doc.setFontSize(3.8);
+        const nw = doc.getTextWidth(n.name) + 1.2;
         const nx = bx + bw / 2 - nw / 2;
         doc.setGState(new doc.GState({ opacity: 0.85 }));
         doc.setFillColor(255, 255, 255);
-        doc.rect(nx, by - 1.1, nw, 2.0, 'F');
+        doc.rect(nx, by - 3.0, nw, 2.8, 'F');
         doc.setGState(new doc.GState({ opacity: 1 }));
-        doc.text(n.name, nx + 0.8, by + 0.55);
+        doc.text(n.name, nx + 0.6, by - 0.6);
     }
     doc.setDrawColor(...RN_BLUE);
     doc.setLineWidth(0.3);
@@ -395,15 +442,21 @@ function _oaciLabel3(doc, p, x, y, gauche = false, mesure = false) {
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(5.4);
     lines.push({ t: p.tag ? `${p.code} · ${p.tag}` : p.code, size: 5.4, font: 'bold' });
-    if (p.name) lines.push({ t: String(p.name).toUpperCase(), size: 4.4, font: 'normal' });
-    const data = [p.elevFt, p.freq].filter(Boolean).join(' ');
-    if (data) lines.push({ t: data, size: 4.4, font: 'normal' });
-    let w = 0;
-    for (const l of lines) {
-        doc.setFont('helvetica', l.font);
-        doc.setFontSize(l.size);
-        w = Math.max(w, doc.getTextWidth(l.t));
+    const nom = p.nomCarte || String(p.name || '').toUpperCase();
+    if (nom) lines.push({ t: nom, size: 4.4, font: 'bold' });
+    const alt = p.elevFt != null && p.elevFt !== '' ? String(p.elevFt) : '';
+    const freq = String(p.freq || '').match(/\d{3}\.\d{3}/)?.[0] || '';
+    const suite = [freq, p.longueurHm].filter(Boolean).join(' ');
+    if (alt || suite) {
+        lines.push({ size: 4.4, segs: [alt ? { t: alt, font: 'bolditalic' } : null, suite ? { t: (alt ? ' ' : '') + suite, font: 'bold' } : null].filter(Boolean) });
     }
+    const largeur = (l) => {
+        doc.setFontSize(l.size);
+        if (!l.segs) { doc.setFont('helvetica', l.font); return doc.getTextWidth(l.t); }
+        return l.segs.reduce((acc, sg) => { doc.setFont('helvetica', sg.font); return acc + doc.getTextWidth(sg.t); }, 0);
+    };
+    let w = 0;
+    for (const l of lines) w = Math.max(w, largeur(l));
     const lh = [6.0, 4.9, 4.9], pad = 0.8;
     const H = lh.slice(0, lines.length).reduce((a, b2) => a + b2, 0) + pad;
     const W = w + 2 * pad;
@@ -414,12 +467,16 @@ function _oaciLabel3(doc, p, x, y, gauche = false, mesure = false) {
     doc.rect(bx, byBot - H, W, H, 'F');
     doc.setGState(new doc.GState({ opacity: 1 }));
     let ty = byBot - 1.2;
-    doc.setTextColor(...(String(p.oaci?.icon || '').startsWith('militaire') ? MIL_RED : INK));
+    doc.setTextColor(...(String(p.oaci?.icon || '').startsWith('militaire') ? MIL_RED : OACI_BLEU));
     for (let i = lines.length - 1; i >= 0; i--) {
         const l = lines[i];
-        doc.setFont('helvetica', l.font);
+        let tx = bx + W / 2 - largeur(l) / 2;
         doc.setFontSize(l.size);
-        doc.text(l.t, bx + W / 2 - doc.getTextWidth(l.t) / 2, ty);
+        for (const sg of l.segs || [{ t: l.t, font: l.font }]) {
+            doc.setFont('helvetica', sg.font);
+            doc.text(sg.t, tx, ty);
+            tx += doc.getTextWidth(sg.t);
+        }
         ty -= lh[Math.min(i, 2)];
     }
     return { w: W, h: H };
@@ -464,11 +521,9 @@ export function drawFlightMapPage(doc, d) {
     const hasTiles = !!(d.tiles && (d.tiles.single || (d.tiles.grid && d.tiles.grid.images.length)));
     const labelCands = [];
     const rdpZones = [];
-    for (const zone of d.zones || []) {
-        const rings = (zone.rings || []).filter((r) => r.length >= 3);
-        if (!rings.length) continue;
+    const decimer = (zone) => {
         const dec = [];
-        for (const ring of rings) {
+        for (const ring of (zone.rings || []).filter((r) => r.length >= 3)) {
             const out = [ring[0]];
             for (let i = 1; i < ring.length; i++) {
                 const p = xy(ring[i][0], ring[i][1]);
@@ -477,20 +532,33 @@ export function drawFlightMapPage(doc, d) {
             }
             if (out.length >= 3) dec.push(out);
         }
+        return dec;
+    };
+    const bandesFaites = new Set();
+    for (const zone of d.zones || []) {
+        const bandW = zone.bandW || 0;
+        if (!bandW || typeof doc.GState !== 'function') continue;
+        const dec = decimer(zone);
+        const cle = dec.map((r) => r.map(([la, lo]) => la.toFixed(4) + ',' + lo.toFixed(4)).join(';')).join('|');
+        if (!dec.length || bandesFaites.has(cle)) continue;
+        bandesFaites.add(cle);
+        doc.saveGraphicsState();
+        for (const ring of dec) _ringPath(doc, ring, xy, null);
+        doc.clip();
+        doc.discardPath();
+        doc.setGState(new doc.GState({ opacity: zone.bandeOpacite ?? 0.3, 'stroke-opacity': zone.bandeOpacite ?? 0.3 }));
+        doc.setDrawColor(..._hex(zone.bande || zone.color));
+        doc.setLineWidth(bandW);
+        doc.setLineDashPattern([], 0);
+        for (const ring of dec) _ringPath(doc, ring, xy, 'S');
+        doc.restoreGraphicsState();
+    }
+    for (const zone of d.zones || []) {
+        const dec = decimer(zone);
         if (!dec.length) continue;
         const ls = zone.lineStyle || null;
         const bandW = zone.bandW || 0;
-        if (bandW && typeof doc.GState === 'function') {
-            doc.saveGraphicsState();
-            for (const ring of dec) _ringPath(doc, ring, xy, null);
-            doc.clip();
-            doc.setGState(new doc.GState({ opacity: 0.3 }));
-            doc.setDrawColor(..._hex(zone.color));
-            doc.setLineWidth(bandW);
-            doc.setLineDashPattern([], 0);
-            for (const ring of dec) _ringPath(doc, ring, xy, 'S');
-            doc.restoreGraphicsState();
-        } else if (!ls && typeof doc.GState === 'function') {
+        if (!bandW && !ls && typeof doc.GState === 'function') {
             doc.saveGraphicsState();
             doc.setGState(new doc.GState({ opacity: zone.fillOpacity ?? 0.10 }));
             doc.setFillColor(..._hex(zone.fill || zone.color));
@@ -534,6 +602,8 @@ export function drawFlightMapPage(doc, d) {
         if (cx < map.x + 8 || cx > map.x + map.w - 8 || cy < map.y + 8 || cy > map.y + map.h - 8) continue;
         labelCands.push({ cx, cy, zone, area: (maxX - minX) * (maxY - minY) });
     }
+    for (const t of d.trianglesIfr || []) _triangleIfrPdf(doc, t, xy);
+    for (const n of d.navaids || []) if (ROSE_KINDS.includes(n.kind)) _roseVorPdf(doc, n, xy);
     const rp = (d.route || []).filter((p) => Number.isFinite(p.lat) && Number.isFinite(p.lon));
     const rPts = rp.map((p) => xy(p.lat, p.lon));
     const place = _makePlacer();

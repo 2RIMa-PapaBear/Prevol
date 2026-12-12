@@ -103,13 +103,13 @@ describe('symboles SVG recomposés (cardinaux COLLÉS, cotes mesurées)', () => 
         assert.ok(!svg.includes('r="25.6"'), 'civil : pas d anneau externe');
     });
 
-    test('mixte : anneau externe r25,6 détaché, traits collés à l anneau ; militaire réduit (k=0,76) et rouge', () => {
+    test('légende SCAN OACI 2026 : piste en dur mixte = anneau blanc r34 et disque r27 ; militaire rouge, sans traits cardinaux', () => {
         const mx = oaciSymbolSvg('mixte-piste-dur', 40);
-        assert.ok(mx.includes('r="25.6"'));
-        assert.ok(mx.includes('height="20.2"'), 'traits collés au bord externe de l anneau');
+        assert.ok(mx.includes('r="34" fill="#fff" stroke="#174294"') && mx.includes('r="27" fill="#174294"'));
+        assert.equal((mx.match(/<rect /g) || []).length, 5, '4 traits cardinaux + barre de piste');
         const mil = oaciSymbolSvg('militaire-piste-dur', 90);
-        assert.ok(mil.includes('#E03020') && mil.includes('r="36" fill="#E03020"'), 'militaire À LA MÊME TAILLE que civil (retour pilote)');
-        assert.ok(mil.includes('width="10.8"'), 'traits militaire épaissis comme les autres');
+        assert.ok(mil.includes('r="34" fill="#fff" stroke="#E03020"') && mil.includes('r="27" fill="#E03020"'));
+        assert.equal((mil.match(/<rect /g) || []).length, 1, 'militaire : barre de piste seule, sans traits cardinaux');
     });
 
     test('bande : anneau FIN (r34 ép. 7), sans orientation', () => {
@@ -124,9 +124,9 @@ describe('symboles SVG recomposés (cardinaux COLLÉS, cotes mesurées)', () => 
         assert.ok(oaciSymbolSvg('civil-hydro', null).includes('A 15 13'));
     });
 
-    test('privé : P blanc sur disque r36 ; désaffecté : anneau noir barré X, sans cardinaux', () => {
+    test('légende SCAN OACI 2026 : privé = P bleu sur disque blanc cerclé ; désaffecté = anneau noir barré X, sans cardinaux', () => {
         const p = oaciSymbolSvg('prive', null);
-        assert.ok(p.includes('r="36" fill="#174294"') && p.includes('<circle cx="55" cy="37" r="14"'));
+        assert.ok(p.includes('r="34" fill="#fff" stroke="#174294"') && p.includes('<circle cx="51" cy="38" r="13"/>'));
         const d = oaciSymbolSvg('desaffecte', null);
         assert.ok(d.includes('#141414') && (d.match(/<line /g) || []).length === 2, 'X sans cardinaux');
         assert.ok(!d.includes('<rect'), 'pas de traits cardinaux sur le désaffecté');
