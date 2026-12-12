@@ -19,7 +19,7 @@ import { AEROMOD_COULEUR, AEROMOD_ZOOM_MIN, AEROMOD_VB, aeromodTraces, chargerAe
 import { PLANEUR_COULEUR, PLANEUR_ZOOM_MIN, PLANEUR_VB, planeurTraces, cableEnClair, chargerPlaneur } from './planeur.js';
 import { ITI_COULEUR, triangleSvg, TRIANGLE_REPORT } from './itineraires-vfr.js';
 import { ROSE_KINDS, roseVorGeometrie, declinaisonGeomag } from './rose-vor.js';
-import { ACTIVITES_SYMBOLES, ACTIVITES_ZOOM_AUTO, placerActivites, couleurActivite, referenceDedans } from './activites-symboles.js';
+import { ACTIVITES_SYMBOLES, ACTIVITES_ZOOM_AUTO, placerActivites, couleurActivite, referenceDedans, symboleActivite, activiteCable } from './activites-symboles.js';
 const COLORS = {
     vor: RADIONAV_BLUE, 'vor-dme': RADIONAV_BLUE, ndb: RADIONAV_BLUE, dme: RADIONAV_BLUE, tacan: RADIONAV_BLUE, 'vor-tacan': RADIONAV_BLUE,
     // Style carte OACI : points de report et obstacles à l'encre bleue, comme la radionavigation.
@@ -75,9 +75,10 @@ function _activiteIcon(kind, site, place, ref) {
     const refHtml = dedans
         ? `<span class="para-ref para-ref-dedans" style="left:${dedans.x.toFixed(1)}px;top:${dedans.y.toFixed(1)}px;font-size:${dedans.taille.toFixed(1)}px;color:${couleur}">${_esc(site.ref)}</span>`
         : `<span class="para-ref${place.refG ? ' para-ref-g' : ''}" style="font-size:${ref}px;color:${couleur}">${_esc(site.ref)}</span>`;
+    const cable = activiteCable(kind, site) ? `<span class="para-cable" style="font-size:${Math.round(ref * 0.8)}px;color:${couleur}">CABLE</span>` : '';
     return L.divIcon({
         className: 'para-marker',
-        html: `<span class="para-sym">${svg}${refHtml}</span>`,
+        html: `<span class="para-sym">${svg}${refHtml}${cable}</span>`,
         iconSize: [w, h],
         iconAnchor: [Math.round(-place.left), Math.round(-place.top)],
     });
@@ -354,16 +355,17 @@ export function createRadioPointsController(map, deps = {}) {
             ['planeur', actif('planeur'), PLANEUR_ZOOM_MIN, planeurData],
         ]) {
             if (!on || zoom < zMin || !d?.items) continue;
-            const { h, ref } = ACTIVITES_SYMBOLES[kind].taille(zoom);
             for (const site of sitesDansEmprise(d.items, b.getWest(), b.getSouth(), b.getEast(), b.getNorth())) {
+                const sym = symboleActivite(kind, site);
+                const { h, ref } = ACTIVITES_SYMBOLES[sym].taille(zoom);
                 const pt = map.latLngToContainerPoint([site.lat, site.lon]);
-                activites.push({ kind, site, x: pt.x, y: pt.y, h, ref });
+                activites.push({ kind: sym, kindSite: kind, site, x: pt.x, y: pt.y, h, ref });
             }
         }
         const places = placerActivites(activites);
         activites.forEach((a, i) => {
             const m = L.marker([a.site.lat, a.site.lon], { icon: _activiteIcon(a.kind, a.site, places[i], a.ref), keyboard: false, zIndexOffset: -150 });
-            m.bindPopup(() => paraPopupHtml(a.site, a.kind), { maxWidth: 280, className: CLASSE_POPUP });
+            m.bindPopup(() => paraPopupHtml(a.site, a.kindSite), { maxWidth: 280, className: CLASSE_POPUP });
             _ajouter(m, `${a.kind}|${a.site.ref}|${a.site.lat}|${a.site.lon}`);
         });
         if (enabled.obstacle && kinds.obstacle && obstData?.obstacles) {

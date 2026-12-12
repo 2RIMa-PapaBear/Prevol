@@ -20,7 +20,8 @@ function _notamsZones() {
 import { zoneActivation, zoneActiveToday, zoneActivationDetails } from './azba.js';
 import { airacInForce } from './sia-data.js';
 import { zonePPermanente, routeTraverseAnneau } from './route-zones.js';
-import { placerEtiquettesRdp, referenceRdp, altitudesRdp } from './rdp-etiquettes.js';
+import { placerEtiquettesRdp, referenceRdp, altitudesRdp, zoneFaibleSuperficie, rtbaNuitSeule, texteLimiteDouble, RTBA_STYLE } from './rdp-etiquettes.js';
+export { RTBA_STYLE };
 import { FICHE_MARGE_BOUTONS_PX } from './map-vue-fiche.js';
 import { loadTerritoireBeLu, territoireBeLu, dansBeLu } from './territoire-be-lu.js';
 
@@ -120,7 +121,7 @@ export const AIRSPACE_STYLE = {
     CTA:    { color: '#3B82F6', fill: 'rgba(59,130,246,0.10)', weight: 1.5, label: 'CTA',
               line: '#1A1A1A', lineW: 1.2, bandW: 10 },
     LTA:    { color: '#204897', fill: 'rgba(49,121,206,0.10)', weight: 1, label: 'LTA' },
-    ATZ:    { color: '#FBBF24', fill: 'rgba(251,191,36,0.08)', weight: 1.2, label: 'ATZ' },
+    ATZ:    { color: '#03318B', fill: 'rgba(3,49,139,0.06)', weight: 2.6, label: 'ATZ', dashArray: '0.1 5.5' },
     ACRO:   { color: '#A855F7', fill: 'rgba(168,85,247,0.08)', weight: 1, label: 'Voltige' },
     'A':    { color: '#DC2626', fill: 'rgba(220,38,38,0.10)',  weight: 1.5, label: 'A',
               line: '#DC2626', lineW: 1.2, slashes: true },
@@ -142,7 +143,7 @@ export const AIRSPACE_STYLE = {
     'DANGER': { color: RDP_COLOR, fill: 'rgba(220,38,38,0.12)', weight: 2, label: 'Dangereuse',
               line: RDP_COLOR, lineW: 1.2, hachures: true },
     'PROHIBITED': { color: RDP_COLOR, fill: 'rgba(220,38,38,0.25)', weight: 2.5, label: 'Interdite',
-              line: '#DC2626', lineW: 1.2, hachures: true },
+              line: '#DC2626', lineW: 1.2, hachures: true, quadrillage: true },
     'SIV':   { color: '#2B5D34', fill: 'rgba(43,93,52,0.07)', weight: 2.5, label: 'SIV',
               line: '#2B5D34', lineW: 4, dashArray: '3 7.5' },
     'OTHER': { color: '#94A3B8', fill: 'rgba(148,163,184,0.06)', weight: 1, label: '?' },
@@ -182,7 +183,7 @@ export const AIRSPACE_GROUPS = {
     ctr:    { kinds: ['CTR'], label: 'CTR', en: 'CTR', color: '#0570C3' },
     tma:    { kinds: ['TMA', 'LTA'], label: 'TMA', en: 'TMA', color: '#0570C3' },
     siv:    { kinds: ['SIV'], label: 'SIV', en: 'SIV', color: '#2B5D34' },
-    atz:    { kinds: ['ATZ'], label: 'ATZ', en: 'ATZ', color: '#FBBF24' },
+    atz:    { kinds: ['ATZ'], label: 'ATZ', en: 'ATZ', color: '#03318B' },
     rpd:    { kinds: ['RESTRICTED', 'PROHIBITED', 'DANGER', 'DROP'], label: 'Zones R · P · D', en: 'R · P · D areas', color: RDP_COLOR },
     tmz:    { kinds: ['TMZ', 'RMZ'], label: 'TMZ / RMZ', en: 'TMZ / RMZ', color: '#1A1A1A' },
     autres: { kinds: ['GLIDER', 'ACRO', 'OTHER'], label: 'Planeurs & autres', en: 'Glider & others', color: '#4ADE80' },
@@ -260,6 +261,9 @@ export function _expandFileItem(c) {
         activity: c.act || null,
         hor: c.hor || null,
         horTxt: c.horTxt || null,
+        ...(c.rt ? { rtba: true } : {}),
+        ...(Number.isFinite(c.lo2) ? { lowerLimit2: { value: c.lo2, unit: 1, ref: 'ASFC' } } : {}),
+        ...(Number.isFinite(c.up2) ? { upperLimit2: { value: c.up2, unit: 1, ref: 'ASFC' } } : {}),
         ...(Array.isArray(c.rq) && c.rq.length ? { remarquesAltitude: c.rq } : {}),
         ...(c.amx ? { altitudeMax: c.amx } : {}),
         ...(Array.isArray(c.gf) ? { gestionnaire: { freq: c.gf[0], indicatif: c.gf[1] } } : {}),
@@ -352,7 +356,7 @@ async function _loadSiaItems() {
     if (!_siaPending) _siaEnCours = true;
     _siaPending ??= (async () => {
         const [fr, be, territoire] = await Promise.all([
-            _chargerOfficiel('data/sia-airspaces.json', 'sia:airspaces:v10', false),
+            _chargerOfficiel('data/sia-airspaces.json', 'sia:airspaces:v12', false),
             _chargerOfficiel('data/be-airspaces.json', 'be:airspaces:v2', true),
             loadTerritoireBeLu(),
         ]);
@@ -762,6 +766,9 @@ export function _ctrLabelAlt(lowerTxt, upperTxt) {
     return `${k(lowerTxt)} - ${k(upperTxt)}`;
 }
 // Fréquence d'une CTR, suivie d'un astérisque quand le service n'est pas H24 (horaires : voir AIP).
+export function _ctrLabelAltDouble(as, lowerTxt, upperTxt) {
+    return _ctrLabelAlt(texteLimiteDouble(lowerTxt, as?.lowerLimit2), texteLimiteDouble(upperTxt, as?.upperLimit2));
+}
 export function _ctrLabelFreq(freq, hor) {
     if (!freq) return null;
     return `(${freq}${hor && hor !== 'H24' ? '*' : ''})`;
@@ -1186,6 +1193,7 @@ export function createAirspaceController(map) {
     let activeGroups = new Set();
     // Jauge d'altitude : utile seulement si la couche Espaces montre au moins un groupe qu'elle filtre.
     const _ecouteursFiltrage = [];
+    const _ecouteursVisible = [];
     const _filtrageUtile = () => visible && [...activeGroups].some(g => GROUPES_JAUGE.has(g));
     const _notifierFiltrage = () => { const v = _filtrageUtile(); for (const cb of _ecouteursFiltrage) cb(v); };
     let lastItems = null;
@@ -1296,8 +1304,8 @@ export function createAirspaceController(map) {
     const HACHURE_BAND_W = 17;
     // Pas des rayures : 30 % de traits de plus qu'au pas de 5 px.
     const HACHURE_PAS = 5 / 1.3, HACHURE_TRAIT = 1.2;
-    function _hachureUrl(svg, color) {
-        const id = 'oaci-hachure-' + String(color).replace(/[^0-9a-z]/gi, '');
+    function _hachureUrl(svg, color, quadrillage = false) {
+        const id = 'oaci-hachure-' + (quadrillage ? 'q-' : '') + String(color).replace(/[^0-9a-z]/gi, '');
         if (!svg.querySelector('#' + id)) {
             const NS = 'http://www.w3.org/2000/svg';
             let defs = svg.querySelector('defs');
@@ -1311,6 +1319,34 @@ export function createAirspaceController(map) {
             const r = document.createElementNS(NS, 'rect');
             r.setAttribute('width', HACHURE_TRAIT);
             r.setAttribute('height', HACHURE_PAS);
+            r.setAttribute('fill', color);
+            pat.appendChild(r);
+            if (quadrillage) {
+                const h = document.createElementNS(NS, 'rect');
+                h.setAttribute('width', HACHURE_PAS);
+                h.setAttribute('height', HACHURE_TRAIT);
+                h.setAttribute('fill', color);
+                pat.appendChild(h);
+            }
+            defs.appendChild(pat);
+        }
+        return `url(#${id})`;
+    }
+    function _rtbaUrl(svg, color) {
+        const id = 'oaci-rtba-' + String(color).replace(/[^0-9a-z]/gi, '');
+        if (!svg.querySelector('#' + id)) {
+            const NS = 'http://www.w3.org/2000/svg';
+            let defs = svg.querySelector('defs');
+            if (!defs) { defs = document.createElementNS(NS, 'defs'); svg.insertBefore(defs, svg.firstChild); }
+            const pat = document.createElementNS(NS, 'pattern');
+            pat.id = id;
+            pat.setAttribute('patternUnits', 'userSpaceOnUse');
+            pat.setAttribute('width', RTBA_STYLE.pas);
+            pat.setAttribute('height', RTBA_STYLE.pas);
+            pat.setAttribute('patternTransform', 'rotate(45)');
+            const r = document.createElementNS(NS, 'rect');
+            r.setAttribute('width', RTBA_STYLE.trait);
+            r.setAttribute('height', RTBA_STYLE.pas);
             r.setAttribute('fill', color);
             pat.appendChild(r);
             defs.appendChild(pat);
@@ -1392,7 +1428,10 @@ export function createAirspaceController(map) {
             const style = styleEspaceControle(kind.kind, kind.classLetter);
             const activeToday = notams.length === 0
                 || zoneActiveToday({ hor: as.hor, key: zoneKey }, notams, Date.now(), _zoneSunTimes(as));
-            const st = activeToday ? style : { ...style, dashArray: '8 5' };
+            const rtba = kind.kind === 'RESTRICTED' && !!as.rtba && lit;
+            const nuitSeule = rtba && rtbaNuitSeule(as.horTxt);
+            const st0 = rtba ? { ...style, lineW: RTBA_STYLE.bordPx, hachures: false, rtba: true, ...(nuitSeule ? { dashArray: RTBA_STYLE.tirets } : {}) } : style;
+            const st = activeToday || nuitSeule ? st0 : { ...st0, dashArray: '8 5' };
             rings ??= _geometryToLatLngs(as.geometry, radiusKm);
 
             const name = as.name || as.designator || style.label;
@@ -1433,6 +1472,7 @@ export function createAirspaceController(map) {
                 if (kind.kind === 'SIV' && ringSigs.has(sig)) return;
                 ringSigs.add(sig);
                 const finalDash = activeToday ? st.dashArray : (st.dashArray || '8 5');
+                const croix = RDP_KINDS.has(kind.kind) && zoneFaibleSuperficie(ring);
                 if (st.bandW && activeToday) {
                     const w = _bandWidth(st.bandW || 12);
                     if (w) {
@@ -1447,7 +1487,25 @@ export function createAirspaceController(map) {
                         bandLayers.push({ poly: band, bandW: st.bandW || 12, opacity: st.bandeOpacite ?? 0.5 });
                     }
                 }
-                if (st.hachures) {
+                if (st.rtba && !croix) {
+                    if (nuitSeule) layerGroup.addLayer(L.polygon(ring, { stroke: true, color: RTBA_STYLE.rose, weight: RTBA_STYLE.bordPx, fill: false, interactive: false }));
+                    const fond = L.polygon(ring, { stroke: false, fill: true, fillColor: st.color, fillOpacity: RTBA_STYLE.opacite, interactive: false });
+                    layerGroup.addLayer(fond);
+                    const svg = fond._path?.ownerSVGElement;
+                    if (svg) fond.setStyle({ fillColor: _rtbaUrl(svg, st.color) });
+                    else layerGroup.removeLayer(fond);
+                }
+                if (croix) {
+                    let la = 0, lo = 0;
+                    for (const [a, b] of ring) { la += a; lo += b; }
+                    const c = L.marker([la / ring.length, lo / ring.length], {
+                        icon: L.divIcon({ className: 'zone-croix', iconSize: [18, 18], iconAnchor: [9, 9],
+                            html: `<svg width="18" height="18" viewBox="0 0 18 18"><path d="M9 1V17M1 9H17" stroke="${st.color}" stroke-width="2.6"/></svg>` }),
+                        keyboard: false, zIndexOffset: 400,
+                    });
+                    c.bindTooltip(tooltip, { direction: 'top' });
+                    layerGroup.addLayer(c);
+                } else if (st.hachures) {
                     const band = L.polygon(ring, {
                         stroke: true, color: st.color, weight: _bandWidth(HACHURE_BAND_W),
                         opacity: _bandWidth(HACHURE_BAND_W) ? 0.95 : 0,
@@ -1457,7 +1515,7 @@ export function createAirspaceController(map) {
                     layerGroup.addLayer(band);
                     const svg = band._path?.ownerSVGElement;
                     if (svg) {
-                        band.setStyle({ color: _hachureUrl(svg, st.color) });
+                        band.setStyle({ color: _hachureUrl(svg, st.color, !!st.quadrillage) });
                         _clipBandInside(band, ring);
                         bandLayers.push({ poly: band, bandW: HACHURE_BAND_W, opacity: 0.95 });
                     } else {
@@ -1477,6 +1535,7 @@ export function createAirspaceController(map) {
                 const poly = L.polygon(ring, {
                     color: st.line || st.color,
                     weight: st.lineW || st.weight,
+                    ...(croix ? { opacity: 0 } : {}),
                     fillColor: st.color,
                     fillOpacity: lit ? ZONE_ACTIVE_FILL : 0,
                     dashArray: finalDash,
@@ -1517,9 +1576,19 @@ export function createAirspaceController(map) {
                 if (RDP_KINDS.has(kind.kind) && ring.length >= 3) {
                     const ref = referenceRdp(name);
                     if (ref) rdpLabelZones.push({
-                        nom: ref, ring, color: st.color,
-                        lignes: [{ t: ref, nom: true }, ...altitudesRdp(as.lowerLimit ?? as.lower, as.upperLimit ?? as.upper, as.altitudeMax, as.gestionnaire)],
+                        nom: ref, ring: croix ? _carreAutour(ring) : ring, color: st.color,
+                        lignes: [{ t: ref, nom: true, ...(rtba ? { rtba: true } : {}) }, ...altitudesRdp(as.lowerLimit ?? as.lower, as.upperLimit ?? as.upper, as.altitudeMax, as.gestionnaire, { plancher2: as.lowerLimit2, plafond2: as.upperLimit2 })],
                     });
+                }
+                if (kind.kind === 'ATZ' && ring.length >= 3) rdpLabelZones.push({
+                    nom: 'ATZ', sig, ring, color: st.color,
+                    lignes: [{ t: 'ATZ', nom: true, couleur: st.color }, ...altitudesRdp(as.lowerLimit ?? as.lower, as.upperLimit ?? as.upper).map((l) => ({ ...l, couleur: st.color }))],
+                });
+                // Légende SCAN OACI 2026 : RMZ, TMZ et RMZ-TMZ (même contour) désignées par leur seul type.
+                if ((kind.kind === 'RMZ' || kind.kind === 'TMZ') && ring.length >= 3) {
+                    const deja = rdpLabelZones.find((z) => z.sig === sig && (z.nom === 'RMZ' || z.nom === 'TMZ'));
+                    if (deja && deja.nom !== kind.kind) { deja.nom = 'RMZ-TMZ'; deja.lignes = [{ t: 'RMZ-TMZ', nom: true, couleur: st.color }]; }
+                    else if (!deja) rdpLabelZones.push({ nom: kind.kind, sig, ring, color: st.color, lignes: [{ t: kind.kind, nom: true, couleur: st.color }] });
                 }
                 if ((kind.kind === 'SIV' || kind.kind === 'CTR' || kind.kind === 'TMA') && !sivLabelDone && ring.length >= 3) {
                     sivLabelDone = true;
@@ -1532,7 +1601,7 @@ export function createAirspaceController(map) {
                     // Altitudes : seconde étiquette, mêmes règles, ailleurs sur la limite.
                     sivLabelZones.push({
                         ring, type: 'CTR', alt: true, espace: kind.kind, as, color: st.color, bandW: activeToday ? st.bandW : 0,
-                        cls: null, fq: null, nom: _ctrLabelAlt(lower, upper),
+                        cls: null, fq: null, nom: _ctrLabelAltDouble(as, lower, upper),
                     });
                 }
             });
@@ -1557,6 +1626,13 @@ export function createAirspaceController(map) {
     function _planifierRdpLabels(delai = 350) {
         clearTimeout(rdpLabelTimer);
         rdpLabelTimer = setTimeout(() => requestAnimationFrame(_placeRdpLabels), delai);
+    }
+    function _carreAutour(ring) {
+        let la = 0, lo = 0;
+        for (const [a, b] of ring) { la += a; lo += b; }
+        la /= ring.length; lo /= ring.length;
+        const d = 1 / 600, e = d / Math.cos(la * Math.PI / 180);
+        return [[la - d, lo - e], [la - d, lo + e], [la + d, lo + e], [la + d, lo - e]];
     }
     function _placeRdpLabels() {
         for (const m of rdpLabelMarkers) layerGroup.removeLayer(m);
@@ -1588,14 +1664,36 @@ export function createAirspaceController(map) {
         const ctx = (_placeRdpLabels._ctx ??= document.createElement('canvas').getContext('2d'));
         ctx.font = "700 12px 'DM Sans', 'DM Sans Repli', Verdana, sans-serif";
         const LIGNE = 14, PAD = 3, BARRE_RDP_PX = 38, ECART_SOUS_BLOCS_PX = 8;
+        const tw = (t) => ctx.measureText(t).width;
+        const sousBlocsDe = (blocs) => {
+            const sous = [];
+            for (const l of blocs) {
+                if (l.nom || !sous.length) sous.push([]);
+                sous[sous.length - 1].push(l);
+            }
+            return sous;
+        };
+        const partsRtba = (b) => ({
+            alt: b.filter((l) => l.altMax),
+            frac: b.filter((l) => !l.nom && !l.altMax && !l.freq && !l.indicatif),
+            reste: b.filter((l) => l.freq || l.indicatif),
+        });
         const mesure = (lignes, blocs = []) => {
             const cadre = blocs.some((b) => b.freq);
-            const barre = blocs.some((b) => b.barre || b.souligne) ? BARRE_RDP_PX : 0;
-            const sousBlocs = Math.max(1, blocs.filter((b) => b.nom).length);
-            return {
-                w: Math.ceil(Math.max(barre, ...lignes.map((l) => ctx.measureText(l).width))) + 2 * PAD + (cadre ? 14 : 0),
-                h: lignes.length * LIGNE + 2 + (sousBlocs - 1) * ECART_SOUS_BLOCS_PX,
-            };
+            const sous = sousBlocsDe(blocs.length ? blocs : lignes.map((t) => ({ t })));
+            let w = 0, h = 0;
+            for (const b of sous) {
+                if (b[0].rtba) {
+                    const { alt, frac, reste } = partsRtba(b);
+                    const wf = Math.max(BARRE_RDP_PX, ...frac.map((l) => tw(l.t)));
+                    w = Math.max(w, ...alt.map((l) => tw(l.t)), tw(b[0].t) + 4 + wf, ...reste.map((l) => tw(l.t)));
+                    h += (alt.length + Math.max(1, frac.length) + reste.length) * LIGNE;
+                } else {
+                    w = Math.max(w, b.some((l) => l.barre || l.souligne) ? BARRE_RDP_PX : 0, ...b.map((l) => tw(l.t)));
+                    h += b.length * LIGNE;
+                }
+            }
+            return { w: Math.ceil(w) + 2 * PAD + (cadre ? 14 : 0), h: h + 2 + (sous.length - 1) * ECART_SOUS_BLOCS_PX };
         };
         const zones = rdpLabelZones.map((z) => ({ nom: z.nom, lignes: z.lignes, pts: z.ring.map(([la, lo]) => map.latLngToContainerPoint([la, lo])) }));
         const vue = { x0: FICHE_MARGE_BOUTONS_PX, y0: 4, x1: sz.x - FICHE_MARGE_BOUTONS_PX, y1: sz.y - 4 };
@@ -1603,7 +1701,7 @@ export function createAirspaceController(map) {
         const poses = placerEtiquettesRdp(zones, { vue, cadre, occupes, mesure, marge: 3, bande: _bandWidth(HACHURE_BAND_W) / 2 });
         for (const p of poses) {
             const trait = p.trait
-                ? `<svg class="rpd-lab-trait" width="1" height="1"><line x1="${(p.trait.x1 - p.x).toFixed(1)}" y1="${(p.trait.y1 - p.y).toFixed(1)}" x2="${(p.trait.x2 - p.x).toFixed(1)}" y2="${(p.trait.y2 - p.y).toFixed(1)}"/><circle cx="${(p.trait.x2 - p.x).toFixed(1)}" cy="${(p.trait.y2 - p.y).toFixed(1)}" r="2.6"/></svg>`
+                ? `<svg class="rpd-lab-trait" width="1" height="1" style="--rpd-trait:${p.blocs[0]?.couleur || RDP_COLOR}"><line x1="${(p.trait.x1 - p.x).toFixed(1)}" y1="${(p.trait.y1 - p.y).toFixed(1)}" x2="${(p.trait.x2 - p.x).toFixed(1)}" y2="${(p.trait.y2 - p.y).toFixed(1)}"/><circle cx="${(p.trait.x2 - p.x).toFixed(1)}" cy="${(p.trait.y2 - p.y).toFixed(1)}" r="2.6"/></svg>`
                 : '';
             const sousBlocs = [];
             for (const l of p.blocs) {
@@ -1612,11 +1710,16 @@ export function createAirspaceController(map) {
             }
             const ligneHtml = (l) => `<span class="${[l.nom ? 'rpd-nom' : '', l.souligne ? 'rpd-souligne' : '', l.barre ? 'rpd-barre' : '', l.altMax ? 'rpd-altmax' : '', l.freq ? 'rpd-freq' : '', l.indicatif ? 'rpd-indicatif' : ''].filter(Boolean).join(' ')}">${escapeHtml(l.t)}</span>`;
             const sousBlocHtml = (b) => {
+                if (b[0].rtba) {
+                    const { alt, frac, reste } = partsRtba(b);
+                    const r = reste.some((l) => l.freq) ? `<div class="rpd-cadre">${reste.map(ligneHtml).join('')}</div>` : reste.map(ligneHtml).join('');
+                    return `<div class="rpd-sous">${alt.map(ligneHtml).join('')}<div class="rpd-rtba-l">${ligneHtml(b[0])}<div class="rpd-rtba-frac">${frac.map(ligneHtml).join('')}</div></div>${r}</div>`;
+                }
                 const f = b.findIndex((l) => l.freq);
                 if (f < 0) return `<div class="rpd-sous">${b.map(ligneHtml).join('')}</div>`;
                 return `<div class="rpd-sous"><div class="rpd-cadre">${b.slice(0, f + 1).map(ligneHtml).join('')}</div>${b.slice(f + 1).map(ligneHtml).join('')}</div>`;
             };
-            const html = `<div class="rpd-lab" style="color:${RDP_COLOR};width:${p.w}px;height:${p.h}px;line-height:${LIGNE}px;gap:${ECART_SOUS_BLOCS_PX}px;">`
+            const html = `<div class="rpd-lab" style="color:${p.blocs[0]?.couleur || RDP_COLOR};width:${p.w}px;height:${p.h}px;line-height:${LIGNE}px;gap:${ECART_SOUS_BLOCS_PX}px;">`
                 + sousBlocs.map(sousBlocHtml).join('')
                 + `</div>${trait}`;
             const m = L.marker(map.containerPointToLatLng([p.x, p.y]), {
@@ -2101,6 +2204,7 @@ export function createAirspaceController(map) {
     function toggle(on) {
         visible = on;
         _notifierFiltrage();
+        for (const cb of _ecouteursVisible) cb(visible);
         if (!map.hasLayer(layerGroup)) layerGroup.addTo(map);
         if (!loaded) loadForBounds(map.getBounds());
         else if (lastItems) _render(lastItems);
@@ -2242,6 +2346,7 @@ export function createAirspaceController(map) {
         },
         // cb(utile) : appelé quand la jauge d'altitude devient utile ou inutile, et tout de suite.
         onFiltrage(cb) { _ecouteursFiltrage.push(cb); cb(_filtrageUtile()); },
+        onVisible(cb) { _ecouteursVisible.push(cb); cb(visible); },
         get visible() { return visible; },
         destroy() {
             map.off('moveend', onMapMove);

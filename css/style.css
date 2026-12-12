@@ -1026,6 +1026,7 @@ body.mode-local #alternates-container { display: none !important; }
 .siv-lab-pin { pointer-events: none; }
 /* Références des zones R, P, D : au centre de la zone ; hors zone, soulignées et reliées à la zone par un trait fin. */
 .rpd-lab-pin { pointer-events: none; }
+.zone-croix { background: none; border: 0; }
 .rpd-lab {
     position: absolute; left: 0; top: 0; box-sizing: border-box;
     display: flex; flex-direction: column; align-items: center; justify-content: center;
@@ -1052,9 +1053,11 @@ body.mode-local #alternates-container { display: none !important; }
 .rpd-lab .rpd-souligne, .rpd-lab .rpd-barre { position: relative; line-height: 12px; padding-bottom: 2px; }
 .rpd-lab .rpd-souligne::after, .rpd-lab .rpd-barre::after { content: ''; position: absolute; left: 50%; bottom: 0; width: var(--rpd-barre, 38px); height: 1.5px; background: currentColor; transform: translateX(-50%); }
 .rpd-lab .rpd-altmax { font-weight: 500; }
+.rpd-rtba-l { display: flex; align-items: center; gap: 4px; }
+.rpd-rtba-frac { display: flex; flex-direction: column; align-items: center; }
 .rpd-lab-trait { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; }
-.rpd-lab-trait line { stroke: var(--rouge-600); stroke-width: 1.6; stroke-linecap: round; }
-.rpd-lab-trait circle { fill: var(--rouge-600); stroke: var(--blanc); stroke-width: 1; }
+.rpd-lab-trait line { stroke: var(--rpd-trait, var(--rouge-600)); stroke-width: 1.6; stroke-linecap: round; }
+.rpd-lab-trait circle { fill: var(--rpd-trait, var(--rouge-600)); stroke: var(--blanc); stroke-width: 1; }
 .route-chev-pin { pointer-events: none; }
 /* Route au crayon de bois : grain du papier et bord tremblé (filtre SVG posé par route-weather.js). */
 .leaflet-overlay-pane path.route-crayon { filter: url(#prevol-crayon); }
@@ -1127,6 +1130,7 @@ body.mode-local #alternates-container { display: none !important; }
 .para-ref { position: absolute; left: 100%; top: -0.45em; margin-left: 1px; color: var(--carte-rouge-para); font-family: 'DM Sans', 'DM Sans Repli', Verdana, sans-serif; font-weight: 400; line-height: 1; white-space: nowrap; pointer-events: none; text-shadow: 0 0 2px var(--blanc), 0 0 2px var(--blanc), 0 0 2px var(--blanc); }
 #regional-map:is([data-base-layer="satellite"], [data-base-layer="ign-ortho"]) .para-ref { text-shadow: none; }
 /* Parachute sur un aérodrome (en haut à gauche du terrain) : référence à gauche, côté extérieur */
+.para-cable { position: absolute; left: 50%; top: 100%; transform: translateX(-50%); font-family: 'DM Sans', 'DM Sans Repli', Verdana, sans-serif; font-style: italic; font-weight: 500; line-height: 1; white-space: nowrap; pointer-events: none; text-shadow: 0 0 2px var(--blanc), 0 0 2px var(--blanc), 0 0 2px var(--blanc); }
 .para-ref.para-ref-g { left: auto; right: 100%; margin: 0 1px 0 0; }
 .para-ref.para-ref-dedans { right: auto; margin: 0; transform: translate(-50%, -50%); line-height: 1; font-weight: 500; letter-spacing: -0.04em; }
 /* Fiche parachutage : un bloc par volume (limites, horaires), puis les remarques en paragraphes et listes */
@@ -4729,3 +4733,7 @@ html.theme-light #regional-map-panel .gps-map-btn.active { background: #1D4ED8 !
     border: 1px solid rgb(var(--rgb-ambre) / 0.55);
 }
 html.theme-light .azba-etat { color: var(--c-warn); }
+
+.survol-symbole { background: none; border: 0; }
+.survol-hauteur { background: none; border: 0; }
+.survol-hauteur span { position: absolute; left: 9px; top: -7px; white-space: nowrap; font-family: 'DM Sans', 'DM Sans Repli', Verdana, sans-serif; font-weight: 700; font-size: 11px; line-height: 1; color: var(--rouge-600); text-shadow: 0 0 2px var(--blanc), 0 0 2px var(--blanc); }

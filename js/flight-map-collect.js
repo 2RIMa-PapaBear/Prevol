@@ -3,7 +3,7 @@ import { chargerJson } from './json-compresse.js';
 import {
     AIRSPACE_STYLE, AIRSPACE_GROUPS, styleEspaceControle, espaceControleNonRepresente, _ltaHorsCarte, MAX_BASE_FT, _limitFt, _limitTxt, _rdpKey,
     _expandFileItem, _decodeType, _decodeIcaoClass, _geometryToLatLngs, fetchAirspacesForBbox, espacesIncomplets,
-    _ctrLabelNom, _ctrLabelAlt, _ctrLabelFreq, zoneSunTimes,
+    _ctrLabelNom, _ctrLabelAlt, _ctrLabelAltDouble, _ctrLabelFreq, zoneSunTimes,
 } from './airspaces.js';
 import { zoneActiveToday, zoneActivation } from './azba.js';
 import { zonePPermanente, routeTraverseAnneau } from './route-zones.js';
@@ -12,7 +12,7 @@ import { loadZoneFreqServices, zoneFreqInfo, terrainFreqText } from './airspace-
 import { parseRadioPoints } from './radio-points.js';
 import { loadSiaAux, getSiaAirfield, getSiaRunways } from './sia-data.js';
 import { classifyOaciSymbol, oaciRunwayBearing, oaciLongueurPisteDur, oaciNomCarte, oaciLongueurHm } from './oaci-symbols.js';
-import { referenceRdp } from './rdp-etiquettes.js';
+import { referenceRdp, zoneFaibleSuperficie, altitudesRdp, rtbaNuitSeule } from './rdp-etiquettes.js';
 import { triangleIfrPoints } from './ifr-triangles.js';
 const _hexRgb = (h) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
 const SCREEN_COLORS = Object.fromEntries(
@@ -61,6 +61,7 @@ export function normalizeZones(items, { notams = [], now = Date.now(), services 
         if (allowed && !allowed.has(kind0) && !allumee()) continue;
 
         const kind = kind0;
+        const rtbaActive = kind === 'RESTRICTED' && !!as.rtba && allumee();
         const color = PRINT_COLORS[kind] || PRINT_COLORS.OTHER;
         const dashedAzba = notams.length > 0
             && !zoneActiveToday({ hor: as.hor, key: _rdpKey(as.name) }, notams, now, zoneSunTimes(as, now));
@@ -97,6 +98,8 @@ export function normalizeZones(items, { notams = [], now = Date.now(), services 
             ? { color: SIVC, w: 2.0, dash: [2, 4.5] }
             : (kind === 'RMZ' || kind === 'TMZ')
                 ? { color: DARK, w: 1.0, dash: [3, 3, 8, 3] }
+                : kind === 'ATZ'
+                ? { color: _hexRgb(style.color), w: 1.0, dash: [0.01, 2.2], cap: 'round' }
                 : kind === 'CTR'
                     ? { color: DARK, w: 0.5, dash: [8, 3] }
                     : MARKED.has(kind)
@@ -113,18 +116,36 @@ export function normalizeZones(items, { notams = [], now = Date.now(), services 
             crosses: false,
             slashes: SLASH.has(kind),
             hachures: HACHURES.has(kind),
+            quadrillage: !!style.quadrillage,
+            rtba: rtbaActive,
+            nuitSeule: rtbaActive && rtbaNuitSeule(as.horTxt),
+            lignesRtba: rtbaActive
+                ? altitudesRdp(as.lowerLimit ?? as.lower, as.upperLimit ?? as.upper, as.altitudeMax, as.gestionnaire, { plancher2: as.lowerLimit2, plafond2: as.upperLimit2 }) : null,
+            croix: HACHURES.has(kind) && rings.every((r) => zoneFaibleSuperficie(r)),
             // Zones R, P, D : référence (« R 278 ») posée au centre de la zone, ou à côté avec un trait de rappel.
-            ref: HACHURES.has(kind) ? referenceRdp(as.name || as.designator) : null,
+            // RMZ, TMZ et ATZ : leur seul type, comme sur la carte OACI.
+            ref: HACHURES.has(kind) ? referenceRdp(as.name || as.designator)
+                : (kind === 'RMZ' || kind === 'TMZ' || kind === 'ATZ') ? kind : null,
+            refCouleur: (kind === 'RMZ' || kind === 'TMZ' || kind === 'ATZ') ? (kind === 'ATZ' ? _hexRgb(style.color) : DARK) : null,
+            refAltitudes: kind === 'ATZ' ? altitudesRdp(as.lowerLimit ?? as.lower, as.upperLimit ?? as.upper) : null,
             weight: PRINT_WEIGHT[kind] ?? 0.7,
             dashed: dashedAzba || kind === 'SIV',
             // CTR et TMA : nom et altitudes comme sur la carte (« CTR 2 St NAZAIRE », « SFC - 1500 »),
             // classe dans un carré de la couleur de la zone.
             label: ctrTma ? _ctrLabelNom(as.name || as.designator || style.label, kind) : zoneMapLabel(as, kind, style),
             cls,
-            sub: ctrTma ? _ctrLabelAlt(lo, up || '∞') : (up ? `${lo} - ${up}` : lo),
+            sub: ctrTma ? _ctrLabelAltDouble(as, lo, up || '∞') : (up ? `${lo} - ${up}` : lo),
             kind,
             freq,
         });
+    }
+    const sigZone = (z) => z.rings.map((r) => r.map(([la, lo]) => la.toFixed(4) + ',' + lo.toFixed(4)).join(';')).join('|');
+    const rmz = new Map();
+    for (const z of out) if (z.kind === 'RMZ') rmz.set(sigZone(z), z);
+    for (const z of out) {
+        if (z.kind !== 'TMZ') continue;
+        const r = rmz.get(sigZone(z));
+        if (r) { r.ref = 'RMZ-TMZ'; z.ref = 'RMZ-TMZ'; }
     }
     return out;
 }
@@ -331,6 +352,48 @@ export async function collectActivites(bounds, kinds = null) {
     }
     return out;
 }
+async function _lireDonnee(fichier) {
+    if (typeof document === 'undefined') {
+        const { default: fs } = await import('node:fs');
+        const { default: path } = await import('node:path');
+        const { fileURLToPath } = await import('node:url');
+        const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+        return JSON.parse(fs.readFileSync(path.join(root, 'data', fichier), 'utf8'));
+    }
+    return chargerJson(`data/${fichier}`);
+}
+
+export async function collectSurvols(bounds) {
+    const m = 0.1;
+    const dedans = ([la, lo]) => la >= bounds.minLat - m && la <= bounds.maxLat + m && lo >= bounds.minLon - m && lo <= bounds.maxLon + m;
+    let d = null, parcs = [];
+    try { d = await _lireDonnee('survol-reglemente.json'); } catch { d = null; }
+    try { parcs = (await _lireDonnee('parcs-nationaux.json'))?.items || []; } catch { parcs = []; }
+    return {
+        prn: (d?.prn || []).filter((i) => (i.c ? i.c.some(dedans) : dedans(i.p))),
+        sur: (d?.sur || []).filter((i) => dedans(i.p)),
+        parcs: parcs.filter((p) => p.polygones.some((poly) => poly[0].some(dedans))),
+    };
+}
+
+export async function collectLimitesFir(bounds) {
+    let json = null;
+    try {
+        if (typeof document === 'undefined') {
+            const { default: fs } = await import('node:fs');
+            const { default: path } = await import('node:path');
+            const { fileURLToPath } = await import('node:url');
+            const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+            json = JSON.parse(fs.readFileSync(path.join(root, 'data', 'fir-limites.json'), 'utf8'));
+        } else {
+            json = await chargerJson('data/fir-limites.json');
+        }
+    } catch { return []; }
+    const m = 0.2;
+    const dedans = ([la, lo]) => la >= bounds.minLat - m && la <= bounds.maxLat + m && lo >= bounds.minLon - m && lo <= bounds.maxLon + m;
+    return (json?.lignes || []).filter((l) => l.c.some(dedans));
+}
+
 export async function collectTrianglesIfr(bounds) {
     let json = null;
     try {
@@ -392,10 +455,12 @@ export async function buildFlightMapData({
     // Activités aériennes : toujours reprises, comme sur la carte où elles s'affichent d'office dès le zoom 10.
     const activites = await collectActivites(bounds);
     const trianglesIfr = await collectTrianglesIfr(bounds);
+    const limitesFir = sansGroupe ? [] : await collectLimitesFir(bounds);
+    const survols = sansGroupe ? null : await collectSurvols(bounds);
     return {
         isFr, generatedLabel, routeLabel,
         bounds, tiles,
-        route: routeT, alternates: alternatesT, zones, legend, navaids, activites, trianglesIfr,
+        route: routeT, alternates: alternatesT, zones, legend, navaids, activites, trianglesIfr, limitesFir, survols,
         legendNote: [
             espacesKo ? (isFr ? 'ESPACES AÉRIENS INCOMPLETS : données non chargées, vérifiez la carte VAC et l\u2019AIP'
                 : 'INCOMPLETE AIRSPACE: data not loaded, check the VAC chart and the AIP') : '',

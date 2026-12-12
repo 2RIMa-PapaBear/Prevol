@@ -29,6 +29,28 @@ export function planeurTraces(c = PLANEUR_COULEUR) {
         + 'M60,30 L70,33.5 L57,35.5 L14,47.6 L6,47.8 L6,46 Z"/>';
 }
 export const planeurSurTerrain = paraSurTerrain;
+const _remarques = (site) => (site?.volumes || []).flatMap((v) => v.rem || []).join(' ');
+// Légende SCAN OACI 2026 : vélisurface (site que l'export SIA désigne ainsi), cercle rouge tireté et point central.
+export const planeurVelisurface = (site) => /v[ée]lisurface/i.test(`${site?.nom || ''} ${_remarques(site)}`);
+// Légende SCAN OACI 2026 : « CABLE » à côté d'une activité treuillée, quand les remarques SIA le précisent.
+export const planeurTreuille = (site) => /treuil|c[âa]ble/i.test(_remarques(site));
+export const VELISURFACE_VB = { x: 0, y: 0, w: 24, h: 24, cx: 12, cy: 12 };
+export const velisurfaceTaille = (zoom) => (zoom >= 10 ? { h: 20, ref: 14 } : { h: 17, ref: 12 });
+export function velisurfaceTraces(c = PLANEUR_COULEUR) {
+    const R = 11, r = 8.6, n = 10, plein = 0.58, pas = 4, f = (x) => x.toFixed(2);
+    const p = (rr, a) => `${f(12 + rr * Math.cos(a))},${f(12 + rr * Math.sin(a))}`;
+    let d = '';
+    for (let i = 0; i < n; i++) {
+        const a0 = i / n * 2 * Math.PI, a1 = a0 + plein * 2 * Math.PI / n;
+        const ext = [], int = [];
+        for (let k = 0; k <= pas; k++) { const a = a0 + (a1 - a0) * k / pas; ext.push(p(R, a)); int.unshift(p(r, a)); }
+        d += `M${ext.join(' L')} L${int.join(' L')} Z `;
+    }
+    const pt = [];
+    for (let k = 0; k < 8; k++) pt.push(p(1.9, k * Math.PI / 4));
+    d += `M${pt.join(' L')} Z`;
+    return `<path fill="${c}" d="${d}"/>`;
+}
 
 // Câble de treuillage en clair : commun avec le vol libre, et autres treuillages sur le même terrain.
 // site.cable = { commun: ['vol libre'], voisins: [{ ref: '924-2', activite: 'vol libre' }] }

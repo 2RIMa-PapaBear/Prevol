@@ -10,9 +10,11 @@ import { radionavFreqText, TACAN_PDF_PATH, VORTACAN_PDF_PATH } from './oaci-radi
 import { ROSE_KINDS, roseVorGeometrie, declinaisonGeomag } from './rose-vor.js';
 import { oaciSymbolDrawPdf, _oaciEtiquettesAGauche } from './oaci-symbols.js';
 import { _crossSegments2D } from './zone-crosses.js';
-import { ACTIVITES_SYMBOLES, placerActivites, couleurActivite, referenceDedans } from './activites-symboles.js';
+import { ACTIVITES_SYMBOLES, placerActivites, couleurActivite, referenceDedans, symboleActivite, activiteCable } from './activites-symboles.js';
 import { dessinerSvgPdf } from './pdf-svg.js';
-import { placerEtiquettesRdp } from './rdp-etiquettes.js';
+import { placerEtiquettesRdp, RTBA_STYLE } from './rdp-etiquettes.js';
+import { traitsLimite } from './fir-limites.js';
+import { SURVOL_COULEUR, sensInterieur, hauteurSurvolTexte, centreAnneau } from './survol-reglemente.js';
 
 const INK = [17, 24, 39];
 const MUTED = [100, 116, 139];
@@ -102,7 +104,7 @@ function _hex(c) { return Array.isArray(c) ? c : [16, 24, 40]; }
 function _label(doc, txt, x, y, opt = {}) {
     if (!txt) return;
     const size = opt.size ?? 7;
-    const font = opt.bold ? 'bold' : (opt.italic ? 'italic' : 'normal');
+    const font = opt.bold && opt.italic ? 'bolditalic' : opt.bold ? 'bold' : (opt.italic ? 'italic' : 'normal');
     doc.setFont('helvetica', font);
     doc.setFontSize(size);
     let t = String(txt);
@@ -132,7 +134,7 @@ function _ringPath(doc, ring, xy, style) {
 // l'intérieur de la zone ; même sens de parcours pour tous, sinon leurs recouvrements feraient des trous.
 // Mesures : celles de la carte (bande 8,5 px, pas 5/1,3 px, trait 1,2 px) à l'échelle du PDF (0,383 pt par px).
 const HACHURE_PDF = { bande: 3.25, pas: 1.47, trait: 0.46 };
-function _hachuresPdf(doc, rings, xy, color, area) {
+function _hachuresPdf(doc, rings, xy, color, area, quadrillage = false) {
     const w = HACHURE_PDF.bande;
     const anneaux = rings.map((r) => r.map((p) => xy(p[0], p[1])));
     let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
@@ -162,6 +164,30 @@ function _hachuresPdf(doc, rings, xy, color, area) {
     // Traits « / » : x + y = c, espacés de pas perpendiculairement.
     const dc = HACHURE_PDF.pas * Math.SQRT2;
     for (let c = Math.floor((x0 + y0) / dc) * dc; c <= x1 + y1; c += dc) doc.line(c - y1, y1, c - y0, y0);
+    // Zone P (légende SCAN OACI 2026) : quadrillage, traits « \\ » en plus.
+    if (quadrillage) for (let c = Math.floor((x0 - y1) / dc) * dc; c <= x1 - y0; c += dc) doc.line(c + y0, y0, c + y1, y1);
+    doc.restoreGraphicsState();
+}
+// RTBA (légende SCAN OACI 2026) : hachures larges sur toute la zone, mesures de la carte à l'échelle du PDF.
+const RTBA_PDF = { pas: RTBA_STYLE.pas * 0.383, trait: RTBA_STYLE.trait * 0.383, bord: 1.2, tirets: [4.6, 2.7] };
+function _rtbaPdf(doc, rings, xy, color, area) {
+    const anneaux = rings.map((r) => r.map((p) => xy(p[0], p[1])));
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    for (const a of anneaux) for (const [x, y] of a) {
+        x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y);
+    }
+    x0 = Math.max(x0, area.x); y0 = Math.max(y0, area.y);
+    x1 = Math.min(x1, area.x + area.w); y1 = Math.min(y1, area.y + area.h);
+    if (x1 <= x0 || y1 <= y0) return;
+    doc.saveGraphicsState();
+    for (const a of anneaux) _ringPathPts(doc, a);
+    doc.clip(); doc.discardPath();
+    doc.setGState(new doc.GState({ opacity: RTBA_STYLE.opacite, 'stroke-opacity': RTBA_STYLE.opacite }));
+    doc.setDrawColor(..._hex(color));
+    doc.setLineWidth(RTBA_PDF.trait);
+    doc.setLineDashPattern([], 0);
+    const dc = RTBA_PDF.pas * Math.SQRT2;
+    for (let c = Math.floor((x0 + y0) / dc) * dc; c <= x1 + y1; c += dc) doc.line(c - y1, y1, c - y0, y0);
     doc.restoreGraphicsState();
 }
 function _ringPathPts(doc, pts) {
@@ -172,6 +198,68 @@ function _ringPathPts(doc, pts) {
 // Symboles d'activités (parachutage, voltige, ballon, aéromodélisme, planeurs), dessinés comme sur la carte
 // au zoom 10 et à l'échelle du PDF, placés sans se recouvrir ni recouvrir les terrains et radiophares.
 const ACTIVITE_PDF_K = 0.36;
+const SURVOL_PDF = { trait: 0.6, pas: 5.5, long: 1.4, rayon: 0.55, symbole: 5.6, taille: 5.6 };
+function _survolsPdf(doc, s, xy) {
+    if (!s) return;
+    const rouge = [parseInt(SURVOL_COULEUR.slice(1, 3), 16), parseInt(SURVOL_COULEUR.slice(3, 5), 16), parseInt(SURVOL_COULEUR.slice(5, 7), 16)];
+    const hauteur = (x, y, txt) => { if (txt) _label(doc, txt, x + SURVOL_PDF.symbole / 2 + 1, y + 1.8, { size: SURVOL_PDF.taille, bold: true, color: rouge }); };
+    const contour = (anneau) => {
+        const pts = [...anneau, anneau[0]].map(([la, lo]) => xy(la, lo));
+        doc.setDrawColor(...rouge);
+        doc.setFillColor(...rouge);
+        doc.setLineWidth(SURVOL_PDF.trait);
+        doc.setLineDashPattern([], 0);
+        doc.lines(pts.slice(1).map((q, i) => [q[0] - pts[i][0], q[1] - pts[i][1]]), pts[0][0], pts[0][1], [1, 1], 'S', false);
+        for (const [, , x, y] of traitsLimite(pts, sensInterieur(anneau), SURVOL_PDF)) doc.circle(x, y, SURVOL_PDF.rayon, 'F');
+    };
+    for (const parc of s.parcs || []) {
+        let plus = null;
+        for (const poly of parc.polygones) { contour(poly[0]); if (!plus || poly[0].length > plus.length) plus = poly[0]; }
+        if (plus) { const [x, y] = xy(...centreAnneau(plus)); hauteur(x, y, hauteurSurvolTexte(parc)); }
+    }
+    const r = SURVOL_PDF.symbole / 2;
+    for (const item of s.prn || []) {
+        if (item.c) {
+            contour(item.c);
+            const [x, y] = xy(...centreAnneau(item.c));
+            hauteur(x, y, hauteurSurvolTexte(item));
+            continue;
+        }
+        const [x, y] = xy(item.p[0], item.p[1]);
+        doc.setFillColor(255, 255, 255);
+        doc.setDrawColor(...rouge);
+        doc.setLineWidth(0.65);
+        doc.circle(x, y, r * 0.8, 'FD');
+        doc.setFillColor(...rouge);
+        doc.circle(x, y, r * 0.27, 'F');
+        hauteur(x, y, hauteurSurvolTexte(item));
+    }
+    for (const item of s.sur || []) {
+        const [x, y] = xy(item.p[0], item.p[1]);
+        doc.setFillColor(...rouge);
+        doc.rect(x - r, y - r, 2 * r, 2 * r, 'F');
+        doc.setFillColor(255, 255, 255);
+        doc.circle(x, y, r * 0.6, 'F');
+        doc.setFillColor(...rouge);
+        doc.circle(x, y, r * 0.27, 'F');
+        hauteur(x, y, hauteurSurvolTexte(item));
+    }
+}
+
+const FIR_PDF = { trait: 0.6, pas: 16, long: 2.4 };
+function _limitesFirPdf(doc, lignes, xy) {
+    if (!lignes?.length) return;
+    doc.setDrawColor(0, 0, 0);
+    doc.setLineWidth(FIR_PDF.trait);
+    doc.setLineDashPattern([], 0);
+    doc.setLineCap('butt');
+    for (const l of lignes) {
+        const pts = l.c.map(([la, lo]) => xy(la, lo));
+        doc.lines(pts.slice(1).map((q, i) => [q[0] - pts[i][0], q[1] - pts[i][1]]), pts[0][0], pts[0][1], [1, 1], 'S', false);
+        for (const [x1, y1, x2, y2] of traitsLimite(pts, -l.g, FIR_PDF)) doc.line(x1, y1, x2, y2);
+    }
+}
+
 function _triangleIfrPdf(doc, pts, xy) {
     const [a, g, d] = pts.map(([la, lo]) => xy(la, lo));
     const pas = 1.6;
@@ -224,8 +312,9 @@ function _activitesPdf(doc, activites, xy, area, occupes) {
         if (!ACTIVITES_SYMBOLES[a.kind] || !Number.isFinite(a.site?.lat) || !Number.isFinite(a.site?.lon)) continue;
         const [x, y] = xy(a.site.lat, a.site.lon);
         if (x < area.x + 4 || x > area.x + area.w - 4 || y < area.y + 4 || y > area.y + area.h - 4) continue;
-        const t = ACTIVITES_SYMBOLES[a.kind].taille(10);
-        ent.push({ kind: a.kind, site: a.site, x, y, h: t.h * K, ref: t.ref * K });
+        const kind = symboleActivite(a.kind, a.site);
+        const t = ACTIVITES_SYMBOLES[kind].taille(10);
+        ent.push({ kind, site: a.site, x, y, h: t.h * K, ref: t.ref * K });
     }
     const places = placerActivites(ent, { k: K, occupes });
     const boites = [];
@@ -256,6 +345,14 @@ function _activitesPdf(doc, activites, xy, area, occupes) {
             doc.text(ref, tx, ty + e.ref * 0.78);
             boites.push({ x: tx, y: ty, w: tw, h: e.ref });
         }
+        if (activiteCable(e.kind, e.site)) {
+            const tc = e.ref * 0.8;
+            doc.setFont('helvetica', 'italic');
+            doc.setFontSize(tc);
+            doc.setTextColor(..._hexRgb(couleur));
+            doc.text('CABLE', ox + p.w / 2, oy + p.h + tc * 0.85, { align: 'center' });
+            boites.push({ x: ox + p.w / 2 - doc.getTextWidth('CABLE') / 2, y: oy + p.h, w: doc.getTextWidth('CABLE'), h: tc });
+        }
         boites.push({ x: ox, y: oy, w: p.w, h: p.h });
     });
     doc.setTextColor(...INK);
@@ -271,11 +368,40 @@ const RDP_PDF = { taille: 6, ligne: 6.6, pad: 1.2, barre: 19, ecartBarre: 1.4, c
 function _rdpEtiquettesPdf(doc, zones, area, occupes) {
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(RDP_PDF.taille);
-    const mesure = (lignes, blocs = []) => ({
-        w: Math.max(blocs.some((b) => b.barre || b.souligne) ? RDP_PDF.barre : 0, ...lignes.map((l) => doc.getTextWidth(l))) + 2 * RDP_PDF.pad
-            + (blocs.some((b) => b.freq) ? 2 * RDP_PDF.cadre : 0),
-        h: lignes.length * RDP_PDF.ligne + 0.8 + Math.max(0, blocs.filter((b) => b.nom).length - 1) * RDP_PDF.ecartSousBlocs,
+    const sousBlocsDe = (blocs) => {
+        const sous = [];
+        for (const l of blocs) {
+            if (l.nom || !sous.length) sous.push([]);
+            sous[sous.length - 1].push(l);
+        }
+        return sous;
+    };
+    const partsRtba = (b) => ({
+        alt: b.filter((l) => l.altMax),
+        frac: b.filter((l) => !l.nom && !l.altMax && !l.freq && !l.indicatif),
+        reste: b.filter((l) => l.freq || l.indicatif),
     });
+    const tw = (t) => doc.getTextWidth(t);
+    const lignesRtba = (b) => { const { alt, frac, reste } = partsRtba(b); return alt.length + Math.max(1, frac.length) + reste.length; };
+    const largeurFrac = (frac) => Math.max(RDP_PDF.barre, ...frac.map((l) => tw(l.t)));
+    const mesure = (lignes, blocs = []) => {
+        const sous = sousBlocsDe(blocs.length ? blocs : lignes.map((t) => ({ t })));
+        let w = 0, n = 0;
+        for (const b of sous) {
+            if (b[0].rtba) {
+                const { alt, frac, reste } = partsRtba(b);
+                w = Math.max(w, ...alt.map((l) => tw(l.t)), tw(b[0].t) + 1.5 + largeurFrac(frac), ...reste.map((l) => tw(l.t)));
+                n += lignesRtba(b);
+            } else {
+                w = Math.max(w, b.some((l) => l.barre || l.souligne) ? RDP_PDF.barre : 0, ...b.map((l) => tw(l.t)));
+                n += b.length;
+            }
+        }
+        return {
+            w: w + 2 * RDP_PDF.pad + (blocs.some((b) => b.freq) ? 2 * RDP_PDF.cadre : 0),
+            h: n * RDP_PDF.ligne + 0.8 + Math.max(0, sous.length - 1) * RDP_PDF.ecartSousBlocs,
+        };
+    };
     const vue = { x0: area.x + 3, y0: area.y + 3, x1: area.x + area.w - 3, y1: area.y + area.h - 3 };
     const cadre = { x0: area.x, y0: area.y, x1: area.x + area.w, y1: area.y + area.h };
     const poses = placerEtiquettesRdp(zones, { vue, cadre, occupes, mesure, marge: 1, ecarts: [4, 6, 9, 14, 20], bande: HACHURE_PDF.bande });
@@ -288,18 +414,48 @@ function _rdpEtiquettesPdf(doc, zones, area, occupes) {
             doc.rect(p.x, p.y, p.w, p.h, 'F');
             doc.restoreGraphicsState();
         }
-        const blocs = p.blocs?.length ? p.blocs : p.lignes.map((t) => ({ t }));
+        const blocs0 = p.blocs?.length ? p.blocs : p.lignes.map((t) => ({ t }));
         const cx = p.x + p.w / 2;
         let y = p.y, debut = null;
         const sousBlocs = [];
+        const blocs = [];
+        for (const b of sousBlocsDe(blocs0)) {
+            if (!b[0].rtba) { blocs.push(...b); continue; }
+            blocs.push({ rtbaBloc: b });
+        }
         blocs.forEach((b, i) => {
+            if (b.rtbaBloc) {
+                if (i > 0) y += RDP_PDF.ecartSousBlocs;
+                const { alt, frac, reste } = partsRtba(b.rtbaBloc);
+                const nom = b.rtbaBloc[0];
+                const opt = { size: RDP_PDF.taille, bold: true, color: col, align: 'center' };
+                for (const l of alt) { y += RDP_PDF.ligne; _label(doc, l.t, cx, y - 1.2, opt); }
+                doc.setFont('helvetica', 'bold');
+                doc.setFontSize(RDP_PDF.taille);
+                const wn = tw(nom.t), wf = largeurFrac(frac), x0 = cx - (wn + 1.5 + wf) / 2, fx = x0 + wn + 1.5 + wf / 2;
+                const nf = Math.max(1, frac.length);
+                _label(doc, nom.t, x0, y + nf * RDP_PDF.ligne / 2 + RDP_PDF.ligne / 2 - 1.2, { ...opt, align: 'left' });
+                for (const l of frac) {
+                    y += RDP_PDF.ligne;
+                    _label(doc, l.t, fx, y - 1.2, opt);
+                    if (l.barre || l.souligne) {
+                        doc.setDrawColor(...col);
+                        doc.setLineWidth(0.6);
+                        doc.line(fx - wf / 2, y - 1.2 + RDP_PDF.ecartBarre, fx + wf / 2, y - 1.2 + RDP_PDF.ecartBarre);
+                    }
+                }
+                if (!frac.length) y += RDP_PDF.ligne;
+                for (const l of reste) { y += RDP_PDF.ligne; _label(doc, l.t, cx, y - 1.2, { ...opt, size: l.freq ? RDP_PDF.taille + 0.8 : RDP_PDF.taille }); }
+                debut = null;
+                return;
+            }
             if (b.nom && i > 0) y += RDP_PDF.ecartSousBlocs;
             if (b.nom || debut == null) { debut = { haut: y, freq: false }; sousBlocs.push(debut); }
             y += RDP_PDF.ligne;
             debut.bas = y;
             if (b.freq) { debut.freq = true; debut.basCadre = y; }
-            _label(doc, b.t, cx, y - 1.2, { size: b.freq ? RDP_PDF.taille + 0.8 : RDP_PDF.taille, bold: true, color: col, align: 'center' });
-            doc.setDrawColor(...col);
+            _label(doc, b.t, cx, y - 1.2, { size: b.freq ? RDP_PDF.taille + 0.8 : RDP_PDF.taille, bold: true, italic: !!b.italique, color: b.couleur || col, align: 'center' });
+            doc.setDrawColor(...(b.couleur || col));
             doc.setLineDashPattern([], 0);
             if (b.barre || b.souligne) {
                 doc.setLineWidth(0.6);
@@ -314,11 +470,12 @@ function _rdpEtiquettesPdf(doc, zones, area, occupes) {
             for (const yy of [h0, h1]) { doc.line(x0, yy, x0 + 2.2, yy); doc.line(x1 - 2.2, yy, x1, yy); }
         }
         if (p.dedans || !p.trait) continue;
-        doc.setDrawColor(...col);
+        const ct = blocs[0]?.couleur || col;
+        doc.setDrawColor(...ct);
         doc.setLineWidth(0.6);
         doc.setLineDashPattern([], 0);
         doc.line(p.trait.x1, p.trait.y1, p.trait.x2, p.trait.y2);
-        doc.setFillColor(...col);
+        doc.setFillColor(...ct);
         doc.circle(p.trait.x2, p.trait.y2, 1.1, 'F');
     }
 }
@@ -519,6 +676,8 @@ export function drawFlightMapPage(doc, d) {
         }
     }
     const hasTiles = !!(d.tiles && (d.tiles.single || (d.tiles.grid && d.tiles.grid.images.length)));
+    _limitesFirPdf(doc, d.limitesFir, xy);
+    _survolsPdf(doc, d.survols, xy);
     const labelCands = [];
     const rdpZones = [];
     const decimer = (zone) => {
@@ -565,15 +724,48 @@ export function drawFlightMapPage(doc, d) {
             for (const ring of dec) _ringPath(doc, ring, xy, 'F');
             doc.restoreGraphicsState();
         }
+        if (zone.croix) {
+            let sx = 0, sy = 0, n = 0;
+            for (const ring of dec) for (const p of ring) { const q = xy(p[0], p[1]); sx += q[0]; sy += q[1]; n++; }
+            const cx = sx / n, cy = sy / n, k = 3.2;
+            doc.setDrawColor(..._hex(zone.color));
+            doc.setLineWidth(0.95);
+            doc.setLineDashPattern([], 0);
+            doc.line(cx - k, cy, cx + k, cy);
+            doc.line(cx, cy - k, cx, cy + k);
+            if (zone.ref) rdpZones.push({ nom: zone.ref, pts: [{ x: cx - 1.5, y: cy - 1.5 }, { x: cx + 1.5, y: cy - 1.5 }, { x: cx + 1.5, y: cy + 1.5 }, { x: cx - 1.5, y: cy + 1.5 }], color: zone.color });
+            continue;
+        }
+        if (zone.rtba && typeof doc.GState === 'function') {
+            _rtbaPdf(doc, dec, xy, zone.color, map);
+            if (zone.nuitSeule) {
+                doc.setDrawColor(...[1, 3, 5].map((i) => parseInt(RTBA_STYLE.rose.slice(i, i + 2), 16)));
+                doc.setLineWidth(RTBA_PDF.bord);
+                doc.setLineDashPattern([], 0);
+                for (const ring of dec) _ringPath(doc, ring, xy, 'S');
+            }
+            doc.setDrawColor(..._hex(zone.color));
+            doc.setLineWidth(RTBA_PDF.bord);
+            doc.setLineDashPattern(zone.nuitSeule ? RTBA_PDF.tirets : [], 0);
+            for (const ring of dec) _ringPath(doc, ring, xy, 'S');
+            doc.setLineDashPattern([], 0);
+            if (zone.ref) for (const ring of dec) rdpZones.push({
+                nom: zone.ref, pts: ring.map((p) => { const q = xy(p[0], p[1]); return { x: q[0], y: q[1] }; }), color: zone.color,
+                lignes: [{ t: zone.ref, nom: true, rtba: true }, ...(zone.lignesRtba || [])],
+            });
+            continue;
+        }
         const stroke = ls || { color: _hex(zone.color), w: zone.weight ?? 0.7, dash: null };
         const dash = stroke.dash || (zone.dashed && !ls ? [2.6, 1.8] : (zone.dashed ? stroke.dash : null));
         doc.setDrawColor(...(stroke.color || _hex(zone.color)));
         doc.setLineWidth(stroke.w);
         doc.setLineDashPattern(dash || [], 0);
+        if (stroke.cap) doc.setLineCap(stroke.cap);
         for (const ring of dec) _ringPath(doc, ring, xy, 'S');
+        if (stroke.cap) doc.setLineCap('butt');
         doc.setLineDashPattern([], 0);
         if (zone.hachures && typeof doc.GState === 'function') {
-            _hachuresPdf(doc, dec, xy, stroke.color || _hex(zone.color), map);
+            _hachuresPdf(doc, dec, xy, stroke.color || _hex(zone.color), map, !!zone.quadrillage);
         } else if (zone.crosses || zone.slashes) {
             const PC = { size: 4.6, spacing: 4.6 * Math.SQRT1_2, inset: 4.6 * Math.SQRT1_2 / 2 + 0.15 };
             doc.setDrawColor(...(stroke.color || _hex(zone.color)));
@@ -588,7 +780,10 @@ export function drawFlightMapPage(doc, d) {
             }
         }
         if (zone.ref) {
-            for (const ring of dec) rdpZones.push({ nom: zone.ref, pts: ring.map((p) => { const q = xy(p[0], p[1]); return { x: q[0], y: q[1] }; }), color: zone.color });
+            for (const ring of dec) rdpZones.push({
+                nom: zone.ref, pts: ring.map((p) => { const q = xy(p[0], p[1]); return { x: q[0], y: q[1] }; }), color: zone.color,
+                ...(zone.refCouleur ? { lignes: [{ t: zone.ref, nom: true, couleur: zone.refCouleur, italique: true }, ...(zone.refAltitudes || []).map((l) => ({ ...l, couleur: zone.refCouleur }))] } : {}),
+            });
             continue;
         }
         let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;

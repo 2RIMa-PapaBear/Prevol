@@ -183,7 +183,7 @@ export function oaciSymbolSvg(icon, bearing, longueurM = null) {
             + `<circle cx="50" cy="50" r="${r}" fill="${c}"/>`
             + `<g transform="rotate(${hdg} 50 50)"><rect x="${50 - chW / 2}" y="${50 - chHalf}" width="${chW}" height="${2 * chHalf}" fill="#fff"/></g>`;
     } else if (type === 'bande') {
-        core = anneau + interieur;
+        core = anneau.replace('fill="#fff"', 'fill="none"') + interieur;
     } else if (type === 'helistation') {
         const q = k * g;
         core = anneau + interieur
@@ -358,7 +358,7 @@ export function oaciSymbolDrawPdf(doc, icon, bearing, cx, cy, sizePt = 9, longue
     }
     doc.setFillColor(255, 255, 255);
     doc.setLineWidth(7 * s);
-    doc.circle(cx, cy, 34 * s, 'FD');
+    doc.circle(cx, cy, 34 * s, type === 'bande' ? 'S' : 'FD');
     if (st.doubleRing) {
         doc.setLineWidth(outerW * s);
         doc.circle(cx, cy, outerR * s, 'S');

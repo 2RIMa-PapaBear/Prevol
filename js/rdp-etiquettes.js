@@ -6,8 +6,39 @@
 // « LF- » des données openAIP. Null pour un nom qui n'est pas celui d'une zone R, P ou D.
 export function referenceRdp(nom) {
     const n = String(nom || '').trim().replace(/^LF-/i, '').replace(/\s+/g, ' ');
+    const cba = n.match(/^CBA ?(\d+[A-Z]*)\b/i);
+    if (cba) return `CBA ${cba[1].toUpperCase()}`;
     const m = n.match(/^([RDP]) ?(\d+)(.*)$/i);
     return m ? `${m[1].toUpperCase()} ${m[2]}${m[3]}`.trim() : null;
+}
+
+// Légende SCAN OACI 2026 : zone de faible superficie représentée par une croix (seuil retenu : 0,5 NM).
+export const ZONE_FAIBLE_SUPERFICIE_NM = 0.5;
+export function plusGrandeDimensionNm(ring) {
+    const pts = Array.isArray(ring) ? ring : [];
+    let max = 0;
+    for (let i = 0; i < pts.length; i++) for (let j = i + 1; j < pts.length; j++) {
+        const [la1, lo1] = pts[i], [la2, lo2] = pts[j];
+        const dy = (la2 - la1) * 60, dx = (lo2 - lo1) * 60 * Math.cos((la1 + la2) * Math.PI / 360);
+        max = Math.max(max, Math.hypot(dx, dy));
+    }
+    return max;
+}
+export const zoneFaibleSuperficie = (ring) => Array.isArray(ring) && ring.length >= 3 && plusGrandeDimensionNm(ring) < ZONE_FAIBLE_SUPERFICIE_NM;
+
+// Légende SCAN OACI 2026, RTBA réellement active (AZBA, NOTAM) : hachures larges sur toute la zone, bord épais ;
+// activable de nuit seulement, bord rouge et rose. Inactive : dessinée comme une zone R.
+export const RTBA_STYLE = { bordPx: 3, pas: 9, trait: 3, opacite: 0.5, rose: '#F4B6BC', tirets: '12 7' };
+
+// Légende SCAN OACI 2026 : RTBA activable de nuit uniquement. L'export SIA n'a pas de champ « nuit » : zone
+// dont chaque créneau d'horaire part du coucher du soleil (SS), finit au lever (SR) ou prolonge la nuit après minuit.
+const _BORNE = String.raw`(?:S[SR]\s*(?:[+-]\s*\d{1,3})?|\d{4})`;
+const _CRENEAU = new RegExp(`(${_BORNE})\\s*-\\s*(${_BORNE})`, 'g');
+export function rtbaNuitSeule(horTxt) {
+    const t = String(horTxt || '').replace(/SUM\s*:[^#\n]*/gi, '');
+    const creneaux = [...t.matchAll(_CRENEAU)].map((m) => [m[1].replace(/\s+/g, ''), m[2].replace(/\s+/g, '')]);
+    if (!creneaux.length) return false;
+    return creneaux.every(([a, b]) => /^SS/.test(a) || /^SR/.test(b) || (a === '0000' && /^\d{4}$/.test(b) && +b <= 600));
 }
 
 const PLAFOND_CARTE_OACI_FT = 11500;
@@ -24,14 +55,16 @@ const _texteLimite = (l) => {
     if (l.unit === 6) return `FL ${String(Math.round(+l.value)).padStart(3, '0')}`;
     return l.ref === 'ASFC' ? `${ft} ASFC` : String(ft);
 };
-export function altitudesRdp(plancher, plafond, altitudeMax = null, gestionnaire = null) {
+// Légende SCAN OACI 2026 : limite double, la plus haute des deux, valeur ASFC puis valeur publiée (« 1500 ASFC/2000 »).
+export const texteLimiteDouble = (texte, l2) => (l2 && Number.isFinite(+l2.value) ? `${Math.round(+l2.value)} ASFC/${texte}` : texte);
+export function altitudesRdp(plancher, plafond, altitudeMax = null, gestionnaire = null, { plancher2 = null, plafond2 = null } = {}) {
     const haut = _ftLimite(plafond), bas = _ftLimite(plancher);
     if (haut == null) return [];
     const out = [];
     if (Number.isFinite(altitudeMax) && altitudeMax > 0) out.push({ t: `ALT MAX : ${altitudeMax}`, altMax: true });
-    const plafondTxt = haut > PLAFOND_CARTE_OACI_FT && plafond.ref !== 'ASFC' ? '+' : _texteLimite(plafond);
+    const plafondTxt = haut > PLAFOND_CARTE_OACI_FT && plafond.ref !== 'ASFC' ? '+' : texteLimiteDouble(_texteLimite(plafond), plafond2);
     if (bas == null || bas <= 0) out.push({ t: plafondTxt, souligne: true });
-    else out.push({ t: plafondTxt, barre: true }, { t: _texteLimite(plancher) });
+    else out.push({ t: plafondTxt, barre: true }, { t: texteLimiteDouble(_texteLimite(plancher), plancher2) });
     if (gestionnaire?.freq) {
         out.push({ t: gestionnaire.freq, freq: true });
         if (gestionnaire.indicatif) out.push({ t: gestionnaire.indicatif, indicatif: true });

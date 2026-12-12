@@ -16,6 +16,8 @@ import { _oaciEtiquettesAGauche } from './oaci-symbols.js';
 export { OACI_VOISIN_NM, _oaciEtiquettesAGauche } from './oaci-symbols.js';
 import { createPrecipController } from './radar-layer.js';
 import { createAirspaceController } from './airspaces.js';
+import { monterLimitesFir } from './fir-layer.js';
+import { monterSurvolReglemente } from './survol-layer.js';
 import { monterJaugeAltitude, lireAltitudeJauge, signalerUtiliteJauge } from './jauge-altitude-carte.js';
 import { createRadioPointsController } from './radio-points-layer.js';
 import { createItinerairesVfrLayer } from './itineraires-vfr.js';
@@ -383,6 +385,8 @@ function _initLayerControls() {
     _airspaces.setPlafond(lireAltitudeJauge());
     monterJaugeAltitude(document.getElementById('regional-map'), (ft) => _airspaces?.setPlafond(ft));
     _airspaces.onFiltrage(signalerUtiliteJauge);
+    try { monterLimitesFir(_map, _airspaces); } catch (e) { console.error('fir layer failed:', e.message); }
+    try { monterSurvolReglemente(_map, _airspaces); } catch (e) { console.error('survol layer failed:', e.message); }
     try {
         const itineraires = createItinerairesVfrLayer(_map);
         try { mountIfrTrianglesLayer(_map, itineraires); } catch (e) { console.error('ifr triangles failed:', e.message); }

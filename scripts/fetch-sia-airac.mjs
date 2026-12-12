@@ -3,6 +3,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { remarquesAltitude, altitudeMaxRemarque, frequencesCentresMilitaires, frequenceGestionnaire } from './lib/remarques-altitude.mjs';
+import { limitesFir } from '../js/fir-limites.js';
+import { extraireSurvols } from './lib/survol-reglemente.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const args = Object.fromEntries(process.argv.slice(2).map(a => a.replace(/^--/, '').split('=').map(decodeURIComponent)));
@@ -141,6 +143,10 @@ each('Volume', (attrs, body) => {
         hor: txt(body, 'HorCode') || '',
         cl: (txt(body, 'Classe') || '').toUpperCase(),
         horTxt: txt(body, 'HorTxt') || '',
+        ...(/RTBA/i.test(txt(body, 'Rtba') || '') ? { rt: 1 } : {}),
+        // Limite double (« le plus haut des deux ») : seconde valeur sans unité, en ft ASFC (remarque de la TMA SAINT-YAN 1.4).
+        ...(Number.isFinite(parseFloat(txt(body, 'Plancher2'))) ? { lo2: parseFloat(txt(body, 'Plancher2')) } : {}),
+        ...(Number.isFinite(parseFloat(txt(body, 'Plafond2'))) ? { up2: parseFloat(txt(body, 'Plafond2')) } : {}),
         ...(TYPES_RPD.has(ty) ? rqAltitude(txt(body, 'Remarque')) : {}),
         g: { t: 1, c: [partie.ring] },
     });
@@ -148,6 +154,14 @@ each('Volume', (attrs, body) => {
 fs.writeFileSync(path.join(ROOT, 'data', 'sia-airspaces.json'), JSON.stringify({
     generatedAt: new Date().toISOString(), airac: effDate, count: zonesOut.length, items: zonesOut,
 }));
+const firs = [...espaces.entries()].filter(([lk, e]) => e.type === 'FIR' && lk.startsWith('[LF]'))
+    .flatMap(([, e]) => e.parties.map((p) => ({ nom: e.nom, ring: p.ring })));
+const firLignes = limitesFir(firs);
+fs.writeFileSync(path.join(ROOT, 'data', 'fir-limites.json'), JSON.stringify({ airac: effDate, lignes: firLignes }));
+console.log(`FIR : ${firs.length} → ${firLignes.length} limites → data/fir-limites.json`);
+const survols = extraireSurvols(xml);
+fs.writeFileSync(path.join(ROOT, 'data', 'survol-reglemente.json'), JSON.stringify({ airac: effDate, ...survols }));
+console.log(`survol réglementé : ${survols.prn.length} parcs et réserves, ${survols.sur.length} installations → data/survol-reglemente.json`);
 const withFreq = zonesOut.filter(z => z.f).length;
 console.log(`espaces : ${zonesOut.length} zones officielles (${withFreq} avec fréquence) → data/sia-airspaces.json`);
 const services = new Map();
