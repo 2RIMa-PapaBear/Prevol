@@ -24,31 +24,32 @@ export function etiquettesObstacle(o) {
 const _f = (v) => +v.toFixed(2);
 
 function _rayons(x, y, c) {
-    return [-90, -45, -135, 0, 180].map((a) => {
+    return [-90, -30, -150].map((a) => {
         const r = a * Math.PI / 180;
-        return `<path d="M${_f(x + Math.cos(r) * 3)} ${_f(y + Math.sin(r) * 3)} L${_f(x + Math.cos(r) * 6.5)} ${_f(y + Math.sin(r) * 6.5)}" fill="none" stroke="${c}" stroke-width="1.4"/>`;
+        return `<path d="M${_f(x + Math.cos(r) * 3)} ${_f(y + Math.sin(r) * 3)} L${_f(x + Math.cos(r) * 7)} ${_f(y + Math.sin(r) * 7)}" fill="none" stroke="${c}" stroke-width="1.4" stroke-linecap="round"/>`;
     }).join('');
 }
 
 function _pic(dx, eleve, demi, c) {
-    const x = 12 + dx, haut = eleve ? 8 : 16;
+    const x = 12 + dx, haut = eleve ? 7 : 15;
     const d = eleve
-        ? `M${_f(x - demi)} 30 Q${_f(x - 1)} 24 ${x} ${haut} Q${_f(x + 1)} 24 ${_f(x + demi)} 30`
+        ? `M${_f(x - demi)} 30 L${_f(x - 0.9)} 15 L${x} ${haut} L${_f(x + 0.9)} 15 L${_f(x + demi)} 30`
         : `M${_f(x - demi)} 30 L${x} ${haut} L${_f(x + demi)} 30`;
-    return { haut, x, svg: `<path d="${d}" fill="none" stroke="${c}" stroke-width="2"/><circle cx="${x}" cy="29" r="1.6" fill="${c}"/>` };
+    return { haut, x, svg: `<path d="${d}" fill="none" stroke="${c}" stroke-width="1.9" stroke-linecap="round"/><path d="M${_f(x - 1.6)} 30 L${_f(x + 1.6)} 30" fill="none" stroke="${c}" stroke-width="2.4" stroke-linecap="round"/>` };
 }
 
 export function obstacleTraces(sym, c) {
     if (sym.forme === 'eolienne') {
-        return `<path d="M12 30 L12 17" fill="none" stroke="${c}" stroke-width="2"/>`
-            + `<path d="M9 30 L15 30" fill="none" stroke="${c}" stroke-width="1.8"/>`
-            + `<path d="M12 17 L12 9 M12 17 L5.5 20.5 M12 17 L18.5 20.5" fill="none" stroke="${c}" stroke-width="1.8"/>`
-            + `<circle cx="12" cy="17" r="1.5" fill="${c}"/>`;
+        const pale = (a) => {
+            const r = a * Math.PI / 180, ex = 12 + Math.cos(r) * 8, ey = 16 + Math.sin(r) * 8, px = -Math.sin(r) * 1.4, py = Math.cos(r) * 1.4;
+            return `<path d="M12 16 L${_f(ex + px)} ${_f(ey + py)} L${_f(ex)} ${_f(ey)} Z" fill="${c}"/>`;
+        };
+        return `<path d="M12 30 L12 16 M9.5 30 L14.5 30" fill="none" stroke="${c}" stroke-width="1.9" stroke-linecap="round"/>`
+            + [-90, 30, 150].map(pale).join('')
+            + `<circle cx="12" cy="16" r="1.7" fill="#ffffff"/><circle cx="12" cy="16" r="1.7" fill="none" stroke="${c}" stroke-width="1.2"/>`;
     }
     if (sym.forme === 'cable') {
-        let d = 'M1 20';
-        for (let i = 1; i <= 8; i++) d += ` L${_f(1 + i * 2.75)} ${i % 2 ? 17.5 : 22.5}`;
-        return `<path d="${d}" fill="none" stroke="${c}" stroke-width="1.6"/>`;
+        return `<path d="M1 20 Q3.75 15 6.5 20 Q9.25 25 12 20 Q14.75 15 17.5 20 Q20.25 25 23 20" fill="none" stroke="${c}" stroke-width="1.6" stroke-linecap="round"/>`;
     }
     const pics = sym.groupe ? [_pic(-4, sym.eleve, 3.6, c), _pic(4, sym.eleve, 3.6, c)] : [_pic(0, sym.eleve, 5, c)];
     return pics.map((p) => p.svg + (sym.balise ? _rayons(p.x, p.haut, c) : '')).join('');
@@ -60,9 +61,9 @@ export function vbObstacle(sym) {
 
 export function feuTraces(c) {
     const pts = [];
-    for (let i = 0; i < 10; i++) {
-        const a = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? 3.6 : 8.6;
-        pts.push(`${_f(10 + Math.cos(a) * r)} ${_f(10.6 + Math.sin(a) * r)}`);
+    for (let i = 0; i < 12; i++) {
+        const a = -Math.PI / 2 + i * Math.PI / 6, r = i % 2 ? 3.4 : 8.4;
+        pts.push(`${_f(10 + Math.cos(a) * r)} ${_f(10 + Math.sin(a) * r)}`);
     }
-    return `<path d="M${pts.join(' L')} Z" fill="none" stroke="${c}" stroke-width="1.6"/>`;
+    return `<path d="M${pts.join(' L')} Z" fill="none" stroke="${c}" stroke-width="1.4"/><circle cx="10" cy="10" r="1.4" fill="${c}"/>`;
 }

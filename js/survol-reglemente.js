@@ -42,5 +42,5 @@ export function centreAnneau(anneau) {
     return [la / anneau.length, lo / anneau.length];
 }
 
-export const PRN_SVG = `<svg viewBox="0 0 14 14" width="14" height="14" style="display:block"><circle cx="7" cy="7" r="5.6" fill="#fff" stroke="${SURVOL_COULEUR}" stroke-width="1.6"/><circle cx="7" cy="7" r="1.9" fill="${SURVOL_COULEUR}"/></svg>`;
-export const SUR_SVG = `<svg viewBox="0 0 14 14" width="14" height="14" style="display:block"><rect x="0.5" y="0.5" width="13" height="13" fill="${SURVOL_COULEUR}"/><circle cx="7" cy="7" r="4.2" fill="#fff"/><circle cx="7" cy="7" r="1.9" fill="${SURVOL_COULEUR}"/></svg>`;
+export const PRN_SVG = `<svg viewBox="0 0 14 14" width="14" height="14" style="display:block"><circle cx="7" cy="7" r="5.6" fill="#fff"/><circle cx="7" cy="7" r="5.6" fill="none" stroke="${SURVOL_COULEUR}" stroke-width="1.5" stroke-dasharray="1.6 1.1"/><circle cx="7" cy="7" r="1.7" fill="${SURVOL_COULEUR}"/></svg>`;
+export const SUR_SVG = `<svg viewBox="0 0 14 14" width="14" height="14" style="display:block"><rect x="0.8" y="0.8" width="12.4" height="12.4" rx="2.4" fill="${SURVOL_COULEUR}"/><circle cx="7" cy="7" r="4.1" fill="#fff"/><circle cx="7" cy="7" r="1.7" fill="${SURVOL_COULEUR}"/></svg>`;

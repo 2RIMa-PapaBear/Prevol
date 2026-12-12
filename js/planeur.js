@@ -9,7 +9,7 @@ export const PLANEUR_COULEUR = PARA_COULEUR;
 export const PLANEUR_ZOOM_MIN = PARA_ZOOM_MIN;
 // Hauteur du symbole et taille de la référence (px) selon le zoom : symbole très allongé (3 pour 1).
 export const planeurTaille = (zoom) => (zoom >= 10 ? { h: 18, ref: 14 } : { h: 15, ref: 12 });
-// Symbole détouré de la légende OACI : empennage, fuselage, aile lointaine et aile proche, en perspective.
+// Planeur vu de dessus : ailes longues et effilées, fuselage fin, empennage.
 // viewBox 4 7 131 43 ; ancre au milieu du fuselage (62, 30).
 export const PLANEUR_VB = { x: 4, y: 7, w: 131, h: 43, cx: 62, cy: 30 };
 export function planeurSvg(h, couleur = PLANEUR_COULEUR) {
@@ -19,14 +19,9 @@ export function planeurSvg(h, couleur = PLANEUR_COULEUR) {
         + planeurTraces(couleur) + '</svg>';
 }
 export function planeurTraces(c = PLANEUR_COULEUR) {
-    return `<path fill="${c}" d="`
-        // Empennage : stabilisateur et dérive.
-        + 'M29,23 L33,21 L40,19 L49,17 L55,16.4 L55.6,17.6 L50,19.5 L46.5,21 L47.5,28 L39,28.5 L38.5,24.5 L34.5,24.8 L29,24.8 Z '
-        // Fuselage, nez à droite.
-        + 'M39,28 L58,26.5 L72,26 L86,25.8 L89,27 L92.5,29.5 L94.5,32 L93,33.5 L86,34.3 L72,34.4 L62,34 L56,32 L50,31.2 L39,30.8 Z '
-        // Aile lointaine (vers le haut à droite) et aile proche (vers le bas à gauche).
-        + 'M80,25.4 L128,8.6 L132.8,8.7 L132.2,10.4 L88,27 Z '
-        + 'M60,30 L70,33.5 L57,35.5 L14,47.6 L6,47.8 L6,46 Z"/>';
+    return `<path d="M6 25.5 Q36 22.8 61 22.4 L67 22.4 Q92 22.8 122 25.5 Q92 26.8 67 27.4 L61 27.4 Q36 26.8 6 25.5 Z" fill="${c}"/>`
+        + `<path d="M64 9 Q66.6 9 66.8 14 L66 46 L62 46 L61.2 14 Q61.4 9 64 9 Z" fill="${c}"/>`
+        + `<path d="M55 45.5 L73 45.5" stroke="${c}" stroke-width="3.2" stroke-linecap="round" fill="none"/>`;
 }
 export const planeurSurTerrain = paraSurTerrain;
 const _remarques = (site) => (site?.volumes || []).flatMap((v) => v.rem || []).join(' ');
@@ -37,19 +32,13 @@ export const planeurTreuille = (site) => /treuil|c[âa]ble/i.test(_remarques(sit
 export const VELISURFACE_VB = { x: 0, y: 0, w: 24, h: 24, cx: 12, cy: 12 };
 export const velisurfaceTaille = (zoom) => (zoom >= 10 ? { h: 20, ref: 14 } : { h: 17, ref: 12 });
 export function velisurfaceTraces(c = PLANEUR_COULEUR) {
-    const R = 11, r = 8.6, n = 10, plein = 0.58, pas = 4, f = (x) => x.toFixed(2);
-    const p = (rr, a) => `${f(12 + rr * Math.cos(a))},${f(12 + rr * Math.sin(a))}`;
+    const R = 9.8, n = 12, f = (x) => x.toFixed(2);
     let d = '';
     for (let i = 0; i < n; i++) {
-        const a0 = i / n * 2 * Math.PI, a1 = a0 + plein * 2 * Math.PI / n;
-        const ext = [], int = [];
-        for (let k = 0; k <= pas; k++) { const a = a0 + (a1 - a0) * k / pas; ext.push(p(R, a)); int.unshift(p(r, a)); }
-        d += `M${ext.join(' L')} L${int.join(' L')} Z `;
+        const a0 = i / n * 2 * Math.PI, a1 = a0 + 0.55 * 2 * Math.PI / n;
+        d += `M${f(12 + R * Math.cos(a0))} ${f(12 + R * Math.sin(a0))} A${R} ${R} 0 0 1 ${f(12 + R * Math.cos(a1))} ${f(12 + R * Math.sin(a1))} `;
     }
-    const pt = [];
-    for (let k = 0; k < 8; k++) pt.push(p(1.9, k * Math.PI / 4));
-    d += `M${pt.join(' L')} Z`;
-    return `<path fill="${c}" d="${d}"/>`;
+    return `<path d="${d.trim()}" fill="none" stroke="${c}" stroke-width="2.4" stroke-linecap="round"/><circle cx="12" cy="12" r="2.1" fill="${c}"/>`;
 }
 
 // Câble de treuillage en clair : commun avec le vol libre, et autres treuillages sur le même terrain.

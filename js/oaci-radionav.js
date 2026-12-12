@@ -9,53 +9,59 @@ export function radionavMapSize(kind) {
     return [Math.round(w * k), Math.round(h * k)];
 }
 
-function _svg(kind, inner) {
-    const [vw, vh] = RADIONAV_DOC_SIZE[kind];
-    return `<svg viewBox="0 0 ${vw} ${vh}" fill="none" xmlns="http://www.w3.org/2000/svg" style="display:block;width:100%;height:100%">${inner}</svg>`;
-}
-function _svgVor() {
-    return _svg('vor',
-        `<polygon points="1.5,19.5 9.5,2.5 33.5,2.5 41.5,19.5 33.5,36.5 9.5,36.5" stroke="${RADIONAV_BLUE}" stroke-width="3"/>`
-        + `<circle cx="21.5" cy="19.5" r="3.5" fill="${RADIONAV_BLUE}"/>`);
-}
-function _svgVorDme() {
-    return _svg('vor-dme',
-        `<rect x="1.5" y="1.5" width="47" height="35" stroke="${RADIONAV_BLUE}" stroke-width="3"/>`
-        + `<polygon points="2,19 14,2 36,2 48,19 36,36 14,36" stroke="${RADIONAV_BLUE}" stroke-width="2.8"/>`
-        + `<circle cx="25" cy="19" r="3" fill="${RADIONAV_BLUE}"/>`);
-}
-function _svgNdb() {
-    const cx = 39, cy = 39;
-    const ring = (r, n) => {
-        const c = 2 * Math.PI * r;
-        return `<circle cx="${cx}" cy="${cy}" r="${r}" stroke="${RADIONAV_BLUE}" stroke-width="4" stroke-linecap="round" stroke-dasharray="0.01 ${(c / n - 0.01).toFixed(3)}"/>`;
+const _f = (v) => +v.toFixed(2);
+const _hexa = (cx, cy, rx, ry) => {
+    const tf = rx * 0.5;
+    return `M${cx - rx} ${cy} L${cx - rx + tf} ${cy - ry} L${cx + rx - tf} ${cy - ry} L${cx + rx} ${cy} L${cx + rx - tf} ${cy + ry} L${cx - rx + tf} ${cy + ry} Z`;
+};
+const _cadre = (x, y, w, h, r) => `M${x + r} ${y} L${x + w - r} ${y} A${r} ${r} 0 0 1 ${x + w} ${y + r} L${x + w} ${y + h - r} A${r} ${r} 0 0 1 ${x + w - r} ${y + h} L${x + r} ${y + h} A${r} ${r} 0 0 1 ${x} ${y + h - r} L${x} ${y + r} A${r} ${r} 0 0 1 ${x + r} ${y} Z`;
+const _trace = (d, ep) => `<path d="${d}" fill="none" stroke="${RADIONAV_BLUE}" stroke-width="${ep}" stroke-linecap="round"/>`;
+const _point = (cx, cy, r) => `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${RADIONAV_BLUE}"/>`;
+function _tacanTraces(vor) {
+    const cx = 50, cy = 52, r = 30, e = 17;
+    const pts = [];
+    for (let i = 0; i < 6; i++) {
+        const a = (-120 + i * 60) * Math.PI / 180;
+        pts.push([_f(cx + r * Math.cos(a)), _f(cy + r * Math.sin(a))]);
+    }
+    const bloc = (i) => {
+        const p = pts[i], q = pts[(i + 1) % 6];
+        const mx = (p[0] + q[0]) / 2 - cx, my = (p[1] + q[1]) / 2 - cy, n = Math.hypot(mx, my);
+        const nx = mx / n * e, ny = my / n * e;
+        return `<path d="M${p[0]} ${p[1]} L${_f(p[0] + nx)} ${_f(p[1] + ny)} L${_f(q[0] + nx)} ${_f(q[1] + ny)} L${q[0]} ${q[1]} Z" fill="${RADIONAV_BLUE}"/>`;
     };
-    return _svg('ndb',
-        ring(20, 16) + ring(28, 21) + ring(36.5, 29)
-        + `<circle cx="${cx}" cy="${cy}" r="12" stroke="${RADIONAV_BLUE}" stroke-width="2.6"/>`
-        + `<circle cx="${cx}" cy="${cy}" r="2.6" fill="${RADIONAV_BLUE}"/>`);
+    return [0, 2, 4].map(bloc).join('')
+        + _trace(`M${pts.map((p) => p.join(' ')).join(' L')} Z`, vor ? 9 : 4)
+        + (vor ? _point(50, 52, 4) : `<circle cx="50" cy="52" r="4.5" fill="none" stroke="${RADIONAV_BLUE}" stroke-width="2.5"/>`);
 }
-function _svgDme() {
-    return _svg('dme',
-        `<rect x="2" y="2" width="48" height="35" stroke="${RADIONAV_BLUE}" stroke-width="3"/>`
-        + `<circle cx="26" cy="19.5" r="2.6" fill="${RADIONAV_BLUE}"/>`);
+export const RADIONAV_VB = { vor: [43, 39], 'vor-dme': [50, 38], ndb: [78, 78], dme: [52, 39], tacan: [100, 100], 'vor-tacan': [100, 100] };
+export function radionavTraces(kind) {
+    if (kind === 'vor') return _trace(_hexa(21.5, 19.5, 19.5, 17), 3) + _point(21.5, 19.5, 2.6);
+    if (kind === 'vor-dme') return _trace(_cadre(2, 2, 46, 34, 4), 3) + _trace(_hexa(25, 19, 21, 15), 2.4) + _point(25, 19, 2.4);
+    if (kind === 'dme') return _trace(_cadre(2.5, 2.5, 47, 34, 4), 3) + _point(26, 19.5, 2.4);
+    if (kind === 'ndb') {
+        const couronne = (r, n) => {
+            let t = '';
+            for (let i = 0; i < n; i++) {
+                const a = i / n * 2 * Math.PI + (r % 2) * 0.1;
+                t += _point(_f(39 + r * Math.cos(a)), _f(39 + r * Math.sin(a)), 1.7);
+            }
+            return t;
+        };
+        return couronne(19, 14) + couronne(27.5, 19) + couronne(36, 25)
+            + `<circle cx="39" cy="39" r="10" fill="none" stroke="${RADIONAV_BLUE}" stroke-width="2.4"/>` + _point(39, 39, 2.4);
+    }
+    if (kind === 'tacan') return _tacanTraces(false);
+    if (kind === 'vor-tacan') return _tacanTraces(true);
+    throw new Error(`radionav : kind inconnu « ${kind} »`);
 }
-const TACAN_D = 'M 18.0,0.0 L 0.0,31.1 L 14.8,42.6 L 31.1,68.9 L 31.1,83.6 L 68.9,83.6 L 68.9,67.2 L 86.9,37.7 L 98.4,29.5 L 78.7,0.0 L 68.9,6.6 L 31.1,6.6 Z M 21.3,8.2 L 27.9,11.5 L 70.5,11.5 L 77.0,8.2 L 90.2,27.9 L 82.0,34.4 L 62.3,67.2 L 62.3,77.0 L 60.7,78.7 L 37.7,78.7 L 36.1,77.0 L 36.1,65.6 L 16.4,34.4 L 8.2,29.5 Z M 49.2,32.8 L 47.5,34.4 L 45.9,34.4 L 44.3,36.1 L 44.3,42.6 L 47.5,45.9 L 52.5,45.9 L 55.7,42.6 L 55.7,36.1 L 54.1,34.4 L 52.5,34.4 L 50.8,32.8 Z';
-function _svgTacan() {
-    return `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" style="display:block;width:100%;height:100%"><path fill="${RADIONAV_BLUE}" fill-rule="evenodd" d="${TACAN_D}"/></svg>`;
+function _svgDe(kind) {
+    const [vw, vh] = RADIONAV_VB[kind];
+    return `<svg viewBox="0 0 ${vw} ${vh}" fill="none" xmlns="http://www.w3.org/2000/svg" style="display:block;width:100%;height:100%">${radionavTraces(kind)}</svg>`;
 }
-export const TACAN_PDF_PATH = [[[18.0,0.0],[0.0,31.1],[14.8,42.6],[31.1,68.9],[31.1,83.6],[68.9,83.6],[68.9,67.2],[86.9,37.7],[98.4,29.5],[78.7,0.0],[68.9,6.6],[31.1,6.6]],[[21.3,8.2],[27.9,11.5],[70.5,11.5],[77.0,8.2],[90.2,27.9],[82.0,34.4],[62.3,67.2],[62.3,77.0],[60.7,78.7],[37.7,78.7],[36.1,77.0],[36.1,65.6],[16.4,34.4],[8.2,29.5]],[[49.2,32.8],[47.5,34.4],[45.9,34.4],[44.3,36.1],[44.3,42.6],[47.5,45.9],[52.5,45.9],[55.7,42.6],[55.7,36.1],[54.1,34.4],[52.5,34.4],[50.8,32.8]]];
-const VORTACAN_D = 'M 50.6,33.7 L 49.9,35.1 L 48.2,36.1 L 48.2,38.5 L 46.6,39.4 L 46.6,41.3 L 48.0,42.0 L 50.6,45.3 L 54.1,45.3 L 54.8,43.9 L 58.1,41.3 L 58.1,37.8 L 56.7,37.0 L 54.1,33.7 Z M 18.5,0.0 L 0.0,33.2 L 12.9,40.6 L 30.5,67.9 L 30.5,85.0 L 69.4,85.0 L 71.0,66.3 L 85.4,42.2 L 99.9,33.2 L 87.0,7.2 L 77.9,0.0 L 66.8,8.3 L 34.1,8.4 Z M 34.9,13.2 L 65.4,13.2 L 80.6,38.0 L 64.1,65.6 L 35.7,65.9 L 19.6,39.0 Z';
-function _svgVorTacan() {
-    return `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" style="display:block;width:100%;height:100%"><path fill="${RADIONAV_BLUE}" fill-rule="evenodd" d="${VORTACAN_D}"/></svg>`;
-}
-export const VORTACAN_PDF_PATH = [[[50.6,33.7],[49.9,35.1],[48.2,36.1],[48.2,38.5],[46.6,39.4],[46.6,41.3],[48.0,42.0],[50.6,45.3],[54.1,45.3],[54.8,43.9],[58.1,41.3],[58.1,37.8],[56.7,37.0],[54.1,33.7]],[[18.5,0.0],[0.0,33.2],[12.9,40.6],[30.5,67.9],[30.5,85.0],[69.4,85.0],[71.0,66.3],[85.4,42.2],[99.9,33.2],[87.0,7.2],[77.9,0.0],[66.8,8.3],[34.1,8.4]],[[34.9,13.2],[65.4,13.2],[80.6,38.0],[64.1,65.6],[35.7,65.9],[19.6,39.0]]];
-
-const _SYMBOLS = { vor: _svgVor, 'vor-dme': _svgVorDme, ndb: _svgNdb, dme: _svgDme, tacan: _svgTacan, 'vor-tacan': _svgVorTacan };
 export function radionavSymbolSvg(kind) {
-    const gen = _SYMBOLS[kind];
-    if (!gen) throw new Error(`radionav : kind inconnu « ${kind} »`);
-    return gen();
+    if (!RADIONAV_VB[kind]) throw new Error(`radionav : kind inconnu « ${kind} »`);
+    return _svgDe(kind);
 }
 export function radionavFreqText(freq, kind) {
     if (freq == null) return '';

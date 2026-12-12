@@ -93,50 +93,46 @@ describe('saisies pilote + orientation piste (27/09)', () => {
     });
 });
 
-describe('symboles SVG recomposés (cardinaux COLLÉS, cotes mesurées)', () => {
-    test('piste-dur civil : 4 traits cardinaux collés (rects y=2, h=12) + canal pivoté + disque r36', () => {
-        const svg = oaciSymbolSvg('civil-piste-dur', 133.5);
-        assert.ok(svg.includes('rotate(133.5 50 50)'), 'canal pivoté au cap');
-        assert.ok(svg.includes('<rect x="44.6" y="2" width="10.8" height="12"'), 'trait N collé (+1 px : largeur 10,8)');
-        assert.equal((svg.match(/<rect /g) || []).length, 5, '4 cardinaux + canal');
-        assert.ok(svg.includes('r="36" fill="#174294"'), 'disque');
-        assert.ok(!svg.includes('r="25.6"'), 'civil : pas d anneau externe');
+describe('symboles des terrains : légende OACI retouchée (taquets et barres arrondis)', () => {
+    test('piste en dur civile : 4 taquets arrondis, disque r36, barre blanche orientée au cap', () => {
+        const svg = oaciSymbolSvg('civil-piste-dur', 90);
+        assert.equal((svg.match(/stroke-linecap="round"/g) || []).length, 4, '4 taquets');
+        assert.ok(svg.includes('<circle cx="50" cy="50" r="36" fill="#174294"/>'), 'disque');
+        assert.ok(svg.includes('<path d="M80 44 A6 6 0 0 1 80 56 L20 56 A6 6 0 0 1 20 44 Z" fill="#ffffff"/>'), 'barre est-ouest pour un cap 090');
     });
 
-    test('légende SCAN OACI 2026 : piste en dur mixte = anneau blanc r34 et disque r27 ; militaire rouge, sans traits cardinaux', () => {
+    test('piste en dur mixte : anneau blanc r35 et disque r27 ; militaire rouge, sans taquets', () => {
         const mx = oaciSymbolSvg('mixte-piste-dur', 40);
-        assert.ok(mx.includes('r="34" fill="#fff" stroke="#174294"') && mx.includes('r="27" fill="#174294"'));
-        assert.equal((mx.match(/<rect /g) || []).length, 5, '4 traits cardinaux + barre de piste');
+        assert.ok(mx.includes('r="35" fill="none" stroke="#174294"') && mx.includes('r="27" fill="#174294"'));
         const mil = oaciSymbolSvg('militaire-piste-dur', 90);
-        assert.ok(mil.includes('r="34" fill="#fff" stroke="#E03020"') && mil.includes('r="27" fill="#E03020"'));
-        assert.equal((mil.match(/<rect /g) || []).length, 1, 'militaire : barre de piste seule, sans traits cardinaux');
+        assert.ok(mil.includes('r="27" fill="#E03020"'));
+        assert.ok(!mil.includes('stroke-linecap="round"'), 'militaire : pas de taquets');
     });
 
-    test('bande : anneau FIN (r34 ép. 7), sans orientation', () => {
+    test('piste de plus de 2300 m : la piste elle-même, bouts arrondis', () => {
+        const svg = oaciSymbolSvg('civil-piste-dur', 0, 3000);
+        assert.ok(svg.includes('A11 11 0 0 1') && !svg.includes('<circle'));
+    });
+
+    test('bande : anneau vide r34, sans orientation', () => {
         const bande = oaciSymbolSvg('civil-bande', 90);
-        assert.ok(bande.includes('r="34"') && bande.includes('stroke-width="7"'));
-        assert.ok(!bande.includes('rotate('), 'bande : pas d orientation');
+        assert.ok(bande.includes('r="34" fill="none"') && !bande.includes('#ffffff'));
     });
 
-    test('hélistation : H blanc (3 rects) ; hydro : ancre (arc A 15 13)', () => {
-        const heli = oaciSymbolSvg('civil-helistation', null);
-        assert.equal((heli.match(/<rect /g) || []).length, 7, '4 cardinaux + 2 montants + barre');
-        assert.ok(oaciSymbolSvg('civil-hydro', null).includes('A 15 13'));
-    });
-
-    test('légende SCAN OACI 2026 : privé = P bleu sur disque blanc cerclé ; désaffecté = anneau noir barré X, sans cardinaux', () => {
-        const p = oaciSymbolSvg('prive', null);
-        assert.ok(p.includes('r="34" fill="#fff" stroke="#174294"') && p.includes('<circle cx="51" cy="38" r="13"/>'));
+    test('hélistation : H au trait ; hydro : ancre à anneau ; privé : P au trait ; désaffecté : croix sans taquets', () => {
+        assert.ok(oaciSymbolSvg('civil-helistation', null).includes('stroke-width="8"'));
+        assert.ok(oaciSymbolSvg('civil-hydro', null).includes('r="4.5"'));
+        assert.ok(oaciSymbolSvg('prive', null).includes('A10 10 0 0 1 53 50'));
         const d = oaciSymbolSvg('desaffecte', null);
-        assert.ok(d.includes('#141414') && (d.match(/<line /g) || []).length === 2, 'X sans cardinaux');
-        assert.ok(!d.includes('<rect'), 'pas de traits cardinaux sur le désaffecté');
+        assert.ok(d.includes('#141414') && d.includes('M34 34 L66 66 M66 34 L34 66'));
+        assert.equal((d.match(/stroke-linecap="round"/g) || []).length, 1, 'croix seule, sans taquets');
     });
 
-    test('nom inconnu → null ; cap normalisé mod 180 ; repli pose légende', () => {
+    test('nom inconnu → null ; cap normalisé mod 180', () => {
         assert.equal(oaciSymbolSvg('civil-foo', 90), null);
         assert.equal(oaciSymbolSvg('nimporte', 90), null);
-        assert.ok(oaciSymbolSvg('civil-piste-dur', 313.5).includes('rotate(133.5 50 50)'));
-        assert.ok(oaciSymbolSvg('civil-piste-dur', null).includes(`rotate(${OACI_BAR_HEADING} 50 50)`));
+        assert.equal(oaciSymbolSvg('civil-piste-dur', 270), oaciSymbolSvg('civil-piste-dur', 90));
+        assert.equal(oaciSymbolSvg('civil-piste-dur', null), oaciSymbolSvg('civil-piste-dur', OACI_BAR_HEADING));
     });
 });
 

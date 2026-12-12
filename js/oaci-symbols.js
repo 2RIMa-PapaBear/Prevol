@@ -1,5 +1,6 @@
 import { getSiaAirfield, getSiaRunways } from './sia-data.js';
 import { initialBearingDeg, distanceNm } from './geo.js';
+import { dessinerSvgPdf } from './pdf-svg.js';
 
 export const OACI_SYMBOL_DIR = 'assets/oaci-symboles/couleurs';
 export const OACI_SYMBOL_SIZE = 30;
@@ -113,102 +114,61 @@ const OACI_STYLES = {
 
 const SVG_OPEN = '<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">';
 const SVG_CLOSE = '</svg>';
-const SVG_TICKS = (c, attach, out, w) => {
-    const h = out - attach, x = 50 - w / 2;
-    return `<g fill="${c}">`
-        + `<rect x="${x}" y="${50 - out}" width="${w}" height="${h}"/>`
-        + `<rect x="${50 + attach}" y="${x}" width="${h}" height="${w}"/>`
-        + `<rect x="${x}" y="${50 + attach}" width="${w}" height="${h}"/>`
-        + `<rect x="${50 - out}" y="${x}" width="${h}" height="${w}"/>`
-        + `</g>`;
-};
-// Piste de plus de 2300 m : la piste elle-même, bouts chanfreinés, axe blanc, orientée selon son QFU.
-// Contour dans une boîte de 100 (axe vertical avant rotation).
-// Forme élancée (environ 1 sur 4) pour que l'axe de la piste se lise sans ambiguïté.
-const PISTE_LONGUE = [[42, 2], [58, 2], [63, 12], [63, 88], [58, 98], [42, 98], [37, 88], [37, 12]];
-const PISTE_LONGUE_AXE = { x: 47.5, y: 14, w: 5, h: 72 };
-function _svgPisteLongue(c, hdg) {
-    const pts = PISTE_LONGUE.map(([x, y]) => `${x},${y}`).join(' ');
-    const a = PISTE_LONGUE_AXE;
-    return SVG_OPEN
-        + `<g transform="rotate(${hdg} 50 50)">`
-        + `<polygon points="${pts}" fill="${c}"/>`
-        + `<rect x="${a.x}" y="${a.y}" width="${a.w}" height="${a.h}" fill="#fff"/>`
-        + `</g>` + SVG_CLOSE;
+const BLANC = '#ffffff';
+const _f = (v) => +v.toFixed(2);
+const _cap = (hdg) => (Number.isFinite(hdg) ? ((hdg % 180) + 180) % 180 : OACI_BAR_HEADING);
+function _pivot(hdg) {
+    const a = hdg * Math.PI / 180;
+    return (x, y) => {
+        const dx = x - 50, dy = y - 50;
+        return `${_f(50 + dx * Math.cos(a) - dy * Math.sin(a))} ${_f(50 + dx * Math.sin(a) + dy * Math.cos(a))}`;
+    };
 }
-export function oaciSymbolSvg(icon, bearing, longueurM = null) {
+function _stade(demiLarg, demiLong, hdg, c) {
+    const P = _pivot(hdg), r = demiLarg;
+    return `<path d="M${P(50 - r, 50 - demiLong + r)} A${r} ${r} 0 0 1 ${P(50 + r, 50 - demiLong + r)} L${P(50 + r, 50 + demiLong - r)} A${r} ${r} 0 0 1 ${P(50 - r, 50 + demiLong - r)} Z" fill="${c}"/>`;
+}
+const _taquets = (c, depart, bout = 44, ep = 9) => [[0, -1], [1, 0], [0, 1], [-1, 0]]
+    .map(([dx, dy]) => `<path d="M${50 + dx * depart} ${50 + dy * depart} L${50 + dx * bout} ${50 + dy * bout}" fill="none" stroke="${c}" stroke-width="${ep}" stroke-linecap="round"/>`).join('');
+const _disque = (c, r) => `<circle cx="50" cy="50" r="${r}" fill="${c}"/>`;
+const _cercle = (c, r, ep) => `<circle cx="50" cy="50" r="${r}" fill="none" stroke="${c}" stroke-width="${ep}"/>`;
+const _anneau = (c, r = 34, ep = 6) => _disque(BLANC, r) + _cercle(c, r, ep);
+const _trait = (d, c, ep) => `<path d="${d}" fill="none" stroke="${c}" stroke-width="${ep}" stroke-linecap="round"/>`;
+
+export function oaciSymbolTraces(icon, bearing, longueurM = null) {
     const name = String(icon || '');
-    const classe = name.endsWith('piste-dur') ? oaciClasseLongueur(longueurM) : null;
-    const stL = OACI_STYLES[name.split('-')[0]];
-    if (stL && classe === 'longue') {
-        const hdg = Number.isFinite(bearing) ? ((bearing % 180) + 180) % 180 : OACI_BAR_HEADING;
-        return _svgPisteLongue(stL.color, hdg);
-    }
+    const st = OACI_STYLES[name.split('-')[0]];
+    const type = name.split('-').slice(1).join('-');
     if (name === 'desaffecte') {
         const c = '#141414';
-        return SVG_OPEN
-            + `<circle cx="50" cy="50" r="36" fill="#fff" stroke="${c}" stroke-width="6"/>`
-            + `<g stroke="${c}" stroke-width="6"><line x1="32" y1="32" x2="68" y2="68"/><line x1="68" y1="32" x2="32" y2="68"/></g>`
-            + SVG_CLOSE;
+        return _anneau(c, 36, 5) + _trait('M34 34 L66 66 M66 34 L34 66', c, 6);
     }
     if (name === 'prive') {
         const c = OACI_STYLES.civil.color;
-        return SVG_OPEN
-            + SVG_TICKS(c, 37.5, 48, 10.8)
-            + `<circle cx="50" cy="50" r="34" fill="#fff" stroke="${c}" stroke-width="7"/>`
-            + `<g fill="${c}"><rect x="36" y="27" width="9" height="46"/>`
-            + `<circle cx="51" cy="38" r="13"/></g>`
-            + `<circle cx="51" cy="38" r="6" fill="#fff"/>`
-            + SVG_CLOSE;
+        return _taquets(c, 37) + _anneau(c) + _trait('M42 70 L42 30 L53 30 A10 10 0 0 1 53 50 L42 50', c, 8);
     }
-    const st = OACI_STYLES[name.split('-')[0]];
-    const type = name.split('-').slice(1).join('-');
     if (!st || !['piste-dur', 'bande', 'helistation', 'hydro'].includes(type)) return null;
-    const k = st.k, c = st.color;
-    const discR = 36 * k;
-    const outerR = 25.6 * k, outerW = 4.4 * k;
-    const tickW = 10.8 * k, tickOut = 48 * k;
-    const enCercle = type !== 'piste-dur';
-    const attach = enCercle ? 34 * k + 3.5 * k : (st.doubleRing ? 34 * k + outerW / 2 : discR);
-    const ringR = 34 * k, ringW = 7 * k;
-    const anneau = `<circle cx="50" cy="50" r="${ringR}" fill="#fff" stroke="${c}" stroke-width="${ringW}"/>`;
-    const interieur = st.doubleRing ? `<circle cx="50" cy="50" r="${outerR}" fill="none" stroke="${c}" stroke-width="${outerW}"/>` : '';
-    const g = st.doubleRing ? 0.8 : 1;
-    let core = '';
+    const c = st.color, hdg = _cap(bearing);
+    if (type === 'piste-dur' && oaciClasseLongueur(longueurM) === 'longue') return _stade(11, 48, hdg, c) + _stade(2.2, 34, hdg, BLANC);
+    const taquets = st.ticks ? _taquets(c, type === 'piste-dur' && !st.doubleRing ? 36 : 37) : '';
+    const double = st.doubleRing ? _cercle(c, 25.6, 4.4) : '';
+    const q = st.doubleRing ? 0.8 : 1;
+    const Q = (x, y) => `${_f(50 + x * q)} ${_f(50 + y * q)}`;
     if (type === 'piste-dur') {
-        const hdg = Number.isFinite(bearing) ? ((bearing % 180) + 180) % 180 : OACI_BAR_HEADING;
-        const r = st.doubleRing ? 27 * k : discR;
-        const chW = 14 * k * r / discR, chHalf = 37.5 * k * r / discR;
-        core = (st.doubleRing ? `<circle cx="50" cy="50" r="${34 * k}" fill="#fff" stroke="${c}" stroke-width="${outerW}"/>` : '')
-            + `<circle cx="50" cy="50" r="${r}" fill="${c}"/>`
-            + `<g transform="rotate(${hdg} 50 50)"><rect x="${50 - chW / 2}" y="${50 - chHalf}" width="${chW}" height="${2 * chHalf}" fill="#fff"/></g>`;
-    } else if (type === 'bande') {
-        core = anneau.replace('fill="#fff"', 'fill="none"') + interieur;
-    } else if (type === 'helistation') {
-        const q = k * g;
-        core = anneau + interieur
-            + `<g fill="${c}">`
-            + `<rect x="${50 - 14 * q}" y="${50 - 19 * q}" width="${9 * q}" height="${38 * q}"/>`
-            + `<rect x="${50 + 5 * q}" y="${50 - 19 * q}" width="${9 * q}" height="${38 * q}"/>`
-            + `<rect x="${50 - 14 * q}" y="${50 - 4 * q}" width="${28 * q}" height="${8 * q}"/>`
-            + `</g>`;
-    } else if (type === 'hydro') {
-        const q = k * g;
-        core = anneau + interieur
-            + `<g stroke="${c}" fill="none" stroke-width="${6 * q}">`
-            + `<line x1="50" y1="${50 - 21 * q}" x2="50" y2="${50 + 10 * q}"/>`
-            + `<line x1="${50 - 15 * q}" y1="${50 - 14 * q}" x2="${50 + 15 * q}" y2="${50 - 14 * q}"/>`
-            + `<path d="M ${50 - 15 * q} ${50 + 4 * q} A ${15 * q} ${13 * q} 0 0 0 ${50 + 15 * q} ${50 + 4 * q}"/>`
-            + `</g>`
-            + `<g stroke="${c}" stroke-width="${5 * q}">`
-            + `<line x1="${50 - 19 * q}" y1="${50 - 1 * q}" x2="${50 - 12 * q}" y2="${50 + 6 * q}"/>`
-            + `<line x1="${50 + 19 * q}" y1="${50 - 1 * q}" x2="${50 + 12 * q}" y2="${50 + 6 * q}"/>`
-            + `</g>`;
+        if (st.doubleRing) return taquets + _anneau(c, 35, 4.4) + _disque(c, 27) + _stade(4.6, 27, hdg, BLANC);
+        return taquets + _disque(c, 36) + _stade(6, 36, hdg, BLANC);
     }
-    return SVG_OPEN
-        + (st.ticks ? SVG_TICKS(c, attach, tickOut, tickW) : '')
-        + core
-        + SVG_CLOSE;
+    if (type === 'bande') return taquets + _cercle(c, 34, 6) + double;
+    if (type === 'helistation') {
+        return taquets + _anneau(c) + double + _trait(`M${Q(-11, -17)} L${Q(-11, 17)} M${Q(11, -17)} L${Q(11, 17)} M${Q(-11, 0)} L${Q(11, 0)}`, c, 8 * q);
+    }
+    return taquets + _anneau(c) + double
+        + `<circle cx="50" cy="${_f(50 - 21 * q)}" r="${_f(4.5 * q)}" fill="none" stroke="${c}" stroke-width="${_f(4 * q)}"/>`
+        + _trait(`M${Q(0, -16)} L${Q(0, 18)} M${Q(-10, -8)} L${Q(10, -8)} M${Q(-17, 4)} Q${Q(-14, 19)} ${Q(0, 19)} Q${Q(14, 19)} ${Q(17, 4)}`, c, 5 * q);
+}
+export function oaciSymbolSvg(icon, bearing, longueurM = null) {
+    const t = oaciSymbolTraces(icon, bearing, longueurM);
+    return t == null ? null : SVG_OPEN + t + SVG_CLOSE;
 }
 export function oaciDurSymbolSvg(icon, bearing) { return oaciSymbolSvg(icon, bearing); }
 export function classifyForeignSymbolOa(oa) {
@@ -253,137 +213,11 @@ export function classifyOaciSymbol(icao, siaAf = null, siaRws = null, apt = null
     }
     return { icon: 'civil-' + surface, statut: af.statut, surf: main?.surf || null };
 }
-const PDF_COLORS = {
-    civil: [23, 66, 148], mixte: [23, 66, 148], militaire: [224, 48, 32],
-};
-function _pdfQuad(doc, pts, style) {
-    const seg = [];
-    for (let i = 1; i < 4; i++) seg.push([pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]]);
-    seg.push([pts[0][0] - pts[3][0], pts[0][1] - pts[3][1]]);
-    doc.lines(seg, pts[0][0], pts[0][1], [1, 1], style, true);
-}
-function _pdfPoly(doc, pts, style) {
-    const seg = [];
-    for (let i = 1; i < pts.length; i++) seg.push([pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]]);
-    doc.lines(seg, pts[0][0], pts[0][1], [1, 1], style, true);
-}
 export function oaciSymbolDrawPdf(doc, icon, bearing, cx, cy, sizePt = 9, longueurM = null) {
-    const name = String(icon || '');
+    const t = oaciSymbolTraces(icon, bearing, longueurM);
+    if (t == null) return;
     const s = sizePt / 100;
-    const P = (ux, uy) => [cx + (ux - 50) * s, cy + (uy - 50) * s];
-    const classe = name.endsWith('piste-dur') ? oaciClasseLongueur(longueurM) : null;
-    if (OACI_STYLES[name.split('-')[0]] && classe === 'longue') {
-        const c = PDF_COLORS[name.split('-')[0]] || PDF_COLORS.civil;
-        const hdg = Number.isFinite(bearing) ? ((bearing % 180) + 180) % 180 : OACI_BAR_HEADING;
-        const a = hdg * Math.PI / 180;
-        // Point (ux, uy) de la boîte de 100, tourné autour du centre de hdg degrés (sens horaire, comme le SVG).
-        const R = (ux, uy) => {
-            const dx = ux - 50, dy = uy - 50;
-            return [cx + (dx * Math.cos(a) - dy * Math.sin(a)) * s, cy + (dx * Math.sin(a) + dy * Math.cos(a)) * s];
-        };
-        const rect = (x, y, w, h) => [R(x, y), R(x + w, y), R(x + w, y + h), R(x, y + h)];
-        doc.setFillColor(...c);
-        doc.setDrawColor(...c);
-        _pdfPoly(doc, PISTE_LONGUE.map(([x, y]) => R(x, y)), 'F');
-        const ax = PISTE_LONGUE_AXE;
-        doc.setFillColor(255, 255, 255);
-        _pdfQuad(doc, rect(ax.x, ax.y, ax.w, ax.h), 'F');
-        return;
-    }
-    if (name === 'desaffecte') {
-        const c = [20, 20, 20];
-        doc.setDrawColor(...c);
-        doc.setFillColor(255, 255, 255);
-        doc.setLineWidth(6 * s);
-        doc.circle(cx, cy, 36 * s, 'FD');
-        doc.line(...P(32, 32), ...P(68, 68));
-        doc.line(...P(68, 32), ...P(32, 68));
-        return;
-    }
-    if (name === 'prive') {
-        const c = PDF_COLORS.civil;
-        doc.setFillColor(...c);
-        const tickW = 10.8, tickOut = 48, attach = 37.5, h = tickOut - attach;
-        [[50 - tickW / 2, 50 - tickOut, tickW, h], [50 + attach, 50 - tickW / 2, h, tickW],
-         [50 - tickW / 2, 50 + attach, tickW, h], [50 - tickOut, 50 - tickW / 2, h, tickW]]
-            .forEach(([x, y, w, hh]) => {
-                const p1 = P(x, y), p2 = P(x + w, y + hh);
-                doc.rect(p1[0], p1[1], p2[0] - p1[0], p2[1] - p1[1], 'F');
-            });
-        doc.setDrawColor(...c);
-        doc.setFillColor(255, 255, 255);
-        doc.setLineWidth(7 * s);
-        doc.circle(cx, cy, 34 * s, 'FD');
-        doc.setFillColor(...c);
-        const j1 = P(36, 27), j2 = P(45, 73);
-        doc.rect(j1[0], j1[1], j2[0] - j1[0], j2[1] - j1[1], 'F');
-        doc.circle(...P(51, 38), 13 * s, 'F');
-        doc.setFillColor(255, 255, 255);
-        doc.circle(...P(51, 38), 6 * s, 'F');
-        return;
-    }
-    const st = OACI_STYLES[name.split('-')[0]];
-    const type = name.split('-').slice(1).join('-');
-    if (!st || !['piste-dur', 'bande', 'helistation', 'hydro'].includes(type)) return;
-    const c = PDF_COLORS[name.split('-')[0]] || PDF_COLORS.civil;
-    doc.setDrawColor(...c);
-    doc.setFillColor(...c);
-    const discR = 36, outerR = 25.6, outerW = 4.4, tickW = 10.8, tickOut = 48;
-    const enCercle = type !== 'piste-dur';
-    const attach = enCercle ? 37.5 : (st.doubleRing ? 34 + outerW / 2 : discR);
-    const h = tickOut - attach;
-    if (st.ticks) [[50 - tickW / 2, 50 - tickOut, tickW, h], [50 + attach, 50 - tickW / 2, h, tickW],
-     [50 - tickW / 2, 50 + attach, tickW, h], [50 - tickOut, 50 - tickW / 2, h, tickW]]
-        .forEach(([x, y, w, hh]) => {
-            const p1 = P(x, y), p2 = P(x + w, y + hh);
-            doc.rect(p1[0], p1[1], p2[0] - p1[0], p2[1] - p1[1], 'F');
-        });
-    if (type === 'piste-dur') {
-        const r = st.doubleRing ? 27 : discR;
-        if (st.doubleRing) {
-            doc.setFillColor(255, 255, 255);
-            doc.setLineWidth(outerW * s);
-            doc.circle(cx, cy, 34 * s, 'FD');
-            doc.setFillColor(...c);
-        }
-        doc.circle(cx, cy, r * s, 'F');
-        const hdg = Number.isFinite(bearing) ? ((bearing % 180) + 180) % 180 : OACI_BAR_HEADING;
-        const a = hdg * Math.PI / 180, chW = 7 * r / discR, chH = 37.5 * r / discR;
-        const rot = (dx, dy) => [cx + (dx * Math.cos(a) - dy * Math.sin(a)) * s,
-            cy + (dx * Math.sin(a) + dy * Math.cos(a)) * s];
-        const pts = [rot(-chW, -chH), rot(chW, -chH), rot(chW, chH), rot(-chW, chH)];
-        doc.setFillColor(255, 255, 255);
-        _pdfQuad(doc, pts, 'F');
-        return;
-    }
-    doc.setFillColor(255, 255, 255);
-    doc.setLineWidth(7 * s);
-    doc.circle(cx, cy, 34 * s, type === 'bande' ? 'S' : 'FD');
-    if (st.doubleRing) {
-        doc.setLineWidth(outerW * s);
-        doc.circle(cx, cy, outerR * s, 'S');
-    }
-    const q = st.doubleRing ? 0.8 : 1;
-    const Q = (ux, uy) => P(50 + ux * q, 50 + uy * q);
-    if (type === 'helistation') {
-        doc.setFillColor(...c);
-        [[-14, -19, 9, 38], [5, -19, 9, 38], [-14, -4, 28, 8]].forEach(([x, y, w, hh]) => {
-            const p1 = Q(x, y), p2 = Q(x + w, y + hh);
-            doc.rect(p1[0], p1[1], p2[0] - p1[0], p2[1] - p1[1], 'F');
-        });
-    } else if (type === 'hydro') {
-        doc.setLineWidth(6 * q * s);
-        doc.line(...Q(0, -21), ...Q(0, 10));
-        doc.line(...Q(-15, -14), ...Q(15, -14));
-        const N = 12;
-        for (let i = 0; i < N; i++) {
-            const a1 = Math.PI * (1 - i / N), a2 = Math.PI * (1 - (i + 1) / N);
-            doc.line(...Q(15 * Math.cos(a1), 4 + 13 * Math.sin(a1)), ...Q(15 * Math.cos(a2), 4 + 13 * Math.sin(a2)));
-        }
-        doc.setLineWidth(5 * q * s);
-        doc.line(...Q(-19, -1), ...Q(-12, 6));
-        doc.line(...Q(19, -1), ...Q(12, 6));
-    }
+    dessinerSvgPdf(doc, t, cx - 50 * s, cy - 50 * s, s);
 }
 // Deux terrains à moins de 10 NM : l'annotation du plus à l'ouest passe en haut à gauche de son terrain,
 // pour ne pas se poser sur le voisin (annotation en haut à droite par défaut).

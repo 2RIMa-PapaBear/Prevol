@@ -6,7 +6,7 @@ const HDR_H = 30;
 const LEG_H = 15;
 const TILE = 256;
 
-import { radionavFreqText, TACAN_PDF_PATH, VORTACAN_PDF_PATH } from './oaci-radionav.js';
+import { radionavFreqText, radionavTraces, RADIONAV_VB } from './oaci-radionav.js';
 import { ROSE_KINDS, roseVorGeometrie, declinaisonGeomag } from './rose-vor.js';
 import { oaciSymbolDrawPdf, _oaciEtiquettesAGauche } from './oaci-symbols.js';
 import { _crossSegments2D } from './zone-crosses.js';
@@ -275,8 +275,11 @@ function _survolsPdf(doc, s, xy) {
         const [x, y] = xy(item.p[0], item.p[1]);
         doc.setFillColor(255, 255, 255);
         doc.setDrawColor(...rouge);
-        doc.setLineWidth(0.65);
-        doc.circle(x, y, r * 0.8, 'FD');
+        doc.circle(x, y, r * 0.8, 'F');
+        doc.setLineWidth(0.6);
+        doc.setLineDashPattern([r * 0.23, r * 0.16], 0);
+        doc.circle(x, y, r * 0.8, 'S');
+        doc.setLineDashPattern([], 0);
         doc.setFillColor(...rouge);
         doc.circle(x, y, r * 0.27, 'F');
         hauteur(x, y, hauteurSurvolTexte(item));
@@ -284,7 +287,7 @@ function _survolsPdf(doc, s, xy) {
     for (const item of s.sur || []) {
         const [x, y] = xy(item.p[0], item.p[1]);
         doc.setFillColor(...rouge);
-        doc.rect(x - r, y - r, 2 * r, 2 * r, 'F');
+        doc.roundedRect(x - r, y - r, 2 * r, 2 * r, r * 0.35, r * 0.35, 'F');
         doc.setFillColor(255, 255, 255);
         doc.circle(x, y, r * 0.6, 'F');
         doc.setFillColor(...rouge);
@@ -546,62 +549,12 @@ function _niceScale(mppPagePt) {
     return { nm: 20, pt: (20 * 1852) / mppPagePt };
 }
 const RN_BLUE = [23, 66, 148];
-function _rnHexPath(doc, cx, cy, w, h) {
-    const hw = w / 2, hh = h / 2, tf = hw * 0.58;
-    const pts = [[cx - hw, cy], [cx - hw + tf, cy - hh], [cx + hw - tf, cy - hh],
-        [cx + hw, cy], [cx + hw - tf, cy + hh], [cx - hw + tf, cy + hh]];
-    const seg = [];
-    for (let i = 1; i <= 6; i++) {
-        const a = pts[i - 1], b2 = pts[i % 6];
-        seg.push([b2[0] - a[0], b2[1] - a[1]]);
-    }
-    doc.lines(seg, pts[0][0], pts[0][1], [1, 1], 'S', true);
-}
-function _pdfEvenoddPath(doc, subs, ox, oy, s) {
-    doc.setFillColor(...RN_BLUE);
-    for (const pts of subs) {
-        const seg = [];
-        for (let i = 1; i < pts.length; i++) seg.push([(pts[i][0] - pts[i - 1][0]) * s, (pts[i][1] - pts[i - 1][1]) * s]);
-        seg.push([(pts[0][0] - pts[pts.length - 1][0]) * s, (pts[0][1] - pts[pts.length - 1][1]) * s]);
-        doc.lines(seg, ox + pts[0][0] * s, oy + pts[0][1] * s, [1, 1], null, true);
-    }
-    try { doc.fill('evenodd'); } catch { doc.fill(); }
-}
+const RN_LARGEUR_PDF = { vor: 6.2, 'vor-dme': 6.6, dme: 6.2, ndb: 7.7, tacan: 9.5, 'vor-tacan': 9.5 };
 function _rnSymbol(doc, kind, x, y) {
-    doc.setDrawColor(...RN_BLUE);
-    doc.setFillColor(...RN_BLUE);
-    doc.setLineDashPattern([], 0);
-    if (kind === 'vor') {
-        doc.setLineWidth(0.55);
-        _rnHexPath(doc, x, y, 6.2, 5.6);
-        doc.circle(x, y, 0.55, 'F');
-    } else if (kind === 'vor-dme') {
-        doc.setLineWidth(0.5);
-        doc.rect(x - 3.3, y - 2.6, 6.6, 5.2, 'S');
-        doc.setLineWidth(0.45);
-        _rnHexPath(doc, x, y, 6.2, 5.0);
-        doc.circle(x, y, 0.5, 'F');
-    } else if (kind === 'dme') {
-        doc.setLineWidth(0.5);
-        doc.rect(x - 3.1, y - 2.4, 6.2, 4.8, 'S');
-        doc.circle(x, y, 0.5, 'F');
-    } else if (kind === 'tacan') {
-        const s = 9.5 / 100;
-        _pdfEvenoddPath(doc, TACAN_PDF_PATH, x - 50 * s, y - 50 * s, s);
-    } else if (kind === 'vor-tacan') {
-        const s = 9.5 / 100;
-        _pdfEvenoddPath(doc, VORTACAN_PDF_PATH, x - 50 * s, y - 50 * s, s);
-    } else if (kind === 'ndb') {
-        doc.setLineWidth(0.32);
-        doc.circle(x, y, 1.55, 'S');
-        doc.circle(x, y, 0.45, 'F');
-        [[2.35, 12], [3.1, 15], [3.85, 19]].forEach(([r, n]) => {
-            for (let i = 0; i < n; i++) {
-                const a = (i / n) * 2 * Math.PI - Math.PI / 2;
-                doc.circle(x + r * Math.cos(a), y + r * Math.sin(a), 0.24, 'F');
-            }
-        });
-    }
+    const vb = RADIONAV_VB[kind];
+    if (!vb) return;
+    const s = RN_LARGEUR_PDF[kind] / vb[0];
+    dessinerSvgPdf(doc, radionavTraces(kind), x - vb[0] / 2 * s, y - vb[1] / 2 * s, s);
 }
 function _rnAnnotation(doc, n, x, y, freqTxt, place) {
     const dPrefix = (n.kind === 'vor-dme' || n.kind === 'dme' || n.kind === 'vor-tacan' || n.kind === 'tacan') ? '(D) ' : '';

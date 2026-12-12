@@ -7,17 +7,17 @@ export const PARA_COULEUR = '#E63939';
 export const PARA_ZOOM_MIN = 9;
 export const paraTaille = (zoom) => (zoom >= 10 ? { h: 22, ref: 14 } : { h: 18, ref: 12 });
 
-// Parachute détouré de la légende OACI : coupole pleine festonnée, trois suspentes jusqu'à la pointe.
-// viewBox 40 × 48 ; ancre du symbole = pointe basse (20.5, 44).
+// Parachute : coupole à quatre lobes, quatre suspentes, parachutiste en rond.
+// viewBox 40 × 48 ; ancre du symbole = bas du parachutiste (20.5, 44).
 export function parachuteSvg(h, couleur = PARA_COULEUR) {
     const w = Math.round(h * 40 / 48);
     return `<svg width="${w}" height="${h}" viewBox="0 0 40 48" style="display:block;overflow:visible" aria-hidden="true">`
         + parachuteTraces(couleur) + '</svg>';
 }
 export function parachuteTraces(couleur = PARA_COULEUR) {
-    return `<path d="M3.5,13 C3.5,4.5 11,0.5 20,0.5 C29,0.5 36.5,4.5 36.5,13 Q28.5,7.5 20.5,13 Q12,7.5 3.5,13 Z" fill="${couleur}"/>`
-        + `<path d="M5,13.5 L20.5,41 M20.5,12.5 L20.5,41 M36,13.5 L20.5,41" stroke="${couleur}" stroke-width="2.2" fill="none" stroke-linecap="round"/>`
-        + `<path d="M17.8,37.5 L23.2,37.5 L20.5,44 Z" fill="${couleur}"/>`;
+    return `<path d="M3.5 15 C3.5 6 11.5 1 20.5 1 C29.5 1 37.5 6 37.5 15 Q33.25 11 29 15 Q24.75 11 20.5 15 Q16.25 11 12 15 Q7.75 11 3.5 15 Z" fill="${couleur}"/>`
+        + `<path d="M4.5 15.5 L20.5 38 M14.5 15.5 L20.5 38 M26.5 15.5 L20.5 38 M36.5 15.5 L20.5 38" stroke="${couleur}" stroke-width="1.6" fill="none" stroke-linecap="round"/>`
+        + `<circle cx="20.5" cy="41" r="3.4" fill="${couleur}"/>`;
 }
 
 // Site posé sur un aérodrome (mêmes coordonnées que son point de référence) : le symbole est décalé

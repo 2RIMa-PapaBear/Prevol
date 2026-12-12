@@ -8,7 +8,7 @@ export const BALLON_COULEUR = PARA_COULEUR;
 export const BALLON_ZOOM_MIN = PARA_ZOOM_MIN;
 // Hauteur du symbole et taille de la référence (px) selon le zoom.
 export const ballonTaille = (zoom) => (zoom >= 10 ? { h: 24, ref: 14 } : { h: 20, ref: 12 });
-// Symbole détouré de la légende OACI : enveloppe pleine évidée d'une bande, suspentes, nacelle.
+// Enveloppe pleine à fuseaux blancs, suspentes, nacelle.
 // viewBox 6 24 50 60 ; ancre du symbole = bas de la nacelle (30.6, 78.8), posé sur le site.
 export const BALLON_VB = { x: 6, y: 24, w: 50, h: 60, ax: 30.6, ay: 78.8 };
 export function ballonSvg(h, couleur = BALLON_COULEUR) {
@@ -18,10 +18,10 @@ export function ballonSvg(h, couleur = BALLON_COULEUR) {
         + ballonTraces(couleur) + '</svg>';
 }
 export function ballonTraces(c = BALLON_COULEUR) {
-    return `<path fill-rule="evenodd" fill="${c}" d="M21,61.6 C14.5,57.5 12.5,51.5 12.5,45 A18.25,17 0 0 1 49,45 C49,51.5 47,57.5 40.4,61.6 Z`
-        + ' M16.2,38.4 Q30.75,41.6 45.3,38.4 A16,15 0 0 1 46.9,46.2 Q30.75,51.6 14.6,46.2 A16,15 0 0 1 16.2,38.4 Z"/>'
-        + `<path d="M21.4,61.5 L25.2,72 M40.1,61.5 L36.3,72" stroke="${c}" stroke-width="1.7" fill="none"/>`
-        + `<rect x="24.6" y="72" width="12" height="6.8" fill="${c}"/>`;
+    return `<path d="M22 62 C13 55 11.5 48 11.5 42 C11.5 31 20 26.5 30.75 26.5 C41.5 26.5 50 31 50 42 C50 48 48.5 55 39.5 62 Z" fill="${c}"/>`
+        + '<path d="M30.75 28 C25 36 25 52 28.5 61.5 M30.75 28 C36.5 36 36.5 52 33 61.5" stroke="#ffffff" stroke-width="1.8" fill="none"/>'
+        + `<path d="M23 62 L26 71.5 M38.5 62 L35.5 71.5" stroke="${c}" stroke-width="1.6" stroke-linecap="round" fill="none"/>`
+        + `<path d="M25 71.5 L36.5 71.5 L35.5 78.8 L26 78.8 Z" fill="${c}"/>`;
 }
 
 let _promesse = null;

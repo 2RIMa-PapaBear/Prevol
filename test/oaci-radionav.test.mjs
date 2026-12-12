@@ -8,45 +8,38 @@ import {
 
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');
 
-test('radionavSymbolSvg : VOR = hexagone + point central, bleu OACI', () => {
+test('radionavSymbolSvg : VOR = hexagone aux angles arrondis + point central, bleu OACI', () => {
     const svg = radionavSymbolSvg('vor');
     ok(svg.includes('viewBox="0 0 43 39"'), 'taille document 43×39');
-    ok(svg.includes('<polygon'), 'hexagone = polygone');
+    equal((svg.match(/<path/g) || []).length, 1, 'un seul hexagone (pas de cadre)');
     ok(svg.includes('<circle'), 'point central');
     ok(svg.includes(RADIONAV_BLUE), 'bleu OACI');
-    equal((svg.match(/<polygon/g) || []).length, 1, 'un seul polygone (pas de cadre)');
 });
 
-test('radionavSymbolSvg : VOR-DME = cadre + hexagone inscrit touchant les bords', () => {
+test('radionavSymbolSvg : VOR-DME = cadre aux coins arrondis + hexagone inscrit', () => {
     const svg = radionavSymbolSvg('vor-dme');
-    ok(svg.includes('<rect'), 'cadre rectangulaire = DME');
-    equal((svg.match(/<polygon/g) || []).length, 1, 'hexagone');
+    equal((svg.match(/<path/g) || []).length, 2, 'cadre et hexagone');
+    ok(/ A4 4 0 0 1 /.test(svg), 'coins arrondis');
     ok(svg.includes('viewBox="0 0 50 38"'), 'taille document 50×38');
 });
 
 test('radionavSymbolSvg : NDB = cercle central + 3 couronnes de points + point', () => {
     const svg = radionavSymbolSvg('ndb');
-    const rings = svg.match(/stroke-dasharray="0\.01 /g) || [];
-    equal(rings.length, 3, '3 couronnes de points');
-    ok(/r="36\.5"/.test(svg), 'couronne externe r36,5 (photo pilote)');
-    ok(/r="12"/.test(svg), 'cercle central r12');
-    ok(svg.includes('fill="' + RADIONAV_BLUE + '"'), 'point central plein');
+    equal((svg.match(/ r="1\.7"/g) || []).length, 14 + 19 + 25, '3 couronnes de 14, 19 et 25 points');
+    ok(/r="10"/.test(svg), 'cercle central r10');
 });
 
-test('radionavSymbolSvg : DME ENR = rectangle + point central', () => {
+test('radionavSymbolSvg : DME ENR = cadre aux coins arrondis + point central', () => {
     const svg = radionavSymbolSvg('dme');
-    ok(svg.includes('<rect'), 'rectangle');
+    equal((svg.match(/<path/g) || []).length, 1, 'cadre');
     ok(svg.includes('fill="' + RADIONAV_BLUE + '"'), 'point central');
 });
 
-test('radionavSymbolSvg : TACAN = copie conforme (chemin evenodd TACAN_2 validé)', () => {
-    const svg = radionavSymbolSvg('tacan');
-    ok(svg.includes('fill-rule="evenodd"'), 'chemin evenodd');
-    equal((svg.match(/<path/g) || []).length, 1, 'chemin unique');
-});
-test('radionavSymbolSvg : VOR-TACAN = trace nette du SVG pilote (evenodd)', () => {
-    const svg = radionavSymbolSvg('vor-tacan');
-    ok(svg.includes('fill-rule="evenodd"'), 'chemin evenodd');
+test('radionavSymbolSvg : TACAN = hexagone fin et trois blocs pleins ; VOR-TACAN = hexagone épais et point central', () => {
+    const tacan = radionavSymbolSvg('tacan'), vortac = radionavSymbolSvg('vor-tacan');
+    equal((tacan.match(/<path[^>]*fill="#174294"/g) || []).length, 3, 'trois blocs');
+    ok(tacan.includes('stroke-width="4"') && vortac.includes('stroke-width="9"'));
+    ok(vortac.includes('<circle cx="50" cy="52" r="4" fill="#174294"/>'), 'point central du VOR-TACAN');
 });
 test('radionavSymbolSvg : kind inconnu → erreur', () => {
     throws(() => radionavSymbolSvg('navaid-x'), /kind inconnu/);
