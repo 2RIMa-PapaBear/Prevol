@@ -157,26 +157,124 @@ function _fleche(map, a, b) {
     });
 }
 
+export const ITI_ALT_POLICE = 11;
+export const ITI_ALT_POLICE_MIN = 6;
+export const ITI_ALT_MARGE = 0.9;
+
+export function taillePoliceTroncon(largeurTexte, longueurTroncon, max = ITI_ALT_POLICE, min = ITI_ALT_POLICE_MIN) {
+    if (!(largeurTexte > 0) || !(longueurTroncon > 0)) return max;
+    const t = max * longueurTroncon * ITI_ALT_MARGE / largeurTexte;
+    return Math.max(min, Math.min(max, Math.round(t * 2) / 2));
+}
+
+let _ctxMesure = null;
+function _largeurTexte(texte) {
+    _ctxMesure ??= document.createElement('canvas').getContext('2d');
+    _ctxMesure.font = `italic 700 ${ITI_ALT_POLICE}px 'DM Sans', 'DM Sans Repli', Verdana, sans-serif`;
+    return _ctxMesure.measureText(texte).width;
+}
+
 function _altitudeTroncon(map, trace, texte) {
     const m = Math.floor((trace.length - 1) / 2);
     const a = map.latLngToLayerPoint(trace[m]), b = map.latLngToLayerPoint(trace[m + 1]);
     let ang = Math.atan2(b.y - a.y, b.x - a.x) * 180 / Math.PI;
     if (ang > 90) ang -= 180; else if (ang < -90) ang += 180;
     const mil = [(trace[m][0] + trace[m + 1][0]) / 2, (trace[m][1] + trace[m + 1][1]) / 2];
-    return L.marker(mil, {
+    const taille = taillePoliceTroncon(_largeurTexte(texte), Math.hypot(b.x - a.x, b.y - a.y));
+    const police = taille < ITI_ALT_POLICE ? `font-size:${taille}px;` : '';
+    const marqueur = L.marker(mil, {
         interactive: false, keyboard: false,
-        icon: L.divIcon({ className: 'iti-alt', iconSize: [0, 0], html: `<span style="transform:rotate(${ang.toFixed(1)}deg) translate(-50%,-120%)">${escapeHtml(texte)}</span>` }),
+        icon: L.divIcon({ className: 'iti-alt', iconSize: [0, 0], html: `<span style="${police}transform:rotate(${ang.toFixed(1)}deg) translate(-50%,-120%)">${escapeHtml(texte)}</span>` }),
     });
+    const rad = ang * Math.PI / 180, cos = Math.cos(rad), sin = Math.sin(rad);
+    marqueur._itiCoins = (el) => {
+        const sp = el.querySelector('span'), w = sp.offsetWidth, h = sp.offsetHeight;
+        const o = map.latLngToContainerPoint(mil), c = map.getContainer().getBoundingClientRect();
+        const y0 = -1.2 * h;
+        return [[[-w / 2, y0], [w / 2, y0], [w / 2, y0 + h], [-w / 2, y0 + h]].map(([x, y]) => [c.left + o.x + x * cos - y * sin, c.top + o.y + x * sin + y * cos])];
+    };
+    return marqueur;
 }
 
 function _altitudePoint(p, texte) {
-    return L.marker([p[0], p[1]], {
+    const marqueur = L.marker([p[0], p[1]], {
         interactive: false, keyboard: false,
         icon: L.divIcon({
             className: 'iti-alt iti-alt-point', iconSize: [0, 0],
             html: `<svg width="22" height="18" viewBox="-22 -18 22 18" style="position:absolute;left:-22px;top:-18px;overflow:visible"><path d="M-3 -3 L-20 -16" stroke="currentColor" stroke-width="1.2" fill="none"/></svg><span style="transform:translate(-100%,-100%);left:-21px;top:-15px">${escapeHtml(texte)}</span>`,
         }),
     });
+    marqueur._itiCoins = (el) => [...el.querySelectorAll('span, svg')].map((e) => _coinsRect(e.getBoundingClientRect()));
+    return marqueur;
+}
+
+const _coinsRect = (r) => [[r.left, r.top], [r.right, r.top], [r.right, r.bottom], [r.left, r.bottom]];
+
+export function polygonesSeCoupent(a, b, marge = 1) {
+    for (const poly of [a, b]) {
+        for (let i = 0; i < poly.length; i++) {
+            const [x1, y1] = poly[i], [x2, y2] = poly[(i + 1) % poly.length];
+            const nx = y1 - y2, ny = x2 - x1, n = Math.hypot(nx, ny) || 1;
+            const proj = (p) => p.map(([x, y]) => (x * nx + y * ny) / n);
+            const pa = proj(a), pb = proj(b);
+            if (Math.max(...pa) + marge <= Math.min(...pb) || Math.max(...pb) + marge <= Math.min(...pa)) return false;
+        }
+    }
+    return true;
+}
+
+export const PLACES_NOM_POINT = [
+    { direction: 'right', offset: [6, -2] },
+    { direction: 'left', offset: [-6, -2] },
+    { direction: 'top', offset: [0, -8] },
+    { direction: 'bottom', offset: [0, 8] },
+    { direction: 'right', offset: [6, -16] },
+    { direction: 'right', offset: [6, 12] },
+    { direction: 'left', offset: [-6, -16] },
+    { direction: 'left', offset: [-6, 12] },
+];
+
+export function premierePlaceLibre(polys, obstacles) {
+    return polys.findIndex((p) => !obstacles.some((o) => polygonesSeCoupent(p, o)));
+}
+
+function _bullesNoms(map) {
+    const bulles = [];
+    map.eachLayer((l) => {
+        const t = l.getTooltip?.();
+        const el = t?.getElement?.();
+        if (t?.options.permanent && el?.isConnected && el.classList.contains('rp-label') && !el.classList.contains('lbl-masque')) bulles.push(t);
+    });
+    return bulles;
+}
+
+function _deplacerNomsPoints(map, annotations) {
+    const genes = annotations.flatMap((m) => (m.getElement?.() && m._itiCoins ? m._itiCoins(m.getElement()) : []));
+    if (!genes.length) return;
+    const bulles = _bullesNoms(map);
+    const poses = [...map.getContainer().querySelectorAll('.iti-point')].map((e) => _coinsRect(e.getBoundingClientRect()));
+    const coins = (t) => _coinsRect(t.getElement().getBoundingClientRect());
+    const fixes = [], aDeplacer = [];
+    for (const t of bulles) (genes.some((g) => polygonesSeCoupent(coins(t), g)) ? aDeplacer : fixes).push(t);
+    poses.push(...fixes.map(coins));
+    for (const t of aDeplacer) {
+        const origine = t._itiOrigine ??= { direction: t.options.direction, offset: t.options.offset };
+        const essais = [origine, ...PLACES_NOM_POINT];
+        let trouve = false;
+        for (const pl of essais) {
+            t.options.direction = pl.direction;
+            t.options.offset = pl.offset;
+            t.update();
+            const c = coins(t);
+            if (premierePlaceLibre([c], [...genes, ...poses]) === 0) { poses.push(c); trouve = true; break; }
+        }
+        if (!trouve) {
+            t.options.direction = origine.direction;
+            t.options.offset = origine.offset;
+            t.update();
+            t.getElement().classList.add('lbl-masque');
+        }
+    }
 }
 
 export function createItinerairesVfrLayer(map) {
@@ -192,16 +290,19 @@ export function createItinerairesVfrLayer(map) {
 
     let ouvert = null;
     let enAttente = false;
+    let annotationsVue = [];
 
     function dessiner() {
         if (!groupe) return;
         if (ouvert && groupe.hasLayer(ouvert)) { enAttente = true; return; }
         enAttente = false;
         groupe.clearLayers();
+        annotationsVue = [];
         if (!visible() || !donnees || map.getZoom() < ITI_ZOOM_MIN) return;
         const vue = map.getBounds().pad(0.3);
         const points = map.getZoom() >= ITI_ZOOM_POINTS;
         const vus = new Set();
+        const annotations = [];
         statuts ??= statutsPoints(donnees);
         for (const it of donnees.itineraires) {
             if (!it.branches.some(b => b.some(p => vue.contains([p[0], p[1]])))) continue;
@@ -226,7 +327,7 @@ export function createItinerairesVfrLayer(map) {
                         .bindPopup(fiche, { maxWidth: 320, className: CLASSE_POPUP })
                         .addTo(groupe);
                     const altTxt = alts?.troncons.get(`${k}:${i}`);
-                    if (altTxt) _altitudeTroncon(map, trace, altTxt).addTo(groupe);
+                    if (altTxt) annotations.push(_altitudeTroncon(map, trace, altTxt).addTo(groupe));
                     if (it.sensUnique) _fleche(map, a, c).addTo(groupe);
                     const sens = it.sens?.[k] || 0;
                     if (sens) {
@@ -237,7 +338,7 @@ export function createItinerairesVfrLayer(map) {
                 }
             });
             if (!points) continue;
-            for (const { p, texte } of alts?.points || []) _altitudePoint(p, texte).addTo(groupe);
+            for (const { p, texte } of alts?.points || []) annotations.push(_altitudePoint(p, texte).addTo(groupe));
             for (const b of it.branches) {
                 for (const p of b) {
                     const cle = clePoint(p[0], p[1]);
@@ -256,6 +357,7 @@ export function createItinerairesVfrLayer(map) {
                 }
             }
         }
+        annotationsVue = annotations;
     }
 
     function charger() {
@@ -279,6 +381,7 @@ export function createItinerairesVfrLayer(map) {
         if (enAttente) dessiner();
     };
     map.on('moveend zoomend', surVue);
+    map.on('etiquettesplacees', () => { if (annotationsVue.length) _deplacerNomsPoints(map, annotationsVue); });
     map.on('popupopen', surOuverture);
     map.on('popupclose', surFermeture);
     surVue();

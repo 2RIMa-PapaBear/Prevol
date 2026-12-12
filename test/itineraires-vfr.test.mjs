@@ -7,7 +7,7 @@ import {
 } from '../scripts/lib/itineraires-vfr.mjs';
 import { trianglesVac, symboleTriangles, genreTrait, apparierSymboles } from '../scripts/lib/statut-vac.mjs';
 import { CARTE_SURVOL_MED } from '../scripts/fetch-itineraires-vfr.mjs';
-import { statutsPoints, sansTriangle, clePoint, fichePoint, createItinerairesVfrLayer, styleSegment } from '../js/itineraires-vfr.js';
+import { statutsPoints, sansTriangle, clePoint, fichePoint, createItinerairesVfrLayer, styleSegment, taillePoliceTroncon, premierePlaceLibre, polygonesSeCoupent, PLACES_NOM_POINT } from '../js/itineraires-vfr.js';
 
 const HTML_MED = '<p>MEDITERRANEE OCCIDENTALE : ITINERAIRES ET PROCEDURES DE SURVOL EN VFR</p>'
     + '<p>2.1</p><p>Itinéraires permanents</p><p>2.1</p><p>Permanent routes</p>'
@@ -243,4 +243,26 @@ test('Données : Landivisiau, NL et SL reliés au terrain en pointillés de la V
     assert.equal(it.cat, 'recommande');
     const bu = d.itineraires.find(i => i.src === 'VAC LFBU');
     assert.ok(!bu.branches.some(b => b.map(p => p[2]).sort().join('-') === 'NE-NW'), 'la limite de la RMZ d’Angoulême n’est pas un cheminement');
+});
+
+test('altitudes d\'un tronçon : police réduite quand le texte dépasse le tronçon, jamais sous 6 px', () => {
+    assert.equal(taillePoliceTroncon(100, 300), 11);
+    assert.equal(taillePoliceTroncon(100, 60), 6);
+    assert.equal(taillePoliceTroncon(100, 80), 8);
+    assert.equal(taillePoliceTroncon(100, 10), 6);
+    assert.equal(taillePoliceTroncon(0, 50), 11);
+});
+
+test('noms des points de report : première place qui ne touche aucune annotation', () => {
+    const r = (left, top, w = 10, h = 5) => [[left, top], [left + w, top], [left + w, top + h], [left, top + h]];
+    const annotation = r(0, 0, 20, 10);
+    assert.equal(premierePlaceLibre([r(5, 5)], [annotation]), -1);
+    assert.equal(premierePlaceLibre([r(5, 5), r(40, 0)], [annotation]), 1);
+    assert.equal(PLACES_NOM_POINT[0].direction, 'right');
+});
+
+test('annotations des itinéraires : un texte incliné ne gêne que ce qu\'il couvre vraiment', () => {
+    const incline = [[0, 0], [100, 100], [95, 105], [-5, 5]];
+    assert.equal(polygonesSeCoupent(incline, [[70, 0], [100, 0], [100, 20], [70, 20]]), false, 'coin vide du cadre droit');
+    assert.equal(polygonesSeCoupent(incline, [[45, 45], [55, 45], [55, 55], [45, 55]]), true);
 });

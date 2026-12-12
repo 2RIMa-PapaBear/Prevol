@@ -46,6 +46,7 @@ export function decluttrerCarte(map) {
         });
     }
     for (const id of etiquettesAMasquer(items)) cibles[id]?.classList.add('lbl-masque');
+    map.fire?.('etiquettesplacees');
 }
 
 export function installerDeclutter(map) {
