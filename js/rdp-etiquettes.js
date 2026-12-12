@@ -4,6 +4,11 @@
 
 // Référence affichée d'une zone : son nom SIA (« R 278 », « D 18 A2 », « R 196 C SUP »), sans le préfixe
 // « LF- » des données openAIP. Null pour un nom qui n'est pas celui d'une zone R, P ou D.
+export function nomRmzTmz(nom, type) {
+    const reste = String(nom || '').toUpperCase().replace(/^LF-/, '').replace(/\b(?:RMZ|TMZ)\b[-\s]*/g, ' ').replace(/\s+/g, ' ').trim();
+    return reste ? `${type} ${reste}` : type;
+}
+
 export function referenceRdp(nom) {
     const n = String(nom || '').trim().replace(/^LF-/i, '').replace(/\s+/g, ' ');
     const cba = n.match(/^CBA ?(\d+[A-Z]*)\b/i);

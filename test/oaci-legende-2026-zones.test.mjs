@@ -187,3 +187,10 @@ describe('Légende SCAN OACI 2026 : vols militaires à basse altitude', () => {
         } finally { globalThis.SunCalc = avant; }
     });
 });
+
+test('RMZ et TMZ : étiquette avec le type et le nom de la zone', async () => {
+    const { nomRmzTmz } = await import('../js/rdp-etiquettes.js');
+    assert.equal(nomRmzTmz('RMZ MEAUX', 'RMZ'), 'RMZ MEAUX');
+    assert.equal(nomRmzTmz('RMZ LE HAVRE', 'RMZ-TMZ'), 'RMZ-TMZ LE HAVRE');
+    assert.equal(nomRmzTmz('', 'TMZ'), 'TMZ');
+});

@@ -20,7 +20,7 @@ function _notamsZones() {
 import { zoneActivation, zoneActiveToday, zoneActivationDetails } from './azba.js';
 import { airacInForce } from './sia-data.js';
 import { zonePPermanente, routeTraverseAnneau } from './route-zones.js';
-import { placerEtiquettesRdp, referenceRdp, altitudesRdp, zoneFaibleSuperficie, rtbaNuitSeule, texteLimiteDouble, RTBA_STYLE } from './rdp-etiquettes.js';
+import { placerEtiquettesRdp, nomRmzTmz, referenceRdp, altitudesRdp, zoneFaibleSuperficie, rtbaNuitSeule, texteLimiteDouble, RTBA_STYLE } from './rdp-etiquettes.js';
 export { RTBA_STYLE };
 import { FICHE_MARGE_BOUTONS_PX } from './map-vue-fiche.js';
 import { loadTerritoireBeLu, territoireBeLu, dansBeLu } from './territoire-be-lu.js';
@@ -1586,11 +1586,14 @@ export function createAirspaceController(map) {
                     nom: 'ATZ', sig, ring, color: st.color,
                     lignes: [{ t: 'ATZ', nom: true, couleur: st.color }, ...altitudesRdp(as.lowerLimit ?? as.lower, as.upperLimit ?? as.upper).map((l) => ({ ...l, couleur: st.color }))],
                 });
-                // Légende SCAN OACI 2026 : RMZ, TMZ et RMZ-TMZ (même contour) désignées par leur seul type.
+                // Légende SCAN OACI 2026 : RMZ, TMZ et RMZ-TMZ (même contour) désignées par leur type, avec leur nom et leurs limites.
                 if ((kind.kind === 'RMZ' || kind.kind === 'TMZ') && ring.length >= 3) {
                     const deja = rdpLabelZones.find((z) => z.sig === sig && (z.nom === 'RMZ' || z.nom === 'TMZ'));
-                    if (deja && deja.nom !== kind.kind) { deja.nom = 'RMZ-TMZ'; deja.lignes = [{ t: 'RMZ-TMZ', nom: true, couleur: st.color }]; }
-                    else if (!deja) rdpLabelZones.push({ nom: kind.kind, sig, ring, color: st.color, lignes: [{ t: kind.kind, nom: true, couleur: st.color }] });
+                    if (deja && deja.nom !== kind.kind) { deja.nom = 'RMZ-TMZ'; deja.lignes = [{ t: nomRmzTmz(deja.nomZone, 'RMZ-TMZ'), nom: true, couleur: st.color }, ...deja.lignes.slice(1)]; }
+                    else if (!deja) rdpLabelZones.push({
+                        nom: kind.kind, nomZone: name, sig, ring, color: st.color,
+                        lignes: [{ t: nomRmzTmz(name, kind.kind), nom: true, couleur: st.color }, ...altitudesRdp(as.lowerLimit ?? as.lower, as.upperLimit ?? as.upper).map((l) => ({ ...l, couleur: st.color }))],
+                    });
                 }
                 if ((kind.kind === 'SIV' || kind.kind === 'CTR' || kind.kind === 'TMA') && !sivLabelDone && ring.length >= 3) {
                     sivLabelDone = true;

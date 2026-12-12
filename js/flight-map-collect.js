@@ -13,7 +13,7 @@ import { parseRadioPoints, parseObstacles } from './radio-points.js';
 import { obstacleRepresente } from './obstacles-symboles.js';
 import { loadSiaAux, getSiaAirfield, getSiaRunways } from './sia-data.js';
 import { classifyOaciSymbol, oaciRunwayBearing, oaciLongueurPisteDur, oaciNomCarte, oaciLongueurHm } from './oaci-symbols.js';
-import { referenceRdp, zoneFaibleSuperficie, altitudesRdp, rtbaNuitSeule } from './rdp-etiquettes.js';
+import { nomRmzTmz, referenceRdp, zoneFaibleSuperficie, altitudesRdp, rtbaNuitSeule } from './rdp-etiquettes.js';
 import { triangleIfrPoints } from './ifr-triangles.js';
 const _hexRgb = (h) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
 const SCREEN_COLORS = Object.fromEntries(
@@ -124,11 +124,13 @@ export function normalizeZones(items, { notams = [], now = Date.now(), services 
                 ? altitudesRdp(as.lowerLimit ?? as.lower, as.upperLimit ?? as.upper, as.altitudeMax, as.gestionnaire, { plancher2: as.lowerLimit2, plafond2: as.upperLimit2 }) : null,
             croix: HACHURES.has(kind) && rings.every((r) => zoneFaibleSuperficie(r)),
             // Zones R, P, D : référence (« R 278 ») posée au centre de la zone, ou à côté avec un trait de rappel.
-            // RMZ, TMZ et ATZ : leur seul type, comme sur la carte OACI.
+            // RMZ, TMZ et ATZ : leur type et leurs limites.
             ref: HACHURES.has(kind) ? referenceRdp(as.name || as.designator)
-                : (kind === 'RMZ' || kind === 'TMZ' || kind === 'ATZ') ? kind : null,
+                : (kind === 'RMZ' || kind === 'TMZ') ? nomRmzTmz(as.name || as.designator, kind)
+                : kind === 'ATZ' ? kind : null,
+            nomZone: as.name || as.designator || '',
             refCouleur: (kind === 'RMZ' || kind === 'TMZ' || kind === 'ATZ') ? (kind === 'ATZ' ? _hexRgb(style.color) : DARK) : null,
-            refAltitudes: kind === 'ATZ' ? altitudesRdp(as.lowerLimit ?? as.lower, as.upperLimit ?? as.upper) : null,
+            refAltitudes: (kind === 'ATZ' || kind === 'RMZ' || kind === 'TMZ') ? altitudesRdp(as.lowerLimit ?? as.lower, as.upperLimit ?? as.upper) : null,
             weight: PRINT_WEIGHT[kind] ?? 0.7,
             dashed: dashedAzba || kind === 'SIV',
             // CTR et TMA : nom et altitudes comme sur la carte (« CTR 2 St NAZAIRE », « SFC - 1500 »),
@@ -146,7 +148,7 @@ export function normalizeZones(items, { notams = [], now = Date.now(), services 
     for (const z of out) {
         if (z.kind !== 'TMZ') continue;
         const r = rmz.get(sigZone(z));
-        if (r) { r.ref = 'RMZ-TMZ'; z.ref = 'RMZ-TMZ'; }
+        if (r) { r.ref = nomRmzTmz(r.nomZone, 'RMZ-TMZ'); z.ref = r.ref; }
     }
     return out;
 }
