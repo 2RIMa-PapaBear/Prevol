@@ -55,6 +55,12 @@ export function catColorRgba(cat, alpha = 0.2) {
 
 export const I18N = {
     fr: {
+        vue3dBouton: "3D",
+        vue2dBouton: "2D",
+        espaces3dBouton: "Espaces en 3D",
+        relief3dExag: "Relief ×{n}",
+        relief3dIndispo: "Relief indisponible hors ligne",
+        vue3dChargement: "Calcul de la vue 3D…",
         azbaAbsent: "Activité RTBA inconnue : relevé AZBA indisponible. Aucune zone RTBA n'est allumée sur la carte ; consultez les NOTAM AZBA.",
         azbaAncien: "Activité RTBA inconnue : dernier relevé AZBA à {h}, il y a plus de 12 h. Consultez les NOTAM AZBA.",
         majDisponible: "Nouvelle version de Prévol disponible. Rechargez pour l'utiliser : la page ouverte peut mal fonctionner d'ici là.",
@@ -442,6 +448,12 @@ export const I18N = {
         notamAgeOld: "dossier NOTAM chargé il y a {age} : actualisez-le avant de partir"
     },
     en: {
+        vue3dBouton: "3D",
+        vue2dBouton: "2D",
+        espaces3dBouton: "Airspace in 3D",
+        relief3dExag: "Terrain ×{n}",
+        relief3dIndispo: "Terrain unavailable offline",
+        vue3dChargement: "Building 3D view…",
         azbaAbsent: "RTBA activity unknown: AZBA survey unavailable. No RTBA area is lit on the map; check the AZBA NOTAMs.",
         azbaAncien: "RTBA activity unknown: last AZBA survey at {h}, more than 12 h ago. Check the AZBA NOTAMs.",
         majDisponible: "A new version of Prévol is available. Reload to use it: the open page may not work properly until then.",

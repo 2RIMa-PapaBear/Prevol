@@ -228,6 +228,7 @@ const PRECACHE = [
     'js/vfr-minima.js',
     'js/vols-militaires-bas.js',
     'js/voltige.js',
+    'js/vue-3d-ui.js',
     'js/wake-lock.js',
     'js/watchdog.js',
     'js/wb-core.js',

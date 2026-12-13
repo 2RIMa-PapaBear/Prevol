@@ -1,0 +1,382 @@
+import { camera, projeterPolygone, teinte, LUMIERE } from './manche-a-air.js';
+import { trierFaces } from './scene-3d-commun.js';
+import { placerEtiquettes } from './scene-vent-3d.js';
+import { volumeSousPointeur, RAYON_TERRAIN_NM } from './scene-terrain-3d.js';
+import { themeTokens } from './night-mode.js';
+import { I18N, state } from './core.js';
+
+const AZIMUT_DEPART = 200;
+const ELEVATION_DEPART = 30;
+const ELEVATION_MIN = 10;
+const ELEVATION_MAX = 80;
+const ZOOM_MIN = 0.3;
+const ZOOM_MAX = 3;
+const DEG_PAR_PIXEL = 0.8;
+const ELEVATION_PAR_PIXEL = 0.3;
+const FACTEUR_DISTANCE = 2.6;
+const KM_PAR_NM = 1.852;
+const ALPHA_FACE = 0.25;
+const ALPHA_ARETE = 0.8;
+const ALPHA_MIS = 0.45;
+const ALPHA_ATTENUE = 0.1;
+const RAYON_SURVOL_PX = 36;
+const BAS = [96, 140, 86];
+const HAUT = [172, 150, 122];
+
+const borne = (v, min, max) => Math.max(min, Math.min(max, v));
+
+export function etatVue(rayonScene) {
+    const r = Number.isFinite(rayonScene) && rayonScene > 0 ? rayonScene : 1;
+    const distance = r * FACTEUR_DISTANCE;
+    return { azimut: AZIMUT_DEPART, elevation: ELEVATION_DEPART, distance, distanceBase: distance };
+}
+
+export function appliquerGeste(etat, { dx = 0, dy = 0, zoom = 1 } = {}) {
+    const base = etat.distanceBase ?? etat.distance;
+    const facteur = Number.isFinite(zoom) && zoom > 0 ? zoom : 1;
+    return {
+        ...etat,
+        azimut: etat.azimut - dx * DEG_PAR_PIXEL,
+        elevation: borne(etat.elevation + dy * ELEVATION_PAR_PIXEL, ELEVATION_MIN, ELEVATION_MAX),
+        distance: borne(etat.distance * facteur, base * ZOOM_MIN, base * ZOOM_MAX),
+    };
+}
+
+export function rayonDeScene(scene, type) {
+    if (type === 'terrain') return RAYON_TERRAIN_NM * KM_PAR_NM;
+    return Number.isFinite(scene?.rayonScene) && scene.rayonScene > 0 ? scene.rayonScene : 1;
+}
+
+export function cibleScene(scene) {
+    const s = scene?.relief?.sommets || [];
+    if (!s.length) return [0, 0, 0];
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity, z = 0;
+    for (const p of s) {
+        if (p[0] < x0) x0 = p[0];
+        if (p[0] > x1) x1 = p[0];
+        if (p[1] < y0) y0 = p[1];
+        if (p[1] > y1) y1 = p[1];
+        z += p[2];
+    }
+    return [(x0 + x1) / 2, (y0 + y1) / 2, z / s.length + 1];
+}
+
+export function rgbDeHex(hex, defaut = [148, 163, 184]) {
+    const m = /^#?([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(String(hex || '').trim());
+    if (!m) return defaut;
+    const h = m[1].length === 3 ? m[1].split('').map(c => c + c).join('') : m[1];
+    return [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16));
+}
+
+function normale(points) {
+    const [a, b, c] = points;
+    const u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
+    const v = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
+    const n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
+    const l = Math.hypot(n[0], n[1], n[2]) || 1;
+    return [n[0] / l, n[1] / l, n[2] / l];
+}
+
+function eclairage(points) {
+    const n = normale(points);
+    const d = Math.abs(n[0] * LUMIERE[0] + n[1] * LUMIERE[1] + n[2] * LUMIERE[2]);
+    return 0.5 + 0.5 * d;
+}
+
+function couleurRelief(f, plat) {
+    if (plat) return teinte([110, 124, 104], eclairage(f.coins));
+    const t = borne((f.altMoyFt || 0) / 8000, 0, 1);
+    const base = BAS.map((c, i) => c + (HAUT[i] - c) * t);
+    return teinte(base, eclairage(f.coins));
+}
+
+function rgbTexte(rgb) {
+    return `rgb(${rgb.join(',')})`;
+}
+
+export function elementsDessin(scene, cam, palette = {}) {
+    const mis = palette.mis ?? null;
+    const faces = [];
+    const plat = !!scene.reliefPlat;
+    (scene.relief?.facettes || []).forEach(f => {
+        faces.push({ points3D: f.coins, type: 'relief', couleur: couleurRelief(f, plat), alpha: 1, trait: null });
+    });
+    (scene.dalles || []).forEach(d => {
+        const rgb = rgbTexte([226, 232, 240]);
+        d.faces.forEach(pts => faces.push({ points3D: pts, type: 'dalle', couleur: rgb, alpha: 0.18, trait: { couleur: rgb, alpha: 0.4, largeur: 0.6 } }));
+    });
+    const traj = scene.trajectoire;
+    if (traj) {
+        traj.ombre.forEach((pts, i) => faces.push({ points3D: pts, type: 'ombre', couleur: 'rgb(0,0,0)', alpha: 0.35, trait: null, index: i }));
+        traj.ruban.forEach((pts, i) => {
+            const c = rgbTexte(rgbDeHex(traj.couleurs[i]));
+            faces.push({ points3D: pts, type: 'ruban', couleur: c, alpha: 0.95, trait: { couleur: c, alpha: 1, largeur: 1 }, index: i });
+        });
+    }
+    (scene.volumes || []).forEach((v, k) => {
+        const id = v.id ?? k;
+        const c = rgbTexte(rgbDeHex(v.couleur));
+        const alpha = mis == null ? ALPHA_FACE : (id === mis ? ALPHA_MIS : ALPHA_ATTENUE);
+        const arete = mis == null || id === mis ? ALPHA_ARETE : ALPHA_ATTENUE;
+        v.faces.forEach(pts => faces.push({ points3D: pts, type: 'volume', id, couleur: c, alpha, trait: { couleur: c, alpha: arete, largeur: id === mis ? 1.6 : 1 } }));
+    });
+    const elements = [];
+    trierFaces(faces, cam).forEach(f => {
+        const points = projeterPolygone(f.points3D, cam);
+        if (points.length < 3) return;
+        const { points3D, ...reste } = f;
+        elements.push({ ...reste, points });
+    });
+    return elements;
+}
+
+export function volumesEcran(elements) {
+    const parId = new Map();
+    elements.forEach(e => {
+        if (e.type !== 'volume') return;
+        if (!parId.has(e.id)) parId.set(e.id, { id: e.id, faces: [] });
+        parId.get(e.id).faces.push({ polygone: e.points, profondeur: e.profondeur });
+    });
+    return [...parId.values()];
+}
+
+function centreFacesVolume(v) {
+    if (v.centre) return v.centre;
+    let n = 0;
+    const s = [0, 0, 0];
+    v.faces.forEach(f => f.forEach(p => { s[0] += p[0]; s[1] += p[1]; s[2] += p[2]; n++; }));
+    return n ? s.map(c => c / n) : null;
+}
+
+export function etiquettesVolumes(scene, cam, type, mis = null) {
+    const liste = [];
+    (scene.volumes || []).forEach((v, k) => {
+        const c = centreFacesVolume(v);
+        if (!c) return;
+        const id = v.id ?? k;
+        const p = projeterPolygone([c, [c[0] + 1e-6, c[1], c[2]], [c[0], c[1] + 1e-6, c[2]]], cam)[0];
+        if (!p) return;
+        const complet = type === 'terrain' && id === mis;
+        const texte = complet ? (v.texte || v.nom) : v.nom;
+        if (!texte) return;
+        liste.push({ id, texte, x: p[0], y: p[1], mis: id === mis });
+    });
+    return liste;
+}
+
+export function fracSurvol(scene, index) {
+    const pts = scene?.survol?.profilPoints || [];
+    if (pts.length < 2) return null;
+    const f = i => (Number.isFinite(pts[i]?.frac) ? pts[i].frac : i / (pts.length - 1));
+    const i = borne(index, 0, pts.length - 2);
+    return (f(i) + f(i + 1)) / 2;
+}
+
+function plusProche(elements, x, y) {
+    let meilleur = null, dmin = RAYON_SURVOL_PX;
+    elements.forEach(e => {
+        if (e.type !== 'ruban') return;
+        const cx = e.points.reduce((s, p) => s + p[0], 0) / e.points.length;
+        const cy = e.points.reduce((s, p) => s + p[1], 0) / e.points.length;
+        const d = Math.hypot(cx - x, cy - y);
+        if (d < dmin) { dmin = d; meilleur = e; }
+    });
+    return meilleur;
+}
+
+function texteI18n(cle, n) {
+    const tr = I18N[state.lang] || I18N.fr;
+    return String(tr[cle] ?? I18N.fr[cle] ?? '').replace('{n}', n);
+}
+
+function trace(ctx, points) {
+    ctx.beginPath();
+    points.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+    ctx.closePath();
+}
+
+function dessinerElements(ctx, elements) {
+    elements.forEach(e => {
+        trace(ctx, e.points);
+        ctx.globalAlpha = e.alpha;
+        ctx.fillStyle = e.couleur;
+        ctx.fill();
+        if (e.type === 'relief') {
+            ctx.strokeStyle = e.couleur;
+            ctx.lineWidth = 0.5;
+            ctx.stroke();
+        } else if (e.trait) {
+            ctx.globalAlpha = e.trait.alpha;
+            ctx.strokeStyle = e.trait.couleur;
+            ctx.lineWidth = e.trait.largeur;
+            ctx.stroke();
+        }
+    });
+    ctx.globalAlpha = 1;
+}
+
+function dessinerEtiquettes(ctx, etiquettes, elements, T, largeur, hauteur) {
+    ctx.font = '600 12px "DM Mono", monospace';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    const mesurees = etiquettes.map(e => ({ ...e, largeur: ctx.measureText(e.texte).width + 8, hauteur: 16, boite: { x0: e.x - 3, y0: e.y - 3, x1: e.x + 3, y1: e.y + 3 } }));
+    mesurees.sort((a, b) => Number(b.mis) - Number(a.mis));
+    const placees = placerEtiquettes(mesurees, [], { largeur, hauteur });
+    placees.forEach(e => {
+        if (e.masque && !e.mis) return;
+        ctx.lineWidth = 3;
+        ctx.strokeStyle = T.bg;
+        ctx.strokeText(e.texte, e.x, e.y);
+        ctx.fillStyle = e.mis ? T.text : T.muted;
+        ctx.fillText(e.texte, e.x, e.y);
+    });
+}
+
+export function monterVue3d(conteneur, scene, { type = 'couloir', onSurvol = null } = {}) {
+    if (!conteneur || !scene || typeof document === 'undefined') return { detruire() {} };
+    const racine = document.createElement('div');
+    racine.className = 'vue-3d';
+    const canvas = document.createElement('canvas');
+    canvas.setAttribute('role', 'img');
+    const legende = document.createElement('div');
+    legende.className = 'vue-3d-legende';
+    const ligneExag = document.createElement('span');
+    ligneExag.textContent = texteI18n('relief3dExag', scene.exag);
+    legende.appendChild(ligneExag);
+    if (scene.reliefPlat) {
+        const indispo = document.createElement('span');
+        indispo.className = 'vue-3d-indispo';
+        indispo.textContent = texteI18n('relief3dIndispo');
+        legende.appendChild(indispo);
+    }
+    racine.append(canvas, legende);
+    conteneur.appendChild(racine);
+
+    const ctx = canvas.getContext('2d');
+    const rayon = rayonDeScene(scene, type);
+    const depart = etatVue(rayon);
+    const cible = cibleScene(scene);
+    let etat = depart;
+    let mis = null;
+    let ecran = [];
+    let largeur = 0, hauteur = 0, idImage = 0, detruit = false;
+    const pointeurs = new Map();
+    let glisse = null, ecartPince = 0;
+
+    const dimensionner = () => {
+        largeur = canvas.clientWidth || racine.clientWidth || 320;
+        hauteur = Math.round(borne(largeur * 0.75, 260, 440));
+        const dpr = Math.max(1, window.devicePixelRatio || 1);
+        const w = Math.round(largeur * dpr), h = Math.round(hauteur * dpr);
+        if (canvas.width !== w || canvas.height !== h) {
+            canvas.width = w;
+            canvas.height = h;
+            canvas.style.height = `${hauteur}px`;
+        }
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    };
+
+    const image = () => {
+        idImage = 0;
+        if (detruit || !ctx) return;
+        dimensionner();
+        const T = themeTokens();
+        const cam = camera({
+            azimut: etat.azimut, elevation: etat.elevation, distance: etat.distance, cible,
+            focale: 0.5 * largeur * depart.distance / (rayon * 1.2), cx: largeur / 2, cy: hauteur * 0.5,
+        });
+        ctx.clearRect(0, 0, largeur, hauteur);
+        ctx.lineJoin = 'round';
+        ecran = elementsDessin(scene, cam, { mis });
+        dessinerElements(ctx, ecran);
+        dessinerEtiquettes(ctx, etiquettesVolumes(scene, cam, type, mis), ecran, T, largeur, hauteur);
+    };
+    const redessiner = () => {
+        if (!idImage && !detruit) idImage = requestAnimationFrame(image);
+    };
+
+    const local = e => {
+        const r = canvas.getBoundingClientRect();
+        return [e.clientX - r.left, e.clientY - r.top];
+    };
+
+    const survol = e => {
+        const [x, y] = local(e);
+        if (type === 'terrain') {
+            const id = volumeSousPointeur(x, y, volumesEcran(ecran));
+            if (id !== mis) {
+                mis = id;
+                redessiner();
+                onSurvol?.(id == null ? null : (scene.volumes.find(v => v.id === id) || null));
+            }
+        } else {
+            const el = plusProche(ecran, x, y);
+            onSurvol?.(el ? { frac: fracSurvol(scene, el.index) } : null);
+        }
+    };
+
+    canvas.addEventListener('pointerdown', e => {
+        pointeurs.set(e.pointerId, [e.clientX, e.clientY]);
+        glisse = { x: e.clientX, y: e.clientY, bouge: false };
+        if (pointeurs.size === 2) {
+            const [a, b] = [...pointeurs.values()];
+            ecartPince = Math.hypot(a[0] - b[0], a[1] - b[1]);
+        }
+        canvas.setPointerCapture?.(e.pointerId);
+    });
+    canvas.addEventListener('pointermove', e => {
+        if (!pointeurs.has(e.pointerId)) {
+            survol(e);
+            return;
+        }
+        const avant = pointeurs.get(e.pointerId);
+        pointeurs.set(e.pointerId, [e.clientX, e.clientY]);
+        if (pointeurs.size >= 2) {
+            const [a, b] = [...pointeurs.values()];
+            const ecart = Math.hypot(a[0] - b[0], a[1] - b[1]);
+            if (ecartPince > 0 && ecart > 0) etat = appliquerGeste(etat, { zoom: ecartPince / ecart });
+            ecartPince = ecart;
+            redessiner();
+            return;
+        }
+        if (glisse && Math.abs(e.clientX - glisse.x) + Math.abs(e.clientY - glisse.y) > 3) glisse.bouge = true;
+        etat = appliquerGeste(etat, { dx: e.clientX - avant[0], dy: e.clientY - avant[1] });
+        redessiner();
+    });
+    const lacher = e => {
+        pointeurs.delete(e.pointerId);
+        if (pointeurs.size < 2) ecartPince = 0;
+        if (!pointeurs.size) glisse = null;
+    };
+    canvas.addEventListener('pointerup', lacher);
+    canvas.addEventListener('pointercancel', lacher);
+    canvas.addEventListener('pointerleave', () => {
+        if (mis != null) { mis = null; redessiner(); }
+        onSurvol?.(null);
+    });
+    canvas.addEventListener('wheel', e => {
+        e.preventDefault();
+        etat = appliquerGeste(etat, { zoom: Math.exp(e.deltaY * 0.0015) });
+        redessiner();
+    }, { passive: false });
+    canvas.addEventListener('dblclick', () => {
+        etat = depart;
+        redessiner();
+    });
+
+    const surTheme = () => redessiner();
+    document.addEventListener('theme-changed', surTheme);
+    const observateur = typeof ResizeObserver === 'function' ? new ResizeObserver(redessiner) : null;
+    observateur?.observe(racine);
+    redessiner();
+
+    return {
+        detruire() {
+            detruit = true;
+            cancelAnimationFrame(idImage);
+            document.removeEventListener('theme-changed', surTheme);
+            observateur?.disconnect();
+            racine.remove();
+        },
+    };
+}
