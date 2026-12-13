@@ -63,7 +63,21 @@ export function donneesCoupe() {
         nuages: _clouds,
         clearanceRegFt: _clearanceRegFt,
         clearanceLegalFt: _clearanceLegalFt,
+        plafondFt: _echelleVerticale().yMax,
+        depart: _fromIcao,
+        arrivee: _toIcao,
     };
+}
+function _plafondDefautFt() {
+    return _clouds
+        ? chartCeilingFt(_profile.maxFt, Math.max(_cruiseFt, _legMaxAlt()), cloudTopFt(_clouds, 15))
+        : chartTopFt(Math.max(_profile.maxFt, _cruiseFt, _legMaxAlt()));
+}
+function _echelleVerticale() {
+    const yMin = Math.min(0, _profile.minFt);
+    let yMax = _zoomMax ?? _plafondDefautFt();
+    if (yMax - yMin < 500) yMax = yMin + 500;
+    return { yMin, yMax };
 }
 function _majBouton3d() {
     if (!_bouton3d) return;
@@ -304,8 +318,7 @@ function _draw() {
     if (!_ctx || !_canvas || !_profile) return;
     const T = themeTokens();
     const isFr = (document.documentElement.lang || 'fr') === 'fr';
-    const cruiseRefFt = Math.max(_cruiseFt, _legMaxAlt());
-    const cloudCeil = _clouds ? chartCeilingFt(_profile.maxFt, cruiseRefFt, cloudTopFt(_clouds, 15)) : null;
+    const cloudCeil = _clouds ? _plafondDefautFt() : null;
     const hasClouds = !!(_clouds?.samples?.some(s => (s.levels || [])
         .some(l => l.cover >= 12.5 && l.altFt <= (_zoomMax ?? cloudCeil))));
     const titleEl = _canvas.parentElement?.querySelector('.elev-titre-texte');
@@ -334,11 +347,7 @@ function _draw() {
     const padT = _clouds ? PAD.top + CLOUD_BAND_H : PAD.top;
     const padB = _clouds ? PAD.bottom + CLOUD_BASE_H : PAD.bottom;
     const plotH = ch - padT - padB;
-    const yMin = Math.min(0, _profile.minFt);
-    let yMax = _zoomMax ?? (_clouds
-        ? cloudCeil
-        : chartTopFt(Math.max(_profile.maxFt, _cruiseFt, _legMaxAlt())));
-    if (yMax - yMin < 500) yMax = yMin + 500;
+    const { yMin, yMax } = _echelleVerticale();
     _lastScale = { yMin, yMax };
     _renderCloudRow();
 
@@ -1159,10 +1168,7 @@ function _onWheel(e) {
     e.preventDefault();
     if (!_profile) return;
     const base = Math.min(0, _profile.minFt);
-    const defMax = _clouds
-        ? chartCeilingFt(_profile.maxFt, Math.max(_cruiseFt, _legMaxAlt()), cloudTopFt(_clouds, 15))
-        : chartTopFt(Math.max(_profile.maxFt, _cruiseFt, _legMaxAlt()));
-    let yMax = _zoomMax ?? defMax;
+    let yMax = _zoomMax ?? _plafondDefautFt();
     yMax = base + (yMax - base) * (e.deltaY > 0 ? 1.15 : 0.87);
     _zoomMax = Math.max(base + 500, Math.min(base + 120000, yMax));
     _draw();

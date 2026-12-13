@@ -13,6 +13,7 @@ export function themeTokens() {
             tick: 'rgba(15, 23, 42, 0.65)',
             grid: 'rgba(15, 23, 42, 0.10)',
             gridStrong: 'rgba(15, 23, 42, 0.22)',
+            relief: [[0, '#8DB37A'], [1000, '#B9C285'], [2500, '#D2B98A'], [5000, '#B08B6A'], [8000, '#9C8C84'], [12000, '#E6E8EA']],
         }
         : {
             bg: '#111A2C',
@@ -22,6 +23,7 @@ export function themeTokens() {
             tick: 'rgba(241, 245, 251, 0.35)',
             grid: 'rgba(241, 245, 251, 0.08)',
             gridStrong: 'rgba(241, 245, 251, 0.15)',
+            relief: [[0, '#4F7A52'], [1000, '#6E7D4E'], [2500, '#857452'], [5000, '#7A604C'], [8000, '#6F6A6C'], [12000, '#B8BEC6']],
         };
 }
 export function setTheme(mode) {

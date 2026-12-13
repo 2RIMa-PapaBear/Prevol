@@ -1,8 +1,8 @@
 import { repereLocal, hauteurScene, decouperConvexe, anneauxEspace, limitesEspaceFt, prisme, grilleRelief } from './scene-3d-commun.js';
 import { espaceRetenuCoupe, espaceAuNiveauDeCroisiere, isRdpZone, MAX_BASE_FT, pointInAirspace } from './airspace-profile.js';
 import { cloudBaseFt } from './cloud-section.js';
-import { altitudeOnProfile, clearanceColor, waypointFracs } from './route-elevation.js';
-import { AIRSPACE_STYLE, RDP_COLOR, _decodeType, _decodeIcaoClass, styleEspaceControle } from './espaces-decodage.js';
+import { altitudeOnProfile, clearanceColor, waypointFracs, chartTopFt, chartStepFt } from './route-elevation.js';
+import { AIRSPACE_STYLE, RDP_COLOR, _decodeType, _decodeIcaoClass, styleEspaceControle, _limitTxt } from './espaces-decodage.js';
 
 export const DEMI_LARGEUR_NM = 5;
 export const MAX_FACETTES = 3000;
@@ -14,7 +14,35 @@ const POINTS_EN_TRAVERS = 9;
 const SECTEURS_COUDE = 12;
 const PAS_LONG_MIN_NM = 0.25;
 const EPAISSEUR_DALLE_FT = 400;
-const LARGEUR_RUBAN_KM = 0.25;
+const APLOMBS_VISES = 12;
+const PAS_APLOMBS_NM = [1, 2, 5, 10, 20, 50];
+
+export function azimutLateral(debut, fin) {
+    const dx = (fin?.[0] ?? 0) - (debut?.[0] ?? 0), dy = (fin?.[1] ?? 0) - (debut?.[1] ?? 0);
+    const cap = Math.hypot(dx, dy) < 1e-9 ? 90 : Math.atan2(dx, dy) * 180 / Math.PI;
+    return (((cap - 90) % 360) + 360) % 360;
+}
+
+export function plafondCouloir({ plafondFt = null, profilPoints = [], cruiseFt = 0, legPts = null } = {}) {
+    if (Number.isFinite(plafondFt) && plafondFt > 0) return plafondFt;
+    const solMax = Math.max(0, ...profilPoints.map(p => (Number.isFinite(p.elevFt) ? p.elevFt : 0)));
+    const volMax = Math.max(0, ...(legPts || []).map(p => (Number.isFinite(p?.[1]) ? p[1] : 0)));
+    return chartTopFt(Math.max(solMax, Number.isFinite(cruiseFt) ? cruiseFt : 0, volMax));
+}
+
+export function graduationsFt(plafondFt, plancherFt = 0) {
+    if (!Number.isFinite(plafondFt) || plafondFt <= 0) return [];
+    const pas = chartStepFt(plafondFt - Math.min(0, Number.isFinite(plancherFt) ? plancherFt : 0));
+    const valeurs = [];
+    for (let ft = 0; ft <= plafondFt + 0.1; ft += pas) valeurs.push(ft);
+    return valeurs;
+}
+
+export function pasAplombsNm(distanceNm) {
+    if (!Number.isFinite(distanceNm) || distanceNm <= 0) return PAS_APLOMBS_NM[0];
+    const brut = distanceNm / APLOMBS_VISES;
+    return PAS_APLOMBS_NM.find(p => p >= brut) ?? PAS_APLOMBS_NM[PAS_APLOMBS_NM.length - 1];
+}
 
 function milieu(points) {
     const a = points[0], b = points[points.length - 1];
@@ -170,7 +198,7 @@ function limiteAsfc(lim) {
     return !!(lim && lim.ref === 'ASFC');
 }
 
-function volumesEspaces(espaces, branches, geos, repere, solAt, exag, profilPoints, cruiseFt) {
+function volumesEspaces(espaces, branches, geos, repere, solAt, exag, profilPoints, cruiseFt, plafondFt) {
     const volumes = [];
     const retenus = [];
     for (const as of espaces || []) {
@@ -190,7 +218,7 @@ function volumesEspaces(espaces, branches, geos, repere, solAt, exag, profilPoin
                 const morceau = decouperConvexe(anneau, g.rectangle);
                 if (morceau.length < 3) continue;
                 const solMaxPiece = Math.max(...morceau.map(([x, y]) => solAt(x, y)));
-                const haut = brut.haut + (hautAsfc ? solMaxPiece : 0);
+                const haut = Math.min(brut.haut + (hautAsfc ? solMaxPiece : 0), plafondFt);
                 const basFt = (x, y) => Math.max(brut.bas + (basAsfc ? solAt(x, y) : 0), solAt(x, y));
                 const basMinPiece = Math.min(...morceau.map(([x, y]) => basFt(x, y)));
                 if (haut <= basMinPiece) continue;
@@ -202,7 +230,9 @@ function volumesEspaces(espaces, branches, geos, repere, solAt, exag, profilPoin
         }
         if (!faces.length) continue;
         const { couleur, classe } = couleurEspace(as, rdp);
-        volumes.push({ nom, classe, bas: basMin, haut: hautMax, couleur, rdp, faces });
+        const limBas = as.lowerLimit ?? as.lower, limHaut = as.upperLimit ?? as.upper;
+        const texte = [nom, classe, `${_limitTxt(limBas)}–${_limitTxt(limHaut)}`].filter(Boolean).join(' · ');
+        volumes.push({ id: volumes.length, nom, classe, texte, bas: basMin, haut: hautMax, couleur, rdp, faces });
         retenus.push(as);
     }
     return { volumes, retenus };
@@ -233,29 +263,70 @@ function dallesNuages(nuages, profilPoints, repere, exag) {
     return dalles;
 }
 
-function trajectoire(profilPoints, repere, legPts, exag, regFt, legalFt) {
-    const ruban = [], ombre = [], couleurs = [];
+function solProfil(profilPoints, frac) {
+    return altitudeOnProfile(profilPoints.map((p, i) => [Number.isFinite(p.frac) ? p.frac : i / (profilPoints.length - 1), Number.isFinite(p.elevFt) ? p.elevFt : 0]), frac);
+}
+
+function longueurRouteKm(profilPoints, repere) {
+    let km = 0;
+    for (let i = 1; i < profilPoints.length; i++) {
+        const a = repere.versXY(profilPoints[i - 1].lat, profilPoints[i - 1].lon), b = repere.versXY(profilPoints[i].lat, profilPoints[i].lon);
+        km += Math.hypot(b[0] - a[0], b[1] - a[1]);
+    }
+    return km;
+}
+
+function trajectoire(profilPoints, repere, legPts, exag, regFt, legalFt, solAt) {
+    const axe = [], couleurs = [], aplombs = [];
     const xy = profilPoints.map(p => repere.versXY(p.lat, p.lon));
     const fr = profilPoints.map((p, i) => Number.isFinite(p.frac) ? p.frac : i / (profilPoints.length - 1));
     const sol = profilPoints.map(p => Number.isFinite(p.elevFt) ? p.elevFt : 0);
     const alt = fr.map(f => altitudeOnProfile(legPts, f));
-    const demi = LARGEUR_RUBAN_KM / 2;
     for (let i = 0; i < xy.length - 1; i++) {
-        const n = normaleSegment(profilPoints, repere, i);
-        const quad = (z0, z1) => [
-            [xy[i][0] - n[0] * demi, xy[i][1] - n[1] * demi, z0],
-            [xy[i + 1][0] - n[0] * demi, xy[i + 1][1] - n[1] * demi, z1],
-            [xy[i + 1][0] + n[0] * demi, xy[i + 1][1] + n[1] * demi, z1],
-            [xy[i][0] + n[0] * demi, xy[i][1] + n[1] * demi, z0],
-        ];
-        ruban.push(quad(hauteurScene(alt[i], exag), hauteurScene(alt[i + 1], exag)));
-        ombre.push(quad(hauteurScene(sol[i], exag), hauteurScene(sol[i + 1], exag)));
+        axe.push([[xy[i][0], xy[i][1], hauteurScene(alt[i], exag)], [xy[i + 1][0], xy[i + 1][1], hauteurScene(alt[i + 1], exag)]]);
         couleurs.push(clearanceColor(Math.min(alt[i] - sol[i], alt[i + 1] - sol[i + 1]), regFt, legalFt));
     }
-    return { ruban, ombre, couleurs };
+    const km = longueurRouteKm(profilPoints, repere);
+    if (km > 0 && profilPoints.length > 1) {
+        const pasKm = pasAplombsNm(km / KM_PAR_NM) * KM_PAR_NM;
+        const pos = positionSurRoute(profilPoints, repere);
+        for (let d = pasKm; d < km - pasKm / 4; d += pasKm) {
+            const f = d / km;
+            const altFt = altitudeOnProfile(legPts, f);
+            const { p } = pos(f);
+            const solFt = solAt(p[0], p[1]);
+            if (!Number.isFinite(altFt) || altFt <= solFt) continue;
+            aplombs.push({
+                frac: f,
+                haut: [p[0], p[1], hauteurScene(altFt, exag)],
+                bas: [p[0], p[1], hauteurScene(solFt, exag)],
+                couleur: clearanceColor(altFt - solProfil(profilPoints, f), regFt, legalFt),
+            });
+        }
+    }
+    return { axe, couleurs, aplombs };
 }
 
-export function construireCouloir({ profile, waypoints = null, legProfilePts = null, cruiseFt = 0, espaces = [], nuages = null, altitudes = null, clearanceRegFt = 1000, clearanceLegalFt = 0, legSegs = null }) {
+function murDuFond(sommets, azimut, plafondFt, plancherFt, exag) {
+    if (!sommets.length) return null;
+    const a = azimut * Math.PI / 180;
+    const droite = [Math.cos(a), -Math.sin(a)], avant = [Math.sin(a), Math.cos(a)];
+    let rMin = Infinity, rMax = -Infinity, fond = -Infinity;
+    sommets.forEach(([x, y]) => {
+        const r = x * droite[0] + y * droite[1], f = x * avant[0] + y * avant[1];
+        if (r < rMin) rMin = r;
+        if (r > rMax) rMax = r;
+        if (f > fond) fond = f;
+    });
+    const point = (r, ft) => [droite[0] * r + avant[0] * fond, droite[1] * r + avant[1] * fond, hauteurScene(ft, exag)];
+    const bas = Math.min(0, plancherFt);
+    return {
+        coins: [point(rMin, bas), point(rMax, bas), point(rMax, plafondFt), point(rMin, plafondFt)],
+        graduations: graduationsFt(plafondFt, plancherFt).map(ft => ({ ft, a: point(rMin, ft), b: point(rMax, ft) })),
+    };
+}
+
+export function construireCouloir({ profile, waypoints = null, legProfilePts = null, cruiseFt = 0, espaces = [], nuages = null, altitudes = null, clearanceRegFt = 1000, clearanceLegalFt = 0, legSegs = null, plafondFt = null, depart = '', arrivee = '' }) {
     const profilPoints = pointsValides(profile?.points);
     const exag = EXAGERATION_COUPE;
     const repere = repereDe(profilPoints.length ? profilPoints : [{ lat: 0, lon: 0 }, { lat: 0, lon: 0 }]);
@@ -269,6 +340,7 @@ export function construireCouloir({ profile, waypoints = null, legProfilePts = n
         return Number.isFinite(v) ? v : solPlat(x, y);
     });
     const solAt = fonctionSol(plan.points, altitudesFt);
+    const plafond = plafondCouloir({ plafondFt, profilPoints, cruiseFt, legPts: legProfilePts });
 
     const facettes = [];
     const sommets = [];
@@ -292,9 +364,17 @@ export function construireCouloir({ profile, waypoints = null, legProfilePts = n
         }
     });
 
-    const { volumes, retenus } = volumesEspaces(espaces, branches, plan.geos, repere, solAt, exag, profilPoints, cruiseFt);
-    const dalles = dallesNuages(nuages, profilPoints, repere, exag);
-    const traj = trajectoire(profilPoints, repere, legPts, exag, clearanceRegFt, clearanceLegalFt);
+    const { volumes, retenus } = volumesEspaces(espaces, branches, plan.geos, repere, solAt, exag, profilPoints, cruiseFt, plafond);
+    const dalles = dallesNuages(nuages, profilPoints, repere, exag).filter(d => d.baseFt < plafond);
+    const traj = trajectoire(profilPoints, repere, legPts, exag, clearanceRegFt, clearanceLegalFt, solAt);
+    const xyDepart = profilPoints.length ? repere.versXY(profilPoints[0].lat, profilPoints[0].lon) : [0, 0];
+    const xyArrivee = profilPoints.length ? repere.versXY(profilPoints[profilPoints.length - 1].lat, profilPoints[profilPoints.length - 1].lon) : [0, 0];
+    const azimutVue = azimutLateral(xyDepart, xyArrivee);
+    const plancher = Math.min(0, ...altitudesFt);
+    const mur = murDuFond(sommets, azimutVue, plafond, plancher, exag);
+    const extremites = [[depart, xyDepart], [arrivee, xyArrivee]]
+        .map(([icao, p]) => ({ icao: String(icao || '').trim().toUpperCase(), p: [p[0], p[1], hauteurScene(solAt(p[0], p[1]), exag)] }))
+        .filter(e => e.icao && profilPoints.length);
 
     let rayonScene = 0;
     plan.geos.forEach(g => g.rectangle.forEach(([x, y]) => { rayonScene = Math.max(rayonScene, Math.hypot(x, y)); }));
@@ -308,6 +388,10 @@ export function construireCouloir({ profile, waypoints = null, legProfilePts = n
         reliefPlat,
         exag,
         rayonScene,
+        plafondFt: plafond,
+        azimutVue,
+        mur,
+        extremites,
         survol: { profilPoints, legPts: Array.isArray(legProfilePts) && legProfilePts.length ? legProfilePts : null, legSegs: Array.isArray(legSegs) && legSegs.length ? legSegs : null, cruiseFt: Number.isFinite(cruiseFt) ? cruiseFt : 0, regFt: clearanceRegFt, legalFt: clearanceLegalFt, espaces: retenus },
     };
 }
@@ -362,6 +446,9 @@ export function assemblerDonneesCoupe(etat) {
         nuages: etat.nuages || null,
         clearanceRegFt: etat.clearanceRegFt,
         clearanceLegalFt: etat.clearanceLegalFt,
+        plafondFt: Number.isFinite(etat.plafondFt) && etat.plafondFt > 0 ? etat.plafondFt : null,
+        depart: typeof etat.depart === 'string' ? etat.depart : '',
+        arrivee: typeof etat.arrivee === 'string' ? etat.arrivee : '',
     };
 }
 

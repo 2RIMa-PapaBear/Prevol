@@ -1,7 +1,9 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { camera, projeter } from '../js/manche-a-air.js';
-import { etatVue, appliquerGeste, elementsDessin, volumesEcran, etiquettesVolumes, rgbDeHex, fracSurvol, cibleScene, rayonDeScene, selectionApresAppui, cadrageInitial, coinsBoite, retenirEtiquettes, prioriteVolume } from '../js/vue-3d-ui.js';
+import { etatVue, appliquerGeste, elementsDessin, volumesEcran, etiquettesVolumes, rgbDeHex, fracSurvol, cibleScene, rayonDeScene, selectionApresAppui, cadrageInitial, coinsBoite, retenirEtiquettes, prioriteVolume, vueDepart, hauteurCanvas, styleVolume, teinteHypsometrique, reperesGraduations, reperesExtremites } from '../js/vue-3d-ui.js';
+import { RDP_COLOR } from '../js/espaces-decodage.js';
+import { construireCouloir } from '../js/scene-couloir-3d.js';
 import { volumeSousPointeur } from '../js/scene-terrain-3d.js';
 
 const carre = (x, y, z, d = 1) => [[x - d, y - d, z], [x + d, y - d, z], [x + d, y + d, z], [x - d, y + d, z]];
@@ -17,7 +19,7 @@ const sceneTest = () => ({
         { id: 'b', nom: 'CTR B', texte: 'CTR B · D', couleur: '#DC2626', faces: [carre(3, 3, 1)], centre: [3, 3, 1] },
     ],
     dalles: [],
-    trajectoire: { ruban: [carre(0, 0, 1, 0.2)], ombre: [carre(0, 0, 0, 0.2)], couleurs: ['#4ADE80'] },
+    trajectoire: { axe: [[[-1, 0, 1], [1, 0, 1]]], couleurs: ['#4ADE80'], aplombs: [{ frac: 0.5, haut: [0, 0, 1], bas: [0, 0, 0], couleur: '#4ADE80' }] },
     survol: { profilPoints: [{ frac: 0 }, { frac: 0.5 }, { frac: 1 }] },
 });
 const cam = () => camera({ azimut: 200, elevation: 30, distance: 26, cible: [0, 0, 0.5], focale: 300, cx: 160, cy: 120 });
@@ -72,6 +74,7 @@ describe('elementsDessin', () => {
         const s = sceneTest();
         const els = elementsDessin(s, cam(), {});
         const total = s.relief.facettes.length + s.volumes.reduce((n, v) => n + v.faces.length, 0) + 2;
+        assert.equal(els.filter(e => e.ligne).length, 2);
         assert.equal(els.length, total);
         for (let i = 1; i < els.length; i++) assert.ok(els[i - 1].profondeur >= els[i].profondeur);
     });
@@ -122,7 +125,8 @@ describe('survol et étiquettes', () => {
         const s = sceneTest();
         assert.deepEqual(etiquettesVolumes(s, cam(), 'terrain', null).map(e => e.texte), ['TMA A', 'CTR B']);
         assert.deepEqual(etiquettesVolumes(s, cam(), 'terrain', 'a').map(e => e.texte), ['TMA A · D · 3500 ft–FL115', 'CTR B']);
-        assert.deepEqual(etiquettesVolumes(s, cam(), 'couloir', 'a').map(e => e.texte), ['TMA A', 'CTR B']);
+        assert.deepEqual(etiquettesVolumes(s, cam(), 'couloir', 'a').map(e => e.texte), ['TMA A · D · 3500 ft–FL115']);
+        assert.deepEqual(etiquettesVolumes(s, cam(), 'couloir', null), []);
     });
     test('fracSurvol : milieu du segment, indice borné', () => {
         const s = sceneTest();
@@ -239,5 +243,84 @@ describe('cadrage initial', () => {
     test('scène vide : cadrage fini', () => {
         const { etat } = cadrageInitial({}, 'couloir', 400, 300);
         assert.ok(Number.isFinite(etat.distance) && etat.distance > 0);
+    });
+});
+
+describe('couloir lisible', () => {
+    const KM_NM = 1.852;
+    const routeVers = (lat1, lon1, n = 21) => Array.from({ length: n }, (_, i) => ({ lat: 48 + (lat1 - 48) * i / (n - 1), lon: 2 + (lon1 - 2) * i / (n - 1), elevFt: 400, frac: i / (n - 1) }));
+    test('vue initiale : vue de côté à 20°, terrain inchangé', () => {
+        assert.deepEqual(vueDepart({ azimutVue: 123 }, 'couloir'), { azimut: 123, elevation: 20 });
+        assert.deepEqual(vueDepart({ azimutVue: 123 }, 'terrain'), { azimut: 200, elevation: 30 });
+        assert.deepEqual(vueDepart({}, 'couloir'), { azimut: 200, elevation: 30 });
+    });
+    [[48, 3.5], [46.5, 2], [47, 0.6], [49.2, 3.1]].forEach(([lat, lon]) => {
+        test(`cadrage vers ${lat},${lon} : départ à gauche, toute la scène dans le canvas`, () => {
+            const scene = construireCouloir({ profile: { points: routeVers(lat, lon) }, cruiseFt: 3000, altitudes: null, depart: 'LFPN', arrivee: 'LFOP', espaces: [] });
+            const l = 900, h = hauteurCanvas(900, 'couloir');
+            const { etat, cible, focale } = cadrageInitial(scene, 'couloir', l, h);
+            assert.equal(etat.elevation, 20);
+            const c = camera({ azimut: etat.azimut, elevation: etat.elevation, distance: etat.distance, cible, focale, cx: l / 2, cy: h / 2 });
+            const [dep, arr] = reperesExtremites(scene, c);
+            assert.equal(dep.texte, 'LFPN');
+            assert.ok(dep.x < arr.x);
+            const xs = [];
+            [...scene.relief.sommets, ...scene.mur.coins].forEach(p => {
+                const q = projeter(p, c);
+                assert.ok(q.devant && q.x >= 0 && q.x <= l && q.y >= 0 && q.y <= h);
+                xs.push(q.x);
+            });
+            assert.ok(Math.max(...xs) - Math.min(...xs) > l * 0.8, 'la scène occupe la largeur');
+        });
+    });
+    test('hauteur du canvas : bande basse pour le couloir, inchangée pour le terrain', () => {
+        assert.equal(hauteurCanvas(800, 'couloir'), 400);
+        assert.equal(hauteurCanvas(600, 'couloir'), 300);
+        assert.equal(hauteurCanvas(600, 'terrain'), 440);
+        assert.equal(hauteurCanvas(300, 'terrain'), 260);
+    });
+    test('volumes du couloir en contours : remplissage très léger, R/D/P en rouge marqué', () => {
+        const tma = styleVolume({ couleur: '#0570C3' }, 0, null, true);
+        assert.ok(tma.alpha >= 0.06 && tma.alpha <= 0.08);
+        assert.equal(tma.couleur, 'rgb(5,112,195)');
+        const r = styleVolume({ couleur: '#0570C3', rdp: true }, 1, null, true);
+        assert.equal(r.couleur, `rgb(${rgbDeHex(RDP_COLOR).join(',')})`);
+        assert.ok(r.trait.largeur > tma.trait.largeur);
+        assert.equal(r.trait.alpha, 1);
+        const mis = styleVolume({ couleur: '#0570C3' }, 0, 0, true);
+        const autre = styleVolume({ couleur: '#0570C3' }, 1, 0, true);
+        assert.ok(mis.alpha > tma.alpha && autre.alpha < tma.alpha && mis.trait.largeur > autre.trait.largeur);
+        assert.deepEqual(styleVolume({ couleur: '#0570C3' }, 0, null, false).alpha, 0.25);
+    });
+    test('teinte hypsométrique : paliers du thème, interpolée, bornée', () => {
+        const p = [[0, [0, 100, 0]], [1000, [100, 100, 0]], [3000, [200, 0, 0]]];
+        assert.deepEqual(teinteHypsometrique(-50, p), [0, 100, 0]);
+        assert.deepEqual(teinteHypsometrique(500, p), [50, 100, 0]);
+        assert.deepEqual(teinteHypsometrique(2000, p), [150, 50, 0]);
+        assert.deepEqual(teinteHypsometrique(9000, p), [200, 0, 0]);
+        assert.equal(teinteHypsometrique(500).length, 3);
+    });
+    test('relief du couloir teinté par l\'altitude, opaque', () => {
+        const s = sceneTest();
+        const p = [[0, [0, 200, 0]], [9000, [200, 0, 0]]];
+        const rel = elementsDessin(s, cam(), { type: 'couloir', paliers: p }).filter(e => e.type === 'relief');
+        assert.equal(rel.length, 2);
+        assert.notEqual(rel[0].couleur, rel[1].couleur);
+        rel.forEach(e => assert.equal(e.alpha, 1));
+    });
+    test('mur gradué dessiné en premier, repères à gauche de chaque graduation', () => {
+        const scene = construireCouloir({ profile: { points: routeVers(48, 3.5) }, cruiseFt: 3000, altitudes: null, plafondFt: 4000, espaces: [] });
+        const l = 900, h = 400;
+        const { etat, cible, focale } = cadrageInitial(scene, 'couloir', l, h);
+        const c = camera({ azimut: etat.azimut, elevation: etat.elevation, distance: etat.distance, cible, focale, cx: l / 2, cy: h / 2 });
+        const els = elementsDessin(scene, c, { type: 'couloir' });
+        assert.equal(els[0].type, 'mur');
+        const reperes = reperesGraduations(els);
+        assert.deepEqual(reperes.map(r => r.texte), ['0 ft', '500 ft', '1000 ft', '1500 ft', '2000 ft', '2500 ft', '3000 ft', '3500 ft', '4000 ft']);
+        const grads = els.filter(e => e.type === 'graduation');
+        reperes.forEach((r, i) => assert.equal(r.x, Math.min(grads[i].points[0][0], grads[i].points[1][0])));
+        for (let i = 1; i < reperes.length; i++) assert.ok(reperes[i].y < reperes[i - 1].y);
+        assert.ok(els.some(e => e.type === 'aplomb') && els.some(e => e.type === 'ruban' && e.trait.largeur >= 3));
+        assert.equal(elementsDessin(scene, c, {}).filter(e => e.type === 'mur' || e.type === 'graduation').length, 0);
     });
 });
