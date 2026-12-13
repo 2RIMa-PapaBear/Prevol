@@ -8,6 +8,15 @@ const RWY_FILL_FAMILIES = {
     LAT: 'lat', GVL: 'gvl', BRI: 'bri', PSP: 'psp',
     SNO: 'sno', ICE: 'sno', WAT: 'wat',
 };
+const TEINTES_PISTE = {
+    asph: '#333944', con: '#4A5261', mem: '#3A3542', grs: '#3E7D4C', gre: '#6E5C42', cor: '#9C8271',
+    lat: '#7A4A32', gvl: '#7C7268', bri: '#6B3B2C', psp: '#5B6673', sno: '#D7E6F0', wat: '#2C5B8F',
+};
+const FAMILLES_BALISEES = new Set(['asph', 'con', 'mem']);
+export function teintePiste(surfCode) {
+    const fam = surfCode ? RWY_FILL_FAMILIES[surfCode] : null;
+    return fam ? { couleur: TEINTES_PISTE[fam], balisee: FAMILLES_BALISEES.has(fam) } : null;
+}
 // Numéros de seuil : blancs, détachés par un liseré sombre, sur tous les revêtements (comme une piste
 // peinte) ; le trait de seuil vert reste le repère de la piste en service.
 export function runwayNumberHalo(paint) {

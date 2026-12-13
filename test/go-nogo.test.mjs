@@ -1,6 +1,6 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
-import { xwindThresholds, sortReasons, splitReason, phraseVerdict, contexteEspaceAerien } from '../js/go-nogo.js';
+import { xwindThresholds, sortReasons, splitReason, phraseVerdict, contexteEspaceAerien, libelleDepliage, RAISONS_VISIBLES } from '../js/go-nogo.js';
 
 describe('phraseVerdict (annonce lecteur d\'écran : verdict et titres, sans détails)', () => {
     const r = (level, text) => ({ level, text });
@@ -109,5 +109,24 @@ describe('Contexte d\'espace aérien : la nuit suit l\'heure, pas l\'instant du 
         assert.equal(ctx.isNight, true);
         assert.equal({ ...ctx }.isNight, true);
         } finally { globalThis.SunCalc = avant; }
+    });
+});
+
+describe('verdict en bandeau : bouton de dépliage', () => {
+    test('trois raisons visibles, les autres comptées', () => {
+        assert.equal(RAISONS_VISIBLES, 3);
+        assert.equal(libelleDepliage(4, false, false), '+1 autre · détails');
+        assert.equal(libelleDepliage(9, true, false), '+6 autres · détails');
+        assert.equal(libelleDepliage(9, true, false, false), '+6 more · details');
+    });
+    test('toutes visibles : « Détails » seulement s\'il y a des lignes de détail', () => {
+        assert.equal(libelleDepliage(3, true, false), 'Détails');
+        assert.equal(libelleDepliage(2, true, false, false), 'Details');
+        assert.equal(libelleDepliage(3, false, false), null);
+        assert.equal(libelleDepliage(0, false, false), null);
+    });
+    test('déplié : « Replier »', () => {
+        assert.equal(libelleDepliage(9, true, true), 'Replier');
+        assert.equal(libelleDepliage(9, true, true, false), 'Collapse');
     });
 });

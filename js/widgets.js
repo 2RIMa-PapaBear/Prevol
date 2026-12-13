@@ -1,6 +1,6 @@
 
 import { state, I18N, CAT_COLORS, parseVisiToMeters, getCeiling, findActiveValueAtHour, escapeHtml } from './core.js';
-import { parseWindLoose, hasUnmeasuredCeiling } from './metar.js';
+import { hasUnmeasuredCeiling } from './metar.js';
 import { evaluateIcingRisk, fetchFreezingLevel } from './freezing-level.js';
 import { evaluateCarbIcing } from './carb-icing.js';
 
@@ -15,7 +15,7 @@ export function showDecryptedWidgets(show) {
     if (!el) return;
     if (show) { el.classList.add('visible'); el.hidden = false; }
     else { el.classList.remove('visible'); el.hidden = true; }
-    // Les quatre cases (vent, visibilité, température, QNH) vivent dans la carte Observation.
+    // Les trois cases (visibilité, température, QNH) vivent dans la carte Observation.
     const cases = document.querySelector('#flight-cat-badge .vfr-widgets');
     if (cases) cases.hidden = !show;
 }
@@ -51,34 +51,6 @@ function _parseQnh(qnhStr) {
 // Une valeur ne prend de couleur que lorsqu'elle demande de l'attention : un vent faible
 // ou une visibilité VMC s'affichent en couleur de texte, comme la température.
 const _catTexte = (cat) => (cat === 'VMC' ? 'var(--text-color)' : CAT_COLORS[cat]);
-function _windSpeedColor(speed) {
-    if (speed == null || speed < 12) return 'var(--text-color)';
-    if (speed < 20) return '#FBBF24';
-    if (speed < 28) return '#F97316';
-    return '#EF4444';
-}
-
-const ARROW_SVG = `<svg class="widget-arrow-svg" width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="19" x2="12" y2="5"></line><polyline points="5 12 12 5 19 12"></polyline></svg>`;
-
-function _renderWindWidget(windStr) {
-    const tr = _tr();
-    const el = document.getElementById('widget-wind');
-    if (!el) return;
-    if (!windStr) { _emptyWidget('widget-wind', 'wind', tr.lblWidgetWind); return; }
-    const w = parseWindLoose(windStr);
-    if (!w || (w.speed == null && !w.variable)) { _emptyWidget('widget-wind', 'wind', tr.lblWidgetWind); return; }
-    const isCalm = w.speed === 0 && !w.variable;
-    const dirLabel = w.variable ? tr.lblWidgetVariable : (w.dir != null ? `${String(w.dir).padStart(3, '0')}°` : '--');
-    const speedColor = _windSpeedColor(w.speed);
-    let subHtml = '';
-    if (w.gust != null && w.gust > 0) subHtml += `<div class="widget-row"><span class="widget-label">${tr.lblWidgetGust}</span><span class="widget-data" style="color:var(--c-warn);">${w.gust} KT</span></div>`;
-    if (w.varFrom != null && w.varTo != null) subHtml += `<div class="widget-row"><span class="widget-label">${tr.lblWidgetVariable}</span><span class="widget-data">${w.varFrom}°–${w.varTo}°</span></div>`;
-    const arrowHtml = (!w.variable && w.dir != null) ? `<span class="widget-arrow" style="transform: rotate(${(w.dir + 180) % 360}deg); color:${speedColor};">${ARROW_SVG}</span>` : '';
-    const valueHtml = isCalm ? `<div class="widget-value">${tr.lblWidgetCalm}</div>` : `<div class="widget-value" style="color:${speedColor};">${w.speed ?? '--'}<span class="widget-unit">KT</span></div>`;
-    el.innerHTML = `<i data-lucide="wind" class="widget-watermark"></i><div class="widget-title"><i data-lucide="wind" class="widget-title-icon"></i>${tr.lblWidgetWind}</div><div class="widget-body"><div class="widget-row" style="justify-content:space-between;"><div style="display:flex; flex-direction:column;">${valueHtml}<span class="widget-sub">${dirLabel}</span></div>${arrowHtml}</div>${subHtml}</div>`;
-    if (window.lucide) window.lucide.createIcons({ root: el });
-}
-
 function _renderVisiWidget(visiStr, nuageStr) {
     const tr = _tr();
     const el = document.getElementById('widget-visi');
@@ -255,13 +227,11 @@ function _renderQnhWidget(qnhStr) {
 export function updateDecryptedWidgets(res, targetH = null) {
     if (!res || !res.base) { showDecryptedWidgets(false); return; }
     showDecryptedWidgets(true);
-    const windStr  = res.isMetar ? res.base.vent?.[0]?.val  : findActiveValueAtHour(res.base.vent,  targetH);
     const visiStr  = res.isMetar ? res.base.visi?.[0]?.val  : findActiveValueAtHour(res.base.visi,  targetH);
     const nuageStr = res.isMetar ? res.base.nuage?.[0]?.val : findActiveValueAtHour(res.base.nuage, targetH);
     const tempStr  = res.isMetar ? res.base.temp?.[0]?.val  : findActiveValueAtHour(res.base.temp,  targetH);
     const qnhStr   = res.isMetar ? res.base.qnh?.[0]?.val   : findActiveValueAtHour(res.base.qnh,   targetH);
     const icao = state.requestedIcao || res.code;
-    _renderWindWidget(windStr);
     _renderVisiWidget(visiStr, nuageStr);
     _renderQnhWidget(qnhStr);
     _renderTempWidget(tempStr, nuageStr, icao);

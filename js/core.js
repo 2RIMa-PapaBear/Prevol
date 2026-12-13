@@ -259,7 +259,6 @@ export const I18N = {
             "FC":"Trombe","PO":"Tourbillons de poussière",
             "NSW":"Fin Phéno","VV///":"Ciel invisible"
         },
-        lblWidgetWind: "Vent",
         lblWidgetVisi: "Visibilité",
         lblWidgetCeiling: "Plafond",
         lblWidgetTemp: "Température",
@@ -271,7 +270,6 @@ export const I18N = {
         lblWidgetSpread: "Écart",
         lblWidgetQnh: "Pression (QNH)",
         lblWidgetGust: "Rafales",
-        lblWidgetVariable: "Variable",
         lblWidgetCalm: "Calme",
         lblWidgetUnlimited: "Illimité",
         lblWidgetIcing: "Givrage",
@@ -644,7 +642,6 @@ export const I18N = {
             "FC":"Funnel Cloud","PO":"Dust Devils",
             "NSW":"No Sig Weather","VV///":"Invisible Sky"
         },
-        lblWidgetWind: "Wind",
         lblWidgetVisi: "Visibility",
         lblWidgetCeiling: "Ceiling",
         lblWidgetTemp: "Temperature",
@@ -656,7 +653,6 @@ export const I18N = {
         lblWidgetSpread: "Spread",
         lblWidgetQnh: "Pressure (QNH)",
         lblWidgetGust: "Gusts",
-        lblWidgetVariable: "Variable",
         lblWidgetCalm: "Calm",
         lblWidgetUnlimited: "Unlimited",
         lblWidgetIcing: "Icing",

@@ -6,7 +6,10 @@ import { getDeclinationForIcao } from './magvar.js';
 import { themeTokens } from './night-mode.js';
 import { siaRunwayFor, siaSurfaceCode, getSiaRunways } from './sia-data.js';
 import { pistesFermees } from './runway-notam.js';
-import { runwaySurfacePaint, runwayTdzMarksSvg, runwayNumberHalo, runwayThresholdKeysSvg } from './runway-paint.js';
+import { runwaySurfacePaint, runwayTdzMarksSvg } from './runway-paint.js';
+import { monterManche } from './manche-a-air-ui.js';
+import { optionsVueSeuil } from './scene-vent-3d.js';
+import { getActiveAircraft } from './aircraft-fleet.js';
 export { runwaySurfacePaint, runwayTdzMarksSvg };
 function getWindColorBySpeed(speed) {
     if (speed == null) return 'var(--wind-calm, #94A3B8)';
@@ -17,7 +20,6 @@ function getWindColorBySpeed(speed) {
     return 'var(--c-bad)';
 }
 
-function getUniqueId(prefix = 'wind') { return `${prefix}-${Math.random().toString(36).substring(7)}`; }
 
 function _parseVent(seg) {
     const w = parseWindGroupToKt(seg);
@@ -805,11 +807,9 @@ export function renderWindCompass(containerId, windStr, runways = null, forcedId
     
     const color = getWindColorBySpeed(wind.speed);
     
-    const CX = 130, CY = 140, R_OUTER = 100;
-    const uid = getUniqueId();
-    
     const rwyIcao = state.requestedIcao || state.lastParsed?.code;
-    const rwyData = selectBestRunway(runways, wind, forcedId, getDeclinationForIcao(rwyIcao, apt), contextePistes(rwyIcao, apt));
+    const declinaison = getDeclinationForIcao(rwyIcao, apt);
+    const rwyData = selectBestRunway(runways, wind, forcedId, declinaison, contextePistes(rwyIcao, apt));
     const bestRwy = rwyData.active;
     const rwyList = rwyData.list;
     state.activeRunwayName = bestRwy?.name || null;
@@ -827,146 +827,10 @@ export function renderWindCompass(containerId, windStr, runways = null, forcedId
         const surfText = surfaceLabel(surfCode, state.lang);
         const isSoft = SOFT_SURFACES.has(surfCode);
         const surfColor = isSoft ? 'var(--c-warn)' : 'var(--text-muted)';
-        surfHtml = `<div style="font-size:11px; color:${surfColor}; margin-top:6px; display:flex; align-items:center; gap:4px; justify-content:center;">
+        surfHtml = `<div class="vent-surface" style="color:${surfColor};">
             ${isSoft ? `<i data-lucide="alert-triangle" style="width:14px;height:14px;"></i>` : `<i data-lucide="layers" style="width:14px;height:14px;"></i>`}
             <span>${surfText}</span>
         </div>`;
-    }
-
-    const ticksSvg = Array.from({ length: 36 }, (_, i) => {
-        const a = i * 10; const r = (a - 90) * Math.PI / 180; const isMain = a % 30 === 0;
-        return `<line x1="${CX + Math.cos(r) * R_OUTER}" y1="${CY + Math.sin(r) * R_OUTER}" x2="${CX + Math.cos(r) * (R_OUTER - (isMain ? 5 : 2))}" y2="${CY + Math.sin(r) * (R_OUTER - (isMain ? 5 : 2))}" stroke="${isMain ? T.gridStrong : T.grid}" stroke-width="${isMain ? 2 : 1.5}"/>`;
-    }).join('');
-
-    const cardsSvg = [0, 30, 60, 90, 120, 150, 180, 210, 240, 270, 300, 330].map(a => {
-        const r = (a - 90) * Math.PI / 180; 
-        let R_TEXT = R_OUTER + 16;
-        let l = a;
-        let fontSize = 10;
-        let fontWeight = 600;
-        let fill = T.tick ?? T.dim;
-        
-        if (a === 0) { l = 'N'; fontSize = 15; fontWeight = 800; fill = T.text; }
-        else if (a === 90) { l = 'E'; fontSize = 15; fontWeight = 800; fill = T.text; }
-        else if (a === 180) { l = 'S'; fontSize = 15; fontWeight = 800; fill = T.text; }
-        else if (a === 270) { l = isFr ? 'O' : 'W'; fontSize = 15; fontWeight = 800; fill = T.text; }
-        else {
-            l = a.toString().padStart(3, '0');
-            // Caps intermédiaires à l'intérieur du cadran, sous les graduations.
-            R_TEXT = R_OUTER - 15;
-        }
-        
-        const x = CX + Math.cos(r) * R_TEXT; 
-        const y = CY + Math.sin(r) * R_TEXT + (fontSize === 15 ? 5 : 3);
-        return `<text x="${x}" y="${y}" text-anchor="middle" fill="${fill}" font-size="${fontSize}" font-weight="${fontWeight}" font-family="DM Mono, monospace">${l}</text>`;
-    }).join('');
-    const paint = runwaySurfacePaint(surfCode, CX, CY, uid);
-    const rwDefs = paint ? `<defs>${paint.defs}</defs>` : '';
-    const halo = runwayNumberHalo(paint);
-    const rwEdgeSvg = paint && paint.edge ? `
-            <line x1="${CX - 11.2}" y1="${CY - 81}" x2="${CX - 11.2}" y2="${CY + 81}" stroke="#E8EDF4" stroke-width="0.9" opacity="0.75"/>` +
-        `
-            <line x1="${CX + 11.2}" y1="${CY - 81}" x2="${CX + 11.2}" y2="${CY + 81}" stroke="#E8EDF4" stroke-width="0.9" opacity="0.75"/>` : '';
-    // Piste retenue fermée par NOTAM (toutes les pistes du terrain le sont, ou choix du pilote) : croix de
-    // piste fermée sur le dessin, en plus de la mention « fermée » sous la rose.
-    const croix = (y) => `<path d="M${CX - 9} ${y - 9} L${CX + 9} ${y + 9} M${CX + 9} ${y - 9} L${CX - 9} ${y + 9}" stroke="var(--c-bad)" stroke-width="4" stroke-linecap="round"/>`;
-    const croixFermee = bestRwy?.closed ? `${croix(CY - 28)}${croix(CY + 28)}` : '';
-    const runwaySvg = bestRwy ? `
-        ${rwDefs}<g transform="rotate(${bestRwy.hdg}, ${CX}, ${CY})">
-            <rect x="${CX - 12}" y="${CY - 85}" width="24" height="170" fill="${paint ? paint.fill : '#1E293B'}" rx="2" stroke="${T.grid}"/>
-            ${paint && paint.over ? `<rect x="${CX - 12}" y="${CY - 85}" width="24" height="170" rx="2" fill="${paint.over}"/>` : ''}
-            ${paint ? paint.extra : ''}
-            ${rwEdgeSvg}
-            <line x1="${CX}" y1="${CY - 50}" x2="${CX}" y2="${CY + 50}" stroke="#94A3B8" stroke-width="2" stroke-dasharray="10,8" opacity="0.6" />
-            <line x1="${CX - 10}" y1="${CY - 83.5}" x2="${CX + 10}" y2="${CY - 83.5}" stroke="#94A3B8" stroke-width="2" opacity="0.8" />
-            <text x="${CX}" y="${CY - 60}" text-anchor="middle" fill="${halo.oppFill || '#94A3B8'}" font-size="13" font-weight="800" font-family="DM Mono, monospace" opacity="${halo.opp}"${halo.attrs} transform="rotate(180, ${CX}, ${CY - 64})">${bestRwy.oppositeName ?? ''}</text>
-            <line x1="${CX - 10}" y1="${CY + 83}" x2="${CX + 10}" y2="${CY + 83}" stroke="var(--c-ok)" stroke-width="3" opacity="0.95" />
-            <text x="${CX}" y="${CY + 68}" text-anchor="middle" fill="${halo.qfuFill || 'var(--c-ok)'}" font-size="13" font-weight="900"${halo.attrs}>${bestRwy.name}</text>
-            ${paint && paint.tdz ? runwayTdzMarksSvg(CX, CY, paint.tdz) : ''}
-            ${runwayThresholdKeysSvg(CX, CY, paint)}
-            ${bestRwy.closed ? croixFermee : ''}
-        </g>` : '';
-
-    let arrowSvg = '';
-    let gustTextSvg = '';
-
-    if (wind.dir !== null && wind.speed > 0) {
-        const speedCap = Math.min(wind.speed, 50);
-        const dLength = 20 + (speedCap / 50) * 85; 
-        const yBase = CY - R_OUTER, yPointe = yBase + dLength;
-
-        const glowBlur = 3 + (speedCap / 50) * 8;
-        const glowOpacity = Math.min(0.4 + (speedCap / 50), 0.8);
-
-        let gustLineSvg = '';
-        if (wind.gust && wind.gust > wind.speed) {
-            const gustCap = Math.min(wind.gust, 60);
-            const gustLength = 20 + (gustCap / 60) * 85;
-            const gustY = CY - R_OUTER + gustLength;
-            
-            gustLineSvg = `<line x1="${CX - 5}" y1="${gustY}" x2="${CX + 5}" y2="${gustY}" stroke="${color}" stroke-width="2.5" stroke-dasharray="2,2" opacity="0.8" stroke-linecap="round"/>`;
-            
-            const gustRadius = R_OUTER - gustLength;
-            const rad = wind.dir * Math.PI / 180;
-            const markScreenX = CX + gustRadius * Math.sin(rad);
-            const markScreenY = CY - gustRadius * Math.cos(rad);
-
-            let gustOffsetX = 12;
-            let gustAnchor = "start";
-            if (wind.dir > 0 && wind.dir < 180) {
-                gustOffsetX = -12;
-                gustAnchor = "end";
-            }
-            
-            gustTextSvg = `<text x="${markScreenX + gustOffsetX}" y="${markScreenY + 5}" fill="${color}" font-size="14" font-weight="900" text-anchor="${gustAnchor}" font-family="'DM Mono', monospace">G${wind.gust}</text>`;
-        }
-
-        arrowSvg = `
-        <defs>
-            <linearGradient id="${uid}-grad" x1="0%" y1="0%" x2="0%" y2="100%">
-                <stop offset="0%" style="stop-color:${color};stop-opacity:0.6" />
-                <stop offset="60%" style="stop-color:${color};stop-opacity:1" />
-                <stop offset="100%" style="stop-color:${color};stop-opacity:0.9" />
-            </linearGradient>
-        </defs>
-        <line x1="${CX}" y1="${CY - R_OUTER}" x2="${CX}" y2="${CY + R_OUTER}" stroke="${color}" stroke-width="1" opacity="0.4" transform="rotate(${wind.dir}, ${CX}, ${CY})"/>
-        
-        <g class="wind-arrow" style="transform-origin: ${CX}px ${CY}px; transform: rotate(${wind.dir}deg);" data-wind-dir="${wind.dir}" data-cx="${CX}" data-cy="${CY}">
-            <circle cx="${CX}" cy="${yBase}" r="7" fill="none" stroke="${color}" stroke-width="2" opacity="${glowOpacity}" class="wind-arrow-glow"/>
-            <circle cx="${CX}" cy="${yBase}" r="3.5" fill="${color}"/>
-            <line x1="${CX}" y1="${yBase}" x2="${CX}" y2="${yPointe}" stroke="url(#${uid}-grad)" stroke-width="3" stroke-linecap="round"/>
-            <path d="M ${CX - 6},${yPointe - 9} L ${CX},${yPointe} L ${CX + 6},${yPointe - 9} Z" fill="${color}"/>
-            ${gustLineSvg}
-        </g>`;
-    } else if (wind.variable && wind.speed > 0) {
-        arrowSvg = `<circle cx="${CX}" cy="${CY}" r="45" fill="none" stroke="${color}" stroke-width="2" stroke-dasharray="6,4" opacity="0.7"/>`;
-    }
-    let varRangeSvg = '';
-    if (wind.varFrom != null && wind.varTo != null) {
-        const a1 = wind.varFrom, a2 = wind.varTo;
-        const r1 = a1 * Math.PI / 180, r2 = a2 * Math.PI / 180;
-        const p1x = CX + R_OUTER * Math.sin(r1), p1y = CY - R_OUTER * Math.cos(r1);
-        const p2x = CX + R_OUTER * Math.sin(r2), p2y = CY - R_OUTER * Math.cos(r2);
-        const delta = ((a2 - a1) % 360 + 360) % 360;
-        const sweep = delta <= 180 ? 1 : 0;
-        const arcPath = `M ${p1x.toFixed(1)} ${p1y.toFixed(1)} A ${R_OUTER} ${R_OUTER} 0 0 ${sweep} ${p2x.toFixed(1)} ${p2y.toFixed(1)}`;
-        const tip = a => {
-            const rad = a * Math.PI / 180, s = Math.sin(rad), c = Math.cos(rad), w = 4;
-            const baseX = CX + (R_OUTER + 6) * s, baseY = CY - (R_OUTER + 6) * c;
-            const tX = CX + (R_OUTER - 3) * s, tY = CY - (R_OUTER - 3) * c;
-            return `M ${(baseX + w * c).toFixed(1)} ${(baseY + w * s).toFixed(1)} L ${tX.toFixed(1)} ${tY.toFixed(1)} L ${(baseX - w * c).toFixed(1)} ${(baseY - w * s).toFixed(1)} Z`;
-        };
-        const lbl = a => {
-            const rad = a * Math.PI / 180;
-            const lx = CX + (R_OUTER + 15) * Math.sin(rad);
-            const ly = CY - (R_OUTER + 15) * Math.cos(rad) + 3;
-            return `<text x="${lx.toFixed(1)}" y="${ly.toFixed(1)}" text-anchor="middle" fill="${color}" font-size="9" font-weight="800" font-family="'DM Mono', monospace" opacity="0.95">${a}°</text>`;
-        };
-        varRangeSvg = `
-        <path d="${arcPath}" fill="none" stroke="${color}" stroke-width="2.5" opacity="0.55" stroke-linecap="round"/>
-        <path d="${tip(a1)}" fill="${color}"/>
-        <path d="${tip(a2)}" fill="${color}"/>
-        ${lbl(a1)}${lbl(a2)}`;
     }
 
     let bubblesHtml = '';
@@ -986,21 +850,26 @@ export function renderWindCompass(containerId, windStr, runways = null, forcedId
 
     const windText = wind.speed === 0 ? (isFr ? 'CALME' : 'CALM') : `${wind.dir === null ? 'VRB' : String(wind.dir).padStart(3,'0') + '°'} · ${wind.speed}${wind.gust ? 'G' + wind.gust : ''} KT`;
 
+    const optionsSeuil = optionsVueSeuil(bestRwy, {
+        declinaison, vitesse: wind.speed, traversMax: getActiveAircraft()?.xwindLimitKt, isFr,
+        soleil: null, revetement: surfCode, format: typeof matchMedia === 'function' && matchMedia('(max-width: 600px)').matches ? 'etroit' : 'large',
+    });
+    const hauteurSeuil = optionsSeuil.vue?.hauteur;
     host.innerHTML = `
-        <div style="display:flex;flex-direction:column;align-items:center;">
+        <div class="vent-bloc">
             ${nameHtml}
-            <svg viewBox="0 -15 260 295" style="width:100%;max-width:280px;overflow:visible;">
-                <circle cx="${CX}" cy="${CY}" r="${R_OUTER}" fill="none" stroke="${T.grid}" stroke-width="1.5"/>
-                ${ticksSvg}${cardsSvg}${runwaySvg}${arrowSvg}${varRangeSvg}
-                ${gustTextSvg}
-            </svg>
-            <div style="color:${color};font-weight:500;font-size:var(--fs-sous);margin-top:2px;font-family:'DM Mono', monospace;background:var(--inner-bg, #1E293B);padding:6px 12px;border-radius:6px;border:1px solid ${color}; text-align: center; letter-spacing: 0.5px;">${windText}</div>
-            ${wind.varFrom != null && wind.varTo != null ? `<div style="color:${T.muted};font-size:11px;margin-top:3px;font-family:'DM Mono', monospace;letter-spacing:0.3px;">${isFr ? 'Var.' : 'Var.'} ${wind.varFrom}°–${wind.varTo}°</div>` : ''}
-            ${bubblesHtml ? `<div style="display:flex;flex-wrap:wrap;justify-content:center;gap:6px;max-width:300px;margin-top:8px;">${bubblesHtml}</div>` : ''}
-            ${surfHtml}
+            <canvas class="manche-air${bestRwy ? ' vue-seuil' : ''}"${hauteurSeuil ? ` style="height:${hauteurSeuil}px"` : ''}></canvas>
+            <div class="vent-infos">
+                <div class="vent-texte" style="color:${color};border-color:${color};">${windText}</div>
+                ${wind.varFrom != null && wind.varTo != null ? `<div class="vent-var">Var. ${wind.varFrom}°–${wind.varTo}°</div>` : ''}
+                ${bubblesHtml ? `<div class="vent-bulles">${bubblesHtml}</div>` : ''}
+                ${surfHtml}
+            </div>
         </div>
     `;
     if (window.lucide && surfHtml) window.lucide.createIcons({ root: host });
+    const lieu = [apt, memo].find(o => o && o !== 'PENDING' && Number.isFinite(o.lat) && Number.isFinite(o.lon));
+    monterManche(host.querySelector?.('canvas.manche-air'), wind, { ...optionsSeuil, soleil: lieu ? { lat: lieu.lat, lon: lieu.lon } : null });
 }
 // Vent du TAF à l'heure visée (heure choisie sur le graphique, sinon maintenant), jamais le premier groupe
 // du TAF, qui peut dater de plusieurs heures (audit du 06/12/2026, P2-9). La piste en service prend le

@@ -564,6 +564,15 @@ export async function refreshAirspaceCtx(icao) {
 
 // Motifs dépliés par le pilote : le bandeau se redessine souvent (SIGMET, tendance QNH, thème).
 const _motifsOuverts = new Set();
+let _bandeauOuvert = false;
+export const RAISONS_VISIBLES = 3;
+
+export function libelleDepliage(nbRaisons, avecDetail, ouvert, isFr = true, visibles = RAISONS_VISIBLES) {
+    if (ouvert) return isFr ? 'Replier' : 'Collapse';
+    const reste = Math.max(0, nbRaisons - visibles);
+    if (reste > 0) return isFr ? `+${reste} autre${reste > 1 ? 's' : ''} · détails` : `+${reste} more · details`;
+    return avecDetail ? (isFr ? 'Détails' : 'Details') : null;
+}
 
 // Phrase lue par le lecteur d'écran : le verdict et les titres de ses raisons, sans les détails.
 export function phraseVerdict(result, isFr = true) {
@@ -634,6 +643,8 @@ export function renderGoNoGo() {
                 </span></li>`;
         });
         reasonsHtml += '</ul>';
+        const libelle = libelleDepliage(result.reasons.length, result.reasons.some(r => splitReason(r.text).detail), _bandeauOuvert, isFr);
+        if (libelle) reasonsHtml += `<button type="button" class="go-nogo-deplier" aria-expanded="${_bandeauOuvert}">${escapeHtml(libelle)} <span aria-hidden="true">${_bandeauOuvert ? '▴' : '▾'}</span></button>`;
     } else if (result.verdict === 'GO') {
         reasonsHtml = `<div style="margin-top:6px; padding:6px 8px; font-size:var(--fs-legende); color:rgba(74,222,128,0.9); display:flex; align-items:center; gap:6px;">
             <span style="width:6px; height:6px; border-radius:50%; background:var(--c-ok); flex-shrink:0;"></span>
@@ -642,31 +653,45 @@ export function renderGoNoGo() {
     }
 
     container.innerHTML = `
-        <div class="go-nogo-content" style="display:flex; flex-direction:column; height:100%;" title="${isFr ? 'Verdict établi en fonction de vos réglages des minimums VFR.' : 'Verdict based on your VFR minima settings.'}">
-            <div class="go-nogo-verdict-block" style="display:flex; flex-direction:column; align-items:center; gap:4px; padding-top:12px; padding-bottom:8px;">
-                <div class="go-nogo-icon" style="width:53px; height:53px; border-radius:50%; background:${result.color}22; border:3px solid ${result.color}; display:flex; align-items:center; justify-content:center;">
-                    <i data-lucide="${icons[result.verdict]}" style="width:29px; height:29px; color:${result.color};"></i>
+        <div class="go-nogo-content go-nogo-bandeau${_bandeauOuvert ? ' ouvert' : ''}" title="${isFr ? 'Verdict établi en fonction de vos réglages des minimums VFR.' : 'Verdict based on your VFR minima settings.'}">
+            <div class="go-nogo-verdict-block">
+                <div class="go-nogo-icon" style="background:${result.color}22; border-color:${result.color};">
+                    <i data-lucide="${icons[result.verdict]}" style="color:${result.color};"></i>
                 </div>
-                <div style="font-size:var(--fs-titre); font-weight:900; color:${result.color}; letter-spacing:1px; line-height:1;">${result.verdict === 'CAUTION' && isFr ? 'PRUDENCE' : result.verdict}</div>
-                <div style="font-size:var(--fs-legende); color:var(--text-muted); text-align:center; line-height:1.2;">${verdictLabels[result.verdict]}</div>
-                <div class="go-nogo-aircraft" style="font-size:var(--fs-legende); color:var(--text-color); text-align:center; line-height:1.2;">${isFr ? 'Avion' : 'Aircraft'} : <strong>${escapeHtml(result.aircraftName || '—')}</strong></div>
+                <div class="go-nogo-tete">
+                    <div class="go-nogo-mot" style="color:${result.color};">${result.verdict === 'CAUTION' && isFr ? 'PRUDENCE' : result.verdict}</div>
+                    <div class="sr-only">${verdictLabels[result.verdict]}</div>
+                    <div class="go-nogo-aircraft">${escapeHtml(result.aircraftName || '—')}</div>
+                </div>
             </div>
-            ${reasonsHtml}
-            <button type="button" id="go-nogo-prep" class="go-nogo-prep" hidden></button>
-            <button id="go-nogo-config" class="go-nogo-config-btn" title="${isFr ? 'Réglages des Minimums VFR' : 'VFR minima settings'}" style="background:none; border:none; cursor:pointer; padding:3px; border-radius:6px; color:var(--text-muted); display:flex; align-items:center; margin-left:auto; margin-top:auto; align-self:flex-end;">
-                <i data-lucide="settings" style="width:16px;height:16px;"></i>
-            </button>
+            <div class="go-nogo-milieu">${reasonsHtml}</div>
+            <div class="go-nogo-cote">
+                <button type="button" id="go-nogo-prep" class="go-nogo-prep" hidden></button>
+                <button id="go-nogo-config" class="go-nogo-config-btn" title="${isFr ? 'Réglages des Minimums VFR' : 'VFR minima settings'}">
+                    <i data-lucide="settings"></i><span>${isFr ? 'Minimums' : 'Minima'}</span>
+                </button>
+            </div>
         </div>
     `;
     container.style.background = result.color + '15';
     container.style.borderColor = result.color;
     container.style.borderLeftWidth = '5px';
-    container.style.display = 'flex';
+    container.style.display = 'block';
     if (window.lucide) window.lucide.createIcons({ root: container });
 
     annoncerVerdict(result, isFr);
     container.querySelector('#go-nogo-config')?.addEventListener('click', openThresholdsModal);
+    container.querySelector('.go-nogo-deplier')?.addEventListener('click', () => {
+        _bandeauOuvert = !_bandeauOuvert;
+        renderGoNoGo();
+    });
     container.querySelectorAll('.go-nogo-reason-btn').forEach(b => b.addEventListener('click', () => {
+        if (!_bandeauOuvert) {
+            _bandeauOuvert = true;
+            _motifsOuverts.add(b.dataset.titre);
+            renderGoNoGo();
+            return;
+        }
         const ouvert = b.getAttribute('aria-expanded') !== 'true';
         b.setAttribute('aria-expanded', String(ouvert));
         if (ouvert) _motifsOuverts.add(b.dataset.titre); else _motifsOuverts.delete(b.dataset.titre);

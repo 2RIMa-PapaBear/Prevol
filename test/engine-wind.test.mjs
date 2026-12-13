@@ -153,36 +153,36 @@ describe('runwayTdzMarksSvg — traces aux deux seuils', () => {
     });
 });
 
-describe('renderWindCompass — intégration peinture', () => {
-    test('GRS via apt.runwaySurfaces : piste candidate B + 20 traits bruns + QFU vert', () => {
+describe('renderWindCompass — vue seuil seule, pistes et revêtement dessous', () => {
+    test('plus de rose plate : ni dessin SVG ni légende de manche, la vue seuil seule', () => {
         const host = roseHost();
-        renderWindCompass('wind-compass-container', '220° 10KT', ['04/22'], null,
-            { runwaySurfaces: { '22': 'GRS' } });
+        renderWindCompass('wind-compass-container', '220° 10KT', ['04/22'], null, { runwaySurfaces: { '22': 'GRS' } });
         const html = host.innerHTML;
-        assert.ok(html.includes('fill="#3E7D4C"'));
-        assert.ok(html.includes('url(#') && html.includes('-rw-worn'));
-        assert.equal((html.match(/stroke="#5E4F2C"/g) || []).length, 20);
-        assert.ok(html.includes('fill="var(--c-ok)"'));
-        assert.ok(html.includes('rotate('));
+        assert.ok(!html.includes('<svg'));
+        assert.ok(!html.includes('manche-air-legende'));
+        assert.ok(html.includes('manche-air vue-seuil'));
     });
 
-    test('revêtement inconnu : rectangle d\'origine, AUCUN motif ni trace', () => {
+    test('pistes et revêtement sous la vue seuil', () => {
+        const host = roseHost();
+        renderWindCompass('wind-compass-container', '220° 10KT', ['04/22', '08/26'], null, { runwaySurfaces: { '22': 'GRS' } });
+        const html = host.innerHTML;
+        const vue = html.indexOf('<canvas');
+        assert.ok(vue > -1);
+        assert.ok(html.indexOf('rwy-bubble') > vue, 'choix de piste sous la vue');
+        assert.ok(html.indexOf('Herbe') > vue, 'revêtement sous la vue');
+    });
+
+    test('revêtement inconnu : aucun libellé', () => {
         const host = roseHost();
         renderWindCompass('wind-compass-container', '220° 10KT', ['04/22'], null, {});
-        const html = host.innerHTML;
-        assert.ok(html.includes('fill="#1E293B"'));
-        assert.ok(!html.includes('-rw-'));
-        assert.ok(!html.includes('#5E4F2C') && !html.includes('stroke="#0B0E14"'));
+        assert.ok(!host.innerHTML.includes('vent-surface'));
     });
 
-    test('WAT : vaguelettes présentes, zéro trace de gomme', () => {
+    test('WAT : libellé « Eau (hydravion) »', () => {
         const host = roseHost();
-        renderWindCompass('wind-compass-container', '220° 10KT', ['04/22'], null,
-            { runwaySurfaces: { '22': 'WAT' } });
-        const html = host.innerHTML;
-        assert.ok(html.includes('fill="#2C5B8F"') && html.includes('-rw-waves'));
-        assert.ok(!html.includes('stroke="#0B0E14"'));
-        assert.ok(!html.includes('#5E4F2C'));
+        renderWindCompass('wind-compass-container', '220° 10KT', ['04/22'], null, { runwaySurfaces: { '22': 'WAT' } });
+        assert.ok(host.innerHTML.includes('Eau (hydravion)'));
     });
 });
 
@@ -222,8 +222,6 @@ describe('renderWindCompass — LFRV 08/26 « non revêtue » (SIA réel inject�
             renderWindCompass('wind-compass-container', VENT_26, RWY_LFRV, null,
                 { runwaySurfaces: { '22': 'ASP', '26': 'GRS', '04': 'ASP', '08': 'GRS' } });
             const html = host.innerHTML;
-            assert.ok(html.includes('fill="#3E7D4C"'), 'herbe candidate B');
-            assert.equal((html.match(/stroke="#5E4F2C"/g) || []).length, 20, 'usure brune aux 2 seuils');
             assert.ok(html.includes('Herbe'), 'libellé affiché');
         } finally { state.requestedIcao = prev; }
     });
@@ -236,8 +234,7 @@ describe('renderWindCompass — LFRV 08/26 « non revêtue » (SIA réel inject�
             const host = roseHost();
             renderWindCompass('wind-compass-container', VENT_26, RWY_LFRV, null, {});
             const html = host.innerHTML;
-            assert.ok(html.includes('fill="#6E5C42"'), 'terre tassée (GRV)');
-            assert.ok(!html.includes('#3E7D4C'));
+            assert.ok(!html.includes('Herbe'));
             assert.ok(html.includes('Non revêtue'));
         } finally { state.requestedIcao = prev; }
     });
@@ -251,8 +248,7 @@ describe('renderWindCompass — LFRV 08/26 « non revêtue » (SIA réel inject�
             renderWindCompass('wind-compass-container', VENT_26, RWY_LFRV, null,
                 { runwaySurfaces: { '26': 'GRS', '08': 'GRS' } });
             const html = host.innerHTML;
-            assert.ok(html.includes('-rw-asph'), 'enrobé SIA conservé');
-            assert.ok(!html.includes('#3E7D4C'));
+            assert.ok(!html.includes('Herbe'), 'enrobé SIA conservé');
         } finally { state.requestedIcao = prev; }
     });
 });

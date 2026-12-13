@@ -191,7 +191,7 @@ function demarrerHorlogeLocale(icao) {
     majHorloge(); state.horlogeInterval = setInterval(majHorloge, 60000);
 }
 
-const WIDGETS_DANS_BADGE = ['widget-wind', 'widget-visi', 'widget-temp', 'widget-qnh'];
+const WIDGETS_DANS_BADGE = ['widget-visi', 'widget-temp', 'widget-qnh'];
 // Résultat openAIP sans code OACI : le terrain de la base dont le nom contient celui choisi. Avec la position du
 // résultat, le candidat doit être à moins de 5 NM ; sans position, seul un nom exact ou un candidat unique est
 // pris. Plus de « premier trouvé » : un homonyme lointain n'est plus chargé à la place (audit du 06/12/2026).
@@ -215,7 +215,7 @@ export function codeHomonyme(apt, base) {
 }
 export function updateFlightCategoryBadge(catObj, iconName, showAnim, isMetar, isTafFuture, runways, forcedId, windStr, visiStr, nuageStr, tempoCatObj = null, tempoProbLabel = '') {
     const b = document.getElementById('flight-cat-badge'); if (!b) return;
-    // Les cases vent, visibilité, température et QNH (widgets.js) sont rangées dans la carte : on les
+    // Les cases visibilité, température et QNH (widgets.js) sont rangées dans la carte : on les
     // garde de côté avant de réécrire son contenu, puis on les y remet.
     const cases = WIDGETS_DANS_BADGE.map(id => document.getElementById(id)).filter(Boolean);
     const casesCachees = !!document.getElementById('decrypted-widgets')?.hidden;
@@ -240,8 +240,8 @@ export function updateFlightCategoryBadge(catObj, iconName, showAnim, isMetar, i
 
     const bigLbl = catLabel(catObj.cat);
     let html = `
-        <div style="display:flex; flex-direction:column; height:100%; position:relative; z-index:1;">
-            <div style="flex:0 0 auto;">
+        <div class="vfr-corps">
+            <div class="vfr-entete">
                 <div class="dash-title vfr-card-title">${isMetar ? I18N[state.lang].lblObservation.replace(/\s*:$/, '') : I18N[state.lang].lblWeather}</div>
                 <div class="vfr-cat" style="color:${borderCol}; font-size:${catFont(bigLbl)}px;">${bigLbl}</div>
                 ${catObj.cat === 'UNKNOWN' ? `<div style="font-size:var(--fs-legende); color:var(--text-muted); margin-top:2px;">${I18N[state.lang].lblCatUnknownSub}</div>` : ''}

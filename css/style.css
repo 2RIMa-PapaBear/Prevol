@@ -311,14 +311,28 @@ header.card {
 
 #lbl-info { font-weight: 400; color: var(--bleu-200); margin-top: 6px; display: block; font-size: 0.9rem; border-top: 1px solid transparent; padding-top: 8px;}
 
-.metar-dashboard { display: none; grid-template-columns: 1fr 1.3fr 1fr; gap: 16px; width: 100%; margin-top: 16px; }
+.metar-dashboard { display: none; grid-template-columns: minmax(0, 1fr) 230px; gap: var(--sp-3); width: 100%; margin-top: 16px; }
+.metar-dashboard #go-nogo-banner { grid-column: 1 / -1; }
+.metar-dashboard :is(#go-nogo-banner, #flight-cat-badge) { min-height: 0; }
 .metar-dashboard.visible { display: grid; }
 .metar-dashboard.db-attente, .decrypted-widgets.db-attente { visibility: hidden; }
 body.attente-meteo :is(.editor-container, .info-bar, #lbl-warning, #main-content) { visibility: hidden; }
 .dashboard-cell { background: var(--inner-bg); border: 1px solid var(--border-color); border-radius: var(--radius-md); padding: 12px; min-height: 200px; display: flex; flex-direction: column; }
 .dash-title { font-size: var(--fs-legende); color: var(--text-muted); font-weight: 600; margin-bottom: 8px; }
 
-#wind-compass-container { display: flex; flex-direction: column; align-items: center; justify-content: center; }
+#wind-compass-container { display: block; }
+.vent-bloc { display: flex; flex-direction: column; gap: var(--sp-2); min-width: 0; }
+.vent-bloc > [title] { text-align: left !important; margin-bottom: 0 !important; }
+.vent-bloc .manche-air.vue-seuil { max-width: none; width: 100%; margin-top: 0; }
+.vent-bloc .manche-air:not(.vue-seuil) { margin: 0 auto; }
+.vent-infos { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--sp-2); }
+.vent-texte { font-weight: 500; font-size: var(--fs-corps); font-family: 'DM Mono', monospace; background: var(--inner-bg, #1E293B); padding: 4px 10px; border-radius: 6px; border: 1px solid; letter-spacing: 0.5px; }
+.vent-var { color: var(--text-muted); font-size: var(--fs-legende); font-family: 'DM Mono', monospace; }
+.vent-bulles { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+.vent-surface { font-size: var(--fs-legende); display: flex; align-items: center; gap: 4px; }
+.vfr-corps { display: flex; flex-direction: column; gap: var(--sp-2); height: 100%; position: relative; z-index: 1; }
+.vfr-entete { flex: 0 0 auto; display: flex; flex-direction: column; }
+.vfr-corps .vfr-widgets { margin-top: 0; grid-template-columns: minmax(0, 1fr); grid-auto-rows: 1fr; }
 #wind-compass-container svg { filter: drop-shadow(0 4px 12px rgb(var(--rgb-noir) / 0.25)); }
 
 .vfr-card { border-radius: var(--radius-md); padding: 12px; display: flex; flex-direction: column; justify-content: space-between; color: var(--text-color); position: relative; overflow: hidden; flex: 1;}
@@ -344,8 +358,6 @@ body.attente-meteo :is(.editor-container, .info-bar, #lbl-warning, #main-content
 .widget-row { display: flex; align-items: center; gap: 8px; }
 .widget-row .widget-label { font-size: var(--fs-legende); color: var(--text-muted); min-width: 64px; }
 .widget-row .widget-data { font-family: 'DM Mono', monospace; font-size: var(--fs-corps); color: var(--text-color); }
-.widget-arrow { display: inline-flex; align-items: center; transition: transform 0.3s ease; }
-.widget-arrow svg { display: block; width: 30px; height: 30px; }
 .widget-pill { display: inline-flex; align-items: center; max-width: 100%; padding: 2px 8px; border-radius: var(--radius-full); font-size: var(--fs-legende); font-weight: 700; line-height: 1.3; }
 .widget-pill.icing-ok      { background: rgb(var(--rgb-vert) / 0.15);  color: var(--cat-vmc); }
 .widget-pill.icing-caution { background: rgb(var(--rgb-ambre) / 0.18);  color: var(--fg-warn, var(--c-warn)); }
@@ -445,20 +457,25 @@ html.theme-light .widget-pill.icing-descent { background: #F5DFD2; color: #92400
 .vfr-widgets .widget-card { min-height: 0; padding: var(--sp-2) var(--sp-3); background: var(--panel-bg); }
 .vfr-widgets .widget-title { margin-bottom: var(--sp-1); }
 
-@media (max-width: 800px) { .metar-dashboard { grid-template-columns: 1fr; } }
+@media (max-width: 800px) {
+    .metar-dashboard { grid-template-columns: minmax(0, 1fr); }
+    .vfr-entete { flex-direction: row; align-items: center; justify-content: center; gap: var(--sp-3); }
+    .vfr-entete .vfr-card-title { margin: 0; }
+    .vfr-corps .vfr-widgets { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
 /* Téléphone : verdict, rose des vents puis carte Observation, chacun sur toute la largeur (la carte porte
-   les quatre cases de chiffres, en 2 × 2). Le verdict porte seul la couleur d'alerte : la carte catégorie
+   les trois cases de chiffres : visibilité sur toute la largeur, puis température et QNH). Le verdict porte seul la couleur d'alerte : la carte catégorie
    garde un cadre neutre, sa couleur reste dans le grand libellé. Les cases de chiffres perdent leur cadre,
    le fond teinté suffit à les grouper. */
 @media (max-width: 600px) {
     .metar-dashboard.visible { grid-template-columns: minmax(0, 1fr); gap: var(--sp-2); }
     .metar-dashboard #go-nogo-banner { grid-column: 1 / -1; }
     .metar-dashboard .dashboard-cell { min-height: 0; padding: var(--sp-2); }
-    #wind-compass-container svg { max-width: 200px !important; filter: none; } /* l’emporte sur le max-width en ligne de la rose */
+    #wind-compass-container svg { filter: none; }
     #flight-cat-badge { justify-content: center; border-color: transparent !important; }
-    #flight-cat-badge > div { height: auto !important; } /* inline height:100% : laisser la carte centrer son contenu */
-    #flight-cat-badge > div > div:first-child { flex: 0 0 auto; }
     #flight-cat-badge .vfr-cat { font-size: var(--fs-valeur) !important; overflow-wrap: anywhere; }
+    .vfr-corps .vfr-widgets { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .vfr-corps .vfr-widgets > :first-child { grid-column: 1 / -1; }
     :is(#wind-compass-container, #flight-cat-badge, .decrypted-widgets .dashboard-cell, .vfr-widgets .dashboard-cell) { border-color: transparent; }
 }
 
@@ -1408,6 +1425,42 @@ body.map-overlay-open { overflow: hidden; }
     display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden;
 }
 .go-nogo-reason-btn[aria-expanded="true"] .go-nogo-reason-detail { -webkit-line-clamp: unset; line-clamp: unset; display: block; }
+/* Verdict en bandeau sur toute la largeur : les trois premiers motifs en pastilles, la liste complète au dépliage. */
+.go-nogo-bandeau { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--sp-2) var(--sp-4); padding: 10px 14px; }
+.go-nogo-bandeau .go-nogo-verdict-block { display: flex; align-items: center; gap: var(--sp-3); }
+.go-nogo-bandeau .go-nogo-icon { width: 42px; height: 42px; border-radius: 50%; border: 3px solid; display: flex; align-items: center; justify-content: center; flex: none; }
+.go-nogo-bandeau .go-nogo-icon i, .go-nogo-bandeau .go-nogo-icon svg { width: 22px; height: 22px; }
+.go-nogo-mot { font-size: var(--fs-titre); font-weight: 900; letter-spacing: 1px; line-height: 1; }
+.go-nogo-bandeau .go-nogo-aircraft { font-size: var(--fs-legende); color: var(--text-muted); margin-top: 3px; max-width: 150px; }
+.go-nogo-milieu { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; }
+.go-nogo-bandeau .go-nogo-reasons { margin: 0; padding: 0; overflow: visible; flex: 0 1 auto; min-width: 0; max-width: 100%; }
+.go-nogo-bandeau:not(.ouvert) .go-nogo-reason { min-width: 0; max-width: 100%; }
+.go-nogo-bandeau:not(.ouvert) .go-nogo-reason-txt { overflow: hidden; }
+.go-nogo-bandeau:not(.ouvert) .go-nogo-reasons { flex-direction: row; flex-wrap: wrap; gap: 6px; }
+.go-nogo-bandeau:not(.ouvert) .go-nogo-reason:nth-child(n+4) { display: none; }
+.go-nogo-bandeau:not(.ouvert) .go-nogo-reason-detail, .go-nogo-bandeau:not(.ouvert) .go-nogo-reason-dot { display: none; }
+.go-nogo-bandeau:not(.ouvert) :is(.go-nogo-reason-btn, .go-nogo-reason-row) { width: auto; max-width: 100%; padding: 3px 10px; border-radius: var(--radius-full); border: 1px solid rgb(var(--rgb-orange) / 0.45); align-items: center; }
+.go-nogo-bandeau:not(.ouvert) .go-nogo-reason--bad :is(.go-nogo-reason-btn, .go-nogo-reason-row) { border-color: rgb(var(--rgb-rouge) / 0.55); background: rgb(var(--rgb-rouge) / 0.08); }
+.go-nogo-bandeau:not(.ouvert) .go-nogo-reason-titre { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.go-nogo-bandeau.ouvert .go-nogo-milieu { grid-column: 1 / -1; grid-row: 2; display: block; border-top: 1px solid var(--border-color); padding-top: var(--sp-2); }
+.go-nogo-bandeau.ouvert .go-nogo-reasons { display: block; columns: 2; column-gap: var(--sp-5); }
+.go-nogo-bandeau.ouvert .go-nogo-reason { break-inside: avoid; }
+.go-nogo-deplier { font: inherit; font-size: var(--fs-legende); font-weight: 600; color: var(--text-color); background: none; border: 1px solid var(--border-hover); border-radius: var(--radius-full); padding: 3px 10px; cursor: pointer; white-space: nowrap; }
+.go-nogo-deplier:hover { background: var(--hover-bg); }
+.go-nogo-bandeau.ouvert .go-nogo-deplier { margin-top: var(--sp-2); }
+.go-nogo-cote { grid-column: -2; grid-row: 1; display: flex; flex-direction: column; align-items: flex-end; gap: 2px; width: 170px; min-width: 0; }
+.go-nogo-bandeau .go-nogo-prep { margin: 0; padding: 2px 4px; border-top: 0; width: auto; max-width: 100%; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; text-align: right; }
+.go-nogo-bandeau .go-nogo-prep[hidden] { display: none; }
+.go-nogo-bandeau .go-nogo-prep .rail-dot { display: inline-block; margin: 0 4px 1px 0; vertical-align: middle; }
+.go-nogo-bandeau .go-nogo-config-btn { display: inline-flex; align-items: center; gap: 4px; background: none; border: 0; padding: 2px 4px; border-radius: 6px; cursor: pointer; color: var(--text-muted); font: inherit; font-size: var(--fs-legende); }
+.go-nogo-bandeau .go-nogo-config-btn i, .go-nogo-bandeau .go-nogo-config-btn svg { width: 14px; height: 14px; }
+@media (max-width: 600px) {
+    .go-nogo-bandeau { grid-template-columns: minmax(0, 1fr) auto; padding: var(--sp-2); }
+    .go-nogo-bandeau .go-nogo-milieu { grid-column: 1 / -1; grid-row: 2; }
+    .go-nogo-bandeau.ouvert .go-nogo-reasons { columns: 1; }
+    .go-nogo-bandeau:not(.ouvert) .go-nogo-reason-titre { white-space: normal; }
+    .go-nogo-cote { max-width: 150px; }
+}
 .flight-mode-toggle {
     display: inline-flex;
     position: relative;
