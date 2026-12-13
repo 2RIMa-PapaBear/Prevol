@@ -11,12 +11,25 @@
 <link rel="icon" href="favicon.ico" type="image/x-icon">
 <link rel="preload" href="fonts/DMSans-300-700-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="css/fonts.css?v=1.0">
-<link rel="stylesheet" href="css/chart.css?v=1.375">
+<link rel="stylesheet" href="css/chart.css?v=1.376">
+<link rel="stylesheet" href="css/pages.css?v=1.0">
 <script src="vendor/lucide.min.js?v=1.342" defer></script>
 
 </head>
 <body>
-<div class="acc-page" role="main">
+<a class="saut" href="#contenu">Aller au contenu</a>
+<header class="tete">
+    <div class="cadre">
+        <a class="marque" href="accueil.html"><img src="icon.svg" width="32" height="32" alt="">Prévol</a>
+        <nav aria-label="Navigation principale">
+            <a href="accueil.html#fonctions">Fonctions</a>
+            <a href="accueil.html#guides">Guides</a>
+            <a href="accueil.html#communaute">Communauté</a>
+            <a class="bouton" href="index.html">Ouvrir l'application</a>
+        </nav>
+    </div>
+</header>
+<div class="acc-page" id="contenu" role="main">
 
     <div class="gd-hero">
         <h1>Politique de confidentialité</h1>
@@ -46,7 +59,7 @@
             <tr><td>Historique de recherche</td><td>Derniers terrains consultés</td></tr>
             <tr><td>Dernier terrain, fond de carte, rayon NOTAM, thème</td><td>Vos préférences d'affichage</td></tr>
             <tr><td>Flotte (masses, bras, carburant)</td><td>Les caractéristiques des avions que vous saisissez</td></tr>
-            <tr><td>Caches (IndexedDB)</td><td>Base des terrains, données météo récentes (30 min max), Sup AIP (24 h), profils de relief — pour le fonctionnement hors ligne</td></tr>
+            <tr><td>Caches (IndexedDB)</td><td>Base des terrains, données météo récentes (30 min max), Sup AIP (24 h), profils de relief, pour le fonctionnement hors ligne</td></tr>
             <tr><td>Vol en cours (si suivi GPS activé)</td><td>Trace et points de vos navigations, stockés localement</td></tr>
         </table>
         <p>Pour tout effacer : paramètres de votre navigateur → « Données de site » pour
@@ -71,7 +84,7 @@
 
         <h2>Ce qui circule sur le réseau</h2>
         <p>L'application interroge des sources publiques avec des paramètres <strong>anonymes</strong>
-           (codes OACI, coordonnées des terrains et des points de route que vous saisissez, niveaux de vol) — jamais votre position, jamais
+           (codes OACI, coordonnées des terrains et des points de route que vous saisissez, niveaux de vol) : jamais votre position, jamais
            d'identifiant. Comme pour tout site web, votre adresse IP transite par l'hébergeur (Free)
            et, pour certains flux (météo aéronautique, NOTAM, TEMSI), par un relais technique
            (Cloudflare Workers) géré par l'éditeur. Ce relais ne stocke aucune donnée personnelle ;
@@ -81,10 +94,10 @@
            caractères sont auto-hébergées : <strong>aucune requête n'est envoyée à Google</strong>.
            Autres services tiers contactés, uniquement lors des fonctionnalités concernées :
            <strong>openAIP</strong> (données d'aérodromes, api.core.openaip.net),
-           <strong>LibreWXR</strong> (api.librewxr.net — image radar temps réel, composites EUMETNET OPERA),
-           <strong>RainViewer</strong> (image radar — source de secours),
+           <strong>LibreWXR</strong> (api.librewxr.net : image radar temps réel, composites EUMETNET OPERA),
+           <strong>RainViewer</strong> (image radar, source de secours),
            <strong>Open-Meteo</strong> (vents en altitude et isotherme 0 °C),
-           <strong>Nominatim / OpenStreetMap</strong> (nominatim.openstreetmap.org — uniquement si vous
+           <strong>Nominatim / OpenStreetMap</strong> (nominatim.openstreetmap.org, uniquement si vous
            recherchez un lieu par son nom : ce service reçoit le texte saisi),
            <strong>OpenStreetMap / OpenTopoMap / AWS / Esri</strong> (fonds de carte et terrain),
            et <strong>OurAirports/davidmegginson.github.io</strong> (données de seuils de pistes).
@@ -113,19 +126,21 @@
            (le bloc synchronisé s'efface depuis l'appli, « Effacer du serveur ») :
            vous gardez le contrôle total (effacement du stockage du navigateur, désactivation de la
            géolocalisation dans les réglages du site). Pour toute question :
-           contact — <span id="leg-mail"></span>.</p>
+           <span id="leg-mail"></span>.</p>
         <p>Comme pour tout site web, votre adresse IP transite par l'hébergeur et le relais technique
            décrits ci-dessus : vous disposez donc également du droit d'introduire une réclamation auprès
-           d'une autorité de contrôle en matière de protection des données — en France, la CNIL
+           d'une autorité de contrôle en matière de protection des données : en France, la CNIL
            (<a href="https://www.cnil.fr" rel="noopener">www.cnil.fr</a>).</p>
     </div>
 
-    <div class="acc-foot">
-        <div style="font-weight:600;color:var(--encre);">© 2026 PapaBear — Prévol</div>
-        <div><a href="mentions-legales.html">Mentions légales</a> · <a href="accueil.html">Présentation</a></div>
-    </div>
-
 </div>
+<footer class="pied">
+    <div class="cadre">
+        <p class="signature">© 2026 PapaBear, Prévol</p>
+        <p><a href="mentions-legales.html">Mentions légales</a></p>
+    </div>
+</footer>
+
 <script>
     document.addEventListener('DOMContentLoaded', () => {
         const m = ['papa', 'bear', 'wibox', 'fr'];

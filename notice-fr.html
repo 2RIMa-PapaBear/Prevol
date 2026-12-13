@@ -3,6 +3,7 @@
 <head>
     <link rel="preload" href="fonts/DMSans-300-700-latin.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="css/fonts.css?v=1.0">
+    <link rel="stylesheet" href="css/pages.css?v=1.0">
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="robots" content="index, follow">
@@ -66,10 +67,9 @@
             padding-bottom: 16px;
             font-size: 32px;
             line-height: 1.2;
-            border-bottom: 2px solid;
-            border-image: linear-gradient(90deg, #1E40AF 0%, #FFFFFF 50%, #D52B1E 100%) 1;
         }
-        h1 + h2 { margin: 12px 0 0; padding: 0; border: none; font-size: 16px; font-weight: 400; color: var(--muted); }
+        .sous-titre { margin: 12px 0 0; font-size: 16px; color: var(--muted); }
+        h2 .no { margin-right: 12px; font-family: 'Patrick Hand', 'Comic Sans MS', cursive; font-weight: 400; font-size: 1.2em; letter-spacing: 0; color: #1F3FB8; }
         h2 {
             margin: 48px 0 16px;
             padding-left: 12px;
@@ -186,7 +186,7 @@
         .toc-nav a { display: inline-block; min-height: 24px; line-height: 24px; }
         @media (min-width: 1360px) {
             .container { margin-left: calc(50% - 368px); }
-            .toc-nav { position: fixed; top: 24px; left: calc(50% - 592px); width: 208px; max-height: calc(100vh - 48px); overflow-y: auto; font-size: 13px; }
+            .toc-nav { position: fixed; top: 92px; left: calc(50% - 592px); width: 208px; max-height: calc(100vh - 116px); overflow-y: auto; font-size: 13px; }
             .toc-nav h2 { margin: 0 0 8px; padding: 0; border: none; font-size: 13px; color: var(--muted); }
             .toc-nav h2 svg { display: none; }
             .toc-nav ol { margin: 0; padding-left: 20px; }
@@ -215,11 +215,11 @@
         /* Couche « log de nav » : papier quadrillé, impression noire, Archivo, comme l'accueil. */
         :root { --primary: #1E40AF; --text: #16181D; --text-2: #3B4049; --muted: #626874; --bg: #FFFFFF; --panel: #FFFFFF; --raised: #E9EDF5; --border: rgba(22, 24, 29, 0.16); --border-strong: #16181D; --grille: rgba(120, 150, 205, 0.16); }
         body { font-family: 'Archivo', 'Segoe UI', sans-serif; background: repeating-linear-gradient(0deg, transparent 0 19px, var(--grille) 19px 20px), repeating-linear-gradient(90deg, transparent 0 19px, var(--grille) 19px 20px), var(--bg); }
-        .container { border: 1.5px solid var(--border-strong); border-radius: 0; box-shadow: 6px 6px 0 rgba(22, 24, 29, 0.08); }
+        .container { border: 0; border-radius: 0; box-shadow: none; background: transparent; }
         h1, h2, h3 { font-family: 'Archivo', sans-serif; }
-        h1 { font-weight: 800; font-size: clamp(30px, 4.4vw, 44px); line-height: 1.04; letter-spacing: -0.03em; }
-        h2 { font-weight: 800; letter-spacing: -0.02em; padding-left: 0; padding-top: 12px; border-left: 0; border-top: 1.5px solid var(--border-strong); }
-        h3 { font-weight: 700; }
+        h1 { font-weight: 600; font-size: clamp(30px, 4.4vw, 44px); line-height: 1.04; letter-spacing: -0.02em; }
+        h2 { font-weight: 600; letter-spacing: -0.02em; padding-left: 0; padding-top: 12px; border-left: 0; border-top: 1.5px solid var(--border-strong); }
+        h3 { font-weight: 600; }
         table { border: 1.5px solid var(--border-strong); border-radius: 0; }
         th { border-bottom: 1.5px solid var(--border-strong); }
         code { border-radius: 0; }
@@ -230,13 +230,24 @@
     </style>
 </head>
 <body>
-    <div class="container" role="main">
-        <a href="index.html" class="btn-back"><i data-lucide="arrow-left"></i> Retour à l'application</a>
-        <h1><i data-lucide="book-open"></i> Notice d'utilisation</h1>
-<h2>Guide complet pour pilote VFR</h2>
+<a class="saut" href="#contenu">Aller au contenu</a>
+<header class="tete">
+    <div class="cadre">
+        <a class="marque" href="accueil.html"><img src="icon.svg" width="32" height="32" alt="">Prévol</a>
+        <nav aria-label="Navigation principale">
+            <a href="accueil.html#fonctions">Fonctions</a>
+            <a href="accueil.html#guides">Guides</a>
+            <a href="accueil.html#communaute">Communauté</a>
+            <a class="bouton" href="index.html">Ouvrir l'application</a>
+        </nav>
+    </div>
+</header>
+    <div class="container" id="contenu" role="main">
+        <h1>Notice d'utilisation</h1>
+<p class="sous-titre">Toutes les fonctions de Prévol, pour le pilote VFR</p>
 <hr />
 <nav class="toc-nav" aria-label="Sommaire">
-<h2 id="toc"><i data-lucide="list"></i> Table des matières</h2>
+<h2 id="toc">Table des matières</h2>
 <ol>
 <li><a href="#demarrage">Démarrage rapide</a></li>
 <li><a href="#interface">Interface et fonctionnalités</a></li>
@@ -254,7 +265,7 @@
 </ol>
 </nav>
 <hr />
-<h2 id="demarrage"><i data-lucide="rocket"></i> Démarrage rapide</h2>
+<h2 id="demarrage"><span class="no">1</span>Démarrage rapide</h2>
 <div class="en-bref"><p><strong>Prise en main en cinq étapes</strong></p><ol><li>Tapez le code OACI ou le nom du terrain, puis METAR (observation) ou TAF (prévision).</li><li>Lisez le verdict sous la recherche : GO, PRUDENCE ou NO-GO, avec toutes ses raisons, les bloquantes en tête.</li><li>Pour une nav, passez en mode Navigation, saisissez la destination et vos points : cap, temps, altitude et carburant se calculent par tronçon.</li><li>Faites passer au vert les six tuiles du Dossier de vol : Météo, NOTAM, VAC, Carburant, Perfs piste, Centrage.</li><li>Cliquez sur Imprimer le dossier de vol : log de nav, météo, NOTAM, cartes VAC et carte de vol dans un seul PDF.</li></ol><p>Le reste de la notice détaille chaque fonction : lisez-la au besoin, pas d'une traite.</p></div>
 <h3>Première utilisation</h3>
 <ol>
@@ -271,7 +282,7 @@
 <p>Le plan de vol a sa propre heure : le champ Départ (UTC) du calcul de navigation. Le vent en altitude, la détection de la nuit, la coupe des nuages et la fenêtre des NOTAM sont calculés pour cette heure, et une ligne rappelle le départ et l'arrivée estimée en tête du calcul.</p>
 <p>L'heure de départ figure aussi sur la page « Calcul de navigation » du log de nav PDF. Champ vide, le plan est calculé pour un départ immédiat. Une heure déjà passée de plus d'une heure désigne le lendemain.</p>
 <p>La ligne Soleil trace la hauteur du soleil. À l'heure d'arrivée prévue, l'icône indique le jour (soleil jaune), le soleil bas sous 6° (orangé), le crépuscule civil (demi-soleil sur l'horizon) ou la nuit aéronautique (lune dans sa phase réelle du jour). Une légende sous la ligne rappelle ces icônes et les repères de lever et de coucher.</p>
-<h2 id="interface"><i data-lucide="layout-dashboard"></i> Interface et fonctionnalités</h2>
+<h2 id="interface"><span class="no">2</span>Interface et fonctionnalités</h2>
 <div class="en-bref"><p>La recherche, l'éditeur de message, le tableau de bord, les boutons de l'en-tête, votre flotte et la synchronisation entre appareils.</p></div>
 
 <h3>Recherche et autocomplétion</h3>
@@ -282,7 +293,7 @@
 </ul>
 
 <h3>Éditeur de message brut</h3>
-<p>La zone d'édition affiche le message METAR/TAF brut avec coloration syntaxique. Vous pouvez le modifier manuellement — l'affichage se met à jour en temps réel.</p>
+<p>La zone d'édition affiche le message METAR/TAF brut avec coloration syntaxique. Vous pouvez le modifier manuellement : l'affichage se met à jour en temps réel.</p>
 <p>Elle se place sous le verdict et les tuiles décodées : un message de plusieurs lignes (un TAF, par exemple) est replié sur sa première ligne. Il se déplie quand vous cliquez dedans, ou avec le bouton Afficher tout le message à droite de la ligne d'informations ; ce bouton devient Réduire le message et votre choix est mémorisé.</p>
 
 <h3>Tableau de bord (3 cellules)</h3>
@@ -334,7 +345,7 @@
 <ul>
 <li><strong>Ajout d'un avion</strong> : cliquez sur le bouton « Ma flotte » (icône avion, dans le widget de décollage). Saisissez le nom, l'immatriculation, le type et les distances de roulement / franchissement 50 ft.</li>
 <li><p><strong>Recherche par immatriculation</strong> : tapez l'immatriculation (ex. F-GKQA). Le type de l'avion s'affiche sous le champ, d'après la base OpenSky Network (avions du monde entier), avec les fiches intégrées les plus proches. Choisissez une fiche, ou « Reprendre le type seul ».</p><p>Une fenêtre « Fiche à compléter » vous rappelle alors que le type est à vérifier sur le certificat d'immatriculation et que les valeurs reprises sont celles d'un modèle générique : remplissez la fiche avec le manuel de vol et la dernière fiche de pesée de votre avion avant de vous en servir.</p><p>Rien n'est rempli sans votre accord. Une immatriculation absente de la base se renseigne à la main. Hors ligne, seules les immatriculations déjà cherchées sont retrouvées.</p></li>
-<li><strong>Autocomplétion</strong> : pendant la saisie du nom/modèle, l'outil propose automatiquement les avions les plus courants (Cessna, Piper, Robin, Diamond, Cirrus…) avec leurs distances de référence pré-remplies — et, pour les fiches complètes (ex. Dynamic WT9 LSA), aussi les distances d'atterrissage, la perf croisière, les limites et le centrage complet. <em>Vérifiez toujours avec le POH de votre avion.</em></li>
+<li><strong>Autocomplétion</strong> : pendant la saisie du nom/modèle, l'outil propose automatiquement les avions les plus courants (Cessna, Piper, Robin, Diamond, Cirrus…) avec leurs distances de référence pré-remplies. Et, pour les fiches complètes (ex. Dynamic WT9 LSA), aussi les distances d'atterrissage, la perf croisière, les limites et le centrage complet. <em>Vérifiez toujours avec le POH de votre avion.</em></li>
 <li><strong>Avion actif</strong> : un avion est sélectionné comme actif pour le calcul des performances. Basculez entre vos avions d'un clic.</li>
 <li><p><strong>Marge de sécurité</strong> : chaque avion a sa propre marge (%, de 0 à 50, 20 % par défaut). Elle <strong>majore la distance de passage des 50 ft</strong> au décollage comme à l'atterrissage, et c'est cette distance majorée qui est comparée à la longueur de piste.</p><p>Exemple : marge 15 %, passage des 50 ft à 682 m → 784 m retenus ; sur une piste de 1 530 m, il reste 746 m. Le pourcentage réellement appliqué est rappelé à côté de la longueur restante et dans le log de nav PDF.</p><p>La marge est jugée faible (orange) quand il reste moins de 20 % de la piste au-delà de la distance majorée.</p></li>
 <li><strong>Sauvegarde</strong> : votre flotte est stockée dans votre navigateur.</li>
@@ -378,7 +389,7 @@
 </ul>
 </details>
 
-<h2 id="decision"><i data-lucide="circle-check"></i> Aide à la décision</h2>
+<h2 id="decision"><span class="no">3</span>Aide à la décision</h2>
 <div class="en-bref"><p>Le verdict GO / PRUDENCE / NO-GO et ce qui l'alimente : densité altitude, tendance du QNH, performances piste et vos minima personnels.</p></div>
 
 <h3>Bannière GO / NO-GO</h3>
@@ -387,9 +398,9 @@
 <table>
 <thead><tr><th>Verdict</th><th>Couleur</th><th>Signification</th></tr></thead>
 <tbody>
-<tr><td><strong>GO</strong></td><td><i data-lucide="check-circle" class="li-ic" style="color:#4ADE80"></i> Vert</td><td>Tous les paramètres sont au vert — vous pouvez voler sereinement</td></tr>
-<tr><td><strong>PRUDENCE</strong></td><td><i data-lucide="alert-triangle" class="li-ic" style="color:#F59E0B"></i> Orange</td><td>Vol possible mais soyez vigilant — un ou plusieurs paramètres sont limites</td></tr>
-<tr><td><strong>NO-GO</strong></td><td><i data-lucide="x-octagon" class="li-ic" style="color:#EF4444"></i> Rouge</td><td>Vol déconseillé ou interdit — un paramètre critique est dépassé</td></tr>
+<tr><td><strong>GO</strong></td><td><i data-lucide="check-circle" class="li-ic" style="color:#4ADE80"></i> Vert</td><td>Tous les paramètres sont au vert : vous pouvez voler sereinement</td></tr>
+<tr><td><strong>PRUDENCE</strong></td><td><i data-lucide="alert-triangle" class="li-ic" style="color:#F59E0B"></i> Orange</td><td>Vol possible mais soyez vigilant : un ou plusieurs paramètres sont limites</td></tr>
+<tr><td><strong>NO-GO</strong></td><td><i data-lucide="x-octagon" class="li-ic" style="color:#EF4444"></i> Rouge</td><td>Vol déconseillé ou interdit : un paramètre critique est dépassé</td></tr>
 </tbody>
 </table>
 <details class="detail"><summary>Tous les détails</summary>
@@ -398,7 +409,7 @@
 <li>Nuit aéronautique → NO-GO. Prévol retient la plus prudente des deux limites : fin du crépuscule civil ou coucher du soleil + 30 min le soir, aube civile ou lever − 30 min le matin. Le bandeau, le verdict, le calcul de nav et le dossier lisent la même heure. Le vol prévu compte aussi : si l'arrivée ou la réserve tombe de nuit, le verdict passe NO-GO. La nuit se juge à l'heure choisie sur le TAF, sinon à l'heure de départ prévue, sinon maintenant : un TAF regardé pour 19 h en novembre est jugé de nuit, même consulté à 14 h. « Fin de journée proche » ne s'affiche que de jour.</li>
 <li><strong>METAR incomplet</strong> (visibilité ou nuages non transmis, par exemple <code>//// //////</code>) → NO-GO : les VMC ne sont pas vérifiables, et la tuile Observation affiche INCONNU, jamais VMC par défaut.</li>
 <li><strong>METAR périmé</strong> : son âge est lu dans son groupe d'heure (<code>060600Z</code>), y compris pour un METAR collé à la main.</li>
-<li>Conditions IMC — sous les minima VMC de la classe d'espace (plafond et visibilité ; de nuit, plafond d'au moins 1 500 ft dans tous les espaces). Un plafond non mesuré par une station automatique (<code>BKN///</code>, <code>OVC///</code>) est traité comme inconnu, jamais comme illimité. Une visibilité minimale directionnelle (<code>3000 0800NE</code>) s'affiche dans la tuile Visibilité (« Min NE 800 m ») et compte pour les minima quand elle est sous 1 500 m.</li>
+<li>Conditions IMC : sous les minima VMC de la classe d'espace (plafond et visibilité ; de nuit, plafond d'au moins 1 500 ft dans tous les espaces). Un plafond non mesuré par une station automatique (<code>BKN///</code>, <code>OVC///</code>) est traité comme inconnu, jamais comme illimité. Une visibilité minimale directionnelle (<code>3000 0800NE</code>) s'affiche dans la tuile Visibilité (« Min NE 800 m ») et compte pour les minima quand elle est sous 1 500 m.</li>
 <li><strong>Sur un TAF</strong>, le verdict retient le pire cas à l'heure choisie : la base, l'ancienne valeur pendant un BECMG en cours, et chaque TEMPO ou PROB actif. Le motif l'indique (« Conditions IMC en TEMPO/PROB »). Une heure choisie hors de la période de validité du TAF donne NO-GO, « heure visée hors de la période de validité du TAF ».</li>
 <li>Alertes danger de vos minima perso (rouge) → NO-GO</li>
 <li>Minima VMC approchés (marge sous couche &lt; 1000 ft, ou VFR spécial nécessaire) → PRUDENCE</li>
@@ -415,7 +426,7 @@
 <p><strong>Classe d'espace</strong> : les minima suivent la classe de l'espace du terrain, classe G par défaut. Une zone R, D ou P sur le terrain n'est jamais prise pour une classe : elle donne un motif séparé « Zone R 278 sur le terrain — vérifier l'activité ».</p>
 <p>Hors espace contrôlé, une base de nuages sous 500 ft rend le VFR impossible (IMC), et au-dessus de 3 000 ft AMSL et de 1 000 ft sol la visibilité requise passe à 5 km.</p>
 <p><strong>Ligne « Préparation »</strong> en bas de la bannière : elle reprend l'état du rail Briefing et du Dossier de vol (par exemple « Préparation 3/6 · à compléter : NOTAM, VAC, Carburant »). Elle ne modifie pas le verdict, qui juge les conditions du vol, mais rappelle ce qui reste à faire. Un clic mène à la première rubrique à compléter.</p>
-<p><strong>Bouton <i data-lucide="settings" class="li-ic"></i> dans l'en-tête du GO / NO-GO</strong> : ouvre le panneau de configuration de vos minima VFR personnels (plafond, visibilité, vent, rafales, température, QNH) — voir ci-dessous.</p>
+<p><strong>Bouton <i data-lucide="settings" class="li-ic"></i> dans l'en-tête du GO / NO-GO</strong> : ouvre le panneau de configuration de vos minima VFR personnels (plafond, visibilité, vent, rafales, température, QNH), voir ci-dessous.</p>
 </details>
 
 <h3>Calculateur de densité altitude</h3>
@@ -423,9 +434,9 @@
 <p>Calculée à partir de l'élévation du terrain, du QNH et de la température réelle (OAT).</p>
 
 <h3>Tendance QNH (3 h)</h3>
-<p>Chaque METAR contient le QNH (la pression, ramenée au niveau de la mer — le « Q1021 » en fin de message). En comparant les observations des 3 dernières heures, l'outil affiche la tendance : stable, en hausse (amélioration probable) ou en baisse.</p>
-<p>Une <strong>baisse rapide — plus de 2 hPa par heure</strong> — signale qu'une dépression arrive ou se creuse : c'est typiquement ce qui précède un renforcement du vent, des plafonds qui s'abaissent et des précipitations. Cette raison apparaît alors dans la bannière GO / NO-GO, en PRUDENCE ; à partir de 3 hPa par heure, elle passe en rouge et le verdict en NO-GO.</p>
-<p><em>Exemple : 14 h Q1018 → 15 h Q1015 → 16 h Q1011 = −7 hPa en 2 h (≈ 3,5 hPa/h) : alerte « baisse rapide ».</em> C'est un indice précieux, pas une certitude — la décision reste celle du pilote.</p>
+<p>Chaque METAR contient le QNH (la pression, ramenée au niveau de la mer, le « Q1021 » en fin de message). En comparant les observations des 3 dernières heures, l'outil affiche la tendance : stable, en hausse (amélioration probable) ou en baisse.</p>
+<p>Une <strong>baisse rapide (plus de 2 hPa par heure</strong>) signale qu'une dépression arrive ou se creuse : c'est typiquement ce qui précède un renforcement du vent, des plafonds qui s'abaissent et des précipitations. Cette raison apparaît alors dans la bannière GO / NO-GO, en PRUDENCE ; à partir de 3 hPa par heure, elle passe en rouge et le verdict en NO-GO.</p>
+<p><em>Exemple : 14 h Q1018 → 15 h Q1015 → 16 h Q1011 = −7 hPa en 2 h (≈ 3,5 hPa/h) : alerte « baisse rapide ».</em> C'est un indice précieux, pas une certitude : la décision reste celle du pilote.</p>
 
 <h3>Widget performances de décollage</h3>
 <p class="en-bref">Distances de décollage et d'atterrissage corrigées (densité altitude, revêtement, pente, vent), comparées aux distances déclarées de l'AIP et dessinées sur un plan de piste vu de dessus.</p>
@@ -453,7 +464,7 @@
 <li>Activation/désactivation individuelle de chaque paramètre</li>
 <li>Sauvegarde dans le navigateur, restauration automatique</li>
 </ul>
-<h2 id="situation"><i data-lucide="map"></i> Conscience situationnelle</h2>
+<h2 id="situation"><span class="no">4</span>Conscience situationnelle</h2>
 <div class="en-bref"><p>Ce qui se passe autour du vol : créneau de jour, carte régionale, suivi GPS, NOTAM, Sup AIP et SIGMET.</p></div>
 
 <h3>Créneau de vol jour VFR</h3>
@@ -463,7 +474,7 @@
 <tbody>
 <tr><td>Créneau ouvert</td><td><i data-lucide="check-circle" class="li-ic" style="color:#4ADE80"></i> Vert</td><td>Vous êtes en plein jour VFR</td></tr>
 <tr><td>Bientôt fermé</td><td><i data-lucide="alert-triangle" class="li-ic" style="color:#F59E0B"></i> Orange</td><td>La nuit approche (moins de 30 min avant la nuit aéronautique)</td></tr>
-<tr><td>Nuit aéronautique</td><td><i data-lucide="x-octagon" class="li-ic" style="color:#EF4444"></i> Rouge</td><td>Vol de nuit — qualifications requises</td></tr>
+<tr><td>Nuit aéronautique</td><td><i data-lucide="x-octagon" class="li-ic" style="color:#EF4444"></i> Rouge</td><td>Vol de nuit : qualifications requises</td></tr>
 </tbody>
 </table>
 
@@ -475,24 +486,24 @@
 <table>
 <thead><tr><th>Calque</th><th>Description</th></tr></thead>
 <tbody>
-<tr><td><span class="demo-select">Satellite ▾</span></td><td><strong>Fond de carte</strong> : satellite, plan ou relief — sélecteur « Satellite » de la barre d'outils</td></tr>
+<tr><td><span class="demo-select">Satellite ▾</span></td><td><strong>Fond de carte</strong> : satellite, plan ou relief ; sélecteur « Satellite » de la barre d'outils</td></tr>
 <tr><td><span class="demo-btn"><i data-lucide="wifi-off"></i> Hors ligne</span></td><td><strong>Carte hors ligne</strong> : garde le fond de carte IGN Plan ou IGN Ortho sur 10 NM de part et d'autre de la route, pour qu'il reste affiché sans réseau (voir « Utilisation hors ligne »)</td></tr>
-<tr><td><span class="demo-btn"><i data-lucide="cloud-rain"></i> Radar</span></td><td>Précipitations en temps réel — décoché par défaut ; bouton lecture/pause et curseur horloge une fois activé</td></tr>
+<tr><td><span class="demo-btn"><i data-lucide="cloud-rain"></i> Radar</span></td><td>Précipitations en temps réel, décoché par défaut ; bouton lecture/pause et curseur horloge une fois activé</td></tr>
 <tr><td><span class="pin" style="background:#FBBF24; width:15px; height:15px;"></span> <span class="rwy" style="background:#4ADE80"></span><span class="rwy" style="background:#94A3B8"></span><span class="rwy" style="background:#D6A24A"></span></td><td><strong>Terrain courant</strong> : pastille ambre au centre ; pistes tracées selon le revêtement (vert = herbe, gris = revêtu, ocre = terre)</td></tr>
-<tr><td><span class="pin" style="background:#4ADE80"></span> <span class="pin" style="background:#1E40AF"></span> <span class="pin" style="background:#F87171"></span> <span class="pin" style="background:#94A3B8"></span></td><td><p><strong>Terrains voisins</strong> : tous les terrains de la zone visible (jusqu'à l'échelle de la France, conservés quand vous vous déplacez), avec les symboles de la carte OACI. Les symboles suivent la légende de la carte OACI 2026. Une piste en dur de plus de 2300 m se dessine par la piste elle-même ; plus courte, par un disque plein barré de blanc dans l'axe de la piste. Une bande ou une plateforme est un cercle vide ; une hélistation, un hydroaérodrome ou un terrain privé, un cercle blanc marqué H, d'une ancre ou d'un P. Un terrain mixte a un double cercle, un terrain désaffecté un cercle noir barré d'une croix. Bleu pour les terrains civils, rouge sans taquets pour les terrains militaires.</p><p>L'étiquette suit aussi la carte OACI, à l'encre bleue : code, nom cartographique en capitales grasses, puis altitude en italique, fréquence et longueur de la plus longue piste en hectomètres (23 pour une piste de 2350 m).</p><p>Un triangle rouge en pointillé, dans l'axe de la piste d'approche, signale les terrains à activité IFR hors espace contrôlé (GEN 1.7) : soyez attentif aux arrivées IFR.</p><p>Météo : anneau coloré VMC / Limite / IMC (vert, bleu, rouge — évaluation conservatrice « pire-cas contrôlé ») autour des terrains qui émettent un METAR. À partir du zoom 9, quand les étiquettes s'affichent, l'anneau laisse la place à un cartouche écrit sous le nom : VMC, LIMITE ou IMC. Un METAR sans visibilité ou sans plafond mesuré (<code>////</code>, <code>BKN///</code>) donne un anneau gris et un cartouche « – », « METAR incomplet », jamais VMC. Les terrains sans METAR n'ont pas de cartouche : leur clic ouvre le METAR de la station la plus proche.</p><p>En navigation, un cartouche DÉP marque le terrain de départ et un cartouche ARR la destination.</p></td></tr>
-<tr><td><span class="demo-btn"><i data-lucide="hexagon"></i> Espaces</span></td><td><p><strong>Espaces aériens</strong> : données officielles françaises (SIA), complétées à l'international — CTR, TMA, SIV, ATZ, zones R·P·D… sous-cases par famille dans le menu « Espaces » (à icônes, comme sur les cartes) ; cliquez une zone : elle se remplit de sa couleur en transparence et son étiquette donne type, classe, nom, horaires, activation NOTAM, plancher / plafond et fréquences.</p><p>Quand plusieurs zones se superposent au point cliqué (SIV notamment), elles sont listées sous l'étiquette (« Aussi à cet endroit ») : un clic affiche la zone choisie, même celle du dessous (décoché par défaut).</p><p>Représentation « carte OACI » : bandes intérieures collées aux limites des espaces contrôlés, TMA et CTR dessinées selon leur classe (A en rouge, B, C et D en bleu, E en bleu clair), CTR au trait crénelé ; zones R et D bordées d'une bande intérieure rayée de traits à 45°, zones P quadrillées, avec leur référence (« R 278 », « D 18 A2 ») au centre de la zone — une ligne par zone quand plusieurs se superposent ; une zone trop petite a sa référence juste à côté, soulignée et reliée à la zone par un trait fin ; une référence ne recouvre jamais un texte, un symbole ni une bande hachurée, et n'apparaît que si la moitié de la zone au moins est visible ; étiquettes d'aérodromes (code · nom · altitude · fréquence Tour) et, à partir du zoom 9, étiquettes SIV posées sur les limites des secteurs (nom, fréquence, limites verticales) — elles suivent votre cadrage et se posent sur la limite visible la plus longue</p><p>Comme sur la carte OACI : une zone P, R ou D trop petite pour être lisible est marquée d'une croix rouge ; les ATZ sont tracées en pointillé bleu ; les RMZ et TMZ portent leur nom et leurs limites (« RMZ MEAUX ») ; une limite soulignée signifie « de la surface à cette altitude », et une limite double (« 1000 ASFC/1500 ») donne la plus haute des deux. Les tronçons RTBA actifs sont couverts de larges hachures, avec un cartouche ALT MAX ; ceux qui ne sont activables que de nuit ont un bord rouge et rose. Les LTA de classe E des Alpes et des Pyrénées sont affichées, ainsi que les limites des cinq FIR de métropole.</p><p>La carte OACI couvre l'espace jusqu'au FL 115 ou 3000 ft sol, le plus élevé des deux : les TMA et CTA dont le plancher est au FL 115 ou plus ne sont pas dessinées, et celles dont le plancher est donné par rapport au sol ne le sont plus à partir de 11 500 ft sol.</p></td></tr>
-<tr><td><span class="rp-sym"><svg width="18" height="18" viewBox="0 0 18 18" style="vertical-align:middle"><polygon points="9,1 16.5,5.3 16.5,13.7 9,18 1.5,13.7 1.5,5.3" fill="none" stroke="#60A5FA" stroke-width="1.8"/><circle cx="9" cy="9" r="1.4" fill="#60A5FA"/></svg> <svg width="18" height="18" viewBox="0 0 18 18" style="vertical-align:middle"><path d="M9 0.8 L9 6" stroke="#4ADE80" stroke-width="1.6"/><circle cx="9" cy="11" r="5.2" fill="none" stroke="#4ADE80" stroke-width="1.8"/><circle cx="9" cy="11" r="1.6" fill="#4ADE80"/></svg> <svg width="18" height="18" viewBox="0 0 18 18" style="vertical-align:middle"><path d="M9 1.5 L16 14 L2 14 Z" fill="none" stroke="#2563EB" stroke-width="1.8" stroke-linejoin="round"/><path d="M9 5.2 L13.3 12.4 L4.7 12.4 Z" fill="#2563EB" opacity="0.5"/></svg></span></td><td><p><strong>Radiophares &amp; points VFR</strong> : VOR, NDB et points de repère VFR — symboles des cartes aéro, case par case dans le menu « Espaces » ; utilisables comme waypoints du plan.</p><p>Fréquences toujours au format XXX.YYY MHz, avec trois décimales (114.850), comme toutes les fréquences de l'appli ; points VFR et obstacles à l'encre bleue de la carte OACI ; un clic sur un VOR, DME ou TACAN dessine son cercle de portée (tirets bleus), qui reste affiché quand vous déplacez la carte. À partir du zoom 11, les points VFR portent leur code et leur description, comme les noms de terrains OACI. Les VOR, VOR-DME et VOR-TACAN sont entourés de leur rose compas magnétique, et un TACAN est suivi de « (D) »</p></td></tr>
+<tr><td><span class="pin" style="background:#4ADE80"></span> <span class="pin" style="background:#1E40AF"></span> <span class="pin" style="background:#F87171"></span> <span class="pin" style="background:#94A3B8"></span></td><td><p><strong>Terrains voisins</strong> : tous les terrains de la zone visible (jusqu'à l'échelle de la France, conservés quand vous vous déplacez), avec les symboles de la carte OACI. Les symboles suivent la légende de la carte OACI 2026. Une piste en dur de plus de 2300 m se dessine par la piste elle-même ; plus courte, par un disque plein barré de blanc dans l'axe de la piste. Une bande ou une plateforme est un cercle vide ; une hélistation, un hydroaérodrome ou un terrain privé, un cercle blanc marqué H, d'une ancre ou d'un P. Un terrain mixte a un double cercle, un terrain désaffecté un cercle noir barré d'une croix. Bleu pour les terrains civils, rouge sans taquets pour les terrains militaires.</p><p>L'étiquette suit aussi la carte OACI, à l'encre bleue : code, nom cartographique en capitales grasses, puis altitude en italique, fréquence et longueur de la plus longue piste en hectomètres (23 pour une piste de 2350 m).</p><p>Un triangle rouge en pointillé, dans l'axe de la piste d'approche, signale les terrains à activité IFR hors espace contrôlé (GEN 1.7) : soyez attentif aux arrivées IFR.</p><p>Météo : anneau coloré VMC / Limite / IMC (vert, bleu, rouge ; évaluation conservatrice « pire-cas contrôlé ») autour des terrains qui émettent un METAR. À partir du zoom 9, quand les étiquettes s'affichent, l'anneau laisse la place à un cartouche écrit sous le nom : VMC, LIMITE ou IMC. Un METAR sans visibilité ou sans plafond mesuré (<code>////</code>, <code>BKN///</code>) donne un anneau gris et un cartouche « – », « METAR incomplet », jamais VMC. Les terrains sans METAR n'ont pas de cartouche : leur clic ouvre le METAR de la station la plus proche.</p><p>En navigation, un cartouche DÉP marque le terrain de départ et un cartouche ARR la destination.</p></td></tr>
+<tr><td><span class="demo-btn"><i data-lucide="hexagon"></i> Espaces</span></td><td><p><strong>Espaces aériens</strong> : données officielles françaises (SIA), complétées à l'international : CTR, TMA, SIV, ATZ, zones R·P·D… sous-cases par famille dans le menu « Espaces » (à icônes, comme sur les cartes) ; cliquez une zone : elle se remplit de sa couleur en transparence et son étiquette donne type, classe, nom, horaires, activation NOTAM, plancher / plafond et fréquences.</p><p>Quand plusieurs zones se superposent au point cliqué (SIV notamment), elles sont listées sous l'étiquette (« Aussi à cet endroit ») : un clic affiche la zone choisie, même celle du dessous (décoché par défaut).</p><p>Représentation « carte OACI » : bandes intérieures collées aux limites des espaces contrôlés, TMA et CTR dessinées selon leur classe (A en rouge, B, C et D en bleu, E en bleu clair), CTR au trait crénelé ; zones R et D bordées d'une bande intérieure rayée de traits à 45°, zones P quadrillées, avec leur référence (« R 278 », « D 18 A2 ») au centre de la zone, une ligne par zone quand plusieurs se superposent ; une zone trop petite a sa référence juste à côté, soulignée et reliée à la zone par un trait fin ; une référence ne recouvre jamais un texte, un symbole ni une bande hachurée, et n'apparaît que si la moitié de la zone au moins est visible ; étiquettes d'aérodromes (code · nom · altitude · fréquence Tour) et, à partir du zoom 9, étiquettes SIV posées sur les limites des secteurs (nom, fréquence, limites verticales) ; elles suivent votre cadrage et se posent sur la limite visible la plus longue</p><p>Comme sur la carte OACI : une zone P, R ou D trop petite pour être lisible est marquée d'une croix rouge ; les ATZ sont tracées en pointillé bleu ; les RMZ et TMZ portent leur nom et leurs limites (« RMZ MEAUX ») ; une limite soulignée signifie « de la surface à cette altitude », et une limite double (« 1000 ASFC/1500 ») donne la plus haute des deux. Les tronçons RTBA actifs sont couverts de larges hachures, avec un cartouche ALT MAX ; ceux qui ne sont activables que de nuit ont un bord rouge et rose. Les LTA de classe E des Alpes et des Pyrénées sont affichées, ainsi que les limites des cinq FIR de métropole.</p><p>La carte OACI couvre l'espace jusqu'au FL 115 ou 3000 ft sol, le plus élevé des deux : les TMA et CTA dont le plancher est au FL 115 ou plus ne sont pas dessinées, et celles dont le plancher est donné par rapport au sol ne le sont plus à partir de 11 500 ft sol.</p></td></tr>
+<tr><td><span class="rp-sym"><svg width="18" height="18" viewBox="0 0 18 18" style="vertical-align:middle"><polygon points="9,1 16.5,5.3 16.5,13.7 9,18 1.5,13.7 1.5,5.3" fill="none" stroke="#60A5FA" stroke-width="1.8"/><circle cx="9" cy="9" r="1.4" fill="#60A5FA"/></svg> <svg width="18" height="18" viewBox="0 0 18 18" style="vertical-align:middle"><path d="M9 0.8 L9 6" stroke="#4ADE80" stroke-width="1.6"/><circle cx="9" cy="11" r="5.2" fill="none" stroke="#4ADE80" stroke-width="1.8"/><circle cx="9" cy="11" r="1.6" fill="#4ADE80"/></svg> <svg width="18" height="18" viewBox="0 0 18 18" style="vertical-align:middle"><path d="M9 1.5 L16 14 L2 14 Z" fill="none" stroke="#2563EB" stroke-width="1.8" stroke-linejoin="round"/><path d="M9 5.2 L13.3 12.4 L4.7 12.4 Z" fill="#2563EB" opacity="0.5"/></svg></span></td><td><p><strong>Radiophares &amp; points VFR</strong> : VOR, NDB et points de repère VFR, symboles des cartes aéro, case par case dans le menu « Espaces » ; utilisables comme waypoints du plan.</p><p>Fréquences toujours au format XXX.YYY MHz, avec trois décimales (114.850), comme toutes les fréquences de l'appli ; points VFR et obstacles à l'encre bleue de la carte OACI ; un clic sur un VOR, DME ou TACAN dessine son cercle de portée (tirets bleus), qui reste affiché quand vous déplacez la carte. À partir du zoom 11, les points VFR portent leur code et leur description, comme les noms de terrains OACI. Les VOR, VOR-DME et VOR-TACAN sont entourés de leur rose compas magnétique, et un TACAN est suivi de « (D) »</p></td></tr>
 <tr><td><span class="rp-sym"><svg width="18" height="18" viewBox="0 0 18 18" style="vertical-align:middle"><path d="M9 7.5 L9 16.5" stroke="#F87171" stroke-width="1.6"/><path d="M9 7 L9 1.5 M9 7 L4 10 M9 7 L14 10" stroke="#F87171" stroke-width="1.7" stroke-linecap="round"/><circle cx="9" cy="7" r="1.3" fill="#F87171"/></svg></span></td><td><p><strong>Obstacles</strong> : éoliennes, pylônes, mâts, châteaux d'eau, cheminées… partout en France et outre-mer, comme sur la carte OACI : seuls ceux de 300 ft sol et plus sont dessinés, avec un symbole élevé à partir de 500 ft, un symbole double pour un groupe et des rayons s'il est balisé de nuit ; éoliennes et câbles ont leur propre symbole. À partir du zoom 11, l'altitude du sommet s'écrit en gras italique et la hauteur sol entre parenthèses, en pieds (« 942 (344) ») ; dans un parc éolien, le plus haut est étiqueté en premier. Au clic : hauteur, altitude du sommet et balisage lumineux (décoché par défaut).</p><p>La même case montre les feux aéronautiques au sol situés à plus de 3 km d'un aérodrome (étoile bleue), avec leur signal et leurs horaires au clic.</p><p>Le calcul des obstacles sous la route tient toujours compte de tous les obstacles, même de moins de 300 ft.</p></td></tr>
 <tr><td><span class="rp-sym"><svg width="18" height="18" viewBox="0 0 18 18" style="vertical-align:middle"><path d="M3 8 A6 6 0 0 1 15 8 Z" fill="none" stroke="#E63939" stroke-width="1.6"/><path d="M3 8 L9 16 L15 8 M9 8 L9 16" stroke="#E63939" stroke-width="1.2" fill="none"/></svg></span></td><td><strong>Activités aériennes</strong> : sites de parachutage, zones de voltige, ballons captifs, aéromodélisme et treuillages de planeurs (données SIA), avec les symboles de la carte OACI et leur référence ; affichées d'office à partir du zoom 10 ; en dessous, une case par activité dans le menu « Espaces » (décochées par défaut). Les symboles se placent sans se superposer, autour du terrain quand l'activité a lieu sur un aérodrome ; un site de treuillage porte la mention CABLE. Au clic, une fiche donne la description, les horaires et les limites publiés</td></tr><tr><td><span class="rp-sym"><svg width="18" height="18" viewBox="0 0 14 14" style="vertical-align:middle"><circle cx="7" cy="7" r="5.6" fill="#fff" stroke="#DC2626" stroke-width="1.6"/><circle cx="7" cy="7" r="1.9" fill="#DC2626"/></svg></span></td><td><p><strong>Parcs et réserves</strong> : cœurs des parcs nationaux, réserves naturelles et installations à survol réglementé, avec la hauteur minimale de survol quand elle diffère de 1000 ft sol. Une réserve est dessinée par son contour pointé en rouge (contour officiel de l'INPN pour 77 réserves), sinon par un cercle pointé ; une installation par un carré pointé. Au clic : nom de la réserve ou de l'installation et hauteur minimale. Affichés d'office à partir du zoom 10 ; en dessous, case « Parcs et réserves » du menu « Espaces » (décochée par défaut).</p></td></tr><tr><td><span class="rp-sym"><svg width="18" height="18" viewBox="0 0 18 18" style="vertical-align:middle"><path d="M2 14 L8 6 L16 9" fill="none" stroke="#1D4ED8" stroke-width="2" stroke-dasharray="4 2.5" stroke-linecap="round"/><circle cx="8" cy="6" r="1.8" fill="#fff" stroke="#1D4ED8" stroke-width="1.3"/></svg></span></td><td><p><strong>Itinéraires VFR</strong> : cheminements des cartes VAC, tracés comme sur la carte (trait plein : obligatoire avec contact radio ; tirets : obligatoire sans contact ; pointillés : recommandé ; tiret-point : itinéraire spécialisé), avec une flèche sur les tronçons à sens unique. Les altitudes publiées s'écrivent le long des tronçons concernés (« 1000 ft MIN / 1500 ft MAX »), ou à côté du point avec un trait d'accroche ; quand elles dépendent de la date (parc national de Forêts), c'est celle du vol prévu qui compte. Affichés d'office à partir du zoom 9 ; en dessous, case « Itinéraires VFR » du menu « Espaces ». Au clic, une fiche donne les tronçons et leur statut.</p></td></tr>
 </tbody>
 </table>
-<p><strong>Barre d'outils</strong> (deux lignes + fond de carte en bas à gauche) : rangée 1 — Espaces · Terrain · Cadrer plan · Plein cadre ; rangée 2 — Vent · TEMSI · Fronts · SIGMET · Radar (lecture et curseur horloge inclus) · Hors ligne. Le radar et les couches s'allument à la demande — rien ne s'affiche sans votre clic.</p>
-<p><strong>Clic sur un terrain voisin</strong> : le popup montre son METAR décodé (vent, visibilité, plafond, T/Td, QNH) et propose trois actions — Charger ce terrain (change le terrain observé ; en mode Navigation il devient « Définir comme départ » et relance le plan), Définir comme destination et + Waypoint (mode Navigation).</p>
+<p><strong>Barre d'outils</strong> (deux lignes + fond de carte en bas à gauche) : rangée 1 : Espaces · Terrain · Cadrer plan · Plein cadre ; rangée 2 : Vent · TEMSI · Fronts · SIGMET · Radar (lecture et curseur horloge inclus) · Hors ligne. Le radar et les couches s'allument à la demande : rien ne s'affiche sans votre clic.</p>
+<p><strong>Clic sur un terrain voisin</strong> : le popup montre son METAR décodé (vent, visibilité, plafond, T/Td, QNH) et propose trois actions : Charger ce terrain (change le terrain observé ; en mode Navigation il devient « Définir comme départ » et relance le plan), Définir comme destination et + Waypoint (mode Navigation).</p>
 <p><strong>Tout terrain est utilisable</strong> comme départ, arrivée ou étape : s'il n'a pas de station météo propre, le popup montre d'abord la station observée (<em>« Météo de LFxx · N NM »</em>) et son METAR.</p>
 <p><strong>Bouton « Circuit VAC »</strong> : pose la page <em>Atterrissage à vue</em> de la carte VAC, entière, à sa place sur la carte (visible à partir du zoom 11). Le positionnement est automatique et suit chaque nouvelle édition AIRAC.</p>
 <p>En vol local, il montre le terrain de départ et centre la carte dessus ; en navigation, il montre les terrains de départ, d'arrivée et d'étape posée, ainsi que le dégagement choisi et ceux proposés autour de l'arrivée, sans déplacer la carte (la carte d'un dégagement proposé apparaît quand on s'en approche).</p>
 <p>La carte VAC est posée juste au-dessus du fond de carte : espaces aériens, route, radar et repères passent devant.</p>
-<p><strong>Intérêt</strong> : si les terrains voisins passent en Limite/IMC, méfiance — le temps se ferme.</p>
+<p><strong>Intérêt</strong> : si les terrains voisins passent en Limite/IMC, méfiance : le temps se ferme.</p>
 <p><strong>Bouton « Terrain »</strong> : zoome directement sur le terrain courant pour voir les pistes en détail.</p>
 <p><strong>Bouton « Rayon » (vol local)</strong> : affiche un cercle en pointillé orange autour du terrain de départ, teinté vers son bord et transparent au centre, et cadre la carte dessus ; un second clic le masque, et le choix est gardé sur l'appareil. Son rayon est la distance aller-retour permise par la durée de vol prévue (champ « Durée de vol prévue » du centrage) à la vitesse de croisière de l'avion actif, vent nul : durée × vitesse ÷ 2. L'étiquette au nord du cercle donne la durée et le rayon (par exemple « 60 min · 55 NM »). Sans vitesse dans la Flotte, 110 kt sont pris par défaut. Le bouton et le cercle disparaissent en navigation.</p>
 </details>
@@ -511,12 +522,12 @@
 <tr><td><span class="demo-btn"><i data-lucide="ruler"></i> Tout</span></td><td><p><strong>Jauge d'altitude</strong>, sous le bouton Plein cadre : choisissez votre altitude de vol, du sol (SOL) à 10 000 ft par crans de 500 ft, en glissant le long de la jauge (ou molette, flèches du clavier).</p><p>Les zones dont le plancher est plus haut (CTR, TMA, zones R, P, D, TMZ/RMZ) disparaissent de la carte, même actives. SIV, ATZ et zones de planeurs restent toujours affichés. Tout en haut, « Tout » affiche toutes les zones ; le réglage est gardé d'une visite à l'autre.</p><p>Un plancher en ASFC est comparé tel quel : une zone peut rester affichée en trop, jamais masquée à tort. Les zones imprimées sur le fond de carte OACI ne sont pas concernées. La jauge n'apparaît que si au moins une de ces catégories est cochée dans le menu Espaces ; cachée, elle ne masque rien. Sur une carte trop basse, elle se cache aussi.</p></td></tr>
 </tbody>
 </table>
-<p><strong>Vols enregistrés</strong> : chaque session de suivi est enregistrée automatiquement sur le téléphone (position, altitude, vitesse, cap, heure) — les sessions de moins de 5 minutes ne sont pas conservées.</p>
+<p><strong>Vols enregistrés</strong> : chaque session de suivi est enregistrée automatiquement sur le téléphone (position, altitude, vitesse, cap, heure) ; les sessions de moins de 5 minutes ne sont pas conservées.</p>
 <p>Le bouton <span class="demo-btn"><i data-lucide="download"></i> Vols</span> de la barre liste vos vols : affichez la trace sur la carte (bouton « Trace »), exportez-la en GPX, KML ou <strong>CSV G1000</strong>, ou supprimez-la. Avec la synchronisation activée, vos vols se retrouvent sur vos autres appareils (voir « Synchroniser vos appareils »).</p>
-<p>Exemple : après un vol de 1 h 20, ouvrez « Vols », touchez GPX — le fichier se télécharge et s'ouvre dans Google Earth ou votre carnet de vol.</p>
-<p><strong>Infos en vol</strong> : touchez l'avion sur la carte — vitesse sol (kt), altitude GPS (ft), route vraie, temps de vol et temps de suivi s'affichent à la demande, rafraîchis en continu.</p>
+<p>Exemple : après un vol de 1 h 20, ouvrez « Vols », touchez GPX : le fichier se télécharge et s'ouvre dans Google Earth ou votre carnet de vol.</p>
+<p><strong>Infos en vol</strong> : touchez l'avion sur la carte : vitesse sol (kt), altitude GPS (ft), route vraie, temps de vol et temps de suivi s'affichent à la demande, rafraîchis en continu.</p>
 <p>Si le GPS ne donne plus de position pendant 10 s, l'avion se grise et une étiquette rouge indique l'âge de la dernière position connue.</p>
-<p>Le temps de vol démarre au décollage réel : la vitesse de rotation de l'avion sélectionné dans votre flotte, moins 5 kt (un DR400 ne déclenchera pas son chrono en roulage). Et l'app empêche la mise en veille de l'écran tant qu'elle reste au premier plan — au briefing comme en vol. Le voyant du bouton GPS est vert quand l'écran est maintenu allumé ; un anneau orange et un message indiquent que le système a repris la main : touchez l'écran pour le rallumer.</p>
+<p>Le temps de vol démarre au décollage réel : la vitesse de rotation de l'avion sélectionné dans votre flotte, moins 5 kt (un DR400 ne déclenchera pas son chrono en roulage). Et l'app empêche la mise en veille de l'écran tant qu'elle reste au premier plan, au briefing comme en vol. Le voyant du bouton GPS est vert quand l'écran est maintenu allumé ; un anneau orange et un message indiquent que le système a repris la main : touchez l'écran pour le rallumer.</p>
 <p><strong>Coupure du suivi</strong> : si le suivi s'est interrompu plus de 2 minutes (écran éteint, appli en arrière-plan) au moment du décollage ou de l'atterrissage, Prévol ne devine pas l'heure. Il ne la propose pas sur le log et affiche le début et la fin de la coupure : saisissez l'heure vous-même. Si l'avion avait déjà ralenti avant la coupure, l'heure d'atterrissage reste proposée.</p>
 <p>Le suivi exige une adresse sécurisée : sur <em>http://papabear56.free.fr/</em> (HTTP), le bouton GPS reste grisé.</p>
 </details>
@@ -527,8 +538,8 @@
 <p>Le panneau « NOTAM (SOFIA) » construit votre dossier NOTAM officiel à partir du portail SOFIA-Briefing du SIA :</p>
 <ul>
 <li><strong>Période couverte</strong> : les NOTAM en vigueur de maintenant à <strong>+ 36 h</strong>, pour qu'un dossier préparé la veille couvre le vol du lendemain.</li>
-<li><strong>En navigation</strong> : le dossier suit votre plan — départ, NOTAM en route (FIR), points de passage vérifiés un par un (le panneau affiche « aucun NOTAM VFR » quand un terrain n'en a pas — la vérification est prouvée), puis arrivée.</li>
-<li><strong>En vol local</strong> : une zone autour du terrain observé — <strong>20 NM par défaut, réglable de 10 à 40 NM</strong> (champ « Rayon » du panneau) — avec le dossier de chaque terrain situé dans ce rayon, le vôtre toujours en premier, et la mention « aucun NOTAM VFR » pour ceux qui n'en ont pas.</li>
+<li><strong>En navigation</strong> : le dossier suit votre plan : départ, NOTAM en route (FIR), points de passage vérifiés un par un (le panneau affiche « aucun NOTAM VFR » quand un terrain n'en a pas : la vérification est prouvée), puis arrivée.</li>
+<li><strong>En vol local</strong> : une zone autour du terrain observé, <strong>20 NM par défaut, réglable de 10 à 40 NM</strong> (champ « Rayon » du panneau), avec le dossier de chaque terrain situé dans ce rayon, le vôtre toujours en premier, et la mention « aucun NOTAM VFR » pour ceux qui n'en ont pas.</li>
 </ul>
 <p>Les NOTAM ne concernent que le VFR et vivent sous votre niveau de vol (FL du plan + marge de montée). Chaque famille (obstacles, procédures, réglementation de l'espace…) est repliée : ouvrez ce qui vous intéresse. Le texte est affiché en français quand la traduction officielle existe, avec la période de validité et les horaires. « Actualiser » demande toujours un dossier frais au SIA.</p>
 <p><strong>Dossier gardé sur l'appareil</strong> : si vous rechargez la page ou rouvrez l'appli pour la même route (ou le même terrain et le même rayon en vol local), le dossier réapparaît tel quel, avec son heure de chargement, pendant 36 h au plus. Préparer une autre route efface le dossier gardé. Au-delà de 30 minutes, un bandeau rappelle depuis combien de temps le dossier a été chargé ; au-delà de 2 heures, il vous demande de l'actualiser avant de partir.</p>
@@ -551,12 +562,12 @@
 <p>Les positions sont lues dans les coordonnées du PDF officiel ; le lien PDF ↗ ouvre le document du SIA, qui seul fait foi.</p>
 
 <h3>SIGMET / AIRMET</h3>
-<p>Les SIGMET (phénomènes dangereux : orages, givrage sévère, turbulence) et AIRMET (modérés) actifs près de votre terrain sont détectés et alimentent directement la bannière GO / NO-GO. Les SIGMET/AIRMET actifs sont aussi tracés sur la carte régionale (bouton « SIGMET » de la barre d'outils — polygones et zones du phénomène, rafraîchis avec le verdict GO/NO-GO).</p>
+<p>Les SIGMET (phénomènes dangereux : orages, givrage sévère, turbulence) et AIRMET (modérés) actifs près de votre terrain sont détectés et alimentent directement la bannière GO / NO-GO. Les SIGMET/AIRMET actifs sont aussi tracés sur la carte régionale (bouton « SIGMET » de la barre d'outils : polygones et zones du phénomène, rafraîchis avec le verdict GO/NO-GO).</p>
 <p>Le phénomène est lu dans le texte, abréviations OACI comprises : orage (<code>TS</code>, <code>TSGR</code> avec grêle), givrage, turbulence, onde de montagne (<code>MTW</code>), cendres volcaniques (<code>VA CLD</code>), tempête de poussière ou de sable (<code>DS</code>, <code>SS</code>). Une zone décrite par une limite (« N OF LINE N4500 W00100 - N4600 E00500 ») couvre tout le côté désigné, pas seulement les abords de la ligne. Un SIGMET expiré n'est plus compté ni dessiné.</p>
 
 <h3>Niveau de givrage</h3>
 <p>Évalue le niveau de congélation (isotherme 0°C) et le risque de givrage si les nuages s'étendent au-dessus.</p>
-<h2 id="navigation"><i data-lucide="plane"></i> Navigation</h2>
+<h2 id="navigation"><span class="no">5</span>Navigation</h2>
 <div class="en-bref"><p>Préparer une nav : destination, points de passage, calcul par tronçon, profil d'élévation, zones, agglomérations et obstacles sous la route.</p></div>
 
 <h3>Mode Vol local / Navigation</h3>
@@ -574,12 +585,12 @@
 
 <h3>Comparateur d'alternates</h3>
 <p>En vol local, le panneau liste les terrains de déroutement autour du terrain observé, triés par viabilité.</p>
-<p>En mode Navigation avec une destination, il affiche les <strong>8 terrains régulièrement espacés le long du trajet</strong> (± 25 NM de la route) : le plus proche de la route dans chaque secteur, dans l'ordre du vol, avec leur catégorie, visibilité, plafond, vent et écart à la route — avec ou sans station météo propre, « * » signalant un METAR repris de la station la plus proche.</p>
+<p>En mode Navigation avec une destination, il affiche les <strong>8 terrains régulièrement espacés le long du trajet</strong> (± 25 NM de la route) : le plus proche de la route dans chaque secteur, dans l'ordre du vol, avec leur catégorie, visibilité, plafond, vent et écart à la route, avec ou sans station météo propre, « * » signalant un METAR repris de la station la plus proche.</p>
 <p>Le log de nav PDF reprend exactement la même sélection. Cliquez un terrain pour le charger.</p>
 <p>Le terrain « Recommandé » est celui qui obtient le meilleur score (catégorie météo, distance, horaires). Un terrain absent des données SIA civiles (souvent militaire) est pénalisé et signalé « absent des données SIA civiles (militaire ?) ». Un terrain dont le METAR est incomplet est affiché « INCOMPLET » et n'est jamais recommandé. <em>De nuit, le balisage et les horaires d'ouverture ne sont pas vérifiés : à contrôler sur la carte VAC.</em></p>
 
 <h3>Barre Départ → Destination</h3>
-<p>Le champ Destination accepte un code OACI (LFPO) ou un nom de terrain / de ville (« Poitiers ») : la liste propose les terrains avec leur distance depuis votre départ, les plus proches d'abord. Le nom du terrain retenu s'affiche sous la barre — un garde-fou contre le mauvais code. Changer de destination remet le plan à zéro : les waypoints de la route précédente sont retirés (vos repères posés sur la carte restent disponibles).</p>
+<p>Le champ Destination accepte un code OACI (LFPO) ou un nom de terrain / de ville (« Poitiers ») : la liste propose les terrains avec leur distance depuis votre départ, les plus proches d'abord. Le nom du terrain retenu s'affiche sous la barre : un garde-fou contre le mauvais code. Changer de destination remet le plan à zéro : les waypoints de la route précédente sont retirés (vos repères posés sur la carte restent disponibles).</p>
 
 <h3>Planificateur de vol</h3>
 <p class="en-bref">Dès la destination saisie : distance, route et cap magnétique, vent, vitesse sol, temps et carburant par tronçon, réserves légales et niveau de croisière conseillé.</p>
@@ -605,33 +616,33 @@
 <ul>
 <li><strong>Popup d'un terrain</strong> sur la carte : bouton « + Waypoint » ;</li>
 <li><strong>Clic droit</strong> n'importe où sur la carte ;</li>
-<li>champ « Waypoints » du plan : codes OACI ou noms des repères séparés par des espaces — les VOR, NDB et points de repère VFR ajoutés au plan s'y affichent sous leur vrai nom (ex. BNE, LOR, E2) ;</li>
+<li>champ « Waypoints » du plan : codes OACI ou noms des repères séparés par des espaces ; les VOR, NDB et points de repère VFR ajoutés au plan s'y affichent sous leur vrai nom (ex. BNE, LOR, E2) ;</li>
 <li>clic sur un repère déjà posé → « + Plan ».</li>
 </ul>
-<p>Chaque ajout est inséré à la meilleure position : l'outil teste tous les emplacements possibles et garde le trajet total le plus court — un intermédiaire se glisse ainsi automatiquement <em>avant</em> une étape plus lointaine. L'ordre des étapes déjà saisies est toujours respecté.</p>
-<p>Pour un aller-retour, saisissez simplement votre terrain de départ comme destination : les étapes déjà posées sont conservées et la boucle entière se trace sur la carte — l'arrivée s'y dessine en anneau autour du départ, et chaque tronçon garde ses étiquettes et ses pastilles météo.</p>
+<p>Chaque ajout est inséré à la meilleure position : l'outil teste tous les emplacements possibles et garde le trajet total le plus court : un intermédiaire se glisse ainsi automatiquement <em>avant</em> une étape plus lointaine. L'ordre des étapes déjà saisies est toujours respecté.</p>
+<p>Pour un aller-retour, saisissez simplement votre terrain de départ comme destination : les étapes déjà posées sont conservées et la boucle entière se trace sur la carte ; l'arrivée s'y dessine en anneau autour du départ, et chaque tronçon garde ses étiquettes et ses pastilles météo.</p>
 <p><strong>Aller-retour en un clic</strong> : le bouton « A/R » de la barre de route (à côté de la destination) transforme LFRV → LFRM en LFRV → LFRM → LFRV : l'ancienne destination devient une étape posée et le vol revient au départ en direct. L'escale s'affiche entre le départ et la destination (« Posé LFRM ») : cliquez dessus pour la changer (code OACI ou nom du terrain), l'aller-retour est recalculé.</p>
 <p>S'il y a d'autres arrêts (posés ou touch-and-go), une pastille « +N » les signale : survolez-la pour la liste, cliquez pour les régler dans le champ Waypoints. Le bouton reste allumé ; un second clic rétablit l'aller simple tel qu'il était. Un court message en bas de l'écran confirme chaque bascule.</p>
 <p>Pour revenir par la même route, le bouton « + Retour » du champ Waypoints ajoute les points de l'aller en sens inverse (LFRV A B LFRM B A LFRV).</p>
 <p><strong>Posé ou touch-and-go</strong> : dans le détail des waypoints, le bouton de chaque étape passe de Survol à Posé (arrêt complet), puis à T&amp;G (touch-and-go).</p>
 <p>Un touch-and-go compte comme un atterrissage (performances piste, VAC, fréquences, masse à l'atterrissage) et ajoute 5 min d'intégration au carburant, sans roulage ; un posé ajoute 15 min (intégration, roulage à l'arrivée et au redépart).</p>
 <p>Ce forfait apparaît dans la colonne Conso de la branche qui arrive à l'escale (« + 6,3 L escale ») et dans le roulage du devis, sans être compté deux fois. Il est marqué « T&amp;G » dans le log de nav et sur la carte de vol.</p>
-<p><strong>Aller-retour</strong> : un terrain traversé à l'aller puis au retour a un bouton par passage, réglé séparément — par exemple posé à l'aller et simple survol au retour. Avec « + Retour », les escales de l'aller ne valent que pour l'aller.</p>
+<p><strong>Aller-retour</strong> : un terrain traversé à l'aller puis au retour a un bouton par passage, réglé séparément, par exemple posé à l'aller et simple survol au retour. Avec « + Retour », les escales de l'aller ne valent que pour l'aller.</p>
 <p><strong>Repères libres</strong> : un point posé hors de tout aérodrome connu porte par défaut ses coordonnées (ex. 4851N 00221W). Nommez-le à la création, ou plus tard via le crayon de la liste des étapes ou le clic sur le repère (Renommer).</p>
 <p>Le nouveau nom est repris partout : liste des étapes, titre du plan, carte, log de nav et dossier PDF ; l'escale posée ou le touch-and-go et l'altitude de ses branches sont conservés. Un point posé à proximité d'un aérodrome connu devient simplement cette étape, nommée comme l'aérodrome.</p>
-<p><strong>Un repère se déplace</strong> : glissez-le à la souris, ou sur téléphone maintenez le doigt dessus un appui long puis glissez — la carte reste immobile, relâchez pour le poser ; le plan se recalcule à la nouvelle position.</p>
+<p><strong>Un repère se déplace</strong> : glissez-le à la souris, ou sur téléphone maintenez le doigt dessus un appui long puis glissez : la carte reste immobile, relâchez pour le poser ; le plan se recalcule à la nouvelle position.</p>
 <p><strong>Gestion</strong> : la liste des étapes du plan affiche numéro, code et nom, avec le crayon (renommage des repères) et la croix pour retirer une étape.</p>
-<p>Sur la carte, l'étiquette de chaque étape et de chaque repère porte un « × » : un clic retire l'étape du plan — pour un repère libre, il supprime aussi son point de la carte. Le clic sur un point d'étape propose « Renommer » pour les repères.</p>
+<p>Sur la carte, l'étiquette de chaque étape et de chaque repère porte un « × » : un clic retire l'étape du plan ; pour un repère libre, il supprime aussi son point de la carte. Le clic sur un point d'étape propose « Renommer » pour les repères.</p>
 <p>Départ et arrivée portent leur code OACI en étiquette (vert / rouge), les étapes leur code (ambre) et les repères leur nom.</p>
 </details>
 
 <h3>Sauvegarder et importer un plan</h3>
-<p>Le bouton dossier de la barre « Départ → Destination » propose Sauvegarder (JSON) — format natif fidèle à 100 % (repères nommés, altitude, TAS, conso, vol de nuit) —, l'export GPX (GPS universel : SkyDemon, Garmin…) et KML (Google Earth), puis Importer un plan (.json, .gpx, .kml).</p>
+<p>Le bouton dossier de la barre « Départ → Destination » propose Sauvegarder (JSON), format natif fidèle à 100 % (repères nommés, altitude, TAS, conso, vol de nuit), l'export GPX (GPS universel : SkyDemon, Garmin…) et KML (Google Earth), puis Importer un plan (.json, .gpx, .kml).</p>
 <p>Le dossier de sauvegarde est choisi à la première utilisation puis mémorisé. À l'import, chaque point portant un code OACI connu redevient ce terrain ; les autres deviennent des repères libres nommés, et l'ordre du fichier est respecté.</p>
 
 <h3>Météo sur la route</h3>
-<p>C'est la carte régionale (sous le METAR du terrain) qui la joue, automatiquement : chaque terrain des alentours — et donc ceux qui jalonnent votre route en mode Navigation — porte un anneau coloré donnant sa catégorie de vol calculée depuis son METAR : vert = VFR, bleu = VFR marginal, rouge = conditions IFR, gris = pas de station météo propre (le clic montre le METAR de la station la plus proche). À partir du zoom 9, la catégorie s'écrit en toutes lettres dans un cartouche sous le nom du terrain : VMC, LIMITE ou IMC.</p>
-<p>Le terrain affiché a une pastille ambre plus grosse. Un clic sur une pastille ouvre le METAR du terrain — idéal pour voir si la météo se dégrade vers l'étape suivante. Dans ce panneau, le bouton « Carte VAC » ouvre la carte « Atterrissage à vue » du terrain dans l'application.</p>
+<p>C'est la carte régionale (sous le METAR du terrain) qui la joue, automatiquement : chaque terrain des alentours, et donc ceux qui jalonnent votre route en mode Navigation, porte un anneau coloré donnant sa catégorie de vol calculée depuis son METAR : vert = VFR, bleu = VFR marginal, rouge = conditions IFR, gris = pas de station météo propre (le clic montre le METAR de la station la plus proche). À partir du zoom 9, la catégorie s'écrit en toutes lettres dans un cartouche sous le nom du terrain : VMC, LIMITE ou IMC.</p>
+<p>Le terrain affiché a une pastille ambre plus grosse. Un clic sur une pastille ouvre le METAR du terrain : idéal pour voir si la météo se dégrade vers l'étape suivante. Dans ce panneau, le bouton « Carte VAC » ouvre la carte « Atterrissage à vue » du terrain dans l'application.</p>
 <p>Et un clic droit sur une pastille ajoute ce terrain au plan de vol comme waypoint (s'il existe déjà une destination).</p>
 
 <h3>Profil d'élévation</h3>
@@ -705,11 +716,11 @@
 </ul>
 <p><strong>Lisibilité sur la carte</strong> : les repères d'agglomération et d'obstacle qui se touchent sont regroupés sous un compteur ; touchez-le pour les lister et monter d'un coup à la plus élevée de leurs altitudes mini, ou zoomez pour les séparer.</p>
 <p>Sur la carte régionale, la route se trace au crayon graphite, graduée tous les 10 NM, comme au crayon de bois sur la carte OACI, avec une flèche dans le sens du vol (au moins une par branche, même courte) : elle ne se confond pas avec les zones R, P et D, qui sont rouges. Chaque étiquette d'étape est un cartouche blanc écrit à main levée, cadre au crayon et écriture manuscrite. Le profil d'élévation, la carte de vol PDF et le log de nav PDF gardent la route en rouge.</p>
-<p>Les étiquettes d'étape se placent une fois sur deux de chaque côté de la route et s'adaptent à la longueur de la branche à l'écran : une ligne, un bloc de deux lignes (<code>107° 66NM</code>, <code>38' 2500ft</code>), ou le cap seul — touchez-le pour afficher le reste.</p>
+<p>Les étiquettes d'étape se placent une fois sur deux de chaque côté de la route et s'adaptent à la longueur de la branche à l'écran : une ligne, un bloc de deux lignes (<code>107° 66NM</code>, <code>38' 2500ft</code>), ou le cap seul : touchez-le pour afficher le reste.</p>
 <p>Une étiquette n'apparaît que si plus de 60 % de sa branche se voit, ni hors de la carte ni sous un bouton. Sur téléphone, les noms des terrains de la route disparaissent au zoom 7 et en dessous.</p>
 </details>
 
-<h2 id="frequences"><i data-lucide="radio-tower"></i> Fréquences et info terrain</h2>
+<h2 id="frequences"><span class="no">6</span>Fréquences et info terrain</h2>
 <div class="en-bref"><p>Les fréquences officielles, la fiche terrain et la carte VAC de chaque terrain du vol. Aucune fréquence n'est supposée : sans publication, rien n'est affiché.</p></div>
 
 <p>En mode Navigation, les onglets Fréquences et Info terrain, ainsi que le panneau Performances piste, couvrent tous les terrains du vol : départ, étapes posées, arrivée et dégagement, chacun titré par son rôle (« Fréquences d’étape · LFRI »). Ils se mettent à jour dès que la route, une pose ou le dégagement change.</p>
@@ -723,19 +734,19 @@
 <p>La fiche du terrain : altitude, déclinaison (officielle millésimée), ouverture aux vols VFR/IFR, statut, pistes en clair (QFU, cap vrai, longueur × largeur, revêtement, altitude des seuils), et deux sous-sections repliables : <em>Horaires du service</em> (AFIS/ATS avec téléphone de l'exploitant) et <em>Avitaillement</em> (automate, horaires, paiement).</p>
 
 <h3>Carte VAC « Atterrissage à vue »</h3>
-<p>Le bouton en bas de l'onglet Info terrain ouvre la carte VAC officielle (officielle SIA — tous les terrains de métropole, y compris les plus petits) dans l'application : zoom, navigation des pages (les cartes récentes sont multipages) — et chaque carte consultée est enregistrée sur l'appareil pour lecture hors ligne. Terrains sans VAC : lien vers le portail AIP du pays.</p>
+<p>Le bouton en bas de l'onglet Info terrain ouvre la carte VAC officielle (officielle SIA : tous les terrains de métropole, y compris les plus petits) dans l'application : zoom, navigation des pages (les cartes récentes sont multipages), et chaque carte consultée est enregistrée sur l'appareil pour lecture hors ligne. Terrains sans VAC : lien vers le portail AIP du pays.</p>
 <p><strong>Belgique et Luxembourg</strong> : les cartes VAC, les fréquences, les pistes et les espaces aériens (CTR, TMA, zones R, D et P) viennent de l'AIP belge publiée par skeyes, qui couvre aussi Luxembourg (ELLX). Ils passent avant les données openAIP. Les cartes VAC se posent à leur place sur la carte régionale comme celles de France. Sur les terrains en herbe dont l'AIP ne publie pas la position des seuils, aucune piste n'est dessinée, plutôt qu'un tracé inventé. Seule exception : les pistes de Saint-Hubert (EBSH), relevées sur photo satellite et signalées comme telles dans Info terrain.</p>
-<h2 id="confort"><i data-lucide="moon"></i> Confort et personnalisation</h2>
+<h2 id="confort"><span class="no">7</span>Confort et personnalisation</h2>
 <div class="en-bref"><p>Thème, vue cockpit, dossier imprimable, partage, surveillance des favoris et usage sans réseau.</p></div>
 
 
 <h3>Thème sombre / clair</h3>
-<p>La commande Thème du menu Réglages bascule toute l'interface entre thème clair (par défaut) et thème sombre (votre choix est mémorisé) : textes, widgets, graphiques et tracés de la carte suivent immédiatement — pratique en plein jour sur l'écran du club ou selon votre préférence. L'appli s'en tient à une palette réduite : un bleu (actions, informations), un vert (correct), un ambre (attention), un rouge (danger) et des gris, dans les deux thèmes.</p>
+<p>La commande Thème du menu Réglages bascule toute l'interface entre thème clair (par défaut) et thème sombre (votre choix est mémorisé) : textes, widgets, graphiques et tracés de la carte suivent immédiatement : pratique en plein jour sur l'écran du club ou selon votre préférence. L'appli s'en tient à une palette réduite : un bleu (actions, informations), un vert (correct), un ambre (attention), un rouge (danger) et des gris, dans les deux thèmes.</p>
 
 <h3>Briefing express (vue cockpit)</h3>
 <p>Le bouton <i data-lucide="maximize-2" class="li-ic"></i> réduit l'interface en une seule colonne centrée montrant uniquement l'essentiel en grand format : verdict GO/NO-GO, catégorie de vol, vent/piste active, créneau de vol. Pensé pour une <strong>lecture rapide à 2 m</strong>.</p>
 
-<p><strong>Âge de l'observation</strong> : une petite pastille à côté du nom du terrain indique la fraîcheur du message — <span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:#4ADE80;"></span> verte (moins d'une heure), <span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:#FBBF24;"></span> ambre, <span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:#F87171;"></span> rouge (périmé pour un briefing).</p>
+<p><strong>Âge de l'observation</strong> : une petite pastille à côté du nom du terrain indique la fraîcheur du message : <span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:#4ADE80;"></span> verte (moins d'une heure), <span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:#FBBF24;"></span> ambre, <span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:#F87171;"></span> rouge (périmé pour un briefing).</p>
 <p>Elle se rafraîchit chaque minute et suit le rythme propre au message : un METAR (observation horaire) vire à l'ambre après une heure sans renouvellement ; un TAF (prévision émise toutes les ~6 h) affiche « Émis il y a… » et reste vert jusqu'à 6 h 30.</p>
 <p>Si le réseau tombe, le dernier message reste affiché en rouge avec son âge : vous savez toujours à quoi vous avez affaire.</p>
 
@@ -783,28 +794,28 @@
 
 <hr />
 
-<h2 id="decryptage-metar"><i data-lucide="search"></i> Décryptage METAR (l'essentiel)</h2>
+<h2 id="decryptage-metar"><span class="no">8</span>Décryptage METAR (l'essentiel)</h2>
 <div class="en-bref"><p>L'appli décode tout. Cette section donne seulement les clés pour lire un METAR brut d'un coup d'œil.</p></div>
-<p>L'application décode tout automatiquement — voici simplement les clés pour lire un message brut d'un coup d'œil.</p>
+<p>L'application décode tout automatiquement : voici simplement les clés pour lire un message brut d'un coup d'œil.</p>
 <p><strong>Exemple annoté :</strong></p>
 <pre>LFRV 061230Z 24012KT 9999 FEW035 18/12 Q1021 NOSIG</pre>
 <table>
 <thead><tr><th>Groupe</th><th>Signification</th><th>Points clés</th></tr></thead>
 <tbody>
 <tr><td><code>LFRV</code></td><td>Terrain</td><td>code OACI</td></tr>
-<tr><td><code>061230Z</code></td><td>Date-heure</td><td>le 6 du mois à 12 h 30 Z (UTC) — ajoutez 1 h en hiver, 2 h en été, pour l'heure légale en France métropolitaine</td></tr>
-<tr><td><code>24012KT</code></td><td>Vent</td><td>240° à 12 kt — <code>24015G25</code> = rafales à 25 kt, <code>00000</code> = vent calme, <code>VRB</code> = variable</td></tr>
+<tr><td><code>061230Z</code></td><td>Date-heure</td><td>le 6 du mois à 12 h 30 Z (UTC) ; ajoutez 1 h en hiver, 2 h en été, pour l'heure légale en France métropolitaine</td></tr>
+<tr><td><code>24012KT</code></td><td>Vent</td><td>240° à 12 kt ; <code>24015G25</code> = rafales à 25 kt, <code>00000</code> = vent calme, <code>VRB</code> = variable</td></tr>
 <tr><td><code>9999</code></td><td>Visibilité</td><td>en mètres : <code>9999</code> = 10 km ou plus, <code>8000</code> = 8 km… <code>CAVOK</code> = visi ≥ 10 km, pas de nuage sous 5 000 ft (ou l'altitude minimale de secteur si plus élevée), pas de CB ni TCU à quelque altitude que ce soit, pas de temps significatif</td></tr>
 <tr><td><code>-RA</code>, <code>TS</code>…</td><td>Temps présent</td><td>placé entre visi et nuages : <code>-RA</code> pluie faible, <code>RA</code> pluie, <code>TS</code> orage, <code>BR</code> brume, <code>FG</code> brouillard, <code>SN</code> neige (les plus courants)</td></tr>
-<tr><td><code>FEW035</code></td><td>Nuages</td><td>quantité + base en centaines de pieds : <code>FEW</code> peu, <code>SCT</code> épars, <code>BKN</code> fragmenté, <code>OVC</code> couvert — <code>FEW035</code> = base 3 500 ft ; <code>NSC</code> = rien de significatif</td></tr>
-<tr><td><code>18/12</code></td><td>Temp. / rosée</td><td>18 °C, point de rosée 12 °C — un écart faible signale brume et risque de givrage carburateur</td></tr>
+<tr><td><code>FEW035</code></td><td>Nuages</td><td>quantité + base en centaines de pieds : <code>FEW</code> peu, <code>SCT</code> épars, <code>BKN</code> fragmenté, <code>OVC</code> couvert ; <code>FEW035</code> = base 3 500 ft ; <code>NSC</code> = rien de significatif</td></tr>
+<tr><td><code>18/12</code></td><td>Temp. / rosée</td><td>18 °C, point de rosée 12 °C : un écart faible signale brume et risque de givrage carburateur</td></tr>
 <tr><td><code>Q1021</code></td><td>QNH</td><td>pression ramenée au niveau de la mer : 1021 hPa (<code>Q0998</code> = sous 1000, dégradation probable)</td></tr>
 <tr><td><code>NOSIG</code></td><td>Tendance</td><td>pas de changement prévu à 2 h ; <code>TEMPO</code> = temporaire, <code>BECMG</code> = évolution durable</td></tr>
 </tbody>
 </table>
 <p>Les codes plus rares sont dans le <a href="#glossaire">glossaire</a>. Le tableau de bord de l'application traduit chaque message : catégorie de vol, vent et piste en service, minima, tendances.</p>
 
-<h2 id="decryptage-taf"><i data-lucide="calendar"></i> Décryptage TAF</h2>
+<h2 id="decryptage-taf"><span class="no">9</span>Décryptage TAF</h2>
 <div class="en-bref"><p>Comment se lit une prévision TAF : sa structure, ses groupes d'évolution (BECMG, TEMPO, PROB, FM) et un exemple commenté.</p></div>
 <h3>Structure générale</h3>
 <p><strong>TAF</strong> = Terminal Aerodrome Forecast (prévision aérodrome)</p>
@@ -909,11 +920,11 @@
 <p><strong>07j 04h → 07j 12h</strong> : Maintien de ces conditions<br />
 → <i data-lucide="x" class="li-ic"></i> IFR</p>
 <hr />
-<h2 id="minima-vfr"><i data-lucide="gauge"></i> Minima VFR (VMC)</h2>
+<h2 id="minima-vfr"><span class="no">10</span>Minima VFR (VMC)</h2>
 <div class="en-bref"><p>Les visibilités et distances aux nuages exigées selon l'espace, le VFR spécial et le vol de nuit. La réglementation officielle fait foi.</p></div>
 <p><strong>VMC</strong> = Visual Meteorological Conditions (conditions météo de vol à vue)</p>
 <h3>Espace aérien contrôlé (classes A à E)</h3>
-<p>Sous FL100 — vitesse limitée à <strong>250 kt</strong> :</p>
+<p>Sous FL100, vitesse limitée à <strong>250 kt</strong> :</p>
 <table>
 <thead>
 <tr>
@@ -945,7 +956,7 @@
 </div>
 <p>Au-dessus de FL100 (vitesse libre) : <strong>visibilité ≥ 8 km</strong>, mêmes espacements avec les nuages.</p>
 <h3>Espace aérien non contrôlé (classes F et G)</h3>
-<p>Sous la surface « S » — le plus haut des deux niveaux : <strong>3000 ft AMSL (QNH)</strong> ou <strong>1000 ft au-dessus du sol</strong> — à <strong>Vi ≤ 140 kt</strong> et de jour uniquement :</p>
+<p>Sous la surface « S » (le plus haut des deux niveaux : <strong>3000 ft AMSL (QNH)</strong> ou <strong>1000 ft au-dessus du sol</strong>) à <strong>Vi ≤ 140 kt</strong> et de jour uniquement :</p>
 <table>
 <thead>
 <tr>
@@ -969,18 +980,18 @@
 </tbody>
 </table>
 <div class="success">
-<p><strong>À retenir</strong> : proche du sol, la hauteur minimale de 500 ft impose un <strong>plafond minimum déduit &gt; 500 ft</strong>. Sous la surface « S » à Vi ≤ 140 kt de jour : <strong>visibilité ≥ 1500 m et plafond &gt; 500 ft</strong> — de nuit, la visibilité minimale repasse à <strong>5 km</strong> (la dérogation 1500 m est strictement diurne).</p>
+<p><strong>À retenir</strong> : proche du sol, la hauteur minimale de 500 ft impose un <strong>plafond minimum déduit &gt; 500 ft</strong>. Sous la surface « S » à Vi ≤ 140 kt de jour : <strong>visibilité ≥ 1500 m et plafond &gt; 500 ft</strong> ; de nuit, la visibilité minimale repasse à <strong>5 km</strong> (la dérogation 1500 m est strictement diurne).</p>
 </div>
 <p>Au-dessus de la surface « S » et sous FL100 : <strong>visibilité ≥ 5 km</strong>, nuages à 1500 m horizontalement et 300 m (1000 ft) verticalement.</p>
 <h3>VFR spécial (SVFR)</h3>
-<p>Le VFR spécial permet de décoller, atterrir ou transiter dans un espace contrôlé en abaissant momentanément ses minima météo : il existe des conditions où le vol est autorisé en espace non contrôlé mais interdit en espace contrôlé (par exemple 10 km / 1000 ft) — la clairance de VFR spécial fait la « transition » entre les deux.</p>
+<p>Le VFR spécial permet de décoller, atterrir ou transiter dans un espace contrôlé en abaissant momentanément ses minima météo : il existe des conditions où le vol est autorisé en espace non contrôlé mais interdit en espace contrôlé (par exemple 10 km / 1000 ft) : la clairance de VFR spécial fait la « transition » entre les deux.</p>
 <p><strong>Côté pilote</strong> (SERA.5010a) :
-- Clairance ATC obligatoire — le contrôleur n'est pas tenu de la délivrer (densité du trafic, météo du terrain, points de passage imposés)
+- Clairance ATC obligatoire : le contrôleur n'est pas tenu de la délivrer (densité du trafic, météo du terrain, points de passage imposés)
 - Interdit de nuit pour les avions (seuls les hélicoptères bénéficient d'une dérogation française)
 - Visibilité en vol ≥ 1500 m sur le trajet prévu (Vi ≤ 140 kt), hors des nuages et en vue du sol</p>
 <p><strong>Côté contrôleur</strong> (SERA.5010c) : la clairance ne peut être délivrée pour un décollage, un atterrissage ou une pénétration dans la zone de circulation ou le circuit de piste que si la météo rapportée sur l'aérodrome est <strong>visibilité ≥ 1500 m et plafond ≥ 600 ft</strong> (le transit n'est pas concerné). Des consignes particulières peuvent s'appliquer (carte VAC).</p>
 <div class="warning">
-<p><strong>Sécurité — CFIT</strong> : voler avec des minima météo réduits est un facteur contributif de « controlled flight into terrain ».</p>
+<p><strong>Sécurité (CFIT)</strong> : voler avec des minima météo réduits est un facteur contributif de « controlled flight into terrain ».</p>
 </div>
 <h3>Minima recommandés pilotes VFR</h3>
 <p>Au-delà des minima réglementaires, voici les seuils pratiques :</p>
@@ -1016,7 +1027,7 @@
 <td><strong>SVFR requis</strong></td>
 <td>1.5-5 km</td>
 <td>600-1500 ft</td>
-<td>Autorisation ATC obligatoire — impossible de décoller, atterrir ou pénétrer en CTR sous 600 ft de plafond (SERA.5010c)</td>
+<td>Autorisation ATC obligatoire : impossible de décoller, atterrir ou pénétrer en CTR sous 600 ft de plafond (SERA.5010c)</td>
 </tr>
 <tr>
 <td><strong>IFR</strong></td>
@@ -1052,7 +1063,7 @@
 </table>
 <p><strong>Important</strong> : Le VFR de nuit n'est pas autorisé dans tous les pays européens.</p>
 <hr />
-<h2 id="exemples"><i data-lucide="file-text"></i> Exemples pratiques</h2>
+<h2 id="exemples"><span class="no">11</span>Exemples pratiques</h2>
 <div class="en-bref"><p>Cinq messages réels, du CAVOK à l'orage, et la décision qui en découle.</p></div>
 <h3>Exemple 1 : VFR excellent (CAVOK)</h3>
 <pre><code>METAR LFPG 061200Z 27010KT CAVOK 18/08 Q1020 NOSIG
@@ -1137,7 +1148,7 @@
 - <i data-lucide="triangle-alert" class="li-ic"></i> 15h-18h : marginal, prévoir plan B
 - <i data-lucide="x" class="li-ic"></i> 18h-03h : IFR temporaire, vol VFR déconseillé</p>
 <hr />
-<h2 id="glossaire"><i data-lucide="book-open"></i> Glossaire aviation</h2>
+<h2 id="glossaire"><span class="no">12</span>Glossaire aviation</h2>
 <div class="en-bref"><p>Les termes météo, les abréviations de nuages et les conversions utiles, à consulter au besoin.</p></div>
 <h3>Termes météo</h3>
 <table>
@@ -1318,7 +1329,7 @@
 </tbody>
 </table>
 <hr />
-<h2 id="conseils"><i data-lucide="lightbulb"></i> Conseils d'utilisation</h2>
+<h2 id="conseils"><span class="no">13</span>Conseils d'utilisation</h2>
 <div class="en-bref"><p>Les bons réflexes avant et pendant le vol, et les limites de l'outil.</p></div>
 <h3>Avant le vol</h3>
 <ol>
@@ -1354,7 +1365,7 @@
 <p><strong>Bandes colorées</strong> :
 - <i data-lucide="check-circle" class="li-ic" style="color:#4ADE80"></i> Vert (VMC) : conditions de vol à vue respectées
 - <span class="pin" style="background:#1E40AF"></span> Bleu (Limite) : minima VMC approchés, vigilance accrue, prévoir plan B
-- <span class="pin" style="background:#F87171"></span> Rouge (IMC) : sous les minima VMC — vol à vue interdit
+- <span class="pin" style="background:#F87171"></span> Rouge (IMC) : sous les minima VMC, vol à vue interdit
 </p>
 <p><strong>Courbe solaire</strong> :
 - Lever/coucher du soleil visibles sur le graphique
@@ -1371,15 +1382,15 @@
 - <i data-lucide="check" class="li-ic"></i> Calcule le créneau de vol jour VFR et alerte en cas de nuit aéro
 - <i data-lucide="check" class="li-ic"></i> Carte régionale : radar précipitations + catégories voisines
 - <i data-lucide="check" class="li-ic"></i> Comparateur d'alternates et météo de route (mode Navigation)
-- <i data-lucide="check" class="li-ic"></i> Planificateur de vol : caps, temps, carburant, relief — avec waypoints insérés au trajet le plus court et repères nommés posés au pointeur
-- <i data-lucide="check" class="li-ic"></i> Génère le dossier de vol PDF — log de nav A5, météo, NOTAM, carte et VAC (ouvert dans un onglet, prêt à imprimer)</p>
+- <i data-lucide="check" class="li-ic"></i> Planificateur de vol : caps, temps, carburant, relief, avec waypoints insérés au trajet le plus court et repères nommés posés au pointeur
+- <i data-lucide="check" class="li-ic"></i> Génère le dossier de vol PDF : log de nav A5, météo, NOTAM, carte et VAC (ouvert dans un onglet, prêt à imprimer)</p>
 <p><strong>Ce que l'outil ne fait pas (encore)</strong> :
 - <i data-lucide="x" class="li-ic"></i> Ne remplace pas le briefing météo officiel
 - <i data-lucide="x" class="li-ic"></i> Ne prend pas de décision à votre place (le verdict est une aide, pas un ordre)
 - <i data-lucide="x" class="li-ic"></i> SIGMET couverts en France et aux États-Unis ; AIRMET : États-Unis uniquement pour l'instant</p>
 <p><strong>La décision finale</strong> reste celle du commandant de bord.</p>
 <hr />
-<h2><i data-lucide="phone"></i> Ressources complémentaires</h2>
+<h2>Ressources complémentaires</h2>
 <h3>Sites météo aviation (France)</h3>
 <ul>
 <li><strong>Météo France Aviation</strong> : https://aviation.meteo.fr</li>
@@ -1406,7 +1417,7 @@
 <li>Stage IFR (pour compréhension avancée)</li>
 </ul>
 <hr />
-<h2><i data-lucide="triangle-alert"></i> Avertissement légal</h2>
+<h2>Avertissement légal</h2>
 <p>Cette application est un outil d'aide à la décision uniquement.</p>
 <p><strong>Elle ne remplace en AUCUN cas</strong> :
 - Un briefing météo officiel
@@ -1422,6 +1433,13 @@ Auteur : PapaBear</p>
 <p><strong>Bons vols et ciel bleu</strong></p>
         <a href="index.html" class="btn-back"><i data-lucide="arrow-left"></i> Retour à l'application</a>
     </div>
+<footer class="pied">
+    <div class="cadre">
+        <p class="signature">© 2026 PapaBear, Prévol</p>
+        <p><a href="mentions-legales.html">Mentions légales</a> &nbsp;|&nbsp; <a href="confidentialite.html">Politique de confidentialité</a></p>
+        <p class="avertissement">Avertissement&nbsp;: cet outil est fourni à titre purement indicatif et ne remplace ni le briefing officiel, ni le manuel de vol de l'avion, ni les cartes réglementaires.</p>
+    </div>
+</footer>
 <a href="#toc" class="btn-floating-toc" title="Retour à la table des matières"><i data-lucide="chevron-up"></i> Sommaire</a>
 <script>
 // Sommaire latéral : la section lue est surlignée.

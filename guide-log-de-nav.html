@@ -25,7 +25,8 @@
 <link rel="icon" href="favicon.ico" type="image/x-icon">
 <link rel="preload" href="fonts/DMSans-300-700-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="css/fonts.css?v=1.0">
-<link rel="stylesheet" href="css/chart.css?v=1.375">
+<link rel="stylesheet" href="css/chart.css?v=1.376">
+<link rel="stylesheet" href="css/pages.css?v=1.0">
 <style>
 .gd-fig { margin: 18px 0 24px; padding: 14px 12px 10px; border: 1px solid var(--filet-fin); border-radius: 8px; background: var(--papier-bloc); }
 .gd-fig svg { display: block; width: 100%; height: auto; max-width: 620px; margin: 0 auto; }
@@ -84,10 +85,22 @@
 
 </head>
 <body>
-<div class="acc-page" role="main">
+<a class="saut" href="#contenu">Aller au contenu</a>
+<header class="tete">
+    <div class="cadre">
+        <a class="marque" href="accueil.html"><img src="icon.svg" width="32" height="32" alt="">Prévol</a>
+        <nav aria-label="Navigation principale">
+            <a href="accueil.html#fonctions">Fonctions</a>
+            <a href="accueil.html#guides" class="courant">Guides</a>
+            <a href="accueil.html#communaute">Communauté</a>
+            <a class="bouton" href="index.html">Ouvrir l'application</a>
+        </nav>
+    </div>
+</header>
+<div class="acc-page" id="contenu" role="main">
 
     <div class="gd-hero">
-        <a class="gd-brand" href="accueil.html"><svg style="width:14px;height:14px;" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"/></svg> Prévol — Guides du pilote</a>
+        <nav class="ariane" aria-label="Fil d'Ariane"><a href="accueil.html">Prévol</a><span aria-hidden="true">/</span><a href="accueil.html#guides">Guides</a><span aria-hidden="true">/</span><span aria-current="page">Préparer un log de nav VFR</span></nav>
         <h1>Préparer un log de nav VFR</h1>
         <p>Le log de nav est la feuille de route du vol à vue : pour chaque tronçon, le cap à tenir,
            le temps à attendre, l'altitude à respecter. Bien préparé au sol, il libère la tête en vol.
@@ -115,7 +128,7 @@
         </div>
         <p class="gd-trad">HEA : heure estimée d'arrivée au point. HRA : heure réelle, notée en vol au passage.</p>
 
-        <h2>Étape 1 — Tracer la route et choisir les points</h2>
+        <h2>Étape 1. Tracer la route et choisir les points</h2>
         <p>Sur la carte, reliez le départ, les points tournants et la destination. Choisissez des points
            <strong>faciles à reconnaître</strong> d'en haut : un lac, une autoroute qui croise une rivière,
            un village avec un clocher isolé. Mesurez pour chaque tronçon :</p>
@@ -152,14 +165,14 @@
             <figcaption>La route vraie se mesure depuis le nord vrai ; la route magnétique depuis le nord magnétique. L'écart Dm est exagéré sur le croquis.</figcaption>
         </figure>
 
-        <h2>Étape 2 — De la route vraie à la route magnétique</h2>
+        <h2>Étape 2. De la route vraie à la route magnétique</h2>
         <p>Le compas indique le nord magnétique, pas le nord géographique. L'écart entre les deux, la
            <strong>déclinaison magnétique (Dm)</strong>, est de quelques degrés Est en France et figure
            sur la carte. Avec une déclinaison Est comptée positive :</p>
         <div class="gd-code">Rm = Rv − Dm</div>
         <p class="gd-trad">Route vraie 095°, déclinaison 2° Est : route magnétique 093°.</p>
 
-        <h2>Étape 3 — Corriger le vent : dérive et cap</h2>
+        <h2>Étape 3. Corriger le vent : dérive et cap</h2>
         <p>Le vent pousse l'avion hors de sa route. Pour la tenir, on vole un <strong>cap</strong> décalé
            du côté d'où vient le vent. La méthode mentale classique tient en trois lignes :</p>
         <table class="gd-t">
@@ -194,7 +207,7 @@
         <div class="gd-tip">Repères de sinus à retenir : 30° → 0,5 ; 45° → 0,7 ; 60° → 0,9 ; au-delà de
            60°, prenez la dérive maximale. Le calcul mental suffit largement en VFR.</div>
 
-        <h2>Étape 4 — Vitesse sol et temps estimé</h2>
+        <h2>Étape 4. Vitesse sol et temps estimé</h2>
         <p>Le vent de face ralentit l'avion, le vent arrière l'accélère. La composante de face vaut la
            vitesse du vent multipliée par le <strong>cosinus</strong> de l'angle au vent :</p>
         <div class="gd-code">Vs ≈ Vp − vent × cos(angle au vent)
@@ -245,7 +258,7 @@ Temps (min) = distance (NM) × 60 ÷ Vs</div>
         <p>En vol : cap magnétique <strong>102°</strong>, corrigé si besoin de la déviation indiquée
            sur la carte de compensation du compas, et le point tournant attendu <strong>29 minutes</strong> après le passage du point précédent.</p>
 
-        <h2>Étape 5 — L'altitude de sécurité et l'altitude retenue</h2>
+        <h2>Étape 5. L'altitude de sécurité et l'altitude retenue</h2>
         <p>Pour chaque tronçon, repérez le <strong>point le plus haut</strong> (relief ou obstacle) dans
            une bande de part et d'autre de la route, puis ajoutez une marge. Prévol retient le point le plus
            haut à 5 NM de part et d'autre, plus 1 000 ft de jour (1 500 ft de nuit), arrondi aux 500 ft
@@ -347,31 +360,31 @@ Temps (min) = distance (NM) × 60 ÷ Vs</div>
         </ul>
 
         <h2>Pour aller plus loin</h2>
-        <div class="gd-also">
-            <a href="accueil.html"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:15px;height:15px;"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg> Accueil</a>
-            <a href="guide-carburant-vfr.html"><svg style="width:15px;height:15px;" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 13h2a2 2 0 0 1 2 2v2a2 2 0 0 0 4 0v-6.998a2 2 0 0 0-.59-1.42L18 5"/><path d="M14 21V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v16"/><path d="M2 21h13"/><path d="M3 9h11"/></svg> Calculer son carburant VFR</a>
-            <a href="guide-carte-vac.html"><svg style="width:15px;height:15px;" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.106 5.553a2 2 0 0 0 1.788 0l3.659-1.83A1 1 0 0 1 21 4.619v12.764a1 1 0 0 1-.553.894l-4.553 2.277a2 2 0 0 1-1.788 0l-4.212-2.106a2 2 0 0 0-1.788 0l-3.659 1.83A1 1 0 0 1 3 19.381V6.618a1 1 0 0 1 .553-.894l4.553-2.277a2 2 0 0 1 1.788 0z"/><path d="M15 5.764v15"/><path d="M9 3.236v15"/></svg> Lire une carte VAC</a>
-            <a href="guide-fenetre-vfr.html"><svg style="width:15px;height:15px;" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg> La fenêtre VFR</a>
+        <ul class="liens-guides">
+            <li><a href="guide-carburant-vfr.html"><strong>Calculer son carburant VFR</strong><span>Roulage, étape, dégagement, réserve finale de jour et de nuit&nbsp;: le devis carburant poste par poste, et les pièges à éviter.</span></a></li>
+            <li><a href="guide-carte-vac.html"><strong>Lire une carte VAC</strong><span>Fréquences, points d'entrée, tour de piste et consignes&nbsp;: la carte d'approche à vue lue page par page avant d'arriver.</span></a></li>
+            <li><a href="guide-fenetre-vfr.html"><strong>La fenêtre VFR</strong><span>Visibilité et plafond minimum par espace aérien, la règle d'or du briefing, et la méthode pour vérifier la fenêtre du jour.</span></a></li>
+        </ul>
+        <p class="question-discord">Une question sur ce guide&nbsp;? <a href="https://meteo-relais.papabear56.workers.dev/discord/rejoindre" target="_blank" rel="noopener">Posez-la sur le serveur Discord de Prévol</a></p>
+    </div>
+
+    <section class="fiche-finale">
+        <div>
+            <h2>Votre log de nav, prêt à imprimer</h2>
+            <p>Prévol trace la route, applique la déclinaison et le vent prévu, calcule caps, temps, altitudes de sécurité et carburant, puis imprime le log de nav prêt à emporter.</p>
         </div>
-    </div>
-
-    <aside class="gd-discord"><svg viewBox="0 0 127.14 96.36" aria-hidden="true"><path d="M107.7,8.07A105.15,105.15,0,0,0,81.47,0a72.06,72.06,0,0,0-3.36,6.83A97.68,97.68,0,0,0,49,6.83,72.37,72.37,0,0,0,45.64,0,105.89,105.89,0,0,0,19.39,8.09C2.79,32.65-1.71,56.6.54,80.21h0A105.73,105.73,0,0,0,32.71,96.36,77.7,77.7,0,0,0,39.6,85.25a68.42,68.42,0,0,1-10.85-5.18c.91-.66,1.8-1.340,2.66-2a75.570,75.570,0,0,0,64.32,0c.87.71,1.76,1.39,2.66,2a68.68,68.68,0,0,1-10.87,5.19,77,77,0,0,0,6.89,11.1A105.25,105.25,0,0,0,126.6,80.22h0C129.24,52.84,122.09,29.11,107.7,8.07ZM42.45,65.69C36.18,65.69,31,60,31,53s5-12.74,11.43-12.74S54,46,53.89,53,48.84,65.69,42.45,65.69Zm42.24,0C78.41,65.69,73.25,60,73.25,53s5-12.74,11.44-12.74S96.23,46,96.12,53,91.08,65.69,84.69,65.69Z"/></svg><p><strong>Une question sur ce guide&nbsp;?</strong> Posez-la aux pilotes de la communauté Prévol.</p><a href="https://meteo-relais.papabear56.workers.dev/discord/rejoindre" target="_blank" rel="noopener">Rejoindre le Discord</a></aside>
-
-    <div class="acc-final">
-        <h2>Votre log de nav, calculé pour vous</h2>
-        <p>Prévol trace la route, applique la déclinaison et le vent prévu, calcule caps, temps, altitudes
-           de sécurité et carburant, puis imprime le log de nav prêt à emporter.</p>
-        <a class="acc-go" href="index.html"><svg style="width:19px;height:19px;" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m12 16 4-4-4-4"/><path d="M8 12h8"/></svg> Ouvrir l'application</a>
-    </div>
-
-    <div class="acc-foot">
-        <div style="font-weight:600;color:var(--encre);">© 2026 PapaBear — Prévol · Guides du pilote VFR</div>
-        <div>Sources : règles de l'air européennes (SERA.5005) · Service de l'Information Aéronautique</div>
-        <div><a href="accueil.html">Accueil</a> · <a href="mentions-legales.html">Mentions légales</a> · <a href="confidentialite.html">Confidentialité</a></div>
-        <div class="warning">Avertissement : ce guide est fourni à titre pédagogique et ne remplace ni la réglementation en vigueur, ni la formation en école, ni le jugement du commandant de bord.</div>
-    </div>
+        <a class="bouton" href="index.html">Ouvrir l'application</a>
+    </section>
 
 </div>
+<footer class="pied">
+    <div class="cadre">
+        <p class="signature">© 2026 PapaBear, Prévol</p>
+        <p>Sources&nbsp;: règles de l'air européennes (SERA.5005) · Service de l'Information Aéronautique</p>
+        <p><a href="mentions-legales.html">Mentions légales</a> &nbsp;|&nbsp; <a href="confidentialite.html">Politique de confidentialité</a></p>
+        <p class="avertissement">Avertissement&nbsp;: ce guide est fourni à titre pédagogique et ne remplace ni la réglementation en vigueur, ni la formation en école, ni le jugement du commandant de bord.</p>
+    </div>
+</footer>
 
 </body>
 </html>

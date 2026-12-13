@@ -25,7 +25,8 @@
 <link rel="icon" href="favicon.ico" type="image/x-icon">
 <link rel="preload" href="fonts/DMSans-300-700-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="css/fonts.css?v=1.0">
-<link rel="stylesheet" href="css/chart.css?v=1.375">
+<link rel="stylesheet" href="css/chart.css?v=1.376">
+<link rel="stylesheet" href="css/pages.css?v=1.0">
 <style>
 .gd-fig { margin: 18px 0 24px; padding: 14px 12px 10px; border: 1px solid var(--filet-fin); border-radius: 8px; background: var(--papier-bloc); }
 .gd-fig svg { display: block; width: 100%; height: auto; max-width: 620px; margin: 0 auto; }
@@ -76,11 +77,22 @@
 
 </head>
 <body>
-<div class="acc-page" role="main">
+<a class="saut" href="#contenu">Aller au contenu</a>
+<header class="tete">
+    <div class="cadre">
+        <a class="marque" href="accueil.html"><img src="icon.svg" width="32" height="32" alt="">Prévol</a>
+        <nav aria-label="Navigation principale">
+            <a href="accueil.html#fonctions">Fonctions</a>
+            <a href="accueil.html#guides" class="courant">Guides</a>
+            <a href="accueil.html#communaute">Communauté</a>
+            <a class="bouton" href="index.html">Ouvrir l'application</a>
+        </nav>
+    </div>
+</header>
+<div class="acc-page" id="contenu" role="main">
 
     <div class="gd-hero">
-        
-        <a class="gd-brand" href="accueil.html"><svg style="width:14px;height:14px;" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"/></svg> Prévol — Guides météo</a>
+        <nav class="ariane" aria-label="Fil d'Ariane"><a href="accueil.html">Prévol</a><span aria-hidden="true">/</span><a href="accueil.html#guides">Guides</a><span aria-hidden="true">/</span><span aria-current="page">La fenêtre VFR</span></nav>
         <h1>La fenêtre VFR</h1>
         <p>« Aujourd'hui, la fenêtre est ouverte ? » La question revient à chaque briefing de week-end.
            Derrière l'expression, une notion à double fond : des minima réglementaires par espace
@@ -91,7 +103,7 @@
 
         <h2>« Fenêtre VFR », de quoi parle-t-on ?</h2>
         <p>La <strong>fenêtre VFR</strong> est le langage du briefing : elle désigne les conditions dans
-           lesquelles le vol à vue est <strong>possible — et raisonnable</strong>. Elle repose sur deux
+           lesquelles le vol à vue est <strong>possible, et raisonnable</strong>. Elle repose sur deux
            paramètres lus dans le <a href="guide-metar.html">METAR</a> et le
            <a href="guide-taf.html">TAF</a> : la <strong>visibilité</strong> et le
            <strong>plafond</strong> (la base du premier nuage <strong>BKN</strong> ou <strong>OVC</strong>),
@@ -109,7 +121,7 @@
         </table>
         <p>* Ou à 1 000 ft au-dessus du sol lorsque ce seuil est plus élevé que 3 000 ft AMSL.
            Ce tableau présente les valeurs usuelles en France ; les zones à régime particulier
-           et les cas nocturnes ajoutent leurs propres conditions — la référence fait foi
+           et les cas nocturnes ajoutent leurs propres conditions : la référence fait foi
            (SIA, ENR 1.4).</p>
         <figure class="gd-fig">
             <svg viewBox="0 0 560 235" role="img" aria-label="À gauche, en classe D ou en espace G au-dessus de 3 000 ft : rester à 1 500 m des nuages horizontalement et 1 000 ft verticalement. À droite, en espace G à 3 000 ft ou moins : hors des nuages et en vue de la surface">
@@ -172,11 +184,11 @@
         <ul>
             <li><strong>Plafond ≥ 1 500 ft</strong> : de la place pour manœuvrer, s'écarter, rebrousser chemin.</li>
             <li><strong>Visibilité ≥ 5 km</strong> franchement au-dessus du minimum : on voit et on est vu.</li>
-            <li>Et surtout : <strong>aucun risque orageux</strong> (TS, CB) dans le TAF sur le créneau —
+            <li>Et surtout : <strong>aucun risque orageux</strong> (TS, CB) dans le TAF sur le créneau :
                 c'est le paramètre qui interdit, pas celui qui aménage.</li>
         </ul>
         <p>Entre les deux, tout est affaire de jugement : expérience, terrain de dégagement, évolution
-           de la masse d'air. La fenêtre n'est pas ouverte ou fermée — elle s'ouvre en
+           de la masse d'air. La fenêtre n'est pas ouverte ou fermée : elle s'ouvre en
            coulissant, et le <strong>commandant de bord en garde la clé</strong>.</p>
 
         <h2>Lire la fenêtre du jour dans le METAR et le TAF</h2>
@@ -184,19 +196,19 @@
         <div class="gd-code">LFOT 091130Z 19008KT 9999 BKN025 17/09 Q1020 NOSIG=</div>
         <p class="gd-trad">Tours, visi ≥ 10 km, plafond (BKN) à 2 500 ft, stabilité annoncée (NOSIG).
            En classe D, les 1 000 ft de distance verticale aux nuages laissent voler jusqu'à 1 500 ft :
-           la fenêtre est confortablement ouverte — sous la couche. Par-dessus ? Impossible en VFR :
+           la fenêtre est confortablement ouverte, sous la couche. Par-dessus ? Impossible en VFR :
            on ne franchit pas une couche BKN.</p>
         <div class="gd-code">LFRC 091130Z 21012KT 4000 -RA BKN010 OVC018 13/12 Q1005=
         TAF LFRC 091000Z 0912/1012 21012KT 3000 RA BKN008 TEMPO 0918/1006 1200 BKN004</div>
-        <p class="gd-trad">Cherbourg-Manche : visi 4 km sous pluie faible — déjà sous les 5 km
-           réglementaires —, plafond à 1 000 ft, puis couche couverte à 1 800 ft. Le TAF confirme et
+        <p class="gd-trad">Cherbourg-Manche : visi 4 km sous pluie faible (déjà sous les 5 km
+           réglementaires), plafond à 1 000 ft, puis couche couverte à 1 800 ft. Le TAF confirme et
            aggrave : 3 000 m sous pluie, plafond 800 ft, et par instants dans la nuit 1 200 m avec
-           400 ft. Fenêtre fermée — et l'évolution de la masse d'air ne l'ouvrira pas avant longtemps.</p>
+           400 ft. Fenêtre fermée, et l'évolution de la masse d'air ne l'ouvrira pas avant longtemps.</p>
 
         <h2>Le cas particulier du crépuscule et de la nuit</h2>
         <p>La fenêtre se référence aussi dans le <strong>temps</strong> : au sens du SERA.2010,
            la nuit aéronautique commence à la fin du crépuscule civil du soir (soleil à −6°) et
-           s'achève au début du crépuscule civil du matin — le vol VFR de jour s'arrête donc à la
+           s'achève au début du crépuscule civil du matin. Le vol VFR de jour s'arrête donc à la
            fin du crépuscule civil du soir, et la nuit est réservée à la qualification de nuit.
            L'ancien forfait « 30 min après le coucher / 30 min avant le lever » (RCA, abrogés en
            2014) n'est plus la référence. Un départ tardif transforme un plafond modeste en
@@ -229,31 +241,31 @@
         </figure>
 
         <h2>Pour aller plus loin</h2>
-        <div class="gd-also">
-            <a href="accueil.html"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:15px;height:15px;"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg> Accueil</a>
-            <a href="guide-metar.html"><svg style="width:15px;height:15px;" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16.247 7.761a6 6 0 0 1 0 8.478"/><path d="M19.075 4.933a10 10 0 0 1 0 14.134"/><path d="M4.925 19.067a10 10 0 0 1 0-14.134"/><path d="M7.753 16.239a6 6 0 0 1 0-8.478"/><circle cx="12" cy="12" r="2"/></svg> Comment lire un METAR</a>
-            <a href="guide-taf.html"><svg style="width:15px;height:15px;" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg> Comment décoder un TAF</a>
-            <a href="notice-fr.html"><svg style="width:15px;height:15px;" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 7v14"/><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"/></svg> Notice de Prévol</a>
+        <ul class="liens-guides">
+            <li><a href="guide-metar.html"><strong>Comment lire un METAR</strong><span>Vent, visibilité, plafond, QNH, tendances&nbsp;: le message décodé groupe par groupe, avec deux exemples réels traduits ligne à ligne.</span></a></li>
+            <li><a href="guide-taf.html"><strong>Comment décoder un TAF</strong><span>FM, BECMG, TEMPO, PROB30&nbsp;: les groupes d'évolution qui disent où va la météo, et les pièges à éviter au briefing.</span></a></li>
+            <li><a href="notice-fr.html"><strong>Notice de Prévol</strong><span>Toutes les fonctions de l'application, de la recherche d'un terrain au dossier de vol, en 13 rubriques.</span></a></li>
+        </ul>
+        <p class="question-discord">Une question sur ce guide&nbsp;? <a href="https://meteo-relais.papabear56.workers.dev/discord/rejoindre" target="_blank" rel="noopener">Posez-la sur le serveur Discord de Prévol</a></p>
+    </div>
+
+    <section class="fiche-finale">
+        <div>
+            <h2>La fenêtre du jour de vos terrains</h2>
+            <p>Prévol croise METAR, TAF et crépuscules pour afficher la fenêtre de vol jour VFR de chaque terrain&nbsp;: plafond, visibilité, tendance et verdict GO/NO-GO argumenté.</p>
         </div>
-    </div>
-
-    <aside class="gd-discord"><svg viewBox="0 0 127.14 96.36" aria-hidden="true"><path d="M107.7,8.07A105.15,105.15,0,0,0,81.47,0a72.06,72.06,0,0,0-3.36,6.83A97.68,97.68,0,0,0,49,6.83,72.37,72.37,0,0,0,45.64,0,105.89,105.89,0,0,0,19.39,8.09C2.79,32.65-1.71,56.6.54,80.21h0A105.73,105.73,0,0,0,32.71,96.36,77.7,77.7,0,0,0,39.6,85.25a68.42,68.42,0,0,1-10.85-5.18c.91-.66,1.8-1.340,2.66-2a75.570,75.570,0,0,0,64.32,0c.87.71,1.76,1.39,2.66,2a68.68,68.68,0,0,1-10.87,5.19,77,77,0,0,0,6.89,11.1A105.25,105.25,0,0,0,126.6,80.22h0C129.24,52.84,122.09,29.11,107.7,8.07ZM42.45,65.69C36.18,65.69,31,60,31,53s5-12.74,11.43-12.74S54,46,53.89,53,48.84,65.69,42.45,65.69Zm42.24,0C78.41,65.69,73.25,60,73.25,53s5-12.74,11.44-12.74S96.23,46,96.12,53,91.08,65.69,84.69,65.69Z"/></svg><p><strong>Une question sur ce guide&nbsp;?</strong> Posez-la aux pilotes de la communauté Prévol.</p><a href="https://meteo-relais.papabear56.workers.dev/discord/rejoindre" target="_blank" rel="noopener">Rejoindre le Discord</a></aside>
-
-    <div class="acc-final">
-        <h2>La fenêtre du jour, calculée pour vous</h2>
-        <p>Prévol croise METAR, TAF et crépuscules pour afficher la fenêtre de vol jour VFR de chaque
-           terrain — plafond, visibilité, tendance et verdict GO/NO-GO argumenté.</p>
-        <a class="acc-go" href="index.html"><svg style="width:19px;height:19px;" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m12 16 4-4-4-4"/><path d="M8 12h8"/></svg> Ouvrir l'application</a>
-    </div>
-
-    <div class="acc-foot">
-        <div style="font-weight:600;color:var(--encre);">© 2026 PapaBear — Prévol · Guides météo aéronautique</div>
-        <div>Sources : Service de l'Information Aéronautique (SIA ENR 1.4) · OACI Annexe 2</div>
-        <div><a href="accueil.html">Accueil</a> · <a href="mentions-legales.html">Mentions légales</a> · <a href="confidentialite.html">Confidentialité</a></div>
-        <div class="warning">Avertissement : ce guide est fourni à titre pédagogique et ne remplace ni la réglementation en vigueur (SIA), ni le jugement du commandant de bord.</div>
-    </div>
+        <a class="bouton" href="index.html">Ouvrir l'application</a>
+    </section>
 
 </div>
+<footer class="pied">
+    <div class="cadre">
+        <p class="signature">© 2026 PapaBear, Prévol</p>
+        <p>Sources&nbsp;: Service de l'Information Aéronautique (SIA ENR 1.4) · OACI Annexe 2</p>
+        <p><a href="mentions-legales.html">Mentions légales</a> &nbsp;|&nbsp; <a href="confidentialite.html">Politique de confidentialité</a></p>
+        <p class="avertissement">Avertissement&nbsp;: ce guide est fourni à titre pédagogique et ne remplace ni la réglementation en vigueur (SIA), ni le jugement du commandant de bord.</p>
+    </div>
+</footer>
 
 </body>
 </html>
