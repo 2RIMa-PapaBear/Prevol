@@ -759,6 +759,7 @@ export async function computeFlightPlan(fromIcao, toIcao, params) {
         transitionAlt,
         trueCruise,
         routeAirspaces,
+        altitudeEspacesFt: params.cruiseAltFt,
         espacesAeriensIncomplets,
         volsMilitaires,
     };
@@ -985,6 +986,7 @@ export async function computeMultiLegFlightPlan(route, params) {
         transitionAlt,
         trueCruise,
         routeAirspaces,
+        altitudeEspacesFt: altPlusHaute || params.cruiseAltFt,
         espacesAeriensIncomplets,
         isMultiLeg: true,
     };

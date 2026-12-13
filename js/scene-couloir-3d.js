@@ -1,12 +1,14 @@
-import { repereLocal, hauteurScene, decouperConvexe, anneauxEspace, limitesEspaceFt, prisme, grilleRelief } from './scene-3d-commun.js';
-import { espaceRetenuCoupe, espaceAuNiveauDeCroisiere, isRdpZone, MAX_BASE_FT, pointInAirspace } from './airspace-profile.js';
+import { repereLocal, hauteurScene, decouperConvexe, anneauxEspace, limitesEspaceFt, prisme, grilleRelief, ELEVATION_VUE_COULOIR } from './scene-3d-commun.js';
+import { espaceRetenuCoupe, espaceAuNiveauDeCroisiere, preparerNiveauCroisiere, isRdpZone, MAX_BASE_FT, pointInAirspace } from './airspace-profile.js';
 import { cloudBaseFt } from './cloud-section.js';
 import { altitudeOnProfile, clearanceColor, waypointFracs, chartTopFt, chartStepFt } from './route-elevation.js';
 import { AIRSPACE_STYLE, RDP_COLOR, _decodeType, _decodeIcaoClass, styleEspaceControle, _limitTxt } from './espaces-decodage.js';
 
 export const DEMI_LARGEUR_NM = 5;
 export const MAX_FACETTES = 3000;
-export const EXAGERATION_COUPE = 5;
+export const EXAGERATION_MIN = 5;
+export const EXAGERATION_MAX = 60;
+export const RAPPORT_BANDE = 0.3;
 
 const KM_PAR_NM = 1.852;
 const DEMI_LARGEUR_KM = DEMI_LARGEUR_NM * KM_PAR_NM;
@@ -36,6 +38,26 @@ export function graduationsFt(plafondFt, plancherFt = 0) {
     const valeurs = [];
     for (let ft = 0; ft <= plafondFt + 0.1; ft += pas) valeurs.push(ft);
     return valeurs;
+}
+
+export function exagerationCouloir({ longueurKm, profondeurKm = 2 * DEMI_LARGEUR_KM, hauteurFt, elevationDeg = ELEVATION_VUE_COULOIR } = {}) {
+    if (!(longueurKm > 0) || !(hauteurFt > 0)) return EXAGERATION_MIN;
+    const el = elevationDeg * Math.PI / 180;
+    const visee = RAPPORT_BANDE * longueurKm - Math.max(0, profondeurKm) * Math.sin(el);
+    const brut = visee / (hauteurScene(hauteurFt, 1) * Math.cos(el));
+    return Math.round(Math.max(EXAGERATION_MIN, Math.min(EXAGERATION_MAX, brut)));
+}
+
+function etenduesVue(geos, azimut) {
+    const a = azimut * Math.PI / 180;
+    const droite = [Math.cos(a), -Math.sin(a)], avant = [Math.sin(a), Math.cos(a)];
+    let r0 = Infinity, r1 = -Infinity, f0 = Infinity, f1 = -Infinity;
+    geos.forEach(g => g.rectangle.forEach(([x, y]) => {
+        const r = x * droite[0] + y * droite[1], f = x * avant[0] + y * avant[1];
+        r0 = Math.min(r0, r); r1 = Math.max(r1, r);
+        f0 = Math.min(f0, f); f1 = Math.max(f1, f);
+    }));
+    return Number.isFinite(r0) ? { longueurKm: r1 - r0, profondeurKm: f1 - f0 } : { longueurKm: 0, profondeurKm: 0 };
 }
 
 export function pasAplombsNm(distanceNm) {
@@ -198,9 +220,10 @@ function limiteAsfc(lim) {
     return !!(lim && lim.ref === 'ASFC');
 }
 
-function volumesEspaces(espaces, branches, geos, repere, solAt, exag, profilPoints, cruiseFt, plafondFt) {
+function volumesEspaces(espaces, geos, repere, solAt, exag, profilPoints, altitudeFiltreFt, plafondFt, filtreNiveau) {
     const volumes = [];
     const retenus = [];
+    let prepare;
     for (const as of espaces || []) {
         if (!espaceRetenuCoupe(as)) continue;
         const nom = String(as.name || as.designator || '').trim();
@@ -208,7 +231,6 @@ function volumesEspaces(espaces, branches, geos, repere, solAt, exag, profilPoin
         const brut = limitesEspaceFt(as, 0);
         if (!brut) continue;
         if (brut.bas > MAX_BASE_FT && !rdp) continue;
-        if (!espaceAuNiveauDeCroisiere(as, profilPoints, cruiseFt)) continue;
         const basAsfc = limiteAsfc(as.lowerLimit ?? as.lower);
         const hautAsfc = limiteAsfc(as.upperLimit ?? as.upper);
         const faces = [];
@@ -229,6 +251,8 @@ function volumesEspaces(espaces, branches, geos, repere, solAt, exag, profilPoin
             }
         }
         if (!faces.length) continue;
+        if (prepare === undefined) prepare = preparerNiveauCroisiere(profilPoints, altitudeFiltreFt);
+        if (!filtreNiveau(as, profilPoints, altitudeFiltreFt, prepare)) continue;
         const { couleur, classe } = couleurEspace(as, rdp);
         const limBas = as.lowerLimit ?? as.lower, limHaut = as.upperLimit ?? as.upper;
         const texte = [nom, classe, `${_limitTxt(limBas)}–${_limitTxt(limHaut)}`].filter(Boolean).join(' · ');
@@ -276,7 +300,7 @@ function longueurRouteKm(profilPoints, repere) {
     return km;
 }
 
-function trajectoire(profilPoints, repere, legPts, exag, regFt, legalFt, solAt) {
+function trajectoire(profilPoints, repere, legPts, exag, regFt, legalFt, solAt, noTerrain) {
     const axe = [], couleurs = [], aplombs = [];
     const xy = profilPoints.map(p => repere.versXY(p.lat, p.lon));
     const fr = profilPoints.map((p, i) => Number.isFinite(p.frac) ? p.frac : i / (profilPoints.length - 1));
@@ -284,10 +308,10 @@ function trajectoire(profilPoints, repere, legPts, exag, regFt, legalFt, solAt) 
     const alt = fr.map(f => altitudeOnProfile(legPts, f));
     for (let i = 0; i < xy.length - 1; i++) {
         axe.push([[xy[i][0], xy[i][1], hauteurScene(alt[i], exag)], [xy[i + 1][0], xy[i + 1][1], hauteurScene(alt[i + 1], exag)]]);
-        couleurs.push(clearanceColor(Math.min(alt[i] - sol[i], alt[i + 1] - sol[i + 1]), regFt, legalFt));
+        couleurs.push(clearanceColor(noTerrain ? NaN : Math.min(alt[i] - sol[i], alt[i + 1] - sol[i + 1]), regFt, legalFt));
     }
     const km = longueurRouteKm(profilPoints, repere);
-    if (km > 0 && profilPoints.length > 1) {
+    if (!noTerrain && km > 0 && profilPoints.length > 1) {
         const pasKm = pasAplombsNm(km / KM_PAR_NM) * KM_PAR_NM;
         const pos = positionSurRoute(profilPoints, repere);
         for (let d = pasKm; d < km - pasKm / 4; d += pasKm) {
@@ -326,9 +350,9 @@ function murDuFond(sommets, azimut, plafondFt, plancherFt, exag) {
     };
 }
 
-export function construireCouloir({ profile, waypoints = null, legProfilePts = null, cruiseFt = 0, espaces = [], nuages = null, altitudes = null, clearanceRegFt = 1000, clearanceLegalFt = 0, legSegs = null, plafondFt = null, depart = '', arrivee = '' }) {
+export function construireCouloir({ profile, waypoints = null, legProfilePts = null, cruiseFt = 0, altitudeEspacesFt = null, espaces = [], nuages = null, altitudes = null, clearanceRegFt = 1000, clearanceLegalFt = 0, legSegs = null, plafondFt = null, depart = '', arrivee = '', noTerrain = false, filtreNiveau = espaceAuNiveauDeCroisiere }) {
     const profilPoints = pointsValides(profile?.points);
-    const exag = EXAGERATION_COUPE;
+    const sansRelief = !!(noTerrain || profile?.noTerrain);
     const repere = repereDe(profilPoints.length ? profilPoints : [{ lat: 0, lon: 0 }, { lat: 0, lon: 0 }]);
     const branches = branchesCouloir(profilPoints, waypoints, repere);
     const plan = planEchantillons(branches, repere);
@@ -341,6 +365,12 @@ export function construireCouloir({ profile, waypoints = null, legProfilePts = n
     });
     const solAt = fonctionSol(plan.points, altitudesFt);
     const plafond = plafondCouloir({ plafondFt, profilPoints, cruiseFt, legPts: legProfilePts });
+    const plancher = Math.min(0, ...altitudesFt);
+    const xyDepart = profilPoints.length ? repere.versXY(profilPoints[0].lat, profilPoints[0].lon) : [0, 0];
+    const xyArrivee = profilPoints.length ? repere.versXY(profilPoints[profilPoints.length - 1].lat, profilPoints[profilPoints.length - 1].lon) : [0, 0];
+    const azimutVue = azimutLateral(xyDepart, xyArrivee);
+    const exag = exagerationCouloir({ ...etenduesVue(plan.geos, azimutVue), hauteurFt: plafond - plancher });
+    const altitudeFiltreFt = Number.isFinite(altitudeEspacesFt) && altitudeEspacesFt > 0 ? Math.max(altitudeEspacesFt, Number.isFinite(cruiseFt) ? cruiseFt : 0) : cruiseFt;
 
     const facettes = [];
     const sommets = [];
@@ -364,13 +394,9 @@ export function construireCouloir({ profile, waypoints = null, legProfilePts = n
         }
     });
 
-    const { volumes, retenus } = volumesEspaces(espaces, branches, plan.geos, repere, solAt, exag, profilPoints, cruiseFt, plafond);
+    const { volumes, retenus } = volumesEspaces(espaces, plan.geos, repere, solAt, exag, profilPoints, altitudeFiltreFt, plafond, filtreNiveau);
     const dalles = dallesNuages(nuages, profilPoints, repere, exag).filter(d => d.baseFt < plafond);
-    const traj = trajectoire(profilPoints, repere, legPts, exag, clearanceRegFt, clearanceLegalFt, solAt);
-    const xyDepart = profilPoints.length ? repere.versXY(profilPoints[0].lat, profilPoints[0].lon) : [0, 0];
-    const xyArrivee = profilPoints.length ? repere.versXY(profilPoints[profilPoints.length - 1].lat, profilPoints[profilPoints.length - 1].lon) : [0, 0];
-    const azimutVue = azimutLateral(xyDepart, xyArrivee);
-    const plancher = Math.min(0, ...altitudesFt);
+    const traj = trajectoire(profilPoints, repere, legPts, exag, clearanceRegFt, clearanceLegalFt, solAt, sansRelief);
     const mur = murDuFond(sommets, azimutVue, plafond, plancher, exag);
     const extremites = [[depart, xyDepart], [arrivee, xyArrivee]]
         .map(([icao, p]) => ({ icao: String(icao || '').trim().toUpperCase(), p: [p[0], p[1], hauteurScene(solAt(p[0], p[1]), exag)] }))
@@ -386,13 +412,14 @@ export function construireCouloir({ profile, waypoints = null, legProfilePts = n
         dalles,
         trajectoire: traj,
         reliefPlat,
+        noTerrain: sansRelief,
         exag,
         rayonScene,
         plafondFt: plafond,
         azimutVue,
         mur,
         extremites,
-        survol: { profilPoints, legPts: Array.isArray(legProfilePts) && legProfilePts.length ? legProfilePts : null, legSegs: Array.isArray(legSegs) && legSegs.length ? legSegs : null, cruiseFt: Number.isFinite(cruiseFt) ? cruiseFt : 0, regFt: clearanceRegFt, legalFt: clearanceLegalFt, espaces: retenus },
+        survol: { profilPoints, legPts: Array.isArray(legProfilePts) && legProfilePts.length ? legProfilePts : null, legSegs: Array.isArray(legSegs) && legSegs.length ? legSegs : null, cruiseFt: Number.isFinite(cruiseFt) ? cruiseFt : 0, regFt: clearanceRegFt, legalFt: clearanceLegalFt, espaces: retenus, noTerrain: sansRelief },
     };
 }
 
@@ -431,7 +458,7 @@ export function pointProche(scene, frac) {
         const nom = String(as.name || as.designator || '').trim();
         if (nom && !zones.includes(nom)) zones.push(nom);
     }
-    return { frac, solFt, altFt, margeFt: altFt - solFt, zones };
+    return { frac, solFt, altFt, margeFt: scene.survol.noTerrain ? NaN : altFt - solFt, noTerrain: !!scene.survol.noTerrain, zones };
 }
 
 export function assemblerDonneesCoupe(etat) {
@@ -443,6 +470,8 @@ export function assemblerDonneesCoupe(etat) {
         legProfilePts: Array.isArray(etat.legProfilePts) && etat.legProfilePts.length ? etat.legProfilePts : null,
         legSegs: Array.isArray(etat.legSegs) && etat.legSegs.length ? etat.legSegs : null,
         cruiseFt: Number.isFinite(etat.cruiseFt) ? etat.cruiseFt : 0,
+        altitudeEspacesFt: Number.isFinite(etat.altitudeEspacesFt) && etat.altitudeEspacesFt > 0 ? etat.altitudeEspacesFt : null,
+        noTerrain: !!(etat.noTerrain || profile.noTerrain),
         nuages: etat.nuages || null,
         clearanceRegFt: etat.clearanceRegFt,
         clearanceLegalFt: etat.clearanceLegalFt,

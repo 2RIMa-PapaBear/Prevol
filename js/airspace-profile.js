@@ -186,25 +186,31 @@ export function plagesAuNiveauPlanifie(ranges, dense, prof, up) {
         return up >= minAlt - ALT_TOLERANCE_FT;
     });
 }
-export function espaceAuNiveauDeCroisiere(as, points, cruiseFt) {
+export function preparerNiveauCroisiere(points, cruiseFt) {
     const cruise = Number.isFinite(cruiseFt) && cruiseFt > 0 ? cruiseFt : null;
-    if (cruise == null || !Array.isArray(points) || points.length < 2) return true;
-    const rdp = isRdpZone(as.name || as.designator);
-    if (rdp) return true;
+    if (cruise == null || !Array.isArray(points) || points.length < 2) return null;
     const elevs = points.map(p => p.elevFt).filter(Number.isFinite);
-    const elevMin = elevs.length ? Math.min(...elevs) : 0;
-    const elevMax = elevs.length ? Math.max(...elevs) : 0;
+    return {
+        cruise,
+        elevMin: elevs.length ? Math.min(...elevs) : 0,
+        elevMax: elevs.length ? Math.max(...elevs) : 0,
+        dense: densifyRoutePoints(points),
+        prof: profilPlanifie(points, cruise).prof,
+    };
+}
+export function espaceAuNiveauDeCroisiere(as, points, cruiseFt, prepare = undefined) {
+    const pre = prepare === undefined ? preparerNiveauCroisiere(points, cruiseFt) : prepare;
+    if (!pre) return true;
+    if (isRdpZone(as.name || as.designator)) return true;
     const asfc = (lim) => !!(lim && lim.ref === 'ASFC');
     const loLim = as.lowerLimit ?? as.lower, upLim = as.upperLimit ?? as.upper;
-    const lo = (limitToFt(loLim) ?? 0) + (asfc(loLim) ? elevMin : 0);
+    const lo = (limitToFt(loLim) ?? 0) + (asfc(loLim) ? pre.elevMin : 0);
     const upRaw = limitToFt(upLim);
-    const up = upRaw == null ? null : upRaw + (asfc(upLim) ? elevMax : 0);
-    if (lo > cruise + ALT_TOLERANCE_FT) return false;
+    const up = upRaw == null ? null : upRaw + (asfc(upLim) ? pre.elevMax : 0);
+    if (lo > pre.cruise + ALT_TOLERANCE_FT) return false;
     if (up == null) return true;
-    const dense = densifyRoutePoints(points);
-    const { prof } = profilPlanifie(points, cruise);
-    const ranges = crossedRanges(dense, as.geometry, (as.radius && Number.isFinite(as.radius.value)) ? as.radius.value : 5, 0);
-    return !ranges.length || plagesAuNiveauPlanifie(ranges, dense, prof, up).length > 0;
+    const ranges = crossedRanges(pre.dense, as.geometry, (as.radius && Number.isFinite(as.radius.value)) ? as.radius.value : 5, 0);
+    return !ranges.length || plagesAuNiveauPlanifie(ranges, pre.dense, pre.prof, up).length > 0;
 }
 export function computeRouteAirspaces(points, items, opts) {
     if (!Array.isArray(points) || points.length < 2 || !Array.isArray(items)) return null;

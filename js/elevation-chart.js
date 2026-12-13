@@ -43,6 +43,7 @@ let _nuagesIndex = [];
 let _nuagesImg = null;
 let _cloudVersion = 0;
 let _vue3d = null;
+let _altEspacesFt = null;
 let _jeton3d = 0;
 let _hote3d = null;
 let _bulle3d = null;
@@ -60,6 +61,8 @@ export function donneesCoupe() {
         legProfilePts: _fpPts,
         legSegs: _legAltSegments(),
         cruiseFt: _cruiseFt,
+        altitudeEspacesFt: _altEspacesFt ?? Math.max(_cruiseFt, _legMaxAlt()),
+        noTerrain: _noTerrain,
         nuages: _clouds,
         clearanceRegFt: _clearanceRegFt,
         clearanceLegalFt: _clearanceLegalFt,
@@ -94,7 +97,8 @@ async function _ouvrirEspaces3d(aero, declencheur) {
         _afficherEchec3d();
     }
 }
-function _quitter3d() {
+function _quitter3d(redessiner = true) {
+    const etaitOuvert = _hote3d !== null;
     _jeton3d++;
     if (_vue3d) { _vue3d.detruire(); _vue3d = null; }
     if (_hote3d) { _hote3d.remove(); _hote3d = null; }
@@ -102,10 +106,13 @@ function _quitter3d() {
     if (_canvas) _canvas.style.display = 'block';
     if (_cloudRow) _cloudRow.style.display = '';
     _majBouton3d();
+    if (redessiner && etaitOuvert && _profile) _draw();
 }
 function _bulleSurvol3d(info) {
     if (!_bulle3d) return;
-    if (!info || _noTerrain) { _bulle3d.hidden = true; return; }
+    if (!info) { _bulle3d.hidden = true; return; }
+    const tr = I18N[state.lang] || I18N.fr;
+    const inconnu = _noTerrain || info.noTerrain;
     const nm = Math.round(info.frac * _distTotalKm / 1.852);
     const marge = Math.round(info.margeFt);
     _bulle3d.replaceChildren();
@@ -115,9 +122,15 @@ function _bulleSurvol3d(info) {
         if (couleur) d.style.color = couleur;
         _bulle3d.appendChild(d);
     };
-    ligne(`${Math.round(info.solFt)} ft`, '#FB923C');
-    ligne(`${nm} NM`);
-    ligne(marge >= 0 ? `+${marge} ft` : `${marge} ft`, clearanceColor(marge, _clearanceRegFt, _clearanceLegalFt));
+    if (inconnu) {
+        ligne(tr.elevReliefInconnu);
+        ligne(`${nm} NM`);
+        ligne(tr.elevMargeInconnue, clearanceColor(NaN));
+    } else {
+        ligne(`${Math.round(info.solFt)} ft`, '#FB923C');
+        ligne(`${nm} NM`);
+        ligne(marge >= 0 ? `+${marge} ft` : `${marge} ft`, clearanceColor(marge, _clearanceRegFt, _clearanceLegalFt));
+    }
     if (info.zones?.length) ligne(info.zones.join(', '));
     _bulle3d.hidden = false;
 }
@@ -187,7 +200,7 @@ function _resetNuages(sec) {
     _nuagesImg = null;
     _cloudVersion++;
 }
-export function renderElevationChart(containerId, profile, cruiseAltFt, fromIcao, toIcao, waypoints = null, routeAirspaces = null, legProfile = null, clearanceRegFt = 1000, clearanceLegalFt = 0) {
+export function renderElevationChart(containerId, profile, cruiseAltFt, fromIcao, toIcao, waypoints = null, routeAirspaces = null, legProfile = null, clearanceRegFt = 1000, clearanceLegalFt = 0, altitudeEspacesFt = null) {
     _clearanceRegFt = Number.isFinite(clearanceRegFt) && clearanceRegFt > 0 ? clearanceRegFt : 1000;
     _clearanceLegalFt = Number.isFinite(clearanceLegalFt) && clearanceLegalFt > 0 ? clearanceLegalFt : 0;
     const container = document.getElementById(containerId);
@@ -196,9 +209,10 @@ export function renderElevationChart(containerId, profile, cruiseAltFt, fromIcao
         return;
     }
 
-    _quitter3d();
+    _quitter3d(false);
     container.style.display = 'block';
     _profile = profile;
+    _altEspacesFt = Number.isFinite(altitudeEspacesFt) && altitudeEspacesFt > 0 ? altitudeEspacesFt : null;
     _noTerrain = !!profile.noTerrain;
     _cruiseFt = cruiseAltFt || 0;
     _waypoints = (waypoints && waypoints.length > 2) ? waypoints : null;
@@ -236,7 +250,7 @@ export function setCloudSection(sec, profileRef) {
 }
 export function _debugScale() { return _lastScale; }
 export function clearElevationChart(containerId) {
-    _quitter3d();
+    _quitter3d(false);
     const container = document.getElementById(containerId);
     if (container) container.style.display = 'none';
     if (_canvas && _canvas.parentElement === container) {
@@ -246,6 +260,7 @@ export function clearElevationChart(containerId) {
         _ctx = null;
     }
     _profile = null;
+    _altEspacesFt = null;
     _fpPts = null;
     _bouton3d = null;
     _boutonsEspaces = [];

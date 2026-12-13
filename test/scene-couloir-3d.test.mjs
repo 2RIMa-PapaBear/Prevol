@@ -1,9 +1,9 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
-import { espaceRetenuCoupe } from '../js/airspace-profile.js';
+import { espaceRetenuCoupe, computeRouteAirspaces, espaceAuNiveauDeCroisiere } from '../js/airspace-profile.js';
 import { hauteurScene } from '../js/scene-3d-commun.js';
-import { altitudeOnProfile, chartStepFt, chartTopFt } from '../js/route-elevation.js';
-import { branchesCouloir, pointsEchantillonCouloir, construireCouloir, pointProche, assemblerDonneesCoupe, MAX_FACETTES, azimutLateral, plafondCouloir, graduationsFt, pasAplombsNm } from '../js/scene-couloir-3d.js';
+import { altitudeOnProfile, chartStepFt, chartTopFt, clearanceColor } from '../js/route-elevation.js';
+import { branchesCouloir, pointsEchantillonCouloir, construireCouloir, pointProche, assemblerDonneesCoupe, MAX_FACETTES, exagerationCouloir, EXAGERATION_MIN, EXAGERATION_MAX, RAPPORT_BANDE, azimutLateral, plafondCouloir, graduationsFt, pasAplombsNm } from '../js/scene-couloir-3d.js';
 
 const KM_NM = 1.852;
 const route = (n, lonFin = 2.5, lat = 45) => Array.from({ length: n }, (_, i) => ({ lat, lon: 2 + (lonFin - 2) * i / (n - 1), elevFt: 500, frac: i / (n - 1) }));
@@ -65,7 +65,7 @@ describe('couloir 3D : volumes', () => {
     test('espace carré sur la route : un volume, dessus à FL065, rien à plus de 5 NM de l\'axe', () => {
         const scene = construireCouloir({ profile, cruiseFt: 3000, espaces: [espace()], altitudes: null, plafondFt: 8000 });
         assert.equal(scene.volumes.length, 1);
-        const zHaut = hauteurScene(6500, 5);
+        const zHaut = hauteurScene(6500, scene.exag);
         const sommets = scene.volumes[0].faces.flat();
         assert.ok(sommets.some(p => Math.abs(p[2] - zHaut) < 1e-9));
         const yAxe = scene.repere.versXY(45, 2)[1];
@@ -74,9 +74,9 @@ describe('couloir 3D : volumes', () => {
     test('TMA jusqu\'au FL195 : écrêtée au plafond affiché par la coupe 2D', () => {
         const scene = construireCouloir({ profile, cruiseFt: 3000, espaces: [espace({ upperLimit: { value: 195, unit: 6, ref: 'STD' } })], altitudes: null, plafondFt: 4500 });
         const zMax = Math.max(...scene.volumes[0].faces.flat().map(p => p[2]));
-        assert.ok(Math.abs(zMax - hauteurScene(4500, 5)) < 1e-9);
+        assert.ok(Math.abs(zMax - hauteurScene(4500, scene.exag)) < 1e-9);
         assert.equal(scene.plafondFt, 4500);
-        assert.ok(Math.abs(Math.max(...scene.mur.coins.map(p => p[2])) - hauteurScene(4500, 5)) < 1e-9);
+        assert.ok(Math.abs(Math.max(...scene.mur.coins.map(p => p[2])) - hauteurScene(4500, scene.exag)) < 1e-9);
     });
     test('espace dont le plancher dépasse le plafond affiché : absent', () => {
         const scene = construireCouloir({ profile, cruiseFt: 3000, espaces: [espace({ name: 'TMA HAUTE', lowerLimit: { value: 5000, unit: 1, ref: 'AMSL' } })], altitudes: null, plafondFt: 4500 });
@@ -119,7 +119,7 @@ describe('couloir 3D : volumes', () => {
         const scene = construireCouloir({ profile: { points: pts }, cruiseFt: 5000, espaces: [as], altitudes: new Array(n).fill(2000) });
         assert.equal(scene.volumes.length, 1);
         const zMin = Math.min(...scene.volumes[0].faces.flat().map(p => p[2]));
-        assert.ok(zMin >= hauteurScene(2000, 5) - 1e-9);
+        assert.ok(zMin >= hauteurScene(2000, scene.exag) - 1e-9);
     });
     test('plancher ASFC : ajouté à l\'altitude du terrain', () => {
         const pts = route(21);
@@ -129,7 +129,7 @@ describe('couloir 3D : volumes', () => {
         const as = espace({ lowerLimit: { value: 1000, unit: 1, ref: 'ASFC' } });
         const scene = construireCouloir({ profile: { points: pts }, cruiseFt: 5000, espaces: [as], altitudes: new Array(n).fill(2000) });
         const zMin = Math.min(...scene.volumes[0].faces.flat().map(p => p[2]));
-        assert.ok(Math.abs(zMin - hauteurScene(3000, 5)) < 1e-9);
+        assert.ok(Math.abs(zMin - hauteurScene(3000, scene.exag)) < 1e-9);
     });
 });
 
@@ -148,7 +148,7 @@ describe('couloir 3D : nuages, trajectoire, survol', () => {
         assert.equal(scene.trajectoire.axe.length, 20);
         assert.equal(scene.trajectoire.couleurs.length, 20);
         assert.equal(scene.trajectoire.couleurs[10], '#4ADE80');
-        assert.ok(Math.abs(scene.trajectoire.axe[10][0][2] - hauteurScene(3000, 5)) < 1e-9);
+        assert.ok(Math.abs(scene.trajectoire.axe[10][0][2] - hauteurScene(3000, scene.exag)) < 1e-9);
     });
     test('aplombs : à pas régulier, du vol jusqu\'au sol, couleur de la marge', () => {
         const leg = [[0, 500], [0.2, 1200], [0.8, 1200], [1, 500]];
@@ -160,7 +160,7 @@ describe('couloir 3D : nuages, trajectoire, survol', () => {
         ap.forEach(a => {
             assert.equal(a.haut[0], a.bas[0]);
             assert.equal(a.haut[1], a.bas[1]);
-            assert.ok(Math.abs(a.bas[2] - hauteurScene(500, 5)) < 1e-9);
+            assert.ok(Math.abs(a.bas[2] - hauteurScene(500, scene.exag)) < 1e-9);
             assert.ok(a.haut[2] > a.bas[2]);
         });
         const milieu = ap.find(a => a.frac > 0.3 && a.frac < 0.7);
@@ -221,7 +221,7 @@ describe('couloir 3D : lecture comme la coupe 2D', () => {
         const scene = construireCouloir({ profile: { points: route(21) }, cruiseFt: 3000, altitudes: null, depart: 'lfpn', arrivee: 'LFOP' });
         assert.deepEqual(scene.extremites.map(e => e.icao), ['LFPN', 'LFOP']);
         assert.ok(scene.extremites[0].p[0] < scene.extremites[1].p[0]);
-        assert.ok(Math.abs(scene.extremites[0].p[2] - hauteurScene(500, 5)) < 1e-9);
+        assert.ok(Math.abs(scene.extremites[0].p[2] - hauteurScene(500, scene.exag)) < 1e-9);
         assert.deepEqual(construireCouloir({ profile: { points: route(5) }, cruiseFt: 3000 }).extremites, []);
     });
 });
@@ -283,5 +283,81 @@ describe('coupe 3D : survol identique à la bulle 2D', () => {
     test('trajectoire fournie : interpolée comme la 2D', () => {
         const s = construireCouloir({ profile: { points: pts }, cruiseFt: 3000, legProfilePts: [[0, 2000], [1, 4000]] });
         assert.equal(pointProche(s, 0.5).altFt, 3000);
+    });
+});
+
+describe('couloir 3D : nav à plusieurs branches', () => {
+    const profile = { points: route(21) };
+    const tma = espace({ name: 'TMA 4500', lowerLimit: { value: 4500, unit: 1, ref: 'AMSL' } });
+    test('croisière 2 500 ft, une branche à 6 500 ft : TMA plancher 4 500 ft présente en 3D comme en 2D', () => {
+        const d = assemblerDonneesCoupe({ profile, cruiseFt: 2500, altitudeEspacesFt: 6500, plafondFt: 8000 });
+        assert.equal(d.altitudeEspacesFt, 6500);
+        const scene = construireCouloir({ ...d, espaces: [tma], altitudes: null });
+        assert.deepEqual(scene.volumes.map(v => v.nom), ['TMA 4500']);
+        assert.ok(computeRouteAirspaces(profile.points, [tma], { cruiseAltFt: 6500 }));
+    });
+    test('croisière 2 500 ft sans branche plus haute : TMA écartée en 3D comme en 2D', () => {
+        const scene = construireCouloir({ ...assemblerDonneesCoupe({ profile, cruiseFt: 2500, plafondFt: 8000 }), espaces: [tma], altitudes: null });
+        assert.equal(scene.volumes.length, 0);
+        assert.equal(computeRouteAirspaces(profile.points, [tma], { cruiseAltFt: 2500 }), null);
+    });
+});
+
+describe('couloir 3D : relief inconnu', () => {
+    const profile = { points: route(21), noTerrain: true };
+    test('trajectoire de couleur neutre, aucun trait d\'aplomb sur un sol supposé', () => {
+        const leg = [[0, 500], [0.2, 1200], [0.8, 1200], [1, 500]];
+        const scene = construireCouloir({ profile, legProfilePts: leg, cruiseFt: 1200, espaces: [], altitudes: null });
+        assert.equal(scene.noTerrain, true);
+        assert.ok(scene.trajectoire.couleurs.every(c => c === clearanceColor(NaN)));
+        assert.equal(scene.trajectoire.aplombs.length, 0);
+    });
+    test('survol : marge inconnue', () => {
+        const scene = construireCouloir({ ...assemblerDonneesCoupe({ profile, cruiseFt: 3000 }), espaces: [], altitudes: null });
+        const p = pointProche(scene, 0.5);
+        assert.equal(p.noTerrain, true);
+        assert.ok(Number.isNaN(p.margeFt));
+        assert.equal(p.altFt, 3000);
+    });
+    test('relief connu : marge calculée', () => {
+        const scene = construireCouloir({ profile: { points: route(21) }, cruiseFt: 3000, espaces: [], altitudes: null });
+        assert.equal(pointProche(scene, 0.5).noTerrain, false);
+        assert.equal(pointProche(scene, 0.5).margeFt, 2500);
+    });
+});
+
+describe('couloir 3D : filtre d\'altitude après découpe', () => {
+    test('un espace hors du couloir n\'est jamais soumis au filtre ; préparation partagée', () => {
+        const appels = [];
+        const espion = (as, pts, alt, pre) => { appels.push({ nom: as.name, pre }); return espaceAuNiveauDeCroisiere(as, pts, alt, pre); };
+        const loin = espace({ name: 'TMA LOIN', geometry: carre(46, 2.25, 0.1) });
+        const dedans = espace({ name: 'TMA DEDANS' });
+        const aussi = espace({ name: 'TMA AUSSI', geometry: carre(45, 2.1, 0.05) });
+        construireCouloir({ profile: { points: route(21) }, cruiseFt: 3000, espaces: [loin, dedans, aussi], altitudes: null, plafondFt: 8000, filtreNiveau: espion });
+        assert.deepEqual(appels.map(a => a.nom), ['TMA DEDANS', 'TMA AUSSI']);
+        assert.ok(appels[0].pre);
+        assert.equal(appels[0].pre, appels[1].pre);
+    });
+});
+
+describe('couloir 3D : exagération automatique', () => {
+    const hauteurEcran = (L, P, H, e) => hauteurScene(H, e) * Math.cos(20 * Math.PI / 180) + P * Math.sin(20 * Math.PI / 180);
+    test('bande à environ 30 % de sa longueur à l\'écran', () => {
+        const e = exagerationCouloir({ longueurKm: 200, profondeurKm: 18.52, hauteurFt: 5000 });
+        assert.ok(e > EXAGERATION_MIN && e < EXAGERATION_MAX, String(e));
+        assert.ok(Math.abs(hauteurEcran(200, 18.52, 5000, e) / 200 - RAPPORT_BANDE) < 0.01);
+    });
+    test('bornes ×5 et ×60', () => {
+        assert.equal(exagerationCouloir({ longueurKm: 10, hauteurFt: 20000 }), EXAGERATION_MIN);
+        assert.equal(exagerationCouloir({ longueurKm: 2000, hauteurFt: 1000 }), EXAGERATION_MAX);
+        assert.equal(exagerationCouloir({ longueurKm: 0, hauteurFt: 1000 }), EXAGERATION_MIN);
+        assert.equal(exagerationCouloir({ longueurKm: 100, hauteurFt: NaN }), EXAGERATION_MIN);
+    });
+    test('nav de 130 NM : relief exagéré au-delà de ×5, appliqué à toute la scène', () => {
+        const lonFin = 2 + 130 / 60 / Math.cos(45 * Math.PI / 180);
+        const scene = construireCouloir({ profile: { points: route(131, lonFin) }, cruiseFt: 3000, espaces: [], altitudes: null, plafondFt: 4500 });
+        assert.ok(scene.exag > EXAGERATION_MIN, String(scene.exag));
+        assert.ok(Math.abs(Math.max(...scene.mur.coins.map(p => p[2])) - hauteurScene(4500, scene.exag)) < 1e-9);
+        assert.ok(Math.abs(scene.trajectoire.axe[50][0][2] - hauteurScene(3000, scene.exag)) < 1e-9);
     });
 });

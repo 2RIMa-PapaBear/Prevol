@@ -91,7 +91,7 @@ function volumesTerrain(espaces, repere, solAt, exag) {
         if (!faces.length) return;
         const { couleur, classe } = couleurEspace(as, rdp);
         const texte = [nom, classe, `${_limitTxt(limBas)}–${_limitTxt(limHaut)}`].filter(Boolean).join(' · ');
-        volumes.push({ id: as.id ?? as.designator ?? `${nom}#${index}`, nom, classe, bas: basMin, haut: hautMax, hautReel: hautReelMax, texte, couleur, rdp, faces, centre: centreFaces(faces) });
+        volumes.push({ id: `${as.id ?? as.designator ?? nom}#${index}`, nom, classe, bas: basMin, haut: hautMax, hautReel: hautReelMax, texte, couleur, rdp, faces, centre: centreFaces(faces) });
     });
     return volumes;
 }

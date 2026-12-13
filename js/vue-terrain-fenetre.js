@@ -5,7 +5,10 @@ function _t(cle) {
     return (I18N[state.lang] || I18N.fr)[cle];
 }
 
+let _fermerCourante = null;
+
 export function ouvrirVueTerrain({ icao, lat, lon, elevFt = 0, declencheur = null }) {
+    _fermerCourante?.();
     document.getElementById('vue-terrain-fenetre')?.remove();
     const titre = `${_t('espaces3dBouton')} · ${icao}`;
     const modal = document.createElement('div');
@@ -36,6 +39,7 @@ export function ouvrirVueTerrain({ icao, lat, lon, elevFt = 0, declencheur = nul
     const fermer = () => {
         if (ferme) return;
         ferme = true;
+        if (_fermerCourante === fermer) _fermerCourante = null;
         document.removeEventListener('keydown', touche);
         if (vue) { vue.detruire(); vue = null; }
         modal.remove();
@@ -45,6 +49,7 @@ export function ouvrirVueTerrain({ icao, lat, lon, elevFt = 0, declencheur = nul
     modal.querySelector('[data-fermer]').addEventListener('click', fermer);
     modal.addEventListener('click', (e) => { if (e.target === modal) fermer(); });
     document.addEventListener('keydown', touche);
+    _fermerCourante = fermer;
     modal.querySelector('[data-fermer]').focus();
 
     (async () => {
