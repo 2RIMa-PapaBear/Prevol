@@ -1,9 +1,10 @@
 import { repereLocal, hauteurScene, LIGNE_TEXTE_PX } from './scene-3d-commun.js';
 import { isRdpZone, texteLimite } from './airspace-profile.js';
 import { cloudBaseFt, cloudBaseColor, texteBaseNuage, indexerNuages, groupesCb } from './cloud-section.js';
-import { dispositionNuages, CheminEnregistre, rognerPolygone } from './nuages-formes.js';
+import { dispositionNuages, CheminEnregistre, rognerPolygone, COULEUR_CB, SOMMET_CB_MIN_FT } from './nuages-formes.js';
 import { altitudeOnProfile, clearanceColor, chartTopFt, chartStepFt, profileLengthKm, fracSurProfil } from './route-elevation.js';
 import { AIRSPACE_STYLE, RDP_COLOR, _decodeType, styleEspaceControle } from './espaces-decodage.js';
+import { I18N, state } from './core.js';
 
 export const EXAGERATION_MIN = 5;
 export const EXAGERATION_MAX = 60;
@@ -15,6 +16,9 @@ export const PROFONDEUR_MIN_KM = 1;
 export const PROFONDEUR_MAX_KM = 15;
 export const ONGLET_MAX = 2;
 export const ECART_TEXTE_PX = 4;
+export const RECUL_NUAGE = 0.4;
+export const RECUL_GRILLE = 0.45;
+export const MARGE_DECOUPE_NUAGE = 12;
 
 const MARGE_SOL = 0.08;
 const GRADUATION_MIN_KM = 0.5;
@@ -234,7 +238,6 @@ function panneauxEspaces(groupes, chemin, exag, plafondFt) {
         const ecrete = up > plafondFt;
         const id = volumes.length;
         const faces = [], aretes = [], textesZone = [];
-        let large = null;
         ranges.forEach(([fa, fb]) => {
             const d = dalleSurCoupe(chemin, fa, fb, lo, haut, exag);
             if (!d.faces.length) return;
@@ -253,7 +256,6 @@ function panneauxEspaces(groupes, chemin, exag, plafondFt) {
                 if (bas >= haut) continue;
                 aretes.push({ points: [[pos.p[0], pos.p[1], hauteurScene(bas, exag)], [pos.p[0], pos.p[1], hauteurScene(haut, exag)]], pointille: true, arriere: false, secteur: true });
             }
-            if (!large || fb - fa > large[1] - large[0]) large = [fa, fb];
             const mil = (fa + fb) / 2;
             const largeurKm = positionSurChemin(chemin, fb).km - positionSurChemin(chemin, fa).km;
             const dispoKm = hauteurScene(haut, exag) - hauteurScene(Math.max(lo, solMaxSur(chemin, fa, fb)), exag);
@@ -263,18 +265,15 @@ function panneauxEspaces(groupes, chemin, exag, plafondFt) {
             textesZone.push(texteSurCoupe(chemin, exag, mil, haut, { texte: `${texteLimite(lo)} – ${texteLimite(up)}`, style: 'limites', id, vertical: 'haut', decalage: [0, ECART_ZONE_PX + LIGNE_TEXTE_PX], cadreKm }));
         });
         if (!faces.length) return;
-        const mil = positionSurChemin(chemin, (large[0] + large[1]) / 2);
         volumes.push({
             id,
             nom,
-            texte: [nom, `${texteLimite(lo)}–${texteLimite(up)}`].filter(Boolean).join(' · '),
             couleur: couleurZone(nom, segs[0], rdp),
             rdp,
             bas: lo,
             haut,
             faces,
             aretes,
-            centre: [mil.p[0], mil.p[1], hauteurScene((Math.max(lo, mil.sol) + haut) / 2, exag)],
         });
         if (nom) textes.push(...textesZone);
     });
@@ -297,37 +296,81 @@ function textesNuages(nuages, chemin, exag, plafondFt) {
     return textes;
 }
 
-export function pointGraphiqueSurCoupe([u, v], chemin, exag, plafondFt, plancherFt = 0) {
+export function pointGraphiqueSurCoupe([u, v], chemin, exag, plafondFt, plancherFt = 0, i = segmentA(chemin, u / GRAPHIQUE_NUAGES.largeur)) {
     const { largeur: W, hauteur: H } = GRAPHIQUE_NUAGES;
-    const pos = positionSurChemin(chemin, u / W);
-    return [pos.p[0], pos.p[1], hauteurScene(plafondFt - (plafondFt - plancherFt) * v / H, exag)];
+    const z = hauteurScene(plafondFt - (plafondFt - plancherFt) * v / H, exag);
+    const a = chemin.xy[i], b = chemin.xy[i + 1];
+    if (!a) return [0, 0, z];
+    const f0 = chemin.fr[i], f1 = chemin.fr[i + 1];
+    if (!b || !(f1 > f0)) return [a[0], a[1], z];
+    const t = (u / W - f0) / (f1 - f0);
+    return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, z];
+}
+
+export function pointRecul(chemin, i, part) {
+    const arr = chemin.arriere || chemin.xy;
+    const a = chemin.xy[i], b = chemin.xy[i + 1] || a, c = arr[i], d = arr[i + 1] || c;
+    const fx = (a[0] + b[0]) / 2, fy = (a[1] + b[1]) / 2;
+    return [fx + ((c[0] + d[0]) / 2 - fx) * part, fy + ((c[1] + d[1]) / 2 - fy) * part, 0];
+}
+
+function boitesU(chemins) {
+    return chemins.flatMap(c => (c?.sous || []).map(poly => ({
+        poly,
+        u0: Math.min(...poly.map(q => q[0])),
+        u1: Math.max(...poly.map(q => q[0])),
+    })));
 }
 
 export function nuagesSurCoupe(nuages, chemin, exag, plafondFt, plancherFt = 0) {
     const samples = (nuages?.samples || []).filter(s => Number.isFinite(s?.frac));
     const { largeur: W, hauteur: H } = GRAPHIQUE_NUAGES;
-    if (!samples.length || !(plafondFt > plancherFt)) return [];
+    if (!samples.length || !(plafondFt > plancherFt) || chemin.xy.length < 2) return [];
     const yOf = ft => H * (plafondFt - ft) / (plafondFt - plancherFt);
     const items = dispositionNuages({
         index: indexerNuages(samples), groupesCb: groupesCb(samples), plotW: W, x0: 0, xOf: f => f * W, yOf, padT: 0, plotH: H, creer: () => new CheminEnregistre(),
-    });
-    const sur = pt => pointGraphiqueSurCoupe(pt, chemin, exag, plafondFt, plancherFt);
-    const formes = chemins => chemins.flatMap(c => c.sous
-        .map(poly => rognerPolygone(poly, 0, 0, W, H))
-        .filter(poly => poly.length >= 3)
-        .map(poly => {
-            const fracMoy = poly.reduce((t, q) => t + q[0], 0) / poly.length / W;
-            const r = repereTexte(chemin, fracMoy);
-            const points = poly.map(sur);
-            const ancre = [0, 1, 2].map(i => points.reduce((t, q) => t + q[i], 0) / points.length);
-            return { points, ancre, normale: r.normale };
-        }));
-    return items.map(it => ({
-        type: it.type,
-        sous: formes([it.p]),
-        ombre: formes([it.ombre]),
-        ombreFoncee: it.ombreFoncee ? formes([it.ombreFoncee]) : [],
-    })).filter(n => n.sous.length);
+    }).map(it => ({ type: it.type, sous: boitesU([it.p]), ombre: boitesU([it.ombre]), ombreFoncee: boitesU([it.ombreFoncee]) }));
+    const dirs = chemin.dirs || directionsChemin(chemin.xy);
+    const m = MARGE_DECOUPE_NUAGE;
+    const morceaux = [];
+    for (let i = 0; i < chemin.xy.length - 1; i++) {
+        const f0 = chemin.fr[i], f1 = chemin.fr[i + 1];
+        if (!(f1 > f0)) continue;
+        const ua = f0 * W, ub = f1 * W;
+        const sur = q => pointGraphiqueSurCoupe(q, chemin, exag, plafondFt, plancherFt, i);
+        const decouper = boites => boites
+            .filter(x => x.u1 >= ua - m && x.u0 <= ub + m)
+            .map(x => rognerPolygone(x.poly, ua - m, 0, ub + m, H))
+            .filter(poly => poly.length >= 3)
+            .map(poly => poly.map(sur));
+        const cadre = [[ua, 0], [ub, 0], [ub, H], [ua, H]].map(sur);
+        items.forEach(it => {
+            const sous = decouper(it.sous);
+            if (!sous.length) return;
+            const pts = sous.flat();
+            morceaux.push({
+                type: it.type,
+                segment: i,
+                frac: (f0 + f1) / 2,
+                ancre: [0, 1, 2].map(k => pts.reduce((t, q) => t + q[k], 0) / pts.length),
+                normale: droite(dirs[i]),
+                repere: pointRecul(chemin, i, RECUL_NUAGE),
+                cadre,
+                sous,
+                ombre: decouper(it.ombre),
+                ombreFoncee: decouper(it.ombreFoncee),
+            });
+        });
+    }
+    return morceaux;
+}
+
+function textesCb(nuages, chemin, exag, plafondFt) {
+    const samples = (nuages?.samples || []).filter(s => Number.isFinite(s?.frac)).sort((a, b) => a.frac - b.frac);
+    const libelle = (I18N[state.lang] || I18N.fr).elevCbPossible;
+    return groupesCb(samples).filter(g => Number.isFinite(g.frac)).map(g => texteSurCoupe(chemin, exag, g.frac, Math.min(Math.max(g.sommetFt, SOMMET_CB_MIN_FT), plafondFt), {
+        texte: libelle, style: 'cb', couleur: COULEUR_CB, vertical: 'bas', decalage: [0, -ECART_TEXTE_PX],
+    }));
 }
 
 function trajectoire(chemin, legPts, exag, regFt, legalFt, noTerrain) {
@@ -390,6 +433,10 @@ function textesRoute(chemin, exag, plancherFt, tournants, depart, arrivee, distT
 }
 
 export function grilleSurCoupe(chemin, ft, exag) {
+    return grilleIndexee(chemin, ft, exag).map(g => g.segment);
+}
+
+function grilleIndexee(chemin, ft, exag) {
     const segments = [];
     const z = hauteurScene(ft, exag);
     for (let i = 0; i < chemin.xy.length - 1; i++) {
@@ -400,7 +447,7 @@ export function grilleSurCoupe(chemin, ft, exag) {
         else if (ft <= sb) tb = (ft - sa) / (sb - sa);
         const a = chemin.xy[i], b = chemin.xy[i + 1];
         const at = t => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, z];
-        segments.push([at(ta), at(tb)]);
+        segments.push({ segment: [at(ta), at(tb)], i });
     }
     return segments;
 }
@@ -410,7 +457,10 @@ function reperesCoupe(chemin, exag, plafondFt, plancherFt, tournants) {
     const z = ft => hauteurScene(ft, exag);
     const p0 = chemin.xy[0];
     return {
-        grille: graduationsFt(plafondFt, plancherFt).filter(ft => ft > plancherFt).map(ft => ({ ft, segments: grilleSurCoupe(chemin, ft, exag) })),
+        grille: graduationsFt(plafondFt, plancherFt).filter(ft => ft > plancherFt).map(ft => {
+            const g = grilleIndexee(chemin, ft, exag);
+            return { ft, segments: g.map(x => x.segment), reperes: g.map(x => pointRecul(chemin, x.i, RECUL_GRILLE)) };
+        }),
         mat: [[p0[0], p0[1], z(plancherFt)], [p0[0], p0[1], z(plafondFt)]],
         verticales: tournants.map(t => {
             const pos = positionSurChemin(chemin, t.frac);
@@ -506,9 +556,8 @@ export function construireCoupe({ profile, waypoints = null, legProfilePts = nul
     const zBase = z(plancher);
     const sol = { coins: sol0.coins.map(([x, y]) => [x, y, zBase]) };
     const relief = reliefPlein(chemin, z, zBase);
-    const espaces = panneauxEspaces(zones, chemin, exag, plafond);
-    const nuagesTextes = textesNuages(nuages, chemin, exag, plafond);
-    const nuagesFormes = nuagesSurCoupe(nuages, chemin, exag, plafond, plancher);
+    const avecRoute = profilPoints.length > 0;
+    const espaces = avecRoute ? panneauxEspaces(zones, chemin, exag, plafond) : { volumes: [], textes: [] };
     const tournants = pointsTournants(profilPoints, waypoints);
     const distTotalNm = profileLengthKm(profilPoints) / KM_PAR_NM;
     const branches = altitudesBranches(legSegs, legProfilePts, cruiseFt);
@@ -519,19 +568,19 @@ export function construireCoupe({ profile, waypoints = null, legProfilePts = nul
     return {
         repere,
         relief,
-        reliefPlat: false,
         noTerrain: sansRelief,
         volumes: espaces.volumes,
-        nuages: nuagesFormes,
-        trajectoire: trajectoire(chemin, legPts, exag, clearanceRegFt, clearanceLegalFt, sansRelief),
+        nuages: nuagesSurCoupe(nuages, chemin, exag, plafond, plancher),
+        trajectoire: avecRoute ? trajectoire(chemin, legPts, exag, clearanceRegFt, clearanceLegalFt, sansRelief) : null,
         sol,
         reperes: reperesCoupe(chemin, exag, plafond, plancher, tournants),
-        textes: profilPoints.length ? [
+        textes: avecRoute ? [
             ...textesRoute(chemin, exag, plancher, tournants, depart, arrivee, distTotalNm),
             ...textesGraduations(chemin, exag, plafond, plancher),
             ...espaces.textes,
             ...textesAltitudes(branches, chemin, exag),
-            ...nuagesTextes,
+            ...textesNuages(nuages, chemin, exag, plafond),
+            ...textesCb(nuages, chemin, exag, plafond),
         ] : [],
         cadre,
         exag,

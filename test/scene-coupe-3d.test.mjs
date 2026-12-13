@@ -8,8 +8,10 @@ import {
     construireCoupe, pointProche, zonesAuPoint, assemblerDonneesCoupe, exagerationCoupe, azimutLateral, plafondCoupe, graduationsFt,
     bandeSurRideau, positionSurChemin, EXAGERATION_MIN, EXAGERATION_MAX, RAPPORT_RIDEAU, DECALAGE_TROIS_QUARTS, nuagesSurCoupe, pointGraphiqueSurCoupe, GRAPHIQUE_NUAGES,
     profondeurCoupe, decalerChemin, dalleSurCoupe, repereTexte, altitudesBranches, pointsTournants, grilleSurCoupe,
-    RAPPORT_PROFONDEUR, PROFONDEUR_MIN_KM, PROFONDEUR_MAX_KM, ONGLET_MAX,
+    RAPPORT_PROFONDEUR, PROFONDEUR_MIN_KM, PROFONDEUR_MAX_KM, ONGLET_MAX, pointRecul, RECUL_NUAGE, RECUL_GRILLE,
 } from '../js/scene-coupe-3d.js';
+import { I18N, state } from '../js/core.js';
+import { COULEUR_CB, SOMMET_CB_MIN_FT } from '../js/nuages-formes.js';
 
 const route = (n, lonFin = 2.5, lat = 45, elevFt = 500) => Array.from({ length: n }, (_, i) => ({ lat, lon: 2 + (lonFin - 2) * i / (n - 1), elevFt, frac: i / (n - 1) }));
 const groupe = (nom, segs, extra = {}) => ({
@@ -115,7 +117,9 @@ describe('coupe 3D : panneaux des espaces de la coupe 2D', () => {
         const v = s.volumes[0];
         assert.ok(proche(zMin(sommetsVolume(v)), hauteurScene(1500, s.exag)));
         assert.ok(proche(zMax(sommetsVolume(v)), hauteurScene(6500, s.exag)));
-        assert.equal(v.texte, 'TMA TEST · 1500 ft–6500 ft');
+        assert.deepEqual(s.textes.filter(t => t.style === 'limites').map(t => t.texte), [`${texteLimite(1500)} – ${texteLimite(6500)}`]);
+        assert.equal(v.texte, undefined);
+        assert.equal(v.centre, undefined);
         assert.ok(v.aretes.every(a => !a.pointille));
     });
     test('secteurs d\'un même groupe : comme la 2D, un rectangle de g.lo à g.up sur chaque plage, séparateur en pointillé', () => {
@@ -136,7 +140,7 @@ describe('coupe 3D : panneaux des espaces de la coupe 2D', () => {
         assert.equal(sep.length, 1);
         assert.ok(sep[0].pointille && Math.abs(sep[0].points[0][0] - x0 - 0.3 * L) < 0.01 * L);
         assert.ok(proche(sep[0].points[0][2], hauteurScene(1500, s.exag)) && proche(sep[0].points[1][2], hauteurScene(5500, s.exag)));
-        assert.equal(s.volumes[0].texte, 'TMA SECTEURS · 1500 ft–5500 ft');
+        assert.deepEqual(s.textes.filter(t => t.style === 'limites').map(t => t.texte), [`${texteLimite(1500)} – ${texteLimite(5500)}`]);
     });
     test('deux plages d\'un groupe : deux rectangles aux mêmes limites g.lo et g.up', () => {
         const g = { ...groupe('CTR DOUBLE', [{ fa: 0.1, fb: 0.2, lo: 0, up: 1500 }, { fa: 0.6, fb: 0.7, lo: 0, up: 2500 }]), lo: 0, up: 2500 };
@@ -171,7 +175,7 @@ describe('coupe 3D : panneaux des espaces de la coupe 2D', () => {
     test('plancher SFC : jamais sous le relief', () => {
         const s = construireCoupe({ profile: { points: route(21, 2.5, 45, 1200) }, zones: [groupe('CTR TEST', [{ fa: 0.4, fb: 0.6, lo: 0, up: 2500 }])], cruiseFt: 3000, plafondFt: 5000 });
         assert.ok(proche(zMin(sommetsVolume(s.volumes[0])), hauteurScene(1200, s.exag)));
-        assert.equal(s.volumes[0].texte, 'CTR TEST · SFC–2500 ft');
+        assert.deepEqual(s.textes.filter(t => t.style === 'limites').map(t => t.texte), [`${texteLimite(0)} – ${texteLimite(2500)}`]);
     });
     test('couleurs de la carte, R/D/P en rouge', () => {
         const zones = [groupe('LF-R 45', [{ fa: 0.1, fb: 0.2, lo: 0, up: 3000 }]), groupe('CTR TEST', [{ fa: 0.4, fb: 0.6, lo: 0, up: 2500, cls: 'D' }])];
@@ -203,11 +207,11 @@ describe('coupe 3D : nuages et trajectoire comme la 2D', () => {
     test('nuages dessinés comme la 2D sur la face avant, sans dalle ; base écrite à la base de la 2D, sous le plafond', () => {
         const s = construireCoupe({ profile, cruiseFt: 3000, plafondFt: 6000, nuages: { samples: [{ frac: 0.2, levels: niveaux }, { frac: 0.8, levels: niveaux }] } });
         assert.equal(s.dalles, undefined);
-        assert.ok(s.nuages.length > 0 && s.nuages.every(n => n.sous.length && n.sous.every(f => f.points.length >= 3)));
+        assert.ok(s.nuages.length > 0 && s.nuages.every(n => n.sous.length && n.sous.every(f => f.length >= 3)));
         const y0 = s.repere.versXY(profile.points[0].lat, profile.points[0].lon)[1];
-        const ys = s.nuages.flatMap(n => n.sous.flatMap(f => f.points.map(p => Math.abs(p[1] - y0))));
+        const ys = s.nuages.flatMap(n => n.sous.flatMap(f => f.map(p => Math.abs(p[1] - y0))));
         assert.ok(Math.max(...ys) < s.profondeurKm, 'nuages à plat sur la face avant, pas en épaisseur');
-        const zs = s.nuages.flatMap(n => n.sous.flatMap(f => f.points.map(p => p[2])));
+        const zs = s.nuages.flatMap(n => n.sous.flatMap(f => f.map(p => p[2])));
         assert.ok(Math.max(...zs) <= hauteurScene(6000, s.exag) + 1e-9, 'rogné au plafond de la coupe');
         const txt = s.textes.filter(t => t.style === 'nuage');
         assert.deepEqual(txt.map(t => t.texte), ['2.500 ft', '2.500 ft']);
@@ -237,9 +241,9 @@ describe('coupe 3D : nuages et trajectoire comme la 2D', () => {
         assert.ok(proche(au(0.5, s.plancherFt)[2], hauteurScene(s.plancherFt, s.exag), 1e-9));
         const nuages = { samples: [0, 0.5, 1].map(frac => ({ frac, levels: [{ hPa: 925, altFt: 3000, cover: 100 }] })) };
         const avecNuages = construireCoupe({ profile, cruiseFt: 3000, plafondFt: 6000, nuages });
-        const zs = avecNuages.nuages.flatMap(n => n.sous.flatMap(f => f.points.map(p => p[2])));
+        const zs = avecNuages.nuages.flatMap(n => n.sous.flatMap(f => f.map(p => p[2])));
         assert.ok(zs.some(z => Math.abs(z - hauteurScene(3000, s.exag)) < hauteurScene(600, s.exag)), 'nuages autour de l\'altitude du niveau');
-        assert.ok(avecNuages.nuages.every(n => n.sous.every(g => proche(Math.hypot(g.normale[0], g.normale[1]), 1, 1e-9))), 'normale de la branche pour masquer les nuages vus de dos');
+        assert.ok(avecNuages.nuages.every(n => proche(Math.hypot(n.normale[0], n.normale[1]), 1, 1e-9)), 'normale de la branche pour masquer les nuages vus de dos');
         assert.deepEqual(nuagesSurCoupe(nuages, avecNuages.chemin, avecNuages.exag, 6000, avecNuages.plancherFt), avecNuages.nuages);
     });
     test('trajectoire sur le rideau : altitude du profil de vol, couleur de la marge', () => {
@@ -484,5 +488,72 @@ describe('coupe 3D : textes posés à plat sur la coupe', () => {
         const alt = s.textes.filter(t => t.style === 'altitude');
         assert.deepEqual(alt.map(t => t.texte), ['3000 ft', '3500 ft']);
         assert.ok(proche(alt[0].ancre[2], hauteurScene(3000, s.exag)) && alt[0].vertical === 'bas' && alt[0].decalage[1] < 0);
+    });
+});
+
+describe('coupe 3D : nuages découpés par segment, mention CB, route vide', () => {
+    const coude = Array.from({ length: 21 }, (_, i) => {
+        const t = i / 20;
+        return t <= 0.5 ? { lat: 45, lon: 2 + t, elevFt: 400, frac: t } : { lat: 45 + (t - 0.5), lon: 2.5, elevFt: 400, frac: t };
+    });
+    const couche = { samples: [0, 0.25, 0.5, 0.75, 1].map(frac => ({ frac, levels: [{ hPa: 925, altFt: 2500, cover: 100 }] })) };
+    test('chaque morceau de nuage reste dans le plan de son segment : profondeur locale, normale de la branche', () => {
+        const s = construireCoupe({ profile: { points: coude }, cruiseFt: 3000, plafondFt: 6000, nuages: couche });
+        const { xy, fr } = s.chemin;
+        assert.ok(s.nuages.length > 10, 'un morceau par segment couvert');
+        assert.ok(new Set(s.nuages.map(n => n.segment)).size > 10);
+        s.nuages.forEach(n => {
+            const a = xy[n.segment], b = xy[n.segment + 1];
+            const sur = p => Math.abs((b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0])) / Math.hypot(b[0] - a[0], b[1] - a[1]);
+            n.sous.flat().forEach(p => assert.ok(sur(p) < 1e-6, `segment ${n.segment}`));
+            assert.ok(proche(n.frac, (fr[n.segment] + fr[n.segment + 1]) / 2));
+            assert.deepEqual(n.repere, pointRecul(s.chemin, n.segment, RECUL_NUAGE));
+            assert.ok(proche(n.cadre[0][0], a[0], 1e-9) && proche(n.cadre[1][0], b[0], 1e-9));
+            assert.ok(proche(n.cadre[0][2], hauteurScene(6000, s.exag), 1e-9) && proche(n.cadre[2][2], hauteurScene(s.plancherFt, s.exag), 1e-9));
+        });
+        const avant = s.nuages.find(n => n.frac < 0.5), apres = s.nuages.find(n => n.frac > 0.5);
+        assert.ok(Math.abs(avant.normale[0]) < 1e-6 && Math.abs(apres.normale[1]) < 1e-6, 'normale propre à chaque branche du coude');
+    });
+    test('point de tri en retrait sur la coupe : entre la face avant et le milieu du dessus', () => {
+        const s = construireCoupe({ profile: { points: route(11) }, cruiseFt: 3000 });
+        const { xy, arriere } = s.chemin;
+        const r = pointRecul(s.chemin, 3, 0.4);
+        const av = [(xy[3][0] + xy[4][0]) / 2, (xy[3][1] + xy[4][1]) / 2], ar = [(arriere[3][0] + arriere[4][0]) / 2, (arriere[3][1] + arriere[4][1]) / 2];
+        assert.ok(proche(r[0], av[0] + 0.4 * (ar[0] - av[0]), 1e-9) && proche(r[1], av[1] + 0.4 * (ar[1] - av[1]), 1e-9));
+        assert.ok(RECUL_NUAGE > 0 && RECUL_NUAGE < RECUL_GRILLE && RECUL_GRILLE < 0.5, 'nuage derrière la face avant, grille sous les nuages comme la 2D, dessus du relief derrière les deux');
+        s.reperes.grille.forEach(g => assert.equal(g.reperes.length, g.segments.length));
+    });
+    test('CB possible : texte de la 2D, même clé et même couleur, au-dessus de la tour, vu seulement de face', () => {
+        const niveaux = [{ hPa: 925, altFt: 2500, cover: 90 }, { hPa: 850, altFt: 5000, cover: 90 }, { hPa: 700, altFt: 10000, cover: 90 }];
+        const samples = [0, 0.25, 0.5, 0.75, 1].map((frac, i) => ({ frac, levels: niveaux, cape: i === 2 ? 1500 : 0, weatherCode: i === 2 ? 95 : 0 }));
+        const langue = state.lang;
+        try {
+            state.lang = 'fr';
+            const s = construireCoupe({ profile: { points: route(21) }, cruiseFt: 3000, plafondFt: 8000, nuages: { samples } });
+            const cb = s.textes.filter(t => t.style === 'cb');
+            assert.equal(cb.length, 1);
+            assert.equal(cb[0].texte, I18N.fr.elevCbPossible);
+            assert.equal(cb[0].couleur, COULEUR_CB);
+            assert.ok(proche(cb[0].ancre[0], positionSurChemin(s.chemin, 0.5).p[0], 1e-9));
+            assert.ok(proche(cb[0].ancre[2], hauteurScene(Math.min(SOMMET_CB_MIN_FT, 8000), s.exag), 1e-9), 'en haut de la tour, rognée au plafond');
+            assert.ok(cb[0].vertical === 'bas' && cb[0].decalage[1] < 0, 'écrit au-dessus');
+            assert.ok(cb[0].normale && Math.hypot(cb[0].normale[0], cb[0].normale[1]) > 0.99, 'normale de la coupe pour le cacher vu de dos');
+            assert.ok(s.nuages.some(n => n.type === 'cb'));
+            state.lang = 'en';
+            const en = construireCoupe({ profile: { points: route(21) }, cruiseFt: 3000, plafondFt: 8000, nuages: { samples } });
+            assert.equal(en.textes.find(t => t.style === 'cb').texte, I18N.en.elevCbPossible);
+        } finally {
+            state.lang = langue;
+        }
+        const calme = construireCoupe({ profile: { points: route(21) }, cruiseFt: 3000, plafondFt: 8000, nuages: { samples: samples.map(x => ({ ...x, cape: 0, weatherCode: 0 })) } });
+        assert.equal(calme.textes.filter(t => t.style === 'cb').length, 0);
+    });
+    test('profil sans aucun point valide : ni panneau, ni nuage, ni trajectoire parasites à l\'origine', () => {
+        const invalides = [{ lat: NaN, lon: 2, elevFt: 0, frac: 0 }, { lat: 45, lon: null, elevFt: 0, frac: 1 }];
+        const s = construireCoupe({ profile: { points: invalides }, zones: [groupe('TMA TEST', [{ fa: 0.2, fb: 0.6, lo: 1500, up: 4500 }])], nuages: couche, cruiseFt: 3000 });
+        assert.deepEqual(s.volumes, []);
+        assert.deepEqual(s.nuages, []);
+        assert.equal(s.trajectoire, null);
+        assert.deepEqual(s.textes, []);
     });
 });

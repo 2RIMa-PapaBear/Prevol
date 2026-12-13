@@ -7,7 +7,7 @@ import {
     familleColonne, groupesCb, nuagesHautsPresents, indexerNuages, SEUIL_MASSE_PCT,
 } from './cloud-section.js';
 import { initialBearingDeg } from './geo.js';
-import { dispositionNuages, COULEURS_NUAGE, LARGEUR_CONTOUR_NUAGE } from './nuages-formes.js';
+import { dispositionNuages, COULEURS_NUAGE, LARGEUR_CONTOUR_NUAGE, COULEUR_CB } from './nuages-formes.js';
 export { fracSurProfil };
 
 const PAD = { top: 18, right: 16, bottom: 28, left: 52 };
@@ -125,7 +125,7 @@ function _bulleSurvol3d(info) {
     if (info.zones?.length) ligne(info.zones.join(', '));
     _bulle3d.hidden = false;
 }
-async function _entrer3d() {
+async function _entrer3d(reprise = null) {
     const jeton = ++_jeton3d;
     const brut = donneesCoupe();
     if (!brut || !_conteneur) return;
@@ -151,6 +151,7 @@ async function _entrer3d() {
         hote.appendChild(_bulle3d);
         _vue3d = ui.monterVue3d(hote, scene, {
             onSurvol: (s) => _bulleSurvol3d(s && Number.isFinite(s.frac) ? scn.pointProche(scene, s.frac) : null),
+            reprise,
         });
     } catch (e) {
         if (jeton === _jeton3d) {
@@ -226,8 +227,9 @@ export function setCloudSection(sec, profileRef) {
         if (_canvas.style.height !== h) _canvas.style.height = h;
     }
     if (_hote3d) {
+        const reprise = _vue3d?.reprise?.() ?? null;
         _quitter3d(false);
-        _entrer3d();
+        _entrer3d(reprise);
         return;
     }
     _draw();
@@ -614,7 +616,7 @@ function _imageNuages(cw, ch, dpr, xOf, yOf, plotW, plotH, padT, yMin, yMax) {
         cs.lineJoin = 'round';
         cs.strokeStyle = 'rgba(255,255,255,0.9)';
         cs.strokeText(tr.elevCbPossible, xTxt, padT + 14);
-        cs.fillStyle = '#A32D2D';
+        cs.fillStyle = COULEUR_CB;
         cs.fillText(tr.elevCbPossible, xTxt, padT + 14);
     }
     _nuagesImg = { cle, canvas: sortie };

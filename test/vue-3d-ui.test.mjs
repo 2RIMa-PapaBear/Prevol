@@ -4,21 +4,22 @@ import { camera, projeter } from '../js/manche-a-air.js';
 import { elementsDessin, rgbDeHex, fracSurvol, cadrageInitial, retenirEtiquettes, prioriteVolume, vueDepart, hauteurCanvas, styleVolume, teinteHypsometrique, rapportCoupe, eclaircirReperes, etatApresRedimension, survolApresAppui, legendeRelief,
     ajusterCadre, pointsTextesCadre, mesureParDefaut, boiteGlyphe, glyphe3d, tientDans, faceTexteVisible, placerTexte, prioriteTexte, textesEcran,
     policeTexte, couleurTexte, faceCachee, polygonesSeRecouvrent,
-    intentionGeste, aBouge, estDoubleAppui, appliquerRotation, appliquerInclinaison, appliquerTorsion, appliquerZoom, appliquerDeplacement, limitesDeplacement, borneCible, geste2Doigts, appliquerGeste2Doigts } from '../js/vue-3d-ui.js';
+    intentionGeste, aBouge, estDoubleAppui, appliquerRotation, appliquerInclinaison, appliquerTorsion, appliquerZoom, appliquerDeplacement, limitesDeplacement, borneCible, geste2Doigts, appliquerGeste2Doigts,
+    profondeurSol, elargirPolygone, etatPremierCadrage, glisseApresLacher, facteurMolette } from '../js/vue-3d-ui.js';
 import { RDP_COLOR } from '../js/espaces-decodage.js';
 import { construireCoupe } from '../js/scene-coupe-3d.js';
+import { COULEUR_CB } from '../js/nuages-formes.js';
 
 const carre = (x, y, z, d = 1) => [[x - d, y - d, z], [x + d, y - d, z], [x + d, y + d, z], [x - d, y + d, z]];
 const sceneTest = () => ({
     exag: 3,
-    reliefPlat: false,
     relief: {
         sommets: [[-5, -5, 0], [5, 5, 2]],
         facettes: [{ coins: carre(0, 0, 0, 4), altMoyFt: 1000 }, { coins: carre(2, 2, 0.5, 1), altMoyFt: 9000 }],
     },
     volumes: [
-        { id: 'a', nom: 'TMA A', texte: 'TMA A · D · 3500 ft–FL115', couleur: '#0570C3', faces: [carre(0, 0, 1), carre(0, 0, 2)], centre: [0, 0, 1.5] },
-        { id: 'b', nom: 'CTR B', texte: 'CTR B · D', couleur: '#DC2626', faces: [carre(3, 3, 1)], centre: [3, 3, 1] },
+        { id: 'a', nom: 'TMA A', couleur: '#0570C3', faces: [carre(0, 0, 1), carre(0, 0, 2)], aretes: [] },
+        { id: 'b', nom: 'CTR B', couleur: '#DC2626', faces: [carre(3, 3, 1)], aretes: [] },
     ],
     nuages: [],
     trajectoire: { axe: [[[-1, 0, 1], [1, 0, 1]]], couleurs: ['#4ADE80'] },
@@ -40,10 +41,14 @@ describe('elementsDessin', () => {
         s.volumes.push({ id: 'z', nom: 'Z', couleur: '#0570C3', faces: [carre(0, 0, 500)] });
         assert.equal(elementsDessin(s, cam(), {}).filter(e => e.id === 'z').length, 0);
     });
-    test('volumes : remplissage très léger et contour', () => {
-        const v = elementsDessin(sceneTest(), cam(), {}).find(e => e.type === 'espace');
+    test('volumes : remplissage très léger sans trait, contour porté par les arêtes', () => {
+        const s = sceneTest();
+        s.volumes[0].aretes = [{ points: [[-1, 0, 1], [1, 0, 1]], pointille: false, arriere: false }];
+        const els = elementsDessin(s, cam(), {});
+        const v = els.find(e => e.type === 'espace');
         assert.equal(v.alpha, 0.07);
-        assert.equal(v.trait.alpha, 0.85);
+        assert.equal(v.trait, null);
+        assert.equal(els.find(e => e.type === 'arete').trait.alpha, 0.85);
     });
     test('relief plein, points projetés finis', () => {
         const els = elementsDessin(sceneTest(), cam(), {});
@@ -116,7 +121,7 @@ describe('coupe sur le tracé', () => {
     const zone = (fa, fb, lo, up) => ({ name: 'TMA TEST', lo, up, ranges: [[fa, fb]], segs: [{ fa, fb, lo, up, cls: 'D', zone: 'TMA TEST' }] });
     test('vue initiale : trois quarts au-dessus', () => {
         assert.deepEqual(vueDepart({ azimutVue: 123 }), { azimut: 123, elevation: 40 });
-        assert.deepEqual(vueDepart({}), { azimut: 200, elevation: 30 });
+        assert.deepEqual(vueDepart({}), { azimut: 0, elevation: 40 });
     });
     [[48, 3.5], [46.5, 2], [47, 0.6], [49.2, 3.1]].forEach(([lat, lon]) => {
         test(`cadrage vers ${lat},${lon} : départ à gauche, tout le rideau dans le canvas`, () => {
@@ -197,9 +202,8 @@ describe('coupe sur le tracé', () => {
         const relief = sc => elementsDessin(sc, c, { paliers: [[0, [0, 200, 0]], [9000, [200, 0, 0]]] }).find(e => e.type === 'relief').couleur;
         assert.notEqual(relief(scene), relief(connu));
     });
-    test('légende : relief inconnu ou hors ligne signalé', () => {
+    test('légende : relief inconnu signalé', () => {
         assert.equal(legendeRelief({ noTerrain: true }), 'relief3dInconnu');
-        assert.equal(legendeRelief({ reliefPlat: true }), 'relief3dIndispo');
         assert.equal(legendeRelief({}), null);
     });
     test('volumes du rideau en contours : remplissage très léger, R/D/P en rouge marqué', () => {
@@ -541,5 +545,170 @@ describe('gestes de la vue 3D : déplacement, rotation, inclinaison', () => {
         e = appliquerZoom(e, 0.6, vue, null, 300, 200);
         assert.notDeepEqual(e, d);
         assert.deepEqual(d, copie);
+    });
+});
+
+describe('vue 3D : ordre de dessin des nuages sur une longue route', () => {
+    const n = 55;
+    const longue = Array.from({ length: n }, (_, i) => ({ lat: 45, lon: 2 + 1.27 * i / (n - 1), elevFt: 300 + 2400 * Math.max(0, 1 - Math.abs(i - 8) / 5), frac: i / (n - 1) }));
+    const couche = { samples: [0, 0.25, 0.5, 0.75, 1].map(frac => ({ frac, levels: [{ hPa: 925, altFt: 2500, cover: 100 }] })) };
+    const zone = { name: 'TMA TEST', lo: 1500, up: 4500, ranges: [[0.1, 0.9]], segs: [{ fa: 0.1, fb: 0.9, lo: 1500, up: 4500, cls: 'D', zone: 'TMA TEST' }] };
+    const scene = construireCoupe({ profile: { points: longue }, cruiseFt: 2500, plafondFt: 6000, nuages: couche, zones: [zone] });
+    const { etat, cible, focale } = cadrageInitial(scene, 900, 400);
+    const c = camera({ azimut: etat.azimut, elevation: etat.elevation, distance: etat.distance, cible, focale, cx: 450, cy: 200 });
+    const els = elementsDessin(scene, c, {});
+    const rang = new Map(els.map((e, i) => [e, i]));
+    const nuages = els.filter(e => e.type === 'nuage');
+    const xy = scene.chemin.xy;
+    const procheFrac = profondeurSol([...xy[0], 0], c) < profondeurSol([...xy[n - 1], 0], c) ? 0 : 1;
+    const loin = f => Math.abs(f - procheFrac) > 0.5;
+
+    test('un morceau de nuage par segment, sur toute la longueur', () => {
+        assert.ok(nuages.length >= n - 2);
+        assert.ok(nuages.some(e => loin(e.frac)) && nuages.some(e => !loin(e.frac)));
+    });
+    test('la ligne de vol passe toujours devant les nuages de son segment, aux deux bouts de la route', () => {
+        nuages.forEach(e => {
+            const ruban = els.find(r => r.type === 'ruban' && r.index === e.segment);
+            assert.ok(rang.get(ruban) > rang.get(e), `segment ${e.segment}`);
+        });
+    });
+    test('les bords avant des espaces passent devant les nuages qu\'ils traversent', () => {
+        const dedans = (q, [x, y]) => {
+            let signe = 0;
+            for (let i = 0; i < q.length; i++) {
+                const a = q[i], b = q[(i + 1) % q.length];
+                const v = (b[0] - a[0]) * (y - a[1]) - (b[1] - a[1]) * (x - a[0]);
+                if (Math.abs(v) < 1e-9) continue;
+                if (signe && Math.sign(v) !== signe) return false;
+                signe = Math.sign(v);
+            }
+            return true;
+        };
+        const avant = els.filter(e => e.type === 'arete' && !e.arriere);
+        let paires = 0;
+        nuages.forEach(e => avant.filter(a => a.points.every(p => dedans(e.cadre, p))).forEach(a => {
+            paires++;
+            assert.ok(rang.get(a) > rang.get(e), `segment ${e.segment}`);
+        }));
+        assert.ok(paires > 20, `${paires} bords vérifiés`);
+    });
+    test('le relief proche couvre les nuages lointains, le relief du segment couvre le bas de son nuage, le dessus du segment reste derrière', () => {
+        const relief = els.filter(e => e.type === 'relief');
+        nuages.filter(e => loin(e.frac)).forEach(e => {
+            relief.filter(r => !loin(r.frac)).forEach(r => assert.ok(rang.get(r) > rang.get(e), `nuage ${e.frac} / relief ${r.frac}`));
+        });
+        nuages.forEach(e => {
+            const memes = relief.filter(r => Math.abs(r.frac - e.frac) < 1e-9);
+            const avant = memes.find(r => r.face === 'avant'), dessus = memes.find(r => r.face === 'dessus');
+            if (avant) assert.ok(rang.get(avant) > rang.get(e), `avant ${e.segment}`);
+            if (dessus) assert.ok(rang.get(dessus) < rang.get(e), `dessus ${e.segment}`);
+        });
+    });
+    test('nuage dessiné dans le cadre de son segment, élargi d\'un pixel pour ne pas laisser de couture', () => {
+        nuages.forEach(e => assert.ok(e.cadre.length >= 3 && e.cadre.every(([x, y]) => Number.isFinite(x) && Number.isFinite(y))));
+        const carre = [[0, 0], [10, 0], [10, 10], [0, 10]];
+        const attendu = [[-1, -1], [11, -1], [11, 11], [-1, 11]];
+        [carre, [...carre].reverse()].forEach((q, k) => {
+            const r = elargirPolygone(q, 1);
+            (k ? [...attendu].reverse() : attendu).forEach((p, i) => assert.ok(Math.abs(r[i][0] - p[0]) < 1e-9 && Math.abs(r[i][1] - p[1]) < 1e-9, `${r[i]}`));
+        });
+        assert.deepEqual(elargirPolygone([[0, 0], [1, 1]], 1), [[0, 0], [1, 1]]);
+    });
+    test('profondeur de tri horizontale : la hauteur ne change pas l\'ordre des éléments de la face avant', () => {
+        assert.equal(profondeurSol([3, 4, 0], c), profondeurSol([3, 4, 50], c));
+        assert.ok(profondeurSol([...xy[n - 1 - procheFrac * (n - 1)], 0], c) > profondeurSol([...xy[procheFrac * (n - 1)], 0], c));
+    });
+});
+
+describe('vue 3D : mention CB, reprise de la vue, gestes', () => {
+    const route = Array.from({ length: 21 }, (_, i) => ({ lat: 48, lon: 2 + 0.5 * i / 20, elevFt: 400, frac: i / 20 }));
+    const niveaux = [{ hPa: 925, altFt: 2500, cover: 90 }, { hPa: 850, altFt: 5000, cover: 90 }, { hPa: 700, altFt: 10000, cover: 90 }];
+    const orage = { samples: [0, 0.25, 0.5, 0.75, 1].map((frac, i) => ({ frac, levels: niveaux, cape: i === 2 ? 1500 : 0, weatherCode: i === 2 ? 95 : 0 })) };
+    const camDe = (scene, l, h, decalage = 0) => {
+        const { etat, cible, focale, kmParPx } = cadrageInitial(scene, l, h);
+        return { etat, k: kmParPx, c: camera({ azimut: etat.azimut + decalage, elevation: etat.elevation, distance: etat.distance, cible, focale, cx: l / 2, cy: h / 2 }) };
+    };
+    test('« CB possible » écrit en premier, dans la couleur de la 2D, caché vu de dos', () => {
+        const scene = construireCoupe({ profile: { points: route }, cruiseFt: 3000, plafondFt: 8000, nuages: orage });
+        const t = scene.textes.find(x => x.style === 'cb');
+        assert.ok(t);
+        assert.ok(prioriteTexte(t, scene) < prioriteTexte({ style: 'nom', role: 'depart' }, scene));
+        assert.equal(couleurTexte(t, { text: 'T', muted: 'M' }, scene), COULEUR_CB);
+        assert.equal(policeTexte('cb', 12), '700 12px "DM Mono", monospace');
+        const face = camDe(scene, 900, 400);
+        assert.ok(textesEcran(scene, face.c, face.k).some(e => e.t.style === 'cb'));
+        const dos = camDe(scene, 900, 400, 180);
+        assert.equal(textesEcran(scene, dos.c, dos.k).filter(e => e.t.style === 'cb').length, 0);
+        assert.ok(pointsTextesCadre(scene, face.k).length > pointsTextesCadre({ ...scene, textes: scene.textes.filter(x => x.style !== 'cb') }, face.k).length, 'la mention entre dans le cadrage initial');
+    });
+    test('nuages arrivés pendant la vue 3D : la vue du pilote est gardée, recalée sur le nouveau cadre ; première ouverture cadrée', () => {
+        const sans = construireCoupe({ profile: { points: route }, cruiseFt: 3000, plafondFt: 6000 });
+        const avec = construireCoupe({ profile: { points: route }, cruiseFt: 3000, plafondFt: 9000, nuages: orage });
+        const ancien = cadrageInitial(sans, 900, 400), nouveau = cadrageInitial(avec, 900, 400);
+        const pilote = { ...ancien.etat, azimut: ancien.etat.azimut + 70, elevation: 62, distance: ancien.etat.distance * 0.5, cible: ancien.etat.cible.map((v, i) => v + [3, -2, 0][i]) };
+        const e = etatPremierCadrage(nouveau, { etat: pilote, depart: ancien.etat });
+        assert.equal(e.azimut, pilote.azimut);
+        assert.equal(e.elevation, 62);
+        assert.ok(Math.abs(e.distance - nouveau.etat.distanceBase * 0.5) < 1e-9);
+        assert.equal(e.distanceBase, nouveau.etat.distanceBase);
+        e.cible.forEach((v, i) => assert.ok(Math.abs(v - (nouveau.etat.cible[i] + [3, -2, 0][i])) < 1e-9));
+        assert.deepEqual(etatPremierCadrage(nouveau, null), nouveau.etat);
+        assert.deepEqual(etatPremierCadrage(nouveau, { etat: null, depart: null }), nouveau.etat);
+    });
+    test('après un pincement, le doigt restant reprend le déplacement', () => {
+        const multi = { x: 0, y: 0, bouge: true, multi: true, intention: 'deplacer' };
+        assert.deepEqual(glisseApresLacher(multi, [[120, 80]]), { x: 120, y: 80, bouge: true, multi: false, intention: 'deplacer' });
+        assert.equal(glisseApresLacher(multi, []), null);
+        assert.equal(glisseApresLacher(multi, [[1, 1], [2, 2]]), multi);
+        const simple = { x: 5, y: 5, bouge: false, multi: false, intention: 'pivoter' };
+        assert.equal(glisseApresLacher(simple, [[5, 5]]), simple);
+    });
+    test('molette : un cran en lignes ou en pages zoome autant qu\'en pixels', () => {
+        assert.equal(facteurMolette(100, 0), Math.exp(100 * 0.0015));
+        assert.equal(facteurMolette(3, 1), facteurMolette(48, 0));
+        assert.equal(facteurMolette(1, 2, 400), facteurMolette(400, 0));
+        assert.ok(facteurMolette(-3, 1) < 1 && facteurMolette(3, 1) > 1);
+        assert.equal(facteurMolette(NaN, 0), 1);
+    });
+    const vue = { focale: 900, cx: 450, cy: 200 };
+    const camE = e => camera({ azimut: e.azimut, elevation: e.elevation, distance: e.distance, cible: e.cible, focale: vue.focale, cx: vue.cx, cy: vue.cy });
+    const solSous = (e, px, py) => {
+        const cam = camE(e);
+        const dir = [0, 1, 2].map(i => vue.focale * cam.avant[i] + (px - vue.cx) * cam.droite[i] + (vue.cy - py) * cam.haut[i]);
+        const s = (e.cible[2] - cam.position[2]) / dir[2];
+        return [0, 1, 2].map(i => cam.position[i] + s * dir[i]);
+    };
+    test('torsion à deux doigts : la scène tourne autour du milieu des doigts, pas du centre de l\'écran', () => {
+        const e = { azimut: 200, elevation: 40, distance: 60, distanceBase: 60, cible: [5, -3, 1] };
+        const avant = [[560, 260], [680, 300]];
+        const angle = 25 * Math.PI / 180;
+        const m = [620, 280];
+        const tourner = ([x, y]) => [m[0] + (x - m[0]) * Math.cos(angle) - (y - m[1]) * Math.sin(angle), m[1] + (x - m[0]) * Math.sin(angle) + (y - m[1]) * Math.cos(angle)];
+        const apres = avant.map(tourner);
+        const sous = solSous(e, m[0], m[1]);
+        const e2 = appliquerGeste2Doigts(e, avant, apres, vue);
+        assert.ok(Math.abs(e2.azimut - e.azimut) > 20);
+        const q = projeter(sous, camE(e2));
+        assert.ok(Math.abs(q.x - m[0]) < 1e-6 && Math.abs(q.y - m[1]) < 1e-6, `${q.x},${q.y}`);
+    });
+    test('déplacement avec le doigt au-dessus de l\'horizon (repli) : la scène suit le doigt, à droite et vers le bas', () => {
+        const e = { azimut: 200, elevation: 10, distance: 60, distanceBase: 60, cible: [5, -3, 1] };
+        const px = 450, py = 0;
+        const cam = camE(e);
+        const dirZ = vue.focale * cam.avant[2] + (vue.cy - py) * cam.haut[2];
+        assert.ok(dirZ > -0.02 * vue.focale, 'rayon au-dessus de l\'horizon : branche de repli');
+        const point = e.cible;
+        const avant = projeter(point, cam);
+        const droite = appliquerDeplacement(e, 40, 0, vue, null, px, py);
+        const qd = projeter(point, camE(droite));
+        assert.ok(Math.abs(qd.x - avant.x - 40) < 1e-6, `droite ${qd.x - avant.x}`);
+        assert.ok(Math.abs(qd.y - avant.y) < 1e-6);
+        const bas = appliquerDeplacement(e, 0, 30, vue, null, px, py);
+        const qb = projeter(point, camE(bas));
+        assert.ok(qb.y - avant.y > 10, `bas ${qb.y - avant.y}`);
+        assert.ok(Math.abs(qb.x - avant.x) < 1e-6);
+        const gauche = appliquerDeplacement(e, -40, 0, vue, null, px, py);
+        assert.ok(projeter(point, camE(gauche)).x < avant.x);
     });
 });

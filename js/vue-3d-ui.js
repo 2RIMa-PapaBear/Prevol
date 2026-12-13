@@ -1,12 +1,10 @@
-import { camera, projeter, projeterPolygone, projeterSegment, teinte, profondeurBrute, LUMIERE } from './manche-a-air.js';
+import { camera, projeter, projeterPolygone, projeterSegment, teinte, LUMIERE } from './manche-a-air.js';
 import { ELEVATION_VUE_COUPE, LIGNE_TEXTE_PX } from './scene-3d-commun.js';
 import { RDP_COLOR } from './espaces-decodage.js';
 import { themeTokens } from './night-mode.js';
 import { I18N, state } from './core.js';
 import { COULEURS_NUAGE, LARGEUR_CONTOUR_NUAGE } from './nuages-formes.js';
 
-const AZIMUT_DEPART = 200;
-const ELEVATION_DEPART = 30;
 const ELEVATION_MIN = 10;
 const ELEVATION_MAX = 80;
 const ZOOM_MIN = 0.3;
@@ -32,21 +30,23 @@ const ALPHA_CONTOUR = 0.07;
 const LARGEUR_TRAJECTOIRE = 4;
 const BIAIS_TRAJECTOIRE = 1.5;
 const BIAIS_ARETE = 0.3;
-const BIAIS_NUAGE = 1;
+const ELARGISSEMENT_NUAGE_PX = 1;
+const MITRE_MAX = 4;
+const PIXELS_PAR_LIGNE = 16;
+const ZOOM_PAR_PIXEL_MOLETTE = 0.0015;
 const POINTILLE = [4, 3];
 const ALPHA_ARRIERE = 0.5;
 const SEUIL_FACE_TEXTE = 0.2;
 const HAUTEUR_MIN_TEXTE_PX = 7;
 const TAILLE_TEXTE_DEFAUT = 12;
-const STYLES_HORS_COUPE = new Set(['graduation', 'nom', 'nm']);
-const GRAS = { nom: 700, altitude: 700, nuage: 700, zone: 600 };
+const STYLES_HORS_COUPE = new Set(['graduation', 'nom', 'nm', 'cb']);
+const GRAS = { nom: 700, altitude: 700, nuage: 700, cb: 700, zone: 600 };
 const PALIERS_DEFAUT = [[0, [120, 160, 104]], [1500, [176, 182, 120]], [3500, [184, 150, 108]], [7000, [150, 128, 116]]];
 
 const borne = (v, min, max) => Math.max(min, Math.min(max, v));
 
 export function vueDepart(scene) {
-    if (Number.isFinite(scene?.azimutVue)) return { azimut: scene.azimutVue, elevation: ELEVATION_VUE_COUPE };
-    return { azimut: AZIMUT_DEPART, elevation: ELEVATION_DEPART };
+    return { azimut: Number.isFinite(scene?.azimutVue) ? scene.azimutVue : 0, elevation: ELEVATION_VUE_COUPE };
 }
 
 export function hauteurCanvas(largeur, scene = null) {
@@ -184,6 +184,26 @@ export function etatApresRedimension(etat, cadre, ancienDepart = null) {
     return { ...etat, distance: cadre.etat.distanceBase * ratio, distanceBase: cadre.etat.distanceBase, cible: cadre.etat.cible.map((v, i) => v + decalage[i]) };
 }
 
+export function etatPremierCadrage(cadre, reprise = null) {
+    if (!reprise?.etat) return cadre.etat;
+    return etatApresRedimension(reprise.etat, cadre, reprise.depart);
+}
+
+export function glisseApresLacher(glisse, restants) {
+    if (!restants?.length) return null;
+    if (restants.length === 1 && glisse?.multi) {
+        const [x, y] = restants[0];
+        return { x, y, bouge: true, multi: false, intention: 'deplacer' };
+    }
+    return glisse;
+}
+
+export function facteurMolette(deltaY, deltaMode = 0, hauteurPage = 0) {
+    const d = Number.isFinite(deltaY) ? deltaY : 0;
+    const px = deltaMode === 1 ? d * PIXELS_PAR_LIGNE : deltaMode === 2 ? d * hauteurPage : d;
+    return Math.exp(px * ZOOM_PAR_PIXEL_MOLETTE);
+}
+
 export function survolApresAppui(pointerType, bouge) {
     return pointerType !== 'mouse' && !bouge;
 }
@@ -281,7 +301,9 @@ export function geste2Doigts(avant, apres) {
 export function appliquerGeste2Doigts(etat, avant, apres, vue = null, limites = null) {
     const g = geste2Doigts(avant, apres);
     const milieu = [(apres[0][0] + apres[1][0]) / 2, (apres[0][1] + apres[1][1]) / 2];
-    return appliquerZoom(appliquerInclinaison(appliquerTorsion(etat, g.angle), g.dy), g.zoom, vue, limites, milieu[0], milieu[1]);
+    const tourne = appliquerInclinaison(appliquerTorsion(etat, g.angle), g.dy);
+    const recale = vue ? recaler(tourne, etat, vue, milieu[0], milieu[1]) : tourne;
+    return appliquerZoom(recale, g.zoom, vue, limites, milieu[0], milieu[1]);
 }
 
 export function rgbDeHex(hex, defaut = [148, 163, 184]) {
@@ -319,8 +341,8 @@ export function teinteHypsometrique(ft, paliers = PALIERS_DEFAUT) {
     return p[p.length - 1][1].slice();
 }
 
-function couleurRelief(f, plat, paliers) {
-    if (plat) return teinte([110, 124, 104], eclairage(f.coins));
+function couleurRelief(f, inconnu, paliers) {
+    if (inconnu) return teinte([110, 124, 104], eclairage(f.coins));
     return teinte(teinteHypsometrique(f.altMoyFt || 0, paliers), eclairage(f.coins));
 }
 
@@ -345,29 +367,56 @@ export function faceCachee(f, cam) {
     return f.normale[0] * v[0] + f.normale[1] * v[1] + f.normale[2] * v[2] < 0;
 }
 
+export function profondeurSol(p, cam) {
+    return (p[0] - cam.position[0]) * cam.avant[0] + (p[1] - cam.position[1]) * cam.avant[1];
+}
+
+export function elargirPolygone(points, d) {
+    const n = points?.length || 0;
+    if (n < 3 || !(d > 0)) return points;
+    let aire = 0;
+    for (let i = 0; i < n; i++) {
+        const p = points[i], q = points[(i + 1) % n];
+        aire += p[0] * q[1] - q[0] * p[1];
+    }
+    const s = aire < 0 ? -1 : 1;
+    const normales = points.map((p, i) => {
+        const q = points[(i + 1) % n];
+        const dx = q[0] - p[0], dy = q[1] - p[1], l = Math.hypot(dx, dy);
+        return l > 1e-9 ? [s * dy / l, -s * dx / l] : [0, 0];
+    });
+    return points.map((p, i) => {
+        const a = normales[(i + n - 1) % n], b = normales[i];
+        let m = [a[0] + b[0], a[1] + b[1]];
+        const c = 1 + a[0] * b[0] + a[1] * b[1];
+        m = c > 1e-9 ? [m[0] / c, m[1] / c] : b;
+        const l = Math.hypot(m[0], m[1]);
+        if (l > MITRE_MAX) m = [m[0] * MITRE_MAX / l, m[1] * MITRE_MAX / l];
+        return [p[0] + m[0] * d, p[1] + m[1] * d];
+    });
+}
+
 export function elementsDessin(scene, cam, palette = {}) {
     const paliers = palette.paliers || PALIERS_DEFAUT;
     const faces = [];
     const fond = [];
-    const plat = !!(scene.reliefPlat || scene.noTerrain);
+    const inconnu = !!scene.noTerrain;
     const ligne = (points3D, type, couleur, extra = {}) => faces.push({ points3D, ligne: true, type, couleur: null, alpha: 0, trait: { couleur, alpha: 1, largeur: 1, pointille: !!extra.pointille }, ...extra });
     if (scene.sol?.coins?.length) {
         fond.push({ points3D: scene.sol.coins, type: 'sol', couleur: palette.solFond || 'rgba(148,163,184,0.08)', alpha: 1, trait: null });
     }
     if (scene.reperes) {
-        scene.reperes.grille.forEach(g => g.segments.forEach(seg => ligne(seg, 'grille', palette.grille || 'rgba(148,163,184,0.25)', { ft: g.ft })));
+        scene.reperes.grille.forEach(g => g.segments.forEach((seg, i) => ligne(seg, 'grille', palette.grille || 'rgba(148,163,184,0.25)', { ft: g.ft, repere: g.reperes?.[i] })));
         ligne(scene.reperes.mat, 'mat', palette.echelle || 'rgba(148,163,184,0.5)');
         scene.reperes.verticales.forEach(v => ligne(v, 'verticale', palette.repere || 'rgba(148,163,184,0.5)', { pointille: true }));
     }
     (scene.relief?.facettes || []).forEach(f => {
         if (faceCachee(f, cam)) return;
-        faces.push({ points3D: f.coins, type: 'relief', couleur: couleurRelief(f, plat, paliers), alpha: 1, trait: null });
+        faces.push({ points3D: f.coins, type: 'relief', face: f.face, frac: f.frac, couleur: couleurRelief(f, inconnu, paliers), alpha: 1, trait: null });
     });
     (scene.nuages || []).forEach(n => {
-        const visibles = formes => formes.filter(f => faceTexteVisible(f, cam));
-        const sous = visibles(n.sous);
-        if (!sous.length) return;
-        faces.push({ nuage: true, points3D: sous.map(f => f.ancre), biais: BIAIS_NUAGE, type: 'nuage', couleur: null, alpha: 1, trait: null, formes: { sous, ombre: visibles(n.ombre), ombreFoncee: visibles(n.ombreFoncee || []) } });
+        if (!n.sous?.length || !faceTexteVisible(n, cam)) return;
+        faces.push({ nuage: true, points3D: n.cadre, repere: n.repere, type: 'nuage', segment: n.segment, frac: n.frac, couleur: null, alpha: 1, trait: null, formes: { sous: n.sous, ombre: n.ombre || [], ombreFoncee: n.ombreFoncee || [] } });
     });
     const traj = scene.trajectoire;
     if (traj) {
@@ -379,29 +428,31 @@ export function elementsDessin(scene, cam, palette = {}) {
     (scene.volumes || []).forEach((v, k) => {
         const id = v.id ?? k;
         const st = styleVolume(v);
-        const aretes = Array.isArray(v.aretes);
-        v.faces.forEach(pts => faces.push({ points3D: pts, type: 'espace', id, couleur: st.couleur, alpha: st.alpha, trait: aretes ? null : st.trait }));
-        (v.aretes || []).forEach(a => faces.push({ points3D: a.points, ligne: true, biais: BIAIS_ARETE, type: 'arete', id, couleur: null, alpha: 0, trait: { ...st.trait, pointille: !!a.pointille, alpha: a.arriere ? st.trait.alpha * ALPHA_ARRIERE : st.trait.alpha } }));
+        v.faces.forEach(pts => faces.push({ points3D: pts, type: 'espace', id, couleur: st.couleur, alpha: st.alpha, trait: null }));
+        (v.aretes || []).forEach(a => faces.push({ points3D: a.points, ligne: true, biais: BIAIS_ARETE, type: 'arete', id, arriere: !!a.arriere, couleur: null, alpha: 0, trait: { ...st.trait, pointille: !!a.pointille, alpha: a.arriere ? st.trait.alpha * ALPHA_ARRIERE : st.trait.alpha } }));
     });
     const profondeurDe = f => {
-        const d = f.points3D.map(p => profondeurBrute(p, cam));
+        if (f.repere) return profondeurSol(f.repere, cam) - (f.biais || 0);
+        const d = f.points3D.map(p => profondeurSol(p, cam));
         return d.reduce((a, b) => a + b, 0) / d.length - (f.biais || 0);
     };
     const projeterForme = f => {
-        const q = f.points.map(p => projeter(p, cam));
+        const q = f.map(p => projeter(p, cam));
         return q.every(x => x.devant) ? q.map(x => [x.x, x.y]) : null;
     };
     const projeterElement = f => {
         if (f.nuage) {
-            const { points3D, biais, formes, ...reste } = f;
+            const { points3D, biais, repere, formes, ...reste } = f;
+            const cadre = projeterPolygone(points3D, cam);
+            if (!cadre || cadre.length < 3) return null;
             const ecran = liste => liste.map(projeterForme).filter(Boolean);
             const sous = ecran(formes.sous);
             if (!sous.length) return null;
-            return { ...reste, formes: { sous, ombre: ecran(formes.ombre), ombreFoncee: ecran(formes.ombreFoncee) } };
+            return { ...reste, cadre: elargirPolygone(cadre, ELARGISSEMENT_NUAGE_PX), formes: { sous, ombre: ecran(formes.ombre), ombreFoncee: ecran(formes.ombreFoncee) } };
         }
         const points = f.ligne ? projeterSegment(f.points3D[0], f.points3D[1], cam) : projeterPolygone(f.points3D, cam);
         if (!points || points.length < (f.ligne ? 2 : 3)) return null;
-        const { points3D, biais, ...reste } = f;
+        const { points3D, biais, repere, ...reste } = f;
         return { ...reste, points };
     };
     const triees = faces.map(f => ({ ...f, profondeur: profondeurDe(f) })).sort((a, b) => b.profondeur - a.profondeur);
@@ -429,8 +480,7 @@ function plusProche(elements, x, y) {
 }
 
 export function legendeRelief(scene) {
-    if (scene?.noTerrain) return 'relief3dInconnu';
-    return scene?.reliefPlat ? 'relief3dIndispo' : null;
+    return scene?.noTerrain ? 'relief3dInconnu' : null;
 }
 
 function texteI18n(cle, n) {
@@ -453,6 +503,9 @@ function traceFormes(ctx, formes) {
 }
 
 function dessinerNuage(ctx, e) {
+    ctx.save();
+    trace(ctx, e.cadre);
+    ctx.clip();
     ctx.globalAlpha = 1;
     traceFormes(ctx, e.formes.sous);
     ctx.strokeStyle = ctx.fillStyle = COULEURS_NUAGE.contour;
@@ -469,6 +522,7 @@ function dessinerNuage(ctx, e) {
         ctx.fillStyle = couleur;
         ctx.fill();
     });
+    ctx.restore();
     ctx.restore();
 }
 
@@ -499,11 +553,6 @@ function dessinerElements(ctx, elements) {
         if (e.type === 'relief') {
             ctx.strokeStyle = e.couleur;
             ctx.lineWidth = 0.5;
-            ctx.stroke();
-        } else if (e.trait) {
-            ctx.globalAlpha = e.trait.alpha;
-            ctx.strokeStyle = e.trait.couleur;
-            ctx.lineWidth = e.trait.largeur;
             ctx.stroke();
         }
     });
@@ -570,6 +619,7 @@ export function placerTexte(t, cam, k, largeurPx, hauteurPx = LIGNE_TEXTE_PX) {
 }
 
 export function prioriteTexte(t, scene) {
+    if (t.style === 'cb') return -1;
     if (t.style === 'nom') return t.role === 'tournant' ? 2 : 0;
     if (t.style === 'graduation') return 1;
     if (t.style === 'zone' || t.style === 'limites') return 3 + prioriteVolume((scene?.volumes || []).find(v => v.id === t.id)) / 10;
@@ -601,7 +651,7 @@ export function couleurTexte(t, T, scene) {
         const v = (scene?.volumes || []).find(x => x.id === t.id);
         return rgbTexte(rgbDeHex(v?.rdp ? RDP_COLOR : v?.couleur));
     }
-    if (t.style === 'nuage') return t.couleur || T.muted;
+    if (t.style === 'nuage' || t.style === 'cb') return t.couleur || T.muted;
     if (t.style === 'nom' || t.style === 'altitude') return T.text;
     return T.muted;
 }
@@ -628,7 +678,7 @@ function dessinerTextes(ctx, liste, T, scene, taille, dpr) {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 }
 
-export function monterVue3d(conteneur, scene, { onSurvol = null } = {}) {
+export function monterVue3d(conteneur, scene, { onSurvol = null, reprise = null } = {}) {
     if (!conteneur || !scene || typeof document === 'undefined') return { detruire() {} };
     const racine = document.createElement('div');
     racine.className = 'vue-3d vue-3d-coupe';
@@ -696,7 +746,7 @@ export function monterVue3d(conteneur, scene, { onSurvol = null } = {}) {
             cleCadre = cle;
             const cadre = cadrageInitial(scene, largeur, hauteur, { mesurer });
             kTexte = cadre.kmParPx || 0;
-            etat = etat ? etatApresRedimension(etat, cadre, depart) : cadre.etat;
+            etat = etat ? etatApresRedimension(etat, cadre, depart) : etatPremierCadrage(cadre, reprise);
             depart = cadre.etat;
             focale = cadre.focale;
         }
@@ -786,7 +836,7 @@ export function monterVue3d(conteneur, scene, { onSurvol = null } = {}) {
             }
         }
         pointeurs.delete(e.pointerId);
-        if (!pointeurs.size) glisse = null;
+        glisse = glisseApresLacher(glisse, [...pointeurs.values()]);
     };
     canvas.addEventListener('pointerup', lacher);
     canvas.addEventListener('pointercancel', lacher);
@@ -798,7 +848,7 @@ export function monterVue3d(conteneur, scene, { onSurvol = null } = {}) {
         e.preventDefault();
         if (!etat) return;
         const [px, py] = local(e);
-        etat = appliquerZoom(etat, Math.exp(e.deltaY * 0.0015), vueEcran(), limites, px, py);
+        etat = appliquerZoom(etat, facteurMolette(e.deltaY, e.deltaMode, hauteur), vueEcran(), limites, px, py);
         redessiner();
     }, { passive: false });
     canvas.addEventListener('dblclick', () => {
@@ -814,6 +864,9 @@ export function monterVue3d(conteneur, scene, { onSurvol = null } = {}) {
     redessiner();
 
     return {
+        reprise() {
+            return etat && depart ? { etat: { ...etat, cible: [...etat.cible] }, depart } : null;
+        },
         detruire() {
             detruit = true;
             cancelAnimationFrame(idImage);

@@ -2,6 +2,8 @@ import { aleaStable, repartitionNuages, niveauA } from './cloud-section.js';
 
 export const COULEURS_NUAGE = { contour: '#334155', fond: '#FFFFFF', ombre: '#DCE8EC', ombreFoncee: '#C9D3D9' };
 export const LARGEUR_CONTOUR_NUAGE = 1.6;
+export const COULEUR_CB = '#A32D2D';
+export const SOMMET_CB_MIN_FT = 13000;
 export const LARGEUR_CB_MAX_PX = 84;
 export const RAPPORT_LARGEUR_CB = 0.12;
 const PAS_COURBE = 6;
@@ -180,7 +182,7 @@ export function dispositionNuages({ index, groupesCb = [], plotW, x0, xOf, yOf, 
         for (const g of groupesCb) {
             const p = creer(), ombre = creer(), ombreFoncee = creer();
             const cx = xOf(g.frac);
-            const yHaut = yOf(Math.max(g.sommetFt, 13000));
+            const yHaut = yOf(Math.max(g.sommetFt, SOMMET_CB_MIN_FT));
             cheminCb(p, ombre, ombreFoncee, cx, yOf(g.baseFt), yHaut >= padT ? Math.max(yHaut, padT + W * 0.22) : yHaut, W);
             items.push({ type: 'cb', p, ombre, ombreFoncee, cx, W });
         }
