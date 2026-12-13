@@ -1,5 +1,5 @@
 import { state, memoGet, parseMetarQnhOat } from './core.js';
-import { getAirportByICAO } from './ui-module.js';
+import { getAirportByICAO } from './terrains.js';
 import { getActiveAircraft } from './aircraft-fleet.js';
 import { getDeclinationForIcao } from './magvar.js';
 import { fetchWindsAloft, fetchWindsAloftMulti, getWindAtAltitude, weightedMeanWind } from './winds-aloft.js';
@@ -11,8 +11,7 @@ import { loadFreqSources, getServiceFreq } from './freq-sia.js';
 import { getSiaAirfield } from './sia-data.js';
 import { isAeroNight } from './engine.js';
 import { heureReferenceVol } from './notam-hazards.js';
-import { _distToSegmentNm } from './alternates.js';
-import { distanceNm as greatCircleDistanceNm, initialBearingDeg, destinationPoint } from './geo.js';
+import { distanceNm as greatCircleDistanceNm, initialBearingDeg, destinationPoint, _distToSegmentNm } from './geo.js';
 import { TAXI_MIN_DEP, TAXI_MIN_ARR, INTEGRATION_MIN, minutesJusquAtterrissage, cheapestWaypointInsertion, escaleCode, estTerrainFrancais, trierDestinations } from './route-outils.js';
 export { TAXI_MIN_DEP, TAXI_MIN_ARR, INTEGRATION_MIN, minutesJusquAtterrissage, cheapestWaypointInsertion, escaleCode, estTerrainFrancais, trierDestinations };
 function _officialElevFt(icao, apt = null) {

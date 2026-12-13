@@ -4,6 +4,7 @@ import { etiquetteHtml, boutonEtiquette, CLASSE_POPUP } from './etiquette.js';
 import { ZOOM_NOMS_POINTS_REPORT } from './radio-points.js';
 import { altitudesItineraire } from './itineraires-altitudes.js';
 import { heureReferenceVol } from './notam-hazards.js';
+import { SOURCES as ETIQUETTES_CARTE, enCoursDeRetrait } from './map-declutter.js';
 
 export const ITI_COULEUR = '#174294';
 export const ITI_ZOOM_AUTO = 9;
@@ -248,15 +249,41 @@ function _bullesNoms(map) {
     return bulles;
 }
 
+export function etiquettesLibres(masquees, occupees, marge = 2) {
+    const libres = [];
+    masquees.forEach((poly, i) => {
+        if (occupees.some((o) => polygonesSeCoupent(poly, o, marge))) return;
+        occupees.push(poly);
+        libres.push(i);
+    });
+    return libres;
+}
+
+function _etiquettesCarte(cont) {
+    return ETIQUETTES_CARTE.flatMap((s) => [...cont.querySelectorAll(s.sel)].map((el) => ({ el, cible: s.cible(el) })))
+        .filter(({ el, cible }) => {
+            if (!cible || enCoursDeRetrait(el)) return false;
+            const r = el.getBoundingClientRect();
+            return r.width > 0 && r.height > 0;
+        });
+}
+
 function _deplacerNomsPoints(map, annotations) {
     const genes = annotations.flatMap((m) => (m.getElement?.() && m._itiCoins ? m._itiCoins(m.getElement()) : []));
     if (!genes.length) return;
+    const cont = map.getContainer();
     const bulles = _bullesNoms(map);
-    const poses = [...map.getContainer().querySelectorAll('.iti-point')].map((e) => _coinsRect(e.getBoundingClientRect()));
+    const poses = [...cont.querySelectorAll('.iti-point')].map((e) => _coinsRect(e.getBoundingClientRect()));
     const coins = (t) => _coinsRect(t.getElement().getBoundingClientRect());
     const fixes = [], aDeplacer = [];
     for (const t of bulles) (genes.some((g) => polygonesSeCoupent(coins(t), g)) ? aDeplacer : fixes).push(t);
     poses.push(...fixes.map(coins));
+    const elementsDeplaces = new Set(aDeplacer.map((t) => t.getElement()));
+    const etiquettes = _etiquettesCarte(cont);
+    for (const { el, cible } of etiquettes) {
+        if (!cible.classList.contains('lbl-masque') && !elementsDeplaces.has(cible)) poses.push(_coinsRect(el.getBoundingClientRect()));
+    }
+    const masquesIci = new Set();
     for (const t of aDeplacer) {
         const origine = t._itiOrigine ??= { direction: t.options.direction, offset: t.options.offset };
         const essais = [origine, ...PLACES_NOM_POINT];
@@ -273,8 +300,12 @@ function _deplacerNomsPoints(map, annotations) {
             t.options.offset = origine.offset;
             t.update();
             t.getElement().classList.add('lbl-masque');
+            masquesIci.add(t.getElement());
         }
     }
+    const masquees = etiquettes.filter(({ cible }) => cible.classList.contains('lbl-masque') && !masquesIci.has(cible));
+    const libres = etiquettesLibres(masquees.map(({ el }) => _coinsRect(el.getBoundingClientRect())), [...genes, ...poses]);
+    for (const i of libres) masquees[i].cible.classList.remove('lbl-masque');
 }
 
 export function createItinerairesVfrLayer(map) {

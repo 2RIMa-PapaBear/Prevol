@@ -1,4 +1,5 @@
-import { state, chargerModule } from './core.js';
+import { state } from './core.js';
+import { chargerModule } from './bandeaux.js';
 import { etiquetteHtml, CLASSE_POPUP } from './etiquette.js';
 import { vrForType, chronoThresholdKt } from './aircraft-database.js';
 import { getActiveAircraft } from './aircraft-fleet.js';

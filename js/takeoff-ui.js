@@ -1,4 +1,5 @@
-import { state, escapeHtml, signalerModuleIndisponible } from './core.js';
+import { state, escapeHtml } from './core.js';
+import { signalerModuleIndisponible } from './bandeaux.js';
 import { makeCollapsible } from './collapsible.js';
 import { mountTakeoffProfile, mountLandingProfile } from './takeoff-profile.js';
 import {

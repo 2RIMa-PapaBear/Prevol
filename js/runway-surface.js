@@ -1,5 +1,5 @@
 import { state, surfaceLabel as _surfaceLabel, SOFT_SURFACES, refineSiaSurfaceCode } from './core.js';
-import { getAirportByICAO } from './ui-module.js';
+import { getAirportByICAO } from './terrains.js';
 import { selectBestRunway, contextePistes } from './engine.js';
 import { siaRunwayFor, siaSurfaceCode } from './sia-data.js';
 export const surfaceLabel = _surfaceLabel;

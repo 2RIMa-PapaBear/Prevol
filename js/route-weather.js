@@ -1,11 +1,11 @@
 import { state, I18N, fetchAvecRelais, memoGet, escapeHtml, bboxAwc } from './core.js';
 import { metarCategorie } from './vfr-minima.js';
 import { metarObsTimeMs, metarAgeMin, AGE_THRESHOLDS } from './data-age.js';
-import { getAirportByICAO } from './ui-module.js';
+import { getAirportByICAO } from './terrains.js';
 import { parseVisiToMeters, CAT_COLORS, getFlightCategory } from './core.js';
 import { greatCircleDistanceNm, trueCourseDeg } from './flight-planner.js';
 import { getDeclinationForIcao } from './magvar.js';
-import { _distToSegmentNm } from './alternates.js';
+import { _distToSegmentNm } from './geo.js';
 import { legAltitudesFor, setLegAltitude } from './leg-altitudes.js';
 import { etiquetteHtml, boutonEtiquette, CLASSE_POPUP } from './etiquette.js';
 import {

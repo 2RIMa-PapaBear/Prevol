@@ -1,32 +1,16 @@
 import { state, I18N, fetchAvecRelais, memoGet, escapeHtml, bboxAwc } from './core.js';
-import { getAirportByICAO, getAirportsInBbox } from './ui-module.js';
+import { getAirportByICAO, getAirportsInBbox } from './terrains.js';
 import { parseVisiToMeters, parseWindGroupToKt, getCeiling, CAT_COLORS, getFlightCategory, parseMetarQnhOat } from './core.js';
 import { getSiaAirfield } from './sia-data.js';
 import { evaluateLandingFromRaw, fetchTafWithFallback } from './takeoff-performance.js';
 import { airspaceContextFor, metarCategorie, tafVisiCeilingAt, evaluateVfrMinima } from './vfr-minima.js';
-import { distanceNm, initialBearingDeg } from './geo.js';
+import { distanceNm, _distToSegmentNm } from './geo.js';
+import { minutesJusquAtterrissage } from './route-outils.js';
 
 const R_NM = 3440.065;
 const _toRad = d => d * Math.PI / 180;
 function _angDist(lat1, lon1, lat2, lon2) { return distanceNm(lat1, lon1, lat2, lon2) / R_NM; }
 
-function _bearingRad(lat1, lon1, lat2, lon2) { return _toRad(initialBearingDeg(lat1, lon1, lat2, lon2)); }
-
-export function _distToSegmentNm(p, a, b) {
-    const d13 = _angDist(a.lat, a.lon, p.lat, p.lon);
-    const th13 = _bearingRad(a.lat, a.lon, p.lat, p.lon);
-    const th12 = _bearingRad(a.lat, a.lon, b.lat, b.lon);
-    const sinXtd = Math.max(-1, Math.min(1, Math.sin(d13) * Math.sin(th13 - th12)));
-    const xtd = Math.asin(sinXtd);
-    const atd = Math.atan2(Math.sin(d13) * Math.cos(th13 - th12), Math.cos(d13));
-    const segLen = _angDist(a.lat, a.lon, b.lat, b.lon);
-    const side = Math.sign(sinXtd) || 1;
-    const atdNm = Math.max(0, Math.min(atd, segLen)) * R_NM;
-    const segLenNm = segLen * R_NM;
-    if (atd < 0) return { nm: distanceNm(p.lat, p.lon, a.lat, a.lon), side, atdNm, segLenNm };
-    if (atd > segLen) return { nm: distanceNm(p.lat, p.lon, b.lat, b.lon), side, atdNm, segLenNm };
-    return { nm: Math.abs(xtd) * R_NM, side, atdNm, segLenNm };
-}
 // Au-delà de 25 NM, le METAR d'une autre station ne dit plus rien du terrain : candidat écarté.
 export const METAR_EMPRUNT_MAX_NM = 25;
 export function _attachMetars(candidates, metarByCode, pool) {
@@ -55,9 +39,9 @@ async function _etaPlanMs() {
     try {
         const plan = state._lastNavPlan?.plan;
         if (!plan) return null;
-        const { heureDuVolMs, minutesJusquAtterrissage } = await import('./flight-planner.js');
+        const { heureReferenceVol } = await import('./notam-hazards.js');
         const min = minutesJusquAtterrissage(plan);
-        return Number.isFinite(min) ? heureDuVolMs(Date.now()) + min * 60000 : null;
+        return Number.isFinite(min) ? heureReferenceVol(Date.now(), state.lastParsed, state.manualTargetHour, state.planDepartHour) + min * 60000 : null;
     } catch { return null; }
 }
 // TAF propre de chaque dégagement, lu à l'heure d'arrivée estimée (+ 30 min) : le METAR actuel ne dit pas

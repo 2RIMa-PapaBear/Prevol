@@ -1,4 +1,5 @@
-import { state, signalerModuleIndisponible, I18N } from './core.js';
+import { state, I18N } from './core.js';
+import { signalerModuleIndisponible } from './bandeaux.js';
 import { showAlternates, clearElevationChart, openRegionalMap } from './modules-lourds.js';
 
 const STORAGE_KEY = 'flight-mode';

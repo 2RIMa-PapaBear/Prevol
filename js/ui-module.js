@@ -1,82 +1,28 @@
 import { I18N, PALETTE, UNIFIED_RED, REGEX_BLOCKS_PATTERN, segmentsColores, findActiveValueAtHour, CAT_COLORS, getNearestAirport, getFlightCategory, heureTafCourante } from './core.js';
-import { chargerJson } from './json-compresse.js';
 import { state, memoGet } from './core.js';
 import { escapeHtml } from './core.js';
 import { dessinerGraphique, updateWindCompass, calculateFlightCategoryRobust, selectBestRunway, getForecastAtHour, UNKNOWN_CATEGORY } from './engine.js';
 import { displayWeatherAlerts } from './weather.js';
 import { updateDecryptedWidgets, showDecryptedWidgets } from './widgets.js';
-import { idbGetAirports, idbPutAirports, AIRPORTS_DB_VERSION } from './db.js';
 import { applyFavoriteBadges } from './watchdog.js';
 
-let AIRPORTS = [];
+import { chargerBaseTerrains, tousLesTerrains, getAirportByICAO } from './terrains.js';
+export { getAirportByICAO, getAirportsInBbox, getAirportsByName, enrichAirport, forgetAirport } from './terrains.js';
 
-let AIRPORTS_BY_ICAO = new Map();
-
-function rebuildIndex() {
-    const inDb = new Set(AIRPORTS.map(a => a && a.icao && a.icao.toUpperCase()));
-    const runtimeKeep = [];
-    for (const [k, v] of AIRPORTS_BY_ICAO) {
-        if (!inDb.has(k)) runtimeKeep.push([k, v]);
-    }
-    AIRPORTS_BY_ICAO = new Map();
-    for (const a of AIRPORTS) {
-        if (a && a.icao) AIRPORTS_BY_ICAO.set(a.icao.toUpperCase(), a);
-    }
-    for (const [k, v] of runtimeKeep) {
-        if (!AIRPORTS_BY_ICAO.has(k)) AIRPORTS_BY_ICAO.set(k, v);
-    }
-}
-
-function signalerErreurChargement() {
-    AIRPORTS = [];
-    rebuildIndex();
+export async function initAirportsDB() {
+    if (await chargerBaseTerrains()) return;
     const infoDiv = document.getElementById('lbl-info');
     if (infoDiv) {
         const msg = I18N[state.lang]?.errDb || 'Erreur : base d aéroports indisponible.';
         infoDiv.innerHTML = `<span style="color:var(--danger);">${escapeHtml(msg)}</span>`;
     }
 }
-
-export async function initAirportsDB() {
-
-    const cached = await idbGetAirports();
-    if (cached && cached.length > 0) {
-        AIRPORTS = cached;
-        rebuildIndex();
-        return;
-    }
-
-    try {
-        const data = await chargerJson(`data/airports.json?v=${AIRPORTS_DB_VERSION}`);
-        AIRPORTS = Array.isArray(data) ? data : [];
-        rebuildIndex();
-
-        idbPutAirports(AIRPORTS).catch(() => {});
-    } catch (e) {
-        console.warn('Airports DB load failed:', e);
-        signalerErreurChargement();
-    }
-}
-export function getAirportByICAO(icao) {
-    if (!icao) return null;
-    return AIRPORTS_BY_ICAO.get(icao.toUpperCase()) || null;
-}
-
-export function getAirportsInBbox(minLat, minLon, maxLat, maxLon) {
-    return AIRPORTS
-        .filter(a =>
-            a.lat >= minLat && a.lat <= maxLat &&
-            a.lon >= minLon && a.lon <= maxLon &&
-            (a.longestRunway || 0) >= 1000
-        )
-        .map(a => ({ icao: a.icao, name: a.name, lat: a.lat, lon: a.lon }));
-}
 export function initGeoDepart(icaoCharge, appliquer) {
     try {
         navigator.permissions?.query({ name: 'geolocation' }).then((perm) => {
             if (perm?.state !== 'granted') return;
             navigator.geolocation.getCurrentPosition((pos) => {
-                const proche = getNearestAirport(pos.coords?.latitude, pos.coords?.longitude, AIRPORTS, 1000);
+                const proche = getNearestAirport(pos.coords?.latitude, pos.coords?.longitude, tousLesTerrains(), 1000);
                 if (!proche?.icao || proche.icao === icaoCharge) return;
                 const input = document.getElementById('icaoInput');
                 if (!input || input.value.trim().toUpperCase() !== icaoCharge) return;
@@ -85,35 +31,6 @@ export function initGeoDepart(icaoCharge, appliquer) {
         }).catch(() => {});
     } catch {  }
 }
-export function getAirportsByName(q, limit = 40) {
-    const s = String(q || '').trim().toUpperCase();
-    if (s.length < 2) return [];
-    const out = [];
-    for (const a of AIRPORTS) {
-        if (!a?.icao) continue;
-        if (a.icao.toUpperCase().includes(s) || String(a.name || '').toUpperCase().includes(s)) {
-            out.push({ icao: a.icao, name: a.name, lat: a.lat, lon: a.lon });
-            if (out.length >= limit) break;
-        }
-    }
-    return out;
-}
-
-export function enrichAirport(icao, enriched) {
-    if (!icao || !enriched) return;
-    const key = icao.toUpperCase();
-    const existing = AIRPORTS_BY_ICAO.get(key) || {};
-
-    AIRPORTS_BY_ICAO.set(key, { ...existing, ...enriched, icao: key });
-}
-export function forgetAirport(icao) {
-    if (!icao) return;
-    const key = icao.toUpperCase();
-    AIRPORTS_BY_ICAO.delete(key);
-    const i = AIRPORTS.findIndex(a => a && a.icao && a.icao.toUpperCase() === key);
-    if (i >= 0) AIRPORTS.splice(i, 1);
-}
-
 export function sanitizeStorage() {
     const keys = ['search-history', 'favorites'];
     keys.forEach(k => {
@@ -612,7 +529,7 @@ export function initAutocomplete(inputId, onSelect, opts = {}) {
 
                 let value = apt.icao;
 
-                if (!value && apt.name) value = codeHomonyme(apt, AIRPORTS);
+                if (!value && apt.name) value = codeHomonyme(apt, tousLesTerrains());
 
                 if (!value) value = apt.name;
 
@@ -635,7 +552,7 @@ export function initAutocomplete(inputId, onSelect, opts = {}) {
         }
 
         const valUpper = val.toUpperCase();
-        let localMatches = AIRPORTS.filter(a =>
+        let localMatches = tousLesTerrains().filter(a =>
             (a.icao && a.icao.toUpperCase().includes(valUpper)) ||
             (a.name && a.name.toUpperCase().includes(valUpper))
         );

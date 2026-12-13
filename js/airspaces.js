@@ -1,13 +1,17 @@
-import { chargerJson } from './json-compresse.js';
 import { state, escapeHtml, I18N } from './core.js';
 import { getServiceFreq } from './freq-sia.js';
 import { loadZoneFreqServices, zoneFreqInfo } from './airspace-freq.js';
 import { horLabel, MAX_BASE_FT, isRdpZone } from './airspace-profile.js';
-import { bigDataUrl } from './data-base.js';
-import { FICHIER_CELLULES_VIDES, decoderVides } from './cellules-vides.js';
-import { FICHIER_RENVOIS, cellulesRenvoyees, rectangleZone, celluleAJour } from './cellules-renvois.js';
 import { getCurrentNotams, getLastNotamFetchTs } from './notam.js';
 import { getAzbaNotams, getAzbaReleveA, demarrerAzba, etatAzba } from './azba-source.js';
+import { RDP_COLOR, ZONE_HIGHLIGHT_FILL, ZONE_ACTIVE_FILL, styleEspaceControle, espaceControleNonRepresente, _ltaHorsCarte, AIRSPACE_GROUPS, GROUPES_JAUGE, _KIND_TO_GROUP, _decodeAirspace, _decodeType, _limitFt, _limitTxt, _baseFt, plancherJaugeFt, anneauxExterieurs, premierAnneau, _rdpKey, dropZrt, _geomStats, _geomDuplicate, RDP_KINDS } from './espaces-decodage.js';
+import { _ptLat, _ptLng, _prjX, _prjY, _ctrLabelNom, _ctrLabelAltDouble, _ctrLabelFreq, _reechantillonner, _sansRetour, _virageTotalDeg, _coudeMaxDeg, sivLabelEdgeAll, sivLabelScreen, _quadSurAnneau, _pointInRing } from './espaces-etiquettes.js';
+import { _loadCellsGrid } from './espaces-chargement.js';
+export { _expandFileItem, siaAirspacesOk, siaCoversPoint, _dropOpenAipDuplicates, _aipBelgePrioritaire, _sansOpenAipBeLu, _siaOnlyFrance, espacesIncomplets, fetchAirspacesForBbox } from './espaces-chargement.js';
+export { _ctrLabelNom, _ctrLabelAltDouble, _ctrLabelFreq, _reechantillonner, _sansRetour, _virageTotalDeg, _coudeMaxDeg, sivLabelEdgeAll, sivLabelScreen, _quadSurAnneau };
+export { _clipSegRect, _tmaLabelText, _ctrLabelAlt, _netTurnDeg, _isArcPts, sivLabelEdge } from './espaces-etiquettes.js';
+export { RDP_COLOR, ZONE_HIGHLIGHT_FILL, ZONE_ACTIVE_FILL, styleEspaceControle, espaceControleNonRepresente, _ltaHorsCarte, AIRSPACE_GROUPS, _decodeType, _limitFt, _limitTxt, plancherJaugeFt, anneauxExterieurs, premierAnneau, _rdpKey, _geomStats, _geomDuplicate };
+export { AIRSPACE_STYLE, OACI_CLASSE_STYLE, OACI_CTR_STYLE, PLANCHER_ASFC_HORS_CARTE_FT, _isZrt, _decodeIcaoClass, MARGE_FL_JAUGE_FT } from './espaces-decodage.js';
 // NOTAM qui allument les zones : le dossier de la route (s'il est chargé) et l'activité RTBA nationale
 // (NOTAM AZBA, quelle que soit la route), sans doublon.
 function _notamsZones() {
@@ -18,927 +22,26 @@ function _notamsZones() {
     return dossier.concat(azba.filter(n => !vus.has(`${n.series}${n.number}/${n.year}`)));
 }
 import { zoneActivation, zoneActiveToday, zoneActivationDetails } from './azba.js';
-import { airacInForce } from './sia-data.js';
 import { zonePPermanente, routeTraverseAnneau } from './route-zones.js';
-import { placerEtiquettesRdp, nomRmzTmz, referenceRdp, altitudesRdp, zoneFaibleSuperficie, rtbaNuitSeule, texteLimiteDouble, RTBA_STYLE } from './rdp-etiquettes.js';
+import { placerEtiquettesRdp, nomRmzTmz, referenceRdp, altitudesRdp, zoneFaibleSuperficie, rtbaNuitSeule, RTBA_STYLE } from './rdp-etiquettes.js';
 export { RTBA_STYLE };
 import { FICHE_MARGE_BOUTONS_PX } from './map-vue-fiche.js';
-import { loadTerritoireBeLu, territoireBeLu, dansBeLu } from './territoire-be-lu.js';
 
-const RDP_KINDS = new Set(['RESTRICTED', 'DANGER', 'PROHIBITED']);
-import { idbGet, idbPut, ouvrirCacheOpenAip } from './idb.js';
 // Points [lat, lon] du plan de vol tracé sur la carte (route-weather.js), ou null sans plan de vol.
 function _routePts() {
     const pts = typeof window !== 'undefined' ? window.__routePts : null;
     return Array.isArray(pts) && pts.length >= 2 ? pts : null;
 }
 
-export const RDP_COLOR = '#DC2626';
-
-const IDB_STORE = 'airspaces';
 const MIN_ZOOM = 4;
 const MAX_VIEW_CELLS = 300;
 
 export { MAX_BASE_FT };
-const TYPE_MAP = {
-    0:  'OTHER',
-    1:  'RESTRICTED',
-    2:  'DANGER',
-    3:  'PROHIBITED',
-    4:  'CTR',
-    5:  'TMZ',
-    6:  'RMZ',
-    7:  'TMA',
-    8:  'TMA',
-    9:  'TMA',
-    10: 'OTHER',
-    11: 'OTHER',
-    12: 'OTHER',
-    13: 'ATZ',
-    14: 'ATZ',
-    15: 'GLIDER',
-    16: 'DANGER',
-    17: 'PROHIBITED',
-    18: 'RESTRICTED',
-    19: 'RESTRICTED',
-    20: 'RESTRICTED',
-    21: 'RESTRICTED',
-    22: 'RESTRICTED',
-    23: 'ATZ',
-    24: 'ATZ',
-    25: 'RESTRICTED',
-    26: 'CTA',
-    27: 'OTHER',
-    28: 'DROP',
-    29: 'RESTRICTED',
-    30: 'OTHER',
-    31: 'OTHER',
-    32: 'OTHER',
-    33: 'SIV',
-    34: 'CTA',
-    35: 'OTHER',
-    36: 'CTR',
-};
-const SIA_TYPE_MAP = {
-    37: 'LTA',
-    4:  'CTR',
-    5:  'TMA',
-    34: 'CTA',
-    33: 'SIV',
-    6:  'ATZ',
-    3:  'PROHIBITED',
-    15: 'RESTRICTED',
-    2:  'DANGER',
-    1:  'DROP',
-    14: 'GLIDER',
-    11: 'TMZ',
-    12: 'RMZ',
-};
 
-const ICAO_CLASS_MAP = {
-    0: 'A',
-    1: 'B',
-    2: 'C',
-    3: 'D',
-    4: 'E',
-    5: 'F',
-    6: 'G',
-    7: 'SPECIAL',
-    8: 'NA',
-};
-
-// Opacité de l'aplat d'une zone sélectionnée (clic sur la carte ou dans le panneau Route).
-export const ZONE_HIGHLIGHT_FILL = 0.22;
-// Zone R/D/P active maintenant d'après le dossier NOTAM (AZBA comprises) : elle « s'allume »,
-// aplat rouge plus franc et halo (classe CSS zone-allumee).
-export const ZONE_ACTIVE_FILL = 0.32;
-export const AIRSPACE_STYLE = {
-    CTR:    { color: '#0570C3', fill: 'rgba(5,112,195,0.10)', weight: 2, label: 'CTR',
-              line: '#1A1A1A', lineW: 1.2, bandW: 12,
-              dashArray: '14 5' },
-    TMA:    { color: '#0570C3', fill: 'rgba(5,112,195,0.10)', weight: 2, label: 'TMA',
-              line: '#1A1A1A', lineW: 1.2, bandW: 12 },
-    CTA:    { color: '#3B82F6', fill: 'rgba(59,130,246,0.10)', weight: 1.5, label: 'CTA',
-              line: '#1A1A1A', lineW: 1.2, bandW: 10 },
-    LTA:    { color: '#204897', fill: 'rgba(49,121,206,0.10)', weight: 1, label: 'LTA' },
-    ATZ:    { color: '#03318B', fill: 'rgba(3,49,139,0.06)', weight: 2.6, label: 'ATZ', dashArray: '0.1 5.5' },
-    ACRO:   { color: '#A855F7', fill: 'rgba(168,85,247,0.08)', weight: 1, label: 'Voltige' },
-    'A':    { color: '#DC2626', fill: 'rgba(220,38,38,0.10)',  weight: 1.5, label: 'A',
-              line: '#DC2626', lineW: 1.2, slashes: true },
-    'B':    { color: '#DC2626', fill: 'rgba(220,38,38,0.10)',  weight: 1.5, label: 'B',
-              line: '#DC2626', lineW: 1.2, slashes: true },
-    'C':    { color: '#F97316', fill: 'rgba(249,115,22,0.10)', weight: 1.5, label: 'C',
-              line: '#F97316', lineW: 1.2, slashes: true },
-    'D':    { color: '#FBBF24', fill: 'rgba(251,191,36,0.10)', weight: 1.5, label: 'D' },
-    'E':    { color: '#38BDF8', fill: 'rgba(56,189,248,0.06)', weight: 1, label: 'E' },
-    'G':    { color: '#94A3B8', fill: 'rgba(148,163,184,0.04)', weight: 0.8, label: 'G' },
-    RMZ:    { color: '#1A1A1A', fill: 'rgba(26,26,26,0.06)', weight: 1.5, label: 'RMZ',
-              line: '#1A1A1A', lineW: 2.4, dashArray: '5 5 14 5' },
-    TMZ:    { color: '#1A1A1A', fill: 'rgba(26,26,26,0.06)', weight: 1.5, label: 'TMZ',
-              line: '#1A1A1A', lineW: 2.4, dashArray: '5 5 14 5' },
-    'GLIDER': { color: '#4ADE80', fill: 'rgba(74,222,128,0.08)', weight: 1, label: 'Planel' },
-    'DROP': { color: '#94A3B8', fill: 'rgba(148,163,184,0.08)', weight: 1, label: 'Parachut.' },
-    'RESTRICTED': { color: RDP_COLOR, fill: 'rgba(220,38,38,0.18)', weight: 2, label: 'Réglementée',
-              line: RDP_COLOR, lineW: 1.2, hachures: true },
-    'DANGER': { color: RDP_COLOR, fill: 'rgba(220,38,38,0.12)', weight: 2, label: 'Dangereuse',
-              line: RDP_COLOR, lineW: 1.2, hachures: true },
-    'PROHIBITED': { color: RDP_COLOR, fill: 'rgba(220,38,38,0.25)', weight: 2.5, label: 'Interdite',
-              line: '#DC2626', lineW: 1.2, hachures: true, quadrillage: true },
-    'SIV':   { color: '#2B5D34', fill: 'rgba(43,93,52,0.07)', weight: 2.5, label: 'SIV',
-              line: '#2B5D34', lineW: 4, dashArray: '3 7.5' },
-    'OTHER': { color: '#94A3B8', fill: 'rgba(148,163,184,0.06)', weight: 1, label: '?' },
-};
-// Légende SCAN OACI 2026, espaces contrôlés : TMA selon la classe (A rouge, B C D bleu, E bleu clair à bande double),
-// CTR de classe B, C ou D en trait crénelé ; bande teintée comme la carte papier sur fond blanc.
 let _clipSeq = 0;
-export const OACI_CLASSE_STYLE = {
-    A:   { line: '#E30817', lineW: 1, bande: '#E20A26', bandeOpacite: 0.65, bandW: 12 },
-    BCD: { line: '#03318B', lineW: 1.2, bande: '#02339D', bandeOpacite: 0.55, bandW: 12 },
-    E:   { line: '#204897', lineW: 1, bande: '#3179CE', bandeOpacite: 0.35, bandW: 24 },
-};
-export const OACI_CTR_STYLE = { lineW: 2.2, dashArray: '10 3' };
-export function styleEspaceControle(kind, cls) {
-    const base = AIRSPACE_STYLE[kind] || AIRSPACE_STYLE.OTHER;
-    if (kind !== 'TMA' && kind !== 'CTR' && kind !== 'LTA') return base;
-    const c = cls === 'A' ? 'A' : cls === 'E' ? 'E' : /^[BCD]$/.test(cls || '') ? 'BCD' : null;
-    if (!c || (kind === 'CTR' && c !== 'BCD')) return base;
-    const k = OACI_CLASSE_STYLE[c];
-    return {
-        ...base, color: k.line, line: k.line, lineW: k.lineW, bandW: k.bandW,
-        bande: k.bande, bandeOpacite: k.bandeOpacite,
-        ...(kind === 'CTR' ? { lineW: OACI_CTR_STYLE.lineW, dashArray: OACI_CTR_STYLE.dashArray } : { dashArray: undefined }),
-    };
-}
-// Légende SCAN OACI 2026 : espace couvert jusqu'au FL 115 ou 3000 ft ASFC, le plus élevé des deux ; TMA et CTA de
-// plancher au-dessus non représentées. Plancher ASFC masqué seulement à 11 500 ft ASFC et plus (au-dessus du FL 115
-// sur tout relief) ; les LTA retenues (classe E, Alpes et Pyrénées) font exception. Zones P, R et D jamais filtrées.
-export function espaceControleNonRepresente(kind, lim) {
-    if ((kind !== 'TMA' && kind !== 'CTA') || !lim || !Number.isFinite(+lim.value)) return false;
-    if (lim.unit === 6) return +lim.value >= 115;
-    return lim.ref === 'ASFC' && _limitFt(lim) >= PLANCHER_ASFC_HORS_CARTE_FT;
-}
-export const PLANCHER_ASFC_HORS_CARTE_FT = 11500;
-export function _ltaHorsCarte(as) {
-    return /\bLTA\b/.test(String(as.name || as.designator || '').toUpperCase()) && !(as._sia && as.type === 37);
-}
-export const AIRSPACE_GROUPS = {
-    ctr:    { kinds: ['CTR'], label: 'CTR', en: 'CTR', color: '#0570C3' },
-    tma:    { kinds: ['TMA', 'LTA'], label: 'TMA', en: 'TMA', color: '#0570C3' },
-    siv:    { kinds: ['SIV'], label: 'SIV', en: 'SIV', color: '#2B5D34' },
-    atz:    { kinds: ['ATZ'], label: 'ATZ', en: 'ATZ', color: '#03318B' },
-    rpd:    { kinds: ['RESTRICTED', 'PROHIBITED', 'DANGER', 'DROP'], label: 'Zones R · P · D', en: 'R · P · D areas', color: RDP_COLOR },
-    tmz:    { kinds: ['TMZ', 'RMZ'], label: 'TMZ / RMZ', en: 'TMZ / RMZ', color: '#1A1A1A' },
-    autres: { kinds: ['GLIDER', 'ACRO', 'OTHER'], label: 'Planeurs & autres', en: 'Glider & others', color: '#4ADE80' },
-};
-// Groupes filtrés par la jauge d'altitude de la carte (jauge-altitude-carte.js).
-const GROUPES_JAUGE = new Set(['ctr', 'tma', 'rpd', 'tmz']);
-const _KIND_TO_GROUP = (() => {
-    const m = {};
-    for (const [g, def] of Object.entries(AIRSPACE_GROUPS)) for (const k of def.kinds) m[k] = g;
-    return m;
-})();
 
-const _openDB = ouvrirCacheOpenAip;
-function _idbGet(key) { return idbGet(_openDB, IDB_STORE, key); }
-function _idbPut(key, data) { return idbPut(_openDB, IDB_STORE, key, { data, ts: Date.now() }); }
-
-
-
-const CELL_TTL_MS = 7 * 24 * 60 * 60 * 1000;
-const _cellCache = new Map();
-const _cellPending = new Map();
-// Index des cellules vides (js/cellules-vides.js), lu à côté des cellules (même serveur, bigDataUrl).
-// Sans index (hors ligne au premier lancement, fichier absent), retour à l'ancien comportement :
-// requête de la cellule, puis repli API si elle manque.
-let _videsPromise = null;
-function _cellulesVides() {
-    if (!_videsPromise) {
-        _videsPromise = (async () => {
-            try {
-                const res = await fetch(bigDataUrl(FICHIER_CELLULES_VIDES), { signal: AbortSignal.timeout(12000) });
-                if (!res.ok) throw new Error(`HTTP ${res.status}`);
-                const obj = await res.json();
-                _idbPut('cellules-vides', obj);
-                return decoderVides(obj);
-            } catch {
-                const cached = await _idbGet('cellules-vides');
-                return cached?.data ? decoderVides(cached.data) : null;
-            }
-        })();
-    }
-    return _videsPromise;
-}
-let _renvoisPromise = null;
-function _renvoisCellules() {
-    if (!_renvoisPromise) {
-        _renvoisPromise = (async () => {
-            try {
-                const obj = await chargerJson(bigDataUrl(FICHIER_RENVOIS), { signal: AbortSignal.timeout(12000) });
-                _idbPut('cellules-renvois', obj);
-                return obj;
-            } catch {
-                return (await _idbGet('cellules-renvois'))?.data || null;
-            }
-        })();
-    }
-    return _renvoisPromise;
-}
-export function _expandFileItem(c) {
-    const g = c.g;
-    let geometry = null;
-    if (g) {
-        if (g.t === 0) geometry = { type: 'Point', coordinates: g.c };
-        else if (g.t === 1) geometry = { type: 'Polygon', coordinates: g.c };
-        else if (g.t === 2) geometry = { type: 'MultiPolygon', coordinates: g.c };
-        else if (g.t === 3) geometry = { type: 'LineString', coordinates: g.c };
-    }
-    const lim = (l) => (Array.isArray(l)
-        ? { value: l[0], unit: l[1], ...(l[2] === 1 ? { ref: 'ASFC' } : {}) }
-        : null);
-    return {
-        _id: c.i, name: c.n, type: c.ty, icaoClass: c.ic,
-        cl: c.cl,
-        lowerLimit: lim(c.lo), upperLimit: lim(c.up),
-        frequencies: c.f || [], radius: Array.isArray(c.r) ? { value: c.r[0] } : null,
-        activity: c.act || null,
-        hor: c.hor || null,
-        horTxt: c.horTxt || null,
-        ...(c.rt ? { rtba: true } : {}),
-        ...(Number.isFinite(c.lo2) ? { lowerLimit2: { value: c.lo2, unit: 1, ref: 'ASFC' } } : {}),
-        ...(Number.isFinite(c.up2) ? { upperLimit2: { value: c.up2, unit: 1, ref: 'ASFC' } } : {}),
-        ...(Array.isArray(c.rq) && c.rq.length ? { remarquesAltitude: c.rq } : {}),
-        ...(c.amx ? { altitudeMax: c.amx } : {}),
-        ...(Array.isArray(c.gf) ? { gestionnaire: { freq: c.gf[0], indicatif: c.gf[1] } } : {}),
-        ...(c.fa ? { frontiereApprochee: true } : {}),
-        geometry,
-    };
-}
-// Cellules servies depuis une copie d'un passage précédent, faute de réseau : la liste est incomplète
-// (espacesIncomplets le dit) et la cellule est retentée après une minute (audit du 06/12/2026).
-const _cellulesPerimees = new Set();
-const NOUVEL_ESSAI_MS = 60000;
-function _loadCellItems(lat, lon) {
-    const k = `${lat}_${lon}`;
-    if (_cellCache.has(k)) return Promise.resolve(_cellCache.get(k));
-    if (!_cellPending.has(k)) {
-        _cellPending.set(k, (async () => {
-            if ((await _cellulesVides())?.has(k)) {
-                _cellCache.set(k, []);
-                _cellPending.delete(k);
-                return [];
-            }
-            const idbKey = `cellfile:${k}`;
-            const [cached, renvois] = await Promise.all([_idbGet(idbKey), _renvoisCellules()]);
-            const run = renvois?.ts || null;
-            if (celluleAJour(cached, run)) {
-                _cellCache.set(k, cached.data);
-                return cached.data;
-            }
-            try {
-                const res = await fetch(`${bigDataUrl(`data/airspaces/cells/${k}.json`)}?t=${encodeURIComponent(run || cached?.ts || 0)}`, {
-                    signal: AbortSignal.timeout(12000),
-                });
-                if (res.status === 404) {
-                    _cellCache.set(k, null);
-                    return null;
-                }
-                if (!res.ok) throw new Error(`HTTP ${res.status}`);
-                const items = (await res.json()).items.map(_expandFileItem);
-                idbPut(_openDB, IDB_STORE, idbKey, { data: items, ts: Date.now(), run });
-                _cellCache.set(k, items);
-                _cellulesPerimees.delete(k);
-                return items;
-            } catch {
-                _cellCache.set(k, cached?.data || null);
-                if (cached?.data) _cellulesPerimees.add(k);
-                setTimeout(() => { if (_cellCache.get(k) === (cached?.data || null)) _cellCache.delete(k); }, NOUVEL_ESSAI_MS)?.unref?.();
-                return cached?.data || null;
-            } finally {
-                _cellPending.delete(k);
-            }
-        })());
-    }
-    return _cellPending.get(k);
-}
-const SIA_COVERAGE = [41, -63, 52, 12];
-let _siaItems = null;
-let _siaPending = null;
-let _siaEnCours = false;
-let _siaOk = false;
-let _siaEchecTs = 0;
-
-// Espaces officiels : SIA (France) et AIP belge (skeyes, data/be-airspaces.json). Les deux sont marqués _sia
-// (codes de type du SIA, priorité sur openAIP) ; les espaces belges portent aussi _be.
-async function _chargerOfficiel(fichier, cle, be) {
-    const stamp = (arr) => { for (const it of arr) { it._sia = true; if (be) it._be = true; } return arr; };
-    const cached = await _idbGet(cle);
-    const frais = cached?.data?.items?.length
-        && Date.now() - cached.ts < CELL_TTL_MS
-        && !(cached.data.airac && cached.data.airac < airacInForce());
-    if (frais) return { items: stamp(cached.data.items), ok: true };
-    try {
-        const d = await chargerJson(`${fichier}?t=${cached?.ts || 0}`, { signal: AbortSignal.timeout(15000) });
-        const items = stamp(d.items.map(_expandFileItem));
-        _idbPut(cle, { items, airac: d.airac });
-        return { items, ok: true };
-    } catch {
-        // Hors ligne : la copie gardée sert, mais une copie d'un cycle AIRAC dépassé n'est pas complète
-        // (audit du 06/12/2026 : elle passait pour à jour).
-        const ok = !!(cached?.data?.items?.length) && !(cached.data.airac && cached.data.airac < airacInForce());
-        return { items: stamp(cached?.data?.items || []), ok };
-    }
-}
-// Belgique (rectangle large) : une route qui y passe a besoin du fichier de l'AIP belge pour être complète.
-const BE_COUVERTURE = [49.4, 1.9, 51.6, 6.6];
-let _beOk = false;
-async function _loadSiaItems() {
-    if (_siaItems && ((_siaOk && _beOk) || Date.now() - _siaEchecTs < NOUVEL_ESSAI_MS)) return _siaItems;
-    // Nouvel essai après un échec : une seule tentative à la fois, les appels concurrents l'attendent.
-    if (_siaItems && !(_siaOk && _beOk) && !_siaEnCours) _siaPending = null;
-    if (!_siaPending) _siaEnCours = true;
-    _siaPending ??= (async () => {
-        const [fr, be, territoire] = await Promise.all([
-            _chargerOfficiel('data/sia-airspaces.json', 'sia:airspaces:v12', false),
-            _chargerOfficiel('data/be-airspaces.json', 'be:airspaces:v2', true),
-            loadTerritoireBeLu(),
-        ]);
-        _siaItems = [...fr.items, ...be.items];
-        _siaOk = fr.ok;
-        _beOk = be.ok && !!territoire;
-        if (!(_siaOk && _beOk)) _siaEchecTs = Date.now();
-        return _siaItems;
-    })().finally(() => { _siaEnCours = false; });
-    return _siaPending;
-}
-function _bboxOverlapsBeLu(minLat, minLon, maxLat, maxLon) {
-    const [a, b, c, d] = BE_COUVERTURE;
-    return minLat <= c && maxLat >= a && minLon <= d && maxLon >= b;
-}
-export function siaAirspacesOk() { return _siaOk === true; }
-export function siaCoversPoint(lat, lon) {
-    return lat >= SIA_COVERAGE[0] && lat <= SIA_COVERAGE[2]
-        && lon >= SIA_COVERAGE[1] && lon <= SIA_COVERAGE[3];
-}
-
-function _bboxOverlapsSia(minLat, minLon, maxLat, maxLon) {
-    return minLat <= SIA_COVERAGE[2] && maxLat >= SIA_COVERAGE[0]
-        && minLon <= SIA_COVERAGE[3] && maxLon >= SIA_COVERAGE[1];
-}
-function _siaItemsForArea(minLat, minLon, maxLat, maxLon) {
-    if (!_siaItems) return [];
-    const out = [];
-    for (const it of _siaItems) {
-        // Tous les anneaux extérieurs : un MultiPolygon n'est plus ignoré (audit du 06/12/2026).
-        const rings = anneauxExterieurs(it.geometry);
-        if (!rings.length) continue;
-        let a = 90, b = -90, c = 180, d2 = -180;
-        for (const ring of rings) for (const [lon, lat] of ring) {
-            if (lat < a) a = lat; if (lat > b) b = lat;
-            if (lon < c) c = lon; if (lon > d2) d2 = lon;
-        }
-        if (b >= minLat && a <= maxLat && d2 >= minLon && c <= maxLon) out.push(it);
-    }
-    return out;
-}
-export function _rdpKey(name) {
-    const n = String(name || '').toUpperCase();
-    const noZeros = (k) => k.replace(/^(.)0+(\d)/, '$1$2');
-    // Suffixe de tronçon : A, A1, S12, S6.1 ou NS (tronçons RTBA), même forme que notamZoneKeys (azba.js).
-    let m = n.match(/^LF-([RDP]\d+)(?: ?([A-Z]{1,2}(?:\d{1,2}(?:\.\d)?)?))?(?: ?(\(\d+\)))?(?![A-Z0-9]|\.\d)/);
-    if (m) return noZeros(m[1] + (m[2] || '') + (m[3] || ''));
-    m = n.match(/^([RDP]) ?(\d+)(?: ?([A-Z]{1,2}(?:\d{1,2}(?:\.\d)?)?))?(?: ?(\(\d+\)))?( |$)/);
-    return m ? noZeros(m[1] + m[2] + (m[3] || '') + (m[4] || '')) : null;
-}
-export function _isZrt(name) {
-    return /^ZRT\b/i.test(String(name || '').trim());
-}
-const dropZrt = (items) => items.filter(it => !_isZrt(it.name));
-export function _geomStats(z) {
-    const lim = (l) => {
-        if (!l || !Number.isFinite(+l.value)) return null;
-        const u = String(l.unit ?? '').toUpperCase();
-        if (u === '6' || u === 'FL') return Math.round(+l.value * 100);
-        if (u === '1' || u === 'FT' || u === '') return Math.round(+l.value);
-        if (u === 'M') return Math.round(+l.value * 3.28);
-        return Math.round(+l.value);
-    };
-    const g = z.geometry;
-    let bbox = null, area = 0, cx = 0, cy = 0, n = 0;
-    if (g?.type === 'Point' && z.radius?.value > 0) {
-        const [x, y] = g.coordinates;
-        const d = z.radius.value / 60 / Math.cos(y * Math.PI / 180) || z.radius.value / 60;
-        bbox = [x - d, y - z.radius.value / 60, x + d, y + z.radius.value / 60];
-        area = Math.PI * (z.radius.value / 60) ** 2;
-        cx = x; cy = y;
-    } else {
-        const ring = g?.coordinates?.[0];
-        if (Array.isArray(ring) && ring.length >= 3) {
-            let a = 90, b = -90, c = 180, d2 = -180, s = 0;
-            for (let i = 0; i < ring.length; i++) {
-                const [x, y] = ring[i], [x2, y2] = ring[(i + 1) % ring.length];
-                s += x * y2 - x2 * y;
-                if (y < a) a = y; if (y > b) b = y;
-                if (x < c) c = x; if (x > d2) d2 = x;
-                cx += x; cy += y; n++;
-            }
-            bbox = [c, a, d2, b];
-            area = Math.abs(s) / 2;
-            cx /= n; cy /= n;
-        }
-    }
-    if (!bbox) return null;
-    return { bbox, area, cx, cy, lo: lim(z.lowerLimit), up: lim(z.upperLimit) };
-}
-export function _geomDuplicate(a, b) {
-    if (!a || !b) return false;
-    const vertConnus = a.lo != null && b.lo != null && a.up != null && b.up != null;
-    if (vertConnus && (Math.abs(a.lo - b.lo) > 200 || Math.abs(a.up - b.up) > 200)) return false;
-    const strict = !vertConnus;
-    const [ax0, ay0, ax1, ay1] = a.bbox, [bx0, by0, bx1, by1] = b.bbox;
-    const iw = Math.min(ax1, bx1) - Math.max(ax0, bx0);
-    const ih = Math.min(ay1, by1) - Math.max(ay0, by0);
-    if (iw <= 0 || ih <= 0) return false;
-    const iArea = iw * ih;
-    const uArea = (ax1 - ax0) * (ay1 - ay0) + (bx1 - bx0) * (by1 - by0) - iArea;
-    if (iArea / uArea < (strict ? 0.9 : 0.55)) return false;
-    if (Math.hypot(a.cx - b.cx, a.cy - b.cy) > (strict ? 0.015 : 0.04)) return false;
-    const r = a.area > 0 && b.area > 0 ? Math.max(a.area / b.area, b.area / a.area) : Infinity;
-    return r <= (strict ? 1.06 : 1.45);
-}
-export function _dropOpenAipDuplicates(items, sia) {
-    const norm = (n) => String(n || '').toUpperCase()
-        .replace(/\s+PARTIE\s+(?=[A-Z0-9.]+$)/, ' ')
-        .replace(/\b0+(\d)/g, '$1')
-        .replace(/\s+/g, ' ').trim();
-    const glued = (n) => norm(n).replace(/[^A-Z0-9]/g, '');
-    const siaNames = new Set();
-    for (const z of sia) {
-        const n = String(z.name || '').toUpperCase();
-        siaNames.add(n);
-        siaNames.add(norm(z.name));
-        siaNames.add(glued(z.name));
-    }
-    const siaRdp = new Set(sia.map(z => _rdpKey(z.name)).filter(Boolean));
-    const siaStats = sia.map(s => ({ stat: _geomStats(s), item: s })).filter(x => x.stat);
-    const twinFor = (z) => {
-        const raw = String(z.name || '').toUpperCase(), n = norm(z.name), g = glued(z.name);
-        const rk = _rdpKey(z.name);
-        for (const s of sia) {
-            const sn = String(s.name || '').toUpperCase();
-            if (sn === raw || norm(s.name) === n || glued(s.name) === g) return s;
-            if (rk && _rdpKey(s.name) === rk) return s;
-        }
-        const st = siaStats.length ? _geomStats(z) : null;
-        if (st) for (const { stat, item } of siaStats) if (_geomDuplicate(st, stat)) return item;
-        return null;
-    };
-    return items.filter(z => {
-        if (sia.includes(z)) return true;
-        const dropped = siaNames.has(String(z.name || '').toUpperCase())
-            || siaNames.has(norm(z.name)) || siaNames.has(glued(z.name)) || siaRdp.has(_rdpKey(z.name))
-            || (() => {
-                const st = siaStats.length ? _geomStats(z) : null;
-                return !!(st && siaStats.some(({ stat }) => _geomDuplicate(st, stat)));
-            })();
-        if (!dropped) return true;
-        const freqs = (Array.isArray(z.frequencies) ? z.frequencies : []).filter(f => f && f.value);
-        if (freqs.length) {
-            const twin = twinFor(z);
-            if (twin && !twin._be) {
-                twin._oaFreqs ||= [];
-                for (const f of freqs) {
-                    if (!twin._oaFreqs.some(x => x.value === f.value)) twin._oaFreqs.push(f);
-                }
-            }
-        }
-        return false;
-    });
-}
-const _REGULATED_KINDS = new Set(['RESTRICTED', 'DANGER', 'PROHIBITED', 'DROP']);
-// Zones réglementées openAIP : en France le SIA seul fait foi, à l'étranger openAIP reste la seule source.
-// Le rectangle de couverture SIA déborde sur l'Espagne, l'Italie, la Suisse, la Belgique et l'Angleterre :
-// une zone n'est écartée que si elle est française, par son nom (« LF-R45 », « ZRT … », « PARACHUTAGE … » ;
-// openAIP écrit aussi « LR- » trois zones françaises) ou, sans marque étrangère, par son centre posé dans
-// un espace du SIA. « LFA06 ARDENNES » est belge (Low Flying Area), d'où le « LF- » avec tiret.
-const _NOM_ZONE_FRANCAISE = /^(?:LF-|LR-|Z[RDI]T\b|PARACHUTAGE\b)/;
-const _NOM_ZONE_ETRANGERE = /^(?:L[A-EG-Z]|E[A-Z]|C[A-Z]|K[A-Z])[A-Z]?-?[A-Z]?\d|^LFA\d|^(?:TRA|TSA|HTA)|\((?:PA|UAV|FIRINGAREA|ACRO|AIRWORK|LASERBEAM|ULM)\)| (?:E[A-Z]|L[A-EG-Z])[A-Z]{2}$/;
-function _dansAnneau(lon, lat, ring) {
-    let dedans = false;
-    for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
-        const [xi, yi] = ring[i], [xj, yj] = ring[j];
-        if ((yi > lat) !== (yj > lat) && lon < (xj - xi) * (lat - yi) / (yj - yi) + xi) dedans = !dedans;
-    }
-    return dedans;
-}
-// Belgique et Luxembourg : aucun espace openAIP (_sansOpenAipBeLu, contour de data/territoire-be-lu.json) ; l'AIP
-// belge les décrit tous. _aipBelgePrioritaire écarte en plus le double openAIP d'un espace belge qui déborde
-// chez un voisin (« EB-R41 », « EBLG TMA1 », « BRUSSELS TMA 2 », secteurs « CTA EAST 4B »).
-const _TYPES_AIP_BE = new Set(['RESTRICTED', 'DANGER', 'PROHIBITED', 'CTR', 'TMA', 'CTA', 'RMZ', 'TMZ', 'ATZ', 'GLIDER', 'DROP']);
-const _NOM_ESPACE_BELGE = /^EB-?[A-Z]{0,2}\d|^EB[A-Z]{2}\b|^(?!LOWER\b).*\bBRUSSELS\b|^CTA (?:EAST|WEST|SOUTH|NORTH|[EWSN]) ?\d/;
 const _trZone = () => I18N[state.lang] || I18N.fr;
-export function _aipBelgePrioritaire(items) {
-    // Même terrain écrit autrement (« ANTWERP CTR » pour « ANTWERPEN CTR ») : type et six premières lettres.
-    const racine = (z) => `${_decodeType(z)}|${String(z.name || '').toUpperCase()
-        .replace(/\b(?:CTR|TMA|CTA|RMZ|TMZ)\b/g, '').replace(/[^A-Z ]/g, ' ').trim().split(/\s+/)[0]?.slice(0, 6) || ''}`;
-    const be = items.filter(z => z._be)
-        .map(z => ({ st: _geomStats(z), ring: z.geometry?.coordinates?.[0], racine: racine(z) }))
-        .filter(s => s.st && Array.isArray(s.ring) && s.ring.length >= 3);
-    if (!be.length) return items;
-    // Même espace : centre dans le contour belge, ou rectangles englobants communs à plus de moitié (la moyenne
-    // des sommets d'un contour concave, CTA EAST 4B, tombe hors de lui).
-    const recouvre = (st, liste) => liste.some(({ st: { bbox }, ring }) => {
-        if (st.cx >= bbox[0] && st.cx <= bbox[2] && st.cy >= bbox[1] && st.cy <= bbox[3] && _dansAnneau(st.cx, st.cy, ring)) return true;
-        const b = st.bbox;
-        const iw = Math.min(b[2], bbox[2]) - Math.max(b[0], bbox[0]), ih = Math.min(b[3], bbox[3]) - Math.max(b[1], bbox[1]);
-        if (iw <= 0 || ih <= 0) return false;
-        const inter = iw * ih;
-        return inter / ((b[2] - b[0]) * (b[3] - b[1]) + (bbox[2] - bbox[0]) * (bbox[3] - bbox[1]) - inter) >= 0.5;
-    });
-    return items.filter(z => {
-        if (z._sia || !_TYPES_AIP_BE.has(_decodeType(z))) return true;
-        const st = _geomStats(z);
-        if (!st) return true;
-        if (_NOM_ESPACE_BELGE.test(String(z.name || '').trim().toUpperCase())) return !recouvre(st, be);
-        // Une partie luxembourgeoise ou néerlandaise décrite par l'AIP belge n'écarte que son double openAIP
-        // posé dans cette même partie, pas l'espace voisin qui porte le même nom.
-        const r = racine(z);
-        return !recouvre(st, be.filter(b => b.racine === r));
-    });
-}
-const _NOM_BE_LU = /\bE[BL][A-Z]{2}\b|^E[BL]-?[A-Z]?\d|^ELTSA|^EBBU|^LOW FLYING AREA\b|^(?:TRA|TSA|HTA|LFA|CBA)\b|^TRA\/TSA|\bBRUSSELS\b|^LUXEMBOURG\b|\bLUXEMBOURG TMA\b|KLEINE.?BROGEL|ELSENBORN|MEEUWEN/;
-const _NOM_VOISIN = /\b(?:EH|ED|ET|LF)[A-Z]{2}\b|^(?:EH|ED|ET)[A-Z]{0,3}[- ]?\d|^LF-|\bMAASTRICHT\b/;
-export function _sansOpenAipBeLu(items, territoire = territoireBeLu()) {
-    if (!territoire) return items.filter(z => z._sia);
-    return items.filter(z => {
-        if (z._sia) return true;
-        const nom = String(z.name || '').trim().toUpperCase();
-        if (_NOM_VOISIN.test(nom)) return true;
-        const g = z.geometry;
-        if (g?.type === 'Point') return !dansBeLu(g.coordinates?.[1], g.coordinates?.[0], territoire);
-        const ring = g?.coordinates?.[0];
-        if (!Array.isArray(ring) || !ring.length) return true;
-        const pas = Math.max(1, Math.floor(ring.length / 40));
-        let dedans = 0, total = 0;
-        for (let k = 0; k < ring.length; k += pas) {
-            total++;
-            if (dansBeLu(ring[k][1], ring[k][0], territoire)) dedans++;
-        }
-        if (dedans * 2 >= total) return false;
-        return !(dedans > 0 && _NOM_BE_LU.test(nom));
-    });
-}
-export function _siaOnlyFrance(items) {
-    const sia = items.filter(z => z._sia && !z._be)
-        .map(z => ({ st: _geomStats(z), ring: z.geometry?.coordinates?.[0] }))
-        .filter(s => s.st && Array.isArray(s.ring) && s.ring.length >= 3);
-    const dansLeSia = (lon, lat) => sia.some(({ st: { bbox }, ring }) =>
-        lon >= bbox[0] && lon <= bbox[2] && lat >= bbox[1] && lat <= bbox[3] && _dansAnneau(lon, lat, ring));
-    return items.filter(z => {
-        if (z._sia || !_REGULATED_KINDS.has(_decodeType(z))) return true;
-        const nom = String(z.name || '').trim().toUpperCase();
-        if (_NOM_ZONE_FRANCAISE.test(nom)) return false;
-        if (_NOM_ZONE_ETRANGERE.test(nom)) return true;
-        const st = _geomStats(z);
-        return !(st && siaCoversPoint(st.cy, st.cx) && dansLeSia(st.cx, st.cy));
-    });
-}
 
-async function _loadCellsGrid(minLat, minLon, maxLat, maxLon) {
-    await _loadSiaItems();
-    const sia = _siaItemsForArea(minLat, minLon, maxLat, maxLon);
-
-    const cells = [];
-    for (let lat = Math.floor(minLat); lat < Math.ceil(maxLat); lat++)
-        for (let lon = Math.floor(minLon); lon < Math.ceil(maxLon); lon++)
-            cells.push([lat, lon]);
-    const extra = cellulesRenvoyees(await _renvoisCellules(), cells.map(([la, lo]) => `${la}_${lo}`));
-    const [results, resExtra] = await Promise.all([
-        Promise.all(cells.map(([la, lo]) => _loadCellItems(la, lo))),
-        Promise.all(extra.map(k => _loadCellItems(...k.split('_').map(Number)))),
-    ]);
-    const items = [...sia];
-    for (const r of results) if (r) items.push(...r);
-    // Cellules d'origine des zones qui débordent : seules leurs zones qui recoupent la zone demandée.
-    const la0 = Math.floor(minLat), lo0 = Math.floor(minLon), la1 = Math.ceil(maxLat), lo1 = Math.ceil(maxLon);
-    for (const r of resExtra) {
-        for (const z of (r || [])) {
-            const rect = rectangleZone(z.geometry?.coordinates, z.radius?.value);
-            if (rect && rect[0] < la1 && rect[2] > la0 && rect[1] < lo1 && rect[3] > lo0) items.push(z);
-        }
-    }
-    const horsBeLu = _bboxOverlapsBeLu(minLat, minLon, maxLat, maxLon) ? _sansOpenAipBeLu(items) : items;
-    if (sia.length) return { items: dropZrt(_aipBelgePrioritaire(_siaOnlyFrance(_dropOpenAipDuplicates(horsBeLu, sia)))) };
-    return { items: dropZrt(horsBeLu) };
-}
-
-// Espaces de la zone incomplets : fetchAirspacesForBbox renvoie ce qu'il a, même quand une cellule n'a pas pu
-// être chargée (hors ligne, délai dépassé) ou que la base SIA manque. Le plan de vol le signale au lieu de
-// présenter une liste partielle comme complète, en France comme ailleurs : openAIP a coupé les requêtes par
-// zone de son API, il n'y a plus de repli.
-export async function espacesIncomplets(minLat, minLon, maxLat, maxLon) {
-    const lat0 = Math.floor(minLat), lon0 = Math.floor(minLon);
-    let lat1 = Math.ceil(maxLat), lon1 = Math.ceil(maxLon);
-    if (lat1 - lat0 > 12) lat1 = lat0 + 12;
-    if (lon1 - lon0 > 12) lon1 = lon0 + 12;
-    if (_bboxOverlapsSia(lat0, lon0, lat1, lon1)) {
-        await _loadSiaItems();
-        if (!siaAirspacesOk()) return true;
-        const [a, b, c, d] = BE_COUVERTURE;
-        if (!_beOk && minLat <= c && maxLat >= a && minLon <= d && maxLon >= b) return true;
-    }
-    const cles = [];
-    for (let lat = lat0; lat < lat1; lat++) for (let lon = lon0; lon < lon1; lon++) cles.push(`${lat}_${lon}`);
-    cles.push(...cellulesRenvoyees(await _renvoisCellules(), cles));
-    const lus = await Promise.all(cles.map(k => _loadCellItems(...k.split('_').map(Number))));
-    return lus.some(r => !r) || cles.some(k => _cellulesPerimees.has(k));
-}
-export async function fetchAirspacesForBbox(minLat, minLon, maxLat, maxLon) {
-    const lat0 = Math.floor(minLat), lon0 = Math.floor(minLon);
-    let lat1 = Math.ceil(maxLat), lon1 = Math.ceil(maxLon);
-    if (lat1 - lat0 > 12) lat1 = lat0 + 12;
-    if (lon1 - lon0 > 12) lon1 = lon0 + 12;
-    const { items } = await _loadCellsGrid(lat0, lon0, lat1, lon1);
-    return dropZrt(items);
-}
-
-function _decodeAirspace(as) {
-    const typeName = _decodeType(as);
-    const classLetter = _decodeIcaoClass(as);
-    return { kind: typeName, classLetter };
-}
-
-export function _decodeType(as) {
-    const map = as._sia ? SIA_TYPE_MAP : TYPE_MAP;
-    if (typeof as.type === 'number' && map[as.type]) {
-        return map[as.type];
-    }
-
-    const t = String(as.type || '').toUpperCase();
-    if (t === 'CTR') return 'CTR';
-    if (t === 'D') return 'DANGER';
-    if (t === 'TMA') return 'TMA';
-    if (t === 'CTA') return 'CTA';
-    if (t === 'ATZ') return 'ATZ';
-    if (t === 'RMZ') return 'RMZ';
-    if (t === 'TMZ') return 'TMZ';
-    if (t.includes('RESTRICTED') || t === 'R') return 'RESTRICTED';
-    if (t.includes('DANGER') || t === 'Q') return 'DANGER';
-    if (t.includes('PROHIBITED') || t === 'P') return 'PROHIBITED';
-    if (t.includes('GLIDER') || t.includes('GLIDING')) return 'GLIDER';
-
-    const name = String(as.name || as.designator || '').toUpperCase();
-    if (/\bCTR\b/.test(name)) return 'CTR';
-    if (/\bTMA\b/.test(name)) return 'TMA';
-    if (/\bATZ\b/.test(name)) return 'ATZ';
-    if (/\bRMZ\b/.test(name)) return 'RMZ';
-    if (/\bTMZ\b/.test(name)) return 'TMZ';
-    if (/RESTRICT|REGUL|RTBA|R\d{2,}/.test(name)) return 'RESTRICTED';
-    if (/DANGER/.test(name)) return 'DANGER';
-    if (/PROHIB/.test(name)) return 'PROHIBITED';
-    if (/PARACHUTE|\bPA\b|\(PA\)/.test(name)) return 'DROP';
-    if (/ACRO|VOLTIGE|AEROBAT/.test(name)) return 'ACRO';
-    if (/GLIDER|PLANEUR|VOL.A.VOILE/.test(name)) return 'GLIDER';
-
-    return 'OTHER';
-}
-
-export function _decodeIcaoClass(as) {
-    if (typeof as.icaoClass === 'number') return ICAO_CLASS_MAP[as.icaoClass] || '';
-    const c = String(as.icaoClass || (as._sia ? as.cl : '') || '').toUpperCase();
-    return /^[A-G]$/.test(c) ? c : '';
-}
-export function _limitFt(lim) {
-    if (!lim || !isFinite(lim.value)) return null;
-    if (lim.unit === 6) return lim.value * 100;
-    if (lim.unit === 0) return Math.round(lim.value * 3.28084);
-    return Math.round(lim.value);
-}
-export function _limitTxt(lim) {
-    const ft = _limitFt(lim);
-    if (ft == null) return null;
-    if (ft <= 0) return 'SFC';
-    if (lim.ref === 'ASFC') return `${ft} ft sol`;
-    if (lim.unit === 6) {
-        return `FL${String(Math.round(ft / 100)).padStart(3, '0')}`;
-    }
-    return `${ft} ft AMSL`;
-}
-const _ptLat = (p) => (Array.isArray(p) ? p[0] : p?.lat);
-const _ptLng = (p) => (Array.isArray(p) ? p[1] : p?.lng);
-const _prjX = (lng) => lng * Math.PI / 180;
-const _prjY = (lat) => Math.log(Math.tan(Math.PI / 4 + Math.max(-85, Math.min(85, lat)) * Math.PI / 360));
-const SIV_FLAT_MAX_DEG = 45;
-const SIV_FLAT_MIN_RATIO = 0.65;
-const _segInclDeg = (dx, dy) => {
-    let a = Math.atan2(dy, dx) * 180 / Math.PI;
-    if (a > 90) a -= 180; else if (a < -90) a += 180;
-    return Math.abs(a);
-};
-export function _clipSegRect(ax, ay, bx, by, x0, x1, y0, y1) {
-    let t0 = 0, t1 = 1;
-    const dx = bx - ax, dy = by - ay;
-    const p = [-dx, dx, -dy, dy], q = [ax - x0, x1 - ax, ay - y0, y1 - ay];
-    for (let i = 0; i < 4; i++) {
-        if (p[i] === 0) { if (q[i] < 0) return null; }
-        else {
-            const r = q[i] / p[i];
-            if (p[i] < 0) { if (r > t1) return null; if (r > t0) t0 = r; }
-            else { if (r < t0) return null; if (r < t1) t1 = r; }
-        }
-    }
-    return t1 > t0 ? { t0, t1 } : null;
-}
-export function _tmaLabelText(cls, name, lowerTxt, upperTxt) {
-    const l1 = /^[A-G]$/.test(cls || '') ? `[${cls}] ${name}` : String(name || '');
-    const k = (s) => String(s || '').replace(/\s*ft\s*(AMSM|AMSL|sol)?\s*$/i, '');
-    return { l1, l2: `${k(lowerTxt)} - ${k(upperTxt)}` };
-}
-// Nom d'une CTR ou d'une TMA comme sur la carte OACI : « CTR SAINT NAZAIRE 2 » → « CTR 2 St NAZAIRE ».
-export function _ctrLabelNom(name, type = 'CTR') {
-    let s = String(name || '').trim().replace(new RegExp(`^${type}\\s+`, 'i'), '');
-    let part = '';
-    const m = s.match(/^(.*?)[\s-]+0*(\d+)$/);
-    if (m) { s = m[1]; part = m[2]; }
-    s = s.replace(/\bSAINTE\b/gi, 'Ste').replace(/\bSAINT\b/gi, 'St');
-    return part ? `${type} ${part} ${s}` : `${type} ${s}`;
-}
-// Limites verticales d'une CTR, plancher d'abord : « SFC - 1500 », « 1500 - 2500 », « SFC - 2000 ASFC », « SFC - FL080 ».
-export function _ctrLabelAlt(lowerTxt, upperTxt) {
-    const k = (t) => String(t || '').replace(/\s*ft\s*sol\s*$/i, ' ASFC').replace(/\s*ft\s*(AMSL)?\s*$/i, '');
-    return `${k(lowerTxt)} - ${k(upperTxt)}`;
-}
-// Fréquence d'une CTR, suivie d'un astérisque quand le service n'est pas H24 (horaires : voir AIP).
-export function _ctrLabelAltDouble(as, lowerTxt, upperTxt) {
-    return _ctrLabelAlt(texteLimiteDouble(lowerTxt, as?.lowerLimit2), texteLimiteDouble(upperTxt, as?.upperLimit2));
-}
-export function _ctrLabelFreq(freq, hor) {
-    if (!freq) return null;
-    return `(${freq}${hor && hor !== 'H24' ? '*' : ''})`;
-}
-export function _reechantillonner(pts, pas) {
-    if (!Array.isArray(pts) || pts.length < 2) return pts;
-    const out = [pts[0]];
-    let reste = pas;
-    for (let i = 1; i < pts.length; i++) {
-        let a = pts[i - 1];
-        const b = pts[i];
-        let d = Math.hypot(b.x - a.x, b.y - a.y);
-        while (d >= reste) {
-            const r = reste / d;
-            a = { x: a.x + (b.x - a.x) * r, y: a.y + (b.y - a.y) * r };
-            out.push(a);
-            d -= reste;
-            reste = pas;
-        }
-        reste -= d;
-    }
-    const fin = pts[pts.length - 1], der = out[out.length - 1];
-    if (Math.hypot(fin.x - der.x, fin.y - der.y) > 0.5) out.push(fin);
-    return out;
-}
-export function _sansRetour(pts, normales) {
-    const out = [pts[0]];
-    let der = pts[0];
-    for (let j = 1; j < pts.length; j++) {
-        const n = normales[j], p = pts[j];
-        if ((p.x - der.x) * n.y - (p.y - der.y) * n.x > 0) der = p;
-        out.push(der);
-    }
-    return out;
-}
-export function _virageTotalDeg(pts) {
-    let total = 0, prec = null;
-    for (let j = 1; j < pts.length; j++) {
-        const dx = pts[j].x - pts[j - 1].x, dy = pts[j].y - pts[j - 1].y;
-        if (Math.hypot(dx, dy) < 0.5) continue;
-        const a = Math.atan2(dy, dx) * 180 / Math.PI;
-        if (prec != null) total += Math.abs(((a - prec + 540) % 360) - 180);
-        prec = a;
-    }
-    return total;
-}
-export function _coudeMaxDeg(pts, portee) {
-    const caps = [];
-    for (let j = 1; j < pts.length; j++) {
-        const dx = pts[j].x - pts[j - 1].x, dy = pts[j].y - pts[j - 1].y;
-        if (Math.hypot(dx, dy) >= 0.5) caps.push(Math.atan2(dy, dx) * 180 / Math.PI);
-    }
-    let max = 0;
-    for (let j = portee; j < caps.length; j++) max = Math.max(max, Math.abs(((caps[j] - caps[j - portee] + 540) % 360) - 180));
-    return max;
-}
-export function _netTurnDeg(pts) {
-    if (!Array.isArray(pts) || pts.length < 3) return 0;
-    const n = pts.length;
-    const a = Math.atan2(pts[1].y - pts[0].y, pts[1].x - pts[0].x) * 180 / Math.PI;
-    const b = Math.atan2(pts[n - 1].y - pts[n - 2].y, pts[n - 1].x - pts[n - 2].x) * 180 / Math.PI;
-    let t = b - a;
-    while (t > 180) t -= 360;
-    while (t < -180) t += 360;
-    return t;
-}
-export const _isArcPts = (pts) => Math.abs(_netTurnDeg(pts)) >= 18;
-export function sivLabelEdge(ring, center = null, view = null) {
-    return sivLabelEdgeAll(ring, center, view, 1)[0] || null;
-}
-export function sivLabelEdgeAll(ring, center = null, view = null, max = 4) {
-    if (!Array.isArray(ring) || ring.length < 3) return [];
-    const clat = center == null ? null : _ptLat(center);
-    const clng = center == null ? null : _ptLng(center);
-    const rect = view && typeof view === 'object' && view.rx > 0 && view.ry > 0 ? view : null;
-    const circR = typeof view === 'number' && view > 0 ? view
-        : rect ? Math.hypot(rect.rx, rect.ry) : 0;
-    const near = clat != null && clng != null && circR > 0
-        ? { x: _prjX(clng), y: _prjY(clat) } : null;
-    const tiers = { global: [], circ: [], rect: [] };
-    for (let i = 0; i < ring.length; i++) {
-        const a = ring[i], b = ring[(i + 1) % ring.length];
-        const alat = _ptLat(a), alng = _ptLng(a), blat = _ptLat(b), blng = _ptLng(b);
-        if (alat == null || blat == null || alng == null || blng == null) continue;
-        const ax = _prjX(alng), ay = _prjY(alat);
-        const bx2 = _prjX(blng), by2 = _prjY(blat);
-        const d2 = (bx2 - ax) ** 2 + (by2 - ay) ** 2;
-        if (d2 <= 0) continue;
-        const flat = _segInclDeg(bx2 - ax, by2 - ay) <= SIV_FLAT_MAX_DEG;
-        const seg = { alat, alng, blat, blng, flat };
-        tiers.global.push({ ...seg, r2: d2, mt: 0.5 });
-        if (near) {
-            if (Math.hypot((ax + bx2) / 2 - near.x, (ay + by2) / 2 - near.y) <= circR) {
-                tiers.circ.push({ ...seg, r2: d2, mt: 0.5 });
-            }
-            if (rect) {
-                const cl = _clipSegRect(ax, ay, bx2, by2,
-                    near.x - rect.rx, near.x + rect.rx, near.y - rect.ry, near.y + rect.ry);
-                if (cl && cl.t1 > cl.t0 + 1e-9) {
-                    tiers.rect.push({ ...seg, r2: d2 * (cl.t1 - cl.t0) ** 2, mt: (cl.t0 + cl.t1) / 2 });
-                }
-            }
-        }
-    }
-    for (const k of Object.keys(tiers)) tiers[k].sort((x, y) => y.r2 - x.r2);
-    const R2 = SIV_FLAT_MIN_RATIO * SIV_FLAT_MIN_RATIO;
-    const withHead = (tier) => {
-        if (!tier.length) return [];
-        const flat = tier.filter(c => c.flat);
-        const head = (flat[0] && flat[0].r2 >= R2 * tier[0].r2) ? flat[0] : tier[0];
-        return [head, ...tier.filter(c => c !== head)];
-    };
-    const out = [];
-    for (const tier of [withHead(tiers.rect), withHead(tiers.circ), withHead(tiers.global)]) {
-        for (const c of tier) {
-            if (out.length >= max) break;
-            if (!out.some(o => o.alat === c.alat && o.alng === c.alng && o.blat === c.blat && o.blng === c.blng)) out.push(c);
-        }
-    }
-    if (!out.length || !tiers.global.length) return [];
-    let cx = 0, cy = 0;
-    for (const p of ring) {
-        if (_ptLat(p) == null || _ptLng(p) == null) continue;
-        cx += _ptLng(p); cy += _ptLat(p);
-    }
-    const n = ring.length || 1;
-    return out.map(seg => ({
-        ...seg,
-        mlat: seg.alat + seg.mt * (seg.blat - seg.alat),
-        mlng: seg.alng + seg.mt * (seg.blng - seg.alng),
-        clat: cy / n, clng: cx / n,
-    }));
-}
-export function sivLabelScreen(pa, pb, pc) {
-    if (!pa || !pb || !pc) return { angle: 0, side: 1 };
-    let ex = pb.x - pa.x, ey = pb.y - pa.y;
-    let angle = Math.atan2(ey, ex) * 180 / Math.PI;
-    if (angle > 90 || angle < -90) { ex = -ex; ey = -ey; angle += angle > 0 ? -180 : 180; }
-    const cross = ex * (pc.y - pa.y) - ey * (pc.x - pa.x);
-    return { angle, side: cross > 0 ? 1 : -1 };
-}
-
-function _baseFt(as) {
-    return _limitFt(as.lowerLimit ?? as.lower) ?? 0;
-}
-// Plancher comparé à la jauge d'altitude de la carte. Un plancher en FL est une altitude-pression : par QNH bas,
-// il est plus bas que FL × 100 (FL065 vers 5 850 ft à 990 hPa). Sans QNH sur la carte, on retire 1 000 ft
-// (environ 28 ft par hPa, QNH jusqu'à 977 hPa) avant de masquer la zone (audit du 06/12/2026).
-export const MARGE_FL_JAUGE_FT = 1000;
-export function plancherJaugeFt(as) {
-    const lim = as?.lowerLimit ?? as?.lower;
-    const base = _limitFt(lim) ?? 0;
-    return lim?.unit === 6 ? base - MARGE_FL_JAUGE_FT : base;
-}
-// Anneaux extérieurs d'un Polygon (un) ou d'un MultiPolygon (un par polygone).
-export function anneauxExterieurs(geometry) {
-    const c = geometry?.coordinates;
-    if (!Array.isArray(c)) return [];
-    const rings = geometry.type === 'MultiPolygon' ? c.map(p => p?.[0]) : [c[0]];
-    return rings.filter(r => Array.isArray(r) && r.length && Array.isArray(r[0]));
-}
-// Premier anneau extérieur, que la géométrie soit un Polygon ou un MultiPolygon (audit du 06/12/2026).
-export function premierAnneau(geometry) {
-    const c = geometry?.coordinates;
-    if (!Array.isArray(c)) return null;
-    const ring = geometry.type === 'MultiPolygon' ? c[0]?.[0] : c[0];
-    return Array.isArray(ring) && ring.length && Array.isArray(ring[0]) ? ring : null;
-}
 // Lever et coucher du soleil sur la zone, en minutes UTC (azba.js les attend en UTC), pour le jour de `atMs`.
 export function zoneSunTimes(as, atMs = Date.now()) {
     try {
@@ -1128,63 +231,77 @@ export function _geometryToLatLngs(geometry, radiusKm = 5) {
     }
     return rings;
 }
-// Quadrilatère écran (4 points {x,y}) et anneau écran (points {x,y}) : se coupent, ou l'un contient l'autre.
-function _segCoupe(a, b, c, d) {
-    const o = (p, q, r) => (q.x - p.x) * (r.y - p.y) - (q.y - p.y) * (r.x - p.x);
-    const d1 = o(c, d, a), d2 = o(c, d, b), d3 = o(a, b, c), d4 = o(a, b, d);
-    return ((d1 > 0) !== (d2 > 0)) && ((d3 > 0) !== (d4 > 0));
-}
-function _dansEcran(p, pts) {
-    let dedans = false;
-    for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
-        const a = pts[i], b = pts[j];
-        if (((a.y > p.y) !== (b.y > p.y)) && (p.x < (b.x - a.x) * (p.y - a.y) / (b.y - a.y) + a.x)) dedans = !dedans;
-    }
-    return dedans;
-}
-export function _quadSurAnneau(q, anneau) {
-    if (q.some((p) => _dansEcran(p, anneau))) return true;
-    if (anneau.some((p) => _dansEcran(p, q))) return true;
-    for (let i = 0; i < anneau.length; i++) {
-        const a = anneau[i], b = anneau[(i + 1) % anneau.length];
-        for (let k = 0; k < 4; k++) if (_segCoupe(a, b, q[k], q[(k + 1) % 4])) return true;
-    }
-    return false;
-}
 export { _crossSegments2D, _pZoneCrossSegments } from './zone-crosses.js';
 import { _pZoneCrossSegments } from './zone-crosses.js';
 
-const _rectAnneaux = new WeakMap();
-function _rectAnneau(ring) {
-    let r = _rectAnneaux.get(ring);
-    if (!r) {
-        r = [Infinity, -Infinity, Infinity, -Infinity];
-        for (const p of ring) {
-            if (p[0] < r[0]) r[0] = p[0];
-            if (p[0] > r[1]) r[1] = p[0];
-            if (p[1] < r[2]) r[2] = p[1];
-            if (p[1] > r[3]) r[3] = p[1];
-        }
-        _rectAnneaux.set(ring, r);
-    }
-    return r;
-}
-function _pointInRing(lat, lng, ring) {
-    const r = _rectAnneau(ring);
-    if (lat < r[0] || lat > r[1] || lng < r[2] || lng > r[3]) return false;
-    let inside = false;
-    for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
-        const lati = ring[i][0], loni = ring[i][1];
-        const latj = ring[j][0], lonj = ring[j][1];
-        if (((lati > lat) !== (latj > lat)) &&
-            (lng < (lonj - loni) * (lat - lati) / (latj - lati) + loni)) {
-            inside = !inside;
-        }
-    }
-    return inside;
-}
-
 let _ctrMeasure = null;
+export function preparerZone(as, { isFr = true, notams = [], routePts = null, plafondFt = null, filtrageUtile = false, visible = true, activeGroups = new Set(), nowMs = Date.now() } = {}) {
+    if (!isRdpZone(as.name || as.designator)) {
+        const baseFt = _baseFt(as);
+        if (baseFt > MAX_BASE_FT) return null;
+    }
+    if (/\bFIR\b|\bUIR\b/.test(String(as.name || as.designator || '').toUpperCase()) || _ltaHorsCarte(as)) return null;
+    if (!as._sia && (as.type === 10 || as.type === 11 || as.type === 27)) return null;
+    const kind = _decodeAirspace(as);
+    if (espaceControleNonRepresente(kind.kind, as.lowerLimit ?? as.lower)) return null;
+    // Jauge d'altitude de la carte : zone masquée si son plancher est au-dessus de l'altitude choisie.
+    // Seuls CTR, TMA, R, P, D et TMZ/RMZ sont filtrés ; SIV, ATZ, planeurs et autres restent affichés.
+    // Jauge masquée (aucun groupe filtrable coché) : aucun filtre, une zone active reste affichée.
+    if (plafondFt != null && filtrageUtile && GROUPES_JAUGE.has(_KIND_TO_GROUP[kind.kind] || 'autres')
+        && plancherJaugeFt(as) > plafondFt) return null;
+    if (kind.kind === 'CTA') return null;
+    const zoneKey = _rdpKey(as.name);
+    const radiusKm = (as.radius && typeof as.radius.value === 'number') ? as.radius.value : 5;
+    let rings = null;
+    // Zone P active H24 traversée par le plan de vol : allumée d'office, sans NOTAM (AIP ENR 5.1).
+    const pRoute = kind.kind === 'PROHIBITED' && !!routePts && zonePPermanente(as.hor)
+        && (rings = _geometryToLatLngs(as.geometry, radiusKm)).some(r => routeTraverseAnneau(routePts, r));
+    const lit = pRoute || (!!(zoneKey && notams.length)
+        && zoneActivation(zoneKey, notams, nowMs, _zoneSunTimes(as))?.status === 'ACTIVE');
+    // Une zone active (AZBA, NOTAM) s'affiche toujours, même couche Espaces ou case R · P · D décochée.
+    if (!lit && !(visible && activeGroups.has(_KIND_TO_GROUP[kind.kind] || 'autres'))) return null;
+    const style = styleEspaceControle(kind.kind, kind.classLetter);
+    const activeToday = notams.length === 0
+        || zoneActiveToday({ hor: as.hor, key: zoneKey }, notams, nowMs, _zoneSunTimes(as));
+    const rtba = kind.kind === 'RESTRICTED' && !!as.rtba && lit;
+    const nuitSeule = rtba && rtbaNuitSeule(as.horTxt);
+    const st0 = rtba ? { ...style, lineW: RTBA_STYLE.bordPx, hachures: false, rtba: true, ...(nuitSeule ? { dashArray: RTBA_STYLE.tirets } : {}) } : style;
+    const st = activeToday || nuitSeule ? st0 : { ...st0, dashArray: '8 5' };
+    rings ??= _geometryToLatLngs(as.geometry, radiusKm);
+
+    const name = as.name || as.designator || style.label;
+    const lower = _limitTxt(as.lowerLimit ?? as.lower) ?? 'SFC';
+    const upper = _limitTxt(as.upperLimit ?? as.upper) ?? '∞';
+    const cls = kind.classLetter;
+
+    const clsDisplay = /^[A-G]$/.test(cls) ? ` · classe ${cls}` : '';
+    const freqTxt = (Array.isArray(as.frequencies) ? as.frequencies : [])
+        .filter(f => f && f.value)
+        .map(f => {
+            const fixed = f.name ? getServiceFreq(f.name) : null;
+            return `${fixed || escapeHtml(String(f.value))}${f.name ? ` ${escapeHtml(f.name)}` : ''}`;
+        })
+        .join('<br>');
+    const tooltip = `<strong>${escapeHtml(name)}</strong><br>
+                <span style="color:${st.color};font-weight:700;">${st.label}</span>${clsDisplay}<br>
+                ${as.activity ? `<span style="font-style:italic;">${escapeHtml(as.activity)}</span><br>` : ''}${as.hor ? `<span style="font-style:italic;">${escapeHtml(horLabel(as.hor, isFr, as.horTxt))}</span><br>` : ''}${_activationLine(as, isFr)}${isFr ? 'Alt.' : 'Alt.'}: ${lower} → ${upper}
+                ${freqTxt ? `<br><span style="font-family:'DM Mono',monospace;">${freqTxt}</span>` : ''}`;
+    const activation = _activationLine(as, isFr).replace(/<br>$/, '');
+    const card = _activationCard(as, isFr, { name, st, lit, freqTxt }) || `<div class="agglo-pop zone-pop" style="--zone-c:${st.color};">
+                <div class="agglo-pop-head"><span class="zone-pop-sw"></span>${escapeHtml(st.label)}${clsDisplay}${pRoute ? '<span class="zone-pop-badge">ACTIVE</span>' : ''}</div>
+                <div class="agglo-pop-name">${escapeHtml(name)}</div>
+                ${pRoute ? `<div class="agglo-pop-row">${isFr ? 'Active H24, traversée par votre route' : 'Active H24, crossed by your route'}</div>` : ''}
+                ${as.activity ? `<div class="agglo-pop-row">${escapeHtml(as.activity)}</div>` : ''}${as.hor ? `<div class="agglo-pop-row">${escapeHtml(horLabel(as.hor, isFr, as.horTxt))}</div>` : ''}${activation ? `<div class="agglo-pop-row">${activation}</div>` : ''}
+                <div class="agglo-pop-alt">${isFr ? 'Plancher' : 'Floor'} <b>${escapeHtml(lower)}</b> · ${isFr ? 'plafond' : 'ceiling'} <b>${escapeHtml(upper)}</b>
+                    ${activeToday ? '' : `<span>${isFr ? 'Non active aujourd’hui (NOTAM)' : 'Not active today (NOTAM)'}</span>`}</div>
+                ${_remarquesAltitudeHtml(as, isFr)}
+                ${_gestionnaireHtml(as, isFr)}
+                ${freqTxt ? `<div class="agglo-pop-note zone-pop-freq">${freqTxt}</div>` : ''}
+                ${as._be ? `<div class="agglo-pop-note">${escapeHtml(_trZone().zoneSourceBe)}</div>` : ''}
+                ${as.frontiereApprochee ? `<div class="agglo-pop-note">${escapeHtml(_trZone().zoneFrontiereApprochee)}</div>` : ''}
+            </div>`;
+    return { kind, st, lit, pRoute, activeToday, rtba, nuitSeule, rings, name, lower, upper, cls, clsDisplay, freqTxt, tooltip, card };
+}
 export function createAirspaceController(map) {
     let layerGroup = L.layerGroup().addTo(map);
     let visible = false;
@@ -1403,70 +520,9 @@ export function createAirspaceController(map) {
 
         const filtrageUtile = _filtrageUtile();
         items.forEach(as => {
-            if (!isRdpZone(as.name || as.designator)) {
-                const baseFt = _baseFt(as);
-                if (baseFt > MAX_BASE_FT) return;
-            }
-            if (/\bFIR\b|\bUIR\b/.test(String(as.name || as.designator || '').toUpperCase()) || _ltaHorsCarte(as)) return;
-            if (!as._sia && (as.type === 10 || as.type === 11 || as.type === 27)) return;
-            const kind = _decodeAirspace(as);
-            if (espaceControleNonRepresente(kind.kind, as.lowerLimit ?? as.lower)) return;
-            // Jauge d'altitude de la carte : zone masquée si son plancher est au-dessus de l'altitude choisie.
-            // Seuls CTR, TMA, R, P, D et TMZ/RMZ sont filtrés ; SIV, ATZ, planeurs et autres restent affichés.
-            // Jauge masquée (aucun groupe filtrable coché) : aucun filtre, une zone active reste affichée.
-            if (plafondFt != null && filtrageUtile && GROUPES_JAUGE.has(_KIND_TO_GROUP[kind.kind] || 'autres')
-                && plancherJaugeFt(as) > plafondFt) return;
-            if (kind.kind === 'CTA') return;
-            const zoneKey = _rdpKey(as.name);
-            const radiusKm = (as.radius && typeof as.radius.value === 'number') ? as.radius.value : 5;
-            let rings = null;
-            // Zone P active H24 traversée par le plan de vol : allumée d'office, sans NOTAM (AIP ENR 5.1).
-            const pRoute = kind.kind === 'PROHIBITED' && !!routePts && zonePPermanente(as.hor)
-                && (rings = _geometryToLatLngs(as.geometry, radiusKm)).some(r => routeTraverseAnneau(routePts, r));
-            const lit = pRoute || (!!(zoneKey && notams.length)
-                && zoneActivation(zoneKey, notams, Date.now(), _zoneSunTimes(as))?.status === 'ACTIVE');
-            // Une zone active (AZBA, NOTAM) s'affiche toujours, même couche Espaces ou case R · P · D décochée.
-            if (!lit && !(visible && activeGroups.has(_KIND_TO_GROUP[kind.kind] || 'autres'))) return;
-            const style = styleEspaceControle(kind.kind, kind.classLetter);
-            const activeToday = notams.length === 0
-                || zoneActiveToday({ hor: as.hor, key: zoneKey }, notams, Date.now(), _zoneSunTimes(as));
-            const rtba = kind.kind === 'RESTRICTED' && !!as.rtba && lit;
-            const nuitSeule = rtba && rtbaNuitSeule(as.horTxt);
-            const st0 = rtba ? { ...style, lineW: RTBA_STYLE.bordPx, hachures: false, rtba: true, ...(nuitSeule ? { dashArray: RTBA_STYLE.tirets } : {}) } : style;
-            const st = activeToday || nuitSeule ? st0 : { ...st0, dashArray: '8 5' };
-            rings ??= _geometryToLatLngs(as.geometry, radiusKm);
-
-            const name = as.name || as.designator || style.label;
-            const lower = _limitTxt(as.lowerLimit ?? as.lower) ?? 'SFC';
-            const upper = _limitTxt(as.upperLimit ?? as.upper) ?? '∞';
-            const cls = kind.classLetter;
-
-            const clsDisplay = /^[A-G]$/.test(cls) ? ` · classe ${cls}` : '';
-            const freqTxt = (Array.isArray(as.frequencies) ? as.frequencies : [])
-                .filter(f => f && f.value)
-                .map(f => {
-                    const fixed = f.name ? getServiceFreq(f.name) : null;
-                    return `${fixed || escapeHtml(String(f.value))}${f.name ? ` ${escapeHtml(f.name)}` : ''}`;
-                })
-                .join('<br>');
-            const tooltip = `<strong>${escapeHtml(name)}</strong><br>
-                <span style="color:${st.color};font-weight:700;">${st.label}</span>${clsDisplay}<br>
-                ${as.activity ? `<span style="font-style:italic;">${escapeHtml(as.activity)}</span><br>` : ''}${as.hor ? `<span style="font-style:italic;">${escapeHtml(horLabel(as.hor, isFr, as.horTxt))}</span><br>` : ''}${_activationLine(as, isFr)}${isFr ? 'Alt.' : 'Alt.'}: ${lower} → ${upper}
-                ${freqTxt ? `<br><span style="font-family:'DM Mono',monospace;">${freqTxt}</span>` : ''}`;
-            const activation = _activationLine(as, isFr).replace(/<br>$/, '');
-            const card = _activationCard(as, isFr, { name, st, lit, freqTxt }) || `<div class="agglo-pop zone-pop" style="--zone-c:${st.color};">
-                <div class="agglo-pop-head"><span class="zone-pop-sw"></span>${escapeHtml(st.label)}${clsDisplay}${pRoute ? '<span class="zone-pop-badge">ACTIVE</span>' : ''}</div>
-                <div class="agglo-pop-name">${escapeHtml(name)}</div>
-                ${pRoute ? `<div class="agglo-pop-row">${isFr ? 'Active H24, traversée par votre route' : 'Active H24, crossed by your route'}</div>` : ''}
-                ${as.activity ? `<div class="agglo-pop-row">${escapeHtml(as.activity)}</div>` : ''}${as.hor ? `<div class="agglo-pop-row">${escapeHtml(horLabel(as.hor, isFr, as.horTxt))}</div>` : ''}${activation ? `<div class="agglo-pop-row">${activation}</div>` : ''}
-                <div class="agglo-pop-alt">${isFr ? 'Plancher' : 'Floor'} <b>${escapeHtml(lower)}</b> · ${isFr ? 'plafond' : 'ceiling'} <b>${escapeHtml(upper)}</b>
-                    ${activeToday ? '' : `<span>${isFr ? 'Non active aujourd’hui (NOTAM)' : 'Not active today (NOTAM)'}</span>`}</div>
-                ${_remarquesAltitudeHtml(as, isFr)}
-                ${_gestionnaireHtml(as, isFr)}
-                ${freqTxt ? `<div class="agglo-pop-note zone-pop-freq">${freqTxt}</div>` : ''}
-                ${as._be ? `<div class="agglo-pop-note">${escapeHtml(_trZone().zoneSourceBe)}</div>` : ''}
-                ${as.frontiereApprochee ? `<div class="agglo-pop-note">${escapeHtml(_trZone().zoneFrontiereApprochee)}</div>` : ''}
-            </div>`;
+            const z = preparerZone(as, { isFr, notams, routePts, plafondFt, filtrageUtile, visible, activeGroups });
+            if (!z) return;
+            const { kind, st, lit, pRoute, activeToday, rtba, nuitSeule, rings, name, lower, upper, cls, freqTxt, tooltip, card } = z;
             let sivLabelDone = false;
             rings.forEach((ring, ringIdx) => {
                 if (ring.length < 2) return;

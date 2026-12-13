@@ -392,7 +392,7 @@ export function analyzeWeatherAlerts(input) {
         .map(g => g.match(/^(?:[+-]|VC)?((?:MI|BC|PR|DR|BL|SH|TS|FZ|DZ|RA|SN|SG|IC|PL|GR|GS|UP|BR|FG|FU|VA|DU|SA|HZ|PY|PO|SQ|FC|SS|DS)+)$/))
         .filter(Boolean).map(m => m[1].match(/../g));
     if (groupesTemps.some(c => c.includes('TS'))) v.ts = true;
-    if (groupesTemps.some(c => c.includes('GR') || c.includes('GS'))) v.gr = true;
+    if (groupesTemps.some(c => c.includes('GR') || c.includes('GS') || c.includes('PL'))) v.gr = true;
     if (/\bFZ/.test(weatherText)) v.fz = true;
     // Température et QNH du METAR (groupes « 12/08 » et « Q1013 », remarques exclues) ; un TAF n'en a pas.
     const qo = parseMetarQnhOat(` ${weatherText.split(/\s+RMK\s/)[0]} `);
@@ -441,7 +441,7 @@ export function analyzeForecastAlerts(parsedData, targetHour) {
     for (const s of temps) {
         const tLow = s.toLowerCase();
         if (tLow.includes('orage') || tLow.includes('thunder')) v.ts = true;
-        if (tLow.includes('grêle') || tLow.includes('grésil') || tLow.includes('hail') || tLow.includes('pellets')) v.gr = true;
+        if (tLow.includes('grêle') || tLow.includes('grésil') || tLow.includes('hail') || tLow.includes('pellets') || tLow.includes('granules de glace')) v.gr = true;
         if (tLow.includes('congelant') || tLow.includes('verglaçant') || tLow.includes('freezing')) v.fz = true;
     }
 

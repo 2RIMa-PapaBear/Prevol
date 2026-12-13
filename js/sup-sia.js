@@ -3,7 +3,7 @@ import { heureReferenceVol } from './notam-hazards.js';
 
 import { makeCollapsible } from './collapsible.js';
 
-import { getAirportByICAO, getAirportsInBbox, getAirportsByName } from './ui-module.js';
+import { getAirportByICAO, getAirportsInBbox, getAirportsByName } from './terrains.js';
 import { cachePrevolGet as _idbGet, cachePrevolPut as _idbPut } from './idb.js';
 const LIST_URL = () => 'data/sup-sia.json';
 const CACHE_TTL_MS = 24 * 3600 * 1000;

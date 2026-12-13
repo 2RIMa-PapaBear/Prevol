@@ -1,7 +1,7 @@
 // Affichage du plan de vol obligatoire (js/frontieres.js) : alerte du planificateur, bandeau du Dossier de vol,
 // passage de frontière marqué sur la carte et fenêtre du plan de vol OACI pré-rempli (js/plan-de-vol-oaci.js).
 import { state, I18N, escapeHtml, memoGet } from './core.js';
-import { getAirportByICAO } from './ui-module.js';
+import { getAirportByICAO } from './terrains.js';
 import { getActiveAircraft } from './aircraft-fleet.js';
 import { resolveLoads } from './wb-core.js';
 import { fenetreVol } from './notam-hazards.js';

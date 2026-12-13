@@ -1,5 +1,6 @@
 import { state, memoSet, memoGet, escapeHtml, I18N, fetchOpenMeteo, isMetarLikeMessage, bboxAwc, fuseauRepli } from './core.js';
-import { fetchAvecRelais, signalerModuleIndisponible, afficherNouvelleVersion, estEchecChargementModule, chargerModule, signalerHorsLigneIncomplet, signalerStockageEnEchec } from './core.js';
+import { fetchAvecRelais } from './core.js';
+import { signalerModuleIndisponible, afficherNouvelleVersion, estEchecChargementModule, chargerModule, signalerHorsLigneIncomplet, signalerStockageEnEchec } from './bandeaux.js';
 import { EVENEMENT_ECHEC_IDB, evenementsIdb } from './idb.js';
 evenementsIdb.addEventListener(EVENEMENT_ECHEC_IDB, (e) => signalerStockageEnEchec(!!e.detail?.quota));
 import { basculeDepDest } from './selecteur-dep-dest.js';

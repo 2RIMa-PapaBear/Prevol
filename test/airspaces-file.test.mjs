@@ -248,7 +248,7 @@ async function espaces(cas, { siaOk = true, celluleKo = null } = {}) {
         throw new Error('hors test : ' + u);
     };
     try {
-        const m = await import(`../js/airspaces.js?cas=${cas}`);
+        const m = await import(`../js/espaces-chargement.js?cas=${cas}`);
         return await m.espacesIncomplets(47.1, -1.8, 48.2, -1.5);
     } finally { globalThis.fetch = avant; }
 }
@@ -308,7 +308,7 @@ async function avecRenvois(cas, appel, { origineKo = false } = {}) {
         throw new Error('hors test : ' + u);
     };
     try {
-        return await appel(await import(`../js/airspaces.js?renvois=${cas}`));
+        return await appel(await import(`../js/espaces-chargement.js?renvois=${cas}`));
     } finally { globalThis.fetch = avant; }
 }
 test('renvois : la route charge une zone dont le premier sommet est dans une cellule qu\'elle ne touche pas', async () => {
@@ -339,7 +339,7 @@ async function horsFrance(cas, appel, { celluleKo = null } = {}) {
         throw new Error('hors test : ' + u);
     };
     try {
-        return { res: await appel(await import(`../js/airspaces.js?horsfrance=${cas}`)), appelsApi };
+        return { res: await appel(await import(`../js/espaces-chargement.js?horsfrance=${cas}`)), appelsApi };
     } finally { globalThis.fetch = avant; }
 }
 test('espaces aériens hors de France : une cellule absente les rend incomplets, toutes présentes non', async () => {
@@ -382,7 +382,7 @@ test('cellule : l\'URL porte le run de l\'index (cache HTTP et service worker), 
         throw new Error('hors test : ' + u);
     };
     try {
-        const m = await import('../js/airspaces.js?run=url');
+        const m = await import('../js/espaces-chargement.js?run=url');
         await m.fetchAirspacesForBbox(47.1, -1.8, 47.9, -1.2);
     } finally { globalThis.fetch = avant; }
     const cellules = urls.filter(u => /\/cells\/-?\d+_-?\d+\.json/.test(u));
@@ -396,7 +396,7 @@ test('base openaip-cache : une seule ouverture, avec les magasins des aérodrome
     const fs = await import('node:fs');
     const lire = (f) => fs.readFileSync(new URL(`../js/${f}`, import.meta.url), 'utf8');
     assert.match(lire('idb.js'), /idbOpen\('openaip-cache', 2, creerStores\('airports', 'airspaces'\)\)/);
-    for (const f of ['openaip.js', 'airspaces.js']) {
+    for (const f of ['openaip.js', 'espaces-chargement.js']) {
         assert.match(lire(f), /const _openDB = ouvrirCacheOpenAip;/, f);
         assert.doesNotMatch(lire(f), /idbOpen\(/, `${f} : pas d'ouverture à part, qui ne créerait que son magasin`);
     }

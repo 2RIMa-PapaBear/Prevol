@@ -1,7 +1,8 @@
 import test from 'node:test';
 import { ok, equal } from 'node:assert';
 import assert from 'node:assert/strict';
-import { _distToSegmentNm, _attachMetars, _pickEvenSpread, _diversionScore, _parseMetarQnhOat, _nearDestination, DEGAGEMENT_RAYON_NM } from '../js/alternates.js';
+import { _distToSegmentNm } from '../js/geo.js';
+import { _attachMetars, _pickEvenSpread, _diversionScore, _parseMetarQnhOat, _nearDestination, DEGAGEMENT_RAYON_NM } from '../js/alternates.js';
 import { _wetFromTokens } from '../js/takeoff-performance.js';
 const A = { lat: 0, lon: 0 }, B = { lat: 0, lon: 2 };
 

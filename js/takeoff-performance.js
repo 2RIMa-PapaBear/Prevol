@@ -1,7 +1,7 @@
 import { state, fetchAvecRelais, parseMetarQnhOat, parseWindGroupToKt, findActiveValueAtHour, bboxAwc, heureTafCourante } from './core.js';
 import { parseWindLoose } from './metar.js';
 import { densityAltitude, getPerformanceData } from './density-altitude.js';
-import { getAirportByICAO } from './ui-module.js';
+import { getAirportByICAO } from './terrains.js';
 import { getActiveAircraft } from './aircraft-fleet.js';
 import { resolveLoads, computeWb, stopBurnsL } from './wb-core.js';
 import { selectBestRunway, contextePistes, notamsConnus } from './engine.js';
@@ -259,7 +259,18 @@ export function runwayLevel(rawFt, marginedFt, rwyLenFt, cautionPct = CAUTION_PC
     return (margin / rwyLenFt) * 100 < cautionPct ? 'caution' : 'ok';
 }
 
-function _takeoffVerdict(icao, daResult, corr, surfaceCode, headwindKt = null, rwyName = null, windInfo = null) {
+export function texteVentPiste(headwindKt, crosswindKt, isFr) {
+    if (headwindKt == null) return '';
+    if (headwindKt === 0) {
+        const travers = Math.round(Math.abs(crosswindKt ?? 0));
+        if (travers < 1) return isFr ? 'vent calme' : 'calm wind';
+        return isFr ? `vent de travers ${travers} kt` : `crosswind ${travers} kt`;
+    }
+    return isFr
+        ? `vent ${headwindKt > 0 ? 'de face' : 'arrière'} ${Math.abs(headwindKt)} kt`
+        : `${headwindKt > 0 ? 'headwind' : 'tailwind'} ${Math.abs(headwindKt)} kt`;
+}
+function _takeoffVerdict(icao, daResult, corr, surfaceCode, headwindKt = null, rwyName = null, windInfo = null, crosswindKt = null) {
     const acRef = getAircraftRef();
     const isFr = state.lang === 'fr';
     const decl = getDeclaredForRunway(icao, rwyName);
@@ -287,6 +298,7 @@ function _takeoffVerdict(icao, daResult, corr, surfaceCode, headwindKt = null, r
             surfaceNote,
             surfaceCode: surfaceCode || null,
             headwindKt,
+            crosswindKt,
             windFactor: corr.windFactor ?? 1,
             message: isFr
                 ? `Roulement estimé ${ftToMNeed(corr.groundRoll)} m (DA ${Math.round(daResult.da)} ft)${surfaceNote}${windNote} — longueur de piste inconnue`
@@ -339,6 +351,7 @@ function _takeoffVerdict(icao, daResult, corr, surfaceCode, headwindKt = null, r
         massFactor: corr.massFactor ?? 1,
         slopeFactor: corr.slopeFactor ?? 1,
         headwindKt,
+        crosswindKt,
         windFactor: corr.windFactor ?? 1,
         message: messages[level],
     };
@@ -361,7 +374,7 @@ export function evaluateTakeoffPerformance(icao) {
     const extra = { surfaceCode, wet, contaminated, headwindKt, ..._massAndSlope(ac, icao, activeRwy) };
 
     const corr = correctedTakeoffDistance(daResult.pa, daResult.oat, extra);
-    return _takeoffVerdict(icao, daResult, corr, surfaceCode, headwindKt, activeRwy, wc?.headFrom);
+    return _takeoffVerdict(icao, daResult, corr, surfaceCode, headwindKt, activeRwy, wc?.headFrom, wc ? Math.round(wc.crosswindKt) : null);
 }
 // opts.escale : redécollage d'une étape (posé ou T&G), à la masse de l'avion à cette escale.
 export function evaluateTakeoffFromRaw(icao, metar, opts = {}) {
@@ -380,7 +393,7 @@ export function evaluateTakeoffFromRaw(icao, metar, opts = {}) {
     const headwindKt = wc ? Math.round(wc.headwindKt) : null;
     const corr = correctedTakeoffDistance(daResult.pa, daResult.oat,
         { surfaceCode, wet, contaminated, headwindKt, ..._massAndSlope(ac, icao, activeRwy, opts.escale ? 'escale' : 'takeoff') });
-    const res = _takeoffVerdict(icao, daResult, corr, surfaceCode, headwindKt, activeRwy, wc?.headFrom);
+    const res = _takeoffVerdict(icao, daResult, corr, surfaceCode, headwindKt, activeRwy, wc?.headFrom, wc ? Math.round(wc.crosswindKt) : null);
     if (res && activeRwy) res.runwayName = activeRwy;
     return res;
 }
@@ -414,7 +427,6 @@ export function _rwyEndHeading(apt, rwyName, declination = 0) {
     if (!want) return null;
     for (const rwyStr of apt.runways) {
         const parts = String(rwyStr).split('/');
-        if (parts.length < 2) continue;
         for (const part of parts) {
             const m = part.match(/(\d{2}[LRC]?)(?:.*?(\d{3})°?)?/);
             if (!m) continue;
@@ -513,9 +525,7 @@ function _landingVerdict(icao, daResult, corr, headwindKt, activeName, isForecas
             ? ` +${Math.round((corr.windFactor - 1) * 100)} % (Safety Sense 7, Vapp ${vapp ?? `${VAPP_DEFAUT_KT} kt par défaut, à saisir dans la Flotte`}${vapp ? ' kt' : ''})`
             : ` +${Math.round((corr.windFactor - 1) * 100)}% (Safety Sense 7, Vapp ${vapp ?? `${VAPP_DEFAUT_KT} kt by default, set it in the Fleet`}${vapp ? ' kt' : ''})`)
         : '';
-    const hwTxt = headwindKt == null ? '' : (isFr
-        ? ` · vent ${headwindKt >= 0 ? 'de face' : 'arrière'} ${Math.abs(headwindKt)} kt${twTxt}`
-        : ` · ${headwindKt >= 0 ? 'headwind' : 'tailwind'} ${Math.abs(headwindKt)} kt${twTxt}`);
+    const hwTxt = headwindKt == null ? '' : ` · ${texteVentPiste(headwindKt, extra.crosswindKt, isFr)}${twTxt}`;
     const messages = {
         ok: isFr
             ? `Atterrissage OK — 50 ft ${ftToMNeed(fiftyMargined)} m (+${marginPct} %), ${ldaTxt}${hwTxt}${declNote}`
@@ -769,8 +779,5 @@ export function _detectWetFromMetar(parsed = state.lastParsed, heure = null) {
             return { wet: !contaminated && r.some(x => x.wet), contaminated };
         }
     }
-    const raw = parsed.raw
-        || (typeof document !== 'undefined' ? document.getElementById('tafInput')?.value : '')
-        || '';
-    return _wetFromTokens(raw);
+    return _wetFromTokens(parsed.raw || '');
 }

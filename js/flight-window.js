@@ -1,5 +1,6 @@
-import { state, I18N, memoGet, chargerModule } from './core.js';
-import { getAirportByICAO } from './ui-module.js';
+import { state, I18N, memoGet } from './core.js';
+import { chargerModule } from './bandeaux.js';
+import { getAirportByICAO } from './terrains.js';
 import { isLightTheme } from './night-mode.js';
 import { aeroNightWindow } from './engine.js';
 function _statusColor(base) {

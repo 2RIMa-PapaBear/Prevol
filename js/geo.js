@@ -25,3 +25,19 @@ export function destinationPoint(lat, lon, brgDeg, distNm) {
     const λ2 = λ1 + Math.atan2(Math.sin(θ) * Math.sin(δ) * Math.cos(φ1), Math.cos(δ) - Math.sin(φ1) * Math.sin(φ2));
     return { lat: φ2 / rad, lon: λ2 / rad };
 }
+
+export function _distToSegmentNm(p, a, b) {
+    const d13 = (distanceNm(a.lat, a.lon, p.lat, p.lon) / R_NM);
+    const th13 = (initialBearingDeg(a.lat, a.lon, p.lat, p.lon) * Math.PI / 180);
+    const th12 = (initialBearingDeg(a.lat, a.lon, b.lat, b.lon) * Math.PI / 180);
+    const sinXtd = Math.max(-1, Math.min(1, Math.sin(d13) * Math.sin(th13 - th12)));
+    const xtd = Math.asin(sinXtd);
+    const atd = Math.atan2(Math.sin(d13) * Math.cos(th13 - th12), Math.cos(d13));
+    const segLen = (distanceNm(a.lat, a.lon, b.lat, b.lon) / R_NM);
+    const side = Math.sign(sinXtd) || 1;
+    const atdNm = Math.max(0, Math.min(atd, segLen)) * R_NM;
+    const segLenNm = segLen * R_NM;
+    if (atd < 0) return { nm: distanceNm(p.lat, p.lon, a.lat, a.lon), side, atdNm, segLenNm };
+    if (atd > segLen) return { nm: distanceNm(p.lat, p.lon, b.lat, b.lon), side, atdNm, segLenNm };
+    return { nm: Math.abs(xtd) * R_NM, side, atdNm, segLenNm };
+}

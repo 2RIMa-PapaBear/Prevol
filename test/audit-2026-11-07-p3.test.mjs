@@ -105,7 +105,7 @@ describe('P3-D · accessibilité et cibles (audit 07/11)', () => {
 describe('P3-E · design (audit 07/11)', () => {
     test('Audit 07/11, A-15 : zones R, P et D d\u2019une seule couleur', async () => {
         const fs = await import('node:fs');
-        const src = fs.readFileSync(new URL('../js/airspaces.js', import.meta.url), 'utf8');
+        const src = fs.readFileSync(new URL('../js/espaces-decodage.js', import.meta.url), 'utf8');
         assert.match(src, /export const RDP_COLOR = '#DC2626';/);
         const bloc = src.slice(src.indexOf("'RESTRICTED': {"), src.indexOf("'PROHIBITED': {") + 80);
         assert.ok(!/#EF4444/.test(bloc), 'plus de #EF4444 sur R et D');

@@ -1,4 +1,5 @@
-import { state, I18N, escapeHtml, signalerModuleIndisponible, defilement } from './core.js';
+import { state, I18N, escapeHtml, defilement } from './core.js';
+import { signalerModuleIndisponible } from './bandeaux.js';
 import { makeCollapsible } from './collapsible.js';
 import { getFlightMode } from './flight-mode.js';
 import {

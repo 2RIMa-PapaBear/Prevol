@@ -254,14 +254,20 @@ export function selectBestRunway(runways, wind, forcedId = null, magDeclination 
     }
 
     const list = runways.map(rwyStr => {
-        const parts = rwyStr.split('/'); if (parts.length < 2) return null;
+        const parts = String(rwyStr).split('/');
         const m1 = parts[0].match(/(\d{2}[LRC]?)(?:.*?(\d{3})°?)?/);
-        const m2 = parts[1].match(/(\d{2}[LRC]?)(?:.*?(\d{3})°?)?/);
-        if(!m1 || !m2) return null;
+        const m2 = parts.length > 1 ? parts[1].match(/(\d{2}[LRC]?)(?:.*?(\d{3})°?)?/) : null;
+        if (!m1 || (parts.length > 1 && !m2)) return null;
         // Le cap explicite (« 05 (060°) ») est vrai (openAIP trueHeading) ; le numéro de
         // piste est magnétique. Le vent étant comparé en magnétique, le cap vrai est converti.
         const enMag = (vrai) => ((Math.round(vrai - (Number.isFinite(magDeclination) ? magDeclination : 0)) % 360) + 360) % 360 || 360;
         const name1 = m1[1].replace(/[^\dLRC]/g,''), hdg1 = m1[2] ? enMag(parseInt(m1[2], 10)) : parseInt(name1, 10)*10;
+        const closed1 = !!(fermees && fermees.has(name1));
+        if (!m2) {
+            const hwSeul = magWindDir !== null ? wind.speed * Math.cos((magWindDir - hdg1) * Math.PI / 180) : 0;
+            const lenSeul = longueur ? (longueur(name1) ?? null) : null;
+            return { id: name1, label: `(${name1})`, name: name1, hdg: hdg1, oppositeName: null, oppositeHdg: null, hw: hwSeul, closed: closed1, len: lenSeul };
+        }
         const name2 = m2[1].replace(/[^\dLRC]/g,''), hdg2 = m2[2] ? enMag(parseInt(m2[2], 10)) : parseInt(name2, 10)*10;
         let hw1 = magWindDir !== null ? wind.speed * Math.cos((magWindDir - hdg1) * Math.PI / 180) : 0;
         let hw2 = magWindDir !== null ? wind.speed * Math.cos((magWindDir - hdg2) * Math.PI / 180) : 0;
@@ -873,7 +879,7 @@ export function renderWindCompass(containerId, windStr, runways = null, forcedId
             ${rwEdgeSvg}
             <line x1="${CX}" y1="${CY - 50}" x2="${CX}" y2="${CY + 50}" stroke="#94A3B8" stroke-width="2" stroke-dasharray="10,8" opacity="0.6" />
             <line x1="${CX - 10}" y1="${CY - 83.5}" x2="${CX + 10}" y2="${CY - 83.5}" stroke="#94A3B8" stroke-width="2" opacity="0.8" />
-            <text x="${CX}" y="${CY - 60}" text-anchor="middle" fill="${halo.oppFill || '#94A3B8'}" font-size="13" font-weight="800" font-family="DM Mono, monospace" opacity="${halo.opp}"${halo.attrs} transform="rotate(180, ${CX}, ${CY - 64})">${bestRwy.oppositeName}</text>
+            <text x="${CX}" y="${CY - 60}" text-anchor="middle" fill="${halo.oppFill || '#94A3B8'}" font-size="13" font-weight="800" font-family="DM Mono, monospace" opacity="${halo.opp}"${halo.attrs} transform="rotate(180, ${CX}, ${CY - 64})">${bestRwy.oppositeName ?? ''}</text>
             <line x1="${CX - 10}" y1="${CY + 83}" x2="${CX + 10}" y2="${CY + 83}" stroke="var(--c-ok)" stroke-width="3" opacity="0.95" />
             <text x="${CX}" y="${CY + 68}" text-anchor="middle" fill="${halo.qfuFill || 'var(--c-ok)'}" font-size="13" font-weight="900"${halo.attrs}>${bestRwy.name}</text>
             ${paint && paint.tdz ? runwayTdzMarksSvg(CX, CY, paint.tdz) : ''}

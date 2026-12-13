@@ -3,7 +3,7 @@ import { airspaceContextFor } from './vfr-minima.js';
 import { selectBestRunway, contextePistes } from './engine.js';
 import { parseWindLoose, hasUnmeasuredCeiling, metarDataGaps } from './metar.js';
 import { analyzeWeatherAlerts, analyzeForecastAlerts, openThresholdsModal } from './weather.js';
-import { getAirportByICAO } from './ui-module.js';
+import { getAirportByICAO } from './terrains.js';
 import { getPerformanceData, densityAltitude, evaluateDensityAltitude } from './density-altitude.js';
 import { computeFlightWindow } from './flight-window.js';
 import { heureReferenceVol } from './notam-hazards.js';

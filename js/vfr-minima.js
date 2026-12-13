@@ -253,7 +253,7 @@ export async function collectVfrMinima(plan, departMs = Date.now()) {
            { getAirportByICAO }] = await Promise.all([
         import('./takeoff-performance.js'),
         import('./engine.js'),
-        import('./ui-module.js'),
+        import('./terrains.js'),
     ]);
     const pts = pointsVfrMinima(plan, departMs, Date.now());
     const etaMs = departMs + minutesJusquAtterrissage(plan) * 60000;

@@ -3,7 +3,7 @@
 // visible seulement quand la carte est en plein cadre (CSS #regional-map-panel.map-fullscreen).
 import { escapeHtml, memoGet, state } from './core.js';
 import { navLogLegs, passagesEscale, basculerEscale } from './flight-planner.js';
-import { getAirportByICAO } from './ui-module.js';
+import { getAirportByICAO } from './terrains.js';
 import { renderRouteZonesSection } from './route-zones-ui.js';
 import { routeBbox } from './airspace-profile.js';
 import { fetchAirspacesForBbox, AIRSPACE_STYLE, ZONE_HIGHLIGHT_FILL, _decodeType } from './airspaces.js';
@@ -11,6 +11,7 @@ import { getRegisteredMap } from './map-registry.js';
 import { legFractions } from './route-zones.js';
 import { planZoneAltitudes, appliquerMorceaux } from './zone-altitudes.js';
 import { setLegAltitudes } from './leg-altitudes.js';
+import { parseWaypointsField, formatWaypointsField } from './route-outils.js';
 
 const LS_REPLIE = 'map-route-panel-replie';
 let _plan = null;
@@ -295,7 +296,6 @@ function _brancherDeplacement(panneau) {
 async function _deplacer(rang, cible, code) {
     const wpInput = document.getElementById('fp-waypoints');
     if (!wpInput || !code) return;
-    const { parseWaypointsField, formatWaypointsField } = await import('./flight-planner-ui.js');
     const wps = parseWaypointsField(wpInput.value);
     if (wps[rang] !== code) return;
     const [pt] = wps.splice(rang, 1);
@@ -323,7 +323,6 @@ function _basculerEscale(code, passage) {
 async function _retirer(rang, code) {
     const wpInput = document.getElementById('fp-waypoints');
     if (!wpInput || !code) return;
-    const { parseWaypointsField, formatWaypointsField } = await import('./flight-planner-ui.js');
     const { retirerPoint } = await import('./retrait-point.js');
     const wps = parseWaypointsField(wpInput.value);
     const k = wps[rang] === code ? rang : wps.indexOf(code);
@@ -339,7 +338,6 @@ async function _appliquerAdaptation() {
     const a = _adaptation(_plan);
     if (!a?.change) return;
     const { registerFreeWaypoint } = await import('./regional-map.js');
-    const { formatWaypointsField } = await import('./flight-planner-ui.js');
     const res = appliquerMorceaux(a.route, a.coords, a.legs, a.branches,
         // Altitude collée au nom : le code du point libre en est tiré (premier mot), il reste distinctif.
         (alt, desc) => `${desc ? 'DESC' : 'MONT'}${Math.round(alt)}`);

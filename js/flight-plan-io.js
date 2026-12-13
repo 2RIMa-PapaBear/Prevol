@@ -1,5 +1,5 @@
 import { state, memoGet } from './core.js';
-import { getAirportByICAO } from './ui-module.js';
+import { getAirportByICAO } from './terrains.js';
 import { getActiveAircraft } from './aircraft-fleet.js';
 import { parseWaypointsField, formatWaypointsField } from './route-outils.js';
 import { chargerModulesLourds } from './modules-lourds.js';

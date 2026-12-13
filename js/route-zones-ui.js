@@ -1,6 +1,6 @@
 import { escapeHtml } from './core.js';
 import { navLogLegs } from './flight-planner.js';
-import { getAirportByICAO } from './ui-module.js';
+import { getAirportByICAO } from './terrains.js';
 import { loadZoneFreqServices, zoneFreqInfo } from './airspace-freq.js';
 import { buildRouteZoneList, legFractions, altitudeProfile } from './route-zones.js';
 

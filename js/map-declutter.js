@@ -18,7 +18,7 @@ export function etiquettesAMasquer(items, marge = 2) {
     return masques;
 }
 
-const SOURCES = [
+export const SOURCES = [
     { prio: 0, sel: '.siv-lab', cible: (el) => el },
     { prio: 1, sel: '.oaci-label .oaci-in', cible: (el) => el },
     { prio: 2, sel: '.rn-marker .rn-ann', cible: (el) => el.closest('.rn-marker') },

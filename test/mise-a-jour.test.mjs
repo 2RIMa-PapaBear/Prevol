@@ -1,7 +1,7 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { estEchecChargementModule, chargerModule } from '../js/core.js';
+import { estEchecChargementModule, chargerModule } from '../js/bandeaux.js';
 
 const lire = (p) => fs.readFileSync(new URL('../' + p, import.meta.url), 'utf8');
 
@@ -48,4 +48,10 @@ describe('Mise à jour de l\'appli : pas de version mélangée sans prévenir', 
         const vSw = new Set([...sw.matchAll(/\?v=([\d.]+)/g)].map(m => m[1]));
         assert.deepEqual([...vSw], [...vIdx], 'sw.js et index.html portent la même version ?v=');
     });
+});
+
+test('core.js ne crée aucun élément de la page : les bandeaux sont dans bandeaux.js', async () => {
+    const { readFile } = await import('node:fs/promises');
+    const src = await readFile(new URL('../js/core.js', import.meta.url), 'utf8');
+    assert.doesNotMatch(src, /\bdocument\.|\bnavigator\.|\blocation\.reload/);
 });

@@ -1,4 +1,4 @@
-import { chargerModule } from './core.js';
+import { chargerModule } from './bandeaux.js';
 
 const CHEMINS = {
     goNogo: './go-nogo.js',

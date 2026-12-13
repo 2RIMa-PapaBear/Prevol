@@ -7,7 +7,7 @@ import {
 } from '../scripts/lib/itineraires-vfr.mjs';
 import { trianglesVac, symboleTriangles, genreTrait, apparierSymboles } from '../scripts/lib/statut-vac.mjs';
 import { CARTE_SURVOL_MED } from '../scripts/fetch-itineraires-vfr.mjs';
-import { statutsPoints, sansTriangle, clePoint, fichePoint, createItinerairesVfrLayer, styleSegment, taillePoliceTroncon, premierePlaceLibre, polygonesSeCoupent, PLACES_NOM_POINT } from '../js/itineraires-vfr.js';
+import { statutsPoints, sansTriangle, clePoint, fichePoint, createItinerairesVfrLayer, styleSegment, taillePoliceTroncon, premierePlaceLibre, polygonesSeCoupent, PLACES_NOM_POINT, etiquettesLibres } from '../js/itineraires-vfr.js';
 
 const HTML_MED = '<p>MEDITERRANEE OCCIDENTALE : ITINERAIRES ET PROCEDURES DE SURVOL EN VFR</p>'
     + '<p>2.1</p><p>Itinéraires permanents</p><p>2.1</p><p>Permanent routes</p>'
@@ -265,4 +265,11 @@ test('annotations des itinéraires : un texte incliné ne gêne que ce qu\'il co
     const incline = [[0, 0], [100, 100], [95, 105], [-5, 5]];
     assert.equal(polygonesSeCoupent(incline, [[70, 0], [100, 0], [100, 20], [70, 20]]), false, 'coin vide du cadre droit');
     assert.equal(polygonesSeCoupent(incline, [[45, 45], [55, 45], [55, 55], [45, 55]]), true);
+});
+
+test('étiquettes masquées : réaffichées seulement si leur place est libre, dans l\'ordre de priorité', () => {
+    const r = (left, top, w = 10, h = 5) => [[left, top], [left + w, top], [left + w, top + h], [left, top + h]];
+    const occupees = [r(0, 0)];
+    assert.deepEqual(etiquettesLibres([r(5, 2), r(30, 0), r(35, 2), r(60, 0)], occupees), [1, 3]);
+    assert.deepEqual(etiquettesLibres([r(11, 0)], [r(0, 0)]), [], 'marge de 2 px comme le dégroupage');
 });

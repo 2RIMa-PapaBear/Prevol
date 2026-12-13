@@ -1,6 +1,5 @@
 import { state, I18N, fetchAvecRelais } from './core.js';
-import { _distToSegmentNm } from './alternates.js';
-import { distanceNm } from './geo.js';
+import { distanceNm, _distToSegmentNm } from './geo.js';
 const RELAY_SIGMET = 'https://meteo-relais.papabear56.workers.dev/sigmet';
 const EN_FRANCE = (lat, lon) => lat >= 41 && lat <= 52 && lon >= -6 && lon <= 11;
 export function parseAerowebSigmetXml(xml, doc) {

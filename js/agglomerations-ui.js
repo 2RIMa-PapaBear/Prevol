@@ -1,5 +1,5 @@
 import { state, escapeHtml, defilement } from './core.js';
-import { getAirportByICAO } from './ui-module.js';
+import { getAirportByICAO } from './terrains.js';
 import { getActiveAircraft } from './aircraft-fleet.js';
 import { setLegAltitude } from './leg-altitudes.js';
 import { routeLegsOf, evaluerSurvolsMemo } from './agglomerations.js';

@@ -1,5 +1,5 @@
 import { config } from './config.js';
-import { getAirportByICAO, getAirportsInBbox } from './ui-module.js';
+import { getAirportByICAO, getAirportsInBbox } from './terrains.js';
 import { state, memoGet, escapeHtml, defilement } from './core.js';
 import { cachePrevolGet, cachePrevolPut } from './idb.js';
 import { makeCollapsible } from './collapsible.js';

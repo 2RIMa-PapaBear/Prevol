@@ -1,4 +1,5 @@
-import { state, escapeHtml, signalerModuleIndisponible, defilement, chargerModule } from './core.js';
+import { state, escapeHtml, defilement } from './core.js';
+import { signalerModuleIndisponible, chargerModule } from './bandeaux.js';
 import { makeCollapsible, allerAuPanneau } from './collapsible.js';
 import { getActiveAircraft } from './aircraft-fleet.js';
 import { computeWb, resolveLoads, stopBurnsL } from './wb-core.js';
