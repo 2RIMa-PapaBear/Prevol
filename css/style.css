@@ -4823,9 +4823,6 @@ html.theme-light .vue-3d-coupe .vue-3d-legende { background: none; }
 .elev-bascule-3d { padding: var(--sp-1) var(--sp-3); border: 1px solid var(--border-color); border-radius: var(--radius-md); background: var(--inner-bg); color: var(--text-muted); font-family: 'DM Mono', monospace; font-size: var(--fs-legende); font-weight: 600; cursor: pointer; }
 .elev-bascule-3d[aria-pressed="true"] { color: var(--text-color); border-color: var(--text-muted); }
 .elev-3d { position: relative; }
-.vue-terrain-contenu { max-width: 900px; width: 94%; }
-.vue-terrain-corps { padding: var(--sp-2); }
-.vue-terrain-corps .vue-3d { margin-top: 0; }
 .elev-3d-message { padding: var(--sp-4); color: var(--text-muted); font-size: var(--fs-corps); text-align: center; }
 .elev-3d-bulle { position: absolute; top: var(--sp-2); right: var(--sp-2); padding: var(--sp-1) var(--sp-2); border-radius: 6px; background: var(--inner-bg); border: 1px solid var(--border-color); color: var(--text-muted); font-size: var(--fs-legende); font-family: 'DM Mono', monospace; pointer-events: none; max-width: 60%; }
 .elev-3d-bulle[hidden] { display: none; }

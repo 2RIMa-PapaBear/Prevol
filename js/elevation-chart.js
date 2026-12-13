@@ -1,7 +1,7 @@
 import { themeTokens } from './night-mode.js';
 import { state, I18N } from './core.js';
 import { horLabel, isRdpZone, texteLimite } from './airspace-profile.js';
-import { chartTopFt, chartStepFt, flightProfilePoints, profileLengthKm, aerodromesVue3d, altitudeOnProfile, clearanceColor, fracSurProfil } from './route-elevation.js';
+import { chartTopFt, chartStepFt, flightProfilePoints, profileLengthKm, altitudeOnProfile, clearanceColor, fracSurProfil } from './route-elevation.js';
 import {
     cloudTopFt, coverClass, texteBaseNuage, chartCeilingFt, cloudBaseFt, cloudBaseColor, interpLevelValue, windAtAltitude,
     familleColonne, groupesCb, nuagesHautsPresents, aleaStable, repartitionNuages, indexerNuages, niveauA, SEUIL_MASSE_PCT,
@@ -49,7 +49,6 @@ let _hote3d = null;
 let _bulle3d = null;
 let _bouton3d = null;
 let _conteneur = null;
-let _boutonsEspaces = [];
 function _t(cle) {
     return (I18N[state.lang] || I18N.fr)[cle];
 }
@@ -87,15 +86,6 @@ function _majBouton3d() {
     const en3d = _hote3d !== null;
     _bouton3d.textContent = _t(en3d ? 'vue2dBouton' : 'vue3dBouton');
     _bouton3d.setAttribute('aria-pressed', en3d ? 'true' : 'false');
-    for (const b of _boutonsEspaces) b.textContent = `${_t('espaces3dBouton')} · ${b.dataset.icao}`;
-}
-async function _ouvrirEspaces3d(aero, declencheur) {
-    try {
-        const m = await import('./vue-terrain-fenetre.js');
-        m.ouvrirVueTerrain({ ...aero, declencheur });
-    } catch (e) {
-        _afficherEchec3d();
-    }
 }
 function _quitter3d(redessiner = true) {
     const etaitOuvert = _hote3d !== null;
@@ -159,7 +149,6 @@ async function _entrer3d() {
         _bulle3d.hidden = true;
         hote.appendChild(_bulle3d);
         _vue3d = ui.monterVue3d(hote, scene, {
-            type: 'coupe',
             onSurvol: (s) => _bulleSurvol3d(s && Number.isFinite(s.frac) ? scn.pointProche(scene, s.frac) : null),
         });
     } catch (e) {
@@ -251,7 +240,6 @@ export function clearElevationChart(containerId) {
     _profile = null;
     _fpPts = null;
     _bouton3d = null;
-    _boutonsEspaces = [];
     _conteneur = null;
     _legProfile = null;
     _resetNuages(null);
@@ -274,15 +262,6 @@ function _ensureCanvas(container) {
     const texteTitre = document.createElement('span');
     texteTitre.className = 'elev-titre-texte';
     title.append(texteTitre, _bouton3d);
-    _boutonsEspaces = aerodromesVue3d(_profile?.points, _fromIcao, _toIcao).map(aero => {
-        const b = document.createElement('button');
-        b.type = 'button';
-        b.className = 'elev-bascule-3d';
-        b.dataset.icao = aero.icao;
-        b.addEventListener('click', () => _ouvrirEspaces3d(aero, b));
-        title.appendChild(b);
-        return b;
-    });
     _majBouton3d();
 
     _canvas = document.createElement('canvas');

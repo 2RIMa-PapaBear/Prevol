@@ -483,8 +483,6 @@ export function construireCoupe({ profile, waypoints = null, legProfilePts = nul
 
     const cadre = [];
     [chemin.xy, chemin.arriere].forEach(l => l.forEach(([x, y]) => cadre.push([x, y, zBase], [x, y, z(plafond)])));
-    let rayonScene = 0;
-    sol.coins.forEach(([x, y]) => { rayonScene = Math.max(rayonScene, Math.hypot(x, y)); });
 
     return {
         repere,
@@ -505,7 +503,6 @@ export function construireCoupe({ profile, waypoints = null, legProfilePts = nul
         ] : [],
         cadre,
         exag,
-        rayonScene,
         plafondFt: plafond,
         plancherFt: plancher,
         profondeurKm: chemin.profondeurKm,

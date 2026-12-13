@@ -2,7 +2,7 @@ import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { fracSurProfil as fracSurProfilPur } from '../js/route-elevation.js';
 import { fracSurProfil as fracSurProfil2d } from '../js/elevation-chart.js';
-import { evaluateClearance, _greatCirclePoints, aerodromesVue3d } from '../js/route-elevation.js';
+import { evaluateClearance, _greatCirclePoints } from '../js/route-elevation.js';
 
 const PROF = {
     points: [
@@ -122,25 +122,6 @@ describe('Audit 06/12, P2-15 : relief échantillonné environ tous les 1 NM', ()
         assert.equal(nbEchantillonsRelief(60), 61);
         assert.equal(nbEchantillonsRelief(5), 20);
         assert.equal(nbEchantillonsRelief(500), 300);
-    });
-});
-
-describe('aerodromesVue3d', () => {
-    test('départ et destination, positions du premier et du dernier point', () => {
-        const r = aerodromesVue3d(PROF.points, 'lfpn', 'LFOU');
-        assert.deepEqual(r, [
-            { icao: 'LFPN', lat: 47, lon: -3, elevFt: 500 },
-            { icao: 'LFOU', lat: 47.4, lon: -2.6, elevFt: 300 },
-        ]);
-    });
-    test('position inconnue ou OACI vide : pas de bouton', () => {
-        const pts = [{ lat: NaN, lon: 1, elevFt: 0 }, { lat: 48, lon: 2, elevFt: 100 }];
-        assert.deepEqual(aerodromesVue3d(pts, 'LFPN', ''), []);
-        assert.equal(aerodromesVue3d(pts, 'LFPN', 'LFPG').length, 1);
-        assert.deepEqual(aerodromesVue3d(null, 'A', 'B'), []);
-    });
-    test('même terrain au départ et à l\'arrivée : un seul bouton', () => {
-        assert.equal(aerodromesVue3d(PROF.points, 'LFPN', 'LFPN').length, 1);
     });
 });
 

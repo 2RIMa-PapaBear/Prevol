@@ -57,8 +57,6 @@ export const I18N = {
     fr: {
         vue3dBouton: "3D",
         vue2dBouton: "2D",
-        espaces3dBouton: "Espaces en 3D",
-        fermerFenetre3d: "Fermer",
         relief3dExag: "Relief ×{n}",
         relief3dIndispo: "Relief indisponible hors ligne",
         relief3dInconnu: "Relief indisponible : marge inconnue",
@@ -453,8 +451,6 @@ export const I18N = {
     en: {
         vue3dBouton: "3D",
         vue2dBouton: "2D",
-        espaces3dBouton: "Airspace in 3D",
-        fermerFenetre3d: "Close",
         relief3dExag: "Terrain ×{n}",
         relief3dIndispo: "Terrain unavailable offline",
         relief3dInconnu: "Terrain unavailable: margin unknown",
