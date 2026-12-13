@@ -345,3 +345,25 @@ export function _greatCirclePoints(lat1, lon1, lat2, lon2, n) {
     }
     return out;
 }
+
+// Point en route projeté sur le segment de profil le plus proche, pas posé sur le point de profil le plus
+// proche : les changements d'altitude du dessin tombent à l'aplomb du point (audit du 06/12/2026).
+export function fracSurProfil(points, wp) {
+    if (!Array.isArray(points) || !wp) return null;
+    const pts = points.filter(p => p.lat != null && p.lon != null && Number.isFinite(p.frac));
+    if (!pts.length) return null;
+    if (pts.length === 1) return pts[0].frac;
+    const k = Math.cos(wp.lat * Math.PI / 180);
+    let best = null, bestD = Infinity;
+    for (let i = 0; i + 1 < pts.length; i++) {
+        const a = pts[i], b = pts[i + 1];
+        const ax = (a.lon - wp.lon) * k, ay = a.lat - wp.lat;
+        const bx = (b.lon - wp.lon) * k, by = b.lat - wp.lat;
+        const dx = bx - ax, dy = by - ay;
+        const l2 = dx * dx + dy * dy;
+        const u = l2 > 0 ? Math.max(0, Math.min(1, -(ax * dx + ay * dy) / l2)) : 0;
+        const d = (ax + u * dx) ** 2 + (ay + u * dy) ** 2;
+        if (d < bestD) { bestD = d; best = a.frac + u * (b.frac - a.frac); }
+    }
+    return best;
+}

@@ -1,5 +1,7 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
+import { fracSurProfil as fracSurProfilPur } from '../js/route-elevation.js';
+import { fracSurProfil as fracSurProfil2d } from '../js/elevation-chart.js';
 import { evaluateClearance, _greatCirclePoints, aerodromesVue3d } from '../js/route-elevation.js';
 
 const PROF = {
@@ -139,5 +141,14 @@ describe('aerodromesVue3d', () => {
     });
     test('même terrain au départ et à l\'arrivée : un seul bouton', () => {
         assert.equal(aerodromesVue3d(PROF.points, 'LFPN', 'LFPN').length, 1);
+    });
+});
+
+describe('fracSurProfil (module pur)', () => {
+    test('même fonction pour la coupe 2D et la coupe 3D, projetée sur le segment le plus proche', () => {
+        const pts = [{ lat: 48, lon: 0, frac: 0 }, { lat: 48, lon: 1, frac: 0.5 }, { lat: 48, lon: 2, frac: 1 }];
+        assert.equal(fracSurProfil2d, fracSurProfilPur);
+        assert.ok(Math.abs(fracSurProfilPur(pts, { lat: 48.01, lon: 0.5 }) - 0.25) < 1e-9);
+        assert.equal(fracSurProfilPur(null, { lat: 48, lon: 0 }), null);
     });
 });

@@ -2,10 +2,13 @@ import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { hauteurScene } from '../js/scene-3d-commun.js';
 import { altitudeOnProfile, chartStepFt, chartTopFt, clearanceColor, profileLengthKm } from '../js/route-elevation.js';
+import { texteLimite } from '../js/airspace-profile.js';
 import { RDP_COLOR } from '../js/espaces-decodage.js';
 import {
     construireCoupe, pointProche, zonesAuPoint, assemblerDonneesCoupe, exagerationCoupe, azimutLateral, plafondCoupe, graduationsFt,
     bandeSurRideau, positionSurChemin, EXAGERATION_MIN, EXAGERATION_MAX, RAPPORT_RIDEAU, DECALAGE_TROIS_QUARTS, EPAISSEUR_NUAGE_FT,
+    profondeurCoupe, decalerChemin, dalleSurCoupe, repereTexte, altitudesBranches, pointsTournants, grilleSurCoupe,
+    RAPPORT_PROFONDEUR, PROFONDEUR_MIN_KM, PROFONDEUR_MAX_KM, ONGLET_MAX,
 } from '../js/scene-coupe-3d.js';
 
 const route = (n, lonFin = 2.5, lat = 45, elevFt = 500) => Array.from({ length: n }, (_, i) => ({ lat, lon: 2 + (lonFin - 2) * i / (n - 1), elevFt, frac: i / (n - 1) }));
@@ -21,13 +24,15 @@ const sommetsVolume = v => v.faces.flat();
 const zMin = pts => Math.min(...pts.map(p => p[2]));
 const zMax = pts => Math.max(...pts.map(p => p[2]));
 const proche = (a, b, tol = 1e-9) => Math.abs(a - b) < tol;
+const faces = (s, face) => s.relief.facettes.filter(f => f.face === face);
+const noms = s => s.textes.filter(t => t.style === 'nom');
 
 describe('coupe 3D : rideau du relief', () => {
     test('sommet du mur = altitude du profil 2D en chaque point, pied sur le plan du sol', () => {
         const pts = route(11).map((p, i) => ({ ...p, elevFt: 300 + i * 100 }));
         const s = construireCoupe({ profile: { points: pts }, cruiseFt: 3000 });
-        assert.equal(s.relief.facettes.length, 10);
-        s.relief.facettes.forEach((f, i) => {
+        assert.equal(faces(s, 'avant').length, 10);
+        faces(s, 'avant').forEach((f, i) => {
             assert.ok(proche(f.coins[3][2], hauteurScene(pts[i].elevFt, s.exag)));
             assert.ok(proche(f.coins[2][2], hauteurScene(pts[i + 1].elevFt, s.exag)));
             assert.equal(f.coins[0][2], 0);
@@ -35,7 +40,26 @@ describe('coupe 3D : rideau du relief', () => {
             assert.equal(f.altMoyFt, (pts[i].elevFt + pts[i + 1].elevFt) / 2);
         });
         assert.ok(s.sol.coins.every(p => p[2] === 0));
-        assert.equal(s.sol.ombre.length, 10);
+    });
+    test('relief en bande pleine : face arrière à la même altitude, dessus, deux bouts, normales vers l\'extérieur', () => {
+        const pts = route(11).map((p, i) => ({ ...p, elevFt: 300 + i * 100 }));
+        const s = construireCoupe({ profile: { points: pts }, cruiseFt: 3000 });
+        const D = s.profondeurKm;
+        assert.equal(faces(s, 'arriere').length, 10);
+        assert.equal(faces(s, 'dessus').length, 10);
+        assert.equal(faces(s, 'bout').length, 2);
+        faces(s, 'arriere').forEach((f, i) => {
+            const av = faces(s, 'avant')[i];
+            f.coins.forEach((c, k) => {
+                assert.ok(proche(c[2], av.coins[k][2]));
+                assert.ok(proche(c[1] - av.coins[k][1], D, 1e-6), 'arrière à gauche de la route (nord pour une route vers l\'est)');
+                assert.ok(proche(c[0], av.coins[k][0], 1e-6));
+            });
+            assert.ok(proche(f.normale[0], 0) && proche(f.normale[1], 1) && f.normale[2] === 0);
+        });
+        faces(s, 'avant').forEach(f => assert.ok(proche(f.normale[0], 0) && proche(f.normale[1], -1)));
+        faces(s, 'dessus').forEach(f => assert.ok(f.normale[2] > 0.99));
+        assert.ok(faces(s, 'bout')[0].normale[0] < -0.99 && faces(s, 'bout')[1].normale[0] > 0.99);
     });
     test('relief sous le niveau de la mer : plan du sol abaissé', () => {
         const pts = route(5).map((p, i) => ({ ...p, elevFt: i === 2 ? -200 : 100 }));
@@ -51,21 +75,27 @@ describe('coupe 3D : rideau du relief', () => {
         const zones = [groupe('TMA COUDE', [{ fa: 0.3, fb: 0.7, lo: 1000, up: 4000 }])];
         const s = construireCoupe({ profile: { points: pts }, waypoints: wps, zones, cruiseFt: 3000, depart: 'LFAA', arrivee: 'LFBB' });
         const xyCoin = s.repere.versXY(coin.lat, coin.lon);
-        const premier = s.relief.facettes[0].coins, dernier = s.relief.facettes[s.relief.facettes.length - 1].coins;
+        const avant = faces(s, 'avant');
+        const premier = avant[0].coins, dernier = avant[avant.length - 1].coins;
         assert.ok(proche(premier[0][1], premier[1][1], 1e-6), 'première branche vers l\'est');
         assert.ok(proche(dernier[0][0], dernier[1][0], 1e-6), 'dernière branche vers le nord');
         assert.ok(s.relief.sommets.some(p => proche(p[0], xyCoin[0], 1e-6) && proche(p[1], xyCoin[1], 1e-6)));
-        const faces = s.volumes[0].faces;
-        assert.ok(faces.some(f => proche(f[0][1], f[1][1], 1e-6) && !proche(f[0][0], f[1][0], 1e-6)), 'panneau sur la branche est');
-        assert.ok(faces.some(f => proche(f[0][0], f[1][0], 1e-6) && !proche(f[0][1], f[1][1], 1e-6)), 'panneau sur la branche nord');
-        assert.deepEqual(s.pointsRoute.map(p => p.texte), ['LFAA', 'COUDE', 'LFBB']);
-        assert.ok(proche(s.pointsRoute[1].p[0], xyCoin[0], 1e-6) && s.pointsRoute[1].p[2] === 0);
+        const fv = s.volumes[0].faces;
+        assert.ok(fv.some(f => proche(f[0][1], f[1][1], 1e-6) && !proche(f[0][0], f[1][0], 1e-6)), 'panneau sur la branche est');
+        assert.ok(fv.some(f => proche(f[0][0], f[1][0], 1e-6) && !proche(f[0][1], f[1][1], 1e-6)), 'panneau sur la branche nord');
+        assert.deepEqual(noms(s).map(t => t.texte), ['LFAA', 'LFBB', 'COUDE']);
+        const coude = noms(s)[2];
+        assert.ok(proche(coude.ancre[0], xyCoin[0], 1e-6) && proche(coude.ancre[1], xyCoin[1], 1e-6) && coude.ancre[2] === 0);
+        assert.ok(proche(coude.axe[0], Math.SQRT1_2, 1e-3) && proche(coude.axe[1], Math.SQRT1_2, 1e-3), 'texte du point tournant dans le plan bissecteur');
+        const arr = s.chemin.arriere[s.chemin.xy.findIndex(p => proche(p[0], xyCoin[0], 1e-6) && proche(p[1], xyCoin[1], 1e-6))];
+        const D = s.profondeurKm;
+        assert.ok(proche(arr[0], xyCoin[0] - D, 1e-3) && proche(arr[1], xyCoin[1] + D, 1e-3), 'onglet : arrière du coude à l\'intersection des deux faces arrière');
     });
     test('profil vide : scène vide sans erreur', () => {
         const s = construireCoupe({ profile: { points: [] } });
         assert.equal(s.relief.facettes.length, 0);
-        assert.deepEqual(s.pointsRoute, []);
-        assert.equal(s.echelle, null);
+        assert.deepEqual(s.textes, []);
+        assert.equal(s.reperes, null);
     });
 });
 
@@ -88,16 +118,47 @@ describe('coupe 3D : panneaux des espaces de la coupe 2D', () => {
         assert.equal(v.texte, 'TMA TEST · 1500 ft–6500 ft');
         assert.ok(v.aretes.every(a => !a.pointille));
     });
-    test('secteurs d\'un même groupe : chacun à ses propres limites, un seul volume survolable', () => {
-        const g = groupe('TMA SECTEURS', [{ fa: 0.1, fb: 0.3, lo: 1500, up: 4500 }, { fa: 0.3, fb: 0.5, lo: 2500, up: 5500 }]);
+    test('secteurs d\'un même groupe : comme la 2D, un rectangle de g.lo à g.up sur chaque plage, séparateur en pointillé', () => {
+        const g = { ...groupe('TMA SECTEURS', [{ fa: 0.1, fb: 0.3, lo: 1500, up: 4500 }, { fa: 0.3, fb: 0.5, lo: 2500, up: 5500 }]), ranges: [[0.1, 0.5]] };
         const s = construireCoupe({ profile: { points: pts }, zones: [g], cruiseFt: 3000, plafondFt: 8000 });
         assert.equal(s.volumes.length, 1);
         const x0 = s.repere.versXY(pts[0].lat, pts[0].lon)[0];
-        const premier = s.volumes[0].faces.filter(f => f.every(p => p[0] - x0 <= 0.3 * L + 0.01 * L));
-        const second = s.volumes[0].faces.filter(f => f.every(p => p[0] - x0 >= 0.3 * L - 0.01 * L));
-        assert.ok(proche(zMax(premier.flat()), hauteurScene(4500, s.exag)));
-        assert.ok(proche(zMin(second.flat()), hauteurScene(2500, s.exag)));
+        const premier = s.volumes[0].faces.filter(f => f.every(p => p[0] - x0 <= 0.3 * L - 0.01 * L));
+        const second = s.volumes[0].faces.filter(f => f.every(p => p[0] - x0 >= 0.3 * L + 0.01 * L));
+        [premier, second].forEach(cote => {
+            assert.ok(cote.length > 0);
+            assert.ok(proche(zMin(cote.flat()), hauteurScene(1500, s.exag)));
+            assert.ok(proche(zMax(cote.flat()), hauteurScene(5500, s.exag)));
+        });
+        const xs = sommetsVolume(s.volumes[0]).map(p => p[0] - x0);
+        assert.ok(Math.abs(Math.min(...xs) - 0.1 * L) < 0.01 * L && Math.abs(Math.max(...xs) - 0.5 * L) < 0.01 * L);
+        const sep = s.volumes[0].aretes.filter(a => a.secteur);
+        assert.equal(sep.length, 1);
+        assert.ok(sep[0].pointille && Math.abs(sep[0].points[0][0] - x0 - 0.3 * L) < 0.01 * L);
+        assert.ok(proche(sep[0].points[0][2], hauteurScene(1500, s.exag)) && proche(sep[0].points[1][2], hauteurScene(5500, s.exag)));
         assert.equal(s.volumes[0].texte, 'TMA SECTEURS · 1500 ft–5500 ft');
+    });
+    test('deux plages d\'un groupe : deux rectangles aux mêmes limites g.lo et g.up', () => {
+        const g = { ...groupe('CTR DOUBLE', [{ fa: 0.1, fb: 0.2, lo: 0, up: 1500 }, { fa: 0.6, fb: 0.7, lo: 0, up: 2500 }]), lo: 0, up: 2500 };
+        const s = construireCoupe({ profile: { points: pts }, zones: [g], cruiseFt: 3000, plafondFt: 8000 });
+        const x0 = s.repere.versXY(pts[0].lat, pts[0].lon)[0];
+        const gauche = s.volumes[0].faces.filter(f => f.every(p => p[0] - x0 <= 0.3 * L));
+        const droite = s.volumes[0].faces.filter(f => f.every(p => p[0] - x0 >= 0.5 * L));
+        assert.ok(proche(zMax(gauche.flat()), hauteurScene(2500, s.exag)), 'up du groupe, pas celui du secteur');
+        assert.ok(proche(zMax(droite.flat()), hauteurScene(2500, s.exag)));
+        assert.ok(sommetsVolume(s.volumes[0]).every(p => p[0] - x0 < 0.2 * L + 0.01 * L || p[0] - x0 > 0.6 * L - 0.01 * L), 'rien entre les deux plages');
+        const zonesTxt = s.textes.filter(t => t.style === 'zone');
+        assert.equal(zonesTxt.length, 2);
+        assert.ok(s.textes.filter(t => t.style === 'limites').every(t => t.texte === `${texteLimite(0)} – ${texteLimite(2500)}`));
+    });
+    test('épaisseur des espaces : dalle de la face avant à la face arrière, côtés et liaisons', () => {
+        const s = construireCoupe({ profile: { points: pts }, zones: [groupe('TMA TEST', [{ fa: 0.3, fb: 0.6, lo: 1500, up: 6500 }])], cruiseFt: 3000, plafondFt: 8000 });
+        const y0 = s.repere.versXY(pts[0].lat, pts[0].lon)[1];
+        const ys = sommetsVolume(s.volumes[0]).map(p => p[1] - y0);
+        assert.ok(proche(Math.min(...ys), 0, 1e-6) && proche(Math.max(...ys), s.profondeurKm, 1e-6));
+        const v = s.volumes[0];
+        assert.ok(v.aretes.some(a => a.arriere) && v.aretes.some(a => !a.arriere));
+        assert.ok(v.aretes.filter(a => !a.arriere).every(a => a.points.every(p => proche(p[1] - y0, 0, 1e-6))), 'contour avant sur le tracé');
     });
     test('plafond 2D : panneau écrêté au sommet du graphique, bord haut en pointillé ; plancher au-dessus : absent', () => {
         const zones = [groupe('TMA HAUTE', [{ fa: 0.2, fb: 0.4, lo: 1500, up: 19500 }]), groupe('TMA LOIN', [{ fa: 0.5, fb: 0.7, lo: 6000, up: 9000 }])];
@@ -145,6 +206,11 @@ describe('coupe 3D : nuages et trajectoire comme la 2D', () => {
         assert.equal(s.dalles[0].baseFt, 2500);
         assert.ok(proche(zMin(s.dalles[0].faces.flat()), hauteurScene(2500, s.exag)));
         assert.ok(proche(zMax(s.dalles[0].faces.flat()), hauteurScene(2500 + EPAISSEUR_NUAGE_FT, s.exag)));
+        const y0 = s.repere.versXY(profile.points[0].lat, profile.points[0].lon)[1];
+        assert.ok(proche(Math.max(...s.dalles[0].faces.flat().map(p => p[1] - y0)), s.profondeurKm, 1e-6), 'bande de nuages en dalle jusqu\'à la face arrière');
+        const txt = s.textes.filter(t => t.style === 'nuage');
+        assert.deepEqual(txt.map(t => t.texte), ['2.500 ft', '2.500 ft']);
+        assert.ok(proche(txt[0].ancre[2], hauteurScene(2500, s.exag)) && txt[0].couleur);
         assert.deepEqual(s.dalles.map(d => [d.f0, d.f1]), [[0, 0.5], [0.5, 1]]);
         assert.deepEqual(construireCoupe({ profile, cruiseFt: 3000, plafondFt: 6000, nuages: { samples: [{ frac: 0.4, levels: niveaux }] } }).dalles.map(d => [d.f0, d.f1]), [[0, 1]]);
         const haut = construireCoupe({ profile, cruiseFt: 3000, plafondFt: 2000, nuages: { samples: [{ frac: 0.5, levels: niveaux }] } });
@@ -227,14 +293,34 @@ describe('coupe 3D : vue, échelle et exagération', () => {
         assert.equal(plafondCoupe({ profilPoints: p, cruiseFt: 3000, legPts: [[0, 800], [0.5, 4500], [1, 800]] }), chartTopFt(4500));
         assert.equal(plafondCoupe({ profilPoints: p, cruiseFt: 0 }), chartTopFt(1500));
     });
-    test('échelle au départ : graduations de la coupe 2D, du sol au plafond', () => {
-        const s = construireCoupe({ profile: { points: route(21) }, cruiseFt: 3000, plafondFt: 4000 });
-        assert.deepEqual(s.echelle.graduations.map(g => g.ft), graduationsFt(4000));
+    test('graduation de la 2D : lignes sur la face avant, libellés à gauche du départ, dans le plan de la première branche', () => {
+        const s = construireCoupe({ profile: { points: route(21) }, cruiseFt: 3000, plafondFt: 4000, depart: 'LFPN' });
         assert.deepEqual(graduationsFt(4000), [0, 500, 1000, 1500, 2000, 2500, 3000, 3500, 4000]);
         assert.deepEqual(graduationsFt(9000).slice(0, 2), [0, chartStepFt(9000)]);
         assert.deepEqual(graduationsFt(NaN), []);
-        assert.ok(proche(s.echelle.mat[1][2], hauteurScene(4000, s.exag)));
-        s.echelle.graduations.forEach(g => assert.ok(g.a[0] < g.b[0], 'trait tourné vers l\'avant du départ'));
+        assert.deepEqual(s.reperes.grille.map(g => g.ft), [500, 1000, 1500, 2000, 2500, 3000, 3500, 4000]);
+        assert.ok(proche(s.reperes.mat[1][2], hauteurScene(4000, s.exag)));
+        const grad = s.textes.filter(t => t.style === 'graduation');
+        assert.deepEqual(grad.map(t => t.texte), graduationsFt(4000).map(ft => `${ft} ft`));
+        const x0 = s.repere.versXY(45, 2);
+        grad.forEach(t => {
+            assert.equal(t.aligne, 'right');
+            assert.ok(t.decalage[0] < 0);
+            assert.ok(proche(t.ancre[0], x0[0], 1e-6) && proche(t.ancre[2], hauteurScene(t.ft, s.exag)));
+        });
+        const dep = noms(s)[0];
+        assert.equal(dep.aligne, 'left');
+        assert.equal(dep.vertical, 'haut');
+        assert.ok(dep.decalage[1] > 0, 'nom du départ sous la face, à droite du départ : jamais sur « 0 ft »');
+    });
+    test('grille : seulement au-dessus du relief, coupée à la crête', () => {
+        const chemin = { xy: [[0, 0], [1, 0], [2, 0]], fr: [0, 0.5, 1], sol: [0, 2000, 0] };
+        const segs = grilleSurCoupe(chemin, 1000, 1);
+        assert.equal(segs.length, 2);
+        assert.ok(proche(segs[0][1][0], 0.5) && proche(segs[1][0][0], 1.5));
+        assert.equal(grilleSurCoupe(chemin, 3000, 1).length, 2);
+        assert.ok(proche(grilleSurCoupe(chemin, 3000, 1)[0][1][0], 1));
+        assert.equal(grilleSurCoupe({ ...chemin, sol: [5000, 5000, 5000] }, 1000, 1).length, 0);
     });
     test('exagération : rideau à 20 % de l\'étendue de la route, bornée de ×5 à ×60', () => {
         const e = exagerationCoupe({ etendueKm: 185, hauteurFt: 5000 });
@@ -250,7 +336,7 @@ describe('coupe 3D : vue, échelle et exagération', () => {
         assert.ok(s.exag > EXAGERATION_MIN && s.exag < EXAGERATION_MAX, String(s.exag));
         assert.ok(proche(zMax(sommetsVolume(s.volumes[0])), hauteurScene(4500, s.exag)));
         assert.ok(proche(s.trajectoire.axe[50][0][2], hauteurScene(3000, s.exag)));
-        assert.ok(proche(s.relief.facettes[50].coins[3][2], hauteurScene(500, s.exag)));
+        assert.ok(proche(faces(s, 'avant')[50].coins[3][2], hauteurScene(500, s.exag)));
         assert.ok(s.cadre.some(p => proche(p[2], hauteurScene(4500, s.exag))));
     });
 });
@@ -277,6 +363,101 @@ describe('coupe 3D : assemblerDonneesCoupe', () => {
         const s = construireCoupe(e);
         assert.equal(s.plafondFt, 5500);
         assert.equal(s.volumes.length, 1);
-        assert.deepEqual(s.pointsRoute.map(p => p.texte), ['LFPN', 'LFOP']);
+        assert.deepEqual(noms(s).map(t => t.texte), ['LFPN', 'LFOP']);
+    });
+});
+
+describe('coupe 3D : profondeur vers l\'arrière', () => {
+    test('profondeur : fraction de la longueur de la route, bornée', () => {
+        assert.equal(profondeurCoupe(100), 100 * RAPPORT_PROFONDEUR);
+        assert.equal(profondeurCoupe(5), PROFONDEUR_MIN_KM);
+        assert.equal(profondeurCoupe(5000), PROFONDEUR_MAX_KM);
+        assert.equal(profondeurCoupe(NaN), PROFONDEUR_MIN_KM);
+        const s = construireCoupe({ profile: { points: route(21) }, cruiseFt: 3000 });
+        assert.ok(proche(s.profondeurKm, profondeurCoupe(s.chemin.longueurKm)));
+        assert.ok(proche(s.chemin.longueurKm, profileLengthKm(route(21)), 0.01 * s.chemin.longueurKm));
+    });
+    test('onglet au coude : face arrière parallèle à chaque branche, à la profondeur constante', () => {
+        const xy = [[0, 0], [10, 0], [10, 10]];
+        const arr = decalerChemin(xy, 2);
+        assert.deepEqual(arr[0], [0, 2]);
+        assert.ok(proche(arr[1][0], 8) && proche(arr[1][1], 2));
+        assert.ok(proche(arr[2][0], 8) && proche(arr[2][1], 10));
+        const droite = decalerChemin([[0, 0], [10, 0], [10, -10]], 2);
+        assert.ok(proche(droite[1][0], 12) && proche(droite[1][1], 2), 'virage à droite : onglet à l\'extérieur');
+    });
+    test('onglet borné sur un virage serré', () => {
+        const arr = decalerChemin([[0, 0], [10, 0], [0, 0.5]], 1);
+        assert.ok(Math.hypot(arr[1][0] - 10, arr[1][1]) <= ONGLET_MAX + 1e-9);
+        assert.deepEqual(decalerChemin([[1, 2]], 3), [[1, 2]]);
+    });
+    test('dalle : faces avant, arrière, dessus, dessous et côtés ; liaisons aux coins', () => {
+        const xy = [[0, 0], [1, 0], [2, 0]];
+        const chemin = { xy, arriere: decalerChemin(xy, 1), fr: [0, 0.5, 1], sol: [0, 0, 0] };
+        const d = dalleSurCoupe(chemin, 0, 1, 1000, 3000, 1);
+        assert.equal(d.avant.faces.length, 2);
+        assert.equal(d.arriere.faces.length, 2);
+        assert.equal(d.faces.length, 2 + 2 + 2 * 2 + 2);
+        assert.equal(d.liaisons.length, 4);
+        d.arriere.faces.flat().forEach(p => assert.ok(proche(p[1], 1)));
+        d.liaisons.forEach(([a, b]) => assert.ok(proche(b[1] - a[1], 1) && proche(a[2], b[2])));
+    });
+});
+
+describe('coupe 3D : textes posés à plat sur la coupe', () => {
+    const est = route(11, 2.5);
+    const coin = est[est.length - 1];
+    const nord = Array.from({ length: 10 }, (_, i) => ({ lat: 45 + 0.3 * (i + 1) / 10, lon: 2.5, elevFt: 500 }));
+    const pts = [...est, ...nord].map((p, i, t) => ({ ...p, frac: i / (t.length - 1) }));
+    test('repère du texte : (distance, altitude) sur le plan de la branche, axe le long de la branche, normale à droite', () => {
+        const s = construireCoupe({ profile: { points: pts }, cruiseFt: 3000 });
+        const r = repereTexte(s.chemin, 0.25);
+        const pos = positionSurChemin(s.chemin, 0.25);
+        assert.deepEqual(r.p, pos.p);
+        assert.ok(proche(r.axe[0], 1, 1e-3) && proche(r.axe[1], 0, 1e-3));
+        assert.ok(proche(r.normale[0], 0, 1e-3) && proche(r.normale[1], -1, 1e-3));
+        const r2 = repereTexte(s.chemin, 0.8);
+        assert.ok(proche(r2.axe[1], 1, 1e-3), 'seconde branche vers le nord');
+        assert.ok(proche(r2.normale[0], 1, 1e-3));
+        const t = s.textes.find(x => x.style === 'nm');
+        const ici = repereTexte(s.chemin, 0.5);
+        assert.ok(proche(t.ancre[0], ici.p[0]) && proche(t.ancre[1], ici.p[1]) && t.ancre[2] === 0);
+    });
+    test('points tournants : fractions de la 2D, triées ; noms du départ, de l\'arrivée puis des points, espacement', () => {
+        const wps = [{ icao: 'LFAA', lat: 45, lon: 2 }, { name: 'B', lat: 45.15, lon: 2.5 }, { name: 'A', lat: coin.lat, lon: coin.lon }, { icao: 'LFBB', lat: 45.3, lon: 2.5 }];
+        const tp = pointsTournants(pts, wps);
+        assert.deepEqual(tp.map(t => t.texte), ['A', 'B']);
+        assert.ok(tp[0].frac < tp[1].frac);
+        assert.deepEqual(pointsTournants(pts, null), []);
+        const s = construireCoupe({ profile: { points: pts }, waypoints: wps, cruiseFt: 3000, depart: 'lfaa', arrivee: 'LFBB' });
+        const n = noms(s);
+        assert.deepEqual(n.map(t => [t.texte, t.role, t.aligne]), [['LFAA', 'depart', 'left'], ['LFBB', 'arrivee', 'right'], ['A', 'tournant', 'center'], ['B', 'tournant', 'center']]);
+        assert.ok(proche(n[2].espacement, Math.min(tp[0].frac, tp[1].frac - tp[0].frac)));
+        assert.ok(proche(n[3].espacement, Math.min(tp[1].frac - tp[0].frac, 1 - tp[1].frac)));
+        const nm = s.textes.filter(t => t.style === 'nm');
+        assert.equal(nm.length, 3);
+        assert.ok(nm.every(t => /^\d+ NM$/.test(t.texte) && t.decalage[1] > n[0].decalage[1]), 'distances sous les noms, comme la 2D');
+    });
+    test('espaces : nom et limites de la 2D en haut du rectangle, place disponible jusqu\'au relief', () => {
+        const s = construireCoupe({ profile: { points: route(21, 2.5, 45, 800) }, zones: [groupe('CTR TEST', [{ fa: 0.4, fb: 0.6, lo: 0, up: 2500 }])], cruiseFt: 3000, plafondFt: 5000 });
+        const [nom, lim] = s.textes.filter(t => t.id === 0);
+        assert.equal(nom.texte, 'CTR TEST');
+        assert.equal(lim.texte, 'SFC – 2500 ft');
+        assert.ok(proche(nom.ancre[2], hauteurScene(2500, s.exag)));
+        assert.ok(lim.decalage[1] > nom.decalage[1]);
+        assert.ok(proche(nom.cadreKm.bas, hauteurScene(2500, s.exag) - hauteurScene(800, s.exag)));
+        const L = profileLengthKm(route(21));
+        assert.ok(Math.abs(nom.cadreKm.gauche + nom.cadreKm.droite - 0.2 * L) < 0.01 * L);
+    });
+    test('altitude de chaque branche au-dessus du palier, comme la 2D', () => {
+        const legPts = [[0, 500], [0.1, 3000], [0.4, 3000], [0.5, 3500], [0.6, 3500], [0.9, 3500], [1, 500]];
+        const segs = [{ f0: 0, f1: 0.5, altFt: 3000 }, { f0: 0.5, f1: 1, altFt: 3500 }];
+        assert.deepEqual(altitudesBranches(segs, legPts), [{ fa: 0.1, fb: 0.4, altFt: 3000 }, { fa: 0.6, fb: 0.9, altFt: 3500 }]);
+        assert.deepEqual(altitudesBranches(null, [[0, 0], [0.1, 2000], [0.9, 2000], [1, 0]], 2000), [{ fa: 0.1, fb: 0.9, altFt: 2000 }]);
+        assert.deepEqual(altitudesBranches(segs, legPts.slice(1)), []);
+        const s = construireCoupe({ profile: { points: route(21) }, legProfilePts: legPts, legSegs: segs, cruiseFt: 3000 });
+        const alt = s.textes.filter(t => t.style === 'altitude');
+        assert.deepEqual(alt.map(t => t.texte), ['3000 ft', '3500 ft']);
+        assert.ok(proche(alt[0].ancre[2], hauteurScene(3000, s.exag)) && alt[0].vertical === 'bas' && alt[0].decalage[1] < 0);
     });
 });

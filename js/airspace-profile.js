@@ -132,6 +132,9 @@ export function serviceFreq(as) {
     const f = Array.isArray(as.frequencies) ? as.frequencies.find(x => x && x.value) : null;
     return f ? String(f.value) : null;
 }
+export function texteLimite(ft) {
+    return ft <= 0 ? 'SFC' : `${Math.round(ft)} ft`;
+}
 export function horLabel(hor, isFr = true, horTxt = null) {
     const h = String(hor || '').trim().toUpperCase();
     if (!h) return '';

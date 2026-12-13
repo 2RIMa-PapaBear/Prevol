@@ -86,6 +86,9 @@ export function cloudBaseFt(levels, minCoverPct = SEUIL_BASE_PCT) {
     }
     return null;
 }
+export function texteBaseNuage(ft) {
+    return String(Math.round(ft / 100) * 100).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+}
 export function cloudBaseColor(baseFt) {
     if (!Number.isFinite(baseFt)) return null;
     if (baseFt < 1500) return '#dc2626';

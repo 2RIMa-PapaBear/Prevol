@@ -4816,6 +4816,8 @@ html.theme-light .azba-etat { color: var(--c-warn); }
 html.theme-light .vue-3d { background: #FFFFFF; }
 html.theme-light .vue-3d-legende { background: rgba(255, 255, 255, 0.92); color: #334155; }
 html.theme-light .vue-3d-legende .vue-3d-indispo { color: #92400E; }
+.vue-3d-coupe .vue-3d-legende { position: static; flex-direction: row; flex-wrap: wrap; gap: var(--sp-1) var(--sp-3); max-width: none; border: 0; border-radius: 0; background: none; }
+html.theme-light .vue-3d-coupe .vue-3d-legende { background: none; }
 .elev-title { display: flex; flex-wrap: wrap; justify-content: flex-start; gap: var(--sp-2); align-items: center; min-height: 0; }
 .elev-titre-texte { flex: 1 1 auto; }
 .elev-bascule-3d { padding: var(--sp-1) var(--sp-3); border: 1px solid var(--border-color); border-radius: var(--radius-md); background: var(--inner-bg); color: var(--text-muted); font-family: 'DM Mono', monospace; font-size: var(--fs-legende); font-weight: 600; cursor: pointer; }

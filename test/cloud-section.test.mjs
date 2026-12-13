@@ -1,5 +1,6 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
+import { texteBaseNuage } from '../js/cloud-section.js';
 import { accelererHorloge } from './aide-horloge.mjs';
 // Relances et espacement des requêtes : attentes écoulées en temps virtuel.
 accelererHorloge();
@@ -452,4 +453,12 @@ t2('fetchCloudSection : CAPE, code temps, averses et nuages hauts demandés et p
         globalThis.fetch = orig;
         Date.now = origNow;
     }
+});
+
+describe('texteBaseNuage', () => {
+    test('base des nuages à la centaine, séparateur de milliers comme la rangée « Base ft » de la 2D', () => {
+        assert.equal(texteBaseNuage(2480), '2.500');
+        assert.equal(texteBaseNuage(840), '800');
+        assert.equal(texteBaseNuage(12340), '12.300');
+    });
 });

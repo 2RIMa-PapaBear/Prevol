@@ -1,7 +1,9 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { camera, projeter } from '../js/manche-a-air.js';
-import { etatVue, appliquerGeste, elementsDessin, volumesEcran, etiquettesVolumes, rgbDeHex, fracSurvol, cibleScene, rayonDeScene, selectionApresAppui, cadrageInitial, coinsBoite, retenirEtiquettes, prioriteVolume, vueDepart, hauteurCanvas, styleVolume, teinteHypsometrique, reperesGraduations, reperesRoute, rapportCoupe, eclaircirReperes, etatApresRedimension, survolApresAppui, legendeRelief } from '../js/vue-3d-ui.js';
+import { etatVue, appliquerGeste, elementsDessin, volumesEcran, etiquettesVolumes, rgbDeHex, fracSurvol, cibleScene, rayonDeScene, selectionApresAppui, cadrageInitial, coinsBoite, retenirEtiquettes, prioriteVolume, vueDepart, hauteurCanvas, styleVolume, teinteHypsometrique, rapportCoupe, eclaircirReperes, etatApresRedimension, survolApresAppui, legendeRelief,
+    ajusterCadre, pointsTextesCadre, mesureParDefaut, boiteGlyphe, glyphe3d, tientDans, faceTexteVisible, placerTexte, prioriteTexte, textesEcran,
+    policeTexte, couleurTexte, faceCachee, polygonesSeRecouvrent } from '../js/vue-3d-ui.js';
 import { RDP_COLOR } from '../js/espaces-decodage.js';
 import { construireCoupe } from '../js/scene-coupe-3d.js';
 import { volumeSousPointeur } from '../js/scene-terrain-3d.js';
@@ -125,7 +127,7 @@ describe('survol et étiquettes', () => {
         const s = sceneTest();
         assert.deepEqual(etiquettesVolumes(s, cam(), 'terrain', null).map(e => e.texte), ['TMA A', 'CTR B']);
         assert.deepEqual(etiquettesVolumes(s, cam(), 'terrain', 'a').map(e => e.texte), ['TMA A · D · 3500 ft–FL115', 'CTR B']);
-        assert.deepEqual(etiquettesVolumes(s, cam(), 'coupe', 'a').map(e => e.texte), ['TMA A · D · 3500 ft–FL115']);
+        assert.deepEqual(etiquettesVolumes(s, cam(), 'coupe', 'a'), [], 'coupe : noms et limites écrits sur la face avant');
         assert.deepEqual(etiquettesVolumes(s, cam(), 'coupe', null), []);
     });
     test('fracSurvol : milieu du segment, indice borné', () => {
@@ -265,7 +267,7 @@ describe('coupe sur le tracé', () => {
             const l = 900, h = hauteurCanvas(900, 'coupe', scene);
             const { etat, c } = camDe(scene, l, h);
             assert.equal(etat.elevation, 40);
-            const [dep, arr] = reperesRoute(scene, c);
+            const [dep, arr] = scene.textes.filter(t => t.style === 'nom').map(t => ({ texte: t.texte, x: projeter(t.ancre, c).x }));
             assert.equal(dep.texte, 'LFPN');
             assert.ok(dep.x < arr.x);
             const xs = [];
@@ -280,26 +282,40 @@ describe('coupe sur le tracé', () => {
     test('hauteur du canvas : ajustée au rideau, bornée ; terrain inchangé', () => {
         const scene = construireCoupe({ profile: { points: routeVers(47.4, 4) }, cruiseFt: 3000, plafondFt: 4500 });
         const h = hauteurCanvas(900, 'coupe', scene);
-        assert.ok(h >= 180 && h <= 520, String(h));
-        assert.equal(h, Math.round(Math.min(520, Math.max(180, 900 * rapportCoupe(scene) + 28))));
+        assert.ok(h >= 200 && h <= 560, String(h));
+        assert.equal(h, Math.round(Math.min(560, Math.max(200, (900 - 64) * rapportCoupe(scene) + 44))));
         assert.equal(rapportCoupe({}), null);
         assert.equal(hauteurCanvas(800, 'coupe', {}), 400);
         assert.equal(hauteurCanvas(600, 'terrain'), 440);
         assert.equal(hauteurCanvas(300, 'terrain'), 260);
     });
-    test('plan du sol et ombre de la route dessinés en premier, échelle graduée au départ', () => {
-        const scene = construireCoupe({ profile: { points: routeVers(48, 3.5) }, cruiseFt: 3000, plafondFt: 4000 });
+    test('plan du sol en premier, grille de la 2D et axe au départ, verticales des points tournants en pointillé', () => {
+        const pts = routeVers(48, 3.5);
+        const wps = [{ icao: 'LFPN', lat: 48, lon: 2 }, { name: 'MILIEU', lat: 48, lon: 2.75 }, { icao: 'LFOP', lat: 48, lon: 3.5 }];
+        const scene = construireCoupe({ profile: { points: pts }, waypoints: wps, cruiseFt: 3000, plafondFt: 4000 });
         const { c } = camDe(scene, 900, 400);
-        const els = elementsDessin(scene, c, { type: 'coupe' });
+        const els = elementsDessin(scene, c, { type: 'coupe', grille: 'rgb(9,9,9)' });
         assert.equal(els[0].type, 'sol');
-        assert.equal(els.filter(e => e.type === 'ombre').length, scene.sol.ombre.length);
         assert.ok(els.some(e => e.type === 'mat'));
-        const reperes = reperesGraduations(els);
-        assert.deepEqual(reperes.map(r => r.texte), ['0 ft', '500 ft', '1000 ft', '1500 ft', '2000 ft', '2500 ft', '3000 ft', '3500 ft', '4000 ft']);
-        for (let i = 1; i < reperes.length; i++) assert.ok(reperes[i].y < reperes[i - 1].y);
+        const grille = els.filter(e => e.type === 'grille');
+        assert.equal(grille.length, scene.reperes.grille.reduce((n, g) => n + g.segments.length, 0));
+        assert.ok(grille.every(e => e.trait.couleur === 'rgb(9,9,9)'));
+        assert.deepEqual(els.filter(e => e.type === 'verticale').map(e => e.trait.pointille), [true]);
         assert.ok(els.some(e => e.type === 'ruban' && e.trait.largeur >= 3));
-        assert.equal(els.filter(e => e.type === 'aplomb').length, 0);
-        assert.equal(elementsDessin(scene, c, {}).filter(e => ['sol', 'ombre', 'mat', 'graduation'].includes(e.type)).length, 0);
+        assert.equal(els.filter(e => ['ombre', 'graduation', 'aplomb'].includes(e.type)).length, 0);
+        assert.equal(elementsDessin(scene, c, {}).filter(e => ['sol', 'grille', 'mat', 'verticale'].includes(e.type)).length, 0);
+    });
+    test('relief plein : faces tournées vers l\'arrière de la caméra écartées, devant ou derrière selon le côté vu', () => {
+        const scene = construireCoupe({ profile: { points: routeVers(48, 3.5) }, cruiseFt: 3000, plafondFt: 4000 });
+        const { etat, c } = camDe(scene, 900, 400);
+        const types = cam2 => elementsDessin(scene, cam2, { type: 'coupe' }).filter(e => e.type === 'relief').length;
+        const n = scene.relief.facettes.length;
+        const nAvant = scene.relief.facettes.filter(f => f.face === 'avant').length;
+        assert.equal(types(c), n - nAvant - 1, 'de face : faces arrière et un bout cachés');
+        const dos = camera({ ...etat, azimut: etat.azimut + 180, cible: c.cible, focale: c.focale, cx: c.cx, cy: c.cy });
+        assert.ok(scene.relief.facettes.filter(f => f.face === 'avant').every(f => faceCachee(f, dos)));
+        assert.ok(scene.relief.facettes.filter(f => f.face === 'arriere').every(f => !faceCachee(f, dos)));
+        assert.equal(faceCachee({ coins: carre(0, 0, 0) }, c), false, 'facettes sans normale (vue du terrain) jamais écartées');
     });
     test('panneaux : remplissage léger sans arêtes internes, contour en lignes, pointillé au plafond 2D', () => {
         const scene = construireCoupe({ profile: { points: routeVers(48, 3.5) }, cruiseFt: 3000, plafondFt: 4000, zones: [zone(0.3, 0.6, 1500, 9500)] });
@@ -311,7 +327,9 @@ describe('coupe sur le tracé', () => {
         assert.ok(aretes.length > 0 && aretes.every(a => a.ligne && a.id === 0));
         assert.ok(aretes.some(a => a.trait.pointille) && aretes.some(a => !a.trait.pointille));
         assert.equal(volumesEcran(els).length, 1);
-        assert.deepEqual(etiquettesVolumes(scene, c, 'coupe', 0).map(e => e.texte), ['TMA TEST · 1500 ft–9500 ft']);
+        const alphas = new Set(aretes.map(a => a.trait.alpha));
+        assert.ok([...alphas].some(x => alphas.has(x / 2)), 'contour de la face arrière atténué');
+        assert.deepEqual(etiquettesVolumes(scene, c, 'coupe', 0), []);
     });
     test('nuages du rideau en bandes grises, relief inconnu en gris neutre', () => {
         const niveaux = [{ altFt: 2500, cover: 80 }];
@@ -381,5 +399,136 @@ describe('coupe sur le tracé', () => {
         assert.equal(survolApresAppui('coupe', 'touch', true), false);
         assert.equal(survolApresAppui('coupe', 'mouse', false), false);
         assert.equal(survolApresAppui('terrain', 'touch', false), false);
+    });
+});
+
+describe('textes de la 2D posés sur la coupe', () => {
+    const routeVers = (lat1, lon1, n = 41, elevFt = 400) => Array.from({ length: n }, (_, i) => ({ lat: 48 + (lat1 - 48) * i / (n - 1), lon: 2 + (lon1 - 2) * i / (n - 1), elevFt, frac: i / (n - 1) }));
+    const vueDe = (scene, l, h) => {
+        const cad = cadrageInitial(scene, 'coupe', l, h);
+        return { ...cad, c: camera({ azimut: cad.etat.azimut, elevation: cad.etat.elevation, distance: cad.etat.distance, cible: cad.cible, focale: cad.focale, cx: l / 2, cy: h / 2 }) };
+    };
+    const texte = (extra = {}) => ({ texte: 'TMA', ancre: [1, 2, 3], axe: [0.6, 0.8], normale: [0.8, -0.6], aligne: 'center', vertical: 'milieu', decalage: [0, 0], ...extra });
+    test('glyphe : point (x, y) du texte sur le plan vertical de la branche, x le long de la branche, y vers le bas', () => {
+        const t = texte();
+        const p = glyphe3d(t, 0.5, 10, 4);
+        assert.ok(Math.abs((p[0] - 1) * t.normale[0] + (p[1] - 2) * t.normale[1]) < 1e-12, 'dans le plan de la branche');
+        assert.ok(Math.abs(p[0] - (1 + 10 * 0.5 * 0.6)) < 1e-12 && Math.abs(p[1] - (2 + 10 * 0.5 * 0.8)) < 1e-12);
+        assert.ok(Math.abs(p[2] - (3 - 4 * 0.5)) < 1e-12);
+        assert.deepEqual(boiteGlyphe(texte({ aligne: 'right', vertical: 'haut', decalage: [-6, 4] }), 40, 15), { x0: -46, y0: 4, x1: -6, y1: 19 });
+        assert.deepEqual(boiteGlyphe(texte({ aligne: 'left', vertical: 'bas' }), 40, 15), { x0: 0, y0: -15, x1: 40, y1: 0 });
+    });
+    test('transformation affine : le texte suit la perspective du plan, centre et axes projetés', () => {
+        const scene = construireCoupe({ profile: { points: routeVers(48, 3.5) }, cruiseFt: 3000, depart: 'LFPN', arrivee: 'LFOP' });
+        const { c, kmParPx } = vueDe(scene, 900, 450);
+        const t = scene.textes.find(x => x.style === 'graduation' && x.ft > 0);
+        const w = 50;
+        const pl = placerTexte(t, c, kmParPx, w);
+        assert.ok(pl);
+        const [a, b, cc, d, e, f] = pl.matrice;
+        const ecran = (gx, gy) => [a * gx + cc * gy + e, b * gx + d * gy + f];
+        const vrai = (gx, gy) => { const q = projeter(glyphe3d(t, kmParPx, gx, gy), c); return [q.x, q.y]; };
+        const [cx, cy] = pl.centre;
+        const centre = ecran(cx, cy), attendu = vrai(cx, cy);
+        assert.ok(Math.hypot(centre[0] - attendu[0], centre[1] - attendu[1]) < 1e-6);
+        const bx = boiteGlyphe(t, w);
+        [[bx.x0, bx.y0], [bx.x1, bx.y1]].forEach(([gx, gy]) => {
+            const [x1, y1] = ecran(gx, gy), [x2, y2] = vrai(gx, gy);
+            assert.ok(Math.hypot(x1 - x2, y1 - y2) < 1.5, 'approximation affine invisible sur un libellé');
+        });
+        const milieu = scene.textes.find(x => x.style === 'nm');
+        const m = placerTexte(milieu, c, kmParPx, 40).matrice;
+        assert.ok(Math.abs(Math.hypot(m[2], m[3]) - 1) < 0.12, `taille de base --fs-legende à la vue initiale : ${Math.hypot(m[2], m[3])}`);
+    });
+    test('texte vu de dos ou par la tranche : écarté', () => {
+        const scene = construireCoupe({ profile: { points: routeVers(48, 3.5) }, cruiseFt: 3000, depart: 'LFPN', arrivee: 'LFOP' });
+        const { c, kmParPx, etat } = vueDe(scene, 900, 450);
+        assert.ok(textesEcran(scene, c, kmParPx).length > 0);
+        const dos = camera({ ...etat, azimut: etat.azimut + 180, cible: c.cible, focale: c.focale, cx: c.cx, cy: c.cy });
+        assert.deepEqual(textesEcran(scene, dos, kmParPx), []);
+        const tranche = camera({ ...etat, azimut: etat.azimut - 30 + 90, cible: c.cible, focale: c.focale, cx: c.cx, cy: c.cy });
+        const t = scene.textes[0];
+        assert.equal(faceTexteVisible(t, tranche), false);
+        assert.equal(placerTexte(t, tranche, kmParPx, 40), null);
+        assert.equal(textesEcran(scene, c, 0).length, 0);
+    });
+    test('cadrage : la coupe et ses textes remplissent le canvas, libellés de graduation dans le canvas', () => {
+        [[48, 3.5], [47, 2.8], [48.3, 4.5]].forEach(([lat, lon]) => {
+            const scene = construireCoupe({ profile: { points: routeVers(lat, lon) }, cruiseFt: 3000, plafondFt: 4500, depart: 'LFPN', arrivee: 'LFOP' });
+            const l = 900, h = hauteurCanvas(l, 'coupe', scene);
+            const { c, kmParPx } = vueDe(scene, l, h);
+            const pts = [...scene.cadre, ...pointsTextesCadre(scene, kmParPx)].map(p => projeter(p, c));
+            const xs = pts.map(q => q.x), ys = pts.map(q => q.y);
+            assert.ok(Math.min(...xs) >= 0 && Math.max(...xs) <= l && Math.min(...ys) >= 0 && Math.max(...ys) <= h);
+            const remplL = (Math.max(...xs) - Math.min(...xs)) / l, remplH = (Math.max(...ys) - Math.min(...ys)) / h;
+            assert.ok(Math.max(remplL, remplH) > 0.97, `${remplL} ${remplH}`);
+            assert.ok(Math.min(remplL, remplH) > 0.75, `hauteur ajustée : ${remplL} ${remplH}`);
+            const grad = textesEcran(scene, c, kmParPx).filter(e => e.t.style === 'graduation');
+            assert.ok(grad.length >= 2);
+            grad.forEach(e => e.coins.forEach(([x, y]) => assert.ok(x >= 0 && x <= l && y >= 0 && y <= h, `${e.t.texte} ${x},${y}`)));
+        });
+    });
+    test('ajusterCadre : points centrés dans la zone utile, liste vide acceptée', () => {
+        const pts = [[0, 0, 0], [10, 0, 0], [10, 0, 3], [0, 0, 3]];
+        const r = ajusterCadre(pts, { azimut: 0, elevation: 20 }, 600, 300, 10);
+        assert.ok(r.etendue.x0 >= 10 - 1e-6 && r.etendue.x1 <= 590 + 1e-6 && r.etendue.y0 >= 10 - 1e-6 && r.etendue.y1 <= 290 + 1e-6);
+        assert.ok(Math.abs((r.etendue.x0 + r.etendue.x1) / 2 - 300) < 2 && Math.abs((r.etendue.y0 + r.etendue.y1) / 2 - 150) < 2);
+        assert.equal(ajusterCadre([], { azimut: 0, elevation: 20 }, 600, 300).distance, 1);
+    });
+    test('« 0 ft » ne chevauche jamais le code du départ ; départ et arrivée toujours écrits', () => {
+        const scene = construireCoupe({ profile: { points: routeVers(48, 3.5) }, cruiseFt: 3000, plafondFt: 4500, depart: 'LFPN', arrivee: 'LFOP' });
+        const l = 900, h = hauteurCanvas(l, 'coupe', scene);
+        const { c, kmParPx } = vueDe(scene, l, h);
+        const tous = scene.textes.map(t => ({ t, pl: placerTexte(t, c, kmParPx, mesureParDefaut(t)) })).filter(x => x.pl);
+        const zero = tous.find(x => x.t.texte === '0 ft'), dep = tous.find(x => x.t.texte === 'LFPN');
+        assert.ok(zero && dep);
+        assert.equal(polygonesSeRecouvrent(zero.pl.coins, dep.pl.coins), false);
+        const ecrits = textesEcran(scene, c, kmParPx).map(e => e.t.texte);
+        assert.ok(ecrits.includes('LFPN') && ecrits.includes('LFOP') && ecrits.includes('0 ft'));
+    });
+    test('noms des points éclaircis comme la 2D : départ, arrivée, puis points les plus espacés, sans chevauchement', () => {
+        const pts = routeVers(48, 3.5, 81);
+        const fr = [0.3, 0.32, 0.34, 0.6];
+        const wps = [{ icao: 'LFPN', lat: 48, lon: 2 }, ...fr.map((f, i) => ({ name: `POINT${i}`, lat: 48, lon: 2 + 1.5 * f })), { icao: 'LFOP', lat: 48, lon: 3.5 }];
+        const scene = construireCoupe({ profile: { points: pts }, waypoints: wps, cruiseFt: 3000, plafondFt: 4500, depart: 'LFPN', arrivee: 'LFOP' });
+        const l = 700, h = hauteurCanvas(l, 'coupe', scene);
+        const { c, kmParPx } = vueDe(scene, l, h);
+        const ecrits = textesEcran(scene, c, kmParPx);
+        const noms = ecrits.filter(e => e.t.style === 'nom').map(e => e.t.texte);
+        assert.ok(noms.includes('LFPN') && noms.includes('LFOP') && noms.includes('POINT3'));
+        assert.ok(!noms.includes('POINT1') || (!noms.includes('POINT0') && !noms.includes('POINT2')));
+        assert.ok(noms.length < 6, noms.join());
+        for (let i = 0; i < ecrits.length; i++) for (let j = i + 1; j < ecrits.length; j++) {
+            assert.equal(polygonesSeRecouvrent(ecrits[i].coins, ecrits[j].coins), false, `${ecrits[i].t.texte} / ${ecrits[j].t.texte}`);
+        }
+    });
+    test('espaces : nom et limites écrits seulement s\'ils tiennent dans le rectangle', () => {
+        const t = texte({ vertical: 'haut', decalage: [0, 3], cadreKm: { gauche: 5, droite: 5, haut: 0, bas: 2 } });
+        assert.equal(tientDans(t, boiteGlyphe(t, 40), 0.1), true);
+        assert.equal(tientDans(t, boiteGlyphe(t, 120), 0.1), false, 'trop large');
+        assert.equal(tientDans(t, boiteGlyphe(t, 40), 0.2), false, 'pas assez haut');
+        assert.equal(tientDans(texte(), boiteGlyphe(texte(), 999), 9), true);
+    });
+    test('priorités, couleurs et police des textes', () => {
+        const scene = { volumes: [{ id: 0, nom: 'CTR X', couleur: '#0570C3' }, { id: 1, nom: 'LF-R 1', rdp: true, couleur: '#0570C3' }] };
+        const p = st => prioriteTexte({ style: st }, scene);
+        assert.ok(prioriteTexte({ style: 'nom', role: 'depart' }) < p('graduation'));
+        assert.ok(p('graduation') < prioriteTexte({ style: 'nom', role: 'tournant' }));
+        assert.ok(prioriteTexte({ style: 'zone', id: 0 }, scene) < prioriteTexte({ style: 'zone', id: 1 }, scene));
+        assert.ok(p('altitude') < p('nm') && p('nm') < p('nuage'));
+        const T = { text: 'T', muted: 'M', bg: 'B' };
+        assert.equal(couleurTexte({ style: 'zone', id: 0 }, T, scene), 'rgb(5,112,195)');
+        assert.equal(couleurTexte({ style: 'zone', id: 1 }, T, scene), `rgb(${rgbDeHex(RDP_COLOR).join(',')})`);
+        assert.equal(couleurTexte({ style: 'zone', id: 0 }, T, scene, 0), 'T');
+        assert.equal(couleurTexte({ style: 'limites', id: 0 }, T, scene), 'M');
+        assert.equal(couleurTexte({ style: 'nom' }, T, scene), 'T');
+        assert.equal(couleurTexte({ style: 'nuage', couleur: '#dc2626' }, T, scene), '#dc2626');
+        assert.equal(policeTexte('nom', 12), '700 12px "DM Mono", monospace');
+        assert.equal(policeTexte('graduation'), '500 12px "DM Mono", monospace');
+    });
+    test('recouvrement de textes inclinés : quadrilatères, pas leurs boîtes englobantes', () => {
+        const q = (x, y) => [[x, y], [x + 40, y - 20], [x + 47, y - 6], [x + 7, y + 14]];
+        assert.equal(polygonesSeRecouvrent(q(0, 0), q(14, 28)), false);
+        assert.equal(polygonesSeRecouvrent(q(0, 0), q(10, 0)), true);
     });
 });

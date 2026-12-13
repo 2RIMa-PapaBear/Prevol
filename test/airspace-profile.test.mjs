@@ -1,5 +1,6 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
+import { texteLimite } from '../js/airspace-profile.js';
 import {
     limitToFt, routeBbox, pointInAirspace, crossedRanges,
     serviceDisplayName, serviceFreq, computeRouteAirspaces, horLabel,
@@ -259,5 +260,13 @@ describe('Polygone à trou : le trou est hors de l\'espace', () => {
     test('un point entre l\'extérieur et le trou reste dans l\'espace', () => {
         assert.equal(pointInAirspace(2, 2, { type: 'Polygon', coordinates: [ext, trou] }), true);
         assert.equal(pointInAirspace(2, 2, { type: 'MultiPolygon', coordinates: [[ext, trou]] }), true);
+    });
+});
+
+describe('texteLimite', () => {
+    test('limite de la bulle 2D et de la coupe 3D : SFC au sol, pieds arrondis', () => {
+        assert.equal(texteLimite(0), 'SFC');
+        assert.equal(texteLimite(-50), 'SFC');
+        assert.equal(texteLimite(2499.6), '2500 ft');
     });
 });

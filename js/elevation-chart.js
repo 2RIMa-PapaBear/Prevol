@@ -1,12 +1,13 @@
 import { themeTokens } from './night-mode.js';
 import { state, I18N } from './core.js';
-import { horLabel, isRdpZone } from './airspace-profile.js';
-import { chartTopFt, chartStepFt, flightProfilePoints, profileLengthKm, aerodromesVue3d, altitudeOnProfile, clearanceColor } from './route-elevation.js';
+import { horLabel, isRdpZone, texteLimite } from './airspace-profile.js';
+import { chartTopFt, chartStepFt, flightProfilePoints, profileLengthKm, aerodromesVue3d, altitudeOnProfile, clearanceColor, fracSurProfil } from './route-elevation.js';
 import {
-    cloudTopFt, coverClass, chartCeilingFt, cloudBaseFt, cloudBaseColor, interpLevelValue, windAtAltitude,
+    cloudTopFt, coverClass, texteBaseNuage, chartCeilingFt, cloudBaseFt, cloudBaseColor, interpLevelValue, windAtAltitude,
     familleColonne, groupesCb, nuagesHautsPresents, aleaStable, repartitionNuages, indexerNuages, niveauA, SEUIL_MASSE_PCT,
 } from './cloud-section.js';
 import { initialBearingDeg } from './geo.js';
+export { fracSurProfil };
 
 const PAD = { top: 18, right: 16, bottom: 28, left: 52 };
 const MIN_H = 100;
@@ -577,9 +578,6 @@ function _draw() {
     }
     if (hoveredZone) _drawZoneTooltip(hoveredZone, cw, xOf, padT);
 }
-function _fmtAlt(ft) {
-    return String(Math.round(ft / 100) * 100).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
-}
 function _bearingDeg(a, b) {
     if (!a || !b) return 0;
     return initialBearingDeg(a.lat, a.lon, b.lat, b.lon);
@@ -803,7 +801,7 @@ function _renderCloudRow() {
     const samples = _clouds?.samples;
     const pastilles = couches.map(c =>
         `<button type="button" class="elev-cloud-chip" data-hpa="${c.hPa}" aria-pressed="${_cloudHi === c.hPa}" title="${tr.elevCloudChipTitle}">`
-        + `<span class="elev-cloud-num">${c.n}</span>${c.cls} ${Math.round(c.cover)} % · ${_fmtAlt(c.altFt)} · ${c.famille === 'developpement' ? tr.elevFamDev : tr.elevFamLayer}</button>`);
+        + `<span class="elev-cloud-num">${c.n}</span>${c.cls} ${Math.round(c.cover)} % · ${texteBaseNuage(c.altFt)} · ${c.famille === 'developpement' ? tr.elevFamDev : tr.elevFamLayer}</button>`);
     // Le risque de CB reste affiché quel que soit le zoom, même si la tour sort du cadre.
     if (_cbGroupes.length) pastilles.push(`<span class="elev-cloud-note elev-cloud-note-cb">${tr.elevCbPossible} · ${tr.elevCbCheck}</span>`);
     if (nuagesHautsPresents(samples)) pastilles.push(`<span class="elev-cloud-note">${tr.elevHighClouds}</span>`);
@@ -894,12 +892,8 @@ function _drawCloudBaseRow(xOf, yTop, plotW) {
         _ctx.fillStyle = base == null ? T.muted : '#ffffff';
         _ctx.font = 'bold 8px "DM Mono", monospace';
         _ctx.textAlign = 'center';
-        _ctx.fillText(base == null ? '—' : _fmtAlt(base), x, yTop + 17);
+        _ctx.fillText(base == null ? '—' : texteBaseNuage(base), x, yTop + 17);
     }
-}
-function _altTxt(ft) {
-    if (ft <= 0) return 'SFC';
-    return `${Math.round(ft)} ft`;
 }
 let _rdpHatch = null;
 function _rdpHatchPattern() {
@@ -982,7 +976,7 @@ function _drawZoneTooltip({ g, seg }, cw, xOf, padT) {
     if (seg.hor) line3 += `  ·  ${horLabel(seg.hor, true, seg.horTxt)}`;
     const lines = [
         g.name,
-        `ALT MIN : ${_altTxt(g.lo)}   ALT MAX : ${_altTxt(seg.up)}`,
+        `ALT MIN : ${texteLimite(g.lo)}   ALT MAX : ${texteLimite(seg.up)}`,
         line3,
     ];
     _ctx.font = 'bold 10px "DM Sans", sans-serif';
@@ -1079,27 +1073,6 @@ function _groundAtFrac(frac) {
     return pt ? pt.elevFt : 0;
 }
 
-// Point en route projeté sur le segment de profil le plus proche, pas posé sur le point de profil le plus
-// proche : les changements d'altitude du dessin tombent à l'aplomb du point (audit du 06/12/2026).
-export function fracSurProfil(points, wp) {
-    if (!Array.isArray(points) || !wp) return null;
-    const pts = points.filter(p => p.lat != null && p.lon != null && Number.isFinite(p.frac));
-    if (!pts.length) return null;
-    if (pts.length === 1) return pts[0].frac;
-    const k = Math.cos(wp.lat * Math.PI / 180);
-    let best = null, bestD = Infinity;
-    for (let i = 0; i + 1 < pts.length; i++) {
-        const a = pts[i], b = pts[i + 1];
-        const ax = (a.lon - wp.lon) * k, ay = a.lat - wp.lat;
-        const bx = (b.lon - wp.lon) * k, by = b.lat - wp.lat;
-        const dx = bx - ax, dy = by - ay;
-        const l2 = dx * dx + dy * dy;
-        const u = l2 > 0 ? Math.max(0, Math.min(1, -(ax * dx + ay * dy) / l2)) : 0;
-        const d = (ax + u * dx) ** 2 + (ay + u * dy) ** 2;
-        if (d < bestD) { bestD = d; best = a.frac + u * (b.frac - a.frac); }
-    }
-    return best;
-}
 function _findWaypointFrac(wp) {
     if (!_profile?.points || !wp) return null;
     return fracSurProfil(_profile.points, wp);

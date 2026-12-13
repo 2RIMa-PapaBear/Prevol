@@ -1,7 +1,7 @@
-import { repereLocal, hauteurScene } from './scene-3d-commun.js';
-import { isRdpZone } from './airspace-profile.js';
-import { cloudBaseFt } from './cloud-section.js';
-import { altitudeOnProfile, clearanceColor, chartTopFt, chartStepFt } from './route-elevation.js';
+import { repereLocal, hauteurScene, LIGNE_TEXTE_PX } from './scene-3d-commun.js';
+import { isRdpZone, texteLimite } from './airspace-profile.js';
+import { cloudBaseFt, cloudBaseColor, texteBaseNuage } from './cloud-section.js';
+import { altitudeOnProfile, clearanceColor, chartTopFt, chartStepFt, profileLengthKm, fracSurProfil } from './route-elevation.js';
 import { AIRSPACE_STYLE, RDP_COLOR, _decodeType, styleEspaceControle } from './espaces-decodage.js';
 
 export const EXAGERATION_MIN = 5;
@@ -9,10 +9,19 @@ export const EXAGERATION_MAX = 60;
 export const RAPPORT_RIDEAU = 0.2;
 export const DECALAGE_TROIS_QUARTS = 30;
 export const EPAISSEUR_NUAGE_FT = 400;
+export const RAPPORT_PROFONDEUR = 0.06;
+export const PROFONDEUR_MIN_KM = 1;
+export const PROFONDEUR_MAX_KM = 15;
+export const ONGLET_MAX = 2;
+export const ECART_TEXTE_PX = 4;
 
 const MARGE_SOL = 0.08;
-const LONGUEUR_GRADUATION = 0.03;
 const GRADUATION_MIN_KM = 0.5;
+const KM_PAR_NM = 1.852;
+const ECART_GRADUATION_PX = 6;
+const ECART_ZONE_PX = 3;
+const ECART_ALTITUDE_PX = 5;
+const ECART_NUAGE_PX = 2;
 
 export function azimutLateral(debut, fin) {
     const dx = (fin?.[0] ?? 0) - (debut?.[0] ?? 0), dy = (fin?.[1] ?? 0) - (debut?.[1] ?? 0);
@@ -41,45 +50,96 @@ export function exagerationCoupe({ etendueKm, hauteurFt } = {}) {
     return Math.round(Math.max(EXAGERATION_MIN, Math.min(EXAGERATION_MAX, brut)));
 }
 
+export function profondeurCoupe(longueurKm) {
+    if (!(longueurKm > 0)) return PROFONDEUR_MIN_KM;
+    return Math.max(PROFONDEUR_MIN_KM, Math.min(PROFONDEUR_MAX_KM, longueurKm * RAPPORT_PROFONDEUR));
+}
+
+export function directionsChemin(xy) {
+    const dirs = [];
+    for (let i = 0; i < xy.length - 1; i++) {
+        const dx = xy[i + 1][0] - xy[i][0], dy = xy[i + 1][1] - xy[i][1];
+        const l = Math.hypot(dx, dy);
+        dirs.push(l > 1e-9 ? [dx / l, dy / l] : null);
+    }
+    for (let i = 1; i < dirs.length; i++) if (!dirs[i]) dirs[i] = dirs[i - 1];
+    for (let i = dirs.length - 2; i >= 0; i--) if (!dirs[i]) dirs[i] = dirs[i + 1];
+    return dirs.map(d => d || [1, 0]);
+}
+
+const gauche = u => [-u[1], u[0]];
+const droite = u => [u[1], -u[0]];
+
+export function decalerChemin(xy, distance) {
+    if (xy.length < 2) return xy.map(p => [p[0], p[1]]);
+    const dirs = directionsChemin(xy);
+    return xy.map((p, i) => {
+        const na = gauche(dirs[Math.max(0, i - 1)]), nb = gauche(dirs[Math.min(dirs.length - 1, i)]);
+        let m = [na[0] + nb[0], na[1] + nb[1]];
+        const lm = Math.hypot(m[0], m[1]);
+        m = lm < 1e-9 ? na : [m[0] / lm, m[1] / lm];
+        const cos = m[0] * na[0] + m[1] * na[1];
+        const l = Math.min(distance * ONGLET_MAX, distance / Math.max(cos, 1e-9));
+        return [p[0] + m[0] * l, p[1] + m[1] * l];
+    });
+}
+
 function pointsValides(points) {
     return (points || []).filter(p => Number.isFinite(p?.lat) && Number.isFinite(p?.lon));
 }
 
 function construireChemin(profilPoints, repere) {
     const n = profilPoints.length;
+    const xy = profilPoints.map(p => repere.versXY(p.lat, p.lon));
+    const cum = [0];
+    for (let i = 1; i < n; i++) cum.push(cum[i - 1] + Math.hypot(xy[i][0] - xy[i - 1][0], xy[i][1] - xy[i - 1][1]));
+    const longueurKm = cum[n - 1] || 0;
+    const profondeurKm = profondeurCoupe(longueurKm);
     return {
-        xy: profilPoints.map(p => repere.versXY(p.lat, p.lon)),
+        xy,
         fr: profilPoints.map((p, i) => (Number.isFinite(p.frac) ? p.frac : (n > 1 ? i / (n - 1) : 0))),
         sol: profilPoints.map(p => (Number.isFinite(p.elevFt) ? p.elevFt : 0)),
+        cum,
+        dirs: directionsChemin(xy),
+        arriere: decalerChemin(xy, profondeurKm),
+        longueurKm,
+        profondeurKm,
     };
+}
+
+function segmentA(chemin, frac) {
+    const { fr } = chemin;
+    for (let i = 0; i < fr.length - 1; i++) if (frac <= fr[i + 1]) return i;
+    return Math.max(0, fr.length - 2);
 }
 
 export function positionSurChemin(chemin, frac) {
     const { xy, fr, sol } = chemin;
-    if (!xy.length) return { p: [0, 0], sol: 0 };
-    if (frac <= fr[0]) return { p: xy[0], sol: sol[0] };
+    const arr = chemin.arriere || xy;
+    if (!xy.length) return { p: [0, 0], q: [0, 0], sol: 0, km: 0 };
+    const cum = chemin.cum || xy.map(() => 0);
+    if (frac <= fr[0]) return { p: xy[0], q: arr[0], sol: sol[0], km: cum[0] };
     for (let i = 1; i < xy.length; i++) {
         if (frac <= fr[i]) {
             const t = fr[i] > fr[i - 1] ? (frac - fr[i - 1]) / (fr[i] - fr[i - 1]) : 1;
-            return {
-                p: [xy[i - 1][0] + (xy[i][0] - xy[i - 1][0]) * t, xy[i - 1][1] + (xy[i][1] - xy[i - 1][1]) * t],
-                sol: sol[i - 1] + (sol[i] - sol[i - 1]) * t,
-            };
+            const lerp = (a, b) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+            return { p: lerp(xy[i - 1], xy[i]), q: lerp(arr[i - 1], arr[i]), sol: sol[i - 1] + (sol[i] - sol[i - 1]) * t, km: cum[i - 1] + (cum[i] - cum[i - 1]) * t };
         }
     }
-    return { p: xy[xy.length - 1], sol: sol[sol.length - 1] };
+    const n = xy.length - 1;
+    return { p: xy[n], q: arr[n], sol: sol[n], km: cum[n] };
 }
 
 function sousChemin(chemin, fa, fb) {
     const pts = [positionSurChemin(chemin, fa)];
     chemin.fr.forEach((f, i) => {
-        if (f > fa && f < fb) pts.push({ p: chemin.xy[i], sol: chemin.sol[i] });
+        if (f > fa && f < fb) pts.push({ p: chemin.xy[i], q: (chemin.arriere || chemin.xy)[i], sol: chemin.sol[i] });
     });
     pts.push(positionSurChemin(chemin, fb));
     return pts;
 }
 
-export function bandeSurRideau(chemin, fa, fb, basFt, hautFt, exag) {
+export function bandeSurRideau(chemin, fa, fb, basFt, hautFt, exag, cote = 'p') {
     const faces = [], bas = [], haut = [], cotes = [];
     if (!(fb > fa) || !(hautFt > basFt)) return { faces, bas, haut, cotes };
     const z = ft => hauteurScene(ft, exag);
@@ -94,8 +154,9 @@ export function bandeSurRideau(chemin, fa, fb, basFt, hautFt, exag) {
             precedente = null;
             continue;
         }
-        const pa = [a.p[0], a.p[1], z(Math.min(ba, hautFt))], pb = [b.p[0], b.p[1], z(Math.min(bb, hautFt))];
-        const ha = [a.p[0], a.p[1], zh], hb = [b.p[0], b.p[1], zh];
+        const xa = a[cote], xb = b[cote];
+        const pa = [xa[0], xa[1], z(Math.min(ba, hautFt))], pb = [xb[0], xb[1], z(Math.min(bb, hautFt))];
+        const ha = [xa[0], xa[1], zh], hb = [xb[0], xb[1], zh];
         if (!precedente) cotes.push([pa, ha]);
         faces.push([pa, pb, hb, ha]);
         bas.push([pa, pb]);
@@ -106,72 +167,136 @@ export function bandeSurRideau(chemin, fa, fb, basFt, hautFt, exag) {
     return { faces, bas, haut, cotes };
 }
 
+export function dalleSurCoupe(chemin, fa, fb, basFt, hautFt, exag) {
+    const avant = bandeSurRideau(chemin, fa, fb, basFt, hautFt, exag, 'p');
+    const arriere = bandeSurRideau(chemin, fa, fb, basFt, hautFt, exag, 'q');
+    const faces = [...avant.faces, ...arriere.faces];
+    const liaisons = [];
+    avant.faces.forEach((f, i) => {
+        const g = arriere.faces[i];
+        faces.push([f[3], f[2], g[2], g[3]], [f[0], f[1], g[1], g[0]]);
+    });
+    avant.cotes.forEach((c, i) => {
+        const d = arriere.cotes[i];
+        faces.push([c[0], c[1], d[1], d[0]]);
+        liaisons.push([c[0], d[0]], [c[1], d[1]]);
+    });
+    return { faces, avant, arriere, liaisons };
+}
+
 function couleurZone(nom, seg, rdp) {
     if (rdp) return RDP_COLOR;
     const style = styleEspaceControle(_decodeType({ name: seg?.zone || nom }), seg?.cls || '') || AIRSPACE_STYLE.OTHER;
     return style.color;
 }
 
-function altTxt(ft) {
-    return ft <= 0 ? 'SFC' : `${Math.round(ft)} ft`;
-}
-
 function segValide(s) {
     return s && [s.fa, s.fb, s.lo, s.up].every(Number.isFinite) && s.fb > s.fa;
 }
 
+function plageValide(r) {
+    return Array.isArray(r) && Number.isFinite(r[0]) && Number.isFinite(r[1]) && r[1] > r[0];
+}
+
+export function repereTexte(chemin, frac, coude = false) {
+    const pos = positionSurChemin(chemin, frac);
+    const dirs = chemin.dirs || directionsChemin(chemin.xy);
+    let axe = dirs[segmentA(chemin, frac)] || [1, 0];
+    if (coude) {
+        const a = dirs[segmentA(chemin, frac - 1e-6)] || axe, b = dirs[segmentA(chemin, frac + 1e-6)] || axe;
+        const s = [a[0] + b[0], a[1] + b[1]], l = Math.hypot(s[0], s[1]);
+        if (l > 1e-9) axe = [s[0] / l, s[1] / l];
+    }
+    return { p: pos.p, sol: pos.sol, km: pos.km, axe, normale: droite(axe) };
+}
+
+function texteSurCoupe(chemin, exag, frac, ft, champs, coude = false) {
+    const r = repereTexte(chemin, frac, coude);
+    return { ancre: [r.p[0], r.p[1], hauteurScene(ft, exag)], axe: r.axe, normale: r.normale, aligne: 'center', vertical: 'milieu', decalage: [0, 0], ...champs };
+}
+
+function solMaxSur(chemin, fa, fb) {
+    return Math.max(...sousChemin(chemin, fa, fb).map(p => p.sol));
+}
+
 function panneauxEspaces(groupes, chemin, exag, plafondFt) {
-    const volumes = [];
+    const volumes = [], textes = [];
     (Array.isArray(groupes) ? groupes : []).forEach(g => {
         const nom = String(g?.name || '').trim();
-        const segs = (Array.isArray(g?.segs) ? g.segs : []).filter(segValide);
+        const segs = (Array.isArray(g?.segs) ? g.segs : []).filter(segValide).sort((a, b) => a.fa - b.fa);
+        const lo = Number.isFinite(g?.lo) ? g.lo : Math.min(...segs.map(s => s.lo));
+        const up = Number.isFinite(g?.up) ? g.up : Math.max(...segs.map(s => s.up));
+        const ranges = (Array.isArray(g?.ranges) ? g.ranges : []).filter(plageValide);
+        if (!Number.isFinite(lo) || !Number.isFinite(up) || lo >= plafondFt || up <= lo) return;
         const rdp = isRdpZone(nom) || segs.some(s => isRdpZone(s.zone));
-        const faces = [], aretes = [];
-        let large = null, basMin = Infinity, hautMax = -Infinity;
-        segs.forEach(s => {
-            const haut = Math.min(s.up, plafondFt);
-            const b = bandeSurRideau(chemin, s.fa, s.fb, s.lo, haut, exag);
-            if (!b.faces.length) return;
-            faces.push(...b.faces);
-            b.bas.forEach(points => aretes.push({ points, pointille: false }));
-            b.haut.forEach(points => aretes.push({ points, pointille: s.up > plafondFt }));
-            b.cotes.forEach(points => aretes.push({ points, pointille: false }));
-            basMin = Math.min(basMin, s.lo);
-            hautMax = Math.max(hautMax, haut);
-            if (!large || s.fb - s.fa > large.s.fb - large.s.fa) large = { s, haut };
+        const haut = Math.min(up, plafondFt);
+        const ecrete = up > plafondFt;
+        const id = volumes.length;
+        const faces = [], aretes = [], textesZone = [];
+        let large = null;
+        ranges.forEach(([fa, fb]) => {
+            const d = dalleSurCoupe(chemin, fa, fb, lo, haut, exag);
+            if (!d.faces.length) return;
+            faces.push(...d.faces);
+            [[d.avant, false], [d.arriere, true]].forEach(([b, arriere]) => {
+                b.bas.forEach(points => aretes.push({ points, pointille: false, arriere }));
+                b.haut.forEach(points => aretes.push({ points, pointille: ecrete, arriere }));
+                b.cotes.forEach(points => aretes.push({ points, pointille: false, arriere }));
+            });
+            d.liaisons.forEach(points => aretes.push({ points, pointille: false, arriere: true }));
+            for (let i = 1; i < segs.length; i++) {
+                const sx = (segs[i - 1].fb + segs[i].fa) / 2;
+                if (sx <= fa || sx >= fb) continue;
+                const pos = positionSurChemin(chemin, sx);
+                const bas = Math.max(lo, pos.sol);
+                if (bas >= haut) continue;
+                aretes.push({ points: [[pos.p[0], pos.p[1], hauteurScene(bas, exag)], [pos.p[0], pos.p[1], hauteurScene(haut, exag)]], pointille: true, arriere: false, secteur: true });
+            }
+            if (!large || fb - fa > large[1] - large[0]) large = [fa, fb];
+            const mil = (fa + fb) / 2;
+            const largeurKm = positionSurChemin(chemin, fb).km - positionSurChemin(chemin, fa).km;
+            const dispoKm = hauteurScene(haut, exag) - hauteurScene(Math.max(lo, solMaxSur(chemin, fa, fb)), exag);
+            if (dispoKm <= 0) return;
+            const cadreKm = { gauche: largeurKm / 2, droite: largeurKm / 2, haut: 0, bas: dispoKm };
+            textesZone.push(texteSurCoupe(chemin, exag, mil, haut, { texte: nom, style: 'zone', id, vertical: 'haut', decalage: [0, ECART_ZONE_PX], cadreKm }));
+            textesZone.push(texteSurCoupe(chemin, exag, mil, haut, { texte: `${texteLimite(lo)} – ${texteLimite(up)}`, style: 'limites', id, vertical: 'haut', decalage: [0, ECART_ZONE_PX + LIGNE_TEXTE_PX], cadreKm }));
         });
         if (!faces.length) return;
-        const mil = positionSurChemin(chemin, (large.s.fa + large.s.fb) / 2);
-        const bas = Math.max(large.s.lo, mil.sol);
-        const loTxt = Number.isFinite(g.lo) ? g.lo : basMin, upTxt = Number.isFinite(g.up) ? g.up : hautMax;
+        const mil = positionSurChemin(chemin, (large[0] + large[1]) / 2);
         volumes.push({
-            id: volumes.length,
+            id,
             nom,
-            texte: [nom, `${altTxt(loTxt)}–${altTxt(upTxt)}`].filter(Boolean).join(' · '),
-            couleur: couleurZone(nom, large.s, rdp),
+            texte: [nom, `${texteLimite(lo)}–${texteLimite(up)}`].filter(Boolean).join(' · '),
+            couleur: couleurZone(nom, segs[0], rdp),
             rdp,
-            bas: basMin,
-            haut: hautMax,
+            bas: lo,
+            haut,
             faces,
             aretes,
-            centre: [mil.p[0], mil.p[1], hauteurScene((Math.min(bas, large.haut) + large.haut) / 2, exag)],
+            centre: [mil.p[0], mil.p[1], hauteurScene((Math.max(lo, mil.sol) + haut) / 2, exag)],
         });
+        if (nom) textes.push(...textesZone);
     });
-    return volumes;
+    return { volumes, textes };
 }
 
 function bandesNuages(nuages, chemin, exag, plafondFt) {
     const samples = (nuages?.samples || []).filter(s => Number.isFinite(s?.frac)).sort((a, b) => a.frac - b.frac);
-    const bandes = [];
+    const bandes = [], textes = [];
     samples.forEach((s, k) => {
         const baseFt = cloudBaseFt(s.levels);
         if (!Number.isFinite(baseFt) || baseFt >= plafondFt) return;
         const f0 = k === 0 ? 0 : (samples[k - 1].frac + s.frac) / 2;
         const f1 = k === samples.length - 1 ? 1 : (s.frac + samples[k + 1].frac) / 2;
-        const b = bandeSurRideau(chemin, f0, f1, baseFt, Math.min(baseFt + EPAISSEUR_NUAGE_FT, plafondFt), exag);
-        if (b.faces.length) bandes.push({ baseFt, f0, f1, faces: b.faces });
+        const d = dalleSurCoupe(chemin, f0, f1, baseFt, Math.min(baseFt + EPAISSEUR_NUAGE_FT, plafondFt), exag);
+        if (!d.faces.length) return;
+        bandes.push({ baseFt, f0, f1, faces: d.faces });
+        const pos = positionSurChemin(chemin, s.frac);
+        if (baseFt <= pos.sol) return;
+        const cadreKm = { gauche: pos.km - positionSurChemin(chemin, f0).km, droite: positionSurChemin(chemin, f1).km - pos.km };
+        textes.push(texteSurCoupe(chemin, exag, s.frac, baseFt, { texte: `${texteBaseNuage(baseFt)} ft`, style: 'nuage', couleur: cloudBaseColor(baseFt), vertical: 'haut', decalage: [0, ECART_NUAGE_PX], cadreKm }));
     });
-    return bandes;
+    return { bandes, textes };
 }
 
 function trajectoire(chemin, legPts, exag, regFt, legalFt, noTerrain) {
@@ -185,57 +310,153 @@ function trajectoire(chemin, legPts, exag, regFt, legalFt, noTerrain) {
     return { axe, couleurs };
 }
 
+export function altitudesBranches(legSegs, legPts, cruiseFt = 0) {
+    const segs = Array.isArray(legSegs) && legSegs.length ? legSegs : (Number.isFinite(cruiseFt) && cruiseFt > 0 ? [{ f0: 0, f1: 1, altFt: cruiseFt }] : null);
+    if (!segs || !Array.isArray(legPts) || legPts.length !== 1 + segs.length * 3) return [];
+    return segs.map((s, i) => {
+        const a = legPts[i * 3 + 1], b = legPts[i * 3 + 2];
+        if (!a || !b || !Number.isFinite(s.altFt) || !(b[0] > a[0])) return null;
+        return { fa: a[0], fb: b[0], altFt: s.altFt };
+    }).filter(Boolean);
+}
+
+function textesAltitudes(branches, chemin, exag) {
+    return branches.map(b => {
+        const mil = (b.fa + b.fb) / 2;
+        const demi = (positionSurChemin(chemin, b.fb).km - positionSurChemin(chemin, b.fa).km) / 2;
+        return texteSurCoupe(chemin, exag, mil, b.altFt, { texte: `${Math.round(b.altFt)} ft`, style: 'altitude', vertical: 'bas', decalage: [0, -ECART_ALTITUDE_PX], cadreKm: { gauche: demi, droite: demi } });
+    });
+}
+
+export function pointsTournants(profilPoints, waypoints) {
+    if (!Array.isArray(waypoints) || waypoints.length <= 2) return [];
+    return waypoints.slice(1, -1).map(w => {
+        const frac = fracSurProfil(profilPoints, w);
+        return frac == null ? null : { frac, texte: String(w.name || w.icao || '').trim() };
+    }).filter(Boolean).sort((a, b) => a.frac - b.frac);
+}
+
+function textesRoute(chemin, exag, plancherFt, tournants, depart, arrivee, distTotalNm) {
+    const code = v => String(v || '').trim().toUpperCase();
+    const textes = [];
+    const bas = { vertical: 'haut', decalage: [0, ECART_TEXTE_PX] };
+    if (code(depart)) textes.push(texteSurCoupe(chemin, exag, 0, plancherFt, { texte: code(depart), style: 'nom', role: 'depart', aligne: 'left', ...bas }));
+    if (code(arrivee)) textes.push(texteSurCoupe(chemin, exag, 1, plancherFt, { texte: code(arrivee), style: 'nom', role: 'arrivee', aligne: 'right', ...bas }));
+    const bornes = [0, ...tournants.map(t => t.frac), 1];
+    tournants.forEach((t, i) => {
+        if (!t.texte) return;
+        const espacement = Math.min(t.frac - bornes[i], bornes[i + 2] - t.frac);
+        textes.push(texteSurCoupe(chemin, exag, t.frac, plancherFt, { texte: t.texte, style: 'nom', role: 'tournant', espacement, ...bas }, true));
+    });
+    for (let i = 0; i < bornes.length - 1; i++) {
+        const demi = (positionSurChemin(chemin, bornes[i + 1]).km - positionSurChemin(chemin, bornes[i]).km) / 2;
+        textes.push(texteSurCoupe(chemin, exag, (bornes[i] + bornes[i + 1]) / 2, plancherFt, {
+            texte: `${Math.round((bornes[i + 1] - bornes[i]) * distTotalNm)} NM`, style: 'nm', vertical: 'haut',
+            decalage: [0, ECART_TEXTE_PX + LIGNE_TEXTE_PX + 2], cadreKm: { gauche: demi, droite: demi },
+        }));
+    }
+    return textes;
+}
+
+export function grilleSurCoupe(chemin, ft, exag) {
+    const segments = [];
+    const z = hauteurScene(ft, exag);
+    for (let i = 0; i < chemin.xy.length - 1; i++) {
+        const sa = chemin.sol[i], sb = chemin.sol[i + 1];
+        if (ft <= sa && ft <= sb) continue;
+        let ta = 0, tb = 1;
+        if (ft <= sa) ta = (sa - ft) / (sa - sb);
+        else if (ft <= sb) tb = (ft - sa) / (sb - sa);
+        const a = chemin.xy[i], b = chemin.xy[i + 1];
+        const at = t => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, z];
+        segments.push([at(ta), at(tb)]);
+    }
+    return segments;
+}
+
+function reperesCoupe(chemin, exag, plafondFt, plancherFt, tournants) {
+    if (!chemin.xy.length) return null;
+    const z = ft => hauteurScene(ft, exag);
+    const p0 = chemin.xy[0];
+    return {
+        grille: graduationsFt(plafondFt, plancherFt).filter(ft => ft > plancherFt).map(ft => ({ ft, segments: grilleSurCoupe(chemin, ft, exag) })),
+        mat: [[p0[0], p0[1], z(plancherFt)], [p0[0], p0[1], z(plafondFt)]],
+        verticales: tournants.map(t => {
+            const pos = positionSurChemin(chemin, t.frac);
+            const bas = Math.max(pos.sol, plancherFt);
+            return bas < plafondFt ? [[pos.p[0], pos.p[1], z(bas)], [pos.p[0], pos.p[1], z(plafondFt)]] : null;
+        }).filter(Boolean),
+    };
+}
+
+function textesGraduations(chemin, exag, plafondFt, plancherFt) {
+    if (!chemin.xy.length) return [];
+    return graduationsFt(plafondFt, plancherFt).map(ft => texteSurCoupe(chemin, exag, 0, ft, {
+        texte: `${Math.round(ft)} ft`, style: 'graduation', ft, aligne: 'right', decalage: [-ECART_GRADUATION_PX, 0],
+    }));
+}
+
 function axesVue(azimut) {
     const a = azimut * Math.PI / 180;
     return { droite: [Math.cos(a), -Math.sin(a)], avant: [Math.sin(a), Math.cos(a)] };
 }
 
-function planSol(chemin, azimut, zBase) {
-    const { droite, avant } = axesVue(azimut);
+function planSol(xy, azimut, zBase) {
+    const { droite: dv, avant } = axesVue(azimut);
     let u0 = Infinity, u1 = -Infinity, w0 = Infinity, w1 = -Infinity;
-    chemin.xy.forEach(([x, y]) => {
-        const u = x * droite[0] + y * droite[1], w = x * avant[0] + y * avant[1];
+    xy.forEach(([x, y]) => {
+        const u = x * dv[0] + y * dv[1], w = x * avant[0] + y * avant[1];
         u0 = Math.min(u0, u); u1 = Math.max(u1, u);
         w0 = Math.min(w0, w); w1 = Math.max(w1, w);
     });
     if (!Number.isFinite(u0)) return { coins: [], etendueKm: 0 };
     const etendueKm = Math.hypot(u1 - u0, w1 - w0);
     const m = Math.max(GRADUATION_MIN_KM, etendueKm * MARGE_SOL);
-    const point = (u, w) => [droite[0] * u + avant[0] * w, droite[1] * u + avant[1] * w, zBase];
+    const point = (u, w) => [dv[0] * u + avant[0] * w, dv[1] * u + avant[1] * w, zBase];
     return { coins: [point(u0 - m, w0 - m), point(u1 + m, w0 - m), point(u1 + m, w1 + m), point(u0 - m, w1 + m)], etendueKm };
 }
 
-function echelleDepart(chemin, plafondFt, plancherFt, exag, etendueKm) {
-    if (!chemin.xy.length) return null;
-    const p0 = chemin.xy[0];
-    let u = [-1, 0];
-    for (let i = 1; i < chemin.xy.length; i++) {
-        const dx = chemin.xy[i][0] - p0[0], dy = chemin.xy[i][1] - p0[1];
-        const l = Math.hypot(dx, dy);
-        if (l > 1e-6) { u = [dx / l, dy / l]; break; }
-    }
-    const longueur = Math.max(GRADUATION_MIN_KM, etendueKm * LONGUEUR_GRADUATION);
-    const bout = [p0[0] - u[0] * longueur, p0[1] - u[1] * longueur];
-    const z = ft => hauteurScene(ft, exag);
-    return {
-        mat: [[p0[0], p0[1], z(Math.min(0, plancherFt))], [p0[0], p0[1], z(plafondFt)]],
-        graduations: graduationsFt(plafondFt, plancherFt).map(ft => ({ ft, a: [bout[0], bout[1], z(ft)], b: [p0[0], p0[1], z(ft)] })),
-    };
+function normaleVers(coins, haut) {
+    const [a, b, c] = coins;
+    const u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], v = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
+    const n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
+    const l = Math.hypot(n[0], n[1], n[2]) || 1;
+    const s = (n[0] * haut[0] + n[1] * haut[1] + n[2] * haut[2]) < 0 ? -1 : 1;
+    return n.map(c2 => s * c2 / l);
 }
 
-function pointsDeRoute(chemin, repere, waypoints, depart, arrivee, zBase) {
-    if (!chemin.xy.length) return [];
-    const code = v => String(v || '').trim().toUpperCase();
-    const liste = [];
-    const ajouter = (texte, xy) => { if (texte) liste.push({ texte, p: [xy[0], xy[1], zBase] }); };
-    ajouter(code(depart), chemin.xy[0]);
-    if (Array.isArray(waypoints) && waypoints.length > 2) {
-        waypoints.slice(1, -1).forEach(w => {
-            if (Number.isFinite(w?.lat) && Number.isFinite(w?.lon)) ajouter(String(w.name || w.icao || '').trim(), repere.versXY(w.lat, w.lon));
-        });
+function reliefPlein(chemin, z, zBase) {
+    const facettes = [], sommets = [];
+    const { xy, arriere, sol, fr, dirs } = chemin;
+    const n = xy.length;
+    const ajouter = (coins, altMoyFt, frac, face, normale) => {
+        facettes.push({ coins, altMoyFt, frac, face, normale });
+        sommets.push(...coins);
+    };
+    for (let i = 0; i < n - 1; i++) {
+        const p = xy[i], q = xy[i + 1];
+        const alt = (sol[i] + sol[i + 1]) / 2, frac = (fr[i] + fr[i + 1]) / 2;
+        const d = droite(dirs[i]);
+        ajouter([[p[0], p[1], zBase], [q[0], q[1], zBase], [q[0], q[1], z(sol[i + 1])], [p[0], p[1], z(sol[i])]], alt, frac, 'avant', [d[0], d[1], 0]);
     }
-    ajouter(code(arrivee), chemin.xy[chemin.xy.length - 1]);
-    return liste;
+    for (let i = 0; i < n - 1; i++) {
+        const p = arriere[i], q = arriere[i + 1];
+        const g = gauche(dirs[i]);
+        ajouter([[p[0], p[1], zBase], [q[0], q[1], zBase], [q[0], q[1], z(sol[i + 1])], [p[0], p[1], z(sol[i])]], (sol[i] + sol[i + 1]) / 2, (fr[i] + fr[i + 1]) / 2, 'arriere', [g[0], g[1], 0]);
+    }
+    for (let i = 0; i < n - 1; i++) {
+        const coins = [[xy[i][0], xy[i][1], z(sol[i])], [xy[i + 1][0], xy[i + 1][1], z(sol[i + 1])], [arriere[i + 1][0], arriere[i + 1][1], z(sol[i + 1])], [arriere[i][0], arriere[i][1], z(sol[i])]];
+        ajouter(coins, (sol[i] + sol[i + 1]) / 2, (fr[i] + fr[i + 1]) / 2, 'dessus', normaleVers(coins, [0, 0, 1]));
+    }
+    if (n >= 2) {
+        const bout = (i, signe) => {
+            const d = dirs[Math.min(i, dirs.length - 1)];
+            ajouter([[xy[i][0], xy[i][1], zBase], [arriere[i][0], arriere[i][1], zBase], [arriere[i][0], arriere[i][1], z(sol[i])], [xy[i][0], xy[i][1], z(sol[i])]], sol[i], fr[i], 'bout', [signe * d[0], signe * d[1], 0]);
+        };
+        bout(0, -1);
+        bout(n - 1, 1);
+    }
+    return { sommets, facettes };
 }
 
 export function construireCoupe({ profile, waypoints = null, legProfilePts = null, legSegs = null, cruiseFt = 0, zones = null, nuages = null, clearanceRegFt = 1000, clearanceLegalFt = 0, plafondFt = null, depart = '', arrivee = '', noTerrain = false } = {}) {
@@ -248,40 +469,47 @@ export function construireCoupe({ profile, waypoints = null, legProfilePts = nul
     const plafond = plafondCoupe({ plafondFt, profilPoints, cruiseFt, legPts: legProfilePts });
     const plancher = Math.min(0, ...chemin.sol);
     const azimutRoute = azimutLateral(chemin.xy[0], chemin.xy[chemin.xy.length - 1]);
-    const sol0 = planSol(chemin, azimutRoute, 0);
+    const sol0 = planSol(chemin.xy, azimutRoute, 0);
     const exag = exagerationCoupe({ etendueKm: sol0.etendueKm, hauteurFt: plafond - plancher });
     const z = ft => hauteurScene(ft, exag);
     const zBase = z(plancher);
-    const sol = { coins: sol0.coins.map(([x, y]) => [x, y, zBase]), ombre: [] };
+    const sol = { coins: sol0.coins.map(([x, y]) => [x, y, zBase]) };
+    const relief = reliefPlein(chemin, z, zBase);
+    const espaces = panneauxEspaces(zones, chemin, exag, plafond);
+    const nuagesCoupe = bandesNuages(nuages, chemin, exag, plafond);
+    const tournants = pointsTournants(profilPoints, waypoints);
+    const distTotalNm = profileLengthKm(profilPoints) / KM_PAR_NM;
+    const branches = altitudesBranches(legSegs, legProfilePts, cruiseFt);
 
-    const facettes = [], sommets = [];
-    for (let i = 0; i < chemin.xy.length - 1; i++) {
-        const p = chemin.xy[i], q = chemin.xy[i + 1];
-        const coins = [[p[0], p[1], zBase], [q[0], q[1], zBase], [q[0], q[1], z(chemin.sol[i + 1])], [p[0], p[1], z(chemin.sol[i])]];
-        facettes.push({ coins, altMoyFt: (chemin.sol[i] + chemin.sol[i + 1]) / 2, frac: (chemin.fr[i] + chemin.fr[i + 1]) / 2 });
-        sommets.push(...coins);
-        sol.ombre.push([coins[0], coins[1]]);
-    }
-
-    const cadre = [...sol.coins, ...chemin.xy.map(([x, y]) => [x, y, z(plafond)])];
+    const cadre = [];
+    [chemin.xy, chemin.arriere].forEach(l => l.forEach(([x, y]) => cadre.push([x, y, zBase], [x, y, z(plafond)])));
     let rayonScene = 0;
     sol.coins.forEach(([x, y]) => { rayonScene = Math.max(rayonScene, Math.hypot(x, y)); });
 
     return {
         repere,
-        relief: { sommets, facettes },
+        relief,
         reliefPlat: false,
         noTerrain: sansRelief,
-        volumes: panneauxEspaces(zones, chemin, exag, plafond),
-        dalles: bandesNuages(nuages, chemin, exag, plafond),
+        volumes: espaces.volumes,
+        dalles: nuagesCoupe.bandes,
         trajectoire: trajectoire(chemin, legPts, exag, clearanceRegFt, clearanceLegalFt, sansRelief),
         sol,
-        echelle: echelleDepart(chemin, plafond, plancher, exag, sol0.etendueKm),
-        pointsRoute: pointsDeRoute(chemin, repere, waypoints, depart, arrivee, zBase),
+        reperes: reperesCoupe(chemin, exag, plafond, plancher, tournants),
+        textes: profilPoints.length ? [
+            ...textesRoute(chemin, exag, plancher, tournants, depart, arrivee, distTotalNm),
+            ...textesGraduations(chemin, exag, plafond, plancher),
+            ...espaces.textes,
+            ...textesAltitudes(branches, chemin, exag),
+            ...nuagesCoupe.textes,
+        ] : [],
         cadre,
         exag,
         rayonScene,
         plafondFt: plafond,
+        plancherFt: plancher,
+        profondeurKm: chemin.profondeurKm,
+        chemin,
         azimutVue: (azimutRoute + DECALAGE_TROIS_QUARTS) % 360,
         survol: {
             profilPoints,
