@@ -198,7 +198,7 @@ const PRECACHE = [
     'js/runways-be.js',
     'js/runways-geo.js',
     'js/scene-3d-commun.js',
-    'js/scene-couloir-3d.js',
+    'js/scene-coupe-3d.js',
     'js/scene-terrain-3d.js',
     'js/scene-vent-3d.js',
     'js/selecteur-dep-dest.js',

@@ -1,6 +1,6 @@
 import { themeTokens } from './night-mode.js';
 import { state, I18N } from './core.js';
-import { horLabel, isRdpZone, routeBbox } from './airspace-profile.js';
+import { horLabel, isRdpZone } from './airspace-profile.js';
 import { chartTopFt, chartStepFt, flightProfilePoints, profileLengthKm, aerodromesVue3d, altitudeOnProfile, clearanceColor } from './route-elevation.js';
 import {
     cloudTopFt, coverClass, chartCeilingFt, cloudBaseFt, cloudBaseColor, interpLevelValue, windAtAltitude,
@@ -43,7 +43,6 @@ let _nuagesIndex = [];
 let _nuagesImg = null;
 let _cloudVersion = 0;
 let _vue3d = null;
-let _altEspacesFt = null;
 let _jeton3d = 0;
 let _hote3d = null;
 let _bulle3d = null;
@@ -61,7 +60,7 @@ export function donneesCoupe() {
         legProfilePts: _fpPts,
         legSegs: _legAltSegments(),
         cruiseFt: _cruiseFt,
-        altitudeEspacesFt: _altEspacesFt ?? Math.max(_cruiseFt, _legMaxAlt()),
+        zones: _zones,
         noTerrain: _noTerrain,
         nuages: _clouds,
         clearanceRegFt: _clearanceRegFt,
@@ -150,26 +149,16 @@ async function _entrer3d() {
     _conteneur.appendChild(hote);
     _majBouton3d();
     try {
-        const [ui, scn, aps, ter] = await Promise.all([
-            import('./vue-3d-ui.js'), import('./scene-couloir-3d.js'), import('./airspaces.js'), import('./terrain-tiles.js'),
-        ]);
+        const [ui, scn] = await Promise.all([import('./vue-3d-ui.js'), import('./scene-coupe-3d.js')]);
         if (jeton !== _jeton3d) return;
-        const donnees = scn.assemblerDonneesCoupe(brut);
-        const bbox = routeBbox(donnees.profile.points, 0.1);
-        const espaces = bbox ? await aps.fetchAirspacesForBbox(bbox[0], bbox[1], bbox[2], bbox[3]).catch(() => []) : [];
-        if (jeton !== _jeton3d) return;
-        const echantillon = scn.pointsEchantillonCoupe(donnees.profile, donnees.waypoints);
-        const metres = await ter.sampleElevationsTerrarium(echantillon).catch(() => null);
-        if (jeton !== _jeton3d) return;
-        const altitudes = Array.isArray(metres) ? metres.map(m => Number.isFinite(m) ? m * 3.28084 : null) : null;
-        const scene = scn.construireCouloir({ ...donnees, espaces: espaces || [], altitudes });
+        const scene = scn.construireCoupe(scn.assemblerDonneesCoupe(brut));
         msg.remove();
         _bulle3d = document.createElement('div');
         _bulle3d.className = 'elev-3d-bulle';
         _bulle3d.hidden = true;
         hote.appendChild(_bulle3d);
         _vue3d = ui.monterVue3d(hote, scene, {
-            type: 'couloir',
+            type: 'coupe',
             onSurvol: (s) => _bulleSurvol3d(s && Number.isFinite(s.frac) ? scn.pointProche(scene, s.frac) : null),
         });
     } catch (e) {
@@ -200,7 +189,7 @@ function _resetNuages(sec) {
     _nuagesImg = null;
     _cloudVersion++;
 }
-export function renderElevationChart(containerId, profile, cruiseAltFt, fromIcao, toIcao, waypoints = null, routeAirspaces = null, legProfile = null, clearanceRegFt = 1000, clearanceLegalFt = 0, altitudeEspacesFt = null) {
+export function renderElevationChart(containerId, profile, cruiseAltFt, fromIcao, toIcao, waypoints = null, routeAirspaces = null, legProfile = null, clearanceRegFt = 1000, clearanceLegalFt = 0) {
     _clearanceRegFt = Number.isFinite(clearanceRegFt) && clearanceRegFt > 0 ? clearanceRegFt : 1000;
     _clearanceLegalFt = Number.isFinite(clearanceLegalFt) && clearanceLegalFt > 0 ? clearanceLegalFt : 0;
     const container = document.getElementById(containerId);
@@ -212,7 +201,6 @@ export function renderElevationChart(containerId, profile, cruiseAltFt, fromIcao
     _quitter3d(false);
     container.style.display = 'block';
     _profile = profile;
-    _altEspacesFt = Number.isFinite(altitudeEspacesFt) && altitudeEspacesFt > 0 ? altitudeEspacesFt : null;
     _noTerrain = !!profile.noTerrain;
     _cruiseFt = cruiseAltFt || 0;
     _waypoints = (waypoints && waypoints.length > 2) ? waypoints : null;
@@ -260,7 +248,6 @@ export function clearElevationChart(containerId) {
         _ctx = null;
     }
     _profile = null;
-    _altEspacesFt = null;
     _fpPts = null;
     _bouton3d = null;
     _boutonsEspaces = [];

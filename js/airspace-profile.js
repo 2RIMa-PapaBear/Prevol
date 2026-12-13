@@ -163,7 +163,7 @@ export function espaceRetenuCoupe(as) {
     if (String(as.name || as.designator || '').toUpperCase().includes('CTA') && !/^[A-D]$/.test(_icaoClass(as))) return false;
     return true;
 }
-export function profilPlanifie(points, cruise) {
+function profilPlanifie(points, cruise) {
     let totalNm = 0;
     for (let i = 1; i < points.length; i++) {
         if (Number.isFinite(points[i].lat) && Number.isFinite(points[i - 1].lat)) totalNm += _nmBetween(points[i - 1], points[i]);
@@ -175,7 +175,7 @@ export function profilPlanifie(points, cruise) {
     } : null;
     return { totalNm, prof };
 }
-export function plagesAuNiveauPlanifie(ranges, dense, prof, up) {
+function plagesAuNiveauPlanifie(ranges, dense, prof, up) {
     return ranges.filter(([fa, fb]) => {
         let minAlt = Infinity;
         for (const p of dense) {
@@ -185,32 +185,6 @@ export function plagesAuNiveauPlanifie(ranges, dense, prof, up) {
         if (!Number.isFinite(minAlt)) minAlt = plannedAltitudeAt((fa + fb) / 2, prof);
         return up >= minAlt - ALT_TOLERANCE_FT;
     });
-}
-export function preparerNiveauCroisiere(points, cruiseFt) {
-    const cruise = Number.isFinite(cruiseFt) && cruiseFt > 0 ? cruiseFt : null;
-    if (cruise == null || !Array.isArray(points) || points.length < 2) return null;
-    const elevs = points.map(p => p.elevFt).filter(Number.isFinite);
-    return {
-        cruise,
-        elevMin: elevs.length ? Math.min(...elevs) : 0,
-        elevMax: elevs.length ? Math.max(...elevs) : 0,
-        dense: densifyRoutePoints(points),
-        prof: profilPlanifie(points, cruise).prof,
-    };
-}
-export function espaceAuNiveauDeCroisiere(as, points, cruiseFt, prepare = undefined) {
-    const pre = prepare === undefined ? preparerNiveauCroisiere(points, cruiseFt) : prepare;
-    if (!pre) return true;
-    if (isRdpZone(as.name || as.designator)) return true;
-    const asfc = (lim) => !!(lim && lim.ref === 'ASFC');
-    const loLim = as.lowerLimit ?? as.lower, upLim = as.upperLimit ?? as.upper;
-    const lo = (limitToFt(loLim) ?? 0) + (asfc(loLim) ? pre.elevMin : 0);
-    const upRaw = limitToFt(upLim);
-    const up = upRaw == null ? null : upRaw + (asfc(upLim) ? pre.elevMax : 0);
-    if (lo > pre.cruise + ALT_TOLERANCE_FT) return false;
-    if (up == null) return true;
-    const ranges = crossedRanges(pre.dense, as.geometry, (as.radius && Number.isFinite(as.radius.value)) ? as.radius.value : 5, 0);
-    return !ranges.length || plagesAuNiveauPlanifie(ranges, pre.dense, pre.prof, up).length > 0;
 }
 export function computeRouteAirspaces(points, items, opts) {
     if (!Array.isArray(points) || points.length < 2 || !Array.isArray(items)) return null;

@@ -1,6 +1,6 @@
 import { camera, projeter, projeterPolygone, projeterSegment, teinte, profondeurBrute, LUMIERE } from './manche-a-air.js';
 import { volumeSousPointeur, RAYON_TERRAIN_NM } from './scene-terrain-3d.js';
-import { ELEVATION_VUE_COULOIR } from './scene-3d-commun.js';
+import { ELEVATION_VUE_COUPE } from './scene-3d-commun.js';
 import { RDP_COLOR } from './espaces-decodage.js';
 import { themeTokens, isLightTheme } from './night-mode.js';
 import { I18N, state } from './core.js';
@@ -23,8 +23,8 @@ const RAYON_SURVOL_PX = 36;
 const BIAIS_PISTE = 0.7;
 const BAS = [96, 140, 86];
 const HAUT = [172, 150, 122];
-const HAUTEUR_COULOIR_MIN = 180;
-const HAUTEUR_COULOIR_MAX = 520;
+const HAUTEUR_COUPE_MIN = 180;
+const HAUTEUR_COUPE_MAX = 520;
 const MARGE_ETIQUETTES_PX = 28;
 const HAUTEUR_REPERE_PX = 16;
 const LARGEUR_CAR_REPERE_PX = 7.5;
@@ -32,8 +32,11 @@ const ALPHA_CONTOUR = 0.07;
 const ALPHA_CONTOUR_MIS = 0.16;
 const ALPHA_CONTOUR_ATTENUE = 0.03;
 const LARGEUR_TRAJECTOIRE = 4;
-const LARGEUR_APLOMB = 1.2;
+const LARGEUR_OMBRE = 2;
 const BIAIS_TRAJECTOIRE = 1.5;
+const BIAIS_ARETE = 0.3;
+const ALPHA_NUAGE = 0.3;
+const POINTILLE = [4, 3];
 const PALIERS_DEFAUT = [[0, [120, 160, 104]], [1500, [176, 182, 120]], [3500, [184, 150, 108]], [7000, [150, 128, 116]]];
 
 const borne = (v, min, max) => Math.max(min, Math.min(max, v));
@@ -47,22 +50,22 @@ export function etatVue(rayonScene) {
 const MARGE_CADRAGE = 0.05;
 
 export function vueDepart(scene, type) {
-    if (type === 'couloir' && Number.isFinite(scene?.azimutVue)) return { azimut: scene.azimutVue, elevation: ELEVATION_VUE_COULOIR };
+    if (type === 'coupe' && Number.isFinite(scene?.azimutVue)) return { azimut: scene.azimutVue, elevation: ELEVATION_VUE_COUPE };
     return { azimut: AZIMUT_DEPART, elevation: ELEVATION_DEPART };
 }
 
 export function hauteurCanvas(largeur, type, scene = null) {
-    if (type !== 'couloir') return Math.round(borne(largeur * 0.75, 260, 440));
-    const rapport = rapportCouloir(scene);
+    if (type !== 'coupe') return Math.round(borne(largeur * 0.75, 260, 440));
+    const rapport = rapportCoupe(scene);
     if (rapport == null) return Math.round(borne(largeur * 0.5, 240, 400));
-    return Math.round(borne(largeur * rapport + MARGE_ETIQUETTES_PX, HAUTEUR_COULOIR_MIN, HAUTEUR_COULOIR_MAX));
+    return Math.round(borne(largeur * rapport + MARGE_ETIQUETTES_PX, HAUTEUR_COUPE_MIN, HAUTEUR_COUPE_MAX));
 }
 
-export function rapportCouloir(scene) {
+export function rapportCoupe(scene) {
     if (!scene?.relief?.sommets?.length) return null;
-    const axes = axesBoite(scene, 'couloir');
-    const boite = boiteScene(scene, 'couloir', axes);
-    const { azimut, elevation } = vueDepart(scene, 'couloir');
+    const axes = axesBoite(scene, 'coupe');
+    const boite = boiteScene(scene, 'coupe', axes);
+    const { azimut, elevation } = vueDepart(scene, 'coupe');
     const cam = camera({ azimut, elevation, distance: 1, cible: [0, 0, 0] });
     const vers = ([u, w, z]) => [axes.droite[0] * u + axes.avant[0] * w, axes.droite[1] * u + axes.avant[1] * w, z];
     let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
@@ -76,7 +79,7 @@ export function rapportCouloir(scene) {
 }
 
 function axesBoite(scene, type) {
-    if (type !== 'couloir' || !Number.isFinite(scene?.azimutVue)) return { droite: [1, 0], avant: [0, 1] };
+    if (type !== 'coupe' || !Number.isFinite(scene?.azimutVue)) return { droite: [1, 0], avant: [0, 1] };
     const a = scene.azimutVue * Math.PI / 180;
     return { droite: [Math.cos(a), -Math.sin(a)], avant: [Math.sin(a), Math.cos(a)] };
 }
@@ -95,7 +98,7 @@ function boiteScene(scene, type, axes) {
     };
     (scene?.relief?.sommets || []).forEach(ajouter);
     (scene?.volumes || []).forEach(v => (v.faces || []).forEach(f => f.forEach(ajouter)));
-    (scene?.mur?.coins || []).forEach(ajouter);
+    (scene?.cadre || []).forEach(ajouter);
     if (type === 'terrain') {
         const r = RAYON_TERRAIN_NM * KM_PAR_NM;
         ajouter([-r, -r, 0]);
@@ -269,19 +272,29 @@ function rgbTexte(rgb) {
 
 export function elementsDessin(scene, cam, palette = {}) {
     const mis = palette.mis ?? null;
-    const contours = palette.type === 'couloir';
+    const contours = palette.type === 'coupe';
     const paliers = contours ? (palette.paliers || PALIERS_DEFAUT) : null;
     const faces = [];
     const fond = [];
-    const plat = !!scene.reliefPlat;
-    if (contours && scene.mur) {
-        fond.push({ points3D: scene.mur.coins, type: 'mur', couleur: palette.murFond || 'rgba(148,163,184,0.06)', alpha: 1, trait: null });
-        scene.mur.graduations.forEach(g => fond.push({ points3D: [g.a, g.b], ligne: true, type: 'graduation', ft: g.ft, couleur: null, alpha: 0, trait: { couleur: palette.murTrait || 'rgba(148,163,184,0.35)', alpha: 1, largeur: 1 } }));
+    const plat = !!(scene.reliefPlat || scene.noTerrain);
+    const ligneFond = (points3D, type, couleur, largeur, extra = {}) => fond.push({ points3D, ligne: true, type, couleur: null, alpha: 0, trait: { couleur, alpha: 1, largeur }, ...extra });
+    if (contours && scene.sol?.coins?.length) {
+        fond.push({ points3D: scene.sol.coins, type: 'sol', couleur: palette.solFond || 'rgba(148,163,184,0.08)', alpha: 1, trait: null });
+        (scene.sol.ombre || []).forEach(seg => ligneFond(seg, 'ombre', palette.ombre || 'rgba(100,116,139,0.6)', LARGEUR_OMBRE));
+    }
+    if (contours && scene.echelle) {
+        const trait = palette.echelle || 'rgba(148,163,184,0.5)';
+        ligneFond(scene.echelle.mat, 'mat', trait, 1);
+        scene.echelle.graduations.forEach(g => ligneFond([g.a, g.b], 'graduation', trait, 1, { ft: g.ft }));
     }
     (scene.relief?.facettes || []).forEach(f => {
         faces.push({ points3D: f.coins, type: 'relief', couleur: couleurRelief(f, plat, paliers), alpha: 1, trait: null });
     });
     (scene.dalles || []).forEach(d => {
+        if (contours) {
+            d.faces.forEach(pts => faces.push({ points3D: pts, type: 'dalle', couleur: palette.nuage || 'rgb(148,163,184)', alpha: ALPHA_NUAGE, trait: null }));
+            return;
+        }
         const rgb = rgbTexte([226, 232, 240]);
         d.faces.forEach(pts => faces.push({ points3D: pts, type: 'dalle', couleur: rgb, alpha: 0.18, trait: { couleur: rgb, alpha: 0.4, largeur: 0.6 } }));
     });
@@ -291,10 +304,6 @@ export function elementsDessin(scene, cam, palette = {}) {
     });
     const traj = scene.trajectoire;
     if (traj) {
-        (traj.aplombs || []).forEach(a => {
-            const c = rgbTexte(rgbDeHex(a.couleur));
-            faces.push({ points3D: [a.haut, a.bas], ligne: true, biais: BIAIS_TRAJECTOIRE, type: 'aplomb', couleur: null, alpha: 0, trait: { couleur: c, alpha: 0.8, largeur: LARGEUR_APLOMB } });
-        });
         (traj.axe || []).forEach((pts, i) => {
             const c = rgbTexte(rgbDeHex(traj.couleurs[i]));
             faces.push({ points3D: pts, ligne: true, biais: BIAIS_TRAJECTOIRE, type: 'ruban', couleur: c, alpha: 0, trait: { couleur: c, alpha: 1, largeur: LARGEUR_TRAJECTOIRE }, index: i });
@@ -303,7 +312,9 @@ export function elementsDessin(scene, cam, palette = {}) {
     (scene.volumes || []).forEach((v, k) => {
         const id = v.id ?? k;
         const st = styleVolume(v, id, mis, contours);
-        v.faces.forEach(pts => faces.push({ points3D: pts, type: 'espace', id, couleur: st.couleur, alpha: st.alpha, trait: st.trait }));
+        const aretes = Array.isArray(v.aretes);
+        v.faces.forEach(pts => faces.push({ points3D: pts, type: 'espace', id, couleur: st.couleur, alpha: st.alpha, trait: aretes ? null : st.trait }));
+        (v.aretes || []).forEach(a => faces.push({ points3D: a.points, ligne: true, biais: BIAIS_ARETE, type: 'arete', id, couleur: null, alpha: 0, trait: { ...st.trait, pointille: !!a.pointille } }));
     });
     const profondeurDe = f => {
         const d = f.points3D.map(p => profondeurBrute(p, cam));
@@ -346,7 +357,7 @@ export function etiquettesVolumes(scene, cam, type, mis = null) {
         const id = v.id ?? k;
         const p = projeterPolygone([c, [c[0] + 1e-6, c[1], c[2]], [c[0], c[1] + 1e-6, c[2]]], cam)[0];
         if (!p) return;
-        if (type === 'couloir' && id !== mis) return;
+        if (type === 'coupe' && id !== mis) return;
         const texte = id === mis ? (v.texte || v.nom) : v.nom;
         if (!texte) return;
         liste.push({ id, texte, x: p[0], y: p[1], mis: id === mis, priorite: prioriteVolume(v) });
@@ -380,6 +391,11 @@ function plusProche(elements, x, y) {
     return meilleur;
 }
 
+export function legendeRelief(scene) {
+    if (scene?.noTerrain) return 'relief3dInconnu';
+    return scene?.reliefPlat ? 'relief3dIndispo' : null;
+}
+
 function texteI18n(cle, n) {
     const tr = I18N[state.lang] || I18N.fr;
     return String(tr[cle] ?? I18N.fr[cle] ?? '').replace('{n}', n);
@@ -400,8 +416,10 @@ function dessinerElements(ctx, elements) {
             ctx.globalAlpha = e.trait.alpha;
             ctx.strokeStyle = e.trait.couleur;
             ctx.lineWidth = e.trait.largeur;
-            ctx.lineCap = 'round';
+            ctx.lineCap = e.trait.pointille ? 'butt' : 'round';
+            if (e.trait.pointille) ctx.setLineDash(POINTILLE);
             ctx.stroke();
+            if (e.trait.pointille) ctx.setLineDash([]);
             ctx.lineCap = 'butt';
             return;
         }
@@ -481,10 +499,10 @@ export function eclaircirReperes(reperes, { hauteur = HAUTEUR_REPERE_PX, largeur
     return liste.slice(0, 1).map(g => g.r);
 }
 
-export function reperesExtremites(scene, cam) {
-    return (scene?.extremites || []).map(e => {
+export function reperesRoute(scene, cam) {
+    return (scene?.pointsRoute || []).map(e => {
         const q = projeter(e.p, cam);
-        return q.devant ? { texte: e.icao, x: q.x, y: q.y } : null;
+        return q.devant ? { texte: e.texte, x: q.x, y: q.y } : null;
     }).filter(Boolean);
 }
 
@@ -503,7 +521,7 @@ function dessinerReperes(ctx, elements, scene, cam, T) {
     eclaircirReperes(reperesGraduations(elements).map(r => ({ ...r, x: r.x + 4, y: r.y - 2 }))).forEach(r => texteHalo(ctx, r.texte, r.x, r.y, T.muted, T));
     ctx.font = '700 12px "DM Mono", monospace';
     ctx.textAlign = 'center';
-    reperesExtremites(scene, cam).forEach(r => {
+    reperesRoute(scene, cam).forEach(r => {
         ctx.beginPath();
         ctx.arc(r.x, r.y, 3.5, 0, 2 * Math.PI);
         ctx.fillStyle = T.text;
@@ -515,7 +533,7 @@ function dessinerReperes(ctx, elements, scene, cam, T) {
     });
 }
 
-export function monterVue3d(conteneur, scene, { type = 'couloir', onSurvol = null } = {}) {
+export function monterVue3d(conteneur, scene, { type = 'coupe', onSurvol = null } = {}) {
     if (!conteneur || !scene || typeof document === 'undefined') return { detruire() {} };
     const racine = document.createElement('div');
     racine.className = 'vue-3d';
@@ -526,10 +544,11 @@ export function monterVue3d(conteneur, scene, { type = 'couloir', onSurvol = nul
     const ligneExag = document.createElement('span');
     ligneExag.textContent = texteI18n('relief3dExag', scene.exag);
     legende.appendChild(ligneExag);
-    if (scene.reliefPlat) {
+    const cleIndispo = legendeRelief(scene);
+    if (cleIndispo) {
         const indispo = document.createElement('span');
         indispo.className = 'vue-3d-indispo';
-        indispo.textContent = texteI18n('relief3dIndispo');
+        indispo.textContent = texteI18n(cleIndispo);
         legende.appendChild(indispo);
     }
     racine.append(canvas, legende);
@@ -584,10 +603,10 @@ export function monterVue3d(conteneur, scene, { type = 'couloir', onSurvol = nul
         ecran = elementsDessin(scene, cam, {
             mis, claire: isLightTheme(), type,
             paliers: Array.isArray(T.relief) ? T.relief.map(([ft, hex]) => [ft, rgbDeHex(hex)]) : null,
-            murFond: T.grid, murTrait: T.dim,
+            solFond: T.grid, ombre: T.dim, echelle: T.dim, nuage: T.muted,
         });
         dessinerElements(ctx, ecran);
-        if (type === 'couloir') dessinerReperes(ctx, ecran, scene, cam, T);
+        if (type === 'coupe') dessinerReperes(ctx, ecran, scene, cam, T);
         dessinerEtiquettes(ctx, etiquettesVolumes(scene, cam, type, mis), ecran, T, largeur, hauteur);
     };
     const redessiner = () => {

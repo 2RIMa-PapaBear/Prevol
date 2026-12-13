@@ -3,7 +3,6 @@ import assert from 'node:assert/strict';
 import {
     limitToFt, routeBbox, pointInAirspace, crossedRanges,
     serviceDisplayName, serviceFreq, computeRouteAirspaces, horLabel,
-    espaceAuNiveauDeCroisiere, preparerNiveauCroisiere,
 } from '../js/airspace-profile.js';
 const SQ = (lonMin, lonMax, latMin = 47, latMax = 48) => ({
     type: 'Polygon',
@@ -260,34 +259,5 @@ describe('Polygone à trou : le trou est hors de l\'espace', () => {
     test('un point entre l\'extérieur et le trou reste dans l\'espace', () => {
         assert.equal(pointInAirspace(2, 2, { type: 'Polygon', coordinates: [ext, trou] }), true);
         assert.equal(pointInAirspace(2, 2, { type: 'MultiPolygon', coordinates: [[ext, trou]] }), true);
-    });
-});
-
-describe('espaceAuNiveauDeCroisiere : filtre d\'altitude de la coupe', () => {
-    test('espace traversé sous le niveau planifié : écarté', () => {
-        const bas = zone('TMA BASSE', null, 0, 2000, SQ(1.4, 1.6));
-        assert.equal(espaceAuNiveauDeCroisiere(bas, ROUTE, 4500), false);
-        assert.equal(computeRouteAirspaces(ROUTE, [bas], { cruiseAltFt: 4500 }), null);
-    });
-    test('même espace traversé pendant la montée initiale : retenu', () => {
-        const montee = zone('TMA MONTEE', null, 0, 2000, SQ(0.02, 0.1));
-        assert.equal(espaceAuNiveauDeCroisiere(montee, ROUTE, 4500), true);
-    });
-    test('espace non traversé par la route : retenu (le couloir l\'a déjà découpé)', () => {
-        assert.equal(espaceAuNiveauDeCroisiere(zone('LOIN', null, 0, 2000, SQ(5, 6)), ROUTE, 4500), true);
-    });
-    test('plancher au-dessus de la croisière + 1 000 ft : écarté ; zone R : toujours retenue', () => {
-        assert.equal(espaceAuNiveauDeCroisiere(zone('TMA HAUTE', null, 6000, 9000, SQ(1.4, 1.6)), ROUTE, 4500), false);
-        assert.equal(espaceAuNiveauDeCroisiere(zone('LF-R 12', null, 6000, 9000, SQ(1.4, 1.6)), ROUTE, 4500), true);
-    });
-    test('sans croisière : aucun filtre', () => {
-        assert.equal(espaceAuNiveauDeCroisiere(zone('TMA BASSE', null, 0, 2000, SQ(1.4, 1.6)), ROUTE, 0), true);
-        assert.equal(preparerNiveauCroisiere(ROUTE, 0), null);
-    });
-    test('préparation calculée une fois : même verdict que sans préparation', () => {
-        const pre = preparerNiveauCroisiere(ROUTE, 4500);
-        for (const as of [zone('A', null, 0, 2000, SQ(1.4, 1.6)), zone('B', null, 0, 2000, SQ(0.02, 0.1)), zone('C', null, 6000, 9000, SQ(1.4, 1.6))]) {
-            assert.equal(espaceAuNiveauDeCroisiere(as, ROUTE, 4500, pre), espaceAuNiveauDeCroisiere(as, ROUTE, 4500));
-        }
     });
 });

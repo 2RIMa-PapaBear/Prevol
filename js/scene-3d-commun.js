@@ -6,7 +6,7 @@ const KM_PAR_DEGRE = 111.195;
 const KM_PAR_NM = 1.852;
 const KM_PAR_FT = 0.0003048;
 const SOMMETS_CERCLE = 48;
-export const ELEVATION_VUE_COULOIR = 20;
+export const ELEVATION_VUE_COUPE = 40;
 
 export function repereLocal(lat0, lon0) {
     const kx = KM_PAR_DEGRE * Math.cos(lat0 * Math.PI / 180);
