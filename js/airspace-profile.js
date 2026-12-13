@@ -157,6 +157,12 @@ function _mergeRanges(ranges) {
     }
     return out;
 }
+export function espaceRetenuCoupe(as) {
+    if (ADMIN_NAME_RE.test(String(as.name || as.designator || '').toUpperCase())) return false;
+    if (!as._sia && (as.type === 10 || as.type === 11 || as.type === 27)) return false;
+    if (String(as.name || as.designator || '').toUpperCase().includes('CTA') && !/^[A-D]$/.test(_icaoClass(as))) return false;
+    return true;
+}
 export function computeRouteAirspaces(points, items, opts) {
     if (!Array.isArray(points) || points.length < 2 || !Array.isArray(items)) return null;
     const cruise = Number.isFinite(opts?.cruiseAltFt) && opts.cruiseAltFt > 0 ? opts.cruiseAltFt : null;
@@ -179,9 +185,7 @@ export function computeRouteAirspaces(points, items, opts) {
 
     const byKey = new Map();
     for (const as of items) {
-        if (ADMIN_NAME_RE.test(String(as.name || as.designator || '').toUpperCase())) continue;
-        if (!as._sia && (as.type === 10 || as.type === 11 || as.type === 27)) continue;
-        if (String(as.name || as.designator || '').toUpperCase().includes('CTA') && !/^[A-D]$/.test(_icaoClass(as))) continue;
+        if (!espaceRetenuCoupe(as)) continue;
         const rdp = isRdpZone(as.name || as.designator);
         const loLim = as.lowerLimit ?? as.lower, upLim = as.upperLimit ?? as.upper;
         const lo = (limitToFt(loLim) ?? 0) + (_asfc(loLim) ? elevMin : 0);
