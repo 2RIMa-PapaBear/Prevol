@@ -1,5 +1,4 @@
-import { camera, projeterPolygone, teinte, LUMIERE } from './manche-a-air.js';
-import { trierFaces } from './scene-3d-commun.js';
+import { camera, projeterPolygone, teinte, profondeurBrute, LUMIERE } from './manche-a-air.js';
 import { placerEtiquettes } from './scene-vent-3d.js';
 import { volumeSousPointeur, RAYON_TERRAIN_NM } from './scene-terrain-3d.js';
 import { themeTokens, isLightTheme } from './night-mode.js';
@@ -20,7 +19,7 @@ const ALPHA_ARETE = 0.8;
 const ALPHA_MIS = 0.45;
 const ALPHA_ATTENUE = 0.1;
 const RAYON_SURVOL_PX = 36;
-const BIAIS_PISTE = 2.5;
+const BIAIS_PISTE = 0.7;
 const BAS = [96, 140, 86];
 const HAUT = [172, 150, 122];
 
@@ -108,7 +107,7 @@ export function elementsDessin(scene, cam, palette = {}) {
     });
     (scene.pistes || []).forEach(pts => {
         const c = palette.claire ? 'rgb(51,65,85)' : 'rgb(226,232,240)';
-        faces.push({ points3D: pts, type: 'piste', couleur: c, alpha: 1, trait: null, biais: BIAIS_PISTE });
+        faces.push({ points3D: pts, type: 'piste', couleur: c, alpha: 1, trait: null, piste: true });
     });
     const traj = scene.trajectoire;
     if (traj) {
@@ -126,13 +125,17 @@ export function elementsDessin(scene, cam, palette = {}) {
         v.faces.forEach(pts => faces.push({ points3D: pts, type: 'volume', id, couleur: c, alpha, trait: { couleur: c, alpha: arete, largeur: id === mis ? 1.6 : 1 } }));
     });
     const elements = [];
-    const triees = trierFaces(faces, cam)
-        .map(f => (f.biais ? { ...f, profondeur: f.profondeur + f.biais } : f))
+    const triees = faces
+        .map(f => {
+            const d = f.points3D.map(p => profondeurBrute(p, cam));
+            const profondeur = f.piste ? Math.min(...d) - BIAIS_PISTE : d.reduce((a, b) => a + b, 0) / d.length;
+            return { ...f, profondeur };
+        })
         .sort((a, b) => b.profondeur - a.profondeur);
     triees.forEach(f => {
         const points = projeterPolygone(f.points3D, cam);
         if (points.length < 3) return;
-        const { points3D, biais, ...reste } = f;
+        const { points3D, piste, ...reste } = f;
         elements.push({ ...reste, points });
     });
     return elements;

@@ -134,16 +134,34 @@ describe('survol et étiquettes', () => {
 });
 
 describe('pistes et sélection tactile', () => {
-    test('pistes dessinées, juste après le relief le plus proche, jamais dessous', () => {
-        const s = sceneTest();
-        s.pistes = [carre(0, 0, 0.01, 0.3)];
-        const els = elementsDessin(s, cam(), {});
-        assert.equal(els.filter(e => e.type === 'piste').length, 1);
+    test('pistes : dessinées après la facette qu\'elles couvrent, avant une crête devant elles', () => {
+        const pas = 0.93;
+        const camTerrain = (() => {
+            const e = etatVue(37.04);
+            return camera({ azimut: e.azimut, elevation: e.elevation, distance: e.distance, cible: [0, 0, 0], focale: 300, cx: 160, cy: 120 });
+        })();
+        const facette = (x, y, z) => ({ coins: [[x, y, z], [x + pas, y, z], [x + pas, y + pas, z], [x, y + pas, z]], altMoyFt: 500 });
+        const sous = facette(-pas / 2, -pas / 2, 0);
+        const crete = facette(2 * 0.342 * 3 - pas / 2, 2 * 0.94 * 3 - pas / 2, 0.8);
+        const voisine = facette(-pas / 2 - pas, -pas / 2 - pas, 0);
+        const s = {
+            exag: 3,
+            relief: { sommets: [], facettes: [voisine, sous, crete] },
+            pistes: [[[-0.3, -0.1, 0.001], [0.3, -0.1, 0.001], [0.3, 0.1, 0.001], [-0.3, 0.1, 0.001]]],
+            volumes: [],
+        };
+        const els = elementsDessin(s, camTerrain, {});
         const iPiste = els.findIndex(e => e.type === 'piste');
-        const iRelief = els.findIndex(e => e.type === 'relief' && e.profondeur > els[iPiste].profondeur);
-        assert.ok(iRelief < iPiste);
+        const profSous = els.filter(e => e.type === 'relief');
+        assert.equal(els.filter(e => e.type === 'piste').length, 1);
         assert.equal(els[iPiste].alpha, 1);
-        assert.notEqual(elementsDessin(s, cam(), { claire: true }).find(e => e.type === 'piste').couleur, els[iPiste].couleur);
+        const parProf = profSous.map(e => e.profondeur);
+        const iSous = els.findIndex(e => e.type === 'relief' && Math.abs(e.profondeur - parProf.slice().sort((a, b) => a - b)[1]) < 1e-9);
+        const ordre = els.map(e => e.type);
+        const iCrete = els.findIndex(e => e.type === 'relief' && e.profondeur === Math.min(...parProf));
+        assert.ok(iSous >= 0 && iSous < iPiste, 'la facette sous la piste est dessinée avant elle');
+        assert.ok(iCrete > iPiste, 'la crête devant la piste est dessinée après elle: ' + ordre.join());
+        assert.notEqual(elementsDessin(s, camTerrain, { claire: true }).find(e => e.type === 'piste').couleur, els[iPiste].couleur);
     });
     test('appui sans glissement : sélectionne, rebascule, ou vide', () => {
         assert.equal(selectionApresAppui(null, 'a', false), 'a');
