@@ -4,9 +4,10 @@ import { horLabel, isRdpZone, texteLimite } from './airspace-profile.js';
 import { chartTopFt, chartStepFt, flightProfilePoints, profileLengthKm, altitudeOnProfile, clearanceColor, fracSurProfil } from './route-elevation.js';
 import {
     cloudTopFt, coverClass, texteBaseNuage, chartCeilingFt, cloudBaseFt, cloudBaseColor, interpLevelValue, windAtAltitude,
-    familleColonne, groupesCb, nuagesHautsPresents, aleaStable, repartitionNuages, indexerNuages, niveauA, SEUIL_MASSE_PCT,
+    familleColonne, groupesCb, nuagesHautsPresents, indexerNuages, SEUIL_MASSE_PCT,
 } from './cloud-section.js';
 import { initialBearingDeg } from './geo.js';
+import { dispositionNuages, COULEURS_NUAGE, LARGEUR_CONTOUR_NUAGE } from './nuages-formes.js';
 export { fracSurProfil };
 
 const PAD = { top: 18, right: 16, bottom: 28, left: 52 };
@@ -561,71 +562,6 @@ function _bearingDeg(a, b) {
     if (!a || !b) return 0;
     return initialBearingDeg(a.lat, a.lon, b.lat, b.lon);
 }
-function _cheminCumulus(p, ombre, x0, w, base, h, graine) {
-    const n = Math.max(3, Math.round(w / 7));
-    for (let i = 0; i <= n; i++) {
-        const t = i / n, x = x0 + t * w;
-        const hh = h * Math.pow(Math.sin(Math.PI * (0.08 + 0.84 * t)), 0.65);
-        const r = Math.max(3, Math.min(h * 0.34, hh * 0.42) * (0.8 + 0.45 * aleaStable(graine * 11 + i)));
-        p.moveTo(x + r, base - hh + r);
-        p.arc(x, base - hh + r, r, 0, Math.PI * 2);
-        p.rect(x - w / n / 2 - 0.5, base - hh + r, w / n + 1, Math.max(0, hh - r));
-        if (i % 2 === 0 && hh > 7) {
-            const q = r * 0.75, y = base - hh * 0.3;
-            ombre.moveTo(x + q, y);
-            ombre.arc(x, y, q, 0, Math.PI * 2);
-        }
-    }
-}
-function _cheminCouche(p, ombre, x0, w, base, h, graine) {
-    const n = Math.max(4, Math.round(w / 9)), haut = [], bas = [];
-    for (let i = 0; i <= n; i++) {
-        const t = i / n, x = x0 + t * w;
-        const e = Math.pow(Math.sin(Math.PI * (0.03 + 0.94 * t)), 0.45);
-        haut.push([x, base - h * e * (0.74 + 0.26 * aleaStable(graine * 7 + i))]);
-        bas.push([x, base - h * 0.1 * e * aleaStable(graine * 5 + i)]);
-    }
-    p.moveTo(x0, base - 1);
-    haut.forEach((a, i) => {
-        const b = haut[i + 1] || a;
-        p.quadraticCurveTo(a[0], a[1], (a[0] + b[0]) / 2, (a[1] + b[1]) / 2);
-    });
-    p.lineTo(x0 + w, base - 1);
-    for (let i = n; i >= 0; i--) {
-        const a = bas[i], b = bas[i - 1] || a;
-        p.quadraticCurveTo(a[0], a[1], (a[0] + b[0]) / 2, (a[1] + b[1]) / 2);
-    }
-    p.closePath();
-    ombre.ellipse(x0 + w / 2, base - h * 0.08, w * 0.36, h * 0.2, 0, 0, Math.PI * 2);
-}
-// Le sommet n'est pas connu du modèle : la tour et son enclume restent un dessin.
-function _cheminCb(p, ombre, ombreFoncee, cx, base, top, W) {
-    const n = 7;
-    for (let k = 0; k <= n; k++) {
-        const y = base + (top - base) * (k / n);
-        const r = W * (0.17 + 0.09 * aleaStable(k + 3));
-        const dx = W * 0.2 * (aleaStable(k + 9) - 0.5);
-        p.moveTo(cx + dx + r, y);
-        p.arc(cx + dx, y, r, 0, Math.PI * 2);
-        if (k < n) {
-            const q = r * 0.55;
-            ombre.moveTo(cx + dx - r * 0.2 + q, y);
-            ombre.arc(cx + dx - r * 0.2, y, q, 0, Math.PI * 2);
-        }
-    }
-    p.rect(cx - W * 0.16, top, W * 0.32, base - top);
-    for (let i = -2; i <= 2; i++) {
-        const x = cx + i * W * 0.2, r = W * 0.14;
-        p.moveTo(x + r, base);
-        p.arc(x, base, r, 0, Math.PI * 2);
-        ombreFoncee.moveTo(x + r * 0.6, base + r * 0.5);
-        ombreFoncee.arc(x, base + r * 0.5, r * 0.6, 0, Math.PI * 2);
-    }
-    p.moveTo(cx - W * 0.5, top + W * 0.06);
-    p.bezierCurveTo(cx - W * 0.35, top - W * 0.16, cx + W * 0.4, top - W * 0.2, cx + W * 1.25, top - W * 0.06);
-    p.bezierCurveTo(cx + W * 0.7, top + W * 0.05, cx + W * 0.3, top + W * 0.12, cx + W * 0.12, top + W * 0.18);
-    p.closePath();
-}
 // Image mise en cache : _draw repasse à chaque survol, le dessin ne se refait que si l'échelle ou la taille change.
 function _imageNuages(cw, ch, dpr, xOf, yOf, plotW, plotH, padT, yMin, yMax) {
     const cle = [_cloudVersion, cw, ch, dpr, padT, yMin, yMax, state.lang].join('|');
@@ -647,58 +583,34 @@ function _imageNuages(cw, ch, dpr, xOf, yOf, plotW, plotH, padT, yMin, yMax) {
             q.globalCompositeOperation = 'source-over';
             q.clearRect(0, 0, cw, ch);
         }
-        qTrait.strokeStyle = qTrait.fillStyle = '#334155';
-        qTrait.lineWidth = 1.6;
+        qTrait.strokeStyle = qTrait.fillStyle = COULEURS_NUAGE.contour;
+        qTrait.lineWidth = LARGEUR_CONTOUR_NUAGE;
         qTrait.stroke(p);
         qTrait.fill(p);
-        qFond.fillStyle = '#FFFFFF';
+        qFond.fillStyle = COULEURS_NUAGE.fond;
         qFond.fill(p);
         qFond.globalCompositeOperation = 'source-atop';
-        qFond.fillStyle = '#DCE8EC';
+        qFond.fillStyle = COULEURS_NUAGE.ombre;
         qFond.fill(ombre);
-        if (ombreFoncee) { qFond.fillStyle = '#C9D3D9'; qFond.fill(ombreFoncee); }
+        if (ombreFoncee) { qFond.fillStyle = COULEURS_NUAGE.ombreFoncee; qFond.fill(ombreFoncee); }
         cs.drawImage(cTrait, 0, 0, cw, ch);
         cs.drawImage(cFond, 0, 0, cw, ch);
     };
-    // Du plus haut au plus bas : les nuages bas passent devant.
-    const niveaux = [...new Set(_nuagesIndex.flatMap(s => [...s.parHpa.keys()]))].sort((a, b) => a - b);
-    for (const hPa of niveaux) {
-        const p = new Path2D(), ombre = new Path2D();
-        const segs = repartitionNuages(f => (niveauA(_nuagesIndex, hPa, f)?.cover ?? 0) / 100, plotW, hPa);
-        for (const s of segs) {
-            const m = niveauA(_nuagesIndex, hPa, Math.min(1, (s.x + s.w / 2) / plotW));
-            if (!m) continue;
-            const bande = yOf(m.altFt - m.demiBasFt) - yOf(m.altFt + m.demiHautFt);
-            const dev = m.famille === 'developpement';
-            const h = Math.max(7, bande * (0.5 + 0.5 * s.cover) * (dev ? 1.25 : 1));
-            // Centré sur l'altitude du niveau : la ligne de la couche traverse le nuage. La base plate reste un dessin.
-            const base = yOf(m.altFt) + h / 2;
-            if (base < padT || base - h > padT + plotH) continue;
-            (dev ? _cheminCumulus : _cheminCouche)(p, ombre, PAD.left + s.x, s.w, base, h, s.k + hPa);
-        }
-        poser(p, ombre);
-    }
-    if (_cbGroupes.length) {
-        const W = Math.min(84, plotW * 0.12);
-        const tr = I18N[state.lang] || I18N.fr;
-        for (const g of _cbGroupes) {
-            const p = new Path2D(), ombre = new Path2D(), ombreFoncee = new Path2D();
-            const cx = xOf(g.frac);
-            // Enclume gardée dans le cadre si le sommet y tient ; sinon la tour est coupée en haut du graphique.
-            const yHaut = yOf(Math.max(g.sommetFt, 13000));
-            _cheminCb(p, ombre, ombreFoncee, cx, yOf(g.baseFt), yHaut >= padT ? Math.max(yHaut, padT + W * 0.22) : yHaut, W);
-            poser(p, ombre, ombreFoncee);
-            cs.font = 'bold 11px "DM Sans", sans-serif';
-            const aGauche = cx - xOf(0) > plotW / 2;
-            cs.textAlign = aGauche ? 'right' : 'left';
-            const xTxt = cx + (aGauche ? -W * 0.5 : W * 0.5);
-            cs.lineWidth = 3;
-            cs.lineJoin = 'round';
-            cs.strokeStyle = 'rgba(255,255,255,0.9)';
-            cs.strokeText(tr.elevCbPossible, xTxt, padT + 14);
-            cs.fillStyle = '#A32D2D';
-            cs.fillText(tr.elevCbPossible, xTxt, padT + 14);
-        }
+    const items = dispositionNuages({ index: _nuagesIndex, groupesCb: _cbGroupes, plotW, x0: PAD.left, xOf, yOf, padT, plotH, creer: () => new Path2D() });
+    const tr = I18N[state.lang] || I18N.fr;
+    for (const it of items) {
+        poser(it.p, it.ombre, it.ombreFoncee);
+        if (it.type !== 'cb') continue;
+        cs.font = 'bold 11px "DM Sans", sans-serif';
+        const aGauche = it.cx - xOf(0) > plotW / 2;
+        cs.textAlign = aGauche ? 'right' : 'left';
+        const xTxt = it.cx + (aGauche ? -it.W * 0.5 : it.W * 0.5);
+        cs.lineWidth = 3;
+        cs.lineJoin = 'round';
+        cs.strokeStyle = 'rgba(255,255,255,0.9)';
+        cs.strokeText(tr.elevCbPossible, xTxt, padT + 14);
+        cs.fillStyle = '#A32D2D';
+        cs.fillText(tr.elevCbPossible, xTxt, padT + 14);
     }
     _nuagesImg = { cle, canvas: sortie };
     return sortie;

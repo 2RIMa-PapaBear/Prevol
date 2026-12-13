@@ -6,7 +6,7 @@ import { texteLimite } from '../js/airspace-profile.js';
 import { RDP_COLOR } from '../js/espaces-decodage.js';
 import {
     construireCoupe, pointProche, zonesAuPoint, assemblerDonneesCoupe, exagerationCoupe, azimutLateral, plafondCoupe, graduationsFt,
-    bandeSurRideau, positionSurChemin, EXAGERATION_MIN, EXAGERATION_MAX, RAPPORT_RIDEAU, DECALAGE_TROIS_QUARTS, EPAISSEUR_NUAGE_FT,
+    bandeSurRideau, positionSurChemin, EXAGERATION_MIN, EXAGERATION_MAX, RAPPORT_RIDEAU, DECALAGE_TROIS_QUARTS, nuagesSurCoupe, pointGraphiqueSurCoupe, GRAPHIQUE_NUAGES,
     profondeurCoupe, decalerChemin, dalleSurCoupe, repereTexte, altitudesBranches, pointsTournants, grilleSurCoupe,
     RAPPORT_PROFONDEUR, PROFONDEUR_MIN_KM, PROFONDEUR_MAX_KM, ONGLET_MAX,
 } from '../js/scene-coupe-3d.js';
@@ -199,23 +199,48 @@ describe('coupe 3D : panneaux des espaces de la coupe 2D', () => {
 
 describe('coupe 3D : nuages et trajectoire comme la 2D', () => {
     const profile = { points: route(21) };
-    const niveaux = [{ altFt: 2500, cover: 80 }, { altFt: 5000, cover: 90 }];
-    test('bandes de nuages à la base de la 2D, sous le plafond seulement', () => {
+    const niveaux = [{ hPa: 925, altFt: 2500, cover: 80 }, { hPa: 850, altFt: 5000, cover: 90 }];
+    test('nuages dessinés comme la 2D sur la face avant, sans dalle ; base écrite à la base de la 2D, sous le plafond', () => {
         const s = construireCoupe({ profile, cruiseFt: 3000, plafondFt: 6000, nuages: { samples: [{ frac: 0.2, levels: niveaux }, { frac: 0.8, levels: niveaux }] } });
-        assert.equal(s.dalles.length, 2);
-        assert.equal(s.dalles[0].baseFt, 2500);
-        assert.ok(proche(zMin(s.dalles[0].faces.flat()), hauteurScene(2500, s.exag)));
-        assert.ok(proche(zMax(s.dalles[0].faces.flat()), hauteurScene(2500 + EPAISSEUR_NUAGE_FT, s.exag)));
+        assert.equal(s.dalles, undefined);
+        assert.ok(s.nuages.length > 0 && s.nuages.every(n => n.sous.length && n.sous.every(f => f.points.length >= 3)));
         const y0 = s.repere.versXY(profile.points[0].lat, profile.points[0].lon)[1];
-        assert.ok(proche(Math.max(...s.dalles[0].faces.flat().map(p => p[1] - y0)), s.profondeurKm, 1e-6), 'bande de nuages en dalle jusqu\'à la face arrière');
+        const ys = s.nuages.flatMap(n => n.sous.flatMap(f => f.points.map(p => Math.abs(p[1] - y0))));
+        assert.ok(Math.max(...ys) < s.profondeurKm, 'nuages à plat sur la face avant, pas en épaisseur');
+        const zs = s.nuages.flatMap(n => n.sous.flatMap(f => f.points.map(p => p[2])));
+        assert.ok(Math.max(...zs) <= hauteurScene(6000, s.exag) + 1e-9, 'rogné au plafond de la coupe');
         const txt = s.textes.filter(t => t.style === 'nuage');
         assert.deepEqual(txt.map(t => t.texte), ['2.500 ft', '2.500 ft']);
         assert.ok(proche(txt[0].ancre[2], hauteurScene(2500, s.exag)) && txt[0].couleur);
-        assert.deepEqual(s.dalles.map(d => [d.f0, d.f1]), [[0, 0.5], [0.5, 1]]);
-        assert.deepEqual(construireCoupe({ profile, cruiseFt: 3000, plafondFt: 6000, nuages: { samples: [{ frac: 0.4, levels: niveaux }] } }).dalles.map(d => [d.f0, d.f1]), [[0, 1]]);
         const haut = construireCoupe({ profile, cruiseFt: 3000, plafondFt: 2000, nuages: { samples: [{ frac: 0.5, levels: niveaux }] } });
-        assert.equal(haut.dalles.length, 0);
-        assert.equal(construireCoupe({ profile, cruiseFt: 3000, nuages: { samples: [] } }).dalles.length, 0);
+        assert.equal(haut.textes.filter(t => t.style === 'nuage').length, 0);
+        assert.equal(construireCoupe({ profile, cruiseFt: 3000, nuages: { samples: [] } }).nuages.length, 0);
+        assert.equal(construireCoupe({ profile, cruiseFt: 3000 }).nuages.length, 0);
+    });
+    test('formes de nuages seulement pour une couverture, aucune sans couverture', () => {
+        const ciel = construireCoupe({ profile, cruiseFt: 3000, plafondFt: 6000, nuages: { samples: [0, 0.5, 1].map(frac => ({ frac, levels: [{ hPa: 925, altFt: 2500, cover: 0 }, { hPa: 850, altFt: 5000, cover: 5 }] })) } });
+        assert.equal(ciel.nuages.length, 0);
+        const couvert = construireCoupe({ profile, cruiseFt: 3000, plafondFt: 6000, nuages: { samples: [0, 0.5, 1].map(frac => ({ frac, levels: [{ hPa: 925, altFt: 2500, cover: 100 }] })) } });
+        assert.ok(couvert.nuages.length > 0);
+    });
+    test('un point du graphique des nuages tombe sur la face avant : fraction f à la distance, altitude h à la hauteur', () => {
+        const s = construireCoupe({ profile, cruiseFt: 3000, plafondFt: 6000 });
+        const { largeur: W, hauteur: H } = GRAPHIQUE_NUAGES;
+        const au = (f, ft) => pointGraphiqueSurCoupe([f * W, H * (6000 - ft) / (6000 - s.plancherFt)], s.chemin, s.exag, 6000, s.plancherFt);
+        [0, 0.3, 0.5, 1].forEach(f => {
+            const pos = positionSurChemin(s.chemin, f);
+            const p = au(f, 3000);
+            assert.ok(proche(p[0], pos.p[0], 1e-9) && proche(p[1], pos.p[1], 1e-9));
+            assert.ok(proche(p[2], hauteurScene(3000, s.exag), 1e-9));
+        });
+        assert.ok(proche(au(0.5, 6000)[2], hauteurScene(6000, s.exag), 1e-9), 'haut du graphique = plafond de la coupe');
+        assert.ok(proche(au(0.5, s.plancherFt)[2], hauteurScene(s.plancherFt, s.exag), 1e-9));
+        const nuages = { samples: [0, 0.5, 1].map(frac => ({ frac, levels: [{ hPa: 925, altFt: 3000, cover: 100 }] })) };
+        const avecNuages = construireCoupe({ profile, cruiseFt: 3000, plafondFt: 6000, nuages });
+        const zs = avecNuages.nuages.flatMap(n => n.sous.flatMap(f => f.points.map(p => p[2])));
+        assert.ok(zs.some(z => Math.abs(z - hauteurScene(3000, s.exag)) < hauteurScene(600, s.exag)), 'nuages autour de l\'altitude du niveau');
+        assert.ok(avecNuages.nuages.every(n => n.sous.every(g => proche(Math.hypot(g.normale[0], g.normale[1]), 1, 1e-9))), 'normale de la branche pour masquer les nuages vus de dos');
+        assert.deepEqual(nuagesSurCoupe(nuages, avecNuages.chemin, avecNuages.exag, 6000, avecNuages.plancherFt), avecNuages.nuages);
     });
     test('trajectoire sur le rideau : altitude du profil de vol, couleur de la marge', () => {
         const leg = [[0, 500], [0.2, 1200], [0.8, 1200], [1, 500]];

@@ -153,6 +153,7 @@ const PRECACHE = [
     'js/night-mode.js',
     'js/notam-hazards.js',
     'js/notam.js',
+    'js/nuages-formes.js',
     'js/oaci-radionav.js',
     'js/oaci-symbols.js',
     'js/obstacles-route-ui.js',

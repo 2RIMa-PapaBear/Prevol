@@ -3,6 +3,7 @@ import { ELEVATION_VUE_COUPE, LIGNE_TEXTE_PX } from './scene-3d-commun.js';
 import { RDP_COLOR } from './espaces-decodage.js';
 import { themeTokens } from './night-mode.js';
 import { I18N, state } from './core.js';
+import { COULEURS_NUAGE, LARGEUR_CONTOUR_NUAGE } from './nuages-formes.js';
 
 const AZIMUT_DEPART = 200;
 const ELEVATION_DEPART = 30;
@@ -31,7 +32,7 @@ const ALPHA_CONTOUR = 0.07;
 const LARGEUR_TRAJECTOIRE = 4;
 const BIAIS_TRAJECTOIRE = 1.5;
 const BIAIS_ARETE = 0.3;
-const ALPHA_NUAGE = 0.3;
+const BIAIS_NUAGE = 1;
 const POINTILLE = [4, 3];
 const ALPHA_ARRIERE = 0.5;
 const SEUIL_FACE_TEXTE = 0.2;
@@ -362,8 +363,11 @@ export function elementsDessin(scene, cam, palette = {}) {
         if (faceCachee(f, cam)) return;
         faces.push({ points3D: f.coins, type: 'relief', couleur: couleurRelief(f, plat, paliers), alpha: 1, trait: null });
     });
-    (scene.dalles || []).forEach(d => {
-        d.faces.forEach(pts => faces.push({ points3D: pts, type: 'dalle', couleur: palette.nuage || 'rgb(148,163,184)', alpha: ALPHA_NUAGE, trait: null }));
+    (scene.nuages || []).forEach(n => {
+        const visibles = formes => formes.filter(f => faceTexteVisible(f, cam));
+        const sous = visibles(n.sous);
+        if (!sous.length) return;
+        faces.push({ nuage: true, points3D: sous.map(f => f.ancre), biais: BIAIS_NUAGE, type: 'nuage', couleur: null, alpha: 1, trait: null, formes: { sous, ombre: visibles(n.ombre), ombreFoncee: visibles(n.ombreFoncee || []) } });
     });
     const traj = scene.trajectoire;
     if (traj) {
@@ -383,7 +387,18 @@ export function elementsDessin(scene, cam, palette = {}) {
         const d = f.points3D.map(p => profondeurBrute(p, cam));
         return d.reduce((a, b) => a + b, 0) / d.length - (f.biais || 0);
     };
+    const projeterForme = f => {
+        const q = f.points.map(p => projeter(p, cam));
+        return q.every(x => x.devant) ? q.map(x => [x.x, x.y]) : null;
+    };
     const projeterElement = f => {
+        if (f.nuage) {
+            const { points3D, biais, formes, ...reste } = f;
+            const ecran = liste => liste.map(projeterForme).filter(Boolean);
+            const sous = ecran(formes.sous);
+            if (!sous.length) return null;
+            return { ...reste, formes: { sous, ombre: ecran(formes.ombre), ombreFoncee: ecran(formes.ombreFoncee) } };
+        }
         const points = f.ligne ? projeterSegment(f.points3D[0], f.points3D[1], cam) : projeterPolygone(f.points3D, cam);
         if (!points || points.length < (f.ligne ? 2 : 3)) return null;
         const { points3D, biais, ...reste } = f;
@@ -429,8 +444,40 @@ function trace(ctx, points) {
     ctx.closePath();
 }
 
+function traceFormes(ctx, formes) {
+    ctx.beginPath();
+    formes.forEach(pts => {
+        pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+        ctx.closePath();
+    });
+}
+
+function dessinerNuage(ctx, e) {
+    ctx.globalAlpha = 1;
+    traceFormes(ctx, e.formes.sous);
+    ctx.strokeStyle = ctx.fillStyle = COULEURS_NUAGE.contour;
+    ctx.lineWidth = LARGEUR_CONTOUR_NUAGE;
+    ctx.stroke();
+    ctx.fill();
+    ctx.fillStyle = COULEURS_NUAGE.fond;
+    ctx.fill();
+    ctx.save();
+    ctx.clip();
+    [[e.formes.ombre, COULEURS_NUAGE.ombre], [e.formes.ombreFoncee, COULEURS_NUAGE.ombreFoncee]].forEach(([liste, couleur]) => {
+        if (!liste.length) return;
+        traceFormes(ctx, liste);
+        ctx.fillStyle = couleur;
+        ctx.fill();
+    });
+    ctx.restore();
+}
+
 function dessinerElements(ctx, elements) {
     elements.forEach(e => {
+        if (e.nuage) {
+            dessinerNuage(ctx, e);
+            return;
+        }
         if (e.ligne) {
             ctx.beginPath();
             ctx.moveTo(e.points[0][0], e.points[0][1]);
@@ -661,7 +708,7 @@ export function monterVue3d(conteneur, scene, { onSurvol = null } = {}) {
         ctx.lineJoin = 'round';
         ecran = elementsDessin(scene, cam, {
             paliers: Array.isArray(T.relief) ? T.relief.map(([ft, hex]) => [ft, rgbDeHex(hex)]) : null,
-            solFond: T.grid, grille: T.gridStrong, repere: T.gridStrong, echelle: T.dim, nuage: T.muted,
+            solFond: T.grid, grille: T.gridStrong, repere: T.gridStrong, echelle: T.dim,
         });
         dessinerElements(ctx, ecran);
         dessinerTextes(ctx, textesEcran(scene, cam, kTexte, mesurer), T, scene, taille, dpr);

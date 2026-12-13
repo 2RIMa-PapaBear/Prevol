@@ -20,7 +20,7 @@ const sceneTest = () => ({
         { id: 'a', nom: 'TMA A', texte: 'TMA A · D · 3500 ft–FL115', couleur: '#0570C3', faces: [carre(0, 0, 1), carre(0, 0, 2)], centre: [0, 0, 1.5] },
         { id: 'b', nom: 'CTR B', texte: 'CTR B · D', couleur: '#DC2626', faces: [carre(3, 3, 1)], centre: [3, 3, 1] },
     ],
-    dalles: [],
+    nuages: [],
     trajectoire: { axe: [[[-1, 0, 1], [1, 0, 1]]], couleurs: ['#4ADE80'] },
     survol: { profilPoints: [{ frac: 0 }, { frac: 0.5 }, { frac: 1 }] },
 });
@@ -50,12 +50,12 @@ describe('elementsDessin', () => {
         els.filter(e => e.type === 'relief').forEach(e => assert.equal(e.alpha, 1));
         els.forEach(e => e.points.forEach(([x, y]) => assert.ok(Number.isFinite(x) && Number.isFinite(y))));
     });
-    test('ruban coloré par la marge, scène sans trajectoire ni dalle acceptée', () => {
+    test('ruban coloré par la marge, scène sans trajectoire ni nuage acceptée', () => {
         const els = elementsDessin(sceneTest(), cam(), {});
         assert.match(els.find(e => e.type === 'ruban').couleur, /^rgb\(74,222,128\)$/);
         const s = sceneTest();
         delete s.trajectoire;
-        delete s.dalles;
+        delete s.nuages;
         assert.ok(elementsDessin(s, cam(), {}).length > 0);
     });
 });
@@ -183,13 +183,16 @@ describe('coupe sur le tracé', () => {
         const alphas = new Set(aretes.map(a => a.trait.alpha));
         assert.ok([...alphas].some(x => alphas.has(x / 2)), 'contour de la face arrière atténué');
     });
-    test('nuages du rideau en bandes grises, relief inconnu en gris neutre', () => {
-        const niveaux = [{ altFt: 2500, cover: 80 }];
-        const scene = construireCoupe({ profile: { points: routeVers(48, 3.5), noTerrain: true }, cruiseFt: 3000, plafondFt: 4000, nuages: { samples: [{ frac: 0.5, levels: niveaux }] } });
-        const { c } = camDe(scene, 900, 400);
-        const els = elementsDessin(scene, c, { nuage: 'rgb(1,2,3)', paliers: [[0, [0, 200, 0]], [9000, [200, 0, 0]]] });
-        const dalles = els.filter(e => e.type === 'dalle');
-        assert.ok(dalles.length > 0 && dalles.every(d => d.couleur === 'rgb(1,2,3)' && d.trait === null));
+    test('nuages du rideau dessinés comme la 2D (plus de dalles grises), relief inconnu en gris neutre', () => {
+        const niveaux = [{ hPa: 925, altFt: 2500, cover: 80 }];
+        const scene = construireCoupe({ profile: { points: routeVers(48, 3.5), noTerrain: true }, cruiseFt: 3000, plafondFt: 4000, nuages: { samples: [0, 0.5, 1].map(frac => ({ frac, levels: niveaux })) } });
+        const { c, etat } = camDe(scene, 900, 400);
+        const els = elementsDessin(scene, c, { paliers: [[0, [0, 200, 0]], [9000, [200, 0, 0]]] });
+        assert.equal(els.filter(e => e.type === 'dalle').length, 0);
+        const nuages = els.filter(e => e.type === 'nuage');
+        assert.ok(nuages.length > 0 && nuages.every(n => n.nuage && n.formes.sous.length && n.formes.sous.every(f => f.length >= 3 && f.every(([x, y]) => Number.isFinite(x) && Number.isFinite(y)))));
+        const dos = camera({ azimut: etat.azimut + 180, elevation: etat.elevation, distance: etat.distance, cible: c.cible, focale: c.focale, cx: 450, cy: 200 });
+        assert.equal(elementsDessin(scene, dos, {}).filter(e => e.type === 'nuage').length, 0, 'nuages cachés sur une branche vue de dos');
         const connu = construireCoupe({ profile: { points: routeVers(48, 3.5) }, cruiseFt: 3000, plafondFt: 4000 });
         const relief = sc => elementsDessin(sc, c, { paliers: [[0, [0, 200, 0]], [9000, [200, 0, 0]]] }).find(e => e.type === 'relief').couleur;
         assert.notEqual(relief(scene), relief(connu));
