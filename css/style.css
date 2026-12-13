@@ -4816,3 +4816,10 @@ html.theme-light .azba-etat { color: var(--c-warn); }
 html.theme-light .vue-3d { background: #FFFFFF; }
 html.theme-light .vue-3d-legende { background: rgba(255, 255, 255, 0.92); color: #334155; }
 html.theme-light .vue-3d-legende .vue-3d-indispo { color: #92400E; }
+.elev-title { display: flex; justify-content: flex-end; align-items: center; min-height: 0; }
+.elev-bascule-3d { padding: var(--sp-1) var(--sp-3); border: 1px solid var(--border-color); border-radius: var(--radius-md); background: var(--inner-bg); color: var(--text-muted); font-family: 'DM Mono', monospace; font-size: var(--fs-legende); font-weight: 600; cursor: pointer; }
+.elev-bascule-3d[aria-pressed="true"] { color: var(--text-color); border-color: var(--text-muted); }
+.elev-3d { position: relative; }
+.elev-3d-message { padding: var(--sp-4); color: var(--text-muted); font-size: var(--fs-corps); text-align: center; }
+.elev-3d-bulle { position: absolute; top: var(--sp-2); right: var(--sp-2); padding: var(--sp-1) var(--sp-2); border-radius: 6px; background: var(--inner-bg); border: 1px solid var(--border-color); color: var(--text-muted); font-size: var(--fs-legende); font-family: 'DM Mono', monospace; pointer-events: none; max-width: 60%; }
+.elev-3d-bulle[hidden] { display: none; }

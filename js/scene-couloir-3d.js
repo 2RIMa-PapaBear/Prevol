@@ -333,3 +333,24 @@ export function pointProche(scene, frac) {
     }
     return { frac, solFt, altFt, margeFt: altFt - solFt, zones };
 }
+
+export function assemblerDonneesCoupe(etat) {
+    const profile = etat?.profile;
+    if (!profile?.points?.length) return null;
+    return {
+        profile,
+        waypoints: etat.waypoints || null,
+        legProfilePts: Array.isArray(etat.legProfilePts) && etat.legProfilePts.length ? etat.legProfilePts : null,
+        cruiseFt: Number.isFinite(etat.cruiseFt) ? etat.cruiseFt : 0,
+        nuages: etat.nuages || null,
+        clearanceRegFt: etat.clearanceRegFt,
+        clearanceLegalFt: etat.clearanceLegalFt,
+    };
+}
+
+export function pointsEchantillonCoupe(profile, waypoints = null) {
+    const pts = pointsValides(profile?.points);
+    if (!pts.length) return [];
+    const repere = repereDe(pts);
+    return pointsEchantillonCouloir(branchesCouloir(pts, waypoints, repere), repere);
+}

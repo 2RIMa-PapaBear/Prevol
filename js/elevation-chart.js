@@ -1,6 +1,6 @@
 import { themeTokens } from './night-mode.js';
 import { state, I18N } from './core.js';
-import { horLabel, isRdpZone } from './airspace-profile.js';
+import { horLabel, isRdpZone, routeBbox } from './airspace-profile.js';
 import { chartTopFt, chartStepFt, flightProfilePoints, profileLengthKm, altitudeOnProfile, clearanceColor } from './route-elevation.js';
 import {
     cloudTopFt, coverClass, chartCeilingFt, cloudBaseFt, cloudBaseColor, interpLevelValue, windAtAltitude,
@@ -42,6 +42,106 @@ let _cbGroupes = [];
 let _nuagesIndex = [];
 let _nuagesImg = null;
 let _cloudVersion = 0;
+let _vue3d = null;
+let _jeton3d = 0;
+let _hote3d = null;
+let _bulle3d = null;
+let _bouton3d = null;
+let _conteneur = null;
+function _t(cle) {
+    return (I18N[state.lang] || I18N.fr)[cle];
+}
+export function donneesCoupe() {
+    if (!_profile?.points?.length) return null;
+    return {
+        profile: _profile,
+        waypoints: _waypoints,
+        legProfilePts: _fpPts,
+        cruiseFt: _cruiseFt,
+        nuages: _clouds,
+        clearanceRegFt: _clearanceRegFt,
+        clearanceLegalFt: _clearanceLegalFt,
+    };
+}
+function _majBouton3d() {
+    if (!_bouton3d) return;
+    const en3d = _hote3d !== null;
+    _bouton3d.textContent = _t(en3d ? 'vue2dBouton' : 'vue3dBouton');
+    _bouton3d.setAttribute('aria-pressed', en3d ? 'true' : 'false');
+}
+function _quitter3d() {
+    _jeton3d++;
+    if (_vue3d) { _vue3d.detruire(); _vue3d = null; }
+    if (_hote3d) { _hote3d.remove(); _hote3d = null; }
+    _bulle3d = null;
+    if (_canvas) _canvas.style.display = 'block';
+    if (_cloudRow) _cloudRow.style.display = '';
+    _majBouton3d();
+}
+function _bulleSurvol3d(info) {
+    if (!_bulle3d) return;
+    if (!info || _noTerrain) { _bulle3d.hidden = true; return; }
+    const nm = Math.round(info.frac * _distTotalKm / 1.852);
+    const marge = Math.round(info.margeFt);
+    _bulle3d.replaceChildren();
+    const ligne = (txt, couleur) => {
+        const d = document.createElement('div');
+        d.textContent = txt;
+        if (couleur) d.style.color = couleur;
+        _bulle3d.appendChild(d);
+    };
+    ligne(`${Math.round(info.solFt)} ft`, '#FB923C');
+    ligne(`${nm} NM`);
+    ligne(marge >= 0 ? `+${marge} ft` : `${marge} ft`, clearanceColor(marge, _clearanceRegFt, _clearanceLegalFt));
+    if (info.zones?.length) ligne(info.zones.join(', '));
+    _bulle3d.hidden = false;
+}
+async function _entrer3d() {
+    const jeton = ++_jeton3d;
+    const brut = donneesCoupe();
+    if (!brut || !_conteneur) return;
+    const hote = document.createElement('div');
+    hote.className = 'elev-3d';
+    const msg = document.createElement('div');
+    msg.className = 'elev-3d-message';
+    msg.textContent = _t('vue3dChargement');
+    hote.appendChild(msg);
+    _hote3d = hote;
+    if (_canvas) _canvas.style.display = 'none';
+    if (_cloudRow) _cloudRow.style.display = 'none';
+    _conteneur.appendChild(hote);
+    _majBouton3d();
+    try {
+        const [ui, scn, aps, ter] = await Promise.all([
+            import('./vue-3d-ui.js'), import('./scene-couloir-3d.js'), import('./airspaces.js'), import('./terrain-tiles.js'),
+        ]);
+        if (jeton !== _jeton3d) return;
+        const donnees = scn.assemblerDonneesCoupe(brut);
+        const bbox = routeBbox(donnees.profile.points, 0.1);
+        const espaces = bbox ? await aps.fetchAirspacesForBbox(bbox[0], bbox[1], bbox[2], bbox[3]).catch(() => []) : [];
+        if (jeton !== _jeton3d) return;
+        const echantillon = scn.pointsEchantillonCoupe(donnees.profile, donnees.waypoints);
+        const metres = await ter.sampleElevationsTerrarium(echantillon).catch(() => null);
+        if (jeton !== _jeton3d) return;
+        const altitudes = Array.isArray(metres) ? metres.map(m => Number.isFinite(m) ? m * 3.28084 : null) : null;
+        const scene = scn.construireCouloir({ ...donnees, espaces: espaces || [], altitudes });
+        msg.remove();
+        _bulle3d = document.createElement('div');
+        _bulle3d.className = 'elev-3d-bulle';
+        _bulle3d.hidden = true;
+        hote.appendChild(_bulle3d);
+        _vue3d = ui.monterVue3d(hote, scene, {
+            type: 'couloir',
+            onSurvol: (s) => _bulleSurvol3d(s && Number.isFinite(s.frac) ? scn.pointProche(scene, s.frac) : null),
+        });
+    } catch (e) {
+        if (jeton === _jeton3d) _quitter3d();
+    }
+}
+function _basculer3d() {
+    if (_hote3d) _quitter3d();
+    else _entrer3d();
+}
 function _resetNuages(sec) {
     _clouds = sec;
     _cloudHi = null;
@@ -60,6 +160,7 @@ export function renderElevationChart(containerId, profile, cruiseAltFt, fromIcao
         return;
     }
 
+    _quitter3d();
     container.style.display = 'block';
     _profile = profile;
     _noTerrain = !!profile.noTerrain;
@@ -71,6 +172,7 @@ export function renderElevationChart(containerId, profile, cruiseAltFt, fromIcao
     _zoomMax = null;
     _hoverFrac = null;
     _hoverY = null;
+    _fpPts = null;
     _resetNuages(null);
     _legProfile = (Array.isArray(legProfile) && legProfile.length && legProfile.every(l => Number.isFinite(l?.altFt)))
         ? legProfile.map(l => ({ ...l }))
@@ -98,6 +200,7 @@ export function setCloudSection(sec, profileRef) {
 }
 export function _debugScale() { return _lastScale; }
 export function clearElevationChart(containerId) {
+    _quitter3d();
     const container = document.getElementById(containerId);
     if (container) container.style.display = 'none';
     if (_canvas && _canvas.parentElement === container) {
@@ -107,6 +210,9 @@ export function clearElevationChart(containerId) {
         _ctx = null;
     }
     _profile = null;
+    _fpPts = null;
+    _bouton3d = null;
+    _conteneur = null;
     _legProfile = null;
     _resetNuages(null);
     _cloudRow = null;
@@ -120,6 +226,13 @@ function _ensureCanvas(container) {
     const title = document.createElement('div');
     title.className = 'elev-title';
     title.style.cssText = 'font-size:var(--fs-legende); color:var(--text-muted); margin-bottom:4px; font-weight:600;';
+    _conteneur = container;
+    _bouton3d = document.createElement('button');
+    _bouton3d.type = 'button';
+    _bouton3d.className = 'elev-bascule-3d';
+    _bouton3d.addEventListener('click', _basculer3d);
+    title.appendChild(_bouton3d);
+    _majBouton3d();
 
     _canvas = document.createElement('canvas');
     _canvas.id = 'elevation-canvas';

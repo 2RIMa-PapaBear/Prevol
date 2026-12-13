@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { espaceRetenuCoupe } from '../js/airspace-profile.js';
 import { hauteurScene } from '../js/scene-3d-commun.js';
 import { altitudeOnProfile } from '../js/route-elevation.js';
-import { branchesCouloir, pointsEchantillonCouloir, construireCouloir, pointProche, MAX_FACETTES } from '../js/scene-couloir-3d.js';
+import { branchesCouloir, pointsEchantillonCouloir, construireCouloir, pointProche, assemblerDonneesCoupe, MAX_FACETTES } from '../js/scene-couloir-3d.js';
 
 const KM_NM = 1.852;
 const route = (n, lonFin = 2.5, lat = 45) => Array.from({ length: n }, (_, i) => ({ lat, lon: 2 + (lonFin - 2) * i / (n - 1), elevFt: 500, frac: i / (n - 1) }));
@@ -140,5 +140,30 @@ describe('couloir 3D : nuages, trajectoire, survol', () => {
         assert.equal(p.margeFt, 3500);
         assert.deepEqual(p.zones, ['TMA TEST']);
         assert.deepEqual(pointProche(scene, 0.05).zones, []);
+    });
+});
+
+describe('coupe 3D : assemblerDonneesCoupe', () => {
+    test('sans profil : null', () => {
+        assert.equal(assemblerDonneesCoupe(null), null);
+        assert.equal(assemblerDonneesCoupe({ profile: { points: [] } }), null);
+    });
+    test('état de la coupe repris tel quel, valeurs par défaut sûres', () => {
+        const profile = { points: route(5) };
+        const d = assemblerDonneesCoupe({ profile, waypoints: null, legProfilePts: [], cruiseFt: NaN, nuages: undefined, clearanceRegFt: 1000, clearanceLegalFt: 0 });
+        assert.equal(d.profile, profile);
+        assert.equal(d.legProfilePts, null);
+        assert.equal(d.cruiseFt, 0);
+        assert.equal(d.nuages, null);
+        assert.equal(d.clearanceRegFt, 1000);
+        const e = assemblerDonneesCoupe({ profile, legProfilePts: [[0, 3000], [1, 3000]], cruiseFt: 3000 });
+        assert.deepEqual(e.legProfilePts, [[0, 3000], [1, 3000]]);
+        assert.equal(e.cruiseFt, 3000);
+    });
+    test('les données alimentent construireCouloir', () => {
+        const d = assemblerDonneesCoupe({ profile: { points: route(5) }, cruiseFt: 3000, clearanceRegFt: 1000, clearanceLegalFt: 0 });
+        const s = construireCouloir({ ...d, espaces: [], altitudes: null });
+        assert.equal(s.reliefPlat, true);
+        assert.ok(s.relief.facettes.length > 0);
     });
 });
