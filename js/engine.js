@@ -838,7 +838,7 @@ export function renderWindCompass(containerId, windStr, runways = null, forcedId
     if (rwyList.length > 1 || rwyList.some(r => r.closed)) {
         bubblesHtml = rwyList.map(rwy => {
             const isActive = bestRwy && bestRwy.id === rwy.id;
-            const bg = isActive ? 'rgba(74, 222, 128, 0.15)' : 'rgba(30, 41, 59, 0.5)';
+            const bg = isActive ? 'rgb(var(--rgb-vert) / 0.15)' : 'rgba(30, 41, 59, 0.5)';
             const col = isActive ? 'var(--c-ok-text, var(--c-ok))' : '#94A3B8';
             const border = rwy.closed ? 'var(--c-bad)' : isActive ? 'var(--c-ok)' : T.grid;
             // Piste fermée par NOTAM : signalée, et retenue seulement si le pilote la choisit lui-même.

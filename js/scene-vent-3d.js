@@ -9,6 +9,19 @@ const rgb = c => `rgb(${c.join(',')})`;
 const norm360 = d => ((d % 360) + 360) % 360;
 const demiLongueurPiste = rayon => rayon * 0.82;
 
+export const COULEURS_ALERTE = { ok: VERT, attention: ORANGE, danger: ROUGE };
+
+export function teinteTheme(couleur, palette) {
+    if (!palette) return couleur;
+    const enTableau = Array.isArray(couleur);
+    const m = enTableau ? couleur : String(couleur ?? '').match(/^rgb\((\d+),\s*(\d+),\s*(\d+)\)$/)?.slice(1).map(Number);
+    if (!m) return couleur;
+    const cle = Object.keys(COULEURS_ALERTE).find(k => COULEURS_ALERTE[k].every((v, i) => v === m[i]));
+    const theme = cle && palette[cle];
+    if (!theme) return couleur;
+    return enTableau ? theme : rgb(theme);
+}
+
 export function couleurVitesse(kt) {
     if (!(kt >= 6)) return GRIS;
     if (kt < 12) return VERT;

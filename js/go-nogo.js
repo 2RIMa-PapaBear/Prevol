@@ -646,7 +646,7 @@ export function renderGoNoGo() {
         const libelle = libelleDepliage(result.reasons.length, result.reasons.some(r => splitReason(r.text).detail), _bandeauOuvert, isFr);
         if (libelle) reasonsHtml += `<button type="button" class="go-nogo-deplier" aria-expanded="${_bandeauOuvert}">${escapeHtml(libelle)} <span aria-hidden="true">${_bandeauOuvert ? '▴' : '▾'}</span></button>`;
     } else if (result.verdict === 'GO') {
-        reasonsHtml = `<div style="margin-top:6px; padding:6px 8px; font-size:var(--fs-legende); color:rgba(74,222,128,0.9); display:flex; align-items:center; gap:6px;">
+        reasonsHtml = `<div style="margin-top:6px; padding:6px 8px; font-size:var(--fs-legende); color:var(--c-ok); display:flex; align-items:center; gap:6px;">
             <span style="width:6px; height:6px; border-radius:50%; background:var(--c-ok); flex-shrink:0;"></span>
             ${isFr ? 'Tous les paramètres sont au vert.' : 'All parameters are green.'}
         </div>`;

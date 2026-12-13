@@ -279,7 +279,7 @@ export function creerSaisieDossier() {
             outilsHtml(btn, ico) {
                 const IB = 'padding:0 9px;display:flex;align-items:center;gap:4px;';
                 return btn('valider', isFr ? 'Valider les heures proposées (orange)' : 'Accept the suggested times (orange)',
-                    `${ico('check-check')}<span data-n style="font-size:var(--fs-legende);">0</span>`, IB + 'display:none;color:#F59E0B;border-color:rgba(245,158,11,.5);')
+                    `${ico('check-check')}<span data-n style="font-size:var(--fs-legende);">0</span>`, IB + 'display:none;color:var(--c-warn);border-color:rgb(var(--rgb-ambre) / .5);')
                     + btn('raz', isFr ? 'Remettre les heures à zéro' : 'Clear all times', ico('timer-reset'), IB)
                     + btn('annuler', isFr ? 'Effacer le dernier trait' : 'Undo last stroke', ico('undo-2'), IB + 'display:none;')
                     + btn('stylo', isFr ? 'Écrire à main levée (stylet ou doigt)' : 'Freehand writing (stylus or finger)', ico('pen-line'), IB);

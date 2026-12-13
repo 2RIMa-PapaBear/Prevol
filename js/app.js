@@ -287,7 +287,7 @@ function _chercherNomAeroport(icao, validityStr) {
     const warningDiv = document.getElementById('lbl-warning');
     if (warningDiv) {
         warningDiv.innerHTML = state.warningMessage
-            ? `<span style="color:var(--danger);font-size:0.9em;background:rgba(239, 68, 68, 0.1);padding:3px 8px;border-radius:4px;display:inline-block;margin-top:6px;border:1px solid rgba(239, 68, 68, 0.3);"><i data-lucide="alert-triangle" class="icon-sm"></i> ${escapeHtml(state.warningMessage)}</span>`
+            ? `<span style="color:var(--danger);font-size:0.9em;background:rgb(var(--rgb-rouge) / 0.1);padding:3px 8px;border-radius:4px;display:inline-block;margin-top:6px;border:1px solid rgb(var(--rgb-rouge) / 0.3);"><i data-lucide="alert-triangle" class="icon-sm"></i> ${escapeHtml(state.warningMessage)}</span>`
             : '';
         if (window.lucide) window.lucide.createIcons();
     }

@@ -1290,7 +1290,7 @@ export function createAirspaceController(map) {
                 <button class="precip-toggle precip-toggle-airspaces" aria-pressed="false" title="${isFr ? 'Espaces aériens (CTR, TMA, classes...)' : 'Airspaces (CTR, TMA, classes...)'}">
                     <i data-lucide="hexagon" style="width:14px;height:14px;"></i>
                     <span>${isFr ? 'Espaces' : 'Airspaces'}</span>
-                    <span class="airspace-count" style="display:none; font-size:11px; background:rgba(56,189,248,0.2); color:#38BDF8; padding:0 5px; border-radius:8px; margin-left:2px; font-weight:700;"></span>
+                    <span class="airspace-count" style="display:none; font-size:11px; background:rgb(var(--rgb-ciel) / 0.2); color:var(--c-info); padding:0 5px; border-radius:8px; margin-left:2px; font-weight:700;"></span>
                 </button>
             `;
             el.appendChild(group);

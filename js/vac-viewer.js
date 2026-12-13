@@ -335,7 +335,7 @@ function _buildOverlay({ title, subtitle, icon = 'map', badge = '', badgeOk = fa
             ${btn('minus', isFr ? 'Réduire' : 'Zoom out', '−', 'width:28px;')}
             <span data-vac="pct" style="font-family:'DM Mono',monospace;font-size:var(--fs-legende);color:var(--text-muted,#94A3B8);min-width:42px;text-align:center;">100%</span>
             ${btn('plus', isFr ? 'Agrandir' : 'Zoom in', '+', 'width:28px;')}
-            ${btn('close', isFr ? 'Fermer (Échap)' : 'Close (Esc)', '✕', 'width:28px;background:rgba(239,68,68,.12);border-color:rgba(239,68,68,.35);color:#EF4444;')}
+            ${btn('close', isFr ? 'Fermer (Échap)' : 'Close (Esc)', '✕', 'width:28px;background:rgb(var(--rgb-rouge) / .12);border-color:rgb(var(--rgb-rouge) / .35);color:var(--c-bad);')}
         </div>
         <div style="display:flex;align-items:center;justify-content:center;gap:8px;padding:6px 12px;background:var(--panel-bg,#0F172A);border-bottom:1px solid var(--border-color,rgba(255,255,255,.15));flex:0 0 auto;">
             ${btn('prev', isFr ? 'Page précédente' : 'Previous page', '‹', 'width:26px;')}

@@ -1,12 +1,7 @@
 import { state, I18N, memoGet } from './core.js';
 import { chargerModule } from './bandeaux.js';
 import { getAirportByICAO } from './terrains.js';
-import { isLightTheme } from './night-mode.js';
 import { aeroNightWindow } from './engine.js';
-function _statusColor(base) {
-    if (!isLightTheme()) return base;
-    return { '#10B981': '#047857', '#F59E0B': '#B45309', '#EF4444': '#B91C1C' }[base] || base;
-}
 
 let _updateInterval = null;
 let _currentIcao = null;
@@ -105,29 +100,29 @@ function render(lat, lon) {
     };
     const configs = {
         open: {
-            color: '#10B981',
-            bg: 'rgba(16, 185, 129, 0.12)',
+            color: 'var(--c-ok)',
+            bg: 'rgb(var(--rgb-vert) / 0.12)',
             icon: 'sun',
             label: isFr ? 'Fenêtre de vol ouverte' : 'Flight window open',
             detail: _formatRemaining(w.minutesLeft, isFr, false),
         },
         closing: {
-            color: '#F59E0B',
-            bg: 'rgba(245, 158, 11, 0.12)',
+            color: 'var(--c-warn)',
+            bg: 'rgb(var(--rgb-ambre) / 0.12)',
             icon: 'alert-triangle',
             label: isFr ? 'Fin de journée proche' : 'Daylight ending soon',
             detail: _formatRemaining(w.minutesLeft, isFr, true),
         },
         before: {
-            color: '#F59E0B',
-            bg: 'rgba(245, 158, 11, 0.12)',
+            color: 'var(--c-warn)',
+            bg: 'rgb(var(--rgb-ambre) / 0.12)',
             icon: 'sunrise',
             label: isFr ? "Pas encore en heures de jour" : 'Not yet in daylight',
             detail: isFr ? `Ouverture dans ${_mmss(w.minutesLeft)}` : `Opens in ${_mmss(w.minutesLeft)}`,
         },
         night: {
             color: 'var(--c-bad)',
-            bg: 'rgba(239, 68, 68, 0.12)',
+            bg: 'rgb(var(--rgb-rouge) / 0.12)',
             icon: 'moon',
             label: isFr ? 'Nuit aéronautique' : 'Aeronautical night',
             detail: isFr
@@ -137,7 +132,7 @@ function render(lat, lon) {
     };
 
     const cfg = configs[w.status] || configs.open;
-    const fg = _statusColor(cfg.color);
+    const fg = cfg.color;
 
     const srLabel = isFr ? 'Lever' : 'Sunrise';
     const ssLabel = isFr ? 'Coucher' : 'Sunset';

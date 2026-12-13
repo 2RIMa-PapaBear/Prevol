@@ -5,7 +5,8 @@ export const LONGUEUR_MANCHE = 3.6;
 export const RAYON_ENTREE = 0.42;
 export const RAYON_SORTIE = 0.2;
 export const RAYON_SOL = 3.2;
-const COTES = 16;
+const COTES = 28;
+export const SOUS_ANNEAUX = 4;
 const PAS_AFFAISSEMENT = 28;
 const AFFAISSEMENT_MAX = 85;
 const DEG = Math.PI / 180;
@@ -181,16 +182,47 @@ export function teinte(base, lumiere) {
     return `rgb(${base.map(c => Math.round(c * k)).join(',')})`;
 }
 
+const catmullRom = (p0, p1, p2, p3, t) => {
+    const t2 = t * t, t3 = t2 * t;
+    return [0, 1, 2].map(c => 0.5 * (2 * p1[c] + (p2[c] - p0[c]) * t + (2 * p0[c] - 5 * p1[c] + 4 * p2[c] - p3[c]) * t2 + (3 * p1[c] - p0[c] - 3 * p2[c] + p3[c]) * t3));
+};
+
+export function anneauxLisses(anneaux, sous = SOUS_ANNEAUX) {
+    if (anneaux.length < 2) return anneaux.map(a => ({ ...a, segment: 0 }));
+    const c = anneaux.map(a => a.centre);
+    const prolonger = (a, b) => soustraire(echelle(a, 2), b);
+    const avant = prolonger(c[0], c[1]), apres = prolonger(c[c.length - 1], c[c.length - 2]);
+    const point = i => (i < 0 ? avant : i >= c.length ? apres : c[i]);
+    const lisses = [];
+    for (let i = 0; i < anneaux.length - 1; i++) {
+        const a = anneaux[i], b = anneaux[i + 1];
+        for (let m = 0; m < sous; m++) {
+            const t = m / sous;
+            lisses.push({
+                centre: catmullRom(point(i - 1), a.centre, b.centre, point(i + 2), t),
+                rayon: a.rayon + (b.rayon - a.rayon) * t,
+                gonflage: a.gonflage + (b.gonflage - a.gonflage) * t,
+                axe: normer(ajouter(echelle(a.axe, 1 - t), echelle(b.axe, t))),
+                segment: i,
+            });
+        }
+    }
+    lisses.push({ ...anneaux[anneaux.length - 1], segment: anneaux.length - 2 });
+    return lisses;
+}
+
 export function construireScene(geo, cam, { capPiste = null, lumiere = LUMIERE, soleil = null } = {}) {
     const elements = [];
-    const anneaux = geo.anneaux.map(pointsAnneau);
+    const lisses = anneauxLisses(geo.anneaux);
+    const anneaux = lisses.map(pointsAnneau);
     for (let i = 0; i < anneaux.length - 1; i++) {
-        const base = i % 2 === 0 ? ROUGE : BLANC;
+        const segment = lisses[i].segment;
+        const base = segment % 2 === 0 ? ROUGE : BLANC;
         for (let j = 0; j < COTES; j++) {
             const k = (j + 1) % COTES;
             const coins = [anneaux[i][j], anneaux[i][k], anneaux[i + 1][k], anneaux[i + 1][j]];
             const milieu = echelle(coins.reduce(ajouter, [0, 0, 0]), 0.25);
-            const centreAxe = echelle(ajouter(geo.anneaux[i].centre, geo.anneaux[i + 1].centre), 0.5);
+            const centreAxe = echelle(ajouter(lisses[i].centre, lisses[i + 1].centre), 0.5);
             const normale = normer(soustraire(milieu, centreAxe));
             const interieur = scalaire(normale, soustraire(cam.position, milieu)) < 0;
             const eclairage = interieur
@@ -203,7 +235,7 @@ export function construireScene(geo, cam, { capPiste = null, lumiere = LUMIERE, 
                 points: ecran.map(p => [p.x, p.y]),
                 profondeur: ecran.reduce((s, p) => s + p.profondeur, 0) / 4,
                 couleur: teinte(base, eclairage),
-                segment: i,
+                segment,
                 interieur,
             });
         }

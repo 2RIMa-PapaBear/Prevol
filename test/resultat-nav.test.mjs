@@ -154,20 +154,20 @@ describe('Affichage du résultat de nav (htmlResultatNav)', () => {
         const h = rendu(p);
         assert.match(texte(h), /Altitude de croisière SOUS le relief — augmentez l'altitude/);
         assert.equal(cellule(h, 'Marge mini'), '-200 ft');
-        assert.match(h, /color:#EF4444;">\s*-200 ft/);
+        assert.match(h, /color:var\(--c-bad\);">\s*-200 ft/);
     });
 
     test('Marge réduite : avertissement orange, marge conseillée rappelée', () => {
         const p = { ...simple, elevationProfile: PROFIL, clearance: { minClearanceFt: 700, level: 'caution' } };
         const h = rendu(p);
         assert.match(texte(h), /Marge de franchissement réduite \(< 1000 ft conseillés\)/);
-        assert.match(h, /color:#F59E0B;">\s*\+700 ft/);
+        assert.match(h, /color:var\(--c-warn\);">\s*\+700 ft/);
     });
 
     test('Marge suffisante : vert, aucun avertissement', () => {
         const p = { ...simple, elevationProfile: PROFIL, clearance: { minClearanceFt: 1400, level: 'ok' } };
         const h = rendu(p);
-        assert.match(h, /color:#10B981;">\s*\+1400 ft/);
+        assert.match(h, /color:var\(--c-ok\);">\s*\+1400 ft/);
         assert.doesNotMatch(texte(h), /Marge de franchissement réduite|hauteur minimale/);
     });
 

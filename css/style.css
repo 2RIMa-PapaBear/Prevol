@@ -17,7 +17,7 @@
     --primary-sky: #0093FF;
     --tile-a: var(--primary-deep);
     --tile-b: var(--primary-sky);
-    --secondary: #F87171;
+    --secondary: var(--c-bad);
     --danger: #EF6464;
 
     /* Rampe encre : un graphite à peine bleuté, pour que la couleur vienne des données, pas des surfaces. */
@@ -88,11 +88,11 @@
     --ardoise-850: #111A2C;
     --ardoise-900: #0F172A;
     --bleu-200: #A9C4EE;
-    --ciel-400: #38BDF8;
-    --vert-400: #4ADE80;
+    --ciel-400: #60A5FA;
+    --vert-400: #86EFAC;
     --ambre-400: #FBBF24;
     --rouge-50: #FEF2F2;
-    --rouge-400: #F87171;
+    --rouge-400: #EF6464;
     --rouge-600: #DC2626;
     --rouge-700: #B91C1C;
     --sarcelle-700: #00695C;
@@ -124,18 +124,17 @@
     --rgb-abysse: 2 6 23;
     --rgb-ardoise: 148 163 184;
     --rgb-acier: 125 158 212;
-    --rgb-ciel: 56 189 248;
+    --rgb-ciel: 96 165 250;
     --rgb-bleu: 37 99 235;
     --rgb-pervenche: 91 141 239;
-    --rgb-vert: 74 222 128;
-    --rgb-emeraude: 16 185 129;
+    --rgb-vert: 134 239 172;
     --rgb-ambre: 251 191 36;
-    --rgb-orange: 245 158 11;
+    --rgb-orange: 251 191 36;
     --rgb-orange-vif: 249 115 22;
     --rgb-saumon: 232 160 130;
-    --rgb-rouge: 239 68 68;
-    --rgb-rouge-clair: 248 113 113;
-    --rgb-rouge-doux: 239 83 80;
+    --rgb-rouge: 239 100 100;
+    --rgb-rouge-clair: 239 100 100;
+    --rgb-rouge-doux: 239 100 100;
     --rgb-rose: 230 0 126;
     --rgb-violet: 168 85 247;
     /* Couleurs qui changent avec le thème (redéfinies sous html.theme-light) */
@@ -484,7 +483,7 @@ html.theme-light .widget-pill.icing-descent { background: #F5DFD2; color: #92400
 .dash-alert-row.warning { background: rgb(var(--rgb-orange) / 0.12); border-left: 3px solid var(--c-warn); color: var(--fg-warn, var(--c-warn)); }
 .dash-alert-row .alert-label { color: var(--ardoise-50); font-size: var(--fs-legende); font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
-.dash-alerts-ok { flex: 1; display: flex; align-items: center; justify-content: center; gap: 8px; color: var(--blanc); background: rgb(var(--rgb-emeraude) / 0.12); border: 1px dashed rgb(var(--rgb-emeraude) / 0.3); border-radius: var(--radius-md); font-size: var(--fs-legende); font-weight: 600; margin-top: 5px; padding: 10px; text-align: center; }
+.dash-alerts-ok { flex: 1; display: flex; align-items: center; justify-content: center; gap: 8px; color: var(--blanc); background: rgb(var(--rgb-vert) / 0.12); border: 1px dashed rgb(var(--rgb-vert) / 0.3); border-radius: var(--radius-md); font-size: var(--fs-legende); font-weight: 600; margin-top: 5px; padding: 10px; text-align: center; }
 
 .graph-container { flex: 1; overflow-x: auto; overflow-y: hidden; position: relative; background: var(--panel-bg); border: 1px solid rgb(var(--rgb-acier) / 0.18); border-radius: var(--radius-md); display: flex; align-items: center; justify-content: flex-start; width: 100%; cursor: crosshair; scrollbar-width: thin; scrollbar-color: rgb(var(--rgb-voile) / 0.15) transparent; }
 .graph-container::-webkit-scrollbar { height: 6px; }
@@ -2429,7 +2428,7 @@ html.theme-light .wb-dot-zf { background: var(--wb-empty, #475569); }
     text-align: center;
 }
 .wb-verdict.ok {
-    background: rgb(var(--rgb-emeraude) / 0.12);
+    background: rgb(var(--rgb-vert) / 0.12);
     border: 1px solid var(--c-ok);
     color: var(--fg-ok2, var(--c-ok));
 }
@@ -3745,7 +3744,7 @@ html.theme-light .neighbors-loading { background: rgba(255, 255, 255, 0.9); colo
 .data-age-badge.age-fresh { color: var(--fg-ok, var(--c-ok)); background: rgb(var(--rgb-vert) / 0.12); border-color: rgb(var(--rgb-vert) / 0.35); }
 .data-age-badge.age-aging { color: var(--fg-warn, var(--c-warn)); background: rgb(var(--rgb-ambre) / 0.12); border-color: rgb(var(--rgb-ambre) / 0.35); }
 .data-age-badge.age-old   { color: var(--fg-bad, var(--c-bad)); background: rgb(var(--rgb-rouge-clair) / 0.14); border-color: rgb(var(--rgb-rouge-clair) / 0.4); }
-html.theme-light .data-age-badge.age-fresh { color: var(--c-ok); background: rgba(34, 197, 94, 0.12); }
+html.theme-light .data-age-badge.age-fresh { color: var(--c-ok); background: rgb(var(--rgb-vert) / 0.12); }
 html.theme-light .data-age-badge.age-aging { color: var(--c-warn); background: rgba(245, 158, 11, 0.14); }
 html.theme-light .data-age-badge.age-old   { color: var(--c-bad); background: rgba(239, 68, 68, 0.12); }
 .ff-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }

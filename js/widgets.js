@@ -50,7 +50,7 @@ function _parseQnh(qnhStr) {
 
 // Une valeur ne prend de couleur que lorsqu'elle demande de l'attention : un vent faible
 // ou une visibilité VMC s'affichent en couleur de texte, comme la température.
-const _catTexte = (cat) => (cat === 'VMC' ? 'var(--text-color)' : CAT_COLORS[cat]);
+const _catTexte = (cat) => ({ VMC: 'var(--text-color)', MARGINAL: 'var(--cat-marginal)', IMC: 'var(--cat-imc)' })[cat] || CAT_COLORS[cat];
 function _renderVisiWidget(visiStr, nuageStr) {
     const tr = _tr();
     const el = document.getElementById('widget-visi');
@@ -91,7 +91,7 @@ async function _renderTempWidget(tempStr, nuageStr, icao) {
     if (Number.isFinite(td.temp) && Number.isFinite(td.dew) && td.dew > td.temp) {
         td.dew = null; td.spread = null;
     }
-    const spreadColor = (td.spread != null && td.spread <= 2) ? '#FBBF24' : 'var(--text-muted)';
+    const spreadColor = (td.spread != null && td.spread <= 2) ? 'var(--c-warn)' : 'var(--text-muted)';
     const carbLabelTip = tr.tipCarbChart
         .replace('{t}', td.temp)
         .replace('{td}', td.dew != null ? td.dew : '—')
@@ -218,7 +218,7 @@ function _renderQnhWidget(qnhStr) {
     if (!q) { _emptyWidget('widget-qnh', 'gauge', tr.lblWidgetQnh); return; }
     const diff = q.hpa - 1013;
     let color = 'var(--text-color)';
-    if (Math.abs(diff) >= 15) color = '#FBBF24';
+    if (Math.abs(diff) >= 15) color = 'var(--c-warn)';
     const subHtml = q.inhg ? `<div class="widget-row"><span class="widget-label">inHg</span><span class="widget-data">${q.inhg}</span></div>` : '';
     el.innerHTML = `<i data-lucide="gauge" class="widget-watermark"></i><div class="widget-title"><i data-lucide="gauge" class="widget-title-icon"></i>${tr.lblWidgetQnh}</div><div class="widget-body"><div class="widget-value" style="color:${color};">${q.hpa}<span class="widget-unit">hPa</span></div>${subHtml}</div>`;
     if (window.lucide) window.lucide.createIcons({ root: el });

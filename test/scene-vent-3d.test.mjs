@@ -4,7 +4,7 @@ import {
     composantesPiste, couleurTravers, sceneComposantes, angleCorrection, placerAvion, sceneAvion,
     cisaillements, sceneAltitude, scenePistes, dansPolygone, pisteSousPointeur, cameraSeuil,
     interpolerVent, lignesCartouche, cotesComposantes, soleilDansLaVue, capVrai, optionsVueSeuil, REGLAGES_SEUIL_APPLI, FORMATS_SEUIL, boiteDe, recouvre, placerEtiquettes, REGLAGES_COMPOSANTES, trainees, projeterTrainees, soleilDepuisSunCalc, eclairageSoleil, textePosSoleil, couleurVitesse,
-    marquagesPiste, PEINTURE_PISTE, BALISE_EXTREMITE,
+    marquagesPiste, PEINTURE_PISTE, BALISE_EXTREMITE, teinteTheme, COULEURS_ALERTE,
 } from '../js/scene-vent-3d.js';
 import { camera, projeter, projeterPolygone, projeterSegment, ombreAuSol, RAYON_SOL } from '../js/manche-a-air.js';
 import { flecheInclinee, repereFleche } from '../js/rose-3d.js';
@@ -442,5 +442,24 @@ describe('marquage de la piste vue du seuil', () => {
 
     test('sans cap de piste : aucun marquage', () => {
         assert.deepEqual(marquagesPiste(cam, null), []);
+    });
+});
+
+describe('couleurs du thème dans la vue seuil', () => {
+    const palette = { ok: [14, 124, 74], attention: [168, 76, 6], danger: [185, 28, 28] };
+    test('vert, orange et rouge de la scène prennent les couleurs du thème (--c-ok, --c-warn, --c-bad)', () => {
+        assert.deepEqual(teinteTheme(COULEURS_ALERTE.ok, palette), [14, 124, 74]);
+        assert.deepEqual(teinteTheme(COULEURS_ALERTE.attention, palette), [168, 76, 6]);
+        assert.equal(teinteTheme('rgb(239,68,68)', palette), 'rgb(185,28,28)');
+        assert.equal(teinteTheme('rgb(74, 222, 128)', palette), 'rgb(14,124,74)');
+    });
+    test('vent faible : la flèche de la rose prend le même vert que le cartouche du vent', () => {
+        const o = optionsVueSeuil({ hdg: 220, name: '22', oppositeName: '04' }, { vitesse: 7 });
+        assert.deepEqual(teinteTheme(o.rose.couleur, palette), palette.ok);
+    });
+    test('autres couleurs et absence de palette : inchangées', () => {
+        assert.deepEqual(teinteTheme([148, 163, 184], palette), [148, 163, 184]);
+        assert.equal(teinteTheme('rgba(240, 244, 248, 0.92)', palette), 'rgba(240, 244, 248, 0.92)');
+        assert.deepEqual(teinteTheme(COULEURS_ALERTE.ok, null), COULEURS_ALERTE.ok);
     });
 });

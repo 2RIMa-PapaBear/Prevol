@@ -4,7 +4,7 @@ import {
     sceneComposantes, sceneAvion, sceneAltitude, scenePistes, pisteSousPointeur, cameraSeuil,
     interpolerVent, trainees, projeterTrainees, soleilDepuisSunCalc, eclairageSoleil, textePosSoleil, lignesCartouche,
     soleilDansLaVue, boiteDe, placerEtiquettes,
-    marquagesPiste,
+    marquagesPiste, teinteTheme,
 } from './scene-vent-3d.js';
 import { themeTokens } from './night-mode.js';
 
@@ -32,6 +32,15 @@ function rgbDeCss(canvas, valeur) {
     const m = getComputedStyle(canvas).color.match(/\d+(\.\d+)?/g);
     canvas.style.color = ancien;
     return m ? m.slice(0, 3).map(Number) : [148, 163, 184];
+}
+
+let paletteMemo = null;
+function paletteTheme(canvas) {
+    const cle = document.documentElement.className;
+    if (paletteMemo?.cle !== cle) {
+        paletteMemo = { cle, palette: { ok: rgbDeCss(canvas, 'var(--c-ok)'), attention: rgbDeCss(canvas, 'var(--c-warn)'), danger: rgbDeCss(canvas, 'var(--c-bad)') } };
+    }
+    return paletteMemo.palette;
 }
 
 function trace(ctx, points, fermer = true) {
@@ -139,7 +148,7 @@ function dessinerPiste(ctx, p, T, taille, { actif = true, fermee = false, revete
     trace(ctx, p.polygone);
     ctx.fillStyle = revetement?.couleur ?? (actif ? '#475569' : 'rgba(71, 85, 105, 0.55)');
     ctx.fill();
-    ctx.strokeStyle = fermee ? 'rgb(239, 68, 68)' : (actif ? 'rgba(232, 237, 244, 0.75)' : T.gridStrong);
+    ctx.strokeStyle = fermee ? T.danger : (actif ? 'rgba(232, 237, 244, 0.75)' : T.gridStrong);
     ctx.lineWidth = fermee ? 1.5 : 1;
     ctx.stroke();
     (marquages || []).forEach(m => {
@@ -155,13 +164,13 @@ function dessinerPiste(ctx, p, T, taille, { actif = true, fermee = false, revete
         ctx.setLineDash([]);
     }
     if (actif && segment(ctx, p.seuil)) {
-        ctx.strokeStyle = 'rgb(74, 222, 128)';
+        ctx.strokeStyle = T.ok;
         ctx.lineWidth = 2.5;
         ctx.stroke();
     }
     (p.croix || []).forEach(s => {
         if (segment(ctx, s)) {
-            ctx.strokeStyle = 'rgb(239, 68, 68)';
+            ctx.strokeStyle = T.danger;
             ctx.lineWidth = 3;
             ctx.lineCap = 'round';
             ctx.stroke();
@@ -169,7 +178,7 @@ function dessinerPiste(ctx, p, T, taille, { actif = true, fermee = false, revete
     });
     const nom = p.nomPiste || p.nom, opp = p.nomOppose || p.oppose;
     if (opp) texte(ctx, opp.texte, opp.x, opp.y, taille * 11 * opp.echelle, T.muted, T, 800);
-    if (nom) texte(ctx, nom.texte, nom.x, nom.y, taille * 12 * nom.echelle, actif && !fermee ? 'rgb(74, 222, 128)' : T.muted, T, 900);
+    if (nom) texte(ctx, nom.texte, nom.x, nom.y, taille * 12 * nom.echelle, actif && !fermee ? T.ok : T.muted, T, 900);
 }
 
 function dessinerRoseSol(ctx, rose, T, rgb, taille, pistesEcran, capsCompacts = false, echelleTexte = 1) {
@@ -387,7 +396,7 @@ export function monterManche(canvas, ventInitial, {
 
     const dimensionner = () => {
         const largeur = canvas.clientWidth || 260;
-        const dpr = window.devicePixelRatio || 1;
+        const dpr = Math.max(2, window.devicePixelRatio || 1);
         if (canvas.width !== Math.round(largeur * dpr) || canvas.height !== Math.round(V.hauteur * dpr)) {
             canvas.width = Math.round(largeur * dpr);
             canvas.height = Math.round(V.hauteur * dpr);
@@ -400,7 +409,9 @@ export function monterManche(canvas, ventInitial, {
         if (!canvas.isConnected) return;
         const t = reduit ? 0 : ms / 1000;
         const largeur = dimensionner();
-        const T = themeTokens();
+        const palette = paletteTheme(canvas);
+        const T = { ...themeTokens(), ok: `rgb(${palette.ok.join(',')})`, danger: `rgb(${palette.danger.join(',')})` };
+        const rgbTheme = rgb ? teinteTheme(rgb, palette) : null;
         const vent = reduit ? ventCible : interpolerVent(ventDepart, ventCible, (performance.now() - debutTransition) / DUREE_TRANSITION);
         const etat = reduit ? { vitesse: Math.max(0, vent?.speed || 0), direction: vent?.dir ?? 0 } : ventAnime(vent, t);
         const pos = positionSoleil(soleil, soleil?.date ? new Date(soleil.date) : new Date());
@@ -422,7 +433,7 @@ export function monterManche(canvas, ventInitial, {
         let pistesEcran = null;
         if (rose) {
             roseScene = construireRose(cam, {
-                capPiste: pistes ? null : cap, nomPiste: rose.nomPiste, nomOppose: rose.nomOppose, isFr, couleur: rgb,
+                capPiste: pistes ? null : cap, nomPiste: rose.nomPiste, nomOppose: rose.nomOppose, isFr, couleur: rgbTheme,
                 direction: vent?.dir == null ? null : etat.direction,
                 vitesse: vent?.dir == null ? vent?.speed : etat.vitesse,
                 rafale: vent?.gust, varFrom: vent?.varFrom, varTo: vent?.varTo,
@@ -433,7 +444,7 @@ export function monterManche(canvas, ventInitial, {
             roseScene.fermee = !!rose.fermee;
             roseScene.marquages = X.seuil && !pistes ? marquagesPiste(cam, cap, { balisee: rose.revetement?.balisee !== false }) : null;
             if (pistes) pistesEcran = scenePistes(cam, pistes.liste, pistes.actif);
-            dessinerRoseSol(ctx, roseScene, T, rgb, taille, pistesEcran, !!X.seuil, echelleTexte(largeur));
+            dessinerRoseSol(ctx, roseScene, T, rgbTheme, taille, pistesEcran, !!X.seuil, echelleTexte(largeur));
         } else if (scene) {
             dessinerSolSimple(ctx, scene, T);
         }
@@ -447,11 +458,11 @@ export function monterManche(canvas, ventInitial, {
             if (c) {
                 if (lumiere.ombres) remplirOmbres(ctx, c.ombres.filter(o => o.length));
                 remplirFaces(ctx, c.solides);
-                dessinerMarquages(ctx, c.marquages);
-                etiquettesComposantes = c.etiquettes;
+                dessinerMarquages(ctx, c.marquages.map(m => ({ ...m, couleur: teinteTheme(m.couleur, palette) })));
+                etiquettesComposantes = c.etiquettes.map(e => ({ ...e, couleur: teinteTheme(e.couleur, palette) }));
             }
         }
-        if (roseScene) dessinerFlecheRose(ctx, roseScene, T, rgb, taille, lumiere.ombres);
+        if (roseScene) dessinerFlecheRose(ctx, roseScene, T, rgbTheme, taille, lumiere.ombres);
 
         if (avecTrainees && !reduit) dessinerTrainees(ctx, projeterTrainees(trainees(t, vent, { direction: vent?.dir == null ? null : etat.direction, hauteurMax: X.seuil ? 1.4 : 2.6 }), cam));
 

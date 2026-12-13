@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {
     bouffeeRafale,
     anneauxGonfles, profilManche, ventAnime, geometrieManche, camera, projeter, construireScene,
-    NB_SEGMENTS, HAUTEUR_MAT, piedManche, ECART_PISTE,
+    NB_SEGMENTS, HAUTEUR_MAT, piedManche, ECART_PISTE, anneauxLisses, SOUS_ANNEAUX,
 } from '../js/manche-a-air.js';
 import { legendeManche } from '../js/manche-a-air-ui.js';
 
@@ -204,5 +204,29 @@ describe('manche : intensité de la bouffée', () => {
     test('sans rafale : toujours 0', () => {
         assert.equal(bouffeeRafale({ speed: 10 }, 14), 0);
         assert.equal(bouffeeRafale({ speed: 10, gust: 8 }, 14), 0);
+    });
+});
+
+describe('manche à air lissée', () => {
+    test('chaque tronçon est redécoupé, les anneaux d\'origine sont conservés', () => {
+        const geo = geometrieManche(12, 250, 0.4);
+        const l = anneauxLisses(geo.anneaux);
+        assert.equal(l.length, NB_SEGMENTS * SOUS_ANNEAUX + 1);
+        geo.anneaux.forEach((a, i) => a.centre.forEach((v, c) => assert.ok(Math.abs(l[i * SOUS_ANNEAUX].centre[c] - v) < 1e-9)));
+        assert.deepEqual([...new Set(l.map(a => a.segment))], Array.from({ length: NB_SEGMENTS }, (_, i) => i));
+    });
+    test('la courbe passe en douceur : pas de cassure entre deux tronçons', () => {
+        const l = anneauxLisses(geometrieManche(8, 250, 0).anneaux);
+        const pas = l.slice(1).map((a, i) => a.centre.map((v, c) => v - l[i].centre[c]));
+        const angle = (u, v) => Math.acos(Math.min(1, (u[0] * v[0] + u[1] * v[1] + u[2] * v[2]) / (Math.hypot(...u) * Math.hypot(...v))));
+        const plusGrand = Math.max(...pas.slice(1).map((p, i) => angle(pas[i], p)));
+        assert.ok(plusGrand < 20 * Math.PI / 180, `cassure de ${(plusGrand * 180 / Math.PI).toFixed(1)}°`);
+    });
+    test('rayon et gonflage passent progressivement d\'un anneau au suivant', () => {
+        const geo = geometrieManche(12, 250, 0);
+        const l = anneauxLisses(geo.anneaux);
+        const a = geo.anneaux[0], b = geo.anneaux[1];
+        assert.ok(Math.abs(l[SOUS_ANNEAUX / 2].rayon - (a.rayon + b.rayon) / 2) < 1e-9);
+        assert.ok(Math.abs(l[SOUS_ANNEAUX / 2].gonflage - (a.gonflage + b.gonflage) / 2) < 1e-9);
     });
 });

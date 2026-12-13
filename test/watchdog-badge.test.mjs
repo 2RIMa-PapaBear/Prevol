@@ -64,10 +64,10 @@ describe('watchdog — voyant météo des favoris (emplacement réservé)', () =
     });
 
     test('couleurs d\'état : voyant PLEIN vert / rouge / orange, SANS texte', () => {
-        assert.equal(badges.get('LFRV').style.background, '#10B981', 'GO en vert');
-        assert.equal(badges.get('LFRC').style.background, '#EF4444', 'NO-GO en rouge');
-        assert.equal(badges.get('LFOM').style.background, '#F59E0B', 'CAUTION en orange');
-        assert.equal(badges.get('LFRV').style.borderColor, '#10B981');
+        assert.equal(badges.get('LFRV').style.background, 'var(--c-ok)', 'GO en vert');
+        assert.equal(badges.get('LFRC').style.background, 'var(--c-bad)', 'NO-GO en rouge');
+        assert.equal(badges.get('LFOM').style.background, 'var(--c-warn)', 'CAUTION en orange');
+        assert.equal(badges.get('LFRV').style.borderColor, 'var(--c-ok)');
     });
 
     test('infobulle explicite sur le voyant', () => {
@@ -78,9 +78,9 @@ describe('watchdog — voyant météo des favoris (emplacement réservé)', () =
     test('applyFavoriteBadges repeint les voyants après un re-rendu de la liste', () => {
         for (const b of badges.values()) { b.style.background = ''; }
         applyFavoriteBadges();
-        assert.equal(badges.get('LFRV').style.background, '#10B981');
-        assert.equal(badges.get('LFRC').style.background, '#EF4444');
-        assert.equal(badges.get('LFOM').style.background, '#F59E0B');
+        assert.equal(badges.get('LFRV').style.background, 'var(--c-ok)');
+        assert.equal(badges.get('LFRC').style.background, 'var(--c-bad)');
+        assert.equal(badges.get('LFOM').style.background, 'var(--c-warn)');
         assert.equal(badges.get('LFRV').textContent, ' ');
     });
 });
@@ -97,8 +97,8 @@ describe('watchdog — favori sans METAR (N4, audit 27/09)', () => {
         await checkNow();
         assert.equal(badgeN4.style.background, '#9CA3AF', 'gris UNKNOWN');
         assert.match(badgeN4.title, /indisponible/);
-        assert.equal(badges.get('LFRV').style.background, '#10B981');
-        assert.equal(badges.get('LFRC').style.background, '#EF4444');
+        assert.equal(badges.get('LFRV').style.background, 'var(--c-ok)');
+        assert.equal(badges.get('LFRC').style.background, 'var(--c-bad)');
     });
 
     test('applyFavoriteBadges repeint le UNKNOWN après re-rendu', () => {
@@ -118,6 +118,6 @@ describe('watchdog — favori sans METAR (N4, audit 27/09)', () => {
             json: async () => withLFER,
         });
         await checkNow();
-        assert.equal(badgeN4.style.background, '#10B981', 'état réel retrouvé');
+        assert.equal(badgeN4.style.background, 'var(--c-ok)', 'état réel retrouvé');
     });
 });

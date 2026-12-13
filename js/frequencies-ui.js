@@ -202,7 +202,7 @@ function freqBlockHtml({ freqs, source, recoupe, title }, isFr) {
         const atisTel = rem && f.type === 'ATIS' ? parseAtisTel(rem) : null;
         const remText = atisTel?.rest || '';
         const remShort = remText.length > 92 ? remText.slice(0, 92).replace(/\s+\S*$/, '') + '…' : remText;
-        return `<div style="display:flex; flex-direction:column; gap:1px; padding:6px 12px; background:${isPrimary ? 'rgba(56,189,248,0.08)' : 'rgba(255,255,255,0.03)'}; border-radius:6px; border-left:3px solid ${isPrimary ? 'var(--c-info)' : 'rgba(148,163,184,0.3)'};">
+        return `<div style="display:flex; flex-direction:column; gap:1px; padding:6px 12px; background:${isPrimary ? 'rgb(var(--rgb-ciel) / 0.08)' : 'rgba(255,255,255,0.03)'}; border-radius:6px; border-left:3px solid ${isPrimary ? 'var(--c-info)' : 'rgba(148,163,184,0.3)'};">
             <div class="fq-row">
                 <span style="font-family:'DM Mono',monospace; font-size:var(--fs-corps); font-weight:700; color:${isPrimary ? 'var(--c-info)' : 'var(--text-color)'}; min-width:70px;">${freqStr}</span>
                 ${f.type ? `<span class="fq-type">${escapeHtml(f.type)}</span>` : ''}

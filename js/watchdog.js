@@ -118,7 +118,7 @@ function _updateFavoriteBadge(icao, weatherState, isFr = true) {
     const item = favList.querySelector(`[data-icao="${icao.toUpperCase()}"]`);
     if (!item) return;
 
-    const colors = { 'GO': '#10B981', 'CAUTION': '#F59E0B', 'NO-GO': '#EF4444', 'UNKNOWN': '#9CA3AF' };
+    const colors = { 'GO': 'var(--c-ok)', 'CAUTION': 'var(--c-warn)', 'NO-GO': 'var(--c-bad)', 'UNKNOWN': '#9CA3AF' };
     let badge = item.querySelector('.fav-status-badge');
     if (!badge) {
         badge = document.createElement('span');

@@ -108,7 +108,7 @@ function _surfaceState(state, isFr) {
     return '';
 }
 
-const _lvlColor = (lvl) => lvl === 'danger' ? '#EF4444' : (lvl === 'caution' || lvl === 'limitative' ? '#F59E0B' : '#10B981');
+const _lvlColor = (lvl) => lvl === 'danger' ? 'var(--c-bad)' : (lvl === 'caution' || lvl === 'limitative' ? 'var(--c-warn)' : 'var(--c-ok)');
 // etape : true (étape posée) ou 'div' (terrain de dégagement)
 const _ldgQuoi = (etape, isFr) => etape === 'div' ? (isFr ? ' dégagement' : ' alternate') : (etape ? (isFr ? ' étape' : ' stopover') : '');
 function _ldgTitleHTML(icao, isFr, etape) {

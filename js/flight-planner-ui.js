@@ -331,7 +331,7 @@ function _nightAtEndpoints(plan, fromIcao, toIcao) {
 function _renderNightHint(body, isFr) {
     const hint = document.createElement('div');
     hint.id = 'fp-night-hint';
-    hint.style.cssText = 'display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:6px 0 10px;padding:8px 10px;border:1px solid #F59E0B;border-radius:8px;background:rgba(245,158,11,0.12);font-size:var(--fs-legende);';
+    hint.style.cssText = 'display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:6px 0 10px;padding:8px 10px;border:1px solid var(--c-warn);border-radius:8px;background:rgb(var(--rgb-ambre) / 0.12);font-size:var(--fs-legende);';
     const txt = document.createElement('span');
     txt.style.cssText = 'flex:1 1 220px;color:var(--text-color);';
     txt.textContent = isFr
@@ -340,7 +340,7 @@ function _renderNightHint(body, isFr) {
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.textContent = isFr ? 'Passer en calcul nuit (45 min)' : 'Switch to night (45 min)';
-    btn.style.cssText = 'flex:0 0 auto;background:#F59E0B;color:#111A2C;border:none;border-radius:6px;padding:6px 10px;font-weight:700;font-size:var(--fs-legende);cursor:pointer;';
+    btn.style.cssText = 'flex:0 0 auto;background:var(--ambre-400);color:#111A2C;border:none;border-radius:6px;padding:6px 10px;font-weight:700;font-size:var(--fs-legende);cursor:pointer;';
     btn.addEventListener('click', () => {
         _nightChoice = null;
         const night = document.querySelector('#fp-night');
@@ -360,7 +360,7 @@ function _renderDayOnlyAlert(body, isFr) {
     const alert = document.createElement('div');
     alert.id = 'fp-dayonly-alert';
     alert.setAttribute('role', 'alert');
-    alert.style.cssText = 'margin:6px 0 10px;padding:8px 10px;border:1px solid #EF4444;border-radius:8px;background:rgba(239,68,68,0.12);color:var(--text-color);font-size:var(--fs-legende);';
+    alert.style.cssText = 'margin:6px 0 10px;padding:8px 10px;border:1px solid var(--c-bad);border-radius:8px;background:rgb(var(--rgb-rouge) / 0.12);color:var(--text-color);font-size:var(--fs-legende);';
     const nom = escapeHtml(ac.registration || ac.name || '');
     alert.innerHTML = isFr
         ? `<strong>${nom}</strong> est limité au <strong>VFR de jour</strong> par son manuel de vol : ce vol se fait en partie de nuit. Choisissez un autre avion ou un autre horaire.`
@@ -838,7 +838,7 @@ export function htmlResultatNav(plan, isFr, isNight, alt, tas, burn) {
     const legTimeMin = isMulti ? plan.totalTimeMin : plan.legTimeMin;
     const fuel = plan.fuel;
 
-    const clearColor = cl?.level === 'danger' ? '#EF4444' : (cl?.level === 'caution' ? '#F59E0B' : '#10B981');
+    const clearColor = cl?.level === 'danger' ? 'var(--c-bad)' : (cl?.level === 'caution' ? 'var(--c-warn)' : 'var(--c-ok)');
     const ta = plan.transitionAlt || { taFt: 5000, icao: null };
     // Niveau semi-circulaire branche par branche, sur la route magnétique de chacune (SERA.5005 g) :
     // un aller-retour ou un triangle n'a pas le même niveau conforme sur toutes ses branches.
@@ -1019,7 +1019,7 @@ export function htmlResultatNav(plan, isFr, isNight, alt, tas, burn) {
                     </div>`;
                 })()}
                 ${cl.level !== 'ok' ? `
-                    <div style="margin-top:6px; padding:6px 10px; background:rgba(${cl.level === 'danger' ? '239,68,68' : '245,158,11'},0.1); border-radius:6px; font-size:var(--fs-legende); color:${clearColor};">
+                    <div style="margin-top:6px; padding:6px 10px; background:rgb(var(--rgb-${cl.level === 'danger' ? 'rouge' : 'ambre'}) / 0.1); border-radius:6px; font-size:var(--fs-legende); color:${clearColor};">
                         <i data-lucide="${cl.level === 'danger' ? 'alert-octagon' : 'alert-triangle'}" style="width:14px;height:14px;vertical-align:middle;"></i>
                         ${cl.level === 'danger'
                             ? (cl.belowTerrain

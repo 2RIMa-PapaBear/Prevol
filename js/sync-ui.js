@@ -261,7 +261,7 @@ function _rendre(codeSaisi = null) {
     o.querySelector('[data-act="fermer"]').setAttribute('aria-label', t('syncFermer'));
     const c = o.querySelector('#sync-contenu');
     const code = lireCode();
-    const msg = _message ? para(escapeHtml(_message.texte), `color:${_message.erreur ? '#F87171' : 'var(--text-muted, inherit)'};font-weight:600`) : '';
+    const msg = _message ? para(escapeHtml(_message.texte), `color:${_message.erreur ? 'var(--c-bad)' : 'var(--text-muted, inherit)'};font-weight:600`) : '';
     let html = '';
     if (_message?.conflit) {
         html = para(escapeHtml(t('syncConflit'))) + bouton('garder-local', t('syncGarderLocal'), true) + bouton('prendre-serveur', t('syncPrendreServeur'));
@@ -277,7 +277,7 @@ function _rendre(codeSaisi = null) {
             + '<div style="margin-top:var(--sp-4)">' + bouton('desactiver', t('syncDesactiver')) + bouton('effacer', t('syncEffacer')) + '</div>';
     } else if (_codePropose) {
         html = para(escapeHtml(t('syncNouveauCode'))) + _blocCode(_codePropose)
-            + para(`<strong>${escapeHtml(t('syncAvertissement'))}</strong>`, 'color:#F59E0B')
+            + para(`<strong>${escapeHtml(t('syncAvertissement'))}</strong>`, 'color:var(--c-warn)')
             + bouton('activer-nouveau', t('syncActiver'), true) + bouton('annuler', t('syncAnnuler'));
     } else {
         html = para(escapeHtml(t('syncIntro'))) + para(escapeHtml(t('syncConfidentialite')), 'font-size:var(--fs-legende)')
