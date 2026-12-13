@@ -229,6 +229,7 @@ const PRECACHE = [
     'js/vols-militaires-bas.js',
     'js/voltige.js',
     'js/vue-3d-ui.js',
+    'js/vue-terrain-fenetre.js',
     'js/wake-lock.js',
     'js/watchdog.js',
     'js/wb-core.js',

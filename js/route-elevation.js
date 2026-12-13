@@ -295,6 +295,17 @@ export function clearanceColor(clearanceFt, regFt = 1000, legalFt = 0) {
     return '#4ADE80';
 }
 
+export function aerodromesVue3d(points, fromIcao, toIcao) {
+    if (!Array.isArray(points) || points.length < 1) return [];
+    const bout = (p, icao) => {
+        const code = typeof icao === 'string' ? icao.trim().toUpperCase() : '';
+        if (!code || !Number.isFinite(p?.lat) || !Number.isFinite(p?.lon)) return null;
+        return { icao: code, lat: p.lat, lon: p.lon, elevFt: Number.isFinite(p.elevFt) ? p.elevFt : 0 };
+    };
+    const liste = [bout(points[0], fromIcao), bout(points[points.length - 1], toIcao)].filter(Boolean);
+    return liste.filter((a, i) => liste.findIndex(b => b.icao === a.icao) === i);
+}
+
 export function profileLengthKm(points) {
     if (!Array.isArray(points)) return 0;
     let km = 0;
