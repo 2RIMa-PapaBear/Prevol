@@ -225,6 +225,11 @@ export function setCloudSection(sec, profileRef) {
         const h = (_clouds ? 150 + CLOUD_BAND_H + CLOUD_BASE_H : 150) + 'px';
         if (_canvas.style.height !== h) _canvas.style.height = h;
     }
+    if (_hote3d) {
+        _quitter3d(false);
+        _entrer3d();
+        return;
+    }
     _draw();
 }
 export function _debugScale() { return _lastScale; }
