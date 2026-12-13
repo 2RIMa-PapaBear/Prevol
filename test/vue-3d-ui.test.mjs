@@ -1,7 +1,7 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { camera } from '../js/manche-a-air.js';
-import { etatVue, appliquerGeste, elementsDessin, volumesEcran, etiquettesVolumes, rgbDeHex, fracSurvol, cibleScene, rayonDeScene } from '../js/vue-3d-ui.js';
+import { etatVue, appliquerGeste, elementsDessin, volumesEcran, etiquettesVolumes, rgbDeHex, fracSurvol, cibleScene, rayonDeScene, selectionApresAppui } from '../js/vue-3d-ui.js';
 import { volumeSousPointeur } from '../js/scene-terrain-3d.js';
 
 const carre = (x, y, z, d = 1) => [[x - d, y - d, z], [x + d, y - d, z], [x + d, y + d, z], [x - d, y + d, z]];
@@ -130,6 +130,30 @@ describe('survol et étiquettes', () => {
         assert.equal(fracSurvol(s, 1), 0.75);
         assert.equal(fracSurvol(s, 99), 0.75);
         assert.equal(fracSurvol({ survol: { profilPoints: [] } }, 0), null);
+    });
+});
+
+describe('pistes et sélection tactile', () => {
+    test('pistes dessinées, juste après le relief le plus proche, jamais dessous', () => {
+        const s = sceneTest();
+        s.pistes = [carre(0, 0, 0.01, 0.3)];
+        const els = elementsDessin(s, cam(), {});
+        assert.equal(els.filter(e => e.type === 'piste').length, 1);
+        const iPiste = els.findIndex(e => e.type === 'piste');
+        const iRelief = els.findIndex(e => e.type === 'relief' && e.profondeur > els[iPiste].profondeur);
+        assert.ok(iRelief < iPiste);
+        assert.equal(els[iPiste].alpha, 1);
+        assert.notEqual(elementsDessin(s, cam(), { claire: true }).find(e => e.type === 'piste').couleur, els[iPiste].couleur);
+    });
+    test('appui sans glissement : sélectionne, rebascule, ou vide', () => {
+        assert.equal(selectionApresAppui(null, 'a', false), 'a');
+        assert.equal(selectionApresAppui('a', 'b', false), 'b');
+        assert.equal(selectionApresAppui('a', 'a', false), null);
+        assert.equal(selectionApresAppui('a', null, false), null);
+    });
+    test('glissement : sélection conservée', () => {
+        assert.equal(selectionApresAppui('a', 'b', true), 'a');
+        assert.equal(selectionApresAppui(null, 'b', true), null);
     });
 });
 

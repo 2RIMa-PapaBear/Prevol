@@ -2,7 +2,7 @@ import { camera, projeterPolygone, teinte, LUMIERE } from './manche-a-air.js';
 import { trierFaces } from './scene-3d-commun.js';
 import { placerEtiquettes } from './scene-vent-3d.js';
 import { volumeSousPointeur, RAYON_TERRAIN_NM } from './scene-terrain-3d.js';
-import { themeTokens } from './night-mode.js';
+import { themeTokens, isLightTheme } from './night-mode.js';
 import { I18N, state } from './core.js';
 
 const AZIMUT_DEPART = 200;
@@ -20,6 +20,7 @@ const ALPHA_ARETE = 0.8;
 const ALPHA_MIS = 0.45;
 const ALPHA_ATTENUE = 0.1;
 const RAYON_SURVOL_PX = 36;
+const BIAIS_PISTE = 2.5;
 const BAS = [96, 140, 86];
 const HAUT = [172, 150, 122];
 
@@ -105,6 +106,10 @@ export function elementsDessin(scene, cam, palette = {}) {
         const rgb = rgbTexte([226, 232, 240]);
         d.faces.forEach(pts => faces.push({ points3D: pts, type: 'dalle', couleur: rgb, alpha: 0.18, trait: { couleur: rgb, alpha: 0.4, largeur: 0.6 } }));
     });
+    (scene.pistes || []).forEach(pts => {
+        const c = palette.claire ? 'rgb(51,65,85)' : 'rgb(226,232,240)';
+        faces.push({ points3D: pts, type: 'piste', couleur: c, alpha: 1, trait: null, biais: BIAIS_PISTE });
+    });
     const traj = scene.trajectoire;
     if (traj) {
         traj.ombre.forEach((pts, i) => faces.push({ points3D: pts, type: 'ombre', couleur: 'rgb(0,0,0)', alpha: 0.35, trait: null, index: i }));
@@ -121,10 +126,13 @@ export function elementsDessin(scene, cam, palette = {}) {
         v.faces.forEach(pts => faces.push({ points3D: pts, type: 'volume', id, couleur: c, alpha, trait: { couleur: c, alpha: arete, largeur: id === mis ? 1.6 : 1 } }));
     });
     const elements = [];
-    trierFaces(faces, cam).forEach(f => {
+    const triees = trierFaces(faces, cam)
+        .map(f => (f.biais ? { ...f, profondeur: f.profondeur + f.biais } : f))
+        .sort((a, b) => b.profondeur - a.profondeur);
+    triees.forEach(f => {
         const points = projeterPolygone(f.points3D, cam);
         if (points.length < 3) return;
-        const { points3D, ...reste } = f;
+        const { points3D, biais, ...reste } = f;
         elements.push({ ...reste, points });
     });
     return elements;
@@ -162,6 +170,12 @@ export function etiquettesVolumes(scene, cam, type, mis = null) {
         liste.push({ id, texte, x: p[0], y: p[1], mis: id === mis });
     });
     return liste;
+}
+
+export function selectionApresAppui(courant, identifie, bouge) {
+    if (bouge) return courant;
+    if (identifie == null || identifie === courant) return null;
+    return identifie;
 }
 
 export function fracSurvol(scene, index) {
@@ -287,7 +301,7 @@ export function monterVue3d(conteneur, scene, { type = 'couloir', onSurvol = nul
         });
         ctx.clearRect(0, 0, largeur, hauteur);
         ctx.lineJoin = 'round';
-        ecran = elementsDessin(scene, cam, { mis });
+        ecran = elementsDessin(scene, cam, { mis, claire: isLightTheme() });
         dessinerElements(ctx, ecran);
         dessinerEtiquettes(ctx, etiquettesVolumes(scene, cam, type, mis), ecran, T, largeur, hauteur);
     };
@@ -300,6 +314,13 @@ export function monterVue3d(conteneur, scene, { type = 'couloir', onSurvol = nul
         return [e.clientX - r.left, e.clientY - r.top];
     };
 
+    const choisir = id => {
+        if (id !== mis) {
+            mis = id;
+            redessiner();
+            onSurvol?.(id == null ? null : (scene.volumes.find(v => v.id === id) || null));
+        }
+    };
     const survol = e => {
         const [x, y] = local(e);
         if (type === 'terrain') {
@@ -344,13 +365,18 @@ export function monterVue3d(conteneur, scene, { type = 'couloir', onSurvol = nul
         redessiner();
     });
     const lacher = e => {
+        if (e.type === 'pointerup' && type === 'terrain' && glisse && pointeurs.size === 1 && e.pointerType !== 'mouse') {
+            const [x, y] = local(e);
+            choisir(selectionApresAppui(mis, volumeSousPointeur(x, y, volumesEcran(ecran)), glisse.bouge));
+        }
         pointeurs.delete(e.pointerId);
         if (pointeurs.size < 2) ecartPince = 0;
         if (!pointeurs.size) glisse = null;
     };
     canvas.addEventListener('pointerup', lacher);
     canvas.addEventListener('pointercancel', lacher);
-    canvas.addEventListener('pointerleave', () => {
+    canvas.addEventListener('pointerleave', e => {
+        if (e.pointerType !== 'mouse') return;
         if (mis != null) { mis = null; redessiner(); }
         onSurvol?.(null);
     });
