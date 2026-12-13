@@ -7,7 +7,7 @@ import { RDP_COLOR } from '../js/espaces-decodage.js';
 import {
     construireCoupe, pointProche, zonesAuPoint, assemblerDonneesCoupe, exagerationCoupe, azimutLateral, plafondCoupe, graduationsFt,
     bandeSurRideau, positionSurChemin, EXAGERATION_MIN, EXAGERATION_MAX, RAPPORT_RIDEAU, DECALAGE_TROIS_QUARTS, nuagesSurCoupe, pointGraphiqueSurCoupe, GRAPHIQUE_NUAGES,
-    profondeurCoupe, decalerChemin, dalleSurCoupe, repereTexte, altitudesBranches, pointsTournants, grilleSurCoupe,
+    profondeurCoupe, decalerChemin, dalleSurCoupe, repereTexte, altitudesBranches, pointsTournants, grilleIndexee,
     RAPPORT_PROFONDEUR, PROFONDEUR_MIN_KM, PROFONDEUR_MAX_KM, ONGLET_MAX, pointRecul, RECUL_NUAGE, RECUL_GRILLE,
 } from '../js/scene-coupe-3d.js';
 import { I18N, state } from '../js/core.js';
@@ -28,6 +28,8 @@ const zMax = pts => Math.max(...pts.map(p => p[2]));
 const proche = (a, b, tol = 1e-9) => Math.abs(a - b) < tol;
 const faces = (s, face) => s.relief.facettes.filter(f => f.face === face);
 const noms = s => s.textes.filter(t => t.style === 'nom');
+
+const grilleSegments = (chemin, ft, exag) => grilleIndexee(chemin, ft, exag).map(g => g.segment);
 
 describe('coupe 3D : rideau du relief', () => {
     test('sommet du mur = altitude du profil 2D en chaque point, pied sur le plan du sol', () => {
@@ -344,12 +346,12 @@ describe('coupe 3D : vue, échelle et exagération', () => {
     });
     test('grille : seulement au-dessus du relief, coupée à la crête', () => {
         const chemin = { xy: [[0, 0], [1, 0], [2, 0]], fr: [0, 0.5, 1], sol: [0, 2000, 0] };
-        const segs = grilleSurCoupe(chemin, 1000, 1);
+        const segs = grilleSegments(chemin, 1000, 1);
         assert.equal(segs.length, 2);
         assert.ok(proche(segs[0][1][0], 0.5) && proche(segs[1][0][0], 1.5));
-        assert.equal(grilleSurCoupe(chemin, 3000, 1).length, 2);
-        assert.ok(proche(grilleSurCoupe(chemin, 3000, 1)[0][1][0], 1));
-        assert.equal(grilleSurCoupe({ ...chemin, sol: [5000, 5000, 5000] }, 1000, 1).length, 0);
+        assert.equal(grilleSegments(chemin, 3000, 1).length, 2);
+        assert.ok(proche(grilleSegments(chemin, 3000, 1)[0][1][0], 1));
+        assert.equal(grilleSegments({ ...chemin, sol: [5000, 5000, 5000] }, 1000, 1).length, 0);
     });
     test('exagération : rideau à 20 % de l\'étendue de la route, bornée de ×5 à ×60', () => {
         const e = exagerationCoupe({ etendueKm: 185, hauteurFt: 5000 });

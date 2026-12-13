@@ -432,11 +432,7 @@ function textesRoute(chemin, exag, plancherFt, tournants, depart, arrivee, distT
     return textes;
 }
 
-export function grilleSurCoupe(chemin, ft, exag) {
-    return grilleIndexee(chemin, ft, exag).map(g => g.segment);
-}
-
-function grilleIndexee(chemin, ft, exag) {
+export function grilleIndexee(chemin, ft, exag) {
     const segments = [];
     const z = hauteurScene(ft, exag);
     for (let i = 0; i < chemin.xy.length - 1; i++) {

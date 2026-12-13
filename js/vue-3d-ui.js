@@ -681,7 +681,7 @@ function dessinerTextes(ctx, liste, T, scene, taille, dpr) {
 export function monterVue3d(conteneur, scene, { onSurvol = null, reprise = null } = {}) {
     if (!conteneur || !scene || typeof document === 'undefined') return { detruire() {} };
     const racine = document.createElement('div');
-    racine.className = 'vue-3d vue-3d-coupe';
+    racine.className = 'vue-3d';
     const canvas = document.createElement('canvas');
     canvas.setAttribute('role', 'img');
     const legende = document.createElement('div');

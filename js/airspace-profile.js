@@ -160,35 +160,6 @@ function _mergeRanges(ranges) {
     }
     return out;
 }
-export function espaceRetenuCoupe(as) {
-    if (ADMIN_NAME_RE.test(String(as.name || as.designator || '').toUpperCase())) return false;
-    if (!as._sia && (as.type === 10 || as.type === 11 || as.type === 27)) return false;
-    if (String(as.name || as.designator || '').toUpperCase().includes('CTA') && !/^[A-D]$/.test(_icaoClass(as))) return false;
-    return true;
-}
-function profilPlanifie(points, cruise) {
-    let totalNm = 0;
-    for (let i = 1; i < points.length; i++) {
-        if (Number.isFinite(points[i].lat) && Number.isFinite(points[i - 1].lat)) totalNm += _nmBetween(points[i - 1], points[i]);
-    }
-    const prof = cruise != null ? {
-        totalNm, cruiseFt: cruise,
-        depElevFt: Number.isFinite(points[0].elevFt) ? points[0].elevFt : 0,
-        arrElevFt: Number.isFinite(points[points.length - 1].elevFt) ? points[points.length - 1].elevFt : 0,
-    } : null;
-    return { totalNm, prof };
-}
-function plagesAuNiveauPlanifie(ranges, dense, prof, up) {
-    return ranges.filter(([fa, fb]) => {
-        let minAlt = Infinity;
-        for (const p of dense) {
-            if (p.frac < fa || p.frac > fb) continue;
-            minAlt = Math.min(minAlt, plannedAltitudeAt(p.frac, prof));
-        }
-        if (!Number.isFinite(minAlt)) minAlt = plannedAltitudeAt((fa + fb) / 2, prof);
-        return up >= minAlt - ALT_TOLERANCE_FT;
-    });
-}
 export function computeRouteAirspaces(points, items, opts) {
     if (!Array.isArray(points) || points.length < 2 || !Array.isArray(items)) return null;
     const cruise = Number.isFinite(opts?.cruiseAltFt) && opts.cruiseAltFt > 0 ? opts.cruiseAltFt : null;
@@ -199,11 +170,21 @@ export function computeRouteAirspaces(points, items, opts) {
     const elevMax = _elevs.length ? Math.max(..._elevs) : 0;
     const _asfc = (lim) => !!(lim && lim.ref === 'ASFC');
     const dense = densifyRoutePoints(points);
-    const { totalNm, prof } = profilPlanifie(points, cruise);
+    let totalNm = 0;
+    for (let i = 1; i < points.length; i++) {
+        if (Number.isFinite(points[i].lat) && Number.isFinite(points[i - 1].lat)) totalNm += _nmBetween(points[i - 1], points[i]);
+    }
+    const prof = cruise != null ? {
+        totalNm, cruiseFt: cruise,
+        depElevFt: Number.isFinite(points[0].elevFt) ? points[0].elevFt : 0,
+        arrElevFt: Number.isFinite(points[points.length - 1].elevFt) ? points[points.length - 1].elevFt : 0,
+    } : null;
 
     const byKey = new Map();
     for (const as of items) {
-        if (!espaceRetenuCoupe(as)) continue;
+        if (ADMIN_NAME_RE.test(String(as.name || as.designator || '').toUpperCase())) continue;
+        if (!as._sia && (as.type === 10 || as.type === 11 || as.type === 27)) continue;
+        if (String(as.name || as.designator || '').toUpperCase().includes('CTA') && !/^[A-D]$/.test(_icaoClass(as))) continue;
         const rdp = isRdpZone(as.name || as.designator);
         const loLim = as.lowerLimit ?? as.lower, upLim = as.upperLimit ?? as.upper;
         const lo = (limitToFt(loLim) ?? 0) + (_asfc(loLim) ? elevMin : 0);
@@ -216,7 +197,15 @@ export function computeRouteAirspaces(points, items, opts) {
 
         const allRanges = crossedRanges(dense.length >= 2 ? dense : points, as.geometry,
             (as.radius && Number.isFinite(as.radius.value)) ? as.radius.value : 5, rdp ? 0 : seuilTraversee(totalNm));
-        const ranges = (cruise == null || rdp) ? allRanges : plagesAuNiveauPlanifie(allRanges, dense, prof, up);
+        const ranges = (cruise == null || rdp) ? allRanges : allRanges.filter(([fa, fb]) => {
+            let minAlt = Infinity;
+            for (const p of dense) {
+                if (p.frac < fa || p.frac > fb) continue;
+                minAlt = Math.min(minAlt, plannedAltitudeAt(p.frac, prof));
+            }
+            if (!Number.isFinite(minAlt)) minAlt = plannedAltitudeAt((fa + fb) / 2, prof);
+            return up >= minAlt - ALT_TOLERANCE_FT;
+        });
         if (!ranges.length) continue;
 
         const name = serviceDisplayName(as);
