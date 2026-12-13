@@ -57,6 +57,7 @@ export function donneesCoupe() {
         profile: _profile,
         waypoints: _waypoints,
         legProfilePts: _fpPts,
+        legSegs: _legAltSegments(),
         cruiseFt: _cruiseFt,
         nuages: _clouds,
         clearanceRegFt: _clearanceRegFt,
@@ -135,8 +136,19 @@ async function _entrer3d() {
             onSurvol: (s) => _bulleSurvol3d(s && Number.isFinite(s.frac) ? scn.pointProche(scene, s.frac) : null),
         });
     } catch (e) {
-        if (jeton === _jeton3d) _quitter3d();
+        if (jeton === _jeton3d) {
+            _quitter3d();
+            _afficherEchec3d();
+        }
     }
+}
+function _afficherEchec3d() {
+    if (!_conteneur) return;
+    const e = document.createElement('div');
+    e.className = 'elev-3d-message';
+    e.textContent = _t('vue3dEchec');
+    _conteneur.appendChild(e);
+    setTimeout(() => e.remove(), 4000);
 }
 function _basculer3d() {
     if (_hote3d) _quitter3d();
@@ -231,7 +243,9 @@ function _ensureCanvas(container) {
     _bouton3d.type = 'button';
     _bouton3d.className = 'elev-bascule-3d';
     _bouton3d.addEventListener('click', _basculer3d);
-    title.appendChild(_bouton3d);
+    const texteTitre = document.createElement('span');
+    texteTitre.className = 'elev-titre-texte';
+    title.append(texteTitre, _bouton3d);
     _majBouton3d();
 
     _canvas = document.createElement('canvas');
@@ -274,13 +288,14 @@ function _draw() {
     const cloudCeil = _clouds ? chartCeilingFt(_profile.maxFt, cruiseRefFt, cloudTopFt(_clouds, 15)) : null;
     const hasClouds = !!(_clouds?.samples?.some(s => (s.levels || [])
         .some(l => l.cover >= 12.5 && l.altFt <= (_zoomMax ?? cloudCeil))));
-    const titleEl = _canvas.parentElement?.querySelector('.elev-title');
+    const titleEl = _canvas.parentElement?.querySelector('.elev-titre-texte');
     if (titleEl) {
         titleEl.textContent = (isFr
             ? `Profil d'élévation — ${_fromIcao} → ${_toIcao}`
             : `Elevation profile — ${_fromIcao} → ${_toIcao}`)
             + (hasClouds ? (I18N[state.lang] || I18N.fr).elevCloudsTitle : '');
     }
+    _majBouton3d();
 
     const dpr = window.devicePixelRatio || 1;
     const cw = _canvas.clientWidth;
@@ -1168,3 +1183,5 @@ function _onTouchMove(e) {
     }
 }
 
+
+if (typeof window !== 'undefined') window.addEventListener('lang-changed', () => _majBouton3d());

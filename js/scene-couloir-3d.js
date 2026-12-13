@@ -254,7 +254,7 @@ function trajectoire(profilPoints, repere, legPts, exag, regFt, legalFt) {
     return { ruban, ombre, couleurs };
 }
 
-export function construireCouloir({ profile, waypoints = null, legProfilePts = null, cruiseFt = 0, espaces = [], nuages = null, altitudes = null, clearanceRegFt = 1000, clearanceLegalFt = 0 }) {
+export function construireCouloir({ profile, waypoints = null, legProfilePts = null, cruiseFt = 0, espaces = [], nuages = null, altitudes = null, clearanceRegFt = 1000, clearanceLegalFt = 0, legSegs = null }) {
     const profilPoints = pointsValides(profile?.points);
     const exag = EXAGERATION_COUPE;
     const repere = repereDe(profilPoints.length ? profilPoints : [{ lat: 0, lon: 0 }, { lat: 0, lon: 0 }]);
@@ -307,18 +307,33 @@ export function construireCouloir({ profile, waypoints = null, legProfilePts = n
         reliefPlat,
         exag,
         rayonScene,
-        survol: { profilPoints, legPts, regFt: clearanceRegFt, legalFt: clearanceLegalFt, espaces: retenus },
+        survol: { profilPoints, legPts: Array.isArray(legProfilePts) && legProfilePts.length ? legProfilePts : null, legSegs: Array.isArray(legSegs) && legSegs.length ? legSegs : null, cruiseFt: Number.isFinite(cruiseFt) ? cruiseFt : 0, regFt: clearanceRegFt, legalFt: clearanceLegalFt, espaces: retenus },
     };
 }
 
 function solSurProfil(points, frac) {
-    const paires = points.map((p, i) => [Number.isFinite(p.frac) ? p.frac : i / (points.length - 1), Number.isFinite(p.elevFt) ? p.elevFt : 0]);
-    return altitudeOnProfile(paires, frac);
+    let meilleur = points[0], ecart = Infinity;
+    for (const p of points) {
+        const d = Math.abs(p.frac - frac);
+        if (d < ecart) { ecart = d; meilleur = p; }
+    }
+    return meilleur && Number.isFinite(meilleur.elevFt) ? meilleur.elevFt : 0;
+}
+
+function altitudeVolSurvol(survol, frac) {
+    const { legPts, legSegs, cruiseFt } = survol;
+    const v = legPts ? altitudeOnProfile(legPts, frac) : null;
+    if (Number.isFinite(v)) return v;
+    if (legSegs) {
+        const s = legSegs.find(g => frac >= g.f0 && frac <= g.f1);
+        return (s || legSegs[legSegs.length - 1]).altFt;
+    }
+    return cruiseFt;
 }
 
 export function pointProche(scene, frac) {
-    const { profilPoints, legPts, espaces } = scene.survol;
-    const altFt = altitudeOnProfile(legPts, frac);
+    const { profilPoints, espaces } = scene.survol;
+    const altFt = altitudeVolSurvol(scene.survol, frac);
     const solFt = solSurProfil(profilPoints, frac);
     const lat = altitudeOnProfile(profilPoints.map((p, i) => [Number.isFinite(p.frac) ? p.frac : i / (profilPoints.length - 1), p.lat]), frac);
     const lon = altitudeOnProfile(profilPoints.map((p, i) => [Number.isFinite(p.frac) ? p.frac : i / (profilPoints.length - 1), p.lon]), frac);
@@ -341,6 +356,7 @@ export function assemblerDonneesCoupe(etat) {
         profile,
         waypoints: etat.waypoints || null,
         legProfilePts: Array.isArray(etat.legProfilePts) && etat.legProfilePts.length ? etat.legProfilePts : null,
+        legSegs: Array.isArray(etat.legSegs) && etat.legSegs.length ? etat.legSegs : null,
         cruiseFt: Number.isFinite(etat.cruiseFt) ? etat.cruiseFt : 0,
         nuages: etat.nuages || null,
         clearanceRegFt: etat.clearanceRegFt,

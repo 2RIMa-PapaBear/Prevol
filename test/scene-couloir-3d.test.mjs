@@ -167,3 +167,31 @@ describe('coupe 3D : assemblerDonneesCoupe', () => {
         assert.ok(s.relief.facettes.length > 0);
     });
 });
+
+describe('coupe 3D : survol identique à la bulle 2D', () => {
+    const pts = [
+        { lat: 45, lon: 2, elevFt: 100, frac: 0 },
+        { lat: 45, lon: 2.25, elevFt: 900, frac: 0.5 },
+        { lat: 45, lon: 2.5, elevFt: 300, frac: 1 },
+    ];
+    const sol2d = frac => pts.reduce((m, p) => Math.abs(p.frac - frac) < Math.abs(m.frac - frac) ? p : m, pts[0]).elevFt;
+    test('sol : point de profil le plus proche, sans interpolation', () => {
+        const s = construireCouloir({ profile: { points: pts }, cruiseFt: 3000 });
+        for (const f of [0.1, 0.3, 0.45, 0.6, 0.9]) assert.equal(pointProche(s, f).solFt, sol2d(f));
+    });
+    test('sans trajectoire dessinée : altitude du segment de jambe, comme la 2D', () => {
+        const legSegs = [{ f0: 0, f1: 0.4, altFt: 2500 }, { f0: 0.4, f1: 1, altFt: 4500 }];
+        const s = construireCouloir({ profile: { points: pts }, cruiseFt: 3000, legSegs });
+        assert.equal(pointProche(s, 0.2).altFt, 2500);
+        assert.equal(pointProche(s, 0.7).altFt, 4500);
+        assert.equal(pointProche(s, 0.7).margeFt, 4500 - sol2d(0.7));
+    });
+    test('sans jambe ni trajectoire : altitude de croisière', () => {
+        const s = construireCouloir({ profile: { points: pts }, cruiseFt: 3000 });
+        assert.equal(pointProche(s, 0.3).altFt, 3000);
+    });
+    test('trajectoire fournie : interpolée comme la 2D', () => {
+        const s = construireCouloir({ profile: { points: pts }, cruiseFt: 3000, legProfilePts: [[0, 2000], [1, 4000]] });
+        assert.equal(pointProche(s, 0.5).altFt, 3000);
+    });
+});
