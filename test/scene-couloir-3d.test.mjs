@@ -88,6 +88,18 @@ describe('couloir 3D : volumes', () => {
         const scene = construireCouloir({ profile, cruiseFt: 3000, espaces: [espace({ geometry: carre(lat, 2.25, 0.01) })], altitudes: null });
         assert.equal(scene.volumes.length, 0);
     });
+    test('filtre d\'altitude de la coupe 2D : plancher très au-dessus de la croisière absent, zone R présente', () => {
+        const haut = espace({ name: 'CTA HAUT', lowerLimit: { value: 195, unit: 6, ref: 'STD' }, upperLimit: { value: 460, unit: 6, ref: 'STD' } });
+        const zoneR = espace({ name: 'LF-R 45', _sia: true, lowerLimit: { value: 195, unit: 6, ref: 'STD' }, upperLimit: { value: 460, unit: 6, ref: 'STD' } });
+        const bas = espace({ name: 'TMA BASSE' });
+        const scene = construireCouloir({ profile, cruiseFt: 3000, espaces: [haut, zoneR, bas], altitudes: null });
+        assert.deepEqual(scene.volumes.map(v => v.nom).sort(), ['LF-R 45', 'TMA BASSE']);
+    });
+    test('sans croisière : aucun filtre d\'altitude', () => {
+        const haut = espace({ name: 'TMA HAUTE', lowerLimit: { value: 125, unit: 6, ref: 'STD' }, upperLimit: { value: 195, unit: 6, ref: 'STD' } });
+        const scene = construireCouloir({ profile, cruiseFt: 0, espaces: [haut], altitudes: null });
+        assert.equal(scene.volumes.length, 1);
+    });
     test('espace sans plafond : jamais dessiné', () => {
         const scene = construireCouloir({ profile, cruiseFt: 3000, espaces: [espace({ upperLimit: undefined })], altitudes: null });
         assert.equal(scene.volumes.length, 0);

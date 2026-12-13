@@ -1,7 +1,7 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
-import { camera } from '../js/manche-a-air.js';
-import { etatVue, appliquerGeste, elementsDessin, volumesEcran, etiquettesVolumes, rgbDeHex, fracSurvol, cibleScene, rayonDeScene, selectionApresAppui } from '../js/vue-3d-ui.js';
+import { camera, projeter } from '../js/manche-a-air.js';
+import { etatVue, appliquerGeste, elementsDessin, volumesEcran, etiquettesVolumes, rgbDeHex, fracSurvol, cibleScene, rayonDeScene, selectionApresAppui, cadrageInitial, coinsBoite, retenirEtiquettes, prioriteVolume } from '../js/vue-3d-ui.js';
 import { volumeSousPointeur } from '../js/scene-terrain-3d.js';
 
 const carre = (x, y, z, d = 1) => [[x - d, y - d, z], [x + d, y - d, z], [x + d, y + d, z], [x - d, y + d, z]];
@@ -189,5 +189,55 @@ describe('utilitaires', () => {
         assert.ok(Math.abs(rayonDeScene({}, 'terrain') - 37.04) < 1e-9);
         assert.equal(rayonDeScene({ rayonScene: 12 }, 'couloir'), 12);
         assert.equal(rayonDeScene({}, 'couloir'), 1);
+    });
+});
+
+describe('étiquettes sans recouvrement', () => {
+    const e = (id, x0, priorite, surface, mis = false) => ({ id, priorite, surface, mis, boite: { x0, y0: 0, x1: x0 + 10, y1: 10 } });
+    test('une étiquette qui en recouvre une déjà placée est omise', () => {
+        const gardees = retenirEtiquettes([e('a', 0, 4, 10), e('b', 5, 4, 5), e('c', 30, 4, 1)]);
+        assert.deepEqual(gardees.map(g => g.id), ['a', 'c']);
+    });
+    test('priorité CTR > TMA > R/D/P > SIV > autres, puis surface décroissante', () => {
+        const gardees = retenirEtiquettes([e('autre', 0, 4, 99), e('siv', 0, 3, 50), e('rdp', 0, 2, 1), e('tma', 0, 1, 1), e('ctr', 0, 0, 1)]);
+        assert.deepEqual(gardees.map(g => g.id), ['ctr']);
+        const g2 = retenirEtiquettes([e('petit', 0, 1, 1), e('grand', 4, 1, 100)]);
+        assert.deepEqual(g2.map(g => g.id), ['grand']);
+    });
+    test('l\'étiquette sélectionnée est toujours conservée et placée en premier', () => {
+        const gardees = retenirEtiquettes([e('ctr', 0, 0, 100), e('sel', 5, 4, 1, true)]);
+        assert.deepEqual(gardees.map(g => g.id), ['sel']);
+    });
+    test('classement des volumes par nom', () => {
+        assert.equal(prioriteVolume({ nom: 'CTR PARIS' }), 0);
+        assert.equal(prioriteVolume({ nom: 'TMA ORLY 1' }), 1);
+        assert.equal(prioriteVolume({ nom: 'LF-R 45', rdp: true }), 2);
+        assert.equal(prioriteVolume({ nom: 'SIV PARIS' }), 3);
+        assert.equal(prioriteVolume({ nom: 'LTA' }), 4);
+    });
+});
+
+describe('cadrage initial', () => {
+    const grande = () => {
+        const r = 37;
+        const sommets = [[-r, -r, 0], [r, -r, 0], [r, r, 0], [-r, r, 0], [0, 0, 2]];
+        return { relief: { sommets, facettes: [] }, volumes: [{ id: 'v', nom: 'TMA', couleur: '#fff', faces: [carre(10, 10, 5, 8)] }] };
+    };
+    [[600, 440, 'terrain'], [320, 260, 'terrain'], [900, 300, 'couloir']].forEach(([l, h, type]) => {
+        test(`les 8 coins de la scène tiennent dans le canvas ${l}x${h} (${type})`, () => {
+            const scene = grande();
+            const { etat, cible, focale } = cadrageInitial(scene, type, l, h);
+            const cam = camera({ azimut: etat.azimut, elevation: etat.elevation, distance: etat.distance, cible, focale, cx: l / 2, cy: h / 2 });
+            const b = { x0: -37, x1: 37, y0: -37, y1: 37, z0: 0, z1: 5 };
+            coinsBoite(b).forEach(c => {
+                const q = projeter(c, cam);
+                assert.ok(q.devant && q.x >= 0 && q.x <= l && q.y >= 0 && q.y <= h, `coin ${c} -> ${q.x},${q.y}`);
+            });
+            assert.equal(etat.distanceBase, etat.distance);
+        });
+    });
+    test('scène vide : cadrage fini', () => {
+        const { etat } = cadrageInitial({}, 'couloir', 400, 300);
+        assert.ok(Number.isFinite(etat.distance) && etat.distance > 0);
     });
 });

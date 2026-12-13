@@ -1,5 +1,5 @@
 import { repereLocal, hauteurScene, decouperConvexe, anneauxEspace, limitesEspaceFt, prisme, grilleRelief } from './scene-3d-commun.js';
-import { espaceRetenuCoupe, isRdpZone, MAX_BASE_FT, pointInAirspace } from './airspace-profile.js';
+import { espaceRetenuCoupe, espaceAuNiveauDeCroisiere, isRdpZone, MAX_BASE_FT, pointInAirspace } from './airspace-profile.js';
 import { cloudBaseFt } from './cloud-section.js';
 import { altitudeOnProfile, clearanceColor, waypointFracs } from './route-elevation.js';
 import { AIRSPACE_STYLE, RDP_COLOR, _decodeType, _decodeIcaoClass, styleEspaceControle } from './espaces-decodage.js';
@@ -170,7 +170,7 @@ function limiteAsfc(lim) {
     return !!(lim && lim.ref === 'ASFC');
 }
 
-function volumesEspaces(espaces, branches, geos, repere, solAt, exag) {
+function volumesEspaces(espaces, branches, geos, repere, solAt, exag, profilPoints, cruiseFt) {
     const volumes = [];
     const retenus = [];
     for (const as of espaces || []) {
@@ -180,6 +180,7 @@ function volumesEspaces(espaces, branches, geos, repere, solAt, exag) {
         const brut = limitesEspaceFt(as, 0);
         if (!brut) continue;
         if (brut.bas > MAX_BASE_FT && !rdp) continue;
+        if (!espaceAuNiveauDeCroisiere(as, profilPoints, cruiseFt)) continue;
         const basAsfc = limiteAsfc(as.lowerLimit ?? as.lower);
         const hautAsfc = limiteAsfc(as.upperLimit ?? as.upper);
         const faces = [];
@@ -291,7 +292,7 @@ export function construireCouloir({ profile, waypoints = null, legProfilePts = n
         }
     });
 
-    const { volumes, retenus } = volumesEspaces(espaces, branches, plan.geos, repere, solAt, exag);
+    const { volumes, retenus } = volumesEspaces(espaces, branches, plan.geos, repere, solAt, exag, profilPoints, cruiseFt);
     const dalles = dallesNuages(nuages, profilPoints, repere, exag);
     const traj = trajectoire(profilPoints, repere, legPts, exag, clearanceRegFt, clearanceLegalFt);
 
