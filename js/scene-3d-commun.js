@@ -40,11 +40,15 @@ export function decouperConvexe(polygone, fenetre) {
     return sortie.length < 3 ? [] : sortie;
 }
 
+function rayonKm(as) {
+    return typeof as.radius?.value === 'number' ? as.radius.value : 5;
+}
+
 function cercleEnGeometrie(as) {
     const [lon, lat] = as.geometry.coordinates;
     const anneau = [];
     for (let i = 0; i < SOMMETS_CERCLE; i++) {
-        const p = destinationPoint(lat, lon, (i / SOMMETS_CERCLE) * 360, as.radius);
+        const p = destinationPoint(lat, lon, (i / SOMMETS_CERCLE) * 360, rayonKm(as) / KM_PAR_NM);
         anneau.push([p.lon, p.lat]);
     }
     anneau.push(anneau[0]);
@@ -54,7 +58,7 @@ function cercleEnGeometrie(as) {
 export function anneauxEspace(as, repere) {
     const g = as?.geometry;
     if (!g) return [];
-    const geometrie = g.type === 'Point' && Number.isFinite(as.radius) && Array.isArray(g.coordinates)
+    const geometrie = g.type === 'Point' && Array.isArray(g.coordinates)
         ? cercleEnGeometrie(as)
         : g;
     return anneauxExterieurs(geometrie).map(anneau => {

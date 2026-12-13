@@ -35,8 +35,8 @@ describe('scène 3D : découpage convexe', () => {
 
 describe('scène 3D : anneaux d\'un espace', () => {
     const r = repereLocal(45, 2);
-    test('cercle de 5 NM : 48 sommets à 9,26 km du centre', () => {
-        const a = anneauxEspace({ geometry: { type: 'Point', coordinates: [2, 45] }, radius: 5 }, r);
+    test('cercle de rayon {value: 9.26} km : 48 sommets à 9,26 km du centre', () => {
+        const a = anneauxEspace({ geometry: { type: 'Point', coordinates: [2, 45] }, radius: { value: 9.26 } }, r);
         assert.equal(a.length, 1);
         assert.equal(a[0].length, 48);
         for (const [x, y] of a[0]) assert.ok(Math.abs(Math.hypot(x, y) - 9.26) < 0.1);

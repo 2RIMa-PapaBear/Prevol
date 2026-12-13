@@ -7,7 +7,6 @@ import { AIRSPACE_STYLE, RDP_COLOR, _decodeType, _decodeIcaoClass, styleEspaceCo
 export const DEMI_LARGEUR_NM = 5;
 export const MAX_FACETTES = 3000;
 export const EXAGERATION_COUPE = 5;
-export const PLAFOND_AFFICHAGE_FT = 11500;
 
 const KM_PAR_NM = 1.852;
 const DEMI_LARGEUR_KM = DEMI_LARGEUR_NM * KM_PAR_NM;
@@ -190,7 +189,7 @@ function volumesEspaces(espaces, branches, geos, repere, solAt, exag) {
                 const morceau = decouperConvexe(anneau, g.rectangle);
                 if (morceau.length < 3) continue;
                 const solMaxPiece = Math.max(...morceau.map(([x, y]) => solAt(x, y)));
-                const haut = Math.min(brut.haut + (hautAsfc ? solMaxPiece : 0), PLAFOND_AFFICHAGE_FT);
+                const haut = brut.haut + (hautAsfc ? solMaxPiece : 0);
                 const basFt = (x, y) => Math.max(brut.bas + (basAsfc ? solAt(x, y) : 0), solAt(x, y));
                 const basMinPiece = Math.min(...morceau.map(([x, y]) => basFt(x, y)));
                 if (haut <= basMinPiece) continue;
@@ -215,7 +214,7 @@ function dallesNuages(nuages, profilPoints, repere, exag) {
     const dalles = [];
     samples.forEach((s, k) => {
         const baseFt = cloudBaseFt(s.levels);
-        if (!Number.isFinite(baseFt) || baseFt >= PLAFOND_AFFICHAGE_FT) return;
+        if (!Number.isFinite(baseFt)) return;
         const f0 = k === 0 ? Math.max(0, s.frac - (samples[1] ? (samples[1].frac - s.frac) / 2 : 0)) : (samples[k - 1].frac + s.frac) / 2;
         const f1 = k === samples.length - 1 ? Math.min(1, s.frac + (k > 0 ? (s.frac - samples[k - 1].frac) / 2 : 0)) : (s.frac + samples[k + 1].frac) / 2;
         if (!(f1 > f0)) return;
@@ -327,7 +326,7 @@ export function pointProche(scene, frac) {
     for (const as of espaces) {
         const lim = limitesEspaceFt(as, solFt);
         if (!lim || altFt < lim.bas || altFt > lim.haut) continue;
-        const rayonKm = Number.isFinite(as.radius) ? as.radius * KM_PAR_NM : 5;
+        const rayonKm = typeof as.radius?.value === 'number' ? as.radius.value : 5;
         if (!pointInAirspace(lat, lon, as.geometry, rayonKm)) continue;
         const nom = String(as.name || as.designator || '').trim();
         if (nom && !zones.includes(nom)) zones.push(nom);

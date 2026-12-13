@@ -71,6 +71,18 @@ describe('couloir 3D : volumes', () => {
         const yAxe = scene.repere.versXY(45, 2)[1];
         assert.ok(sommets.every(p => Math.abs(p[1] - yAxe) <= 5 * KM_NM + 0.01));
     });
+    test('TMA jusqu\'au FL195 : dessus non écrêté', () => {
+        const scene = construireCouloir({ profile, cruiseFt: 3000, espaces: [espace({ upperLimit: { value: 195, unit: 6, ref: 'STD' } })], altitudes: null });
+        const zHaut = hauteurScene(19500, 5);
+        assert.ok(scene.volumes[0].faces.flat().some(p => Math.abs(p[2] - zHaut) < 1e-9));
+    });
+    test('cercle réel (Point + radius {value} km) : volume et survol', () => {
+        const as = espace({ name: 'CTR ROND', geometry: { type: 'Point', coordinates: [2.25, 45] }, radius: { value: 8 } });
+        const scene = construireCouloir({ profile, cruiseFt: 4000, espaces: [as], altitudes: null });
+        assert.equal(scene.volumes.length, 1);
+        assert.deepEqual(pointProche(scene, 0.5).zones, ['CTR ROND']);
+        assert.deepEqual(pointProche(scene, 0.05).zones, []);
+    });
     test('espace à 10 NM de la route : aucun volume', () => {
         const lat = 45 + 10 / 60;
         const scene = construireCouloir({ profile, cruiseFt: 3000, espaces: [espace({ geometry: carre(lat, 2.25, 0.01) })], altitudes: null });
