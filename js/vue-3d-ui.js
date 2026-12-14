@@ -24,6 +24,8 @@ const MARGE_TEXTES_LATERALE_PX = 64;
 const MARGE_CADRE_PX = 6;
 const ITERATIONS_CADRAGE = 6;
 const PASSES_CADRAGE_TEXTES = 2;
+const LARGEUR_TEXTE_PLEIN_PX = 560;
+const ECHELLE_TEXTE_MIN = 0.75;
 const HAUTEUR_REPERE_PX = 16;
 const LARGEUR_CAR_REPERE_PX = 7.5;
 const ALPHA_CONTOUR = 0.07;
@@ -121,16 +123,21 @@ export function pointsTextesCadre(scene, k, mesurer = mesureParDefaut) {
     return pts;
 }
 
+export function echelleTexte(largeur) {
+    return borne(largeur / LARGEUR_TEXTE_PLEIN_PX, ECHELLE_TEXTE_MIN, 1);
+}
+
 export function cadrageInitial(scene, largeur, hauteur, { mesurer = mesureParDefaut } = {}) {
     const vue = vueDepart(scene);
     const cadre = scene?.cadre || [];
     let r = ajusterCadre(cadre, vue, largeur, hauteur);
     const verticale = Math.max(0.1, Math.cos(vue.elevation * Math.PI / 180));
-    let k = r.distance / r.focale / verticale, kTexte = k;
+    const echelle = echelleTexte(largeur);
+    let k = r.distance / r.focale / verticale * echelle, kTexte = k;
     for (let i = 0; i < PASSES_CADRAGE_TEXTES; i++) {
         kTexte = k;
         r = ajusterCadre([...cadre, ...pointsTextesCadre(scene, kTexte, mesurer)], vue, largeur, hauteur);
-        k = r.distance / r.focale / verticale;
+        k = r.distance / r.focale / verticale * echelle;
     }
     return { etat: { ...vue, distance: r.distance, distanceBase: r.distance, cible: r.cible }, cible: r.cible, focale: r.focale, kmParPx: kTexte };
 }

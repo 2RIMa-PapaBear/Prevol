@@ -1,7 +1,7 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { camera, projeter } from '../js/manche-a-air.js';
-import { elementsDessin, rgbDeHex, fracSurvol, cadrageInitial, retenirEtiquettes, prioriteVolume, vueDepart, hauteurCanvas, styleVolume, teinteHypsometrique, rapportCoupe, eclaircirReperes, etatApresRedimension, survolApresAppui, legendeRelief,
+import { echelleTexte, elementsDessin, rgbDeHex, fracSurvol, cadrageInitial, retenirEtiquettes, prioriteVolume, vueDepart, hauteurCanvas, styleVolume, teinteHypsometrique, rapportCoupe, eclaircirReperes, etatApresRedimension, survolApresAppui, legendeRelief,
     ajusterCadre, pointsTextesCadre, mesureParDefaut, boiteGlyphe, glyphe3d, tientDans, faceTexteVisible, placerTexte, prioriteTexte, textesEcran,
     policeTexte, couleurTexte, faceCachee, polygonesSeRecouvrent,
     intentionGeste, aBouge, estDoubleAppui, appliquerRotation, appliquerInclinaison, appliquerTorsion, appliquerZoom, appliquerDeplacement, limitesDeplacement, borneCible, geste2Doigts, appliquerGeste2Doigts,
@@ -655,6 +655,21 @@ describe('vue 3D : mention CB, reprise de la vue, gestes', () => {
         e.cible.forEach((v, i) => assert.ok(Math.abs(v - (nouveau.etat.cible[i] + [3, -2, 0][i])) < 1e-9));
         assert.deepEqual(etatPremierCadrage(nouveau, null), nouveau.etat);
         assert.deepEqual(etatPremierCadrage(nouveau, { etat: null, depart: null }), nouveau.etat);
+    });
+    test('textes réduits sur un écran étroit, comme la 2D (9 px) ; pleine taille sur un écran large', () => {
+        assert.equal(echelleTexte(900), 1);
+        assert.equal(echelleTexte(560), 1);
+        assert.equal(echelleTexte(309), 0.75);
+        assert.ok(echelleTexte(480) > 0.75 && echelleTexte(480) < 1);
+        const scene = construireCoupe({ profile: { points: route }, cruiseFt: 3000, plafondFt: 8000 });
+        const echelleEcran = (l, h) => {
+            const { c, k } = camDe(scene, l, h);
+            const e = textesEcran(scene, c, k)[0];
+            const [, , cc, d] = e.matrice;
+            return Math.hypot(cc, d);
+        };
+        assert.ok(Math.abs(echelleEcran(900, 400) - 1) < 0.15);
+        assert.ok(Math.abs(echelleEcran(309, 200) - 0.75) < 0.12);
     });
     test('après un pincement, le doigt restant reprend le déplacement', () => {
         const multi = { x: 0, y: 0, bouge: true, multi: true, intention: 'deplacer' };
