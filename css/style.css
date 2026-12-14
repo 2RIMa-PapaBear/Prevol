@@ -4376,6 +4376,10 @@ html.theme-light .btn-clear-history:hover { color: var(--fg-bad); }
     /* Saisies du chargement : plus basses, le curseur voisin offre une seconde prise au doigt. */
     :root .wb-load .wb-load-in, :root .wb-load #wb-fuel-l { min-height: 34px; height: 34px; padding: 4px 9px; }
     :root .go-nogo-reason-btn { min-height: 44px; }
+    /* Pastilles du bandeau fermé : même hauteur visible qu'elles soient dépliables ou non, zone de toucher de 44 px débordante. */
+    :root .go-nogo-bandeau:not(.ouvert) .go-nogo-reason-btn { min-height: 0; position: relative; }
+    :root .go-nogo-bandeau:not(.ouvert) .go-nogo-reason-btn::after { content: ''; position: absolute; left: 0; right: 0; top: 50%; height: 44px; transform: translateY(-50%); }
+    :root .go-nogo-deplier { position: relative; }
     :root .go-nogo-config-btn { min-width: 44px; min-height: 44px; display: inline-flex; align-items: center; justify-content: center; }
     :root .sup-f-vfr, :root .sup-f-today { width: 22px; height: 22px; }
     :root .sup-pdf { display: inline-flex; align-items: center; min-height: 32px; padding: 0 6px; }
