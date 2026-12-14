@@ -69,6 +69,12 @@ function _parseNuage(seg) {
     return valNuage;
 }
 
+export function libelleGraphique(key, val, lang = state.lang) {
+    if (key !== 'nuage' || !val) return val;
+    const txt = I18N[lang]?.dicoMeteo?.['VV///'] || 'VV///';
+    return String(val).replace(/VV\/\/\//g, txt);
+}
+
 function _parsePhenomenes(seg, ignoreList) {
     seg = String(seg).split(/\bRMK\b/)[0];
     const tr = I18N[state.lang], phenomenes = [];
@@ -414,7 +420,7 @@ function _computeRowLayout(stackOrder, data, PADDING_TOP, OFFSET_STEP, labelSpan
         (data.base[key] || []).forEach(item => {
             if (!item.val && key !== 'nuage') return;
             let lvl = item.type === 'BECMG' ? 1 : 0;
-            const end = Math.max(item.end, item.start + labelSpanH(item.val));
+            const end = Math.max(item.end, item.start + labelSpanH(libelleGraphique(key, item.val)));
             while ((levelsOccupied[lvl] || []).some(r => Math.max(item.start, r[0]) < Math.min(end, r[1]))) lvl++;
             if (!levelsOccupied[lvl]) levelsOccupied[lvl] = [];
             levelsOccupied[lvl].push([item.start, end]);
@@ -425,7 +431,7 @@ function _computeRowLayout(stackOrder, data, PADDING_TOP, OFFSET_STEP, labelSpan
         data.tempo.forEach(tBlk => {
             if (!tBlk[key]) return;
             let lvl = startLvlTempo;
-            const end = Math.max(tBlk.end, tBlk.start + labelSpanH(`${tBlk.prob || ''} ${tBlk[key]}`.trim()));
+            const end = Math.max(tBlk.end, tBlk.start + labelSpanH(`${tBlk.prob || ''} ${libelleGraphique(key, tBlk[key])}`.trim()));
             while ((levelsOccupied[lvl] || []).some(r => Math.max(tBlk.start, r[0]) <= Math.min(end, r[1]))) lvl++;
             if (!levelsOccupied[lvl]) levelsOccupied[lvl] = [];
             levelsOccupied[lvl].push([tBlk.start, end]);
@@ -564,7 +570,7 @@ function _drawWeatherLayers(geom, data, stackOrder, labelsMap) {
             if (item.val) {
                 ctx.fillStyle = T.text; ctx.font = 'bold 11px Arial'; ctx.textBaseline = 'bottom';
                 ctx.textAlign = x1 + 100 > availableWidth ? 'right' : 'left';
-                ctx.fillText(item.val, x1 + (ctx.textAlign === 'right' ? -6 : 6), y - 4);
+                ctx.fillText(libelleGraphique(key, item.val), x1 + (ctx.textAlign === 'right' ? -6 : 6), y - 4);
             }
         });
         data.tempo.forEach(tBlk => {
@@ -572,7 +578,7 @@ function _drawWeatherLayers(geom, data, stackOrder, labelsMap) {
             const y = yConfig[key].yStart + (tBlk._lvlMap?.[key] ?? 0) * OFFSET_STEP, x1 = getX(tBlk.start), x2 = Math.max(getX(tBlk.end) - 10, x1 + pxPerH * 0.5);
             ctx.strokeStyle = ctx.fillStyle = TEMPO_LINE_COLOR; ctx.lineWidth = 2.5; ctx.setLineDash([4, 3]);
             ctx.beginPath(); ctx.moveTo(x1, y); ctx.lineTo(x2, y); ctx.stroke(); ctx.setLineDash([]);
-            const label = `${tBlk.prob || ''} ${tBlk[key]}`.trim();
+            const label = `${tBlk.prob || ''} ${libelleGraphique(key, tBlk[key])}`.trim();
             ctx.fillStyle = T.text; ctx.font = 'bold 11px Arial'; ctx.textBaseline = 'bottom';
             ctx.textAlign = x1 + 100 > availableWidth ? 'right' : 'left';
             ctx.fillText(label, x1 + (ctx.textAlign === 'right' ? -6 : 6), y - 4);

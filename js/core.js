@@ -652,7 +652,7 @@ export const I18N = {
             "VA":"Volcanic Ash","DU":"Dust","SA":"Sand",
             "SS":"Sandstorm","DS":"Duststorm","SQ":"Squalls",
             "FC":"Funnel Cloud","PO":"Dust Devils",
-            "NSW":"No Sig Weather","VV///":"Invisible Sky"
+            "NSW":"No Sig Weather","VV///":"Sky obscured"
         },
         lblWidgetVisi: "Visibility",
         lblWidgetCeiling: "Ceiling",

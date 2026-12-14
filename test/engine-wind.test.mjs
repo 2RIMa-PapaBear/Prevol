@@ -284,3 +284,15 @@ describe('Audit 06/12, P2-9 : vent du TAF pour la piste en service et la rose', 
         assert.equal(ventPisteTaf({ isMetar: true, base: { vent: [{ val: '240° 12 kt' }] } }, 13), '240° 12 kt');
     });
 });
+
+describe('Graphique : VV/// traduit en texte', () => {
+    test('VV/// → « Ciel invisible » en FR, « Sky obscured » en EN, la donnée brute reste intacte', async () => {
+        const { libelleGraphique } = await import('../js/engine.js');
+        const r = analyserMETAR('LFRN 271030Z AUTO 24004KT 0100 FG VV/// 08/08 Q1013');
+        assert.equal(r.base.nuage[0].val, 'VV///');
+        assert.equal(libelleGraphique('nuage', 'VV///', 'fr'), 'Ciel invisible');
+        assert.equal(libelleGraphique('nuage', 'VV///', 'en'), 'Sky obscured');
+        assert.equal(libelleGraphique('nuage', 'BKN 1200ft', 'fr'), 'BKN 1200ft');
+        assert.equal(libelleGraphique('visi', '100 m', 'fr'), '100 m');
+    });
+});
