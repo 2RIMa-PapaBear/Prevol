@@ -27,6 +27,26 @@ describe('rose 3D : scène', () => {
         assert.deepEqual(r.textes.filter(t => t.role === 'cardinal').map(t => t.texte), ['N', 'E', 'S', 'O']);
         assert.deepEqual(construireRose(cam, { isFr: false }).textes.filter(t => t.role === 'cardinal').map(t => t.texte), ['N', 'E', 'S', 'W']);
     });
+    test('le disque a de l\'épaisseur : tranche visible seulement du côté de la caméra, sous le bord', () => {
+        const t = construireRose(cam, {}).tranche;
+        const n = t.length / 2;
+        assert.ok(Number.isInteger(n) && n > 10 && n <= 37, `au plus la moitié avant : ${n} points`);
+        for (let i = 0; i < n; i++) assert.ok(t[t.length - 1 - i][1] > t[i][1], 'le dessous est plus bas à l\'écran');
+        const yBord = construireRose(cam, {}).disque.map(p => p[1]);
+        assert.ok(Math.max(...t.map(p => p[1])) > Math.max(...yBord), 'la tranche dépasse sous le disque, côté caméra');
+    });
+    test('un petit bâton vertical tous les 30° sur le bord extérieur, points cardinaux compris', () => {
+        const r = construireRose(cam, {});
+        assert.equal(r.batons.length, 12);
+        const nord = r.batons.find(b => b.cap === 0);
+        const bordNord = r.graduations[0];
+        assert.ok(Math.hypot(nord.x1 - bordNord.x1, nord.y1 - bordNord.y1) < 1e-9, 'pied sur le bord extérieur');
+        r.batons.forEach(b => assert.ok(b.y2 < b.y1, 'le bâton monte'));
+        assert.deepEqual(r.batons.map(b => b.cap), [0, 30, 60, 90, 120, 150, 180, 210, 240, 270, 300, 330]);
+        const plat = construireRose(camera({ azimut: 0, elevation: 0, distance: 10000, cible: [0, 0, 0], focale: 350000, cx: 140, cy: 100 }), {});
+        const haut = cap => { const b = plat.batons.find(x => x.cap === cap); return b.y1 - b.y2; };
+        [30, 60, 120, 300].forEach(c => assert.ok(Math.abs(haut(c) / haut(c - c % 90) - 0.5) < 0.05, `${c}° : moitié du cardinal`));
+    });
     test('nord en haut : le N au-dessus du S, l\'E à droite de l\'O', () => {
         const t = Object.fromEntries(construireRose(cam, {}).textes.filter(x => x.role === 'cardinal').map(x => [x.texte, x]));
         assert.ok(t.N.y < t.S.y && t.E.x > t.O.x);

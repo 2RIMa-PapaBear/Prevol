@@ -1,7 +1,7 @@
 import { ventAnime, geometrieManche, construireScene, camera, anneauxGonfles, piedManche, LUMIERE, bouffeeRafale } from './manche-a-air.js';
 import { construireRose } from './rose-3d.js';
 import {
-    sceneComposantes, sceneAvion, sceneAltitude, scenePistes, pisteSousPointeur, cameraSeuil,
+    sceneComposantes, sceneAvion, sceneAltitude, scenePistes, pisteSousPointeur, cameraSeuilCentree,
     interpolerVent, trainees, projeterTrainees, soleilDepuisSunCalc, eclairageSoleil, textePosSoleil, lignesCartouche,
     soleilDansLaVue, boiteDe, placerEtiquettes,
     marquagesPiste, teinteTheme,
@@ -183,6 +183,11 @@ function dessinerPiste(ctx, p, T, taille, { actif = true, fermee = false, revete
 
 function dessinerRoseSol(ctx, rose, T, rgb, taille, pistesEcran, capsCompacts = false, echelleTexte = 1) {
     const css = a => `rgba(${rgb.join(',')}, ${a})`;
+    if (rose.tranche?.length) {
+        trace(ctx, rose.tranche);
+        ctx.fillStyle = T.gridStrong;
+        ctx.fill();
+    }
     if (rose.disque.length) {
         trace(ctx, rose.disque);
         ctx.fillStyle = T.grid;
@@ -223,6 +228,15 @@ function dessinerRoseSol(ctx, rose, T, rgb, taille, pistesEcran, capsCompacts = 
         ctx.lineTo(g.x2, g.y2);
         ctx.strokeStyle = g.fort ? T.gridStrong : T.grid;
         ctx.lineWidth = g.fort ? 2 : 1.2;
+        ctx.stroke();
+    });
+    (rose.batons || []).forEach(b => {
+        ctx.beginPath();
+        ctx.moveTo(b.x1, b.y1);
+        ctx.lineTo(b.x2, b.y2);
+        ctx.strokeStyle = T.text;
+        ctx.lineWidth = 2.5;
+        ctx.lineCap = 'round';
         ctx.stroke();
     });
     if (pistesEcran) {
@@ -418,7 +432,7 @@ export function monterManche(canvas, ventInitial, {
         const lumiere = pos ? eclairageSoleil(pos.azimut, pos.hauteur) : { lumiere: LUMIERE, soleil: null, ombres: true, assombrir: 0 };
         const optionsCam = { focale: V.hauteur * V.focale, cx: largeur / 2, cy: V.hauteur * V.cy };
         const cam = X.seuil && Number.isFinite(cap)
-            ? cameraSeuil(cap, { ...optionsCam, ...reglagesCamera(X), focale: V.hauteur * (X.reglages?.camera?.zoom ?? 0.9), cy: V.hauteur * (X.reglages?.camera?.cy ?? 0.5) })
+            ? cameraSeuilCentree(cap, V.hauteur, { ...optionsCam, ...reglagesCamera(X), focale: V.hauteur * (X.reglages?.camera?.zoom ?? 0.9), cy: V.hauteur / 2 })
             : camera({ azimut: azimutVue, elevation: V.elevation, distance: V.distance, cible: V.cible, ...optionsCam });
         const taille = V.taille || 1;
         const lignes = [];
@@ -499,7 +513,7 @@ export function monterManche(canvas, ventInitial, {
                 ctx.font = `800 ${corps}px "DM Mono", monospace`;
                 return { ...e, corps, largeur: ctx.measureText(e.texte).width + 8, hauteur: corps + 6 };
             });
-            const obstacles = [...mesurees.map(e => e.boite), roseScene?.fleche?.faces ? boiteDe(roseScene.fleche.faces.map(f => f.points)) : null, roseScene?.piste?.polygone?.length ? boiteDe([roseScene.piste.polygone]) : null];
+            const obstacles = [...mesurees.map(e => e.boite), roseScene?.fleche?.faces ? boiteDe(roseScene.fleche.faces.map(f => f.points)) : null, roseScene?.piste?.polygone?.length ? boiteDe([roseScene.piste.polygone]) : null, ...(roseScene?.textes || []).filter(t => t.role === 'cardinal').map(t => ({ x0: t.x - 10, y0: t.y - 10, x1: t.x + 10, y1: t.y + 10 }))];
             placerEtiquettes(mesurees, obstacles, { largeur, hauteur: V.hauteur })
                 .forEach(e => {
                     pastille(ctx, e.x - e.largeur / 2, e.y - e.hauteur / 2, e.largeur, e.hauteur, T);

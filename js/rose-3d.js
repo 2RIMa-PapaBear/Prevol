@@ -3,6 +3,8 @@ import { projeter, projeterPolygone, projeterSegment, ombreAuSol, teinte, RAYON_
 const DEG = Math.PI / 180;
 const HAUTEUR_FLECHE = 0.42;
 const EPAISSEUR_FLECHE = 0.18;
+const HAUTEUR_BATON = 0.45;
+const EPAISSEUR_DISQUE = 0.07;
 
 const surSol = (cap, r, z = 0) => [r * Math.sin(cap * DEG), r * Math.cos(cap * DEG), z];
 
@@ -215,17 +217,36 @@ export function ombreContour(contour, z, cam, soleil = null) {
     return projeterPolygone(contour.map(([x, y]) => (decale ? [x + decale[0], y + decale[1], 0] : ombreAuSol([x, y, z], soleil))), cam);
 }
 
+export function trancheDisque(cam, rayon = RAYON_SOL, epaisseur = EPAISSEUR_DISQUE) {
+    const visible = Array.from({ length: 72 }, (_, i) => {
+        const m = (i * 5 + 2.5) * DEG;
+        return Math.sin(m) * (cam.position[0] - rayon * Math.sin(m)) + Math.cos(m) * (cam.position[1] - rayon * Math.cos(m)) > 0;
+    });
+    if (!visible.some(Boolean)) return [];
+    const debut = visible.every(Boolean) ? 0 : visible.findIndex((v, i) => v && !visible[(i + 71) % 72]);
+    const caps = [];
+    for (let k = 0; k < 72 && visible[(debut + k) % 72]; k++) caps.push((debut + k) * 5);
+    caps.push(caps[caps.length - 1] + 5);
+    return projeterPolygone([...caps.map(a => surSol(a, rayon)), ...caps.reverse().map(a => surSol(a, rayon, -epaisseur))], cam);
+}
+
 export function construireRose(cam, {
     rayon = RAYON_SOL, capPiste = null, nomPiste = '', nomOppose = '',
     direction = null, vitesse = 0, rafale = null, varFrom = null, varTo = null,
     couleur = [148, 163, 184], isFr = true, lumiere = LUMIERE, soleil = null, fleche3D = {}, cardinauxDedans = false,
 } = {}) {
     const disque = projeterPolygone(Array.from({ length: 72 }, (_, i) => surSol(i * 5, rayon)), cam);
+    const tranche = trancheDisque(cam, rayon);
     const graduations = [];
     for (let i = 0; i < 36; i++) {
         const a = i * 10, fort = a % 30 === 0;
         const s = projeterSegment(surSol(a, rayon), surSol(a, rayon - (fort ? 0.28 : 0.13)), cam);
         if (s) graduations.push({ x1: s[0][0], y1: s[0][1], x2: s[1][0], y2: s[1][1], fort });
+    }
+    const batons = [];
+    for (let a = 0; a < 360; a += 30) {
+        const s = projeterSegment(surSol(a, rayon), surSol(a, rayon, a % 90 === 0 ? HAUTEUR_BATON : HAUTEUR_BATON / 2), cam);
+        if (s) batons.push({ cap: a, x1: s[0][0], y1: s[0][1], x2: s[1][0], y2: s[1][1] });
     }
     const textes = [];
     for (let a = 0; a < 360; a += 30) {
@@ -296,5 +317,5 @@ export function construireRose(cam, {
     } else if (v > 0) {
         fleche = { tournant: projeterPolygone(Array.from({ length: 48 }, (_, i) => surSol(i * 7.5, rayon * 0.45, 0.02)), cam) };
     }
-    return { disque, graduations, textes, piste, secteur, bande, fleche };
+    return { disque, tranche, graduations, batons, textes, piste, secteur, bande, fleche };
 }

@@ -2,7 +2,7 @@ import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import {
     composantesPiste, couleurTravers, sceneComposantes, angleCorrection, placerAvion, sceneAvion,
-    cisaillements, sceneAltitude, scenePistes, dansPolygone, pisteSousPointeur, cameraSeuil,
+    cisaillements, sceneAltitude, scenePistes, dansPolygone, pisteSousPointeur, cameraSeuil, cameraSeuilCentree,
     interpolerVent, lignesCartouche, cotesComposantes, soleilDansLaVue, capVrai, optionsVueSeuil, REGLAGES_SEUIL_APPLI, FORMATS_SEUIL, boiteDe, recouvre, placerEtiquettes, REGLAGES_COMPOSANTES, trainees, projeterTrainees, soleilDepuisSunCalc, eclairageSoleil, textePosSoleil, couleurVitesse,
     marquagesPiste, PEINTURE_PISTE, BALISE_EXTREMITE, teinteTheme, COULEURS_ALERTE,
 } from '../js/scene-vent-3d.js';
@@ -110,13 +110,13 @@ describe('vue seuil : flèches de face et de travers de part et d\'autre de la p
             return long([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], 220);
         };
         assert.ok(centre({ avanceFace: 0.8 }) > centre({ avanceFace: 0 }));
-        assert.equal(REGLAGES_COMPOSANTES.avanceFace, REGLAGES_COMPOSANTES.avanceTravers);
+        assert.ok(REGLAGES_COMPOSANTES.avanceFace < REGLAGES_COMPOSANTES.avanceTravers);
     });
-    test('par défaut, la flèche de face est en face de la flèche de travers, de l\'autre côté de la piste', () => {
+    test('par défaut, la flèche de face est plus près du seuil que la flèche de travers, de l\'autre côté de la piste', () => {
         const { placements } = sceneComposantes(cam, VENT, 220);
         const milieu = ({ a, b }) => long([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], 220);
         const travers = placements.travers;
-        assert.ok(Math.abs(milieu(placements.face) - long(travers.a, 220)) < 1e-9);
+        assert.ok(milieu(placements.face) < long(travers.a, 220));
         assert.ok(Math.sign(lateral(placements.face.a, 220)) === -Math.sign(lateral(travers.a, 220)));
     });
     test('étiquettes posées à côté des flèches, avec la vitesse', () => {
@@ -463,3 +463,22 @@ describe('couleurs du thème dans la vue seuil', () => {
         assert.deepEqual(teinteTheme(COULEURS_ALERTE.ok, null), COULEURS_ALERTE.ok);
     });
 });
+
+describe('vue seuil : rose placée dans son cadre', () => {
+    const bord = cam => {
+        const ys = Array.from({ length: 72 }, (_, i) => projeter([RAYON_SOL * Math.sin(i * 5 * Math.PI / 180), RAYON_SOL * Math.cos(i * 5 * Math.PI / 180), 0], cam).y);
+        return [Math.min(...ys), Math.max(...ys)];
+    };
+    for (const [nom, F] of Object.entries(FORMATS_SEUIL)) {
+        test(`format ${nom} : le disque de la rose descend de 30 % de la marge du bas, à partir du centre`, () => {
+            [40, 220, 310].forEach(cap => {
+                const cam = cameraSeuilCentree(cap, F.hauteur, { ...F.camera, focale: F.hauteur * F.camera.zoom, cx: 240, cy: F.hauteur * 0.1 });
+                const [haut, bas] = bord(cam);
+                const m = (haut + (F.hauteur - bas)) / 2;
+                assert.ok(Math.abs(haut - 1.3 * m) < 1e-6 && Math.abs((F.hauteur - bas) - 0.7 * m) < 1e-6, `${cap}° : ${haut} / ${F.hauteur - bas}`);
+                assert.ok(haut > 0 && bas < F.hauteur, 'le disque tient dans le cadre');
+            });
+        });
+    }
+});
+

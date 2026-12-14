@@ -46,8 +46,8 @@ export const REGLAGES_SEUIL_APPLI = {
 };
 
 export const FORMATS_SEUIL = {
-    large: { hauteur: 300, camera: { zoom: 1.05, elevation: 10, cy: 0.32 } },
-    etroit: { hauteur: 220, camera: { zoom: 0.95, elevation: 14, cy: 0.42 } },
+    large: { hauteur: 300, camera: { zoom: 1.05, elevation: 18, hauteurOeil: 3 } },
+    etroit: { hauteur: 220, camera: { zoom: 0.95, elevation: 22, hauteurOeil: 3 } },
 };
 
 export function capVrai(capMagnetique, declinaison = 0) {
@@ -123,7 +123,7 @@ export function placerEtiquettes(etiquettes, obstacles, { largeur = Infinity, ha
     });
 }
 
-export const REGLAGES_COMPOSANTES = { avanceFace: -0.35, ecartFace: 0.35, avanceTravers: -0.35, ecartTravers: 0.35, roulis: 35, hauteur: 0.15, style: 'peint' };
+export const REGLAGES_COMPOSANTES = { avanceFace: -0.6, ecartFace: 0.35, avanceTravers: -0.35, ecartTravers: 0.35, roulis: 35, hauteur: 0.15, style: 'peint' };
 
 export function cotesComposantes(comp) {
     const travers = comp?.cote === 'G' ? -1 : 1;
@@ -407,6 +407,18 @@ export function cameraSeuil(capPiste, { rayon = RAYON_SOL, recul = 3, hauteurOei
     const avant = [u[0] * Math.cos(e), u[1] * Math.cos(e), -Math.sin(e)];
     const cible = [oeil[0] + avant[0] * distance, oeil[1] + avant[1] * distance, oeil[2] + avant[2] * distance];
     return camera({ azimut: capPiste, elevation, distance, cible, focale, cx, cy });
+}
+
+const DESCENTE_ROSE = 0.3;
+
+export function cameraSeuilCentree(capPiste, hauteurCadre, options = {}) {
+    const rayon = options.rayon ?? RAYON_SOL;
+    const cam = cameraSeuil(capPiste, options);
+    const ys = Array.from({ length: 72 }, (_, i) => projeter([rayon * Math.sin(i * 5 * DEG), rayon * Math.cos(i * 5 * DEG), 0], cam)).filter(q => q.devant).map(q => q.y);
+    if (!ys.length) return cam;
+    const margeBas = (hauteurCadre - (Math.max(...ys) - Math.min(...ys))) / 2;
+    const decalage = hauteurCadre / 2 - (Math.min(...ys) + Math.max(...ys)) / 2 + DESCENTE_ROSE * margeBas;
+    return cameraSeuil(capPiste, { ...options, cy: cam.cy + decalage });
 }
 
 export function interpolerVent(a, b, k) {
