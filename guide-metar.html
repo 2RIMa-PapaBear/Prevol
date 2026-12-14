@@ -4,22 +4,22 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#F4EEDB">
-<title>Comment lire un METAR — guide simple et complet | Prévol</title>
+<title>Comment lire un METAR, groupe par groupe | Prévol</title>
 <meta name="description" content="Lire un METAR en dix minutes : vent, visibilité, nuages, QNH, temps présent, TEMPO et BECMG. Guide VFR avec deux messages réels décodés groupe par groupe.">
 <meta name="robots" content="index, follow">
 <link rel="canonical" href="https://papabear56.pages-perso.free.fr/guide-metar.html">
 <meta property="og:type" content="article">
 <meta property="og:site_name" content="Prévol">
-<meta property="og:title" content="Comment lire un METAR — guide simple et complet">
+<meta property="og:title" content="Comment lire un METAR, groupe par groupe">
 <meta property="og:description" content="Vent, visibilité, nuages, QNH, tendances : apprenez à décoder n'importe quel METAR groupe par groupe, avec deux exemples réels traduits ligne à ligne.">
 <meta property="og:url" content="https://papabear56.pages-perso.free.fr/guide-metar.html">
 <meta property="og:locale" content="fr_FR">
 <meta property="og:image" content="https://papabear56.pages-perso.free.fr/og-image.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Prévol — guide de lecture du METAR pour pilotes VFR">
+<meta property="og:image:alt" content="Prévol : guide de lecture du METAR pour pilotes VFR">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Comment lire un METAR — guide simple et complet">
+<meta name="twitter:title" content="Comment lire un METAR, groupe par groupe">
 <meta name="twitter:description" content="Apprenez à décoder n'importe quel METAR groupe par groupe, avec deux exemples réels traduits ligne à ligne.">
 <meta name="twitter:image" content="https://papabear56.pages-perso.free.fr/og-image.png">
 <link rel="icon" href="favicon.ico" type="image/x-icon">
@@ -151,19 +151,18 @@
             <tr><td>Q1015</td><td>QNH 1015 hPa</td></tr>
             <tr><td>NOSIG</td><td>Aucun changement significatif attendu</td></tr>
         </table>
-        <p>Chaque groupe a une position fixe et un format codifié. Voyons-les en détail.</p>
+        <p>Chaque groupe a une position fixe et un format codifié.</p>
 
         <h3>1. Le code OACI : où ?</h3>
-        <p>Quatre lettres identifient l'aérodrome. Le premier préfixe indique le pays
+        <p>Quatre lettres identifient l'aérodrome. Les deux premières lettres indiquent le pays
            (<strong>LF</strong> pour la France), les deux suivantes le terrain
            (<strong>LFPB</strong> = Paris-Le Bourget, <strong>LFPO</strong> = Paris-Orly,
            <strong>LFRB</strong> = Brest-Bretagne).</p>
 
         <h3>2. Jour et heure : quand ?</h3>
         <p><strong>201330Z</strong> se lit « le 20 du mois à 13 h 30 », et le <strong>Z</strong> final
-           rappelle que tout est en <strong>UTC</strong> (heure « zulu »). En été, il faut ajouter 2 heures
-           pour l'heure française : 13 h 30 UTC = 15 h 30 locale. Réflexe indispensable au briefing :
-           toujours convertir, l'app affiche d'ailleurs les deux.</p>
+           rappelle que tout est en <strong>UTC</strong> (heure « zulu »). Pour l'heure française, ajoutez 2 heures
+           en été (13 h 30 UTC = 15 h 30 locale) et 1 heure en hiver. Prévol affiche les deux heures.</p>
 
         <h3>3. Le vent : d'où et à quelle force ?</h3>
         <p><strong>24010G20KT</strong> : le vent <em>souffle du</em> 240° (donc de l'ouest-sud-ouest) à
@@ -172,7 +171,7 @@
         <ul>
             <li><strong>VRB05KT</strong> : vent variable en direction, 5 kt (typique des anticyclones).</li>
             <li><strong>00000KT</strong> : vent calme.</li>
-            <li><strong>24010KT 210V270</strong> : la direction varie entre 210° et 270° ; la variation (extremes croissants) apparaît en fin de groupe.</li>
+            <li><strong>24010KT 210V270</strong> : la direction varie entre 210° et 270° ; les deux directions extrêmes s'ajoutent en fin de groupe, la plus petite d'abord.</li>
         </ul>
         <figure class="gd-fig">
             <svg viewBox="0 0 560 250" role="img" aria-label="Rose des vents : le vent souffle du 240 degrés à 10 nœuds, rafales 20 nœuds, presque dans l'axe de la piste 25">
@@ -271,14 +270,14 @@
         <p>Les suffixes <strong>CB</strong> (cumulonimbus) et <strong>TCU</strong> (towering cumulus)
            signalent les nuages dangereux : <strong>+TSRA BKN015CB</strong> est un message à prendre
            très au sérieux. Le premier groupe <strong>BKN</strong> ou <strong>OVC</strong> définit
-           le <strong>plafond</strong>, clé de la <a href="guide-fenetre-vfr.html">fenêtre VFR</a>.</p>
+           le <strong>plafond</strong>, qui décide de la <a href="guide-fenetre-vfr.html">fenêtre VFR</a>.</p>
 
         <h3>8. Température et point de rosée : l'air est-il humide ?</h3>
         <p><strong>18/12</strong> : 18 °C au sol, point de rosée 12 °C. Un préfixe
            <strong>M</strong> indique le négatif (<strong>M06</strong> = −6 °C). L'<strong>écart</strong>
-           entre les deux vaut de l'or : resserré (2-3°), l'air est saturant : brouillard ou stratus
+           entre les deux renseigne sur l'humidité : resserré (2-3°), l'air est presque saturé : brouillard ou stratus
            possible au petit matin, et <strong>givrage carburateur</strong> probable sur moteur à
-           carburateur. Prévol affiche d'ailleurs une zone de risque dédiée.</p>
+           carburateur. Prévol affiche cette zone de risque.</p>
 
         <h3>9. Le QNH : la pression pour l'altimètre</h3>
         <p><strong>Q1015</strong> = pression ramenée au niveau de la mer, 1015 hPa : la valeur à caler
@@ -306,14 +305,14 @@
         <p class="gd-trad">Brest, le 4 à 15 h 30 UTC. Vent du 300° à 25 kt, rafales 40 kt.
            Visibilité 2,5 km sous pluie faible. Plafond à 800 ft (BKN008), couche couverte à 1 500 ft.
            9 °C, rosée 8 °C : air très humide. QNH 988 : la dépression est là. Tendance : par instants,
-           visi 1 500 m sous pluie, plafond tombant à 400 ft. Le verdict GO/NO-GO s'impose de lui-même.</p>
+           visi 1 500 m sous pluie, plafond tombant à 400 ft. NO-GO, sans discussion.</p>
 
         <h2>Pour aller plus loin</h2>
         <p>Le METAR ne dit rien de l'avenir proche : c'est le rôle du TAF. Et pour transformer
            visibilité et plafond en décision de vol, direction la fenêtre VFR.</p>
         <ul class="liens-guides">
             <li><a href="guide-taf.html"><strong>Comment décoder un TAF</strong><span>FM, BECMG, TEMPO, PROB30&nbsp;: les groupes d'évolution qui disent où va la météo, et les pièges à éviter au briefing.</span></a></li>
-            <li><a href="guide-fenetre-vfr.html"><strong>La fenêtre VFR</strong><span>Visibilité et plafond minimum par espace aérien, la règle d'or du briefing, et la méthode pour vérifier la fenêtre du jour.</span></a></li>
+            <li><a href="guide-fenetre-vfr.html"><strong>La fenêtre VFR</strong><span>Visibilité et plafond minimum par espace aérien, les marges à garder au-dessus, et la méthode pour vérifier la fenêtre du jour.</span></a></li>
             <li><a href="notice-fr.html"><strong>Notice de Prévol</strong><span>Toutes les fonctions de l'application, de la recherche d'un terrain au dossier de vol, en 13 rubriques.</span></a></li>
         </ul>
         <p class="question-discord">Une question sur ce guide&nbsp;? <a href="https://meteo-relais.papabear56.workers.dev/discord/rejoindre" target="_blank" rel="noopener">Posez-la sur le serveur Discord de Prévol</a></p>

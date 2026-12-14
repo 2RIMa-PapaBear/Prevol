@@ -162,7 +162,7 @@ describe('P0-3 · nuit aéronautique, une seule source (audit 07/11, E-02, R-08,
         assert.equal(fp.nightCoverRows({ night: true, vfrDayOnly: false }, true)[0].label, 'Vol de nuit');
     });
     test('pied de page : une seule définition, la plus prudente', () => {
-        assert.match(core.I18N.fr.lblAeroHours, /la plus prudente des deux limites — fin du crépuscule civil ou coucher du soleil \+ 30 min/);
+        assert.match(core.I18N.fr.lblAeroHours, /la plus prudente des deux limites, fin du crépuscule civil ou coucher du soleil \+ 30 min/);
         assert.doesNotMatch(core.I18N.fr.lblAeroHours, /\+\/-30/);
     });
 });

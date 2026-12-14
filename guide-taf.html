@@ -4,22 +4,22 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#F4EEDB">
-<title>Comment décoder un TAF — guide simple et complet | Prévol</title>
+<title>Comment décoder un TAF : FM, BECMG, TEMPO, PROB | Prévol</title>
 <meta name="description" content="Décoder un TAF pas à pas : validité, FM, BECMG, TEMPO, PROB30, NSC… Guide VFR avec un exemple réel décodé ligne à ligne et les pièges à éviter.">
 <meta name="robots" content="index, follow">
 <link rel="canonical" href="https://papabear56.pages-perso.free.fr/guide-taf.html">
 <meta property="og:type" content="article">
 <meta property="og:site_name" content="Prévol">
-<meta property="og:title" content="Comment décoder un TAF — guide simple et complet">
+<meta property="og:title" content="Comment décoder un TAF : FM, BECMG, TEMPO, PROB">
 <meta property="og:description" content="Période de validité, FM, BECMG, TEMPO, PROB30 : apprenez à lire une prévision d'aérodrome TAF groupe par groupe, avec un exemple réel décodé ligne à ligne.">
 <meta property="og:url" content="https://papabear56.pages-perso.free.fr/guide-taf.html">
 <meta property="og:locale" content="fr_FR">
 <meta property="og:image" content="https://papabear56.pages-perso.free.fr/og-image.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Prévol — guide de lecture du TAF pour pilotes VFR">
+<meta property="og:image:alt" content="Prévol : guide de lecture du TAF pour pilotes VFR">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Comment décoder un TAF — guide simple et complet">
+<meta name="twitter:title" content="Comment décoder un TAF : FM, BECMG, TEMPO, PROB">
 <meta name="twitter:description" content="Apprenez à lire une prévision d'aérodrome TAF groupe par groupe, avec un exemple réel décodé ligne à ligne.">
 <meta name="twitter:image" content="https://papabear56.pages-perso.free.fr/og-image.png">
 <link rel="icon" href="favicon.ico" type="image/x-icon">
@@ -97,7 +97,7 @@
         <p>Le TAF est la prévision météo de l'aérodrome : 24 à 30 heures de validité pour les
            terrains principaux, 9 heures pour les TAF courts de nombreux terrains secondaires. Si vous savez
            <a href="guide-metar.html">lire un METAR</a>, vous savez déjà lire l'essentiel d'un TAF :
-           il ne reste que les groupes d'évolution. C'est précisément eux qu'on décode ici.</p>
+           il ne reste que les groupes d'évolution. Ce sont eux que ce guide décode.</p>
     </div>
 
     <div class="gd-body">
@@ -109,8 +109,8 @@
            de nombreux terrains secondaires n'ont qu'un <strong>TAF court</strong>, valide
            <strong>9 heures</strong>. Entre deux émissions, un
            TAF <strong>AMD</strong> (amendé) ou <strong>COR</strong> (corrigé) peut remplacer le
-           précédent dès que la prévision bascule, d'où l'importance de vérifier l'heure d'émission
-           avant le vol, comme sur tout message météo.</p>
+           précédent dès que la prévision bascule, vérifiez donc l'heure d'émission
+           avant le vol, comme pour tout message météo.</p>
 
         <h2>Le message, groupe par groupe</h2>
         <div class="gd-code">LFPB 201100Z 2012/2118 24010KT 9999 SCT030 TEMPO 2012/2016 6000 -SHRA BKN018=</div>
@@ -127,7 +127,7 @@
            significatifs, nuages, QNH) se retrouve dans le corps du TAF. La nouveauté, ce sont les
            <strong>groupes d'évolution</strong>.</p>
 
-        <h2>Les groupes d'évolution : le cœur du TAF</h2>
+        <h2>Les groupes d'évolution</h2>
         <p>Le corps du message décrit les conditions <strong>dominantes</strong> ; chaque groupe
            d'évolution les modifie pendant une fenêtre horaire précise. Quatre opérateurs à connaître
            par cœur :</p>
@@ -135,8 +135,8 @@
             <tr><th>Opérateur</th><th>Effet</th><th>Comment le lire au briefing</th></tr>
             <tr><td>FM</td><td><em>From</em> : à partir de l'heure indiquée, les conditions changent rapidement et remplacent tout ce qui précède.</td><td>Le scénario bascule net. Après un FM, oubliez le corps initial : c'est le nouveau référentiel.</td></tr>
             <tr><td>BECMG</td><td><em>Becoming</em> : évolution progressive dans la fenêtre ; au terme, elle est durable.</td><td>Le temps se dégrade (ou s'améliore) de façon certaine. Prévoyez la fin de fenêtre comme situation réelle.</td></tr>
-            <tr><td>TEMPO</td><td>Fluctuations temporaires : chaque épisode &lt; 1 h, au total &lt; la moitié de la fenêtre.</td><td>Des passages dégradés possibles, jamais installés. Préparez les deux scénarios, ne subissez pas le pire.</td></tr>
-            <tr><td>PROB30 / PROB40</td><td>Risque à 30 % ou 40 %, appliqué à la visibilité, au temps, au vent ou aux nuages.</td><td>Une alarme probabiliste : moins de une chance sur deux, mais l'impact peut être majeur : à surveiller.</td></tr>
+            <tr><td>TEMPO</td><td>Fluctuations temporaires : chaque épisode &lt; 1 h, au total &lt; la moitié de la fenêtre.</td><td>Des passages dégradés possibles, jamais installés. Préparez les deux scénarios : le plus défavorable doit rester volable.</td></tr>
+            <tr><td>PROB30 / PROB40</td><td>Risque à 30 % ou 40 %, appliqué à la visibilité, au temps, au vent ou aux nuages.</td><td>Moins d'une chance sur deux, mais un orage ou un plafond bas annoncé en PROB suffit à remettre le vol en question.</td></tr>
         </table>
         <p>Deux abréviations de fin de groupe : <strong>NSW</strong> (<em>no significant weather</em>,
            plus de phénomène significatif) et <strong>NSC</strong> (<em>no significant clouds</em>,
@@ -168,8 +168,8 @@
             <figcaption>La courbe suit la visibilité (en haut : bonne ; en bas : dégradée). La zone teintée est la fenêtre horaire du groupe.</figcaption>
         </figure>
 
-        <div class="gd-tip">La règle d'or du briefing : dans un TAF, ce n'est pas la ligne la plus longue
-           qui compte, c'est <strong>la plus défavorable pendant votre créneau horaire</strong>. Un plafond
+        <div class="gd-tip">Au briefing, la ligne d'un TAF qui compte est
+           <strong>la plus défavorable pendant votre créneau horaire</strong>, quelle que soit sa durée. Un plafond
            à 1 800 ft « TEMPO » reste un plafond à 1 800 ft pour le retour prévu à 15 h.</div>
 
         <h2>Un exemple complet décodé</h2>
@@ -232,7 +232,7 @@
            fenêtre VFR :</p>
         <ul class="liens-guides">
             <li><a href="guide-metar.html"><strong>Comment lire un METAR</strong><span>Vent, visibilité, plafond, QNH, tendances&nbsp;: le message décodé groupe par groupe, avec deux exemples réels traduits ligne à ligne.</span></a></li>
-            <li><a href="guide-fenetre-vfr.html"><strong>La fenêtre VFR</strong><span>Visibilité et plafond minimum par espace aérien, la règle d'or du briefing, et la méthode pour vérifier la fenêtre du jour.</span></a></li>
+            <li><a href="guide-fenetre-vfr.html"><strong>La fenêtre VFR</strong><span>Visibilité et plafond minimum par espace aérien, les marges à garder au-dessus, et la méthode pour vérifier la fenêtre du jour.</span></a></li>
             <li><a href="notice-fr.html"><strong>Notice de Prévol</strong><span>Toutes les fonctions de l'application, de la recherche d'un terrain au dossier de vol, en 13 rubriques.</span></a></li>
         </ul>
         <p class="question-discord">Une question sur ce guide&nbsp;? <a href="https://meteo-relais.papabear56.workers.dev/discord/rejoindre" target="_blank" rel="noopener">Posez-la sur le serveur Discord de Prévol</a></p>
