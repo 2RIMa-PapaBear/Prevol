@@ -419,6 +419,8 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 ## Journal des versions
 <!-- Journal régénéré automatiquement par scripts/update-docs.mjs à chaque `npm run pub`. -->
 <!-- debut journal -->
+- **2026-12-15** — Textes du site et de l'appli relus : style plus direct, erreurs corrigées
+- **2026-12-14** — openAIP: fréquences eAIP + radio-points + sup AIP (2026-12-14)
 - **2026-12-14** — Rose des vents vue du seuil : vue plus haute et moins rasante, rose centrée puis un peu descendue dans son cadre, disque avec une fine…
 - **2026-12-14** — Graphique météo : « VV/// » s'affiche en clair, « Ciel invisible » (« Sky obscured » en anglais), au lieu du code brut
 - **2026-12-14** — Pastilles du verdict GO/NO-GO de même hauteur sur téléphone, qu'elles se déplient ou non ; la zone de toucher de 44 px est conservée
@@ -432,10 +434,8 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 - **2026-12-13** — Vue 3D de la route : les boîtes grises des nuages disparaissent, les nuages sont dessinés comme sur le graphique 2D (cumulus, couches,…
 - **2026-12-13** — Vue 3D de la route : déplacement horizontal de la coupe, gestes naturels, vue 3D des aérodromes retirée
 - **2026-12-13** — Vue 3D de la route : la face avant de la coupe reprend le graphique 2D, textes écrits à plat sur la coupe et suivant la perspective (noms…
-- **2026-12-13** — Vue 3D de la route en coupe sur le tracé : un rideau vertical suit la route comme sur la carte (coudes aux points tournants), avec le…
-- **2026-12-13** — Vues 3D plus fiables : relief inconnu signalé comme en 2D (trajectoire neutre, « marge ? » au survol, sans traits d'aplomb), retour à la…
 <!-- fin journal -->
-<!-- docs:lastSha=96ef5eb703cf31d281fe2d3a2f935add613d165d -->
+<!-- docs:lastSha=41276e022e47c4099ba9d8381c766287cdbf9c9a -->
 
 
 
