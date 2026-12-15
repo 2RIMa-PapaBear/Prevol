@@ -1193,6 +1193,14 @@ body.mode-local #alternates-container { display: none !important; }
 .fp-wp-del { background: none; border: none; cursor: pointer; color: var(--text-muted); padding: 2px; display: flex; flex-shrink: 0; }
 .fp-wp-del:hover { color: var(--fg-bad, var(--c-bad)); }
 .fp-wp-del svg { width: 12px; height: 12px; }
+.fp-wp-move { background: none; border: none; cursor: pointer; color: var(--text-muted); padding: 2px; display: flex; flex-shrink: 0; }
+.fp-wp-move:hover:not(:disabled) { color: var(--primary); }
+.fp-wp-move:disabled { opacity: .3; cursor: default; }
+.fp-wp-move svg { width: 12px; height: 12px; }
+.fp-wp-grip { color: var(--text-muted); cursor: grab; display: flex; flex-shrink: 0; }
+.fp-wp-grip svg { width: 12px; height: 12px; }
+.fp-wp-row.fp-wp-dragging { opacity: .4; }
+.fp-wp-row.fp-wp-dropzone { box-shadow: inset 0 -2px 0 var(--primary); }
 .regional-map .runway-designator span {
     display: inline-block;
     background: rgb(var(--rgb-nuit) / 0.85);

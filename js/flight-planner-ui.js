@@ -1,7 +1,7 @@
 import { state, I18N, escapeHtml, memoGet, defilement } from './core.js';
 import { chargerModule } from './bandeaux.js';
 import { getAirportByICAO, enrichAirport } from './terrains.js';
-import { parseWaypointsField, formatWaypointsField, registerFreeWpResolver } from './route-outils.js';
+import { parseWaypointsField, formatWaypointsField, registerFreeWpResolver, deplacerPoint } from './route-outils.js';
 import { _wpDisplayName, _getMainFreq, _legMainFreq, _departPlanMs, _hZ, _coordsOf, _legProfile } from './planificateur-outils.js';
 export { printFlightFile } from './navlog-impression.js';
 export { _wpDisplayName };
@@ -1168,11 +1168,14 @@ function _renderInputs(from, to, fromName, toName, alt, tas, burn, isNight, isFr
                 const name = apt?.name || code;
                 const renamable = !!apt?.freeWp;
                 const display = code;
-                return `<div class="fp-wp-row">
+                return `<div class="fp-wp-row" draggable="true" data-index="${i}">
+                    <span class="fp-wp-grip" aria-hidden="true" title="${isFr ? 'Glisser pour changer l’ordre' : 'Drag to reorder'}"><i data-lucide="grip-vertical" style="width:14px;height:14px;"></i></span>
                     <span class="fp-wp-num">${i + 1}.</span>
                     <span class="fp-wp-code">${escapeHtml(display)}</span>
                     ${!renamable || display !== name ? `<span class="fp-wp-name">${escapeHtml(name)}</span>` : ''}
                     ${renamable ? `<button class="fp-wp-rename" data-icao="${escapeHtml(code)}" title="${isFr ? 'Renommer ce repère' : 'Rename this waypoint'}"><i data-lucide="pencil" style="width:14px;height:14px;"></i></button>` : ''}
+                    <button type="button" class="fp-wp-move" data-index="${i}" data-vers="${i - 1}" ${i === 0 ? 'disabled' : ''} title="${isFr ? 'Monter ce point (passé plus tôt)' : 'Move this point up (flown earlier)'}" aria-label="${isFr ? `Monter ${escapeHtml(code)}` : `Move ${escapeHtml(code)} up`}"><i data-lucide="chevron-up" style="width:14px;height:14px;"></i></button>
+                    <button type="button" class="fp-wp-move" data-index="${i}" data-vers="${i + 1}" ${i === wps.length - 1 ? 'disabled' : ''} title="${isFr ? 'Descendre ce point (passé plus tard)' : 'Move this point down (flown later)'}" aria-label="${isFr ? `Descendre ${escapeHtml(code)}` : `Move ${escapeHtml(code)} down`}"><i data-lucide="chevron-down" style="width:14px;height:14px;"></i></button>
                     <button class="fp-wp-del" data-icao="${escapeHtml(code)}" title="${isFr ? 'Retirer ce waypoint du plan' : 'Remove this waypoint from the plan'}"><i data-lucide="x" style="width:14px;height:14px;"></i></button>
                 </div>`;
             }).join('')}
@@ -1298,6 +1301,43 @@ function _wireInputs(container, from, to) {
             if (name) {
                 document.dispatchEvent(new CustomEvent('rename-free-waypoint', { detail: { icao, name } }));
             }
+        });
+    });
+    const deplacer = (de, vers) => {
+        const wpInput = container.querySelector('#fp-waypoints');
+        if (!wpInput) return;
+        const wps = parseWaypointsField(wpInput.value);
+        const nouveaux = deplacerPoint(wps, de, vers);
+        if (formatWaypointsField(nouveaux) === formatWaypointsField(wps)) return;
+        wpInput.value = formatWaypointsField(nouveaux);
+        wpInput.dispatchEvent(new Event('change'));
+    };
+    container.querySelectorAll('.fp-wp-move').forEach(btn => {
+        btn.addEventListener('click', () => deplacer(Number(btn.dataset.index), Number(btn.dataset.vers)));
+    });
+    let _glisse = null;
+    container.querySelectorAll('#fp-waypoint-list .fp-wp-row').forEach(row => {
+        row.addEventListener('dragstart', (e) => {
+            _glisse = Number(row.dataset.index);
+            row.classList.add('fp-wp-dragging');
+            if (e.dataTransfer) { e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', String(_glisse)); }
+        });
+        row.addEventListener('dragend', () => {
+            _glisse = null;
+            container.querySelectorAll('.fp-wp-row').forEach(r => r.classList.remove('fp-wp-dragging', 'fp-wp-dropzone'));
+        });
+        row.addEventListener('dragover', (e) => {
+            if (_glisse === null) return;
+            e.preventDefault();
+            row.classList.add('fp-wp-dropzone');
+        });
+        row.addEventListener('dragleave', () => row.classList.remove('fp-wp-dropzone'));
+        row.addEventListener('drop', (e) => {
+            if (_glisse === null) return;
+            e.preventDefault();
+            const de = _glisse;
+            _glisse = null;
+            deplacer(de, Number(row.dataset.index));
         });
     });
     container.querySelectorAll('.fp-wp-del').forEach(btn => {

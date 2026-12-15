@@ -65,3 +65,26 @@ describe('formatWaypointsField — codes → valeur affichée', () => {
         assert.equal(formatWaypointsField(null), '');
     });
 });
+
+describe('deplacerPoint : ordre des points de passage', async () => {
+    const { deplacerPoint } = await import('../js/route-outils.js');
+    test('monter un point le fait passer avant son voisin', () => {
+        assert.deepEqual(deplacerPoint(['LFPB', 'LFOB', 'ZZAA'], 1, 0), ['LFOB', 'LFPB', 'ZZAA']);
+    });
+    test('descendre un point le fait passer après son voisin', () => {
+        assert.deepEqual(deplacerPoint(['LFPB', 'LFOB', 'ZZAA'], 1, 2), ['LFPB', 'ZZAA', 'LFOB']);
+    });
+    test('glisser le premier point en dernière position', () => {
+        assert.deepEqual(deplacerPoint(['A1AA', 'B2BB', 'C3CC', 'D4DD'], 0, 3), ['B2BB', 'C3CC', 'D4DD', 'A1AA']);
+    });
+    test('hors limites, même place ou index invalide : liste inchangée, copie neuve', () => {
+        const l = ['LFPB', 'LFOB'];
+        assert.deepEqual(deplacerPoint(l, 0, -1), l);
+        assert.deepEqual(deplacerPoint(l, 1, 2), l);
+        assert.deepEqual(deplacerPoint(l, 1, 1), l);
+        assert.deepEqual(deplacerPoint(l, NaN, 0), l);
+        assert.notEqual(deplacerPoint(l, 0, 1), l);
+        assert.deepEqual(l, ['LFPB', 'LFOB']);
+        assert.deepEqual(deplacerPoint(null, 0, 1), []);
+    });
+});

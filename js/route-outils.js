@@ -73,6 +73,15 @@ function _parseWaypointCodes(value) {
     return out.filter((c, i) => c !== out[i - 1]);
 }
 
+export function deplacerPoint(codes, de, vers) {
+    const liste = Array.isArray(codes) ? [...codes] : [];
+    if (!Number.isInteger(de) || !Number.isInteger(vers)) return liste;
+    if (de < 0 || de >= liste.length || vers < 0 || vers >= liste.length || de === vers) return liste;
+    const [point] = liste.splice(de, 1);
+    liste.splice(vers, 0, point);
+    return liste;
+}
+
 export function formatWaypointsField(codes) {
     return (Array.isArray(codes) ? codes : [])
         .map(c => String(c).toUpperCase())
