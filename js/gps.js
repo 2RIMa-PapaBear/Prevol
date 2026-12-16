@@ -3,7 +3,7 @@ import { chargerModule } from './bandeaux.js';
 import { etiquetteHtml, CLASSE_POPUP } from './etiquette.js';
 import { vrForType, chronoThresholdKt } from './aircraft-database.js';
 import { getActiveAircraft } from './aircraft-fleet.js';
-import { volSave, volAll, volDel, evenementsVols,volDurMs, volName, toGpx, toKml, toG1000Csv, download, deriveKinematics, flightVectorGeom, DERIVE_MAX_MS, capEtVitesse, suivreChrono } from './gps-vols.js';
+import { volSave, volAll, volDel, evenementsVols,volDurMs, volName, toGpx, toKml, toG1000Csv, deriveKinematics, flightVectorGeom, DERIVE_MAX_MS, capEtVitesse, suivreChrono } from './gps-vols.js';
 import { readCurrentPlan, planPoints } from './flight-plan-io.js';
 import { getRegisteredMap } from './map-registry.js';
 import { demanderVerrou, etatVerrou, etatVoyant } from './wake-lock.js';
@@ -100,6 +100,16 @@ const T = () => isFr() ? {
     dureeSuivi: 'tracking',
 };
 
+function download(name, content, mime) {
+    const b = new Blob([content], { type: mime });
+    const u = URL.createObjectURL(b);
+    const a = document.createElement('a');
+    a.href = u; a.download = name;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(u), 2000);
+}
 function planeSvg(hdg) {
     return `<svg class="gps-plane-icon" xmlns="http://www.w3.org/2000/svg" width="30" height="30" viewBox="0 0 24 24"
         fill="#FFFFFF" stroke="#1E293B" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"

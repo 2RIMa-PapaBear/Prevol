@@ -419,6 +419,7 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 ## Journal des versions
 <!-- Journal régénéré automatiquement par scripts/update-docs.mjs à chaque `npm run pub`. -->
 <!-- debut journal -->
+- **2026-12-16** — Suivi GPS : le téléchargement des fichiers GPX, KML et CSV passe dans l'interface, le module de calcul reste sans DOM
 - **2026-12-16** — Dossier de vol : l'impression charge directement le module d'impression
 - **2026-12-16** — AIRAC: fréquences eAIP + sup AIP (2026-12-16)
 - **2026-12-16** — AIRAC: fréquences eAIP + sup AIP (2026-12-16)
@@ -433,9 +434,8 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 - **2026-12-14** — Rose des vents vue du seuil : vue plus haute et moins rasante, rose centrée puis un peu descendue dans son cadre, disque avec une fine…
 - **2026-12-14** — Graphique météo : « VV/// » s'affiche en clair, « Ciel invisible » (« Sky obscured » en anglais), au lieu du code brut
 - **2026-12-14** — Pastilles du verdict GO/NO-GO de même hauteur sur téléphone, qu'elles se déplient ou non ; la zone de toucher de 44 px est conservée
-- **2026-12-14** — README : journal des versions
 <!-- fin journal -->
-<!-- docs:lastSha=91fda18f9bd2f93bbd52a6c0cb05a91e1ba96ef2 -->
+<!-- docs:lastSha=9f2927a1c080737aeca1f42cfb1563492ad16c89 -->
 
 
 

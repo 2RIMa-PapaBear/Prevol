@@ -250,3 +250,11 @@ test('toKml : les noms de la route (points libres, libellé) sont échappés, le
     assert.ok(k.includes('<name>LFRN-A&amp;B &lt;lac&gt; via R&amp;D</name>'));
     assert.ok(!/&(?!amp;|lt;|gt;|quot;|apos;|#)/.test(k));
 });
+
+test('gps-vols.js reste un module métier sans DOM : le téléchargement des fichiers est dans gps.js', async () => {
+    const { readFileSync } = await import('node:fs');
+    const src = readFileSync(new URL('../js/gps-vols.js', import.meta.url), 'utf8');
+    assert.ok(!/\bdocument\.|\bwindow\.|createObjectURL/.test(src));
+    const ui = readFileSync(new URL('../js/gps.js', import.meta.url), 'utf8');
+    assert.match(ui, /function download\(name, content, mime\)/);
+});
