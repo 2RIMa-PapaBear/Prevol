@@ -419,6 +419,8 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 ## Journal des versions
 <!-- Journal régénéré automatiquement par scripts/update-docs.mjs à chaque `npm run pub`. -->
 <!-- debut journal -->
+- **2026-12-16** — Notices FR/EN : changer l'ordre des points de passage dans le calcul de navigation
+- **2026-12-16** — README : journal des versions
 - **2026-12-16** — NOTAM : nouvel essai automatique quand le service du SIA est en panne
 - **2026-12-16** — Base des aérodromes alignée sur le SIA : Montmeilleur et Yvetot corrigés
 - **2026-12-16** — Calcul de navigation : recalculé dès l'arrivée des données SIA
@@ -432,10 +434,8 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 - **2026-12-15** — Calcul de navigation : ordre des points de passage modifiable
 - **2026-12-15** — AIRAC: fréquences eAIP + sup AIP (2026-12-15)
 - **2026-12-15** — README : journal des versions
-- **2026-12-15** — Textes du site et de l'appli relus : style plus direct, erreurs corrigées
-- **2026-12-14** — openAIP: fréquences eAIP + radio-points + sup AIP (2026-12-14)
 <!-- fin journal -->
-<!-- docs:lastSha=c0be7ba5034ad6f1afc8cb98363912fb478487f9 -->
+<!-- docs:lastSha=568c2757db6f3e14745ac6ab01a42ba151426700 -->
 
 
 
