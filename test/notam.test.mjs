@@ -343,3 +343,21 @@ test('Audit 06/12, P2-17 : plafond de la requête NOTAM sur la branche la plus h
         assert.equal(planFlUpper(), 75, 'branche à 6 500 ft → FL65 + 10');
     } finally { globalThis.document = docAvant; state._lastNavPlan = planAvant; }
 });
+
+test('message d’erreur NOTAM : une panne du service SIA est dite clairement au pilote, en français et en anglais', async () => {
+    const { messageErreurNotam } = await import('../js/notam.js');
+    const { I18N } = await import('../js/core.js');
+    assert.equal(messageErreurNotam('SOFIA HTTP 500', 502, 'fr'), I18N.fr.notamSofiaIndispo);
+    assert.equal(messageErreurNotam('SOFIA HTTP 503', 502, 'en'), I18N.en.notamSofiaIndispo);
+    assert.equal(messageErreurNotam(null, 502, 'fr'), I18N.fr.notamSofiaIndispo);
+    assert.match(I18N.fr.notamSofiaIndispo, /indisponible/);
+    assert.match(I18N.en.notamSofiaIndispo, /unavailable/);
+});
+
+test('message d’erreur NOTAM : les autres erreurs restent telles quelles', async () => {
+    const { messageErreurNotam } = await import('../js/notam.js');
+    assert.equal(messageErreurNotam('budget SOFIA épuisé', 502, 'fr'), 'budget SOFIA épuisé');
+    assert.equal(messageErreurNotam('SOFIA HTTP 404', 502, 'fr'), 'SOFIA HTTP 404');
+    assert.equal(messageErreurNotam('trop de requetes NOTAM, reessayer dans une minute', 429, 'fr'), 'trop de requetes NOTAM, reessayer dans une minute');
+    assert.equal(messageErreurNotam(null, 400, 'fr'), 'relais HTTP 400');
+});

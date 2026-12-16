@@ -717,6 +717,14 @@ const NOTAM_ZONES_MAX = 12;
 // zones des points libres, dossiers de départ des branches ; au-delà, l'appel n'est pas fait et compte comme
 // indisponible (audit du 06/12/2026, P2-2).
 export const SOFIA_PIB_MAX = 48;
+export const ATTENTES_RELANCE_SOFIA_MS = [1500, 3000];
+export async function avecRelancesSofia(essayer, attentes = ATTENTES_RELANCE_SOFIA_MS) {
+    for (let i = 0; ; i++) {
+        const r = await essayer();
+        if (r.pib || r.status < 500 || i >= attentes.length) return r;
+        await new Promise(ok => setTimeout(ok, attentes[i]));
+    }
+}
 const isCodeNotam = (c) => { const s = String(c || '').toUpperCase(); return /^[A-Z][A-Z0-9]{3}$/.test(s) && !/^ZZ[A-Z]{2}$/.test(s); };
 const borne = (v, min, max, def) => { const n = Math.round(Number(v)); return Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : def; };
 // SOFIA attend la durée de validité en HHMM (0001 à 9600) ; en minutes brutes il répond 500 (constaté le 30/10/2026).
@@ -817,9 +825,11 @@ async function pibNotam(request) {
         return JSON.parse(JSON.parse(t)['status.message']);
     };
     const appelSofia = async () => {
-        const res = await posterSofia(body);
-        const pibLu = await lirePib(res);
-        if (!pibLu) throw new Error(`SOFIA HTTP ${res.status}`);
+        const { status, pib: pibLu } = await avecRelancesSofia(async () => {
+            const res = await posterSofia(body);
+            return { status: res.status, pib: await lirePib(res) };
+        });
+        if (!pibLu) throw new Error(`SOFIA HTTP ${status}`);
         return pibLu;
     };
     const legPib = async (a, b) => {

@@ -1,5 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { accelererHorloge } from './aide-horloge.mjs';
+
+accelererHorloge();
 
 const { default: worker, typeImageAeroweb } = await import('../worker/index.js');
 
@@ -181,5 +184,45 @@ test('Audit 06/12, P2-5 : recherche de lieux gardée 24 h et soumise à la limit
         const ok = { LIMITEUR_METEO: { limit: async () => ({ success: true }) } };
         assert.equal((await worker.fetch(relais(lieu), ok, env.ctx)).status, 200);
         assert.equal(env.appels.length, 1);
+    } finally { env.restaurer(); }
+});
+
+test('relais NOTAM : une panne passagère de SOFIA (HTTP 500) est réessayée avant d’abandonner', async () => {
+    const { avecRelancesSofia, ATTENTES_RELANCE_SOFIA_MS } = await import('../worker/index.js');
+    let n = 0;
+    const r = await avecRelancesSofia(async () => (++n < 3 ? { status: 500, pib: null } : { status: 200, pib: { listnotams: {} } }));
+    assert.equal(n, 3);
+    assert.deepEqual(r.pib, { listnotams: {} });
+
+    n = 0;
+    const echec = await avecRelancesSofia(async () => { n++; return { status: 503, pib: null }; });
+    assert.equal(n, ATTENTES_RELANCE_SOFIA_MS.length + 1);
+    assert.equal(echec.status, 503);
+
+    n = 0;
+    await avecRelancesSofia(async () => { n++; return { status: 400, pib: null }; });
+    assert.equal(n, 1, 'une erreur de la demande (4xx) n’est pas réessayée');
+
+    n = 0;
+    await avecRelancesSofia(async () => { n++; return { status: 200, pib: { listnotams: {} } }; });
+    assert.equal(n, 1);
+});
+
+test('relais NOTAM : vol direct, SOFIA en échec deux fois puis rétabli → dossier servi', async () => {
+    let posts = 0;
+    const pib = JSON.stringify({ 'status.message': JSON.stringify({ listnotams: { ADDep: { X: [{ id: 1 }] } } }) });
+    const env = installer(async (url) => {
+        if (/notamform/.test(url)) return new Response('', { headers: { 'Set-Cookie': 'S=1; Path=/' } });
+        posts++;
+        return posts <= 2 ? new Response('err', { status: 500 }) : new Response(pib, { status: 200 });
+    });
+    try {
+        const req = new Request('https://relais.test/notam', {
+            method: 'POST', headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({ route: ['LFRV', 'LFRC'] }),
+        });
+        const r = await worker.fetch(req, {}, env.ctx);
+        assert.equal(r.status, 200);
+        assert.equal(posts, 3);
     } finally { env.restaurer(); }
 });

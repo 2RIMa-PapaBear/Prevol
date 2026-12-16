@@ -1,6 +1,6 @@
 import { config } from './config.js';
 import { getAirportByICAO, getAirportsInBbox } from './terrains.js';
-import { state, memoGet, escapeHtml, defilement } from './core.js';
+import { state, memoGet, escapeHtml, defilement, I18N } from './core.js';
 import { cachePrevolGet, cachePrevolPut } from './idb.js';
 import { makeCollapsible } from './collapsible.js';
 import { bandeauAgeNotam } from './data-age.js';
@@ -222,6 +222,11 @@ export function waypointLegs(route) {
         ? clean.slice(1, -1).map((_, i) => [clean[i + 1], clean[i + 2]])
         : [];
 }
+export function messageErreurNotam(erreur, status, lang = state.lang) {
+    const panneSia = /^SOFIA HTTP 5\d\d$/.test(String(erreur || '')) || (!erreur && status >= 500 && status <= 504);
+    if (!panneSia) return erreur || `relais HTTP ${status}`;
+    return (I18N[lang] || I18N.fr).notamSofiaIndispo;
+}
 export async function fetchRoutePib(req) {
     try {
         const res = await fetch(config.NOTAM_RELAY_URL, {
@@ -231,7 +236,7 @@ export async function fetchRoutePib(req) {
             signal: AbortSignal.timeout(NOTAM_TIMEOUT_MS),
         });
         const data = await res.json();
-        if (!res.ok || data.error) return { error: data.error || `relais HTTP ${res.status}` };
+        if (!res.ok || data.error) return { error: messageErreurNotam(data.error, res.status) };
         return data;
     } catch (e) {
         return { error: isFr() ? 'Relais NOTAM injoignable' : 'NOTAM relay unreachable' };
@@ -356,7 +361,7 @@ export async function fetchZonePib(icao, lat, lon, opts = {}) {
                 legs, area: { lat: dms.lat, long: dms.long, radiusNm: opts.radiusNm || NOTAM_RADIUS_DEFAULT } }),
         });
         const data = await res.json();
-        if (!res.ok || data.error) return { error: data.error || `relais HTTP ${res.status}` };
+        if (!res.ok || data.error) return { error: messageErreurNotam(data.error, res.status) };
         return data;
     } catch (e) {
         return { error: isFr() ? 'Relais NOTAM injoignable' : 'NOTAM relay unreachable' };
