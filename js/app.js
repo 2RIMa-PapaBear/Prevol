@@ -665,6 +665,7 @@ document.addEventListener('DOMContentLoaded', async function () {
             state.lastRenderState = null;
             state.refreshCallback?.();
         }
+        if (!siaDejaCharge) document.dispatchEvent(new CustomEvent('sia-aux-charge'));
         const dates = [getSiaAirac(), getSiaAuxAirac()].filter(Boolean).sort();
         const airac = dates[0];
         const el = document.getElementById('sia-airac');

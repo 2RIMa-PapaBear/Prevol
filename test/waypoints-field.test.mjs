@@ -88,3 +88,19 @@ describe('deplacerPoint : ordre des points de passage', async () => {
         assert.deepEqual(deplacerPoint(null, 0, 1), []);
     });
 });
+
+describe('planARafraichir : recalcul du plan affiché (changement d’avion, arrivée des données SIA)', async () => {
+    const { planARafraichir } = await import('../js/route-outils.js');
+    test('plan affiché avec départ et destination : recalcul', () => {
+        assert.equal(planARafraichir({ from: 'LFRV', to: 'LFKK', display: 'block' }), true);
+        assert.equal(planARafraichir({ from: 'LFRV', to: 'LFKK', display: '' }), true);
+    });
+    test('panneau masqué, absent, plan incomplet ou recalcul en cours : rien', () => {
+        assert.equal(planARafraichir({ from: 'LFRV', to: 'LFKK', display: 'none' }), false);
+        assert.equal(planARafraichir({ from: 'LFRV', to: 'LFKK', display: undefined }), false);
+        assert.equal(planARafraichir({ from: null, to: 'LFKK', display: 'block' }), false);
+        assert.equal(planARafraichir({ from: 'LFRV', to: '', display: 'block' }), false);
+        assert.equal(planARafraichir({ from: 'LFRV', to: 'LFKK', display: 'block', recalcul: true }), false);
+        assert.equal(planARafraichir(), false);
+    });
+});

@@ -73,6 +73,10 @@ function _parseWaypointCodes(value) {
     return out.filter((c, i) => c !== out[i - 1]);
 }
 
+export function planARafraichir({ from, to, display, recalcul } = {}) {
+    return !!from && !!to && !recalcul && display !== undefined && display !== 'none';
+}
+
 export function deplacerPoint(codes, de, vers) {
     const liste = Array.isArray(codes) ? [...codes] : [];
     if (!Number.isInteger(de) || !Number.isInteger(vers)) return liste;

@@ -1,7 +1,7 @@
 import { state, I18N, escapeHtml, memoGet, defilement } from './core.js';
 import { chargerModule } from './bandeaux.js';
 import { getAirportByICAO, enrichAirport } from './terrains.js';
-import { parseWaypointsField, formatWaypointsField, registerFreeWpResolver, deplacerPoint } from './route-outils.js';
+import { parseWaypointsField, formatWaypointsField, registerFreeWpResolver, deplacerPoint, planARafraichir } from './route-outils.js';
 import { _wpDisplayName, _getMainFreq, _legMainFreq, _departPlanMs, _hZ, _coordsOf, _legProfile } from './planificateur-outils.js';
 export { printFlightFile } from './navlog-impression.js';
 export { _wpDisplayName };
@@ -527,14 +527,18 @@ export async function showFlightPlanner(fromIcao, toIcao) {
     try { document.dispatchEvent(new CustomEvent('windlayer:plan-alt')); } catch {   }
 }
 if (typeof document !== 'undefined') {
+    const rafraichirPlanAffiche = () => {
+        const panel = document.getElementById('flight-planner-panel');
+        if (planARafraichir({ from: _lastPlanFrom, to: _lastPlanTo, display: panel?.style.display, recalcul: _recalculating })) {
+            showFlightPlanner(_lastPlanFrom, _lastPlanTo);
+        }
+    };
     document.addEventListener('fleet-changed', () => {
         const id = getActiveAircraftId();
         if (_tasManual && _tasManual.acId !== id) _tasManual = null;
-        const panel = document.getElementById('flight-planner-panel');
-        if (_lastPlanFrom && _lastPlanTo && panel && panel.style.display !== 'none' && !_recalculating) {
-            showFlightPlanner(_lastPlanFrom, _lastPlanTo);
-        }
+        rafraichirPlanAffiche();
     });
+    document.addEventListener('sia-aux-charge', rafraichirPlanAffiche);
     document.addEventListener('diversion-changed', (e) => {
         const { from, to } = e.detail || {};
         if (from && to) showFlightPlanner(from, to);
