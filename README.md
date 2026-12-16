@@ -419,6 +419,9 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 ## Journal des versions
 <!-- Journal régénéré automatiquement par scripts/update-docs.mjs à chaque `npm run pub`. -->
 <!-- debut journal -->
+- **2026-12-16** — NOTAM : nouvel essai automatique quand le service du SIA est en panne
+- **2026-12-16** — Base des aérodromes alignée sur le SIA : Montmeilleur et Yvetot corrigés
+- **2026-12-16** — Calcul de navigation : recalculé dès l'arrivée des données SIA
 - **2026-12-16** — Suivi GPS : le téléchargement des fichiers GPX, KML et CSV passe dans l'interface, le module de calcul reste sans DOM
 - **2026-12-16** — Dossier de vol : l'impression charge directement le module d'impression
 - **2026-12-16** — AIRAC: fréquences eAIP + sup AIP (2026-12-16)
@@ -431,11 +434,8 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 - **2026-12-15** — README : journal des versions
 - **2026-12-15** — Textes du site et de l'appli relus : style plus direct, erreurs corrigées
 - **2026-12-14** — openAIP: fréquences eAIP + radio-points + sup AIP (2026-12-14)
-- **2026-12-14** — Rose des vents vue du seuil : vue plus haute et moins rasante, rose centrée puis un peu descendue dans son cadre, disque avec une fine…
-- **2026-12-14** — Graphique météo : « VV/// » s'affiche en clair, « Ciel invisible » (« Sky obscured » en anglais), au lieu du code brut
-- **2026-12-14** — Pastilles du verdict GO/NO-GO de même hauteur sur téléphone, qu'elles se déplient ou non ; la zone de toucher de 44 px est conservée
 <!-- fin journal -->
-<!-- docs:lastSha=9f2927a1c080737aeca1f42cfb1563492ad16c89 -->
+<!-- docs:lastSha=c0be7ba5034ad6f1afc8cb98363912fb478487f9 -->
 
 
 
