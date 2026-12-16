@@ -91,3 +91,18 @@ test('sia-data : airacInForce — cycle en vigueur à la date près', async () =
     const vieux = airacCycleInfo('2026-09-03', now);
     assert.equal(vieux.expired, true, 'le cycle 09-03 est périmé le 01/10');
 });
+
+test('base des aérodromes alignée sur le SIA : même altitude, position à moins d’1 NM', async () => {
+    const { distanceNm } = await import('../js/geo.js');
+    const base = JSON.parse(readFileSync(path.join(ROOT, 'data', 'airports.json'), 'utf8'));
+    const parCode = new Map(base.map(a => [a.icao, a]));
+    const ecarts = [];
+    for (const t of af.items) {
+        const a = parCode.get(t.code);
+        if (!a) continue;
+        if (typeof t.elevFt === 'number' && a.elevation !== t.elevFt) ecarts.push(`${t.code} altitude ${a.elevation} ≠ SIA ${t.elevFt}`);
+        const d = distanceNm(a.lat, a.lon, t.lat, t.lon);
+        if (d >= 1) ecarts.push(`${t.code} position à ${d.toFixed(1)} NM du SIA`);
+    }
+    assert.deepEqual(ecarts, []);
+});

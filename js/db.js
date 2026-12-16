@@ -1,4 +1,4 @@
-export const AIRPORTS_DB_VERSION = '2.a21c9f3b';
+export const AIRPORTS_DB_VERSION = '2.af564d28';
 const TZ_KEY = 'airport-tz';
 const TZ_MAX = 200;
 function tzLoad() {
