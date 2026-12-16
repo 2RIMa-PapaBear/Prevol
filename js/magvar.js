@@ -1,5 +1,5 @@
 import { memoGet } from './core.js';
-import { getOfficialDeclination } from './sia-data.js';
+import { getOfficialDeclination, siaAuxCharge } from './sia-data.js';
 
 const _sessionCache = new Map();
 const LS_KEY = 'magvar-cache-v2';
@@ -56,11 +56,10 @@ function _declinationForIcao(icao) {
 
     const lsCache = _readLs();
     if (typeof lsCache[key]?.v === 'number') {
-        _sessionCache.set(key, lsCache[key].v);
+        if (siaAuxCharge()) _sessionCache.set(key, lsCache[key].v);
         return lsCache[key].v;
     }
-    _fetchAndCache(icao);
-    return _sessionCache.get(key) ?? null;
+    return _fetchAndCache(icao);
 }
 
 export async function getDeclinationForIcaoAsync(icao) {
@@ -75,32 +74,27 @@ function _getCoords(icao) {
     return { lat: null, lon: null };
 }
 function _fetchAndCache(icao) {
-    if (!icao) return;
+    if (!icao) return null;
     const { lat, lon } = _getCoords(icao);
-    if (lat == null || lon == null) return;
+    if (lat == null || lon == null) return null;
     try {
         if (typeof window !== 'undefined' && window.geomag && typeof window.geomag.field === 'function') {
             const result = window.geomag.field(lat, lon, 0);
             const dec = result?.declination;
             if (typeof dec === 'number' && !isNaN(dec)) {
                 _writeLs(icao.toUpperCase(), dec);
-                _sessionCache.set(icao.toUpperCase(), dec);
+                if (siaAuxCharge()) _sessionCache.set(icao.toUpperCase(), dec);
+                return dec;
             }
         }
     } catch {
     }
+    return null;
 }
 
 export async function preloadDeclination(icao) {
     if (!icao) return;
-    const key = icao.toUpperCase();
-    if (_sessionCache.has(key)) return;
-    const lsCache = _readLs();
-    if (typeof lsCache[key]?.v === 'number') {
-        _sessionCache.set(key, lsCache[key].v);
-        return;
-    }
-    _fetchAndCache(icao);
+    _declinationForIcao(icao);
 }
 
 export function getMagneticDeclination(lat, lon) {

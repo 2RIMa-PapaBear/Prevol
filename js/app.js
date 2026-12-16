@@ -78,7 +78,7 @@ import { makeHeaderAccessible } from './collapsible.js';
 import { loadFreqSources, getSiaAirac } from './freq-sia.js';
 import { getSiaAuxAirac, airacCycleInfo } from './sia-data.js';
 import { config, applyLocalOverride } from './config.js';
-import { loadSiaAux } from './sia-data.js';
+import { loadSiaAux, siaAuxCharge } from './sia-data.js';
 // Icônes d'interface au style carte OACI, branchées avant le premier dessin des icônes Lucide.
 if (typeof window !== 'undefined' && !installerIconesPrevol()) {
     document.addEventListener('DOMContentLoaded', installerIconesPrevol, { once: true });
@@ -659,7 +659,12 @@ document.addEventListener('DOMContentLoaded', async function () {
     if ('serviceWorker' in navigator) initMiseAJour();
 
     sanitizeStorage(); await initAirportsDB();
+    const siaDejaCharge = siaAuxCharge();
     Promise.all([loadFreqSources().catch(() => null), loadSiaAux().catch(() => null)]).then(() => {
+        if (!siaDejaCharge && state.lastRenderState) {
+            state.lastRenderState = null;
+            state.refreshCallback?.();
+        }
         const dates = [getSiaAirac(), getSiaAuxAirac()].filter(Boolean).sort();
         const airac = dates[0];
         const el = document.getElementById('sia-airac');

@@ -65,6 +65,9 @@ export function siaRunwayFor(icao, rwyName) {
     const n = String(rwyName).toUpperCase().split('/')[0].trim();
     return list.find(r => r.d.split('/').some(x => x.trim() === n)) || null;
 }
+export function siaAuxCharge() {
+    return _byCode !== null;
+}
 export function getSiaAuxAirac() {
     return _auxAirac;
 }

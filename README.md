@@ -419,6 +419,7 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 ## Journal des versions
 <!-- Journal régénéré automatiquement par scripts/update-docs.mjs à chaque `npm run pub`. -->
 <!-- debut journal -->
+- **2026-12-16** — Données SIA : briefing recalculé à leur arrivée au premier lancement, déclinaison officielle de l'AIP plutôt que le modèle geomag
 - **2026-12-15** — Page d'accueil : « radar » précisé en « radar météo »
 - **2026-12-15** — Notices FR/EN : relecture du style, chiffres et guillemets uniformisés
 - **2026-12-15** — Calcul de navigation : ordre des points de passage modifiable
@@ -433,9 +434,8 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 - **2026-12-14** — Vue 3D de la route sur téléphone : les textes de la coupe rapetissent avec la largeur de l'écran (9 px sur téléphone, comme la 2D, 12 px…
 - **2026-12-13** — Nettoyage de la vue 3D de la route : le calcul des espaces de la coupe 2D revient à son code d'origine, plus de fonction gardée pour les…
 - **2026-12-13** — AIRAC: fréquences eAIP + sup AIP (2026-12-13)
-- **2026-12-13** — Notices FR/EN : vue 3D de la coupe de route (bouton 3D, face avant reprenant la coupe 2D, gestes au doigt et à la souris)
 <!-- fin journal -->
-<!-- docs:lastSha=dfeb1a5756c886c4fe8e07cc9058d15b34e48282 -->
+<!-- docs:lastSha=9f47fa4d8e948936b5c5eac323693559d100e113 -->
 
 
 
