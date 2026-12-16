@@ -404,7 +404,7 @@ export async function showFlightFile(forceIcao) {
     const printBtn = body.querySelector('#ff-print');
     if (printBtn) {
         printBtn.addEventListener('click', async () => {
-            const { printFlightFile } = await import('./flight-planner-ui.js');
+            const { printFlightFile } = await import('./navlog-impression.js');
             const label = printBtn.innerHTML;
             const fuelShort = t.fuel.status === 'danger' ? { required: inp.fuelRequired, onBoard: inp.fuelOnBoard ?? 0 } : null;
             await printFlightFile({
