@@ -624,24 +624,6 @@ export function telechargerMessage(typeMessage) {
     chercherParLieu(false);
 }
 
-// Pilote déjà venu sur l'ancienne adresse HTTP : js/vers-https.js ne l'a pas redirigé pour ne pas
-// lui cacher ses données ; on lui propose l'adresse sécurisée après export de sa flotte.
-function afficherBandeauHttps() {
-    const cible = window.__adresseHttps;
-    if (!cible || document.getElementById('bandeau-https')) return;
-    const t = I18N[state.lang] || I18N.fr;
-    const b = document.createElement('div');
-    b.id = 'bandeau-https';
-    b.setAttribute('role', 'alert');
-    b.style.cssText = 'position:sticky;top:0;z-index:2000;display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-2);'
-        + 'padding:var(--sp-2) var(--sp-3);background:#7C2D12;color:#FFF7ED;font-size:var(--fs-corps);line-height:1.4';
-    b.innerHTML = `<span style="flex:1 1 280px">${escapeHtml(t.httpsBanner)}</span>`
-        + `<a href="${escapeHtml(cible)}" style="color:#FFF7ED;font-weight:700;text-decoration:underline">${escapeHtml(t.httpsBannerGo)}</a>`
-        + `<button type="button" style="background:none;border:1px solid #FFF7ED;color:#FFF7ED;border-radius:6px;padding:2px var(--sp-2);font-size:var(--fs-corps);cursor:pointer">${escapeHtml(t.httpsBannerClose)}</button>`;
-    b.querySelector('button').addEventListener('click', () => b.remove());
-    document.body.prepend(b);
-}
-
 function _retirerEcranLancement() {
     const el = document.getElementById('app-boot');
     if (!el || el.classList.contains('is-done')) return;
@@ -694,7 +676,6 @@ document.addEventListener('DOMContentLoaded', async function () {
     let _langue = 'fr';
     try { if (localStorage.getItem('prevol-lang') === 'en') _langue = 'en'; } catch {}
     setLanguage(_langue);
-    afficherBandeauHttps();
     if (/(^|\.)papabear56\.(pages-perso\.)?free\.fr$/i.test(location.hostname)) {
         chargerModule('./demenagement-ui.js').then(m => m.proposerDemenagement(_langue)).catch(() => {});
     }

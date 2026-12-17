@@ -21,7 +21,8 @@ Prévol : PWA de briefing VFR (météo METAR/TAF, plan de vol, log de nav PDF, p
 
 - **Prod.** Tout push sur la branche `Version-2.0` déploie la prod (`.github/workflows/deploy-ftp.yml`) :
   - les tests sont bloquants ;
-  - l'envoi FTP vers Free.fr ne prend que l'état commité ;
+  - le site principal est https://prevol-vfr.fr (Cloudflare Pages, job `deploy-pages` : `scripts/construire-site.mjs` puis `scripts/deploy-pages.mjs`), les cartes VAC et les cellules d'espaces sur R2 (`data.prevol-vfr.fr`, `bigDataUrl()`), la synchronisation sur une fonction Pages + D1 (`functions/sync/`, `serveur/sync.mjs`) ;
+  - l'envoi FTP vers Free.fr (ancienne adresse, qui propose aux pilotes d'emporter leurs données : `js/demenagement*.js`) ne prend que l'état commité ;
   - le worker Cloudflare `worker/` est déployé via wrangler ;
   - le robot ajoute ensuite un commit `[deploy] bump versions PWA`, qui met à jour `?v=` dans `index.html` et `CACHE` dans `sw.js`.
   - Ne jamais pousser sur `Version-2.0` sans feu vert. `npm run pub -- "message"` fait commit + push + attente du déploiement.
@@ -29,7 +30,7 @@ Prévol : PWA de briefing VFR (météo METAR/TAF, plan de vol, log de nav PDF, p
   - Il compare les fichiers par taille, et par empreinte pour ceux qu'il a déjà envoyés (`.deploy-test-empreintes.json`, local et gitignoré). `--forcer=js/a.js,css/b.css` renvoie des fichiers précis. `--dry-run` montre ce qui partirait.
   - Il refuse de partir si un `data/*.json` a un cycle AIRAC plus ancien que celui de `origin/Version-2.0`. Fusionner la prod d'abord, ou passer `--donnees-anciennes`.
 - **Mises à jour automatiques.** Des workflows planifiés (`update-airac-eaip.yml` chaque jour, `update-radio-points.yml` chaque semaine) commitent des données AIRAC sur `Version-2.0`. Toute branche de travail prend donc vite du retard sur les données : la fusionner avant de déployer sur test.
-- **Sauvegarde des bases de synchronisation** (`/prevol-sync-prod/` et `/prevol-sync/` sur Free, qui ne sauvegarde rien) : `scripts/sauvegarde-sync.mjs`, 4 fois par jour, sur le PC (tâche Windows « Prevol - sauvegarde synchro », `scripts/planifier-sauvegarde.ps1`, dossier `sauvegardes-sync/` gitignoré, 30 jours) et sur GitHub (`sauvegarde-sync.yml`, artefacts gardés 90 jours).
+- **Sauvegarde des bases de synchronisation** (prod dans D1 `prevol-sync-prod`, par `wrangler d1 export` ; ancienne base prod et canal test sur Free, qui ne sauvegarde rien) : `scripts/sauvegarde-sync.mjs`, 4 fois par jour, sur le PC (tâche Windows « Prevol - sauvegarde synchro », `scripts/planifier-sauvegarde.ps1`, dossier `sauvegardes-sync/` gitignoré, 30 jours) et sur GitHub (`sauvegarde-sync.yml`, artefacts gardés 90 jours).
 - **Quota Free : 30 000 fichiers.** Au-delà, tout envoi FTP est refusé (`552 quota exceeded`). Éviter de multiplier les petits fichiers dans `data/` ; regrouper plutôt.
 - **Fichiers locaux, gitignorés, à ne jamais envoyer.** Aucun script de déploiement ne les envoie, mais rien n'empêche un envoi FTP manuel. L'appli ne charge `js/config.local.js` que sur localhost, 127.0.0.1 ou [::1] (`chargeConfigLocale()`, `js/config.js`). Après chaque déploiement, prod comme canal test, `scripts/fichiers-interdits.mjs` vérifie que ces fichiers répondent 404 sur Free, et fait échouer la commande sinon.
   - `js/config.local.js` : surcharge de configuration locale (relais local, clé openAIP du poste de développement) ;

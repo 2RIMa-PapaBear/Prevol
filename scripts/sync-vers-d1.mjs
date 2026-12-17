@@ -6,6 +6,11 @@ import { DatabaseSync } from 'node:sqlite';
 
 const texteSql = (v) => (v == null ? 'NULL' : typeof v === 'number' || typeof v === 'bigint' ? String(v) : `'${String(v).replace(/'/g, "''")}'`);
 
+export function sqlVersBase(sql, fichier) {
+    const db = new DatabaseSync(fichier);
+    try { db.exec(sql); } finally { db.close(); }
+}
+
 export function versSql(base) {
     const lignes = [];
     for (const r of base.prepare('SELECT cle, rev, blob, maj, vu FROM blocs ORDER BY cle').all()) {

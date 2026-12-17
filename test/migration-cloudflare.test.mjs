@@ -10,7 +10,8 @@ import { dansPerimetre, enTetes, page404, patchsCanalTest, controlerLimites, PER
 import { signerV4, lireListe, typeContenu, cacheControl, creerR2, clientFtpR2, lireConfigR2 } from '../scripts/r2-s3.mjs';
 import { envoyerDossier, ordreEnvoi } from '../scripts/envoi-vac-r2.mjs';
 import { urlsInterdites } from '../scripts/fichiers-interdits.mjs';
-import { doitDemenager, cibleNouvelle, clesAEmporter, paquetValide, resume, estAncienneOrigine, CLE_DEMENAGE, DEMENAGEMENT_OUVERT } from '../js/demenagement.js';
+import { doitDemenager, cibleNouvelle, clesAEmporter, paquetValide, resume, estAncienneOrigine, CLE_DEMENAGE, DEMENAGEMENT_OUVERT, urlSynchro } from '../js/demenagement.js';
+import { adresse, PAGES, SITE } from '../scripts/seo-pages.mjs';
 
 const lieu = (url) => new URL(url);
 
@@ -209,7 +210,7 @@ test('fichiers interdits : contrôle de la racine seule sur Pages', () => {
 });
 
 test('déménagement : seulement sur l’ancienne adresse, hors canal test, une fois ouvert', () => {
-    assert.equal(DEMENAGEMENT_OUVERT, false, 'à ouvrir le jour de la bascule');
+    assert.equal(DEMENAGEMENT_OUVERT, true, 'ouvert depuis la bascule');
     assert.equal(doitDemenager(lieu('https://papabear56.pages-perso.free.fr/'), true), true);
     assert.equal(doitDemenager(lieu('http://papabear56.free.fr/index.html'), true), true);
     assert.equal(doitDemenager(lieu('https://papabear56.pages-perso.free.fr/'), false), false);
@@ -260,4 +261,44 @@ test('service worker : une page redirigée par Pages (index.html → /) est pré
     assert.equal(page.headers.get('Content-Type'), 'text/html');
     assert.equal(await page.text(), '<!DOCTYPE html>coquille');
     assert.equal(ranges.get('https://prevol-vfr.fr/js/app.js').redirected, false);
+});
+
+test('synchro : l’ancienne adresse écrit dans la base Cloudflare dès la bascule, le canal test garde la sienne', () => {
+    assert.equal(urlSynchro(lieu('https://papabear56.pages-perso.free.fr/')), 'https://prevol-vfr.fr/sync/sync.php');
+    assert.equal(urlSynchro(lieu('http://papabear56.free.fr/index.html')), 'https://prevol-vfr.fr/sync/sync.php');
+    assert.equal(urlSynchro(lieu('https://papabear56.pages-perso.free.fr/test/')), 'sync/sync.php');
+    assert.equal(urlSynchro(lieu('https://prevol-vfr.fr/')), 'sync/sync.php');
+    assert.equal(urlSynchro(lieu('https://papabear56.pages-perso.free.fr/'), false), 'sync/sync.php');
+    assert.equal(urlSynchro(null), 'sync/sync.php');
+    const csp = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8').match(/connect-src ([^;]+)/)[1].split(/\s+/);
+    assert.ok(csp.includes('https://prevol-vfr.fr'), 'CSP : la page de Free doit pouvoir joindre le serveur de synchro');
+});
+
+function versHttps(url, donnees) {
+    const loc = new URL(url);
+    let cible = null;
+    const lieu = { protocol: loc.protocol, hostname: loc.hostname, pathname: loc.pathname, search: loc.search, hash: loc.hash, replace: (u) => { cible = u; } };
+    vm.runInNewContext(fs.readFileSync(new URL('../js/vers-https.js', import.meta.url), 'utf8'),
+        { location: lieu, window: { localStorage: { length: donnees } } });
+    return cible;
+}
+
+test('ancienne adresse HTTP : vers prevol-vfr.fr, sauf pilote avec données (passerelle) et canal test', () => {
+    assert.equal(versHttps('http://papabear56.free.fr/guide-taf.html?a=1#b', 0), 'https://prevol-vfr.fr/guide-taf.html?a=1#b');
+    assert.equal(versHttps('http://www.papabear56.free.fr/', 0), 'https://prevol-vfr.fr/');
+    assert.equal(versHttps('http://papabear56.free.fr/', 3), null);
+    assert.equal(versHttps('http://papabear56.free.fr/test/', 3), 'https://papabear56.pages-perso.free.fr/test/');
+    assert.equal(versHttps('https://papabear56.pages-perso.free.fr/', 0), null);
+    assert.equal(versHttps('http://prevol-vfr.fr/', 0), null);
+});
+
+test('SEO : adresses canoniques sur prevol-vfr.fr, sans .html (Pages redirige /page.html vers /page)', () => {
+    assert.equal(SITE, 'https://prevol-vfr.fr/');
+    assert.equal(adresse('index.html'), 'https://prevol-vfr.fr/');
+    assert.equal(adresse('guide-taf.html'), 'https://prevol-vfr.fr/guide-taf');
+    for (const p of PAGES) {
+        assert.doesNotMatch(p.loc, /\.html$|free\.fr/, p.file);
+        const html = fs.readFileSync(new URL('../' + p.file, import.meta.url), 'utf8');
+        assert.doesNotMatch(html.split(/<\/head>/i)[0], /papabear56\.(pages-perso\.)?free\.fr/, p.file);
+    }
 });

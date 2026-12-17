@@ -1,5 +1,6 @@
 // Synchronisation par code secret : interface et échanges avec sync/sync.php.
 // Prod et canal test ont chacun leur base (voir sync/sync.php) : un code créé sur l'un est inconnu de l'autre.
+import { urlSynchro } from './demenagement.js';
 import { state, I18N, escapeHtml } from './core.js';
 import {
     nouveauCode, normaliserCode, identifiantDuCode, identifiantVol, chiffrer, dechiffrer,
@@ -8,7 +9,7 @@ import {
 import { buildQrDataUrl } from './permalink.js';
 import { confirmerIntegre } from './confirm-modal.js';
 
-const URL_SERVEUR = 'sync/sync.php';
+const URL_SERVEUR = urlSynchro(typeof location !== 'undefined' ? location : null);
 const LS_CODE = 'sync-code';
 const LS_ETAT = 'sync-etat';
 const LS_VOLS_EFFACES = 'sync-vols-effaces';

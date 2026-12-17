@@ -1,23 +1,26 @@
 #!/usr/bin/env node
-// Sauvegarde des bases de synchronisation (sync/sync.php) depuis Free : prod (/prevol-sync-prod/)
-// et canal test (/prevol-sync/). Free n'assure aucune sauvegarde.
+// Sauvegarde des bases de synchronisation : prod dans Cloudflare D1 (prevol-sync-prod, par wrangler d1 export),
+// ancienne base prod de Free (/prevol-sync-prod/, tant que Free sert encore) et canal test de Free (/prevol-sync/).
 //
 //   node scripts/sauvegarde-sync.mjs                 → dans sauvegardes-sync/ (gitignoré), 30 jours gardés
 //   node scripts/sauvegarde-sync.mjs --dest=<dossier> --jours=<n>
 //
 // Lancée 4 fois par jour par le Planificateur de tâches Windows (scripts/planifier-sauvegarde.ps1)
 // et par la CI (.github/workflows/sauvegarde-sync.yml, artefact gardé 90 jours).
-// Identifiants : deploy.config.json, ou FTP_HOST / FTP_USER / FTP_PASSWORD.
+// Identifiants : deploy.config.json, ou FTP_HOST / FTP_USER / FTP_PASSWORD ; D1 : session wrangler, ou CLOUDFLARE_API_TOKEN
+// (droit D1) et CLOUDFLARE_ACCOUNT_ID.
 //
 // Une base copiée pendant une écriture peut être incohérente : chaque copie est ouverte et
 // vérifiée (PRAGMA integrity_check) ; en cas d'échec, nouvel essai (3 au plus).
 import { Client } from 'basic-ftp';
 import { DatabaseSync } from 'node:sqlite';
+import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ftpSecure } from './ftp-config.mjs';
+import { sqlVersBase } from './sync-vers-d1.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const args = Object.fromEntries(process.argv.slice(2).filter(a => a.startsWith('--')).map(a => a.slice(2).split('=')));
@@ -34,9 +37,18 @@ if (args.journal) {
     }
 }
 const BASES = [
-    { nom: 'prod', distant: '/prevol-sync-prod/sync.sqlite' },
+    { nom: 'prod', d1: 'prevol-sync-prod' },
+    { nom: 'free-prod', distant: '/prevol-sync-prod/sync.sqlite' },
     { nom: 'test', distant: '/prevol-sync/sync.sqlite' },
 ];
+const WRANGLER = 'wrangler@4.152.0';
+
+function copierD1(base, copie) {
+    const sql = copie.replace(/\.sqlite$/, '.sql');
+    execFileSync('npx', ['--yes', WRANGLER, 'd1', 'export', base.d1, '--remote', `--output=${sql}`],
+        { cwd: ROOT, stdio: ['ignore', 'ignore', 'pipe'], shell: process.platform === 'win32', timeout: 120000 });
+    sqlVersBase(fs.readFileSync(sql, 'utf8'), copie);
+}
 
 function identifiants() {
     const cfg = path.join(ROOT, 'deploy.config.json');
@@ -64,7 +76,8 @@ function verifier(fichier) {
 const horodatage = new Date().toISOString().slice(0, 16).replace(/[-:]/g, '').replace('T', '-'); // UTC
 fs.mkdirSync(DEST, { recursive: true });
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'prevol-sauvegarde-'));
-const creds = identifiants();
+const ftp = BASES.some(b => b.distant) ? identifiants : null;
+let creds = null;
 let erreurs = 0;
 
 for (const base of BASES) {
@@ -73,10 +86,14 @@ for (const base of BASES) {
         const client = new Client(60000);
         const copie = path.join(tmp, `${base.nom}-${essai}.sqlite`);
         try {
-            await client.access(creds);
-            const taille = await client.size(base.distant).catch(() => -1);
-            if (taille < 0) { console.log(`${base.nom} : pas de base sur le serveur (aucun code créé), rien à sauvegarder`); fait = true; break; }
-            await client.downloadTo(copie, base.distant);
+            if (base.d1) copierD1(base, copie);
+            else {
+                creds ??= ftp();
+                await client.access(creds);
+                const taille = await client.size(base.distant).catch(() => -1);
+                if (taille < 0) { console.log(`${base.nom} : pas de base sur le serveur (aucun code créé), rien à sauvegarder`); fait = true; break; }
+                await client.downloadTo(copie, base.distant);
+            }
             const n = verifier(copie);
             const cible = path.join(DEST, `sync-${base.nom}-${horodatage}.sqlite`);
             fs.copyFileSync(copie, cible);

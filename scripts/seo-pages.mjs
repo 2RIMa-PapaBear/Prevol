@@ -1,20 +1,23 @@
-export const SITE = 'https://papabear56.pages-perso.free.fr/';
+export const SITE = 'https://prevol-vfr.fr/';
+export const CANAL_TEST_FREE = 'https://papabear56.pages-perso.free.fr/test/';
+
+export const adresse = (file) => SITE + (file === 'index.html' ? '' : file.replace(/\.html$/, ''));
 
 export const INDEXNOW_KEY = '0e1ec4c08714a3ac84cd140282ddb605';
 
 export const PAGES = [
-    { file: 'index.html', loc: SITE, changefreq: 'daily', priority: '0.9' },
-    { file: 'accueil.html', loc: `${SITE}accueil.html`, changefreq: 'weekly', priority: '1.0' },
-    { file: 'guide-metar.html', loc: `${SITE}guide-metar.html`, changefreq: 'monthly', priority: '0.7' },
-    { file: 'guide-taf.html', loc: `${SITE}guide-taf.html`, changefreq: 'monthly', priority: '0.7' },
-    { file: 'guide-fenetre-vfr.html', loc: `${SITE}guide-fenetre-vfr.html`, changefreq: 'monthly', priority: '0.7' },
-    { file: 'guide-log-de-nav.html', loc: `${SITE}guide-log-de-nav.html`, changefreq: 'monthly', priority: '0.7' },
-    { file: 'guide-carburant-vfr.html', loc: `${SITE}guide-carburant-vfr.html`, changefreq: 'monthly', priority: '0.7' },
-    { file: 'guide-carte-vac.html', loc: `${SITE}guide-carte-vac.html`, changefreq: 'monthly', priority: '0.7' },
-    { file: 'notice-fr.html', loc: `${SITE}notice-fr.html`, changefreq: 'monthly', priority: '0.5' },
-    { file: 'notice-en.html', loc: `${SITE}notice-en.html`, changefreq: 'monthly', priority: '0.4' },
-    { file: 'mentions-legales.html', loc: `${SITE}mentions-legales.html`, changefreq: 'yearly', priority: '0.2' },
-    { file: 'confidentialite.html', loc: `${SITE}confidentialite.html`, changefreq: 'yearly', priority: '0.2' },
+    { file: 'index.html', loc: adresse('index.html'), changefreq: 'daily', priority: '0.9' },
+    { file: 'accueil.html', loc: adresse('accueil.html'), changefreq: 'weekly', priority: '1.0' },
+    { file: 'guide-metar.html', loc: adresse('guide-metar.html'), changefreq: 'monthly', priority: '0.7' },
+    { file: 'guide-taf.html', loc: adresse('guide-taf.html'), changefreq: 'monthly', priority: '0.7' },
+    { file: 'guide-fenetre-vfr.html', loc: adresse('guide-fenetre-vfr.html'), changefreq: 'monthly', priority: '0.7' },
+    { file: 'guide-log-de-nav.html', loc: adresse('guide-log-de-nav.html'), changefreq: 'monthly', priority: '0.7' },
+    { file: 'guide-carburant-vfr.html', loc: adresse('guide-carburant-vfr.html'), changefreq: 'monthly', priority: '0.7' },
+    { file: 'guide-carte-vac.html', loc: adresse('guide-carte-vac.html'), changefreq: 'monthly', priority: '0.7' },
+    { file: 'notice-fr.html', loc: adresse('notice-fr.html'), changefreq: 'monthly', priority: '0.5' },
+    { file: 'notice-en.html', loc: adresse('notice-en.html'), changefreq: 'monthly', priority: '0.4' },
+    { file: 'mentions-legales.html', loc: adresse('mentions-legales.html'), changefreq: 'yearly', priority: '0.2' },
+    { file: 'confidentialite.html', loc: adresse('confidentialite.html'), changefreq: 'yearly', priority: '0.2' },
 ];
 
 export const ROBOTS_TEST = 'noindex, nofollow';

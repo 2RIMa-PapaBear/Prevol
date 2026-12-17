@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-const SITE = 'https://papabear56.pages-perso.free.fr/';
+const SITE = 'https://prevol-vfr.fr/';
 const WORKER = 'https://meteo-relais.papabear56.workers.dev/';
 const AW_METAR = 'https://aviationweather.gov/api/data/metar?ids=LFRN&format=json';
 

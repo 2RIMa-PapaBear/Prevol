@@ -7,7 +7,7 @@
 <title>Politique de confidentialité | Prévol</title>
 <meta name="description" content="Confidentialité de Prévol : ni compte, ni publicité, ni traceur. Vos réglages restent sur votre appareil ; la synchronisation facultative est chiffrée.">
 <meta name="robots" content="index, follow">
-<link rel="canonical" href="https://papabear56.pages-perso.free.fr/confidentialite.html">
+<link rel="canonical" href="https://prevol-vfr.fr/confidentialite">
 <link rel="icon" href="favicon.ico" type="image/x-icon">
 <link rel="preload" href="fonts/DMSans-300-700-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="css/fonts.css?v=1.0">
@@ -63,12 +63,12 @@
             <tr><td>Vol en cours (si suivi GPS activé)</td><td>Trace et points de vos navigations, stockés localement</td></tr>
         </table>
         <p>Pour tout effacer : paramètres de votre navigateur → « Données de site » pour
-           papabear56.pages-perso.free.fr → supprimer.</p>
+           prevol-vfr.fr → supprimer.</p>
 
         <h2>Synchronisation des appareils (facultative)</h2>
         <p>Si vous l'activez (Réglages › Synchronisation), votre flotte, vos favoris et vos réglages
            d'affichage sont <strong>chiffrés sur votre appareil</strong> (AES-GCM 256 bits) avec une clé tirée
-           de votre code secret, puis envoyés à l'hébergeur (Free). La clé et le code ne quittent jamais
+           de votre code secret, puis envoyés à l'hébergeur (Cloudflare, base D1 en Europe). La clé et le code ne quittent jamais
            votre appareil.</p>
         <table class="gd-t gd-t--texte">
             <tr><th>Ce que garde le serveur</th><th>Ce qu'il ne peut pas savoir</th></tr>
@@ -85,7 +85,7 @@
         <h2>Ce qui circule sur le réseau</h2>
         <p>L'application interroge des sources publiques avec des paramètres <strong>anonymes</strong>
            (codes OACI, coordonnées des terrains et des points de route que vous saisissez, niveaux de vol) : jamais votre position, jamais
-           d'identifiant. Comme pour tout site web, votre adresse IP transite par l'hébergeur (Free)
+           d'identifiant. Comme pour tout site web, votre adresse IP transite par l'hébergeur (Cloudflare)
            et, pour certains flux (météo aéronautique, NOTAM, TEMSI), par un relais technique
            (Cloudflare Workers) géré par l'éditeur. Ce relais ne stocke aucune donnée personnelle ;
            Cloudflare conserve pour une durée limitée des journaux techniques d'exploitation (requêtes,

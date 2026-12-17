@@ -3,7 +3,7 @@ import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { PAGES, SITE } from './seo-pages.mjs';
+import { CANAL_TEST_FREE, PAGES, SITE } from './seo-pages.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const arg = (nom, defaut) => process.argv.find(a => a.startsWith(`--${nom}=`))?.slice(nom.length + 3) ?? defaut;
@@ -41,12 +41,11 @@ if (!['prod', 'test'].includes(CIBLE)) {
     process.exit(2);
 }
 
-const base = CIBLE === 'test' ? `${SITE}test/` : SITE;
 const pages = PAGES.filter(p => !SEULES.length || SEULES.includes(p.file));
 fs.mkdirSync(SORTIE, { recursive: true });
 
 function mesurer(p, n) {
-    const url = p.file === 'index.html' ? base : `${base}${p.file}`;
+    const url = CIBLE === 'test' ? `${CANAL_TEST_FREE}${p.file === 'index.html' ? '' : p.file}` : p.loc;
     const fichier = path.join(SORTIE, `${p.file.replace(/\.html$/, '')}-${n}`);
     const args = [CLI, `${url}?lh=${Date.now()}`,
         '--output=json', '--output=html', `--output-path=${fichier}`,
@@ -87,7 +86,8 @@ function mediane(mesures) {
     return m;
 }
 
-const reference = REFERENCE && fs.existsSync(REFERENCE) ? JSON.parse(fs.readFileSync(REFERENCE, 'utf8')) : null;
+const lue = REFERENCE && fs.existsSync(REFERENCE) ? JSON.parse(fs.readFileSync(REFERENCE, 'utf8')) : null;
+const reference = lue?.site === SITE ? lue : null;
 const resultats = {};
 const echecs = [];
 const alertes = [];
@@ -145,6 +145,7 @@ fs.writeFileSync(path.join(SORTIE, 'rapport.md'), rapport);
 fs.writeFileSync(path.join(SORTIE, 'reference.json'), JSON.stringify({
     date: new Date().toISOString(),
     cible: CIBLE,
+    site: SITE,
     pages: Object.fromEntries(Object.entries(resultats).map(([f, m]) => [f, { performance: m.performance, seo: m.seo, accessibilite: m.accessibilite, lcp: m.lcp, cls: m.cls, tbt: m.tbt, banc: m.banc }])),
 }, null, 2));
 if (process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, rapport + '\n');

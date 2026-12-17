@@ -1,3 +1,5 @@
+import { ANCIENNES_ORIGINES } from '../js/demenagement.js';
+
 export const TAILLE_MAX = 65536;
 export const REQ_PAR_MINUTE = 30;
 export const OUBLI_JOURS = 400;
@@ -11,6 +13,30 @@ const CORPS_MAX = Math.max(TAILLE_MAX, VOLS_PAR_REQUETE * (TAILLE_VOL + 64)) + 1
 const BASE64 = /^[A-Za-z0-9+/=]+$/;
 const ID_PILOTE = /^[0-9a-f]{64}$/;
 const ID_VOL = /^[0-9a-f]{32}$/;
+
+export function enTetesCors(origine) {
+    if (!ANCIENNES_ORIGINES.includes(origine)) return null;
+    return {
+        'Access-Control-Allow-Origin': origine,
+        'Access-Control-Allow-Methods': 'GET, POST, DELETE',
+        'Access-Control-Allow-Headers': 'Content-Type',
+        'Access-Control-Max-Age': '86400',
+        'Vary': 'Origin',
+    };
+}
+
+export function reponsePreliminaire(request) {
+    const cors = enTetesCors(request.headers.get('Origin'));
+    return new Response(null, { status: cors ? 204 : 403, headers: cors ?? {} });
+}
+
+export function avecCors(request, reponse) {
+    const cors = enTetesCors(request.headers.get('Origin'));
+    if (!cors) return reponse;
+    const copie = new Response(reponse.body, reponse);
+    for (const [k, v] of Object.entries(cors)) copie.headers.set(k, v);
+    return copie;
+}
 
 class Reponse extends Error {
     constructor(code, corps) { super('reponse'); this.code = code; this.corps = corps; }

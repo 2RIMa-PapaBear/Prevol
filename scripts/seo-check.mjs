@@ -48,6 +48,7 @@ function verifierLien(source, brut, cible) {
     if (chemin.startsWith('/')) chemin = chemin.slice(1);
     chemin = path.posix.normalize(path.posix.join(path.posix.dirname(source), chemin || path.posix.basename(source)));
     if (chemin === '.' || chemin.endsWith('/')) chemin = path.posix.join(chemin, 'index.html');
+    if (!existe(chemin) && url.startsWith(SITE) && existe(`${chemin}.html`)) chemin = `${chemin}.html`;
     if (!existe(chemin)) { err(source, `lien interne cassé (${cible}) : ${url}`); return; }
     if (!estDeploye(chemin)) err(source, `lien vers un fichier jamais envoyé en prod : ${url}`);
     if (fragment && ANCRES_REMPLIES_PAR_JS.has(`${chemin}#${fragment}`)) return;
@@ -55,6 +56,8 @@ function verifierLien(source, brut, cible) {
         err(source, `ancre introuvable : ${url}`);
     }
 }
+
+const ANCIENS_HOTES = /papabear56\.(?:pages-perso\.)?free\.fr/i;
 
 const titres = new Map();
 const descriptions = new Map();
@@ -86,6 +89,8 @@ for (const p of PAGES) {
         if (descriptions.has(desc)) err(p.file, `meta description identique à ${descriptions.get(desc)}`);
         descriptions.set(desc, p.file);
     }
+
+    if (ANCIENS_HOTES.test(tete)) err(p.file, 'en-tête qui cite encore l\'ancienne adresse Free');
 
     const canon = balises(tete, 'link').filter(b => (attr(b, 'rel') || '').toLowerCase() === 'canonical');
     if (canon.length !== 1) err(p.file, `il faut exactement une balise canonical (trouvé : ${canon.length})`);

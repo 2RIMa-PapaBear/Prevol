@@ -1,6 +1,6 @@
 export const NOUVELLE_ORIGINE = 'https://prevol-vfr.fr';
 export const ANCIENNES_ORIGINES = ['https://papabear56.pages-perso.free.fr', 'http://papabear56.free.fr', 'http://www.papabear56.free.fr'];
-export const DEMENAGEMENT_OUVERT = false;
+export const DEMENAGEMENT_OUVERT = true;
 export const BASES_UTILISATEUR = ['mt-gps-test', 'prevol-dossier'];
 export const CLE_DEMENAGE = 'prevol-demenage';
 export const PAGE_ACCUEIL = '/demenagement.html';
@@ -10,6 +10,12 @@ export const estAncienneOrigine = (origine) => ANCIENNES_ORIGINES.includes(origi
 
 export function doitDemenager(lieu, ouvert = DEMENAGEMENT_OUVERT) {
     return !!ouvert && estAncienneOrigine(lieu.origin) && !/^\/test(\/|$)/.test(lieu.pathname);
+}
+
+export const SERVEUR_SYNCHRO = 'sync/sync.php';
+
+export function urlSynchro(lieu, ouvert = DEMENAGEMENT_OUVERT) {
+    return lieu && doitDemenager(lieu, ouvert) ? `${NOUVELLE_ORIGINE}/${SERVEUR_SYNCHRO}` : SERVEUR_SYNCHRO;
 }
 
 export function cibleNouvelle(lieu) {

@@ -5,7 +5,9 @@ import fs from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import { traiterSync, BLOCS_MAX, VOLS_PAR_PILOTE, REQ_PAR_MINUTE, OUBLI_JOURS } from '../serveur/sync.mjs';
 import { onRequest } from '../functions/sync/[[chemin]].js';
-import { versSql } from '../scripts/sync-vers-d1.mjs';
+import { versSql, sqlVersBase } from '../scripts/sync-vers-d1.mjs';
+import os from 'node:os';
+import path from 'node:path';
 
 const SCHEMA = fs.readFileSync(new URL('../serveur/sync-schema.sql', import.meta.url), 'utf8');
 
@@ -185,6 +187,31 @@ test('sync : la fonction Pages ne répond que sur /sync/sync.php', async () => {
     assert.deepEqual(await bon.json(), { erreur: 'absent' });
 });
 
+test('sync : l’ancienne adresse Free est admise en CORS, aucune autre origine', async () => {
+    const db = baseD1();
+    const url = `https://prevol-vfr.fr/sync/sync.php?id=${ID}`;
+    for (const origine of ['https://papabear56.pages-perso.free.fr', 'http://papabear56.free.fr']) {
+        const pre = await onRequest({ request: new Request(url, { method: 'OPTIONS', headers: { Origin: origine, 'Access-Control-Request-Method': 'POST' } }), env: { SYNC: db } });
+        assert.equal(pre.status, 204, origine);
+        assert.equal(pre.headers.get('Access-Control-Allow-Origin'), origine);
+        assert.match(pre.headers.get('Access-Control-Allow-Methods'), /DELETE/);
+        assert.equal(pre.headers.get('Access-Control-Allow-Headers'), 'Content-Type');
+        const r = await onRequest({ request: new Request(url, { headers: { Origin: origine } }), env: { SYNC: db } });
+        assert.equal(r.status, 404);
+        assert.equal(r.headers.get('Access-Control-Allow-Origin'), origine);
+        assert.equal(r.headers.get('Cache-Control'), 'no-store');
+        assert.deepEqual(await r.json(), { erreur: 'absent' });
+    }
+    for (const origine of ['https://evil.example', 'https://papabear56.pages-perso.free.fr.evil.example', null]) {
+        const h = origine ? { Origin: origine } : {};
+        const pre = await onRequest({ request: new Request(url, { method: 'OPTIONS', headers: h }), env: { SYNC: db } });
+        assert.equal(pre.status, 403, String(origine));
+        assert.equal(pre.headers.get('Access-Control-Allow-Origin'), null);
+        const r = await onRequest({ request: new Request(url, { headers: h }), env: { SYNC: db } });
+        assert.equal(r.headers.get('Access-Control-Allow-Origin'), null, String(origine));
+    }
+});
+
 test('sync : la base SQLite de Free se reprend telle quelle dans D1', async () => {
     const free = new DatabaseSync(':memory:');
     free.exec(SCHEMA);
@@ -199,4 +226,19 @@ test('sync : la base SQLite de Free se reprend telle quelle dans D1', async () =
     const lu = await client(db).get(`?id=${ID}`);
     assert.deepEqual([lu.code, lu.corps.rev, lu.corps.blob, lu.corps.maj], [200, 7, 'QUJD', 1_700_000_000]);
     assert.equal(db.sql.prepare('SELECT blob FROM vols').get().blob, "l'apostrophe");
+});
+
+test('sync : la sauvegarde relit l’export de D1 (wrangler d1 export) en base SQLite', () => {
+    const dossier = fs.mkdtempSync(path.join(os.tmpdir(), 'prevol-d1-'));
+    const fichier = path.join(dossier, 'prod.sqlite');
+    const exportD1 = 'PRAGMA defer_foreign_keys=TRUE;\n' + SCHEMA
+        + '\nINSERT INTO "blocs" ("cle","rev","blob","maj","vu") VALUES(\'' + 'a'.repeat(64) + '\',3,\'QUJD\',1700000000,1700000100);'
+        + '\nINSERT INTO "vols" ("pilote","v","blob","efface","maj") VALUES(\'' + 'a'.repeat(64) + '\',\'' + VOL(2) + '\',\'l\'\'apostrophe\',0,1700000000);\n';
+    sqlVersBase(exportD1, fichier);
+    const db = new DatabaseSync(fichier, { readOnly: true });
+    assert.equal(Object.values(db.prepare('PRAGMA integrity_check').get())[0], 'ok');
+    assert.equal(db.prepare('SELECT rev FROM blocs').get().rev, 3);
+    assert.equal(db.prepare('SELECT blob FROM vols').get().blob, "l'apostrophe");
+    db.close();
+    fs.rmSync(dossier, { recursive: true, force: true });
 });
