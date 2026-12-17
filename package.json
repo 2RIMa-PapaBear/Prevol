@@ -11,7 +11,6 @@
     "pub": "node scripts/pub.mjs",
     "cells": "node scripts/upload-cells.mjs",
     "passerelle": "node scripts/passerelle-free.mjs",
-    "cells:r2": "node scripts/upload-cells.mjs --cible=r2",
     "vac-r2": "node scripts/envoi-vac-r2.mjs",
     "deploy:pages": "node scripts/deploy-pages.mjs --canal=test",
     "deploy:pages:prod": "node scripts/deploy-pages.mjs --canal=prod",

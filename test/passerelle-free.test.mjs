@@ -106,3 +106,19 @@ test('R2 : le canal test sur Free a le droit de lire les données lourdes', () =
     const origines = JSON.parse(lire('scripts/r2-cors.json')).rules[0].allowed.origins;
     for (const o of ['https://papabear56.pages-perso.free.fr', 'http://papabear56.free.fr', 'https://prevol-vfr.fr']) assert.ok(origines.includes(o), o);
 });
+
+test('cellules d’espaces : envoyées sur R2 seulement, plus jamais sur Free', () => {
+    const src = lire('scripts/upload-cells.mjs');
+    assert.doesNotMatch(src, /basic-ftp|FTP_HOST|deploy\.config\.json'\)|--cible/);
+    assert.match(src, /clientFtpR2\(creerR2\(r2\)\)/);
+    const wf = lire('.github/workflows/update-radio-points.yml').replace(/\r\n/g, '\n');
+    assert.doesNotMatch(wf, /secrets\.FTP_|basic-ftp/);
+    const debut = wf.indexOf('- name: Envoi R2 des cellules');
+    assert.ok(debut > 0);
+    const etape = wf.slice(debut, wf.indexOf('- name:', debut + 10));
+    assert.match(etape, /::error::[^\n]*\n\s*exit 1/);
+    assert.match(etape, /node scripts\/upload-cells\.mjs\n/);
+    const scripts = JSON.parse(lire('package.json')).scripts;
+    assert.equal(scripts.cells, 'node scripts/upload-cells.mjs');
+    assert.equal(scripts['cells:r2'], undefined);
+});
