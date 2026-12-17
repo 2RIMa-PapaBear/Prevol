@@ -419,6 +419,9 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 ## Journal des versions
 <!-- Journal régénéré automatiquement par scripts/update-docs.mjs à chaque `npm run pub`. -->
 <!-- debut journal -->
+- **2026-12-17** — Hébergement : préparation du passage sur Cloudflare Pages (prevol-vfr.fr), en parallèle de Free
+- **2026-12-17** — Performances piste : TODA et LDA affichées telles que publiées par le SIA (1530 m et non plus 1529 m), à l'écran comme dans le PDF
+- **2026-12-17** — AIRAC: fréquences eAIP + sup AIP (2026-12-17)
 - **2026-12-16** — Notices FR/EN : changer l'ordre des points de passage dans le calcul de navigation
 - **2026-12-16** — README : journal des versions
 - **2026-12-16** — NOTAM : nouvel essai automatique quand le service du SIA est en panne
@@ -431,11 +434,8 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 - **2026-12-16** — Données SIA : briefing recalculé à leur arrivée au premier lancement, déclinaison officielle de l'AIP plutôt que le modèle geomag
 - **2026-12-15** — Page d'accueil : « radar » précisé en « radar météo »
 - **2026-12-15** — Notices FR/EN : relecture du style, chiffres et guillemets uniformisés
-- **2026-12-15** — Calcul de navigation : ordre des points de passage modifiable
-- **2026-12-15** — AIRAC: fréquences eAIP + sup AIP (2026-12-15)
-- **2026-12-15** — README : journal des versions
 <!-- fin journal -->
-<!-- docs:lastSha=568c2757db6f3e14745ac6ab01a42ba151426700 -->
+<!-- docs:lastSha=b51f7dcca93b5c81f384ef18ffb6ce04e5aba72f -->
 
 
 
