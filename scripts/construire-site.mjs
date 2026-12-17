@@ -2,7 +2,7 @@ import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fichiersIgnores } from './deploy-order.mjs';
-import { noindexCanalTest, ROBOTS_TEST } from './seo-pages.mjs';
+import { noindexCanalTest, ROBOTS_TEST, PAGES } from './seo-pages.mjs';
 import { DONNEES_COMPRESSEES, versCompresse, compresser } from './donnees-compressees.mjs';
 
 const ALLOWED = [
@@ -27,6 +27,18 @@ export const LIMITE_OCTETS = 25 * 1024 * 1024;
 
 export const dansPerimetre = (f) => !DENIED.some(re => re.test(f))
     && ALLOWED.some(p => f === p || f === p.replace(/\/$/, '') || f.startsWith(p));
+
+// Cloudflare Pages sert chaque page sans « .html » et redirige l'ancienne forme :
+// les liens internes visent directement l'adresse propre (celle du canonical et du sitemap),
+// pour épargner une redirection à chaque clic. Les sources gardent « .html » pour le canal test Free.
+const PAGES_PROPRES = new Set(PAGES.map(p => p.file));
+export function liensPropres(html) {
+    return html.replace(/href="([a-z0-9-]+\.html)(#[^"]*)?"/gi, (tout, fichier, ancre = '') => {
+        if (!PAGES_PROPRES.has(fichier)) return tout;
+        const chemin = fichier === 'index.html' ? '/' : '/' + fichier.replace(/\.html$/, '');
+        return `href="${chemin}${ancre}"`;
+    });
+}
 
 export function enTetes(canal) {
     const lignes = [
@@ -120,6 +132,7 @@ export async function construireSite({ root, sortie, canal = 'prod', minifier = 
     for (const rel of fichiers) {
         let contenu = patchs.has(rel) ? patchs.get(rel) : null;
         if (canal === 'test' && rel.endsWith('.html')) contenu = noindexCanalTest(contenu ?? lire(rel));
+        if (rel.endsWith('.html')) contenu = liensPropres(contenu ?? lire(rel));
         const minifiable = esbuild && ((/^js\/.+\.js$/.test(rel) && !/\.min\.js$/.test(rel)) || /^css\/.+\.css$/.test(rel));
         if (minifiable) {
             const { code } = await esbuild.transform(contenu ?? lire(rel), {
