@@ -276,3 +276,98 @@ describe('Calcul des perfs sans accès à la page', () => {
         assert.deepEqual(_detectWetFromMetar({ isMetar: true, base: {} }), { wet: false, contaminated: false });
     });
 });
+
+describe('Distances déclarées affichées telles que publiées par le SIA', async () => {
+    const { readFile } = await import('node:fs/promises');
+    const { _importForTests: siaPourTests } = await import('../js/sia-data.js');
+    const { takeoffProfileSvg, landingProfileSvg } = await import('../js/takeoff-profile.js');
+    const sia = JSON.parse(await readFile(new URL('../data/sia-runways.json', import.meta.url), 'utf8')).items;
+    const lfrv22 = sia.LFRV.find(r => r.d === '04/22');
+
+    function poser(icao, rwy) {
+        siaPourTests({ [icao]: [rwy] });
+        enrichAirport(icao, { lat: rwy.t1?.lat ?? 48, lon: rwy.t1?.lon ?? -3, runways: [`${rwy.t1.id}/${rwy.t2.id}`], surface: 'ASP' });
+    }
+    function oublier(icao) {
+        forgetAirport(icao);
+        siaPourTests({});
+    }
+    const ventDans = id => `${String(parseInt(id, 10) * 10).padStart(3, '0')}10KT 9999 FEW040`;
+
+    test('AIP AD 2.13 : LFRV 22, TODA et LDA de 1530 m affichées 1530 m, jamais 1529 m', () => {
+        poser('LFRV', lfrv22);
+        try {
+            const t = tp.evaluateTakeoffFromRaw('LFRV', metar('LFRV', ventDans('22')));
+            const l = tp.evaluateLandingFromRaw('LFRV', metar('LFRV', ventDans('22')));
+            assert.equal(t.runwayName, '22');
+            assert.equal(l.runwayName, '22');
+            assert.equal(t.runwayLengthM, 1530);
+            assert.equal(l.runwayLengthM, 1530);
+            assert.equal(tp.longueurDispoM(t), 1530);
+            assert.equal(tp.longueurDispoM(l), 1530);
+            assert.equal(t.runwayLength, Math.floor(1530 / FT_TO_M), 'calcul interne en ft, arrondi prudent inchangé');
+            assert.equal(l.runwayLength, Math.floor(1530 / FT_TO_M));
+            assert.doesNotMatch(t.message, /1529/);
+            assert.doesNotMatch(l.message, /1529/);
+            assert.match(takeoffProfileSvg(t), />1530 m</);
+            assert.doesNotMatch(takeoffProfileSvg(t), /1529 m/);
+            assert.doesNotMatch(landingProfileSvg(l), /1529 m/);
+        } finally { oublier('LFRV'); }
+    });
+
+    test('AIP AD 2.13 : piste limitative, la TODA du message est celle du SIA', () => {
+        poser('LFRV', lfrv22);
+        try {
+            state.lang = 'fr';
+            const t = tp.evaluateTakeoffFromRaw('LFRV', { ...metar('LFRV', ventDans('22')), elevationFt: 14000, oat: 40 });
+            assert.ok(['limitative', 'danger'].includes(t.level), t.level);
+            assert.match(t.message, /TODA 1530 m/);
+            assert.doesNotMatch(t.message, /1529/);
+        } finally { oublier('LFRV'); }
+    });
+
+    test('AIP AD 2.13 : toute piste du SIA, longueur affichée = TODA au décollage, LDA à l\'atterrissage', () => {
+        let vues = 0;
+        for (const [icao, pistes] of Object.entries(sia)) {
+            for (const rwy of pistes) {
+                if (!rwy.t1?.id || !rwy.t2?.id) continue;
+                for (const bout of [rwy.t1, rwy.t2]) {
+                    if (!bout.dd || !/^\d{2}[LRC]?$/.test(bout.id) || !(bout.dd.toda > 0) || !(bout.dd.lda > 0)) continue;
+                    poser(icao, rwy);
+                    try {
+                        const t = tp.evaluateTakeoffFromRaw(icao, metar(icao, ventDans(bout.id)));
+                        const l = tp.evaluateLandingFromRaw(icao, metar(icao, ventDans(bout.id)));
+                        assert.equal(t?.runwayName, bout.id, `${icao} ${bout.id} décollage`);
+                        assert.equal(l?.runwayName, bout.id, `${icao} ${bout.id} atterrissage`);
+                        assert.equal(tp.longueurDispoM(t), bout.dd.toda, `${icao} ${bout.id} TODA`);
+                        assert.equal(tp.longueurDispoM(l), bout.dd.lda, `${icao} ${bout.id} LDA`);
+                        assert.match(t.message, new RegExp(`TODA ${bout.dd.toda} m`), `${icao} ${bout.id}`);
+                        vues++;
+                    } finally { oublier(icao); }
+                }
+            }
+        }
+        assert.ok(vues > 400, `${vues} seuils vérifiés`);
+    });
+
+    test('Écran et PDF lisent la même longueur en mètres, sans reconversion depuis les pieds', async () => {
+        for (const f of ['../js/takeoff-ui.js', '../js/navlog-impression.js']) {
+            const src = await readFile(new URL(f, import.meta.url), 'utf8');
+            assert.doesNotMatch(src, /(ftToMDispo|FT_TO_M_DISPO)\([a-z]+\.runwayLength\)/, f);
+            assert.match(src, /longueurDispoM\(/, f);
+        }
+    });
+
+    test('Sans distance déclarée, repli sur la longueur physique en ft : calcul inchangé', () => {
+        const r = tp.evaluateTakeoffFromRaw(terrain(9000), metar('XQZZ'));
+        assert.equal(r.declared.source, 'physical');
+        assert.equal(r.runwayLength, Math.floor(tp.ftToMAvail(9000) / FT_TO_M));
+        assert.equal(r.margin, r.runwayLength - r.fiftyMargined);
+        assert.equal(tp.longueurDispoM(r), tp.ftToMAvail(9000));
+        assert.equal(tp.longueurDispoM({ runwayLength: 5019 }), tp.ftToMAvail(5019));
+        assert.equal(tp.longueurDispoM({ runwayLength: null }), null);
+        const inconnue = tp.evaluateLandingFromRaw(terrain(null), metar('XQZZ'));
+        assert.equal(inconnue.runwayLengthM, null);
+        assert.equal(tp.longueurDispoM(inconnue), null);
+    });
+});

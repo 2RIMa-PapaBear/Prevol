@@ -4,7 +4,7 @@ import { makeCollapsible } from './collapsible.js';
 import { mountTakeoffProfile, mountLandingProfile } from './takeoff-profile.js';
 import {
     evaluateTakeoffPerformance, evaluateLandingPerformance, evaluateLandingAtDestination, evaluateTakeoffAtStop,
-    getRunwayLength, getAircraftRef, getActiveRunwayNameForIcao, _parseWindForAxial, _windsForActiveRunway, stopoverIcaos, ftToMNeed, ftToMAvail, estTouchEscale,
+    getRunwayLength, getAircraftRef, getActiveRunwayNameForIcao, _parseWindForAxial, _windsForActiveRunway, stopoverIcaos, ftToMNeed, ftToMAvail, longueurDispoM, estTouchEscale,
 } from './takeoff-performance.js';
 import { getFleet, getActiveAircraft, getActiveAircraftId, setActiveAircraft } from './aircraft-fleet.js';
 import { getDeclinationForIcao } from './magvar.js';
@@ -190,7 +190,7 @@ function _margeTxt(v, isFr) {
 function _ldgSectionHTML(landing, icao, isFr, activeRwyFallback, etape = false) {
     const hw = landing.headwindKt;
     const surfInfo = getActiveRunwaySurfaceInfo(icao);
-    const ldgLenM = landing.runwayLength != null ? ftToMDispo(landing.runwayLength) : null;
+    const ldgLenM = longueurDispoM(landing);
     const rwyLbl = landing.forecast
         ? (isFr ? 'Piste prévue (vent METAR)' : 'Forecast rwy (METAR wind)')
         : (isFr ? 'Piste en service' : 'Runway in use');
@@ -242,7 +242,7 @@ function _tkoBodyHTML(r, icao, isFr, activeRwy, escale = false) {
     const surfState = (r?.surfaceState && r.surfaceState !== 'dry') ? _surfaceState(r.surfaceState, isFr) : '';
     const ref = getAircraftRef();
     const marginColor = _lvlColor(r.level);
-    const rwyLenM = r.runwayLength != null ? ftToMDispo(r.runwayLength) : null;
+    const rwyLenM = longueurDispoM(r);
     const lblRoll = isFr ? 'Roulement' : 'Ground roll';
     const lbl50ft = isFr ? '50 ft corrigé' : '50 ft corrected';
     const lblDa = isFr ? 'Densité-alt.' : 'Density alt.';

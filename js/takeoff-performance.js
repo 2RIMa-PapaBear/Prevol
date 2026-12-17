@@ -22,6 +22,9 @@ function _declTerrain(icao) {
 function ftToM(ft) { return Math.round(ft * FT_TO_M); }
 export function ftToMNeed(ft) { return Math.ceil(ft * FT_TO_M - 1e-6); }
 export function ftToMAvail(ft) { return Math.floor(ft * FT_TO_M + 1e-6); }
+export function longueurDispoM(r) {
+    return r?.runwayLengthM ?? (r?.runwayLength != null ? ftToMAvail(r.runwayLength) : null);
+}
 // Longueur physique hors distances déclarées : celle de la piste demandée (SIA, puis base des terrains).
 // Piste inconnue de la base : la plus courte piste connue du terrain, jamais la plus longue. Si seule la plus
 // longue est connue, elle est retenue et signalée (basis « longue »).
@@ -315,8 +318,8 @@ function _takeoffVerdict(icao, daResult, corr, surfaceCode, headwindKt = null, r
     const declNote = _declNote(decl, ['tora', 'toda'], isFr);
     const dist = `TORA ${decl.tora} m / TODA ${decl.toda} m`;
     const lim = _LVL_RANK[lvlRoll] > _LVL_RANK[lvlFifty]
-        ? { raw: corr.groundRoll, mar: rollMargined, len: toraFt, what: isFr ? 'roulement' : 'ground roll', ref: 'TORA' }
-        : { raw: corr.fiftyFt, mar: fiftyMargined, len: todaFt, what: '50 ft', ref: 'TODA' };
+        ? { raw: corr.groundRoll, mar: rollMargined, len: toraFt, lenM: decl.tora, what: isFr ? 'roulement' : 'ground roll', ref: 'TORA' }
+        : { raw: corr.fiftyFt, mar: fiftyMargined, len: todaFt, lenM: decl.toda, what: '50 ft', ref: 'TODA' };
     const messages = {
         ok: isFr
             ? `Décollage OK — ${acRef.name}: roulement ${ftToMNeed(rollMargined)} m, 50 ft ${ftToMNeed(fiftyMargined)} m (+${marginPct} %), ${dist} (marge ${ftToMAvail(margin)} m)${surfaceNote}${windNote}${declNote}`
@@ -325,11 +328,11 @@ function _takeoffVerdict(icao, daResult, corr, surfaceCode, headwindKt = null, r
             ? `Marge faible — ${acRef.name}: roulement ${ftToMNeed(rollMargined)} m, 50 ft ${ftToMNeed(fiftyMargined)} m (+${marginPct} %), ${dist}${surfaceNote}${windNote}${declNote}`
             : `Tight margin — ${acRef.name}: roll ${ftToMNeed(rollMargined)} m, 50 ft ${ftToMNeed(fiftyMargined)} m (+${marginPct}%), ${dist}${surfaceNote}${windNote}${declNote}`,
         limitative: isFr
-            ? `PISTE LIMITATIVE (décollage) — ${lim.what} corrigé ${ftToMNeed(lim.raw)} m tient dans ${lim.ref} ${ftToMAvail(lim.len)} m, mais +${marginPct} % (${ftToMNeed(lim.mar)} m) dépasse${surfaceNote}${windNote}${declNote} : utilisable en respectant exactement les vitesses du manuel — pleins gaz sur freins, rotation au bon moment`
-            : `LIMITING RUNWAY (takeoff) — corrected ${lim.what} ${ftToMNeed(lim.raw)} m fits in ${lim.ref} ${ftToMAvail(lim.len)} m but +${marginPct}% (${ftToMNeed(lim.mar)} m) does not${surfaceNote}${windNote}${declNote}: fly the book speeds — full power before brake release, rotate on speed`,
+            ? `PISTE LIMITATIVE (décollage) — ${lim.what} corrigé ${ftToMNeed(lim.raw)} m tient dans ${lim.ref} ${lim.lenM} m, mais +${marginPct} % (${ftToMNeed(lim.mar)} m) dépasse${surfaceNote}${windNote}${declNote} : utilisable en respectant exactement les vitesses du manuel — pleins gaz sur freins, rotation au bon moment`
+            : `LIMITING RUNWAY (takeoff) — corrected ${lim.what} ${ftToMNeed(lim.raw)} m fits in ${lim.ref} ${lim.lenM} m but +${marginPct}% (${ftToMNeed(lim.mar)} m) does not${surfaceNote}${windNote}${declNote}: fly the book speeds — full power before brake release, rotate on speed`,
         danger: isFr
-            ? `DÉCOLLAGE IMPOSSIBLE — ${acRef.name}: même sans marge, ${lim.what} corrigé ${ftToMNeed(lim.raw)} m > ${lim.ref} ${ftToMAvail(lim.len)} m (manque ${ftToMNeed(lim.raw - lim.len)} m)${surfaceNote}${windNote}${declNote}`
-            : `TAKEOFF NOT POSSIBLE — ${acRef.name}: even corrected ${lim.what} ${ftToMNeed(lim.raw)} m > ${lim.ref} ${ftToMAvail(lim.len)} m (short by ${ftToMNeed(lim.raw - lim.len)} m)${surfaceNote}${windNote}${declNote}`,
+            ? `DÉCOLLAGE IMPOSSIBLE — ${acRef.name}: même sans marge, ${lim.what} corrigé ${ftToMNeed(lim.raw)} m > ${lim.ref} ${lim.lenM} m (manque ${ftToMNeed(lim.raw - lim.len)} m)${surfaceNote}${windNote}${declNote}`
+            : `TAKEOFF NOT POSSIBLE — ${acRef.name}: even corrected ${lim.what} ${ftToMNeed(lim.raw)} m > ${lim.ref} ${lim.lenM} m (short by ${ftToMNeed(lim.raw - lim.len)} m)${surfaceNote}${windNote}${declNote}`,
     };
 
     return {
@@ -340,6 +343,7 @@ function _takeoffVerdict(icao, daResult, corr, surfaceCode, headwindKt = null, r
         rollMargined,
         marginPct,
         runwayLength: todaFt,
+        runwayLengthM: decl.toda,
         distLabel: decl.rwy ? `TODA ${decl.rwy}` : 'TODA',
         declared: decl,
         margin: Math.round(margin),
@@ -507,7 +511,7 @@ function _landingVerdict(icao, daResult, corr, headwindKt, activeName, isForecas
     const ldaTxt = decl ? `LDA${decl.rwy ? ' ' + decl.rwy : ''} ${decl.lda} m` : '';
     if (rwyLen == null) {
         return {
-            ...base, marginPct: safetyMarginPct(ac), runwayLength: null, margin: null, level: 'unknown',
+            ...base, marginPct: safetyMarginPct(ac), runwayLength: null, runwayLengthM: null, margin: null, level: 'unknown',
             message: isFr
                 ? `Roulement atterrissage estimé ${ftToMNeed(corr.rollFt)} m — longueur de piste inconnue`
                 : `Est. landing roll ${ftToMNeed(corr.rollFt)} m — runway length unknown`,
@@ -540,7 +544,7 @@ function _landingVerdict(icao, daResult, corr, headwindKt, activeName, isForecas
             ? `ATTERRISSAGE IMPOSSIBLE — même sans marge, 50 ft corrigé ${ftToMNeed(corr.fiftyFt)} m > ${ldaTxt} (manque ${ftToMNeed(corr.fiftyFt - rwyLen)} m)${hwTxt}${declNote}`
             : `LANDING NOT POSSIBLE — even corrected 50 ft ${ftToMNeed(corr.fiftyFt)} m > ${ldaTxt} (short by ${ftToMNeed(corr.fiftyFt - rwyLen)} m)${hwTxt}${declNote}`,
     };
-    return { ...base, fiftyMargined, marginPct, runwayLength: rwyLen, distLabel: decl?.rwy ? `LDA ${decl.rwy}` : 'LDA', declared: decl, margin: Math.round(margin), level, message: messages[level] };
+    return { ...base, fiftyMargined, marginPct, runwayLength: rwyLen, runwayLengthM: decl.lda, distLabel: decl?.rwy ? `LDA ${decl.rwy}` : 'LDA', declared: decl, margin: Math.round(margin), level, message: messages[level] };
 }
 export function evaluateLandingPerformance(icao) {
     const ac = getActiveAircraft();

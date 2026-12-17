@@ -3,7 +3,7 @@ import { signalerModuleIndisponible, chargerModule } from './bandeaux.js';
 import { getAirportByICAO } from './terrains.js';
 import { _wpDisplayName, _legMainFreq, _departPlanMs, _departPourPdf, _legProfile } from './planificateur-outils.js';
 import { getActiveAircraft } from './aircraft-fleet.js';
-import { getActiveRunwayNameForIcao, texteVentPiste, evaluateTakeoffFromRaw, evaluateLandingFromRaw, evaluateLandingAtDestination, fetchTafWithFallback, getAircraftRef, stopoverIcaos, ftToMNeed, ftToMAvail } from './takeoff-performance.js';
+import { getActiveRunwayNameForIcao, texteVentPiste, evaluateTakeoffFromRaw, evaluateLandingFromRaw, evaluateLandingAtDestination, fetchTafWithFallback, getAircraftRef, stopoverIcaos, ftToMNeed, ftToMAvail, longueurDispoM } from './takeoff-performance.js';
 import { takeoffProfileSvg, landingProfileSvg, svgForPrint } from './takeoff-profile.js';
 import { collectFileInputs, computeFileTiles } from './flight-file.js';
 import { getVacIndexInfo, getVacConsultedTs } from './vac-viewer.js';
@@ -182,7 +182,7 @@ async function _generateNavLogPdfInto({ file = false, local = false } = {}) {
                 da: t.da,
                 groundRollM: FT_TO_M(t.groundRoll), fiftyFtM: FT_TO_M(t.fiftyFt),
                 fiftyMarM: FT_TO_M(t.fiftyMargined ?? t.fiftyFt * 1.2), marginPct: t.marginPct ?? 20,
-                runwayLengthM: t.runwayLength != null ? FT_TO_M_DISPO(t.runwayLength) : null,
+                runwayLengthM: longueurDispoM(t),
                 distLabel: t.declared ? `TORA ${t.declared.tora} / TODA ${t.declared.toda}` : null,
                 marginM: t.margin != null ? FT_TO_M_DISPO(t.margin) : null,
                 level: t.level, message: t.message,
@@ -208,7 +208,7 @@ async function _generateNavLogPdfInto({ file = false, local = false } = {}) {
                 icao: fromIcao,
                 da: l.da,
                 rollM: FT_TO_M(l.rollFt), fiftyM: FT_TO_M(fiftyMarginedFt), fiftyRawM: FT_TO_M(l.fiftyFt), marginPct: l.marginPct ?? 20,
-                runwayLengthM: l.runwayLength != null ? FT_TO_M_DISPO(l.runwayLength) : null,
+                runwayLengthM: longueurDispoM(l),
                 distLabel: l.distLabel || null,
                 marginM: l.margin != null ? FT_TO_M_DISPO(l.margin) : null,
                 level: l.level, message: l.message,
@@ -239,7 +239,7 @@ async function _generateNavLogPdfInto({ file = false, local = false } = {}) {
             icao,
             da: l.da,
             rollM: FT_TO_M(l.rollFt), fiftyM: FT_TO_M(fiftyMarginedFt), fiftyRawM: FT_TO_M(l.fiftyFt), marginPct: l.marginPct ?? 20,
-            runwayLengthM: l.runwayLength != null ? FT_TO_M_DISPO(l.runwayLength) : null,
+            runwayLengthM: longueurDispoM(l),
             distLabel: l.distLabel || null,
             marginM: l.margin != null ? FT_TO_M_DISPO(l.margin) : null,
             level: l.level, message: l.message,

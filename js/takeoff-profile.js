@@ -247,7 +247,7 @@ export function takeoffProfileSvg(r, isFr = true, width = 340) {
     if (manque) {
         p.push(`<text x="${L.W - 2}" y="15" text-anchor="end" font-family="${MONO}" font-size="12" font-weight="700" fill="var(--c-bad)">${isFr ? 'manque' : 'short'} ${ftToM(Math.abs(r.margin))} m</text>`);
     }
-    _regle(p, L.W, L.pxPerFt, known ? r.runwayLength : r.fiftyFt * 1.15, known ? `${ftToM(r.runwayLength)} m` : '', !known, isFr, muted);
+    _regle(p, L.W, L.pxPerFt, known ? r.runwayLength : r.fiftyFt * 1.15, known ? `${r.runwayLengthM ?? ftToM(r.runwayLength)} m` : '', !known, isFr, muted);
     return `<svg viewBox="0 0 ${L.W} ${PH}" role="img" aria-label="${aria}" style="width:100%; height:auto; display:block;">${p.join('')}</svg>`;
 }
 
@@ -283,7 +283,7 @@ export function landingProfileSvg(r, isFr = true, width = 340) {
     if (L.known && r.margin != null && r.margin < 0) {
         p.push(`<text x="${L.XR - 2}" y="30" text-anchor="end" font-family="${MONO}" font-size="12" font-weight="700" fill="var(--c-bad)">${isFr ? 'manque' : 'short'} ${ftToM(Math.abs(r.margin))} m</text>`);
     }
-    _regle(p, L.XR, L.pxPerFt, L.XR / L.pxPerFt, L.rwyEndInFrame ? `${ftToM(r.runwayLength)} m` : '', !L.known, isFr, muted);
+    _regle(p, L.XR, L.pxPerFt, L.XR / L.pxPerFt, L.rwyEndInFrame ? `${r.runwayLengthM ?? ftToM(r.runwayLength)} m` : '', !L.known, isFr, muted);
     return `<svg viewBox="0 0 ${L.XR} ${PH}" role="img" aria-label="${aria}" style="width:100%; height:auto; display:block;">${p.join('')}</svg>`;
 }
 
