@@ -695,6 +695,9 @@ document.addEventListener('DOMContentLoaded', async function () {
     try { if (localStorage.getItem('prevol-lang') === 'en') _langue = 'en'; } catch {}
     setLanguage(_langue);
     afficherBandeauHttps();
+    if (/(^|\.)papabear56\.(pages-perso\.)?free\.fr$/i.test(location.hostname)) {
+        chargerModule('./demenagement-ui.js').then(m => m.proposerDemenagement(_langue)).catch(() => {});
+    }
     // Synchronisation des appareils par code secret (js/sync-ui.js, menu Réglages).
     chargerModule('./sync-ui.js').then(m => m.initSynchro()).catch(() => {});
     document.getElementById('tafInput').addEventListener('input', handleInput);

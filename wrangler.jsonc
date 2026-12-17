@@ -1,0 +1,15 @@
+{
+  "name": "prevol-vfr",
+  "pages_build_output_dir": "dist",
+  "compatibility_date": "2026-09-01",
+  "d1_databases": [
+    { "binding": "SYNC", "database_name": "prevol-sync-prod", "database_id": "c5648ad8-c1d6-4ef0-90aa-2d6e67564531" }
+  ],
+  "env": {
+    "preview": {
+      "d1_databases": [
+        { "binding": "SYNC", "database_name": "prevol-sync-test", "database_id": "ee7585f0-99d8-483c-b092-e105ecb66cde" }
+      ]
+    }
+  }
+}

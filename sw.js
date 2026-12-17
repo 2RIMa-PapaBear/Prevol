@@ -94,6 +94,9 @@ const PRECACHE = [
     'js/data-age.js',
     'js/data-base.js',
     'js/db.js',
+    'js/demenagement-page.js',
+    'js/demenagement-ui.js',
+    'js/demenagement.js',
     'js/density-altitude.js',
     'js/dossier-vol.js',
     'js/elevation-chart.js',
@@ -271,7 +274,7 @@ async function precacher(cache, u) {
         try {
             const r = await fetch(new Request(u, { cache: 'no-cache' }));
             if (!r.ok) throw new Error('HTTP ' + r.status);
-            return await cache.put(u, r);
+            return await cache.put(u, r.redirected ? new Response(await r.blob(), { status: r.status, statusText: r.statusText, headers: r.headers }) : r);
         } catch (e) {
             if (essai >= ESSAIS_PRECACHE) throw new Error('SW precache manquant : ' + u + ' (' + (e && e.message) + ')');
             await new Promise((ok) => setTimeout(ok, 1000 * essai));
@@ -331,8 +334,10 @@ function isTile(url) {
         || url.pathname.startsWith('/data/airspaces/cells/')
         || url.pathname.includes('/data/agglomerations/');
 }
+const HOTE_DONNEES = 'data.prevol-vfr.fr';
+const origineDonnees = (url) => url.origin === self.location.origin || (url.protocol === 'https:' && url.hostname === HOTE_DONNEES);
 const isDonnees = (url) =>
-    url.origin === self.location.origin && /\/data\/.+\.json(\.gz)?$/.test(url.pathname) && !isTile(url);
+    origineDonnees(url) && /\/data\/.+\.json(\.gz)?$/.test(url.pathname) && !isTile(url);
 // Réseau d'abord ; hors ligne, la dernière copie gardée (même avec un autre ?t=), puis la copie du précache.
 // La copie est rangée sous l'URL sans ?t= : une seule entrée par fichier, au lieu d'une par horodatage
 // jusqu'à la prochaine activation (revue du 06/12/2026).
@@ -352,7 +357,7 @@ async function donneesReseauDabord(request) {
     }
 }
 const isVacPdf = (url) =>
-    url.origin === self.location.origin && url.pathname.toLowerCase().endsWith('.pdf');
+    origineDonnees(url) && url.pathname.toLowerCase().endsWith('.pdf');
 // Prod : ?v=<n>.<n> ; canal test : ?v=test.<horodatage> (deploy-test.mjs). Même stratégie sur les deux canaux.
 const isVersioned = (url) => /[?&]v=(\d|test\.)/.test(url.search);
 // Le cache des tuiles n'était élagué qu'au changement de version : entre deux mises à jour il grossissait

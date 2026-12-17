@@ -105,6 +105,20 @@ jobs:
             node scripts/upload-cells.mjs
           fi
 
+      - name: Envoi R2 des cellules (data.prevol-vfr.fr)
+        env:
+          R2_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+        run: |
+          if [ -z "${R2_ACCESS_KEY_ID:-}" ] || [ -z "${R2_SECRET_ACCESS_KEY:-}" ] || [ -z "${R2_ACCOUNT_ID:-}" ]; then
+            echo "::warning::Cellules NON envoyées sur R2 : secrets CLOUDFLARE_ACCOUNT_ID / R2_ACCESS_KEY_ID / R2_SECRET_ACCESS_KEY absents."
+          elif [ ! -d data/airspaces/cells ] || [ -z "$(ls -A data/airspaces/cells)" ]; then
+            echo "Aucune cellule produite par ce run."
+          else
+            node scripts/upload-cells.mjs --cible=r2
+          fi
+
       - name: Commit + push (cellules espaces + état du crawl)
         run: |
           git config user.name "radio-points-bot"

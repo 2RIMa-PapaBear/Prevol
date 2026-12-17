@@ -1,3 +1,5 @@
+import { HOTE_DONNEES } from './data-base.js';
+
 export const DONNEES_COMPRESSEES = [
     'data/airports.json',
     'data/sia-airspaces.json',
@@ -15,7 +17,8 @@ function _versionGz(url) {
     const i = url.indexOf('?');
     const chemin = i < 0 ? url : url.slice(0, i);
     // Canal test : bigDataUrl() lit les grosses données à la racine (« /data/… »).
-    if (!DONNEES_COMPRESSEES.includes(chemin.replace(/^\//, ''))) return null;
+    const relatif = chemin.startsWith(HOTE_DONNEES + '/') ? chemin.slice(HOTE_DONNEES.length) : chemin;
+    if (!DONNEES_COMPRESSEES.includes(relatif.replace(/^\//, ''))) return null;
     return i < 0 ? `${chemin}.gz` : `${chemin}.gz${url.slice(i)}`;
 }
 

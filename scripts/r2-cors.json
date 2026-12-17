@@ -1,0 +1,18 @@
+{
+  "rules": [
+    {
+      "allowed": {
+        "origins": [
+          "https://prevol-vfr.fr",
+          "https://www.prevol-vfr.fr",
+          "https://test.prevol-vfr.fr",
+          "https://prevol-vfr.pages.dev",
+          "https://test.prevol-vfr.pages.dev"
+        ],
+        "methods": ["GET", "HEAD"],
+        "headers": ["*"]
+      },
+      "maxAgeSeconds": 86400
+    }
+  ]
+}

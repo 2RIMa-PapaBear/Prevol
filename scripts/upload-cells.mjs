@@ -9,6 +9,7 @@ import { FICHIER_RENVOIS } from '../js/cellules-renvois.js';
 import { compresser } from './donnees-compressees.mjs';
 import { NOM_MANIFESTE, empreinte, lireManifeste, aEnvoyer, nouveauManifeste, creerEnvoi, MAX_ECHECS_SUITE } from './empreintes-cellules.mjs';
 import { Writable } from 'node:stream';
+import { lireConfigR2, creerR2, clientFtpR2 } from './r2-s3.mjs';
 const NOM_RENVOIS = path.posix.basename(FICHIER_RENVOIS);
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -20,6 +21,8 @@ const VIDES = fs.existsSync(VIDES_FILE) ? decoderVides(JSON.parse(fs.readFileSyn
 
 const DRY = process.argv.includes('--dry-run');
 const MIRROR = process.argv.includes('--mirror');
+const CIBLE = process.argv.find(a => a.startsWith('--cible='))?.slice(8) ?? 'ftp';
+if (!['ftp', 'r2'].includes(CIBLE)) { console.error('--cible=ftp ou --cible=r2'); process.exit(2); }
 
 const log = (m) => console.log(m);
 function credentials() {
@@ -52,8 +55,22 @@ log(`Cellules locales : ${local.size} fichiers`);
 const NOM_VIDES = path.posix.basename(FICHIER_CELLULES_VIDES);
 const empreinteVides = fs.existsSync(VIDES_FILE) ? empreinte(NOM_VIDES, fs.readFileSync(VIDES_FILE)) : null;
 const MANIFESTE_LOCAL = path.join(LOCAL_DIR, '.' + NOM_MANIFESTE);
-const creds = credentials();
-const client = new Client(30000);
+let creds = null;
+let client;
+if (CIBLE === 'r2') {
+    const r2 = lireConfigR2(ROOT);
+    if (!r2) {
+        console.error('Cellules NON envoyées sur R2 : clés absentes (bloc « r2 » de deploy.config.json :');
+        console.error('compte, cle, secret, bucket ; ou R2_ACCOUNT_ID / R2_ACCESS_KEY_ID / R2_SECRET_ACCESS_KEY).');
+        process.exit(DRY ? 0 : 2);
+    }
+    client = clientFtpR2(creerR2(r2));
+    log(`Cible : R2 (bucket ${r2.bucket})`);
+} else {
+    creds = credentials();
+    client = new Client(30000);
+    log('Cible : Free (FTP)');
+}
 let remote = new Map();
 let manifeste = null;
 try {
@@ -73,7 +90,7 @@ try {
     log(manifeste ? `Manifeste des empreintes : ${Object.keys(manifeste).length} entrées`
         : 'Pas de manifeste des empreintes en ligne : tout repart une fois.');
 } catch (e) {
-    console.error('Connexion/listing FTP impossible : ' + String(e.message).slice(0, 120));
+    console.error(`Connexion/listing ${CIBLE === 'r2' ? 'R2' : 'FTP'} impossible : ` + String(e.message).slice(0, 120));
     client.close();
     process.exit(1);
 }

@@ -147,3 +147,71 @@ jobs:
             exit 0
           fi
           npx --yes wrangler@4.152.0 deploy
+
+  # ----------------------------------------------------------------------------
+  # CLOUDFLARE PAGES (prevol-vfr) + R2 — en parallèle du FTP pendant la migration.
+  # Non bloquant : un échec ici ne touche pas la prod Free. Envoi direct (pas
+  # d'intégration Git Pages, qui compterait aussi les commits de bump dans les
+  # 500 déploiements/mois). Cartes VAC sur R2 seulement si les clés existent.
+  # ----------------------------------------------------------------------------
+  deploy-pages:
+    needs: deploy
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
+      - name: Checkout (commit du bump compris)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: Version-2.0
+
+      - name: Setup Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: 24
+
+      - name: Dépendances (esbuild pour la minification)
+        run: npm install --no-save esbuild@0.28.2
+
+      - name: Déployer sur Cloudflare Pages
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if [ -z "${CLOUDFLARE_API_TOKEN:-}" ] || [ -z "${CLOUDFLARE_ACCOUNT_ID:-}" ]; then
+            echo "::warning::Pages NON déployé : secrets CLOUDFLARE_API_TOKEN ou CLOUDFLARE_ACCOUNT_ID absents."
+            exit 0
+          fi
+          node scripts/deploy-pages.mjs --canal=prod
+
+      - name: Cartes VAC sur R2
+        env:
+          R2_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+        run: |
+          if [ -z "${R2_ACCESS_KEY_ID:-}" ] || [ -z "${R2_SECRET_ACCESS_KEY:-}" ]; then
+            echo "::warning::Cartes VAC NON envoyées sur R2 : secrets R2_ACCESS_KEY_ID / R2_SECRET_ACCESS_KEY absents."
+            exit 0
+          fi
+          node scripts/envoi-vac-r2.mjs
+
+      - name: Compteur de déploiements Pages (plafond 500/mois)
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          [ -z "${CLOUDFLARE_API_TOKEN:-}" ] && exit 0
+          DEBUT=$(date -u +%Y-%m-01T00:00:00Z)
+          N=0; PAGE=1
+          while :; do
+            R=$(curl -fsS -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
+              "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/pages/projects/prevol-vfr/deployments?per_page=25&page=$PAGE") || exit 0
+            C=$(echo "$R" | jq --arg d "$DEBUT" '[.result[] | select(.created_on >= $d)] | length')
+            T=$(echo "$R" | jq '.result | length')
+            N=$((N + C))
+            [ "$C" -lt "$T" ] || [ "$T" -lt 25 ] && break
+            PAGE=$((PAGE + 1))
+          done
+          echo "Déploiements Pages ce mois-ci : $N / 500" >> "$GITHUB_STEP_SUMMARY"
+          [ "$N" -ge 400 ] && echo "::warning::$N déploiements Pages ce mois-ci (plafond 500)."
+          exit 0

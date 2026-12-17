@@ -43,6 +43,16 @@ describe('Relais Cloudflare : cibles et origines', async () => {
         assert.equal(origineAutorisee(req('https://evil.example')), false);
         assert.equal(origineAutorisee(req('https://papabear56.free.fr.evil.example')), false);
         assert.equal(origineAutorisee(req('https://localhost.evil.example')), false);
+        assert.equal(origineAutorisee(req('https://prevol-vfr.fr')), true);
+        assert.equal(origineAutorisee(req('https://www.prevol-vfr.fr')), true);
+        assert.equal(origineAutorisee(req('https://test.prevol-vfr.fr')), true);
+        assert.equal(origineAutorisee(req('https://prevol-vfr.pages.dev')), true);
+        assert.equal(origineAutorisee(req('https://test.prevol-vfr.pages.dev')), true);
+        assert.equal(origineAutorisee(req('http://prevol-vfr.fr')), false);
+        assert.equal(origineAutorisee(req('https://prevol-vfr.fr.evil.example')), false);
+        assert.equal(origineAutorisee(req('https://evilprevol-vfr.fr')), false);
+        assert.equal(origineAutorisee(req('https://autre.pages.dev')), false);
+        assert.equal(origineAutorisee(req('https://a.b.prevol-vfr.pages.dev')), false);
         assert.equal(origineAutorisee(req('https://evil-localhost.example')), false);
     });
 

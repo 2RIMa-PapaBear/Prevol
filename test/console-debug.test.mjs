@@ -7,7 +7,7 @@ const lire = (f) => fs.readFileSync(new URL('../' + f, import.meta.url), 'utf8')
 
 describe('Console de debug : jamais en prod', () => {
     test('le dossier dev/ n\'est dans aucune liste de déploiement (prod et canal test)', () => {
-        for (const script of ['scripts/deploy-ftp.mjs', 'scripts/deploy-test.mjs']) {
+        for (const script of ['scripts/deploy-ftp.mjs', 'scripts/deploy-test.mjs', 'scripts/construire-site.mjs']) {
             const src = lire(script);
             const liste = src.slice(src.indexOf('const ALLOWED = ['), src.indexOf('];', src.indexOf('const ALLOWED = [')));
             assert.ok(liste.length > 50, `${script} : liste blanche lue`);

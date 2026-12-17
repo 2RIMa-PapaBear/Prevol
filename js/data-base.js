@@ -1,5 +1,13 @@
-const IS_TEST_CHANNEL = typeof location !== 'undefined'
-    && /^\/test(\/|$)/.test(location.pathname); // même test que canal-test.js (audit du 06/12/2026)
+export const HOTE_DONNEES = 'https://data.prevol-vfr.fr';
+const SITES_CLOUDFLARE = /^(?:(?:www|test)\.)?prevol-vfr\.fr$|^(?:[a-z0-9-]+\.)?prevol-vfr\.pages\.dev$/i;
+
+export function urlDonneesLourdes(path, lieu) {
+    const chemin = String(path).replace(/^\//, '');
+    if (lieu && SITES_CLOUDFLARE.test(lieu.hostname)) return `${HOTE_DONNEES}/${chemin}`;
+    if (lieu && /^\/test(\/|$)/.test(lieu.pathname)) return '/' + chemin;
+    return path;
+}
+
 export function bigDataUrl(path) {
-    return IS_TEST_CHANNEL ? '/' + String(path).replace(/^\//, '') : path;
+    return urlDonneesLourdes(path, typeof location !== 'undefined' ? location : null);
 }
