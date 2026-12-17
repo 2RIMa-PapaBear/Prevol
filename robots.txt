@@ -1,4 +1,5 @@
 User-agent: *
 Allow: /
+Disallow: /test/
 
 Sitemap: https://prevol-vfr.fr/sitemap.xml
