@@ -7,10 +7,18 @@
           "https://www.prevol-vfr.fr",
           "https://test.prevol-vfr.fr",
           "https://prevol-vfr.pages.dev",
-          "https://test.prevol-vfr.pages.dev"
+          "https://test.prevol-vfr.pages.dev",
+          "https://papabear56.pages-perso.free.fr",
+          "http://papabear56.free.fr",
+          "http://www.papabear56.free.fr"
         ],
-        "methods": ["GET", "HEAD"],
-        "headers": ["*"]
+        "methods": [
+          "GET",
+          "HEAD"
+        ],
+        "headers": [
+          "*"
+        ]
       },
       "maxAgeSeconds": 86400
     }

@@ -1,10 +1,12 @@
 # ============================================================================
-# DEPLOY FTP FREE.FR + WORKER CLOUDFLARE — déploiement automatique à chaque
-# push sur Version-2.0.
+# DÉPLOIEMENT PROD (Cloudflare Pages + worker) — à chaque push sur Version-2.0.
+# Free ne reçoit plus la prod : il sert une passerelle figée vers prevol-vfr.fr
+# (scripts/passerelle-free.mjs, envoyée à la main). Le nom du workflow reste
+# « Deploy FTP Free.fr » : lighthouse.yml s'y abonne.
 #
 # Chaîne : push → fichiers prod modifiés depuis le dernier commit marqueur
 # « [deploy] » → bump auto des versions PWA (index.html ?v= + sw.js CACHE)
-# → upload FTP → commit du bump (message « [deploy] …», qui ne re-déclenche
+# → commit du bump (message « [deploy] …», qui ne re-déclenche
 # PAS ce workflow : les pushes au token GitHub n'amorcent pas de workflow)
 # → job « deploy-worker » : le relais meteo-relais (Cloudflare) suit le
 #   même push — AVANT cette automatisation (audit 27/09 : M14/M17 restés
@@ -12,9 +14,6 @@
 #   `wrangler deploy` manuel à chaque fois.
 #
 # Secrets à définir une fois (Settings → Secrets and variables → Actions) :
-#   FTP_SERVER   ex. ftpperso.free.fr
-#   FTP_USER     ex. papabear56
-#   FTP_PASSWORD mot de passe Free.fr
 #   CLOUDFLARE_API_TOKEN  (optionnel tant qu'absent : le job affiche un
 #     simple rappel) — token Cloudflare « Edit Cloudflare Workers », cf.
 #     README § Déploiement pour la création en 2 minutes.
@@ -82,9 +81,6 @@ jobs:
         with:
           node-version: 24
 
-      - name: Dépendances (basic-ftp pour l'upload, esbuild pour la minification)
-        run: npm install --no-save basic-ftp@6.2.3 esbuild@0.28.2
-
       # Audit 26/09 : la prod partait SANS aucun test — un test rouge
       # n'empêchait jamais le déploiement. On bloque ici, avant l'upload.
       - name: Tests (bloquants — aucun déploiement sur rouge)
@@ -93,11 +89,7 @@ jobs:
       - name: Garde-fou SEO (bloquant)
         run: node scripts/seo-check.mjs
 
-      - name: Déploiement FTP + bump versions
-        env:
-          FTP_HOST: ${{ secrets.FTP_SERVER }}
-          FTP_USER: ${{ secrets.FTP_USER }}
-          FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+      - name: Bump versions
         run: node scripts/deploy-ftp.mjs --bump ${{ steps.base.outputs.args }}
 
       - name: IndexNow (Bing, Yandex) — non bloquant
@@ -119,7 +111,7 @@ jobs:
   # ----------------------------------------------------------------------------
   # WORKER CLOUDFLARE « meteo-relais » — même push, même déploiement. Le job
   # suit `deploy` (tests bloquants inclus) : worker jamais déployé sur rouge.
-  # Secret absent → simple avertissement, zéro échec (le FTP reste indépendant).
+  # Secret absent → simple avertissement, zéro échec.
   # Le branchement est en SHELL : pas de `if:` sur le contexte secrets —
   # rejeté par la validation du workflow par GitHub.
   # ----------------------------------------------------------------------------
@@ -149,15 +141,13 @@ jobs:
           npx --yes wrangler@4.152.0 deploy
 
   # ----------------------------------------------------------------------------
-  # CLOUDFLARE PAGES (prevol-vfr) + R2 — en parallèle du FTP pendant la migration.
-  # Non bloquant : un échec ici ne touche pas la prod Free. Envoi direct (pas
+  # CLOUDFLARE PAGES (prevol-vfr) + R2 — la prod. Envoi direct (pas
   # d'intégration Git Pages, qui compterait aussi les commits de bump dans les
   # 500 déploiements/mois). Cartes VAC sur R2 seulement si les clés existent.
   # ----------------------------------------------------------------------------
   deploy-pages:
     needs: deploy
     runs-on: ubuntu-latest
-    continue-on-error: true
     steps:
       - name: Checkout (commit du bump compris)
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7

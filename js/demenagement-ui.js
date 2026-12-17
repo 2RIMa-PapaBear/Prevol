@@ -6,7 +6,14 @@ import {
 
 const textes = (lang) => I18N[lang] || I18N.fr;
 
-export async function proposerDemenagement(lang = 'fr') {
+export function boutonsBandeau(t, passerelle = false) {
+    return [
+        { action: 'emporter', libelle: t.demBouton, principal: true },
+        passerelle ? { action: 'continuer', libelle: t.demSansDonnees } : { action: 'fermer', libelle: t.demPlusTard },
+    ];
+}
+
+export async function proposerDemenagement(lang = 'fr', { passerelle = false } = {}) {
     if (!doitDemenager(location)) return;
     let deja = null;
     try { deja = localStorage.getItem(CLE_DEMENAGE); } catch { }
@@ -20,10 +27,10 @@ export async function proposerDemenagement(lang = 'fr') {
         + 'padding:var(--sp-2) var(--sp-3);background:#1E3A8A;color:#EFF6FF;font-size:var(--fs-corps);line-height:1.4';
     const style = 'background:none;border:1px solid #EFF6FF;color:#EFF6FF;border-radius:6px;padding:2px var(--sp-2);font-size:var(--fs-corps);cursor:pointer';
     b.innerHTML = `<span data-texte style="flex:1 1 280px">${escapeHtml(t.demBandeau)}</span>`
-        + `<button type="button" data-emporter style="${style};font-weight:700">${escapeHtml(t.demBouton)}</button>`
-        + `<button type="button" data-fermer style="${style}">${escapeHtml(t.demPlusTard)}</button>`;
+        + boutonsBandeau(t, passerelle).map(o => `<button type="button" data-${o.action} style="${style}${o.principal ? ';font-weight:700' : ''}">${escapeHtml(o.libelle)}</button>`).join('');
     const texte = b.querySelector('[data-texte]');
-    b.querySelector('[data-fermer]').addEventListener('click', () => b.remove());
+    b.querySelector('[data-fermer]')?.addEventListener('click', () => b.remove());
+    b.querySelector('[data-continuer]')?.addEventListener('click', () => location.replace(cibleNouvelle(location)));
     b.querySelector('[data-emporter]').addEventListener('click', () => {
         const fenetre = window.open(NOUVELLE_ORIGINE + PAGE_ACCUEIL, 'prevol-demenagement');
         if (!fenetre) { texte.textContent = t.demBloque; return; }

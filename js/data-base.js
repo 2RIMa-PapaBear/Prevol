@@ -4,7 +4,7 @@ const SITES_CLOUDFLARE = /^(?:(?:www|test)\.)?prevol-vfr\.fr$|^(?:[a-z0-9-]+\.)?
 export function urlDonneesLourdes(path, lieu) {
     const chemin = String(path).replace(/^\//, '');
     if (lieu && SITES_CLOUDFLARE.test(lieu.hostname)) return `${HOTE_DONNEES}/${chemin}`;
-    if (lieu && /^\/test(\/|$)/.test(lieu.pathname)) return '/' + chemin;
+    if (lieu && /^\/test(\/|$)/.test(lieu.pathname)) return `${HOTE_DONNEES}/${chemin}`;
     return path;
 }
 

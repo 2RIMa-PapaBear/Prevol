@@ -15,14 +15,15 @@ import { adresse, PAGES, SITE } from '../scripts/seo-pages.mjs';
 
 const lieu = (url) => new URL(url);
 
-test('données lourdes : R2 sur les adresses Cloudflare, chemin inchangé ailleurs', () => {
+test('données lourdes : R2 sur les adresses Cloudflare et le canal test Free, chemin inchangé ailleurs', () => {
     const c = 'data/vac-sia/LFRN.pdf';
     for (const u of ['https://prevol-vfr.fr/', 'https://www.prevol-vfr.fr/', 'https://test.prevol-vfr.fr/', 'https://prevol-vfr.pages.dev/', 'https://test.prevol-vfr.pages.dev/x']) {
         assert.equal(urlDonneesLourdes(c, lieu(u)), `${HOTE_DONNEES}/${c}`, u);
         assert.equal(urlDonneesLourdes('/' + c, lieu(u)), `${HOTE_DONNEES}/${c}`, u);
     }
     assert.equal(urlDonneesLourdes(c, lieu('https://papabear56.pages-perso.free.fr/')), c);
-    assert.equal(urlDonneesLourdes(c, lieu('https://papabear56.pages-perso.free.fr/test/')), '/' + c);
+    assert.equal(urlDonneesLourdes(c, lieu('https://papabear56.pages-perso.free.fr/test/')), `${HOTE_DONNEES}/${c}`);
+    assert.equal(urlDonneesLourdes('/' + c, lieu('http://papabear56.free.fr/test/index.html')), `${HOTE_DONNEES}/${c}`);
     assert.equal(urlDonneesLourdes(c, lieu('http://127.0.0.1:8690/')), c);
     assert.equal(urlDonneesLourdes(c, lieu('https://prevol-vfr.fr.evil.example/')), c);
     assert.equal(urlDonneesLourdes(c, lieu('https://a.b.prevol-vfr.pages.dev/')), c);

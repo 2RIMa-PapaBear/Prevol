@@ -419,6 +419,7 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 ## Journal des versions
 <!-- Journal régénéré automatiquement par scripts/update-docs.mjs à chaque `npm run pub`. -->
 <!-- debut journal -->
+- **2026-12-17** — L'ancienne adresse Free devient une passerelle : elle propose d'emporter ses données vers prevol-vfr.fr ou y redirige, et retire l'ancienne…
 - **2026-12-17** — robots.txt : le canal test /test/, sorti de l'index Google, n'est plus exploré
 - **2026-12-17** — Rapport Search Console : lit la nouvelle adresse prevol-vfr.fr et suit le recul de l'ancienne adresse Free
 - **2026-12-17** — Prévol passe sur prevol-vfr.fr : l'ancienne adresse propose d'emporter ses données, la synchronisation suit
@@ -433,9 +434,8 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 - **2026-12-16** — Calcul de navigation : recalculé dès l'arrivée des données SIA
 - **2026-12-16** — Suivi GPS : le téléchargement des fichiers GPX, KML et CSV passe dans l'interface, le module de calcul reste sans DOM
 - **2026-12-16** — Dossier de vol : l'impression charge directement le module d'impression
-- **2026-12-16** — AIRAC: fréquences eAIP + sup AIP (2026-12-16)
 <!-- fin journal -->
-<!-- docs:lastSha=3d97c2dd6a0f0521012ebb29fda9604945cba357 -->
+<!-- docs:lastSha=8785658768c78bea36ec416f70e95219d2934f7b -->
 
 
 
