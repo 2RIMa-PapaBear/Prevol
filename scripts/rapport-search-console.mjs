@@ -2,8 +2,10 @@
 import { createSign } from 'node:crypto';
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { CANAL_TEST_FREE } from './seo-pages.mjs';
 
-export const SITE = 'https://papabear56.pages-perso.free.fr/';
+export const PROPRIETE = 'sc-domain:prevol-vfr.fr';
+export const PROPRIETE_FREE = 'https://papabear56.pages-perso.free.fr/';
 const JOUR = 86400000;
 const DECALAGE = 3;
 
@@ -52,8 +54,8 @@ async function jeton(cle) {
     return (await res.json()).access_token;
 }
 
-async function interroger(acces, periode, dimensions, rowLimit = 1000, filtres = null) {
-    const url = `https://searchconsole.googleapis.com/webmasters/v3/sites/${encodeURIComponent(SITE)}/searchAnalytics/query`;
+async function interroger(acces, propriete, periode, dimensions, rowLimit = 1000, filtres = null) {
+    const url = `https://searchconsole.googleapis.com/webmasters/v3/sites/${encodeURIComponent(propriete)}/searchAnalytics/query`;
     const corps = { startDate: periode.debut, endDate: periode.fin, dimensions, rowLimit };
     if (filtres) corps.dimensionFilterGroups = [{ filters: filtres }];
     const res = await fetch(url, {
@@ -67,14 +69,16 @@ async function interroger(acces, periode, dimensions, rowLimit = 1000, filtres =
 
 // Canal test : robots.txt ne peut porter « Disallow: /test/ » qu'une fois /test/ sorti de l'index, sinon
 // Google ne relit plus le noindex de ces pages et les garde. Le rapport prévient quand le moment est venu.
-export const CANAL_TEST = `${SITE}test/`;
+export const CANAL_TEST = CANAL_TEST_FREE;
 export const JOURS_SANS_TEST = 28;
+
+export const corpsInspection = (url) => ({ inspectionUrl: url, siteUrl: PROPRIETE_FREE, languageCode: 'fr' });
 
 async function inspecter(acces, url) {
     const res = await fetch('https://searchconsole.googleapis.com/v1/urlInspection/index:inspect', {
         method: 'POST',
         headers: { Authorization: `Bearer ${acces}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ inspectionUrl: url, siteUrl: SITE, languageCode: 'fr' }),
+        body: JSON.stringify(corpsInspection(url)),
     });
     if (!res.ok) throw new Error(`inspection refusée (HTTP ${res.status})`);
     return (await res.json()).inspectionResult?.indexStatusResult || null;
@@ -129,9 +133,25 @@ function ecart(a, b, sens = 1) {
     return `(${fleche} ${d > 0 ? '+' : ''}${Number.isInteger(d) ? entier(d) : d.toFixed(1).replace('.', ',')})`;
 }
 
-const chemin = (url) => url.startsWith(SITE) ? `/${url.slice(SITE.length)}` : url;
+export const chemin = (url) => url.replace(/^https?:\/\/(?:www\.)?(?:prevol-vfr\.fr|papabear56\.(?:pages-perso\.)?free\.fr)\//i, '/');
 
-export function construireRapport({ periodes: p, totaux, requetes, pages, canalTest = null }) {
+export function lignesAncienne(ancienne) {
+    if (!ancienne || !(ancienne.actuelle.impressions || ancienne.precedente.impressions)) return [];
+    const a = ancienne.actuelle, b = ancienne.precedente;
+    return [
+        '## Ancienne adresse (Free)',
+        '',
+        'Visites arrivées par papabear56.pages-perso.free.fr, qui renvoie les nouveaux visiteurs vers prevol-vfr.fr. Elles baissent à mesure que Google remplace l’ancienne adresse.',
+        '',
+        '| Indicateur | Cette semaine | Semaine précédente |',
+        '|---|---|---|',
+        `| Clics | ${entier(a.clicks)} ${ecart(a.clicks, b.clicks)} | ${entier(b.clicks)} |`,
+        `| Impressions | ${entier(a.impressions)} ${ecart(a.impressions, b.impressions)} | ${entier(b.impressions)} |`,
+        '',
+    ];
+}
+
+export function construireRapport({ periodes: p, totaux, requetes, pages, canalTest = null, ancienne = null }) {
     const a = totaux.actuelle, b = totaux.precedente;
     const avant = new Map(requetes.precedente.map(r => [r.keys[0], r]));
     const pagesAvant = new Map(pages.precedente.map(r => [r.keys[0], r]));
@@ -151,6 +171,7 @@ export function construireRapport({ periodes: p, totaux, requetes, pages, canalT
         `| Taux de clic | ${pourcent(a.ctr)} | ${pourcent(b.ctr)} |`,
         `| Position moyenne | ${pos(a.position)} ${b.position ? ecart(a.position, b.position, -1) : ''} | ${pos(b.position)} |`,
         '',
+        ...lignesAncienne(ancienne),
         '## Thèmes suivis',
         '',
         'Requêtes qui contiennent le thème, toutes formulations confondues. Une position plus petite est meilleure.',
@@ -204,15 +225,23 @@ async function principal() {
     const p = periodes(new Date(process.env.RAPPORT_DATE || Date.now()));
     const acces = await jeton(cle);
     const [ta, tb, ra, rb, pa, pb] = await Promise.all([
-        interroger(acces, p.actuelle, []),
-        interroger(acces, p.precedente, []),
-        interroger(acces, p.actuelle, ['query']),
-        interroger(acces, p.precedente, ['query']),
-        interroger(acces, p.actuelle, ['page']),
-        interroger(acces, p.precedente, ['page']),
+        interroger(acces, PROPRIETE, p.actuelle, []),
+        interroger(acces, PROPRIETE, p.precedente, []),
+        interroger(acces, PROPRIETE, p.actuelle, ['query']),
+        interroger(acces, PROPRIETE, p.precedente, ['query']),
+        interroger(acces, PROPRIETE, p.actuelle, ['page']),
+        interroger(acces, PROPRIETE, p.precedente, ['page']),
     ]);
+    let ancienne = null;
+    try {
+        const [fa, fb] = await Promise.all([
+            interroger(acces, PROPRIETE_FREE, p.actuelle, []),
+            interroger(acces, PROPRIETE_FREE, p.precedente, []),
+        ]);
+        ancienne = { actuelle: fa[0] || vide, precedente: fb[0] || vide };
+    } catch (e) { console.warn(`Ancienne adresse : ${e.message}`); }
     const longue = { debut: jour(new Date(Date.parse(p.actuelle.fin) - (JOURS_SANS_TEST - 1) * JOUR)), fin: p.actuelle.fin };
-    const pagesTest = await interroger(acces, longue, ['page'], 1000, [{ dimension: 'page', operator: 'contains', expression: '/test/' }]);
+    const pagesTest = await interroger(acces, PROPRIETE_FREE, longue, ['page'], 1000, [{ dimension: 'page', operator: 'contains', expression: '/test/' }]);
     let inspection = null;
     try { inspection = await inspecter(acces, CANAL_TEST); } catch (e) { console.warn(`Canal test : ${e.message}`); }
     let robots = '';
@@ -223,6 +252,7 @@ async function principal() {
         requetes: { actuelle: ra, precedente: rb },
         pages: { actuelle: pa, precedente: pb },
         canalTest: etatCanalTest({ pagesTest, inspection, robots }),
+        ancienne,
     });
     if (sortie) fs.writeFileSync(sortie, md);
     console.log(md);
