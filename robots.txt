@@ -3,3 +3,4 @@ Allow: /
 Disallow: /test/
 
 Sitemap: https://prevol-vfr.fr/sitemap.xml
+Sitemap: https://prevol-vfr.fr/sitemap-meteo.xml

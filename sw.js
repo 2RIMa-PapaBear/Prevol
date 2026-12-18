@@ -149,6 +149,8 @@ const PRECACHE = [
     'js/map-route-panel.js',
     'js/map-vue-fiche.js',
     'js/metar.js',
+    'js/meteo-terrain-core.js',
+    'js/meteo-terrain-ui.js',
     'js/modules-lourds.js',
     'js/navlog-donnees.js',
     'js/navlog-impression.js',
