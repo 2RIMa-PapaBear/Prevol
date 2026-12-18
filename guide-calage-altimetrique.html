@@ -70,7 +70,8 @@
 </header>
 <div class="acc-page" id="contenu" role="main">
 
-    <div class="gd-hero">
+    <div class="gd-hero gd-bandeau">
+        <img class="gd-bandeau-fond" src="assets/guides/calage-altimetrique/bandeau.webp" width="1178" height="680" fetchpriority="high" decoding="async" alt="">
         <nav class="ariane" aria-label="Fil d'Ariane"><a href="accueil.html">Prévol</a><span aria-hidden="true">/</span><a href="accueil.html#guides">Guides</a><span aria-hidden="true">/</span><span aria-current="page">Calage altimétrique&nbsp;: QNH, QFE, 1013</span></nav>
         <h1>Calage altimétrique&nbsp;: QNH, QFE, 1013</h1>
         <p>L'altimètre mesure une pression, pas une distance au sol. Le chiffre qu'il affiche dépend du calage choisi dans la fenêtre de Kollsman. Un mauvais calage, et l'avion vole à une autre altitude que celle que vous croyez.</p>
@@ -86,6 +87,10 @@
             <tr><td>1013,25</td><td>Le niveau de vol (FL)</td><td>Au-dessus de l'altitude de transition</td></tr>
         </table>
         <p>La carte OACI, les cartes VAC et les limites d'espaces sous la transition sont en altitude, donc au QNH. Au-dessus, les limites sont en niveaux de vol.</p>
+        <figure class="gd-capture">
+            <img src="assets/guides/calage-altimetrique/qnh-brest.webp" width="766" height="555" loading="lazy" decoding="async" alt="METAR de Brest décodé dans Prévol, avec le QNH">
+            <figcaption><strong>Dans Prévol.</strong> Le QNH de Brest lu dans le METAR décodé : la valeur à afficher avant le départ.</figcaption>
+        </figure>
 
         <h2>Altitude et niveau de transition</h2>
         <p>L'altitude de transition est de 5&nbsp;000&nbsp;ft dans la plupart de la France. Certaines régions ont une valeur plus haute, publiée dans l'AIP et sur les cartes VAC. En montée, on affiche 1013 en passant cette altitude.</p>

@@ -70,7 +70,8 @@
 </header>
 <div class="acc-page" id="contenu" role="main">
 
-    <div class="gd-hero">
+    <div class="gd-hero gd-bandeau">
+        <img class="gd-bandeau-fond" src="assets/guides/performances-decollage/bandeau.webp" width="1178" height="680" fetchpriority="high" decoding="async" alt="">
         <nav class="ariane" aria-label="Fil d'Ariane"><a href="accueil.html">Prévol</a><span aria-hidden="true">/</span><a href="accueil.html#guides">Guides</a><span aria-hidden="true">/</span><span aria-current="page">Performances au décollage et à l'atterrissage</span></nav>
         <h1>Performances au décollage et à l'atterrissage</h1>
         <p>Une piste qui suffit largement un matin d'hiver peut devenir trop courte un après-midi d'été avec quatre personnes à bord. Le calcul de performances se fait à chaque vol où la marge n'est pas évidente, avec le manuel de vol et la météo du jour.</p>
@@ -91,6 +92,10 @@
 
         <h2>Altitude-pression et densité-altitude</h2>
         <p>Les abaques du manuel de vol se lisent avec l'altitude-pression et la température. L'altitude-pression se calcule à partir de l'altitude du terrain et du QNH&nbsp;:</p>
+        <figure class="gd-capture">
+            <img src="assets/guides/performances-decollage/perfs-piste.webp" width="816" height="638" loading="lazy" decoding="async" alt="Performances de décollage calculées par Prévol pour Chambéry-Aix-les-Bains">
+            <figcaption><strong>Dans Prévol.</strong> Les distances de décollage à Chambéry, avec l'altitude-densité du jour.</figcaption>
+        </figure>
         <div class="gd-code">altitude-pression ≈ altitude du terrain + (1013 − QNH) × 28 ft</div>
         <p>La densité-altitude ajoute l'effet de la température. En atmosphère standard, il fait 15&nbsp;°C au niveau de la mer et la température baisse de 2&nbsp;°C par 1&nbsp;000&nbsp;ft. Chaque degré au-dessus de cette température standard ajoute environ 120&nbsp;ft&nbsp;:</p>
         <div class="gd-code">densité-altitude ≈ altitude-pression + 120 × (température − température standard)</div>

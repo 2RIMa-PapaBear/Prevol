@@ -74,3 +74,11 @@ test('table des captures : chaque guide a son bandeau et au moins une capture', 
     const departs = new Set(CAPTURES.map(c => c.lien.match(/icao=([A-Z]{4})/)[1]));
     assert.ok(departs.size >= 5, 'régions trop peu variées');
 });
+
+test('chaque guide : bandeau de carte et capture légendée', () => {
+    for (const g of GUIDES) {
+        const html = lire(g);
+        assert.match(html, /<div class="gd-hero gd-bandeau">\s*<img class="gd-bandeau-fond" [^>]*alt="">/, `${g} : bandeau`);
+        assert.match(html, /<figure class="gd-capture">\s*<img [^>]*loading="lazy"[^>]*alt="[^"]+">\s*<figcaption>[^]{20,}?<\/figcaption>/, `${g} : capture`);
+    }
+});
