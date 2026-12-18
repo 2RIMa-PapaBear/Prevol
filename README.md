@@ -4,7 +4,7 @@
 graphique des METAR/TAF, planification de vol, performances décollage et log de nav,
 dans une PWA installable qui fonctionne aussi hors ligne.
 
-🌐 **Application en ligne :** <https://prevol-vfr.fr/r/> (HTTPS — PWA installable, suivi GPS actif)
+🌐 **Application en ligne :** <https://prevol-vfr.fr/> (HTTPS — PWA installable, suivi GPS actif)
 
 📦 **Version actuelle : 3.1** — fiabilité décisionnelle (vents de croisière isobariques à l'heure de vol, minima SERA.5005, crépuscules civils, réserve carburant réglementaire — 30 min en vol local, zones ASFC converties avec le relief, filtre géographique SIGMET…), **carte régionale « carte type OACI »** et **étiquettes SIV** sur les limites des secteurs — journal complet en bas de page.
 
