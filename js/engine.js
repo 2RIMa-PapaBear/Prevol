@@ -5,7 +5,7 @@ import { parseWindLoose, parseRvr, parseDirectionalMinVisi, metarDataGaps, hasUn
 import { getDeclinationForIcao } from './magvar.js';
 import { themeTokens } from './night-mode.js';
 import { siaRunwayFor, siaSurfaceCode, getSiaRunways } from './sia-data.js';
-import { pistesFermees } from './runway-notam.js';
+import { pistesFermees, refsFermeture, libelleNotamFermeture } from './runway-notam.js';
 import { runwaySurfacePaint, runwayTdzMarksSvg } from './runway-paint.js';
 import { monterManche } from './manche-a-air-ui.js';
 import { optionsVueSeuil } from './scene-vent-3d.js';
@@ -291,7 +291,7 @@ export function selectBestRunway(runways, wind, forcedId = null, magDeclination 
         if (!m2) {
             const hwSeul = magWindDir !== null ? wind.speed * Math.cos((magWindDir - hdg1) * Math.PI / 180) : 0;
             const lenSeul = longueur ? (longueur(name1) ?? null) : null;
-            return { id: name1, label: `(${name1})`, name: name1, hdg: hdg1, oppositeName: null, oppositeHdg: null, hw: hwSeul, closed: closed1, len: lenSeul };
+            return { id: name1, label: `(${name1})`, name: name1, hdg: hdg1, oppositeName: null, oppositeHdg: null, hw: hwSeul, closed: closed1, closedRefs: refsFermeture([name1], fermees), len: lenSeul };
         }
         const name2 = m2[1].replace(/[^\dLRC]/g,''), hdg2 = m2[2] ? enMag(parseInt(m2[2], 10)) : parseInt(name2, 10)*10;
         let hw1 = magWindDir !== null ? wind.speed * Math.cos((magWindDir - hdg1) * Math.PI / 180) : 0;
@@ -300,7 +300,7 @@ export function selectBestRunway(runways, wind, forcedId = null, magDeclination 
         if (hw2 > hw1) { activeName = name2; activeHdg = hdg2; oppName = name1; oppHdg = hdg1; activeHw = hw2; }
         const closed = !!(fermees && (fermees.has(name1) || fermees.has(name2)));
         const len = longueur ? (longueur(name1) ?? longueur(name2) ?? null) : null;
-        return { id: `${name1}-${name2}`, label: `(${name1}-${name2})`, name: activeName, hdg: activeHdg, oppositeName: oppName, oppositeHdg: oppHdg, hw: activeHw, closed, len };
+        return { id: `${name1}-${name2}`, label: `(${name1}-${name2})`, name: activeName, hdg: activeHdg, oppositeName: oppName, oppositeHdg: oppHdg, hw: activeHw, closed, closedRefs: refsFermeture([name1, name2], fermees), len };
     }).filter(Boolean);
     const auVent = !!(wind && wind.dir !== null && wind.speed > 0);
     list.sort((a, b) => (a.closed - b.closed)
@@ -865,8 +865,9 @@ export function renderWindCompass(containerId, windStr, runways = null, forcedId
             const col = isActive ? 'var(--c-ok-text, var(--c-ok))' : '#94A3B8';
             const border = rwy.closed ? 'var(--c-bad)' : isActive ? 'var(--c-ok)' : T.grid;
             // Piste fermée par NOTAM : signalée, et retenue seulement si le pilote la choisit lui-même.
-            const ferme = rwy.closed ? ` <span style="color:var(--c-bad);">${isFr ? 'fermée' : 'closed'}</span>` : '';
-            const titre = rwy.closed ? ` title="${isFr ? 'Piste fermée par NOTAM' : 'Runway closed by NOTAM'}"` : '';
+            const notam = libelleNotamFermeture(rwy.closedRefs);
+            const ferme = rwy.closed ? ` <span style="color:var(--c-bad);">${isFr ? 'fermée' : 'closed'} (${escapeHtml(notam)})</span>` : '';
+            const titre = rwy.closed ? ` title="${isFr ? 'Piste fermée par' : 'Runway closed by'} ${escapeHtml(notam)}"` : '';
             return `<div class="rwy-bubble" data-rwy-id="${rwy.id}"${titre} style="cursor:pointer;background:${bg};color:${col};border:1px solid ${border};padding:4px 10px;border-radius:12px;font-size:var(--fs-legende);font-weight:700;font-family:system-ui;transition:all 0.2s;">${rwy.label}${ferme}</div>`;
         }).join('');
     }

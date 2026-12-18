@@ -10,7 +10,7 @@ import { loadIcarusIndex, icarusEntry } from './icarus.js';
 import { getDeclinationForIcao } from './magvar.js';
 import { stopoverIcaos } from './takeoff-performance.js';
 import { pistesFermeesPour } from './engine.js';
-import { fermeturePiste } from './runway-notam.js';
+import { fermeturePiste, libelleNotamFermeture } from './runway-notam.js';
 // Seul le dernier appel affiche : un appel plus ancien, encore en attente de ses données, ne doit pas
 // réécrire le panneau avec les fréquences d'un autre terrain.
 let _freqSeq = 0;
@@ -331,7 +331,7 @@ function terrainBlockHtml({ icao, ident, runways, sia, vac, avecCarte, icarus, t
         for (const r of runways) {
             const dims = [r.lenM != null ? `${r.lenM}` : null, r.widM != null ? `${r.widM}` : null].filter(Boolean).join(' × ');
             const f = r.fermeture;
-            const fermeLib = f ? (f.totale ? trF.rwyFermee : trF.rwyFermeeSeuil.replace('{qfu}', f.seuils.join('/'))) : '';
+            const fermeLib = f ? (f.totale ? trF.rwyFermee : trF.rwyFermeeSeuil.replace('{qfu}', f.seuils.join('/'))).replace('{notam}', libelleNotamFermeture(f.refs)) : '';
             html += `<div class="fq-rwy${f ? ' fq-rwy-fermee' : ''}">
                 <span class="fq-rwy-id">${escapeHtml(r.d)}${r.main ? ' ★' : ''}</span>
                 ${r.cap != null ? `<span class="fq-rwy-cap">${String(r.cap).padStart(3, '0')}°${runways.source !== 'openaip' ? (isFr ? ' vrai' : ' true') : ''}</span>` : ''}

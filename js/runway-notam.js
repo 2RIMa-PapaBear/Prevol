@@ -15,6 +15,11 @@ function _text(n) {
         .toUpperCase().replace(/\s+/g, ' ');
 }
 
+function _refListe(n) {
+    const y = String(n?.year ?? '').slice(-2);
+    return `${n?.series || ''}${n?.number ?? ''}${y ? '/' + y : ''}`.trim();
+}
+
 function _ref(n) {
     const y = String(n?.year || '').slice(-2);
     return `${n?.series || ''} ${n?.number || ''}${y ? '/' + y : ''}`.trim();
@@ -46,6 +51,7 @@ function _seuilsQualifies(id, souple, pistes) {
 export function pistesFermees(notams, icao, fromMs = null, toMs = null, pistes = null) {
     const code = String(icao || '').toUpperCase();
     const out = new Set();
+    out.refs = new Map();
     if (!code) return out;
     for (const n of (Array.isArray(notams) ? notams : [])) {
         const loc = String(n?.itemA || n?.location || '').toUpperCase();
@@ -55,6 +61,14 @@ export function pistesFermees(notams, icao, fromMs = null, toMs = null, pistes =
         if (fromMs != null && e != null && e < fromMs) continue;
         const text = `${_text(n)} ${String(n?.multiLanguage?.itemE || '').toUpperCase().normalize('NFD').replace(/[̀-ͯ]/g, '')}`;
         const q = `${n?.qLine?.code23 || ''}${n?.qLine?.code45 || ''}`.toUpperCase();
+        const ref = _refListe(n);
+        const fermer = (t) => {
+            out.add(t);
+            if (!ref) return;
+            const liste = out.refs.get(t) || [];
+            if (!liste.includes(ref)) liste.push(ref);
+            out.refs.set(t, liste);
+        };
         // Code MRLC sans « CLSD » collé à la piste : toutes les pistes citées (le texte d'un MRLC ne parle
         // en principe que de la piste fermée).
         let trouves = [...text.matchAll(RE_FERMEE)];
@@ -63,14 +77,14 @@ export function pistesFermees(notams, icao, fromMs = null, toMs = null, pistes =
             const qualif = m.length > 3 ? (m[1] || m[2] || '') : '';
             const souple = qualif ? RE_QUALIF_SOUPLE.test(qualif) : null;
             const ids = (m.length > 3 ? m[3] : m.slice(1).filter(Boolean).join(' ')).match(/\d{2}[LRC]?/g) || [];
-            for (const id of ids) for (const t of _seuilsQualifies(id, souple, pistes)) out.add(t);
+            for (const id of ids) for (const t of _seuilsQualifies(id, souple, pistes)) fermer(t);
         }
         if (!trouves.length && Array.isArray(pistes)) {
             const souple = RE_FERMEE_SOUPLE.test(text), dure = RE_FERMEE_DURE.test(text);
             for (const p of pistes) {
                 if (!p?.d || !p.surf) continue;
                 const s = _souple(p.surf);
-                if ((souple && s) || (dure && !s)) for (const id of String(p.d).split('/')) out.add(id.trim());
+                if ((souple && s) || (dure && !s)) for (const id of String(p.d).split('/')) fermer(id.trim());
             }
         }
     }
@@ -82,7 +96,17 @@ export function fermeturePiste(d, fermees) {
     if (!seuils.length || !fermees?.size) return null;
     const closes = seuils.filter(s => fermees.has(s));
     if (!closes.length) return null;
-    return { totale: closes.length === seuils.length, seuils: closes };
+    return { totale: closes.length === seuils.length, seuils: closes, refs: refsFermeture(closes, fermees) };
+}
+
+export function refsFermeture(seuils, fermees) {
+    const refs = [];
+    for (const s of seuils || []) for (const r of fermees?.refs?.get(s) || []) if (!refs.includes(r)) refs.push(r);
+    return refs;
+}
+
+export function libelleNotamFermeture(refs) {
+    return refs?.length ? `NOTAM ${refs.join(', ')}` : 'NOTAM';
 }
 
 export function parseRunwayDistances(text) {

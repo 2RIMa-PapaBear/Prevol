@@ -253,17 +253,39 @@ test('SERA.2010 b) : les pistes SIA absentes de la base complètent le choix au 
 test('Info terrain : piste fermée par NOTAM signalée, en entier ou par seuil', async () => {
     const { fermeturePiste } = await import('../js/runway-notam.js');
     const notams = [{ itemA: 'LFRV', qLine: { code23: 'MR', code45: 'LC' }, itemE: 'RWY 04/22 CLSD.',
+        series: 'E', number: 5200, year: 2026,
         startValidity: '2026-11-09T07:00:00Z', endValidity: '2026-12-05T07:00:00Z' }];
     const t = Date.parse('2026-11-09T18:00:00Z');
     const f = pistesFermees(notams, 'LFRV', t, t + 6 * 3600000);
-    assert.deepEqual(fermeturePiste('04/22', f), { totale: true, seuils: ['04', '22'] });
+    assert.deepEqual(fermeturePiste('04/22', f), { totale: true, seuils: ['04', '22'], refs: ['E5200/26'] });
     assert.equal(fermeturePiste('08/26', f), null, 'autre piste ouverte');
-    assert.deepEqual(fermeturePiste('04/22', new Set(['22'])), { totale: false, seuils: ['22'] });
-    assert.deepEqual(fermeturePiste('17L/35R', new Set(['17L', '35R'])), { totale: true, seuils: ['17L', '35R'] });
+    assert.deepEqual(fermeturePiste('04/22', new Set(['22'])), { totale: false, seuils: ['22'], refs: [] });
+    assert.deepEqual(fermeturePiste('17L/35R', new Set(['17L', '35R'])), { totale: true, seuils: ['17L', '35R'], refs: [] });
     assert.equal(fermeturePiste('17/35', new Set(['17L'])), null, 'piste parallèle distincte');
     assert.equal(fermeturePiste('04/22', new Set()), null);
     assert.equal(fermeturePiste('04/22', null), null);
     assert.equal(fermeturePiste('', f), null);
+});
+
+test('Info terrain et rose des vents : la fermeture cite le numéro du NOTAM (LFRV, E5740/26)', async () => {
+    const { fermeturePiste, libelleNotamFermeture } = await import('../js/runway-notam.js');
+    const { I18N } = await import('../js/core.js');
+    const mk = (itemE, number) => ({ itemA: 'LFRV', qLine: { code23: 'MR', code45: 'LC' }, itemE, series: 'E', number, year: 2026,
+        startValidity: '2026-12-14T13:10:00Z', endValidity: '2027-03-14T23:59:00Z' });
+    const pistes = [{ d: '04/22', surf: 'revêtue' }, { d: '08/26', surf: 'non revêtue' }];
+    const t = Date.parse('2026-12-19T12:00:00Z');
+    const f = pistesFermees([mk('UNPAVED RWY 08/26 CLOSED.', 5740), mk('RWY 26 CLSD.', 5741), mk('UNPAVED RWY 08/26 CLOSED.', 5740)], 'LFRV', t, t + 6 * 3600000, pistes);
+    assert.deepEqual(f.refs.get('08'), ['E5740/26']);
+    assert.deepEqual(f.refs.get('26'), ['E5740/26', 'E5741/26']);
+    assert.deepEqual(fermeturePiste('08/26', f), { totale: true, seuils: ['08', '26'], refs: ['E5740/26', 'E5741/26'] });
+    assert.equal(fermeturePiste('04/22', f), null);
+    assert.equal(libelleNotamFermeture(['E5740/26']), 'NOTAM E5740/26');
+    assert.equal(libelleNotamFermeture([]), 'NOTAM', 'NOTAM sans numéro');
+    assert.equal(I18N.fr.rwyFermee.replace('{notam}', libelleNotamFermeture(['E5740/26'])), 'Piste fermée (NOTAM E5740/26)');
+    assert.equal(I18N.en.rwyFermeeSeuil.replace('{qfu}', '08').replace('{notam}', 'NOTAM'), 'RWY 08 closed (NOTAM)');
+    const sel = selectBestRunway(['04 (039°)/22 (219°)', '08 (082°)/26 (262°)'], { dir: 80, speed: 10 }, null, 0, f);
+    assert.deepEqual(sel.list.find(r => r.id === '08-26').closedRefs, ['E5740/26', 'E5741/26']);
+    assert.deepEqual(sel.list.find(r => r.id === '04-22').closedRefs, []);
 });
 
 test('SERA.2010 b) : piste fermée désignée par son revêtement (« UNPAVED RWY CLSD », LFMD), résolue par les données SIA', () => {
