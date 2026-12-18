@@ -6,7 +6,7 @@ import path from 'node:path';
 import vm from 'node:vm';
 import { urlDonneesLourdes, HOTE_DONNEES } from '../js/data-base.js';
 import { chargerJson } from '../js/json-compresse.js';
-import { dansPerimetre, enTetes, page404, patchsCanalTest, controlerLimites, PERIMETRE_PAGES, LIMITE_OCTETS } from '../scripts/construire-site.mjs';
+import { dansPerimetre, enTetes, liensPropres, page404, patchsCanalTest, controlerLimites, PERIMETRE_PAGES, LIMITE_OCTETS } from '../scripts/construire-site.mjs';
 import { signerV4, lireListe, typeContenu, cacheControl, creerR2, clientFtpR2, lireConfigR2 } from '../scripts/r2-s3.mjs';
 import { envoyerDossier, ordreEnvoi } from '../scripts/envoi-vac-r2.mjs';
 import { urlsInterdites } from '../scripts/fichiers-interdits.mjs';
@@ -301,5 +301,18 @@ test('SEO : adresses canoniques sur prevol-vfr.fr, sans .html (Pages redirige /p
         assert.doesNotMatch(p.loc, /\.html$|free\.fr/, p.file);
         const html = fs.readFileSync(new URL('../' + p.file, import.meta.url), 'utf8');
         assert.doesNotMatch(html.split(/<\/head>/i)[0], /papabear56\.(pages-perso\.)?free\.fr/, p.file);
+    }
+});
+
+test('Pages : les liens internes visent l\'adresse propre, sans redirection', () => {
+    assert.equal(liensPropres('<a href="guide-taf.html">'), '<a href="/guide-taf">');
+    assert.equal(liensPropres('<a href="accueil.html#guides">'), '<a href="/accueil#guides">');
+    assert.equal(liensPropres('<a href="index.html">'), '<a href="/">');
+    assert.equal(liensPropres('<a href="googlede163c2d99f6240d.html">'), '<a href="googlede163c2d99f6240d.html">');
+    assert.equal(liensPropres('<a href="https://ex.fr/x.html">'), '<a href="https://ex.fr/x.html">');
+    for (const p of PAGES) {
+        const html = liensPropres(fs.readFileSync(new URL('../' + p.file, import.meta.url), 'utf8'));
+        const restes = [...html.matchAll(/href="([a-z0-9-]+)\.html/gi)].map(m => m[1] + '.html').filter(f => PAGES.some(q => q.file === f));
+        assert.deepEqual(restes, [], p.file);
     }
 });
