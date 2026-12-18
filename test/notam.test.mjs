@@ -210,6 +210,22 @@ test('SERA.2010 b) : piste fermée par NOTAM jamais retenue au vent, sauf choix 
     assert.equal(selectBestRunway(rw, { dir: 40, speed: 12 }, '04-22', 0, f).active.name, '04', 'choix explicite du pilote');
 });
 
+test('Info terrain : piste fermée par NOTAM signalée, en entier ou par seuil', async () => {
+    const { fermeturePiste } = await import('../js/runway-notam.js');
+    const notams = [{ itemA: 'LFRV', qLine: { code23: 'MR', code45: 'LC' }, itemE: 'RWY 04/22 CLSD.',
+        startValidity: '2026-11-09T07:00:00Z', endValidity: '2026-12-05T07:00:00Z' }];
+    const t = Date.parse('2026-11-09T18:00:00Z');
+    const f = pistesFermees(notams, 'LFRV', t, t + 6 * 3600000);
+    assert.deepEqual(fermeturePiste('04/22', f), { totale: true, seuils: ['04', '22'] });
+    assert.equal(fermeturePiste('08/26', f), null, 'autre piste ouverte');
+    assert.deepEqual(fermeturePiste('04/22', new Set(['22'])), { totale: false, seuils: ['22'] });
+    assert.deepEqual(fermeturePiste('17L/35R', new Set(['17L', '35R'])), { totale: true, seuils: ['17L', '35R'] });
+    assert.equal(fermeturePiste('17/35', new Set(['17L'])), null, 'piste parallèle distincte');
+    assert.equal(fermeturePiste('04/22', new Set()), null);
+    assert.equal(fermeturePiste('04/22', null), null);
+    assert.equal(fermeturePiste('', f), null);
+});
+
 test('SERA.2010 b) : piste fermée désignée par son revêtement (« UNPAVED RWY CLSD », LFMD), résolue par les données SIA', () => {
     const pistes = [
         { d: '17/35', surf: 'revêtue' }, { d: '04/22', surf: 'revêtue' }, { d: '17L/35R', surf: 'non revêtue' },

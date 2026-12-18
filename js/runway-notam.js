@@ -63,6 +63,14 @@ export function pistesFermees(notams, icao, fromMs = null, toMs = null, pistes =
     return out;
 }
 
+export function fermeturePiste(d, fermees) {
+    const seuils = String(d || '').toUpperCase().split('/').map(s => s.trim()).filter(s => /^\d{2}[LRC]?$/.test(s));
+    if (!seuils.length || !fermees?.size) return null;
+    const closes = seuils.filter(s => fermees.has(s));
+    if (!closes.length) return null;
+    return { totale: closes.length === seuils.length, seuils: closes };
+}
+
 export function parseRunwayDistances(text) {
     const t = String(text || '').toUpperCase().replace(/\s+/g, ' ');
     const rwys = [];

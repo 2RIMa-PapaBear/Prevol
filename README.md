@@ -419,6 +419,8 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 ## Journal des versions
 <!-- Journal régénéré automatiquement par scripts/update-docs.mjs à chaque `npm run pub`. -->
 <!-- debut journal -->
+- **2026-12-18** — Info terrain : une piste fermée par NOTAM dans les 6 prochaines heures est signalée en rouge, en entier ou par seuil
+- **2026-12-18** — SEO : liens internes vers les adresses propres sur Cloudflare Pages, données WebSite sur l'accueil (#18)
 - **2026-12-17** — Cellules d'espaces aériens : envoyées sur R2 seulement, Free ne les reçoit plus
 - **2026-12-17** — L'ancienne adresse Free devient une passerelle : elle propose d'emporter ses données vers prevol-vfr.fr ou y redirige, et retire l'ancienne…
 - **2026-12-17** — robots.txt : le canal test /test/, sorti de l'index Google, n'est plus exploré
@@ -432,10 +434,8 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 - **2026-12-16** — README : journal des versions
 - **2026-12-16** — NOTAM : nouvel essai automatique quand le service du SIA est en panne
 - **2026-12-16** — Base des aérodromes alignée sur le SIA : Montmeilleur et Yvetot corrigés
-- **2026-12-16** — Calcul de navigation : recalculé dès l'arrivée des données SIA
-- **2026-12-16** — Suivi GPS : le téléchargement des fichiers GPX, KML et CSV passe dans l'interface, le module de calcul reste sans DOM
 <!-- fin journal -->
-<!-- docs:lastSha=5b5a2e1b1f940ccb0b5050c76160571ce53f751f -->
+<!-- docs:lastSha=7d389098eb253c8ea748317cdf10ec217d69443f -->
 
 
 

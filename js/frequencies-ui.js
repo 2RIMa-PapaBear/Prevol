@@ -9,6 +9,8 @@ import { hasVac, openVac } from './vac-viewer.js';
 import { loadIcarusIndex, icarusEntry } from './icarus.js';
 import { getDeclinationForIcao } from './magvar.js';
 import { stopoverIcaos } from './takeoff-performance.js';
+import { pistesFermeesPour } from './engine.js';
+import { fermeturePiste } from './runway-notam.js';
 // Seul le dernier appel affiche : un appel plus ancien, encore en attente de ses données, ne doit pas
 // réécrire le panneau avec les fréquences d'un autre terrain.
 let _freqSeq = 0;
@@ -130,6 +132,12 @@ function identityRows(icao, apt, sia, isFr) {
     return rows;
 }
 function runwayRows(icao, apt, sia) {
+    const rows = runwayRowsBrutes(icao, apt, sia);
+    const fermees = pistesFermeesPour(icao);
+    for (const r of rows) r.fermeture = fermeturePiste(r.d, fermees);
+    return rows;
+}
+function runwayRowsBrutes(icao, apt, sia) {
     const rows = [];
     const fr = state.lang === 'fr';
     const surfWorld = (code) => {
@@ -319,19 +327,24 @@ function terrainBlockHtml({ icao, ident, runways, sia, vac, avecCarte, icarus, t
     }
     if (runways.length) {
         html += `<div class="fq-rwys">`;
+        const trF = I18N[state.lang] || I18N.fr;
         for (const r of runways) {
             const dims = [r.lenM != null ? `${r.lenM}` : null, r.widM != null ? `${r.widM}` : null].filter(Boolean).join(' × ');
-            html += `<div class="fq-rwy">
+            const f = r.fermeture;
+            const fermeLib = f ? (f.totale ? trF.rwyFermee : trF.rwyFermeeSeuil.replace('{qfu}', f.seuils.join('/'))) : '';
+            html += `<div class="fq-rwy${f ? ' fq-rwy-fermee' : ''}">
                 <span class="fq-rwy-id">${escapeHtml(r.d)}${r.main ? ' ★' : ''}</span>
                 ${r.cap != null ? `<span class="fq-rwy-cap">${String(r.cap).padStart(3, '0')}°${runways.source !== 'openaip' ? (isFr ? ' vrai' : ' true') : ''}</span>` : ''}
                 ${dims ? `<span class="fq-rwy-dims">${dims} m</span>` : ''}
                 <span class="fq-rwy-meta">
                     ${r.surf ? escapeHtml(r.surf) : ''}${r.surf && r.thr ? ' · ' : ''}${r.thr ? `${isFr ? 'seuils' : 'thr.'} <span class="fq-mono">${escapeHtml(r.thr)}</span>` : ''}
                 </span>
+                ${f ? `<span class="fq-rwy-ferme"><i data-lucide="alert-octagon" style="width:14px;height:14px;"></i>${escapeHtml(fermeLib)}</span>` : ''}
             </div>`;
         }
         html += `</div>`;
         const trR = I18N[state.lang] || I18N.fr;
+        if (runways.some(r => r.fermeture)) html += `<div class="fq-rwy-note fq-rwy-note-fermee">${trR.rwyFermeeNote}</div>`;
         html += `<div class="fq-rwy-note">${({ sia: trR.rwyNoteSia, be: trR.rwyNoteBe, ourairports: trR.rwyNoteOurairports })[runways.source] || trR.rwyNoteOpenaip}${runways.releve ? ` · ${trR.rwyNoteReleve}` : ''}</div>`;
     }
     if (sia?.horAts || sia?.tel) {
@@ -399,5 +412,6 @@ if (typeof document !== 'undefined') {
         }, 300);
     };
     window.addEventListener('navplan-changed', _suivrePlan);
+    document.addEventListener('notams-updated', _suivrePlan);
     document.addEventListener('diversion-changed', _suivrePlan);
 }

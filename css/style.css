@@ -4647,6 +4647,10 @@ html:not(.theme-light) .sup-pdf { color: var(--c-info); }
 :root .fq-rwy-meta { font-size: var(--fs-legende); color: var(--text-muted); margin-left: auto; text-align: right; }
 :root .fq-mono { font-family: 'DM Mono',monospace; }
 :root .fq-rwy-note { font-size: var(--fs-legende); color: var(--text-muted); margin-top: 3px; }
+:root .fq-rwy-fermee { box-shadow: inset 3px 0 0 var(--c-bad); background: rgb(var(--rgb-voile) / 0.03); }
+:root .fq-rwy-fermee .fq-rwy-id { color: var(--c-bad); text-decoration: line-through; }
+:root .fq-rwy-ferme { flex-basis: 100%; display: inline-flex; align-items: center; gap: 5px; font-size: var(--fs-legende); font-weight: 700; color: var(--c-bad); }
+:root .fq-rwy-note-fermee { color: var(--c-bad); }
 :root .fq-hor-ats { display: inline-block; font-size: var(--fs-legende); background: rgb(var(--rgb-ciel) / 0.15); color: var(--fg-info, var(--c-info)); padding: 2px 7px; border-radius: var(--radius-xs); font-weight: 700; font-family: 'DM Mono',monospace; }
 :root .fq-tel { display: flex; align-items: center; gap: 7px; margin-top: 6px; color: var(--primary); font-size: var(--fs-legende); font-weight: 600; text-decoration: none; }
 :root .fq-tel-val { font-family: 'DM Mono',monospace; font-size: var(--fs-corps); }
