@@ -1,0 +1,93 @@
+// Captures de l'appli pour les guides : une ligne par image, lue par scripts/captures-guides.mjs.
+// lien    : requête de index.html (terrain de départ, destination, points, mode).
+// avant   : actions avant la capture : { clic: sélecteur }, { script: code évalué dans la page }, { attente: ms }.
+// zone    : blocs à découper ({ haut, bas, hauteurMax }) ; carte: true = carte plein cadre (bandeau).
+// alt     : texte alternatif ; legende : texte sous l'image (vide pour un bandeau, décoratif).
+const nav = (dep, dest, wp = '') => `?icao=${dep}&taf=0&mode=nav&dest=${dest}${wp ? `&wp=${encodeURIComponent(wp)}` : ''}`;
+const terrain = (icao) => `?icao=${icao}&taf=0`;
+const bandeau = (guide, lien, lieu) => ({ guide, fichier: `assets/guides/${guide.replace(/^guide-|\.html$/g, '')}/bandeau.webp`, lien, carte: true, alt: `Carte de Prévol autour de ${lieu}`, legende: '' });
+const SCRIPT_TEMSI = "import('./js/temsi.js').then(m => m.openTemsiPanel())";
+const SCRIPT_VAC = (icao) => `import('./js/vac-viewer.js').then(m => m.openVac('${icao}'))`;
+
+export const CAPTURES = [
+    bandeau('guide-metar.html', terrain('LFMN'), 'Nice'),
+    { guide: 'guide-metar.html', fichier: 'assets/guides/metar/metar-decode.webp', lien: terrain('LFMN'), zone: { haut: '#metar-dashboard' },
+      alt: 'METAR de Nice décodé par Prévol : vent, visibilité, nuages, température et QNH', legende: 'Le METAR de Nice tel que Prévol l\'affiche : chaque groupe du message est traduit dans sa tuile.' },
+
+    bandeau('guide-taf.html', terrain('LFLL'), 'Lyon'),
+    { guide: 'guide-taf.html', fichier: 'assets/guides/taf/graphique-taf.webp', lien: '?icao=LFLL', avant: [{ clic: '#btn-fetch-taf' }, { attente: 8000 }], zone: { haut: '#lbl-info', bas: '#main-content' },
+      alt: 'Graphique du TAF de Lyon-Saint-Exupéry dans Prévol, une ligne par paramètre', legende: 'Le TAF de Lyon en graphique : une ligne par paramètre, les périodes TEMPO et PROB dans leur couleur.' },
+
+    bandeau('guide-fenetre-vfr.html', terrain('LFBD'), 'Bordeaux'),
+    { guide: 'guide-fenetre-vfr.html', fichier: 'assets/guides/fenetre-vfr/fenetre-de-vol.webp', lien: terrain('LFBD'), zone: { haut: '#flight-window-banner' },
+      alt: 'Bandeau de fenêtre de vol de Prévol pour Bordeaux-Mérignac', legende: 'La fenêtre de vol calculée pour Bordeaux : les heures où les conditions VFR sont réunies.' },
+
+    bandeau('guide-log-de-nav.html', nav('LFRN', 'LFRK'), 'Rennes et Caen'),
+    { guide: 'guide-log-de-nav.html', fichier: 'assets/guides/log-de-nav/calcul-navigation.webp', lien: nav('LFRN', 'LFRK'), zone: { haut: '#flight-planner-panel', hauteurMax: 900 },
+      alt: 'Calcul de navigation de Rennes à Caen dans Prévol : caps, distances et temps par tronçon', legende: 'Rennes → Caen dans le calcul de nav : cap, distance, temps et altitude pour chaque tronçon.' },
+
+    bandeau('guide-carburant-vfr.html', nav('LFRN', 'LFRK'), 'Rennes et Caen'),
+    { guide: 'guide-carburant-vfr.html', fichier: 'assets/guides/carburant-vfr/bilan-carburant.webp', lien: nav('LFRN', 'LFRK'), zone: { haut: '#flight-planner-panel', hauteurMax: 900 },
+      alt: 'Bilan carburant d\'une navigation dans Prévol', legende: 'Le bilan carburant de la nav Rennes → Caen, calculé à partir de la consommation de l\'avion.' },
+
+    bandeau('guide-carte-vac.html', terrain('LFLP'), 'Annecy'),
+    { guide: 'guide-carte-vac.html', fichier: 'assets/guides/carte-vac/vac-annecy.webp', lien: terrain('LFLP'), avant: [{ script: SCRIPT_VAC('LFLP') }, { attente: 6000 }], zone: { haut: '#vac-overlay', hauteurMax: 900 },
+      alt: 'Carte VAC d\'Annecy-Mont-Blanc ouverte dans Prévol', legende: 'La carte VAC d\'Annecy ouverte depuis Prévol, sans quitter la préparation.' },
+
+    bandeau('guide-vent-traversier.html', terrain('LFMT'), 'Montpellier'),
+    { guide: 'guide-vent-traversier.html', fichier: 'assets/guides/vent-traversier/rose-des-vents.webp', lien: terrain('LFMT'), zone: { haut: '#wind-compass-container' },
+      alt: 'Rose des vents de Prévol pour Montpellier-Méditerranée, avec vent de face et traversier', legende: 'Le vent de Montpellier posé sur ses pistes : composantes de face et traversière.' },
+
+    bandeau('guide-notam.html', nav('LFST', 'LFGA'), 'Strasbourg'),
+    { guide: 'guide-notam.html', fichier: 'assets/guides/notam/dossier-notam.webp', lien: nav('LFST', 'LFGA'), avant: [{ clic: '#notam-search' }, { attente: 15000 }], zone: { haut: '#notam-panel', hauteurMax: 700 },
+      alt: 'Dossier NOTAM de la route Strasbourg Colmar dans Prévol', legende: 'Les NOTAM de la route Strasbourg → Colmar, triés par Prévol.' },
+
+    bandeau('guide-temsi-wintem.html', terrain('LFPO'), 'Paris'),
+    { guide: 'guide-temsi-wintem.html', fichier: 'assets/guides/temsi-wintem/temsi.webp', lien: terrain('LFPO'), avant: [{ script: SCRIPT_TEMSI }, { attente: 6000 }], zone: { haut: '#temsi-panel', hauteurMax: 900 },
+      alt: 'Carte TEMSI France affichée dans Prévol', legende: 'La TEMSI France consultée dans Prévol, à l\'échéance la plus proche de l\'heure de vol.' },
+
+    bandeau('guide-masse-centrage.html', terrain('LFOT'), 'Tours'),
+    { guide: 'guide-masse-centrage.html', fichier: 'assets/guides/masse-centrage/centrage.webp', lien: terrain('LFOT'), zone: { haut: '#wb-widget', hauteurMax: 900 },
+      alt: 'Panneau masse et centrage de Prévol avec l\'enveloppe de centrage', legende: 'Le centrage dans Prévol : chaque charge saisie déplace le point dans l\'enveloppe.' },
+
+    bandeau('guide-preparer-nav-vfr.html', nav('LFBZ', 'LFBP'), 'Biarritz et Pau'),
+    { guide: 'guide-preparer-nav-vfr.html', fichier: 'assets/guides/preparer-nav-vfr/dossier-de-vol.webp', lien: nav('LFBZ', 'LFBP'), zone: { haut: '#flight-file-panel' },
+      alt: 'Dossier de vol de Prévol pour une navigation de Biarritz à Pau', legende: 'Le dossier de vol Biarritz → Pau : chaque tuile reprend une étape de la préparation.' },
+
+    bandeau('guide-espaces-aeriens.html', nav('LFPN', 'LFRG'), 'Paris'),
+    { guide: 'guide-espaces-aeriens.html', fichier: 'assets/guides/espaces-aeriens/panneau-tma-paris.webp', lien: nav('LFPN', 'LFRG'), zone: { haut: '.leaflet-popup' },
+      alt: 'Fiche de la TMA Paris 2 dans Prévol : classe A, plancher 1500 ft AMSL, plafond 2500 ft AMSL, active H24, et la liste des volumes superposés',
+      legende: 'Un clic sur la carte ouvre la fiche du volume : ici la TMA Paris 2, classe A, de 1 500 à 2 500 ft AMSL, active jour et nuit. En dessous, les 15 autres volumes empilés au même endroit.' },
+
+    bandeau('guide-performances-decollage.html', terrain('LFLB'), 'Chambéry'),
+    { guide: 'guide-performances-decollage.html', fichier: 'assets/guides/performances-decollage/perfs-piste.webp', lien: terrain('LFLB'), zone: { haut: '#takeoff-widget' },
+      alt: 'Performances de décollage calculées par Prévol pour Chambéry-Aix-les-Bains', legende: 'Les distances de décollage à Chambéry, avec l\'altitude-densité du jour.' },
+
+    bandeau('guide-plan-de-vol-vfr.html', nav('LFSB', 'EBLG'), 'Bâle-Mulhouse'),
+    { guide: 'guide-plan-de-vol-vfr.html', fichier: 'assets/guides/plan-de-vol-vfr/plan-de-vol-oaci.webp', lien: nav('LFSB', 'EBLG'), zone: { haut: '#pdv-modal .modal-content', hauteurMax: 900 },
+      alt: 'Plan de vol OACI pré-rempli par Prévol pour Bâle-Mulhouse Liège', legende: 'Bâle → Liège franchit une frontière : Prévol prépare le plan de vol OACI à partir de la nav.' },
+
+    bandeau('guide-calage-altimetrique.html', terrain('LFRB'), 'Brest'),
+    { guide: 'guide-calage-altimetrique.html', fichier: 'assets/guides/calage-altimetrique/qnh-brest.webp', lien: terrain('LFRB'), zone: { haut: '#metar-dashboard' },
+      alt: 'METAR de Brest décodé dans Prévol, avec le QNH', legende: 'Le QNH de Brest lu dans le METAR décodé : la valeur à afficher avant le départ.' },
+
+    bandeau('guide-hauteurs-minimales.html', nav('LFML', 'LFMQ'), 'Marseille'),
+    { guide: 'guide-hauteurs-minimales.html', fichier: 'assets/guides/hauteurs-minimales/survol-agglomerations.webp', lien: nav('LFML', 'LFMQ'), zone: { haut: '.agglo-section', hauteurMax: 600 },
+      alt: 'Survols d\'agglomérations détectés par Prévol sur une route au départ de Marseille', legende: 'Prévol repère les agglomérations survolées sur la route et la hauteur minimale à respecter.' },
+
+    bandeau('guide-nuit-aeronautique.html', '?icao=LFRS', 'Nantes'),
+    { guide: 'guide-nuit-aeronautique.html', fichier: 'assets/guides/nuit-aeronautique/ligne-soleil.webp', lien: '?icao=LFRS', avant: [{ clic: '#btn-fetch-taf' }, { attente: 8000 }], zone: { haut: '#main-content' },
+      alt: 'Graphique météo de Prévol avec la ligne Soleil et la nuit aéronautique', legende: 'La ligne Soleil sous le graphique : lever, coucher et début de la nuit aéronautique.' },
+
+    bandeau('guide-transpondeur.html', nav('LFLY', 'LFLS'), 'Lyon'),
+    { guide: 'guide-transpondeur.html', fichier: 'assets/guides/transpondeur/fiche-zone.webp', lien: nav('LFLY', 'LFLS'), zone: { haut: '.leaflet-popup' },
+      alt: 'Fiche d\'une zone à transpondeur obligatoire dans Prévol', legende: 'La fiche d\'une zone à transpondeur obligatoire, ouverte d\'un clic sur la carte.' },
+
+    bandeau('guide-phraseologie-radio.html', terrain('LFBO'), 'Toulouse'),
+    { guide: 'guide-phraseologie-radio.html', fichier: 'assets/guides/phraseologie-radio/frequences.webp', lien: terrain('LFBO'), zone: { haut: '#frequencies-widget' },
+      alt: 'Fréquences de Toulouse-Blagnac dans Prévol', legende: 'Les fréquences publiées de Toulouse-Blagnac, rassemblées par Prévol.' },
+
+    bandeau('guide-minima-personnels.html', terrain('LFKJ'), 'Ajaccio'),
+    { guide: 'guide-minima-personnels.html', fichier: 'assets/guides/minima-personnels/verdict.webp', lien: terrain('LFKJ'), zone: { haut: '#flight-window-banner', bas: '#metar-dashboard' },
+      alt: 'Verdict GO / NO-GO de Prévol pour Ajaccio', legende: 'Le verdict de Prévol pour Ajaccio, à comparer avec vos propres minima.' },
+];

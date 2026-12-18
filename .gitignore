@@ -102,3 +102,4 @@ data/*.json.gz
 
 # Manuels, règlements et documents de travail : jamais sur GitHub ni en ligne
 docs/
+*.a-revoir.png

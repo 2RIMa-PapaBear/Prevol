@@ -51,3 +51,26 @@ test('vitrine : vraie carte de l\'appli en tête', () => {
     assert.match(img[0], /alt="[^"]+"/);
     assert.ok(fs.existsSync(path.join(ROOT, 'assets/accueil/hero-carte.webp')));
 });
+
+test('table des captures : chaque guide a son bandeau et au moins une capture', async () => {
+    const { CAPTURES } = await import('../scripts/captures-guides-liste.mjs');
+    const { PAGES } = await import('../scripts/seo-pages.mjs');
+    const guides = PAGES.map(p => p.file).filter(f => f.startsWith('guide-'));
+    for (const g of guides) {
+        const slug = g.replace(/^guide-|\.html$/g, '');
+        const lignes = CAPTURES.filter(c => c.guide === g);
+        assert.ok(lignes.some(c => c.fichier === `assets/guides/${slug}/bandeau.webp`), `${g} : pas de bandeau`);
+        assert.ok(lignes.some(c => !c.fichier.endsWith('/bandeau.webp')), `${g} : aucune capture dans le texte`);
+    }
+    const fichiers = CAPTURES.map(c => c.fichier);
+    assert.equal(new Set(fichiers).size, fichiers.length, 'fichier en double');
+    for (const c of CAPTURES) {
+        const slug = c.guide.replace(/^guide-|\.html$/g, '');
+        assert.ok(c.fichier.startsWith(`assets/guides/${slug}/`) && c.fichier.endsWith('.webp'), c.fichier);
+        assert.ok(c.alt?.trim(), `${c.fichier} : alt vide`);
+        if (!c.fichier.endsWith('/bandeau.webp')) assert.ok(c.legende?.trim(), `${c.fichier} : légende vide`);
+        assert.match(c.lien, /^\?icao=[A-Z]{4}/, `${c.fichier} : lien`);
+    }
+    const departs = new Set(CAPTURES.map(c => c.lien.match(/icao=([A-Z]{4})/)[1]));
+    assert.ok(departs.size >= 5, 'régions trop peu variées');
+});
