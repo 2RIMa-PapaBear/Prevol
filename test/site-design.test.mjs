@@ -41,3 +41,13 @@ test('captures des guides : fichiers présents et légers', () => {
         assert.ok(fs.statSync(f).size < 250_000, `${path.relative(ROOT, f)} dépasse 250 ko`);
     }
 });
+
+test('vitrine : vraie carte de l\'appli en tête', () => {
+    const html = lire('accueil.html');
+    const hero = html.slice(html.indexOf('<section class="hero">'), html.indexOf('</section>'));
+    const img = hero.match(/<img [^>]*src="assets\/accueil\/hero-carte\.webp"[^>]*>/);
+    assert.ok(img, 'image hero-carte absente de la première section');
+    assert.doesNotMatch(img[0], /loading="lazy"/);
+    assert.match(img[0], /alt="[^"]+"/);
+    assert.ok(fs.existsSync(path.join(ROOT, 'assets/accueil/hero-carte.webp')));
+});

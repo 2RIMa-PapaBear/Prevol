@@ -202,3 +202,31 @@ a { color: var(--bleu); }
     .etapes { grid-template-columns: 1fr; }
     .etapes li + li { border-left: 0; border-top: 1px solid var(--trait); }
 }
+
+/* Couche « carte aéro » (refonte 12/2026) : papier uni, encre, magenta de la route,
+   et la vraie carte de l'appli en tête à la place du log de nav dessiné. */
+:root {
+    --papier: #F4F1EA;
+    --encre: #101828;
+    --encre-2: #1D2939;
+    --muet: #475467;
+    --bleu: #174294;
+    --route: #C2185B;
+    --rgb-encre: 16 24 40;
+}
+body { background: var(--papier); }
+.hero h1 { font-weight: 800; letter-spacing: -0.03em; }
+.hero .actions .bouton:not(.bouton--discret) { background: var(--route); border-color: var(--route); }
+.hero .actions .bouton:not(.bouton--discret):hover { background: var(--encre); border-color: var(--encre); }
+.hero-carte { position: relative; margin: 0; border: 1.5px solid var(--encre); box-shadow: 10px 10px 0 var(--encre); background: var(--blanc); }
+.hero-carte img { display: block; width: 100%; height: auto; }
+.hero-encart { position: absolute; right: 16px; bottom: 16px; display: flex; flex-direction: column; gap: 8px; padding: 14px 16px; background: var(--blanc); border: 1.5px solid var(--encre); font-family: 'Archivo', sans-serif; }
+.hero-encart .trajet { display: flex; gap: 10px; align-items: baseline; font-size: 18px; font-weight: 800; }
+.hero-encart .trajet span { color: var(--route); }
+.hero-encart .mesures { display: flex; gap: 14px; font-family: 'DM Mono', monospace; font-size: 14px; }
+.hero-encart .alerte { font-size: 13px; font-weight: 600; color: var(--route); }
+.chiffres dt { font-family: 'DM Mono', monospace; }
+@media (max-width: 600px) {
+    .hero-carte { box-shadow: 6px 6px 0 var(--encre); }
+    .hero-encart { position: static; border: 0; border-top: 1.5px solid var(--encre); }
+}
