@@ -23,13 +23,24 @@ function _ref(n) {
 // Pistes fermées par NOTAM pendant la fenêtre : code Q MRLC, ou « RWY 04/22 CLSD » / « PISTE 04/22 FERMEE »
 // dans le texte. Renvoie les seuils fermés (« 04 », « 22 ») : le choix de piste au vent les écarte.
 // Plusieurs seuils reliés par « / », « , », « AND » ou « ET » : « RWY 04 AND 22 CLSD », « PISTES 04 ET 22 FERMEES ».
-const RE_FERMEE = /\b(?:RWYS?|PISTES?)\s*(\d{2}[LRC]?(?:\s*(?:\/|,|&|\bAND\b|\bET\b)\s*\d{2}[LRC]?)*)\s+(?:CLSD|CLOSED|FERMEES?)\b/g;
+const RE_FERMEE = /(?:\b(UNPAVED|GRASS(?:ED)?|TURF|PAVED|HARD|ASPHALT|CONCRETE)\s+)?\b(?:RWYS?|PISTES?)(?:\s+(NON\s+REVETUES?|EN\s+HERBE|GAZONNEES?|REVETUES?|EN\s+DUR|BITUMEES?))?\s*(\d{2}[LRC]?(?:\s*(?:\/|,|&|\bAND\b|\bET\b)\s*\d{2}[LRC]?)*)\s+(?:CLSD|CLOSED|FERMEES?)\b/g;
+const RE_QUALIF_SOUPLE = /UNPAVED|GRASS|TURF|NON\s+REVETUE|HERBE|GAZONNEE/;
 // Piste désignée par son revêtement, sans numéro : « UNPAVED RWY CLSD », « PISTE NON REVETUE FERMEE » (LFMD),
 // « GRASS RWY CLSD », « PISTE EN HERBE FERMEE », « PAVED RWY CLSD ». Le revêtement de chaque piste vient du SIA.
 const RE_FERMEE_SOUPLE = /\b(?:(?:UNPAVED|GRASS|GRASSED|TURF)\s+RWYS?\s+(?:CLSD|CLOSED)|PISTES?\s+(?:NON\s+REVETUES?|EN\s+HERBE|GAZONNEES?)\s+FERMEES?)\b/;
 const RE_FERMEE_DURE = /(?:^|[^A-Z])(?:(?:PAVED|HARD|ASPHALT|CONCRETE)\s+RWYS?\s+(?:CLSD|CLOSED)|PISTES?\s+(?:REVETUES?|EN\s+DUR|BITUMEES?)\s+FERMEES?)\b/;
 function _souple(surf) {
     return /non\s*rev|herbe|gazon|grass|terre|gravier|sable|unpaved/i.test(String(surf || ''));
+}
+// LFMZ : « UNPAVED RWY 08/26 CLSD » vise la piste en herbe, que le SIA nomme 08L/26R ; 08/26 y est la piste en dur.
+function _seuilsQualifies(id, souple, pistes) {
+    if (souple == null || !Array.isArray(pistes)) return [id];
+    const seuils = (p) => String(p?.d || '').split('/').map(t => t.trim());
+    const nommee = pistes.find(p => seuils(p).includes(id));
+    if (nommee?.surf && _souple(nommee.surf) === souple) return [id];
+    const base = id.slice(0, 2);
+    const autres = pistes.filter(p => p?.surf && _souple(p.surf) === souple).flatMap(seuils).filter(t => t.slice(0, 2) === base);
+    return autres.length ? autres : [id];
 }
 // `pistes` : pistes SIA du terrain ({ d: '17L/35R', surf: 'non revêtue' }), pour les NOTAM sans numéro.
 export function pistesFermees(notams, icao, fromMs = null, toMs = null, pistes = null) {
@@ -49,7 +60,10 @@ export function pistesFermees(notams, icao, fromMs = null, toMs = null, pistes =
         let trouves = [...text.matchAll(RE_FERMEE)];
         if (!trouves.length && q === 'MRLC') trouves = [...text.matchAll(RE_RWY)];
         for (const m of trouves) {
-            for (const id of (m.slice(1).filter(Boolean).join(' ').match(/\d{2}[LRC]?/g) || [])) out.add(id);
+            const qualif = m.length > 3 ? (m[1] || m[2] || '') : '';
+            const souple = qualif ? RE_QUALIF_SOUPLE.test(qualif) : null;
+            const ids = (m.length > 3 ? m[3] : m.slice(1).filter(Boolean).join(' ')).match(/\d{2}[LRC]?/g) || [];
+            for (const id of ids) for (const t of _seuilsQualifies(id, souple, pistes)) out.add(t);
         }
         if (!trouves.length && Array.isArray(pistes)) {
             const souple = RE_FERMEE_SOUPLE.test(text), dure = RE_FERMEE_DURE.test(text);

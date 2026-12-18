@@ -210,6 +210,46 @@ test('SERA.2010 b) : piste fermée par NOTAM jamais retenue au vent, sauf choix 
     assert.equal(selectBestRunway(rw, { dir: 40, speed: 12 }, '04-22', 0, f).active.name, '04', 'choix explicite du pilote');
 });
 
+test('SERA.2010 b) : « UNPAVED RWY 08/26 CLSD » ferme la piste en herbe 08L/26R, pas la piste en dur 08/26 (LFMZ)', () => {
+    const pistes = [{ d: '08/26', surf: 'revêtue' }, { d: '08L/26R', surf: 'non revêtue' }];
+    const mk = (itemE, fr = '') => ({ itemA: 'LFMZ', qLine: { code23: 'MR', code45: 'LC' }, itemE,
+        multiLanguage: { itemE: fr }, startValidity: '2026-11-30T10:53:00Z', endValidity: '2027-02-28T16:30:00Z' });
+    const t = Date.parse('2026-12-18T12:00:00Z');
+    const f = (n, p = pistes) => [...pistesFermees([n], 'LFMZ', t, t + 6 * 3600000, p)].sort();
+    assert.deepEqual(f(mk('UNPAVED RWY 08/26 CLSD.')), ['08L', '26R']);
+    assert.deepEqual(f(mk('', 'PISTE NON REVETUE 08/26 FERMEE.')), ['08L', '26R'], 'texte français seul');
+    assert.deepEqual(f(mk('PAVED RWY 08L/26R CLSD.')), ['08', '26'], 'piste en dur désignée sous le nom de l\'herbe');
+    assert.deepEqual(f(mk('RWY 08/26 CLSD.')), ['08', '26'], 'sans revêtement, le numéro fait foi');
+    assert.deepEqual(f(mk('UNPAVED RWY 08/26 CLSD.'), null), ['08', '26'], 'sans données SIA, le numéro fait foi');
+    assert.deepEqual(f(mk('UNPAVED RWY 08/26 CLSD.'), [{ d: '08/26', surf: 'non revêtue' }, { d: '04/22', surf: 'revêtue' }]), ['08', '26'], 'LFRV : nom et revêtement concordent');
+    const lfbe = [{ d: '09/27', surf: 'béton bitumineux' }, { d: '09R/27L', surf: 'non revêtue' }];
+    assert.deepEqual(f({ ...mk('UNPAVED RWY 09R/27L CLSD'), itemA: 'LFMZ' }, lfbe), ['09R', '27L'], 'LFBE');
+    const rw = ['08 (080°)/26 (260°)', '08L (080°)/26R (260°)'];
+    const sel = selectBestRunway(rw, { dir: 80, speed: 10 }, null, 0, new Set(f(mk('UNPAVED RWY 08/26 CLSD.'))));
+    assert.equal(sel.active.name, '08', 'la piste en dur reste retenue au vent');
+});
+
+test('SERA.2010 b) : les pistes SIA absentes de la base complètent le choix au vent, sans attendre openAIP (LFOI)', async () => {
+    const { completerPistesSia } = await import('../js/engine.js');
+    const base = ['02 (022°)/20 (202°)', '13 (133°)/31 (313°)'];
+    const sia = [
+        { d: '13/31', brg: 132.3, surf: 'non revêtue', len: 560 },
+        { d: '02/20', brg: 21.73, surf: 'revêtue', len: 1250 },
+        { d: '02L/20R', brg: 21.7, surf: 'non revêtue', len: 900 },
+    ];
+    assert.deepEqual(completerPistesSia(base, sia), [...base, '02L (022°)/20R (202°)']);
+    assert.deepEqual(completerPistesSia([...base, '02L (022°)/20R (202°)'], sia), [...base, '02L (022°)/20R (202°)'], 'déjà ajoutée par openAIP');
+    assert.deepEqual(completerPistesSia([], sia), ['13 (132°)/31 (312°)', '02 (022°)/20 (202°)', '02L (022°)/20R (202°)'], 'terrain absent de la base');
+    assert.equal(completerPistesSia(base, null), base, 'sans données SIA, rien n\'est ajouté');
+    assert.deepEqual(completerPistesSia(base, [{ d: '08/26' }]), [...base, '08/26'], 'sans cap SIA, le numéro de piste fait foi');
+    const longueur = (n) => ({ '02': 1250, '20': 1250, '13': 560, '31': 560, '02L': 900, '20R': 900 })[n] ?? null;
+    const ctx = { fermees: new Set(['02', '20']), longueur, sia };
+    const sel = selectBestRunway(base, { dir: 180, speed: 8 }, null, 0.3, ctx);
+    assert.equal(sel.active.name, '20R');
+    assert.equal(sel.list.find(r => r.id === '02-20').closed, true);
+    assert.equal(selectBestRunway(base, { dir: 180, speed: 8 }, null, 0.3, { ...ctx, sia: null }).active.name, '13', 'liste incomplète : seule la 13 restait');
+});
+
 test('Info terrain : piste fermée par NOTAM signalée, en entier ou par seuil', async () => {
     const { fermeturePiste } = await import('../js/runway-notam.js');
     const notams = [{ itemA: 'LFRV', qLine: { code23: 'MR', code45: 'LC' }, itemE: 'RWY 04/22 CLSD.',

@@ -246,7 +246,23 @@ export function contextePistes(icao, apt = null, nowMs = Date.now()) {
         const ft = apt?.runwayLengths?.[nom];
         return typeof ft === 'number' ? ft * 0.3048 : null;
     };
-    return { fermees: pistesFermeesPour(icao, nowMs), longueur };
+    return { fermees: pistesFermeesPour(icao, nowMs), longueur, sia: icao ? getSiaRunways(icao) : null };
+}
+// LFOI : la base des terrains ignore la piste en herbe 02L/20R, que seul openAIP ajoute, en différé. Les pistes
+// publiées par le SIA complètent la liste, avec leur cap vrai, sans attendre openAIP.
+export function completerPistesSia(runways, sia) {
+    const base = Array.isArray(runways) ? runways : [];
+    if (!Array.isArray(sia) || !sia.length) return base;
+    const connus = new Set(base.flatMap(s => String(s).split('/').map(p => (p.match(/\d{2}[LRC]?/) || [])[0]).filter(Boolean)));
+    const cap = (v) => String(((Math.round(v) % 360) + 360) % 360 || 360).padStart(3, '0');
+    const ajout = [];
+    for (const r of sia) {
+        const ids = String(r?.d || '').split('/').map(t => t.trim());
+        if (ids.length !== 2 || !ids.every(i => /^\d{2}[LRC]?$/.test(i)) || ids.some(i => connus.has(i))) continue;
+        ajout.push(Number.isFinite(r.brg) ? `${ids[0]} (${cap(r.brg)}°)/${ids[1]} (${cap(r.brg + 180)}°)` : `${ids[0]}/${ids[1]}`);
+        for (const i of ids) connus.add(i);
+    }
+    return ajout.length ? [...base, ...ajout] : base;
 }
 // `ctx` : contexte de contextePistes (ou directement l'ensemble des seuils fermés).
 // Une piste fermée n'est jamais retenue au vent ; elle reste dans la liste, marquée `closed`, et seul un choix
@@ -255,6 +271,7 @@ export function contextePistes(icao, apt = null, nowMs = Date.now()) {
 export function selectBestRunway(runways, wind, forcedId = null, magDeclination = 0, ctx = null) {
     const fermees = ctx instanceof Set ? ctx : ctx?.fermees || null;
     const longueur = typeof ctx?.longueur === 'function' ? ctx.longueur : null;
+    runways = completerPistesSia(runways, ctx instanceof Set ? null : ctx?.sia);
     if (!runways || runways.length === 0) return { active: null, list: [] };
     let magWindDir = null;
     if (wind && wind.dir !== null) {

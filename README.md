@@ -419,6 +419,14 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 ## Journal des versions
 <!-- Journal régénéré automatiquement par scripts/update-docs.mjs à chaque `npm run pub`. -->
 <!-- debut journal -->
+- **2026-12-18** — Choix de piste au vent : les pistes publiées par le SIA complètent la liste sans attendre openAIP (Abbeville : la 20R en herbe retenue…
+- **2026-12-18** — Météo des aérodromes : case de recherche par code OACI ou nom de ville sur la page /meteo/ (#22)
+- **2026-12-18** — Pages météo par aérodrome : METAR, TAF et vent de piste en clair pour 430 terrains VFR français (#21)
+- **2026-12-18** — Cinq nouveaux guides : nav VFR de A à Z, masse et centrage, espaces aériens, performances, plan de vol (#20)
+- **2026-12-18** — Update README.md
+- **2026-12-18** — Update README.md
+- **2026-12-18** — Trois nouveaux guides : vent traversier, NOTAM, TEMSI et WINTEM (#19)
+- **2026-12-18** — AIRAC: fréquences eAIP + sup AIP (2026-12-18)
 - **2026-12-18** — Info terrain : une piste fermée par NOTAM dans les 6 prochaines heures est signalée en rouge, en entier ou par seuil
 - **2026-12-18** — SEO : liens internes vers les adresses propres sur Cloudflare Pages, données WebSite sur l'accueil (#18)
 - **2026-12-17** — Cellules d'espaces aériens : envoyées sur R2 seulement, Free ne les reçoit plus
@@ -426,16 +434,8 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 - **2026-12-17** — robots.txt : le canal test /test/, sorti de l'index Google, n'est plus exploré
 - **2026-12-17** — Rapport Search Console : lit la nouvelle adresse prevol-vfr.fr et suit le recul de l'ancienne adresse Free
 - **2026-12-17** — Prévol passe sur prevol-vfr.fr : l'ancienne adresse propose d'emporter ses données, la synchronisation suit
-- **2026-12-17** — README : journal des versions
-- **2026-12-17** — Hébergement : préparation du passage sur Cloudflare Pages (prevol-vfr.fr), en parallèle de Free
-- **2026-12-17** — Performances piste : TODA et LDA affichées telles que publiées par le SIA (1530 m et non plus 1529 m), à l'écran comme dans le PDF
-- **2026-12-17** — AIRAC: fréquences eAIP + sup AIP (2026-12-17)
-- **2026-12-16** — Notices FR/EN : changer l'ordre des points de passage dans le calcul de navigation
-- **2026-12-16** — README : journal des versions
-- **2026-12-16** — NOTAM : nouvel essai automatique quand le service du SIA est en panne
-- **2026-12-16** — Base des aérodromes alignée sur le SIA : Montmeilleur et Yvetot corrigés
 <!-- fin journal -->
-<!-- docs:lastSha=7d389098eb253c8ea748317cdf10ec217d69443f -->
+<!-- docs:lastSha=a6aa61a918ed481fe95c7f6ed5b6e78521d4699b -->
 
 
 
