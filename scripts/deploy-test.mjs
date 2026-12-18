@@ -25,7 +25,7 @@ const ALLOWED = [
     'index.html', 'accueil.html', 'sw.js', 'manifest.webmanifest', 'favicon.ico', 'icon.svg', '.htaccess',
     'notice-fr.html', 'notice-en.html',
     // Pages liées depuis l'accueil : sans elles, ses liens menaient à une 404 sur le canal test.
-    'guide-metar.html', 'guide-taf.html', 'guide-fenetre-vfr.html', 'guide-log-de-nav.html', 'guide-carburant-vfr.html', 'guide-carte-vac.html', 'guide-vent-traversier.html', 'guide-notam.html', 'guide-temsi-wintem.html', 'guide-masse-centrage.html', 'guide-preparer-nav-vfr.html', 'guide-espaces-aeriens.html', 'guide-performances-decollage.html', 'guide-plan-de-vol-vfr.html', 'assets/guides/',
+    'guide-metar.html', 'guide-taf.html', 'guide-fenetre-vfr.html', 'guide-log-de-nav.html', 'guide-carburant-vfr.html', 'guide-carte-vac.html', 'guide-vent-traversier.html', 'guide-notam.html', 'guide-temsi-wintem.html', 'guide-masse-centrage.html', 'guide-preparer-nav-vfr.html', 'guide-espaces-aeriens.html', 'guide-performances-decollage.html', 'guide-plan-de-vol-vfr.html', 'guide-calage-altimetrique.html', 'guide-hauteurs-minimales.html', 'guide-nuit-aeronautique.html', 'guide-transpondeur.html', 'guide-phraseologie-radio.html', 'guide-minima-personnels.html', 'assets/guides/',
     'mentions-legales.html', 'confidentialite.html',
     'fonts/', 'icon-180.png', 'icon-192.png', 'icon-512.png', 'icon-maskable.svg', 'icon-maskable-512.png', 'assets/oaci-symboles/',
     'js/', 'css/', 'vendor/', 'data/', 'assets/accueil/',

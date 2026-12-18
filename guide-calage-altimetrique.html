@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#F4EEDB">
+<title>Calage altimétrique : QNH, QFE, 1013 et transition | Prévol</title>
+<meta name="description" content="QNH, QFE et 1013 : quel calage afficher en VFR, altitude et niveau de transition, règle semi-circulaire et erreur d'un calage oublié, avec un exemple chiffré.">
+<meta name="robots" content="index, follow">
+<link rel="canonical" href="https://prevol-vfr.fr/guide-calage-altimetrique">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Prévol">
+<meta property="og:title" content="Calage altimétrique : QNH, QFE, 1013">
+<meta property="og:description" content="Altitude, hauteur, niveau de vol, transition et règle semi-circulaire : quel calage afficher, et quand en changer.">
+<meta property="og:url" content="https://prevol-vfr.fr/guide-calage-altimetrique">
+<meta property="og:locale" content="fr_FR">
+<meta property="og:image" content="https://prevol-vfr.fr/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Prévol : le calage altimétrique">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Calage altimétrique : QNH, QFE, 1013">
+<meta name="twitter:description" content="Altitude, hauteur, niveau de vol, transition et règle semi-circulaire : quel calage afficher, et quand en changer.">
+<meta name="twitter:image" content="https://prevol-vfr.fr/og-image.png">
+<link rel="icon" href="favicon.ico" type="image/x-icon">
+<link rel="preload" href="fonts/DMSans-300-700-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/fonts.css?v=1.0">
+<link rel="stylesheet" href="css/chart.css?v=1.376">
+<link rel="stylesheet" href="css/pages.css?v=1.0">
+<style>
+.gd-fig { margin: 18px 0 24px; padding: 14px 12px 10px; border: 1px solid var(--filet-fin); border-radius: 8px; background: var(--papier-bloc); }
+.gd-fig svg { display: block; width: 100%; height: auto; max-width: 620px; margin: 0 auto; }
+.gd-fig figcaption { margin-top: 8px; font-size: 13px; line-height: 1.6; color: var(--muet); text-align: center; }
+.gd-fig text { font-family: 'DM Sans', sans-serif; font-size: 15px; fill: var(--encre); }
+.gd-fig .pt { font-size: 13px; fill: var(--muet); }
+.gd-fig .tr { fill: var(--route); font-weight: 600; }
+.gd-fig .tb { fill: var(--primary); font-weight: 600; }
+.gd-fig .ta { fill: var(--alerte); font-weight: 600; }
+.gd-fig .lr { stroke: var(--route); stroke-width: 3; fill: none; }
+.gd-fig .lb { stroke: var(--primary); stroke-width: 3; fill: none; }
+.gd-fig .la { stroke: var(--alerte); stroke-width: 2.5; fill: none; }
+.gd-fig .lm { stroke: var(--muet); stroke-width: 1.5; fill: none; }
+.gd-fig .tir { stroke-dasharray: 6 5; }
+.gd-fig .avion { fill: var(--primary); }
+.gd-fig .mono { font-family: 'DM Mono', monospace; }
+.gd-fig .pv { fill: var(--ok); font-weight: 600; }
+.gd-fig .lv { stroke: var(--ok); stroke-width: 3; fill: none; }
+@media (max-width: 600px) { .gd-fig { padding: 10px 2px 8px; margin-left: -6px; margin-right: -6px; } }
+</style>
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    { "@type": "Question", "name": "Quelle différence entre QNH et QFE ?",
+      "acceptedAnswer": { "@type": "Answer", "text": "Calé au QNH, l'altimètre indique l'altitude au-dessus du niveau moyen de la mer. Calé au QFE, il indique la hauteur au-dessus de l'aérodrome et affiche zéro au sol. En VFR en France, on vole au QNH en dessous de l'altitude de transition." } },
+    { "@type": "Question", "name": "Quand passer au calage 1013 ?",
+      "acceptedAnswer": { "@type": "Answer", "text": "En montée, au passage de l'altitude de transition (5 000 ft dans la plupart de la France, davantage là où l'AIP le publie). L'altimètre affiche alors des niveaux de vol. En descente, on repasse au QNH au niveau de transition annoncé." } },
+    { "@type": "Question", "name": "Que se passe-t-il si on oublie de changer le calage ?",
+      "acceptedAnswer": { "@type": "Answer", "text": "Chaque hectopascal d'écart vaut environ 28 ft. Calé sur 1013 alors que le QNH est de 1003, l'altimètre affiche 280 ft de trop : l'avion vole plus bas que ce que l'on lit." } }
+  ]
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    { "@type": "ListItem", "position": 1, "name": "Prévol", "item": "https://prevol-vfr.fr/accueil" },
+    { "@type": "ListItem", "position": 2, "name": "Calage altimétrique&nbsp;: QNH, QFE, 1013" }
+  ]
+}
+</script>
+
+</head>
+<body>
+<a class="saut" href="#contenu">Aller au contenu</a>
+<header class="tete">
+    <div class="cadre">
+        <a class="marque" href="accueil.html"><img src="icon.svg" width="32" height="32" alt="">Prévol</a>
+        <nav aria-label="Navigation principale">
+            <a href="accueil.html#fonctions">Fonctions</a>
+            <a href="accueil.html#guides" class="courant">Guides</a>
+            <a href="accueil.html#communaute">Communauté</a>
+            <a class="bouton" href="index.html">Ouvrir l'application</a>
+        </nav>
+    </div>
+</header>
+<div class="acc-page" id="contenu" role="main">
+
+    <div class="gd-hero">
+        <nav class="ariane" aria-label="Fil d'Ariane"><a href="accueil.html">Prévol</a><span aria-hidden="true">/</span><a href="accueil.html#guides">Guides</a><span aria-hidden="true">/</span><span aria-current="page">Calage altimétrique&nbsp;: QNH, QFE, 1013</span></nav>
+        <h1>Calage altimétrique&nbsp;: QNH, QFE, 1013</h1>
+        <p>L'altimètre mesure une pression, pas une distance au sol. Le chiffre qu'il affiche dépend du calage choisi dans la fenêtre de Kollsman. Un mauvais calage, et l'avion vole à une autre altitude que celle que vous croyez.</p>
+    </div>
+
+    <div class="gd-body">
+
+        <h2>Trois calages, trois références</h2>
+        <table class="gd-t">
+            <tr><th>Calage</th><th>L'altimètre indique</th><th>Usage</th></tr>
+            <tr><td>QNH</td><td>L'altitude au-dessus du niveau de la mer</td><td>Vol sous l'altitude de transition, tour de piste, relief et espaces aériens</td></tr>
+            <tr><td>QFE</td><td>La hauteur au-dessus de l'aérodrome (zéro au sol)</td><td>Rare en France en dehors de certains terrains militaires</td></tr>
+            <tr><td>1013,25</td><td>Le niveau de vol (FL)</td><td>Au-dessus de l'altitude de transition</td></tr>
+        </table>
+        <p>La carte OACI, les cartes VAC et les limites d'espaces sous la transition sont en altitude, donc au QNH. Au-dessus, les limites sont en niveaux de vol.</p>
+
+        <h2>Altitude et niveau de transition</h2>
+        <p>L'altitude de transition est de 5&nbsp;000&nbsp;ft dans la plupart de la France. Certaines régions ont une valeur plus haute, publiée dans l'AIP et sur les cartes VAC. En montée, on affiche 1013 en passant cette altitude.</p>
+        <p>Le niveau de transition est le premier niveau de vol utilisable au-dessus de l'altitude de transition. Il change avec le QNH&nbsp;: quand la pression est basse, les niveaux de vol descendent par rapport au sol. En descente, on repasse au QNH en le traversant. L'ATIS ou le contrôle l'annonce.</p>
+
+        <h2>28 pieds par hectopascal</h2>
+        <p>Près du sol, un hectopascal correspond à environ 28&nbsp;ft. C'est la règle qui permet de passer d'une référence à l'autre&nbsp;:</p>
+        <div class="gd-code">écart en pieds ≈ (1013 − QNH) × 28</div>
+        <p>Avec un QNH de 1003, le FL050 se trouve à 5&nbsp;000 − 280&nbsp;= 4&nbsp;720&nbsp;ft d'altitude. Avec un QNH de 1023, il se trouve à 5&nbsp;280&nbsp;ft.</p>
+        <div class="gd-tip">Calé sur 1013 alors que le QNH est de 1003, l'altimètre affiche 280&nbsp;ft de trop. On croit voler à 2&nbsp;000&nbsp;ft, on est à 1&nbsp;720&nbsp;ft. Le moyen mnémotechnique&nbsp;: d'une haute pression vers une basse pression, l'avion descend sans que l'aiguille bouge.</div>
+
+        <h2>Le froid fait la même erreur</h2>
+        <p>L'altimètre suppose une atmosphère standard. Par grand froid, l'air est plus dense et l'altitude vraie est plus basse que l'altitude lue, même avec le bon QNH. L'écart est d'environ 4&nbsp;% de la hauteur au-dessus de la station par tranche de 10&nbsp;°C sous la température standard. En hiver au-dessus du relief, gardez une marge.</p>
+
+        <h2>La règle semi-circulaire</h2>
+        <p>Au-dessus de 3&nbsp;000&nbsp;ft sol, un vol VFR en croisière choisit son niveau selon sa route magnétique (SERA.5005 g)&nbsp;:</p>
+        <table class="gd-t">
+            <tr><th>Route magnétique</th><th>Au QNH (sous la transition)</th><th>En niveaux de vol</th></tr>
+            <tr><td>000° à 179°</td><td>3&nbsp;500, 5&nbsp;500&nbsp;ft…</td><td>FL035, FL055, FL075…</td></tr>
+            <tr><td>180° à 359°</td><td>4&nbsp;500&nbsp;ft…</td><td>FL045, FL065, FL085…</td></tr>
+        </table>
+        <p>Les IFR volent sur les milliers ronds&nbsp;: les 500 de plus des VFR assurent un écart de 500&nbsp;ft avec eux. Dans Prévol, le niveau proposé change d'une branche à l'autre quand la route passe d'un demi-cercle à l'autre.</p>
+
+        <h2>Les bons réflexes</h2>
+        <ul>
+            <li>Avant le départ, affichez le QNH du terrain et vérifiez que l'altimètre indique l'altitude du terrain, à 50&nbsp;ft près.</li>
+            <li>En route sous la transition, mettez à jour le QNH à chaque nouveau contact radio ou au METAR du terrain le plus proche.</li>
+            <li>Passez à 1013 en montée à l'altitude de transition, et repassez au QNH en descente au niveau de transition. Annoncez-le dans votre tête ou à voix haute.</li>
+            <li>Collationnez toujours le QNH donné par le contrôle.</li>
+        </ul>
+
+        <h2>Pour aller plus loin</h2>
+        <ul class="liens-guides">
+            <li><a href="guide-preparer-nav-vfr.html"><strong>Préparer une nav VFR de A à Z</strong><span>Météo, NOTAM, route, log de nav, carburant, masse et centrage, performances&nbsp;: l'ordre des étapes, du choix du terrain au GO/NO-GO.</span></a></li>
+            <li><a href="guide-espaces-aeriens.html"><strong>Les espaces aériens en France</strong><span>Classes A à G, CTR, TMA, SIV, zones P, R et D&nbsp;: ce que chaque espace demande à un pilote VFR, et où le lire.</span></a></li>
+            <li><a href="guide-performances-decollage.html"><strong>Performances au décollage et à l'atterrissage</strong><span>Altitude-pression, densité-altitude, masse, vent, pente et herbe&nbsp;: lire l'abaque du manuel et garder une marge.</span></a></li>
+        </ul>
+        <p class="question-discord">Une question sur ce guide&nbsp;? <a href="https://meteo-relais.papabear56.workers.dev/discord/rejoindre" target="_blank" rel="noopener">Posez-la sur le serveur Discord de Prévol</a></p>
+    </div>
+
+    <section class="fiche-finale">
+        <div>
+            <h2>Le bon calage à chaque terrain</h2>
+            <p>Prévol affiche le QNH de chaque METAR et propose, branche par branche, le niveau semi-circulaire qui correspond à votre route magnétique, en tenant compte de l'altitude de transition.</p>
+        </div>
+        <a class="bouton" href="index.html">Ouvrir l'application</a>
+    </section>
+
+</div>
+<footer class="pied">
+    <div class="cadre">
+        <p class="signature">© 2026 PapaBear, Prévol</p>
+        <p>Sources&nbsp;: SERA.5005 g), AIP France ENR 1.7, atmosphère type OACI</p>
+        <p><a href="mentions-legales.html">Mentions légales</a> &nbsp;|&nbsp; <a href="confidentialite.html">Politique de confidentialité</a></p>
+        <p class="avertissement">Avertissement&nbsp;: ce guide est fourni à titre pédagogique et ne remplace ni la réglementation en vigueur, ni le manuel de vol de l'avion, ni le jugement du commandant de bord.</p>
+    </div>
+</footer>
+
+</body>
+</html>

@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#F4EEDB">
+<title>Hauteurs minimales de survol en VFR : villes, campagne, nuit | Prévol</title>
+<meta name="description" content="Hauteurs minimales en VFR : 500 ft en campagne, 1 000 ft au-dessus des zones habitées (SERA.5005 f), hauteurs françaises selon la largeur des villes, nuit, parcs.">
+<meta name="robots" content="index, follow">
+<link rel="canonical" href="https://prevol-vfr.fr/guide-hauteurs-minimales">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Prévol">
+<meta property="og:title" content="Hauteurs minimales de survol">
+<meta property="og:description" content="500 ft en campagne, 1 000 ft au-dessus des foules, et les hauteurs françaises plus fortes au-dessus des agglomérations, de nuit et des parcs.">
+<meta property="og:url" content="https://prevol-vfr.fr/guide-hauteurs-minimales">
+<meta property="og:locale" content="fr_FR">
+<meta property="og:image" content="https://prevol-vfr.fr/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Prévol : les hauteurs minimales de survol">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Hauteurs minimales de survol">
+<meta name="twitter:description" content="500 ft en campagne, 1 000 ft au-dessus des foules, et les hauteurs françaises plus fortes au-dessus des agglomérations, de nuit et des parcs.">
+<meta name="twitter:image" content="https://prevol-vfr.fr/og-image.png">
+<link rel="icon" href="favicon.ico" type="image/x-icon">
+<link rel="preload" href="fonts/DMSans-300-700-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/fonts.css?v=1.0">
+<link rel="stylesheet" href="css/chart.css?v=1.376">
+<link rel="stylesheet" href="css/pages.css?v=1.0">
+<style>
+.gd-fig { margin: 18px 0 24px; padding: 14px 12px 10px; border: 1px solid var(--filet-fin); border-radius: 8px; background: var(--papier-bloc); }
+.gd-fig svg { display: block; width: 100%; height: auto; max-width: 620px; margin: 0 auto; }
+.gd-fig figcaption { margin-top: 8px; font-size: 13px; line-height: 1.6; color: var(--muet); text-align: center; }
+.gd-fig text { font-family: 'DM Sans', sans-serif; font-size: 15px; fill: var(--encre); }
+.gd-fig .pt { font-size: 13px; fill: var(--muet); }
+.gd-fig .tr { fill: var(--route); font-weight: 600; }
+.gd-fig .tb { fill: var(--primary); font-weight: 600; }
+.gd-fig .ta { fill: var(--alerte); font-weight: 600; }
+.gd-fig .lr { stroke: var(--route); stroke-width: 3; fill: none; }
+.gd-fig .lb { stroke: var(--primary); stroke-width: 3; fill: none; }
+.gd-fig .la { stroke: var(--alerte); stroke-width: 2.5; fill: none; }
+.gd-fig .lm { stroke: var(--muet); stroke-width: 1.5; fill: none; }
+.gd-fig .tir { stroke-dasharray: 6 5; }
+.gd-fig .avion { fill: var(--primary); }
+.gd-fig .mono { font-family: 'DM Mono', monospace; }
+.gd-fig .pv { fill: var(--ok); font-weight: 600; }
+.gd-fig .lv { stroke: var(--ok); stroke-width: 3; fill: none; }
+@media (max-width: 600px) { .gd-fig { padding: 10px 2px 8px; margin-left: -6px; margin-right: -6px; } }
+</style>
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    { "@type": "Question", "name": "Quelle est la hauteur minimale de survol en VFR ?",
+      "acceptedAnswer": { "@type": "Answer", "text": "Selon SERA.5005 f), hors décollage et atterrissage : 1 000 ft au-dessus de l'obstacle le plus élevé dans un rayon de 600 m au-dessus des villes, agglomérations et rassemblements de personnes, et 500 ft au-dessus du sol ou de l'eau ailleurs. En France, les agglomérations ont en plus des hauteurs minimales fixées selon leur largeur." } },
+    { "@type": "Question", "name": "À quelle hauteur survoler une ville en France ?",
+      "acceptedAnswer": { "@type": "Answer", "text": "L'arrêté du 10 octobre 1957 modifié fixe, pour un monomoteur à pistons, 500 m au-dessus d'une agglomération de moins de 1 200 m de large, 1 000 m entre 1 200 et 3 600 m, et 1 500 m au-delà. Ces hauteurs sont plus fortes que le minimum européen de 1 000 ft." } },
+    { "@type": "Question", "name": "Quelle hauteur minimale de nuit en VFR ?",
+      "acceptedAnswer": { "@type": "Answer", "text": "En France, la règle FRA.5005 c) 5) fixe une hauteur minimale de 1 500 ft pour le VFR de nuit, hors décollage et atterrissage." } }
+  ]
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    { "@type": "ListItem", "position": 1, "name": "Prévol", "item": "https://prevol-vfr.fr/accueil" },
+    { "@type": "ListItem", "position": 2, "name": "Hauteurs minimales de survol" }
+  ]
+}
+</script>
+
+</head>
+<body>
+<a class="saut" href="#contenu">Aller au contenu</a>
+<header class="tete">
+    <div class="cadre">
+        <a class="marque" href="accueil.html"><img src="icon.svg" width="32" height="32" alt="">Prévol</a>
+        <nav aria-label="Navigation principale">
+            <a href="accueil.html#fonctions">Fonctions</a>
+            <a href="accueil.html#guides" class="courant">Guides</a>
+            <a href="accueil.html#communaute">Communauté</a>
+            <a class="bouton" href="index.html">Ouvrir l'application</a>
+        </nav>
+    </div>
+</header>
+<div class="acc-page" id="contenu" role="main">
+
+    <div class="gd-hero">
+        <nav class="ariane" aria-label="Fil d'Ariane"><a href="accueil.html">Prévol</a><span aria-hidden="true">/</span><a href="accueil.html#guides">Guides</a><span aria-hidden="true">/</span><span aria-current="page">Hauteurs minimales de survol</span></nav>
+        <h1>Hauteurs minimales de survol</h1>
+        <p>Voler bas laisse moins de temps et moins de choix si le moteur s'arrête, et gêne ceux qui sont dessous. Les hauteurs minimales répondent à ces deux questions. En France, elles s'empilent&nbsp;: la règle européenne, puis des règles nationales pour les villes, la nuit et certaines zones.</p>
+    </div>
+
+    <div class="gd-body">
+
+        <h2>La règle européenne</h2>
+        <p>Sauf pour décoller et atterrir, la règle <strong>SERA.5005 f)</strong> interdit au VFR de voler&nbsp;:</p>
+        <table class="gd-t">
+            <tr><th>Au-dessus de</th><th>Hauteur minimale</th></tr>
+            <tr><td>Villes, agglomérations, zones à forte densité, rassemblements de personnes en plein air</td><td>1&nbsp;000&nbsp;ft (300&nbsp;m) au-dessus de l'obstacle le plus élevé dans un rayon de 600&nbsp;m</td></tr>
+            <tr><td>Partout ailleurs</td><td>500&nbsp;ft (150&nbsp;m) au-dessus du sol ou de l'eau, ou de l'obstacle le plus élevé dans un rayon de 150&nbsp;m</td></tr>
+        </table>
+        <p>SERA.3105 ajoute une condition qui vaut partout&nbsp;: au-dessus des zones habitées, voler assez haut pour pouvoir, en cas de panne, atterrir sans danger excessif pour les personnes au sol.</p>
+
+        <h2>Les agglomérations en France</h2>
+        <p>L'arrêté du 10 octobre 1957 modifié fixe des hauteurs plus fortes selon la largeur moyenne de l'agglomération. Pour un monomoteur à pistons&nbsp;:</p>
+        <table class="gd-t">
+            <tr><th>Largeur moyenne</th><th>Hauteur minimale</th><th>Soit environ</th></tr>
+            <tr><td>Moins de 1&nbsp;200&nbsp;m</td><td>500&nbsp;m</td><td>1&nbsp;650&nbsp;ft</td></tr>
+            <tr><td>De 1&nbsp;200 à 3&nbsp;600&nbsp;m</td><td>1&nbsp;000&nbsp;m</td><td>3&nbsp;300&nbsp;ft</td></tr>
+            <tr><td>Plus de 3&nbsp;600&nbsp;m</td><td>1&nbsp;500&nbsp;m</td><td>5&nbsp;000&nbsp;ft</td></tr>
+        </table>
+        <p>Les bimoteurs et les avions à turbine ont 1&nbsp;000&nbsp;m dès la première catégorie. Ces hauteurs se mesurent au-dessus de l'agglomération. Elles imposent souvent de contourner une ville plutôt que de la survoler, surtout sous une TMA basse.</p>
+        <div class="gd-tip">Sur la carte OACI, les villes sont dessinées en jaune. Une petite ville de 2&nbsp;km de large demande déjà 1&nbsp;000&nbsp;m, soit 3&nbsp;300&nbsp;ft au-dessus d'elle. Si la base des nuages ou un espace aérien ne le permet pas, tracez la route à côté. Dans Prévol, les agglomérations survolées par la trace apparaissent avec leur hauteur minimale.</div>
+
+        <h2>De nuit</h2>
+        <p>En VFR de nuit, la règle française FRA.5005 c) 5) fixe une hauteur minimale de 1&nbsp;500&nbsp;ft, hors décollage et atterrissage. Le relief et les obstacles ne se voient plus&nbsp;: prenez en plus une marge large au-dessus du point le plus haut du secteur.</p>
+
+        <h2>Parcs, réserves et sites sensibles</h2>
+        <p>Les cœurs des parcs nationaux ont une hauteur minimale de 1&nbsp;000&nbsp;m sol. Beaucoup de réserves naturelles et de sites industriels (centrales, sites classés) ont une hauteur de survol réglementée, souvent 1&nbsp;000&nbsp;ft, indiquée sur la carte OACI et dans l'AIP. Ce ne sont pas des zones interdites, mais les hauteurs publiées s'appliquent.</p>
+
+        <h2>Ce que la règle n'autorise pas</h2>
+        <ul>
+            <li>Les hauteurs minimales sont des planchers. Rien n'oblige à voler juste au-dessus.</li>
+            <li>Une base de nuages basse ne justifie pas de descendre sous ces hauteurs&nbsp;: c'est un motif de demi-tour.</li>
+            <li>Les rassemblements temporaires (fêtes, compétitions, plages en été) comptent comme des zones habitées.</li>
+        </ul>
+
+        <h2>Pour aller plus loin</h2>
+        <ul class="liens-guides">
+            <li><a href="guide-espaces-aeriens.html"><strong>Les espaces aériens en France</strong><span>Classes A à G, CTR, TMA, SIV, zones P, R et D&nbsp;: ce que chaque espace demande à un pilote VFR, et où le lire.</span></a></li>
+            <li><a href="guide-nuit-aeronautique.html"><strong>La nuit aéronautique</strong><span>Quand commence la nuit, ce qui change pour un vol VFR, et comment calculer l'heure limite d'arrivée.</span></a></li>
+            <li><a href="guide-preparer-nav-vfr.html"><strong>Préparer une nav VFR de A à Z</strong><span>Météo, NOTAM, route, log de nav, carburant, masse et centrage, performances&nbsp;: l'ordre des étapes, du choix du terrain au GO/NO-GO.</span></a></li>
+        </ul>
+        <p class="question-discord">Une question sur ce guide&nbsp;? <a href="https://meteo-relais.papabear56.workers.dev/discord/rejoindre" target="_blank" rel="noopener">Posez-la sur le serveur Discord de Prévol</a></p>
+    </div>
+
+    <section class="fiche-finale">
+        <div>
+            <h2>Les villes sur votre route</h2>
+            <p>Prévol repère les agglomérations survolées par votre trace, calcule pour chacune la hauteur minimale selon sa largeur et signale celles où votre altitude ne suffit pas.</p>
+        </div>
+        <a class="bouton" href="index.html">Ouvrir l'application</a>
+    </section>
+
+</div>
+<footer class="pied">
+    <div class="cadre">
+        <p class="signature">© 2026 PapaBear, Prévol</p>
+        <p>Sources&nbsp;: SERA.3105, SERA.5005 f), FRA.5005 c) 5), arrêté du 10 octobre 1957 modifié</p>
+        <p><a href="mentions-legales.html">Mentions légales</a> &nbsp;|&nbsp; <a href="confidentialite.html">Politique de confidentialité</a></p>
+        <p class="avertissement">Avertissement&nbsp;: ce guide est fourni à titre pédagogique et ne remplace ni la réglementation en vigueur, ni le manuel de vol de l'avion, ni le jugement du commandant de bord.</p>
+    </div>
+</footer>
+
+</body>
+</html>

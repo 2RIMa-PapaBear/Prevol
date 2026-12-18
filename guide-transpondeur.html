@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#F4EEDB">
+<title>Transpondeur avion : modes A, C, S et codes 7000, 7700 | Prévol</title>
+<meta name="description" content="Le transpondeur en VFR : modes A, C et S, positions STBY, ON et ALT, codes 7000, 7600, 7700 et 7500, bouton IDENT, zones TMZ et phraséologie.">
+<meta name="robots" content="index, follow">
+<link rel="canonical" href="https://prevol-vfr.fr/guide-transpondeur">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Prévol">
+<meta property="og:title" content="Le transpondeur">
+<meta property="og:description" content="Modes A, C et S, codes 7000, 7600, 7700 et 7500, IDENT et TMZ : ce qu'il faut afficher et quand.">
+<meta property="og:url" content="https://prevol-vfr.fr/guide-transpondeur">
+<meta property="og:locale" content="fr_FR">
+<meta property="og:image" content="https://prevol-vfr.fr/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Prévol : le transpondeur">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Le transpondeur">
+<meta name="twitter:description" content="Modes A, C et S, codes 7000, 7600, 7700 et 7500, IDENT et TMZ : ce qu'il faut afficher et quand.">
+<meta name="twitter:image" content="https://prevol-vfr.fr/og-image.png">
+<link rel="icon" href="favicon.ico" type="image/x-icon">
+<link rel="preload" href="fonts/DMSans-300-700-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/fonts.css?v=1.0">
+<link rel="stylesheet" href="css/chart.css?v=1.376">
+<link rel="stylesheet" href="css/pages.css?v=1.0">
+<style>
+.gd-fig { margin: 18px 0 24px; padding: 14px 12px 10px; border: 1px solid var(--filet-fin); border-radius: 8px; background: var(--papier-bloc); }
+.gd-fig svg { display: block; width: 100%; height: auto; max-width: 620px; margin: 0 auto; }
+.gd-fig figcaption { margin-top: 8px; font-size: 13px; line-height: 1.6; color: var(--muet); text-align: center; }
+.gd-fig text { font-family: 'DM Sans', sans-serif; font-size: 15px; fill: var(--encre); }
+.gd-fig .pt { font-size: 13px; fill: var(--muet); }
+.gd-fig .tr { fill: var(--route); font-weight: 600; }
+.gd-fig .tb { fill: var(--primary); font-weight: 600; }
+.gd-fig .ta { fill: var(--alerte); font-weight: 600; }
+.gd-fig .lr { stroke: var(--route); stroke-width: 3; fill: none; }
+.gd-fig .lb { stroke: var(--primary); stroke-width: 3; fill: none; }
+.gd-fig .la { stroke: var(--alerte); stroke-width: 2.5; fill: none; }
+.gd-fig .lm { stroke: var(--muet); stroke-width: 1.5; fill: none; }
+.gd-fig .tir { stroke-dasharray: 6 5; }
+.gd-fig .avion { fill: var(--primary); }
+.gd-fig .mono { font-family: 'DM Mono', monospace; }
+.gd-fig .pv { fill: var(--ok); font-weight: 600; }
+.gd-fig .lv { stroke: var(--ok); stroke-width: 3; fill: none; }
+@media (max-width: 600px) { .gd-fig { padding: 10px 2px 8px; margin-left: -6px; margin-right: -6px; } }
+</style>
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    { "@type": "Question", "name": "Quel code transpondeur en VFR ?",
+      "acceptedAnswer": { "@type": "Answer", "text": "En France et dans la plupart de l'Europe, un vol VFR qui n'a pas reçu de code du contrôle affiche 7000. Quand le contrôle attribue un code, on l'affiche et on le collationne." } },
+    { "@type": "Question", "name": "Que veulent dire les codes 7600, 7700 et 7500 ?",
+      "acceptedAnswer": { "@type": "Answer", "text": "7600 signale une panne radio, 7700 une situation de détresse et 7500 une intervention illicite à bord. On ne les affiche que dans ces situations." } },
+    { "@type": "Question", "name": "Quelle différence entre mode C et mode S ?",
+      "acceptedAnswer": { "@type": "Answer", "text": "Le mode C transmet l'altitude-pression avec le code à quatre chiffres. Le mode S ajoute une adresse propre à l'avion et son identification, et permet au radar d'interroger chaque avion séparément." } }
+  ]
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    { "@type": "ListItem", "position": 1, "name": "Prévol", "item": "https://prevol-vfr.fr/accueil" },
+    { "@type": "ListItem", "position": 2, "name": "Le transpondeur" }
+  ]
+}
+</script>
+
+</head>
+<body>
+<a class="saut" href="#contenu">Aller au contenu</a>
+<header class="tete">
+    <div class="cadre">
+        <a class="marque" href="accueil.html"><img src="icon.svg" width="32" height="32" alt="">Prévol</a>
+        <nav aria-label="Navigation principale">
+            <a href="accueil.html#fonctions">Fonctions</a>
+            <a href="accueil.html#guides" class="courant">Guides</a>
+            <a href="accueil.html#communaute">Communauté</a>
+            <a class="bouton" href="index.html">Ouvrir l'application</a>
+        </nav>
+    </div>
+</header>
+<div class="acc-page" id="contenu" role="main">
+
+    <div class="gd-hero">
+        <nav class="ariane" aria-label="Fil d'Ariane"><a href="accueil.html">Prévol</a><span aria-hidden="true">/</span><a href="accueil.html#guides">Guides</a><span aria-hidden="true">/</span><span aria-current="page">Le transpondeur</span></nav>
+        <h1>Le transpondeur</h1>
+        <p>Le transpondeur répond aux radars avec un code et, selon son mode, l'altitude de l'avion. C'est ce qui vous rend visible sur l'écran du contrôleur et dans les systèmes anticollision des autres appareils.</p>
+    </div>
+
+    <div class="gd-body">
+
+        <h2>Les modes</h2>
+        <table class="gd-t">
+            <tr><th>Mode</th><th>Ce qu'il transmet</th></tr>
+            <tr><td>A</td><td>Le code à quatre chiffres affiché</td></tr>
+            <tr><td>C</td><td>Le code et l'altitude-pression</td></tr>
+            <tr><td>S</td><td>Le code, l'altitude, une adresse propre à l'avion et son identification</td></tr>
+        </table>
+        <p>Sur le boîtier, les positions habituelles sont STBY (allumé mais muet), ON (mode A) et ALT (mode C ou S avec l'altitude). En vol, on est sur ALT sauf demande contraire du contrôle. Au sol, selon l'aérodrome, on passe sur ALT à l'alignement ou dès le roulage&nbsp;: la carte VAC ou l'AIP le précise.</p>
+
+        <h2>Les codes à connaître</h2>
+        <table class="gd-t">
+            <tr><th>Code</th><th>Signification</th></tr>
+            <tr><td>7000</td><td>Vol VFR sans code attribué</td></tr>
+            <tr><td>7600</td><td>Panne radio</td></tr>
+            <tr><td>7700</td><td>Détresse</td></tr>
+            <tr><td>7500</td><td>Intervention illicite</td></tr>
+        </table>
+        <div class="gd-tip">En changeant de code, évitez de passer par 7500, 7600 ou 7700, même une seconde. Sur certains boîtiers, on passe en STBY le temps de composer le nouveau code.</div>
+
+        <h2>Avec le contrôle</h2>
+        <p>Le contrôleur attribue un code pour vous identifier&nbsp;: «&nbsp;F-BC, affichez 4521&nbsp;». On l'affiche et on collationne&nbsp;: «&nbsp;4521, F-BC&nbsp;». S'il demande «&nbsp;IDENT&nbsp;», on appuie une fois sur le bouton IDENT, qui fait ressortir votre plot sur son écran. On ne l'appuie jamais sans demande.</p>
+        <p>En quittant la fréquence, le contrôleur dit en général «&nbsp;affichez 7000&nbsp;». Si rien n'est dit et que vous quittez le service, repassez sur 7000.</p>
+
+        <h2>Les zones TMZ</h2>
+        <p>Une TMZ (zone à transpondeur obligatoire) impose un transpondeur en fonctionnement, en mode C ou S selon ce que publie l'AIP, même en espace de classe E ou G. Un avion sans transpondeur doit la contourner ou obtenir un accord avant d'y entrer. Les TMZ sont dessinées sur la carte OACI et décrites dans l'AIP. La carte de Prévol les affiche aussi, avec les RMZ, parmi les espaces aériens du SIA.</p>
+
+        <h2>En cas de problème</h2>
+        <ul>
+            <li>Panne radio&nbsp;: affichez 7600, puis suivez la procédure publiée pour l'espace où vous êtes.</li>
+            <li>Urgence&nbsp;: 7700 en plus du message de détresse. Si vous êtes déjà en contact et qu'un code vous a été donné, gardez-le sauf demande contraire.</li>
+            <li>Un contrôleur qui ne voit pas votre altitude vous demandera de vérifier que le boîtier est sur ALT.</li>
+        </ul>
+
+        <h2>Pour aller plus loin</h2>
+        <ul class="liens-guides">
+            <li><a href="guide-phraseologie-radio.html"><strong>Phraséologie radio VFR</strong><span>Premier contact, intégration, collationnement et auto-information&nbsp;: les messages types, mot à mot.</span></a></li>
+            <li><a href="guide-espaces-aeriens.html"><strong>Les espaces aériens en France</strong><span>Classes A à G, CTR, TMA, SIV, zones P, R et D&nbsp;: ce que chaque espace demande à un pilote VFR, et où le lire.</span></a></li>
+            <li><a href="guide-preparer-nav-vfr.html"><strong>Préparer une nav VFR de A à Z</strong><span>Météo, NOTAM, route, log de nav, carburant, masse et centrage, performances&nbsp;: l'ordre des étapes, du choix du terrain au GO/NO-GO.</span></a></li>
+        </ul>
+        <p class="question-discord">Une question sur ce guide&nbsp;? <a href="https://meteo-relais.papabear56.workers.dev/discord/rejoindre" target="_blank" rel="noopener">Posez-la sur le serveur Discord de Prévol</a></p>
+    </div>
+
+    <section class="fiche-finale">
+        <div>
+            <h2>Les codes dans votre dossier</h2>
+            <p>Le log de nav de Prévol rappelle les codes 7000, 7600, 7700 et 7500, et la carte affiche les TMZ et RMZ de votre route.</p>
+        </div>
+        <a class="bouton" href="index.html">Ouvrir l'application</a>
+    </section>
+
+</div>
+<footer class="pied">
+    <div class="cadre">
+        <p class="signature">© 2026 PapaBear, Prévol</p>
+        <p>Sources&nbsp;: SERA, AIP France, OACI annexe 10</p>
+        <p><a href="mentions-legales.html">Mentions légales</a> &nbsp;|&nbsp; <a href="confidentialite.html">Politique de confidentialité</a></p>
+        <p class="avertissement">Avertissement&nbsp;: ce guide est fourni à titre pédagogique et ne remplace ni la réglementation en vigueur, ni le manuel de vol de l'avion, ni le jugement du commandant de bord.</p>
+    </div>
+</footer>
+
+</body>
+</html>
