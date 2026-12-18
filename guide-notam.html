@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#F4EEDB">
+<title>Lire un NOTAM : ligne Q, champs A à G, heures UTC | Prévol</title>
+<meta name="description" content="Décoder un NOTAM champ par champ : ligne Q, codes, lieu, heures UTC de début et de fin, limites verticales. Deux exemples et la liste des NOTAM à ne pas rater en VFR.">
+<meta name="robots" content="index, follow">
+<link rel="canonical" href="https://prevol-vfr.fr/guide-notam">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Prévol">
+<meta property="og:title" content="Lire un NOTAM">
+<meta property="og:description" content="Ligne Q, champs A à G, heures UTC et zones activées : le NOTAM décodé champ par champ, avec deux exemples et ceux à ne pas rater en VFR.">
+<meta property="og:url" content="https://prevol-vfr.fr/guide-notam">
+<meta property="og:locale" content="fr_FR">
+<meta property="og:image" content="https://prevol-vfr.fr/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Prévol : lire un NOTAM">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Lire un NOTAM">
+<meta name="twitter:description" content="Ligne Q, champs A à G, heures UTC et zones activées : le NOTAM décodé champ par champ, avec deux exemples et ceux à ne pas rater en VFR.">
+<meta name="twitter:image" content="https://prevol-vfr.fr/og-image.png">
+<link rel="icon" href="favicon.ico" type="image/x-icon">
+<link rel="preload" href="fonts/DMSans-300-700-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/fonts.css?v=1.0">
+<link rel="stylesheet" href="css/chart.css?v=1.376">
+<link rel="stylesheet" href="css/pages.css?v=1.0">
+<style>
+.gd-fig { margin: 18px 0 24px; padding: 14px 12px 10px; border: 1px solid var(--filet-fin); border-radius: 8px; background: var(--papier-bloc); }
+.gd-fig svg { display: block; width: 100%; height: auto; max-width: 620px; margin: 0 auto; }
+.gd-fig figcaption { margin-top: 8px; font-size: 13px; line-height: 1.6; color: var(--muet); text-align: center; }
+.gd-fig text { font-family: 'DM Sans', sans-serif; font-size: 15px; fill: var(--encre); }
+.gd-fig .pt { font-size: 13px; fill: var(--muet); }
+.gd-fig .tr { fill: var(--route); font-weight: 600; }
+.gd-fig .tb { fill: var(--primary); font-weight: 600; }
+.gd-fig .ta { fill: var(--alerte); font-weight: 600; }
+.gd-fig .lr { stroke: var(--route); stroke-width: 3; fill: none; }
+.gd-fig .lb { stroke: var(--primary); stroke-width: 3; fill: none; }
+.gd-fig .la { stroke: var(--alerte); stroke-width: 2.5; fill: none; }
+.gd-fig .lm { stroke: var(--muet); stroke-width: 1.5; fill: none; }
+.gd-fig .tir { stroke-dasharray: 6 5; }
+.gd-fig .avion { fill: var(--primary); }
+.gd-fig .mono { font-family: 'DM Mono', monospace; }
+.gd-fig .pv { fill: var(--ok); font-weight: 600; }
+.gd-fig .lv { stroke: var(--ok); stroke-width: 3; fill: none; }
+@media (max-width: 600px) { .gd-fig { padding: 10px 2px 8px; margin-left: -6px; margin-right: -6px; } }
+</style>
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    { "@type": "Question", "name": "Comment lire un NOTAM ?",
+      "acceptedAnswer": { "@type": "Answer", "text": "Un NOTAM commence par son numéro et son type (N nouveau, R remplacement, C annulation). La ligne Q résume la FIR, le code de l'objet, le trafic concerné, la portée, les limites verticales en FL et la position avec un rayon. Viennent ensuite A) le lieu, B) et C) le début et la fin en UTC, D) les horaires si l'activité n'est pas continue, E) le texte en clair, F) et G) les limites verticales." } },
+    { "@type": "Question", "name": "Les heures des NOTAM sont-elles en heure locale ?",
+      "acceptedAnswer": { "@type": "Answer", "text": "Non, elles sont toujours en UTC, au format AAMMJJhhmm. En France métropolitaine, on ajoute 1 heure en hiver et 2 heures en été pour obtenir l'heure locale." } },
+    { "@type": "Question", "name": "Les NOTAM sont-ils obligatoires pour un vol VFR ?",
+      "acceptedAnswer": { "@type": "Answer", "text": "La règle SERA.2010 b) impose au commandant de bord de prendre connaissance, avant le vol, de tous les renseignements disponibles utiles au vol prévu. Les NOTAM du départ, de la destination, des dégagements et de la route en font partie, en VFR comme en IFR." } }
+  ]
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    { "@type": "ListItem", "position": 1, "name": "Prévol", "item": "https://prevol-vfr.fr/accueil" },
+    { "@type": "ListItem", "position": 2, "name": "Lire un NOTAM" }
+  ]
+}
+</script>
+
+</head>
+<body>
+<a class="saut" href="#contenu">Aller au contenu</a>
+<header class="tete">
+    <div class="cadre">
+        <a class="marque" href="accueil.html"><img src="icon.svg" width="32" height="32" alt="">Prévol</a>
+        <nav aria-label="Navigation principale">
+            <a href="accueil.html#fonctions">Fonctions</a>
+            <a href="accueil.html#guides" class="courant">Guides</a>
+            <a href="accueil.html#communaute">Communauté</a>
+            <a class="bouton" href="index.html">Ouvrir l'application</a>
+        </nav>
+    </div>
+</header>
+<div class="acc-page" id="contenu" role="main">
+
+    <div class="gd-hero">
+        <nav class="ariane" aria-label="Fil d'Ariane"><a href="accueil.html">Prévol</a><span aria-hidden="true">/</span><a href="accueil.html#guides">Guides</a><span aria-hidden="true">/</span><span aria-current="page">Lire un NOTAM</span></nav>
+        <h1>Lire un NOTAM</h1>
+        <p>Un NOTAM est écrit pour les machines autant que pour les pilotes&nbsp;: abréviations, codes et heures UTC. Une fois la structure connue, chaque NOTAM se lit en quelques secondes, et le tri entre ce qui touche votre nav et le reste devient rapide.</p>
+    </div>
+
+    <div class="gd-body">
+
+        <h2>Ce qu'est un NOTAM</h2>
+        <p>Un NOTAM (Notice To Air Missions) signale un changement temporaire&nbsp;: piste fermée, zone réglementée activée, grue près d'un terrain, balise en panne, fréquence modifiée. Les changements plus longs et préparés à l'avance passent en supplément à l'AIP (SUP AIP), qui se consulte au même endroit.</p>
+        <p>La règle <strong>SERA.2010 b)</strong> demande au commandant de bord de prendre connaissance, avant le vol, de tous les renseignements disponibles utiles au vol prévu. Les NOTAM de l'aérodrome de départ, de destination, des dégagements et de la route en font partie.</p>
+
+        <h2>Un NOTAM champ par champ</h2>
+        <p>Exemple fictif, construit pour le guide&nbsp;:</p>
+        <div class="gd-code">A0412/27 NOTAMN<br>
+Q) LFFF/QMRLC/IV/NBO/A/000/999/4845N00206E005<br>
+A) LFPN B) 2701150700 C) 2701151600<br>
+E) RWY 07L/25R CLSD DUE TO WIP.</div>
+        <table class="gd-t">
+            <tr><th>Champ</th><th>Exemple</th><th>Sens</th></tr>
+            <tr><td>Numéro</td><td>A0412/27 NOTAMN</td><td>Série A, NOTAM n°&nbsp;412 de 2027. NOTAMN&nbsp;: nouveau (R remplace un NOTAM, C l'annule)</td></tr>
+            <tr><td>Q) FIR</td><td>LFFF</td><td>Région d'information de vol concernée (ici Paris)</td></tr>
+            <tr><td>Q) code</td><td>QMRLC</td><td>MR&nbsp;: piste, LC&nbsp;: fermée</td></tr>
+            <tr><td>Q) trafic</td><td>IV</td><td>Concerne les vols IFR et VFR</td></tr>
+            <tr><td>Q) objet</td><td>NBO</td><td>Diffusion et usage du NOTAM (briefing, information des exploitants)</td></tr>
+            <tr><td>Q) portée</td><td>A</td><td>A&nbsp;: aérodrome, E&nbsp;: en route, W&nbsp;: avertissement pour la navigation</td></tr>
+            <tr><td>Q) limites</td><td>000/999</td><td>Niveaux inférieur et supérieur, en FL</td></tr>
+            <tr><td>Q) position</td><td>4845N00206E005</td><td>Centre et rayon en NM de la zone touchée</td></tr>
+            <tr><td>A)</td><td>LFPN</td><td>Lieu (code OACI)</td></tr>
+            <tr><td>B) et C)</td><td>2701150700 / 2701151600</td><td>Début et fin, en AAMMJJhhmm UTC&nbsp;: le 15 janvier 2027 de 07h00 à 16h00 UTC</td></tr>
+            <tr><td>E)</td><td>RWY 07L/25R CLSD…</td><td>Texte en clair&nbsp;: piste 07L/25R fermée pour travaux</td></tr>
+        </table>
+        <p>Trois champs apparaissent selon les cas. D) donne les horaires quand l'activité n'est pas continue entre B et C. F) et G) donnent les limites verticales exactes, en pieds ou en FL, quand la ligne Q ne suffit pas. Un champ C) terminé par EST indique une fin estimée&nbsp;; PERM, un changement permanent en attente de publication dans l'AIP.</p>
+        <div class="gd-tip">Toutes les heures sont en UTC. En France métropolitaine, ajoutez 1 heure en hiver et 2 heures en été pour l'heure locale. Une zone active « de 0800 à 1700 » en été l'est donc de 10h00 à 19h00 à votre montre.</div>
+
+        <h2>Une zone activée</h2>
+        <p>Deuxième exemple fictif&nbsp;:</p>
+        <div class="gd-code">Q) LFRR/QRTCA/IV/BO/W/000/045/4743N00244W010<br>
+A) LFRR B) 2701200800 C) 2701201700<br>
+E) ZONE REGLEMENTEE TEMPORAIRE ACTIVE, RAYON 10NM AUTOUR DE 4743N 00244W.<br>
+F) SFC G) 4500FT AMSL</div>
+        <p>RT&nbsp;: zone réglementée temporaire, CA&nbsp;: activée. La zone s'étend du sol à 4&nbsp;500&nbsp;ft au-dessus du niveau de la mer, sur 10&nbsp;NM de rayon, le 20 janvier de 08h00 à 17h00 UTC. Une nav qui passe dans ce cylindre à ces heures doit être détournée, ou obtenir la clairance prévue par le texte.</p>
+
+        <h2>Ceux qu'il ne faut pas rater</h2>
+        <ul>
+            <li>Les fermetures de piste et de terrain, au départ, à destination et sur les dégagements.</li>
+            <li>Les zones réglementées ou dangereuses activées sur la route, avec leurs heures et leurs limites verticales.</li>
+            <li>Le réseau très basse altitude de la Défense (RTBA)&nbsp;: son activité se consulte chaque jour sur le service AZBA du SIA.</li>
+            <li>Les obstacles nouveaux (grues, éoliennes) près des terrains et le long de la route si vous volez bas.</li>
+            <li>Les changements de fréquence et les pannes de moyens radio que vous comptiez utiliser.</li>
+            <li>Les manifestations aériennes et les vols de voltige, qui créent des zones temporaires.</li>
+        </ul>
+
+        <h2>Où les consulter</h2>
+        <p>En France, les NOTAM et SUP AIP officiels sont publiés par le SIA, consultables sur son service SOFIA Briefing, par aérodrome ou le long d'une route. Demandez un briefing sur un couloir assez large autour de votre trajet, et sur une tranche d'heures qui couvre un départ retardé.</p>
+
+        <h2>Pour aller plus loin</h2>
+        <ul class="liens-guides">
+            <li><a href="guide-carte-vac.html"><strong>Lire une carte VAC</strong><span>Fréquences, points d'entrée, tour de piste et consignes&nbsp;: la carte d'approche à vue lue page par page avant d'arriver.</span></a></li>
+            <li><a href="guide-log-de-nav.html"><strong>Préparer un log de nav</strong><span>Route, déclinaison, dérive, cap, vitesse sol et temps estimé&nbsp;: la méthode pas à pas, avec un tronçon calculé de bout en bout.</span></a></li>
+            <li><a href="guide-fenetre-vfr.html"><strong>La fenêtre VFR</strong><span>Visibilité et plafond minimum par espace aérien, les marges à garder au-dessus, et la méthode pour vérifier la fenêtre du jour.</span></a></li>
+        </ul>
+        <p class="question-discord">Une question sur ce guide&nbsp;? <a href="https://meteo-relais.papabear56.workers.dev/discord/rejoindre" target="_blank" rel="noopener">Posez-la sur le serveur Discord de Prévol</a></p>
+    </div>
+
+    <section class="fiche-finale">
+        <div>
+            <h2>Les NOTAM de votre nav</h2>
+            <p>Prévol récupère les NOTAM des terrains et de la route, les classe par lieu, convertit les heures en heure locale et les joint au dossier de vol PDF.</p>
+        </div>
+        <a class="bouton" href="index.html">Ouvrir l'application</a>
+    </section>
+
+</div>
+<footer class="pied">
+    <div class="cadre">
+        <p class="signature">© 2026 PapaBear, Prévol</p>
+        <p>Sources&nbsp;: SERA.2010 b), OACI annexe 15 et Doc 8126, SIA</p>
+        <p><a href="mentions-legales.html">Mentions légales</a> &nbsp;|&nbsp; <a href="confidentialite.html">Politique de confidentialité</a></p>
+        <p class="avertissement">Avertissement&nbsp;: ce guide est fourni à titre pédagogique et ne remplace ni la réglementation en vigueur, ni le manuel de vol de l'avion, ni le jugement du commandant de bord.</p>
+    </div>
+</footer>
+
+</body>
+</html>
