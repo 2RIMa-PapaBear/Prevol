@@ -27,34 +27,7 @@
 <link rel="stylesheet" href="css/fonts.css?v=1.0">
 <link rel="stylesheet" href="css/chart.css?v=1.376">
 <link rel="stylesheet" href="css/pages.css?v=1.0">
-<style>
-.gd-fig { margin: 18px 0 24px; padding: 14px 12px 10px; border: 1px solid var(--filet-fin); border-radius: 8px; background: var(--papier-bloc); }
-.gd-fig svg { display: block; width: 100%; height: auto; max-width: 620px; margin: 0 auto; }
-.gd-fig figcaption { margin-top: 8px; font-size: 13px; line-height: 1.6; color: var(--muet); text-align: center; }
-.gd-fig text { font-family: 'DM Sans', sans-serif; font-size: 15px; fill: var(--encre); }
-.gd-fig .pt { font-size: 13px; fill: var(--muet); }
-.gd-fig .tr { fill: var(--route); font-weight: 600; }
-.gd-fig .tb { fill: var(--primary); font-weight: 600; }
-.gd-fig .ta { fill: var(--alerte); font-weight: 600; }
-.gd-fig .lr { stroke: var(--route); stroke-width: 3; fill: none; }
-.gd-fig .lb { stroke: var(--primary); stroke-width: 3; fill: none; }
-.gd-fig .la { stroke: var(--alerte); stroke-width: 2.5; fill: none; }
-.gd-fig .lm { stroke: var(--muet); stroke-width: 1.5; fill: none; }
-.gd-fig .tir { stroke-dasharray: 6 5; }
-.gd-fig .avion { fill: var(--primary); }
-.gd-vac { position: relative; max-width: 620px; margin: 0 auto; }
-.gd-vac img { display: block; width: 100%; height: auto; border: 1px solid var(--filet-fin); }
-.gd-fig .gd-vac svg { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; margin: 0; }
-.gd-fig .badge circle { fill: var(--route); stroke: #fff; stroke-width: 3; }
-.gd-fig .gd-vac .badge text { fill: #fff; font-size: 24px; font-weight: 700; text-anchor: middle; }
-.gd-legende { max-width: 620px; margin: 12px auto 0; padding-left: 22px; }
-.gd-body .gd-legende li { font-size: 14px; line-height: 1.6; margin-bottom: 4px; }
-.gd-legende li::marker { color: var(--route); font-weight: 700; }
-.gd-fig .mono { font-family: 'DM Mono', monospace; }
-.gd-fig .pv { fill: var(--ok); font-weight: 600; }
-.gd-fig .lv { stroke: var(--ok); stroke-width: 3; fill: none; }
-@media (max-width: 600px) { .gd-fig { padding: 10px 2px 8px; margin-left: -6px; margin-right: -6px; } }
-</style>
+<link rel="stylesheet" href="css/guides.css?v=1.0">
 
 <script type="application/ld+json">
 {
@@ -325,7 +298,7 @@ Temps (min) = distance (NM) × 60 ÷ Vs</div>
            <strong>Vannes → Cherbourg</strong> en DR400, par trois points tournants. Chaque colonne
            reprend une étape de ce guide.</p>
         <figure class="gd-fig">
-            <div class="gd-vac">
+            <div class="gd-vac gd-vac--grand">
                 <img src="assets/guides/log-de-nav-prevol.jpg" width="933" height="861" loading="lazy" decoding="async" alt="Première page d'un log de nav imprimé par Prévol pour une navigation de Vannes à Cherbourg : en-tête, paramètres du jour et tableau des tronçons">
                 <svg viewBox="0 0 933 861" preserveAspectRatio="none" aria-hidden="true">
                     <g class="badge"><circle cx="145" cy="530" r="19"/><text x="145" y="538">1</text></g>

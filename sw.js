@@ -259,6 +259,7 @@ const PRECACHE = [
     'css/accueil.css',
     'css/chart.css',
     'css/fonts.css',
+    'css/guides.css',
     'css/pages.css',
     'css/style.css',
     'css/wind-compass-styles.css',

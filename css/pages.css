@@ -1,11 +1,12 @@
 .saut, .tete, .pied, .ariane, .bouton {
-    --encre: #16181D;
-    --encre-2: #3B4049;
-    --muet: #626874;
-    --bleu: #1E40AF;
+    --encre: #101828;
+    --encre-2: #1D2939;
+    --muet: #475467;
+    --bleu: #174294;
     --stylo-rouge: #D0241A;
-    --papier: #FFFFFF;
+    --papier: #F4F1EA;
     --blanc: #FFFFFF;
+    --route: #C2185B;
     --bandeau: #E9EDF5;
     --filet: rgb(22 24 29 / 0.16);
     --tricolore: linear-gradient(90deg, #1E40AF 0%, #FFFFFF 50%, #D52B1E 100%);
@@ -19,12 +20,14 @@
 
 .tete { padding-top: 4px; background: var(--tricolore) top / 100% 4px no-repeat, var(--papier); border-bottom: 1.5px solid var(--encre); }
 .tete .cadre { display: flex; align-items: center; gap: 24px; min-height: 60px; }
-.marque { display: flex; align-items: center; gap: 10px; color: var(--encre); text-decoration: none; font-weight: 600; font-size: 20px; }
+.marque { display: flex; align-items: center; gap: 10px; color: var(--encre); text-decoration: none; font-weight: 800; font-size: 21px; letter-spacing: -0.01em; }
 .marque img { width: 32px; height: 32px; display: block; }
 .tete nav { margin-left: auto; display: flex; align-items: center; gap: 24px; }
 .tete nav a { color: var(--encre-2); text-decoration: none; font-size: 15px; }
 .tete nav a:hover, .tete nav a.courant { color: var(--encre); text-decoration: underline; text-underline-offset: 4px; }
 .tete nav .bouton, .tete nav .bouton:hover { color: var(--blanc); text-decoration: none; }
+.tete nav .bouton { background: var(--route); border-color: var(--route); }
+.tete nav .bouton:hover { background: var(--encre); border-color: var(--encre); }
 
 .bouton {
     display: inline-flex; align-items: center; justify-content: center; min-height: 44px;
@@ -38,15 +41,15 @@
 .bouton--discret:hover { background: var(--bandeau); color: var(--encre); border-color: var(--encre); }
 .tete .bouton { min-height: 38px; padding: 8px 14px; font-size: 14px; }
 
-.ariane { margin: 0 0 20px; font-size: 14px; color: var(--muet); }
+.ariane { margin: 0 0 20px; font-family: 'DM Mono', monospace; font-size: 13px; color: var(--muet); }
 .ariane a { color: var(--encre-2); text-decoration: underline; text-decoration-color: var(--filet); text-underline-offset: 4px; }
 .ariane a:hover { color: var(--encre); text-decoration-color: currentColor; }
 .ariane span[aria-hidden] { margin: 0 6px; }
 
 .liens-guides, .question-discord, .fiche-finale {
-    --encre: #16181D;
-    --encre-2: #3B4049;
-    --bleu: #1E40AF;
+    --encre: #101828;
+    --encre-2: #1D2939;
+    --bleu: #174294;
     --papier: #FFFFFF;
     --filet: rgb(22 24 29 / 0.16);
 }

@@ -336,3 +336,24 @@ table.gd-t { background: var(--papier); border: 1.5px solid var(--encre); }
 .gd-t--texte { table-layout: fixed; }
 .gd-t--texte td:first-child { font-family: inherit; white-space: normal; width: auto; }
 /* Rappel Discord en fin de guide */
+/* Couche « carte aéro » (refonte 12/2026) : fond papier uni, encre, titres Archivo 800,
+   magenta de la route pour l'action et les accents. Les captures de l'appli font l'image. */
+:root {
+    --papier: #F4F1EA;
+    --papier-2: #ECE7DC;
+    --papier-bloc: #FFFFFF;
+    --encre: #101828;
+    --encre-2: #1D2939;
+    --muet: #475467;
+    --filet: rgba(16, 24, 40, 0.18);
+    --filet-fin: rgba(16, 24, 40, 0.10);
+    --route: #C2185B;
+    --magenta: #C2185B;
+    --primary: #174294;
+    --rgb-papier: 244 241 234;
+}
+body { background: var(--papier); }
+.gd-hero h1 { font-weight: 800; letter-spacing: -0.03em; }
+.gd-hero p { color: var(--encre-2); }
+.gd-body h2, .leg-body h2 { font-weight: 800; letter-spacing: -0.025em; }
+.gd-tip { background: var(--papier-bloc); border-left: 1.5px solid var(--encre); border-top: 3px solid var(--route); }
