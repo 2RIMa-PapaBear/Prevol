@@ -91,6 +91,7 @@ a { color: var(--bleu); }
 .section { padding-top: clamp(64px, 8vw, 104px); }
 .titre-section { margin: 0; max-width: 24ch; font-size: clamp(28px, 3.4vw, 40px); line-height: 1.06; font-weight: 600; letter-spacing: -0.02em; text-wrap: balance; }
 .intro { margin: 12px 0 0; max-width: 62ch; color: var(--encre-2); font-size: 17px; }
+#guides .intro { max-width: none; }
 
 .checklist { margin-top: 32px; background: var(--papier); border: 1.5px solid var(--trait); }
 .phase-bandeau { display: flex; align-items: baseline; gap: 16px; padding: 8px 16px; background: var(--encre); color: var(--blanc); }
