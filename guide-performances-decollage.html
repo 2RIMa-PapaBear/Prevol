@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#F4EEDB">
+<title>Performances au décollage et à l'atterrissage : calcul VFR | Prévol</title>
+<meta name="description" content="Calculer les distances de décollage et d'atterrissage : altitude-pression, densité-altitude, masse, vent, pente, piste en herbe, lecture de l'abaque du manuel et marges.">
+<meta name="robots" content="index, follow">
+<link rel="canonical" href="https://prevol-vfr.fr/guide-performances-decollage">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Prévol">
+<meta property="og:title" content="Performances au décollage et à l'atterrissage">
+<meta property="og:description" content="Altitude-pression, densité-altitude, masse, vent, pente et herbe : lire l'abaque du manuel et garder une marge, avec un exemple.">
+<meta property="og:url" content="https://prevol-vfr.fr/guide-performances-decollage">
+<meta property="og:locale" content="fr_FR">
+<meta property="og:image" content="https://prevol-vfr.fr/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Prévol : les performances au décollage">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Performances au décollage et à l'atterrissage">
+<meta name="twitter:description" content="Altitude-pression, densité-altitude, masse, vent, pente et herbe : lire l'abaque du manuel et garder une marge, avec un exemple.">
+<meta name="twitter:image" content="https://prevol-vfr.fr/og-image.png">
+<link rel="icon" href="favicon.ico" type="image/x-icon">
+<link rel="preload" href="fonts/DMSans-300-700-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/fonts.css?v=1.0">
+<link rel="stylesheet" href="css/chart.css?v=1.376">
+<link rel="stylesheet" href="css/pages.css?v=1.0">
+<style>
+.gd-fig { margin: 18px 0 24px; padding: 14px 12px 10px; border: 1px solid var(--filet-fin); border-radius: 8px; background: var(--papier-bloc); }
+.gd-fig svg { display: block; width: 100%; height: auto; max-width: 620px; margin: 0 auto; }
+.gd-fig figcaption { margin-top: 8px; font-size: 13px; line-height: 1.6; color: var(--muet); text-align: center; }
+.gd-fig text { font-family: 'DM Sans', sans-serif; font-size: 15px; fill: var(--encre); }
+.gd-fig .pt { font-size: 13px; fill: var(--muet); }
+.gd-fig .tr { fill: var(--route); font-weight: 600; }
+.gd-fig .tb { fill: var(--primary); font-weight: 600; }
+.gd-fig .ta { fill: var(--alerte); font-weight: 600; }
+.gd-fig .lr { stroke: var(--route); stroke-width: 3; fill: none; }
+.gd-fig .lb { stroke: var(--primary); stroke-width: 3; fill: none; }
+.gd-fig .la { stroke: var(--alerte); stroke-width: 2.5; fill: none; }
+.gd-fig .lm { stroke: var(--muet); stroke-width: 1.5; fill: none; }
+.gd-fig .tir { stroke-dasharray: 6 5; }
+.gd-fig .avion { fill: var(--primary); }
+.gd-fig .mono { font-family: 'DM Mono', monospace; }
+.gd-fig .pv { fill: var(--ok); font-weight: 600; }
+.gd-fig .lv { stroke: var(--ok); stroke-width: 3; fill: none; }
+@media (max-width: 600px) { .gd-fig { padding: 10px 2px 8px; margin-left: -6px; margin-right: -6px; } }
+</style>
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    { "@type": "Question", "name": "Comment calculer l'altitude-pression ?",
+      "acceptedAnswer": { "@type": "Answer", "text": "On ajoute à l'altitude du terrain environ 28 ft par hectopascal d'écart entre 1013 et le QNH : altitude-pression ≈ altitude terrain + (1013 − QNH) × 28. Avec un terrain à 1 500 ft et un QNH de 1003, on obtient environ 1 780 ft." } },
+    { "@type": "Question", "name": "Qu'est-ce que la densité-altitude ?",
+      "acceptedAnswer": { "@type": "Answer", "text": "C'est l'altitude à laquelle l'atmosphère standard aurait la même densité que l'air du jour. Elle se calcule à partir de l'altitude-pression en ajoutant environ 120 ft par degré au-dessus de la température standard. Plus elle est haute, plus l'avion a besoin de piste pour décoller." } },
+    { "@type": "Question", "name": "Faut-il ajouter une marge aux distances du manuel de vol ?",
+      "acceptedAnswer": { "@type": "Answer", "text": "Oui. Les distances du manuel sont obtenues dans des conditions idéales. Il faut appliquer les corrections indiquées pour l'herbe, la pente et le vent, puis garder une marge, souvent d'au moins un tiers, avant de comparer à la distance disponible de la piste." } }
+  ]
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    { "@type": "ListItem", "position": 1, "name": "Prévol", "item": "https://prevol-vfr.fr/accueil" },
+    { "@type": "ListItem", "position": 2, "name": "Performances au décollage et à l'atterrissage" }
+  ]
+}
+</script>
+
+</head>
+<body>
+<a class="saut" href="#contenu">Aller au contenu</a>
+<header class="tete">
+    <div class="cadre">
+        <a class="marque" href="accueil.html"><img src="icon.svg" width="32" height="32" alt="">Prévol</a>
+        <nav aria-label="Navigation principale">
+            <a href="accueil.html#fonctions">Fonctions</a>
+            <a href="accueil.html#guides" class="courant">Guides</a>
+            <a href="accueil.html#communaute">Communauté</a>
+            <a class="bouton" href="index.html">Ouvrir l'application</a>
+        </nav>
+    </div>
+</header>
+<div class="acc-page" id="contenu" role="main">
+
+    <div class="gd-hero">
+        <nav class="ariane" aria-label="Fil d'Ariane"><a href="accueil.html">Prévol</a><span aria-hidden="true">/</span><a href="accueil.html#guides">Guides</a><span aria-hidden="true">/</span><span aria-current="page">Performances au décollage et à l'atterrissage</span></nav>
+        <h1>Performances au décollage et à l'atterrissage</h1>
+        <p>Une piste qui suffit largement un matin d'hiver peut devenir trop courte un après-midi d'été avec quatre personnes à bord. Le calcul de performances se fait à chaque vol où la marge n'est pas évidente, avec le manuel de vol et la météo du jour.</p>
+    </div>
+
+    <div class="gd-body">
+
+        <h2>Ce qui allonge les distances</h2>
+        <table class="gd-t">
+            <tr><th>Facteur</th><th>Effet</th></tr>
+            <tr><td>Masse</td><td>Plus l'avion est lourd, plus il lui faut de piste pour décoller et pour s'arrêter</td></tr>
+            <tr><td>Altitude du terrain</td><td>L'air moins dense réduit la puissance du moteur et la portance</td></tr>
+            <tr><td>Température</td><td>Même effet que l'altitude&nbsp;: un jour chaud, l'avion se comporte comme sur un terrain plus haut</td></tr>
+            <tr><td>Vent</td><td>Le vent de face raccourcit les distances, le vent arrière les allonge fortement</td></tr>
+            <tr><td>Pente</td><td>Une piste montante allonge le décollage et raccourcit l'atterrissage</td></tr>
+            <tr><td>Surface</td><td>L'herbe, surtout haute ou mouillée, allonge le décollage&nbsp;; l'herbe mouillée allonge aussi le freinage</td></tr>
+        </table>
+
+        <h2>Altitude-pression et densité-altitude</h2>
+        <p>Les abaques du manuel de vol se lisent avec l'altitude-pression et la température. L'altitude-pression se calcule à partir de l'altitude du terrain et du QNH&nbsp;:</p>
+        <div class="gd-code">altitude-pression ≈ altitude du terrain + (1013 − QNH) × 28 ft</div>
+        <p>La densité-altitude ajoute l'effet de la température. En atmosphère standard, il fait 15&nbsp;°C au niveau de la mer et la température baisse de 2&nbsp;°C par 1&nbsp;000&nbsp;ft. Chaque degré au-dessus de cette température standard ajoute environ 120&nbsp;ft&nbsp;:</p>
+        <div class="gd-code">densité-altitude ≈ altitude-pression + 120 × (température − température standard)</div>
+
+        <h2>Exemple</h2>
+        <p>Terrain à 1&nbsp;500&nbsp;ft, QNH 1003&nbsp;hPa, 30&nbsp;°C en été.</p>
+        <table class="gd-t">
+            <tr><th>Étape</th><th>Calcul</th><th>Résultat</th></tr>
+            <tr><td>Altitude-pression</td><td>1&nbsp;500 + (1013 − 1003) × 28</td><td>1&nbsp;780&nbsp;ft</td></tr>
+            <tr><td>Température standard</td><td>15 − 2 × 1,78</td><td>11&nbsp;°C</td></tr>
+            <tr><td>Densité-altitude</td><td>1&nbsp;780 + 120 × (30 − 11)</td><td>≈ 4&nbsp;000&nbsp;ft</td></tr>
+        </table>
+        <p>Ce jour-là, l'avion se comporte comme sur un terrain à 4&nbsp;000&nbsp;ft. Sur un avion léger à moteur atmosphérique, la distance de décollage peut augmenter de plus d'un tiers par rapport à une matinée fraîche au même endroit.</p>
+
+        <h2>Lire l'abaque du manuel</h2>
+        <p>Le manuel donne les distances sous forme de tableau ou d'abaque, en fonction de l'altitude-pression, de la température, de la masse et du vent. Prenez la distance de passage des 15&nbsp;m (50&nbsp;ft), pas seulement le roulement, et comparez-la à la distance disponible publiée sur la carte VAC. Lisez aussi les notes du tableau&nbsp;: elles disent souvent comment le vent est déjà pris en compte, et quelles corrections appliquer pour l'herbe ou la pente.</p>
+        <div class="gd-tip">Les chiffres du manuel ont été obtenus avec un avion neuf, un pilote d'essai et une technique précise. Gardez une marge&nbsp;: beaucoup de pilotes et d'aéroclubs majorent les distances du manuel d'au moins un tiers avant de les comparer à la piste.</div>
+
+        <h2>Décider avant de rouler</h2>
+        <ul>
+            <li>Choisissez un point sur la piste où l'avion doit avoir atteint une vitesse donnée. S'il n'y est pas, on interrompt le décollage.</li>
+            <li>Sur une piste courte un jour chaud, décollez tôt le matin, réduisez la masse ou le carburant, ou changez de terrain.</li>
+            <li>Faites le calcul pour l'arrivée et pour le dégagement aussi&nbsp;: un terrain d'altitude l'après-midi est le cas le plus défavorable.</li>
+        </ul>
+
+        <h2>Pour aller plus loin</h2>
+        <ul class="liens-guides">
+            <li><a href="guide-masse-centrage.html"><strong>Masse et centrage</strong><span>Masses, bras de levier, moments et enveloppe de centrage&nbsp;: le calcul d'un avion léger avec un exemple chiffré, au départ et à l'arrivée.</span></a></li>
+            <li><a href="guide-vent-traversier.html"><strong>Calculer le vent traversier</strong><span>Composante de travers et de face, règle de l'horloge, rafales et vent arrière&nbsp;: le calcul avant de choisir sa piste.</span></a></li>
+            <li><a href="guide-carte-vac.html"><strong>Lire une carte VAC</strong><span>Fréquences, points d'entrée, tour de piste et consignes&nbsp;: la carte d'approche à vue lue page par page avant d'arriver.</span></a></li>
+        </ul>
+        <p class="question-discord">Une question sur ce guide&nbsp;? <a href="https://meteo-relais.papabear56.workers.dev/discord/rejoindre" target="_blank" rel="noopener">Posez-la sur le serveur Discord de Prévol</a></p>
+    </div>
+
+    <section class="fiche-finale">
+        <div>
+            <h2>Les performances dans votre briefing</h2>
+            <p>Prévol calcule l'altitude-pression et la densité-altitude du jour pour chaque terrain, et compare les distances de l'avion choisi aux pistes disponibles.</p>
+        </div>
+        <a class="bouton" href="index.html">Ouvrir l'application</a>
+    </section>
+
+</div>
+<footer class="pied">
+    <div class="cadre">
+        <p class="signature">© 2026 PapaBear, Prévol</p>
+        <p>Sources&nbsp;: manuel de vol de l'avion, atmosphère type OACI</p>
+        <p><a href="mentions-legales.html">Mentions légales</a> &nbsp;|&nbsp; <a href="confidentialite.html">Politique de confidentialité</a></p>
+        <p class="avertissement">Avertissement&nbsp;: ce guide est fourni à titre pédagogique et ne remplace ni la réglementation en vigueur, ni le manuel de vol de l'avion, ni le jugement du commandant de bord.</p>
+    </div>
+</footer>
+
+</body>
+</html>

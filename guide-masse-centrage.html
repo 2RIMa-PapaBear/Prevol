@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#F4EEDB">
+<title>Masse et centrage avion : calcul et exemple chiffré | Prévol</title>
+<meta name="description" content="Calculer la masse et le centrage d'un avion léger : bras de levier, moments, centre de gravité, enveloppe, carburant en kg, vérification à l'arrivée. Exemple chiffré.">
+<meta name="robots" content="index, follow">
+<link rel="canonical" href="https://prevol-vfr.fr/guide-masse-centrage">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Prévol">
+<meta property="og:title" content="Masse et centrage">
+<meta property="og:description" content="Bras de levier, moments, centre de gravité et enveloppe : le calcul de masse et centrage d'un avion léger, avec un exemple chiffré au départ et à l'arrivée.">
+<meta property="og:url" content="https://prevol-vfr.fr/guide-masse-centrage">
+<meta property="og:locale" content="fr_FR">
+<meta property="og:image" content="https://prevol-vfr.fr/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Prévol : calculer masse et centrage">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Masse et centrage">
+<meta name="twitter:description" content="Bras de levier, moments, centre de gravité et enveloppe : le calcul de masse et centrage d'un avion léger, avec un exemple chiffré au départ et à l'arrivée.">
+<meta name="twitter:image" content="https://prevol-vfr.fr/og-image.png">
+<link rel="icon" href="favicon.ico" type="image/x-icon">
+<link rel="preload" href="fonts/DMSans-300-700-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/fonts.css?v=1.0">
+<link rel="stylesheet" href="css/chart.css?v=1.376">
+<link rel="stylesheet" href="css/pages.css?v=1.0">
+<style>
+.gd-fig { margin: 18px 0 24px; padding: 14px 12px 10px; border: 1px solid var(--filet-fin); border-radius: 8px; background: var(--papier-bloc); }
+.gd-fig svg { display: block; width: 100%; height: auto; max-width: 620px; margin: 0 auto; }
+.gd-fig figcaption { margin-top: 8px; font-size: 13px; line-height: 1.6; color: var(--muet); text-align: center; }
+.gd-fig text { font-family: 'DM Sans', sans-serif; font-size: 15px; fill: var(--encre); }
+.gd-fig .pt { font-size: 13px; fill: var(--muet); }
+.gd-fig .tr { fill: var(--route); font-weight: 600; }
+.gd-fig .tb { fill: var(--primary); font-weight: 600; }
+.gd-fig .ta { fill: var(--alerte); font-weight: 600; }
+.gd-fig .lr { stroke: var(--route); stroke-width: 3; fill: none; }
+.gd-fig .lb { stroke: var(--primary); stroke-width: 3; fill: none; }
+.gd-fig .la { stroke: var(--alerte); stroke-width: 2.5; fill: none; }
+.gd-fig .lm { stroke: var(--muet); stroke-width: 1.5; fill: none; }
+.gd-fig .tir { stroke-dasharray: 6 5; }
+.gd-fig .avion { fill: var(--primary); }
+.gd-fig .mono { font-family: 'DM Mono', monospace; }
+.gd-fig .pv { fill: var(--ok); font-weight: 600; }
+.gd-fig .lv { stroke: var(--ok); stroke-width: 3; fill: none; }
+@media (max-width: 600px) { .gd-fig { padding: 10px 2px 8px; margin-left: -6px; margin-right: -6px; } }
+</style>
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    { "@type": "Question", "name": "Comment calculer le centrage d'un avion ?",
+      "acceptedAnswer": { "@type": "Answer", "text": "On multiplie chaque masse (avion vide, occupants, bagages, carburant) par son bras de levier donné dans le manuel de vol pour obtenir son moment. Le centre de gravité est la somme des moments divisée par la masse totale. Il doit se trouver entre les limites avant et arrière du manuel, au décollage comme à l'atterrissage." } },
+    { "@type": "Question", "name": "Combien pèse un litre d'essence avion ?",
+      "acceptedAnswer": { "@type": "Answer", "text": "Un litre d'AVGAS 100LL pèse environ 0,72 kg. 100 litres représentent donc environ 72 kg dans le calcul de masse et centrage." } },
+    { "@type": "Question", "name": "Pourquoi refaire le centrage à l'arrivée ?",
+      "acceptedAnswer": { "@type": "Answer", "text": "Le carburant consommé change la masse et déplace le centre de gravité. Selon la position des réservoirs, un avion bien centré au départ peut sortir des limites à l'arrivée. Le calcul se fait donc pour les deux situations." } }
+  ]
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    { "@type": "ListItem", "position": 1, "name": "Prévol", "item": "https://prevol-vfr.fr/accueil" },
+    { "@type": "ListItem", "position": 2, "name": "Masse et centrage" }
+  ]
+}
+</script>
+
+</head>
+<body>
+<a class="saut" href="#contenu">Aller au contenu</a>
+<header class="tete">
+    <div class="cadre">
+        <a class="marque" href="accueil.html"><img src="icon.svg" width="32" height="32" alt="">Prévol</a>
+        <nav aria-label="Navigation principale">
+            <a href="accueil.html#fonctions">Fonctions</a>
+            <a href="accueil.html#guides" class="courant">Guides</a>
+            <a href="accueil.html#communaute">Communauté</a>
+            <a class="bouton" href="index.html">Ouvrir l'application</a>
+        </nav>
+    </div>
+</header>
+<div class="acc-page" id="contenu" role="main">
+
+    <div class="gd-hero">
+        <nav class="ariane" aria-label="Fil d'Ariane"><a href="accueil.html">Prévol</a><span aria-hidden="true">/</span><a href="accueil.html#guides">Guides</a><span aria-hidden="true">/</span><span aria-current="page">Masse et centrage</span></nav>
+        <h1>Masse et centrage</h1>
+        <p>Un avion trop lourd décolle long et monte mal. Un avion mal centré peut devenir difficile, voire impossible, à piloter. Le calcul prend cinq minutes avec le manuel de vol et la fiche de pesée.</p>
+    </div>
+
+    <div class="gd-body">
+
+        <h2>Deux vérifications</h2>
+        <p>La première porte sur la masse&nbsp;: l'avion chargé ne doit pas dépasser la masse maximale au décollage du manuel de vol. La seconde porte sur le centrage&nbsp;: le centre de gravité doit tomber entre deux limites, avant et arrière. Un avion centré trop avant manque d'autorité à la profondeur pour l'arrondi. Trop arrière, il devient instable et peut ne plus sortir d'un décrochage.</p>
+
+        <h2>Bras de levier et moment</h2>
+        <p>Chaque charge est placée à une distance d'un point de référence choisi par le constructeur&nbsp;: c'est son bras de levier. Le moment est la masse multipliée par ce bras. Le centre de gravité de l'avion chargé vaut la somme des moments divisée par la masse totale.</p>
+        <div class="gd-code">centre de gravité = somme des (masse × bras) ÷ masse totale</div>
+        <p>Les bras se trouvent dans le manuel de vol, section masse et centrage. La masse à vide et son bras viennent de la dernière fiche de pesée de l'avion, pas d'un avion du même type.</p>
+
+        <h2>Exemple chiffré</h2>
+        <p>Avion fictif&nbsp;: masse maximale 1&nbsp;000&nbsp;kg, centrage autorisé entre 0,90 et 1,15&nbsp;m. Deux personnes à l'avant, un passager à l'arrière, 20&nbsp;kg de bagages et 100&nbsp;litres d'essence (densité 0,72).</p>
+        <table class="gd-t">
+            <tr><th>Poste</th><th>Masse</th><th>Bras</th><th>Moment</th></tr>
+            <tr><td>Avion vide</td><td>620&nbsp;kg</td><td>0,90&nbsp;m</td><td>558,0</td></tr>
+            <tr><td>Places avant</td><td>160&nbsp;kg</td><td>0,95&nbsp;m</td><td>152,0</td></tr>
+            <tr><td>Place arrière</td><td>70&nbsp;kg</td><td>1,85&nbsp;m</td><td>129,5</td></tr>
+            <tr><td>Bagages</td><td>20&nbsp;kg</td><td>2,40&nbsp;m</td><td>48,0</td></tr>
+            <tr><td>Carburant 100&nbsp;L</td><td>72&nbsp;kg</td><td>1,10&nbsp;m</td><td>79,2</td></tr>
+            <tr><td>Total au décollage</td><td>942&nbsp;kg</td><td>1,026&nbsp;m</td><td>966,7</td></tr>
+        </table>
+        <p>942&nbsp;kg sous les 1&nbsp;000&nbsp;kg, centre de gravité à 1,026&nbsp;m entre 0,90 et 1,15&nbsp;: le chargement est bon au décollage.</p>
+        <figure class="gd-fig">
+            <svg viewBox="0 0 560 150" role="img" aria-label="Échelle de centrage de 0,90 à 1,15 mètre : centre de gravité à 1,026 mètre au décollage et 1,023 mètre à l'arrivée, dans les limites">
+                <line class="lm" x1="60" y1="80" x2="500" y2="80"/>
+                <rect x="60" y="66" width="440" height="28" style="fill:var(--ok);opacity:.18"/>
+                <line class="la" x1="60" y1="56" x2="60" y2="104"/>
+                <line class="la" x1="500" y1="56" x2="500" y2="104"/>
+                <text class="ta" x="60" y="124" text-anchor="middle">0,90 m</text>
+                <text class="ta" x="500" y="124" text-anchor="middle">1,15 m</text>
+                <text class="pt" x="60" y="44" text-anchor="middle">limite avant</text>
+                <text class="pt" x="500" y="44" text-anchor="middle">limite arrière</text>
+                <circle cx="282" cy="80" r="7" style="fill:var(--primary)"/>
+                <text class="tb" x="290" y="54">décollage 1,026</text>
+                <circle cx="276" cy="80" r="5" style="fill:var(--route)"/>
+                <text class="tr" x="240" y="118" text-anchor="end">arrivée 1,023</text>
+            </svg>
+            <figcaption>Le centre de gravité de l'exemple, au décollage et à l'arrivée, sur la plage autorisée.</figcaption>
+        </figure>
+
+        <h2>Refaire le calcul à l'arrivée</h2>
+        <p>Le carburant brûlé fait bouger le centre de gravité. Après 60&nbsp;litres consommés (43,2&nbsp;kg), l'avion de l'exemple pèse 898,8&nbsp;kg pour un moment de 919,2&nbsp;: centre de gravité à 1,023&nbsp;m. Ici le déplacement est faible parce que le réservoir est proche du centre de gravité. Sur un avion dont les réservoirs sont loin devant ou derrière, le centrage à l'arrivée peut sortir des limites alors qu'il était bon au départ&nbsp;: les deux points se vérifient.</p>
+
+        <h2>Les pièges classiques</h2>
+        <ul>
+            <li>Les masses réelles des passagers et des bagages, pesés si possible. Une estimation optimiste de 10&nbsp;kg par personne fait vite 30&nbsp;kg sur un avion plein.</li>
+            <li>Le carburant se compte en kilogrammes&nbsp;: 100&nbsp;litres d'essence pèsent 72&nbsp;kg, pas 100.</li>
+            <li>Un avion plein devant, sans passager arrière, peut sortir par la limite avant. Un avion chargé à l'arrière avec peu d'essence peut sortir par la limite arrière.</li>
+            <li>Masse et centrage se vérifient séparément. Avec deux passagers de 75&nbsp;kg à l'arrière et 50&nbsp;kg de bagages, l'avion de l'exemple passerait à 1&nbsp;052&nbsp;kg&nbsp;: centrage dans les limites, masse au-dessus du maximum. Il faut retirer de la charge ou de l'essence.</li>
+            <li>La limite de chaque soute à bagages, donnée dans le manuel, s'ajoute à la masse maximale de l'avion.</li>
+        </ul>
+
+        <h2>Pour aller plus loin</h2>
+        <ul class="liens-guides">
+            <li><a href="guide-performances-decollage.html"><strong>Performances au décollage et à l'atterrissage</strong><span>Altitude-pression, densité-altitude, masse, vent, pente et herbe&nbsp;: lire l'abaque du manuel et garder une marge.</span></a></li>
+            <li><a href="guide-carburant-vfr.html"><strong>Calculer son carburant VFR</strong><span>Roulage, étape, dégagement, réserve finale de jour et de nuit&nbsp;: le devis carburant poste par poste, et les pièges à éviter.</span></a></li>
+            <li><a href="guide-preparer-nav-vfr.html"><strong>Préparer une nav VFR de A à Z</strong><span>Météo, NOTAM, route, log de nav, carburant, masse et centrage, performances&nbsp;: l'ordre des étapes, du choix du terrain au GO/NO-GO.</span></a></li>
+        </ul>
+        <p class="question-discord">Une question sur ce guide&nbsp;? <a href="https://meteo-relais.papabear56.workers.dev/discord/rejoindre" target="_blank" rel="noopener">Posez-la sur le serveur Discord de Prévol</a></p>
+    </div>
+
+    <section class="fiche-finale">
+        <div>
+            <h2>Le centrage de votre avion</h2>
+            <p>Prévol calcule masse et centrage pour l'avion choisi, au décollage et à l'arrivée, le place sur l'enveloppe du manuel et l'ajoute au dossier de vol.</p>
+        </div>
+        <a class="bouton" href="index.html">Ouvrir l'application</a>
+    </section>
+
+</div>
+<footer class="pied">
+    <div class="cadre">
+        <p class="signature">© 2026 PapaBear, Prévol</p>
+        <p>Sources&nbsp;: manuel de vol de l'avion, fiche de pesée</p>
+        <p><a href="mentions-legales.html">Mentions légales</a> &nbsp;|&nbsp; <a href="confidentialite.html">Politique de confidentialité</a></p>
+        <p class="avertissement">Avertissement&nbsp;: ce guide est fourni à titre pédagogique et ne remplace ni la réglementation en vigueur, ni le manuel de vol de l'avion, ni le jugement du commandant de bord.</p>
+    </div>
+</footer>
+
+</body>
+</html>
