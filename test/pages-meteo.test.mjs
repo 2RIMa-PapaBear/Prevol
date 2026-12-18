@@ -81,3 +81,9 @@ test('pages météo : une page par terrain VFR français, canonique, liens voisi
     const sitemap = fichiers.get('sitemap-meteo.xml');
     assert.equal((sitemap.match(/<loc>/g) || []).length, terrains.length + 1);
 });
+
+test('index météo : case de recherche par code OACI ou nom, chaque terrain porte sa clé normalisée', () => {
+    const index = genererPagesMeteo(ROOT).get('meteo/index.html');
+    assert.match(index, /<input id="mt-recherche"[^>]*type="search"/);
+    assert.match(index, /<li data-q="lfrn rennes saint jacques"><a href="\/meteo\/LFRN">/);
+});

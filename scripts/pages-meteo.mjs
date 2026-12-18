@@ -12,6 +12,8 @@ const echapper = (t) => String(t ?? '').replace(/&/g, '&amp;').replace(/</g, '&l
 const lireJson = (root, rel) => JSON.parse(fs.readFileSync(path.join(root, rel), 'utf8'));
 
 const MINUSCULES = new Set(['de', 'du', 'des', 'la', 'le', 'les', 'sur', 'en', 'et', 'l', 'd']);
+export const normaliser = (t) => String(t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+
 export function nomLisible(nom) {
     return String(nom || '').toLowerCase()
         .replace(/\bst\b/g, 'saint').replace(/\bste\b/g, 'sainte')
@@ -111,6 +113,8 @@ function entete({ titre, description, canonique, jsonLd }) {
 .mt-voisins { columns: 2 220px; padding-left: 18px; }
 .mt-index { columns: 3 220px; padding-left: 0; list-style: none; }
 .mt-index li { margin: 0 0 4px; break-inside: avoid; }
+.mt-recherche { display: block; width: 100%; max-width: 460px; box-sizing: border-box; margin: 0 0 8px; padding: 12px 14px; font: inherit; font-size: 16px; border: 1px solid var(--encre); border-radius: 8px; background: var(--papier-bloc); color: var(--encre); }
+.mt-aucun { color: var(--muet); }
 #meteo-direct { min-height: 320px; }
 </style>
 ${jsonLd.map(j => `<script type="application/ld+json">\n${JSON.stringify(j, null, 2)}\n</script>`).join('\n')}
@@ -248,10 +252,39 @@ export function pageIndex(terrains) {
     </div>
 
     <div class="gd-body">
-        <ul class="mt-index">
-            ${parNom.map(t => `<li><a href="/meteo/${t.code}">${echapper(t.nom)}</a> <small>${t.code}</small></li>`).join('\n            ')}
+        <label for="mt-recherche" class="mt-note">Rechercher un terrain par code OACI ou par nom de ville</label>
+        <input id="mt-recherche" class="mt-recherche" type="search" placeholder="LFRN, Rennes, Lyon…" autocomplete="off" spellcheck="false">
+        <p class="mt-note" id="mt-compte" aria-live="polite">${terrains.length} terrains</p>
+        <ul class="mt-index" id="mt-liste">
+            ${parNom.map(t => `<li data-q="${echapper(normaliser(`${t.code} ${t.nom}`))}"><a href="/meteo/${t.code}">${echapper(t.nom)}</a> <small>${t.code}</small></li>`).join('\n            ')}
         </ul>
+        <p class="mt-aucun" id="mt-aucun" hidden>Aucun terrain ne correspond.</p>
     </div>
+<script>
+(() => {
+    const champ = document.getElementById('mt-recherche'), items = [...document.querySelectorAll('#mt-liste li')];
+    const compte = document.getElementById('mt-compte'), aucun = document.getElementById('mt-aucun');
+    const norm = (t) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+    const filtrer = () => {
+        const mots = norm(champ.value).split(' ').filter(Boolean);
+        let n = 0;
+        for (const li of items) { const q = ' ' + li.dataset.q; const ok = mots.every(m => q.includes(' ' + m)); li.hidden = !ok; if (ok) n++; }
+        compte.textContent = n + (n > 1 ? ' terrains' : ' terrain');
+        aucun.hidden = n > 0;
+        return n;
+    };
+    champ.addEventListener('input', filtrer);
+    champ.addEventListener('keydown', (e) => {
+        if (e.key !== 'Enter') return;
+        const visibles = items.filter(li => !li.hidden);
+        const code = champ.value.trim().toUpperCase();
+        const exact = items.find(li => li.querySelector('small').textContent === code);
+        const cible = exact || (visibles.length === 1 ? visibles[0] : null);
+        if (cible) location.href = cible.querySelector('a').href;
+    });
+    if (champ.value) filtrer();
+})();
+</script>
 
 </div>
 ` + PIED;
