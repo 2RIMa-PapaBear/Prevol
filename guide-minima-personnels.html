@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#F4EEDB">
+<title>Minima personnels et GO/NO-GO : décider avant un vol VFR | Prévol</title>
+<meta name="description" content="Fixer ses minima personnels en VFR : plafond, visibilité, vent traversier, rafales, piste, expérience récente. Méthode, exemple et décision GO/NO-GO.">
+<meta name="robots" content="index, follow">
+<link rel="canonical" href="https://prevol-vfr.fr/guide-minima-personnels">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Prévol">
+<meta property="og:title" content="Minima personnels et GO/NO-GO">
+<meta property="og:description" content="Plafond, visibilité, vent, piste et forme du pilote : fixer ses propres limites avant le vol, et s'y tenir.">
+<meta property="og:url" content="https://prevol-vfr.fr/guide-minima-personnels">
+<meta property="og:locale" content="fr_FR">
+<meta property="og:image" content="https://prevol-vfr.fr/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Prévol : les minima personnels">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Minima personnels et GO/NO-GO">
+<meta name="twitter:description" content="Plafond, visibilité, vent, piste et forme du pilote : fixer ses propres limites avant le vol, et s'y tenir.">
+<meta name="twitter:image" content="https://prevol-vfr.fr/og-image.png">
+<link rel="icon" href="favicon.ico" type="image/x-icon">
+<link rel="preload" href="fonts/DMSans-300-700-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/fonts.css?v=1.0">
+<link rel="stylesheet" href="css/chart.css?v=1.376">
+<link rel="stylesheet" href="css/pages.css?v=1.0">
+<style>
+.gd-fig { margin: 18px 0 24px; padding: 14px 12px 10px; border: 1px solid var(--filet-fin); border-radius: 8px; background: var(--papier-bloc); }
+.gd-fig svg { display: block; width: 100%; height: auto; max-width: 620px; margin: 0 auto; }
+.gd-fig figcaption { margin-top: 8px; font-size: 13px; line-height: 1.6; color: var(--muet); text-align: center; }
+.gd-fig text { font-family: 'DM Sans', sans-serif; font-size: 15px; fill: var(--encre); }
+.gd-fig .pt { font-size: 13px; fill: var(--muet); }
+.gd-fig .tr { fill: var(--route); font-weight: 600; }
+.gd-fig .tb { fill: var(--primary); font-weight: 600; }
+.gd-fig .ta { fill: var(--alerte); font-weight: 600; }
+.gd-fig .lr { stroke: var(--route); stroke-width: 3; fill: none; }
+.gd-fig .lb { stroke: var(--primary); stroke-width: 3; fill: none; }
+.gd-fig .la { stroke: var(--alerte); stroke-width: 2.5; fill: none; }
+.gd-fig .lm { stroke: var(--muet); stroke-width: 1.5; fill: none; }
+.gd-fig .tir { stroke-dasharray: 6 5; }
+.gd-fig .avion { fill: var(--primary); }
+.gd-fig .mono { font-family: 'DM Mono', monospace; }
+.gd-fig .pv { fill: var(--ok); font-weight: 600; }
+.gd-fig .lv { stroke: var(--ok); stroke-width: 3; fill: none; }
+@media (max-width: 600px) { .gd-fig { padding: 10px 2px 8px; margin-left: -6px; margin-right: -6px; } }
+</style>
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    { "@type": "Question", "name": "Qu'est-ce que des minima personnels ?",
+      "acceptedAnswer": { "@type": "Answer", "text": "Ce sont des limites que le pilote se fixe lui-même au-dessus des minima réglementaires : plafond, visibilité, vent traversier, rafales, longueur de piste, temps depuis le dernier vol. Elles tiennent compte de son expérience et de son entraînement récent." } },
+    { "@type": "Question", "name": "Comment fixer ses minima personnels ?",
+      "acceptedAnswer": { "@type": "Answer", "text": "On part des minima réglementaires et des limites de l'avion, puis on ajoute une marge selon son expérience, son entraînement récent et le type de vol. On les écrit avant, au calme, et on les révise avec un instructeur après quelques vols ou une période sans voler." } },
+    { "@type": "Question", "name": "Comment décider GO ou NO-GO ?",
+      "acceptedAnswer": { "@type": "Answer", "text": "On compare chaque élément du jour (météo, vent, piste, carburant, masse et centrage, NOTAM, forme du pilote) à ses minima et aux limites de l'avion. Si un seul élément est hors limite, c'est NO-GO ou un autre projet." } }
+  ]
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    { "@type": "ListItem", "position": 1, "name": "Prévol", "item": "https://prevol-vfr.fr/accueil" },
+    { "@type": "ListItem", "position": 2, "name": "Minima personnels et GO/NO-GO" }
+  ]
+}
+</script>
+
+</head>
+<body>
+<a class="saut" href="#contenu">Aller au contenu</a>
+<header class="tete">
+    <div class="cadre">
+        <a class="marque" href="accueil.html"><img src="icon.svg" width="32" height="32" alt="">Prévol</a>
+        <nav aria-label="Navigation principale">
+            <a href="accueil.html#fonctions">Fonctions</a>
+            <a href="accueil.html#guides" class="courant">Guides</a>
+            <a href="accueil.html#communaute">Communauté</a>
+            <a class="bouton" href="index.html">Ouvrir l'application</a>
+        </nav>
+    </div>
+</header>
+<div class="acc-page" id="contenu" role="main">
+
+    <div class="gd-hero">
+        <nav class="ariane" aria-label="Fil d'Ariane"><a href="accueil.html">Prévol</a><span aria-hidden="true">/</span><a href="accueil.html#guides">Guides</a><span aria-hidden="true">/</span><span aria-current="page">Minima personnels et GO/NO-GO</span></nav>
+        <h1>Minima personnels et GO/NO-GO</h1>
+        <p>La réglementation fixe ce qui est permis, pas ce qui est raisonnable pour vous ce jour-là. Un pilote qui n'a pas volé depuis deux mois n'a pas les mêmes marges que celui qui vole chaque semaine. Les minima personnels traduisent cette différence en chiffres, écrits avant le vol.</p>
+    </div>
+
+    <div class="gd-body">
+
+        <h2>Pourquoi les écrire</h2>
+        <p>Le jour du vol, tout pousse à partir&nbsp;: les passagers sont là, l'avion est réservé, la météo est «&nbsp;presque&nbsp;» bonne. Une limite décidée la veille, par écrit, résiste mieux à cette pression qu'une impression du moment.</p>
+
+        <h2>Un exemple de tableau</h2>
+        <p>Exemple pour un pilote breveté depuis moins de 100 heures, sur un avion léger&nbsp;:</p>
+        <table class="gd-t">
+            <tr><th>Point</th><th>Minimum réglementaire</th><th>Minimum personnel</th></tr>
+            <tr><td>Plafond</td><td>1&nbsp;500&nbsp;ft pour entrer en CTR</td><td>2&nbsp;500&nbsp;ft sur toute la route</td></tr>
+            <tr><td>Visibilité</td><td>5&nbsp;km en général</td><td>10&nbsp;km</td></tr>
+            <tr><td>Vent de travers</td><td>Vent démontré du manuel</td><td>10&nbsp;kt rafales comprises</td></tr>
+            <tr><td>Rafales</td><td>&nbsp;</td><td>Écart moyen / rafale de 10&nbsp;kt au plus</td></tr>
+            <tr><td>Piste</td><td>Distance du manuel</td><td>Distance du manuel majorée de moitié</td></tr>
+            <tr><td>Carburant à l'arrivée</td><td>Réserve finale de 30 min</td><td>45 min</td></tr>
+            <tr><td>Dernier vol</td><td>Expérience récente réglementaire</td><td>Moins de 30 jours, sinon vol avec instructeur</td></tr>
+        </table>
+        <p>Dans Prévol, la limite de vent de travers se règle par avion dans la fiche de l'appareil, et le GO/NO-GO s'en sert pour chaque terrain. Ces chiffres sont un exemple, pas une norme. Construisez les vôtres avec un instructeur, et relevez-les seulement après des vols qui montrent que vous tenez la marge.</p>
+
+        <h2>Le pilote aussi a des limites</h2>
+        <p>Avant de regarder la météo, regardez-vous&nbsp;: maladie, médicaments, fatigue, stress, alcool, faim. Un rhume qui bouche les oreilles, une nuit courte ou une dispute avant de partir réduisent la marge autant qu'un plafond bas.</p>
+
+        <h2>La décision</h2>
+        <p>La décision se prend sur une liste, pas sur une impression&nbsp;:</p>
+        <ul>
+            <li><a href="guide-fenetre-vfr.html">Météo</a> dans la fenêtre VFR et dans vos minima, au départ, en route, à l'arrivée et au dégagement, pour toute la durée du vol.</li>
+            <li><a href="guide-vent-traversier.html">Vent traversier</a> et rafales sous vos limites.</li>
+            <li><a href="guide-notam.html">NOTAM</a> sans fermeture ni zone bloquante.</li>
+            <li><a href="guide-carburant-vfr.html">Carburant</a>, <a href="guide-masse-centrage.html">masse et centrage</a>, <a href="guide-performances-decollage.html">performances</a> vérifiés.</li>
+            <li>Heure d'arrivée avant la <a href="guide-nuit-aeronautique.html">nuit aéronautique</a> si vous n'êtes pas qualifié.</li>
+            <li>Pilote en forme.</li>
+        </ul>
+        <p>Un seul non suffit. NO-GO ne veut pas dire rester au sol à tout prix&nbsp;: c'est peut-être un vol local à la place de la nav, un départ deux heures plus tard, ou une autre destination.</p>
+        <div class="gd-tip">Décidez aussi, avant le départ, ce qui vous fera faire demi-tour en vol&nbsp;: une base de nuages sous telle altitude, une heure limite à tel point. En l'air, la tentation de continuer est plus forte qu'au sol.</div>
+
+        <h2>Pour aller plus loin</h2>
+        <ul class="liens-guides">
+            <li><a href="guide-preparer-nav-vfr.html"><strong>Préparer une nav VFR de A à Z</strong><span>Météo, NOTAM, route, log de nav, carburant, masse et centrage, performances&nbsp;: l'ordre des étapes, du choix du terrain au GO/NO-GO.</span></a></li>
+            <li><a href="guide-fenetre-vfr.html"><strong>La fenêtre VFR</strong><span>Visibilité et plafond minimum par espace aérien, les marges à garder au-dessus, et la méthode pour vérifier la fenêtre du jour.</span></a></li>
+            <li><a href="guide-vent-traversier.html"><strong>Calculer le vent traversier</strong><span>Composante de travers et de face, règle de l'horloge, rafales et vent arrière&nbsp;: le calcul avant de choisir sa piste.</span></a></li>
+        </ul>
+        <p class="question-discord">Une question sur ce guide&nbsp;? <a href="https://meteo-relais.papabear56.workers.dev/discord/rejoindre" target="_blank" rel="noopener">Posez-la sur le serveur Discord de Prévol</a></p>
+    </div>
+
+    <section class="fiche-finale">
+        <div>
+            <h2>Le GO/NO-GO de votre vol</h2>
+            <p>Prévol compare la météo, le vent traversier, la nuit et les NOTAM de chaque terrain aux limites de votre avion, et affiche un verdict GO, PRUDENCE ou NO-GO avec ses raisons.</p>
+        </div>
+        <a class="bouton" href="index.html">Ouvrir l'application</a>
+    </section>
+
+</div>
+<footer class="pied">
+    <div class="cadre">
+        <p class="signature">© 2026 PapaBear, Prévol</p>
+        <p>Sources&nbsp;: SERA.5005, NCO.OP.125, manuel de vol de l'avion</p>
+        <p><a href="mentions-legales.html">Mentions légales</a> &nbsp;|&nbsp; <a href="confidentialite.html">Politique de confidentialité</a></p>
+        <p class="avertissement">Avertissement&nbsp;: ce guide est fourni à titre pédagogique et ne remplace ni la réglementation en vigueur, ni le manuel de vol de l'avion, ni le jugement du commandant de bord.</p>
+    </div>
+</footer>
+
+</body>
+</html>
