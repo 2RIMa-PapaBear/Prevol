@@ -1,11 +1,22 @@
 // Captures de l'appli pour les guides : une ligne par image, lue par scripts/captures-guides.mjs.
 // lien    : requête de index.html (terrain de départ, destination, points, mode).
-// avant   : actions avant la capture : { clic: sélecteur }, { script: code évalué dans la page }, { attente: ms }.
+// avant   : actions avant la capture : { clic: sélecteur }, { script: code évalué dans la page }, { attente: ms },
+//           { zoneCarte: 'TMA PARIS 2', zoom } (clic sur la carte au cœur de la zone, d'après son info-bulle).
+// echelle : densité de pixels de la capture (1 par défaut ; 2,5 pour une petite fiche).
 // zone    : blocs à découper ({ haut, bas, hauteurMax }) ; carte: true = carte plein cadre (bandeau).
 // alt     : texte alternatif ; legende : texte sous l'image (vide pour un bandeau, décoratif).
 const nav = (dep, dest, wp = '') => `?icao=${dep}&taf=0&mode=nav&dest=${dest}${wp ? `&wp=${encodeURIComponent(wp)}` : ''}`;
 const terrain = (icao) => `?icao=${icao}&taf=0`;
 const bandeau = (guide, lien, lieu) => ({ guide, fichier: `assets/guides/${guide.replace(/^guide-|\.html$/g, '')}/bandeau.webp`, lien, carte: true, alt: `Carte de Prévol autour de ${lieu}`, legende: '' });
+const SCRIPT_CARTE = "import('./js/regional-map.js').then(m => m.openRegionalMap()).then(() => new Promise(r => setTimeout(r, 4000)))";
+const ATTENDRE = (sel) => `for (let i = 0; i < 80 && !document.querySelector("${sel}"); i++) await new Promise(r => setTimeout(r, 500));`;
+const SCRIPT_PDV = `(async () => { ${ATTENDRE('.fp-pdv-btn')} document.querySelector('.fp-pdv-btn')?.click(); ${ATTENDRE('#pdv-modal .modal-content')} })()`;
+const SCRIPT_CARBURANT = `(async () => { ${ATTENDRE('#fp-leg2-block')} [...document.querySelectorAll('#flight-planner-panel .fp-section')].find(s => s.querySelector('.fp-section-title')?.textContent.trim() === 'Carburant')?.setAttribute('data-capture', 'carburant'); })()`;
+const SCRIPT_CHARGEMENT = `(async () => { ${ATTENDRE('#wb-fuel-l')}
+    const poser = (i, v) => { i.value = v; i.dispatchEvent(new Event('input', { bubbles: true })); i.dispatchEvent(new Event('change', { bubbles: true })); };
+    [...document.querySelectorAll('#wb-widget input[type=number][data-key]')].filter(i => !i.hidden && !i.readOnly && !['fuel', 'burn'].includes(i.dataset.key)).slice(0, 4).forEach((i, k) => poser(i, [80, 75, 0, 10][k]));
+    [...document.querySelectorAll('#wb-widget button')].find(b => b.textContent.trim() === 'Plein')?.click();
+    document.querySelector('#wb-widget .wb-chart-host')?.scrollIntoView(); })()`;
 const SCRIPT_TEMSI = "import('./js/temsi.js').then(m => m.openTemsiPanel())";
 const SCRIPT_VAC = (icao) => `import('./js/vac-viewer.js').then(m => m.openVac('${icao}'))`;
 
@@ -27,7 +38,7 @@ export const CAPTURES = [
       alt: 'Calcul de navigation de Rennes à Caen dans Prévol : caps, distances et temps par tronçon', legende: 'Rennes → Caen dans le calcul de nav : cap, distance, temps et altitude pour chaque tronçon.' },
 
     bandeau('guide-carburant-vfr.html', nav('LFRN', 'LFRK'), 'Rennes et Caen'),
-    { guide: 'guide-carburant-vfr.html', fichier: 'assets/guides/carburant-vfr/bilan-carburant.webp', lien: nav('LFRN', 'LFRK'), zone: { haut: '#flight-planner-panel', hauteurMax: 900 },
+    { guide: 'guide-carburant-vfr.html', fichier: 'assets/guides/carburant-vfr/bilan-carburant.webp', lien: nav('LFRN', 'LFRK'), avant: [{ script: SCRIPT_CARBURANT }], zone: { haut: '[data-capture="carburant"]' },
       alt: 'Bilan carburant d\'une navigation dans Prévol', legende: 'Le bilan carburant de la nav Rennes → Caen, calculé à partir de la consommation de l\'avion.' },
 
     bandeau('guide-carte-vac.html', terrain('LFLP'), 'Annecy'),
@@ -43,11 +54,12 @@ export const CAPTURES = [
       alt: 'Dossier NOTAM de la route Strasbourg Colmar dans Prévol', legende: 'Les NOTAM de la route Strasbourg → Colmar, triés par Prévol.' },
 
     bandeau('guide-temsi-wintem.html', terrain('LFPO'), 'Paris'),
-    { guide: 'guide-temsi-wintem.html', fichier: 'assets/guides/temsi-wintem/temsi.webp', lien: terrain('LFPO'), avant: [{ script: SCRIPT_TEMSI }, { attente: 6000 }], zone: { haut: '#temsi-panel', hauteurMax: 900 },
+    { guide: 'guide-temsi-wintem.html', fichier: 'assets/guides/temsi-wintem/temsi.webp', lien: terrain('LFPO'), avant: [{ script: SCRIPT_CARTE }, { script: SCRIPT_TEMSI }, { attente: 20000 }, { script: "document.querySelectorAll('.temsi-thumb img').forEach(i => { i.loading = 'eager'; i.src = i.src; }); document.getElementById('temsi-panel')?.scrollIntoView()" }, { attente: 4000 },
+        { script: "document.querySelectorAll('.temsi-thumb').forEach(t => { if (t.querySelector('img')?.naturalWidth) t.querySelector('.temsi-load').style.display = 'none'; })" }], zone: { haut: '#temsi-panel', hauteurMax: 900 },
       alt: 'Carte TEMSI France affichée dans Prévol', legende: 'La TEMSI France consultée dans Prévol, à l\'échéance la plus proche de l\'heure de vol.' },
 
     bandeau('guide-masse-centrage.html', terrain('LFOT'), 'Tours'),
-    { guide: 'guide-masse-centrage.html', fichier: 'assets/guides/masse-centrage/centrage.webp', lien: terrain('LFOT'), zone: { haut: '#wb-widget', hauteurMax: 900 },
+    { guide: 'guide-masse-centrage.html', fichier: 'assets/guides/masse-centrage/centrage.webp', lien: terrain('LFOT'), avant: [{ script: SCRIPT_CHARGEMENT }, { attente: 2000 }], zone: { haut: '#wb-widget .wb-chart-host', bas: '#wb-verdict' },
       alt: 'Panneau masse et centrage de Prévol avec l\'enveloppe de centrage', legende: 'Le centrage dans Prévol : chaque charge saisie déplace le point dans l\'enveloppe.' },
 
     bandeau('guide-preparer-nav-vfr.html', nav('LFBZ', 'LFBP'), 'Biarritz et Pau'),
@@ -55,16 +67,16 @@ export const CAPTURES = [
       alt: 'Dossier de vol de Prévol pour une navigation de Biarritz à Pau', legende: 'Le dossier de vol Biarritz → Pau : chaque tuile reprend une étape de la préparation.' },
 
     bandeau('guide-espaces-aeriens.html', nav('LFPN', 'LFRG'), 'Paris'),
-    { guide: 'guide-espaces-aeriens.html', fichier: 'assets/guides/espaces-aeriens/panneau-tma-paris.webp', lien: nav('LFPN', 'LFRG'), zone: { haut: '.leaflet-popup' },
+    { guide: 'guide-espaces-aeriens.html', fichier: 'assets/guides/espaces-aeriens/panneau-tma-paris.webp', lien: nav('LFPN', 'LFRG'), avant: [{ zoneCarte: 'TMA PARIS 2' }], echelle: 2.5, zone: { haut: '.leaflet-popup' },
       alt: 'Fiche de la TMA Paris 2 dans Prévol : classe A, plancher 1500 ft AMSL, plafond 2500 ft AMSL, active H24, et la liste des volumes superposés',
-      legende: 'Un clic sur la carte ouvre la fiche du volume : ici la TMA Paris 2, classe A, de 1 500 à 2 500 ft AMSL, active jour et nuit. En dessous, les 15 autres volumes empilés au même endroit.' },
+      legende: 'Un clic sur la carte ouvre la fiche du volume : ici la TMA Paris 2, classe A, de 1 500 à 2 500 ft AMSL, active jour et nuit. En dessous, les 18 autres volumes empilés au même endroit.' },
 
     bandeau('guide-performances-decollage.html', terrain('LFLB'), 'Chambéry'),
     { guide: 'guide-performances-decollage.html', fichier: 'assets/guides/performances-decollage/perfs-piste.webp', lien: terrain('LFLB'), zone: { haut: '#takeoff-widget' },
       alt: 'Performances de décollage calculées par Prévol pour Chambéry-Aix-les-Bains', legende: 'Les distances de décollage à Chambéry, avec l\'altitude-densité du jour.' },
 
     bandeau('guide-plan-de-vol-vfr.html', nav('LFSB', 'EBLG'), 'Bâle-Mulhouse'),
-    { guide: 'guide-plan-de-vol-vfr.html', fichier: 'assets/guides/plan-de-vol-vfr/plan-de-vol-oaci.webp', lien: nav('LFSB', 'EBLG'), zone: { haut: '#pdv-modal .modal-content', hauteurMax: 900 },
+    { guide: 'guide-plan-de-vol-vfr.html', fichier: 'assets/guides/plan-de-vol-vfr/plan-de-vol-oaci.webp', lien: nav('LFSB', 'EBLG'), avant: [{ script: SCRIPT_PDV }, { attente: 2000 }, { script: 'document.activeElement?.blur()' }], zone: { haut: '#pdv-modal .modal-content', hauteurMax: 900 },
       alt: 'Plan de vol OACI pré-rempli par Prévol pour Bâle-Mulhouse Liège', legende: 'Bâle → Liège franchit une frontière : Prévol prépare le plan de vol OACI à partir de la nav.' },
 
     bandeau('guide-calage-altimetrique.html', terrain('LFRB'), 'Brest'),
@@ -79,9 +91,9 @@ export const CAPTURES = [
     { guide: 'guide-nuit-aeronautique.html', fichier: 'assets/guides/nuit-aeronautique/ligne-soleil.webp', lien: '?icao=LFRS', avant: [{ clic: '#btn-fetch-taf' }, { attente: 8000 }], zone: { haut: '#main-content' },
       alt: 'Graphique météo de Prévol avec la ligne Soleil et la nuit aéronautique', legende: 'La ligne Soleil sous le graphique : lever, coucher et début de la nuit aéronautique.' },
 
-    bandeau('guide-transpondeur.html', nav('LFLY', 'LFLS'), 'Lyon'),
-    { guide: 'guide-transpondeur.html', fichier: 'assets/guides/transpondeur/fiche-zone.webp', lien: nav('LFLY', 'LFLS'), zone: { haut: '.leaflet-popup' },
-      alt: 'Fiche d\'une zone à transpondeur obligatoire dans Prévol', legende: 'La fiche d\'une zone à transpondeur obligatoire, ouverte d\'un clic sur la carte.' },
+    bandeau('guide-transpondeur.html', nav('LFLU', 'LFMV'), 'Montélimar'),
+    { guide: 'guide-transpondeur.html', fichier: 'assets/guides/transpondeur/fiche-zone.webp', lien: nav('LFLU', 'LFMV'), avant: [{ zoneCarte: 'TMZ MONTELIMAR' }], echelle: 2.5, zone: { haut: '.leaflet-popup' },
+      alt: 'Fiche de la TMZ Montélimar dans Prévol : classe E, du FL055 au FL115, active jour et nuit', legende: 'Un clic sur la carte ouvre la fiche de la zone : ici la TMZ Montélimar, où le transpondeur est obligatoire du FL055 au FL115.' },
 
     bandeau('guide-phraseologie-radio.html', terrain('LFBO'), 'Toulouse'),
     { guide: 'guide-phraseologie-radio.html', fichier: 'assets/guides/phraseologie-radio/frequences.webp', lien: terrain('LFBO'), zone: { haut: '#frequencies-widget' },

@@ -44,9 +44,11 @@ export async function ouvrirNavigateur({ edge = EDGE_DEFAUT, explore = false, de
             const headers = { ...req.headers() };
             for (const k of ['origin', 'referer', 'host']) delete headers[k];
             const res = await fetch(req.url(), { method: req.method(), headers, body: req.method() === 'GET' || req.method() === 'HEAD' ? undefined : req.postData() });
-            let body = await res.text();
-            if (transformer) body = transformer(u, body);
-            req.respond({ status: res.status, contentType: res.headers.get('content-type') || 'text/plain', headers: CORS, body });
+            const type = res.headers.get('content-type') || '';
+            // Les images (TEMSI, WINTEM) restent binaires : lues en texte, elles seraient abîmées.
+            let body = /^image\//.test(type) ? Buffer.from(await res.arrayBuffer()) : await res.text();
+            if (transformer && typeof body === 'string') body = transformer(u, body);
+            req.respond({ status: res.status, contentType: type || 'text/plain', headers: CORS, body });
         } catch { req.continue(); }
     });
     page.on('pageerror', e => console.warn('erreur page :', String(e).slice(0, 160)));
