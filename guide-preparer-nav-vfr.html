@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#F4EEDB">
+<title>Préparer une nav VFR de A à Z : la méthode complète | Prévol</title>
+<meta name="description" content="Préparer une navigation VFR étape par étape : tracé, espaces, météo, NOTAM, log de nav, carburant, centrage, performances, carte VAC, plan de vol, GO/NO-GO.">
+<meta name="robots" content="index, follow">
+<link rel="canonical" href="https://prevol-vfr.fr/guide-preparer-nav-vfr">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Prévol">
+<meta property="og:title" content="Préparer une nav VFR de A à Z">
+<meta property="og:description" content="Tracé, météo, NOTAM, log de nav, carburant, masse et centrage, performances et GO/NO-GO : les étapes d'une nav VFR dans l'ordre.">
+<meta property="og:url" content="https://prevol-vfr.fr/guide-preparer-nav-vfr">
+<meta property="og:locale" content="fr_FR">
+<meta property="og:image" content="https://prevol-vfr.fr/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Prévol : préparer une nav VFR">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Préparer une nav VFR de A à Z">
+<meta name="twitter:description" content="Tracé, météo, NOTAM, log de nav, carburant, masse et centrage, performances et GO/NO-GO : les étapes d'une nav VFR dans l'ordre.">
+<meta name="twitter:image" content="https://prevol-vfr.fr/og-image.png">
+<link rel="icon" href="favicon.ico" type="image/x-icon">
+<link rel="preload" href="fonts/DMSans-300-700-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/fonts.css?v=1.0">
+<link rel="stylesheet" href="css/chart.css?v=1.376">
+<link rel="stylesheet" href="css/pages.css?v=1.0">
+<style>
+.gd-fig { margin: 18px 0 24px; padding: 14px 12px 10px; border: 1px solid var(--filet-fin); border-radius: 8px; background: var(--papier-bloc); }
+.gd-fig svg { display: block; width: 100%; height: auto; max-width: 620px; margin: 0 auto; }
+.gd-fig figcaption { margin-top: 8px; font-size: 13px; line-height: 1.6; color: var(--muet); text-align: center; }
+.gd-fig text { font-family: 'DM Sans', sans-serif; font-size: 15px; fill: var(--encre); }
+.gd-fig .pt { font-size: 13px; fill: var(--muet); }
+.gd-fig .tr { fill: var(--route); font-weight: 600; }
+.gd-fig .tb { fill: var(--primary); font-weight: 600; }
+.gd-fig .ta { fill: var(--alerte); font-weight: 600; }
+.gd-fig .lr { stroke: var(--route); stroke-width: 3; fill: none; }
+.gd-fig .lb { stroke: var(--primary); stroke-width: 3; fill: none; }
+.gd-fig .la { stroke: var(--alerte); stroke-width: 2.5; fill: none; }
+.gd-fig .lm { stroke: var(--muet); stroke-width: 1.5; fill: none; }
+.gd-fig .tir { stroke-dasharray: 6 5; }
+.gd-fig .avion { fill: var(--primary); }
+.gd-fig .mono { font-family: 'DM Mono', monospace; }
+.gd-fig .pv { fill: var(--ok); font-weight: 600; }
+.gd-fig .lv { stroke: var(--ok); stroke-width: 3; fill: none; }
+@media (max-width: 600px) { .gd-fig { padding: 10px 2px 8px; margin-left: -6px; margin-right: -6px; } }
+</style>
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    { "@type": "Question", "name": "Comment préparer une navigation VFR ?",
+      "acceptedAnswer": { "@type": "Answer", "text": "La veille, on vérifie la faisabilité (tendance météo, avion, papiers). Le jour du vol, on trace la route et relève les espaces aériens, on consulte METAR, TAF, TEMSI et WINTEM, on lit les NOTAM, puis on établit le log de nav et le devis carburant. On vérifie ensuite masse et centrage et performances, on lit les cartes VAC, on dépose un plan de vol si besoin et on prend la décision GO/NO-GO." } },
+    { "@type": "Question", "name": "Quels documents météo consulter avant une nav VFR ?",
+      "acceptedAnswer": { "@type": "Answer", "text": "Les METAR et TAF du départ, de la destination, des dégagements et des terrains sur la route, la carte TEMSI pour le temps significatif et la carte WINTEM pour le vent et la température au niveau de croisière." } },
+    { "@type": "Question", "name": "Faut-il un plan de vol pour une nav VFR ?",
+      "acceptedAnswer": { "@type": "Answer", "text": "Pas pour une nav VFR de jour en France sans franchissement de frontière, dans la plupart des cas. Il est obligatoire notamment pour franchir une frontière, pour un vol de nuit qui quitte les abords d'un aérodrome, ou quand l'autorité l'exige pour une zone." } }
+  ]
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    { "@type": "ListItem", "position": 1, "name": "Prévol", "item": "https://prevol-vfr.fr/accueil" },
+    { "@type": "ListItem", "position": 2, "name": "Préparer une nav VFR de A à Z" }
+  ]
+}
+</script>
+
+</head>
+<body>
+<a class="saut" href="#contenu">Aller au contenu</a>
+<header class="tete">
+    <div class="cadre">
+        <a class="marque" href="accueil.html"><img src="icon.svg" width="32" height="32" alt="">Prévol</a>
+        <nav aria-label="Navigation principale">
+            <a href="accueil.html#fonctions">Fonctions</a>
+            <a href="accueil.html#guides" class="courant">Guides</a>
+            <a href="accueil.html#communaute">Communauté</a>
+            <a class="bouton" href="index.html">Ouvrir l'application</a>
+        </nav>
+    </div>
+</header>
+<div class="acc-page" id="contenu" role="main">
+
+    <div class="gd-hero">
+        <nav class="ariane" aria-label="Fil d'Ariane"><a href="accueil.html">Prévol</a><span aria-hidden="true">/</span><a href="accueil.html#guides">Guides</a><span aria-hidden="true">/</span><span aria-current="page">Préparer une nav VFR de A à Z</span></nav>
+        <h1>Préparer une nav VFR de A à Z</h1>
+        <p>Une navigation se prépare dans un ordre qui évite de refaire le travail&nbsp;: on ne calcule pas le carburant avant de connaître le vent, ni le centrage avant de connaître le carburant. Voici cet ordre, avec pour chaque étape le guide qui la détaille.</p>
+    </div>
+
+    <div class="gd-body">
+
+        <h2>J-1&nbsp;: la faisabilité</h2>
+        <p>La veille, on regarde si le vol tient debout. La situation générale sur la <a href="guide-temsi-wintem.html">TEMSI</a> et les <a href="guide-taf.html">TAF</a> du lendemain disent si la journée a des chances d'être volable. On vérifie la disponibilité de l'avion, son potentiel avant visite et ses papiers, puis sa propre situation&nbsp;: licence, visite médicale, expérience récente.</p>
+
+        <h2>Le tracé et l'espace aérien</h2>
+        <p>Sur la carte OACI au 1/500&nbsp;000 ou dans l'application, on trace la route entre des points faciles à reconnaître. On relève les <a href="guide-espaces-aeriens.html">espaces aériens</a> traversés, avec leurs limites verticales, et les fréquences à contacter. On choisit l'altitude de croisière en tenant compte du relief, des espaces au-dessus et de la règle semi-circulaire au-dessus de 3&nbsp;000&nbsp;ft.</p>
+
+        <h2>La météo du jour</h2>
+        <ul>
+            <li>Les <a href="guide-metar.html">METAR</a> et <a href="guide-taf.html">TAF</a> du départ, de l'arrivée, des dégagements et des terrains sur la route.</li>
+            <li>La <a href="guide-temsi-wintem.html">TEMSI et la WINTEM</a> pour le temps entre les terrains et le vent au niveau prévu.</li>
+            <li>La <a href="guide-fenetre-vfr.html">fenêtre VFR</a>&nbsp;: visibilité et distance aux nuages dans chaque espace, avec une marge personnelle.</li>
+            <li>Le <a href="guide-vent-traversier.html">vent traversier</a> sur la piste d'arrivée, rafales comprises.</li>
+        </ul>
+
+        <h2>Les NOTAM</h2>
+        <p>Les <a href="guide-notam.html">NOTAM</a> et SUP AIP du départ, de la destination, des dégagements et du couloir de la route, avec l'activité du réseau RTBA. Une zone active peut obliger à modifier le tracé&nbsp;: c'est pourquoi les NOTAM se lisent avant de finir le log.</p>
+
+        <h2>Le log de nav et le carburant</h2>
+        <p>Avec le vent de la WINTEM, le <a href="guide-log-de-nav.html">log de nav</a> donne pour chaque branche le cap, la vitesse sol et le temps. Le temps total sert au <a href="guide-carburant-vfr.html">devis carburant</a>, réserve finale comprise.</p>
+
+        <h2>L'avion&nbsp;: masse, centrage et performances</h2>
+        <p>Avec le carburant décidé et les passagers pesés, on vérifie la <a href="guide-masse-centrage.html">masse et le centrage</a>, puis les <a href="guide-performances-decollage.html">distances de décollage et d'atterrissage</a> avec la température et l'altitude du jour, sur chaque terrain.</p>
+
+        <h2>Les terrains</h2>
+        <p>La <a href="guide-carte-vac.html">carte VAC</a> de chaque terrain&nbsp;: fréquences, points d'entrée, tour de piste, consignes particulières, horaires. Pour un terrain à usage restreint, l'autorisation se demande à l'avance.</p>
+
+        <h2>Le plan de vol si besoin</h2>
+        <p>Un <a href="guide-plan-de-vol-vfr.html">plan de vol</a> est obligatoire pour franchir une frontière ou voler de nuit hors des abords d'un aérodrome, entre autres. Il se dépose au moins 60 minutes avant le départ.</p>
+
+        <h2>La décision</h2>
+        <p>Juste avant de partir, on reprend les dernières observations et on décide. Un GO doit répondre oui à chaque question&nbsp;: météo dans la fenêtre avec marge, carburant suffisant, masse et centrage bons, pistes assez longues, aucun NOTAM bloquant, pilote en forme. Un seul non, et c'est un NO-GO ou un autre projet&nbsp;: autre destination, autre heure, autre jour.</p>
+        <div class="gd-tip">Fixez avant le vol l'heure et l'endroit où vous ferez demi-tour si la météo se dégrade. Décidé au sol, au calme, ce point est plus facile à respecter qu'une décision prise sous un plafond qui baisse.</div>
+
+        <h2>Pour aller plus loin</h2>
+        <ul class="liens-guides">
+            <li><a href="guide-log-de-nav.html"><strong>Préparer un log de nav</strong><span>Route, déclinaison, dérive, cap, vitesse sol et temps estimé&nbsp;: la méthode pas à pas, avec un tronçon calculé de bout en bout.</span></a></li>
+            <li><a href="guide-carburant-vfr.html"><strong>Calculer son carburant VFR</strong><span>Roulage, étape, dégagement, réserve finale de jour et de nuit&nbsp;: le devis carburant poste par poste, et les pièges à éviter.</span></a></li>
+            <li><a href="guide-notam.html"><strong>Lire un NOTAM</strong><span>Ligne Q, champs A à G, heures UTC, zones actives&nbsp;: le NOTAM décodé champ par champ, et ceux à ne pas rater.</span></a></li>
+        </ul>
+        <p class="question-discord">Une question sur ce guide&nbsp;? <a href="https://meteo-relais.papabear56.workers.dev/discord/rejoindre" target="_blank" rel="noopener">Posez-la sur le serveur Discord de Prévol</a></p>
+    </div>
+
+    <section class="fiche-finale">
+        <div>
+            <h2>Toute la préparation au même endroit</h2>
+            <p>Prévol enchaîne ces étapes sur un seul écran&nbsp;: météo décodée, NOTAM, tracé sur la carte, log de nav, carburant, masse et centrage, puis un dossier de vol PDF à imprimer.</p>
+        </div>
+        <a class="bouton" href="index.html">Ouvrir l'application</a>
+    </section>
+
+</div>
+<footer class="pied">
+    <div class="cadre">
+        <p class="signature">© 2026 PapaBear, Prévol</p>
+        <p>Sources&nbsp;: SERA, partie NCO, SIA</p>
+        <p><a href="mentions-legales.html">Mentions légales</a> &nbsp;|&nbsp; <a href="confidentialite.html">Politique de confidentialité</a></p>
+        <p class="avertissement">Avertissement&nbsp;: ce guide est fourni à titre pédagogique et ne remplace ni la réglementation en vigueur, ni le manuel de vol de l'avion, ni le jugement du commandant de bord.</p>
+    </div>
+</footer>
+
+</body>
+</html>

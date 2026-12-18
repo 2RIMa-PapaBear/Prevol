@@ -67,6 +67,36 @@
     <priority>0.7</priority>
   </url>
   <url>
+    <loc>https://prevol-vfr.fr/guide-masse-centrage</loc>
+    <lastmod>2026-12-18</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://prevol-vfr.fr/guide-preparer-nav-vfr</loc>
+    <lastmod>2026-12-18</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://prevol-vfr.fr/guide-espaces-aeriens</loc>
+    <lastmod>2026-12-18</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://prevol-vfr.fr/guide-performances-decollage</loc>
+    <lastmod>2026-12-18</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://prevol-vfr.fr/guide-plan-de-vol-vfr</loc>
+    <lastmod>2026-12-18</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
     <loc>https://prevol-vfr.fr/notice-fr</loc>
     <lastmod>2026-12-18</lastmod>
     <changefreq>monthly</changefreq>

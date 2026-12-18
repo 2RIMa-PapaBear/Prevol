@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#F4EEDB">
+<title>Plan de vol VFR : quand le déposer et comment le remplir | Prévol</title>
+<meta name="description" content="Plan de vol VFR : cas obligatoires selon SERA.4001, cases du formulaire OACI, dépôt 60 minutes avant, activation et clôture, erreurs fréquentes.">
+<meta name="robots" content="index, follow">
+<link rel="canonical" href="https://prevol-vfr.fr/guide-plan-de-vol-vfr">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Prévol">
+<meta property="og:title" content="Le plan de vol VFR">
+<meta property="og:description" content="Quand il est obligatoire, comment le remplir case par case, le déposer, l'activer et le clôturer : le plan de vol VFR sans surprise.">
+<meta property="og:url" content="https://prevol-vfr.fr/guide-plan-de-vol-vfr">
+<meta property="og:locale" content="fr_FR">
+<meta property="og:image" content="https://prevol-vfr.fr/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Prévol : le plan de vol VFR">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Le plan de vol VFR">
+<meta name="twitter:description" content="Quand il est obligatoire, comment le remplir case par case, le déposer, l'activer et le clôturer : le plan de vol VFR sans surprise.">
+<meta name="twitter:image" content="https://prevol-vfr.fr/og-image.png">
+<link rel="icon" href="favicon.ico" type="image/x-icon">
+<link rel="preload" href="fonts/DMSans-300-700-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/fonts.css?v=1.0">
+<link rel="stylesheet" href="css/chart.css?v=1.376">
+<link rel="stylesheet" href="css/pages.css?v=1.0">
+<style>
+.gd-fig { margin: 18px 0 24px; padding: 14px 12px 10px; border: 1px solid var(--filet-fin); border-radius: 8px; background: var(--papier-bloc); }
+.gd-fig svg { display: block; width: 100%; height: auto; max-width: 620px; margin: 0 auto; }
+.gd-fig figcaption { margin-top: 8px; font-size: 13px; line-height: 1.6; color: var(--muet); text-align: center; }
+.gd-fig text { font-family: 'DM Sans', sans-serif; font-size: 15px; fill: var(--encre); }
+.gd-fig .pt { font-size: 13px; fill: var(--muet); }
+.gd-fig .tr { fill: var(--route); font-weight: 600; }
+.gd-fig .tb { fill: var(--primary); font-weight: 600; }
+.gd-fig .ta { fill: var(--alerte); font-weight: 600; }
+.gd-fig .lr { stroke: var(--route); stroke-width: 3; fill: none; }
+.gd-fig .lb { stroke: var(--primary); stroke-width: 3; fill: none; }
+.gd-fig .la { stroke: var(--alerte); stroke-width: 2.5; fill: none; }
+.gd-fig .lm { stroke: var(--muet); stroke-width: 1.5; fill: none; }
+.gd-fig .tir { stroke-dasharray: 6 5; }
+.gd-fig .avion { fill: var(--primary); }
+.gd-fig .mono { font-family: 'DM Mono', monospace; }
+.gd-fig .pv { fill: var(--ok); font-weight: 600; }
+.gd-fig .lv { stroke: var(--ok); stroke-width: 3; fill: none; }
+@media (max-width: 600px) { .gd-fig { padding: 10px 2px 8px; margin-left: -6px; margin-right: -6px; } }
+</style>
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    { "@type": "Question", "name": "Quand le plan de vol est-il obligatoire en VFR ?",
+      "acceptedAnswer": { "@type": "Answer", "text": "Selon SERA.4001 b), notamment pour tout vol qui franchit une frontière (sauf accord contraire des États), tout vol de nuit qui quitte les abords d'un aérodrome, tout vol qui bénéficie du service du contrôle et les vols dans les zones où l'autorité l'exige. Pour traverser un espace contrôlé, le contact radio et la clairance valent en général plan de vol abrégé." } },
+    { "@type": "Question", "name": "Combien de temps avant le départ déposer un plan de vol ?",
+      "acceptedAnswer": { "@type": "Answer", "text": "Au moins 60 minutes avant l'heure de départ prévue. En France, il se dépose par le service SOFIA du SIA." } },
+    { "@type": "Question", "name": "Que se passe-t-il si on oublie de clôturer son plan de vol ?",
+      "acceptedAnswer": { "@type": "Answer", "text": "Le service de la circulation aérienne déclenche la phase d'alerte, puis les opérations de recherche si l'avion reste introuvable. Sur un terrain non contrôlé, c'est au pilote de clôturer, par radio avant l'atterrissage ou par téléphone juste après." } }
+  ]
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    { "@type": "ListItem", "position": 1, "name": "Prévol", "item": "https://prevol-vfr.fr/accueil" },
+    { "@type": "ListItem", "position": 2, "name": "Le plan de vol VFR" }
+  ]
+}
+</script>
+
+</head>
+<body>
+<a class="saut" href="#contenu">Aller au contenu</a>
+<header class="tete">
+    <div class="cadre">
+        <a class="marque" href="accueil.html"><img src="icon.svg" width="32" height="32" alt="">Prévol</a>
+        <nav aria-label="Navigation principale">
+            <a href="accueil.html#fonctions">Fonctions</a>
+            <a href="accueil.html#guides" class="courant">Guides</a>
+            <a href="accueil.html#communaute">Communauté</a>
+            <a class="bouton" href="index.html">Ouvrir l'application</a>
+        </nav>
+    </div>
+</header>
+<div class="acc-page" id="contenu" role="main">
+
+    <div class="gd-hero">
+        <nav class="ariane" aria-label="Fil d'Ariane"><a href="accueil.html">Prévol</a><span aria-hidden="true">/</span><a href="accueil.html#guides">Guides</a><span aria-hidden="true">/</span><span aria-current="page">Le plan de vol VFR</span></nav>
+        <h1>Le plan de vol VFR</h1>
+        <p>Pour la plupart des navs VFR en France, pas besoin de plan de vol. Pour un vol à l'étranger, de nuit ou au-dessus de la mer, il devient obligatoire ou très utile. Le formulaire OACI fait peur au début mais se remplit en dix minutes.</p>
+    </div>
+
+    <div class="gd-body">
+
+        <h2>Quand il est obligatoire</h2>
+        <p>La règle <strong>SERA.4001 b)</strong> liste les vols qui demandent un plan de vol. Pour un pilote VFR, les cas courants sont&nbsp;:</p>
+        <ul>
+            <li>tout vol qui franchit une frontière, sauf accord contraire entre les États concernés&nbsp;;</li>
+            <li>tout vol de nuit qui quitte les abords d'un aérodrome&nbsp;;</li>
+            <li>tout vol ou partie de vol qui bénéficie du service du contrôle&nbsp;;</li>
+            <li>les vols dans les zones ou le long des routes où l'autorité l'exige, par exemple pour faciliter les recherches et le sauvetage ou la coordination avec les militaires.</li>
+        </ul>
+        <p>Pour traverser une CTR ou une classe D, le contact radio et la clairance suffisent en général&nbsp;: les informations données par radio forment un plan de vol abrégé. En dehors des cas obligatoires, déposer un plan de vol reste possible, et utile au-dessus de la mer ou d'un relief isolé&nbsp;: si vous n'arrivez pas, les recherches partent de votre route.</p>
+
+        <h2>Les cases du formulaire</h2>
+        <table class="gd-t">
+            <tr><th>Case</th><th>Contenu</th><th>Exemple</th></tr>
+            <tr><td>7</td><td>Immatriculation, sans tiret</td><td>FGABC</td></tr>
+            <tr><td>8</td><td>Règles de vol et type de vol</td><td>V (VFR), G (aviation générale)</td></tr>
+            <tr><td>9</td><td>Nombre et type d'avion, catégorie de turbulence</td><td>DR40 / L</td></tr>
+            <tr><td>10</td><td>Équipements radio et transpondeur</td><td>selon l'avion</td></tr>
+            <tr><td>13</td><td>Aérodrome et heure de départ, en UTC</td><td>LFRV 0900</td></tr>
+            <tr><td>15</td><td>Vitesse de croisière, niveau, route</td><td>N0100 VFR, points de la route</td></tr>
+            <tr><td>16</td><td>Destination, durée estimée, dégagements</td><td>LFRN 0045 LFRD</td></tr>
+            <tr><td>18</td><td>Autres renseignements</td><td>DOF/ date du vol</td></tr>
+            <tr><td>19</td><td>Autonomie, personnes à bord, équipements de survie</td><td>E/0330 P/002</td></tr>
+        </table>
+        <p>Les heures sont en UTC. L'autonomie de la case 19 est le temps de vol possible avec tout le carburant à bord, pas la durée du vol.</p>
+
+        <h2>Déposer, activer, clôturer</h2>
+        <p>Le plan de vol se dépose au moins 60 minutes avant l'heure de départ prévue, en France par le service SOFIA du SIA. Le dépôt ne suffit pas&nbsp;: le vol doit être ouvert, en général par radio auprès d'un organisme après le décollage ou par le service de l'aérodrome de départ.</p>
+        <p>À l'arrivée, il faut le clôturer. Sur un terrain contrôlé, la tour s'en charge. Ailleurs, c'est au pilote de le faire, par radio avant l'atterrissage ou par téléphone juste après. Un plan de vol non clôturé déclenche la phase d'alerte, puis les recherches.</p>
+        <div class="gd-tip">Un retard de plus de 30 minutes au départ demande de modifier le plan de vol ou d'en déposer un nouveau. Un changement de destination en vol se signale à l'organisme avec qui vous êtes en contact.</div>
+
+        <h2>Les erreurs fréquentes</h2>
+        <ul>
+            <li>Heure en heure locale au lieu de l'UTC&nbsp;: une ou deux heures d'écart, et un vol introuvable dans le système.</li>
+            <li>Oubli de la clôture sur un terrain non contrôlé.</li>
+            <li>Code d'équipement qui ne correspond pas à l'avion du jour.</li>
+            <li>Plan de vol déposé mais jamais activé&nbsp;: personne ne vous attend à l'arrivée.</li>
+        </ul>
+
+        <h2>Pour aller plus loin</h2>
+        <ul class="liens-guides">
+            <li><a href="guide-preparer-nav-vfr.html"><strong>Préparer une nav VFR de A à Z</strong><span>Météo, NOTAM, route, log de nav, carburant, masse et centrage, performances&nbsp;: l'ordre des étapes, du choix du terrain au GO/NO-GO.</span></a></li>
+            <li><a href="guide-carburant-vfr.html"><strong>Calculer son carburant VFR</strong><span>Roulage, étape, dégagement, réserve finale de jour et de nuit&nbsp;: le devis carburant poste par poste, et les pièges à éviter.</span></a></li>
+            <li><a href="guide-espaces-aeriens.html"><strong>Les espaces aériens en France</strong><span>Classes A à G, CTR, TMA, SIV, zones P, R et D&nbsp;: ce que chaque espace demande à un pilote VFR, et où le lire.</span></a></li>
+        </ul>
+        <p class="question-discord">Une question sur ce guide&nbsp;? <a href="https://meteo-relais.papabear56.workers.dev/discord/rejoindre" target="_blank" rel="noopener">Posez-la sur le serveur Discord de Prévol</a></p>
+    </div>
+
+    <section class="fiche-finale">
+        <div>
+            <h2>Le plan de vol pré-rempli</h2>
+            <p>Prévol signale le plan de vol obligatoire quand votre nav franchit une frontière, et prépare le formulaire OACI pré-rempli à partir de votre route et de votre avion.</p>
+        </div>
+        <a class="bouton" href="index.html">Ouvrir l'application</a>
+    </section>
+
+</div>
+<footer class="pied">
+    <div class="cadre">
+        <p class="signature">© 2026 PapaBear, Prévol</p>
+        <p>Sources&nbsp;: SERA.4001, SERA.4005, SERA.4010, SERA.4020 (règlement UE 923/2012), SIA</p>
+        <p><a href="mentions-legales.html">Mentions légales</a> &nbsp;|&nbsp; <a href="confidentialite.html">Politique de confidentialité</a></p>
+        <p class="avertissement">Avertissement&nbsp;: ce guide est fourni à titre pédagogique et ne remplace ni la réglementation en vigueur, ni le manuel de vol de l'avion, ni le jugement du commandant de bord.</p>
+    </div>
+</footer>
+
+</body>
+</html>
