@@ -54,11 +54,11 @@
   "@type": "FAQPage",
   "mainEntity": [
     { "@type": "Question", "name": "Qu'est-ce qu'une carte TEMSI ?",
-      "acceptedAnswer": { "@type": "Answer", "text": "La TEMSI est la carte du temps significatif produite par Météo-France. La TEMSI France couvre de la surface au FL150 et montre, pour une heure donnée, les fronts, les zones nuageuses avec leur base et leur sommet, la visibilité, les précipitations, les cumulonimbus, la turbulence, le givrage et l'isotherme 0 °C." } },
+      "acceptedAnswer": { "@type": "Answer", "text": "La TEMSI est la carte du temps significatif produite par Météo-France. La TEMSI France couvre les basses couches et montre, pour une heure donnée, les fronts, les zones nuageuses avec leur base et leur sommet, la visibilité, les précipitations, les cumulonimbus, la turbulence, le givrage et l'isotherme 0 °C." } },
     { "@type": "Question", "name": "Comment lire le vent sur une carte WINTEM ?",
       "acceptedAnswer": { "@type": "Answer", "text": "Le vent est dessiné en barbules. La hampe pointe vers la direction d'où vient le vent, en degrés vrais. Une demi-barbule vaut 5 kt, une barbule entière 10 kt et un fanion 50 kt. Le nombre placé à côté est la température à ce niveau de vol." } },
     { "@type": "Question", "name": "Que veut dire XXX sur une TEMSI ?",
-      "acceptedAnswer": { "@type": "Answer", "text": "XXX indique que le sommet d'un phénomène, par exemple des cumulonimbus, dépasse la limite haute de la carte, soit le FL150 pour la TEMSI France." } }
+      "acceptedAnswer": { "@type": "Answer", "text": "XXX indique que le sommet d'un phénomène, par exemple des cumulonimbus, dépasse la limite haute de l'espace décrit par la carte." } }
   ]
 }
 </script>
@@ -99,7 +99,7 @@
 
         <h2>Deux cartes, deux questions</h2>
         <p>La TEMSI (carte du temps significatif) dit où sont les nuages, les précipitations, la mauvaise visibilité, les orages, le givrage et la turbulence. La WINTEM dit d'où vient le vent et quelle température il fait à chaque niveau. Les deux sont produites par Météo-France et se consultent sur son site aéronautique, avec la légende de chaque carte.</p>
-        <p>Pour un vol VFR, on utilise la TEMSI France, qui couvre de la surface au FL150. Chaque carte est valable pour une heure précise, indiquée dans son cartouche&nbsp;: choisissez celle qui encadre l'heure de votre vol, et regardez la suivante si la nav est longue.</p>
+        <p>Pour un vol VFR, on utilise la TEMSI France, qui décrit les basses couches. Chaque carte est valable pour une heure précise, indiquée dans son cartouche&nbsp;: choisissez celle qui encadre l'heure de votre vol, et regardez la suivante si la nav est longue.</p>
 
         <h2>Lire la TEMSI</h2>
         <table class="gd-t">
@@ -110,10 +110,10 @@
             <tr><td>Triangles et demi-cercles violets</td><td>Front occlus</td></tr>
             <tr><td>FEW, SCT, BKN, OVC</td><td>Nébulosité, avec base et sommet des couches</td></tr>
             <tr><td>ISOL, OCNL, FRQ, EMBD CB</td><td>Cumulonimbus isolés, occasionnels, fréquents ou noyés dans la couche</td></tr>
-            <tr><td>XXX</td><td>Sommet au-dessus de la limite haute de la carte</td></tr>
+            <tr><td>XXX</td><td>Sommet au-dessus de la limite haute de l'espace décrit</td></tr>
             <tr><td>0&nbsp;°C</td><td>Altitude de l'isotherme zéro</td></tr>
         </table>
-        <p>Les altitudes sont notées en centaines de pieds&nbsp;: <code>BKN 020/060</code> annonce une couche fragmentée de 2&nbsp;000 à 6&nbsp;000&nbsp;ft. L'étiquette donne aussi la visibilité et le temps présent avec les codes du METAR (<code>RA</code>, <code>SHRA</code>, <code>BR</code>, <code>FG</code>, <code>TS</code>).</p>
+        <p>Bases et sommets sont des altitudes au-dessus du niveau de la mer, pas des hauteurs au-dessus du sol&nbsp;; l'isotherme 0&nbsp;°C est donné en centaines de pieds. L'étiquette donne aussi la visibilité et le temps présent avec les codes du METAR (<code>RA</code>, <code>SHRA</code>, <code>BR</code>, <code>FG</code>, <code>TS</code>).</p>
         <div class="gd-tip">Une étiquette décrit le pire attendu dans la zone, pas ce qu'il fera partout. Croisez toujours la TEMSI avec les METAR et TAF des terrains sous votre route&nbsp;: la carte donne la situation générale, les messages donnent le détail local.</div>
 
         <h2>Ce qu'on cherche sur la TEMSI</h2>
@@ -126,14 +126,14 @@
         </ul>
 
         <h2>Lire la WINTEM</h2>
-        <p>La WINTEM existe pour plusieurs niveaux de vol. Prenez celle de votre niveau de croisière, ou les deux qui l'encadrent. Le vent y est dessiné en barbules&nbsp;: la hampe pointe vers la direction d'où vient le vent, en degrés vrais.</p>
+        <p>La WINTEM France existe pour le FL020, le FL050 et le FL100. Prenez celle de votre niveau de croisière, ou les deux qui l'encadrent. Le vent y est dessiné en barbules&nbsp;: la hampe pointe vers la direction d'où vient le vent, en degrés vrais.</p>
         <table class="gd-t">
             <tr><th>Symbole</th><th>Valeur</th></tr>
             <tr><td>Demi-barbule</td><td>5&nbsp;kt</td></tr>
             <tr><td>Barbule entière</td><td>10&nbsp;kt</td></tr>
             <tr><td>Fanion (triangle)</td><td>50&nbsp;kt</td></tr>
         </table>
-        <p>Une hampe orientée vers le nord-ouest avec deux barbules et une demi-barbule se lit&nbsp;: vent du 315° environ, 25&nbsp;kt. Le chiffre à côté est la température à ce niveau&nbsp;; elle est presque toujours négative en altitude, et la légende indique comment le signe est noté.</p>
+        <p>Une hampe orientée vers le nord-ouest avec deux barbules et une demi-barbule se lit&nbsp;: vent du 315° environ, 25&nbsp;kt. Le chiffre à côté est la température à ce niveau&nbsp;; les températures positives sont précédées d'un «&nbsp;+&nbsp;».</p>
 
         <h2>Ce qu'on en tire</h2>
         <ul>
