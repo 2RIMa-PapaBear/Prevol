@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#F4EEDB">
+<title>Vent traversier : calcul et règle de l'horloge | Prévol</title>
+<meta name="description" content="Calculer le vent de travers et de face sur une piste : formule, règle de l'horloge, rafales, vent arrière et vent démontré, avec un exemple tiré d'un METAR.">
+<meta name="robots" content="index, follow">
+<link rel="canonical" href="https://prevol-vfr.fr/guide-vent-traversier">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Prévol">
+<meta property="og:title" content="Calculer le vent traversier">
+<meta property="og:description" content="Composante de travers et de face, règle de l'horloge, rafales et vent arrière : le calcul avant de choisir sa piste, avec un exemple.">
+<meta property="og:url" content="https://prevol-vfr.fr/guide-vent-traversier">
+<meta property="og:locale" content="fr_FR">
+<meta property="og:image" content="https://prevol-vfr.fr/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Prévol : calculer le vent traversier">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Calculer le vent traversier">
+<meta name="twitter:description" content="Composante de travers et de face, règle de l'horloge, rafales et vent arrière : le calcul avant de choisir sa piste, avec un exemple.">
+<meta name="twitter:image" content="https://prevol-vfr.fr/og-image.png">
+<link rel="icon" href="favicon.ico" type="image/x-icon">
+<link rel="preload" href="fonts/DMSans-300-700-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/fonts.css?v=1.0">
+<link rel="stylesheet" href="css/chart.css?v=1.376">
+<link rel="stylesheet" href="css/pages.css?v=1.0">
+<style>
+.gd-fig { margin: 18px 0 24px; padding: 14px 12px 10px; border: 1px solid var(--filet-fin); border-radius: 8px; background: var(--papier-bloc); }
+.gd-fig svg { display: block; width: 100%; height: auto; max-width: 620px; margin: 0 auto; }
+.gd-fig figcaption { margin-top: 8px; font-size: 13px; line-height: 1.6; color: var(--muet); text-align: center; }
+.gd-fig text { font-family: 'DM Sans', sans-serif; font-size: 15px; fill: var(--encre); }
+.gd-fig .pt { font-size: 13px; fill: var(--muet); }
+.gd-fig .tr { fill: var(--route); font-weight: 600; }
+.gd-fig .tb { fill: var(--primary); font-weight: 600; }
+.gd-fig .ta { fill: var(--alerte); font-weight: 600; }
+.gd-fig .lr { stroke: var(--route); stroke-width: 3; fill: none; }
+.gd-fig .lb { stroke: var(--primary); stroke-width: 3; fill: none; }
+.gd-fig .la { stroke: var(--alerte); stroke-width: 2.5; fill: none; }
+.gd-fig .lm { stroke: var(--muet); stroke-width: 1.5; fill: none; }
+.gd-fig .tir { stroke-dasharray: 6 5; }
+.gd-fig .avion { fill: var(--primary); }
+.gd-fig .mono { font-family: 'DM Mono', monospace; }
+.gd-fig .pv { fill: var(--ok); font-weight: 600; }
+.gd-fig .lv { stroke: var(--ok); stroke-width: 3; fill: none; }
+@media (max-width: 600px) { .gd-fig { padding: 10px 2px 8px; margin-left: -6px; margin-right: -6px; } }
+</style>
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    { "@type": "Question", "name": "Comment calculer le vent de travers ?",
+      "acceptedAnswer": { "@type": "Answer", "text": "On mesure l'angle entre la direction du vent et l'axe de la piste, puis on multiplie la vitesse du vent par le sinus de cet angle. La composante de face se calcule avec le cosinus. Avec un vent du 310° à 15 kt sur une piste orientée au 270°, l'angle est de 40° : 10 kt de travers et 11 kt de face." } },
+    { "@type": "Question", "name": "Qu'est-ce que la règle de l'horloge ?",
+      "acceptedAnswer": { "@type": "Answer", "text": "On assimile l'angle entre vent et piste à des minutes sur un cadran : 15° donnent un quart du vent en travers, 30° la moitié, 45° les trois quarts, et à partir de 60° tout le vent. La règle surestime légèrement le travers, ce qui va dans le sens de la sécurité." } },
+    { "@type": "Question", "name": "Faut-il calculer le vent de travers avec la rafale ?",
+      "acceptedAnswer": { "@type": "Answer", "text": "Oui. La composante de travers se calcule avec la vitesse de la rafale quand le METAR ou le TAF en annonce une, car c'est elle que le pilote devra contrer à l'arrondi. Le résultat se compare au vent de travers démontré du manuel de vol et à sa limite personnelle." } }
+  ]
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    { "@type": "ListItem", "position": 1, "name": "Prévol", "item": "https://prevol-vfr.fr/accueil" },
+    { "@type": "ListItem", "position": 2, "name": "Calculer le vent traversier" }
+  ]
+}
+</script>
+
+</head>
+<body>
+<a class="saut" href="#contenu">Aller au contenu</a>
+<header class="tete">
+    <div class="cadre">
+        <a class="marque" href="accueil.html"><img src="icon.svg" width="32" height="32" alt="">Prévol</a>
+        <nav aria-label="Navigation principale">
+            <a href="accueil.html#fonctions">Fonctions</a>
+            <a href="accueil.html#guides" class="courant">Guides</a>
+            <a href="accueil.html#communaute">Communauté</a>
+            <a class="bouton" href="index.html">Ouvrir l'application</a>
+        </nav>
+    </div>
+</header>
+<div class="acc-page" id="contenu" role="main">
+
+    <div class="gd-hero">
+        <nav class="ariane" aria-label="Fil d'Ariane"><a href="accueil.html">Prévol</a><span aria-hidden="true">/</span><a href="accueil.html#guides">Guides</a><span aria-hidden="true">/</span><span aria-current="page">Calculer le vent traversier</span></nav>
+        <h1>Calculer le vent traversier</h1>
+        <p>Avant de partir, on veut savoir si le vent annoncé à destination restera dans ce que l'avion et le pilote savent gérer. Le calcul tient en deux multiplications, et une règle simple permet de le faire de tête.</p>
+    </div>
+
+    <div class="gd-body">
+
+        <h2>Deux composantes</h2>
+        <p>Le vent qui souffle sur une piste se décompose en deux parts. La composante de face (ou arrière) agit dans l'axe de la piste&nbsp;: elle allonge ou raccourcit la distance de décollage et d'atterrissage. La composante de travers pousse l'avion sur le côté, et c'est elle que le pilote doit contrer à l'arrondi.</p>
+        <p>Toutes deux dépendent de l'angle entre la direction du vent et l'axe de la piste&nbsp;:</p>
+        <table class="gd-t">
+            <tr><th>Composante</th><th>Formule</th></tr>
+            <tr><td>Travers</td><td>vent × sin(angle)</td></tr>
+            <tr><td>Face</td><td>vent × cos(angle)&nbsp;; négative au-delà de 90°, c'est alors du vent arrière</td></tr>
+        </table>
+        <figure class="gd-fig">
+            <svg viewBox="0 0 560 240" role="img" aria-label="Piste orientée au 270, vent du 310 à 15 nœuds venant de l'avant droit : composante de travers de 10 nœuds, composante de face de 11 nœuds">
+                <rect x="60" y="150" width="440" height="36" rx="3" style="fill:var(--muet);opacity:.3"/>
+                <text class="pt" x="470" y="173">27</text>
+                <text class="pt" x="72" y="173">09</text>
+                <text class="pt" x="200" y="210">← sens du décollage, cap 270°</text>
+                <line class="lb" x1="300" y1="66" x2="400" y2="150"/>
+                <polygon class="avion" points="400,150 384,145 393,135"/>
+                <text class="tb" x="150" y="50">Vent du 310° : 15 kt</text>
+                <line class="lr tir" x1="300" y1="150" x2="400" y2="150"/>
+                <text class="tr" x="410" y="140">Face : 11 kt</text>
+                <line class="la tir" x1="300" y1="66" x2="300" y2="150"/>
+                <text class="ta" x="180" y="112">Travers : 10 kt</text>
+                <text class="pt" x="365" y="140">40°</text>
+            </svg>
+            <figcaption>Piste 27, vent du 310° à 15&nbsp;kt&nbsp;: 40° d'écart, 10&nbsp;kt de travers et 11&nbsp;kt de face.</figcaption>
+        </figure>
+
+        <h2>La règle de l'horloge</h2>
+        <p>Pas besoin de calculatrice au briefing. On compte l'angle comme des minutes sur un cadran&nbsp;: 15° valent un quart d'heure, donc un quart du vent passe en travers.</p>
+        <table class="gd-t">
+            <tr><th>Angle vent / piste</th><th>Part du vent en travers</th><th>Valeur exacte (sinus)</th></tr>
+            <tr><td>15°</td><td>1/4</td><td>26&nbsp;%</td></tr>
+            <tr><td>20°</td><td>1/3</td><td>34&nbsp;%</td></tr>
+            <tr><td>30°</td><td>1/2</td><td>50&nbsp;%</td></tr>
+            <tr><td>40°</td><td>2/3</td><td>64&nbsp;%</td></tr>
+            <tr><td>45°</td><td>3/4</td><td>71&nbsp;%</td></tr>
+            <tr><td>60° et plus</td><td>tout le vent</td><td>87&nbsp;% à 100&nbsp;%</td></tr>
+        </table>
+        <p>La règle majore un peu le travers entre 40° et 60°. C'est une erreur dans le bon sens.</p>
+
+        <h2>Exemple</h2>
+        <p>Le METAR donne <code>31015G25KT</code>, la piste en service est la 27 (axe 270°). L'écart est de 40°.</p>
+        <table class="gd-t">
+            <tr><th></th><th>Vent moyen 15&nbsp;kt</th><th>Rafale 25&nbsp;kt</th></tr>
+            <tr><td>Travers (× 0,64)</td><td>10&nbsp;kt</td><td>16&nbsp;kt</td></tr>
+            <tr><td>Face (× 0,77)</td><td>11&nbsp;kt</td><td>19&nbsp;kt</td></tr>
+        </table>
+        <p>C'est la rafale qui compte pour le travers&nbsp;: 16&nbsp;kt, à comparer au vent de travers démontré de l'avion. Pour la distance d'atterrissage, le manuel de vol précise comment prendre le vent de face, souvent pour une partie seulement de sa valeur.</p>
+        <div class="gd-tip">Avec le même vent, la piste 09 donnerait 140° d'écart&nbsp;: 11&nbsp;kt de vent arrière. Quelques nœuds dans le dos suffisent à allonger nettement la distance d'atterrissage. Vérifiez la piste avant de faire le calcul.</div>
+
+        <h2>Vrai ou magnétique&nbsp;?</h2>
+        <p>Le vent du METAR et du TAF est donné par rapport au nord vrai. Celui de l'ATIS et de la tour est magnétique, comme les numéros de piste. En métropole, la déclinaison ne dépasse pas quelques degrés et change peu le résultat. Outre-mer ou à l'étranger, elle peut atteindre 10° ou plus&nbsp;: corrigez avant de calculer.</p>
+
+        <h2>Le vent de travers démontré</h2>
+        <p>Le manuel de vol donne une valeur de vent de travers démontré&nbsp;: la plus forte composante essayée lors de la certification. Ce n'est pas toujours une limitation au sens réglementaire, mais c'est la dernière valeur testée sur cet avion. Fixez-vous une limite personnelle en dessous, selon votre entraînement récent, et tenez-y-vous le jour où les rafales arrivent.</p>
+        <ul>
+            <li>Un vent <code>VRB</code> se traite comme s'il soufflait entièrement en travers.</li>
+            <li>Un vent variable, par exemple <code>27015KT 240V320</code>, se calcule sur la direction la plus défavorable du secteur.</li>
+            <li>Un TAF peut annoncer un vent qui tourne dans la journée&nbsp;: refaites le calcul pour l'heure d'arrivée, et pour le terrain de dégagement.</li>
+        </ul>
+
+        <h2>Pour aller plus loin</h2>
+        <ul class="liens-guides">
+            <li><a href="guide-metar.html"><strong>Comment lire un METAR</strong><span>Vent, visibilité, plafond, QNH, tendances&nbsp;: le message décodé groupe par groupe, avec deux exemples réels traduits ligne à ligne.</span></a></li>
+            <li><a href="guide-taf.html"><strong>Comment décoder un TAF</strong><span>FM, BECMG, TEMPO, PROB30&nbsp;: les groupes d'évolution qui disent où va la météo, et les pièges à éviter au briefing.</span></a></li>
+            <li><a href="guide-log-de-nav.html"><strong>Préparer un log de nav</strong><span>Route, déclinaison, dérive, cap, vitesse sol et temps estimé&nbsp;: la méthode pas à pas, avec un tronçon calculé de bout en bout.</span></a></li>
+        </ul>
+        <p class="question-discord">Une question sur ce guide&nbsp;? <a href="https://meteo-relais.papabear56.workers.dev/discord/rejoindre" target="_blank" rel="noopener">Posez-la sur le serveur Discord de Prévol</a></p>
+    </div>
+
+    <section class="fiche-finale">
+        <div>
+            <h2>Le vent traversier dans votre briefing</h2>
+            <p>Prévol calcule le travers sur la piste en service à chaque METAR et TAF, rafale comprise, et le compare à la limite de l'avion choisi dans le GO/NO-GO météo.</p>
+        </div>
+        <a class="bouton" href="index.html">Ouvrir l'application</a>
+    </section>
+
+</div>
+<footer class="pied">
+    <div class="cadre">
+        <p class="signature">© 2026 PapaBear, Prévol</p>
+        <p>Sources&nbsp;: manuel de vol de l'avion, METAR et TAF (OACI, annexe 3)</p>
+        <p><a href="mentions-legales.html">Mentions légales</a> &nbsp;|&nbsp; <a href="confidentialite.html">Politique de confidentialité</a></p>
+        <p class="avertissement">Avertissement&nbsp;: ce guide est fourni à titre pédagogique et ne remplace ni la réglementation en vigueur, ni le manuel de vol de l'avion, ni le jugement du commandant de bord.</p>
+    </div>
+</footer>
+
+</body>
+</html>

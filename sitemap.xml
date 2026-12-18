@@ -49,6 +49,24 @@
     <priority>0.7</priority>
   </url>
   <url>
+    <loc>https://prevol-vfr.fr/guide-vent-traversier</loc>
+    <lastmod>2026-12-18</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://prevol-vfr.fr/guide-notam</loc>
+    <lastmod>2026-12-18</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://prevol-vfr.fr/guide-temsi-wintem</loc>
+    <lastmod>2026-12-18</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
     <loc>https://prevol-vfr.fr/notice-fr</loc>
     <lastmod>2026-12-17</lastmod>
     <changefreq>monthly</changefreq>
