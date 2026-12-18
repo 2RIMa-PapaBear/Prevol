@@ -54,7 +54,7 @@
   "@type": "FAQPage",
   "mainEntity": [
     { "@type": "Question", "name": "Quel code transpondeur en VFR ?",
-      "acceptedAnswer": { "@type": "Answer", "text": "En France et dans la plupart de l'Europe, un vol VFR qui n'a pas reçu de code du contrôle affiche 7000. Quand le contrôle attribue un code, on l'affiche et on le collationne." } },
+      "acceptedAnswer": { "@type": "Answer", "text": "En France, un vol VFR qui n'a pas reçu d'instruction du contrôle affiche 7000 et active le report d'altitude (AIP France, ENR 1.6). Quand le contrôle attribue un code, on l'affiche et on le collationne." } },
     { "@type": "Question", "name": "Que veulent dire les codes 7600, 7700 et 7500 ?",
       "acceptedAnswer": { "@type": "Answer", "text": "7600 signale une panne radio, 7700 une situation de détresse et 7500 une intervention illicite à bord. On ne les affiche que dans ces situations." } },
     { "@type": "Question", "name": "Quelle différence entre mode C et mode S ?",
@@ -117,7 +117,8 @@
         <div class="gd-tip">En changeant de code, évitez de passer par 7500, 7600 ou 7700, même une seconde. Sur certains boîtiers, on passe en STBY le temps de composer le nouveau code.</div>
 
         <h2>Avec le contrôle</h2>
-        <p>Le contrôleur attribue un code pour vous identifier&nbsp;: «&nbsp;F-BC, squawk 4521&nbsp;». On l'affiche et on collationne le code&nbsp;: «&nbsp;4521, F-BC&nbsp;». «&nbsp;Recyclez transpondeur&nbsp;» demande de réafficher le code. Ces termes viennent du manuel de phraséologie de la DGAC.</p>
+        <p>Le contrôleur attribue un code pour vous identifier&nbsp;: «&nbsp;F-BC, squawk 4521&nbsp;». On l'affiche et on collationne le code&nbsp;: «&nbsp;Squawk 4521, F-BC&nbsp;». En français, le contrôleur peut dire «&nbsp;transpondeur 4521&nbsp;», et on répond «&nbsp;Transpondeur 4521, F-BC&nbsp;». «&nbsp;Transpondeur ident&nbsp;» (ou «&nbsp;squawk ident&nbsp;») demande d'activer la fonction d'identification du boîtier&nbsp;: on appuie sur IDENT et on collationne «&nbsp;Transpondeur ident, F-BC&nbsp;». «&nbsp;Recyclez transpondeur&nbsp;» demande de réafficher le code. Ces termes viennent du manuel de phraséologie de la DGAC.</p>
+        <p>Sans instruction du contrôle, un vol VFR affiche 7000 et laisse le report d'altitude actif pendant tout le vol (AIP France, ENR 1.6 § 3.2). L'AIP précise que cette mesure ne s'applique pas aux tours de piste.</p>
 
         <h2>Les zones TMZ</h2>
         <p>Une TMZ (zone à transpondeur obligatoire) impose un transpondeur en fonctionnement, en mode C ou S selon ce que publie l'AIP, même en espace de classe E ou G. Un avion sans transpondeur doit la contourner ou obtenir un accord avant d'y entrer. Les TMZ sont dessinées sur la carte OACI et décrites dans l'AIP. La carte de Prévol les affiche aussi, avec les RMZ, parmi les espaces aériens du SIA.</p>
