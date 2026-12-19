@@ -106,7 +106,7 @@ export const CAPTURES = [
 
     // Guides à paraître (a-paraitre/file.json), publiés un par jour par .github/workflows/publier-guide.yml.
     bandeau('guide-rtba-azba.html', nav('LFGJ', 'LFSN'), 'Dole'),
-    { guide: 'guide-rtba-azba.html', fichier: 'assets/guides/rtba-azba/rtba-actif.webp', lien: nav('LFOQ', 'LFLD'), avant: [{ zoneCarte: 'R 45 C' }], echelle: 2.5, zone: { haut: '.leaflet-popup' },
+    { guide: 'guide-rtba-azba.html', fichier: 'assets/guides/rtba-azba/rtba-actif.webp', lien: nav('LFGJ', 'LFSN'), avant: [{ zoneCarte: 'R 45 S2' }], echelle: 2.5, zone: { haut: '.leaflet-popup' },
       alt: 'Fiche d\'un tronçon du RTBA dans Prévol, avec ses créneaux d\'activité du jour', legende: 'Un clic sur un tronçon ouvre sa fiche : limites, créneaux d\'activité du jour en UTC et NOTAM AZBA qui les publie.' },
 
     bandeau('guide-givrage-carburateur.html', terrain('LFLC'), 'Clermont-Ferrand'),
@@ -114,7 +114,7 @@ export const CAPTURES = [
       alt: 'Diagramme du givrage carburateur de Prévol, avec la température et le point de rosée du METAR', legende: 'Le point du jour posé sur le diagramme de l\'AESA, d\'après la température et le point de rosée du METAR.' },
 
     bandeau('guide-sigmet-gamet.html', terrain('LFMT'), 'Montpellier'),
-    { guide: 'guide-sigmet-gamet.html', fichier: 'assets/guides/sigmet-gamet/sigmet-carte.webp', lien: terrain('LFMT'), avant: [{ script: SCRIPT_CARTE }], zone: { haut: '#regional-map-panel', hauteurMax: 700 },
+    { guide: 'guide-sigmet-gamet.html', fichier: 'assets/guides/sigmet-gamet/sigmet-carte.webp', lien: terrain('LFMT'), avant: [{ script: SCRIPT_CARTE }, { attente: 4000 }, { clic: '.sigmet-toggle' }, { attente: 8000 }], zone: { haut: '#regional-map-panel', hauteurMax: 700 },
       alt: 'SIGMET en vigueur dessinés sur la carte de Prévol, avec leur zone et leur phénomène', legende: 'Les SIGMET en vigueur sur la carte : zone, phénomène, niveaux et fin de validité.' },
 
     bandeau('guide-carte-oaci.html', nav('LFBH', 'LFBI'), 'La Rochelle et Poitiers'),
@@ -126,6 +126,6 @@ export const CAPTURES = [
       alt: 'Fréquences d\'un aérodrome contrôlé dans Prévol : tour, sol, ATIS et approche', legende: 'Les fréquences publiées du terrain, rassemblées par Prévol : de quoi essayer une autre fréquence avant de conclure à la panne.' },
 
     bandeau('guide-terrain-degagement.html', nav('LFLS', 'LFLB'), 'Grenoble et Chambéry'),
-    { guide: 'guide-terrain-degagement.html', fichier: 'assets/guides/terrain-degagement/degagements.webp', lien: nav('LFLS', 'LFLB'), zone: { haut: '#alternates-container' },
+    { guide: 'guide-terrain-degagement.html', fichier: 'assets/guides/terrain-degagement/degagements.webp', lien: nav('LFLS', 'LFLB'), avant: [{ clic: '#alternates-toggle' }, { attente: 8000 }], zone: { haut: '#alternates-container' },
       alt: 'Terrains de dégagement proposés par Prévol autour de la destination, avec leur météo à l\'heure d\'arrivée', legende: 'Les dégagements proposés autour de la destination, avec leur météo à l\'heure d\'arrivée estimée.' },
 ];
