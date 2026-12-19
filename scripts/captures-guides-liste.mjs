@@ -107,7 +107,7 @@ export const CAPTURES = [
     // Guides à paraître (a-paraitre/file.json), publiés un par jour par .github/workflows/publier-guide.yml.
     bandeau('guide-rtba-azba.html', nav('LFGJ', 'LFSN'), 'Dole'),
     { guide: 'guide-rtba-azba.html', fichier: 'assets/guides/rtba-azba/rtba-actif.webp', lien: nav('LFGJ', 'LFSN'), avant: [{ zoneCarte: 'R 45 S2' }], echelle: 2.5, zone: { haut: '.leaflet-popup' },
-      alt: 'Fiche d\'un tronçon du RTBA dans Prévol, avec ses créneaux d\'activité du jour', legende: 'Un clic sur un tronçon ouvre sa fiche : limites, créneaux d\'activité du jour en UTC et NOTAM AZBA qui les publie.' },
+      alt: 'Fiche du tronçon R 45 S2 du RTBA dans Prévol : plancher 800 ft sol, plafond FL065, activation par NOTAM', legende: 'Un clic sur un tronçon ouvre sa fiche : plancher, plafond et activation par NOTAM. Les jours où il est actif, la fiche donne aussi ses créneaux en UTC.' },
 
     bandeau('guide-givrage-carburateur.html', terrain('LFLC'), 'Clermont-Ferrand'),
     { guide: 'guide-givrage-carburateur.html', fichier: 'assets/guides/givrage-carburateur/diagramme-givrage.webp', lien: terrain('LFLC'), avant: [{ script: "import('./js/widgets.js').then(m => m.ouvrirDiagrammeGivrage())" }, { attente: 1500 }], zone: { haut: '#carb-icing-modal .modal-content' },
@@ -115,7 +115,7 @@ export const CAPTURES = [
 
     bandeau('guide-sigmet-gamet.html', terrain('LFMT'), 'Montpellier'),
     { guide: 'guide-sigmet-gamet.html', fichier: 'assets/guides/sigmet-gamet/sigmet-carte.webp', lien: terrain('LFMT'), avant: [{ script: SCRIPT_CARTE }, { attente: 4000 }, { clic: '.sigmet-toggle' }, { attente: 8000 }], zone: { haut: '#regional-map-panel', hauteurMax: 700 },
-      alt: 'SIGMET en vigueur dessinés sur la carte de Prévol, avec leur zone et leur phénomène', legende: 'Les SIGMET en vigueur sur la carte : zone, phénomène, niveaux et fin de validité.' },
+      alt: 'Carte régionale de Prévol autour de Montpellier, couche SIGMET allumée, sans SIGMET en vigueur', legende: 'La carte régionale avec la couche SIGMET. Ce jour-là, aucun SIGMET n\'était en vigueur autour de Montpellier : rien n\'est dessiné. Quand il y en a, la carte montre leur zone.' },
 
     bandeau('guide-carte-oaci.html', nav('LFBH', 'LFBI'), 'La Rochelle et Poitiers'),
     { guide: 'guide-carte-oaci.html', fichier: 'assets/guides/carte-oaci/carte-oaci.webp', lien: nav('LFBH', 'LFBI'), avant: [{ script: SCRIPT_CARTE }], zone: { haut: '#regional-map-panel', hauteurMax: 700 },
