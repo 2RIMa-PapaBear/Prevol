@@ -419,6 +419,14 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 ## Journal des versions
 <!-- Journal régénéré automatiquement par scripts/update-docs.mjs à chaque `npm run pub`. -->
 <!-- debut journal -->
+- **2026-12-19** — Guide METAR : capture du METAR du Touquet avec son graphique et la ligne Soleil
+- **2026-12-18** — Guides : bandeau de carte et capture de l'appli dans chacun des 20 guides
+- **2026-12-18** — Guides : captures de l'appli pour les 20 guides, bandeaux en carte aéro
+- **2026-12-18** — Script de captures de l'appli pour les guides, outils partagés avec celui de la vitrine
+- **2026-12-18** — Vitrine : la vraie carte de l'appli en tête, au style carte aéro
+- **2026-12-18** — Nouveau style carte aéro pour les guides, avec captures de l'appli (guide des espaces aériens)
+- **2026-12-18** — Guide plan de vol : délai de retard corrigé (SERA.4005) (#24)
+- **2026-12-18** — Six nouveaux guides : calage altimétrique, hauteurs minimales, nuit aéronautique, transpondeur, phraséologie radio, minima personnels (#23)
 - **2026-12-18** — Choix de piste au vent : les pistes publiées par le SIA complètent la liste sans attendre openAIP (Abbeville : la 20R en herbe retenue…
 - **2026-12-18** — Météo des aérodromes : case de recherche par code OACI ou nom de ville sur la page /meteo/ (#22)
 - **2026-12-18** — Pages météo par aérodrome : METAR, TAF et vent de piste en clair pour 430 terrains VFR français (#21)
@@ -426,16 +434,8 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 - **2026-12-18** — Update README.md
 - **2026-12-18** — Update README.md
 - **2026-12-18** — Trois nouveaux guides : vent traversier, NOTAM, TEMSI et WINTEM (#19)
-- **2026-12-18** — AIRAC: fréquences eAIP + sup AIP (2026-12-18)
-- **2026-12-18** — Info terrain : une piste fermée par NOTAM dans les 6 prochaines heures est signalée en rouge, en entier ou par seuil
-- **2026-12-18** — SEO : liens internes vers les adresses propres sur Cloudflare Pages, données WebSite sur l'accueil (#18)
-- **2026-12-17** — Cellules d'espaces aériens : envoyées sur R2 seulement, Free ne les reçoit plus
-- **2026-12-17** — L'ancienne adresse Free devient une passerelle : elle propose d'emporter ses données vers prevol-vfr.fr ou y redirige, et retire l'ancienne…
-- **2026-12-17** — robots.txt : le canal test /test/, sorti de l'index Google, n'est plus exploré
-- **2026-12-17** — Rapport Search Console : lit la nouvelle adresse prevol-vfr.fr et suit le recul de l'ancienne adresse Free
-- **2026-12-17** — Prévol passe sur prevol-vfr.fr : l'ancienne adresse propose d'emporter ses données, la synchronisation suit
 <!-- fin journal -->
-<!-- docs:lastSha=a6aa61a918ed481fe95c7f6ed5b6e78521d4699b -->
+<!-- docs:lastSha=aa875ddf324baedb646da317f32a7b32a57f1883 -->
 
 
 
