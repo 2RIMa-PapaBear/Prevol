@@ -35,10 +35,10 @@ test('passerelle : recherche des imports relatifs, sans doublon ni boucle', () =
     assert.deepEqual(modulesPasserelle('a/x.js', (f) => src[f]), ['a/x.js', 'a/y.js', 'b/z.js']);
 });
 
-test('passerelle : chaque page renvoie vers sa nouvelle adresse, hors index, sans script en ligne', () => {
+test('passerelle : chaque page renvoie vers sa nouvelle adresse, sans noindex pour que Google suive la redirection, sans script en ligne', () => {
     const html = pagePasserelle('guide-taf.html', 'abc123');
     assert.match(html, /<link rel="canonical" href="https:\/\/prevol-vfr\.fr\/guide-taf">/);
-    assert.match(html, /<meta name="robots" content="noindex">/);
+    assert.doesNotMatch(html, /noindex/);
     assert.match(html, /<a href="https:\/\/prevol-vfr\.fr\/guide-taf">/);
     assert.match(html, new RegExp(`<script type="module" src="${ENTREE}\\?v=abc123"></script>`));
     assert.match(html, /script-src 'self';/);
