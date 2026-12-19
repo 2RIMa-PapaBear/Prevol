@@ -106,7 +106,7 @@ export const CAPTURES = [
 
     // Guides à paraître (a-paraitre/file.json), publiés un par jour par .github/workflows/publier-guide.yml.
     bandeau('guide-rtba-azba.html', nav('LFGJ', 'LFSN'), 'Dole'),
-    { guide: 'guide-rtba-azba.html', fichier: 'assets/guides/rtba-azba/rtba-actif.webp', lien: nav('LFGJ', 'LFSN'), avant: [{ zoneCarte: 'LF-R 45 C' }], echelle: 2.5, zone: { haut: '.leaflet-popup' },
+    { guide: 'guide-rtba-azba.html', fichier: 'assets/guides/rtba-azba/rtba-actif.webp', lien: nav('LFOQ', 'LFLD'), avant: [{ zoneCarte: 'R 45 C' }], echelle: 2.5, zone: { haut: '.leaflet-popup' },
       alt: 'Fiche d\'un tronçon du RTBA dans Prévol, avec ses créneaux d\'activité du jour', legende: 'Un clic sur un tronçon ouvre sa fiche : limites, créneaux d\'activité du jour en UTC et NOTAM AZBA qui les publie.' },
 
     bandeau('guide-givrage-carburateur.html', terrain('LFLC'), 'Clermont-Ferrand'),
