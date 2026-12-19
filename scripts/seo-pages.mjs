@@ -28,6 +28,7 @@ export const PAGES = [
     { file: 'guide-transpondeur.html', loc: adresse('guide-transpondeur.html'), changefreq: 'monthly', priority: '0.7' },
     { file: 'guide-phraseologie-radio.html', loc: adresse('guide-phraseologie-radio.html'), changefreq: 'monthly', priority: '0.7' },
     { file: 'guide-minima-personnels.html', loc: adresse('guide-minima-personnels.html'), changefreq: 'monthly', priority: '0.7' },
+    { file: 'guide-rtba-azba.html', loc: adresse('guide-rtba-azba.html'), changefreq: 'monthly', priority: '0.7' },
     { file: 'notice-fr.html', loc: adresse('notice-fr.html'), changefreq: 'monthly', priority: '0.5' },
     { file: 'notice-en.html', loc: adresse('notice-en.html'), changefreq: 'monthly', priority: '0.4' },
     { file: 'mentions-legales.html', loc: adresse('mentions-legales.html'), changefreq: 'yearly', priority: '0.2' },
