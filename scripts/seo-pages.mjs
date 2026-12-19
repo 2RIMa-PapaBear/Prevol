@@ -34,6 +34,9 @@ export const PAGES = [
     { file: 'confidentialite.html', loc: adresse('confidentialite.html'), changefreq: 'yearly', priority: '0.2' },
 ];
 
+// Guides publiés, dans l'ordre de PAGES : périmètre des scripts de déploiement.
+export const GUIDES = PAGES.map(p => p.file).filter(f => f.startsWith('guide-'));
+
 export const ROBOTS_TEST = 'noindex, nofollow';
 
 export function noindexCanalTest(html) {

@@ -103,4 +103,29 @@ export const CAPTURES = [
     bandeau('guide-minima-personnels.html', terrain('LFKJ'), 'Ajaccio'),
     { guide: 'guide-minima-personnels.html', fichier: 'assets/guides/minima-personnels/verdict.webp', lien: terrain('LFKJ'), zone: { haut: '#flight-window-banner', bas: '#metar-dashboard' },
       alt: 'Verdict GO / NO-GO de Prévol pour Ajaccio', legende: 'Le verdict de Prévol pour Ajaccio, à comparer avec vos propres minima.' },
+
+    // Guides à paraître (a-paraitre/file.json), publiés un par jour par .github/workflows/publier-guide.yml.
+    bandeau('guide-rtba-azba.html', nav('LFGJ', 'LFSN'), 'Dole'),
+    { guide: 'guide-rtba-azba.html', fichier: 'assets/guides/rtba-azba/rtba-actif.webp', lien: nav('LFGJ', 'LFSN'), avant: [{ zoneCarte: 'LF-R 45 C' }], echelle: 2.5, zone: { haut: '.leaflet-popup' },
+      alt: 'Fiche d\'un tronçon du RTBA dans Prévol, avec ses créneaux d\'activité du jour', legende: 'Un clic sur un tronçon ouvre sa fiche : limites, créneaux d\'activité du jour en UTC et NOTAM AZBA qui les publie.' },
+
+    bandeau('guide-givrage-carburateur.html', terrain('LFLC'), 'Clermont-Ferrand'),
+    { guide: 'guide-givrage-carburateur.html', fichier: 'assets/guides/givrage-carburateur/diagramme-givrage.webp', lien: terrain('LFLC'), avant: [{ script: "import('./js/widgets.js').then(m => m.ouvrirDiagrammeGivrage())" }, { attente: 1500 }], zone: { haut: '#carb-icing-modal .modal-content' },
+      alt: 'Diagramme du givrage carburateur de Prévol, avec la température et le point de rosée du METAR', legende: 'Le point du jour posé sur le diagramme de l\'AESA, d\'après la température et le point de rosée du METAR.' },
+
+    bandeau('guide-sigmet-gamet.html', terrain('LFMT'), 'Montpellier'),
+    { guide: 'guide-sigmet-gamet.html', fichier: 'assets/guides/sigmet-gamet/sigmet-carte.webp', lien: terrain('LFMT'), avant: [{ script: SCRIPT_CARTE }], zone: { haut: '#regional-map-panel', hauteurMax: 700 },
+      alt: 'SIGMET en vigueur dessinés sur la carte de Prévol, avec leur zone et leur phénomène', legende: 'Les SIGMET en vigueur sur la carte : zone, phénomène, niveaux et fin de validité.' },
+
+    bandeau('guide-carte-oaci.html', nav('LFBH', 'LFBI'), 'La Rochelle et Poitiers'),
+    { guide: 'guide-carte-oaci.html', fichier: 'assets/guides/carte-oaci/carte-oaci.webp', lien: nav('LFBH', 'LFBI'), avant: [{ script: SCRIPT_CARTE }], zone: { haut: '#regional-map-panel', hauteurMax: 700 },
+      alt: 'Carte de Prévol au style de la carte OACI, avec aérodromes, obstacles et espaces aériens', legende: 'La carte de Prévol reprend les symboles de la légende OACI : aérodromes, obstacles de 300 ft sol et plus, espaces jusqu\'au FL 115.' },
+
+    bandeau('guide-panne-radio.html', terrain('LFST'), 'Strasbourg'),
+    { guide: 'guide-panne-radio.html', fichier: 'assets/guides/panne-radio/frequences.webp', lien: terrain('LFST'), zone: { haut: '#frequencies-widget' },
+      alt: 'Fréquences d\'un aérodrome contrôlé dans Prévol : tour, sol, ATIS et approche', legende: 'Les fréquences publiées du terrain, rassemblées par Prévol : de quoi essayer une autre fréquence avant de conclure à la panne.' },
+
+    bandeau('guide-terrain-degagement.html', nav('LFLS', 'LFLB'), 'Grenoble et Chambéry'),
+    { guide: 'guide-terrain-degagement.html', fichier: 'assets/guides/terrain-degagement/degagements.webp', lien: nav('LFLS', 'LFLB'), zone: { haut: '#alternates-container' },
+      alt: 'Terrains de dégagement proposés par Prévol autour de la destination, avec leur météo à l\'heure d\'arrivée', legende: 'Les dégagements proposés autour de la destination, avec leur météo à l\'heure d\'arrivée estimée.' },
 ];

@@ -1,0 +1,38 @@
+[
+  {
+    "file": "guide-rtba-azba.html",
+    "bloc": "Espace aérien et règles",
+    "titre": "Zones RTBA et AZBA",
+    "resume": "Le réseau très basse altitude de la Défense&nbsp;: où lire son activité du jour, et comment le franchir sans risque."
+  },
+  {
+    "file": "guide-givrage-carburateur.html",
+    "bloc": "Connaître son avion",
+    "titre": "Le givrage carburateur",
+    "resume": "Pourquoi il apparaît même par temps doux, comment le reconnaître et comment se servir du réchauffage carburateur."
+  },
+  {
+    "file": "guide-sigmet-gamet.html",
+    "bloc": "Comprendre la météo aéronautique",
+    "titre": "Lire un SIGMET et un GAMET",
+    "resume": "Phénomènes dangereux, zone, niveaux et validité&nbsp;: les messages d'avertissement décodés pour un vol VFR."
+  },
+  {
+    "file": "guide-carte-oaci.html",
+    "bloc": "Préparer la navigation",
+    "titre": "Lire la carte OACI au 1/500&nbsp;000",
+    "resume": "Relief, obstacles, aérodromes, espaces et zones&nbsp;: la carte aéronautique du SIA lue symbole par symbole."
+  },
+  {
+    "file": "guide-panne-radio.html",
+    "bloc": "Radio et altimètre",
+    "titre": "La panne radio en VFR",
+    "resume": "Code 7600, poursuite du vol en conditions VMC, arrivée sur un terrain contrôlé et signaux lumineux de la tour."
+  },
+  {
+    "file": "guide-terrain-degagement.html",
+    "bloc": "Préparer la navigation",
+    "titre": "Choisir un terrain de dégagement",
+    "resume": "Ce que demande la réglementation, les critères de choix et le carburant à prévoir pour se dérouter."
+  }
+]

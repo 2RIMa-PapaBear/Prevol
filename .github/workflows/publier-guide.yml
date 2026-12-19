@@ -1,0 +1,70 @@
+# ============================================================================
+# UN GUIDE PAR JOUR (demande du pilote, 19/12/2026).
+# Chaque jour, le premier guide de a-paraitre/file.json passe en ligne :
+# scripts/publier-guide-suivant.mjs (page à la racine, PAGES, vitrine, sitemap)
+# → tests + garde-fou SEO → commit sur Version-2.0 → déploiement prod
+# (deploy-ftp.yml appelé ici : un push au GITHUB_TOKEN n'amorce pas de workflow).
+# File vide : rien ne se passe. Pour sauter un jour, lancer à la main ou retirer
+# l'entrée de la file.
+# ============================================================================
+name: Publier le guide du jour
+
+on:
+  schedule:
+    - cron: '30 8 * * *'   # quotidien, 08:30 UTC = 09:30 Paris (hiver)
+  workflow_dispatch:
+
+concurrency:
+  group: publier-guide
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  publier:
+    runs-on: ubuntu-latest
+    outputs:
+      publie: ${{ steps.pub.outputs.publie }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: Version-2.0
+          fetch-depth: 0
+
+      - name: Setup Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: 24
+
+      - name: Guide suivant de la file
+        id: pub
+        run: node scripts/publier-guide-suivant.mjs
+
+      - name: Tests (deux fuseaux) et garde-fou SEO
+        if: steps.pub.outputs.publie == 'true'
+        run: |
+          npm test
+          node scripts/seo-check.mjs
+
+      - name: Commit + push
+        if: steps.pub.outputs.publie == 'true'
+        env:
+          TITRE: ${{ steps.pub.outputs.titre }}
+        run: |
+          git config user.name "guides-bot"
+          git config user.email "guides-bot@users.noreply.github.com"
+          git add -A a-paraitre/ guide-*.html scripts/seo-pages.mjs accueil.html sitemap.xml
+          git commit -m "Nouveau guide : ${TITRE//&nbsp;/ }"
+          for i in 1 2 3; do
+            if git push origin HEAD:Version-2.0; then exit 0; fi
+            git pull --rebase origin Version-2.0
+          done
+          exit 1
+
+  deploy:
+    needs: publier
+    if: needs.publier.outputs.publie == 'true'
+    uses: ./.github/workflows/deploy-ftp.yml
+    secrets: inherit

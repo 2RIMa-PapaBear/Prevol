@@ -1,0 +1,73 @@
+#!/usr/bin/env node
+// Publie le premier guide de la file a-paraitre/file.json : la page passe à la racine, entre dans PAGES
+// (seo-pages.mjs, donc dans le périmètre de déploiement et le sitemap) et dans son bloc de la vitrine.
+// Lancé chaque jour par .github/workflows/publier-guide.yml, qui teste, commite et déploie la prod.
+// Usage : node scripts/publier-guide-suivant.mjs [--dry-run]
+// Sortie GitHub (GITHUB_OUTPUT) : publie=true|false, titre=<titre du guide>.
+import { execFileSync } from 'node:child_process';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const FILE = path.join(ROOT, 'a-paraitre', 'file.json');
+const NOMBRES = ['zéro', 'un', 'deux', 'trois', 'quatre', 'cinq', 'six', 'sept', 'huit', 'neuf', 'dix', 'onze', 'douze', 'treize',
+    'quatorze', 'quinze', 'seize', 'dix-sept', 'dix-huit', 'dix-neuf', 'vingt', 'vingt et un', 'vingt-deux', 'vingt-trois',
+    'vingt-quatre', 'vingt-cinq', 'vingt-six', 'vingt-sept', 'vingt-huit', 'vingt-neuf', 'trente'];
+
+const lire = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8');
+const majuscule = (s) => s[0].toUpperCase() + s.slice(1);
+
+// Ligne PAGES du guide, insérée après le dernier guide publié.
+export function ajouterPage(seo, file) {
+    if (seo.includes(`file: '${file}'`)) throw new Error(`${file} est déjà dans PAGES`);
+    const lignes = seo.split('\n');
+    const dernier = lignes.findLastIndex(l => /\{ file: 'guide-/.test(l));
+    if (dernier < 0) throw new Error('aucun guide dans PAGES');
+    lignes.splice(dernier + 1, 0, `    { file: '${file}', loc: adresse('${file}'), changefreq: 'monthly', priority: '0.7' },`);
+    return lignes.join('\n');
+}
+
+// Lien du guide en fin de son bloc de la vitrine, et nombre de guides de l'intro écrit en lettres.
+export function ajouterVitrine(html, { file, bloc, titre, resume }, nbGuides) {
+    if (html.includes(`href="${file}"`)) throw new Error(`${file} est déjà sur la vitrine`);
+    const h3 = html.indexOf(`<h3>${bloc}</h3>`);
+    if (h3 < 0) throw new Error(`bloc « ${bloc} » introuvable sur la vitrine`);
+    const fin = html.indexOf('</ul>', h3);
+    const debutLigne = html.lastIndexOf('\n', fin) + 1;
+    const indent = html.slice(debutLigne, fin);
+    const li = `${indent}    <li><a href="${file}"><strong>${titre}</strong><span>${resume}</span></a></li>\n`;
+    html = html.slice(0, debutLigne) + li + html.slice(debutLigne);
+    const re = /(<p class="intro">)([^<]+?)( guides pour faire)/;
+    if (!re.test(html)) throw new Error('intro des guides introuvable sur la vitrine');
+    return html.replace(re, `$1${majuscule(NOMBRES[nbGuides] ?? String(nbGuides))}$3`);
+}
+
+export async function publierSuivant({ dry = false } = {}) {
+    const file = JSON.parse(fs.readFileSync(FILE, 'utf8'));
+    if (!file.length) return null;
+    const g = file[0];
+    const source = path.join(ROOT, 'a-paraitre', g.file);
+    if (!fs.existsSync(source)) throw new Error(`a-paraitre/${g.file} introuvable`);
+    if (fs.existsSync(path.join(ROOT, g.file))) throw new Error(`${g.file} existe déjà à la racine`);
+
+    const seo = ajouterPage(lire('scripts/seo-pages.mjs'), g.file);
+    const nb = (seo.match(/\{ file: 'guide-/g) || []).length;
+    const vitrine = ajouterVitrine(lire('accueil.html'), g, nb);
+    if (dry) return g;
+
+    fs.renameSync(source, path.join(ROOT, g.file));
+    fs.writeFileSync(path.join(ROOT, 'scripts/seo-pages.mjs'), seo);
+    fs.writeFileSync(path.join(ROOT, 'accueil.html'), vitrine);
+    fs.writeFileSync(FILE, JSON.stringify(file.slice(1), null, 2) + '\n');
+    // Autre processus : seo-pages.mjs relu avec la nouvelle page.
+    execFileSync(process.execPath, [path.join(ROOT, 'scripts/sitemap.mjs')], { cwd: ROOT, stdio: 'inherit' });
+    return g;
+}
+
+if (import.meta.url === pathToFileURL(process.argv[1]).href) {
+    const g = await publierSuivant({ dry: process.argv.includes('--dry-run') });
+    const sortie = process.env.GITHUB_OUTPUT;
+    if (sortie) fs.appendFileSync(sortie, `publie=${g ? 'true' : 'false'}\ntitre=${g?.titre ?? ''}\n`);
+    console.log(g ? `${process.argv.includes('--dry-run') ? 'Serait publié' : 'Guide publié'} : ${g.file} (${g.titre})` : 'File vide : aucun guide à publier.');
+}

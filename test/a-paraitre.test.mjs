@@ -1,0 +1,46 @@
+// Guides à paraître (a-paraitre/file.json) : publiés un par jour par .github/workflows/publier-guide.yml.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { ajouterPage, ajouterVitrine } from '../scripts/publier-guide-suivant.mjs';
+import { CAPTURES } from '../scripts/captures-guides-liste.mjs';
+import { GUIDES } from '../scripts/seo-pages.mjs';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const lire = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8');
+const FILE = JSON.parse(lire('a-paraitre/file.json'));
+
+test('file à paraître : page, bloc de la vitrine, captures et liens prêts', () => {
+    const vitrine = lire('accueil.html');
+    const publies = new Set(GUIDES);
+    for (const g of FILE) {
+        assert.ok(fs.existsSync(path.join(ROOT, 'a-paraitre', g.file)), `${g.file} absent de a-paraitre/`);
+        assert.ok(!publies.has(g.file), `${g.file} déjà publié`);
+        assert.ok(vitrine.includes(`<h3>${g.bloc}</h3>`), `${g.file} : bloc « ${g.bloc} » absent de la vitrine`);
+        assert.ok(g.titre?.trim() && g.resume?.trim(), `${g.file} : titre ou résumé vide`);
+        const html = lire(`a-paraitre/${g.file}`);
+        assert.match(html, new RegExp(`<link rel="canonical" href="https://prevol-vfr.fr/${g.file.replace(/\.html$/, '')}">`));
+        // Les images sont posées d'avance dans assets/guides/ : le jour venu, il n'y a rien à capturer.
+        for (const [, src] of html.matchAll(/src="(assets\/guides\/[^"]+)"/g)) {
+            assert.ok(fs.existsSync(path.join(ROOT, src)), `${g.file} : ${src} introuvable`);
+            assert.ok(CAPTURES.some(c => c.fichier === src), `${g.file} : ${src} hors de captures-guides-liste.mjs`);
+        }
+        // Un guide ne renvoie qu'à des guides déjà en ligne le jour de sa parution.
+        for (const [, lien] of html.matchAll(/href="(guide-[a-z0-9-]+\.html)"/g)) {
+            assert.ok(publies.has(lien), `${g.file} renvoie à ${lien}, pas encore publié`);
+        }
+        publies.add(g.file);
+    }
+});
+
+test('publication : ligne PAGES après le dernier guide, lien et nombre de guides sur la vitrine', () => {
+    const seo = ajouterPage("    { file: 'guide-a.html', loc: x },\n    { file: 'notice-fr.html', loc: y },", 'guide-b.html');
+    assert.equal(seo.split('\n')[1], "    { file: 'guide-b.html', loc: adresse('guide-b.html'), changefreq: 'monthly', priority: '0.7' },");
+    assert.throws(() => ajouterPage(seo, 'guide-b.html'), /déjà/);
+    const html = '<p class="intro">Vingt guides pour faire</p>\n<h3>Radio</h3>\n    <ul>\n        <li>x</li>\n    </ul>';
+    const out = ajouterVitrine(html, { file: 'guide-b.html', bloc: 'Radio', titre: 'B', resume: 'R' }, 21);
+    assert.match(out, /Vingt et un guides pour faire/);
+    assert.match(out, /<li>x<\/li>\n        <li><a href="guide-b\.html"><strong>B<\/strong><span>R<\/span><\/a><\/li>\n    <\/ul>/);
+});

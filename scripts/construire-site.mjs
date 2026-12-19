@@ -2,7 +2,7 @@ import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fichiersIgnores } from './deploy-order.mjs';
-import { noindexCanalTest, ROBOTS_TEST, PAGES } from './seo-pages.mjs';
+import { noindexCanalTest, ROBOTS_TEST, PAGES, GUIDES } from './seo-pages.mjs';
 import { DONNEES_COMPRESSEES, versCompresse, compresser } from './donnees-compressees.mjs';
 import { genererPagesMeteo } from './pages-meteo.mjs';
 
@@ -11,7 +11,8 @@ const ALLOWED = [
     'notice-fr.html', 'notice-en.html',
     'robots.txt', 'sitemap.xml', 'og-image.png', '0e1ec4c08714a3ac84cd140282ddb605.txt',
     'googlede163c2d99f6240d.html',
-    'guide-metar.html', 'guide-taf.html', 'guide-fenetre-vfr.html', 'guide-log-de-nav.html', 'guide-carburant-vfr.html', 'guide-carte-vac.html', 'guide-vent-traversier.html', 'guide-notam.html', 'guide-temsi-wintem.html', 'guide-masse-centrage.html', 'guide-preparer-nav-vfr.html', 'guide-espaces-aeriens.html', 'guide-performances-decollage.html', 'guide-plan-de-vol-vfr.html', 'guide-calage-altimetrique.html', 'guide-hauteurs-minimales.html', 'guide-nuit-aeronautique.html', 'guide-transpondeur.html', 'guide-phraseologie-radio.html', 'guide-minima-personnels.html', 'assets/guides/',
+    // Guides publiés : la liste vient de PAGES (seo-pages.mjs), tenue par scripts/publier-guide-suivant.mjs.
+    ...GUIDES, 'assets/guides/',
     'mentions-legales.html', 'confidentialite.html', 'demenagement.html',
     'fonts/',
     'js/', 'css/', 'vendor/', 'data/', 'assets/accueil/',

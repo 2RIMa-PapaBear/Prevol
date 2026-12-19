@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#F4EEDB">
+<title>Lire un SIGMET et un GAMET : décodage pour le pilote VFR | Prévol</title>
+<meta name="description" content="SIGMET et GAMET décodés : phénomènes dangereux (TS, TURB, ICE, MTW), lettre et numéro, zone, niveaux, validité de 4 heures, et la place de l'AIRMET et de la TEMSI en France.">
+<meta name="robots" content="index, follow">
+<link rel="canonical" href="https://prevol-vfr.fr/guide-sigmet-gamet">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Prévol">
+<meta property="og:title" content="Lire un SIGMET et un GAMET">
+<meta property="og:description" content="Phénomènes dangereux, zone, niveaux et validité : les messages d'avertissement décodés pour un vol VFR.">
+<meta property="og:url" content="https://prevol-vfr.fr/guide-sigmet-gamet">
+<meta property="og:locale" content="fr_FR">
+<meta property="og:image" content="https://prevol-vfr.fr/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Prévol : lire un SIGMET et un GAMET">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Lire un SIGMET et un GAMET">
+<meta name="twitter:description" content="Phénomènes dangereux, zone, niveaux et validité : les messages d'avertissement décodés pour un vol VFR.">
+<meta name="twitter:image" content="https://prevol-vfr.fr/og-image.png">
+<link rel="icon" href="favicon.ico" type="image/x-icon">
+<link rel="preload" href="fonts/DMSans-300-700-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/fonts.css?v=1.0">
+<link rel="stylesheet" href="css/chart.css?v=1.376">
+<link rel="stylesheet" href="css/pages.css?v=1.0">
+<link rel="stylesheet" href="css/guides.css?v=1.0">
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    { "@type": "Question", "name": "Qu'est-ce qu'un SIGMET ?",
+      "acceptedAnswer": { "@type": "Answer", "text": "Un message émis par un centre de veille météorologique pour une FIR, qui décrit en langage clair abrégé un phénomène dangereux observé ou prévu : orage, turbulence ou givrage sévère, onde orographique, tempête de poussière ou de sable, cyclone tropical, cendres volcaniques ou nuage radioactif." } },
+    { "@type": "Question", "name": "Combien de temps un SIGMET est-il valide ?",
+      "acceptedAnswer": { "@type": "Answer", "text": "Quatre heures au plus. Les SIGMET de cendres volcaniques et de cyclone tropical peuvent aller jusqu'à six heures (guide aviation de Météo-France)." } },
+    { "@type": "Question", "name": "Qu'est-ce qu'un GAMET ?",
+      "acceptedAnswer": { "@type": "Answer", "text": "Une prévision de zone en langage clair abrégé pour les vols à basse altitude, sur une FIR ou une partie de FIR. Elle couvre la couche sous le FL100, ou sous le FL150 en région montagneuse (règlement UE 2017/373)." } }
+  ]
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    { "@type": "ListItem", "position": 1, "name": "Prévol", "item": "https://prevol-vfr.fr/accueil" },
+    { "@type": "ListItem", "position": 2, "name": "Lire un SIGMET et un GAMET" }
+  ]
+}
+</script>
+
+</head>
+<body>
+<a class="saut" href="#contenu">Aller au contenu</a>
+<header class="tete">
+    <div class="cadre">
+        <a class="marque" href="accueil.html"><img src="icon.svg" width="32" height="32" alt="">Prévol</a>
+        <nav aria-label="Navigation principale">
+            <a href="accueil.html#fonctions">Fonctions</a>
+            <a href="accueil.html#guides" class="courant">Guides</a>
+            <a href="accueil.html#communaute">Communauté</a>
+            <a class="bouton" href="index.html">Ouvrir l'application</a>
+        </nav>
+    </div>
+</header>
+<div class="acc-page" id="contenu" role="main">
+
+    <div class="gd-hero gd-bandeau">
+        <img class="gd-bandeau-fond" src="assets/guides/sigmet-gamet/bandeau.webp" width="1178" height="680" fetchpriority="high" decoding="async" alt="">
+        <nav class="ariane" aria-label="Fil d'Ariane"><a href="accueil.html">Prévol</a><span aria-hidden="true">/</span><a href="accueil.html#guides">Guides</a><span aria-hidden="true">/</span><span aria-current="page">Lire un SIGMET et un GAMET</span></nav>
+        <h1>Lire un SIGMET et un GAMET</h1>
+        <p>Le SIGMET annonce un phénomène dangereux observé ou prévu dans une région d'information de vol. Le GAMET est une prévision de zone pour les vols à basse altitude. Ce guide décode les deux, d'après le guide aviation de Météo-France et l'annexe 3 de l'OACI.</p>
+    </div>
+
+    <div class="gd-body">
+
+        <h2>Le SIGMET</h2>
+        <p>Un SIGMET est émis par un centre de veille météorologique pour une FIR. Il signale, en langage clair abrégé, un phénomène observé ou prévu qui peut mettre en danger les vols&nbsp;:</p>
+        <table class="gd-t">
+            <tr><th>Abréviation</th><th>Phénomène</th></tr>
+            <tr><td>OBSC TS, EMBD TS, FRQ TS, SQL TS</td><td>Orages masqués, noyés dans la masse nuageuse, fréquents ou en ligne de grains (TSGR&nbsp;: avec grêle)</td></tr>
+            <tr><td>SEV TURB</td><td>Turbulence sévère</td></tr>
+            <tr><td>SEV ICE, SEV ICE (FZRA)</td><td>Givrage sévère, dû ou non à de la pluie se congelant</td></tr>
+            <tr><td>SEV MTW</td><td>Onde orographique sévère</td></tr>
+            <tr><td>HVY DS, HVY SS</td><td>Forte tempête de poussière, de sable</td></tr>
+            <tr><td>TC, VA CLD, RDOACT CLD</td><td>Cyclone tropical, nuage de cendres volcaniques, nuage radioactif</td></tr>
+        </table>
+        <p>Un SIGMET est valide quatre heures au plus, six heures pour les cendres volcaniques et les cyclones tropicaux. Il peut être émis jusqu'à quatre heures avant le début de sa validité.</p>
+
+        <h2>Décoder un SIGMET</h2>
+        <p>Le guide aviation de Météo-France donne cet exemple d'en-tête&nbsp;: <code>LFMM SIGMET U02 VALID 210800/211200 LFPW-</code>.</p>
+        <ul>
+            <li><code>LFMM</code>&nbsp;: la FIR concernée, ici Marseille.</li>
+            <li><code>U02</code>&nbsp;: la lettre donne le phénomène (T orage, U turbulence, I givrage, F précipitations se congelant, M onde orographique, A cendres volcaniques, C cyclone tropical), le nombre compte les messages du jour pour ce phénomène et cette FIR, remis à zéro à 00:01 UTC.</li>
+            <li><code>VALID 210800/211200</code>&nbsp;: valide le 21 de 08:00 à 12:00 UTC.</li>
+            <li><code>LFPW</code>&nbsp;: le centre météo qui l'émet.</li>
+        </ul>
+        <p>La suite du message décrit le phénomène (<code>SEV TURB</code>), s'il est observé (<code>OBS</code>) ou prévu (<code>FCST</code>), la zone (<code>WI</code> suivi des coordonnées d'un polygone, ou une limite comme <code>N OF N45</code>), les niveaux (<code>SFC/FL220</code>, <code>FL010/060</code>, <code>TOP ABV FL100</code>), le déplacement (<code>MOV E 15KT</code> ou <code>STNR</code>, stationnaire) et l'évolution (<code>INTSF</code> s'intensifie, <code>WKN</code> faiblit, <code>NC</code> sans changement).</p>
+        <figure class="gd-capture">
+            <img src="assets/guides/sigmet-gamet/sigmet-carte.webp" width="800" height="450" loading="lazy" decoding="async" alt="SIGMET en vigueur dessinés sur la carte de Prévol, avec leur zone et leur phénomène">
+            <figcaption><strong>Dans Prévol.</strong> Les SIGMET en vigueur sur la carte&nbsp;: zone, phénomène, niveaux et fin de validité.</figcaption>
+        </figure>
+
+        <h2>AIRMET et GAMET</h2>
+        <p>L'AIRMET a la même forme que le SIGMET, pour des phénomènes moins forts qui concernent les vols sous le FL100. D'après Météo-France, la France ne code pas d'AIRMET&nbsp;: ses phénomènes et ses seuils sont pris en compte dans la carte TEMSI France.</p>
+        <p>Le GAMET est une prévision de zone pour les vols à basse altitude, sous le FL100, ou sous le FL150 en région montagneuse. Il sert de base à l'émission des AIRMET. On le lit en préparant un vol dans une FIR où le service météo en publie. Il a un en-tête et deux sections&nbsp;:</p>
+        <ul>
+            <li>la section I liste les dangers&nbsp;: vent au sol, visibilité, temps significatif, relief masqué, nuages, givrage, turbulence, onde orographique et SIGMET en vigueur. Sans danger, elle porte <code>HAZARDOUS WX NIL</code>&nbsp;;</li>
+            <li>la section II donne le contexte&nbsp;: centres de pression et fronts, vents et températures en altitude, isotherme 0&nbsp;°C (<code>FZLVL</code>) et QNH minimal prévu (<code>MNM QNH</code>).</li>
+        </ul>
+        <p>Chaque ligne commence par un groupe d'heures. <code>VIS 06/08 N OF N51 3000M BR</code> se lit&nbsp;: de 06:00 à 08:00 UTC, au nord de 51°&nbsp;N, visibilité 3&nbsp;000&nbsp;m dans la brume. <code>ICE MOD FL050/080</code>&nbsp;: givrage modéré entre le FL050 et le FL080.</p>
+
+        <h2>Au briefing</h2>
+        <ul>
+            <li>Comparez la zone et les niveaux du SIGMET à votre route et à votre altitude de croisière. Un SIGMET en vigueur près de la route se lit avant de décider du départ.</li>
+            <li>Vérifiez l'heure de fin de validité. Un SIGMET peut aussi être annulé avant cette heure par un message <code>CNL SIGMET</code>.</li>
+            <li>Croisez avec la TEMSI et le TAF du terrain&nbsp;: le SIGMET signale un phénomène, il ne remplace pas le reste du dossier météo.</li>
+        </ul>
+
+        <h2>Pour aller plus loin</h2>
+        <ul class="liens-guides">
+            <li><a href="guide-temsi-wintem.html"><strong>Lire une TEMSI et une WINTEM</strong><span>Nuages, fronts, isotherme 0&nbsp;°C, vent et température en altitude&nbsp;: les deux cartes de Météo-France lues pour une nav VFR.</span></a></li>
+            <li><a href="guide-taf.html"><strong>Comment décoder un TAF</strong><span>FM, BECMG, TEMPO, PROB30&nbsp;: les groupes d'évolution qui disent où va la météo, et les pièges à éviter au briefing.</span></a></li>
+            <li><a href="guide-minima-personnels.html"><strong>Minima personnels et GO/NO-GO</strong><span>Fixer ses propres limites de plafond, visibilité, vent et piste, et s'y tenir le jour du vol.</span></a></li>
+        </ul>
+        <p class="question-discord">Une question sur ce guide&nbsp;? <a href="https://meteo-relais.papabear56.workers.dev/discord/rejoindre" target="_blank" rel="noopener">Posez-la sur le serveur Discord de Prévol</a></p>
+    </div>
+
+    <section class="fiche-finale">
+        <div>
+            <h2>Les SIGMET de votre route</h2>
+            <p>Prévol relève les SIGMET sur AEROWEB, les dessine sur la carte et retient dans le verdict ceux qui passent à moins de 40&nbsp;NM de la route ou du terrain. Un SIGMET expiré est écarté.</p>
+        </div>
+        <a class="bouton" href="index.html">Ouvrir l'application</a>
+    </section>
+
+</div>
+<footer class="pied">
+    <div class="cadre">
+        <p class="signature">© 2026 PapaBear, Prévol</p>
+        <p>Sources&nbsp;: Météo-France, guide aviation&nbsp;; OACI, annexe 3&nbsp;; règlement (UE) 2017/373</p>
+        <p><a href="mentions-legales.html">Mentions légales</a> &nbsp;|&nbsp; <a href="confidentialite.html">Politique de confidentialité</a></p>
+        <p class="avertissement">Avertissement&nbsp;: ce guide est fourni à titre pédagogique et ne remplace ni la réglementation en vigueur, ni le manuel de vol de l'avion, ni le jugement du commandant de bord.</p>
+    </div>
+</footer>
+
+</body>
+</html>
