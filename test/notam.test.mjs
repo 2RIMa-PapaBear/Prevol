@@ -432,6 +432,17 @@ test('message d’erreur NOTAM : une panne du service SIA est dite clairement au
     assert.match(I18N.en.notamSofiaIndispo, /unavailable/);
 });
 
+test('message d’erreur NOTAM : la limite du jour de SOFIA est expliquée au pilote, avec l’heure de reprise en UTC', async () => {
+    const { messageErreurNotam } = await import('../js/notam.js');
+    const { I18N } = await import('../js/core.js');
+    const { ERREUR_QUOTA_SOFIA } = await import('../worker/index.js');
+    assert.equal(messageErreurNotam(ERREUR_QUOTA_SOFIA, 502, 'fr'), I18N.fr.notamSofiaQuota);
+    assert.equal(messageErreurNotam(ERREUR_QUOTA_SOFIA, 502, 'en'), I18N.en.notamSofiaQuota);
+    assert.match(I18N.fr.notamSofiaQuota, /9 999.*00:00 UTC/);
+    assert.match(I18N.en.notamSofiaQuota, /9,999.*00:00 UTC/);
+    assert.equal(messageErreurNotam('SOFIA HTTP 400', 502, 'fr'), 'SOFIA HTTP 400', 'une autre erreur 400 reste telle quelle');
+});
+
 test('message d’erreur NOTAM : les autres erreurs restent telles quelles', async () => {
     const { messageErreurNotam } = await import('../js/notam.js');
     assert.equal(messageErreurNotam('budget SOFIA épuisé', 502, 'fr'), 'budget SOFIA épuisé');

@@ -720,6 +720,10 @@ const NOTAM_ZONES_MAX = 12;
 // indisponible (audit du 06/12/2026, P2-2).
 export const SOFIA_PIB_MAX = 48;
 export const ATTENTES_RELANCE_SOFIA_MS = [1500, 3000];
+export const ERREUR_QUOTA_SOFIA = 'SOFIA quota journalier atteint';
+export function estQuotaSofia(status, texte) {
+    return status === 400 && /s\S{1,8}quence du PIB/i.test(String(texte || '')) && /d\S{1,8}pass/i.test(String(texte || ''));
+}
 export async function avecRelancesSofia(essayer, attentes = ATTENTES_RELANCE_SOFIA_MS) {
     for (let i = 0; ; i++) {
         const r = await essayer();
@@ -821,8 +825,10 @@ async function pibNotam(request) {
         body: corps.toString(),
         signal: AbortSignal.timeout(DELAI_SOFIA_MS),
     });
+    let quotaJour = false;
     const lirePib = async (res) => {
         const t = await res.text();
+        if (estQuotaSofia(res.status, t)) quotaJour = true;
         if (res.status !== 200 || !t.trim().startsWith('{')) return null;
         return JSON.parse(JSON.parse(t)['status.message']);
     };
@@ -831,7 +837,7 @@ async function pibNotam(request) {
             const res = await posterSofia(body);
             return { status: res.status, pib: await lirePib(res) };
         });
-        if (!pibLu) throw new Error(`SOFIA HTTP ${status}`);
+        if (!pibLu) throw new Error(quotaJour ? ERREUR_QUOTA_SOFIA : `SOFIA HTTP ${status}`);
         return pibLu;
     };
     const legPib = async (a, b) => {
@@ -855,7 +861,7 @@ async function pibNotam(request) {
     };
 
     const inner = await appelSofia().catch(async (e) => {
-        if (route.length < 2 || params.area) throw e;
+        if (route.length < 2 || params.area || quotaJour) throw e;
         const chunks = await Promise.all(route.slice(0, -1).map((_, i) =>
             legPib(route[i], route[i + 1]).catch(() => null)));
         const valid = chunks.filter(c => c && c.listnotams);

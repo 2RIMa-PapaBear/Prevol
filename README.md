@@ -419,6 +419,9 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 ## Journal des versions
 <!-- Journal régénéré automatiquement par scripts/update-docs.mjs à chaque `npm run pub`. -->
 <!-- debut journal -->
+- **2026-12-19** — NOTAM : quand SOFIA atteint sa limite de 9 999 dossiers du jour, Prévol le dit clairement au pilote, avec la reprise à 00:00 UTC, et le…
+- **2026-12-19** — Piste fermée : l'info terrain et la rose des vents citent le numéro du NOTAM qui ferme la piste (Vannes : « Piste fermée (NOTAM E5740/26)…
+- **2026-12-19** — Journal des versions : guides illustrés de captures de l'appli
 - **2026-12-19** — Guide METAR : capture du METAR du Touquet avec son graphique et la ligne Soleil
 - **2026-12-18** — Guides : bandeau de carte et capture de l'appli dans chacun des 20 guides
 - **2026-12-18** — Guides : captures de l'appli pour les 20 guides, bandeaux en carte aéro
@@ -431,11 +434,8 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 - **2026-12-18** — Météo des aérodromes : case de recherche par code OACI ou nom de ville sur la page /meteo/ (#22)
 - **2026-12-18** — Pages météo par aérodrome : METAR, TAF et vent de piste en clair pour 430 terrains VFR français (#21)
 - **2026-12-18** — Cinq nouveaux guides : nav VFR de A à Z, masse et centrage, espaces aériens, performances, plan de vol (#20)
-- **2026-12-18** — Update README.md
-- **2026-12-18** — Update README.md
-- **2026-12-18** — Trois nouveaux guides : vent traversier, NOTAM, TEMSI et WINTEM (#19)
 <!-- fin journal -->
-<!-- docs:lastSha=aa875ddf324baedb646da317f32a7b32a57f1883 -->
+<!-- docs:lastSha=aa2eda2de1b0acc4f97390143ab6d2a43e5515a5 -->
 
 
 

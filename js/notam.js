@@ -223,6 +223,7 @@ export function waypointLegs(route) {
         : [];
 }
 export function messageErreurNotam(erreur, status, lang = state.lang) {
+    if (erreur === 'SOFIA quota journalier atteint') return (I18N[lang] || I18N.fr).notamSofiaQuota;
     const panneSia = /^SOFIA HTTP 5\d\d$/.test(String(erreur || '')) || (!erreur && status >= 500 && status <= 504);
     if (!panneSia) return erreur || `relais HTTP ${status}`;
     return (I18N[lang] || I18N.fr).notamSofiaIndispo;

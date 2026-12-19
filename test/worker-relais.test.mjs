@@ -208,6 +208,30 @@ test('relais NOTAM : une panne passagère de SOFIA (HTTP 500) est réessayée av
     assert.equal(n, 1);
 });
 
+test('relais NOTAM : limite du jour de SOFIA atteinte (PIB 9999) → erreur dédiée, sans relance ni dossiers par tronçon', async () => {
+    const { ERREUR_QUOTA_SOFIA, estQuotaSofia } = await import('../worker/index.js');
+    const page = '<html><body><table><tr><td>Status</td><td>400</td></tr><tr><td>Message</td><td>Le num\u00e9ro de s\u00e9quence du PIB 9999 a \u00e9t\u00e9 d\u00e9pass\u00e9 pour ce jour. Veuillez contacter le service d&apos;assistance d&apos;EAD</td></tr></table></body></html>';
+    assert.equal(estQuotaSofia(400, page), true);
+    assert.equal(estQuotaSofia(500, page), false);
+    assert.equal(estQuotaSofia(400, '<html>Bad Request</html>'), false);
+    let posts = 0;
+    const env = installer(async (url) => {
+        if (/notamform/.test(url)) return new Response('', { headers: { 'Set-Cookie': 'S=1; Path=/' } });
+        posts++;
+        return new Response(page, { status: 400, headers: { 'Content-Type': 'text/html;charset=utf-8' } });
+    });
+    try {
+        const req = new Request('https://relais.test/notam', {
+            method: 'POST', headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({ route: ['LFRV', 'LFRQ', 'LFRB'] }),
+        });
+        const r = await worker.fetch(req, {}, env.ctx);
+        assert.equal(r.status, 502);
+        assert.equal((await r.json()).error, ERREUR_QUOTA_SOFIA);
+        assert.equal(posts, 1, 'chaque relance consommerait un numéro de dossier');
+    } finally { env.restaurer(); }
+});
+
 test('relais NOTAM : vol direct, SOFIA en échec deux fois puis rétabli → dossier servi', async () => {
     let posts = 0;
     const pib = JSON.stringify({ 'status.message': JSON.stringify({ listnotams: { ADDep: { X: [{ id: 1 }] } } }) });
