@@ -2,7 +2,7 @@
 import { createSign } from 'node:crypto';
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { CANAL_TEST_FREE } from './seo-pages.mjs';
+import { CANAL_TEST_FREE, PAGES, SITE } from './seo-pages.mjs';
 
 export const PROPRIETE = 'sc-domain:prevol-vfr.fr';
 export const PROPRIETE_FREE = 'https://papabear56.pages-perso.free.fr/';
@@ -72,13 +72,48 @@ async function interroger(acces, propriete, periode, dimensions, rowLimit = 1000
 export const CANAL_TEST = CANAL_TEST_FREE;
 export const JOURS_SANS_TEST = 28;
 
-export const corpsInspection = (url) => ({ inspectionUrl: url, siteUrl: PROPRIETE_FREE, languageCode: 'fr' });
+export const corpsInspection = (url, site = PROPRIETE_FREE) => ({ inspectionUrl: url, siteUrl: site, languageCode: 'fr' });
 
-async function inspecter(acces, url) {
-    const res = await fetch('https://searchconsole.googleapis.com/v1/urlInspection/index:inspect', {
+export const PAGES_INSPECTEES = [...PAGES.map(p => p.loc), `${SITE}meteo/`];
+export const ANCIENNES_INSPECTEES = [PROPRIETE_FREE, `${PROPRIETE_FREE}accueil.html`, `${PROPRIETE_FREE}guide-metar.html`];
+
+const indexee = (r) => !!r && ['PASS', 'PARTIAL'].includes(r.verdict);
+const etatTexte = (r) => r ? (r.coverageState || r.verdict || 'état inconnu') : 'inspection indisponible';
+const visite = (r) => r?.lastCrawlTime ? r.lastCrawlTime.slice(0, 10) : 'jamais';
+const domaine = (url) => /prevol-vfr\.fr/i.test(url || '') ? 'prevol-vfr.fr' : 'Free';
+
+export function lignesIndexation(pages, anciennes = []) {
+    if (!pages.length && !anciennes.length) return [];
+    const L = ['## Indexation des pages', ''];
+    if (pages.length) {
+        const vues = pages.filter(x => x.resultat);
+        const ok = pages.filter(x => indexee(x.resultat));
+        L.push(`Inspection Google du jour : ${ok.length} page${ok.length > 1 ? 's' : ''} indexée${ok.length > 1 ? 's' : ''} sur ${pages.length}${vues.length < pages.length ? ` (${pages.length - vues.length} inspection${pages.length - vues.length > 1 ? 's' : ''} indisponible${pages.length - vues.length > 1 ? 's' : ''})` : ''}.`, '');
+        const reste = pages.filter(x => !indexee(x.resultat));
+        if (!reste.length) L.push('Toutes les pages publiques sont indexées.', '');
+        else {
+            L.push('| Page pas encore indexée | État dans Google | Dernière visite de Google |', '|---|---|---|');
+            for (const x of reste) L.push(`| ${chemin(x.url)} | ${etatTexte(x.resultat).replace(/\|/g, '/')} | ${x.resultat ? visite(x.resultat) : '—'} |`);
+            L.push('');
+        }
+    }
+    if (anciennes.length) {
+        L.push('Bascule de l’ancienne adresse (Free) : Google doit y voir une redirection et retenir prevol-vfr.fr comme page canonique.', '');
+        for (const x of anciennes) {
+            const r = x.resultat;
+            const canon = r?.googleCanonical ? `, canonique retenue par Google : ${chemin(r.googleCanonical)} (${domaine(r.googleCanonical)})` : '';
+            L.push(`- ${chemin(x.url)} : ${etatTexte(r)}${r ? `, dernière visite ${visite(r)}` : ''}${canon}.`);
+        }
+        L.push('');
+    }
+    return L;
+}
+
+export async function inspecter(acces, url, site = PROPRIETE_FREE, f = fetch) {
+    const res = await f('https://searchconsole.googleapis.com/v1/urlInspection/index:inspect', {
         method: 'POST',
         headers: { Authorization: `Bearer ${acces}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify(corpsInspection(url)),
+        body: JSON.stringify(corpsInspection(url, site)),
     });
     if (!res.ok) throw new Error(`inspection refusée (HTTP ${res.status})`);
     return (await res.json()).inspectionResult?.indexStatusResult || null;
@@ -103,6 +138,16 @@ export function etatCanalTest({ pagesTest, inspection, robots }) {
     ];
     if (pagesTest.length) lignes.push(...pagesTest.slice(0, 5).map(l => `  - ${chemin(l.keys[0])} : ${entier(l.impressions)} impressions`));
     return { pret, deja: false, lignes };
+}
+
+export async function inspecterTout(acces, urls, site, f = fetch, avertir = console.warn) {
+    const sortie = [];
+    for (const url of urls) {
+        let resultat = null;
+        try { resultat = await inspecter(acces, url, site, f); } catch (e) { avertir(`Inspection de ${chemin(url)} : ${e.message}`); }
+        sortie.push({ url, resultat });
+    }
+    return sortie;
 }
 
 const vide = { clicks: 0, impressions: 0, ctr: 0, position: 0 };
@@ -151,7 +196,7 @@ export function lignesAncienne(ancienne) {
     ];
 }
 
-export function construireRapport({ periodes: p, totaux, requetes, pages, canalTest = null, ancienne = null }) {
+export function construireRapport({ periodes: p, totaux, requetes, pages, canalTest = null, ancienne = null, indexation = null }) {
     const a = totaux.actuelle, b = totaux.precedente;
     const avant = new Map(requetes.precedente.map(r => [r.keys[0], r]));
     const pagesAvant = new Map(pages.precedente.map(r => [r.keys[0], r]));
@@ -171,6 +216,7 @@ export function construireRapport({ periodes: p, totaux, requetes, pages, canalT
         `| Taux de clic | ${pourcent(a.ctr)} | ${pourcent(b.ctr)} |`,
         `| Position moyenne | ${pos(a.position)} ${b.position ? ecart(a.position, b.position, -1) : ''} | ${pos(b.position)} |`,
         '',
+        ...lignesIndexation(indexation?.pages || [], indexation?.anciennes || []),
         ...lignesAncienne(ancienne),
         '## Thèmes suivis',
         '',
@@ -244,6 +290,10 @@ async function principal() {
     const pagesTest = await interroger(acces, PROPRIETE_FREE, longue, ['page'], 1000, [{ dimension: 'page', operator: 'contains', expression: '/test/' }]);
     let inspection = null;
     try { inspection = await inspecter(acces, CANAL_TEST); } catch (e) { console.warn(`Canal test : ${e.message}`); }
+    const indexation = {
+        pages: await inspecterTout(acces, PAGES_INSPECTEES, PROPRIETE),
+        anciennes: await inspecterTout(acces, ANCIENNES_INSPECTEES, PROPRIETE_FREE),
+    };
     let robots = '';
     try { robots = fs.readFileSync(new URL('../robots.txt', import.meta.url), 'utf8'); } catch { }
     const md = construireRapport({
@@ -253,6 +303,7 @@ async function principal() {
         pages: { actuelle: pa, precedente: pb },
         canalTest: etatCanalTest({ pagesTest, inspection, robots }),
         ancienne,
+        indexation,
     });
     if (sortie) fs.writeFileSync(sortie, md);
     console.log(md);

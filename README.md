@@ -419,23 +419,23 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 ## Journal des versions
 <!-- Journal régénéré automatiquement par scripts/update-docs.mjs à chaque `npm run pub`. -->
 <!-- debut journal -->
+- **2026-12-19** — Rapport Search Console hebdomadaire : nouvelle section « Indexation des pages », avec l'état Google de chaque page publique (indexée ou…
+- **2026-12-19** — Ancienne adresse Free : les pages passerelle n'ont plus de noindex, pour que Google suive leur redirection vers prevol-vfr.fr et reporte…
+- **2026-12-19** — AIRAC: fréquences eAIP + sup AIP (2026-12-19)
+- **2026-12-19** — Nouveau guide : Zones RTBA et AZBA
+- **2026-12-19** — Guides à paraître : légendes des captures RTBA et SIGMET conformes aux images
+- **2026-12-19** — Guides à paraître : captures de l'appli
+- **2026-12-19** — Captures des guides à paraître : tronçon R 45 C (Sologne) pour le guide RTBA
+- **2026-12-19** — Guides à paraître : titres et descriptions raccourcis pour Google
+- **2026-12-19** — Publication des guides : la page entre aussi dans les listes ALLOWED, lues telles quelles par le garde-fou SEO
+- **2026-12-19** — Guides : six guides à paraître et publication automatique d'un guide par jour
 - **2026-12-19** — Guides : captures refaites de jour (fenêtre de vol de Bordeaux, verdict d'Ajaccio, QNH de Brest, bilan carburant avec la réserve de jour)
 - **2026-12-19** — NOTAM : quand SOFIA atteint sa limite de 9 999 dossiers du jour, Prévol le dit clairement au pilote, avec la reprise à 00:00 UTC, et le…
 - **2026-12-19** — Piste fermée : l'info terrain et la rose des vents citent le numéro du NOTAM qui ferme la piste (Vannes : « Piste fermée (NOTAM E5740/26)…
 - **2026-12-19** — Journal des versions : guides illustrés de captures de l'appli
 - **2026-12-19** — Guide METAR : capture du METAR du Touquet avec son graphique et la ligne Soleil
-- **2026-12-18** — Guides : bandeau de carte et capture de l'appli dans chacun des 20 guides
-- **2026-12-18** — Guides : captures de l'appli pour les 20 guides, bandeaux en carte aéro
-- **2026-12-18** — Script de captures de l'appli pour les guides, outils partagés avec celui de la vitrine
-- **2026-12-18** — Vitrine : la vraie carte de l'appli en tête, au style carte aéro
-- **2026-12-18** — Nouveau style carte aéro pour les guides, avec captures de l'appli (guide des espaces aériens)
-- **2026-12-18** — Guide plan de vol : délai de retard corrigé (SERA.4005) (#24)
-- **2026-12-18** — Six nouveaux guides : calage altimétrique, hauteurs minimales, nuit aéronautique, transpondeur, phraséologie radio, minima personnels (#23)
-- **2026-12-18** — Choix de piste au vent : les pistes publiées par le SIA complètent la liste sans attendre openAIP (Abbeville : la 20R en herbe retenue…
-- **2026-12-18** — Météo des aérodromes : case de recherche par code OACI ou nom de ville sur la page /meteo/ (#22)
-- **2026-12-18** — Pages météo par aérodrome : METAR, TAF et vent de piste en clair pour 430 terrains VFR français (#21)
 <!-- fin journal -->
-<!-- docs:lastSha=85485c35656452cf04e22083e9171c6bcf970e05 -->
+<!-- docs:lastSha=9a134236d1c7672d69990f481f9b32e270b90e6e -->
 
 
 
