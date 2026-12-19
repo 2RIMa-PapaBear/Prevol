@@ -7,7 +7,7 @@ import { Readable } from 'node:stream';
 import { fileURLToPath } from 'node:url';
 import { ordreUpload, fichiersIgnores, donneesEnRetard } from './deploy-order.mjs';
 import { ftpSecure } from './ftp-config.mjs';
-import { noindexCanalTest, GUIDES } from './seo-pages.mjs';
+import { noindexCanalTest } from './seo-pages.mjs';
 import { controlerFichiersInterdits } from './fichiers-interdits.mjs';
 import { DONNEES_COMPRESSEES, versCompresse, compresser } from './donnees-compressees.mjs';
 
@@ -25,8 +25,7 @@ const ALLOWED = [
     'index.html', 'accueil.html', 'sw.js', 'manifest.webmanifest', 'favicon.ico', 'icon.svg', '.htaccess',
     'notice-fr.html', 'notice-en.html',
     // Pages liées depuis l'accueil : sans elles, ses liens menaient à une 404 sur le canal test.
-    // Guides publiés : la liste vient de PAGES (seo-pages.mjs), tenue par scripts/publier-guide-suivant.mjs.
-    ...GUIDES, 'assets/guides/',
+    'guide-metar.html', 'guide-taf.html', 'guide-fenetre-vfr.html', 'guide-log-de-nav.html', 'guide-carburant-vfr.html', 'guide-carte-vac.html', 'guide-vent-traversier.html', 'guide-notam.html', 'guide-temsi-wintem.html', 'guide-masse-centrage.html', 'guide-preparer-nav-vfr.html', 'guide-espaces-aeriens.html', 'guide-performances-decollage.html', 'guide-plan-de-vol-vfr.html', 'guide-calage-altimetrique.html', 'guide-hauteurs-minimales.html', 'guide-nuit-aeronautique.html', 'guide-transpondeur.html', 'guide-phraseologie-radio.html', 'guide-minima-personnels.html', 'assets/guides/',
     'mentions-legales.html', 'confidentialite.html',
     'fonts/', 'icon-180.png', 'icon-192.png', 'icon-512.png', 'icon-maskable.svg', 'icon-maskable-512.png', 'assets/oaci-symboles/',
     'js/', 'css/', 'vendor/', 'data/', 'assets/accueil/',

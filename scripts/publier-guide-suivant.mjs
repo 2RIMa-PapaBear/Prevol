@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Publie le premier guide de la file a-paraitre/file.json : la page passe à la racine, entre dans PAGES
-// (seo-pages.mjs, donc dans le périmètre de déploiement et le sitemap) et dans son bloc de la vitrine.
+// (seo-pages.mjs, sitemap), dans la liste ALLOWED des scripts de déploiement et dans son bloc de la vitrine.
 // Lancé chaque jour par .github/workflows/publier-guide.yml, qui teste, commite et déploie la prod.
 // Usage : node scripts/publier-guide-suivant.mjs [--dry-run]
 // Sortie GitHub (GITHUB_OUTPUT) : publie=true|false, titre=<titre du guide>.
@@ -26,6 +26,16 @@ export function ajouterPage(seo, file) {
     if (dernier < 0) throw new Error('aucun guide dans PAGES');
     lignes.splice(dernier + 1, 0, `    { file: '${file}', loc: adresse('${file}'), changefreq: 'monthly', priority: '0.7' },`);
     return lignes.join('\n');
+}
+
+// Scripts de déploiement : le guide entre dans leur liste ALLOWED, juste avant 'assets/guides/'
+// (seo-check.mjs et les tests lisent ces listes telles qu'elles sont écrites).
+export const SCRIPTS_DEPLOIEMENT = ['scripts/construire-site.mjs', 'scripts/deploy-ftp.mjs', 'scripts/deploy-test.mjs'];
+export function ajouterPerimetre(src, file) {
+    if (src.includes(`'${file}'`)) throw new Error(`${file} est déjà dans ALLOWED`);
+    const n = src.split(" 'assets/guides/',").length - 1;
+    if (n !== 1) throw new Error(`'assets/guides/' trouvé ${n} fois au lieu d'une`);
+    return src.replace(" 'assets/guides/',", ` '${file}', 'assets/guides/',`);
 }
 
 // Lien du guide en fin de son bloc de la vitrine, et nombre de guides de l'intro écrit en lettres.
@@ -54,11 +64,13 @@ export async function publierSuivant({ dry = false } = {}) {
     const seo = ajouterPage(lire('scripts/seo-pages.mjs'), g.file);
     const nb = (seo.match(/\{ file: 'guide-/g) || []).length;
     const vitrine = ajouterVitrine(lire('accueil.html'), g, nb);
+    const scripts = SCRIPTS_DEPLOIEMENT.map(f => [f, ajouterPerimetre(lire(f), g.file)]);
     if (dry) return g;
 
     fs.renameSync(source, path.join(ROOT, g.file));
     fs.writeFileSync(path.join(ROOT, 'scripts/seo-pages.mjs'), seo);
     fs.writeFileSync(path.join(ROOT, 'accueil.html'), vitrine);
+    for (const [f, src] of scripts) fs.writeFileSync(path.join(ROOT, f), src);
     fs.writeFileSync(FILE, JSON.stringify(file.slice(1), null, 2) + '\n');
     // Autre processus : seo-pages.mjs relu avec la nouvelle page.
     execFileSync(process.execPath, [path.join(ROOT, 'scripts/sitemap.mjs')], { cwd: ROOT, stdio: 'inherit' });

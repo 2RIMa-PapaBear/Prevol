@@ -4,9 +4,11 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { ajouterPage, ajouterVitrine } from '../scripts/publier-guide-suivant.mjs';
+import { ajouterPage, ajouterVitrine, ajouterPerimetre } from '../scripts/publier-guide-suivant.mjs';
 import { CAPTURES } from '../scripts/captures-guides-liste.mjs';
-import { GUIDES } from '../scripts/seo-pages.mjs';
+import { PAGES } from '../scripts/seo-pages.mjs';
+
+const GUIDES = PAGES.map(p => p.file).filter(f => f.startsWith('guide-'));
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const lire = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8');
@@ -41,6 +43,7 @@ test('publication : ligne PAGES après le dernier guide, lien et nombre de guide
     assert.throws(() => ajouterPage(seo, 'guide-b.html'), /déjà/);
     const html = '<p class="intro">Vingt guides pour faire</p>\n<h3>Radio</h3>\n    <ul>\n        <li>x</li>\n    </ul>';
     const out = ajouterVitrine(html, { file: 'guide-b.html', bloc: 'Radio', titre: 'B', resume: 'R' }, 21);
+    assert.equal(ajouterPerimetre("    'guide-a.html', 'assets/guides/',", 'guide-b.html'), "    'guide-a.html', 'guide-b.html', 'assets/guides/',");
     assert.match(out, /Vingt et un guides pour faire/);
     assert.match(out, /<li>x<\/li>\n        <li><a href="guide-b\.html"><strong>B<\/strong><span>R<\/span><\/a><\/li>\n    <\/ul>/);
 });
