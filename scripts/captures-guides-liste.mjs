@@ -22,6 +22,7 @@ const SCRIPT_VAC = (icao) => `import('./js/vac-viewer.js').then(m => m.openVac('
 
 export const CAPTURES = [
     bandeau('guide-metar.html', terrain('LFMN'), 'Nice'),
+    // Capture du guide (assets/guides/metar/metar-le-touquet.webp) faite à la main par le pilote : la ligne suivante n'est pas utilisée par la page.
     { guide: 'guide-metar.html', fichier: 'assets/guides/metar/metar-decode.webp', lien: terrain('LFMN'), zone: { haut: '#metar-dashboard' },
       alt: 'METAR de Nice décodé par Prévol : vent, visibilité, nuages, température et QNH', legende: 'Le METAR de Nice tel que Prévol l\'affiche : chaque groupe du message est traduit dans sa tuile.' },
 
