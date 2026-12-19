@@ -419,6 +419,7 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 ## Journal des versions
 <!-- Journal régénéré automatiquement par scripts/update-docs.mjs à chaque `npm run pub`. -->
 <!-- debut journal -->
+- **2026-12-19** — Guides : captures refaites de jour (fenêtre de vol de Bordeaux, verdict d'Ajaccio, QNH de Brest, bilan carburant avec la réserve de jour)
 - **2026-12-19** — NOTAM : quand SOFIA atteint sa limite de 9 999 dossiers du jour, Prévol le dit clairement au pilote, avec la reprise à 00:00 UTC, et le…
 - **2026-12-19** — Piste fermée : l'info terrain et la rose des vents citent le numéro du NOTAM qui ferme la piste (Vannes : « Piste fermée (NOTAM E5740/26)…
 - **2026-12-19** — Journal des versions : guides illustrés de captures de l'appli
@@ -433,9 +434,8 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 - **2026-12-18** — Choix de piste au vent : les pistes publiées par le SIA complètent la liste sans attendre openAIP (Abbeville : la 20R en herbe retenue…
 - **2026-12-18** — Météo des aérodromes : case de recherche par code OACI ou nom de ville sur la page /meteo/ (#22)
 - **2026-12-18** — Pages météo par aérodrome : METAR, TAF et vent de piste en clair pour 430 terrains VFR français (#21)
-- **2026-12-18** — Cinq nouveaux guides : nav VFR de A à Z, masse et centrage, espaces aériens, performances, plan de vol (#20)
 <!-- fin journal -->
-<!-- docs:lastSha=aa2eda2de1b0acc4f97390143ab6d2a43e5515a5 -->
+<!-- docs:lastSha=85485c35656452cf04e22083e9171c6bcf970e05 -->
 
 
 
