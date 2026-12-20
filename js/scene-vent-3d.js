@@ -35,7 +35,7 @@ function reperePiste(cap) {
 }
 
 export function composantesPiste(vent, capPiste) {
-    const c = runwayWindComponents(vent, capPiste, 0);
+    const c = vent ? runwayWindComponents({ dir: vent.dir, speed: vent.speed, gust: vent.gust }, capPiste, 0) : null;
     if (!c) return null;
     return { face: c.headwindKt, travers: c.crosswindKt, cote: c.side, variable: c.variable };
 }

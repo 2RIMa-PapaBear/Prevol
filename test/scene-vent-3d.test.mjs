@@ -33,12 +33,18 @@ describe('vent 3D : découpe au plan proche', () => {
     });
 });
 
-describe('vent 3D : composantes sur la piste (pire cas des rafales)', () => {
-    test('vent du 250° 14G24 sur la 22 : face 12 kt, travers 12 kt venant de droite', () => {
+describe('vent 3D : composantes sur la piste (premier vent du message, rafale comprise, R154)', () => {
+    test('R154 : vent du 250° 14G24 sur la 22 : face 12 kt au vent moyen, travers 12 kt à la rafale, venant de droite', () => {
         const c = composantesPiste(VENT, 220);
         assert.equal(Math.round(c.face), 12);
         assert.equal(Math.round(c.travers), 12);
         assert.equal(c.cote, 'D');
+    });
+    test('R154 : le secteur variable n\'entre pas dans les composantes, la rafale oui (31017G30KT 280V350 sur la 04)', () => {
+        const c = composantesPiste({ dir: 310, speed: 17, gust: 30, varFrom: 280, varTo: 350 }, 39);
+        assert.equal(Math.round(c.travers), 30);
+        assert.equal(Math.round(c.face), 0);
+        assert.equal(Math.round(composantesPiste({ dir: 220, speed: 10, gust: 20 }, 40).face), -20, 'vent arrière à la rafale');
     });
     test('vent arrière : composante de face négative', () => {
         assert.ok(composantesPiste({ dir: 40, speed: 10 }, 220).face < 0);

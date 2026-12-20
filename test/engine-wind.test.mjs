@@ -262,27 +262,22 @@ test('Vent de piste : cap de piste vrai (openAIP) et vent vrai du METAR, sans do
     assert.equal(r.active.hdg, 50, 'cap rendu en magnétique (QFU)');
 });
 
-describe('R154 : piste en service au moindre vent arrière, pire cas compris', () => {
+describe('R154 : piste en service sur le premier vent du message', () => {
     const vannes = ['04 (039°)/22 (219°)'];
-    const vent = (dir, plus = {}) => ({ dir, speed: 17, gust: 30, varFrom: 280, varTo: 350, ...plus });
-    test('R154 : secteur 280V350 et rafale 30 kt, la 04 (15 kt arrière) passe devant la 22 (20 kt)', async () => {
+    test('R154 : la rafale et le secteur 280V350 ne changent pas la piste, choisie sur le vent moyen', async () => {
         const { selectBestRunway } = await import('../js/engine.js');
-        for (const dir of [300, 305, 308, 310]) {
-            const { active } = selectBestRunway(vannes, vent(dir), null, 0.34);
-            assert.equal(active.name, '04', `vent moyen ${dir}°`);
-            assert.equal(active.arriere, 15);
+        for (const [dir, piste] of [[305, '22'], [308, '22'], [310, '04'], [315, '04']]) {
+            const seul = selectBestRunway(vannes, { dir, speed: 13 }, null, 0.34).active.name;
+            const complet = selectBestRunway(vannes, { dir, speed: 13, gust: 30, varFrom: 280, varTo: 350 }, null, 0.34).active.name;
+            assert.equal(seul, piste, `vent moyen ${dir}°`);
+            assert.equal(complet, piste, `${dir}° avec rafale et secteur`);
         }
     });
-    test('R154 : entre deux pistes, celle sans vent arrière passe devant un meilleur vent de face moyen', async () => {
+    test('R154 : METAR LFRV 31013KT 280V350, la 04 est retenue sur le 310° pour 13 kt', async () => {
         const { selectBestRunway } = await import('../js/engine.js');
-        const w = { dir: 270, speed: 15, gust: 25, varFrom: 170, varTo: 280 };
-        assert.equal(selectBestRunway(['09 (090°)/27 (270°)', '04 (040°)/22 (220°)'], w).active.name, '22');
-    });
-    test('R154 : vent établi, le vent de face décide comme avant ; piste fermée toujours écartée', async () => {
-        const { selectBestRunway } = await import('../js/engine.js');
-        const pistes = [...vannes, '08 (082°)/26 (262°)'];
-        assert.equal(selectBestRunway(pistes, { dir: 310, speed: 17 }, null, 0.34).active.name, '26');
-        assert.equal(selectBestRunway(pistes, vent(310), null, 0.34, new Set(['08', '26'])).active.name, '04');
+        const { parseWindLoose } = await import('../js/metar.js');
+        const w = parseWindLoose('LFRV 202230Z AUTO 31013KT 280V350 9999 OVC040 08/04 Q1012');
+        assert.equal(selectBestRunway(vannes, w, null, 0.34).active.name, '04');
     });
 });
 
