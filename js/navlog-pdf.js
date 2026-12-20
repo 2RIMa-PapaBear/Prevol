@@ -750,7 +750,7 @@ function _drawPerfPage(doc, p) {
     }
     if (p.landing) y = _drawLandingSection(doc, p.landing, p.fromIcao, L, R, y, fr);
     const al = p.alternates;
-    y = section(fr ? `Alternates le long de la route (± ${al?.maxOffsetNm ?? 50} NM)`
+    y = section(fr ? `Dégagements le long de la route (± ${al?.maxOffsetNm ?? 50} NM)`
                    : `En-route alternates (± ${al?.maxOffsetNm ?? 50} NM)`, y);
     if (al?.rows?.length) {
         const CX = { cat: L + 128, visi: L + 172, ceil: L + 216, wind: L + 262, off: L + 345 };
@@ -811,7 +811,7 @@ function _drawPerfPage(doc, p) {
         y += 12;
     } else {
         doc.setFont('helvetica', 'italic'); doc.setFontSize(8); _setInk(doc, MUTED);
-        doc.text(fr ? 'Alternates indisponibles (stations ou METAR inaccessibles)'
+        doc.text(fr ? 'Dégagements indisponibles (stations ou METAR inaccessibles)'
                     : 'Alternates unavailable (stations or METARs unavailable)', L + 1.5, y + 6);
         y += 14;
     }

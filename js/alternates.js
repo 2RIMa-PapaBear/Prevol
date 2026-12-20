@@ -420,7 +420,7 @@ function _render(rows, depIcao, ctx = { mode: 'local' }) {
     const titleEl = document.getElementById('lbl-alternates');
     if (titleEl) {
         titleEl.textContent = isRoute
-            ? (isFr ? 'Alternates' : 'Alternates')
+            ? (isFr ? 'Dégagements' : 'Alternates')
             : (I18N[state.lang]?.alternatesTitle || 'Alternates');
     }
     if (isRoute && state.diversionIcao && !divRows.some(r => r.code === state.diversionIcao)) {
@@ -510,7 +510,7 @@ function _render(rows, depIcao, ctx = { mode: 'local' }) {
                 ? `<strong>Dégagement</strong> : terrains à moins de ${DEGAGEMENT_RAYON_NM} NM de l’arrivée, du plus proche au plus éloigné. Le bouton <strong>+</strong> le désigne terrain de dégagement : la branche carburant (arrivée → dégagement) s'ajoute au devis — Trajet + Dégagement + Réserve. <strong>En route</strong> : 8 terrains régulièrement espacés le long du trajet, pour un déroutement. « * » : METAR de la station la plus proche. Cliquez un terrain pour le charger. <strong>⚠</strong> : piste limitative ou insuffisante pour l'avion actif (performances d'atterrissage de la flotte, jamais recommandée si insuffisante).`
                 : `<strong>Alternate</strong>: airfields within ${DEGAGEMENT_RAYON_NM} NM of destination, nearest first. The <strong>+</strong> button marks it as the alternate field: its fuel branch (destination → alternate) is added to the fuel plan — Trip + Alternate + Reserve. <strong>En route</strong>: 8 airfields evenly spaced along the route, for a diversion. "*": METAR from the nearest reporting station. Click a field to load it. <strong>⚠</strong>: limiting or insufficient runway for the active aircraft (fleet landing performance — never suggested when insufficient).`)
             : (isFr
-                ? `Alternates viables autour de <strong>${escapeHtml(depIcao)}</strong>, triés par viabilité (catégorie de vol puis proximité). Cliquez un terrain pour le charger.`
+                ? `Dégagements possibles autour de <strong>${escapeHtml(depIcao)}</strong>, triés par viabilité (catégorie de vol puis proximité). Cliquez un terrain pour le charger.`
                 : `Viable alternates around <strong>${escapeHtml(depIcao)}</strong>, sorted by flight category then proximity. Click a field to load it.`)}
     </div>`;
 
