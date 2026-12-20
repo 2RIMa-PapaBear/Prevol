@@ -26,6 +26,11 @@ Prévol : PWA de briefing VFR (météo METAR/TAF, plan de vol, log de nav PDF, p
   - le worker Cloudflare `worker/` est déployé via wrangler ;
   - le robot ajoute ensuite un commit `[deploy] bump versions PWA`, qui met à jour `?v=` dans `index.html` et `CACHE` dans `sw.js`.
   - Ne jamais pousser sur `Version-2.0` sans feu vert. `npm run pub -- "message"` fait commit + push + attente du déploiement.
+- **Annonce Discord.** Après chaque mise en ligne, le job `annonce-discord` (`scripts/annonce-discord.mjs`) ouvre un fil dans le forum Discord des pilotes, à partir des lignes `Discord:` des messages de commit.
+  - **Tout commit qui change quelque chose de visible pour le pilote porte une ligne `Discord: <rubrique>: <phrase>` dans le corps du message** (pas dans le titre). Rubriques : `nouveauté`, `correction`, `guide`, `données`. Exemple : `Discord: correction: Le bloc des terrains de déroutement s'appelle maintenant « Dégagements »`.
+  - Une phrase courte (160 caractères au plus), en langage de pilote, sans terme technique ni nom de fichier. Une ligne par changement.
+  - Pas de ligne pour un changement interne (SEO, tests, scripts, guides à paraître) : il n'est pas annoncé, et un déploiement sans aucune ligne n'ouvre pas de fil. Les commits automatiques (`Nouveau guide :`, `AIRAC:`, `openAIP:`) sont annoncés sans ligne.
+  - Avec `npm run pub` : `npm run pub -- "message" --discord="correction: phrase"` (option répétable).
 - **Canal test.** `npm run deploy:test` publie l'état local de travail, y compris les fichiers non commités, sur `/test/` (environ 700 fichiers sur le quota Free). C'est le canal de validation avant la prod.
   - Il compare les fichiers par taille, et par empreinte pour ceux qu'il a déjà envoyés (`.deploy-test-empreintes.json`, local et gitignoré). `--forcer=js/a.js,css/b.css` renvoie des fichiers précis. `--dry-run` montre ce qui partirait.
   - Il refuse de partir si un `data/*.json` a un cycle AIRAC plus ancien que celui de `origin/Version-2.0`. Fusionner la prod d'abord, ou passer `--donnees-anciennes`.

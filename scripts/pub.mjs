@@ -9,6 +9,7 @@ import { toast, waitForDeploy } from './notify-deploy.mjs';
 
 const args = process.argv.slice(2);
 const msg = args.find(a => !a.startsWith('--')) || null;
+const discord = args.filter(a => a.startsWith('--discord=')).map(a => `Discord: ${a.slice(10).trim()}`);
 
 const sleep = (ms) => new Promise(r => setTimeout(r, ms));
 const log = (m) => console.log(m);
@@ -27,7 +28,7 @@ if (msg) {
         log('Rien à committer (arborescence propre).');
     } else {
         git(['add', '-A']);
-        const out = git(['commit', '-m', msg]);
+        const out = git(['commit', '-m', msg, ...(discord.length ? ['-m', discord.join('\n')] : [])]);
         try {
             execFileSync('node', ['scripts/update-docs.mjs'], { cwd: ROOT, stdio: 'inherit' });
             const dirty = git(['status', '--porcelain']).split('\n').some(l => /notice-(fr|en)\.html|README\.md/.test(l));
