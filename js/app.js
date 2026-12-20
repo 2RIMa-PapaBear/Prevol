@@ -64,6 +64,7 @@ import {
     showFrequenciesWidget, showFlightPlanner, majBoutonRetour, changerEscale, clearElevationChart, refreshElevationChart,
     chargerModulesLourds, prechargerModulesLourds,
 } from './modules-lourds.js';
+import { baseCouvre, basePartielle, chargerBaseComplete } from './terrains.js';
 import { parseWaypointsField, formatWaypointsField, greatCircleDistanceNm, cheapestWaypointInsertion, trierDestinations, escaleCode } from './route-outils.js';
 import { retirerPoint } from './retrait-point.js';
 import { initCockpitMode, toggleCockpitMode } from './cockpit-mode.js';
@@ -106,11 +107,18 @@ function _resetRouteOnDepartureChange(dep) {
 }
 let _lastPlannedDest = null;
 
-export function handleDestinationChange() {
+export function handleDestinationChange({ baseAttendue = false } = {}) {
     const toInput = document.getElementById('route-to-input');
     if (!toInput) return;
     const toIcao = toInput.value.trim().toUpperCase();
     const toNameEl = document.getElementById('route-to-name');
+    if (!baseAttendue && /^[A-Z][A-Z0-9]{3}$/.test(toIcao) && !baseCouvre([toIcao])) {
+        if (toNameEl) toNameEl.textContent = '…';
+        chargerBaseComplete().then(() => {
+            if (toInput.value.trim().toUpperCase() === toIcao) handleDestinationChange({ baseAttendue: true });
+        });
+        return;
+    }
     if (toNameEl) {
         const apt = /^[A-Z][A-Z0-9]{3}$/.test(toIcao) ? getAirportByICAO(toIcao) : null;
         toNameEl.textContent = apt
@@ -320,11 +328,20 @@ function _chercherNomAeroport(icao, validityStr) {
 
 let _reqSeq = 0;
 let _reqBtn = null;
-export function telechargerMessage(typeMessage) {
+export function telechargerMessage(typeMessage, { baseAttendue = false } = {}) {
     const inputVal = document.getElementById('icaoInput').value.trim(); 
     if (!inputVal) return;
     
     const icao = inputVal.toUpperCase();
+    if (!baseAttendue && !baseCouvre([icao])) {
+        const bouton = document.getElementById(typeMessage === 'metar' ? 'btn-fetch-metar' : 'btn-fetch-taf');
+        bouton?.classList.add('btn-loading');
+        chargerBaseComplete().then(() => {
+            bouton?.classList.remove('btn-loading');
+            if (document.getElementById('icaoInput').value.trim() === inputVal) telechargerMessage(typeMessage, { baseAttendue: true });
+        });
+        return;
+    }
     const estCode = /^[A-Z][A-Z0-9]{3}$/.test(icao);
     // Recherche par nom de lieu : le terrain retenu est la station trouvée, pas le texte saisi.
     let parLieu = !estCode;
@@ -640,7 +657,8 @@ document.addEventListener('DOMContentLoaded', async function () {
     initWatchdog();
     if ('serviceWorker' in navigator) initMiseAJour();
 
-    sanitizeStorage(); await initAirportsDB();
+    sanitizeStorage(); await initAirportsDB(_pointsDuDemarrage());
+    if (basePartielle()) document.addEventListener('meteo-affichee', () => setTimeout(chargerBaseComplete, 1500), { once: true });
     const siaDejaCharge = siaAuxCharge();
     Promise.all([loadFreqSources().catch(() => null), loadSiaAux().catch(() => null)]).then(() => {
         if (!siaDejaCharge && state.lastRenderState) {
@@ -1202,11 +1220,7 @@ document.addEventListener('DOMContentLoaded', async function () {
         _routePersistReady = true;
     } else {
         _routePersistReady = true;
-        const startupIcao = getStartupFavorite();
-        const lastIcao = (() => { try { return localStorage.getItem('last-icao'); } catch { return null; } })();
-        const icaoToLoad = (startupIcao && /^[A-Z][A-Z0-9]{3}$/.test(startupIcao))
-            ? startupIcao
-            : (lastIcao && /^[A-Z][A-Z0-9]{3}$/.test(lastIcao) ? lastIcao : 'LFRV');
+        const icaoToLoad = _terrainDuDemarrage();
         if (icaoToLoad) {
             const input = document.getElementById('icaoInput');
             if (input) input.value = icaoToLoad;
@@ -1222,6 +1236,21 @@ document.addEventListener('DOMContentLoaded', async function () {
     prechargerModulesLourds();
 });
 
+function _terrainDuDemarrage() {
+    const startupIcao = getStartupFavorite();
+    const lastIcao = (() => { try { return localStorage.getItem('last-icao'); } catch { return null; } })();
+    return (startupIcao && /^[A-Z][A-Z0-9]{3}$/.test(startupIcao))
+        ? startupIcao
+        : (lastIcao && /^[A-Z][A-Z0-9]{3}$/.test(lastIcao) ? lastIcao : 'LFRV');
+}
+function _pointsDuDemarrage() {
+    if (hasPermalink()) {
+        const { icao, dest, wp } = permalienValide(readPermalink());
+        return [icao, dest, ...(wp ? parseWaypointsField(wp) : [])];
+    }
+    const snap = loadRouteSnapshot();
+    return snap?.mode === 'nav' ? [snap.dep, snap.dest, ...(snap.wps || [])] : [_terrainDuDemarrage()];
+}
 let _routePersistReady = false;
 function _saveRoute() {
     if (!_routePersistReady) return;

@@ -6,11 +6,11 @@ import { displayWeatherAlerts } from './weather.js';
 import { updateDecryptedWidgets, showDecryptedWidgets } from './widgets.js';
 import { applyFavoriteBadges } from './watchdog.js';
 
-import { chargerBaseTerrains, tousLesTerrains, getAirportByICAO } from './terrains.js';
+import { chargerBaseTerrains, chargerBaseComplete, basePartielle, baseCouvrePoint, tousLesTerrains, getAirportByICAO } from './terrains.js';
 export { getAirportByICAO, getAirportsInBbox, getAirportsByName, enrichAirport, forgetAirport } from './terrains.js';
 
-export async function initAirportsDB() {
-    if (await chargerBaseTerrains()) return;
+export async function initAirportsDB(points = null) {
+    if (await chargerBaseTerrains(points)) return;
     const infoDiv = document.getElementById('lbl-info');
     if (infoDiv) {
         const msg = I18N[state.lang]?.errDb || 'Erreur : base d aéroports indisponible.';
@@ -21,7 +21,8 @@ export function initGeoDepart(icaoCharge, appliquer) {
     try {
         navigator.permissions?.query({ name: 'geolocation' }).then((perm) => {
             if (perm?.state !== 'granted') return;
-            navigator.geolocation.getCurrentPosition((pos) => {
+            navigator.geolocation.getCurrentPosition(async (pos) => {
+                if (!baseCouvrePoint(pos.coords?.latitude, pos.coords?.longitude)) await chargerBaseComplete();
                 const proche = getNearestAirport(pos.coords?.latitude, pos.coords?.longitude, tousLesTerrains(), 1000);
                 if (!proche?.icao || proche.icao === icaoCharge) return;
                 const input = document.getElementById('icaoInput');
@@ -49,9 +50,11 @@ function _finAttenteDashboard() {
     document.getElementById('decrypted-widgets')?.classList.remove('db-attente');
 }
 export function finAttenteMeteo() {
-    document.body?.classList.remove('attente-meteo');
+    if (!document.body?.classList.contains('attente-meteo')) return;
+    document.body.classList.remove('attente-meteo');
+    document.dispatchEvent(new CustomEvent('meteo-affichee'));
 }
-if (typeof document !== 'undefined') setTimeout(() => document.body?.classList.remove('attente-meteo'), 15000)?.unref?.();
+if (typeof document !== 'undefined') setTimeout(finAttenteMeteo, 15000)?.unref?.();
 export function _showDashboard(isMetar) {
     _finAttenteDashboard();
     finAttenteMeteo();
@@ -549,6 +552,12 @@ export function initAutocomplete(inputId, onSelect, opts = {}) {
         if (val.length < 2 || document.activeElement !== input) {
             dropdown.classList.remove('visible');
             return;
+        }
+
+        if (basePartielle()) {
+            chargerBaseComplete().then((ok) => {
+                if (ok && input.value.trim() === val && document.activeElement === input) input.dispatchEvent(new Event('input'));
+            });
         }
 
         const valUpper = val.toUpperCase();

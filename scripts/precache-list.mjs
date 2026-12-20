@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
+import { terrainsProches, FICHIER_PROCHES } from '../js/terrains.js';
 
 // Liste de précache du service worker : coquille, ressources versionnées de index.html (?v=) et TOUS les
 // modules js/ (chargés sans ?v= par import()), vendor/, css/ et polices, pour que l'appli marche hors ligne
@@ -38,6 +39,19 @@ export function writeAirportsVersion(root = ROOT) {
     return next !== db;
 }
 
+// Terrains de France et des pays voisins, chargés les premiers à la première visite : extrait de data/airports.json.
+export function contenuProches(root = ROOT) {
+    const liste = terrainsProches(JSON.parse(fs.readFileSync(path.join(root, 'data', 'airports.json'), 'utf8')));
+    return `[\n${liste.map(a => JSON.stringify(a)).join(',\n')}\n]\n`;
+}
+export function writeProches(root = ROOT) {
+    const chemin = path.join(root, FICHIER_PROCHES);
+    const avant = fs.existsSync(chemin) ? fs.readFileSync(chemin, 'utf8').replace(/\r/g, '') : '';
+    const apres = contenuProches(root);
+    if (apres !== avant) fs.writeFileSync(chemin, apres);
+    return apres !== avant;
+}
+
 export function writePrecache(root = ROOT) {
     const swPath = path.join(root, 'sw.js');
     const sw = fs.readFileSync(swPath, 'utf8');
@@ -53,4 +67,5 @@ export function writePrecache(root = ROOT) {
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
     console.log(writePrecache() ? 'sw.js : liste PRECACHE mise à jour' : 'sw.js : liste PRECACHE déjà à jour');
     console.log(writeAirportsVersion() ? 'js/db.js : version de la base aérodromes mise à jour' : 'js/db.js : version de la base aérodromes déjà à jour');
+    console.log(writeProches() ? `${FICHIER_PROCHES} : mis à jour` : `${FICHIER_PROCHES} : déjà à jour`);
 }

@@ -1,6 +1,6 @@
 import { state, I18N, escapeHtml, memoGet, defilement } from './core.js';
 import { chargerModule } from './bandeaux.js';
-import { getAirportByICAO, enrichAirport } from './terrains.js';
+import { getAirportByICAO, enrichAirport, baseCouvre, assurerBase } from './terrains.js';
 import { parseWaypointsField, formatWaypointsField, registerFreeWpResolver, deplacerPoint, planARafraichir } from './route-outils.js';
 import { _wpDisplayName, _getMainFreq, _legMainFreq, _departPlanMs, _hZ, _coordsOf, _legProfile } from './planificateur-outils.js';
 export { printFlightFile } from './navlog-impression.js';
@@ -179,7 +179,9 @@ function _deduireAllerSimple(dep) {
 }
 // Escale de l'aller-retour modifiée dans la barre de route : l'aller simple est repris avec la nouvelle
 // escale pour destination, puis l'aller-retour est reconstruit (même mode, direct ou miroir).
-export function changerEscale(icao) {
+export async function changerEscale(icao) {
+    const demande = [String(icao || '').trim().toUpperCase()];
+    if (!baseCouvre(demande)) await assurerBase(demande);
     const snap = _allerSimple;
     const code = String(icao || '').trim().toUpperCase();
     const inp = document.getElementById('route-escale-input');
@@ -465,6 +467,10 @@ export async function showFlightPlanner(fromIcao, toIcao) {
         && String(seq[0]).toUpperCase() === fromIcao.toUpperCase()
         && String(seq[seq.length - 1]).toUpperCase() === toIcao.toUpperCase())
         ? seq : [fromIcao, toIcao];
+    if (!baseCouvre(route)) {
+        await assurerBase(route);
+        if (myToken !== _plannerToken) return;
+    }
     const legAltitudesFt = effectiveLegAltitudes(route, cruiseAlt);
     const departMs = _departPlanMs();
     const _compute = (night) => route.length >= 3
