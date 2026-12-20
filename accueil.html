@@ -4,7 +4,7 @@
 <meta name="google-site-verification" content="os-zlfT3wzk-IMUqsgJwGcq-2rKRPwDYvhWg0pSnsko" />
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="theme-color" content="#FFFFFF">
+<meta name="theme-color" content="#FBFCFE">
 <title>Prévol, briefing VFR gratuit : météo, nav et dossier de vol</title>
 <meta name="description" content="Briefing VFR gratuit, du METAR au dossier de vol : météo décryptée, log de nav, carburant et suivi GPS en vol. 17 000+ terrains, sur PC et mobile.">
 <meta name="robots" content="index, follow">
@@ -39,7 +39,7 @@
 <link rel="preload" href="fonts/Archivo-400-700-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="css/fonts.css?v=1.0">
 <link rel="stylesheet" href="css/pages.css?v=1.0">
-<link rel="stylesheet" href="css/accueil.css?v=1.7">
+<link rel="stylesheet" href="css/accueil.css?v=2.0">
 </head>
 <body>
 <a class="saut" href="#contenu">Aller au contenu</a>
@@ -59,25 +59,93 @@
 
 <main id="contenu">
     <section class="hero">
+        <ul class="garanties" aria-label="Ce que Prévol garantit">
+            <li>Sans carte bancaire</li>
+            <li>Sans abonnement</li>
+            <li>Sans adresse e-mail</li>
+            <li>Suivi GPS en vol</li>
+        </ul>
         <div class="cadre hero-grille">
-            <div>
-                <h1>Du METAR au dossier de vol imprimé</h1>
-                <p class="chapeau">Le briefing VFR complet&nbsp;: verdict GO / NO-GO en tête, météo décryptée, carte de navigation avec cap, temps et altitude par tronçon, performances piste, carburant et dossier imprimable, sur PC comme sur téléphone.</p>
+            <div class="hero-texte">
+                <h1>Une nav complète, du METAR au dossier imprimé</h1>
+                <p class="chapeau">Suivez Valence → Avignon, 61&nbsp;NM à 3&nbsp;000&nbsp;ft. La route traverse la CTR d'Orange&nbsp;: elle est sur la carte, avec sa classe et sa fréquence.</p>
                 <div class="actions">
-                    <a class="bouton" href="index.html">Ouvrir l'application</a>
-                    <a class="bouton bouton--discret" href="#fonctions">Voir les fonctions</a>
+                    <a class="bouton" href="index.html">Préparer ma nav</a>
+                    <a class="lien-suite" href="#nav">Voir la nav pas à pas</a>
                 </div>
             </div>
-            <figure class="hero-carte">
-                <img src="assets/accueil/hero-carte.webp" width="1080" height="870" fetchpriority="high" decoding="async" alt="Carte de Prévol : la route de Toussus-le-Noble à Deauville, tracée en magenta, passe entre les TMA, les zones réglementées et la CTR d'Évreux">
-                <figcaption class="hero-encart">
-                    <span class="trajet"><b>LFPN</b><span aria-hidden="true">→</span><b>LFRG</b></span>
-                    <span class="mesures"><span>85 NM</span><span>45 min</span><span>2 500 ft</span><span>48 L</span></span>
-                    <span class="alerte">3 zones à contourner · 2 clairances ATC</span>
-                </figcaption>
-            </figure>
+            <figure class="capture"><img src="assets/accueil/nav-carte.webp" srcset="assets/accueil/nav-carte-760.webp 760w, assets/accueil/nav-carte.webp 1440w" sizes="(max-width: 920px) calc(100vw - 32px), 640px" width="1440" height="900" fetchpriority="high" decoding="async" alt="Carte de Prévol : route de Valence à Avignon, cap 185°, 61 NM, 37 min, à travers la CTR d'Orange"></figure>
         </div>
+    </section>
+
+    <section class="nav-pas" id="nav">
         <div class="cadre">
+            <h2 class="titre-nav">De Valence à Avignon, pas à pas</h2>
+            <ol class="etapes">
+            <li class="etape">
+                <svg class="route" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M72 0 C72 50 28 50 28 100"/></svg>
+                <div class="etape-texte">
+                    <p class="repere">Valence (LFLU)</p>
+                    <h3>Le verdict avant de sortir l'avion</h3>
+                    <p>Ce jour-là, prudence à Valence&nbsp;: le terrain est VMC, mais l'appli signale un risque de givrage carburateur. Vent du 170° pour 12&nbsp;kt, piste 19, 4&nbsp;kt de travers.</p>
+                </div>
+                <figure class="capture"><img src="assets/accueil/nav-verdict.webp" srcset="assets/accueil/nav-verdict-760.webp 760w, assets/accueil/nav-verdict.webp 1440w" sizes="(max-width: 920px) calc(100vw - 32px), 640px" width="1440" height="900" loading="lazy" decoding="async" alt="Verdict PRUDENCE à Valence Chabeuil : risque de givrage, vent du 170° pour 12 kt sur la piste 19, observation VMC"></figure>
+            </li>
+            <li class="etape etape--inverse">
+                <svg class="route" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M28 0 C28 50 72 50 72 100"/></svg>
+                <div class="etape-texte">
+                    <p class="repere">Coupe à 3&nbsp;000 ft</p>
+                    <h3>La route, et sa coupe juste en dessous</h3>
+                    <p>Sous la carte, le profil du vol&nbsp;: le relief, les espaces traversés, le vent le long de la route et les nuages prévus par AROME.</p>
+                </div>
+                <figure class="capture"><img src="assets/accueil/nav-coupe.webp" srcset="assets/accueil/nav-coupe-760.webp 760w, assets/accueil/nav-coupe.webp 1440w" sizes="(max-width: 920px) calc(100vw - 32px), 640px" width="1440" height="900" loading="lazy" decoding="async" alt="Carte de la route de Valence à Avignon, avec en dessous la coupe verticale : relief, vent, nuages prévus et espaces traversés"></figure>
+            </li>
+            <li class="etape">
+                <svg class="route" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M72 0 C72 50 28 50 28 100"/></svg>
+                <div class="etape-texte">
+                    <p class="repere">61&nbsp;NM, 37&nbsp;min</p>
+                    <h3>Le cap, le temps et l'essence</h3>
+                    <p>Avec un vent du 255° pour 10&nbsp;kt&nbsp;: cap magnétique 185°, vitesse sol 101&nbsp;kt. Il faut 43,9&nbsp;L, dont 30&nbsp;min de réserve.</p>
+                </div>
+                <figure class="capture"><img src="assets/accueil/nav-calcul.webp" srcset="assets/accueil/nav-calcul-760.webp 760w, assets/accueil/nav-calcul.webp 1440w" sizes="(max-width: 920px) calc(100vw - 32px), 640px" width="1440" height="900" loading="lazy" decoding="async" alt="Calcul de navigation de Valence à Avignon : 61 NM, cap magnétique 185°, vitesse sol 101 kt, 37 min, 43,9 L requis"></figure>
+            </li>
+            <li class="etape etape--inverse">
+                <svg class="route" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M28 0 C28 50 72 50 72 100"/></svg>
+                <div class="etape-texte">
+                    <p class="repere">Dossier de vol PDF</p>
+                    <h3>Un dossier à imprimer, log de nav compris</h3>
+                    <p>La page de garde montre ce qui est prêt et ce qui manque. Ici, les NOTAM ne sont pas chargés et les cartes VAC restent à consulter.</p>
+                </div>
+                <figure class="capture"><img src="assets/accueil/nav-dossier.webp" srcset="assets/accueil/nav-dossier-760.webp 760w, assets/accueil/nav-dossier.webp 1440w" sizes="(max-width: 920px) calc(100vw - 32px), 640px" width="1440" height="900" loading="lazy" decoding="async" alt="Page de garde du dossier de vol Valence-Avignon et log de nav A5 prêt à remplir"></figure>
+            </li>
+            <li class="etape">
+                <div class="etape-texte">
+                    <p class="repere">En vol</p>
+                    <h3>Suivi GPS en vol</h3>
+                    <p>Votre position et votre trace s'affichent sur la carte. Touchez l'avion pour lire la vitesse sol, l'altitude GPS, la route et le temps de vol.</p>
+                    <p class="precision">Position simulée pour la capture.</p>
+                </div>
+                <figure class="capture"><img src="assets/accueil/nav-suivi-gps.webp" srcset="assets/accueil/nav-suivi-gps-760.webp 760w, assets/accueil/nav-suivi-gps.webp 1440w" sizes="(max-width: 920px) calc(100vw - 32px), 640px" width="1440" height="900" loading="lazy" decoding="async" alt="Suivi GPS : avion sur la route, vitesse sol 99 kt, altitude GPS 3 000 ft, route vraie 183°, 16 min de vol"></figure>
+            </li>
+            </ol>
+        </div>
+    </section>
+
+    <section class="section" id="fonctions">
+        <div class="cadre">
+            <h2 class="titre-section">Tout ce que fait Prévol</h2>
+            <p class="intro">Les données viennent de leurs sources publiées (SIA, Météo-France, AviationWeather.gov), avec leur date. La décision reste celle du commandant de bord.</p>
+            <dl class="fonctions">
+                <div><dt>Météo décryptée, temps réel</dt><dd>Le verdict GO / NO-GO en tête, ses raisons d'abord, puis le METAR et le TAF en clair avec la ligne Soleil.</dd></div>
+                <div><dt>Cartes Météo-France</dt><dd>TEMSI, vents en altitude et fronts, à l'échéance la plus proche de votre arrivée, consultables hors ligne.</dd></div>
+                <div><dt>Carte régionale</dt><dd>Votre route sur la carte : cap, temps et altitude par tronçon, terrains colorés selon leur météo, espaces SIA et radar météo.</dd></div>
+                <div><dt>Planification et carburant</dt><dd>Plan multi-étapes ou aller-retour, escales posées ou touch-and-go, devis carburant avec réserves et log de nav A5.</dd></div>
+                <div><dt>Flotte, perfs et centrage</dt><dd>Distances de décollage et d'atterrissage corrigées sur un plan de piste, et centrogramme de chaque avion de la flotte.</dd></div>
+                <div><dt>Survols et obstacles</dt><dd>Agglomérations et obstacles survolés, avec l'altitude minimale réglementaire et un bouton Monter, plus le profil d'élévation.</dd></div>
+                <div><dt>Fiches terrain et cartes VAC</dt><dd>Fréquences officielles, pistes et avitaillement de chaque terrain, et les 420 cartes VAC françaises dans l'appli.</dd></div>
+                <div><dt>Dossier de vol</dt><dd>NOTAM, Sup AIP, cartes VAC et carte de vol réunis dans un PDF, avec six tuiles qui passent au vert avant le vol.</dd></div>
+                <div><dt>Crépuscule et retour de vol</dt><dd>Une alerte avant le crépuscule pendant le vol, et chaque nav rejouable au retour.</dd></div>
+            </dl>
             <dl class="chiffres">
                 <div><dt>17 000+</dt><dd>terrains</dd></div>
                 <div><dt>1 500+</dt><dd>zones aériennes SIA</dd></div>
@@ -86,52 +154,6 @@
         </div>
     </section>
 
-    <section class="section" id="fonctions">
-        <div class="cadre">
-            <h2 class="titre-section">Préparer un vol VFR, puis le suivre en l'air</h2>
-            <p class="intro">Les données viennent de leurs sources publiées (SIA, Météo-France, AviationWeather.gov), avec leur date. La décision reste celle du commandant de bord.</p>
-            <div class="checklist">
-                <div class="phase-bandeau"><h3>Briefing</h3><p>Savoir si l'on part, et pourquoi.</p></div>
-                <ul class="items"><li><div class="case"><span></span></div><h4>Météo décryptée, temps réel</h4><p>Le verdict GO / NO-GO en tête, ses raisons d'abord, puis le METAR et le TAF en clair avec la ligne Soleil.</p></li><li><div class="case"><span></span></div><h4>Cartes Météo-France</h4><p>TEMSI, vents en altitude et fronts, à l'échéance la plus proche de votre arrivée, consultables hors ligne.</p></li></ul>
-                <div class="captures captures--2">
-                    <figure class="capture"><img src="assets/accueil/briefing-verdict.jpg" width="766" height="638" alt="Briefing : fenêtre de vol, verdict GO, rose des vents avec piste en service et catégorie VMC" loading="lazy" decoding="async"><figcaption>le verdict en tête du briefing</figcaption></figure>
-                    <figure class="capture"><img src="assets/accueil/graphique-taf.jpg" width="766" height="859" alt="Graphique TAF : vent, visibilité, météo et plafond dans le temps, nuit aéronautique et ligne Soleil" loading="lazy" decoding="async"><figcaption>le TAF en graphique, avec la ligne Soleil</figcaption></figure>
-                </div>
-                <div class="phase-bandeau"><h3>Préparation</h3><p>Tracer la nav et vérifier l'avion.</p></div>
-                <ul class="items"><li><div class="case"><span></span></div><h4>Carte régionale</h4><p>Votre route sur la carte : cap, temps et altitude par tronçon, terrains colorés selon leur météo, espaces SIA et radar météo.</p></li><li><div class="case"><span></span></div><h4>Planification et carburant</h4><p>Plan multi-étapes ou aller-retour, escales posées ou touch-and-go, devis carburant avec réserves et log de nav A5.</p></li><li><div class="case"><span></span></div><h4>Flotte, perfs et centrage</h4><p>Distances de décollage et d'atterrissage corrigées sur un plan de piste, et centrogramme de chaque avion de la flotte.</p></li><li><div class="case"><span></span></div><h4>Survols et obstacles</h4><p>Agglomérations et obstacles survolés, avec l'altitude minimale réglementaire et un bouton Monter, plus le profil d'élévation.</p></li><li><div class="case"><span></span></div><h4>Fiches terrain et cartes VAC</h4><p>Fréquences officielles, pistes et avitaillement de chaque terrain, et les 420 cartes VAC françaises dans l'appli.</p></li></ul>
-                <div class="captures captures--1">
-                    <figure class="capture"><img src="assets/accueil/carte-navigation.jpg" srcset="assets/accueil/carte-navigation-760.jpg 760w, assets/accueil/carte-navigation.jpg 1440w" sizes="(max-width: 1160px) 100vw, 1100px" width="1440" height="1000" alt="Carte de navigation plein écran : route LFRS, LFRZ, LFRH, LFRV avec panneau Route et profil d'élévation" loading="lazy" decoding="async"><figcaption>la même nav dans l'appli, avec le profil d'élévation</figcaption></figure>
-                </div>
-                <div class="captures captures--2b">
-                    <figure class="capture"><img src="assets/accueil/perfs-piste.jpg" width="800" height="639" alt="Performances piste : plan de piste vu de dessus au décollage et à l'atterrissage, VR, 50 ft, marge et piste restante" loading="lazy" decoding="async"><figcaption>perfs piste sur un plan de piste</figcaption></figure>
-                    <figure class="capture"><img src="assets/accueil/survol-agglomerations.jpg" width="778" height="462" alt="Survol d'agglomérations : altitude minimale par agglomération survolée et bouton Monter" loading="lazy" decoding="async"><figcaption>hauteurs minimales de survol</figcaption></figure>
-                </div>
-                <div class="captures captures--3">
-                    <figure class="capture"><img src="assets/accueil/calcul-navigation.jpg" width="800" height="912" alt="Calcul de navigation : route, cap magnétique, vent, dérive, carburant et minima VFR" loading="lazy" decoding="async"><figcaption>calcul de nav en 4 étapes</figcaption></figure>
-                    <figure class="capture"><img src="assets/accueil/centrage.jpg" width="800" height="908" alt="Masse et centrage : chargement du jour et centrogramme avec enveloppe" loading="lazy" decoding="async"><figcaption>masse et centrage</figcaption></figure>
-                    <figure class="capture"><img src="assets/accueil/avant-impression.jpg" width="540" height="720" alt="Dossier de vol : vérifications et documents à bord avant impression" loading="lazy" decoding="async"><figcaption>vérifs avant impression</figcaption></figure>
-                </div>
-                <div class="phase-bandeau"><h3>Dossier et vol</h3><p>Tout sur papier, puis la trace en l'air.</p></div>
-                <ul class="items"><li><div class="case"><span></span></div><h4>Dossier de vol</h4><p>NOTAM, Sup AIP, cartes VAC et carte de vol réunis dans un PDF, avec six tuiles qui passent au vert avant le vol.</p></li><li><div class="case"><span></span></div><h4>Suivi du vol en direct</h4><p>Votre position et votre trace sur la carte en vol, une alerte avant le crépuscule, et chaque nav rejouable au retour.</p></li></ul>
-                <div class="captures captures--d">
-                    <figure class="capture"><img src="assets/accueil/dossier-de-vol.jpg" width="800" height="347" alt="Dossier de vol : tuiles météo, NOTAM, VAC, carburant, performances et centrage" loading="lazy" decoding="async"><figcaption>les six tuiles du dossier</figcaption></figure>
-                    <figure class="capture"><img src="assets/accueil/dossier-notam.png" width="800" height="560" alt="Dossier NOTAM officiel SOFIA filtré VFR" loading="lazy" decoding="async"><figcaption>NOTAM SOFIA, filtrés VFR</figcaption></figure>
-                </div>
-            </div>
-        </div>
-    </section>
-
-    <section class="section">
-        <div class="cadre">
-            <h2 class="titre-section">Trois étapes, un dossier prêt</h2>
-            <p class="intro">De l'idée du vol au PDF dans la poche.</p>
-            <ol class="etapes">
-                <li><h3>Choisissez un terrain</h3><p>Saisissez son code OACI ou son nom&nbsp;: la météo du jour s'affiche, décryptée.</p></li>
-                <li><h3>Tracez la navigation</h3><p>Départ, étapes, destination&nbsp;: route, carburant, NOTAM et minima suivent.</p></li>
-                <li><h3>Imprimez le dossier</h3><p>Log de nav A5, météo, cartes VAC et carte de vol&nbsp;: un PDF complet à emporter.</p></li>
-            </ol>
-        </div>
-    </section>
     <section class="section" id="guides">
         <div class="cadre">
                 <h2 class="titre-section">Apprendre à préparer un vol</h2>
@@ -211,7 +233,7 @@
     <section class="final">
         <div class="cadre">
             <div>
-                <div><h2>Préparer la prochaine nav</h2><p>Aucune inscription, aucune installation&nbsp;: ça tourne dans le navigateur.</p></div>
+                <div><h2>À vous de tracer la prochaine</h2><p>Aucune inscription, aucune installation&nbsp;: ça tourne dans le navigateur.</p></div>
                 <a class="bouton" href="index.html">Ouvrir l'application</a>
             </div>
         </div>

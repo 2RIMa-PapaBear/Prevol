@@ -42,14 +42,25 @@ test('captures des guides : fichiers présents et légers', () => {
     }
 });
 
-test('vitrine : vraie carte de l\'appli en tête', () => {
+test('vitrine : la nav Valence-Avignon, en captures de même format', () => {
     const html = lire('accueil.html');
     const hero = html.slice(html.indexOf('<section class="hero">'), html.indexOf('</section>'));
-    const img = hero.match(/<img [^>]*src="assets\/accueil\/hero-carte\.webp"[^>]*>/);
-    assert.ok(img, 'image hero-carte absente de la première section');
-    assert.doesNotMatch(img[0], /loading="lazy"/);
-    assert.match(img[0], /alt="[^"]+"/);
-    assert.ok(fs.existsSync(path.join(ROOT, 'assets/accueil/hero-carte.webp')));
+    const carte = hero.match(/<img [^>]*src="assets\/accueil\/nav-carte\.webp"[^>]*>/);
+    assert.ok(carte, 'carte absente de la première section');
+    assert.doesNotMatch(carte[0], /loading="lazy"/);
+    for (const g of ['Sans carte bancaire', 'Sans abonnement', 'Sans adresse e-mail', 'Suivi GPS en vol']) assert.ok(hero.includes(`<li>${g}</li>`), g);
+    const captures = [...html.matchAll(/<figure class="capture"><img ([^>]*)>/g)].map(m => m[1]);
+    assert.equal(captures.length, 6);
+    for (const c of captures) {
+        assert.match(c, /width="1440" height="900"/);
+        assert.match(c, /alt="[^"]+"/);
+        for (const [f] of c.matchAll(/assets\/accueil\/[\w-]+\.webp/g)) assert.ok(fs.statSync(path.join(ROOT, f)).size < 250_000, f);
+    }
+});
+
+test('vitrine : la position GPS simulée est annoncée comme telle', () => {
+    const html = lire('accueil.html');
+    assert.match(html.slice(html.indexOf('<h3>Suivi GPS en vol</h3>')), /^[\s\S]{0,400}Position simulée pour la capture/);
 });
 
 test('table des captures : chaque guide a son bandeau et au moins une capture', async () => {
