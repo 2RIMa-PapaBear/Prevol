@@ -114,8 +114,8 @@ export const CAPTURES = [
       alt: 'Diagramme du givrage carburateur de Prévol, avec la température et le point de rosée du METAR', legende: 'Le point du jour posé sur le diagramme de l\'AESA, d\'après la température et le point de rosée du METAR.' },
 
     bandeau('guide-sigmet-gamet.html', terrain('LFMT'), 'Montpellier'),
-    { guide: 'guide-sigmet-gamet.html', fichier: 'assets/guides/sigmet-gamet/sigmet-carte.webp', lien: terrain('LFMT'), avant: [{ script: SCRIPT_CARTE }, { attente: 4000 }, { clic: '.sigmet-toggle' }, { attente: 8000 }], zone: { haut: '#regional-map-panel', hauteurMax: 700 },
-      alt: 'Carte régionale de Prévol autour de Montpellier, couche SIGMET allumée, sans SIGMET en vigueur', legende: 'La carte régionale avec la couche SIGMET. Ce jour-là, aucun SIGMET n\'était en vigueur autour de Montpellier : rien n\'est dessiné. Quand il y en a, la carte montre leur zone.' },
+    { guide: 'guide-sigmet-gamet.html', fichier: 'assets/guides/sigmet-gamet/sigmet-carte.webp', lien: terrain('LFRB'), avant: [{ script: SCRIPT_CARTE }, { attente: 4000 }, { clic: '.sigmet-toggle' }, { attente: 8000 }], zone: { haut: '#regional-map-panel', hauteurMax: 700 },
+      alt: 'Carte régionale de Prévol autour de Brest, couche SIGMET allumée : la zone d\'un SIGMET de turbulence sévère couvre la pointe de la Bretagne', legende: 'La carte régionale avec la couche SIGMET, le 20 décembre 2026. Le SIGMET de la FIR de Brest annonce de la turbulence sévère du sol au FL 040 sur la pointe de la Bretagne et la mer d\'Iroise : Prévol dessine sa zone.' },
 
     bandeau('guide-carte-oaci.html', nav('LFBH', 'LFBI'), 'La Rochelle et Poitiers'),
     { guide: 'guide-carte-oaci.html', fichier: 'assets/guides/carte-oaci/carte-oaci.webp', lien: nav('LFBH', 'LFBI'), avant: [{ script: SCRIPT_CARTE }], zone: { haut: '#regional-map-panel', hauteurMax: 700 },
