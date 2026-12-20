@@ -1,0 +1,34 @@
+# Fil Discord hebdomadaire des données aéronautiques : vendredi 18 h, heure de
+# Paris. Deux créneaux UTC (été et hiver) ; le script ne garde que celui qui
+# tombe à 18 h à Paris.
+name: Données Discord
+
+on:
+  schedule:
+    - cron: '0 16 * * 5'
+    - cron: '0 17 * * 5'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  donnees-discord:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout (historique complet)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+          ref: Version-2.0
+
+      - name: Setup Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: 24
+
+      - name: Ouvrir le fil de la semaine
+        env:
+          CRON: ${{ github.event.schedule }}
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+        run: node scripts/annonce-donnees.mjs

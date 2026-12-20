@@ -4,7 +4,7 @@ import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import { pathToFileURL } from 'node:url';
 
-const SITE = 'https://prevol-vfr.fr';
+export const SITE = 'https://prevol-vfr.fr';
 const MAX_LIGNE = 160;
 const MAX_CORPS = 1800;
 const MAX_TITRE = 100;
@@ -12,7 +12,6 @@ const RUBRIQUES = [
     { cle: 'nouveaute', titre: '✨ **Nouveautés**' },
     { cle: 'correction', titre: '🔧 **Corrections**' },
     { cle: 'guide', titre: '📖 **Guides**' },
-    { cle: 'donnees', titre: '🗺️ **Données**' },
 ];
 const ALIAS = {
     nouveaute: 'nouveaute', nouveautes: 'nouveaute',
@@ -21,14 +20,13 @@ const ALIAS = {
     donnee: 'donnees', donnees: 'donnees',
 };
 
-const coupe = (s, max) => (s.length > max ? `${s.slice(0, max - 1).trimEnd()}…` : s);
-const echappe = (s) => s.replace(/([\\*_~`|<>[\]])/g, '\\$1');
+export const coupe = (s, max) => (s.length > max ? `${s.slice(0, max - 1).trimEnd()}…` : s);
+export const echappe = (s) => s.replace(/([\\*_~`|<>[\]])/g, '\\$1');
 const sansAccent = (s) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 
 export function lignesDuCommit(message) {
     const [sujet, ...corps] = message.trim().split(/\r?\n/);
     if (/^Nouveau guide\s*:/.test(sujet)) return [{ cle: 'guide', texte: sujet.trim() }];
-    if (/^(AIRAC|openAIP)\s*:/.test(sujet)) return [{ cle: 'donnees', texte: 'Données aéronautiques mises à jour' }];
     return corps.flatMap((l) => {
         const brut = l.match(/^Discord\s*:\s*(.+)$/i)?.[1].trim();
         if (!brut) return [];
@@ -40,7 +38,7 @@ export function lignesDuCommit(message) {
 
 export function composeAnnonce(version, messages) {
     const vues = new Set();
-    const lignes = messages.flatMap(lignesDuCommit).filter(({ texte }) => !vues.has(texte) && vues.add(texte));
+    const lignes = messages.flatMap(lignesDuCommit).filter(({ cle, texte }) => cle !== 'donnees' && !vues.has(texte) && vues.add(texte));
     if (!lignes.length) return null;
     const triees = RUBRIQUES.flatMap(({ cle }) => lignes.filter(l => l.cle === cle));
     const blocs = [];
