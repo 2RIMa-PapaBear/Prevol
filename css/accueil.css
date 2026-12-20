@@ -98,6 +98,9 @@ a { color: var(--bleu); }
 
 .log { background: var(--papier); border: 1px solid var(--trait); border-radius: 10px; }
 .champ { display: block; font-size: 12px; color: var(--muet); }
+.editeur { margin-top: 28px; padding-top: 18px; border-top: 1px solid var(--filet); }
+.editeur h3 { margin: 0; font-size: 20px; font-weight: 700; line-height: 1.2; }
+.editeur p { margin: 8px 0 0; max-width: 60ch; color: var(--encre-2); }
 .communaute { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 380px); gap: 32px clamp(24px, 4vw, 48px); align-items: start; }
 /* Carte Discord : la fiche papier de l'accueil, aux couleurs de Discord (blurple, salons #, avatars ronds) */
 .discord { overflow: hidden; }

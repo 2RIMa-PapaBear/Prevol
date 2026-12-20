@@ -48,7 +48,7 @@ test('vitrine : la nav Valence-Avignon, en captures de même format', () => {
     const carte = hero.match(/<img [^>]*src="assets\/accueil\/nav-carte\.webp"[^>]*>/);
     assert.ok(carte, 'carte absente de la première section');
     assert.doesNotMatch(carte[0], /loading="lazy"/);
-    for (const g of ['Sans carte bancaire', 'Sans abonnement', 'Sans adresse e-mail', 'Suivi GPS en vol']) assert.ok(hero.includes(`<li>${g}</li>`), g);
+    for (const g of ['Gratuit', 'Sans compte', 'Utilisable hors ligne', 'Suivi GPS en vol']) assert.ok(hero.includes(`<li>${g}</li>`), g);
     const captures = [...html.matchAll(/<figure class="capture"><img ([^>]*)>/g)].map(m => m[1]);
     assert.equal(captures.length, 6);
     for (const c of captures) {

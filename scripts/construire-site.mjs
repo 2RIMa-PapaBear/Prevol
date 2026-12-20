@@ -12,7 +12,7 @@ const ALLOWED = [
     'robots.txt', 'sitemap.xml', 'og-image.png', '0e1ec4c08714a3ac84cd140282ddb605.txt',
     'googlede163c2d99f6240d.html',
     'guide-metar.html', 'guide-taf.html', 'guide-fenetre-vfr.html', 'guide-log-de-nav.html', 'guide-carburant-vfr.html', 'guide-carte-vac.html', 'guide-vent-traversier.html', 'guide-notam.html', 'guide-temsi-wintem.html', 'guide-masse-centrage.html', 'guide-preparer-nav-vfr.html', 'guide-espaces-aeriens.html', 'guide-performances-decollage.html', 'guide-plan-de-vol-vfr.html', 'guide-calage-altimetrique.html', 'guide-hauteurs-minimales.html', 'guide-nuit-aeronautique.html', 'guide-transpondeur.html', 'guide-phraseologie-radio.html', 'guide-minima-personnels.html', 'guide-rtba-azba.html', 'guide-givrage-carburateur.html', 'guide-sigmet-gamet.html', 'assets/guides/',
-    'mentions-legales.html', 'confidentialite.html', 'demenagement.html',
+    'installer-prevol.html', 'mentions-legales.html', 'confidentialite.html', 'demenagement.html',
     'fonts/',
     'js/', 'css/', 'vendor/', 'data/', 'assets/accueil/',
 ];
@@ -34,10 +34,10 @@ export const dansPerimetre = (f) => !DENIED.some(re => re.test(f))
 // pour épargner une redirection à chaque clic. Les sources gardent « .html » pour le canal test Free.
 const PAGES_PROPRES = new Set(PAGES.map(p => p.file));
 export function liensPropres(html) {
-    return html.replace(/href="([a-z0-9-]+\.html)(#[^"]*)?"/gi, (tout, fichier, ancre = '') => {
+    return html.replace(/href="([a-z0-9-]+\.html)(\?[^"#]*)?(#[^"]*)?"/gi, (tout, fichier, requete = '', ancre = '') => {
         if (!PAGES_PROPRES.has(fichier)) return tout;
         const chemin = fichier === 'index.html' ? '/' : '/' + fichier.replace(/\.html$/, '');
-        return `href="${chemin}${ancre}"`;
+        return `href="${chemin}${requete}${ancre}"`;
     });
 }
 

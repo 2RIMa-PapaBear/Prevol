@@ -44,6 +44,20 @@
 .gd-capture figcaption { font-size: 14px; line-height: 1.5; color: var(--muet); border-top: 1.5px solid var(--route); padding-top: 10px; }
 .gd-capture figcaption strong { color: var(--encre); }
 
+/* Décodeur de METAR (guide-metar.html) */
+.decodeur { margin: 28px 0 8px; padding: 24px clamp(16px, 3vw, 28px); border: 1.5px solid var(--encre); background: var(--papier-2); }
+.decodeur h2 { margin: 0; font-size: clamp(22px, 3vw, 28px); font-weight: 600; letter-spacing: -0.02em; line-height: 1.12; color: var(--encre); }
+.decodeur p { margin: 8px 0 0; max-width: 62ch; font-size: 16px; line-height: 1.6; color: var(--encre-2); }
+.decodeur label { display: block; margin: 18px 0 6px; font-size: 15px; font-weight: 600; color: var(--encre); }
+.decodeur textarea { display: block; box-sizing: border-box; width: 100%; padding: 12px 14px; border: 1.5px solid var(--encre); border-radius: 3px; background: var(--papier-bloc); color: var(--encre); font: 400 16px/1.5 'DM Mono', monospace; resize: vertical; }
+.decodeur textarea:focus-visible, .decodeur .bouton:focus-visible { outline: 3px solid var(--primary); outline-offset: 2px; }
+.decodeur .decodeur-actions { display: flex; flex-wrap: wrap; gap: 12px; max-width: none; margin-top: 14px; }
+.decodeur .bouton { box-sizing: border-box; cursor: pointer; }
+.decodeur .gd-t { margin: 20px 0 0; font-size: 15px; background: var(--papier-bloc); }
+.decodeur .gd-t td:first-child { width: 34%; }
+.decodeur .inconnu td { color: var(--muet); font-style: italic; }
+.decodeur .decodeur-erreur { color: var(--danger); font-weight: 500; }
+
 @media (max-width: 700px) {
     .gd-fig { padding: 10px 2px 8px; margin-left: -6px; margin-right: -6px; }
     .gd-capture { grid-template-columns: minmax(0, 1fr); gap: 16px; }

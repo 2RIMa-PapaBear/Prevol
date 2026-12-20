@@ -1,0 +1,173 @@
+import { parseVisiToMeters, parseWindGroupToKt, parseDirectionalMinVisi, getCeiling, parseRvr, parseMetarQnhOat } from './metar.js';
+
+const NB = '\u00A0';
+const milliers = (n) => String(n).replace(/\B(?=(\d{3})+$)/g, NB);
+const pluriel = (n, mot) => `${n}${NB}${mot}${n > 1 ? 's' : ''}`;
+const signe = (n) => String(n).replace('-', '−');
+
+const PHENOMENES = {
+    RA: ['pluie', 'f'], SN: ['neige', 'f'], DZ: ['bruine', 'f'], GR: ['grêle', 'f'], GS: ['grésil ou petite grêle', 'm'],
+    SG: ['neige en grains', 'f'], PL: ['granules de glace', 'mp'], IC: ['cristaux de glace', 'mp'], UP: ['précipitation non identifiée par la station automatique', 'f'],
+    BR: ['brume'], FG: ['brouillard'], HZ: ['brume sèche'], FU: ['fumée'], VA: ['cendres volcaniques'], DU: ['poussière'],
+    SA: ['sable'], SQ: ['grain'], PO: ['tourbillons de poussière'], FC: ['trombe'], SS: ['tempête de sable'], DS: ['tempête de poussière'],
+};
+const TEMPS = /^(\+|-|VC|RE)?(MI|BC|PR|DR|BL|SH|TS|FZ)?((?:RA|SN|DZ|GR|GS|SG|PL|IC|UP|BR|FG|HZ|FU|VA|DU|SA|SQ|PO|FC|SS|DS)*)$/;
+const OCTAS = { FEW: 'Nuages peu nombreux (1 à 2 octas)', SCT: 'Nuages épars (3 à 4 octas)', BKN: 'Nuages fragmentés (5 à 7 octas)', OVC: 'Ciel couvert (8 octas)' };
+const CAP = { N: 'le nord', NE: 'le nord-est', E: "l'est", SE: 'le sud-est', S: 'le sud', SW: 'le sud-ouest', W: "l'ouest", NW: 'le nord-ouest' };
+const FIXES = {
+    METAR: "Message d'observation régulière", SPECI: 'Observation spéciale, publiée entre deux METAR', COR: 'Message corrigé',
+    AUTO: 'Observation automatique, sans intervention humaine', NIL: "Message manquant : pas d'observation à cette heure",
+    CAVOK: 'Visibilité de 10 km ou plus, aucun nuage sous 5 000 ft (ou sous l\'altitude minimale de secteur si elle est plus élevée), ni cumulonimbus ni cumulus bourgeonnant, aucun temps significatif',
+    NSC: 'Aucun nuage significatif', NCD: 'Aucun nuage détecté par la station automatique', SKC: 'Ciel clair', CLR: 'Aucun nuage détecté par la station automatique',
+    NSW: 'Fin du temps significatif', NOSIG: 'Aucun changement significatif attendu dans les deux heures',
+    BECMG: 'Évolution durable attendue vers ce qui suit', TEMPO: 'Par moments, pendant moins d\'une heure à chaque fois',
+    '//': 'Temps présent non mesuré par la station automatique', '////': 'Visibilité non mesurée', '//////': 'Nuages non mesurés',
+    '/////KT': 'Vent non mesuré',
+};
+
+const heure = (hhmm) => `${+hhmm.slice(0, 2)} h ${hhmm.slice(2)} UTC`;
+const distance = (m) => m >= 10000 ? '10 km ou plus' : m >= 5000 && m % 1000 === 0 ? `${m / 1000} km` : `${milliers(m)} m`;
+
+function accord(force, genre, pluriels) {
+    if (force === 'faible') return pluriels ? 'faibles' : 'faible';
+    return force + (genre === 'f' ? 'e' : '') + (pluriels ? 's' : '');
+}
+
+export function lireTemps(code) {
+    const m = String(code || '').match(TEMPS);
+    if (!m || (!m[2] && !m[3])) return null;
+    const [, prefixe = '', descripteur = ''] = m;
+    const codes = m[3].match(/../g) || [];
+    if (!codes.length && descripteur !== 'TS' && !(prefixe === 'VC' && descripteur === 'SH')) return null;
+    if (prefixe === '+' && m[3] === 'FC') return 'Tornade ou trombe marine';
+    const precipitations = codes.filter(c => PHENOMENES[c].length > 1);
+    const autres = codes.filter(c => PHENOMENES[c].length === 1).map(c => PHENOMENES[c][0]);
+    const force = prefixe === '-' ? 'faible' : prefixe === '+' ? 'fort' : prefixe ? '' : 'modéré';
+    const noms = precipitations.map(c => PHENOMENES[c][0]).join(' et ');
+    const feminin = precipitations.every(c => PHENOMENES[c][1] === 'f');
+    const pluriels = precipitations.length > 1 || PHENOMENES[precipitations[0]]?.[1] === 'mp';
+    const adjectif = force && precipitations.length ? ` ${accord(force, feminin ? 'f' : 'm', pluriels)}` : '';
+    let texte;
+    if (descripteur === 'TS') texte = noms ? `orage avec ${noms}${adjectif}` : prefixe === 'VC' ? 'orage' : 'orage sans précipitation au sol';
+    else if (descripteur === 'SH') texte = noms ? `averses de ${noms}${force ? ` ${accord(force, 'f', true)}` : ''}` : 'averses';
+    else if (descripteur === 'FZ') texte = m[3] === 'FG' ? 'brouillard givrant' : `${noms}${adjectif} qui gèle au contact`;
+    else if (descripteur === 'MI') texte = `${autres.join(' et ')} mince, au ras du sol`;
+    else if (descripteur === 'BC') texte = `bancs de ${autres.join(' et ')}`;
+    else if (descripteur === 'PR') texte = `${autres.join(' et ')} sur une partie de l'aérodrome`;
+    else if (descripteur === 'DR' || descripteur === 'BL') texte = `${[...precipitations.map(c => PHENOMENES[c][0]), ...autres].join(' et ')} soulevée par le vent, ${descripteur === 'DR' ? 'à moins de 2 m du sol' : 'à 2 m du sol ou plus'}`;
+    else texte = [noms && noms + adjectif, ...autres].filter(Boolean).join(', ');
+    if (descripteur === 'SH' || descripteur === 'TS') texte += autres.length ? `, ${autres.join(', ')}` : '';
+    if (prefixe === 'VC') texte += ' au voisinage du terrain, pas sur le terrain';
+    if (prefixe === 'RE') texte = `depuis la dernière observation : ${texte} (terminé ou affaibli)`;
+    return texte[0].toUpperCase() + texte.slice(1);
+}
+
+function lireNuages(g) {
+    let m = g.match(/^(FEW|SCT|BKN|OVC)(\d{3}|\/\/\/)(CB|TCU|\/\/\/)?$/);
+    if (m) {
+        const base = m[2] === '///' ? ', hauteur non mesurée' : +m[2] === 0 ? ' à moins de 100 ft' : ` à ${milliers(+m[2] * 100)} ft`;
+        const type = m[3] === 'CB' ? ', des cumulonimbus : nuages d\'orage' : m[3] === 'TCU' ? ', des cumulus bourgeonnants' : '';
+        return OCTAS[m[1]] + base + type;
+    }
+    m = g.match(/^VV(\d{3}|\/\/\/)$/);
+    if (m) return `Ciel invisible, visibilité verticale ${m[1] === '///' ? 'non mesurée' : `de ${milliers(+m[1] * 100)} ft`}`;
+    m = g.match(/^\/{6}(CB|TCU)$/);
+    if (m) return `${m[1] === 'CB' ? 'Cumulonimbus' : 'Cumulus bourgeonnants'} détectés, quantité et hauteur non mesurées`;
+    return null;
+}
+
+function lireVent(g) {
+    const w = parseWindGroupToKt(g);
+    if (!w) return null;
+    const rafales = w.gust != null ? `, rafales à ${pluriel(w.gust, 'nœud')}` : '';
+    const entre = w.varFrom != null ? `, direction variable entre ${String(w.varFrom).padStart(3, '0')}° et ${String(w.varTo).padStart(3, '0')}°` : '';
+    if (!w.variable && w.speed === 0 && w.gust == null) return 'Vent calme';
+    return `Vent ${w.variable ? 'de direction variable' : `du ${String(w.dir).padStart(3, '0')}°`} à ${pluriel(w.speed, 'nœud')}${rafales}${entre}`;
+}
+
+function lirePiste(g) {
+    const r = parseRvr(g)[0];
+    if (!r) return null;
+    const une = r.minM === r.maxM;
+    const seuil = une && r.lessThan ? 'inférieure à ' : une && r.moreThan ? 'supérieure à ' : 'de ';
+    const suite = { U: ', en hausse', D: ', en baisse', N: ', stable' }[r.trend] || '';
+    return `Portée visuelle de piste ${r.rwy} : ${une ? seuil + milliers(r.minM) : `entre ${milliers(r.minM)} et ${milliers(r.maxM)}`} m${suite}`;
+}
+
+function lireGroupe(g, tendance) {
+    if (FIXES[g]) return FIXES[g];
+    let m = g.match(/^(\d{2})(\d{2})(\d{2})Z$/);
+    if (m) return +m[1] >= 1 && +m[1] <= 31 && +m[2] < 24 && +m[3] < 60 ? `Observation du ${+m[1]} à ${heure(m[2] + m[3])}` : null;
+    if (/(KT|MPS|KMH)( |$)/.test(g)) return lireVent(g);
+    m = g.match(/^(\d{4})(NDV)?$/);
+    if (m) return `Visibilité ${m[1] === '9999' ? 'de 10 km ou plus' : m[1] === '0000' ? 'inférieure à 50 m' : `de ${distance(+m[1])}`}${m[2] ? ', sans mesure par direction' : ''}`;
+    if (/^\d{4}(N|NE|E|SE|S|SW|W|NW)$/.test(g)) {
+        const d = parseDirectionalMinVisi(`9999 ${g}`);
+        return `Visibilité réduite à ${distance(d.m)} vers ${CAP[d.dir]}`;
+    }
+    if (/^[PM]?[\d /]+SM$/.test(g)) return `Visibilité de ${milliers(parseVisiToMeters(g))} m environ (donnée en milles terrestres)`;
+    if (/^R\d{2}[LRC]?\/(?:[0-9/]{6}|CLRD.*)$/.test(g)) return 'État de la piste (dépôts et freinage)';
+    if (/^R\d{2}[LRC]?\//.test(g)) return lirePiste(g);
+    const nuages = lireNuages(g);
+    if (nuages) return nuages;
+    m = g.match(/^(M?\d{2})\/(M?\d{2}|\/\/)?$/);
+    if (m) {
+        const t = parseMetarQnhOat(` ${g}`).oat;
+        const rosee = m[2] && m[2] !== '//' ? parseMetarQnhOat(` ${m[2]}/`).oat : null;
+        return `Température ${signe(t)} °C, point de rosée ${rosee == null ? 'non mesuré' : `${signe(rosee)} °C`}`;
+    }
+    if (/^[QA]\d{4}$/.test(g)) {
+        const { qnh } = parseMetarQnhOat(g);
+        return `QNH ${qnh} hPa${g[0] === 'A' ? ` (${g.slice(1, 3)},${g.slice(3)} pouces de mercure)` : ''}`;
+    }
+    m = tendance && g.match(/^(FM|TL|AT)(\d{4})$/);
+    if (m) return `${{ FM: 'À partir de', TL: "Jusqu'à", AT: 'À' }[m[1]]} ${heure(m[2])}`;
+    if (/^WS( |$)/.test(g)) return /ALL RWY/.test(g) ? 'Cisaillement de vent sur toutes les pistes' : `Cisaillement de vent, piste ${g.replace(/^WS R(WY)?/, '')}`;
+    return lireTemps(g);
+}
+
+function regrouper(texte) {
+    return texte
+        .replace(/((?:KT|MPS|KMH)) (\d{3}V\d{3})(?= |$)/g, '$1_$2')
+        .replace(/(^| )(\d) (\d\/\d+SM)(?= |$)/g, '$1$2_$3')
+        .replace(/(^| )WS ALL RWY(?= |$)/g, '$1WS_ALL_RWY')
+        .replace(/(^| )WS (R(?:WY)?\d{2}[LRC]?)(?= |$)/g, '$1WS_$2')
+        .split(' ').map(g => g.replace(/_/g, ' '));
+}
+
+export function lireMetar(brut) {
+    const texte = String(brut || '').toUpperCase().split('=').find(t => t.trim())?.replace(/\s+/g, ' ').trim() || '';
+    if (!texte) return { ok: false, motif: 'vide', groupes: [] };
+    if (/^TAF\b/.test(texte) || /^(?:AMD |COR )?[A-Z][A-Z0-9]{3} \d{6}Z \d{4}\/\d{4}\b/.test(texte)) return { ok: false, motif: 'taf', groupes: [] };
+    const tete = texte.match(/^(?:(?:METAR|SPECI) )?(?:COR )?([A-Z][A-Z0-9]{3}) (?=\d{6}Z\b)/);
+    if (!tete) return { ok: false, motif: 'illisible', groupes: [] };
+    const icao = tete[1];
+    const [corps, ...remarques] = texte.split(/ RMK\b/);
+    const groupes = [];
+    let tendance = false, icaoVu = false;
+    for (const code of regrouper(corps)) {
+        if (!icaoVu && code === icao) { icaoVu = true; groupes.push({ code, sens: `Code OACI de l'aérodrome`, tendance: false }); continue; }
+        if (/^(NOSIG|BECMG|TEMPO)$/.test(code)) tendance = true;
+        const sens = lireGroupe(code, tendance);
+        groupes.push({ code, sens: sens ?? 'Groupe non reconnu par ce décodeur', inconnu: sens == null, tendance });
+    }
+    if (remarques.length) groupes.push({ code: 'RMK', sens: 'Remarques nationales, non décodées ici', tendance: false });
+    return { ok: true, icao, groupes, bilan: bilan(groupes) };
+}
+
+function bilan(groupes) {
+    const observation = groupes.filter(g => !g.tendance && !g.inconnu && g.code !== 'RMK').map(g => g.code);
+    const ciel = observation.filter(c => /^(FEW|SCT|BKN|OVC|VV|NSC|NCD|SKC|CLR|CAVOK)/.test(c)).join(' ');
+    const lignes = [];
+    const plafond = getCeiling(ciel);
+    if (/(BKN|OVC|VV)\/\/\//.test(ciel)) lignes.push('Plafond : signalé, hauteur non mesurée');
+    else if (ciel.includes('CAVOK')) lignes.push('Plafond : aucun nuage sous 5 000 ft');
+    else if (plafond < 999) lignes.push(`Plafond : ${plafond === 0 ? 'moins de 100 ft' : `${milliers(plafond * 100)} ft`} au-dessus de l'aérodrome`);
+    else if (ciel) lignes.push('Plafond : aucune couche fragmentée ou couverte signalée');
+    const t = observation.find(c => /^M?\d{2}\/M?\d{2}$/.test(c));
+    if (t) {
+        const [temp, rosee] = t.split('/').map(v => parseMetarQnhOat(` ${v}/`).oat);
+        lignes.push(`Écart entre température et point de rosée : ${temp - rosee} °C${temp - rosee <= 3 ? ", l'air est presque saturé" : ''}`);
+    }
+    return lignes;
+}

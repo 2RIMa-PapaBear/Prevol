@@ -105,3 +105,16 @@ export function parseRvr(raw) {
     }
     return out;
 }
+export function parseMetarQnhOat(raw) {
+    const s = String(raw || '');
+    const mQ = s.match(/\bQ(\d{4})\b/);
+    const mA = mQ ? null : s.match(/\bA(\d{4})\b/);
+    // Rosée absente (12///) ou groupe en fin de message (M02/M05=) : la température reste lue.
+    const mT = s.match(/\s(M?\d{2})\/(?:M?\d{2}|\/\/)?(?=\s|=|$)/);
+    return {
+        qnh: mQ ? parseInt(mQ[1], 10)
+            : mA ? Math.round(parseInt(mA[1], 10) / 100 * 33.8639)
+            : null,
+        oat: mT ? (mT[1].startsWith('M') ? -parseInt(mT[1].slice(1), 10) : parseInt(mT[1], 10)) : null,
+    };
+}

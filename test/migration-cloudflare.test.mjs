@@ -308,6 +308,7 @@ test('Pages : les liens internes visent l\'adresse propre, sans redirection', ()
     assert.equal(liensPropres('<a href="guide-taf.html">'), '<a href="/guide-taf">');
     assert.equal(liensPropres('<a href="accueil.html#guides">'), '<a href="/accueil#guides">');
     assert.equal(liensPropres('<a href="index.html">'), '<a href="/">');
+    assert.equal(liensPropres('<a href="index.html?icao=LFPB&amp;taf=0">'), '<a href="/?icao=LFPB&amp;taf=0">');
     assert.equal(liensPropres('<a href="googlede163c2d99f6240d.html">'), '<a href="googlede163c2d99f6240d.html">');
     assert.equal(liensPropres('<a href="https://ex.fr/x.html">'), '<a href="https://ex.fr/x.html">');
     for (const p of PAGES) {

@@ -960,7 +960,7 @@ export function fuseauRepli(icao, nowMs = Date.now()) {
     }
     return { offset: -(new Date(nowMs).getTimezoneOffset() / 60), estime: true };
 }
-export { parseVisiToMeters, parseWindGroupToKt, getCeiling, parseWindLoose, parseRvr } from './metar.js';
+export { parseVisiToMeters, parseWindGroupToKt, getCeiling, parseWindLoose, parseRvr, parseMetarQnhOat } from './metar.js';
 
 export function findActiveValueAtHour(blocks, targetHour) {
     if (!blocks || !blocks.length) return null;
@@ -969,19 +969,6 @@ export function findActiveValueAtHour(blocks, targetHour) {
         if (targetHour >= b.start && targetHour < b.end && b.val) return b.val;
     }
     return null;
-}
-export function parseMetarQnhOat(raw) {
-    const s = String(raw || '');
-    const mQ = s.match(/\bQ(\d{4})\b/);
-    const mA = mQ ? null : s.match(/\bA(\d{4})\b/);
-    // Rosée absente (12///) ou groupe en fin de message (M02/M05=) : la température reste lue.
-    const mT = s.match(/\s(M?\d{2})\/(?:M?\d{2}|\/\/)?(?=\s|=|$)/);
-    return {
-        qnh: mQ ? parseInt(mQ[1], 10)
-            : mA ? Math.round(parseInt(mA[1], 10) / 100 * 33.8639)
-            : null,
-        oat: mT ? (mT[1].startsWith('M') ? -parseInt(mT[1].slice(1), 10) : parseInt(mT[1], 10)) : null,
-    };
 }
 // Minima VMC de SERA.5005, aviation légère sous le FL100 : espace contrôlé, visibilité 5 km et
 // plafond 1 500 ft, « VMC » plein à 2 500 ft pour garder 1 000 ft sous la couche (règle pilote 26/09) ;

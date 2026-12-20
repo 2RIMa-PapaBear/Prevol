@@ -4,13 +4,13 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#F4EEDB">
-<title>Comment lire un METAR, groupe par groupe | Prévol</title>
+<title>Décoder un METAR : décodeur en ligne et lecture par groupe | Prévol</title>
 <meta name="description" content="Lire un METAR en dix minutes : vent, visibilité, nuages, QNH, temps présent, TEMPO et BECMG. Guide VFR avec deux messages réels décodés groupe par groupe.">
 <meta name="robots" content="index, follow">
 <link rel="canonical" href="https://prevol-vfr.fr/guide-metar">
 <meta property="og:type" content="article">
 <meta property="og:site_name" content="Prévol">
-<meta property="og:title" content="Comment lire un METAR, groupe par groupe">
+<meta property="og:title" content="Décoder un METAR : décodeur en ligne et lecture par groupe">
 <meta property="og:description" content="Vent, visibilité, nuages, QNH, tendances : apprenez à décoder n'importe quel METAR groupe par groupe, avec deux exemples réels traduits ligne à ligne.">
 <meta property="og:url" content="https://prevol-vfr.fr/guide-metar">
 <meta property="og:locale" content="fr_FR">
@@ -19,7 +19,7 @@
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="Prévol : guide de lecture du METAR pour pilotes VFR">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Comment lire un METAR, groupe par groupe">
+<meta name="twitter:title" content="Décoder un METAR : décodeur en ligne et lecture par groupe">
 <meta name="twitter:description" content="Apprenez à décoder n'importe quel METAR groupe par groupe, avec deux exemples réels traduits ligne à ligne.">
 <meta name="twitter:image" content="https://prevol-vfr.fr/og-image.png">
 <link rel="icon" href="favicon.ico" type="image/x-icon">
@@ -27,7 +27,7 @@
 <link rel="stylesheet" href="css/fonts.css?v=1.0">
 <link rel="stylesheet" href="css/chart.css?v=1.376">
 <link rel="stylesheet" href="css/pages.css?v=1.0">
-<link rel="stylesheet" href="css/guides.css?v=1.0">
+<link rel="stylesheet" href="css/guides.css?v=1.1">
 
 <script type="application/ld+json">
 {
@@ -51,7 +51,7 @@
   "@type": "BreadcrumbList",
   "itemListElement": [
     { "@type": "ListItem", "position": 1, "name": "Prévol", "item": "https://prevol-vfr.fr/accueil" },
-    { "@type": "ListItem", "position": 2, "name": "Comment lire un METAR" }
+    { "@type": "ListItem", "position": 2, "name": "Lire et décoder un METAR" }
   ]
 }
 </script>
@@ -74,12 +74,30 @@
 
     <div class="gd-hero gd-bandeau">
         <img class="gd-bandeau-fond" src="assets/guides/metar/bandeau.webp" width="1178" height="680" fetchpriority="high" decoding="async" alt="">
-        <nav class="ariane" aria-label="Fil d'Ariane"><a href="accueil.html">Prévol</a><span aria-hidden="true">/</span><a href="accueil.html#guides">Guides</a><span aria-hidden="true">/</span><span aria-current="page">Comment lire un METAR</span></nav>
-        <h1>Comment lire un METAR</h1>
+        <nav class="ariane" aria-label="Fil d'Ariane"><a href="accueil.html">Prévol</a><span aria-hidden="true">/</span><a href="accueil.html#guides">Guides</a><span aria-hidden="true">/</span><span aria-current="page">Lire et décoder un METAR</span></nav>
+        <h1>Lire et décoder un METAR</h1>
         <p>Le METAR est l'observation météo officielle d'un aérodrome, publiée toutes les 30 minutes
            ou toutes les heures. Ce guide le décode groupe par groupe, avec deux messages réels
            traduits ligne à ligne.</p>
     </div>
+
+    <section class="decodeur" aria-labelledby="decodeur-titre">
+        <h2 id="decodeur-titre">Collez un METAR, il se lit en français</h2>
+        <p id="decodeur-aide">Collez le message entier, avec le code de l'aérodrome et l'heure. Il est décodé dans cette page, sans être envoyé nulle part.</p>
+        <form id="decodeur-form">
+            <label for="decodeur-metar">Votre METAR</label>
+            <textarea id="decodeur-metar" rows="3" maxlength="600" spellcheck="false" autocapitalize="characters" autocomplete="off" aria-describedby="decodeur-aide">LFRB 041530Z 30025G40KT 2500 -RA BKN008 OVC015 09/08 Q0988 TEMPO 1500 RA BKN004=</textarea>
+            <p class="decodeur-actions">
+                <button class="bouton" type="submit">Décoder</button>
+                <a class="bouton bouton--discret" id="decodeur-jour" href="index.html?icao=LFRB&amp;taf=0">Voir le METAR du jour à LFRB</a>
+            </p>
+        </form>
+        <noscript><p>Le décodeur a besoin de JavaScript. Le guide ci-dessous se lit sans, groupe par groupe.</p></noscript>
+        <div aria-live="polite">
+            <table class="gd-t" id="decodeur-table" hidden><thead><tr><th>Groupe</th><th>En français</th></tr></thead><tbody></tbody></table>
+            <div id="decodeur-notes"></div>
+        </div>
+    </section>
 
     <div class="gd-body">
 
@@ -204,7 +222,7 @@
         <table class="gd-t">
             <tr><th>Préfixe</th><th>Signification</th><th>Exemple</th></tr>
             <tr><td>-</td><td>faible</td><td>-RA pluie faible</td></tr>
-            <tr><td>+</td><td>fort</td><td>+TS orage fort</td></tr>
+            <tr><td>+</td><td>fort</td><td>+RA pluie forte</td></tr>
             <tr><td>VC</td><td>au voisinage (8 à 16 km)</td><td>VCSH averses voisines</td></tr>
         </table>
         <table class="gd-t">
@@ -216,7 +234,7 @@
             <tr><td>HZ</td><td>brume sèche</td><td>GR</td><td>grêle</td></tr>
         </table>
         <p><strong>-RADZ</strong> se lit donc « pluie et bruine faibles » ; <strong>+TSRA</strong>
-           « orage fort avec pluie ».</p>
+           « orage avec pluie forte » : le signe porte sur la précipitation.</p>
 
         <h3>7. Les nuages : qu'est-ce qui couvre le ciel ?</h3>
         <p>Deux informations par groupe : la <strong>quantité en octas</strong> et l'
@@ -299,6 +317,11 @@
         <ul class="liens-guides">
             <li><a href="guide-taf.html"><strong>Comment décoder un TAF</strong><span>FM, BECMG, TEMPO, PROB30&nbsp;: les groupes d'évolution qui disent où va la météo, et les pièges à éviter au briefing.</span></a></li>
             <li><a href="guide-fenetre-vfr.html"><strong>La fenêtre VFR</strong><span>Visibilité et plafond minimum par espace aérien, les marges à garder au-dessus, et la méthode pour vérifier la fenêtre du jour.</span></a></li>
+            <li><a href="guide-sigmet-gamet.html"><strong>Lire un SIGMET et un GAMET</strong><span>Phénomènes dangereux, zone, niveaux et validité&nbsp;: les messages d'avertissement décodés pour un vol VFR.</span></a></li>
+            <li><a href="guide-temsi-wintem.html"><strong>Lire une TEMSI et une WINTEM</strong><span>Nuages, fronts, isotherme 0&nbsp;°C, vent et température en altitude&nbsp;: les deux cartes de Météo-France lues pour une nav VFR.</span></a></li>
+            <li><a href="guide-vent-traversier.html"><strong>Calculer le vent traversier</strong><span>Composante de travers et de face, règle de l'horloge, rafales et vent arrière&nbsp;: le calcul avant de choisir sa piste.</span></a></li>
+            <li><a href="guide-givrage-carburateur.html"><strong>Le givrage carburateur</strong><span>Pourquoi il apparaît même par temps doux, comment le reconnaître et comment se servir du réchauffage carburateur.</span></a></li>
+            <li><a href="guide-minima-personnels.html"><strong>Minima personnels et GO/NO-GO</strong><span>Fixer ses propres limites de plafond, visibilité, vent et piste, et s'y tenir le jour du vol.</span></a></li>
             <li><a href="notice-fr.html"><strong>Notice de Prévol</strong><span>Toutes les fonctions de l'application, de la recherche d'un terrain au dossier de vol, en 13 rubriques.</span></a></li>
         </ul>
         <p class="question-discord">Une question sur ce guide&nbsp;? <a href="https://meteo-relais.papabear56.workers.dev/discord/rejoindre" target="_blank" rel="noopener">Posez-la sur le serveur Discord de Prévol</a></p>
@@ -309,7 +332,7 @@
             <h2>Décoder le METAR de votre terrain</h2>
             <p>Prévol traduit chaque METAR en français clair, avec la rose des vents, le plafond et les tendances, et calcule la fenêtre de vol du jour, sur PC comme sur mobile.</p>
         </div>
-        <a class="bouton" href="index.html">Ouvrir l'application</a>
+        <a class="bouton" href="index.html?icao=LFPB&amp;taf=0">Ouvrir le METAR du Bourget</a>
     </section>
 
 </div>
@@ -322,5 +345,6 @@
     </div>
 </footer>
 
+<script type="module" src="js/metar-lecture-page.js?v=1.0"></script>
 </body>
 </html>
