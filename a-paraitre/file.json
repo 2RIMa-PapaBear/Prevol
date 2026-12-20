@@ -1,11 +1,5 @@
 [
   {
-    "file": "guide-sigmet-gamet.html",
-    "bloc": "Comprendre la météo aéronautique",
-    "titre": "Lire un SIGMET et un GAMET",
-    "resume": "Phénomènes dangereux, zone, niveaux et validité&nbsp;: les messages d'avertissement décodés pour un vol VFR."
-  },
-  {
     "file": "guide-carte-oaci.html",
     "bloc": "Préparer la navigation",
     "titre": "Lire la carte OACI au 1/500&nbsp;000",

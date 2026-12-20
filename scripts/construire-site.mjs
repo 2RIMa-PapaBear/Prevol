@@ -11,7 +11,7 @@ const ALLOWED = [
     'notice-fr.html', 'notice-en.html',
     'robots.txt', 'sitemap.xml', 'og-image.png', '0e1ec4c08714a3ac84cd140282ddb605.txt',
     'googlede163c2d99f6240d.html',
-    'guide-metar.html', 'guide-taf.html', 'guide-fenetre-vfr.html', 'guide-log-de-nav.html', 'guide-carburant-vfr.html', 'guide-carte-vac.html', 'guide-vent-traversier.html', 'guide-notam.html', 'guide-temsi-wintem.html', 'guide-masse-centrage.html', 'guide-preparer-nav-vfr.html', 'guide-espaces-aeriens.html', 'guide-performances-decollage.html', 'guide-plan-de-vol-vfr.html', 'guide-calage-altimetrique.html', 'guide-hauteurs-minimales.html', 'guide-nuit-aeronautique.html', 'guide-transpondeur.html', 'guide-phraseologie-radio.html', 'guide-minima-personnels.html', 'guide-rtba-azba.html', 'guide-givrage-carburateur.html', 'assets/guides/',
+    'guide-metar.html', 'guide-taf.html', 'guide-fenetre-vfr.html', 'guide-log-de-nav.html', 'guide-carburant-vfr.html', 'guide-carte-vac.html', 'guide-vent-traversier.html', 'guide-notam.html', 'guide-temsi-wintem.html', 'guide-masse-centrage.html', 'guide-preparer-nav-vfr.html', 'guide-espaces-aeriens.html', 'guide-performances-decollage.html', 'guide-plan-de-vol-vfr.html', 'guide-calage-altimetrique.html', 'guide-hauteurs-minimales.html', 'guide-nuit-aeronautique.html', 'guide-transpondeur.html', 'guide-phraseologie-radio.html', 'guide-minima-personnels.html', 'guide-rtba-azba.html', 'guide-givrage-carburateur.html', 'guide-sigmet-gamet.html', 'assets/guides/',
     'mentions-legales.html', 'confidentialite.html', 'demenagement.html',
     'fonts/',
     'js/', 'css/', 'vendor/', 'data/', 'assets/accueil/',

@@ -30,6 +30,7 @@ export const PAGES = [
     { file: 'guide-minima-personnels.html', loc: adresse('guide-minima-personnels.html'), changefreq: 'monthly', priority: '0.7' },
     { file: 'guide-rtba-azba.html', loc: adresse('guide-rtba-azba.html'), changefreq: 'monthly', priority: '0.7' },
     { file: 'guide-givrage-carburateur.html', loc: adresse('guide-givrage-carburateur.html'), changefreq: 'monthly', priority: '0.7' },
+    { file: 'guide-sigmet-gamet.html', loc: adresse('guide-sigmet-gamet.html'), changefreq: 'monthly', priority: '0.7' },
     { file: 'notice-fr.html', loc: adresse('notice-fr.html'), changefreq: 'monthly', priority: '0.5' },
     { file: 'notice-en.html', loc: adresse('notice-en.html'), changefreq: 'monthly', priority: '0.4' },
     { file: 'mentions-legales.html', loc: adresse('mentions-legales.html'), changefreq: 'yearly', priority: '0.2' },

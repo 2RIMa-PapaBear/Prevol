@@ -145,6 +145,12 @@
     <priority>0.7</priority>
   </url>
   <url>
+    <loc>https://prevol-vfr.fr/guide-sigmet-gamet</loc>
+    <lastmod>2026-12-20</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
     <loc>https://prevol-vfr.fr/notice-fr</loc>
     <lastmod>2026-12-18</lastmod>
     <changefreq>monthly</changefreq>
