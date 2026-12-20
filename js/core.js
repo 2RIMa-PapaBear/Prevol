@@ -376,7 +376,7 @@ export const I18N = {
         flightModeNav: "Navigation",
         searchRecentTitle: "Recherches récentes",
         historyTitle: "<i data-lucide='history' class='icon-sm'></i> Historique récent",
-        alternatesTitle: "Alternates viables (terrains de déroutement)",
+        alternatesTitle: "Dégagements possibles (terrains de déroutement)",
         regionalMapTitle: "Carte régionale",
         routeFrom: "Départ",
         routeTo: "Destination",
