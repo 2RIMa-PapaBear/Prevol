@@ -2,10 +2,11 @@
 
 import { execFileSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
-import { SITE, coupe, echappe, envoie, lignesDuCommit } from './annonce-discord.mjs';
+import { SITE, blocsNouveautes, coupe, echappe, envoie, lignesDuCommit } from './annonce-discord.mjs';
 
 const MAX_SUP = 8;
 const MAX_SUJET = 130;
+const MAX_CONTENU = 1750;
 const FAMILLES = [
     [/^data\/freq-/, 'Fréquences'],
     [/^data\/(vac-sia|vac-be)\//, 'Cartes VAC'],
@@ -29,7 +30,7 @@ export function memeContenu(avant, apres) {
     try { return nu(avant) === nu(apres); } catch { return avant === apres; }
 }
 
-export function composeDonnees({ date, fichiers, supAvant, supApres, lignes = [] }) {
+export function composeDonnees({ date, fichiers, supAvant, supApres, lignes = [], messages = [] }) {
     const jour = new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', day: 'numeric', month: 'long', year: 'numeric' }).format(date);
     const connus = new Set(supAvant.map(s => s.num));
     const nouveaux = supApres.filter(s => s.vfr && !connus.has(s.num));
@@ -42,10 +43,12 @@ export function composeDonnees({ date, fichiers, supAvant, supApres, lignes = []
     }
     const maj = [...new Set([...familles, ...lignes.slice(0, 5).map(l => echappe(coupe(l, MAX_SUJET)))])];
     if (maj.length) blocs.push(['🗺️ **Données mises à jour**', ...maj.map(m => `- ${m}`)].join('\n'));
-    if (!blocs.length) blocs.push('Aucun nouveau SUP AIP VFR ni changement de données cette semaine.');
+    const reste = MAX_CONTENU - blocs.reduce((n, b) => n + b.length + 2, 0);
+    blocs.unshift(...blocsNouveautes(messages, Math.max(0, reste)));
+    if (!blocs.length) blocs.push('Aucune nouveauté, aucun nouveau SUP AIP VFR ni changement de données cette semaine.');
     return {
-        thread_name: `Données aéronautiques – ${jour}`,
-        content: `**Les données de Prévol cette semaine**\n\n${blocs.join('\n\n')}\n\nPour préparer un vol, la référence reste le SIA.\n${SITE}`,
+        thread_name: `Prévol cette semaine – ${jour}`,
+        content: `**Prévol cette semaine**\n\n${blocs.join('\n\n')}\n\nPour préparer un vol, la référence reste le SIA.\n${SITE}`,
         allowed_mentions: { parse: [] },
     };
 }
@@ -62,9 +65,9 @@ async function principal() {
     const fichiers = git('diff', '--name-only', avant, 'HEAD', '--', 'data').split('\n').filter(Boolean)
         .filter(f => !f.endsWith('.json') || !memeContenu(lit(avant, f), lit('HEAD', f)));
     const sup = (ref) => JSON.parse(lit(ref, 'data/sup-sia.json')).items;
-    const lignes = git('log', '--format=%B%x00', `${avant}..HEAD`).split('\0').filter(m => m.trim())
-        .flatMap(lignesDuCommit).filter(l => l.cle === 'donnees').map(l => l.texte);
-    const annonce = composeDonnees({ date: new Date(), fichiers, supAvant: sup(avant), supApres: sup('HEAD'), lignes });
+    const messages = git('log', '--format=%B%x00', `${avant}..HEAD`).split('\0').filter(m => m.trim());
+    const lignes = messages.flatMap(lignesDuCommit).filter(l => l.cle === 'donnees').map(l => l.texte);
+    const annonce = composeDonnees({ date: new Date(), fichiers, supAvant: sup(avant), supApres: sup('HEAD'), lignes, messages });
     if (process.argv.includes('--dry-run')) {
         console.log(`[${annonce.thread_name}]\n${annonce.content}`);
         return;

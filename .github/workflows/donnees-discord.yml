@@ -1,4 +1,5 @@
-# Fil Discord hebdomadaire des données aéronautiques : vendredi 18 h, heure de
+# Fil Discord hebdomadaire (nouveautés de la semaine et données aéronautiques) :
+# vendredi 18 h, heure de
 # Paris. Deux créneaux UTC (été et hiver) ; le script ne garde que celui qui
 # tombe à 18 h à Paris.
 name: Données Discord
