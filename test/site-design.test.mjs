@@ -74,6 +74,13 @@ test('vitrine : le suivi du vol en avant, avec ses captures téléphone et table
     assert.match(bloc, /Position simulée pour les captures/);
 });
 
+test('vitrine : bouton Discord en haut de page, lien Communauté conservé', () => {
+    const html = lire('accueil.html');
+    const tete = html.slice(html.indexOf('<header class="tete">'), html.indexOf('</header>'));
+    assert.match(tete, /<a class="bouton dc-haut" href="https:\/\/[^"]+\/discord\/rejoindre"[^>]*aria-label="[^"]*Discord[^"]*"/);
+    assert.match(tete, /<a href="#communaute">Communauté<\/a>/);
+});
+
 test('table des captures : chaque guide a son bandeau et au moins une capture', async () => {
     const { CAPTURES } = await import('../scripts/captures-guides-liste.mjs');
     const { PAGES } = await import('../scripts/seo-pages.mjs');

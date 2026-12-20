@@ -419,6 +419,9 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 ## Journal des versions
 <!-- Journal régénéré automatiquement par scripts/update-docs.mjs à chaque `npm run pub`. -->
 <!-- debut journal -->
+- **2026-12-20** — Accueil : bouton Discord en haut de page, pour rejoindre le serveur en un clic
+- **2026-12-20** — Nouveau guide : Préparer un vol ULM
+- **2026-12-20** — Guide METAR : décodeur de message à coller ; page « Installer Prévol » ; titres et liens des guides revus ; garanties et éditeur sur…
 - **2026-12-20** — Piste en service : choisie sur le moindre vent arrière, rafales et variation comprises ; rose des vents sans la flèche du vent, la manche à…
 - **2026-12-20** — Nouveau guide : Lire un SIGMET et un GAMET
 - **2026-12-20** — Accueil : le suivi du vol en direct mis en avant, avec des captures sur téléphone et tablette
@@ -431,11 +434,8 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 - **2026-12-20** — Dégagements : le bloc des terrains de déroutement s'appelle « Dégagements » en français, à l'écran comme dans le dossier PDF (il…
 - **2026-12-20** — Nouveau guide : Le givrage carburateur
 - **2026-12-19** — Rapport Search Console hebdomadaire : nouvelle section « Indexation des pages », avec l'état Google de chaque page publique (indexée ou…
-- **2026-12-19** — Ancienne adresse Free : les pages passerelle n'ont plus de noindex, pour que Google suive leur redirection vers prevol-vfr.fr et reporte…
-- **2026-12-19** — AIRAC: fréquences eAIP + sup AIP (2026-12-19)
-- **2026-12-19** — Nouveau guide : Zones RTBA et AZBA
 <!-- fin journal -->
-<!-- docs:lastSha=1078038171aea35be17965c6c44a8e026924e6d6 -->
+<!-- docs:lastSha=8821a6bf61941ab65b8a24dc0e05dea802f951cf -->
 
 
 
