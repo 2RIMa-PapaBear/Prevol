@@ -53,6 +53,34 @@ export function origineAutorisee(request) {
     return false;
 }
 
+export const RELANCE_AMONT_MS = 800;
+export function fetchEnDouble(url, init = {}, { delaiMs = RELANCE_AMONT_MS, appeler = (u, i) => fetch(u, { ...i, signal: i.signal }) } = {}) {
+    return new Promise((resoudre, rejeter) => {
+        const controles = [];
+        let fini = false, echecs = 0, premiereErreur = null, minuteur = null;
+        const terminer = () => { fini = true; clearTimeout(minuteur); };
+        const lancer = () => {
+            const controle = new AbortController();
+            controles.push(controle);
+            const signal = init.signal ? AbortSignal.any([init.signal, controle.signal]) : controle.signal;
+            appeler(url, { ...init, signal }).then((reponseAmont) => {
+                if (fini) return;
+                terminer();
+                controles.forEach(c => { if (c !== controle) c.abort(); });
+                resoudre(reponseAmont);
+            }, (e) => {
+                if (fini) return;
+                premiereErreur ??= e;
+                echecs++;
+                if (init.signal?.aborted || echecs >= 2) { terminer(); rejeter(premiereErreur); }
+                else if (controles.length < 2) { clearTimeout(minuteur); lancer(); }
+            });
+        };
+        lancer();
+        minuteur = setTimeout(() => { if (!fini && controles.length < 2) lancer(); }, delaiMs);
+    });
+}
+
 export default {
     async fetch(request, env, ctx) {
         const url = new URL(request.url);
@@ -657,11 +685,8 @@ async function handleGet(request, env, ctx) {
             const signal = AbortSignal.timeout(estSiaCarte ? 25000 : 8000);
             let adresse = cible;
             for (let saut = 0; ; saut++) {
-                amont = await fetch(adresse.toString(), {
-                    headers: { 'User-Agent': 'papabear56-meteo-relais/1.0' },
-                    redirect: 'manual',
-                    signal,
-                });
+                const init = { headers: { 'User-Agent': 'papabear56-meteo-relais/1.0' }, redirect: 'manual', signal };
+                amont = genre === 'meteo' ? await fetchEnDouble(adresse.toString(), init) : await fetch(adresse.toString(), { ...init, signal });
                 if (amont.status < 300 || amont.status > 399) break;
                 let suivante = null;
                 try { suivante = new URL(amont.headers.get('Location') || '', adresse); } catch { }

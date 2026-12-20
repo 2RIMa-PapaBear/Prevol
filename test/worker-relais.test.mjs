@@ -250,3 +250,73 @@ test('relais NOTAM : vol direct, SOFIA en échec deux fois puis rétabli → dos
         assert.equal(posts, 3);
     } finally { env.restaurer(); }
 });
+
+const { fetchEnDouble, RELANCE_AMONT_MS } = await import('../worker/index.js');
+const attendre = (ms) => new Promise(r => setTimeout(r, ms));
+// Amont simulé : chaque appel répond après le délai donné (null : jamais), ou échoue ; il s'arrête si on l'annule.
+function amontLent(delais) {
+    const appels = [];
+    const appeler = (url, init) => new Promise((ok, ko) => {
+        const n = appels.length, d = delais[n];
+        const appel = { n, annule: false };
+        appels.push(appel);
+        init.signal?.addEventListener('abort', () => { appel.annule = true; ko(init.signal.reason); });
+        if (d === 'erreur') ko(new TypeError('réseau'));
+        else if (d != null) setTimeout(() => ok(new Response(`réponse ${n + 1}`)), d);
+    });
+    return { appels, appeler };
+}
+
+test('relais météo : sans réponse d\'aviationweather au bout de 0,8 s, une deuxième demande part et la première réponse arrivée est servie', async () => {
+    const a = amontLent([null, 100]);
+    const r = await fetchEnDouble(METAR, {}, { appeler: a.appeler });
+    assert.equal(RELANCE_AMONT_MS, 800);
+    assert.equal(await r.text(), 'réponse 2');
+    assert.equal(a.appels.length, 2);
+    assert.equal(a.appels[0].annule, true, 'la demande bloquée est annulée');
+});
+
+test('relais météo : réponse rapide, une seule demande', async () => {
+    const a = amontLent([300, 100]);
+    const r = await fetchEnDouble(METAR, {}, { appeler: a.appeler });
+    assert.equal(await r.text(), 'réponse 1');
+    await attendre(2000);
+    assert.equal(a.appels.length, 1);
+});
+
+test('relais météo : la première demande, lente, répond avant la seconde : elle est servie et la seconde annulée', async () => {
+    const a = amontLent([1000, 3000]);
+    const r = await fetchEnDouble(METAR, {}, { appeler: a.appeler });
+    assert.equal(await r.text(), 'réponse 1');
+    assert.equal(a.appels[1].annule, true);
+});
+
+test('relais météo : échec réseau immédiat, la deuxième demande part sans attendre ; deux échecs, l\'erreur remonte', async () => {
+    const a = amontLent(['erreur', 50]);
+    assert.equal(await (await fetchEnDouble(METAR, {}, { appeler: a.appeler, delaiMs: 60000 })).text(), 'réponse 2');
+    const b = amontLent(['erreur', 'erreur']);
+    await assert.rejects(fetchEnDouble(METAR, {}, { appeler: b.appeler }), /réseau/);
+    assert.equal(b.appels.length, 2);
+});
+
+test('relais météo : le délai global annule les deux demandes', async () => {
+    const a = amontLent([null, null]);
+    const global = new AbortController();
+    const p = fetchEnDouble(METAR, { signal: global.signal }, { appeler: a.appeler });
+    await attendre(1000);
+    global.abort(new DOMException('trop long', 'TimeoutError'));
+    await assert.rejects(p, (e) => e.name === 'TimeoutError');
+    assert.ok(a.appels.every(x => x.annule));
+});
+
+test('relais GET : la deuxième demande ne vaut que pour aviationweather, pas pour la recherche de lieux', async () => {
+    let n = 0;
+    const env = installer(() => (n++ === 0 ? new Promise(ok => setTimeout(() => ok(new Response('[]')), 1500)) : new Response('[]')));
+    try {
+        await worker.fetch(relais('https://nominatim.openstreetmap.org/search?q=Vannes&format=json'), {}, env.ctx);
+        assert.equal(env.appels.length, 1);
+        n = 0;
+        await worker.fetch(relais(METAR), {}, env.ctx);
+        assert.equal(env.appels.length, 3);
+    } finally { env.restaurer(); }
+});
