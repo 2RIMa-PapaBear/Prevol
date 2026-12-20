@@ -6,7 +6,7 @@ import { texteLimite } from '../js/airspace-profile.js';
 import { RDP_COLOR } from '../js/espaces-decodage.js';
 import {
     construireCoupe, pointProche, zonesAuPoint, assemblerDonneesCoupe, exagerationCoupe, azimutLateral, plafondCoupe, graduationsFt,
-    bandeSurRideau, positionSurChemin, EXAGERATION_MIN, EXAGERATION_MAX, RAPPORT_RIDEAU, DECALAGE_TROIS_QUARTS, nuagesSurCoupe, pointGraphiqueSurCoupe, GRAPHIQUE_NUAGES,
+    bandeSurRideau, positionSurChemin, EXAGERATION_MIN, EXAGERATION_MAX, RAPPORT_RIDEAU, DECALAGE_TROIS_QUARTS, nuagesSurCoupe, pointGraphiqueSurCoupe, GRAPHIQUE_NUAGES, etirementNuages,
     profondeurCoupe, decalerChemin, dalleSurCoupe, repereTexte, altitudesBranches, pointsTournants, grilleIndexee,
     RAPPORT_PROFONDEUR, PROFONDEUR_MIN_KM, PROFONDEUR_MAX_KM, ONGLET_MAX, pointRecul, RECUL_NUAGE, RECUL_GRILLE,
 } from '../js/scene-coupe-3d.js';
@@ -558,4 +558,14 @@ describe('coupe 3D : nuages découpés par segment, mention CB, route vide', () 
         assert.equal(s.trajectoire, null);
         assert.deepEqual(s.textes, []);
     });
+});
+test('nuages en 3D : la hauteur des boules compense l\'écart entre échelle horizontale et verticale de la scène', () => {
+    const { largeur: W, hauteur: H } = GRAPHIQUE_NUAGES;
+    const chemin = { xy: [[0, 0], [60, 0], [60, 40]] };
+    const attendu = (100 / W) / (hauteurScene(6000, 10) / H);
+    assert.ok(Math.abs(etirementNuages(chemin, 10, 6000, 0) - attendu) < 1e-9);
+    assert.equal(etirementNuages({ xy: [[0, 0], [10000, 0]] }, 1, 1000), 5);
+    assert.equal(etirementNuages({ xy: [[0, 0], [0.001, 0]] }, 20, 20000), 0.2);
+    assert.equal(etirementNuages({ xy: [[0, 0]] }, 10, 6000), 1);
+    assert.equal(etirementNuages(chemin, 10, 0, 0), 1);
 });

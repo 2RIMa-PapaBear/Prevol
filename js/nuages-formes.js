@@ -1,6 +1,6 @@
 import { aleaStable, repartitionNuages, niveauA } from './cloud-section.js';
 
-export const COULEURS_NUAGE = { contour: '#334155', fond: '#FFFFFF', ombre: '#DCE8EC', ombreFoncee: '#C9D3D9' };
+export const COULEURS_NUAGE = { contour: '#9AA5B1', fond: '#DDE1E5', ombre: '#CDD3D9', ombreFoncee: '#B8C0C8' };
 export const LARGEUR_CONTOUR_NUAGE = 1.6;
 export const COULEUR_CB = '#A32D2D';
 export const SOMMET_CB_MIN_FT = 13000;
@@ -94,42 +94,26 @@ export function rognerPolygone(poly, x0, y0, x1, y1) {
     return sortie;
 }
 
-export function cheminCumulus(p, ombre, x0, w, base, h, graine) {
-    const n = Math.max(3, Math.round(w / 7));
-    for (let i = 0; i <= n; i++) {
-        const t = i / n, x = x0 + t * w;
-        const hh = h * Math.pow(Math.sin(Math.PI * (0.08 + 0.84 * t)), 0.65);
-        const r = Math.max(3, Math.min(h * 0.34, hh * 0.42) * (0.8 + 0.45 * aleaStable(graine * 11 + i)));
-        p.moveTo(x + r, base - hh + r);
-        p.arc(x, base - hh + r, r, 0, Math.PI * 2);
-        p.rect(x - w / n / 2 - 0.5, base - hh + r, w / n + 1, Math.max(0, hh - r));
-        if (i % 2 === 0 && hh > 7) {
-            const q = r * 0.75, y = base - hh * 0.3;
-            ombre.moveTo(x + q, y);
-            ombre.arc(x, y, q, 0, Math.PI * 2);
-        }
+export function cerclesBoulee(x, yBas, w, tour = false) {
+    const c = [
+        [x + 0.22 * w, yBas - 0.22 * w, 0.22 * w],
+        [x + 0.47 * w, yBas - 0.36 * w, 0.27 * w],
+        [x + 0.74 * w, yBas - 0.24 * w, 0.22 * w],
+    ];
+    if (tour) {
+        c.push([x + 0.34 * w, yBas - 0.56 * w, 0.24 * w], [x + 0.64 * w, yBas - 0.6 * w, 0.24 * w],
+            [x + 0.48 * w, yBas - 0.86 * w, 0.26 * w]);
     }
+    return { cercles: c, socle: [x + 0.22 * w, yBas - 0.22 * w, 0.52 * w, 0.22 * w], hauteur: (tour ? 1.12 : 0.63) * w };
 }
-export function cheminCouche(p, ombre, x0, w, base, h, graine) {
-    const n = Math.max(4, Math.round(w / 9)), haut = [], bas = [];
-    for (let i = 0; i <= n; i++) {
-        const t = i / n, x = x0 + t * w;
-        const e = Math.pow(Math.sin(Math.PI * (0.03 + 0.94 * t)), 0.45);
-        haut.push([x, base - h * e * (0.74 + 0.26 * aleaStable(graine * 7 + i))]);
-        bas.push([x, base - h * 0.1 * e * aleaStable(graine * 5 + i)]);
+export function cheminBoulee(p, x, w, base, h, tour = false) {
+    const { cercles, socle, hauteur } = cerclesBoulee(x, 0, w, tour);
+    const k = h / hauteur;
+    for (const [cx, cy, r] of cercles) {
+        p.moveTo(cx + r, base + cy * k);
+        p.ellipse(cx, base + cy * k, r, r * k, 0, 0, Math.PI * 2);
     }
-    p.moveTo(x0, base - 1);
-    haut.forEach((a, i) => {
-        const b = haut[i + 1] || a;
-        p.quadraticCurveTo(a[0], a[1], (a[0] + b[0]) / 2, (a[1] + b[1]) / 2);
-    });
-    p.lineTo(x0 + w, base - 1);
-    for (let i = n; i >= 0; i--) {
-        const a = bas[i], b = bas[i - 1] || a;
-        p.quadraticCurveTo(a[0], a[1], (a[0] + b[0]) / 2, (a[1] + b[1]) / 2);
-    }
-    p.closePath();
-    ombre.ellipse(x0 + w / 2, base - h * 0.08, w * 0.36, h * 0.2, 0, 0, Math.PI * 2);
+    p.rect(socle[0], base + socle[1] * k, socle[2], socle[3] * k);
 }
 export function cheminCb(p, ombre, ombreFoncee, cx, base, top, W) {
     const n = 7;
@@ -159,7 +143,7 @@ export function cheminCb(p, ombre, ombreFoncee, cx, base, top, W) {
     p.closePath();
 }
 
-export function dispositionNuages({ index, groupesCb = [], plotW, x0, xOf, yOf, padT, plotH, creer }) {
+export function dispositionNuages({ index, groupesCb = [], plotW, x0, xOf, yOf, padT, plotH, creer, etirementVertical = 1 }) {
     const items = [];
     const niveaux = [...new Set((index || []).flatMap(s => [...s.parHpa.keys()]))].sort((a, b) => a - b);
     for (const hPa of niveaux) {
@@ -168,12 +152,11 @@ export function dispositionNuages({ index, groupesCb = [], plotW, x0, xOf, yOf, 
         for (const s of segs) {
             const m = niveauA(index, hPa, Math.min(1, (s.x + s.w / 2) / plotW));
             if (!m) continue;
-            const bande = yOf(m.altFt - m.demiBasFt) - yOf(m.altFt + m.demiHautFt);
-            const dev = m.famille === 'developpement';
-            const h = Math.max(7, bande * (0.5 + 0.5 * s.cover) * (dev ? 1.25 : 1));
-            const base = yOf(m.altFt) + h / 2;
+            const tour = m.famille === 'developpement' && s.k % 2 === 1;
+            const h = cerclesBoulee(0, 0, s.w, tour).hauteur * etirementVertical;
+            const base = yOf(m.altFt) + 0.3 * cerclesBoulee(0, 0, s.w).hauteur * etirementVertical;
             if (base < padT || base - h > padT + plotH) continue;
-            (dev ? cheminCumulus : cheminCouche)(p, ombre, x0 + s.x, s.w, base, h, s.k + hPa);
+            cheminBoulee(p, x0 + s.x, s.w, base, h, tour);
         }
         items.push({ type: 'masse', p, ombre, ombreFoncee: null });
     }

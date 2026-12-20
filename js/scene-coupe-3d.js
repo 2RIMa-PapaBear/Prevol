@@ -322,6 +322,16 @@ function boitesU(chemins) {
     })));
 }
 
+export function etirementNuages(chemin, exag, plafondFt, plancherFt = 0) {
+    const { largeur: W, hauteur: H } = GRAPHIQUE_NUAGES;
+    const xy = chemin?.xy || [];
+    let longueurKm = 0;
+    for (let i = 1; i < xy.length; i++) longueurKm += Math.hypot(xy[i][0] - xy[i - 1][0], xy[i][1] - xy[i - 1][1]);
+    const hauteurKm = hauteurScene(plafondFt - plancherFt, exag);
+    if (!(longueurKm > 0) || !(hauteurKm > 0)) return 1;
+    return Math.min(5, Math.max(0.2, (longueurKm / W) / (hauteurKm / H)));
+}
+
 export function nuagesSurCoupe(nuages, chemin, exag, plafondFt, plancherFt = 0) {
     const samples = (nuages?.samples || []).filter(s => Number.isFinite(s?.frac));
     const { largeur: W, hauteur: H } = GRAPHIQUE_NUAGES;
@@ -329,6 +339,7 @@ export function nuagesSurCoupe(nuages, chemin, exag, plafondFt, plancherFt = 0) 
     const yOf = ft => H * (plafondFt - ft) / (plafondFt - plancherFt);
     const items = dispositionNuages({
         index: indexerNuages(samples), groupesCb: groupesCb(samples), plotW: W, x0: 0, xOf: f => f * W, yOf, padT: 0, plotH: H, creer: () => new CheminEnregistre(),
+        etirementVertical: etirementNuages(chemin, exag, plafondFt, plancherFt),
     }).map(it => ({ type: it.type, sous: boitesU([it.p]), ombre: boitesU([it.ombre]), ombreFoncee: boitesU([it.ombreFoncee]) }));
     const dirs = chemin.dirs || directionsChemin(chemin.xy);
     const m = MARGE_DECOUPE_NUAGE;

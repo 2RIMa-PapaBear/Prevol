@@ -419,6 +419,10 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 ## Journal des versions
 <!-- Journal régénéré automatiquement par scripts/update-docs.mjs à chaque `npm run pub`. -->
 <!-- debut journal -->
+- **2026-12-21** — Profil d'élévation et vue 3D : nuages dessinés en boules grises à la manière de Windy, posés sur l'altitude de leur couche ; cumulus en…
+- **2026-12-21** — Relais météo : deuxième demande à aviationweather.gov sans réponse au bout de 0,8 s, la première réponse arrivée est servie
+- **2026-12-20** — Dégagements : le bloc des terrains de déroutement s'appelle « Dégagements » en français, à l'écran comme dans le dossier PDF (il…
+- **2026-12-20** — Nouveau guide : Le givrage carburateur
 - **2026-12-20** — Piste en service choisie sur le premier vent du METAR ; composantes de la vue 3D sur ce même vent, rafale comprise
 - **2026-12-20** — Discord : un seul fil par semaine, le vendredi 18 h
 - **2026-12-20** — Première visite : les terrains de France et des pays voisins sont chargés d'abord, le reste du monde en arrière-plan
@@ -430,12 +434,8 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 - **2026-12-20** — Accueil : le suivi du vol en direct mis en avant, avec des captures sur téléphone et tablette
 - **2026-12-20** — Accueil : la page suit une nav Valence-Avignon de bout en bout, avec six captures de l'appli au même format
 - **2026-12-20** — Annonce Discord : un fil par semaine pour les données aéronautiques, le vendredi à 18 h
-- **2026-12-20** — Annonce Discord : changements rangés par rubrique, en langage de pilote, sans les changements internes
-- **2026-12-20** — Annonce Discord : un fil s'ouvre dans le forum des mises à jour à chaque mise en ligne
-- **2026-12-20** — AIRAC: fréquences eAIP + sup AIP (2026-12-20)
-- **2026-12-20** — Guides à paraître : captures dégagements et SIGMET refaites
 <!-- fin journal -->
-<!-- docs:lastSha=606fe9185f8701981091574919dcb947f1fda2c7 -->
+<!-- docs:lastSha=b28303831c40d92f499e45e0ac064a3516bbb195 -->
 
 
 
