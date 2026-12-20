@@ -63,6 +63,17 @@ test('vitrine : la position GPS simulée est annoncée comme telle', () => {
     assert.match(html.slice(html.indexOf('<h3>Suivi GPS en vol</h3>')), /^[\s\S]{0,400}Position simulée pour la capture/);
 });
 
+test('vitrine : le suivi du vol en avant, avec ses captures téléphone et tablette', () => {
+    const html = lire('accueil.html');
+    const bloc = html.slice(html.indexOf('<div class="suivi">'), html.indexOf('<dl class="fonctions">'));
+    for (const n of ['suivi-telephone', 'suivi-tablette']) {
+        const img = bloc.match(new RegExp(`<img [^>]*src="(assets/accueil/${n}\\.webp)"[^>]*alt="[^"]+"`));
+        assert.ok(img, n);
+        assert.ok(fs.statSync(path.join(ROOT, img[1])).size < 250_000, n);
+    }
+    assert.match(bloc, /Position simulée pour les captures/);
+});
+
 test('table des captures : chaque guide a son bandeau et au moins une capture', async () => {
     const { CAPTURES } = await import('../scripts/captures-guides-liste.mjs');
     const { PAGES } = await import('../scripts/seo-pages.mjs');
