@@ -2,7 +2,7 @@ import { state, fetchAvecRelais, memoGet, memoSet, escapeHtml, bboxAwc } from '.
 import { renommerCodeRoute, renommerCodeAltitudes } from './leg-altitudes.js';
 import { installerDeclutter } from './map-declutter.js';
 import { installerGestesCarte } from './map-gestures.js';
-import { getAirportByICAO, getAirportsInBbox, enrichAirport, forgetAirport } from './terrains.js';
+import { getAirportByICAO, getAirportsInBbox, enrichAirport, forgetAirport, baseCouvreZone, chargerBaseComplete } from './terrains.js';
 import { parseWaypointsField, formatWaypointsField, registerFreeWpResolver } from './route-outils.js';
 import { confirmerIntegre } from './confirm-modal.js';
 import { retirerPoint } from './retrait-point.js';
@@ -894,6 +894,7 @@ async function _loadNeighborCategories(minLat, minLon, maxLat, maxLon) {
     setLoading(true);
     try {
         _lastNeighborsBbox = { minLat, minLon, maxLat, maxLon };
+        if (!baseCouvreZone(minLat, minLon, maxLat, maxLon)) await chargerBaseComplete();
         const localAirports = getAirportsInBbox(minLat, minLon, maxLat, maxLon);
         // Une seule requête : les METAR de la zone, positions des stations comprises
         const metarUrl = `https://aviationweather.gov/api/data/metar?bbox=${bboxAwc(minLat, minLon, maxLat, maxLon)}&format=json`;

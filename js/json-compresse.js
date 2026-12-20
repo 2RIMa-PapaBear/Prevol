@@ -2,6 +2,7 @@ import { HOTE_DONNEES } from './data-base.js';
 
 export const DONNEES_COMPRESSEES = [
     'data/airports.json',
+    'data/airports-proches.json',
     'data/sia-airspaces.json',
     'data/be-airspaces.json',
     'data/obstacles.json',

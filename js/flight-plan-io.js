@@ -1,5 +1,5 @@
 import { state, memoGet } from './core.js';
-import { getAirportByICAO } from './terrains.js';
+import { getAirportByICAO, basePartielle, chargerBaseComplete } from './terrains.js';
 import { getActiveAircraft } from './aircraft-fleet.js';
 import { parseWaypointsField, formatWaypointsField } from './route-outils.js';
 import { chargerModulesLourds } from './modules-lourds.js';
@@ -318,6 +318,7 @@ async function restaurerApresChargement(plan, settings) {
 
 export async function importPlanFile(file) {
     const text = await file.text();
+    if (basePartielle()) await chargerBaseComplete();
     const ext = (file.name.split('.').pop() || '').toLowerCase();
     if (ext === 'json') {
         const p = parsePlanJson(text);
