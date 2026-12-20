@@ -5,30 +5,61 @@ import fs from 'node:fs';
 import { pathToFileURL } from 'node:url';
 
 const SITE = 'https://prevol-vfr.fr';
-const MAX_LIGNES = 10;
-const MAX_LIGNE = 170;
+const MAX_LIGNE = 160;
 const MAX_CORPS = 1800;
+const MAX_TITRE = 100;
+const RUBRIQUES = [
+    { cle: 'nouveaute', titre: '✨ **Nouveautés**' },
+    { cle: 'correction', titre: '🔧 **Corrections**' },
+    { cle: 'guide', titre: '📖 **Guides**' },
+    { cle: 'donnees', titre: '🗺️ **Données**' },
+];
+const ALIAS = {
+    nouveaute: 'nouveaute', nouveautes: 'nouveaute',
+    correction: 'correction', corrections: 'correction',
+    guide: 'guide', guides: 'guide',
+    donnee: 'donnees', donnees: 'donnees',
+};
 
-function nettoie(sujet) {
-    const s = sujet.replace(/\s*\(#\d+\)$/, '').trim();
-    if (/^AIRAC\s*:/.test(s)) return 'Données aéronautiques officielles mises à jour';
-    const court = s.length > MAX_LIGNE ? `${s.slice(0, MAX_LIGNE - 1).trimEnd()}…` : s;
-    return court.replace(/([\\*_~`|<>[\]])/g, '\\$1');
+const coupe = (s, max) => (s.length > max ? `${s.slice(0, max - 1).trimEnd()}…` : s);
+const echappe = (s) => s.replace(/([\\*_~`|<>[\]])/g, '\\$1');
+const sansAccent = (s) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+
+export function lignesDuCommit(message) {
+    const [sujet, ...corps] = message.trim().split(/\r?\n/);
+    if (/^Nouveau guide\s*:/.test(sujet)) return [{ cle: 'guide', texte: sujet.trim() }];
+    if (/^(AIRAC|openAIP)\s*:/.test(sujet)) return [{ cle: 'donnees', texte: 'Données aéronautiques mises à jour' }];
+    return corps.flatMap((l) => {
+        const brut = l.match(/^Discord\s*:\s*(.+)$/i)?.[1].trim();
+        if (!brut) return [];
+        const type = brut.match(/^(\p{L}+)\s*:\s*(.+)$/u);
+        const cle = type && ALIAS[sansAccent(type[1])];
+        return [cle ? { cle, texte: type[2].trim() } : { cle: 'nouveaute', texte: brut }];
+    });
 }
 
-export function composeAnnonce(version, sujets) {
-    const lignes = [...new Set(sujets.filter(s => s.trim() && !s.startsWith('[deploy]')).map(nettoie))];
-    const visibles = [];
-    for (const l of lignes.slice(0, MAX_LIGNES)) {
-        if (visibles.join('\n').length + l.length > MAX_CORPS) break;
-        visibles.push(`- ${l}`);
+export function composeAnnonce(version, messages) {
+    const vues = new Set();
+    const lignes = messages.flatMap(lignesDuCommit).filter(({ texte }) => !vues.has(texte) && vues.add(texte));
+    if (!lignes.length) return null;
+    const triees = RUBRIQUES.flatMap(({ cle }) => lignes.filter(l => l.cle === cle));
+    const blocs = [];
+    let taille = 0;
+    let reste = 0;
+    for (const { cle, titre } of RUBRIQUES) {
+        const bloc = [];
+        for (const l of triees.filter(x => x.cle === cle)) {
+            const puce = `- ${echappe(coupe(l.texte, MAX_LIGNE))}`;
+            if (reste || taille + puce.length + titre.length > MAX_CORPS) { reste++; continue; }
+            bloc.push(puce);
+            taille += puce.length + 1;
+        }
+        if (bloc.length) { blocs.push([titre, ...bloc].join('\n')); taille += titre.length + 2; }
     }
-    const reste = lignes.length - visibles.length;
-    if (reste > 0) visibles.push(`- … et ${reste} autre${reste > 1 ? 's' : ''} changement${reste > 1 ? 's' : ''}`);
-    if (!visibles.length) visibles.push('- Améliorations internes');
+    if (reste) blocs.push(`… et ${reste} autre${reste > 1 ? 's' : ''} changement${reste > 1 ? 's' : ''}`);
     return {
-        thread_name: `Prévol v${version}`,
-        content: `**Prévol v${version} est en ligne**\n\n${visibles.join('\n')}\n\n${SITE}`,
+        thread_name: coupe(`v${version} – ${triees[0].texte}`, MAX_TITRE),
+        content: `**Prévol v${version} est en ligne**\n\n${blocs.join('\n\n')}\n\n${SITE}`,
         allowed_mentions: { parse: [] },
     };
 }
@@ -57,10 +88,14 @@ async function principal() {
     const marqueur = process.env.MARQUEUR || 'HEAD';
     const precedent = git('log', '-1', '--grep=^\\[deploy\\]', '--format=%H', `${marqueur}^`);
     const plage = precedent ? `${precedent}..${marqueur}` : `${marqueur}^..${marqueur}`;
-    const sujets = git('log', '--no-merges', '--format=%s', plage).split('\n');
+    const messages = git('log', '--format=%B%x00', plage).split('\0').filter(m => m.trim());
     const version = fs.readFileSync('index.html', 'utf8').match(/js\/app\.js\?v=([\d.]+)/)?.[1];
     if (!version) throw new Error('version introuvable dans index.html');
-    const annonce = composeAnnonce(version, sujets);
+    const annonce = composeAnnonce(version, messages);
+    if (!annonce) {
+        console.log('Aucune ligne « Discord: » dans ce déploiement : pas de fil.');
+        return;
+    }
     if (process.argv.includes('--dry-run')) {
         console.log(`[${annonce.thread_name}]\n${annonce.content}`);
         return;

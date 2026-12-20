@@ -1,12 +1,6 @@
-[
- "[deploy] bump versions PWA",
- "AIRAC: fréquences eAIP + sup AIP (2026-12-20)",
- "[deploy] bump versions PWA",
- "Guides à paraître : captures dégagements et SIGMET refaites",
- "[deploy] bump versions PWA",
- "Dégagements : le bloc des terrains de déroutement s'appelle « Dégagements » en français, à l'écran comme dans le dossier PDF (il s'affichait « Alternates »)",
- "[deploy] bump versions PWA",
- "Nouveau guide : Le givrage carburateur",
- "Rapport Search Console hebdomadaire : nouvelle section « Indexation des pages », avec l'état Google de chaque page publique (indexée ou non, dernière visite) et la bascule de l'ancienne adresse Free vers prevol-vfr.fr",
- "Ancienne adresse Free : les pages passerelle n'ont plus de noindex, pour que Google suive leur redirection vers prevol-vfr.fr et reporte l'ancienne adresse sur la nouvelle"
-]
+["AIRAC: fréquences eAIP + sup AIP (2026-12-20)",
+"Guides à paraître : captures dégagements et SIGMET refaites",
+"Dégagements\n\nDiscord: correction: Le bloc des terrains de déroutement s'appelle maintenant « Dégagements », à l'écran comme dans le dossier PDF",
+"Nouveau guide : Le givrage carburateur",
+"Rapport Search Console hebdomadaire",
+"Piste fermée\n\nDiscord: nouveauté: Piste fermée : l'info terrain et la rose des vents citent le numéro du NOTAM"]
