@@ -1,4 +1,4 @@
-import { ventAnime, geometrieManche, construireScene, camera, anneauxGonfles, piedManche, LUMIERE, bouffeeRafale } from './manche-a-air.js';
+import { ventAnime, geometrieManche, construireScene, camera, anneauxGonfles, piedManche, LUMIERE } from './manche-a-air.js';
 import { construireRose } from './rose-3d.js';
 import {
     sceneComposantes, sceneAvion, sceneAltitude, scenePistes, pisteSousPointeur, cameraSeuilCentree,
@@ -217,7 +217,7 @@ function dessinerRoseSol(ctx, rose, T, rgb, taille, pistesEcran, capsCompacts = 
         ctx.lineWidth = 1.2;
         ctx.stroke();
     }
-    if (segment(ctx, rose.fleche?.axe)) {
+    if (segment(ctx, rose.axeVent)) {
         ctx.strokeStyle = css(0.35);
         ctx.lineWidth = 1;
         ctx.stroke();
@@ -252,27 +252,14 @@ function dessinerRoseSol(ctx, rose, T, rgb, taille, pistesEcran, capsCompacts = 
     rose.secteur?.etiquettes.forEach(e => texte(ctx, e.texte, e.x, e.y, taille * 8.5 * e.echelle, css(1), T, 800));
 }
 
-function dessinerFlecheRose(ctx, rose, T, rgb, taille, ombres) {
-    const css = a => `rgba(${rgb.join(',')}, ${a})`;
-    const f = rose.fleche;
-    if (f?.tournant?.length) {
-        ctx.setLineDash([6, 4]);
-        trace(ctx, f.tournant);
-        ctx.strokeStyle = css(0.75);
-        ctx.lineWidth = 2;
-        ctx.stroke();
-        ctx.setLineDash([]);
-    }
-    if (f?.faces) {
-        if (ombres && f.ombre.length) remplirOmbres(ctx, [f.ombre]);
-        if (f.rafale?.fantome) {
-            ctx.save();
-            ctx.globalAlpha = f.rafale.alpha;
-            remplirFaces(ctx, f.rafale.fantome);
-            ctx.restore();
-        }
-        remplirFaces(ctx, f.faces);
-    }
+function dessinerCercleVrb(ctx, rose, rgb) {
+    if (!rose.cercleVrb?.length) return;
+    ctx.setLineDash([6, 4]);
+    trace(ctx, rose.cercleVrb);
+    ctx.strokeStyle = `rgba(${rgb.join(',')}, 0.75)`;
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.setLineDash([]);
 }
 
 function dessinerCardinauxRose(ctx, rose, T, taille, limite = 1.8) {
@@ -447,11 +434,10 @@ export function monterManche(canvas, ventInitial, {
         let pistesEcran = null;
         if (rose) {
             roseScene = construireRose(cam, {
-                capPiste: pistes ? null : cap, nomPiste: rose.nomPiste, nomOppose: rose.nomOppose, isFr, couleur: rgbTheme,
+                capPiste: pistes ? null : cap, nomPiste: rose.nomPiste, nomOppose: rose.nomOppose, isFr,
                 direction: vent?.dir == null ? null : etat.direction,
                 vitesse: vent?.dir == null ? vent?.speed : etat.vitesse,
-                rafale: vent?.gust, varFrom: vent?.varFrom, varTo: vent?.varTo,
-                lumiere: lumiere.lumiere, soleil: lumiere.soleil, fleche3D: { ...(X.reglages?.fleche || {}), bouffee: bouffeeRafale(vent, etat.vitesse) },
+                varFrom: vent?.varFrom, varTo: vent?.varTo,
                 cardinauxDedans: !!X.seuil,
             });
             roseScene.revetement = rose.revetement ?? null;
@@ -476,7 +462,7 @@ export function monterManche(canvas, ventInitial, {
                 etiquettesComposantes = c.etiquettes.map(e => ({ ...e, couleur: teinteTheme(e.couleur, palette) }));
             }
         }
-        if (roseScene) dessinerFlecheRose(ctx, roseScene, T, rgbTheme, taille, lumiere.ombres);
+        if (roseScene) dessinerCercleVrb(ctx, roseScene, rgbTheme);
 
         if (avecTrainees && !reduit) dessinerTrainees(ctx, projeterTrainees(trainees(t, vent, { direction: vent?.dir == null ? null : etat.direction, hauteurMax: X.seuil ? 1.4 : 2.6 }), cam));
 
@@ -513,7 +499,7 @@ export function monterManche(canvas, ventInitial, {
                 ctx.font = `800 ${corps}px "DM Mono", monospace`;
                 return { ...e, corps, largeur: ctx.measureText(e.texte).width + 8, hauteur: corps + 6 };
             });
-            const obstacles = [...mesurees.map(e => e.boite), roseScene?.fleche?.faces ? boiteDe(roseScene.fleche.faces.map(f => f.points)) : null, roseScene?.piste?.polygone?.length ? boiteDe([roseScene.piste.polygone]) : null, ...(roseScene?.textes || []).filter(t => t.role === 'cardinal').map(t => ({ x0: t.x - 10, y0: t.y - 10, x1: t.x + 10, y1: t.y + 10 }))];
+            const obstacles = [...mesurees.map(e => e.boite), roseScene?.piste?.polygone?.length ? boiteDe([roseScene.piste.polygone]) : null, ...(roseScene?.textes || []).filter(t => t.role === 'cardinal').map(t => ({ x0: t.x - 10, y0: t.y - 10, x1: t.x + 10, y1: t.y + 10 }))];
             placerEtiquettes(mesurees, obstacles, { largeur, hauteur: V.hauteur })
                 .forEach(e => {
                     pastille(ctx, e.x - e.largeur / 2, e.y - e.hauteur / 2, e.largeur, e.hauteur, T);

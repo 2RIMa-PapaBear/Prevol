@@ -366,7 +366,7 @@ describe('appli : vue depuis le seuil sous la rose des vents', () => {
         assert.equal(o.extras.seuil, true);
         assert.equal(o.extras.cartouche, false);
         assert.equal(o.extras.composantes.traversMax, 15);
-        assert.equal(o.extras.reglages.fleche, REGLAGES_SEUIL_APPLI.fleche);
+        assert.equal(o.extras.reglages.composantes, REGLAGES_SEUIL_APPLI.composantes);
         assert.deepEqual(o.vue, { hauteur: FORMATS_SEUIL.large.hauteur });
         assert.equal(o.extras.reglages.camera, FORMATS_SEUIL.large.camera);
         assert.deepEqual(o.rose.couleur, couleurVitesse(14));

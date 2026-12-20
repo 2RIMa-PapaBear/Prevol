@@ -13,11 +13,6 @@ export function pointEcran(p, cam) {
     return q.devant ? { x: q.x, y: q.y, echelle: cam.distance / q.profondeur } : null;
 }
 
-export function longueurFleche(vitesseKt, rayon = RAYON_SOL) {
-    const v = Math.min(Math.max(0, Number(vitesseKt) || 0), 50);
-    return rayon * (0.2 + 0.85 * v / 50);
-}
-
 export function contourLocal(longueur, { tige = 0.07, aile = 0.24, tete = 0.45 } = {}) {
     const t = Math.min(tete, longueur * 0.5);
     return [
@@ -32,11 +27,6 @@ export function contourEntre(a, b, forme = {}) {
     const longueur = Math.hypot(dx, dy) || 1e-9;
     const u = [dx / longueur, dy / longueur], n = [u[1], -u[0]];
     return contourLocal(longueur, forme).map(([le, tr]) => [a[0] + u[0] * le + n[0] * tr, a[1] + u[1] * le + n[1] * tr]);
-}
-
-export function contourFleche(direction, longueur, rayon = RAYON_SOL) {
-    const u = [Math.sin(direction * DEG), Math.cos(direction * DEG)];
-    return contourEntre([u[0] * rayon, u[1] * rayon], [u[0] * (rayon - longueur), u[1] * (rayon - longueur)]);
 }
 
 function normale(a, b, c) {
@@ -124,92 +114,12 @@ export function flecheInclinee(a, b, cam, {
     };
 }
 
-const ajoute = (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k];
-const scal = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
-
-export function axeFleche(A, B) {
-    const brut = [B[0] - A[0], B[1] - A[1], B[2] - A[2]];
-    const longueur = Math.hypot(...brut) || 1e-9;
-    const d = brut.map(x => x / longueur);
-    let e1 = norme3(croix3(d, [0, 0, 1]));
-    if (!e1[0] && !e1[1] && !e1[2]) e1 = [1, 0, 0];
-    const e2 = croix3(d, e1);
-    return { A, d, e1, e2, longueur };
-}
-
-export function cercleAutour(axe, le, r, segments = 16) {
-    const c = ajoute(axe.A, axe.d, le);
-    return Array.from({ length: segments }, (_, i) => {
-        const a = (i / segments) * 2 * Math.PI;
-        return ajoute(ajoute(c, axe.e1, r * Math.cos(a)), axe.e2, r * Math.sin(a));
-    });
-}
-
-function enveloppe(points) {
-    const p = [...points].sort((a, b) => a[0] - b[0] || a[1] - b[1]);
-    if (p.length < 3) return p;
-    const cr = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
-    const bas = [], haut = [];
-    p.forEach(q => { while (bas.length >= 2 && cr(bas[bas.length - 2], bas[bas.length - 1], q) <= 0) bas.pop(); bas.push(q); });
-    [...p].reverse().forEach(q => { while (haut.length >= 2 && cr(haut[haut.length - 2], haut[haut.length - 1], q) <= 0) haut.pop(); haut.push(q); });
-    return [...bas.slice(0, -1), ...haut.slice(0, -1)];
-}
-
-export function flecheCylindrique(A, B, cam, {
-    rayon = 0.11, rayonTete = 0.27, longueurTete = 0.6, segments = 16,
-    couleur = [148, 163, 184], lumiere = LUMIERE, soleil = null,
-} = {}) {
-    const axe = axeFleche(A, B);
-    const { d, longueur } = axe;
-    const t = Math.min(longueurTete, longueur * 0.5);
-    const leTete = longueur - t;
-    const queue = cercleAutour(axe, 0, rayon, segments);
-    const col = cercleAutour(axe, leTete, rayon, segments);
-    const tete = cercleAutour(axe, leTete, rayonTete, segments);
-    const l = Math.hypot(...lumiere) || 1;
-    const hyp = Math.hypot(t, rayonTete) || 1;
-    const radial = a => ajoute([0, 0, 0], ajoute(axe.e1.map(x => x * Math.cos(a)), axe.e2, Math.sin(a)));
-    const brutes = [];
-    for (let i = 0; i < segments; i++) {
-        const j = (i + 1) % segments;
-        const am = ((i + 0.5) / segments) * 2 * Math.PI;
-        const r = radial(am);
-        brutes.push({ points: [queue[i], queue[j], col[j], col[i]], n: r });
-        brutes.push({ points: [tete[i], tete[j], B], n: norme3(ajoute(r.map(x => x * t / hyp), d, rayonTete / hyp)) });
-    }
-    brutes.push({ points: [...queue].reverse(), n: d.map(x => -x) });
-    brutes.push({ points: [...tete].reverse(), n: d.map(x => -x) });
-    const faces = [];
-    brutes.forEach(({ points, n }) => {
-        const milieu = points.reduce((s, p) => ajoute(s, p, 1 / points.length), [0, 0, 0]);
-        if (scal(n, [cam.position[0] - milieu[0], cam.position[1] - milieu[1], cam.position[2] - milieu[2]]) <= 0) return;
-        const ecran = projeterPolygone(points, cam);
-        if (!ecran.length) return;
-        const eclairage = 0.45 + 0.55 * Math.max(0, scal(n, lumiere) / l);
-        faces.push({ points: ecran, profondeur: projeter(milieu, cam).profondeur, couleur: teinte(couleur, eclairage) });
-    });
-    faces.sort((a, b) => b.profondeur - a.profondeur);
-    const ombre = soleil
-        ? projeterPolygone(enveloppe([...queue, ...tete, B].map(p => ombreAuSol(p, soleil))).map(([x, y]) => [x, y, 0.01]), cam)
-        : [];
-    return { faces, ombre, longueur, axe, point: (le, lat = 0, haut = 0) => ajoute(ajoute(ajoute(A, d, le), axe.e1, lat), axe.e2, haut) };
-}
-
-export function eclaircir(couleur, k) {
-    return couleur.map(c => Math.round(c + (255 - c) * Math.max(0, Math.min(1, k))));
-}
-
 export function bandeVariable(cam, debut, ecart, rayon = RAYON_SOL, largeur = 0.4) {
     const pas = Math.max(2, Math.ceil(ecart / 4));
     const angles = Array.from({ length: pas + 1 }, (_, i) => debut + ecart * i / pas);
     const exterieur = angles.map(a => surSol(a, rayon + largeur, 0.015));
     const interieur = angles.map(a => surSol(a, rayon, 0.015)).reverse();
     return projeterPolygone([...exterieur, ...interieur], cam);
-}
-
-export function fantomeRafale(cam, A, Brafale, { bouffee = 0, rayon = 0.11, rayonTete = 0.27, couleur = [148, 163, 184], lumiere = LUMIERE, soleil = null } = {}) {
-    const f = flecheCylindrique(A, Brafale, cam, { rayon: rayon * 1.15, rayonTete: rayonTete * 1.1, couleur: eclaircir(couleur, 0.35), lumiere, soleil });
-    return { faces: f.faces, alpha: 0.18 + 0.32 * Math.max(0, Math.min(1, bouffee)) };
 }
 
 export function ombreContour(contour, z, cam, soleil = null) {
@@ -232,8 +142,8 @@ export function trancheDisque(cam, rayon = RAYON_SOL, epaisseur = EPAISSEUR_DISQ
 
 export function construireRose(cam, {
     rayon = RAYON_SOL, capPiste = null, nomPiste = '', nomOppose = '',
-    direction = null, vitesse = 0, rafale = null, varFrom = null, varTo = null,
-    couleur = [148, 163, 184], isFr = true, lumiere = LUMIERE, soleil = null, fleche3D = {}, cardinauxDedans = false,
+    direction = null, vitesse = 0, varFrom = null, varTo = null,
+    isFr = true, cardinauxDedans = false,
 } = {}) {
     const disque = projeterPolygone(Array.from({ length: 72 }, (_, i) => surSol(i * 5, rayon)), cam);
     const tranche = trancheDisque(cam, rayon);
@@ -291,31 +201,10 @@ export function construireRose(cam, {
     if (varFrom != null && varTo != null) bande = { polygone: bandeVariable(cam, varFrom, ((varTo - varFrom) % 360 + 360) % 360, rayon), complet: false };
     else if (direction == null && vitesseBande > 0) bande = { polygone: bandeVariable(cam, 0, 360, rayon), complet: true };
 
-    let fleche = null;
-    const v = Math.max(0, Number(vitesse) || 0);
-    if (direction != null && v > 0) {
-        const u = [Math.sin(direction * DEG), Math.cos(direction * DEG)];
-        const L = longueurFleche(v, rayon);
-        const hauteur = fleche3D.hauteur ?? HAUTEUR_FLECHE;
-        const pente = Math.tan((fleche3D.plongee || 0) * DEG);
-        const rayonTige = fleche3D.rayon ?? 0.11;
-        const point = le => [u[0] * (rayon - le), u[1] * (rayon - le), hauteur + (L - le) * pente];
-        const A = point(0);
-        const avecRafale = Number(rafale) > Number(vitesse);
-        const fantome = avecRafale
-            ? fantomeRafale(cam, A, point(Math.max(L, longueurFleche(rafale, rayon))), {
-                bouffee: fleche3D.bouffee || 0, rayon: rayonTige, rayonTete: rayonTige * 2.45, couleur, lumiere, soleil,
-            })
-            : null;
-        const f = flecheCylindrique(A, point(L), cam, { rayon: rayonTige, rayonTete: rayonTige * 2.45, couleur, lumiere, soleil });
-        fleche = {
-            faces: f.faces,
-            ombre: f.ombre,
-            axe: projeterSegment(surSol(direction, rayon), surSol(direction + 180, rayon), cam),
-            rafale: fantome ? { fantome: fantome.faces, alpha: fantome.alpha, texte: `G${Math.round(rafale)}` } : null,
-        };
-    } else if (v > 0) {
-        fleche = { tournant: projeterPolygone(Array.from({ length: 48 }, (_, i) => surSol(i * 7.5, rayon * 0.45, 0.02)), cam) };
+    let axeVent = null, cercleVrb = null;
+    if (vitesseBande > 0) {
+        if (direction != null) axeVent = projeterSegment(surSol(direction, rayon), surSol(direction + 180, rayon), cam);
+        else cercleVrb = projeterPolygone(Array.from({ length: 48 }, (_, i) => surSol(i * 7.5, rayon * 0.45, 0.02)), cam);
     }
-    return { disque, tranche, graduations, batons, textes, piste, secteur, bande, fleche };
+    return { disque, tranche, graduations, batons, textes, piste, secteur, bande, axeVent, cercleVrb };
 }

@@ -59,12 +59,6 @@ export function ventAnime(vent, t = 0) {
     return { vitesse: effective, direction: ((direction % 360) + 360) % 360 };
 }
 
-export function bouffeeRafale(vent, vitesse) {
-    const moyen = Number(vent?.speed) || 0, rafale = Number(vent?.gust) || 0;
-    if (!(rafale > moyen)) return 0;
-    return Math.max(0, Math.min(1, (vitesse - moyen) / (rafale - moyen)));
-}
-
 export const ECART_PISTE = 1.2;
 
 export function piedManche(capPiste) {

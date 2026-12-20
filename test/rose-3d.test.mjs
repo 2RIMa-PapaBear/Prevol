@@ -1,23 +1,9 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
-import { longueurFleche, contourFleche, construireRose, flecheCylindrique, cercleAutour, axeFleche, fantomeRafale, eclaircir, bandeVariable } from '../js/rose-3d.js';
-import { camera, RAYON_SOL } from '../js/manche-a-air.js';
+import { construireRose, bandeVariable } from '../js/rose-3d.js';
+import { camera } from '../js/manche-a-air.js';
 
 const cam = camera({ azimut: 0, elevation: 50, distance: 10, cible: [0, 0, 0], focale: 350, cx: 140, cy: 100 });
-
-describe('rose 3D : flèche du vent', () => {
-    test('longueur croissante avec le vent, plafonnée à 50 kt', () => {
-        assert.ok(longueurFleche(10) < longueurFleche(20));
-        assert.equal(longueurFleche(50), longueurFleche(80));
-        assert.equal(longueurFleche(0), RAYON_SOL * 0.2);
-    });
-    test('vent du 270° : la flèche part du bord ouest et pointe vers le centre', () => {
-        const c = contourFleche(270, longueurFleche(20));
-        const base = c[0], pointe = c[3];
-        assert.ok(base[0] < -RAYON_SOL + 0.2);
-        assert.ok(pointe[0] > base[0] && Math.abs(pointe[1]) < 1e-9);
-    });
-});
 
 describe('rose 3D : scène', () => {
     test('36 graduations, 12 caps dont N E S O', () => {
@@ -64,70 +50,27 @@ describe('rose 3D : scène', () => {
         assert.ok(r.piste.nomPiste.x > r.piste.nomOppose.x);
         assert.ok(r.piste.nomPiste.y < r.piste.nomOppose.y);
     });
-    test('sans piste, pas de piste ; sans vent, pas de flèche', () => {
+    test('sans piste, pas de piste ; sans vent, ni axe ni cercle', () => {
         const r = construireRose(cam, {});
         assert.equal(r.piste, null);
-        assert.equal(r.fleche, null);
+        assert.equal(r.axeVent, null);
+        assert.equal(r.cercleVrb, null);
     });
-    test('rafale : marque G25 seulement si la rafale dépasse le vent moyen', () => {
-        assert.equal(construireRose(cam, { direction: 220, vitesse: 15, rafale: 25 }).fleche.rafale.texte, 'G25');
-        assert.equal(construireRose(cam, { direction: 220, vitesse: 15 }).fleche.rafale, null);
+    test('vent établi : seul l\'axe du vent au sol, la manche à air montre le sens', () => {
+        const r = construireRose(cam, { direction: 220, vitesse: 15 });
+        assert.equal(r.axeVent.length, 2);
+        assert.equal(r.cercleVrb, null);
+        assert.equal(r.fleche, undefined);
     });
-    test('vent VRB : cercle tournant au lieu d\'une flèche', () => {
-        const f = construireRose(cam, { direction: null, vitesse: 3 }).fleche;
-        assert.ok(f.tournant.length > 10 && !f.faces);
+    test('vent VRB : cercle au sol, sans axe', () => {
+        const r = construireRose(cam, { direction: null, vitesse: 3 });
+        assert.ok(r.cercleVrb.length > 10);
+        assert.equal(r.axeVent, null);
     });
     test('vent variable 230V300 : secteur et étiquettes 230° et 300°', () => {
         const s = construireRose(cam, { direction: 270, vitesse: 8, varFrom: 230, varTo: 300 }).secteur;
         assert.deepEqual(s.etiquettes.map(e => e.texte), ['230°', '300°']);
         assert.ok(s.arc.length >= 3);
-    });
-});
-
-describe('rose 3D : flèche cylindrique', () => {
-    const A = [2, 0, 0.6], B = [0, 0, 0.5];
-    test('tige et pointe : des faces visibles, longueur exacte', () => {
-        const f = flecheCylindrique(A, B, cam);
-        assert.ok(f.faces.length > 10);
-        assert.ok(Math.abs(f.longueur - Math.hypot(2, 0, 0.1)) < 1e-9);
-    });
-    test('faces triées du fond vers l\'avant', () => {
-        const f = flecheCylindrique(A, B, cam);
-        for (let i = 1; i < f.faces.length; i++) assert.ok(f.faces[i - 1].profondeur >= f.faces[i].profondeur);
-    });
-    test('cercle autour de l\'axe : tous les points au bon rayon, perpendiculaires à l\'axe', () => {
-        const axe = axeFleche(A, B);
-        cercleAutour(axe, 1, 0.3, 12).forEach(p => {
-            const c = [A[0] + axe.d[0], A[1] + axe.d[1], A[2] + axe.d[2]];
-            const v = [p[0] - c[0], p[1] - c[1], p[2] - c[2]];
-            assert.ok(Math.abs(Math.hypot(...v) - 0.3) < 1e-9);
-            assert.ok(Math.abs(v[0] * axe.d[0] + v[1] * axe.d[1] + v[2] * axe.d[2]) < 1e-9);
-        });
-    });
-    test('ombre portée seulement avec un soleil', () => {
-        assert.equal(flecheCylindrique(A, B, cam).ombre.length, 0);
-        assert.ok(flecheCylindrique(A, B, cam, { soleil: [0.5, 0.5, 0.7] }).ombre.length >= 3);
-    });
-    test('éclaircir : 0 garde la couleur, 1 donne du blanc', () => {
-        assert.deepEqual(eclaircir([100, 50, 0], 0), [100, 50, 0]);
-        assert.deepEqual(eclaircir([100, 50, 0], 1), [255, 255, 255]);
-    });
-});
-
-describe('rose 3D : rafales en fantôme', () => {
-    const A = [2, 0, 0.6], B = [-1, 0, 0.5];
-    test('flèche translucide à la longueur de la rafale', () => {
-        assert.ok(fantomeRafale(cam, A, B, { couleur: [251, 191, 36] }).faces.length > 10);
-    });
-    test('plus visible pendant la bouffée, bornée', () => {
-        const alpha = b => fantomeRafale(cam, A, B, { bouffee: b }).alpha;
-        assert.ok(alpha(1) > alpha(0));
-        assert.equal(alpha(3), alpha(1));
-        assert.equal(alpha(-1), alpha(0));
-    });
-    test('rose : fantôme seulement si la rafale dépasse le vent moyen', () => {
-        assert.ok(construireRose(cam, { direction: 220, vitesse: 15, rafale: 25 }).fleche.rafale.fantome.length > 0);
-        assert.equal(construireRose(cam, { direction: 220, vitesse: 15, rafale: 12 }).fleche.rafale, null);
     });
 });
 

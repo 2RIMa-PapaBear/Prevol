@@ -41,7 +41,6 @@ export function composantesPiste(vent, capPiste) {
 }
 
 export const REGLAGES_SEUIL_APPLI = {
-    fleche: { rayon: 0.11, plongee: 15, hauteur: 0.5 },
     composantes: { style: 'peint' },
 };
 

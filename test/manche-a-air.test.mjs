@@ -1,7 +1,6 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-    bouffeeRafale,
     anneauxGonfles, profilManche, ventAnime, geometrieManche, camera, projeter, construireScene,
     NB_SEGMENTS, HAUTEUR_MAT, piedManche, ECART_PISTE, anneauxLisses, SOUS_ANNEAUX,
 } from '../js/manche-a-air.js';
@@ -191,19 +190,6 @@ describe('manche à air : légende', () => {
         assert.equal(legendeManche({ speed: 6 }, true), '1 anneau gonflé');
         assert.equal(legendeManche({ speed: 10, gust: 22 }, true), '2 → 4 anneaux gonflés en rafale');
         assert.equal(legendeManche({ speed: 10, gust: 22 }, false), '2 → 4 rings inflated in gusts');
-    });
-});
-
-describe('manche : intensité de la bouffée', () => {
-    test('0 au vent moyen, 1 à la rafale, bornée', () => {
-        assert.equal(bouffeeRafale({ speed: 10, gust: 20 }, 10), 0);
-        assert.equal(bouffeeRafale({ speed: 10, gust: 20 }, 15), 0.5);
-        assert.equal(bouffeeRafale({ speed: 10, gust: 20 }, 25), 1);
-        assert.equal(bouffeeRafale({ speed: 10, gust: 20 }, 5), 0);
-    });
-    test('sans rafale : toujours 0', () => {
-        assert.equal(bouffeeRafale({ speed: 10 }, 14), 0);
-        assert.equal(bouffeeRafale({ speed: 10, gust: 8 }, 14), 0);
     });
 });
 

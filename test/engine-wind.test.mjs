@@ -262,6 +262,30 @@ test('Vent de piste : cap de piste vrai (openAIP) et vent vrai du METAR, sans do
     assert.equal(r.active.hdg, 50, 'cap rendu en magnétique (QFU)');
 });
 
+describe('R154 : piste en service au moindre vent arrière, pire cas compris', () => {
+    const vannes = ['04 (039°)/22 (219°)'];
+    const vent = (dir, plus = {}) => ({ dir, speed: 17, gust: 30, varFrom: 280, varTo: 350, ...plus });
+    test('R154 : secteur 280V350 et rafale 30 kt, la 04 (15 kt arrière) passe devant la 22 (20 kt)', async () => {
+        const { selectBestRunway } = await import('../js/engine.js');
+        for (const dir of [300, 305, 308, 310]) {
+            const { active } = selectBestRunway(vannes, vent(dir), null, 0.34);
+            assert.equal(active.name, '04', `vent moyen ${dir}°`);
+            assert.equal(active.arriere, 15);
+        }
+    });
+    test('R154 : entre deux pistes, celle sans vent arrière passe devant un meilleur vent de face moyen', async () => {
+        const { selectBestRunway } = await import('../js/engine.js');
+        const w = { dir: 270, speed: 15, gust: 25, varFrom: 170, varTo: 280 };
+        assert.equal(selectBestRunway(['09 (090°)/27 (270°)', '04 (040°)/22 (220°)'], w).active.name, '22');
+    });
+    test('R154 : vent établi, le vent de face décide comme avant ; piste fermée toujours écartée', async () => {
+        const { selectBestRunway } = await import('../js/engine.js');
+        const pistes = [...vannes, '08 (082°)/26 (262°)'];
+        assert.equal(selectBestRunway(pistes, { dir: 310, speed: 17 }, null, 0.34).active.name, '26');
+        assert.equal(selectBestRunway(pistes, vent(310), null, 0.34, new Set(['08', '26'])).active.name, '04');
+    });
+});
+
 describe('Audit 06/12, P2-9 : vent du TAF pour la piste en service et la rose', () => {
     // TAF du 06/12, base 0612 à 0618 : 27010KT jusqu'à 10 h, puis BECMG 09015KT ; TEMPO 12-14 h 09025G35KT.
     const taf = {

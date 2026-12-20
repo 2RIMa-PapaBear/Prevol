@@ -419,23 +419,23 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 ## Journal des versions
 <!-- Journal régénéré automatiquement par scripts/update-docs.mjs à chaque `npm run pub`. -->
 <!-- debut journal -->
+- **2026-12-20** — Piste en service : choisie sur le moindre vent arrière, rafales et variation comprises ; rose des vents sans la flèche du vent, la manche à…
+- **2026-12-20** — Nouveau guide : Lire un SIGMET et un GAMET
+- **2026-12-20** — Accueil : le suivi du vol en direct mis en avant, avec des captures sur téléphone et tablette
+- **2026-12-20** — Accueil : la page suit une nav Valence-Avignon de bout en bout, avec six captures de l'appli au même format
+- **2026-12-20** — Annonce Discord : un fil par semaine pour les données aéronautiques, le vendredi à 18 h
+- **2026-12-20** — Annonce Discord : changements rangés par rubrique, en langage de pilote, sans les changements internes
+- **2026-12-20** — Annonce Discord : un fil s'ouvre dans le forum des mises à jour à chaque mise en ligne
+- **2026-12-20** — AIRAC: fréquences eAIP + sup AIP (2026-12-20)
+- **2026-12-20** — Guides à paraître : captures dégagements et SIGMET refaites
+- **2026-12-20** — Dégagements : le bloc des terrains de déroutement s'appelle « Dégagements » en français, à l'écran comme dans le dossier PDF (il…
+- **2026-12-20** — Nouveau guide : Le givrage carburateur
 - **2026-12-19** — Rapport Search Console hebdomadaire : nouvelle section « Indexation des pages », avec l'état Google de chaque page publique (indexée ou…
 - **2026-12-19** — Ancienne adresse Free : les pages passerelle n'ont plus de noindex, pour que Google suive leur redirection vers prevol-vfr.fr et reporte…
 - **2026-12-19** — AIRAC: fréquences eAIP + sup AIP (2026-12-19)
 - **2026-12-19** — Nouveau guide : Zones RTBA et AZBA
-- **2026-12-19** — Guides à paraître : légendes des captures RTBA et SIGMET conformes aux images
-- **2026-12-19** — Guides à paraître : captures de l'appli
-- **2026-12-19** — Captures des guides à paraître : tronçon R 45 C (Sologne) pour le guide RTBA
-- **2026-12-19** — Guides à paraître : titres et descriptions raccourcis pour Google
-- **2026-12-19** — Publication des guides : la page entre aussi dans les listes ALLOWED, lues telles quelles par le garde-fou SEO
-- **2026-12-19** — Guides : six guides à paraître et publication automatique d'un guide par jour
-- **2026-12-19** — Guides : captures refaites de jour (fenêtre de vol de Bordeaux, verdict d'Ajaccio, QNH de Brest, bilan carburant avec la réserve de jour)
-- **2026-12-19** — NOTAM : quand SOFIA atteint sa limite de 9 999 dossiers du jour, Prévol le dit clairement au pilote, avec la reprise à 00:00 UTC, et le…
-- **2026-12-19** — Piste fermée : l'info terrain et la rose des vents citent le numéro du NOTAM qui ferme la piste (Vannes : « Piste fermée (NOTAM E5740/26)…
-- **2026-12-19** — Journal des versions : guides illustrés de captures de l'appli
-- **2026-12-19** — Guide METAR : capture du METAR du Touquet avec son graphique et la ligne Soleil
 <!-- fin journal -->
-<!-- docs:lastSha=9a134236d1c7672d69990f481f9b32e270b90e6e -->
+<!-- docs:lastSha=1078038171aea35be17965c6c44a8e026924e6d6 -->
 
 
 
