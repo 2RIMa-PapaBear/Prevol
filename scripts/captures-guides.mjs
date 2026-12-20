@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // Captures de l'appli pour les guides (assets/guides/<guide>/), d'après scripts/captures-guides-liste.mjs.
 //
-// Usage : node scripts/captures-guides.mjs [--guide metar] [--base http://prevol.localhost:3001] [--browser chemin-edge] [--explore]
+// Usage : node scripts/captures-guides.mjs [--guide metar] [--base http://prevol.localhost:3001] [--browser chemin-edge] [--explore] [--decalage 19]
+// --decalage : avance l'horloge du navigateur, en heures (capture de jour faite le soir).
 // Lancer d'abord `npm install --no-save puppeteer-core` (une fois) et `npm run serve -- 3001`. Une capture dont le bloc est introuvable est remplacée
 // par une copie d'écran `<nom>.a-revoir.png` : à régler dans la liste, puis relancer avec --guide.
 import fs from 'node:fs';
@@ -66,7 +67,7 @@ async function cliquerZone(page, nom, zoom) {
 const liste = CAPTURES.filter(c => !GUIDE || c.guide === `guide-${GUIDE}.html`);
 if (!liste.length) { console.error('Aucune capture pour', GUIDE); process.exit(1); }
 
-const { browser, page } = await ouvrirNavigateur({ edge: opt('--browser', EDGE_DEFAUT), explore: EXPLORE });
+const { browser, page } = await ouvrirNavigateur({ edge: opt('--browser', EDGE_DEFAUT), explore: EXPLORE, decalageMs: Number(opt('--decalage', 0)) * 3600000 });
 const aRevoir = [];
 let lienCourant = null;
 

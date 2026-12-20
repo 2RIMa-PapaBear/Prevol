@@ -12,6 +12,9 @@ const SCRIPT_CARTE = "import('./js/regional-map.js').then(m => m.openRegionalMap
 const ATTENDRE = (sel) => `for (let i = 0; i < 80 && !document.querySelector("${sel}"); i++) await new Promise(r => setTimeout(r, 500));`;
 const SCRIPT_PDV = `(async () => { ${ATTENDRE('.fp-pdv-btn')} document.querySelector('.fp-pdv-btn')?.click(); ${ATTENDRE('#pdv-modal .modal-content')} })()`;
 const SCRIPT_CARBURANT = `(async () => { ${ATTENDRE('#fp-leg2-block')} [...document.querySelectorAll('#flight-planner-panel .fp-section')].find(s => s.querySelector('.fp-section-title')?.textContent.trim() === 'Carburant')?.setAttribute('data-capture', 'carburant'); })()`;
+const SCRIPT_ULM = `(async () => { const m = await import('./js/aircraft-fleet.js');
+    m.setActiveAircraft(m.addAircraft({ name: 'ULM (exemple)', type: 'ULM', cruiseSpeedKt: 90, fuelBurnLph: 16, groundRoll: 150, fiftyFt: 300, isULM: true }).id);
+    await new Promise(r => setTimeout(r, 12000)); await ${SCRIPT_CARBURANT}; })()`;
 const SCRIPT_CHARGEMENT = `(async () => { ${ATTENDRE('#wb-fuel-l')}
     const poser = (i, v) => { i.value = v; i.dispatchEvent(new Event('input', { bubbles: true })); i.dispatchEvent(new Event('change', { bubbles: true })); };
     [...document.querySelectorAll('#wb-widget input[type=number][data-key]')].filter(i => !i.hidden && !i.readOnly && !['fuel', 'burn'].includes(i.dataset.key)).slice(0, 4).forEach((i, k) => poser(i, [80, 75, 0, 10][k]));
@@ -103,6 +106,10 @@ export const CAPTURES = [
     bandeau('guide-minima-personnels.html', terrain('LFKJ'), 'Ajaccio'),
     { guide: 'guide-minima-personnels.html', fichier: 'assets/guides/minima-personnels/verdict.webp', lien: terrain('LFKJ'), zone: { haut: '#flight-window-banner', bas: '#metar-dashboard' },
       alt: 'Verdict GO / NO-GO de Prévol pour Ajaccio', legende: 'Le verdict de Prévol pour Ajaccio, à comparer avec vos propres minima.' },
+
+    bandeau('guide-vol-ulm.html', nav('LFRM', 'LFOV'), 'Le Mans et Laval'),
+    { guide: 'guide-vol-ulm.html', fichier: 'assets/guides/vol-ulm/carburant-ulm.webp', lien: nav('LFRM', 'LFOV'), avant: [{ script: SCRIPT_ULM }], zone: { haut: '[data-capture="carburant"]' },
+      alt: 'Bilan carburant d\'un ULM dans Prévol, avec la réserve de 15 minutes', legende: 'Le bilan carburant d\'un ULM du Mans à Laval : la réserve passe à 15 minutes. Vitesse et consommation d\'exemple.' },
 
     // Guides à paraître (a-paraitre/file.json), publiés un par jour par .github/workflows/publier-guide.yml.
     bandeau('guide-rtba-azba.html', nav('LFGJ', 'LFSN'), 'Dole'),
