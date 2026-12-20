@@ -44,6 +44,8 @@ jobs:
   deploy:
     permissions:
       contents: write
+    outputs:
+      marqueur: ${{ steps.marqueur.outputs.sha }}
     # Le commit de bump posé par ce workflow ne doit pas re-déclencher un run
     # (double sécurité : GitHub n'amorce déjà pas de workflow pour les pushes
     # au GITHUB_TOKEN, mais gardons le garde-fou explicite).
@@ -97,6 +99,7 @@ jobs:
         run: node scripts/indexnow.mjs ${{ steps.base.outputs.args }}
 
       - name: Commit du bump (pose le marqueur [deploy])
+        id: marqueur
         run: |
           git config user.name "deploy-bot"
           git config user.email "deploy-bot@users.noreply.github.com"
@@ -106,6 +109,7 @@ jobs:
           else
             git commit -m "[deploy] bump versions PWA"
             git push
+            echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
           fi
 
   # ----------------------------------------------------------------------------
@@ -205,3 +209,31 @@ jobs:
           echo "Déploiements Pages ce mois-ci : $N / 500" >> "$GITHUB_STEP_SUMMARY"
           [ "$N" -ge 400 ] && echo "::warning::$N déploiements Pages ce mois-ci (plafond 500)."
           exit 0
+
+  # ----------------------------------------------------------------------------
+  # DISCORD — un fil dans le salon forum des mises à jour, une fois le site en
+  # ligne. Secret DISCORD_WEBHOOK_URL absent ou Discord en panne : simple
+  # avertissement, le déploiement reste vert.
+  # ----------------------------------------------------------------------------
+  annonce-discord:
+    needs: [deploy, deploy-pages]
+    if: ${{ needs.deploy.outputs.marqueur != '' }}
+    continue-on-error: true
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout (historique complet)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+          ref: ${{ needs.deploy.outputs.marqueur }}
+
+      - name: Setup Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: 24
+
+      - name: Ouvrir le fil Discord
+        env:
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          MARQUEUR: ${{ needs.deploy.outputs.marqueur }}
+        run: node scripts/annonce-discord.mjs
