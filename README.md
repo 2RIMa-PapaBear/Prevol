@@ -419,6 +419,7 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 ## Journal des versions
 <!-- Journal régénéré automatiquement par scripts/update-docs.mjs à chaque `npm run pub`. -->
 <!-- debut journal -->
+- **2026-12-21** — Menu Réglages affiché devant le bloc de route ; « Synchronisation » au même style que les autres lignes du menu La barre d'outils était à…
 - **2026-12-21** — Carte régionale et carte de vol PDF : route cerclée à chaque point, minutes de vol graduées à gauche, une flèche par branche ; le bouton…
 - **2026-12-21** — Nouveau guide : Lire la carte OACI au 1/500 000
 - **2026-12-21** — AIRAC: fréquences eAIP + sup AIP (2026-12-21)
@@ -433,9 +434,8 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 - **2026-12-20** — Piste en service choisie sur le premier vent du METAR ; composantes de la vue 3D sur ce même vent, rafale comprise
 - **2026-12-20** — Discord : un seul fil par semaine, le vendredi 18 h
 - **2026-12-20** — Première visite : les terrains de France et des pays voisins sont chargés d'abord, le reste du monde en arrière-plan
-- **2026-12-20** — Accueil : bouton Discord en haut de page, pour rejoindre le serveur en un clic
 <!-- fin journal -->
-<!-- docs:lastSha=27e17a6cde51599f31dc4204d13679c118e0e89a -->
+<!-- docs:lastSha=b818adcc8acf7e41fd51dc916344a3e5fd535051 -->
 
 
 

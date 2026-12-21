@@ -50,3 +50,19 @@ test('chaque jeton employé est défini', () => {
         assert.deepEqual(manquants, [], f);
     }
 });
+
+test('menu Réglages : au-dessus du bloc de route, et chacun de ses boutons a le style du menu', () => {
+    const lire = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8');
+    const css = lire('css/style.css');
+    const niveaux = (sel) => [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)]
+        .filter(m => m[1].replace(/\/\*[\s\S]*?\*\//g, '').trim() === sel)
+        .map(m => m[2].match(/z-index:\s*(\d+)/)?.[1]).filter(Boolean).map(Number);
+    const barre = Math.max(...niveaux('.header-util'));
+    const route = Math.max(...niveaux('.route-planner'), ...niveaux('header.card > .route-planner'));
+    assert.ok(barre > route, `barre d'outils ${barre}, bloc de route ${route}`);
+    const menu = lire('index.html').match(/<div id="settings-menu"[\s\S]*?<\/div>/)[0];
+    const boutons = [...menu.matchAll(/<button id="([\w-]+)"/g)].map(m => m[1]);
+    assert.match(lire('js/sync-ui.js'), /b\.id = 'btn-sync'/);
+    const stylees = css.match(/:root \.header-util \.settings-menu :is\(([^)]*)\) \{/)[1];
+    for (const id of [...boutons, 'btn-sync']) assert.ok(stylees.includes(`#${id}`), id);
+});
