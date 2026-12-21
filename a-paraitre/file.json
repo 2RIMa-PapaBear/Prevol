@@ -1,11 +1,5 @@
 [
   {
-    "file": "guide-carte-oaci.html",
-    "bloc": "Préparer la navigation",
-    "titre": "Lire la carte OACI au 1/500&nbsp;000",
-    "resume": "Relief, obstacles, aérodromes, espaces et zones&nbsp;: la carte aéronautique du SIA lue symbole par symbole."
-  },
-  {
     "file": "guide-panne-radio.html",
     "bloc": "Radio et altimètre",
     "titre": "La panne radio en VFR",

@@ -157,6 +157,12 @@
     <priority>0.7</priority>
   </url>
   <url>
+    <loc>https://prevol-vfr.fr/guide-carte-oaci</loc>
+    <lastmod>2026-12-21</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
     <loc>https://prevol-vfr.fr/installer-prevol</loc>
     <lastmod>2026-12-20</lastmod>
     <changefreq>monthly</changefreq>
