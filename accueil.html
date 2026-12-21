@@ -41,9 +41,10 @@
 </script>
 <link rel="icon" href="favicon.ico" type="image/x-icon">
 <link rel="preload" href="fonts/Archivo-400-700-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" as="image" href="assets/accueil/france.webp" imagesrcset="assets/accueil/france-760.webp 760w, assets/accueil/france.webp 1368w" imagesizes="(max-width: 920px) calc(100vw - 32px), 620px" fetchpriority="high">
 <link rel="stylesheet" href="css/fonts.css?v=1.0">
 <link rel="stylesheet" href="css/pages.css?v=1.1">
-<link rel="stylesheet" href="css/accueil.css?v=2.6">
+<link rel="stylesheet" href="css/accueil.css?v=3.0">
 </head>
 <body>
 <a class="saut" href="#contenu">Aller au contenu</a>
@@ -74,96 +75,151 @@
         <div class="cadre hero-grille">
             <div class="hero-texte">
                 <h1>Une nav complète, du METAR au dossier imprimé et au suivi GPS</h1>
-                <p class="chapeau">Suivez Valence → Avignon, 61&nbsp;NM à 3&nbsp;000&nbsp;ft. La route traverse la CTR d'Orange&nbsp;: elle est sur la carte, avec sa classe et sa fréquence.</p>
+                <p class="chapeau">Chaque terrain de la carte prend la couleur de son dernier METAR. Touchez-en un&nbsp;: Prévol lit son message en clair.</p>
                 <div class="actions">
                     <a class="bouton" href="index.html">Préparer ma nav</a>
-                    <a class="lien-suite" href="#nav">Voir la nav pas à pas</a>
+                    <a class="lien-suite" href="#verifs">Voir ce que Prévol vérifie</a>
                 </div>
             </div>
-            <div class="hero-carte">
-                <div class="metar">
-                    <p class="metar-tete"><code>METAR LFLU 201300Z AUTO</code><span>Valence, le 20 à 13&nbsp;h&nbsp;00 UTC</span></p>
-                    <dl>
-                        <div><dt>17012KT</dt><dd>170°, 12&nbsp;kt</dd></div>
-                        <div><dt>9999</dt><dd>10&nbsp;km ou plus</dd></div>
-                        <div><dt>FEW084 BKN100 OVC140</dt><dd>Plafond 10&nbsp;000&nbsp;ft</dd></div>
-                        <div><dt>11/08</dt><dd>11&nbsp;°C, rosée 8&nbsp;°C</dd></div>
-                        <div><dt>Q0999</dt><dd>QNH 999&nbsp;hPa</dd></div>
-                    </dl>
+            <div class="france">
+                <div class="france-carte" role="group" aria-label="Terrains de France, météo en direct">
+                    <img src="assets/accueil/france.webp" srcset="assets/accueil/france-760.webp 760w, assets/accueil/france.webp 1368w" sizes="(max-width: 920px) calc(100vw - 32px), 620px" width="1368" height="1334" fetchpriority="high" decoding="async" alt="">
+                    <svg class="france-route" aria-hidden="true"><path/></svg>
+                    <button type="button" class="point-terrain" data-icao="LFPB" data-lat="48.9694" data-lon="2.4414" data-pistes="07:68 25:248 09:85 27:265 03:25 21:205" data-nom="Paris-Le Bourget" style="left:51.51%;top:25.36%" aria-label="Paris-Le Bourget (LFPB)"></button>
+                    <button type="button" class="point-terrain" data-icao="LFQG" data-lat="47.0036" data-lon="3.1108" data-pistes="12:122 30:301.9" data-nom="Nevers Fourchambault" style="left:55.96%;top:45.41%" aria-label="Nevers Fourchambault (LFQG)"></button>
+                    <button type="button" class="point-terrain" data-icao="LFOK" data-lat="48.7733" data-lon="4.2061" data-pistes="10:101.2 28:281.2" data-nom="Châlons Vatry" style="left:63.25%;top:27.40%" aria-label="Châlons Vatry (LFOK)"></button>
+                    <button type="button" class="point-terrain" data-icao="LFJL" data-lat="48.9783" data-lon="6.2467" data-pistes="04:39.4 22:219.3" data-nom="Metz Nancy Lorraine" style="left:76.83%;top:25.27%" aria-label="Metz Nancy Lorraine (LFJL)"></button>
+                    <button type="button" class="point-terrain" data-icao="LFST" data-lat="48.5419" data-lon="7.6344" data-pistes="05:48.7 23:228.7" data-nom="Strasbourg Entzheim" style="left:86.06%;top:29.79%" aria-label="Strasbourg Entzheim (LFST)"></button>
+                    <button type="button" class="point-terrain" data-icao="LFSB" data-lat="47.59" data-lon="7.5292" data-pistes="15:154.8 33:334.8 07:76.9 25:256.9" data-nom="Bâle-Mulhouse" style="left:85.36%;top:39.51%" aria-label="Bâle-Mulhouse (LFSB)"></button>
+                    <button type="button" class="point-terrain" data-icao="LFSD" data-lat="47.2658" data-lon="5.095" data-pistes="01:15.1 19:195.1 17:175 35:355" data-nom="Dijon Longvic" style="left:69.16%;top:42.78%" aria-label="Dijon Longvic (LFSD)"></button>
+                    <button type="button" class="point-terrain" data-icao="LFLN" data-lat="46.4067" data-lon="4.0211" data-pistes="15L:148 33R:328" data-nom="Saint-Yan" style="left:62.02%;top:51.34%" aria-label="Saint-Yan (LFLN)"></button>
+                    <button type="button" class="point-terrain" data-icao="LFLY" data-lat="45.7294" data-lon="4.9389" data-pistes="16:163.4 34:343.4" data-nom="Lyon Bron" style="left:68.13%;top:58.01%" aria-label="Lyon Bron (LFLY)"></button>
+                    <button type="button" class="point-terrain" data-icao="LFLP" data-lat="45.9308" data-lon="6.1064" data-pistes="04:38.6 22:218.6" data-nom="Annecy Meythet" style="left:75.89%;top:56.03%" aria-label="Annecy Meythet (LFLP)"></button>
+                    <button type="button" class="point-terrain" data-icao="LFLU" data-lat="44.9156" data-lon="4.9686" data-pistes="01:7.8 19:187.8" data-nom="Valence Chabeuil" style="left:68.32%;top:65.90%" aria-label="Valence Chabeuil (LFLU)"></button>
+                    <button type="button" class="point-terrain" data-icao="LFMN" data-lat="43.6653" data-lon="7.215" data-pistes="04R:45 22L:224.9" data-nom="Nice Côte d&#39;Azur" style="left:83.27%;top:77.82%" aria-label="Nice Côte d&#39;Azur (LFMN)"></button>
+                    <button type="button" class="point-terrain" data-icao="LFKB" data-lat="42.55" data-lon="9.4847" data-pistes="16:162.8 34:342.8" data-nom="Bastia Poretta" style="left:98.37%;top:88.25%" aria-label="Bastia Poretta (LFKB)"></button>
+                    <button type="button" class="point-terrain" data-icao="LFKF" data-lat="41.5022" data-lon="9.0967" data-pistes="04:47.5 22:227.5" data-nom="Figari Sud Corse" style="left:95.79%;top:97.87%" aria-label="Figari Sud Corse (LFKF)"></button>
+                    <button type="button" class="point-terrain" data-icao="LFML" data-lat="43.4367" data-lon="5.215" data-pistes="13L:134.5 31R:314.5" data-nom="Marseille Provence" style="left:69.96%;top:79.97%" aria-label="Marseille Provence (LFML)"></button>
+                    <button type="button" class="point-terrain" data-icao="LFMT" data-lat="43.5833" data-lon="3.9614" data-pistes="12L:124.7 30R:304.7" data-nom="Montpellier Méditerranée" style="left:61.62%;top:78.60%" aria-label="Montpellier Méditerranée (LFMT)"></button>
+                    <button type="button" class="point-terrain" data-icao="LFMP" data-lat="42.7408" data-lon="2.8697" data-pistes="15:148.3 33:328.3 13:127.5 31:307.5" data-nom="Perpignan Rivesaltes" style="left:54.36%;top:86.48%" aria-label="Perpignan Rivesaltes (LFMP)"></button>
+                    <button type="button" class="point-terrain" data-icao="LFBO" data-lat="43.635" data-lon="1.3678" data-pistes="14R:142.9 32L:322.9" data-nom="Toulouse Blagnac" style="left:44.37%;top:78.11%" aria-label="Toulouse Blagnac (LFBO)"></button>
+                    <button type="button" class="point-terrain" data-icao="LFCR" data-lat="44.4075" data-lon="2.4833" data-pistes="13:128.9 31:308.9" data-nom="Rodez Aveyron" style="left:51.79%;top:70.78%" aria-label="Rodez Aveyron (LFCR)"></button>
+                    <button type="button" class="point-terrain" data-icao="LFLC" data-lat="45.7861" data-lon="3.1625" data-pistes="08:82 26:262 01:8 19:188" data-nom="Clermont-Ferrand Auvergne" style="left:56.31%;top:57.45%" aria-label="Clermont-Ferrand Auvergne (LFLC)"></button>
+                    <button type="button" class="point-terrain" data-icao="LFBL" data-lat="45.8608" data-lon="1.1803" data-pistes="03:33.2 21:213.2" data-nom="Limoges Bellegarde" style="left:43.12%;top:56.72%" aria-label="Limoges Bellegarde (LFBL)"></button>
+                    <button type="button" class="point-terrain" data-icao="LFBE" data-lat="44.8244" data-lon="0.5206" data-pistes="09:94.3 27:274.3" data-nom="Bergerac Dordogne Périgord" style="left:38.73%;top:66.78%" aria-label="Bergerac Dordogne Périgord (LFBE)"></button>
+                    <button type="button" class="point-terrain" data-icao="LFBZ" data-lat="43.4683" data-lon="-1.5311" data-pistes="09:89.2 27:269.2" data-nom="Biarritz Pays Basque" style="left:25.08%;top:79.68%" aria-label="Biarritz Pays Basque (LFBZ)"></button>
+                    <button type="button" class="point-terrain" data-icao="LFBD" data-lat="44.8286" data-lon="-0.7153" data-pistes="11:106 29:286 05:45.5 23:225.5" data-nom="Bordeaux Mérignac" style="left:30.51%;top:66.74%" aria-label="Bordeaux Mérignac (LFBD)"></button>
+                    <button type="button" class="point-terrain" data-icao="LFBH" data-lat="46.1792" data-lon="-1.1953" data-pistes="09:92.4 27:272.4" data-nom="La Rochelle Île de Ré" style="left:27.31%;top:53.59%" aria-label="La Rochelle Île de Ré (LFBH)"></button>
+                    <button type="button" class="point-terrain" data-icao="LFBI" data-lat="46.5875" data-lon="0.3067" data-pistes="03:30.6 21:210.6" data-nom="Poitiers Biard" style="left:37.31%;top:49.55%" aria-label="Poitiers Biard (LFBI)"></button>
+                    <button type="button" class="point-terrain" data-icao="LFLX" data-lat="46.8603" data-lon="1.7211" data-pistes="03:33.2 21:213.2" data-nom="Châteauroux Déols" style="left:46.72%;top:46.84%" aria-label="Châteauroux Déols (LFLX)"></button>
+                    <button type="button" class="point-terrain" data-icao="LFOT" data-lat="47.4319" data-lon="0.7231" data-pistes="02:15 20:195" data-nom="Tours Val de Loire" style="left:40.08%;top:41.10%" aria-label="Tours Val de Loire (LFOT)"></button>
+                    <button type="button" class="point-terrain" data-icao="LFRS" data-lat="47.1569" data-lon="-1.6078" data-pistes="03:27.4 21:207.4" data-nom="Nantes Atlantique" style="left:24.57%;top:43.87%" aria-label="Nantes Atlantique (LFRS)"></button>
+                    <button type="button" class="point-terrain" data-icao="LFRV" data-lat="47.7192" data-lon="-2.7233" data-pistes="04:39 22:219 08:82.1 26:262.1" data-nom="Vannes Golfe du Morbihan" style="left:17.14%;top:38.20%" aria-label="Vannes Golfe du Morbihan (LFRV)"></button>
+                    <button type="button" class="point-terrain" data-icao="LFRB" data-lat="48.4472" data-lon="-4.4217" data-pistes="07R:71.2 25L:251.2" data-nom="Brest Bretagne" style="left:5.84%;top:30.76%" aria-label="Brest Bretagne (LFRB)"></button>
+                    <button type="button" class="point-terrain" data-icao="LFRN" data-lat="48.0719" data-lon="-1.7322" data-pistes="10:100.8 28:280.8 14:141.8 32:321.8" data-nom="Rennes Saint-Jacques" style="left:23.74%;top:34.61%" aria-label="Rennes Saint-Jacques (LFRN)"></button>
+                    <button type="button" class="point-terrain" data-icao="LFRK" data-lat="49.1733" data-lon="-0.45" data-pistes="12:125.3 30:305.3" data-nom="Caen Carpiquet" style="left:32.27%;top:23.24%" aria-label="Caen Carpiquet (LFRK)"></button>
+                    <button type="button" class="point-terrain" data-icao="LFQQ" data-lat="50.5633" data-lon="3.0869" data-pistes="08:77.4 26:257.4 01:14.9 19:194.9" data-nom="Lille Lesquin" style="left:55.80%;top:8.52%" aria-label="Lille Lesquin (LFQQ)"></button>
                 </div>
-                <figure class="capture"><img src="assets/accueil/nav-carte.webp" srcset="assets/accueil/nav-carte-760.webp 760w, assets/accueil/nav-carte.webp 1440w" sizes="(max-width: 920px) calc(100vw - 32px), 640px" width="1440" height="900" fetchpriority="high" decoding="async" alt="Carte de Prévol : route de Valence à Avignon, cap 185°, 61 NM, 37 min, à travers la CTR d'Orange"><figcaption class="verdict"><b>PRUDENCE</b><span>Risque de givrage en nuage</span></figcaption></figure>
-                <dl class="releve">
-                    <div><dt>Distance</dt><dd>61&nbsp;NM</dd></div>
-                    <div><dt>Temps de vol</dt><dd>37&nbsp;min</dd></div>
-                    <div><dt>Vitesse sol</dt><dd>101&nbsp;kt</dd></div>
-                    <div><dt>Carburant requis</dt><dd>43,9&nbsp;L</dd></div>
-                </dl>
+                <ul class="legende">
+                    <li><i class="cat-vmc"></i>VMC&nbsp;: VFR possible</li>
+                    <li><i class="cat-marginal"></i>Limite&nbsp;: minima proches</li>
+                    <li><i class="cat-imc"></i>IMC&nbsp;: VFR non autorisé</li>
+                    <li><i class="cat-none"></i>Sans METAR</li>
+                </ul>
+                <p class="precision france-source"><span>Fond de carte IGN, Géoportail, Licence Ouverte 2.0. METAR&nbsp;: AviationWeather.gov.</span></p>
+            </div>
+            <div class="panneau">
+                <div class="panneau-tete" aria-live="polite">
+                    <h2 class="panneau-nom">Paris-Le Bourget (LFPB)</h2>
+                    <p class="panneau-heure">Lecture du dernier METAR</p>
+                </div>
+                <p class="verdict" hidden></p>
+                <dl class="metar"></dl>
+                <a class="bouton panneau-nav" href="index.html?icao=LFPB">Préparer ma nav depuis LFPB</a>
             </div>
         </div>
     </section>
 
-    <section class="nav-pas" id="nav">
+    <section class="section" id="verifs">
         <div class="cadre">
-            <h2 class="titre-nav">De Valence à Avignon, pas à pas</h2>
-            <ol class="etapes">
-            <li class="etape">
-                <div class="etape-texte">
-                    <p class="repere">Valence (LFLU)</p>
-                    <h3>Le verdict avant de sortir l'avion</h3>
-                    <p>Ce jour-là, prudence à Valence&nbsp;: le terrain est VMC, mais l'appli signale un risque de givrage carburateur. Vent du 170° pour 12&nbsp;kt, piste 19, 4&nbsp;kt de travers.</p>
-                </div>
-                <figure class="capture"><img src="assets/accueil/nav-verdict.webp" srcset="assets/accueil/nav-verdict-760.webp 760w, assets/accueil/nav-verdict.webp 1440w" sizes="(max-width: 920px) calc(100vw - 32px), 640px" width="1440" height="900" loading="lazy" decoding="async" alt="Verdict PRUDENCE à Valence Chabeuil : risque de givrage, vent du 170° pour 12 kt sur la piste 19, observation VMC"></figure>
-            </li>
-            <li class="etape etape--inverse">
-                <div class="etape-texte">
-                    <p class="repere">Coupe à 3&nbsp;000 ft</p>
-                    <h3>La route, et sa coupe juste en dessous</h3>
-                    <p>Sous la carte, le profil du vol&nbsp;: le relief, les espaces traversés, le vent le long de la route et les nuages prévus par AROME.</p>
-                </div>
-                <figure class="capture"><img src="assets/accueil/nav-coupe.webp" srcset="assets/accueil/nav-coupe-760.webp 760w, assets/accueil/nav-coupe.webp 1440w" sizes="(max-width: 920px) calc(100vw - 32px), 640px" width="1440" height="900" loading="lazy" decoding="async" alt="Carte de la route de Valence à Avignon, avec en dessous la coupe verticale : relief, vent, nuages prévus et espaces traversés"></figure>
-            </li>
-            <li class="etape">
-                <div class="etape-texte">
-                    <p class="repere">61&nbsp;NM, 37&nbsp;min</p>
-                    <h3>Le cap, le temps et l'essence</h3>
-                    <p>Avec un vent du 255° pour 10&nbsp;kt&nbsp;: cap magnétique 185°, vitesse sol 101&nbsp;kt. Il faut 43,9&nbsp;L, dont 30&nbsp;min de réserve.</p>
-                    <div class="carburant">
+            <h2 class="titre-section">Ce que Prévol vérifie avant chaque vol</h2>
+            <p class="intro">Le vent, la visibilité et la nuit suivent le terrain choisi sur la carte. Le carburant, les espaces et le dossier viennent d'un même vol d'exemple, calculé le 21 décembre 2026 en DR400-120.</p>
+            <p class="verifs-etat"><span>Terrain&nbsp;: <a href="#contenu" class="verifs-terrain">Paris-Le Bourget (LFPB)</a></span><b class="verifs-compte" aria-hidden="true">6/6</b></p>
+            <ol class="verifs">
+                <li class="verif" data-verif="minima">
+                    <svg class="coche" viewBox="0 0 36 36" aria-hidden="true"><rect x="2" y="2" width="32" height="32" rx="7"/><path d="M9 19l6.5 6.5L28 11"/></svg>
+                    <div class="verif-texte">
+                        <h3>La visibilité et le plafond</h3>
+                        <p>Prévol les compare aux minima VFR (SERA.5005). Tant que la classe d'espace n'est pas connue, il garde le cas le plus défavorable.</p>
+                    </div>
+                    <div class="verif-vue minima">
+                        <div class="mesure"><p><span>Visibilité</span><b class="mesure-visi">en attente</b></p><div class="mesure-barre" style="--seuil:50%"><i></i></div></div>
+                        <div class="mesure"><p><span>Plafond</span><b class="mesure-plafond">en attente</b></p><div class="mesure-barre" style="--seuil:30%"><i></i></div></div>
+                        <p class="precision">Traits&nbsp;: 5&nbsp;km et 1&nbsp;500&nbsp;ft, les minima en CTR hors VFR spécial.</p>
+                    </div>
+                </li>
+                <li class="verif" data-verif="vent">
+                    <svg class="coche" viewBox="0 0 36 36" aria-hidden="true"><rect x="2" y="2" width="32" height="32" rx="7"/><path d="M9 19l6.5 6.5L28 11"/></svg>
+                    <div class="verif-texte">
+                        <h3>Le vent sur la piste</h3>
+                        <p>Vent de face et vent de travers, QFU par QFU. Avec des rafales ou une direction variable, Prévol prend le travers le plus fort.</p>
+                    </div>
+                    <div class="verif-vue vent">
+                        <svg viewBox="-110 -110 220 220" aria-hidden="true"><circle class="vent-rose" r="96"/><path class="vent-nord" d="M0-96V-84"/><text class="vent-n" y="-68">N</text><g class="vent-piste"><rect x="-13" y="-62" width="26" height="124" rx="2"/><path d="M0-34V34"/><text class="vent-qfu" y="56"></text></g><g class="vent-fleche"><path d="M0-104V-72M-7-81L0-70L7-81"/></g></svg>
+                        <dl><div><dt class="vent-titre">Piste favorable</dt><dd class="vent-id">en attente</dd></div><div><dt>Face</dt><dd class="vent-face">en attente</dd></div><div><dt>Travers</dt><dd class="vent-travers">en attente</dd></div></dl>
+                    </div>
+                </li>
+                <li class="verif" data-verif="carburant">
+                    <svg class="coche" viewBox="0 0 36 36" aria-hidden="true"><rect x="2" y="2" width="32" height="32" rx="7"/><path d="M9 19l6.5 6.5L28 11"/></svg>
+                    <div class="verif-texte">
+                        <h3>Le carburant</h3>
+                        <p>Trajet, roulage, réserve et inutilisable ont chacun leur ligne. En avion, la réserve passe de 30 à 45&nbsp;minutes la nuit.</p>
+                    </div>
+                    <div class="verif-vue carburant">
                         <div class="jauge" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
                         <dl>
-                            <div><dt>Trajet</dt><dd>15,2&nbsp;L</dd></div>
+                            <div><dt>Trajet, 43&nbsp;min</dt><dd>17,9&nbsp;L</dd></div>
                             <div><dt>Roulage et intégration, 15&nbsp;min</dt><dd>6,3&nbsp;L</dd></div>
                             <div><dt>Réserve, 30&nbsp;min</dt><dd>12,5&nbsp;L</dd></div>
                             <div><dt>Inutilisable</dt><dd>10&nbsp;L</dd></div>
-                            <div class="total"><dt>Total requis</dt><dd>43,9&nbsp;L</dd></div>
+                            <div class="total"><dt>Total requis</dt><dd>46,7&nbsp;L</dd></div>
                         </dl>
                     </div>
-                </div>
-                <figure class="capture"><img src="assets/accueil/nav-calcul.webp" srcset="assets/accueil/nav-calcul-760.webp 760w, assets/accueil/nav-calcul.webp 1440w" sizes="(max-width: 920px) calc(100vw - 32px), 640px" width="1440" height="900" loading="lazy" decoding="async" alt="Calcul de navigation de Valence à Avignon : 61 NM, cap magnétique 185°, vitesse sol 101 kt, 37 min, 43,9 L requis"></figure>
-            </li>
-            <li class="etape etape--inverse">
-                <div class="etape-texte">
-                    <p class="repere">Dossier de vol PDF</p>
-                    <h3>Un dossier à imprimer, log de nav compris</h3>
-                    <p>La page de garde montre ce qui est prêt et ce qui manque. Ici, les NOTAM ne sont pas chargés et les cartes VAC restent à consulter.</p>
-                </div>
-                <figure class="capture"><img src="assets/accueil/nav-dossier.webp" srcset="assets/accueil/nav-dossier-760.webp 760w, assets/accueil/nav-dossier.webp 1440w" sizes="(max-width: 920px) calc(100vw - 32px), 640px" width="1440" height="900" loading="lazy" decoding="async" alt="Page de garde du dossier de vol Valence-Avignon et log de nav A5 prêt à remplir"></figure>
-            </li>
-            <li class="etape">
-                <div class="etape-texte">
-                    <p class="repere">En vol</p>
-                    <h3>Suivi GPS en vol</h3>
-                    <p>Votre position et votre trace s'affichent sur la carte. Touchez l'avion pour lire la vitesse sol, l'altitude GPS, la route et le temps de vol.</p>
-                    <p class="precision">Position simulée pour la capture.</p>
-                </div>
-                <figure class="capture"><img src="assets/accueil/nav-suivi-gps.webp" srcset="assets/accueil/nav-suivi-gps-760.webp 760w, assets/accueil/nav-suivi-gps.webp 1440w" sizes="(max-width: 920px) calc(100vw - 32px), 640px" width="1440" height="900" loading="lazy" decoding="async" alt="Suivi GPS : avion sur la route, vitesse sol 99 kt, altitude GPS 3 000 ft, route vraie 183°, 16 min de vol"></figure>
-            </li>
+                </li>
+                <li class="verif" data-verif="espaces">
+                    <svg class="coche" viewBox="0 0 36 36" aria-hidden="true"><rect x="2" y="2" width="32" height="32" rx="7"/><path d="M9 19l6.5 6.5L28 11"/></svg>
+                    <div class="verif-texte">
+                        <h3>Les espaces traversés</h3>
+                        <p>La coupe montre le plancher et le plafond des espaces, avec les fréquences publiées. Ici, la R&nbsp;108&nbsp;C est sur le chemin&nbsp;: son activité est à vérifier avant de partir.</p>
+                    </div>
+                    <figure class="verif-vue capture coupe"><img src="assets/accueil/coupe.webp" srcset="assets/accueil/coupe-760.webp 760w, assets/accueil/coupe.webp 1552w" sizes="(max-width: 920px) calc(100vw - 32px), 600px" width="1552" height="655" loading="lazy" decoding="async" alt="Coupe de la route à 4 500 ft : TMA et CTR de Montpellier et de Perpignan avec leurs fréquences, zones R 108 C, R 191 B et R 191 C hachurées en rouge"></figure>
+                </li>
+                <li class="verif" data-verif="nuit">
+                    <svg class="coche" viewBox="0 0 36 36" aria-hidden="true"><rect x="2" y="2" width="32" height="32" rx="7"/><path d="M9 19l6.5 6.5L28 11"/></svg>
+                    <div class="verif-texte">
+                        <h3>La nuit aéronautique</h3>
+                        <p>Le soir, Prévol retient la première des deux limites&nbsp;: la fin du crépuscule civil ou 30&nbsp;min après le coucher du soleil. Vérifiez les heures publiées avant de partir.</p>
+                    </div>
+                    <div class="verif-vue nuit">
+                        <p class="nuit-reste">Calcul de l'heure de la nuit</p>
+                        <p class="nuit-detail"></p>
+                        <div class="nuit-ciel" aria-hidden="true"><svg class="nuit-courbe" viewBox="0 0 720 150"></svg><span class="nuit-aube"></span><span class="nuit-debut"></span></div>
+                    </div>
+                </li>
+                <li class="verif" data-verif="dossier">
+                    <svg class="coche" viewBox="0 0 36 36" aria-hidden="true"><rect x="2" y="2" width="32" height="32" rx="7"/><path d="M9 19l6.5 6.5L28 11"/></svg>
+                    <div class="verif-texte">
+                        <h3>Le dossier à imprimer</h3>
+                        <p>Log de nav, performances, centrage, météo et cartes VAC dans un PDF. La page de garde signale ce qui manque&nbsp;: ici, les NOTAM ne sont pas chargés.</p>
+                    </div>
+                    <div class="verif-vue eventail">
+                        <img src="assets/accueil/page-performances.webp" width="520" height="736" loading="lazy" decoding="async" alt="Page des performances du dossier de vol : distances de décollage et d'atterrissage">
+                        <img src="assets/accueil/page-log.webp" width="520" height="736" loading="lazy" decoding="async" alt="Page du log de nav">
+                        <img src="assets/accueil/page-centrage.webp" width="520" height="736" loading="lazy" decoding="async" alt="Page de centrage du dossier de vol, avec son enveloppe">
+                        <img src="assets/accueil/page-garde.webp" width="520" height="736" loading="lazy" decoding="async" alt="Page de garde du dossier de vol : ce qui est prêt et ce qui manque">
+                    </div>
+                </li>
             </ol>
-            <div class="nuit" hidden>
-                <h3 class="nuit-reste"></h3>
-                <p class="nuit-detail"></p>
-                <div class="nuit-ciel" aria-hidden="true"><svg class="nuit-courbe" viewBox="0 0 720 150"></svg><span class="nuit-aube"></span><span class="nuit-debut"></span></div>
-                <p class="precision">Prévol retient la limite la plus prudente&nbsp;: le soir, la fin du crépuscule civil ou 30&nbsp;min après le coucher du soleil, selon la première des deux. Vérifiez les heures publiées avant de partir.</p>
-            </div>
         </div>
     </section>
 
@@ -290,13 +346,7 @@
     <section class="final">
         <div class="cadre">
             <div>
-                <div class="eventail">
-                    <img src="assets/accueil/page-performances.webp" width="520" height="736" loading="lazy" decoding="async" alt="Page des performances du dossier de vol : distances de décollage à Valence et d'atterrissage à Avignon">
-                    <img src="assets/accueil/page-log.webp" width="520" height="736" loading="lazy" decoding="async" alt="Page du log de nav Valence-Avignon">
-                    <img src="assets/accueil/page-centrage.webp" width="520" height="736" loading="lazy" decoding="async" alt="Page de centrage du dossier de vol, avec son enveloppe">
-                    <img src="assets/accueil/page-garde.webp" width="520" height="736" loading="lazy" decoding="async" alt="Page de garde du dossier de vol Valence-Avignon">
-                </div>
-                <div><h2>À vous de tracer la prochaine</h2><p>Aucune inscription, aucune installation&nbsp;: ça tourne dans le navigateur.</p></div>
+                <div><h2>À vous de préparer le prochain vol</h2><p>Aucune inscription, aucune installation&nbsp;: ça tourne dans le navigateur.</p></div>
                 <a class="bouton" href="index.html">Ouvrir l'application</a>
             </div>
         </div>
@@ -382,8 +432,8 @@
 })();
 </script>
 <script src="vendor/suncalc.min.js" defer></script>
-<script src="js/accueil-nav.js?v=1.1" defer></script>
-<script type="module" src="js/accueil-soleil.js?v=1.0"></script>
+<script src="js/accueil-france.js?v=1.0" type="module"></script>
+<script type="module" src="js/accueil-verifs.js?v=1.0"></script>
 <script src="js/langue-site.js?v=1.0" defer></script>
 </body>
 </html>

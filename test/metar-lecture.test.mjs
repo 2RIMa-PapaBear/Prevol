@@ -60,6 +60,11 @@ test('METAR collé : un groupe inconnu est annoncé comme tel, les remarques ne 
     assert.equal(lireMetar('LFPB 991399Z 24010KT').groupes[1].inconnu, true);
 });
 
+test('nuages convectifs sans quantité ni hauteur : ///TCU et //////CB sont lus', () => {
+    assert.match(lireMetar('LFLY 211300Z AUTO VRB02KT 7000 -RA OVC025/// ///TCU 07/06 Q1011').groupes.find(g => g.code === '///TCU').sens, /^Cumulus bourgeonnants/);
+    assert.match(lireMetar('LFLY 211300Z AUTO 9999 //////CB 07/06 Q1011').groupes.find(g => g.code === '//////CB').sens, /^Cumulonimbus/);
+});
+
 test('METAR collé : champ vide, TAF et texte quelconque sont refusés avec leur motif', () => {
     assert.equal(lireMetar('  ').motif, 'vide');
     assert.equal(lireMetar('TAF LFPB 201100Z 2012/2112 24010KT 9999').motif, 'taf');

@@ -106,7 +106,7 @@ function lireNuages(g) {
     }
     m = g.match(/^VV(\d{3}|\/\/\/)$/);
     if (m) return T.vv(m[1] === '///' ? null : +m[1] * 100);
-    m = g.match(/^\/{6}(CB|TCU)$/);
+    m = g.match(/^\/{3}(?:\/{3})?(CB|TCU)$/);
     if (m) return T.convectif(m[1] === 'CB');
     return null;
 }

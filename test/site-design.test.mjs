@@ -42,89 +42,111 @@ test('captures des guides : fichiers présents et légers', () => {
     }
 });
 
-test('vitrine : la nav Valence-Avignon, en captures de même format', () => {
+const terrainsAccueil = (page) => [...lire(page).matchAll(/<button type="button" class="point-terrain" data-icao="(\w+)" data-lat="([\d.-]+)" data-lon="([\d.-]+)" data-pistes="([^"]+)" data-nom="([^"]+)" style="left:([\d.]+)%;top:([\d.]+)%" aria-label="([^"]+)"><\/button>/g)]
+    .map(([, icao, lat, lon, pistes, nom, x, y, etiquette]) => ({ icao, lat: +lat, lon: +lon, pistes, nom, x: +x, y: +y, etiquette }));
+
+test('accueil : la carte de France en première image, les garanties et la légende', () => {
     const html = lire('accueil.html');
     const hero = html.slice(html.indexOf('<section class="hero">'), html.indexOf('</section>'));
-    const carte = hero.match(/<img [^>]*src="assets\/accueil\/nav-carte\.webp"[^>]*>/);
+    const carte = hero.match(/<img [^>]*src="assets\/accueil\/france\.webp"[^>]*>/);
     assert.ok(carte, 'carte absente de la première section');
     assert.doesNotMatch(carte[0], /loading="lazy"/);
+    assert.match(carte[0], /width="1368" height="1334"/);
+    assert.match(hero, /IGN, Géoportail, Licence Ouverte 2\.0/);
     for (const g of ['Gratuit', 'Sans compte', 'Utilisable hors ligne', 'Suivi GPS en vol']) assert.ok(hero.includes(`<li>${g}</li>`), g);
-    const captures = [...html.matchAll(/<figure class="capture"><img ([^>]*)>/g)].map(m => m[1]);
-    assert.equal(captures.length, 6);
-    for (const c of captures) {
-        assert.match(c, /width="1440" height="900"/);
-        assert.match(c, /alt="[^"]+"/);
-        for (const [f] of c.matchAll(/assets\/accueil\/[\w-]+\.webp/g)) assert.ok(fs.statSync(path.join(ROOT, f)).size < 250_000, f);
+    for (const n of ['france', 'france-760', 'coupe', 'coupe-760']) assert.ok(fs.statSync(path.join(ROOT, `assets/accueil/${n}.webp`)).size < 250_000, n);
+});
+
+test('accueil : terrains et pistes viennent des données, à leur place sur la carte', () => {
+    const base = new Map(JSON.parse(lire('data/airports.json')).map(a => [a.icao, a]));
+    const pistes = JSON.parse(lire('data/sia-runways.json')).items;
+    const mercator = (lat) => Math.log(Math.tan(Math.PI / 4 + lat * Math.PI / 360)) * 180 / Math.PI;
+    const pxParDegre = 128 * 256 / 360;
+    const fr = terrainsAccueil('accueil.html');
+    assert.equal(fr.length, 34);
+    assert.deepEqual(terrainsAccueil('en/index.html'), fr);
+    for (const t of fr) {
+        const a = base.get(t.icao);
+        assert.deepEqual([t.lat, t.lon], [a.lat, a.lon], t.icao);
+        assert.ok(t.etiquette.includes(t.icao));
+        assert.ok(Math.abs(t.x - (t.lon + 5.3) * pxParDegre / 1368 * 100) < 0.01, t.icao);
+        assert.ok(Math.abs(t.y - (mercator(51.35) - mercator(t.lat)) * pxParDegre / 1334 * 100) < 0.01, t.icao);
+        const axes = new Map(pistes[t.icao].flatMap(p => [[p.t1?.id, p.brg], [p.t2?.id, (p.brg + 180) % 360]]));
+        for (const p of t.pistes.split(' ')) {
+            const [id, axe] = p.split(':');
+            assert.ok(Math.abs(axes.get(id) - axe) < 0.06, `${t.icao} ${id}`);
+        }
     }
 });
 
-test('vitrine : l\'animation reprend les chiffres de la capture, reste fixe si les animations sont réduites', () => {
-    const js = lire('js/accueil-nav.js');
+test('SERA.5005 : la carte de l\'accueil prend la catégorie de l\'appli, et les minima de nuit la nuit', async () => {
+    const js = lire('js/accueil-france.js');
+    assert.match(js, /import\('\.\/vfr-minima\.js'\)/);
+    assert.match(js, /metarCategorie\(brut, \{ controlled, isNight: true \}\)/);
+    assert.match(js, /x\.cat = !c \|\| x\.perime \? 'NONE' : c\.cat;/);
+    const { I18N } = await import('../js/core.js');
+    for (const [l, i] of [['fr', 0], ['en', 1]]) {
+        for (const cle of ['mapCatVmc', 'mapCatLim', 'mapCatImc']) {
+            const libelles = js.match(/const LEGENDE = \{[\s\S]*?\};/)[0];
+            assert.ok(libelles.includes(`'${I18N[l][cle]}'`), `${cle} ${i}`);
+        }
+    }
+    const { metarCategorie, VFR_MINIMA } = await import('../js/vfr-minima.js');
+    const brut = 'METAR LFLC 212000Z AUTO 08004KT 9999 BKN012 10/04 Q1011';
+    assert.equal(metarCategorie(brut, null).cat, 'MARGINAL');
+    assert.equal(metarCategorie(brut, { controlled: false, isNight: true }).cat, 'IMC');
+    const html = lire('accueil.html');
+    assert.match(html, /5&nbsp;km et 1&nbsp;500&nbsp;ft, les minima en CTR/);
+    assert.deepEqual([VFR_MINIMA.CTRL_VISI_M, VFR_MINIMA.CTRL_CEIL_FT], [5000, 1500]);
+    assert.match(html, /--seuil:50%[\s\S]*--seuil:30%/);
+});
+
+test('accueil : une seule requête météo, après le chargement, et un état sans réseau', () => {
+    const js = lire('js/accueil-france.js');
+    assert.equal(js.match(/\bfetch\(/g).length, 1);
+    assert.doesNotMatch(js, /^import /m);
+    assert.match(js, /requestIdleCallback/);
+    assert.match(js, /Météo indisponible/);
+    for (const page of ['accueil.html', 'en/index.html']) assert.match(lire(page), /<script type="module" src="(\.\.\/)?js\/accueil-verifs\.js/, page);
+});
+
+test('accueil : mouvement coupé si les animations sont réduites, et bouton pour arrêter l\'avion', () => {
     const css = lire('css/accueil.css');
-    assert.match(js, /DISTANCE_NM = 61, DUREE_MIN = 37/);
-    assert.match(js, /if \(reduit\.matches\) \{ poser\(1\); return; \}/);
-    assert.match(css, /@media \(prefers-reduced-motion: no-preference\) \{[^@]*\.anime \.etape \.capture img \{ clip-path/);
-    for (const [page, litres] of [['accueil.html', '43,9'], ['en/index.html', '43.9']]) {
-        const html = lire(page);
-        const releve = html.slice(html.indexOf('<dl class="releve">')).split('</dl>')[0];
-        assert.deepEqual([...releve.matchAll(/<dd>([^<]+)<\/dd>/g)].map(m => m[1].replace('&nbsp;', ' ')), ['61 NM', '37 min', '101 kt', `${litres} L`], page);
-        assert.match(html, /js\/accueil-nav\.js\?v=[\d.]+" defer/, page);
-    }
+    assert.equal(css.match(/animation: /g).length, css.slice(css.indexOf('@media (prefers-reduced-motion: no-preference)')).match(/animation: /g).length);
+    assert.match(lire('js/accueil-france.js'), /arrete = reduit\.matches/);
+    assert.match(lire('js/accueil-france.js'), /Arrêter l'avion/);
 });
 
-test('vitrine : le METAR décodé est celui de la capture, lu par le décodeur de l\'appli', async () => {
-    const { lireMetar } = await import('../js/metar-lecture.js');
-    const { getCeiling } = await import('../js/metar.js');
-    const nu = (t) => t.replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim();
-    for (const [page, plafond, visi] of [['accueil.html', 'Plafond 10 000 ft', '10 km ou plus'], ['en/index.html', 'Ceiling 10,000 ft', '10 km or more']]) {
-        const html = lire(page);
-        const bloc = html.slice(html.indexOf('<div class="metar">'), html.indexOf('<figure class="capture">'));
-        const brut = [bloc.match(/<code>([^<]+)</)[1], ...[...bloc.matchAll(/<dt>([^<]+)</g)].map(m => m[1])].join(' ');
-        assert.equal(brut, 'METAR LFLU 201300Z AUTO 17012KT 9999 FEW084 BKN100 OVC140 11/08 Q0999', page);
-        assert.equal(getCeiling(brut), 100);
-        const lu = JSON.stringify(lireMetar(brut)).replace(/\u00a0/g, ' ');
-        for (const t of ['Vent du 170° à 12 nœuds', '10 km ou plus', '10 000 ft', '11 °C, point de rosée 8 °C', 'QNH 999 hPa']) assert.ok(lu.includes(t), t);
-        const dd = [...bloc.matchAll(/<dd>(.*?)<\/dd>/g)].map(m => nu(m[1]));
-        assert.deepEqual([dd[0], dd[1], dd[2], dd[4]], ['170°, 12 kt', visi, plafond, 'QNH 999 hPa'], page);
-        assert.match(html, /<b>(PRUDENCE|CAUTION)<\/b>/, page);
-    }
-});
-
-test('vitrine : la jauge de carburant suit les litres affichés', () => {
-    const css = lire('css/accueil.css');
-    const parts = [...css.matchAll(/\.jauge i:nth-child\(\d\) \{ flex: ([\d.]+); \}/g)].map(m => +m[1]);
-    assert.deepEqual(parts, [15.2, 6.3, 12.5, 10]);
+test('accueil : le carburant suit les litres affichés, réserves de l\'appli', async () => {
+    const parts = [...lire('css/accueil.css').matchAll(/\.jauge i:nth-child\(\d\) \{ flex: ([\d.]+); \}/g)].map(m => +m[1]);
+    assert.deepEqual(parts, [17.9, 6.3, 12.5, 10]);
+    assert.equal(+parts.reduce((s, p) => s + p, 0).toFixed(1), 46.7);
     for (const page of ['accueil.html', 'en/index.html']) {
         const html = lire(page);
-        const bloc = html.slice(html.indexOf('<div class="carburant">'));
+        const bloc = html.slice(html.indexOf('<div class="verif-vue carburant">'));
         const litres = [...bloc.matchAll(/<dd>([\d.,]+)&nbsp;L<\/dd>/g)].slice(0, 5).map(m => +m[1].replace(',', '.'));
-        assert.deepEqual(litres, [...parts, 43.9], page);
+        assert.deepEqual(litres, [...parts, 46.7], page);
     }
+    const { regulatoryReserveMin } = await import('../js/flight-planner.js');
+    assert.deepEqual([regulatoryReserveMin(), regulatoryReserveMin({ isNight: true })], [30, 45]);
 });
 
-test('Règlement (UE) 923/2012, art. 2 : la nuit affichée à Avignon vient du calcul de l\'appli', async () => {
-    const js = lire('js/accueil-soleil.js');
-    assert.match(js, /import \{ aeroNightWindow, isAeroNight \} from '\.\/nuit-aero\.js'/);
-    const lfmv = JSON.parse(lire('data/airports.json')).find(a => a.icao === 'LFMV');
-    assert.ok(js.includes(`LAT = ${lfmv.lat}, LON = ${lfmv.lon}`));
+test('Règlement (UE) 923/2012, art. 2 : la nuit affichée à l\'accueil vient du calcul de l\'appli', async () => {
+    assert.match(lire('js/accueil-verifs.js'), /import \{ aeroNightWindow, isAeroNight \} from '\.\/nuit-aero\.js'/);
     const engine = await import('../js/engine.js');
     const nuit = await import('../js/nuit-aero.js');
     assert.equal(engine.aeroNightWindow, nuit.aeroNightWindow);
 });
 
-test('vitrine : les pages du dossier en éventail', () => {
+test('accueil : six vérifications, dont les pages du dossier en éventail', () => {
     for (const page of ['accueil.html', 'en/index.html']) {
         const html = lire(page);
-        const bloc = html.slice(html.indexOf('<div class="eventail">'));
+        assert.equal(html.match(/<li class="verif" data-verif=/g).length, 6, page);
+        const bloc = html.slice(html.indexOf('<div class="verif-vue eventail">'));
         const pages = [...bloc.matchAll(/<img src="(?:\.\.\/)?(assets\/accueil\/page-[a-z]+\.webp)" width="520" height="736" loading="lazy"[^>]*alt="[^"]+"/g)].map(m => m[1]);
         assert.equal(pages.length, 4, page);
         for (const f of pages) assert.ok(fs.statSync(path.join(ROOT, f)).size < 60_000, f);
     }
-});
-
-test('vitrine : la position GPS simulée est annoncée comme telle', () => {
-    const html = lire('accueil.html');
-    assert.match(html.slice(html.indexOf('<h3>Suivi GPS en vol</h3>')), /^[\s\S]{0,400}Position simulée pour la capture/);
 });
 
 test('vitrine : le suivi du vol en avant, avec ses captures téléphone et tablette', () => {
