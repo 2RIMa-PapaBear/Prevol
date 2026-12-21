@@ -33,6 +33,7 @@ export const PAGES = [
     { file: 'guide-sigmet-gamet.html', loc: adresse('guide-sigmet-gamet.html'), changefreq: 'monthly', priority: '0.7' },
     { file: 'guide-vol-ulm.html', loc: adresse('guide-vol-ulm.html'), changefreq: 'monthly', priority: '0.7' },
     { file: 'guide-carte-oaci.html', loc: adresse('guide-carte-oaci.html'), changefreq: 'monthly', priority: '0.7' },
+    { file: 'guide-panne-radio.html', loc: adresse('guide-panne-radio.html'), changefreq: 'monthly', priority: '0.7' },
     { file: 'installer-prevol.html', loc: adresse('installer-prevol.html'), changefreq: 'monthly', priority: '0.6' },
     { file: 'notice-fr.html', loc: adresse('notice-fr.html'), changefreq: 'monthly', priority: '0.5' },
     { file: 'notice-en.html', loc: adresse('notice-en.html'), changefreq: 'monthly', priority: '0.4' },

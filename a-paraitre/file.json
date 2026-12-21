@@ -1,11 +1,5 @@
 [
   {
-    "file": "guide-panne-radio.html",
-    "bloc": "Radio et altimètre",
-    "titre": "La panne radio en VFR",
-    "resume": "Code 7600, poursuite du vol en conditions VMC, arrivée sur un terrain contrôlé et signaux lumineux de la tour."
-  },
-  {
     "file": "guide-terrain-degagement.html",
     "bloc": "Préparer la navigation",
     "titre": "Choisir un terrain de dégagement",
