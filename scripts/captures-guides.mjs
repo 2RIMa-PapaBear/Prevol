@@ -101,7 +101,7 @@ for (const c of liste) {
             if (!plein) throw new Error('carte plein cadre non ouverte');
             await sleep(3000);
             await page.addStyleTag({ content: '#regional-map-panel .leaflet-control-container, #regional-map-panel .mrp, #regional-map-panel .map-layers-bar, #regional-map-panel .gps-map-cluster, #regional-map-panel .leaflet-tooltip, #regional-map-panel.map-fullscreen #elevation-profile-container, #regional-map-panel.map-fullscreen .regional-map-legend, header.card, #regional-map-panel .rp-menu, .basemap-floating { display: none !important; }' });
-            await page.evaluate(async (zoom) => {
+            await page.evaluate(async (zoom, centre) => {
                 for (const g of ['ctr', 'tma', 'atz', 'rpd']) {
                     const el = document.querySelector(`[data-rp-airgroup="${g}"]`);
                     const cb = el?.matches('input') ? el : el?.querySelector('input');
@@ -112,9 +112,10 @@ for (const c of liste) {
                 const q = new URLSearchParams(location.search);
                 const pts = [q.get('icao'), q.get('dest')].map(i => i && getAirportByICAO(i)).filter(a => a?.lat != null);
                 carte?.invalidateSize();
-                if (pts.length) carte?.setView([pts.reduce((s, a) => s + a.lat, 0) / pts.length, pts.reduce((s, a) => s + a.lon, 0) / pts.length], zoom, { animate: false });
+                if (centre) carte?.setView(centre, zoom, { animate: false });
+                else if (pts.length) carte?.setView([pts.reduce((s, a) => s + a.lat, 0) / pts.length, pts.reduce((s, a) => s + a.lon, 0) / pts.length], zoom, { animate: false });
                 else carte?.setZoom(zoom, { animate: false });
-            }, c.zoom ?? (/[?&]dest=/.test(c.lien) ? 9 : 10));
+            }, c.zoom ?? (/[?&]dest=/.test(c.lien) ? 9 : 10), c.centre ?? null);
             await sleep(12000);
             const r = await page.evaluate(() => {
                 document.documentElement.style.overflow = 'hidden';

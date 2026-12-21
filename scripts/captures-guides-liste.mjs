@@ -7,7 +7,8 @@
 // alt     : texte alternatif ; legende : texte sous l'image (vide pour un bandeau, décoratif).
 const nav = (dep, dest, wp = '') => `?icao=${dep}&taf=0&mode=nav&dest=${dest}${wp ? `&wp=${encodeURIComponent(wp)}` : ''}`;
 const terrain = (icao) => `?icao=${icao}&taf=0`;
-const bandeau = (guide, lien, lieu) => ({ guide, fichier: `assets/guides/${guide.replace(/^guide-|\.html$/g, '')}/bandeau.webp`, lien, carte: true, alt: `Carte de Prévol autour de ${lieu}`, legende: '' });
+const bandeau = (guide, lien, lieu, centre) => ({ guide, fichier: `assets/guides/${guide.replace(/^guide-|\.html$/g, '')}/bandeau.webp`, lien, carte: true, alt: `Carte de Prévol autour de ${lieu}`, legende: '', ...(centre && { centre }) });
+// centre : [lat, lon] du cadrage quand le sujet du guide n'est pas entre les terrains du lien (zone R 45 S2 pour le RTBA).
 const SCRIPT_CARTE = "import('./js/regional-map.js').then(m => m.openRegionalMap()).then(() => new Promise(r => setTimeout(r, 4000)))";
 const ATTENDRE = (sel) => `for (let i = 0; i < 80 && !document.querySelector("${sel}"); i++) await new Promise(r => setTimeout(r, 500));`;
 const SCRIPT_PDV = `(async () => { ${ATTENDRE('.fp-pdv-btn')} document.querySelector('.fp-pdv-btn')?.click(); ${ATTENDRE('#pdv-modal .modal-content')} })()`;
@@ -114,7 +115,7 @@ export const CAPTURES = [
       alt: 'Bilan carburant d\'un ULM dans Prévol, avec la réserve de 15 minutes', legende: 'Le bilan carburant d\'un ULM du Mans à Laval : la réserve passe à 15 minutes. Vitesse et consommation d\'exemple.' },
 
     // Guides à paraître (a-paraitre/file.json), publiés un par jour par .github/workflows/publier-guide.yml.
-    bandeau('guide-rtba-azba.html', nav('LFGJ', 'LFSN'), 'Dole'),
+    bandeau('guide-rtba-azba.html', nav('LFGJ', 'LFSN'), 'Dijon', [47.7234, 4.9367]),
     { guide: 'guide-rtba-azba.html', fichier: 'assets/guides/rtba-azba/rtba-actif.webp', lien: nav('LFGJ', 'LFSN'), avant: [{ zoneCarte: 'R 45 S2' }], echelle: 2.5, zone: { haut: '.leaflet-popup' },
       alt: 'Fiche du tronçon R 45 S2 du RTBA dans Prévol : plancher 800 ft sol, plafond FL065, activation par NOTAM', legende: 'Un clic sur un tronçon ouvre sa fiche : plancher, plafond et activation par NOTAM. Les jours où il est actif, la fiche donne aussi ses créneaux en UTC.' },
 

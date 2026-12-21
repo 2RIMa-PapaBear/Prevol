@@ -43,15 +43,29 @@ export function ajouterPerimetre(src, file) {
     return src.replace(" 'assets/guides/',", ` '${file}', 'assets/guides/',`);
 }
 
-// Lien du guide en fin de son bloc de la vitrine, et nombre de guides de l'intro écrit en lettres.
-export function ajouterVitrine(html, { file, bloc, titre, resume }, nbGuides, anglais = false) {
+// Temps de lecture du corps d'un guide, à 200 mots par minute.
+export function minutesLecture(html) {
+    const debut = html.indexOf('<div class="gd-body">');
+    const corps = html.slice(debut < 0 ? 0 : debut).replace(/<(script|style|svg|table)[^]*?<\/\1>/g, ' ').replace(/<[^>]+>/g, ' ').replace(/&[a-z]+;/g, ' ');
+    return Math.max(1, Math.round((corps.match(/[\p{L}\d]+(?:['’-][\p{L}\d]+)*/gu) || []).length / 200));
+}
+
+// Carte d'un guide sur la vitrine : vignette du bandeau, titre, résumé, temps de lecture.
+export function carteGuide({ file, titre, resume }, minutes, anglais = false) {
+    const vignette = `${anglais ? '../' : ''}assets/guides/${file.replace(/^guide-|\.html$/g, '')}/vignette.webp`;
+    return `<li><a href="${file}"><img src="${vignette}" width="400" height="220" loading="lazy" decoding="async" alt=""><strong>${titre}</strong><span>${resume}</span><small>${minutes}${anglais ? ' min read' : '&nbsp;min de lecture'}</small></a></li>`;
+}
+
+// Carte du guide en fin de son étape sur la vitrine, et nombre de guides de l'intro écrit en lettres.
+export function ajouterVitrine(html, g, nbGuides, anglais = false, minutes = 1) {
+    const { file, bloc } = g;
     if (html.includes(`href="${file}"`)) throw new Error(`${file} est déjà sur la vitrine`);
     const h3 = html.indexOf(`<h3>${bloc}</h3>`);
     if (h3 < 0) throw new Error(`bloc « ${bloc} » introuvable sur la vitrine`);
     const fin = html.indexOf('</ul>', h3);
     const debutLigne = html.lastIndexOf('\n', fin) + 1;
     const indent = html.slice(debutLigne, fin);
-    const li = `${indent}    <li><a href="${file}"><strong>${titre}</strong><span>${resume}</span></a></li>\n`;
+    const li = `${indent}    ${carteGuide(g, minutes, anglais)}\n`;
     html = html.slice(0, debutLigne) + li + html.slice(debutLigne);
     const re = anglais ? /(<p class="intro">)([^<]+?)( guides to do)/ : /(<p class="intro">)([^<]+?)( guides pour faire)/;
     if (!re.test(html)) throw new Error('intro des guides introuvable sur la vitrine');
@@ -70,8 +84,8 @@ export async function publierSuivant({ dry = false } = {}) {
 
     const seo = ajouterPage(ajouterPage(lire('scripts/seo-pages.mjs'), g.file), `en/${g.file}`);
     const nb = (seo.match(/\{ file: 'guide-/g) || []).length;
-    const vitrine = ajouterVitrine(lire('accueil.html'), g, nb);
-    const vitrineEn = ajouterVitrine(lire('en/index.html'), { file: g.file, ...g.en }, nb, true);
+    const vitrine = ajouterVitrine(lire('accueil.html'), g, nb, false, minutesLecture(fs.readFileSync(source, 'utf8')));
+    const vitrineEn = ajouterVitrine(lire('en/index.html'), { file: g.file, ...g.en }, nb, true, minutesLecture(fs.readFileSync(sourceEn, 'utf8')));
     const scripts = SCRIPTS_DEPLOIEMENT.map(f => [f, ajouterPerimetre(lire(f), g.file)]);
     if (dry) return g;
 

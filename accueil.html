@@ -44,7 +44,7 @@
 <link rel="preload" as="image" href="assets/accueil/france.webp" imagesrcset="assets/accueil/france-760.webp 760w, assets/accueil/france.webp 1368w" imagesizes="(max-width: 920px) calc(100vw - 32px), 620px" fetchpriority="high">
 <link rel="stylesheet" href="css/fonts.css?v=1.0">
 <link rel="stylesheet" href="css/pages.css?v=1.1">
-<link rel="stylesheet" href="css/accueil.css?v=3.1">
+<link rel="stylesheet" href="css/accueil.css?v=3.2">
 </head>
 <body>
 <a class="saut" href="#contenu">Aller au contenu</a>
@@ -144,7 +144,7 @@
     <section class="section" id="verifs">
         <div class="cadre">
             <h2 class="titre-section">Ce que Prévol vérifie avant chaque vol</h2>
-            <p class="intro">Le vent, la visibilité et la nuit suivent le terrain choisi sur la carte. Le carburant, les espaces et le dossier viennent d'un même vol d'exemple, calculé le 21 décembre 2026 en DR400-120.</p>
+            <p class="intro">Le vent, la visibilité et la nuit suivent le terrain choisi sur la carte. Le carburant, les espaces et le dossier viennent d'un même vol d'exemple, calculé en DR400-120.</p>
             <p class="indicatif">Données fournies à titre indicatif&nbsp;: ne pas les utiliser pour un vol réel.</p>
             <p class="verifs-etat"><span>Terrain&nbsp;: <a href="#contenu" class="verifs-terrain">Paris-Le Bourget (LFPB)</a></span><b class="verifs-compte" aria-hidden="true">6/6</b></p>
             <ol class="verifs">
@@ -265,59 +265,70 @@
         <div class="cadre">
                 <h2 class="titre-section">Apprendre à préparer un vol</h2>
                 <p class="intro">Vingt-six guides pour faire le travail à la main, puis l'application pour le faire avec vous.</p>
-                <div class="guides">
-                    <div>
-                        <h3>Comprendre la météo aéronautique</h3>
-                        <ul>
-                            <li><a href="guide-metar.html"><strong>Comment lire un METAR</strong><span>Vent, visibilité, plafond, QNH, tendances&nbsp;: le message décodé groupe par groupe, avec deux exemples réels traduits ligne à ligne.</span></a></li>
-                            <li><a href="guide-taf.html"><strong>Comment décoder un TAF</strong><span>FM, BECMG, TEMPO, PROB30&nbsp;: les groupes d'évolution qui disent où va la météo, et les pièges à éviter au briefing.</span></a></li>
-                            <li><a href="guide-temsi-wintem.html"><strong>Lire une TEMSI et une WINTEM</strong><span>Nuages, fronts, isotherme 0&nbsp;°C, vent et température en altitude&nbsp;: les deux cartes de Météo-France lues pour une nav VFR.</span></a></li>
-                            <li><a href="guide-fenetre-vfr.html"><strong>La fenêtre VFR</strong><span>Visibilité et plafond minimum par espace aérien, les marges à garder au-dessus, et la méthode pour vérifier la fenêtre du jour.</span></a></li>
-                            <li><a href="guide-sigmet-gamet.html"><strong>Lire un SIGMET et un GAMET</strong><span>Phénomènes dangereux, zone, niveaux et validité&nbsp;: les messages d'avertissement décodés pour un vol VFR.</span></a></li>
+                <ol class="etapes">
+                    <li class="etape">
+                        <svg class="point-report" viewBox="0 0 24 22" aria-hidden="true"><path d="M12 2.5 21.5 19.5h-19z"/></svg>
+                        <h3>La veille&nbsp;: la météo</h3>
+                        <ul class="cartes">
+                            <li><a href="guide-metar.html"><img src="assets/guides/metar/vignette.webp" width="400" height="220" loading="lazy" decoding="async" alt=""><strong>Comment lire un METAR</strong><span>Vent, visibilité, plafond, QNH, tendances&nbsp;: le message décodé groupe par groupe, avec deux exemples réels traduits ligne à ligne.</span><small>6&nbsp;min de lecture</small></a></li>
+                            <li><a href="guide-taf.html"><img src="assets/guides/taf/vignette.webp" width="400" height="220" loading="lazy" decoding="async" alt=""><strong>Comment décoder un TAF</strong><span>FM, BECMG, TEMPO, PROB30&nbsp;: les groupes d'évolution qui disent où va la météo, et les pièges à éviter au briefing.</span><small>4&nbsp;min de lecture</small></a></li>
+                            <li><a href="guide-temsi-wintem.html"><img src="assets/guides/temsi-wintem/vignette.webp" width="400" height="220" loading="lazy" decoding="async" alt=""><strong>Lire une TEMSI et une WINTEM</strong><span>Nuages, fronts, isotherme 0&nbsp;°C, vent et température en altitude&nbsp;: les deux cartes de Météo-France lues pour une nav VFR.</span><small>4&nbsp;min de lecture</small></a></li>
+                            <li><a href="guide-sigmet-gamet.html"><img src="assets/guides/sigmet-gamet/vignette.webp" width="400" height="220" loading="lazy" decoding="async" alt=""><strong>Lire un SIGMET et un GAMET</strong><span>Phénomènes dangereux, zone, niveaux et validité&nbsp;: les messages d'avertissement décodés pour un vol VFR.</span><small>4&nbsp;min de lecture</small></a></li>
+                            <li><a href="guide-fenetre-vfr.html"><img src="assets/guides/fenetre-vfr/vignette.webp" width="400" height="220" loading="lazy" decoding="async" alt=""><strong>La fenêtre VFR</strong><span>Visibilité et plafond minimum par espace aérien, les marges à garder au-dessus, et la méthode pour vérifier la fenêtre du jour.</span><small>5&nbsp;min de lecture</small></a></li>
+                            <li><a href="guide-minima-personnels.html"><img src="assets/guides/minima-personnels/vignette.webp" width="400" height="220" loading="lazy" decoding="async" alt=""><strong>Minima personnels et GO/NO-GO</strong><span>Fixer ses propres limites de plafond, visibilité, vent et piste, et s'y tenir le jour du vol.</span><small>3&nbsp;min de lecture</small></a></li>
+                            <li><a href="guide-nuit-aeronautique.html"><img src="assets/guides/nuit-aeronautique/vignette.webp" width="400" height="220" loading="lazy" decoding="async" alt=""><strong>La nuit aéronautique</strong><span>Quand commence la nuit, ce qui change pour un vol VFR, et comment calculer l'heure limite d'arrivée.</span><small>3&nbsp;min de lecture</small></a></li>
                         </ul>
-                    </div>
-                    <div>
-                        <h3>Préparer la navigation</h3>
-                        <ul>
-                            <li><a href="guide-preparer-nav-vfr.html"><strong>Préparer une nav VFR de A à Z</strong><span>Météo, NOTAM, route, log de nav, carburant, masse et centrage, performances&nbsp;: l'ordre des étapes, du choix du terrain au GO/NO-GO.</span></a></li>
-                            <li><a href="guide-log-de-nav.html"><strong>Préparer un log de nav</strong><span>Route, déclinaison, dérive, cap, vitesse sol et temps estimé&nbsp;: la méthode pas à pas, avec un tronçon calculé de bout en bout.</span></a></li>
-                            <li><a href="guide-carburant-vfr.html"><strong>Calculer son carburant VFR</strong><span>Roulage, étape, dégagement, réserve finale de jour et de nuit&nbsp;: le devis carburant poste par poste, et les pièges à éviter.</span></a></li>
-                            <li><a href="guide-notam.html"><strong>Lire un NOTAM</strong><span>Ligne Q, champs A à G, heures UTC, zones actives&nbsp;: le NOTAM décodé champ par champ, et ceux à ne pas rater.</span></a></li>
-                            <li><a href="guide-carte-vac.html"><strong>Lire une carte VAC</strong><span>Fréquences, points d'entrée, tour de piste et consignes&nbsp;: la carte d'approche à vue lue page par page avant d'arriver.</span></a></li>
-                            <li><a href="guide-minima-personnels.html"><strong>Minima personnels et GO/NO-GO</strong><span>Fixer ses propres limites de plafond, visibilité, vent et piste, et s'y tenir le jour du vol.</span></a></li>
-                            <li><a href="guide-vol-ulm.html"><strong>Préparer un vol ULM</strong><span>VFR de jour, réserve de 15 minutes, équipement et documents à bord&nbsp;: ce que demande l'arrêté, paragraphe par paragraphe.</span></a></li>
-                            <li><a href="guide-carte-oaci.html"><strong>Lire la carte OACI au 1/500&nbsp;000</strong><span>Relief, obstacles, aérodromes, espaces et zones&nbsp;: la carte aéronautique du SIA lue symbole par symbole.</span></a></li>
+                    </li>
+                    <li class="etape">
+                        <svg class="point-report" viewBox="0 0 24 22" aria-hidden="true"><path d="M12 2.5 21.5 19.5h-19z"/></svg>
+                        <h3>La route et les espaces</h3>
+                        <ul class="cartes">
+                            <li><a href="guide-preparer-nav-vfr.html"><img src="assets/guides/preparer-nav-vfr/vignette.webp" width="400" height="220" loading="lazy" decoding="async" alt=""><strong>Préparer une nav VFR de A à Z</strong><span>Météo, NOTAM, route, log de nav, carburant, masse et centrage, performances&nbsp;: l'ordre des étapes, du choix du terrain au GO/NO-GO.</span><small>4&nbsp;min de lecture</small></a></li>
+                            <li><a href="guide-carte-oaci.html"><img src="assets/guides/carte-oaci/vignette.webp" width="400" height="220" loading="lazy" decoding="async" alt=""><strong>Lire la carte OACI au 1/500&nbsp;000</strong><span>Relief, obstacles, aérodromes, espaces et zones&nbsp;: la carte aéronautique du SIA lue symbole par symbole.</span><small>4&nbsp;min de lecture</small></a></li>
+                            <li><a href="guide-espaces-aeriens.html"><img src="assets/guides/espaces-aeriens/vignette.webp" width="400" height="220" loading="lazy" decoding="async" alt=""><strong>Les espaces aériens en France</strong><span>Classes A à G, CTR, TMA, SIV, zones P, R et D&nbsp;: ce que chaque espace demande à un pilote VFR, et où le lire.</span><small>4&nbsp;min de lecture</small></a></li>
+                            <li><a href="guide-rtba-azba.html"><img src="assets/guides/rtba-azba/vignette.webp" width="400" height="220" loading="lazy" decoding="async" alt=""><strong>Zones RTBA et AZBA</strong><span>Le réseau très basse altitude de la Défense&nbsp;: où lire son activité du jour, et comment le franchir sans risque.</span><small>4&nbsp;min de lecture</small></a></li>
+                            <li><a href="guide-hauteurs-minimales.html"><img src="assets/guides/hauteurs-minimales/vignette.webp" width="400" height="220" loading="lazy" decoding="async" alt=""><strong>Hauteurs minimales de survol</strong><span>500&nbsp;ft en campagne, 1&nbsp;000&nbsp;ft au-dessus des foules, et les hauteurs plus fortes au-dessus des agglomérations françaises.</span><small>3&nbsp;min de lecture</small></a></li>
+                            <li><a href="guide-log-de-nav.html"><img src="assets/guides/log-de-nav/vignette.webp" width="400" height="220" loading="lazy" decoding="async" alt=""><strong>Préparer un log de nav</strong><span>Route, déclinaison, dérive, cap, vitesse sol et temps estimé&nbsp;: la méthode pas à pas, avec un tronçon calculé de bout en bout.</span><small>6&nbsp;min de lecture</small></a></li>
                         </ul>
-                    </div>
-                    <div>
-                        <h3>Connaître son avion</h3>
-                        <ul>
-                            <li><a href="guide-masse-centrage.html"><strong>Masse et centrage</strong><span>Masses, bras de levier, moments et enveloppe&nbsp;: le calcul d'un avion léger avec un exemple chiffré, au départ et à l'arrivée.</span></a></li>
-                            <li><a href="guide-performances-decollage.html"><strong>Performances au décollage et à l'atterrissage</strong><span>Altitude-pression, densité-altitude, masse, vent, pente et herbe&nbsp;: lire l'abaque du manuel et garder une marge.</span></a></li>
-                            <li><a href="guide-vent-traversier.html"><strong>Calculer le vent traversier</strong><span>Composante de travers et de face, règle de l'horloge, rafales et vent arrière&nbsp;: le calcul avant de choisir sa piste.</span></a></li>
-                            <li><a href="guide-givrage-carburateur.html"><strong>Le givrage carburateur</strong><span>Pourquoi il apparaît même par temps doux, comment le reconnaître et comment se servir du réchauffage carburateur.</span></a></li>
+                    </li>
+                    <li class="etape">
+                        <svg class="point-report" viewBox="0 0 24 22" aria-hidden="true"><path d="M12 2.5 21.5 19.5h-19z"/></svg>
+                        <h3>Carburant, masse et performances</h3>
+                        <ul class="cartes">
+                            <li><a href="guide-carburant-vfr.html"><img src="assets/guides/carburant-vfr/vignette.webp" width="400" height="220" loading="lazy" decoding="async" alt=""><strong>Calculer son carburant VFR</strong><span>Roulage, étape, dégagement, réserve finale de jour et de nuit&nbsp;: le devis carburant poste par poste, et les pièges à éviter.</span><small>4&nbsp;min de lecture</small></a></li>
+                            <li><a href="guide-masse-centrage.html"><img src="assets/guides/masse-centrage/vignette.webp" width="400" height="220" loading="lazy" decoding="async" alt=""><strong>Masse et centrage</strong><span>Masses, bras de levier, moments et enveloppe&nbsp;: le calcul d'un avion léger avec un exemple chiffré, au départ et à l'arrivée.</span><small>4&nbsp;min de lecture</small></a></li>
+                            <li><a href="guide-performances-decollage.html"><img src="assets/guides/performances-decollage/vignette.webp" width="400" height="220" loading="lazy" decoding="async" alt=""><strong>Performances au décollage et à l'atterrissage</strong><span>Altitude-pression, densité-altitude, masse, vent, pente et herbe&nbsp;: lire l'abaque du manuel et garder une marge.</span><small>3&nbsp;min de lecture</small></a></li>
+                            <li><a href="guide-vent-traversier.html"><img src="assets/guides/vent-traversier/vignette.webp" width="400" height="220" loading="lazy" decoding="async" alt=""><strong>Calculer le vent traversier</strong><span>Composante de travers et de face, règle de l'horloge, rafales et vent arrière&nbsp;: le calcul avant de choisir sa piste.</span><small>4&nbsp;min de lecture</small></a></li>
                         </ul>
-                    </div>
-                    <div>
-                        <h3>Espace aérien et règles</h3>
-                        <ul>
-                            <li><a href="guide-espaces-aeriens.html"><strong>Les espaces aériens en France</strong><span>Classes A à G, CTR, TMA, SIV, zones P, R et D&nbsp;: ce que chaque espace demande à un pilote VFR, et où le lire.</span></a></li>
-                            <li><a href="guide-hauteurs-minimales.html"><strong>Hauteurs minimales de survol</strong><span>500&nbsp;ft en campagne, 1&nbsp;000&nbsp;ft au-dessus des foules, et les hauteurs plus fortes au-dessus des agglomérations françaises.</span></a></li>
-                            <li><a href="guide-nuit-aeronautique.html"><strong>La nuit aéronautique</strong><span>Quand commence la nuit, ce qui change pour un vol VFR, et comment calculer l'heure limite d'arrivée.</span></a></li>
-                            <li><a href="guide-plan-de-vol-vfr.html"><strong>Le plan de vol VFR</strong><span>Quand il est obligatoire, comment le remplir case par case, le déposer et le clôturer.</span></a></li>
-                            <li><a href="guide-rtba-azba.html"><strong>Zones RTBA et AZBA</strong><span>Le réseau très basse altitude de la Défense&nbsp;: où lire son activité du jour, et comment le franchir sans risque.</span></a></li>
+                    </li>
+                    <li class="etape">
+                        <svg class="point-report" viewBox="0 0 24 22" aria-hidden="true"><path d="M12 2.5 21.5 19.5h-19z"/></svg>
+                        <h3>Avant de partir&nbsp;: NOTAM et plan de vol</h3>
+                        <ul class="cartes">
+                            <li><a href="guide-notam.html"><img src="assets/guides/notam/vignette.webp" width="400" height="220" loading="lazy" decoding="async" alt=""><strong>Lire un NOTAM</strong><span>Ligne Q, champs A à G, heures UTC, zones actives&nbsp;: le NOTAM décodé champ par champ, et ceux à ne pas rater.</span><small>4&nbsp;min de lecture</small></a></li>
+                            <li><a href="guide-plan-de-vol-vfr.html"><img src="assets/guides/plan-de-vol-vfr/vignette.webp" width="400" height="220" loading="lazy" decoding="async" alt=""><strong>Le plan de vol VFR</strong><span>Quand il est obligatoire, comment le remplir case par case, le déposer et le clôturer.</span><small>4&nbsp;min de lecture</small></a></li>
+                            <li><a href="guide-vol-ulm.html"><img src="assets/guides/vol-ulm/vignette.webp" width="400" height="220" loading="lazy" decoding="async" alt=""><strong>Préparer un vol ULM</strong><span>VFR de jour, réserve de 15 minutes, équipement et documents à bord&nbsp;: ce que demande l'arrêté, paragraphe par paragraphe.</span><small>7&nbsp;min de lecture</small></a></li>
                         </ul>
-                    </div>
-                    <div>
-                        <h3>Radio et altimètre</h3>
-                        <ul>
-                            <li><a href="guide-phraseologie-radio.html"><strong>Phraséologie radio VFR</strong><span>Premier contact, intégration, collationnement et auto-information&nbsp;: les messages types, mot à mot.</span></a></li>
-                            <li><a href="guide-transpondeur.html"><strong>Le transpondeur</strong><span>Modes A, C et S, codes 7000, 7600, 7700 et 7500&nbsp;: ce qu'il faut afficher et quand.</span></a></li>
-                            <li><a href="guide-calage-altimetrique.html"><strong>Calage altimétrique&nbsp;: QNH, QFE, 1013</strong><span>Altitude, hauteur, niveau de vol, altitude et niveau de transition&nbsp;: quel calage afficher, et quand en changer.</span></a></li>
-                            <li><a href="guide-panne-radio.html"><strong>La panne radio en VFR</strong><span>Code 7600, poursuite du vol en conditions VMC, arrivée sur un terrain contrôlé et signaux lumineux de la tour.</span></a></li>
+                    </li>
+                    <li class="etape">
+                        <svg class="point-report" viewBox="0 0 24 22" aria-hidden="true"><path d="M12 2.5 21.5 19.5h-19z"/></svg>
+                        <h3>En vol</h3>
+                        <ul class="cartes">
+                            <li><a href="guide-phraseologie-radio.html"><img src="assets/guides/phraseologie-radio/vignette.webp" width="400" height="220" loading="lazy" decoding="async" alt=""><strong>Phraséologie radio VFR</strong><span>Premier contact, intégration, collationnement et auto-information&nbsp;: les messages types, mot à mot.</span><small>4&nbsp;min de lecture</small></a></li>
+                            <li><a href="guide-transpondeur.html"><img src="assets/guides/transpondeur/vignette.webp" width="400" height="220" loading="lazy" decoding="async" alt=""><strong>Le transpondeur</strong><span>Modes A, C et S, codes 7000, 7600, 7700 et 7500&nbsp;: ce qu'il faut afficher et quand.</span><small>3&nbsp;min de lecture</small></a></li>
+                            <li><a href="guide-calage-altimetrique.html"><img src="assets/guides/calage-altimetrique/vignette.webp" width="400" height="220" loading="lazy" decoding="async" alt=""><strong>Calage altimétrique&nbsp;: QNH, QFE, 1013</strong><span>Altitude, hauteur, niveau de vol, altitude et niveau de transition&nbsp;: quel calage afficher, et quand en changer.</span><small>4&nbsp;min de lecture</small></a></li>
+                            <li><a href="guide-givrage-carburateur.html"><img src="assets/guides/givrage-carburateur/vignette.webp" width="400" height="220" loading="lazy" decoding="async" alt=""><strong>Le givrage carburateur</strong><span>Pourquoi il apparaît même par temps doux, comment le reconnaître et comment se servir du réchauffage carburateur.</span><small>4&nbsp;min de lecture</small></a></li>
+                            <li><a href="guide-panne-radio.html"><img src="assets/guides/panne-radio/vignette.webp" width="400" height="220" loading="lazy" decoding="async" alt=""><strong>La panne radio en VFR</strong><span>Code 7600, poursuite du vol en conditions VMC, arrivée sur un terrain contrôlé et signaux lumineux de la tour.</span><small>3&nbsp;min de lecture</small></a></li>
                         </ul>
-                    </div>
-                </div>
+                    </li>
+                    <li class="etape">
+                        <svg class="point-report" viewBox="0 0 24 22" aria-hidden="true"><path d="M12 2.5 21.5 19.5h-19z"/></svg>
+                        <h3>À l'arrivée</h3>
+                        <ul class="cartes">
+                            <li><a href="guide-carte-vac.html"><img src="assets/guides/carte-vac/vignette.webp" width="400" height="220" loading="lazy" decoding="async" alt=""><strong>Lire une carte VAC</strong><span>Fréquences, points d'entrée, tour de piste et consignes&nbsp;: la carte d'approche à vue lue page par page avant d'arriver.</span><small>5&nbsp;min de lecture</small></a></li>
+                        </ul>
+                    </li>
+                </ol>
         </div>
             </section>
 
@@ -436,6 +447,7 @@
 <script src="vendor/suncalc.min.js" defer></script>
 <script src="js/accueil-france.js?v=1.0" type="module"></script>
 <script type="module" src="js/accueil-verifs.js?v=1.0"></script>
+<script src="js/accueil-guides.js?v=1.0" defer></script>
 <script src="js/langue-site.js?v=1.0" defer></script>
 </body>
 </html>

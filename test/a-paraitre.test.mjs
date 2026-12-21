@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { ajouterPage, ajouterVitrine, ajouterPerimetre } from '../scripts/publier-guide-suivant.mjs';
+import { ajouterPage, ajouterVitrine, ajouterPerimetre, minutesLecture } from '../scripts/publier-guide-suivant.mjs';
 import { CAPTURES } from '../scripts/captures-guides-liste.mjs';
 import { PAGES } from '../scripts/seo-pages.mjs';
 
@@ -24,6 +24,7 @@ test('file à paraître : page, bloc de la vitrine, captures et liens prêts', (
         assert.ok(g.titre?.trim() && g.resume?.trim(), `${g.file} : titre ou résumé vide`);
         const html = lire(`a-paraitre/${g.file}`);
         assert.match(html, new RegExp(`<link rel="canonical" href="https://prevol-vfr.fr/${g.file.replace(/\.html$/, '')}">`));
+        assert.ok(fs.existsSync(path.join(ROOT, 'assets/guides', g.file.replace(/^guide-|\.html$/g, ''), 'vignette.webp')), `${g.file} : vignette de la vitrine absente`);
         // Les images sont posées d'avance dans assets/guides/ : le jour venu, il n'y a rien à capturer.
         for (const [, src] of html.matchAll(/src="(assets\/guides\/[^"]+)"/g)) {
             assert.ok(fs.existsSync(path.join(ROOT, src)), `${g.file} : ${src} introuvable`);
@@ -46,12 +47,15 @@ test('publication : ligne PAGES après le dernier guide, lien et nombre de guide
     assert.equal(seo.split('\n')[1], "    { file: 'guide-b.html', loc: adresse('guide-b.html'), changefreq: 'monthly', priority: '0.7' },");
     assert.throws(() => ajouterPage(seo, 'guide-b.html'), /déjà/);
     const html = '<p class="intro">Vingt guides pour faire</p>\n<h3>Radio</h3>\n    <ul>\n        <li>x</li>\n    </ul>';
-    const out = ajouterVitrine(html, { file: 'guide-b.html', bloc: 'Radio', titre: 'B', resume: 'R' }, 21);
+    const out = ajouterVitrine(html, { file: 'guide-b.html', bloc: 'Radio', titre: 'B', resume: 'R' }, 21, false, 4);
     assert.equal(ajouterPerimetre("    'guide-a.html', 'assets/guides/',", 'guide-b.html'), "    'guide-a.html', 'guide-b.html', 'assets/guides/',");
     assert.match(out, /Vingt et un guides pour faire/);
-    assert.match(out, /<li>x<\/li>\n        <li><a href="guide-b\.html"><strong>B<\/strong><span>R<\/span><\/a><\/li>\n    <\/ul>/);
+    assert.match(out, /<li>x<\/li>\n        <li><a href="guide-b\.html"><img src="assets\/guides\/b\/vignette\.webp" width="400" height="220" loading="lazy" decoding="async" alt=""><strong>B<\/strong><span>R<\/span><small>4&nbsp;min de lecture<\/small><\/a><\/li>\n    <\/ul>/);
+    assert.equal(minutesLecture('<div class="gd-body">' + 'mot '.repeat(1000) + '</div>'), 5);
     const seoEn = ajouterPage("    { file: 'guide-a.html', loc: x },\n    { file: 'en/guide-a.html', loc: x },", 'en/guide-b.html');
     assert.equal(seoEn.split('\n')[2], "    { file: 'en/guide-b.html', loc: adresse('en/guide-b.html'), changefreq: 'monthly', priority: '0.6' },");
     const htmlEn = '<p class="intro">Twenty guides to do the work</p>\n<h3>Radio</h3>\n    <ul>\n    </ul>';
-    assert.match(ajouterVitrine(htmlEn, { file: 'guide-b.html', bloc: 'Radio', titre: 'B', resume: 'R' }, 27, true), /Twenty-seven guides to do/);
+    const outEn = ajouterVitrine(htmlEn, { file: 'guide-b.html', bloc: 'Radio', titre: 'B', resume: 'R' }, 27, true, 3);
+    assert.match(outEn, /Twenty-seven guides to do/);
+    assert.match(outEn, /<img src="\.\.\/assets\/guides\/b\/vignette\.webp"[^>]*><strong>B<\/strong><span>R<\/span><small>3 min read<\/small>/);
 });

@@ -261,3 +261,25 @@ test('accueil FR et EN : mention « à titre indicatif » près de la carte et d
         assert.ok(html.indexOf('class="indicatif"') < v && html.indexOf('class="indicatif"', v) > v, `${p} : place`);
     }
 });
+
+test('accueil FR et EN : les guides rangés par étape de la préparation, chacun avec sa vignette', () => {
+    const etapes = {};
+    for (const p of ['accueil.html', 'en/index.html']) {
+        const html = lire(p);
+        const bloc = html.slice(html.indexOf('<ol class="etapes">'), html.indexOf('</ol>', html.indexOf('<ol class="etapes">')));
+        const liens = [...bloc.matchAll(/<a href="(guide-[a-z0-9-]+\.html)"><img src="((?:\.\.\/)?assets\/guides\/[a-z0-9-]+\/vignette\.webp)" width="400" height="220" loading="lazy" decoding="async" alt=""><strong>[^<]+<\/strong><span>[^]+?<\/span><small>\d+(?:&nbsp;min de lecture| min read)<\/small><\/a>/g)];
+        assert.deepEqual(liens.map(m => m[1]).sort(), [...GUIDES].sort(), `${p} : guides de la vitrine`);
+        for (const [, , src] of liens) {
+            const f = path.join(ROOT, src.replace(/^\.\.\//, ''));
+            assert.ok(fs.existsSync(f) && fs.statSync(f).size < 40_000, `${p} : ${src}`);
+        }
+        etapes[p] = [...bloc.matchAll(/<li class="etape">\s*<svg class="point-report"[^]*?<h3>[^<]+<\/h3>\s*<ul class="cartes">([^]*?)<\/ul>/g)].map(m => (m[1].match(/<li>/g) || []).length);
+        assert.equal(etapes[p].length, 6, `${p} : étapes`);
+        assert.match(html, /<script src="(?:\.\.\/)?js\/accueil-guides\.js\?v=[\d.]+" defer><\/script>/);
+    }
+    assert.deepEqual(etapes['accueil.html'], etapes['en/index.html']);
+    const css = lire('css/accueil.css');
+    const anim = css.slice(css.indexOf('@media (prefers-reduced-motion: no-preference)'));
+    assert.match(anim, /\.etapes\.anime \.cartes li \{ opacity: 0;/);
+    assert.match(css, /scroll-snap-type: x mandatory/);
+});

@@ -47,7 +47,7 @@
 <link rel="preload" as="image" href="../assets/accueil/france.webp" imagesrcset="../assets/accueil/france-760.webp 760w, ../assets/accueil/france.webp 1368w" imagesizes="(max-width: 920px) calc(100vw - 32px), 620px" fetchpriority="high">
 <link rel="stylesheet" href="../css/fonts.css?v=1.0">
 <link rel="stylesheet" href="../css/pages.css?v=1.1">
-<link rel="stylesheet" href="../css/accueil.css?v=3.1">
+<link rel="stylesheet" href="../css/accueil.css?v=3.2">
 </head>
 <body>
 <a class="saut" href="#contenu">Skip to content</a>
@@ -142,7 +142,7 @@
     <section class="section" id="verifs">
         <div class="cadre">
             <h2 class="titre-section">What Prévol checks before each flight</h2>
-            <p class="intro">Wind, visibility and night follow the airfield you choose on the map. Fuel, airspace and the flight file come from one sample flight, worked out on 21 December 2026 in a DR400-120.</p>
+            <p class="intro">Wind, visibility and night follow the airfield you choose on the map. Fuel, airspace and the flight file come from one sample flight, worked out in a DR400-120.</p>
             <p class="indicatif">Data for information only: do not use it for a real flight.</p>
             <p class="verifs-etat"><span>Airfield: <a href="#contenu" class="verifs-terrain">Paris-Le Bourget (LFPB)</a></span><b class="verifs-compte" aria-hidden="true">6/6</b></p>
             <ol class="verifs">
@@ -263,59 +263,70 @@
         <div class="cadre">
                 <h2 class="titre-section">Learn to prepare a flight</h2>
                 <p class="intro">Twenty-six guides to do the work by hand, then the app to do it with you.</p>
-                <div class="guides">
-                    <div>
-                        <h3>Understanding aviation weather</h3>
-                        <ul>
-                            <li><a href="guide-metar.html"><strong>How to read a METAR</strong><span>Wind, visibility, ceiling, QNH, trends: the message decoded group by group, with two real examples translated line by line.</span></a></li>
-                            <li><a href="guide-taf.html"><strong>How to decode a TAF</strong><span>FM, BECMG, TEMPO, PROB30: the change groups that say where the weather is going, and the traps to avoid at the briefing.</span></a></li>
-                            <li><a href="guide-temsi-wintem.html"><strong>Reading a TEMSI and a WINTEM</strong><span>Clouds, fronts, 0 °C isotherm, winds and temperatures aloft: the two Météo-France charts read for a VFR flight.</span></a></li>
-                            <li><a href="guide-fenetre-vfr.html"><strong>The VFR window</strong><span>Minimum visibility and ceiling by airspace, the margins to keep above them, and how to check today's window.</span></a></li>
-                            <li><a href="guide-sigmet-gamet.html"><strong>Reading a SIGMET and a GAMET</strong><span>Hazardous phenomena, area, levels and validity: warning messages decoded for a VFR flight.</span></a></li>
+                <ol class="etapes">
+                    <li class="etape">
+                        <svg class="point-report" viewBox="0 0 24 22" aria-hidden="true"><path d="M12 2.5 21.5 19.5h-19z"/></svg>
+                        <h3>The day before: weather</h3>
+                        <ul class="cartes">
+                            <li><a href="guide-metar.html"><img src="../assets/guides/metar/vignette.webp" width="400" height="220" loading="lazy" decoding="async" alt=""><strong>How to read a METAR</strong><span>Wind, visibility, ceiling, QNH, trends: the message decoded group by group, with two real examples translated line by line.</span><small>6 min read</small></a></li>
+                            <li><a href="guide-taf.html"><img src="../assets/guides/taf/vignette.webp" width="400" height="220" loading="lazy" decoding="async" alt=""><strong>How to decode a TAF</strong><span>FM, BECMG, TEMPO, PROB30: the change groups that say where the weather is going, and the traps to avoid at the briefing.</span><small>4 min read</small></a></li>
+                            <li><a href="guide-temsi-wintem.html"><img src="../assets/guides/temsi-wintem/vignette.webp" width="400" height="220" loading="lazy" decoding="async" alt=""><strong>Reading a TEMSI and a WINTEM</strong><span>Clouds, fronts, 0 °C isotherm, winds and temperatures aloft: the two Météo-France charts read for a VFR flight.</span><small>4 min read</small></a></li>
+                            <li><a href="guide-sigmet-gamet.html"><img src="../assets/guides/sigmet-gamet/vignette.webp" width="400" height="220" loading="lazy" decoding="async" alt=""><strong>Reading a SIGMET and a GAMET</strong><span>Hazardous phenomena, area, levels and validity: warning messages decoded for a VFR flight.</span><small>4 min read</small></a></li>
+                            <li><a href="guide-fenetre-vfr.html"><img src="../assets/guides/fenetre-vfr/vignette.webp" width="400" height="220" loading="lazy" decoding="async" alt=""><strong>The VFR window</strong><span>Minimum visibility and ceiling by airspace, the margins to keep above them, and how to check today's window.</span><small>5 min read</small></a></li>
+                            <li><a href="guide-minima-personnels.html"><img src="../assets/guides/minima-personnels/vignette.webp" width="400" height="220" loading="lazy" decoding="async" alt=""><strong>Personal minima and GO/NO-GO</strong><span>Setting your own limits for ceiling, visibility, wind and runway, and keeping to them on the day.</span><small>3 min read</small></a></li>
+                            <li><a href="guide-nuit-aeronautique.html"><img src="../assets/guides/nuit-aeronautique/vignette.webp" width="400" height="220" loading="lazy" decoding="async" alt=""><strong>Aeronautical night</strong><span>When night begins, what changes for a VFR flight, and how to work out your latest arrival time.</span><small>3 min read</small></a></li>
                         </ul>
-                    </div>
-                    <div>
-                        <h3>Preparing the route</h3>
-                        <ul>
-                            <li><a href="guide-preparer-nav-vfr.html"><strong>Preparing a VFR flight from A to Z</strong><span>Weather, NOTAMs, route, nav log, fuel, weight and balance, performance: the steps in order, from choosing the airfield to the GO/NO-GO.</span></a></li>
-                            <li><a href="guide-log-de-nav.html"><strong>Preparing a nav log</strong><span>Track, variation, drift, heading, groundspeed and estimated time: the method step by step, with one leg worked out from start to finish.</span></a></li>
-                            <li><a href="guide-carburant-vfr.html"><strong>VFR fuel planning</strong><span>Taxi, trip, alternate, final reserve by day and at night: the fuel plan item by item, and the traps to avoid.</span></a></li>
-                            <li><a href="guide-notam.html"><strong>Reading a NOTAM</strong><span>Q line, fields A to G, UTC times, active areas: the NOTAM decoded field by field, and the ones not to miss.</span></a></li>
-                            <li><a href="guide-carte-vac.html"><strong>Reading a VAC chart</strong><span>Frequencies, entry points, circuit and local rules: the visual approach chart read page by page before you arrive.</span></a></li>
-                            <li><a href="guide-minima-personnels.html"><strong>Personal minima and GO/NO-GO</strong><span>Setting your own limits for ceiling, visibility, wind and runway, and keeping to them on the day.</span></a></li>
-                            <li><a href="guide-vol-ulm.html"><strong>Preparing a microlight flight</strong><span>Day VFR, 15-minute reserve, equipment and documents on board: what the French arrêté requires, paragraph by paragraph.</span></a></li>
-                            <li><a href="guide-carte-oaci.html"><strong>Reading the ICAO 1:500,000 chart</strong><span>Terrain, obstacles, aerodromes, airspace and areas: the SIA aeronautical chart read symbol by symbol.</span></a></li>
+                    </li>
+                    <li class="etape">
+                        <svg class="point-report" viewBox="0 0 24 22" aria-hidden="true"><path d="M12 2.5 21.5 19.5h-19z"/></svg>
+                        <h3>Route and airspace</h3>
+                        <ul class="cartes">
+                            <li><a href="guide-preparer-nav-vfr.html"><img src="../assets/guides/preparer-nav-vfr/vignette.webp" width="400" height="220" loading="lazy" decoding="async" alt=""><strong>Preparing a VFR flight from A to Z</strong><span>Weather, NOTAMs, route, nav log, fuel, weight and balance, performance: the steps in order, from choosing the airfield to the GO/NO-GO.</span><small>4 min read</small></a></li>
+                            <li><a href="guide-carte-oaci.html"><img src="../assets/guides/carte-oaci/vignette.webp" width="400" height="220" loading="lazy" decoding="async" alt=""><strong>Reading the ICAO 1:500,000 chart</strong><span>Terrain, obstacles, aerodromes, airspace and areas: the SIA aeronautical chart read symbol by symbol.</span><small>4 min read</small></a></li>
+                            <li><a href="guide-espaces-aeriens.html"><img src="../assets/guides/espaces-aeriens/vignette.webp" width="400" height="220" loading="lazy" decoding="async" alt=""><strong>Airspace in France</strong><span>Classes A to G, CTR, TMA, SIV, P, R and D areas: what each airspace requires from a VFR pilot, and where to read it.</span><small>4 min read</small></a></li>
+                            <li><a href="guide-rtba-azba.html"><img src="../assets/guides/rtba-azba/vignette.webp" width="400" height="220" loading="lazy" decoding="async" alt=""><strong>RTBA and AZBA areas</strong><span>The French military very low level network: where to read its activity for the day, and how to cross it safely.</span><small>4 min read</small></a></li>
+                            <li><a href="guide-hauteurs-minimales.html"><img src="../assets/guides/hauteurs-minimales/vignette.webp" width="400" height="220" loading="lazy" decoding="async" alt=""><strong>Minimum overflight heights</strong><span>500 ft over open country, 1,000 ft over crowds, and the greater heights above French built-up areas.</span><small>3 min read</small></a></li>
+                            <li><a href="guide-log-de-nav.html"><img src="../assets/guides/log-de-nav/vignette.webp" width="400" height="220" loading="lazy" decoding="async" alt=""><strong>Preparing a nav log</strong><span>Track, variation, drift, heading, groundspeed and estimated time: the method step by step, with one leg worked out from start to finish.</span><small>6 min read</small></a></li>
                         </ul>
-                    </div>
-                    <div>
-                        <h3>Knowing your aircraft</h3>
-                        <ul>
-                            <li><a href="guide-masse-centrage.html"><strong>Weight and balance</strong><span>Weights, arms, moments and envelope: the calculation for a light aircraft with a worked example, at departure and on arrival.</span></a></li>
-                            <li><a href="guide-performances-decollage.html"><strong>Takeoff and landing performance</strong><span>Pressure altitude, density altitude, weight, wind, slope and grass: reading the flight manual chart and keeping a margin.</span></a></li>
-                            <li><a href="guide-vent-traversier.html"><strong>Working out the crosswind</strong><span>Crosswind and headwind components, clock rule, gusts and tailwind: the calculation before you choose your runway.</span></a></li>
-                            <li><a href="guide-givrage-carburateur.html"><strong>Carburettor icing</strong><span>Why it appears even in mild weather, how to spot it and how to use carburettor heat.</span></a></li>
+                    </li>
+                    <li class="etape">
+                        <svg class="point-report" viewBox="0 0 24 22" aria-hidden="true"><path d="M12 2.5 21.5 19.5h-19z"/></svg>
+                        <h3>Fuel, mass and performance</h3>
+                        <ul class="cartes">
+                            <li><a href="guide-carburant-vfr.html"><img src="../assets/guides/carburant-vfr/vignette.webp" width="400" height="220" loading="lazy" decoding="async" alt=""><strong>VFR fuel planning</strong><span>Taxi, trip, alternate, final reserve by day and at night: the fuel plan item by item, and the traps to avoid.</span><small>4 min read</small></a></li>
+                            <li><a href="guide-masse-centrage.html"><img src="../assets/guides/masse-centrage/vignette.webp" width="400" height="220" loading="lazy" decoding="async" alt=""><strong>Weight and balance</strong><span>Weights, arms, moments and envelope: the calculation for a light aircraft with a worked example, at departure and on arrival.</span><small>4 min read</small></a></li>
+                            <li><a href="guide-performances-decollage.html"><img src="../assets/guides/performances-decollage/vignette.webp" width="400" height="220" loading="lazy" decoding="async" alt=""><strong>Takeoff and landing performance</strong><span>Pressure altitude, density altitude, weight, wind, slope and grass: reading the flight manual chart and keeping a margin.</span><small>3 min read</small></a></li>
+                            <li><a href="guide-vent-traversier.html"><img src="../assets/guides/vent-traversier/vignette.webp" width="400" height="220" loading="lazy" decoding="async" alt=""><strong>Working out the crosswind</strong><span>Crosswind and headwind components, clock rule, gusts and tailwind: the calculation before you choose your runway.</span><small>3 min read</small></a></li>
                         </ul>
-                    </div>
-                    <div>
-                        <h3>Airspace and rules</h3>
-                        <ul>
-                            <li><a href="guide-espaces-aeriens.html"><strong>Airspace in France</strong><span>Classes A to G, CTR, TMA, SIV, P, R and D areas: what each airspace requires from a VFR pilot, and where to read it.</span></a></li>
-                            <li><a href="guide-hauteurs-minimales.html"><strong>Minimum overflight heights</strong><span>500 ft over open country, 1,000 ft over crowds, and the greater heights above French built-up areas.</span></a></li>
-                            <li><a href="guide-nuit-aeronautique.html"><strong>Aeronautical night</strong><span>When night begins, what changes for a VFR flight, and how to work out your latest arrival time.</span></a></li>
-                            <li><a href="guide-plan-de-vol-vfr.html"><strong>The VFR flight plan</strong><span>When it is mandatory, how to fill it in item by item, file it and close it.</span></a></li>
-                            <li><a href="guide-rtba-azba.html"><strong>RTBA and AZBA areas</strong><span>The French military very low level network: where to read its activity for the day, and how to cross it safely.</span></a></li>
+                    </li>
+                    <li class="etape">
+                        <svg class="point-report" viewBox="0 0 24 22" aria-hidden="true"><path d="M12 2.5 21.5 19.5h-19z"/></svg>
+                        <h3>Before you leave: NOTAMs and flight plan</h3>
+                        <ul class="cartes">
+                            <li><a href="guide-notam.html"><img src="../assets/guides/notam/vignette.webp" width="400" height="220" loading="lazy" decoding="async" alt=""><strong>Reading a NOTAM</strong><span>Q line, fields A to G, UTC times, active areas: the NOTAM decoded field by field, and the ones not to miss.</span><small>4 min read</small></a></li>
+                            <li><a href="guide-plan-de-vol-vfr.html"><img src="../assets/guides/plan-de-vol-vfr/vignette.webp" width="400" height="220" loading="lazy" decoding="async" alt=""><strong>The VFR flight plan</strong><span>When it is mandatory, how to fill it in item by item, file it and close it.</span><small>4 min read</small></a></li>
+                            <li><a href="guide-vol-ulm.html"><img src="../assets/guides/vol-ulm/vignette.webp" width="400" height="220" loading="lazy" decoding="async" alt=""><strong>Preparing a microlight flight</strong><span>Day VFR, 15-minute reserve, equipment and documents on board: what the French arrêté requires, paragraph by paragraph.</span><small>7 min read</small></a></li>
                         </ul>
-                    </div>
-                    <div>
-                        <h3>Radio and altimeter</h3>
-                        <ul>
-                            <li><a href="guide-phraseologie-radio.html"><strong>VFR radio phraseology</strong><span>First contact, joining, readback and self-announced positions: the standard messages, word for word.</span></a></li>
-                            <li><a href="guide-transpondeur.html"><strong>The transponder</strong><span>Modes A, C and S, codes 7000, 7600, 7700 and 7500: what to set and when.</span></a></li>
-                            <li><a href="guide-calage-altimetrique.html"><strong>Altimeter setting: QNH, QFE, 1013</strong><span>Altitude, height, flight level, transition altitude and level: which setting to use, and when to change it.</span></a></li>
-                            <li><a href="guide-panne-radio.html"><strong>Radio failure in VFR</strong><span>Code 7600, continuing the flight in VMC, arriving at a controlled airfield and light signals from the tower.</span></a></li>
+                    </li>
+                    <li class="etape">
+                        <svg class="point-report" viewBox="0 0 24 22" aria-hidden="true"><path d="M12 2.5 21.5 19.5h-19z"/></svg>
+                        <h3>In flight</h3>
+                        <ul class="cartes">
+                            <li><a href="guide-phraseologie-radio.html"><img src="../assets/guides/phraseologie-radio/vignette.webp" width="400" height="220" loading="lazy" decoding="async" alt=""><strong>VFR radio phraseology</strong><span>First contact, joining, readback and self-announced positions: the standard messages, word for word.</span><small>4 min read</small></a></li>
+                            <li><a href="guide-transpondeur.html"><img src="../assets/guides/transpondeur/vignette.webp" width="400" height="220" loading="lazy" decoding="async" alt=""><strong>The transponder</strong><span>Modes A, C and S, codes 7000, 7600, 7700 and 7500: what to set and when.</span><small>3 min read</small></a></li>
+                            <li><a href="guide-calage-altimetrique.html"><img src="../assets/guides/calage-altimetrique/vignette.webp" width="400" height="220" loading="lazy" decoding="async" alt=""><strong>Altimeter setting: QNH, QFE, 1013</strong><span>Altitude, height, flight level, transition altitude and level: which setting to use, and when to change it.</span><small>4 min read</small></a></li>
+                            <li><a href="guide-givrage-carburateur.html"><img src="../assets/guides/givrage-carburateur/vignette.webp" width="400" height="220" loading="lazy" decoding="async" alt=""><strong>Carburettor icing</strong><span>Why it appears even in mild weather, how to spot it and how to use carburettor heat.</span><small>4 min read</small></a></li>
+                            <li><a href="guide-panne-radio.html"><img src="../assets/guides/panne-radio/vignette.webp" width="400" height="220" loading="lazy" decoding="async" alt=""><strong>Radio failure in VFR</strong><span>Code 7600, continuing the flight in VMC, arriving at a controlled airfield and light signals from the tower.</span><small>3 min read</small></a></li>
                         </ul>
-                    </div>
-                </div>
+                    </li>
+                    <li class="etape">
+                        <svg class="point-report" viewBox="0 0 24 22" aria-hidden="true"><path d="M12 2.5 21.5 19.5h-19z"/></svg>
+                        <h3>On arrival</h3>
+                        <ul class="cartes">
+                            <li><a href="guide-carte-vac.html"><img src="../assets/guides/carte-vac/vignette.webp" width="400" height="220" loading="lazy" decoding="async" alt=""><strong>Reading a VAC chart</strong><span>Frequencies, entry points, circuit and local rules: the visual approach chart read page by page before you arrive.</span><small>5 min read</small></a></li>
+                        </ul>
+                    </li>
+                </ol>
         </div>
             </section>
 
@@ -431,6 +442,7 @@
 <script src="../vendor/suncalc.min.js" defer></script>
 <script src="../js/accueil-france.js?v=1.0" type="module"></script>
 <script type="module" src="../js/accueil-verifs.js?v=1.0"></script>
+<script src="../js/accueil-guides.js?v=1.0" defer></script>
 <script src="../js/langue-site.js?v=1.0" defer></script>
 </body>
 </html>

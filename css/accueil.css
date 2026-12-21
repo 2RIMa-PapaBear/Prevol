@@ -207,16 +207,23 @@ a { color: var(--bleu); }
 .chiffres dt { font-family: var(--chiffre); font-weight: 500; font-size: 19px; }
 .chiffres dd { margin: 0; color: var(--encre-2); font-size: 16px; }
 
-.guides { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px clamp(24px, 4vw, 48px); margin-top: 28px; }
-.guides > div { overflow: hidden; border-radius: 10px; background: var(--papier); border: 1px solid var(--trait); }
-.guides h3 { margin: 0; padding: 8px 16px; font-size: 16px; font-weight: 600; background: var(--bandeau); border-bottom: 1px solid var(--trait); }
-.guides ul { list-style: none; margin: 0; padding: 0; }
-.guides li + li { border-top: 1px solid var(--filet); }
-.guides a { display: block; padding: 14px; text-decoration: none; color: inherit; }
-.guides a strong { display: block; font-size: 17px; font-weight: 500; color: var(--bleu); }
-.guides a span { display: block; margin-top: 3px; color: var(--encre-2); font-size: 15px; max-width: 52ch; }
-.guides a:hover strong { text-decoration: underline; text-underline-offset: 4px; }
-.guides > div:last-child:nth-child(odd) { grid-column: 1 / -1; }
+.etapes { list-style: none; margin: 32px 0 0; padding: 0; }
+.etape { position: relative; padding: 0 0 40px 52px; }
+.etape:last-child { padding-bottom: 0; }
+.etape::before, .etape::after { content: ''; position: absolute; left: 13px; top: 30px; bottom: 4px; width: 2px; background: var(--trait); }
+.etape::after { background: var(--route); transform-origin: top; }
+.etape:last-child::before, .etape:last-child::after { display: none; }
+.point-report { position: absolute; left: 0; top: 0; width: 28px; height: 26px; overflow: visible; fill: var(--route); stroke: var(--route); stroke-width: 2.2; stroke-linejoin: round; }
+.etape h3 { margin: 0 0 16px; font-size: 20px; font-weight: 700; line-height: 26px; }
+.cartes { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 16px; }
+.cartes a { display: flex; flex-direction: column; height: 100%; overflow: hidden; border: 1px solid var(--trait); border-radius: 10px; background: var(--papier); color: inherit; text-decoration: none; transition: border-color var(--vif) var(--elan), translate var(--vif) var(--elan); }
+.cartes img { display: block; width: 100%; height: auto; border-bottom: 1px solid var(--trait); background: var(--bandeau); }
+.cartes strong { padding: 12px 14px 0; font-size: 17px; font-weight: 600; line-height: 1.3; color: var(--bleu); }
+.cartes span { padding: 4px 14px 0; font-size: 14px; line-height: 1.45; color: var(--encre-2); }
+.cartes small { margin-top: auto; padding: 10px 14px 12px; font-size: 13px; color: var(--muet); }
+.cartes a:hover { border-color: var(--bleu); translate: 0 -2px; }
+.cartes a:hover strong { text-decoration: underline; text-underline-offset: 4px; }
+.cartes a:focus-visible { outline: 3px solid var(--bleu); outline-offset: 2px; }
 
 .log { background: var(--papier); border: 1px solid var(--trait); border-radius: 10px; }
 .champ { display: block; font-size: 12px; color: var(--muet); }
@@ -265,6 +272,13 @@ a { color: var(--bleu); }
 .acc-lightbox img { max-width: 94vw; max-height: 90vh; box-shadow: 0 18px 60px rgb(var(--rgb-noir) / 0.55); }
 
 @media (prefers-reduced-motion: no-preference) {
+    .etapes.anime .etape::after { scale: 1 0; transition: scale var(--ample) var(--elan); }
+    .etapes.anime .point-report { fill: var(--fond); transition: fill var(--vif) var(--elan), scale var(--vif) var(--elan); }
+    .etapes.anime .cartes li { opacity: 0; translate: 0 10px; transition: opacity var(--vif) var(--elan), translate var(--vif) var(--elan); transition-delay: calc(150ms + var(--i, 0) * 60ms); }
+    .etapes.anime .atteinte::after { scale: 1 1; transition-delay: 300ms; }
+    .etapes.anime .atteinte .point-report { fill: var(--route); scale: 1.15; }
+    .etapes.anime .atteinte.posee .point-report { scale: 1; }
+    .etapes.anime .atteinte .cartes li { opacity: 1; translate: 0 0; }
     .en-direct .point-terrain::before { animation: allumer var(--pose) var(--elan) var(--retard, 0ms) backwards; }
     .touche::after { animation: onde var(--ample) cubic-bezier(0, 0, 0, 1); }
     .en-route .helice { animation: helice 90ms linear infinite alternate; }
@@ -307,7 +321,13 @@ a { color: var(--bleu); }
     .verif-vue { grid-column: 1 / -1; }
     .carburant { max-width: none; }
     .fonctions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .guides, .communaute { grid-template-columns: minmax(0, 1fr); }
+    .communaute { grid-template-columns: minmax(0, 1fr); }
+    .etape { padding-left: 38px; }
+    .etape::before, .etape::after { left: 10px; }
+    .point-report { width: 22px; height: 20px; top: 3px; }
+    .cartes { display: flex; gap: 12px; margin-right: calc(-1 * clamp(16px, 4vw, 40px)); padding: 2px clamp(16px, 4vw, 40px) 10px 0; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: thin; }
+    .cartes li { flex: 0 0 min(78%, 300px); scroll-snap-align: start; }
+    .cartes span { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 }
 @media (max-width: 800px) {
     .tete nav > a:not(.bouton) { display: none; }
