@@ -82,3 +82,15 @@ test('relais openAIP aérodromes : recherche de 2 à 60 caractères, limite born
     equal(p('search=Rennes&limit=500').limit, 20);
     equal(p('search=Rennes').limit, 8);
 });
+
+test('metarPerime : une liste METAR de plus de 2 h ne reste pas en cache du relais', async () => {
+    const { metarPerime } = await import('../worker/index.js');
+    const json = new URL('https://aviationweather.gov/api/data/metar?ids=LFPB,LFST&format=json');
+    const maintenant = Date.UTC(2026, 11, 21, 22, 36);
+    const liste = (...h) => JSON.stringify(h.map(([hh, mm]) => ({ obsTime: Date.UTC(2026, 11, 21, hh, mm) / 1000 })));
+    equal(metarPerime(json, liste([20, 30], [18, 0]), maintenant), true);
+    equal(metarPerime(json, liste([22, 30], [18, 0]), maintenant), false);
+    equal(metarPerime(json, '[]', maintenant), false);
+    equal(metarPerime(json, 'PROXY_ERROR', maintenant), false);
+    equal(metarPerime(new URL('https://aviationweather.gov/api/data/metar?ids=LFPB&format=raw'), liste([10, 0]), maintenant), false);
+});

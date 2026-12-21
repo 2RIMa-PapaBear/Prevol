@@ -100,16 +100,20 @@ async function charger() {
         ]);
         modules = { ...vfr, ...age, ...lecture, ...nuit, textes: lectureEn?.EN };
         const awc = `https://aviationweather.gov/api/data/metar?ids=${terrains.map(x => x.icao).join(',')}&format=json`;
-        const reponse = await fetch(`${config.PROXY_URL}/?url=${encodeURIComponent(awc)}&ttl=240`, { signal: AbortSignal.timeout(12000) });
-        if (!reponse.ok) throw new Error(`HTTP ${reponse.status}`);
-        const recus = new Map();
-        for (const m of await reponse.json()) {
-            const deja = recus.get(m.icaoId);
-            if (m.rawOb && (!deja || m.obsTime > deja.obsTime)) recus.set(m.icaoId, m);
-        }
-        if (!recus.size) throw new Error('aucun METAR');
-        const maintenant = Date.now();
-        for (const x of terrains) { x.brut = recus.get(x.icao)?.rawOb ?? null; classer(x, maintenant); }
+        const lire = async (ttl) => {
+            const reponse = await fetch(`${config.PROXY_URL}/?url=${encodeURIComponent(awc)}&ttl=${ttl}`, { signal: AbortSignal.timeout(12000) });
+            if (!reponse.ok) throw new Error(`HTTP ${reponse.status}`);
+            const recus = new Map();
+            for (const m of await reponse.json()) {
+                const deja = recus.get(m.icaoId);
+                if (m.rawOb && (!deja || m.obsTime > deja.obsTime)) recus.set(m.icaoId, m);
+            }
+            if (!recus.size) throw new Error('aucun METAR');
+            const maintenant = Date.now();
+            for (const x of terrains) { x.brut = recus.get(x.icao)?.rawOb ?? null; classer(x, maintenant); }
+        };
+        await lire(240);
+        if (terrains.filter(x => x.perime).length > terrains.length / 2) await lire(60);
         etat = 'prete';
         carte.classList.add('en-direct');
         for (const x of terrains) {

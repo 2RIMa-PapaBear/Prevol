@@ -36,6 +36,17 @@ export function cibleAutorisee(cible) {
     if (h === 'nominatim.openstreetmap.org') return /^\/(search|reverse)$/.test(p) ? 'lieu' : null;
     return null;
 }
+// Une réponse METAR dont le plus récent message a plus de 2 h vient d'une copie périmée chez AviationWeather
+// (vu le 21/12/2026 : liste de 20 h 30 UTC servie à 22 h 36) : le relais la transmet sans la garder en cache.
+export const METAR_PERIME_MS = 2 * 3600e3;
+export function metarPerime(cible, corps, maintenant = Date.now()) {
+    if (!/\/api\/data\/metar$/.test(cible.pathname) || cible.searchParams.get('format') !== 'json') return false;
+    let liste;
+    try { liste = JSON.parse(corps); } catch { return false; }
+    if (!Array.isArray(liste) || !liste.length) return false;
+    const recent = Math.max(...liste.map(m => Number(m?.obsTime) * 1000 || 0));
+    return recent > 0 && maintenant - recent > METAR_PERIME_MS;
+}
 export function hoteFinalAutorise(h) {
     return HOSTS_AUTORISES.has(h) || h.endsWith('.aviationweather.gov') || h === 'www.sia.aviation-civile.gouv.fr';
 }
@@ -735,7 +746,7 @@ async function handleGet(request, env, ctx) {
         const sortie = reponse(200, corps, type);
         sortie.headers.set('X-Cache', 'MISS');
         const estPageHtml = corps.trim().startsWith('<') && !corps.toLowerCase().includes('<?xml');
-        if (!estPageHtml) {
+        if (!estPageHtml && !metarPerime(cible, corps)) {
             const aStocker = new Response(corps, {
                 headers: {
                     'Content-Type': type,
