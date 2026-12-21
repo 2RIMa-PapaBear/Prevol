@@ -20,6 +20,8 @@ const SCRIPT_CHARGEMENT = `(async () => { ${ATTENDRE('#wb-fuel-l')}
     [...document.querySelectorAll('#wb-widget input[type=number][data-key]')].filter(i => !i.hidden && !i.readOnly && !['fuel', 'burn'].includes(i.dataset.key)).slice(0, 4).forEach((i, k) => poser(i, [80, 75, 0, 10][k]));
     [...document.querySelectorAll('#wb-widget button')].find(b => b.textContent.trim() === 'Plein')?.click();
     document.querySelector('#wb-widget .wb-chart-host')?.scrollIntoView(); })()`;
+// Coche les groupes CTR, TMA et zones R, P, D de la carte régionale.
+const SCRIPT_GROUPES_ESPACES = "for (const g of ['ctr', 'tma', 'rpd']) { const cb = document.querySelector('input[data-rp-airgroup=\"' + g + '\"]'); if (cb && !cb.checked) cb.click(); }";
 const SCRIPT_TEMSI = "import('./js/temsi.js').then(m => m.openTemsiPanel())";
 const SCRIPT_VAC = (icao) => `import('./js/vac-viewer.js').then(m => m.openVac('${icao}'))`;
 
@@ -125,8 +127,8 @@ export const CAPTURES = [
       alt: 'Carte régionale de Prévol autour de Brest, couche SIGMET allumée : la zone d\'un SIGMET de turbulence sévère couvre la pointe de la Bretagne', legende: 'La carte régionale avec la couche SIGMET, le 20 décembre 2026. Le SIGMET de la FIR de Brest annonce de la turbulence sévère du sol au FL 040 sur la pointe de la Bretagne et la mer d\'Iroise : Prévol dessine sa zone.' },
 
     bandeau('guide-carte-oaci.html', nav('LFBH', 'LFBI'), 'La Rochelle et Poitiers'),
-    { guide: 'guide-carte-oaci.html', fichier: 'assets/guides/carte-oaci/carte-oaci.webp', lien: nav('LFBH', 'LFBI'), avant: [{ script: SCRIPT_CARTE }], zone: { haut: '#regional-map-panel', hauteurMax: 700 },
-      alt: 'Carte de Prévol au style de la carte OACI, avec aérodromes, obstacles et espaces aériens', legende: 'La carte de Prévol reprend les symboles de la légende OACI : aérodromes, obstacles de 300 ft sol et plus, espaces jusqu\'au FL 115.' },
+    { guide: 'guide-carte-oaci.html', fichier: 'assets/guides/carte-oaci/carte-oaci.webp', lien: nav('LFBH', 'LFBI'), avant: [{ script: SCRIPT_CARTE }, { script: SCRIPT_GROUPES_ESPACES }, { attente: 4000 }], zone: { haut: '#regional-map-panel', hauteurMax: 700 },
+      alt: 'Carte de Prévol entre La Rochelle et Poitiers, avec les CTR, les TMA, des zones R, les aérodromes et les points de report', legende: 'Les symboles aéronautiques de Prévol ont tous été refaits à la main, sur un fond de carte de l\'IGN. Ils ressemblent à ceux de la carte OACI pour se lire d\'un coup d\'œil. Ici, entre La Rochelle et Poitiers, avec les CTR, les TMA et deux zones R.' },
 
     bandeau('guide-panne-radio.html', terrain('LFST'), 'Strasbourg'),
     { guide: 'guide-panne-radio.html', fichier: 'assets/guides/panne-radio/frequences.webp', lien: terrain('LFST'), zone: { haut: '#frequencies-widget' },
