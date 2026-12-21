@@ -66,9 +66,59 @@ test('vitrine : l\'animation reprend les chiffres de la capture, reste fixe si l
     assert.match(css, /@media \(prefers-reduced-motion: no-preference\) \{[^@]*\.anime \.etape \.capture img \{ clip-path/);
     for (const [page, litres] of [['accueil.html', '43,9'], ['en/index.html', '43.9']]) {
         const html = lire(page);
-        const releve = html.slice(html.indexOf('<dl class="releve">'), html.indexOf('</dl>'));
+        const releve = html.slice(html.indexOf('<dl class="releve">')).split('</dl>')[0];
         assert.deepEqual([...releve.matchAll(/<dd>([^<]+)<\/dd>/g)].map(m => m[1].replace('&nbsp;', ' ')), ['61 NM', '37 min', '101 kt', `${litres} L`], page);
         assert.match(html, /js\/accueil-nav\.js\?v=[\d.]+" defer/, page);
+    }
+});
+
+test('vitrine : le METAR décodé est celui de la capture, lu par le décodeur de l\'appli', async () => {
+    const { lireMetar } = await import('../js/metar-lecture.js');
+    const { getCeiling } = await import('../js/metar.js');
+    const nu = (t) => t.replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim();
+    for (const [page, plafond, visi] of [['accueil.html', 'Plafond 10 000 ft', '10 km ou plus'], ['en/index.html', 'Ceiling 10,000 ft', '10 km or more']]) {
+        const html = lire(page);
+        const bloc = html.slice(html.indexOf('<div class="metar">'), html.indexOf('<figure class="capture">'));
+        const brut = [bloc.match(/<code>([^<]+)</)[1], ...[...bloc.matchAll(/<dt>([^<]+)</g)].map(m => m[1])].join(' ');
+        assert.equal(brut, 'METAR LFLU 201300Z AUTO 17012KT 9999 FEW084 BKN100 OVC140 11/08 Q0999', page);
+        assert.equal(getCeiling(brut), 100);
+        const lu = JSON.stringify(lireMetar(brut)).replace(/\u00a0/g, ' ');
+        for (const t of ['Vent du 170° à 12 nœuds', '10 km ou plus', '10 000 ft', '11 °C, point de rosée 8 °C', 'QNH 999 hPa']) assert.ok(lu.includes(t), t);
+        const dd = [...bloc.matchAll(/<dd>(.*?)<\/dd>/g)].map(m => nu(m[1]));
+        assert.deepEqual([dd[0], dd[1], dd[2], dd[4]], ['170°, 12 kt', visi, plafond, 'QNH 999 hPa'], page);
+        assert.match(html, /<b>(PRUDENCE|CAUTION)<\/b>/, page);
+    }
+});
+
+test('vitrine : la jauge de carburant suit les litres affichés', () => {
+    const css = lire('css/accueil.css');
+    const parts = [...css.matchAll(/\.jauge i:nth-child\(\d\) \{ flex: ([\d.]+); \}/g)].map(m => +m[1]);
+    assert.deepEqual(parts, [15.2, 6.3, 12.5, 10]);
+    for (const page of ['accueil.html', 'en/index.html']) {
+        const html = lire(page);
+        const bloc = html.slice(html.indexOf('<div class="carburant">'));
+        const litres = [...bloc.matchAll(/<dd>([\d.,]+)&nbsp;L<\/dd>/g)].slice(0, 5).map(m => +m[1].replace(',', '.'));
+        assert.deepEqual(litres, [...parts, 43.9], page);
+    }
+});
+
+test('Règlement (UE) 923/2012, art. 2 : la nuit affichée à Avignon vient du calcul de l\'appli', async () => {
+    const js = lire('js/accueil-soleil.js');
+    assert.match(js, /import \{ aeroNightWindow, isAeroNight \} from '\.\/nuit-aero\.js'/);
+    const lfmv = JSON.parse(lire('data/airports.json')).find(a => a.icao === 'LFMV');
+    assert.ok(js.includes(`LAT = ${lfmv.lat}, LON = ${lfmv.lon}`));
+    const engine = await import('../js/engine.js');
+    const nuit = await import('../js/nuit-aero.js');
+    assert.equal(engine.aeroNightWindow, nuit.aeroNightWindow);
+});
+
+test('vitrine : les pages du dossier en éventail', () => {
+    for (const page of ['accueil.html', 'en/index.html']) {
+        const html = lire(page);
+        const bloc = html.slice(html.indexOf('<div class="eventail">'));
+        const pages = [...bloc.matchAll(/<img src="(?:\.\.\/)?(assets\/accueil\/page-[a-z]+\.webp)" width="520" height="736" loading="lazy"[^>]*alt="[^"]+"/g)].map(m => m[1]);
+        assert.equal(pages.length, 4, page);
+        for (const f of pages) assert.ok(fs.statSync(path.join(ROOT, f)).size < 60_000, f);
     }
 });
 

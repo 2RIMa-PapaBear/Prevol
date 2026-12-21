@@ -46,7 +46,7 @@
 <link rel="preload" href="../fonts/Archivo-400-700-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="../css/fonts.css?v=1.0">
 <link rel="stylesheet" href="../css/pages.css?v=1.1">
-<link rel="stylesheet" href="../css/accueil.css?v=2.5">
+<link rel="stylesheet" href="../css/accueil.css?v=2.6">
 </head>
 <body>
 <a class="saut" href="#contenu">Skip to content</a>
@@ -79,7 +79,17 @@
                 </div>
             </div>
             <div class="hero-carte">
-                <figure class="capture"><img src="../assets/accueil/nav-carte.webp" srcset="../assets/accueil/nav-carte-760.webp 760w, ../assets/accueil/nav-carte.webp 1440w" sizes="(max-width: 920px) calc(100vw - 32px), 640px" width="1440" height="900" fetchpriority="high" decoding="async" alt="Prévol map: route from Valence to Avignon, heading 185°, 61 NM, 37 min, across the Orange CTR"></figure>
+                <div class="metar">
+                    <p class="metar-tete"><code>METAR LFLU 201300Z AUTO</code><span>Valence, the 20th at 13:00 UTC</span></p>
+                    <dl>
+                        <div><dt>17012KT</dt><dd>170°, 12&nbsp;kt</dd></div>
+                        <div><dt>9999</dt><dd>10&nbsp;km or more</dd></div>
+                        <div><dt>FEW084 BKN100 OVC140</dt><dd>Ceiling 10,000&nbsp;ft</dd></div>
+                        <div><dt>11/08</dt><dd>11&nbsp;°C, dew point 8&nbsp;°C</dd></div>
+                        <div><dt>Q0999</dt><dd>QNH 999&nbsp;hPa</dd></div>
+                    </dl>
+                </div>
+                <figure class="capture"><img src="../assets/accueil/nav-carte.webp" srcset="../assets/accueil/nav-carte-760.webp 760w, ../assets/accueil/nav-carte.webp 1440w" sizes="(max-width: 920px) calc(100vw - 32px), 640px" width="1440" height="900" fetchpriority="high" decoding="async" alt="Prévol map: route from Valence to Avignon, heading 185°, 61 NM, 37 min, across the Orange CTR"><figcaption class="verdict"><b>CAUTION</b><span>Icing risk in cloud</span></figcaption></figure>
                 <dl class="releve">
                     <div><dt>Distance</dt><dd>61&nbsp;NM</dd></div>
                     <div><dt>Flight time</dt><dd>37&nbsp;min</dd></div>
@@ -115,6 +125,16 @@
                     <p class="repere">61 NM, 37 min</p>
                     <h3>Heading, time and fuel</h3>
                     <p>With a wind from 255° at 10 kt: magnetic heading 185°, groundspeed 101 kt. You need 43.9 L, including a 30 min reserve.</p>
+                    <div class="carburant">
+                        <div class="jauge" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+                        <dl>
+                            <div><dt>Trip</dt><dd>15.2&nbsp;L</dd></div>
+                            <div><dt>Taxi and circuit entry, 15&nbsp;min</dt><dd>6.3&nbsp;L</dd></div>
+                            <div><dt>Reserve, 30&nbsp;min</dt><dd>12.5&nbsp;L</dd></div>
+                            <div><dt>Unusable</dt><dd>10&nbsp;L</dd></div>
+                            <div class="total"><dt>Total required</dt><dd>43.9&nbsp;L</dd></div>
+                        </dl>
+                    </div>
                 </div>
                 <figure class="capture"><img src="../assets/accueil/nav-calcul.webp" srcset="../assets/accueil/nav-calcul-760.webp 760w, ../assets/accueil/nav-calcul.webp 1440w" sizes="(max-width: 920px) calc(100vw - 32px), 640px" width="1440" height="900" loading="lazy" decoding="async" alt="Navigation calculation from Valence to Avignon: 61 NM, magnetic heading 185°, groundspeed 101 kt, 37 min, 43.9 L required"></figure>
             </li>
@@ -136,6 +156,12 @@
                 <figure class="capture"><img src="../assets/accueil/nav-suivi-gps.webp" srcset="../assets/accueil/nav-suivi-gps-760.webp 760w, ../assets/accueil/nav-suivi-gps.webp 1440w" sizes="(max-width: 920px) calc(100vw - 32px), 640px" width="1440" height="900" loading="lazy" decoding="async" alt="GPS tracking: aircraft on the route, groundspeed 99 kt, GPS altitude 3,000 ft, true track 183°, 16 min of flight"></figure>
             </li>
             </ol>
+            <div class="nuit" hidden>
+                <h3 class="nuit-reste"></h3>
+                <p class="nuit-detail"></p>
+                <div class="nuit-ciel" aria-hidden="true"><svg class="nuit-courbe" viewBox="0 0 720 150"></svg><span class="nuit-aube"></span><span class="nuit-debut"></span></div>
+                <p class="precision">Prévol keeps the more cautious limit: in the evening, the end of civil twilight or 30&nbsp;min after sunset, whichever comes first. Check the published times before you go.</p>
+            </div>
         </div>
     </section>
 
@@ -261,6 +287,12 @@
     <section class="final">
         <div class="cadre">
             <div>
+                <div class="eventail">
+                    <img src="../assets/accueil/page-performances.webp" width="520" height="736" loading="lazy" decoding="async" alt="Performance page of the flight file: take-off distances at Valence and landing distances at Avignon">
+                    <img src="../assets/accueil/page-log.webp" width="520" height="736" loading="lazy" decoding="async" alt="Valence to Avignon navigation log page">
+                    <img src="../assets/accueil/page-centrage.webp" width="520" height="736" loading="lazy" decoding="async" alt="Mass and balance page of the flight file, with its envelope">
+                    <img src="../assets/accueil/page-garde.webp" width="520" height="736" loading="lazy" decoding="async" alt="Cover page of the Valence to Avignon flight file">
+                </div>
                 <div><h2>Your turn to plan the next one</h2><p>No sign-up, no installation: it runs in the browser.</p></div>
                 <a class="bouton" href="../index.html">Open the app</a>
             </div>
@@ -344,7 +376,9 @@
     });
 })();
 </script>
-<script src="../js/accueil-nav.js?v=1.0" defer></script>
+<script src="../vendor/suncalc.min.js" defer></script>
+<script src="../js/accueil-nav.js?v=1.1" defer></script>
+<script type="module" src="../js/accueil-soleil.js?v=1.0"></script>
 <script src="../js/langue-site.js?v=1.0" defer></script>
 </body>
 </html>

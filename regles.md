@@ -35,7 +35,7 @@ Les références sont celles citées par le code. Celles marquées « à confirm
 
 | ID | Règle | Seuil | Référence | Fichier | Ancre |
 |---|---|---|---|---|---|
-| R12 | Nuit = la plus prudente des deux limites : min(fin du crépuscule civil, coucher + 30 min) le soir, max(aube civile, lever − 30 min) le matin | 30 min | Règlement (UE) 923/2012, art. 2 ; décision pilote 07/11/2026 | js/engine.js | `nightStart: new Date(_validDate(times.dusk) ? Math.min(times.dusk.getTime(), ss30) : ss30)` |
+| R12 | Nuit = la plus prudente des deux limites : min(fin du crépuscule civil, coucher + 30 min) le soir, max(aube civile, lever − 30 min) le matin | 30 min | Règlement (UE) 923/2012, art. 2 ; décision pilote 07/11/2026 | js/nuit-aero.js | `nightStart: new Date(_validDate(times.dusk) ? Math.min(times.dusk.getTime(), ss30) : ss30)` |
 | R13 | Bandeau, GO/NO-GO, nav et PDF lisent la même fenêtre de nuit | — | Règlement (UE) 923/2012, art. 2 ; audit 07/11, E-02 | js/flight-window.js | `const aeroStart = w.nightEnd;` |
 | R14 | Nuit aéronautique (avant l'aube comprise, ou vol prévu de nuit) : verdict NO-GO, ramené à PRUDENCE si le pilote a coché « Qualifié VFR de nuit » (Réglages) et que l'avion n'est pas limité au VFR de jour ; « fin de journée proche » seulement de jour | — | Règlement (UE) 923/2012, art. 2 ; audit 07/11, R-08 ; audit 06/12, P3-3 | js/go-nogo.js | `if (nightNow || navNight) {` |
 | R15 | Avion limité au VFR de jour par son manuel : vol de nuit signalé | — | Manuel de vol (WT9 LSA § 2.12) | js/go-nogo.js | `getActiveAircraft()?.vfrDayOnly` |

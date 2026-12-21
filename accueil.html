@@ -43,7 +43,7 @@
 <link rel="preload" href="fonts/Archivo-400-700-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="css/fonts.css?v=1.0">
 <link rel="stylesheet" href="css/pages.css?v=1.1">
-<link rel="stylesheet" href="css/accueil.css?v=2.5">
+<link rel="stylesheet" href="css/accueil.css?v=2.6">
 </head>
 <body>
 <a class="saut" href="#contenu">Aller au contenu</a>
@@ -81,7 +81,17 @@
                 </div>
             </div>
             <div class="hero-carte">
-                <figure class="capture"><img src="assets/accueil/nav-carte.webp" srcset="assets/accueil/nav-carte-760.webp 760w, assets/accueil/nav-carte.webp 1440w" sizes="(max-width: 920px) calc(100vw - 32px), 640px" width="1440" height="900" fetchpriority="high" decoding="async" alt="Carte de Prévol : route de Valence à Avignon, cap 185°, 61 NM, 37 min, à travers la CTR d'Orange"></figure>
+                <div class="metar">
+                    <p class="metar-tete"><code>METAR LFLU 201300Z AUTO</code><span>Valence, le 20 à 13&nbsp;h&nbsp;00 UTC</span></p>
+                    <dl>
+                        <div><dt>17012KT</dt><dd>170°, 12&nbsp;kt</dd></div>
+                        <div><dt>9999</dt><dd>10&nbsp;km ou plus</dd></div>
+                        <div><dt>FEW084 BKN100 OVC140</dt><dd>Plafond 10&nbsp;000&nbsp;ft</dd></div>
+                        <div><dt>11/08</dt><dd>11&nbsp;°C, rosée 8&nbsp;°C</dd></div>
+                        <div><dt>Q0999</dt><dd>QNH 999&nbsp;hPa</dd></div>
+                    </dl>
+                </div>
+                <figure class="capture"><img src="assets/accueil/nav-carte.webp" srcset="assets/accueil/nav-carte-760.webp 760w, assets/accueil/nav-carte.webp 1440w" sizes="(max-width: 920px) calc(100vw - 32px), 640px" width="1440" height="900" fetchpriority="high" decoding="async" alt="Carte de Prévol : route de Valence à Avignon, cap 185°, 61 NM, 37 min, à travers la CTR d'Orange"><figcaption class="verdict"><b>PRUDENCE</b><span>Risque de givrage en nuage</span></figcaption></figure>
                 <dl class="releve">
                     <div><dt>Distance</dt><dd>61&nbsp;NM</dd></div>
                     <div><dt>Temps de vol</dt><dd>37&nbsp;min</dd></div>
@@ -117,6 +127,16 @@
                     <p class="repere">61&nbsp;NM, 37&nbsp;min</p>
                     <h3>Le cap, le temps et l'essence</h3>
                     <p>Avec un vent du 255° pour 10&nbsp;kt&nbsp;: cap magnétique 185°, vitesse sol 101&nbsp;kt. Il faut 43,9&nbsp;L, dont 30&nbsp;min de réserve.</p>
+                    <div class="carburant">
+                        <div class="jauge" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+                        <dl>
+                            <div><dt>Trajet</dt><dd>15,2&nbsp;L</dd></div>
+                            <div><dt>Roulage et intégration, 15&nbsp;min</dt><dd>6,3&nbsp;L</dd></div>
+                            <div><dt>Réserve, 30&nbsp;min</dt><dd>12,5&nbsp;L</dd></div>
+                            <div><dt>Inutilisable</dt><dd>10&nbsp;L</dd></div>
+                            <div class="total"><dt>Total requis</dt><dd>43,9&nbsp;L</dd></div>
+                        </dl>
+                    </div>
                 </div>
                 <figure class="capture"><img src="assets/accueil/nav-calcul.webp" srcset="assets/accueil/nav-calcul-760.webp 760w, assets/accueil/nav-calcul.webp 1440w" sizes="(max-width: 920px) calc(100vw - 32px), 640px" width="1440" height="900" loading="lazy" decoding="async" alt="Calcul de navigation de Valence à Avignon : 61 NM, cap magnétique 185°, vitesse sol 101 kt, 37 min, 43,9 L requis"></figure>
             </li>
@@ -138,6 +158,12 @@
                 <figure class="capture"><img src="assets/accueil/nav-suivi-gps.webp" srcset="assets/accueil/nav-suivi-gps-760.webp 760w, assets/accueil/nav-suivi-gps.webp 1440w" sizes="(max-width: 920px) calc(100vw - 32px), 640px" width="1440" height="900" loading="lazy" decoding="async" alt="Suivi GPS : avion sur la route, vitesse sol 99 kt, altitude GPS 3 000 ft, route vraie 183°, 16 min de vol"></figure>
             </li>
             </ol>
+            <div class="nuit" hidden>
+                <h3 class="nuit-reste"></h3>
+                <p class="nuit-detail"></p>
+                <div class="nuit-ciel" aria-hidden="true"><svg class="nuit-courbe" viewBox="0 0 720 150"></svg><span class="nuit-aube"></span><span class="nuit-debut"></span></div>
+                <p class="precision">Prévol retient la limite la plus prudente&nbsp;: le soir, la fin du crépuscule civil ou 30&nbsp;min après le coucher du soleil, selon la première des deux. Vérifiez les heures publiées avant de partir.</p>
+            </div>
         </div>
     </section>
 
@@ -264,6 +290,12 @@
     <section class="final">
         <div class="cadre">
             <div>
+                <div class="eventail">
+                    <img src="assets/accueil/page-performances.webp" width="520" height="736" loading="lazy" decoding="async" alt="Page des performances du dossier de vol : distances de décollage à Valence et d'atterrissage à Avignon">
+                    <img src="assets/accueil/page-log.webp" width="520" height="736" loading="lazy" decoding="async" alt="Page du log de nav Valence-Avignon">
+                    <img src="assets/accueil/page-centrage.webp" width="520" height="736" loading="lazy" decoding="async" alt="Page de centrage du dossier de vol, avec son enveloppe">
+                    <img src="assets/accueil/page-garde.webp" width="520" height="736" loading="lazy" decoding="async" alt="Page de garde du dossier de vol Valence-Avignon">
+                </div>
                 <div><h2>À vous de tracer la prochaine</h2><p>Aucune inscription, aucune installation&nbsp;: ça tourne dans le navigateur.</p></div>
                 <a class="bouton" href="index.html">Ouvrir l'application</a>
             </div>
@@ -349,7 +381,9 @@
     });
 })();
 </script>
-<script src="js/accueil-nav.js?v=1.0" defer></script>
+<script src="vendor/suncalc.min.js" defer></script>
+<script src="js/accueil-nav.js?v=1.1" defer></script>
+<script type="module" src="js/accueil-soleil.js?v=1.0"></script>
 <script src="js/langue-site.js?v=1.0" defer></script>
 </body>
 </html>
