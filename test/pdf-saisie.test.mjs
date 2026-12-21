@@ -1,6 +1,6 @@
 import test from 'node:test';
 import { equal, deepEqual, ok } from 'node:assert/strict';
-const { creerSuiviPassages, calculerHea, encreVersAnnotation, lireHeure, ajouterMinutes, heureLocale, distNm, PDFJS_INK } = await import('../js/pdf-saisie.js');
+const { creerSuiviPassages, calculerHea, encreVersAnnotation, lireHeure, ajouterMinutes, heureLocale, distNm, PDFJS_INK, pageDuLog } = await import('../js/pdf-saisie.js');
 
 // Deux points du plan alignés nord-sud, à 20 NM l'un de l'autre.
 const A = { champ: 'log.r0.hra', code: 'AAAA', lat: 47.0, lon: -2.0 };
@@ -108,4 +108,16 @@ test('tracé au stylet → annotation Ink de pdf.js : points, segments et cadre 
 
 test('distNm : 1° de latitude ≈ 60 NM', () => {
     ok(Math.abs(distNm({ lat: 46, lon: 0 }, { lat: 47, lon: 0 }) - 60) < 0.1);
+});
+
+test('pageDuLog : première page qui porte des champs à remplir, page 1 à défaut', async () => {
+    const pdf = (pages) => ({
+        numPages: pages.length,
+        getPage: async (n) => ({ getAnnotations: async () => { if (!pages[n - 1]) throw new Error('illisible'); return pages[n - 1]; } }),
+    });
+    const champ = { fieldType: 'Tx', fieldName: 'pilote' };
+    equal(await pageDuLog(pdf([[], [champ], [champ]])), 2);
+    equal(await pageDuLog(pdf([[champ], []])), 1);
+    equal(await pageDuLog(pdf([null, [{ subtype: 'Link' }], [champ]])), 3);
+    equal(await pageDuLog(pdf([[], []])), 1);
 });

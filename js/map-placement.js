@@ -28,6 +28,11 @@ export function placementEtiquetteEtape(dxPx, dyPx, rang, largeurPx, hauteurPx) 
     return premier ? { direction: 'right', offset: [ecart, 0] } : { direction: 'left', offset: [-ecart, 0] };
 }
 
+export function rangEtiquetteDroite(dxPx, dyPx) {
+    if (Math.abs(dxPx) >= Math.abs(dyPx)) return dxPx > 0 ? 1 : 0;
+    return dyPx < 0 ? 0 : 1;
+}
+
 const _chevauche = (a, b) => a.x < b.x + b.l && b.x < a.x + a.l && a.y < b.y + b.h && b.y < a.y + a.h;
 
 // Position libre la plus proche pour une étiquette : dans le cadre de la carte, hors des boutons et des noms.

@@ -10,7 +10,7 @@
 // - tout est conservé sur l'appareil (dossier-vol.js) et réécrit dans le PDF exporté.
 import { lireDossier, majSaisie, razHeures, estChampHeure, EVT_MAJ } from './dossier-vol.js';
 import { confirmerIntegre } from './confirm-modal.js';
-import { calculerHea, encreVersAnnotation, lireHeure, heureLocale } from './pdf-saisie.js';
+import { calculerHea, encreVersAnnotation, lireHeure, heureLocale, pageDuLog } from './pdf-saisie.js';
 
 const heureLocaleMaintenant = () => heureLocale(Date.now());
 
@@ -40,7 +40,7 @@ export async function ouvrirDossierEnregistre() {
     const d = await lireDossier();
     if (!d?.blob) return false;
     const { openPdfViewer } = await import('./vac-viewer.js');
-    return openPdfViewer(d.blob, { title: d.title || '', filename: d.filename || 'dossier.pdf', icon: 'file-text', saisie: creerSaisieDossier() });
+    return openPdfViewer(d.blob, { title: d.title || '', filename: d.filename || 'dossier.pdf', icon: 'file-text', saisie: creerSaisieDossier(), pageInitiale: pageDuLog });
 }
 
 export function creerSaisieDossier() {

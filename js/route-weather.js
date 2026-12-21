@@ -5,11 +5,11 @@ import { getAirportByICAO } from './terrains.js';
 import { parseVisiToMeters, CAT_COLORS, getFlightCategory } from './core.js';
 import { greatCircleDistanceNm, trueCourseDeg } from './flight-planner.js';
 import { getDeclinationForIcao } from './magvar.js';
-import { _distToSegmentNm } from './geo.js';
+import { _distToSegmentNm, graduationsTemps, placesChevron, graduationsMinutes, branchesRepassees, distanceSegment, rayonCercles, segmentHorsCercles, contourCercle } from './geo.js';
 import { legAltitudesFor, setLegAltitude } from './leg-altitudes.js';
 import { etiquetteHtml, boutonEtiquette, CLASSE_POPUP } from './etiquette.js';
 import {
-    formatEtiquetteEtape, placementEtiquetteEtape, decalageEtiquette, partVisibleSegment, PART_VISIBLE_MIN,
+    formatEtiquetteEtape, placementEtiquetteEtape, rangEtiquetteDroite, decalageEtiquette, partVisibleSegment, PART_VISIBLE_MIN,
     directionNomTerrain, directionNomPoint, directionOpposee,
 } from './map-placement.js';
 // Rouge de la route, comme le trait au crayon sur la carte OACI (même teinte que les zones réglementées de la légende).
@@ -39,15 +39,24 @@ function _installerFiltreCrayon() {
 }
 
 // Le nom d'un point tournant ne touche ni son symbole de terrain ni la route.
-const ECART_NOM_POINT = { top: [0, -10], bottom: [0, 10], left: [-10, 0], right: [10, 0] };
+const SENS_NOM_POINT = { top: [0, -1], bottom: [0, 1], left: [-1, 0], right: [1, 0] };
+const RAYON_CERCLE_PX = 22;
+const RAYON_CERCLE_MIN_PX = 7;
+const MINUTES_PX = { ecart: 5, petit: 8, grand: 20, texte: 34, demiTexte: 9, marge: 3, pasPetit: 6, pasGrand: 8, pasTexte: 13 };
+const CHEVRON_ECART_PX = 16;
+const CHEVRON_DEMI_PX = 7;
+const CHEVRON_ECART_RETOUR_PX = 50;
 const BOUTONS_SEULS = '.leaflet-control, .basemap-floating, .gps-map-cluster';
 // Ce qu'une étiquette d'étape ne doit pas recouvrir : les boutons de la carte et les noms de terrains.
-const BOUTONS_CARTE = `${BOUTONS_SEULS}, .free-wp-label, .route-dep-label, .route-arr-label`;
+const BOUTONS_CARTE = `${BOUTONS_SEULS}, .free-wp-label, .route-dep-label, .route-arr-label, .route-minute`;
 const ZOOM_NOMS_TERRAINS_MAX = 7;
 const EDITEUR_MARGE_BOUTONS_PX = 52;
 const EDITEUR_LARGEUR_MIN_PX = 160;
 
 let _routeLayer = null;
+let _graduationLayer = null;
+let _graduationsBranches = [];
+let _minutesLayer = null;
 let _routeMarkers = [];
 let _waypointMarkers = [];
 let _routeChevrons = [];
@@ -67,6 +76,87 @@ export function diversionSegment(routePoints, diversionIcao, coordsOf) {
     const c = coordsOf(code);
     if (!c || !Number.isFinite(c.lat) || !Number.isFinite(c.lon)) return null;
     return { from: [dest[0], dest[1]], to: [c.lat, c.lon], destIcao: String(dest[2] || '').toUpperCase(), icao: code };
+}
+export function vitesseSolBranche(plan, rang, de, vers) {
+    const code = (p) => String(p?.icao ?? p ?? '').toUpperCase();
+    const leg = Array.isArray(plan?.legs) && plan.legs.length ? plan.legs[rang] : rang === 0 ? plan : null;
+    if (!leg || code(leg.from) !== code(de) || code(leg.to) !== code(vers)) return null;
+    return leg.groundSpeed > 0 ? leg.groundSpeed : null;
+}
+function _pixelsRoute(map, points) {
+    return points.map((p) => { const q = map.latLngToLayerPoint([p[0], p[1]]); return [q.x, q.y]; });
+}
+function _dessinerMinutes(map, px, rayon) {
+    if (!_graduationLayer || !_minutesLayer) return;
+    const branches = _graduationsBranches.map((fractions, i) => graduationsMinutes(px, i, fractions, rayon, MINUTES_PX));
+    _graduationLayer.setLatLngs(branches.flatMap((b) => b.traits).map((t) => t.map((p) => map.layerPointToLatLng(p))));
+    const cadre = map.getContainer().getBoundingClientRect();
+    const demi = MINUTES_PX.demiTexte;
+    const noms = [...map.getContainer().querySelectorAll('.free-wp-label, .route-dep-label, .route-arr-label')]
+        .map((e) => e.getBoundingClientRect()).filter((r) => r.width > 0);
+    const poses = [];
+    _minutesLayer.clearLayers();
+    for (const t of branches.flatMap((b) => b.textes)) {
+        const q = map.layerPointToContainerPoint([t.x, t.y]);
+        const x = q.x + cadre.left, y = q.y + cadre.top;
+        if (noms.some((r) => x > r.left - demi && x < r.right + demi && y > r.top - demi && y < r.bottom + demi)) continue;
+        if (poses.some((p) => Math.hypot(p[0] - t.x, p[1] - t.y) < MINUTES_PX.pasTexte - 1)) continue;
+        poses.push([t.x, t.y]);
+        L.marker(map.layerPointToLatLng([t.x, t.y]), {
+            icon: L.divIcon({
+                className: 'route-minute-pin',
+                iconSize: [0, 0],
+                html: `<span class="route-minute" style="transform: translate(-50%, -50%) rotate(${t.angle.toFixed(1)}deg);">${t.minute}</span>`,
+            }),
+            interactive: false,
+            keyboard: false,
+            zIndexOffset: -400,
+        }).addTo(_minutesLayer);
+    }
+}
+function _placerChevrons() {
+    const map = _lastMap;
+    if (!map?._loaded || !_routeChevrons.length) return;
+    const px = _pixelsRoute(map, _lastRoutePoints);
+    const rayon = rayonCercles(px, RAYON_CERCLE_PX, RAYON_CERCLE_MIN_PX);
+    const cadre = map.getContainer().getBoundingClientRect();
+    const boites = [...map.getContainer().querySelectorAll('.route-leg-olive, .free-wp-label, .route-dep-label, .route-arr-label, .route-minute, .diversion-lbl')]
+        .map((e) => e.getBoundingClientRect()).filter((r) => r.width > 0);
+    const traits = _graduationsBranches.flatMap((f, i) => graduationsMinutes(px, i, f, rayon, MINUTES_PX).traits);
+    const degage = (p) => {
+        if (traits.some(([u, v]) => distanceSegment(p, u, v) < CHEVRON_DEMI_PX + 2)) return false;
+        const q = map.layerPointToContainerPoint(p);
+        const x = q.x + cadre.left, y = q.y + cadre.top;
+        return !boites.some((r) => x > r.left - CHEVRON_DEMI_PX && x < r.right + CHEVRON_DEMI_PX
+            && y > r.top - CHEVRON_DEMI_PX && y < r.bottom + CHEVRON_DEMI_PX);
+    };
+    _routeChevrons.forEach((m, i) => {
+        const ecarts = branchesRepassees(px, i) ? [CHEVRON_ECART_PX, CHEVRON_ECART_RETOUR_PX] : [CHEVRON_ECART_PX];
+        const place = ecarts.flatMap((e) => placesChevron(px, i, rayon, e, CHEVRON_DEMI_PX)).find(degage);
+        m.setOpacity(place ? 1 : 0);
+        if (place) m.setLatLng(map.layerPointToLatLng(place));
+    });
+}
+function _ajusterTrace() {
+    const map = _lastMap;
+    if (!map || !_routeLayer || _lastRoutePoints.length < 2) return;
+    const px = _pixelsRoute(map, _lastRoutePoints);
+    const rayon = rayonCercles(px, RAYON_CERCLE_PX, RAYON_CERCLE_MIN_PX);
+    const centres = px.filter((p, i) => px.findIndex((q) => Math.hypot(p[0] - q[0], p[1] - q[1]) < 1) === i);
+    const traits = px.slice(1).flatMap((p, i) => segmentHorsCercles(px[i], p, centres, rayon));
+    const versCarte = (ligne) => ligne.map(([x, y]) => map.layerPointToLatLng([x, y]));
+    _routeLayer.setLatLngs([...traits, ...centres.map((c) => contourCercle(c, rayon))].map(versCarte));
+    for (const m of [..._routeMarkers, ..._waypointMarkers]) {
+        const nom = m.getTooltip?.();
+        const sens = SENS_NOM_POINT[nom?.options.direction];
+        if (!sens || !m._nomRoute) continue;
+        nom.options.offset = L.point(sens[0] * rayon, sens[1] * rayon);
+        nom.update();
+    }
+    document.dispatchEvent(new CustomEvent('cercles-route', { detail: { rayon } }));
+    _dessinerMinutes(map, px, rayon);
+    _placerChevrons();
+    _drawDiversion(map, _lastRoutePoints);
 }
 function _clearDiversion(map) {
     _diversionLayers.forEach(l => { try { (map || _lastMap)?.removeLayer(l); } catch { } });
@@ -91,7 +181,11 @@ function _drawDiversion(map, routePoints) {
     if (info?.magHeading != null) parts.push(`${String(info.magHeading).padStart(3, '0')}°`);
     if (info?.timeMin != null) parts.push(`${info.timeMin} min`);
     if (info?.fuelL != null) parts.push(`${info.fuelL} L`);
-    const line = L.polyline([seg.from, seg.to], {
+    const [depuis, vers] = _pixelsRoute(map, [seg.from, seg.to]);
+    const rayon = rayonCercles(_pixelsRoute(map, routePoints), RAYON_CERCLE_PX, RAYON_CERCLE_MIN_PX);
+    const trait = segmentHorsCercles(depuis, vers, _pixelsRoute(map, routePoints), rayon)
+        .map((ligne) => ligne.map(([x, y]) => map.layerPointToLatLng([x, y])));
+    const line = L.polyline(trait, {
         color: '#F59E0B', weight: 3, opacity: 0.95, dashArray: '8,7', lineCap: 'round', interactive: false,
     }).addTo(map);
     const mid = [(seg.from[0] + seg.to[0]) / 2, (seg.from[1] + seg.to[1]) / 2];
@@ -161,34 +255,41 @@ export async function showRouteWeather(map, fromIcao, toIcao, opts = {}) {
         if (lat != null && lon != null) routePoints.push([lat, lon, icao]);
     }
     if (routePoints.length < 2) { _clearRoute(map); return; }
-    // Trait au crayon de bois (mine graphite), gradué tous les 10 NM, comme sur la carte papier.
     _installerFiltreCrayon();
     _routeLayer = L.polyline(routePoints.map(p => [p[0], p[1]]), {
         color: ROUTE_CRAYON,
         weight: 4,
         opacity: 1,
         className: 'route-crayon',
+        smoothFactor: 0,
+        interactive: false,
     }).addTo(map);
+    _graduationLayer = L.polyline([], {
+        color: ROUTE_CRAYON,
+        weight: 2.6,
+        opacity: 1,
+        className: 'route-crayon route-graduations',
+        smoothFactor: 0,
+        interactive: false,
+    }).addTo(map);
+    _minutesLayer = L.layerGroup().addTo(map);
+    _graduationsBranches = [];
     window.__routePts = routePoints.map(p => [p[0], p[1]]);
     document.dispatchEvent(new CustomEvent('route-drawn'));
     const _toRad = Math.PI / 180;
-    const CHEV_SPACING_NM = 10, CHEV_EXCL_NM = 2.5;
     const distNm = (lat1, lon1, lat2, lon2) => Math.hypot(
         (lat2 - lat1) * 60,
         (lon2 - lon1) * 60 * Math.cos((lat1 + lat2) / 2 * _toRad),
     );
     _routeChevrons = [];
-    // Graduation des 10 NM (trait perpendiculaire) suivie d'une pointe dans le sens du vol, au même crayon que la
-    // route. Une branche trop courte pour une graduation garde une pointe seule.
-    const marque = (lat, lon, deg, graduation) => {
-        const d = (graduation ? 'M6 1 V13 ' : '') + 'M9.5 2.5 L15.5 7 L9.5 11.5';
+    const poserChevron = (lat, lon, deg) => {
         _routeChevrons.push(L.marker([lat, lon], {
             icon: L.divIcon({
                 className: 'route-chev-pin',
                 iconSize: [0, 0],
-                html: `<svg class="route-chev" style="transform: rotate(${deg.toFixed(1)}deg);" width="20" height="14" viewBox="0 0 20 14">`
+                html: `<svg class="route-chev" style="transform: rotate(${deg.toFixed(1)}deg);" width="14" height="14" viewBox="0 0 14 14">`
                     + `<g fill="none" stroke-linecap="round" stroke-linejoin="round" filter="url(#${FILTRE_CRAYON_ID})">`
-                    + `<path d="${d}" stroke="${ROUTE_CRAYON}" stroke-width="2.6"/>`
+                    + `<path d="M4 2.5 L10 7 L4 11.5" stroke="${ROUTE_CRAYON}" stroke-width="2.6"/>`
                     + `</g></svg>`,
             }),
             interactive: false,
@@ -196,27 +297,15 @@ export async function showRouteWeather(map, fromIcao, toIcao, opts = {}) {
             zIndexOffset: -400,
         }).addTo(map));
     };
-    const loin = (lat, lon) => !routePoints.some(w => distNm(lat, lon, w[0], w[1]) < CHEV_EXCL_NM);
     for (let i = 0; i + 1 < routePoints.length; i++) {
         const a = routePoints[i], b = routePoints[i + 1];
         const lenNm = distNm(a[0], a[1], b[0], b[1]);
-        if (lenNm < 2 * CHEV_EXCL_NM + 0.5) continue;
         const pa = map.latLngToLayerPoint([a[0], a[1]]);
         const pb = map.latLngToLayerPoint([b[0], b[1]]);
         const deg = Math.atan2(pb.y - pa.y, pb.x - pa.x) * 180 / Math.PI;
-        const auPoint = (dNm) => [a[0] + (b[0] - a[0]) * dNm / lenNm, a[1] + (b[1] - a[1]) * dNm / lenNm];
-        let poses = 0;
-        for (let d = CHEV_SPACING_NM; d <= lenNm - CHEV_EXCL_NM; d += CHEV_SPACING_NM) {
-            const [clat, clon] = auPoint(d);
-            if (!loin(clat, clon)) continue;
-            marque(clat, clon, deg, true);
-            poses++;
-        }
-        if (!poses) {
-            // Au tiers de la branche : le milieu porte déjà l'étiquette cap / distance.
-            const [clat, clon] = auPoint(Math.max(CHEV_EXCL_NM + 0.2, lenNm / 3));
-            if (loin(clat, clon)) marque(clat, clon, deg, false);
-        }
+        const graduations = graduationsTemps(lenNm, vitesseSolBranche(state._lastNavPlan?.plan, i, a[2], b[2]));
+        _graduationsBranches.push(graduations.map((d) => d / lenNm));
+        poserChevron(a[0], a[1], deg);
     }
     const isBoucle = fromIcao.toUpperCase() === toIcao.toUpperCase();
     // Vecteur est/nord, en NM, d'un point de la route vers un autre.
@@ -226,15 +315,15 @@ export async function showRouteWeather(map, fromIcao, toIcao, opts = {}) {
     const nomArrivee = isBoucle
         ? directionOpposee(nomDepart)
         : directionNomTerrain(...vecteur(routePoints[dernier], routePoints[dernier - 1]));
-    _addRouteEndpoint(map, fromLat, fromLon, fromIcao, true, false, nomDepart);
-    _addRouteEndpoint(map, toLat, toLon, toIcao, false, isBoucle, nomArrivee);
+    _addRouteEndpoint(map, fromLat, fromLon, fromIcao, true, nomDepart);
+    _addRouteEndpoint(map, toLat, toLon, toIcao, false, nomArrivee);
     const isFr = state.lang === 'fr';
     _waypointMarkers = routePoints.slice(1, -1).map((p, rangPoint) => {
         const isFreeWp = !!getAirportByICAO(p[2])?.freeWp;
         const apt = getAirportByICAO(p[2]);
         const name = apt?.name && apt.name !== p[2] ? apt.name : null;
         const marker = L.circleMarker([p[0], p[1]], {
-            radius: 5, color: '#FBBF24', weight: 2, fillColor: '#FBBF24', fillOpacity: 0.4,
+            radius: 12, stroke: false, fillOpacity: 0,
         }).addTo(map).bindPopup(etiquetteHtml({
             couleur: '#FBBF24', type: isFr ? 'Point tournant' : 'Waypoint',
             nom: escapeHtml(name || p[2]), sousNom: name && name !== p[2] ? escapeHtml(p[2]) : '',
@@ -247,22 +336,26 @@ export async function showRouteWeather(map, fromIcao, toIcao, opts = {}) {
                 {
                     permanent: true,
                     direction,
-                    offset: ECART_NOM_POINT[direction],
                     className: 'free-wp-label',
                     interactive: true,
                 });
+            marker._nomRoute = true;
         }
         return marker;
     });
     _mountWaypointPopupActions(map);
     _lastMap = map;
     _lastRoutePoints = routePoints;
+    if (!map._cerclesRouteLies) {
+        map._cerclesRouteLies = true;
+        map.on('zoomend', _ajusterTrace);
+    }
+    _ajusterTrace();
     _drawLegLabels(map, routePoints);
-    _drawDiversion(map, routePoints);
     const fitKey = routePoints.map(p => p[2]).join('>');
     if (fitKey !== _lastFitKey) {
         _lastFitKey = fitKey;
-        map.fitBounds(_routeLayer.getBounds(), { padding: [40, 40], maxZoom: 10 });
+        map.fitBounds(L.latLngBounds(routePoints.map(p => [p[0], p[1]])), { padding: [40, 40], maxZoom: 10 });
     }
 
     if (!opts.skipMetars) {
@@ -378,20 +471,16 @@ function _mountWaypointPopupActions(map) {
     });
 }
 
-function _addRouteEndpoint(map, lat, lon, icao, isStart, ring = false, direction = 'right') {
+function _addRouteEndpoint(map, lat, lon, icao, isStart, direction = 'right') {
     const marker = L.circleMarker([lat, lon], {
-        radius: ring ? 15 : 11,
-        fillColor: isStart ? '#4ADE80' : '#EF4444',
-        color: '#fff',
-        weight: 3,
-        opacity: 1,
-        fillOpacity: ring ? 0.25 : 0.9,
+        radius: 0, stroke: false, fillOpacity: 0, interactive: false,
     }).addTo(map);
     marker.bindTooltip(escapeHtml(icao), {
         permanent: true,
         direction,
         className: isStart ? 'route-dep-label' : 'route-arr-label',
     });
+    marker._nomRoute = true;
     _routeMarkers.push(marker);
 }
 
@@ -477,7 +566,7 @@ function _placerEtiquetteEtape(map, item) {
         el.classList.add(`rll-fmt-${format}`);
     }
     el.classList.toggle('rll-ouvert', brut === 'cap' && item.ouvert);
-    const place = placementEtiquetteEtape(dx, dy, item.rang, el.offsetWidth, el.offsetHeight);
+    const place = placementEtiquetteEtape(dx, dy, rangEtiquetteDroite(dx, dy), el.offsetWidth, el.offsetHeight);
     tip.options.direction = place.direction;
     tip.options.offset = place.offset;
     tip.update();
@@ -500,7 +589,8 @@ function _ecarterEtiquetteEtape(map, item, autres) {
     const obstacles = [
         ...cadre.querySelectorAll(BOUTONS_CARTE),
         ...autres.map(o => o.marker.getTooltip?.()?.getElement?.()).filter(Boolean),
-    ].map(versRect).filter(o => o.l > 0 && o.h > 0);
+    ].map(versRect).filter(o => o.l > 0 && o.h > 0
+        && Math.abs(o.x + o.l / 2 - ancre.x) < 200 && Math.abs(o.y + o.h / 2 - ancre.y) < 200);
     const { direction, offset } = item.place;
     const sens = direction === 'top' ? -1 : direction === 'bottom' ? 1 : 0;
     const { dx, dy } = decalageEtiquette(versRect(el), { l: cr.width, h: cr.height }, obstacles, sens);
@@ -527,6 +617,7 @@ function _majEtiquettesEtapes() {
     _majNomsTerrains(map);
     _legLabelItems.forEach(item => _placerEtiquetteEtape(map, item));
     _legLabelItems.forEach((item, i) => _ecarterEtiquetteEtape(map, item, _legLabelItems.slice(0, i)));
+    _placerChevrons();
 }
 
 function _drawLegLabels(map, routePoints) {
@@ -704,6 +795,15 @@ function _clearRoute(map) {
         map.removeLayer(_routeLayer);
         _routeLayer = null;
     }
+    if (_graduationLayer && map) {
+        map.removeLayer(_graduationLayer);
+        _graduationLayer = null;
+    }
+    if (_minutesLayer && map) {
+        map.removeLayer(_minutesLayer);
+        _minutesLayer = null;
+    }
+    _graduationsBranches = [];
     window.__routePts = null;
     if (typeof document !== 'undefined') document.dispatchEvent(new CustomEvent('route-drawn'));
     _routeChevrons.forEach(m => map.removeLayer(m));

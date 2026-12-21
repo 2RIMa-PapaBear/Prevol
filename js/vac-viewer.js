@@ -277,7 +277,7 @@ export function getVacConsultedTs(icao) {
 // ou téléchargé. Avec `saisie` (voir pdf-saisie-ui.js), les champs du PDF se remplissent et l'on écrit
 // au stylet ; impression et téléchargement prennent alors le PDF rempli.
 // Renvoie false si pdf.js n'a pas pu lire le document : l'appelant garde alors son mode d'ouverture habituel.
-export async function openPdfViewer(blob, { title = '', subtitle = '', filename = 'document.pdf', icon = 'file-text', saisie = null } = {}) {
+export async function openPdfViewer(blob, { title = '', subtitle = '', filename = 'document.pdf', icon = 'file-text', saisie = null, pageInitiale = null } = {}) {
     const isFr = state.lang === 'fr';
     let pdf = null, lib = null;
     try {
@@ -298,7 +298,7 @@ export async function openPdfViewer(blob, { title = '', subtitle = '', filename 
         annotationMode: couche ? lib.AnnotationMode.DISABLE : undefined,
     });
     _ui.pdf = pdf;
-    await _showPage(1);
+    await _showPage(pageInitiale ? await pageInitiale(pdf).catch(() => 1) : 1);
     return true;
 }
 export function pdfViewerOuvert() { return !!_ui; }

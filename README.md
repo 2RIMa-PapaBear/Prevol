@@ -419,6 +419,13 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 ## Journal des versions
 <!-- Journal régénéré automatiquement par scripts/update-docs.mjs à chaque `npm run pub`. -->
 <!-- debut journal -->
+- **2026-12-21** — Carte régionale et carte de vol PDF : route cerclée à chaque point, minutes de vol graduées à gauche, une flèche par branche ; le bouton…
+- **2026-12-21** — Nouveau guide : Lire la carte OACI au 1/500 000
+- **2026-12-21** — AIRAC: fréquences eAIP + sup AIP (2026-12-21)
+- **2026-12-21** — Relais météo : une erreur d'aviationweather.gov n'est servie que si les deux demandes échouent
+- **2026-12-21** — openAIP: maj automatique espaces (exports) (2026-12-21)
+- **2026-12-21** — openAIP: fréquences eAIP + radio-points + sup AIP (2026-12-21)
+- **2026-12-21** — Bump the actions group with 3 updates
 - **2026-12-21** — Profil d'élévation et vue 3D : nuages dessinés en boules grises à la manière de Windy, posés sur l'altitude de leur couche ; cumulus en…
 - **2026-12-21** — Relais météo : deuxième demande à aviationweather.gov sans réponse au bout de 0,8 s, la première réponse arrivée est servie
 - **2026-12-20** — Dégagements : le bloc des terrains de déroutement s'appelle « Dégagements » en français, à l'écran comme dans le dossier PDF (il…
@@ -427,15 +434,8 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 - **2026-12-20** — Discord : un seul fil par semaine, le vendredi 18 h
 - **2026-12-20** — Première visite : les terrains de France et des pays voisins sont chargés d'abord, le reste du monde en arrière-plan
 - **2026-12-20** — Accueil : bouton Discord en haut de page, pour rejoindre le serveur en un clic
-- **2026-12-20** — Nouveau guide : Préparer un vol ULM
-- **2026-12-20** — Guide METAR : décodeur de message à coller ; page « Installer Prévol » ; titres et liens des guides revus ; garanties et éditeur sur…
-- **2026-12-20** — Piste en service : choisie sur le moindre vent arrière, rafales et variation comprises ; rose des vents sans la flèche du vent, la manche à…
-- **2026-12-20** — Nouveau guide : Lire un SIGMET et un GAMET
-- **2026-12-20** — Accueil : le suivi du vol en direct mis en avant, avec des captures sur téléphone et tablette
-- **2026-12-20** — Accueil : la page suit une nav Valence-Avignon de bout en bout, avec six captures de l'appli au même format
-- **2026-12-20** — Annonce Discord : un fil par semaine pour les données aéronautiques, le vendredi à 18 h
 <!-- fin journal -->
-<!-- docs:lastSha=b28303831c40d92f499e45e0ac064a3516bbb195 -->
+<!-- docs:lastSha=27e17a6cde51599f31dc4204d13679c118e0e89a -->
 
 
 

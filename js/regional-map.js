@@ -174,6 +174,14 @@ function _ensureMapReady(lat, lon) {
             }
             if (lateMounted) window.dispatchEvent(new CustomEvent('route-changed'));
 
+            document.addEventListener('cercles-route', (e) => {
+                for (const [code, wp] of _freeWaypoints) {
+                    const nom = wp.marker?.getTooltip();
+                    if (!nom) continue;
+                    nom.options.offset = L.point(_freeWpInPlan(code) ? e.detail.rayon : 0, 0);
+                    nom.update();
+                }
+            });
             _runwayLayer = L.layerGroup().addTo(_map);
             _neighborRunwayLayer = L.layerGroup();
             _map.on('zoomend', _updateRunwayVisibility);

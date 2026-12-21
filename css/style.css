@@ -1079,9 +1079,16 @@ body.mode-local #alternates-container { display: none !important; }
 .rpd-lab-trait line { stroke: var(--rpd-trait, var(--rouge-600)); stroke-width: 1.6; stroke-linecap: round; }
 .rpd-lab-trait circle { fill: var(--rpd-trait, var(--rouge-600)); stroke: var(--blanc); stroke-width: 1; }
 .route-chev-pin { pointer-events: none; }
+.route-minute-pin { pointer-events: none; }
+.route-minute {
+    position: absolute; left: 0; top: 0;
+    color: var(--route-crayon); font-family: 'Patrick Hand', 'Segoe Print', 'Ink Free', cursive;
+    font-size: var(--fs-sous); font-weight: 700; line-height: 1; white-space: nowrap;
+    text-shadow: 0 0 2px var(--blanc), 0 0 2px var(--blanc), 0 0 3px var(--blanc), 0 0 3px var(--blanc);
+}
 /* Route au crayon de bois : grain du papier et bord tremblé (filtre SVG posé par route-weather.js). */
 .leaflet-overlay-pane path.route-crayon { filter: url(#prevol-crayon); }
-.route-chev { display: block; margin: -7px 0 0 -6px; transform-origin: 6px 7px; }
+.route-chev { display: block; margin: -7px 0 0 -7px; transform-origin: 7px 7px; }
 .siv-lab {
     position: absolute; left: 0; top: 0; transform-origin: 0 0;
     display: flex; flex-direction: column; align-items: flex-start;

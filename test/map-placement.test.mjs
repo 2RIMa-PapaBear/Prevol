@@ -1,7 +1,7 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-    formatEtiquetteEtape, placementEtiquetteEtape, decalageEtiquette, partVisibleSegment, PART_VISIBLE_MIN, regrouperProches, monteeGroupe,
+    formatEtiquetteEtape, placementEtiquetteEtape, rangEtiquetteDroite, decalageEtiquette, partVisibleSegment, PART_VISIBLE_MIN, regrouperProches, monteeGroupe,
     directionNomTerrain, directionNomPoint, directionOpposee,
 } from '../js/map-placement.js';
 import { blocEtapeLignes } from '../js/route-weather.js';
@@ -160,4 +160,12 @@ describe('noms de terrains', () => {
         assert.equal(directionOpposee('left'), 'right');
         assert.equal(directionOpposee('top'), 'bottom');
     });
+});
+
+test('étiquette d\'étape : toujours à droite du vol, les minutes étant à gauche', () => {
+    const cote = (dx, dy) => placementEtiquetteEtape(dx, dy, rangEtiquetteDroite(dx, dy), 90, 37).direction;
+    assert.equal(cote(100, 0), 'bottom');
+    assert.equal(cote(-100, 0), 'top');
+    assert.equal(cote(0, -100), 'right');
+    assert.equal(cote(0, 100), 'left');
 });

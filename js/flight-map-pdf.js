@@ -5,7 +5,9 @@ const M = 16;
 const HDR_H = 30;
 const LEG_H = 15;
 const TILE = 256;
+const MINUTES_PT = { ecart: 2, petit: 3, grand: 7, texte: 14, demiTexte: 3.8, marge: 1, pasPetit: 2.5, pasGrand: 4, pasTexte: 6 };
 
+import { graduationsTemps, placesChevron, graduationsMinutes, branchesRepassees, distanceSegment, rayonCercles, segmentHorsCercles } from './geo.js';
 import { radionavFreqText, radionavTraces, RADIONAV_VB } from './oaci-radionav.js';
 import { ROSE_KINDS, roseVorGeometrie, declinaisonGeomag } from './rose-vor.js';
 import { oaciSymbolDrawPdf, _oaciEtiquettesAGauche } from './oaci-symbols.js';
@@ -617,7 +619,8 @@ function _oaciLabel3(doc, p, x, y, gauche = false, mesure = false) {
     const lh = [6.0, 4.9, 4.9], pad = 0.8;
     const H = lh.slice(0, lines.length).reduce((a, b2) => a + b2, 0) + pad;
     const W = w + 2 * pad;
-    const bx = gauche ? x - 4.2 - W : x + 4.2, byBot = y - 4.2;
+    const ecart = p.ecart ?? 4.2;
+    const bx = gauche ? x - ecart - W : x + ecart, byBot = y - ecart;
     if (mesure) return { w: W, h: H, x: bx, y: byBot - H };
     doc.setGState(new doc.GState({ opacity: 0.8 }));
     doc.setFillColor(255, 255, 255);
@@ -800,8 +803,11 @@ export function drawFlightMapPage(doc, d) {
     _obstaclesPdf(doc, d.obstacles, xy, map);
     for (const t of d.trianglesIfr || []) _triangleIfrPdf(doc, t, xy);
     for (const n of d.navaids || []) if (ROSE_KINDS.includes(n.kind)) _roseVorPdf(doc, n, xy);
-    const rp = (d.route || []).filter((p) => Number.isFinite(p.lat) && Number.isFinite(p.lon));
+    const rp = (d.route || []).filter((p) => Number.isFinite(p.lat) && Number.isFinite(p.lon)).map((p) => ({ ...p }));
     const rPts = rp.map((p) => xy(p.lat, p.lon));
+    const rayonPt = rayonCercles(rPts, 11, 5);
+    const ecartPt = Math.max(4.2, rayonPt * 0.75);
+    for (const p of rp) p.ecart = ecartPt;
     const place = _makePlacer();
     // Deux terrains à moins de 10 NM : l'étiquette du plus à l'ouest passe en haut à gauche (comme sur la carte).
     const terrainsOaci = [...rp, ...(d.alternates || [])].filter((p) => p.oaci && p.code
@@ -811,7 +817,7 @@ export function drawFlightMapPage(doc, d) {
         // Les terrains, leurs étiquettes et les radiophares restent dégagés : les symboles se posent autour.
         const occupes = [...rp, ...(d.alternates || []), ...(d.navaids || [])]
             .filter((p) => Number.isFinite(p.lat) && Number.isFinite(p.lon))
-            .map((p) => { const [x, y] = xy(p.lat, p.lon); return { left: x - 5, top: y - 5, w: 10, h: 10 }; });
+            .map((p) => { const [x, y] = xy(p.lat, p.lon); const r = p.ecart ? rayonPt : 5; return { left: x - r, top: y - r, w: 2 * r, h: 2 * r }; });
         for (const p of terrainsOaci) {
             const [x, y] = xy(p.lat, p.lon);
             const tag = p.diversion ? (isFr ? 'dégagement' : 'alternate') : (p.pose ? (p.touch ? 'T&G' : (isFr ? 'posé' : 'stop')) : null);
@@ -830,37 +836,53 @@ export function drawFlightMapPage(doc, d) {
         for (const [w, col] of [[2.6, [255, 255, 255]], [1.4, ROUTE]]) {
             doc.setDrawColor(...col);
             doc.setLineWidth(w);
-            const seg = [];
             for (let i = 1; i < rPts.length; i++) {
-                seg.push([rPts[i][0] - rPts[i - 1][0], rPts[i][1] - rPts[i - 1][1]]);
+                for (const [u, v] of segmentHorsCercles(rPts[i - 1], rPts[i], rPts, rayonPt)) {
+                    doc.lines([[v[0] - u[0], v[1] - u[1]]], u[0], u[1], [1, 1], 'S', false);
+                }
             }
-            doc.lines(seg, rPts[0][0], rPts[0][1], [1, 1], 'S', false);
+            for (const [x, y] of rPts) doc.circle(x, y, rayonPt, 'S');
         }
-        const CHEV_SPACING_NM = 10, CHEV_EXCL_NM = 2.5;
+        const chiffres = [];
         for (let i = 0; i + 1 < rp.length; i++) {
             const a = rp[i], b = rp[i + 1];
             const lenNm = _distNm(a, b);
-            if (lenNm < 2 * CHEV_EXCL_NM + 0.5) continue;
+            const graduations = graduationsTemps(lenNm, b.gsKt);
+            const { traits, textes } = graduationsMinutes(rPts, i, graduations.map((dNm) => dNm / lenNm), rayonPt, MINUTES_PT);
+            doc.setDrawColor(...ROUTE);
+            doc.setLineWidth(0.9);
+            for (const [u, v] of traits) {
+                doc.lines([[v[0] - u[0], v[1] - u[1]]], u[0], u[1], [1, 1], 'S', false);
+                place.marquer({ x: Math.min(u[0], v[0]) - 0.5, y: Math.min(u[1], v[1]) - 0.5, w: Math.abs(v[0] - u[0]) + 1, h: Math.abs(v[1] - u[1]) + 1 });
+            }
+            doc.setFont('helvetica', 'bold');
+            doc.setFontSize(6.5);
+            for (const t of textes) {
+                if (chiffres.some((q) => Math.hypot(q.x - t.x, q.y - t.y) < 8)) continue;
+                chiffres.push(t);
+                const rad = t.angle * Math.PI / 180;
+                const demi = doc.getTextWidth(String(t.minute)) / 2;
+                const tx = t.x - Math.cos(rad) * demi - Math.sin(rad) * 2.3, ty = t.y - Math.sin(rad) * demi + Math.cos(rad) * 2.3;
+                doc.setTextColor(...ROUTE);
+                doc.text(String(t.minute), tx, ty, { angle: -t.angle });
+                place.marquer({ x: t.x - 3.2, y: t.y - 3.2, w: 6.4, h: 6.4 });
+            }
+        }
+        for (let i = 0; i + 1 < rp.length; i++) {
+            const candidats = (branchesRepassees(rPts, i) ? [7, 23] : [7]).flatMap((e) => placesChevron(rPts, i, rayonPt, e, 3));
+            const chevron = candidats.find(([x, y]) => !place.placed.some((o) => _rectsOverlap(o, { x: x - 3, y: y - 3, w: 6, h: 6 })));
+            if (!chevron) continue;
             const ang = Math.atan2(rPts[i + 1][1] - rPts[i][1], rPts[i + 1][0] - rPts[i][0]);
             const ux = Math.cos(ang), uy = Math.sin(ang);
             const nx = -uy, ny = ux;
-            const chevron = (dNm) => {
-                const f = dNm / lenNm;
-                const clat = a.lat + (b.lat - a.lat) * f, clon = a.lon + (b.lon - a.lon) * f;
-                if (rp.some((w) => _distNm({ lat: clat, lon: clon }, w) < CHEV_EXCL_NM)) return false;
-                const [cx, cy] = xy(clat, clon);
-                const tipX = cx + 1.4 * ux, tipY = cy + 1.4 * uy;
-                const backX = cx - 1.6 * ux, backY = cy - 1.6 * uy;
-                doc.setDrawColor(...ROUTE);
-                doc.setLineWidth(1.1);
-                doc.line(tipX, tipY, backX + 2.2 * nx, backY + 2.2 * ny);
-                doc.line(tipX, tipY, backX - 2.2 * nx, backY - 2.2 * ny);
-                return true;
-            };
-            let poses = 0;
-            for (let s = CHEV_SPACING_NM; s <= lenNm - CHEV_EXCL_NM; s += CHEV_SPACING_NM) if (chevron(s)) poses++;
-            // Branche trop courte pour une marque des 10 NM : un chevron au tiers, comme sur la carte de l'appli.
-            if (!poses) chevron(Math.max(CHEV_EXCL_NM + 0.2, lenNm / 3));
+            const [cx, cy] = chevron;
+            place.marquer({ x: cx - 3, y: cy - 3, w: 6, h: 6 });
+            const tipX = cx + 1.4 * ux, tipY = cy + 1.4 * uy;
+            const backX = cx - 1.6 * ux, backY = cy - 1.6 * uy;
+            doc.setDrawColor(...ROUTE);
+            doc.setLineWidth(1.1);
+            doc.line(tipX, tipY, backX + 2.2 * nx, backY + 2.2 * ny);
+            doc.line(tipX, tipY, backX - 2.2 * nx, backY - 2.2 * ny);
         }
     }
     const etiquettesBranches = [];
@@ -872,17 +894,19 @@ export function drawFlightMapPage(doc, d) {
     const divAlt = (d.alternates || []).find((a) => a.diversion && Number.isFinite(a.lat) && Number.isFinite(a.lon));
     const destPt = rp.length >= 2 ? rp[rp.length - 1] : null;
     if (divAlt && destPt) {
-        const [x0, y0] = xy(destPt.lat, destPt.lon);
-        const [x1, y1] = xy(divAlt.lat, divAlt.lon);
+        const versDegagement = segmentHorsCercles(xy(destPt.lat, destPt.lon), xy(divAlt.lat, divAlt.lon), rPts, rayonPt)
+            .flatMap(([u, v]) => segmentHorsCercles(u, v, [xy(divAlt.lat, divAlt.lon)], 7));
         doc.setLineCap('round');
         doc.setDrawColor(255, 255, 255);
         doc.setLineWidth(2.4);
-        doc.line(x0, y0, x1, y1);
+        for (const [u, v] of versDegagement) doc.line(u[0], u[1], v[0], v[1]);
         doc.setDrawColor(245, 158, 11);
         doc.setLineWidth(1.4);
         doc.setLineDashPattern([4, 3.5], 0);
-        doc.line(x0, y0, x1, y1);
+        for (const [u, v] of versDegagement) doc.line(u[0], u[1], v[0], v[1]);
         doc.setLineDashPattern([], 0);
+        const [x0, y0] = xy(destPt.lat, destPt.lon);
+        const [x1, y1] = xy(divAlt.lat, divAlt.lon);
         const ang = Math.atan2(y1 - y0, x1 - x0);
         const ux = Math.cos(ang), uy = Math.sin(ang), nx = -uy, ny = ux;
         const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
@@ -900,10 +924,10 @@ export function drawFlightMapPage(doc, d) {
             const len = Math.hypot(dx, dy) || 1;
             const nx = -dy / len, ny = dx / len;
             let pose = false;
-            for (const f of [0.5, 0.38, 0.62, 0.28, 0.72]) {
+            for (const [f, base] of [6, 21].flatMap((v) => [0.5, 0.38, 0.62, 0.28, 0.72].map((q) => [q, v]))) {
                 for (const sens of [1, -1]) {
                     const mx = e.a[0] + dx * f, my = e.a[1] + dy * f;
-                    const ecart = 6 + Math.abs(nx) * w / 2 + Math.abs(ny) * h / 2;
+                    const ecart = base + Math.abs(nx) * w / 2 + Math.abs(ny) * h / 2;
                     const cx = mx + nx * ecart * sens, cy = my + ny * ecart * sens;
                     const r = { x: cx - w / 2, y: cy - h / 2, w, h };
                     if (r.x < map.x + 2 || r.x + w > map.x + map.w - 2 || r.y < map.y + 2 || r.y + h > map.y + map.h - 2) continue;
@@ -938,9 +962,15 @@ export function drawFlightMapPage(doc, d) {
         }
         if (p.oaci) {
             oaciSymbolDrawPdf(doc, p.oaci.icon, p.oaci.bearing, x, y, isEnd ? 10 : 8.5, p.oaci.longueur);
-            const g = aGauche.has(p);
-            const lb = p.code ? _oaciLabel3(doc, p.pose ? { ...p, tag: p.touch ? 'T&G' : (isFr ? 'posé' : 'stop') } : p, x, y, g) : { w: 0, h: 0 };
-            if (p.code) place.marquer({ x: g ? x - 5 - lb.w : x - 5, y: y - 4.2 - lb.h, w: 10 + lb.w, h: Math.max(lb.h + 5, 12) });
+            const texteTerrain = p.pose ? { ...p, tag: p.touch ? 'T&G' : (isFr ? 'posé' : 'stop') } : p;
+            const degage = (cote) => {
+                const m = _oaciLabel3(doc, texteTerrain, x, y, cote, true);
+                return !place.placed.some((o) => _rectsOverlap(o, m));
+            };
+            const cotePrevu = aGauche.has(p);
+            const g = p.code && !degage(cotePrevu) && degage(!cotePrevu) ? !cotePrevu : cotePrevu;
+            const lb = p.code ? _oaciLabel3(doc, texteTerrain, x, y, g) : { w: 0, h: 0 };
+            if (p.code) place.marquer({ x: g ? x - ecartPt - lb.w : x - rayonPt, y: y - ecartPt - lb.h, w: ecartPt + rayonPt + lb.w, h: ecartPt + rayonPt + lb.h });
             continue;
         }
         doc.setFillColor(...(isEnd ? ROUTE : AMBER));
@@ -949,7 +979,6 @@ export function drawFlightMapPage(doc, d) {
         doc.circle(x, y, isEnd ? 3.4 : 2.5, 'FD');
         if (!p.code) continue;
         const code = p.pose ? `${p.code} · ${p.touch ? 'T&G' : (isFr ? 'posé' : 'stop')}` : p.code;
-        _label(doc, code, x + 5, y - 1, { size: isEnd ? 8 : 7, bold: true, color: INK });
         doc.setFont('helvetica', 'bold');
         doc.setFontSize(isEnd ? 8 : 7);
         const w = doc.getTextWidth(code) + 2;
@@ -963,26 +992,33 @@ export function drawFlightMapPage(doc, d) {
         }
         const hasName = !!(p.name && isEnd);
         const h = hasName ? (p.freq ? 21 : 14) : (p.freq ? 15 : 9);
-        let ww = 9.5 + Math.max(w, fw);
         let nameW = 0;
         if (hasName) {
             doc.setFont('helvetica', 'normal');
             doc.setFontSize(5.5);
             nameW = Math.min(92, doc.getTextWidth(p.name) + 2);
-            ww = Math.max(ww, 9.5 + nameW);
             doc.setFont('helvetica', 'bold');
             doc.setFontSize(isEnd ? 8 : 7);
         }
-        if (!place({ x: x - 4.5, y: y - 7, w: ww, h: Math.max(h, 10) })) {
-            if (!place({ x: x - 4.5, y: y - 7, w: 9.5 + Math.max(w, nameW), h: hasName ? 14 : 9 })) {
-                place({ x: x - 4.5, y: y - 4.5, w: 9, h: 9 });
-            }
-        }
+        const lNom = Math.max(w, fw, nameW);
+        const nomLibre = ([bx, by]) => {
+            const r = { x: bx, y: by - 6, w: lNom, h };
+            return !place.placed.some((o) => _rectsOverlap(o, r))
+                && !rPts.slice(1).some((q, k) => [0, 0.25, 0.5, 0.75, 1].some((f) => distanceSegment([r.x + lNom * f, r.y + h / 2], rPts[k], q) < h / 2 + 1));
+        };
+        const placesNom = [
+            [x + rayonPt + 2, y - 1], [x - rayonPt - 2 - lNom, y - 1],
+            [x - lNom / 2, y + rayonPt + 8], [x - lNom / 2, y - rayonPt + 4 - h],
+        ];
+        const [xNom, yNom] = placesNom.find(nomLibre) || placesNom[0];
+        _label(doc, code, xNom, yNom, { size: isEnd ? 8 : 7, bold: true, color: INK });
+        place.marquer({ x: x - rayonPt, y: y - rayonPt, w: 2 * rayonPt, h: 2 * rayonPt });
+        place.marquer({ x: xNom - 1, y: yNom - 6, w: lNom + 1, h });
         if (hasName) {
-            _label(doc, p.name, x + 5, y + 4.5, { size: 5.5, color: SUB_INK, maxW: 90 });
+            _label(doc, p.name, xNom, yNom + 5.5, { size: 5.5, color: SUB_INK, maxW: 90 });
         }
         if (p.freq) {
-            _label(doc, p.freq, x + 5, hasName ? y + 10.8 : y + 5, { size: 4.8, bold: true, color: INK });
+            _label(doc, p.freq, xNom, yNom + (hasName ? 11.8 : 6), { size: 4.8, bold: true, color: INK });
         }
     }
     poserEtiquettesBranches();

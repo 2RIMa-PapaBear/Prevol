@@ -107,7 +107,8 @@ test('chevrons de sens : deux traits distincts, pointe vers la destination (16/1
     };
     const est = [{ lat: 47.7, lon: -2.7, code: 'A', role: 'dep' }, { lat: 47.7, lon: -1.5, code: 'B', role: 'dest' }];
     const callsEst = drawSpy(est);
-    ok(callsEst.length >= 4, `bras de chevrons tracés (${callsEst.length} doc.line)`);
+    const bras = (calls) => calls.filter(([x1, y1], i) => calls.some(([x, y], j) => j !== i && Math.abs(x - x1) < 1e-6 && Math.abs(y - y1) < 1e-6));
+    equal(bras(callsEst).length, 2, 'un seul chevron sur un tronçon de 48 NM');
     const paire = [callsEst[0], callsEst[1]];
     const tip = [paire[0][0], paire[0][1]];
     const heelA = [paire[0][2], paire[0][3]];
@@ -116,9 +117,17 @@ test('chevrons de sens : deux traits distincts, pointe vers la destination (16/1
         'les deux bras partagent leur pointe');
     ok(tip[0] > heelA[0] && tip[0] > heelB[0],
         `pointe (x=${tip[0].toFixed(1)}) à droite des talons (${heelA[0].toFixed(1)}/${heelB[0].toFixed(1)}) sur un tronçon est`);
+    const docCercles = new jsPDF({ unit: 'pt', format: 'a5' });
+    const cercles = [];
+    const cercleOrigine = docCercles.circle.bind(docCercles);
+    docCercles.circle = (x, y, r, style) => { if (style === 'S') cercles.push([x, y, r]); return cercleOrigine(x, y, r, style); };
+    drawFlightMapPage(docCercles, { isFr: true, routeLabel: 'TEST', bounds: computeMapBounds(est), tiles: null, route: est, alternates: [], zones: [] });
+    equal(cercles.length, 4, 'cercle au départ et à l\'arrivée (liseré blanc puis trait)');
     const nord = [{ lat: 47.0, lon: -2.0, code: 'A', role: 'dep' }, { lat: 48.2, lon: -2.0, code: 'B', role: 'dest' }];
     const callsNord = drawSpy(nord);
-    ok(callsNord.length >= 4, `bras présents sur tronçon nord (${callsNord.length})`);
+    equal(bras(callsNord).length, 2, 'un seul chevron sur le tronçon nord');
+    const deuxTroncons = drawSpy([est[0], { lat: 47.7, lon: -1.5, code: 'C', role: 'wp' }, { lat: 48.5, lon: -1.5, code: 'B', role: 'dest' }]);
+    equal(bras(deuxTroncons).length, 4, 'un chevron par tronçon');
     const pn = [callsNord[0], callsNord[1]];
     const tipN = [pn[0][0], pn[0][1]];
     const heelNA = [pn[0][2], pn[0][3]];

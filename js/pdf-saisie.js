@@ -112,3 +112,12 @@ export function encreVersAnnotation(traits, pageIndex, { couleur = [30, 64, 175]
         paths: { lines, points },
     };
 }
+
+export async function pageDuLog(pdf) {
+    for (let n = 1; n <= pdf.numPages; n++) {
+        const page = await pdf.getPage(n);
+        const annots = await page.getAnnotations().catch(() => []);
+        if (annots.some(a => a.fieldType === 'Tx' && a.fieldName)) return n;
+    }
+    return 1;
+}

@@ -450,6 +450,7 @@ async function _generateNavLogPdfInto({ file = false, local = false } = {}) {
             const mapRoute = routePts
                 .map((p, i) => ({
                     legInfo: i > 0 ? legMapLabel(lignesLog[i - 1]) : '',
+                    gsKt: i > 0 ? lignesLog[i - 1]?.gsKt ?? null : null,
                     lat: p.lat, lon: p.lon,
                     code: _wpDisplayName(p.icao),
                     name: getAirportByICAO(p.icao)?.name || '',
