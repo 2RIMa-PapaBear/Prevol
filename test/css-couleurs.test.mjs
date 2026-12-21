@@ -66,3 +66,10 @@ test('menu Réglages : au-dessus du bloc de route, et chacun de ses boutons a le
     const stylees = css.match(/:root \.header-util \.settings-menu :is\(([^)]*)\) \{/)[1];
     for (const id of [...boutons, 'btn-sync']) assert.ok(stylees.includes(`#${id}`), id);
 });
+
+test('aucun jeton ne se définit par lui-même', () => {
+    for (const f of fs.readdirSync(path.join(ROOT, 'css')).filter(f => f.endsWith('.css'))) {
+        const css = fs.readFileSync(path.join(ROOT, 'css', f), 'utf8');
+        assert.deepEqual([...css.matchAll(/(--[\w-]+)\s*:\s*var\(\1\)/g)].map(m => m[0]), [], f);
+    }
+});

@@ -23,7 +23,6 @@
     --text-color: var(--encre);
     --text-muted: var(--muet);
     --primary: #1E40AF;
-    --danger: var(--danger);
     --radius-sm: 2px;
     /* Aucune couleur en dur hors des blocs :root (test/css-couleurs.test.mjs) */
     --blanc: #FFFFFF;
