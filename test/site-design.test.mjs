@@ -111,3 +111,25 @@ test('chaque guide : bandeau de carte et capture légendée', () => {
         assert.match(html, /<figure class="gd-capture">\s*<img [^>]*loading="lazy"[^>]*alt="[^"]+">\s*<figcaption>[^]{20,}?<\/figcaption>/, `${g} : capture`);
     }
 });
+
+test('notices FR et EN : même présentation que les guides, même plan dans les deux langues', () => {
+    const plan = {};
+    for (const n of ['notice-fr.html', 'notice-en.html']) {
+        const html = lire(n);
+        for (const f of ['chart', 'pages', 'guides', 'notice']) assert.match(html, new RegExp(`<link rel="stylesheet" href="css/${f}\\.css`), `${n} : css/${f}.css`);
+        assert.doesNotMatch(html, /<style[\s>]/, `${n} garde un <style> en ligne`);
+        assert.match(html, /<div class="gd-hero gd-bandeau">\s*<img class="gd-bandeau-fond" [^>]*alt="">\s*<nav class="ariane"/, `${n} : bandeau`);
+        const captures = [...html.matchAll(/<figure class="gd-capture[^"]*">\s*<img ([^>]*)>\s*<figcaption>[^<]{20,}/g)].map(m => m[1]);
+        assert.ok(captures.length >= 10, `${n} : captures`);
+        for (const c of captures) {
+            assert.match(c, /alt="[^"]+"/);
+            for (const [f] of c.matchAll(/assets\/[\w/-]+\.webp/g)) assert.ok(fs.existsSync(path.join(ROOT, f)), `${n} : ${f} introuvable`);
+        }
+        const ids = new Set([...html.matchAll(/ id="([^"]+)"/g)].map(m => m[1]));
+        for (const [, a] of html.matchAll(/href="#([^"]+)"/g)) assert.ok(ids.has(a), `${n} : ancre #${a}`);
+        const sommaire = html.slice(html.indexOf('<nav class="nt-sommaire"'), html.indexOf('</nav>', html.indexOf('<nav class="nt-sommaire"')));
+        assert.equal((sommaire.match(/<li>/g) || []).length, 13, `${n} : rubriques`);
+        plan[n] = [...html.matchAll(/<(h[234]|table|details|figure)\b/g)].map(m => m[1]).join(' ');
+    }
+    assert.equal(plan['notice-fr.html'], plan['notice-en.html']);
+});

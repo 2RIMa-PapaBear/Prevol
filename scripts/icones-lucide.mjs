@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SORTIE = 'vendor/lucide-reduit.js';
 const SOURCES = [['js', /\.js$/], ['dev', /\.js$/]];
-const PAGES = ['index.html'];
+const PAGES = ['index.html', 'notice-fr.html', 'notice-en.html'];
 
 const pascal = (n) => {
     const c = n.replace(/^([A-Z])|[\s-_]+(\w)/g, (_, d, e) => (e ? e.toUpperCase() : d.toLowerCase()));
