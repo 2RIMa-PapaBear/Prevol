@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#FBFCFE">
+<title>Decoding a SIGMET and a GAMET before a VFR flight | Prévol</title>
+<meta name="description" content="SIGMET and GAMET decoded: hazardous phenomena (TS, TURB, ICE, MTW), area, levels, 4-hour validity, and where the AIRMET and the TEMSI fit in France.">
+<meta name="robots" content="index, follow">
+<link rel="canonical" href="https://prevol-vfr.fr/en/guide-sigmet-gamet">
+<link rel="alternate" hreflang="fr" href="https://prevol-vfr.fr/guide-sigmet-gamet">
+<link rel="alternate" hreflang="en" href="https://prevol-vfr.fr/en/guide-sigmet-gamet">
+<link rel="alternate" hreflang="x-default" href="https://prevol-vfr.fr/guide-sigmet-gamet">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Prévol">
+<meta property="og:title" content="Decoding a SIGMET and a GAMET before a VFR flight">
+<meta property="og:description" content="Hazardous phenomena, area, levels and validity: warning messages decoded for a VFR flight.">
+<meta property="og:url" content="https://prevol-vfr.fr/en/guide-sigmet-gamet">
+<meta property="og:locale" content="en_GB">
+<meta property="og:locale:alternate" content="fr_FR">
+<meta property="og:image" content="https://prevol-vfr.fr/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Prévol: reading a SIGMET and a GAMET">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Decoding a SIGMET and a GAMET before a VFR flight">
+<meta name="twitter:description" content="Hazardous phenomena, area, levels and validity: warning messages decoded for a VFR flight.">
+<meta name="twitter:image" content="https://prevol-vfr.fr/og-image.png">
+<link rel="icon" href="../favicon.ico" type="image/x-icon">
+<link rel="preload" href="../fonts/DMSans-300-700-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../css/fonts.css?v=1.0">
+<link rel="stylesheet" href="../css/chart.css?v=1.377">
+<link rel="stylesheet" href="../css/pages.css?v=1.1">
+<link rel="stylesheet" href="../css/guides.css?v=1.1">
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "What is a SIGMET?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "A message issued by a meteorological watch office for an FIR, describing in abbreviated plain language a hazardous phenomenon observed or forecast: thunderstorm, severe turbulence or icing, mountain wave, dust storm or sandstorm, tropical cyclone, volcanic ash or radioactive cloud."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "How long is a SIGMET valid?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Four hours at most. SIGMETs for volcanic ash and tropical cyclones can go up to six hours (Météo-France aviation guide)."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "What is a GAMET?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "An area forecast in abbreviated plain language for low-level flights, over an FIR or part of an FIR. It covers the layer below FL100, or below FL150 in mountainous areas (Regulation (EU) 2017/373)."
+      }
+    }
+  ]
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "Prévol",
+      "item": "https://prevol-vfr.fr/en/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "Reading and decoding a SIGMET and a GAMET"
+    }
+  ]
+}
+</script>
+
+</head>
+<body>
+<a class="saut" href="#contenu">Skip to content</a>
+<header class="tete">
+    <div class="cadre">
+        <a class="marque" href="index.html"><img src="../icon.svg" width="32" height="32" alt="">Prévol</a>
+        <nav aria-label="Main navigation">
+            <a href="index.html#fonctions">Features</a> <a href="index.html#guides" class="courant">Guides</a> <a href="index.html#communaute">Community</a>
+            <span class="langue"><a href="../guide-sigmet-gamet.html" hreflang="fr" lang="fr" data-langue="fr" title="Cette page en français">FR</a><span aria-current="true">EN</span></span>
+            <a class="bouton" href="../index.html">Open the app</a>
+        </nav>
+    </div>
+</header>
+<div class="acc-page" id="contenu" role="main">
+
+    <div class="gd-hero gd-bandeau">
+        <img class="gd-bandeau-fond" src="../assets/guides/sigmet-gamet/bandeau.webp" width="1178" height="680" fetchpriority="high" decoding="async" alt="">
+        <nav class="ariane" aria-label="Breadcrumb"><a href="index.html">Prévol</a><span aria-hidden="true">/</span><a href="index.html#guides">Guides</a><span aria-hidden="true">/</span><span aria-current="page">Reading and decoding a SIGMET and a GAMET</span></nav>
+        <h1>Reading and decoding a SIGMET and a GAMET</h1>
+        <p>A SIGMET announces a hazardous phenomenon observed or forecast in a flight information region. A GAMET is an area forecast for low-level flights. This guide decodes both, from the Météo-France aviation guide and ICAO Annex 3.</p>
+    </div>
+
+    <div class="gd-body">
+
+        <h2>The SIGMET</h2>
+        <p>A SIGMET is issued by a meteorological watch office for an FIR. It reports, in abbreviated plain language, an observed or forecast phenomenon that may endanger flights:</p>
+        <table class="gd-t">
+            <tr><th>Abbreviation</th><th>Phenomenon</th></tr>
+            <tr><td>OBSC TS, EMBD TS, FRQ TS, SQL TS</td><td>Thunderstorms that are obscured, embedded in cloud, frequent or in a squall line (TSGR: with hail)</td></tr>
+            <tr><td>SEV TURB</td><td>Severe turbulence</td></tr>
+            <tr><td>SEV ICE, SEV ICE (FZRA)</td><td>Severe icing, due to freezing rain or not</td></tr>
+            <tr><td>SEV MTW</td><td>Severe mountain wave</td></tr>
+            <tr><td>HVY DS, HVY SS</td><td>Heavy dust storm, heavy sandstorm</td></tr>
+            <tr><td>TC, VA CLD, RDOACT CLD</td><td>Tropical cyclone, volcanic ash cloud, radioactive cloud</td></tr>
+        </table>
+        <p>A SIGMET is valid for four hours at most, six hours for volcanic ash and tropical cyclones. It can be issued up to four hours before its validity begins.</p>
+
+        <h2>Decoding a SIGMET</h2>
+        <p>The Météo-France aviation guide gives this sample header: <code>LFMM SIGMET U02 VALID 210800/211200 LFPW-</code>.</p>
+        <ul>
+            <li><code>LFMM</code>: the FIR concerned, here Marseille.</li>
+            <li><code>U02</code>: the letter gives the phenomenon (T thunderstorm, U turbulence, I icing, F freezing precipitation, M mountain wave, A volcanic ash, C tropical cyclone), the number counts the day's messages for this phenomenon and this FIR, reset at 00:01 UTC.</li>
+            <li><code>VALID 210800/211200</code>: valid on the 21st from 08:00 to 12:00 UTC.</li>
+            <li><code>LFPW</code>: the weather centre that issues it.</li>
+        </ul>
+        <p>The rest of the message describes the phenomenon (<code>SEV TURB</code>), whether it is observed (<code>OBS</code>) or forecast (<code>FCST</code>), the area (<code>WI</code> followed by the coordinates of a polygon, or a limit such as <code>N OF N45</code>), the levels (<code>SFC/FL220</code>, <code>FL010/060</code>, <code>TOP ABV FL100</code>), the movement (<code>MOV E 15KT</code> or <code>STNR</code>, stationary) and the trend (<code>INTSF</code> intensifying, <code>WKN</code> weakening, <code>NC</code> no change).</p>
+        <figure class="gd-capture">
+            <img src="../assets/guides/sigmet-gamet/sigmet-carte.webp" width="816" height="682" loading="lazy" decoding="async" alt="Prévol regional map around Brest, SIGMET layer on: the area of a severe turbulence SIGMET covers the tip of Brittany">
+            <figcaption><strong>In Prévol.</strong> The regional map with the SIGMET layer, on 20 December 2026. The SIGMET for the Brest FIR announces severe turbulence from the ground to FL 040 over the tip of Brittany and the Iroise Sea: Prévol draws its area.</figcaption>
+        </figure>
+
+        <h2>AIRMET and GAMET</h2>
+        <p>The AIRMET has the same form as the SIGMET, for less severe phenomena that concern flights below FL100. According to Météo-France, France does not issue AIRMETs: their phenomena and thresholds are covered by the TEMSI France chart.</p>
+        <p>The GAMET is an area forecast for low-level flights, below FL100, or below FL150 in mountainous areas. It is the basis for issuing AIRMETs. You read it when preparing a flight in an FIR where the weather service publishes one. It has a header and two sections:</p>
+        <ul>
+            <li>section I lists the hazards: surface wind, visibility, significant weather, obscured mountains, cloud, icing, turbulence, mountain wave and SIGMETs in force. With no hazard, it reads <code>HAZARDOUS WX NIL</code>;</li>
+            <li>section II gives the background: pressure centres and fronts, winds and temperatures aloft, 0 °C isotherm (<code>FZLVL</code>) and minimum forecast QNH (<code>MNM QNH</code>).</li>
+        </ul>
+        <p>Each line starts with a time group. <code>VIS 06/08 N OF N51 3000M BR</code> reads: from 06:00 to 08:00 UTC, north of 51° N, visibility 3,000 m in mist. <code>ICE MOD FL050/080</code>: moderate icing between FL050 and FL080.</p>
+
+        <h2>At the briefing</h2>
+        <ul>
+            <li>Compare the area and levels of the SIGMET with your route and cruising altitude. A SIGMET in force near the route is read before you decide to go.</li>
+            <li>Check the end of the validity. A SIGMET can also be cancelled before that time by a <code>CNL SIGMET</code> message.</li>
+            <li>Cross-check with the TEMSI and the airfield's TAF: the SIGMET reports a phenomenon, it does not replace the rest of the weather file.</li>
+        </ul>
+
+        <h2>Further reading</h2>
+        <ul class="liens-guides">
+            <li><a href="guide-temsi-wintem.html"><strong>Reading a TEMSI and a WINTEM</strong><span>Clouds, fronts, 0 °C isotherm, winds and temperatures aloft: the two Météo-France charts read for a VFR flight.</span></a></li>
+            <li><a href="guide-taf.html"><strong>How to decode a TAF</strong><span>FM, BECMG, TEMPO, PROB30: the change groups that say where the weather is going, and the traps to avoid at the briefing.</span></a></li>
+            <li><a href="guide-minima-personnels.html"><strong>Personal minima and GO/NO-GO</strong><span>Setting your own limits for ceiling, visibility, wind and runway, and keeping to them on the day.</span></a></li>
+            <li><a href="guide-metar.html"><strong>How to read a METAR</strong><span>Wind, visibility, ceiling, QNH, trends: the message decoded group by group, with two real examples translated line by line.</span></a></li>
+            <li><a href="guide-fenetre-vfr.html"><strong>The VFR window</strong><span>Minimum visibility and ceiling by airspace, the margins to keep above them, and how to check today's window.</span></a></li>
+            <li><a href="guide-givrage-carburateur.html"><strong>Carburettor icing</strong><span>Why it appears even in mild weather, how to spot it and how to use carburettor heat.</span></a></li>
+            <li><a href="guide-preparer-nav-vfr.html"><strong>Preparing a VFR flight from A to Z</strong><span>Weather, NOTAMs, route, nav log, fuel, weight and balance, performance: the steps in order, from choosing the airfield to the GO/NO-GO.</span></a></li>
+        </ul>
+        <p class="question-discord">A question about this guide? <a href="https://meteo-relais.papabear56.workers.dev/discord/rejoindre" target="_blank" rel="noopener">Ask it on the Prévol Discord server</a></p>
+    </div>
+
+    <section class="fiche-finale">
+        <div>
+            <h2>The SIGMETs on your route</h2>
+            <p>Prévol reads the SIGMETs from AEROWEB, draws them on the map and includes in the verdict those within 40 NM of the route or the airfield. An expired SIGMET is left out.</p>
+        </div>
+        <a class="bouton" href="../index.html">Open the app</a>
+    </section>
+
+</div>
+<footer class="pied">
+    <div class="cadre">
+        <p class="signature">© 2026 PapaBear, Prévol</p>
+        <p>Sources: Météo-France, aviation guide; ICAO, Annex 3; Regulation (EU) 2017/373</p>
+        <p><a href="mentions-legales.html">Legal notice</a> &nbsp;|&nbsp; <a href="confidentialite.html">Privacy policy</a></p>
+        <p class="avertissement">Disclaimer: this guide is for training purposes and does not replace the regulations in force, the aircraft flight manual or the judgement of the pilot-in-command. Screenshots show the French interface; the app is also available in English.</p>
+    </div>
+</footer>
+
+<script src="../js/langue-site.js?v=1.0" defer></script>
+</body>
+</html>

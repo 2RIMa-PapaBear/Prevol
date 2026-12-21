@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#FBFCFE">
+<title>Aircraft weight and balance: a worked example | Prévol</title>
+<meta name="description" content="Working out the weight and balance of a light aircraft: arms, moments, centre of gravity, envelope, fuel in kg, check on arrival. Worked example.">
+<meta name="robots" content="index, follow">
+<link rel="canonical" href="https://prevol-vfr.fr/en/guide-masse-centrage">
+<link rel="alternate" hreflang="fr" href="https://prevol-vfr.fr/guide-masse-centrage">
+<link rel="alternate" hreflang="en" href="https://prevol-vfr.fr/en/guide-masse-centrage">
+<link rel="alternate" hreflang="x-default" href="https://prevol-vfr.fr/guide-masse-centrage">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Prévol">
+<meta property="og:title" content="Aircraft weight and balance: a worked example">
+<meta property="og:description" content="Arms, moments, centre of gravity and envelope: the weight and balance of a light aircraft, with a worked example at departure and on arrival.">
+<meta property="og:url" content="https://prevol-vfr.fr/en/guide-masse-centrage">
+<meta property="og:locale" content="en_GB">
+<meta property="og:locale:alternate" content="fr_FR">
+<meta property="og:image" content="https://prevol-vfr.fr/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Prévol: working out weight and balance">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Aircraft weight and balance: a worked example">
+<meta name="twitter:description" content="Arms, moments, centre of gravity and envelope: the weight and balance of a light aircraft, with a worked example at departure and on arrival.">
+<meta name="twitter:image" content="https://prevol-vfr.fr/og-image.png">
+<link rel="icon" href="../favicon.ico" type="image/x-icon">
+<link rel="preload" href="../fonts/DMSans-300-700-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../css/fonts.css?v=1.0">
+<link rel="stylesheet" href="../css/chart.css?v=1.377">
+<link rel="stylesheet" href="../css/pages.css?v=1.1">
+<link rel="stylesheet" href="../css/guides.css?v=1.1">
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "How do you work out an aircraft's balance?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Multiply each weight (empty aircraft, occupants, baggage, fuel) by its arm given in the flight manual to get its moment. The centre of gravity is the sum of the moments divided by the total weight. It must lie between the forward and aft limits of the manual, at takeoff and at landing."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "How much does a litre of avgas weigh?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "A litre of AVGAS 100LL weighs about 0.72 kg. 100 litres are therefore about 72 kg in the weight and balance calculation."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Why work out the balance again for arrival?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "The fuel burned changes the weight and moves the centre of gravity. Depending on where the tanks are, an aircraft within limits at departure can be outside them on arrival. The calculation is therefore done for both situations."
+      }
+    }
+  ]
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "Prévol",
+      "item": "https://prevol-vfr.fr/en/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "Working out weight and balance"
+    }
+  ]
+}
+</script>
+
+</head>
+<body>
+<a class="saut" href="#contenu">Skip to content</a>
+<header class="tete">
+    <div class="cadre">
+        <a class="marque" href="index.html"><img src="../icon.svg" width="32" height="32" alt="">Prévol</a>
+        <nav aria-label="Main navigation">
+            <a href="index.html#fonctions">Features</a> <a href="index.html#guides" class="courant">Guides</a> <a href="index.html#communaute">Community</a>
+            <span class="langue"><a href="../guide-masse-centrage.html" hreflang="fr" lang="fr" data-langue="fr" title="Cette page en français">FR</a><span aria-current="true">EN</span></span>
+            <a class="bouton" href="../index.html">Open the app</a>
+        </nav>
+    </div>
+</header>
+<div class="acc-page" id="contenu" role="main">
+
+    <div class="gd-hero gd-bandeau">
+        <img class="gd-bandeau-fond" src="../assets/guides/masse-centrage/bandeau.webp" width="1178" height="680" fetchpriority="high" decoding="async" alt="">
+        <nav class="ariane" aria-label="Breadcrumb"><a href="index.html">Prévol</a><span aria-hidden="true">/</span><a href="index.html#guides">Guides</a><span aria-hidden="true">/</span><span aria-current="page">Working out weight and balance</span></nav>
+        <h1>Working out weight and balance</h1>
+        <p>An aircraft that is too heavy takes off long and climbs badly. An aircraft out of balance can become difficult, even impossible, to fly. The calculation takes five minutes with the flight manual and the weighing report.</p>
+    </div>
+
+    <div class="gd-body">
+
+        <h2>Two checks</h2>
+        <p>The first is about weight: the loaded aircraft must not exceed the maximum takeoff weight in the flight manual. The second is about balance: the centre of gravity must fall between two limits, forward and aft. With the centre of gravity too far forward, the aircraft lacks elevator authority for the flare. Too far aft, it becomes unstable and may not recover from a stall.</p>
+        <figure class="gd-capture">
+            <img src="../assets/guides/masse-centrage/centrage.webp" width="778" height="411" loading="lazy" decoding="async" alt="Prévol weight and balance panel with the balance envelope">
+            <figcaption>Balance in Prévol: each load you enter moves the point within the envelope.</figcaption>
+        </figure>
+
+        <h2>Arm and moment</h2>
+        <p>Each load sits at a distance from a reference point chosen by the manufacturer: that is its arm. The moment is the weight multiplied by this arm. The centre of gravity of the loaded aircraft is the sum of the moments divided by the total weight.</p>
+        <div class="gd-code">centre of gravity = sum of (weight × arm) ÷ total weight</div>
+        <p>The arms are in the flight manual, in the weight and balance section. The empty weight and its arm come from the aircraft's latest weighing report, not from another aircraft of the same type.</p>
+
+        <h2>Worked example</h2>
+        <p>Fictional aircraft: maximum weight 1,000 kg, permitted centre of gravity between 0.90 and 1.15 m. Two people in front, one passenger in the back, 20 kg of baggage and 100 litres of fuel (density 0.72).</p>
+        <table class="gd-t">
+            <tr><th>Item</th><th>Weight</th><th>Arm</th><th>Moment</th></tr>
+            <tr><td>Empty aircraft</td><td>620 kg</td><td>0.90&nbsp;m</td><td>558.0</td></tr>
+            <tr><td>Front seats</td><td>160 kg</td><td>0.95&nbsp;m</td><td>152.0</td></tr>
+            <tr><td>Rear seat</td><td>70 kg</td><td>1.85&nbsp;m</td><td>129.5</td></tr>
+            <tr><td>Baggage</td><td>20 kg</td><td>2.40&nbsp;m</td><td>48.0</td></tr>
+            <tr><td>Fuel 100 L</td><td>72 kg</td><td>1.10&nbsp;m</td><td>79.2</td></tr>
+            <tr><td>Total at takeoff</td><td>942 kg</td><td>1.026&nbsp;m</td><td>966.7</td></tr>
+        </table>
+        <p>942 kg is under the 1,000 kg, centre of gravity at 1.026 m between 0.90 and 1.15: the loading is good for takeoff.</p>
+        <figure class="gd-fig">
+            <svg viewBox="0 0 560 150" role="img" aria-label="Balance scale from 0.90 to 1.15 metres: centre of gravity at 1.026 metres at takeoff and 1.023 metres on arrival, within limits">
+                <line class="lm" x1="60" y1="80" x2="500" y2="80"/>
+                <rect x="60" y="66" width="440" height="28" style="fill:var(--ok);opacity:.18"/>
+                <line class="la" x1="60" y1="56" x2="60" y2="104"/>
+                <line class="la" x1="500" y1="56" x2="500" y2="104"/>
+                <text class="ta" x="60" y="124" text-anchor="middle">0.90 m</text>
+                <text class="ta" x="500" y="124" text-anchor="middle">1.15 m</text>
+                <text class="pt" x="60" y="44" text-anchor="middle">forward limit</text>
+                <text class="pt" x="500" y="44" text-anchor="middle">aft limit</text>
+                <circle cx="282" cy="80" r="7" style="fill:var(--primary)"/>
+                <text class="tb" x="290" y="54">takeoff 1.026</text>
+                <circle cx="276" cy="80" r="5" style="fill:var(--route)"/>
+                <text class="tr" x="240" y="118" text-anchor="end">arrival 1.023</text>
+            </svg>
+            <figcaption>The centre of gravity of the example, at takeoff and on arrival, within the permitted range.</figcaption>
+        </figure>
+
+        <h2>Doing the calculation again for arrival</h2>
+        <p>The fuel burned moves the centre of gravity. After 60 litres (43.2 kg), the aircraft of the example weighs 898.8 kg for a moment of 919.2: centre of gravity at 1.023 m. Here the shift is small because the tank is close to the centre of gravity. On an aircraft with tanks well ahead or behind, the balance on arrival can be out of limits when it was good at departure: check both points.</p>
+
+        <h2>The classic traps</h2>
+        <ul>
+            <li>The real weights of passengers and baggage, weighed if possible. An optimistic guess of 10 kg per person soon makes 30 kg on a full aircraft.</li>
+            <li>Fuel is counted in kilograms: 100 litres of fuel weigh 72 kg, not 100.</li>
+            <li>An aircraft full in front, with no rear passenger, can go out through the forward limit. An aircraft loaded at the back with little fuel can go out through the aft limit.</li>
+            <li>Weight and balance are checked separately. With two 75 kg passengers in the back and 50 kg of baggage, the aircraft of the example would go up to 1,052 kg: balance within limits, weight above the maximum. You have to take out load or fuel.</li>
+            <li>The limit of each baggage compartment, given in the manual, comes on top of the aircraft's maximum weight.</li>
+        </ul>
+
+        <h2>Further reading</h2>
+        <ul class="liens-guides">
+            <li><a href="guide-performances-decollage.html"><strong>Takeoff and landing performance</strong><span>Pressure altitude, density altitude, weight, wind, slope and grass: reading the flight manual chart and keeping a margin.</span></a></li>
+            <li><a href="guide-carburant-vfr.html"><strong>VFR fuel planning</strong><span>Taxi, trip, alternate, final reserve by day and at night: the fuel plan item by item, and the traps to avoid.</span></a></li>
+            <li><a href="guide-preparer-nav-vfr.html"><strong>Preparing a VFR flight from A to Z</strong><span>Weather, NOTAMs, route, nav log, fuel, weight and balance, performance: the steps in order, from choosing the airfield to the GO/NO-GO.</span></a></li>
+            <li><a href="guide-vent-traversier.html"><strong>Working out the crosswind</strong><span>Crosswind and headwind components, clock rule, gusts and tailwind: the calculation before you choose your runway.</span></a></li>
+            <li><a href="guide-minima-personnels.html"><strong>Personal minima and GO/NO-GO</strong><span>Setting your own limits for ceiling, visibility, wind and runway, and keeping to them on the day.</span></a></li>
+            <li><a href="guide-log-de-nav.html"><strong>Preparing a nav log</strong><span>Track, variation, drift, heading, groundspeed and estimated time: the method step by step, with one leg worked out from start to finish.</span></a></li>
+        </ul>
+        <p class="question-discord">A question about this guide? <a href="https://meteo-relais.papabear56.workers.dev/discord/rejoindre" target="_blank" rel="noopener">Ask it on the Prévol Discord server</a></p>
+    </div>
+
+    <section class="fiche-finale">
+        <div>
+            <h2>The balance of your aircraft</h2>
+            <p>Prévol works out weight and balance for the chosen aircraft, at takeoff and on arrival, places it on the manual's envelope and adds it to the flight file.</p>
+        </div>
+        <a class="bouton" href="../index.html">Open the app</a>
+    </section>
+
+</div>
+<footer class="pied">
+    <div class="cadre">
+        <p class="signature">© 2026 PapaBear, Prévol</p>
+        <p>Sources: aircraft flight manual, weighing report</p>
+        <p><a href="mentions-legales.html">Legal notice</a> &nbsp;|&nbsp; <a href="confidentialite.html">Privacy policy</a></p>
+        <p class="avertissement">Disclaimer: this guide is for training purposes and does not replace the regulations in force, the aircraft flight manual or the judgement of the pilot-in-command. Screenshots show the French interface; the app is also available in English.</p>
+    </div>
+</footer>
+
+<script src="../js/langue-site.js?v=1.0" defer></script>
+</body>
+</html>

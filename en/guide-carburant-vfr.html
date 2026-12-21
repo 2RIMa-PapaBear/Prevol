@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#FBFCFE">
+<title>VFR fuel planning: trip fuel, reserve and margin | Prévol</title>
+<meta name="description" content="Working out the fuel for a VFR flight: taxi, trip, final reserve of 30 min by day and 45 min at night, the pilot-in-command's margin, with a worked example.">
+<meta name="robots" content="index, follow">
+<link rel="canonical" href="https://prevol-vfr.fr/en/guide-carburant-vfr">
+<link rel="alternate" hreflang="fr" href="https://prevol-vfr.fr/guide-carburant-vfr">
+<link rel="alternate" hreflang="en" href="https://prevol-vfr.fr/en/guide-carburant-vfr">
+<link rel="alternate" hreflang="x-default" href="https://prevol-vfr.fr/guide-carburant-vfr">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Prévol">
+<meta property="og:title" content="VFR fuel planning: trip fuel, reserve and margin">
+<meta property="og:description" content="Taxi, trip, alternate, legal final reserve and margin: how to plan VFR fuel, with a worked example and the traps to avoid.">
+<meta property="og:url" content="https://prevol-vfr.fr/en/guide-carburant-vfr">
+<meta property="og:locale" content="en_GB">
+<meta property="og:locale:alternate" content="fr_FR">
+<meta property="og:image" content="https://prevol-vfr.fr/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Prévol: VFR fuel planning">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="VFR fuel planning: trip fuel, reserve and margin">
+<meta name="twitter:description" content="How to plan VFR fuel: taxi, trip, alternate, final reserve and margin, with a worked example.">
+<meta name="twitter:image" content="https://prevol-vfr.fr/og-image.png">
+<link rel="icon" href="../favicon.ico" type="image/x-icon">
+<link rel="preload" href="../fonts/DMSans-300-700-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../css/fonts.css?v=1.0">
+<link rel="stylesheet" href="../css/chart.css?v=1.377">
+<link rel="stylesheet" href="../css/pages.css?v=1.1">
+<link rel="stylesheet" href="../css/guides.css?v=1.1">
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "How much fuel reserve do you need in VFR?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "For an aeroplane in non-commercial operations (NCO.OP.125), you need enough to reach the aerodrome of intended landing, then to fly for at least 30 more minutes at normal cruising altitude by day, and 45 minutes at night. For a local flight by day that stays within sight of the departure aerodrome, the reserve goes down to 10 minutes."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "How do you work out the fuel for a VFR flight?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Add up taxi and joining, trip fuel (flight time with wind multiplied by the hourly fuel flow), the alternate if one is planned, then the legal final reserve. Finally add a margin, left to the judgement of the pilot-in-command, and check that the total fits in the usable fuel."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Does unusable fuel count in the fuel plan?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "It never counts as available fuel, but it is added to the fuel to load. The flight manual gives this quantity, often a few litres: it stays in the tanks and lines and cannot feed the engine in all circumstances. The plan is worked out in usable fuel, then the unusable fuel is added to get the fuel on board."
+      }
+    }
+  ]
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "Prévol",
+      "item": "https://prevol-vfr.fr/en/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "VFR fuel planning"
+    }
+  ]
+}
+</script>
+
+</head>
+<body>
+<a class="saut" href="#contenu">Skip to content</a>
+<header class="tete">
+    <div class="cadre">
+        <a class="marque" href="index.html"><img src="../icon.svg" width="32" height="32" alt="">Prévol</a>
+        <nav aria-label="Main navigation">
+            <a href="index.html#fonctions">Features</a> <a href="index.html#guides" class="courant">Guides</a> <a href="index.html#communaute">Community</a>
+            <span class="langue"><a href="../guide-carburant-vfr.html" hreflang="fr" lang="fr" data-langue="fr" title="Cette page en français">FR</a><span aria-current="true">EN</span></span>
+            <a class="bouton" href="../index.html">Open the app</a>
+        </nav>
+    </div>
+</header>
+<div class="acc-page" id="contenu" role="main">
+
+    <div class="gd-hero gd-bandeau">
+        <img class="gd-bandeau-fond" src="../assets/guides/carburant-vfr/bandeau.webp" width="1178" height="680" fetchpriority="high" decoding="async" alt="">
+        <nav class="ariane" aria-label="Breadcrumb"><a href="index.html">Prévol</a><span aria-hidden="true">/</span><a href="index.html#guides">Guides</a><span aria-hidden="true">/</span><span aria-current="page">VFR fuel planning</span></nav>
+        <h1>VFR fuel planning</h1>
+        <p>Running out of fuel is still one of the most avoidable causes of accidents. The fuel plan answers a single question: on arrival, how much will be left in the tanks? You build it item by item.</p>
+    </div>
+
+    <div class="gd-body">
+
+        <h2>What the regulations say</h2>
+        <p>For an aeroplane in non-commercial operations, rule <strong>NCO.OP.125</strong> requires enough fuel to reach the aerodrome of intended landing, then to keep flying for a minimum time at normal cruising altitude: the <strong>final reserve</strong>.</p>
+        <figure class="gd-capture">
+            <img src="../assets/guides/carburant-vfr/bilan-carburant.webp" width="778" height="115" loading="lazy" decoding="async" alt="Fuel plan of a flight in Prévol">
+            <figcaption><strong>In Prévol.</strong> The fuel plan for Rennes → Caen, worked out from the aircraft's fuel flow.</figcaption>
+        </figure>
+        <table class="gd-t">
+            <tr><th>Flight</th><th>Minimum final reserve</th></tr>
+            <tr><td>Cross-country by day</td><td>30 minutes</td></tr>
+            <tr><td>Night flight</td><td>45 minutes</td></tr>
+            <tr><td>Local flight by day</td><td>10 minutes, if the aeroplane takes off and lands at the same place and stays within sight of the airfield</td></tr>
+        </table>
+        <p>These times are <strong>minimums</strong>: the final reserve is not there to be used. Landing after eating into it is already a fuel emergency.</p>
+        <figure class="gd-fig">
+            <svg viewBox="0 0 560 165" role="img" aria-label="Minimum final reserve: 10 minutes for a local flight by day within sight of the airfield, 30 minutes for a cross-country by day, 45 minutes at night">
+                <text x="160" y="40" text-anchor="end">Local, within sight of the airfield</text>
+                <rect x="170" y="22" width="80" height="26" rx="3" style="fill:var(--primary);opacity:.35"/>
+                <text class="tb" x="260" y="40">10 min</text>
+                <text x="160" y="87" text-anchor="end">Cross-country by day</text>
+                <rect x="170" y="69" width="240" height="26" rx="3" style="fill:var(--primary);opacity:.65"/>
+                <text class="tb" x="420" y="87">30 min</text>
+                <text x="160" y="134" text-anchor="end">Night flight</text>
+                <rect x="170" y="116" width="360" height="26" rx="3" style="fill:var(--primary)"/>
+                <text x="520" y="134" text-anchor="end" style="fill:#fff;font-weight:600">45 min</text>
+            </svg>
+            <figcaption>The final reserve, in minutes of flight at normal cruising altitude.</figcaption>
+        </figure>
+
+        <h2>The items of the fuel plan</h2>
+        <table class="gd-t">
+            <tr><th>Item</th><th>What it covers</th></tr>
+            <tr><td>Taxi</td><td>Start-up, taxi, power checks at departure and taxi on arrival</td></tr>
+            <tr><td>Joining</td><td>Arrival and circuit at the destination</td></tr>
+            <tr><td>Trip</td><td>Flight time with wind × hourly fuel flow, climb included</td></tr>
+            <tr><td>Alternate</td><td>Reaching another airfield if the destination becomes unusable</td></tr>
+            <tr><td>Final reserve</td><td>30 min by day, 45 min at night</td></tr>
+            <tr><td>Margin</td><td>Left to the pilot-in-command: stronger wind, detour, holding</td></tr>
+            <tr><td>Unusable</td><td>Quantity given by the flight manual, which stays in the tanks: it is added to the plan</td></tr>
+        </table>
+        <div class="gd-tip">Work out the trip with the <strong>time with wind</strong> from the <a href="guide-log-de-nav.html">nav log</a>, not with the distance divided by the airspeed: a 20 kt headwind over an hour's flight soon costs a quarter of an hour of fuel.</div>
+
+        <h2>Worked example</h2>
+        <p>A cross-country by day, <strong>1 h 10</strong> of estimated flight with wind, an aircraft burning <strong>25 L/h</strong>, with <strong>4 litres of unusable fuel</strong> according to its flight manual, and no alternate planned. Prévol counts 5 minutes of taxi at departure, 5 on arrival and 5 for joining.</p>
+        <table class="gd-t">
+            <tr><th>Item</th><th>Calculation</th><th>Fuel</th></tr>
+            <tr><td>Taxi and joining</td><td>15 min × 25 ÷ 60</td><td>6.3 L</td></tr>
+            <tr><td>Trip</td><td>70 min × 25 ÷ 60</td><td>29.2 L</td></tr>
+            <tr><td>Final reserve</td><td>30 min × 25 ÷ 60</td><td>12.5 L</td></tr>
+            <tr><td>Minimum usable</td><td></td><td>48 L</td></tr>
+            <tr><td>Unusable</td><td>flight manual</td><td>4 L</td></tr>
+            <tr><td>Minimum on board</td><td></td><td>52 L</td></tr>
+        </table>
+        <p>The legal minimum is <strong>48 usable litres</strong>. The 4 unusable litres are added: you need <strong>52 litres on board</strong>. With a margin of a quarter of an hour for a stronger wind than forecast, you take off with at least <strong>59 litres</strong> in the tanks.</p>
+        <figure class="gd-fig">
+            <svg viewBox="0 0 560 185" role="img" aria-label="Fuel plan bar: 4 litres unusable, 6.3 litres taxi and joining, 29.2 litres trip, 12.5 litres final reserve, a minimum of 52 litres on board, plus a margin of about 7 litres to carry 59 litres">
+                <text class="pt" x="40" y="38">Unusable</text>
+                <text class="pt" x="74" y="58">Taxi</text>
+                <text x="239" y="58" text-anchor="middle">Trip</text>
+                <text x="406" y="58" text-anchor="middle">Final reserve</text>
+                <text class="pt" x="484" y="58" text-anchor="middle">Margin</text>
+                <rect x="40" y="68" width="32" height="40" style="fill:var(--encre);opacity:.7"/>
+                <rect x="72" y="68" width="50" height="40" style="fill:var(--muet);opacity:.45"/>
+                <rect x="122" y="68" width="234" height="40" style="fill:var(--primary)"/>
+                <rect x="356" y="68" width="100" height="40" style="fill:var(--route)"/>
+                <rect x="456" y="68" width="56" height="40" style="fill:var(--ok);opacity:.55"/>
+                <text x="56" y="128" text-anchor="middle">4</text>
+                <text x="97" y="128" text-anchor="middle">6.3</text>
+                <text class="tb" x="239" y="128" text-anchor="middle">29.2 L</text>
+                <text class="tr" x="406" y="128" text-anchor="middle">12.5 L</text>
+                <text class="pv" x="484" y="128" text-anchor="middle">≈ 7 L</text>
+                <line class="lm tir" x1="456" y1="66" x2="456" y2="150"/>
+                <text x="450" y="168" text-anchor="end" style="font-weight:600">Minimum on board: 52 L</text>
+                <line class="lm" x1="512" y1="66" x2="512" y2="150"/>
+                <text class="pv" x="518" y="168">59 L</text>
+            </svg>
+            <figcaption>The plan of the example: each item is stacked up, starting with the unusable fuel, which is never burned. The minimum stops at the final reserve; the margin goes on top.</figcaption>
+        </figure>
+
+        <h2>The classic traps</h2>
+        <ul>
+            <li><strong>Unusable fuel</strong> is common: a few litres on most light aircraft, sometimes more. It never counts as available: add it to the plan, and compare the total with the total capacity of the tanks.</li>
+            <li><strong>Fuel gauges</strong> are indications, not measurements. Check the level by eye or with a dipstick before the flight.</li>
+            <li><strong>Units</strong>: one US gallon is 3.785 litres. Mixing up litres and gallons divides the available fuel by nearly four.</li>
+            <li><strong>Fuel flow</strong> in the manual assumes a tuned engine and the right mixture. Use the fuel flow you actually see on the aircraft, increased if needed.</li>
+            <li><strong>The alternate</strong> leg is worked out with its own wind, which may be against you even when the rest of the route is not.</li>
+        </ul>
+
+        <h2>In flight: tracking the fuel</h2>
+        <p>At each turning point, compare the fuel left with the planned figure. If the gap grows, don't ignore it: reduce power if you can, shorten the route, or land to refuel. Decide to divert early, while every option is still open.</p>
+        <figure class="gd-fig">
+            <svg viewBox="0 0 560 270" role="img" aria-label="Fuel on board curve: 59 litres at departure, about 24 litres on arrival after 85 minutes, always above the final reserve of 12.5 litres and the 4 unusable litres">
+                <rect x="60" y="217.2" width="470" height="12.8" style="fill:var(--encre);opacity:.18"/>
+                <text class="pt" x="70" y="227.5" style="font-size:12px">Unusable 4 L</text>
+                <rect x="60" y="177.2" width="470" height="40" style="fill:var(--magenta-clair)"/>
+                <line class="lr tir" x1="60" y1="177.2" x2="530" y2="177.2" style="stroke-width:1.5"/>
+                <text class="tr" x="70" y="202">Final reserve 12.5 L: hands off</text>
+                <line class="lm" x1="60" y1="30" x2="60" y2="230"/>
+                <line class="lm" x1="60" y1="230" x2="530" y2="230"/>
+                <text class="pt" x="52" y="45" text-anchor="end">59</text>
+                <text class="pt" x="52" y="234" text-anchor="end">0</text>
+                <text class="pt" x="60" y="252" text-anchor="middle">0</text>
+                <text class="pt" x="225" y="252" text-anchor="middle">30</text>
+                <text class="pt" x="390" y="252" text-anchor="middle">60</text>
+                <text class="pt" x="527" y="252" text-anchor="middle">85 min</text>
+                <polyline class="lb" points="60,41.2 87.5,47.9 472.5,141.4 527.5,154.8"/>
+                <circle cx="225" cy="81.2" r="5" style="fill:var(--primary)"/>
+                <circle cx="390" cy="121.2" r="5" style="fill:var(--primary)"/>
+                <text class="pt" x="232" y="72">turning point: compare</text>
+                <text class="pt" x="397" y="111">with the planned fuel</text>
+                <text class="tb" x="70" y="28">At departure: 59 L</text>
+                <text class="tb" x="527" y="171" text-anchor="end">On arrival: ≈ 24 L</text>
+            </svg>
+            <figcaption>Fuel on board during the flight of the example: the curve must always stay above the final reserve, which itself sits on the unusable fuel.</figcaption>
+        </figure>
+
+        <h2>Further reading</h2>
+        <ul class="liens-guides">
+            <li><a href="guide-log-de-nav.html"><strong>Preparing a nav log</strong><span>Track, variation, drift, heading, groundspeed and estimated time: the method step by step, with one leg worked out from start to finish.</span></a></li>
+            <li><a href="guide-carte-vac.html"><strong>Reading a VAC chart</strong><span>Frequencies, entry points, circuit and local rules: the visual approach chart read page by page before you arrive.</span></a></li>
+            <li><a href="guide-fenetre-vfr.html"><strong>The VFR window</strong><span>Minimum visibility and ceiling by airspace, the margins to keep above them, and how to check today's window.</span></a></li>
+            <li><a href="guide-masse-centrage.html"><strong>Weight and balance</strong><span>Weights, arms, moments and envelope: the calculation for a light aircraft with a worked example, at departure and on arrival.</span></a></li>
+            <li><a href="guide-preparer-nav-vfr.html"><strong>Preparing a VFR flight from A to Z</strong><span>Weather, NOTAMs, route, nav log, fuel, weight and balance, performance: the steps in order, from choosing the airfield to the GO/NO-GO.</span></a></li>
+            <li><a href="guide-nuit-aeronautique.html"><strong>Aeronautical night</strong><span>When night begins, what changes for a VFR flight, and how to work out your latest arrival time.</span></a></li>
+            <li><a href="guide-temsi-wintem.html"><strong>Reading a TEMSI and a WINTEM</strong><span>Clouds, fronts, 0 °C isotherm, winds and temperatures aloft: the two Météo-France charts read for a VFR flight.</span></a></li>
+            <li><a href="guide-plan-de-vol-vfr.html"><strong>The VFR flight plan</strong><span>When it is mandatory, how to fill it in item by item, file it and close it.</span></a></li>
+        </ul>
+        <p class="question-discord">A question about this guide? <a href="https://meteo-relais.papabear56.workers.dev/discord/rejoindre" target="_blank" rel="noopener">Ask it on the Prévol Discord server</a></p>
+    </div>
+
+    <section class="fiche-finale">
+        <div>
+            <h2>The fuel plan for your flight</h2>
+            <p>Prévol adds up taxi, legs with wind, stopovers, alternate, day or night final reserve and the aircraft's unusable fuel, then copies the plan into the nav log.</p>
+        </div>
+        <a class="bouton" href="../index.html">Open the app</a>
+    </section>
+
+</div>
+<footer class="pied">
+    <div class="cadre">
+        <p class="signature">© 2026 PapaBear, Prévol</p>
+        <p>Sources: European air operations regulation, Part-NCO (NCO.OP.125)</p>
+        <p><a href="mentions-legales.html">Legal notice</a> &nbsp;|&nbsp; <a href="confidentialite.html">Privacy policy</a></p>
+        <p class="avertissement">Disclaimer: this guide is for training purposes and does not replace the regulations in force, the aircraft flight manual or the judgement of the pilot-in-command. Screenshots show the French interface; the app is also available in English.</p>
+    </div>
+</footer>
+
+<script src="../js/langue-site.js?v=1.0" defer></script>
+</body>
+</html>

@@ -628,6 +628,7 @@ export function setLanguage(l) {
     const tr = I18N[l];
     const elIcao = document.getElementById('icaoInput'); if (elIcao) elIcao.placeholder = tr.placeholderIcao;
     const elTaf = document.getElementById('tafInput'); if (elTaf) elTaf.placeholder = tr.placeholderTaf;
+    const pres = document.getElementById('lbl-presentation'); if (pres) { pres.href = l === 'en' ? 'en/index.html' : 'accueil.html'; pres.textContent = tr.presentation; }
     const dict = {
         'lbl-source': tr.lblSource, 'lbl-aero-hours': tr.lblAeroHours, 'lbl-footer-sources': tr.footerSources,
         'btn-add-favorite': tr.btnAddFavorite,

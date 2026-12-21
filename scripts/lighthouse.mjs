@@ -46,7 +46,7 @@ fs.mkdirSync(SORTIE, { recursive: true });
 
 function mesurer(p, n) {
     const url = CIBLE === 'test' ? `${CANAL_TEST_FREE}${p.file === 'index.html' ? '' : p.file}` : p.loc;
-    const fichier = path.join(SORTIE, `${p.file.replace(/\.html$/, '')}-${n}`);
+    const fichier = path.join(SORTIE, `${p.file.replace(/\.html$/, '').replace('/', '-')}-${n}`);
     const args = [CLI, `${url}?lh=${Date.now()}`,
         '--output=json', '--output=html', `--output-path=${fichier}`,
         '--only-categories=performance,seo,accessibility,best-practices',

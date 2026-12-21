@@ -23,7 +23,7 @@ const log = (m) => console.log(m);
 const warn = (m) => console.log('  ⚠ ' + m);
 const ALLOWED = [
     'index.html', 'accueil.html', 'sw.js', 'manifest.webmanifest', 'favicon.ico', 'icon.svg', '.htaccess',
-    'notice-fr.html', 'notice-en.html',
+    'notice-fr.html', 'notice-en.html', 'en/',
     // Pages liées depuis l'accueil : sans elles, ses liens menaient à une 404 sur le canal test.
     'guide-metar.html', 'guide-taf.html', 'guide-fenetre-vfr.html', 'guide-log-de-nav.html', 'guide-carburant-vfr.html', 'guide-carte-vac.html', 'guide-vent-traversier.html', 'guide-notam.html', 'guide-temsi-wintem.html', 'guide-masse-centrage.html', 'guide-preparer-nav-vfr.html', 'guide-espaces-aeriens.html', 'guide-performances-decollage.html', 'guide-plan-de-vol-vfr.html', 'guide-calage-altimetrique.html', 'guide-hauteurs-minimales.html', 'guide-nuit-aeronautique.html', 'guide-transpondeur.html', 'guide-phraseologie-radio.html', 'guide-minima-personnels.html', 'guide-rtba-azba.html', 'guide-givrage-carburateur.html', 'guide-sigmet-gamet.html', 'guide-vol-ulm.html', 'guide-carte-oaci.html', 'guide-panne-radio.html', 'assets/guides/',
     'installer-prevol.html', 'mentions-legales.html', 'confidentialite.html',

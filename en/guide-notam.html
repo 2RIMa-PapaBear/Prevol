@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#FBFCFE">
+<title>Decoding a NOTAM: Q line, fields A to G, UTC times | Prévol</title>
+<meta name="description" content="Decoding a NOTAM field by field: Q line, codes, location, start and end times in UTC, vertical limits. Two examples and the NOTAMs not to miss in VFR.">
+<meta name="robots" content="index, follow">
+<link rel="canonical" href="https://prevol-vfr.fr/en/guide-notam">
+<link rel="alternate" hreflang="fr" href="https://prevol-vfr.fr/guide-notam">
+<link rel="alternate" hreflang="en" href="https://prevol-vfr.fr/en/guide-notam">
+<link rel="alternate" hreflang="x-default" href="https://prevol-vfr.fr/guide-notam">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Prévol">
+<meta property="og:title" content="Decoding a NOTAM: Q line, fields A to G, UTC times">
+<meta property="og:description" content="Q line, fields A to G, UTC times and activated areas: the NOTAM decoded field by field, with two examples and the ones not to miss in VFR.">
+<meta property="og:url" content="https://prevol-vfr.fr/en/guide-notam">
+<meta property="og:locale" content="en_GB">
+<meta property="og:locale:alternate" content="fr_FR">
+<meta property="og:image" content="https://prevol-vfr.fr/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Prévol: reading a NOTAM">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Decoding a NOTAM: Q line, fields A to G, UTC times">
+<meta name="twitter:description" content="Q line, fields A to G, UTC times and activated areas: the NOTAM decoded field by field, with two examples and the ones not to miss in VFR.">
+<meta name="twitter:image" content="https://prevol-vfr.fr/og-image.png">
+<link rel="icon" href="../favicon.ico" type="image/x-icon">
+<link rel="preload" href="../fonts/DMSans-300-700-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../css/fonts.css?v=1.0">
+<link rel="stylesheet" href="../css/chart.css?v=1.377">
+<link rel="stylesheet" href="../css/pages.css?v=1.1">
+<link rel="stylesheet" href="../css/guides.css?v=1.1">
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "How do you read a NOTAM?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "A NOTAM starts with its number and type (N new, R replacement, C cancellation). The Q line sums up the FIR, the subject code, the traffic concerned, the scope, the vertical limits in FL and the position with a radius. Then come A) the location, B) and C) the start and end in UTC, D) the schedule if the activity is not continuous, E) the plain text, F) and G) the vertical limits."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Are NOTAM times in local time?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "No, they are always in UTC, in the format YYMMDDhhmm. In mainland France, add 1 hour in winter and 2 hours in summer to get local time."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Are NOTAMs mandatory for a VFR flight?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Rule SERA.2010(b) requires the pilot-in-command to become familiar, before the flight, with all available information appropriate to the intended operation. The NOTAMs for the departure, the destination, the alternates and the route are part of it, in VFR as in IFR."
+      }
+    }
+  ]
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "Prévol",
+      "item": "https://prevol-vfr.fr/en/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "Reading and decoding a NOTAM"
+    }
+  ]
+}
+</script>
+
+</head>
+<body>
+<a class="saut" href="#contenu">Skip to content</a>
+<header class="tete">
+    <div class="cadre">
+        <a class="marque" href="index.html"><img src="../icon.svg" width="32" height="32" alt="">Prévol</a>
+        <nav aria-label="Main navigation">
+            <a href="index.html#fonctions">Features</a> <a href="index.html#guides" class="courant">Guides</a> <a href="index.html#communaute">Community</a>
+            <span class="langue"><a href="../guide-notam.html" hreflang="fr" lang="fr" data-langue="fr" title="Cette page en français">FR</a><span aria-current="true">EN</span></span>
+            <a class="bouton" href="../index.html">Open the app</a>
+        </nav>
+    </div>
+</header>
+<div class="acc-page" id="contenu" role="main">
+
+    <div class="gd-hero gd-bandeau">
+        <img class="gd-bandeau-fond" src="../assets/guides/notam/bandeau.webp" width="1178" height="680" fetchpriority="high" decoding="async" alt="">
+        <nav class="ariane" aria-label="Breadcrumb"><a href="index.html">Prévol</a><span aria-hidden="true">/</span><a href="index.html#guides">Guides</a><span aria-hidden="true">/</span><span aria-current="page">Reading and decoding a NOTAM</span></nav>
+        <h1>Reading and decoding a NOTAM</h1>
+        <p>A NOTAM is written for machines as much as for pilots: abbreviations, codes and UTC times. Once you know the structure, each NOTAM reads in a few seconds, and sorting what affects your flight from the rest becomes quick.</p>
+    </div>
+
+    <div class="gd-body">
+
+        <h2>What a NOTAM is</h2>
+        <p>A NOTAM (Notice To Air Missions) reports a temporary change: runway closed, restricted area activated, crane near an airfield, navaid out of service, frequency changed. Longer changes prepared in advance are published as a supplement to the AIP (SUP AIP), which you look up in the same place.</p>
+        <figure class="gd-capture">
+            <img src="../assets/guides/notam/dossier-notam.webp" width="816" height="700" loading="lazy" decoding="async" alt="NOTAM file for the route Strasbourg Colmar in Prévol">
+            <figcaption>The NOTAMs for the route Strasbourg → Colmar, sorted by Prévol.</figcaption>
+        </figure>
+        <p>Rule <strong>SERA.2010(b)</strong> asks the pilot-in-command to become familiar, before the flight, with all available information appropriate to the intended operation. The NOTAMs for the departure aerodrome, the destination, the alternates and the route are part of it.</p>
+
+        <h2>A NOTAM field by field</h2>
+        <p>Fictional example, made up for this guide:</p>
+        <div class="gd-code">A0412/27 NOTAMN<br> Q) LFFF/QMRLC/IV/NBO/A/000/999/4845N00206E005<br> A) LFPN B) 2701150700 C) 2701151600<br> E) RWY 07L/25R CLSD DUE TO WIP.</div>
+        <table class="gd-t">
+            <tr><th>Field</th><th>Example</th><th>Meaning</th></tr>
+            <tr><td>Number</td><td>A0412/27 NOTAMN</td><td>Series A, NOTAM no. 412 of 2027. NOTAMN: new (R replaces a NOTAM, C cancels it)</td></tr>
+            <tr><td>Q) FIR</td><td>LFFF</td><td>Flight information region concerned (here Paris)</td></tr>
+            <tr><td>Q) code</td><td>QMRLC</td><td>MR: runway, LC: closed</td></tr>
+            <tr><td>Q) traffic</td><td>IV</td><td>Concerns IFR and VFR flights</td></tr>
+            <tr><td>Q) purpose</td><td>NBO</td><td>Distribution and use of the NOTAM (briefing, information for operators)</td></tr>
+            <tr><td>Q) scope</td><td>A</td><td>A: aerodrome, E: en route, W: navigation warning</td></tr>
+            <tr><td>Q) limits</td><td>000/999</td><td>Lower and upper levels, in FL</td></tr>
+            <tr><td>Q) position</td><td>4845N00206E005</td><td>Centre and radius in NM of the area affected</td></tr>
+            <tr><td>A)</td><td>LFPN</td><td>Location (ICAO code)</td></tr>
+            <tr><td>B) and C)</td><td>2701150700 / 2701151600</td><td>Start and end, as YYMMDDhhmm UTC: 15 January 2027 from 07:00 to 16:00 UTC</td></tr>
+            <tr><td>E)</td><td>RWY 07L/25R CLSD…</td><td>Plain text: runway 07L/25R closed for works</td></tr>
+        </table>
+        <p>Three fields appear when needed. D) gives the schedule when the activity is not continuous between B and C. F) and G) give the exact vertical limits, in feet or FL, when the Q line is not enough. A field C) ending in EST gives an estimated end; PERM, a permanent change waiting to be published in the AIP.</p>
+        <div class="gd-tip">All times are in UTC. In mainland France, add 1 hour in winter and 2 hours in summer for local time. An area active "from 0800 to 1700" in summer is therefore active from 10:00 to 19:00 on your watch.</div>
+
+        <h2>An activated area</h2>
+        <p>Second fictional example:</p>
+        <div class="gd-code">Q) LFRR/QRTCA/IV/BO/W/000/045/4743N00244W010<br> A) LFRR B) 2701200800 C) 2701201700<br> E) ZONE REGLEMENTEE TEMPORAIRE ACTIVE, RAYON 10NM AUTOUR DE 4743N 00244W.<br> F) SFC G) 4500FT AMSL</div>
+        <p>RT: temporary restricted area, CA: activated. The area goes from the ground to 4,500 ft above sea level, with a radius of 10 NM, on 20 January from 08:00 to 17:00 UTC. A flight that crosses this cylinder at those times must be rerouted, or get the clearance provided for in the text.</p>
+
+        <h2>The ones not to miss</h2>
+        <ul>
+            <li>Runway and airfield closures, at departure, at the destination and at the alternates.</li>
+            <li>Restricted or danger areas activated on the route, with their times and vertical limits.</li>
+            <li>The French military very low level network (RTBA): its activity is checked every day on the SIA's AZBA service.</li>
+            <li>New obstacles (cranes, wind turbines) near airfields and along the route if you fly low.</li>
+            <li>Frequency changes and failures of the radio aids you planned to use.</li>
+            <li>Air displays and aerobatic flights, which create temporary areas.</li>
+        </ul>
+
+        <h2>Where to look them up</h2>
+        <p>In France, the official NOTAMs and SUP AIPs are published by the SIA and available on its SOFIA Briefing service, by aerodrome or along a route. Ask for a briefing over a wide enough corridor around your route, and over a time slot that covers a delayed departure.</p>
+
+        <h2>Further reading</h2>
+        <ul class="liens-guides">
+            <li><a href="guide-carte-vac.html"><strong>Reading a VAC chart</strong><span>Frequencies, entry points, circuit and local rules: the visual approach chart read page by page before you arrive.</span></a></li>
+            <li><a href="guide-log-de-nav.html"><strong>Preparing a nav log</strong><span>Track, variation, drift, heading, groundspeed and estimated time: the method step by step, with one leg worked out from start to finish.</span></a></li>
+            <li><a href="guide-fenetre-vfr.html"><strong>The VFR window</strong><span>Minimum visibility and ceiling by airspace, the margins to keep above them, and how to check today's window.</span></a></li>
+            <li><a href="guide-rtba-azba.html"><strong>RTBA and AZBA areas</strong><span>The French military very low level network: where to read its activity for the day, and how to cross it safely.</span></a></li>
+            <li><a href="guide-espaces-aeriens.html"><strong>Airspace in France</strong><span>Classes A to G, CTR, TMA, SIV, P, R and D areas: what each airspace requires from a VFR pilot, and where to read it.</span></a></li>
+            <li><a href="guide-preparer-nav-vfr.html"><strong>Preparing a VFR flight from A to Z</strong><span>Weather, NOTAMs, route, nav log, fuel, weight and balance, performance: the steps in order, from choosing the airfield to the GO/NO-GO.</span></a></li>
+            <li><a href="guide-plan-de-vol-vfr.html"><strong>The VFR flight plan</strong><span>When it is mandatory, how to fill it in item by item, file it and close it.</span></a></li>
+            <li><a href="guide-sigmet-gamet.html"><strong>Reading a SIGMET and a GAMET</strong><span>Hazardous phenomena, area, levels and validity: warning messages decoded for a VFR flight.</span></a></li>
+        </ul>
+        <p class="question-discord">A question about this guide? <a href="https://meteo-relais.papabear56.workers.dev/discord/rejoindre" target="_blank" rel="noopener">Ask it on the Prévol Discord server</a></p>
+    </div>
+
+    <section class="fiche-finale">
+        <div>
+            <h2>The NOTAMs for your flight</h2>
+            <p>Prévol fetches the NOTAMs for the airfields and the route, sorts them by location, converts the times to local time and attaches them to the PDF flight file.</p>
+        </div>
+        <a class="bouton" href="../index.html">Open the app</a>
+    </section>
+
+</div>
+<footer class="pied">
+    <div class="cadre">
+        <p class="signature">© 2026 PapaBear, Prévol</p>
+        <p>Sources: SERA.2010(b), ICAO Annex 15 and Doc 8126, SIA</p>
+        <p><a href="mentions-legales.html">Legal notice</a> &nbsp;|&nbsp; <a href="confidentialite.html">Privacy policy</a></p>
+        <p class="avertissement">Disclaimer: this guide is for training purposes and does not replace the regulations in force, the aircraft flight manual or the judgement of the pilot-in-command. Screenshots show the French interface; the app is also available in English.</p>
+    </div>
+</footer>
+
+<script src="../js/langue-site.js?v=1.0" defer></script>
+</body>
+</html>

@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#FBFCFE">
+<title>VFR window: checking minimum visibility and ceiling | Prévol</title>
+<meta name="description" content="VFR minima in France: visibility, ceiling and distance from cloud by airspace (class D, class G), and how to check them with the METAR and the TAF.">
+<meta name="robots" content="index, follow">
+<link rel="canonical" href="https://prevol-vfr.fr/en/guide-fenetre-vfr">
+<link rel="alternate" hreflang="fr" href="https://prevol-vfr.fr/guide-fenetre-vfr">
+<link rel="alternate" hreflang="en" href="https://prevol-vfr.fr/en/guide-fenetre-vfr">
+<link rel="alternate" hreflang="x-default" href="https://prevol-vfr.fr/guide-fenetre-vfr">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Prévol">
+<meta property="og:title" content="VFR window: checking minimum visibility and ceiling">
+<meta property="og:description" content="Minimum visibility, ceiling, distance from cloud: VFR minima by airspace explained simply, and how to check today's window with the METAR and the TAF.">
+<meta property="og:url" content="https://prevol-vfr.fr/en/guide-fenetre-vfr">
+<meta property="og:locale" content="en_GB">
+<meta property="og:locale:alternate" content="fr_FR">
+<meta property="og:image" content="https://prevol-vfr.fr/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Prévol: the VFR window, visibility and ceiling to fly">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="VFR window: checking minimum visibility and ceiling">
+<meta name="twitter:description" content="VFR minima by airspace explained simply, and how to check today's window with the METAR and the TAF.">
+<meta name="twitter:image" content="https://prevol-vfr.fr/og-image.png">
+<link rel="icon" href="../favicon.ico" type="image/x-icon">
+<link rel="preload" href="../fonts/DMSans-300-700-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../css/fonts.css?v=1.0">
+<link rel="stylesheet" href="../css/chart.css?v=1.377">
+<link rel="stylesheet" href="../css/pages.css?v=1.1">
+<link rel="stylesheet" href="../css/guides.css?v=1.1">
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "What is the minimum visibility for VFR flight in France?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "In class D controlled airspace as in class G, the minimum flight visibility is 5 km below FL100. In class G at or below 3,000 ft AMSL (or 1,000 ft above the ground if that is higher), the pilot flies clear of cloud and with the surface in sight, with 5 km of visibility."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "What ceiling do you need for VFR flight?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "To enter a control zone (CTR), take off or land there without a special VFR clearance, the regulations require a ceiling of at least 450 m (1,500 ft) and a ground visibility of at least 5 km. Outside a control zone, there is no minimum ceiling: the distances from cloud apply (1,500 m horizontally and 1,000 ft vertically in controlled airspace and above 3,000 ft). In practice, a ceiling of at least 1,500 ft with 5 km of visibility makes a comfortable VFR window for a local flight."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Can you fly VFR under the ceiling in class G?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Yes: in class G at or below 3,000 ft AMSL, you fly clear of cloud and with the surface in sight, with 5 km of visibility. You then need a high enough ceiling to manoeuvre safely, and you must watch for low cloud bases closing in."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Is the VFR window a regulatory concept?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "It is a briefing term for the conditions in which VFR flight is possible and reasonable. The regulatory framework is the VMC conditions defined by airspace (SIA ENR 1.4): minimum visibility and distances from cloud. Today's window combines these minima with the judgement of the pilot-in-command."
+      }
+    }
+  ]
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "Prévol",
+      "item": "https://prevol-vfr.fr/en/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "Checking your VFR window"
+    }
+  ]
+}
+</script>
+
+</head>
+<body>
+<a class="saut" href="#contenu">Skip to content</a>
+<header class="tete">
+    <div class="cadre">
+        <a class="marque" href="index.html"><img src="../icon.svg" width="32" height="32" alt="">Prévol</a>
+        <nav aria-label="Main navigation">
+            <a href="index.html#fonctions">Features</a> <a href="index.html#guides" class="courant">Guides</a> <a href="index.html#communaute">Community</a>
+            <span class="langue"><a href="../guide-fenetre-vfr.html" hreflang="fr" lang="fr" data-langue="fr" title="Cette page en français">FR</a><span aria-current="true">EN</span></span>
+            <a class="bouton" href="../index.html">Open the app</a>
+        </nav>
+    </div>
+</header>
+<div class="acc-page" id="contenu" role="main">
+
+    <div class="gd-hero gd-bandeau">
+        <img class="gd-bandeau-fond" src="../assets/guides/fenetre-vfr/bandeau.webp" width="1178" height="680" fetchpriority="high" decoding="async" alt="">
+        <nav class="ariane" aria-label="Breadcrumb"><a href="index.html">Prévol</a><span aria-hidden="true">/</span><a href="index.html#guides">Guides</a><span aria-hidden="true">/</span><span aria-current="page">Checking your VFR window</span></nav>
+        <h1>Checking your VFR window</h1>
+        <p>"Is the window open today?" The question comes up at every weekend briefing. The phrase covers two things: the legal minima of the airspace you cross, and the judgement of the pilot-in-command. This guide deals with both.</p>
+    </div>
+
+    <div class="gd-body">
+
+        <h2>"VFR window": what are we talking about?</h2>
+        <p>The <strong>VFR window</strong> is a briefing phrase: it means the conditions in which visual flight is <strong>possible, and reasonable</strong>. It rests on two values read from the <a href="guide-metar.html">METAR</a> and the <a href="guide-taf.html">TAF</a>: the <strong>visibility</strong> and the <strong>ceiling</strong> (the base of the first <strong>BKN</strong> or <strong>OVC</strong> layer), completed by the <strong>distances from cloud</strong> required by the airspace you cross.</p>
+        <figure class="gd-capture">
+            <img src="../assets/guides/fenetre-vfr/fenetre-de-vol.webp" width="766" height="88" loading="lazy" decoding="async" alt="Prévol flight window strip for Bordeaux-Mérignac">
+            <figcaption><strong>In Prévol.</strong> The flight window worked out for Bordeaux: the hours when VFR conditions are met.</figcaption>
+        </figure>
+        <p>The regulatory framework is called <strong>VMC</strong> conditions: they vary with the airspace class, and that is where many pilots get confused.</p>
+
+        <h2>Legal minima by airspace (France)</h2>
+        <table class="gd-t">
+            <tr><th>Airspace</th><th>Visibility</th><th>Distance from cloud</th></tr>
+            <tr><td>Class D<br>(CTR, TMA)</td><td>5 km (8 km above FL100)</td><td>1,500 m horizontally<br>and 1,000 ft vertically</td></tr>
+            <tr><td>Class G<br>above 3,000 ft AMSL*</td><td>5 km</td><td>1,500 m horizontally<br>and 1,000 ft vertically</td></tr>
+            <tr><td>Class G<br>at or below 3,000 ft*</td><td>5 km<br>(1,500 m at IAS ≤ 140 kt, by day)</td><td>Clear of cloud,<br>surface in sight</td></tr>
+            <tr><td>Aerodrome traffic</td><td>5 km</td><td>Clear of cloud,<br>surface in sight</td></tr>
+        </table>
+        <p>* Or 1,000 ft above the ground when that is higher than 3,000 ft AMSL. This table gives the usual values in France; areas with special rules and night flights add their own conditions: the reference is SIA, ENR 1.4.</p>
+        <figure class="gd-fig">
+            <svg viewBox="0 0 560 235" role="img" aria-label="On the left, in class D or in class G above 3,000 ft: stay 1,500 m from cloud horizontally and 1,000 ft vertically. On the right, in class G at or below 3,000 ft: clear of cloud with the surface in sight">
+                <defs>
+                    <marker id="fa-d" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--route)"/></marker>
+                </defs>
+                <text class="pt" x="135" y="20" text-anchor="middle">Class D, or G above 3,000 ft</text>
+                <rect x="30" y="50" width="210" height="120" rx="6" style="fill:var(--magenta-clair);stroke:var(--route);stroke-width:1.5;stroke-dasharray:6 4"/>
+                <path transform="translate(98,126) scale(1.2)" d="M0,0 a16,16 0 0 1 28,-14 a20,20 0 0 1 36,6 a14,14 0 0 1 10,8 z" style="fill:var(--papier-2);stroke:var(--muet);stroke-width:1.5"/>
+                <line class="lr" x1="190" y1="112" x2="238" y2="112" marker-end="url(#fa-d)" style="stroke-width:1.5"/>
+                <text class="tr" x="214" y="104" text-anchor="middle" style="font-size:13px">1,500 m</text>
+                <line class="lr" x1="135" y1="128" x2="135" y2="168" marker-end="url(#fa-d)" style="stroke-width:1.5"/>
+                <text class="tr" x="142" y="156" style="font-size:13px">1,000 ft</text>
+                <line class="lr" x1="135" y1="92" x2="135" y2="52" marker-end="url(#fa-d)" style="stroke-width:1.5"/>
+                <path class="avion" transform="translate(255,195) rotate(90)" d="M0,-14 L2,-6 L13,0 L13,3 L2,1 L1,9 L5,12 L5,14 L0,13 L-5,14 L-5,12 L-1,9 L-2,1 L-13,3 L-13,0 L-2,-6 Z"/>
+                <text x="135" y="225" text-anchor="middle" style="font-size:13px">Visibility ≥ 5 km, outside the red area</text>
+                <line class="lm" x1="280" y1="10" x2="280" y2="230" style="stroke-dasharray:3 4"/>
+                <text class="pt" x="425" y="20" text-anchor="middle">Class G at or below 3,000 ft</text>
+                <g style="fill:var(--papier-2);stroke:var(--muet);stroke-width:1.5">
+                    <path transform="translate(300,78) scale(1.1)" d="M0,0 a16,16 0 0 1 28,-14 a20,20 0 0 1 36,6 a14,14 0 0 1 10,8 z"/>
+                    <path transform="translate(388,74) scale(1.2)" d="M0,0 a16,16 0 0 1 28,-14 a20,20 0 0 1 36,6 a14,14 0 0 1 10,8 z"/>
+                    <path transform="translate(474,78) scale(1.05)" d="M0,0 a16,16 0 0 1 28,-14 a20,20 0 0 1 36,6 a14,14 0 0 1 10,8 z"/>
+                </g>
+                <path d="M290,188 Q340,168 390,183 T490,178 L550,186 L550,200 L290,200 Z" style="fill:var(--ok);opacity:.25;stroke:var(--ok);stroke-width:1.5"/>
+                <path class="avion" transform="translate(425,132) rotate(90) scale(1.1)" d="M0,-14 L2,-6 L13,0 L13,3 L2,1 L1,9 L5,12 L5,14 L0,13 L-5,14 L-5,12 L-1,9 L-2,1 L-13,3 L-13,0 L-2,-6 Z"/>
+                <text x="425" y="225" text-anchor="middle" style="font-size:13px">Clear of cloud, ground in sight</text>
+            </svg>
+            <figcaption>Above 3,000 ft or in class D, you keep your distance from every cloud. Lower down in class G, you only have to stay clear of cloud with the surface in sight.</figcaption>
+        </figure>
+
+        <div class="gd-tip">The catch: in class D, the "1,500 m / 1,000 ft" rule applies <strong>even under a low ceiling</strong>. Under a layer at 1,200 ft in a CTR, you cannot keep the 1,000 ft vertically: VFR flight through the controlled airspace is ruled out, unless you move to class G or get a special VFR clearance.</div>
+        <figure class="gd-fig">
+            <svg viewBox="0 0 560 220" role="img" aria-label="Cross-section of a control zone: cloud layer at 1,200 ft, 1,000 ft forbidden below the layer, only 200 ft left above the ground">
+                <defs>
+                    <pattern id="fb-h" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="8" height="8" style="fill:var(--magenta-clair)"/><line x1="0" y1="0" x2="0" y2="8" style="stroke:var(--route);stroke-width:2;opacity:.6"/></pattern>
+                </defs>
+                <rect x="70" y="18" width="470" height="38" style="fill:var(--muet);opacity:.35"/>
+                <text x="305" y="42" text-anchor="middle" style="font-weight:600">BKN layer: base at 1,200 ft</text>
+                <rect x="70" y="56" width="470" height="120" style="fill:url(#fb-h)"/>
+                <text class="tr" x="305" y="112" text-anchor="middle">1,000 ft below the layer:</text>
+                <text class="tr" x="305" y="134" text-anchor="middle">forbidden in class D</text>
+                <rect x="70" y="176" width="470" height="24" style="fill:var(--ok);opacity:.2"/>
+                <text x="305" y="193" text-anchor="middle" style="font-size:13px">200 ft left: impossible to fly</text>
+                <rect x="70" y="200" width="470" height="10" style="fill:var(--ok);opacity:.6"/>
+                <g class="pt" text-anchor="end">
+                    <text class="pt" x="62" y="60" text-anchor="end">1,200 ft</text>
+                    <text class="pt" x="62" y="180" text-anchor="end">200 ft</text>
+                    <text class="pt" x="62" y="208" text-anchor="end">Ground</text>
+                </g>
+            </svg>
+            <figcaption>In a control zone under a layer at 1,200 ft: the 1,000 ft margin below the cloud leaves no room to fly.</figcaption>
+        </figure>
+
+        <h2>Today's window, in practice</h2>
+        <p>The regulations set the minimum. For a local flight, wider figures leave some <strong>margin</strong>:</p>
+        <ul>
+            <li><strong>Ceiling ≥ 1,500 ft</strong>: room to manoeuvre, move away, turn back.</li>
+            <li><strong>Visibility ≥ 5 km</strong>, well above the minimum: you see and are seen.</li>
+            <li>And above all: <strong>no thunderstorm risk</strong> (TS, CB) in the TAF for your time slot: on its own, it cancels the flight.</li>
+        </ul>
+        <p>In between, it is a matter of judgement: experience, alternate, how the air mass is changing. The decision belongs to the <strong>pilot-in-command</strong>.</p>
+
+        <h2>Reading today's window in the METAR and the TAF</h2>
+        <p>Two common messages:</p>
+        <div class="gd-code">LFOT 091130Z 19008KT 9999 BKN025 17/09 Q1020 NOSIG=</div>
+        <p class="gd-trad">Tours, visibility ≥ 10 km, ceiling (BKN) at 2,500 ft, no change expected (NOSIG). In class D, the 1,000 ft of vertical distance from cloud lets you fly up to 1,500 ft: the window is comfortably open, below the layer. On top? Impossible in VFR: you do not climb through a BKN layer.</p>
+        <div class="gd-code">LFRC 091130Z 21012KT 4000 -RA BKN010 OVC018 13/12 Q1005= TAF LFRC 091000Z 0912/1012 21012KT 3000 RA BKN008 TEMPO 0918/1006 1200 BKN004</div>
+        <p class="gd-trad">Cherbourg-Manche: visibility 4 km in light rain (already below the legal 5 km), ceiling at 1,000 ft, then an overcast layer at 1,800 ft. The TAF confirms it and makes it worse: 3,000 m in rain, ceiling 800 ft, and at times during the night 1,200 m with 400 ft. Window closed, and the TAF forecasts no improvement.</p>
+
+        <h2>The special case of twilight and night</h2>
+        <p>The window also has a limit in <strong>time</strong>: under SERA.2010, aeronautical night begins at the end of evening civil twilight (sun at −6°) and ends at the beginning of morning civil twilight. Day VFR therefore stops at the end of evening civil twilight, and night is reserved for pilots with a night rating. The old rule of "30 min after sunset / 30 min before sunrise" (RCA, repealed in 2014) is no longer the reference. A late departure turns a modest ceiling into a trap: late afternoon in autumn catches up fast. Prévol works out these times for each airfield and warns you before the end of the aeronautical day.</p>
+        <figure class="gd-fig">
+            <svg viewBox="0 0 560 215" role="img" aria-label="Sun elevation in the evening: day VFR is still possible after sunset until the end of civil twilight, about 30 minutes later, when the sun is 6 degrees below the horizon; after that it is aeronautical night">
+                <rect x="436" y="40" width="104" height="145" style="fill:var(--encre);opacity:.12"/>
+                <text class="tb" x="230" y="30" text-anchor="middle">Day VFR</text>
+                <text x="488" y="30" text-anchor="middle" style="font-weight:700">Night</text>
+                <text class="pt" x="488" y="62" text-anchor="middle">night rating</text>
+                <text class="pt" x="488" y="78" text-anchor="middle">required</text>
+                <line class="lm tir" x1="40" y1="110" x2="540" y2="110"/>
+                <text class="pt" x="44" y="128">Horizon</text>
+                <line class="lm tir" x1="40" y1="158" x2="540" y2="158" style="opacity:.6"/>
+                <text class="pt" x="44" y="176">−6°</text>
+                <path class="la" d="M40,46 Q240,96 540,190" style="stroke-width:3"/>
+                <circle cx="150" cy="74" r="10" style="fill:var(--alerte)"/>
+                <line class="lm" x1="276" y1="110" x2="276" y2="190"/>
+                <line class="lr" x1="436" y1="40" x2="436" y2="190" style="stroke-width:2.5"/>
+                <text x="276" y="206" text-anchor="middle" style="font-size:13px">Sunset</text>
+                <text class="tr" x="436" y="206" text-anchor="middle" style="font-size:13px">End of civil twilight</text>
+                <line class="lr" x1="280" y1="96" x2="432" y2="96" style="stroke-width:1.5"/>
+                <line class="lr" x1="280" y1="90" x2="280" y2="102" style="stroke-width:1.5"/>
+                <line class="lr" x1="432" y1="90" x2="432" y2="102" style="stroke-width:1.5"/>
+                <text class="tr" x="356" y="88" text-anchor="middle">≈ 30 min</text>
+            </svg>
+            <figcaption>In the evening, day VFR stops at the end of civil twilight, when the sun passes 6° below the horizon. In France, about 30 minutes go by between sunset and the end of civil twilight, a little more in summer (up to 45 minutes): the exact time depends on the date and the airfield.</figcaption>
+        </figure>
+
+        <h2>Further reading</h2>
+        <ul class="liens-guides">
+            <li><a href="guide-metar.html"><strong>How to read a METAR</strong><span>Wind, visibility, ceiling, QNH, trends: the message decoded group by group, with two real examples translated line by line.</span></a></li>
+            <li><a href="guide-taf.html"><strong>How to decode a TAF</strong><span>FM, BECMG, TEMPO, PROB30: the change groups that say where the weather is going, and the traps to avoid at the briefing.</span></a></li>
+            <li><a href="guide-minima-personnels.html"><strong>Personal minima and GO/NO-GO</strong><span>Setting your own limits for ceiling, visibility, wind and runway, and keeping to them on the day.</span></a></li>
+            <li><a href="guide-espaces-aeriens.html"><strong>Airspace in France</strong><span>Classes A to G, CTR, TMA, SIV, P, R and D areas: what each airspace requires from a VFR pilot, and where to read it.</span></a></li>
+            <li><a href="guide-hauteurs-minimales.html"><strong>Minimum overflight heights</strong><span>500 ft over open country, 1,000 ft over crowds, and the greater heights above French built-up areas.</span></a></li>
+            <li><a href="guide-nuit-aeronautique.html"><strong>Aeronautical night</strong><span>When night begins, what changes for a VFR flight, and how to work out your latest arrival time.</span></a></li>
+            <li><a href="guide-temsi-wintem.html"><strong>Reading a TEMSI and a WINTEM</strong><span>Clouds, fronts, 0 °C isotherm, winds and temperatures aloft: the two Météo-France charts read for a VFR flight.</span></a></li>
+            <li><a href="../notice-en.html"><strong>Prévol user manual</strong><span>Every feature of the app, from finding an airfield to the flight file, in 13 sections.</span></a></li>
+        </ul>
+        <p class="question-discord">A question about this guide? <a href="https://meteo-relais.papabear56.workers.dev/discord/rejoindre" target="_blank" rel="noopener">Ask it on the Prévol Discord server</a></p>
+    </div>
+
+    <section class="fiche-finale">
+        <div>
+            <h2>Today's window at your airfields</h2>
+            <p>Prévol combines METAR, TAF and twilight times to show the day VFR flight window of each airfield: ceiling, visibility, trend and a GO/NO-GO verdict with its reasons.</p>
+        </div>
+        <a class="bouton" href="../index.html">Open the app</a>
+    </section>
+
+</div>
+<footer class="pied">
+    <div class="cadre">
+        <p class="signature">© 2026 PapaBear, Prévol</p>
+        <p>Sources: French Aeronautical Information Service (SIA ENR 1.4) · ICAO Annex 2</p>
+        <p><a href="mentions-legales.html">Legal notice</a> &nbsp;|&nbsp; <a href="confidentialite.html">Privacy policy</a></p>
+        <p class="avertissement">Disclaimer: this guide is for training purposes and does not replace the regulations in force (SIA) or the judgement of the pilot-in-command. Screenshots show the French interface; the app is also available in English.</p>
+    </div>
+</footer>
+
+<script src="../js/langue-site.js?v=1.0" defer></script>
+</body>
+</html>

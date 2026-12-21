@@ -338,18 +338,18 @@ table.gd-t { background: var(--papier); border: 1.5px solid var(--encre); }
 /* Couche « carte aéro » (refonte 12/2026) : fond papier uni, encre, titres Archivo 800,
    magenta de la route pour l'action et les accents. Les captures de l'appli font l'image. */
 :root {
-    --papier: #F4F1EA;
-    --papier-2: #ECE7DC;
+    --papier: #FBFCFE;
+    --papier-2: #E6EEF9;
     --papier-bloc: #FFFFFF;
-    --encre: #101828;
-    --encre-2: #1D2939;
-    --muet: #475467;
-    --filet: rgba(16, 24, 40, 0.18);
-    --filet-fin: rgba(16, 24, 40, 0.10);
+    --encre: #0E1B2C;
+    --encre-2: #33465E;
+    --muet: #56677C;
+    --filet: #C9D6E6;
+    --filet-fin: #DCE5F0;
     --route: #C2185B;
     --magenta: #C2185B;
-    --primary: #174294;
-    --rgb-papier: 244 241 234;
+    --primary: #1F4E9C;
+    --rgb-papier: 251 252 254;
 }
 body { background: var(--papier); }
 .gd-hero h1 { font-weight: 800; letter-spacing: -0.03em; }

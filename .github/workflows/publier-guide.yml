@@ -55,7 +55,7 @@ jobs:
         run: |
           git config user.name "guides-bot"
           git config user.email "guides-bot@users.noreply.github.com"
-          git add -A a-paraitre/ guide-*.html scripts/seo-pages.mjs scripts/construire-site.mjs scripts/deploy-ftp.mjs scripts/deploy-test.mjs accueil.html sitemap.xml
+          git add -A a-paraitre/ en/ guide-*.html scripts/seo-pages.mjs scripts/construire-site.mjs scripts/deploy-ftp.mjs scripts/deploy-test.mjs accueil.html sitemap.xml
           git commit -m "Nouveau guide : ${TITRE//&nbsp;/ }"
           for i in 1 2 3; do
             if git push origin HEAD:Version-2.0; then exit 0; fi

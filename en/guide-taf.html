@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#FBFCFE">
+<title>How to decode a TAF: FM, BECMG, TEMPO, PROB | Prévol</title>
+<meta name="description" content="Decoding a TAF step by step: validity, FM, BECMG, TEMPO, PROB30, NSC… VFR guide with a real example decoded line by line and the traps to avoid.">
+<meta name="robots" content="index, follow">
+<link rel="canonical" href="https://prevol-vfr.fr/en/guide-taf">
+<link rel="alternate" hreflang="fr" href="https://prevol-vfr.fr/guide-taf">
+<link rel="alternate" hreflang="en" href="https://prevol-vfr.fr/en/guide-taf">
+<link rel="alternate" hreflang="x-default" href="https://prevol-vfr.fr/guide-taf">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Prévol">
+<meta property="og:title" content="How to decode a TAF: FM, BECMG, TEMPO, PROB">
+<meta property="og:description" content="Validity period, FM, BECMG, TEMPO, PROB30: learn to read a TAF aerodrome forecast group by group, with a real example decoded line by line.">
+<meta property="og:url" content="https://prevol-vfr.fr/en/guide-taf">
+<meta property="og:locale" content="en_GB">
+<meta property="og:locale:alternate" content="fr_FR">
+<meta property="og:image" content="https://prevol-vfr.fr/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Prévol: how to read a TAF, for VFR pilots">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="How to decode a TAF: FM, BECMG, TEMPO, PROB">
+<meta name="twitter:description" content="Learn to read a TAF aerodrome forecast group by group, with a real example decoded line by line.">
+<meta name="twitter:image" content="https://prevol-vfr.fr/og-image.png">
+<link rel="icon" href="../favicon.ico" type="image/x-icon">
+<link rel="preload" href="../fonts/DMSans-300-700-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../css/fonts.css?v=1.0">
+<link rel="stylesheet" href="../css/chart.css?v=1.377">
+<link rel="stylesheet" href="../css/pages.css?v=1.1">
+<link rel="stylesheet" href="../css/guides.css?v=1.1">
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "How often is the TAF published?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "In France, the main aerodromes issue their TAF four times a day at 00, 06, 12 and 18 UTC, some tens of minutes before its validity period begins; many smaller airfields only have a short TAF, valid for 9 hours. An amended (AMD) or corrected (COR) TAF can come out at any time between two issues as soon as the forecast changes significantly."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "What does TEMPO mean in a TAF?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "TEMPO describes temporary fluctuations: each episode lasts less than an hour, and in total they take up no more than half the period given. TEMPO 2012/2016 6000 means that the visibility will drop at times to 6 km between 12:00 and 16:00 UTC on the 20th, without lasting."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "What does PROB30 or PROB40 mean?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "PROB30 or PROB40 announces a risk with an estimated probability of 30% or 40%, applied only to visibility, significant weather, wind or cloud. PROB30 TEMPO 0800 FG: there are three chances in ten that the visibility drops to 800 m in fog during the period."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "What is the difference between BECMG and TEMPO?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "BECMG describes a lasting change: from the end of the window given, the new conditions replace the old ones for good. TEMPO describes temporary fluctuations that return to normal: you must therefore prepare both scenarios for the whole window, without taking either for granted."
+      }
+    }
+  ]
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "Prévol",
+      "item": "https://prevol-vfr.fr/en/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "How to decode a TAF"
+    }
+  ]
+}
+</script>
+
+</head>
+<body>
+<a class="saut" href="#contenu">Skip to content</a>
+<header class="tete">
+    <div class="cadre">
+        <a class="marque" href="index.html"><img src="../icon.svg" width="32" height="32" alt="">Prévol</a>
+        <nav aria-label="Main navigation">
+            <a href="index.html#fonctions">Features</a> <a href="index.html#guides" class="courant">Guides</a> <a href="index.html#communaute">Community</a>
+            <span class="langue"><a href="../guide-taf.html" hreflang="fr" lang="fr" data-langue="fr" title="Cette page en français">FR</a><span aria-current="true">EN</span></span>
+            <a class="bouton" href="../index.html">Open the app</a>
+        </nav>
+    </div>
+</header>
+<div class="acc-page" id="contenu" role="main">
+
+    <div class="gd-hero gd-bandeau">
+        <img class="gd-bandeau-fond" src="../assets/guides/taf/bandeau.webp" width="1178" height="680" fetchpriority="high" decoding="async" alt="">
+        <nav class="ariane" aria-label="Breadcrumb"><a href="index.html">Prévol</a><span aria-hidden="true">/</span><a href="index.html#guides">Guides</a><span aria-hidden="true">/</span><span aria-current="page">How to decode a TAF</span></nav>
+        <h1>How to decode a TAF</h1>
+        <p>The TAF is the weather forecast for the aerodrome: 24 to 30 hours of validity for the main airfields, 9 hours for the short TAFs of many smaller ones. If you know how to <a href="guide-metar.html">read a METAR</a>, you can already read most of a TAF: only the change groups are left. Those are what this guide decodes.</p>
+    </div>
+
+    <div class="gd-body">
+
+        <h2>What is a TAF?</h2>
+        <p>The <strong>TAF</strong> (<em>Terminal Aerodrome Forecast</em>) is the official aerodrome forecast. In France, the main aerodromes issue it <strong>four times a day</strong> (at 00, 06, 12 and 18 UTC) for a period of <strong>24 to 30 hours</strong>; many smaller airfields only have a <strong>short TAF</strong>, valid for <strong>9 hours</strong>. Between two issues, an <strong>AMD</strong> (amended) or <strong>COR</strong> (corrected) TAF can replace the previous one as soon as the forecast shifts, so check the time of issue before the flight, as for any weather message.</p>
+        <figure class="gd-capture">
+            <img src="../assets/guides/taf/graphique-taf.webp" width="766" height="819" loading="lazy" decoding="async" alt="Chart of the Lyon-Saint-Exupéry TAF in Prévol, one row per parameter">
+            <figcaption><strong>In Prévol.</strong> The Lyon TAF as a chart: one row per parameter, TEMPO and PROB periods in their own colour.</figcaption>
+        </figure>
+
+        <h2>The message, group by group</h2>
+        <div class="gd-code">LFPB 201100Z 2012/2118 24010KT 9999 SCT030 TEMPO 2012/2016 6000 -SHRA BKN018=</div>
+        <table class="gd-t">
+            <tr><th>Group</th><th>Meaning</th></tr>
+            <tr><td>LFPB</td><td>ICAO code of Paris-Le Bourget</td></tr>
+            <tr><td>201100Z</td><td>Issued on the 20th at 11:00 UTC</td></tr>
+            <tr><td>2012/2118</td><td>Valid from the 20th at 12:00 UTC to the 21st at 18:00 UTC (30 hours)</td></tr>
+            <tr><td>24010KT</td><td>Prevailing wind: from 240° at 10 knots</td></tr>
+            <tr><td>9999 SCT030</td><td>Visibility ≥ 10 km, scattered cloud at 3,000 ft: prevailing conditions</td></tr>
+            <tr><td>TEMPO 2012/2016 6000 -SHRA BKN018</td><td>At times, between 12:00 and 16:00 UTC on the 20th: visibility 6 km, light showers, ceiling 1,800 ft</td></tr>
+        </table>
+        <p>All the vocabulary of the <a href="guide-metar.html">METAR</a> (wind, visibility, significant weather, cloud, QNH) is found in the body of the TAF. What is new is the <strong>change groups</strong>.</p>
+
+        <h2>The change groups</h2>
+        <p>The body of the message describes the <strong>prevailing</strong> conditions; each change group alters them during a precise time window. Four operators to know by heart:</p>
+        <table class="gd-t">
+            <tr><th>Operator</th><th>Effect</th><th>How to read it at the briefing</th></tr>
+            <tr><td>FM</td><td><em>From</em>: from the time given, conditions change quickly and replace everything before.</td><td>The scenario switches cleanly. After an FM, forget the initial body: this is the new baseline.</td></tr>
+            <tr><td>BECMG</td><td><em>Becoming</em>: a gradual change within the window; at the end, it is lasting.</td><td>The weather is certain to get worse (or better). Plan for the end of the window as the real situation.</td></tr>
+            <tr><td>TEMPO</td><td>Temporary fluctuations: each episode &lt; 1 h, in total &lt; half the window.</td><td>Bad spells are possible but never settle in. Prepare both scenarios: the worse one must still be flyable.</td></tr>
+            <tr><td>PROB30 / PROB40</td><td>A 30% or 40% risk, applied to visibility, weather, wind or cloud.</td><td>Less than one chance in two, but a thunderstorm or low ceiling announced as PROB is enough to call the flight into question.</td></tr>
+        </table>
+        <p>Two abbreviations at the end of groups: <strong>NSW</strong> (<em>no significant weather</em>) and <strong>NSC</strong> (<em>no significant clouds</em>, no more significant cloud below 5,000 ft).</p>
+        <figure class="gd-fig">
+            <svg viewBox="0 0 560 165" role="img" aria-label="Four small visibility curves: FM clean switch, BECMG gradual then lasting change, TEMPO short episodes, PROB40 an episode that is only possible">
+                <g style="fill:var(--primary);opacity:.1">
+                    <rect x="200" y="30" width="50" height="100"/><rect x="330" y="30" width="50" height="100"/><rect x="480" y="30" width="50" height="100"/>
+                </g>
+                <g class="lm">
+                    <line x1="20" y1="130" x2="140" y2="130"/><line x1="160" y1="130" x2="280" y2="130"/><line x1="290" y1="130" x2="410" y2="130"/><line x1="430" y1="130" x2="550" y2="130"/>
+                </g>
+                <line class="lm tir" x1="70" y1="30" x2="70" y2="130"/>
+                <text class="mono tb" x="80" y="20" text-anchor="middle">FM</text>
+                <text class="mono tb" x="220" y="20" text-anchor="middle">BECMG</text>
+                <text class="mono tb" x="350" y="20" text-anchor="middle">TEMPO</text>
+                <text class="mono tb" x="490" y="20" text-anchor="middle">PROB40</text>
+                <path class="lb" d="M20,60 L70,60 L70,110 L140,110"/>
+                <path class="lb" d="M160,60 L200,60 L250,110 L280,110"/>
+                <path class="lb" d="M290,60 L335,60 L338,110 L346,110 L349,60 L360,60 L363,110 L370,110 L373,60 L410,60"/>
+                <path class="lb" d="M430,60 L550,60"/>
+                <path class="lb tir" d="M490,60 L493,110 L515,110 L518,60" style="stroke-width:2"/>
+                <text class="tb" x="504" y="100" text-anchor="middle" style="font-size:13px">40 %</text>
+                <text class="pt" x="80" y="152" text-anchor="middle">clean switch</text>
+                <text class="pt" x="220" y="152" text-anchor="middle">changes for good</text>
+                <text class="pt" x="350" y="152" text-anchor="middle">short episodes</text>
+                <text class="pt" x="490" y="152" text-anchor="middle">maybe</text>
+            </svg>
+            <figcaption>The curve follows the visibility (top: good; bottom: poor). The shaded area is the time window of the group.</figcaption>
+        </figure>
+
+        <div class="gd-tip">At the briefing, the line of a TAF that counts is <strong>the worst one during your time slot</strong>, however long it lasts. A "TEMPO" ceiling at 1,800 ft is still a ceiling at 1,800 ft for a return planned at 15:00.</div>
+
+        <h2>A full example decoded</h2>
+        <div class="gd-code">LFRB 200500Z 2006/2112 25015G25KT 6000 -RA BKN012 TEMPO 2006/2010 1500 RA BKN004 FM201200 27012KT 9999 NSW SCT025 PROB40 TEMPO 2018/2106 3000 TSRA BKN010CB=</div>
+        <p class="gd-trad">Brest, issued on the 20th at 05:00 UTC, valid until the 21st at 12:00 UTC. <strong>Prevailing conditions</strong>: westerly wind 15 kt gusting 25 kt, visibility 6 km in light rain, ceiling at 1,200 ft: VFR flight impossible above the layer (you do not climb through a BKN), tight below it. <strong>TEMPO 06-10 UTC</strong>: at times 1,500 m of visibility, rain, ceiling 400 ft, really poor at the start of the period. <strong>From 12:00 (FM)</strong>: a clean switch: wind turning west 12 kt, visibility ≥ 10 km, no more weather, scattered cloud at 2,500 ft: the improvement is lasting and quick. <strong>PROB40 TEMPO 18-06 UTC</strong>: four chances in ten of thundery spells with visibility 3 km and cumulonimbus based at 1,000 ft. The briefing is built around the midday FM, and the thunderstorm risk in the evening.</p>
+        <figure class="gd-fig">
+            <svg viewBox="0 0 560 265" role="img" aria-label="Timeline of the Brest TAF: marginal conditions until midday with a poor TEMPO from 6:00 to 10:00, a switch at midday to good conditions, a PROB40 thunderstorm risk from 18:00 to 6:00; a flight planned from 16:00 to 19:00 UTC meets the thunderstorm risk">
+                <defs>
+                    <pattern id="ta-h" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="8" height="8" style="fill:var(--magenta-clair)"/><line x1="0" y1="0" x2="0" y2="8" style="stroke:var(--route);stroke-width:3"/></pattern>
+                </defs>
+                <rect x="220" y="30" width="48" height="145" style="fill:var(--primary);fill-opacity:.08;stroke:var(--primary);stroke-width:1.5;stroke-dasharray:5 4"/>
+                <text class="tb" x="244" y="22" text-anchor="middle">Your flight</text>
+                <rect x="60" y="40" width="96" height="30" style="fill:var(--primary);fill-opacity:.35"/>
+                <text x="108" y="60" text-anchor="middle" style="font-size:13px">6 km · BKN012</text>
+                <rect x="156" y="40" width="384" height="30" style="fill:var(--ok);fill-opacity:.35"/>
+                <text x="400" y="60" text-anchor="middle" style="font-size:13px">≥ 10 km · SCT025</text>
+                <rect x="60" y="85" width="64" height="30" style="fill:url(#ta-h)"/>
+                <text class="tr" x="132" y="105" style="font-size:13px">TEMPO: 1,500 m · BKN004</text>
+                <rect x="252" y="130" width="192" height="30" style="fill:url(#ta-h)"/>
+                <text class="tr" x="452" y="150" style="font-size:13px">PROB40 storms</text>
+                <line x1="156" y1="30" x2="156" y2="175" style="stroke:var(--encre);stroke-width:2;stroke-dasharray:6 4"/>
+                <text x="152" y="22" text-anchor="end" style="font-weight:700">FM 12 Z</text>
+                <line class="lm" x1="60" y1="185" x2="540" y2="185"/>
+                <g class="lm"><line x1="60" y1="181" x2="60" y2="189"/><line x1="156" y1="181" x2="156" y2="189"/><line x1="252" y1="181" x2="252" y2="189"/><line x1="348" y1="181" x2="348" y2="189"/><line x1="444" y1="181" x2="444" y2="189"/><line x1="540" y1="181" x2="540" y2="189"/></g>
+                <g class="pt" text-anchor="middle"><text class="pt" x="60" y="205" text-anchor="middle">06 Z</text><text class="pt" x="156" y="205" text-anchor="middle">12 Z</text><text class="pt" x="252" y="205" text-anchor="middle">18 Z</text><text class="pt" x="348" y="205" text-anchor="middle">00 Z</text><text class="pt" x="444" y="205" text-anchor="middle">06 Z</text><text class="pt" x="540" y="205" text-anchor="middle">12 Z</text></g>
+                <text class="pt" x="156" y="224" text-anchor="middle">20th</text>
+                <text class="pt" x="444" y="224" text-anchor="middle">21st</text>
+                <rect x="60" y="240" width="16" height="12" style="fill:var(--primary);fill-opacity:.35"/>
+                <text class="pt" x="82" y="251">marginal</text>
+                <rect x="150" y="240" width="16" height="12" style="fill:var(--ok);fill-opacity:.35"/>
+                <text class="pt" x="172" y="251">good</text>
+                <rect x="230" y="240" width="16" height="12" style="fill:url(#ta-h)"/>
+                <text class="pt" x="252" y="251">poor or stormy</text>
+            </svg>
+            <figcaption>The Brest TAF on a timeline. For a flight from 16:00 to 19:00 UTC, the line that counts is the thunderstorm risk that starts at 18:00.</figcaption>
+        </figure>
+
+        <h2>METAR or TAF: which says what?</h2>
+        <table class="gd-t">
+            <tr><th></th><th>METAR</th><th>TAF</th></tr>
+            <tr><td>Nature</td><td>Observation: the actual weather</td><td>Forecast: the expected weather</td></tr>
+            <tr><td>Horizon</td><td>The present moment</td><td>24 to 30 hours (9 hours for a short TAF)</td></tr>
+            <tr><td>Issue</td><td>Every 30 min or 1 h (+ SPECI)</td><td>4 times a day (+ AMD, COR)</td></tr>
+            <tr><td>Use</td><td>The GO/NO-GO for departure</td><td>The time window and the return</td></tr>
+        </table>
+
+        <h2>Further reading</h2>
+        <p>A TAF is always read with its reference METAR, and turned into a decision through the VFR window:</p>
+        <ul class="liens-guides">
+            <li><a href="guide-metar.html"><strong>How to read a METAR</strong><span>Wind, visibility, ceiling, QNH, trends: the message decoded group by group, with two real examples translated line by line.</span></a></li>
+            <li><a href="guide-fenetre-vfr.html"><strong>The VFR window</strong><span>Minimum visibility and ceiling by airspace, the margins to keep above them, and how to check today's window.</span></a></li>
+            <li><a href="guide-sigmet-gamet.html"><strong>Reading a SIGMET and a GAMET</strong><span>Hazardous phenomena, area, levels and validity: warning messages decoded for a VFR flight.</span></a></li>
+            <li><a href="guide-temsi-wintem.html"><strong>Reading a TEMSI and a WINTEM</strong><span>Clouds, fronts, 0 °C isotherm, winds and temperatures aloft: the two Météo-France charts read for a VFR flight.</span></a></li>
+            <li><a href="guide-minima-personnels.html"><strong>Personal minima and GO/NO-GO</strong><span>Setting your own limits for ceiling, visibility, wind and runway, and keeping to them on the day.</span></a></li>
+            <li><a href="guide-nuit-aeronautique.html"><strong>Aeronautical night</strong><span>When night begins, what changes for a VFR flight, and how to work out your latest arrival time.</span></a></li>
+            <li><a href="guide-preparer-nav-vfr.html"><strong>Preparing a VFR flight from A to Z</strong><span>Weather, NOTAMs, route, nav log, fuel, weight and balance, performance: the steps in order, from choosing the airfield to the GO/NO-GO.</span></a></li>
+            <li><a href="../notice-en.html"><strong>Prévol user manual</strong><span>Every feature of the app, from finding an airfield to the flight file, in 13 sections.</span></a></li>
+        </ul>
+        <p class="question-discord">A question about this guide? <a href="https://meteo-relais.papabear56.workers.dev/discord/rejoindre" target="_blank" rel="noopener">Ask it on the Prévol Discord server</a></p>
+    </div>
+
+    <section class="fiche-finale">
+        <div>
+            <h2>The TAF, translated and time-stamped</h2>
+            <p>Prévol decodes each TAF in plain English, lines it up with your flight time (with a badge showing how old the data is) and feeds the airfield's GO/NO-GO with its reasons.</p>
+        </div>
+        <a class="bouton" href="../index.html">Open the app</a>
+    </section>
+
+</div>
+<footer class="pied">
+    <div class="cadre">
+        <p class="signature">© 2026 PapaBear, Prévol</p>
+        <p>Sources: AviationWeather.gov · ICAO Annex 3 · French Aeronautical Information Service (SIA)</p>
+        <p><a href="mentions-legales.html">Legal notice</a> &nbsp;|&nbsp; <a href="confidentialite.html">Privacy policy</a></p>
+        <p class="avertissement">Disclaimer: this guide is for training purposes and does not replace the official briefing or the regulatory documents. Screenshots show the French interface; the app is also available in English.</p>
+    </div>
+</footer>
+
+<script src="../js/langue-site.js?v=1.0" defer></script>
+</body>
+</html>

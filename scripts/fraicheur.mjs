@@ -17,7 +17,7 @@ const formater = (n) => n.toLocaleString('fr-FR').replace(/ /g, ' ');
 const CHIFFRES = [
     {
         nom: 'terrains',
-        motif: /(\d{1,3}(?:[\s  ,]\d{3})+)\s*\+?\s*(?:<\/(?:b|strong)>\s*)?(?:terrains|aéroports|airports)/gi,
+        motif: /(\d{1,3}(?:[\s  ,]\d{3})+)\s*\+?\s*(?:<\/(?:b|strong)>\s*)?(?:terrains|aéroports|airports|airfields|aerodromes)/gi,
         reel: () => lireJson('data/airports.json').length,
         attendu: (n) => Math.floor(n / 1000) * 1000,
         source: 'data/airports.json',

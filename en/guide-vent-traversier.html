@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#FBFCFE">
+<title>Working out the crosswind: example and clock rule | Prévol</title>
+<meta name="description" content="Working out the crosswind and headwind on a runway: formula, clock rule, gusts, tailwind and demonstrated wind, with an example from a METAR.">
+<meta name="robots" content="index, follow">
+<link rel="canonical" href="https://prevol-vfr.fr/en/guide-vent-traversier">
+<link rel="alternate" hreflang="fr" href="https://prevol-vfr.fr/guide-vent-traversier">
+<link rel="alternate" hreflang="en" href="https://prevol-vfr.fr/en/guide-vent-traversier">
+<link rel="alternate" hreflang="x-default" href="https://prevol-vfr.fr/guide-vent-traversier">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Prévol">
+<meta property="og:title" content="Working out the crosswind: example and clock rule">
+<meta property="og:description" content="Crosswind and headwind components, clock rule, gusts and tailwind: the calculation before you choose your runway, with an example.">
+<meta property="og:url" content="https://prevol-vfr.fr/en/guide-vent-traversier">
+<meta property="og:locale" content="en_GB">
+<meta property="og:locale:alternate" content="fr_FR">
+<meta property="og:image" content="https://prevol-vfr.fr/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Prévol: working out the crosswind">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Working out the crosswind: example and clock rule">
+<meta name="twitter:description" content="Crosswind and headwind components, clock rule, gusts and tailwind: the calculation before you choose your runway, with an example.">
+<meta name="twitter:image" content="https://prevol-vfr.fr/og-image.png">
+<link rel="icon" href="../favicon.ico" type="image/x-icon">
+<link rel="preload" href="../fonts/DMSans-300-700-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../css/fonts.css?v=1.0">
+<link rel="stylesheet" href="../css/chart.css?v=1.377">
+<link rel="stylesheet" href="../css/pages.css?v=1.1">
+<link rel="stylesheet" href="../css/guides.css?v=1.1">
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "How do you work out the crosswind?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Measure the angle between the wind direction and the runway axis, then multiply the wind speed by the sine of this angle. The headwind component is worked out with the cosine. With a wind from 310° at 15 kt on a runway aligned 270°, the angle is 40°: 10 kt of crosswind and 11 kt of headwind."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "What is the clock rule?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Treat the angle between wind and runway as minutes on a clock face: 15° gives a quarter of the wind as crosswind, 30° half, 45° three quarters, and from 60° the whole wind. The rule slightly overestimates the crosswind, which is on the safe side."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Should you work out the crosswind with the gust?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Yes. The crosswind component is worked out with the gust speed when the METAR or TAF gives one, because that is what the pilot will have to counter in the flare. Compare the result with the demonstrated crosswind in the flight manual and with your personal limit."
+      }
+    }
+  ]
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "Prévol",
+      "item": "https://prevol-vfr.fr/en/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "Working out the crosswind"
+    }
+  ]
+}
+</script>
+
+</head>
+<body>
+<a class="saut" href="#contenu">Skip to content</a>
+<header class="tete">
+    <div class="cadre">
+        <a class="marque" href="index.html"><img src="../icon.svg" width="32" height="32" alt="">Prévol</a>
+        <nav aria-label="Main navigation">
+            <a href="index.html#fonctions">Features</a> <a href="index.html#guides" class="courant">Guides</a> <a href="index.html#communaute">Community</a>
+            <span class="langue"><a href="../guide-vent-traversier.html" hreflang="fr" lang="fr" data-langue="fr" title="Cette page en français">FR</a><span aria-current="true">EN</span></span>
+            <a class="bouton" href="../index.html">Open the app</a>
+        </nav>
+    </div>
+</header>
+<div class="acc-page" id="contenu" role="main">
+
+    <div class="gd-hero gd-bandeau">
+        <img class="gd-bandeau-fond" src="../assets/guides/vent-traversier/bandeau.webp" width="1178" height="680" fetchpriority="high" decoding="async" alt="">
+        <nav class="ariane" aria-label="Breadcrumb"><a href="index.html">Prévol</a><span aria-hidden="true">/</span><a href="index.html#guides">Guides</a><span aria-hidden="true">/</span><span aria-current="page">Working out the crosswind</span></nav>
+        <h1>Working out the crosswind</h1>
+        <p>Before leaving, you want to know whether the wind forecast at the destination will stay within what the aircraft and the pilot can handle. The calculation takes two multiplications, and a simple rule lets you do it in your head.</p>
+    </div>
+
+    <div class="gd-body">
+
+        <h2>Two components</h2>
+        <p>The wind blowing on a runway splits into two parts. The headwind (or tailwind) component acts along the runway: it lengthens or shortens the takeoff and landing distance. The crosswind component pushes the aircraft sideways, and that is the one the pilot has to counter in the flare.</p>
+        <figure class="gd-capture">
+            <img src="../assets/guides/vent-traversier/rose-des-vents.webp" width="524" height="406" loading="lazy" decoding="async" alt="Prévol wind rose for Montpellier-Méditerranée, with headwind and crosswind">
+            <figcaption><strong>In Prévol.</strong> The Montpellier wind laid over its runways: headwind and crosswind components.</figcaption>
+        </figure>
+        <p>Both depend on the angle between the wind direction and the runway axis:</p>
+        <table class="gd-t">
+            <tr><th>Component</th><th>Formula</th></tr>
+            <tr><td>Cross</td><td>wind × sin(angle)</td></tr>
+            <tr><td>Headwind</td><td>wind × cos(angle); negative beyond 90°, it is then a tailwind</td></tr>
+        </table>
+        <figure class="gd-fig">
+            <svg viewBox="0 0 560 240" role="img" aria-label="Runway aligned 270, wind from 310 at 15 knots from the front right: crosswind component of 10 knots, headwind component of 11 knots">
+                <rect x="60" y="150" width="440" height="36" rx="3" style="fill:var(--muet);opacity:.3"/>
+                <text class="pt" x="470" y="173">27</text>
+                <text class="pt" x="72" y="173">09</text>
+                <text class="pt" x="200" y="210">← takeoff direction, heading 270°</text>
+                <line class="lb" x1="300" y1="66" x2="400" y2="150"/>
+                <polygon class="avion" points="400,150 384,145 393,135"/>
+                <text class="tb" x="150" y="50">Wind from 310°: 15 kt</text>
+                <line class="lr tir" x1="300" y1="150" x2="400" y2="150"/>
+                <text class="tr" x="410" y="140">Headwind: 11 kt</text>
+                <line class="la tir" x1="300" y1="66" x2="300" y2="150"/>
+                <text class="ta" x="180" y="112">Crosswind: 10 kt</text>
+                <text class="pt" x="365" y="140">40°</text>
+            </svg>
+            <figcaption>Runway 27, wind from 310° at 15 kt: 40° of difference, 10 kt of crosswind and 11 kt of headwind.</figcaption>
+        </figure>
+
+        <h2>The clock rule</h2>
+        <p>No need for a calculator at the briefing. Count the angle as minutes on a clock face: 15° is a quarter of an hour, so a quarter of the wind is crosswind.</p>
+        <table class="gd-t">
+            <tr><th>Wind / runway angle</th><th>Share of the wind as crosswind</th><th>Exact value (sine)</th></tr>
+            <tr><td>15°</td><td>1/4</td><td>26&nbsp;%</td></tr>
+            <tr><td>20°</td><td>1/3</td><td>34&nbsp;%</td></tr>
+            <tr><td>30°</td><td>1/2</td><td>50&nbsp;%</td></tr>
+            <tr><td>40°</td><td>2/3</td><td>64&nbsp;%</td></tr>
+            <tr><td>45°</td><td>3/4</td><td>71&nbsp;%</td></tr>
+            <tr><td>60° and more</td><td>the whole wind</td><td>87&nbsp;% à 100&nbsp;%</td></tr>
+        </table>
+        <p>The rule slightly overstates the crosswind between 40° and 60°. The error is on the right side.</p>
+
+        <h2>Example</h2>
+        <p>The METAR gives <code>31015G25KT</code>, the runway in use is 27 (axis 270°). The difference is 40°.</p>
+        <table class="gd-t">
+            <tr><th></th><th>Mean wind 15 kt</th><th>Gust 25 kt</th></tr>
+            <tr><td>Crosswind (× 0.64)</td><td>10 kt</td><td>16 kt</td></tr>
+            <tr><td>Headwind (× 0.77)</td><td>11 kt</td><td>19 kt</td></tr>
+        </table>
+        <p>The gust is what counts for the crosswind: 16 kt, to compare with the aircraft's demonstrated crosswind. For the landing distance, the flight manual says how to take the headwind into account, often for only part of its value.</p>
+        <div class="gd-tip">With the same wind, runway 09 would give 140° of difference: 11 kt of tailwind. A few knots from behind are enough to lengthen the landing distance markedly. Check the runway before doing the calculation.</div>
+
+        <h2>True or magnetic?</h2>
+        <p>The wind in the METAR and TAF is given from true north. The wind from the ATIS and the tower is magnetic, like runway numbers. In mainland France, the variation is only a few degrees and changes the result little. Overseas or abroad, it can reach 10° or more: correct it before calculating.</p>
+
+        <h2>Demonstrated crosswind</h2>
+        <p>The flight manual gives a demonstrated crosswind value: the strongest component tested during certification. It is not always a limitation in the regulatory sense, but it is the last value tested on this aircraft. Set yourself a personal limit below it, according to your recent practice, and keep to it on the day the gusts arrive.</p>
+        <ul>
+            <li>A <code>VRB</code> wind is treated as if it were all crosswind.</li>
+            <li>A varying wind, for example <code>27015KT 240V320</code>, is worked out with the worst direction in the sector.</li>
+            <li>A TAF may forecast a wind that turns during the day: do the calculation again for the arrival time, and for the alternate.</li>
+        </ul>
+
+        <h2>Further reading</h2>
+        <ul class="liens-guides">
+            <li><a href="guide-metar.html"><strong>How to read a METAR</strong><span>Wind, visibility, ceiling, QNH, trends: the message decoded group by group, with two real examples translated line by line.</span></a></li>
+            <li><a href="guide-taf.html"><strong>How to decode a TAF</strong><span>FM, BECMG, TEMPO, PROB30: the change groups that say where the weather is going, and the traps to avoid at the briefing.</span></a></li>
+            <li><a href="guide-log-de-nav.html"><strong>Preparing a nav log</strong><span>Track, variation, drift, heading, groundspeed and estimated time: the method step by step, with one leg worked out from start to finish.</span></a></li>
+            <li><a href="guide-performances-decollage.html"><strong>Takeoff and landing performance</strong><span>Pressure altitude, density altitude, weight, wind, slope and grass: reading the flight manual chart and keeping a margin.</span></a></li>
+            <li><a href="guide-carte-vac.html"><strong>Reading a VAC chart</strong><span>Frequencies, entry points, circuit and local rules: the visual approach chart read page by page before you arrive.</span></a></li>
+            <li><a href="guide-minima-personnels.html"><strong>Personal minima and GO/NO-GO</strong><span>Setting your own limits for ceiling, visibility, wind and runway, and keeping to them on the day.</span></a></li>
+            <li><a href="guide-masse-centrage.html"><strong>Weight and balance</strong><span>Weights, arms, moments and envelope: the calculation for a light aircraft with a worked example, at departure and on arrival.</span></a></li>
+        </ul>
+        <p class="question-discord">A question about this guide? <a href="https://meteo-relais.papabear56.workers.dev/discord/rejoindre" target="_blank" rel="noopener">Ask it on the Prévol Discord server</a></p>
+    </div>
+
+    <section class="fiche-finale">
+        <div>
+            <h2>The crosswind in your briefing</h2>
+            <p>Prévol works out the crosswind on the runway in use for each METAR and TAF, gusts included, and compares it with the chosen aircraft's limit in the weather GO/NO-GO.</p>
+        </div>
+        <a class="bouton" href="../index.html">Open the app</a>
+    </section>
+
+</div>
+<footer class="pied">
+    <div class="cadre">
+        <p class="signature">© 2026 PapaBear, Prévol</p>
+        <p>Sources: aircraft flight manual, METAR and TAF (ICAO, Annex 3)</p>
+        <p><a href="mentions-legales.html">Legal notice</a> &nbsp;|&nbsp; <a href="confidentialite.html">Privacy policy</a></p>
+        <p class="avertissement">Disclaimer: this guide is for training purposes and does not replace the regulations in force, the aircraft flight manual or the judgement of the pilot-in-command. Screenshots show the French interface; the app is also available in English.</p>
+    </div>
+</footer>
+
+<script src="../js/langue-site.js?v=1.0" defer></script>
+</body>
+</html>

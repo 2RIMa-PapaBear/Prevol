@@ -45,11 +45,12 @@ function verifierLien(source, brut, cible) {
     else relatif = url;
     const [cheminEtQuery, fragment] = relatif.split('#');
     let chemin = cheminEtQuery.split('?')[0];
+    const depuisRacine = url.startsWith(SITE) || chemin.startsWith('/');
     if (chemin.startsWith('/')) chemin = chemin.slice(1);
-    chemin = path.posix.normalize(path.posix.join(path.posix.dirname(source), chemin || path.posix.basename(source)));
+    chemin = path.posix.normalize(depuisRacine ? chemin || 'index.html' : path.posix.join(path.posix.dirname(source), chemin || path.posix.basename(source)));
     if (chemin === '.' || chemin.endsWith('/')) chemin = path.posix.join(chemin, 'index.html');
     // Pages météo par terrain : générées à la construction du site (scripts/pages-meteo.mjs), absentes du dépôt.
-    if (/^meteo\//.test(chemin)) return;
+    if (/^(en\/)?meteo\//.test(chemin)) return;
     if (!existe(chemin) && url.startsWith(SITE) && existe(`${chemin}.html`)) chemin = `${chemin}.html`;
     if (!existe(chemin)) { err(source, `lien interne cassé (${cible}) : ${url}`); return; }
     if (!estDeploye(chemin)) err(source, `lien vers un fichier jamais envoyé en prod : ${url}`);

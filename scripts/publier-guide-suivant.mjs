@@ -15,6 +15,10 @@ const NOMBRES = ['zéro', 'un', 'deux', 'trois', 'quatre', 'cinq', 'six', 'sept'
     'quatorze', 'quinze', 'seize', 'dix-sept', 'dix-huit', 'dix-neuf', 'vingt', 'vingt et un', 'vingt-deux', 'vingt-trois',
     'vingt-quatre', 'vingt-cinq', 'vingt-six', 'vingt-sept', 'vingt-huit', 'vingt-neuf', 'trente'];
 
+const NUMBERS = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen',
+    'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen', 'twenty', 'twenty-one', 'twenty-two', 'twenty-three',
+    'twenty-four', 'twenty-five', 'twenty-six', 'twenty-seven', 'twenty-eight', 'twenty-nine', 'thirty'];
+
 const lire = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8');
 const majuscule = (s) => s[0].toUpperCase() + s.slice(1);
 
@@ -22,9 +26,10 @@ const majuscule = (s) => s[0].toUpperCase() + s.slice(1);
 export function ajouterPage(seo, file) {
     if (seo.includes(`file: '${file}'`)) throw new Error(`${file} est déjà dans PAGES`);
     const lignes = seo.split('\n');
-    const dernier = lignes.findLastIndex(l => /\{ file: 'guide-/.test(l));
+    const en = file.startsWith('en/');
+    const dernier = lignes.findLastIndex(l => (en ? /\{ file: 'en\/guide-/ : /\{ file: 'guide-/).test(l));
     if (dernier < 0) throw new Error('aucun guide dans PAGES');
-    lignes.splice(dernier + 1, 0, `    { file: '${file}', loc: adresse('${file}'), changefreq: 'monthly', priority: '0.7' },`);
+    lignes.splice(dernier + 1, 0, `    { file: '${file}', loc: adresse('${file}'), changefreq: 'monthly', priority: '${en ? '0.6' : '0.7'}' },`);
     return lignes.join('\n');
 }
 
@@ -39,7 +44,7 @@ export function ajouterPerimetre(src, file) {
 }
 
 // Lien du guide en fin de son bloc de la vitrine, et nombre de guides de l'intro écrit en lettres.
-export function ajouterVitrine(html, { file, bloc, titre, resume }, nbGuides) {
+export function ajouterVitrine(html, { file, bloc, titre, resume }, nbGuides, anglais = false) {
     if (html.includes(`href="${file}"`)) throw new Error(`${file} est déjà sur la vitrine`);
     const h3 = html.indexOf(`<h3>${bloc}</h3>`);
     if (h3 < 0) throw new Error(`bloc « ${bloc} » introuvable sur la vitrine`);
@@ -48,9 +53,9 @@ export function ajouterVitrine(html, { file, bloc, titre, resume }, nbGuides) {
     const indent = html.slice(debutLigne, fin);
     const li = `${indent}    <li><a href="${file}"><strong>${titre}</strong><span>${resume}</span></a></li>\n`;
     html = html.slice(0, debutLigne) + li + html.slice(debutLigne);
-    const re = /(<p class="intro">)([^<]+?)( guides pour faire)/;
+    const re = anglais ? /(<p class="intro">)([^<]+?)( guides to do)/ : /(<p class="intro">)([^<]+?)( guides pour faire)/;
     if (!re.test(html)) throw new Error('intro des guides introuvable sur la vitrine');
-    return html.replace(re, `$1${majuscule(NOMBRES[nbGuides] ?? String(nbGuides))}$3`);
+    return html.replace(re, `$1${majuscule((anglais ? NUMBERS : NOMBRES)[nbGuides] ?? String(nbGuides))}$3`);
 }
 
 export async function publierSuivant({ dry = false } = {}) {
@@ -59,17 +64,22 @@ export async function publierSuivant({ dry = false } = {}) {
     const g = file[0];
     const source = path.join(ROOT, 'a-paraitre', g.file);
     if (!fs.existsSync(source)) throw new Error(`a-paraitre/${g.file} introuvable`);
+    const sourceEn = path.join(ROOT, 'a-paraitre', 'en', g.file);
+    if (!fs.existsSync(sourceEn)) throw new Error(`a-paraitre/en/${g.file} introuvable`);
     if (fs.existsSync(path.join(ROOT, g.file))) throw new Error(`${g.file} existe déjà à la racine`);
 
-    const seo = ajouterPage(lire('scripts/seo-pages.mjs'), g.file);
+    const seo = ajouterPage(ajouterPage(lire('scripts/seo-pages.mjs'), g.file), `en/${g.file}`);
     const nb = (seo.match(/\{ file: 'guide-/g) || []).length;
     const vitrine = ajouterVitrine(lire('accueil.html'), g, nb);
+    const vitrineEn = ajouterVitrine(lire('en/index.html'), { file: g.file, ...g.en }, nb, true);
     const scripts = SCRIPTS_DEPLOIEMENT.map(f => [f, ajouterPerimetre(lire(f), g.file)]);
     if (dry) return g;
 
     fs.renameSync(source, path.join(ROOT, g.file));
+    fs.renameSync(sourceEn, path.join(ROOT, 'en', g.file));
     fs.writeFileSync(path.join(ROOT, 'scripts/seo-pages.mjs'), seo);
     fs.writeFileSync(path.join(ROOT, 'accueil.html'), vitrine);
+    fs.writeFileSync(path.join(ROOT, 'en/index.html'), vitrineEn);
     for (const [f, src] of scripts) fs.writeFileSync(path.join(ROOT, f), src);
     fs.writeFileSync(FILE, JSON.stringify(file.slice(1), null, 2) + '\n');
     // Autre processus : seo-pages.mjs relu avec la nouvelle page.

@@ -74,16 +74,34 @@ test('pages météo : une page par terrain VFR français, canonique, liens voisi
     assert.match(lfrn, /<script type="module" src="\/js\/meteo-terrain-ui\.js"><\/script>/);
     for (const [rel, html] of fichiers) {
         if (!rel.endsWith('.html')) continue;
-        for (const m of html.matchAll(/href="\/meteo\/([A-Z]{4})"/g)) assert.ok(codes.has(m[1]), `${rel} → ${m[1]}`);
+        for (const m of html.matchAll(/href="\/(?:en\/)?meteo\/([A-Z]{4})"/g)) assert.ok(codes.has(m[1]), `${rel} → ${m[1]}`);
         const titre = html.match(/<title>([^<]*)<\/title>/)[1];
         assert.ok(titre.length <= 75, `${rel} : titre de ${titre.length} caractères`);
     }
     const sitemap = fichiers.get('sitemap-meteo.xml');
-    assert.equal((sitemap.match(/<loc>/g) || []).length, terrains.length + 1);
+    assert.equal((sitemap.match(/<loc>/g) || []).length, 2 * (terrains.length + 1));
 });
 
 test('index météo : case de recherche par code OACI ou nom, chaque terrain porte sa clé normalisée', () => {
     const index = genererPagesMeteo(ROOT).get('meteo/index.html');
     assert.match(index, /<input id="mt-recherche"[^>]*type="search"/);
     assert.match(index, /<li data-q="lfrn rennes saint jacques"><a href="\/meteo\/LFRN">/);
+});
+
+test('pages météo en anglais : même contenu, liens vers les pages anglaises, versions reliées dans les deux sens', () => {
+    const fichiers = genererPagesMeteo(ROOT);
+    const fr = fichiers.get('meteo/LFRN.html'), en = fichiers.get('en/meteo/LFRN.html');
+    assert.match(en, /<html lang="en">/);
+    for (const html of [fr, en]) {
+        assert.match(html, /hreflang="fr" href="https:\/\/prevol-vfr\.fr\/meteo\/LFRN"/);
+        assert.match(html, /hreflang="en" href="https:\/\/prevol-vfr\.fr\/en\/meteo\/LFRN"/);
+    }
+    const plan = (html) => [...html.matchAll(/<(h[123]|table|tr|li|p)\b/g)].map(m => m[1]).join(' ');
+    assert.equal(plan(en), plan(fr));
+    assert.match(en, /<a href="\/en\/guide-metar">/);
+    assert.doesNotMatch(en, /href="\/(guide-|accueil|mentions)/);
+    const surfaces = [...fichiers].filter(([f]) => f.startsWith('en/meteo/LF')).filter(([, h]) => /revêtue|béton|gazon|enrobé/.test(h)).map(([f]) => f);
+    assert.deepEqual(surfaces, []);
+    assert.equal(ventTexte({ dir: 210, kt: 6, rafale: 18 }, 'en'), 'from 210°, 6 kt, gusting 18 kt');
+    assert.equal(ageTexte(0, 95 * 60000, 'en'), '1 h 35 ago');
 });

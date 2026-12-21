@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#FBFCFE">
+<title>Decoding a METAR: online decoder and guide | Prévol</title>
+<meta name="description" content="Read a METAR in ten minutes: wind, visibility, cloud, QNH, present weather, TEMPO and BECMG. VFR guide with two real messages decoded group by group.">
+<meta name="robots" content="index, follow">
+<link rel="canonical" href="https://prevol-vfr.fr/en/guide-metar">
+<link rel="alternate" hreflang="fr" href="https://prevol-vfr.fr/guide-metar">
+<link rel="alternate" hreflang="en" href="https://prevol-vfr.fr/en/guide-metar">
+<link rel="alternate" hreflang="x-default" href="https://prevol-vfr.fr/guide-metar">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Prévol">
+<meta property="og:title" content="Decoding a METAR: online decoder and group-by-group guide">
+<meta property="og:description" content="Wind, visibility, cloud, QNH, trends: learn to decode any METAR group by group, with two real examples translated line by line.">
+<meta property="og:url" content="https://prevol-vfr.fr/en/guide-metar">
+<meta property="og:locale" content="en_GB">
+<meta property="og:locale:alternate" content="fr_FR">
+<meta property="og:image" content="https://prevol-vfr.fr/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Prévol: how to read a METAR, for VFR pilots">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Decoding a METAR: online decoder and group-by-group guide">
+<meta name="twitter:description" content="Learn to decode any METAR group by group, with two real examples translated line by line.">
+<meta name="twitter:image" content="https://prevol-vfr.fr/og-image.png">
+<link rel="icon" href="../favicon.ico" type="image/x-icon">
+<link rel="preload" href="../fonts/DMSans-300-700-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../css/fonts.css?v=1.0">
+<link rel="stylesheet" href="../css/chart.css?v=1.377">
+<link rel="stylesheet" href="../css/pages.css?v=1.1">
+<link rel="stylesheet" href="../css/guides.css?v=1.1">
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "How often is a METAR published?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "In France, most aerodromes publish a METAR every 30 minutes or every hour, a few minutes after the time of observation. A special METAR (SPECI) can be issued at any time between two regular reports if conditions change significantly."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "What does CAVOK mean in a METAR?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "CAVOK (Ceiling And Visibility OK) replaces the visibility, significant weather and cloud when four conditions are met at the same time: visibility of 10 km or more, no cloud below 5,000 feet (or below the minimum sector altitude if that is higher), no cumulonimbus or towering cumulus (TCU) at any altitude, and no significant weather."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "What does the QNH mean, for example Q1015?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Q1015 means a QNH of 1015 hPa: the pressure reduced to sea level, to set on the altimeter on the ground to read the aerodrome elevation. If the value starts with a zero (Q0994), the pressure is below 1000 hPa."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "What is the difference between METAR, SPECI and TAF?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "The METAR is the regular observation of an aerodrome, the SPECI is a special observation published between two METARs when conditions change markedly, and the TAF is a forecast of what is expected over 24 to 30 hours (9 hours for the short TAFs of smaller airfields). See our TAF guide."
+      }
+    }
+  ]
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "Prévol",
+      "item": "https://prevol-vfr.fr/en/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "Reading and decoding a METAR"
+    }
+  ]
+}
+</script>
+
+</head>
+<body>
+<a class="saut" href="#contenu">Skip to content</a>
+<header class="tete">
+    <div class="cadre">
+        <a class="marque" href="index.html"><img src="../icon.svg" width="32" height="32" alt="">Prévol</a>
+        <nav aria-label="Main navigation">
+            <a href="index.html#fonctions">Features</a> <a href="index.html#guides" class="courant">Guides</a> <a href="index.html#communaute">Community</a>
+            <span class="langue"><a href="../guide-metar.html" hreflang="fr" lang="fr" data-langue="fr" title="Cette page en français">FR</a><span aria-current="true">EN</span></span>
+            <a class="bouton" href="../index.html">Open the app</a>
+        </nav>
+    </div>
+</header>
+<div class="acc-page" id="contenu" role="main">
+
+    <div class="gd-hero gd-bandeau">
+        <img class="gd-bandeau-fond" src="../assets/guides/metar/bandeau.webp" width="1178" height="680" fetchpriority="high" decoding="async" alt="">
+        <nav class="ariane" aria-label="Breadcrumb"><a href="index.html">Prévol</a><span aria-hidden="true">/</span><a href="index.html#guides">Guides</a><span aria-hidden="true">/</span><span aria-current="page">Reading and decoding a METAR</span></nav>
+        <h1>Reading and decoding a METAR</h1>
+        <p>The METAR is the official weather observation of an aerodrome, published every 30 minutes or every hour. This guide decodes it group by group, with two real messages translated line by line.</p>
+    </div>
+
+    <section class="decodeur" aria-labelledby="decodeur-titre">
+        <h2 id="decodeur-titre">Paste a METAR, read it in plain English</h2>
+        <p id="decodeur-aide">Paste the whole message, with the aerodrome code and the time. It is decoded in this page, without being sent anywhere.</p>
+        <form id="decodeur-form">
+            <label for="decodeur-metar">Your METAR</label>
+            <textarea id="decodeur-metar" rows="3" maxlength="600" spellcheck="false" autocapitalize="characters" autocomplete="off" aria-describedby="decodeur-aide">LFRB 041530Z 30025G40KT 2500 -RA BKN008 OVC015 09/08 Q0988 TEMPO 1500 RA BKN004=</textarea>
+            <p class="decodeur-actions">
+                <button class="bouton" type="submit">Decode</button>
+                <a class="bouton bouton--discret" id="decodeur-jour" href="../index.html?icao=LFRB&amp;taf=0">See today's METAR at LFRB</a>
+            </p>
+        </form>
+        <noscript><p>The decoder needs JavaScript. The guide below can be read without it, group by group.</p></noscript>
+        <div aria-live="polite">
+            <table class="gd-t" id="decodeur-table" hidden><thead><tr><th>Group</th><th>In plain English</th></tr></thead><tbody></tbody></table>
+            <div id="decodeur-notes"></div>
+        </div>
+    </section>
+
+    <div class="gd-body">
+
+        <h2>What is a METAR?</h2>
+        <p>The <strong>METAR</strong> (<em>METeorological Aerodrome Report</em>) is the official weather observation of an aerodrome, made by a ground station and published at fixed times: in France, usually every <strong>30 minutes</strong> for the larger airfields, every <strong>hour</strong> for the others. Between two reports, a <strong>SPECI</strong> (special observation) can come out if conditions change noticeably.</p>
+        <figure class="gd-capture">
+            <img src="../assets/guides/metar/metar-le-touquet.webp" width="778" height="704" loading="lazy" decoding="async" alt="Le Touquet METAR (LFAT) in Prévol: the raw message, then wind, visibility, ceiling, temperature and QNH as a chart, with the Sun row">
+            <figcaption>Le Touquet's METAR in Prévol: the raw message at the top, then each parameter on the chart, with the Sun row marking sunrise and aeronautical night.</figcaption>
+        </figure>
+        <p>It is a snapshot of the actual weather at the airfield. The forecast of how it will change is called the <a href="guide-taf.html">TAF</a>, and the two are read together at the briefing.</p>
+
+        <h2>The message, group by group</h2>
+        <p>Let's take a typical example and break it down:</p>
+        <div class="gd-code">LFPB 201330Z 24010G20KT 9999 FEW025 18/12 Q1015 NOSIG=</div>
+        <figure class="gd-fig">
+            <svg viewBox="0 0 560 115" role="img" aria-label="The METAR split into groups: where, when, wind, visibility, cloud, temperature and dew point, QNH, trend">
+                <g style="fill:var(--papier-2);stroke:var(--filet);stroke-width:1">
+                    <rect x="36" y="22" width="44" height="34" rx="4"/><rect x="81" y="22" width="71" height="34" rx="4"/><rect x="153" y="22" width="98" height="34" rx="4"/><rect x="252" y="22" width="44" height="34" rx="4"/><rect x="297" y="22" width="62" height="34" rx="4"/><rect x="360" y="22" width="53" height="34" rx="4"/><rect x="414" y="22" width="53" height="34" rx="4"/><rect x="468" y="22" width="53" height="34" rx="4"/>
+                </g>
+                <g class="mono">
+                    <text class="mono tb" x="40" y="45" textLength="36" lengthAdjust="spacingAndGlyphs">LFPB</text>
+                    <text class="mono tr" x="85" y="45" textLength="63" lengthAdjust="spacingAndGlyphs">201330Z</text>
+                    <text class="mono ta" x="157" y="45" textLength="90" lengthAdjust="spacingAndGlyphs">24010G20KT</text>
+                    <text class="mono pv" x="256" y="45" textLength="36" lengthAdjust="spacingAndGlyphs">9999</text>
+                    <text class="mono tb" x="301" y="45" textLength="54" lengthAdjust="spacingAndGlyphs">FEW025</text>
+                    <text class="mono tr" x="364" y="45" textLength="45" lengthAdjust="spacingAndGlyphs">18/12</text>
+                    <text class="mono ta" x="418" y="45" textLength="45" lengthAdjust="spacingAndGlyphs">Q1015</text>
+                    <text class="mono pv" x="472" y="45" textLength="45" lengthAdjust="spacingAndGlyphs">NOSIG</text>
+                </g>
+                <g class="lm"><line x1="58" y1="56" x2="58" y2="66"/><line x1="116" y1="56" x2="116" y2="88"/><line x1="202" y1="56" x2="202" y2="66"/><line x1="274" y1="56" x2="274" y2="88"/><line x1="328" y1="56" x2="328" y2="66"/><line x1="386" y1="56" x2="386" y2="88"/><line x1="440" y1="56" x2="440" y2="66"/><line x1="494" y1="56" x2="494" y2="88"/></g>
+                <text x="58" y="82" text-anchor="middle">Where</text>
+                <text x="116" y="104" text-anchor="middle">When</text>
+                <text x="202" y="82" text-anchor="middle">Wind</text>
+                <text x="274" y="104" text-anchor="middle">Visibility</text>
+                <text x="328" y="82" text-anchor="middle">Cloud</text>
+                <text x="386" y="104" text-anchor="middle">T / dew pt</text>
+                <text x="440" y="82" text-anchor="middle">QNH</text>
+                <text x="494" y="104" text-anchor="middle">Trend</text>
+            </svg>
+            <figcaption>A METAR is always read in the same order: each group answers one question.</figcaption>
+        </figure>
+        <table class="gd-t">
+            <tr><th>Group</th><th>Meaning</th></tr>
+            <tr><td>LFPB</td><td>ICAO code of Paris-Le Bourget</td></tr>
+            <tr><td>201330Z</td><td>Observation of the 20th at 13:30 UTC</td></tr>
+            <tr><td>24010G20KT</td><td>Wind from 240° at 10 knots, gusting 20 knots</td></tr>
+            <tr><td>9999</td><td>Visibility 10 km or more</td></tr>
+            <tr><td>FEW025</td><td>Few clouds (1 to 2 oktas) at 2,500 ft</td></tr>
+            <tr><td>18/12</td><td>Temperature 18 °C, dew point 12 °C</td></tr>
+            <tr><td>Q1015</td><td>QNH 1015 hPa</td></tr>
+            <tr><td>NOSIG</td><td>No significant change expected</td></tr>
+        </table>
+        <p>Each group has a fixed position and a coded format.</p>
+
+        <h3>1. The ICAO code: where?</h3>
+        <p>Four letters identify the aerodrome. The first two give the country (<strong>LF</strong> for France), the next two the airfield (<strong>LFPB</strong> = Paris-Le Bourget, <strong>LFPO</strong> = Paris-Orly, <strong>LFRB</strong> = Brest-Bretagne).</p>
+
+        <h3>2. Day and time: when?</h3>
+        <p><strong>201330Z</strong> reads "the 20th of the month at 13:30", and the final <strong>Z</strong> reminds you that everything is in <strong>UTC</strong> ("Zulu" time). For French time, add 2 hours in summer (13:30 UTC = 15:30 local) and 1 hour in winter. Prévol shows both times.</p>
+
+        <h3>3. The wind: where from and how strong?</h3>
+        <p><strong>24010G20KT</strong>: the wind <em>blows from</em> 240° (so from the west-south-west) at 10 knots, with <strong>gusts</strong> (<strong>G</strong> = <em>gust</em>) to 20 knots, given once the difference exceeds 10 kt.</p>
+        <ul>
+            <li><strong>VRB05KT</strong>: wind of variable direction, 5 kt (typical of high pressure).</li>
+            <li><strong>00000KT</strong>: calm wind.</li>
+            <li><strong>24010KT 210V270</strong>: the direction varies between 210° and 270°; the two extreme directions are added at the end of the group, clockwise.</li>
+        </ul>
+        <figure class="gd-fig">
+            <svg viewBox="0 0 560 250" role="img" aria-label="Wind rose: the wind blows from 240 degrees at 10 knots, gusting 20 knots, almost along runway 25">
+                <defs>
+                    <marker id="mb-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--alerte)"/></marker>
+                </defs>
+                <circle cx="150" cy="125" r="95" class="lm"/>
+                <text class="pt" x="150" y="22" text-anchor="middle">N</text>
+                <text class="pt" x="150" y="238" text-anchor="middle">S</text>
+                <text class="pt" x="256" y="130">E</text>
+                <text class="pt" x="44" y="130" text-anchor="end">W</text>
+                <line x1="84" y1="149" x2="216" y2="101" style="stroke:var(--encre);stroke-width:12"/>
+                <text x="62" y="140" style="font-weight:700">07</text>
+                <text x="214" y="90" style="font-weight:700">25</text>
+                <line x1="46" y1="185" x2="122" y2="141" style="stroke:var(--alerte);stroke-width:5" marker-end="url(#mb-a)"/>
+                <text class="mono ta" x="300" y="70">24010G20KT</text>
+                <text x="300" y="104">The wind blows from 240°,</text>
+                <text x="300" y="126">10 kt, gusting 20 kt.</text>
+                <text class="pt" x="300" y="160">The arrow starts where the wind comes from.</text>
+                <text class="pt" x="300" y="182">Here, 10° off runway 25:</text>
+                <text class="pt" x="300" y="204">almost straight into wind.</text>
+            </svg>
+            <figcaption>Wind is always given by the direction it comes from, in degrees from true north.</figcaption>
+        </figure>
+        <div class="gd-tip">Compare the direction and strength of the wind with the runway in use: the crosswind / tailwind calculation decides which runway you can use and your takeoff performance. The Prévol wind rose shows it for each airfield.</div>
+
+        <h3>4. Visibility: how far can you see?</h3>
+        <p>In metres. <strong>9999</strong> means "10 km or more" (the maximum of the code). <strong>6000</strong> = 6 km. Below 10 km, a direction can be added (<strong>8000 2000NE</strong>: 8 km everywhere except 2 km to the north-east).</p>
+
+        <h3>5. CAVOK: the group that isn't one</h3>
+        <p>When everything is good at once, <strong>CAVOK</strong> (<em>Ceiling And Visibility OK</em>) replaces three groups in one go, under four simultaneous conditions: visibility ≥ 10 km; no cloud below 5,000 ft (or below the minimum sector altitude if that is higher); <strong>no cumulonimbus or towering cumulus (TCU), at any altitude</strong>; no significant weather. A METAR with CAVOK is good news that reads very quickly.</p>
+
+        <h3>6. Significant weather: what is falling?</h3>
+        <p>This group only appears if something is happening. It combines up to three elements:</p>
+        <table class="gd-t">
+            <tr><th>Prefix</th><th>Meaning</th><th>Example</th></tr>
+            <tr><td>-</td><td>light</td><td>-RA light rain</td></tr>
+            <tr><td>+</td><td>heavy</td><td>+RA heavy rain</td></tr>
+            <tr><td>VC</td><td>in the vicinity (8 to 16 km)</td><td>VCSH showers in the vicinity</td></tr>
+        </table>
+        <table class="gd-t">
+            <tr><th>Code</th><th>Phenomenon</th><th>Code</th><th>Phenomenon</th></tr>
+            <tr><td>RA</td><td>rain</td><td>TS</td><td>thunderstorm</td></tr>
+            <tr><td>SN</td><td>snow</td><td>SH</td><td>showers</td></tr>
+            <tr><td>DZ</td><td>drizzle</td><td>FZ</td><td>freezing, icing (FZRA = freezing rain)</td></tr>
+            <tr><td>BR</td><td>mist (visibility 1-5 km)</td><td>FG</td><td>fog (visibility &lt; 1 km)</td></tr>
+            <tr><td>HZ</td><td>haze</td><td>GR</td><td>hail</td></tr>
+        </table>
+        <p><strong>-RADZ</strong> therefore reads "light rain and drizzle"; <strong>+TSRA</strong> "thunderstorm with heavy rain": the sign applies to the precipitation.</p>
+
+        <h3>7. Cloud: what covers the sky?</h3>
+        <p>Two pieces of information per group: the <strong>amount in oktas</strong> and the <strong>height in hundreds of feet</strong> above the aerodrome.</p>
+        <table class="gd-t">
+            <tr><th>Code</th><th>Amount</th><th>Example</th><th>Reading</th></tr>
+            <tr><td>FEW</td><td>1-2 oktas</td><td>FEW025</td><td>few at 2,500 ft</td></tr>
+            <tr><td>SCT</td><td>3-4 oktas</td><td>SCT035</td><td>scattered at 3,500 ft</td></tr>
+            <tr><td>BKN</td><td>5-7 oktas</td><td>BKN012</td><td>broken at 1,200 ft: this is the ceiling</td></tr>
+            <tr><td>OVC</td><td>8 oktas</td><td>OVC008</td><td>overcast at 800 ft, ceiling</td></tr>
+            <tr><td>NSC</td><td colspan="3">no significant cloud below 5,000 ft</td></tr>
+        </table>
+        <figure class="gd-fig">
+            <svg viewBox="0 0 560 210" role="img" aria-label="The sky in eighths: FEW 1 to 2 oktas, SCT 3 to 4, BKN 5 to 7, OVC 8; the first BKN or OVC gives the ceiling">
+                <g style="fill:var(--muet);opacity:.55">
+                    <path d="M80,80 L80,40 A40,40 0 0 1 120,80 Z"/>
+                    <path d="M210,80 L210,40 A40,40 0 0 1 210,120 Z"/>
+                    <path d="M340,80 L340,40 A40,40 0 1 1 300,80 Z"/>
+                    <circle cx="470" cy="80" r="40"/>
+                </g>
+                <g class="lm" style="stroke-width:2">
+                    <circle cx="80" cy="80" r="40"/><circle cx="210" cy="80" r="40"/><circle cx="340" cy="80" r="40"/><circle cx="470" cy="80" r="40"/>
+                </g>
+                <text class="mono" x="80" y="148" text-anchor="middle" style="font-weight:700">FEW</text>
+                <text class="mono" x="210" y="148" text-anchor="middle" style="font-weight:700">SCT</text>
+                <text class="mono tr" x="340" y="148" text-anchor="middle">BKN</text>
+                <text class="mono tr" x="470" y="148" text-anchor="middle">OVC</text>
+                <text class="pt" x="80" y="170" text-anchor="middle">1–2 oktas</text>
+                <text class="pt" x="210" y="170" text-anchor="middle">3–4 oktas</text>
+                <text class="pt" x="340" y="170" text-anchor="middle">5–7 oktas</text>
+                <text class="pt" x="470" y="170" text-anchor="middle">8 oktas</text>
+                <line class="lr" x1="300" y1="184" x2="510" y2="184" style="stroke-width:2"/>
+                <text class="tr" x="405" y="204" text-anchor="middle">Ceiling</text>
+            </svg>
+            <figcaption>The sky split into eight parts (oktas). The first BKN or OVC group gives the ceiling.</figcaption>
+        </figure>
+        <p>The suffixes <strong>CB</strong> (cumulonimbus) and <strong>TCU</strong> (towering cumulus) mark dangerous clouds: <strong>+TSRA BKN015CB</strong> is a message to take very seriously. The first <strong>BKN</strong> or <strong>OVC</strong> group sets the <strong>ceiling</strong>, which decides the <a href="guide-fenetre-vfr.html">VFR window</a>.</p>
+
+        <h3>8. Temperature and dew point: is the air humid?</h3>
+        <p><strong>18/12</strong>: 18 °C on the ground, dew point 12 °C. A prefix <strong>M</strong> means minus (<strong>M06</strong> = −6 °C). The <strong>gap</strong> between the two tells you about humidity: when it is narrow (2-3°), the air is almost saturated: fog or stratus possible in the early morning, and <strong>carburettor icing</strong> likely on an engine with a carburettor. Prévol shows this risk zone.</p>
+
+        <h3>9. QNH: the pressure for the altimeter</h3>
+        <p><strong>Q1015</strong> = pressure reduced to sea level, 1015 hPa: the value to set on the altimeter on the ground. If it starts with a zero, the pressure is below 1000 hPa (<strong>Q0994</strong> = 994 hPa), which happens in deep lows.</p>
+
+        <h3>10. Trends: what comes next?</h3>
+        <p>At the end of the message, sometimes followed by the "=" sign that closes the report:</p>
+        <ul>
+            <li><strong>NOSIG</strong>: no significant change expected, the nicest word in the code.</li>
+            <li><strong>BECMG</strong>: a gradual, lasting change during the period given.</li>
+            <li><strong>TEMPO</strong>: temporary fluctuations: less than an hour at a time, and less than half the period in total. <strong>TEMPO 1500</strong>: the visibility will drop at times to 1,500 m, but not for long.</li>
+        </ul>
+
+        <h2>Two full examples decoded</h2>
+        <h3>A fine summer day</h3>
+        <div class="gd-code">LFPO 121130Z 20008KT 9999 SCT035 21/11 Q1021 NOSIG=</div>
+        <p class="gd-trad">Orly, the 12th at 11:30 UTC. Wind from 200° at 8 kt. Visibility ≥ 10 km. Scattered cloud at 3,500 ft. 21 °C, dew point 11 °C (dry air, nothing to worry about). QNH 1021. Nothing significant to come: a quiet day's flying.</p>
+        <h3>A rougher day</h3>
+        <div class="gd-code">LFRB 041530Z 30025G40KT 2500 -RA BKN008 OVC015 09/08 Q0988 TEMPO 1500 RA BKN004=</div>
+        <p class="gd-trad">Brest, the 4th at 15:30 UTC. Wind from 300° at 25 kt, gusting 40 kt. Visibility 2.5 km in light rain. Ceiling at 800 ft (BKN008), overcast layer at 1,500 ft. 9 °C, dew point 8 °C: very humid air. QNH 988: the low is here. Trend: at times, visibility 1,500 m in rain, ceiling dropping to 400 ft. NO-GO, no question.</p>
+
+        <h2>Further reading</h2>
+        <p>The METAR says nothing about what comes next: that is the TAF's job. And to turn visibility and ceiling into a flying decision, see the VFR window.</p>
+        <ul class="liens-guides">
+            <li><a href="guide-taf.html"><strong>How to decode a TAF</strong><span>FM, BECMG, TEMPO, PROB30: the change groups that say where the weather is going, and the traps to avoid at the briefing.</span></a></li>
+            <li><a href="guide-fenetre-vfr.html"><strong>The VFR window</strong><span>Minimum visibility and ceiling by airspace, the margins to keep above them, and how to check today's window.</span></a></li>
+            <li><a href="guide-sigmet-gamet.html"><strong>Reading a SIGMET and a GAMET</strong><span>Hazardous phenomena, area, levels and validity: warning messages decoded for a VFR flight.</span></a></li>
+            <li><a href="guide-temsi-wintem.html"><strong>Reading a TEMSI and a WINTEM</strong><span>Clouds, fronts, 0 °C isotherm, winds and temperatures aloft: the two Météo-France charts read for a VFR flight.</span></a></li>
+            <li><a href="guide-vent-traversier.html"><strong>Working out the crosswind</strong><span>Crosswind and headwind components, clock rule, gusts and tailwind: the calculation before you choose your runway.</span></a></li>
+            <li><a href="guide-givrage-carburateur.html"><strong>Carburettor icing</strong><span>Why it appears even in mild weather, how to spot it and how to use carburettor heat.</span></a></li>
+            <li><a href="guide-minima-personnels.html"><strong>Personal minima and GO/NO-GO</strong><span>Setting your own limits for ceiling, visibility, wind and runway, and keeping to them on the day.</span></a></li>
+            <li><a href="../notice-en.html"><strong>Prévol user manual</strong><span>Every feature of the app, from finding an airfield to the flight file, in 13 sections.</span></a></li>
+        </ul>
+        <p class="question-discord">A question about this guide? <a href="https://meteo-relais.papabear56.workers.dev/discord/rejoindre" target="_blank" rel="noopener">Ask it on the Prévol Discord server</a></p>
+    </div>
+
+    <section class="fiche-finale">
+        <div>
+            <h2>Decode the METAR of your airfield</h2>
+            <p>Prévol translates each METAR into plain English, with the wind rose, the ceiling and the trends, and works out today's flight window, on PC and mobile.</p>
+        </div>
+        <a class="bouton" href="../index.html?icao=LFPB&amp;taf=0">Open the Le Bourget METAR</a>
+    </section>
+
+</div>
+<footer class="pied">
+    <div class="cadre">
+        <p class="signature">© 2026 PapaBear, Prévol</p>
+        <p>Sources: AviationWeather.gov · ICAO Annex 3 · French Aeronautical Information Service (SIA)</p>
+        <p><a href="mentions-legales.html">Legal notice</a> &nbsp;|&nbsp; <a href="confidentialite.html">Privacy policy</a></p>
+        <p class="avertissement">Disclaimer: this guide is for training purposes and does not replace the official briefing or the regulatory documents. Screenshots show the French interface; the app is also available in English.</p>
+    </div>
+</footer>
+
+<script type="module" src="../js/metar-lecture-page.js?v=1.1"></script>
+<script src="../js/langue-site.js?v=1.0" defer></script>
+</body>
+</html>

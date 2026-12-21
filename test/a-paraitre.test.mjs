@@ -33,6 +33,10 @@ test('file à paraître : page, bloc de la vitrine, captures et liens prêts', (
         for (const [, lien] of html.matchAll(/href="(guide-[a-z0-9-]+\.html)"/g)) {
             assert.ok(publies.has(lien), `${g.file} renvoie à ${lien}, pas encore publié`);
         }
+        const en = lire(`a-paraitre/en/${g.file}`);
+        assert.match(en, new RegExp(`<link rel="canonical" href="https://prevol-vfr.fr/en/${g.file.replace(/\.html$/, '')}">`));
+        assert.ok(lire('en/index.html').includes(`<h3>${g.en?.bloc}</h3>`), `${g.file} : bloc anglais « ${g.en?.bloc} » absent de en/index.html`);
+        assert.ok(g.en.titre?.trim() && g.en.resume?.trim(), `${g.file} : titre ou résumé anglais vide`);
         publies.add(g.file);
     }
 });
@@ -46,4 +50,8 @@ test('publication : ligne PAGES après le dernier guide, lien et nombre de guide
     assert.equal(ajouterPerimetre("    'guide-a.html', 'assets/guides/',", 'guide-b.html'), "    'guide-a.html', 'guide-b.html', 'assets/guides/',");
     assert.match(out, /Vingt et un guides pour faire/);
     assert.match(out, /<li>x<\/li>\n        <li><a href="guide-b\.html"><strong>B<\/strong><span>R<\/span><\/a><\/li>\n    <\/ul>/);
+    const seoEn = ajouterPage("    { file: 'guide-a.html', loc: x },\n    { file: 'en/guide-a.html', loc: x },", 'en/guide-b.html');
+    assert.equal(seoEn.split('\n')[2], "    { file: 'en/guide-b.html', loc: adresse('en/guide-b.html'), changefreq: 'monthly', priority: '0.6' },");
+    const htmlEn = '<p class="intro">Twenty guides to do the work</p>\n<h3>Radio</h3>\n    <ul>\n    </ul>';
+    assert.match(ajouterVitrine(htmlEn, { file: 'guide-b.html', bloc: 'Radio', titre: 'B', resume: 'R' }, 27, true), /Twenty-seven guides to do/);
 });

@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#FBFCFE">
+<title>Altimeter setting: how to set QNH, QFE or 1013 | Prévol</title>
+<meta name="description" content="QNH, QFE and 1013: which setting to use in VFR, transition altitude and level, the semicircular rule and the error of a forgotten setting, with a worked example.">
+<meta name="robots" content="index, follow">
+<link rel="canonical" href="https://prevol-vfr.fr/en/guide-calage-altimetrique">
+<link rel="alternate" hreflang="fr" href="https://prevol-vfr.fr/guide-calage-altimetrique">
+<link rel="alternate" hreflang="en" href="https://prevol-vfr.fr/en/guide-calage-altimetrique">
+<link rel="alternate" hreflang="x-default" href="https://prevol-vfr.fr/guide-calage-altimetrique">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Prévol">
+<meta property="og:title" content="Altimeter setting: how to set QNH, QFE or 1013">
+<meta property="og:description" content="Altitude, height, flight level, transition and the semicircular rule: which setting to use, and when to change it.">
+<meta property="og:url" content="https://prevol-vfr.fr/en/guide-calage-altimetrique">
+<meta property="og:locale" content="en_GB">
+<meta property="og:locale:alternate" content="fr_FR">
+<meta property="og:image" content="https://prevol-vfr.fr/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Prévol: altimeter setting">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Altimeter setting: how to set QNH, QFE or 1013">
+<meta name="twitter:description" content="Altitude, height, flight level, transition and the semicircular rule: which setting to use, and when to change it.">
+<meta name="twitter:image" content="https://prevol-vfr.fr/og-image.png">
+<link rel="icon" href="../favicon.ico" type="image/x-icon">
+<link rel="preload" href="../fonts/DMSans-300-700-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../css/fonts.css?v=1.0">
+<link rel="stylesheet" href="../css/chart.css?v=1.377">
+<link rel="stylesheet" href="../css/pages.css?v=1.1">
+<link rel="stylesheet" href="../css/guides.css?v=1.1">
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "What is the difference between QNH and QFE?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Set to QNH, the altimeter shows altitude above mean sea level. Set to QFE, it shows height above the aerodrome and reads zero on the ground. In VFR in France, you fly on QNH below the transition altitude."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "When do you change to 1013?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "In the climb, when passing the transition altitude (5,000 ft in most of France, higher where the AIP says so). The altimeter then shows flight levels. In the descent, you go back to QNH at the transition level you are given."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "What happens if you forget to change the setting?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Each hectopascal of difference is worth about 28 ft. Set to 1013 when the QNH is 1003, the altimeter reads 280 ft too high: the aircraft is flying lower than what you read."
+      }
+    }
+  ]
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "Prévol",
+      "item": "https://prevol-vfr.fr/en/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "Setting your altimeter: QNH, QFE, 1013"
+    }
+  ]
+}
+</script>
+
+</head>
+<body>
+<a class="saut" href="#contenu">Skip to content</a>
+<header class="tete">
+    <div class="cadre">
+        <a class="marque" href="index.html"><img src="../icon.svg" width="32" height="32" alt="">Prévol</a>
+        <nav aria-label="Main navigation">
+            <a href="index.html#fonctions">Features</a> <a href="index.html#guides" class="courant">Guides</a> <a href="index.html#communaute">Community</a>
+            <span class="langue"><a href="../guide-calage-altimetrique.html" hreflang="fr" lang="fr" data-langue="fr" title="Cette page en français">FR</a><span aria-current="true">EN</span></span>
+            <a class="bouton" href="../index.html">Open the app</a>
+        </nav>
+    </div>
+</header>
+<div class="acc-page" id="contenu" role="main">
+
+    <div class="gd-hero gd-bandeau">
+        <img class="gd-bandeau-fond" src="../assets/guides/calage-altimetrique/bandeau.webp" width="1178" height="680" fetchpriority="high" decoding="async" alt="">
+        <nav class="ariane" aria-label="Breadcrumb"><a href="index.html">Prévol</a><span aria-hidden="true">/</span><a href="index.html#guides">Guides</a><span aria-hidden="true">/</span><span aria-current="page">Setting your altimeter: QNH, QFE, 1013</span></nav>
+        <h1>Setting your altimeter: QNH, QFE, 1013</h1>
+        <p>An altimeter measures pressure, not distance from the ground. The figure it shows depends on the setting in the Kollsman window. With the wrong setting, the aircraft is flying at a different altitude from the one you think.</p>
+    </div>
+
+    <div class="gd-body">
+
+        <h2>Three settings, three references</h2>
+        <table class="gd-t">
+            <tr><th>Setting</th><th>The altimeter shows</th><th>Use</th></tr>
+            <tr><td>QNH</td><td>Altitude above sea level</td><td>Flight below the transition altitude, circuit, terrain and airspace</td></tr>
+            <tr><td>QFE</td><td>Height above the aerodrome (zero on the ground)</td><td>Rare in France outside some military airfields</td></tr>
+            <tr><td>1013.25</td><td>Flight level (FL)</td><td>Above the transition altitude</td></tr>
+        </table>
+        <p>The ICAO chart, the VAC charts and the airspace limits below the transition are given as altitudes, so on QNH. Above it, the limits are flight levels.</p>
+        <figure class="gd-capture">
+            <img src="../assets/guides/calage-altimetrique/qnh-brest.webp" width="766" height="524" loading="lazy" decoding="async" alt="Brest METAR decoded in Prévol, with the QNH">
+            <figcaption><strong>In Prévol.</strong> The Brest QNH read from the decoded METAR: the value to set before departure.</figcaption>
+        </figure>
+
+        <h2>Transition altitude and level</h2>
+        <p>The transition altitude is 5,000 ft in most of France. Some areas have a higher value, published in the AIP and on the VAC charts. In the climb, you set 1013 when passing that altitude.</p>
+        <p>The transition level is the first usable flight level above the transition altitude. It changes with the QNH: when the pressure is low, flight levels come closer to the ground. In the descent, you go back to QNH when passing it. The ATIS or the controller gives it.</p>
+
+        <h2>28 feet per hectopascal</h2>
+        <p>Close to the ground, one hectopascal is worth about 28 ft. This is the rule for going from one reference to the other:</p>
+        <div class="gd-code">difference in feet ≈ (1013 − QNH) × 28</div>
+        <p>With a QNH of 1003, FL050 is at 5,000 − 280 = 4,720 ft of altitude. With a QNH of 1023, it is at 5,280 ft.</p>
+        <div class="gd-tip">Set to 1013 when the QNH is 1003, the altimeter reads 280 ft too high. You think you are at 2,000 ft, you are at 1,720 ft. The way to remember it: flying from high pressure to low pressure, the aircraft goes down while the needle stays still.</div>
+
+        <h2>Cold air causes the same error</h2>
+        <p>The altimeter assumes a standard atmosphere. In very cold weather, the air is denser and the true altitude is lower than the altitude you read, even with the right QNH. In winter over high ground, keep a margin.</p>
+
+        <h2>The semicircular rule</h2>
+        <p>Above 3,000 ft above ground level, a VFR flight in the cruise picks its level from its magnetic track (SERA.5005(g)):</p>
+        <table class="gd-t">
+            <tr><th>Magnetic track</th><th>On QNH (below the transition)</th><th>In flight levels</th></tr>
+            <tr><td>000° to 179°</td><td>3,500, 5,500 ft…</td><td>FL035, FL055, FL075…</td></tr>
+            <tr><td>180° to 359°</td><td>4,500 ft…</td><td>FL045, FL065, FL085…</td></tr>
+        </table>
+        <p>IFR flights use whole thousands: the extra 500 ft of VFR flights keep them 500 ft apart. In Prévol, the suggested level changes from one leg to the next when the track moves into the other half-circle.</p>
+
+        <h2>Good habits</h2>
+        <ul>
+            <li>Before departure, set the airfield QNH and check that the altimeter reads the airfield elevation, to within 50 ft.</li>
+            <li>En route below the transition, update the QNH at each new radio contact or from the METAR of the nearest airfield.</li>
+            <li>Change to 1013 in the climb at the transition altitude, and back to QNH in the descent at the transition level. Say it to yourself or out loud.</li>
+            <li>Always read back the QNH given by the controller.</li>
+        </ul>
+
+        <h2>Further reading</h2>
+        <ul class="liens-guides">
+            <li><a href="guide-preparer-nav-vfr.html"><strong>Preparing a VFR flight from A to Z</strong><span>Weather, NOTAMs, route, nav log, fuel, weight and balance, performance: the steps in order, from choosing the airfield to the GO/NO-GO.</span></a></li>
+            <li><a href="guide-espaces-aeriens.html"><strong>Airspace in France</strong><span>Classes A to G, CTR, TMA, SIV, P, R and D areas: what each airspace requires from a VFR pilot, and where to read it.</span></a></li>
+            <li><a href="guide-performances-decollage.html"><strong>Takeoff and landing performance</strong><span>Pressure altitude, density altitude, weight, wind, slope and grass: reading the flight manual chart and keeping a margin.</span></a></li>
+            <li><a href="guide-metar.html"><strong>How to read a METAR</strong><span>Wind, visibility, ceiling, QNH, trends: the message decoded group by group, with two real examples translated line by line.</span></a></li>
+            <li><a href="guide-hauteurs-minimales.html"><strong>Minimum overflight heights</strong><span>500 ft over open country, 1,000 ft over crowds, and the greater heights above French built-up areas.</span></a></li>
+            <li><a href="guide-phraseologie-radio.html"><strong>VFR radio phraseology</strong><span>First contact, joining, readback and self-announced positions: the standard messages, word for word.</span></a></li>
+            <li><a href="guide-transpondeur.html"><strong>The transponder</strong><span>Modes A, C and S, codes 7000, 7600, 7700 and 7500: what to set and when.</span></a></li>
+        </ul>
+        <p class="question-discord">A question about this guide? <a href="https://meteo-relais.papabear56.workers.dev/discord/rejoindre" target="_blank" rel="noopener">Ask it on the Prévol Discord server</a></p>
+    </div>
+
+    <section class="fiche-finale">
+        <div>
+            <h2>The right setting at each airfield</h2>
+            <p>Prévol shows the QNH of each METAR and suggests, leg by leg, the semicircular level that matches your magnetic track, taking the transition altitude into account.</p>
+        </div>
+        <a class="bouton" href="../index.html">Open the app</a>
+    </section>
+
+</div>
+<footer class="pied">
+    <div class="cadre">
+        <p class="signature">© 2026 PapaBear, Prévol</p>
+        <p>Sources: SERA.5005(g), AIP France ENR 1.7, ICAO standard atmosphere</p>
+        <p><a href="mentions-legales.html">Legal notice</a> &nbsp;|&nbsp; <a href="confidentialite.html">Privacy policy</a></p>
+        <p class="avertissement">Disclaimer: this guide is for training purposes and does not replace the regulations in force, the aircraft flight manual or the judgement of the pilot-in-command. Screenshots show the French interface; the app is also available in English.</p>
+    </div>
+</footer>
+
+<script src="../js/langue-site.js?v=1.0" defer></script>
+</body>
+</html>

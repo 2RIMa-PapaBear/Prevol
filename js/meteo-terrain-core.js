@@ -8,8 +8,9 @@ const RAD = Math.PI / 180;
 const M_PAR_SM = 1609.344;
 
 const POINTS = ['nord', 'nord-est', 'est', 'sud-est', 'sud', 'sud-ouest', 'ouest', 'nord-ouest'];
-export function pointCardinal(deg) {
-    return POINTS[Math.round(((deg % 360) + 360) % 360 / 45) % 8];
+const POINTS_EN = ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west'];
+export function pointCardinal(deg, langue = 'fr') {
+    return (langue === 'en' ? POINTS_EN : POINTS)[Math.round(((deg % 360) + 360) % 360 / 45) % 8];
 }
 
 // Vent du METAR (nord vrai) sur un axe de piste en degrés vrais (data/sia-runways.json, `brg`). Face positive,
@@ -48,10 +49,11 @@ export function visibiliteMetres(visib) {
 }
 
 const COUVERTURES = { FEW: 'peu', SCT: 'épars', BKN: 'fragmentés', OVC: 'couvert', VV: 'ciel invisible' };
-export function nuagesTexte(clouds) {
+const COUVERTURES_EN = { FEW: 'few', SCT: 'scattered', BKN: 'broken', OVC: 'overcast', VV: 'sky obscured' };
+export function nuagesTexte(clouds, langue = 'fr') {
     const liste = (clouds || []).filter(c => COUVERTURES[c.cover]);
     if (!liste.length) return null;
-    return liste.map(c => `${COUVERTURES[c.cover]} à ${c.base} ft`).join(', ');
+    return liste.map(c => langue === 'en' ? `${COUVERTURES_EN[c.cover]} at ${c.base} ft` : `${COUVERTURES[c.cover]} à ${c.base} ft`).join(', ');
 }
 
 // Plafond : première couche fragmentée, couverte, ou ciel invisible (OACI, annexe 3).
@@ -60,7 +62,7 @@ export function plafondFt(clouds) {
     return c ? c.base : null;
 }
 
-export function decoderMetar(m) {
+export function decoderMetar(m, langue = 'fr') {
     if (!m || !m.rawOb) return null;
     const vrb = m.wdir === 'VRB';
     const dir = Number.isFinite(+m.wdir) && m.wdir !== '' && !vrb ? +m.wdir : null;
@@ -74,7 +76,7 @@ export function decoderMetar(m) {
         vent: { dir, kt, rafale, vrb, calme: kt === 0 },
         visiM: cavok ? 10000 : visibiliteMetres(m.visib),
         cavok,
-        nuages: cavok ? null : nuagesTexte(m.clouds),
+        nuages: cavok ? null : nuagesTexte(m.clouds, langue),
         plafondFt: cavok ? null : plafondFt(m.clouds),
         temp: Number.isFinite(m.temp) ? Math.round(m.temp) : null,
         rosee: Number.isFinite(m.dewp) ? Math.round(m.dewp) : null,
@@ -83,7 +85,12 @@ export function decoderMetar(m) {
     };
 }
 
-export function ventTexte(v) {
+export function ventTexte(v, langue = 'fr') {
+    if (langue === 'en') {
+        if (!v || v.kt == null) return 'not reported';
+        if (v.calme) return 'calm';
+        return `${v.vrb ? 'variable' : `from ${String(v.dir).padStart(3, '0')}°`}, ${v.kt} kt${v.rafale ? `, gusting ${v.rafale} kt` : ''}`;
+    }
     if (!v || v.kt == null) return 'non publié';
     if (v.calme) return 'calme';
     const dir = v.vrb ? 'variable' : `du ${String(v.dir).padStart(3, '0')}°`;
@@ -100,10 +107,11 @@ export function stationLaPlusProche(lat, lon, metars) {
     return best ? { metar: best.m, distanceNm: Math.round(best.d) } : null;
 }
 
-export function ageTexte(obsMs, maintenant = Date.now()) {
+export function ageTexte(obsMs, maintenant = Date.now(), langue = 'fr') {
     if (!Number.isFinite(obsMs)) return '';
     const min = Math.max(0, Math.round((maintenant - obsMs) / 60000));
-    if (min < 60) return `il y a ${min} min`;
     const h = Math.floor(min / 60), r = min % 60;
+    if (langue === 'en') return h ? `${h} h${r ? ` ${String(r).padStart(2, '0')}` : ''} ago` : `${min} min ago`;
+    if (min < 60) return `il y a ${min} min`;
     return `il y a ${h} h${r ? ` ${String(r).padStart(2, '0')}` : ''}`;
 }

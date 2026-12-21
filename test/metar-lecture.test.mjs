@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { lireMetar, lireTemps } from '../js/metar-lecture.js';
+import { EN } from '../js/metar-lecture-en.js';
 
 const sens = (msg) => Object.fromEntries(lireMetar(msg).groupes.map(g => [g.code, g.sens.replace(/\u00A0/g, ' ')]));
 const bilan = (msg) => lireMetar(msg).bilan.map(l => l.replace(/\u00A0/g, ' '));
@@ -74,4 +75,20 @@ test('METAR collé : vrais messages français, aucun groupe inconnu', () => {
         'SPECI LFML 201412Z 32030G45KT CAVOK 12/M03 Q1005 WS ALL RWY',
         'LFLL 201400Z AUTO 18015KT 9999 -TSRA SCT030 BKN045 ///CB 18/15 Q1010 RERA TEMPO 3000 TSRA'.replace('///CB', '//////CB'),
     ]) assert.deepEqual(lireMetar(msg).groupes.filter(g => g.inconnu).map(g => g.code), [], msg);
+});
+
+test('METAR collé, en anglais : mêmes groupes, mêmes valeurs, aucun mot français', () => {
+    const lire = (msg) => lireMetar(msg, EN);
+    const r = Object.fromEntries(lire('LFMN 041530Z 24010G20KT 210V270 8000 2000NE R22/0600V1000U -RA BKN012CB M01/M06 Q0994 TEMPO 1500 +TSRA').groupes.map(g => [g.code, g.sens]));
+    assert.equal(r['041530Z'], 'Observation on day 4 at 15:30 UTC');
+    assert.equal(r['24010G20KT 210V270'], 'Wind from 240° at 10 knots, gusting 20 knots, direction varying between 210° and 270°');
+    assert.equal(r['2000NE'], 'Visibility reduced to 2,000 m to the north-east');
+    assert.equal(r['R22/0600V1000U'], 'Runway 22 visual range: between 600 and 1,000 m, rising');
+    assert.equal(r['-RA'], 'Light rain');
+    assert.equal(r.BKN012CB, 'Broken clouds (5 to 7 oktas) at 1,200 ft, cumulonimbus: thunderstorm clouds');
+    assert.equal(r['M01/M06'], 'Temperature −1 °C, dew point −6 °C');
+    assert.equal(r['+TSRA'], 'Thunderstorm with heavy rain');
+    assert.deepEqual(lire('LFRB 041530Z 30025KT 2500 BKN008 09/08 Q0988 TEMPO BKN004').bilan, ['Ceiling: 800 ft above the aerodrome', 'Gap between temperature and dew point: 1 °C, the air is almost saturated']);
+    for (const [code, attendu] of Object.entries({ VCSH: 'Showers in the vicinity, not at the aerodrome', FZFG: 'Freezing fog', '-FZRA': 'Light freezing rain', '+FC': 'Tornado or waterspout' })) assert.equal(lireTemps(code, EN), attendu, code);
+    assert.equal(lireMetar('LFPB 201330Z 24010KT CAVOK 18/12 Q1015').groupes[2].sens.startsWith('Vent du 240°'), true);
 });

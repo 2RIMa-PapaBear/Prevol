@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#FBFCFE">
+<title>Working out takeoff and landing performance | Prévol</title>
+<meta name="description" content="Working out takeoff and landing distances: pressure altitude, density altitude, weight, wind, slope, grass runway, reading the manual's chart and margins.">
+<meta name="robots" content="index, follow">
+<link rel="canonical" href="https://prevol-vfr.fr/en/guide-performances-decollage">
+<link rel="alternate" hreflang="fr" href="https://prevol-vfr.fr/guide-performances-decollage">
+<link rel="alternate" hreflang="en" href="https://prevol-vfr.fr/en/guide-performances-decollage">
+<link rel="alternate" hreflang="x-default" href="https://prevol-vfr.fr/guide-performances-decollage">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Prévol">
+<meta property="og:title" content="Working out takeoff and landing performance">
+<meta property="og:description" content="Pressure altitude, density altitude, weight, wind, slope and grass: reading the manual's chart and keeping a margin, with an example.">
+<meta property="og:url" content="https://prevol-vfr.fr/en/guide-performances-decollage">
+<meta property="og:locale" content="en_GB">
+<meta property="og:locale:alternate" content="fr_FR">
+<meta property="og:image" content="https://prevol-vfr.fr/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Prévol: takeoff performance">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Working out takeoff and landing performance">
+<meta name="twitter:description" content="Pressure altitude, density altitude, weight, wind, slope and grass: reading the manual's chart and keeping a margin, with an example.">
+<meta name="twitter:image" content="https://prevol-vfr.fr/og-image.png">
+<link rel="icon" href="../favicon.ico" type="image/x-icon">
+<link rel="preload" href="../fonts/DMSans-300-700-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../css/fonts.css?v=1.0">
+<link rel="stylesheet" href="../css/chart.css?v=1.377">
+<link rel="stylesheet" href="../css/pages.css?v=1.1">
+<link rel="stylesheet" href="../css/guides.css?v=1.1">
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "How do you work out pressure altitude?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Add to the airfield elevation about 28 ft per hectopascal of difference between 1013 and the QNH: pressure altitude ≈ elevation + (1013 − QNH) × 28. With an airfield at 1,500 ft and a QNH of 1003, you get about 1,780 ft."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "What is density altitude?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "It is the altitude at which the standard atmosphere would have the same density as today's air. You work it out from the pressure altitude by adding about 120 ft for each degree above the standard temperature. The higher it is, the more runway the aircraft needs to take off."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Should you add a margin to the flight manual distances?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Yes. The distances in the manual are obtained in ideal conditions. Apply the corrections given for grass, slope and wind, then keep a margin before comparing with the available runway distance."
+      }
+    }
+  ]
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "Prévol",
+      "item": "https://prevol-vfr.fr/en/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "Working out takeoff and landing performance"
+    }
+  ]
+}
+</script>
+
+</head>
+<body>
+<a class="saut" href="#contenu">Skip to content</a>
+<header class="tete">
+    <div class="cadre">
+        <a class="marque" href="index.html"><img src="../icon.svg" width="32" height="32" alt="">Prévol</a>
+        <nav aria-label="Main navigation">
+            <a href="index.html#fonctions">Features</a> <a href="index.html#guides" class="courant">Guides</a> <a href="index.html#communaute">Community</a>
+            <span class="langue"><a href="../guide-performances-decollage.html" hreflang="fr" lang="fr" data-langue="fr" title="Cette page en français">FR</a><span aria-current="true">EN</span></span>
+            <a class="bouton" href="../index.html">Open the app</a>
+        </nav>
+    </div>
+</header>
+<div class="acc-page" id="contenu" role="main">
+
+    <div class="gd-hero gd-bandeau">
+        <img class="gd-bandeau-fond" src="../assets/guides/performances-decollage/bandeau.webp" width="1178" height="680" fetchpriority="high" decoding="async" alt="">
+        <nav class="ariane" aria-label="Breadcrumb"><a href="index.html">Prévol</a><span aria-hidden="true">/</span><a href="index.html#guides">Guides</a><span aria-hidden="true">/</span><span aria-current="page">Working out takeoff and landing performance</span></nav>
+        <h1>Working out takeoff and landing performance</h1>
+        <p>A runway that is more than long enough on a winter morning can become too short on a summer afternoon with four people on board. You work out performance for every flight where the margin is not obvious, with the flight manual and the weather of the day.</p>
+    </div>
+
+    <div class="gd-body">
+
+        <h2>What makes the distances longer</h2>
+        <table class="gd-t">
+            <tr><th>Factor</th><th>Effect</th></tr>
+            <tr><td>Weight</td><td>The heavier the aircraft, the more runway it needs to take off and to stop</td></tr>
+            <tr><td>Elevation</td><td>Thinner air reduces engine power and lift</td></tr>
+            <tr><td>Temperature</td><td>Same effect as altitude: on a hot day, the aircraft behaves as if the airfield were higher</td></tr>
+            <tr><td>Wind</td><td>A headwind shortens the distances, a tailwind makes them much longer</td></tr>
+            <tr><td>Slope</td><td>An uphill runway lengthens the takeoff and shortens the landing</td></tr>
+            <tr><td>Surface</td><td>Grass, especially long or wet, lengthens the takeoff; wet grass also lengthens braking</td></tr>
+        </table>
+
+        <h2>Pressure altitude and density altitude</h2>
+        <p>The flight manual charts are read with the pressure altitude and the temperature. The pressure altitude is worked out from the airfield elevation and the QNH:</p>
+        <figure class="gd-capture">
+            <img src="../assets/guides/performances-decollage/perfs-piste.webp" width="816" height="638" loading="lazy" decoding="async" alt="Takeoff performance worked out by Prévol for Chambéry-Aix-les-Bains">
+            <figcaption><strong>In Prévol.</strong> Takeoff distances at Chambéry, with today's density altitude.</figcaption>
+        </figure>
+        <div class="gd-code">pressure altitude ≈ airfield elevation + (1013 − QNH) × 28 ft</div>
+        <p>Density altitude adds the effect of temperature. In the standard atmosphere, it is 15 °C at sea level and the temperature falls by 2 °C per 1,000 ft. Each degree above this standard temperature adds about 120 ft:</p>
+        <div class="gd-code">density altitude ≈ pressure altitude + 120 × (temperature − standard temperature)</div>
+
+        <h2>Example</h2>
+        <p>Airfield at 1,500 ft, QNH 1003 hPa, 30 °C in summer.</p>
+        <table class="gd-t">
+            <tr><th>Trip</th><th>Calculation</th><th>Result</th></tr>
+            <tr><td>Pressure altitude</td><td>1,500 + (1013 − 1003) × 28</td><td>1,780 ft</td></tr>
+            <tr><td>Standard temperature</td><td>15 − 2 × 1.78</td><td>11&nbsp;°C</td></tr>
+            <tr><td>Density altitude</td><td>1,780 + 120 × (30 − 11)</td><td>≈ 4,000 ft</td></tr>
+        </table>
+        <p>That day, the aircraft behaves as if the airfield were at 4,000 ft. Takeoff and landing distances are longer than on a cool morning at the same place: the chart says by how much.</p>
+
+        <h2>Reading the manual's chart</h2>
+        <p>The manual gives distances as a table or a chart, according to pressure altitude, temperature, weight and wind. Take the distance to clear 15 m (50 ft), not only the ground roll, and compare it with the available distance published on the VAC chart. Read the notes to the table too: they often say how the wind is already taken into account, and which corrections to apply for grass or slope.</p>
+        <div class="gd-tip">The figures in the manual were obtained with a new aircraft, a test pilot and a precise technique. Keep a margin, and follow your flying club's rules if it has set one.</div>
+
+        <h2>Deciding before you roll</h2>
+        <ul>
+            <li>Choose a point on the runway where the aircraft must have reached a given speed. If it has not, abort the takeoff.</li>
+            <li>On a short runway on a hot day, take off early in the morning, reduce the weight or the fuel, or change airfield.</li>
+            <li>Do the calculation for the arrival and the alternate too: a high airfield in the afternoon is the worst case.</li>
+        </ul>
+
+        <h2>Further reading</h2>
+        <ul class="liens-guides">
+            <li><a href="guide-masse-centrage.html"><strong>Weight and balance</strong><span>Weights, arms, moments and envelope: the calculation for a light aircraft with a worked example, at departure and on arrival.</span></a></li>
+            <li><a href="guide-vent-traversier.html"><strong>Working out the crosswind</strong><span>Crosswind and headwind components, clock rule, gusts and tailwind: the calculation before you choose your runway.</span></a></li>
+            <li><a href="guide-carte-vac.html"><strong>Reading a VAC chart</strong><span>Frequencies, entry points, circuit and local rules: the visual approach chart read page by page before you arrive.</span></a></li>
+            <li><a href="guide-calage-altimetrique.html"><strong>Altimeter setting: QNH, QFE, 1013</strong><span>Altitude, height, flight level, transition altitude and level: which setting to use, and when to change it.</span></a></li>
+            <li><a href="guide-metar.html"><strong>How to read a METAR</strong><span>Wind, visibility, ceiling, QNH, trends: the message decoded group by group, with two real examples translated line by line.</span></a></li>
+            <li><a href="guide-minima-personnels.html"><strong>Personal minima and GO/NO-GO</strong><span>Setting your own limits for ceiling, visibility, wind and runway, and keeping to them on the day.</span></a></li>
+            <li><a href="guide-preparer-nav-vfr.html"><strong>Preparing a VFR flight from A to Z</strong><span>Weather, NOTAMs, route, nav log, fuel, weight and balance, performance: the steps in order, from choosing the airfield to the GO/NO-GO.</span></a></li>
+        </ul>
+        <p class="question-discord">A question about this guide? <a href="https://meteo-relais.papabear56.workers.dev/discord/rejoindre" target="_blank" rel="noopener">Ask it on the Prévol Discord server</a></p>
+    </div>
+
+    <section class="fiche-finale">
+        <div>
+            <h2>Performance in your briefing</h2>
+            <p>Prévol works out today's pressure altitude and density altitude for each airfield, and compares the chosen aircraft's distances with the available runways.</p>
+        </div>
+        <a class="bouton" href="../index.html">Open the app</a>
+    </section>
+
+</div>
+<footer class="pied">
+    <div class="cadre">
+        <p class="signature">© 2026 PapaBear, Prévol</p>
+        <p>Sources: aircraft flight manual, ICAO standard atmosphere</p>
+        <p><a href="mentions-legales.html">Legal notice</a> &nbsp;|&nbsp; <a href="confidentialite.html">Privacy policy</a></p>
+        <p class="avertissement">Disclaimer: this guide is for training purposes and does not replace the regulations in force, the aircraft flight manual or the judgement of the pilot-in-command. Screenshots show the French interface; the app is also available in English.</p>
+    </div>
+</footer>
+
+<script src="../js/langue-site.js?v=1.0" defer></script>
+</body>
+</html>

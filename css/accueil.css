@@ -142,6 +142,16 @@ a { color: var(--bleu); }
 .acc-lightbox.on { display: flex; }
 .acc-lightbox img { max-width: 94vw; max-height: 90vh; box-shadow: 0 18px 60px rgb(var(--rgb-noir) / 0.55); }
 
+@supports (animation-timeline: view()) {
+    @media (min-width: 921px) and (prefers-reduced-motion: no-preference) {
+        .etape { view-timeline: --etape block 64% 35%; }
+        .route { animation: tracer-route linear both; animation-timeline: view(block 64% 35%); }
+        .etape .repere { animation: allumer-repere linear both; animation-timeline: --etape; animation-range: cover 36% cover 46%; }
+    }
+}
+@keyframes tracer-route { from { clip-path: inset(0 -8px 100% -8px); } to { clip-path: inset(0 -8px 0 -8px); } }
+@keyframes allumer-repere { from { color: var(--muet); } to { color: var(--route); } }
+
 @media (max-width: 920px) {
     .hero-grille, .etape, .etape--inverse, .suivi { grid-template-columns: minmax(0, 1fr); }
     .etape { gap: 12px; padding: 28px 0; }
@@ -152,18 +162,23 @@ a { color: var(--bleu); }
     .fonctions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .guides, .communaute { grid-template-columns: minmax(0, 1fr); }
 }
-@media (max-width: 720px) {
-    .tete nav a:not(.bouton) { display: none; }
+@media (max-width: 800px) {
+    .tete nav > a:not(.bouton) { display: none; }
+    .tete nav .dc-haut + .bouton { margin-left: 0; }
 }
-@media (min-width: 721px) and (max-width: 860px) {
+@media (min-width: 801px) and (max-width: 940px) {
     .tete nav { gap: 14px; }
     .tete nav .dc-haut { padding: 8px 9px; }
     .tete nav .dc-haut + .bouton { margin-left: -2px; }
     .dc-haut span { display: none; }
 }
-@media (max-width: 480px) {
-    .tete .cadre { gap: 12px; }
+@media (max-width: 540px) {
+    .tete .cadre { gap: 8px; }
+    .marque { gap: 7px; font-size: 18px; }
+    .tete nav { gap: 6px; }
+    .tete nav .bouton { padding: 8px 10px; font-size: 13px; }
     .tete nav .dc-haut { padding: 8px 9px; }
+    .tete nav .dc-haut + .bouton { margin-left: 0; }
     .dc-haut span { display: none; }
 }
 @media (max-width: 640px) {

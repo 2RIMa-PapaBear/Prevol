@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#FBFCFE">
+<title>Preparing a VFR nav log, step by step | Prévol</title>
+<meta name="description" content="Preparing a VFR nav log: track, variation, drift, heading, groundspeed, estimated time and safety altitude, with a worked example step by step.">
+<meta name="robots" content="index, follow">
+<link rel="canonical" href="https://prevol-vfr.fr/en/guide-log-de-nav">
+<link rel="alternate" hreflang="fr" href="https://prevol-vfr.fr/guide-log-de-nav">
+<link rel="alternate" hreflang="en" href="https://prevol-vfr.fr/en/guide-log-de-nav">
+<link rel="alternate" hreflang="x-default" href="https://prevol-vfr.fr/guide-log-de-nav">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Prévol">
+<meta property="og:title" content="Preparing a VFR nav log, step by step">
+<meta property="og:description" content="True track, magnetic track, drift, heading, groundspeed, estimated time, safety altitude: the full method for the VFR nav log, with a worked example.">
+<meta property="og:url" content="https://prevol-vfr.fr/en/guide-log-de-nav">
+<meta property="og:locale" content="en_GB">
+<meta property="og:locale:alternate" content="fr_FR">
+<meta property="og:image" content="https://prevol-vfr.fr/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Prévol: preparing a VFR nav log">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Preparing a VFR nav log, step by step">
+<meta name="twitter:description" content="The full method for the VFR nav log: track, drift, heading, groundspeed, estimated time and safety altitude, with a worked example.">
+<meta name="twitter:image" content="https://prevol-vfr.fr/og-image.png">
+<link rel="icon" href="../favicon.ico" type="image/x-icon">
+<link rel="preload" href="../fonts/DMSans-300-700-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../css/fonts.css?v=1.0">
+<link rel="stylesheet" href="../css/chart.css?v=1.377">
+<link rel="stylesheet" href="../css/pages.css?v=1.1">
+<link rel="stylesheet" href="../css/guides.css?v=1.1">
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "How do you go from true track to magnetic track?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "You subtract the magnetic variation, counted as positive when it is east: magnetic track = true track − variation. With a true track of 095° and a variation of 2° east, the magnetic track is 093°."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "How do you work out the drift caused by the wind?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "First work out the base factor, 60 divided by the airspeed in knots, then the maximum drift, which is the wind speed multiplied by this factor. The drift of the leg is the maximum drift multiplied by the sine of the angle between the wind and the track. Then correct the heading towards the side the wind comes from."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "How do you estimate the flight time of a leg?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Estimate the groundspeed by subtracting the headwind component (wind speed multiplied by the cosine of the wind angle) from the airspeed, then divide the distance by this groundspeed: time in minutes = distance in NM × 60 / groundspeed."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Which cruising altitudes do you choose in VFR?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Above 3,000 ft above the ground, VFR flights use the semicircular levels: odd thousands plus 500 ft for a magnetic track of 000° to 179°, even thousands plus 500 ft from 180° to 359° (SERA.5005). Below that, you choose the altitude freely, above the safety altitude of the leg."
+      }
+    }
+  ]
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "Prévol",
+      "item": "https://prevol-vfr.fr/en/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "Preparing and filling in your VFR nav log"
+    }
+  ]
+}
+</script>
+
+</head>
+<body>
+<a class="saut" href="#contenu">Skip to content</a>
+<header class="tete">
+    <div class="cadre">
+        <a class="marque" href="index.html"><img src="../icon.svg" width="32" height="32" alt="">Prévol</a>
+        <nav aria-label="Main navigation">
+            <a href="index.html#fonctions">Features</a> <a href="index.html#guides" class="courant">Guides</a> <a href="index.html#communaute">Community</a>
+            <span class="langue"><a href="../guide-log-de-nav.html" hreflang="fr" lang="fr" data-langue="fr" title="Cette page en français">FR</a><span aria-current="true">EN</span></span>
+            <a class="bouton" href="../index.html">Open the app</a>
+        </nav>
+    </div>
+</header>
+<div class="acc-page" id="contenu" role="main">
+
+    <div class="gd-hero gd-bandeau">
+        <img class="gd-bandeau-fond" src="../assets/guides/log-de-nav/bandeau.webp" width="1178" height="680" fetchpriority="high" decoding="async" alt="">
+        <nav class="ariane" aria-label="Breadcrumb"><a href="index.html">Prévol</a><span aria-hidden="true">/</span><a href="index.html#guides">Guides</a><span aria-hidden="true">/</span><span aria-current="page">Preparing and filling in your VFR nav log</span></nav>
+        <h1>Preparing and filling in your VFR nav log</h1>
+        <p>The nav log is the running sheet of a visual flight: for each leg, the heading to hold, the time to expect, the altitude to keep. Prepared well on the ground, it frees your mind in flight. The method follows, step by step, with a worked example.</p>
+    </div>
+
+    <div class="gd-body">
+
+        <h2>What is a nav log for?</h2>
+        <p>In dead reckoning, the pilot flies a <strong>heading</strong> for a <strong>time</strong> and checks that they arrive at the planned point. For each leg between two turning points, the log brings together everything needed to do so without calculating in flight:</p>
+        <figure class="gd-capture">
+            <img src="../assets/guides/log-de-nav/calcul-navigation.webp" width="816" height="900" loading="lazy" decoding="async" alt="Navigation calculation from Rennes to Caen in Prévol: headings, distances and times by leg">
+            <figcaption><strong>In Prévol.</strong> Rennes → Caen in the nav calculation: heading, distance, time and altitude for each leg.</figcaption>
+        </figure>
+        <ul>
+            <li>the <strong>track</strong> and the <strong>heading</strong> to steer, corrected for wind;</li>
+            <li>the <strong>distance</strong> and the <strong>estimated time</strong> of the leg;</li>
+            <li>the <strong>safety altitude</strong> and the chosen altitude;</li>
+            <li>boxes to write down in flight the estimated and actual times overhead.</li>
+        </ul>
+        <p>One line of the log, for the leg worked out below, with a departure at 10:00:</p>
+        <div style="overflow-x:auto">
+        <table class="gd-t" style="margin-bottom:6px">
+            <tr><th>Leg</th><th>Dist.</th><th>Safety alt</th><th>Z</th><th>MT / MH</th><th>Still / wind</th><th>ETO</th><th>ATO</th></tr>
+            <tr><td>Departure → Lake</td><td>42 NM</td><td>2,500 ft</td><td>3,000 ft</td><td>093° / 102°</td><td>25 / 29 min</td><td>10 h 29</td><td>in flight</td></tr>
+        </table>
+        </div>
+        <p class="gd-trad">ETO: estimated time over the point. ATO: actual time, written down in flight when overhead.</p>
+
+        <h2>Step 1. Draw the route and choose the points</h2>
+        <p>On the chart, join the departure, the turning points and the destination. Choose points that are <strong>easy to recognise</strong> from above: a lake, a motorway crossing a river, a village with a church tower standing alone. For each leg, measure:</p>
+        <ul>
+            <li>the <strong>true track (TT)</strong>, the angle between geographic north and the line;</li>
+            <li>the <strong>distance</strong>, in nautical miles (NM).</li>
+        </ul>
+        <figure class="gd-fig">
+            <svg viewBox="0 0 560 300" role="img" aria-label="Sketch: route drawn from the departure to the lake then to the arrival, with true north, magnetic north, the true track of 095 degrees and the magnetic track of 093 degrees">
+                <defs>
+                    <marker id="fa-r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--route)"/></marker>
+                    <marker id="fa-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--muet)"/></marker>
+                </defs>
+                <line class="lm" x1="80" y1="220" x2="80" y2="62" marker-end="url(#fa-m)"/>
+                <line class="lm tir" x1="80" y1="220" x2="113" y2="66" marker-end="url(#fa-m)"/>
+                <text class="pt" x="70" y="62" text-anchor="end">True north</text>
+                <text class="pt" x="122" y="62">Magnetic north</text>
+                <text class="pt" x="96" y="48" text-anchor="middle">Var</text>
+                <path class="lm" d="M80,140 A80,80 0 0 1 159.7,227"/>
+                <path class="lm tir" d="M111.2,73.3 A150,150 0 0 1 229.4,233.1"/>
+                <text x="92" y="207">TT 095°</text>
+                <text x="188" y="100">MT 093°</text>
+                <line class="lr" x1="80" y1="220" x2="384" y2="246.5" marker-end="url(#fa-r)"/>
+                <line class="lr" x1="420" y1="236" x2="494" y2="130" marker-end="url(#fa-r)"/>
+                <circle cx="80" cy="220" r="7" style="fill:var(--encre)"/>
+                <text x="80" y="250" text-anchor="middle">Departure</text>
+                <text class="tr" x="236" y="262" text-anchor="middle">42 NM</text>
+                <ellipse cx="408" cy="249" rx="24" ry="12" style="fill:var(--hydro-clair);stroke:var(--hydro);stroke-width:1.5"/>
+                <text x="408" y="285" text-anchor="middle">Lake (turning point)</text>
+                <circle cx="500" cy="120" r="9" style="fill:none;stroke:var(--encre);stroke-width:2.5"/>
+                <line x1="490" y1="128" x2="510" y2="112" style="stroke:var(--encre);stroke-width:2.5"/>
+                <text x="500" y="100" text-anchor="middle">Arrival</text>
+            </svg>
+            <figcaption>The true track is measured from true north; the magnetic track from magnetic north. The variation is exaggerated on the sketch.</figcaption>
+        </figure>
+
+        <h2>Step 2. From true track to magnetic track</h2>
+        <p>The compass shows magnetic north, not geographic north. The difference between the two, the <strong>magnetic variation (Var)</strong>, is a few degrees east in France and is on the chart. With an east variation counted as positive:</p>
+        <div class="gd-code">MT = TT − Var</div>
+        <p class="gd-trad">True track 095°, variation 2° east: magnetic track 093°.</p>
+
+        <h2>Step 3. Correct for wind: drift and heading</h2>
+        <p>The wind pushes the aircraft off its track. To hold it, you fly a <strong>heading</strong> offset towards the side the wind comes from. The classic mental method takes three lines:</p>
+        <table class="gd-t">
+            <tr><th>Quantity</th><th>Calculation</th></tr>
+            <tr><td>Bf</td><td>Base factor = 60 ÷ airspeed (TAS, in kt)</td></tr>
+            <tr><td>Xmax</td><td>Maximum drift = wind speed × Bf</td></tr>
+            <tr><td>X</td><td>Drift of the leg = Xmax × sine of the angle between the wind and the track</td></tr>
+        </table>
+        <p>Add the drift to the track if the wind comes from the right, subtract it if it comes from the left: this gives the <strong>magnetic heading (MH)</strong> to steer.</p>
+        <figure class="gd-fig">
+            <svg viewBox="0 80 560 205" role="img" aria-label="Sketch: the track to hold at 093, the wind coming from the right, and the aircraft's heading turned 9 degrees into the wind, to 102">
+                <defs>
+                    <marker id="fb-r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--route)"/></marker>
+                    <marker id="fb-b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--primary)"/></marker>
+                    <marker id="fb-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--alerte)"/></marker>
+                </defs>
+                <line class="lr" x1="60" y1="120" x2="530" y2="120" marker-end="url(#fb-r)"/>
+                <text class="tr" x="530" y="104" text-anchor="end">Track to hold: MT 093°</text>
+                <line class="lb" x1="60" y1="120" x2="356" y2="167" marker-end="url(#fb-b)"/>
+                <text class="tb" x="300" y="200">Heading steered: MH 102°</text>
+                <path class="lm" d="M190,120 A130,130 0 0 1 188.4,140.3"/>
+                <text x="174" y="112">X = 9°</text>
+                <path class="avion" transform="translate(250,150) rotate(99) scale(1.4)" d="M0,-14 L2,-6 L13,0 L13,3 L2,1 L1,9 L5,12 L5,14 L0,13 L-5,14 L-5,12 L-1,9 L-2,1 L-13,3 L-13,0 L-2,-6 Z"/>
+                <line class="la" x1="505" y1="245" x2="454" y2="190" marker-end="url(#fb-a)"/>
+                <line class="la" x1="435" y1="258" x2="384" y2="203" marker-end="url(#fb-a)"/>
+                <text class="ta" x="545" y="278" text-anchor="end">Wind from 140° · 20 kt</text>
+                <circle cx="60" cy="120" r="6" style="fill:var(--encre)"/>
+            </svg>
+            <figcaption>The wind comes from the right: you turn the nose X = 9° to the right, into the wind. The aircraft flies "crabwise" and stays on its track.</figcaption>
+        </figure>
+        <div class="gd-tip">Sines to remember: 30° → 0.5; 45° → 0.7; 60° → 0.9; beyond 60°, use the maximum drift. Mental arithmetic is quite enough in VFR.</div>
+
+        <h2>Step 4. Groundspeed and estimated time</h2>
+        <p>A headwind slows the aircraft down, a tailwind speeds it up. The headwind component is the wind speed multiplied by the <strong>cosine</strong> of the wind angle:</p>
+        <div class="gd-code">GS ≈ TAS − wind × cos(wind angle) Time (min) = distance (NM) × 60 ÷ GS</div>
+        <p>The log often keeps two times: the <strong>time without wind</strong>, distance × Bf, and the <strong>time with wind</strong>, the one you actually expect.</p>
+        <figure class="gd-fig">
+            <svg viewBox="0 0 560 230" role="img" aria-label="Sketch: the 20-knot wind splits into 14 knots of headwind and 15 knots of crosswind; the groundspeed is 100 minus 14, or 86 knots, and the leg takes 29 minutes">
+                <defs>
+                    <marker id="fc-r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--route)"/></marker>
+                    <marker id="fc-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--alerte)"/></marker>
+                    <marker id="fc-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--muet)"/></marker>
+                </defs>
+                <line class="lr" x1="30" y1="40" x2="250" y2="40" marker-end="url(#fc-r)"/>
+                <text class="tr" x="30" y="28">Track</text>
+                <line class="la" x1="230" y1="190" x2="157" y2="112" marker-end="url(#fc-a)"/>
+                <text class="ta" x="206" y="134">Wind 20 kt</text>
+                <line class="lr tir" x1="230" y1="190" x2="158" y2="190" marker-end="url(#fc-r)"/>
+                <text class="tr" x="194" y="214" text-anchor="middle">Head ≈ 14 kt</text>
+                <line class="lm tir" x1="155" y1="190" x2="155" y2="114" marker-end="url(#fc-m)"/>
+                <text class="pt" x="147" y="156" text-anchor="end">Cross</text>
+                <text class="pt" x="147" y="173" text-anchor="end">≈ 15 kt</text>
+                <text x="300" y="52">Airspeed TAS = 100 kt</text>
+                <rect x="300" y="62" width="220" height="22" rx="3" style="fill:var(--primary);opacity:.25"/>
+                <text class="tb" x="300" y="124">Groundspeed GS ≈ 86 kt</text>
+                <rect x="300" y="134" width="189" height="22" rx="3" style="fill:var(--primary)"/>
+                <rect x="489" y="134" width="31" height="22" rx="3" style="fill:var(--magenta-clair);stroke:var(--route);stroke-width:1.5;stroke-dasharray:4 3"/>
+                <text class="tr" x="504" y="176" text-anchor="middle">− 14</text>
+                <text x="300" y="212" style="font-weight:600">Time = 42 × 60 ÷ 86 ≈ 29 min</text>
+            </svg>
+            <figcaption>The headwind component is what slows the aircraft down: the groundspeed is roughly the airspeed minus the headwind.</figcaption>
+        </figure>
+
+        <h2>One leg worked out in full</h2>
+        <p>A leg of <strong>42 NM</strong>, magnetic track <strong>093°</strong>, aircraft at <strong>100 kt</strong> airspeed, forecast wind from <strong>140° at 20 kt</strong>.</p>
+        <table class="gd-t">
+            <tr><th>Trip</th><th>Calculation</th><th>Result</th></tr>
+            <tr><td>Bf</td><td>60 ÷ 100</td><td>0.6</td></tr>
+            <tr><td>Xmax</td><td>20 × 0.6</td><td>12°</td></tr>
+            <tr><td>Wind angle</td><td>140 − 093</td><td>47°, wind from the right</td></tr>
+            <tr><td>Drift X</td><td>12 × sin 47° ≈ 12 × 0.73</td><td>9°</td></tr>
+            <tr><td>Heading MH</td><td>093 + 9</td><td>102°</td></tr>
+            <tr><td>GS</td><td>100 − 20 × cos 47° ≈ 100 − 14</td><td>86 kt</td></tr>
+            <tr><td>No wind</td><td>42 × 0.6</td><td>25 min</td></tr>
+            <tr><td>With wind</td><td>42 × 60 ÷ 86</td><td>29 min</td></tr>
+        </table>
+        <p>In flight: magnetic heading <strong>102°</strong>, corrected if needed for the deviation given on the compass card, and the turning point expected <strong>29 minutes</strong> after passing the previous one.</p>
+
+        <h2>Step 5. The safety altitude and the chosen altitude</h2>
+        <p>For each leg, find the <strong>highest point</strong> (terrain or obstacle) in a strip on both sides of the track, then add a margin. Prévol takes the highest point within 5 NM either side, plus 1,000 ft by day (1,500 ft at night), rounded up to the next 500 ft. Then choose the <strong>cruising altitude</strong> above this value, taking airspace and cloud base into account.</p>
+        <figure class="gd-fig">
+            <svg viewBox="0 0 560 290" role="img" aria-label="Cross-section sketch: the highest point of the leg at 1,320 ft, plus 1,000 ft gives 2,320 ft, rounded up to a safety altitude of 2,500 ft; the chosen altitude of 3,000 ft passes above it, below the cloud base">
+                <defs>
+                    <marker id="fd-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--muet)"/></marker>
+                </defs>
+                <g style="fill:var(--papier-2);stroke:var(--muet);stroke-width:1.5">
+                    <path d="M95,70 a16,16 0 0 1 28,-14 a20,20 0 0 1 36,6 a14,14 0 0 1 10,8 z"/>
+                    <path d="M265,70 a18,18 0 0 1 30,-16 a22,22 0 0 1 40,6 a15,15 0 0 1 12,10 z"/>
+                    <path d="M425,70 a15,15 0 0 1 26,-12 a19,19 0 0 1 34,5 a13,13 0 0 1 10,7 z"/>
+                </g>
+                <text class="pt" x="24" y="92">Cloud base ≈ 4,000 ft</text>
+                <line class="lb" x1="20" y1="120" x2="540" y2="120"/>
+                <text class="tb" x="540" y="113" text-anchor="end">Chosen altitude: 3,000 ft</text>
+                <path class="avion" transform="translate(220,120) rotate(90) scale(1.1)" d="M0,-14 L2,-6 L13,0 L13,3 L2,1 L1,9 L5,12 L5,14 L0,13 L-5,14 L-5,12 L-1,9 L-2,1 L-13,3 L-13,0 L-2,-6 Z"/>
+                <line class="lr" x1="20" y1="145" x2="540" y2="145"/>
+                <text class="tr" x="540" y="139" text-anchor="end">Safety alt: 2,500 ft</text>
+                <line class="lm tir" x1="20" y1="154" x2="540" y2="154"/>
+                <text class="pt" x="24" y="170">2,320 ft</text>
+                <line class="lm" x1="120" y1="202" x2="120" y2="158" marker-end="url(#fd-m)"/>
+                <text x="128" y="186">+ 1,000 ft</text>
+                <line class="lm tir" x1="20" y1="204" x2="540" y2="204"/>
+                <text class="pt" x="540" y="198" text-anchor="end">Highest point: 1,320 ft (mast)</text>
+                <path d="M20,270 L20,245 L80,238 L140,226 L200,232 L260,218 L320,215 L370,222 L430,230 L490,240 L540,246 L540,270 Z" style="fill:var(--ok);opacity:.22;stroke:var(--ok);stroke-width:1.5"/>
+                <line x1="320" y1="215" x2="320" y2="204" style="stroke:var(--encre);stroke-width:2"/>
+                <circle cx="320" cy="204" r="4" style="fill:var(--route)"/>
+                <text class="pt" x="280" y="262" text-anchor="middle">Terrain under the leg</text>
+            </svg>
+            <figcaption>The leg in cross-section: highest point + 1,000 ft (1,500 ft at night), rounded up to the next 500 ft. The chosen altitude passes above it, below the clouds.</figcaption>
+        </figure>
+        <p>Above 3,000 ft above the ground, VFR flights follow the <strong>semicircular levels</strong> (SERA.5005) according to the magnetic track:</p>
+        <table class="gd-t">
+            <tr><th>Magnetic track</th><th>VFR levels</th></tr>
+            <tr><td>000° to 179°</td><td>Odd thousands + 500 ft: 3,500, 5,500, 7,500 ft…</td></tr>
+            <tr><td>180° to 359°</td><td>Even thousands + 500 ft: 4,500, 6,500, 8,500 ft…</td></tr>
+        </table>
+        <figure class="gd-fig">
+            <svg viewBox="0 0 560 240" role="img" aria-label="Compass rose: from 000 to 179 degrees of magnetic track, odd thousands plus 500 ft; from 180 to 359 degrees, even thousands plus 500 ft">
+                <path d="M140,25 A95,95 0 0 1 140,215 Z" style="fill:var(--primary);fill-opacity:.12;stroke:var(--primary);stroke-width:2"/>
+                <path d="M140,215 A95,95 0 0 1 140,25 Z" style="fill:var(--magenta-clair);stroke:var(--route);stroke-width:2"/>
+                <text class="pt" x="140" y="18" text-anchor="middle">000°</text>
+                <text class="pt" x="140" y="234" text-anchor="middle">180°</text>
+                <text class="pt" x="241" y="125">090°</text>
+                <text class="pt" x="39" y="125" text-anchor="end">270°</text>
+                <text class="tb" x="186" y="114" text-anchor="middle">Odd</text>
+                <text class="tb" x="186" y="136" text-anchor="middle">+ 500</text>
+                <text class="tr" x="94" y="114" text-anchor="middle">Even</text>
+                <text class="tr" x="94" y="136" text-anchor="middle">+ 500</text>
+                <text class="tb" x="290" y="82">Magnetic track 000° to 179°</text>
+                <text x="290" y="106">3,500 · 5,500 · 7,500 ft</text>
+                <text class="tr" x="290" y="152">Magnetic track 180° to 359°</text>
+                <text x="290" y="176">4,500 · 6,500 · 8,500 ft</text>
+            </svg>
+            <figcaption>Example: with a magnetic track of 093°, you choose 3,500 or 5,500 ft once above 3,000 ft AGL.</figcaption>
+        </figure>
+
+        <h2>The real nav log, as Prévol prints it</h2>
+        <p>Below, the first page of a nav log prepared with Prévol for a flight from <strong>Vannes → Cherbourg</strong> in a DR400, with three turning points. Each column covers one step of this guide.</p>
+        <figure class="gd-fig">
+            <div class="gd-vac gd-vac--grand">
+                <img src="../assets/guides/log-de-nav-prevol.jpg" width="933" height="861" loading="lazy" decoding="async" alt="First page of a nav log printed by Prévol for a flight from Vannes to Cherbourg: header, parameters of the day and table of legs">
+                <svg viewBox="0 0 933 861" preserveAspectRatio="none" aria-hidden="true">
+                    <g class="badge"><circle cx="145" cy="530" r="19"/><text x="145" y="538">1</text></g>
+                    <g class="badge"><circle cx="330" cy="530" r="19"/><text x="330" y="538">2</text></g>
+                    <g class="badge"><circle cx="478" cy="530" r="19"/><text x="478" y="538">3</text></g>
+                    <g class="badge"><circle cx="598" cy="530" r="19"/><text x="598" y="538">4</text></g>
+                    <g class="badge"><circle cx="686" cy="530" r="19"/><text x="686" y="538">5</text></g>
+                    <g class="badge"><circle cx="812" cy="530" r="19"/><text x="812" y="538">6</text></g>
+                    <g class="badge"><circle cx="820" cy="108" r="19"/><text x="820" y="116">7</text></g>
+                </svg>
+            </div>
+            <ol class="gd-legende">
+                <li><strong>The legs</strong>, from point to point: here Vannes, three airfields as turning points, then Cherbourg.</li>
+                <li><strong>The distance remaining</strong> to the destination and <strong>the distance of the leg</strong>, in NM (step 1).</li>
+                <li><strong>The safety altitude</strong>, over 5 NM either side of the track, and <strong>the chosen altitude</strong> (step 5).</li>
+                <li><strong>The magnetic track and heading</strong>: with a wind from 250° at 12 kt, the heading is offset by 3 to 6° to the left (steps 2 and 3).</li>
+                <li><strong>The time without wind and the time with wind</strong>, in minutes (step 4).</li>
+                <li><strong>The estimated and actual times</strong> are left empty: you fill them in during the flight.</li>
+                <li><strong>The parameters of the day</strong>: QNH, wind, runway in use.</li>
+            </ol>
+            <figcaption>Nav log printed by Prévol, with sample data. <a href="../assets/guides/log-de-nav-prevol.jpg">See the capture full size</a>.</figcaption>
+        </figure>
+
+        <h2>In flight: keeping the log alive</h2>
+        <ul>
+            <li>When passing each point, write down the <strong>actual time</strong> and work out the estimated time of the next one.</li>
+            <li>A time difference shows that the wind is not as forecast: correct the next estimates, and the fuel with them.</li>
+            <li>Keep an eye on the <strong>fuel</strong> at each point: the <a href="guide-carburant-vfr.html">fuel plan</a> is checked in flight too.</li>
+        </ul>
+
+        <h2>Further reading</h2>
+        <ul class="liens-guides">
+            <li><a href="guide-carburant-vfr.html"><strong>VFR fuel planning</strong><span>Taxi, trip, alternate, final reserve by day and at night: the fuel plan item by item, and the traps to avoid.</span></a></li>
+            <li><a href="guide-carte-vac.html"><strong>Reading a VAC chart</strong><span>Frequencies, entry points, circuit and local rules: the visual approach chart read page by page before you arrive.</span></a></li>
+            <li><a href="guide-fenetre-vfr.html"><strong>The VFR window</strong><span>Minimum visibility and ceiling by airspace, the margins to keep above them, and how to check today's window.</span></a></li>
+            <li><a href="guide-preparer-nav-vfr.html"><strong>Preparing a VFR flight from A to Z</strong><span>Weather, NOTAMs, route, nav log, fuel, weight and balance, performance: the steps in order, from choosing the airfield to the GO/NO-GO.</span></a></li>
+            <li><a href="guide-temsi-wintem.html"><strong>Reading a TEMSI and a WINTEM</strong><span>Clouds, fronts, 0 °C isotherm, winds and temperatures aloft: the two Météo-France charts read for a VFR flight.</span></a></li>
+            <li><a href="guide-vent-traversier.html"><strong>Working out the crosswind</strong><span>Crosswind and headwind components, clock rule, gusts and tailwind: the calculation before you choose your runway.</span></a></li>
+            <li><a href="guide-espaces-aeriens.html"><strong>Airspace in France</strong><span>Classes A to G, CTR, TMA, SIV, P, R and D areas: what each airspace requires from a VFR pilot, and where to read it.</span></a></li>
+            <li><a href="guide-hauteurs-minimales.html"><strong>Minimum overflight heights</strong><span>500 ft over open country, 1,000 ft over crowds, and the greater heights above French built-up areas.</span></a></li>
+        </ul>
+        <p class="question-discord">A question about this guide? <a href="https://meteo-relais.papabear56.workers.dev/discord/rejoindre" target="_blank" rel="noopener">Ask it on the Prévol Discord server</a></p>
+    </div>
+
+    <section class="fiche-finale">
+        <div>
+            <h2>Your nav log, ready to print</h2>
+            <p>Prévol draws the route, applies the variation and the forecast wind, works out headings, times, safety altitudes and fuel, then prints a nav log you can take with you.</p>
+        </div>
+        <a class="bouton" href="../index.html">Open the app</a>
+    </section>
+
+</div>
+<footer class="pied">
+    <div class="cadre">
+        <p class="signature">© 2026 PapaBear, Prévol</p>
+        <p>Sources: Standardised European Rules of the Air (SERA.5005) · French Aeronautical Information Service</p>
+        <p><a href="mentions-legales.html">Legal notice</a> &nbsp;|&nbsp; <a href="confidentialite.html">Privacy policy</a></p>
+        <p class="avertissement">Disclaimer: this guide is for training purposes and does not replace the regulations in force, training at a flying school or the judgement of the pilot-in-command. Screenshots show the French interface; the app is also available in English.</p>
+    </div>
+</footer>
+
+<script src="../js/langue-site.js?v=1.0" defer></script>
+</body>
+</html>

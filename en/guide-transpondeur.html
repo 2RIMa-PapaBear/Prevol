@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#FBFCFE">
+<title>Aircraft transponder: setting the mode and code, 7000, 7700 | Prévol</title>
+<meta name="description" content="The transponder in VFR: modes A, C and S, STBY, ON and ALT positions, codes 7000, 7600, 7700 and 7500, TMZ zones and phraseology with ATC.">
+<meta name="robots" content="index, follow">
+<link rel="canonical" href="https://prevol-vfr.fr/en/guide-transpondeur">
+<link rel="alternate" hreflang="fr" href="https://prevol-vfr.fr/guide-transpondeur">
+<link rel="alternate" hreflang="en" href="https://prevol-vfr.fr/en/guide-transpondeur">
+<link rel="alternate" hreflang="x-default" href="https://prevol-vfr.fr/guide-transpondeur">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Prévol">
+<meta property="og:title" content="Aircraft transponder: setting the mode and code, 7000, 7700">
+<meta property="og:description" content="Modes A, C and S, codes 7000, 7600, 7700 and 7500 and TMZ: what to set and when.">
+<meta property="og:url" content="https://prevol-vfr.fr/en/guide-transpondeur">
+<meta property="og:locale" content="en_GB">
+<meta property="og:locale:alternate" content="fr_FR">
+<meta property="og:image" content="https://prevol-vfr.fr/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Prévol: the transponder">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Aircraft transponder: setting the mode and code, 7000, 7700">
+<meta name="twitter:description" content="Modes A, C and S, codes 7000, 7600, 7700 and 7500 and TMZ: what to set and when.">
+<meta name="twitter:image" content="https://prevol-vfr.fr/og-image.png">
+<link rel="icon" href="../favicon.ico" type="image/x-icon">
+<link rel="preload" href="../fonts/DMSans-300-700-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../css/fonts.css?v=1.0">
+<link rel="stylesheet" href="../css/chart.css?v=1.377">
+<link rel="stylesheet" href="../css/pages.css?v=1.1">
+<link rel="stylesheet" href="../css/guides.css?v=1.1">
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "Which transponder code in VFR?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "In France, a VFR flight that has received no instruction from ATC sets 7000 and turns on altitude reporting (AIP France, ENR 1.6). When ATC assigns a code, you set it and read it back."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "What do codes 7600, 7700 and 7500 mean?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "7600 means a radio failure, 7700 an emergency and 7500 unlawful interference on board. You only set them in those situations."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "What is the difference between mode C and mode S?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Mode C sends the pressure altitude with the four-digit code. Mode S adds an address unique to the aircraft and its identification, and lets the radar interrogate each aircraft separately."
+      }
+    }
+  ]
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "Prévol",
+      "item": "https://prevol-vfr.fr/en/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "Setting your transponder: modes and codes"
+    }
+  ]
+}
+</script>
+
+</head>
+<body>
+<a class="saut" href="#contenu">Skip to content</a>
+<header class="tete">
+    <div class="cadre">
+        <a class="marque" href="index.html"><img src="../icon.svg" width="32" height="32" alt="">Prévol</a>
+        <nav aria-label="Main navigation">
+            <a href="index.html#fonctions">Features</a> <a href="index.html#guides" class="courant">Guides</a> <a href="index.html#communaute">Community</a>
+            <span class="langue"><a href="../guide-transpondeur.html" hreflang="fr" lang="fr" data-langue="fr" title="Cette page en français">FR</a><span aria-current="true">EN</span></span>
+            <a class="bouton" href="../index.html">Open the app</a>
+        </nav>
+    </div>
+</header>
+<div class="acc-page" id="contenu" role="main">
+
+    <div class="gd-hero gd-bandeau">
+        <img class="gd-bandeau-fond" src="../assets/guides/transpondeur/bandeau.webp" width="1178" height="680" fetchpriority="high" decoding="async" alt="">
+        <nav class="ariane" aria-label="Breadcrumb"><a href="index.html">Prévol</a><span aria-hidden="true">/</span><a href="index.html#guides">Guides</a><span aria-hidden="true">/</span><span aria-current="page">Setting your transponder: modes and codes</span></nav>
+        <h1>Setting your transponder: modes and codes</h1>
+        <p>The transponder answers radars with a code and, depending on its mode, the aircraft's altitude. It is what makes you visible on the controller's screen and in other aircraft's collision avoidance systems.</p>
+    </div>
+
+    <div class="gd-body">
+
+        <h2>The modes</h2>
+        <table class="gd-t">
+            <tr><th>Mode</th><th>What it sends</th></tr>
+            <tr><td>A</td><td>The four-digit code you set</td></tr>
+            <tr><td>C</td><td>The code and the pressure altitude</td></tr>
+            <tr><td>S</td><td>The code, the altitude, an address unique to the aircraft and its identification</td></tr>
+        </table>
+        <p>On the unit, the usual positions are STBY (on but silent), ON (mode A) and ALT (mode C or S with altitude). In flight, you are on ALT unless ATC asks otherwise. On the ground, depending on the aerodrome, you switch to ALT when lining up or as soon as you taxi: the VAC chart or the AIP says which.</p>
+        <figure class="gd-capture">
+            <img src="../assets/guides/transpondeur/fiche-zone.webp" width="633" height="353" loading="lazy" decoding="async" alt="Montélimar TMZ sheet in Prévol: class E, from FL055 to FL115, active day and night">
+            <figcaption><strong>In Prévol.</strong> A click on the map opens the sheet of the zone: here the Montélimar TMZ, where a transponder is mandatory from FL055 to FL115.</figcaption>
+        </figure>
+
+        <h2>The codes to know</h2>
+        <table class="gd-t">
+            <tr><th>Code</th><th>Meaning</th></tr>
+            <tr><td>7000</td><td>VFR flight with no assigned code</td></tr>
+            <tr><td>7600</td><td>Radio failure</td></tr>
+            <tr><td>7700</td><td>Emergency</td></tr>
+            <tr><td>7500</td><td>Unlawful interference</td></tr>
+        </table>
+        <div class="gd-tip">When changing code, avoid passing through 7500, 7600 or 7700, even for a second. On some units, you switch to STBY while dialling the new code.</div>
+
+        <h2>With ATC</h2>
+        <p>The controller assigns a code to identify you: "F-BC, squawk 4521". You set it and read the code back: "Squawk 4521, F-BC". In French, the controller may say "transpondeur 4521", and you answer "Transpondeur 4521, F-BC". "Squawk ident" ("transpondeur ident" in French) asks you to use the unit's identification function: press IDENT and read back "Squawk ident, F-BC". "Recycle squawk" ("recyclez transpondeur") asks you to set the code again. These terms come from the DGAC phraseology manual.</p>
+        <p>With no instruction from ATC, a VFR flight sets 7000 and leaves altitude reporting on for the whole flight (AIP France, ENR 1.6 § 3.2). The AIP says that this does not apply to circuits.</p>
+
+        <h2>TMZ zones</h2>
+        <p>A TMZ (transponder mandatory zone) requires a working transponder, in mode C or S as published in the AIP, even in class E or G airspace. An aircraft without a transponder must go around it or get permission before entering. TMZs are drawn on the ICAO chart and described in the AIP. The Prévol map shows them too, with the RMZs, among the SIA airspace.</p>
+
+        <h2>If something goes wrong</h2>
+        <ul>
+            <li>Radio failure: set 7600, then follow the procedure published for the airspace you are in.</li>
+            <li>Emergency: 7700 on top of the distress message. If you are already in contact and have been given a code, keep it unless told otherwise.</li>
+            <li>A controller who cannot see your altitude will ask you to check that the unit is on ALT.</li>
+        </ul>
+
+        <h2>Further reading</h2>
+        <ul class="liens-guides">
+            <li><a href="guide-phraseologie-radio.html"><strong>VFR radio phraseology</strong><span>First contact, joining, readback and self-announced positions: the standard messages, word for word.</span></a></li>
+            <li><a href="guide-espaces-aeriens.html"><strong>Airspace in France</strong><span>Classes A to G, CTR, TMA, SIV, P, R and D areas: what each airspace requires from a VFR pilot, and where to read it.</span></a></li>
+            <li><a href="guide-preparer-nav-vfr.html"><strong>Preparing a VFR flight from A to Z</strong><span>Weather, NOTAMs, route, nav log, fuel, weight and balance, performance: the steps in order, from choosing the airfield to the GO/NO-GO.</span></a></li>
+            <li><a href="guide-plan-de-vol-vfr.html"><strong>The VFR flight plan</strong><span>When it is mandatory, how to fill it in item by item, file it and close it.</span></a></li>
+            <li><a href="guide-calage-altimetrique.html"><strong>Altimeter setting: QNH, QFE, 1013</strong><span>Altitude, height, flight level, transition altitude and level: which setting to use, and when to change it.</span></a></li>
+            <li><a href="guide-rtba-azba.html"><strong>RTBA and AZBA areas</strong><span>The French military very low level network: where to read its activity for the day, and how to cross it safely.</span></a></li>
+            <li><a href="guide-carte-vac.html"><strong>Reading a VAC chart</strong><span>Frequencies, entry points, circuit and local rules: the visual approach chart read page by page before you arrive.</span></a></li>
+        </ul>
+        <p class="question-discord">A question about this guide? <a href="https://meteo-relais.papabear56.workers.dev/discord/rejoindre" target="_blank" rel="noopener">Ask it on the Prévol Discord server</a></p>
+    </div>
+
+    <section class="fiche-finale">
+        <div>
+            <h2>The codes in your flight file</h2>
+            <p>The Prévol nav log recalls codes 7000, 7600, 7700 and 7500, and the map shows the TMZs and RMZs on your route.</p>
+        </div>
+        <a class="bouton" href="../index.html">Open the app</a>
+    </section>
+
+</div>
+<footer class="pied">
+    <div class="cadre">
+        <p class="signature">© 2026 PapaBear, Prévol</p>
+        <p>Sources: SERA, AIP France, ICAO Annex 10</p>
+        <p><a href="mentions-legales.html">Legal notice</a> &nbsp;|&nbsp; <a href="confidentialite.html">Privacy policy</a></p>
+        <p class="avertissement">Disclaimer: this guide is for training purposes and does not replace the regulations in force, the aircraft flight manual or the judgement of the pilot-in-command. Screenshots show the French interface; the app is also available in English.</p>
+    </div>
+</footer>
+
+<script src="../js/langue-site.js?v=1.0" defer></script>
+</body>
+</html>

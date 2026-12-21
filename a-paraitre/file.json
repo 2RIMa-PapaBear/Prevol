@@ -3,6 +3,11 @@
     "file": "guide-terrain-degagement.html",
     "bloc": "Préparer la navigation",
     "titre": "Choisir un terrain de dégagement",
-    "resume": "Ce que demande la réglementation, les critères de choix et le carburant à prévoir pour se dérouter."
+    "resume": "Ce que demande la réglementation, les critères de choix et le carburant à prévoir pour se dérouter.",
+    "en": {
+      "bloc": "Preparing the route",
+      "titre": "Choosing an alternate",
+      "resume": "What the regulations require, how to choose an alternate and the fuel to plan for a diversion."
+    }
   }
 ]

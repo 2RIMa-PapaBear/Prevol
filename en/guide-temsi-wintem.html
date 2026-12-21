@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#FBFCFE">
+<title>Reading a TEMSI and a WINTEM to prepare a VFR flight | Prévol</title>
+<meta name="description" content="Reading the TEMSI France and the WINTEM: fronts, cloud, CB, 0 °C isotherm, wind barbs and temperature aloft. The method for preparing a VFR flight.">
+<meta name="robots" content="index, follow">
+<link rel="canonical" href="https://prevol-vfr.fr/en/guide-temsi-wintem">
+<link rel="alternate" hreflang="fr" href="https://prevol-vfr.fr/guide-temsi-wintem">
+<link rel="alternate" hreflang="en" href="https://prevol-vfr.fr/en/guide-temsi-wintem">
+<link rel="alternate" hreflang="x-default" href="https://prevol-vfr.fr/guide-temsi-wintem">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Prévol">
+<meta property="og:title" content="Reading a TEMSI and a WINTEM to prepare a VFR flight">
+<meta property="og:description" content="Fronts, cloud, CB, 0 °C isotherm, wind barbs and temperature: the two Météo-France charts read to prepare a VFR flight.">
+<meta property="og:url" content="https://prevol-vfr.fr/en/guide-temsi-wintem">
+<meta property="og:locale" content="en_GB">
+<meta property="og:locale:alternate" content="fr_FR">
+<meta property="og:image" content="https://prevol-vfr.fr/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Prévol: reading a TEMSI and a WINTEM">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Reading a TEMSI and a WINTEM to prepare a VFR flight">
+<meta name="twitter:description" content="Fronts, cloud, CB, 0 °C isotherm, wind barbs and temperature: the two Météo-France charts read to prepare a VFR flight.">
+<meta name="twitter:image" content="https://prevol-vfr.fr/og-image.png">
+<link rel="icon" href="../favicon.ico" type="image/x-icon">
+<link rel="preload" href="../fonts/DMSans-300-700-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../css/fonts.css?v=1.0">
+<link rel="stylesheet" href="../css/chart.css?v=1.377">
+<link rel="stylesheet" href="../css/pages.css?v=1.1">
+<link rel="stylesheet" href="../css/guides.css?v=1.1">
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "What is a TEMSI chart?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "The TEMSI is the significant weather chart produced by Météo-France. The TEMSI France covers the lower layers and shows, for a given time, the fronts, the cloud areas with their base and top, visibility, precipitation, cumulonimbus, turbulence, icing and the 0 °C isotherm."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "How do you read the wind on a WINTEM chart?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "The wind is drawn with barbs. The shaft points to where the wind comes from, in degrees true. A half barb is 5 kt, a full barb 10 kt and a pennant 50 kt. The number beside it is the temperature at that flight level."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "What does XXX mean on a TEMSI?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "XXX means that the top of a phenomenon, for example cumulonimbus, is above the upper limit of the airspace described by the chart."
+      }
+    }
+  ]
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "Prévol",
+      "item": "https://prevol-vfr.fr/en/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "Reading a TEMSI and a WINTEM"
+    }
+  ]
+}
+</script>
+
+</head>
+<body>
+<a class="saut" href="#contenu">Skip to content</a>
+<header class="tete">
+    <div class="cadre">
+        <a class="marque" href="index.html"><img src="../icon.svg" width="32" height="32" alt="">Prévol</a>
+        <nav aria-label="Main navigation">
+            <a href="index.html#fonctions">Features</a> <a href="index.html#guides" class="courant">Guides</a> <a href="index.html#communaute">Community</a>
+            <span class="langue"><a href="../guide-temsi-wintem.html" hreflang="fr" lang="fr" data-langue="fr" title="Cette page en français">FR</a><span aria-current="true">EN</span></span>
+            <a class="bouton" href="../index.html">Open the app</a>
+        </nav>
+    </div>
+</header>
+<div class="acc-page" id="contenu" role="main">
+
+    <div class="gd-hero gd-bandeau">
+        <img class="gd-bandeau-fond" src="../assets/guides/temsi-wintem/bandeau.webp" width="1178" height="680" fetchpriority="high" decoding="async" alt="">
+        <nav class="ariane" aria-label="Breadcrumb"><a href="index.html">Prévol</a><span aria-hidden="true">/</span><a href="index.html#guides">Guides</a><span aria-hidden="true">/</span><span aria-current="page">Reading a TEMSI and a WINTEM</span></nav>
+        <h1>Reading a TEMSI and a WINTEM</h1>
+        <p>METARs and TAFs describe a few airfields. Between them, you need an overall view: the TEMSI for the weather along the route, the WINTEM for the wind and temperature at your level.</p>
+    </div>
+
+    <div class="gd-body">
+
+        <h2>Two charts, two questions</h2>
+        <p>The TEMSI (significant weather chart) says where the cloud, precipitation, poor visibility, thunderstorms, icing and turbulence are. The WINTEM says where the wind comes from and what the temperature is at each level. Both are produced by Météo-France and can be viewed on its aviation site, with the legend of each chart.</p>
+        <figure class="gd-capture">
+            <img src="../assets/guides/temsi-wintem/temsi.webp" width="576" height="542" loading="lazy" decoding="async" alt="TEMSI France chart shown in Prévol">
+            <figcaption>The TEMSI France viewed in Prévol, for the time closest to the flight.</figcaption>
+        </figure>
+        <p>For a VFR flight, you use the TEMSI France, which describes the lower layers. Each chart is valid for a precise time, given in its title block: choose the one that covers the time of your flight, and look at the next one if the flight is long.</p>
+
+        <h2>Reading the TEMSI</h2>
+        <table class="gd-t">
+            <tr><th>What you see</th><th>What it means</th></tr>
+            <tr><td>Scalloped line</td><td>Edge of an area of significant weather, described by a label</td></tr>
+            <tr><td>Line with blue triangles</td><td>Cold front</td></tr>
+            <tr><td>Line with red half-circles</td><td>Warm front</td></tr>
+            <tr><td>Purple triangles and half-circles</td><td>Occluded front</td></tr>
+            <tr><td>FEW, SCT, BKN, OVC</td><td>Cloud amount, with the base and top of the layers</td></tr>
+            <tr><td>ISOL, OCNL, FRQ, EMBD CB</td><td>Isolated, occasional, frequent or embedded cumulonimbus</td></tr>
+            <tr><td>XXX</td><td>Top above the upper limit of the airspace described</td></tr>
+            <tr><td>0&nbsp;°C</td><td>Altitude of the zero isotherm</td></tr>
+        </table>
+        <p>Bases and tops are altitudes above sea level, not heights above the ground; the 0 °C isotherm is given in hundreds of feet. The label also gives the visibility and present weather with the METAR codes (<code>RA</code>, <code>SHRA</code>, <code>BR</code>, <code>FG</code>, <code>TS</code>).</p>
+        <div class="gd-tip">A label describes the worst expected in the area, not what the weather will be everywhere. Always cross-check the TEMSI with the METARs and TAFs of the airfields under your route: the chart gives the general situation, the messages give the local detail.</div>
+
+        <h2>What to look for on the TEMSI</h2>
+        <ul>
+            <li>A cloud base that leaves your cruising level above the terrain, with the margin of the <a href="guide-fenetre-vfr.html">VFR window</a>.</li>
+            <li>A front on the route, or one that will reach it during the flight.</li>
+            <li>CBs, thunderstorms or heavy showers: in VFR, you go well around them or stay on the ground.</li>
+            <li>Obscured mountains, marked by a symbol on the chart: high ground in cloud cannot be crossed visually.</li>
+            <li>The 0 °C isotherm: in cloud or in rain above that level, icing threatens.</li>
+        </ul>
+
+        <h2>Reading the WINTEM</h2>
+        <p>The WINTEM France exists for FL020, FL050 and FL100. Take the one for your cruising level, or the two either side of it. The wind is drawn with barbs: the shaft points to where the wind comes from, in degrees true.</p>
+        <table class="gd-t">
+            <tr><th>Symbol</th><th>Value</th></tr>
+            <tr><td>Half barb</td><td>5 kt</td></tr>
+            <tr><td>Full barb</td><td>10 kt</td></tr>
+            <tr><td>Pennant (triangle)</td><td>50 kt</td></tr>
+        </table>
+        <p>A shaft pointing north-west with two full barbs and a half barb reads: wind from about 315°, 25 kt. The figure beside it is the temperature at that level; positive temperatures are preceded by a "+".</p>
+
+        <h2>What you get from it</h2>
+        <ul>
+            <li>The wind for each leg of the <a href="guide-log-de-nav.html">nav log</a>, which gives the drift, the heading and the groundspeed.</li>
+            <li>The choice of level: a headwind that strengthens with altitude is a reason to fly lower, a tailwind to climb.</li>
+            <li>The temperature, which is used for performance and confirms the level of the 0 °C isotherm. In the standard atmosphere, it falls by 2 °C per 1,000 ft: a large difference is a sign of an unusual air mass.</li>
+        </ul>
+
+        <h2>Further reading</h2>
+        <ul class="liens-guides">
+            <li><a href="guide-taf.html"><strong>How to decode a TAF</strong><span>FM, BECMG, TEMPO, PROB30: the change groups that say where the weather is going, and the traps to avoid at the briefing.</span></a></li>
+            <li><a href="guide-fenetre-vfr.html"><strong>The VFR window</strong><span>Minimum visibility and ceiling by airspace, the margins to keep above them, and how to check today's window.</span></a></li>
+            <li><a href="guide-log-de-nav.html"><strong>Preparing a nav log</strong><span>Track, variation, drift, heading, groundspeed and estimated time: the method step by step, with one leg worked out from start to finish.</span></a></li>
+            <li><a href="guide-sigmet-gamet.html"><strong>Reading a SIGMET and a GAMET</strong><span>Hazardous phenomena, area, levels and validity: warning messages decoded for a VFR flight.</span></a></li>
+            <li><a href="guide-metar.html"><strong>How to read a METAR</strong><span>Wind, visibility, ceiling, QNH, trends: the message decoded group by group, with two real examples translated line by line.</span></a></li>
+            <li><a href="guide-minima-personnels.html"><strong>Personal minima and GO/NO-GO</strong><span>Setting your own limits for ceiling, visibility, wind and runway, and keeping to them on the day.</span></a></li>
+            <li><a href="guide-preparer-nav-vfr.html"><strong>Preparing a VFR flight from A to Z</strong><span>Weather, NOTAMs, route, nav log, fuel, weight and balance, performance: the steps in order, from choosing the airfield to the GO/NO-GO.</span></a></li>
+        </ul>
+        <p class="question-discord">A question about this guide? <a href="https://meteo-relais.papabear56.workers.dev/discord/rejoindre" target="_blank" rel="noopener">Ask it on the Prévol Discord server</a></p>
+    </div>
+
+    <section class="fiche-finale">
+        <div>
+            <h2>TEMSI and WINTEM in your flight file</h2>
+            <p>Prévol shows the TEMSI and the fronts on the regional map, and attaches the TEMSI and WINTEM charts to the PDF flight file with the METARs, TAFs and NOTAMs.</p>
+        </div>
+        <a class="bouton" href="../index.html">Open the app</a>
+    </section>
+
+</div>
+<footer class="pied">
+    <div class="cadre">
+        <p class="signature">© 2026 PapaBear, Prévol</p>
+        <p>Sources: Météo-France, ICAO Annex 3</p>
+        <p><a href="mentions-legales.html">Legal notice</a> &nbsp;|&nbsp; <a href="confidentialite.html">Privacy policy</a></p>
+        <p class="avertissement">Disclaimer: this guide is for training purposes and does not replace the regulations in force, the aircraft flight manual or the judgement of the pilot-in-command. Screenshots show the French interface; the app is also available in English.</p>
+    </div>
+</footer>
+
+<script src="../js/langue-site.js?v=1.0" defer></script>
+</body>
+</html>

@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#FBFCFE">
+<title>Privacy policy | Prévol</title>
+<meta name="description" content="Privacy at Prévol: no account, no advertising, no tracker. Your settings stay on your device; the optional synchronisation is encrypted.">
+<meta name="robots" content="index, follow">
+<link rel="canonical" href="https://prevol-vfr.fr/en/confidentialite">
+<link rel="alternate" hreflang="fr" href="https://prevol-vfr.fr/confidentialite">
+<link rel="alternate" hreflang="en" href="https://prevol-vfr.fr/en/confidentialite">
+<link rel="alternate" hreflang="x-default" href="https://prevol-vfr.fr/confidentialite">
+<link rel="icon" href="../favicon.ico" type="image/x-icon">
+<link rel="preload" href="../fonts/DMSans-300-700-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../css/fonts.css?v=1.0">
+<link rel="stylesheet" href="../css/chart.css?v=1.377">
+<link rel="stylesheet" href="../css/pages.css?v=1.1">
+<script src="../vendor/lucide.min.js?v=1.342" defer></script>
+
+</head>
+<body>
+<a class="saut" href="#contenu">Skip to content</a>
+<header class="tete">
+    <div class="cadre">
+        <a class="marque" href="index.html"><img src="../icon.svg" width="32" height="32" alt="">Prévol</a>
+        <nav aria-label="Main navigation">
+            <a href="index.html#fonctions">Features</a> <a href="index.html#guides">Guides</a> <a href="index.html#communaute">Community</a>
+            <span class="langue"><a href="../confidentialite.html" hreflang="fr" lang="fr" data-langue="fr" title="Cette page en français">FR</a><span aria-current="true">EN</span></span>
+            <a class="bouton" href="../index.html">Open the app</a>
+        </nav>
+    </div>
+</header>
+<div class="acc-page" id="contenu" role="main">
+
+    <div class="gd-hero">
+        <h1>Privacy policy</h1>
+        <p>Prévol has no user account, no advertising and no tracker. This page simply describes what is stored on your device and what travels over the network. It is a translation of the <a href="../confidentialite.html" hreflang="fr">French privacy policy</a>.</p>
+    </div>
+
+    <div class="gd-body">
+
+        <h2>In short</h2>
+        <ul>
+            <li><strong>No personal data is sent to a server</strong> by Prévol: no account, no sign-up, no advertising, no audience measurement tool.</li>
+            <li>Your settings and favourites stay <strong>on your device</strong>. If you turn on <strong>synchronisation</strong> (optional), they go to the server as an <strong>encrypted block</strong> that the publisher cannot read.</li>
+            <li>If geolocation is used, <strong>your position never leaves the device</strong>: the search for the nearest airfield is worked out locally.</li>
+        </ul>
+
+        <h2>What is stored on your device</h2>
+        <p>The app saves in your browser's storage (localStorage and IndexedDB), only for your convenience:</p>
+        <table class="gd-t gd-t--texte">
+            <tr><th>Item</th><th>Content</th></tr>
+            <tr><td>Favourites and start-up favourite</td><td>ICAO codes of the airfields you follow</td></tr>
+            <tr><td>Search history</td><td>Last airfields viewed</td></tr>
+            <tr><td>Last airfield, base map, NOTAM radius, theme</td><td>Your display preferences</td></tr>
+            <tr><td>Fleet (weights, arms, fuel)</td><td>The characteristics of the aircraft you enter</td></tr>
+            <tr><td>Caches (IndexedDB)</td><td>Airfield database, recent weather data (30 min max), SUP AIP (24 h), terrain profiles, for offline use</td></tr>
+            <tr><td>Current flight (if GPS tracking is on)</td><td>Track and points of your flights, stored locally</td></tr>
+        </table>
+        <p>To erase everything: your browser's settings → "Site data" for prevol-vfr.fr → delete.</p>
+
+        <h2>Device synchronisation (optional)</h2>
+        <p>If you turn it on (Settings › Sync), your fleet, favourites and display settings are <strong>encrypted on your device</strong> (AES-GCM 256 bits) with a key derived from your secret code, then sent to the hosting provider (Cloudflare, D1 database in Europe). The key and the code never leave your device.</p>
+        <table class="gd-t gd-t--texte">
+            <tr><th>What the server keeps</th><th>What it cannot know</th></tr>
+            <tr><td>An encrypted block (64 KB at most), a version number and the date of the last change, stored under the hash of an identifier derived from the code</td>
+                <td>The content of the block, your code, your name or your e-mail address (none is asked for)</td></tr>
+            <tr><td>The hash of your IP address, for one minute, to limit the number of requests</td>
+                <td>Your IP address itself (only its hash is kept, then erased)</td></tr>
+        </table>
+        <p>The block is erased at your request ("Delete from the server") or after 400 days without use. Without your code, neither the publisher nor anyone else can read this data, find it or link it to you; this is also why a lost code cannot be recovered.</p>
+
+        <h2>What travels over the network</h2>
+        <p>The app queries public sources with <strong>anonymous</strong> parameters (ICAO codes, coordinates of the airfields and route points you enter, flight levels): never your position, never an identifier. As with any website, your IP address goes through the hosting provider (Cloudflare) and, for some flows (aviation weather, NOTAMs, TEMSI), through a technical relay (Cloudflare Workers) run by the publisher. This relay stores no personal data; Cloudflare keeps technical operating logs (requests, errors) for a limited time, and your IP address is used, without being recorded, to limit the number of NOTAM requests per minute. The fonts are self-hosted: <strong>no request is sent to Google</strong>. Other third-party services contacted, only when the features concerned are used: <strong>openAIP</strong> (aerodrome data, api.core.openaip.net), <strong>LibreWXR</strong> (api.librewxr.net: real-time radar image, EUMETNET OPERA composites), <strong>RainViewer</strong> (radar image, backup source), <strong>Open-Meteo</strong> (winds aloft and 0 °C isotherm), <strong>Nominatim / OpenStreetMap</strong> (nominatim.openstreetmap.org, only if you search for a place by name: this service receives the text entered), <strong>OpenStreetMap / OpenTopoMap / AWS / Esri</strong> (base maps and terrain), and <strong>OurAirports/davidmegginson.github.io</strong> (runway threshold data). The QR code of the share link is generated locally, without an external service. None of these services receives an identifier about you.</p>
+
+        <h2>Discord server (home page)</h2>
+        <p>The home page shows a card of the Prévol Discord server: its channels and the usernames of the members online, as Discord makes them public. This information is read by the technical relay (Cloudflare Workers) described above, without avatars or identifiers: <strong>your browser does not contact Discord</strong> and no Discord cookie is set when the page is displayed. Only the "Join" links (home page, guides, the app's Settings menu) take you to <strong>discord.com</strong>: they go through the same relay, which redirects you to the current invitation without recording anything. Discord then applies its <a href="https://discord.com/privacy" rel="noopener">privacy policy</a>. Joining the server is optional and is done with your own Discord account. The app itself does not show this card, only the link.</p>
+
+        <h2>Geolocation</h2>
+        <p>Geolocation is only used if you have given your browser permission, and only to show the nearest airfield and your position on the map. The calculation is done locally; the coordinates are not sent to any service.</p>
+
+        <h2>Your rights</h2>
+        <p>As the publisher cannot access the data stored on your device or read the synchronised blocks, there is nothing for them to delete (you erase the synchronised block from the app, "Delete from the server"): you keep full control (clearing the browser's storage, turning off geolocation in the site settings). For any question: <span id="leg-mail"></span>.</p>
+        <p>As with any website, your IP address goes through the hosting provider and the technical relay described above: you therefore also have the right to lodge a complaint with a data protection supervisory authority: in France, the CNIL (<a href="https://www.cnil.fr" rel="noopener">www.cnil.fr</a>).</p>
+    </div>
+
+</div>
+<footer class="pied">
+    <div class="cadre">
+        <p class="signature">© 2026 PapaBear, Prévol</p>
+        <p><a href="mentions-legales.html">Legal notice</a></p>
+    </div>
+</footer>
+
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+        const m = ['papa', 'bear', 'wibox', 'fr'];
+        const addr = m[0] + m[1] + String.fromCharCode(64) + m[2] + '.' + m[3];
+        const a = document.getElementById('leg-mail');
+        if (a) { a.innerHTML = '<a href="../ma' + 'ilto:' + addr + '">' + addr + '</a>'; }
+        if (window.lucide) window.lucide.createIcons();
+    });
+</script>
+<script src="../js/langue-site.js?v=1.0" defer></script>
+</body>
+</html>
