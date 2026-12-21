@@ -58,6 +58,20 @@ test('vitrine : la nav Valence-Avignon, en captures de même format', () => {
     }
 });
 
+test('vitrine : l\'animation reprend les chiffres de la capture, reste fixe si les animations sont réduites', () => {
+    const js = lire('js/accueil-nav.js');
+    const css = lire('css/accueil.css');
+    assert.match(js, /DISTANCE_NM = 61, DUREE_MIN = 37/);
+    assert.match(js, /if \(reduit\.matches\) \{ poser\(1\); return; \}/);
+    assert.match(css, /@media \(prefers-reduced-motion: no-preference\) \{[^@]*\.anime \.etape \.capture img \{ clip-path/);
+    for (const [page, litres] of [['accueil.html', '43,9'], ['en/index.html', '43.9']]) {
+        const html = lire(page);
+        const releve = html.slice(html.indexOf('<dl class="releve">'), html.indexOf('</dl>'));
+        assert.deepEqual([...releve.matchAll(/<dd>([^<]+)<\/dd>/g)].map(m => m[1].replace('&nbsp;', ' ')), ['61 NM', '37 min', '101 kt', `${litres} L`], page);
+        assert.match(html, /js\/accueil-nav\.js\?v=[\d.]+" defer/, page);
+    }
+});
+
 test('vitrine : la position GPS simulée est annoncée comme telle', () => {
     const html = lire('accueil.html');
     assert.match(html.slice(html.indexOf('<h3>Suivi GPS en vol</h3>')), /^[\s\S]{0,400}Position simulée pour la capture/);

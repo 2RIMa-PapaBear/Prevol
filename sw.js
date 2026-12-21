@@ -60,6 +60,7 @@ const PRECACHE = [
     'vendor/lucide-reduit.js?v=1.785',
     'vendor/qrcode.min.js?v=1.785',
     'vendor/suncalc.min.js?v=1.785',
+    'js/accueil-nav.js',
     'js/activites-symboles.js',
     'js/aeromodelisme.js',
     'js/agglomerations-ui.js',

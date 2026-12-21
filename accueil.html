@@ -43,7 +43,7 @@
 <link rel="preload" href="fonts/Archivo-400-700-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="css/fonts.css?v=1.0">
 <link rel="stylesheet" href="css/pages.css?v=1.1">
-<link rel="stylesheet" href="css/accueil.css?v=2.4">
+<link rel="stylesheet" href="css/accueil.css?v=2.5">
 </head>
 <body>
 <a class="saut" href="#contenu">Aller au contenu</a>
@@ -80,7 +80,15 @@
                     <a class="lien-suite" href="#nav">Voir la nav pas à pas</a>
                 </div>
             </div>
-            <figure class="capture"><img src="assets/accueil/nav-carte.webp" srcset="assets/accueil/nav-carte-760.webp 760w, assets/accueil/nav-carte.webp 1440w" sizes="(max-width: 920px) calc(100vw - 32px), 640px" width="1440" height="900" fetchpriority="high" decoding="async" alt="Carte de Prévol : route de Valence à Avignon, cap 185°, 61 NM, 37 min, à travers la CTR d'Orange"></figure>
+            <div class="hero-carte">
+                <figure class="capture"><img src="assets/accueil/nav-carte.webp" srcset="assets/accueil/nav-carte-760.webp 760w, assets/accueil/nav-carte.webp 1440w" sizes="(max-width: 920px) calc(100vw - 32px), 640px" width="1440" height="900" fetchpriority="high" decoding="async" alt="Carte de Prévol : route de Valence à Avignon, cap 185°, 61 NM, 37 min, à travers la CTR d'Orange"></figure>
+                <dl class="releve">
+                    <div><dt>Distance</dt><dd>61&nbsp;NM</dd></div>
+                    <div><dt>Temps de vol</dt><dd>37&nbsp;min</dd></div>
+                    <div><dt>Vitesse sol</dt><dd>101&nbsp;kt</dd></div>
+                    <div><dt>Carburant requis</dt><dd>43,9&nbsp;L</dd></div>
+                </dl>
+            </div>
         </div>
     </section>
 
@@ -89,7 +97,6 @@
             <h2 class="titre-nav">De Valence à Avignon, pas à pas</h2>
             <ol class="etapes">
             <li class="etape">
-                <svg class="route" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M72 0 C72 50 28 50 28 100"/></svg>
                 <div class="etape-texte">
                     <p class="repere">Valence (LFLU)</p>
                     <h3>Le verdict avant de sortir l'avion</h3>
@@ -98,7 +105,6 @@
                 <figure class="capture"><img src="assets/accueil/nav-verdict.webp" srcset="assets/accueil/nav-verdict-760.webp 760w, assets/accueil/nav-verdict.webp 1440w" sizes="(max-width: 920px) calc(100vw - 32px), 640px" width="1440" height="900" loading="lazy" decoding="async" alt="Verdict PRUDENCE à Valence Chabeuil : risque de givrage, vent du 170° pour 12 kt sur la piste 19, observation VMC"></figure>
             </li>
             <li class="etape etape--inverse">
-                <svg class="route" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M28 0 C28 50 72 50 72 100"/></svg>
                 <div class="etape-texte">
                     <p class="repere">Coupe à 3&nbsp;000 ft</p>
                     <h3>La route, et sa coupe juste en dessous</h3>
@@ -107,7 +113,6 @@
                 <figure class="capture"><img src="assets/accueil/nav-coupe.webp" srcset="assets/accueil/nav-coupe-760.webp 760w, assets/accueil/nav-coupe.webp 1440w" sizes="(max-width: 920px) calc(100vw - 32px), 640px" width="1440" height="900" loading="lazy" decoding="async" alt="Carte de la route de Valence à Avignon, avec en dessous la coupe verticale : relief, vent, nuages prévus et espaces traversés"></figure>
             </li>
             <li class="etape">
-                <svg class="route" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M72 0 C72 50 28 50 28 100"/></svg>
                 <div class="etape-texte">
                     <p class="repere">61&nbsp;NM, 37&nbsp;min</p>
                     <h3>Le cap, le temps et l'essence</h3>
@@ -116,7 +121,6 @@
                 <figure class="capture"><img src="assets/accueil/nav-calcul.webp" srcset="assets/accueil/nav-calcul-760.webp 760w, assets/accueil/nav-calcul.webp 1440w" sizes="(max-width: 920px) calc(100vw - 32px), 640px" width="1440" height="900" loading="lazy" decoding="async" alt="Calcul de navigation de Valence à Avignon : 61 NM, cap magnétique 185°, vitesse sol 101 kt, 37 min, 43,9 L requis"></figure>
             </li>
             <li class="etape etape--inverse">
-                <svg class="route" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M28 0 C28 50 72 50 72 100"/></svg>
                 <div class="etape-texte">
                     <p class="repere">Dossier de vol PDF</p>
                     <h3>Un dossier à imprimer, log de nav compris</h3>
@@ -345,6 +349,7 @@
     });
 })();
 </script>
+<script src="js/accueil-nav.js?v=1.0" defer></script>
 <script src="js/langue-site.js?v=1.0" defer></script>
 </body>
 </html>

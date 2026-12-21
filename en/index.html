@@ -46,7 +46,7 @@
 <link rel="preload" href="../fonts/Archivo-400-700-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="../css/fonts.css?v=1.0">
 <link rel="stylesheet" href="../css/pages.css?v=1.1">
-<link rel="stylesheet" href="../css/accueil.css?v=2.4">
+<link rel="stylesheet" href="../css/accueil.css?v=2.5">
 </head>
 <body>
 <a class="saut" href="#contenu">Skip to content</a>
@@ -78,7 +78,15 @@
                     <a class="bouton" href="../index.html">Prepare my flight</a> <a class="lien-suite" href="#nav">See the flight step by step</a>
                 </div>
             </div>
-            <figure class="capture"><img src="../assets/accueil/nav-carte.webp" srcset="../assets/accueil/nav-carte-760.webp 760w, ../assets/accueil/nav-carte.webp 1440w" sizes="(max-width: 920px) calc(100vw - 32px), 640px" width="1440" height="900" fetchpriority="high" decoding="async" alt="Prévol map: route from Valence to Avignon, heading 185°, 61 NM, 37 min, across the Orange CTR"></figure>
+            <div class="hero-carte">
+                <figure class="capture"><img src="../assets/accueil/nav-carte.webp" srcset="../assets/accueil/nav-carte-760.webp 760w, ../assets/accueil/nav-carte.webp 1440w" sizes="(max-width: 920px) calc(100vw - 32px), 640px" width="1440" height="900" fetchpriority="high" decoding="async" alt="Prévol map: route from Valence to Avignon, heading 185°, 61 NM, 37 min, across the Orange CTR"></figure>
+                <dl class="releve">
+                    <div><dt>Distance</dt><dd>61&nbsp;NM</dd></div>
+                    <div><dt>Flight time</dt><dd>37&nbsp;min</dd></div>
+                    <div><dt>Groundspeed</dt><dd>101&nbsp;kt</dd></div>
+                    <div><dt>Fuel required</dt><dd>43.9&nbsp;L</dd></div>
+                </dl>
+            </div>
         </div>
     </section>
 
@@ -87,7 +95,6 @@
             <h2 class="titre-nav">From Valence to Avignon, step by step</h2>
             <ol class="etapes">
             <li class="etape">
-                <svg class="route" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M72 0 C72 50 28 50 28 100"/></svg>
                 <div class="etape-texte">
                     <p class="repere">Valence (LFLU)</p>
                     <h3>The verdict before you take the aircraft out</h3>
@@ -96,7 +103,6 @@
                 <figure class="capture"><img src="../assets/accueil/nav-verdict.webp" srcset="../assets/accueil/nav-verdict-760.webp 760w, ../assets/accueil/nav-verdict.webp 1440w" sizes="(max-width: 920px) calc(100vw - 32px), 640px" width="1440" height="900" loading="lazy" decoding="async" alt="CAUTION verdict at Valence Chabeuil: icing risk, wind from 170° at 12 kt on runway 19, VMC observation"></figure>
             </li>
             <li class="etape etape--inverse">
-                <svg class="route" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M28 0 C28 50 72 50 72 100"/></svg>
                 <div class="etape-texte">
                     <p class="repere">Cross-section at 3,000 ft</p>
                     <h3>The route, with its cross-section just below</h3>
@@ -105,7 +111,6 @@
                 <figure class="capture"><img src="../assets/accueil/nav-coupe.webp" srcset="../assets/accueil/nav-coupe-760.webp 760w, ../assets/accueil/nav-coupe.webp 1440w" sizes="(max-width: 920px) calc(100vw - 32px), 640px" width="1440" height="900" loading="lazy" decoding="async" alt="Map of the route from Valence to Avignon, with the vertical cross-section below: terrain, wind, forecast cloud and airspace crossed"></figure>
             </li>
             <li class="etape">
-                <svg class="route" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M72 0 C72 50 28 50 28 100"/></svg>
                 <div class="etape-texte">
                     <p class="repere">61 NM, 37 min</p>
                     <h3>Heading, time and fuel</h3>
@@ -114,7 +119,6 @@
                 <figure class="capture"><img src="../assets/accueil/nav-calcul.webp" srcset="../assets/accueil/nav-calcul-760.webp 760w, ../assets/accueil/nav-calcul.webp 1440w" sizes="(max-width: 920px) calc(100vw - 32px), 640px" width="1440" height="900" loading="lazy" decoding="async" alt="Navigation calculation from Valence to Avignon: 61 NM, magnetic heading 185°, groundspeed 101 kt, 37 min, 43.9 L required"></figure>
             </li>
             <li class="etape etape--inverse">
-                <svg class="route" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M28 0 C28 50 72 50 72 100"/></svg>
                 <div class="etape-texte">
                     <p class="repere">PDF flight file</p>
                     <h3>A file to print, nav log included</h3>
@@ -340,6 +344,7 @@
     });
 })();
 </script>
+<script src="../js/accueil-nav.js?v=1.0" defer></script>
 <script src="../js/langue-site.js?v=1.0" defer></script>
 </body>
 </html>
