@@ -147,8 +147,8 @@
 
 <script>
     document.addEventListener('DOMContentLoaded', () => {
-        const m = ['papa', 'bear', 'wibox', 'fr'];
-        const addr = m[0] + m[1] + String.fromCharCode(64) + m[2] + '.' + m[3];
+        const m = ['contact', 'prevol-vfr', 'fr'];
+        const addr = m[0] + String.fromCharCode(64) + m[1] + '.' + m[2];
         const a = document.getElementById('leg-mail');
         if (a) { a.innerHTML = '<a href="ma' + 'ilto:' + addr + '">' + addr + '</a>'; }
         if (window.lucide) window.lucide.createIcons();
