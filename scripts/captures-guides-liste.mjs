@@ -128,7 +128,7 @@ export const CAPTURES = [
 
     bandeau('guide-carte-oaci.html', nav('LFBH', 'LFBI'), 'La Rochelle et Poitiers'),
     { guide: 'guide-carte-oaci.html', fichier: 'assets/guides/carte-oaci/carte-oaci.webp', lien: nav('LFBH', 'LFBI'), avant: [{ script: SCRIPT_CARTE }, { script: SCRIPT_GROUPES_ESPACES }, { attente: 4000 }], zone: { haut: '#regional-map-panel', hauteurMax: 700 },
-      alt: 'Carte de Prévol entre La Rochelle et Poitiers, avec les CTR, les TMA, les zones R, P et D, les aérodromes et les obstacles', legende: 'La carte de Prévol est dessinée de zéro. Ses symboles ressemblent à ceux de la carte OACI pour se lire d\'un coup d\'œil, mais ils ont tous été refaits à la main. Ici, entre La Rochelle et Poitiers, avec les CTR, les TMA et les zones R, P et D.' },
+      alt: 'Carte de Prévol entre La Rochelle et Poitiers, avec les CTR, les TMA, des zones R, les aérodromes et les points de report', legende: 'Les symboles aéronautiques de Prévol ont tous été refaits à la main, sur un fond de carte de l\'IGN. Ils ressemblent à ceux de la carte OACI pour se lire d\'un coup d\'œil. Ici, entre La Rochelle et Poitiers, avec les CTR, les TMA et deux zones R.' },
 
     bandeau('guide-panne-radio.html', terrain('LFST'), 'Strasbourg'),
     { guide: 'guide-panne-radio.html', fichier: 'assets/guides/panne-radio/frequences.webp', lien: terrain('LFST'), zone: { haut: '#frequencies-widget' },
