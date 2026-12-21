@@ -27,11 +27,12 @@
 <meta name="twitter:description" content="VFR minima by airspace explained simply, and how to check today's window with the METAR and the TAF.">
 <meta name="twitter:image" content="https://prevol-vfr.fr/og-image.png">
 <link rel="icon" href="../favicon.ico" type="image/x-icon">
+<link rel="preload" href="../fonts/Archivo-400-700-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="../fonts/DMSans-300-700-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="../css/fonts.css?v=1.0">
 <link rel="stylesheet" href="../css/chart.css?v=1.377">
 <link rel="stylesheet" href="../css/pages.css?v=1.1">
-<link rel="stylesheet" href="../css/guides.css?v=1.1">
+<link rel="stylesheet" href="../css/guides.css?v=1.2">
 
 <script type="application/ld+json">
 {
@@ -110,6 +111,7 @@
 
     <div class="gd-hero gd-bandeau">
         <img class="gd-bandeau-fond" src="../assets/guides/fenetre-vfr/bandeau.webp" width="1178" height="680" fetchpriority="high" decoding="async" alt="">
+        <svg class="gd-trace" viewBox="0 0 1178 680" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path pathLength="1" d="M468 189 L436 351 L549 468 L743 425 L754 389 L726 176 L664 155 L530 134 Z"/></svg>
         <nav class="ariane" aria-label="Breadcrumb"><a href="index.html">Prévol</a><span aria-hidden="true">/</span><a href="index.html#guides">Guides</a><span aria-hidden="true">/</span><span aria-current="page">Checking your VFR window</span></nav>
         <h1>Checking your VFR window</h1>
         <p>"Is the window open today?" The question comes up at every weekend briefing. The phrase covers two things: the legal minima of the airspace you cross, and the judgement of the pilot-in-command. This guide deals with both.</p>
@@ -120,8 +122,8 @@
         <h2>"VFR window": what are we talking about?</h2>
         <p>The <strong>VFR window</strong> is a briefing phrase: it means the conditions in which visual flight is <strong>possible, and reasonable</strong>. It rests on two values read from the <a href="guide-metar.html">METAR</a> and the <a href="guide-taf.html">TAF</a>: the <strong>visibility</strong> and the <strong>ceiling</strong> (the base of the first <strong>BKN</strong> or <strong>OVC</strong> layer), completed by the <strong>distances from cloud</strong> required by the airspace you cross.</p>
         <figure class="gd-capture">
-            <img src="../assets/guides/fenetre-vfr/fenetre-de-vol.webp" width="766" height="88" loading="lazy" decoding="async" alt="Prévol flight window strip for Bordeaux-Mérignac">
-            <figcaption><strong>In Prévol.</strong> The flight window worked out for Bordeaux: the hours when VFR conditions are met.</figcaption>
+            <div class="gd-vue"><img src="../assets/guides/fenetre-vfr/fenetre-de-vol.webp" width="766" height="88" loading="lazy" decoding="async" alt="Prévol flight window strip for Bordeaux-Mérignac"><span class="repere" style="--x:36%;--y:40%;--i:0" aria-hidden="true">1</span><span class="repere" style="--x:52.5%;--y:50%;--i:1" aria-hidden="true">2</span><span class="repere" style="--x:94%;--y:50%;--i:2" aria-hidden="true">3</span></div>
+            <figcaption><strong>In Prévol.</strong> The flight window worked out for Bordeaux: the hours when VFR conditions are met.<ol class="gd-reperes"><li>The window is open: 8 h 59 before night</li><li>Sunrise and sunset, in UTC</li><li>Aeronautical day, from 07:07 to 16:54 UTC</li></ol></figcaption>
         </figure>
         <p>The regulatory framework is called <strong>VMC</strong> conditions: they vary with the airspace class, and that is where many pilots get confused.</p>
 
@@ -261,6 +263,7 @@
     </div>
 </footer>
 
+<script src="../js/guides-anim.js?v=1.0" defer></script>
 <script src="../js/langue-site.js?v=1.0" defer></script>
 </body>
 </html>

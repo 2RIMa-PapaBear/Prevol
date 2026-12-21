@@ -27,11 +27,12 @@
 <meta name="twitter:description" content="First contact, joining, readback and self-announced positions: the standard messages of a VFR flight, word for word.">
 <meta name="twitter:image" content="https://prevol-vfr.fr/og-image.png">
 <link rel="icon" href="../favicon.ico" type="image/x-icon">
+<link rel="preload" href="../fonts/Archivo-400-700-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="../fonts/DMSans-300-700-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="../css/fonts.css?v=1.0">
 <link rel="stylesheet" href="../css/chart.css?v=1.377">
 <link rel="stylesheet" href="../css/pages.css?v=1.1">
-<link rel="stylesheet" href="../css/guides.css?v=1.1">
+<link rel="stylesheet" href="../css/guides.css?v=1.2">
 
 <script type="application/ld+json">
 {
@@ -102,6 +103,7 @@
 
     <div class="gd-hero gd-bandeau">
         <img class="gd-bandeau-fond" src="../assets/guides/phraseologie-radio/bandeau.webp" width="1178" height="680" fetchpriority="high" decoding="async" alt="">
+        <svg class="gd-trace" viewBox="0 0 1178 680" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path pathLength="1" d="M541 137 L371 191 L447 471 L570 526 L618 548 L782 476 L696 430 L681 417 L654 374 L669 340 L715 271 L576 191 Z"/></svg>
         <nav class="ariane" aria-label="Breadcrumb"><a href="index.html">Prévol</a><span aria-hidden="true">/</span><a href="index.html#guides">Guides</a><span aria-hidden="true">/</span><span aria-current="page">Speaking on the radio in VFR: phraseology</span></nav>
         <h1>Speaking on the radio in VFR: phraseology</h1>
         <p>The radio is often more frightening than flying the aircraft. Yet the messages almost always follow the same order: who I am calling, who I am, where I am, what I want. The examples below use the fictional aircraft F-GABC, and are given here in English.</p>
@@ -112,8 +114,8 @@
         <h2>The alphabet</h2>
         <p>Letters are spoken with the ICAO alphabet (Annex 10, Volume II): Alfa, Bravo, Charlie, Delta, Echo, Foxtrot, Golf, Hotel, India, Juliett, Kilo, Lima, Mike, November, Oscar, Papa, Quebec, Romeo, Sierra, Tango, Uniform, Victor, Whiskey, X-ray, Yankee, Zulu. In French, F-GABC is spoken "Fox Golf Alfa Bravo Charlie". When the controller shortens it to "Fox Bravo Charlie", you can shorten it too.</p>
         <figure class="gd-capture">
-            <img src="../assets/guides/phraseologie-radio/frequences.webp" width="816" height="690" loading="lazy" decoding="async" alt="Frequencies of Toulouse-Blagnac in Prévol">
-            <figcaption>The published frequencies of Toulouse-Blagnac, gathered by Prévol.</figcaption>
+            <div class="gd-vue"><img src="../assets/guides/phraseologie-radio/frequences.webp" width="816" height="690" loading="lazy" decoding="async" alt="Frequencies of Toulouse-Blagnac in Prévol"><span class="repere" style="--x:40.5%;--y:30.4%;--i:0" aria-hidden="true">1</span><span class="repere" style="--x:36%;--y:52.4%;--i:1" aria-hidden="true">2</span><span class="repere" style="--x:32.5%;--y:74.3%;--i:2" aria-hidden="true">3</span><span class="repere" style="--x:33%;--y:85.2%;--i:3" aria-hidden="true">4</span></div>
+            <figcaption>The published frequencies of Toulouse-Blagnac, gathered by Prévol.<ol class="gd-reperes"><li>Approach</li><li>Tower</li><li>Clearance delivery (DEL), before start-up</li><li>ATIS</li></ol></figcaption>
         </figure>
 
         <h2>Arriving at a controlled airfield</h2>
@@ -171,6 +173,7 @@
     </div>
 </footer>
 
+<script src="../js/guides-anim.js?v=1.0" defer></script>
 <script src="../js/langue-site.js?v=1.0" defer></script>
 </body>
 </html>

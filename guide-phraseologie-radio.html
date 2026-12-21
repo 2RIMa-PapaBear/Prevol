@@ -27,11 +27,12 @@
 <meta name="twitter:description" content="Premier contact, intégration, collationnement et auto-information : les messages types d'un vol VFR, mot à mot.">
 <meta name="twitter:image" content="https://prevol-vfr.fr/og-image.png">
 <link rel="icon" href="favicon.ico" type="image/x-icon">
+<link rel="preload" href="fonts/Archivo-400-700-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/DMSans-300-700-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="css/fonts.css?v=1.0">
 <link rel="stylesheet" href="css/chart.css?v=1.377">
 <link rel="stylesheet" href="css/pages.css?v=1.1">
-<link rel="stylesheet" href="css/guides.css?v=1.1">
+<link rel="stylesheet" href="css/guides.css?v=1.2">
 
 <script type="application/ld+json">
 {
@@ -77,6 +78,7 @@
 
     <div class="gd-hero gd-bandeau">
         <img class="gd-bandeau-fond" src="assets/guides/phraseologie-radio/bandeau.webp" width="1178" height="680" fetchpriority="high" decoding="async" alt="">
+        <svg class="gd-trace" viewBox="0 0 1178 680" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path pathLength="1" d="M541 137 L371 191 L447 471 L570 526 L618 548 L782 476 L696 430 L681 417 L654 374 L669 340 L715 271 L576 191 Z"/></svg>
         <nav class="ariane" aria-label="Fil d'Ariane"><a href="accueil.html">Prévol</a><span aria-hidden="true">/</span><a href="accueil.html#guides">Guides</a><span aria-hidden="true">/</span><span aria-current="page">Parler à la radio en VFR&nbsp;: la phraséologie</span></nav>
         <h1>Parler à la radio en VFR&nbsp;: la phraséologie</h1>
         <p>La radio fait souvent plus peur que le pilotage. Les messages suivent pourtant presque toujours le même ordre&nbsp;: qui j'appelle, qui je suis, où je suis, ce que je veux. Les exemples ci-dessous utilisent l'avion fictif F-GABC.</p>
@@ -87,8 +89,8 @@
         <h2>L'alphabet</h2>
         <p>Les lettres se disent avec l'alphabet de l'OACI (annexe 10, volume II)&nbsp;: Alfa, Bravo, Charlie, Delta, Echo, Foxtrot, Golf, Hotel, India, Juliett, Kilo, Lima, Mike, November, Oscar, Papa, Quebec, Romeo, Sierra, Tango, Uniform, Victor, Whiskey, X-ray, Yankee, Zulu. F-GABC se dit «&nbsp;Fox Golf Alfa Bravo Charlie&nbsp;». Quand le contrôleur l'abrège en «&nbsp;Fox Bravo Charlie&nbsp;», vous pouvez l'abréger aussi.</p>
         <figure class="gd-capture">
-            <img src="assets/guides/phraseologie-radio/frequences.webp" width="816" height="690" loading="lazy" decoding="async" alt="Fréquences de Toulouse-Blagnac dans Prévol">
-            <figcaption>Les fréquences publiées de Toulouse-Blagnac, rassemblées par Prévol.</figcaption>
+            <div class="gd-vue"><img src="assets/guides/phraseologie-radio/frequences.webp" width="816" height="690" loading="lazy" decoding="async" alt="Fréquences de Toulouse-Blagnac dans Prévol"><span class="repere" style="--x:40.5%;--y:30.4%;--i:0" aria-hidden="true">1</span><span class="repere" style="--x:36%;--y:52.4%;--i:1" aria-hidden="true">2</span><span class="repere" style="--x:32.5%;--y:74.3%;--i:2" aria-hidden="true">3</span><span class="repere" style="--x:33%;--y:85.2%;--i:3" aria-hidden="true">4</span></div>
+            <figcaption>Les fréquences publiées de Toulouse-Blagnac, rassemblées par Prévol.<ol class="gd-reperes"><li>L'approche</li><li>La tour</li><li>La prévol (DEL), avant la mise en route</li><li>L'ATIS</li></ol></figcaption>
         </figure>
 
         <h2>Arrivée sur un terrain contrôlé</h2>
@@ -156,6 +158,7 @@ Pilote : Piste 28, j'atterris, F-BC.</div>
     </div>
 </footer>
 
+<script src="js/guides-anim.js?v=1.0" defer></script>
 <script src="js/langue-site.js?v=1.0" defer></script>
 </body>
 </html>

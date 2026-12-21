@@ -27,11 +27,12 @@
 <meta name="twitter:description" content="Bras de levier, moments, centre de gravité et enveloppe : le calcul de masse et centrage d'un avion léger, avec un exemple chiffré au départ et à l'arrivée.">
 <meta name="twitter:image" content="https://prevol-vfr.fr/og-image.png">
 <link rel="icon" href="favicon.ico" type="image/x-icon">
+<link rel="preload" href="fonts/Archivo-400-700-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/DMSans-300-700-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="css/fonts.css?v=1.0">
 <link rel="stylesheet" href="css/chart.css?v=1.377">
 <link rel="stylesheet" href="css/pages.css?v=1.1">
-<link rel="stylesheet" href="css/guides.css?v=1.1">
+<link rel="stylesheet" href="css/guides.css?v=1.2">
 
 <script type="application/ld+json">
 {
@@ -87,8 +88,8 @@
         <h2>Deux vérifications</h2>
         <p>La première porte sur la masse&nbsp;: l'avion chargé ne doit pas dépasser la masse maximale au décollage du manuel de vol. La seconde porte sur le centrage&nbsp;: le centre de gravité doit tomber entre deux limites, avant et arrière. Un avion centré trop avant manque d'autorité à la profondeur pour l'arrondi. Trop arrière, il devient instable et peut ne plus sortir d'un décrochage.</p>
         <figure class="gd-capture">
-            <img src="assets/guides/masse-centrage/centrage.webp" width="778" height="411" loading="lazy" decoding="async" alt="Panneau masse et centrage de Prévol avec l'enveloppe de centrage">
-            <figcaption>Le centrage dans Prévol : chaque charge saisie déplace le point dans l'enveloppe.</figcaption>
+            <div class="gd-vue"><img src="assets/guides/masse-centrage/centrage.webp" width="778" height="411" loading="lazy" decoding="async" alt="Panneau masse et centrage de Prévol avec l'enveloppe de centrage"><span class="repere" style="--x:20%;--y:7%;--i:0" aria-hidden="true">1</span><span class="repere" style="--x:76.5%;--y:26.6%;--i:1" aria-hidden="true">2</span><span class="repere" style="--x:56.5%;--y:38.6%;--i:2" aria-hidden="true">3</span><span class="repere" style="--x:91%;--y:94%;--i:3" aria-hidden="true">4</span></div>
+            <figcaption>Le centrage dans Prévol : chaque charge saisie déplace le point dans l'enveloppe.<ol class="gd-reperes"><li>La masse maximale au décollage&nbsp;: 900 kg</li><li>Le point au décollage&nbsp;: 785 kg</li><li>Le point sans carburant&nbsp;: 706 kg</li><li>Le verdict&nbsp;: dans l'enveloppe, avec les marges</li></ol></figcaption>
         </figure>
 
         <h2>Bras de levier et moment</h2>
@@ -168,6 +169,7 @@
     </div>
 </footer>
 
+<script src="js/guides-anim.js?v=1.0" defer></script>
 <script src="js/langue-site.js?v=1.0" defer></script>
 </body>
 </html>

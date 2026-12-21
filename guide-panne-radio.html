@@ -27,11 +27,12 @@
 <meta name="twitter:description" content="Code 7600, poursuite du vol en VMC, arrivée sur un terrain contrôlé et signaux lumineux de la tour.">
 <meta name="twitter:image" content="https://prevol-vfr.fr/og-image.png">
 <link rel="icon" href="favicon.ico" type="image/x-icon">
+<link rel="preload" href="fonts/Archivo-400-700-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/DMSans-300-700-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="css/fonts.css?v=1.0">
 <link rel="stylesheet" href="css/chart.css?v=1.377">
 <link rel="stylesheet" href="css/pages.css?v=1.1">
-<link rel="stylesheet" href="css/guides.css?v=1.1">
+<link rel="stylesheet" href="css/guides.css?v=1.2">
 
 <script type="application/ld+json">
 {
@@ -77,6 +78,7 @@
 
     <div class="gd-hero gd-bandeau">
         <img class="gd-bandeau-fond" src="assets/guides/panne-radio/bandeau.webp" width="1178" height="680" fetchpriority="high" decoding="async" alt="">
+        <svg class="gd-trace" viewBox="0 0 1178 680" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path pathLength="1" d="M539 105 L492 160 L469 538 L613 546 L672 323 L711 306 L710 301 L710 292 L714 283 L731 256 L734 248 L739 230 L743 225 L755 220 L763 215 L760 211 L756 206 L752 201 L748 196 L743 191 L739 187 L734 182 L730 178 L725 174 L720 169 L715 165 L710 161 L705 158 L700 154 L695 150 L690 147 L684 143 L679 140 L673 137 L667 134 L662 131 L656 129 L650 126 L644 124 L638 121 L632 119 L626 117 L620 116 L614 114 L608 112 L602 111 L596 110 L589 108 L583 107 L577 107 L570 106 L564 105 L558 105 L551 105 L545 105 Z"/></svg>
         <nav class="ariane" aria-label="Fil d'Ariane"><a href="accueil.html">Prévol</a><span aria-hidden="true">/</span><a href="accueil.html#guides">Guides</a><span aria-hidden="true">/</span><span aria-current="page">La panne radio en VFR</span></nav>
         <h1>La panne radio en VFR</h1>
         <p>Plus de réponse du contrôle, plus de son dans le casque. La panne radio est rarement une urgence en VFR, à condition de connaître la procédure. Elle est fixée par le règlement européen SERA, à l'article SERA.14083 dans sa version applicable depuis le 1<sup>er</sup> mai 2025.</p>
@@ -87,8 +89,8 @@
         <h2>Vérifier d'abord</h2>
         <p>Beaucoup de «&nbsp;pannes&nbsp;» viennent du poste ou du casque&nbsp;: volume, squelch, sélection du poste sur la boîte de mélange, prise du casque, alternat bloqué. SERA.14083 demande ensuite de revenir sur la fréquence précédente, puis d'essayer une autre fréquence appropriée, et de chercher le contact par tous les moyens disponibles avec l'organisme concerné, un autre organisme ou un autre avion. Le règlement cite le téléphone mobile parmi ces moyens.</p>
         <figure class="gd-capture">
-            <img src="assets/guides/panne-radio/frequences.webp" width="816" height="729" loading="lazy" decoding="async" alt="Fréquences d'un aérodrome contrôlé dans Prévol : tour, sol, ATIS et approche">
-            <figcaption><strong>Dans Prévol.</strong> Les fréquences publiées du terrain, rassemblées par Prévol&nbsp;: de quoi essayer une autre fréquence avant de conclure à la panne.</figcaption>
+            <div class="gd-vue"><img src="assets/guides/panne-radio/frequences.webp" width="816" height="729" loading="lazy" decoding="async" alt="Fréquences d'un aérodrome contrôlé dans Prévol : tour, sol, ATIS et approche"><span class="repere" style="--x:42%;--y:28.7%;--i:0" aria-hidden="true">1</span><span class="repere" style="--x:39%;--y:49.7%;--i:1" aria-hidden="true">2</span><span class="repere" style="--x:43%;--y:60%;--i:2" aria-hidden="true">3</span><span class="repere" style="--x:64.5%;--y:95%;--i:3" aria-hidden="true">4</span></div>
+            <figcaption><strong>Dans Prévol.</strong> Les fréquences publiées du terrain, rassemblées par Prévol&nbsp;: de quoi essayer une autre fréquence avant de conclure à la panne.<ol class="gd-reperes"><li>Les fréquences d'approche</li><li>La tour</li><li>Le service d'information de vol</li><li>La source&nbsp;: eAIP, recoupé avec la carte VAC</li></ol></figcaption>
         </figure>
 
         <h2>La procédure en VFR</h2>
@@ -148,6 +150,7 @@
     </div>
 </footer>
 
+<script src="js/guides-anim.js?v=1.0" defer></script>
 <script src="js/langue-site.js?v=1.0" defer></script>
 </body>
 </html>

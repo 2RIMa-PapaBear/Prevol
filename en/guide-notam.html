@@ -27,11 +27,12 @@
 <meta name="twitter:description" content="Q line, fields A to G, UTC times and activated areas: the NOTAM decoded field by field, with two examples and the ones not to miss in VFR.">
 <meta name="twitter:image" content="https://prevol-vfr.fr/og-image.png">
 <link rel="icon" href="../favicon.ico" type="image/x-icon">
+<link rel="preload" href="../fonts/Archivo-400-700-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="../fonts/DMSans-300-700-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="../css/fonts.css?v=1.0">
 <link rel="stylesheet" href="../css/chart.css?v=1.377">
 <link rel="stylesheet" href="../css/pages.css?v=1.1">
-<link rel="stylesheet" href="../css/guides.css?v=1.1">
+<link rel="stylesheet" href="../css/guides.css?v=1.2">
 
 <script type="application/ld+json">
 {
@@ -102,6 +103,7 @@
 
     <div class="gd-hero gd-bandeau">
         <img class="gd-bandeau-fond" src="../assets/guides/notam/bandeau.webp" width="1178" height="680" fetchpriority="high" decoding="async" alt="">
+        <svg class="gd-trace" viewBox="0 0 1178 680" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path pathLength="1" d="M639 222 L539 458"/></svg>
         <nav class="ariane" aria-label="Breadcrumb"><a href="index.html">Prévol</a><span aria-hidden="true">/</span><a href="index.html#guides">Guides</a><span aria-hidden="true">/</span><span aria-current="page">Reading and decoding a NOTAM</span></nav>
         <h1>Reading and decoding a NOTAM</h1>
         <p>A NOTAM is written for machines as much as for pilots: abbreviations, codes and UTC times. Once you know the structure, each NOTAM reads in a few seconds, and sorting what affects your flight from the rest becomes quick.</p>
@@ -112,8 +114,8 @@
         <h2>What a NOTAM is</h2>
         <p>A NOTAM (Notice To Air Missions) reports a temporary change: runway closed, restricted area activated, crane near an airfield, navaid out of service, frequency changed. Longer changes prepared in advance are published as a supplement to the AIP (SUP AIP), which you look up in the same place.</p>
         <figure class="gd-capture">
-            <img src="../assets/guides/notam/dossier-notam.webp" width="816" height="700" loading="lazy" decoding="async" alt="NOTAM file for the route Strasbourg Colmar in Prévol">
-            <figcaption>The NOTAMs for the route Strasbourg → Colmar, sorted by Prévol.</figcaption>
+            <div class="gd-vue"><img src="../assets/guides/notam/dossier-notam.webp" width="816" height="700" loading="lazy" decoding="async" alt="NOTAM file for the route Strasbourg Colmar in Prévol"><span class="repere" style="--x:58%;--y:14.3%;--i:0" aria-hidden="true">1</span><span class="repere" style="--x:41%;--y:33.2%;--i:1" aria-hidden="true">2</span><span class="repere" style="--x:41%;--y:80%;--i:2" aria-hidden="true">3</span><span class="repere" style="--x:46%;--y:96%;--i:3" aria-hidden="true">4</span></div>
+            <figcaption>The NOTAMs for the route Strasbourg → Colmar, sorted by Prévol.<ol class="gd-reperes"><li>The route and the corridor searched</li><li>The critical NOTAM: Colmar airfield closed</li><li>Sorted by category, at departure, en route and on arrival</li><li>Ticked NOTAMs go into the PDF file</li></ol></figcaption>
         </figure>
         <p>Rule <strong>SERA.2010(b)</strong> asks the pilot-in-command to become familiar, before the flight, with all available information appropriate to the intended operation. The NOTAMs for the departure aerodrome, the destination, the alternates and the route are part of it.</p>
 
@@ -187,6 +189,7 @@
     </div>
 </footer>
 
+<script src="../js/guides-anim.js?v=1.0" defer></script>
 <script src="../js/langue-site.js?v=1.0" defer></script>
 </body>
 </html>

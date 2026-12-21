@@ -27,11 +27,12 @@
 <meta name="twitter:description" content="Apprenez à lire une prévision d'aérodrome TAF groupe par groupe, avec un exemple réel décodé ligne à ligne.">
 <meta name="twitter:image" content="https://prevol-vfr.fr/og-image.png">
 <link rel="icon" href="favicon.ico" type="image/x-icon">
+<link rel="preload" href="fonts/Archivo-400-700-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/DMSans-300-700-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="css/fonts.css?v=1.0">
 <link rel="stylesheet" href="css/chart.css?v=1.377">
 <link rel="stylesheet" href="css/pages.css?v=1.1">
-<link rel="stylesheet" href="css/guides.css?v=1.1">
+<link rel="stylesheet" href="css/guides.css?v=1.2">
 
 <script type="application/ld+json">
 {
@@ -99,8 +100,8 @@
            précédent dès que la prévision bascule, vérifiez donc l'heure d'émission
            avant le vol, comme pour tout message météo.</p>
         <figure class="gd-capture">
-            <img src="assets/guides/taf/graphique-taf.webp" width="766" height="819" loading="lazy" decoding="async" alt="Graphique du TAF de Lyon-Saint-Exupéry dans Prévol, une ligne par paramètre">
-            <figcaption><strong>Dans Prévol.</strong> Le TAF de Lyon en graphique : une ligne par paramètre, les périodes TEMPO et PROB dans leur couleur.</figcaption>
+            <div class="gd-vue"><img src="assets/guides/taf/graphique-taf.webp" width="766" height="819" loading="lazy" decoding="async" alt="Graphique du TAF de Lyon-Saint-Exupéry dans Prévol, une ligne par paramètre"><span class="repere" style="--x:23%;--y:9.2%;--i:0" aria-hidden="true">1</span><span class="repere" style="--x:55.7%;--y:22.5%;--i:1" aria-hidden="true">2</span><span class="repere" style="--x:59.5%;--y:34%;--i:2" aria-hidden="true">3</span><span class="repere" style="--x:92%;--y:23%;--i:3" aria-hidden="true">4</span></div>
+            <figcaption><strong>Dans Prévol.</strong> Le TAF de Lyon en graphique : une ligne par paramètre, les périodes TEMPO et PROB dans leur couleur.<ol class="gd-reperes"><li>L'heure d'émission du TAF</li><li>Le trait plein&nbsp;: les conditions prévues</li><li>En pointillés&nbsp;: TEMPO et PROB</li><li>Une autre couleur&nbsp;: la période suivante</li></ol></figcaption>
         </figure>
 
         <h2>Le message, groupe par groupe</h2>
@@ -252,6 +253,7 @@
     </div>
 </footer>
 
+<script src="js/guides-anim.js?v=1.0" defer></script>
 <script src="js/langue-site.js?v=1.0" defer></script>
 </body>
 </html>

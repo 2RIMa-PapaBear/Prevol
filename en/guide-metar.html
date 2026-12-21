@@ -27,11 +27,12 @@
 <meta name="twitter:description" content="Learn to decode any METAR group by group, with two real examples translated line by line.">
 <meta name="twitter:image" content="https://prevol-vfr.fr/og-image.png">
 <link rel="icon" href="../favicon.ico" type="image/x-icon">
+<link rel="preload" href="../fonts/Archivo-400-700-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="../fonts/DMSans-300-700-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="../css/fonts.css?v=1.0">
 <link rel="stylesheet" href="../css/chart.css?v=1.377">
 <link rel="stylesheet" href="../css/pages.css?v=1.1">
-<link rel="stylesheet" href="../css/guides.css?v=1.1">
+<link rel="stylesheet" href="../css/guides.css?v=1.2">
 
 <script type="application/ld+json">
 {
@@ -138,8 +139,8 @@
         <h2>What is a METAR?</h2>
         <p>The <strong>METAR</strong> (<em>METeorological Aerodrome Report</em>) is the official weather observation of an aerodrome, made by a ground station and published at fixed times: in France, usually every <strong>30 minutes</strong> for the larger airfields, every <strong>hour</strong> for the others. Between two reports, a <strong>SPECI</strong> (special observation) can come out if conditions change noticeably.</p>
         <figure class="gd-capture">
-            <img src="../assets/guides/metar/metar-le-touquet.webp" width="778" height="704" loading="lazy" decoding="async" alt="Le Touquet METAR (LFAT) in Prévol: the raw message, then wind, visibility, ceiling, temperature and QNH as a chart, with the Sun row">
-            <figcaption>Le Touquet's METAR in Prévol: the raw message at the top, then each parameter on the chart, with the Sun row marking sunrise and aeronautical night.</figcaption>
+            <div class="gd-vue"><img src="../assets/guides/metar/metar-le-touquet.webp" width="778" height="704" loading="lazy" decoding="async" alt="Le Touquet METAR (LFAT) in Prévol: the raw message, then wind, visibility, ceiling, temperature and QNH as a chart, with the Sun row"><span class="repere" style="--x:92%;--y:5.5%;--i:0" aria-hidden="true">1</span><span class="repere" style="--x:78%;--y:42%;--i:1" aria-hidden="true">2</span><span class="repere" style="--x:90%;--y:64.5%;--i:2" aria-hidden="true">3</span></div>
+            <figcaption>Le Touquet's METAR in Prévol: the raw message at the top, then each parameter on the chart, with the Sun row marking sunrise and aeronautical night.<ol class="gd-reperes"><li>The raw METAR</li><li>One line per parameter: wind, visibility, cloud, temperature, QNH</li><li>The Sun line: sunrise at 07:22Z</li></ol></figcaption>
         </figure>
         <p>It is a snapshot of the actual weather at the airfield. The forecast of how it will change is called the <a href="guide-taf.html">TAF</a>, and the two are read together at the briefing.</p>
 
@@ -340,6 +341,7 @@
 </footer>
 
 <script type="module" src="../js/metar-lecture-page.js?v=1.1"></script>
+<script src="../js/guides-anim.js?v=1.0" defer></script>
 <script src="../js/langue-site.js?v=1.0" defer></script>
 </body>
 </html>

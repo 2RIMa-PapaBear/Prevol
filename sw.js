@@ -129,6 +129,7 @@ const PRECACHE = [
     'js/go-nogo.js',
     'js/gps-vols.js',
     'js/gps.js',
+    'js/guides-anim.js',
     'js/icarus.js',
     'js/icones-prevol.js',
     'js/idb.js',

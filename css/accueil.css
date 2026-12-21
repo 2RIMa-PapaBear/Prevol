@@ -93,6 +93,8 @@ a { color: var(--bleu); }
 .legende { list-style: none; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 12px; margin: 14px 0 0; padding: 0; font-size: 14px; line-height: 1.4; color: var(--encre-2); }
 .legende li { display: flex; align-items: center; gap: 8px; }
 .legende i { position: static; flex: none; margin: 0; box-shadow: none; border: 0; width: 11px; height: 11px; }
+.indicatif { margin: 12px 0 0; padding: 10px 14px; border-left: 4px solid var(--ambre); background: var(--ambre-fond); color: var(--encre); font-size: 15px; font-weight: 600; line-height: 1.4; }
+.indicatif { margin: 12px 0 0; padding: 10px 14px; border-left: 4px solid var(--ambre); background: var(--ambre-fond); color: var(--encre); font-size: 15px; font-weight: 600; line-height: 1.4; }
 .france-source { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 4px 16px; margin: 6px 0 0; }
 .arret { padding: 6px 0; border: 0; background: none; font: inherit; font-weight: 600; color: var(--bleu); text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
 

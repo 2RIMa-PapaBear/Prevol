@@ -27,11 +27,12 @@
 <meta name="twitter:description" content="Route, weather, NOTAMs, nav log, fuel, weight and balance, performance and GO/NO-GO: the steps of a VFR flight in order.">
 <meta name="twitter:image" content="https://prevol-vfr.fr/og-image.png">
 <link rel="icon" href="../favicon.ico" type="image/x-icon">
+<link rel="preload" href="../fonts/Archivo-400-700-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="../fonts/DMSans-300-700-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="../css/fonts.css?v=1.0">
 <link rel="stylesheet" href="../css/chart.css?v=1.377">
 <link rel="stylesheet" href="../css/pages.css?v=1.1">
-<link rel="stylesheet" href="../css/guides.css?v=1.1">
+<link rel="stylesheet" href="../css/guides.css?v=1.2">
 
 <script type="application/ld+json">
 {
@@ -102,6 +103,7 @@
 
     <div class="gd-hero gd-bandeau">
         <img class="gd-bandeau-fond" src="../assets/guides/preparer-nav-vfr/bandeau.webp" width="1178" height="680" fetchpriority="high" decoding="async" alt="">
+        <svg class="gd-trace" viewBox="0 0 1178 680" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path pathLength="1" d="M386 318 L792 362"/></svg>
         <nav class="ariane" aria-label="Breadcrumb"><a href="index.html">Prévol</a><span aria-hidden="true">/</span><a href="index.html#guides">Guides</a><span aria-hidden="true">/</span><span aria-current="page">Preparing a VFR flight from A to Z</span></nav>
         <h1>Preparing a VFR flight from A to Z</h1>
         <p>A flight is prepared in an order that avoids doing the work twice: you do not work out the fuel before you know the wind, or the balance before you know the fuel. This is that order, with the guide that details each step.</p>
@@ -112,8 +114,8 @@
         <h2>The day before: feasibility</h2>
         <p>The day before, see whether the flight holds up. The general situation on the <a href="guide-temsi-wintem.html">TEMSI</a> and the <a href="guide-taf.html">TAFs</a> for the next day say whether the day is likely to be flyable. Check that the aircraft is available, how many hours are left before its next inspection and its papers, then your own situation: licence, medical, recent experience.</p>
         <figure class="gd-capture">
-            <img src="../assets/guides/preparer-nav-vfr/dossier-de-vol.webp" width="816" height="381" loading="lazy" decoding="async" alt="Prévol flight file for a flight from Biarritz to Pau">
-            <figcaption><strong>In Prévol.</strong> The Biarritz → Pau flight file: each tile covers one step of the preparation.</figcaption>
+            <div class="gd-vue"><img src="../assets/guides/preparer-nav-vfr/dossier-de-vol.webp" width="816" height="381" loading="lazy" decoding="async" alt="Prévol flight file for a flight from Biarritz to Pau"><span class="repere" style="--x:22%;--y:28%;--i:0" aria-hidden="true">1</span><span class="repere" style="--x:53%;--y:28%;--i:1" aria-hidden="true">2</span><span class="repere" style="--x:82%;--y:28%;--i:2" aria-hidden="true">3</span><span class="repere" style="--x:22%;--y:53.8%;--i:3" aria-hidden="true">4</span><span class="repere" style="--x:53%;--y:53.8%;--i:4" aria-hidden="true">5</span><span class="repere" style="--x:84%;--y:53.8%;--i:5" aria-hidden="true">6</span></div>
+            <figcaption><strong>In Prévol.</strong> The Biarritz → Pau flight file: each tile covers one step of the preparation.<ol class="gd-reperes"><li>Weather</li><li>NOTAM</li><li>VAC charts</li><li>Fuel</li><li>Runway performance</li><li>Mass and balance</li></ol></figcaption>
         </figure>
 
         <h2>The route and the airspace</h2>
@@ -178,6 +180,7 @@
     </div>
 </footer>
 
+<script src="../js/guides-anim.js?v=1.0" defer></script>
 <script src="../js/langue-site.js?v=1.0" defer></script>
 </body>
 </html>

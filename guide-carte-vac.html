@@ -27,11 +27,12 @@
 <meta name="twitter:description" content="La carte d'approche à vue lue page par page : fréquences, points d'entrée, tour de piste et consignes particulières.">
 <meta name="twitter:image" content="https://prevol-vfr.fr/og-image.png">
 <link rel="icon" href="favicon.ico" type="image/x-icon">
+<link rel="preload" href="fonts/Archivo-400-700-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/DMSans-300-700-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="css/fonts.css?v=1.0">
 <link rel="stylesheet" href="css/chart.css?v=1.377">
 <link rel="stylesheet" href="css/pages.css?v=1.1">
-<link rel="stylesheet" href="css/guides.css?v=1.1">
+<link rel="stylesheet" href="css/guides.css?v=1.2">
 
 <script type="application/ld+json">
 {
@@ -77,6 +78,7 @@
 
     <div class="gd-hero gd-bandeau">
         <img class="gd-bandeau-fond" src="assets/guides/carte-vac/bandeau.webp" width="1178" height="680" fetchpriority="high" decoding="async" alt="">
+        <svg class="gd-trace" viewBox="0 0 1178 680" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path pathLength="1" d="M627 216 L452 338 L452 346 L452 350 L452 354 L453 358 L453 362 L454 367 L455 371 L456 375 L457 379 L458 383 L459 387 L461 391 L463 395 L464 399 L466 403 L470 410 L473 414 L477 421 L480 424 L483 427 L486 430 L491 436 L495 439 L498 442 L501 445 L508 450 L515 454 L519 456 L526 460 L530 462 L534 464 L538 465 L542 466 L688 283 Z"/></svg>
         <nav class="ariane" aria-label="Fil d'Ariane"><a href="accueil.html">Prévol</a><span aria-hidden="true">/</span><a href="accueil.html#guides">Guides</a><span aria-hidden="true">/</span><span aria-current="page">Lire une carte VAC et préparer son arrivée</span></nav>
         <h1>Lire une carte VAC et préparer son arrivée</h1>
         <p>Arriver sur un terrain inconnu sans avoir lu sa carte VAC, c'est découvrir le tour de piste
@@ -92,8 +94,8 @@
            Aéronautique, elle est <strong>mise à jour régulièrement</strong> : utilisez toujours
            l'édition en vigueur, jamais une impression gardée d'une année sur l'autre.</p>
         <figure class="gd-capture">
-            <img src="assets/guides/carte-vac/vac-annecy.webp" width="1296" height="900" loading="lazy" decoding="async" alt="Carte VAC d'Annecy-Mont-Blanc ouverte dans Prévol">
-            <figcaption>La carte VAC d'Annecy ouverte depuis Prévol, sans quitter la préparation.</figcaption>
+            <div class="gd-vue"><img src="assets/guides/carte-vac/vac-annecy.webp" width="1296" height="900" loading="lazy" decoding="async" alt="Carte VAC d'Annecy-Mont-Blanc ouverte dans Prévol"><span class="repere" style="--x:55%;--y:7%;--i:0" aria-hidden="true">1</span><span class="repere" style="--x:72.5%;--y:20%;--i:1" aria-hidden="true">2</span><span class="repere" style="--x:31%;--y:25%;--i:2" aria-hidden="true">3</span><span class="repere" style="--x:70.5%;--y:41.9%;--i:3" aria-hidden="true">4</span></div>
+            <figcaption>La carte VAC d'Annecy ouverte depuis Prévol, sans quitter la préparation.<ol class="gd-reperes"><li>La carte compte dix pages, feuilletées sans quitter Prévol</li><li>L'altitude du terrain&nbsp;: 1 521 ft</li><li>Les fréquences&nbsp;: FIS, approche, tour</li><li>Un point de report, NE</li></ol></figcaption>
         </figure>
         <p>Elle se compose en général de plusieurs pages : une carte d'<strong>approche à vue</strong>,
            une carte d'<strong>atterrissage à vue</strong>, et des pages de texte pour les consignes.</p>
@@ -292,6 +294,7 @@
     </div>
 </footer>
 
+<script src="js/guides-anim.js?v=1.0" defer></script>
 <script src="js/langue-site.js?v=1.0" defer></script>
 </body>
 </html>

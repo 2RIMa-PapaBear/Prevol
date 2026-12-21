@@ -27,11 +27,12 @@
 <meta name="twitter:description" content="Modes A, C and S, codes 7000, 7600, 7700 and 7500 and TMZ: what to set and when.">
 <meta name="twitter:image" content="https://prevol-vfr.fr/og-image.png">
 <link rel="icon" href="../favicon.ico" type="image/x-icon">
+<link rel="preload" href="../fonts/Archivo-400-700-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="../fonts/DMSans-300-700-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="../css/fonts.css?v=1.0">
 <link rel="stylesheet" href="../css/chart.css?v=1.377">
 <link rel="stylesheet" href="../css/pages.css?v=1.1">
-<link rel="stylesheet" href="../css/guides.css?v=1.1">
+<link rel="stylesheet" href="../css/guides.css?v=1.2">
 
 <script type="application/ld+json">
 {
@@ -102,6 +103,7 @@
 
     <div class="gd-hero gd-bandeau">
         <img class="gd-bandeau-fond" src="../assets/guides/transpondeur/bandeau.webp" width="1178" height="680" fetchpriority="high" decoding="async" alt="">
+        <svg class="gd-trace" viewBox="0 0 1178 680" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path pathLength="1" d="M510 260 L527 379 L550 398 L555 397 L560 397 L565 397 L570 397 L553 261 Z"/></svg>
         <nav class="ariane" aria-label="Breadcrumb"><a href="index.html">Prévol</a><span aria-hidden="true">/</span><a href="index.html#guides">Guides</a><span aria-hidden="true">/</span><span aria-current="page">Setting your transponder: modes and codes</span></nav>
         <h1>Setting your transponder: modes and codes</h1>
         <p>The transponder answers radars with a code and, depending on its mode, the aircraft's altitude. It is what makes you visible on the controller's screen and in other aircraft's collision avoidance systems.</p>
@@ -118,8 +120,8 @@
         </table>
         <p>On the unit, the usual positions are STBY (on but silent), ON (mode A) and ALT (mode C or S with altitude). In flight, you are on ALT unless ATC asks otherwise. On the ground, depending on the aerodrome, you switch to ALT when lining up or as soon as you taxi: the VAC chart or the AIP says which.</p>
         <figure class="gd-capture">
-            <img src="../assets/guides/transpondeur/fiche-zone.webp" width="633" height="353" loading="lazy" decoding="async" alt="Montélimar TMZ sheet in Prévol: class E, from FL055 to FL115, active day and night">
-            <figcaption><strong>In Prévol.</strong> A click on the map opens the sheet of the zone: here the Montélimar TMZ, where a transponder is mandatory from FL055 to FL115.</figcaption>
+            <div class="gd-vue"><img src="../assets/guides/transpondeur/fiche-zone.webp" width="633" height="353" loading="lazy" decoding="async" alt="Montélimar TMZ sheet in Prévol: class E, from FL055 to FL115, active day and night"><span class="repere" style="--x:55%;--y:18.8%;--i:0" aria-hidden="true">1</span><span class="repere" style="--x:53%;--y:52%;--i:1" aria-hidden="true">2</span><span class="repere" style="--x:94%;--y:74%;--i:2" aria-hidden="true">3</span></div>
+            <figcaption><strong>In Prévol.</strong> A click on the map opens the sheet of the zone: here the Montélimar TMZ, where a transponder is mandatory from FL055 to FL115.<ol class="gd-reperes"><li>Type and class: TMZ, class E</li><li>Hours: H24</li><li>From FL055 to FL115</li></ol></figcaption>
         </figure>
 
         <h2>The codes to know</h2>
@@ -177,6 +179,7 @@
     </div>
 </footer>
 
+<script src="../js/guides-anim.js?v=1.0" defer></script>
 <script src="../js/langue-site.js?v=1.0" defer></script>
 </body>
 </html>

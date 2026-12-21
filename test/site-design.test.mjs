@@ -26,7 +26,7 @@ test('guides.css : règles téléphone, pas de thème sombre', () => {
 test('guide pilote : bandeau de carte et capture légendée', () => {
     const html = lire('guide-espaces-aeriens.html');
     assert.match(html, /<img class="gd-bandeau-fond" src="assets\/guides\/espaces-aeriens\/bandeau\.webp"[^>]* alt=""/);
-    assert.match(html, /<figure class="gd-capture">\s*<img [^>]*src="assets\/guides\/espaces-aeriens\/[^"]+\.webp"[^>]*alt="[^"]+"[^>]*>\s*<figcaption>/);
+    assert.match(html, /<figure class="gd-capture">\s*<div class="gd-vue"><img [^>]*src="assets\/guides\/espaces-aeriens\/[^"]+\.webp"[^>]*alt="[^"]+"[^>]*>(?:<span class="repere"[^>]*>\d+<\/span>)+<\/div>\s*<figcaption>/);
 });
 
 test('captures des guides : fichiers présents et légers', () => {
@@ -194,7 +194,18 @@ test('chaque guide : bandeau de carte et capture légendée', () => {
     for (const g of GUIDES) {
         const html = lire(g);
         assert.match(html, /<div class="gd-hero gd-bandeau">\s*<img class="gd-bandeau-fond" [^>]*alt="">/, `${g} : bandeau`);
-        assert.match(html, /<figure class="gd-capture">\s*<img [^>]*loading="lazy"[^>]*alt="[^"]+">\s*<figcaption>[^]{20,}?<\/figcaption>/, `${g} : capture`);
+        assert.match(html, /<figure class="gd-capture">\s*<div class="gd-vue"><img [^>]*loading="lazy"[^>]*alt="[^"]+">[^]*?<\/div>\s*<figcaption>[^]{20,}?<\/figcaption>/, `${g} : capture`);
+        const vue = html.match(/<div class="gd-vue">([^]*?)<\/div>/)[1];
+        const reperes = [...vue.matchAll(/<span class="repere" style="--x:([\d.]+)%;--y:([\d.]+)%;--i:(\d+)" aria-hidden="true">(\d+)<\/span>/g)];
+        const legende = html.match(/<ol class="gd-reperes">([^]*?)<\/ol>/);
+        assert.ok(reperes.length >= 2 && legende, `${g} : repères de la capture`);
+        assert.equal((legende[1].match(/<li>/g) || []).length, reperes.length, `${g} : une ligne de légende par repère`);
+        reperes.forEach(([, x, y, i, n], k) => {
+            assert.ok(+x >= 0 && +x <= 100 && +y >= 0 && +y <= 100, `${g} : repère ${n} hors de l'image`);
+            assert.equal(+n, k + 1);
+            assert.equal(+i, k);
+        });
+        assert.match(html, /<script src="(?:\.\.\/)?js\/guides-anim\.js\?v=[\d.]+" defer><\/script>/, `${g} : animation des captures`);
     }
 });
 
@@ -218,4 +229,35 @@ test('notices FR et EN : même présentation que les guides, même plan dans les
         plan[n] = [...html.matchAll(/<(h[234]|table|details|figure)\b/g)].map(m => m[1]).join(' ');
     }
     assert.equal(plan['notice-fr.html'], plan['notice-en.html']);
+});
+
+test('guides EN : mêmes repères que les guides FR, légendes traduites', () => {
+    for (const g of GUIDES) {
+        const fr = lire(g), en = lire(`en/${g}`);
+        const pos = (h) => [...h.matchAll(/<span class="repere" style="([^"]+)"/g)].map(m => m[1]).join(' ');
+        assert.equal(pos(en), pos(fr), `${g} : repères`);
+        const lignes = (h) => [...(h.match(/<ol class="gd-reperes">([^]*?)<\/ol>/)?.[1] ?? '').matchAll(/<li>([^<]+)<\/li>/g)].map(m => m[1]);
+        assert.equal(lignes(en).length, lignes(fr).length, `${g} : légende EN`);
+        assert.notDeepEqual(lignes(en), lignes(fr), `${g} : légende EN non traduite`);
+    }
+});
+
+test('bandeaux des guides : tracé sous le voile, mouvement coupé si les animations sont réduites', () => {
+    const css = lire('css/guides.css');
+    const anim = css.slice(css.indexOf('@media (prefers-reduced-motion: no-preference)'));
+    assert.match(anim, /\.gd-bandeau-fond, \.gd-trace \{ animation: gd-derive 5s/);
+    assert.doesNotMatch(css.slice(0, css.indexOf('@media (prefers-reduced-motion: no-preference)')), /animation:/);
+    for (const g of GUIDES) {
+        const t = lire(g).match(/<svg class="gd-trace" viewBox="0 0 1178 680" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path pathLength="1" d="M[\d -]+(?: L[\d -]+)+(?: Z)?"\/><\/svg>/);
+        if (t) assert.ok(lire(`en/${g}`).includes(t[0]), `${g} : tracé EN`);
+    }
+});
+
+test('accueil FR et EN : mention « à titre indicatif » près de la carte et de la check-list', () => {
+    for (const [p, t] of [['accueil.html', 'Données fournies à titre indicatif&nbsp;: ne pas les utiliser pour un vol réel.'], ['en/index.html', 'Data for information only: do not use it for a real flight.']]) {
+        const html = lire(p);
+        assert.equal(html.split(`<p class="indicatif">${t}</p>`).length - 1, 2, p);
+        const v = html.indexOf('id="verifs"');
+        assert.ok(html.indexOf('class="indicatif"') < v && html.indexOf('class="indicatif"', v) > v, `${p} : place`);
+    }
 });

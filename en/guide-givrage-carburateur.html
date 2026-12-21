@@ -27,11 +27,12 @@
 <meta name="twitter:description" content="Why it appears even in mild weather, how to spot it and how to use carburettor heat.">
 <meta name="twitter:image" content="https://prevol-vfr.fr/og-image.png">
 <link rel="icon" href="../favicon.ico" type="image/x-icon">
+<link rel="preload" href="../fonts/Archivo-400-700-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="../fonts/DMSans-300-700-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="../css/fonts.css?v=1.0">
 <link rel="stylesheet" href="../css/chart.css?v=1.377">
 <link rel="stylesheet" href="../css/pages.css?v=1.1">
-<link rel="stylesheet" href="../css/guides.css?v=1.1">
+<link rel="stylesheet" href="../css/guides.css?v=1.2">
 
 <script type="application/ld+json">
 {
@@ -129,8 +130,8 @@
         </table>
         <p>This chart is meant to raise awareness and does not take the engine into account. The BEA, in its December 2023 study on piston engine icing, notes that the real risk of recent installations is generally much lower, and that the measured cooling varies a lot from one aircraft to another.</p>
         <figure class="gd-capture">
-            <img src="../assets/guides/givrage-carburateur/diagramme-givrage.webp" width="616" height="670" loading="lazy" decoding="async" alt="Prévol carburettor icing chart, with the temperature and dew point of the METAR">
-            <figcaption><strong>In Prévol.</strong> Today's point placed on the EASA chart, from the temperature and dew point of the METAR.</figcaption>
+            <div class="gd-vue"><img src="../assets/guides/givrage-carburateur/diagramme-givrage.webp" width="616" height="670" loading="lazy" decoding="async" alt="Prévol carburettor icing chart, with the temperature and dew point of the METAR"><span class="repere" style="--x:71.5%;--y:13%;--i:0" aria-hidden="true">1</span><span class="repere" style="--x:57.5%;--y:17%;--i:1" aria-hidden="true">2</span><span class="repere" style="--x:44%;--y:25%;--i:2" aria-hidden="true">3</span><span class="repere" style="--x:51.3%;--y:49%;--i:3" aria-hidden="true">4</span></div>
+            <figcaption><strong>In Prévol.</strong> Today's point placed on the EASA chart, from the temperature and dew point of the METAR.<ol class="gd-reperes"><li>Temperature +10 °C and dew point +6 °C, read from the METAR</li><li>The verdict: severe icing at any power</li><li>The four zones of the chart</li><li>The point of the day, in the blue zone</li></ol></figcaption>
         </figure>
 
         <h2>The symptoms</h2>
@@ -180,6 +181,7 @@
     </div>
 </footer>
 
+<script src="../js/guides-anim.js?v=1.0" defer></script>
 <script src="../js/langue-site.js?v=1.0" defer></script>
 </body>
 </html>

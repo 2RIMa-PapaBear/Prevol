@@ -27,11 +27,12 @@
 <meta name="twitter:description" content="Préparer un vol ULM en France : VFR de jour, réserve de 15 minutes, masse et centrage, équipements et documents à bord, avec les paragraphes de l'arrêté.">
 <meta name="twitter:image" content="https://prevol-vfr.fr/og-image.png">
 <link rel="icon" href="favicon.ico" type="image/x-icon">
+<link rel="preload" href="fonts/Archivo-400-700-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/DMSans-300-700-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="css/fonts.css?v=1.0">
 <link rel="stylesheet" href="css/chart.css?v=1.377">
 <link rel="stylesheet" href="css/pages.css?v=1.1">
-<link rel="stylesheet" href="css/guides.css?v=1.1">
+<link rel="stylesheet" href="css/guides.css?v=1.2">
 
 <script type="application/ld+json">
 {
@@ -112,6 +113,7 @@
 
     <div class="gd-hero gd-bandeau">
         <img class="gd-bandeau-fond" src="assets/guides/vol-ulm/bandeau.webp" width="1178" height="680" fetchpriority="high" decoding="async" alt="">
+        <svg class="gd-trace" viewBox="0 0 1178 680" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path pathLength="1" d="M761 363 L417 317"/></svg>
         <nav class="ariane" aria-label="Fil d'Ariane"><a href="accueil.html">Prévol</a><span aria-hidden="true">/</span><a href="accueil.html#guides">Guides</a><span aria-hidden="true">/</span><span aria-current="page">Préparer un vol ULM</span></nav>
         <h1>Préparer un vol ULM</h1>
         <p>L'ULM a son propre texte&nbsp;: l'arrêté du 17 février 2025. Ce guide suit l'ordre de la préparation
@@ -153,8 +155,8 @@
            restante se vérifie à intervalles réguliers (4.1.3).</p>
         <div class="gd-code">ULM à 16 L/h&nbsp;: 15 min de réserve = 16 × 15 / 60 = 4 L</div>
         <figure class="gd-capture">
-            <img src="assets/guides/vol-ulm/carburant-ulm.webp" width="778" height="102" loading="lazy" decoding="async" alt="Bilan carburant d'un ULM dans Prévol : trajet 8,1 L, roulage et intégration 4 L, réserve de 15 minutes 4 L, total 16,1 L">
-            <figcaption>Le Mans → Laval dans Prévol, avec un ULM réglé à 90&nbsp;kt et 16&nbsp;L/h. Ce sont des valeurs d'exemple&nbsp;: prenez celles de votre manuel.</figcaption>
+            <div class="gd-vue"><img src="assets/guides/vol-ulm/carburant-ulm.webp" width="778" height="102" loading="lazy" decoding="async" alt="Bilan carburant d'un ULM dans Prévol : trajet 8,1 L, roulage et intégration 4 L, réserve de 15 minutes 4 L, total 16,1 L"><span class="repere" style="--x:21.5%;--y:42%;--i:0" aria-hidden="true">1</span><span class="repere" style="--x:46.5%;--y:42%;--i:1" aria-hidden="true">2</span><span class="repere" style="--x:71%;--y:42%;--i:2" aria-hidden="true">3</span><span class="repere" style="--x:96%;--y:42%;--i:3" aria-hidden="true">4</span></div>
+            <figcaption>Le Mans → Laval dans Prévol, avec un ULM réglé à 90&nbsp;kt et 16&nbsp;L/h. Ce sont des valeurs d'exemple&nbsp;: prenez celles de votre manuel.<ol class="gd-reperes"><li>Le trajet&nbsp;: 8,1 L</li><li>Le roulage et l'intégration&nbsp;: 4 L</li><li>La réserve de 15 min&nbsp;: 4 L</li><li>Le total&nbsp;: 16,1 L</li></ol></figcaption>
         </figure>
         <p>L'avitaillement se fait moteur arrêté, et sans passager à bord ni en train d'embarquer ou de débarquer (4.1.2).</p>
 
@@ -247,6 +249,7 @@
     </div>
 </footer>
 
+<script src="js/guides-anim.js?v=1.0" defer></script>
 <script src="js/langue-site.js?v=1.0" defer></script>
 </body>
 </html>

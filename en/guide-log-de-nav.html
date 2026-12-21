@@ -27,11 +27,12 @@
 <meta name="twitter:description" content="The full method for the VFR nav log: track, drift, heading, groundspeed, estimated time and safety altitude, with a worked example.">
 <meta name="twitter:image" content="https://prevol-vfr.fr/og-image.png">
 <link rel="icon" href="../favicon.ico" type="image/x-icon">
+<link rel="preload" href="../fonts/Archivo-400-700-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="../fonts/DMSans-300-700-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="../css/fonts.css?v=1.0">
 <link rel="stylesheet" href="../css/chart.css?v=1.377">
 <link rel="stylesheet" href="../css/pages.css?v=1.1">
-<link rel="stylesheet" href="../css/guides.css?v=1.1">
+<link rel="stylesheet" href="../css/guides.css?v=1.2">
 
 <script type="application/ld+json">
 {
@@ -110,6 +111,7 @@
 
     <div class="gd-hero gd-bandeau">
         <img class="gd-bandeau-fond" src="../assets/guides/log-de-nav/bandeau.webp" width="1178" height="680" fetchpriority="high" decoding="async" alt="">
+        <svg class="gd-trace" viewBox="0 0 1178 680" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path pathLength="1" d="M356 642 L822 35"/></svg>
         <nav class="ariane" aria-label="Breadcrumb"><a href="index.html">Prévol</a><span aria-hidden="true">/</span><a href="index.html#guides">Guides</a><span aria-hidden="true">/</span><span aria-current="page">Preparing and filling in your VFR nav log</span></nav>
         <h1>Preparing and filling in your VFR nav log</h1>
         <p>The nav log is the running sheet of a visual flight: for each leg, the heading to hold, the time to expect, the altitude to keep. Prepared well on the ground, it frees your mind in flight. The method follows, step by step, with a worked example.</p>
@@ -120,8 +122,8 @@
         <h2>What is a nav log for?</h2>
         <p>In dead reckoning, the pilot flies a <strong>heading</strong> for a <strong>time</strong> and checks that they arrive at the planned point. For each leg between two turning points, the log brings together everything needed to do so without calculating in flight:</p>
         <figure class="gd-capture">
-            <img src="../assets/guides/log-de-nav/calcul-navigation.webp" width="816" height="900" loading="lazy" decoding="async" alt="Navigation calculation from Rennes to Caen in Prévol: headings, distances and times by leg">
-            <figcaption><strong>In Prévol.</strong> Rennes → Caen in the nav calculation: heading, distance, time and altitude for each leg.</figcaption>
+            <div class="gd-vue"><img src="../assets/guides/log-de-nav/calcul-navigation.webp" width="816" height="900" loading="lazy" decoding="async" alt="Navigation calculation from Rennes to Caen in Prévol: headings, distances and times by leg"><span class="repere" style="--x:75%;--y:33%;--i:0" aria-hidden="true">1</span><span class="repere" style="--x:24%;--y:44.8%;--i:1" aria-hidden="true">2</span><span class="repere" style="--x:70%;--y:44.8%;--i:2" aria-hidden="true">3</span><span class="repere" style="--x:94%;--y:55.1%;--i:3" aria-hidden="true">4</span></div>
+            <figcaption><strong>In Prévol.</strong> Rennes → Caen in the nav calculation: heading, distance, time and altitude for each leg.<ol class="gd-reperes"><li>Magnetic heading: 035°</li><li>Wind at 2,500 ft: 222° / 22 kt</li><li>Groundspeed, 126 kt, and flight time, 40 min</li><li>Fuel required: 51.6 L</li></ol></figcaption>
         </figure>
         <ul>
             <li>the <strong>track</strong> and the <strong>heading</strong> to steer, corrected for wind;</li>
@@ -379,6 +381,7 @@
     </div>
 </footer>
 
+<script src="../js/guides-anim.js?v=1.0" defer></script>
 <script src="../js/langue-site.js?v=1.0" defer></script>
 </body>
 </html>

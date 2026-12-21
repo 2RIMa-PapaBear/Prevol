@@ -27,11 +27,12 @@
 <meta name="twitter:description" content="Ligne Q, champs A à G, heures UTC et zones activées : le NOTAM décodé champ par champ, avec deux exemples et ceux à ne pas rater en VFR.">
 <meta name="twitter:image" content="https://prevol-vfr.fr/og-image.png">
 <link rel="icon" href="favicon.ico" type="image/x-icon">
+<link rel="preload" href="fonts/Archivo-400-700-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/DMSans-300-700-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="css/fonts.css?v=1.0">
 <link rel="stylesheet" href="css/chart.css?v=1.377">
 <link rel="stylesheet" href="css/pages.css?v=1.1">
-<link rel="stylesheet" href="css/guides.css?v=1.1">
+<link rel="stylesheet" href="css/guides.css?v=1.2">
 
 <script type="application/ld+json">
 {
@@ -77,6 +78,7 @@
 
     <div class="gd-hero gd-bandeau">
         <img class="gd-bandeau-fond" src="assets/guides/notam/bandeau.webp" width="1178" height="680" fetchpriority="high" decoding="async" alt="">
+        <svg class="gd-trace" viewBox="0 0 1178 680" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path pathLength="1" d="M639 222 L539 458"/></svg>
         <nav class="ariane" aria-label="Fil d'Ariane"><a href="accueil.html">Prévol</a><span aria-hidden="true">/</span><a href="accueil.html#guides">Guides</a><span aria-hidden="true">/</span><span aria-current="page">Lire et décoder un NOTAM</span></nav>
         <h1>Lire et décoder un NOTAM</h1>
         <p>Un NOTAM est écrit pour les machines autant que pour les pilotes&nbsp;: abréviations, codes et heures UTC. Une fois la structure connue, chaque NOTAM se lit en quelques secondes, et le tri entre ce qui touche votre nav et le reste devient rapide.</p>
@@ -87,8 +89,8 @@
         <h2>Ce qu'est un NOTAM</h2>
         <p>Un NOTAM (Notice To Air Missions) signale un changement temporaire&nbsp;: piste fermée, zone réglementée activée, grue près d'un terrain, balise en panne, fréquence modifiée. Les changements plus longs et préparés à l'avance passent en supplément à l'AIP (SUP AIP), qui se consulte au même endroit.</p>
         <figure class="gd-capture">
-            <img src="assets/guides/notam/dossier-notam.webp" width="816" height="700" loading="lazy" decoding="async" alt="Dossier NOTAM de la route Strasbourg Colmar dans Prévol">
-            <figcaption>Les NOTAM de la route Strasbourg → Colmar, triés par Prévol.</figcaption>
+            <div class="gd-vue"><img src="assets/guides/notam/dossier-notam.webp" width="816" height="700" loading="lazy" decoding="async" alt="Dossier NOTAM de la route Strasbourg Colmar dans Prévol"><span class="repere" style="--x:58%;--y:14.3%;--i:0" aria-hidden="true">1</span><span class="repere" style="--x:41%;--y:33.2%;--i:1" aria-hidden="true">2</span><span class="repere" style="--x:41%;--y:80%;--i:2" aria-hidden="true">3</span><span class="repere" style="--x:46%;--y:96%;--i:3" aria-hidden="true">4</span></div>
+            <figcaption>Les NOTAM de la route Strasbourg → Colmar, triés par Prévol.<ol class="gd-reperes"><li>Le trajet et le couloir étudiés</li><li>Le NOTAM critique&nbsp;: terrain de Colmar fermé</li><li>Le tri par catégorie, au départ, en route et à l'arrivée</li><li>Les NOTAM cochés partent dans le dossier PDF</li></ol></figcaption>
         </figure>
         <p>La règle <strong>SERA.2010 b)</strong> demande au commandant de bord de prendre connaissance, avant le vol, de tous les renseignements disponibles utiles au vol prévu. Les NOTAM de l'aérodrome de départ, de destination, des dégagements et de la route en font partie.</p>
 
@@ -168,6 +170,7 @@ F) SFC G) 4500FT AMSL</div>
     </div>
 </footer>
 
+<script src="js/guides-anim.js?v=1.0" defer></script>
 <script src="js/langue-site.js?v=1.0" defer></script>
 </body>
 </html>
