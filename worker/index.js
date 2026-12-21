@@ -57,23 +57,33 @@ export const RELANCE_AMONT_MS = 800;
 export function fetchEnDouble(url, init = {}, { delaiMs = RELANCE_AMONT_MS, appeler = (u, i) => fetch(u, { ...i, signal: i.signal }) } = {}) {
     return new Promise((resoudre, rejeter) => {
         const controles = [];
-        let fini = false, echecs = 0, premiereErreur = null, minuteur = null;
+        let fini = false, echecs = 0, premiereErreur = null, reponseEnErreur = null, minuteur = null;
         const terminer = () => { fini = true; clearTimeout(minuteur); };
+        const echec = () => {
+            echecs++;
+            if (init.signal?.aborted || echecs >= 2) {
+                terminer();
+                if (reponseEnErreur) resoudre(reponseEnErreur);
+                else rejeter(premiereErreur);
+            } else if (controles.length < 2) {
+                clearTimeout(minuteur);
+                lancer();
+            }
+        };
         const lancer = () => {
             const controle = new AbortController();
             controles.push(controle);
             const signal = init.signal ? AbortSignal.any([init.signal, controle.signal]) : controle.signal;
             appeler(url, { ...init, signal }).then((reponseAmont) => {
                 if (fini) return;
+                if (reponseAmont.status >= 500) { reponseEnErreur ??= reponseAmont; echec(); return; }
                 terminer();
                 controles.forEach(c => { if (c !== controle) c.abort(); });
                 resoudre(reponseAmont);
             }, (e) => {
                 if (fini) return;
                 premiereErreur ??= e;
-                echecs++;
-                if (init.signal?.aborted || echecs >= 2) { terminer(); rejeter(premiereErreur); }
-                else if (controles.length < 2) { clearTimeout(minuteur); lancer(); }
+                echec();
             });
         };
         lancer();

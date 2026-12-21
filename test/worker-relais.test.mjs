@@ -254,7 +254,7 @@ test('relais NOTAM : vol direct, SOFIA en échec deux fois puis rétabli → dos
 const { fetchEnDouble, RELANCE_AMONT_MS } = await import('../worker/index.js');
 const attendre = (ms) => new Promise(r => setTimeout(r, ms));
 // Amont simulé : chaque appel répond après le délai donné (null : jamais), ou échoue ; il s'arrête si on l'annule.
-function amontLent(delais) {
+function amontLent(delais, statuts = []) {
     const appels = [];
     const appeler = (url, init) => new Promise((ok, ko) => {
         const n = appels.length, d = delais[n];
@@ -262,7 +262,7 @@ function amontLent(delais) {
         appels.push(appel);
         init.signal?.addEventListener('abort', () => { appel.annule = true; ko(init.signal.reason); });
         if (d === 'erreur') ko(new TypeError('réseau'));
-        else if (d != null) setTimeout(() => ok(new Response(`réponse ${n + 1}`)), d);
+        else if (d != null) setTimeout(() => ok(new Response(`réponse ${n + 1}`, { status: statuts[n] ?? 200 })), d);
     });
     return { appels, appeler };
 }
@@ -319,4 +319,34 @@ test('relais GET : la deuxième demande ne vaut que pour aviationweather, pas po
         await worker.fetch(relais(METAR), {}, env.ctx);
         assert.equal(env.appels.length, 3);
     } finally { env.restaurer(); }
+});
+
+test('relais météo : une erreur 502 arrivée la première n\'est pas servie si l\'autre demande aboutit', async () => {
+    const a = amontLent([2000, 100], [200, 502]);
+    const r = await fetchEnDouble(METAR, {}, { appeler: a.appeler });
+    assert.equal(r.status, 200);
+    assert.equal(await r.text(), 'réponse 1');
+    assert.equal(a.appels.length, 2);
+});
+
+test('relais météo : une erreur 502 rapide fait partir la deuxième demande aussitôt', async () => {
+    const a = amontLent([50, 100], [502, 200]);
+    const r = await fetchEnDouble(METAR, {}, { appeler: a.appeler, delaiMs: 60000 });
+    assert.equal(await r.text(), 'réponse 2');
+});
+
+test('relais météo : deux erreurs, ou une erreur 502 puis un échec réseau : la réponse en erreur est rendue, sans troisième demande', async () => {
+    const a = amontLent([50, 50], [502, 503]);
+    assert.equal((await fetchEnDouble(METAR, {}, { appeler: a.appeler })).status, 502);
+    assert.equal(a.appels.length, 2);
+    const b = amontLent([50, 'erreur'], [502]);
+    assert.equal((await fetchEnDouble(METAR, {}, { appeler: b.appeler })).status, 502);
+});
+
+test('relais météo : une réponse 429 ou 404 est servie telle quelle, sans deuxième demande', async () => {
+    for (const statut of [429, 404]) {
+        const a = amontLent([50, 50], [statut, 200]);
+        assert.equal((await fetchEnDouble(METAR, {}, { appeler: a.appeler })).status, statut);
+        assert.equal(a.appels.length, 1);
+    }
 });
