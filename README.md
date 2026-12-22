@@ -419,6 +419,7 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 ## Journal des versions
 <!-- Journal régénéré automatiquement par scripts/update-docs.mjs à chaque `npm run pub`. -->
 <!-- debut journal -->
+- **2026-12-23** — Carte : le tracé du plan de vol passe au-dessus des itinéraires VFR
 - **2026-12-23** — Vol de nuit : hauteur minimale à 8 km, plan de vol et altitudes à garder contrôlés dans le calcul de navigation De nuit, la croisière est…
 - **2026-12-22** — Mise à jour : une version ne s'installe que si tous ses fichiers vont ensemble
 - **2026-12-22** — Verdict : plus de GO quand la longueur de piste est inconnue
@@ -433,9 +434,8 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 - **2026-12-22** — Verdict : plus de GO quand la densité-altitude et le décollage n'ont pas pu être vérifiés
 - **2026-12-22** — Déclinaison, plafond ou visibilité inconnus : plus de valeur fausse ni de verdict rassurant à tort
 - **2026-12-22** — Ouverture de l'appli : le verdict GO/NO-GO s'affiche avec la rose des vents, la page ne saute plus
-- **2026-12-22** — Annonce de la semaine : vent mesuré et vent prévu sur les terrains sans METAR
 <!-- fin journal -->
-<!-- docs:lastSha=7a8f32e368f5c240f5114b8a593ebafe98fac94b -->
+<!-- docs:lastSha=1cc2f025eeec341be7b2efebf1f722779abc64ea -->
 
 
 

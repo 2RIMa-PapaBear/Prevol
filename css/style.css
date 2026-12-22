@@ -1085,7 +1085,7 @@ body.mode-local #alternates-container { display: none !important; }
     text-shadow: 0 0 2px var(--blanc), 0 0 2px var(--blanc), 0 0 3px var(--blanc), 0 0 3px var(--blanc);
 }
 /* Route au crayon de bois : grain du papier et bord tremblé (filtre SVG posé par route-weather.js). */
-.leaflet-overlay-pane path.route-crayon { filter: url(#prevol-crayon); }
+.leaflet-pane path.route-crayon { filter: url(#prevol-crayon); }
 .route-chev { display: block; margin: -7px 0 0 -7px; transform-origin: 7px 7px; }
 .siv-lab {
     position: absolute; left: 0; top: 0; transform-origin: 0 0;

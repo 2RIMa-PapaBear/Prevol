@@ -213,7 +213,7 @@ export function mountCircuitVacButton(row, ctx) {
 
     const allSt = { layer: null, imgs: new Map(), pending: new Set() };
 
-    // Première couche au-dessus du fond de carte : radar (300), espaces aériens et route (overlayPane 400),
+    // Première couche au-dessus du fond de carte : radar (300), espaces aériens (overlayPane 400), route (450),
     // puis repères passent tous devant la page VAC. Le z-index ne compte que dans rotatePane (leaflet-rotate),
     // qui porte le fond de carte (tilePane 200) : hors de ce panneau, 250 passerait sous le fond.
     function _imgPane(map) {

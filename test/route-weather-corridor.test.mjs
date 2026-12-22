@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { _distToRouteNm, vitesseSolBranche } from '../js/route-weather.js';
+import fs from 'node:fs';
+import { _distToRouteNm, vitesseSolBranche, panneauRoute, PANNEAU_ROUTE } from '../js/route-weather.js';
 import { graduationsTemps, placesChevron, graduationsMinutes, branchesRepassees, rayonCercles, segmentHorsCercles, contourCercle } from '../js/geo.js';
 
 const NM_PER_DEG_LAT = 60;
@@ -9,6 +10,22 @@ const ROUTE_NS = [[47, -3, 'CCCC'], [49, -3, 'DDDD']];
 const ROUTE_EW_1DEG = [[47, -1.5, 'AAAA'], [47, -0.5, 'BBBB']];
 const ROUTE_EW_SHORT = [[47, -1, 'AAAA'], [47, -3, 'BBBB']];
 const ROUTE_2LEGS = [[47, -1, 'AAAA'], [47, -3, 'EEEE'], [49, -3, 'DDDD']];
+
+test('tracé du plan de vol : au-dessus des itinéraires VFR (400), sous les repères (600), sans gêner les clics', () => {
+    const panneaux = { rotatePane: { style: {} } }, crees = [];
+    const carte = {
+        getPane: (nom) => panneaux[nom],
+        createPane: (nom, parent) => { crees.push([nom, parent]); return panneaux[nom] = { style: {} }; },
+    };
+    assert.equal(panneauRoute(carte), PANNEAU_ROUTE);
+    assert.equal(panneauRoute(carte), PANNEAU_ROUTE);
+    assert.deepEqual(crees, [[PANNEAU_ROUTE, panneaux.rotatePane]]);
+    const { zIndex, pointerEvents } = panneaux[PANNEAU_ROUTE].style;
+    assert.ok(zIndex > 400 && zIndex < 600, `z-index ${zIndex}`);
+    assert.equal(pointerEvents, 'none');
+    const source = fs.readFileSync(new URL('../js/route-weather.js', import.meta.url), 'utf8');
+    assert.equal(source.match(/pane: panneauRoute\(map\)/g)?.length, 3, 'route, graduations et dégagement');
+});
 
 test('couloir isotrope : 36 NM vrais vers l\'est et vers le nord → même distance', () => {
     const lonOff = 36 / (NM_PER_DEG_LAT * cosDeg(48));

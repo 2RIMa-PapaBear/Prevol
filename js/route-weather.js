@@ -54,6 +54,16 @@ const ZOOM_NOMS_TERRAINS_MAX = 7;
 const EDITEUR_MARGE_BOUTONS_PX = 52;
 const EDITEUR_LARGEUR_MIN_PX = 160;
 
+export const PANNEAU_ROUTE = 'route-plan';
+export function panneauRoute(map) {
+    if (!map.getPane(PANNEAU_ROUTE)) {
+        const panneau = map.createPane(PANNEAU_ROUTE, map.getPane('rotatePane'));
+        panneau.style.zIndex = 450;
+        panneau.style.pointerEvents = 'none';
+    }
+    return PANNEAU_ROUTE;
+}
+
 let _routeLayer = null;
 let _graduationLayer = null;
 let _graduationsBranches = [];
@@ -187,7 +197,7 @@ function _drawDiversion(map, routePoints) {
     const trait = segmentHorsCercles(depuis, vers, _pixelsRoute(map, routePoints), rayon)
         .map((ligne) => ligne.map(([x, y]) => map.layerPointToLatLng([x, y])));
     const line = L.polyline(trait, {
-        color: '#F59E0B', weight: 3, opacity: 0.95, dashArray: '8,7', lineCap: 'round', interactive: false,
+        color: '#F59E0B', weight: 3, opacity: 0.95, dashArray: '8,7', lineCap: 'round', interactive: false, pane: panneauRoute(map),
     }).addTo(map);
     const mid = [(seg.from[0] + seg.to[0]) / 2, (seg.from[1] + seg.to[1]) / 2];
     const lbl = L.marker(mid, {
@@ -262,6 +272,7 @@ export async function showRouteWeather(map, fromIcao, toIcao, opts = {}) {
         weight: 4,
         opacity: 1,
         className: 'route-crayon',
+        pane: panneauRoute(map),
         smoothFactor: 0,
         interactive: false,
     }).addTo(map);
@@ -270,6 +281,7 @@ export async function showRouteWeather(map, fromIcao, toIcao, opts = {}) {
         weight: 2.6,
         opacity: 1,
         className: 'route-crayon route-graduations',
+        pane: panneauRoute(map),
         smoothFactor: 0,
         interactive: false,
     }).addTo(map);
