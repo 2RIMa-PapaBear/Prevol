@@ -1,6 +1,6 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
-import { computeFileTiles, tileReason, perfLevelText } from '../js/flight-file.js';
+import { computeFileTiles, tileReason, perfLevelText, rubriquesBloquantes } from '../js/flight-file.js';
 
 const BASE = {
     metarAgeMin: 30, tafState: 'loaded', arrWeather: null,
@@ -85,6 +85,23 @@ describe('Tuile Météo : conditions VMC, pas seulement l’âge du METAR', () =
         const t = computeFileTiles(inp);
         assert.equal(t.weather.status, 'warn');
         assert.equal(tileReason('weather', t, inp, true), 'conditions VMC limites');
+    });
+
+    test('R174 : plafond non mesuré → ambre, raison écrite, impression locale toujours possible', () => {
+        const inp = { ...BASE, vmcLevel: 'plafond_inconnu' };
+        const t = computeFileTiles(inp);
+        assert.equal(t.weather.status, 'warn');
+        assert.equal(tileReason('weather', t, inp, true), 'plafond non mesuré');
+        assert.equal(tileReason('weather', t, inp, false), 'ceiling not measured');
+        assert.deepEqual(rubriquesBloquantes(t), []);
+    });
+    test('R174 : les autres motifs bloquent l’impression comme avant', () => {
+        const bloque = (extra) => rubriquesBloquantes(computeFileTiles({ ...BASE, ...extra }));
+        assert.deepEqual(bloque({}), []);
+        for (const extra of [{ vmcLevel: 'caution' }, { vmcLevel: 'danger' }, { vmcLevel: 'unverified' }, { vmcLevel: 'plafond_inconnu', tafState: null }, { vmcLevel: 'plafond_inconnu', metarAgeMin: 90 }]) {
+            assert.deepEqual(bloque(extra), ['weather'], JSON.stringify(extra));
+        }
+        assert.deepEqual(bloque({ wbLevel: null, notamCount: 0 }), ['notam', 'wb']);
     });
 
     test('conditions limites ne masquent pas un METAR périmé (reste rouge)', () => {

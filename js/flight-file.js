@@ -24,8 +24,9 @@ export function computeFileTiles(i) {
     // conditions limites à l'orange (SERA.5005, mêmes règles que le verdict).
     const vmc = i.vmcLevel ?? null;
     if (vmc === 'danger' || vmc === 'unverified') w = 'danger';
-    else if (vmc === 'caution' && w === 'ok') w = 'warn';
-    t.weather = { status: w, metar: m, vmc, taf: i.tafState ?? null, arr: i.arrWeather == null ? null : !!i.arrWeather };
+    const imprimable = w === 'ok' && vmc !== 'caution';
+    if ((vmc === 'caution' || vmc === 'plafond_inconnu') && w === 'ok') w = 'warn';
+    t.weather = { status: w, imprimable, metar: m, vmc, taf: i.tafState ?? null, arr: i.arrWeather == null ? null : !!i.arrWeather };
     // Dossier chargé sans aucun NOTAM sur la zone (petit terrain) : vert ou orange selon l'âge, comme un dossier
     // non vide ; « non chargé » reste rouge (audit du 06/12/2026).
     if (!i.notamCount && i.notamLoaded && !i.notamTotal) t.notam = {
@@ -52,6 +53,9 @@ export function computeFileTiles(i) {
     t.wb = { status: i.wbLevel === 'ok' ? 'ok' : i.wbLevel === 'out' ? 'danger' : 'warn' };
 
     return t;
+}
+export function rubriquesBloquantes(t) {
+    return ['weather', 'notam', 'fuel', 'perf', 'wb'].filter(k => t[k]?.status !== 'ok' && !(k === 'weather' && t.weather?.imprimable));
 }
 function _metarAgeMin() {
     const t = getLastMetarObsMs();
@@ -208,7 +212,7 @@ const _tile = (key, icon, title, status, detail, extra = '') => `
 function _printHint(inp, t, isFr) {
     if (inp.mode === 'nav') return isFr ? 'Choisissez une destination pour imprimer le dossier.' : 'Set a destination to print the flight file.';
     const noms = { weather: isFr ? 'Météo' : 'Weather', notam: 'NOTAM', fuel: isFr ? 'Carburant' : 'Fuel', perf: isFr ? 'Perfs piste' : 'Rwy perf', wb: isFr ? 'Centrage' : 'Balance' };
-    const restes = Object.keys(noms).filter(k => t[k]?.status !== 'ok').map(k => noms[k]);
+    const restes = rubriquesBloquantes(t).map(k => noms[k]);
     return (isFr ? 'Impression possible quand ces rubriques sont au vert : ' : 'Printing unlocks once these are green: ') + restes.join(', ');
 }
 export function perfLevelText(level, isFr) {
@@ -231,6 +235,7 @@ export function tileReason(key, t, inp, isFr) {
         if (x.taf == null) return isFr ? 'TAF à charger' : 'TAF missing';
         if (x.arr === false) return isFr ? 'météo d’arrivée indisponible' : 'destination weather unavailable';
         if (x.vmc === 'caution') return isFr ? 'conditions VMC limites' : 'marginal VMC';
+        if (x.vmc === 'plafond_inconnu') return isFr ? 'plafond non mesuré' : 'ceiling not measured';
         return '';
     }
     if (key === 'notam') return (x.count || x.vide) ? (isFr ? 'dossier de plus de 30 min' : 'briefing older than 30 min') : (isFr ? 'dossier NOTAM non chargé' : 'NOTAM briefing not loaded');
@@ -301,7 +306,7 @@ export async function showFlightFile(forceIcao) {
     const t = computeFileTiles(inp);
     const printReady = inp.mode === 'nav'
         ? !!inp.dest
-        : ['weather', 'notam', 'fuel', 'perf', 'wb'].every(k => t[k]?.status === 'ok');
+        : !rubriquesBloquantes(t).length;
     const vacRows = t.vac.items.map(v => {
         const seen = v.consulted ? getVacConsultedTs(v.icao) : null;
         const seenLbl = seen
@@ -317,7 +322,7 @@ export async function showFlightFile(forceIcao) {
     body.innerHTML = `
         <div class="ff-grid">
             ${_tile('weather', 'cloud-sun', isFr ? 'Météo' : 'Weather', t.weather.status,
-                ({ ok: 'VMC · ', caution: isFr ? 'VMC limites · ' : 'Marginal VMC · ', danger: 'IMC · ', unverified: isFr ? 'VMC non vérifiables · ' : 'VMC unverified · ' }[t.weather.vmc] || '')
+                ({ ok: 'VMC · ', caution: isFr ? 'VMC limites · ' : 'Marginal VMC · ', plafond_inconnu: isFr ? 'Plafond non mesuré · ' : 'Ceiling not measured · ', danger: 'IMC · ', unverified: isFr ? 'VMC non vérifiables · ' : 'VMC unverified · ' }[t.weather.vmc] || '')
                 + `METAR ${inp.metarAgeMin != null ? _min(inp.metarAgeMin, isFr) : '—'}`
                 + `${inp.arrWeather != null ? ` · ${isFr ? 'arrivée' : 'dest.'} ${t.weather.arr ? '✓' : '?'}` : ''}`
                 + (t.weather.taf === 'loaded' ? '' : t.weather.taf === 'none'

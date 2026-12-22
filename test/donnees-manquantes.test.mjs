@@ -21,7 +21,7 @@ const { state, memoSet, I18N } = await import('../js/core.js');
 const { analyserMETAR, analyserTAF } = await import('../js/engine.js');
 const { parseVisiToMeters } = await import('../js/metar.js');
 const { metarVisiCeiling, metarCategorie } = await import('../js/vfr-minima.js');
-const { evaluateGoNoGo, performancesNonVerifiees, icingReasons, refreshFreezingLevel } = await import('../js/go-nogo.js');
+const { evaluateGoNoGo, currentVmcLevel, performancesNonVerifiees, icingReasons, refreshFreezingLevel } = await import('../js/go-nogo.js');
 const { evaluateIcingRisk, isothermeNecessaire, ISOTHERME_T_MAX_C } = await import('../js/freezing-level.js');
 const { pastilleGivrage } = await import('../js/widgets.js');
 const { enrichAirport, forgetAirport } = await import('../js/terrains.js');
@@ -131,6 +131,15 @@ describe('Givrage sous des nuages de base non mesurée (R173)', () => {
         assert.match(lu('AUTO 24008KT 9999 BKN/// 08/M03 Q1015', { _freezingLevel: 3000 }), /Givrage en nuage possible/);
         assert.match(lu('AUTO 24008KT 9999 BKN/// 08/M03 Q1015', { _freezingUnavailable: true }), /Isotherme 0 °C indisponible/);
         assert.doesNotMatch(lu('AUTO 24008KT 9999 BKN/// 18/02 Q1015', { _freezingUnavailable: true }), /Isotherme/);
+    });
+});
+
+describe('Tuile Météo du dossier et plafond non mesuré (R174)', () => {
+    test('même lecture que le verdict', () => {
+        for (const [ciel, niveau, verdict] of [['BKN///', 'plafond_inconnu', 'CAUTION'], ['OVC///', 'plafond_inconnu', 'CAUTION'], ['NSC', 'ok', 'GO'], ['BKN040', 'ok', 'GO'], ['BKN010 OVC///', 'ok', 'GO'], ['//////', 'unverified', 'NO-GO'], ['OVC003', 'danger', 'NO-GO']]) {
+            assert.equal(juger(`AUTO 24008KT 9999 ${ciel} 15/02 Q1015`).verdict, verdict, ciel);
+            assert.equal(currentVmcLevel(), niveau, ciel);
+        }
     });
 });
 

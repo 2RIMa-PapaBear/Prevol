@@ -123,7 +123,8 @@ export function currentVmcLevel() {
     const level = vmc.catObj?.verdict?.level;
     if (level === 'danger') return 'danger';
     if (vmc.gaps?.visi || vmc.gaps?.cloud) return 'unverified';
-    return level === 'caution' ? 'caution' : level === 'ok' ? 'ok' : 'unverified';
+    if (level === 'ok') return vmc.ceilUnknown ? 'plafond_inconnu' : 'ok';
+    return level === 'caution' ? 'caution' : 'unverified';
 }
 
 export function evaluateGoNoGo() {

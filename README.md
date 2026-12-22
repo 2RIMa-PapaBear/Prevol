@@ -419,23 +419,23 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 ## Journal des versions
 <!-- Journal régénéré automatiquement par scripts/update-docs.mjs à chaque `npm run pub`. -->
 <!-- debut journal -->
+- **2026-12-22** — Dossier de vol : la tuile Météo passe à l'orange quand le plafond n'est pas mesuré
+- **2026-12-22** — Verdict : plus de GO quand la densité-altitude et le décollage n'ont pas pu être vérifiés
+- **2026-12-22** — Déclinaison, plafond ou visibilité inconnus : plus de valeur fausse ni de verdict rassurant à tort
+- **2026-12-22** — Ouverture de l'appli : le verdict GO/NO-GO s'affiche avec la rose des vents, la page ne saute plus
+- **2026-12-22** — METAR : le plus récent est toujours gardé, relief et couleurs du vent selon sa vitesse
+- **2026-12-22** — SIGMET de turbulence ou de givrage en altitude : plus de NO-GO pour un vol VFR en dessous
+- **2026-12-22** — Notices FR et EN : choix du sens de piste, fiches tirées des manuels, second réservoir
+- **2026-12-22** — Flotte : 105 fiches avion tirées des manuels de vol, centrage avec second réservoir
+- **2026-12-22** — Rose des vents : un bouton par sens de piste, vent au-dessus, revêtement en haut
 - **2026-12-22** — Givrage : les nuages de hauteur non mesurée comptent dans le risque
 - **2026-12-22** — Notices FR et EN : METAR ancien ou incomplet dans les dégagements, vent absent du METAR, isotherme 0 °C
 - **2026-12-22** — GO/NO-GO : le verdict se déduit de la seule liste des raisons
 - **2026-12-22** — Dégagements : un plafond non mesuré s'affiche « — » et non plus « ∞ »
 - **2026-12-22** — Dégagements sur téléphone : le tableau tient dans l'écran, le bouton « + » n'est plus caché
 - **2026-12-22** — Données manquantes : vent absent du METAR, isotherme 0 °C et METAR trop anciens signalés au lieu d'être passés sous silence
-- **2026-12-22** — Boutons de la carte : langue changée sans recharger la page, bouton lecture du radar qui passe en pause
-- **2026-12-22** — Vent de la carte en barbules, vent AROME sur la carte et dans le log de nav, vent prévu au-dessus du METAR
-- **2026-12-22** — Verdict : plus de GO quand la longueur de piste est inconnue
-- **2026-12-22** — AIRAC: fréquences eAIP + sup AIP (2026-12-22)
-- **2026-12-22** — Nouveau guide : Choisir un terrain de dégagement
-- **2026-12-22** — Nuages AROME sur la carte à l'heure du radar, boutons et légende de la carte réorganisés, radar tenu à jour
-- **2026-12-22** — Annonce de la semaine : vent mesuré et vent prévu sur les terrains sans METAR
-- **2026-12-22** — Vent mesuré par Météo-France et vent prévu par AROME sur les terrains sans METAR, origine du METAR sur la rose
-- **2026-12-22** — SIGMET et fronts de secours quand AEROWEB ne répond plus, lien vers aviation.meteo.fr pour les TEMSI
 <!-- fin journal -->
-<!-- docs:lastSha=d8c5f4c0ba8f719e3b39a67533442c4875cb8b3f -->
+<!-- docs:lastSha=0e18a53b1ba413986829f65771918cc7c7db4bc4 -->
 
 
 
