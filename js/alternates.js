@@ -510,7 +510,7 @@ function _render(rows, depIcao, ctx = { mode: 'local' }) {
                     title="${escapeHtml(title)}" aria-pressed="${chosen ? 'true' : 'false'}">
                     <i data-lucide="${chosen ? 'flag' : 'plus'}" style="width:14px;height:14px;"></i>
                 </button>
-                ${reco ? `<span class="alt-reco">${isFr ? 'Recommandé' : 'Suggested'}</span>` : ''}
+                ${reco ? `<span class="alt-reco">${isFr ? 'Recom\u00ADmandé' : 'Sug\u00ADgested'}</span>` : ''}
             </div>`;
     };
 
@@ -519,7 +519,7 @@ function _render(rows, depIcao, ctx = { mode: 'local' }) {
         const dest = escapeHtml(ctx.to || '');
         html += `<div class="alt-subtitle">${isFr ? `Dégagement — autour de l’arrivée <strong>${dest}</strong>` : `Alternate — around destination <strong>${dest}</strong>`}</div>`;
         html += divRows.length
-            ? `<div class="alternates-grid route">${headers([isFr ? 'Dist. arr.' : 'From dest.', isFr ? 'Dégagement' : 'Alternate'])}${divRows.map(r => cells(r) + divCell(r)).join('')}</div>`
+            ? `<div class="alternates-grid route">${headers([isFr ? 'Dist. arr.' : 'From dest.', isFr ? 'Dégage\u00ADment' : 'Alter\u00ADnate'])}${divRows.map(r => cells(r) + divCell(r)).join('')}</div>`
             : `<div class="alt-empty">${isFr ? `Aucun terrain avec METAR à moins de ${DEGAGEMENT_RAYON_NM} NM de l’arrivée.` : `No airfield with a METAR within ${DEGAGEMENT_RAYON_NM} NM of destination.`}</div>`;
         if (rows.length) {
             html += `<div class="alt-subtitle">${isFr ? 'En route — déroutement' : 'En route — diversion'}</div>`;
