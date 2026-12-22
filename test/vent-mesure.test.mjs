@@ -5,7 +5,8 @@ import { accelererHorloge } from './aide-horloge.mjs';
 
 accelererHorloge();
 
-const { lireObservation, ventMesure, oublierJeton } = await import('../worker/vent-mesure.mjs');
+const { lireObservation, ventMesure } = await import('../worker/vent-mesure.mjs');
+const { oublierJeton } = await import('../worker/meteofrance.mjs');
 const { STATIONS_VENT } = await import('../worker/stations-vent.mjs');
 const { default: worker } = await import('../worker/index.js');
 const V = await import('../js/vent-mesure.js');

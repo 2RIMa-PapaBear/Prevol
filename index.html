@@ -288,21 +288,21 @@
         </div>
         <div id="regional-map-body" class="regional-map-body">
             <div id="regional-map" class="regional-map"></div>
-            <div class="regional-map-legend">
-                <span class="map-legend-item"><span class="map-dot map-dot--vmc"></span> <span id="lbl-cat-vmc">VMC : VFR possible</span></span>
-                <span class="map-legend-item"><span class="map-dot map-dot--lim"></span> <span id="lbl-cat-lim">Limite : minima proches</span></span>
-                <span class="map-legend-item"><span class="map-dot map-dot--imc"></span> <span id="lbl-cat-imc">IMC : VFR non autorisé</span></span>
-                <span class="map-legend-item"><span class="map-dot map-dot--none"></span> <span id="lbl-no-metar">Sans METAR</span></span>
-                <span class="map-legend-item"><span class="map-dot map-dot--cur"></span> <span id="lbl-current-apt">Terrain courant</span></span>
+            <div class="regional-map-legend" hidden>
+                <span class="map-legend-item" data-leg="VMC" hidden><span class="map-dot map-dot--vmc"></span> <span id="lbl-cat-vmc">VMC : VFR possible</span></span>
+                <span class="map-legend-item" data-leg="MARGINAL" hidden><span class="map-dot map-dot--lim"></span> <span id="lbl-cat-lim">Limite : minima proches</span></span>
+                <span class="map-legend-item" data-leg="IMC" hidden><span class="map-dot map-dot--imc"></span> <span id="lbl-cat-imc">IMC : VFR non autorisé</span></span>
+                <span class="map-legend-item" data-leg="sans-metar" hidden><span class="map-dot map-dot--none"></span> <span id="lbl-no-metar">Sans METAR</span></span>
+                <span class="map-legend-item" data-leg="courant" hidden><span class="map-dot map-dot--cur"></span> <span id="lbl-current-apt">Terrain courant</span></span>
             </div>
-            <div class="regional-map-legend regional-map-legend--traits">
-                <span class="map-legend-item"><svg class="map-legend-trait" viewBox="0 0 34 10" width="34" height="10" aria-hidden="true"><path d="M2 5 L32 5" stroke="#174294" stroke-width="2.5" stroke-linecap="butt"/></svg> <span id="lbl-leg-iti-radio">Itinéraire obligatoire avec contact radio</span></span>
-                <span class="map-legend-item"><svg class="map-legend-trait" viewBox="0 0 34 10" width="34" height="10" aria-hidden="true"><path d="M2 5 L32 5" stroke="#174294" stroke-width="2.5" stroke-linecap="butt" stroke-dasharray="7 4"/></svg> <span id="lbl-leg-iti-sans-radio">Itinéraire obligatoire sans contact radio</span></span>
-                <span class="map-legend-item"><svg class="map-legend-trait" viewBox="0 0 34 10" width="34" height="10" aria-hidden="true"><path d="M2 5 L32 5" stroke="#174294" stroke-width="3" stroke-linecap="round" stroke-dasharray="0.1 5"/></svg> <span id="lbl-leg-iti-reco">Itinéraire recommandé</span></span>
-                <span class="map-legend-item"><svg class="map-legend-trait" viewBox="0 0 34 10" width="34" height="10" aria-hidden="true"><path d="M2 5 L32 5" stroke="#174294" stroke-width="2.5" stroke-linecap="butt" stroke-dasharray="7 3 1.5 3"/></svg> <span id="lbl-leg-iti-spec">Itinéraire spécialisé</span></span>
-                <span class="map-legend-item"><svg class="map-legend-trait" viewBox="0 0 34 14" width="34" height="14" aria-hidden="true"><path d="M2 7 L32 7" stroke="#174294" stroke-width="2.5"/><path d="M11 1.5 L23 7 L11 12.5 L14.5 7 Z" fill="#174294" stroke="#fff" stroke-width="1" stroke-linejoin="round"/></svg> <span id="lbl-leg-iti-sens">Sens unique</span></span>
-                <span class="map-legend-item"><svg viewBox="0 0 14 13" width="13" height="13" aria-hidden="true"><path d="M7 1.2 L13 11.8 L1 11.8 Z" fill="#174294" stroke="#174294" stroke-width="1.6" stroke-linejoin="round"/></svg> <span id="lbl-leg-pt-obl">Point de report obligatoire</span></span>
-                <span class="map-legend-item"><svg viewBox="0 0 14 13" width="13" height="13" aria-hidden="true"><path d="M7 1.2 L13 11.8 L1 11.8 Z" fill="#fff" stroke="#174294" stroke-width="1.6" stroke-linejoin="round"/></svg> <span id="lbl-leg-pt-dem">Point de report sur demande</span></span>
+            <div class="regional-map-legend regional-map-legend--traits" hidden>
+                <span class="map-legend-item" data-leg="obligatoire-radio" hidden><svg class="map-legend-trait" viewBox="0 0 34 10" width="34" height="10" aria-hidden="true"><path d="M2 5 L32 5" stroke="#174294" stroke-width="2.5" stroke-linecap="butt"/></svg> <span id="lbl-leg-iti-radio">Itinéraire obligatoire avec contact radio</span></span>
+                <span class="map-legend-item" data-leg="obligatoire-sans-radio" hidden><svg class="map-legend-trait" viewBox="0 0 34 10" width="34" height="10" aria-hidden="true"><path d="M2 5 L32 5" stroke="#174294" stroke-width="2.5" stroke-linecap="butt" stroke-dasharray="7 4"/></svg> <span id="lbl-leg-iti-sans-radio">Itinéraire obligatoire sans contact radio</span></span>
+                <span class="map-legend-item" data-leg="recommande" hidden><svg class="map-legend-trait" viewBox="0 0 34 10" width="34" height="10" aria-hidden="true"><path d="M2 5 L32 5" stroke="#174294" stroke-width="3" stroke-linecap="round" stroke-dasharray="0.1 5"/></svg> <span id="lbl-leg-iti-reco">Itinéraire recommandé</span></span>
+                <span class="map-legend-item" data-leg="specialise" hidden><svg class="map-legend-trait" viewBox="0 0 34 10" width="34" height="10" aria-hidden="true"><path d="M2 5 L32 5" stroke="#174294" stroke-width="2.5" stroke-linecap="butt" stroke-dasharray="7 3 1.5 3"/></svg> <span id="lbl-leg-iti-spec">Itinéraire spécialisé</span></span>
+                <span class="map-legend-item" data-leg="sens-unique" hidden><svg class="map-legend-trait" viewBox="0 0 34 14" width="34" height="14" aria-hidden="true"><path d="M2 7 L32 7" stroke="#174294" stroke-width="2.5"/><path d="M11 1.5 L23 7 L11 12.5 L14.5 7 Z" fill="#174294" stroke="#fff" stroke-width="1" stroke-linejoin="round"/></svg> <span id="lbl-leg-iti-sens">Sens unique</span></span>
+                <span class="map-legend-item" data-leg="report-obligatoire" hidden><svg viewBox="0 0 14 13" width="13" height="13" aria-hidden="true"><path d="M7 1.2 L13 11.8 L1 11.8 Z" fill="#174294" stroke="#174294" stroke-width="1.6" stroke-linejoin="round"/></svg> <span id="lbl-leg-pt-obl">Point de report obligatoire</span></span>
+                <span class="map-legend-item" data-leg="report-demande" hidden><svg viewBox="0 0 14 13" width="13" height="13" aria-hidden="true"><path d="M7 1.2 L13 11.8 L1 11.8 Z" fill="#fff" stroke="#174294" stroke-width="1.6" stroke-linejoin="round"/></svg> <span id="lbl-leg-pt-dem">Point de report sur demande</span></span>
             </div>
             <div id="elevation-profile-container" style="display:none; margin-top:10px; padding:8px; background:var(--inner-bg); border:1px solid var(--border-color); border-radius:8px;">
                 <span id="elev-route-label" style="display:none;"></span>

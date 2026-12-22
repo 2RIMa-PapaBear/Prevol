@@ -12,11 +12,12 @@ const CORS = {
 };
 import { mergePibChunks, ajouterZonesPib } from './fusion-pib.mjs';
 import { ventMesure } from './vent-mesure.mjs';
+import { nuagesArome } from './nuages-arome.mjs';
 import { filtrerAzba, AZBA_ZONE, AZBA_DUREE_MIN, AZBA_CACHE_SEC } from './azba-filtre.mjs';
 
 const TTL_PDF_SEC = 7 * 86400;
-const ROUTES_A_COMPTE = /^\/(notam|temsi|fronts|sigmet|azba|vent|openaip\/airports)$/;
-const ROUTES_LIMITEES = /^\/(temsi|fronts|sigmet|azba|vent|openaip\/airports)$/;
+const ROUTES_A_COMPTE = /^\/(notam|temsi|fronts|sigmet|azba|vent|nuages|openaip\/airports)$/;
+const ROUTES_LIMITEES = /^\/(temsi|fronts|sigmet|azba|vent|nuages|openaip\/airports)$/;
 const TTL_MAX_METEO_SEC = 300;
 const TTL_MAX_STATIONS_SEC = 3600;
 // Recherche de lieux Nominatim : un nom de lieu ne change pas d'un jour à l'autre, et la charte d'usage de
@@ -186,6 +187,10 @@ export default {
         if (request.method === 'GET' && url.pathname === '/vent') {
             const { status, corps } = await ventMesure(url.searchParams.get('station'), env, ctx);
             return reponse(status, JSON.stringify(corps), 'application/json');
+        }
+        if (request.method === 'GET' && url.pathname === '/nuages') {
+            const { status, corps, type } = await nuagesArome(url.searchParams, env, ctx);
+            return reponse(status, corps, type);
         }
         if (request.method === 'GET' && url.pathname === '/openaip/airports') {
             try {

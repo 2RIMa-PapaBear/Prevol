@@ -136,7 +136,7 @@
 /* Badge de zoom de la carte régionale (ancien outil de debug de js/regional-map.js, regroupé ici). */
 .dbg-zoom-carte {
     position: absolute;
-    bottom: 22px;
+    bottom: 42px;
     left: 10px;
     z-index: 1000;
     padding: 2px 8px;

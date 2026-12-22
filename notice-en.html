@@ -325,7 +325,7 @@
 </tbody>
 </table>
 <h3>Interactive regional map</h3>
-<p>The map shows nearby airfields coloured by their weather, airspace, navaids, obstacles, radar and the VAC chart laid in place. Layers are switched on from the toolbar.</p>
+<p>The map shows nearby airfields coloured by their weather, airspace, navaids, obstacles, radar, forecast clouds and the VAC chart laid in place. Layers are switched on from the toolbar.</p>
 <figure class="gd-capture">
 <img src="assets/accueil/nav-carte-760.webp" srcset="assets/accueil/nav-carte-760.webp 760w, assets/accueil/nav-carte.webp 1440w" sizes="(max-width: 700px) calc(100vw - 32px), 480px" width="1440" height="900" loading="lazy" decoding="async" alt="Map of Prévol: route from Valence to Avignon, heading 185°, 61 NM, 37 min, through the Orange CTR">
 <figcaption>The route from Valence to Avignon, through the Orange CTR.</figcaption>
@@ -333,10 +333,15 @@
 <details class="nt-detail"><summary>Full details</summary>
 <h4>Gestures</h4>
 <p>The mouse wheel zooms after a click in the map, or with Ctrl; otherwise it scrolls the page. On a phone the map moves with two fingers, and with one finger in full screen. Airfield names show from zoom 10. A label that would overlap another is hidden, areas first, then airfields, then beacons.</p>
+<h4>Toolbar</h4>
+<p>It has two rows, Map and Weather. On the left, the buttons that draw on the map; on the right, those that start an action or open a window. The settings of a layer (radar time, cloud levels, wind altitude) appear below the buttons when it is on. The legend below the map keeps only the symbols visible on screen.</p>
 <h4>Base map</h4>
-<p>The selector at the bottom left of the map offers IGN Plan (default), IGN Aerial, Satellite, Map and Terrain. The <span class="nt-btn"><i data-lucide="wifi-off" aria-hidden="true"></i> Offline</span> button keeps an IGN base map 10 NM either side of the route, so you have it without a network (see <a href="#offline">Offline use</a>).</p>
+<p>The selector at the bottom left of the map, or at the top next to the zoom on a phone, offers IGN Plan (default), IGN Aerial, Satellite, Map and Terrain. The <span class="nt-btn"><i data-lucide="wifi-off" aria-hidden="true"></i> Offline</span> button keeps an IGN base map 10 NM either side of the route, so you have it without a network (see <a href="#offline">Offline use</a>).</p>
 <h4>Radar <span class="nt-btn"><i data-lucide="cloud-rain" aria-hidden="true"></i> Radar</span></h4>
-<p>Real-time precipitation, with a play / pause button and a time slider. The radar is off by default.</p>
+<p>Real-time precipitation, with a play / pause button and a time slider. The radar is off by default. The list of images is read again every 10 minutes; the word "outdated" shows if the last observed image is more than 30 minutes old.</p>
+<h4>Clouds <span class="nt-btn"><i data-lucide="cloudy" aria-hidden="true"></i> Clouds</span></h4>
+<p>Clouds forecast by Météo-France's AROME model, over France and its surroundings, hour by hour up to 12 h ahead. Three boxes choose the level: low (below about 8,200 ft), medium (up to about 16,400 ft) and high. The denser the shade, the more cloud cover. A dashed line marks the edge of the area covered.</p>
+<p>When the radar is on, the clouds follow its time, including during playback; between two model hours, Prévol works out an intermediate value. The map gives the amount of cloud, not the height of its base: read the ceiling in METARs and TAFs. The verdict does not use it.</p>
 <h4><span class="nt-sym"><span class="pin nt-ambre"></span> <span class="rwy nt-vert"></span><span class="rwy nt-gris"></span><span class="rwy nt-ocre"></span></span>Current airfield</h4>
 <p>An amber pin marks the airfield. Its runways are drawn by surface: green for grass, grey for paved, ochre for dirt.</p>
 <h4><span class="nt-sym"><span class="pin nt-vert"></span> <span class="pin nt-bleu"></span> <span class="pin nt-rouge"></span> <span class="pin nt-gris"></span></span>Nearby airfields</h4>
@@ -365,7 +370,7 @@
 <p>The routes of the VAC charts keep their line style: solid for a mandatory route with radio contact, dashes for mandatory without contact, dots for recommended, dash-dot for a special route. An arrow marks one-way sections.</p>
 <p>Published altitudes are written along the sections ("1000 ft MIN / 1500 ft MAX") or beside the point concerned. When they depend on the date, as in the Forêts national park, the date of the flight is used. The routes show automatically from zoom 9; below that, tick "VFR routes". A click gives the sections and their status.</p>
 <h4>Wind, TEMSI, fronts and SIGMET</h4>
-<p>These toolbar buttons lay the wind, the fronts and the SIGMET areas on the map. TEMSI opens the Météo-France TEMSI and WINTEM charts.</p>
+<p>Wind and SIGMET draw on the map; the wind altitude is chosen below the buttons. TEMSI opens the Météo-France TEMSI and WINTEM charts, Fronts its fronts and isobars charts.</p>
 <h4>Clicking a nearby airfield</h4>
 <p>The popup shows its decoded METAR (wind, visibility, ceiling, temperature and dew point, QNH) and offers to load that airfield. In Navigation mode you can also set it as departure or destination, or add it with "+ Waypoint". An airfield without a weather station works the same way: the popup then names the reporting station ("Weather from LFxx · N NM").</p>
 <h4>"Airfield" button</h4>

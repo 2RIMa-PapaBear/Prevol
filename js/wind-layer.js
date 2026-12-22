@@ -75,26 +75,35 @@ export function signalerIndispo(group, texte) {
     group.appendChild(s);
     setTimeout(() => s.remove(), 6000);
 }
-export function mountWindLayer(map, bar) {
+export function mountWindLayer(map, bar, reglages = bar) {
     if (!map || !bar || bar.querySelector('.wind-layer-btn')) return;
     const isFr = state.lang === 'fr';
     const ALTS = [500, 1000, 1500, 2000, 2500, 3000, 3500, 4500, 5500, 6500, 7500, 8500, 9500];
 
     const group = document.createElement('div');
-    group.className = 'precip-control-group wind-ctl-group';
+    group.className = 'precip-control-group';
     group.innerHTML = `
-        <button class="precip-toggle wind-layer-btn" aria-pressed="false" title="${isFr ? 'Vent — flèches à l\u2019altitude affichée à droite (cliquez le nombre pour changer)' : 'Wind — arrows at the altitude shown on the right (click the number to change)'}">
+        <button class="precip-toggle wind-layer-btn" aria-pressed="false" title="${isFr ? 'Vent — flèches à l\u2019altitude choisie sous les boutons' : 'Wind — arrows at the altitude chosen below the buttons'}">
             <i data-lucide="wind" style="width:14px;height:14px;"></i>
             <span class="wind-layer-label">${isFr ? 'Vent' : 'Wind'}</span>
-        </button>
+        </button>`;
+    const options = document.createElement('div');
+    options.className = 'map-options-groupe';
+    options.setAttribute('role', 'group');
+    options.setAttribute('aria-label', isFr ? 'Vent' : 'Wind');
+    options.hidden = true;
+    options.innerHTML = `
+        <span class="map-options-titre">${isFr ? 'Vent' : 'Wind'}</span>
         <select class="wind-alt-select" title="${isFr ? 'Altitude (ft)' : 'Altitude (ft)'}" aria-label="${isFr ? 'Altitude des flèches' : 'Arrow altitude'}">
             ${ALTS.map(a => `<option value="${a}">${a}</option>`).join('')}
-        </select>`;
+        </select>
+        <span>ft</span>`;
     bar.appendChild(group);
+    reglages.appendChild(options);
     if (window.lucide) window.lucide.createIcons({ root: group });
 
     const btn = group.querySelector('.wind-layer-btn');
-    const altSelect = group.querySelector('.wind-alt-select');
+    const altSelect = options.querySelector('.wind-alt-select');
     let layerGroup = null;
     let epoch = 0;
 
@@ -117,7 +126,7 @@ export function mountWindLayer(map, bar) {
         const results = await fetchWindGrid(pts, altFt);
         if (myEpoch !== epoch) return;
         if (!results) {
-            signalerIndispo(group, isFr ? 'Vent indisponible' : 'Wind unavailable');
+            signalerIndispo(reglages, isFr ? 'Vent indisponible' : 'Wind unavailable');
             return;
         }
 
@@ -153,6 +162,7 @@ export function mountWindLayer(map, bar) {
         const on = btn.getAttribute('aria-pressed') !== 'true';
         btn.setAttribute('aria-pressed', String(on));
         btn.classList.toggle('active', on);
+        options.hidden = !on;
         if (on) {
             refresh();
         } else {

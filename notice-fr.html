@@ -325,7 +325,7 @@
 </tbody>
 </table>
 <h3>Carte régionale interactive</h3>
-<p>La carte montre les terrains voisins colorés selon leur météo, les espaces aériens, les radiophares, les obstacles, le radar et la carte VAC posée à sa place. Les couches s'allument depuis la barre d'outils.</p>
+<p>La carte montre les terrains voisins colorés selon leur météo, les espaces aériens, les radiophares, les obstacles, le radar, les nuages prévus et la carte VAC posée à sa place. Les couches s'allument depuis la barre d'outils.</p>
 <figure class="gd-capture">
 <img src="assets/accueil/nav-carte-760.webp" srcset="assets/accueil/nav-carte-760.webp 760w, assets/accueil/nav-carte.webp 1440w" sizes="(max-width: 700px) calc(100vw - 32px), 480px" width="1440" height="900" loading="lazy" decoding="async" alt="Carte de Prévol : route de Valence à Avignon, cap 185°, 61 NM, 37 min, à travers la CTR d'Orange">
 <figcaption>La route de Valence à Avignon, à travers la CTR d'Orange.</figcaption>
@@ -333,10 +333,15 @@
 <details class="nt-detail"><summary>Tous les détails</summary>
 <h4>Gestes</h4>
 <p>La molette zoome après un clic dans la carte, ou avec Ctrl ; sinon elle fait défiler la page. Au téléphone, la carte se déplace à deux doigts, et à un doigt en plein écran. Les noms de terrains apparaissent à partir du zoom 10. Une étiquette qui en chevaucherait une autre est masquée, avec priorité aux zones, puis aux terrains, puis aux balises.</p>
+<h4>Barre d'outils</h4>
+<p>Elle a deux rangées, Carte et Météo. À gauche, les boutons qui dessinent sur la carte ; à droite, ceux qui lancent une action ou ouvrent une fenêtre. Les réglages d'une couche (heure du radar, étages de nuages, altitude du vent) apparaissent sous les boutons quand elle est allumée. La légende sous la carte ne garde que les symboles visibles à l'écran.</p>
 <h4>Fond de carte</h4>
-<p>Le sélecteur en bas à gauche de la carte propose IGN Plan (par défaut), IGN Ortho, Satellite, Plan et Relief. Le bouton <span class="nt-btn"><i data-lucide="wifi-off" aria-hidden="true"></i> Hors ligne</span> garde un fond IGN sur 10 NM de part et d'autre de la route, pour l'avoir sans réseau (voir <a href="#hors-ligne">Utilisation hors ligne</a>).</p>
+<p>Le sélecteur en bas à gauche de la carte, ou en haut à côté du zoom sur téléphone, propose IGN Plan (par défaut), IGN Ortho, Satellite, Plan et Relief. Le bouton <span class="nt-btn"><i data-lucide="wifi-off" aria-hidden="true"></i> Hors ligne</span> garde un fond IGN sur 10 NM de part et d'autre de la route, pour l'avoir sans réseau (voir <a href="#hors-ligne">Utilisation hors ligne</a>).</p>
 <h4>Radar <span class="nt-btn"><i data-lucide="cloud-rain" aria-hidden="true"></i> Radar</span></h4>
-<p>Les précipitations en temps réel, avec un bouton lecture / pause et un curseur horaire. Le radar est éteint par défaut.</p>
+<p>Les précipitations en temps réel, avec un bouton lecture / pause et un curseur horaire. Le radar est éteint par défaut. La liste des images est relue toutes les 10 minutes ; la mention « pas à jour » s'affiche si la dernière image observée a plus de 30 minutes.</p>
+<h4>Nuages <span class="nt-btn"><i data-lucide="cloudy" aria-hidden="true"></i> Nuages</span></h4>
+<p>Les nuages prévus par le modèle AROME de Météo-France, en France et aux abords, heure par heure jusqu'à 12 h. Trois cases choisissent l'étage : bas (sous 8 200 ft environ), moyen (jusqu'à 16 400 ft environ) et haut. Plus la teinte est dense, plus le ciel est couvert. Un pointillé marque la limite de la zone couverte.</p>
+<p>Quand le radar est allumé, les nuages suivent son heure, y compris pendant la lecture ; entre deux heures du modèle, Prévol calcule une valeur intermédiaire. La carte donne la quantité de nuages, pas la hauteur de leur base : le plafond se lit dans les METAR et les TAF. Le verdict n'en tient pas compte.</p>
 <h4><span class="nt-sym"><span class="pin nt-ambre"></span> <span class="rwy nt-vert"></span><span class="rwy nt-gris"></span><span class="rwy nt-ocre"></span></span>Terrain courant</h4>
 <p>Une pastille ambre marque le terrain. Ses pistes sont tracées selon leur revêtement : vert pour l'herbe, gris pour une piste revêtue, ocre pour la terre.</p>
 <h4><span class="nt-sym"><span class="pin nt-vert"></span> <span class="pin nt-bleu"></span> <span class="pin nt-rouge"></span> <span class="pin nt-gris"></span></span>Terrains voisins</h4>
@@ -365,7 +370,7 @@
 <p>Les cheminements des cartes VAC gardent leur tracé : trait plein pour un itinéraire obligatoire avec contact radio, tirets pour un obligatoire sans contact, pointillés pour un recommandé, tiret-point pour un spécialisé. Une flèche marque les tronçons à sens unique.</p>
 <p>Les altitudes publiées s'écrivent le long des tronçons (« 1 000 ft MIN / 1 500 ft MAX ») ou à côté du point concerné. Quand elles dépendent de la date, comme au parc national de Forêts, c'est la date du vol qui compte. Les itinéraires s'affichent d'office à partir du zoom 9 ; en dessous, cochez « Itinéraires VFR ». Un clic donne les tronçons et leur statut.</p>
 <h4>Vent, TEMSI, fronts et SIGMET</h4>
-<p>Ces boutons de la barre d'outils posent sur la carte le vent, les fronts et les zones de SIGMET. TEMSI ouvre les cartes TEMSI et WINTEM de Météo-France.</p>
+<p>Vent et SIGMET dessinent sur la carte ; l'altitude du vent se choisit sous les boutons. TEMSI ouvre les cartes TEMSI et WINTEM de Météo-France, Fronts ses cartes des fronts et des isobares.</p>
 <h4>Clic sur un terrain voisin</h4>
 <p>La bulle montre son METAR décodé (vent, visibilité, plafond, température et point de rosée, QNH) et propose de charger ce terrain. En mode Navigation, vous pouvez aussi le définir comme départ ou comme destination, ou l'ajouter avec « + Waypoint ». Un terrain sans station météo s'utilise de la même façon : la bulle nomme alors la station observée (« Météo de LFxx · N NM »).</p>
 <h4>Bouton « Terrain »</h4>

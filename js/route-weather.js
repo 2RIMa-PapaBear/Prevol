@@ -3,6 +3,7 @@ import { metarCategorie } from './vfr-minima.js';
 import { metarObsTimeMs, metarAgeMin, AGE_THRESHOLDS } from './data-age.js';
 import { getAirportByICAO } from './terrains.js';
 import { parseVisiToMeters, CAT_COLORS, getFlightCategory } from './core.js';
+import { cleTerrain } from './legende-carte.js';
 import { greatCircleDistanceNm, trueCourseDeg } from './flight-planner.js';
 import { getDeclinationForIcao } from './magvar.js';
 import { _distToSegmentNm, graduationsTemps, placesChevron, graduationsMinutes, branchesRepassees, distanceSegment, rayonCercles, segmentHorsCercles, contourCercle } from './geo.js';
@@ -446,6 +447,7 @@ async function _loadCorridorMetars(map, routePoints, opts = {}) {
                 opacity: 1,
                 fillOpacity: 0.85,
             }).addTo(map);
+            marker._legende = cleTerrain({ cat });
 
             marker.bindTooltip(`<strong>${escapeHtml(s.icaoId)}</strong> — <span style="color:${color};font-weight:700;">${cat === 'NONE' ? (state.lang === 'fr' ? 'METAR incomplet' : 'Incomplete METAR') : cat}</span>`, { direction: 'top' });
             _routeMarkers.push(marker);

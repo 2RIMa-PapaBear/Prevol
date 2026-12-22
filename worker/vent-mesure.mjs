@@ -1,9 +1,8 @@
 import { STATIONS_VENT } from './stations-vent.mjs';
+import { appelerMeteoFrance } from './meteofrance.mjs';
 
-const URL_JETON = 'https://portail-api.meteofrance.fr/token';
 const URL_OBS = 'https://public-api.meteofrance.fr/public/DPObs/v2/station/infrahoraire-6m';
 const MS_EN_KT = 3600 / 1852;
-const DELAI_MS = 8000;
 export const TTL_VENT_SEC = 300;
 export const TTL_VENT_ECHEC_SEC = 60;
 
@@ -26,35 +25,10 @@ export function lireObservation(donnees) {
     };
 }
 
-let jeton = null;
-export function oublierJeton() { jeton = null; }
-
-async function obtenirJeton(env, maintenant) {
-    if (jeton && maintenant < jeton.expire) return jeton.valeur;
-    const r = await fetch(URL_JETON, {
-        method: 'POST',
-        headers: { Authorization: 'Basic ' + env.METEOFRANCE_APPLICATION_ID.trim(), 'Content-Type': 'application/x-www-form-urlencoded' },
-        body: 'grant_type=client_credentials',
-        signal: AbortSignal.timeout(DELAI_MS),
-    });
-    if (!r.ok) throw new Error(`jeton HTTP ${r.status}`);
-    const j = await r.json();
-    if (!j.access_token) throw new Error('jeton absent');
-    jeton = { valeur: j.access_token, expire: maintenant + Math.max(60, (Number(j.expires_in) || 3600) - 120) * 1000 };
-    return jeton.valeur;
-}
-
 async function interroger(station, env) {
-    for (let essai = 1; ; essai++) {
-        const valeur = await obtenirJeton(env, Date.now());
-        const r = await fetch(`${URL_OBS}?id_station=${station}&format=json`, {
-            headers: { Authorization: 'Bearer ' + valeur, Accept: 'application/json' },
-            signal: AbortSignal.timeout(DELAI_MS),
-        });
-        if (r.status === 401 && essai === 1) { oublierJeton(); continue; }
-        if (!r.ok) throw new Error(`observation HTTP ${r.status}`);
-        return lireObservation(await r.json());
-    }
+    const r = await appelerMeteoFrance(`${URL_OBS}?id_station=${station}&format=json`, env, 'application/json');
+    if (!r.ok) throw new Error(`observation HTTP ${r.status}`);
+    return lireObservation(await r.json());
 }
 
 export async function ventMesure(station, env, ctx) {

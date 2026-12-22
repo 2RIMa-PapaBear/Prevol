@@ -419,6 +419,8 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 ## Journal des versions
 <!-- Journal régénéré automatiquement par scripts/update-docs.mjs à chaque `npm run pub`. -->
 <!-- debut journal -->
+- **2026-12-22** — Nuages AROME sur la carte à l'heure du radar, boutons et légende de la carte réorganisés, radar tenu à jour
+- **2026-12-22** — Annonce de la semaine : vent mesuré et vent prévu sur les terrains sans METAR
 - **2026-12-22** — Vent mesuré par Météo-France et vent prévu par AROME sur les terrains sans METAR, origine du METAR sur la rose
 - **2026-12-22** — SIGMET et fronts de secours quand AEROWEB ne répond plus, lien vers aviation.meteo.fr pour les TEMSI
 - **2026-12-22** — METAR : le plus récent est toujours gardé, relief et couleurs du vent selon sa vitesse
@@ -432,10 +434,8 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 - **2026-12-21** — Mentions légales et confidentialité : adresse de contact contact@prevol-vfr.fr
 - **2026-12-21** — Relecture : légendes des captures, notice anglaise, étape « carburant » en anglais
 - **2026-12-21** — Accueil : les guides rangés sur la ligne de temps de la préparation
-- **2026-12-21** — Guides : captures annotées et bandeau qui avance, mention « à titre indicatif » à l'accueil
-- **2026-12-21** — Accueil : la France en direct et la check-list avant le vol
 <!-- fin journal -->
-<!-- docs:lastSha=41d4545d0171a762f581c4168092b5fef160a165 -->
+<!-- docs:lastSha=7d69cd61da34aa7f5b566fc1f43659654d435592 -->
 
 
 

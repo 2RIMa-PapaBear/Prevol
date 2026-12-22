@@ -1,6 +1,7 @@
 import { state, fetchAvecRelais, memoGet, memoSet, escapeHtml, bboxAwc } from './core.js';
 import { renommerCodeRoute, renommerCodeAltitudes } from './leg-altitudes.js';
 import { installerDeclutter } from './map-declutter.js';
+import { monterLegendeCarte, cleTerrain } from './legende-carte.js';
 import { installerGestesCarte } from './map-gestures.js';
 import { getAirportByICAO, getAirportsInBbox, enrichAirport, forgetAirport, baseCouvreZone, chargerBaseComplete } from './terrains.js';
 import { parseWaypointsField, formatWaypointsField, registerFreeWpResolver } from './route-outils.js';
@@ -32,6 +33,7 @@ import { mountCarteHorsLigneButton } from './carte-hors-ligne-ui.js';
 import { mountRayonLocalLayer, mountRayonLocalButton, rafraichirRayonLocal } from './rayon-local-ui.js';
 import { etiquetteHtml, boutonEtiquette, CLASSE_POPUP } from './etiquette.js';
 import { mountWindLayer } from './wind-layer.js';
+import { monterNuagesArome } from './nuages-arome-ui.js';
 import { mountTemsiButton } from './temsi.js';
 import { mountFrontsButton } from './fronts.js';
 import { loadFreqSources } from './freq-sia.js';
@@ -191,6 +193,7 @@ function _ensureMapReady(lat, lon) {
             document.addEventListener('route-drawn', () => setTimeout(_updateRunwayDesignatorVisibility, 400));
             _updateOaciLabelVisibility();
             installerDeclutter(_map);
+            monterLegendeCarte(_map);
             _map.on('popupopen', (e) => {
                 const el = e.popup?.getElement();
                 const btn = el?.querySelector('.mp-load-btn');
@@ -332,10 +335,19 @@ function _initLayerControls() {
         const mapEl = document.getElementById('regional-map');
         mapEl?.parentNode?.insertBefore(bar, mapEl);
     }
-    let row1 = bar.querySelector('.map-layers-row-top');
-    let row2 = bar.querySelector('.map-layers-row-bottom');
-    if (!row1) { row1 = document.createElement('div'); row1.className = 'map-layers-row map-layers-row-top'; bar.appendChild(row1); }
-    if (!row2) { row2 = document.createElement('div'); row2.className = 'map-layers-row map-layers-row-bottom'; bar.appendChild(row2); }
+    const isFr = state.lang === 'fr';
+    const rangee = (classe, titre) => {
+        const el = document.createElement('div');
+        el.className = `map-layers-row ${classe}`;
+        el.setAttribute('role', 'group');
+        el.setAttribute('aria-label', titre);
+        el.innerHTML = `<span class="map-layers-titre" aria-hidden="true">${titre}</span>`;
+        return bar.appendChild(el);
+    };
+    const row1 = bar.querySelector('.map-layers-row-top') || rangee('map-layers-row-top', isFr ? 'Carte' : 'Map');
+    const row2 = bar.querySelector('.map-layers-row-bottom') || rangee('map-layers-row-bottom', isFr ? 'Météo' : 'Weather');
+    let reglages = bar.querySelector('.map-layers-options');
+    if (!reglages) { reglages = document.createElement('div'); reglages.className = 'map-layers-options'; bar.appendChild(reglages); }
     _precip = createPrecipController(_map);
     try { _mountBasemapSwitcher(null); } catch (e) { console.error('basemap switcher failed:', e.message); }
     _airspaces = createAirspaceController(_map);
@@ -357,19 +369,6 @@ function _initLayerControls() {
         });
         _radioPoints.mountControls(row1);
     } catch (e) { console.error('radio points layer failed:', e.message); }
-    try { mountWindLayer(_map, row2); } catch (e) { console.error('wind layer failed:', e.message); }
-    try { mountTemsiButton(row2); } catch (e) { console.error('temsi button failed:', e.message); }
-    try { mountFrontsButton(row2); } catch (e) { console.error('fronts button failed:', e.message); }
-    try {
-        _sigmetLayer = createSigmetController(_map);
-        _sigmetLayer.mountControls(row2);
-    } catch (e) { console.error('sigmet layer failed:', e.message); }
-    _precip.mountControls(row2);
-    document.addEventListener('sigmets-updated', (e) => {
-        if (_sigmetLayer && e.detail) _sigmetLayer.refresh(e.detail);
-    });
-
-    _mountZoomAirfieldButton(row1);
     try {
         _vacCircuits = mountCircuitVacButton(row1, {
             getMap: () => _map,
@@ -385,10 +384,9 @@ function _initLayerControls() {
         });
     } catch (e) { console.error('vac circuits button failed:', e.message); }
     try { mountRayonLocalButton(row1); } catch (e) { console.error('range button failed:', e.message); }
-    _wireFreeWaypointShortcuts();
-    _mountFitPlanButton(row2);
+    _mountZoomAirfieldButton(row1);
     try {
-        mountCarteHorsLigneButton(row2, {
+        mountCarteHorsLigneButton(row1, {
             getBaseKey: () => document.getElementById('regional-map')?.dataset.baseLayer,
             setBaseKey: (cle) => {
                 const sel = document.querySelector('.basemap-select');
@@ -398,6 +396,20 @@ function _initLayerControls() {
             },
         });
     } catch (e) { console.error('offline map button failed:', e.message); }
+    _precip.mountControls(row2, reglages);
+    try { monterNuagesArome(_map, row2, reglages); } catch (e) { console.error('cloud layer failed:', e.message); }
+    try { mountWindLayer(_map, row2, reglages); } catch (e) { console.error('wind layer failed:', e.message); }
+    try {
+        _sigmetLayer = createSigmetController(_map);
+        _sigmetLayer.mountControls(row2);
+    } catch (e) { console.error('sigmet layer failed:', e.message); }
+    try { mountTemsiButton(row2); } catch (e) { console.error('temsi button failed:', e.message); }
+    try { mountFrontsButton(row2); } catch (e) { console.error('fronts button failed:', e.message); }
+    document.addEventListener('sigmets-updated', (e) => {
+        if (_sigmetLayer && e.detail) _sigmetLayer.refresh(e.detail);
+    });
+    _wireFreeWaypointShortcuts();
+    _mountFitPlanButton(row2);
     _mountFullscreenButton(row2);
     window.addEventListener('route-changed', () => {
         _refreshOaciRoles();
@@ -1176,6 +1188,7 @@ function _addAirportMarker(lat, lon, icao, name, cat, isCurrent, rawMetar = null
     }).addTo(_map);
     marker.icao = String(icao || '').toUpperCase();
     marker.isCurrent = !!isCurrent;
+    marker._legende = cleTerrain({ isCurrent, cat: cat?.cat, sub });
 
     marker.oaciColor = color;
     if (sym) _applyAirportSymbol(marker, lat, lon, icao, sym);

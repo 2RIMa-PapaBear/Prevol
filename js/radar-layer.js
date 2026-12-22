@@ -14,6 +14,8 @@ const SOURCES = [
     },
 ];
 const MANIFEST_TTL_MS = 10 * 60 * 1000;
+const CONTROLE_MS = 60 * 1000;
+const RADAR_PERIME_MS = 30 * 60 * 1000;
 const DEFAULT_SPEED_MS = 600;
 const TILE_SIZE = 256;
 const RADAR_COLOR = 2;
@@ -50,6 +52,18 @@ function _buildRadarFrames(manifest) {
     const nowcast = (manifest.radar?.nowcast || []).map(f => ({ ...f, forecast: true }));
     return [...past, ...nowcast];
 }
+const _derniereObservee = (images) => {
+    const i = images.map(f => f.forecast).lastIndexOf(false);
+    return i >= 0 ? i : images.length - 1;
+};
+export function imageApresRelecture(avant, apres, idx) {
+    if (!avant.length || idx === _derniereObservee(avant)) return _derniereObservee(apres);
+    const meme = apres.findIndex(f => f.time === avant[idx]?.time);
+    return meme >= 0 ? meme : _derniereObservee(apres);
+}
+export function radarPerime(images, maintenant) {
+    return images.length > 0 && maintenant - images[_derniereObservee(images)].time * 1000 > RADAR_PERIME_MS;
+}
 function _tileUrl(host, path, color, smooth) {
     return `${host}${path}/${TILE_SIZE}/{z}/{x}/{y}/${color}/${smooth || 0}_1.png`;
 }
@@ -63,24 +77,41 @@ export function createPrecipController(map) {
     let speedMs = DEFAULT_SPEED_MS;
     let controlsEl = null;
     let _mountedGroups = [];
-    let _initPromise = null;
+    let _lecture = null;
+    let _manifesteLu = null;
     let _initOk = false;
     function _ensureInit() {
-        if (_initOk && _initPromise) return _initPromise;
-        _initPromise = (async () => {
-            const mf = await _loadManifest();
-            radarFrames = _buildRadarFrames(mf);
-            const lastPastIdx = radarFrames.map(f => f.forecast).lastIndexOf(false);
-            frameIdx = lastPastIdx >= 0 ? lastPastIdx : radarFrames.length - 1;
+        _lecture ??= _loadManifest().then((mf) => {
+            if (mf === _manifesteLu) return;
+            const images = _buildRadarFrames(mf);
+            frameIdx = imageApresRelecture(radarFrames, images, frameIdx);
+            radarFrames = images;
+            _manifesteLu = mf;
             _initOk = true;
-        })().catch(e => {
-            console.warn('Precip controller init failed:', e);
-            _initOk = false;
-            _initPromise = null;
-        });
-        return _initPromise;
+        }).catch(e => {
+            console.warn('Liste des images radar illisible :', e.message);
+        }).finally(() => { _lecture = null; });
+        return _lecture;
     }
+    async function _relire() {
+        if (!radarVisible || !_initOk || document.hidden) return;
+        const avant = _manifesteLu;
+        await _ensureInit();
+        if (!radarVisible) return;
+        if (_manifesteLu === avant) { _updateFrameLabel(); return; }
+        _syncSliderMax();
+        _showRadarFrame();
+    }
+    const _controle = setInterval(_relire, CONTROLE_MS);
+    _controle?.unref?.();
+    document.addEventListener('visibilitychange', _relire);
 
+    function _annoncerHeure(f) {
+        const ms = (image) => image.time * 1000;
+        document.dispatchEvent(new CustomEvent('radar-heure', {
+            detail: f ? { ms: ms(f), debut: ms(radarFrames[0]), fin: ms(radarFrames.at(-1)) } : null,
+        }));
+    }
     function _removeRadarLayer() {
         if (radarLayer) { map.removeLayer(radarLayer); radarLayer = null; }
     }
@@ -106,6 +137,7 @@ export function createPrecipController(map) {
             pane: 'radar-tuiles',
         }).addTo(map);
         _updateFrameLabel();
+        _annoncerHeure(f);
     }
 
     function _play() {
@@ -162,11 +194,12 @@ export function createPrecipController(map) {
         const d = new Date(f.time * 1000);
         const pad = n => String(n).padStart(2, '0');
         const hhmm = `${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}`;
-        const tag = f.forecast ? (state.lang === 'fr' ? 'prév.' : 'fcst') : '';
+        const isFr = state.lang === 'fr';
+        const tag = radarPerime(radarFrames, Date.now()) ? (isFr ? 'pas à jour' : 'outdated')
+            : f.forecast ? (isFr ? 'prév.' : 'fcst') : '';
         label.textContent = `${hhmm} Z${tag ? ' ' + tag : ''}`;
     }
-    function mountControls(el) {
-        controlsEl = el;
+    function mountControls(el, reglages = el) {
         const isFr = state.lang === 'fr';
         _mountedGroups.forEach(n => n.remove());
         _mountedGroups = [];
@@ -177,20 +210,24 @@ export function createPrecipController(map) {
                     <i data-lucide="cloud-rain" style="width:14px;height:14px;"></i>
                     <span>${isFr ? 'Radar' : 'Radar'}</span>
                 </button>
+            </div>
+            <div class="map-options-groupe precip-slider-group" role="group" aria-label="Radar" hidden>
+                <span class="map-options-titre">Radar</span>
                 <button class="precip-play-btn" aria-label="${isFr ? 'Lecture' : 'Play'}" title="${isFr ? 'Animation précipitations' : 'Precipitation animation'}">
                     <i data-lucide="play" style="width:14px;height:14px;"></i>
                 </button>
-            </div>
-            <div class="precip-slider-group">
                 <input type="range" name="precip-frame" class="precip-slider" min="0" max="${Math.max(0, radarFrames.length - 1)}" value="${frameIdx}" step="1" aria-label="${isFr ? 'Horloge animation' : 'Animation clock'}">
                 <span class="precip-time-label">—</span>
             </div>
         `;
-        while (tmp.firstChild) { _mountedGroups.push(tmp.firstChild); el.appendChild(tmp.firstChild); }
-
-        if (window.lucide) window.lucide.createIcons({ root: el });
+        const [groupe, curseur] = tmp.children;
+        _mountedGroups = [groupe, curseur];
+        el.appendChild(groupe);
+        reglages.appendChild(curseur);
+        controlsEl = curseur;
+        for (const root of _mountedGroups) window.lucide?.createIcons({ root });
         _majCurseur();
-        const radarBtn = el.querySelector('.precip-toggle-radar');
+        const radarBtn = groupe.querySelector('.precip-toggle-radar');
         radarBtn?.addEventListener('click', async () => {
             radarVisible = !radarVisible;
             radarBtn.classList.toggle('active', radarVisible);
@@ -203,7 +240,7 @@ export function createPrecipController(map) {
                     radarBtn.classList.remove('active');
                     radarBtn.setAttribute('aria-pressed', 'false');
                     const { signalerIndispo } = await import('./wind-layer.js');
-                    signalerIndispo(radarBtn.parentElement, isFr ? 'Radar indisponible, réessayez plus tard' : 'Radar unavailable, try again later');
+                    signalerIndispo(reglages, isFr ? 'Radar indisponible, réessayez plus tard' : 'Radar unavailable, try again later');
                     _majCurseur();
                     return;
                 }
@@ -212,15 +249,17 @@ export function createPrecipController(map) {
             } else {
                 _pause();
                 _removeRadarLayer();
+                _annoncerHeure(null);
             }
             _majCurseur();
         });
-        el.querySelector('.precip-play-btn')?.addEventListener('click', async () => {
+        curseur.querySelector('.precip-play-btn').addEventListener('click', async () => {
             await _ensureInit();
+            _syncSliderMax();
             if (playing) _pause(); else _play();
         });
-        const slider = el.querySelector('.precip-slider');
-        slider?.addEventListener('input', () => {
+        const slider = curseur.querySelector('.precip-slider');
+        slider.addEventListener('input', () => {
             _pause();
             _setFrame(parseInt(slider.value, 10));
         });
@@ -228,8 +267,7 @@ export function createPrecipController(map) {
 
     // Curseur et heure seulement radar affiché : éteint, il ne montrait qu'un point et un tiret.
     function _majCurseur() {
-        const g = controlsEl?.querySelector('.precip-slider-group');
-        if (g) g.style.display = radarVisible && radarFrames.length ? '' : 'none';
+        if (controlsEl) controlsEl.hidden = !(radarVisible && radarFrames.length);
     }
 
     function _syncSliderMax() {
@@ -252,11 +290,14 @@ export function createPrecipController(map) {
             } else {
                 _pause();
                 _removeRadarLayer();
+                _annoncerHeure(null);
             }
             _majCurseur();
         },
         preload() { return _ensureInit().then(_syncSliderMax); },
         destroy() {
+            clearInterval(_controle);
+            document.removeEventListener('visibilitychange', _relire);
             _pause();
             _removeRadarLayer();
             controlsEl = null;

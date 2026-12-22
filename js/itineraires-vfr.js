@@ -145,17 +145,19 @@ export function fichePoint(p, it, fr = true, statut = reportObligatoire(it, p) ?
     });
 }
 
+const legende = (couche, cle) => Object.assign(couche, { _legende: cle });
+
 function _fleche(map, a, b) {
     const pa = map.latLngToContainerPoint(a), pb = map.latLngToContainerPoint(b);
     const deg = Math.atan2(pb.y - pa.y, pb.x - pa.x) * 180 / Math.PI;
     const m = map.containerPointToLatLng({ x: (pa.x + pb.x) / 2, y: (pa.y + pb.y) / 2 });
-    return L.marker(m, {
+    return legende(L.marker(m, {
         interactive: false, keyboard: false,
         icon: L.divIcon({
             className: 'iti-fleche', iconSize: [14, 14], iconAnchor: [7, 7],
             html: `<svg viewBox="0 0 14 14" width="14" height="14" style="transform:rotate(${deg.toFixed(0)}deg)"><path d="M1 1.5 L13 7 L1 12.5 L4.5 7 Z" fill="${ITI_COULEUR}" stroke="#fff" stroke-width="1" stroke-linejoin="round"/></svg>`,
         }),
-    });
+    }), 'sens-unique');
 }
 
 export const ITI_ALT_POLICE = 11;
@@ -351,7 +353,7 @@ export function createItinerairesVfrLayer(map) {
                     const via = b.length === 2 ? it.traces?.[k] : null;
                     const trace = via ? [a, ...via, c] : [a, c];
                     L.polyline(trace, { color: '#fff', weight: s.poids + 2.5, opacity: 0.6, interactive: false, dashArray: s.tirets, lineCap: s.bout || 'butt' }).addTo(groupe);
-                    L.polyline(trace, { color: ITI_COULEUR, weight: s.poids, opacity: 1, dashArray: s.tirets, lineCap: s.bout || 'butt' })
+                    legende(L.polyline(trace, { color: ITI_COULEUR, weight: s.poids, opacity: 1, dashArray: s.tirets, lineCap: s.bout || 'butt' }), ITI_STYLES[cats[i]] ? cats[i] : 'recommande')
                         .bindPopup(fiche, { maxWidth: 320, className: CLASSE_POPUP })
                         .addTo(groupe);
                     L.polyline(trace, { color: '#000', weight: 14, opacity: 0, lineCap: 'butt' })
@@ -384,7 +386,7 @@ export function createItinerairesVfrLayer(map) {
                         m.bindTooltip(`<span class="rp-lab-code">${escapeHtml(p[2])}${p[4] ? '*' : ''}</span>` + (nom ? `<span class="rp-lab-name">${nom}</span>` : ''),
                             { permanent: true, direction: 'right', offset: [6, -2], className: 'rp-label iti-label' });
                     }
-                    m.addTo(groupe);
+                    legende(m, statut?.s === 'obligatoire' ? 'report-obligatoire' : 'report-demande').addTo(groupe);
                 }
             }
         }
