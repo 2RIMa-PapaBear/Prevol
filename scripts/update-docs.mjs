@@ -9,7 +9,6 @@ const MAX_ENTREES = 15;
 
 const git = (args) => execSync(`git ${args}`, { cwd: ROOT, encoding: 'utf8', maxBuffer: 1 << 26 }).trim();
 const gitOk = (args) => { try { git(args); return true; } catch { return false; } };
-const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 function commitsDepuis(lastSha) {
     let range = lastSha ? `${lastSha}..HEAD` : 'HEAD~40..HEAD';
     let lignes;

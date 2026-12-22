@@ -40,7 +40,7 @@ function _renvoisCellules() {
     if (!_renvoisPromise) {
         _renvoisPromise = (async () => {
             try {
-                const obj = await chargerJson(bigDataUrl(FICHIER_RENVOIS), { signal: AbortSignal.timeout(12000) });
+                const obj = await chargerJson(bigDataUrl(FICHIER_RENVOIS), { cache: 'no-cache', signal: AbortSignal.timeout(12000) });
                 _idbPut('cellules-renvois', obj);
                 return obj;
             } catch {

@@ -1,10 +1,9 @@
-import { state, I18N, memoGet } from './core.js';
+import { state, memoGet } from './core.js';
 import { chargerModule } from './bandeaux.js';
 import { getAirportByICAO } from './terrains.js';
 import { aeroNightWindow } from './engine.js';
 
 let _updateInterval = null;
-let _currentIcao = null;
 let _lastStatus = null;
 
 let _attenteTimer = null;
@@ -36,7 +35,6 @@ export function showFlightWindow(icao) {
     if (!container) return;
     container.classList.remove('fw-attente');
 
-    _currentIcao = icao;
     if (!icao || typeof SunCalc === 'undefined') {
         container.style.display = 'none';
         stopLiveUpdate();
@@ -60,7 +58,6 @@ export function hideFlightWindow() {
     const container = document.getElementById('flight-window-banner');
     if (container) { container.classList.remove('fw-attente'); container.style.display = 'none'; }
     stopLiveUpdate();
-    _currentIcao = null;
 }
 export function computeFlightWindow(lat, lon, now = new Date()) {
     const w = aeroNightWindow(lat, lon, now);

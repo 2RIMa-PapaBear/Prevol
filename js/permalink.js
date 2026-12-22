@@ -65,6 +65,10 @@ export function buildQrDataUrl(url, size = 200) {
         return null;
     }
 }
+export function libelleCopie(ok, isFr) {
+    const texte = ok ? (isFr ? 'Copié !' : 'Copied!') : (isFr ? 'Copie impossible' : 'Copy failed');
+    return `<i data-lucide="${ok ? 'check' : 'x'}" style="width:14px;height:14px;"></i> <span>${texte}</span>`;
+}
 export async function copyToClipboard(text) {
     try {
         if (navigator.clipboard && navigator.clipboard.writeText) {
@@ -151,7 +155,7 @@ export function openShareModal() {
         const btn = overlay.querySelector('#share-copy-btn');
         if (btn) {
             const original = btn.innerHTML;
-            btn.innerHTML = `<i data-lucide="check" style="width:14px;height:14px;"></i> <span>${isFr ? 'Copié !' : 'Copied!'}</span>`;
+            btn.innerHTML = libelleCopie(ok, isFr);
             if (window.lucide) window.lucide.createIcons({ root: btn });
             setTimeout(() => {
                 btn.innerHTML = original;

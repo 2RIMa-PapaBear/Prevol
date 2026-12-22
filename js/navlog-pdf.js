@@ -72,7 +72,8 @@ function _drawNavTable(doc, rows, fr, top, nRows, offset = 0) {
             _setInk(doc, row.diversion ? AMBER : INK);
             doc.text(lab, (COLS[0] + COLS[1]) / 2, base, { align: 'center' });
             doc.setFont('helvetica', 'normal'); doc.setFontSize(SZ.body); _setInk(doc, INK);
-            const cells = [row.distRemain, row.dist, row.zSecu, row.zRet, `${row.rm}/${row.cm}`, '', '', ''];
+            const caps = row.rm || row.cm ? `${row.rm || '—'}/${row.cm || '—'}` : capPdf({ tc: row.tc }, fr);
+            const cells = [row.distRemain, row.dist, row.zSecu, row.zRet, caps, '', '', ''];
             cells.forEach((v, i) => {
                 if (v !== '' && v != null) doc.text(String(v), (COLS[i + 1] + COLS[i + 2]) / 2, base, { align: 'center' });
             });
@@ -367,11 +368,11 @@ function _drawCalcPage(doc, c) {
     const b1 = c.isMultiLeg ? (fr ? ' · 1re branche' : ' · 1st leg') : '';
     y = section(null, y);
     cell(L, y, cw4, 29, fr ? 'Distance' : 'Distance', `${c.distanceNm ?? '—'} NM`, { size: 9.5 });
-    cell(L + cw4 + 7, y, cw4, 29, (fr ? 'Cap vrai (TC)' : 'True course') + b1, `${pad3(c.trueCourse)}°`);
+    cell(L + cw4 + 7, y, cw4, 29, (fr ? 'Cap vrai (TC)' : 'True course') + b1, capPdf({ hdg: c.trueCourse }, fr));
     cell(L + 2 * (cw4 + 7), y, cw4, 29, (fr ? 'Cap magnétique' : 'Magnetic heading') + b1,
-         `${pad3(c.magHeading)}°`, { color: BLUE, size: 12 });
+         capPdf({ hdg: c.magHeading }, fr), { color: BLUE, size: 12 });
     cell(L + 3 * (cw4 + 7), y, cw4, 29, fr ? 'Déclinaison' : 'Declination',
-         `${(c.declination ?? 0) > 0 ? '+' : ''}${c.declination ?? 0}°`);
+         c.declination == null ? '—' : `${c.declination > 0 ? '+' : ''}${c.declination}°`);
     y += 33;
     y = section(null, y);
     cell(L, y, cw4, 29, (fr ? `Vent à ${c.cruiseAltFt ?? ''} ft` : `Wind at ${c.cruiseAltFt ?? ''} ft`) + b1,
@@ -476,7 +477,7 @@ function _drawCalcPage(doc, c) {
             const base = headBot + idx * rowH + rowH - 3.5;
             doc.setFont('courier', 'bold'); doc.setFontSize(8); _setInk(doc, row.diversion ? AMBER : INK);
             doc.text(legPdfLabel(row, fr), L + 1.5, base);
-            const vals = [`${row.dist} NM`, `${pad3(row.hdg)}°`, row.eteLabel, `${row.fuelL} L`];
+            const vals = [`${row.dist} NM`, capPdf(row, fr), row.eteLabel, `${row.fuelL} L`];
             doc.setFont('courier', 'normal');
             vals.forEach((v, i) => doc.text(String(v ?? '—'), COLR[i], base));
             if (row.freq) { _setInk(doc, BLUE); doc.text(_trunc(doc, row.freq, FREQ_W), COLR[4], base); }
@@ -506,7 +507,7 @@ function _drawCalcPage(doc, c) {
             y = headBot + (legs.length + 1) * rowH + 10;
         }
         }
-    const note = c.ventIndisponible
+    const note = c.declinaisonInconnue ? noteDeclinaison(c.ventIndisponible, fr) : c.ventIndisponible
         ? (fr
             ? 'VENT PRÉVU INDISPONIBLE : cap, vitesse sol, temps et carburant calculés sans vent. Prévoyez une marge. Le POH de l\'avion reste la référence légale.'
             : 'FORECAST WIND UNAVAILABLE: heading, ground speed, time and fuel computed with no wind. Allow a margin. The aircraft POH remains the legal reference.')
@@ -522,6 +523,16 @@ function _drawCalcPage(doc, c) {
     _wrap(doc, note, W - 13).slice(0, 2).forEach((l, i) => doc.text(l, L + 11, fy + 2.5 + i * 9));
 
     _footer(doc, fr);
+}
+export function capPdf(r, fr) {
+    const vide = (v) => v == null || v === '';
+    const deg = (v) => `${String(v).padStart(3, '0')}°`;
+    if (!vide(r.hdg)) return deg(r.hdg);
+    return vide(r.tc) ? '—' : `${fr ? 'Rv' : 'TT'}${deg(r.tc)}`;
+}
+export function noteDeclinaison(sansVent, fr) {
+    if (fr) return `DÉCLINAISON INCONNUE : cap à calculer depuis la route vraie (Rv), la dérive et la déclinaison de la carte. ${sansVent ? 'VENT INDISPONIBLE : calculs sans vent, prévoyez une marge. ' : ''}Le POH de l'avion reste la référence légale.`;
+    return `DECLINATION UNKNOWN: work out headings from the true track (TT), drift and chart declination. ${sansVent ? 'WIND UNAVAILABLE: computed with no wind, allow a margin. ' : ''}The aircraft POH remains the legal reference.`;
 }
 function _drawLegsContinuation(doc, c) {
     const fr = c.isFr !== false;
@@ -565,7 +576,7 @@ function _drawLegsContinuation(doc, c) {
             const base = headBot + i * rowH + rowH - 3.5;
             doc.setFont('courier', 'bold'); doc.setFontSize(8); _setInk(doc, lg.diversion ? AMBER : INK);
             doc.text(legPdfLabel(lg, fr), L + 1.5, base);
-            const vals = [lg.dist + ' NM', String(lg.hdg ?? '').padStart(3, '0') + '°', lg.eteLabel, lg.fuelL + ' L'];
+            const vals = [lg.dist + ' NM', capPdf(lg, fr), lg.eteLabel, lg.fuelL + ' L'];
             doc.setFont('courier', 'normal');
             vals.forEach((v, k) => doc.text(String(v ?? '-'), COLR[k], base));
             if (lg.freq) { _setInk(doc, BLUE); doc.text(_trunc(doc, lg.freq, FREQ_W), COLR[4], base); }
@@ -805,8 +816,8 @@ function _drawPerfPage(doc, p) {
 
         doc.setFont('helvetica', 'italic'); doc.setFontSize(7); _setInk(doc, MUTED);
         const note = fr
-            ? `Terrains de dérivation à moins de ${al.maxOffsetNm} NM de la route, régulièrement espacés le long du trajet, dans l'ordre du vol. « * » : METAR de la station la plus proche. « ! » : piste limitative pour l\u2019avion actif, « !! » : insuffisante.`
-            : `Diversion fields within ${al.maxOffsetNm} NM of the route, evenly spaced along the route, in flight order. "*": METAR from the nearest reporting station. "!": limiting runway for the active aircraft, "!!": insufficient.`;
+            ? `Terrains de dérivation à moins de ${al.maxOffsetNm} NM de la route, régulièrement espacés le long du trajet, dans l'ordre du vol. « * » : METAR de la station la plus proche. « ! » : piste limitative pour l\u2019avion actif, « !! » : insuffisante. « — » : non mesuré.`
+            : `Diversion fields within ${al.maxOffsetNm} NM of the route, evenly spaced along the route, in flight order. "*": METAR from the nearest reporting station. "!": limiting runway for the active aircraft, "!!": insufficient. "—": not measured.`;
         _wrap(doc, note, W - 4).slice(0, 2).forEach((l, i) => doc.text(l, L + 1.5, y + 7 + i * 8.5));
         y += 12;
     } else {

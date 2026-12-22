@@ -1,4 +1,4 @@
-import { state, I18N, memoGet } from './core.js';
+import { state, memoGet } from './core.js';
 import { getAirportByICAO } from './terrains.js';
 import { getSiaAirfield } from './sia-data.js';
 const DEFAULT_DA_THRESHOLD = 3000;

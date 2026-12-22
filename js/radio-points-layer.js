@@ -4,7 +4,7 @@ import { etiquetteHtml, boutonEtiquette, CLASSE_POPUP } from './etiquette.js';
 import { AIRSPACE_GROUPS } from './airspaces.js';
 import {
     loadRadioPoints, loadObstacles, filterBbox, visibleKinds,
-    LABEL_MIN_ZOOM, LAYER_MAX_POINTS, formatFreq, OBSTACLE_CATS,
+    LABEL_MIN_ZOOM, LAYER_MAX_POINTS, formatFreq,
 } from './radio-points.js';
 import {
     RADIONAV_BLUE, RADIONAV_KINDS, RADIONAV_KIND_LABEL,

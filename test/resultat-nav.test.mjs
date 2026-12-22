@@ -1,11 +1,19 @@
 import { test, describe, before, after, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
+import { accelererHorloge } from './aide-horloge.mjs';
+
+accelererHorloge();
 
 globalThis.localStorage ??= { getItem: () => null, setItem() {}, removeItem() {} };
 const core = await import('../js/core.js');
-const { computeMultiLegFlightPlan, computeFlightPlan, navLogLegs, RESERVES } = await import('../js/flight-planner.js');
-const { htmlResultatNav } = await import('../js/flight-planner-ui.js');
+const { computeMultiLegFlightPlan, computeFlightPlan, navLogLegs, RESERVES, legDeclination, magneticTrackDeg, trueToMagneticHdg } = await import('../js/flight-planner.js');
+const { htmlResultatNav, capBranche } = await import('../js/flight-planner-ui.js');
 const { enrichAirport, forgetAirport } = await import('../js/terrains.js');
+const magvar = await import('../js/magvar.js');
+const { identityRows } = await import('../js/frequencies-ui.js');
+const { routeBranche } = await import('../js/map-route-panel.js');
+const { selectBestRunway } = await import('../js/engine.js');
+const { donneesLogNav } = await import('../js/navlog-donnees.js');
 
 const POINTS = { ZZRA: { lat: 47.0, lon: 1.0 }, ZZRB: { lat: 47.31, lon: 1.13 }, ZZRC: { lat: 47.62, lon: 1.27 }, ZZRD: { lat: 47.8, lon: 1.6 }, ZZRE: { lat: 47.9, lon: 1.9 } };
 
@@ -247,5 +255,115 @@ describe('Affichage du résultat de nav (htmlResultatNav)', () => {
         assert.match(texte(h), /Total req\./);
         assert.match(texte(h), /Leg details \(2\)/);
         assert.match(texte(h), /ZZRC ⇢ ZZRD Alternate/);
+    });
+});
+
+describe('Déclinaison magnétique inconnue (R115)', () => {
+    const calculer = async (route) => {
+        const avant = globalThis.window;
+        globalThis.window = {};
+        magvar._clearSessionCache();
+        try { return await computeMultiLegFlightPlan(route, { cruiseAltFt: 6500, tasKt: 100, fuelBurnLph: 30 }); }
+        finally { globalThis.window = avant; magvar._clearSessionCache(); }
+    };
+    test('aucun cap inventé : « — », route vraie par branche, alerte, aucun niveau proposé', async () => {
+        const plan = await calculer(['ZZRA', 'ZZRB', 'ZZRC']);
+        assert.equal(plan.declination, null);
+        assert.equal(plan.declinaisonInconnue, true);
+        for (const isFr of [true, false]) {
+            const h = rendu(plan, { isFr });
+            assert.equal(cellule(h, isFr ? 'Cap magnétique (Cm)' : 'Magnetic heading (MH)'), '—');
+            assert.equal(cellule(h, isFr ? 'Déclinaison' : 'Declination'), '—');
+            assert.match(texte(h), isFr ? /Déclinaison magnétique inconnue/ : /Magnetic declination unknown/);
+            assert.match(texte(h), isFr ? /Rv \d{3}°/ : /TT \d{3}°/);
+            assert.doesNotMatch(texte(h), /proche conforme|nearest complying|\bnull\b|NaN|undefined/);
+        }
+    });
+    test('route mixte : le niveau est nommé par branche, « — » pour la branche inconnue', async () => {
+        magvar._clearSessionCache();
+        const plan = structuredClone(quatre);
+        plan.legs[2].declination = null;
+        plan.legs[2].magHeading = null;
+        plan.declinaisonInconnue = true;
+        const t = texte(rendu(plan));
+        assert.match(t, /ZZRA → ZZRB \(000-179°\)/);
+        assert.match(t, /ZZRC → ZZRE —/);
+        assert.doesNotMatch(t, /proche conforme pour la route/);
+    });
+    test('une seule extrémité connue : sa valeur, pas la moitié', () => {
+        assert.equal(legDeclination(null, 3.2), 3.2);
+        assert.equal(legDeclination(null, null), null);
+        assert.equal(magneticTrackDeg(90, null), null);
+        assert.equal(trueToMagneticHdg(90, null), null);
+        assert.equal(capBranche({ cmDeg: 95 }, true), '095°');
+        assert.equal(capBranche({ cmDeg: null, trueCourse: 7 }, true), 'Rv 007°');
+        assert.equal(capBranche({}, true), '—');
+    });
+    test('dégagement : sa propre déclinaison, pas la moitié ; route vraie écrite si aucune n’est connue', async () => {
+        const avant = globalThis.window;
+        const opt = { cruiseAltFt: 3000, tasKt: 100, fuelBurnLph: 30, diversionIcao: 'ZZRD' };
+        try {
+            globalThis.window = {};
+            magvar._clearSessionCache();
+            const sans = await computeFlightPlan('ZZRA', 'ZZRC', opt);
+            assert.equal(sans.fuel.diversion.magHeading, null);
+            assert.match(texte(rendu(sans)), new RegExp(`Dégagement ZZRD .{0,60}Rv ${String(sans.fuel.diversion.trueCourse).padStart(3, '0')}°`));
+            assert.equal(donneesLogNav(sans, { tasKt: 100, alt: 3000, burn: 30 }).rows.at(-1).tc, sans.fuel.diversion.trueCourse);
+            magvar.injectMagvar('ZZRD', 3.2);
+            const plan = await computeFlightPlan('ZZRA', 'ZZRC', opt);
+            assert.equal(plan.declination, null);
+            assert.equal(plan.fuel.diversion.declination, 3.2);
+            assert.equal(plan.declinaisonInconnue, true);
+        } finally { globalThis.window = avant; magvar._clearSessionCache(); }
+    });
+    test('déclinaison connue : aucune alerte', () => {
+        assert.equal(simple.declinaisonInconnue, false);
+        assert.doesNotMatch(texte(rendu(simple)), /Déclinaison magnétique inconnue/);
+    });
+    test('panneau de la carte : route vraie signalée quand la route magnétique est inconnue', () => {
+        assert.equal(routeBranche({ rmDeg: 95 }, true), '095°');
+        assert.equal(routeBranche({ rmDeg: null, trueCourse: 197 }, true), 'Rv 197°');
+        assert.equal(routeBranche({ rmDeg: null, trueCourse: 197 }, false), 'TT 197°');
+        assert.equal(routeBranche({}, true), '—');
+    });
+    test('fiche terrain hors SIA : déclinaison calculée sur ses coordonnées, ligne absente si inconnue', () => {
+        const avant = globalThis.window;
+        const ligne = () => identityRows('ZZZX', { lat: 50, lon: 8 }, null, true).find(r => r.l === 'Déclinaison');
+        try {
+            globalThis.window = {};
+            magvar._clearSessionCache();
+            assert.equal(ligne(), undefined);
+            globalThis.window = { geomag: { field: () => ({ declination: 3.78 }) } };
+            assert.equal(ligne().v, '3.8° E');
+        } finally { globalThis.window = avant; magvar._clearSessionCache(); }
+    });
+    test('choix de la piste : déclinaison inconnue traitée comme 0', () => {
+        const pistes = ['06 (060°)/24 (240°)'];
+        assert.deepEqual(selectBestRunway(pistes, { dir: 230, speed: 10 }, null, null), selectBestRunway(pistes, { dir: 230, speed: 10 }, null, 0));
+    });
+});
+
+describe('Minima VFR du plan : plafond inconnu ou illimité (R170)', () => {
+    const ligne = (sup) => ({ icao: 'ZZRA', controlled: false, visiM: 9999, ceilingFt: null, verdict: { level: 'unknown', key: 'unknown' }, ...sup });
+    const avec = (r, isFr = true) => {
+        const avant = core.state._vfrMinima;
+        core.state._vfrMinima = [r];
+        try { return texte(rendu(simple, { isFr })); } finally { core.state._vfrMinima = avant; }
+    };
+    test('plafond non mesuré : dit inconnu, jamais « null ft »', () => {
+        assert.match(avec(ligne()), /plafond inconnu.*Plafond inconnu : minima non vérifiables/);
+        assert.match(avec(ligne(), false), /ceiling unknown.*Ceiling unknown: minima cannot be checked/);
+        assert.doesNotMatch(avec(ligne()), /null/);
+    });
+    test('visibilité non transmise : dite inconnue, avec le plafond reçu', () => {
+        const r = ligne({ source: 'METAR', visiM: null, ceilingFt: 2000 });
+        assert.match(avec(r), /METAR : visibilité inconnue · plafond 2000 ft.*Visibilité inconnue : minima non vérifiables/);
+        assert.match(avec(r, false), /visibility unknown · ceiling 2000 ft.*Visibility unknown: minima cannot be checked/);
+        assert.match(avec(ligne({ visiM: null })), /météo indisponible/);
+    });
+    test('ciel sans plafond : « illimité »', () => {
+        const r = ligne({ ceilingFt: 99999, verdict: { level: 'ok', key: 'unctrl_ok' } });
+        assert.match(avec(r), /plafond illimité/);
+        assert.match(avec(r, false), /ceiling unlimited/);
     });
 });

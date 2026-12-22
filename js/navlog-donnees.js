@@ -33,7 +33,7 @@ export function donneesLogNav(plan, {
         from: nomPoint(r.fromIcao), to: nomPoint(r.toIcao), diversion: r.diversion || undefined,
         distRemain: r.distRemainNm != null ? Math.round(r.distRemainNm) : '', dist: r.distNm != null ? Math.round(r.distNm) : '',
         zSecu: _v(r.zSecuFt), zRet: _v(r.zRetFt),
-        rm: _deg3(r.rmDeg), cm: _deg3(r.cmDeg),
+        rm: _deg3(r.rmDeg), cm: _deg3(r.cmDeg), tc: r.trueCourse ?? '',
         tsv: _v(r.tsvMin), tav: _v(r.tavMin),
         pose: r.pose, touch: r.touch,
     }));
@@ -59,7 +59,7 @@ export function donneesLogNav(plan, {
         distanceNm: totalNm != null ? Math.round(totalNm) : '',
         distanceKm: (() => { const km = isMulti ? plan.totalDistanceKm : plan.distanceKm; return km != null ? Math.round(km) : ''; })(),
         trueCourse: firstLeg.trueCourse ?? '', magHeading: firstLeg.magHeading ?? '',
-        declination: plan.declination ?? 0,
+        declination: plan.declination ?? firstLeg.declination ?? null, declinaisonInconnue: !!plan.declinaisonInconnue,
         wind: plan.wind || null, ventIndisponible: !!plan.ventIndisponible, driftDeg: wc.driftDeg,
         groundSpeed: meanGroundSpeedKt(isMulti ? plan.legs : [plan]) ?? '',
         timeLabel,
@@ -85,7 +85,7 @@ export function donneesLogNav(plan, {
         isMultiLeg: isMulti,
         legs: navLegs.map(r => ({
             from: nomPoint(r.fromIcao), to: nomPoint(r.toIcao), dist: r.distNm != null ? Math.round(r.distNm) : '',
-            hdg: r.cmDeg ?? '', eteLabel: dureeLog(r.tavMin),
+            hdg: r.cmDeg ?? '', tc: r.trueCourse ?? '', eteLabel: dureeLog(r.tavMin),
             fuelL: r.fuelL ?? '', freq: frequenceLog(frequence(r.toIcao)),
             pose: r.pose, touch: r.touch, diversion: r.diversion || undefined,
         })),

@@ -15,7 +15,8 @@ import { nightCoverRows, greatCircleDistanceNm, computeLocalFuelDevis, localFlig
 import { profileLengthKm } from './route-elevation.js';
 import { donneesLogNav } from './navlog-donnees.js';
 import { getActiveRunwaySurfaceInfo, isSoftSurface } from './runway-surface.js';
-import { getEnRouteAlternates, metarAncien } from './alternates.js';
+import { getEnRouteAlternates, degagementPdf } from './alternates.js';
+import { getDeclinationForIcao } from './magvar.js';
 import { getSiaAirfield } from './sia-data.js';
 
 // Schéma de piste du PDF : le SVG de l'écran (takeoff-profile.js) rendu en image, pour que
@@ -158,7 +159,7 @@ async function _generateNavLogPdfInto({ file = false, local = false } = {}) {
     } catch {  }
 
     const ac = getActiveAircraft() || {};
-    const decl = plan.declination ?? 0;
+    const decl = getDeclinationForIcao(fromIcao, legs[0].from);
     const rwyWind = (windKt != null && windDir != null)
         ? { dir: windDir === 'VRB' ? null : windDir, speed: windKt }
         : null;
@@ -286,9 +287,8 @@ async function _generateNavLogPdfInto({ file = false, local = false } = {}) {
         alternates = {
             maxOffsetNm: 25,
             rows: altRows.map(r => ({
-                code: r.code, name: r.name, cat: metarAncien(r.raw) ? (isFr3 ? 'ANCIEN' : 'OLD') : r.cat.cat,
+                code: r.code, name: r.name, ...degagementPdf(r, isFr3),
                 visiStr: r.cat.visiM == null ? '—' : (r.cat.visiM >= 10000 ? '10 km+' : `${r.cat.visiM} m`),
-                ceilStr: r.cat.ceilHund === 999 ? '—' : `${r.cat.ceilHund * 100} ft`,
                 windStr: r.cat.wind
                     ? `${r.cat.wind.dir == null ? 'VRB' : String(r.cat.wind.dir).padStart(3, '0') + '°'} ${r.cat.wind.speed}${r.cat.wind.gust ? 'G' + r.cat.wind.gust : ''} kt`
                     : '—',
@@ -335,7 +335,7 @@ async function _generateNavLogPdfInto({ file = false, local = false } = {}) {
             const tiles = computeFileTiles(finp);
             const vacInfo = await getVacIndexInfo();
             const hhmm = (ts) => ts ? new Date(ts).toLocaleTimeString([], { timeZone: 'UTC', hour: '2-digit', minute: '2-digit', hour12: false }) + ' UTC' : '';
-            const lvlTxt = (l) => l === 'ok' ? 'OK' : (l === 'caution' || l === 'limitative' ? '!' : '!!');
+            const lvlTxt = (l) => l === 'ok' ? 'OK' : l === 'unknown' ? '?' : (l === 'caution' || l === 'limitative' ? '!' : '!!');
             const rows = [
                 ...nightCoverRows({
                     night: local ? localFlightIsNight(fromIcao, totalMin || 0) : !!(state._navIsNight || stash?.isNight),

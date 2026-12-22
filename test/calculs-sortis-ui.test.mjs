@@ -270,6 +270,19 @@ describe('Bulle METAR de la carte', () => {
         assert.equal(c.ceiling, null);
         assert.equal(c.wind, 'VRB 3 kt');
         assert.equal(metarPopupDonnees('LFRN 241030Z 18010KT 9999 NSC 15/10 Q1015').ceiling, null);
+        assert.equal(c.plafondInconnu, false);
+    });
+    test('plafond non mesuré distingué d\'un ciel sans plafond', () => {
+        for (const ciel of ['//////', 'BKN///']) {
+            const d = metarPopupDonnees(`LFRN 241030Z AUTO 18010KT 9999 ${ciel} 15/10 Q1015`);
+            assert.equal(d.ceiling, null, ciel);
+            assert.equal(d.plafondInconnu, true, ciel);
+        }
+    });
+    test('la tendance ne remplace ni la visibilité ni les nuages observés', () => {
+        const b = metarPopupDonnees('LFRN 241030Z AUTO 18010KT 0800 FG ////// 02/02 Q1025 BECMG CAVOK');
+        assert.equal(b.visi, '800 m');
+        assert.equal(b.plafondInconnu, true);
     });
     test('visibilité en km arrondie, QNH en hPa', () => {
         const d = metarPopupDonnees('LFRN 241030Z 18010KT 4500 BR SCT020 15/10 Q1015');

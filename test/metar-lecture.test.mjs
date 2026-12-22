@@ -21,6 +21,7 @@ test('METAR collé : le plafond vient de l\'observation, jamais de la tendance',
     assert.deepEqual(bilan(msg), ["Plafond : 800 ft au-dessus de l'aérodrome", "Écart entre température et point de rosée : 1 °C, l'air est presque saturé"]);
     assert.deepEqual(bilan('LFRB 041530Z 30005KT 9999 SCT020 10/02 Q1020 BECMG OVC005'), ['Plafond : aucune couche fragmentée ou couverte signalée', 'Écart entre température et point de rosée : 8 °C']);
     assert.deepEqual(bilan('LFRB 041530Z 30005KT 9999 OVC/// 10/02 Q1020')[0], 'Plafond : signalé, hauteur non mesurée');
+    assert.deepEqual(bilan('LFRB 041530Z 30005KT 9999 BKN008 OVC/// 10/02 Q1020')[0], "Plafond : 800 ft au-dessus de l'aérodrome");
     assert.deepEqual(bilan('LFRB 041530Z 30005KT 0100 FG VV/// 10/10 Q1020')[0], 'Plafond : signalé, hauteur non mesurée');
 });
 

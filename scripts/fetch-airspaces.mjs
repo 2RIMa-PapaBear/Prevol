@@ -22,43 +22,6 @@ const DELAY_MS = 1000;
 
 const sleep = (ms) => new Promise(r => setTimeout(r, ms));
 
-const TYPE_MAP = {
-    0: 'OTHER', 1: 'RESTRICTED', 2: 'DANGER', 3: 'PROHIBITED', 4: 'CTR', 5: 'TMZ',
-    6: 'RMZ', 7: 'TMA', 8: 'TMA', 9: 'TMA', 10: 'OTHER', 11: 'OTHER', 12: 'OTHER',
-    13: 'ATZ', 14: 'ATZ', 15: 'GLIDER', 16: 'DANGER', 17: 'PROHIBITED',
-    18: 'RESTRICTED', 19: 'RESTRICTED', 20: 'RESTRICTED', 21: 'RESTRICTED',
-    22: 'RESTRICTED', 23: 'ATZ', 24: 'ATZ', 25: 'RESTRICTED', 26: 'CTA',
-    27: 'OTHER', 28: 'DROP', 29: 'RESTRICTED',
-    30: 'OTHER', 31: 'OTHER', 32: 'OTHER', 33: 'SIV', 34: 'CTA', 35: 'OTHER',
-    36: 'CTR',
-};
-function decodeKind(as) {
-    if (typeof as.type === 'number' && TYPE_MAP[as.type]) return TYPE_MAP[as.type];
-    const t = String(as.type || '').toUpperCase();
-    if (t === 'CTR' || t === 'D') return 'CTR';
-    if (t === 'TMA') return 'TMA';
-    if (t === 'CTA') return 'CTA';
-    if (t === 'ATZ') return 'ATZ';
-    if (t === 'RMZ') return 'RMZ';
-    if (t === 'TMZ') return 'TMZ';
-    if (t.includes('RESTRICTED') || t === 'R') return 'RESTRICTED';
-    if (t.includes('DANGER') || t === 'Q') return 'DANGER';
-    if (t.includes('PROHIBITED') || t === 'P') return 'PROHIBITED';
-    if (t.includes('GLIDER') || t.includes('GLIDING')) return 'GLIDER';
-    const name = String(as.name || as.designator || '').toUpperCase();
-    if (/\bCTR\b/.test(name)) return 'CTR';
-    if (/\bTMA\b/.test(name)) return 'TMA';
-    if (/\bATZ\b/.test(name)) return 'ATZ';
-    if (/\bRMZ\b/.test(name)) return 'RMZ';
-    if (/\bTMZ\b/.test(name)) return 'TMZ';
-    if (/RESTRICT|REGUL|RTBA|R\d{2,}/.test(name)) return 'RESTRICTED';
-    if (/DANGER/.test(name)) return 'DANGER';
-    if (/PROHIB/.test(name)) return 'PROHIBITED';
-    if (/PARACHUTE|\bPA\b|\(PA\)/.test(name)) return 'DROP';
-    if (/ACRO|VOLTIGE|AEROBAT/.test(name)) return 'ACRO';
-    if (/GLIDER|PLANEUR|VOL.A.VOILE/.test(name)) return 'GLIDER';
-    return 'OTHER';
-}
 const ADMIN_RE = /\bFIR\b|\bUIR\b|\bLTA\b/;
 function limitToFt(lim) {
     if (!lim || !Number.isFinite(lim.value)) return null;

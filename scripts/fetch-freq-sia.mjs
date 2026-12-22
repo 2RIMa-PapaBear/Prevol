@@ -10,7 +10,7 @@ const DELAY_MS = 600;
 const MONTHS = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
 
 const sleep = (ms) => new Promise(r => setTimeout(r, ms));
-import { AIRAC_ANCHOR_MS as AIRAC_ANCHOR, AIRAC_DAY_MS, airacInForce } from '../js/sia-data.js';
+import { AIRAC_ANCHOR_MS as AIRAC_ANCHOR, AIRAC_DAY_MS } from '../js/sia-data.js';
 
 function baseUrlOf(date) {
     const d = new Date(date + 'T00:00:00Z');

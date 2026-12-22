@@ -4,11 +4,12 @@ import { makeCollapsible } from './collapsible.js';
 import { mountTakeoffProfile, mountLandingProfile } from './takeoff-profile.js';
 import {
     evaluateTakeoffPerformance, evaluateLandingPerformance, evaluateLandingAtDestination, evaluateTakeoffAtStop,
-    getRunwayLength, getAircraftRef, getActiveRunwayNameForIcao, _parseWindForAxial, _windsForActiveRunway, stopoverIcaos, ftToMNeed, ftToMAvail, longueurDispoM, estTouchEscale,
+    getAircraftRef, getActiveRunwayNameForIcao, _parseWindForAxial, _windsForActiveRunway, stopoverIcaos, ftToMNeed, ftToMAvail, longueurDispoM, estTouchEscale,
 } from './takeoff-performance.js';
 import { getFleet, getActiveAircraft, getActiveAircraftId, setActiveAircraft } from './aircraft-fleet.js';
 import { getDeclinationForIcao } from './magvar.js';
-import { getActiveRunwaySurfaceInfo, surfaceLabel, isSoftSurface } from './runway-surface.js';
+import { getAirportByICAO } from './terrains.js';
+import { getActiveRunwaySurfaceInfo, isSoftSurface } from './runway-surface.js';
 import { getSiaAirfield } from './sia-data.js';
 let _ldgSeq = 0;
 let _estSeq = 0;
@@ -77,7 +78,7 @@ async function _renderWithNearestMetar(container, icao) {
             : `Takeoff · ${icao} — no usable METAR at departure or nearby: takeoff not computed.`;
     };
     try {
-        const { fetchMetarWithFallback, evaluateTakeoffFromRaw, getRunwayLength } =
+        const { fetchMetarWithFallback, evaluateTakeoffFromRaw } =
             await import('./takeoff-performance.js');
         const { parseMetarQnhOat } = await import('./core.js');
         const mb = await fetchMetarWithFallback(icao);
@@ -277,7 +278,7 @@ function render(container, r, icao) {
     // Même piste que le verdict (R-01, audit 09/11) : vent du message courant, à l'heure visée pour un TAF.
     const ventStr = _windsForActiveRunway()[0];
     const rwyWind = ventStr ? _parseWindForAxial(ventStr) : null;
-    const activeRwy = getActiveRunwayNameForIcao(icao, rwyWind, getDeclinationForIcao(icao));
+    const activeRwy = getActiveRunwayNameForIcao(icao, rwyWind, getDeclinationForIcao(icao, getAirportByICAO(icao)));
     const fleet = getFleet();
     const activeId = getActiveAircraftId();
     const lblAircraft = isFr ? 'Avion' : 'Aircraft';

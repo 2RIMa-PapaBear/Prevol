@@ -523,7 +523,7 @@ export function createAirspaceController(map) {
         items.forEach(as => {
             const z = preparerZone(as, { isFr, notams, routePts, plafondFt, filtrageUtile, visible, activeGroups });
             if (!z) return;
-            const { kind, st, lit, pRoute, activeToday, rtba, nuitSeule, rings, name, lower, upper, cls, freqTxt, tooltip, card } = z;
+            const { kind, st, lit, activeToday, rtba, nuitSeule, rings, name, lower, upper, cls, tooltip, card } = z;
             let sivLabelDone = false;
             rings.forEach((ring, ringIdx) => {
                 if (ring.length < 2) return;

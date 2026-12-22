@@ -25,6 +25,7 @@ const _dur = (min) => {
 };
 const _nom = (icao) => getAirportByICAO(icao)?.name || '';
 const _deg = (v) => (Number.isFinite(v) ? String(Math.round(v) % 360).padStart(3, '0') + '°' : '');
+export const routeBranche = (r, isFr) => _deg(r.rmDeg) || (Number.isFinite(r.trueCourse) ? `${isFr ? 'Rv' : 'TT'} ${_deg(r.trueCourse)}` : '—');
 
 // Sans choix enregistré, le panneau démarre replié sur téléphone : déplié, il couvrait presque toute la carte.
 const _petitEcran = () => { try { return window.matchMedia('(max-width: 700px)').matches; } catch { return false; } };
@@ -405,7 +406,7 @@ function _render() {
         ${ligne}</div>`;
     };
     const branche = (r) => `<div class="mrp-leg">
-        <span>${_deg(r.rmDeg)} · ${_fmt(r.distNm || 0, isFr)} NM · ${_dur(r.tavMin)}</span>
+        <span>${routeBranche(r, isFr)} · ${_fmt(r.distNm || 0, isFr)} NM · ${_dur(r.tavMin)}</span>
         <b>${Number.isFinite(r.zRetFt) ? _fmt(r.zRetFt, isFr) + ' ft' : ''}</b></div>`;
     let trajet = etape(from, isFr ? 'Départ' : 'Departure', 'mrp-dep');
     const passages = passagesEscale([from, ...route.map(r => r.toIcao)]);
@@ -454,7 +455,7 @@ function _render() {
                 ${trajet}
                 ${_adaptationHtml(_adaptation(p), isFr)}
                 ${div ? `<div class="mrp-sep"></div>${etape(div.toIcao, isFr ? 'Dégagement' : 'Alternate', 'mrp-deg')}
-                    <div class="mrp-leg"><span>${_deg(div.rmDeg)} · ${_fmt(div.distNm || 0, isFr)} NM · ${_dur(div.tavMin)}</span></div>` : ''}
+                    <div class="mrp-leg"><span>${routeBranche(div, isFr)} · ${_fmt(div.distNm || 0, isFr)} NM · ${_dur(div.tavMin)}</span></div>` : ''}
             </div>
             <div class="mrp-carte" id="mrp-zones"></div>
         </div>`;

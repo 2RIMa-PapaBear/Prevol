@@ -1,0 +1,9 @@
+{
+  "name": "prevol-verif-code",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "eslint": "10.17.0",
+    "globals": "17.15.1"
+  }
+}

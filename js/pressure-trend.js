@@ -1,4 +1,4 @@
-import { state, I18N, fetchAvecRelais } from './core.js';
+import { state, fetchAvecRelais } from './core.js';
 export const TENDANCE_MIN_H = 2;
 export async function fetchPressureTrend(icao) {
     if (!icao) return null;

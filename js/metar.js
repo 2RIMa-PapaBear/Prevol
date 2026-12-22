@@ -14,13 +14,10 @@ export function parseVisiToMeters(visiStr) {
         return dm < DIRECTIONAL_VISI_LIMIT_M ? Math.min(prev ?? dm, dm) : prev;
     }
     if (visiStr.includes('9999') || visiStr.includes('CAVOK')) return 10000;
-    const smMatch = visiStr.match(/([PM]?)(\d+)?\s?(?:(\d+)\/(\d+))?SM/);
-    if (smMatch) {
-        const whole = parseInt(smMatch[2]) || 0;
-        const num   = parseInt(smMatch[3]) || 0;
-        const den   = parseInt(smMatch[4]) || 1;
-        return Math.round((whole + num / den) * 1609.34);
-    }
+    const fraction = visiStr.match(/(?:(\d+)\s+)?(\d+)\/(\d+)\s*SM/);
+    if (fraction) return Math.round((+(fraction[1] ?? 0) + fraction[2] / (+fraction[3] || 1)) * 1609.34);
+    const milles = visiStr.match(/(\d+)\s*SM/);
+    if (milles) return Math.round(milles[1] * 1609.34);
     const mMatch = visiStr.match(/(\d{4})/);
     if (mMatch) return parseInt(mMatch[1], 10);
     if (/[>≥]\s*10\s*km/i.test(visiStr) || /10\s*km\+/i.test(visiStr)) return 10000;

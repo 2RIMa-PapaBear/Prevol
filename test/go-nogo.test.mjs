@@ -157,3 +157,24 @@ describe('verdict affiché en même temps que la rose des vents', () => {
         for (const f of FONCTIONS) assert.equal(differes[f], undefined, `${f} est encore différée`);
     });
 });
+
+describe('attente de la météo au lancement', () => {
+    const lire = (p) => fs.readFileSync(new URL('../' + p, import.meta.url), 'utf8').replace(/\r\n/g, '\n');
+    test('Sup AIP, carte et pied de page : cachés avec le reste, puis visibles seuls au bout de 4 s', () => {
+        const css = lire('css/style.css');
+        const regle = css.match(/^body\.attente-meteo :is\(#sup-panel, #regional-map-panel, \.footer-wrap\) \{([^}]*)\}/m)?.[1] ?? '';
+        assert.match(regle, /visibility: hidden;/);
+        assert.match(regle, /animation: attente-finie 0s 4s forwards;/);
+        assert.match(css, /@keyframes attente-finie \{ to \{ visibility: visible; \} \}/);
+        const page = lire('index.html') + lire('js/sup-sia.js');
+        for (const repere of ["_panel.id = 'sup-panel'", 'id="regional-map-panel"', 'class="footer-wrap"']) assert.ok(page.includes(repere), repere);
+    });
+    test('recherche en échec : le message d\'erreur s\'affiche tout de suite', () => {
+        const app = lire('js/app.js');
+        for (const message of ['textarea.value = `${detail} (${codeDemandeInitial})`;', 'textarea.value = tr.errZone;', 'textarea.value = tr.errDb;']) {
+            const i = app.indexOf(message);
+            assert.ok(i > 0, message);
+            assert.match(app.slice(i, i + 300), /nettoyerUI\(\);\s*finAttenteMeteo\(\);\s*hideFlightWindow\(\);/, message);
+        }
+    });
+});

@@ -11,7 +11,6 @@ const args = process.argv.slice(2);
 const msg = args.find(a => !a.startsWith('--')) || null;
 const discord = args.filter(a => a.startsWith('--discord=')).map(a => `Discord: ${a.slice(10).trim()}`);
 
-const sleep = (ms) => new Promise(r => setTimeout(r, ms));
 const log = (m) => console.log(m);
 
 function git(gitArgs, opts = {}) {

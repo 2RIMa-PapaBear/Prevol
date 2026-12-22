@@ -470,7 +470,6 @@ export function mountCircuitVacButton(row, ctx) {
     btn.addEventListener('click', () => { st.active ? _deactivate() : _activate(); });
     // Carte du terrain de départ : mode local uniquement
     function _syncDepart(icao) {
-        const map = ctx.getMap?.();
         if (document.body.classList.contains('mode-nav')) {
             _oublierCalque();
             return;

@@ -1,4 +1,4 @@
-import { state, fetchAvecRelais, parseMetarQnhOat, parseWindGroupToKt, findActiveValueAtHour, bboxAwc, heureTafCourante } from './core.js';
+import { state, fetchAvecRelais, parseMetarQnhOat, parseWindGroupToKt, bboxAwc, heureTafCourante } from './core.js';
 import { parseWindLoose } from './metar.js';
 import { densityAltitude, getPerformanceData } from './density-altitude.js';
 import { getAirportByICAO } from './terrains.js';
@@ -19,7 +19,6 @@ function _declTerrain(icao) {
     const a = getAirportByICAO(icao);
     return getDeclinationForIcao(icao, a && Number.isFinite(a.lat) ? { lat: a.lat, lon: a.lon } : null);
 }
-function ftToM(ft) { return Math.round(ft * FT_TO_M); }
 export function ftToMNeed(ft) { return Math.ceil(ft * FT_TO_M - 1e-6); }
 export function ftToMAvail(ft) { return Math.floor(ft * FT_TO_M + 1e-6); }
 export function longueurDispoM(r) {

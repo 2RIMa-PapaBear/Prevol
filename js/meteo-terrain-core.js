@@ -48,12 +48,16 @@ export function visibiliteMetres(visib) {
     return sm * M_PAR_SM >= 9999 ? 10000 : Math.round(sm * M_PAR_SM / 100) * 100;
 }
 
-const COUVERTURES = { FEW: 'peu', SCT: 'épars', BKN: 'fragmentés', OVC: 'couvert', VV: 'ciel invisible' };
-const COUVERTURES_EN = { FEW: 'few', SCT: 'scattered', BKN: 'broken', OVC: 'overcast', VV: 'sky obscured' };
+const COUVERTURES = { FEW: 'peu', SCT: 'épars', BKN: 'fragmentés', OVC: 'couvert', VV: 'ciel invisible', OVX: 'ciel invisible' };
+const COUVERTURES_EN = { FEW: 'few', SCT: 'scattered', BKN: 'broken', OVC: 'overcast', VV: 'sky obscured', OVX: 'sky obscured' };
 export function nuagesTexte(clouds, langue = 'fr') {
     const liste = (clouds || []).filter(c => COUVERTURES[c.cover]);
     if (!liste.length) return null;
-    return liste.map(c => langue === 'en' ? `${COUVERTURES_EN[c.cover]} at ${c.base} ft` : `${COUVERTURES[c.cover]} à ${c.base} ft`).join(', ');
+    return liste.map(c => {
+        const nom = (langue === 'en' ? COUVERTURES_EN : COUVERTURES)[c.cover];
+        if (!Number.isFinite(c.base)) return nom + (langue === 'en' ? ', height not measured' : ', hauteur non mesurée');
+        return langue === 'en' ? `${nom} at ${c.base} ft` : `${nom} à ${c.base} ft`;
+    }).join(', ');
 }
 
 // Plafond : première couche fragmentée, couverte, ou ciel invisible (OACI, annexe 3).
@@ -62,13 +66,19 @@ export function plafondFt(clouds) {
     return c ? c.base : null;
 }
 
+const observation = (rawOb) => String(rawOb || '').split(/\s(?:RMK|NOSIG|BECMG|TEMPO)\b/)[0];
+export function plafondNonMesure(rawOb, clouds) {
+    const groupes = observation(rawOb).match(/(?:^|\s)(?:CAVOK|NSC|NCD|SKC|CLR|(?:FEW|SCT|BKN|OVC|VV)(?:\d{3}|\/{3}))/g) || [];
+    return !groupes.length || (plafondFt(clouds) == null && groupes.some(g => /(BKN|OVC|VV)\/{3}/.test(g)));
+}
+
 export function decoderMetar(m, langue = 'fr') {
     if (!m || !m.rawOb) return null;
     const vrb = m.wdir === 'VRB';
     const dir = Number.isFinite(+m.wdir) && m.wdir !== '' && !vrb ? +m.wdir : null;
     const kt = Number.isFinite(+m.wspd) ? +m.wspd : null;
     const rafale = Number.isFinite(+m.wgst) && m.wgst != null ? +m.wgst : null;
-    const cavok = /\bCAVOK\b/.test(m.rawOb);
+    const cavok = /\bCAVOK\b/.test(observation(m.rawOb));
     return {
         station: m.icaoId,
         brut: m.rawOb,
@@ -78,6 +88,7 @@ export function decoderMetar(m, langue = 'fr') {
         cavok,
         nuages: cavok ? null : nuagesTexte(m.clouds, langue),
         plafondFt: cavok ? null : plafondFt(m.clouds),
+        plafondInconnu: plafondNonMesure(m.rawOb, m.clouds),
         temp: Number.isFinite(m.temp) ? Math.round(m.temp) : null,
         rosee: Number.isFinite(m.dewp) ? Math.round(m.dewp) : null,
         qnh: Number.isFinite(m.altim) ? Math.round(m.altim) : null,

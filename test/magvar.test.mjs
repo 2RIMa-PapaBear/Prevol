@@ -29,10 +29,11 @@ describe('magvar : conversions cap vrai ↔ magnétique (D3, audit 25/10)', () =
         assert.equal(trueToMagnetic(1, 30.33, 40.44), 358);
     });
 
-    test('cap absent → null ; position absente → déclinaison 0', () => {
+    test('cap absent → null ; position absente → déclinaison inconnue (null), jamais 0', () => {
         assert.equal(trueToMagnetic(null, 47, -2), null);
         assert.equal(magneticToTrue(undefined, 47, -2), null);
-        assert.equal(getMagneticDeclination(null, -2), 0);
+        assert.equal(getMagneticDeclination(null, -2), null);
+        assert.equal(getMagneticDeclination(47, NaN), null);
     });
 
     test('déclinaison mise en cache par position (localStorage) avec horodatage', () => {
@@ -63,9 +64,18 @@ describe('magvar : point sans OACI ni coordonnées en mémoire (M8, audit 27/10)
         assert.equal(getDeclinationForIcao('', { lat: 47.6, lon: -2.7 }), -0.7);
         assert.equal(getDeclinationForIcao('XPOINT', { lat: 47.61, lon: -2.71 }), -0.7);
     });
-    test('sans OACI ni coordonnées : 0, comme avant', () => {
-        assert.equal(getDeclinationForIcao(''), 0);
-        assert.equal(getDeclinationForIcao(null, { lat: NaN, lon: 1 }), 0);
+    test('sans OACI ni coordonnées : inconnue (null)', () => {
+        assert.equal(getDeclinationForIcao(''), null);
+        assert.equal(getDeclinationForIcao(null, { lat: NaN, lon: 1 }), null);
+    });
+    test('modèle magnétique non chargé : null, et aucune conversion de cap', () => {
+        const geomag = globalThis.window.geomag;
+        delete globalThis.window.geomag;
+        try {
+            assert.equal(getDeclinationForIcao('XSANS', { lat: 12.34, lon: 56.78 }), null);
+            assert.equal(trueToMagnetic(90, 12.34, 56.78), null);
+            assert.equal(magneticToTrue(90, 12.34, 56.78), null);
+        } finally { globalThis.window.geomag = geomag; }
     });
 });
 

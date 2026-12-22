@@ -344,7 +344,6 @@ export function initPlanIo() {
     const btn = document.getElementById('plan-io-btn');
     const menu = document.getElementById('plan-io-menu');
     if (!btn || !menu) return;
-    const isFr = state.lang === 'fr';
 
     const close = () => menu.classList.remove('visible');
     btn.addEventListener('click', (e) => {

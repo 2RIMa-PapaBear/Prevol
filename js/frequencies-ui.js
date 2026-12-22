@@ -101,11 +101,11 @@ export async function showFrequenciesWidget(icao) {
         terrainContainer.style.display = 'none';
     }
 }
-function identityRows(icao, apt, sia, isFr) {
+export function identityRows(icao, apt, sia, isFr) {
     const rows = [];
     const elevFt = Number.isFinite(sia?.elevFt) ? sia.elevFt : apt?.elevation;
     if (Number.isFinite(elevFt)) rows.push({ l: isFr ? 'Alt. terrain' : 'Field elevation', v: `${elevFt} ft`, mono: true });
-    let dec = Number.isFinite(sia?.magVar) ? sia.magVar : getDeclinationForIcao(icao);
+    const dec = Number.isFinite(sia?.magVar) ? sia.magVar : getDeclinationForIcao(icao, apt);
     if (Number.isFinite(dec)) {
         const deg = Math.abs(dec) >= 10 ? Math.abs(dec).toFixed(0) : Math.abs(dec).toFixed(1);
         rows.push({ l: isFr ? 'Déclinaison' : 'Variation', v: `${deg}° ${dec >= 0 ? 'E' : 'W'}${sia?.magVarYear ? ` (${sia.magVarYear})` : ''}`, mono: true });

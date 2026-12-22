@@ -9,7 +9,7 @@ import { searchAircraft, AIRCRAFT_DB, estModeleGenerique, texteSourceFiche, grou
 import { choisirIntegre } from './confirm-modal.js';
 import { normImmat, chercherImmat, libelleFiche, fichesProches } from './immat.js';
 import {
-    defaultStations, computeWb, resolveLoads, mountWbChart,
+    computeWb, resolveLoads, mountWbChart,
     armToMm, armFromMm, massToKg, massFromKg, armDecimals, envelopeSelfCrossings,
     saisieWbVide, saisieDepuisWb, wbDepuisSaisie, nombreSaisi,
 } from './wb-core.js';
@@ -501,7 +501,6 @@ function _renderSuggest(query) {
     if (!box) return;
     const results = searchAircraft(query, 12);
     if (results.length === 0) { _hideSuggest(); return; }
-    const isFr = state.lang === 'fr';
     box.innerHTML = results.map((ac, i) => `
         <div class="fleet-suggest-item" role="option" data-idx="${i}">
             <span class="fleet-suggest-name">${_esc(ac.name)}</span>

@@ -27,8 +27,6 @@ let _hoverFrac = null;
 let _hoverY = null;
 let _zoomMax = null;
 let _dragging = false;
-let _dragStartX = 0;
-let _dragOffset = 0;
 let _distTotalKm = 0;
 let _fpPts = null;
 let _clearanceRegFt = 1000;
@@ -1013,12 +1011,6 @@ function _yFromClient(clientY) {
 function _onMove(e) {
     _hoverFrac = _fracFromX(e.clientX);
     _hoverY = _yFromClient(e.clientY);
-    if (_dragging) {
-        const rect = _canvas.getBoundingClientRect();
-        const dx = e.clientX - _dragStartX;
-        _dragStartX = e.clientX;
-        _dragOffset += dx;
-    }
     _draw();
     _emitHover();
 }
@@ -1049,7 +1041,6 @@ function _onWheel(e) {
 
 function _onDown(e) {
     _dragging = true;
-    _dragStartX = e.clientX;
     _canvas.style.cursor = 'grabbing';
 }
 
@@ -1059,12 +1050,10 @@ function _onUp() {
         _canvas.style.cursor = 'crosshair';
     }
 }
-let _lastTouchX = 0;
 
 function _onTouchStart(e) {
     if (e.touches.length === 1) {
         e.preventDefault();
-        _lastTouchX = e.touches[0].clientX;
         _hoverFrac = _fracFromX(e.touches[0].clientX);
         _hoverY = _yFromClient(e.touches[0].clientY);
         _draw();

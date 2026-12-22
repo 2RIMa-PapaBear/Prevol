@@ -1,6 +1,6 @@
 import { chartTopFt, chartStepFt, flightProfilePoints } from './route-elevation.js';
 import { litresDepuisKg } from './wb-core.js';
-import { PAGE, INK, MUTED, LINE, BANDL, BLUE, AMBER, GREEN, REDTX, ORANGE_BG, ORANGE, AMBER_LN, PLOT_BG, SIV_MAP_LN, TRACE_VOL, SIV_TX, SZ, ROW_H, _setInk, _wrap, _trunc, _footer, _cell, _section } from './pdf-commun.js';
+import { PAGE, INK, MUTED, LINE, BANDL, BLUE, AMBER, GREEN, REDTX, ORANGE_BG, ORANGE, AMBER_LN, PLOT_BG, SIV_MAP_LN, TRACE_VOL, SIV_TX, SZ, _setInk, _wrap, _trunc, _footer, _cell, _section } from './pdf-commun.js';
 
 const PLANE_ICON_PTS = [
     [-5.64, 5.4], [-8, 5], [-10, 1], [-8.9, 0.45], [-8.69, 0.36], [-8.46, 0.29],

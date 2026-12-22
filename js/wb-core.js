@@ -221,7 +221,6 @@ export function resolveLoads(acId, plan) {
     };
 }
 const PAD_T = 10, PAD_B = 30;
-let _uidSeq = 0;
 
 // Couleurs pilotées par variables CSS (.wb-chart-host) : palette sombre par défaut, contrastée en mode clair
 const CHART_COLORS = {
@@ -283,7 +282,6 @@ export function wbChartLayout(wb, calc, width = 340) {
 }
 export function wbChartSvg(wb, calc, isFr = true, width = 340, opts = {}) {
     const L = wbChartLayout(wb, calc, width);
-    const uid = 'wb' + (++_uidSeq);
     const C = CHART_COLORS;
     const fmt = (v, dec = 0) => {
         const s = v.toFixed(dec);

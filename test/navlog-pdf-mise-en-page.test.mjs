@@ -4,7 +4,7 @@ globalThis.self = globalThis;
 globalThis.window = globalThis;
 const jspdfMod = await import('../vendor/jspdf.umd.min.js');
 const jsPDF = jspdfMod.default?.jsPDF || globalThis.jspdf?.jsPDF;
-const { drawNavLogPdf, drawFileCover, drawVacPages } = await import('../js/navlog-pdf.js');
+const { drawNavLogPdf, drawFileCover, drawVacPages, capPdf, noteDeclinaison } = await import('../js/navlog-pdf.js');
 
 // Document qui note chaque texte écrit, avec sa largeur dans la police du moment.
 function enregistreur(doc) {
@@ -76,14 +76,14 @@ const log = () => {
         isFr: true, fromIcao: LONGUE[0], toIcao: LONGUE.at(-1), rows,
         calc: {
             isFr: true, isMultiLeg: true, legs, distanceNm: 130, timeLabel: '1:18', fuel: { tripL: 26 },
-            fromIcao: LONGUE[0], toIcao: LONGUE.at(-1), routeTitle: LONGUE.join(' - '), waypoints: LONGUE.slice(1, -1).join(' · '),
+            fromIcao: LONGUE[0], toIcao: LONGUE.at(-1), fromName: 'Rennes', toName: 'Nice', routeTitle: LONGUE.join(' - '), waypoints: LONGUE.slice(1, -1).join(' · '),
         },
     };
 };
-function logEnregistre() {
+function logEnregistre(d = log()) {
     let textes;
     function Ctor(opts) { const doc = new jsPDF(opts); textes = enregistreur(doc); return doc; }
-    drawNavLogPdf(Ctor, log());
+    drawNavLogPdf(Ctor, d);
     return textes;
 }
 
@@ -102,4 +102,44 @@ test('log de nav : tous les waypoints figurent en tête, aucun n\'est coupé par
     const texte = cases.map(e => e.s).join(' · ');
     for (const code of LONGUE.slice(1, -1)) ok(texte.includes(code), `${code} absent de « ${texte} »`);
     ok(!cases.some(e => e.s.includes('…')));
+});
+
+test('log de nav : déclinaison inconnue, aucun « 000° » ni cap vrai présenté comme magnétique', () => {
+    equal(capPdf({ hdg: 95 }, true), '095°');
+    equal(capPdf({ hdg: 0 }, true), '000°');
+    equal(capPdf({ hdg: '', tc: 7 }, true), 'Rv007°');
+    equal(capPdf({ hdg: null, tc: 197 }, false), 'TT197°');
+    equal(capPdf({ hdg: '', tc: '' }, true), '—');
+    for (const isFr of [true, false]) {
+        const d = log();
+        d.isFr = d.calc.isFr = isFr;
+        d.rows.forEach((r, i) => { r.rm = r.cm = ''; r.tc = i ? 208 : ''; });
+        d.calc.legs.forEach(l => { l.hdg = ''; l.tc = 197; });
+        Object.assign(d.calc, { trueCourse: 197, magHeading: null, declination: null, declinaisonInconnue: true, ventIndisponible: true });
+        const t = logEnregistre(d);
+        ok(t.some(e => e.page === 1 && e.s === '—'), 'route vraie inconnue aussi');
+        ok(t.some(e => e.page === 1 && e.s === (isFr ? 'Rv208°' : 'TT208°')));
+        ok(t.some(e => e.s === (isFr ? 'Rv197°' : 'TT197°')));
+        ok(!t.some(e => /000°|null|NaN|undefined/.test(e.s)), t.filter(e => /000°|null|NaN|undefined/.test(e.s)).map(e => e.s).join(' | '));
+        const note = t.map(e => e.s).join(' ');
+        match(note, isFr ? /DÉCLINAISON INCONNUE.*VENT INDISPONIBLE.*référence légale/ : /DECLINATION UNKNOWN.*WIND UNAVAILABLE.*legal reference/);
+        ok(noteDeclinaison(false, isFr).length < noteDeclinaison(true, isFr).length);
+    }
+});
+
+test('dégagements du PDF en anglais : METAR ancien « OLD », ciel sans plafond « Unlimited », non mesuré « — »', () => {
+    const rangee = (code, cat, ceilStr) => ({ code, name: code, cat, ceilStr, visiStr: '10 km+', windStr: '240° 8', offsetNm: 5, side: 'R', metarFrom: null, ldgLevel: null });
+    const d = log();
+    d.isFr = d.calc.isFr = false;
+    d.perf = {
+        isFr: false, fromIcao: 'LFRN', toIcao: 'LFRD', takeoff: null, landing: null,
+        alternates: { maxOffsetNm: 25, rows: [rangee('LFSS', 'OLD', 'Unlimited'), rangee('LFEQ', 'VMC', '—')] },
+    };
+    const t = logEnregistre(d);
+    const page = Math.max(...t.filter(e => e.s === 'OLD').map(e => e.page));
+    ok(page > 1, 'colonne catégorie');
+    const s = t.filter(e => e.page === page).map(e => e.s);
+    ok(s.includes('Unlimited') && s.includes('—'));
+    ok(!s.some(x => /ANCIEN|Illimité|∞/.test(x)));
+    match(s.join(' '), /"—": not measured/);
 });

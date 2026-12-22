@@ -127,3 +127,8 @@ describe('Tuile Perfs piste : piste limitative distincte de la marge faible', ()
         assert.equal(tileReason('perf', t, inp, true), 'marge insuffisante');
     });
 });
+
+test('longueur de piste inconnue : dite telle quelle, jamais « marge faible »', () => {
+    assert.equal(perfLevelText('unknown', true), '\u00a0: piste inconnue');
+    assert.equal(perfLevelText('unknown', false), ': runway unknown');
+});

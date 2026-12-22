@@ -217,6 +217,7 @@ export function perfLevelText(level, isFr) {
     // Tient sans marge mais pas avec : ce n'est pas une « marge faible », c'est une piste limitative (−x m avec la marge).
     if (level === 'limitative') return isFr ? ' : piste limitative' : ': limiting runway';
     if (level === 'danger') return isFr ? ' : insuffisant' : ': insufficient';
+    if (level === 'unknown') return isFr ? ' : piste inconnue' : ': runway unknown';
     return isFr ? ' : marge faible' : ': low margin';
 }
 export function tileReason(key, t, inp, isFr) {
@@ -448,7 +449,6 @@ function _refreshFuelTileNow() {
     if (!tile) return;
     const isFr = state.lang === 'fr';
     const ac = getActiveAircraft();
-    const destInput = (document.getElementById('route-to-input')?.value || '').trim().toUpperCase();
     const isNav = _isNav();
     const flRaw = parseFloat(String(document.getElementById('wb-fuel-l')?.value ?? '').replace(',', '.'));
     const onBoard = (Number.isFinite(flRaw) && flRaw > 0) ? flRaw : null;

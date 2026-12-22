@@ -1,6 +1,6 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
-import { evaluateVfrMinima, metarVisiCeiling, VFR_MINIMA, tafVisiCeilingAt } from '../js/vfr-minima.js';
+import { evaluateVfrMinima, metarVisiCeiling, metarCategorie, VFR_MINIMA, tafVisiCeilingAt } from '../js/vfr-minima.js';
 
 describe('evaluateVfrMinima (matrice réglementaire)', () => {
     test('SERA.5005 b) : contrôlé : visi ≥ 5 km et base ≥ 2500 ft (clearance D) → OK', () => {
@@ -250,4 +250,55 @@ test('Audit 06/12, P3 : un TEMPO à couche BKN non mesurée rend le plafond inco
     };
     assert.equal(tafVisiCeilingAt(taf, Date.UTC(2026, 11, 6, 12)).ceilingUnknown, true);
     assert.notEqual(tafVisiCeilingAt(taf, Date.UTC(2026, 11, 6, 16)).ceilingUnknown, true);
+});
+
+describe('SERA.5005 : plafond ou visibilité inconnus dans les minima du plan (R170)', () => {
+    const juge = (raw, opt = {}) => {
+        const c = metarVisiCeiling(raw);
+        return evaluateVfrMinima({ controlled: false, visiM: c.visiM, ceilingFt: c.ceilingFt, ...opt });
+    };
+    test('nuages non mesurés (//////, BKN///, groupe absent) : plafond inconnu, minima non vérifiables', () => {
+        for (const ciel of ['//////', 'BKN///', 'FEW020 OVC///', '']) {
+            const raw = `LFRN 221000Z AUTO 24008KT 9999 ${ciel} 12/08 Q1015`;
+            assert.equal(metarVisiCeiling(raw).ceilingFt, null, ciel);
+            assert.equal(metarVisiCeiling(raw).ceilingUnknown, true, ciel);
+            assert.equal(juge(raw).level, 'unknown', ciel);
+        }
+    });
+    test('visibilité sous les minima : danger même si le plafond est inconnu', () => {
+        for (const ciel of ['//////', 'BKN///', '']) assert.equal(juge(`LFRN 221000Z AUTO 00000KT 0500 FG ${ciel} 08/08 Q1015`).level, 'danger', ciel);
+    });
+    test('plafond sous les minima : danger même si la visibilité est inconnue', () => {
+        assert.equal(evaluateVfrMinima({ controlled: true, visiM: null, ceilingFt: 400 }).level, 'danger');
+        assert.equal(evaluateVfrMinima({ controlled: true, visiM: null, ceilingFt: 4000 }).level, 'unknown');
+        assert.equal(evaluateVfrMinima({ controlled: true, visiM: null, ceilingFt: null }).level, 'unknown');
+    });
+    test('ciel sans plafond transmis (CAVOK, NSC, NCD, SCT) : illimité, jamais inconnu', () => {
+        for (const ciel of ['CAVOK', '9999 NSC', '9999 NCD', '9999 SCT040']) assert.equal(juge(`LFRN 221000Z 24008KT ${ciel} 12/08 Q1015`).level, 'ok', ciel);
+    });
+    test('zone contrôlée : 3 000 m sans nuages mesurés réclame toujours une clairance VFR spécial', () => {
+        const raw = 'LFRB 221000Z AUTO 24005KT 3000 BR ////// 08/07 Q1015';
+        assert.deepEqual(juge(raw, { controlled: true }), { level: 'caution', key: 'sp_needed' });
+        assert.equal(juge(raw, { controlled: true, isNight: true }).key, 'sp_night');
+        assert.equal(juge(raw.replace('3000 BR', '7000'), { controlled: true }).level, 'unknown');
+        assert.equal(evaluateVfrMinima({ controlled: true, visiM: null, ceilingFt: 1000 }).key, 'sp_needed');
+    });
+    test('METAR sans visibilité : le plafond transmis est jugé', () => {
+        const lu = (ciel) => `LFRN 221000Z AUTO 24005KT //// // ${ciel} 08/07 Q1015`;
+        assert.equal(metarVisiCeiling(lu('OVC002')).visiM, null);
+        assert.equal(metarVisiCeiling(lu('OVC002')).ceilingFt, 200);
+        for (const controlled of [true, false]) assert.equal(juge(lu('OVC002'), { controlled }).level, 'danger');
+        assert.equal(juge(lu('NSC')).level, 'unknown');
+        assert.equal(metarVisiCeiling(lu('//////')), null);
+    });
+    test('la tendance ne remplace ni la visibilité ni les nuages observés', () => {
+        for (const suite of ['BECMG NSC', 'TEMPO SCT020', 'BECMG CAVOK']) {
+            assert.equal(juge(`LFRD 221000Z AUTO 24005KT 9999 ////// 08/07 Q1015 ${suite}`).level, 'unknown', suite);
+        }
+        const brume = 'LFRD 221000Z 00000KT 0800 FG NSC 02/02 Q1025 BECMG CAVOK';
+        assert.equal(metarVisiCeiling(brume).visiM, 800);
+        assert.equal(juge(brume).level, 'danger');
+        assert.equal(metarCategorie(brume).cat, 'IMC');
+        assert.equal(metarVisiCeiling('LFRD 221000Z 24005KT 9999 NSC 08/07 Q1015 TEMPO BKN008').ceilingFt, 800);
+    });
 });

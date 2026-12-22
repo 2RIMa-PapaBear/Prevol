@@ -300,7 +300,6 @@ function _render(body, ac, isFr) {
             <input type="number" step="any" min="0" name="wb-load" aria-label="${s.reservoir ? `${escapeHtml(s.name)} (L)` : isFr ? `Masse ${escapeHtml(s.name)}` : `${escapeHtml(s.name)} mass`}" class="wb-load-in" data-key="st:${escapeHtml(s.name)}"${s.reservoir ? ' data-litres="1"' : ''}${s.maxKg ? ` max="${s.reservoir ? litresDepuisKg(s.maxKg, wb) : Math.floor(massFromKg(s.maxKg, u.mass) * 10) / 10}"` : ''} data-max="${s.maxKg || ''}" value="${s.reservoir ? litresDepuisKg(loads.masses[s.name], wb) : saisieMasse(loads.masses[s.name], u.mass)}" placeholder="0">
             <input type="range" name="wb-load-range" aria-label="${isFr ? `Réglage ${s.reservoir ? 'du carburant' : 'de la masse'} ${escapeHtml(s.name)}` : `${escapeHtml(s.name)} ${s.reservoir ? 'fuel' : 'mass'} slider`}" class="wb-load-range" data-key="st:${escapeHtml(s.name)}" min="0" max="${s.reservoir && s.maxKg ? Math.max(1, Math.round(litresDepuisKg(s.maxKg, wb))) : s.maxKg ? Math.max(1, Math.round(massFromKg(s.maxKg, u.mass))) : 150}" step="1" value="${Math.round(s.reservoir ? litresDepuisKg(loads.masses[s.name] || 0, wb) : massFromKg(loads.masses[s.name] || 0, u.mass))}">
         </label>`;
-    const unusableL = (ac.unusableFuelL > 0) ? ac.unusableFuelL : 0;
     // Quantité embarquée inutilisable comprise : plafond = capacité totale du réservoir.
     const fuelMaxL = fuelCapacityOf(ac);
     // Avion décrit réservoir par réservoir (fuel-tanks.js) : le total embarqué devient la somme des réservoirs.

@@ -1,4 +1,4 @@
-import { I18N, parseVisiToMeters, parseWindGroupToKt, getCeiling, findActiveValueAtHour, parseMetarQnhOat } from './core.js';
+import { I18N, parseVisiToMeters, parseWindGroupToKt, getCeiling, parseMetarQnhOat } from './core.js';
 import { state } from './core.js';
 import { parseWindLoose } from './metar.js';
 

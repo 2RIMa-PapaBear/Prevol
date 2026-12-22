@@ -8,22 +8,24 @@ function _withDirectionalMin(visiM, cleaned) {
 }
 export const VFR_MINIMA = VMC_MINIMA;
 export function evaluateVfrMinima({ controlled, visiM, ceilingFt, isNight = false, altFt = null, groundFt = null }) {
-    if (visiM == null || ceilingFt == null || !Number.isFinite(visiM) || !Number.isFinite(ceilingFt)) {
-        return { level: 'unknown', key: 'unknown' };
-    }
-    const v = evaluateVmc({ controlled, visiM, ceilingFt, isNight, altFt, groundFt });
+    const visi = Number.isFinite(visiM) ? visiM : null;
+    const plafond = Number.isFinite(ceilingFt) ? ceilingFt : null;
+    const v = evaluateVmc({ controlled, visiM: visi, ceilingFt: plafond, isNight, altFt, groundFt });
+    if ((visi == null || plafond == null) && v.key !== 'sp_needed' && v.level !== 'danger') return { level: 'unknown', key: 'unknown' };
     return { level: v.level, key: v.key };
 }
+const _observation = (raw) => String(raw).split(/\s(?:RMK|NOSIG|BECMG|TEMPO)\b/)[0];
 export function metarVisiCeilingHund(raw) {
     if (!raw) return null;
     const cleaned = String(raw).replace(/=+\s*$/, '');
     const tokens = cleaned.split(/\s+/);
     let visiM = null;
     const clouds = [];
-    let cavok = false;
+    let remarques = false;
     for (const t of tokens) {
-        if (t === 'CAVOK') { visiM = 10000; cavok = true; continue; }
-        if (visiM == null && /^\d{4}(NDV|NDZ|ND)?$/.test(t)) {
+        if (t === 'RMK') remarques = true;
+        if (t === 'CAVOK') { visiM ??= 10000; continue; }
+        if (!remarques && visiM == null && /^\d{4}(NDV|NDZ|ND)?$/.test(t)) {
             const v = parseInt(t.slice(0, 4), 10);
             visiM = v >= 9999 ? 10000 : v;
             continue;
@@ -38,8 +40,8 @@ export function metarVisiCeilingHund(raw) {
     const ceilHund = clouds.length ? getCeiling(clouds.join(' ')) : 999;
     // Donnée absente ou non mesurée : la catégorie ne peut pas être VMC (R-01, audit 07/11).
     const visiUnknown = visiM == null;
-    const ciel = cavok || /(?:^|\s)(NSC|NCD|SKC|CLR)(?=\s|$)/.test(cleaned) || clouds.length > 0;
-    const ceilUnknown = !ciel || (ceilHund >= 999 && clouds.some(c => /^(BKN|OVC)\/\/\//.test(c)));
+    const ciel = /(?:^|\s)(?:CAVOK|NSC|NCD|SKC|CLR|(?:FEW|SCT|BKN|OVC|VV)(?:\d{3}|\/{3}))/.test(_observation(cleaned));
+    const ceilUnknown = ceilHund >= 999 && (!ciel || clouds.some(c => /^(BKN|OVC)\/\/\//.test(c)));
     return { visiM, ceilHund, visiUnknown, ceilUnknown };
 }
 // Catégorie d'un METAR brut (getFlightCategory), « NONE » quand la visibilité ou le plafond
@@ -65,7 +67,7 @@ export function metarPopupDonnees(raw) {
         d.wind = `${dir} ${wg.speed} kt` + (wg.gust != null ? ` (G ${wg.gust})` : '');
     }
     const vc = metarVisiCeilingHund(raw);
-    if (/\bCAVOK\b/.test(raw)) d.visi = 'CAVOK';
+    if (/\bCAVOK\b/.test(_observation(raw))) d.visi = 'CAVOK';
     else {
         const m = vc?.visiM;
         if (m != null) {
@@ -76,6 +78,7 @@ export function metarPopupDonnees(raw) {
     if (ceilHund != null && ceilHund < 999) {
         d.ceiling = ceilHund * 100 + ' ft' + (/\bVV\/\/\//.test(raw) && ceilHund === 0 ? ' (VV///)' : '');
     }
+    d.plafondInconnu = !!vc?.ceilUnknown;
     const tm = raw.match(/\s(M?\d{2})\/(M?\d{2})?\s/);
     if (tm) {
         const parseT = (s) => s == null ? null : (s.startsWith('M') ? '-' + s.slice(1) : s) + '°C';
@@ -92,30 +95,29 @@ export function metarVisiCeiling(raw) {
     const tokens = cleaned.split(/\s+/);
     let visiM = null;
     const clouds = [];
-    let seenWind = false;
-    let unmeasured = false;
+    let remarques = false;
     for (const t of tokens) {
-        if (/(KT|MPS|KMH)$/.test(t) && (/^\d{3}/.test(t) || /^VRB/.test(t) || /^\/{3,}/.test(t))) { seenWind = true; continue; }
-        if (t === 'CAVOK') { visiM = 10000; continue; }
-        if (visiM == null && /^\d{4}(NDV|NDZ|ND)?$/.test(t)) {
+        if (t === 'RMK') remarques = true;
+        if (/(KT|MPS|KMH)$/.test(t) && (/^\d{3}/.test(t) || /^VRB/.test(t) || /^\/{3,}/.test(t))) continue;
+        if (t === 'CAVOK') { visiM ??= 10000; continue; }
+        if (!remarques && visiM == null && /^\d{4}(NDV|NDZ|ND)?$/.test(t)) {
             const v = parseInt(t.slice(0, 4), 10);
             visiM = v >= 9999 ? 10000 : v;
             continue;
         }
         if (/^(FEW|SCT|BKN|OVC|VV)\d{3}/.test(t) || /^VV\/{3}/.test(t)) {
             clouds.push(t);
-            continue;
         }
-        if (/^(BKN|OVC)\/\/\//.test(t)) unmeasured = true;
     }
     if (visiM == null) {
         const sm = cleaned.match(/(?:^|\s)([PM]?\d+(?:\s\d+\/\d+)?(?:\/\d+)?)SM(?=\s|$)/);
         if (sm) visiM = parseVisiToMeters(sm[0].trim());
     }
     visiM = _withDirectionalMin(visiM, cleaned);
-    if (visiM == null) return null;
     const hund = getCeiling(clouds.join(' '));
-    if (hund === 999 && unmeasured) return { visiM, ceilingFt: null, ceilingUnknown: true, clouds: clouds.join(' ') };
+    const inconnu = hund === 999 && metarVisiCeilingHund(raw).ceilUnknown;
+    if (visiM == null && inconnu) return null;
+    if (inconnu) return { visiM, ceilingFt: null, ceilingUnknown: true, clouds: clouds.join(' ') };
     const ceilingFt = (hund === 999) ? 99999 : hund * 100;
     return { visiM, ceilingFt, clouds: clouds.join(' ') };
 }
@@ -249,7 +251,7 @@ export function pointsVfrMinima(plan, departMs, nowMs = Date.now()) {
 }
 export async function collectVfrMinima(plan, departMs = Date.now()) {
     const [{ fetchMetarWithFallback, fetchTafWithFallback },
-           { analyserTAF, isAeroNight },
+           { analyserTAF },
            { getAirportByICAO }] = await Promise.all([
         import('./takeoff-performance.js'),
         import('./engine.js'),

@@ -71,7 +71,6 @@ export function createSigmetController(map) {
             if (!sigmetEnVigueur(s)) continue; // expiré : plus dessiné (R101)
             const color = HAZARD_COLORS[s.hazard] || HAZARD_COLORS.OTHER;
             const isAirmet = s.type === 'AIRMET';
-            const label = isAirmet ? `AIRMET ${s.hazard}` : `SIGMET ${s.hazard}`;
             const popupHtml = etiquetteHtml({
                 couleur: color, type: isAirmet ? 'AIRMET' : 'SIGMET',
                 nom: escapeHtml(String(s.hazard || '')), brut: escapeHtml(s.raw),

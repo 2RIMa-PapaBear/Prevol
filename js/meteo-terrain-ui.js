@@ -29,7 +29,7 @@ function rendre({ icao, metar, distance, taf, extremites, lat, lon }) {
     const d = decoderMetar(metar, LANGUE);
     const ailleurs = d.station !== icao;
     const visi = d.visiM == null ? null : (d.visiM >= 10000 ? t('10 km ou plus', '10 km or more') : `${d.visiM} m`);
-    const ciel = d.cavok ? t('CAVOK (rien sous 5 000 ft, pas de cumulonimbus)', 'CAVOK (nothing below 5,000 ft, no cumulonimbus)') : (d.nuages || t('aucun nuage significatif', 'no significant cloud'));
+    const ciel = d.cavok ? t('CAVOK (rien sous 5 000 ft, pas de cumulonimbus)', 'CAVOK (nothing below 5,000 ft, no cumulonimbus)') : (d.nuages || (d.plafondInconnu ? t('non mesurés', 'not measured') : t('aucun nuage significatif', 'no significant cloud')));
     const pistes = pistesPourVent(extremites, d.vent);
     const lignesPistes = pistes.map((p, i) => {
         const face = p.face >= 0 ? `${p.face} kt ${t('de face', 'headwind')}` : `${-p.face} kt ${t('arrière', 'tailwind')}`;
@@ -47,7 +47,7 @@ function rendre({ icao, metar, distance, taf, extremites, lat, lon }) {
             ${ligne(t('Vent', 'Wind'), ventTexte(d.vent, LANGUE))}
             ${ligne(t('Visibilité', 'Visibility'), visi)}
             ${ligne(t('Nuages', 'Cloud'), ciel)}
-            ${ligne(t('Plafond', 'Ceiling'), d.plafondFt != null ? `${d.plafondFt} ft` : (d.cavok || d.nuages == null ? t('aucun', 'none') : t('aucun (pas de couche fragmentée)', 'none (no broken layer)')))}
+            ${ligne(t('Plafond', 'Ceiling'), d.plafondFt != null ? `${d.plafondFt} ft` : d.plafondInconnu ? t('non mesuré', 'not measured') : (d.cavok || d.nuages == null ? t('aucun', 'none') : t('aucun (pas de couche fragmentée)', 'none (no broken layer)')))}
             ${ligne(t('Température / rosée', 'Temperature / dew point'), d.temp != null ? `${d.temp} °C / ${d.rosee ?? '?'} °C` : null)}
             ${ligne('QNH', d.qnh != null ? `${d.qnh} hPa` : null)}
         </table>

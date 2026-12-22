@@ -63,7 +63,6 @@ export function _mapAirport(aip) {
     const elevM = aip.elevation?.value;
     const elevFt = typeof elevM === 'number' ? _mToFt(elevM) : null;
 
-    const runways = [];
     const runwayLengths = {};
     const runwaySurfaces = {};
     let longestRunway = 0;

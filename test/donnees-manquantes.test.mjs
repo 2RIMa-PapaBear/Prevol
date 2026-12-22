@@ -18,12 +18,14 @@ globalThis.localStorage = { getItem: () => null, setItem() {}, removeItem() {} }
 globalThis.window = { addEventListener() {} };
 
 const { state, memoSet, I18N } = await import('../js/core.js');
-const { analyserMETAR } = await import('../js/engine.js');
+const { analyserMETAR, analyserTAF } = await import('../js/engine.js');
+const { parseVisiToMeters } = await import('../js/metar.js');
+const { metarVisiCeiling, metarCategorie } = await import('../js/vfr-minima.js');
 const { evaluateGoNoGo, icingReasons, refreshFreezingLevel } = await import('../js/go-nogo.js');
 const { evaluateIcingRisk, isothermeNecessaire, ISOTHERME_T_MAX_C } = await import('../js/freezing-level.js');
 const { pastilleGivrage } = await import('../js/widgets.js');
 const { enrichAirport, forgetAirport } = await import('../js/terrains.js');
-const { metarAncien, ageMetarHtml, categorieAffichee, plafondAffiche, recommendedAlternate, showAlternates } = await import('../js/alternates.js');
+const { metarAncien, ageMetarHtml, categorieAffichee, plafondAffiche, recommendedAlternate, showAlternates, degagementPdf } = await import('../js/alternates.js');
 const { dataAgeUpdate, getLastMetarObsMs } = await import('../js/data-age.js');
 
 const MIN = 60000;
@@ -191,6 +193,17 @@ describe('Dégagements : âge du METAR (R167)', () => {
         assert.equal(plafond('9999 BKN012 OVC///'), '1200ft');
         assert.equal(plafond('0200 FG VV///'), '0ft');
         assert.equal(plafondAffiche(undefined), '—');
+        assert.equal(plafondAffiche(metar('LFSS', 20, '24008KT 9999 ////// 15/05 Q1015 BECMG NSC')), '—', 'la tendance ne mesure rien');
+    });
+    test('PDF : ciel sans plafond « Illimité », plafond non mesuré « — », catégorie traduite', () => {
+        const r = (corps, ageMin = 20, cat = 'VMC') => ({ raw: metar('LFSS', ageMin, `24008KT ${corps} 15/05 Q1015`), cat: { cat } });
+        assert.deepEqual(degagementPdf(r('CAVOK')), { cat: 'VMC', ceilStr: 'Illimité' });
+        assert.deepEqual(degagementPdf(r('9999 FEW020'), false), { cat: 'VMC', ceilStr: 'Unlimited' });
+        assert.deepEqual(degagementPdf(r('9999 BKN///', 20, 'NONE')), { cat: 'INCPL', ceilStr: '—' });
+        assert.deepEqual(degagementPdf(r('9999 BKN012')), { cat: 'VMC', ceilStr: '1200 ft' });
+        assert.equal(degagementPdf(r('CAVOK', 180)).cat, 'ANCIEN');
+        assert.equal(degagementPdf(r('CAVOK', 180), false).cat, 'OLD');
+        assert.equal(degagementPdf(r('9999 BKN012', 20, 'MARGINAL')).cat, 'MARGINAL');
     });
     test('METAR ancien classé en dernier ; page restée ouverte : l’âge avance, puis la catégorie tombe', async () => {
         const fetchAvant = globalThis.fetch;
@@ -262,5 +275,46 @@ describe('Tuile Météo : âge du METAR du bon terrain (R168)', () => {
         const obs = getLastMetarObsMs();
         dataAgeUpdate(null, { offline: true });
         assert.equal(getLastMetarObsMs(), obs);
+    });
+});
+
+describe('Densité-altitude très élevée et longueur de piste (R112)', () => {
+    const CHAUD = '24008KT CAVOK 40/10 Q0995';
+    const HAUT = { lat: 45.5, lon: 6.5, name: 'Terrain haut fictif', elevation: 6000 };
+    const jugerPiste = (runways, longueurs = {}, extra = {}) => {
+        enrichAirport('ZZHA', { ...HAUT, runways, ...longueurs });
+        memoSet('ZZHA', { name: HAUT.name, lat: HAUT.lat, lon: HAUT.lon, elevation: HAUT.elevation });
+        try { return juger(CHAUD, { requestedIcao: 'ZZHA', lastParsed: analyserMETAR(metar('ZZHA', 10, CHAUD)), ...extra }); } finally { forgetAirport('ZZHA'); }
+    };
+    test('piste inconnue : NO-GO, et la raison dit pourquoi, en français et en anglais', () => {
+        const r = jugerPiste([]);
+        assert.equal(r.verdict, 'NO-GO', textes(r));
+        assert.match(textes(r), /Densité altitude ÉLEVÉE \(\d+ ft\).*, longueur de piste inconnue/);
+        assert.match(textes(jugerPiste([], {}, { lang: 'en' })), /HIGH density altitude .*, runway length unknown/);
+    });
+    test('piste très longue : les distances jugent, la densité-altitude reste une prudence', () => {
+        const r = jugerPiste(['06 (060°)/24 (240°)'], { longestRunway: 13000, runwayLengths: { '06': 13000, '24': 13000 } });
+        const da = r.reasons.find(x => /Densité altitude/.test(x.text));
+        assert.equal(da?.level, 'caution', textes(r));
+        assert.doesNotMatch(da.text, /longueur de piste inconnue/);
+    });
+});
+
+describe('visibilité en milles américains : les fractions sont lues juste', () => {
+    test('SERA.5001 : brouillard sous un mille, jamais GO', () => {
+        for (const v of ['1/4SM FG', 'M1/4SM FG', '1/2SM FG', '3/4SM BR']) assert.equal(juger(`24008KT ${v} CLR 15/05 A3001`).verdict, 'NO-GO', v);
+        assert.equal(juger('24008KT 10SM CLR 15/05 A3001').verdict, 'GO');
+    });
+    test('METAR et TAF analysés : même distance que le message brut', () => {
+        for (const [v, m] of [['1/4SM', 402], ['M1/4SM', 402], ['1/2SM', 805], ['3/4SM', 1207], ['1 1/2SM', 2414], ['3SM', 4828], ['P6SM', 9656], ['10SM', 16093]]) {
+            assert.equal(parseVisiToMeters(v), m, v);
+            assert.equal(parseVisiToMeters(analyserMETAR(metar('KZZZ', 10, `24008KT ${v} CLR 15/05 A3001`)).base.visi[0].val), m, `METAR ${v}`);
+            assert.equal(parseVisiToMeters(analyserTAF(`TAF KZZZ 221100Z 2212/2312 24008KT ${v} SKC`).base.visi[0].val), m, `TAF ${v}`);
+        }
+    });
+    test('un nombre dans les remarques n’est pas une visibilité', () => {
+        assert.equal(metarVisiCeiling('KZZZ 221051Z 24010KT 1/2SM FG BKN020 12/12 A3001 RMK AO2 WSHFT 1715').visiM, 805);
+        assert.equal(metarCategorie('KZZZ 221051Z 24010KT 10SM FEW020 12/10 A3001 RMK AO2 WSHFT 1015').cat, 'VMC');
+        assert.equal(metarVisiCeiling('LFRN 221000Z 24010KT 9999 NSC 12/08 Q1015 RMK BKN010').ceilingFt, 1000, 'un plafond noté en remarque compte toujours');
     });
 });

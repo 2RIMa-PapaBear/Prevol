@@ -1,4 +1,4 @@
-import { state, I18N, parseVisiToMeters, getCeiling, memoGet, getFlightCategory, findActiveValueAtHour, escapeHtml, heureTafCourante } from './core.js';
+import { state, parseVisiToMeters, getCeiling, memoGet, getFlightCategory, findActiveValueAtHour, escapeHtml, heureTafCourante } from './core.js';
 import { airspaceContextFor } from './vfr-minima.js';
 import { selectBestRunway, contextePistes } from './engine.js';
 import { parseWindLoose, hasUnmeasuredCeiling, metarDataGaps } from './metar.js';
@@ -121,7 +121,7 @@ export function evaluateGoNoGo() {
     const icao = state.requestedIcao || parsed.code;
     const reasons = [];
 
-    const { memo, apt, lat, lon, flightWin, nightNow, navNight, ctx } = _vmcContext(parsed, icao);
+    const { apt, lat, lon, flightWin, nightNow, navNight, ctx } = _vmcContext(parsed, icao);
     const vmc = _currentVmc(ctx);
     const gaps = vmc?.gaps ?? { visi: true, cloud: true };
     const catObj = vmc?.catObj ?? { cat: 'UNKNOWN', verdict: { vmc: 'UNKNOWN', level: 'unknown', key: 'unknown' } };
@@ -253,6 +253,7 @@ export function evaluateGoNoGo() {
     else if (nr) reasons.push(nr);
 
     const toResult = evaluateTakeoffPerformance(icao);
+    const pisteJugee = !!toResult && toResult.level !== 'unknown';
     const perf = getPerformanceData();
     if (perf?.elevUnknown) {
         reasons.push({ level: 'caution', icon: 'mountain', text: isFr
@@ -264,10 +265,11 @@ export function evaluateGoNoGo() {
         if (daResult) {
             const evalDa = evaluateDensityAltitude(daResult.da);
             if (evalDa && evalDa.level !== 'ok') {
-                // Une raison rouge donne toujours NO-GO. Quand les distances de décollage sont calculées,
-                // ce sont elles qui jugent la piste : la densité-altitude reste alors une prudence.
-                const level = evalDa.level === 'danger' && !toResult ? 'danger' : 'caution';
-                reasons.push({ level, icon: 'thermometer-sun', text: evalDa.message });
+                // Une raison rouge donne toujours NO-GO. Quand la longueur de piste est connue, les distances
+                // de décollage jugent la piste : la densité-altitude reste alors une prudence.
+                const level = evalDa.level === 'danger' && !pisteJugee ? 'danger' : 'caution';
+                const suite = level === 'danger' ? (isFr ? ', longueur de piste inconnue' : ', runway length unknown') : '';
+                reasons.push({ level, icon: 'thermometer-sun', text: evalDa.message + suite });
             }
         }
     }

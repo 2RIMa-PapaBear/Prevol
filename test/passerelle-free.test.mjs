@@ -102,6 +102,20 @@ test('prod : plus aucun envoi FTP, Pages devient bloquant', () => {
     assert.match(wf, /^name: Deploy FTP Free\.fr$/m);
 });
 
+test('prod : contrôle du code avant tout, sans droit d’écriture ni secret', () => {
+    const wf = lire('.github/workflows/deploy-ftp.yml').replace(/\r\n/g, '\n');
+    const controle = wf.slice(wf.indexOf('\n  controle-code:'), wf.indexOf('\n  deploy:'));
+    assert.match(controle, /run: npm run verif-code/);
+    assert.match(controle, /persist-credentials: false/);
+    assert.doesNotMatch(controle, /secrets\.|contents: write|continue-on-error/);
+    assert.match(wf, /\n  deploy:\n    needs: controle-code\n/);
+    assert.equal(JSON.parse(lire('package.json')).scripts['verif-code'], 'node scripts/verif-code.mjs');
+    const { dependencies } = JSON.parse(lire('dev/verif-code/package.json'));
+    const verrou = JSON.parse(lire('dev/verif-code/package-lock.json')).packages;
+    for (const [nom, version] of Object.entries(dependencies)) assert.equal(verrou[`node_modules/${nom}`].version, version, nom);
+    assert.match(lire('.gitignore'), /^!dev\/verif-code\/package-lock\.json\r?$/m);
+});
+
 test('R2 : le canal test sur Free a le droit de lire les données lourdes', () => {
     const origines = JSON.parse(lire('scripts/r2-cors.json')).rules[0].allowed.origins;
     for (const o of ['https://papabear56.pages-perso.free.fr', 'http://papabear56.free.fr', 'https://prevol-vfr.fr']) assert.ok(origines.includes(o), o);

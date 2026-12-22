@@ -290,6 +290,10 @@ import { texteVolsMilitaires } from './vols-militaires-bas.js';
 import { computeFlightPlan, computeMultiLegFlightPlan, getDefaultAircraftPerf, leg2Bilan, RESERVES, vfrCruiseLevel, magneticTrackDeg, navLogLegs, routeTitleCodes, escaleCode, basculerEscale, inverserEscales, passagesEscale, minutesJusquAtterrissage } from './flight-planner.js';
 // Angle sur trois chiffres (000-359), vide si inconnu.
 const _deg3 = v => (Number.isFinite(v) ? String(Math.round(v) % 360).padStart(3, '0') : '');
+export function capBranche(r, isFr) {
+    if (Number.isFinite(r.cmDeg)) return `${_deg3(r.cmDeg)}°`;
+    return Number.isFinite(r.trueCourse) ? `${isFr ? 'Rv' : 'TT'} ${_deg3(r.trueCourse)}°` : '—';
+}
 import { flightIsNight } from './engine.js';
 import { collectVfrMinima } from './vfr-minima.js';
 import { renderElevationChart, clearElevationChart, setCloudSection } from './elevation-chart.js';
@@ -757,6 +761,8 @@ const _MINIMA_MSG = {
     unctrl_below: { fr: 'Visibilité sous les minima VFR', en: 'Visibility below VFR minima',
                   tipFr: 'Exige visi ≥ 1500 m le jour (5 km la nuit) en espace non contrôlé', tipEn: 'Needs vis ≥ 1500 m by day (5 km at night) in uncontrolled airspace' },
     unknown:    { fr: 'météo indisponible', en: 'weather unavailable' },
+    plafond_inconnu: { fr: 'Plafond inconnu : minima non vérifiables', en: 'Ceiling unknown: minima cannot be checked' },
+    visi_inconnue: { fr: 'Visibilité inconnue : minima non vérifiables', en: 'Visibility unknown: minima cannot be checked' },
 };
 const _MINIMA_DOT = { ok: 'ok', caution: 'warn', danger: 'bad', unknown: 'dim' };
 
@@ -771,10 +777,14 @@ function _minimaRowHtml(r, isFr) {
             ? t('zones indisponibles — repli « contrôlé »', 'zones unavailable — controlled fallback')
             : t('classe G — non contrôlé', 'class G — uncontrolled');
     const rdp = (r.zonesRdp || []).map(z => t(`zone ${z} sur le terrain — vérifier l’activité`, `area ${z} over the airfield — check its activity`));
-    const meteo = (r.visiM != null)
-        ? `${r.source} : ${r.visiM >= 10000 ? '≥ 10 km' : Math.round(r.visiM) + ' m'} · ${t('plafond', 'ceiling')} ${r.ceilingFt >= 99999 ? '—' : r.ceilingFt + ' ft'}`
+    const plafond = r.ceilingFt == null ? t('inconnu', 'unknown') : r.ceilingFt >= 99999 ? t('illimité', 'unlimited') : `${r.ceilingFt} ft`;
+    const visi = r.visiM == null ? t('visibilité inconnue', 'visibility unknown') : r.visiM >= 10000 ? '≥ 10 km' : `${Math.round(r.visiM)} m`;
+    const meteo = (r.visiM != null || r.ceilingFt != null)
+        ? `${r.source} : ${visi} · ${t('plafond', 'ceiling')} ${plafond}`
         : '';
-    const msg = _MINIMA_MSG[r.verdict.key] || _MINIMA_MSG.unknown;
+    const manque = r.visiM != null && r.ceilingFt == null ? 'plafond_inconnu' : r.visiM == null && r.ceilingFt != null ? 'visi_inconnue' : 'unknown';
+    const cle = r.verdict.key === 'unknown' ? manque : r.verdict.key;
+    const msg = _MINIMA_MSG[cle] || _MINIMA_MSG.unknown;
     const tip = msg.tipFr ? (isFr ? msg.tipFr : msg.tipEn) : '';
     return `
         <div class="fp-minima-row">
@@ -843,7 +853,9 @@ export function htmlResultatNav(plan, isFr, isNight, alt, tas, burn) {
     const distanceKm = isMulti ? plan.totalDistanceKm : plan.distanceKm;
     const trueCourse = isMulti ? firstLeg.trueCourse : plan.trueCourse;
     const magHeading = isMulti ? firstLeg.magHeading : plan.magHeading;
-    const declination = plan.declination ?? 0;
+    const declination = plan.declination ?? firstLeg.declination ?? null;
+    const declDe = (lg) => (lg.declination !== undefined ? lg.declination : declination);
+    const rmDeg = magneticTrackDeg(trueCourse, declDe(firstLeg));
     const cruiseAltFt = plan.cruiseAltFt;
     const groundSpeed = isMulti ? firstLeg.groundSpeed : plan.groundSpeed;
         const gsFallback = !!(isMulti ? firstLeg.gsFallback : plan.gsFallback);
@@ -857,17 +869,19 @@ export function htmlResultatNav(plan, isFr, isNight, alt, tas, burn) {
     const legLevels = isMulti
         ? (plan.legs || []).map(lg => ({
             lg,
-            lv: vfrCruiseLevel(lg.cruiseAltFt ?? cruiseAltFt, magneticTrackDeg(lg.trueCourse, lg.declination ?? declination),
+            inconnue: declDe(lg) == null,
+            lv: vfrCruiseLevel(lg.cruiseAltFt ?? cruiseAltFt, magneticTrackDeg(lg.trueCourse, declDe(lg)),
                 plan.elevationProfile?.minFt, ta.taFt),
         }))
         : [];
     const level = isMulti
         ? (legLevels.find(x => x.lv)?.lv ?? null)
         : vfrCruiseLevel(cruiseAltFt, magneticTrackDeg(plan.trueCourse, declination), plan.elevationProfile?.minFt, ta.taFt);
-    const levelsParBranche = new Set(legLevels.filter(x => x.lv).map(x => x.lv.label)).size > 1;
+    const levelsParBranche = new Set(legLevels.filter(x => x.lv).map(x => x.lv.label)).size > 1
+        || (legLevels.some(x => x.lv) && legLevels.some(x => x.inconnue));
     const levelsListe = levelsParBranche
-        ? legLevels.filter(x => x.lv).map(({ lg, lv }) =>
-            `${escapeHtml(_wpDisplayName(lg.from?.icao || ''))} → ${escapeHtml(_wpDisplayName(lg.to?.icao || ''))} (${lv.band}°) <b>${lv.label}</b>`).join(' ; ')
+        ? legLevels.filter(x => x.lv || x.inconnue).map(({ lg, lv }) =>
+            `${escapeHtml(_wpDisplayName(lg.from?.icao || ''))} → ${escapeHtml(_wpDisplayName(lg.to?.icao || ''))} ${lv ? `(${lv.band}°) <b>${lv.label}</b>` : '—'}`).join(' ; ')
         : '';
     const taFr = `${ta.taFt.toLocaleString('fr-FR')} ft${ta.icao ? `, ${ta.icao}` : ''}`;
     const taEn = `${ta.taFt.toLocaleString('en-US')} ft${ta.icao ? `, ${ta.icao}` : ''}`;
@@ -882,6 +896,7 @@ export function htmlResultatNav(plan, isFr, isNight, alt, tas, burn) {
             ? `Fiche avion incomplète : ${[plan.perfDefauts.tas ? 'vitesse 110 kt' : '', plan.perfDefauts.burn ? 'consommation 35 L/h' : ''].filter(Boolean).join(' et ')} par défaut — renseignez les valeurs du manuel de vol`
             : `Incomplete aircraft profile: default ${[plan.perfDefauts.tas ? 'speed 110 kt' : '', plan.perfDefauts.burn ? 'fuel flow 35 L/h' : ''].filter(Boolean).join(' and ')} — enter the flight manual values`)}</span></div>` : ''}
         ${plan.ventIndisponible ? `<div class="fp-fuel-short fp-mt10" role="alert"><i data-lucide="wind" style="width:16px;height:16px;flex-shrink:0;"></i><span>${escapeHtml(I18N[isFr ? 'fr' : 'en'].fpVentIndisponible)}</span></div>` : ''}
+        ${plan.declinaisonInconnue ? `<div class="fp-fuel-short fp-mt10" role="alert"><i data-lucide="compass" style="width:16px;height:16px;flex-shrink:0;"></i><span>${escapeHtml(I18N[isFr ? 'fr' : 'en'].fpDeclinaisonInconnue)}</span></div>` : ''}
 
         <div class="fp-grid fp-grid-line fp-mt10">
             <div class="fp-cell">
@@ -894,12 +909,12 @@ export function htmlResultatNav(plan, isFr, isNight, alt, tas, burn) {
             </div>
             <div class="fp-cell">
                 <div class="fp-label" title="${isFr ? 'Cap magnétique à afficher au compas : route magnétique corrigée de la dérive due au vent' : 'Magnetic heading to fly on the compass: magnetic track corrected for wind drift'}">${isFr ? 'Cap magnétique (Cm)' : 'Magnetic heading (MH)'}</div>
-                <div class="fp-value fp-value-cap">${String(magHeading).padStart(3, '0')}°</div>
-                <div class="fp-muted">${isFr ? 'route magn. (Rm)' : 'magn. track (MT)'} ${_deg3(magneticTrackDeg(trueCourse, (isMulti ? firstLeg.declination : null) ?? declination)) || '—'}°</div>
+                <div class="fp-value fp-value-cap">${magHeading == null ? '—' : `${String(magHeading).padStart(3, '0')}°`}</div>
+                <div class="fp-muted">${isFr ? 'route magn. (Rm)' : 'magn. track (MT)'} ${rmDeg == null ? '—' : `${_deg3(rmDeg)}°`}</div>
             </div>
             <div class="fp-cell">
                 <div class="fp-label">${isFr ? 'Déclinaison' : 'Declination'}</div>
-                <div class="fp-value">${declination > 0 ? '+' : ''}${declination}°</div>
+                <div class="fp-value">${declination == null ? '—' : `${declination > 0 ? '+' : ''}${declination}°`}</div>
             </div>
         </div>
 
@@ -961,7 +976,7 @@ export function htmlResultatNav(plan, isFr, isNight, alt, tas, burn) {
                 <div class="fp-cell" title="${isFr ? 'Rejoindre le terrain de dégagement depuis l\u2019arrivée (navigation + intégration)' : 'Reach the alternate field from destination (navigation + integration)'} : ${fuel.diversion.distNm} NM · ${fuel.diversion.timeMin ?? '—'} min${fuel.diversion.gsFallback ? ` — ${_divWindTxt(isFr)}` : ''}">
                     <div class="fp-label">${isFr ? 'Dégagement' : 'Alternate'} ${fuel.diversion.icao}</div>
                     <div class="fp-value"${fuel.diversion.gsFallback ? ' style="color:var(--c-warn);"' : ''}>${fuel.diversion.fuelL != null ? fuel.diversion.fuelL : '—'}L${fuel.diversion.gsFallback ? ' ⚠' : ''}</div>
-                    ${plan.isMultiLeg ? '' : `<div class="fp-sub">${Math.round(fuel.diversion.distNm)} NM${fuel.diversion.magHeading != null ? ` · ${String(fuel.diversion.magHeading).padStart(3, '0')}°` : ''}${fuel.diversion.timeMin != null ? ` · ${fmtTime(fuel.diversion.timeMin)}` : ''}</div>`}
+                    ${plan.isMultiLeg ? '' : `<div class="fp-sub">${Math.round(fuel.diversion.distNm)} NM · ${capBranche({ cmDeg: fuel.diversion.magHeading, trueCourse: fuel.diversion.trueCourse }, isFr)}${fuel.diversion.timeMin != null ? ` · ${fmtTime(fuel.diversion.timeMin)}` : ''}</div>`}
                 </div>` : ''}
                 <div class="fp-cell" title="${isFr ? 'Roulage départ + intégration + roulage arrivée (forfaits mini)' : 'Taxi-out + integration + taxi-in (minimum allowances)'}">
                     <div class="fp-label">${isFr ? 'Roulage + intégr.' : 'Taxi + integ.'} (${fuel.groundMin ?? 0}min)</div>
@@ -1094,7 +1109,7 @@ export function htmlResultatNav(plan, isFr, isNight, alt, tas, burn) {
                             <tr>
                                 <td><b>${escapeHtml(_wpDisplayName(r.fromIcao))}</b> → <b>${escapeHtml(_wpDisplayName(r.toIcao))}</b>${poseBtn}</td>
                                 <td data-label="${isFr ? 'Dist' : 'Dist'}">${r.distNm} NM</td>
-                                <td data-label="${isFr ? 'Cap' : 'Hdg'}">${r.cmDeg != null ? _deg3(r.cmDeg) + '°' : '—'}</td>
+                                <td data-label="${isFr ? 'Cap' : 'Hdg'}">${capBranche(r, isFr)}</td>
                                 <td data-label="ETE">${r.tavMin != null ? fmtTime(r.tavMin) : '—'}</td>
                                 <td data-label="${isFr ? 'Conso' : 'Fuel'}"><span class="fp-conso">${r.fuelL != null ? r.fuelL + ' L' : '—'}${r.escaleL > 0
                                     ? `<span class="fp-escale" title="${isFr ? `Vol ${r.fuelVolL} L + forfait d’escale ${r.escaleMin} min` : `Flight ${r.fuelVolL} L + stop allowance ${r.escaleMin} min`}"><span>+ ${r.escaleL} L ${touch ? 'T&amp;G' : (isFr ? 'escale' : 'stop')}</span></span>`
@@ -1110,7 +1125,7 @@ export function htmlResultatNav(plan, isFr, isNight, alt, tas, burn) {
                             <tr class="fp-div-row" title="${isFr ? 'Branche de dégagement depuis l’arrivée (navigation + intégration) — comptée dans le carburant requis, pas dans le total du trajet' : 'Alternate leg from destination (navigation + integration) — counted in required fuel, not in the trip total'}">
                                 <td><b>${escapeHtml(_wpDisplayName(dv.fromIcao))}</b> ⇢ <b>${escapeHtml(_wpDisplayName(dv.toIcao))}</b> <span class="fp-div-tag">${isFr ? 'Dégagement' : 'Alternate'}</span></td>
                                 <td data-label="${isFr ? 'Dist' : 'Dist'}">${dv.distNm} NM</td>
-                                <td data-label="${isFr ? 'Cap' : 'Hdg'}">${dv.cmDeg != null ? _deg3(dv.cmDeg) + '°' : '—'}</td>
+                                <td data-label="${isFr ? 'Cap' : 'Hdg'}">${capBranche(dv, isFr)}</td>
                                 <td data-label="ETE">${dv.tavMin != null ? fmtTime(dv.tavMin) : '—'}</td>
                                 <td data-label="${isFr ? 'Conso' : 'Fuel'}"${dv.gsFallback ? ` style="color:var(--c-warn);" title="${_divWindTxt(isFr)}"` : ''}>${dv.fuelL != null ? dv.fuelL + ' L' : '—'}${dv.gsFallback ? ' ⚠' : ''}</td>
                                 <td class="freq-cell" data-label="${isFr ? 'Fréq' : 'Freq'}">${f ? f.freq.toFixed(3) + (f.type ? ' ' + escapeHtml(f.type) : '') : '—'}</td>

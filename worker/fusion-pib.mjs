@@ -2,8 +2,6 @@ export function mergeNotamLists(a = [], b = []) {
     const seen = new Set((a || []).map(n => String(n?.id ?? '')));
     return [...(a || []), ...(b || []).filter(n => n && !seen.has(String(n.id ?? '')))];
 }
-const countAdBlock = (blk) => Object.values(blk || {})
-    .reduce((s, v) => s + (Array.isArray(v) ? v.length : 0), 0);
 function mergeAdBlock(ex, blk) {
     const ids = new Set(Object.values(ex).filter(Array.isArray).flat().map(n => String(n?.id ?? '')));
     for (const [k, v] of Object.entries(blk)) {

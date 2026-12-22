@@ -419,6 +419,8 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 ## Journal des versions
 <!-- Journal régénéré automatiquement par scripts/update-docs.mjs à chaque `npm run pub`. -->
 <!-- debut journal -->
+- **2026-12-22** — Déclinaison, plafond ou visibilité inconnus : plus de valeur fausse ni de verdict rassurant à tort
+- **2026-12-22** — Ouverture de l'appli : le verdict GO/NO-GO s'affiche avec la rose des vents, la page ne saute plus
 - **2026-12-22** — Notices FR et EN : METAR ancien ou incomplet dans les dégagements, vent absent du METAR, isotherme 0 °C
 - **2026-12-22** — GO/NO-GO : le verdict se déduit de la seule liste des raisons
 - **2026-12-22** — Dégagements : un plafond non mesuré s'affiche « — » et non plus « ∞ »
@@ -432,10 +434,8 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 - **2026-12-22** — Annonce de la semaine : vent mesuré et vent prévu sur les terrains sans METAR
 - **2026-12-22** — Vent mesuré par Météo-France et vent prévu par AROME sur les terrains sans METAR, origine du METAR sur la rose
 - **2026-12-22** — SIGMET et fronts de secours quand AEROWEB ne répond plus, lien vers aviation.meteo.fr pour les TEMSI
-- **2026-12-22** — METAR : le plus récent est toujours gardé, relief et couleurs du vent selon sa vitesse
-- **2026-12-22** — SIGMET de turbulence ou de givrage en altitude : plus de NO-GO pour un vol VFR en dessous
 <!-- fin journal -->
-<!-- docs:lastSha=575846c6445306ed22823dcf32b50d4d8fe62345 -->
+<!-- docs:lastSha=1c790815670fc2f0b6c82c0ebda813cb09d55508 -->
 
 
 

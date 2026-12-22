@@ -34,8 +34,7 @@ function _writeLs(key, dec) {
 export function getDeclinationForIcao(icao, coords = null) {
     const dec = _declinationForIcao(icao);
     if (dec != null) return dec;
-    return coords && Number.isFinite(coords.lat) && Number.isFinite(coords.lon)
-        ? getMagneticDeclination(coords.lat, coords.lon) : 0;
+    return coords ? getMagneticDeclination(coords.lat, coords.lon) : null;
 }
 function _declinationForIcao(icao) {
     if (!icao) return null;
@@ -63,7 +62,7 @@ function _declinationForIcao(icao) {
 }
 
 export async function getDeclinationForIcaoAsync(icao) {
-    return _declinationForIcao(icao) ?? 0;
+    return _declinationForIcao(icao);
 }
 
 function _getCoords(icao) {
@@ -98,7 +97,7 @@ export async function preloadDeclination(icao) {
 }
 
 export function getMagneticDeclination(lat, lon) {
-    if (lat == null || lon == null) return 0;
+    if (!Number.isFinite(lat) || !Number.isFinite(lon)) return null;
     const key = `${lat.toFixed(2)},${lon.toFixed(2)}`;
     if (_sessionCache.has(key)) return _sessionCache.get(key);
     const lsCache = _readLs();
@@ -114,18 +113,20 @@ export function getMagneticDeclination(lat, lon) {
         }
     } catch {
     }
-    return 0;
+    return null;
 }
 
 export function trueToMagnetic(trueHdg, lat, lon) {
     if (trueHdg == null) return null;
     const dec = getMagneticDeclination(lat, lon);
+    if (dec == null) return null;
     return (((trueHdg - dec) % 360) + 360) % 360;
 }
 
 export function magneticToTrue(magHdg, lat, lon) {
     if (magHdg == null) return null;
     const dec = getMagneticDeclination(lat, lon);
+    if (dec == null) return null;
     return (((magHdg + dec) % 360) + 360) % 360;
 }
 

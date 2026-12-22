@@ -273,7 +273,6 @@ export function normaliserPib(pib) {
     return pib;
 }
 export function collectFlat(pib, planRoute = []) {
-    const isFrL = isFr();
     const groups = GROUPS();
     const dep = planRoute[0], arr = planRoute[planRoute.length - 1];
     const out = [];
@@ -683,7 +682,7 @@ async function _contexteVol(route, local) {
             if (String(state.lastParsed?.code || '').toUpperCase() !== icao) continue;
             const w = _parseWindForAxial(String(state.lastParsed?.base?.vent?.[0]?.val || ''));
             if (!w || !Number.isFinite(w.dir)) continue;
-            const r = getActiveRunwayNameForIcao(icao, w, getDeclinationForIcao(icao) || 0);
+            const r = getActiveRunwayNameForIcao(icao, w, getDeclinationForIcao(icao, apt) || 0);
             if (r) runways[icao] = r;
         }
     } catch { }

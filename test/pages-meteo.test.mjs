@@ -4,6 +4,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
     composantesVent, pistesPourVent, visibiliteMetres, plafondFt, decoderMetar, ventTexte, stationLaPlusProche, ageTexte,
+    plafondNonMesure, nuagesTexte,
 } from '../js/meteo-terrain-core.js';
 import { chargerTerrains, genererPagesMeteo, nomLisible } from '../scripts/pages-meteo.mjs';
 
@@ -51,6 +52,33 @@ test('decoderMetar : METAR réel LFRN CAVOK', () => {
     assert.equal(d.qnh, 997);
     assert.equal(ventTexte(d.vent), 'du 210°, 6 kt');
     assert.equal(ageTexte(d.obs, d.obs + 29 * 60000), 'il y a 29 min');
+});
+
+test('plafond non mesuré : jamais présenté comme un ciel dégagé', () => {
+    const inconnu = (ciel, clouds = []) => plafondNonMesure(`METAR LFRN 221000Z AUTO 24008KT 9999 ${ciel} 12/08 Q1015`, clouds);
+    assert.equal(inconnu('//////'), true);
+    assert.equal(inconnu(''), true);
+    assert.equal(inconnu('OVC///', [{ cover: 'OVC', base: null }]), true);
+    assert.equal(inconnu('BKN008 OVC///', [{ cover: 'BKN', base: 800 }, { cover: 'OVC', base: null }]), false);
+    for (const ciel of ['NSC', 'NCD', 'FEW020', 'SCT040']) assert.equal(inconnu(ciel), false, ciel);
+    assert.equal(plafondNonMesure('METAR LFRN 221000Z 24008KT 9999 ////// 12/08 Q1015 TEMPO BKN010', []), true);
+    assert.equal(decoderMetar(METAR_LFRN).plafondInconnu, false);
+});
+
+test('CAVOK annoncé dans la tendance : l\'observation reste celle du brouillard', () => {
+    const d = decoderMetar({ ...METAR_LFRN, visib: 0.5, rawOb: 'METAR LFRN 221000Z 00000KT 0800 FG VV001 02/02 Q1030 BECMG CAVOK', clouds: [{ cover: 'OVX', base: 100 }] });
+    assert.equal(d.cavok, false);
+    assert.equal(d.visiM, 800);
+    assert.equal(d.plafondFt, 100);
+    assert.equal(d.nuages, 'ciel invisible à 100 ft');
+});
+
+test('nuagesTexte : hauteur absente dite « non mesurée », jamais « null ft »', () => {
+    assert.equal(nuagesTexte([{ cover: 'OVC', base: null }]), 'couvert, hauteur non mesurée');
+    assert.equal(nuagesTexte([{ cover: 'OVC', base: null }], 'en'), 'overcast, height not measured');
+    assert.equal(nuagesTexte([{ cover: 'BKN', base: 800 }]), 'fragmentés à 800 ft');
+    assert.equal(nuagesTexte([{ cover: 'OVX', base: 100 }]), 'ciel invisible à 100 ft');
+    assert.equal(nuagesTexte([{ cover: 'OVX', base: 100 }], 'en'), 'sky obscured at 100 ft');
 });
 
 test('stationLaPlusProche : choisit la station METAR la plus proche du terrain', () => {

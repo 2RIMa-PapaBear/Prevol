@@ -80,7 +80,7 @@ import { initBriefingNav } from './briefing-nav.js';
 import { makeHeaderAccessible } from './collapsible.js';
 import { loadFreqSources, getSiaAirac } from './freq-sia.js';
 import { getSiaAuxAirac, airacCycleInfo } from './sia-data.js';
-import { config, applyLocalOverride } from './config.js';
+import { applyLocalOverride } from './config.js';
 import { loadSiaAux, siaAuxCharge } from './sia-data.js';
 // Icônes d'interface au style carte OACI, branchées avant le premier dessin des icônes Lucide.
 if (typeof window !== 'undefined' && !installerIconesPrevol()) {
@@ -546,6 +546,8 @@ export function telechargerMessage(typeMessage, { baseAttendue = false } = {}) {
                 textarea.value = `${detail} (${codeDemandeInitial})`;
                 dataAgeUpdate(null, { offline: true });
                 nettoyerUI();
+                finAttenteMeteo();
+                hideFlightWindow();
             });
     }
 
@@ -592,12 +594,12 @@ export function telechargerMessage(typeMessage, { baseAttendue = false } = {}) {
                 
                 if (aerosTries.length > 0) chercherParallel(aerosTries, targetIcao || targetName || aerosTries[0].code);
                 else if (targetIcao) chercherParallel([{ code: targetIcao, lat, lon }], targetIcao);
-                else { restaurerDepartSurEchecTaf(); textarea.value = tr.errZone; nettoyerUI(); }
+                else { restaurerDepartSurEchecTaf(); textarea.value = tr.errZone; nettoyerUI(); finAttenteMeteo(); hideFlightWindow(); }
             })
             .catch(() => {
                 if (perime()) return;
                 if (targetIcao) chercherParallel([{ code: targetIcao, lat, lon }], targetIcao);
-                else { restaurerDepartSurEchecTaf(); textarea.value = tr.errDb; nettoyerUI(); }
+                else { restaurerDepartSurEchecTaf(); textarea.value = tr.errDb; nettoyerUI(); finAttenteMeteo(); hideFlightWindow(); }
             });
     }
 

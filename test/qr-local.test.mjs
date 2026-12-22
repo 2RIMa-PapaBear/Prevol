@@ -26,6 +26,15 @@ try {
     globalThis.setInterval = _realSetInterval;
 }
 
+describe('bouton « Copier » du partage', () => {
+    test('n\'annonce la copie que si elle a réussi', () => {
+        assert.match(permalink.libelleCopie(true, true), /data-lucide="check".*Copié !/);
+        assert.match(permalink.libelleCopie(true, false), /Copied!/);
+        assert.match(permalink.libelleCopie(false, true), /data-lucide="x".*Copie impossible/);
+        assert.match(permalink.libelleCopie(false, false), /Copy failed/);
+    });
+});
+
 describe('M6 — buildQrDataUrl : encodeur QR local (S9 tenu)', () => {
     test('renvoie un data-URL GIF généré sur place, sans réseau', () => {
         const url = 'https://exemple.fr/?icao=LFRV&mode=nav&wp=LFOT';

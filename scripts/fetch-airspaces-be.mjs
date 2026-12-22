@@ -31,7 +31,6 @@ export function coord(s) {
     const lon = (+m[5] + +m[6] / 60 + +m[7] / 3600) * (m[8] === 'W' ? -1 : 1);
     return [+lon.toFixed(5), +lat.toFixed(5)];
 }
-const COORD = /\d{6}(?:\.\d+)?[NS]\s*\d{7}(?:\.\d+)?[EW]/g;
 
 // Point à `nm` milles nautiques de `c` au relèvement vrai `deg` (approximation plane, suffisante sous 30 NM).
 function decale(c, nm, deg) {

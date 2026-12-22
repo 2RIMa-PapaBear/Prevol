@@ -126,6 +126,13 @@ describe('log de nav : résumé du METAR', () => {
         const v = String(_metarSummary('METAR LFRN 061200Z 00000KT 0200 FG VV002 05/05 Q1020', true));
         assert.match(v, /VV 200 ft/);
     });
+    test('ciel invisible écrit, et la tendance ne remplace pas l’observation', async () => {
+        const { _metarSummary } = await import('../js/navlog-pdf.js');
+        const lu = (suite) => _metarSummary(`METAR LFRN 061200Z 00000KT 0800 FG VV/// 05/05 Q1020${suite}`, true);
+        assert.match(lu(''), /visibilité 0800 m · ciel invisible \(VV\/\/\/\) · température 05°C/);
+        for (const suite of [' BECMG CAVOK', ' NOSIG', ' RMK CAVOK']) assert.equal(lu(suite), lu(''), suite);
+        assert.match(_metarSummary('METAR LFRN 061200Z 27010KT 8000 SCT030 12/08', true), /12°C/);
+    });
 });
 
 describe('agglomérations : sol échantillonné sur toute la traversée', () => {

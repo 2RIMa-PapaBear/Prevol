@@ -326,6 +326,8 @@ header.card {
 .metar-dashboard.visible { display: grid; }
 .metar-dashboard.db-attente, .decrypted-widgets.db-attente, .metar-dashboard.db-attente ~ #vent-prevu { visibility: hidden; }
 body.attente-meteo :is(.editor-container, .info-bar, #lbl-warning, #main-content) { visibility: hidden; }
+body.attente-meteo :is(#sup-panel, #regional-map-panel, .footer-wrap) { visibility: hidden; animation: attente-finie 0s 4s forwards; }
+@keyframes attente-finie { to { visibility: visible; } }
 .dashboard-cell { background: var(--inner-bg); border: 1px solid var(--border-color); border-radius: var(--radius-md); padding: 12px; min-height: 200px; display: flex; flex-direction: column; }
 .dash-title { font-size: var(--fs-legende); color: var(--text-muted); font-weight: 600; margin-bottom: 8px; }
 

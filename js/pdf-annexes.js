@@ -182,7 +182,7 @@ export function drawFileCover(doc, d) {
     doc.text(lines, M, PAGE.h - 30 - lines.length * 8);
 }
 export function _metarSummary(raw, isFr) {
-    const s = String(raw || '');
+    const s = `${String(raw || '').split(/\s(?:RMK|NOSIG|BECMG|TEMPO)\b/)[0]} `;
     const out = [];
     const w = s.match(/\b(\d{3}|VRB)(\d{2,3})(?:G(\d{2,3}))?(KT|MPS|KMH)\b/);
     if (w) {
@@ -198,7 +198,7 @@ export function _metarSummary(raw, isFr) {
         // la couche la plus dangereuse (audit du 06/12/2026).
         const clouds = [...s.matchAll(/\b(FEW|SCT|BKN|OVC)(\d{3})(CB|TCU)?\b/g)]
             .map(m => `${m[1]} ${+m[2] * 100} ft${m[3] ? ' ' + m[3] : ''}`);
-        const vv = s.match(/\bVV(\d{3}|\/\/\/)\b/);
+        const vv = s.match(/\bVV(\d{3}|\/\/\/)/);
         if (vv) clouds.push(vv[1] === '///' ? (isFr ? 'ciel invisible (VV///)' : 'sky obscured (VV///)') : `VV ${+vv[1] * 100} ft`);
         if (clouds.length) out.push(clouds.join(', '));
     }

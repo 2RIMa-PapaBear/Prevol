@@ -1270,7 +1270,7 @@ function _addAirportMarker(lat, lon, icao, name, cat, isCurrent, rawMetar = null
                 [isFr ? 'Observé' : 'Observed', obs ? `${obs[1]} · ${obs[2]}:${obs[3]} Z` : null],
                 [isFr ? 'Vent' : 'Wind', dec.wind],
                 [isFr ? 'Visi' : 'Vis', dec.visi],
-                [isFr ? 'Plafond' : 'Ceiling', dec.ceiling],
+                [isFr ? 'Plafond' : 'Ceiling', dec.ceiling ?? (dec.plafondInconnu ? (isFr ? 'non mesuré' : 'not measured') : (isFr ? 'illimité' : 'unlimited'))],
                 ['T/Td', (dec.temp || dec.dew) ? `${dec.temp ?? '—'} / ${dec.dew ?? '—'}` : null],
                 ['QNH', dec.qnh],
             ] : (sub ? [[isFr ? 'Météo de' : 'Weather from', `${sub.from} · ${sub.distNm} NM`]] : []);
@@ -1324,7 +1324,6 @@ function _clearAirportMarkers() {
     _airportMarkers = [];
     _currentRunwayPts = null;
 }
-function _clearHitMarkers(arr) { arr.forEach(m => _map.removeLayer(m)); }
 
 function _clearNeighborMarkers() {
     _neighborMarkers.forEach(_retirerMarqueur);

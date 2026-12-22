@@ -365,7 +365,6 @@ async function _zSecuBand(elevReal) {
 }
 
 const KT_TO_KMH = 1.852;
-const KMH_TO_KT = 1 / KT_TO_KMH;
 
 export { greatCircleDistanceNm };
 
@@ -407,14 +406,15 @@ export function windCorrection(tcTrueCap, tasKt, wind) {
 
 export function legDeclination(depDecl, arrDecl) {
     const a = Number.isFinite(depDecl) ? depDecl : null, b = Number.isFinite(arrDecl) ? arrDecl : null;
-    if (a == null && b == null) return 0;
+    if (a == null && b == null) return null;
     return Math.round(((a ?? b) + (b ?? a)) / 2 * 10) / 10;
 }
 export function magneticTrackDeg(trueCourse, declination = 0) {
-    if (!Number.isFinite(trueCourse)) return null;
-    return ((trueCourse - (Number(declination) || 0)) % 360 + 360) % 360;
+    if (!Number.isFinite(trueCourse) || !Number.isFinite(declination)) return null;
+    return ((trueCourse - declination) % 360 + 360) % 360;
 }
 export function trueToMagneticHdg(trueHdg, declination) {
+    if (!Number.isFinite(trueHdg) || !Number.isFinite(declination)) return null;
     return Math.round((((trueHdg - declination) % 360) + 360) % 360);
 }
 
@@ -468,7 +468,7 @@ export function computeDiversionLeg(destLat, destLon, divLat, divLon, fuelBurnLp
     out.fuelL = ceil1(out.fuelRawL);
     return out;
 }
-function _diversionFor(toLat, toLon, diversionIcao, fuelBurnLph, tasKt, wind, declination = 0) {
+function _diversionFor(toLat, toLon, diversionIcao, fuelBurnLph, tasKt, wind, declination = null) {
     const code = String(diversionIcao || '').toUpperCase();
     if (!code) return null;
     const apt = getAirportByICAO(code);
@@ -478,7 +478,7 @@ function _diversionFor(toLat, toLon, diversionIcao, fuelBurnLph, tasKt, wind, de
     if (lat == null || lon == null) return null;
     const d = computeDiversionLeg(toLat, toLon, lat, lon, fuelBurnLph, tasKt, wind);
     if (!d) return null;
-    const declDiv = legDeclination(declination || 0, getDeclinationForIcao(code, { lat, lon }));
+    const declDiv = legDeclination(declination, getDeclinationForIcao(code, { lat, lon }));
     return { icao: code, ...d, declination: declDiv, magHeading: trueToMagneticHdg(d.trueHeading, declDiv) };
 }
 export function diversionTerrainMaxFt(profile, obstacles, bandTerrain = null) {
@@ -502,7 +502,7 @@ export function navLogLegs(plan, { tasKt = null } = {}) {
         magHeading: plan.magHeading, legTimeMin: plan.legTimeMin, groundSpeed: plan.groundSpeed,
         cruiseAltFt: plan.cruiseAltFt, fuel: { tripFuelL: plan.fuel?.tripFuelL },
     }];
-    const decl = plan.declination ?? 0;
+    const declDe = (b) => (b.declination !== undefined ? b.declination : plan.declination ?? null);
     const margin = plan.clearanceRegFt ?? 1000;
     const prof = plan.elevationProfile;
     const total = legs.reduce((s, lg) => s + (lg.distanceNm || 0), 0);
@@ -531,7 +531,7 @@ export function navLogLegs(plan, { tasKt = null } = {}) {
         const row = {
             fromIcao: lg.from?.icao ?? null, toIcao: lg.to?.icao ?? null,
             distNm: num(lg.distanceNm), distRemainNm: num(remain),
-            trueCourse: num(lg.trueCourse), rmDeg: magneticTrackDeg(lg.trueCourse, lg.declination ?? decl), cmDeg: num(lg.magHeading),
+            trueCourse: num(lg.trueCourse), rmDeg: magneticTrackDeg(lg.trueCourse, declDe(lg)), cmDeg: num(lg.magHeading),
             zSecuFt: zSecuFt(highest, margin), zRetFt: num(lg.cruiseAltFt ?? plan.cruiseAltFt),
             gsKt: num(lg.groundSpeed),
             tsvMin: (tasKt && lg.distanceNm) ? Math.round(lg.distanceNm / tasKt * 60) : null,
@@ -557,7 +557,7 @@ export function navLogLegs(plan, { tasKt = null } = {}) {
         out.push({
             fromIcao: legs[legs.length - 1].to?.icao ?? null, toIcao: div.icao,
             distNm: div.distNm, distRemainNm: div.distNm,
-            trueCourse: num(div.trueCourse), rmDeg: magneticTrackDeg(div.trueCourse, div.declination ?? decl), cmDeg: num(div.magHeading),
+            trueCourse: num(div.trueCourse), rmDeg: magneticTrackDeg(div.trueCourse, declDe(div)), cmDeg: num(div.magHeading),
             zSecuFt: zSecuFt(div.terrainMaxFt, margin), zRetFt: null, gsKt: num(div.gsKt),
             tsvMin: (tasKt && div.distNm) ? Math.round(div.distNm / tasKt * 60 + INTEGRATION_MIN) : null,
             tavMin: num(div.timeMin), fuelL: num(div.fuelL),
@@ -740,6 +740,7 @@ export async function computeFlightPlan(fromIcao, toIcao, params) {
         wind: wind ? { ...wind, altFt: params.cruiseAltFt } : null,
         // Vent prévu absent (réseau, prévision hors de l'heure) : calcul sans vent, à signaler. Un calme réel vaut { speedKt: 0 }.
         ventIndisponible: !wind,
+        declinaisonInconnue: declination == null || (!!diversion && diversion.declination == null),
         windCorrection: wc,
         trueHeading: Math.round(trueHdg),
         magHeading: magHdg,
@@ -821,7 +822,6 @@ export async function computeMultiLegFlightPlan(route, params) {
         legWindDistNm.push(greatCircleDistanceNm(a.lat, a.lon, b.lat, b.lon));
     }
     const _tasKt = params.tasKt || 100;
-    const _totalNm = legWindDistNm.reduce((s, d) => s + d, 0) || 1;
     let _cumNm = 0;
     const _depMs = _departMs(params);
     const legEtasMs = legWindDistNm.map(d => {
@@ -835,7 +835,8 @@ export async function computeMultiLegFlightPlan(route, params) {
     };
     const legWinds = legWindPoints.map((_, i) =>
         (legWindsRaw?.[i] ? getWindAtAltitude(legWindsRaw[i], legAltOf(i)) : null));
-    const declination = Math.round(getDeclinationForIcao(route[0], waypoints[0]) * 10) / 10;
+    const declDepart = getDeclinationForIcao(route[0], waypoints[0]);
+    const declination = declDepart == null ? null : Math.round(declDepart * 10) / 10;
 
     const passages = passagesEscale(waypoints.map(w => w.icao));
     const legPoses = waypoints.slice(1).map((w, i) =>
@@ -968,6 +969,7 @@ export async function computeMultiLegFlightPlan(route, params) {
         totalTimeMin: impossible ? null : ceilMin(totalTimeMin),
         wind: wind ? { ...wind, altFt: params.cruiseAltFt } : null,
         ventIndisponible: legs.some(l => !l.wind),
+        declinaisonInconnue: legs.some(l => l.declination == null) || (!!diversion && diversion.declination == null),
         declination,
         fuel,
         cruiseAltFt: params.cruiseAltFt,

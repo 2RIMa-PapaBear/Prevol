@@ -98,6 +98,7 @@ export const I18N = {
         parcsAltNonVerifiee: "non vérifiée (relief indisponible)",
         parcsReliefIndispo: "Relief indisponible : la hauteur de 1 000 m sol au-dessus du cœur n'a pas pu être vérifiée.",
         fpEspacesIncomplets: "Espaces aériens incomplets sur cette route : une partie des zones (CTR, TMA, zones R, D, P) n'a pas pu être chargée. Reconnectez-vous et recalculez avant le vol.",
+        fpDeclinaisonInconnue: "Déclinaison magnétique inconnue : ces caps ne sont pas calculés et aucun niveau semi-circulaire n'est proposé pour ces branches. Partez de la route vraie (Rv), appliquez la dérive et la déclinaison de la carte, ou rechargez la page une fois le réseau revenu.",
         fpVentIndisponible: "Vent prévu indisponible : cap, vitesse sol, temps de vol et carburant sont calculés sans vent. Prévoyez une marge et recalculez une fois le réseau revenu.",
         pdvTitre: "Plan de vol obligatoire",
         pdvFrontiere: "frontière {de}–{vers} franchie {min} après le décollage",
@@ -193,7 +194,6 @@ export const I18N = {
 
         lblCloud: "Plafond",
         lblWeather: "Météo",
-        lblVisi: "Visibilité",
         lblWind: "Vent moyen\n(KT)",
         lblSun: "Soleil",
         lgSunDay: "Jour", lgSunLow: "Soleil bas (< 6°)", lgTwilight: "Crépuscule civil", lgNightMoon: "Nuit aéro (lune du jour)", lgSunrise: "Lever", lgSunset: "Coucher",
@@ -529,6 +529,7 @@ export const I18N = {
         parcsAltNonVerifiee: "not checked (terrain unavailable)",
         parcsReliefIndispo: "Terrain unavailable: the 1,000 m AGL height over the core could not be checked.",
         fpEspacesIncomplets: "Incomplete airspace on this route: some areas (CTR, TMA, R, D, P zones) could not be loaded. Reconnect and recompute before your flight.",
+        fpDeclinaisonInconnue: "Magnetic declination unknown: these headings are not computed and no semi-circular level is offered for these legs. Start from the true track (TT), apply drift and the chart declination, or reload the page once the network is back.",
         fpVentIndisponible: "Forecast wind unavailable: heading, ground speed, flight time and fuel are computed with no wind. Allow a margin and recompute once the network is back.",
         pdvTitre: "Flight plan required",
         pdvFrontiere: "{de}–{vers} border crossed {min} after take-off",
@@ -620,7 +621,6 @@ export const I18N = {
 
         lblCloud: "Ceiling",
         lblWeather: "Weather",
-        lblVisi: "Visibility",
         lblWind: "Avg Wind\n(KT)",
         lblSun: "Sun",
         lgSunDay: "Day", lgSunLow: "Low sun (< 6°)", lgTwilight: "Civil twilight", lgNightMoon: "Aero night (today's moon)", lgSunrise: "Sunrise", lgSunset: "Sunset",

@@ -369,10 +369,11 @@ test('cellule gardée : même run servie, run différent rechargée même récen
 });
 test('cellule : l\'URL porte le run de l\'index (cache HTTP et service worker), le script date l\'index', async () => {
     const avant = globalThis.fetch;
-    const urls = [];
-    globalThis.fetch = async (url) => {
+    const urls = [], cachesIndex = [];
+    globalThis.fetch = async (url, init) => {
         const u = String(url);
         urls.push(u);
+        if (u.includes('/cells/renvois.json')) cachesIndex.push(init?.cache);
         const rep = (status, corps) => ({ ok: status === 200, status, json: async () => corps });
         if (u.includes('.json.gz')) return rep(404, null);
         if (u.includes('sia-airspaces')) return rep(200, { items: [], airac: '2099-01-01' });
@@ -387,6 +388,7 @@ test('cellule : l\'URL porte le run de l\'index (cache HTTP et service worker), 
     } finally { globalThis.fetch = avant; }
     const cellules = urls.filter(u => /\/cells\/-?\d+_-?\d+\.json/.test(u));
     assert.ok(cellules.length > 0);
+    assert.ok(cachesIndex.length > 0 && cachesIndex.every(c => c === 'no-cache'), 'index demandé sans passer par le cache HTTP');
     for (const u of cellules) assert.match(u, /\?t=2026-11-27T03%3A00%3A00\.000Z$/, u);
     const fs = await import('node:fs');
     const src = fs.readFileSync(new URL('../scripts/fetch-airspaces.mjs', import.meta.url), 'utf8');

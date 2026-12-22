@@ -3,7 +3,7 @@ import { chargerJson } from './json-compresse.js';
 import {
     AIRSPACE_STYLE, AIRSPACE_GROUPS, styleEspaceControle, espaceControleNonRepresente, _ltaHorsCarte, MAX_BASE_FT, _limitFt, _limitTxt, _rdpKey,
     _expandFileItem, _decodeType, _decodeIcaoClass, _geometryToLatLngs, fetchAirspacesForBbox, espacesIncomplets,
-    _ctrLabelNom, _ctrLabelAlt, _ctrLabelAltDouble, _ctrLabelFreq, zoneSunTimes,
+    _ctrLabelNom, _ctrLabelAltDouble, _ctrLabelFreq, zoneSunTimes,
 } from './airspaces.js';
 import { zoneActiveToday, zoneActivation } from './azba.js';
 import { zonePPermanente, routeTraverseAnneau } from './route-zones.js';
@@ -12,7 +12,7 @@ import { loadZoneFreqServices, zoneFreqInfo, terrainFreqText } from './airspace-
 import { parseRadioPoints, parseObstacles } from './radio-points.js';
 import { obstacleRepresente } from './obstacles-symboles.js';
 import { fusionnerReserves, anneauxPrn } from './survol-reglemente.js';
-import { loadSiaAux, getSiaAirfield, getSiaRunways } from './sia-data.js';
+import { loadSiaAux, getSiaAirfield } from './sia-data.js';
 import { classifyOaciSymbol, oaciRunwayBearing, oaciLongueurPisteDur, oaciNomCarte, oaciLongueurHm } from './oaci-symbols.js';
 import { nomRmzTmz, referenceRdp, zoneFaibleSuperficie, altitudesRdp, rtbaNuitSeule } from './rdp-etiquettes.js';
 import { triangleIfrPoints } from './ifr-triangles.js';

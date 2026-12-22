@@ -1,6 +1,6 @@
 import { state, I18N, fetchAvecRelais, memoGet, escapeHtml, bboxAwc } from './core.js';
 import { getAirportByICAO, getAirportsInBbox } from './terrains.js';
-import { parseVisiToMeters, parseWindGroupToKt, getCeiling, CAT_COLORS, getFlightCategory, parseMetarQnhOat } from './core.js';
+import { parseWindGroupToKt, CAT_COLORS, parseMetarQnhOat } from './core.js';
 import { getSiaAirfield } from './sia-data.js';
 import { evaluateLandingFromRaw, fetchTafWithFallback } from './takeoff-performance.js';
 import { airspaceContextFor, metarCategorie, metarVisiCeilingHund, tafVisiCeilingAt, evaluateVfrMinima } from './vfr-minima.js';
@@ -51,10 +51,17 @@ export function categorieAffichee(r, isFr = true, nowMs = Date.now()) {
     if (cat === 'NONE') return { cat, libelle: 'INCPL', titre: isFr ? 'METAR incomplet : VMC non vérifiables' : 'Incomplete METAR: VMC cannot be checked' };
     return { cat, libelle: cat === 'MARGINAL' && isFr ? 'LIMITE' : cat, titre: '' };
 }
-export function plafondAffiche(raw) {
+export function plafondAffiche(raw, illimite = '∞', unite = 'ft') {
     const vc = metarVisiCeilingHund(raw);
     if (!vc || vc.ceilUnknown) return '—';
-    return vc.ceilHund >= 999 ? '∞' : `${vc.ceilHund * 100}ft`;
+    return vc.ceilHund >= 999 ? illimite : `${vc.ceilHund * 100}${unite}`;
+}
+export function degagementPdf(r, isFr = true, nowMs = Date.now()) {
+    const { cat, libelle } = categorieAffichee(r, isFr, nowMs);
+    return {
+        cat: cat === 'NONE' ? libelle : cat,
+        ceilStr: plafondAffiche(r.raw, I18N[isFr ? 'fr' : 'en'].lblWidgetUnlimited, ' ft'),
+    };
 }
 // Heure d'arrivée estimée du plan de nav affiché : départ prévu + durée jusqu'à l'atterrissage ; null sans plan.
 async function _etaPlanMs() {

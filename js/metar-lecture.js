@@ -191,9 +191,9 @@ function bilan(groupes) {
     const ciel = observation.filter(c => /^(FEW|SCT|BKN|OVC|VV|NSC|NCD|SKC|CLR|CAVOK)/.test(c)).join(' ');
     const lignes = [];
     const plafond = getCeiling(ciel);
-    if (/(BKN|OVC|VV)\/\/\//.test(ciel)) lignes.push(T.plafondInconnu);
+    if (plafond < 999 && !/VV\/\/\//.test(ciel)) lignes.push(T.plafond(plafond * 100));
+    else if (/(BKN|OVC|VV)\/\/\//.test(ciel)) lignes.push(T.plafondInconnu);
     else if (ciel.includes('CAVOK')) lignes.push(T.plafondCavok);
-    else if (plafond < 999) lignes.push(T.plafond(plafond * 100));
     else if (ciel) lignes.push(T.plafondAucun);
     const t = observation.find(c => /^M?\d{2}\/M?\d{2}$/.test(c));
     if (t) {

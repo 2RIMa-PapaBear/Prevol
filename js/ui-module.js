@@ -1,7 +1,7 @@
-import { I18N, PALETTE, UNIFIED_RED, REGEX_BLOCKS_PATTERN, segmentsColores, findActiveValueAtHour, CAT_COLORS, getNearestAirport, getFlightCategory, heureTafCourante } from './core.js';
+import { I18N, REGEX_BLOCKS_PATTERN, segmentsColores, findActiveValueAtHour, CAT_COLORS, getNearestAirport, heureTafCourante } from './core.js';
 import { state, memoGet } from './core.js';
 import { escapeHtml } from './core.js';
-import { dessinerGraphique, updateWindCompass, calculateFlightCategoryRobust, selectBestRunway, getForecastAtHour, UNKNOWN_CATEGORY } from './engine.js';
+import { dessinerGraphique, updateWindCompass, calculateFlightCategoryRobust, getForecastAtHour, UNKNOWN_CATEGORY } from './engine.js';
 import { displayWeatherAlerts } from './weather.js';
 import { updateDecryptedWidgets, showDecryptedWidgets } from './widgets.js';
 import { applyFavoriteBadges } from './watchdog.js';
