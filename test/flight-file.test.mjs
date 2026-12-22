@@ -1,6 +1,7 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
-import { I18N, sansMessageMeteo, rechercheMeteoEnCours } from '../js/core.js';
+import { dataAgeUpdate, tafConsulte, noterTaf } from '../js/data-age.js';
+import { state, I18N, sansMessageMeteo, rechercheMeteoEnCours } from '../js/core.js';
 import { computeFileTiles, tileReason, perfLevelText, rubriquesBloquantes, rubriquesDuPanneau, etatTaf } from '../js/flight-file.js';
 
 const BASE = {
@@ -64,6 +65,44 @@ describe('computeFileTiles (B1 v1)', () => {
     });
 });
 
+describe('TAF dit chargé seulement s’il a été consulté (R178)', () => {
+    const METAR = 'METAR LFRV 221100Z AUTO 24008KT 9999 NSC 15/02 Q1015';
+    test('METAR affiché : l’état vient du TAF déjà consulté, sinon « à charger »', () => {
+        assert.equal(sansMessageMeteo(METAR), false);
+        assert.equal(etatTaf(METAR), null);
+        assert.equal(etatTaf(METAR, 'loaded'), 'loaded');
+        assert.equal(etatTaf(METAR, 'none'), 'none');
+        assert.equal(etatTaf('LFRV 221100Z AUTO 24008KT 9999 NSC 15/02 Q1015'), null);
+    });
+    test('« TAF à charger » : ambre, impression locale possible ; les autres motifs passent devant', () => {
+        const juge = (extra) => { const inp = { ...BASE, tafState: null, ...extra }; const t = computeFileTiles(inp); return [t.weather.status, tileReason('weather', t, inp, true), rubriquesBloquantes(t).join()]; };
+        assert.deepEqual(juge({}), ['warn', 'TAF à charger', '']);
+        assert.deepEqual(juge({ vmcLevel: 'plafond_inconnu' }), ['warn', 'plafond non mesuré', '']);
+        assert.deepEqual(juge({ vmcLevel: 'caution' }), ['warn', 'conditions VMC limites', 'weather']);
+        assert.deepEqual(juge({ metarAgeMin: 90 }), ['warn', 'METAR de 1 h 30', 'weather']);
+    });
+    test('mémoire du TAF : par terrain, oubliée 12 h après l’émission', (ctx) => {
+        const avant = state.requestedIcao, doc = globalThis.document;
+        ctx.after(() => { state.requestedIcao = avant; if (doc === undefined) delete globalThis.document; else globalThis.document = doc; });
+        globalThis.document = { getElementById: () => null };
+        const emis = new Date(Math.floor(Date.now() / 60000) * 60000 - 60 * 60000);
+        const z = [emis.getUTCDate(), emis.getUTCHours(), emis.getUTCMinutes()].map((x) => String(x).padStart(2, '0')).join('') + 'Z';
+        state.requestedIcao = 'LFRV';
+        dataAgeUpdate(`METAR LFRV ${z} AUTO 24008KT 9999 NSC 15/02 Q1015`);
+        assert.equal(tafConsulte(), null);
+        dataAgeUpdate(`TAF LFRV ${z} 2212/2312 24010KT CAVOK`, { type: 'taf' });
+        assert.equal(tafConsulte(), 'loaded');
+        assert.equal(tafConsulte(emis.getTime() + 719 * 60000), 'loaded');
+        assert.equal(tafConsulte(emis.getTime() + 720 * 60000), null);
+        state.requestedIcao = 'LFRN';
+        assert.equal(tafConsulte(), null);
+        noterTaf('none');
+        assert.equal(tafConsulte(), 'none');
+        state.requestedIcao = 'LFRV';
+        assert.equal(tafConsulte(), 'loaded');
+    });
+});
+
 describe('Longueur de piste inconnue (R176)', () => {
     test('ambre, raison écrite, impression locale possible', () => {
         for (const extra of [{ takeoffLevel: 'unknown', landingLevel: 'unknown' }, { takeoffLevel: 'unknown', landingLevel: null }, { landingLevel: 'unknown' }]) {
@@ -103,7 +142,7 @@ describe('État du TAF (R177)', () => {
         assert.equal(rechercheMeteoEnCours(I18N[lang].errNetwork), false);
     });
     test('vrais messages reconnus ; texte d’erreur inconnu ou vide : à charger', () => {
-        for (const m of ['TAF LFRV 221100Z 2212/2312 24010KT 9999 BKN030', 'LFRV 221100Z 2212/2312 24010KT 9999 SCT030', 'METAR LFRV 221100Z AUTO 24008KT 9999 NSC 15/02 Q1015']) {
+        for (const m of ['TAF LFRV 221100Z 2212/2312 24010KT 9999 BKN030', 'LFRV 221100Z 2212/2312 24010KT 9999 SCT030']) {
             assert.equal(etatTaf(m), 'loaded', m);
             assert.equal(sansMessageMeteo(m), false, m);
         }
@@ -146,7 +185,7 @@ describe('Tuile Météo : conditions VMC, pas seulement l’âge du METAR', () =
     test('R174 : les autres motifs bloquent l’impression comme avant', () => {
         const bloque = (extra) => rubriquesBloquantes(computeFileTiles({ ...BASE, ...extra }));
         assert.deepEqual(bloque({}), []);
-        for (const extra of [{ vmcLevel: 'caution' }, { vmcLevel: 'danger' }, { vmcLevel: 'unverified' }, { vmcLevel: 'plafond_inconnu', tafState: null }, { vmcLevel: 'plafond_inconnu', metarAgeMin: 90 }]) {
+        for (const extra of [{ vmcLevel: 'caution' }, { vmcLevel: 'danger' }, { vmcLevel: 'unverified' }, { vmcLevel: 'plafond_inconnu', metarAgeMin: 90 }]) {
             assert.deepEqual(bloque(extra), ['weather'], JSON.stringify(extra));
         }
         assert.deepEqual(bloque({ wbLevel: null, notamCount: 0 }), ['notam', 'wb']);

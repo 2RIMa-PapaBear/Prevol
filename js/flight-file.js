@@ -1,4 +1,4 @@
-import { state, escapeHtml, defilement, sansMessageMeteo } from './core.js';
+import { state, escapeHtml, defilement, sansMessageMeteo, isMetarLikeMessage } from './core.js';
 import { signalerModuleIndisponible, chargerModule } from './bandeaux.js';
 import { makeCollapsible, allerAuPanneau } from './collapsible.js';
 import { getActiveAircraft } from './aircraft-fleet.js';
@@ -6,7 +6,7 @@ import { computeWb, resolveLoads, stopBurnsL, carburantAuxiliaireL } from './wb-
 import { evaluateTakeoffPerformance, evaluateLandingPerformance, evaluateLandingAtDestination, stopoverIcaos } from './takeoff-performance.js';
 import { getCurrentNotams, getLastNotamFetchTs, getSelectedNotams } from './notam.js';
 import { hasVac, openVac, getVacConsultedTs } from './vac-viewer.js';
-import { getLastMetarObsMs } from './data-age.js';
+import { getLastMetarObsMs, tafConsulte } from './data-age.js';
 import { computeLocalFuelDevis, localFlightIsNight } from './flight-planner.js';
 const _isNav = () => typeof document !== 'undefined' && document.body?.classList.contains('mode-nav');
 export const VAC_CONSULTEE_MS = 24 * 3600 * 1000;
@@ -24,7 +24,7 @@ export function computeFileTiles(i) {
     // conditions limites à l'orange (SERA.5005, mêmes règles que le verdict).
     const vmc = i.vmcLevel ?? null;
     if (vmc === 'danger' || vmc === 'unverified') w = 'danger';
-    const imprimable = w === 'ok' && vmc !== 'caution';
+    const imprimable = m === 'ok' && i.arrWeather !== false && (vmc == null || vmc === 'ok' || vmc === 'plafond_inconnu');
     if ((vmc === 'caution' || vmc === 'plafond_inconnu') && w === 'ok') w = 'warn';
     t.weather = { status: w, imprimable, metar: m, vmc, taf: i.tafState ?? null, arr: i.arrWeather == null ? null : !!i.arrWeather };
     // Dossier chargé sans aucun NOTAM sur la zone (petit terrain) : vert ou orange selon l'âge, comme un dossier
@@ -68,11 +68,10 @@ function _metarAgeMin() {
     const t = getLastMetarObsMs();
     return t ? Math.max(0, Math.round((Date.now() - t) / 60000)) : null;
 }
-export function etatTaf(message) {
+export function etatTaf(message, consulte = null) {
     const v = String(message || '').trim();
     if (/Aucun message TAF|No TAF message found/i.test(v)) return 'none';
-    if (v.length <= 20 || sansMessageMeteo(v)) return null;
-    return /\d{4}\/\d{4}|\d{6}Z|^(METAR|SPECI|TAF)\b/i.test(v) ? 'loaded' : null;
+    return v.length > 20 && !sansMessageMeteo(v) && !isMetarLikeMessage(v) ? 'loaded' : consulte;
 }
 export async function collectFileInputs() {
     const mode = _isNav() ? 'nav' : 'local';
@@ -85,7 +84,7 @@ export async function collectFileInputs() {
         && String(seqL[seqL.length - 1]).toUpperCase() === destInput;
     const hasDest = mode === 'nav' && /^[A-Z][A-Z0-9]{3}$/.test(destInput) && (destInput !== icao || boucle);
     const metarAgeMin = _metarAgeMin();
-    const tafState = etatTaf(document.getElementById('tafInput')?.value);
+    const tafState = etatTaf(document.getElementById('tafInput')?.value, tafConsulte());
     let vmcLevel = null;
     try { vmcLevel = (await chargerModule('./go-nogo.js')).currentVmcLevel(); } catch {  }
     let arrWeather = null;
@@ -240,10 +239,10 @@ export function tileReason(key, t, inp, isFr) {
         if (x.vmc === 'unverified') return isFr ? 'VMC non vérifiables' : 'VMC cannot be checked';
         if (inp.metarAgeMin == null) return isFr ? 'METAR absent' : 'no METAR';
         if (x.metar !== 'ok') return isFr ? `METAR de ${_min(inp.metarAgeMin, isFr)}` : `METAR ${_min(inp.metarAgeMin, isFr)} old`;
-        if (x.taf == null) return isFr ? 'TAF à charger' : 'TAF missing';
         if (x.arr === false) return isFr ? 'météo d’arrivée indisponible' : 'destination weather unavailable';
         if (x.vmc === 'caution') return isFr ? 'conditions VMC limites' : 'marginal VMC';
         if (x.vmc === 'plafond_inconnu') return isFr ? 'plafond non mesuré' : 'ceiling not measured';
+        if (x.taf == null) return isFr ? 'TAF à charger' : 'TAF missing';
         return '';
     }
     if (key === 'notam') return (x.count || x.vide) ? (isFr ? 'dossier de plus de 30 min' : 'briefing older than 30 min') : (isFr ? 'dossier NOTAM non chargé' : 'NOTAM briefing not loaded');

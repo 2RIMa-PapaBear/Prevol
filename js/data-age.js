@@ -127,11 +127,20 @@ export function dataAgeUpdate(metarText, opts = {}) {
         obsTimeMs = metarObsTimeMs(metarText);
     }
     if (obsTimeMs && type === 'metar') _dernierMetar = { icao: state.requestedIcao, obsMs: obsTimeMs };
+    if (metarText && type === 'taf') noterTaf('loaded', obsTimeMs ?? Date.now());
     _ageState = nextAgeState(_ageState, { obsTimeMs, offline: !!opts.offline, type });
     _ensureBadge();
     _render();
 }
 
+const _tafs = new Map();
+export function noterTaf(etat, ms = Date.now()) {
+    if (state.requestedIcao) _tafs.set(state.requestedIcao, { etat, ms });
+}
+export function tafConsulte(nowMs = Date.now()) {
+    const t = _tafs.get(state.requestedIcao);
+    return t && ageLevel(metarAgeMin(t.ms, nowMs), 'taf') !== 'old' ? t.etat : null;
+}
 let _dernierMetar = null;
 export function getLastMetarObsMs() {
     return _dernierMetar && _dernierMetar.icao === state.requestedIcao ? _dernierMetar.obsMs : null;

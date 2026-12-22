@@ -54,7 +54,7 @@ import {
     getStartupFavorite, initGeoDepart
 } from './ui-module.js';
 import { initTheme, toggleTheme } from './night-mode.js';
-import { dataAgeUpdate, initDataAge, garderMetarRecent } from './data-age.js';
+import { dataAgeUpdate, initDataAge, garderMetarRecent, noterTaf } from './data-age.js';
 import { refreshVentMesure, renderVentMesure } from './vent-mesure-ui.js';
 import { refreshVentPrevu, renderVentPrevu } from './vent-prevu-ui.js';
 import { showFlightWindow, hideFlightWindow, reserveFlightWindow } from './flight-window.js';
@@ -413,6 +413,11 @@ export function telechargerMessage(typeMessage, { baseAttendue = false } = {}) {
         document.dispatchEvent(new CustomEvent('airport-changed', { detail: { icao: state.requestedIcao } }));
     }
 
+    function noterAucunMessage() {
+        restaurerDepartSurEchecTaf();
+        if (typeMessage === 'taf') noterTaf('none');
+    }
+
     function traiterSucces(codeOaciFinal, texteMeteo, codeDemandeInitial, stationActuelle) {
         if (perime()) return;
         if (typeMessage === 'metar') texteMeteo = _metarRecent(codeOaciFinal, texteMeteo);
@@ -499,7 +504,7 @@ export function telechargerMessage(typeMessage, { baseAttendue = false } = {}) {
         if (perime()) return;
         const topN = listeCodes.slice(0, 30);
         if (topN.length === 0) {
-            restaurerDepartSurEchecTaf();
+            noterAucunMessage();
             textarea.value = tr.errNoMsgNear.replace('{type}', typeMessage.toUpperCase()).replace('{req}', codeDemandeInitial);
             nettoyerUI(); state.lastRenderState=null; genererGraphique(); return;
         }
@@ -531,7 +536,7 @@ export function telechargerMessage(typeMessage, { baseAttendue = false } = {}) {
                 if (gagnant) traiterSucces(gagnant.code, gagnantTexte, codeDemandeInitial, gagnant);
                 else if (siEchec) siEchec();
                 else {
-                    restaurerDepartSurEchecTaf();
+                    noterAucunMessage();
                     textarea.value = tr.errNoMsgNear.replace('{type}', typeMessage.toUpperCase()).replace('{req}', codeDemandeInitial);
                     nettoyerUI(); state.lastRenderState=null; genererGraphique();
                 }
