@@ -290,6 +290,27 @@ const PRECACHE = [
     'fonts/DMSans-300-700-latin.woff2',
     'fonts/PatrickHand-400-latin.woff2',
 ];
+const EMPREINTES = {};
+const controleActif = Object.keys(EMPREINTES).length > 0;
+const VERSION_APPLI = (PRECACHE.find((u) => u.startsWith('js/app.js?v=')) || '').split('?v=')[1];
+function cheminAppli(url) {
+    const base = new URL('./', self.location.href);
+    const u = new URL(url, base);
+    return u.origin === base.origin && u.pathname.startsWith(base.pathname) ? u.pathname.slice(base.pathname.length) : null;
+}
+const estPageAppli = (chemin) => chemin === '' || chemin === 'index.html' || chemin === 'index';
+async function memeVersion(url, response) {
+    if (!controleActif) return true;
+    const chemin = cheminAppli(url);
+    if (estPageAppli(chemin)) return (await response.text()).match(/js\/app\.js\?v=([\w.]+)/)?.[1] === VERSION_APPLI;
+    const attendue = EMPREINTES[chemin];
+    if (!attendue) return true;
+    const somme = new Uint8Array(await self.crypto.subtle.digest('SHA-256', await response.arrayBuffer()));
+    return [...somme.slice(0, 8)].map((o) => o.toString(16).padStart(2, '0')).join('') === attendue;
+}
+async function garderSiMemeVersion(cache, request, copie) {
+    if (!controleActif || await memeVersion(request.url, copie.clone())) await cache.put(request, copie);
+}
 // Revalidation auprès du serveur (cache: 'no-cache') : un fichier inchangé revient en 304 sans être
 // retéléchargé, et un fichier modifié n'est jamais repris tel quel du cache HTTP du navigateur.
 const ESSAIS_PRECACHE = 3;
@@ -298,6 +319,7 @@ async function precacher(cache, u) {
         try {
             const r = await fetch(new Request(u, { cache: 'no-cache' }));
             if (!r.ok) throw new Error('HTTP ' + r.status);
+            if (controleActif && !(await memeVersion(u, r.clone()))) throw new Error('autre version');
             return await cache.put(u, r.redirected ? new Response(await r.blob(), { status: r.status, statusText: r.statusText, headers: r.headers }) : r);
         } catch (e) {
             if (essai >= ESSAIS_PRECACHE) throw new Error('SW precache manquant : ' + u + ' (' + (e && e.message) + ')');
@@ -415,7 +437,7 @@ async function cacheFirst(request) {
     if (cached) return cached;
     const response = await fetch(request);
     if (response && (response.ok || response.status === 0)) {
-        cache.put(request, response.clone()).catch(() => {});
+        garderSiMemeVersion(cache, request, response.clone()).catch(() => {});
     }
     return response;
 }
@@ -424,7 +446,7 @@ async function networkFirst(request, cacheName = CACHE) {
     try {
         const response = await fetch(request, { cache: 'no-cache' });
         if (response && response.ok) {
-            cache.put(request, response.clone()).catch(() => {});
+            garderSiMemeVersion(cache, request, response.clone()).catch(() => {});
         }
         return response;
     } catch {
@@ -437,13 +459,24 @@ async function networkFirst(request, cacheName = CACHE) {
 // venus du réseau donnerait deux versions de l'appli dans la même page.
 const DELAI_PAGE_MS = 5000;
 const pagesSurCache = new Set();
+const pagesVerifiees = new Set();
+function noterPage(pages, id) {
+    if (!id) return;
+    if (pages.size > 50) pages.clear();
+    pages.add(id);
+}
 async function ouvrirPage(event) {
     const req = event.request;
     const cache = await caches.open(CACHE);
     const copie = (await cache.match(req)) || (await cache.match('./')) || null;
     let garder = true;
-    const reseau = fetch(req, { cache: 'no-cache' }).then((response) => {
-        if (garder && response && response.ok) cache.put(req, response.clone()).catch(() => {});
+    const reseau = fetch(req, { cache: 'no-cache' }).then(async (response) => {
+        if (!response || !response.ok) return response;
+        const meme = !controleActif || await memeVersion(req.url, response.clone());
+        if (garder && meme) {
+            cache.put(req, response.clone()).catch(() => {});
+            if (controleActif && estPageAppli(cheminAppli(req.url))) noterPage(pagesVerifiees, event.resultingClientId);
+        }
         return response;
     });
     if (!copie) return reseau.catch(() => Response.error());
@@ -453,10 +486,7 @@ async function ouvrirPage(event) {
     clearTimeout(minuterie);
     if (reponse) return reponse;
     garder = false;
-    if (event.resultingClientId) {
-        if (pagesSurCache.size > 50) pagesSurCache.clear();
-        pagesSurCache.add(event.resultingClientId);
-    }
+    noterPage(pagesSurCache, event.resultingClientId);
     return copie;
 }
 self.addEventListener('fetch', (event) => {
@@ -487,7 +517,9 @@ self.addEventListener('fetch', (event) => {
         event.respondWith(donneesReseauDabord(req));
         return;
     }
-    event.respondWith(url.origin === self.location.origin && pagesSurCache.has(event.clientId)
+    const surCache = pagesSurCache.has(event.clientId)
+        || (pagesVerifiees.has(event.clientId) && !!EMPREINTES[cheminAppli(req.url)]);
+    event.respondWith(url.origin === self.location.origin && surCache
         ? cacheFirst(req)
         : networkFirst(req));
 });

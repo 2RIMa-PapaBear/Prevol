@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { poserEmpreintes } from './empreintes-sw.mjs';
 import { Client } from 'basic-ftp';
 import { createHash } from 'node:crypto';
 import fs from 'node:fs';
@@ -92,6 +93,7 @@ const patched = new Map();
         localFiles.push(versCompresse(rel));
     }
     localFiles.sort();
+    patched.set('sw.js', Buffer.from(poserEmpreintes(swPatched, (f) => patched.get(f) ?? fs.readFileSync(path.join(ROOT, f))), 'utf8'));
 
     for (const rel of localFiles.filter(f => f.endsWith('.html'))) {
         const html = patched.has(rel) ? patched.get(rel).toString('utf8') : fs.readFileSync(path.join(ROOT, rel), 'utf8');

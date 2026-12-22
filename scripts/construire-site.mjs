@@ -5,6 +5,7 @@ import { fichiersIgnores } from './deploy-order.mjs';
 import { noindexCanalTest, ROBOTS_TEST, PAGES } from './seo-pages.mjs';
 import { DONNEES_COMPRESSEES, versCompresse, compresser } from './donnees-compressees.mjs';
 import { genererPagesMeteo } from './pages-meteo.mjs';
+import { poserEmpreintes } from './empreintes-sw.mjs';
 
 const ALLOWED = [
     'index.html', 'accueil.html', 'sw.js', 'manifest.webmanifest', 'favicon.ico', 'icon.svg', 'icon-180.png', 'icon-192.png', 'icon-512.png', 'icon-maskable.svg', 'icon-maskable-512.png',
@@ -152,6 +153,7 @@ export async function construireSite({ root, sortie, canal = 'prod', minifier = 
     for (const rel of DONNEES_COMPRESSEES.filter(f => fichiers.includes(f))) ecrire(versCompresse(rel), compresser(root, rel));
     // Pages « Météo de l'aérodrome » (meteo/LFxx) : générées ici, jamais commitées.
     for (const [rel, html] of genererPagesMeteo(root)) ecrire(rel, canal === 'test' && rel.endsWith('.html') ? noindexCanalTest(html) : html);
+    if (fichiers.includes('sw.js')) ecrire('sw.js', poserEmpreintes(patchs.get('sw.js') ?? lire('sw.js'), (f) => fs.readFileSync(path.join(sortie, f))));
     ecrire('_headers', enTetes(canal));
     ecrire('404.html', page404());
     const erreurs = controlerLimites(tailles);
