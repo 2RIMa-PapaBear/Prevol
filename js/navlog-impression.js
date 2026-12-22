@@ -10,7 +10,7 @@ import { getVacIndexInfo, getVacConsultedTs } from './vac-viewer.js';
 import { getLastMetarObsMs } from './data-age.js';
 import { getLastNotamFetchTs } from './notam.js';
 import { getSelectedNotams, getCurrentNotams } from './notam.js';
-import { computeWb, resolveLoads, stopBurnsL } from './wb-core.js';
+import { computeWb, resolveLoads, stopBurnsL, carburantAuxiliaireL } from './wb-core.js';
 import { nightCoverRows, greatCircleDistanceNm, computeLocalFuelDevis, localFlightIsNight, heureDuVolMs, navLogLegs, routeTitleCodes, legMapLabel } from './flight-planner.js';
 import { profileLengthKm } from './route-elevation.js';
 import { donneesLogNav } from './navlog-donnees.js';
@@ -308,7 +308,7 @@ async function _generateNavLogPdfInto({ file = false, local = false } = {}) {
             reg: ac.registration || ac.name, type: ac.type || '',
             wb: ac.wb,
             calc: computeWb(ac.wb, local ? loads : { ...loads, stops: stopBurnsL(plan) }),
-            fuelL: loads.fuelL, burnL: loads.burnL,
+            fuelL: loads.fuelL, burnL: loads.burnL, auxL: carburantAuxiliaireL(ac.wb, loads.masses),
         };
     }
 

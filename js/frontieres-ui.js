@@ -3,7 +3,7 @@
 import { state, I18N, escapeHtml, memoGet } from './core.js';
 import { getAirportByICAO } from './terrains.js';
 import { getActiveAircraft } from './aircraft-fleet.js';
-import { resolveLoads } from './wb-core.js';
+import { resolveLoads, carburantAuxiliaireL } from './wb-core.js';
 import { fenetreVol } from './notam-hazards.js';
 import { getRegisteredMap } from './map-registry.js';
 import { loadFrontieres, analyseFrontieres, passagesFrontieres, limiteDepotMs } from './frontieres.js';
@@ -136,7 +136,8 @@ export async function ouvrirPlanDeVol(plan) {
     const t = _t();
     const ac = getActiveAircraft() || {};
     const memo = _lireAvion(ac);
-    const fob = resolveLoads(ac.id)?.fuelL;
+    const charge = resolveLoads(ac.id);
+    const fob = charge.fuelL + carburantAuxiliaireL(ac.wb, charge.masses);
     const auto = autonomieMin(fob, ac.fuelBurnLph, ac.unusableFuelL);
     const saisie = {
         immat: memo.immat || ac.registration || '',

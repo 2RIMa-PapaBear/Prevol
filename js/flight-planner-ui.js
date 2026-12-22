@@ -284,7 +284,7 @@ import { evaluateLandingAtDestination } from './takeoff-performance.js';
 import { showTakeoffWidget } from './takeoff-ui.js';
 import { showFrequenciesWidget } from './frequencies-ui.js';
 import { showFlightFile } from './flight-file.js';
-import { resolveLoads } from './wb-core.js';
+import { resolveLoads, carburantAuxiliaireL, capaciteAuxiliaireL } from './wb-core.js';
 import { makeCollapsible } from './collapsible.js';
 import { texteVolsMilitaires } from './vols-militaires-bas.js';
 import { computeFlightPlan, computeMultiLegFlightPlan, getDefaultAircraftPerf, leg2Bilan, RESERVES, vfrCruiseLevel, magneticTrackDeg, navLogLegs, routeTitleCodes, escaleCode, basculerEscale, inverserEscales, passagesEscale, minutesJusquAtterrissage } from './flight-planner.js';
@@ -606,13 +606,15 @@ function _leg2Compute(plan, isNight, tas, burn) {
     const memo = icao ? memoGet(icao) : null;
     const lat = memo?.lat ?? apt?.lat ?? null, lon = memo?.lon ?? apt?.lon ?? null;
     const ac = getActiveAircraft();
+    const charge = resolveLoads(getActiveAircraftId());
+    const capPrincipale = fuelCapacityOf(ac);
     const bilan = leg2Bilan({
         saisie: saved,
         terrain: lat != null && lon != null ? { lat, lon, name: apt?.name } : null,
         dest1: (Array.isArray(plan.waypoints) && plan.waypoints.length) ? plan.waypoints[plan.waypoints.length - 1] : plan.to,
         ac, isNight, tasKt: tas, burnLph: burn,
-        fuelL: resolveLoads(getActiveAircraftId()).fuelL,
-        capaciteL: fuelCapacityOf(ac),
+        fuelL: charge.fuelL + carburantAuxiliaireL(ac?.wb, charge.masses),
+        capaciteL: capPrincipale == null ? null : capPrincipale + capaciteAuxiliaireL(ac?.wb),
         totalL1: plan.fuel.totalL,
     });
     return { saved, ...bilan };

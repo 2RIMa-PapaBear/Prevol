@@ -379,3 +379,67 @@ describe('wb — masse maxi au décollage (saisie bloquée au maximum)', () => {
         assert.equal(wb.maxTakeoffMassKg({ mtowKg: null, envelope: [] }), null);
     });
 });
+
+describe('second réservoir à un autre bras', () => {
+    const DEUX = {
+        units: { mass: 'kg', arm: 'm' }, emptyMassKg: 620, emptyArmMm: 323, mtowKg: 1050, fuelDensity: 0.72,
+        envelope: [[500, 205], [750, 205], [1050, 428], [1050, 564], [500, 564]],
+        stations: [
+            { name: 'Pilote', armMm: 410, maxKg: null, fuel: false },
+            { name: 'Carburant', armMm: 1120, capacityL: 110, maxKg: null, fuel: true },
+            { name: 'Réservoirs d’aile', armMm: 100, maxKg: 57.6, fuel: false, reservoir: true },
+        ],
+    };
+    const proche = (a, b) => assert.ok(Math.abs(a - b) < 1e-6, `${a} ≠ ${b}`);
+
+    test('masse et moment au décollage, sans carburant au point ZFW', () => {
+        const c = wb.computeWb(DEUX, { masses: { Pilote: 160, 'Réservoirs d’aile': 57.6 }, fuelL: 100, burnL: 0 });
+        proche(c.zfw.massKg, 780);
+        proche(c.fuelKg, 129.6);
+        proche(c.takeoff.massKg, 909.6);
+        proche(c.takeoff.cgMm, (620 * 323 + 160 * 410 + 72 * 1120 + 57.6 * 100) / 909.6);
+    });
+
+    test('consommation : le principal d’abord, puis le second réservoir', () => {
+        const c = wb.computeWb(DEUX, { masses: { Pilote: 160, 'Réservoirs d’aile': 57.6 }, fuelL: 50, burnL: 100 });
+        proche(c.arrival.massKg, 780 + 21.6);
+        proche(c.arrival.cgMm, (620 * 323 + 160 * 410 + 21.6 * 100) / 801.6);
+        proche(c.arrivalFuelKg, 21.6);
+    });
+
+    test('hors enveloppe si l’autre réservoir est vidé d’abord : verdict refusé', () => {
+        const etroit = { ...DEUX, envelope: [[500, 320], [1050, 320], [1050, 385], [500, 385]] };
+        const loads = { masses: { Pilote: 160, 'Réservoirs d’aile': 57.6 }, fuelL: 80, burnL: 78 };
+        const c = wb.computeWb(etroit, loads);
+        assert.ok(c.points.takeoff.inside && c.points.arrival.inside && c.points.zfw.inside);
+        assert.equal(c.ordreConsoOk, false);
+        assert.equal(c.level, 'danger');
+    });
+
+    test('un seul réservoir : ordre de consommation sans effet', () => {
+        assert.equal(wb.computeWb(AC_WB, LOADS).ordreConsoOk, true);
+    });
+
+    test('litres, capacité et quantité embarquée', () => {
+        assert.equal(wb.kgDepuisLitres(80, DEUX), 57.6);
+        assert.equal(wb.litresDepuisKg(57.6, DEUX), 80);
+        assert.equal(wb.litresDepuisKg(undefined, DEUX), '');
+        assert.equal(wb.capaciteAuxiliaireL(DEUX), 80);
+        assert.equal(wb.carburantAuxiliaireL(DEUX, { 'Réservoirs d’aile': 28.8 }), 40);
+        assert.equal(wb.carburantAuxiliaireL(AC_WB, LOADS.masses), 0);
+        assert.equal(wb.carburantAuxiliaireL(null, null), 0);
+    });
+
+    test('formulaire : maximum du second réservoir en litres, aller-retour sans écart', () => {
+        const d = wb.saisieDepuisWb(DEUX);
+        assert.equal(d.stations[2].max, '80');
+        assert.deepEqual(wb.wbDepuisSaisie(d).stations[2], { name: 'Réservoirs d’aile', fuel: false, armMm: 100, maxKg: 57.6, reservoir: true });
+    });
+
+    test('pesée absente : champs vides, centrage refusé ; bras en mm exacts', () => {
+        const d = wb.saisieDepuisWb({ ...DEUX, emptyMassKg: null, emptyArmMm: null });
+        assert.deepEqual([d.emptyMass, d.emptyArm], ['', '']);
+        assert.equal(wb.wbDepuisSaisie(d), null);
+        assert.equal(wb.armToMm(2.035, 'm'), 2035);
+    });
+});

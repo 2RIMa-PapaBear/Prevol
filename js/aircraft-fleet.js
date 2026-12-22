@@ -1,4 +1,4 @@
-import { DEFAULT_STATION_MAX_KG } from './wb-core.js';
+import { DEFAULT_STATION_MAX_KG, capaciteAuxiliaireL } from './wb-core.js';
 import { AIRCRAFT_DB } from './aircraft-database.js';
 
 const LS_FLEET = 'ac-fleet';
@@ -200,11 +200,12 @@ function _ficheDe(a) {
     return f?.wb ? f : null;
 }
 function _valeursFiche(fiche) {
-    const ref = _sanitize({ ...fiche, wb: fiche.wb });
+    const ref = _sanitize({ ...fiche, wb: { ...fiche.wb, emptyMassKg: fiche.wb.emptyMassKg ?? 1, emptyArmMm: fiche.wb.emptyArmMm ?? 0 } });
     const v = {};
-    for (const [k] of _CHAMPS_FICHE) if (!(_CHAMPS_FACULTATIFS.has(k) && ref[k] == null)) v[k] = ref[k];
+    const absent = (o, k) => !!fiche.source && o[k] == null;
+    for (const [k] of _CHAMPS_FICHE) if (!(_CHAMPS_FACULTATIFS.has(k) && ref[k] == null) && !absent(fiche, k)) v[k] = ref[k];
     v.wb = {};
-    for (const [k] of _CHAMPS_CENTRAGE) v.wb[k] = ref.wb[k];
+    for (const [k] of _CHAMPS_CENTRAGE) if (!absent(fiche.wb, k)) v.wb[k] = ref.wb[k];
     return v;
 }
 const _egal = (x, y) => JSON.stringify(x ?? null) === JSON.stringify(y ?? null);
@@ -223,7 +224,7 @@ export function fleetDbUpdates() {
         const n = _sanitize(a);
         const changes = [];
         for (const [k, fr, en] of _CHAMPS_FICHE) if (k in v && !_egal(n[k], v[k])) changes.push({ key: k, fr, en });
-        for (const [k, fr, en] of _CHAMPS_CENTRAGE) if (!_egal(n.wb?.[k], v.wb[k])) changes.push({ key: `wb.${k}`, fr, en });
+        for (const [k, fr, en] of _CHAMPS_CENTRAGE) if (k in v.wb && !_egal(n.wb?.[k], v.wb[k])) changes.push({ key: `wb.${k}`, fr, en });
         if (changes.length) out.push({ id: a.id, label: a.registration || a.name, ficheName: fiche.name, changes, sig });
     }
     return out;
@@ -386,6 +387,7 @@ function _sanitizeWb(raw) {
             armMm: isFinite(armMm) ? armMm : null,
             maxKg: maxKg > 0 ? maxKg : (DEFAULT_STATION_MAX_KG[name.toLowerCase()] ?? null),
             fuel,
+            ...(s.reservoir === true ? { reservoir: true } : {}),
         });
     }
     _dedupeStationNames(stations);
@@ -429,7 +431,7 @@ export function usableFuelOf(ac) {
     const cap = _fuelStationCapacityL(ac?.wb);
     if (cap == null) return null;
     const un = (ac?.unusableFuelL > 0) ? ac.unusableFuelL : 0;
-    const usable = Math.round((cap - un) * 10) / 10;
+    const usable = Math.round((cap + capaciteAuxiliaireL(ac.wb) - un) * 10) / 10;
     return usable > 0 ? usable : null;
 }
 function _sanitize(data) {

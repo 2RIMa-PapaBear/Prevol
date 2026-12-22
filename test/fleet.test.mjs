@@ -9,7 +9,9 @@ globalThis.localStorage = {
 
 const fleet = await import('../js/aircraft-fleet.js');
 const acdb = await import('../js/aircraft-database.js');
-const { computeWb } = await import('../js/wb-core.js');
+const wbCore = await import('../js/wb-core.js');
+const { computeWb } = wbCore;
+const { fichesProches } = await import('../js/immat.js');
 
 beforeEach(() => { _store.clear(); });
 
@@ -760,4 +762,96 @@ test('Audit 06/12, P2-18 : les modèles sans centrage sont marqués génériques
     assert.equal(estModeleGenerique(par('Dynamic WT9 LSA')), false);
     assert.equal(estModeleGenerique(null), false);
     assert.ok(AIRCRAFT_DB.filter(estModeleGenerique).length > 100);
+});
+
+describe('base avions — fiches tirées des manuels de vol', () => {
+    const poh = acdb.AIRCRAFT_DB.filter(a => a.source);
+    const avecPesee = (a) => {
+        const bras = a.wb.envelope.map(p => p[1]);
+        const d = wbCore.saisieDepuisWb(a.wb);
+        d.emptyMass = String(Math.round(a.wb.mtowKg * 0.6));
+        d.emptyArm = ((Math.min(...bras) + Math.max(...bras)) / 2000).toFixed(3);
+        return { ...structuredClone(a), groundRoll: a.groundRoll ?? 777, fiftyFt: a.fiftyFt ?? 1777, wb: wbCore.wbDepuisSaisie(d) };
+    };
+
+    test('chaque fiche cite son manuel, son type est unique, et sa pesée reste à saisir', () => {
+        assert.ok(poh.length > 90);
+        for (const a of poh) {
+            assert.ok(a.source.doc, `${a.type} : manuel cité`);
+            assert.ok(a.name.length <= 40 && a.type.length <= 20, `${a.type} : longueur`);
+            assert.equal(acdb.AIRCRAFT_DB.filter(x => x.type === a.type).length, 1, `${a.type} unique`);
+            assert.equal(a.wb.emptyMassKg, null, `${a.type} : aucune masse à vide d'un autre avion`);
+            assert.equal(a.wb.emptyArmMm, null, `${a.type} : aucun bras à vide d'un autre avion`);
+            assert.equal(wbCore.wbDepuisSaisie(wbCore.saisieDepuisWb(a.wb)), null, `${a.type} : centrage refusé sans pesée`);
+        }
+    });
+
+    test('masses, enveloppe et distances cohérentes', () => {
+        for (const a of poh) {
+            const haut = Math.max(...a.wb.envelope.map(p => p[0]));
+            assert.ok(haut - a.wb.mtowKg >= 0 && haut - a.wb.mtowKg < 1.05, `${a.type} : enveloppe jusqu'à la MTOW`);
+            assert.ok(a.wb.refMassKg == null || a.wb.refMassKg <= a.wb.mtowKg, `${a.type} : masse de référence`);
+            assert.equal(wbCore.envelopeSelfCrossings(a.wb.envelope), 0, `${a.type} : enveloppe non croisée`);
+            assert.equal(a.wb.stations.filter(s => s.fuel).length, 1, `${a.type} : un poste carburant`);
+            for (const s of a.wb.stations) assert.ok(Number.isFinite(s.armMm), `${a.type} ${s.name} : bras`);
+            if (a.groundRoll && a.fiftyFt) assert.ok(a.fiftyFt > a.groundRoll, `${a.type} : décollage`);
+            if (a.ldgRoll && a.ldgFifty) assert.ok(a.ldgFifty > a.ldgRoll, `${a.type} : atterrissage`);
+        }
+    });
+
+    test('créé depuis sa fiche avec une pesée, un avion ne déclenche aucune mise à jour', () => {
+        for (const a of poh) {
+            _store.clear();
+            const ac = fleet.addAircraft(avecPesee(a));
+            assert.ok(ac.wb, `${a.type} : centrage enregistré`);
+            assert.deepEqual(fleet.fleetDbUpdates().filter(m => m.id === ac.id), [], a.type);
+        }
+    });
+
+    test('champ non publié : la saisie du pilote n’est ni signalée ni effacée', () => {
+        const ac = fleet.addAircraft({ ...avecPesee(poh.find(a => a.type === 'D112-MDV')), groundRoll: 650, fiftyFt: 1400, ldgRoll: 500, ldgFifty: 900 });
+        assert.deepEqual(fleet.fleetDbUpdates().filter(m => m.id === ac.id), []);
+        fleet.updateAircraft(ac.id, { xwindLimitKt: 30 });
+        assert.deepEqual(fleet.fleetDbUpdates().find(m => m.id === ac.id).changes.map(c => c.key), ['xwindLimitKt']);
+        const r = fleet.applyDbUpdate(ac.id);
+        assert.deepEqual([r.groundRoll, r.fiftyFt, r.ldgRoll, r.ldgFifty, r.xwindLimitKt], [650, 1400, 500, 900, 15]);
+    });
+
+    test('autonomie : le second réservoir compte dans le carburant utilisable', () => {
+        const ac = fleet.addAircraft(avecPesee(poh.find(a => a.type === 'DR400-160-MDV')));
+        assert.equal(fleet.fuelCapacityOf(ac), 110);
+        assert.equal(fleet.usableFuelOf(ac), 189);
+    });
+
+    test('la recherche donne les fiches de manuel avant les modèles génériques', () => {
+        const types = acdb.searchAircraft('152').map(a => a.type);
+        assert.ok(types.indexOf('F152') >= 0 && types.indexOf('F152') < types.indexOf('C152'));
+    });
+
+    test('liste du formulaire : deux groupes, chaque index désigne sa fiche', () => {
+        const g = acdb.groupesFiches();
+        assert.equal(g.manuel.length + g.generiques.length, acdb.AIRCRAFT_DB.length);
+        for (const x of [...g.manuel, ...g.generiques]) assert.equal(acdb.AIRCRAFT_DB[x.index], x.ac);
+        assert.ok(g.manuel.every(x => x.ac.wb) && g.generiques.every(x => !x.ac.wb));
+    });
+
+    test('note de source : manuel, réserve et pesée, en français et en anglais', () => {
+        const a = poh.find(x => x.type === 'DR400-160-MDV');
+        assert.match(acdb.texteSourceFiche(a), /Doc\. 1002519 éd\. 10 rév\. 7.*réservoir optionnel \(50 L\).*pesée/);
+        assert.match(acdb.texteSourceFiche(a, false), /Doc\. 1002519 ed\. 10 rev\. 7.*Optional tank.*weighing report/);
+        assert.equal(acdb.texteSourceFiche(acdb.AIRCRAFT_DB[0]), '');
+        assert.equal(acdb.texteSourceFiche(null), '');
+    });
+
+    test('immatriculation : la variante du registre donne la fiche de son manuel en premier', () => {
+        const premiers = (type, modele) => fichesProches({ type, modele }).map(a => a.type);
+        assert.deepEqual(premiers('DR40', 'DR.400 180 Regent').slice(0, 2).sort(), ['DR400-180-ANC', 'DR400-180-MDV']);
+        assert.equal(premiers('DR40', 'DR.400 180R Remorqueur')[0], 'DR400-180R');
+        assert.equal(premiers('DR40', 'DR.400 120 Petit Prince')[0], 'DR400-120');
+        assert.equal(premiers('P28A', 'PA-28 181 Archer II')[0], 'PA28-181-II');
+        assert.equal(premiers('P28A', 'PA-28 181 Archer III')[0], 'PA28-181-III');
+        assert.equal(premiers('DA40', 'Diamond Star DA40D')[0], 'DA40D');
+        assert.equal(premiers('C172', 'F172M')[0], 'F172M');
+        assert.equal(premiers('RALL', '')[0], 'MS880');
+    });
 });

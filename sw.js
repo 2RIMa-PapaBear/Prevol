@@ -69,6 +69,7 @@ const PRECACHE = [
     'js/agglomerations.js',
     'js/aircraft-database.js',
     'js/aircraft-fleet.js',
+    'js/aircraft-poh.js',
     'js/airspace-freq.js',
     'js/airspace-profile.js',
     'js/airspaces.js',

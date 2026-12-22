@@ -5,7 +5,7 @@ import {
     exportFleetData, importFleetData, addFleetData, aircraftAlreadyInFleet, normalizeFleetImport,
     exportAircraftData, importAircraftData,
 } from './aircraft-fleet.js';
-import { searchAircraft, AIRCRAFT_DB, estModeleGenerique } from './aircraft-database.js';
+import { searchAircraft, AIRCRAFT_DB, estModeleGenerique, texteSourceFiche, groupesFiches } from './aircraft-database.js';
 import { choisirIntegre } from './confirm-modal.js';
 import { normImmat, chercherImmat, libelleFiche, fichesProches } from './immat.js';
 import {
@@ -159,7 +159,7 @@ function _render() {
             <div class="fleet-form-row">
                 <label>${isFr ? 'Partir d’une fiche' : 'Start from a sheet'}<select id="fleet-from-db">
                     <option value="">${isFr ? '— fiche intégrée (facultatif) —' : '— built-in sheet (optional) —'}</option>
-                    ${AIRCRAFT_DB.map((a, i) => `<option value="${i}">${_esc(a.name)}</option>`).join('')}
+                    ${_optionsFiches(isFr)}
                 </select></label>
             </div>
             <p id="fleet-generic-note" class="fleet-from-note fleet-generic-note" role="status" hidden></p>
@@ -441,10 +441,10 @@ async function _reprendreImmat(f, ac) {
         icone: 'alert-triangle',
         message: isFr
             ? `Le type vient de la base OpenSky Network : vérifiez-le sur le certificat d'immatriculation de ${f.immat}.\n\n`
-                + (ac ? `Les valeurs reprises sont celles du modèle générique « ${ac.name} », pas celles de votre avion.\n\n` : '')
+                + (ac ? `Les valeurs reprises sont celles ${ac.wb ? 'de la fiche' : 'du modèle générique'} « ${ac.name} », pas celles de votre avion.\n\n` : '')
                 + 'Remplissez la fiche avec le manuel de vol de cet avion (distances, vitesses, consommation, limites) et sa dernière fiche de pesée (masse et bras à vide) avant de vous en servir pour préparer un vol.'
             : `The type comes from the OpenSky Network database: check it against the registration certificate of ${f.immat}.\n\n`
-                + (ac ? `The values loaded are those of the generic “${ac.name}” template, not of your aircraft.\n\n` : '')
+                + (ac ? `The values loaded are those of the ${ac.wb ? `“${ac.name}” sheet` : `generic “${ac.name}” template`}, not of your aircraft.\n\n` : '')
                 + 'Fill in the sheet from this aircraft’s flight manual (distances, speeds, fuel burn, limits) and its latest weighing report (empty mass and arm) before using it to prepare a flight.',
         choix: [{ label: isFr ? 'J’ai compris, je complète la fiche' : 'Understood, I will complete the sheet', value: true }],
     });
@@ -499,13 +499,13 @@ function _onDocClick(e) {
 function _renderSuggest(query) {
     const box = document.getElementById('fleet-suggest');
     if (!box) return;
-    const results = searchAircraft(query, 6);
+    const results = searchAircraft(query, 12);
     if (results.length === 0) { _hideSuggest(); return; }
     const isFr = state.lang === 'fr';
     box.innerHTML = results.map((ac, i) => `
         <div class="fleet-suggest-item" role="option" data-idx="${i}">
             <span class="fleet-suggest-name">${_esc(ac.name)}</span>
-            <span class="fleet-suggest-dist">${ac.groundRoll}/${ac.fiftyFt} ft</span>
+            <span class="fleet-suggest-dist">${ac.groundRoll ?? '—'}/${ac.fiftyFt ?? '—'} ft</span>
         </div>
     `).join('');
     box.hidden = false;
@@ -517,17 +517,64 @@ function _renderSuggest(query) {
     });
 }
 
+function _optionsFiches(isFr) {
+    const g = groupesFiches();
+    const options = (l) => l.map(x => `<option value="${x.index}">${_esc(x.ac.name)}</option>`).join('');
+    return `<optgroup label="${isFr ? 'Manuel de vol : distances et centrage' : 'Flight manual: distances and W&B'}">${options(g.manuel)}</optgroup>
+        <optgroup label="${isFr ? 'Modèles génériques : distances de décollage' : 'Generic templates: take-off distances'}">${options(g.generiques)}</optgroup>`;
+}
 // Modèle générique repris : avertissement visible jusqu'à la remise à zéro du formulaire (P2-18).
 function _noteModele(ac) {
     const note = document.getElementById('fleet-generic-note');
     if (!note) return;
     const isFr = state.lang === 'fr';
-    note.hidden = !estModeleGenerique(ac);
-    if (!note.hidden) {
+    const source = texteSourceFiche(ac, isFr);
+    note.hidden = !estModeleGenerique(ac) && !source;
+    if (source) {
+        note.textContent = source;
+    } else if (!note.hidden) {
         note.textContent = isFr
             ? `Valeurs du modèle générique « ${ac.name} » : distances de décollage moyennes, ni centrage ni chiffres de votre avion. Complétez la fiche avec son manuel de vol et sa dernière pesée avant de préparer un vol.`
             : `Values from the generic “${ac.name}” template: average take-off distances, no weight & balance and nothing specific to your aircraft. Complete the sheet from its flight manual and latest weighing report before preparing a flight.`;
     }
+}
+let _ficheChargee = null;
+const _champsFiche = (ac) => [
+    ['fleet-name', ac.name],
+    ['fleet-type', ac.type],
+    ['fleet-roll', ac.groundRoll],
+    ['fleet-50ft', ac.fiftyFt],
+    ['fleet-ldg-roll', ac.ldgRoll],
+    ['fleet-ldg-50ft', ac.ldgFifty],
+    ['fleet-vapp', ac.approachSpeedKt],
+    ['fleet-cruise', ac.cruiseSpeedKt],
+    ['fleet-burn', ac.fuelBurnLph],
+    ['fleet-unusable', ac.unusableFuelL],
+    ['fleet-climb-fpm', ac.climbFpm],
+    ['fleet-climb-burn', ac.climbBurnLph],
+    ['fleet-xwind', ac.xwindLimitKt],
+    ['fleet-reserve-extra', ac.reserveExtraMin],
+];
+function _retirerFicheChargee() {
+    const prec = _ficheChargee;
+    _ficheChargee = null;
+    if (!prec) return null;
+    for (const [id, val] of _champsFiche(prec)) {
+        const el = document.getElementById(id);
+        if (el && val != null && el.value.trim() === String(val)) el.value = '';
+    }
+    for (const [id, val] of [['fleet-dayonly', prec.vfrDayOnly], ['fleet-ulm', prec.isULM]]) {
+        const el = document.getElementById(id);
+        if (el && val) el.checked = false;
+    }
+    if (!prec.wb || !_wbTouched || _wbRemove) return null;
+    const ref = _wbDraftFrom(prec);
+    const masse = _num(_wbDraft.emptyMass);
+    const masseKg = _wbDraft.emptyMass !== ref.emptyMass && masse > 0 ? massToKg(masse, _wbDraft.units.mass) : null;
+    _wbDraft = _defaultWbDraft();
+    _wbTouched = false;
+    _renderWbSection();
+    return masseKg;
 }
 function _applySuggestion(ac) {
     const nameEl = document.getElementById('fleet-name');
@@ -576,13 +623,15 @@ function _applySuggestion(ac) {
             return;
         }
     }
+    const masseSaisieKg = editId ? null : _retirerFicheChargee();
+    if (!editId) _ficheChargee = ac;
     if (nameEl && !nameEl.value.trim()) nameEl.value = ac.name;
     const typeEl = document.getElementById('fleet-type');
     if (typeEl && !typeEl.value.trim()) typeEl.value = ac.type;
     const rollEl = document.getElementById('fleet-roll');
-    if (rollEl && !rollEl.value.trim()) rollEl.value = ac.groundRoll;
+    if (rollEl && !rollEl.value.trim()) rollEl.value = ac.groundRoll ?? '';
     const ftEl = document.getElementById('fleet-50ft');
-    if (ftEl && !ftEl.value.trim()) ftEl.value = ac.fiftyFt;
+    if (ftEl && !ftEl.value.trim()) ftEl.value = ac.fiftyFt ?? '';
     const ext = [
         ['fleet-ldg-roll', ac.ldgRoll],
         ['fleet-ldg-50ft', ac.ldgFifty],
@@ -601,6 +650,8 @@ function _applySuggestion(ac) {
     }
     const dayOnlyEl = document.getElementById('fleet-dayonly');
     if (dayOnlyEl && ac.vfrDayOnly) dayOnlyEl.checked = true;
+    const ulmEl = document.getElementById('fleet-ulm');
+    if (ulmEl && ac.isULM) ulmEl.checked = true;
     const marginEl = document.getElementById('fleet-margin');
     if (marginEl && ac.safetyMargin != null && String(marginEl.value).trim() === '20') {
         marginEl.value = ac.safetyMargin;
@@ -608,6 +659,7 @@ function _applySuggestion(ac) {
     const editedHasWb = !!editId && !!getFleet().find(a => a.id === editId)?.wb;
     if (ac.wb && !_wbTouched && !editedHasWb) {
         _wbDraft = _wbDraftFrom(ac);
+        if (masseSaisieKg != null) _wbDraft.emptyMass = String(+massFromKg(masseSaisieKg, _wbDraft.units.mass).toFixed(1));
         _wbTouched = true;
         _renderWbSection();
     }
@@ -656,6 +708,7 @@ function _fillForm(id) {
 }
 function _resetForm() {
     _noteModele(null);
+    _ficheChargee = null;
     const isFr = state.lang === 'fr';
     document.getElementById('fleet-edit-id').value = '';
     document.getElementById('fleet-name').value = '';
@@ -707,9 +760,9 @@ function _renderWbSection() {
 
     const stRows = d.stations.map((s, i) => `
         <div class="wb-tbl-row" data-i="${i}">
-            <input name="wb-st-name" aria-label="Nom du poste" class="wb-st-name${s.fuel ? ' wb-st-fuel' : ''}" type="text" maxlength="24" value="${_esc(s.name)}" placeholder="${isFr ? 'poste' : 'station'}"${s.fuel ? ` title="${isFr ? 'Poste carburant : saisie en litres dans le widget (densité appliquée)' : 'Fuel station: entered in litres in the widget (density applied)'}"` : ''}>
+            <input name="wb-st-name" aria-label="Nom du poste" class="wb-st-name${s.fuel || s.reservoir ? ' wb-st-fuel' : ''}" type="text" maxlength="24" value="${_esc(s.name)}" placeholder="${isFr ? 'poste' : 'station'}"${s.fuel ? ` title="${isFr ? 'Poste carburant : saisie en litres dans le widget (densité appliquée)' : 'Fuel station: entered in litres in the widget (density applied)'}"` : ''}>
             <input name="wb-st-arm" aria-label="Bras du poste" class="wb-st-arm" type="number" step="any" value="${s.arm}" placeholder="—">
-            <input name="wb-st-max" aria-label="Masse maxi du poste" class="wb-st-max" type="number" step="any" value="${s.max}" placeholder="${s.fuel ? 'L' : u.mass}"${s.fuel ? ` title="${isFr ? 'Capacité totale en litres, inutilisable compris' : 'Total capacity in litres, unusable included'}"` : ''}>
+            <input name="wb-st-max" aria-label="Masse maxi du poste" class="wb-st-max" type="number" step="any" value="${s.max}" placeholder="${s.fuel || s.reservoir ? 'L' : u.mass}"${s.fuel || s.reservoir ? ` title="${isFr ? 'Capacité totale en litres, inutilisable compris' : 'Total capacity in litres, unusable included'}"` : ''}>
             <button class="wb-del" data-del="st" data-i="${i}" title="${isFr ? 'Supprimer' : 'Delete'}">×</button>
         </div>`).join('');
     const envRows = d.envelope.map((p, i) => `
@@ -791,7 +844,7 @@ function _renderWbSection() {
         d.emptyArm = convArm(d.emptyArm);
         d.mtow = convMass(d.mtow);
         d.minPilot = convMass(d.minPilot);
-        for (const s of d.stations) { s.arm = convArm(s.arm); s.max = convMass(s.max); }
+        for (const s of d.stations) { s.arm = convArm(s.arm); if (!s.fuel && !s.reservoir) s.max = convMass(s.max); }
         d.envelope = d.envelope.map(p => [_num(p[0]) || 0, _num(p[1]) || 0])
             .map(([m, a]) => [+massFromKg(massToKg(m, oldMass), newMass).toFixed(1),
                               +armFromMm(armToMm(a, oldArm), newArm).toFixed(armDecimals(newArm))]);

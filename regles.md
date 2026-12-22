@@ -99,6 +99,9 @@ Les références sont celles citées par le code. Celles marquées « à confirm
 | R39 | Limites de centrage incluses | 0,5 kg, 1 mm | Manuel de vol, audit 27/09 A6 | js/wb-core.js | `export function pointInEnvelopeTolerant(` |
 | R40 | Enveloppe jamais réordonnée | — | Audit 27/09, fiche 16 | js/wb-core.js | `export function envelopeSelfCrossings(` |
 | R41 | Masse minimale du pilote | Selon le manuel | Manuel de vol (WT9 § 2.7), audit 27/10 M9 | js/wb-core.js | `wb.minPilotKg > 0 && pilotRow` |
+| R155 | Second réservoir à un autre bras : le centrage doit rester dans l'enveloppe quel que soit le réservoir vidé en premier | — | Manuel de vol (DR400/160, DR400/180, CAP 10, D140), 21/12/2026 | js/wb-core.js | `const ordreConsoOk = ordres.every(p => p.inside);` |
+| R156 | Fiche tirée d'un manuel de vol : masse et bras à vide jamais préremplis, la pesée de l'avion est obligatoire | — | Manuel de vol, fiche de pesée, 21/12/2026 | js/aircraft-database.js | `puis saisissez la masse et le bras à vide de sa dernière pesée` |
+| R157 | Valeur non publiée par le manuel : laissée vide, jamais remplacée ni effacée par une mise à jour de fiche | — | 21/12/2026 | js/aircraft-fleet.js | `const absent = (o, k) => !!fiche.source && o[k] == null;` |
 
 ## Météo dangereuse et NOTAM
 
@@ -132,7 +135,7 @@ Les références sont celles citées par le code. Celles marquées « à confirm
 | R129 | Relief du profil échantillonné environ tous les 1 NM (20 à 300 points par branche) | 1 NM | FRA.5005 c) 5) ; audit du 06/12/2026, P2-15 | js/route-elevation.js | `export const PAS_RELIEF_NM = 1;` |
 | R130 | « Adapter l'altitude aux zones » : relief inconnu = aucune descente proposée, croisière gardée et conflit signalé | — | SERA.5005 f) ; audit du 06/12/2026, P2-16 | js/zone-altitudes.js | `if (typeof solAt !== 'function') return reliefInconnu();` |
 | R131 | Plafond de la requête NOTAM et filtre des espaces traversés calculés sur la branche la plus haute du plan | +1 000 ft (NOTAM) | Audit du 06/12/2026, P2-17 | js/notam.js | `return Math.ceil(Math.max(v, ...alts) / 100) + 10;` |
-| R132 | Flotte : un modèle générique repris (distances moyennes, sans centrage) est signalé dans le formulaire jusqu'à sa remise à zéro | — | Audit du 06/12/2026, P2-18 | js/fleet-ui.js | `note.hidden = !estModeleGenerique(ac);` |
+| R132 | Flotte : un modèle générique repris (distances moyennes, sans centrage) est signalé dans le formulaire jusqu'à sa remise à zéro | — | Audit du 06/12/2026, P2-18 | js/fleet-ui.js | `note.hidden = !estModeleGenerique(ac) && !source;` |
 | R133 | Hors ligne : les données data/*.json lues en cours de route ont leur propre cache, conservé d'une version à l'autre | 150 fichiers | Audit du 06/12/2026, P2-19 | sw.js | `const DATA_CACHE = 'mt-data-v1';` |
 | R135 | Relais NOTAM : au plus 48 requêtes PIB SOFIA par demande (sous les 50 sous-requêtes Cloudflare) ; route, puis tronçons, zones, branches ; au-delà, dossier indisponible | 48 | Audit du 06/12/2026, P2-2 | worker/index.js | `export const SOFIA_PIB_MAX = 48;` |
 | R136 | Relais : la recherche de lieux Nominatim a sa limite de débit par adresse et ses réponses gardées 24 h (charte d'usage Nominatim) | 24 h | Audit du 06/12/2026, P2-5 | worker/index.js | `export const TTL_LIEU_SEC = 86400;` |

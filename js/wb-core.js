@@ -1,6 +1,6 @@
 const MM_PER_ARM = { mm: 1, m: 1000, ft: 304.8, in: 25.4 };
 const LB_PER_KG = 2.2046226218;
-export function armToMm(v, unit) { return v * (MM_PER_ARM[unit] || 1); }
+export function armToMm(v, unit) { return Math.round(v * (MM_PER_ARM[unit] || 1) * 1e6) / 1e6; }
 export function armFromMm(v, unit) { return v / (MM_PER_ARM[unit] || 1); }
 export function massToKg(v, unit) { return unit === 'lbs' ? v / LB_PER_KG : v; }
 export function massFromKg(v, unit) { return unit === 'lbs' ? v * LB_PER_KG : v; }
@@ -83,6 +83,7 @@ export function computeWb(wb, loads = {}) {
     const rows = [{ name: 'empty', armMm: wb.emptyArmMm, massKg: wb.emptyMassKg, empty: true, fuel: false }];
     let zfM = wb.emptyMassKg, zfMom = wb.emptyMassKg * wb.emptyArmMm;
     let fuelKg = 0, fuelMom = 0;
+    let auxKg = 0, auxMom = 0;
     for (const st of wb.stations) {
         if (st.armMm == null || !isFinite(st.armMm)) continue;
         let massKg;
@@ -92,25 +93,33 @@ export function computeWb(wb, loads = {}) {
             fuelMom = massKg * st.armMm;
         } else {
             massKg = Math.max(0, Number(loads.masses?.[st.name]) || 0);
-            zfM += massKg;
-            zfMom += massKg * st.armMm;
+            if (st.reservoir) {
+                auxKg += massKg;
+                auxMom += massKg * st.armMm;
+            } else {
+                zfM += massKg;
+                zfMom += massKg * st.armMm;
+            }
         }
         rows.push({ ...st, massKg, fuel: !!st.fuel });
     }
-    const burnKg = Math.min(fuelKg, burnL * density);
+    const embarqueKg = fuelKg + auxKg;
+    const burnKg = Math.min(embarqueKg, burnL * density);
     const cg = (m, mom) => (m > 0 ? mom / m : null);
 
     const zfw = { massKg: zfM, cgMm: cg(zfM, zfMom) };
-    const toM = zfM + fuelKg, toMom = zfMom + fuelMom;
+    const toM = zfM + embarqueKg, toMom = zfMom + fuelMom + auxMom;
     const takeoff = { massKg: toM, cgMm: cg(toM, toMom) };
-    const apresConso = (bKg) => {
-        const m = zfM + fuelKg - bKg;
-        return { massKg: m, cgMm: cg(m, zfMom + fuelMom * (fuelKg > 0 ? (fuelKg - bKg) / fuelKg : 0)) };
+    const reste = (mom, kg, pris) => (kg > 0 ? mom * (kg - pris) / kg : 0);
+    const apresConso = (bKg, auxDabord = false) => {
+        const prisAux = auxDabord ? Math.min(auxKg, bKg) : Math.max(0, bKg - fuelKg);
+        const m = zfM + embarqueKg - bKg;
+        return { massKg: m, cgMm: cg(m, zfMom + reste(fuelMom, fuelKg, bKg - prisAux) + reste(auxMom, auxKg, prisAux)) };
     };
     const arrival = apresConso(burnKg);
     const stops = (Array.isArray(loads.stops) ? loads.stops : [])
         .filter(st => st && Number(st.burnL) >= 0)
-        .map(st => ({ icao: String(st.icao || ''), ...apresConso(Math.min(fuelKg, Number(st.burnL) * density)) }));
+        .map(st => ({ icao: String(st.icao || ''), ...apresConso(Math.min(embarqueKg, Number(st.burnL) * density)) }));
 
     const judge = (p) => {
         const { fwdMm, aftMm } = armLimitsAt(wb.envelope, p.massKg);
@@ -122,6 +131,11 @@ export function computeWb(wb, loads = {}) {
     };
     const points = { takeoff: judge(takeoff), arrival: judge(arrival), zfw: judge(zfw) };
     for (const st of stops) st.point = judge(st);
+    const ordres = auxKg > 0
+        ? [apresConso(Math.min(auxKg, burnKg), true), apresConso(burnKg, true), apresConso(Math.min(fuelKg, burnKg)),
+            ...stops.map(st => apresConso(toM - st.massKg, true))].map(judge)
+        : [];
+    const ordreConsoOk = ordres.every(p => p.inside);
     const mtowOk = !(wb.mtowKg > 0) || toM <= wb.mtowKg + 1e-9;
     const overStations = rows
         .filter(r => !r.empty && !r.fuel && r.maxKg > 0 && r.massKg > r.maxKg + 1e-9)
@@ -136,10 +150,22 @@ export function computeWb(wb, loads = {}) {
     const pilotUnder = (wb.minPilotKg > 0 && pilotRow && pilotRow.massKg > 0 && pilotRow.massKg < wb.minPilotKg - 1e-9)
         ? { name: pilotRow.name, massKg: pilotRow.massKg, minKg: wb.minPilotKg } : null;
     const level = (mtowOk && !overStations.length && !pilotUnder && points.takeoff.inside && points.arrival.inside && points.zfw.inside
-        && stops.every(st => st.point.inside)) ? 'ok' : 'danger';
+        && ordreConsoOk && stops.every(st => st.point.inside)) ? 'ok' : 'danger';
 
     return { rows, empty: { massKg: wb.emptyMassKg, cgMm: wb.emptyArmMm }, zfw, takeoff, arrival, stops,
-             fuelKg, burnKg, arrivalFuelKg: fuelKg - burnKg, points, mtowOk, overStations, pilotUnder, level };
+             fuelKg: embarqueKg, burnKg, arrivalFuelKg: embarqueKg - burnKg, points, ordreConsoOk, mtowOk, overStations, pilotUnder, level };
+}
+const _densite = (wb) => ((wb?.fuelDensity > 0.5 && wb.fuelDensity < 1.2) ? wb.fuelDensity : 0.72);
+export function litresDepuisKg(kg, wb) { return Number.isFinite(kg) ? Math.round(kg / _densite(wb) * 10) / 10 : ''; }
+export function kgDepuisLitres(l, wb) { return Math.round(l * _densite(wb) * 1000) / 1000; }
+export function capaciteAuxiliaireL(wb) {
+    return Math.round((wb?.stations || []).filter(s => s?.reservoir && s.maxKg > 0)
+        .reduce((s, st) => s + st.maxKg, 0) / _densite(wb) * 10) / 10;
+}
+export function carburantAuxiliaireL(wb, masses) {
+    const kg = (wb?.stations || []).filter(s => s?.reservoir)
+        .reduce((s, st) => s + Math.max(0, Number(masses?.[st.name]) || 0), 0);
+    return Math.round(kg / _densite(wb) * 10) / 10;
 }
 export function stopBurnsL(plan) {
     const legs = Array.isArray(plan?.legs) ? plan.legs : [];
@@ -356,16 +382,16 @@ export function saisieDepuisWb(wb) {
     const u = wb.units;
     const d = saisieWbVide();
     d.units = { mass: u.mass, arm: u.arm };
-    d.emptyMass = String(+massFromKg(wb.emptyMassKg, u.mass).toFixed(1));
-    d.emptyArm = String(+armFromMm(wb.emptyArmMm, u.arm).toFixed(armDecimals(u.arm)));
+    d.emptyMass = wb.emptyMassKg > 0 ? String(+massFromKg(wb.emptyMassKg, u.mass).toFixed(1)) : '';
+    d.emptyArm = Number.isFinite(wb.emptyArmMm) ? String(+armFromMm(wb.emptyArmMm, u.arm).toFixed(armDecimals(u.arm))) : '';
     d.mtow = wb.mtowKg ? String(Math.round(massFromKg(wb.mtowKg, u.mass))) : '';
     d.minPilot = wb.minPilotKg ? String(Math.round(massFromKg(wb.minPilotKg, u.mass))) : '';
     d.density = String(wb.fuelDensity);
     d.stations = wb.stations.map(s => ({
-        name: s.name, fuel: !!s.fuel,
+        name: s.name, fuel: !!s.fuel, ...(s.reservoir ? { reservoir: true } : {}),
         arm: (s.armMm != null && isFinite(s.armMm))
             ? String(+armFromMm(s.armMm, u.arm).toFixed(armDecimals(u.arm))) : '',
-        max: s.fuel ? (s.capacityL ? String(s.capacityL) : '') : (s.maxKg ? String(Math.round(massFromKg(s.maxKg, u.mass))) : ''),
+        max: s.fuel ? (s.capacityL ? String(s.capacityL) : '') : s.reservoir ? String(litresDepuisKg(s.maxKg || undefined, wb)) : (s.maxKg ? String(Math.round(massFromKg(s.maxKg, u.mass))) : ''),
     }));
     d.groupMax = Array.isArray(wb.groupMax) ? wb.groupMax : [];
     d.envelope = wb.envelope.map(([m, a]) => [
@@ -386,11 +412,13 @@ export function wbDepuisSaisie(d) {
         .map(p => [massToKg(p[0], u.mass), armToMm(p[1], u.arm)]);
     if (envelope.length < 3) return null;
     const stations = d.stations
-        .map(s => ({ name: String(s.name || '').trim() || 'Poste', fuel: !!s.fuel,
+        .map(s => ({ name: String(s.name || '').trim() || 'Poste', fuel: !!s.fuel, reservoir: !s.fuel && !!s.reservoir,
                      arm: nombreSaisi(s.arm), max: nombreSaisi(s.max) }))
         .map(s => ({ name: s.name, fuel: s.fuel,
                      armMm: isFinite(s.arm) ? armToMm(s.arm, u.arm) : null,
-                     maxKg: (!s.fuel && isFinite(s.max) && s.max > 0) ? massToKg(s.max, u.mass) : null,
+                     maxKg: (!s.fuel && isFinite(s.max) && s.max > 0)
+                         ? (s.reservoir ? kgDepuisLitres(s.max, { fuelDensity: nombreSaisi(d.density) }) : massToKg(s.max, u.mass)) : null,
+                     ...(s.reservoir ? { reservoir: true } : {}),
                      ...(s.fuel ? { capacityL: (isFinite(s.max) && s.max > 0) ? s.max : null } : {}) }));
     const mt = nombreSaisi(d.mtow), de = nombreSaisi(d.density), mp = nombreSaisi(d.minPilot);
     const groupMax = (Array.isArray(d.groupMax) ? d.groupMax : [])

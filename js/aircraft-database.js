@@ -1,3 +1,5 @@
+import { AIRCRAFT_POH, VR_POH } from './aircraft-poh.js';
+
 export const AIRCRAFT_DB = [
     { name: 'Cessna 152', type: 'C152', groundRoll: 735, fiftyFt: 1340 },
     { name: 'Cessna 172 Skyhawk', type: 'C172', groundRoll: 830, fiftyFt: 1400 },
@@ -243,13 +245,14 @@ export const AIRCRAFT_DB = [
     { name: 'Beagle Pup', type: 'B-121', groundRoll: 700, fiftyFt: 1350 },
     { name: 'AISA HEMA-352', type: 'HEMA352', groundRoll: 400, fiftyFt: 800 },
 ];
+AIRCRAFT_DB.push(...AIRCRAFT_POH);
 let _searchIndex = null;
 function _ensureIndex() {
     if (_searchIndex) return _searchIndex;
     _searchIndex = AIRCRAFT_DB.map(ac => {
         const hay = (ac.name + ' ' + ac.type).toLowerCase();
         return { ac, hay };
-    });
+    }).sort((a, b) => !!b.ac.wb - !!a.ac.wb);
     return _searchIndex;
 }
 export function searchAircraft(query, limit = 8) {
@@ -301,6 +304,7 @@ export const VR_KT = {
     SF260: 70, L90: 60, KOLIBER: 50, Yak52: 65, Z42: 60, Z43: 60, Z142: 65,
     Z242L: 65, G115: 70, G120A: 70, T67: 60, BULLDOG: 60, 'B-121': 60, HEMA352: 55,
 };
+Object.assign(VR_KT, VR_POH);
 export function vrForType(type) {
     return VR_KT[type] || 55;
 }
@@ -313,4 +317,23 @@ export function chronoThresholdKt(vrKt) {
 // Le formulaire de la flotte le dit quand il en reprend un (audit du 06/12/2026, P2-18).
 export function estModeleGenerique(ac) {
     return !!ac && !ac.wb;
+}
+export function texteSourceFiche(ac, isFr = true) {
+    if (!ac?.source) return '';
+    const doc = isFr ? ac.source.doc : ac.source.doc
+        .replace(/fiche de navigabilité n°/g, 'French type data sheet No.').replace(/manuel français/g, 'French manual')
+        .replace(/certificat de type n°/g, 'type certificate No.').replace(/manuel/g, 'manual').replace(/amendements?/g, 'amendment')
+        .replace(/ éd\. /g, ' ed. ').replace(/ rév\. /g, ' rev. ').replace(/ à /g, ' to ').replace(/ du /g, ' of ').replace(/ et /g, ' and ');
+    const reserve = (isFr ? ac.source.fr : ac.source.en) || '';
+    return [isFr ? `Chiffres tirés du manuel de vol : ${doc}.` : `Figures taken from the flight manual: ${doc}.`, reserve,
+        isFr ? 'Vérifiez qu’ils correspondent au manuel de votre avion, puis saisissez la masse et le bras à vide de sa dernière pesée.'
+            : 'Check them against your aircraft’s own manual, then enter the empty mass and arm from its latest weighing report.',
+    ].filter(Boolean).join(' ');
+}
+export function groupesFiches(db = AIRCRAFT_DB) {
+    const tous = db.map((ac, index) => ({ ac, index }));
+    return {
+        manuel: tous.filter(x => x.ac.wb).sort((a, b) => a.ac.name.localeCompare(b.ac.name, 'fr', { numeric: true })),
+        generiques: tous.filter(x => !x.ac.wb),
+    };
 }

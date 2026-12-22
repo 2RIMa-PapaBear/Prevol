@@ -9,7 +9,7 @@ import {
 import { computeLocalFuelDevis, localFlightIsNight } from './flight-planner.js';
 import {
     computeWb, resolveLoads, writeWbLoads, mountWbChart, stopBurnsL,
-    armFromMm, massFromKg, massToKg, armDecimals, saisieMasse,
+    armFromMm, massFromKg, massToKg, armDecimals, saisieMasse, carburantAuxiliaireL, litresDepuisKg, kgDepuisLitres,
 } from './wb-core.js';
 import { fuelTanksOf, splitFuel, partFills } from './fuel-tanks.js';
 
@@ -296,9 +296,9 @@ function _render(body, ac, isFr) {
     // slot : coin haut gauche de la case sur le dessin de l'avion (px du plan), converti en pourcentage.
     const stCell = (s, slot = null, plan = null) => `
         <label class="wb-load${slot ? ' wb-load-slot' : ''}"${slot ? ` style="--sx:${(slot[0] / plan.w * 100).toFixed(2)}%;--sy:${(slot[1] / plan.h * 100).toFixed(2)}%;"` : ''}>
-            <span class="wb-load-lab"><span class="lab">${escapeHtml(s.name)}</span>${s.maxKg ? ` <span class="val">Max ${_m(s.maxKg, u.mass)}</span>` : ''}</span>
-            <input type="number" step="any" min="0" name="wb-load" aria-label="${isFr ? `Masse ${escapeHtml(s.name)}` : `${escapeHtml(s.name)} mass`}" class="wb-load-in" data-key="st:${escapeHtml(s.name)}"${s.maxKg ? ` max="${Math.floor(massFromKg(s.maxKg, u.mass) * 10) / 10}"` : ''} data-max="${s.maxKg || ''}" value="${saisieMasse(loads.masses[s.name], u.mass)}" placeholder="0">
-            <input type="range" name="wb-load-range" aria-label="${isFr ? `Réglage de la masse ${escapeHtml(s.name)}` : `${escapeHtml(s.name)} mass slider`}" class="wb-load-range" data-key="st:${escapeHtml(s.name)}" min="0" max="${s.maxKg ? Math.max(1, Math.round(massFromKg(s.maxKg, u.mass))) : 150}" step="1" value="${Math.round(massFromKg(loads.masses[s.name] || 0, u.mass))}">
+            <span class="wb-load-lab"><span class="lab">${escapeHtml(s.name)}${s.reservoir ? ' (L)' : ''}</span>${s.maxKg ? ` <span class="val">Max ${s.reservoir ? litresDepuisKg(s.maxKg, wb) : _m(s.maxKg, u.mass)}</span>` : ''}</span>
+            <input type="number" step="any" min="0" name="wb-load" aria-label="${s.reservoir ? `${escapeHtml(s.name)} (L)` : isFr ? `Masse ${escapeHtml(s.name)}` : `${escapeHtml(s.name)} mass`}" class="wb-load-in" data-key="st:${escapeHtml(s.name)}"${s.reservoir ? ' data-litres="1"' : ''}${s.maxKg ? ` max="${s.reservoir ? litresDepuisKg(s.maxKg, wb) : Math.floor(massFromKg(s.maxKg, u.mass) * 10) / 10}"` : ''} data-max="${s.maxKg || ''}" value="${s.reservoir ? litresDepuisKg(loads.masses[s.name], wb) : saisieMasse(loads.masses[s.name], u.mass)}" placeholder="0">
+            <input type="range" name="wb-load-range" aria-label="${isFr ? `Réglage ${s.reservoir ? 'du carburant' : 'de la masse'} ${escapeHtml(s.name)}` : `${escapeHtml(s.name)} ${s.reservoir ? 'fuel' : 'mass'} slider`}" class="wb-load-range" data-key="st:${escapeHtml(s.name)}" min="0" max="${s.reservoir && s.maxKg ? Math.max(1, Math.round(litresDepuisKg(s.maxKg, wb))) : s.maxKg ? Math.max(1, Math.round(massFromKg(s.maxKg, u.mass))) : 150}" step="1" value="${Math.round(s.reservoir ? litresDepuisKg(loads.masses[s.name] || 0, wb) : massFromKg(loads.masses[s.name] || 0, u.mass))}">
         </label>`;
     const unusableL = (ac.unusableFuelL > 0) ? ac.unusableFuelL : 0;
     // Quantité embarquée inutilisable comprise : plafond = capacité totale du réservoir.
@@ -447,7 +447,9 @@ function _render(body, ac, isFr) {
     _recalc(body, ac, isFr);
     const req = _requiredFuel();
     if (req) {
-        const fl2 = _num(body.querySelector('#wb-fuel-l')?.value);
+        const flPrincipal = _num(body.querySelector('#wb-fuel-l')?.value);
+        const auxL = carburantAuxiliaireL(wb, resolveLoads(ac.id, state._lastNavPlan?.plan).masses);
+        const fl2 = isFinite(flPrincipal) || auxL > 0 ? _r1((isFinite(flPrincipal) ? flPrincipal : 0) + auxL) : flPrincipal;
         const under = !(isFinite(fl2) && fl2 + 0.05 >= req.totalL);
         if (under) {
             const plan = state._lastNavPlan?.plan;
@@ -529,16 +531,18 @@ function _recalc(body, ac, isFr, edited = null) {
         if (!name) return;
         let v = _num(inp.value);
         const max = _num(inp.dataset.max);
-        const maxU = max > 0 ? massFromKg(max, u.mass) : 0;
+        const enLitres = inp.dataset.litres === '1';
+        const unite = enLitres ? 'L' : u.mass;
+        const maxU = max > 0 ? (enLitres ? litresDepuisKg(max, wb) : massFromKg(max, u.mass)) : 0;
         if (maxU > 0 && isFinite(v) && v > maxU + 1e-9) {
             v = Math.floor(maxU * 10) / 10;
             inp.value = String(v);
             _flashClamped(inp);
             _noteClamp(body, isFr
-                ? `${name} limité à ${v} ${u.mass} : maximum du poste dans la fiche avion.`
-                : `${name} limited to ${v} ${u.mass}: station maximum in the aircraft sheet.`);
+                ? `${name} limité à ${v} ${unite} : maximum du poste dans la fiche avion.`
+                : `${name} limited to ${v} ${unite}: station maximum in the aircraft sheet.`);
         }
-        if (isFinite(v) && v > 0) loads.masses[name] = massToKg(v, u.mass);
+        if (isFinite(v) && v > 0) loads.masses[name] = enLitres ? kgDepuisLitres(v, wb) : massToKg(v, u.mass);
         inp.classList.remove('wb-over');
     });
     if (body._planDef) {
@@ -567,11 +571,12 @@ function _recalc(body, ac, isFr, edited = null) {
         tankIns.forEach(inp => { const v = _num(inp.value); loads.tanksL[inp.dataset.tank] = (isFinite(v) && v > 0) ? v : 0; });
     }
     fl = loads.fuelL;
+    const embarqueL = loads.fuelL + carburantAuxiliaireL(wb, loads.masses);
     if (fuelIn) {
         const maxL = _num(fuelIn.dataset.max);
         fuelIn.classList.toggle('wb-over', maxL > 0 && isFinite(fl) && fl > maxL + 1e-9);
         const req = _requiredFuel();
-        const under = !!req && loads.fuelL + 0.05 < req.totalL;
+        const under = !!req && embarqueL + 0.05 < req.totalL;
         fuelIn.classList.toggle('wb-under', under);
         if (!under) body.querySelector('#wb-fuel-short')?.remove();
         const devisEl = body.querySelector('#wb-local-devis');
@@ -686,6 +691,9 @@ function _recalc(body, ac, isFr, edited = null) {
         }
         for (const st of calc.stops) {
             if (!st.point.inside) reasons.push(`${isFr ? 'étape' : 'stop'} ${escapeHtml(st.icao)} ${isFr ? 'hors enveloppe' : 'out of envelope'}`);
+        }
+        if (!calc.ordreConsoOk && !reasons.length) {
+            reasons.push(isFr ? 'hors enveloppe en cours de vol selon le réservoir vidé en premier' : 'out of envelope in flight depending on which tank is emptied first');
         }
         vEl.className = 'wb-verdict danger';
         vEl.innerHTML = `${isFr ? 'HORS LIMITES' : 'OUT OF LIMITS'} — ${reasons.join(' · ')}`;

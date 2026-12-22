@@ -85,6 +85,14 @@ export function fichesProches(f, db = AIRCRAFT_DB, max = 4) {
     for (const ac of db) {
         const t = normImmat(ac.type);
         let note = 0;
+        if (ac.immat) {
+            const lus = ac.immat.modeles.map(normImmat).filter(m => modele.includes(m));
+            if (lus.length && (!ac.immat.oaci || ac.immat.oaci === f.type) && !(ac.immat.sauf || []).some(m => modele.includes(normImmat(m)))) {
+                note += 10 + Math.max(...lus.map(m => m.length)) / 10;
+            }
+            if (note > 0) notes.push({ ac, note });
+            continue;
+        }
         if (t.length >= 3 && modele.includes(t)) note += 4 + t.length / 10;
         if (t === type) note += 3;
         if (famille.has(t)) note += 2;

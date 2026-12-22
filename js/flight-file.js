@@ -2,7 +2,7 @@ import { state, escapeHtml, defilement } from './core.js';
 import { signalerModuleIndisponible, chargerModule } from './bandeaux.js';
 import { makeCollapsible, allerAuPanneau } from './collapsible.js';
 import { getActiveAircraft } from './aircraft-fleet.js';
-import { computeWb, resolveLoads, stopBurnsL } from './wb-core.js';
+import { computeWb, resolveLoads, stopBurnsL, carburantAuxiliaireL } from './wb-core.js';
 import { evaluateTakeoffPerformance, evaluateLandingPerformance, evaluateLandingAtDestination, stopoverIcaos } from './takeoff-performance.js';
 import { getCurrentNotams, getLastNotamFetchTs, getSelectedNotams } from './notam.js';
 import { hasVac, openVac, getVacConsultedTs } from './vac-viewer.js';
@@ -101,7 +101,8 @@ export async function collectFileInputs() {
         vac.push({ icao: f, hasVac: await hasVac(f), consulted: !!vu && Date.now() - vu < VAC_CONSULTEE_MS });
     }
     const loads = resolveLoads(ac.id);
-    const fuelOnBoard = loads.fuelL > 0 ? loads.fuelL : null;
+    const embarqueL = Math.round((loads.fuelL + carburantAuxiliaireL(ac.wb, loads.masses)) * 10) / 10;
+    const fuelOnBoard = embarqueL > 0 ? embarqueL : null;
     let fuelRequired = null;
     let fuelParts = null;
     if (mode === 'nav') {

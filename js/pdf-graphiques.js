@@ -1,4 +1,5 @@
 import { chartTopFt, chartStepFt, flightProfilePoints } from './route-elevation.js';
+import { litresDepuisKg } from './wb-core.js';
 import { PAGE, INK, MUTED, LINE, BANDL, BLUE, AMBER, GREEN, REDTX, ORANGE_BG, ORANGE, AMBER_LN, PLOT_BG, SIV_MAP_LN, TRACE_VOL, SIV_TX, SZ, ROW_H, _setInk, _wrap, _trunc, _footer, _cell, _section } from './pdf-commun.js';
 
 const PLANE_ICON_PTS = [
@@ -186,7 +187,7 @@ export function _drawCentroPage(doc, c) {
     rows.forEach((r, i) => {
         const base = headBot + i * RH + RH - 3;
         const name = r.empty ? (fr ? 'Masse à vide' : 'Empty weight')
-            : (r.fuel ? `${r.name} (${c.fuelL} L)` : r.name);
+            : (r.fuel ? `${r.name} (${c.fuelL} L)` : r.reservoir ? `${r.name} (${litresDepuisKg(r.massKg, c.wb)} L)` : r.name);
         doc.setFont('helvetica', r.empty ? 'bold' : 'normal'); doc.setFontSize(RH > 10 ? 7.5 : 7);
         _setInk(doc, r.empty ? INK : MUTED);
         doc.text(_trunc(doc, name, 245), L + 1.5, base);
@@ -208,13 +209,15 @@ export function _drawCentroPage(doc, c) {
     doc.text(fmtM(c.calc.takeoff.massKg), CX.mass, totBase);
     doc.text(th((u.mass === 'lbs' ? c.calc.takeoff.massKg * WB_LB_PER_KG : c.calc.takeoff.massKg)
         * (c.calc.takeoff.cgMm / WB_MM_PER_ARM[u.arm])), CX.mom, totBase);
-    if (c.fuelL > 0 && c.burnL > 0) {
+    const _r1l = (v) => Math.round(v * 10) / 10;
+    const embarqueL = c.fuelL + (c.auxL || 0);
+    if (embarqueL > 0 && c.burnL > 0) {
         doc.setFont('courier', 'normal'); doc.setFontSize(6.5); _setInk(doc, MUTED);
         const bk = u.mass === 'lbs'
             ? th(c.calc.burnKg * WB_LB_PER_KG)
             : (c.calc.burnKg < 100 ? c.calc.burnKg.toFixed(1).replace('.', ',') : th(c.calc.burnKg));
-        doc.text(fr ? `Essence consommée estimée (plan de nav) : ${c.burnL} L · ${bk} ${u.mass} — carburant à l'arrivée : ${Math.max(0, c.fuelL - c.burnL)} L`
-                    : `Estimated fuel burned (nav plan): ${c.burnL} L · ${bk} ${u.mass} — fuel at landing: ${Math.max(0, c.fuelL - c.burnL)} L`,
+        doc.text(fr ? `Essence consommée estimée (plan de nav) : ${c.burnL} L · ${bk} ${u.mass} — carburant à l'arrivée : ${Math.max(0, _r1l(embarqueL - c.burnL))} L`
+                    : `Estimated fuel burned (nav plan): ${c.burnL} L · ${bk} ${u.mass} — fuel at landing: ${Math.max(0, _r1l(embarqueL - c.burnL))} L`,
             L + 1.5, totBase + 11);
     }
     y = totBase + 18;
