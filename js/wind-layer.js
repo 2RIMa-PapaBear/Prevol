@@ -1,13 +1,12 @@
 import { state } from './core.js';
-import { getWindAtAltitude, fetchWindsAloftMulti } from './winds-aloft.js';
-import { escapeHtml } from './core.js';
+import { getWindAtAltitude, fetchWindsAloftMulti, pointsACharger } from './winds-aloft.js';
+import { delaiBudget, dessinerBarbule, grilleVent } from './barbules.js';
 
-const GRID_CELLS = 9;
-const GRID_MIN_CELLS = 6;
-const MAX_POINTS = 96;
-const _color = (kt) => kt < 10 ? '#94A3B8' : kt < 20 ? '#4ADE80' : kt < 30 ? '#F59E0B' : '#EF4444';
+const PANNEAU = 'vent-barbules';
+const COUT_POINT = 1.2;
+const REPRISE_MS = 30e3;
 let _manualAltFt = 2000;
-// En mode nav, les flèches suivent l'altitude de croisière du plan. Un choix dans la liste n'est qu'un réglage
+// En mode nav, les barbules suivent l'altitude de croisière du plan. Un choix dans la liste n'est qu'un réglage
 // d'affichage : il ne réécrit plus l'altitude de croisière (audit du 06/12/2026) et vaut tant que la croisière
 // du plan ne change pas.
 let _choixNav = null;
@@ -29,26 +28,10 @@ export function setWindLayerAltFt(altFt, { rerender = null } = {}) {
     _choixNav = croisiere != null ? { altFt: _manualAltFt, croisiere } : null;
     rerender?.();
 }
-export function buildWindGrid(minLat, minLon, maxLat, maxLon, cells = GRID_CELLS, maxPoints = MAX_POINTS) {
-    const spanLat = Math.max(0.05, maxLat - minLat);
-    const spanLon = Math.max(0.05, maxLon - minLon);
-    const stepDeg = Math.max(spanLat, spanLon) / Math.max(2, cells);
-    const nLat = Math.max(GRID_MIN_CELLS, Math.min(cells + 1, Math.round(spanLat / stepDeg) + 1));
-    const nLon = Math.max(GRID_MIN_CELLS, Math.min(Math.floor(maxPoints / nLat), Math.round(spanLon / stepDeg) + 1));
-    const pts = [];
-    for (let i = 0; i < nLat; i++) {
-        const lat = +(minLat + (spanLat * i) / (nLat - 1)).toFixed(3);
-        for (let j = 0; j < nLon; j++) {
-            pts.push({ lat, lon: +(minLon + (spanLon * j) / (nLon - 1)).toFixed(3) });
-            if (pts.length >= maxPoints) return pts;
-        }
-    }
-    return pts;
-}
 export async function fetchWindGrid(pts, altFt) {
     if (!Array.isArray(pts) || !pts.length) return null;
     try {
-        const arr = await fetchWindsAloftMulti(pts);
+        const arr = await fetchWindsAloftMulti(pts, undefined, { altFt });
         if (!arr) return null;
         const out = [];
         arr.forEach((winds, i) => {
@@ -75,6 +58,36 @@ export function signalerIndispo(group, texte) {
     group.appendChild(s);
     setTimeout(() => s.remove(), 6000);
 }
+export function suiteChargement(delai, recus, attendus, isFr) {
+    if (!delai && recus >= attendus) return null;
+    const attente = delai || REPRISE_MS, s = Math.ceil(attente / 1000);
+    if (delai) return { attente, message: isFr ? `Vent complété dans ${s} s` : `Wind completed in ${s} s` };
+    const etat = recus ? (isFr ? 'Vent incomplet' : 'Wind incomplete') : (isFr ? 'Vent indisponible' : 'Wind unavailable');
+    return { attente, message: isFr ? `${etat}, nouvel essai dans ${s} s` : `${etat}, retrying in ${s} s` };
+}
+function creerCoucheBarbules(map) {
+    if (!map.getPane(PANNEAU)) {
+        const panneau = map.createPane(PANNEAU, map.getPane('norotatePane'));
+        panneau.style.zIndex = 610;
+        panneau.style.pointerEvents = 'none';
+    }
+    const toile = L.DomUtil.create('canvas', 'leaflet-zoom-hide', map.getPane(PANNEAU));
+    let vents = [];
+    function peindre() {
+        const { x: largeur, y: hauteur } = map.getSize(), finesse = window.devicePixelRatio || 1;
+        toile.width = Math.round(largeur * finesse);
+        toile.height = Math.round(hauteur * finesse);
+        toile.style.width = `${largeur}px`;
+        toile.style.height = `${hauteur}px`;
+        L.DomUtil.setPosition(toile, L.DomUtil.getPosition(map.getPane('mapPane')).multiplyBy(-1));
+        const ctx = toile.getContext('2d'), cap = map.getBearing?.() || 0;
+        ctx.scale(finesse, finesse);
+        for (const v of vents) dessinerBarbule(ctx, { ...v, ...map.latLngToContainerPoint([v.lat, v.lon]) }, cap);
+    }
+    const suivre = () => { if (vents.length) peindre(); };
+    map.on('moveend zoomend resize rotate', suivre);
+    return { montrer(nouveaux) { vents = nouveaux; peindre(); } };
+}
 export function mountWindLayer(map, bar, reglages = bar) {
     if (!map || !bar || bar.querySelector('.wind-layer-btn')) return;
     const isFr = state.lang === 'fr';
@@ -83,7 +96,7 @@ export function mountWindLayer(map, bar, reglages = bar) {
     const group = document.createElement('div');
     group.className = 'precip-control-group';
     group.innerHTML = `
-        <button class="precip-toggle wind-layer-btn" aria-pressed="false" title="${isFr ? 'Vent — flèches à l\u2019altitude choisie sous les boutons' : 'Wind — arrows at the altitude chosen below the buttons'}">
+        <button class="precip-toggle wind-layer-btn" aria-pressed="false" title="${isFr ? 'Vent en barbules à l\u2019altitude choisie sous les boutons : demi-barbule 5 kt, barbule 10 kt, fanion 50 kt' : 'Wind barbs at the altitude chosen below the buttons: half barb 5 kt, full barb 10 kt, pennant 50 kt'}">
             <i data-lucide="wind" style="width:14px;height:14px;"></i>
             <span class="wind-layer-label">${isFr ? 'Vent' : 'Wind'}</span>
         </button>`;
@@ -94,7 +107,7 @@ export function mountWindLayer(map, bar, reglages = bar) {
     options.hidden = true;
     options.innerHTML = `
         <span class="map-options-titre">${isFr ? 'Vent' : 'Wind'}</span>
-        <select class="wind-alt-select" title="${isFr ? 'Altitude (ft)' : 'Altitude (ft)'}" aria-label="${isFr ? 'Altitude des flèches' : 'Arrow altitude'}">
+        <select class="wind-alt-select" title="${isFr ? 'Altitude (ft)' : 'Altitude (ft)'}" aria-label="${isFr ? 'Altitude du vent' : 'Wind altitude'}">
             ${ALTS.map(a => `<option value="${a}">${a}</option>`).join('')}
         </select>
         <span>ft</span>`;
@@ -104,8 +117,8 @@ export function mountWindLayer(map, bar, reglages = bar) {
 
     const btn = group.querySelector('.wind-layer-btn');
     const altSelect = options.querySelector('.wind-alt-select');
-    let layerGroup = null;
-    let epoch = 0;
+    const couche = creerCoucheBarbules(map);
+    let epoch = 0, altAffichee = null, _moveTimer = null, demandes = [];
 
     async function refresh() {
         const myEpoch = ++epoch;
@@ -117,31 +130,23 @@ export function mountWindLayer(map, bar, reglages = bar) {
         }
         if (btn.getAttribute('aria-pressed') !== 'true') return;
 
-        layerGroup?.remove();
-        layerGroup = L.layerGroup().addTo(map);
-
+        if (altFt !== altAffichee) couche.montrer([]);
         const b = map.getBounds();
-        const pts = buildWindGrid(b.getSouth(), b.getWest(), b.getNorth(), b.getEast());
+        const pts = grilleVent({ sud: b.getSouth(), ouest: b.getWest(), nord: b.getNorth(), est: b.getEast() }, map.getZoom());
         if (!pts.length) return;
-        const results = await fetchWindGrid(pts, altFt);
+        const manquants = pointsACharger(pts, altFt), maintenant = Date.now();
+        const cout = new Set(manquants.map(p => `${p.lat.toFixed(1)},${p.lon.toFixed(1)}`)).size * COUT_POINT;
+        const delai = cout ? delaiBudget(demandes, cout, maintenant) : 0;
+        if (cout && !delai) demandes = [...demandes.filter(d => maintenant - d.ms < 60e3), { ms: maintenant, cout }];
+        const results = await fetchWindGrid(delai ? pts.filter(p => !manquants.includes(p)) : pts, altFt);
         if (myEpoch !== epoch) return;
-        if (!results) {
-            signalerIndispo(reglages, isFr ? 'Vent indisponible' : 'Wind unavailable');
-            return;
-        }
-
-        for (const r of results) {
-            const toward = (r.dir + 180) % 360;
-            const col = _color(r.speedKt);
-            const icon = L.divIcon({
-                className: 'wind-arrow-wrap',
-                html: `<div class="wind-arrow" style="transform: rotate(${toward}deg); border-bottom-color:${col};">
-                       </div><span class="wind-arrow-kt" style="color:${col};">${r.speedKt}</span>`,
-                iconSize: [32, 32],
-                iconAnchor: [16, 16],
-            });
-            L.marker([r.lat, r.lon], { icon, interactive: false, keyboard: false }).addTo(layerGroup);
-        }
+        altAffichee = altFt;
+        couche.montrer(results || []);
+        const suite = suiteChargement(delai, results?.length ?? 0, pts.length, isFr);
+        if (!suite) return;
+        signalerIndispo(reglages, suite.message);
+        clearTimeout(_moveTimer);
+        _moveTimer = setTimeout(refresh, suite.attente);
     }
     altSelect?.addEventListener('change', () => {
         setWindLayerAltFt(parseInt(altSelect.value, 10), { rerender: refresh });
@@ -149,7 +154,6 @@ export function mountWindLayer(map, bar, reglages = bar) {
     if (typeof document !== 'undefined') {
         document.addEventListener('windlayer:plan-alt', refresh);
     }
-    let _moveTimer = null;
     const onMoveEnd = () => {
         if (btn.getAttribute('aria-pressed') !== 'true') return;
         clearTimeout(_moveTimer);
@@ -167,8 +171,7 @@ export function mountWindLayer(map, bar, reglages = bar) {
             refresh();
         } else {
             epoch++;
-            layerGroup?.remove();
-            layerGroup = null;
+            couche.montrer([]);
         }
     });
 }

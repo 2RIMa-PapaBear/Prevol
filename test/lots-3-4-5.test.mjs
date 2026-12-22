@@ -179,7 +179,7 @@ describe('Plan de vol : calcul à l\'heure de départ', async () => {
             const hourly = { time: [] };
             const force = [], dir = [];
             for (let h = 0; h < 48; h++) { hourly.time.push(new Date(j0 + h * 3600000).toISOString().slice(0, 16)); force.push(h * 1.852); dir.push(270); }
-            for (const p of [1000, 975, 950, 925, 900, 850, 800, 700]) { hourly[`windspeed_${p}hPa`] = force; hourly[`winddirection_${p}hPa`] = dir; }
+            for (const p of [1000, 950, 925, 900, 850, 800, 700]) { hourly[`windspeed_${p}hPa`] = force; hourly[`winddirection_${p}hPa`] = dir; }
             return { ok: true, status: 200, json: async () => (n > 1 ? Array(n).fill({ hourly }) : { hourly }) };
         };
         try {
@@ -204,7 +204,7 @@ describe('Plan de vol : calcul à l\'heure de départ', async () => {
             const n = s.match(/latitude=([^&]+)/)[1].split(',').length;
             const hourly = { time: [] };
             for (let h = 0; h < 48; h++) hourly.time.push(new Date(j0 + h * 3600000).toISOString().slice(0, 16));
-            for (const p of [1000, 975, 950, 925, 900, 850, 800, 700]) { hourly[`windspeed_${p}hPa`] = Array(48).fill(0); hourly[`winddirection_${p}hPa`] = Array(48).fill(0); }
+            for (const p of [1000, 950, 925, 900, 850, 800, 700]) { hourly[`windspeed_${p}hPa`] = Array(48).fill(0); hourly[`winddirection_${p}hPa`] = Array(48).fill(0); }
             return { ok: true, status: 200, json: async () => (n > 1 ? Array(n).fill({ hourly }) : { hourly }) };
         };
         try {

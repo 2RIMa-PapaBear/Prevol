@@ -311,10 +311,11 @@ header.card {
 #lbl-info { font-weight: 400; color: var(--bleu-200); margin-top: 6px; display: block; font-size: 0.9rem; border-top: 1px solid transparent; padding-top: 8px;}
 
 .metar-dashboard { display: none; grid-template-columns: minmax(0, 1fr) 230px; gap: var(--sp-3); width: 100%; margin-top: 16px; }
-.metar-dashboard :is(#go-nogo-banner, #vent-mesure, #vent-prevu) { grid-column: 1 / -1; }
-.metar-dashboard :is(#go-nogo-banner, #vent-mesure, #vent-prevu, #flight-cat-badge) { min-height: 0; }
-.metar-dashboard .vent-station { display: flex; flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: flex-start; gap: var(--sp-1) var(--sp-3); text-align: left; }
-.metar-dashboard .vent-station[hidden] { display: none; }
+.metar-dashboard :is(#go-nogo-banner, #vent-mesure) { grid-column: 1 / -1; }
+.metar-dashboard :is(#go-nogo-banner, #vent-mesure, #flight-cat-badge) { min-height: 0; }
+.dashboard-cell.vent-station { display: flex; flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: flex-start; gap: var(--sp-1) var(--sp-3); text-align: left; }
+.dashboard-cell.vent-station[hidden], .metar-dashboard:not(.visible) ~ #vent-prevu { display: none; }
+#vent-prevu { min-height: 0; margin-top: 16px; }
 .vent-prevu-liste { flex: 1 0 100%; display: grid; grid-template-columns: repeat(auto-fit, minmax(84px, 1fr)); gap: var(--sp-2); margin: 0; padding: 0; list-style: none; }
 .vent-prevu-liste li { display: flex; flex-direction: column; font-family: 'DM Mono', monospace; font-size: var(--fs-legende); }
 .vent-prevu-heure { color: var(--text-muted); }
@@ -323,7 +324,7 @@ header.card {
 .vent-station-valeur { font-family: 'DM Mono', monospace; font-size: var(--fs-sous); font-weight: 600; }
 .vent-station-source { font-size: var(--fs-legende); color: var(--text-muted); }
 .metar-dashboard.visible { display: grid; }
-.metar-dashboard.db-attente, .decrypted-widgets.db-attente { visibility: hidden; }
+.metar-dashboard.db-attente, .decrypted-widgets.db-attente, .metar-dashboard.db-attente ~ #vent-prevu { visibility: hidden; }
 body.attente-meteo :is(.editor-container, .info-bar, #lbl-warning, #main-content) { visibility: hidden; }
 .dashboard-cell { background: var(--inner-bg); border: 1px solid var(--border-color); border-radius: var(--radius-md); padding: 12px; min-height: 200px; display: flex; flex-direction: column; }
 .dash-title { font-size: var(--fs-legende); color: var(--text-muted); font-weight: 600; margin-bottom: 8px; }
@@ -484,8 +485,8 @@ html.theme-light .widget-pill.icing-descent { background: #F5DFD2; color: #92400
    le fond teinté suffit à les grouper. */
 @media (max-width: 600px) {
     .metar-dashboard.visible { grid-template-columns: minmax(0, 1fr); gap: var(--sp-2); }
-    .metar-dashboard :is(#go-nogo-banner, #vent-mesure, #vent-prevu) { grid-column: 1 / -1; }
-    .metar-dashboard .dashboard-cell { min-height: 0; padding: var(--sp-2); }
+    .metar-dashboard :is(#go-nogo-banner, #vent-mesure) { grid-column: 1 / -1; }
+    .metar-dashboard .dashboard-cell, #vent-prevu { min-height: 0; padding: var(--sp-2); }
     #wind-compass-container svg { filter: none; }
     #flight-cat-badge { justify-content: center; border-color: transparent !important; }
     #flight-cat-badge .vfr-cat { font-size: var(--fs-valeur) !important; overflow-wrap: anywhere; }
@@ -3782,25 +3783,6 @@ html.theme-light .data-age-badge.age-old   { color: var(--c-bad); background: rg
 .ff-tile-detail { color: var(--text-color); line-height: 1.5; display: flex; flex-direction: column; gap: 3px; }
 @media (max-width: 800px) { .ff-grid { grid-template-columns: 1fr 1fr; } }
 @media (max-width: 520px) { .ff-grid { grid-template-columns: 1fr; } }
-.wind-arrow-wrap { background: none; border: none; }
-.wind-arrow {
-    position: absolute; left: 50%; top: 50%;
-    width: 0; height: 0;
-    margin-left: -6px; margin-top: -12px;
-    border-left: 6px solid transparent;
-    border-right: 6px solid transparent;
-    border-bottom: 19px solid currentColor;
-    filter: drop-shadow(1px 0 0 rgb(var(--rgb-noir) / 0.85)) drop-shadow(-1px 0 0 rgb(var(--rgb-noir) / 0.85))
-            drop-shadow(0 1px 0 rgb(var(--rgb-noir) / 0.85)) drop-shadow(0 -1px 0 rgb(var(--rgb-noir) / 0.85));
-}
-.wind-arrow-kt {
-    position: absolute; left: 50%; top: 50%;
-    transform: translate(10px, 9px);
-    font: 700 var(--fs-legende) 'DM Mono', monospace;
-    text-shadow: 1px 0 0 rgb(var(--rgb-noir) / 0.8), -1px 0 0 rgb(var(--rgb-noir) / 0.8),
-                 0 1px 0 rgb(var(--rgb-noir) / 0.8), 0 -1px 0 rgb(var(--rgb-noir) / 0.8);
-    pointer-events: none;
-}
 .temsi-panel {
     position: absolute; top: 52px; right: 10px; z-index: 1150;
     width: min(560px, calc(100% - 20px)); max-height: calc(100% - 70px);

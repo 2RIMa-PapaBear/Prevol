@@ -81,6 +81,7 @@ const PRECACHE = [
     'js/azba.js',
     'js/ballon.js',
     'js/bandeaux.js',
+    'js/barbules.js',
     'js/briefing-nav.js',
     'js/canal-test.js',
     'js/carb-icing-chart.js',

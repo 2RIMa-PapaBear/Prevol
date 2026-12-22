@@ -21,6 +21,8 @@ test('demande : 6 h en UTC depuis l’heure ronde, en nœuds, adresse stable dan
     assert.equal(P.urlVentPrevu(47.48222, -3.1, T + 30 * MIN), url);
     assert.equal(P.dansDomaineArome(47.5, -3), true);
     assert.equal(P.dansDomaineArome(28.4, -16.5), false);
+    for (const [lat, lon] of [[37.5, 0], [55.4, 0], [47, -12], [47, 16]]) assert.equal(P.dansDomaineArome(lat, lon), true, `${lat} ${lon}`);
+    for (const [lat, lon] of [[37.4, 0], [55.5, 0], [47, -12.1], [47, 16.1]]) assert.equal(P.dansDomaineArome(lat, lon), false, `${lat} ${lon}`);
     assert.equal(P.dansDomaineArome(null, null), false);
 });
 
@@ -98,4 +100,11 @@ test('R162 : verdict jamais amélioré ni rendu NO-GO par la prévision', () => 
         Object.assign(state, avant);
         if (documentAvant === undefined) delete globalThis.document; else globalThis.document = documentAvant;
     }
+});
+
+test('page : le vent prévu est entre la ligne Givrage et le message METAR, et suit l’affichage du briefing', async () => {
+    const { readFileSync } = await import('node:fs');
+    const lire = (f) => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
+    assert.match(lire('index.html'), /id="widget-icing"[^>]*><\/div>\s*<\/div>\s*<section id="vent-prevu"[^>]*hidden><\/section>\s*<div class="editor-container">/);
+    assert.match(lire('css/style.css'), /\.metar-dashboard:not\(\.visible\) ~ #vent-prevu \{ display: none; \}/);
 });

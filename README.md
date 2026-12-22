@@ -419,6 +419,9 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 ## Journal des versions
 <!-- Journal régénéré automatiquement par scripts/update-docs.mjs à chaque `npm run pub`. -->
 <!-- debut journal -->
+- **2026-12-22** — Vent de la carte en barbules, vent AROME sur la carte et dans le log de nav, vent prévu au-dessus du METAR
+- **2026-12-22** — AIRAC: fréquences eAIP + sup AIP (2026-12-22)
+- **2026-12-22** — Nouveau guide : Choisir un terrain de dégagement
 - **2026-12-22** — Nuages AROME sur la carte à l'heure du radar, boutons et légende de la carte réorganisés, radar tenu à jour
 - **2026-12-22** — Annonce de la semaine : vent mesuré et vent prévu sur les terrains sans METAR
 - **2026-12-22** — Vent mesuré par Météo-France et vent prévu par AROME sur les terrains sans METAR, origine du METAR sur la rose
@@ -431,11 +434,8 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 - **2026-12-21** — Météo de l'accueil : une liste de METAR périmée n'est plus gardée en cache
 - **2026-12-21** — Lighthouse : 60 minutes pour mesurer les 63 pages, anglais compris
 - **2026-12-21** — Mentions légales et confidentialité en anglais : le lien vers l'adresse de contact ouvre la messagerie
-- **2026-12-21** — Mentions légales et confidentialité : adresse de contact contact@prevol-vfr.fr
-- **2026-12-21** — Relecture : légendes des captures, notice anglaise, étape « carburant » en anglais
-- **2026-12-21** — Accueil : les guides rangés sur la ligne de temps de la préparation
 <!-- fin journal -->
-<!-- docs:lastSha=7d69cd61da34aa7f5b566fc1f43659654d435592 -->
+<!-- docs:lastSha=1816e6fe3935ba1930f158b62e5828a6c8be93e7 -->
 
 
 

@@ -116,7 +116,7 @@
 <p>A label under the wind on the rose then recalls where the message comes from, for example "METAR LFRV, 21 NM".</p>
 <h4>Measured and forecast wind, at an airfield without a METAR</h4>
 <p>When a Météo-France station is close to the airfield, a banner gives the wind it measures, with its distance and the UTC time of the measurement. Up to 5 km it is the measured wind; from 5 to 10 km, or if the elevation differs by more than 100 m, it is the "wind in the area". A measurement more than 30 minutes old is not shown. These are raw measurements: look at the windsock before you go.</p>
-<p>Below it, the forecast wind for the next hours comes from the Météo-France AROME model, and each box gives the maximum of its hour. It is a model forecast, which may differ from the actual wind.</p>
+<p>Between the Icing row and the METAR message, the forecast wind for the next hours comes from the Météo-France AROME model, and each box gives the maximum of its hour. It is a model forecast, which may differ from the actual wind.</p>
 <p>With a METAR on screen, a measured or forecast wind too strong for your minima or for the aircraft adds a CAUTION to the verdict. It never gives a GO or a NO-GO.</p>
 <h3>Raw message editor</h3>
 <p>The editor area shows the raw METAR or TAF in colour, below the verdict and the tiles. You can edit the message: the display follows at once.</p>
@@ -371,6 +371,8 @@
 <p>Published altitudes are written along the sections ("1000 ft MIN / 1500 ft MAX") or beside the point concerned. When they depend on the date, as in the Forêts national park, the date of the flight is used. The routes show automatically from zoom 9; below that, tick "VFR routes". A click gives the sections and their status.</p>
 <h4>Wind, TEMSI, fronts and SIGMET</h4>
 <p>Wind and SIGMET draw on the map; the wind altitude is chosen below the buttons. TEMSI opens the Météo-France TEMSI and WINTEM charts, Fronts its fronts and isobars charts.</p>
+<p>The wind is shown as wind barbs, as on a WINTEM chart: the staff points to where the wind comes from, a half barb is 5 kt, a full barb 10 kt, a pennant 50 kt, and a circle a calm wind. The speed is written beside it; the colour goes from grey (below 10 kt) to green, orange (20 kt) then red (30 kt).</p>
+<p>The map and the navigation log use the same wind: the Météo-France AROME model over France and its neighbours, another model elsewhere, French overseas territories included. If you change altitude or area often, "Wind completed in 34 s" tells you that the rest will come by itself.</p>
 <h4>Clicking a nearby airfield</h4>
 <p>The popup shows its decoded METAR (wind, visibility, ceiling, temperature and dew point, QNH) and offers to load that airfield. In Navigation mode you can also set it as departure or destination, or add it with "+ Waypoint". An airfield without a weather station works the same way: the popup then names the reporting station ("Weather from LFxx · N NM").</p>
 <h4>"Airfield" button</h4>

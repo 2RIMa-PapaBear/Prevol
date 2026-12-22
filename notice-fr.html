@@ -116,7 +116,7 @@
 <p>Sous le vent de la rose, une mention rappelle alors d'où vient le message, par exemple « METAR LFRV, 21 NM ».</p>
 <h4>Vent mesuré et vent prévu, sur un terrain sans METAR</h4>
 <p>Quand une station de Météo-France se trouve près du terrain, un bandeau donne le vent qu'elle mesure, avec sa distance et l'heure UTC de la mesure. Jusqu'à 5 km, c'est le vent mesuré ; de 5 à 10 km, ou si l'altitude diffère de plus de 100 m, c'est le « vent aux environs ». Une mesure de plus de 30 minutes n'est pas affichée. Ces mesures sont brutes : regardez la manche à air avant de partir.</p>
-<p>Dessous, le vent prévu heure par heure pour les prochaines heures vient du modèle AROME de Météo-France, et chaque case en donne le maximum. C'est une prévision de modèle, qui peut s'écarter du vent réel.</p>
+<p>Entre la ligne Givrage et le message METAR, le vent prévu heure par heure pour les prochaines heures vient du modèle AROME de Météo-France, et chaque case en donne le maximum. C'est une prévision de modèle, qui peut s'écarter du vent réel.</p>
 <p>Avec un METAR à l'écran, un vent mesuré ou prévu trop fort pour vos minima ou pour l'avion ajoute une PRUDENCE au verdict. Il ne donne jamais un GO ni un NO-GO.</p>
 <h3>Éditeur de message brut</h3>
 <p>La zone d'édition affiche le METAR ou le TAF brut en couleurs, sous le verdict et les tuiles. Vous pouvez modifier le message : l'affichage suit aussitôt.</p>
@@ -371,6 +371,8 @@
 <p>Les altitudes publiées s'écrivent le long des tronçons (« 1 000 ft MIN / 1 500 ft MAX ») ou à côté du point concerné. Quand elles dépendent de la date, comme au parc national de Forêts, c'est la date du vol qui compte. Les itinéraires s'affichent d'office à partir du zoom 9 ; en dessous, cochez « Itinéraires VFR ». Un clic donne les tronçons et leur statut.</p>
 <h4>Vent, TEMSI, fronts et SIGMET</h4>
 <p>Vent et SIGMET dessinent sur la carte ; l'altitude du vent se choisit sous les boutons. TEMSI ouvre les cartes TEMSI et WINTEM de Météo-France, Fronts ses cartes des fronts et des isobares.</p>
+<p>Le vent se lit en barbules, comme sur une carte WINTEM : la hampe pointe vers l'endroit d'où vient le vent, une demi-barbule vaut 5 kt, une barbule 10 kt, un fanion 50 kt, et un cercle un vent calme. La vitesse est écrite à côté ; la couleur passe du gris (moins de 10 kt) au vert, à l'orange (20 kt) puis au rouge (30 kt).</p>
+<p>La carte et le log de nav prennent le même vent : le modèle AROME de Météo-France sur la France et ses voisins, un autre modèle ailleurs, outre-mer compris. Si vous changez souvent d'altitude ou de zone, « Vent complété dans 34 s » vous prévient que la suite arrive seule.</p>
 <h4>Clic sur un terrain voisin</h4>
 <p>La bulle montre son METAR décodé (vent, visibilité, plafond, température et point de rosée, QNH) et propose de charger ce terrain. En mode Navigation, vous pouvez aussi le définir comme départ ou comme destination, ou l'ajouter avec « + Waypoint ». Un terrain sans station météo s'utilise de la même façon : la bulle nomme alors la station observée (« Météo de LFxx · N NM »).</p>
 <h4>Bouton « Terrain »</h4>

@@ -1,13 +1,36 @@
 import { fetchOpenMeteo } from './core.js';
+import { dansDomaineArome } from './vent-prevu.js';
 
 const ENDPOINT = 'https://api.open-meteo.com/v1/forecast';
-const LEVELS_HPA = [1000, 975, 950, 925, 900, 850, 800, 700];
-const HPA_TO_FT = { 1000: 363, 975: 1061, 950: 1775, 925: 2503, 900: 3246, 850: 4786, 800: 6396, 700: 9880 };
+const MODELE_AROME = 'meteofrance_seamless';
+const LEVELS_HPA = [1000, 950, 925, 900, 850, 800, 700];
+const HPA_TO_FT = { 1000: 363, 950: 1775, 925: 2503, 900: 3246, 850: 4786, 800: 6396, 700: 9880 };
 const KT_PER_KMH = 1 / 1.852;
 const _cache = new Map();
 const TTL_MS = 60 * 60 * 1000;
 // Prévision horaire : 30 min d'écart en temps normal, 1 h quand le départ est juste avant la première heure.
 const ECART_VENT_MAX_MS = 90 * 60 * 1000;
+const heureUtc = (ms) => new Date(ms).toISOString().slice(0, 13) + ':00';
+
+export function parModele(points) {
+    const arome = points.filter(p => dansDomaineArome(p.lat, p.lon));
+    const autres = points.filter(p => !arome.includes(p));
+    return [{ modele: MODELE_AROME, points: arome }, { modele: null, points: autres }].filter(l => l.points.length);
+}
+export function niveauxAutour(altFt) {
+    const auDessus = LEVELS_HPA.findIndex(p => HPA_TO_FT[p] >= altFt);
+    const rang = auDessus < 0 ? LEVELS_HPA.length : auDessus;
+    const debut = Math.max(0, Math.min(rang - 2, LEVELS_HPA.length - 4));
+    return LEVELS_HPA.slice(debut, debut + 4);
+}
+function _cle(p, tMs, altFt) {
+    const niveaux = altFt == null ? '' : '|' + niveauxAutour(altFt)[0];
+    return `${p.lat.toFixed(1)},${p.lon.toFixed(1)}@${Math.floor(tMs / 3600000)}${niveaux}`;
+}
+export function pointsACharger(points, altFt) {
+    const maintenant = Date.now();
+    return points.filter(p => !(maintenant - (_cache.get(_cle(p, maintenant, altFt))?.ts ?? -Infinity) < TTL_MS));
+}
 function _targetMsFor(targetMs, idx) {
     if (Array.isArray(targetMs)) {
         const t = targetMs[idx];
@@ -40,15 +63,16 @@ function _parseWindsLocation(d, targetMs) {
     winds.sort((a, b) => a.altFt - b.altFt);
     return winds.length ? winds : null;
 }
-export async function fetchWindsAloftMulti(points, targetMs) {
+export async function fetchWindsAloftMulti(points, targetMs, { altFt = null } = {}) {
     if (!Array.isArray(points) || points.length === 0) return null;
+    const niveaux = altFt == null ? LEVELS_HPA : niveauxAutour(altFt);
 
     const out = new Array(points.length).fill(null);
     const todo = new Map();
     points.forEach((p, idx) => {
         if (p?.lat == null || p?.lon == null) return;
         const tMs = _targetMsFor(targetMs, idx);
-        const key = `${p.lat.toFixed(1)},${p.lon.toFixed(1)}@${Math.floor(tMs / 3600000)}`;
+        const key = _cle(p, tMs, altFt);
         const cached = _cache.get(key);
         if (cached && Date.now() - cached.ts < TTL_MS) { out[idx] = cached.winds; return; }
         const t = todo.get(key);
@@ -58,24 +82,27 @@ export async function fetchWindsAloftMulti(points, targetMs) {
     if (todo.size === 0) return out;
 
     try {
-        const vars = LEVELS_HPA.flatMap(p => [`windspeed_${p}hPa`, `winddirection_${p}hPa`, `geopotential_height_${p}hPa`]).join(',');
+        const vars = niveaux.flatMap(p => [`windspeed_${p}hPa`, `winddirection_${p}hPa`, `geopotential_height_${p}hPa`]).join(',');
 
         const list = [...todo.values()];
-        const url = `${ENDPOINT}?latitude=${list.map(t => t.lat).join(',')}` +
-            `&longitude=${list.map(t => t.lon).join(',')}` +
-            `&hourly=${vars}&forecast_days=2&timezone=UTC`;
+        const heures = list.map(t => Math.floor(t.targetMs / 3600e3) * 3600e3);
+        const periode = altFt == null ? 'forecast_days=2'
+            : `start_hour=${heureUtc(Math.min(...heures))}&end_hour=${heureUtc(Math.max(...heures) + 3600e3)}`;
+        await Promise.all(parModele(list).map(async ({ modele, points: lot }) => {
+            const url = `${ENDPOINT}?latitude=${lot.map(t => t.lat).join(',')}` +
+                `&longitude=${lot.map(t => t.lon).join(',')}` +
+                `&hourly=${vars}&${periode}&timezone=UTC${modele ? `&models=${modele}` : ''}`;
 
-        let data;
-        try { data = await fetchOpenMeteo(url); } catch { return out; }
-        const arr = Array.isArray(data) ? data : (data ? [data] : null);
-        if (!arr) return out;
-
-        list.forEach((t, i) => {
-            const winds = _parseWindsLocation(arr[i], t.targetMs);
-            if (!winds) return;
-            _cache.set(t.key, { winds, ts: Date.now() });
-            for (const idx of t.idxs) out[idx] = winds;
-        });
+            let data;
+            try { data = await fetchOpenMeteo(url); } catch { return; }
+            const arr = Array.isArray(data) ? data : (data ? [data] : []);
+            lot.forEach((t, i) => {
+                const winds = _parseWindsLocation(arr[i], t.targetMs);
+                if (!winds) return;
+                _cache.set(t.key, { winds, ts: Date.now() });
+                for (const idx of t.idxs) out[idx] = winds;
+            });
+        }));
         return out;
     } catch (e) {
         console.warn('Winds aloft multi fetch failed:', e.message);
