@@ -33,6 +33,11 @@ export function densityAltitude(elevationFt, qnhHpa, oatC) {
     const da = pa + 118.8 * (oatC - isaT);
     return { pa, da, isaT, oat: oatC };
 }
+export function qnhEtTemperature(parsed) {
+    const qnh = (parsed?.base?.qnh?.[0]?.val || '').match(/(\d{3,4})\s*hPa/);
+    const oat = (parsed?.base?.temp?.[0]?.val || '').match(/(-?\d+)°C/);
+    return { qnh: qnh ? parseInt(qnh[1], 10) : null, oat: oat ? parseInt(oat[1], 10) : null };
+}
 export function getPerformanceData() {
     const parsed = state.lastParsed;
     if (!parsed) return null;
@@ -49,18 +54,7 @@ export function getPerformanceData() {
     const elevationFt = Number.isFinite(siaElev) ? siaElev
         : (apt && typeof apt.elevation === 'number') ? apt.elevation
         : (Number.isFinite(memoElev) ? memoElev : null);
-    let qnh = null;
-    let oat = null;
-
-    if (parsed.base) {
-        const qnhStr = parsed.base.qnh?.[0]?.val || '';
-        const qnhMatch = qnhStr.match(/(\d{3,4})\s*hPa/);
-        if (qnhMatch) qnh = parseInt(qnhMatch[1], 10);
-        const tempStr = parsed.base.temp?.[0]?.val || '';
-        const tempMatch = tempStr.match(/(-?\d+)°C/);
-        if (tempMatch) oat = parseInt(tempMatch[1], 10);
-    }
-
+    const { qnh, oat } = qnhEtTemperature(parsed);
     if (qnh === null || oat === null) return null;
 
     return { elevationFt, qnh, oat, icao, elevUnknown: elevationFt == null };

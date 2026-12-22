@@ -4,7 +4,7 @@ import { selectBestRunway, contextePistes } from './engine.js';
 import { parseWindLoose, hasUnmeasuredCeiling, metarDataGaps } from './metar.js';
 import { analyzeWeatherAlerts, analyzeForecastAlerts, openThresholdsModal, getThresholds } from './weather.js';
 import { getAirportByICAO } from './terrains.js';
-import { getPerformanceData, densityAltitude, evaluateDensityAltitude } from './density-altitude.js';
+import { getPerformanceData, densityAltitude, evaluateDensityAltitude, qnhEtTemperature } from './density-altitude.js';
 import { computeFlightWindow } from './flight-window.js';
 import { heureReferenceVol } from './notam-hazards.js';
 import { fetchPressureTrend, evaluatePressureTrend } from './pressure-trend.js';
@@ -31,6 +31,19 @@ export function sortReasons(reasons) {
 export function verdictDesRaisons(reasons) {
     if (reasons.some(r => r.level === 'danger')) return 'NO-GO';
     return reasons.length ? 'CAUTION' : 'GO';
+}
+export function performancesNonVerifiees(parsed, icao, isFr) {
+    const { qnh, oat } = qnhEtTemperature(parsed);
+    const quoi = qnh == null && oat == null ? (isFr ? 'QNH et température absents' : 'QNH and temperature missing')
+        : qnh == null ? (isFr ? 'QNH absent' : 'QNH missing') : (isFr ? 'température absente' : 'temperature missing');
+    const cause = !parsed.isMetar
+        ? (isFr ? 'un TAF ne donne pas le QNH, consultez le METAR' : 'a TAF gives no QNH, check the METAR')
+        : qnh != null && oat != null
+        ? (isFr ? `QNH et température mesurés à ${parsed.code}, pas à ${icao}` : `QNH and temperature measured at ${parsed.code}, not at ${icao}`)
+        : (isFr ? `${quoi} du METAR` : `${quoi} from the METAR`);
+    return { level: 'caution', icon: 'thermometer-sun', text: isFr
+        ? `Densité-altitude et décollage non vérifiés — ${cause}`
+        : `Density altitude and takeoff not checked — ${cause}` };
 }
 function _currentVmc(ctx) {
     const parsed = state.lastParsed;
@@ -156,8 +169,8 @@ export function evaluateGoNoGo() {
             level: 'caution',
             icon: 'map-pin-off',
             text: isFr
-                ? `Message de la station ${parsed.code} — pistes, traversier et perfs analysés pour ${state.requestedIcao}`
-                : `Message from station ${parsed.code} — runway, crosswind and performance analysed for ${state.requestedIcao}`,
+                ? `Message de la station ${parsed.code} — pistes et traversier analysés pour ${state.requestedIcao}`
+                : `Message from station ${parsed.code} — runway and crosswind analysed for ${state.requestedIcao}`,
         });
     }
     const zoneLbl = ctx?.zone
@@ -255,6 +268,7 @@ export function evaluateGoNoGo() {
     const toResult = evaluateTakeoffPerformance(icao);
     const pisteJugee = !!toResult && toResult.level !== 'unknown';
     const perf = getPerformanceData();
+    if (!perf) reasons.push(performancesNonVerifiees(parsed, icao, isFr));
     if (perf?.elevUnknown) {
         reasons.push({ level: 'caution', icon: 'mountain', text: isFr
             ? 'Altitude du terrain inconnue — densité-altitude et distances de décollage non calculées'

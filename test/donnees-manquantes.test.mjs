@@ -21,7 +21,7 @@ const { state, memoSet, I18N } = await import('../js/core.js');
 const { analyserMETAR, analyserTAF } = await import('../js/engine.js');
 const { parseVisiToMeters } = await import('../js/metar.js');
 const { metarVisiCeiling, metarCategorie } = await import('../js/vfr-minima.js');
-const { evaluateGoNoGo, icingReasons, refreshFreezingLevel } = await import('../js/go-nogo.js');
+const { evaluateGoNoGo, performancesNonVerifiees, icingReasons, refreshFreezingLevel } = await import('../js/go-nogo.js');
 const { evaluateIcingRisk, isothermeNecessaire, ISOTHERME_T_MAX_C } = await import('../js/freezing-level.js');
 const { pastilleGivrage } = await import('../js/widgets.js');
 const { enrichAirport, forgetAirport } = await import('../js/terrains.js');
@@ -316,5 +316,41 @@ describe('visibilité en milles américains : les fractions sont lues juste', ()
         assert.equal(metarVisiCeiling('KZZZ 221051Z 24010KT 1/2SM FG BKN020 12/12 A3001 RMK AO2 WSHFT 1715').visiM, 805);
         assert.equal(metarCategorie('KZZZ 221051Z 24010KT 10SM FEW020 12/10 A3001 RMK AO2 WSHFT 1015').cat, 'VMC');
         assert.equal(metarVisiCeiling('LFRN 221000Z 24010KT 9999 NSC 12/08 Q1015 RMK BKN010').ceilingFt, 1000, 'un plafond noté en remarque compte toujours');
+    });
+});
+
+describe('Densité-altitude non vérifiée : jamais GO (R171)', () => {
+    const DA = /Densité-altitude et décollage non vérifiés — (.+)/;
+    test('METAR sans QNH, sans température, ou sans les deux : PRUDENCE et cause écrite', () => {
+        for (const [corps, cause] of [
+            ['24008KT 9999 NSC 15/02', 'QNH absent du METAR'],
+            ['24008KT 9999 NSC Q1015', 'température absente du METAR'],
+            ['24008KT 9999 NSC', 'QNH et température absents du METAR'],
+        ]) {
+            const r = juger(corps);
+            assert.equal(r.verdict, 'CAUTION', corps);
+            assert.equal(textes(r).match(DA)?.[1], cause, corps);
+        }
+    });
+    test('METAR d’une station voisine : la station est nommée', () => {
+        const r = juger('', { warningMessage: 'station voisine', lastParsed: analyserMETAR(metar('LFRH', 10, '24008KT 9999 NSC 15/02 Q1015')) });
+        assert.equal(r.verdict, 'CAUTION');
+        assert.equal(textes(r).match(DA)?.[1], 'QNH et température mesurés à LFRH, pas à LFRV');
+    });
+    test('TAF : PRUDENCE, avec renvoi au METAR', () => {
+        const d = new Date();
+        const j = (n) => String(new Date(d.getTime() + n * 86400000).getUTCDate()).padStart(2, '0');
+        const r = juger('', { lastParsed: analyserTAF(`TAF LFRV ${j(0)}0000Z ${j(0)}00/${j(1)}06 24008KT 9999 NSC`) });
+        assert.equal(r.verdict, 'CAUTION', textes(r));
+        assert.match(textes(r), DA);
+        assert.match(textes(r), /un TAF ne donne pas le QNH/);
+    });
+    test('METAR complet du terrain : aucune raison ; un NO-GO reste NO-GO', () => {
+        assert.equal(juger('24008KT 9999 NSC 15/02 Q1015').verdict, 'GO');
+        assert.equal(juger('24008KT 0400 FG NSC 15/14').verdict, 'NO-GO');
+    });
+    test('texte anglais', () => {
+        const p = analyserMETAR(metar('LFRV', 10, '24008KT 9999 NSC 15/02'));
+        assert.equal(performancesNonVerifiees(p, 'LFRV', false).text, 'Density altitude and takeoff not checked — QNH missing from the METAR');
     });
 });

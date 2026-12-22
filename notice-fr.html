@@ -258,7 +258,7 @@
 <h4>Vos minima personnels</h4>
 <p>Un seuil orange franchi donne PRUDENCE, un seuil rouge NO-GO.</p>
 <h4>Densité-altitude</h4>
-<p>En rouge, elle donne NO-GO si les distances de décollage n'ont pas pu être calculées, PRUDENCE sinon : ce sont alors les distances qui jugent la piste. Si l'altitude du terrain est inconnue, rien n'est calculé et le verdict passe en PRUDENCE. Prévol ne suppose jamais un terrain au niveau de la mer.</p>
+<p>En rouge, elle donne NO-GO si les distances de décollage n'ont pas pu être calculées, PRUDENCE sinon : ce sont alors les distances qui jugent la piste. Si l'altitude du terrain est inconnue, rien n'est calculé et le verdict passe en PRUDENCE. Prévol ne suppose jamais un terrain au niveau de la mer. Le verdict reste aussi en PRUDENCE au mieux quand le QNH ou la température du terrain manque : METAR incomplet, météo prise à une station voisine, ou TAF affiché, car un TAF ne donne pas le QNH. Le motif est écrit sous le verdict (« Densité-altitude et décollage non vérifiés »).</p>
 <h4>Vent traversier</h4>
 <p>Il est calculé sur la piste en service, ou sur celle que vous avez choisie, rafale comprise, et comparé à la limite de l'avion actif. Un vent <code>VRB</code> est pris à 100 % en traversier et un secteur <code>160V280</code> au pire cas sur tout le secteur. Sur un TAF, c'est le vent de l'heure choisie qui compte, TEMPO, PROB et BECMG en cours compris. Si le METAR ne donne pas le vent (<code>/////KT</code>), le verdict est au mieux PRUDENCE : le traversier et les rafales ne sont pas vérifiés.</p>
 <h4>Tendance du QNH</h4>
