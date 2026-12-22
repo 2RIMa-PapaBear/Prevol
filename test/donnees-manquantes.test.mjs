@@ -23,7 +23,7 @@ const { evaluateGoNoGo, icingReasons, refreshFreezingLevel } = await import('../
 const { evaluateIcingRisk, isothermeNecessaire, ISOTHERME_T_MAX_C } = await import('../js/freezing-level.js');
 const { pastilleGivrage } = await import('../js/widgets.js');
 const { enrichAirport, forgetAirport } = await import('../js/terrains.js');
-const { metarAncien, ageMetarHtml, categorieAffichee, recommendedAlternate, showAlternates } = await import('../js/alternates.js');
+const { metarAncien, ageMetarHtml, categorieAffichee, plafondAffiche, recommendedAlternate, showAlternates } = await import('../js/alternates.js');
 const { dataAgeUpdate, getLastMetarObsMs } = await import('../js/data-age.js');
 
 const MIN = 60000;
@@ -184,6 +184,14 @@ describe('Dégagements : âge du METAR (R167)', () => {
         assert.equal(libelle('MARGINAL', 20, false), 'MARGINAL');
         assert.equal(categorieAffichee({ raw: metar('LFSS', 180), cat: { cat: 'VMC' } }).cat, 'NONE');
     });
+    test('plafond : « — » s’il n’est pas mesuré, « ∞ » seulement quand le ciel est sans plafond', () => {
+        const plafond = (corps) => plafondAffiche(metar('LFSS', 20, `24008KT ${corps} 15/05 Q1015`));
+        for (const corps of ['9999', '9999 //////', '9999 BKN///', '9999 FEW020 OVC///', '0800 FG']) assert.equal(plafond(corps), '—', corps);
+        for (const corps of ['CAVOK', '9999 NSC', '9999 NCD', '9999 FEW020 SCT040']) assert.equal(plafond(corps), '∞', corps);
+        assert.equal(plafond('9999 BKN012 OVC///'), '1200ft');
+        assert.equal(plafond('0200 FG VV///'), '0ft');
+        assert.equal(plafondAffiche(undefined), '—');
+    });
     test('METAR ancien classé en dernier ; page restée ouverte : l’âge avance, puis la catégorie tombe', async () => {
         const fetchAvant = globalThis.fetch;
         const depart = Date.now();
@@ -191,7 +199,7 @@ describe('Dégagements : âge du METAR (R167)', () => {
         globalThis.fetch = async (u) => {
             const url = decodeURIComponent(String(u));
             if (url.includes('stationinfo')) return reponse([{ icaoId: 'LFRH', site: 'Lorient', lat: 47.76, lon: -3.44 }, { icaoId: 'LFRN', site: 'Rennes', lat: 48.069, lon: -1.734 }]);
-            if (url.includes('data/metar')) return reponse([{ icaoId: 'LFRH', rawOb: metar('LFRH', 300, undefined, depart) }, { icaoId: 'LFRN', rawOb: metar('LFRN', 100, undefined, depart) }]);
+            if (url.includes('data/metar')) return reponse([{ icaoId: 'LFRH', rawOb: metar('LFRH', 300, '24008KT 9999 ////// 15/05 Q1015', depart) }, { icaoId: 'LFRN', rawOb: metar('LFRN', 100, undefined, depart) }]);
             return new Response('', { status: 404 });
         };
         const liste = { innerHTML: '', querySelectorAll: () => [] };
@@ -207,6 +215,7 @@ describe('Dégagements : âge du METAR (R167)', () => {
         try {
             await showAlternates('LFRV');
             assert.deepEqual([...liste.innerHTML.matchAll(/data-icao="(\w+)"/g)].map(m => m[1]), ['LFRN', 'LFRH']);
+            assert.deepEqual([...liste.innerHTML.matchAll(/>(∞|—)<\/div>/g)].map(m => m[1]), ['∞', '—']);
             const age = () => Number(liste.innerHTML.match(/METAR 1 h (\d+)/)[1]);
             const debut = age();
             assert.match(liste.innerHTML, />VMC</);

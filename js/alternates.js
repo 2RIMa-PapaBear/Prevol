@@ -3,7 +3,7 @@ import { getAirportByICAO, getAirportsInBbox } from './terrains.js';
 import { parseVisiToMeters, parseWindGroupToKt, getCeiling, CAT_COLORS, getFlightCategory, parseMetarQnhOat } from './core.js';
 import { getSiaAirfield } from './sia-data.js';
 import { evaluateLandingFromRaw, fetchTafWithFallback } from './takeoff-performance.js';
-import { airspaceContextFor, metarCategorie, tafVisiCeilingAt, evaluateVfrMinima } from './vfr-minima.js';
+import { airspaceContextFor, metarCategorie, metarVisiCeilingHund, tafVisiCeilingAt, evaluateVfrMinima } from './vfr-minima.js';
 import { distanceNm, _distToSegmentNm } from './geo.js';
 import { minutesJusquAtterrissage } from './route-outils.js';
 import { AGE_THRESHOLDS, metarObsTimeMs, metarAgeMin, ageLevel, fmtAge } from './data-age.js';
@@ -50,6 +50,11 @@ export function categorieAffichee(r, isFr = true, nowMs = Date.now()) {
     const cat = r.cat.cat;
     if (cat === 'NONE') return { cat, libelle: 'INCPL', titre: isFr ? 'METAR incomplet : VMC non vérifiables' : 'Incomplete METAR: VMC cannot be checked' };
     return { cat, libelle: cat === 'MARGINAL' && isFr ? 'LIMITE' : cat, titre: '' };
+}
+export function plafondAffiche(raw) {
+    const vc = metarVisiCeilingHund(raw);
+    if (!vc || vc.ceilUnknown) return '—';
+    return vc.ceilHund >= 999 ? '∞' : `${vc.ceilHund * 100}ft`;
 }
 // Heure d'arrivée estimée du plan de nav affiché : départ prévu + durée jusqu'à l'atterrissage ; null sans plan.
 async function _etaPlanMs() {
@@ -467,7 +472,7 @@ function _render(rows, depIcao, ctx = { mode: 'local' }) {
         const ceilFt = r.cat.ceilHund === 999 ? null : r.cat.ceilHund * 100;
         const wind = r.cat.wind;
         const visiStr = visiM == null ? '—' : (visiM >= 10000 ? '≥10km' : `${visiM}m`);
-        const ceilStr = ceilFt !== null ? `${ceilFt}ft` : '∞';
+        const ceilStr = plafondAffiche(r.raw);
         const windStr = wind ? `${wind.dir === null ? 'VRB' : String(wind.dir).padStart(3, '0') + '°'} ${wind.speed}${wind.gust ? 'G' + wind.gust : ''}` : '—';
         const star = r.metarFrom ? '*' : '';
         const nameTitle = r.metarFrom
