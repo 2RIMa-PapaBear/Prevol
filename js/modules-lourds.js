@@ -1,7 +1,6 @@
 import { chargerModule } from './bandeaux.js';
 
 const CHEMINS = {
-    goNogo: './go-nogo.js',
     carte: './regional-map.js',
     degagements: './alternates.js',
     decollage: './takeoff-ui.js',
@@ -46,11 +45,6 @@ function differe(module, fonction) {
     };
 }
 
-export const renderGoNoGo = differe('goNogo', 'renderGoNoGo');
-export const refreshPressureTrend = differe('goNogo', 'refreshPressureTrend');
-export const refreshSigmet = differe('goNogo', 'refreshSigmet');
-export const refreshFreezingLevel = differe('goNogo', 'refreshFreezingLevel');
-export const refreshAirspaceCtx = differe('goNogo', 'refreshAirspaceCtx');
 export const toggleRegionalMap = differe('carte', 'toggleRegionalMap');
 export const showRegionalMapFor = differe('carte', 'showRegionalMapFor');
 export const openRegionalMap = differe('carte', 'openRegionalMap');

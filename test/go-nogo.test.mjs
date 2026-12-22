@@ -1,5 +1,6 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import { xwindThresholds, sortReasons, verdictDesRaisons, splitReason, phraseVerdict, contexteEspaceAerien, libelleDepliage, RAISONS_VISIBLES } from '../js/go-nogo.js';
 
 describe('phraseVerdict (annonce lecteur d\'écran : verdict et titres, sans détails)', () => {
@@ -141,5 +142,18 @@ describe('verdict en bandeau : bouton de dépliage', () => {
     test('déplié : « Replier »', () => {
         assert.equal(libelleDepliage(9, true, true), 'Replier');
         assert.equal(libelleDepliage(9, true, true, false), 'Collapse');
+    });
+});
+
+describe('verdict affiché en même temps que la rose des vents', () => {
+    const FONCTIONS = ['renderGoNoGo', 'refreshPressureTrend', 'refreshSigmet', 'refreshFreezingLevel', 'refreshAirspaceCtx'];
+    test('l\'appli prend le verdict et ses données dans go-nogo.js, chargé au démarrage', () => {
+        const app = fs.readFileSync(new URL('../js/app.js', import.meta.url), 'utf8');
+        const noms = app.match(/^import \{([^}]*)\} from '\.\/go-nogo\.js';/m)?.[1].split(',').map(n => n.trim()) ?? [];
+        for (const f of FONCTIONS) assert.ok(noms.includes(f), `${f} n'est pas importée directement`);
+    });
+    test('aucune de ces fonctions n\'attend le groupe des modules différés', async () => {
+        const differes = await import('../js/modules-lourds.js');
+        for (const f of FONCTIONS) assert.equal(differes[f], undefined, `${f} est encore différée`);
     });
 });

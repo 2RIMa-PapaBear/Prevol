@@ -419,6 +419,7 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 ## Journal des versions
 <!-- Journal régénéré automatiquement par scripts/update-docs.mjs à chaque `npm run pub`. -->
 <!-- debut journal -->
+- **2026-12-22** — Notices FR et EN : METAR ancien ou incomplet dans les dégagements, vent absent du METAR, isotherme 0 °C
 - **2026-12-22** — GO/NO-GO : le verdict se déduit de la seule liste des raisons
 - **2026-12-22** — Dégagements : un plafond non mesuré s'affiche « — » et non plus « ∞ »
 - **2026-12-22** — Dégagements sur téléphone : le tableau tient dans l'écran, le bouton « + » n'est plus caché
@@ -433,9 +434,8 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 - **2026-12-22** — SIGMET et fronts de secours quand AEROWEB ne répond plus, lien vers aviation.meteo.fr pour les TEMSI
 - **2026-12-22** — METAR : le plus récent est toujours gardé, relief et couleurs du vent selon sa vitesse
 - **2026-12-22** — SIGMET de turbulence ou de givrage en altitude : plus de NO-GO pour un vol VFR en dessous
-- **2026-12-22** — Notices FR et EN : choix du sens de piste, fiches tirées des manuels, second réservoir
 <!-- fin journal -->
-<!-- docs:lastSha=942ac78e3bd3c46ed33be36118b6b130ca2bd553 -->
+<!-- docs:lastSha=575846c6445306ed22823dcf32b50d4d8fe62345 -->
 
 
 

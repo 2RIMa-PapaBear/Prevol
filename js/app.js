@@ -60,8 +60,8 @@ import { refreshVentPrevu, renderVentPrevu } from './vent-prevu-ui.js';
 import { showFlightWindow, hideFlightWindow, reserveFlightWindow } from './flight-window.js';
 import { initFlightMode, setFlightMode, getFlightMode } from './flight-mode.js';
 import { preloadDeclination } from './magvar.js';
+import { renderGoNoGo, refreshPressureTrend, refreshSigmet, refreshFreezingLevel, refreshAirspaceCtx } from './go-nogo.js';
 import {
-    renderGoNoGo, refreshPressureTrend, refreshSigmet, refreshFreezingLevel, refreshAirspaceCtx,
     toggleRegionalMap, showRegionalMapFor, showAlternates, showTakeoffWidget, showFlightFile, refreshWbWidget,
     showFrequenciesWidget, showFlightPlanner, majBoutonRetour, changerEscale, clearElevationChart, refreshElevationChart,
     chargerModulesLourds, prechargerModulesLourds,
