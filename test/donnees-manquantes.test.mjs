@@ -101,6 +101,39 @@ describe('Pastille de givrage cellule (R166)', () => {
     });
 });
 
+describe('Givrage sous des nuages de base non mesurée (R173)', () => {
+    test('T et Td : mêmes niveaux qu’avec un plafond mesuré', () => {
+        state.lang = 'fr';
+        for (const n of ['BKN///', 'OVC///']) {
+            for (const [t, td, niveau] of [[0, -4, 'danger'], [2, -1, 'danger'], [-10, null, 'caution']]) {
+                assert.equal(evaluateIcingRisk(null, n, t, td)?.level, niveau, `${n} ${t}/${td}`);
+                assert.equal(evaluateIcingRisk(null, 'BKN010', t, td)?.level, niveau, `BKN010 ${t}/${td}`);
+            }
+        }
+    });
+    test('isotherme à 10 000 ft ou plus bas : PRUDENCE ; au-dessus, pas de risque', () => {
+        assert.deepEqual(evaluateIcingRisk(3000, 'BKN///', 8, 6), { level: 'caution', message: 'Givrage en nuage possible — base des nuages non mesurée, isotherme 0°C à 3000 ft' });
+        assert.equal(evaluateIcingRisk(10000, 'OVC///', null, null).level, 'caution');
+        assert.deepEqual(evaluateIcingRisk(10001, 'OVC///', 20, 10), { level: 'ok', message: 'Isotherme 0°C à 10001 ft — air négatif hors altitudes VFR usuelles' });
+        state.lang = 'en';
+        assert.match(evaluateIcingRisk(3000, 'BKN///', 8, 6).message, /^In-cloud icing possible — cloud base not measured/);
+        state.lang = 'fr';
+    });
+    test('couche non mesurée au-dessus d’une couche basse : comptée ; FEW et SCT ne comptent pas', () => {
+        assert.equal(evaluateIcingRisk(5000, 'BKN010 OVC///', 12, 8).level, 'caution');
+        assert.equal(evaluateIcingRisk(5000, 'BKN 1000ft | OVC///', 12, 8).level, 'caution');
+        assert.equal(evaluateIcingRisk(5000, 'BKN 1000ft | OVC 3000ft', 12, 8).level, 'ok');
+        for (const n of ['FEW///', 'SCT///', 'NSC']) assert.equal(evaluateIcingRisk(3000, n, 8, 6).level, 'ok', n);
+    });
+    test('verdict d’un METAR analysé, et isotherme indisponible', () => {
+        const lu = (corps, extra) => textes(juger(corps, extra));
+        assert.equal(juger('AUTO 24008KT 9999 BKN/// 00/M03 Q1015').verdict, 'NO-GO');
+        assert.match(lu('AUTO 24008KT 9999 BKN/// 08/M03 Q1015', { _freezingLevel: 3000 }), /Givrage en nuage possible/);
+        assert.match(lu('AUTO 24008KT 9999 BKN/// 08/M03 Q1015', { _freezingUnavailable: true }), /Isotherme 0 °C indisponible/);
+        assert.doesNotMatch(lu('AUTO 24008KT 9999 BKN/// 18/02 Q1015', { _freezingUnavailable: true }), /Isotherme/);
+    });
+});
+
 describe('Isotherme 0 °C non chargé (R165)', () => {
     const ISO = /Isotherme 0 °C indisponible/;
     test('PRUDENCE par temps froid sous un plafond, rien pendant le chargement', () => {

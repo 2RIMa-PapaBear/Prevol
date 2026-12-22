@@ -1,4 +1,5 @@
 import { state, getCeiling } from './core.js';
+import { hasUnmeasuredCeiling } from './metar.js';
 import { memoGet, fetchOpenMeteo } from './core.js';
 import { getAirportByICAO } from './terrains.js';
 
@@ -7,7 +8,7 @@ const TTL_MS = 30 * 60 * 1000;
 const VFR_ICING_MAX_FT = 10000;
 export const ISOTHERME_T_MAX_C = 10;
 export function isothermeNecessaire(nuages, tempC) {
-    return (tempC == null || tempC <= ISOTHERME_T_MAX_C) && nuages.some(n => getCeiling(n) < 999);
+    return (tempC == null || tempC <= ISOTHERME_T_MAX_C) && nuages.some(n => getCeiling(n) < 999 || hasUnmeasuredCeiling(n));
 }
 
 // Heure du vol (ms) : la valeur horaire la plus proche, à 90 min au plus ; sinon la valeur actuelle
@@ -77,7 +78,8 @@ export function evaluateIcingRisk(freezingLevelFt, nuageStr, tempC = null, tdC =
         : `Freezing level at ${flLabel} ft`;
     const ceilHund = getCeiling(nuageStr);
     const ceilingFt = (ceilHund >= 999) ? null : ceilHund * 100;
-    const hasSignificantCloud = ceilingFt != null;
+    const baseInconnue = /\b(BKN|OVC)(?!\s*\d)/.test(nuageStr);
+    const hasSignificantCloud = ceilingFt != null || baseInconnue;
     let thermoLevel = null;
     if (typeof tempC === 'number' && !isNaN(tempC)) {
         const spread = (typeof tdC === 'number' && !isNaN(tdC)) ? (tempC - tdC) : null;
@@ -94,7 +96,7 @@ export function evaluateIcingRisk(freezingLevelFt, nuageStr, tempC = null, tdC =
             thermoLevel = 'ok';
         }
     }
-    if (thermoLevel == null && ceilingFt == null) return null;
+    if (thermoLevel == null && !hasSignificantCloud) return null;
     const SEV = { ok: 0, caution: 1, danger: 2 };
     let level = 'ok';
     let detail = '';
@@ -128,12 +130,18 @@ export function evaluateIcingRisk(freezingLevelFt, nuageStr, tempC = null, tdC =
                 : `Icing risk in cloud — ${fl0Msg}`;
         }
     }
+    if (isoConnu && baseInconnue && freezingLevelFt <= VFR_ICING_MAX_FT && level === 'ok') {
+        level = 'caution';
+        detail = isFr
+            ? `Givrage en nuage possible — base des nuages non mesurée, isotherme 0°C à ${flLabel} ft`
+            : `In-cloud icing possible — cloud base not measured, freezing level at ${flLabel} ft`;
+    }
     if (!isoConnu && level === 'ok') return null;
     let message;
     if (level === 'ok') {
         if (ceilingFt != null && ceilingFt < freezingLevelFt) {
             message = isFr ? `${fl0Msg} — plafond sous l'isotherme` : `${fl0Msg} — ceiling below freezing level`;
-        } else if (ceilingFt != null && ceilingFt >= freezingLevelFt && freezingLevelFt > VFR_ICING_MAX_FT) {
+        } else if (freezingLevelFt > VFR_ICING_MAX_FT && hasSignificantCloud) {
             message = isFr
                 ? `${fl0Msg} — air négatif hors altitudes VFR usuelles`
                 : `${fl0Msg} — negative air beyond usual VFR altitudes`;
