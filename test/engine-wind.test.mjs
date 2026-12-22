@@ -1,6 +1,6 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
-import { analyserMETAR, renderWindCompass, runwaySurfacePaint, runwayTdzMarksSvg, ventPisteTaf } from '../js/engine.js';
+import { analyserMETAR, basculerPiste, boutonsPistesHtml, selectBestRunway as choisirPiste, renderWindCompass, runwaySurfacePaint, runwayTdzMarksSvg, ventPisteTaf } from '../js/engine.js';
 import { refineSiaSurfaceCode, surfaceLabel, state } from '../js/core.js';
 import { _importForTests } from '../js/sia-data.js';
 import { parseWindLoose } from '../js/metar.js';
@@ -153,7 +153,7 @@ describe('runwayTdzMarksSvg — traces aux deux seuils', () => {
     });
 });
 
-describe('renderWindCompass — vue seuil seule, pistes et revêtement dessous', () => {
+describe('renderWindCompass — vue seuil seule, revêtement dessus, pistes dessous', () => {
     test('plus de rose plate : ni dessin SVG ni légende de manche, la vue seuil seule', () => {
         const host = roseHost();
         renderWindCompass('wind-compass-container', '220° 10KT', ['04/22'], null, { runwaySurfaces: { '22': 'GRS' } });
@@ -163,14 +163,27 @@ describe('renderWindCompass — vue seuil seule, pistes et revêtement dessous',
         assert.ok(html.includes('manche-air vue-seuil'));
     });
 
-    test('pistes et revêtement sous la vue seuil', () => {
+    test('pistes sous la vue seuil, revêtement au-dessus avec le numéro de sa piste', () => {
         const host = roseHost();
         renderWindCompass('wind-compass-container', '220° 10KT', ['04/22', '08/26'], null, { runwaySurfaces: { '22': 'GRS' } });
         const html = host.innerHTML;
         const vue = html.indexOf('<canvas');
         assert.ok(vue > -1);
         assert.ok(html.indexOf('rwy-bubble') > vue, 'choix de piste sous la vue');
-        assert.ok(html.indexOf('Herbe') > vue, 'revêtement sous la vue');
+        const herbe = html.indexOf('Piste 22 · Herbe');
+        assert.ok(herbe > -1 && herbe < vue, 'revêtement au-dessus de la vue');
+    });
+
+    test('vent et variation au-dessus de la vue seuil', () => {
+        const host = roseHost();
+        renderWindCompass('wind-compass-container', '310° 06KT 280V340', ['04/22', '08/26'], null, {});
+        const html = host.innerHTML;
+        const vue = html.indexOf('<canvas');
+        for (const classe of ['vent-texte', 'vent-var']) {
+            const position = html.indexOf(classe);
+            assert.ok(position > -1 && position < vue, classe);
+            assert.equal(html.split(`class="${classe}"`).length, 2, classe);
+        }
     });
 
     test('revêtement inconnu : aucun libellé', () => {
@@ -183,6 +196,54 @@ describe('renderWindCompass — vue seuil seule, pistes et revêtement dessous',
         const host = roseHost();
         renderWindCompass('wind-compass-container', '220° 10KT', ['04/22'], null, { runwaySurfaces: { '22': 'WAT' } });
         assert.ok(host.innerHTML.includes('Eau (hydravion)'));
+    });
+});
+
+describe('Un bouton par sens de piste', () => {
+    const pistes = ['04 (040°)/22 (220°)', '08 (080°)/26 (260°)'];
+    const ids = html => [...html.matchAll(/data-rwy-id="([^"]+)" aria-pressed="(\w+)"/g)].map(m => [m[1], m[2]]);
+
+    test('quatre boutons pour deux pistes, seul le sens en service est enfoncé', () => {
+        const { list, active } = choisirPiste(pistes, { dir: 220, speed: 10 });
+        assert.equal(active.name, '22');
+        assert.deepEqual(ids(boutonsPistesHtml(list, active)), [
+            ['04-22/04', 'false'], ['04-22/22', 'true'], ['08-26/08', 'false'], ['08-26/26', 'false'],
+        ]);
+    });
+
+    test('piste à un seul sens : un seul bouton', () => {
+        const { list, active } = choisirPiste(['09 (090°)'], { dir: 90, speed: 10 });
+        assert.deepEqual(ids(boutonsPistesHtml(list, active)), [['09', 'true']]);
+    });
+
+    test('piste fermée : le NOTAM est écrit une fois, à côté des deux boutons', () => {
+        const fermees = new Set(['08', '26']);
+        fermees.refs = new Map([['08', ['E5740/26']], ['26', ['E5740/26']]]);
+        const { list, active } = choisirPiste(pistes, { dir: 220, speed: 10 }, null, 0, fermees);
+        const html = boutonsPistesHtml(list, active);
+        assert.equal(html.split('fermée (NOTAM E5740/26)').length, 2);
+        assert.equal(ids(html).length, 4);
+    });
+
+    test('le sens choisi par le pilote est gardé même vent arrière, avec son cap et sa composante', () => {
+        const vent = { dir: 220, speed: 10 };
+        const { active } = choisirPiste(pistes, vent, '04-22/04');
+        assert.equal(active.name, '04');
+        assert.equal(active.hdg, 40);
+        assert.equal(active.oppositeName, '22');
+        assert.equal(Math.round(active.hw), -10);
+        assert.equal(choisirPiste(pistes, vent, '04-22/22').active.name, '22');
+        assert.equal(choisirPiste(pistes, vent, '04-22').active.name, '22');
+    });
+
+    test('un sens choisi sur un autre terrain ne s\'applique pas à une autre paire', () => {
+        assert.equal(choisirPiste(['04R (040°)/22L (220°)'], { dir: 220, speed: 10 }, '04-22/04').active.name, '22L');
+    });
+
+    test('toucher à nouveau le sens choisi rend la main au vent', () => {
+        assert.equal(basculerPiste(null, '04-22/04'), '04-22/04');
+        assert.equal(basculerPiste('04-22/04', '04-22/22'), '04-22/22');
+        assert.equal(basculerPiste('04-22/04', '04-22/04'), null);
     });
 });
 

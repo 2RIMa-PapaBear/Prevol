@@ -266,6 +266,38 @@ export function completerPistesSia(runways, sia) {
     }
     return ajout.length ? [...base, ...ajout] : base;
 }
+function pisteInversee(piste, wind, magWindDir) {
+    return {
+        ...piste,
+        name: piste.oppositeName, hdg: piste.oppositeHdg, oppositeName: piste.name, oppositeHdg: piste.hdg,
+        hw: magWindDir !== null ? wind.speed * Math.cos((magWindDir - piste.oppositeHdg) * Math.PI / 180) : 0,
+    };
+}
+export function basculerPiste(actuelle, choisie) {
+    return actuelle === choisie ? null : choisie;
+}
+export function boutonsPistesHtml(list, active, { forcedId = null, isFr = true, grille = 'transparent' } = {}) {
+    return (list || []).map(rwy => {
+        const seuils = rwy.id.split('-');
+        const notam = rwy.closed ? escapeHtml(libelleNotamFermeture(rwy.closedRefs)) : '';
+        const boutons = seuils.map(seuil => {
+            const id = seuils.length > 1 ? `${rwy.id}/${seuil}` : rwy.id;
+            const enService = active?.id === rwy.id && active.name === seuil;
+            const bg = enService ? 'rgb(var(--rgb-vert) / 0.15)' : 'rgba(30, 41, 59, 0.5)';
+            const col = enService ? 'var(--c-ok-text, var(--c-ok))' : '#94A3B8';
+            const border = rwy.closed ? 'var(--c-bad)' : enService ? 'var(--c-ok)' : grille;
+            const titre = [
+                rwy.closed ? `${isFr ? 'Piste fermée par' : 'Runway closed by'} ${notam}` : '',
+                forcedId === id
+                    ? (isFr ? 'Piste choisie : toucher à nouveau pour revenir au choix selon le vent' : 'Selected runway: tap again to go back to the wind-based choice')
+                    : (isFr ? `Choisir la piste ${seuil}` : `Select runway ${seuil}`),
+            ].filter(Boolean).join('. ');
+            return `<button type="button" class="rwy-bubble" data-rwy-id="${id}" aria-pressed="${enService}" title="${titre}" aria-label="${isFr ? 'Piste' : 'Runway'} ${seuil}. ${titre}" style="background:${bg};color:${col};border:1px solid ${border};">${seuil}</button>`;
+        }).join('');
+        const ferme = rwy.closed ? `<span class="rwy-fermee">${isFr ? 'fermée' : 'closed'} (${notam})</span>` : '';
+        return `<div class="rwy-groupe">${boutons}${ferme}</div>`;
+    }).join('');
+}
 // `ctx` : contexte de contextePistes (ou directement l'ensemble des seuils fermés).
 // Une piste fermée n'est jamais retenue au vent ; elle reste dans la liste, marquée `closed`, et seul un choix
 // explicite du pilote (forcedId) peut la désigner. À vent de face égal (pistes parallèles, ou sans vent), la plus
@@ -312,10 +344,11 @@ export function selectBestRunway(runways, wind, forcedId = null, magDeclination 
     let active = list.find(r => !r.closed) || list[0] || null;
     let topList = list.slice(0, 6);
     if (forcedId) {
-        const found = list.find(r => r.id === forcedId);
+        const [paire, sens] = String(forcedId).split('/');
+        const found = list.find(r => r.id === paire);
         if (found) {
-            active = found;
-            if (!topList.find(r => r.id === forcedId)) { topList.pop(); topList.push(found); }
+            active = sens && sens === found.oppositeName ? pisteInversee(found, wind, magWindDir) : found;
+            if (!topList.includes(found)) { topList.pop(); topList.push(found); }
         }
     }
     return { active, list: topList };
@@ -828,25 +861,11 @@ export function renderWindCompass(containerId, windStr, runways = null, forcedId
         const surfColor = isSoft ? 'var(--c-warn)' : 'var(--text-muted)';
         surfHtml = `<div class="vent-surface" style="color:${surfColor};">
             ${isSoft ? `<i data-lucide="alert-triangle" style="width:14px;height:14px;"></i>` : `<i data-lucide="layers" style="width:14px;height:14px;"></i>`}
-            <span>${surfText}</span>
+            <span>${isFr ? 'Piste' : 'RWY'} ${bestRwy.name} · ${surfText}</span>
         </div>`;
     }
 
-    let bubblesHtml = '';
-    // Une piste fermée est toujours signalée, même seule au terrain.
-    if (rwyList.length > 1 || rwyList.some(r => r.closed)) {
-        bubblesHtml = rwyList.map(rwy => {
-            const isActive = bestRwy && bestRwy.id === rwy.id;
-            const bg = isActive ? 'rgb(var(--rgb-vert) / 0.15)' : 'rgba(30, 41, 59, 0.5)';
-            const col = isActive ? 'var(--c-ok-text, var(--c-ok))' : '#94A3B8';
-            const border = rwy.closed ? 'var(--c-bad)' : isActive ? 'var(--c-ok)' : T.grid;
-            // Piste fermée par NOTAM : signalée, et retenue seulement si le pilote la choisit lui-même.
-            const notam = libelleNotamFermeture(rwy.closedRefs);
-            const ferme = rwy.closed ? ` <span style="color:var(--c-bad);">${isFr ? 'fermée' : 'closed'} (${escapeHtml(notam)})</span>` : '';
-            const titre = rwy.closed ? ` title="${isFr ? 'Piste fermée par' : 'Runway closed by'} ${escapeHtml(notam)}"` : '';
-            return `<div class="rwy-bubble" data-rwy-id="${rwy.id}"${titre} style="cursor:pointer;background:${bg};color:${col};border:1px solid ${border};padding:4px 10px;border-radius:12px;font-size:var(--fs-legende);font-weight:700;font-family:system-ui;transition:all 0.2s;">${rwy.label}${ferme}</div>`;
-        }).join('');
-    }
+    const bubblesHtml = boutonsPistesHtml(rwyList, bestRwy, { forcedId, isFr, grille: T.grid });
 
     const windText = wind.speed === 0 ? (isFr ? 'CALME' : 'CALM') : `${wind.dir === null ? 'VRB' : String(wind.dir).padStart(3,'0') + '°'} · ${wind.speed}${wind.gust ? 'G' + wind.gust : ''} KT`;
 
@@ -857,14 +876,13 @@ export function renderWindCompass(containerId, windStr, runways = null, forcedId
     const hauteurSeuil = optionsSeuil.vue?.hauteur;
     host.innerHTML = `
         <div class="vent-bloc">
-            ${nameHtml}
-            <canvas class="manche-air${bestRwy ? ' vue-seuil' : ''}"${hauteurSeuil ? ` style="height:${hauteurSeuil}px"` : ''}></canvas>
-            <div class="vent-infos">
+            <div class="vent-entete">${nameHtml}${surfHtml}</div>
+            <div class="vent-infos vent-mesure">
                 <div class="vent-texte" style="color:${color};border-color:${color};">${windText}</div>
                 ${wind.varFrom != null && wind.varTo != null ? `<div class="vent-var">Var. ${wind.varFrom}°–${wind.varTo}°</div>` : ''}
-                ${bubblesHtml ? `<div class="vent-bulles">${bubblesHtml}</div>` : ''}
-                ${surfHtml}
             </div>
+            <canvas class="manche-air${bestRwy ? ' vue-seuil' : ''}"${hauteurSeuil ? ` style="height:${hauteurSeuil}px"` : ''}></canvas>
+            ${bubblesHtml ? `<div class="vent-bulles">${bubblesHtml}</div>` : ''}
         </div>
     `;
     if (window.lucide && surfHtml) window.lucide.createIcons({ root: host });

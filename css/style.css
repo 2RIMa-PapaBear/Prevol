@@ -321,14 +321,19 @@ body.attente-meteo :is(.editor-container, .info-bar, #lbl-warning, #main-content
 
 #wind-compass-container { display: block; }
 .vent-bloc { display: flex; flex-direction: column; gap: var(--sp-2); min-width: 0; }
-.vent-bloc > [title] { text-align: left !important; margin-bottom: 0 !important; }
+.vent-entete { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-2); }
+.vent-entete > [title] { flex: 0 1 auto; min-width: 0; text-align: left !important; margin-bottom: 0 !important; }
 .vent-bloc .manche-air.vue-seuil { max-width: none; width: 100%; margin-top: 0; }
 .vent-bloc .manche-air:not(.vue-seuil) { margin: 0 auto; }
 .vent-infos { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--sp-2); }
+.vent-infos.vent-mesure { flex-direction: column; gap: var(--sp-1); }
 .vent-texte { font-weight: 500; font-size: var(--fs-corps); font-family: 'DM Mono', monospace; background: var(--inner-bg, #1E293B); padding: 4px 10px; border-radius: 6px; border: 1px solid; letter-spacing: 0.5px; }
 .vent-var { color: var(--text-muted); font-size: var(--fs-legende); font-family: 'DM Mono', monospace; }
-.vent-bulles { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
-.vent-surface { font-size: var(--fs-legende); display: flex; align-items: center; gap: 4px; }
+.vent-bulles { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--sp-2) var(--sp-3); }
+.rwy-groupe { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px; }
+.rwy-groupe .rwy-bubble { cursor: pointer; min-width: 44px; padding: 4px 10px; border-radius: 12px; font-size: var(--fs-legende); font-weight: 700; font-family: system-ui; letter-spacing: normal; }
+.rwy-fermee { color: var(--c-bad); font-size: var(--fs-legende); font-weight: 700; }
+.vent-surface { flex: none; margin-left: auto; white-space: nowrap; font-size: var(--fs-legende); display: flex; align-items: center; gap: 4px; }
 .vfr-corps { display: flex; flex-direction: column; gap: var(--sp-2); height: 100%; position: relative; z-index: 1; }
 .vfr-entete { flex: 0 0 auto; display: flex; flex-direction: column; }
 .vfr-corps .vfr-widgets { margin-top: 0; grid-template-columns: minmax(0, 1fr); grid-auto-rows: 1fr; }

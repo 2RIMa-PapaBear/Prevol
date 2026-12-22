@@ -112,7 +112,7 @@ export function getActiveRunwayNameForIcao(icao, wind = null, magDeclination = 0
 }
 // Piste du verdict recalculée sur le vent COURANT (R-01, audit 09/11) : state.activeRunwayName, posé par la rose
 // après l'évaluation, peut dater du message précédent ; il ne sert plus que de repli sans vent. Le choix du pilote
-// (state.forcedRunway, identifiant de paire « 07L-25R ») reste respecté par selectBestRunway.
+// (state.forcedRunway, paire « 07L-25R » ou paire et sens « 07L-25R/25R ») reste respecté par selectBestRunway.
 function _getActiveRunwayName(apt, wind = null, magDeclination = 0) {
     if (!apt || !Array.isArray(apt.runways) || apt.runways.length === 0) return null;
     const fermees = contextePistes(apt.icao, apt);

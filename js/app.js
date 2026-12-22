@@ -42,7 +42,7 @@ function initMiseAJour() {
         else afficherNouvelleVersion();
     });
 }
-import { analyserMETAR, analyserTAF, publishActiveRunway } from './engine.js';
+import { analyserMETAR, analyserTAF, publishActiveRunway, basculerPiste } from './engine.js';
 import { displayWeatherAlerts } from './weather.js';
 import { tzGet, tzPut } from './db.js';
 import { installerIconesPrevol } from './icones-prevol.js';
@@ -1052,7 +1052,7 @@ document.addEventListener('DOMContentLoaded', async function () {
     document.addEventListener('click', (e) => {
         const bubble = e.target.closest('.rwy-bubble');
         if (bubble) {
-            state.forcedRunway = bubble.dataset.rwyId;
+            state.forcedRunway = basculerPiste(state.forcedRunway, bubble.dataset.rwyId);
             publishActiveRunway(getAirportByICAO(state.requestedIcao || state.lastParsed?.code));
             state.lastRenderState = null;
             genererGraphique();

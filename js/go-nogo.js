@@ -434,7 +434,7 @@ function _targetHour() {
         ? heureTafCourante(state.lastParsed)
         : state.manualTargetHour;
 }
-// forcedId : piste choisie par le pilote (identifiant de paire « 07-25 »), respectée comme pour les performances.
+// forcedId : piste choisie par le pilote (paire « 07-25 » ou paire et sens « 07-25/25 »), respectée comme pour les performances.
 export function crosswindReason(windStrs, runways, declination, xwindLimitKt, isFr = true, fermees = null, forcedId = null) {
     const list = (Array.isArray(windStrs) ? windStrs : [windStrs]).filter(Boolean);
     if (!list.length || !Array.isArray(runways) || !runways.length) return null;
