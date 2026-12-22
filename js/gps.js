@@ -1,4 +1,5 @@
 import { state } from './core.js';
+import { poserTraduit, suivreLangue, surLangue } from './textes-langue.js';
 import { chargerModule } from './bandeaux.js';
 import { etiquetteHtml, CLASSE_POPUP } from './etiquette.js';
 import { vrForType, chronoThresholdKt } from './aircraft-database.js';
@@ -24,7 +25,7 @@ const VOL_MIN_MS = (typeof window !== 'undefined' && Number(window.__gpsVolMinMs
 const ROT_KEY = 'mt-gps-rotation';
 
 const isFr = () => state && state.lang === 'fr';
-const T = () => isFr() ? {
+const T = (fr = isFr()) => fr ? {
     title: 'Suivi de ma position GPS',
     titleStop: 'Suivi actif — cliquer pour arrêter',
     titleHttp: 'Nécessite la version HTTPS (miroir Pages)',
@@ -628,6 +629,13 @@ function renderRec() {
     recBtn.classList.toggle('active', mode === 'follow');
     recBtn.title = mode === 'follow' ? t.recTitleFollow : (mode === 'recenter' ? t.recTitlePaused : '');
 }
+function retraduire() {
+    if (btn.disabled) btn.title = T().titleHttp;
+    else render();
+    renderRec();
+    renderRot();
+    if (panelOpen) openPanel();
+}
 
 function mount() {
     if (window.__gpsController) return;
@@ -648,6 +656,7 @@ function mount() {
     document.body.appendChild(volsPanel);
 
     const t = T();
+    const titresLog = (fr) => `title="${fr ? 'Log de nav à remplir (dernier dossier de vol)' : 'Nav log to fill in (latest flight file)'}" aria-label="${fr ? 'Log de nav à remplir' : 'Nav log to fill in'}"`;
     const cluster = document.createElement('div');
     cluster.className = 'gps-map-cluster';
     cluster.innerHTML = `
@@ -660,17 +669,17 @@ function mount() {
         <button class="gps-map-btn" id="gps-rot-btn" title="${t.rotTitleNord}">
             <i data-lucide="compass" style="width:20px;height:20px;"></i>
         </button>
-        <button class="gps-map-btn" id="gps-log-btn" style="display:none" title="${isFr() ? 'Log de nav à remplir (dernier dossier de vol)' : 'Nav log to fill in (latest flight file)'}" aria-label="${isFr() ? 'Log de nav à remplir' : 'Nav log to fill in'}">
+        <button class="gps-map-btn" id="gps-log-btn" style="display:none" ${titresLog(isFr())}>
             <i data-lucide="notebook-pen" style="width:20px;height:20px;"></i>
         </button>`;
     const host = document.getElementById('regional-map');
     (host || bar).appendChild(cluster);
     const groupVols = document.createElement('div');
     groupVols.className = 'precip-control-group gps-vols-group';
-    groupVols.innerHTML = `
-        <button class="precip-toggle" id="gps-vols-btn" title="${t.volsTitle}">
-            <i data-lucide="download" style="width:14px;height:14px;"></i><span>${t.vols}</span><span class="gps-vols-count"></span>
-        </button>`;
+    poserTraduit(groupVols, (fr) => `
+        <button class="precip-toggle" id="gps-vols-btn" title="${T(fr).volsTitle}">
+            <i data-lucide="download" style="width:14px;height:14px;"></i><span>${T(fr).vols}</span><span class="gps-vols-count"></span>
+        </button>`);
     const rowTop = bar.querySelector('.map-layers-row-top');
     (rowTop || bar).appendChild(groupVols);
 
@@ -679,6 +688,7 @@ function mount() {
     rotBtn = cluster.querySelector('#gps-rot-btn');
     // Accès en vol au log de nav du dernier dossier généré, conservé sur l'appareil.
     const logBtn = cluster.querySelector('#gps-log-btn');
+    suivreLangue(logBtn, (fr) => `<button ${titresLog(fr)}></button>`);
     const majLogBtn = () => _dossier(m => m.aUnDossier().then(ok => { logBtn.style.display = ok ? '' : 'none'; }));
     majLogBtn();
     document.addEventListener('prevol:dossier-maj', (e) => { if (e.detail?.origine === 'nouveau') majLogBtn(); });
@@ -703,6 +713,7 @@ function mount() {
         cluster.appendChild(b);
         if (oldGroup && !oldGroup.querySelector('button, select')) oldGroup.remove();
     });
+    surLangue(retraduire);
     if (!(window.isSecureContext && navigator.geolocation)) {
         btn.disabled = true;
         btn.classList.add('gps-disabled');

@@ -1,4 +1,5 @@
 import { state, I18N, escapeHtml } from './core.js';
+import { poserTraduit, suivreLangue, surLangue } from './textes-langue.js';
 import { config } from './config.js';
 import { lireGrib } from './grib.js';
 import {
@@ -57,6 +58,16 @@ export function creerMagasinNuages({ telecharger = (url) => fetch(url, { signal:
     };
 }
 
+const textes = (isFr) => I18N[isFr ? 'fr' : 'en'];
+
+function htmlBouton(tr) {
+    return `
+        <button class="precip-toggle nuages-btn" aria-pressed="false" aria-label="${escapeHtml(tr.nuagesBouton)}" title="${escapeHtml(tr.nuagesInfo)}">
+            <i data-lucide="cloudy" style="width:14px;height:14px;"></i>
+            <span>${escapeHtml(tr.nuagesBouton)}</span>
+        </button>`;
+}
+
 function htmlOptions(tr) {
     const cases = [...ETAGES_NUAGES].reverse().map(e => `
         <label class="nuages-etage" title="${escapeHtml(tr[e.cle + 'Info'])}">
@@ -97,20 +108,16 @@ function creerCouche(map, couches) {
 
 export function monterNuagesArome(map, bar, reglages = bar, magasin = creerMagasinNuages()) {
     if (!map || !bar || bar.querySelector('.nuages-btn')) return;
-    const tr = I18N[state.lang];
     const groupe = document.createElement('div');
     groupe.className = 'precip-control-group';
-    groupe.innerHTML = `
-        <button class="precip-toggle nuages-btn" aria-pressed="false" aria-label="${escapeHtml(tr.nuagesBouton)}" title="${escapeHtml(tr.nuagesInfo)}">
-            <i data-lucide="cloudy" style="width:14px;height:14px;"></i>
-            <span>${escapeHtml(tr.nuagesBouton)}</span>
-        </button>`;
+    poserTraduit(groupe, (isFr) => htmlBouton(textes(isFr)));
     const options = document.createElement('div');
     options.className = 'map-options-groupe nuages-options';
     options.setAttribute('role', 'group');
-    options.setAttribute('aria-label', tr.nuagesBouton);
+    options.setAttribute('aria-label', I18N[state.lang].nuagesBouton);
     options.hidden = true;
-    options.innerHTML = htmlOptions(tr);
+    options.innerHTML = htmlOptions(I18N[state.lang]);
+    suivreLangue(options, (isFr) => `<div aria-label="${escapeHtml(textes(isFr).nuagesBouton)}">${htmlOptions(textes(isFr))}</div>`);
     bar.append(groupe);
     reglages.append(options);
     window.lucide?.createIcons({ root: groupe });
@@ -134,7 +141,7 @@ export function monterNuagesArome(map, bar, reglages = bar, magasin = creerMagas
         const absents = etats.filter(e => e.etats.includes('echec')).map(e => e.etage);
         const enCours = etats.filter(e => e.etats.some(x => x !== 'pret') && !absents.includes(e.etage)).map(e => e.etage);
         couche.repeindre();
-        legende.textContent = legendeHeure({ heureMs: ms, champs: couches.map(c => c.champ), enCours, absents: absents.reverse(), radar: !!radar }, tr);
+        legende.textContent = legendeHeure({ heureMs: ms, champs: couches.map(c => c.champ), enCours, absents: absents.reverse(), radar: !!radar }, I18N[state.lang]);
     }
     function charger() {
         const ailleurs = radar ? heuresCouvrantes(radar.debut, radar.fin) : [];
@@ -165,6 +172,7 @@ export function monterNuagesArome(map, bar, reglages = bar, magasin = creerMagas
         couche.groupe.addTo(map);
         charger();
     });
+    surLangue(() => { if (actif) afficher(); });
     options.addEventListener('change', (e) => { if (e.target.dataset.etage) charger(); });
     curseur.addEventListener('input', () => {
         heureMs = heures[Number(curseur.value)];

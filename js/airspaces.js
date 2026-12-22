@@ -1,4 +1,5 @@
 import { state, escapeHtml, I18N } from './core.js';
+import { poserTraduit, surLangue } from './textes-langue.js';
 import { getServiceFreq } from './freq-sia.js';
 import { loadZoneFreqServices, zoneFreqInfo } from './airspace-freq.js';
 import { horLabel, MAX_BASE_FT, isRdpZone } from './airspace-profile.js';
@@ -1280,19 +1281,18 @@ export function createAirspaceController(map) {
 
     function mountControls(el) {
         controlsEl = el;
-        const isFr = state.lang === 'fr';
 
         let btn = el.querySelector('.precip-toggle-airspaces');
         if (!btn) {
             const group = document.createElement('div');
             group.className = 'precip-control-group';
-            group.innerHTML = `
+            poserTraduit(group, (isFr) => `
                 <button class="precip-toggle precip-toggle-airspaces" aria-pressed="false" title="${isFr ? 'Espaces aériens (CTR, TMA, classes...)' : 'Airspaces (CTR, TMA, classes...)'}">
                     <i data-lucide="hexagon" style="width:14px;height:14px;"></i>
                     <span>${isFr ? 'Espaces' : 'Airspaces'}</span>
                     <span class="airspace-count" style="display:none; font-size:11px; background:rgb(var(--rgb-ciel) / 0.2); color:var(--c-info); padding:0 5px; border-radius:8px; margin-left:2px; font-weight:700;"></span>
                 </button>
-            `;
+            `);
             el.appendChild(group);
             btn = group.querySelector('.precip-toggle-airspaces');
             btn.addEventListener('click', () => toggle(!visible));
@@ -1350,6 +1350,7 @@ export function createAirspaceController(map) {
         else if (_notamsZones().length && map.getZoom() >= MIN_ZOOM) loadForBounds(map.getBounds());
     };
     document.addEventListener('notam-dossier-ready', onNotamReady);
+    surLangue(onNotamReady);
     // Plan de vol tracé, modifié ou effacé : les zones P traversées s'allument ou s'éteignent.
     const onRouteDrawn = () => {
         if (loaded && lastItems) _render(lastItems);

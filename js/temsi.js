@@ -1,4 +1,5 @@
 import { state, escapeHtml } from './core.js';
+import { poserTraduit, surLangue } from './textes-langue.js';
 import { heureReferenceVol } from './notam-hazards.js';
 import { cachePrevolGet as _idbGet, cachePrevolPut as _idbPut } from './idb.js';
 
@@ -88,10 +89,12 @@ export async function openTemsiPanel() {
     if (typeof document === 'undefined') return;
     const isFr = state.lang === 'fr';
     let panel = document.getElementById('temsi-panel');
-    if (panel) { panel.hidden = false; return; }
+    if (panel?.dataset.langue === state.lang) { panel.hidden = false; return; }
+    panel?.remove();
 
     panel = document.createElement('div');
     panel.id = 'temsi-panel';
+    panel.dataset.langue = state.lang;
     panel.className = 'temsi-panel card';
     panel.innerHTML = `
         <div class="temsi-head">
@@ -180,17 +183,17 @@ export function closeTemsiViewer() {
 }
 export function mountTemsiButton(bar) {
     if (!bar || bar.querySelector('.temsi-btn')) return;
-    const isFr = state.lang === 'fr';
     const group = document.createElement('div');
     group.className = 'precip-control-group';
-    group.innerHTML = `
+    poserTraduit(group, (isFr) => `
         <button class="precip-toggle temsi-btn" title="${isFr ? 'Cartes TEMSI/WinTEM du temps significatif (Météo-France, vignettes datées)' : 'TEMSI/WinTEM significant weather charts (dated thumbnails)'}">
             <i data-lucide="cloud-lightning" style="width:14px;height:14px;"></i>
             <span>TEMSI</span>
-        </button>`;
+        </button>`);
     bar.appendChild(group);
     if (window.lucide) window.lucide.createIcons({ root: group });
     group.querySelector('.temsi-btn').addEventListener('click', openTemsiPanel);
+    surLangue(() => { if (document.getElementById('temsi-panel')?.hidden === false) openTemsiPanel(); });
 }
 if (typeof document !== 'undefined') {
     document.addEventListener('keydown', (e) => {

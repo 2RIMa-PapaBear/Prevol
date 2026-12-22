@@ -1,4 +1,5 @@
 import { state } from './core.js';
+import { poserTraduit, surLangue } from './textes-langue.js';
 import { getActiveAircraft } from './aircraft-fleet.js';
 import { rayonActionLocalNm } from './flight-planner.js';
 import { destinationPoint } from './geo.js';
@@ -105,15 +106,14 @@ export function rafraichirRayonLocal() {
 
 // Bouton de la barre d'outils : affiche ou masque le cercle, et cadre la carte dessus à l'affichage.
 export function mountRayonLocalButton(bar) {
-    const isFr = state.lang !== 'en';
     const group = document.createElement('div');
     group.className = 'precip-control-group rayon-local-groupe';
-    group.innerHTML = `
+    poserTraduit(group, (isFr) => `
         <button class="precip-toggle rayon-local-btn${_visible ? ' active' : ''}" aria-pressed="${String(_visible)}"
             title="${isFr ? 'Afficher le rayon d’action aller-retour du vol local (durée de vol prévue du centrage, vitesse de croisière de l’avion)' : 'Show the local flight round-trip range (planned duration, aircraft cruise speed)'}">
             <i data-lucide="circle-dashed" style="width:14px;height:14px;"></i>
             <span>${isFr ? 'Rayon' : 'Range'}</span>
-        </button>`;
+        </button>`);
     bar.appendChild(group);
     if (window.lucide) window.lucide.createIcons({ root: group });
     group.querySelector('.rayon-local-btn')?.addEventListener('click', (ev) => {
@@ -132,6 +132,7 @@ export function mountRayonLocalLayer(map, getLatLon) {
     _getLatLon = getLatLon;
     document.addEventListener('input', (e) => { if (e.target?.id === 'wb-local-min') rafraichirRayonLocal(); });
     document.addEventListener('fleet-changed', rafraichirRayonLocal);
+    surLangue(rafraichirRayonLocal);
     let modeNav = document.body.classList.contains('mode-nav');
     new MutationObserver(() => {
         const nav = document.body.classList.contains('mode-nav');

@@ -1,4 +1,5 @@
 import { state, escapeHtml } from './core.js';
+import { poserTraduit } from './textes-langue.js';
 import { etiquetteHtml, boutonEtiquette, CLASSE_POPUP } from './etiquette.js';
 import { AIRSPACE_GROUPS } from './airspaces.js';
 import {
@@ -469,7 +470,7 @@ export function createRadioPointsController(map, deps = {}) {
             + 'background:var(--input-bg,#0F172A);border:1px solid var(--border-color,#334155);border-radius:10px;'
             + 'padding:6px;z-index:1200;box-shadow:0 8px 24px rgba(0,0,0,.45);font-size:var(--fs-legende);color:var(--text-color,#E2E8F0);'
             + 'max-height:min(70vh, 100%);overflow:auto;';
-        menuEl.innerHTML = _menuHtml();
+        poserTraduit(menuEl, _menuHtml);
         group.appendChild(menuEl);
 
         const close = () => { menuEl.style.display = 'none'; btn.setAttribute('aria-expanded', 'false'); };
@@ -506,8 +507,7 @@ export function createRadioPointsController(map, deps = {}) {
         });
     }
 
-    function _menuHtml() {
-        const fr = isFr();
+    function _menuHtml(fr) {
         const row = (attrs, label, color, slot = null) => `
             <label style="display:flex;align-items:center;gap:8px;padding:5px 8px;border-radius:6px;cursor:pointer;white-space:nowrap;">
                 <input type="checkbox" ${attrs} style="accent-color:${color};width:14px;height:14px;cursor:pointer;">

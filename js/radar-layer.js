@@ -1,4 +1,5 @@
 import { state } from './core.js';
+import { suivreLangue, surLangue } from './textes-langue.js';
 const SOURCES = [
     {
         name: 'LibreWXR',
@@ -163,19 +164,14 @@ export function createPrecipController(map) {
         _syncSlider();
     }
 
+    const _lectureLibelle = (isFr) => (playing ? 'Pause' : isFr ? 'Lecture' : 'Play');
+    const _lectureIcone = () => `<i data-lucide="${playing ? 'pause' : 'play'}" style="width:14px;height:14px;"></i>`;
     function _updatePlayBtn() {
-        if (!controlsEl) return;
-        const btn = controlsEl.querySelector('.precip-play-btn');
-        const icon = controlsEl.querySelector('.precip-play-btn i');
-        if (!btn || !icon) return;
-        if (playing) {
-            icon.setAttribute('data-lucide', 'pause');
-            btn.setAttribute('aria-label', state.lang === 'fr' ? 'Pause' : 'Pause');
-        } else {
-            icon.setAttribute('data-lucide', 'play');
-            btn.setAttribute('aria-label', state.lang === 'fr' ? 'Lecture' : 'Play');
-        }
-        if (window.lucide) window.lucide.createIcons({ root: controlsEl });
+        const btn = controlsEl?.querySelector('.precip-play-btn');
+        if (!btn) return;
+        btn.innerHTML = _lectureIcone();
+        btn.setAttribute('aria-label', _lectureLibelle(state.lang === 'fr'));
+        window.lucide?.createIcons({ root: btn });
     }
 
     function _syncSlider() {
@@ -199,29 +195,29 @@ export function createPrecipController(map) {
             : f.forecast ? (isFr ? 'prév.' : 'fcst') : '';
         label.textContent = `${hhmm} Z${tag ? ' ' + tag : ''}`;
     }
-    function mountControls(el, reglages = el) {
-        const isFr = state.lang === 'fr';
-        _mountedGroups.forEach(n => n.remove());
-        _mountedGroups = [];
-        const tmp = document.createElement('div');
-        tmp.innerHTML = `
+    surLangue(_updateFrameLabel);
+    const _controlesHtml = (isFr) => `
             <div class="precip-control-group">
                 <button class="precip-toggle precip-toggle-radar" data-layer="radar" aria-pressed="false" title="${isFr ? 'Couches radar — LibreWXR (EUMETNET OPERA), secours RainViewer' : 'Radar layers — LibreWXR (EUMETNET OPERA), RainViewer fallback'}">
                     <i data-lucide="cloud-rain" style="width:14px;height:14px;"></i>
-                    <span>${isFr ? 'Radar' : 'Radar'}</span>
+                    <span>Radar</span>
                 </button>
             </div>
             <div class="map-options-groupe precip-slider-group" role="group" aria-label="Radar" hidden>
                 <span class="map-options-titre">Radar</span>
-                <button class="precip-play-btn" aria-label="${isFr ? 'Lecture' : 'Play'}" title="${isFr ? 'Animation précipitations' : 'Precipitation animation'}">
-                    <i data-lucide="play" style="width:14px;height:14px;"></i>
-                </button>
+                <button class="precip-play-btn" aria-label="${_lectureLibelle(isFr)}" title="${isFr ? 'Animation précipitations' : 'Precipitation animation'}">${_lectureIcone()}</button>
                 <input type="range" name="precip-frame" class="precip-slider" min="0" max="${Math.max(0, radarFrames.length - 1)}" value="${frameIdx}" step="1" aria-label="${isFr ? 'Horloge animation' : 'Animation clock'}">
                 <span class="precip-time-label">—</span>
             </div>
         `;
+    function mountControls(el, reglages = el) {
+        _mountedGroups.forEach(n => n.remove());
+        _mountedGroups = [];
+        const tmp = document.createElement('div');
+        tmp.innerHTML = _controlesHtml(state.lang === 'fr');
         const [groupe, curseur] = tmp.children;
         _mountedGroups = [groupe, curseur];
+        for (const racine of _mountedGroups) suivreLangue(racine, _controlesHtml);
         el.appendChild(groupe);
         reglages.appendChild(curseur);
         controlsEl = curseur;
@@ -240,7 +236,7 @@ export function createPrecipController(map) {
                     radarBtn.classList.remove('active');
                     radarBtn.setAttribute('aria-pressed', 'false');
                     const { signalerIndispo } = await import('./wind-layer.js');
-                    signalerIndispo(reglages, isFr ? 'Radar indisponible, réessayez plus tard' : 'Radar unavailable, try again later');
+                    signalerIndispo(reglages, state.lang === 'fr' ? 'Radar indisponible, réessayez plus tard' : 'Radar unavailable, try again later');
                     _majCurseur();
                     return;
                 }

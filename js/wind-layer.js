@@ -1,4 +1,5 @@
 import { state } from './core.js';
+import { poserTraduit, suivreLangue } from './textes-langue.js';
 import { getWindAtAltitude, fetchWindsAloftMulti, pointsACharger } from './winds-aloft.js';
 import { delaiBudget, dessinerBarbule, grilleVent } from './barbules.js';
 
@@ -90,27 +91,28 @@ function creerCoucheBarbules(map) {
 }
 export function mountWindLayer(map, bar, reglages = bar) {
     if (!map || !bar || bar.querySelector('.wind-layer-btn')) return;
-    const isFr = state.lang === 'fr';
     const ALTS = [500, 1000, 1500, 2000, 2500, 3000, 3500, 4500, 5500, 6500, 7500, 8500, 9500];
 
     const group = document.createElement('div');
     group.className = 'precip-control-group';
-    group.innerHTML = `
+    poserTraduit(group, (isFr) => `
         <button class="precip-toggle wind-layer-btn" aria-pressed="false" title="${isFr ? 'Vent en barbules à l\u2019altitude choisie sous les boutons : demi-barbule 5 kt, barbule 10 kt, fanion 50 kt' : 'Wind barbs at the altitude chosen below the buttons: half barb 5 kt, full barb 10 kt, pennant 50 kt'}">
             <i data-lucide="wind" style="width:14px;height:14px;"></i>
             <span class="wind-layer-label">${isFr ? 'Vent' : 'Wind'}</span>
-        </button>`;
-    const options = document.createElement('div');
-    options.className = 'map-options-groupe';
-    options.setAttribute('role', 'group');
-    options.setAttribute('aria-label', isFr ? 'Vent' : 'Wind');
-    options.hidden = true;
-    options.innerHTML = `
+        </button>`);
+    const optionsHtml = (isFr) => `
         <span class="map-options-titre">${isFr ? 'Vent' : 'Wind'}</span>
-        <select class="wind-alt-select" title="${isFr ? 'Altitude (ft)' : 'Altitude (ft)'}" aria-label="${isFr ? 'Altitude du vent' : 'Wind altitude'}">
+        <select class="wind-alt-select" title="Altitude (ft)" aria-label="${isFr ? 'Altitude du vent' : 'Wind altitude'}">
             ${ALTS.map(a => `<option value="${a}">${a}</option>`).join('')}
         </select>
         <span>ft</span>`;
+    const options = document.createElement('div');
+    options.className = 'map-options-groupe';
+    options.setAttribute('role', 'group');
+    options.setAttribute('aria-label', state.lang === 'fr' ? 'Vent' : 'Wind');
+    options.hidden = true;
+    options.innerHTML = optionsHtml(state.lang === 'fr');
+    suivreLangue(options, (isFr) => `<div aria-label="${isFr ? 'Vent' : 'Wind'}">${optionsHtml(isFr)}</div>`);
     bar.appendChild(group);
     reglages.appendChild(options);
     if (window.lucide) window.lucide.createIcons({ root: group });
@@ -142,7 +144,7 @@ export function mountWindLayer(map, bar, reglages = bar) {
         if (myEpoch !== epoch) return;
         altAffichee = altFt;
         couche.montrer(results || []);
-        const suite = suiteChargement(delai, results?.length ?? 0, pts.length, isFr);
+        const suite = suiteChargement(delai, results?.length ?? 0, pts.length, state.lang === 'fr');
         if (!suite) return;
         signalerIndispo(reglages, suite.message);
         clearTimeout(_moveTimer);

@@ -239,6 +239,7 @@ const PRECACHE = [
     'js/terrain-tiles.js',
     'js/terrains.js',
     'js/territoire-be-lu.js',
+    'js/textes-langue.js',
     'js/tuiles-couloir.js',
     'js/ui-module.js',
     'js/vac-circuits.js',

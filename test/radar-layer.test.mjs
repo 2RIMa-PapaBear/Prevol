@@ -1,5 +1,6 @@
 import { test, mock } from 'node:test';
 import assert from 'node:assert/strict';
+import { Element, lucideFactice } from './aide-dom.mjs';
 
 const evenements = [], ecouteurs = {};
 globalThis.document = {
@@ -14,6 +15,7 @@ const carte = { getPane: () => ({}), removeLayer() {} };
 const T0 = Date.parse('2026-12-22T11:25:00Z');
 mock.timers.enable({ apis: ['Date', 'setInterval'], now: T0 });
 const { createPrecipController, imageApresRelecture, radarPerime } = await import('../js/radar-layer.js');
+const { state } = await import('../js/core.js');
 
 const s = (hhmm) => Date.parse(`2026-12-22T${hhmm}:00Z`) / 1000;
 const obs = (...h) => h.map(x => ({ time: s(x), forecast: false }));
@@ -78,4 +80,33 @@ test('radar affiché : liste relue toutes les 10 min, gardée si la source ne r�
     assert.equal(lectures, apresArret);
     c.destroy();
     assert.equal(ecouteurs.visibilitychange, undefined);
+});
+
+test('bouton lecture du radar : passe en pause pendant l’animation, dans les deux langues, et revient à lecture', async () => {
+    const surLangue = [];
+    globalThis.window = { lucide: lucideFactice, addEventListener: (nom, f) => { if (nom === 'lang-changed') surLangue.push(f); } };
+    document.createElement = (nom) => new Element(nom);
+    globalThis.fetch = async () => {
+        const derniere = Math.floor(Date.now() / 600e3) * 600;
+        return new Response(JSON.stringify({ host: 'https://r.test', radar: { past: [{ time: derniere - 600, path: '/a' }, { time: derniere, path: '/b' }], nowcast: [] } }));
+    };
+    state.lang = 'fr';
+    const barre = new Element('div'), reglages = new Element('div');
+    const c = createPrecipController(carte);
+    c.mountControls(barre, reglages);
+    const bouton = reglages.querySelector('.precip-play-btn');
+    const vu = () => [bouton.getAttribute('aria-label'), bouton.children.length, bouton.children[0].getAttribute('data-lucide'), bouton.children[0].nom];
+    const passerEn = (langue) => { state.lang = langue; surLangue.forEach(f => f()); };
+    await barre.querySelector('.precip-toggle-radar').ecouteurs.click();
+    assert.deepEqual(vu(), ['Lecture', 1, 'play', 'svg']);
+    await bouton.ecouteurs.click();
+    assert.deepEqual(vu(), ['Pause', 1, 'pause', 'svg']);
+    passerEn('en');
+    assert.deepEqual(vu(), ['Pause', 1, 'pause', 'svg']);
+    await bouton.ecouteurs.click();
+    assert.deepEqual(vu(), ['Play', 1, 'play', 'svg']);
+    passerEn('fr');
+    assert.deepEqual(vu(), ['Lecture', 1, 'play', 'svg']);
+    c.destroy();
+    delete globalThis.window;
 });

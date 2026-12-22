@@ -1,4 +1,5 @@
 import { state, fetchAvecRelais, memoGet, memoSet, escapeHtml, bboxAwc } from './core.js';
+import { poserTraduit, suivreLangue } from './textes-langue.js';
 import { renommerCodeRoute, renommerCodeAltitudes } from './leg-altitudes.js';
 import { installerDeclutter } from './map-declutter.js';
 import { monterLegendeCarte, cleTerrain } from './legende-carte.js';
@@ -335,17 +336,18 @@ function _initLayerControls() {
         const mapEl = document.getElementById('regional-map');
         mapEl?.parentNode?.insertBefore(bar, mapEl);
     }
-    const isFr = state.lang === 'fr';
     const rangee = (classe, titre) => {
+        const html = (isFr) => `<span class="map-layers-titre" aria-hidden="true">${titre(isFr)}</span>`;
         const el = document.createElement('div');
         el.className = `map-layers-row ${classe}`;
         el.setAttribute('role', 'group');
-        el.setAttribute('aria-label', titre);
-        el.innerHTML = `<span class="map-layers-titre" aria-hidden="true">${titre}</span>`;
+        el.setAttribute('aria-label', titre(state.lang === 'fr'));
+        el.innerHTML = html(state.lang === 'fr');
+        suivreLangue(el, (isFr) => `<div aria-label="${titre(isFr)}">${html(isFr)}</div>`);
         return bar.appendChild(el);
     };
-    const row1 = bar.querySelector('.map-layers-row-top') || rangee('map-layers-row-top', isFr ? 'Carte' : 'Map');
-    const row2 = bar.querySelector('.map-layers-row-bottom') || rangee('map-layers-row-bottom', isFr ? 'Météo' : 'Weather');
+    const row1 = bar.querySelector('.map-layers-row-top') || rangee('map-layers-row-top', (isFr) => (isFr ? 'Carte' : 'Map'));
+    const row2 = bar.querySelector('.map-layers-row-bottom') || rangee('map-layers-row-bottom', (isFr) => (isFr ? 'Météo' : 'Weather'));
     let reglages = bar.querySelector('.map-layers-options');
     if (!reglages) { reglages = document.createElement('div'); reglages.className = 'map-layers-options'; bar.appendChild(reglages); }
     _precip = createPrecipController(_map);
@@ -435,22 +437,21 @@ function _initLayerControls() {
     });
 }
 function _mountBasemapSwitcher(bar) {
-    const isFr = state.lang === 'fr';
     const group = document.createElement('div');
     group.className = bar ? 'precip-control-group' : 'basemap-floating';
     const savedBase = localStorage.getItem('mt-basemap');
     const currentBase = (savedBase && BASEMAPS[savedBase]) ? savedBase : 'ign-plan';
-    const options = [
+    const options = (isFr) => [
         ['satellite', 'Satellite'],
         ['ign-ortho', isFr ? 'IGN Ortho' : 'IGN Aerial'],
         ['ign-plan',  isFr ? 'IGN Plan'  : 'IGN Plan'],
         ['osm',       isFr ? 'Plan'   : 'Map'],
         ['terrain',   isFr ? 'Relief' : 'Terrain'],
     ];
-    group.innerHTML = `
+    poserTraduit(group, (isFr) => `
         <select class="basemap-select" title="${isFr ? 'Fond de carte' : 'Base map'}" aria-label="${isFr ? 'Fond de carte' : 'Base map'}">
-            ${options.map(([v, lbl]) => `<option value="${v}" ${v === currentBase ? 'selected' : ''}>${lbl}</option>`).join('')}
-        </select>`;
+            ${options(isFr).map(([v, lbl]) => `<option value="${v}" ${v === currentBase ? 'selected' : ''}>${lbl}</option>`).join('')}
+        </select>`);
     (bar || document.getElementById('regional-map')).appendChild(group);
     group.querySelector('.basemap-select')?.addEventListener('change', (ev) => {
         const key = ev.target.value;
@@ -465,14 +466,13 @@ function _mountBasemapSwitcher(bar) {
 }
 
 function _mountZoomAirfieldButton(bar) {
-    const isFr = state.lang === 'fr';
     const group = document.createElement('div');
     group.className = 'precip-control-group';
-    group.innerHTML = `
+    poserTraduit(group, (isFr) => `
         <button class="precip-toggle zoom-airfield-btn" title="${isFr ? 'Zoomer sur le terrain' : 'Zoom to airfield'}">
             <i data-lucide="locate-fixed" style="width:14px;height:14px;"></i>
             <span>${isFr ? 'Terrain' : 'Airfield'}</span>
-        </button>`;
+        </button>`);
     bar.appendChild(group);
     if (window.lucide) window.lucide.createIcons({ root: group });
 
@@ -752,6 +752,7 @@ if (typeof document !== 'undefined') {
         _createFreeWaypoint(lat, lon, String(name || 'WPT').slice(0, 24));
     });
 }
+const _libellePleinCadre = (on, isFr) => (isFr ? (on ? 'Réduire' : 'Plein cadre') : (on ? 'Reduce' : 'Full view'));
 function _toggleMapFullscreen(on) {
     const panel = document.getElementById('regional-map-panel');
     if (!panel) return;
@@ -762,22 +763,24 @@ function _toggleMapFullscreen(on) {
     if (btn) {
         btn.setAttribute('aria-pressed', String(on));
         const lbl = btn.querySelector('span');
-        if (lbl) lbl.textContent = state.lang === 'fr' ? (on ? 'Réduire' : 'Plein cadre') : (on ? 'Reduce' : 'Full view');
+        if (lbl) lbl.textContent = _libellePleinCadre(on, state.lang === 'fr');
     }
     requestAnimationFrame(() => setTimeout(() => { _map?.invalidateSize(); }, 60));
     setTimeout(() => { _map?.invalidateSize(); }, 350);
 }
 
 function _mountFullscreenButton(bar) {
-    const isFr = state.lang === 'fr';
+    const pleinCadre = () => !!document.getElementById('regional-map-panel')?.classList.contains('map-fullscreen');
     const group = document.createElement('div');
     group.className = 'precip-control-group';
-    group.innerHTML = `
+    const html = (isFr) => `
         <button class="precip-toggle map-fs-btn" aria-pressed="false" title="${isFr ? 'Agrandir la carte sur tout l\u2019écran (Échap pour revenir)' : 'Expand the map to the whole screen (Esc to return)'}">
             <i data-lucide="maximize-2" class="fs-ic-max" style="width:14px;height:14px;"></i>
             <i data-lucide="minimize-2" class="fs-ic-min" style="width:14px;height:14px;"></i>
-            <span>${isFr ? 'Plein cadre' : 'Full view'}</span>
+            <span>${_libellePleinCadre(pleinCadre(), isFr)}</span>
         </button>`;
+    group.innerHTML = html(state.lang === 'fr');
+    suivreLangue(group.querySelector('.map-fs-btn'), html);
     bar.appendChild(group);
     if (window.lucide) window.lucide.createIcons({ root: group });
     group.querySelector('.map-fs-btn')?.addEventListener('click', (ev) => {
@@ -848,14 +851,15 @@ if (typeof window !== 'undefined') {
 }
 
 function _mountFitPlanButton(bar) {
-    const isFr = state.lang === 'fr';
     const group = document.createElement('div');
     group.className = 'precip-control-group';
-    group.innerHTML = `
+    const html = (isFr) => `
         <button class="precip-toggle map-fitplan-btn" title="${isFr ? 'Cadrer et zoomer sur le plan de vol courant' : 'Fit and zoom to the current flight plan'}">
             <i data-lucide="focus" style="width:14px;height:14px;"></i>
             <span>${isFr ? 'Cadrer plan' : 'Fit plan'}</span>
         </button>`;
+    group.innerHTML = html(state.lang === 'fr');
+    suivreLangue(group.querySelector('.map-fitplan-btn'), html);
     bar.appendChild(group);
     if (window.lucide) window.lucide.createIcons({ root: group });
     group.querySelector('.map-fitplan-btn')?.addEventListener('click', () => {
@@ -867,7 +871,7 @@ function _mountFitPlanButton(bar) {
             hint.className = 'wp-insert-hint';
             document.getElementById('regional-map-body')?.appendChild(hint);
         }
-        hint.textContent = isFr ? 'Aucun plan de vol actif — saisissez une destination' : 'No active flight plan — enter a destination';
+        hint.textContent = state.lang === 'fr' ? 'Aucun plan de vol actif — saisissez une destination' : 'No active flight plan — enter a destination';
         hint.hidden = false;
         clearTimeout(hint._t);
         hint._t = setTimeout(() => { hint.hidden = true; }, 1800);

@@ -1,4 +1,5 @@
 import { state, escapeHtml } from './core.js';
+import { poserTraduit, surLangue } from './textes-langue.js';
 import { temsiLabels, nearestEcheance, temsiTargetMs, listeEncoreValable, LIEN_AEROWEB } from './temsi.js';
 import { cachePrevolGet as _idbGet, cachePrevolPut as _idbPut } from './idb.js';
 
@@ -60,10 +61,12 @@ export async function openFrontsPanel() {
     if (typeof document === 'undefined') return;
     const isFr = state.lang === 'fr';
     let panel = document.getElementById('fronts-panel');
-    if (panel) { panel.hidden = false; return; }
+    if (panel?.dataset.langue === state.lang) { panel.hidden = false; return; }
+    panel?.remove();
 
     panel = document.createElement('div');
     panel.id = 'fronts-panel';
+    panel.dataset.langue = state.lang;
     panel.className = 'fronts-panel card';
     panel.innerHTML = `
         <div class="fronts-head">
@@ -151,17 +154,17 @@ export function closeFrontsViewer() {
 }
 export function mountFrontsButton(bar) {
     if (!bar || bar.querySelector('.fronts-btn')) return;
-    const isFr = state.lang === 'fr';
     const group = document.createElement('div');
     group.className = 'precip-control-group';
-    group.innerHTML = `
+    poserTraduit(group, (isFr) => `
         <button class="precip-toggle fronts-btn" title="${isFr ? 'Cartes des fronts et isobares Météo-France (situation générale, vignettes datées)' : 'Météo-France fronts & isobars charts (general situation, dated thumbnails)'}">
             <i data-lucide="activity" style="width:14px;height:14px;"></i>
             <span>Fronts</span>
-        </button>`;
+        </button>`);
     bar.appendChild(group);
     if (window.lucide) window.lucide.createIcons({ root: group });
     group.querySelector('.fronts-btn').addEventListener('click', openFrontsPanel);
+    surLangue(() => { if (document.getElementById('fronts-panel')?.hidden === false) openFrontsPanel(); });
 }
 if (typeof document !== 'undefined') {
     document.addEventListener('keydown', (e) => {

@@ -419,6 +419,7 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 ## Journal des versions
 <!-- Journal régénéré automatiquement par scripts/update-docs.mjs à chaque `npm run pub`. -->
 <!-- debut journal -->
+- **2026-12-22** — Boutons de la carte : langue changée sans recharger la page, bouton lecture du radar qui passe en pause
 - **2026-12-22** — Vent de la carte en barbules, vent AROME sur la carte et dans le log de nav, vent prévu au-dessus du METAR
 - **2026-12-22** — AIRAC: fréquences eAIP + sup AIP (2026-12-22)
 - **2026-12-22** — Nouveau guide : Choisir un terrain de dégagement
@@ -433,9 +434,8 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 - **2026-12-22** — Rose des vents : un bouton par sens de piste, vent au-dessus, revêtement en haut
 - **2026-12-21** — Météo de l'accueil : une liste de METAR périmée n'est plus gardée en cache
 - **2026-12-21** — Lighthouse : 60 minutes pour mesurer les 63 pages, anglais compris
-- **2026-12-21** — Mentions légales et confidentialité en anglais : le lien vers l'adresse de contact ouvre la messagerie
 <!-- fin journal -->
-<!-- docs:lastSha=1816e6fe3935ba1930f158b62e5828a6c8be93e7 -->
+<!-- docs:lastSha=6a8524475ec0968d5724a9db432da7d67c674273 -->
 
 
 

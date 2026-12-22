@@ -1,4 +1,5 @@
 import { state, escapeHtml, CAT_COLORS } from './core.js';
+import { poserTraduit } from './textes-langue.js';
 import { metarCategorie, metarPopupDonnees } from './vfr-minima.js';
 import { getAirportByICAO, getAirportsInBbox } from './terrains.js';
 import { parseWaypointsField } from './route-outils.js';
@@ -97,14 +98,13 @@ export function createSigmetController(map) {
         toggle(on) { visible = on; _redraw(); },
         isVisible() { return visible; },
         mountControls(bar) {
-            const isFr = state.lang === 'fr';
             const group = document.createElement('div');
             group.className = 'precip-control-group';
-            group.innerHTML = `
+            poserTraduit(group, (isFr) => `
                 <button class="precip-toggle sigmet-toggle ${visible ? 'active' : ''}" aria-pressed="${String(visible)}" title="${isFr ? 'Afficher les SIGMET/AIRMET' : 'Show SIGMET/AIRMET'}">
                     <i data-lucide="alert-triangle" style="width:14px;height:14px;"></i>
                     <span>SIGMET</span>
-                </button>`;
+                </button>`);
             bar.appendChild(group);
             if (window.lucide) window.lucide.createIcons({ root: group });
             group.querySelector('.sigmet-toggle')?.addEventListener('click', (ev) => {

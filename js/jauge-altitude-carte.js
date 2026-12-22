@@ -4,6 +4,7 @@
 // groupe qu'elle filtre : voir signalerUtiliteJauge().
 // Du sol (0 ft) à 10 000 ft par crans de 500 ft ; tout en haut, « Tout » : aucun filtre.
 import { state } from './core.js';
+import { suivreLangue, surLangue } from './textes-langue.js';
 
 const LS = 'carte-jauge-altitude';
 export const PAS_FT = 500;
@@ -88,14 +89,11 @@ function _ajusterHauteur(carte, el) {
     window.addEventListener('map-fullscreen-changed', () => setTimeout(ajuster, 400));
 }
 
-function _creer(onChange) {
-    const isFr = state.lang === 'fr';
-    let cran = cranDeAltitude(lireAltitudeJauge());
-    const el = document.createElement('div');
-    el.className = 'jauge-alt';
-    el.title = isFr
+const _titre = (isFr) => (isFr
         ? 'Altitude de vol : les zones (CTR, TMA, R, P, D, TMZ/RMZ) dont le plancher est plus haut sont masquées ; SIV, ATZ et planeurs restent affichés. Tout en haut : toutes les zones.'
-        : 'Flight altitude: airspace (CTR, TMA, R, P, D, TMZ/RMZ) whose floor is higher is hidden; FIS areas, ATZ and gliding areas stay shown. Top: all airspace.';
+        : 'Flight altitude: airspace (CTR, TMA, R, P, D, TMZ/RMZ) whose floor is higher is hidden; FIS areas, ATZ and gliding areas stay shown. Top: all airspace.');
+
+function _contenuHtml(isFr) {
     let graduations = '';
     for (let c = 0; c <= NB; c++) {
         const ft = c * PAS_FT;
@@ -103,7 +101,7 @@ function _creer(onChange) {
         graduations += `<span class="ja-trait${long ? ' ja-long' : ''}" style="--c:${c}"></span>`;
         if (ft % 2000 === 0) graduations += `<span class="ja-lib" style="--c:${c}">${ft === 0 ? (isFr ? 'SOL' : 'SFC') : ft / 1000 + 'k'}</span>`;
     }
-    el.innerHTML = `
+    return `
         <div class="ja-valeur"></div>
         <div class="ja-piste" role="slider" tabindex="0" aria-orientation="vertical"
             aria-label="${isFr ? 'Altitude de vol pour l’affichage des zones' : 'Flight altitude for airspace display'}"
@@ -112,11 +110,21 @@ function _creer(onChange) {
             ${graduations}
             <span class="ja-curseur"></span>
         </div>`;
+}
+
+function _creer(onChange) {
+    let cran = cranDeAltitude(lireAltitudeJauge());
+    const el = document.createElement('div');
+    el.className = 'jauge-alt';
+    el.title = _titre(state.lang === 'fr');
+    el.innerHTML = _contenuHtml(state.lang === 'fr');
+    suivreLangue(el, (isFr) => `<div title="${_titre(isFr)}">${_contenuHtml(isFr)}</div>`);
     const piste = el.querySelector('.ja-piste');
     const valeur = el.querySelector('.ja-valeur');
 
     let minuterie = null;
     const afficher = () => {
+        const isFr = state.lang === 'fr';
         const ft = altitudeDuCran(cran);
         const txt = ft == null ? (isFr ? 'Tout' : 'All') : _fmt(ft, isFr);
         valeur.textContent = txt;
@@ -174,5 +182,6 @@ function _creer(onChange) {
         choisir(cran + (e.deltaY < 0 ? 1 : -1), true);
     }, { passive: false });
     afficher();
+    surLangue(afficher);
     return el;
 }

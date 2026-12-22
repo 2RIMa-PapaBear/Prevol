@@ -1,4 +1,5 @@
 import { state, escapeHtml } from './core.js';
+import { poserTraduit } from './textes-langue.js';
 import { getSiaRunways, getSiaAirfield, loadSiaAux } from './sia-data.js';
 import { fetchVac, loadPdfjs } from './vac-viewer.js';
 import { georeferencerVac } from './vac-georef.js';
@@ -185,12 +186,12 @@ export function mountCircuitVacButton(row, ctx) {
     const isFr = () => state.lang === 'fr';
     const group = document.createElement('div');
     group.className = 'precip-control-group';
-    group.innerHTML = `
+    poserTraduit(group, (fr) => `
         <button class="precip-toggle vac-circuit-btn" aria-pressed="false"
-                title="${isFr() ? 'Carte VAC (atterrissage à vue) posée sur la carte (zoom ≥ 11)' : 'VAC chart (visual landing) laid on the map (zoom ≥ 11)'}">
+                title="${fr ? 'Carte VAC (atterrissage à vue) posée sur la carte (zoom ≥ 11)' : 'VAC chart (visual landing) laid on the map (zoom ≥ 11)'}">
             <i data-lucide="plane-takeoff" style="width:14px;height:14px;"></i>
-            <span>${isFr() ? 'Circuit VAC' : 'VAC pattern'}</span>
-        </button>`;
+            <span>${fr ? 'Circuit VAC' : 'VAC pattern'}</span>
+        </button>`);
     row.appendChild(group);
     if (window.lucide) window.lucide.createIcons({ root: group });
     const btn = group.querySelector('.vac-circuit-btn');
