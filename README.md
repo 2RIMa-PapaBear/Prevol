@@ -419,23 +419,23 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 ## Journal des versions
 <!-- Journal régénéré automatiquement par scripts/update-docs.mjs à chaque `npm run pub`. -->
 <!-- debut journal -->
-- **2026-12-21** — Menu Réglages affiché devant le bloc de route ; « Synchronisation » au même style que les autres lignes du menu La barre d'outils était à…
-- **2026-12-21** — Carte régionale et carte de vol PDF : route cerclée à chaque point, minutes de vol graduées à gauche, une flèche par branche ; le bouton…
-- **2026-12-21** — Nouveau guide : Lire la carte OACI au 1/500 000
-- **2026-12-21** — AIRAC: fréquences eAIP + sup AIP (2026-12-21)
-- **2026-12-21** — Relais météo : une erreur d'aviationweather.gov n'est servie que si les deux demandes échouent
-- **2026-12-21** — openAIP: maj automatique espaces (exports) (2026-12-21)
-- **2026-12-21** — openAIP: fréquences eAIP + radio-points + sup AIP (2026-12-21)
-- **2026-12-21** — Bump the actions group with 3 updates
-- **2026-12-21** — Profil d'élévation et vue 3D : nuages dessinés en boules grises à la manière de Windy, posés sur l'altitude de leur couche ; cumulus en…
-- **2026-12-21** — Relais météo : deuxième demande à aviationweather.gov sans réponse au bout de 0,8 s, la première réponse arrivée est servie
-- **2026-12-20** — Dégagements : le bloc des terrains de déroutement s'appelle « Dégagements » en français, à l'écran comme dans le dossier PDF (il…
-- **2026-12-20** — Nouveau guide : Le givrage carburateur
-- **2026-12-20** — Piste en service choisie sur le premier vent du METAR ; composantes de la vue 3D sur ce même vent, rafale comprise
-- **2026-12-20** — Discord : un seul fil par semaine, le vendredi 18 h
-- **2026-12-20** — Première visite : les terrains de France et des pays voisins sont chargés d'abord, le reste du monde en arrière-plan
+- **2026-12-22** — Notices FR et EN : choix du sens de piste, fiches tirées des manuels, second réservoir
+- **2026-12-22** — Flotte : 105 fiches avion tirées des manuels de vol, centrage avec second réservoir
+- **2026-12-22** — Rose des vents : un bouton par sens de piste, vent au-dessus, revêtement en haut
+- **2026-12-21** — Météo de l'accueil : une liste de METAR périmée n'est plus gardée en cache
+- **2026-12-21** — Lighthouse : 60 minutes pour mesurer les 63 pages, anglais compris
+- **2026-12-21** — Mentions légales et confidentialité en anglais : le lien vers l'adresse de contact ouvre la messagerie
+- **2026-12-21** — Mentions légales et confidentialité : adresse de contact contact@prevol-vfr.fr
+- **2026-12-21** — Relecture : légendes des captures, notice anglaise, étape « carburant » en anglais
+- **2026-12-21** — Accueil : les guides rangés sur la ligne de temps de la préparation
+- **2026-12-21** — Guides : captures annotées et bandeau qui avance, mention « à titre indicatif » à l'accueil
+- **2026-12-21** — Accueil : la France en direct et la check-list avant le vol
+- **2026-12-21** — Accueil : METAR décodé, jauge de carburant, nuit aéronautique à Avignon et dossier en éventail
+- **2026-12-21** — Accueil : un avion suit la route de Valence à Avignon au défilement, avec sa trace et le log de nav
+- **2026-12-21** — Site en français et en anglais, bouton FR/EN, même fond sur toutes les pages, route animée à l'accueil
+- **2026-12-21** — Nouveau guide : La panne radio en VFR
 <!-- fin journal -->
-<!-- docs:lastSha=b818adcc8acf7e41fd51dc916344a3e5fd535051 -->
+<!-- docs:lastSha=d4d03c4d73a18c3b5e50efe87dc4e5047469a2d1 -->
 
 
 

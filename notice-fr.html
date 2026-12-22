@@ -120,8 +120,8 @@
 <h4>Vent et piste en service</h4>
 <p>La piste apparaît en 3D depuis son seuil, sur une rose des vents, avec la couleur de son revêtement et son marquage : bandes de seuil, axe, point cible et zone de toucher sur une piste en dur ; coins en L, rectangles de bord et balises rouges d'extrémité sur une piste en herbe. Le soleil est à sa place réelle quand il entre dans le champ.</p>
 <p>La manche à air montre le vent. Une bande de couleur sur le pourtour de la rose marque le secteur d'un vent variable. Le vent de face (ou arrière) et le vent de travers sont peints au sol, le travers du côté d'où vient le vent. Il passe à l'orange, puis au rouge, à l'approche de la limite de l'avion actif.</p>
-<p>Prévol choisit la piste sur le premier vent du METAR (direction et vitesse moyennes, sans la rafale). Cliquez sur une bulle de piste pour en choisir une autre.</p>
-<p>Les NOTAM du terrain sont chargés dès que vous le choisissez. Une piste fermée par NOTAM n'est jamais retenue au vent et sa bulle porte la mention « fermée » en rouge. Si vous la sélectionnez quand même, elle est cernée de rouge dans la vue 3D. Les distances réduites par NOTAM sont reprises dans les performances.</p>
+<p>Prévol choisit la piste sur le premier vent du METAR (direction et vitesse moyennes, sans la rafale). Chaque sens de piste a son bouton sous la rose : touchez-en un pour le choisir. La vue 3D, les performances et le vent traversier du verdict suivent ce choix, même vent arrière. Touchez à nouveau la piste choisie, ou rechargez un METAR ou un TAF, pour revenir au choix selon le vent. Le revêtement de la piste affichée est écrit en haut à droite du cadre.</p>
+<p>Les NOTAM du terrain sont chargés dès que vous le choisissez. Une piste fermée par NOTAM n'est jamais retenue au vent ; ses boutons sont cerclés de rouge, avec la mention « fermée » et le numéro du NOTAM. Si vous la sélectionnez quand même, elle est cernée de rouge dans la vue 3D. Les distances réduites par NOTAM sont reprises dans les performances.</p>
 <h4>Catégorie de vol</h4>
 <p>Le badge VMC, Limite ou IMC est calculé d'après le plafond et la visibilité, selon la classe de l'espace du terrain (C, D ou E, ou G) et les minima SERA.5005. Il porte les tuiles Visibilité, Température / Rosée et Pression (QNH).</p>
 <h4>GO / NO-GO</h4>
@@ -153,10 +153,10 @@
 <details class="nt-detail"><summary>Tous les détails</summary>
 <h4>Ajouter un avion</h4>
 <p>Ouvrez « Flotte » dans le menu Réglages, ou depuis les panneaux Performances piste et Centrage. Saisissez le nom, l'immatriculation, le type et les distances de roulement et de passage des 50 ft.</p>
-<p>Pendant la saisie du nom, Prévol propose les avions courants (Cessna, Piper, Robin, Diamond, Cirrus…) avec leurs distances de référence. Les fiches complètes, comme celle du Dynamic WT9 LSA, apportent aussi les distances d'atterrissage, les performances de croisière, les limites et le centrage. La liste en tête du formulaire donne accès aux fiches intégrées (WT9, DA20, DR400…).</p>
+<p>Pendant la saisie du nom, Prévol propose les avions courants (Cessna, Piper, Robin, Diamond, Cirrus…) avec leurs distances de référence. Les fiches complètes, comme celle du Dynamic WT9 LSA, apportent aussi les distances d'atterrissage, les performances de croisière, les limites et le centrage. La liste en tête du formulaire donne accès aux fiches intégrées, en deux groupes : celles tirées d'un manuel de vol, avec les distances et le centrage (plus de 100 avions d'aéroclub), et les modèles génériques, avec les seules distances de décollage. Sur ces fiches de manuel, une valeur que le manuel ne publie pas reste vide, et la masse et le bras à vide sont à saisir d'après la dernière pesée de votre avion.</p>
 <h4>Recherche par immatriculation</h4>
 <p>Tapez l'immatriculation (par exemple F-GKQA). Le type de l'avion s'affiche sous le champ, d'après la base OpenSky Network, avec les fiches intégrées les plus proches. Choisissez une fiche, ou « Reprendre le type seul ». Rien n'est rempli sans votre accord.</p>
-<p>La fenêtre « Fiche à compléter » vous rappelle ensuite de vérifier le type sur le certificat d'immatriculation. Les valeurs reprises sont celles d'un modèle générique : complétez-les avec le manuel de vol et la dernière fiche de pesée avant de vous en servir.</p>
+<p>La fenêtre « Fiche à compléter » vous rappelle ensuite de vérifier le type sur le certificat d'immatriculation. Les valeurs reprises sont celles de la fiche ou du modèle générique choisi, pas celles de votre avion : complétez-les avec le manuel de vol et la dernière fiche de pesée avant de vous en servir.</p>
 <p>Une immatriculation absente de la base se renseigne à la main. Hors ligne, seules celles que vous avez déjà cherchées sont retrouvées.</p>
 <h4>Avion actif</h4>
 <p>Un seul avion est actif à la fois. Un clic suffit pour en changer.</p>
@@ -207,7 +207,8 @@
 <p>Un poste au-dessus de son maximum donne aussi HORS LIMITES, avec le motif, à l'écran, sur la tuile du dossier et dans le PDF. Si la fiche avion porte une masse mini pilote, un pilote plus léger donne HORS LIMITES avec un rappel du lest.</p>
 <h4>Saisie plafonnée</h4>
 <p>Une masse ne peut pas dépasser le maximum de son poste, ni le carburant la capacité totale du réservoir (inutilisable compris). Un message au-dessus du verdict indique la valeur ramenée et la raison. La MTOW, elle, peut être dépassée à la saisie : la valeur est gardée et le verdict passe en HORS LIMITES (« masse décollage &gt; MTOW »).</p>
-<h4>Réservoirs dessinés : Dynamic WT9 LSA</h4>
+<p>Si l'avion a un second réservoir à un autre bras de levier, il se saisit en litres sur sa propre ligne. Prévol vérifie alors que le centrage reste dans l'enveloppe quel que soit le réservoir vidé en premier.</p>
+<h4>Réservoirs dessinés : Dynamic WT9 LSA</h4>
 <p>Le centrage affiche la vue de dessus de l'avion tirée du manuel de vol. Saisissez la quantité de chaque réservoir au clavier, au curseur ou avec les boutons Plein, 45 L et Vide : le dessin se remplit et le voyant RES s'affiche à 16 L. Le pilote, le passager et les soutes avant et arrière se saisissent sous le dessin et s'y remplissent aussi.</p>
 <p>Le bilan donne le total à bord en kg, l'utilisable (2 × 3,5 L inutilisables), le requis du plan de vol ou de la durée prévue, et l'écart entre gauche et droite. Cet écart n'a pas d'effet sur le centrage, les deux réservoirs ayant le même bras de levier.</p>
 <h4>Réservoir dessiné : Robin DR400-120 et DR400-140, Diamond DA20-A1 et DA20-C1</h4>

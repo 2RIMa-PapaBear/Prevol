@@ -120,8 +120,8 @@
 <h4>Wind and runway in use</h4>
 <p>The runway appears in 3D from its threshold, on a wind rose, with the colour of its surface and its markings: threshold stripes, centre line, aiming point and touchdown zone on a paved runway; L-shaped corners, edge rectangles and red end markers on a grass one. The sun is at its real place when it is in view.</p>
 <p>The windsock shows the wind. A coloured band around the rose marks the sector of a variable wind. The headwind (or tailwind) and the crosswind are painted on the ground, the crosswind on the side the wind comes from. It turns orange, then red, as it nears the limit of the active aircraft.</p>
-<p>Prévol picks the runway on the first wind of the METAR (mean direction and speed, without the gust). Click a runway bubble to choose another one.</p>
-<p>The airfield's NOTAMs are loaded as soon as you select it. A runway closed by NOTAM is never picked for the wind and its bubble reads "closed" in red. If you select it anyway, it is outlined in red in the 3D view. Distances reduced by NOTAM are applied to the performance figures.</p>
+<p>Prévol picks the runway on the first wind of the METAR (mean direction and speed, without the gust). Each runway direction has its own button below the rose: tap one to choose it. The 3D view, the performance figures and the crosswind of the verdict follow that choice, even with a tailwind. Tap the chosen runway again, or reload a METAR or TAF, to go back to the wind-based choice. The surface of the runway shown is written at the top right of the panel.</p>
+<p>The airfield's NOTAMs are loaded as soon as you select it. A runway closed by NOTAM is never picked for the wind; its buttons are outlined in red, with the word "closed" and the NOTAM number. If you select it anyway, it is outlined in red in the 3D view. Distances reduced by NOTAM are applied to the performance figures.</p>
 <h4>Flight category</h4>
 <p>The VMC, Marginal or IMC badge is computed from the ceiling and visibility, according to the class of the airfield's airspace (C, D or E, or G) and the SERA.5005 minima. It holds the Visibility, Temp / Dew and Pressure (QNH) tiles.</p>
 <h4>GO / NO-GO</h4>
@@ -153,10 +153,10 @@
 <details class="nt-detail"><summary>Full details</summary>
 <h4>Adding an aircraft</h4>
 <p>Open "Fleet" from the Settings menu, or from the Runway performance and Weight &amp; balance panels. Enter the name, registration, type, ground roll and 50 ft distances.</p>
-<p>As you type the name, Prévol suggests common aircraft (Cessna, Piper, Robin, Diamond, Cirrus…) with their reference distances. Complete sheets, such as the Dynamic WT9 LSA, also bring landing distances, cruise performance, limits and weight and balance. The list at the top of the form gives access to the built-in sheets (WT9, DA20, DR400…).</p>
+<p>As you type the name, Prévol suggests common aircraft (Cessna, Piper, Robin, Diamond, Cirrus…) with their reference distances. Complete sheets, such as the Dynamic WT9 LSA, also bring landing distances, cruise performance, limits and weight and balance. The list at the top of the form gives access to the built-in sheets, in two groups: those taken from a flight manual, with distances and weight and balance (more than 100 flying club aircraft), and generic templates, with take-off distances only. On these manual sheets, a value the manual does not publish stays blank, and the empty mass and arm must be entered from your aircraft's latest weighing report.</p>
 <h4>Registration lookup</h4>
 <p>Type the registration (F-GKQA, for example). The aircraft type appears under the field, from the OpenSky Network database, with the closest built-in sheets. Pick a sheet, or "Use the type only". Nothing is filled in without your consent.</p>
-<p>The "Sheet to complete" window then reminds you to check the type against the registration certificate. The values loaded are those of a generic model: complete them from the flight manual and the latest weighing report before using the sheet.</p>
+<p>The "Sheet to complete" window then reminds you to check the type against the registration certificate. The values loaded are those of the chosen sheet or generic model, not of your aircraft: complete them from the flight manual and the latest weighing report before using the sheet.</p>
 <p>A registration missing from the database is entered by hand. Offline, only those you have already looked up are found.</p>
 <h4>Active aircraft</h4>
 <p>Only one aircraft is active at a time. One click changes it.</p>
@@ -207,6 +207,7 @@
 <p>A station above its maximum also gives OUT OF LIMITS, with the reason, on screen, on the flight file tile and in the PDF. If the aircraft sheet sets a minimum pilot weight, a lighter pilot gives OUT OF LIMITS with a ballast reminder.</p>
 <h4>Capped entry</h4>
 <p>A mass cannot exceed its station maximum, nor fuel the total tank capacity (unusable included). A message above the verdict states the value reduced and why. The MTOW can be exceeded when typing: the value is kept and the verdict turns OUT OF LIMITS ("takeoff weight &gt; MTOW").</p>
+<p>If the aircraft has a second tank at a different arm, it is entered in litres on its own line. Prévol then checks that the balance stays within the envelope whichever tank is emptied first.</p>
 <h4>Drawn fuel tanks: Dynamic WT9 LSA</h4>
 <p>The panel shows the top view of the aircraft from the flight manual. Enter the quantity in each tank from the keyboard, with the slider or with the Full, 45 L and Empty buttons: the drawing fills up and the RES light shows at 16 L. Pilot, passenger and the front and rear baggage compartments are entered under the drawing and fill on it too.</p>
 <p>The summary gives the total on board in kg, usable fuel (2 × 3.5 L unusable), the fuel required by the flight plan or the planned duration, and the difference between left and right. That difference has no effect on balance, since both tanks have the same arm.</p>
