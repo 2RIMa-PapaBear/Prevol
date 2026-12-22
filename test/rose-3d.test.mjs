@@ -1,6 +1,6 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
-import { construireRose, bandeVariable } from '../js/rose-3d.js';
+import { construireRose, bandeVariable, teintesDisque } from '../js/rose-3d.js';
 import { camera } from '../js/manche-a-air.js';
 
 const cam = camera({ azimut: 0, elevation: 50, distance: 10, cible: [0, 0, 0], focale: 350, cx: 140, cy: 100 });
@@ -90,4 +90,14 @@ describe('rose 3D : bande du vent variable sur le pourtour', () => {
     test('bande plus large qu\'un secteur étroit : polygone fermé à l\'extérieur du disque', () => {
         assert.ok(bandeVariable(cam, 350, 30).length >= 6);
     });
+});
+
+test('disque en relief : tranche et bord à la couleur du vent, dessus éclairé par le haut dans les deux thèmes', () => {
+    const luminance = (hex) => [1, 3, 5].reduce((t, i) => t + parseInt(hex.slice(i, i + 2), 16), 0);
+    for (const clair of [true, false]) {
+        const t = teintesDisque([100, 200, 50], clair);
+        assert.equal(t.bord, 'rgb(100, 200, 50)');
+        assert.deepEqual(t.tranche, ['rgb(62, 124, 31)', 'rgb(100, 200, 50)', 'rgb(62, 124, 31)']);
+        assert.ok(luminance(t.dessus[0]) > luminance(t.dessus[1]), clair ? 'clair' : 'sombre');
+    }
 });

@@ -353,7 +353,7 @@ describe('vent 3D : soleil réel', () => {
 
 describe('vent 3D : couleur par force du vent, comme la rose plate', () => {
     test('seuils 6, 12 et 28 kt', () => {
-        assert.deepEqual([3, 8, 20, 30].map(couleurVitesse), [[148, 163, 184], [74, 222, 128], [251, 191, 36], [239, 68, 68]]);
+        assert.deepEqual([null, 0, 3, 11, 12, 27, 28].map(couleurVitesse), [[148, 163, 184], [74, 222, 128], [74, 222, 128], [74, 222, 128], [251, 191, 36], [251, 191, 36], [239, 68, 68]]);
     });
 });
 

@@ -39,13 +39,40 @@ export function cibleAutorisee(cible) {
 // Une réponse METAR dont le plus récent message a plus de 2 h vient d'une copie périmée chez AviationWeather
 // (vu le 21/12/2026 : liste de 20 h 30 UTC servie à 22 h 36) : le relais la transmet sans la garder en cache.
 export const METAR_PERIME_MS = 2 * 3600e3;
+export const METAR_A_REVERIFIER_MS = 45 * 60e3;
+export const ATTENTE_METAR_MS = 700;
+const TTL_METAR_ANCIEN_SEC = 60;
+export function obsMetarRecente(cible, corps, maintenant = Date.now()) {
+    if (!/\/api\/data\/metar$/.test(cible.pathname)) return null;
+    let heures;
+    if (cible.searchParams.get('format') === 'json') {
+        let liste;
+        try { liste = JSON.parse(corps); } catch { return null; }
+        if (!Array.isArray(liste)) return null;
+        heures = liste.map(m => Number(m?.obsTime) * 1000);
+    } else {
+        const d = new Date(maintenant);
+        heures = [...String(corps).matchAll(/\b[A-Z][A-Z0-9]{3} (\d{2})(\d{2})(\d{2})Z\b/g)].map(([, j, h, mn]) =>
+            Math.max(...[0, -1].map(k => Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + k, +j, +h, +mn)).filter(t => t <= maintenant + 3600e3)));
+    }
+    heures = heures.filter(t => Number.isFinite(t) && t > 0);
+    return heures.length ? Math.max(...heures) : null;
+}
 export function metarPerime(cible, corps, maintenant = Date.now()) {
-    if (!/\/api\/data\/metar$/.test(cible.pathname) || cible.searchParams.get('format') !== 'json') return false;
-    let liste;
-    try { liste = JSON.parse(corps); } catch { return false; }
-    if (!Array.isArray(liste) || !liste.length) return false;
-    const recent = Math.max(...liste.map(m => Number(m?.obsTime) * 1000 || 0));
-    return recent > 0 && maintenant - recent > METAR_PERIME_MS;
+    const recent = obsMetarRecente(cible, corps, maintenant);
+    return recent != null && maintenant - recent > METAR_PERIME_MS;
+}
+export function metarAReverifier(cible, corps, maintenant = Date.now()) {
+    const recent = obsMetarRecente(cible, corps, maintenant);
+    return recent != null && maintenant - recent > METAR_A_REVERIFIER_MS;
+}
+export async function metarLePlusRecent(cible, corps, redemander, attenteMs = ATTENTE_METAR_MS) {
+    if (!metarAReverifier(cible, corps)) return corps;
+    try {
+        await new Promise(r => setTimeout(r, attenteMs));
+        const second = await redemander();
+        return (obsMetarRecente(cible, second) ?? 0) > obsMetarRecente(cible, corps) ? second : corps;
+    } catch { return corps; }
 }
 export function hoteFinalAutorise(h) {
     return HOSTS_AUTORISES.has(h) || h.endsWith('.aviationweather.gov') || h === 'www.sia.aviation-civile.gouv.fr';
@@ -740,7 +767,11 @@ async function handleGet(request, env, ctx) {
             return sortie;
         }
 
-        const corps = await amont.text();
+        const corps = await metarLePlusRecent(cible, await amont.text(), async () => {
+            const r = await fetch(cible.toString(), { headers: { 'User-Agent': 'papabear56-meteo-relais/1.0' }, redirect: 'manual', signal: AbortSignal.timeout(2500) });
+            return r.status === 200 ? r.text() : '';
+        });
+        const ttlCorps = metarAReverifier(cible, corps) ? Math.min(ttl, TTL_METAR_ANCIEN_SEC) : ttl;
         // Une page HTML amont n'est jamais rendue telle quelle sous l'origine du relais : elle part en texte.
         const type = /text\/html|xhtml/i.test(typeAmont) ? 'text/plain; charset=utf-8' : typeAmont;
         const sortie = reponse(200, corps, type);
@@ -750,7 +781,7 @@ async function handleGet(request, env, ctx) {
             const aStocker = new Response(corps, {
                 headers: {
                     'Content-Type': type,
-                    'Cache-Control': `public, max-age=${ttl}`,
+                    'Cache-Control': `public, max-age=${ttlCorps}`,
                 },
             });
             ctx.waitUntil(cache.put(cle, aStocker));

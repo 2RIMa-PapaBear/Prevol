@@ -15,7 +15,6 @@ export { aeroNightWindow, isAeroNight };
 export { runwaySurfacePaint, runwayTdzMarksSvg };
 function getWindColorBySpeed(speed) {
     if (speed == null) return 'var(--wind-calm, #94A3B8)';
-    if (speed < 6)  return 'var(--wind-calm, #94A3B8)';
     // Palette réduite (variables de thème) : la boussole est en SVG / HTML
     if (speed < 12) return 'var(--c-ok)';
     if (speed < 28) return 'var(--c-warn)';

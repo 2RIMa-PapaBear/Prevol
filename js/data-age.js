@@ -17,6 +17,7 @@ export function aRecharger(dernier, cle, nowMs, delaiMs) {
 export function thresholdsFor(type) {
     return AGE_THRESHOLDS[type] || AGE_THRESHOLDS.metar;
 }
+const METAR_MEMOIRE_MS = 3 * 3600e3;
 // Heure d'observation lue dans le groupe ddhhmmZ du message affiché, jamais dans l'heure de chargement :
 // un METAR collé ou ancien garde son âge réel (audit 07/11, R-06). Mois précédent si le jour n'est pas encore atteint.
 export function metarObsTimeMs(text, nowMs = Date.now()) {
@@ -33,6 +34,14 @@ export function metarObsTimeMs(text, nowMs = Date.now()) {
         if (best == null || t > best) best = t;
     }
     return best;
+}
+export function garderMetarRecent(memoire, code, texte, nowMs = Date.now()) {
+    const obs = metarObsTimeMs(texte, nowMs);
+    const connu = memoire?.[code];
+    if (obs != null && connu && metarObsTimeMs(connu, nowMs) > obs) return { texte: connu, memoire };
+    const suite = Object.entries({ ...memoire, [code]: texte })
+        .filter(([, t]) => nowMs - (metarObsTimeMs(t, nowMs) ?? 0) < METAR_MEMOIRE_MS).slice(-20);
+    return { texte, memoire: Object.fromEntries(suite) };
 }
 export function metarAgeMin(obsTimeMs, nowMs = Date.now()) {
     if (!Number.isFinite(obsTimeMs)) return null;

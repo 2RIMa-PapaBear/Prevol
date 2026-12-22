@@ -350,3 +350,26 @@ test('relais météo : une réponse 429 ou 404 est servie telle quelle, sans deu
         assert.equal(a.appels.length, 1);
     }
 });
+
+test('relais METAR : message de plus de 45 min, une seconde demande part et le plus récent est servi', async () => {
+    const groupe = (min) => { const d = new Date(Date.now() - min * 60000); return [d.getUTCDate(), d.getUTCHours(), d.getUTCMinutes()].map(v => String(v).padStart(2, '0')).join('') + 'Z'; };
+    const raw = (min) => `METAR LFRN ${groupe(min)} AUTO 31006KT 9999`;
+    const json = (min) => JSON.stringify([{ icaoId: 'LFRN', obsTime: Math.floor(Date.now() / 1000) - min * 60 }]);
+    const JSON_URL = METAR.replace('format=raw', 'format=json');
+    const cas = async (cible, reponses) => {
+        let n = 0;
+        const env = installer(() => { const r = reponses[Math.min(n++, reponses.length - 1)]; if (r instanceof Error) throw r; return new Response(r); });
+        try {
+            const res = await worker.fetch(relais(cible), {}, env.ctx);
+            return { corps: await res.text(), appels: env.appels.length, cache: [...env.store.values()][0]?.headers.get('Cache-Control') ?? null };
+        } finally { env.restaurer(); }
+    };
+    for (const [url, m] of [[METAR, raw], [JSON_URL, json]]) {
+        const vieux = m(66), neuf = m(6), perime = m(300);
+        assert.deepEqual(await cas(url, [vieux, neuf]), { corps: neuf, appels: 2, cache: 'public, max-age=180' });
+        assert.deepEqual(await cas(url, [neuf]), { corps: neuf, appels: 1, cache: 'public, max-age=180' });
+        assert.deepEqual(await cas(url, [vieux, perime]), { corps: vieux, appels: 2, cache: 'public, max-age=60' }, 'jamais le plus ancien');
+        assert.deepEqual(await cas(url, [vieux, new TypeError('réseau')]), { corps: vieux, appels: 2, cache: 'public, max-age=60' });
+        assert.deepEqual(await cas(url, [perime]), { corps: perime, appels: 2, cache: null }, 'plus de 2 h : jamais en cache');
+    }
+});

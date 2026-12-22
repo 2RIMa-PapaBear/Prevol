@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { metarAgeMin, ageLevel, nextAgeState, AGE_THRESHOLDS, thresholdsFor, fmtAge } from '../js/data-age.js';
+import { metarAgeMin, garderMetarRecent, ageLevel, nextAgeState, AGE_THRESHOLDS, thresholdsFor, fmtAge } from '../js/data-age.js';
 
 const NOW = Date.UTC(2026, 8, 9, 12, 0, 0);
 
@@ -94,4 +94,20 @@ test('SERA.2010 b) : ancienneté du dossier NOTAM jugée en durée, pas au jour 
     // Dossier de la veille à 23 h 50 (heure de Paris) regardé à 0 h 05 : 15 min, aucun bandeau, quel que soit le fuseau.
     const veille = new Date(2026, 10, 26, 23, 50).getTime();
     assert.equal(bandeauAgeNotam(veille, veille + 15 * 60000, 'fr'), null);
+});
+
+test('garderMetarRecent : un METAR plus ancien du même terrain ne remplace jamais le plus récent', () => {
+    const now = Date.UTC(2026, 11, 22, 9, 6);
+    const m0830 = 'METAR LFRV 220830Z AUTO 31006KT 9999', m0800 = 'METAR LFRV 220800Z AUTO 31006KT 9999';
+    const a = garderMetarRecent({}, 'LFRV', m0830, now);
+    assert.equal(a.texte, m0830);
+    const b = garderMetarRecent(a.memoire, 'LFRV', m0800, now);
+    assert.equal(b.texte, m0830);
+    assert.equal(b.memoire.LFRV, m0830);
+    const cor = 'METAR COR LFRV 220830Z AUTO 32010KT 9999';
+    assert.equal(garderMetarRecent(a.memoire, 'LFRV', cor, now).texte, cor, 'même heure : le message corrigé passe');
+    assert.equal(garderMetarRecent(a.memoire, 'LFRN', m0800.replace('LFRV', 'LFRN'), now).memoire.LFRV, m0830);
+    assert.equal(garderMetarRecent(a.memoire, 'LFRV', 'METAR LFRV 220900Z 32005KT', now).texte, 'METAR LFRV 220900Z 32005KT');
+    assert.equal(garderMetarRecent(a.memoire, 'LFRV', 'illisible', now).texte, 'illisible');
+    assert.deepEqual(Object.keys(garderMetarRecent(a.memoire, 'LFRN', 'METAR LFRN 221500Z 32005KT', Date.UTC(2026, 11, 22, 15, 5)).memoire), ['LFRN'], 'oublié au bout de 3 h');
 });

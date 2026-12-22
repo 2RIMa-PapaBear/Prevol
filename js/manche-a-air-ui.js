@@ -1,5 +1,5 @@
 import { ventAnime, geometrieManche, construireScene, camera, anneauxGonfles, piedManche, LUMIERE } from './manche-a-air.js';
-import { construireRose } from './rose-3d.js';
+import { construireRose, teintesDisque } from './rose-3d.js';
 import {
     sceneComposantes, sceneAvion, sceneAltitude, scenePistes, pisteSousPointeur, cameraSeuilCentree,
     interpolerVent, trainees, projeterTrainees, soleilDepuisSunCalc, eclairageSoleil, textePosSoleil, lignesCartouche,
@@ -181,21 +181,40 @@ function dessinerPiste(ctx, p, T, taille, { actif = true, fermee = false, revete
     if (nom) texte(ctx, nom.texte, nom.x, nom.y, taille * 12 * nom.echelle, actif && !fermee ? T.ok : T.muted, T, 900);
 }
 
+function dessinerDisque(ctx, rose, rgb) {
+    if (!rose.disque.length) return;
+    const teintes = teintesDisque(rgb, document.documentElement.classList.contains('theme-light'));
+    const xs = rose.disque.map(p => p[0]), ys = rose.disque.map(p => p[1]);
+    const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+    const degrade = (g, couleurs) => { couleurs.forEach((c, i) => g.addColorStop(i / (couleurs.length - 1), c)); return g; };
+    if (rose.tranche?.length) {
+        ctx.save();
+        ctx.shadowColor = teintes.ombre;
+        ctx.shadowBlur = 14;
+        ctx.shadowOffsetY = 7;
+        trace(ctx, rose.tranche);
+        ctx.fillStyle = degrade(ctx.createLinearGradient(x0, 0, x1, 0), teintes.tranche);
+        ctx.fill();
+        ctx.restore();
+    }
+    trace(ctx, rose.disque);
+    ctx.fillStyle = degrade(ctx.createLinearGradient(0, y0, 0, y1), teintes.dessus);
+    ctx.fill();
+    ctx.save();
+    ctx.clip();
+    ctx.strokeStyle = teintes.reflet;
+    ctx.lineWidth = 5;
+    ctx.stroke();
+    ctx.restore();
+    trace(ctx, rose.disque);
+    ctx.strokeStyle = teintes.bord;
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
+}
+
 function dessinerRoseSol(ctx, rose, T, rgb, taille, pistesEcran, capsCompacts = false, echelleTexte = 1) {
     const css = a => `rgba(${rgb.join(',')}, ${a})`;
-    if (rose.tranche?.length) {
-        trace(ctx, rose.tranche);
-        ctx.fillStyle = T.gridStrong;
-        ctx.fill();
-    }
-    if (rose.disque.length) {
-        trace(ctx, rose.disque);
-        ctx.fillStyle = T.grid;
-        ctx.fill();
-        ctx.strokeStyle = T.gridStrong;
-        ctx.lineWidth = 1.5;
-        ctx.stroke();
-    }
+    dessinerDisque(ctx, rose, rgb);
     if (rose.secteur) {
         if (rose.secteur.coin.length) {
             trace(ctx, rose.secteur.coin);

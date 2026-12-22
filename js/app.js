@@ -54,7 +54,7 @@ import {
     getStartupFavorite, initGeoDepart
 } from './ui-module.js';
 import { initTheme, toggleTheme } from './night-mode.js';
-import { dataAgeUpdate, initDataAge } from './data-age.js';
+import { dataAgeUpdate, initDataAge, garderMetarRecent } from './data-age.js';
 import { showFlightWindow, hideFlightWindow, reserveFlightWindow } from './flight-window.js';
 import { initFlightMode, setFlightMode, getFlightMode } from './flight-mode.js';
 import { preloadDeclination } from './magvar.js';
@@ -328,6 +328,14 @@ function _chercherNomAeroport(icao, validityStr) {
 
 let _reqSeq = 0;
 let _reqBtn = null;
+const CLE_METARS_RECENTS = 'metars-recents';
+function _metarRecent(code, texte) {
+    let memoire = {};
+    try { memoire = JSON.parse(localStorage.getItem(CLE_METARS_RECENTS)) || {}; } catch {  }
+    const garde = garderMetarRecent(memoire, code, texte);
+    try { localStorage.setItem(CLE_METARS_RECENTS, JSON.stringify(garde.memoire)); } catch {  }
+    return garde.texte;
+}
 export function telechargerMessage(typeMessage, { baseAttendue = false } = {}) {
     const inputVal = document.getElementById('icaoInput').value.trim(); 
     if (!inputVal) return;
@@ -402,6 +410,7 @@ export function telechargerMessage(typeMessage, { baseAttendue = false } = {}) {
 
     function traiterSucces(codeOaciFinal, texteMeteo, codeDemandeInitial, stationActuelle) {
         if (perime()) return;
+        if (typeMessage === 'metar') texteMeteo = _metarRecent(codeOaciFinal, texteMeteo);
         state.requestedIcao = parLieu ? codeOaciFinal : (codeDemandeInitial || codeOaciFinal);
         document.dispatchEvent(new CustomEvent('airport-changed', { detail: { icao: state.requestedIcao } }));
         const estSubstitut = !parLieu && codeDemandeInitial && codeOaciFinal !== codeDemandeInitial.toUpperCase();

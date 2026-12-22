@@ -23,7 +23,7 @@ export function teinteTheme(couleur, palette) {
 }
 
 export function couleurVitesse(kt) {
-    if (!(kt >= 6)) return GRIS;
+    if (kt == null || !(kt >= 0)) return GRIS;
     if (kt < 12) return VERT;
     if (kt < 28) return ORANGE;
     return ROUGE;

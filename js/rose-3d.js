@@ -4,7 +4,7 @@ const DEG = Math.PI / 180;
 const HAUTEUR_FLECHE = 0.42;
 const EPAISSEUR_FLECHE = 0.18;
 const HAUTEUR_BATON = 0.45;
-const EPAISSEUR_DISQUE = 0.07;
+const EPAISSEUR_DISQUE = 0.16;
 
 const surSol = (cap, r, z = 0) => [r * Math.sin(cap * DEG), r * Math.cos(cap * DEG), z];
 
@@ -138,6 +138,17 @@ export function trancheDisque(cam, rayon = RAYON_SOL, epaisseur = EPAISSEUR_DISQ
     for (let k = 0; k < 72 && visible[(debut + k) % 72]; k++) caps.push((debut + k) * 5);
     caps.push(caps[caps.length - 1] + 5);
     return projeterPolygone([...caps.map(a => surSol(a, rayon)), ...caps.reverse().map(a => surSol(a, rayon, -epaisseur))], cam);
+}
+
+export function teintesDisque(rgb, clair) {
+    const css = (k) => `rgb(${rgb.map(v => Math.round(v * k)).join(', ')})`;
+    return {
+        dessus: clair ? ['#FFFFFF', '#D5DDE9'] : ['#303A4A', '#181F2B'],
+        tranche: [css(0.62), css(1), css(0.62)],
+        bord: css(1),
+        reflet: clair ? 'rgba(255, 255, 255, 0.9)' : 'rgba(255, 255, 255, 0.22)',
+        ombre: clair ? 'rgba(15, 23, 42, 0.32)' : 'rgba(0, 0, 0, 0.65)',
+    };
 }
 
 export function construireRose(cam, {
