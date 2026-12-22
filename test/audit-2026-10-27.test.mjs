@@ -19,7 +19,8 @@ const { computeRouteAirspaces } = await import('../js/airspace-profile.js');
 
 describe('N1 — dégagement recommandé', () => {
     const dest = { lat: 48.069, lon: -1.734 };
-    const row = (code, lat, lon) => ({ code, lat, lon, cat: { cat: 'VMC' }, ldg: { level: 'ok' } });
+    const heure = new Date(Date.now() - 600000).toISOString().replace(/^.{8}(..)T(..):(..).*/, '$1$2$3Z');
+    const row = (code, lat, lon) => ({ code, lat, lon, raw: `METAR ${code} ${heure} 24008KT CAVOK 15/05 Q1015`, cat: { cat: 'VMC' }, ldg: { level: 'ok' } });
     const sia = { horAtsCode: null, prive: true };
     test('le meilleur score l’emporte, pas la première ligne', () => {
         const rows = [row('LFEQ', 47.481, -3.102), row('LFED', 48.058, -2.922), row('LFSS', 47.79, -1.56)];

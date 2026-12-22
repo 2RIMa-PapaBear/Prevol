@@ -6,6 +6,7 @@ import { evaluateLandingFromRaw, fetchTafWithFallback } from './takeoff-performa
 import { airspaceContextFor, metarCategorie, tafVisiCeilingAt, evaluateVfrMinima } from './vfr-minima.js';
 import { distanceNm, _distToSegmentNm } from './geo.js';
 import { minutesJusquAtterrissage } from './route-outils.js';
+import { AGE_THRESHOLDS, metarObsTimeMs, metarAgeMin, ageLevel, fmtAge } from './data-age.js';
 
 const R_NM = 3440.065;
 const _toRad = d => d * Math.PI / 180;
@@ -34,6 +35,22 @@ export function _attachMetars(candidates, metarByCode, pool) {
     }).filter(Boolean);
 }
 export const _parseMetarQnhOat = parseMetarQnhOat;
+export function metarAncien(raw, nowMs = Date.now()) {
+    const age = metarAgeMin(metarObsTimeMs(raw, nowMs), nowMs);
+    return age == null || age >= AGE_THRESHOLDS.metar.agingMin;
+}
+export function ageMetarHtml(obsMs, nowMs = Date.now()) {
+    const age = metarAgeMin(obsMs, nowMs);
+    return `<span class="alt-age ${ageLevel(age) ?? 'old'}" data-obs="${obsMs ?? ''}">METAR ${fmtAge(age)}</span>`;
+}
+export function categorieAffichee(r, isFr = true, nowMs = Date.now()) {
+    if (metarAncien(r.raw, nowMs)) {
+        return { cat: 'NONE', libelle: isFr ? 'ANCIEN' : 'OLD', titre: isFr ? 'METAR trop ancien : VMC non vérifiables' : 'METAR too old: VMC cannot be checked' };
+    }
+    const cat = r.cat.cat;
+    if (cat === 'NONE') return { cat, libelle: 'INCPL', titre: isFr ? 'METAR incomplet : VMC non vérifiables' : 'Incomplete METAR: VMC cannot be checked' };
+    return { cat, libelle: cat === 'MARGINAL' && isFr ? 'LIMITE' : cat, titre: '' };
+}
 // Heure d'arrivée estimée du plan de nav affiché : départ prévu + durée jusqu'à l'atterrissage ; null sans plan.
 async function _etaPlanMs() {
     try {
@@ -88,9 +105,10 @@ export function _diversionScore(r, destPt, afInfo = null) {
     };
 }
 // Jamais proposé : un terrain IMC, ou un terrain où l'atterrissage est impossible pour l'avion actif (NCO.OP.105).
-export function recommendedAlternate(rows, destPt, afInfoOf = null) {
+export function recommendedAlternate(rows, destPt, afInfoOf = null, nowMs = Date.now()) {
     let best = null;
     for (const r of rows || []) {
+        if (metarAncien(r?.raw, nowMs)) continue;
         if (r?.cat?.cat === 'IMC') continue;
         if (r?.cat?.cat === 'NONE') continue; // METAR incomplet : VMC non vérifiables
         // Jamais recommandé sur le METAR d'une autre station, ni sous les minima du TAF à l'heure d'arrivée
@@ -407,10 +425,19 @@ function _routePtsFromUI(depIcao, toVal) {
     return pts.length >= 2 ? pts : null;
 }
 
+let _rendu = null, _minuterieAges = null;
+const _nbAnciens = (rows, ctx) => [...rows, ...(ctx.divRows || [])].filter(r => metarAncien(r.raw)).length;
+function _majAges() {
+    const { rows, depIcao, ctx, anciens } = _rendu;
+    if (_nbAnciens(rows, ctx) !== anciens) { _render(rows, depIcao, ctx); return; }
+    document.querySelectorAll('#alternates-list .alt-age').forEach(el => { el.outerHTML = ageMetarHtml(Number(el.dataset.obs) || null); });
+}
 function _render(rows, depIcao, ctx = { mode: 'local' }) {
     const isFr = state.lang === 'fr';
     const list = document.getElementById('alternates-list');
     if (!list) return;
+    _rendu = { rows, depIcao, ctx, anciens: _nbAnciens(rows, ctx) };
+    if (!_minuterieAges) { _minuterieAges = setInterval(_majAges, 60000); _minuterieAges?.unref?.(); }
 
     const catColors = CAT_COLORS;
     const isRoute = ctx.mode === 'route';
@@ -431,12 +458,11 @@ function _render(rows, depIcao, ctx = { mode: 'local' }) {
         ? recommendedAlternate(divRows, ctx.destPt)
         : null;
     // « INCOMPLET » abrégé : en toutes lettres, il élargissait la colonne et poussait le bouton de dégagement hors de l'écran du téléphone.
-    const catLbl = (c) => (c === 'MARGINAL' ? (isFr ? 'LIMITE' : 'MARGINAL') : c === 'NONE' ? 'INCPL' : c);
-    const catTitre = (c) => (c === 'NONE' ? ` title="${isFr ? 'METAR incomplet : VMC non vérifiables' : 'Incomplete METAR: VMC cannot be checked'}"` : '');
     const headers = (extra) => [isFr ? 'Terrain' : 'Airfield', 'Cat.', 'Visi', isFr ? 'Plafond' : 'Ceiling', isFr ? 'Vent' : 'Wind', ...extra]
         .map(h => `<div class="alt-header">${h}</div>`).join('');
     const cells = (r) => {
-        const color = catColors[r.cat.cat];
+        const { cat, libelle, titre } = categorieAffichee(r, isFr);
+        const color = catColors[cat];
         const visiM = r.cat.visiM;
         const ceilFt = r.cat.ceilHund === 999 ? null : r.cat.ceilHund * 100;
         const wind = r.cat.wind;
@@ -451,9 +477,10 @@ function _render(rows, depIcao, ctx = { mode: 'local' }) {
             <div class="alt-cell alt-cell-name" title="${escapeHtml(nameTitle)}" data-icao="${escapeHtml(r.code)}">
                 <span class="alt-code">${escapeHtml(r.code)}${star}</span>
                 <span class="alt-name">${escapeHtml(r.name)}</span>
+                ${ageMetarHtml(metarObsTimeMs(r.raw))}
                 ${r.tafEta?.level === 'danger' ? `<span class="alt-taf-eta" style="color:var(--fg-bad-soft, var(--c-bad));font-size:var(--fs-legende);">${(I18N[state.lang] || I18N.fr).altTafEtaDanger}</span>` : ''}
             </div>
-            <div class="alt-cell" style="color:${color}; font-weight:800;"${catTitre(r.cat.cat)}>${catLbl(r.cat.cat)}</div>
+            <div class="alt-cell" style="color:${color}; font-weight:800;"${titre ? ` title="${titre}"` : ''}>${libelle}</div>
             <div class="alt-cell" style="${visiM != null && visiM < 5000 ? 'color:var(--fg-bad-soft, var(--c-bad));' : ''}">${visiStr}</div>
             <div class="alt-cell" style="${ceilFt !== null && ceilFt < 1500 ? 'color:var(--fg-bad-soft, var(--c-bad));' : ''}">${ceilStr}</div>
             <div class="alt-cell">${windStr}</div>`;
@@ -546,5 +573,5 @@ function _categoryFromMetar(raw, ctx = null) {
     // Visibilité ou plafond absents : catégorie « NONE », jamais VMC (R38).
     const { cat, visiM, ceilHund } = metarCategorie(raw, ctx);
 
-    return { cat, visiM, ceilHund, wind };
+    return { cat: metarAncien(raw) ? 'NONE' : cat, visiM, ceilHund, wind };
 }

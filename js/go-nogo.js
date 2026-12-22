@@ -11,7 +11,7 @@ import { fetchPressureTrend, evaluatePressureTrend } from './pressure-trend.js';
 import { evaluateSigmetAirmet, sigmetsDeSecours } from './sigmet.js';
 import { fetchSigmetAirmet } from './sigmet.js';
 import { getDeclinationForIcao } from './magvar.js';
-import { evaluateIcingRisk, fetchFreezingLevel } from './freezing-level.js';
+import { evaluateIcingRisk, fetchFreezingLevel, isothermeNecessaire } from './freezing-level.js';
 import { evaluateTakeoffPerformance } from './takeoff-performance.js';
 import { getLastMetarObsMs, metarAgeMin, metarObsTimeMs, ageLevel, fmtAge, aRecharger, RECHARGE_MS } from './data-age.js';
 import { getActiveAircraft } from './aircraft-fleet.js';
@@ -343,29 +343,10 @@ export function evaluateGoNoGo() {
         });
     }
 
-    if (state._freezingLevel != null) {
-        // Nuages et température à l'heure visée, pas au premier groupe du TAF (audit du 06/12/2026, P2-9).
-        const hGivrage = parsed.isMetar ? null : _targetHour();
-        const auGroupe = (blocs) => (hGivrage == null ? blocs?.[0]?.val : findActiveValueAtHour(blocs, hGivrage)) || '';
-        const nuageStr = auGroupe(parsed.base?.nuage);
-        const tempStr = auGroupe(parsed.base?.temp);
-        const tM = tempStr.match(/(-?\d+)\s*°C\s*\/\s*(-?\d+)\s*°C/);
-        const tempC = tM ? parseInt(tM[1], 10) : null;
-        const tdC = tM ? parseInt(tM[2], 10)
-            : (typeof state._freezingDewC === 'number' ? state._freezingDewC : null);
-        // Le pire du groupe de base et des TEMPO/PROB en cours à l'heure visée (R104).
-        const nuagesTempo = hGivrage == null ? []
-            : (parsed.tempo || []).filter(b => b.nuage && hGivrage >= b.start && hGivrage < b.end).map(b => b.nuage);
-        const RANG = { ok: 0, caution: 1, danger: 2 };
-        const icing = [nuageStr, ...nuagesTempo]
-            .map(n => evaluateIcingRisk(state._freezingLevel, n, tempC, tdC))
-            .reduce((pire, r) => (r && (!pire || (RANG[r.level] ?? 0) > (RANG[pire.level] ?? 0)) ? r : pire), null);
-        if (icing && icing.level !== 'ok') {
-            if (icing.level === 'danger') {
-                if (verdict !== 'NO-GO') verdict = 'NO-GO';
-            } else if (verdict === 'GO') verdict = 'CAUTION';
-            reasons.push({ level: icing.level, icon: 'snowflake', text: icing.message });
-        }
+    for (const g of icingReasons(parsed, parsed.isMetar ? null : _targetHour(), isFr)) {
+        if (g.level === 'danger') verdict = 'NO-GO';
+        else if (verdict === 'GO') verdict = 'CAUTION';
+        reasons.push(g);
     }
 
     const tdM = (parsed.base?.temp?.[0]?.val || '').match(/(-?\d+)\s*°C\s*\/\s*(-?\d+)\s*°C/);
@@ -381,6 +362,12 @@ export function evaluateGoNoGo() {
         reasons.push(xr);
         if (xr.level === 'danger') verdict = 'NO-GO';
         else if (verdict === 'GO') verdict = 'CAUTION';
+    }
+    if (parsed.isMetar && !windStrs.length) {
+        if (verdict === 'GO') verdict = 'CAUTION';
+        reasons.push({ level: 'caution', icon: 'wind', text: isFr
+            ? 'Vent absent du METAR — traversier et rafales non vérifiés'
+            : 'Wind missing from the METAR — crosswind and gusts not checked' });
     }
     if (parsed.isMetar && ventUtilisable(state._ventMesure, icao, parsed.code)) {
         const vm = measuredWindReason(state._ventMesure, apt?.runways, getDeclinationForIcao(icao, { lat, lon }),
@@ -460,6 +447,29 @@ function _targetHour() {
     return state.manualTargetHour === null || state.manualTargetHour === undefined
         ? heureTafCourante(state.lastParsed)
         : state.manualTargetHour;
+}
+export function icingReasons(parsed, heure = null, isFr = true) {
+    // Nuages et température à l'heure visée, pas au premier groupe du TAF (audit du 06/12/2026, P2-9).
+    const auGroupe = (blocs) => (heure == null ? blocs?.[0]?.val : findActiveValueAtHour(blocs, heure)) || '';
+    const tM = auGroupe(parsed.base?.temp).match(/(-?\d+)\s*°C\s*\/\s*(-?\d+)\s*°C/);
+    const tempC = tM ? parseInt(tM[1], 10) : null;
+    const tdC = tM ? parseInt(tM[2], 10)
+        : (typeof state._freezingDewC === 'number' ? state._freezingDewC : null);
+    // Le pire du groupe de base et des TEMPO/PROB en cours à l'heure visée (R104).
+    const nuagesTempo = heure == null ? []
+        : (parsed.tempo || []).filter(b => b.nuage && heure >= b.start && heure < b.end).map(b => b.nuage);
+    const nuages = [auGroupe(parsed.base?.nuage), ...nuagesTempo];
+    const RANG = { ok: 0, caution: 1, danger: 2 };
+    const icing = nuages
+        .map(n => evaluateIcingRisk(state._freezingLevel, n, tempC, tdC))
+        .reduce((pire, r) => (r && (!pire || (RANG[r.level] ?? 0) > (RANG[pire.level] ?? 0)) ? r : pire), null);
+    const raisons = icing && icing.level !== 'ok' ? [{ level: icing.level, icon: 'snowflake', text: icing.message }] : [];
+    if (state._freezingUnavailable && icing?.level !== 'danger' && isothermeNecessaire(nuages, tempC)) {
+        raisons.push({ level: 'caution', icon: 'cloud-off', text: isFr
+            ? 'Isotherme 0 °C indisponible — givrage en nuage non vérifié'
+            : 'Freezing level unavailable — in-cloud icing not checked' });
+    }
+    return raisons;
 }
 // forcedId : piste choisie par le pilote (paire « 07-25 » ou paire et sens « 07-25/25 »), respectée comme pour les performances.
 export function crosswindReason(windStrs, runways, declination, xwindLimitKt, isFr = true, fermees = null, forcedId = null) {
@@ -587,10 +597,11 @@ export async function refreshFreezingLevel(icao) {
     const cibleMs = _heureReferenceNuit(state.lastParsed).getTime();
     const cle = icao + '@' + Math.round(cibleMs / 3600000);
     if (!icao || state._freezingLevel != null && !aRecharger(_freezingCharge, cle, Date.now(), RECHARGE_MS.lente)) return;
-    if (_freezingIcao !== cle) { state._freezingLevel = null; state._freezingDewC = null; }
+    if (_freezingIcao !== cle) { state._freezingLevel = null; state._freezingDewC = null; state._freezingUnavailable = false; }
     _freezingIcao = cle;
     const fl = await fetchFreezingLevel(icao, cibleMs);
     if (_freezingIcao !== cle) return;
+    state._freezingUnavailable = !fl;
     state._freezingLevel = fl ? fl.altFt : null;
     state._freezingDewC = fl ? fl.dewPointC : null;
     _freezingCharge = fl ? { cle, t: Date.now() } : null;

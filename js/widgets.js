@@ -116,17 +116,17 @@ async function _renderTempWidget(tempStr, nuageStr, icao) {
     } catch { _renderIcingPill(null); }
 }
 
-function _renderIcingPill(risk) {
-    const slot = document.getElementById('widget-icing-slot');
-    if (!slot) return;
+export function pastilleGivrage(risk) {
     const tr = _tr();
-    if (!risk || risk.level === 'ok') {
-        slot.innerHTML = `<span class="widget-pill icing-ok" title="${_escAttr(tr.tipIcingCell)}">${tr.lblIcingOk}</span>`;
-        return;
-    }
+    if (!risk) return `<span class="widget-sub">--</span>`;
+    if (risk.level === 'ok') return `<span class="widget-pill icing-ok" title="${_escAttr(tr.tipIcingCell)}">${tr.lblIcingOk}</span>`;
     const cls = risk.level === 'danger' ? 'icing-danger' : 'icing-caution';
     const msg = risk.message || '';
-    slot.innerHTML = `<span class="widget-pill ${cls}" title="${_escAttr(msg)}">${escapeHtml(msg)}</span>`;
+    return `<span class="widget-pill ${cls}" title="${_escAttr(msg)}">${escapeHtml(msg)}</span>`;
+}
+function _renderIcingPill(risk) {
+    const slot = document.getElementById('widget-icing-slot');
+    if (slot) slot.innerHTML = pastilleGivrage(risk);
 }
 function _renderCarbIcingPill(td) {
     const slot = document.getElementById('widget-carb-slot');

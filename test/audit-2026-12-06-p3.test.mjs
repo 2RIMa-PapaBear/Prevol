@@ -26,7 +26,8 @@ describe('flight-planner : correction QNH et température en multi-étapes', () 
 
 describe('alternates : dégagement recommandé', () => {
     const dest = { lat: 48.069, lon: -1.734 };
-    const row = (code, lat, lon, extra = {}) => ({ code, lat, lon, cat: { cat: 'VMC' }, ldg: { level: 'ok' }, ...extra });
+    const heure = new Date(Date.now() - 600000).toISOString().replace(/^.{8}(..)T(..):(..).*/, '$1$2$3Z');
+    const row = (code, lat, lon, extra = {}) => ({ code, lat, lon, raw: `METAR ${code} ${heure} 24008KT CAVOK 15/05 Q1015`, cat: { cat: 'VMC' }, ldg: { level: 'ok' }, ...extra });
     const sia = { horAtsCode: null, prive: true };
     test('jamais sur le METAR emprunté d’une autre station', async () => {
         const { recommendedAlternate } = await import('../js/alternates.js');

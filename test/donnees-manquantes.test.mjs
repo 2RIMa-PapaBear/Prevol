@@ -1,0 +1,257 @@
+import { test, describe, mock } from 'node:test';
+import assert from 'node:assert/strict';
+import { accelererHorloge } from './aide-horloge.mjs';
+
+accelererHorloge();
+
+const elements = {};
+globalThis.document = {
+    getElementById: (id) => elements[id] ?? null,
+    querySelector: () => null,
+    querySelectorAll: () => [],
+    addEventListener() {},
+    dispatchEvent() {},
+    body: { classList: { contains: () => false } },
+    documentElement: { classList: { contains: () => false } },
+};
+globalThis.localStorage = { getItem: () => null, setItem() {}, removeItem() {} };
+globalThis.window = { addEventListener() {} };
+
+const { state, memoSet, I18N } = await import('../js/core.js');
+const { analyserMETAR } = await import('../js/engine.js');
+const { evaluateGoNoGo, icingReasons, refreshFreezingLevel } = await import('../js/go-nogo.js');
+const { evaluateIcingRisk, isothermeNecessaire, ISOTHERME_T_MAX_C } = await import('../js/freezing-level.js');
+const { pastilleGivrage } = await import('../js/widgets.js');
+const { enrichAirport, forgetAirport } = await import('../js/terrains.js');
+const { metarAncien, ageMetarHtml, categorieAffichee, recommendedAlternate, showAlternates } = await import('../js/alternates.js');
+const { dataAgeUpdate, getLastMetarObsMs } = await import('../js/data-age.js');
+
+const MIN = 60000;
+const groupeHeure = (ms) => {
+    const d = new Date(ms);
+    return [d.getUTCDate(), d.getUTCHours(), d.getUTCMinutes()].map(x => String(x).padStart(2, '0')).join('') + 'Z';
+};
+const metar = (code, ageMin, corps = '24008KT 9999 FEW040 15/05 Q1015', nowMs = Date.now()) => `METAR ${code} ${groupeHeure(nowMs - ageMin * MIN)} ${corps}`;
+
+memoSet('LFRV', { name: 'Vannes', lat: 47.7233, lon: -2.7186, elevation: 440 });
+const juger = (corps, extra = {}) => {
+    Object.assign(state, {
+        lang: 'fr', requestedIcao: 'LFRV', warningMessage: '', manualTargetHour: null, planDepartHour: null,
+        _freezingLevel: null, _freezingDewC: null, _freezingUnavailable: false, _sigmets: [], _sigmetsUnavailable: false,
+        _pressureTrend: null, _ventMesure: null, _ventPrevu: null,
+        _airspaceCtx: { controlled: false, unknown: false, zonesRdp: [], isNight: false },
+        lastParsed: analyserMETAR(metar('LFRV', 10, corps)),
+    }, extra);
+    return evaluateGoNoGo();
+};
+const textes = (r) => r.reasons.map(x => x.text).join('\n');
+
+describe('SERA.2010 b) : vent absent du METAR (R163)', () => {
+    test('/////KT : PRUDENCE et raison affichée, là où le même METAR avec vent donne GO', () => {
+        const avec = juger('AUTO 24008KT 9999 NCD 15/02 Q1015');
+        assert.equal(avec.verdict, 'GO', textes(avec));
+        const sans = juger('AUTO /////KT 9999 NCD 15/02 Q1015');
+        assert.equal(sans.verdict, 'CAUTION');
+        assert.match(textes(sans), /Vent absent du METAR/);
+    });
+    test('vent calme : transmis, donc aucune raison', () => {
+        assert.equal(juger('AUTO 00000KT 9999 NCD 15/02 Q1015').verdict, 'GO');
+    });
+    test('un NO-GO reste un NO-GO ; la raison existe en anglais', () => {
+        const r = juger('AUTO /////KT 0800 FG OVC002 15/14 Q1015', { lang: 'en' });
+        assert.equal(r.verdict, 'NO-GO');
+        assert.match(textes(r), /Wind missing from the METAR/);
+    });
+});
+
+describe('Givrage cellule sans isotherme 0 °C (R164)', () => {
+    test('T, Td et nuages jugés sans isotherme, sans isotherme inventé dans le message', () => {
+        state.lang = 'fr';
+        assert.deepEqual(evaluateIcingRisk(null, 'BKN010', 0, -1), { level: 'danger', message: 'GIVRAGE PROBABLE — T 0°C, Td -1°C' });
+        assert.deepEqual(evaluateIcingRisk(null, 'BKN010', -10, null), { level: 'caution', message: 'Risque de givrage — T -10°C' });
+    });
+    test('rien à signaler sans isotherme : null, jamais « ok »', () => {
+        for (const [n, t, td] of [['BKN010', 10, 2], ['CAVOK', 15, 2], ['SKC', -10, null], ['BKN010', null, null]]) {
+            assert.equal(evaluateIcingRisk(null, n, t, td), null, `${n} ${t}/${td}`);
+        }
+    });
+    test('verdict : BKN030, 0/-1 °C donne NO-GO même sans isotherme', () => {
+        const r = juger('24008KT 9999 BKN030 00/M01 Q1015');
+        assert.equal(r.verdict, 'NO-GO');
+        assert.match(textes(r), /GIVRAGE PROBABLE/);
+    });
+});
+
+describe('Pastille de givrage cellule (R166)', () => {
+    test('sans résultat : « -- », jamais « Aucun risque »', () => {
+        for (const lang of ['fr', 'en']) {
+            state.lang = lang;
+            assert.match(pastilleGivrage(null), />--</);
+            assert.ok(!pastilleGivrage(null).includes(I18N[lang].lblIcingOk));
+            assert.ok(pastilleGivrage({ level: 'ok' }).includes(I18N[lang].lblIcingOk));
+        }
+    });
+    test('risque : couleur du niveau, message échappé', () => {
+        assert.match(pastilleGivrage({ level: 'danger', message: '<b>' }), /icing-danger.*&lt;b&gt;/);
+        assert.match(pastilleGivrage({ level: 'caution', message: 'x' }), /icing-caution/);
+    });
+});
+
+describe('Isotherme 0 °C non chargé (R165)', () => {
+    const ISO = /Isotherme 0 °C indisponible/;
+    test('PRUDENCE par temps froid sous un plafond, rien pendant le chargement', () => {
+        const froid = '24008KT 9999 BKN030 06/M03 Q1015';
+        assert.equal(juger(froid).verdict, 'GO');
+        const r = juger(froid, { _freezingUnavailable: true });
+        assert.equal(r.verdict, 'CAUTION');
+        assert.match(textes(r), ISO);
+    });
+    test('rien par temps doux, ni sans plafond', () => {
+        assert.equal(juger('24008KT 9999 BKN030 18/02 Q1015', { _freezingUnavailable: true }).verdict, 'GO');
+        assert.equal(juger('24008KT CAVOK 06/M03 Q1015', { _freezingUnavailable: true }).verdict, 'GO');
+    });
+    test('un givrage déjà probable n’est pas doublé ; un risque modéré l’est', () => {
+        assert.doesNotMatch(textes(juger('24008KT 9999 BKN030 00/M01 Q1015', { _freezingUnavailable: true })), ISO);
+        assert.match(textes(juger('24008KT 9999 BKN030 M05/M06 Q1015', { _freezingUnavailable: true })), ISO);
+    });
+    test('seuil de température, et température inconnue', () => {
+        assert.equal(isothermeNecessaire(['BKN030'], ISOTHERME_T_MAX_C), true);
+        assert.equal(isothermeNecessaire(['BKN030'], ISOTHERME_T_MAX_C + 1), false);
+        assert.equal(isothermeNecessaire(['BKN030'], null), true);
+        assert.equal(isothermeNecessaire(['', 'CAVOK'], null), false);
+    });
+    test('TAF : température jamais transmise, plafond d’un TEMPO pris à l’heure visée seulement', () => {
+        Object.assign(state, { _freezingLevel: null, _freezingDewC: null, _freezingUnavailable: true });
+        const taf = { base: { nuage: [{ start: 0, end: 24, val: 'FEW040' }], temp: [] }, tempo: [{ start: 12, end: 15, nuage: 'BKN020' }] };
+        assert.match(icingReasons(taf, 13)[0].text, ISO);
+        assert.deepEqual(icingReasons(taf, 16), []);
+    });
+    test('drapeau posé après la réponse, levé au retour des données', async () => {
+        const fetchAvant = globalThis.fetch;
+        const alerte = mock.method(console, 'warn', () => {});
+        state.lastParsed = null;
+        state._freezingLevel = null;
+        state._freezingUnavailable = false;
+        try {
+            globalThis.fetch = async () => new Response('', { status: 503 });
+            const attente = refreshFreezingLevel('LFRV');
+            assert.equal(state._freezingUnavailable, false);
+            await attente;
+            assert.equal(state._freezingUnavailable, true);
+            globalThis.fetch = async () => new Response(JSON.stringify({ current: { freezing_level_height: 1000, dew_point_2m: 3 } }), { headers: { 'content-type': 'application/json' } });
+            await refreshFreezingLevel('LFRV');
+            assert.equal(state._freezingUnavailable, false);
+            assert.equal(state._freezingLevel, 3281);
+            enrichAirport('ZZZ9', { lat: 46.5, lon: 1.5, name: 'Sans météo propre' });
+            await refreshFreezingLevel('ZZZ9');
+            assert.equal(state._freezingUnavailable, false, 'coordonnées prises dans la base des terrains');
+        } finally {
+            forgetAirport('ZZZ9');
+            globalThis.fetch = fetchAvant;
+            alerte.mock.restore();
+        }
+    });
+});
+
+describe('Dégagements : âge du METAR (R167)', () => {
+    const dest = { lat: 48.069, lon: -1.734 };
+    const ligne = (code, lat, lon, ageMin) => ({ code, name: code, lat, lon, raw: metar(code, ageMin), cat: { cat: 'VMC' }, ldg: { level: 'ok' } });
+    const sia = () => ({ horAtsCode: null, prive: false });
+
+    test('ancien à 116 min, ou sans heure lisible', () => {
+        assert.equal(metarAncien(metar('LFSS', 115)), false);
+        assert.equal(metarAncien(metar('LFSS', 117)), true);
+        assert.equal(metarAncien('METAR LFSS 24008KT CAVOK'), true);
+        assert.equal(metarAncien(undefined), true);
+    });
+    test('jamais recommandé, même mieux placé ; aucun recommandé si tous sont anciens', () => {
+        assert.equal(recommendedAlternate([ligne('LFSS', 47.79, -1.56, 20), ligne('LFEQ', 47.481, -3.102, 20)], dest, sia), 'LFSS');
+        assert.equal(recommendedAlternate([ligne('LFSS', 47.79, -1.56, 180), ligne('LFEQ', 47.481, -3.102, 20)], dest, sia), 'LFEQ');
+        assert.equal(recommendedAlternate([ligne('LFSS', 47.79, -1.56, 180)], dest, sia), null);
+    });
+    test('âge écrit sur chaque ligne, colorié selon son niveau', () => {
+        const now = Date.UTC(2026, 11, 22, 12, 0);
+        assert.match(ageMetarHtml(now - 35 * MIN, now), /alt-age fresh.*METAR 35 min/);
+        assert.match(ageMetarHtml(now - 190 * MIN, now), /alt-age old.*METAR 3 h 10/);
+        assert.match(ageMetarHtml(null, now), /alt-age old.*METAR —/);
+    });
+    test('catégorie : ANCIEN distinct d’INCPL, LIMITE en français seulement', () => {
+        const libelle = (cat, ageMin, fr = true) => categorieAffichee({ raw: metar('LFSS', ageMin), cat: { cat } }, fr).libelle;
+        assert.equal(libelle('VMC', 180), 'ANCIEN');
+        assert.equal(libelle('VMC', 180, false), 'OLD');
+        assert.equal(libelle('NONE', 20), 'INCPL');
+        assert.equal(libelle('MARGINAL', 20), 'LIMITE');
+        assert.equal(libelle('MARGINAL', 20, false), 'MARGINAL');
+        assert.equal(categorieAffichee({ raw: metar('LFSS', 180), cat: { cat: 'VMC' } }).cat, 'NONE');
+    });
+    test('METAR ancien classé en dernier ; page restée ouverte : l’âge avance, puis la catégorie tombe', async () => {
+        const fetchAvant = globalThis.fetch;
+        const depart = Date.now();
+        const reponse = (d) => new Response(JSON.stringify(d), { headers: { 'content-type': 'application/json' } });
+        globalThis.fetch = async (u) => {
+            const url = decodeURIComponent(String(u));
+            if (url.includes('stationinfo')) return reponse([{ icaoId: 'LFRH', site: 'Lorient', lat: 47.76, lon: -3.44 }, { icaoId: 'LFRN', site: 'Rennes', lat: 48.069, lon: -1.734 }]);
+            if (url.includes('data/metar')) return reponse([{ icaoId: 'LFRH', rawOb: metar('LFRH', 300, undefined, depart) }, { icaoId: 'LFRN', rawOb: metar('LFRN', 100, undefined, depart) }]);
+            return new Response('', { status: 404 });
+        };
+        const liste = { innerHTML: '', querySelectorAll: () => [] };
+        elements['alternates-container'] = { style: {} };
+        elements['alternates-list'] = liste;
+        const spansAvant = document.querySelectorAll;
+        document.querySelectorAll = () => [...liste.innerHTML.matchAll(/<span class="alt-age[^>]*data-obs="(\d*)">[^<]*<\/span>/g)]
+            .map(([html, obs]) => ({ dataset: { obs }, set outerHTML(v) { liste.innerHTML = liste.innerHTML.replace(html, v); } }));
+        let chaqueMinute = null, maintenant = depart;
+        const minuterie = mock.method(globalThis, 'setInterval', (fn) => { chaqueMinute = fn; });
+        const horloge = mock.method(Date, 'now', () => maintenant);
+        state.lang = 'fr';
+        try {
+            await showAlternates('LFRV');
+            assert.deepEqual([...liste.innerHTML.matchAll(/data-icao="(\w+)"/g)].map(m => m[1]), ['LFRN', 'LFRH']);
+            const age = () => Number(liste.innerHTML.match(/METAR 1 h (\d+)/)[1]);
+            const debut = age();
+            assert.match(liste.innerHTML, />VMC</);
+            maintenant = depart + 5 * MIN;
+            chaqueMinute();
+            assert.equal(age(), debut + 5);
+            assert.match(liste.innerHTML, />VMC</);
+            maintenant = depart + 20 * MIN;
+            chaqueMinute();
+            assert.match(liste.innerHTML, />ANCIEN</);
+            assert.doesNotMatch(liste.innerHTML, />VMC</);
+        } finally {
+            minuterie.mock.restore();
+            horloge.mock.restore();
+            globalThis.fetch = fetchAvant;
+            document.querySelectorAll = spansAvant;
+            delete elements['alternates-container'];
+            delete elements['alternates-list'];
+        }
+    });
+});
+
+describe('Tuile Météo : âge du METAR du bon terrain (R168)', () => {
+    test('METAR en A, puis TAF en B : B n’hérite pas de l’âge de A ; de retour en A, l’âge est gardé', () => {
+        state.requestedIcao = 'LFRV';
+        dataAgeUpdate(metar('LFRV', 30));
+        const obs = getLastMetarObsMs();
+        assert.ok(obs > 0);
+        state.requestedIcao = 'LFRN';
+        dataAgeUpdate(metar('LFRN', 60, '2212/2312 24008KT CAVOK'), { type: 'taf' });
+        assert.equal(getLastMetarObsMs(), null);
+        state.requestedIcao = 'LFRV';
+        dataAgeUpdate(metar('LFRV', 60, '2212/2312 24008KT CAVOK'), { type: 'taf' });
+        assert.equal(getLastMetarObsMs(), obs);
+    });
+    test('METAR d’une station voisine : son âge vaut pour le terrain demandé', () => {
+        state.requestedIcao = 'LFEQ';
+        dataAgeUpdate(metar('LFRV', 40));
+        assert.ok(getLastMetarObsMs() > 0);
+    });
+    test('réseau coupé : l’âge du terrain affiché est gardé', () => {
+        state.requestedIcao = 'LFRV';
+        dataAgeUpdate(metar('LFRV', 30));
+        const obs = getLastMetarObsMs();
+        dataAgeUpdate(null, { offline: true });
+        assert.equal(getLastMetarObsMs(), obs);
+    });
+});

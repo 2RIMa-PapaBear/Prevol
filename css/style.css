@@ -788,6 +788,9 @@ body.mode-nav .dep-dest-toggle { display: flex; }
 .alt-cell-name:hover { background: var(--hover-bg); }
 .alt-code { font-weight: 800; color: var(--primary); }
 .alt-name { font-family: 'DM Sans', 'DM Sans Repli', sans-serif; font-size: var(--fs-legende); color: var(--text-muted); font-weight: 400; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.alt-age { font-family: 'DM Sans', 'DM Sans Repli', sans-serif; font-size: var(--fs-legende); font-weight: 400; color: var(--text-muted); white-space: nowrap; }
+.alt-age.aging { color: var(--fg-warn2, var(--c-warn)); }
+.alt-age.old { color: var(--fg-bad-soft, var(--c-bad)); }
 .alt-div-cell { flex-direction: column; justify-content: center; gap: 3px; }
 .alt-divert {
     height: 26px; min-width: 44px;

@@ -1,9 +1,14 @@
 import { state, getCeiling } from './core.js';
 import { memoGet, fetchOpenMeteo } from './core.js';
+import { getAirportByICAO } from './terrains.js';
 
 const _cache = new Map();
 const TTL_MS = 30 * 60 * 1000;
 const VFR_ICING_MAX_FT = 10000;
+export const ISOTHERME_T_MAX_C = 10;
+export function isothermeNecessaire(nuages, tempC) {
+    return (tempC == null || tempC <= ISOTHERME_T_MAX_C) && nuages.some(n => getCeiling(n) < 999);
+}
 
 // Heure du vol (ms) : la valeur horaire la plus proche, à 90 min au plus ; sinon la valeur actuelle
 // (audit du 06/12/2026 : un TAF regardé pour demain était jugé sur le 0 °C d'aujourd'hui).
@@ -28,8 +33,9 @@ export async function fetchFreezingLevel(icao, cibleMs = null) {
     if (cached && Date.now() - cached.ts < TTL_MS) return cached.value;
 
     const memo = memoGet(icao);
-    const lat = memo?.lat ?? null;
-    const lon = memo?.lon ?? null;
+    const apt = getAirportByICAO(icao);
+    const lat = memo?.lat ?? apt?.lat ?? null;
+    const lon = memo?.lon ?? apt?.lon ?? null;
     if (lat == null || lon == null) return null;
 
     try {
@@ -61,7 +67,7 @@ export async function fetchFreezingLevel(icao, cibleMs = null) {
     }
 }
 export function evaluateIcingRisk(freezingLevelFt, nuageStr, tempC = null, tdC = null) {
-    if (freezingLevelFt == null || isNaN(freezingLevelFt)) return null;
+    const isoConnu = freezingLevelFt != null && !isNaN(freezingLevelFt);
     if (!nuageStr) return null;
 
     const isFr = state.lang === 'fr';
@@ -107,7 +113,7 @@ export function evaluateIcingRisk(freezingLevelFt, nuageStr, tempC = null, tdC =
                 : `Icing risk — OAT ${tLabel}${tdLabel ? `, dew ${tdLabel}` : ''}`;
         }
     }
-    if (ceilingFt != null && ceilingFt >= freezingLevelFt
+    if (isoConnu && ceilingFt != null && ceilingFt >= freezingLevelFt
         && freezingLevelFt <= VFR_ICING_MAX_FT && level !== 'danger') {
         const margin = ceilingFt - freezingLevelFt;
         if (margin < 2000) {
@@ -122,6 +128,7 @@ export function evaluateIcingRisk(freezingLevelFt, nuageStr, tempC = null, tdC =
                 : `Icing risk in cloud — ${fl0Msg}`;
         }
     }
+    if (!isoConnu && level === 'ok') return null;
     let message;
     if (level === 'ok') {
         if (ceilingFt != null && ceilingFt < freezingLevelFt) {

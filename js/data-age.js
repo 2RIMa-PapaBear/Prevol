@@ -126,15 +126,15 @@ export function dataAgeUpdate(metarText, opts = {}) {
     if (metarText) {
         obsTimeMs = metarObsTimeMs(metarText);
     }
-    if (obsTimeMs && type === 'metar') _lastMetarObsMs = obsTimeMs;
+    if (obsTimeMs && type === 'metar') _dernierMetar = { icao: state.requestedIcao, obsMs: obsTimeMs };
     _ageState = nextAgeState(_ageState, { obsTimeMs, offline: !!opts.offline, type });
     _ensureBadge();
     _render();
 }
 
-let _lastMetarObsMs = null;
+let _dernierMetar = null;
 export function getLastMetarObsMs() {
-    return _lastMetarObsMs;
+    return _dernierMetar && _dernierMetar.icao === state.requestedIcao ? _dernierMetar.obsMs : null;
 }
 export function initDataAge() {
     _ensureBadge();

@@ -15,7 +15,7 @@ import { nightCoverRows, greatCircleDistanceNm, computeLocalFuelDevis, localFlig
 import { profileLengthKm } from './route-elevation.js';
 import { donneesLogNav } from './navlog-donnees.js';
 import { getActiveRunwaySurfaceInfo, isSoftSurface } from './runway-surface.js';
-import { getEnRouteAlternates } from './alternates.js';
+import { getEnRouteAlternates, metarAncien } from './alternates.js';
 import { getSiaAirfield } from './sia-data.js';
 
 // Schéma de piste du PDF : le SVG de l'écran (takeoff-profile.js) rendu en image, pour que
@@ -286,7 +286,7 @@ async function _generateNavLogPdfInto({ file = false, local = false } = {}) {
         alternates = {
             maxOffsetNm: 25,
             rows: altRows.map(r => ({
-                code: r.code, name: r.name, cat: r.cat.cat,
+                code: r.code, name: r.name, cat: metarAncien(r.raw) ? (isFr3 ? 'ANCIEN' : 'OLD') : r.cat.cat,
                 visiStr: r.cat.visiM == null ? '—' : (r.cat.visiM >= 10000 ? '10 km+' : `${r.cat.visiM} m`),
                 ceilStr: r.cat.ceilHund === 999 ? '—' : `${r.cat.ceilHund * 100} ft`,
                 windStr: r.cat.wind
