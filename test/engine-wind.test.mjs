@@ -1,6 +1,6 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
-import { analyserMETAR, basculerPiste, boutonsPistesHtml, selectBestRunway as choisirPiste, renderWindCompass, runwaySurfacePaint, runwayTdzMarksSvg, ventPisteTaf } from '../js/engine.js';
+import { analyserMETAR, basculerPiste, boutonsPistesHtml, origineMessage, selectBestRunway as choisirPiste, renderWindCompass, runwaySurfacePaint, runwayTdzMarksSvg, ventPisteTaf } from '../js/engine.js';
 import { refineSiaSurfaceCode, surfaceLabel, state } from '../js/core.js';
 import { _importForTests } from '../js/sia-data.js';
 import { parseWindLoose } from '../js/metar.js';
@@ -375,4 +375,14 @@ describe('Graphique : VV/// traduit en texte', () => {
         assert.equal(libelleGraphique('nuage', 'BKN 1200ft', 'fr'), 'BKN 1200ft');
         assert.equal(libelleGraphique('visi', '100 m', 'fr'), '100 m');
     });
+});
+
+test('rose : origine du METAR ou du TAF quand il vient d’un terrain voisin', () => {
+    const lfrv = { code: 'LFRV', isMetar: true };
+    assert.equal(origineMessage(lfrv, 'LFEQ', { code: 'LFRV', nm: 21 }), 'METAR LFRV, 21 NM');
+    assert.equal(origineMessage({ code: 'LFRV', isMetar: false }, 'lfeq', { code: 'LFRV', nm: 21 }), 'TAF LFRV, 21 NM');
+    assert.equal(origineMessage(lfrv, 'LFRV', null), '');
+    assert.equal(origineMessage(lfrv, 'LFEQ', { code: 'LFRV', nm: null }), 'METAR LFRV');
+    assert.equal(origineMessage(lfrv, 'LFEQ', { code: 'LFRH', nm: 25 }), 'METAR LFRV');
+    assert.equal(origineMessage(null, 'LFEQ', null), '');
 });

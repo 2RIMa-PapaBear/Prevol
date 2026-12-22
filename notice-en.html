@@ -113,6 +113,11 @@
 <h3>Finding an airfield</h3>
 <p>Type an ICAO code (<code>LFPO</code>) or a city or airfield name (<code>Toulouse</code>, <code>Orly</code>). The suggestion list covers more than 17,000 aerodromes worldwide. For a city, the closest station becomes the current airfield: its code replaces what you typed and a banner recalls the city you asked for.</p>
 <p>If the airfield issues no METAR or TAF, Prévol shows the message of the nearest one and tells you so.</p>
+<p>A label under the wind on the rose then recalls where the message comes from, for example "METAR LFRV, 21 NM".</p>
+<h4>Measured and forecast wind, at an airfield without a METAR</h4>
+<p>When a Météo-France station is close to the airfield, a banner gives the wind it measures, with its distance and the UTC time of the measurement. Up to 5 km it is the measured wind; from 5 to 10 km, or if the elevation differs by more than 100 m, it is the "wind in the area". A measurement more than 30 minutes old is not shown. These are raw measurements: look at the windsock before you go.</p>
+<p>Below it, the forecast wind for the next hours comes from the Météo-France AROME model, and each box gives the maximum of its hour. It is a model forecast, which may differ from the actual wind.</p>
+<p>With a METAR on screen, a measured or forecast wind too strong for your minima or for the aircraft adds a CAUTION to the verdict. It never gives a GO or a NO-GO.</p>
 <h3>Raw message editor</h3>
 <p>The editor area shows the raw METAR or TAF in colour, below the verdict and the tiles. You can edit the message: the display follows at once.</p>
 <p>A multi-line message such as a TAF is collapsed to its first line. Click into it to expand it, or use the "Show full message" button, which then reads "Collapse message". Your choice is remembered.</p>

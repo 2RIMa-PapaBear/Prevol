@@ -2,7 +2,7 @@ import { state, I18N, parseVisiToMeters, getCeiling, memoGet, getFlightCategory,
 import { airspaceContextFor } from './vfr-minima.js';
 import { selectBestRunway, contextePistes } from './engine.js';
 import { parseWindLoose, hasUnmeasuredCeiling, metarDataGaps } from './metar.js';
-import { analyzeWeatherAlerts, analyzeForecastAlerts, openThresholdsModal } from './weather.js';
+import { analyzeWeatherAlerts, analyzeForecastAlerts, openThresholdsModal, getThresholds } from './weather.js';
 import { getAirportByICAO } from './terrains.js';
 import { getPerformanceData, densityAltitude, evaluateDensityAltitude } from './density-altitude.js';
 import { computeFlightWindow } from './flight-window.js';
@@ -18,6 +18,8 @@ import { getActiveAircraft } from './aircraft-fleet.js';
 import { isLightTheme } from './night-mode.js';
 import { carbIcingReason } from './carb-icing.js';
 import { syncBriefingNav } from './briefing-nav.js';
+import { ventUtilisable, ventEnMetar, heureUtc } from './vent-mesure.js';
+import { pointsAVenir } from './vent-prevu.js';
 import { tafWindCandidatesAt, worstRunwayWind } from './wind-components.js';
 // Raisons bloquantes d'abord, ordre d'origine conservé à gravité égale.
 export function sortReasons(reasons) {
@@ -380,6 +382,22 @@ export function evaluateGoNoGo() {
         if (xr.level === 'danger') verdict = 'NO-GO';
         else if (verdict === 'GO') verdict = 'CAUTION';
     }
+    if (parsed.isMetar && ventUtilisable(state._ventMesure, icao, parsed.code)) {
+        const vm = measuredWindReason(state._ventMesure, apt?.runways, getDeclinationForIcao(icao, { lat, lon }),
+            getActiveAircraft()?.xwindLimitKt, getThresholds(), isFr, contextePistes(icao, apt), state.forcedRunway);
+        if (vm) {
+            if (verdict === 'GO') verdict = 'CAUTION';
+            reasons.push(vm);
+        }
+    }
+    if (parsed.isMetar) {
+        const vp = forecastWindReason(pointsAVenir(state._ventPrevu, icao, parsed.code), apt?.runways, getDeclinationForIcao(icao, { lat, lon }),
+            getActiveAircraft()?.xwindLimitKt, getThresholds(), isFr, contextePistes(icao, apt), state.forcedRunway);
+        if (vp) {
+            if (verdict === 'GO') verdict = 'CAUTION';
+            reasons.push(vp);
+        }
+    }
     const _light = isLightTheme();
     const colors = {
         'GO': _light ? '#0E7C4A' : '#86EFAC',
@@ -475,6 +493,50 @@ export function crosswindReason(windStrs, runways, declination, xwindLimitKt, is
             : `Crosswind ${kt} kt on ${rwy}${lim} — check aircraft limits`;
     }
     return { level: xw >= xwT.danger ? 'danger' : 'caution', icon: 'wind', text, crosswindKt: xw, runway: rwy };
+}
+export function measuredWindReason(vent, runways, declination, xwindLimitKt, seuils, isFr = true, fermees = null, forcedId = null) {
+    const constats = [];
+    const travers = crosswindReason([ventEnMetar(vent)], runways, declination, xwindLimitKt, isFr, fermees, forcedId);
+    if (travers) constats.push(isFr ? `traversier ${Math.round(travers.crosswindKt)} kt sur ${travers.runway}` : `crosswind ${Math.round(travers.crosswindKt)} kt on ${travers.runway}`);
+    if (seuils.gusts.enabled && vent.gustKt != null && vent.gustKt >= seuils.gusts.warning) constats.push(isFr ? `rafales ${vent.gustKt} kt` : `gusts ${vent.gustKt} kt`);
+    if (seuils.wind.enabled && vent.kt >= seuils.wind.warning) constats.push(isFr ? `vent moyen ${vent.kt} kt` : `mean wind ${vent.kt} kt`);
+    if (!constats.length) return null;
+    const km = isFr ? String(vent.km).replace('.', ',') : vent.km;
+    return {
+        level: 'caution',
+        icon: 'wind',
+        text: isFr
+            ? `Vent mesuré à ${km} km du terrain : ${constats.join(', ')} — mesure brute, vérifiez avant le vol`
+            : `Wind measured ${km} km from the airfield: ${constats.join(', ')} — raw measurement, check before flight`,
+    };
+}
+export function forecastWindReason(points, runways, declination, xwindLimitKt, seuils, isFr = true, fermees = null, forcedId = null) {
+    const alertes = [];
+    let travers = null, rafales = null, moyen = null;
+    for (const p of points || []) {
+        const x = crosswindReason([ventEnMetar(p)], runways, declination, xwindLimitKt, isFr, fermees, forcedId);
+        const g = seuils.gusts.enabled && p.gustKt != null && p.gustKt >= seuils.gusts.warning;
+        const v = seuils.wind.enabled && p.kt >= seuils.wind.warning;
+        if (!x && !g && !v) continue;
+        alertes.push(p.ms);
+        if (x && (!travers || x.crosswindKt > travers.crosswindKt)) travers = x;
+        if (g) rafales = Math.max(rafales ?? 0, p.gustKt);
+        if (v) moyen = Math.max(moyen ?? 0, p.kt);
+    }
+    if (!alertes.length) return null;
+    const constats = [];
+    if (travers) constats.push(isFr ? `traversier ${Math.round(travers.crosswindKt)} kt sur ${travers.runway}` : `crosswind ${Math.round(travers.crosswindKt)} kt on ${travers.runway}`);
+    if (rafales != null) constats.push(isFr ? `rafales ${rafales} kt` : `gusts ${rafales} kt`);
+    if (moyen != null) constats.push(isFr ? `vent moyen ${moyen} kt` : `mean wind ${moyen} kt`);
+    const [de, a] = [heureUtc(alertes[0]), heureUtc(alertes.at(-1))];
+    const quand = de === a ? (isFr ? `vers ${de}` : `around ${de}`) : (isFr ? `entre ${de} et ${a}` : `between ${de} and ${a}`);
+    return {
+        level: 'caution',
+        icon: 'wind',
+        text: isFr
+            ? `Vent prévu ${quand}, au plus fort : ${constats.join(', ')} — prévision de modèle, vérifiez avant le vol`
+            : `Forecast wind ${quand}, at its strongest: ${constats.join(', ')} — model forecast, check before flight`,
+    };
 }
 export function xwindThresholds(xwindLimitKt) {
     const limit = Number.isFinite(xwindLimitKt) && xwindLimitKt > 0 ? xwindLimitKt : null;

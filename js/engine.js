@@ -818,6 +818,13 @@ export function flightIsNight(dep, dest, depMs = Date.now(), durMin = 0, reserve
     if (last && (isAeroNight(last.lat, last.lon, new Date(arrMs)) || isAeroNight(last.lat, last.lon, new Date(endMs)))) return true;
     return false;
 }
+export function origineMessage(parsed, icaoDemande, source) {
+    const code = String(parsed?.code || '').toUpperCase();
+    const demande = String(icaoDemande || '').toUpperCase();
+    if (!code || !demande || code === demande) return '';
+    const nm = source?.nm != null && String(source.code).toUpperCase() === code ? `, ${source.nm} NM` : '';
+    return `${parsed.isMetar ? 'METAR' : 'TAF'} ${code}${nm}`;
+}
 export function renderWindCompass(containerId, windStr, runways = null, forcedId = null, apt = null) {
     const host = document.getElementById(containerId);
     if (!host) return;
@@ -866,6 +873,7 @@ export function renderWindCompass(containerId, windStr, runways = null, forcedId
 
     const bubblesHtml = boutonsPistesHtml(rwyList, bestRwy, { forcedId, isFr, grille: T.grid });
 
+    const origine = origineMessage(state.lastParsed, state.requestedIcao, state.messageSource);
     const windText = wind.speed === 0 ? (isFr ? 'CALME' : 'CALM') : `${wind.dir === null ? 'VRB' : String(wind.dir).padStart(3,'0') + '°'} · ${wind.speed}${wind.gust ? 'G' + wind.gust : ''} KT`;
 
     const optionsSeuil = optionsVueSeuil(bestRwy, {
@@ -878,6 +886,7 @@ export function renderWindCompass(containerId, windStr, runways = null, forcedId
             <div class="vent-entete">${nameHtml}${surfHtml}</div>
             <div class="vent-infos vent-mesure">
                 <div class="vent-texte" style="color:${color};border-color:${color};">${windText}</div>
+                ${origine ? `<div class="vent-origine">${escapeHtml(origine)}</div>` : ''}
                 ${wind.varFrom != null && wind.varTo != null ? `<div class="vent-var">Var. ${wind.varFrom}°–${wind.varTo}°</div>` : ''}
             </div>
             <canvas class="manche-air${bestRwy ? ' vue-seuil' : ''}"${hauteurSeuil ? ` style="height:${hauteurSeuil}px"` : ''}></canvas>

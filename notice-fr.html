@@ -113,6 +113,11 @@
 <h3>Recherche d'un terrain</h3>
 <p>Tapez un code OACI (<code>LFPO</code>) ou un nom de ville ou de terrain (<code>Toulouse</code>, <code>Orly</code>). La liste de propositions couvre plus de 17 000 aérodromes dans le monde. Pour une ville, la station la plus proche devient le terrain courant : son code remplace votre saisie et un bandeau rappelle la ville demandée.</p>
 <p>Si le terrain n'émet ni METAR ni TAF, Prévol affiche le message du terrain le plus proche et vous en avertit.</p>
+<p>Sous le vent de la rose, une mention rappelle alors d'où vient le message, par exemple « METAR LFRV, 21 NM ».</p>
+<h4>Vent mesuré et vent prévu, sur un terrain sans METAR</h4>
+<p>Quand une station de Météo-France se trouve près du terrain, un bandeau donne le vent qu'elle mesure, avec sa distance et l'heure UTC de la mesure. Jusqu'à 5 km, c'est le vent mesuré ; de 5 à 10 km, ou si l'altitude diffère de plus de 100 m, c'est le « vent aux environs ». Une mesure de plus de 30 minutes n'est pas affichée. Ces mesures sont brutes : regardez la manche à air avant de partir.</p>
+<p>Dessous, le vent prévu heure par heure pour les prochaines heures vient du modèle AROME de Météo-France, et chaque case en donne le maximum. C'est une prévision de modèle, qui peut s'écarter du vent réel.</p>
+<p>Avec un METAR à l'écran, un vent mesuré ou prévu trop fort pour vos minima ou pour l'avion ajoute une PRUDENCE au verdict. Il ne donne jamais un GO ni un NO-GO.</p>
 <h3>Éditeur de message brut</h3>
 <p>La zone d'édition affiche le METAR ou le TAF brut en couleurs, sous le verdict et les tuiles. Vous pouvez modifier le message : l'affichage suit aussitôt.</p>
 <p>Un message de plusieurs lignes, comme un TAF, est replié sur la première. Cliquez dedans pour le déplier, ou utilisez le bouton « Afficher tout le message », qui devient ensuite « Réduire le message ». Votre choix est mémorisé.</p>

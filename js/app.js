@@ -55,6 +55,8 @@ import {
 } from './ui-module.js';
 import { initTheme, toggleTheme } from './night-mode.js';
 import { dataAgeUpdate, initDataAge, garderMetarRecent } from './data-age.js';
+import { refreshVentMesure, renderVentMesure } from './vent-mesure-ui.js';
+import { refreshVentPrevu, renderVentPrevu } from './vent-prevu-ui.js';
 import { showFlightWindow, hideFlightWindow, reserveFlightWindow } from './flight-window.js';
 import { initFlightMode, setFlightMode, getFlightMode } from './flight-mode.js';
 import { preloadDeclination } from './magvar.js';
@@ -272,6 +274,8 @@ export function genererGraphique() {
     }
 
     updateFinalUI(res, raw, state.forcedRunway);
+    renderVentMesure();
+    renderVentPrevu();
     renderGoNoGo();
     showTakeoffWidget(state.requestedIcao || res.code);
     showFlightFile(state.requestedIcao || res.code);
@@ -373,6 +377,7 @@ export function telechargerMessage(typeMessage, { baseAttendue = false } = {}) {
     state.forcedRunway = null;
     state.manualTargetHour = null;
     state.warningMessage = '';
+    state.messageSource = null;
     // Un nom de ville n'est pas un terrain : le terrain courant ne change qu'une fois la station trouvée.
     if (estCode) {
         state.requestedIcao = icao;
@@ -424,6 +429,7 @@ export function telechargerMessage(typeMessage, { baseAttendue = false } = {}) {
         // environ (audit du 06/12/2026). dist : carré de l'écart en degrés, longitude corrigée du cosinus.
         const distNm = Number.isFinite(stationActuelle?.dist) && stationActuelle.dist > 0 ? Math.round(Math.sqrt(stationActuelle.dist) * 60) : null;
         const trouve = distNm != null ? tr.stationRemplacement.replace('{code}', codeOaciFinal).replace('{nm}', distNm) : codeOaciFinal;
+        state.messageSource = estSubstitut ? { code: codeOaciFinal, nm: distNm } : null;
         if (estSubstitut) {
             state.warningMessage = tr.warnClosest.replace('{type}', typeMessage.toUpperCase()).replace('{req}', codeDemandeInitial).replace('{found}', trouve);
         } else if (parLieu) {
@@ -453,6 +459,8 @@ export function telechargerMessage(typeMessage, { baseAttendue = false } = {}) {
         const sigLat = sigMemo?.lat ?? sigApt?.lat ?? null;
         const sigLon = sigMemo?.lon ?? sigApt?.lon ?? null;
         refreshSigmet(sigLat, sigLon, state.requestedIcao);
+        refreshVentMesure(state.requestedIcao, codeOaciFinal);
+        refreshVentPrevu(state.requestedIcao, codeOaciFinal);
         refreshFreezingLevel(state.requestedIcao);
         refreshAirspaceCtx(state.requestedIcao || codeOaciFinal);
         preloadDeclination(state.requestedIcao);

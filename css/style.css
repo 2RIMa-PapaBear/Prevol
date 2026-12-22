@@ -311,8 +311,17 @@ header.card {
 #lbl-info { font-weight: 400; color: var(--bleu-200); margin-top: 6px; display: block; font-size: 0.9rem; border-top: 1px solid transparent; padding-top: 8px;}
 
 .metar-dashboard { display: none; grid-template-columns: minmax(0, 1fr) 230px; gap: var(--sp-3); width: 100%; margin-top: 16px; }
-.metar-dashboard #go-nogo-banner { grid-column: 1 / -1; }
-.metar-dashboard :is(#go-nogo-banner, #flight-cat-badge) { min-height: 0; }
+.metar-dashboard :is(#go-nogo-banner, #vent-mesure, #vent-prevu) { grid-column: 1 / -1; }
+.metar-dashboard :is(#go-nogo-banner, #vent-mesure, #vent-prevu, #flight-cat-badge) { min-height: 0; }
+.metar-dashboard .vent-station { display: flex; flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: flex-start; gap: var(--sp-1) var(--sp-3); text-align: left; }
+.metar-dashboard .vent-station[hidden] { display: none; }
+.vent-prevu-liste { flex: 1 0 100%; display: grid; grid-template-columns: repeat(auto-fit, minmax(84px, 1fr)); gap: var(--sp-2); margin: 0; padding: 0; list-style: none; }
+.vent-prevu-liste li { display: flex; flex-direction: column; font-family: 'DM Mono', monospace; font-size: var(--fs-legende); }
+.vent-prevu-heure { color: var(--text-muted); }
+.vent-prevu-valeur { font-weight: 600; }
+.vent-station-titre { font-size: var(--fs-corps); font-weight: 600; }
+.vent-station-valeur { font-family: 'DM Mono', monospace; font-size: var(--fs-sous); font-weight: 600; }
+.vent-station-source { font-size: var(--fs-legende); color: var(--text-muted); }
 .metar-dashboard.visible { display: grid; }
 .metar-dashboard.db-attente, .decrypted-widgets.db-attente { visibility: hidden; }
 body.attente-meteo :is(.editor-container, .info-bar, #lbl-warning, #main-content) { visibility: hidden; }
@@ -329,6 +338,7 @@ body.attente-meteo :is(.editor-container, .info-bar, #lbl-warning, #main-content
 .vent-infos.vent-mesure { flex-direction: column; gap: var(--sp-1); }
 .vent-texte { font-weight: 500; font-size: var(--fs-sous); font-family: 'DM Mono', monospace; background: linear-gradient(180deg, rgb(var(--rgb-blanc) / 0.12), rgb(var(--rgb-blanc) / 0)), var(--inner-bg, #1E293B); padding: 6px 14px; margin-bottom: 3px; border-radius: 8px; border: 1px solid; letter-spacing: 0.5px; box-shadow: inset 0 1px 0 rgb(var(--rgb-blanc) / 0.35), 0 3px 0 -1px currentColor, 0 6px 12px rgb(var(--rgb-noir) / 0.22); }
 html.theme-light .vent-texte { background: linear-gradient(180deg, #FFFFFF, #E6ECF5); }
+.vent-origine { color: var(--text-muted); font-size: var(--fs-legende); font-weight: 600; }
 .vent-var { color: var(--text-muted); font-size: var(--fs-legende); font-family: 'DM Mono', monospace; }
 .vent-bulles { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--sp-2) var(--sp-3); }
 .rwy-groupe { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px; }
@@ -474,7 +484,7 @@ html.theme-light .widget-pill.icing-descent { background: #F5DFD2; color: #92400
    le fond teinté suffit à les grouper. */
 @media (max-width: 600px) {
     .metar-dashboard.visible { grid-template-columns: minmax(0, 1fr); gap: var(--sp-2); }
-    .metar-dashboard #go-nogo-banner { grid-column: 1 / -1; }
+    .metar-dashboard :is(#go-nogo-banner, #vent-mesure, #vent-prevu) { grid-column: 1 / -1; }
     .metar-dashboard .dashboard-cell { min-height: 0; padding: var(--sp-2); }
     #wind-compass-container svg { filter: none; }
     #flight-cat-badge { justify-content: center; border-color: transparent !important; }

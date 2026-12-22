@@ -419,6 +419,7 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 ## Journal des versions
 <!-- Journal régénéré automatiquement par scripts/update-docs.mjs à chaque `npm run pub`. -->
 <!-- debut journal -->
+- **2026-12-22** — Vent mesuré par Météo-France et vent prévu par AROME sur les terrains sans METAR, origine du METAR sur la rose
 - **2026-12-22** — SIGMET et fronts de secours quand AEROWEB ne répond plus, lien vers aviation.meteo.fr pour les TEMSI
 - **2026-12-22** — METAR : le plus récent est toujours gardé, relief et couleurs du vent selon sa vitesse
 - **2026-12-22** — SIGMET de turbulence ou de givrage en altitude : plus de NO-GO pour un vol VFR en dessous
@@ -433,9 +434,8 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 - **2026-12-21** — Accueil : les guides rangés sur la ligne de temps de la préparation
 - **2026-12-21** — Guides : captures annotées et bandeau qui avance, mention « à titre indicatif » à l'accueil
 - **2026-12-21** — Accueil : la France en direct et la check-list avant le vol
-- **2026-12-21** — Accueil : METAR décodé, jauge de carburant, nuit aéronautique à Avignon et dossier en éventail
 <!-- fin journal -->
-<!-- docs:lastSha=12919aeaf4c0609f8a4ddae9d5d680498a67be63 -->
+<!-- docs:lastSha=41d4545d0171a762f581c4168092b5fef160a165 -->
 
 
 
