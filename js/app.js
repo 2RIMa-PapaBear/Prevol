@@ -1,4 +1,4 @@
-import { state, memoSet, memoGet, escapeHtml, I18N, fetchOpenMeteo, isMetarLikeMessage, bboxAwc, fuseauRepli } from './core.js';
+import { state, memoSet, memoGet, escapeHtml, I18N, fetchOpenMeteo, isMetarLikeMessage, rechercheMeteoEnCours, sansMessageMeteo, bboxAwc, fuseauRepli } from './core.js';
 import { fetchAvecRelais } from './core.js';
 import { signalerModuleIndisponible, afficherNouvelleVersion, estEchecChargementModule, chargerModule, signalerHorsLigneIncomplet, signalerStockageEnEchec } from './bandeaux.js';
 import { EVENEMENT_ECHEC_IDB, evenementsIdb } from './idb.js';
@@ -208,9 +208,9 @@ export function genererGraphique() {
     if (state.lastRenderState === currentRenderState) return;
     state.lastRenderState = currentRenderState;
 
-    if (!raw.trim() || raw.includes('Recherche') || raw.includes('Aucun message') || raw.includes('Erreur') || raw.includes('Error')) {
+    if (!raw.trim() || sansMessageMeteo(raw)) {
         _hideDashboard();
-        if (raw.trim() && !raw.includes('Recherche')) { finAttenteMeteo(); hideFlightWindow(); }
+        if (raw.trim() && !rechercheMeteoEnCours(raw)) { finAttenteMeteo(); hideFlightWindow(); }
         displayWeatherAlerts(null);
         renderGoNoGo();
         showTakeoffWidget(null);

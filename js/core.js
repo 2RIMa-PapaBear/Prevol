@@ -10,6 +10,8 @@ export function isMetarLikeMessage(raw) {
     const u = raw.toUpperCase();
     return u.startsWith('METAR') || u.startsWith('SPECI') || !raw.match(/\d{4}\/\d{4}/);
 }
+export const rechercheMeteoEnCours = (raw) => /Recherche|Searching/.test(raw);
+export const sansMessageMeteo = (raw) => rechercheMeteoEnCours(raw) || /Aucun message|No \S+ message found|Erreur|error/i.test(raw);
 export function segmentsColores(raw) {
     if (!raw) return [];
     const metar = isMetarLikeMessage(raw);

@@ -1,4 +1,4 @@
-import { state, escapeHtml, defilement } from './core.js';
+import { state, escapeHtml, defilement, sansMessageMeteo } from './core.js';
 import { signalerModuleIndisponible, chargerModule } from './bandeaux.js';
 import { makeCollapsible, allerAuPanneau } from './collapsible.js';
 import { getActiveAircraft } from './aircraft-fleet.js';
@@ -48,23 +48,31 @@ export function computeFileTiles(i) {
     t.perf = {
         status: i.takeoffLevel == null ? 'warn'
             : levels.includes('danger') ? 'danger'
-            : levels.some(l => l === 'caution' || l === 'limitative') ? 'warn' : 'ok',
+            : levels.some(l => l !== 'ok') ? 'warn' : 'ok',
+        imprimable: i.takeoffLevel != null && levels.every(l => l === 'ok' || l === 'unknown'),
     };
     t.wb = { status: i.wbLevel === 'ok' ? 'ok' : i.wbLevel === 'out' ? 'danger' : 'warn' };
 
     return t;
 }
 export function rubriquesBloquantes(t) {
-    return ['weather', 'notam', 'fuel', 'perf', 'wb'].filter(k => t[k]?.status !== 'ok' && !(k === 'weather' && t.weather?.imprimable));
+    return PRINT_KEYS.filter(k => t[k]?.status !== 'ok' && !t[k]?.imprimable);
+}
+export function rubriquesDuPanneau(panel) {
+    return Object.fromEntries(PRINT_KEYS.map(k => {
+        const d = panel.querySelector(`.ff-tile[data-goto="${k}"]`)?.dataset;
+        return [k, { status: d?.status, imprimable: d?.imprimable === '1' }];
+    }));
 }
 function _metarAgeMin() {
     const t = getLastMetarObsMs();
     return t ? Math.max(0, Math.round((Date.now() - t) / 60000)) : null;
 }
-function _tafState() {
-    const v = (document.getElementById('tafInput')?.value || '').trim();
-    if (!v || v.length <= 20) return null;
-    return /Aucun message|Erreur|Error|Recherche/i.test(v) ? 'none' : 'loaded';
+export function etatTaf(message) {
+    const v = String(message || '').trim();
+    if (/Aucun message TAF|No TAF message found/i.test(v)) return 'none';
+    if (v.length <= 20 || sansMessageMeteo(v)) return null;
+    return /\d{4}\/\d{4}|\d{6}Z|^(METAR|SPECI|TAF)\b/i.test(v) ? 'loaded' : null;
 }
 export async function collectFileInputs() {
     const mode = _isNav() ? 'nav' : 'local';
@@ -77,7 +85,7 @@ export async function collectFileInputs() {
         && String(seqL[seqL.length - 1]).toUpperCase() === destInput;
     const hasDest = mode === 'nav' && /^[A-Z][A-Z0-9]{3}$/.test(destInput) && (destInput !== icao || boucle);
     const metarAgeMin = _metarAgeMin();
-    const tafState = _tafState();
+    const tafState = etatTaf(document.getElementById('tafInput')?.value);
     let vmcLevel = null;
     try { vmcLevel = (await chargerModule('./go-nogo.js')).currentVmcLevel(); } catch {  }
     let arrWeather = null;
@@ -253,6 +261,7 @@ export function tileReason(key, t, inp, isFr) {
     if (key === 'perf') {
         if (inp.takeoffLevel == null) return isFr ? 'décollage non calculé' : 'takeoff not computed';
         if (x.status === 'danger') return isFr ? 'marge insuffisante' : 'insufficient margin';
+        if (x.imprimable) return isFr ? 'longueur de piste inconnue' : 'runway length unknown';
         return [inp.takeoffLevel, inp.landingLevel].includes('limitative')
             ? (isFr ? 'piste limitative' : 'limiting runway')
             : (isFr ? 'marge faible' : 'low margin');
@@ -268,7 +277,7 @@ function _syncPrintBtn() {
     if (!btn || btn.getAttribute('aria-busy') === 'true' || btn.dataset.mode === 'nav') return;
     const isFr = state.lang === 'fr';
     const noms = { weather: isFr ? 'Météo' : 'Weather', notam: 'NOTAM', fuel: isFr ? 'Carburant' : 'Fuel', perf: isFr ? 'Perfs piste' : 'Rwy perf', wb: isFr ? 'Centrage' : 'Balance' };
-    const restes = PRINT_KEYS.filter(k => panel.querySelector(`.ff-tile[data-goto="${k}"]`)?.dataset.status !== 'ok');
+    const restes = rubriquesBloquantes(rubriquesDuPanneau(panel));
     btn.disabled = restes.length > 0;
     let hint = panel.querySelector('.ff-print-hint');
     if (!restes.length) { hint?.remove(); return; }
@@ -384,6 +393,7 @@ export async function showFlightFile(forceIcao) {
     chargerModule('./frontieres-ui.js').then(m => m.afficherBandeauDossier(body, inp.mode)).catch(() => {});
     body.querySelectorAll('.ff-tile[data-goto]').forEach(tile => {
         tile.dataset.reason = tileReason(tile.dataset.goto, t, inp, isFr);
+        tile.dataset.imprimable = t[tile.dataset.goto]?.imprimable ? '1' : '';
     });
     body.querySelectorAll('button[data-vac]').forEach(btn => {
         btn.addEventListener('click', () => { openVac(btn.dataset.vac); });

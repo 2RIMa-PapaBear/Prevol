@@ -1,6 +1,7 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
-import { computeFileTiles, tileReason, perfLevelText, rubriquesBloquantes } from '../js/flight-file.js';
+import { I18N, sansMessageMeteo, rechercheMeteoEnCours } from '../js/core.js';
+import { computeFileTiles, tileReason, perfLevelText, rubriquesBloquantes, rubriquesDuPanneau, etatTaf } from '../js/flight-file.js';
 
 const BASE = {
     metarAgeMin: 30, tafState: 'loaded', arrWeather: null,
@@ -60,6 +61,53 @@ describe('computeFileTiles (B1 v1)', () => {
     test('centrage : hors limites → rouge ; non configuré → ambre', () => {
         assert.equal(computeFileTiles({ ...BASE, wbLevel: 'out' }).wb.status, 'danger');
         assert.equal(computeFileTiles({ ...BASE, wbLevel: null }).wb.status, 'warn');
+    });
+});
+
+describe('Longueur de piste inconnue (R176)', () => {
+    test('ambre, raison écrite, impression locale possible', () => {
+        for (const extra of [{ takeoffLevel: 'unknown', landingLevel: 'unknown' }, { takeoffLevel: 'unknown', landingLevel: null }, { landingLevel: 'unknown' }]) {
+            const inp = { ...BASE, ...extra };
+            const t = computeFileTiles(inp);
+            assert.equal(t.perf.status, 'warn');
+            assert.equal(tileReason('perf', t, inp, true), 'longueur de piste inconnue');
+            assert.equal(tileReason('perf', t, inp, false), 'runway length unknown');
+            assert.deepEqual(rubriquesBloquantes(t), []);
+        }
+    });
+    test('non calculé, marge faible, limitative ou insuffisant : l’impression reste bloquée', () => {
+        for (const extra of [{ takeoffLevel: null }, { takeoffLevel: 'unknown', landingLevel: 'caution' }, { landingLevel: 'limitative' }, { takeoffLevel: 'unknown', landingLevel: 'danger' }]) {
+            assert.deepEqual(rubriquesBloquantes(computeFileTiles({ ...BASE, ...extra })), ['perf'], JSON.stringify(extra));
+        }
+    });
+    test('R174, R176 : le bouton Imprimer relu sur les tuiles affichées suit la même règle', () => {
+        const panneau = (t) => ({ querySelector: (s) => { const x = t[s.match(/data-goto="(\w+)"/)[1]]; return x && { dataset: { status: x.status, imprimable: x.imprimable ? '1' : '' } }; } });
+        const lu = (extra) => rubriquesBloquantes(rubriquesDuPanneau(panneau(computeFileTiles({ ...BASE, ...extra }))));
+        assert.deepEqual(lu({ vmcLevel: 'plafond_inconnu', takeoffLevel: 'unknown' }), []);
+        assert.deepEqual(lu({ vmcLevel: 'caution', wbLevel: 'out' }), ['weather', 'wb']);
+        assert.deepEqual(rubriquesBloquantes(rubriquesDuPanneau(panneau({}))), ['weather', 'notam', 'fuel', 'perf', 'wb']);
+    });
+});
+
+describe('État du TAF (R177)', () => {
+    const msg = (lang, cle, type) => I18N[lang][cle].replace('{type}', type).replace('{req}', 'LFRV');
+    for (const lang of ['fr', 'en']) test(`aucun message, erreur ou recherche : jamais « chargé » (${lang})`, () => {
+        assert.equal(etatTaf(msg(lang, 'errNoMsgNear', 'TAF')), 'none');
+        assert.equal(etatTaf(msg(lang, 'errNoMsgNear', 'METAR')), null);
+        for (const cle of ['errNetwork', 'errDb', 'errZone', 'searchInProgress']) {
+            assert.equal(etatTaf(`${I18N[lang][cle]} (LFRV)`), null, cle);
+            assert.ok(sansMessageMeteo(I18N[lang][cle]), cle);
+        }
+        for (const type of ['TAF', 'METAR']) assert.ok(sansMessageMeteo(msg(lang, 'errNoMsgNear', type)));
+        assert.equal(rechercheMeteoEnCours(I18N[lang].searchInProgress), true);
+        assert.equal(rechercheMeteoEnCours(I18N[lang].errNetwork), false);
+    });
+    test('vrais messages reconnus ; texte d’erreur inconnu ou vide : à charger', () => {
+        for (const m of ['TAF LFRV 221100Z 2212/2312 24010KT 9999 BKN030', 'LFRV 221100Z 2212/2312 24010KT 9999 SCT030', 'METAR LFRV 221100Z AUTO 24008KT 9999 NSC 15/02 Q1015']) {
+            assert.equal(etatTaf(m), 'loaded', m);
+            assert.equal(sansMessageMeteo(m), false, m);
+        }
+        for (const m of ['', null, undefined, 'The operation was aborted due to timeout (LFRV)']) assert.equal(etatTaf(m), null);
     });
 });
 
