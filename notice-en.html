@@ -249,7 +249,7 @@
 <p>It gives NO-GO, brought down to CAUTION if you ticked "Night VFR rated" in Settings and the aircraft is not limited to day VFR. Prévol uses the more cautious of the two limits: end of civil twilight or sunset + 30 min in the evening, civil dawn or sunrise − 30 min in the morning. The banner, the verdict, the nav calculation and the flight file all read the same time.</p>
 <p>Night is judged at the hour chosen on the TAF, otherwise at the planned departure time, otherwise now: a TAF viewed for 19:00 in November is judged as night, even when read at 14:00. The planned flight counts too: an arrival or a reserve that falls at night gives the same result. "Daylight ending soon" only shows by day.</p>
 <h4>Incomplete or old METAR</h4>
-<p>Visibility or clouds not reported (<code>//// //////</code>, for example) give NO-GO: VMC cannot be checked and the Observation tile shows UNKNOWN. The age of the METAR is read from its time group (<code>060600Z</code>), including for a message pasted by hand.</p>
+<p>Visibility or clouds not reported (<code>//// //////</code>, for example) give NO-GO: VMC cannot be checked and the Observation tile shows UNKNOWN. The age of the METAR is read from its time group (<code>060600Z</code>), including for a message pasted by hand. A METAR 56 minutes old or more gives CAUTION. From 1 h 56, it is out of date and gives NO-GO.</p>
 <h4>Ceiling and visibility</h4>
 <p>Below the VMC minima of the airspace class, the verdict is NO-GO. At night, a ceiling of at least 1,500 ft is required in every airspace. A margin under the cloud layer of less than 1,000 ft, or the need for special VFR, gives CAUTION.</p>
 <p>A ceiling not measured by an automatic station (<code>BKN///</code>, <code>OVC///</code>) is treated as unknown. A directional minimum visibility (<code>3000 0800NE</code>) shows in the Visibility tile ("Min NE 800 m") and counts for the minima when it is below 1,500 m.</p>
@@ -260,7 +260,7 @@
 <h4>Density altitude</h4>
 <p>In red, it gives NO-GO when the takeoff distances could not be computed, CAUTION otherwise: the distances then judge the runway. If the field elevation is unknown, nothing is computed and the verdict goes to CAUTION. Prévol never assumes a field at sea level.</p>
 <h4>Crosswind</h4>
-<p>It is computed on the runway in use, or on the one you picked, gust included, and compared with the active aircraft's limit. A <code>VRB</code> wind is taken as 100% crosswind and a <code>160V280</code> sector at its worst over the whole sector. On a TAF, the wind at the chosen hour counts, active TEMPO, PROB and BECMG groups included.</p>
+<p>It is computed on the runway in use, or on the one you picked, gust included, and compared with the active aircraft's limit. A <code>VRB</code> wind is taken as 100% crosswind and a <code>160V280</code> sector at its worst over the whole sector. On a TAF, the wind at the chosen hour counts, active TEMPO, PROB and BECMG groups included. If the METAR does not give the wind (<code>/////KT</code>), the verdict is CAUTION at best: crosswind and gusts are not checked.</p>
 <h4>QNH trend</h4>
 <p>A fall gives CAUTION from 2 hPa/h and NO-GO from 3 hPa/h.</p>
 <h4>SIGMET and AIRMET</h4>
@@ -456,7 +456,7 @@
 <p>A SIGMET reports a hazardous phenomenon (thunderstorm, severe icing, severe turbulence), an AIRMET a moderate one. Those active near your flight count in the verdict and are drawn on the map with the "SIGMET" button. An expired SIGMET is no longer counted or drawn.</p>
 <p>The phenomenon is read from the text, ICAO abbreviations included: thunderstorm (<code>TS</code>, <code>TSGR</code> with hail), icing, turbulence, mountain wave (<code>MTW</code>), volcanic ash (<code>VA CLD</code>), dust or sand storm (<code>DS</code>, <code>SS</code>).</p>
 <h3>Freezing level</h3>
-<p>Prévol estimates the altitude of the 0 °C isotherm and the icing risk if clouds extend above it.</p>
+<p>Prévol estimates the altitude of the 0 °C isotherm and the icing risk if clouds extend above it. When that altitude could not be loaded and there is a ceiling, the verdict is CAUTION at best at 10 °C or below, or if the temperature is unknown. The Airframe pill in the Icing strip shows "--" when the risk could not be assessed.</p>
 
 <h2 id="navigation">Navigation</h2>
 <div class="nt-chapo"><p>Destination, waypoints, leg-by-leg computation, elevation profile, airspace, built-up areas and obstacles under the route.</p>
@@ -466,8 +466,8 @@
 <p>Navigation mode brings up the "Departure → Destination" bar below the header, opens the regional map and puts the cursor in the Destination field.</p>
 <h3>Alternates</h3>
 <p>In local flight, the "Viable alternates" panel ranks the diversion fields around the observed airfield. In navigation, it keeps 8 at most, spread along the route within 25 NM of the track: the closest to the route in each sector, in flight order. The PDF nav log carries the same selection.</p>
-<p>Each line gives the category, visibility, ceiling, wind and offset from the track. A "*" marks a METAR taken from the nearest station. Click a field to load it.</p>
-<p>The "Recommended" field has the best score (weather category, distance, hours). A field missing from the civil SIA data, often military, is penalised and flagged. A field with an incomplete METAR shows "INCOMPLETE" and is never recommended. At night, lighting and hours are not checked: verify them on the VAC chart.</p>
+<p>Each line gives the category, visibility, ceiling, wind and offset from the track. The age of the METAR is written under the airfield name, in orange from 56 minutes and in red from 1 h 56. In the Ceiling column, "∞" means there is no ceiling and "—" that the station did not measure it. A "*" marks a METAR taken from the nearest station. Click a field to load it.</p>
+<p>The "Suggested" field has the best score (weather category, distance, hours). A field missing from the civil SIA data, often military, is penalised and flagged. A field with an incomplete METAR shows "INCPL". When the METAR is 1 h 56 old or more, or its time is unreadable, the field shows "OLD". In both cases it is never suggested. At night, lighting and hours are not checked: verify them on the VAC chart.</p>
 <h3>Departure → Destination bar</h3>
 <p>The Destination field accepts an ICAO code (LFPO) or a name ("Poitiers"). The list offers the airfields closest to your departure first, with their distance. The name of the airfield you pick shows under the bar, so that a mistyped code stands out.</p>
 <p>Changing the destination removes the waypoints of the previous route. The markers you dropped on the map remain available.</p>

@@ -419,6 +419,10 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 ## Journal des versions
 <!-- Journal régénéré automatiquement par scripts/update-docs.mjs à chaque `npm run pub`. -->
 <!-- debut journal -->
+- **2026-12-22** — GO/NO-GO : le verdict se déduit de la seule liste des raisons
+- **2026-12-22** — Dégagements : un plafond non mesuré s'affiche « — » et non plus « ∞ »
+- **2026-12-22** — Dégagements sur téléphone : le tableau tient dans l'écran, le bouton « + » n'est plus caché
+- **2026-12-22** — Données manquantes : vent absent du METAR, isotherme 0 °C et METAR trop anciens signalés au lieu d'être passés sous silence
 - **2026-12-22** — Boutons de la carte : langue changée sans recharger la page, bouton lecture du radar qui passe en pause
 - **2026-12-22** — Vent de la carte en barbules, vent AROME sur la carte et dans le log de nav, vent prévu au-dessus du METAR
 - **2026-12-22** — AIRAC: fréquences eAIP + sup AIP (2026-12-22)
@@ -430,12 +434,8 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 - **2026-12-22** — METAR : le plus récent est toujours gardé, relief et couleurs du vent selon sa vitesse
 - **2026-12-22** — SIGMET de turbulence ou de givrage en altitude : plus de NO-GO pour un vol VFR en dessous
 - **2026-12-22** — Notices FR et EN : choix du sens de piste, fiches tirées des manuels, second réservoir
-- **2026-12-22** — Flotte : 105 fiches avion tirées des manuels de vol, centrage avec second réservoir
-- **2026-12-22** — Rose des vents : un bouton par sens de piste, vent au-dessus, revêtement en haut
-- **2026-12-21** — Météo de l'accueil : une liste de METAR périmée n'est plus gardée en cache
-- **2026-12-21** — Lighthouse : 60 minutes pour mesurer les 63 pages, anglais compris
 <!-- fin journal -->
-<!-- docs:lastSha=6a8524475ec0968d5724a9db432da7d67c674273 -->
+<!-- docs:lastSha=942ac78e3bd3c46ed33be36118b6b130ca2bd553 -->
 
 
 
