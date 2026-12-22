@@ -1,6 +1,6 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
-import { xwindThresholds, sortReasons, splitReason, phraseVerdict, contexteEspaceAerien, libelleDepliage, RAISONS_VISIBLES } from '../js/go-nogo.js';
+import { xwindThresholds, sortReasons, verdictDesRaisons, splitReason, phraseVerdict, contexteEspaceAerien, libelleDepliage, RAISONS_VISIBLES } from '../js/go-nogo.js';
 
 describe('phraseVerdict (annonce lecteur d\'écran : verdict et titres, sans détails)', () => {
     const r = (level, text) => ({ level, text });
@@ -54,6 +54,19 @@ describe('splitReason (bandeau GO/NO-GO : titre en couleur, détail atténué)',
         assert.deepEqual(splitReason(undefined), { titre: '', detail: '' });
         assert.deepEqual(splitReason(null), { titre: '', detail: '' });
         assert.deepEqual(splitReason(42), { titre: '42', detail: '' });
+    });
+});
+
+describe('verdictDesRaisons (R169) : le verdict ne vient que des raisons', () => {
+    const r = (...niveaux) => niveaux.map(level => ({ level, text: level }));
+    test('aucune raison = GO', () => {
+        assert.equal(verdictDesRaisons([]), 'GO');
+    });
+    test('une seule raison bloquante suffit pour NO-GO, où qu’elle soit', () => {
+        for (const liste of [r('danger'), r('danger', 'caution'), r('caution', 'caution', 'danger')]) assert.equal(verdictDesRaisons(liste), 'NO-GO');
+    });
+    test('toute autre raison donne PRUDENCE, même d’un niveau imprévu : jamais un GO avec une raison', () => {
+        for (const liste of [r('caution'), r('caution', 'caution'), r('warning'), r(undefined)]) assert.equal(verdictDesRaisons(liste), 'CAUTION');
     });
 });
 

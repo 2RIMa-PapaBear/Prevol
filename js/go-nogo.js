@@ -28,6 +28,10 @@ export function sortReasons(reasons) {
         .sort((a, b) => (b[0].level === 'danger') - (a[0].level === 'danger') || a[1] - b[1])
         .map(([r]) => r);
 }
+export function verdictDesRaisons(reasons) {
+    if (reasons.some(r => r.level === 'danger')) return 'NO-GO';
+    return reasons.length ? 'CAUTION' : 'GO';
+}
 function _currentVmc(ctx) {
     const parsed = state.lastParsed;
     if (!parsed) return null;
@@ -116,7 +120,6 @@ export function evaluateGoNoGo() {
     const isFr = state.lang === 'fr';
     const icao = state.requestedIcao || parsed.code;
     const reasons = [];
-    let verdict = 'GO';
 
     const { memo, apt, lat, lon, flightWin, nightNow, navNight, ctx } = _vmcContext(parsed, icao);
     const vmc = _currentVmc(ctx);
@@ -128,7 +131,6 @@ export function evaluateGoNoGo() {
         const ageMin = obsMs != null ? metarAgeMin(obsMs) : null;
         const lvl = ageLevel(ageMin);
         if (lvl === 'old') {
-            verdict = 'NO-GO';
             reasons.push({
                 level: 'danger',
                 icon: 'clock-alert',
@@ -137,7 +139,6 @@ export function evaluateGoNoGo() {
                     : `Stale METAR (observed ${fmtAge(ageMin)} ago) — refresh before deciding`,
             });
         } else if (lvl === 'aging') {
-            if (verdict === 'GO') verdict = 'CAUTION';
             reasons.push({
                 level: 'caution',
                 icon: 'clock-alert',
@@ -151,7 +152,6 @@ export function evaluateGoNoGo() {
     // sélectionné. La substitution automatique par la station la plus proche a déjà son propre avertissement.
     if (parsed?.code && state.requestedIcao && !state.warningMessage
         && String(parsed.code).toUpperCase() !== String(state.requestedIcao).toUpperCase()) {
-        if (verdict === 'GO') verdict = 'CAUTION';
         reasons.push({
             level: 'caution',
             icon: 'map-pin-off',
@@ -167,7 +167,6 @@ export function evaluateGoNoGo() {
     const v = catObj.verdict;
     // Visibilité ou nuages non transmis : VMC non vérifiables, jamais supposées (SERA.5005 ; audit 07/11, R-01).
     if ((gaps.visi || gaps.cloud) && v.level !== 'danger') {
-        verdict = 'NO-GO';
         const quoi = gaps.visi && gaps.cloud ? (isFr ? 'visibilité/nuages' : 'visibility/clouds')
             : gaps.visi ? (isFr ? 'visibilité' : 'visibility') : (isFr ? 'nuages' : 'clouds');
         reasons.push({
@@ -180,7 +179,6 @@ export function evaluateGoNoGo() {
                 : (isFr ? `Prévision incomplète (${quoi} absents) — VMC non vérifiables` : `Incomplete forecast (${quoi} missing) — VMC cannot be checked`),
         });
     } else if (v.level === 'danger') {
-        verdict = 'NO-GO';
         reasons.push({
             level: 'danger',
             icon: 'cloud-fog',
@@ -189,7 +187,6 @@ export function evaluateGoNoGo() {
                 : `IMC conditions${vmc?.pireTempo ? ' in TEMPO/PROB' : ''} — below VMC minima${zoneLbl} (SERA.5005)`,
         });
     } else if (v.level === 'caution') {
-        if (verdict === 'GO') verdict = 'CAUTION';
         reasons.push({
             level: 'caution',
             icon: 'cloud-drizzle',
@@ -207,7 +204,6 @@ export function evaluateGoNoGo() {
         });
     }
     for (const z of ctx?.zonesRdp || []) {
-        if (verdict === 'GO') verdict = 'CAUTION';
         reasons.push({
             level: 'caution',
             icon: 'octagon-alert',
@@ -215,7 +211,6 @@ export function evaluateGoNoGo() {
         });
     }
     if (vmc?.ceilUnknown && v.level === 'ok') {
-        if (verdict === 'GO') verdict = 'CAUTION';
         reasons.push({
             level: 'caution',
             icon: 'cloud-fog',
@@ -241,18 +236,12 @@ export function evaluateGoNoGo() {
     const dangerAlerts = alerts.filter(a => a.level === 'danger');
     const warningAlerts = alerts.filter(a => a.level === 'warning');
 
-    if (dangerAlerts.length > 0) {
-        if (verdict !== 'NO-GO') verdict = 'NO-GO';
-        dangerAlerts.forEach(a => {
-            reasons.push({ level: 'danger', icon: a.icon, text: _formatAlertText(a, isFr) });
-        });
-    }
-    if (warningAlerts.length > 0) {
-        if (verdict === 'GO') verdict = 'CAUTION';
-        warningAlerts.forEach(a => {
-            reasons.push({ level: 'caution', icon: a.icon, text: _formatAlertText(a, isFr) });
-        });
-    }
+    dangerAlerts.forEach(a => {
+        reasons.push({ level: 'danger', icon: a.icon, text: _formatAlertText(a, isFr) });
+    });
+    warningAlerts.forEach(a => {
+        reasons.push({ level: 'caution', icon: a.icon, text: _formatAlertText(a, isFr) });
+    });
 
     const nr = nightReason({
         nightNow, navNight,
@@ -260,15 +249,12 @@ export function evaluateGoNoGo() {
         vfrDayOnly: !!getActiveAircraft()?.vfrDayOnly,
         qualifNuit: qualifNuitPilote(),
     }, isFr);
-    if (nr) {
-        if (nr.level === 'danger') { verdict = 'NO-GO'; reasons.unshift(nr); }
-        else { if (verdict === 'GO') verdict = 'CAUTION'; reasons.push(nr); }
-    }
+    if (nr?.level === 'danger') reasons.unshift(nr);
+    else if (nr) reasons.push(nr);
 
     const toResult = evaluateTakeoffPerformance(icao);
     const perf = getPerformanceData();
     if (perf?.elevUnknown) {
-        if (verdict === 'GO') verdict = 'CAUTION';
         reasons.push({ level: 'caution', icon: 'mountain', text: isFr
             ? 'Altitude du terrain inconnue — densité-altitude et distances de décollage non calculées'
             : 'Airfield elevation unknown — density altitude and takeoff distances not computed' });
@@ -281,8 +267,6 @@ export function evaluateGoNoGo() {
                 // Une raison rouge donne toujours NO-GO. Quand les distances de décollage sont calculées,
                 // ce sont elles qui jugent la piste : la densité-altitude reste alors une prudence.
                 const level = evalDa.level === 'danger' && !toResult ? 'danger' : 'caution';
-                if (level === 'danger') verdict = 'NO-GO';
-                else if (verdict === 'GO') verdict = 'CAUTION';
                 reasons.push({ level, icon: 'thermometer-sun', text: evalDa.message });
             }
         }
@@ -290,10 +274,8 @@ export function evaluateGoNoGo() {
 
     if (toResult) {
         if (toResult.level === 'danger') {
-            if (verdict !== 'NO-GO') verdict = 'NO-GO';
             reasons.push({ level: 'danger', icon: 'plane-takeoff', text: toResult.message });
         } else if (toResult.level === 'caution' || toResult.level === 'limitative') {
-            if (verdict === 'GO') verdict = 'CAUTION';
             reasons.push({ level: 'caution', icon: 'plane-takeoff', text: toResult.message });
         }
     }
@@ -302,21 +284,17 @@ export function evaluateGoNoGo() {
         const evalPt = evaluatePressureTrend(state._pressureTrend);
         if (evalPt && evalPt.level !== 'ok') {
             // Raison rouge (baisse d'au moins 3 hPa/h) : NO-GO, comme toute raison rouge.
-            if (evalPt.level === 'danger') verdict = 'NO-GO';
-            else if (verdict === 'GO') verdict = 'CAUTION';
             reasons.push({ level: evalPt.level, icon: evalPt.icon, text: evalPt.message });
         }
     }
 
     if (state._sigmetsUnavailable) {
-        if (verdict === 'GO') verdict = 'CAUTION';
         reasons.push({ level: 'caution', icon: 'cloud-off', text: isFr
             ? 'SIGMET indisponibles (échec du chargement) — vérifier sur AEROWEB avant le vol'
             : 'SIGMET unavailable (load failed) — check AEROWEB before flight' });
     }
 
     if (sigmetsDeSecours(state._sigmets)) {
-        if (verdict === 'GO') verdict = 'CAUTION';
         reasons.push({ level: 'caution', icon: 'cloud-off', text: isFr
             ? 'AEROWEB injoignable : SIGMET d\u2019une source de secours, sans AIRMET ni GAMET — vérifier sur aviation.meteo.fr avant le vol'
             : 'AEROWEB unreachable: SIGMET from a backup source, without AIRMET or GAMET — check aviation.meteo.fr before flight' });
@@ -336,35 +314,20 @@ export function evaluateGoNoGo() {
         const altVolFt = Math.max(0, ...[planNav?.cruiseAltFt, ...(planNav?.legCruiseFt || [])].filter(Number.isFinite));
         const sigAlerts = evaluateSigmetAirmet(state._sigmets, routePts, undefined, undefined, altVolFt);
         sigAlerts.forEach(a => {
-            if (a.level === 'danger') {
-                if (verdict !== 'NO-GO') verdict = 'NO-GO';
-            } else if (verdict === 'GO') verdict = 'CAUTION';
             reasons.push({ level: a.level, icon: a.icon, text: a.text });
         });
     }
 
-    for (const g of icingReasons(parsed, parsed.isMetar ? null : _targetHour(), isFr)) {
-        if (g.level === 'danger') verdict = 'NO-GO';
-        else if (verdict === 'GO') verdict = 'CAUTION';
-        reasons.push(g);
-    }
+    reasons.push(...icingReasons(parsed, parsed.isMetar ? null : _targetHour(), isFr));
 
     const tdM = (parsed.base?.temp?.[0]?.val || '').match(/(-?\d+)\s*°C\s*\/\s*(-?\d+)\s*°C/);
     const carb = tdM ? carbIcingReason(parseInt(tdM[1], 10), parseInt(tdM[2], 10), isFr) : null;
-    if (carb) {
-        if (verdict === 'GO') verdict = 'CAUTION';
-        reasons.push(carb);
-    }
+    if (carb) reasons.push(carb);
 
     const windStrs = tafWindCandidatesAt(parsed, parsed.isMetar ? null : _targetHour());
     const xr = crosswindReason(windStrs, apt?.runways, getDeclinationForIcao(icao, { lat, lon }), getActiveAircraft()?.xwindLimitKt, isFr, contextePistes(icao, apt), state.forcedRunway);
-    if (xr) {
-        reasons.push(xr);
-        if (xr.level === 'danger') verdict = 'NO-GO';
-        else if (verdict === 'GO') verdict = 'CAUTION';
-    }
+    if (xr) reasons.push(xr);
     if (parsed.isMetar && !windStrs.length) {
-        if (verdict === 'GO') verdict = 'CAUTION';
         reasons.push({ level: 'caution', icon: 'wind', text: isFr
             ? 'Vent absent du METAR — traversier et rafales non vérifiés'
             : 'Wind missing from the METAR — crosswind and gusts not checked' });
@@ -372,19 +335,14 @@ export function evaluateGoNoGo() {
     if (parsed.isMetar && ventUtilisable(state._ventMesure, icao, parsed.code)) {
         const vm = measuredWindReason(state._ventMesure, apt?.runways, getDeclinationForIcao(icao, { lat, lon }),
             getActiveAircraft()?.xwindLimitKt, getThresholds(), isFr, contextePistes(icao, apt), state.forcedRunway);
-        if (vm) {
-            if (verdict === 'GO') verdict = 'CAUTION';
-            reasons.push(vm);
-        }
+        if (vm) reasons.push(vm);
     }
     if (parsed.isMetar) {
         const vp = forecastWindReason(pointsAVenir(state._ventPrevu, icao, parsed.code), apt?.runways, getDeclinationForIcao(icao, { lat, lon }),
             getActiveAircraft()?.xwindLimitKt, getThresholds(), isFr, contextePistes(icao, apt), state.forcedRunway);
-        if (vp) {
-            if (verdict === 'GO') verdict = 'CAUTION';
-            reasons.push(vp);
-        }
+        if (vp) reasons.push(vp);
     }
+    const verdict = verdictDesRaisons(reasons);
     const _light = isLightTheme();
     const colors = {
         'GO': _light ? '#0E7C4A' : '#86EFAC',
