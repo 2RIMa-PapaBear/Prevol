@@ -77,7 +77,7 @@ describe('Minima VFR du vol (collectVfrMinima), réseau simulé', () => {
         assert.deepEqual(dest.verdict, verdictAttendu(dest));
     });
 
-    test('R11 : TEMPO actif à l\'heure d\'arrivée, le plus pénalisant est retenu', async () => {
+    test('[R11] : TEMPO actif à l\'heure d\'arrivée, le plus pénalisant est retenu', async () => {
         metar('XVCA', '24010KT CAVOK');
         const debut = Date.now() - H;
         reponses.set('taf:XVCB', `TAF XVCB ${jjhh(debut)}00Z ${jjhh(debut)}/${jjhh(debut + 24 * H)} 24010KT 9999 SCT040 TEMPO ${jjhh(debut)}/${jjhh(debut + 6 * H)} 3000 BKN010`);
@@ -88,7 +88,7 @@ describe('Minima VFR du vol (collectVfrMinima), réseau simulé', () => {
         assert.deepEqual(dest.verdict, verdictAttendu(dest));
     });
 
-    test('R09 : espaces aériens indisponibles, minima des espaces contrôlés et drapeau « inconnu »', async () => {
+    test('[R09] : espaces aériens indisponibles, minima des espaces contrôlés et drapeau « inconnu »', async () => {
         metar('XVDA', '24010KT CAVOK');
         taf('XVDB', '24010KT 9999 SCT040');
         const rows = await collectVfrMinima(plan('XVDA', 'XVDB'), Date.now());

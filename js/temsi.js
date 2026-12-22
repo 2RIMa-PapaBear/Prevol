@@ -10,7 +10,7 @@ export const IMG_TTL_MS = 3600 * 1000;
 const LIST_TTL_MS = 10 * 60 * 1000;
 
 export const LIEN_AEROWEB = 'https://aviation.meteo.fr/';
-const LISTE_PERIMEE_MS = 6 * 3600 * 1000;
+export const LISTE_PERIMEE_MS = 6 * 3600 * 1000;
 export function listeEncoreValable(data, margeMs, nowMs = Date.now()) {
     const layers = (data?.layers || [])
         .map(l => ({ ...l, echeances: (l.echeances || []).filter(e => _utc14Ms(e.utc) >= nowMs - margeMs) }))

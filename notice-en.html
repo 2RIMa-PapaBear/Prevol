@@ -103,7 +103,7 @@
 <p>The page goes from the conclusion to the detail. The GO / NO-GO verdict comes right below the search, followed by the wind seen from the runway threshold and the flight category with its tiles (visibility, temperature, QNH). Further down you find the icing strip, the raw message and the chart, then the flight window, the Flight file, performance, frequencies and the regional map.</p>
 <h3>Arrival cursor</h3>
 <p>Click and drag on the chart to set your planned arrival time (UTC). The TAF forecasts are recomputed for that time. Double-click to reset the cursor.</p>
-<p>The flight plan has its own time: the Departure (UTC) field of the navigation plan. It is used for winds aloft, night detection, the cloud cross-section and the NOTAM window. A line at the top of the plan shows the departure and the estimated arrival, and the departure time is also printed on the "Flight plan" page of the nav log PDF.</p>
+<p>The flight plan has its own time: the Departure (UTC) field of the navigation plan. It is used for winds aloft, night detection, the cloud cross-section and the NOTAM window. A line at the top of the plan shows the departure and the estimated arrival, and the departure time is also printed on the "Flight plan" page of the nav log PDF. A full stop is counted as 15 min, and this line says so: if you leave later, compute the rest of the flight separately with its own departure time.</p>
 <p>If the field is empty, the plan is computed for an immediate departure. A time more than one hour in the past means tomorrow.</p>
 <p>The Sun row plots the sun's elevation. At the planned arrival time, the icon shows day (yellow sun), low sun below 6° (orange), civil twilight (half sun on the horizon) or aeronautical night (the moon in its phase of the day). The legend under the row explains these icons and the sunrise and sunset markers.</p>
 
@@ -407,7 +407,7 @@
 <h4>Fit altitude to airspace</h4>
 <p>This button lowers the parts of the route that would enter a P, R or D area with a floor above ground, to 200 ft below that floor. CTRs and TMAs do not change the altitude.</p>
 <p>It places free points DESC1300, MONT2300… (the target altitude is in the name) where the altitude changes. The descent ends 1 NM before the area, no point is placed within 2 NM of an airfield, and a level shorter than 3 NM is merged into its lower neighbour.</p>
-<p>If the terrain and the legal minimum height prevent passing below, the area is flagged: you need a clearance or a way around. The computation never runs by itself, your altitudes only change when you click.</p>
+<p>If the terrain and the legal minimum height prevent passing below, the area is flagged: you need a clearance or a way around. At night, this height takes in the highest point within 8 km of the route. The computation never runs by itself, your altitudes only change when you click.</p>
 <h4><span class="nt-btn"><i data-lucide="ruler" aria-hidden="true"></i> All</span> Altitude gauge</h4>
 <p>Below the Full view button, pick your flight altitude, from the surface (SFC) to 10,000 ft in 500 ft steps, by sliding along the gauge, with the mouse wheel or with the arrow keys.</p>
 <p>CTRs, TMAs, R, P and D areas, RMZs and TMZs whose floor is higher disappear from the map, even when active. FIS sectors, ATZs and gliding areas stay shown. "All", at the top, shows every area. The setting is kept between visits.</p>
@@ -485,7 +485,11 @@
 <h4>Rounding</h4>
 <p>Time is rounded up to the minute and fuel up to the tenth of a litre. Totals are computed on the unrounded sum.</p>
 <h4>Legal reserves</h4>
-<p>When the departure, the arrival or the reserve falls within aeronautical night, the Night box ticks itself and the reserve becomes 45 min. Unticking it goes back to the day computation if the departure time is in daylight.</p>
+<p>When the departure, the arrival or the reserve falls within aeronautical night, the Night box ticks itself and the reserve becomes 45 min. Unticking it puts the reserve and the height back to day; if the flight falls within night, the "Night detected" notice says so.</p>
+<h4>Night height</h4>
+<p>At night, the cruise must stay at least 1,500 ft above terrain and obstacles along the route. Beyond the aerodrome vicinity, it also needs 1,500 ft above the highest point within 8 km of the route, 2,000 ft in mountainous areas (FRA.5005 c) 5)), where the terrain varies by more than 3,000 ft over 10 NM. The vicinity of the aerodromes where you take off and land runs to the CTR boundary, 12 km at most, or to 12 km without a CTR. If the CTR is not published as H24, a height that is too low between its boundary and 12 km shows in orange: check the CTR hours for the time of your flight. A free marker has no vicinity: the check runs right up to the point. These checks follow the Night box.</p>
+<p>The "Terrain clearance" block shows the less favourable margin, "Min clearance (8 km)" when it comes from the second check. In red, it comes with the "Below the minimum night height" alert and the height required, or "Cruise altitude BELOW terrain" if the cruise passes lower than the terrain or an obstacle along the route. The alert only judges the cruise. If the climb or descent on the profile is too low beyond the vicinity, a line gives the altitude to keep, for example "On descent, stay at … ft or above until 12 km from …, or until the CTR boundary if it is closer".</p>
+<p>The margin is orange at best, with "Obstacles unknown outside France", if an airfield of the flight is abroad, if the route crosses a border, or if it comes, beyond the vicinity, within 8 km of a border, Monaco, an outer FIR boundary or the Channel Islands CTR. In that case, check these obstacles yourself on a current aeronautical chart. It is also orange at best when the terrain or the obstacles could not be read ("Night height not checked within 8 km"). The PDF nav log repeats the margin and these messages. For an alternate outside France, an orange line says that its safe altitude is based on terrain only.</p>
 <h4>Suggested cruise level</h4>
 <p>The semicircular rule (SERA.5005 g)) applies once the planned altitude is 3,000 ft or more above the ground along the route: odd thousands + 500 for a magnetic track of 000 to 179°, even thousands + 500 from 180 to 359°. Each leg has its own level, from its own magnetic track.</p>
 <p>Below the transition altitude the level is given as a QNH altitude ("3,500 ft"), above it as a flight level ("FL065"). The transition altitude is 5,000 ft, or the one published by the SIA near the route: Chambéry and Annecy 6,500 ft, Strasbourg 7,000 ft…</p>
@@ -533,7 +537,8 @@
 </figure>
 <details class="nt-detail"><summary>Full details</summary>
 <h4>Margin above terrain and obstacles</h4>
-<p>It is red below 500 ft (regulatory minimum height by day, SERA.5005 f) 2); 1,500 ft at night), orange below 1,000 ft (advised margin), green above. It follows the profile drawn: climb, cruise and descent, on screen as in the PDF.</p>
+<p>By day, it is red below 500 ft (regulatory minimum height, SERA.5005 f) 2)), orange below 1,000 ft (advised margin), green above. Over the sea, it is counted from the surface of the water. It follows the profile drawn: climb, cruise and descent, on screen as in the PDF.</p>
+<p>At night, it is red below the night height (see the navigation computation) and orange when that height could not be fully checked. The bubble that gives the margin, on the profile as in the 3D view, adds "(8 km)" when the margin is counted from the highest point within 8 km.</p>
 <h4>Airspace crossed</h4>
 <p>Hover the altitude band to read the sector and its frequency. On the PDF nav log, each crossing is bounded by vertical lines with the name and frequency of the sector. Waypoints sit on the flight line, at their crossing altitude.</p>
 <p>Detection follows the route: a small P, R or D area is listed even if you only clip it. Each area is compared with the altitude planned at the crossing point, climb and descent included.</p>
@@ -599,9 +604,9 @@
 <tr><td>Over 3,600 m</td><td>1,500 m</td></tr>
 </tbody>
 </table>
-<p>The minimum altitude also accounts for the highest obstacle within 600 m of the section overflown, + 1,000 ft (SERA.5005 f) 1)), when it is more restrictive. The 2 NM around the airfields of the route are not examined (takeoff and landing).</p>
+<p>The minimum altitude also accounts for the highest obstacle within 600 m of the section overflown, + 1,000 ft (SERA.5005 f) 1)), when it is more restrictive. At night, the margin above this obstacle is 1,500 ft, or 2,000 ft in mountainous areas (FRA.5005 c) 5)). The 2 NM around the airfields of the route are not examined (takeoff and landing).</p>
 <p>The "Built-up areas" section of the navigation computation lists the conflicts, with "Climb" to set the leg altitude and "Show" to centre the map. On the map, the built-up area is coloured yellow; its label gives the width, minimum height, ground elevation, minimum altitude and planned altitude.</p>
-<p>Example: Étampes is 3.6 km wide. You need 1,000 m above the ground (476 ft), so a minimum altitude of 3,800 ft. A leg planned at 1,700 ft is in conflict. The other solution is to go around the town more than 600 m from the built-up areas.</p>
+<p>Example: Étampes is 3.6 km wide. You need 1,000 m above the ground (476 ft), so a minimum altitude of 3,800 ft. A leg planned at 1,700 ft is in conflict. By day, the other solution is to go around the town more than 600 m from the built-up areas. At night, the rule covers 8 km around you: climb, or pass more than 8 km from the obstacle.</p>
 </details>
 <h3>National parks</h3>
 <p>Overflying the core areas of the national parks of mainland France (Vanoise, Écrins, Mercantour, Pyrénées, Cévennes, Port-Cros, Calanques, Forêts) is prohibited to powered aircraft less than 1,000 m above the ground, unless authorised by the park director.</p>
@@ -609,8 +614,8 @@
 <h3>Military low flying</h3>
 <p>As the French ICAO chart reminds you, military aircraft fly below 1,500 ft above ground from Monday to Friday except public holidays, from 30 minutes before sunrise to 30 minutes after sunset. When a leg is planned less than 1,500 ft above ground during that period, an alert shows under "Terrain clearance" and as an orange banner on the PDF nav log. Cruise higher when it is possible and allowed.</p>
 <h3>Obstacles under the route</h3>
-<p>Prévol makes the same check with the obstacles of the SIA database (wind turbines, pylons, antennas, chimneys…) less than 600 m from the track, outside the 2 NM around the airfields of the route. The minimum altitude is the top + 500 ft (SERA.5005 f) 2)), rounded up to the next hundred.</p>
-<p>Wind turbines less than 1,500 m apart are grouped into one wind farm. Example: for a farm whose top is at 1,122 ft, the minimum altitude is 1,700 ft; a leg planned at 1,500 ft is in conflict and the button offers "Climb to 1,700 ft".</p>
+<p>Prévol makes the same check with the obstacles of the SIA database (wind turbines, pylons, antennas, chimneys…) less than 600 m from the track, outside the 2 NM around the airfields of the route. The minimum altitude is rounded up to the next hundred. By day, it is the top + 500 ft (SERA.5005 f) 2)) outside built-up areas; over a built-up area, the "Built-up areas" section counts 1,000 ft. At night, it is the top + 1,500 ft, or + 2,000 ft if the leg goes over a mountainous area (FRA.5005 c) 5)).</p>
+<p>Wind turbines less than 1,500 m apart are grouped into one wind farm. Example by day: for a farm whose top is at 1,122 ft, the minimum altitude is 1,700 ft; a leg planned at 1,500 ft is in conflict and the button offers "Climb to 1,700 ft". At night, outside mountainous areas, you need 2,700 ft.</p>
 <p>On the map, each conflict has its marker. Built-up area and obstacle markers that touch are gathered under a counter: tap it to list them and climb in one go to the highest of their minimum altitudes.</p>
 <h3>How the route is drawn on the map</h3>
 <p>The route is drawn in pencil grey, so that it does not get mixed up with the R, P and D areas, which are red. A circle surrounds the departure, each turning point and the arrival. One arrow per leg gives the direction of flight.</p>
@@ -661,7 +666,7 @@
 <details class="nt-detail"><summary>Full details</summary>
 <h4>What it contains</h4>
 <p>The A5 log holds the nav log, the navigation computations, performance and airfields, and the weight and balance if the aircraft is configured. Beyond 9 legs, it goes on to a continuation page. The file also carries the raw METARs and TAFs used, the WINTEM charts (one page per level) and the VAC charts of the departure, full stops, arrival and alternate.</p>
-<p>The safety altitude (Z sécu) of each leg, alternate included, is the highest point of the terrain and obstacles within ±5 NM of the leg, plus 1,000 ft by day or 1,500 ft at night, rounded up to the next 500 ft.</p>
+<p>The safety altitude (Z sécu) of each leg, alternate included, is the highest point of the terrain and obstacles within ±5 NM of the leg, plus 1,000 ft by day or 1,500 ft at night (2,000 ft if the leg goes over a mountainous area), rounded up to the next 500 ft.</p>
 <h4>Flight file tiles</h4>
 <p>Each tile gives the reason for its state ("on board 30 L, required 49.9 L", "flight duration not set"…). While the print button is greyed out, the items still to complete are listed below it.</p>
 <p>The Weather tile follows the same rules as the verdict: red in IMC or when visibility and clouds are not reported, orange in marginal VMC or when the ceiling is not measured (<code>BKN///</code>, <code>OVC///</code>). It is also orange, with "TAF missing", until you have opened the TAF for the airfield; Prévol then remembers it, even if you go back to the METAR. An unmeasured ceiling or a missing TAF does not stop you from printing the file for a local flight. The Runway perf tile tells "low margin" (the increased distance fits, with little runway to spare) from "limiting runway" (the distance only fits without the safety margin). It turns orange with "runway length unknown" when Prévol does not have that length, and the file can still be printed for a local flight.</p>
@@ -672,18 +677,20 @@
 <h4>Nav log in flight</h4>
 <p>The nav log button on the map reopens the last file at the log page to fill in. To fly the same route again, the timer button in the top bar clears, once you confirm, the departure and arrival times, the ETAs and the ATAs. The pilot, call sign, Hobbs readings and pen strokes are kept.</p>
 </details>
-<h3>Flight plan for a cross-border flight</h3>
-<p>A flight that crosses a border requires a flight plan (SERA.4001), filed at least 60 min before departure (AIP France ENR 1.10). Prévol reminds you and prepares it, ready to copy into SOFIA Briefing.</p>
+<h3>Flight plan required: border or night</h3>
+<p>A flight that crosses a border requires a flight plan (SERA.4001), filed at least 60 min before departure (AIP France ENR 1.10). A night flight that leaves the aerodrome vicinity requires one too, filed at least 30 min before departure if it stays in France, 60 min in all other cases. Prévol reminds you and prepares it, ready to copy into SOFIA Briefing.</p>
 <figure class="gd-capture">
 <img src="assets/guides/plan-de-vol-vfr/plan-de-vol-oaci.webp" width="616" height="736" loading="lazy" decoding="async" alt="ICAO flight plan pre-filled by Prévol from Basel-Mulhouse to Liège">
 <figcaption>The ICAO flight plan from Basel-Mulhouse to Liège, pre-filled by Prévol.</figcaption>
 </figure>
 <details class="nt-detail"><summary>Full details</summary>
 <h4>Detection</h4>
-<p>Prévol checks whether the route crosses a border published by the SIA (Belgium, Luxembourg, Germany, Switzerland, Italy, Spain, Andorra) or whether the airfields of the flight are in two countries, as for Calais → Shoreham over the sea.</p>
-<p>The navigation computation then shows the red "Flight plan required" box with the border crossed, the minutes after takeoff and the latest filing time if the departure time is entered. A red flag marks the crossing on the map. The Flight file has a "Flight plan filed" box and the PDF nav log prints "FLIGHT PLAN REQUIRED" in red.</p>
+<p>Prévol checks whether the route crosses a border published by the SIA (Belgium, Luxembourg, Germany, Switzerland, Italy, Spain, Andorra) or whether the airfields of the flight are in two countries, as for Calais → Shoreham over the sea. By day, a flight that goes through the airspace of Jersey or Guernsey without landing there, such as Lannion → Cherbourg, is not flagged: check yourself whether it requires a flight plan. At night, Prévol recognises a flight that leaves France over the sea (outer FIR boundary or Channel Islands CTR) or that goes through the R 106 area of Monaco, and raises the filing deadline to 60 min.</p>
+<p>At night, it also flags any flight to another airfield, and any loop with a point 12 km or more from departure, or that starts from a free marker. The flight is at night if any part of it, from departure to estimated arrival, falls within aeronautical night; the reserve does not count here. If you tick the Night box yourself, all legs count as night. Unticking it does not lift the requirement if the flight falls within night. A loop that stays within 12 km is also flagged if it leaves a CTR published as H24. If it leaves a CTR that is not H24, or goes into a neighbouring CTR, an information line, with no red box, recalls the rule in the navigation computation and the Flight file.</p>
+<p>The navigation computation then shows the red "Flight plan required" box. It gives the border crossed and the minutes after takeoff, or "night flight to another aerodrome or beyond the vicinity", then the filing deadline. If the departure time is entered, it adds the latest day and time in UTC, for example "File by 17h15Z on 22/12 at the latest, before the first departure". If several flight plans are needed, this limit uses the longest deadline. A red flag marks the border crossing on the map. The Flight file has a "Flight plan filed" box and the PDF nav log prints "FLIGHT PLAN REQUIRED" in red.</p>
 <h4>Preparing the flight plan</h4>
 <p>The "Prepare the flight plan" button opens items 7 to 19 of the ICAO form and the message to copy. Prévol fills in the registration, speed, level, route, airfields, duration, alternate, date, endurance from the fuel on board and the entry time into the Brussels or Swiss FIR. Equipment, the number of persons on board and the type of most aircraft are yours to enter; they are kept for each aircraft. Each full stop needs its own flight plan.</p>
+<p>The departure time entered in the computation is carried over for the first leg; enter it for the next ones. Below it, the "Departure day" field sets the date of the flight plan. If it shows "to complete", choose the day.</p>
 <p>Prévol files nothing. Filing is done in SOFIA Briefing (account required) or with the Bordeaux BNIA. Remember to close the flight plan as soon as you arrive.</p>
 </details>
 <h3>Share by link</h3>
@@ -885,6 +892,7 @@
 </table>
 <h3>Night VFR</h3>
 <p>In France, night VFR requires the night rating, 5 km of visibility and a 1,500 ft ceiling. It is not allowed in every European country: check the country's AIP before a night flight abroad.</p>
+<p>Off published routes and beyond the aerodrome vicinity (the CTR, or 12 km without a CTR), the minimum height is 1,500 ft above the highest point within 8 km, 2,000 ft in mountainous areas (FRA.5005 c) 5)). A flight that leaves the vicinity also requires a flight plan (SERA.4001). Prévol checks both in the navigation computation.</p>
 
 <h2 id="examples">Practical examples</h2>
 <div class="nt-chapo"><p>Five messages, from CAVOK to thunderstorm, and the decision that follows. The categories follow the <a href="#vfr-minima">Recommended minima</a> table.</p>

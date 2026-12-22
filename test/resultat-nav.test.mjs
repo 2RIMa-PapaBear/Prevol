@@ -1,13 +1,17 @@
 import { test, describe, before, after, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { accelererHorloge } from './aide-horloge.mjs';
+import { Element } from './aide-dom.mjs';
+import { P, planNuit } from './aide-nuit.mjs';
 
 accelererHorloge();
 
 globalThis.localStorage ??= { getItem: () => null, setItem() {}, removeItem() {} };
 const core = await import('../js/core.js');
-const { computeMultiLegFlightPlan, computeFlightPlan, navLogLegs, RESERVES, legDeclination, magneticTrackDeg, trueToMagneticHdg } = await import('../js/flight-planner.js');
-const { htmlResultatNav, capBranche } = await import('../js/flight-planner-ui.js');
+const { computeMultiLegFlightPlan, computeFlightPlan, navLogLegs, RESERVES, legDeclination, magneticTrackDeg, trueToMagneticHdg, forfaitEscaleMin } = await import('../js/flight-planner.js');
+const { htmlResultatNav, capBranche, afficherProfil, texteDepart } = await import('../js/flight-planner-ui.js');
+const { donneesCoupe, texteMarge } = await import('../js/elevation-chart.js');
+const { construireCoupe, assemblerDonneesCoupe, pointProche } = await import('../js/scene-coupe-3d.js');
 const { enrichAirport, forgetAirport } = await import('../js/terrains.js');
 const magvar = await import('../js/magvar.js');
 const { identityRows } = await import('../js/frequencies-ui.js');
@@ -153,8 +157,99 @@ describe('Affichage du résultat de nav (htmlResultatNav)', () => {
         const jour = texte(rendu(p));
         assert.match(jour, /Sous la hauteur minimale réglementaire \(500 ft au-dessus du sol ou de l’obstacle, SERA\.5005 f\) 2\)\)/);
         assert.equal(cellule(rendu(p), 'Marge mini'), '+300 ft');
-        const nuit = texte(rendu({ ...p, clearanceLegalFt: 1500 }, { nuit: true }));
-        assert.match(nuit, /Sous la hauteur minimale réglementaire \(1500 ft de nuit, FRA\.5005 c\) 5\)\)/);
+        const nuit = texte(rendu({ ...p, isNight: true,
+            clearance: { minClearanceFt: 429, exigeFt: 2000, montagne: true, rayonKm: 8, level: 'danger', belowTerrain: false },
+            nuit: { points: [], illisible: false, etranger: false, consignes: [{ sens: 'descente', icao: 'LFLB', altFt: 7200 }] } }, { nuit: true }));
+        assert.match(nuit, /Sous la hauteur minimale de nuit : 2 000 ft exigés au-dessus du point le plus haut à 8 km, zone montagneuse/);
+        assert.match(nuit, /En descente, restez à 7 200 ft ou plus jusqu'à 12 km de LFLB, ou jusqu'à la limite de la CTR si elle est plus proche\./);
+        assert.match(nuit, /Marge mini \(8 km\)\s*\+429 ft/);
+        assert.doesNotMatch(nuit, /minimale réglementaire|Marge de franchissement réduite/);
+    });
+
+    test('FRA.5005 c) : altitudes à garder et infobulle de la marge, 12 km ou la limite de la CTR si elle est plus proche, FR et EN', () => {
+        const p = { ...simple, elevationProfile: PROFIL, isNight: true,
+            clearance: { minClearanceFt: 2000, exigeFt: 1500, montagne: false, rayonKm: 8, level: 'ok', belowTerrain: false },
+            nuit: { points: [], illisible: false, etranger: false, consignes: [{ sens: 'montee', icao: 'LFLB', altFt: 4500 }, { sens: 'descente', icao: 'LFLB', altFt: 7200 }] } };
+        for (const [isFr, montee, descente, infobulle] of [
+            [true, "de plus de 12 km de LFLB, ou avant la limite de la CTR si elle est plus proche.", "jusqu'à 12 km de LFLB, ou jusqu'à la limite de la CTR si elle est plus proche.", '(12 km, ou la limite de la CTR si elle est plus proche ; orange si cette CTR n’est pas active en permanence)'],
+            [false, 'more than 12 km from LFLB, or before the CTR boundary if it is closer.', 'until 12 km from LFLB, or until the CTR boundary if it is closer.', '(12 km, or the CTR boundary if it is closer; amber if that CTR is not permanently active)'],
+        ]) {
+            const h = rendu(p, { nuit: true, isFr });
+            for (const attendu of [montee, descente]) assert.ok(texte(h).includes(attendu), attendu);
+            assert.ok(h.includes(infobulle), infobulle);
+        }
+    });
+
+    test('Dégagement hors de France de nuit : ligne orange près du carburant, niveau de la route inchangé, FR et EN', () => {
+        const avec = (obstaclesInconnus) => ({ ...simple, elevationProfile: PROFIL, clearance: { minClearanceFt: 1400, level: 'ok' },
+            fuel: { ...simple.fuel, diversion: { ...simple.fuel.diversion, terrainMaxFt: 900, obstaclesInconnus } } });
+        for (const [isFr, attendu] of [
+            [true, 'Dégagement ZZRD : obstacles inconnus (étranger ou base non chargée), Z sécu sur le relief seul.'],
+            [false, 'Alternate ZZRD: obstacles unknown (abroad or database not loaded), safe altitude based on terrain only.'],
+        ]) {
+            const h = rendu(avec(true), { isFr }), i = h.indexOf(attendu);
+            assert.ok(i > 0, attendu);
+            assert.match(h.slice(i - 300, i), /color:var\(--c-warn\)/);
+            assert.match(h, /color:var\(--c-ok\);">\s*\+1400 ft/);
+            assert.ok(!rendu(avec(undefined), { isFr }).includes(attendu));
+            const sansRelief = avec(true);
+            sansRelief.fuel.diversion.terrainMaxFt = null;
+            const sans = rendu(sansRelief, { isFr });
+            assert.ok(sans.includes(isFr ? 'Dégagement ZZRD : relief et obstacles non vérifiés, Z sécu non calculée.' : 'Alternate ZZRD: terrain and obstacles not checked, safe altitude not computed.'));
+            assert.ok(!sans.includes(attendu));
+        }
+    });
+
+    test('Départ et arrivée estimée : escale au forfait du calcul rappelée après un posé, rien pour un touch-and-go ou sans escale', async () => {
+        const depart = Date.UTC(2026, 11, 22, 16), min = forfaitEscaleMin({ pose: true });
+        const calculer = (options) => computeMultiLegFlightPlan(['ZZRA', 'ZZRB', 'ZZRC', 'ZZRA'], { cruiseAltFt: 3000, tasKt: 100, fuelBurnLph: 30, ...options });
+        const [une, deux, mixte, touch, sans] = await Promise.all([{ poses: ['ZZRB'] }, { poses: ['ZZRB', 'ZZRC'] }, { poses: ['ZZRB', 'ZZRC'], touches: ['ZZRC'] }, { poses: ['ZZRB'], touches: ['ZZRB'] }, {}].map(calculer));
+        const fr = `Escale comptée ${min} min : si vous repartez plus tard, calculez la suite à part avec son heure de départ.`;
+        for (const plan of [une, mixte]) assert.ok(texteDepart(plan, depart, true).endsWith(`pour ces heures. ${fr}`), texteDepart(plan, depart, true));
+        assert.match(texteDepart(une, depart, true), /^Départ le 22\/12 à 16h00Z, arrivée estimée \d\dh\d\dZ : /);
+        assert.ok(texteDepart(une, depart, false).endsWith(`Stop counted as ${min} min: if you leave later, compute the rest of the flight separately with its own departure time.`));
+        assert.ok(texteDepart(deux, depart, true).endsWith(`Escales comptées ${2 * min} min au total : si vous repartez plus tard, calculez la suite à part avec son heure de départ.`));
+        assert.ok(texteDepart(deux, depart, false).endsWith(`Stops counted as ${2 * min} min in total: if you leave later, compute the next legs separately with their own departure time.`));
+        for (const plan of [touch, sans, simple]) {
+            assert.doesNotMatch(texteDepart(plan, depart, true), /Escale/);
+            assert.doesNotMatch(texteDepart(plan, depart, false), /Stop/);
+        }
+    });
+
+    test('FRA.5005 c) 5) : infobulle de l’altitude de croisière, 1 500 ft de nuit et 2 000 ft en zone montagneuse', () => {
+        assert.match(rendu(simple, { nuit: true }), /La nuit, la marge de survol exigée passe à 1 500 ft, 2 000 ft en zone montagneuse \(FRA\.5005 c\) 5\)\)\./);
+        assert.match(rendu(simple, { nuit: true, isFr: false }), /At night, the required terrain clearance rises to 1,500 ft, 2,000 ft over mountainous areas \(FRA\.5005 c\) 5\)\)\./);
+    });
+
+    test('FRA.5005 c) 5) : de nuit, étranger en orange, marge de l’axe sans « 8 km », jamais « marge réduite »', () => {
+        const p = { ...simple, elevationProfile: PROFIL, isNight: true, clearanceRegFt: 1500, clearanceLegalFt: 1500,
+            clearance: { minClearanceFt: 1600, exigeFt: 1500, montagne: false, rayonKm: null, level: 'caution', belowTerrain: false },
+            nuit: { points: [], illisible: false, etranger: true, consignes: [] } };
+        const h = rendu(p, { nuit: true });
+        assert.match(texte(h), /Obstacles non connus hors de France : hauteur de nuit vérifiée sur le relief seul/);
+        assert.equal(cellule(h, 'Marge mini'), '+1600 ft');
+        assert.match(h, /color:var\(--c-warn\);">\s*\+1600 ft/);
+        assert.doesNotMatch(texte(h), /Marge de franchissement réduite|hauteur minimale/);
+        assert.match(texte(rendu(p, { nuit: true, isFr: false })), /Obstacles unknown outside France: night height checked against terrain only/);
+    });
+
+    test('FRA.5005 c) 5) : relief illisible de nuit, la section garde son titre et la seule ligne orange', () => {
+        const p = { ...simple, isNight: true, clearance: null, nuit: { points: [], illisible: true, etranger: false, consignes: [] } };
+        const h = rendu(p, { nuit: true });
+        assert.match(texte(h), /Relief sous la route Hauteur de nuit non vérifiée dans un rayon de 8 km/);
+        assert.match(h, /color:var\(--c-warn\);">\s*<i data-lucide="alert-triangle"[^>]*><\/i>\s*Hauteur de nuit non vérifiée/);
+        assert.doesNotMatch(h, /Marge mini|Altitude max sol/);
+        assert.doesNotMatch(rendu({ ...p, isNight: false, nuit: null }), /Relief sous la route/);
+    });
+
+    test('Altitude à garder de nuit : nom d’un point libre échappé', () => {
+        enrichAirport('ZZRX', { lat: 47.31, lon: 1.13, freeWp: true, name: '<b>Lac</b>' });
+        try {
+            const h = rendu({ ...simple, elevationProfile: PROFIL, isNight: true,
+                clearance: { minClearanceFt: 2000, exigeFt: 1500, montagne: false, rayonKm: 8, level: 'ok', belowTerrain: false },
+                nuit: { points: [], illisible: false, etranger: false, consignes: [{ sens: 'montee-tournant', icao: 'ZZRX', altFt: 4500 }] } }, { nuit: true });
+            assert.match(h, /avant de passer &lt;b&gt;Lac&lt;\/b&gt;\./);
+        } finally { forgetAirport('ZZRX'); }
     });
 
     test('Croisière sous le relief : alerte rouge, marge négative', () => {
@@ -365,5 +460,65 @@ describe('Minima VFR du plan : plafond inconnu ou illimité (R170)', () => {
         const r = ligne({ ceilingFt: 99999, verdict: { level: 'ok', key: 'unctrl_ok' } });
         assert.match(avec(r), /plafond illimité/);
         assert.match(avec(r, false), /ceiling unlimited/);
+    });
+});
+
+describe('Profil d\'élévation à l\'écran : du plan à l\'infobulle', () => {
+    const textes = [];
+    const crayon = new Proxy({}, {
+        get: (o, nom) => (nom in o ? o[nom] : (...args) => {
+            if (nom === 'fillText') textes.push([args[0], o.fillStyle]);
+            return nom === 'measureText' ? { width: 0 } : { addColorStop() {} };
+        }),
+    });
+    const toile = { clientWidth: 800, clientHeight: 150, getContext: () => crayon, getBoundingClientRect: () => ({ left: 0, top: 0, width: 800 }) };
+    const conteneur = new Element('div');
+    const avant = {};
+    before(() => {
+        for (const nom of ['document', 'window', 'requestAnimationFrame']) avant[nom] = globalThis[nom];
+        globalThis.document = {
+            documentElement: { lang: 'fr', classList: { contains: () => false } },
+            getElementById: (id) => (id === 'elevation-profile-container' ? conteneur : null),
+            createElement: (nom) => Object.assign(new Element(nom), nom === 'canvas' ? toile : null),
+            dispatchEvent() {},
+        };
+        globalThis.window = { ...avant.window, addEventListener() {} };
+        globalThis.requestAnimationFrame = () => {};
+    });
+    after(() => { Object.assign(globalThis, avant); });
+    const survol = (plan, frac = 0.5) => {
+        afficherProfil(plan, plan.cruiseAltFt, 'DEP', 'ARR');
+        textes.length = 0;
+        conteneur.querySelector('canvas').ecouteurs.mousemove({ clientX: 52 + 732 * frac, clientY: 60 });
+        const bulle3d = pointProche(construireCoupe(assemblerDonneesCoupe(donneesCoupe())), frac);
+        const vue = [texteMarge(bulle3d), bulle3d.couleur];
+        assert.deepEqual([vue], textes.filter(([t]) => t.startsWith('+')), 'même marge et même couleur en 2D et en 3D');
+        return vue;
+    };
+    test('FRA.5005 c) 5) : de nuit, les points du plan arrivent aux profils 2D et 3D, même marge que l\'alerte', () => {
+        for (const [altFt, options, margeFt, texte, couleur] of [
+            [3900, {}, 1400, '+1400 ft (8 km)', '#EF4444'],
+            [4000, { trueFt: 3700 }, 1200, '+1200 ft (8 km)', '#EF4444'],
+            [4000, { abords: [P(20, 0)], obstaclesAxe: [{ frac: 0.5, topFt: 3000 }] }, 1000, '+1000 ft', '#EF4444'],
+            [4000, { etranger: true }, 1500, '+1500 ft (8 km)', '#FBBF24'],
+            [4000, {}, 1500, '+1500 ft (8 km)', '#4ADE80'],
+        ]) {
+            const plan = planNuit(altFt, options);
+            assert.deepEqual(survol(plan), [texte, couleur]);
+            assert.equal(donneesCoupe().nuit, plan.nuit.points);
+            assert.equal(plan.clearance.minClearanceFt, margeFt);
+        }
+    });
+    test('SERA.5005 f) 2) : de jour, hauteur au-dessus du sol sous la route, couleurs inchangées', () => {
+        const jour = (altFt) => ({ ...planNuit(altFt), nuit: null, clearanceRegFt: 1000, clearanceLegalFt: 500 });
+        assert.deepEqual([3900, 900, 400].map(ft => survol(jour(ft))), [['+3900 ft', '#4ADE80'], ['+900 ft', '#FBBF24'], ['+400 ft', '#EF4444']]);
+        assert.equal(donneesCoupe().nuit, null);
+        assert.deepEqual(survol(jour(3900), 0), ['+0 ft', '#EF4444']);
+    });
+    test('de nuit par QNH bas, avion posé au départ ou à l\'arrivée : 0 ft dans les deux bulles, jamais une marge négative', () => {
+        assert.deepEqual([0, 1].map(frac => survol(planNuit(4000, { trueFt: 3502 }), frac)), Array(2).fill(['+0 ft', '#EF4444']));
+    });
+    test('texte de la marge : signe, arrondi au pied, contrôle à 8 km', () => {
+        assert.deepEqual([{ margeFt: 999.5 }, { margeFt: -498, rayonKm: null }, { margeFt: -500, rayonKm: 8 }].map(texteMarge), ['+1000 ft', '-498 ft', '-500 ft (8 km)']);
     });
 });

@@ -56,7 +56,7 @@ describe('P0-1 · vent VRB jamais ignoré (audit 07/11, R-02, C-01)', () => {
         assert.equal(r.level, 'danger');
         assert.match(r.text, /Vent variable VRB — traversier pris à 100 % \(14 kt\)/);
     });
-    test('Audit 07/11, R-02 : VRB10G18KT → NO-GO sur la rafale (18 kt)', () => {
+    test('Audit 07/11, R-02 [R52] : VRB10G18KT → NO-GO sur la rafale (18 kt)', () => {
         const r = gng.crosswindReason([vent('LFRV 071200Z VRB10G18KT 9999 FEW030 14/07 Q1008')], ['04/22'], 0, WT9_XWIND, true);
         assert.equal(r.level, 'danger');
         assert.equal(Math.round(r.crosswindKt), 18);
@@ -83,7 +83,7 @@ describe('P0-2 · METAR sans visibilité ni nuages (audit 07/11, R-01)', () => {
         assert.deepEqual(g, { visi: true, cloud: true });
         assert.equal(engine.calculateFlightCategoryRobust(p.base.visi[0].val, p.base.nuage[0].val).cat, 'UNKNOWN');
     });
-    test('SERA.5005 : verdict NO-GO « METAR incomplet », jamais GO', () => {
+    test('SERA.5005 [R55] : verdict NO-GO « METAR incomplet », jamais GO', () => {
         globalThis.SunCalc = undefined;
         core.state.lastParsed = engine.analyserMETAR(RAW);
         core.state.requestedIcao = 'ZZZZ';
@@ -127,13 +127,16 @@ describe('P0-3 · nuit aéronautique, une seule source (audit 07/11, E-02, R-08,
         assert.equal(soir.minutesLeft, 26);
         assert.match(gng.nightReason({ closingMin: soir.minutesLeft }, true).text, /Fin de journée proche \(26 min avant la nuit\)/);
     });
-    test('Règlement (UE) 923/2012 art. 2 : pilote qualifié VFR de nuit → PRUDENCE, sauf avion limité au VFR de jour', () => {
+    test('Règlement (UE) 923/2012 art. 2 [R14] : pilote qualifié VFR de nuit → PRUDENCE, sauf avion limité au VFR de jour', () => {
         assert.equal(gng.nightReason({ nightNow: true }, true).level, 'danger');
         const q = gng.nightReason({ nightNow: true, qualifNuit: true }, true);
         assert.equal(q.level, 'caution');
         assert.equal(q.night, true);
-        assert.match(q.text, /réserve 45 min \(NCO\.OP\.125\), marge 1 500 ft/);
+        assert.match(q.text, /réserve 45 min \(NCO\.OP\.125\), 1 500 ft au-dessus du point le plus haut à 8 km, 2 000 ft en montagne ; plan de vol si vous volez de nuit hors des abords \(CTR, ou 12 km\)$/);
+        assert.match(gng.nightReason({ nightNow: true, qualifNuit: true }, false).text, /1,500 ft above the highest point within 8 km, 2,000 ft in mountainous areas; flight plan if you fly at night beyond the aerodrome vicinity \(CTR, or 12 km\)$/);
         assert.equal(gng.nightReason({ navNight: true, qualifNuit: true }, false).level, 'caution');
+        assert.match(gng.nightReason({ navNight: true, qualifNuit: true }, true).text, /^Départ, arrivée ou réserve de nuit — vol VFR de nuit/);
+        assert.match(gng.nightReason({ navNight: true }, false).text, /^Night departure, arrival or reserve — night rating required$/);
         const jour = gng.nightReason({ nightNow: true, qualifNuit: true, vfrDayOnly: true }, true);
         assert.equal(jour.level, 'danger');
         assert.match(jour.text, /avion limité au VFR de jour/);
@@ -149,7 +152,7 @@ describe('P0-3 · nuit aéronautique, une seule source (audit 07/11, E-02, R-08,
         assert.equal(engine.isAeroNight(47.72, -2.72, T(6, 46)), false);
         assert.equal(fw.computeFlightWindow(47.72, -2.72, T(6, 30)).status, 'before');
     });
-    test('NCO.OP.125 : départ 16:30Z + 30 min de vol + 30 min de réserve → vol de nuit, réserve 45 min', () => {
+    test('NCO.OP.125 [R69] : départ 16:30Z + 30 min de vol + 30 min de réserve → vol de nuit, réserve 45 min', () => {
         globalThis.SunCalc = stub;
         const p = { lat: 47.72, lon: -2.72 };
         assert.equal(engine.flightIsNight(p, p, T(16, 30), 30, 0), false);
@@ -159,7 +162,10 @@ describe('P0-3 · nuit aéronautique, une seule source (audit 07/11, E-02, R-08,
     test('Règlement (UE) 923/2012 art. 2 : dossier PDF, ligne « Vol de nuit » ou NO-GO avion VFR jour en tête', () => {
         assert.deepEqual(fp.nightCoverRows({ night: false }, true), []);
         assert.equal(fp.nightCoverRows({ night: true, vfrDayOnly: true }, true)[0].label, 'NO-GO : avion VFR jour, vol de nuit');
-        assert.equal(fp.nightCoverRows({ night: true, vfrDayOnly: false }, true)[0].label, 'Vol de nuit');
+        const [nuit] = fp.nightCoverRows({ night: true, vfrDayOnly: false }, true);
+        assert.equal(nuit.label, 'Vol de nuit');
+        assert.match(nuit.detail, /réserve 45 min \(NCO\.OP\.125\), 1 500 ft au-dessus du point le plus haut à 8 km, 2 000 ft en montagne$/);
+        assert.match(fp.nightCoverRows({ night: true }, false)[0].detail, /1,500 ft above the highest point within 8 km, 2,000 ft in mountainous areas$/);
     });
     test('pied de page : une seule définition, la plus prudente', () => {
         assert.match(core.I18N.fr.lblAeroHours, /la plus prudente des deux limites, fin du crépuscule civil ou coucher du soleil \+ 30 min/);
@@ -302,7 +308,7 @@ describe('P1-5 · METAR collé périmé (audit 07/11, R-06)', () => {
 });
 
 describe('P1-6 · décodage NDV, BKN///, VV/// (audit 07/11, R-05, R-07, R-19)', () => {
-    test('Audit 07/11, R-05 : AUTO 24008KT 2500NDV BR NCD → visibilité 2500 m, jamais VMC', () => {
+    test('Audit 07/11, R-05 [R57] : AUTO 24008KT 2500NDV BR NCD → visibilité 2500 m, jamais VMC', () => {
         const p = engine.analyserMETAR('LFRV 071200Z AUTO 24008KT 2500NDV BR NCD 12/11 Q1015');
         assert.equal(core.parseVisiToMeters(p.base.visi[0].val), 2500);
         assert.notEqual(engine.calculateFlightCategoryRobust(p.base.visi[0].val, p.base.nuage[0].val).cat, 'VMC');
@@ -320,7 +326,7 @@ describe('P1-6 · décodage NDV, BKN///, VV/// (audit 07/11, R-05, R-07, R-19)',
         assert.equal(engine.calculateFlightCategoryRobust(p.base.visi[0].val, n).cat, 'UNKNOWN');
         assert.equal(vfr.metarVisiCeiling('LFRV 071200Z AUTO 24008KT 9999 BKN/// //////CB 12/08 Q1015').ceilingUnknown, true);
     });
-    test('Audit 07/11, R-19 : 0150 FG VV/// → plafond 0 partout', () => {
+    test('Audit 07/11, R-19 [R58] : 0150 FG VV/// → plafond 0 partout', () => {
         const raw = 'LFRV 071200Z 00000KT 0150 FG VV/// 08/08 Q1020';
         assert.equal(vfr.metarVisiCeiling(raw).ceilingFt, 0);
         assert.equal(vfr.metarVisiCeilingHund(raw).ceilHund, 0);
@@ -350,7 +356,7 @@ describe('P1-8 · SIGMET : tronçons et sévérité (audit 07/11, R-11, R-12)', 
         assert.equal(sig._sigmetNear({ coords: carre(46, -3 + dLon(30)) }, [A, B]), true);
         assert.equal(sig._sigmetNear({ coords: carre(46, -3 + dLon(60)) }, [A, B]), false);
     });
-    test('Audit 07/11, R-12 : SIGMET SEV TURB → danger ; AIRMET TURB → prudence', () => {
+    test('Audit 07/11, R-12 [R67] : SIGMET SEV TURB → danger ; AIRMET TURB → prudence', () => {
         assert.equal(sig.evaluateSigmetAirmet([{ type: 'SIGMET', hazard: 'TURB', coords: [] }])[0].level, 'danger');
         assert.equal(sig.evaluateSigmetAirmet([{ type: 'SIGMET', hazard: 'MTW', coords: [] }])[0].level, 'danger');
         assert.equal(sig.evaluateSigmetAirmet([{ type: 'AIRMET', hazard: 'TURB', coords: [] }])[0].level, 'caution');

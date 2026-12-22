@@ -18,11 +18,13 @@ describe('evaluateVfrMinima (matrice réglementaire)', () => {
         assert.equal(evaluateVfrMinima({ controlled: true, visiM: 4500, ceilingFt: 2000 }).key, 'sp_needed');
     });
 
-    test('SERA.5010 : contrôlé : sous 5 km mais ≥ 1500 m et ≥ 600 ft → VFR SPÉCIAL (jour)', () => {
+    test('SERA.5010 [R04] : contrôlé : sous 5 km mais ≥ 1500 m et ≥ 600 ft → VFR SPÉCIAL (jour)', () => {
         const v = evaluateVfrMinima({ controlled: true, visiM: 4500, ceilingFt: 1200 });
         assert.equal(v.level, 'caution');
         assert.equal(v.key, 'sp_needed');
         assert.equal(evaluateVfrMinima({ controlled: true, visiM: 1500, ceilingFt: 600 }).key, 'sp_needed');
+        assert.equal(evaluateVfrMinima({ controlled: true, visiM: 1499, ceilingFt: 600 }).key, 'ctrl_below');
+        assert.equal(evaluateVfrMinima({ controlled: true, visiM: 1500, ceilingFt: 599 }).key, 'ctrl_below');
         assert.equal(evaluateVfrMinima({ controlled: true, visiM: 8000, ceilingFt: 900 }).key, 'sp_needed');
     });
 
@@ -43,7 +45,7 @@ describe('evaluateVfrMinima (matrice réglementaire)', () => {
         assert.equal(evaluateVfrMinima({ controlled: false, visiM: 9999, ceilingFt: 99999 }).key, 'unctrl_ok');
     });
 
-    test('SERA.5005 f) : audit 07/11, R-18 : base sous 500 ft → IMC ; à 500 ft → prudence', () => {
+    test('SERA.5005 f) [R08] : audit 07/11, R-18 : base sous 500 ft → IMC ; à 500 ft → prudence', () => {
         const v = evaluateVfrMinima({ controlled: false, visiM: 2000, ceilingFt: 400 });
         assert.equal(v.level, 'danger');
         assert.equal(v.key, 'unctrl_below500');
@@ -56,9 +58,13 @@ describe('evaluateVfrMinima (matrice réglementaire)', () => {
         assert.equal(evaluateVfrMinima({ controlled: false, visiM: 1200, ceilingFt: 2000 }).key, 'unctrl_below');
     });
 
-    test('non contrôlé NUIT : la réduction à 1500 m est jour seulement — 5 km requis (fiche n°3, SERA.5005(b)(2))', () => {
+    test('SERA.5005 c) 3) ii), SERA.5001 [R07] : non contrôlé NUIT : la réduction à 1500 m est jour seulement — 5 km requis (fiche n°3, SERA.5005(b)(2))', () => {
         assert.equal(evaluateVfrMinima({ controlled: false, visiM: 3000, ceilingFt: 3000, isNight: true }).key, 'unctrl_below');
+        assert.equal(evaluateVfrMinima({ controlled: false, visiM: 4999, ceilingFt: 3000, isNight: true }).key, 'unctrl_below');
         assert.equal(evaluateVfrMinima({ controlled: false, visiM: 5000, ceilingFt: 3000, isNight: true }).key, 'unctrl_ok');
+        assert.equal(evaluateVfrMinima({ controlled: false, visiM: 1500, ceilingFt: 3000, altFt: 3000 }).key, 'unctrl_ok');
+        assert.equal(evaluateVfrMinima({ controlled: false, visiM: 4999, ceilingFt: 3000, altFt: 3001 }).key, 'unctrl_below');
+        assert.equal(evaluateVfrMinima({ controlled: false, visiM: 5000, ceilingFt: 3000, altFt: 3001 }).key, 'unctrl_ok');
     });
 
     test('météo manquante → unknown (jamais de faux verdict)', () => {
@@ -252,7 +258,7 @@ test('Audit 06/12, P3 : un TEMPO à couche BKN non mesurée rend le plafond inco
     assert.notEqual(tafVisiCeilingAt(taf, Date.UTC(2026, 11, 6, 16)).ceilingUnknown, true);
 });
 
-describe('SERA.5005 : plafond ou visibilité inconnus dans les minima du plan (R170)', () => {
+describe('SERA.5005 : plafond ou visibilité inconnus dans les minima du plan [R170]', () => {
     const juge = (raw, opt = {}) => {
         const c = metarVisiCeiling(raw);
         return evaluateVfrMinima({ controlled: false, visiM: c.visiM, ceilingFt: c.ceilingFt, ...opt });

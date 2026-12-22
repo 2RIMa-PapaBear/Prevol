@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { profilLogNav } from '../js/navlog-donnees.js';
+import { planNuit } from './aide-nuit.mjs';
 globalThis.self = globalThis; globalThis.window = globalThis;
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const require = (0, eval)('typeof require === "function" ? require : null');
@@ -189,5 +191,24 @@ describe('page dédiée profil d\u2019élévation (20/09)', () => {
         drawElevationProfilePage(d5, pr2);
         assert.ok(t5.some(l => /RELIEF MOMENTAN[ÉE]MENT INDISPONIBLE/.test(l)),
             'bandeau « Relief momentanément indisponible » rendu sur la page');
+    });
+});
+
+describe('page Profil d\'élévation : couleur de la ligne de vol', () => {
+    const VERT = '22 163 74';
+    const imprimer = (plan) => {
+        const couleurs = [];
+        let couleur, epaisseur;
+        const doc = new jsPDF({ unit: 'pt' });
+        const [poserCouleur, poserEpaisseur, tracer] = [doc.setDrawColor, doc.setLineWidth, doc.line].map(f => f.bind(doc));
+        doc.setDrawColor = (...c) => { couleur = c.join(' '); return poserCouleur(...c); };
+        doc.setLineWidth = (l) => { epaisseur = l; return poserEpaisseur(l); };
+        doc.line = (...args) => { if (epaisseur === 1.8) couleurs.push(couleur); return tracer(...args); };
+        drawElevationProfilePage(doc, profilLogNav(plan, { fromIcao: 'DEP', toIcao: 'ARR' }));
+        return couleurs;
+    };
+    test('même ligne verte de nuit et de jour, quelle que soit la marge', () => {
+        for (const plan of [planNuit(3900), planNuit(4000, { etranger: true }), { ...planNuit(3900), nuit: null }])
+            assert.deepEqual(imprimer(plan), [VERT, VERT, VERT]);
     });
 });

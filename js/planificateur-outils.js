@@ -43,3 +43,5 @@ export function _wpDisplayName(code) {
 // Profil vertical par tronçon (écran et PDF), tiré des mêmes tronçons que le log.
 export const _legProfile = (plan) => navLogLegs(plan).filter(r => !r.diversion)
     .map(r => ({ altFt: r.zRetFt, gsKt: r.gsKt, nm: r.distNm, poseEnd: r.poseEnd }));
+
+export const recalculNuit = ({ choix, detectee, enCours }) => !choix && detectee !== enCours;

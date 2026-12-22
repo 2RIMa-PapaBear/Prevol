@@ -78,10 +78,11 @@ test('relais SIGMET : le XML AEROWEB en ISO-8859-1 garde ses accents jusqu\'à l
 });
 
 const PNG = Uint8Array.from([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0, 0, 0, 0]);
+const PIB_VIDE = JSON.stringify({ 'status.message': JSON.stringify({ listnotams: { ADDep: { X: [{ id: 1 }] } } }) });
 const PAGE_CONNEXION = '<html><body><form action="login_valid.php">Identifiant</form></body></html>';
 const IMG_TEMSI = 'https://relais.test/temsi?img=sigwx/fr/france&date=20261206120000';
 
-test('Audit 06/12, P1-1 : image TEMSI — session AEROWEB fermée, page de connexion écartée, reconnexion et image servie', async () => {
+test('Audit 06/12, P1-1 [R119] : image TEMSI — session AEROWEB fermée, page de connexion écartée, reconnexion, image servie et gardée 30 min', async () => {
     let essais = 0;
     const env = installer((url) => {
         if (url.endsWith('/login.php')) return new Response('', { headers: { 'set-cookie': 'PHPSESSID=b; path=/' } });
@@ -98,6 +99,7 @@ test('Audit 06/12, P1-1 : image TEMSI — session AEROWEB fermée, page de conne
         assert.equal(essais, 2);
         const garde = [...env.store.values()].map(r => r.headers.get('content-type'));
         assert.ok(garde.every(ct => ct === 'image/png'), 'seule l’image est mise en cache : ' + garde.join(', '));
+        assert.deepEqual([...env.store.values()].map(r => r.headers.get('cache-control')), ['public, max-age=1800']);
     } finally { env.restaurer(); }
 });
 
@@ -143,18 +145,40 @@ test('Audit 06/12, P2-1 : chaque appel amont du worker a un délai d\'attente', 
     assert.deepEqual(sansSignal, []);
 });
 
+test('Audit 06/12, P2-1 [R134] : délais d’attente du relais, 10 s AEROWEB, 15 s SOFIA, 40 s dossier AZBA', async () => {
+    const delaiAvant = AbortSignal.timeout;
+    AbortSignal.timeout = (delaiMs) => Object.assign(new AbortController().signal, { delaiMs });
+    let lus = [];
+    const env = installer((url, init) => {
+        if (url.endsWith('/login.php')) return new Response('', { headers: { 'set-cookie': 'PHPSESSID=d; path=/' } });
+        if (url.endsWith('/login_valid.php')) return new Response('ok');
+        lus.push(init.signal.delaiMs);
+        return new Response(url.includes('/affiche_image.php') ? PNG : PIB_VIDE);
+    });
+    const delais = async (url, init) => {
+        lus = [];
+        const res = await worker.fetch(new Request(url, init), { AEROWEB_USER: 'u', AEROWEB_PASS: 'p' }, env.ctx);
+        assert.equal(res.status, 200, url);
+        return lus;
+    };
+    try {
+        assert.deepEqual(await delais(IMG_TEMSI), [10000]);
+        assert.deepEqual(await delais('https://relais.test/notam', { method: 'POST', body: JSON.stringify({ route: ['LFRV', 'LFRS'] }) }), [15000, 15000], 'formulaire, puis dossier');
+        assert.deepEqual(await delais('https://relais.test/azba'), [15000, 40000], 'formulaire, puis dossier');
+    } finally { AbortSignal.timeout = delaiAvant; env.restaurer(); }
+});
+
 test('Audit 06/12, P2-2 : une demande NOTAM ne dépasse pas le budget de requêtes SOFIA', async () => {
     const { SOFIA_PIB_MAX } = await import('../worker/index.js');
     const codes = Array.from({ length: 25 }, (_, i) => 'LF' + String.fromCharCode(65 + (i % 26)) + String.fromCharCode(65 + Math.floor(i / 26)));
     let posts = 0;
-    const pibVide = JSON.stringify({ 'status.message': JSON.stringify({ listnotams: { ADDep: { X: [{ id: 1 }] } } }) });
     const env = installer(async (url, init) => {
         if (/notamform/.test(url)) return new Response('', { headers: { 'Set-Cookie': 'S=1; Path=/' } });
         posts++;
         const corps = String(init.body || '');
         // Le dossier de route entier échoue : le relais passe aux tronçons, puis aux zones et aux branches.
         if ((corps.match(/route%5B%5D/g) || []).length > 2) return new Response('err', { status: 500 });
-        return new Response(pibVide, { status: 200 });
+        return new Response(PIB_VIDE, { status: 200 });
     });
     try {
         const legs = codes.slice(0, -1).map((c, i) => [c, codes[i + 1]]);
@@ -351,7 +375,7 @@ test('relais météo : une réponse 429 ou 404 est servie telle quelle, sans deu
     }
 });
 
-test('relais METAR : message de plus de 45 min, une seconde demande part et le plus récent est servi', async () => {
+test('Relais METAR [R159] : message de plus de 45 min, une seconde demande part et le plus récent est servi', async () => {
     const groupe = (min) => { const d = new Date(Date.now() - min * 60000); return [d.getUTCDate(), d.getUTCHours(), d.getUTCMinutes()].map(v => String(v).padStart(2, '0')).join('') + 'Z'; };
     const raw = (min) => `METAR LFRN ${groupe(min)} AUTO 31006KT 9999`;
     const json = (min) => JSON.stringify([{ icaoId: 'LFRN', obsTime: Math.floor(Date.now() / 1000) - min * 60 }]);
@@ -368,6 +392,8 @@ test('relais METAR : message de plus de 45 min, une seconde demande part et le p
         const vieux = m(66), neuf = m(6), perime = m(300);
         assert.deepEqual(await cas(url, [vieux, neuf]), { corps: neuf, appels: 2, cache: 'public, max-age=180' });
         assert.deepEqual(await cas(url, [neuf]), { corps: neuf, appels: 1, cache: 'public, max-age=180' });
+        assert.equal((await cas(url, [m(43), neuf])).appels, 1);
+        assert.equal((await cas(url, [m(47), neuf])).appels, 2);
         assert.deepEqual(await cas(url, [vieux, perime]), { corps: vieux, appels: 2, cache: 'public, max-age=60' }, 'jamais le plus ancien');
         assert.deepEqual(await cas(url, [vieux, new TypeError('réseau')]), { corps: vieux, appels: 2, cache: 'public, max-age=60' });
         assert.deepEqual(await cas(url, [perime]), { corps: perime, appels: 2, cache: null }, 'plus de 2 h : jamais en cache');

@@ -3,7 +3,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 // Frontières nationales publiées par le SIA (export AIXM 4.5, <Gbr>) → data/frontieres.json, lu par js/frontieres.js
-// pour dire qu'une nav franchit une frontière, donc exige un plan de vol (SERA.4001 b) 6), AIP France ENR 1.10).
+// pour dire qu'une nav franchit une frontière, donc exige un plan de vol (SERA.4001 b) 5), AIP France ENR 1.10).
 // Seules les frontières terrestres dont les deux pays sont connus sont gardées : côtes, réserves et zones
 // réglementées partagent le même élément <Gbr> mais ne sont pas des frontières d'État.
 // Usage : npm run frontieres (dernier export AIXM de « telechargement AIRAC/ »), ou --aixm=<fichier>.

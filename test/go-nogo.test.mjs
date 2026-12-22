@@ -58,7 +58,7 @@ describe('splitReason (bandeau GO/NO-GO : titre en couleur, détail atténué)',
     });
 });
 
-describe('verdictDesRaisons (R169) : le verdict ne vient que des raisons', () => {
+describe('verdictDesRaisons [R169] : le verdict ne vient que des raisons', () => {
     const r = (...niveaux) => niveaux.map(level => ({ level, text: level }));
     test('aucune raison = GO', () => {
         assert.equal(verdictDesRaisons([]), 'GO');
@@ -85,7 +85,7 @@ describe('sortReasons (verdict unifié : bloquants en tête)', () => {
 });
 
 describe('xwindThresholds (A3 : limite traversier par avion)', () => {
-    test('sans limite avion → seuils génériques école 12/15 kt', () => {
+    test('Manuel de vol [R37] : sans limite avion → seuils génériques école 12/15 kt', () => {
         assert.deepEqual(xwindThresholds(null), { limit: null, caution: 12, danger: 15 });
         assert.deepEqual(xwindThresholds(undefined), { limit: null, caution: 12, danger: 15 });
     });

@@ -4,6 +4,12 @@ import {
     classeAgglo, hauteurMiniM, altitudeMiniFt, decodeAnneau, expandItem, cellKeysForBbox,
     survolsBranche, routeLegsOf, evaluerSurvols, loadAgglomerations, _resetAgglomerationsCache,
 } from '../js/agglomerations.js';
+import { evaluerSurvolsPlan, etiquetteHtml, renderAgglomerationSection } from '../js/agglomerations-ui.js';
+import { evaluerObstaclesPlan, renderObstacleSection } from '../js/obstacles-route-ui.js';
+import { _resetObstaclesMemo } from '../js/obstacles-route.js';
+import { P, ROUTE, planNuit } from './aide-nuit.mjs';
+import { Element } from './aide-dom.mjs';
+import { I18N } from '../js/core.js';
 
 // Carré d'environ 1,1 km de côté centré sur (48.5, 1.0)
 const carre = (id, nom, largeurM, lat = 48.5, lon = 1.0, d = 0.005) => ({
@@ -22,11 +28,12 @@ const enc = (pts) => {
 describe('survol des agglomérations', () => {
     beforeEach(() => _resetAgglomerationsCache());
 
-    test('classes et hauteurs selon la largeur (seuils 1 200 / 3 600 m), multi/turbine', () => {
+    test('Arrêté du 10/10/1957 [R186] : classes et hauteurs selon la largeur (seuils 1 200 / 3 600 m), multi/turbine', () => {
         assert.equal(classeAgglo(1199), 'petite');
         assert.equal(classeAgglo(1200), 'moyenne');
         assert.equal(classeAgglo(3600), 'moyenne');
         assert.equal(classeAgglo(3601), 'grande');
+        assert.deepEqual([1199, 1200, 3600, 3601].map(l => hauteurMiniM(l)), [500, 1000, 1000, 1500]);
         assert.equal(hauteurMiniM(800), 500);
         assert.equal(hauteurMiniM(800, true), 1000);
         assert.equal(hauteurMiniM(2000), 1000);
@@ -122,5 +129,90 @@ describe('survol des agglomérations', () => {
         assert.ok(!lus.includes('data/agglomerations/49_0.json'), 'cellule absente de l’index demandée');
         await loadAgglomerations([48.2, 0.5, 49.5, 1.5], fetchFn);
         assert.equal(lus.length, 4, 'cellules relues au lieu du cache');
+    });
+});
+
+describe('obstacle d\'une agglomération, de jour et de nuit', () => {
+    beforeEach(() => { _resetAgglomerationsCache(); _resetObstaclesMemo(); });
+    const { lat, lon } = P(20, 0);
+    const antenne = { cat: 1, lat, lon, hFt: 300, elevFt: 1650, lgt: 0, name: '', type: 'Antenne' };
+    const sources = { load: async () => [carre(1, 'Ville', 800, lat, lon)], elevations: async pts => pts.map(() => 0), obstacles: async () => [antenne] };
+    const nuit = (options) => ({ ...planNuit(2600, options), isNight: true });
+    const PLAINE = nuit(), MONTAGNE = nuit({ bande: [...ROUTE, { ...P(20, 3), elevFt: 3500 }] });
+    const JOUR = { ...PLAINE, isNight: false, nuit: null, clearanceRegFt: 1000 };
+    const survol = async (plan) => (await evaluerSurvolsPlan(plan, sources)).conflits[0];
+    const net = (s) => s.replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ');
+
+    test('FRA.5005 c) 5) [R187] : sommet à 1 650 ft, de nuit même altitude mini dans les deux blocs ; de jour, + 1 000 ft inchangé', async () => {
+        for (const [plan, agglo, horsAgglo] of [[JOUR, 2700, 2200], [PLAINE, 3200, 3200], [MONTAGNE, 3700, 3700]]) {
+            const { altMiniFt, motif } = await survol(plan);
+            assert.deepEqual([altMiniFt, motif], [agglo, 'obstacle']);
+            const { legs: [{ groupes: [g] }] } = await evaluerObstaclesPlan(plan, sources.obstacles);
+            assert.equal(g.altMiniFt, horsAgglo);
+        }
+    });
+
+    test('FRA.5005 c) 5) [R187] : étiquette de l\'agglomération, marge, référence et contournement de nuit ou de jour, FR et EN', async () => {
+        for (const [plan, isFr, marge, detour] of [
+            [JOUR, true, '1 650 ft → + 1 000 ft', 'Ou contourner à plus de 600 m des zones bâties.'],
+            [JOUR, false, '1 650 ft → + 1,000 ft', 'Or stay more than 600 m clear of built-up areas.'],
+            [PLAINE, true, '1 650 ft → + 1 500 ft (FRA.5005 c) 5))', 'Ou contourner à plus de 8 km.'],
+            [PLAINE, false, '1 650 ft → + 1,500 ft (FRA.5005 c) 5))', 'Or route around by more than 8 km.'],
+            [MONTAGNE, true, '1 650 ft → + 2 000 ft (FRA.5005 c) 5))', 'Ou contourner à plus de 8 km.'],
+        ]) {
+            const sv = await survol(plan), boite = new Element('div');
+            boite.innerHTML = etiquetteHtml(sv, sv.leg, isFr);
+            const texte = net(boite.textContent);
+            assert.ok(texte.includes(`${marge} `) && texte.trim().endsWith(detour), texte);
+            assert.equal(texte.includes('FRA.5005'), plan.isNight, texte);
+        }
+    });
+
+    test('FRA.5005 c) 5) [R187] : village à 3 100 ft sans obstacle, de nuit la marge de nuit compte au-dessus du sol, motif et étiquette', async () => {
+        const auSol = { ...sources, elevations: async pts => pts.map(() => 3100 / 3.28084), obstacles: async () => [] };
+        for (const [plan, attendu, motif] of [
+            [JOUR, 4800, '500 m sol'],
+            [PLAINE, 4800, '500 m sol'],
+            [MONTAGNE, 5100, 'sol 3 100 ft + 2 000 (FRA.5005 c) 5))'],
+        ]) {
+            _resetAgglomerationsCache(); _resetObstaclesMemo();
+            const { legs: [branche] } = await evaluerSurvolsPlan(plan, auSol), [sv] = branche.survols;
+            assert.deepEqual([sv.altMiniFt, sv.motif], [attendu, 'sol']);
+            const boite = new Element('div'), etiquette = new Element('div');
+            await renderAgglomerationSection(boite, plan, true);
+            assert.ok([...boite.descendants()].some(e => net(e.title).includes(motif)), motif);
+            etiquette.innerHTML = etiquetteHtml(sv, branche, true);
+            assert.ok(net(etiquette.textContent).includes(attendu === 5100 ? 'Hauteur mini 2 000 ft (FRA.5005 c) 5))' : 'Hauteur mini 500 m'), net(etiquette.textContent));
+        }
+    });
+
+    test('FRA.5005 c) 5) : de nuit, les deux blocs rappellent que le point le plus haut à 8 km peut exiger plus ; rien de jour, FR et EN', async () => {
+        for (const plan of [JOUR, PLAINE]) for (const isFr of [true, false]) {
+            _resetAgglomerationsCache(); _resetObstaclesMemo();
+            await evaluerSurvolsPlan(plan, sources);
+            await evaluerObstaclesPlan(plan, sources.obstacles);
+            for (const rendre of [renderAgglomerationSection, renderObstacleSection]) {
+                const boite = new Element('div');
+                await rendre(boite, plan, isFr);
+                assert.equal(net(boite.textContent).includes(I18N[isFr ? 'fr' : 'en'].altMiniNuit), plan.isNight, boite.textContent);
+            }
+        }
+    });
+
+    test('FRA.5005 c) 5) [R187] : bloc du planificateur, marge réelle, contournement et altitude de « Monter »', async () => {
+        for (const [plan, isFr, detour, motif, montee] of [
+            [JOUR, true, 'Montez ou contournez.', 'obstacle 1 650 ft + 1 000 ·', '0:2700'],
+            [JOUR, false, 'Climb or route around.', 'obstacle 1 650 ft + 1 000 ·', '0:2700'],
+            [PLAINE, true, 'Montez ou contournez à plus de 8 km.', 'obstacle 1 650 ft + 1 500 (FRA.5005 c) 5)) ·', '0:3200'],
+            [MONTAGNE, false, 'Climb or route around by more than 8 km.', 'obstacle 1 650 ft + 2 000 (FRA.5005 c) 5)) ·', '0:3700'],
+        ]) {
+            await evaluerSurvolsPlan(plan, sources);
+            const boite = new Element('div');
+            await renderAgglomerationSection(boite, plan, isFr);
+            assert.ok(net(boite.textContent).includes(detour), boite.textContent);
+            const elements = [...boite.descendants()];
+            assert.ok(elements.some(e => net(e.title).includes(motif)), elements.map(e => e.title).join('|'));
+            assert.deepEqual(elements.map(e => e.attributs['data-climb']).filter(Boolean), [montee]);
+        }
     });
 });

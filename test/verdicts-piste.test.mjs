@@ -38,7 +38,7 @@ before(() => { langue = state.lang; state.lang = 'fr'; });
 after(() => { state.lang = langue; for (const c of crees) forgetAirport(c); });
 
 describe('Verdict d\'atterrissage (evaluateLandingFromRaw)', () => {
-    test('R113 : altitude du terrain, QNH, température, code ou message absents, aucun verdict', () => {
+    test('[R113] : altitude du terrain, QNH, température, code ou message absents, aucun verdict', () => {
         const code = terrain(9000);
         const m = metar(code);
         assert.equal(tp.evaluateLandingFromRaw(code, { ...m, elevationFt: undefined }), null);
@@ -115,13 +115,14 @@ describe('Verdict d\'atterrissage (evaluateLandingFromRaw)', () => {
         assert.match(r.message, /longueur de piste inconnue/);
     });
 
-    test('R63 : vent de face crédité à 50 %, piste face au vent retenue', () => {
+    test('[R63] : vent de face crédité à 50 %, piste face au vent retenue', () => {
         const code = terrain(9000);
         const calme = tp.evaluateLandingFromRaw(code, metar(code));
         const r = tp.evaluateLandingFromRaw(code, metar(code, '27015KT 9999 FEW040'));
         assert.equal(r.runwayName, '27');
         assert.ok(r.headwindKt > 0);
         assert.equal(r.windFactor, Math.max(0.85, 1 - 0.5 * r.headwindKt / 100));
+        assert.equal(tp.correctedLandingDistance(0, 15, 1000, 2000, { headwindKt: 40 }).windFactor, 0.85, 'plancher ×0,85');
         assert.ok(r.fiftyFt < calme.fiftyFt);
         assert.match(r.message, /vent de face \d+ kt/);
     });
@@ -211,7 +212,7 @@ describe('Piste à sens unique et texte du vent', () => {
         assert.equal(selectBestRunway(pistes, { dir: 140, speed: 20 }).active.name, '10L');
     });
 
-    test('R152 : vent arrière sur une piste à sens unique, majoré dans le verdict d\'atterrissage', () => {
+    test('[R152] : vent arrière sur une piste à sens unique, majoré dans le verdict d\'atterrissage', () => {
         const code = terrain(9000, ['09 (090°)']);
         const calme = tp.evaluateLandingFromRaw(code, metar(code));
         const r = tp.evaluateLandingFromRaw(code, metar(code, '27015KT 9999 FEW040'));
@@ -348,6 +349,22 @@ describe('Distances déclarées affichées telles que publiées par le SIA', asy
             }
         }
         assert.ok(vues > 400, `${vues} seuils vérifiés`);
+    });
+
+    test('AIP AD 2.13 [R59] : décollage, roulement jugé sur la TORA et 50 ft sur la TODA ; atterrissage, 50 ft jugé sur la LDA', () => {
+        const niveaux = (distances) => {
+            poser('XQZY', { d: '09/27', len: 1500, t1: { id: '09', dd: { tora: 1500, toda: 1500, asda: 1500, lda: 1500, ...distances } }, t2: { id: '27' } });
+            try {
+                return [tp.evaluateTakeoffFromRaw('XQZY', metar('XQZY')).level, tp.evaluateLandingFromRaw('XQZY', metar('XQZY')).level];
+            } finally { oublier('XQZY'); }
+        };
+        assert.deepEqual(niveaux({}), ['ok', 'ok']);
+        assert.deepEqual(niveaux({ tora: 300 }), ['limitative', 'ok']);
+        assert.deepEqual(niveaux({ tora: 250 }), ['danger', 'ok']);
+        assert.deepEqual(niveaux({ toda: 700 }), ['limitative', 'ok']);
+        assert.deepEqual(niveaux({ toda: 600 }), ['danger', 'ok']);
+        assert.deepEqual(niveaux({ lda: 550 }), ['ok', 'limitative']);
+        assert.deepEqual(niveaux({ lda: 450 }), ['ok', 'danger']);
     });
 
     test('Écran et PDF lisent la même longueur en mètres, sans reconversion depuis les pieds', async () => {

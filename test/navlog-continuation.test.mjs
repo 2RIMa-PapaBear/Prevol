@@ -50,5 +50,41 @@ ok(/LFA19 ?- ?LFB19/.test(byPage(4)), 'page 4 : dernier tronçon présent');
 ok(/TOTAL/.test(byPage(4)), 'page 4 : ligne TOTAL');
 const lastRow = store.filter(t => t.page === 3 && /^LFA\d+ ?- ?LFB/.test(t.s)).pop();
 ok(lastRow && lastRow.y <= 555, `dernière ligne du tableau Calcul à y=${lastRow?.y} ≤ 555 (au-dessus de la note)`);
+const TRONCON = /^LFA(\d+)-LFB\1$/;
+const detail = (calc) => {
+    const d = mk(12);
+    store.length = 0;
+    drawNavLogPdf(RecordingCtor, { ...d, calc: { ...d.calc, ...calc } });
+    return [3, 4].map(n => store.filter(t => t.page === n && TRONCON.test(t.s)));
+};
+const MARGE = { maxFt: 4000, minClearanceFt: 300, level: 'danger', rayonKm: 8, belowTerrain: false };
+const [jourP3, jourP4] = detail({ clearance: { ...MARGE, rayonKm: null } });
+equal(jourP3.length, 12, 'de jour, avec un bandeau : les 12 tronçons sur la page Calcul');
+equal(jourP4.length, 0, 'de jour : pas de suite');
+const [nuitP3, nuitP4] = detail({
+    isNight: true, clearance: MARGE, volsMilitaires: 'Vols militaires à basse altitude : croisière prévue sous 1500 ft ASFC (branches 1, 2), hauteur mini env. 1300 ft, un jour ouvré entre LS-30 et CS+30.',
+    nuit: [
+        { niveau: 'danger', texte: 'Sous la hauteur minimale de nuit : 2 000 ft exigés au-dessus du point le plus haut à 8 km, zone montagneuse (FRA.5005 c) 5)). Augmentez l\'altitude.' },
+        { niveau: 'caution', texte: 'Obstacles non connus hors de France : hauteur de nuit vérifiée sur le relief seul' },
+        ...Array.from({ length: 8 }, (_, i) => ({ niveau: 'info', texte: `En descente, restez à 5 ${i}00 ft ou plus jusqu'à 12 km de LFB${i}.` })),
+    ],
+});
+ok(nuitP3.length >= 1 && nuitP3.length < 10, `de nuit, page chargée : ${nuitP3.length} tronçons sur la page Calcul`);
+ok(nuitP3.at(-1).y <= 555, `de nuit, page chargée : dernier tronçon à y=${nuitP3.at(-1).y}, au-dessus de la note`);
+equal([...nuitP3, ...nuitP4].map(t => t.s).join(' '), jourP3.map(t => t.s).join(' '), 'de nuit, page chargée : les tronçons restants sont tous sur la page de suite');
+const verifierRenvois = (cas, attendus) => {
+    const renvois = store.filter(t => /page suivante/.test(t.s));
+    equal(renvois.length, attendus, `${cas} : ${attendus} mention(s) « page suivante »`);
+    for (const { page, y } of renvois) {
+        const dernier = store.filter(t => t.page === page && TRONCON.test(t.s)).at(-1).y;
+        ok(y > dernier + 9 && y <= 555, `${cas}, page ${page} : mention à y=${y}, une ligne sous le dernier tronçon (${dernier}) et au-dessus de la note`);
+    }
+};
+verifierRenvois('de nuit, page chargée', 1);
+for (const [n, attendus] of [[20, 1], [80, 2]]) {
+    store.length = 0;
+    drawNavLogPdf(RecordingCtor, mk(n));
+    verifierRenvois(`de jour, ${n} tronçons`, attendus);
+}
 equal(drawNavLogPdf(jsPDF, mk(28)).getNumberOfPages(), 5, '28 tronçons = 5 pages');
 equal(drawNavLogPdf(jsPDF, mk(80)).getNumberOfPages(), 8, '80 tronçons = 8 pages');

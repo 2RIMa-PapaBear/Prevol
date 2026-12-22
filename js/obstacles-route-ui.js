@@ -1,5 +1,5 @@
 import { state, escapeHtml, defilement, I18N } from './core.js';
-import { contexteSurvols, monterBranche } from './agglomerations-ui.js';
+import { contexteSurvols, detourNuit, monterBranche, noteAltMiniNuit } from './agglomerations-ui.js';
 import { evaluerObstaclesMemo, chargerObstacles, MARGE_OBSTACLE_FT, RAYON_M } from './obstacles-route.js';
 import { declarerPins, optionsPopupPin } from './route-pins.js';
 
@@ -10,9 +10,9 @@ const _ico = (g) => (g.eolien ? ICON_EOL : ICON_OBST);
 const ATTRIBUTION_FR = 'Obstacles : base SIA (AIXM), cycle AIRAC en vigueur';
 const ATTRIBUTION_EN = 'Obstacles: SIA database (AIXM), current AIRAC cycle';
 
-export function evaluerObstaclesPlan(plan) {
+export function evaluerObstaclesPlan(plan, load = chargerObstacles) {
     const { legs, exclusions } = contexteSurvols(plan);
-    return evaluerObstaclesMemo(legs, { exclusions, load: chargerObstacles });
+    return evaluerObstaclesMemo(legs, { exclusions, load });
 }
 
 const _fmt = (v) => Math.round(v).toLocaleString('fr-FR');
@@ -20,6 +20,7 @@ const _legLib = (leg) => `${leg.from.icao || ''} → ${leg.to.icao || ''}`;
 const _nom = (g, isFr) => (g.eolien
     ? (g.nombre > 1 ? (isFr ? `Parc éolien · ${g.nombre} éoliennes` : `Wind farm · ${g.nombre} turbines`) : (isFr ? 'Éolienne' : 'Wind turbine'))
     : (g.nombre > 1 ? `${g.type} + ${g.nombre - 1}` : g.type));
+const _deNuit = (leg) => leg.margeFt !== MARGE_OBSTACLE_FT;
 const _hauteur = (g, isFr) => (g.hFt ? `${isFr ? 'hauteur' : 'height'} ${_fmt(g.hFt * 0.3048)} m · ` : '');
 
 export function etiquetteObstacleHtml(g, leg, isFr) {
@@ -33,7 +34,7 @@ export function etiquetteObstacleHtml(g, leg, isFr) {
             ${g.conflit ? `<button type="button" class="agglo-btn agglo-btn-climb" data-act="climb">${isFr ? 'Monter à' : 'Climb to'} ${_fmt(g.altMiniFt)}&nbsp;ft</button>` : ''}
             <button type="button" class="agglo-btn" data-act="zoom">${isFr ? 'Voir' : 'Show'}</button>
         </div>
-        <div class="agglo-pop-note">${isFr ? `${MARGE_OBSTACLE_FT} ft au-dessus du sommet (SERA.5005 f) 2)), ou contourner.` : `${MARGE_OBSTACLE_FT} ft above the top (SERA.5005 f) 2)), or route around.`}</div>
+        <div class="agglo-pop-note">${_fmt(leg.margeFt)} ft ${isFr ? 'au-dessus du sommet' : 'above the top'} (${_deNuit(leg) ? 'FRA.5005 c) 5)' : 'SERA.5005 f) 2)'}), ${isFr ? 'ou contourner' : 'or route around'}${detourNuit(_deNuit(leg), isFr)}.</div>
     </div>`;
 }
 
@@ -114,10 +115,11 @@ export async function renderObstacleSection(el, plan, isFr) {
                 ${g.conflit ? `<button type="button" class="agglo-btn agglo-btn-climb" data-climb="${leg.idx}:${g.altMiniFt}">${isFr ? 'Monter' : 'Climb'}</button>` : ''}
                 <button type="button" class="agglo-btn" data-zoom="${leg.idx}:${g.id}" title="${isFr ? 'Voir sur la carte' : 'Show on the map'}">${isFr ? 'Voir' : 'Show'}</button>
             </span></div>`;
+        const marges = [...new Set(ko.map(x => x.leg.margeFt))].sort((a, b) => a - b).map(_fmt).join(isFr ? ' ou ' : ' or ');
         const perimee = res.basePerimee ? `<div class="agglo-alert">${(isFr ? I18N.fr : I18N.en).obstBasePerimee}</div>` : '';
-        return perimee + `${ko.length ? `<div class="agglo-alert"><b>${ko.length} ${isFr ? (ko.length > 1 ? `obstacles à moins de ${MARGE_OBSTACLE_FT} ft sous la croisière` : `obstacle à moins de ${MARGE_OBSTACLE_FT} ft sous la croisière`) : (ko.length > 1 ? `obstacles less than ${MARGE_OBSTACLE_FT} ft below cruise` : `obstacle less than ${MARGE_OBSTACLE_FT} ft below cruise`)}</b> — ${isFr ? 'montez ou contournez.' : 'climb or route around.'}</div>` : ''}
+        return perimee + `${ko.length ? `<div class="agglo-alert"><b>${ko.length} ${isFr ? `obstacle${ko.length > 1 ? 's' : ''} à moins de ${marges} ft sous la croisière` : `obstacle${ko.length > 1 ? 's' : ''} less than ${marges} ft below cruise`}</b> — ${isFr ? 'montez ou contournez' : 'climb or route around'}${detourNuit(plan.isNight, isFr)}.</div>` : ''}
             ${ko.map(ligne).join('')}
-            ${ok.length ? `<details class="agglo-ok"${(_listeOkOuverte ?? !ko.length) ? ' open' : ''}><summary>${ok.length} ${isFr ? 'survolé(s) avec la marge' : 'cleared with margin'}</summary>${ok.map(ligne).join('')}</details>` : ''}`;
+            ${ok.length ? `<details class="agglo-ok"${(_listeOkOuverte ?? !ko.length) ? ' open' : ''}><summary>${ok.length} ${isFr ? 'survolé(s) avec la marge' : 'cleared with margin'}</summary>${ok.map(ligne).join('')}</details>` : ''}${noteAltMiniNuit(plan, isFr)}`;
     })();
     el.innerHTML = `<div class="fp-section agglo-section">
         <div class="fp-section-title">${titre} <span class="agglo-muted">(± ${RAYON_M} m)</span></div>

@@ -104,4 +104,20 @@ describe('Profil d’élévation : tuiles lues sans canvas', () => {
             globalThis.createImageBitmap = bitmapAvant;
         }
     });
+
+    test('Relief lu sous 0 ft : compté 0, une donnée absente reste absente', async () => {
+        const { sampleElevationsTerrarium } = await import('../js/terrain-tiles.js');
+        const fetchAvant = globalThis.fetch;
+        const lire = async (altM, lons) => {
+            const tuile = altM == null ? null : await pngTerrarium(() => altM);
+            globalThis.fetch = async () => new Response(tuile, { status: tuile ? 200 : 404 });
+            return sampleElevationsTerrarium(lons.map(lon => ({ lat: 50, lon })));
+        };
+        try {
+            assert.deepEqual(await lire(-42, [-0.1]), [0]);
+            assert.deepEqual(await lire(-3, [-1.1]), [0]);
+            assert.deepEqual(await lire(12, [-2.1]), [12]);
+            await assert.rejects(lire(null, [-0.1, -3.1]), /HTTP 404/);
+        } finally { globalThis.fetch = fetchAvant; }
+    });
 });

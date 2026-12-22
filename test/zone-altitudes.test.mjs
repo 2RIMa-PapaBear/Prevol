@@ -2,6 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { legFractions } from '../js/route-zones.js';
 import { zoneAEviter, planZoneAltitudes, appliquerMorceaux, MARGE_PLANCHER_FT } from '../js/zone-altitudes.js';
+import { analyseNuit, solAdaptation } from '../js/marge-nuit.js';
+import { _adaptation, _adaptationHtml } from '../js/map-route-panel.js';
 
 const seg = (zone, fa, fb, lo, up, cls = null) => ({ zone, fa, fb, lo, up, cls });
 // Relief plat au niveau de la mer : ces tests portent sur la découpe, pas sur le relief.
@@ -110,4 +112,63 @@ test('Audit 06/12, P2-16 : relief inconnu → aucune descente proposée, conflit
         assert.equal(r.conflits[0].reliefInconnu, true);
         assert.equal(r.conflits[0].solMiniFt, null);
     }
+});
+
+const P = (x, y) => ({ lat: 47 + y / 60, lon: x / (60 * Math.cos(47 * Math.PI / 180)) });
+const ROUTE = Array.from({ length: 41 }, (_, x) => ({ ...P(x, 0), frac: x / 40, elevFt: 0 }));
+const planDeNuit = (plancherFt, { trueFt = 6000, ...absents } = {}) => ({
+    from: { icao: 'DEP', ...P(0, 0) }, to: { icao: 'ARR', ...P(40, 0) }, distanceNm: 40, cruiseAltFt: 6000, clearanceLegalFt: 1500,
+    elevationProfile: { points: ROUTE }, routeAirspaces: [{ segs: [seg('R 1 TEST', 0.4, 0.6, plancherFt, 9000)] }],
+    ...analyseNuit({
+        profil: { points: ROUTE }, bande: [...ROUTE, { ...P(20, 3), elevFt: 2500 }], obstacles: [], obstaclesAxe: [], abords: [P(0, 0), P(40, 0)], etranger: false,
+        branches: [{ f0: 0, f1: 1, altFt: 6000, trueFt, vraieA: ft => ft + trueFt - 6000, gsKt: 100, nm: 40, poseEnd: true, dep: 'DEP', arr: 'ARR' }],
+        ...absents,
+    }),
+});
+const propose = (plan) => {
+    const { branches, conflits } = _adaptation(plan);
+    return [branches[0].morceaux.map(m => m.altFt), conflits.map(c => [c.plafondFt, c.solMiniFt, !!c.reliefInconnu])];
+};
+test('FRA.5005 c) 5) : adaptation de nuit, jamais sous l’exigence d’un sommet à 3 NM de la route', () => {
+    const solAt = solAdaptation(planDeNuit(3000), 40);
+    assert.deepEqual([0.1, 0.5].map(solAt), [1500, 4000]);
+    assert.deepEqual(propose(planDeNuit(3000)), [[6000], [[2800, 4000, false]]]);
+    assert.deepEqual(propose(planDeNuit(4100)), [[6000], [[3900, 4000, false]]]);
+    assert.deepEqual(propose(planDeNuit(4200)), [[6000, 4000, 6000], []]);
+});
+test('FRA.5005 c) 5) : adaptation de nuit, altitude indiquée relevée de la correction QNH et température', () => {
+    assert.deepEqual(propose(planDeNuit(4400, { trueFt: 5700 })), [[6000], [[4200, 4300, false]]]);
+    assert.deepEqual(propose(planDeNuit(4500, { trueFt: 5700 })), [[6000, 4300, 6000], []]);
+});
+test('FRA.5005 c) 5) : adaptation de nuit, obstacle de la route à moins de 1 NM du palier, rangé au point du profil suivant', () => {
+    for (const [terrainNm, zoneNm] of [[0, 3], [0.45, 4]]) {
+        const plan = planDeNuit(2200, { obstaclesAxe: [{ frac: (zoneNm + 2.6) / 40, topFt: 1500 }], abords: [P(terrainNm, 0), P(40, 0)] });
+        const segs = [seg('R 1 TEST', zoneNm / 40, (zoneNm + 1.2) / 40, 2200, 9000)];
+        assert.deepEqual(propose({ ...plan, routeAirspaces: [{ segs }] }), [[6000], [[2000, 3000, false]]]);
+    }
+});
+test('FRA.5005 c) 5) : adaptation de nuit, relief ou obstacles non lus = aucune descente proposée', () => {
+    for (const absent of [{ profil: null }, { bande: null }, { obstacles: null }, { obstaclesAxe: null }]) {
+        const plan = planDeNuit(3000, absent);
+        assert.equal(solAdaptation(plan, 40)(0.5), null);
+        assert.deepEqual(propose(plan), [[6000], [[2800, null, true]]]);
+    }
+});
+test('Descente non proposée : de nuit, le panneau nomme le relief et les obstacles ; de jour, texte inchangé', () => {
+    const textes = (plan) => [true, false].map(isFr => _adaptationHtml(_adaptation(plan), isFr));
+    const blocs = (...lignes) => lignes.map(l => `<div class="mrp-adapt"><div class="mrp-adapt-ko">${l}</div></div>`);
+    for (const absent of [{ bande: null }, { obstacles: null }]) {
+        assert.deepEqual(textes(planDeNuit(3000, absent)), blocs(
+            'R 1 TEST : relief ou obstacles indisponibles, passage dessous non proposé · vérifiez le relief et les obstacles ou demandez une clairance',
+            'R 1 TEST: terrain or obstacles unavailable, no descent below proposed · check the terrain and obstacles or request a clearance'));
+    }
+    assert.deepEqual(textes({ ...planDeNuit(3000), nuit: null, elevationProfile: { points: ROUTE, noTerrain: true } }), blocs(
+        'R 1 TEST : relief indisponible, passage dessous non proposé · vérifiez le relief ou demandez une clairance',
+        'R 1 TEST: terrain unavailable, no descent below proposed · check the terrain or request a clearance'));
+});
+test('SERA.5005 f) 2) : adaptation de jour inchangée, relief sous la route et hauteur minimale de 500 ft', () => {
+    const jour = (elevFt) => ({ ...planDeNuit(3000), nuit: null, clearanceLegalFt: 500, elevationProfile: { points: ROUTE.map(p => ({ ...p, elevFt })) } });
+    assert.equal(solAdaptation(jour(0), 40), null);
+    assert.deepEqual(propose(jour(2300)), [[6000, 2800, 6000], []]);
+    assert.deepEqual(propose(jour(2301)), [[6000], [[2800, 2900, false]]]);
 });

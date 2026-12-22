@@ -4,6 +4,7 @@ import { cloudBaseFt, cloudBaseColor, texteBaseNuage, indexerNuages, groupesCb }
 import { dispositionNuages, CheminEnregistre, rognerPolygone, COULEUR_CB, SOMMET_CB_MIN_FT } from './nuages-formes.js';
 import { altitudeOnProfile, clearanceColor, chartTopFt, chartStepFt, profileLengthKm, fracSurProfil } from './route-elevation.js';
 import { AIRSPACE_STYLE, RDP_COLOR, _decodeType, styleEspaceControle } from './espaces-decodage.js';
+import { couleurMarge, margeSurvol, margesTroncons } from './marge-nuit.js';
 import { I18N, state } from './core.js';
 
 export const EXAGERATION_MIN = 5;
@@ -384,13 +385,16 @@ function textesCb(nuages, chemin, exag, plafondFt) {
     }));
 }
 
-function trajectoire(chemin, legPts, exag, regFt, legalFt, noTerrain) {
+function trajectoire(chemin, legPts, exag, regFt, legalFt, noTerrain, nuit) {
     const axe = [], couleurs = [];
     const alt = chemin.fr.map(f => altitudeOnProfile(legPts, f));
+    const marges = nuit && !noTerrain ? margesTroncons(nuit, chemin.fr, alt) : null;
     for (let i = 0; i < chemin.xy.length - 1; i++) {
         const a = chemin.xy[i], b = chemin.xy[i + 1];
         axe.push([[a[0], a[1], hauteurScene(alt[i], exag)], [b[0], b[1], hauteurScene(alt[i + 1], exag)]]);
-        couleurs.push(clearanceColor(noTerrain ? NaN : Math.min(alt[i] - chemin.sol[i], alt[i + 1] - chemin.sol[i + 1]), regFt, legalFt));
+        couleurs.push(marges
+            ? couleurMarge(marges[i])
+            : clearanceColor(noTerrain ? NaN : Math.min(alt[i] - chemin.sol[i], alt[i + 1] - chemin.sol[i + 1]), regFt, legalFt));
     }
     return { axe, couleurs };
 }
@@ -547,7 +551,7 @@ function reliefPlein(chemin, z, zBase) {
     return { sommets, facettes };
 }
 
-export function construireCoupe({ profile, waypoints = null, legProfilePts = null, legSegs = null, cruiseFt = 0, zones = null, nuages = null, clearanceRegFt = 1000, clearanceLegalFt = 0, plafondFt = null, depart = '', arrivee = '', noTerrain = false } = {}) {
+export function construireCoupe({ profile, waypoints = null, legProfilePts = null, legSegs = null, cruiseFt = 0, zones = null, nuages = null, clearanceRegFt = 1000, clearanceLegalFt = 0, nuit = null, plafondFt = null, depart = '', arrivee = '', noTerrain = false } = {}) {
     const profilPoints = pointsValides(profile?.points);
     const sansRelief = !!(noTerrain || profile?.noTerrain);
     const a = profilPoints[0], b = profilPoints[profilPoints.length - 1];
@@ -578,7 +582,7 @@ export function construireCoupe({ profile, waypoints = null, legProfilePts = nul
         noTerrain: sansRelief,
         volumes: espaces.volumes,
         nuages: nuagesSurCoupe(nuages, chemin, exag, plafond, plancher),
-        trajectoire: avecRoute ? trajectoire(chemin, legPts, exag, clearanceRegFt, clearanceLegalFt, sansRelief) : null,
+        trajectoire: avecRoute ? trajectoire(chemin, legPts, exag, clearanceRegFt, clearanceLegalFt, sansRelief, nuit) : null,
         sol,
         reperes: reperesCoupe(chemin, exag, plafond, plancher, tournants),
         textes: avecRoute ? [
@@ -603,6 +607,7 @@ export function construireCoupe({ profile, waypoints = null, legProfilePts = nul
             cruiseFt: Number.isFinite(cruiseFt) ? cruiseFt : 0,
             regFt: clearanceRegFt,
             legalFt: clearanceLegalFt,
+            nuit,
             groupes: Array.isArray(zones) ? zones : [],
             noTerrain: sansRelief,
         },
@@ -640,15 +645,15 @@ export function zonesAuPoint(groupes, frac, altFt) {
 }
 
 export function pointProche(scene, frac) {
-    const { profilPoints, groupes } = scene.survol;
+    const { profilPoints, groupes, nuit, noTerrain, regFt, legalFt } = scene.survol;
     const altFt = altitudeVolSurvol(scene.survol, frac);
     const solFt = solSurProfil(profilPoints, frac);
     return {
         frac,
         solFt,
         altFt,
-        margeFt: scene.survol.noTerrain ? NaN : altFt - solFt,
-        noTerrain: !!scene.survol.noTerrain,
+        ...(noTerrain ? { margeFt: NaN, couleur: clearanceColor(NaN) } : margeSurvol({ nuit, frac, altFt, solFt, regFt, legalFt })),
+        noTerrain: !!noTerrain,
         zones: zonesAuPoint(groupes, frac, altFt),
     };
 }
@@ -667,6 +672,7 @@ export function assemblerDonneesCoupe(etat) {
         nuages: etat.nuages || null,
         clearanceRegFt: etat.clearanceRegFt,
         clearanceLegalFt: etat.clearanceLegalFt,
+        nuit: Array.isArray(etat.nuit) && etat.nuit.length ? etat.nuit : null,
         plafondFt: Number.isFinite(etat.plafondFt) && etat.plafondFt > 0 ? etat.plafondFt : null,
         depart: typeof etat.depart === 'string' ? etat.depart : '',
         arrivee: typeof etat.arrivee === 'string' ? etat.arrivee : '',

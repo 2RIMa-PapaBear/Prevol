@@ -195,18 +195,20 @@ export async function evaluerSurvols(legs, { multi = false, exclusions = [], loa
                 const vals = elev ? elev.slice(k, k + sv.points.length).filter(Number.isFinite) : [];
                 k += sv.points.length;
                 sv.solFt = vals.length ? Math.round(Math.max(0, ...vals) * FT_PAR_M) : null;
-                const altSol = sv.solFt != null ? altitudeMiniFt(sv.solFt, sv.hauteurM) : null;
+                sv.margeNuitSolFt = (l.margeFt ?? 0) > sv.hauteurM * FT_PAR_M ? l.margeFt : null;
+                const altSol = sv.solFt == null ? null : sv.margeNuitSolFt ? altitudeMiniObstacleFt(sv.solFt, sv.margeNuitSolFt) : altitudeMiniFt(sv.solFt, sv.hauteurM);
                 const proches = obs ? obstaclesPresSegment(sv.debut, sv.fin, obs, { rayon: RAYON_M }) : [];
                 const haut = proches.reduce((m, h) => (!m || h.o.elevFt > m.o.elevFt ? h : m), null);
                 sv.obstacleMax = haut ? { topFt: haut.o.elevFt, hFt: haut.o.hFt, type: haut.o.type, lat: haut.o.lat, lon: haut.o.lon } : null;
-                const altObs = haut ? altitudeMiniObstacleFt(haut.o.elevFt, MARGE_OBSTACLE_AGGLO_FT) : null;
+                sv.margeObstacleFt = Math.max(MARGE_OBSTACLE_AGGLO_FT, l.margeFt ?? 0);
+                const altObs = haut ? altitudeMiniObstacleFt(haut.o.elevFt, sv.margeObstacleFt) : null;
                 const cands = [altSol, altObs].filter(v => v != null);
                 sv.altMiniFt = cands.length ? Math.max(...cands) : null;
                 sv.motif = altObs != null && (altSol == null || altObs > altSol) ? 'obstacle' : 'sol';
                 sv.conflit = sv.altMiniFt != null && Number.isFinite(l.altFt) && l.altFt < sv.altMiniFt;
             }
         }
-        out.push({ idx: i, from: l.from, to: l.to, altFt: l.altFt, survols });
+        out.push({ idx: i, from: l.from, to: l.to, altFt: l.altFt, margeFt: l.margeFt, survols });
     }
     const conflits = out.flatMap(l => l.survols.filter(sv => sv.conflit).map(sv => ({ ...sv, legIdx: l.idx, leg: l })));
     return { legs: out, conflits };
@@ -214,7 +216,7 @@ export async function evaluerSurvols(legs, { multi = false, exclusions = [], loa
 
 let _memo = { key: null, promise: null };
 export function evaluerSurvolsMemo(legs, opts = {}) {
-    const key = JSON.stringify([legs.map(l => [l.from.lat, l.from.lon, l.to.lat, l.to.lon, l.altFt]), !!opts.multi, opts.exclusions]);
+    const key = JSON.stringify([legs.map(l => [l.from.lat, l.from.lon, l.to.lat, l.to.lon, l.altFt, l.margeFt]), !!opts.multi, opts.exclusions]);
     if (_memo.key !== key) {
         const promise = evaluerSurvols(legs, opts);
         _memo = { key, promise };

@@ -39,7 +39,7 @@ test('réponse : vent absent écarté, heure lue en UTC, unité vérifiée', () 
     assert.equal(P.assemblerPrevision('LFEQ', null), null);
 });
 
-test('R162 : points passés, au-delà de 6 h, ou terrain avec son propre METAR écartés', () => {
+test('[R162] : points passés, au-delà de 6 h, ou terrain avec son propre METAR écartés', () => {
     const prev = { icao: 'LFEQ', points: [point(-20), point(-5), point(10), point(360), point(361)] };
     assert.deepEqual(P.pointsAVenir(prev, 'LFEQ', 'LFRV', T).map(p => (p.ms - T) / MIN), [-5, 10, 360]);
     assert.deepEqual(P.pointsAVenir(prev, 'LFEQ', 'LFEQ', T), []);

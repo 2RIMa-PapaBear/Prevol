@@ -35,7 +35,7 @@ test('typeService : l\'indicatif passe avant la cellule de service fusionnée', 
     assert.equal(typeService('Rescue', 'operations'), '', 'service sans type : non repris');
 });
 
-test('AD 2.18 : bande VHF seule, 121.500 écartée, format XXX.YYY, sans doublon', () => {
+test('AD 2.18 [R140] : bande VHF seule, 121.500 écartée, format XXX.YYY, sans doublon', () => {
     const html = 'EBXX AD 2.18 <table><tbody>'
         + '<tr><td>TWR</td><td>Test Tower</td><td>121.305</td><td>H24</td><td>NIL</td></tr>'
         + '<tr><td>TWR</td><td>Test Tower</td><td>121.5 257.800</td><td>H24</td><td></td></tr>'
@@ -44,6 +44,8 @@ test('AD 2.18 : bande VHF seule, 121.500 écartée, format XXX.YYY, sans doublon
         + '</tbody></table> AD 2.19';
     assert.deepEqual(frequencesAd218(html).map(f => `${f.type} ${f.value}`), ['TWR 121.305', 'APP 133.130']);
     assert.equal(frequencesAd218(html)[0].rem, null, 'NIL → null');
+    const bornes = 'EBXX AD 2.18 <table><tbody><tr><td>TWR</td><td>Test Tower</td><td>117.975 118.000 136.975 137.000</td><td>H24</td><td>NIL</td></tr></tbody></table> AD 2.19';
+    assert.deepEqual(frequencesAd218(bornes).map(f => f.value), ['118.000', '136.975']);
 });
 
 test('terrain ULM : fréquence lue dans « Basic Information »', () => {
@@ -103,7 +105,7 @@ test('arc : sens horaire et antihoraire autour du centre', () => {
     assert.ok(h.every(([x]) => x > 4), 'sens horaire : côté est');
 });
 
-test('Belgique : l\'AIP belge écarte ses doubles openAIP, garde les voisins et les zones non reprises', () => {
+test('AIP Belgique ENR 2.1 [R138] : l\'AIP belge écarte ses doubles openAIP, garde les voisins et les zones non reprises', () => {
     const carre = (x, y, d = 0.1) => ({ t: 1, c: [[[x, y], [x + d, y], [x + d, y + d], [x, y + d], [x, y]]] });
     const be = (n, ty, g) => Object.assign(_expandFileItem({ i: n, n, ty, lo: [0, 1], up: [2500, 1], g }), { _sia: true, _be: true });
     const oa = (n, ty, g) => _expandFileItem({ i: n, n, ty, lo: [0, 1], up: [2500, 1], g });
@@ -212,7 +214,7 @@ test('R142 : contour Belgique-Luxembourg (GISCO et mer de la FIR de Bruxelles)',
     assert.equal(codeBeLu('LFQQ'), false);
 });
 
-test('R142 : aucun espace openAIP en Belgique ni au Luxembourg, voisins gardés', () => {
+test('[R142] : aucun espace openAIP en Belgique ni au Luxembourg, voisins gardés', () => {
     const carre = (x, y, d = 0.1) => ({ t: 1, c: [[[x, y], [x + d, y], [x + d, y + d], [x, y + d], [x, y]]] });
     const be = (n, ty, g) => Object.assign(_expandFileItem({ i: n, n, ty, lo: [0, 1], up: [2500, 1], g }), { _sia: true, _be: true });
     const oa = (n, ty, g) => _expandFileItem({ i: n, n, ty, lo: [0, 1], up: [2500, 1], g });
@@ -280,7 +282,7 @@ test('R143 : points de report VFR des AD 2.22 (tableau et texte)', () => {
     for (const n of ['ALBER', 'LONDI', 'ROMEO', 'MERSA']) assert.ok(couche.vrps.some(v => v[0] === n), n);
 });
 
-test('R143 : balises de l\'ENR 4.1 et points radio sans openAIP en Belgique ni au Luxembourg', () => {
+test('[R143] : balises de l\'ENR 4.1 et points radio sans openAIP en Belgique ni au Luxembourg', () => {
     const html = '<table><tbody><tr><td>Brussels DVOR / DME (2°E/2025)</td><td>BUB</td><td>114.600 MHZ ( CH 93X)</td><td>H24</td><td>505408N 0043217E</td><td>200 FT AMSL</td><td>DOC : 100 NM - FL 500</td></tr>'
         + '<tr><td>Liège DME</td><td>LIE</td><td>CH 85Y</td><td>H24</td><td>504203N 0053258E</td><td>700 FT</td><td>DOC : 40 NM - FL 250</td></tr></tbody></table>';
     const b = balisesEnr41(html);

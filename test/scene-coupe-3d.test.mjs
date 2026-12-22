@@ -12,6 +12,7 @@ import {
 } from '../js/scene-coupe-3d.js';
 import { I18N, state } from '../js/core.js';
 import { COULEUR_CB, SOMMET_CB_MIN_FT } from '../js/nuages-formes.js';
+import { ROUTE, planNuit } from './aide-nuit.mjs';
 
 const route = (n, lonFin = 2.5, lat = 45, elevFt = 500) => Array.from({ length: n }, (_, i) => ({ lat, lon: 2 + (lonFin - 2) * i / (n - 1), elevFt, frac: i / (n - 1) }));
 const groupe = (nom, segs, extra = {}) => ({
@@ -304,6 +305,55 @@ describe('coupe 3D : survol identique à la bulle 2D', () => {
         assert.deepEqual(pointProche(s, 0.1).zones, []);
         assert.deepEqual(zonesAuPoint(zones, 0.85, 3000), ['CTR LOIN']);
         assert.deepEqual(zonesAuPoint(null, 0.5, 3000), []);
+    });
+});
+
+describe('coupe 3D : marge de nuit', () => {
+    const nuitA = (altFt, options) => planNuit(altFt, options).nuit.points;
+    const coupe = (cruiseFt, options) => construireCoupe(assemblerDonneesCoupe({ profile: { points: ROUTE }, cruiseFt, clearanceRegFt: 1500, clearanceLegalFt: 1500, ...options }));
+    const rangs = (s, couleur) => s.trajectoire.couleurs.flatMap((c, i) => (c === couleur ? [i] : []));
+    test('FRA.5005 c) 5) : sommet à 3 NM de la route, trajectoire et survol rouges autour de lui', () => {
+        const s = coupe(3900, { nuit: nuitA(3900) });
+        assert.deepEqual(rangs(s, '#EF4444'), [16, 17, 18, 19, 20, 21, 22, 23]);
+        assert.equal(rangs(s, '#4ADE80').length, 32);
+        const { solFt, altFt, margeFt, rayonKm, exigeFt, niveau, couleur } = pointProche(s, 0.5);
+        assert.deepEqual([solFt, altFt, margeFt, rayonKm, exigeFt, niveau, couleur], [0, 3900, 1400, 8, 1500, 'danger', '#EF4444']);
+    });
+    test('FRA.5005 c) 5) : obstacle sur l\'axe dans les abords, rouge sur la trajectoire et au survol', () => {
+        const s = coupe(4000, { nuit: nuitA(4000, { obstaclesAxe: [{ frac: 0.05, topFt: 3000 }] }) });
+        assert.deepEqual(rangs(s, '#EF4444'), [1, 2]);
+        assert.equal(rangs(s, '#4ADE80').length, 38);
+        const { margeFt, couleur } = pointProche(s, 0.05);
+        assert.deepEqual([margeFt, couleur], [1000, '#EF4444']);
+    });
+    test('FRA.5005 c) 5) : QNH bas, tracé à l\'altitude indiquée, marge et couleur à l\'altitude vraie', () => {
+        const s = coupe(4000, { nuit: nuitA(4000, { trueFt: 3700 }) });
+        assert.deepEqual(rangs(s, '#EF4444'), [16, 17, 18, 19, 20, 21, 22, 23]);
+        const { altFt, margeFt, couleur } = pointProche(s, 0.5);
+        assert.deepEqual([altFt, margeFt, couleur], [4000, 1200, '#EF4444']);
+    });
+    test('FRA.5005 c) 5) : hauteur suffisante mais obstacles étrangers inconnus, trajectoire orange, jamais verte', () => {
+        assert.equal(rangs(coupe(4000, { nuit: nuitA(4000, { etranger: true }) }), '#FBBF24').length, 40);
+    });
+    test('FRA.5005 c) 5) : obstacles étrangers inconnus et sommet trop haut, rouge au droit du sommet, orange ailleurs', () => {
+        const s = coupe(3900, { nuit: nuitA(3900, { etranger: true }) });
+        assert.deepEqual(rangs(s, '#EF4444'), [16, 17, 18, 19, 20, 21, 22, 23]);
+        assert.equal(rangs(s, '#FBBF24').length, 32);
+        assert.equal(rangs(s, '#4ADE80').length, 0);
+    });
+    test('sans liste de nuit : couleurs et marges au-dessus du sol, inchangées', () => {
+        for (const options of [{}, { nuit: null }, { nuit: [] }]) {
+            const s = coupe(3900, options);
+            assert.equal(rangs(s, '#4ADE80').length, 40);
+            const p = pointProche(s, 0.5);
+            assert.deepEqual([p.margeFt, p.couleur, 'niveau' in p, 'rayonKm' in p], [3900, '#4ADE80', false, false]);
+        }
+    });
+    test('relief indisponible : trajectoire neutre et marge inconnue, même de nuit', () => {
+        const s = coupe(3900, { nuit: nuitA(3900), noTerrain: true });
+        assert.equal(rangs(s, clearanceColor(NaN)).length, 40);
+        const { margeFt, couleur } = pointProche(s, 0.5);
+        assert.deepEqual([margeFt, couleur], [NaN, clearanceColor(NaN)]);
     });
 });
 

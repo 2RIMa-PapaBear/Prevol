@@ -409,7 +409,7 @@ test('SERA.2010 b) : un texte NOTAM français accentué dans itemE (« PISTE 04/
     assert.deepEqual([...pistesFermees([n], 'LFRV', t)].sort(), ['04', '22']);
 });
 
-test('Audit 06/12, P2-17 : plafond de la requête NOTAM sur la branche la plus haute, pas sur l’altitude de base', async () => {
+test('Audit 06/12, P2-17 [R131] : plafond de la requête NOTAM sur la branche la plus haute, pas sur l’altitude de base', async () => {
     const { planFlUpper } = await import('../js/notam.js');
     const { state } = await import('../js/core.js');
     const docAvant = globalThis.document, planAvant = state._lastNavPlan;

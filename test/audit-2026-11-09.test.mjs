@@ -63,7 +63,7 @@ describe('Audit 09/11/2026', () => {
     });
 });
 
-test('Pistes parallèles : la plus longue est retenue, au vent comme sans vent (R90)', () => {
+test('Pistes parallèles : la plus longue est retenue, au vent comme sans vent [R90]', () => {
     const rw = ['07L (071°)/25R (251°)', '07R (071°)/25L (251°)'];
     const ctx = { fermees: new Set(), longueur: (n) => ({ '07L': 700, '25R': 700, '07R': 3100, '25L': 3100 })[n] ?? null };
     assert.equal(engine.selectBestRunway(rw, { dir: 240, speed: 10 }, null, 0, ctx).active.name, '25L');

@@ -444,7 +444,7 @@ html.theme-light .widget-pill.icing-descent { background: #F5DFD2; color: #92400
 .pdv-aide { margin: 0 0 var(--sp-3); color: var(--text-muted); font-size: var(--fs-legende); line-height: 1.45; }
 .pdv-saisies { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: var(--sp-2); margin-bottom: var(--sp-3); }
 .pdv-champ { display: flex; flex-direction: column; gap: 2px; font-size: var(--fs-legende); color: var(--text-muted); }
-.pdv-champ input { min-height: 30px; padding: 0 var(--sp-2); border: 1px solid var(--border-color); border-radius: var(--radius-sm); background: var(--inner-bg, transparent); color: var(--text-color); font: 500 var(--fs-corps) 'DM Mono', monospace; }
+.pdv-champ input, .pdv-champ select { min-height: 30px; padding: 0 var(--sp-2); border: 1px solid var(--border-color); border-radius: var(--radius-sm); background: var(--inner-bg, transparent); color: var(--text-color); font: 500 var(--fs-corps) 'DM Mono', monospace; }
 .pdv-plan { border-top: 1px solid var(--border-color); padding-top: var(--sp-3); margin-top: var(--sp-3); }
 .pdv-plan h3 { margin: 0 0 2px; font-size: var(--fs-sous); }
 .pdv-motif { margin: 0 0 var(--sp-2); color: var(--text-muted); font-size: var(--fs-legende); }

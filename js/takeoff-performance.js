@@ -379,10 +379,11 @@ export function evaluateTakeoffPerformance(icao) {
     const corr = correctedTakeoffDistance(daResult.pa, daResult.oat, extra);
     return _takeoffVerdict(icao, daResult, corr, surfaceCode, headwindKt, activeRwy, wc?.headFrom, wc ? Math.round(wc.crosswindKt) : null);
 }
+const _meteoIncomplete = (icao, metar) => !icao || !metar || metar.qnh == null || metar.oat == null || !Number.isFinite(metar.elevationFt);
 // opts.escale : redécollage d'une étape (posé ou T&G), à la masse de l'avion à cette escale.
 export function evaluateTakeoffFromRaw(icao, metar, opts = {}) {
     // Altitude du terrain inconnue : pas de calcul plutôt qu'un terrain supposé au niveau de la mer.
-    if (!icao || !metar || metar.qnh == null || metar.oat == null || !Number.isFinite(metar.elevationFt)) return null;
+    if (_meteoIncomplete(icao, metar)) return null;
     const daResult = densityAltitude(metar.elevationFt, metar.qnh, metar.oat);
     if (!daResult) return null;
 
@@ -596,7 +597,7 @@ export function evaluateLandingFromRaw(icao, metar) {
     const ac = getActiveAircraft();
     if (!ac?.ldgRoll || !ac?.ldgFifty) return null;
     // Altitude du terrain inconnue : pas de calcul plutôt qu'un terrain supposé au niveau de la mer.
-    if (!icao || !metar || metar.qnh == null || metar.oat == null || !Number.isFinite(metar.elevationFt)) return null;
+    if (_meteoIncomplete(icao, metar)) return null;
     const daResult = densityAltitude(metar.elevationFt, metar.qnh, metar.oat);
     if (!daResult) return null;
     let headwindKt = null;

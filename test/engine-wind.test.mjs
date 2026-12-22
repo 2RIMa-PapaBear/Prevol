@@ -325,7 +325,7 @@ test('Vent de piste : cap de piste vrai (openAIP) et vent vrai du METAR, sans do
 
 describe('R154 : piste en service sur le premier vent du message', () => {
     const vannes = ['04 (039°)/22 (219°)'];
-    test('R154 : la rafale et le secteur 280V350 ne changent pas la piste, choisie sur le vent moyen', async () => {
+    test('[R154] : la rafale et le secteur 280V350 ne changent pas la piste, choisie sur le vent moyen', async () => {
         const { selectBestRunway } = await import('../js/engine.js');
         for (const [dir, piste] of [[305, '22'], [308, '22'], [310, '04'], [315, '04']]) {
             const seul = selectBestRunway(vannes, { dir, speed: 13 }, null, 0.34).active.name;

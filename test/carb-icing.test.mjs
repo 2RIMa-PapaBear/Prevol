@@ -74,7 +74,11 @@ describe('carb-icing — raison du verdict GO/NO-GO', () => {
         assert.match(carbIcingReason(10, 7, false).text, /^Serious carburettor icing at any power \(OAT 10 °C, spread 3 °C\)/);
     });
 
-    test('zones verte, jaune, orange, hors zone ou entrées invalides → pas de raison', () => {
+    test('AESA, « Piston Engine Icing » [R94] : zones verte, jaune, orange, hors zone ou entrées invalides → pas de raison', () => {
+        assert.equal(carbIcingReason(10, 2.4, true)?.level, 'caution', 'bord bas de la zone bleue');
+        assert.equal(carbIcingReason(10, 2.3, true), null);
+        assert.equal(carbIcingReason(16, 12.5, true)?.level, 'caution', 'bord droit de la zone bleue');
+        assert.equal(carbIcingReason(16.1, 12.5, true), null);
         assert.equal(carbIcingReason(18, 12, true), null, 'modéré en croisière, sévère en descente');
         assert.equal(carbIcingReason(20, 5, true), null, 'sévère en descente');
         assert.equal(carbIcingReason(30, 10, true), null, 'léger');

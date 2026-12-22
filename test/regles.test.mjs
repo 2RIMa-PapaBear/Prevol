@@ -1,45 +1,56 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import { lireRegles, controlerRegle, lireTitres, reglesNommees, controlerTestsNommes } from './aide-regles.mjs';
 
 // Chaque ligne de regles.md doit retrouver son ancre dans le code : une règle supprimée
 // ou modifiée sans mise à jour du tableau fait échouer un test nommé par sa référence.
 const RACINE = new URL('../', import.meta.url);
-const lignes = fs.readFileSync(new URL('regles.md', RACINE), 'utf8').split(/\r?\n/)
-    .filter(l => /^\|\s*R\d+\s*\|/.test(l))
-    .map(l => l.split('|').slice(1, -1).map(c => c.trim()))
-    .map(([id, regle, seuil, ref, fichier, ancre]) => ({ id, regle, seuil, ref, fichier, ancre: ancre.replace(/^`|`$/g, '') }));
+const sources = new Map();
+function lire(fichier) {
+    if (!sources.has(fichier)) sources.set(fichier, fs.readFileSync(new URL(fichier, RACINE), 'utf8'));
+    return sources.get(fichier);
+}
+const regles = lireRegles(lire('regles.md'));
+const ids = regles.map(r => r.id);
+
+const SEUIL_NON_ANCRABLE = {
+    R94: 'zone lue sur le diagramme de l\'AESA',
+};
+
+const SANS_TEST_NOMME = [
+    'R01', 'R02', 'R03', 'R05', 'R06', 'R10', 'R12', 'R13', 'R15', 'R18', 'R19', 'R20', 'R21', 'R22',
+    'R23', 'R24', 'R25', 'R27', 'R28', 'R29', 'R30', 'R31', 'R32', 'R36', 'R38', 'R40', 'R41', 'R42',
+    'R43', 'R44', 'R45', 'R46', 'R49', 'R50', 'R56', 'R60', 'R71', 'R72', 'R74', 'R77', 'R78', 'R79',
+    'R80', 'R81', 'R82', 'R83', 'R84', 'R85', 'R86', 'R88', 'R89', 'R96', 'R101', 'R103', 'R104', 'R105',
+    'R107', 'R108', 'R115', 'R116', 'R117', 'R118', 'R120', 'R121', 'R123', 'R124', 'R126', 'R129', 'R130', 'R132',
+    'R135', 'R139', 'R147', 'R149', 'R155', 'R156', 'R157',
+];
+const LISTE_FERMEE = { derniere: 178, longueur: 77 };
 
 test('regles.md : tableau lu, identifiants uniques', () => {
-    assert.ok(lignes.length >= 40, `${lignes.length} règles lues`);
-    const ids = lignes.map(r => r.id);
+    assert.ok(ids.length >= 40, `${ids.length} règles lues`);
     assert.equal(new Set(ids).size, ids.length);
 });
 
-// L'ancre doit apparaître comme mot entier : « RESERVE_MIN_DAY = 30 » ne doit pas être trouvée
-// dans « LOCAL_RESERVE_MIN_DAY = 30 ».
-const IDENT = /[A-Za-z0-9_$]/;
-function contientAncre(texte, ancre) {
-    for (let i = texte.indexOf(ancre); i >= 0; i = texte.indexOf(ancre, i + 1)) {
-        const avant = texte[i - 1] ?? '', apres = texte[i + ancre.length] ?? '';
-        if ((IDENT.test(ancre[0]) && IDENT.test(avant)) || (IDENT.test(ancre.at(-1)) && IDENT.test(apres))) continue;
-        return true;
-    }
-    return false;
-}
-
-test('contientAncre : mot entier seulement', () => {
-    assert.equal(contientAncre('export const LOCAL_RESERVE_MIN_DAY = 30;', 'RESERVE_MIN_DAY = 30'), false);
-    assert.equal(contientAncre('const RESERVE_MIN_DAY = 30;', 'RESERVE_MIN_DAY = 30'), true);
-    assert.equal(contientAncre('x = 300;', 'x = 30'), false);
-});
-
-const sources = new Map();
-for (const r of lignes) {
+for (const r of regles) {
     const seuil = r.seuil && r.seuil !== '—' ? ` (${r.seuil})` : '';
     test(`${r.id} — ${r.ref} : ${r.regle}${seuil}`, () => {
-        if (!sources.has(r.fichier)) sources.set(r.fichier, fs.readFileSync(new URL(r.fichier, RACINE), 'utf8'));
-        assert.ok(contientAncre(sources.get(r.fichier), r.ancre),
-            `${r.fichier} ne contient plus « ${r.ancre} » : règle ${r.id} (${r.ref}) supprimée ou modifiée. Mettre à jour regles.md.`);
+        const defauts = controlerRegle(r, lire, SEUIL_NON_ANCRABLE);
+        assert.equal(defauts.length, 0, defauts.join('\n'));
     });
 }
+
+test('SEUIL_NON_ANCRABLE : chaque exception vise une règle du tableau et porte sa raison', () => {
+    for (const [id, raison] of Object.entries(SEUIL_NON_ANCRABLE)) {
+        assert.ok(ids.includes(id), `${id} : absente de regles.md, la retirer de SEUIL_NON_ANCRABLE`);
+        assert.ok(raison.trim(), `${id} : raison à écrire`);
+    }
+});
+
+test('Chaque règle a un test de calcul à son numéro, sauf celles de SANS_TEST_NOMME', () => {
+    const fichiers = JSON.parse(lire('package.json')).scripts['test-files'].match(/test\/\S+\.mjs/g)
+        .filter(f => !['test/regles.test.mjs', 'test/aide-regles.test.mjs'].includes(f));
+    const defauts = controlerTestsNommes(ids, reglesNommees(fichiers.flatMap(f => lireTitres(lire(f)))), SANS_TEST_NOMME, LISTE_FERMEE);
+    assert.equal(defauts.length, 0, defauts.join('\n'));
+});

@@ -181,6 +181,10 @@ function _bboxOverlapsBeLu(minLat, minLon, maxLat, maxLon) {
     return minLat <= c && maxLat >= a && minLon <= d && maxLon >= b;
 }
 export function siaAirspacesOk() { return _siaOk === true; }
+export async function itemsOfficiels() {
+    const items = await _loadSiaItems();
+    return _siaOk ? items : null;
+}
 export function siaCoversPoint(lat, lon) {
     return lat >= SIA_COVERAGE[0] && lat <= SIA_COVERAGE[2]
         && lon >= SIA_COVERAGE[1] && lon <= SIA_COVERAGE[3];

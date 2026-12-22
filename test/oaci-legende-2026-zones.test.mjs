@@ -113,7 +113,7 @@ describe('Légende SCAN OACI 2026 : règles de survol', () => {
     });
 });
 
-describe('Légende SCAN OACI 2026 : obstacles', () => {
+describe('Légende SCAN OACI 2026 [R150] : obstacles', () => {
     test('Légende SCAN OACI 2026 : seuls les obstacles de 300 ft sol et plus sont représentés', async () => {
         const { obstacleRepresente, OBSTACLE_SEUIL_FT } = await import('../js/obstacles-symboles.js');
         assert.equal(OBSTACLE_SEUIL_FT, 300);
@@ -147,7 +147,7 @@ describe('Légende SCAN OACI 2026 : obstacles', () => {
     });
 });
 
-describe('Légende SCAN OACI 2026 : vols militaires à basse altitude', () => {
+describe('Légende SCAN OACI 2026 [R151] : vols militaires à basse altitude', () => {
     const stub = { getTimes: (d) => { const j = new Date(d); return { sunrise: new Date(Date.UTC(j.getUTCFullYear(), j.getUTCMonth(), j.getUTCDate(), 7, 0)), sunset: new Date(Date.UTC(j.getUTCFullYear(), j.getUTCMonth(), j.getUTCDate(), 16, 0)) }; } };
 
     test('Code du travail L3133-1 : jours fériés nationaux, Pâques mobile', async () => {

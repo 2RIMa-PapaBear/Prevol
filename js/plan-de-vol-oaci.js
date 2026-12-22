@@ -1,7 +1,9 @@
 // Plan de vol OACI pré-rempli (cases 7 à 19, AIP France ENR 1.10), à recopier dans SOFIA Briefing : un par
-// tronçon qui franchit une frontière (js/frontieres.js). Sans DOM. Rien n'est supposé : une case que Prévol ne
-// connaît pas (équipements, personnes à bord…) reste vide et marquée « à compléter ».
+// tronçon soumis au plan de vol, frontière ou nuit (SERA.4001 b) 5) et 6)). Sans DOM. Rien n'est supposé : une case
+// que Prévol ne connaît pas (équipements, personnes à bord…) reste vide et marquée « à compléter ».
+import { fenetreVol } from './notam-hazards.js';
 
+const JOUR_MS = 86400000, RETARD_ADMIS_MS = 3600000, JOURS_PROPOSES = 5;
 const _p = (n, l) => String(Math.max(0, Math.round(n))).padStart(l, '0');
 const _hhmm = (min) => (Number.isFinite(min) ? _p(Math.floor(min / 60), 2) + _p(min % 60, 2) : null);
 const _codeOk = (c) => /^[A-Z]{4}$/.test(String(c || ''));
@@ -33,8 +35,30 @@ export function autonomieMin(fuelOnBoardL, burnLph, unusableL = 0) {
     return Math.floor(Math.max(0, fuelOnBoardL - (unusableL || 0)) / burnLph * 60);
 }
 
+export const eobtsInitiaux = (troncons, departMs) => troncons.map(tr => (tr.deb === 0 ? departMs : null));
+export function eobtsSaisis(heures, jours, troncons, departMs, nowMs) {
+    let precMs = null, auPlusTotMs = nowMs - RETARD_ADMIS_MS;
+    return troncons.map((tr, i) => {
+        const m = /^([01]\d|2[0-3])([0-5]\d)$/.exec(heures[i].trim());
+        if (!m) return null;
+        const aHeure = (jourMs) => Math.floor(jourMs / JOUR_MS) * JOUR_MS + (+m[1] * 60 + +m[2]) * 60000;
+        const choisi = jours[i] != null && aHeure(jours[i]) >= nowMs - RETARD_ADMIS_MS;
+        const refMs = precMs ?? (tr.deb > 0 ? departMs : null);
+        let ms = aHeure(choisi ? jours[i] : refMs ?? fenetreVol(nowMs, +m[1] + +m[2] / 60).fromMs);
+        if (!choisi && refMs != null && ms <= refMs) ms += JOUR_MS;
+        const jourSur = choisi || ms - JOUR_MS < auPlusTotMs;
+        if (choisi) auPlusTotMs = ms;
+        precMs = ms;
+        return { ms, jourSur };
+    });
+}
+export function joursProposes(eobtMs, nowMs) {
+    const rang = Math.max(0, Math.floor((eobtMs - nowMs + RETARD_ADMIS_MS) / JOUR_MS));
+    return Array.from({ length: Math.max(JOURS_PROPOSES, rang + 1) }, (_, j) => eobtMs + (j - rang) * JOUR_MS);
+}
+
 // troncon : un élément de analyseFrontieres().troncons. eobtMs : heure de départ du poste (UTC), null si inconnue.
-export function construirePlanDeVol({ troncon, plan, eobtMs = null, avion = {}, saisie = {}, nomDe = (c) => c, coordsOf = () => null, dernier = false }) {
+export function construirePlanDeVol({ troncon, plan, eobtMs = null, jourSur = true, avion = {}, saisie = {}, nomDe = (c) => c, coordsOf = () => null, dernier = false }) {
     const manquants = [];
     const wps = plan.waypoints;
     const leg0 = plan.legs[troncon.deb];
@@ -70,7 +94,8 @@ export function construirePlanDeVol({ troncon, plan, eobtMs = null, avion = {}, 
     const altn = dernier ? plan.fuel?.diversion?.icao || null : null;
     const c16altn = altn ? terrain(altn, 'ALTN') : '';
 
-    if (d) c18.unshift(`DOF/${_p(d.getUTCFullYear() % 100, 2)}${_p(d.getUTCMonth() + 1, 2)}${_p(d.getUTCDate(), 2)}`);
+    if (d) c18.unshift(`DOF/${jourSur ? _p(d.getUTCFullYear() % 100, 2) + _p(d.getUTCMonth() + 1, 2) + _p(d.getUTCDate(), 2) : '…'}`);
+    if (d && !jourSur) manquants.push('18');
     const eets = [];
     for (const p of troncon.passages) {
         if (!p.fir || p.minDepuisDecollage == null || eets.some(e => e.startsWith(p.fir))) continue;

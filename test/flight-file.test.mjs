@@ -65,7 +65,7 @@ describe('computeFileTiles (B1 v1)', () => {
     });
 });
 
-describe('TAF dit chargé seulement s’il a été consulté (R178)', () => {
+describe('TAF dit chargé seulement s’il a été consulté [R178]', () => {
     const METAR = 'METAR LFRV 221100Z AUTO 24008KT 9999 NSC 15/02 Q1015';
     test('METAR affiché : l’état vient du TAF déjà consulté, sinon « à charger »', () => {
         assert.equal(sansMessageMeteo(METAR), false);
@@ -103,7 +103,7 @@ describe('TAF dit chargé seulement s’il a été consulté (R178)', () => {
     });
 });
 
-describe('Longueur de piste inconnue (R176)', () => {
+describe('Longueur de piste inconnue [R176]', () => {
     test('ambre, raison écrite, impression locale possible', () => {
         for (const extra of [{ takeoffLevel: 'unknown', landingLevel: 'unknown' }, { takeoffLevel: 'unknown', landingLevel: null }, { landingLevel: 'unknown' }]) {
             const inp = { ...BASE, ...extra };
@@ -128,7 +128,7 @@ describe('Longueur de piste inconnue (R176)', () => {
     });
 });
 
-describe('État du TAF (R177)', () => {
+describe('État du TAF [R177]', () => {
     const msg = (lang, cle, type) => I18N[lang][cle].replace('{type}', type).replace('{req}', 'LFRV');
     for (const lang of ['fr', 'en']) test(`aucun message, erreur ou recherche : jamais « chargé » (${lang})`, () => {
         assert.equal(etatTaf(msg(lang, 'errNoMsgNear', 'TAF')), 'none');

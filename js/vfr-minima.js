@@ -14,6 +14,7 @@ export function evaluateVfrMinima({ controlled, visiM, ceilingFt, isNight = fals
     if ((visi == null || plafond == null) && v.key !== 'sp_needed' && v.level !== 'danger') return { level: 'unknown', key: 'unknown' };
     return { level: v.level, key: v.key };
 }
+const VISI_METRES = /^\d{4}(NDV|NDZ|ND)?$/;
 const _observation = (raw) => String(raw).split(/\s(?:RMK|NOSIG|BECMG|TEMPO)\b/)[0];
 export function metarVisiCeilingHund(raw) {
     if (!raw) return null;
@@ -25,7 +26,7 @@ export function metarVisiCeilingHund(raw) {
     for (const t of tokens) {
         if (t === 'RMK') remarques = true;
         if (t === 'CAVOK') { visiM ??= 10000; continue; }
-        if (!remarques && visiM == null && /^\d{4}(NDV|NDZ|ND)?$/.test(t)) {
+        if (!remarques && visiM == null && VISI_METRES.test(t)) {
             const v = parseInt(t.slice(0, 4), 10);
             visiM = v >= 9999 ? 10000 : v;
             continue;
@@ -100,7 +101,7 @@ export function metarVisiCeiling(raw) {
         if (t === 'RMK') remarques = true;
         if (/(KT|MPS|KMH)$/.test(t) && (/^\d{3}/.test(t) || /^VRB/.test(t) || /^\/{3,}/.test(t))) continue;
         if (t === 'CAVOK') { visiM ??= 10000; continue; }
-        if (!remarques && visiM == null && /^\d{4}(NDV|NDZ|ND)?$/.test(t)) {
+        if (!remarques && visiM == null && VISI_METRES.test(t)) {
             const v = parseInt(t.slice(0, 4), 10);
             visiM = v >= 9999 ? 10000 : v;
             continue;
@@ -167,6 +168,7 @@ export function tafVisiCeilingAt(tafData, dateMs) {
 }
 const _ctxCache = new Map();
 const CTX_TTL = 30 * 60 * 1000;
+const _contexteInconnu = () => ({ zone: null, type: '', classe: '', controlled: true, unknown: true, ts: Date.now() });
 export async function airspaceContextFor(icao, lat, lon) {
     return _airspaceContext(icao, lat, lon);
 }
@@ -218,11 +220,11 @@ async function _airspaceContext(icao, lat, lon) {
             out = { ...out, zonesRdp, ts: Date.now() };
         } else if (inSiaCov && !siaOk) {
             // Contexte inconnu ≠ espace non contrôlé : repli sur les minima « contrôlés », plus prudents (N5, audit 27/09).
-            out = { zone: null, type: '', classe: '', controlled: true, unknown: true, ts: Date.now() };
+            out = _contexteInconnu();
         }
     } catch {
         // Contexte inconnu ≠ espace non contrôlé : repli sur les minima « contrôlés », plus prudents (N5, audit 27/09).
-        out = { zone: null, type: '', classe: '', controlled: true, unknown: true, ts: Date.now() };
+        out = _contexteInconnu();
     }
     if (!out.unknown) _ctxCache.set(key, out);
     return out;

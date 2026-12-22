@@ -12,7 +12,7 @@ test('metarAgeMin : minutes écoulées, jamais négatif', () => {
     assert.equal(metarAgeMin(null, NOW), null);
 });
 
-test('ageLevel : seuils METAR (cycle horaire + SPECI)', () => {
+test('Audit 07/11, R-06 [R64] : ageLevel : seuils METAR (cycle horaire + SPECI)', () => {
     assert.equal(ageLevel(0), 'fresh');
     assert.equal(ageLevel(55), 'fresh');
     assert.equal(ageLevel(56), 'aging', 'au-delà d un cycle complet sans renouvellement');

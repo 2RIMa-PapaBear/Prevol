@@ -118,7 +118,7 @@ export async function fetchRouteElevation(fromLat, fromLon, toLat, toLon, sample
         return null;
     }
 }
-const _IDB_NAME = 'route-elevation:v3';
+const _IDB_NAME = 'route-elevation:v4';
 const _ouvrirIdb = () => idbOpen(_IDB_NAME, 1, req => req.result.createObjectStore('cache', { keyPath: 'key' }));
 async function _idbPutProfile(key, profile) {
     const db = await _ouvrirIdb();
@@ -171,25 +171,6 @@ export function evaluateClearance(profile, cruiseAltFt, minClearanceFt = 1000, o
     else if (worstClear < minClearanceFt) level = 'caution';
 
     return { minClearanceFt: worstClear, worstPoint: worst, worstObstacle, level, belowTerrain: worstClear < 0 };
-}
-
-export function waypointFracs(profile, waypoints) {
-    if (!profile?.points?.length || !Array.isArray(waypoints) || waypoints.length < 2) return null;
-    const fr = [];
-    for (const wp of waypoints) {
-        if (wp?.lat == null || wp?.lon == null) return null;
-        // Les étapes se suivent : chacune est cherchée après la précédente (circuit fermé, aller-retour).
-        const apres = fr.length ? fr[fr.length - 1] : -Infinity;
-        let best = null, bestD = Infinity;
-        for (const p of profile.points) {
-            if (p.lat == null || p.lon == null || !(p.frac >= apres)) continue;
-            const d = _haversineNm(p.lat, p.lon, wp.lat, wp.lon);
-            if (d < bestD) { bestD = d; best = p.frac; }
-        }
-        if (best == null) return null;
-        fr.push(best);
-    }
-    return fr;
 }
 
 export const PROFILE_CLIMB_FPM = 700;
@@ -254,7 +235,7 @@ export async function fetchMultiSegmentElevation(segments, wpElevFt = null) {
     }
 
     if (totalNm === 0) return null;
-    const allPoints = [];
+    const allPoints = [], finsBranches = [];
     let cumNm = 0;
     for (let s = 0; s < profiles.length; s++) {
         const prof = profiles[s];
@@ -267,11 +248,13 @@ export async function fetchMultiSegmentElevation(segments, wpElevFt = null) {
             allPoints.push({ ...p, frac: globalFrac });
         }
         cumNm += segNm;
+        finsBranches.push(cumNm / totalNm);
     }
 
     const elevs = allPoints.map(p => p.elevFt);
     return {
         points: allPoints,
+        finsBranches,
         maxFt: Math.max(...elevs),
         minFt: Math.min(...elevs),
         avgFt: Math.round(elevs.reduce((a, b) => a + b, 0) / elevs.length),

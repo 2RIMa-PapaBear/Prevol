@@ -516,7 +516,7 @@ test('fetchAvecRelais : une route du relais lui-même (SIGMET, ttl 240 s) est se
 
 describe('Audit 06/12, P2-14 : repli Open-Meteo sur le dernier relevé', async () => {
     const { repliOpenMeteoUtilisable, OM_REPLI_MAX_MS } = await import('../js/core.js');
-    test('relevé de moins de 3 h : utilisable ; plus vieux, sans date ou vide : jamais', () => {
+    test('Audit 06/12, P2-14 [R128] : relevé de moins de 3 h : utilisable ; plus vieux, sans date ou vide : jamais', () => {
         const now = Date.parse('2026-12-06T12:00:00Z');
         assert.equal(OM_REPLI_MAX_MS, 3 * 3600 * 1000);
         assert.equal(repliOpenMeteoUtilisable({ data: { hourly: {} }, ts: now - 2 * 3600e3 }, now), true);

@@ -394,15 +394,15 @@ export function nightReason({ nightNow = false, navNight = false, closingMin = n
     if (nightNow || navNight) {
         const quoi = nightNow
             ? (isFr ? 'Nuit aéronautique' : 'Aeronautical night')
-            : (isFr ? 'Arrivée de nuit' : 'Night arrival');
+            : (isFr ? 'Départ, arrivée ou réserve de nuit' : 'Night departure, arrival or reserve');
         if (qualifNuit && !vfrDayOnly) {
             return {
                 level: 'caution',
                 icon: 'moon',
                 night: true,
                 text: isFr
-                    ? `${quoi} — vol VFR de nuit : réserve 45 min (NCO.OP.125), marge 1 500 ft`
-                    : `${quoi} — night VFR flight: 45 min reserve (NCO.OP.125), 1,500 ft clearance`,
+                    ? `${quoi} — vol VFR de nuit : réserve 45 min (NCO.OP.125), 1 500 ft au-dessus du point le plus haut à 8 km, 2 000 ft en montagne ; plan de vol si vous volez de nuit hors des abords (CTR, ou 12 km)`
+                    : `${quoi} — night VFR flight: 45 min reserve (NCO.OP.125), 1,500 ft above the highest point within 8 km, 2,000 ft in mountainous areas; flight plan if you fly at night beyond the aerodrome vicinity (CTR, or 12 km)`,
             };
         }
         return {

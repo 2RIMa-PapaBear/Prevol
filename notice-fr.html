@@ -103,7 +103,7 @@
 <p>La page va de la conclusion au détail. Le verdict GO / NO-GO vient juste sous la recherche, suivi du vent vu depuis le seuil de piste et de la catégorie de vol avec ses tuiles (visibilité, température, QNH). Plus bas, vous trouvez le bandeau givrage, le message brut et le graphique, puis le créneau de vol, le Dossier de vol, les performances, les fréquences et la carte régionale.</p>
 <h3>Curseur d'arrivée</h3>
 <p>Cliquez-glissez sur le graphique pour régler votre heure d'arrivée prévue (UTC). Les prévisions du TAF se recalculent pour cette heure. Un double-clic réinitialise le curseur.</p>
-<p>Le plan de vol a sa propre heure : le champ Départ (UTC) du calcul de navigation. Elle sert au vent en altitude, à la détection de la nuit, à la coupe des nuages et à la fenêtre des NOTAM. Une ligne en tête du calcul rappelle le départ et l'arrivée estimée, et l'heure de départ figure aussi sur la page « Calcul de navigation » du log de nav PDF.</p>
+<p>Le plan de vol a sa propre heure : le champ Départ (UTC) du calcul de navigation. Elle sert au vent en altitude, à la détection de la nuit, à la coupe des nuages et à la fenêtre des NOTAM. Une ligne en tête du calcul rappelle le départ et l'arrivée estimée, et l'heure de départ figure aussi sur la page « Calcul de navigation » du log de nav PDF. Une escale avec arrêt est comptée 15 min, et cette ligne le dit : si vous repartez plus tard, calculez la suite à part avec son heure de départ.</p>
 <p>Si le champ est vide, le plan est calculé pour un départ immédiat. Une heure passée depuis plus d'une heure désigne le lendemain.</p>
 <p>La ligne Soleil trace la hauteur du soleil. À l'heure d'arrivée prévue, l'icône indique le jour (soleil jaune), le soleil bas sous 6° (orangé), le crépuscule civil (demi-soleil sur l'horizon) ou la nuit aéronautique (lune dans sa phase du jour). La légende sous la ligne rappelle ces icônes et les repères de lever et de coucher.</p>
 
@@ -407,7 +407,7 @@
 <h4>Adapter l'altitude aux zones</h4>
 <p>Ce bouton abaisse les portions de route qui entreraient dans une zone P, R ou D à plancher au-dessus du sol, à 200 ft sous ce plancher. Les CTR et les TMA ne changent pas l'altitude.</p>
 <p>Il pose des points libres DESC1300, MONT2300… (l'altitude visée est dans le nom) là où l'altitude change. La descente est terminée 1 NM avant la zone, aucun point n'est posé à moins de 2 NM d'un terrain, et un palier de moins de 3 NM est fondu dans son voisin le plus bas.</p>
-<p>Si le relief et la hauteur minimale légale empêchent de passer dessous, la zone est signalée : il faut une clairance ou un contournement. Le calcul ne se relance pas seul, vos altitudes ne changent que si vous cliquez.</p>
+<p>Si le relief et la hauteur minimale légale empêchent de passer dessous, la zone est signalée : il faut une clairance ou un contournement. De nuit, cette hauteur tient compte du point le plus haut à 8 km autour de la route. Le calcul ne se relance pas seul, vos altitudes ne changent que si vous cliquez.</p>
 <h4><span class="nt-btn"><i data-lucide="ruler" aria-hidden="true"></i> Tout</span> Jauge d'altitude</h4>
 <p>Sous le bouton Plein cadre, choisissez votre altitude de vol, du sol (SOL) à 10 000 ft par crans de 500 ft, en glissant le long de la jauge, à la molette ou aux flèches du clavier.</p>
 <p>Les CTR, TMA, zones R, P, D, RMZ et TMZ dont le plancher est plus haut disparaissent de la carte, même actives. Les SIV, ATZ et zones de planeurs restent affichés. « Tout », en haut, affiche toutes les zones. Le réglage est gardé d'une visite à l'autre.</p>
@@ -485,7 +485,11 @@
 <h4>Arrondis</h4>
 <p>Le temps est arrondi à la minute supérieure et le carburant au dixième de litre supérieur. Les totaux sont calculés sur la somme non arrondie.</p>
 <h4>Réserves légales</h4>
-<p>Quand le départ, l'arrivée ou la réserve tombe dans la nuit aéronautique, la case Nuit se coche seule et la réserve passe à 45 min. La décocher remet le calcul de jour si l'heure de départ est de jour.</p>
+<p>Quand le départ, l'arrivée ou la réserve tombe dans la nuit aéronautique, la case Nuit se coche seule et la réserve passe à 45 min. La décocher remet la réserve et la hauteur de jour ; si l'heure est de nuit, l'avis « Nuit détectée » le signale.</p>
+<h4>Hauteur de nuit</h4>
+<p>De nuit, la croisière doit rester au moins 1 500 ft au-dessus du relief et des obstacles sous la route. Hors des abords, il lui faut aussi 1 500 ft au-dessus du point le plus haut à 8 km autour de la route, 2 000 ft en zone montagneuse (FRA.5005 c) 5)), où le relief varie de plus de 3 000 ft sur 10 NM. Les abords des aérodromes où vous décollez ou vous posez vont jusqu'à la limite de la CTR, 12 km au plus, ou jusqu'à 12 km sans CTR. Si la CTR n'est pas publiée H24, une hauteur trop faible entre sa limite et 12 km s'affiche en orange : vérifiez les horaires de la CTR à l'heure du vol. Un repère libre n'a pas d'abords : le contrôle va jusqu'au point. Ces contrôles suivent la case Nuit.</p>
+<p>Le bloc « Relief sous la route » affiche la marge la plus défavorable, « Marge mini (8 km) » quand elle vient du second contrôle. En rouge, elle s'accompagne de l'alerte « Sous la hauteur minimale de nuit », avec la hauteur exigée, ou « Altitude de croisière SOUS le relief » si la croisière passe plus bas que le relief ou un obstacle de la route. L'alerte ne juge que la croisière. Si la montée ou la descente du profil passe trop bas hors des abords, une ligne donne l'altitude à garder, par exemple « En descente, restez à … ft ou plus jusqu'à 12 km de …, ou jusqu'à la limite de la CTR si elle est plus proche ».</p>
+<p>La marge est au mieux orange si un terrain de la nav est à l'étranger, si la route franchit une frontière, ou si elle passe hors des abords à 8 km ou moins d'une frontière, de Monaco, d'une limite extérieure de FIR ou de la CTR des îles Anglo-Normandes (« Obstacles non connus hors de France »). Vérifiez alors ces obstacles sur une carte aéronautique à jour. La marge est aussi orange au mieux quand le relief ou les obstacles n'ont pas pu être lus (« Hauteur de nuit non vérifiée dans un rayon de 8 km »). Le log de nav PDF reprend la marge et ces messages. Pour un dégagement hors de France, une ligne orange rappelle que la Z sécu y est calculée sur le relief seul.</p>
 <h4>Niveau de croisière conseillé</h4>
 <p>La règle semi-circulaire (SERA.5005 g)) s'applique dès que l'altitude prévue est à 3 000 ft ou plus au-dessus du sol de la route : milliers impairs + 500 pour une route magnétique de 000 à 179°, milliers pairs + 500 de 180 à 359°. Chaque branche a son niveau, d'après sa propre route magnétique.</p>
 <p>Sous l'altitude de transition, le niveau est donné en altitude QNH (« 3 500 ft »), au-dessus en niveau de vol (« FL065 »). L'altitude de transition est de 5 000 ft, ou celle publiée par le SIA près de la route : Chambéry et Annecy 6 500 ft, Strasbourg 7 000 ft…</p>
@@ -533,7 +537,8 @@
 </figure>
 <details class="nt-detail"><summary>Tous les détails</summary>
 <h4>Marge au-dessus du relief et des obstacles</h4>
-<p>Elle est rouge sous 500 ft (hauteur minimale réglementaire de jour, SERA.5005 f) 2) ; 1 500 ft de nuit), orange sous 1 000 ft (marge conseillée), verte au-delà. Elle suit le profil dessiné : montée, palier et descente, à l'écran comme dans le PDF.</p>
+<p>De jour, elle est rouge sous 500 ft (hauteur minimale réglementaire, SERA.5005 f) 2)), orange sous 1 000 ft (marge conseillée), verte au-delà. En mer, elle se compte depuis la surface de l'eau. Elle suit le profil dessiné : montée, palier et descente, à l'écran comme dans le PDF.</p>
+<p>De nuit, elle est rouge sous la hauteur de nuit (voir le calcul de navigation) et orange quand cette hauteur n'a pas pu être vérifiée en entier. La bulle qui donne la marge, sur le profil comme dans la vue 3D, ajoute « (8 km) » quand la marge est comptée depuis le point le plus haut à 8 km.</p>
 <h4>Espaces traversés</h4>
 <p>Survolez la bande d'altitude pour lire le secteur et sa fréquence. Sur le log de nav PDF, chaque traversée est délimitée par des traits verticaux avec le nom et la fréquence du secteur. Les points intermédiaires sont posés sur la ligne de vol, à leur altitude de passage.</p>
 <p>La détection suit la route : une petite zone P, R ou D est listée même si vous ne faites que l'effleurer. Chaque zone est comparée à l'altitude prévue au point de traversée, montée et descente comprises.</p>
@@ -599,9 +604,9 @@
 <tr><td>Plus de 3 600 m</td><td>1 500 m</td></tr>
 </tbody>
 </table>
-<p>L'altitude mini tient aussi compte de l'obstacle le plus haut à 600 m de la portion survolée, + 1 000 ft (SERA.5005 f) 1)), quand il est plus contraignant. Les 2 NM autour des aérodromes de la route ne sont pas examinés (décollage et atterrissage).</p>
+<p>L'altitude mini tient aussi compte de l'obstacle le plus haut à 600 m de la portion survolée, + 1 000 ft (SERA.5005 f) 1)), quand il est plus contraignant. De nuit, la marge au-dessus de cet obstacle est de 1 500 ft, ou 2 000 ft en zone montagneuse (FRA.5005 c) 5)). Les 2 NM autour des aérodromes de la route ne sont pas examinés (décollage et atterrissage).</p>
 <p>La section « Survol d'agglomérations » du calcul de navigation liste les conflits, avec « Monter » pour régler l'altitude de la branche et « Voir » pour centrer la carte. Sur la carte, l'agglomération est colorée en jaune ; son étiquette donne la largeur, la hauteur mini, l'altitude du sol, l'altitude mini et l'altitude prévue.</p>
-<p>Exemple : Étampes fait 3,6 km de large. Il faut 1 000 m au-dessus du sol (476 ft), soit une altitude mini de 3 800 ft. Une branche prévue à 1 700 ft est en conflit. L'autre solution est de contourner la ville à plus de 600 m des zones bâties.</p>
+<p>Exemple : Étampes fait 3,6 km de large. Il faut 1 000 m au-dessus du sol (476 ft), soit une altitude mini de 3 800 ft. Une branche prévue à 1 700 ft est en conflit. De jour, l'autre solution est de contourner la ville à plus de 600 m des zones bâties. De nuit, la règle porte sur 8 km autour de vous : montez, ou passez à plus de 8 km de l'obstacle.</p>
 </details>
 <h3>Parcs nationaux</h3>
 <p>Le survol des cœurs des parcs nationaux de métropole (Vanoise, Écrins, Mercantour, Pyrénées, Cévennes, Port-Cros, Calanques, Forêts) est interdit aux aéronefs motorisés à moins de 1 000 m du sol, sauf autorisation du directeur du parc.</p>
@@ -609,8 +614,8 @@
 <h3>Vols militaires à basse altitude</h3>
 <p>Comme le rappelle la carte OACI, les avions militaires volent sous 1 500 ft sol du lundi au vendredi hors jours fériés, de 30 minutes avant le lever du soleil à 30 minutes après son coucher. Quand une branche est prévue à moins de 1 500 ft du sol pendant cette période, une alerte s'affiche sous « Relief sous la route » et en bandeau orange sur le log de nav PDF. Croisez plus haut si c'est possible et permis.</p>
 <h3>Obstacles sous la route</h3>
-<p>Prévol fait la même vérification avec les obstacles de la base SIA (éoliennes, pylônes, antennes, cheminées…) situés à moins de 600 m de la trace, hors des 2 NM autour des aérodromes de la route. L'altitude mini est le sommet + 500 ft (SERA.5005 f) 2)), arrondie à la centaine supérieure.</p>
-<p>Les éoliennes distantes de moins de 1 500 m sont regroupées en un parc. Exemple : pour un parc dont le sommet est à 1 122 ft, l'altitude mini est de 1 700 ft ; une branche prévue à 1 500 ft est en conflit et le bouton propose « Monter à 1 700 ft ».</p>
+<p>Prévol fait la même vérification avec les obstacles de la base SIA (éoliennes, pylônes, antennes, cheminées…) situés à moins de 600 m de la trace, hors des 2 NM autour des aérodromes de la route. L'altitude mini est arrondie à la centaine supérieure. De jour, c'est le sommet + 500 ft (SERA.5005 f) 2)) hors agglomération ; en agglomération, la section « Survol d'agglomérations » compte 1 000 ft. De nuit, c'est le sommet + 1 500 ft, ou + 2 000 ft si la branche passe en zone montagneuse (FRA.5005 c) 5)).</p>
+<p>Les éoliennes distantes de moins de 1 500 m sont regroupées en un parc. Exemple de jour : pour un parc dont le sommet est à 1 122 ft, l'altitude mini est de 1 700 ft ; une branche prévue à 1 500 ft est en conflit et le bouton propose « Monter à 1 700 ft ». De nuit, en plaine, il faut 2 700 ft.</p>
 <p>Sur la carte, chaque conflit a son repère. Les repères d'agglomération et d'obstacle qui se touchent sont réunis sous un compteur : touchez-le pour les lister et monter d'un coup à la plus élevée de leurs altitudes mini.</p>
 <h3>Tracé de la route sur la carte</h3>
 <p>La route se trace en gris crayon, pour ne pas se confondre avec les zones R, P et D, qui sont rouges. Un cercle entoure le départ, chaque point tournant et l'arrivée. Une flèche par branche donne le sens du vol.</p>
@@ -661,7 +666,7 @@
 <details class="nt-detail"><summary>Tous les détails</summary>
 <h4>Ce qu'il contient</h4>
 <p>Le log A5 comprend le log de nav, les calculs de navigation, les performances et les terrains, et le centrage si l'avion est configuré. Au-delà de 9 tronçons, il se poursuit sur une page de suite. Le dossier joint les METAR et TAF bruts utilisés, les cartes WINTEM (une page par niveau) et les cartes VAC du départ, des étapes posées, de l'arrivée et du dégagement.</p>
-<p>La Z sécu de chaque tronçon, dégagement compris, est le point le plus haut du relief et des obstacles à ±5 NM de la branche, plus 1 000 ft de jour ou 1 500 ft de nuit, arrondi aux 500 ft supérieurs.</p>
+<p>La Z sécu de chaque tronçon, dégagement compris, est le point le plus haut du relief et des obstacles à ±5 NM de la branche, plus 1 000 ft de jour ou 1 500 ft de nuit (2 000 ft si la branche passe en zone montagneuse), arrondi aux 500 ft supérieurs.</p>
 <h4>Tuiles du dossier</h4>
 <p>Chaque tuile donne la raison de son état (« embarqué 30 L, requis 49,9 L », « durée du vol non renseignée »…). Tant que le bouton d'impression est grisé, la liste des rubriques à compléter s'affiche dessous.</p>
 <p>La tuile Météo suit les mêmes règles que le verdict : rouge en IMC ou quand la visibilité et les nuages ne sont pas transmis, orange en VMC limites ou quand le plafond n'est pas mesuré (<code>BKN///</code>, <code>OVC///</code>). Elle est orange aussi, avec « TAF à charger », tant que vous n'avez pas consulté le TAF du terrain ; Prévol le retient ensuite, même si vous revenez au METAR. Un plafond non mesuré ou un TAF à charger n'empêche pas d'imprimer le dossier en vol local. La tuile Perfs piste distingue « marge faible » (la distance majorée tient, avec peu de piste en plus) et « piste limitative » (la distance ne tient que sans la marge de sécurité). Elle est orange, avec « longueur de piste inconnue », quand Prévol n'a pas cette longueur, et le dossier reste imprimable en vol local.</p>
@@ -672,18 +677,20 @@
 <h4>Log de nav en vol</h4>
 <p>Le bouton du log de nav, sur la carte, rouvre le dernier dossier à la page du log à remplir. Pour refaire le même vol, le bouton à minuteur de la barre du haut efface, après confirmation, les heures de départ et d'arrivée, les HEA et les HRA. Le pilote, l'indicatif, les horomètres et les tracés au stylet sont conservés.</p>
 </details>
-<h3>Plan de vol d'un vol transfrontalier</h3>
-<p>Un vol qui franchit une frontière exige un plan de vol (SERA.4001), déposé au moins 60 min avant le départ (AIP France ENR 1.10). Prévol vous le rappelle et le prépare, à recopier dans SOFIA Briefing.</p>
+<h3>Plan de vol obligatoire : frontière ou nuit</h3>
+<p>Un vol qui franchit une frontière exige un plan de vol (SERA.4001), déposé au moins 60 min avant le départ (AIP France ENR 1.10). Un vol de nuit qui quitte les abords de l'aérodrome en exige un aussi, déposé au moins 30 min avant le départ s'il reste en France, 60 min dans les autres cas. Prévol vous le rappelle et le prépare, à recopier dans SOFIA Briefing.</p>
 <figure class="gd-capture">
 <img src="assets/guides/plan-de-vol-vfr/plan-de-vol-oaci.webp" width="616" height="736" loading="lazy" decoding="async" alt="Plan de vol OACI pré-rempli par Prévol pour Bâle-Mulhouse Liège">
 <figcaption>Le plan de vol OACI de Bâle-Mulhouse → Liège, prérempli par Prévol.</figcaption>
 </figure>
 <details class="nt-detail"><summary>Tous les détails</summary>
 <h4>Détection</h4>
-<p>Prévol vérifie si la route coupe une frontière publiée par le SIA (Belgique, Luxembourg, Allemagne, Suisse, Italie, Espagne, Andorre) ou si les terrains de la nav sont dans deux pays, comme pour Calais → Shoreham par la mer.</p>
-<p>Le calcul de navigation affiche alors l'encadré rouge « Plan de vol obligatoire » avec la frontière franchie, les minutes après le décollage et l'heure limite de dépôt si l'heure de départ est saisie. Un fanion rouge marque le passage sur la carte. Le Dossier de vol porte une case « Plan de vol déposé » et le log de nav PDF imprime « PLAN DE VOL OBLIGATOIRE » en rouge.</p>
+<p>Prévol vérifie si la route coupe une frontière publiée par le SIA (Belgique, Luxembourg, Allemagne, Suisse, Italie, Espagne, Andorre) ou si les terrains de la nav sont dans deux pays, comme pour Calais → Shoreham par la mer. De jour, un vol qui traverse les espaces de Jersey ou de Guernesey sans s'y poser, comme Lannion → Cherbourg, n'est pas signalé : vérifiez vous-même s'il exige un plan de vol. De nuit, Prévol reconnaît une sortie de France par la mer (limite extérieure de FIR ou CTR des îles Anglo-Normandes) ou un passage par la zone R 106 de Monaco, et porte le délai de dépôt à 60 min.</p>
+<p>De nuit, il signale aussi tout vol vers un autre terrain, et toute boucle dont un point est à 12 km ou plus du départ, ou qui part d'un repère libre. Le vol est de nuit si une partie, du départ à l'arrivée estimée, tombe dans la nuit aéronautique ; la réserve ne compte pas ici. Si vous cochez vous-même la case Nuit, tous les tronçons sont comptés de nuit. La décocher ne retire pas l'obligation si l'heure est de nuit. Une boucle qui reste à moins de 12 km est signalée aussi si elle sort d'une CTR publiée H24. Si elle sort d'une CTR qui n'est pas H24, ou passe dans une CTR voisine, une ligne d'information, sans encadré rouge, rappelle la règle dans le calcul de navigation et le Dossier de vol.</p>
+<p>Le calcul de navigation affiche alors l'encadré rouge « Plan de vol obligatoire ». Il donne la frontière franchie et les minutes après le décollage, ou « vol de nuit vers un autre terrain ou hors des abords », puis le délai de dépôt. Si l'heure de départ est saisie, il ajoute le jour et l'heure limites en UTC, par exemple « Dépôt au plus tard le 22/12 à 17h15Z, avant le premier départ ». S'il faut plusieurs plans de vol, cette limite est comptée avec le délai le plus long. Un fanion rouge marque le passage de la frontière sur la carte. Le Dossier de vol porte une case « Plan de vol déposé » et le log de nav PDF imprime « PLAN DE VOL OBLIGATOIRE » en rouge.</p>
 <h4>Préparer le plan de vol</h4>
 <p>Le bouton « Préparer le plan de vol » ouvre les cases 7 à 19 du formulaire OACI et le message à copier. Prévol remplit l'immatriculation, la vitesse, le niveau, la route, les terrains, la durée, le dégagement, la date, l'autonomie d'après le carburant embarqué et l'heure d'entrée dans la FIR de Bruxelles ou de Suisse. Les équipements, le nombre de personnes à bord et le type de la plupart des avions sont à saisir ; ils sont gardés pour chaque avion. Chaque posé complet demande son propre plan de vol.</p>
+<p>L'heure de départ saisie dans le calcul est reprise pour le premier tronçon ; saisissez celle des suivants. En dessous, le champ « Jour du départ » fixe la date du plan de vol. S'il affiche « à compléter », choisissez le jour.</p>
 <p>Prévol ne dépose rien. Le dépôt se fait dans SOFIA Briefing (compte obligatoire) ou auprès du BNIA de Bordeaux. Pensez à clôturer le plan de vol dès l'arrivée.</p>
 </details>
 <h3>Partage par lien</h3>
@@ -885,6 +892,7 @@
 </table>
 <h3>VFR de nuit</h3>
 <p>En France, le VFR de nuit demande la qualification VFR de nuit, 5 km de visibilité et 1 500 ft de plafond. Il n'est pas autorisé dans tous les pays européens : vérifiez l'AIP du pays avant une nav de nuit à l'étranger.</p>
+<p>Hors itinéraire publié et au-delà des abords d'un aérodrome (la CTR, ou 12 km sans CTR), la hauteur minimale est de 1 500 ft au-dessus du point le plus haut à 8 km, 2 000 ft en zone montagneuse (FRA.5005 c) 5)). Un vol qui quitte les abords exige aussi un plan de vol (SERA.4001). Prévol contrôle les deux dans le calcul de navigation.</p>
 
 <h2 id="exemples">Exemples pratiques</h2>
 <div class="nt-chapo"><p>Cinq messages, du CAVOK à l'orage, et la décision qui en découle. Les catégories suivent le tableau <a href="#minima-vfr">Minima recommandés</a>.</p>

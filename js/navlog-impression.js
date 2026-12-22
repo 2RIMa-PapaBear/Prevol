@@ -1,7 +1,7 @@
 import { state, fetchAvecRelais, memoGet, parseMetarQnhOat, parseWindGroupToKt } from './core.js';
 import { signalerModuleIndisponible, chargerModule } from './bandeaux.js';
 import { getAirportByICAO } from './terrains.js';
-import { _wpDisplayName, _legMainFreq, _departPlanMs, _departPourPdf, _legProfile } from './planificateur-outils.js';
+import { _wpDisplayName, _legMainFreq, _departPlanMs, _departPourPdf } from './planificateur-outils.js';
 import { getActiveAircraft } from './aircraft-fleet.js';
 import { getActiveRunwayNameForIcao, texteVentPiste, evaluateTakeoffFromRaw, evaluateLandingFromRaw, evaluateLandingAtDestination, fetchTafWithFallback, getAircraftRef, stopoverIcaos, ftToMNeed, ftToMAvail, longueurDispoM } from './takeoff-performance.js';
 import { takeoffProfileSvg, landingProfileSvg, svgForPrint } from './takeoff-profile.js';
@@ -11,9 +11,8 @@ import { getLastMetarObsMs } from './data-age.js';
 import { getLastNotamFetchTs } from './notam.js';
 import { getSelectedNotams, getCurrentNotams } from './notam.js';
 import { computeWb, resolveLoads, stopBurnsL, carburantAuxiliaireL } from './wb-core.js';
-import { nightCoverRows, greatCircleDistanceNm, computeLocalFuelDevis, localFlightIsNight, heureDuVolMs, navLogLegs, routeTitleCodes, legMapLabel } from './flight-planner.js';
-import { profileLengthKm } from './route-elevation.js';
-import { donneesLogNav } from './navlog-donnees.js';
+import { nightCoverRows, computeLocalFuelDevis, localFlightIsNight, heureDuVolMs, navLogLegs, routeTitleCodes, legMapLabel } from './flight-planner.js';
+import { donneesLogNav, profilLogNav } from './navlog-donnees.js';
 import { getActiveRunwaySurfaceInfo, isSoftSurface } from './runway-surface.js';
 import { getEnRouteAlternates, degagementPdf } from './alternates.js';
 import { getDeclinationForIcao } from './magvar.js';
@@ -164,7 +163,6 @@ async function _generateNavLogPdfInto({ file = false, local = false } = {}) {
         ? { dir: windDir === 'VRB' ? null : windDir, speed: windKt }
         : null;
     const runway = getActiveRunwayNameForIcao(fromIcao, rwyWind, decl) || '';
-    const prof = plan.elevationProfile;
     const FT_TO_M = ft => ftToMNeed(ft);
     const FT_TO_M_DISPO = ft => ftToMAvail(ft);
     const isFr3 = state.lang === 'fr';
@@ -252,30 +250,7 @@ async function _generateNavLogPdfInto({ file = false, local = false } = {}) {
             profilePng: await _profilePng(landingProfileSvg(l, isFr3, PROFILE_PRINT_W)),
         };
     }
-    let profile = null;
-    if (prof?.points?.length) {
-        profile = {
-            fromIcao, toIcao,
-            distTotalKm: Math.round(profileLengthKm(prof.points)),
-            minFt: prof.minFt, maxFt: prof.maxFt,
-            cruiseAltFt: stash.alt ?? plan.cruiseAltFt,
-            legProfile: _legProfile(plan),
-            points: prof.points.map(pt => ({ frac: pt.frac, elevFt: pt.elevFt })),
-            waypoints: (isMulti && plan.waypoints?.length > 2)
-                ? plan.waypoints.slice(1, -1).map(w => {
-                    let frac = null, bestD = Infinity;
-                    for (const pt of prof.points) {
-                        if (pt.lat == null || pt.lon == null) continue;
-                        const d = greatCircleDistanceNm(pt.lat, pt.lon, w.lat, w.lon);
-                        if (d < bestD) { bestD = d; frac = pt.frac; }
-                    }
-                    return { icao: w.icao, name: _wpDisplayName(w.icao), frac };
-                }).filter(w => w.frac != null)
-                : [],
-            routeAirspaces: plan.routeAirspaces ?? null,
-            espacesIncomplets: !!plan.espacesAeriensIncomplets,
-        };
-    }
+    const profile = profilLogNav(plan, { alt: stash.alt, fromIcao, toIcao, nomPoint: _wpDisplayName });
     const routePts = local
         ? [plan.from]
         : (isMulti && plan.waypoints?.length)
@@ -312,7 +287,7 @@ async function _generateNavLogPdfInto({ file = false, local = false } = {}) {
         };
     }
 
-    // Frontière franchie : la ligne « Plan de vol ATS » du log devient « PLAN DE VOL OBLIGATOIRE » (SERA.4001 b) 6)).
+    // Plan de vol obligatoire, frontière ou nuit (SERA.4001 b) 5) et 6)).
     const pdv = local ? null : await chargerModule('./frontieres-ui.js')
         .then(m => m.plandeVolPourPdf(state._lastNavPlan?.plan)).catch(() => null);
     const doc = drawNavLogPdf(window.jspdf.jsPDF, {
@@ -553,14 +528,14 @@ function _confirmNavLogPdf(isFr, { file = false, local = false, fuelShort = null
             ['fuel', '<b>Fuel on board</b> — cross-check against the gauge before the flight'],
         ]) : (isFr ? [
             ['compass', '<b>Caps (RM/CM) et dérive</b> — recalculés avec le vent <i>estimé</i> au moment du calcul, pas le vent réel'],
-            ['mountain', '<b>Altitudes</b> — Z sécu (bande ±5 NM : relief et obstacles + 1000 ft) et altitude retenue, à confronter au relief réel et aux zones réglementées'],
+            ['mountain', '<b>Altitudes</b> — Z sécu (bande ±5 NM : relief et obstacles + 1 000 ft de jour, 1 500 ft de nuit, 2 000 ft de nuit en montagne) et altitude retenue, à confronter au relief réel et aux zones réglementées'],
             ['clock', '<b>Temps de vol (Tsv/Tav) et vitesse sol</b> — dépendants du vent réel rencontré'],
             ['fuel', '<b>Carburant</b> — trajet et réserve à recouper avec le POH de l\'avion et la consommation réelle'],
             ['radio', '<b>Fréquences et piste en service</b> — à confirmer sur une carte VAC / NOTAM à jour'],
             ['gauge', '<b>QNH et vent de départ</b> — METAR capturé à l\'instant de la génération, souvent périmé au décollage'],
         ] : [
             ['compass', '<b>Headings (MH/CH) and drift</b> — computed with the <i>estimated</i> wind at calculation time, not the actual wind'],
-            ['mountain', '<b>Altitudes</b> — MSA (±5 NM band: terrain and obstacles + 1000 ft) and chosen level, to be checked against actual terrain and restricted areas'],
+            ['mountain', '<b>Altitudes</b> — MSA (±5 NM band: terrain and obstacles + 1,000 ft by day, 1,500 ft at night, 2,000 ft at night in mountainous areas) and chosen level, to be checked against actual terrain and restricted areas'],
             ['clock', '<b>ETE and ground speed</b> — depend on the actual wind encountered'],
             ['fuel', '<b>Fuel</b> — trip and reserve to be cross-checked against the aircraft POH and actual consumption'],
             ['radio', '<b>Frequencies and runway in use</b> — confirm against an up-to-date VAC chart / NOTAM'],

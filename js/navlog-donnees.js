@@ -1,5 +1,10 @@
 import { navLogLegs, routeTitleCodes, meanGroundSpeedKt, RESERVES } from './flight-planner.js';
+import { distanceNm } from './geo.js';
+import { _legProfile } from './planificateur-outils.js';
+import { profileLengthKm } from './route-elevation.js';
 import { texteVolsMilitaires } from './vols-militaires-bas.js';
+import { messagesNuit } from './marge-nuit.js';
+import { I18N } from './core.js';
 
 const _deg3 = v => (Number.isFinite(v) ? String(Math.round(v) % 360).padStart(3, '0') : '');
 
@@ -11,6 +16,33 @@ export function dureeLog(min) {
 
 export function frequenceLog(f) {
     return f ? `${f.freq.toFixed(3)}${f.type ? ' ' + f.type : ''}` : '';
+}
+
+export function profilLogNav(plan, { alt = null, fromIcao, toIcao, nomPoint = (c) => c }) {
+    const prof = plan.elevationProfile;
+    if (!prof?.points?.length) return null;
+    const fracDe = (w) => {
+        let frac = null, bestD = Infinity;
+        for (const pt of prof.points) {
+            if (pt.lat == null || pt.lon == null) continue;
+            const d = distanceNm(pt.lat, pt.lon, w.lat, w.lon);
+            if (d < bestD) { bestD = d; frac = pt.frac; }
+        }
+        return frac;
+    };
+    return {
+        fromIcao, toIcao,
+        distTotalKm: Math.round(profileLengthKm(prof.points)),
+        minFt: prof.minFt, maxFt: prof.maxFt,
+        cruiseAltFt: alt ?? plan.cruiseAltFt,
+        legProfile: _legProfile(plan),
+        points: prof.points.map(pt => ({ frac: pt.frac, elevFt: pt.elevFt })),
+        waypoints: (plan.legs?.length && plan.waypoints?.length > 2)
+            ? plan.waypoints.slice(1, -1).map((w, i) => ({ icao: w.icao, name: nomPoint(w.icao), frac: prof.finsBranches?.[i] ?? fracDe(w) })).filter(w => w.frac != null)
+            : [],
+        routeAirspaces: plan.routeAirspaces ?? null,
+        espacesIncomplets: !!plan.espacesAeriensIncomplets,
+    };
 }
 
 export function donneesLogNav(plan, {
@@ -73,6 +105,8 @@ export function donneesLogNav(plan, {
             divIcao: fuel.diversion?.icao || null,
             divDistNm: fuel.diversion?.distNm ?? null,
             divTimeMin: fuel.diversion?.timeMin ?? null,
+            divObstaclesInconnus: !!fuel.diversion?.obstaclesInconnus,
+            divReliefInconnu: !Number.isFinite(fuel.diversion?.terrainMaxFt),
         },
         clearance: plan.clearance ? {
             maxFt: plan.elevationProfile?.maxFt ?? '',
@@ -80,7 +114,9 @@ export function donneesLogNav(plan, {
             clearanceRegFt: plan.clearanceRegFt ?? 1000,
             clearanceLegalFt: plan.clearanceLegalFt ?? 500,
             belowTerrain: !!plan.clearance.belowTerrain,
+            rayonKm: plan.clearance.rayonKm ?? null,
         } : null,
+        nuit: messagesNuit(plan, I18N[isFr ? 'fr' : 'en'], isFr, nomPoint),
         volsMilitaires: plan.volsMilitaires ? texteVolsMilitaires(plan, isFr) : null,
         isMultiLeg: isMulti,
         legs: navLegs.map(r => ({

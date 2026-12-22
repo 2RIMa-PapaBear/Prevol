@@ -62,7 +62,7 @@ test('nearestEcheance + temsiTargetMs : mise en avant intelligente', () => {
     ok(t1 >= avant + 3600000 && t1 <= apres + 3600000, 'sans plan : now + 1 h (bornes mesurées, sans tolérance arbitraire)');
 });
 
-test('Audit 06/12, P2-8 : échéance TEMSI mise en avant comptée depuis le départ prévu, pas depuis l’ouverture des cartes', async () => {
+test('Audit 06/12, P2-8 [R122] : échéance TEMSI mise en avant comptée depuis le départ prévu, pas depuis l’ouverture des cartes', async () => {
     const { state } = await import('../js/core.js');
     const avant = { p: state.planDepartHour, h: state.manualTargetHour, l: state.lastParsed, n: state._lastNavPlan };
     try {

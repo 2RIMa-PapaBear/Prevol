@@ -102,7 +102,12 @@ test('relais /vent : station hors liste refusée, secret absent signalé, origin
     } finally { x.fin(); }
 });
 
-test('mesure utilisable : terrain demandé, sans METAR propre, 30 min au plus', () => {
+test('Décision pilote 22/12/2026 [R161] : mesure utilisable : terrain demandé, sans METAR propre, 30 min au plus ; 5 km, 10 km et 100 m', () => {
+    const titre = (km, dAltM) => V.titreVent({ km, dAltM }, I18N.fr, 'fr');
+    assert.equal(titre(5, 100), 'Vent mesuré à 5 km');
+    assert.equal(titre(5, 101), 'Vent aux environs, à 5 km');
+    assert.equal(titre(5.1, 0), 'Vent aux environs, à 5,1 km');
+    assert.deepEqual([S.RAYON_KM, S.ECART_ALTITUDE_MAX_M], [10, 100]);
     assert.equal(V.ventUtilisable(VENT, 'LFEQ', 'LFRV', T), true);
     assert.equal(V.ventUtilisable(VENT, 'LFEQ', 'LFEQ', T), false);
     assert.equal(V.ventUtilisable(VENT, 'LFED', 'LFRV', T), false);

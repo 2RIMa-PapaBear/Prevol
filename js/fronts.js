@@ -8,7 +8,7 @@ const RELAY_FRONTS = 'https://meteo-relais.papabear56.workers.dev/fronts';
 // plus que si le relais ne répond pas (audit du 06/12/2026).
 export const IMG_TTL_MS = 3600 * 1000;
 const LIST_TTL_MS = 10 * 60 * 1000;
-const LISTE_PERIMEE_MS = 24 * 3600 * 1000;
+export const LISTE_PERIMEE_MS = 24 * 3600 * 1000;
 export function noteFronts(source, isFr) {
     if (source === 'DWD') return isFr
         ? 'AEROWEB injoignable : analyse des fronts du Deutscher Wetterdienst (DWD, CC BY 4.0) en secours, sans prévision. Heures UTC et locale.'

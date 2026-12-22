@@ -361,12 +361,12 @@ t2('Estimation Prévol : épaisseur en air stable (cas réel LFPN-LFRM, CAPE 10 
     assertB.deepEqual([...new Set(r.familles.values())], ['couche']);
     assertB.equal(r.cb, false);
 });
-t2('Estimation Prévol : CAPE de 200 J/kg ou averses de 0,1 mm : développement sur tous les niveaux', () => {
+test('Estimation Prévol [R48] : CAPE de 200 J/kg ou averses de 0,1 mm : développement sur tous les niveaux', () => {
     assertB.equal(familleColonne({ levels: niveaux(20), cape: 199 }).familles.get(1000), 'couche');
     assertB.equal(familleColonne({ levels: niveaux(20), cape: 200 }).familles.get(1000), 'developpement');
     assertB.equal(familleColonne({ levels: niveaux(20), showersMm: 0.1 }).familles.get(1000), 'developpement');
 });
-t2('Estimation Prévol : CB possible sur code orage, ou CAPE de 1000 J/kg avec 3 niveaux couverts', () => {
+test('Estimation Prévol [R47] : CB possible sur code orage, ou CAPE de 1000 J/kg avec 3 niveaux couverts', () => {
     for (const weatherCode of [95, 96, 97, 99]) assertB.equal(familleColonne({ levels: niveaux(10), weatherCode }).cb, true);
     assertB.equal(familleColonne({ levels: niveaux(40, 40, 40), cape: 1000 }).cb, true);
     assertB.equal(familleColonne({ levels: niveaux(40, 40, 40), cape: 999 }).cb, false);

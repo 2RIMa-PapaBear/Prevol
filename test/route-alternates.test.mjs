@@ -256,6 +256,12 @@ test('_nearDestination : dégagement cherché autour de l\'arrivée, jamais prè
     ok(r.every(c => c.distArrNm <= DEGAGEMENT_RAYON_NM));
 });
 
+test('Estimation Prévol [R190] : METAR emprunté à une station à 24 NM, terrain écarté à 26 NM', () => {
+    const emprunt = nm => _attachMetars([{ code: '', name: 'TERRAIN', lat: 48.97 + nm / 60, lon: 2.44, offsetNm: 1, side: 1 }], METARS, POOL);
+    assert.deepEqual(emprunt(24).map(r => [r.metarFrom, r.metarDistNm]), [['LFPB', 24]]);
+    assert.deepEqual(emprunt(26), []);
+});
+
 test('METAR emprunté : une station à plus de 25 NM ne représente plus le terrain, candidat écarté', () => {
     // Terrain à ~60 NM de LFPB et ~75 NM de LFRM : aucun METAR représentatif.
     const rows = _attachMetars([{ code: '', name: 'LOIN', lat: 48.97, lon: 3.95, offsetNm: 1, side: 1 }], METARS, POOL);

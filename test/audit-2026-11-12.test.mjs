@@ -37,7 +37,7 @@ const etat = (raw) => {
 const metar = (wx, station = 'LFRV') => `${station} 121000Z 24010KT 5000 ${wx} BKN020 12/10 Q1010`;
 
 describe('R91 · état de la piste lu dans le message (inspection du 12/11)', () => {
-    test('R91 inspection 12/11 : codes composés TSRA, RASN, SHSN, TSGR, +DZRA → contaminée', () => {
+    test('[R91] inspection 12/11 : codes composés TSRA, RASN, SHSN, TSGR, +DZRA → contaminée', () => {
         for (const wx of ['TSRA', 'RASN', 'SHSN', 'TSGR', '+DZRA', '-FZDZ', 'VCTS']) assert.equal(etat(metar(wx)), 'contaminée', wx);
     });
     test('R91 inspection 12/11 : -RADZ, RERA, BR → mouillée ; brouillard seul → sèche', () => {
@@ -54,7 +54,7 @@ describe('R91 · état de la piste lu dans le message (inspection du 12/11)', ()
         assert.equal(etat('LFRV 121000Z 24010KT 9999 SCT040 18/12 Q1013 GRN'), 'sèche');
         assert.equal(etat('LFRV 121000Z 24010KT 9999 SCT040 18/12 Q1013 RMK SN'), 'sèche');
     });
-    test('R114 : TAF, un phénomène d’un groupe TEMPO compte pendant le TEMPO, pas en dehors', () => {
+    test('[R114] : TAF, un phénomène d’un groupe TEMPO compte pendant le TEMPO, pas en dehors', () => {
         const taf = engine.analyserTAF('TAF LFRV 121100Z 1212/1312 24010KT 9999 BKN020 TEMPO 1214/1218 4000 SHRA');
         const lu = (h) => { const r = tp._detectWetFromMetar(taf, h); return r.contaminated ? 'contaminée' : r.wet ? 'mouillée' : 'sèche'; };
         assert.equal(lu(15), 'contaminée');
@@ -91,7 +91,7 @@ describe('R93 · altitude vraie alimentée par le METAR du départ (audit 23/10,
         assert.equal(engine.analyserTAF('TAF LFRV 121100Z 1212/1312 24010KT 9999 BKN020').raw,
             'LFRV 121100Z 1212/1312 24010KT 9999 BKN020');
     });
-    test('R93 inspection 12/11 : QNH 995 et 2 °C lus au départ → la marge au relief perd de la hauteur', () => {
+    test('[R93] inspection 12/11 : QNH 995 et 2 °C lus au départ → la marge au relief perd de la hauteur', () => {
         try {
             core.state.lastParsed = engine.analyserMETAR('LFRV 121000Z 24010KT 9999 FEW030 02/01 Q0995');
             core.state.requestedIcao = 'LFRV';
@@ -133,7 +133,7 @@ describe('R92 · longueur de piste hors distances déclarées (inspection du 12/
         assert.deepEqual([decl('KZZA', '18').tora, decl('KZZA', '18').lengthBasis], [457, 'piste']);
         assert.deepEqual([decl('KZZA', '09').tora, decl('KZZA', '09').lengthBasis], [914, 'piste']);
     });
-    test('R92 inspection 12/11 : piste absente de la base → la plus courte piste connue du terrain', () => {
+    test('[R92] inspection 12/11 : piste absente de la base → la plus courte piste connue du terrain', () => {
         const d = decl('KZZA', '05');
         assert.deepEqual([d.tora, d.lda, d.lengthBasis], [457, 457, 'courte']);
     });

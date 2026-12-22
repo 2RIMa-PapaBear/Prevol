@@ -30,7 +30,7 @@ describe('GEN 1.7 § 16.9.2.1 : triangles IFR hors espace contrôlé', () => {
         for (const [icao, qfu] of Object.entries(CHOIX_PILOTE)) assert.equal(parIcao.get(icao)?.qfu, qfu, icao);
     });
 
-    test('GEN 1.7 § 16.9.2.1 : triangle dessiné à 6 NM du seuil, base de 1,2 NM', () => {
+    test('GEN 1.7 § 16.9.2.1 [R145] : triangle dessiné à 6 NM du seuil, base de 1,2 NM', () => {
         const it = parIcao.get('LFRV');
         const [s, g, d] = triangleIfrPoints(it);
         assert.deepEqual(s, it.sommet);
@@ -87,10 +87,12 @@ describe('Légende SCAN OACI 2026 : espaces contrôlés', () => {
         assert.equal(styleEspaceControle('TMA', '').bande, undefined);
     });
 
-    test('Légende SCAN OACI 2026 : TMA et CTA de plancher ≥ FL 115 ou ≥ 3000 ft ASFC non représentées', () => {
+    test('Légende SCAN OACI 2026 [R146] : TMA et CTA de plancher ≥ FL 115 ou ≥ 3000 ft ASFC non représentées', () => {
         assert.equal(espaceControleNonRepresente('TMA', { value: 115, unit: 6 }), true);
+        assert.equal(espaceControleNonRepresente('TMA', { value: 114, unit: 6 }), false);
         assert.equal(espaceControleNonRepresente('TMA', { value: 105, unit: 6 }), false);
         assert.equal(espaceControleNonRepresente('CTA', { value: 3500, unit: 1, ref: 'ASFC' }), false, '3500 ASFC sous le FL 115 en plaine : représentée');
+        assert.equal(espaceControleNonRepresente('CTA', { value: 11499, unit: 1, ref: 'ASFC' }), false);
         assert.equal(espaceControleNonRepresente('CTA', { value: 11500, unit: 1, ref: 'ASFC' }), true);
         assert.equal(espaceControleNonRepresente('TMA', { value: 3000, unit: 1 }), false, '3000 ft AMSL représentée');
         for (const k of ['RESTRICTED', 'DANGER', 'PROHIBITED', 'CTR', 'SIV', 'LTA']) {

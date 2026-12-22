@@ -61,7 +61,7 @@ function monter(base, servir, src = poserEmpreintes(SRC, nouveau)) {
 }
 const servirNouveau = (f) => (f === '' || f === 'index.html' ? page(VERSION) : nouveau(f));
 
-describe('Mise à jour : fichiers d’une seule version (R175)', () => {
+describe('Mise à jour : fichiers d’une seule version [R175]', () => {
     for (const base of ['https://ex.test/', 'https://ex.test/test/']) {
         test(`tous les fichiers à jour : installation réussie (${base})`, async () => {
             const sw = monter(base, servirNouveau);

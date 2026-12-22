@@ -4,7 +4,10 @@ import assert from 'node:assert/strict';
 const { evaluateVmc, getFlightCategory, I18N } = await import('../js/core.js');
 
 describe('P3-A · règles et libellés météo (audit 07/11)', () => {
-    test('SERA.5001 : audit 07/11, R-14 : hors espace contrôlé, 5 km au-dessus de 3 000 ft AMSL', () => {
+    test('SERA.5001 [R73] : audit 07/11, R-14 : hors espace contrôlé, 5 km au-dessus de 3 000 ft AMSL', () => {
+        const a3km = (altFt, groundFt) => evaluateVmc({ controlled: false, visiM: 3000, ceilingFt: 99999, altFt, groundFt }).vmc;
+        assert.deepEqual([a3km(3000), a3km(3001)], ['VMC', 'IMC']);
+        assert.deepEqual([a3km(3500, 2500), a3km(3501, 2500)], ['VMC', 'IMC'], '1 000 ft au-dessus du sol');
         assert.equal(evaluateVmc({ controlled: false, visiM: 3000, ceilingFt: 99999, altFt: 2500 }).vmc, 'VMC');
         assert.equal(evaluateVmc({ controlled: false, visiM: 3000, ceilingFt: 99999, altFt: 3500 }).vmc, 'IMC');
         assert.equal(evaluateVmc({ controlled: false, visiM: 5000, ceilingFt: 99999, altFt: 3500 }).vmc, 'VMC');
@@ -39,13 +42,15 @@ describe('P3-B · calculs, suite (audit 07/11)', () => {
         assert.equal(climbExtraFuelL({ cruiseAltFt: 3500, depElevFt: 500, climbFpm: 600, climbBurnLph: 30, fuelBurnLph: 18 }), 1);
         assert.equal(climbExtraFuelL({ cruiseAltFt: 3500, depElevFt: 500, fuelBurnLph: 18 }), 0);
     });
-    test('Audit 07/11, C-12 : carburant au litre supérieur (0,1 L), temps à la minute supérieure', async () => {
+    test('Audit 07/11, C-12 [R76] : carburant au litre supérieur (0,1 L), temps à la minute supérieure', async () => {
         const { ceil1, ceilMin, computeFuel } = await import('../js/flight-planner.js');
         assert.equal(ceil1(11.51), 11.6);
         assert.equal(ceil1(11.5), 11.5);
         assert.equal(ceilMin(18.01), 19);
         const f = computeFuel(30, 25, 30, 15);
         assert.equal(f.totalL, ceil1((30 + 30 + 15) / 60 * 25));
+        const { ftToMNeed, ftToMAvail } = await import('../js/takeoff-performance.js');
+        assert.deepEqual([ftToMNeed(100), ftToMAvail(100)], [31, 30], '100 ft = 30,48 m');
     });
     test('Audit 07/11, C-12 : distances nécessaires au plafond, disponibles au plancher', async () => {
         const { ftToMNeed, ftToMAvail } = await import('../js/takeoff-performance.js');

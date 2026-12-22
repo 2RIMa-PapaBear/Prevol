@@ -99,17 +99,17 @@ export async function chargerObstacles() {
     return liste;
 }
 
-// legs : [{ from, to, altFt }] — renvoie par branche les groupes d'obstacles et leur altitude mini (sommet + 500 ft)
+// legs : [{ from, to, altFt, margeFt }] — renvoie par branche les groupes d'obstacles et leur altitude mini (sommet + marge, 500 ft par défaut)
 export async function evaluerObstacles(legs, { exclusions = [], load = chargerObstacles } = {}) {
     if (!legs.length) return { legs: [], conflits: [] };
     const obstacles = await load();
     const out = legs.map((l, idx) => {
         const groupes = grouperObstacles(obstaclesPresSegment(l.from, l.to, obstacles, { exclusions }));
         for (const g of groupes) {
-            g.altMiniFt = altitudeMiniObstacleFt(g.topFt);
+            g.altMiniFt = altitudeMiniObstacleFt(g.topFt, l.margeFt);
             g.conflit = Number.isFinite(l.altFt) && l.altFt < g.altMiniFt;
         }
-        return { idx, from: l.from, to: l.to, altFt: l.altFt, groupes };
+        return { idx, from: l.from, to: l.to, altFt: l.altFt, margeFt: l.margeFt ?? MARGE_OBSTACLE_FT, groupes };
     });
     const conflits = out.flatMap(l => l.groupes.filter(g => g.conflit).map(g => ({ ...g, legIdx: l.idx, leg: l })));
     return { legs: out, conflits, basePerimee: obstacles.perimee === true };
@@ -117,7 +117,7 @@ export async function evaluerObstacles(legs, { exclusions = [], load = chargerOb
 
 let _memo = { key: null, promise: null };
 export function evaluerObstaclesMemo(legs, opts = {}) {
-    const key = JSON.stringify([legs.map(l => [l.from.lat, l.from.lon, l.to.lat, l.to.lon, l.altFt]), opts.exclusions]);
+    const key = JSON.stringify([legs.map(l => [l.from.lat, l.from.lon, l.to.lat, l.to.lon, l.altFt, l.margeFt]), opts.exclusions]);
     if (_memo.key !== key) {
         const promise = evaluerObstacles(legs, opts);
         _memo = { key, promise };

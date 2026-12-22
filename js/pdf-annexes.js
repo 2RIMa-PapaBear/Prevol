@@ -132,8 +132,9 @@ export function drawFileCover(doc, d) {
         }
         doc.setFont('helvetica', 'normal'); doc.setFontSize(8);
         doc.setTextColor(51, 65, 85);
-        doc.text(r.detail || '', M + 13, y + 10);
-        y += 17;
+        const { lines } = _ajuste(doc, r.detail || '', W - 2 * M - 13, 8, 8, 2);
+        lines.forEach((l, i) => doc.text(l, M + 13, y + 10 + i * 9.5));
+        y += 17 + (lines.length - 1) * 9.5;
         doc.setDrawColor(...LINE); doc.setLineWidth(0.3);
         doc.line(M, y, W - M, y);
         y += 10;

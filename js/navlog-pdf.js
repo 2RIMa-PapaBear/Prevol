@@ -1,4 +1,5 @@
 import { PAGE, INK, MUTED, LINE, DARK, BANDL, GREEN_BG, GREEN_INK, GREEN_BD, RED, BLUE, TEAL, AMBER, GREEN, REDTX, CAT_PRINT, SZ, COLS, ROW_H, N_ROWS, typographieFr, entetePage, _setInk, _wrap, _trunc, _ajuste, _footer, _cell, _section, _alertBanner, legPdfLabel, fiftyCell } from './pdf-commun.js';
+import { I18N } from './core.js';
 import { _drawProfileImage, _drawTakeoffProfile, _drawLandingProfile, _drawCentroPage, _drawElevationChart } from './pdf-graphiques.js';
 export { drawNotamAnnex, vacPaysage, drawVacPages, drawFileCover, _metarSummary, drawWeatherPage, sigwxPageSpecs, sigwxManquantes, drawSigwxAbsence, drawSigwxPages } from './pdf-annexes.js';
 export { typographieFr, entetePage, legPdfLabel, fiftyCell };
@@ -250,7 +251,7 @@ export function drawNavLogPdf(jsPDFCtor, d) {
     });
     const FPL_LINES = fr
         ? [
-            // AIP France ENR 1.10 et FRA.4001 : 30 min en VFR intérieur, 60 min pour un vol qui franchit une frontière (R137).
+            // FRA.4001 d) : 30 min en VFR intérieur ; SERA.4001 d) 3) : 60 min pour un vol qui franchit une frontière (R137).
             ['Plan de vol ATS : ', 'dépôt au moins 30 min avant le départ en VFR intérieur · 60 min si le vol franchit une frontière'],
             ['Clôture obligatoire : ', 'compte rendu d\u2019arrivée dès l\u2019atterrissage — sinon déclenchement des recherches'],
         ]
@@ -258,18 +259,19 @@ export function drawNavLogPdf(jsPDFCtor, d) {
             ['ATS flight plan: ', 'file at least 30 min before departure for domestic VFR · 60 min if the flight crosses a border'],
             ['Mandatory closure: ', 'arrival report right after landing — otherwise search and rescue'],
         ];
-    // Vol transfrontalier (js/frontieres.js) : la première ligne passe en rouge, avec la frontière franchie.
-    if (d.pdv) FPL_LINES[0] = [d.pdv.lead, d.pdv.suite, true];
+    if (d.pdv) FPL_LINES[0] = [d.pdv.lead, d.pdv.suite.map(s => s.replace(/→/g, '-')), true];
     FPL_LINES.forEach(([lead, rest, alerte], i) => {
-        const yLine = [158, 166.6][i];
+        const yLine = (d.pdv ? [155, 168.2] : [158, 166.6])[i];
         let x = 17.9;
         doc.setFont('helvetica', 'bold'); doc.setFontSize(7); _setInk(doc, alerte ? RED : GREEN_INK);
         doc.text(lead, x, yLine);
         x += doc.getTextWidth(lead) + 1.5;
         doc.setFont('helvetica', 'normal');
         // Bord utile de la bande : 3 pt avant son cadre (402,7 pt).
-        const { lines } = _ajuste(doc, rest, 399.7 - x, 7, 5.5);
-        doc.text(lines[0], x, yLine);
+        [rest].flat().forEach((texte, j) => {
+            const { lines } = _ajuste(doc, texte, 399.7 - x, 7, 5.5);
+            doc.text(lines[0], x, yLine + j * 6.6);
+        });
     });
     doc.setFont('helvetica', 'bold'); doc.setFontSize(SZ.title); _setInk(doc, INK);
     doc.text(fr ? 'Notes :' : 'Notes:', 18.2, 177.9);
@@ -430,16 +432,18 @@ function _drawCalcPage(doc, c) {
         cell(L + 3 * (fw + 7), y, fw, 29, fr ? 'Total requis' : 'Total req.', `${c.fuel?.totalL ?? '—'} L`, { color: BLUE, size: 12 });
     }
     y += 33;
+    if (c.fuel?.divObstaclesInconnus) y = _alertBanner(doc, L, R, W, y, false, I18N[fr ? 'fr' : 'en'][c.fuel.divReliefInconnu ? 'degReliefInconnu' : 'degObstaclesInconnus'].replace('{icao}', c.fuel.divIcao)) - 2;
     const cl = c.clearance;
+    const nuit = c.nuit ?? [];
     if (cl) {
         const clColor = cl.level === 'danger' ? REDTX : (cl.level === 'caution' ? AMBER : GREEN);
         const cw = (W - 16) / 2;
         y = section(null, y);
         cell(L, y, cw, 29, fr ? 'Altitude max sol' : 'Max terrain', `${cl.maxFt ?? '—'} ft`);
-        cell(L + cw + 16, y, cw, 29, fr ? 'Marge mini' : 'Min clearance',
+        cell(L + cw + 16, y, cw, 29, (fr ? 'Marge mini' : 'Min clearance') + (cl.rayonKm ? ` (${cl.rayonKm} km)` : ''),
              `${(cl.minClearanceFt ?? 0) >= 0 ? '+' : ''}${cl.minClearanceFt ?? '—'} ft`, { color: clColor });
         y += 33;
-        if (cl.level !== 'ok') {
+        if (cl.level !== 'ok' && !nuit.length) {
             const danger = cl.level === 'danger';
             const reg = cl.clearanceRegFt ?? 1000;
             const legal = cl.clearanceLegalFt ?? 500;
@@ -451,6 +455,9 @@ function _drawCalcPage(doc, c) {
                     : (fr ? `Marge de franchissement réduite (< ${reg} ft conseillés)` : `Reduced terrain clearance (< ${reg} ft advised)`)) - 2;
         }
     }
+    for (const m of nuit.filter(m => m.niveau !== 'info')) y = _alertBanner(doc, L, R, W, y, m.niveau === 'danger', m.texte) - 2;
+    const consignes = nuit.filter(m => m.niveau === 'info').map(m => m.texte).join(' ');
+    if (consignes) y = _alertBanner(doc, L, R, W, y, false, consignes, true) - 2;
     if (c.volsMilitaires) y = _alertBanner(doc, L, R, W, y, false, c.volsMilitaires) - 2;
     const allLegs = (c.isMultiLeg && Array.isArray(c.legs)) ? c.legs : [];
     if (allLegs.length) {
@@ -468,10 +475,11 @@ function _drawCalcPage(doc, c) {
         doc.setDrawColor(...LINE); doc.setLineWidth(0.5);
         doc.line(L, headBot, R, headBot);
         const FOOT_TOP = FRAME_BOT - 24;
-        const capacity = Math.max(10, Math.floor((FOOT_TOP - headBot) / 13.5) - 1);
+        const place = FOOT_TOP - headBot;
+        const capacity = Math.max(1, Math.floor(place / 13.5) - 1, Math.min(10, Math.floor(place / 10) - 1));
         const hasMore = allLegs.length > capacity;
         const legs = hasMore ? allLegs.slice(0, capacity) : allLegs;
-        let rowH = Math.min(13.5, Math.floor((FOOT_TOP - headBot) / (legs.length + 1)));
+        let rowH = Math.min(13.5, Math.floor(place / (legs.length + 1)));
         if (rowH < 10) rowH = 10;
         const rowLine = (row, idx) => {
             const base = headBot + idx * rowH + rowH - 3.5;
@@ -490,10 +498,10 @@ function _drawCalcPage(doc, c) {
             }
         });
         if (hasMore) {
-            const sBase = headBot + legs.length * rowH - 3.5;
+            const sBase = headBot + (legs.length + 1) * rowH - 3.5;
             doc.setFont('helvetica', 'italic'); doc.setFontSize(7.5); _setInk(doc, MUTED);
             doc.text(fr ? `Suite des tronçons (${allLegs.length - legs.length}) page suivante` : `More legs (${allLegs.length - legs.length}) on next page`, L + 1.5, sBase);
-            y = headBot + legs.length * rowH + 8;
+            y = headBot + (legs.length + 1) * rowH + 8;
             c._legsContinuation = allLegs.slice(capacity);
         } else {
             const totBase = headBot + (legs.length + 1) * rowH - 3.5;
@@ -586,7 +594,7 @@ function _drawLegsContinuation(doc, c) {
             }
         });
         if (more) {
-            const sBase = headBot + legs.length * rowH - 3.5;
+            const sBase = headBot + (legs.length + 1) * rowH - 3.5;
             doc.setFont('helvetica', 'italic'); doc.setFontSize(7.5); _setInk(doc, MUTED);
             doc.text(fr ? `Suite des tronçons (${rest.length}) page suivante` : `More legs (${rest.length}) on next page`, L + 1.5, sBase);
         } else {

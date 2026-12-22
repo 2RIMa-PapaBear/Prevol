@@ -67,10 +67,14 @@ describe('Heure courante sur un TAF couvrant deux jours', () => {
         assert.equal(heureTafCourante({ isMetar: true }, t), 4.5);
         assert.equal(heureTafCourante(null, t), 4.5);
     });
-    test('R54 : TAF, vent de la période en cours le lendemain (BECMG terminé), retenu pour la perf décollage', () => {
+    test('[R54] : TAF, vent de la période en cours le lendemain (BECMG terminé), retenu pour la perf décollage', () => {
         const d = aLHeure('2026-11-26T18:00:00Z', () => analyserTAF(taf));
         const t = Date.parse('2026-11-27T04:00:00Z');
         assert.deepEqual(tafWindCandidatesAt(d, heureTafCourante(d, t)), ['270° 25G40KT']);
+        assert.deepEqual(tafWindCandidatesAt(d, 27).sort(), ['200° 08KT', '270° 25G40KT'], 'BECMG en transition : les deux vents');
+        const avecTempo = aLHeure('2026-11-26T18:00:00Z', () => analyserTAF('TAF LFRS 261700Z 2618/2724 20008KT 9999 FEW040 TEMPO 2620/2622 30030G45KT'));
+        assert.deepEqual(tafWindCandidatesAt(avecTempo, 21).sort(), ['200° 08KT', '300° 30G45KT'], 'TEMPO actif');
+        assert.deepEqual(tafWindCandidatesAt(avecTempo, 23), ['200° 08KT'], 'TEMPO terminé');
         const avant = { lastParsed: state.lastParsed, manualTargetHour: state.manualTargetHour };
         try {
             state.lastParsed = d;

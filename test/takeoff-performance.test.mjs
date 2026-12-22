@@ -86,7 +86,7 @@ describe('correctedLandingDistance — MÉTHODE RÉFÉRENCE', () => {
         assert.equal(l.rollFt, 950);
     });
 
-    test('Safety Sense 7 : vent ARRIÈRE 10 kt, Vapp inconnue (50 kt) : +8 % par kt, ×1,80', () => {
+    test('Safety Sense 7 [R62] : vent ARRIÈRE 10 kt, Vapp inconnue (50 kt) : +8 % par kt, ×1,80', () => {
         const l = correctedLandingDistance(0, 15, 1000, 2000, { headwindKt: -10 });
         assert.ok(Math.abs(l.windFactor - 1.8) < 1e-9);
     });
@@ -167,7 +167,7 @@ describe('_calcRunwaySlopePct (seuils SIA)', () => {
     });
 });
 describe('Pente — signe différencié décollage/atterrissage (fiche 6)', () => {
-    test('DÉCOLLAGE montante 2 % : ×1,05² (comportement inchangé)', () => {
+    test('Fiche 6 (audit 27/09) [R35] : DÉCOLLAGE montante 2 % : ×1,05² (comportement inchangé)', () => {
         const c = correctedTakeoffDistance(0, 15, { slopePct: 2 });
         assert.ok(Math.abs(c.slopeFactor - 1.1025) < 0.001, `slopeFactor ${c.slopeFactor}`);
     });
@@ -197,7 +197,7 @@ describe('Vent — décollage (fiche 14)', () => {
         assert.equal(c.fiftyFt, Math.round(2083 * 1.5));
         assert.equal(c.groundRoll, Math.round(935 * 1.5));
     });
-    test('Fiche 14 (audit 27/09) : vent ARRIÈRE 2 kt : ×1,10 — palier minimal de la règle', () => {
+    test('Fiche 14 (audit 27/09) [R34] : vent ARRIÈRE 2 kt : ×1,10 — palier minimal de la règle', () => {
         const c = correctedTakeoffDistance(0, 15, { headwindKt: -2 });
         assert.ok(Math.abs(c.windFactor - 1.10) < 1e-9, `windFactor ${c.windFactor}`);
     });
@@ -244,9 +244,8 @@ describe('stopoverIcaos — étapes posées pour le calcul d’atterrissage', ()
 });
 
 import { safetyMarginPct } from '../js/takeoff-performance.js';
-import { test as tMarge } from 'node:test';
 import assertMarge from 'node:assert/strict';
-tMarge('marge de sécurité de la fiche avion : pourcentage appliqué, borné à 0–50, 20 % par défaut', () => {
+test('[R33] : marge de sécurité de la fiche avion : pourcentage appliqué, borné à 0–50, 20 % par défaut', () => {
     assertMarge.equal(safetyMarginPct({ safetyMargin: 15 }), 15);
     assertMarge.equal(safetyMarginPct({ safetyMargin: '25' }), 25);
     assertMarge.equal(safetyMarginPct({ safetyMargin: 80 }), 50);
@@ -297,7 +296,7 @@ describe('Masse au décollage et à l\'atterrissage (R97, R98, R99)', async () =
         return _massAndSlope(ac, null, null).massRatio;
     };
 
-    test('R99 : sans masse de référence, la MTOW sert de référence (1 100 kg pour 1 000 kg → rapport 1,10)', () => {
+    test('[R99] : sans masse de référence, la MTOW sert de référence (1 100 kg pour 1 000 kg → rapport 1,10)', () => {
         assert.ok(Math.abs(ratio(500) - 1.10) < 1e-9);
     });
     test('R99 : la masse de référence du manuel reste prioritaire sur la MTOW', () => {
@@ -305,7 +304,7 @@ describe('Masse au décollage et à l\'atterrissage (R97, R98, R99)', async () =
         writeWbLoads(ac.id, { masses: { Pilote: 500 }, fuelL: 0, burnL: 0 });
         assert.ok(Math.abs(_massAndSlope(avecRef, null, null).massRatio - 1.25) < 1e-9);
     });
-    test('R97 : 10 % au-dessus de la référence → décollage ×1,20', () => {
+    test('[R97] : 10 % au-dessus de la référence → décollage ×1,20', () => {
         const c = correctedTakeoffDistance(0, 15, { massRatio: ratio(500) });
         assert.ok(Math.abs(c.massFactor - 1.20) < 1e-9, `massFactor ${c.massFactor}`);
     });
@@ -313,9 +312,10 @@ describe('Masse au décollage et à l\'atterrissage (R97, R98, R99)', async () =
         const c = correctedTakeoffDistance(0, 15, { massRatio: ratio(200) });
         assert.equal(c.massFactor, 1);
     });
-    test('R98 : 10 % au-dessus de la référence → atterrissage ×1,10', () => {
+    test('[R98] : 10 % au-dessus de la référence → atterrissage ×1,10', () => {
         const c = correctedLandingDistance(0, 15, 500, 1200, { massRatio: ratio(500) });
         assert.ok(Math.abs(c.massFactor - 1.10) < 1e-9, `massFactor ${c.massFactor}`);
+        assert.equal(correctedLandingDistance(0, 15, 500, 1200, { massRatio: ratio(200) }).massFactor, 1, 'aucun crédit sous la référence');
     });
 });
 

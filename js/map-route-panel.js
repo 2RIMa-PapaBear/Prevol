@@ -10,6 +10,7 @@ import { fetchAirspacesForBbox, AIRSPACE_STYLE, ZONE_HIGHLIGHT_FILL, _decodeType
 import { getRegisteredMap } from './map-registry.js';
 import { legFractions } from './route-zones.js';
 import { planZoneAltitudes, appliquerMorceaux } from './zone-altitudes.js';
+import { solAdaptation } from './marge-nuit.js';
 import { setLegAltitudes } from './leg-altitudes.js';
 import { parseWaypointsField, formatWaypointsField } from './route-outils.js';
 
@@ -177,7 +178,7 @@ async function _surligner(carte, panneau) {
 }
 
 // Proposition d'altitudes adaptées aux zones pour le plan affiché (voir zone-altitudes.js).
-function _adaptation(p) {
+export function _adaptation(p) {
     const rows = navLogLegs(p).filter(r => !r.diversion);
     const legs = legFractions(rows.map(r => ({ nm: r.distNm, altFt: r.zRetFt ?? p.cruiseAltFt })));
     const segs = (Array.isArray(p.routeAirspaces) ? p.routeAirspaces : []).flatMap(g => g.segs || []);
@@ -199,16 +200,17 @@ function _adaptation(p) {
         for (const o of p.obstacles || []) if (Math.abs((o.frac ?? -9) - f) <= fen && Number.isFinite(o.topFt)) m = m == null ? o.topFt : Math.max(m, o.topFt);
         return m;
     } : null;
-    const res = planZoneAltitudes({ legs, totalNm, segs, solAt, hauteurMiniFt: p.clearanceLegalFt ?? 500 });
+    const solNuit = solAdaptation(p, totalNm);
+    const res = planZoneAltitudes({ legs, totalNm, segs, solAt: solNuit ?? solAt, hauteurMiniFt: solNuit ? 0 : p.clearanceLegalFt ?? 500 });
     const change = res.branches.some((b, i) => b.morceaux.length > 1 || b.morceaux[0].altFt !== legs[i].altFt);
-    return { ...res, legs, route, coords, change };
+    return { ...res, legs, route, coords, change, nuit: !!solNuit };
 }
 
-function _adaptationHtml(a, isFr) {
+export function _adaptationHtml(a, isFr) {
     if (!a) return '';
     const conflits = a.conflits.map(c => c.reliefInconnu ? `<div class="mrp-adapt-ko">${isFr
-        ? `${escapeHtml(c.zones.join(', '))} : relief indisponible, passage dessous non proposé · vérifiez le relief ou demandez une clairance`
-        : `${escapeHtml(c.zones.join(', '))}: terrain unavailable, no descent below proposed · check the terrain or request a clearance`}</div>` : `<div class="mrp-adapt-ko">${isFr
+        ? `${escapeHtml(c.zones.join(', '))} : relief ${a.nuit ? 'ou obstacles indisponibles' : 'indisponible'}, passage dessous non proposé · vérifiez le relief${a.nuit ? ' et les obstacles' : ''} ou demandez une clairance`
+        : `${escapeHtml(c.zones.join(', '))}: terrain${a.nuit ? ' or obstacles' : ''} unavailable, no descent below proposed · check the terrain${a.nuit ? ' and obstacles' : ''} or request a clearance`}</div>` : `<div class="mrp-adapt-ko">${isFr
         ? `${escapeHtml(c.zones.join(', '))} : passage dessous impossible (plafond ${_fmt(c.plafondFt, isFr)} ft, relief ${_fmt(c.solMiniFt, isFr)} ft mini) · clairance ou contournement`
         : `${escapeHtml(c.zones.join(', '))}: cannot pass below (ceiling ${_fmt(c.plafondFt, isFr)} ft, terrain ${_fmt(c.solMiniFt, isFr)} ft min) · clearance or route around`}</div>`).join('');
     if (!a.change) {

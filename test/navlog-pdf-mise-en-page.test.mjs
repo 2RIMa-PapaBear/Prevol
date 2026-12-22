@@ -1,10 +1,13 @@
 import test from 'node:test';
 import { ok, equal, match, doesNotMatch } from 'node:assert/strict';
+import { nightCoverRows } from '../js/flight-planner.js';
 globalThis.self = globalThis;
 globalThis.window = globalThis;
 const jspdfMod = await import('../vendor/jspdf.umd.min.js');
 const jsPDF = jspdfMod.default?.jsPDF || globalThis.jspdf?.jsPDF;
 const { drawNavLogPdf, drawFileCover, drawVacPages, capPdf, noteDeclinaison } = await import('../js/navlog-pdf.js');
+const { _alertBanner } = await import('../js/pdf-commun.js');
+const { I18N } = await import('../js/core.js');
 
 // Document qui note chaque texte écrit, avec sa largeur dans la police du moment.
 function enregistreur(doc) {
@@ -66,6 +69,46 @@ test('couverture : un long titre de route reste dans les marges de la page', () 
     }
 });
 
+test('FRA.5005 c) 5) : couverture, ligne « Vol de nuit » lisible en entier dans les marges, sans toucher la ligne suivante', () => {
+    for (const isFr of [true, false]) {
+        const doc = new jsPDF({ unit: 'pt', format: [419.53, 595.32] });
+        const t = enregistreur(doc);
+        const [nuit] = nightCoverRows({ night: true }, isFr);
+        drawFileCover(doc, { ...couverture(isFr), rows: [nuit, { status: 'ok', label: 'METEO', detail: 'METAR 12 min', ref: '' }] });
+        const debut = t.findIndex(e => e.s === nuit.label), suivante = t.findIndex(e => e.s === 'METEO');
+        const detail = t.slice(debut + 1, suivante);
+        equal(detail.map(e => e.s).join(' '), nuit.detail);
+        for (const e of detail) ok(bornes(e)[1] <= 419.53 - 28 + 0.5, `« ${e.s} » finit à ${bornes(e)[1].toFixed(0)}`);
+        ok(t[suivante].y - detail.at(-1).y >= 15, 'ligne suivante décalée');
+    }
+});
+
+test('Bandeaux du log de nav : même coupe quelle que soit la police précédente, dans le cadre, gris pour une consigne', () => {
+    const L = 16.4, R = 402.7, texte = 'Montez à 4 500 ft avant de passer LFLB. En descente, restez à 7 200 ft ou plus jusqu\'à 12 km de LFLP. '.repeat(2).trim();
+    const tracer = (police, taille, danger, neutre) => {
+        const doc = new jsPDF({ unit: 'pt', format: [419.53, 595.32] });
+        doc.setFont(...police); doc.setFontSize(taille);
+        const t = enregistreur(doc);
+        const y = _alertBanner(doc, L, R, R - L, 100, danger, texte, neutre);
+        return { t, y, fond: doc.getFillColor(), encre: doc.getTextColor() };
+    };
+    const reference = tracer(['helvetica', 'bold'], 7.5, false);
+    equal(reference.t.map(e => e.s).join(' '), texte);
+    equal(reference.t.length, 2);
+    for (const [police, taille] of [[['courier', 'bold'], 12], [['helvetica', 'normal'], 5]]) {
+        for (const [danger, neutre] of [[true], [false], [false, true]]) {
+            const { t, y } = tracer(police, taille, danger, neutre);
+            equal(t.map(e => e.s).join('|'), reference.t.map(e => e.s).join('|'));
+            equal(y, reference.y);
+            for (const e of t) ok(bornes(e)[1] <= R - 7, `« ${e.s} » finit à ${bornes(e)[1].toFixed(0)}`);
+        }
+    }
+    const couleurs = ({ fond, encre }) => [fond, encre].map(c => c.toLowerCase());
+    const [rouge, orange, gris] = [[true], [false], [false, true]].map(a => couleurs(tracer(['helvetica', 'bold'], 7.5, ...a)));
+    equal(new Set([rouge, orange, gris].map(String)).size, 3);
+    match(gris[0], /^#f[1-3]f[3-5]f[4-6]$/);
+});
+
 const log = () => {
     const legs = [], rows = [];
     for (let i = 0; i < LONGUE.length - 1; i++) {
@@ -86,6 +129,24 @@ function logEnregistre(d = log()) {
     drawNavLogPdf(Ctor, d);
     return textes;
 }
+
+test('log de nav : dégagement hors de France de nuit, bandeau orange complet dans le cadre, FR et EN, rien sinon', () => {
+    for (const isFr of [true, false]) {
+        const attendu = I18N[isFr ? 'fr' : 'en'].degObstaclesInconnus.replace('{icao}', 'EBOS');
+        const imprimer = (divObstaclesInconnus, divReliefInconnu = false) => {
+            const d = log(), textes = [];
+            const Doc = function (o) { const doc = new jsPDF(o); textes.push(enregistreur(doc)); return doc; };
+            drawNavLogPdf(Doc, { ...d, isFr, calc: { ...d.calc, isFr, fuel: { ...d.calc.fuel, divIcao: 'EBOS', divObstaclesInconnus, divReliefInconnu } } });
+            return textes.flat();
+        };
+        const net = (e) => e.s.replace(/\s/g, ' ');
+        const lignes = imprimer(true).filter(e => attendu.includes(net(e)) && e.s.length > 12);
+        equal(lignes.map(net).join(' '), attendu);
+        for (const e of lignes) ok(bornes(e)[1] <= 402.7 - 7, `« ${e.s} » finit à ${bornes(e)[1].toFixed(0)}`);
+        ok(!imprimer(false).some(e => net(e).includes(attendu.slice(17, 40))));
+        ok(imprimer(true, true).map(net).join(' ').includes(I18N[isFr ? 'fr' : 'en'].degReliefInconnu.replace('{icao}', 'EBOS')));
+    }
+});
 
 test('log de nav : le titre de route reste dans le cadre (16 à 403 pt)', () => {
     const titre = logEnregistre().filter(e => / - LF[A-Z]{2} - /.test(e.s));

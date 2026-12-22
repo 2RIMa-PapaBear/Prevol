@@ -125,7 +125,8 @@ export async function sampleElevationsTerrarium(points) {
         const data = pixels.get(`${tx}/${ty}`);
         if (!data) return -Infinity;
         const i = ((gy - ty * TILE) * TILE + (gx - tx * TILE)) * 4;
-        return _decodeTerrarium(data[i], data[i + 1], data[i + 2]);
+        // SERA.5005 f) 2) : hauteur au-dessus du sol ou de l'eau, un fond marin compte donc pour 0.
+        return Math.max(0, _decodeTerrarium(data[i], data[i + 1], data[i + 2]));
     };
     return ok.map(p => Math.round(maxQuatrePixels(lire, _lonToTileX(p.lon, z) * TILE, _latToTileY(p.lat, z) * TILE)));
 }

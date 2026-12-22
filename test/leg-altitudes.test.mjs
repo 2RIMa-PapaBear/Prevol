@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { routeKey, legAltitudesFor, setLegAltitude, effectiveLegAltitudes } from '../js/leg-altitudes.js';
 import {
-    evaluateClearance, waypointFracs, chartTopFt, chartStepFt, flightProfilePoints,
+    evaluateClearance, fetchMultiSegmentElevation, chartTopFt, chartStepFt, flightProfilePoints,
 } from '../js/route-elevation.js';
 import { _legOliveText } from '../js/route-weather.js';
 
@@ -97,18 +97,6 @@ test('evaluateClearance : plage frac (marge par tronçon)', () => {
     assert.equal(trou.level, 'caution');
 });
 
-test('waypointFracs : fracs des étapes dans le profil concaténé', () => {
-    const prof = {
-        points: Array.from({ length: 21 }, (_, i) => ({
-            lat: i * 0.05, lon: 0, frac: i / 20, elevFt: 100,
-        })),
-    };
-    const fr = waypointFracs(prof, [{ lat: 0, lon: 0 }, { lat: 0.5, lon: 0 }, { lat: 1, lon: 0 }]);
-    assert.deepEqual(fr, [0, 0.5, 1]);
-    assert.equal(waypointFracs(prof, null), null);
-    assert.equal(waypointFracs(null, [{ lat: 0, lon: 0 }]), null);
-});
-
 test('olive : format une ligne Cap - Dist - Temps - Altitude', () => {
     const leg = { magHeading: 92, distanceNm: 23.4, legTimeMin: 13 };
     const all = { cap: true, dist: true, time: true };
@@ -192,13 +180,16 @@ test('survol du profil : altitude sur la ligne dessinée et couleur réglementai
     assert.equal(clearanceColor(1600, 1500), '#4ADE80');
 });
 
-test('waypointFracs : circuit fermé A → B → C → A, le retour est en fin de profil', () => {
-    // Triangle : A(0,0) → B(0,1) → C(1,0.5) → A(0,0), points du profil dans l'ordre du vol.
-    const seg = (a, b, f0, f1, n = 10) => Array.from({ length: n }, (_, i) => ({
-        lat: a[0] + (b[0] - a[0]) * i / n, lon: a[1] + (b[1] - a[1]) * i / n, frac: f0 + (f1 - f0) * i / n, elevFt: 0,
-    }));
+test('Fins de branche : circuit fermé A → B → C → A', async () => {
     const A = [0, 0], B = [0, 1], C = [1, 0.5];
-    const points = [...seg(A, B, 0, 1 / 3), ...seg(B, C, 1 / 3, 2 / 3), ...seg(C, A, 2 / 3, 1), { lat: 0, lon: 0, frac: 1, elevFt: 0 }];
-    const fr = waypointFracs({ points }, [A, B, C, A].map(([lat, lon]) => ({ lat, lon })));
-    assert.deepEqual(fr.map(f => Math.round(f * 100) / 100), [0, 0.33, 0.67, 1]);
+    const fetchAvant = globalThis.fetch;
+    globalThis.fetch = async (u) => {
+        const lats = new URL(u).searchParams.get('latitude')?.split(',');
+        return lats ? new Response(JSON.stringify({ elevation: lats.map(() => 0) })) : new Response(null, { status: 404 });
+    };
+    try {
+        const { points, finsBranches } = await fetchMultiSegmentElevation([[...A, ...B], [...B, ...C], [...C, ...A]]);
+        assert.deepEqual(finsBranches, [60 / 194, 127 / 194, 1]);
+        assert.deepEqual(finsBranches.map(f => points.find(p => p.frac === f)).map(p => [p.lat, p.lon]), [B, C, A]);
+    } finally { globalThis.fetch = fetchAvant; }
 });

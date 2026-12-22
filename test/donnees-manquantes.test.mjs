@@ -22,7 +22,7 @@ const { analyserMETAR, analyserTAF } = await import('../js/engine.js');
 const { parseVisiToMeters } = await import('../js/metar.js');
 const { metarVisiCeiling, metarCategorie } = await import('../js/vfr-minima.js');
 const { evaluateGoNoGo, currentVmcLevel, performancesNonVerifiees, icingReasons, refreshFreezingLevel } = await import('../js/go-nogo.js');
-const { evaluateIcingRisk, isothermeNecessaire, ISOTHERME_T_MAX_C } = await import('../js/freezing-level.js');
+const { evaluateIcingRisk, isothermeNecessaire } = await import('../js/freezing-level.js');
 const { pastilleGivrage } = await import('../js/widgets.js');
 const { enrichAirport, forgetAirport } = await import('../js/terrains.js');
 const { metarAncien, ageMetarHtml, categorieAffichee, plafondAffiche, recommendedAlternate, showAlternates, degagementPdf } = await import('../js/alternates.js');
@@ -50,7 +50,7 @@ const juger = (corps, extra = {}) => {
 };
 const textes = (r) => r.reasons.map(x => x.text).join('\n');
 
-describe('SERA.2010 b) : vent absent du METAR (R163)', () => {
+describe('SERA.2010 b) : vent absent du METAR [R163]', () => {
     test('/////KT : PRUDENCE et raison affichée, là où le même METAR avec vent donne GO', () => {
         const avec = juger('AUTO 24008KT 9999 NCD 15/02 Q1015');
         assert.equal(avec.verdict, 'GO', textes(avec));
@@ -68,7 +68,7 @@ describe('SERA.2010 b) : vent absent du METAR (R163)', () => {
     });
 });
 
-describe('Givrage cellule sans isotherme 0 °C (R164)', () => {
+describe('Givrage cellule sans isotherme 0 °C [R164]', () => {
     test('T, Td et nuages jugés sans isotherme, sans isotherme inventé dans le message', () => {
         state.lang = 'fr';
         assert.deepEqual(evaluateIcingRisk(null, 'BKN010', 0, -1), { level: 'danger', message: 'GIVRAGE PROBABLE — T 0°C, Td -1°C' });
@@ -86,7 +86,7 @@ describe('Givrage cellule sans isotherme 0 °C (R164)', () => {
     });
 });
 
-describe('Pastille de givrage cellule (R166)', () => {
+describe('Pastille de givrage cellule [R166]', () => {
     test('sans résultat : « -- », jamais « Aucun risque »', () => {
         for (const lang of ['fr', 'en']) {
             state.lang = lang;
@@ -101,7 +101,7 @@ describe('Pastille de givrage cellule (R166)', () => {
     });
 });
 
-describe('Givrage sous des nuages de base non mesurée (R173)', () => {
+describe('Givrage sous des nuages de base non mesurée [R173]', () => {
     test('T et Td : mêmes niveaux qu’avec un plafond mesuré', () => {
         state.lang = 'fr';
         for (const n of ['BKN///', 'OVC///']) {
@@ -134,7 +134,7 @@ describe('Givrage sous des nuages de base non mesurée (R173)', () => {
     });
 });
 
-describe('Tuile Météo du dossier et plafond non mesuré (R174)', () => {
+describe('Tuile Météo du dossier et plafond non mesuré [R174]', () => {
     test('même lecture que le verdict', () => {
         for (const [ciel, niveau, verdict] of [['BKN///', 'plafond_inconnu', 'CAUTION'], ['OVC///', 'plafond_inconnu', 'CAUTION'], ['NSC', 'ok', 'GO'], ['BKN040', 'ok', 'GO'], ['BKN010 OVC///', 'ok', 'GO'], ['//////', 'unverified', 'NO-GO'], ['OVC003', 'danger', 'NO-GO']]) {
             assert.equal(juger(`AUTO 24008KT 9999 ${ciel} 15/02 Q1015`).verdict, verdict, ciel);
@@ -143,7 +143,7 @@ describe('Tuile Météo du dossier et plafond non mesuré (R174)', () => {
     });
 });
 
-describe('Isotherme 0 °C non chargé (R165)', () => {
+describe('Isotherme 0 °C non chargé [R165]', () => {
     const ISO = /Isotherme 0 °C indisponible/;
     test('PRUDENCE par temps froid sous un plafond, rien pendant le chargement', () => {
         const froid = '24008KT 9999 BKN030 06/M03 Q1015';
@@ -161,8 +161,8 @@ describe('Isotherme 0 °C non chargé (R165)', () => {
         assert.match(textes(juger('24008KT 9999 BKN030 M05/M06 Q1015', { _freezingUnavailable: true })), ISO);
     });
     test('seuil de température, et température inconnue', () => {
-        assert.equal(isothermeNecessaire(['BKN030'], ISOTHERME_T_MAX_C), true);
-        assert.equal(isothermeNecessaire(['BKN030'], ISOTHERME_T_MAX_C + 1), false);
+        assert.equal(isothermeNecessaire(['BKN030'], 10), true);
+        assert.equal(isothermeNecessaire(['BKN030'], 11), false);
         assert.equal(isothermeNecessaire(['BKN030'], null), true);
         assert.equal(isothermeNecessaire(['', 'CAVOK'], null), false);
     });
@@ -204,7 +204,7 @@ describe('Dégagements : âge du METAR (R167)', () => {
     const ligne = (code, lat, lon, ageMin) => ({ code, name: code, lat, lon, raw: metar(code, ageMin), cat: { cat: 'VMC' }, ldg: { level: 'ok' } });
     const sia = () => ({ horAtsCode: null, prive: false });
 
-    test('ancien à 116 min, ou sans heure lisible', () => {
+    test('SERA.2010 b) [R167] : ancien à 116 min, ou sans heure lisible', () => {
         assert.equal(metarAncien(metar('LFSS', 115)), false);
         assert.equal(metarAncien(metar('LFSS', 117)), true);
         assert.equal(metarAncien('METAR LFSS 24008KT CAVOK'), true);
@@ -295,7 +295,7 @@ describe('Dégagements : âge du METAR (R167)', () => {
     });
 });
 
-describe('Tuile Météo : âge du METAR du bon terrain (R168)', () => {
+describe('Tuile Météo : âge du METAR du bon terrain [R168]', () => {
     test('METAR en A, puis TAF en B : B n’hérite pas de l’âge de A ; de retour en A, l’âge est gardé', () => {
         state.requestedIcao = 'LFRV';
         dataAgeUpdate(metar('LFRV', 30));
@@ -322,7 +322,7 @@ describe('Tuile Météo : âge du METAR du bon terrain (R168)', () => {
     });
 });
 
-describe('Densité-altitude très élevée et longueur de piste (R112)', () => {
+describe('Densité-altitude très élevée et longueur de piste [R112]', () => {
     const CHAUD = '24008KT CAVOK 40/10 Q0995';
     const HAUT = { lat: 45.5, lon: 6.5, name: 'Terrain haut fictif', elevation: 6000 };
     const jugerPiste = (runways, longueurs = {}, extra = {}) => {
@@ -342,7 +342,11 @@ describe('Densité-altitude très élevée et longueur de piste (R112)', () => {
         assert.equal(da?.level, 'caution', textes(r));
         assert.doesNotMatch(da.text, /longueur de piste inconnue/);
     });
-    test('R172 : densité-altitude basse et longueur inconnue, PRUDENCE et raison écrite, jamais GO', () => {
+    test('Audit du 28/11/2026 : baisse du QNH de 3 hPa/h, NO-GO ; de 2 hPa/h, PRUDENCE', () => {
+        const verdict = (trendHpaPerHour) => juger('AUTO 24008KT 9999 NCD 15/02 Q1015', { _pressureTrend: { trendHpaPerHour } }).verdict;
+        assert.deepEqual([0, -2, -2.9, -3].map(verdict), ['GO', 'CAUTION', 'CAUTION', 'NO-GO']);
+    });
+    test('[R172] : densité-altitude basse et longueur inconnue, PRUDENCE et raison écrite, jamais GO', () => {
         const FRAIS = '24008KT 9999 NSC 15/02 Q1015';
         const jugerBas = (piste, lang = 'fr') => {
             enrichAirport('ZZHB', { ...HAUT, elevation: 200, runways: [], ...piste });
@@ -376,7 +380,7 @@ describe('visibilité en milles américains : les fractions sont lues juste', ()
     });
 });
 
-describe('Densité-altitude non vérifiée : jamais GO (R171)', () => {
+describe('Densité-altitude non vérifiée : jamais GO [R171]', () => {
     const DA = /Densité-altitude et décollage non vérifiés — (.+)/;
     test('METAR sans QNH, sans température, ou sans les deux : PRUDENCE et cause écrite', () => {
         for (const [corps, cause] of [
@@ -409,5 +413,32 @@ describe('Densité-altitude non vérifiée : jamais GO (R171)', () => {
     test('texte anglais', () => {
         const p = analyserMETAR(metar('LFRV', 10, '24008KT 9999 NSC 15/02'));
         assert.equal(performancesNonVerifiees(p, 'LFRV', false).text, 'Density altitude and takeoff not checked — QNH missing from the METAR');
+    });
+});
+
+describe('Nuit du verdict : heure du vol, pas heure de préparation', () => {
+    test('Règlement (UE) 923/2012 art. 2 [R109] : heure choisie sur le TAF, sinon départ prévu, sinon maintenant', () => {
+        const Z = (h, m = 0) => Date.UTC(2026, 5, 21, h, m);
+        const taf = { ...analyserTAF('TAF LFRV 211100Z 2112/2218 24008KT 9999 NSC'), startYear: 2026, startMonth: 6, startDay: 21 };
+        let maintenant = Z(12);
+        const horloge = mock.method(Date, 'now', () => maintenant);
+        globalThis.SunCalc = { getTimes: () => ({ dawn: new Date(Z(4)), sunrise: new Date(Z(4, 30)), sunset: new Date(Z(21)), dusk: new Date(Z(21, 40)) }) };
+        const nuit = (manualTargetHour, planDepartHour) => {
+            const r = juger('', { lastParsed: taf, manualTargetHour, planDepartHour });
+            return [r.verdict, /Nuit aéronautique/.test(textes(r))];
+        };
+        const DE_NUIT = ['NO-GO', true], DE_JOUR = ['CAUTION', false];
+        try {
+            assert.deepEqual(nuit(22, 15), DE_NUIT);
+            assert.deepEqual(nuit(15, 22), DE_JOUR);
+            assert.deepEqual(nuit(null, 22), DE_NUIT);
+            assert.deepEqual(nuit(null, null), DE_JOUR);
+            maintenant = Z(22);
+            assert.deepEqual(nuit(null, null), DE_NUIT);
+        } finally {
+            horloge.mock.restore();
+            delete globalThis.SunCalc;
+            Object.assign(state, { lastParsed: null, manualTargetHour: null, planDepartHour: null });
+        }
     });
 });

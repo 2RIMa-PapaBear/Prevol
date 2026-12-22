@@ -4,7 +4,7 @@ import { getActiveAircraft } from './aircraft-fleet.js';
 import { getDeclinationForIcao } from './magvar.js';
 import { fetchWindsAloft, fetchWindsAloftMulti, getWindAtAltitude, weightedMeanWind } from './winds-aloft.js';
 import { alerteVolsMilitaires } from './vols-militaires-bas.js';
-import { fetchRouteElevation, evaluateClearance, fetchMultiSegmentElevation, waypointFracs, _greatCirclePoints } from './route-elevation.js';
+import { fetchRouteElevation, evaluateClearance, fetchMultiSegmentElevation, _greatCirclePoints } from './route-elevation.js';
 import { computeRouteAirspaces, routeBbox } from './airspace-profile.js';
 import { fetchAirspacesForBbox, espacesIncomplets } from './airspaces.js';
 import { loadFreqSources, getServiceFreq } from './freq-sia.js';
@@ -12,6 +12,9 @@ import { getSiaAirfield } from './sia-data.js';
 import { isAeroNight } from './engine.js';
 import { heureReferenceVol } from './notam-hazards.js';
 import { distanceNm as greatCircleDistanceNm, initialBearingDeg, destinationPoint, _distToSegmentNm } from './geo.js';
+import { analyseNuit, pointsNuit, routeHorsAbords, MARGE_NUIT_MONTAGNE_FT, RAYON_NUIT_KM } from './marge-nuit.js';
+import { avecCtr, chargerCtr } from './ctr.js';
+import { estPointLibre, limiteProche, loadFrontieres, loadLimitesFir, passagesFrontieres, sortDeFrance } from './frontieres.js';
 import { TAXI_MIN_DEP, TAXI_MIN_ARR, INTEGRATION_MIN, minutesJusquAtterrissage, cheapestWaypointInsertion, escaleCode, estTerrainFrancais, trierDestinations } from './route-outils.js';
 export { TAXI_MIN_DEP, TAXI_MIN_ARR, INTEGRATION_MIN, minutesJusquAtterrissage, cheapestWaypointInsertion, escaleCode, estTerrainFrancais, trierDestinations };
 function _officialElevFt(icao, apt = null) {
@@ -126,6 +129,7 @@ export function trueCruiseAltitude(cruiseFt, qnh, oat, source = null, elevFt = 0
         source: qnhPenaltyFt || tempPenaltyFt ? source : null,
     };
 }
+const altVraieA = wx => ft => trueCruiseAltitude(ft, wx?.qnh, wx?.oat, null, wx?.elevFt).trueFt;
 // QNH et température du DÉPART, lus seulement si le terrain affiché est ce départ : pas de correction
 // plutôt qu'une correction calée sur un autre terrain.
 export function _depQnhOat(fromIcao) {
@@ -277,10 +281,22 @@ export function computeLocalFuelDevis(tripMin, ac = {}, isNight = false) {
     };
 }
 const OBSTACLE_CORRIDOR_NM = 0.5;
+const EPS_FRAC = 1e-9;
 // Z sécu : relief et obstacles retenus dans une bande de ±5 NM de part et d'autre de la route (décision pilote
-// 07/11 ; audit C-05), relief lu sur l'axe et sur les parallèles à ±2,5 et ±5 NM.
+// 07/11 ; audit C-05), relief lu tous les 0,25 NM et, à part, à leur propre zoom, sur les parallèles à ±2,5 et ±5 NM.
 export const ZSECU_BAND_NM = 5;
+const ZSECU_PAS_NM = 0.25;
 const ZSECU_OFFSETS_NM = [-5, -2.5, 2.5, 5];
+// SERA.5005 f) 2) : un obstacle proche de plusieurs branches (aller-retour, point tournant) se juge à l'altitude de chacune.
+export function obstaclesParBranche(profil, obstacles, corridorNm) {
+    const points = profil?.points ?? [], fins = profil?.finsBranches ?? [1];
+    const parBranche = fins.flatMap((f1, i) => {
+        const f0 = fins[i - 1] ?? 0;
+        const branche = fins.length > 1 ? points.filter(p => p.frac >= f0 - EPS_FRAC && p.frac <= f1 + EPS_FRAC) : points;
+        return (obstaclesNearRoute(branche, obstacles, corridorNm) ?? []).map(o => ({ ...o, frac: Math.min(f1, f0 + o.frac * (f1 - f0)) }));
+    });
+    return parBranche.length ? parBranche : null;
+}
 export function obstaclesNearRoute(points, obstacles, corridorNm) {
     const pts = (points || []).filter(p => Number.isFinite(p.lat) && Number.isFinite(p.lon));
     if (pts.length < 2 || !obstacles?.length) return null;
@@ -308,6 +324,7 @@ export function obstaclesNearRoute(points, obstacles, corridorNm) {
         }
         if (best && best.nm <= corridorNm) {
             out.push({
+                lat: o.lat, lon: o.lon,
                 frac: Math.min(1, Math.max(0, best.atdNm / totalNm)),
                 topFt: o.elevFt, hFt: o.hFt ?? null,
                 type: o.type || '', name: o.name || '',
@@ -318,13 +335,16 @@ export function obstaclesNearRoute(points, obstacles, corridorNm) {
     out.sort((a, b) => a.frac - b.frac);
     return out.length ? out : null;
 }
-async function _routeObstacles(elevProfile, corridorNm = OBSTACLE_CORRIDOR_NM) {
+async function _baseObstacles() {
     try {
-        if (!elevProfile?.points?.length) return null;
         const mod = await import('./radio-points.js');
         const data = await mod.loadObstacles();
-        return obstaclesNearRoute(elevProfile.points, data?.obstacles, corridorNm);
+        return data?.obstacles ?? null;
     } catch { return null; }
+}
+async function _routeObstacles(elevProfile, corridorNm = OBSTACLE_CORRIDOR_NM) {
+    if (!elevProfile?.points?.length) return null;
+    return obstaclesParBranche(elevProfile, await _baseObstacles(), corridorNm);
 }
 const _destPoint = destinationPoint;
 const _bearingDeg = (a, b) => initialBearingDeg(a.lat, a.lon, b.lat, b.lon);
@@ -342,26 +362,83 @@ export function bandSamplePoints(points, offsetsNm = ZSECU_OFFSETS_NM) {
     }
     return out;
 }
-async function _bandTerrain(elevProfile) {
+function _secteurExterieur(t, versAvant, versApres) {
+    const out = [];
+    const devant = (brg, vers) => Math.cos((brg - vers) * Math.PI / 180) > 0;
+    for (let r = ZSECU_PAS_NM; r <= ZSECU_BAND_NM; r += ZSECU_PAS_NM) {
+        const n = Math.ceil(2 * Math.PI * r / ZSECU_PAS_NM);
+        for (let k = 0; k < n; k++) {
+            const brg = 360 * k / n;
+            if (!devant(brg, versAvant) && !devant(brg, versApres)) out.push({ ..._destPoint(t.lat, t.lon, brg, r), frac: t.frac });
+        }
+    }
+    return out;
+}
+export function echantillonsBande(points, fracsTournants = []) {
+    const pts = (points || []).filter(p => Number.isFinite(p.lat) && Number.isFinite(p.lon));
+    const out = bandSamplePoints(pts);
+    let brgAvant = null;
+    for (let i = 1; i < pts.length; i++) {
+        const a = pts[i - 1], b = pts[i];
+        const longNm = greatCircleDistanceNm(a.lat, a.lon, b.lat, b.lon), brg = _bearingDeg(a, b);
+        if (!longNm) continue;
+        const tournant = brgAvant != null && fracsTournants.includes(a.frac);
+        if (tournant) out.push(..._secteurExterieur(a, brgAvant + 180, brg));
+        const n = Math.ceil(longNm / ZSECU_PAS_NM);
+        for (let k = brgAvant == null || tournant ? 0 : 1; k <= n; k++) {
+            const axe = _destPoint(a.lat, a.lon, brg, longNm * k / n);
+            const frac = a.frac + (b.frac - a.frac) * k / n;
+            for (let off = -ZSECU_BAND_NM; off <= ZSECU_BAND_NM; off += ZSECU_PAS_NM) {
+                out.push({ ..._destPoint(axe.lat, axe.lon, brg + (off < 0 ? -90 : 90), Math.abs(off)), frac });
+            }
+        }
+        brgAvant = brg;
+    }
+    return out;
+}
+async function _lireRelief(samples) {
     try {
-        if (!elevProfile?.points?.length || elevProfile.noTerrain) return null;
-        const samples = bandSamplePoints(elevProfile.points);
-        if (!samples.length) return null;
         const { sampleElevationsTerrarium } = await import('./terrain-tiles.js');
         const elevsM = await sampleElevationsTerrarium(samples);
-        if (!Array.isArray(elevsM) || elevsM.length !== samples.length) return null;
-        const out = [];
-        samples.forEach((p, k) => {
-            const m = elevsM[k];
-            if (Number.isFinite(m) && p.frac != null) out.push({ frac: p.frac, elevFt: Math.round(m * 3.28084) });
-        });
-        return out.length ? out : null;
-    } catch { return null; }
+        if (!Array.isArray(elevsM) || elevsM.length !== samples.length) return [];
+        return samples.map((p, k) => ({ ...p, elevFt: Math.round(elevsM[k] * 3.28084) }))
+            .filter(p => p.frac != null && Number.isFinite(p.elevFt));
+    } catch { return []; }
 }
-async function _zSecuBand(elevReal) {
+async function _bandTerrain(elevProfile, fracsTournants) {
+    if (!elevProfile?.points?.length || elevProfile.noTerrain) return { terrain: null, fineOk: false };
+    const fine = await _lireRelief(echantillonsBande(elevProfile.points, fracsTournants));
+    const terrain = [...fine, ...await _lireRelief(bandSamplePoints(elevProfile.points))];
+    return { terrain: terrain.length ? terrain : null, fineOk: fine.length > 0 };
+}
+async function _zSecuBand(elevReal, fracsTournants) {
     if (!elevReal?.points?.length) return null;
-    const [terrain, obstacles] = await Promise.all([_bandTerrain(elevReal), _routeObstacles(elevReal, ZSECU_BAND_NM)]);
-    return { widthNm: ZSECU_BAND_NM, terrain, obstacles, terrainOk: !!terrain };
+    const [{ terrain, fineOk }, base] = await Promise.all([_bandTerrain(elevReal, fracsTournants), _baseObstacles()]);
+    return {
+        widthNm: ZSECU_BAND_NM, terrain, obstacles: obstaclesParBranche(elevReal, base, ZSECU_BAND_NM),
+        terrainOk: fineOk, obstaclesOk: base?.length > 0,
+    };
+}
+const _estEtranger = w => !estPointLibre(w.icao) && !estTerrainFrancais(getAirportByICAO(w.icao) ?? w);
+async function _horsDeFrance(points, terrains) {
+    const [frontieres, limitesFir] = await Promise.all([loadFrontieres(), loadLimitesFir()]);
+    return !frontieres || terrains.some(_estEtranger) || passagesFrontieres(points, frontieres).length > 0 || sortDeFrance(points, limitesFir);
+}
+async function _controleNuit({ waypoints, elevReal, zSecuBand, routeObstacles, branches, abords }) {
+    const siBaseLue = obstacles => (zSecuBand?.obstaclesOk ? obstacles ?? [] : null);
+    // FRA.5005 c) : CTR, ou 12 km autour d'un aérodrome ; un point libre n'en est pas un.
+    const [ctrs, frontieres, limitesFir] = await Promise.all([chargerCtr(), loadFrontieres(), loadLimitesFir()]);
+    const terrains = avecCtr(abords.filter(w => !estPointLibre(w.icao)), ctrs);
+    return analyseNuit({
+        profil: elevReal,
+        bande: zSecuBand?.terrainOk ? zSecuBand.terrain : null,
+        obstacles: siBaseLue(zSecuBand?.obstacles),
+        obstaclesAxe: siBaseLue(routeObstacles),
+        branches: branches.map(b => ({ ...b, depSansAbords: estPointLibre(b.dep), arrSansAbords: estPointLibre(b.arr) })),
+        abords: terrains,
+        etranger: await _horsDeFrance(waypoints, waypoints)
+            || limiteProche(routeHorsAbords(elevReal?.points ?? [], terrains), frontieres, limitesFir, RAYON_NUIT_KM),
+    });
 }
 
 const KT_TO_KMH = 1.852;
@@ -492,6 +569,10 @@ export function diversionTerrainMaxFt(profile, obstacles, bandTerrain = null) {
 export function zSecuFt(highestFt, marginFt = 1000) {
     return Number.isFinite(highestFt) ? Math.ceil((highestFt + marginFt) / 500) * 500 : null;
 }
+const _margeFt = (plan, montagne) => (montagne ? MARGE_NUIT_MONTAGNE_FT : plan.clearanceRegFt ?? 1000);
+export function margeZSecuFt(plan, f0, f1) {
+    return _margeFt(plan, plan.nuit?.points.some(p => p.montagne && p.frac >= f0 && p.frac <= f1));
+}
 // Tronçons du plan, source unique de l'écran et du PDF (log de nav, résumé, profil).
 // Valeurs brutes (null si inconnues) : la mise en forme reste à l'affichage.
 export function navLogLegs(plan, { tasKt = null } = {}) {
@@ -503,7 +584,6 @@ export function navLogLegs(plan, { tasKt = null } = {}) {
         cruiseAltFt: plan.cruiseAltFt, fuel: { tripFuelL: plan.fuel?.tripFuelL },
     }];
     const declDe = (b) => (b.declination !== undefined ? b.declination : plan.declination ?? null);
-    const margin = plan.clearanceRegFt ?? 1000;
     const prof = plan.elevationProfile;
     const total = legs.reduce((s, lg) => s + (lg.distanceNm || 0), 0);
     const terrainOk = !!prof?.points?.length && total > 0 && !prof.noTerrain;
@@ -532,7 +612,7 @@ export function navLogLegs(plan, { tasKt = null } = {}) {
             fromIcao: lg.from?.icao ?? null, toIcao: lg.to?.icao ?? null,
             distNm: num(lg.distanceNm), distRemainNm: num(remain),
             trueCourse: num(lg.trueCourse), rmDeg: magneticTrackDeg(lg.trueCourse, declDe(lg)), cmDeg: num(lg.magHeading),
-            zSecuFt: zSecuFt(highest, margin), zRetFt: num(lg.cruiseAltFt ?? plan.cruiseAltFt),
+            zSecuFt: zSecuFt(highest, margeZSecuFt(plan, (a - 1) / total, (b + 1) / total)), zRetFt: num(lg.cruiseAltFt ?? plan.cruiseAltFt),
             gsKt: num(lg.groundSpeed),
             tsvMin: (tasKt && lg.distanceNm) ? Math.round(lg.distanceNm / tasKt * 60) : null,
             tavMin: num(lg.legTimeMin),
@@ -558,7 +638,7 @@ export function navLogLegs(plan, { tasKt = null } = {}) {
             fromIcao: legs[legs.length - 1].to?.icao ?? null, toIcao: div.icao,
             distNm: div.distNm, distRemainNm: div.distNm,
             trueCourse: num(div.trueCourse), rmDeg: magneticTrackDeg(div.trueCourse, declDe(div)), cmDeg: num(div.magHeading),
-            zSecuFt: zSecuFt(div.terrainMaxFt, margin), zRetFt: null, gsKt: num(div.gsKt),
+            zSecuFt: zSecuFt(div.terrainMaxFt, _margeFt(plan, div.montagne)), zRetFt: null, gsKt: num(div.gsKt),
             tsvMin: (tasKt && div.distNm) ? Math.round(div.distNm / tasKt * 60 + INTEGRATION_MIN) : null,
             tavMin: num(div.timeMin), fuelL: num(div.fuelL),
             pose: false, poseEnd: true, diversion: true, gsFallback: !!div.gsFallback,
@@ -566,7 +646,7 @@ export function navLogLegs(plan, { tasKt = null } = {}) {
     }
     return out;
 }
-async function _withDiversionTerrain(div, destLat, destLon, destElevFt) {
+async function _withDiversionTerrain(div, destLat, destLon, destElevFt, isNight) {
     if (!div?.icao) return div;
     try {
         const apt = getAirportByICAO(div.icao);
@@ -574,12 +654,15 @@ async function _withDiversionTerrain(div, destLat, destLon, destElevFt) {
         const lat = memo?.lat ?? apt?.lat ?? null;
         const lon = memo?.lon ?? apt?.lon ?? null;
         if (lat == null || lon == null) return div;
+        const terrain = { icao: div.icao, lat, lon };
+        if (isNight) div.obstaclesInconnus = await _horsDeFrance([{ lat: destLat, lon: destLon }, terrain], [terrain]) || !(await _baseObstacles())?.length;
         const prof = await fetchRouteElevation(destLat, destLon, lat, lon, null,
             [destElevFt ?? null, _officialElevFt(div.icao, apt)]);
         if (!prof?.points?.length || prof.noTerrain) return div;
-        const [obstacles, band] = await Promise.all([_routeObstacles(prof, ZSECU_BAND_NM), _bandTerrain(prof)]);
-        const terrainMaxFt = diversionTerrainMaxFt(prof, obstacles, band);
+        const [obstacles, { terrain: relief }] = await Promise.all([_routeObstacles(prof, ZSECU_BAND_NM), _bandTerrain(prof)]);
+        const terrainMaxFt = diversionTerrainMaxFt(prof, obstacles, relief);
         if (terrainMaxFt != null) div.terrainMaxFt = terrainMaxFt;
+        if (isNight) div.montagne = pointsNuit({ points: prof.points, bande: relief, abords: [] }).some(p => p.montagne);
     } catch { }
     return div;
 }
@@ -700,7 +783,7 @@ export async function computeFlightPlan(fromIcao, toIcao, params) {
         + (Number.isFinite(params.reserveExtraMin) ? Math.max(0, Math.min(60, params.reserveExtraMin)) : 0);
     const diversion = await _withDiversionTerrain(
         _diversionFor(toLat, toLon, params.diversionIcao, params.fuelBurnLph, params.tasKt, wind, declination),
-        toLat, toLon, _officialElevFt(toIcao, toApt));
+        toLat, toLon, _officialElevFt(toIcao, toApt), params.isNight);
     const fuel0 = withUnusableFuel(_withDiversion(
         { ...computeFuel(legTimeMin ?? 0, params.fuelBurnLph, reserveMin, GROUND_MIN,
             climbExtraFuelL({ ...params, depElevFt: _officialElevFt(fromIcao, fromApt) })), reserveMin },
@@ -720,9 +803,16 @@ export async function computeFlightPlan(fromIcao, toIcao, params) {
     const depWx = _depQnhOat(fromIcao);
     const trueCruise = trueCruiseAltitude(params.cruiseAltFt, depWx?.qnh, depWx?.oat,
         depWx ? `METAR ${fromIcao}` : null, depWx?.elevFt);
-    const clearance = elevReal
-        ? evaluateClearance(elevProfile, trueCruise.trueFt, clearanceRegFt, routeObstacles, 0, 1, legalClearanceFt)
-        : null;
+    const extremites = [{ icao: fromIcao, lat: fromLat, lon: fromLon }, { icao: toIcao, lat: toLat, lon: toLon }];
+    const { nuit, clearance } = params.isNight ? await _controleNuit({
+        waypoints: extremites, abords: extremites, elevReal, zSecuBand, routeObstacles,
+        branches: [{ f0: 0, f1: 1, altFt: params.cruiseAltFt, trueFt: trueCruise.trueFt, vraieA: altVraieA(depWx), gsKt, nm: distNm, poseEnd: true, dep: fromIcao, arr: toIcao }],
+    }) : {
+        nuit: null,
+        clearance: elevReal
+            ? evaluateClearance(elevProfile, trueCruise.trueFt, clearanceRegFt, routeObstacles, 0, 1, legalClearanceFt)
+            : null,
+    };
     const { groups: routeAirspaces, incomplets: espacesAeriensIncomplets } = await loadRouteAirspaces(elevProfile, params.cruiseAltFt);
     const volsMilitaires = elevReal ? alerteVolsMilitaires(elevProfile, [{
         debutMs: _departMs(params), finMs: _departMs(params) + (legTimeMin ?? 0) * 60000,
@@ -754,6 +844,8 @@ export async function computeFlightPlan(fromIcao, toIcao, params) {
         elevationProfile: elevProfile,
         obstacles: routeObstacles,
         zSecuBand,
+        isNight: !!params.isNight,
+        nuit,
         clearance,
         clearanceRegFt,
         clearanceLegalFt: legalClearanceFt,
@@ -773,7 +865,7 @@ export function nightCoverRows({ night = false, vfrDayOnly = false } = {}, isFr 
         ? { status: 'danger', label: isFr ? 'NO-GO : avion VFR jour, vol de nuit' : 'NO-GO: day-VFR aircraft, night flight',
             detail: isFr ? 'Une partie du vol (départ, arrivée ou réserve) tombe dans la nuit aéronautique' : 'Part of the flight (departure, arrival or reserve) falls within aeronautical night', ref: '' }
         : { status: 'warn', label: isFr ? 'Vol de nuit' : 'Night flight',
-            detail: isFr ? 'Nuit aéronautique : qualification nuit, réserve 45 min (NCO.OP.125), marge 1 500 ft' : 'Aeronautical night: night rating, 45 min reserve (NCO.OP.125), 1,500 ft clearance', ref: '' }];
+            detail: isFr ? 'Nuit aéronautique : qualification nuit, réserve 45 min (NCO.OP.125), 1 500 ft au-dessus du point le plus haut à 8 km, 2 000 ft en montagne' : 'Aeronautical night: night rating, 45 min reserve (NCO.OP.125), 1,500 ft above the highest point within 8 km, 2,000 ft in mountainous areas', ref: '' }];
 }
 export function getDefaultAircraftPerf() {
     const ac = getActiveAircraft();
@@ -890,7 +982,8 @@ export async function computeMultiLegFlightPlan(route, params) {
     const elevReal = await fetchMultiSegmentElevation(legCoords, waypoints.map(w => w.elevFt));
     const elevProfile = elevReal ?? _fallbackProfile(
         waypoints.map(w => ({ lat: w.lat, lon: w.lon, elevFt: w.elevFt ?? 0 })));
-    const [routeObstacles, zSecuBand] = await Promise.all([_routeObstacles(elevReal), _zSecuBand(elevReal)]);
+    const bornes = elevReal && [0, ...elevReal.finsBranches];
+    const [routeObstacles, zSecuBand] = await Promise.all([_routeObstacles(elevReal), _zSecuBand(elevReal, bornes?.slice(1, -1))]);
     const transitionAlt = await _routeTransitionAlt(elevProfile?.points);
     const clearanceRegFt = clearanceMinFt(params.isNight);
     const legalClearanceFt = clearanceLegalFt(params.isNight);
@@ -899,26 +992,32 @@ export async function computeMultiLegFlightPlan(route, params) {
     // à 300 NM, la pression n'est plus celle du départ (audit du 06/12/2026).
     const legWx = await Promise.all(legs.map((_, i) => i === 0 ? null : _legQnhOat(waypoints[i]?.icao)));
     const pireWx = (i) => pireQnhOat(depWx, legWx[i], waypoints[0]?.icao, waypoints[i]?.icao);
-    const wpFr = elevReal ? waypointFracs(elevProfile, waypoints) : null;
-    let clearance = null;
-    const legClearances = [];
-    if (elevReal && wpFr) {
+    const altVraieFt = (i) => altVraieA(pireWx(i))(legs[i].cruiseAltFt);
+    const trueCruise = trueCruiseAltitude(params.cruiseAltFt, depWx?.qnh, depWx?.oat,
+        depWx ? `METAR ${waypoints[0]?.icao}` : null, depWx?.elevFt);
+    let clearance = null, legClearances = [], nuit = null;
+    if (params.isNight) {
+        const branches = bornes ? legs.map((lg, i) => ({
+            f0: bornes[i], f1: bornes[i + 1],
+            altFt: lg.cruiseAltFt, trueFt: altVraieFt(i), vraieA: altVraieA(pireWx(i)), gsKt: lg.groundSpeed, nm: lg.distanceNm,
+            poseEnd: legPoses[i], dep: lg.from.icao, arr: lg.to.icao,
+        })) : [{
+            f0: 0, f1: 1, altFt: params.cruiseAltFt, trueFt: trueCruise.trueFt, vraieA: altVraieA(depWx), gsKt: null, nm: totalDistanceNm,
+            poseEnd: true, dep: waypoints[0].icao, arr: waypoints.at(-1).icao,
+        }];
+        ({ nuit, clearance, legClearances } = await _controleNuit({
+            waypoints, elevReal, zSecuBand, routeObstacles, branches,
+            abords: waypoints.filter((_, i) => i === 0 || legPoses[i - 1]),
+        }));
+    } else if (bornes) {
         for (let i = 0; i < legs.length; i++) {
-            const wxI = pireWx(i);
-            const trueI = trueCruiseAltitude(legs[i].cruiseAltFt, wxI?.qnh, wxI?.oat, wxI?.source ?? null, wxI?.elevFt);
-            const c = evaluateClearance(elevProfile, trueI.trueFt, clearanceRegFt, routeObstacles,
-                wpFr[i], wpFr[i + 1], legalClearanceFt);
+            const c = evaluateClearance(elevProfile, altVraieFt(i), clearanceRegFt, routeObstacles,
+                bornes[i], bornes[i + 1], legalClearanceFt);
             legClearances.push(c);
             if (!clearance || clearance.minClearanceFt == null
                 || (c.minClearanceFt != null && c.minClearanceFt < clearance.minClearanceFt)) clearance = c;
         }
-    } else if (elevReal) {
-        const trueCruise = trueCruiseAltitude(params.cruiseAltFt, depWx?.qnh, depWx?.oat,
-            depWx ? `METAR ${waypoints[0]?.icao}` : null, depWx?.elevFt);
-        clearance = evaluateClearance(elevProfile, trueCruise.trueFt, clearanceRegFt, routeObstacles, 0, 1, legalClearanceFt);
     }
-    const trueCruise = trueCruiseAltitude(params.cruiseAltFt, depWx?.qnh, depWx?.oat,
-        depWx ? `METAR ${waypoints[0]?.icao}` : null, depWx?.elevFt);
     // Espaces retenus jusqu'à la branche la plus haute : une TMA traversée par une branche montée n'est pas
     // écartée sur l'altitude de base (audit du 06/12/2026, P2-17).
     const altPlusHaute = Math.max(params.cruiseAltFt || 0, ...legs.map(l => Number(l?.cruiseAltFt)).filter(Number.isFinite));
@@ -939,7 +1038,7 @@ export async function computeMultiLegFlightPlan(route, params) {
     const destWind = legWinds[legWinds.length - 1] ?? null;
     const diversion = await _withDiversionTerrain(
         _diversionFor(dest.lat, dest.lon, params.diversionIcao, params.fuelBurnLph, params.tasKt, destWind, getDeclinationForIcao(dest.icao, dest)),
-        dest.lat, dest.lon, dest.elevFt);
+        dest.lat, dest.lon, dest.elevFt, params.isNight);
     const wind = weightedMeanWind(legWinds.map((w, i) => ({ wind: w, weight: legDistNm[i] })));
     const fuel0 = withUnusableFuel(_withDiversion({
         tripFuelL: ceil1(totalTripFuelL),
@@ -952,12 +1051,12 @@ export async function computeMultiLegFlightPlan(route, params) {
     }, diversion), params.unusableFuelL);
     const fuel = impossible ? fuelImpossible(fuel0) : fuel0;
     let volsMilitaires = null;
-    if (elevReal && wpFr) {
+    if (bornes) {
         let t = _depMs;
         volsMilitaires = alerteVolsMilitaires(elevProfile, legs.map((lg, i) => {
             const debutMs = t;
             t += ((lg.legTimeMin ?? 0) + (lg.escale?.min ?? 0)) * 60000;
-            return { debutMs, finMs: debutMs + (lg.legTimeMin ?? 0) * 60000, altFt: lg.cruiseAltFt, frFrom: wpFr[i], frTo: wpFr[i + 1], from: lg.from, to: lg.to };
+            return { debutMs, finMs: debutMs + (lg.legTimeMin ?? 0) * 60000, altFt: lg.cruiseAltFt, frFrom: bornes[i], frTo: bornes[i + 1], from: lg.from, to: lg.to };
         }));
     }
     return {
@@ -980,6 +1079,8 @@ export async function computeMultiLegFlightPlan(route, params) {
         elevationProfile: elevProfile,
         obstacles: routeObstacles,
         zSecuBand,
+        isNight: !!params.isNight,
+        nuit,
         clearance,
         legClearances,
         clearanceRegFt,

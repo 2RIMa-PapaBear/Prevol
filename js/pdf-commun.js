@@ -138,15 +138,17 @@ export function _section(doc, L, R, title, ys) {
     }
     return ys + 6;
 }
-export function _alertBanner(doc, L, R, W, y, danger, text) {
+export function _alertBanner(doc, L, R, W, y, danger, text, neutre = false) {
+    const [fond, trait, encre] = neutre ? [CELL_BG, LINE, INK]
+        : danger ? [[254, 226, 226], [248, 113, 113], REDTX] : [[254, 243, 199], AMBER_LN, AMBER];
+    doc.setFont('helvetica', 'bold'); doc.setFontSize(7.5);
     const lines = _wrap(doc, text, W - 14);
     const h = Math.max(15, lines.length * 9 + 7);
-    doc.setFillColor(...(danger ? [254, 226, 226] : [254, 243, 199]));
-    doc.setDrawColor(...(danger ? [248, 113, 113] : [245, 158, 11]));
+    doc.setFillColor(...fond);
+    doc.setDrawColor(...trait);
     doc.setLineWidth(0.5);
     doc.roundedRect(L, y, W, h, 2.5, 2.5, 'FD');
-    doc.setFont('helvetica', 'bold'); doc.setFontSize(7.5);
-    _setInk(doc, danger ? REDTX : AMBER);
+    _setInk(doc, encre);
     lines.forEach((l, i) => doc.text(l, L + 7, y + 10 + i * 9));
     return y + h + 8;
 }

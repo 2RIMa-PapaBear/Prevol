@@ -7,7 +7,7 @@ import { aRecharger, RECHARGE_MS } from '../js/data-age.js';
 const Z = (iso) => Date.parse(iso);
 const ts = (valid) => ({ type: 'SIGMET', hazard: 'TS', coords: [], raw: `LFFF SIGMET 3 VALID ${valid} LFPW- LFFF FRANCE FIR EMBD TS OBS` });
 
-test('SERA.12005 : SIGMET VALID 271200/271600 en vigueur à 14 h, écarté à 16 h 01', () => {
+test('SERA.12005 [R102] : SIGMET VALID 271200/271600 en vigueur à 14 h, écarté à 16 h 01', () => {
     const s = ts('271200/271600');
     assert.equal(finValiditeSigmet(s, Z('2026-11-27T14:00:00Z')), Z('2026-11-27T16:00:00Z'));
     assert.equal(sigmetEnVigueur(s, Z('2026-11-27T14:00:00Z')), true);
@@ -76,7 +76,7 @@ test('SERA.12005 : longitude à 4 chiffres « E0050 » lue 5°, pas 0,83°', asy
     assert.equal(c[1].lon, 6);
 });
 
-test('Annexe 3 OACI : un SIGMET de turbulence FL180/300 ne compte pas pour un vol VFR en dessous', async () => {
+test('Annexe 3 OACI [R158] : un SIGMET de turbulence FL180/300 ne compte pas pour un vol VFR en dessous', async () => {
     const { baseSigmetFt } = await import('../js/sigmet.js');
     const nowMs = Z('2026-12-22T09:00:00Z');
     const sig = (niveaux, hazard = 'TURB', texte = 'SEV TURB') => ({ type: 'SIGMET', hazard,
@@ -90,8 +90,12 @@ test('Annexe 3 OACI : un SIGMET de turbulence FL180/300 ne compte pas pour un vo
     assert.equal(baseSigmetFt(sig('5000FT/FL200').raw), null);
     assert.deepEqual(verdict(sig('FL180/300')), []);
     assert.deepEqual(verdict(sig('FL180/300'), 2500), []);
+    assert.deepEqual(verdict(sig('FL180/300'), 15900), []);
+    assert.deepEqual(verdict(sig('FL180/300'), 16000), ['danger']);
     assert.deepEqual(verdict(sig('FL180/300'), 16500), ['danger'], 'vol à moins de 2 000 ft sous la base');
     assert.deepEqual(verdict(sig('FL080/200'), 2500), ['danger'], 'base sous FL100');
+    assert.deepEqual(verdict(sig('FL100/200'), 2500), ['danger'], 'base au FL100 : retenu');
+    assert.deepEqual(verdict(sig('FL110/200'), 2500), []);
     assert.deepEqual(verdict(sig('SFC/FL060')), ['danger']);
     assert.deepEqual(verdict(sig('TOP FL350')), ['danger']);
     assert.deepEqual(verdict(sig('')), ['danger'], 'sans niveau publié');

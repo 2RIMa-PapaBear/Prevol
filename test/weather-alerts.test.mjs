@@ -90,6 +90,12 @@ describe('Audit 06/12, P2-13 : seuils « Température » et « QNH » de la fen�
         assert.equal(cat('LFRN 061200Z 27015KT 9999 BKN030 08/05 Q0979', 'qnh')[0].level, 'danger');
         assert.equal(cat('LFRN 061200Z 27015KT 9999 BKN030 08/05 Q1013', 'qnh').length, 0);
     });
+    test('Audit 06/12, P2-13 [R127] : bornes par défaut, 35/40 °C, -10/-20 °C, 1030/1040 hPa et 990/980 hPa', () => {
+        const niveaux = (messages, c) => messages.map(m => cat(m, c)[0]?.level ?? null);
+        const attendu = [null, 'warning', 'warning', 'danger', null, 'warning', 'warning', 'danger'];
+        assert.deepEqual(niveaux(['34', '35', '39', '40', 'M09', 'M10', 'M19', 'M20'].map(t => `LFMN 061200Z 18008KT CAVOK ${t}/M25 Q1015`), 'temperature'), attendu);
+        assert.deepEqual(niveaux(['1029', '1030', '1039', '1040', '0991', '0990', '0981', '0980'].map(q => `LFRN 061200Z 27015KT 9999 BKN030 08/05 Q${q}`), 'qnh'), attendu);
+    });
     test('les remarques ne comptent pas, et un TAF n’a ni température ni QNH', () => {
         assert.equal(cat('KXYZ 171753Z AUTO 18012KT 10SM FEW031 18/07 A2992 RMK AO2 T45/12 ', 'temperature').length, 0);
         assert.equal(cat('TAF LFRN 060500Z 0606/0706 27010KT 9999 BKN030 TX18/0614Z TN05/0705Z', 'temperature').length, 0);

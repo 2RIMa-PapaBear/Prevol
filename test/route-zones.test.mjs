@@ -28,10 +28,11 @@ test('zoneKind : types reconnus au nom', () => {
     assert.equal(zoneKind('TRANSIT VV AXE 1'), 'AUTRE');
 });
 
-test('zoneAction : selon type et classe', () => {
+test('SERA.6001 [R65] : zoneAction : selon type et classe', () => {
     assert.equal(zoneAction('CTR', 'D'), 'clairance', 'SERA.6001 : classe D, clairance ATC');
     assert.equal(zoneAction('CTR', null), 'clairance', 'CTR sans classe connue : clairance par prudence');
     assert.equal(zoneAction('TMA', 'A'), 'interdit');
+    assert.equal(zoneAction('TMA', 'B'), 'clairance');
     assert.equal(zoneAction('TMA', 'E'), 'conseille');
     assert.equal(zoneAction('TMA', 'C'), 'clairance');
     assert.equal(zoneAction('SIV', null), 'conseille');
@@ -128,7 +129,7 @@ test('buildRouteZoneList : entrées vides', () => {
     assert.equal(legFractions([{ nm: 0 }]), null);
 });
 
-test('AIP France ENR 5.1 : une zone P « H24 » ou sans horaire est permanente, une zone P « NOTAM » non', () => {
+test('AIP France ENR 5.1 [R95] : une zone P « H24 » ou sans horaire est permanente, une zone P « NOTAM » non', () => {
     assert.equal(zonePPermanente('H24'), true);
     assert.equal(zonePPermanente(null), true);
     assert.equal(zonePPermanente(''), true);

@@ -186,11 +186,12 @@ describe('Hauteur minimale — deux seuils (SERA.5005 f) 2) / marge conseillée)
     const { clearanceMinFt, clearanceLegalFt } = await import('../js/flight-planner.js');
     const prof = { points: [{ frac: 0, elevFt: 0 }, { frac: 0.5, elevFt: 1000 }, { frac: 1, elevFt: 0 }] };
     const jour = (alt) => evaluateClearance(prof, alt, clearanceMinFt(false), null, 0, 1, clearanceLegalFt(false));
-    test('SERA.5005 f) 2), FRA.5005 c) 5) : seuils : 500 ft réglementaire / 1000 ft conseillé le jour, 1500 ft la nuit', () => {
+    test('SERA.5005 f) 2), FRA.5005 c) 5) [R16] : seuils : 500 ft réglementaire / 1000 ft conseillé le jour, 1500 ft la nuit', () => {
         assert.equal(clearanceLegalFt(false), 500);
         assert.equal(clearanceLegalFt(true), 1500);
     });
-    test('jour : rouge sous 500 ft, orange entre 500 et 1000 ft, vert au-delà', () => {
+    test('Choix Prévol [R17] : jour : rouge sous 500 ft, orange entre 500 et 1000 ft, vert au-delà', () => {
+        assert.equal(clearanceMinFt(true), 1500);
         assert.equal(jour(1300).level, 'danger');
         assert.equal(jour(1300).belowTerrain, false);
         assert.equal(jour(1500).level, 'caution');
@@ -305,7 +306,7 @@ describe('Cœurs des parcs nationaux : 1 000 m sol', async () => {
     const fs = await import('node:fs');
     const { traverseesBranche, evaluerParcs, dansParc, altitudeMiniFt } = await import('../js/parcs-nationaux.js');
     const data = JSON.parse(fs.readFileSync(new URL('../data/parcs-nationaux.json', import.meta.url), 'utf8'));
-    test('8 cœurs de métropole, hauteur 1 000 m', () => {
+    test('Décret de chaque parc [R188] : 8 cœurs de métropole, hauteur 1 000 m', () => {
         assert.deepEqual(data.items.map(i => i.nom), ['Vanoise', 'Port-Cros', 'Pyrénées', 'Cévennes', 'Ecrins', 'Mercantour', 'Calanques', 'Forêts']);
         assert.ok(data.items.every(i => i.hauteurM === 1000));
     });

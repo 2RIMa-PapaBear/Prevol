@@ -88,7 +88,7 @@ describe('Alertes météo du TAF (analyzeForecastAlerts)', () => {
         });
     }
 
-    test('R153 : granules de glace dans le METAR, alerte « Grêle » en danger, en français et en anglais', () => {
+    test('[R153] : granules de glace dans le METAR, alerte « Grêle » en danger, en français et en anglais', () => {
         for (const lang of ['fr', 'en']) {
             state.lang = lang;
             for (const wx of ['PL', '-PL', '+PL', 'FZRAPL', 'SHPL']) {

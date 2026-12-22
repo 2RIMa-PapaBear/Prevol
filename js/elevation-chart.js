@@ -7,6 +7,7 @@ import {
     familleColonne, groupesCb, nuagesHautsPresents, indexerNuages, SEUIL_MASSE_PCT,
 } from './cloud-section.js';
 import { initialBearingDeg } from './geo.js';
+import { margeSurvol } from './marge-nuit.js';
 import { dispositionNuages, COULEURS_NUAGE, LARGEUR_CONTOUR_NUAGE, COULEUR_CB } from './nuages-formes.js';
 export { fracSurProfil };
 
@@ -31,6 +32,7 @@ let _distTotalKm = 0;
 let _fpPts = null;
 let _clearanceRegFt = 1000;
 let _clearanceLegalFt = 0;
+let _nuit = null;
 let _lastScale = null;
 let _legProfile = null;
 let _clouds = null;
@@ -64,6 +66,7 @@ export function donneesCoupe() {
         nuages: _clouds,
         clearanceRegFt: _clearanceRegFt,
         clearanceLegalFt: _clearanceLegalFt,
+        nuit: _nuit,
         plafondFt: _echelleVerticale().yMax,
         depart: _fromIcao,
         arrivee: _toIcao,
@@ -97,13 +100,16 @@ function _quitter3d(redessiner = true) {
     _majBouton3d();
     if (redessiner && etaitOuvert && _profile) _draw();
 }
+export function texteMarge({ margeFt, rayonKm }) {
+    const ft = Math.round(margeFt);
+    return `${ft >= 0 ? '+' : ''}${ft} ft${rayonKm ? ` (${rayonKm} km)` : ''}`;
+}
 function _bulleSurvol3d(info) {
     if (!_bulle3d) return;
     if (!info) { _bulle3d.hidden = true; return; }
     const tr = I18N[state.lang] || I18N.fr;
     const inconnu = _noTerrain || info.noTerrain;
     const nm = Math.round(info.frac * _distTotalKm / 1.852);
-    const marge = Math.round(info.margeFt);
     _bulle3d.replaceChildren();
     const ligne = (txt, couleur) => {
         const d = document.createElement('div');
@@ -118,7 +124,7 @@ function _bulleSurvol3d(info) {
     } else {
         ligne(`${Math.round(info.solFt)} ft`, '#FB923C');
         ligne(`${nm} NM`);
-        ligne(marge >= 0 ? `+${marge} ft` : `${marge} ft`, clearanceColor(marge, _clearanceRegFt, _clearanceLegalFt));
+        ligne(texteMarge(info), info.couleur);
     }
     if (info.zones?.length) ligne(info.zones.join(', '));
     _bulle3d.hidden = false;
@@ -179,9 +185,10 @@ function _resetNuages(sec) {
     _nuagesImg = null;
     _cloudVersion++;
 }
-export function renderElevationChart(containerId, profile, cruiseAltFt, fromIcao, toIcao, waypoints = null, routeAirspaces = null, legProfile = null, clearanceRegFt = 1000, clearanceLegalFt = 0) {
+export function renderElevationChart(containerId, profile, cruiseAltFt, fromIcao, toIcao, waypoints = null, routeAirspaces = null, legProfile = null, clearanceRegFt = 1000, clearanceLegalFt = 0, nuit = null) {
     _clearanceRegFt = Number.isFinite(clearanceRegFt) && clearanceRegFt > 0 ? clearanceRegFt : 1000;
     _clearanceLegalFt = Number.isFinite(clearanceLegalFt) && clearanceLegalFt > 0 ? clearanceLegalFt : 0;
+    _nuit = nuit?.length ? nuit : null;
     const container = document.getElementById(containerId);
     if (!container || !profile?.points?.length) {
         clearElevationChart(containerId);
@@ -445,7 +452,7 @@ function _draw() {
     const bornes = [0];
     if (_waypoints && _waypoints.length > 2) {
         for (let i = 1; i < _waypoints.length - 1; i++) {
-            const f = _findWaypointFrac(_waypoints[i]);
+            const f = _fracTournant(i);
             if (f != null) bornes.push(f);
         }
         bornes.sort((a, b) => a - b);
@@ -468,7 +475,7 @@ function _draw() {
     if (_waypoints && _waypoints.length > 2) {
         for (let i = 1; i < _waypoints.length - 1; i++) {
             const wp = _waypoints[i];
-            const frac = _findWaypointFrac(wp);
+            const frac = _fracTournant(i);
             if (frac == null) continue;
             const wx = xOf(frac);
             _ctx.beginPath();
@@ -528,7 +535,7 @@ function _draw() {
             _ctx.stroke();
             const nm = Math.round(pt.frac * _distTotalKm / 1.852);
             const altVol = altitudeOnProfile(_fpPts, _hoverFrac) ?? _legAltAt(_hoverFrac);
-            const clearance = Math.round(altVol - pt.elevFt);
+            const marge = margeSurvol({ nuit: _nuit, frac: _hoverFrac, altFt: altVol, solFt: pt.elevFt, regFt: _clearanceRegFt, legalFt: _clearanceLegalFt });
             // Relief indisponible : ni altitude du sol ni marge, plutôt qu'une marge calculée sur un sol à 0 ft
             // (audit du 06/12/2026).
             const lines = _noTerrain ? [
@@ -538,9 +545,9 @@ function _draw() {
             ] : [
                 `${Math.round(pt.elevFt)} ft`,
                 `${nm} NM`,
-                clearance >= 0 ? `+${clearance} ft` : `${clearance} ft`,
+                texteMarge(marge),
             ];
-            const tipW = 76, tipH = 40;
+            const tipW = marge.rayonKm ? 104 : 76, tipH = 40;
             let tipX = hx + 10;
             if (tipX + tipW > cw - PAD.right) tipX = hx - tipW - 10;
             const tipY = Math.max(padT, hy - tipH - 8);
@@ -554,7 +561,7 @@ function _draw() {
 
             _ctx.font = '9px "DM Mono", monospace';
             _ctx.textAlign = 'left';
-            const colors = _noTerrain ? [T.muted, T.muted, T.muted] : ['#FB923C', T.muted, clearanceColor(clearance, _clearanceRegFt, _clearanceLegalFt)];
+            const colors = _noTerrain ? [T.muted, T.muted, T.muted] : ['#FB923C', T.muted, marge.couleur];
             lines.forEach((line, i) => {
                 _ctx.fillStyle = colors[i];
                 _ctx.fillText(line, tipX + 6, tipY + 12 + i * 11);
@@ -936,7 +943,7 @@ function _legAltSegments() {
     const bornes = [0];
     if (_waypoints && _waypoints.length > 2) {
         for (let i = 1; i < _waypoints.length - 1; i++) {
-            const f = _findWaypointFrac(_waypoints[i]);
+            const f = _fracTournant(i);
             if (f != null) bornes.push(f);
         }
         bornes.sort((a, b) => a - b);
@@ -969,9 +976,9 @@ function _groundAtFrac(frac) {
     return pt ? pt.elevFt : 0;
 }
 
-function _findWaypointFrac(wp) {
-    if (!_profile?.points || !wp) return null;
-    return fracSurProfil(_profile.points, wp);
+function _fracTournant(i) {
+    const fins = _profile.finsBranches;
+    return fins?.length === _waypoints.length - 1 ? fins[i - 1] : fracSurProfil(_profile.points, _waypoints[i]);
 }
 
 function _attachListeners() {

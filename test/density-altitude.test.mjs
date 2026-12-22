@@ -47,7 +47,7 @@ describe('density-altitude — formules documentées', () => {
 
 describe('density-altitude — évaluation du risque', () => {
 
-    test('evaluateDensityAltitude : seuils ok / caution / danger (défaut 3000 ft, +1500)', () => {
+    test('Estimation Prévol [R189] : evaluateDensityAltitude, seuils ok / caution / danger (défaut 3000 ft, +1500)', () => {
         assert.equal(evaluateDensityAltitude(2999).level, 'ok');
         assert.equal(evaluateDensityAltitude(3000).level, 'caution', 'borne basse inclusive');
         assert.equal(evaluateDensityAltitude(4499).level, 'caution');
