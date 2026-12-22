@@ -419,6 +419,7 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 ## Journal des versions
 <!-- Journal régénéré automatiquement par scripts/update-docs.mjs à chaque `npm run pub`. -->
 <!-- debut journal -->
+- **2026-12-22** — SIGMET de turbulence ou de givrage en altitude : plus de NO-GO pour un vol VFR en dessous
 - **2026-12-22** — Notices FR et EN : choix du sens de piste, fiches tirées des manuels, second réservoir
 - **2026-12-22** — Flotte : 105 fiches avion tirées des manuels de vol, centrage avec second réservoir
 - **2026-12-22** — Rose des vents : un bouton par sens de piste, vent au-dessus, revêtement en haut
@@ -433,9 +434,8 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 - **2026-12-21** — Accueil : METAR décodé, jauge de carburant, nuit aéronautique à Avignon et dossier en éventail
 - **2026-12-21** — Accueil : un avion suit la route de Valence à Avignon au défilement, avec sa trace et le log de nav
 - **2026-12-21** — Site en français et en anglais, bouton FR/EN, même fond sur toutes les pages, route animée à l'accueil
-- **2026-12-21** — Nouveau guide : La panne radio en VFR
 <!-- fin journal -->
-<!-- docs:lastSha=d4d03c4d73a18c3b5e50efe87dc4e5047469a2d1 -->
+<!-- docs:lastSha=c7c5767514a6bf82fe161a8d4f69745ff69a6ebb -->
 
 
 

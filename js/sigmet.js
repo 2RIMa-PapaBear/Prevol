@@ -322,7 +322,23 @@ export function _sigmetNear(s, pts, maxNm = SIGMET_ROUTE_NM) {
     return false;
 }
 
-export function evaluateSigmetAirmet(sigmets, pts = null, maxNm = SIGMET_ROUTE_NM, nowMs = Date.now()) {
+export const SIGMET_PLANCHER_VOL_FT = 10000;
+export const SIGMET_MARGE_VERTICALE_FT = 2000;
+export function baseSigmetFt(raw) {
+    const r = String(raw || '').toUpperCase();
+    if (/\bSFC\b/.test(r)) return 0;
+    if (/\b\d+\s*(?:FT|M)\b/.test(r)) return null;
+    const bases = [...r.matchAll(/\bFL\s?(\d{3})\s*(?:\/|-|AND)\s*(?:FL\s?)?\d{3}\b|\bABV\s+FL\s?(\d{3})\b/g)]
+        .map(m => Number(m[1] ?? m[2]) * 100);
+    return bases.length ? Math.min(...bases) : null;
+}
+export function sigmetAuDessusDuVol(s, altVolFt = null) {
+    if (s?.hazard !== 'TURB' && s?.hazard !== 'ICE') return false;
+    const base = baseSigmetFt(s.raw);
+    const plafond = Math.max(SIGMET_PLANCHER_VOL_FT, (Number.isFinite(altVolFt) ? altVolFt : 0) + SIGMET_MARGE_VERTICALE_FT);
+    return base != null && base > plafond;
+}
+export function evaluateSigmetAirmet(sigmets, pts = null, maxNm = SIGMET_ROUTE_NM, nowMs = Date.now(), altVolFt = null) {
     if (!sigmets || sigmets.length === 0) return [];
     const isFr = state.lang === 'fr';
     const results = [];
@@ -345,6 +361,7 @@ export function evaluateSigmetAirmet(sigmets, pts = null, maxNm = SIGMET_ROUTE_N
     for (const s of sigmets) {
         if (!sigmetEnVigueur(s, nowMs)) continue;
         if (!_sigmetNear(s, pts, maxNm)) continue;
+        if (sigmetAuDessusDuVol(s, altVolFt)) continue;
         const lbl = hazardLabels[s.hazard] || hazardLabels.OTHER;
         const isAirmet = /AIRMET/i.test(String(s.type || ''));
         const level = isAirmet ? 'caution'

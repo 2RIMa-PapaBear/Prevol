@@ -75,3 +75,27 @@ test('SERA.12005 : longitude à 4 chiffres « E0050 » lue 5°, pas 0,83°', asy
     assert.equal(c[0].lon, 5);
     assert.equal(c[1].lon, 6);
 });
+
+test('Annexe 3 OACI : un SIGMET de turbulence FL180/300 ne compte pas pour un vol VFR en dessous', async () => {
+    const { baseSigmetFt } = await import('../js/sigmet.js');
+    const nowMs = Z('2026-12-22T09:00:00Z');
+    const sig = (niveaux, hazard = 'TURB', texte = 'SEV TURB') => ({ type: 'SIGMET', hazard,
+        raw: `LFRR SIGMET U02 VALID 220600/221000 LFPW-\nLFRR BREST FIR/UIR ${texte} FCST ${niveaux} MOV E 15KT NC=BREST` });
+    const verdict = (s, alt) => evaluateSigmetAirmet([s], null, undefined, nowMs, alt).map(a => a.level);
+    assert.equal(baseSigmetFt(sig('FL180/300').raw), 18000);
+    assert.equal(baseSigmetFt(sig('SFC/FL060').raw), 0);
+    assert.equal(baseSigmetFt(sig('BTN FL200 AND FL340').raw), 20000);
+    assert.equal(baseSigmetFt(sig('ABV FL240').raw), 24000);
+    assert.equal(baseSigmetFt(sig('TOP FL350').raw), null);
+    assert.equal(baseSigmetFt(sig('5000FT/FL200').raw), null);
+    assert.deepEqual(verdict(sig('FL180/300')), []);
+    assert.deepEqual(verdict(sig('FL180/300'), 2500), []);
+    assert.deepEqual(verdict(sig('FL180/300'), 16500), ['danger'], 'vol à moins de 2 000 ft sous la base');
+    assert.deepEqual(verdict(sig('FL080/200'), 2500), ['danger'], 'base sous FL100');
+    assert.deepEqual(verdict(sig('SFC/FL060')), ['danger']);
+    assert.deepEqual(verdict(sig('TOP FL350')), ['danger']);
+    assert.deepEqual(verdict(sig('')), ['danger'], 'sans niveau publié');
+    assert.deepEqual(verdict(sig('FL180/300', 'ICE', 'SEV ICE')), []);
+    assert.deepEqual(verdict(sig('FL180/300', 'TS', 'EMBD TS')), ['danger'], 'orage toujours retenu');
+    assert.deepEqual(verdict(sig('FL180/300', 'MTW', 'SEV MTW')), ['danger'], 'onde toujours retenue');
+});

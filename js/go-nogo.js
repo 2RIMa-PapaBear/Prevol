@@ -323,7 +323,9 @@ export function evaluateGoNoGo() {
             const a = m?.lat == null ? getAirportByICAO(code) : null;
             if ((m?.lat ?? a?.lat) != null) routePts.push({ lat: m?.lat ?? a.lat, lon: m?.lon ?? a.lon });
         }
-        const sigAlerts = evaluateSigmetAirmet(state._sigmets, routePts);
+        const planNav = state._lastNavPlan?.plan;
+        const altVolFt = Math.max(0, ...[planNav?.cruiseAltFt, ...(planNav?.legCruiseFt || [])].filter(Number.isFinite));
+        const sigAlerts = evaluateSigmetAirmet(state._sigmets, routePts, undefined, undefined, altVolFt);
         sigAlerts.forEach(a => {
             if (a.level === 'danger') {
                 if (verdict !== 'NO-GO') verdict = 'NO-GO';
