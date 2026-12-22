@@ -36,6 +36,8 @@ const groupeHeure = (ms) => {
 const metar = (code, ageMin, corps = '24008KT 9999 FEW040 15/05 Q1015', nowMs = Date.now()) => `METAR ${code} ${groupeHeure(nowMs - ageMin * MIN)} ${corps}`;
 
 memoSet('LFRV', { name: 'Vannes', lat: 47.7233, lon: -2.7186, elevation: 440 });
+const PISTE = { runways: ['06 (060°)/24 (240°)'], longestRunway: 5000, runwayLengths: { '06': 5000, '24': 5000 } };
+enrichAirport('LFRV', { name: 'Vannes', lat: 47.7233, lon: -2.7186, elevation: 440, ...PISTE });
 const juger = (corps, extra = {}) => {
     Object.assign(state, {
         lang: 'fr', requestedIcao: 'LFRV', warningMessage: '', manualTargetHour: null, planDepartHour: null,
@@ -297,6 +299,19 @@ describe('Densité-altitude très élevée et longueur de piste (R112)', () => {
         const da = r.reasons.find(x => /Densité altitude/.test(x.text));
         assert.equal(da?.level, 'caution', textes(r));
         assert.doesNotMatch(da.text, /longueur de piste inconnue/);
+    });
+    test('R172 : densité-altitude basse et longueur inconnue, PRUDENCE et raison écrite, jamais GO', () => {
+        const FRAIS = '24008KT 9999 NSC 15/02 Q1015';
+        const jugerBas = (piste, lang = 'fr') => {
+            enrichAirport('ZZHB', { ...HAUT, elevation: 200, runways: [], ...piste });
+            try { return juger('', { lang, requestedIcao: 'ZZHB', lastParsed: analyserMETAR(metar('ZZHB', 10, FRAIS)) }); } finally { forgetAirport('ZZHB'); }
+        };
+        const r = jugerBas({});
+        assert.equal(r.verdict, 'CAUTION');
+        assert.match(textes(r), /^Longueur de piste inconnue — décollage non vérifié \(roulement estimé \d+ m\)$/);
+        assert.match(textes(jugerBas({}, 'en')), /^Runway length unknown — takeoff not checked \(estimated roll \d+ m\)$/);
+        const connue = jugerBas(PISTE);
+        assert.equal(connue.verdict, 'GO', textes(connue));
     });
 });
 

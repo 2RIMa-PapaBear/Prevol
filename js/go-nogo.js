@@ -12,7 +12,7 @@ import { evaluateSigmetAirmet, sigmetsDeSecours } from './sigmet.js';
 import { fetchSigmetAirmet } from './sigmet.js';
 import { getDeclinationForIcao } from './magvar.js';
 import { evaluateIcingRisk, fetchFreezingLevel, isothermeNecessaire } from './freezing-level.js';
-import { evaluateTakeoffPerformance } from './takeoff-performance.js';
+import { evaluateTakeoffPerformance, ftToMNeed } from './takeoff-performance.js';
 import { getLastMetarObsMs, metarAgeMin, metarObsTimeMs, ageLevel, fmtAge, aRecharger, RECHARGE_MS } from './data-age.js';
 import { getActiveAircraft } from './aircraft-fleet.js';
 import { isLightTheme } from './night-mode.js';
@@ -286,6 +286,11 @@ export function evaluateGoNoGo() {
                 reasons.push({ level, icon: 'thermometer-sun', text: evalDa.message + suite });
             }
         }
+    }
+    if (toResult?.level === 'unknown') {
+        reasons.push({ level: 'caution', icon: 'plane-takeoff', text: isFr
+            ? `Longueur de piste inconnue — décollage non vérifié (roulement estimé ${ftToMNeed(toResult.groundRoll)} m)`
+            : `Runway length unknown — takeoff not checked (estimated roll ${ftToMNeed(toResult.groundRoll)} m)` });
     }
 
     if (toResult) {
