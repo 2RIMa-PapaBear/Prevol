@@ -8,7 +8,7 @@ import { getPerformanceData, densityAltitude, evaluateDensityAltitude } from './
 import { computeFlightWindow } from './flight-window.js';
 import { heureReferenceVol } from './notam-hazards.js';
 import { fetchPressureTrend, evaluatePressureTrend } from './pressure-trend.js';
-import { evaluateSigmetAirmet } from './sigmet.js';
+import { evaluateSigmetAirmet, sigmetsDeSecours } from './sigmet.js';
 import { fetchSigmetAirmet } from './sigmet.js';
 import { getDeclinationForIcao } from './magvar.js';
 import { evaluateIcingRisk, fetchFreezingLevel } from './freezing-level.js';
@@ -311,6 +311,13 @@ export function evaluateGoNoGo() {
         reasons.push({ level: 'caution', icon: 'cloud-off', text: isFr
             ? 'SIGMET indisponibles (échec du chargement) — vérifier sur AEROWEB avant le vol'
             : 'SIGMET unavailable (load failed) — check AEROWEB before flight' });
+    }
+
+    if (sigmetsDeSecours(state._sigmets)) {
+        if (verdict === 'GO') verdict = 'CAUTION';
+        reasons.push({ level: 'caution', icon: 'cloud-off', text: isFr
+            ? 'AEROWEB injoignable : SIGMET d\u2019une source de secours, sans AIRMET ni GAMET — vérifier sur aviation.meteo.fr avant le vol'
+            : 'AEROWEB unreachable: SIGMET from a backup source, without AIRMET or GAMET — check aviation.meteo.fr before flight' });
     }
 
     if (state._sigmets && state._sigmets.length > 0) {

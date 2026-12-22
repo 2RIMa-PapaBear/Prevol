@@ -5,7 +5,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const { parseTemsiLayers } = await import('../worker/index.js');
-const { temsiLabels, nearestEcheance, temsiTargetMs } = await import('../js/temsi.js');
+const { temsiLabels, nearestEcheance, temsiTargetMs, listeEncoreValable } = await import('../js/temsi.js');
 const CAPTURE = `<span>TEMSI SFC -FL 150</span><br><table><tr>
 <td><a onclick="goCartesAnim(1,'20260916150000',19,20,'0px','0px','0px','0px');">15 UTC</a><br>
 <img onclick="return newwindow('affiche_image.php?mode=pdf&type=sigwx/fr/france&date=20260916150000&time=1');"></td>
@@ -75,4 +75,15 @@ test('Audit 06/12, P2-8 : échéance TEMSI mise en avant comptée depuis le dép
         state.planDepartHour = null;
         equal(temsiTargetMs(now), now + 3600000, 'sans heure du vol : maintenant + 1 h');
     } finally { state.planDepartHour = avant.p; state.manualTargetHour = avant.h; state.lastParsed = avant.l; state._lastNavPlan = avant.n; }
+});
+
+test('listeEncoreValable : une liste gardée perd ses échéances passées, puis disparaît', () => {
+    const data = { domain: 'FRANCE', layers: [{ key: 'temsi', echeances: [{ utc: '20261222090000' }] }, { key: 'wintem', echeances: [{ utc: '20261222090000' }, { utc: '20261222150000' }] }] };
+    const h = 3600e3, a = (hh) => Date.UTC(2026, 11, 22, hh);
+    equal(listeEncoreValable(data, 6 * h, a(14)).layers.length, 2);
+    const soir = listeEncoreValable(data, 6 * h, a(16));
+    deepEqual(soir.layers.map(l => [l.key, l.echeances.length]), [['wintem', 1]]);
+    equal(soir.domain, 'FRANCE');
+    equal(listeEncoreValable(data, 6 * h, a(22)), null);
+    equal(listeEncoreValable(undefined, 6 * h), null);
 });

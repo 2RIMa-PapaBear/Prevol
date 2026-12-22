@@ -118,16 +118,35 @@ describe('fetchSigmetAirmet : échec ≠ « aucun SIGMET » (B5, audit 25/10)', 
         } finally { globalThis.fetch = vrai; console.warn = warn; }
     });
 
-    test('Audit 06/12, P1-3 : en France, relais AEROWEB en échec → null, sans repli NOAA', async () => {
+    test('Audit 06/12, P1-3 : en France, AEROWEB en échec → SIGMET de secours signalés ; secours vide ou en échec → null', async () => {
         const vrai = globalThis.fetch;
         const warn = console.warn;
-        const urls = [];
-        globalThis.fetch = async (u) => { urls.push(String(u)); throw new Error('relais coupé'); };
+        const p = (d) => [d.getUTCDate(), d.getUTCHours(), d.getUTCMinutes()].map(v => String(v).padStart(2, '0')).join('');
+        const valid = (deb, fin) => `${p(new Date(Date.now() + deb * 3600e3))}/${p(new Date(Date.now() + fin * 3600e3))}`;
+        const sig = (fir, n, v, suite = 'SEV TURB OBS WI N4315 E00230 - N4345 E00245 - N4415 E00330 SFC/FL060 NC=') =>
+            ({ firId: fir, rawSigmet: `WSFR34 LFPW 220559\n${fir} SIGMET ${n} VALID ${valid(...v)} LFPW-\n${fir} FIR/UIR ${suite}` });
+        let secours = [];
+        globalThis.fetch = async (u) => {
+            if (!decodeURIComponent(String(u)).includes('isigmet')) return new Response('panne', { status: 403 });
+            return new Response(JSON.stringify(secours), { status: 200 });
+        };
         console.warn = () => {};
         try {
-            const { fetchSigmetAirmet } = await import('../js/sigmet.js');
+            const { fetchSigmetAirmet, sigmetsFranceSecours, sigmetsDeSecours } = await import('../js/sigmet.js');
+            const liste = [sig('LFMM', 'U02', [-1, 3]), sig('LECM', 'U03', [-1, 3]), sig('LFBB', 'U01', [-5, -1]),
+                sig('LFFF', 'U04', [-1, 3]), sig('LFFF', 'U05', [-1, 3], 'CNL SIGMET U04 220600/221000=')];
+            const r = sigmetsFranceSecours(liste);
+            assert.equal(r.length, 1, 'FIR étrangère, SIGMET expiré et SIGMET annulé écartés');
+            assert.ok(r[0].raw.startsWith('LFMM SIGMET U02'), 'en-tête de diffusion retiré');
+            assert.equal(r[0].hazard, 'TURB');
+            assert.equal(r[0].polygon.length, 3);
+            assert.equal(sigmetsDeSecours(r), true);
+            assert.equal(sigmetsDeSecours([{ source: 'AEROWEB' }]), false);
+            assert.equal(sigmetsDeSecours(null), false);
+            assert.deepEqual(sigmetsFranceSecours({ error: 'x' }), []);
+            assert.equal(await fetchSigmetAirmet(47.5, -1.5), null, 'liste de secours vide : indisponible, jamais « aucun SIGMET »');
+            globalThis.fetch = async () => { throw new Error('tout coupé'); };
             assert.equal(await fetchSigmetAirmet(47.5, -1.5), null);
-            assert.ok(!urls.some(u => u.includes('aviationweather.gov')), 'aucun appel à la NOAA');
         } finally { globalThis.fetch = vrai; console.warn = warn; }
     });
 

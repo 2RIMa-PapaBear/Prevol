@@ -33,32 +33,47 @@ export function retireSigmetAnnules(list) {
     return list.filter(s => !/\bCNL\s+(?:SIGMET|AIRMET)\b/i.test(s?.raw || '') && !annules.has(id(s?.raw)));
 }
 
+export const SOURCE_SECOURS = 'aviationweather.gov';
+const URL_SIGMET_SECOURS = 'https://aviationweather.gov/api/data/isigmet?format=json';
+function _depuisTexte(raw, type, source) {
+    const coords = _extractCoords(raw);
+    return {
+        raw, type, source,
+        hazard: _inferHazard(raw),
+        obs: /OBS|OBSERVED/i.test(raw),
+        coords,
+        polygon: coords.length >= 3 && !_limitesSigmet(raw).length ? _toLeafletRing(coords) : null,
+        center: coords.length ? _centroid(coords) : null,
+    };
+}
+export function sigmetsFranceSecours(data, nowMs = Date.now()) {
+    if (!Array.isArray(data)) return [];
+    const items = data
+        .filter(x => /^LF(FF|EE|RR|BB|MM)$/.test(x?.firId || '') && x.rawSigmet)
+        .map(x => _depuisTexte(String(x.rawSigmet).replace(/^W[A-Z]FR\d{2}\s+LFPW\s+\d{6}[^\n]*\n/, '').trim(), 'SIGMET', SOURCE_SECOURS));
+    return retireSigmetAnnules(items).filter(s => sigmetEnVigueur(s, nowMs));
+}
+export function sigmetsDeSecours(list) {
+    return Array.isArray(list) && list.some(s => s?.source === SOURCE_SECOURS);
+}
+
 export async function fetchSigmetAirmet(lat, lon, radiusDeg = 5) {
     if (lat == null || lon == null) return [];
-    // En France, seule AEROWEB fait foi : la NOAA ne sert pas les SIGMET français (constat C1, audit 13/09), son
-    // repli ne trouverait rien et ferait passer une panne pour « aucun SIGMET » (audit 06/12, P1-3). Relais en
-    // échec ou réponse sans </root> : SIGMET indisponibles (null).
+    // En France, AEROWEB fait foi. En panne (relais en échec ou réponse sans </root>), les SIGMET français
+    // d'aviationweather.gov servent de secours, signalés comme tels ; une liste de secours vide vaut
+    // « SIGMET indisponibles » (null), jamais « aucun SIGMET » (audit 06/12, P1-3).
     if (EN_FRANCE(lat, lon)) {
         try {
             const xml = await fetchAvecRelais(RELAY_SIGMET + '?codes=LFFF%20LFEE%20LFRR%20LFBB%20LFMH', 'text', 240);
             const items = retireSigmetAnnules(parseAerowebSigmetXml(String(xml || '')));
             if (items.length) {
-                return items.map(item => {
-                    const allCoords = _extractCoords(item.raw);
-                    const parLimites = _limitesSigmet(item.raw).length > 0;
-                    return {
-                        raw: item.raw,
-                        type: item.type,
-                        hazard: _inferHazard(item.raw),
-                        obs: /OBS|OBSERVED/i.test(item.raw),
-                        coords: allCoords,
-                        polygon: allCoords.length >= 3 && !parLimites ? _toLeafletRing(allCoords) : null,
-                        center: allCoords.length ? _centroid(allCoords) : null,
-                        source: 'AEROWEB',
-                    };
-                });
+                return items.map(item => _depuisTexte(item.raw, item.type, 'AEROWEB'));
             }
             if (/<\/root>/.test(String(xml || ''))) return [];
+        } catch {  }
+        try {
+            const secours = sigmetsFranceSecours(await fetchAvecRelais(URL_SIGMET_SECOURS, 'json', 240));
+            return secours.length ? secours : null;
         } catch {  }
         return null;
     }

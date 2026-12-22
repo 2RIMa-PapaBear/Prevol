@@ -373,3 +373,27 @@ test('relais METAR : message de plus de 45 min, une seconde demande part et le p
         assert.deepEqual(await cas(url, [perime]), { corps: perime, appels: 2, cache: null }, 'plus de 2 h : jamais en cache');
     }
 });
+
+test('relais fronts : AEROWEB en panne, la dernière analyse du DWD est servie, puis son image', async () => {
+    const d = new Date(Date.now() - 3 * 3600e3).toISOString().replace(/\D/g, '').slice(0, 10) + '00';
+    const env = installer((url) => {
+        if (url.startsWith('https://aviation.meteo.fr')) return new Response('refus', { status: 403 });
+        if (url.endsWith('.png')) return new Response(PNG);
+        return new Response(`<a href="Z__C_EDZW_LATEST_tka01%2Cana_bwkman_dwdna_O_000000_000000_${d}_WV12SW.png_LATEST_WV12SW.png">`);
+    });
+    const secrets = { AEROWEB_USER: 'u', AEROWEB_PASS: 'p' };
+    const { TYPE_FRONTS_DWD } = await import('../worker/index.js');
+    const demande = (q = '') => worker.fetch(new Request('https://relais.test/fronts' + q), secrets, env.ctx);
+    try {
+        const liste = await (await demande()).json();
+        assert.equal(liste.source, 'DWD');
+        assert.equal(liste.layers[0].type, TYPE_FRONTS_DWD);
+        const avant = env.appels.length;
+        await demande();
+        assert.equal(env.appels.length, avant, 'secours gardé 5 min : AEROWEB pas resollicité à chaque pilote');
+        const img = await demande(`?img=${encodeURIComponent(TYPE_FRONTS_DWD)}&date=${liste.layers[0].echeances[0].utc}`);
+        assert.equal(img.status, 200);
+        assert.equal(img.headers.get('content-type'), 'image/png');
+        assert.equal((await demande(`?img=${encodeURIComponent(TYPE_FRONTS_DWD)}&date=../x`)).status, 400);
+    } finally { env.restaurer(); }
+});

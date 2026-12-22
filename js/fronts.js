@@ -1,5 +1,5 @@
 import { state, escapeHtml } from './core.js';
-import { temsiLabels, nearestEcheance, temsiTargetMs } from './temsi.js';
+import { temsiLabels, nearestEcheance, temsiTargetMs, listeEncoreValable, LIEN_AEROWEB } from './temsi.js';
 import { cachePrevolGet as _idbGet, cachePrevolPut as _idbPut } from './idb.js';
 
 const RELAY_FRONTS = 'https://meteo-relais.papabear56.workers.dev/fronts';
@@ -7,6 +7,15 @@ const RELAY_FRONTS = 'https://meteo-relais.papabear56.workers.dev/fronts';
 // plus que si le relais ne répond pas (audit du 06/12/2026).
 export const IMG_TTL_MS = 3600 * 1000;
 const LIST_TTL_MS = 10 * 60 * 1000;
+const LISTE_PERIMEE_MS = 24 * 3600 * 1000;
+export function noteFronts(source, isFr) {
+    if (source === 'DWD') return isFr
+        ? 'AEROWEB injoignable : analyse des fronts du Deutscher Wetterdienst (DWD, CC BY 4.0) en secours, sans prévision. Heures UTC et locale.'
+        : 'AEROWEB unreachable: backup front analysis from Deutscher Wetterdienst (DWD, CC BY 4.0), no forecast. UTC and local times.';
+    return isFr
+        ? 'Cartes « fronts et isobares » Météo-France (AEROWEB) — analyse puis prévisions toutes les 6 h ; chaque vignette porte son heure de validité UTC et locale.'
+        : 'Météo-France fronts & isobars charts (AEROWEB) — analysis then 6-hourly forecasts; each thumbnail carries its UTC and local validity time.';
+}
 
 export async function fetchFrontsList() {
     const key = 'fronts:list';
@@ -21,7 +30,7 @@ export async function fetchFrontsList() {
         return data;
     } catch (e) {
         console.warn('fronts liste indisponible :', e.message);
-        return hit?.data ?? null;
+        return listeEncoreValable(hit?.data, LISTE_PERIMEE_MS);
     }
 }
 export async function fetchFrontsImageBlob(type, utc) {
@@ -61,9 +70,7 @@ export async function openFrontsPanel() {
             <h3>${isFr ? 'Fronts — situation générale' : 'Fronts — general situation'}</h3>
             <button class="fronts-close" title="${isFr ? 'Fermer' : 'Close'}" aria-label="${isFr ? 'Fermer' : 'Close'}"><i data-lucide="x" style="width:16px;height:16px;"></i></button>
         </div>
-        <div class="fronts-note">${isFr
-            ? 'Cartes « fronts et isobares » Météo-France (AEROWEB) — analyse puis prévisions toutes les 6 h ; chaque vignette porte son heure de validité UTC et locale.'
-            : 'Météo-France fronts & isobars charts (AEROWEB) — analysis then 6-hourly forecasts; each thumbnail carries its UTC and local validity time.'}</div>
+        <div class="fronts-note">${noteFronts(null, isFr)}</div>
         <div class="fronts-body"><div class="fronts-wait">${isFr ? 'Chargement des échéances…' : 'Loading times…'}</div></div>`;
     const host = document.getElementById('regional-map-body') || document.body;
     host.appendChild(panel);
@@ -74,10 +81,12 @@ export async function openFrontsPanel() {
     const list = await fetchFrontsList();
     if (!list) {
         body.innerHTML = `<div class="fronts-wait">${isFr
-            ? 'Cartes des fronts indisponibles (relais AEROWEB injoignable — réessayez plus tard).'
-            : 'Fronts charts unavailable (AEROWEB relay unreachable).'}</div>`;
+            ? 'Cartes des fronts indisponibles : AEROWEB injoignable. Consultez-les avec votre compte sur'
+            : 'Fronts charts unavailable: AEROWEB unreachable. View them with your own account on'}
+            <a href="${LIEN_AEROWEB}" target="_blank" rel="noopener">aviation.meteo.fr</a>.</div>`;
         return;
     }
+    panel.querySelector('.fronts-note').textContent = noteFronts(list.source, isFr);
     const targetMs = temsiTargetMs();
     body.innerHTML = list.layers.map((l) => ({ ...l, label: escapeHtml(l.label), type: escapeHtml(l.type) })).map((l) => `
         <div class="fronts-layer" data-type="${l.type}">
@@ -85,7 +94,7 @@ export async function openFrontsPanel() {
             <div class="fronts-grid" data-type="${l.type}">
                 ${l.echeances.map((e) => {
                     const lab = temsiLabels(e.utc);
-                    const near = nearestEcheance(l.echeances, targetMs)?.utc === e.utc;
+                    const near = list.source !== 'DWD' && nearestEcheance(l.echeances, targetMs)?.utc === e.utc;
                     return `<button class="fronts-thumb${near ? ' near' : ''}" data-type="${l.type}" data-utc="${e.utc}"
                         title="${l.label} — ${lab.utc}${near ? (isFr ? ' (≈ heure d arrivée prévue)' : ' (≈ ETA)') : ''}">
                         <div class="fronts-when"><b>${lab.utc}</b><span>${lab.loc}</span>${near ? `<em>${isFr ? '≈ arrivée' : '≈ ETA'}</em>` : ''}</div>

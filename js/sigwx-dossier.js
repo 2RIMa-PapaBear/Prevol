@@ -140,6 +140,7 @@ export async function collectSigwxCharts({ totalMin, isFr = true, departMs = Dat
             when: `${isFr ? 'Valable' : 'Valid'} ${lab.utc} (${lab.loc}) · ${day}`,
             img: img.data, fmt: 'JPEG', w: img.w, h: img.h,
             panneaux: img.panneaux || null,
+            source: j.kind === 'fronts' ? fList.source : undefined,
         });
     }
     return charts;

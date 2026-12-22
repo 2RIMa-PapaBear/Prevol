@@ -398,7 +398,53 @@ export function parseFrontsLayers(html) {
     return layers;
 }
 
+const DWD_CARTES = 'https://opendata.dwd.de/weather/charts/analysis/';
+export const TYPE_FRONTS_DWD = 'dwd/atlantique';
+const DWD_AGE_MAX_MS = 24 * 3600e3;
+const CLE_FRONTS_DWD = 'https://opendata.dwd.de/fronts/liste';
+export function parseFrontsDwd(html, maintenant = Date.now()) {
+    const dates = [...String(html).matchAll(/ana_bwkman_dwdna_O_000000_000000_(\d{12})_WV12SW\.png/g)].map(m => m[1]).sort();
+    const d = dates.at(-1);
+    if (!d) return [];
+    const t = Date.UTC(+d.slice(0, 4), +d.slice(4, 6) - 1, +d.slice(6, 8), +d.slice(8, 10), +d.slice(10, 12));
+    if (!(maintenant - t <= DWD_AGE_MAX_MS)) return [];
+    return [{ key: 'fronts', label: 'Atlantique - Europe (analyse DWD)', type: TYPE_FRONTS_DWD, echeances: [{ utc: d + '00', label: d.slice(8, 10) + 'h UTC' }] }];
+}
+async function listeFrontsDwd(ctx) {
+    const r = await fetch(DWD_CARTES, { signal: AbortSignal.timeout(DELAI_AEROWEB_MS) });
+    const layers = r.ok ? parseFrontsDwd(await r.text()) : [];
+    if (!layers.length) return null;
+    const json = JSON.stringify({ generatedAt: new Date().toISOString(), domain: 'ATLANTIQUE EUROPE', source: 'DWD', layers });
+    ctx.waitUntil(caches.default.put(new Request(CLE_FRONTS_DWD), new Response(json, { headers: { 'content-type': 'application/json', 'cache-control': 'public, max-age=300' } })));
+    return reponse(200, json, 'application/json');
+}
+async function imageFrontsDwd(date, ctx) {
+    if (!/^\d{14}$/.test(date)) return reponse(400, JSON.stringify({ error: 'date invalide (YYYYMMDDHHMMSS)' }), 'application/json');
+    const nom = 'ana_bwkman_dwdna_O_000000_000000_' + date.slice(0, 12) + '_WV12SW.png';
+    const urlImg = DWD_CARTES + 'Z__C_EDZW_LATEST_tka01%2C' + nom + '_LATEST_WV12SW.png';
+    const cle = new Request(urlImg);
+    const hit = await caches.default.match(cle);
+    if (hit) return reponse(200, hit.body, 'image/png');
+    const r = await fetch(urlImg, { signal: AbortSignal.timeout(DELAI_AEROWEB_MS) });
+    const bytes = r.ok ? await r.arrayBuffer() : null;
+    if (!bytes || typeImageAeroweb(bytes) !== 'image/png') return reponse(502, JSON.stringify({ error: 'image fronts DWD indisponible' }), 'application/json');
+    ctx.waitUntil(caches.default.put(cle, new Response(bytes, { headers: { 'content-type': 'image/png', 'cache-control': 'public, max-age=1800' } })));
+    return reponse(200, bytes, 'image/png');
+}
 async function frontsFrance(request, env, ctx) {
+    const params = new URL(request.url).searchParams;
+    const img = params.get('img');
+    if (img === TYPE_FRONTS_DWD) return imageFrontsDwd((params.get('date') || '').replace(/\D/g, ''), ctx);
+    if (img) return frontsAeroweb(request, env, ctx);
+    const secours = await caches.default.match(new Request(CLE_FRONTS_DWD));
+    if (secours) return reponse(200, secours.body, 'application/json');
+    let sortie;
+    try { sortie = await frontsAeroweb(request, env, ctx); }
+    catch (e) { sortie = reponse(502, JSON.stringify({ error: String(e?.message || 'erreur amont').slice(0, 200) }), 'application/json'); }
+    if (sortie.status === 200) return sortie;
+    return (await listeFrontsDwd(ctx).catch(() => null)) || sortie;
+}
+async function frontsAeroweb(request, env, ctx) {
     if (!env.AEROWEB_USER || !env.AEROWEB_PASS) {
         return reponse(503, JSON.stringify({ error: 'secrets AEROWEB absents (wrangler secret put AEROWEB_USER / AEROWEB_PASS)' }), 'application/json');
     }

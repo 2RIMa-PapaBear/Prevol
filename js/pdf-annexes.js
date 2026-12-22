@@ -339,11 +339,12 @@ export function drawSigwxPages(doc, charts, isFr = true) {
             } catch (e) { console.warn('carte TEMSI/WinTEM/fronts non insérée :', e.message); }
         });
 
+        const source = c.source === 'DWD' ? 'Deutscher Wetterdienst (DWD), CC BY 4.0' : 'Météo-France (AEROWEB)';
         doc.setFont('helvetica', 'normal'); doc.setFontSize(5.5);
         doc.setTextColor(100, 116, 139);
         doc.text(isFr
-            ? 'Source : Météo-France (AEROWEB). Document d\u2019aide à la préparation — vérifiez la météo avant le vol.'
-            : 'Source: Météo-France (AEROWEB). Preparation aid — check the weather before flight.',
+            ? `Source : ${source}. Document d\u2019aide à la préparation — vérifiez la météo avant le vol.`
+            : `Source: ${source}. Preparation aid — check the weather before flight.`,
             pw / 2, ph - 4, { align: 'center' });
         doc.setTextColor(...INK);
     }

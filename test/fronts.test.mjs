@@ -1,6 +1,7 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
-import { parseFrontsLayers } from '../worker/index.js';
+import { parseFrontsLayers, parseFrontsDwd } from '../worker/index.js';
+import { noteFronts } from '../js/fronts.js';
 const CAPTURE = `
 <td onclick='stop_anim_demande=true;vu_image_anim(0);'>jeu. 17<br>sept. 06:00<img onclick="return newwindow('affiche_image.php?type=front/europeouest&date=20260917060000&mode=pdf&comment=');" ></td>
 <td onclick='vu_image_anim(1);'>12:00<img onclick="return newwindow('affiche_image.php?type=front/europeouest&date=20260917120000&mode=pdf&comment=');" ></td>
@@ -41,5 +42,23 @@ describe('parseFrontsLayers (page d\'animation des fronts)', () => {
     test('type hors whitelist fronts rejeté (sigwx/wintemp restent TEMSI)', () => {
         const out = parseFrontsLayers("x='affiche_image.php?type=sigwx/fr/france&date=20260917120000&mode=img&comment=';");
         assert.deepEqual(out, []);
+    });
+});
+
+describe('fronts de secours (DWD)', () => {
+    const page = (...d) => d.map(x => `<a href="Z__C_EDZW_LATEST_tka01%2Cana_bwkman_dwdna_O_000000_000000_${x}_WV12SW.png_LATEST_WV12SW.png">`).join('');
+    test('la dernière analyse seule, de moins de 24 h', () => {
+        const html = page('202612220600', '202612211800', '202612220000');
+        const l = parseFrontsDwd(html, Date.UTC(2026, 11, 22, 9));
+        assert.equal(l.length, 1);
+        assert.equal(l[0].type, 'dwd/atlantique');
+        assert.deepEqual(l[0].echeances, [{ utc: '20261222060000', label: '06h UTC' }]);
+        assert.deepEqual(parseFrontsDwd(html, Date.UTC(2026, 11, 23, 7)), []);
+        assert.deepEqual(parseFrontsDwd('<html>panne</html>'), []);
+    });
+    test('la source affichée suit la carte', () => {
+        assert.match(noteFronts('DWD', true), /Deutscher Wetterdienst.*CC BY 4\.0.*sans prévision/);
+        assert.match(noteFronts('DWD', false), /no forecast/);
+        assert.match(noteFronts(undefined, true), /Météo-France/);
     });
 });

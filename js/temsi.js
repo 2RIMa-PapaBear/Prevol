@@ -8,6 +8,17 @@ const RELAY_TEMSI = 'https://meteo-relais.papabear56.workers.dev/temsi';
 export const IMG_TTL_MS = 3600 * 1000;
 const LIST_TTL_MS = 10 * 60 * 1000;
 
+export const LIEN_AEROWEB = 'https://aviation.meteo.fr/';
+const LISTE_PERIMEE_MS = 6 * 3600 * 1000;
+export function listeEncoreValable(data, margeMs, nowMs = Date.now()) {
+    const layers = (data?.layers || [])
+        .map(l => ({ ...l, echeances: (l.echeances || []).filter(e => _utc14Ms(e.utc) >= nowMs - margeMs) }))
+        .filter(l => l.echeances.length);
+    return layers.length ? { ...data, layers } : null;
+}
+function _utc14Ms(utc) {
+    return Date.parse(String(utc).replace(/^(\d{4})(\d{2})(\d{2})(\d{2})(\d{2})(\d{2})$/, '$1-$2-$3T$4:$5:$6Z'));
+}
 export async function fetchTemsiList() {
     const key = 'temsi:list';
     const hit = await _idbGet(key);
@@ -21,7 +32,7 @@ export async function fetchTemsiList() {
         return data;
     } catch (e) {
         console.warn('TEMSI liste indisponible :', e.message);
-        return hit?.data ?? null;
+        return listeEncoreValable(hit?.data, LISTE_PERIMEE_MS);
     }
 }
 export async function fetchTemsiImageBlob(type, utc) {
@@ -100,8 +111,9 @@ export async function openTemsiPanel() {
     const list = await fetchTemsiList();
     if (!list) {
         body.innerHTML = `<div class="temsi-wait">${isFr
-            ? 'TEMSI indisponible (relais AEROWEB injoignable — réessayez plus tard).'
-            : 'TEMSI unavailable (AEROWEB relay unreachable).'}</div>`;
+            ? 'TEMSI indisponible : AEROWEB injoignable. Consultez les cartes avec votre compte sur'
+            : 'TEMSI unavailable: AEROWEB unreachable. View the charts with your own account on'}
+            <a href="${LIEN_AEROWEB}" target="_blank" rel="noopener">aviation.meteo.fr</a>.</div>`;
         return;
     }
     const targetMs = temsiTargetMs();
