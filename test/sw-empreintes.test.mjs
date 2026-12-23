@@ -50,9 +50,10 @@ function monter(base, servir, src = poserEmpreintes(SRC, nouveau)) {
         appels, skip: () => skip,
         cache: (f) => magasins.get(CACHE)?.get(base + f),
         installer: () => { let p; handlers.install({ waitUntil: (x) => { p = x; } }); return p; },
-        demander: async (f, { mode = 'cors', clientId = '', resultingClientId = '' } = {}) => {
+        demander: async (f, { mode = 'cors', method = 'GET', clientId = '', resultingClientId = '' } = {}) => {
             let p;
-            handlers.fetch({ request: { url: base + f, mode, method: 'GET' }, clientId, resultingClientId, respondWith: (x) => { p = x; } });
+            handlers.fetch({ request: { url: base + f, mode, method }, clientId, resultingClientId, respondWith: (x) => { p = x; } });
+            if (!p) return null;
             const texte = await (await p).text();
             for (let i = 0; i < 5; i++) await new Promise((ok) => setImmediate(ok));
             return texte;
@@ -109,6 +110,28 @@ describe('Mise à jour : fichiers d’une seule version [R175]', () => {
         assert.equal(await sw.demander('sync/sync.php', { clientId: 'a' }), 'synchro');
         assert.equal(sw.appels.length, avant + 2);
     });
+    for (const [nom, src] of [['prod', undefined], ['serveur local', SRC]]) {
+        test(`synchronisation : jamais gardée en cache, hors ligne comme sur une page partie du cache (${nom})`, async () => {
+            let rev = 1, coupe = false;
+            const sw = monter('https://ex.test/', (f) => {
+                if (coupe) throw new TypeError('réseau coupé');
+                return f.startsWith('sync/') ? `rev ${rev}` : servirNouveau(f);
+            }, src);
+            await sw.installer();
+            coupe = true;
+            await sw.demander('', { mode: 'navigate', resultingClientId: 'cache' });
+            coupe = false;
+            for (const clientId of ['cache', 'autre']) {
+                assert.equal(await sw.demander('sync/sync.php?id=a', { clientId }), `rev ${rev}`);
+                rev++;
+                assert.equal(await sw.demander('sync/sync.php?id=a', { clientId }), `rev ${rev}`);
+                for (const method of ['POST', 'DELETE']) assert.equal(await sw.demander('sync/sync.php?id=a', { clientId, method }), null, 'envoi laissé au navigateur');
+            }
+            assert.equal(sw.cache('sync/sync.php?id=a'), undefined);
+            coupe = true;
+            assert.equal(await sw.demander('sync/sync.php?id=a', { clientId: 'autre' }), '');
+        });
+    }
     test('sans empreintes (serveur local), rien n’est contrôlé ni pris du cache d’office', async () => {
         assert.match(SRC, /const EMPREINTES = \{\};/);
         let corps = 'un';

@@ -4,7 +4,7 @@ import { chargerModule } from './bandeaux.js';
 import { etiquetteHtml, CLASSE_POPUP } from './etiquette.js';
 import { vrForType, chronoThresholdKt } from './aircraft-database.js';
 import { getActiveAircraft } from './aircraft-fleet.js';
-import { volSave, volAll, volDel, evenementsVols,volDurMs, volName, toGpx, toKml, toG1000Csv, deriveKinematics, flightVectorGeom, DERIVE_MAX_MS, capEtVitesse, suivreChrono } from './gps-vols.js';
+import { volSave, volAll, volDel, evenementsVols,volDurMs, volName, ligneVolHtml, toGpx, toKml, toG1000Csv, deriveKinematics, flightVectorGeom, DERIVE_MAX_MS, capEtVitesse, suivreChrono } from './gps-vols.js';
 import { readCurrentPlan, planPoints } from './flight-plan-io.js';
 import { getRegisteredMap } from './map-registry.js';
 import { demanderVerrou, etatVerrou, etatVoyant } from './wake-lock.js';
@@ -555,34 +555,13 @@ function stop() {
 function onUserDrag() {
     if (mode === 'follow') { mode = 'recenter'; renderRec(); }
 }
-function fmtDur(ms) {
-    if (!Number.isFinite(ms) || ms <= 0) return '—';
-    const m = Math.floor(ms / 60000), h = Math.floor(m / 60);
-    return h ? `${h}h${String(m % 60).padStart(2, '0')}` : `${m} min`;
-}
 async function openPanel() {
     const t = T();
     panelOpen = true;
     volsPanel.classList.add('on');
     let all = null;
     try { all = await volAll(); } catch (e) {  }
-    const rows = all === null ? `<div class="gps-vols-empty">${t.volsStoreErr}</div>` : all.length ? all.map(v => {
-        const d = new Date(v.id);
-        const p = n => String(n).padStart(2, '0');
-        const date = `${p(d.getDate())}/${p(d.getMonth() + 1)} ${p(d.getHours())}:${p(d.getMinutes())}`;
-        const lastT = v.pts.length ? v.pts[v.pts.length - 1].t : v.id;
-        const duree = v.flightStartT
-            ? `${T().dureeVol} ${fmtDur(lastT - v.flightStartT)}`
-            : `${T().dureeSuivi} ${fmtDur(lastT - v.id)}`;
-        return `<div class="gps-vol-row" data-id="${v.id}">
-            <div class="gps-vol-date"><b>${date}</b><div class="gps-vol-meta">${duree} · ${v.pts.length} pts</div></div>
-            <button class="gps-vol-btn${replayVolId === v.id ? ' active' : ''}" data-x="see" title="${t.volTrace}">Trace</button>
-            <button class="gps-vol-btn" data-x="gpx">GPX</button>
-            <button class="gps-vol-btn" data-x="kml">KML</button>
-            <button class="gps-vol-btn" data-x="csv" title="${t.volCsvTitle || 'CSV G1000'}">CSV</button>
-            <button class="gps-vol-del" data-x="del" title="${t.volSuppr}"><i data-lucide="trash-2" style="width:14px;height:14px;"></i></button>
-        </div>`;
-    }).join('') : `<div class="gps-vols-empty">${t.volsAucun}</div>`;
+    const rows = all === null ? `<div class="gps-vols-empty">${t.volsStoreErr}</div>` : all.length ? all.map(v => ligneVolHtml(v, t, replayVolId === v.id)).join('') : `<div class="gps-vols-empty">${t.volsAucun}</div>`;
     volsPanel.innerHTML = `<div class="gps-vols-head"><span>${t.volsTitle}</span>
         <button class="gps-vols-close" title="${t.volsFermer}"><i data-lucide="x" style="width:16px;height:16px;"></i></button></div>
         <div class="gps-vols-list">${rows}</div>`;

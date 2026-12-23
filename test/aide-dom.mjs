@@ -21,6 +21,8 @@ export class Element {
     get content() { return this; }
     get className() { return this.attributs.class || ''; }
     set className(v) { this.attributs.class = v; }
+    get id() { return this.attributs.id || ''; }
+    set id(v) { this.attributs.id = v; }
     get title() { return this.attributs.title || ''; }
     set title(v) { this.attributs.title = v; }
     getAttribute(a) { return this.attributs[a] ?? null; }
@@ -36,8 +38,10 @@ export class Element {
     *descendants() { for (const e of this.children) { yield e; yield* e.descendants(); } }
     querySelector(s) {
         const [premier, ...suite] = s.split(' '), nom = premier.replace(/^[.#]/, '');
+        const attribut = premier.match(/^\[([\w-]+)(?:="([^"]*)")?\]$/);
         for (const e of this.descendants()) {
-            const trouve = premier[0] === '.' ? e.classList.contains(nom) : premier[0] === '#' ? e.attributs.id === nom : e.nom === nom;
+            const trouve = attribut ? attribut[1] in e.attributs && (attribut[2] ?? e.attributs[attribut[1]]) === e.attributs[attribut[1]]
+                : premier[0] === '.' ? e.classList.contains(nom) : premier[0] === '#' ? e.attributs.id === nom : e.nom === nom;
             const cible = trouve && (suite.length ? e.querySelector(suite.join(' ')) : e);
             if (cible) return cible;
         }

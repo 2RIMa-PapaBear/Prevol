@@ -149,10 +149,11 @@ export function lireReglages(stockage) {
 // d'avant et rien n'est supprimé : un état mélangé dépareillerait la flotte et l'avion actif.
 // Renvoie { ok, changes } (changes : nombre de clés changées).
 export function ecrireReglages(stockage, donnees) {
+    if (!donnees || typeof donnees !== 'object' || Array.isArray(donnees)) return { ok: false, changes: 0 };
     const actuels = lireReglages(stockage);
     const ecrites = [];
     try {
-        for (const [k, v] of Object.entries(donnees || {})) {
+        for (const [k, v] of Object.entries(donnees)) {
             if (!estCleSynchro(k) || typeof v !== 'string' || actuels[k] === v) continue;
             stockage.setItem(k, v);
             ecrites.push(k);
@@ -165,7 +166,7 @@ export function ecrireReglages(stockage, donnees) {
     }
     let changes = ecrites.length;
     for (const k of Object.keys(actuels)) {
-        if (!(k in (donnees || {}))) { stockage.removeItem(k); changes++; }
+        if (!(k in donnees)) { stockage.removeItem(k); changes++; }
     }
     return { ok: true, changes };
 }
@@ -188,8 +189,10 @@ export function decider({ etat, empreinteLocale, revServeur, empreinteServeur })
         if (!revServeur) return 'envoyer';
         return empreinteServeur === empreinteLocale ? 'aligner' : 'conflit';
     }
+    if (!revServeur) return 'absent';
+    if (revServeur < etat.rev) return empreinteServeur === empreinteLocale ? 'aligner' : 'conflit';
     const localChange = empreinteLocale !== etat.empreinte;
-    const serveurChange = (revServeur || 0) !== etat.rev;
+    const serveurChange = revServeur !== etat.rev;
     if (!localChange && !serveurChange) return 'rien';
     if (localChange && !serveurChange) return 'envoyer';
     if (!localChange && serveurChange) return 'recevoir';

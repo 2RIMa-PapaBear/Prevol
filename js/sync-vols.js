@@ -40,8 +40,15 @@ export function compacter(vol, pts) {
     return c;
 }
 
+const suite = (l, n, vide = false) => Array.isArray(l) && l.length === n && l.every(x => fini(x) || (vide && x === null));
+const lisible = (c) => c?.f === 1 && Array.isArray(c.t)
+    && Number.isSafeInteger(c.id) && c.id > 0 && fini(c.t0) && (c.dec == null || fini(c.dec))
+    && [c.deb, c.fin].every(x => x == null || typeof x === 'string')
+    && [c.t, c.la, c.lo].every(l => suite(l, c.t.length))
+    && [c.al, c.sp, c.hd, c.ac].every(l => suite(l, c.t.length, true));
+
 export function decompacter(c) {
-    if (!c || c.f !== 1 || !Array.isArray(c.t)) throw new Error('vol illisible');
+    if (!lisible(c)) throw new Error('vol illisible');
     const pts = [];
     let t = c.t0, la = 0, lo = 0;
     for (let i = 0; i < c.t.length; i++) {

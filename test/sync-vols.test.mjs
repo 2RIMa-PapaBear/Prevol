@@ -35,6 +35,26 @@ test('vol compacté : position au mètre, altitude, vitesse, route et heures con
     assert.equal(r.recu, true);
 });
 
+test('Audit 23/12, C-13 : un vol reçu dont l’identifiant ou une valeur n’est pas du bon type est refusé', () => {
+    const bon = () => JSON.parse(JSON.stringify(compacter(vol(3), vol(3).pts)));
+    const balise = '1"><b>faux</b>';
+    assert.equal(decompacter(bon()).pts.length, 3);
+    assert.equal(decompacter({ ...bon(), deb: null, fin: null, dec: null }).id, T0);
+    const refuses = { id: [balise, String(T0), 0, -1, 1.5, null, undefined, {}], t0: [balise, null], dec: [balise], deb: [3, {}], fin: [3, {}], t: ['abc', null] };
+    for (const [nom, valeurs] of Object.entries(refuses)) {
+        for (const valeur of valeurs) assert.throws(() => decompacter({ ...bon(), [nom]: valeur }), /vol illisible/, `${nom} : ${valeur}`);
+    }
+    for (const nom of ['t', 'la', 'lo', 'al', 'sp', 'hd', 'ac']) {
+        assert.throws(() => decompacter({ ...bon(), [nom]: bon()[nom].with(1, balise) }), /vol illisible/, nom);
+        assert.throws(() => decompacter({ ...bon(), [nom]: undefined }), /vol illisible/, nom);
+        assert.throws(() => decompacter({ ...bon(), [nom]: nom === 't' ? [0, 1] : [0] }), /vol illisible/, nom);
+        const vide = { ...bon(), [nom]: bon()[nom].with(1, null) };
+        if (['t', 'la', 'lo'].includes(nom)) assert.throws(() => decompacter(vide), /vol illisible/, nom);
+        else assert.equal(decompacter(vide).pts.length, 3, nom);
+    }
+    for (const c of [null, undefined, 'x', 3, [], {}, { ...bon(), f: 2 }]) assert.throws(() => decompacter(c), /vol illisible/);
+});
+
 test('allègement : relevés imprécis écartés, premier et dernier points gardés, virages gardés', () => {
     const v = vol(600);
     v.pts[10].acc = 400;

@@ -57,7 +57,7 @@ async function appel(methode, id, corps, suite = '') {
 
 let _enCours = null;
 // choix : 'local' ou 'serveur' pour trancher un conflit. Renvoie
-// { action, recu? , conflit?, majServeur?, erreur? }.
+// { action, recu? , conflit?, absent?, majServeur?, erreur? }.
 export function synchroniser(choix = null) {
     // Un choix du pilote (« Garder ces réglages ») arrivé pendant une synchro en cours est rejoué après elle,
     // au lieu d'être perdu (audit du 06/12/2026).
@@ -88,6 +88,10 @@ async function _synchroniser(choix, essai = 1) {
     }
     const empServeur = donneesServeur ? empreinte(donneesServeur) : null;
     let action = decider({ etat: lireEtat(), empreinteLocale: empLocale, revServeur, empreinteServeur: empServeur });
+    if (action === 'absent') {
+        if (choix !== 'local') return { action, absent: true };
+        action = 'envoyer';
+    }
     if (action === 'conflit') {
         if (choix === 'local') action = 'envoyer';
         else if (choix === 'serveur') action = 'recevoir';
@@ -197,6 +201,7 @@ async function _synchroniserVols() {
 let _codePropose = null;
 let _codeVisible = false;
 let _message = null;
+let _parLien = false;
 
 function _overlay() {
     let o = document.getElementById('sync-overlay');
@@ -220,9 +225,9 @@ function _overlay() {
     return o;
 }
 function _echap(e) { if (e.key === 'Escape') fermerSynchro(); }
-export function ouvrirSynchro({ codeSaisi = null } = {}) {
+export function ouvrirSynchro({ codeSaisi = null, parLien = false } = {}) {
     const o = _overlay();
-    _codePropose = null; _codeVisible = false; _message = null;
+    _codePropose = null; _codeVisible = false; _message = null; _parLien = parLien;
     _rendre(codeSaisi);
     o.style.display = 'flex';
     document.addEventListener('keydown', _echap);
@@ -230,6 +235,11 @@ export function ouvrirSynchro({ codeSaisi = null } = {}) {
 function ouvrirConflit() {
     ouvrirSynchro();
     _message = { conflit: true };
+    _rendre();
+}
+function ouvrirAbsent() {
+    ouvrirSynchro();
+    _message = { absent: true };
     _rendre();
 }
 // Synchro automatique qui n'a pas pu écrire les réglages reçus : le pilote doit le savoir.
@@ -266,6 +276,8 @@ function _rendre(codeSaisi = null) {
     let html = '';
     if (_message?.conflit) {
         html = para(escapeHtml(t('syncConflit'))) + bouton('garder-local', t('syncGarderLocal'), true) + bouton('prendre-serveur', t('syncPrendreServeur'));
+    } else if (_message?.absent) {
+        html = para(escapeHtml(t('syncAbsent'))) + bouton('garder-local', t('syncRenvoyer'), true) + bouton('desactiver', t('syncDesactiver'));
     } else if (code) {
         const etat = lireEtat();
         const affiche = _codeVisible ? _blocCode(code)
@@ -288,6 +300,7 @@ function _rendre(codeSaisi = null) {
                <input id="sync-saisie" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false"
                  placeholder="XXXX-XXXX-XXXX-XXXX-XXXX-XXXX-XX" value="${escapeHtml(codeSaisi || '')}"
                  style="width:100%;box-sizing:border-box;font-family:monospace;font-size:var(--fs-corps);padding:var(--sp-2)"></div>`
+            + (_parLien ? para(escapeHtml(t('syncLienRecu')), 'margin-top:var(--sp-3);color:var(--c-warn);font-weight:600') : '')
             + bouton('utiliser', t('syncUtiliser'));
     }
     c.innerHTML = html;
@@ -300,6 +313,7 @@ async function _lancer(choix = null) {
     let r;
     try { r = await synchroniser(choix); } catch { r = { action: 'erreur', erreur: t('syncErrReseau') }; }
     if (r.conflit) { _message = { conflit: true }; _rendre(); return; }
+    if (r.absent) { _message = { absent: true }; _rendre(); return; }
     if (r.action === 'erreur') { _message = { texte: r.erreur, erreur: true }; _rendre(); return; }
     if (!r.recu) await synchroniserVols({ force: true });
     if (r.recu) { _message = { texte: t('syncRecu') }; _rendre(); setTimeout(() => location.reload(), 1200); return; }
@@ -348,6 +362,7 @@ function _programmer() {
         try {
             const r = await synchroniser();
             if (r.conflit) ouvrirConflit();
+            else if (r.absent) ouvrirAbsent();
             else if (r.stockagePlein) ouvrirStockagePlein(r);
         } catch { }
     }, 4000);
@@ -369,7 +384,7 @@ export function initSynchro() {
     const m = location.hash.match(/(?:^#|&)sync=([A-Za-z0-9-]+)/);
     if (m) {
         history.replaceState(null, '', location.pathname + location.search);
-        if (!lireCode()) ouvrirSynchro({ codeSaisi: m[1] });
+        if (!lireCode()) ouvrirSynchro({ codeSaisi: m[1], parLien: true });
     }
     if (!lireCode()) return;
     // Au lancement, puis après chaque changement de flotte et quand l'appli passe en arrière-plan.
@@ -378,6 +393,7 @@ export function initSynchro() {
         try {
             const r = await synchroniser();
             if (r.conflit) ouvrirConflit();
+            else if (r.absent) ouvrirAbsent();
             else if (r.stockagePlein) ouvrirStockagePlein(r);
             else if (r.recu && !sessionStorage.getItem('sync-recharge')) {
                 sessionStorage.setItem('sync-recharge', '1');

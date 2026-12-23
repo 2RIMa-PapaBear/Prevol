@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { volName, toGpx, toKml, toG1000Csv, volDurMs, exportPts, deriveKinematics, derivableDt, bearingDeg, destPointM, flightVectorGeom, DERIVE_MAX_MS } from '../js/gps-vols.js';
+import { volName, dureeLisible, ligneVolHtml, toGpx, toKml, toG1000Csv, volDurMs, exportPts, deriveKinematics, derivableDt, bearingDeg, destPointM, flightVectorGeom, DERIVE_MAX_MS } from '../js/gps-vols.js';
 const distM = (a, b) => {
     const rad = Math.PI / 180, R = 6371000;
     const s = Math.sin((b[0] - a[0]) * rad / 2) ** 2 + Math.cos(a[0] * rad) * Math.cos(b[0] * rad) * Math.sin((b[1] - a[1]) * rad / 2) ** 2;
@@ -20,6 +20,25 @@ test('volName : horodatage lisible AAAAMMJJ-HHMM (heure locale)', () => {
     const p = (n) => String(n).padStart(2, '0');
     const attendu = 'vol-' + d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate()) + '-' + p(d.getHours()) + p(d.getMinutes());
     assert.equal(volName(VOL), attendu);
+});
+
+test('Audit 23/12, C-13 : la ligne d’un vol donne sa date et sa durée, sans insérer de balise reçue', () => {
+    const t = { dureeVol: 'vol', dureeSuivi: 'suivi', volTrace: 'Voir', volSuppr: 'Supprimer' };
+    const d = new Date(VOL.id), p = (n) => String(n).padStart(2, '0');
+    const ligne = ligneVolHtml(VOL, t);
+    assert.ok(ligne.startsWith(`<div class="gps-vol-row" data-id="${VOL.id}">`));
+    assert.ok(ligne.includes(`<b>${p(d.getDate())}/${p(d.getMonth() + 1)} ${p(d.getHours())}:${p(d.getMinutes())}</b>`));
+    assert.ok(ligne.includes('suivi 1 min · 2 pts'));
+    assert.ok(ligneVolHtml({ ...VOL, flightStartT: VOL.pts[1].t - 3_720_000 }, t).includes('vol 1h02 · 2 pts'));
+    assert.ok(ligneVolHtml({ ...VOL, pts: [] }, t).includes('suivi — · 0 pts'));
+    assert.deepEqual([/ active"/.test(ligne), / active"/.test(ligneVolHtml(VOL, t, true))], [false, true]);
+    const hostile = ligneVolHtml({ ...VOL, id: '1"><b>faux</b>' }, t);
+    assert.ok(hostile.includes('data-id="1&quot;&gt;&lt;b&gt;faux&lt;/b&gt;"'));
+    assert.equal(hostile.match(/<b>/g).length, ligne.match(/<b>/g).length);
+});
+
+test('dureeLisible : heures et minutes, tiret si la durée manque', () => {
+    assert.deepEqual([0, -5, NaN, undefined, 59_999, 60_000, 3_600_000, 5_430_000].map(dureeLisible), ['—', '—', '—', '—', '0 min', '1 min', '1h00', '1h30']);
 });
 
 test('toGpx : trkpts avec ele/time/speed/course', () => {

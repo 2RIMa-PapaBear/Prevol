@@ -99,6 +99,23 @@ test('décision : envoyer, recevoir, rien ou conflit selon ce qui a changé', ()
     assert.equal(decider({ etat, empreinteLocale: 'b', revServeur: 3, empreinteServeur: 'b' }), 'aligner');
 });
 
+test('décision : serveur vide ou revenu en arrière, l’appareil n’est jamais écrasé d’office', () => {
+    const etat = { rev: 5, empreinte: 'a' };
+    assert.equal(decider({ etat, empreinteLocale: 'a', revServeur: 0, empreinteServeur: null }), 'absent');
+    assert.equal(decider({ etat, empreinteLocale: 'b', revServeur: 0, empreinteServeur: null }), 'absent');
+    assert.equal(decider({ etat, empreinteLocale: 'a', revServeur: 4, empreinteServeur: 'c' }), 'conflit');
+    assert.equal(decider({ etat, empreinteLocale: 'b', revServeur: 4, empreinteServeur: 'c' }), 'conflit');
+    assert.equal(decider({ etat, empreinteLocale: 'a', revServeur: 1, empreinteServeur: 'a' }), 'aligner');
+    assert.equal(decider({ etat, empreinteLocale: 'a', revServeur: 6, empreinteServeur: 'c' }), 'recevoir');
+});
+
+test('réglages : un contenu absent n’efface rien, un contenu vide envoyé par un appareil est appliqué', () => {
+    const st = stockage({ 'ac-fleet': '[1]' });
+    for (const rien of [null, undefined, 'texte', []]) assert.deepEqual(ecrireReglages(st, rien), { ok: false, changes: 0 });
+    assert.equal(st.getItem('ac-fleet'), '[1]');
+    assert.deepEqual(ecrireReglages(st, {}), { ok: true, changes: 1 });
+});
+
 test('sync/ publié en prod et sur le canal test', () => {
     const prod = fs.readFileSync(new URL('../scripts/deploy-ftp.mjs', import.meta.url), 'utf8');
     const canal = fs.readFileSync(new URL('../scripts/deploy-test.mjs', import.meta.url), 'utf8');

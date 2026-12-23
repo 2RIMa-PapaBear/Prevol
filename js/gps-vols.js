@@ -1,6 +1,7 @@
 import { getActiveAircraft } from './aircraft-fleet.js';
 import { distanceNm, initialBearingDeg, destinationPoint } from './geo.js';
 import { idbOpen } from './idb.js';
+import { escapeHtml } from './core.js';
 
 const VDB_NAME = 'mt-gps-test', VDB_STORE = 'vols';
 const VOLS_MAX = 50;
@@ -198,6 +199,28 @@ export function volName(v) {
     const d = new Date(v.id);
     const p = n => String(n).padStart(2, '0');
     return `vol-${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}`;
+}
+export function dureeLisible(ms) {
+    if (!Number.isFinite(ms) || ms <= 0) return '—';
+    const m = Math.floor(ms / 60000), h = Math.floor(m / 60);
+    return h ? `${h}h${String(m % 60).padStart(2, '0')}` : `${m} min`;
+}
+export function ligneVolHtml(v, t, actif = false) {
+    const d = new Date(v.id);
+    const p = n => String(n).padStart(2, '0');
+    const date = `${p(d.getDate())}/${p(d.getMonth() + 1)} ${p(d.getHours())}:${p(d.getMinutes())}`;
+    const lastT = v.pts.length ? v.pts[v.pts.length - 1].t : v.id;
+    const duree = v.flightStartT
+        ? `${t.dureeVol} ${dureeLisible(lastT - v.flightStartT)}`
+        : `${t.dureeSuivi} ${dureeLisible(lastT - v.id)}`;
+    return `<div class="gps-vol-row" data-id="${escapeHtml(v.id)}">
+            <div class="gps-vol-date"><b>${date}</b><div class="gps-vol-meta">${duree} · ${v.pts.length} pts</div></div>
+            <button class="gps-vol-btn${actif ? ' active' : ''}" data-x="see" title="${t.volTrace}">Trace</button>
+            <button class="gps-vol-btn" data-x="gpx">GPX</button>
+            <button class="gps-vol-btn" data-x="kml">KML</button>
+            <button class="gps-vol-btn" data-x="csv" title="${t.volCsvTitle || 'CSV G1000'}">CSV</button>
+            <button class="gps-vol-del" data-x="del" title="${t.volSuppr}"><i data-lucide="trash-2" style="width:14px;height:14px;"></i></button>
+        </div>`;
 }
 function aircraftMention() {
     const ac = getActiveAircraft();

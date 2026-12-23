@@ -376,6 +376,7 @@ function isWeatherData(url) {
     const host = url.hostname;
     return NO_CACHE_HOSTS.some((h) => host === h || host.endsWith('.' + h));
 }
+const estSynchro = (url) => /\/sync\/sync\.php$/.test(url.pathname);
 function isTile(url) {
     const host = url.hostname;
     return TILE_HOSTS.some((h) => host === h || host.endsWith('.' + h))
@@ -494,7 +495,7 @@ async function ouvrirPage(event) {
 self.addEventListener('fetch', (event) => {
     const req = event.request;
     const url = new URL(req.url);
-    if (isWeatherData(url)) {
+    if (isWeatherData(url) || (req.method === 'GET' && estSynchro(url))) {
         event.respondWith(fetch(req, { cache: 'no-cache' }).catch(() => Response.error()));
         return;
     }
