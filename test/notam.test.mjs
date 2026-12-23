@@ -430,6 +430,8 @@ test('message d’erreur NOTAM : une panne du service SIA est dite clairement au
     assert.equal(messageErreurNotam(null, 502, 'fr'), I18N.fr.notamSofiaIndispo);
     assert.match(I18N.fr.notamSofiaIndispo, /indisponible/);
     assert.match(I18N.en.notamSofiaIndispo, /unavailable/);
+    assert.match(I18N.fr.notamSofiaIndispo, /peut-être atteint sa limite.*00:00 UTC.*BRIA/);
+    assert.match(I18N.en.notamSofiaIndispo, /may have reached its daily.*00:00 UTC.*BRIA/);
 });
 
 test('message d’erreur NOTAM : la limite du jour de SOFIA est expliquée au pilote, avec l’heure de reprise en UTC', async () => {
@@ -438,8 +440,8 @@ test('message d’erreur NOTAM : la limite du jour de SOFIA est expliquée au pi
     const { ERREUR_QUOTA_SOFIA } = await import('../worker/index.js');
     assert.equal(messageErreurNotam(ERREUR_QUOTA_SOFIA, 502, 'fr'), I18N.fr.notamSofiaQuota);
     assert.equal(messageErreurNotam(ERREUR_QUOTA_SOFIA, 502, 'en'), I18N.en.notamSofiaQuota);
-    assert.match(I18N.fr.notamSofiaQuota, /9 999.*00:00 UTC/);
-    assert.match(I18N.en.notamSofiaQuota, /9,999.*00:00 UTC/);
+    assert.match(I18N.fr.notamSofiaQuota, /9 999.*00:00 UTC.*BRIA/);
+    assert.match(I18N.en.notamSofiaQuota, /9,999.*00:00 UTC.*BRIA/);
     assert.equal(messageErreurNotam('SOFIA HTTP 400', 502, 'fr'), 'SOFIA HTTP 400', 'une autre erreur 400 reste telle quelle');
 });
 

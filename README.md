@@ -419,6 +419,9 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 ## Journal des versions
 <!-- Journal régénéré automatiquement par scripts/update-docs.mjs à chaque `npm run pub`. -->
 <!-- debut journal -->
+- **2026-12-23** — NOTAM : quand SOFIA ne répond plus, le message évoque la limite de dossiers du jour, la reprise à 00:00 UTC et renvoie vers le BRIA
+- **2026-12-23** — Cartes VAC : image redressée en Mercator, 19 cartes de grande étendue n'apparaissent plus décalées de 24 à 291 m vers le nord (EBOS, EBBE,…
+- **2026-12-23** — Cartes VAC : 26 cartes recalées sur la piste après contrôle des 436 sur orthophoto ; seuils faux du SIA corrigés (LFQW 26, LFNE 33R, LFMZ…
 - **2026-12-23** — Cartes VAC : LFOI, LFCT, LFKA, LFIV et LFKO recalées sur la piste (61 à 151 m d'écart) ; « calage approximatif » affiché quand la piste…
 - **2026-12-23** — AIRAC: fréquences eAIP + sup AIP (2026-12-23)
 - **2026-12-23** — Annonce Discord programmée : notification pour tous les membres [skip ci]
@@ -431,11 +434,8 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 - **2026-12-23** — Import de plan de vol et transfert depuis l'ancienne adresse : fichier contrôlé, accord demandé avant de remplacer des données
 - **2026-12-23** — Synchronisation : un serveur vidé n'efface plus la flotte, d'anciennes masses ne reviennent plus, un vol reçu est contrôlé
 - **2026-12-23** — CLAUDE.md : consignes remises à jour d'après le code, commandes de publication soumises à accord
-- **2026-12-23** — Carte : le tracé du plan de vol passe au-dessus des itinéraires VFR
-- **2026-12-23** — Vol de nuit : hauteur minimale à 8 km, plan de vol et altitudes à garder contrôlés dans le calcul de navigation De nuit, la croisière est…
-- **2026-12-22** — Mise à jour : une version ne s'installe que si tous ses fichiers vont ensemble
 <!-- fin journal -->
-<!-- docs:lastSha=4ebdcf1a38e3297fa4198736df3681ca1e3f88ed -->
+<!-- docs:lastSha=4cac1e43bab2496df285b9a5c31fbecd84f84d74 -->
 
 
 
