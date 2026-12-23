@@ -4,7 +4,7 @@ const closeTo = (actual, expected, delta, msg) => ok(Math.abs(actual - expected)
     `${msg || 'closeTo'} : ${actual} ≉ ${expected} (±${delta})`);
 import { readFileSync } from 'node:fs';
 globalThis.indexedDB = undefined;
-const { buildPatternPoints, getCircuitsFor, bandesMercator } = await import('../js/vac-circuits.js');
+const { buildPatternPoints, getCircuitsFor, bandesMercator, cadreTourne } = await import('../js/vac-circuits.js');
 
 const DATA = JSON.parse(readFileSync(new URL('../data/vac-circuits.json', import.meta.url), 'utf8'));
 const SIA_RWY = JSON.parse(readFileSync(new URL('../data/sia-runways.json', import.meta.url), 'utf8')).items;
@@ -97,4 +97,25 @@ test('bandesMercator : la page redressée tombe à la bonne latitude sur le fond
         ok(Math.abs(affichee - (nord - sy / H * (nord - sud))) * 111320 < 1, `ligne ${y}`);
     }
     equal(bandesMercator(49.0, 49.05, H), null, 'carte à grande échelle inchangée');
+});
+
+test('cadreTourne : la page tournée tient dans le cadre, même centre et même échelle', () => {
+    const b = [[48.4867, -3.7432], [48.9739, -3.2226]], W = 1692, H = 2400;
+    for (const deg of [1.2, -0.81]) {
+        const c = cadreTourne(b, W, H, deg), a = -deg * Math.PI / 180;
+        for (const [x, y] of [[-W / 2, -H / 2], [W / 2, -H / 2], [W / 2, H / 2], [-W / 2, H / 2]]) {
+            ok(Math.abs(x * Math.cos(a) - y * Math.sin(a)) <= c.largeur / 2 + 1e-6, 'coin dans la largeur');
+            ok(Math.abs(x * Math.sin(a) + y * Math.cos(a)) <= c.hauteur / 2 + 1e-6, 'coin dans la hauteur');
+        }
+        const [[s, w], [n, e]] = c.bounds;
+        ok(Math.abs((s + n) / 2 - 48.7303) < 1e-9 && Math.abs((w + e) / 2 + 3.4829) < 1e-9, 'centre inchangé');
+        ok(Math.abs((n - s) / c.hauteur - (b[1][0] - b[0][0]) / H) < 1e-12, 'échelle nord-sud inchangée');
+        ok(Math.abs((e - w) / c.largeur - (b[1][1] - b[0][1]) / W) < 1e-12, 'échelle est-ouest inchangée');
+    }
+    equal(cadreTourne(b, W, H, 0.03), null, 'page droite inchangée');
+});
+
+test('carte VAC : aucune rotation CSS sur l\'image posée par Leaflet', () => {
+    const src = readFileSync(new URL('../js/vac-circuits.js', import.meta.url), 'utf8');
+    ok(!/style\.rotate\b/.test(src), 'rotate tournerait aussi le déplacement de Leaflet');
 });

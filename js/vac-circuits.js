@@ -130,6 +130,35 @@ function _redresser(cv, [[sud], [nord]]) {
     return out;
 }
 
+// Page légèrement de travers : taille et rectangle géographique du cadre droit qui contient la page tournée de
+// rotDeg autour de son centre, ou null si elle est déjà droite.
+export function cadreTourne([[s, w], [n, e]], largeur, hauteur, rotDeg) {
+    if (!(Math.abs(rotDeg) > 0.05)) return null;
+    const a = Math.abs(rotDeg) * Math.PI / 180;
+    const l = Math.ceil(largeur * Math.cos(a) + hauteur * Math.sin(a));
+    const h = Math.ceil(hauteur * Math.cos(a) + largeur * Math.sin(a));
+    const la = (s + n) / 2, lo = (w + e) / 2;
+    const dLa = (n - s) / 2 * h / hauteur, dLo = (e - w) / 2 * l / largeur;
+    return { largeur: l, hauteur: h, bounds: [[la - dLa, lo - dLo], [la + dLa, lo + dLo]] };
+}
+
+// La rotation est faite dans l'image, pas en CSS : la propriété rotate faisait aussi tourner le déplacement posé
+// par Leaflet, et la page partait de 100 m à 20 km selon le terrain vu avant (LFRO, LFLS, LFKG, 23/12/2026).
+// Les bandes blanches latérales sont retirées ici : un clip-path droit ne suivrait plus la page tournée.
+function _poserDroite(cv, bounds, rotDeg, marges) {
+    const cadre = cadreTourne(bounds, cv.width, cv.height, rotDeg);
+    if (!cadre) return { cv, bounds, marges };
+    const out = document.createElement('canvas');
+    out.width = cadre.largeur;
+    out.height = cadre.hauteur;
+    const c = out.getContext('2d');
+    c.translate(out.width / 2, out.height / 2);
+    c.rotate(-rotDeg * Math.PI / 180);
+    const x = (marges?.g || 0) * cv.width, l = cv.width - x - (marges?.d || 0) * cv.width;
+    c.drawImage(cv, x, 0, l, cv.height, x - cv.width / 2, -cv.height / 2, l, cv.height);
+    return { cv: out, bounds: cadre.bounds, marges: null };
+}
+
 // Bandes blanches à gauche et à droite du contenu de la page, en fraction de sa largeur.
 // Elles sont masquées à l'affichage (clip-path) : le calage reste celui de la page entière.
 function _margesLaterales(c2, w, h) {
@@ -186,9 +215,7 @@ function _calqueVac(icao, arpRepli) {
             const page = await pdf.getPage(geo.page);
             const echelle = Math.min(6, Math.max(2, 2400 / Math.max(...page.view.slice(2))));
             // Carte dessinée couchée (VAC belges, nord à gauche : rotDeg ≈ -90) : la page est tournée par quarts
-            // de tour au rendu, et seul le reste passe par la rotation CSS de _tourner. Celle-ci tourne l'image
-            // autour de son centre avant le déplacement de Leaflet, qui tourne avec elle : sans effet visible à
-            // 1°, plusieurs kilomètres d'écart à 90°.
+            // de tour au rendu, et le reste est redressé dans l'image par _poserDroite.
             const quarts = Math.round((geo.rotDeg || 0) / 90);
             const vp = page.getViewport({ scale: echelle, rotation: (((page.rotate || 0) - quarts * 90) % 360 + 360) % 360 });
             if (quarts) geo = { ...geo, bounds: _boundsTournes(geo.bounds, quarts), rotDeg: geo.rotDeg - quarts * 90 };
@@ -197,11 +224,12 @@ function _calqueVac(icao, arpRepli) {
             cv.height = Math.ceil(vp.height);
             const c2 = cv.getContext('2d');
             await page.render({ canvasContext: c2, viewport: vp }).promise;
-            const blob = await new Promise(res => _redresser(cv, geo.bounds).toBlob(res, 'image/png'));
+            const pose = _poserDroite(cv, geo.bounds, geo.rotDeg || 0, _margesLaterales(c2, cv.width, cv.height));
+            const blob = await new Promise(res => _redresser(pose.cv, pose.bounds).toBlob(res, 'image/png'));
             if (!blob) return null;
             // Calage non confirmé et sans calage de secours, ou piste dessinée non retrouvée sur les seuils SIA
             // (LFOI, 23/12/2026 : 147 m d'écart sans alerte) : la page est posée, mais signalée.
-            return { url: URL.createObjectURL(blob), bounds: geo.bounds, rotDeg: geo.rotDeg, page: geo.page, marges: _margesLaterales(c2, cv.width, cv.height), approx: geo.confirme === false || geo.pisteVerifiee === false };
+            return { url: URL.createObjectURL(blob), bounds: pose.bounds, page: geo.page, marges: pose.marges, approx: geo.confirme === false || geo.pisteVerifiee === false };
         } finally { pdf.destroy?.(); }
     })().catch(e => { console.info('Carte VAC : positionnement impossible —', e?.message || e); return null; });
     p.then(r => { if (!r) _vacCalques.delete(code); });
@@ -224,7 +252,7 @@ export function mountCircuitVacButton(row, ctx) {
     if (window.lucide) window.lucide.createIcons({ root: group });
     const btn = group.querySelector('.vac-circuit-btn');
 
-    const st = { active: false, layer: null, layerIcao: null, img: null, rotation: 0, marges: null, icao: null, drawing: false, pendingDraw: null };
+    const st = { active: false, layer: null, layerIcao: null, img: null, marges: null, icao: null, drawing: false, pendingDraw: null };
 
     // Une seule feuille de style, même si le bouton est monté plusieurs fois (audit du 06/12/2026).
     const _style = document.getElementById('vac-circuits-style') || document.createElement('style');
@@ -252,12 +280,6 @@ export function mountCircuitVacButton(row, ctx) {
             pane.style.pointerEvents = 'none';
         }
         return P;
-    }
-    function _tourner(img, rotDeg) {
-        const el = img?.getElement?.();
-        if (!el) return;
-        el.style.transformOrigin = 'center';
-        el.style.rotate = Math.abs(rotDeg) > 0.05 ? `${(-rotDeg).toFixed(3)}deg` : '';
     }
     function _rogner(img, marges) {
         const el = img?.getElement?.();
@@ -309,7 +331,6 @@ export function mountCircuitVacButton(row, ctx) {
                 if (!c || !st.active || !allSt.layer) return;
                 const img = L.imageOverlay(c.url, c.bounds, { pane: _imgPane(map), interactive: false, className: 'vac-circuit-img' });
                 allSt.layer.addLayer(img);
-                _tourner(img, c.rotDeg);
                 _rogner(img, c.marges);
                 // Pages voisines qui se chevauchent : un dégagement proposé ne cache pas un terrain de la route.
                 if (!route.has(icao)) img.bringToBack();
@@ -425,7 +446,6 @@ export function mountCircuitVacButton(row, ctx) {
             const calque = await _calqueVac(icao, ctx.getAirportLatLon?.());
             if (calque && st.icao === icao) {
                 st.img = L.imageOverlay(calque.url, calque.bounds, { pane: _imgPane(map), interactive: false, className: 'vac-circuit-img' }).addTo(lg);
-                st.rotation = calque.rotDeg;
                 st.marges = calque.marges;
                 if (calque.approx) _badgeApprox(calque.bounds, icao).addTo(lg);
                 any = true;
@@ -448,15 +468,13 @@ export function mountCircuitVacButton(row, ctx) {
         st.img = null;
     }
 
-    function _applyRotation() { _tourner(st.img, st.rotation); _rogner(st.img, st.marges); }
-
     function _applyVisibility() {
         const map = ctx.getMap?.();
         if (!map || !st.layer) return;
         const visible = st.active && map.getZoom() >= MIN_ZOOM;
         if (visible && !map.hasLayer(st.layer)) st.layer.addTo(map);
         if (!visible && map.hasLayer(st.layer)) map.removeLayer(st.layer);
-        _applyRotation();
+        _rogner(st.img, st.marges);
     }
 
     function _activate() {
