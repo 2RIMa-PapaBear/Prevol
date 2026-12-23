@@ -6,7 +6,8 @@ globalThis.localStorage = {
     setItem: (k, v) => _lsStore.set(k, String(v)),
     removeItem: (k) => _lsStore.delete(k),
 };
-import { parseGpx, parseKml, buildGpx, buildKml, parsePlanJson } from '../js/flight-plan-io.js';
+import { parseGpx, parseKml, buildGpx, buildKml, parsePlanJson, importPlanFile } from '../js/flight-plan-io.js';
+import { I18N } from '../js/core.js';
 
 describe('parseGpx', () => {
     test('extrait une route rte > rtept (nom + coordonnées)', () => {
@@ -197,5 +198,77 @@ describe('Import KML/GPX d\'autres logiciels', () => {
     test('GPX : attributs lat/lon entre apostrophes', () => {
         const gpx = "<gpx><rte><rtept lat='48.75' lon='2.11'><name>A</name></rtept><rtept lat='49.1' lon='-2.04'/></rte></gpx>";
         assert.deepEqual(parseGpx(gpx).map(p => [p.lat, p.lon]), [[48.75, 2.11], [49.1, -2.04]]);
+    });
+});
+
+describe('Audit 23/12, A-07 : un plan reçu est contrôlé avant d’être chargé', () => {
+    const PLAN = {
+        app: 'metar-taf-visualiseur', version: 1, dep: 'LFRV', dest: 'LFRN',
+        wps: ['LFRD', 'VOR-REN', { name: 'Repère', lat: 47.6, lon: -3.1 }],
+        cruiseAltFt: 3500, tasKt: 110, burnLph: 18, night: false,
+        poses: ['LFRD#2'], touches: [], legAltsFt: [2500, null, 3500, 3500],
+    };
+    const lire = (x) => parsePlanJson(JSON.stringify({ ...PLAN, ...x }));
+
+    test('plan complet, plan ancien sans escales et plan sans réglages : acceptés tels quels', () => {
+        const { poses, touches, legAltsFt, ...ancien } = PLAN;
+        const nu = { app: PLAN.app, dep: '00AN', dest: 'REPERE-2', wps: [], cruiseAltFt: null, tasKt: null, burnLph: null };
+        for (const p of [PLAN, ancien, nu]) assert.deepEqual(parsePlanJson(JSON.stringify(p)), p);
+        assert.equal(lire({ cruiseAltFt: 0, burnLph: 0 }).cruiseAltFt, 0);
+    });
+
+    const X = '<img data-pwn src=x>';
+    const refus = [
+        ['départ hostile', { dep: X }, 'planErrCode'],
+        ['arrivée hostile', { dest: X }, 'planErrCode'],
+        ['arrivée qui n’est pas un texte', { dest: ['LFRN'] }, 'planErrCode'],
+        ['étape hostile', { wps: ['LFRD', X] }, 'planErrPoint'],
+        ['étapes qui ne sont pas une liste', { wps: 'LFRD' }, 'planErrPoint'],
+        ['latitude hors limites', { wps: [{ name: 'PT', lat: 999, lon: 0 }] }, 'planErrPoint'],
+        ['longitude écrite en texte', { wps: [{ name: 'PT', lat: 47, lon: '-3' }] }, 'planErrPoint'],
+        ['point vide', { wps: [null] }, 'planErrPoint'],
+        ['plus de 100 points', { wps: Array(101).fill('LFRD') }, 'planErrPoint'],
+        ['escale hostile', { poses: [X] }, 'planErrCode'],
+        ['touché hostile', { touches: [X] }, 'planErrCode'],
+        ['altitude négative', { cruiseAltFt: -99999 }, 'planErrValeur'],
+        ['altitude démesurée', { cruiseAltFt: 1e9 }, 'planErrValeur'],
+        ['altitude en texte', { cruiseAltFt: X }, 'planErrValeur'],
+        ['vitesse nulle', { tasKt: 0 }, 'planErrValeur'],
+        ['consommation négative', { burnLph: -1 }, 'planErrValeur'],
+        ['altitude de branche hors limites', { legAltsFt: [2500, -5, 3500, 3500] }, 'planErrValeur'],
+    ];
+    for (const [nom, x, cle] of refus) test(`${nom} : fichier refusé`, () => {
+        assert.ok(I18N.fr[cle] && I18N.en[cle], cle);
+        assert.throws(() => lire(x), { message: I18N.fr[cle] });
+    });
+
+    const fichier = (name, texte) => ({ name, text: async () => texte });
+    const gpx = (lat, lon, n = 2) => `<gpx><rte>${`<rtept lat="${lat}" lon="${lon}"><name>PT</name></rtept>`.repeat(n)}</rte></gpx>`;
+    const kml = (lat, lon) => `<kml>${`<Placemark><name>PT</name><Point><coordinates>${lon},${lat},0</coordinates></Point></Placemark>`.repeat(2)}</kml>`;
+    test('GPX et KML : coordonnées hors limites ou trop de points, fichier refusé', async () => {
+        for (const f of [fichier('a.gpx', gpx(999, 0)), fichier('a.gpx', gpx(47, -181)), fichier('a.gpx', gpx('-', 0)), fichier('a.kml', kml(91, 0)), fichier('a.gpx', gpx(47, -3, 101))]) {
+            await assert.rejects(importPlanFile(f), { message: I18N.fr.planErrPoint });
+        }
+    });
+
+    test('noms avec espaces ou CDATA, repère non fermé : lecture inchangée pour les points corrects', () => {
+        const noms = ['  Vannes  ', ' <![CDATA[Étel & co]]> ', ''].map(n => parseGpx(`<rtept lat="47" lon="-3"><name>${n}</name></rtept>`)[0].name);
+        assert.deepEqual(noms, ['Vannes', 'Étel & co', '']);
+        const pts = parseKml('<Placemark><name>PERDU</name><Placemark><name>BON</name><Point><coordinates>-3,47,0</coordinates></Point></Placemark>');
+        assert.deepEqual(pts, [{ lat: 47, lon: -3, name: 'BON' }]);
+    });
+
+    test('un fichier piégé ne bloque pas la lecture', () => {
+        const vide = ' '.repeat(3000);
+        const pieges = {
+            'rtept jamais fermés': () => parseGpx('<rtept '.repeat(45000)),
+            'wpt jamais fermés': () => parseGpx('<wpt '.repeat(60000)),
+            'Placemark ouverts': () => parseKml('<Placemark>'.repeat(45000)),
+            'Placemark jamais fermés': () => parseKml('<Placemark '.repeat(25000)),
+            'nom GPX fait d’espaces': () => parseGpx(`<rtept lat="47" lon="-3"><name>${vide}x</rtept>`),
+            'nom KML fait d’espaces': () => parseKml(`<Placemark><name>${vide}x<Point><coordinates>-3,47</coordinates></Point></Placemark>`),
+        };
+        const lents = Object.entries(pieges).map(([nom, f]) => { const t = performance.now(); f(); return [nom, Math.round(performance.now() - t)]; }).filter(([, ms]) => ms > 1000);
+        assert.deepEqual(lents, []);
     });
 });

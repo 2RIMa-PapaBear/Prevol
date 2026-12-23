@@ -1,4 +1,4 @@
-import { state, memoGet } from './core.js';
+import { state, memoGet, I18N } from './core.js';
 import { getAirportByICAO, basePartielle, chargerBaseComplete } from './terrains.js';
 import { getActiveAircraft } from './aircraft-fleet.js';
 import { parseWaypointsField, formatWaypointsField } from './route-outils.js';
@@ -45,9 +45,22 @@ export function buildPlanJson(plan) {
     return JSON.stringify(plan, null, 2);
 }
 
+const POINTS_MAX = 100;
+const dansBornes = (min, max) => (v) => v == null || (Number.isFinite(v) && v >= min && v <= max);
+const altitudeValide = dansBornes(0, 60000), vitesseValide = dansBornes(1, 1000), consoValide = dansBornes(0, 5000);
+const codeValide = (c) => typeof c === 'string' && /^[A-Z0-9][A-Z0-9-]{0,9}$/.test(c);
+const escaleValide = (c) => typeof c === 'string' && codeValide(c.replace(/#\d+$/, ''));
+const pointValide = (p) => Number.isFinite(p?.lat) && Number.isFinite(p?.lon) && Math.abs(p.lat) <= 90 && Math.abs(p.lon) <= 180;
+const listeValide = (l, valide, max = POINTS_MAX) => l == null || (Array.isArray(l) && l.length <= max && l.every(valide));
+const refuser = (cle) => { throw new Error(I18N[state.lang][cle]); };
+
 export function parsePlanJson(text) {
     const p = JSON.parse(text);
-    if (p.app !== 'metar-taf-visualiseur' || !p.dep || !p.dest) return null;
+    if (p?.app !== 'metar-taf-visualiseur' || !p.dep || !p.dest) return null;
+    if (!codeValide(p.dep) || !codeValide(p.dest) || !listeValide(p.poses, escaleValide) || !listeValide(p.touches, escaleValide)) refuser('planErrCode');
+    if (!listeValide(p.wps, w => codeValide(w) || pointValide(w))) refuser('planErrPoint');
+    if (!altitudeValide(p.cruiseAltFt) || !vitesseValide(p.tasKt) || !consoValide(p.burnLph)
+        || !listeValide(p.legAltsFt, altitudeValide, POINTS_MAX + 1)) refuser('planErrValeur');
     return p;
 }
 function _xmlDecode(s) {
@@ -82,14 +95,14 @@ ${rtepts}
 }
 export function parseGpx(text) {
     const pts = [];
-    const rte = /<rtept\b([^>]*?)(\/>|>((?:(?!<\/?rtept)[\s\S])*?)<\/rtept>)/g;
+    const rte = /<rtept\b([^<>]*?)(\/>|>((?:(?!<\/?rtept)[\s\S])*?)<\/rtept>)/g;
     let m;
     while ((m = rte.exec(text)) !== null) {
         const p = _gpxPoint(m[1], m[2] === '/>' ? '' : (m[3] || ''));
         if (p) pts.push(p);
     }
     if (pts.length) return pts;
-    const wpt = /<wpt\b([^>]*?)(\/>|>((?:(?!<\/?wpt)[\s\S])*?)<\/wpt>)/g;
+    const wpt = /<wpt\b([^<>]*?)(\/>|>((?:(?!<\/?wpt)[\s\S])*?)<\/wpt>)/g;
     while ((m = wpt.exec(text)) !== null) {
         const p = _gpxPoint(m[1], m[2] === '/>' ? '' : (m[3] || ''));
         if (p) pts.push(p);
@@ -98,7 +111,8 @@ export function parseGpx(text) {
 }
 // <name>, en clair ou en CDATA (Google Earth, SkyDemon…).
 function _nomXml(bloc) {
-    const m = bloc.match(/<name>\s*(?:<!\[CDATA\[([\s\S]*?)\]\]>|([^<]*))\s*<\/name>/);
+    const debut = bloc.indexOf('<name>');
+    const m = debut >= 0 && bloc.slice(debut + 6).match(/^(?:\s*<!\[CDATA\[([\s\S]*?)\]\]>\s*|([^<]*))<\/name>/);
     if (!m) return '';
     return (m[1] != null ? m[1] : _xmlDecode(m[2] || '')).trim();
 }
@@ -131,7 +145,7 @@ ${marks}
 }
 export function parseKml(text) {
     const pts = [];
-    const pm = /<Placemark\b[^>]*>([\s\S]*?)<\/Placemark>/g;
+    const pm = /<Placemark\b[^<>]*>((?:(?!<Placemark\b)[\s\S])*?)<\/Placemark>/g;
     let m;
     while ((m = pm.exec(text)) !== null) {
         const block = m[1];
@@ -329,12 +343,14 @@ export async function importPlanFile(file) {
         if (!/<\/gpx\s*>/i.test(text)) throw new Error('GPX incomplet (balise </gpx> manquante) — fichier tronqué ?');
         const pts = parseGpx(text);
         if (pts.length < 2) throw new Error('GPX sans rtept/wpt exploitable');
+        if (!listeValide(pts, pointValide)) refuser('planErrPoint');
         return restaurerApresChargement(pts);
     }
     if (ext === 'kml' || ext === 'xml') {
         if (!/<\/kml\s*>/i.test(text)) throw new Error('KML incomplet (balise </kml> manquante) — fichier tronqué ?');
         const pts = parseKml(text);
         if (pts.length < 2) throw new Error('KML sans Placemark Point exploitable');
+        if (!listeValide(pts, pointValide)) refuser('planErrPoint');
         return restaurerApresChargement(pts);
     }
     throw new Error('Format non supporté : ' + ext);

@@ -1,7 +1,7 @@
 import { I18N, escapeHtml } from './core.js';
 import {
     NOUVELLE_ORIGINE, ANCIENNES_ORIGINES, PAGE_ACCUEIL, CLE_DEMENAGE, MSG,
-    doitDemenager, cibleNouvelle, estAncienneOrigine, aDesDonnees, exporterTout, importerTout, paquetValide, resume,
+    doitDemenager, cibleNouvelle, estAncienneOrigine, aDesDonnees, exporterTout, importerTout, paquetValide, paquetRetenu, resume,
 } from './demenagement.js';
 
 const textes = (lang) => I18N[lang] || I18N.fr;
@@ -96,20 +96,23 @@ export function pageDemenagement(racine = document.getElementById('demenagement'
         const paquet = e.data.paquet;
         const repondre = (type) => { try { e.source.postMessage({ type }, e.origin); } catch { } };
         if (!paquetValide(paquet)) { etat.textContent = t.demErreur; return; }
+        const retenu = paquetRetenu(paquet, e.origin);
+        const { reglages, enregistrements } = resume(retenu);
+        const remplir = (texte) => texte.replace('{o}', e.origin).replace('{r}', reglages).replace('{e}', enregistrements);
         const importer = async () => {
             actions.textContent = '';
             etat.textContent = t.demEnCours;
             try {
-                await importerTout(window, paquet);
-                const { reglages, enregistrements } = resume(paquet);
-                etat.textContent = t.demResultat.replace('{r}', reglages).replace('{e}', enregistrements);
+                await importerTout(window, paquet, e.origin);
+                const codePerdu = 'sync-code' in paquet.localStorage && !window.localStorage.getItem('sync-code');
+                etat.textContent = remplir(t.demResultat) + (codePerdu ? ` ${t.demCodeIgnore}` : '');
                 repondre(MSG.fait);
                 lienAppli();
             } catch { etat.textContent = t.demErreur; }
         };
-        if (!(await aDesDonnees(window).catch(() => false))) { await importer(); return; }
-        etat.textContent = t.demConflit;
-        bouton(t.demRemplacer, importer, true);
-        bouton(t.demGarder, () => { repondre(MSG.refus); etat.textContent = t.demAnnule; lienAppli(); });
+        const conflit = await aDesDonnees(window).catch(() => true);
+        etat.textContent = [remplir(t.demConfirmer), e.origin.startsWith('https:') ? '' : t.demHttp, conflit ? t.demConflit : ''].filter(Boolean).join(' ');
+        bouton(conflit ? t.demRemplacer : t.demAccepter, importer, true);
+        bouton(conflit ? t.demGarder : t.demRefuser, () => { repondre(MSG.refus); etat.textContent = t.demAnnule; lienAppli(); });
     });
 }

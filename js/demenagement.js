@@ -1,7 +1,24 @@
 export const NOUVELLE_ORIGINE = 'https://prevol-vfr.fr';
 export const ANCIENNES_ORIGINES = ['https://papabear56.pages-perso.free.fr', 'http://papabear56.free.fr', 'http://www.papabear56.free.fr'];
 export const DEMENAGEMENT_OUVERT = true;
-export const BASES_UTILISATEUR = ['mt-gps-test', 'prevol-dossier'];
+const BASES = {
+    'mt-gps-test': { store: 'vols', keyPath: 'id', retenir: (v) => (Number.isFinite(v?.id) && Array.isArray(v.pts) ? v : null) },
+    'prevol-dossier': {
+        store: 'dossier', keyPath: null,
+        retenir: (v, cle) => (cle === 'courant' && v?.blob instanceof Blob ? { ...v, blob: new Blob([v.blob], { type: 'application/pdf' }) } : null),
+    },
+};
+export const BASES_UTILISATEUR = Object.keys(BASES);
+const CLES_LIEES_AU_CODE = ['sync-code', 'sync-etat', 'sync-vols-effaces'];
+const CLES_REPRISES = new Set([
+    ...CLES_LIEES_AU_CODE,
+    'ac-fleet', 'ac-active-id', 'ac-fiches-ignorees', 'ac-takeoff-ref', 'ac-wt9-poh2021', 'ac-wt9-atterrissage-poh2021',
+    'favorites', 'startup-favorite', 'search-history', 'last-icao', 'route-saisie', 'mt-route-alts', 'vac-consulted',
+    'prevol-lang', 'theme-mode', 'theme-chosen', 'cockpit-mode', 'flight-mode', 'panel-order-v1', 'prevol-editor-replie',
+    'mt-basemap', 'mt-notam-radius', 'mt-gps-rotation', 'carte-jauge-altitude', 'map-route-panel-replie', 'rm-rayon-local',
+    'pilote-qualif-nuit', 'wb-local-min', 'density-altitude-threshold', 'metar-alert-thresholds', 'watchdog-settings',
+]);
+const PREFIXES_REPRIS = ['collapse-', 'ac-perf-', 'ac-wb-loads-', 'prevol-pdv-avion:'];
 export const CLE_DEMENAGE = 'prevol-demenage';
 export const PAGE_ACCUEIL = '/demenagement.html';
 export const MSG = { pret: 'prevol-demenagement-pret', paquet: 'prevol-demenagement-paquet', fait: 'prevol-demenagement-fait', refus: 'prevol-demenagement-refus' };
@@ -37,6 +54,18 @@ export function paquetValide(p) {
         && Number.isInteger(b.version) && b.version >= 1 && Array.isArray(b.stores)
         && b.stores.every(s => objetSimple(s) && typeof s.nom === 'string' && Array.isArray(s.cles) && Array.isArray(s.valeurs)
             && s.cles.length === s.valeurs.length && Array.isArray(s.index ?? [])));
+}
+
+export function paquetRetenu(p, origine) {
+    const chiffree = typeof origine === 'string' && origine.startsWith('https://');
+    const admise = (k) => (CLES_REPRISES.has(k) || PREFIXES_REPRIS.some(x => k.startsWith(x))) && (chiffree || !CLES_LIEES_AU_CODE.includes(k));
+    const bases = p.bases.map((b) => {
+        const { store, keyPath, retenir } = BASES[b.nom];
+        const s = b.stores.find(x => x.nom === store);
+        const lignes = (s?.valeurs ?? []).map((v, i) => [s.cles[i], retenir(v, s.cles[i])]).filter(([, v]) => v);
+        return { nom: b.nom, version: 1, stores: [{ nom: store, keyPath, index: [], cles: lignes.map(l => l[0]), valeurs: lignes.map(l => l[1]) }] };
+    });
+    return { v: 1, localStorage: Object.fromEntries(Object.entries(p.localStorage).filter(([k]) => admise(k))), bases };
 }
 
 export function resume(p) {
@@ -123,10 +152,13 @@ export async function aDesDonnees(win = window) {
     return false;
 }
 
-export async function importerTout(win, paquet) {
-    if (!paquetValide(paquet)) throw new Error('paquet invalide');
+export async function importerTout(win, recu, origine) {
+    if (!paquetValide(recu)) throw new Error('paquet invalide');
+    const paquet = paquetRetenu(recu, origine);
+    const code = paquet.localStorage['sync-code'] ?? win.localStorage.getItem('sync-code');
     win.localStorage.clear();
     for (const [k, v] of Object.entries(paquet.localStorage)) win.localStorage.setItem(k, v);
+    if (code) win.localStorage.setItem('sync-code', code);
     for (const base of paquet.bases) await importerBase(win.indexedDB, base);
     const emportees = new Set(paquet.bases.map(b => b.nom));
     for (const nom of BASES_UTILISATEUR.filter(n => !emportees.has(n))) await attendre(win.indexedDB.deleteDatabase(nom)).catch(() => {});
