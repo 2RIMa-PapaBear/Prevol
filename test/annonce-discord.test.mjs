@@ -88,15 +88,17 @@ test('annonce ponctuelle : envoyée le jour prévu à Paris, jamais une autre an
     assert.match(a.content, /avant le 31 mars 2027/);
     assert.match(a.content, /https:\/\/prevol-vfr\.fr/);
     assert.equal(a.thread_name, undefined);
-    assert.deepEqual(a.allowed_mentions, { parse: [] });
+    assert.match(a.content, /^@everyone\n/);
+    assert.deepEqual(a.allowed_mentions, { parse: ['everyone'] });
     assert.equal(annonceDuJour(new Date('2028-03-01T08:00:00Z')), null);
     assert.equal(annonceDuJour(new Date('2027-03-02T08:00:00Z')), null);
 });
 
-test('annonce ponctuelle : le message d\'essai ne mentionne personne et ne reprend pas l\'annonce', () => {
+test('annonce ponctuelle : le message d\'essai prévient tout le monde et ne reprend pas l\'annonce', () => {
     assert.match(ESSAI.content, /essai/);
-    assert.doesNotMatch(ESSAI.content, /31 mars|@/);
-    assert.deepEqual(ESSAI.allowed_mentions, { parse: [] });
+    assert.match(ESSAI.content, /^@everyone\n/);
+    assert.doesNotMatch(ESSAI.content, /31 mars/);
+    assert.deepEqual(ESSAI.allowed_mentions, { parse: ['everyone'] });
 });
 
 test('annonce ponctuelle : jour lu à l\'heure de Paris, limites de Discord respectées', () => {

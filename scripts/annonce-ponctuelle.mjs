@@ -15,13 +15,15 @@ export const ANNONCES = [
     },
 ];
 
-export const ESSAI = { content: 'Message d\'essai de Prévol : tout fonctionne, vous pouvez l\'ignorer.', allowed_mentions: { parse: [] } };
+const pourTous = (texte) => ({ content: `@everyone\n${texte}`, allowed_mentions: { parse: ['everyone'] } });
+
+export const ESSAI = pourTous('Message d\'essai de Prévol : tout fonctionne, vous pouvez l\'ignorer.');
 
 export const jourDeParis = (date) => new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Paris' }).format(date);
 
 export function annonceDuJour(date, annonces = ANNONCES) {
     const a = annonces.find((x) => x.jour === jourDeParis(date));
-    return a ? { content: `**${a.titre}**\n\n${a.texte}`, allowed_mentions: { parse: [] } } : null;
+    return a ? pourTous(`**${a.titre}**\n\n${a.texte}`) : null;
 }
 
 async function principal() {
