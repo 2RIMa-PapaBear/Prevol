@@ -1,13 +1,16 @@
 import { ANCIENNES_ORIGINES } from '../js/demenagement.js';
+import { reseauClient } from './reseau.mjs';
 
 export const TAILLE_MAX = 65536;
 export const REQ_PAR_MINUTE = 30;
 export const OUBLI_JOURS = 400;
 export const BLOCS_MAX = 5000;
 export const PURGE_ABANDON_JOURS = 30;
+export const PURGE_INACTIF_JOURS = 180;
 export const TAILLE_VOL = 65536;
 export const VOLS_PAR_REQUETE = 4;
 export const VOLS_PAR_PILOTE = 60;
+export const MARQUEURS_PAR_PILOTE = 300;
 export const VOLS_TOTAL_MAX = 25000;
 const CORPS_MAX = Math.max(TAILLE_MAX, VOLS_PAR_REQUETE * (TAILLE_VOL + 64)) + 1024;
 const BASE64 = /^[A-Za-z0-9+/=]+$/;
@@ -63,21 +66,56 @@ const idVolValide = (v) => typeof v === 'string' && ID_VOL.test(v);
 const blobValide = (b, max) => typeof b === 'string' && b.length <= max && BASE64.test(b);
 
 async function lireCorps(request) {
-    const brut = await request.text();
-    if (new TextEncoder().encode(brut).length > CORPS_MAX) repondre(413, { erreur: 'bloc' });
+    const morceaux = [];
+    let taille = 0;
+    const lecteur = request.body?.getReader();
+    for (let lu = await lecteur?.read(); lu && !lu.done; lu = await lecteur.read()) {
+        taille += lu.value.byteLength;
+        if (taille > CORPS_MAX) { lecteur.cancel().catch(() => { }); repondre(413, { erreur: 'bloc' }); }
+        morceaux.push(lu.value);
+    }
     let entree;
-    try { entree = JSON.parse(brut); } catch { repondre(400, { erreur: 'json' }); }
+    try { entree = JSON.parse(await new Blob(morceaux).text()); } catch { repondre(400, { erreur: 'json' }); }
     if (!entree || typeof entree !== 'object') repondre(400, { erreur: 'json' });
     return entree;
 }
 
-async function limiterDebit(db, ip, minute) {
-    const [, compte] = await db.batch([
-        db.prepare('DELETE FROM debit WHERE minute < ?').bind(minute),
-        db.prepare('INSERT INTO debit (ip, minute, n) VALUES (?, ?, 1) ON CONFLICT(ip, minute) DO UPDATE SET n = n + 1 RETURNING n').bind(ip, minute),
-    ]);
-    if (Number(compte.results?.[0]?.n ?? 0) > REQ_PAR_MINUTE) repondre(429, { erreur: 'trop de requêtes' });
+function verifier(methode, q, entree) {
+    if (!['GET', 'POST', 'DELETE'].includes(methode)) repondre(405, { erreur: 'méthode' });
+    const id = String(entree.id ?? q.get('id') ?? '');
+    if (!ID_PILOTE.test(id)) repondre(400, { erreur: 'identifiant' });
+    if (methode === 'GET' && q.has('vols') && q.get('vols') !== 'liste') {
+        const ids = q.get('vols').split(',');
+        if (ids.length > VOLS_PAR_REQUETE || !ids.every(idVolValide)) repondre(400, { erreur: 'vols' });
+    }
+    if (methode === 'DELETE' && q.has('vol') && !idVolValide(q.get('vol'))) repondre(400, { erreur: 'vol' });
+    if (methode === 'POST' && entree.vols != null) {
+        const vols = entree.vols;
+        if (!Array.isArray(vols) || vols.length > VOLS_PAR_REQUETE) repondre(400, { erreur: 'vols' });
+        for (const vol of vols) {
+            if (!vol || typeof vol !== 'object' || Array.isArray(vol) || !idVolValide(vol.v)) repondre(400, { erreur: 'vols' });
+            if (!blobValide(vol.blob, TAILLE_VOL)) repondre(413, { erreur: 'vol' });
+        }
+    } else if (methode === 'POST') {
+        const { blob, rev } = entree;
+        if (!blobValide(blob, TAILLE_MAX)) repondre(413, { erreur: 'bloc' });
+        if (typeof rev !== 'number' || !Number.isInteger(rev) || rev < 0) repondre(400, { erreur: 'rev' });
+    }
+    return id;
 }
+
+async function limiterDebit(db, reseau, minute) {
+    const { results } = await db.prepare(
+        'INSERT INTO debit (ip, minute, n) VALUES (?1, ?2, 1) ON CONFLICT(ip, minute) DO UPDATE SET n = n + 1 WHERE debit.n < ?3 RETURNING n',
+    ).bind(reseau, minute, REQ_PAR_MINUTE).all();
+    if (!results.length) repondre(429, { erreur: 'trop de requêtes' });
+    if (Number(results[0].n) === 1) await db.prepare('DELETE FROM debit WHERE minute < ?').bind(minute).run();
+}
+
+const sansBloquer = (e) => {
+    if (e instanceof Reponse) throw e;
+    console.error('prevol-sync : écriture refusée, lecture servie : ' + (e?.message ?? e));
+};
 
 async function purger(db, t) {
     const limite = t - OUBLI_JOURS * 86400;
@@ -90,16 +128,16 @@ async function purger(db, t) {
 
 async function traiter(request, db, maintenant, aleatoire) {
     const t = maintenant();
-    const url = new URL(request.url);
-    const q = url.searchParams;
-    const ip = await sha256Hex('prevol-sync|' + (request.headers.get('CF-Connecting-IP') ?? ''));
-    await limiterDebit(db, ip, Math.floor(t / 60));
-    if (aleatoire() < 1 / 50) await purger(db, t);
-
+    const q = new URL(request.url).searchParams;
     const methode = request.method;
     const entree = methode === 'POST' ? await lireCorps(request) : {};
-    const id = String(entree.id ?? q.get('id') ?? '');
-    if (!ID_PILOTE.test(id)) repondre(400, { erreur: 'identifiant' });
+    const id = verifier(methode, q, entree);
+    const reseau = await sha256Hex('prevol-sync|' + reseauClient(request.headers.get('CF-Connecting-IP')));
+    const compter = async () => {
+        await limiterDebit(db, reseau, Math.floor(t / 60));
+        if (aleatoire() < 1 / 50) await purger(db, t);
+    };
+    await (methode === 'GET' ? compter().catch(sansBloquer) : compter());
     const cle = await sha256Hex('prevol-sync|' + id);
     const lire = () => db.prepare('SELECT rev, blob, maj FROM blocs WHERE cle = ?').bind(cle).first();
 
@@ -109,10 +147,8 @@ async function traiter(request, db, maintenant, aleatoire) {
             const { results } = await db.prepare('SELECT v, efface FROM vols WHERE pilote = ?').bind(cle).all();
             repondre(200, { vols: results.map(r => ({ v: r.v, e: Number(r.efface) })) });
         }
-        const ids = demande.split(',');
-        if (ids.length > VOLS_PAR_REQUETE || !ids.every(idVolValide)) repondre(400, { erreur: 'vols' });
         const sortie = [];
-        for (const v of ids) {
+        for (const v of demande.split(',')) {
             const r = await db.prepare('SELECT v, blob FROM vols WHERE pilote = ? AND v = ? AND efface = 0').bind(cle, v).first();
             if (r) sortie.push({ v: r.v, blob: r.blob });
         }
@@ -121,11 +157,6 @@ async function traiter(request, db, maintenant, aleatoire) {
 
     if (methode === 'POST' && entree.vols != null) {
         const vols = entree.vols;
-        if (!Array.isArray(vols) || vols.length > VOLS_PAR_REQUETE) repondre(400, { erreur: 'vols' });
-        for (const vol of vols) {
-            if (!vol || typeof vol !== 'object' || Array.isArray(vol) || !idVolValide(vol.v)) repondre(400, { erreur: 'vols' });
-            if (!blobValide(vol.blob, TAILLE_VOL)) repondre(413, { erreur: 'vol' });
-        }
         if (!await lire()) repondre(404, { erreur: 'absent' });
         const ajouts = vols.length ? await db.batch(vols.map(vol => db.prepare(
             `INSERT INTO vols (pilote, v, blob, efface, maj)
@@ -151,36 +182,38 @@ async function traiter(request, db, maintenant, aleatoire) {
 
     if (methode === 'DELETE' && q.has('vol')) {
         const v = q.get('vol');
-        if (!idVolValide(v)) repondre(400, { erreur: 'vol' });
         if (!await lire()) repondre(404, { erreur: 'absent' });
         const efface = q.has('purge') ? 2 : 1;
-        await db.prepare("INSERT INTO vols (pilote, v, blob, efface, maj) VALUES (?, ?, '', ?, ?) ON CONFLICT(pilote, v) DO UPDATE SET blob = '', efface = CASE WHEN vols.efface = 1 THEN 1 ELSE excluded.efface END, maj = excluded.maj")
-            .bind(cle, v, efface, t).run();
+        await db.batch([
+            db.prepare("INSERT INTO vols (pilote, v, blob, efface, maj) VALUES (?, ?, '', ?, ?) ON CONFLICT(pilote, v) DO UPDATE SET blob = '', efface = CASE WHEN vols.efface = 1 THEN 1 ELSE excluded.efface END, maj = excluded.maj")
+                .bind(cle, v, efface, t),
+            db.prepare('DELETE FROM vols WHERE pilote = ?1 AND efface > 0 AND v IN (SELECT v FROM vols WHERE pilote = ?1 AND efface > 0 ORDER BY maj DESC, v LIMIT -1 OFFSET ?2)')
+                .bind(cle, MARQUEURS_PAR_PILOTE),
+        ]);
         repondre(200, { ok: true });
     }
 
     if (methode === 'GET') {
         const b = await lire();
         if (!b) repondre(404, { erreur: 'absent' });
-        await db.prepare('UPDATE blocs SET vu = ? WHERE cle = ?').bind(t, cle).run();
+        await db.prepare('UPDATE blocs SET vu = ? WHERE cle = ?').bind(t, cle).run().catch(sansBloquer);
         repondre(200, { rev: Number(b.rev), blob: b.blob, maj: Number(b.maj) });
     }
 
     if (methode === 'POST') {
         const { blob, rev } = entree;
-        if (!blobValide(blob, TAILLE_MAX)) repondre(413, { erreur: 'bloc' });
-        if (typeof rev !== 'number' || !Number.isInteger(rev) || rev < 0) repondre(400, { erreur: 'rev' });
         const conflit = async () => {
             const b = await lire();
             repondre(409, b ? { rev: Number(b.rev), blob: b.blob, maj: Number(b.maj) } : { rev: 0 });
         };
         if (rev === 0) {
             if (await lire()) await conflit();
-            const compter = () => db.prepare('SELECT COUNT(*) AS n FROM blocs').first('n');
-            if (Number(await compter()) >= BLOCS_MAX) {
-                await db.prepare('DELETE FROM blocs WHERE rev = 1 AND vu = maj AND vu < ?').bind(t - PURGE_ABANDON_JOURS * 86400).run();
+            const nombre = () => db.prepare('SELECT COUNT(*) AS n FROM blocs').first('n');
+            if (Number(await nombre()) >= BLOCS_MAX) {
+                await db.prepare('DELETE FROM blocs WHERE (rev = 1 AND vu = maj AND vu < ?) OR vu < ?')
+                    .bind(t - PURGE_ABANDON_JOURS * 86400, t - PURGE_INACTIF_JOURS * 86400).run();
                 console.error('prevol-sync : base pleine, blocs abandonnés purgés');
-                if (Number(await compter()) >= BLOCS_MAX) repondre(507, { erreur: 'stockage plein' });
+                if (Number(await nombre()) >= BLOCS_MAX) repondre(507, { erreur: 'stockage plein' });
             }
             const r = await db.prepare('INSERT INTO blocs (cle, rev, blob, maj, vu) VALUES (?, 1, ?, ?, ?) ON CONFLICT(cle) DO NOTHING')
                 .bind(cle, blob, t, t).run();

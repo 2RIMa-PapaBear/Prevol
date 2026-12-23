@@ -14,6 +14,7 @@ import { mergePibChunks, ajouterZonesPib } from './fusion-pib.mjs';
 import { ventMesure } from './vent-mesure.mjs';
 import { nuagesArome } from './nuages-arome.mjs';
 import { filtrerAzba, AZBA_ZONE, AZBA_DUREE_MIN, AZBA_CACHE_SEC } from './azba-filtre.mjs';
+import { reseauClient } from '../serveur/reseau.mjs';
 
 const TTL_PDF_SEC = 7 * 86400;
 const ROUTES_A_COMPTE = /^\/(notam|temsi|fronts|sigmet|azba|vent|nuages|openaip\/airports)$/;
@@ -38,6 +39,17 @@ export function cibleAutorisee(cible) {
     if (h === 'nominatim.openstreetmap.org') return /^\/(search|reverse)$/.test(p) ? 'lieu' : null;
     return null;
 }
+const PARAMS_RELAIS = {
+    meteo: ['ids', 'bbox', 'hours', 'format'],
+    lieu: ['q', 'format', 'limit', 'featureType'],
+    sia: [],
+};
+function cibleNettoyee(cible, genre) {
+    const recus = cible.search.slice(1).split('&');
+    const gardes = PARAMS_RELAIS[genre].map(nom => recus.find(p => p.startsWith(nom + '='))).filter(Boolean);
+    return new URL(`https://${cible.hostname}${cible.pathname}${gardes.length ? '?' + gardes.join('&') : ''}`);
+}
+const reseauDemandeur = (request) => reseauClient(request.headers.get('cf-connecting-ip'));
 // Une réponse METAR dont le plus récent message a plus de 2 h vient d'une copie périmée chez AviationWeather
 // (vu le 21/12/2026 : liste de 20 h 30 UTC servie à 22 h 36) : le relais la transmet sans la garder en cache.
 export const METAR_PERIME_MS = 2 * 3600e3;
@@ -140,14 +152,13 @@ export default {
         // Le contrôle d'origine n'arrête que les navigateurs : un script sans en-tête Origin passe. Les routes
         // servies avec le compte AEROWEB (et /azba, qui interroge SOFIA) ont donc aussi leur limite de débit.
         if (request.method === 'GET' && ROUTES_LIMITEES.test(url.pathname) && env.LIMITEUR_METEO) {
-            const cle = request.headers.get('cf-connecting-ip') || 'inconnu';
-            const { success } = await env.LIMITEUR_METEO.limit({ key: cle });
+            const compte = url.pathname === '/openaip/airports' ? 'openaip:' : '';
+            const { success } = await env.LIMITEUR_METEO.limit({ key: compte + reseauDemandeur(request) });
             if (!success) return reponse(429, JSON.stringify({ error: 'trop de requetes, reessayer dans une minute' }), 'application/json');
         }
         if (request.method === 'POST' && url.pathname === '/notam') {
             if (env.LIMITEUR_NOTAM) {
-                const cle = request.headers.get('cf-connecting-ip') || 'inconnu';
-                const { success } = await env.LIMITEUR_NOTAM.limit({ key: cle });
+                const { success } = await env.LIMITEUR_NOTAM.limit({ key: reseauDemandeur(request) });
                 if (!success) return reponse(429, JSON.stringify({ error: 'trop de requetes NOTAM, reessayer dans une minute' }), 'application/json');
             }
             try {
@@ -759,6 +770,7 @@ async function handleGet(request, env, ctx) {
 
         const genre = cibleAutorisee(cible);
         if (!genre) return reponse(403, '<ERREUR hôte non autorisé/>');
+        cible = cibleNettoyee(cible, genre);
         const estSiaCarte = genre === 'sia';
 
         const ttl = estSiaCarte ? TTL_PDF_SEC : ttlRelais(cible, params.get('ttl'));
@@ -774,10 +786,10 @@ async function handleGet(request, env, ctx) {
             return sortie;
         }
         // Nominatim limite chaque client à une requête par seconde : le relais, qui parle pour tous les
-        // utilisateurs, a sa limite par adresse (P2-5).
-        if (genre === 'lieu' && env?.LIMITEUR_METEO) {
-            const cleIp = 'lieu:' + (request.headers.get('cf-connecting-ip') || 'inconnu');
-            const { success } = await env.LIMITEUR_METEO.limit({ key: cleIp });
+        // utilisateurs, a sa limite par réseau (P2-5).
+        const limiteur = genre === 'lieu' ? env?.LIMITEUR_METEO : env?.LIMITEUR_RELAIS;
+        if (limiteur) {
+            const { success } = await limiteur.limit({ key: (genre === 'lieu' ? 'lieu:' : '') + reseauDemandeur(request) });
             if (!success) return reponse(429, 'PROXY_ERROR: trop de requetes, reessayer dans une minute');
         }
         // Délai borné : un amont qui ne répond plus (constaté sur aviationweather.gov le 03/11/2026)

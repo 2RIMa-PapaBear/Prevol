@@ -3,9 +3,10 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
-import { traiterSync, BLOCS_MAX, VOLS_PAR_PILOTE, REQ_PAR_MINUTE, OUBLI_JOURS } from '../serveur/sync.mjs';
+import * as serveurSync from '../serveur/sync.mjs';
+import { traiterSync, BLOCS_MAX, VOLS_PAR_PILOTE, REQ_PAR_MINUTE, OUBLI_JOURS, PURGE_INACTIF_JOURS, PURGE_ABANDON_JOURS, TAILLE_MAX, TAILLE_VOL } from '../serveur/sync.mjs';
 import { onRequest } from '../functions/sync/[[chemin]].js';
-import { versSql, sqlVersBase } from '../scripts/sync-vers-d1.mjs';
+import { versSql, sqlVersBase, retirerAdresses } from '../scripts/sync-vers-d1.mjs';
 import os from 'node:os';
 import path from 'node:path';
 
@@ -109,6 +110,80 @@ test('sync : limite de débit par adresse', async () => {
     assert.ok(db.sql.prepare('SELECT ip FROM debit').all().every(r => /^[0-9a-f]{64}$/.test(r.ip)));
 });
 
+const ecritures = (db) => db.sql.prepare('SELECT total_changes() AS n').get().n;
+
+test('sync : une requête invalide n’écrit rien en base', async () => {
+    const db = baseD1();
+    const c = client(db);
+    const avant = ecritures(db);
+    for (const q of ['', '?id=', '?id=xyz', `?id=${'A'.repeat(64)}`, `?id=${ID}&vols=zz`, `?id=${ID}&vols=${Array(5).fill(VOL(1)).join(',')}`]) assert.equal((await c.get(q)).code, 400, q);
+    assert.equal((await c.del(`?id=${ID}&vol=zz`)).code, 400);
+    for (const corps of ['pas du json', '[]', 'null', {}, { id: ID, rev: -1, blob: 'QUJD' }, { id: ID, vols: 'x' }, { id: ID, vols: [{ v: 'zz' }] }]) assert.equal((await c.post(corps)).code, corps?.id && corps.rev === undefined && corps.vols === undefined ? 413 : 400, JSON.stringify(corps));
+    for (const corps of [{ id: ID, rev: 0, blob: 'pas base64 !' }, { id: ID, vols: [{ v: VOL(1), blob: '!!' }] }, 'x'.repeat(300_000)]) assert.equal((await c.post(corps)).code, 413);
+    const autre = await traiterSync(new Request(`https://prevol-vfr.fr/sync/sync.php?id=${ID}`, { method: 'PUT' }), db);
+    assert.equal(autre.status, 405);
+    assert.equal(ecritures(db), avant);
+});
+
+test('sync : une fois la limite atteinte, les requêtes refusées n’écrivent plus', async () => {
+    const db = baseD1();
+    const c = client(db, { adresse: '192.0.2.9' });
+    for (let i = 0; i < REQ_PAR_MINUTE; i++) assert.equal((await c.get(`?id=${ID}`)).code, 404);
+    const avant = ecritures(db);
+    for (let i = 0; i < 50; i++) assert.equal((await c.get(`?id=${ID}`)).code, 429);
+    assert.equal(ecritures(db), avant);
+    assert.equal(db.sql.prepare('SELECT COUNT(*) AS n FROM debit').get().n, 1);
+    assert.equal((await client(db, { t: 1_800_000_000 + 60, adresse: '192.0.2.10' }).get(`?id=${ID}`)).code, 404);
+    assert.equal(db.sql.prepare('SELECT COUNT(*) AS n FROM debit').get().n, 1, 'l’empreinte de la minute précédente est effacée');
+});
+
+test('sync : un corps trop gros est abandonné en cours de lecture, même sans taille annoncée', async () => {
+    const db = baseD1();
+    let lus = 0;
+    const corps = new ReadableStream({ pull(c) { lus++; c.enqueue(new Uint8Array(64 * 1024).fill(65)); if (lus > 400) c.close(); } });
+    const res = await traiterSync(new Request('https://prevol-vfr.fr/sync/sync.php', { method: 'POST', body: corps, duplex: 'half', headers: { 'CF-Connecting-IP': '192.0.2.11' } }), db);
+    assert.equal(res.status, 413);
+    assert.ok(lus < 20, `${lus} blocs de 64 Ko lus sur 400`);
+});
+
+test('sync : les adresses IPv6 d’un même réseau /64 partagent la limite, deux réseaux ne la partagent pas', async () => {
+    const db = baseD1();
+    for (let i = 0; i < REQ_PAR_MINUTE; i++) assert.equal((await client(db, { adresse: `2001:db8:1:2::${(i + 1).toString(16)}` }).get(`?id=${ID}`)).code, 404);
+    assert.equal((await client(db, { adresse: '2001:db8:1:2:aaaa:bbbb:cccc:dddd' }).get(`?id=${ID}`)).code, 429);
+    assert.equal((await client(db, { adresse: '2001:db8:1:3::1' }).get(`?id=${ID}`)).code, 404);
+    assert.equal((await client(db, { adresse: '192.0.2.12' }).get(`?id=${ID}`)).code, 404);
+});
+
+test('sync : quota d’écriture épuisé, la lecture répond encore, l’écriture est refusée', async () => {
+    const db = baseD1();
+    await client(db).post({ id: ID, rev: 0, blob: 'QUJD' });
+    await client(db).post({ id: ID, vols: [{ v: VOL(1), blob: 'WFla' }] });
+    const refuser = (r) => { if (/^\s*(INSERT|UPDATE|DELETE)/i.test(r.q)) throw new Error('quota d’écriture épuisé'); return r; };
+    const enveloppe = (r) => ({ q: r.q, bind: (...p) => enveloppe(r.bind(...p)), first: async (c) => refuser(r).first(c), all: async () => refuser(r).all(), run: async () => refuser(r).run() });
+    const plein = { prepare: (q) => enveloppe(db.prepare(q)), batch: async (l) => { for (const r of l) refuser(r); } };
+    const lu = await client(plein).get(`?id=${ID}`);
+    assert.deepEqual([lu.code, lu.corps.blob], [200, 'QUJD']);
+    assert.equal((await client(plein).get(`?id=${ID}&vols=${VOL(1)}`)).corps.vols[0].blob, 'WFla');
+    assert.equal((await client(plein).post({ id: ID, rev: 1, blob: 'REVG' })).code, 503);
+    assert.equal((await client(plein).del(`?id=${ID}`)).code, 503);
+});
+
+test('sync : marqueurs d’effacement plafonnés par pilote, les plus anciens partent, les vols restent', async () => {
+    const db = baseD1();
+    const { MARQUEURS_PAR_PILOTE: max } = serveurSync;
+    await client(db).post({ id: ID, rev: 0, blob: 'QUJD' });
+    await client(db).post({ id: ID, vols: [{ v: VOL(1), blob: 'QUJD' }] });
+    await client(db).post({ id: 'b'.repeat(64), rev: 0, blob: 'QUJD' });
+    await client(db).del(`?id=${'b'.repeat(64)}&vol=${VOL(7)}`);
+    for (let i = 0; i < 320; i++) assert.equal((await client(db, { t: 1_800_000_000 + i, adresse: `198.51.100.${i % 250}` }).del(`?id=${ID}&vol=${VOL(1000 + i)}&purge=1`)).code, 200);
+    const liste = (await client(db).get(`?id=${ID}&vols=liste`)).corps.vols;
+    assert.equal(liste.filter(v => v.e === 0).length, 1);
+    const marqueurs = liste.filter(v => v.e > 0).map(v => v.v);
+    assert.equal(marqueurs.length, max);
+    assert.ok(marqueurs.includes(VOL(1319)) && !marqueurs.includes(VOL(1000)));
+    assert.equal((await client(db).get(`?id=${'b'.repeat(64)}&vols=liste`)).corps.vols.length, 1, 'le marqueur d’un autre pilote n’est pas touché');
+});
+
 test('sync : vols (ajout, liste, lecture, effacement, limite par pilote)', async () => {
     const db = baseD1();
     const c = client(db);
@@ -169,6 +244,19 @@ test('sync : base pleine, les blocs abandonnés sont purgés, sinon 507', async 
     assert.equal((await client(db, { t }).post({ id: ID, rev: 0, blob: 'QUJD' })).code, 507);
     db.sql.prepare('UPDATE blocs SET rev = 1, maj = ?, vu = ? WHERE cle = ?').run(t - 31 * 86400, t - 31 * 86400, 'k0');
     assert.equal((await client(db, { t }).post({ id: ID, rev: 0, blob: 'QUJD' })).code, 200);
+    db.sql.prepare('UPDATE blocs SET maj = ?, vu = ? WHERE cle = ?').run(t - 300 * 86400, t - 179 * 86400, 'k1');
+    assert.equal((await client(db, { t }).post({ id: 'c'.repeat(64), rev: 0, blob: 'QUJD' })).code, 507, 'un bloc relu il y a moins de 180 jours est gardé');
+    db.sql.prepare('UPDATE blocs SET vu = ? WHERE cle = ?').run(t - 181 * 86400, 'k1');
+    assert.equal((await client(db, { t }).post({ id: 'c'.repeat(64), rev: 0, blob: 'QUJD' })).code, 200);
+    assert.equal(db.sql.prepare('SELECT COUNT(*) AS n FROM blocs WHERE cle = ?').get('k1').n, 0);
+});
+
+test('sync : base non pleine, un bloc abandonné depuis 181 jours est gardé', async () => {
+    const db = baseD1();
+    const t = 1_800_000_000;
+    db.sql.prepare('INSERT INTO blocs (cle, rev, blob, maj, vu) VALUES (?, 2, ?, ?, ?)').run('ancien', 'QUJD', t - 181 * 86400, t - 181 * 86400);
+    assert.equal((await client(db, { t, alea: 0 }).post({ id: ID, rev: 0, blob: 'QUJD' })).code, 200);
+    assert.equal(db.sql.prepare('SELECT COUNT(*) AS n FROM blocs').get().n, 2);
 });
 
 test('sync : une panne de base répond 503 sans détail', async () => {
@@ -226,6 +314,51 @@ test('sync : la base SQLite de Free se reprend telle quelle dans D1', async () =
     const lu = await client(db).get(`?id=${ID}`);
     assert.deepEqual([lu.code, lu.corps.rev, lu.corps.blob, lu.corps.maj], [200, 7, 'QUJD', 1_700_000_000]);
     assert.equal(db.sql.prepare('SELECT blob FROM vols').get().blob, "l'apostrophe");
+});
+
+test('Audit 23/12, C-12 : une copie de sauvegarde ne garde aucune empreinte d’adresse IP, blocs et vols inchangés', () => {
+    const dossier = fs.mkdtempSync(path.join(os.tmpdir(), 'prevol-copie-'));
+    const fichier = path.join(dossier, 'prod.sqlite');
+    const pilote = 'a'.repeat(64), empreinte = 'e'.repeat(63) + '7';
+    const lire = () => {
+        const db = new DatabaseSync(fichier, { readOnly: true });
+        try { return ['blocs', 'vols', 'debit'].map(t => db.prepare(`SELECT * FROM ${t}`).all().map(l => ({ ...l }))); } finally { db.close(); }
+    };
+    try {
+        sqlVersBase(`${SCHEMA}
+            INSERT INTO blocs VALUES ('${pilote}', 3, 'QUJD', 1700000000, 1700000100);
+            INSERT INTO vols VALUES ('${pilote}', '${VOL(2)}', 'RkZG', 0, 1700000000);
+            INSERT INTO debit VALUES ('${empreinte}', 28333333, 4);`, fichier);
+        const [blocs, vols, debit] = lire();
+        assert.deepEqual([blocs.length, vols.length, debit.length], [1, 1, 1]);
+        assert.equal(fs.readFileSync(fichier).includes(empreinte), true);
+        retirerAdresses(fichier);
+        assert.deepEqual(lire(), [blocs, vols, []]);
+        assert.equal(fs.readFileSync(fichier).includes(empreinte), false);
+        const ancienne = path.join(dossier, 'ancienne.sqlite');
+        sqlVersBase('CREATE TABLE blocs (cle TEXT);', ancienne);
+        assert.doesNotThrow(() => retirerAdresses(ancienne));
+    } finally { fs.rmSync(dossier, { recursive: true, force: true }); }
+    const script = fs.readFileSync(new URL('../scripts/sauvegarde-sync.mjs', import.meta.url), 'utf8');
+    assert.match(script, /retirerAdresses\(copie\);\s+const n = verifier\(copie\);/);
+});
+
+test('Audit 23/12, C-17 : la page de confidentialité cite les durées et les limites réelles de la synchronisation', () => {
+    const lire = (f) => fs.readFileSync(new URL('../' + f, import.meta.url), 'utf8');
+    const copies = lire('scripts/sauvegarde-sync.mjs').match(/args\.jours \|\| (\d+)/)[1];
+    const vols = lire('js/gps-vols.js').match(/VOLS_MAX = (\d+)/)[1];
+    assert.equal(TAILLE_VOL, TAILLE_MAX);
+    const ko = TAILLE_MAX / 1024;
+    const attendus = {
+        'confidentialite.html': [`${ko} Ko au plus chacun`, `${OUBLI_JOURS} jours sans utilisation`, `à ${PURGE_INACTIF_JOURS} jours, et à ${PURGE_ABANDON_JOURS} jours pour un code`,
+            `vos ${vols} derniers vols`, `garde les copies ${copies} jours`],
+        'en/confidentialite.html': [`${ko} KB at most each`, `${OUBLI_JOURS} days without use`, `to ${PURGE_INACTIF_JOURS} days, and to ${PURGE_ABANDON_JOURS} days for a code`,
+            `your last ${vols} flights`, `keeps the copies for ${copies} days`],
+    };
+    for (const [page, phrases] of Object.entries(attendus)) {
+        const texte = lire(page).replace(/<[^>]+>/g, '').replace(/\s+/g, ' ');
+        for (const phrase of phrases) assert.ok(texte.includes(phrase), `${page} : « ${phrase} »`);
+    }
 });
 
 test('sync : la sauvegarde relit l’export de D1 (wrangler d1 export) en base SQLite', () => {

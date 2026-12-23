@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { accelererHorloge } from './aide-horloge.mjs';
 
 accelererHorloge();
@@ -209,6 +210,100 @@ test('Audit 06/12, P2-5 : recherche de lieux gardée 24 h et soumise à la limit
         assert.equal((await worker.fetch(relais(lieu), ok, env.ctx)).status, 200);
         assert.equal(env.appels.length, 1);
     } finally { env.restaurer(); }
+});
+
+const depuis = (cible, ip) => new Request(relais(cible).url, { headers: { 'cf-connecting-ip': ip } });
+
+test('Audit 23/12, A-05 : météo et cartes du SIA limitées par réseau hors cache, une copie en cache reste servie', async () => {
+    const env = installer(async () => new Response('METAR LFRN', { status: 200 }));
+    const cles = [];
+    const limite = { LIMITEUR_RELAIS: { limit: async ({ key }) => ({ success: cles.push(key) <= 1 }) } };
+    try {
+        assert.equal((await worker.fetch(depuis(METAR, '2001:db8:0:1::1'), limite, env.ctx)).status, 200);
+        const copie = await worker.fetch(depuis(METAR, '2001:db8:0:1::2'), limite, env.ctx);
+        assert.equal(copie.headers.get('X-Cache'), 'HIT');
+        assert.equal(cles.length, 1, 'une réponse en cache ne compte pas');
+        const carte = 'https://www.sia.aviation-civile.gouv.fr/media/dvd/eAIP_24_DEC_2026/FRANCE/AIRAC-2026-12-24/html/eAIP/Cartes/LFRN/AD_2_LFRN_ADC_01.pdf';
+        for (const cible of [METAR.replace('LFRN', 'LFRV'), carte]) {
+            const refus = await worker.fetch(depuis(cible, '2001:db8:0:1:ffff::3'), limite, env.ctx);
+            assert.equal(refus.status, 429, cible);
+            assert.match(await refus.text(), /^PROXY_ERROR/);
+        }
+        assert.equal(env.appels.length, 1);
+        assert.equal(new Set(cles).size, 1, 'une seule clé par réseau : ' + cles.join(' '));
+    } finally { env.restaurer(); }
+});
+
+test('Audit 23/12, A-05 : un paramètre inconnu, un port ou un identifiant dans l’adresse ne contournent pas le cache', async () => {
+    const env = installer(async () => new Response('METAR LFRN', { status: 200 }));
+    try {
+        const variantes = [METAR, METAR + '&_t=1', METAR + '&x=2', METAR + '&ids=LFRV', METAR + '#3',
+            METAR.replace('https://', 'https://a:b@'), METAR.replace('.gov/', '.gov:8443/'), 'https://aviationweather.gov/api/data/metar?format=raw&ids=LFRN'];
+        for (const v of variantes) assert.equal((await worker.fetch(relais(v), {}, env.ctx)).status, 200, v);
+        assert.deepEqual(env.appels, [METAR]);
+    } finally { env.restaurer(); }
+});
+
+test('Audit 23/12, A-05 : les adresses demandées par l’appli arrivent telles quelles à la source', async () => {
+    const env = installer(async () => new Response('[]', { status: 200 }));
+    const adresses = [
+        'https://aviationweather.gov/api/data/metar?ids=LFRN,LFRV&format=json',
+        'https://aviationweather.gov/api/data/metar?ids=LFBZ%2CLFBH&format=json',
+        'https://aviationweather.gov/api/data/metar?bbox=46.1,-4.25,49,0&format=json',
+        'https://aviationweather.gov/api/data/metar?ids=LFRN&hours=4&format=json',
+        'https://aviationweather.gov/api/data/stationinfo?bbox=46.1,-4.25,49,0&format=json',
+        'https://aviationweather.gov/api/data/isigmet?format=json',
+        'https://nominatim.openstreetmap.org/search?q=Saint-Brieuc%20ville&format=json&limit=1&featureType=settlement',
+    ];
+    try {
+        for (const a of adresses) await worker.fetch(relais(a), {}, env.ctx);
+        assert.deepEqual(env.appels, adresses);
+    } finally { env.restaurer(); }
+});
+
+test('Audit 23/12, A-05 : les autres limites du relais comptent aussi par réseau', async () => {
+    const env = installer(async () => new Response('{}', { status: 200 }));
+    const cles = [];
+    const refuse = { limit: async ({ key }) => { cles.push(key); return { success: false }; } };
+    const limites = { LIMITEUR_METEO: refuse, LIMITEUR_NOTAM: refuse };
+    try {
+        for (const [chemin, method] of [['/azba', 'GET'], ['/notam', 'POST'], ['/?url=' + encodeURIComponent('https://nominatim.openstreetmap.org/search?q=Vannes'), 'GET']]) {
+            cles.length = 0;
+            for (const ip of ['2001:db8:0:1::1', '2001:DB8::1:aaaa:0:0:2']) {
+                const r = await worker.fetch(new Request('https://relais.test' + chemin, { method, headers: { 'cf-connecting-ip': ip } }), limites, env.ctx);
+                assert.equal(r.status, 429, chemin);
+            }
+            assert.equal(new Set(cles).size, 1, chemin + ' : ' + cles.join(' '));
+        }
+        assert.equal(env.appels.length, 0);
+    } finally { env.restaurer(); }
+});
+
+test('Audit 23/12, C-14 : les fiches openAIP ont leur propre compte, elles ne bloquent plus les SIGMET', async () => {
+    const env = installer(async () => new Response('{"items":[]}', { status: 200 }));
+    const comptes = new Map();
+    const limite = { limit: async ({ key }) => { comptes.set(key, (comptes.get(key) ?? 0) + 1); return { success: comptes.get(key) <= 60 }; } };
+    const demander = async (chemin) => (await worker.fetch(new Request('https://relais.test' + chemin, { headers: { 'cf-connecting-ip': '192.0.2.7' } }),
+        { LIMITEUR_METEO: limite, OPENAIP_API_KEY: 'cle-fictive' }, env.ctx)).status;
+    try {
+        const fiches = [];
+        for (let i = 0; i < 70; i++) fiches.push(await demander(`/openaip/airports?search=EG${i}`));
+        assert.deepEqual([200, 429].map(s => fiches.filter(f => f === s).length), [60, 10]);
+        for (const chemin of ['/sigmet?codes=LFRR', '/temsi']) assert.notEqual(await demander(chemin), 429, chemin);
+        assert.deepEqual([...comptes.values()], [70, 2]);
+    } finally { env.restaurer(); }
+});
+
+test('Audit 23/12, A-05 : chaque limite du relais est déclarée, celle de la météo laisse passer une session chargée sans dépasser ce que la source accepte', () => {
+    const { ratelimits } = JSON.parse(readFileSync(new URL('../worker/wrangler.jsonc', import.meta.url), 'utf8'));
+    const code = readFileSync(new URL('../worker/index.js', import.meta.url), 'utf8');
+    const utilisees = [...new Set(code.match(/LIMITEUR_[A-Z]+/g))].sort();
+    assert.deepEqual(ratelimits.map(r => r.name).sort(), utilisees);
+    assert.equal(new Set(ratelimits.map(r => r.namespace_id)).size, ratelimits.length);
+    const { limit, period } = ratelimits.find(r => r.name === 'LIMITEUR_RELAIS').simple;
+    const APPELS_SESSION_CHARGEE = 71, LIMITE_AVIATIONWEATHER = 100;
+    assert.equal(period, 60);
+    assert.ok(limit > APPELS_SESSION_CHARGEE && limit <= LIMITE_AVIATIONWEATHER, `${limit} par minute`);
 });
 
 test('relais NOTAM : une panne passagère de SOFIA (HTTP 500) est réessayée avant d’abandonner', async () => {

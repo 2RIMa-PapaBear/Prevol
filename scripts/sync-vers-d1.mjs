@@ -11,6 +11,13 @@ export function sqlVersBase(sql, fichier) {
     try { db.exec(sql); } finally { db.close(); }
 }
 
+export function retirerAdresses(fichier) {
+    const db = new DatabaseSync(fichier);
+    try {
+        if (db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'debit'").get()) db.exec('DELETE FROM debit; VACUUM;');
+    } finally { db.close(); }
+}
+
 export function versSql(base) {
     const lignes = [];
     for (const r of base.prepare('SELECT cle, rev, blob, maj, vu FROM blocs ORDER BY cle').all()) {
@@ -26,8 +33,8 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     const [source, cible] = process.argv.slice(2);
     if (!source || !cible) {
         console.error('Usage : node scripts/sync-vers-d1.mjs <sauvegarde.sqlite> <sortie.sql>');
-        console.error('Puis : npx wrangler d1 execute prevol-sync-prod --remote --file=serveur/sync-schema.sql');
-        console.error('       npx wrangler d1 execute prevol-sync-prod --remote --file=<sortie.sql>');
+        console.error('Puis : node scripts/wrangler.mjs d1 execute prevol-sync-prod --remote --file=serveur/sync-schema.sql');
+        console.error('       node scripts/wrangler.mjs d1 execute prevol-sync-prod --remote --file=<sortie.sql>');
         process.exit(2);
     }
     const base = new DatabaseSync(source, { readOnly: true });
