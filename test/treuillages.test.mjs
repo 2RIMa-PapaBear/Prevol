@@ -1,0 +1,88 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import { activitesTreuil, extraireTreuillages } from '../scripts/fetch-parachutage.mjs';
+import { pointDeZone, anneauDuPoint, ZONE_POINT_RAYON_KM } from '../scripts/lib/zones-point.mjs';
+import { cableEnClair, cableTraces, cableTaille, treuilHorsPlaneur } from '../js/planeur.js';
+import { ACTIVITES_SYMBOLES, ACTIVITES_ORDRE, symboleActivite, activiteCable, placerActivites } from '../js/activites-symboles.js';
+import { collectActivites } from '../js/flight-map-collect.js';
+import { _expandFileItem, _geometryToLatLngs } from '../js/airspaces.js';
+import { computeRouteAirspaces } from '../js/airspace-profile.js';
+import { zoneFaibleSuperficie } from '../js/rdp-etiquettes.js';
+
+const lire = (f) => JSON.parse(fs.readFileSync(new URL(`../data/${f}`, import.meta.url), 'utf8'));
+const site = (nom, ...rem) => ({ nom, volumes: [{ rem }] });
+const espace = (type, ref, nom, rem, lat) => `
+<Espace pk="${ref}" lk="[LF][${type} ${ref}]"><TypeEspace>${type}</TypeEspace><Nom>${ref}</Nom></Espace>
+<Partie pk="p${ref}" lk="[LF][${type} ${ref}][.]"><Espace pk="${ref}" lk="[LF][${type} ${ref}]"/><NomUsuel>${nom}</NomUsuel><Geometrie>${lat},1.0</Geometrie></Partie>
+<Volume pk="v${ref}" lk="[LF][${type} ${ref}][.][1]"><Partie pk="p${ref}" lk="[LF][${type} ${ref}][.]"/><Plancher>0</Plancher><PlancherRefUnite>SFC</PlancherRefUnite><Plafond>3650</Plafond><PlafondRefUnite>ft AMSL</PlafondRefUnite><Remarque>${rem}</Remarque></Volume>`;
+
+test('Complément VFR 2/2026 [R191] : aucun treuillage écarté, planeurs et autres distingués', () => {
+    const xml = espace('TrVL', '1019', 'THENAY (41)', 'Treuillage vol libre.', 47.4)
+        + espace('TrPla', '901', 'PLANEURS', 'Treuillage planeurs.', 48.4)
+        + espace('TrPVL', '9719', 'SAINTE MARGUERITE (971)', '', 16.4);
+    const s = extraireTreuillages(xml);
+    assert.deepEqual(s.map((i) => i.ref), ['901', '1019', '9719']);
+    assert.deepEqual(s.map((i) => i.act), [undefined, ['vol libre'], ['vol libre']]);
+    assert.equal(s[1].volumes[0].up, '3650 ft AMSL');
+});
+
+test('Complément VFR 2/2026 [R191] : les sites hors planeurs portent le symbole CABLE, sur la carte et le PDF', async () => {
+    const thenay = lire('planeur.json').items.find((i) => i.ref === '1019');
+    assert.equal(treuilHorsPlaneur(thenay), true);
+    assert.equal(symboleActivite('planeur', thenay), 'cable');
+    assert.equal(activiteCable('cable', thenay), false);
+    const b = 0.05;
+    const pdf = await collectActivites({ minLat: thenay.lat - b, maxLat: thenay.lat + b, minLon: thenay.lon - b, maxLon: thenay.lon + b }, new Set(['planeur']));
+    const lu = pdf.find((a) => a.site.ref === '1019');
+    assert.equal(symboleActivite(lu.kind, lu.site), 'cable');
+    assert.ok(ACTIVITES_ORDRE.includes('cable') && ACTIVITES_SYMBOLES.cable);
+    assert.equal(placerActivites([{ kind: 'cable', site: thenay, x: 0, y: 0, ...cableTaille(10) }]).length, 1);
+    assert.match(cableTraces('#123456'), /<circle[^>]+#123456/);
+});
+
+test('sur le PDF, un treuillage de planeurs garde sa mention CABLE', async () => {
+    const p = lire('planeur.json').items.find((i) => !i.act && activiteCable('planeur', i));
+    const b = 0.02;
+    const pdf = await collectActivites({ minLat: p.lat - b, maxLat: p.lat + b, minLon: p.lon - b, maxLon: p.lon + b }, new Set(['planeur']));
+    assert.equal(activiteCable('planeur', pdf.find((a) => a.site.ref === p.ref).site), true);
+});
+
+test('activité d’un treuillage lue dans les remarques SIA', () => {
+    assert.deepEqual(activitesTreuil(site('X', 'Treuillage de parachutes ascencionnels selon protocole.')), ['parachutisme ascensionnel']);
+    assert.deepEqual(activitesTreuil(site('X', 'Treuillage Vol Libre.', 'Parachutisme ascensionnel.')), ['vol libre', 'parachutisme ascensionnel']);
+    assert.deepEqual(activitesTreuil(site('X', 'Treuillage parapente et deltaplane.')), ['vol libre']);
+    assert.deepEqual(activitesTreuil(site('X')), ['vol libre']);
+});
+
+test('câble en clair, en français et en anglais', () => {
+    const s = { act: ['vol libre', 'parachutisme ascensionnel'] };
+    assert.deepEqual(cableEnClair(s), ['Câble de treuillage pour le vol libre et le parachutisme ascensionnel.']);
+    assert.deepEqual(cableEnClair(s, false), ['Winch cable for hang gliding and paragliding and parascending.']);
+    assert.deepEqual(cableEnClair({ cable: {} }), ['Câble de treuillage réservé aux planeurs.']);
+});
+
+test('Complément VFR 2/2026 [R192] : zone publiée comme un point gardée, cercle de rayon nul seulement', () => {
+    const contour = '1000010,Cloture=3291,43.931111 5.715,grc(43.931111 5.715:0m:=)\toui';
+    assert.deepEqual(pointDeZone('D', contour, [[5.715, 43.9311]]), [5.715, 43.9311]);
+    assert.equal(pointDeZone('Vol', contour, [[5.715, 43.9311]]), null);
+    assert.equal(pointDeZone('D', '', [[5.715, 43.9311]]), null);
+    assert.equal(ZONE_POINT_RAYON_KM, 0.4);
+    const ring = anneauDuPoint([5.715, 43.9311]);
+    assert.deepEqual(ring[0], ring.at(-1));
+    for (const [lon, lat] of ring) {
+        const km = Math.hypot((lat - 43.9311) * 111.32, (lon - 5.715) * 111.32 * Math.cos(43.9311 * Math.PI / 180));
+        assert.ok(Math.abs(km - 0.4) < 0.02);
+    }
+});
+
+test('Complément VFR 2/2026 [R192] : D 595 en croix sur la carte, au profil si la route passe dessus', () => {
+    const d = { ..._expandFileItem(lire('sia-airspaces.json').items.find((i) => i.n === 'D 595')), _sia: true };
+    assert.equal(d.hor, 'H24');
+    assert.deepEqual(d.upperLimit, { value: 195, unit: 6 });
+    assert.equal(zoneFaibleSuperficie(_geometryToLatLngs(d.geometry)[0]), true);
+    const route = (lat) => [{ lat, lon: 5.3, frac: 0, elevFt: 500 }, { lat, lon: 6.1, frac: 1, elevFt: 500 }];
+    const noms = (lat) => JSON.stringify(computeRouteAirspaces(route(lat), [d], 4500));
+    assert.match(noms(43.9311), /D 595/);
+    assert.doesNotMatch(noms(44.1), /D 595/);
+});

@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 // Sites d'activité de parachutage (espaces SIA de type « Pje ») → data/parachutage.json,
 // zones de voltige (type « Vol ») → data/voltige.json, ballons captifs (type « Bal ») → data/ballon.json,
-// aéromodélisme (type « Aer ») → data/aeromodelisme.json, treuillages de planeurs (types « TrPla »,
-// « TrPVL », « TrVL ») → data/planeur.json.
+// aéromodélisme (type « Aer ») → data/aeromodelisme.json, tous les treuillages (planeurs, vol libre,
+// parachutisme ascensionnel : types « TrPla », « TrPVL », « TrVL ») → data/planeur.json.
 // Le nom de l'espace est la référence portée sur la carte OACI 1/500 000 (« Pje 391 » → 391).
 // La plupart sont publiés comme un point (cercle de rayon nul) : fetch-sia-airac.mjs, qui ne garde
 // que les contours, les écarte. Ici on garde le point (ou le centre du cercle), le nom d'usage,
@@ -59,7 +59,6 @@ export function extrairePlaneur(xml) {
     const tous = ['TrPla', 'TrPVL', 'TrVL'].flatMap((t) => extraireSitesSia(xml, t).map((s) => ({ ...s, type: t })));
     const rem = (s) => s.volumes.flatMap((v) => v.rem).join(' ');
     const estPlaneur = (s) => _PLANEUR.test(rem(s));
-    const activite = (s) => (/parachutisme ascensionnel/i.test(rem(s)) ? 'parachutisme ascensionnel' : 'vol libre');
     const proche = (a, b) => (a.ad && a.ad === b.ad)
         || Math.hypot((a.lat - b.lat) * 111, (a.lon - b.lon) * 111 * Math.cos(a.lat * Math.PI / 180)) < 1;
     return tous.filter(estPlaneur).map(({ type, ...s }) => ({
@@ -67,9 +66,27 @@ export function extrairePlaneur(xml) {
         cable: {
             commun: type === 'TrPla' ? [] : ['vol libre'],
             voisins: tous.filter((o) => o.ref !== s.ref && !estPlaneur(o) && proche(s, o))
-                .map((o) => ({ ref: o.ref, activite: activite(o) })),
+                .map((o) => ({ ref: o.ref, activite: activitesTreuil(o)[0] })),
         },
-    })).sort((a, b) => (+a.ref.split('-')[0] || 0) - (+b.ref.split('-')[0] || 0) || String(a.ref).localeCompare(String(b.ref)));
+    })).sort(_parReference);
+}
+const _parReference = (a, b) => (+a.ref.split('-')[0] || 0) - (+b.ref.split('-')[0] || 0) || String(a.ref).localeCompare(String(b.ref));
+
+export function activitesTreuil(site) {
+    const t = [site.nom || '', ...site.volumes.flatMap((v) => v.rem)].join(' ');
+    const act = [];
+    if (/vol libre|parapente|delta|\bPUL\b/i.test(t)) act.push('vol libre');
+    if (/parachut/i.test(t)) act.push('parachutisme ascensionnel');
+    return act.length ? act : ['vol libre'];
+}
+export function extraireTreuillages(xml) {
+    const planeurs = extrairePlaneur(xml);
+    const cle = (s) => `${s.ref}|${s.lat}|${s.lon}`;
+    const vus = new Set(planeurs.map(cle));
+    const autres = ['TrPla', 'TrPVL', 'TrVL'].flatMap((t) => extraireSitesSia(xml, t))
+        .filter((s) => !vus.has(cle(s)) && vus.add(cle(s)))
+        .map((s) => ({ ...s, act: activitesTreuil(s) }));
+    return [...planeurs, ...autres].sort(_parReference);
 }
 
 export function extraireSitesSia(xml, type) {
@@ -140,7 +157,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
         ['voltige', extraireVoltige, 'zones de voltige'],
         ['ballon', extraireBallon, 'ballons captifs'],
         ['aeromodelisme', extraireAeromodelisme, "sites d'aéromodélisme"],
-        ['planeur', extrairePlaneur, 'sites de treuillage planeurs'],
+        ['planeur', extraireTreuillages, 'sites de treuillage (planeurs, vol libre, parachutisme ascensionnel)'],
     ]) {
         let items = extraire(xml);
         if (fichier === 'aeromodelisme') items = await ajouterHauteursAeromod(items);

@@ -207,6 +207,7 @@ export function createRadioPointsController(map, deps = {}) {
         aeromodelisme: { couleur: AEROMOD_COULEUR, titre: ['Aéromodélisme', 'Model aircraft'], defaut: ["Site d'aéromodélisme", 'Model aircraft site'] },
         // Planeurs : le câble de treuillage (commun ou non avec le vol libre) avant les remarques.
         planeur: { couleur: PLANEUR_COULEUR, titre: ['Planeurs', 'Gliders'], defaut: ['Treuillage planeurs', 'Glider winch launching'], avant: cableEnClair },
+        cable: { couleur: PLANEUR_COULEUR, titre: ['Treuillage', 'Winch launching'], defaut: ['Site de treuillage', 'Winch launching site'], avant: cableEnClair },
     };
     function paraPopupHtml(site, activite = 'para') {
         const fr = isFr();
@@ -380,7 +381,7 @@ export function createRadioPointsController(map, deps = {}) {
         const places = placerActivites(activites);
         activites.forEach((a, i) => {
             const m = L.marker([a.site.lat, a.site.lon], { icon: _activiteIcon(a.kind, a.site, places[i], a.ref), keyboard: false, zIndexOffset: -150 });
-            m.bindPopup(() => paraPopupHtml(a.site, a.kindSite), { maxWidth: 280, className: CLASSE_POPUP });
+            m.bindPopup(() => paraPopupHtml(a.site, a.kind === 'cable' ? 'cable' : a.kindSite), { maxWidth: 280, className: CLASSE_POPUP });
             _ajouter(m, `${a.kind}|${a.site.ref}|${a.site.lat}|${a.site.lon}`);
         });
         if (enabled.obstacle && kinds.obstacle && obstData?.obstacles) {
@@ -554,7 +555,7 @@ export function createRadioPointsController(map, deps = {}) {
             + row('data-rp-kind="voltige"', fr ? 'Voltige' : 'Aerobatics', COLORS.voltige, icon('voltige'))
             + row('data-rp-kind="ballon"', fr ? 'Ballon captif' : 'Tethered balloon', COLORS.ballon, icon('ballon'))
             + row('data-rp-kind="aeromodelisme"', fr ? 'Aéromodélisme' : 'Model aircraft', COLORS.aeromodelisme, icon('aeromodelisme'))
-            + row('data-rp-kind="planeur"', fr ? 'Planeurs (treuillage)' : 'Gliders (winch)', COLORS.planeur, icon('planeur'))
+            + row('data-rp-kind="planeur"', fr ? 'Planeurs et treuillages' : 'Gliders and winches', COLORS.planeur, icon('planeur'))
             + (deps.survol ? row('data-rp-survol', fr ? 'Parcs et réserves' : 'Parks and reserves', SURVOL_COULEUR,
                 `<span class="rp-menu-ic">${PRN_SVG.replace('width="14" height="14" style="display:block"', 'style="display:block;width:100%;height:100%"')}</span>`) : ''))
             + '</div>'

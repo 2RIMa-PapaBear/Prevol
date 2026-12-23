@@ -35,6 +35,8 @@ jobs:
   update:
     runs-on: ubuntu-latest
     timeout-minutes: 200
+    outputs:
+      vac: ${{ steps.vac.outputs.vac }}
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -73,15 +75,26 @@ jobs:
             exit 1
           fi
 
-      - name: Commit + push (freq-sia + sup AIP)
+      - name: Cartes VAC du SIA (à chaque nouvel AIRAC)
+        id: vac
+        run: |
+          if node scripts/fetch-vac-sia.mjs && { [ -z "$(git status --porcelain data/vac-sia)" ] || npm test -- vac-georef freq-vac; }; then
+            echo "vac=ok" >> "$GITHUB_OUTPUT"
+          else
+            git checkout -- data/vac-sia data/vac-circuits.json data/freq-vac.json
+            git clean -fdq data/vac-sia
+            echo "vac=refusees" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Commit + push (freq-sia + sup AIP + cartes VAC)
         run: |
           git config user.name "airac-bot"
           git config user.email "airac-bot@users.noreply.github.com"
-          git add data/freq-sia.json data/sup-sia.json
+          git add data/freq-sia.json data/sup-sia.json data/vac-sia data/vac-circuits.json data/freq-vac.json
           if git diff --cached --quiet; then
             echo "Aucun changement freq-sia/sup — cycle déjà extrait."
           else
-            git commit -m "AIRAC: fréquences eAIP + sup AIP ($(date -u +%F))"
+            git commit -m "AIRAC: données SIA, fréquences eAIP, sup AIP et cartes VAC ($(date -u +%F))"
             git fetch origin Version-2.0
             if ! git rebase origin/Version-2.0; then
               git rebase --abort || true
@@ -107,6 +120,17 @@ jobs:
     needs: update
     uses: ./.github/workflows/deploy-ftp.yml
     secrets: inherit
+
+  airac-vac:
+    needs: update
+    runs-on: ubuntu-latest
+    steps:
+      - name: Cartes VAC du cycle récupérées et contrôlées
+        run: |
+          if [ "${{ needs.update.outputs.vac }}" != "ok" ]; then
+            echo "::error::Cartes VAC non mises à jour : voir l'étape « Cartes VAC du SIA » du job update. Les anciennes cartes restent en ligne."
+            exit 1
+          fi
 
   # Garde-fou base XML SIA (terrains/pistes/espaces/services — régénérée
   # après téléchargement MANUEL du XML dans « telechargement AIRAC/ »).

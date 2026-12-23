@@ -164,7 +164,7 @@ async function _loadSiaItems() {
     if (!_siaPending) _siaEnCours = true;
     _siaPending ??= (async () => {
         const [fr, be, territoire] = await Promise.all([
-            _chargerOfficiel('data/sia-airspaces.json', 'sia:airspaces:v12', false),
+            _chargerOfficiel('data/sia-airspaces.json', 'sia:airspaces:v13', false),
             _chargerOfficiel('data/be-airspaces.json', 'be:airspaces:v2', true),
             loadTerritoireBeLu(),
         ]);

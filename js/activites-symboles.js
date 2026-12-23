@@ -5,7 +5,7 @@ import { VOLTIGE_VB, VOLTIGE_REF, voltigeTaille, voltigeTraces } from './voltige
 import { BALLON_VB, ballonTaille, ballonTraces } from './ballon.js';
 import { AEROMOD_VB, aeromodTaille, aeromodTraces, aeromodCouleur } from './aeromodelisme.js';
 import { PARA_COULEUR } from './parachutage.js';
-import { PLANEUR_VB, planeurTaille, planeurTraces, VELISURFACE_VB, velisurfaceTaille, velisurfaceTraces, planeurVelisurface, planeurTreuille } from './planeur.js';
+import { PLANEUR_VB, planeurTaille, planeurTraces, VELISURFACE_VB, velisurfaceTaille, velisurfaceTraces, planeurVelisurface, planeurTreuille, CABLE_VB, cableTaille, cableTraces, treuilHorsPlaneur } from './planeur.js';
 
 // vb : viewBox du tracé ; ancre : point du tracé posé sur le site ; terrain : emplacement autour d'un aérodrome,
 // en unités de la carte (px), relatif au point du terrain (gauche, haut du symbole ; refG : référence à gauche).
@@ -35,13 +35,17 @@ export const ACTIVITES_SYMBOLES = {
         vb: VELISURFACE_VB, ancre: { x: VELISURFACE_VB.cx, y: VELISURFACE_VB.cy }, taille: velisurfaceTaille, traces: velisurfaceTraces,
         terrain: (w, h) => ({ left: T, top: -h / 2 }),
     },
+    cable: {
+        vb: CABLE_VB, ancre: { x: CABLE_VB.cx, y: CABLE_VB.cy }, taille: cableTaille, traces: cableTraces,
+        terrain: (w, h) => ({ left: T, top: -h / 2 }),
+    },
 };
-export const symboleActivite = (kind, site) => (kind === 'planeur' && planeurVelisurface(site) ? 'velisurface' : kind);
+export const symboleActivite = (kind, site) => (kind !== 'planeur' ? kind : treuilHorsPlaneur(site) ? 'cable' : planeurVelisurface(site) ? 'velisurface' : kind);
 export const activiteCable = (kind, site) => (kind === 'planeur' || kind === 'velisurface') && planeurTreuille(site);
 // Ordre de placement : les sites d'aérodrome d'abord (emplacements fixes), puis par activité.
 // À partir de ce zoom, les symboles d'activités s'affichent sans qu'il faille cocher leur case.
 export const ACTIVITES_ZOOM_AUTO = 10;
-export const ACTIVITES_ORDRE = ['para', 'voltige', 'planeur', 'velisurface', 'ballon', 'aeromodelisme'];
+export const ACTIVITES_ORDRE = ['para', 'voltige', 'planeur', 'velisurface', 'cable', 'ballon', 'aeromodelisme'];
 
 export const couleurActivite = (kind, site) => ACTIVITES_SYMBOLES[kind]?.couleur?.(site) ?? PARA_COULEUR;
 

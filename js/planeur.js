@@ -47,6 +47,9 @@ const _ACT = { 'vol libre': ['le vol libre', 'hang gliding and paragliding'], 'p
 export function cableEnClair(site, fr = true) {
     const c = site?.cable || {};
     const act = (a) => (_ACT[a] || [a, a])[fr ? 0 : 1];
+    if (treuilHorsPlaneur(site)) {
+        return [fr ? `Câble de treuillage pour ${site.act.map(act).join(' et ')}.` : `Winch cable for ${site.act.map(act).join(' and ')}.`];
+    }
     const lignes = [];
     lignes.push(c.commun?.length
         ? (fr ? `Câble de treuillage commun aux planeurs et ${c.commun.map((a) => act(a).replace(/^le /, 'au ')).join(', ')}.`
@@ -59,6 +62,19 @@ export function cableEnClair(site, fr = true) {
     }
     return lignes;
 }
+
+export const CABLE_VB = { x: 0, y: 0, w: 40, h: 40, cx: 20, cy: 20 };
+export const cableTaille = (zoom) => (zoom >= 10 ? { h: 28, ref: 14 } : { h: 24, ref: 12 });
+export function cableTraces(c = PLANEUR_COULEUR) {
+    const lettres = 'M10 16.6 Q9 15.5 7.8 15.5 Q5.2 15.5 5.2 20 Q5.2 24.5 7.8 24.5 Q9 24.5 10 23.4'
+        + ' M11.6 24.5 L14 15.5 L16.4 24.5 M12.4 21.6 L15.6 21.6'
+        + ' M18.4 15.5 L18.4 24.5 L20.6 24.5 Q22.8 24.3 22.8 22.2 Q22.8 20 20.6 19.8 L18.4 19.8 M20.6 19.8 Q22.3 19.6 22.3 17.6 Q22.3 15.7 20.6 15.5 L18.4 15.5'
+        + ' M25 15.5 L25 24.5 L28.6 24.5'
+        + ' M34.6 15.5 L30.6 15.5 L30.6 24.5 L34.6 24.5 M30.6 19.8 L34 19.8';
+    return `<circle cx="20" cy="20" r="18.4" fill="none" stroke="${c}" stroke-width="2.4"/>`
+        + `<path d="${lettres}" fill="none" stroke="${c}" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>`;
+}
+export const treuilHorsPlaneur = (site) => Array.isArray(site?.act) && site.act.length > 0;
 
 let _promesse = null;
 export function chargerPlaneur() {

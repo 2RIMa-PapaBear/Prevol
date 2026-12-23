@@ -350,7 +350,8 @@ export async function collectActivites(bounds, kinds = null) {
         } catch { continue; }
         for (const site of json?.items || []) {
             if (site.lat >= bounds.minLat && site.lat <= bounds.maxLat && site.lon >= bounds.minLon && site.lon <= bounds.maxLon) {
-                out.push({ kind, site: { ref: site.ref, lat: site.lat, lon: site.lon, ad: site.ad || null, nom: site.nom || null } });
+                out.push({ kind, site: { ref: site.ref, lat: site.lat, lon: site.lon, ad: site.ad || null, nom: site.nom || null,
+                    ...(kind === 'planeur' ? { act: site.act, volumes: site.volumes } : {}) } });
             }
         }
     }

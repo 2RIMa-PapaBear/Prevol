@@ -16,7 +16,7 @@ export const SIA_XML_BASES = {
     'voltige': 'zones de voltige',
     'ballon': 'ballons captifs',
     'aeromodelisme': "sites d'aéromodélisme",
-    'planeur': 'treuillages de planeurs',
+    'planeur': 'treuillages',
     'freq-services-sia': 'fréquences organismes',
     'freq-aa-sia': 'fréquences AFIS/A-A',
     'vac-sia/index': 'cartes VAC (Atlas-VAC)',

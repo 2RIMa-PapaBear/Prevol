@@ -7,6 +7,7 @@ import { limitesFir } from '../js/fir-limites.js';
 import { extraireSurvols } from './lib/survol-reglemente.mjs';
 import { extraireFeux } from './lib/feux-sol.mjs';
 import { corrigerSeuils } from './lib/corrections-seuils.mjs';
+import { pointDeZone, anneauDuPoint } from './lib/zones-point.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const args = Object.fromEntries(process.argv.slice(2).map(a => a.replace(/^--/, '').split('=').map(decodeURIComponent)));
@@ -75,7 +76,11 @@ each('Partie', (attrs, body) => {
     if (ring.length < 3 && geom.length >= 3
         && Math.abs(geom[0][0] - geom[geom.length - 1][0]) < 1e-4
         && Math.abs(geom[0][1] - geom[geom.length - 1][1]) < 1e-4) ring = geom;
-    if (ring.length >= 3) esp.parties.push({ nom: txt(body, 'NomPartie') || '', ring });
+    const nom = txt(body, 'NomPartie') || '';
+    const point = ring.length < 3 ? pointDeZone(esp.type, txt(body, 'Contour'), geom) : null;
+    if (ring.length >= 3) esp.parties.push({ nom, ring });
+    else if (point) esp.parties.push({ nom, ring: anneauDuPoint(point) });
+    else if (body && /^[PRD]$/.test(esp.type)) console.warn(`  zone ${esp.type} ${esp.nom} ${nom} sans contour ni point : non importée`);
 });
 console.log(`  espaces: ${espaces.size}, parties avec contour: ${[...espaces.values()].reduce((a, e) => a + e.parties.length, 0)}`);
 

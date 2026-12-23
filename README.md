@@ -419,6 +419,10 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 ## Journal des versions
 <!-- Journal régénéré automatiquement par scripts/update-docs.mjs à chaque `npm run pub`. -->
 <!-- debut journal -->
+- **2026-12-23** — AIRAC 2026-12-24 : données SIA et 20 cartes VAC mises à jour, tous les treuillages sur la carte et le PDF, cartes VAC récupérées…
+- **2026-12-23** — Cartes VAC : page de travers redressée dans l'image, 22 cartes ne partent plus de 100 m à 20 km de leur terrain
+- **2026-12-23** — Carte : le tracé du plan de vol passe au-dessus des itinéraires VFR
+- **2026-12-23** — Vol de nuit : hauteur minimale à 8 km, plan de vol et altitudes à garder contrôlés dans le calcul de navigation De nuit, la croisière est…
 - **2026-12-23** — NOTAM : quand SOFIA ne répond plus, le message évoque la limite de dossiers du jour, la reprise à 00:00 UTC et renvoie vers le BRIA
 - **2026-12-23** — Cartes VAC : image redressée en Mercator, 19 cartes de grande étendue n'apparaissent plus décalées de 24 à 291 m vers le nord (EBOS, EBBE,…
 - **2026-12-23** — Cartes VAC : 26 cartes recalées sur la piste après contrôle des 436 sur orthophoto ; seuils faux du SIA corrigés (LFQW 26, LFNE 33R, LFMZ…
@@ -430,12 +434,8 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 - **2026-12-23** — Synchronisation : plafond de 1 000 demandes par jour et par connexion, message clair quand il est atteint, page de confidentialité à jour
 - **2026-12-23** — Mise en ligne : outils npm verrouillés, sauvegarde de la synchro sur GitHub retirée, serveur local fermé aux fichiers privés
 - **2026-12-23** — Site : jsPDF 4.2.1, affichage dans un autre site refusé, connexion chiffrée gardée 30 jours, page de confidentialité complétée
-- **2026-12-23** — Synchronisation et relais météo : limite de demandes par réseau, ménage des données abandonnées
-- **2026-12-23** — Import de plan de vol et transfert depuis l'ancienne adresse : fichier contrôlé, accord demandé avant de remplacer des données
-- **2026-12-23** — Synchronisation : un serveur vidé n'efface plus la flotte, d'anciennes masses ne reviennent plus, un vol reçu est contrôlé
-- **2026-12-23** — CLAUDE.md : consignes remises à jour d'après le code, commandes de publication soumises à accord
 <!-- fin journal -->
-<!-- docs:lastSha=4cac1e43bab2496df285b9a5c31fbecd84f84d74 -->
+<!-- docs:lastSha=913f4e07c80c0df8b3272e56c5cd21255b042c93 -->
 
 
 
