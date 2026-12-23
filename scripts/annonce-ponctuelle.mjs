@@ -15,6 +15,8 @@ export const ANNONCES = [
     },
 ];
 
+export const ESSAI = { content: 'Message d\'essai de Prévol : tout fonctionne, vous pouvez l\'ignorer.', allowed_mentions: { parse: [] } };
+
 export const jourDeParis = (date) => new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Paris' }).format(date);
 
 export function annonceDuJour(date, annonces = ANNONCES) {
@@ -24,12 +26,12 @@ export function annonceDuJour(date, annonces = ANNONCES) {
 
 async function principal() {
     const essai = process.argv.find((a) => a.startsWith('--dry-run='))?.slice(10);
-    const annonce = annonceDuJour(essai ? new Date(`${essai}T09:00:00Z`) : new Date());
+    const annonce = process.env.ESSAI === 'true' ? ESSAI : annonceDuJour(essai ? new Date(`${essai}T09:00:00Z`) : new Date());
     if (!annonce) { console.log('Aucune annonce prévue ce jour.'); return; }
     if (essai) { console.log(annonce.content); return; }
     if (!process.env.DISCORD_WEBHOOK_ON_EN_PARLE) throw new Error('secret DISCORD_WEBHOOK_ON_EN_PARLE absent');
     await envoie(process.env.DISCORD_WEBHOOK_ON_EN_PARLE, annonce);
-    console.log('Annonce envoyée dans le salon « On en parle ».');
+    console.log('Message accepté par Discord.');
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

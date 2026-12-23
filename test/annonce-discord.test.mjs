@@ -1,4 +1,4 @@
-import { ANNONCES, annonceDuJour, jourDeParis } from '../scripts/annonce-ponctuelle.mjs';
+import { ANNONCES, ESSAI, annonceDuJour, jourDeParis } from '../scripts/annonce-ponctuelle.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -91,6 +91,12 @@ test('annonce ponctuelle : envoyée le jour prévu à Paris, jamais une autre an
     assert.deepEqual(a.allowed_mentions, { parse: [] });
     assert.equal(annonceDuJour(new Date('2028-03-01T08:00:00Z')), null);
     assert.equal(annonceDuJour(new Date('2027-03-02T08:00:00Z')), null);
+});
+
+test('annonce ponctuelle : le message d\'essai ne mentionne personne et ne reprend pas l\'annonce', () => {
+    assert.match(ESSAI.content, /essai/);
+    assert.doesNotMatch(ESSAI.content, /31 mars|@/);
+    assert.deepEqual(ESSAI.allowed_mentions, { parse: [] });
 });
 
 test('annonce ponctuelle : jour lu à l\'heure de Paris, limites de Discord respectées', () => {
