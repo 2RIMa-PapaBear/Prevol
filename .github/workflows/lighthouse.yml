@@ -39,8 +39,8 @@ jobs:
         with:
           node-version: 24
 
-      - name: Lighthouse
-        run: npm install --no-save lighthouse@13.6.0
+      - name: Lighthouse (version verrouillée)
+        run: npm ci --ignore-scripts --no-audit --no-fund --prefix dev/lighthouse
 
       - name: Référence précédente
         if: ${{ env.CIBLE == 'prod' }}

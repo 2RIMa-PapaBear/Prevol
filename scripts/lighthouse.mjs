@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { CANAL_TEST_FREE, PAGES, SITE } from './seo-pages.mjs';
+import { cheminOutil } from './outil-verrouille.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const arg = (nom, defaut) => process.argv.find(a => a.startsWith(`--${nom}=`))?.slice(nom.length + 3) ?? defaut;
@@ -31,15 +32,11 @@ function comparaisonPerf(m, ref) {
     return { concluant: true };
 }
 
-const CLI = path.join(ROOT, 'node_modules', 'lighthouse', 'cli', 'index.js');
-if (!fs.existsSync(CLI)) {
-    console.error('Lighthouse absent : npm install --no-save lighthouse@13.6.0');
-    process.exit(2);
-}
 if (!['prod', 'test'].includes(CIBLE)) {
     console.error('--cible=prod ou --cible=test');
     process.exit(2);
 }
+const CLI = cheminOutil('lighthouse', 'lighthouse', 'cli/index.js');
 
 const pages = PAGES.filter(p => !SEULES.length || SEULES.includes(p.file));
 fs.mkdirSync(SORTIE, { recursive: true });

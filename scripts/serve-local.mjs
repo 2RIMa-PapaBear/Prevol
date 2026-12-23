@@ -8,11 +8,17 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const PORT = Number(process.argv[2]) || Number(process.env.PORT) || 8690;
 const HOTE = '127.0.0.1';
 
+const DOSSIERS_PRIVES = new Set(['node_modules', 'sauvegardes-sync', 'docs', 'telechargement airac']);
+
 export function cheminInterdit(rel) {
-    const segs = rel.split(/[\\/]+/).filter(Boolean);
-    return segs.some(s => s.startsWith('.'))
+    const segs = rel.toLowerCase().split(/[\\/]+/).filter(Boolean);
+    return segs.some(s => s.startsWith('.') || /[:~]|[. ]$/.test(s))
         || /^deploy\.(config|state)\.json$/i.test(segs[segs.length - 1] || '')
-        || segs[0] === 'node_modules';
+        || DOSSIERS_PRIVES.has(segs[0]);
+}
+
+export function hoteAutorise(hote) {
+    return /^(?:127\.0\.0\.1|\[::1\]|(?:[a-z0-9-]+\.)*localhost)(?::\d+)?$/i.test(hote || '');
 }
 
 // Origines appelées seulement sur le poste de développement, avec les clés de js/config.local.js
@@ -37,8 +43,9 @@ const MIME = {
     '.gpx': 'application/gpx+xml', '.txt': 'text/plain; charset=utf-8',
 };
 
-const server = http.createServer(async (req, res) => {
+export const server = http.createServer(async (req, res) => {
     try {
+        if (!hoteAutorise(req.headers.host)) { res.writeHead(403); return res.end(); }
         let p = decodeURIComponent(new URL(req.url, `http://localhost:${PORT}`).pathname);
         if (p.endsWith('/')) p += 'index.html';
         const file = path.normalize(path.join(ROOT, p));

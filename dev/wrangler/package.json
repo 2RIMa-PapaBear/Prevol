@@ -1,0 +1,8 @@
+{
+  "name": "prevol-wrangler",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "wrangler": "4.177.0"
+  }
+}

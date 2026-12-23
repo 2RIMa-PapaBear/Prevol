@@ -275,7 +275,7 @@ dans une PWA installable qui fonctionne aussi hors ligne.
 Prérequis : **Node.js 24** (version de la CI ; tests `node --test`).
 
 ```bash
-npm install     # devDependencies (basic-ftp pour le déploiement, esbuild pour la minification)
+npm ci          # devDependencies (basic-ftp pour le déploiement, esbuild pour la minification)
 npm test        # suite complète (≈ 1 045 tests × 2 fuseaux, Europe/Paris puis UTC :
                 # cœur, plan de vol, perfs, centrage, étiquettes, AIRAC, relais…)
 npm run serve   # serveur local de recette (127.0.0.1:8690, ou $PORT)
@@ -293,7 +293,7 @@ npm run serve   # serveur local de recette (127.0.0.1:8690, ou $PORT)
 - `worker/` — code du relais CORS (Cloudflare Worker, proxy météo avec cache
   + route `POST /notam` vers SOFIA-Briefing ; déployé automatiquement à
   chaque push par le workflow `deploy-ftp.yml` — job `deploy-worker`, cf.
-  § Déploiement ; en direct : `cd worker && npx wrangler deploy`).
+  § Déploiement ; en direct : `cd worker && node ../scripts/wrangler.mjs deploy`).
   `scripts/dev-notam-relay.mjs` = même route en local pour le développement
   (sans Worker). `apps-script/` conserve l'ancien relais Google Apps Script
   pour l'historique uniquement : son déploiement est **archivé depuis le
@@ -315,7 +315,7 @@ sur rouge). Pour l'activer, **une seule fois** :
    repository secret : nom **`CLOUDFLARE_API_TOKEN`**, valeur = le token.
 
 Tant que ce secret est absent, le job affiche un avertissement (aucun échec)
-et le worker se déploie manuellement : `cd worker && npx wrangler deploy`.
+et le worker se déploie manuellement : `cd worker && node ../scripts/wrangler.mjs deploy`.
 Les cellules openAIP
 (`data/airspaces/cells/`, environ 4 100 fichiers) sont **exclues de cet upload** (débit Free.fr
 insuffisant) : elles partent par **`npm run cells`** — upload incrémental
@@ -419,6 +419,12 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 ## Journal des versions
 <!-- Journal régénéré automatiquement par scripts/update-docs.mjs à chaque `npm run pub`. -->
 <!-- debut journal -->
+- **2026-12-23** — Mise en ligne : outils npm verrouillés, sauvegarde de la synchro sur GitHub retirée, serveur local fermé aux fichiers privés
+- **2026-12-23** — Site : jsPDF 4.2.1, affichage dans un autre site refusé, connexion chiffrée gardée 30 jours, page de confidentialité complétée
+- **2026-12-23** — Synchronisation et relais météo : limite de demandes par réseau, ménage des données abandonnées
+- **2026-12-23** — Import de plan de vol et transfert depuis l'ancienne adresse : fichier contrôlé, accord demandé avant de remplacer des données
+- **2026-12-23** — Synchronisation : un serveur vidé n'efface plus la flotte, d'anciennes masses ne reviennent plus, un vol reçu est contrôlé
+- **2026-12-23** — CLAUDE.md : consignes remises à jour d'après le code, commandes de publication soumises à accord
 - **2026-12-23** — Carte : le tracé du plan de vol passe au-dessus des itinéraires VFR
 - **2026-12-23** — Vol de nuit : hauteur minimale à 8 km, plan de vol et altitudes à garder contrôlés dans le calcul de navigation De nuit, la croisière est…
 - **2026-12-22** — Mise à jour : une version ne s'installe que si tous ses fichiers vont ensemble
@@ -428,14 +434,8 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 - **2026-12-22** — Vent de la carte en barbules, vent AROME sur la carte et dans le log de nav, vent prévu au-dessus du METAR
 - **2026-12-22** — AIRAC: fréquences eAIP + sup AIP (2026-12-22)
 - **2026-12-22** — Nouveau guide : Choisir un terrain de dégagement
-- **2026-12-22** — Nuages AROME sur la carte à l'heure du radar, boutons et légende de la carte réorganisés, radar tenu à jour
-- **2026-12-22** — Dossier de vol : le TAF n'est dit chargé que s'il a été consulté
-- **2026-12-22** — Dossier de vol : la tuile Météo passe à l'orange quand le plafond n'est pas mesuré
-- **2026-12-22** — Verdict : plus de GO quand la densité-altitude et le décollage n'ont pas pu être vérifiés
-- **2026-12-22** — Déclinaison, plafond ou visibilité inconnus : plus de valeur fausse ni de verdict rassurant à tort
-- **2026-12-22** — Ouverture de l'appli : le verdict GO/NO-GO s'affiche avec la rose des vents, la page ne saute plus
 <!-- fin journal -->
-<!-- docs:lastSha=1cc2f025eeec341be7b2efebf1f722779abc64ea -->
+<!-- docs:lastSha=ad424fd5d2edba9d204f70a62e31f8c640734785 -->
 
 
 

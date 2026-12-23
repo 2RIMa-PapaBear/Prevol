@@ -41,9 +41,12 @@ Apercu_*.png
 deploy.config.json
 deploy.state.json
 
-# Dépendances npm (projet sans lock tracé)
+# Dépendances npm : seuls les verrous utilisés par la CI sont suivis
 package-lock.json
+!/package-lock.json
 !dev/verif-code/package-lock.json
+!dev/wrangler/package-lock.json
+!dev/lighthouse/package-lock.json
 
 # eAIP téléchargé (local, jamais committé)
 eaip_06_aug_2026/

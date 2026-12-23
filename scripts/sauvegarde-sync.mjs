@@ -5,8 +5,7 @@
 //   node scripts/sauvegarde-sync.mjs                 → dans sauvegardes-sync/ (gitignoré), 30 jours gardés
 //   node scripts/sauvegarde-sync.mjs --dest=<dossier> --jours=<n>
 //
-// Lancée 4 fois par jour par le Planificateur de tâches Windows (scripts/planifier-sauvegarde.ps1)
-// et par la CI (.github/workflows/sauvegarde-sync.yml, artefact gardé 90 jours).
+// Lancée 4 fois par jour par le Planificateur de tâches Windows (scripts/planifier-sauvegarde.ps1).
 // Identifiants : deploy.config.json, ou FTP_HOST / FTP_USER / FTP_PASSWORD ; D1 : session wrangler, ou CLOUDFLARE_API_TOKEN
 // (droit D1) et CLOUDFLARE_ACCOUNT_ID.
 //
@@ -20,7 +19,8 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ftpSecure } from './ftp-config.mjs';
-import { sqlVersBase } from './sync-vers-d1.mjs';
+import { sqlVersBase, retirerAdresses } from './sync-vers-d1.mjs';
+import { cheminWrangler } from './outil-verrouille.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const args = Object.fromEntries(process.argv.slice(2).filter(a => a.startsWith('--')).map(a => a.slice(2).split('=')));
@@ -41,12 +41,11 @@ const BASES = [
     { nom: 'free-prod', distant: '/prevol-sync-prod/sync.sqlite' },
     { nom: 'test', distant: '/prevol-sync/sync.sqlite' },
 ];
-const WRANGLER = 'wrangler@4.152.0';
 
 function copierD1(base, copie) {
     const sql = copie.replace(/\.sqlite$/, '.sql');
-    execFileSync('npx', ['--yes', WRANGLER, 'd1', 'export', base.d1, '--remote', `--output=${sql}`],
-        { cwd: ROOT, stdio: ['ignore', 'ignore', 'pipe'], shell: process.platform === 'win32', timeout: 120000 });
+    execFileSync(process.execPath, [cheminWrangler(), 'd1', 'export', base.d1, '--remote', `--output=${sql}`],
+        { cwd: ROOT, stdio: ['ignore', 'ignore', 'pipe'], timeout: 120000 });
     sqlVersBase(fs.readFileSync(sql, 'utf8'), copie);
 }
 
@@ -94,6 +93,7 @@ for (const base of BASES) {
                 if (taille < 0) { console.log(`${base.nom} : pas de base sur le serveur (aucun code créé), rien à sauvegarder`); fait = true; break; }
                 await client.downloadTo(copie, base.distant);
             }
+            retirerAdresses(copie);
             const n = verifier(copie);
             const cible = path.join(DEST, `sync-${base.nom}-${horodatage}.sqlite`);
             fs.copyFileSync(copie, cible);

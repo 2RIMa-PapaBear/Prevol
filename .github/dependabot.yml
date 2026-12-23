@@ -1,10 +1,10 @@
 # ============================================================================
 # DEPENDABOT — mises à jour de version hebdomadaires.
 #
-# github-actions uniquement : npm n'est pas couvert car le lockfile est
-# volontairement non tracé au dépôt (cf. .gitignore) ; package.json reste
-# surveillé par les alertes de sécurité Dependabot (graphique de
-# dépendances). Les actions sont groupées en une seule PR par semaine pour
+# github-actions uniquement : les outils npm de la CI ont une version exacte
+# et un verrou suivi (package-lock.json, dev/*/package-lock.json) ; ils se
+# mettent à jour à la main, sur une alerte de sécurité Dependabot (graphique
+# de dépendances). Les actions sont groupées en une seule PR par semaine pour
 # limiter le bruit (Node déprécié de 09/2025 : checkout/setup-node v4→v5
 # aurait été signalé ici tout seul).
 # ============================================================================
