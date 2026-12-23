@@ -103,6 +103,33 @@ export function _boundsTournes(bounds, quarts) {
     return [[la - demiLat, lo - demiLon], [la + demiLat, lo + demiLon]];
 }
 
+// Le calage est linéaire en latitude, mais Leaflet étire l'image linéairement en Mercator : le milieu d'une carte
+// de grande étendue remontait vers le nord (EBOS : 170 m, EBBE : 290 m, 23/12/2026). Bandes horizontales de la
+// page à recopier pour compenser : [ligne source, hauteur source, ligne d'arrivée, hauteur], ou null sous un pixel.
+export function bandesMercator(sud, nord, hauteur, pas = 8) {
+    const merc = (la) => Math.asinh(Math.tan(la * Math.PI / 180));
+    const yN = merc(nord), yS = merc(sud);
+    const source = (y) => (nord - Math.atan(Math.sinh(yN - y / hauteur * (yN - yS))) * 180 / Math.PI) / (nord - sud) * hauteur;
+    if (!(nord > sud) || Math.abs(source(hauteur / 2) - hauteur / 2) < 1) return null;
+    const bandes = [];
+    for (let y = 0; y < hauteur; y += pas) {
+        const h = Math.min(pas, hauteur - y), s0 = Math.max(0, source(y)), s1 = Math.min(hauteur, source(y + h));
+        bandes.push([s0, s1 - s0, y, h]);
+    }
+    return bandes;
+}
+
+function _redresser(cv, [[sud], [nord]]) {
+    const bandes = bandesMercator(sud, nord, cv.height);
+    if (!bandes) return cv;
+    const out = document.createElement('canvas');
+    out.width = cv.width;
+    out.height = cv.height;
+    const c = out.getContext('2d');
+    for (const [sy, sh, y, h] of bandes) c.drawImage(cv, 0, sy, cv.width, sh, 0, y, cv.width, h);
+    return out;
+}
+
 // Bandes blanches à gauche et à droite du contenu de la page, en fraction de sa largeur.
 // Elles sont masquées à l'affichage (clip-path) : le calage reste celui de la page entière.
 function _margesLaterales(c2, w, h) {
@@ -170,7 +197,7 @@ function _calqueVac(icao, arpRepli) {
             cv.height = Math.ceil(vp.height);
             const c2 = cv.getContext('2d');
             await page.render({ canvasContext: c2, viewport: vp }).promise;
-            const blob = await new Promise(res => cv.toBlob(res, 'image/png'));
+            const blob = await new Promise(res => _redresser(cv, geo.bounds).toBlob(res, 'image/png'));
             if (!blob) return null;
             // Calage non confirmé et sans calage de secours, ou piste dessinée non retrouvée sur les seuils SIA
             // (LFOI, 23/12/2026 : 147 m d'écart sans alerte) : la page est posée, mais signalée.

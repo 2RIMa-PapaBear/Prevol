@@ -4,7 +4,7 @@ const closeTo = (actual, expected, delta, msg) => ok(Math.abs(actual - expected)
     `${msg || 'closeTo'} : ${actual} ≉ ${expected} (±${delta})`);
 import { readFileSync } from 'node:fs';
 globalThis.indexedDB = undefined;
-const { buildPatternPoints, getCircuitsFor } = await import('../js/vac-circuits.js');
+const { buildPatternPoints, getCircuitsFor, bandesMercator } = await import('../js/vac-circuits.js');
 
 const DATA = JSON.parse(readFileSync(new URL('../data/vac-circuits.json', import.meta.url), 'utf8'));
 const SIA_RWY = JSON.parse(readFileSync(new URL('../data/sia-runways.json', import.meta.url), 'utf8')).items;
@@ -84,4 +84,17 @@ test('buildPatternPoints : QFU absent de la piste → null', () => {
 
 test('getCircuitsFor : sans fetch en Node → null (repli silencieux)', async () => {
     equal(await getCircuitsFor('LFRV'), null);
+});
+
+test('bandesMercator : la page redressée tombe à la bonne latitude sur le fond Mercator', () => {
+    const H = 2400, [sud, nord] = [50.4, 51.4];
+    const bandes = bandesMercator(sud, nord, H);
+    equal(bandes.reduce((t, b) => t + b[3], 0), H, 'toute la hauteur couverte');
+    ok(Math.abs(bandes[0][0]) < 1e-6 && Math.abs(bandes.at(-1)[0] + bandes.at(-1)[1] - H) < 1e-6, 'bords conservés');
+    const merc = la => Math.asinh(Math.tan(la * Math.PI / 180));
+    for (const [sy, , y] of bandes) {
+        const affichee = Math.atan(Math.sinh(merc(nord) - y / H * (merc(nord) - merc(sud)))) * 180 / Math.PI;
+        ok(Math.abs(affichee - (nord - sy / H * (nord - sud))) * 111320 < 1, `ligne ${y}`);
+    }
+    equal(bandesMercator(49.0, 49.05, H), null, 'carte à grande échelle inchangée');
 });
