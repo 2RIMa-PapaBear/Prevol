@@ -38,6 +38,7 @@ Prévol : PWA de briefing VFR (météo METAR/TAF, plan de vol, log de nav PDF, p
   - Une phrase courte (160 caractères au plus ; 130 pour `données`, cinq lignes par semaine au plus), en langage de pilote, sans terme technique ni nom de fichier. Une ligne par changement.
   - Pas de ligne pour un changement interne (SEO, tests, scripts, guides à paraître) : il n'est pas annoncé. Les nouveaux guides (`Nouveau guide :`) sont annoncés sans ligne. Une ligne `Annonce-hebdo:` vaut une ligne `Discord:`.
   - Le fil liste aussi les familles de données dont le contenu a changé et les lignes `Discord: données: …` de la semaine.
+  - Exception demandée par le pilote : une annonce datée part seule, hors du fil du vendredi, dans le salon textuel « On en parle » (secret `DISCORD_WEBHOOK_ON_EN_PARLE`), par `annonce-ponctuelle.yml` (`scripts/annonce-ponctuelle.mjs`, liste `ANNONCES`) ; une nouvelle date demande aussi son créneau `cron`.
   - Avec `npm run pub` : `npm run pub -- "message" --discord="correction: phrase"` (option répétable).
 - **Canal test.** `npm run deploy:test` publie l'état local de travail, y compris les fichiers non commités, sur `/test/` (environ 2 300 fichiers sur le quota Free, dont 1 750 dans `data/immat/`). C'est le canal de validation avant la prod.
   - Il compare les fichiers par taille, et par empreinte pour ceux qu'il a déjà envoyés (`.deploy-test-empreintes.json`, local et gitignoré). `--forcer=js/a.js,css/b.css` renvoie des fichiers précis. `--dry-run` montre ce qui partirait.

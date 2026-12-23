@@ -1,3 +1,4 @@
+import { ANNONCES, annonceDuJour, jourDeParis } from '../scripts/annonce-ponctuelle.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -80,4 +81,22 @@ test('données : nouveaux SUP AIP VFR seulement, familles modifiées, limite Dis
     assert.ok(a.content.length <= 2000);
     const b = composeDonnees({ date, fichiers: [], supAvant: [sup('1/2026')], supApres: [sup('1/2026')] });
     assert.match(b.content, /aucun nouveau SUP AIP/);
+});
+
+test('annonce ponctuelle : envoyée le jour prévu à Paris, jamais une autre année ni un autre jour', () => {
+    const a = annonceDuJour(new Date('2027-03-01T08:00:00Z'));
+    assert.match(a.content, /avant le 31 mars 2027/);
+    assert.match(a.content, /https:\/\/prevol-vfr\.fr/);
+    assert.equal(a.thread_name, undefined);
+    assert.deepEqual(a.allowed_mentions, { parse: [] });
+    assert.equal(annonceDuJour(new Date('2028-03-01T08:00:00Z')), null);
+    assert.equal(annonceDuJour(new Date('2027-03-02T08:00:00Z')), null);
+});
+
+test('annonce ponctuelle : jour lu à l\'heure de Paris, limites de Discord respectées', () => {
+    assert.equal(jourDeParis(new Date('2027-02-28T23:30:00Z')), '2027-03-01');
+    for (const { jour, titre } of ANNONCES) {
+        const a = annonceDuJour(new Date(`${jour}T12:00:00Z`));
+        assert.ok(a.content.length <= 2000, titre);
+    }
 });
