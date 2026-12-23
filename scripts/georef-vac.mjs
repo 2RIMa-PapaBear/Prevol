@@ -6,6 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { appliquerAjustement } from './lib/ajustement-vac.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const lire = (f) => JSON.parse(fs.readFileSync(path.join(ROOT, f), 'utf8'));
@@ -65,17 +66,10 @@ for (const code of codes) {
         delete item.calage;
         bilan.echecs.push(code);
     }
-    // Ajustement mesuré à l'œil sur le satellite (flèches de la console de debug), gardé tant que la carte
-    // VAC est la même : items.<OACI>.ajustementM = { nordM, estM, vacHash }.
-    const aj = item.ajustementM;
-    if (item.calage && aj?.vacHash === vacHash && (aj.nordM || aj.estM)) {
-        const [[s0, w0], [n0, e0]] = item.calage.bounds;
-        const dLat = aj.nordM / 111320, dLon = aj.estM / (111320 * Math.cos((s0 + n0) / 2 * Math.PI / 180));
-        item.calage.bounds = [[r6(s0 + dLat), r6(w0 + dLon)], [r6(n0 + dLat), r6(e0 + dLon)]];
-        item.calage.ajustementM = { nordM: aj.nordM, estM: aj.estM };
-        delete item.calage.pisteVerifiee;
-        bilan.nonVerifiees = bilan.nonVerifiees.filter(c => c !== code);
-    } else if (aj && aj.vacHash !== vacHash) {
+    // Un échec de calage ne retire l'ajustement que si la carte a changé.
+    const etat = item.calage ? appliquerAjustement(item) : null;
+    if (etat === 'applique') for (const l of ['nonVerifiees', 'nonConfirmees']) bilan[l] = bilan[l].filter(c => c !== code);
+    if (etat === 'perime' || (!item.calage && item.ajustementM && item.ajustementM.vacHash !== vacHash)) {
         delete item.ajustementM;
         console.log(`  ${code} : carte VAC changée, ajustement manuel abandonné (à remesurer)`);
     }

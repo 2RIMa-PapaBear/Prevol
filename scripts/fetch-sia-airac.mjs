@@ -6,6 +6,7 @@ import { remarquesAltitude, altitudeMaxRemarque, frequencesCentresMilitaires, fr
 import { limitesFir } from '../js/fir-limites.js';
 import { extraireSurvols } from './lib/survol-reglemente.mjs';
 import { extraireFeux } from './lib/feux-sol.mjs';
+import { corrigerSeuils } from './lib/corrections-seuils.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const args = Object.fromEntries(process.argv.slice(2).map(a => a.replace(/^--/, '').split('=').map(decodeURIComponent)));
@@ -322,6 +323,9 @@ const runways = {};
     }
     mergeDeclared(runways, ldaFromSiaXml(xml), eaip);
 }
+const seuils = corrigerSeuils(runways);
+if (seuils.corriges.length) console.log(`seuils SIA faux, corrigés : ${seuils.corriges.join(', ')}`);
+if (seuils.perimes.length) console.log(`seuils modifiés par le SIA, correction à retirer de lib/corrections-seuils.mjs : ${seuils.perimes.join(', ')}`);
 fs.writeFileSync(path.join(ROOT, 'data', 'sia-runways.json'), JSON.stringify({
     generatedAt: new Date().toISOString(), airac: effDate,
     count: Object.values(runways).reduce((a, v) => a + v.length, 0), items: runways,

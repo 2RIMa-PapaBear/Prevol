@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
+import { CORRECTIONS_SEUILS, corrigerSeuils } from '../scripts/lib/corrections-seuils.mjs';
 
 import {
     _importForTests, getSiaRunways, siaRunwayFor, getSiaAirfield,
@@ -105,4 +106,29 @@ test('base des aérodromes alignée sur le SIA : même altitude, position à moi
         if (d >= 1) ecarts.push(`${t.code} position à ${d.toFixed(1)} NM du SIA`);
     }
     assert.deepEqual(ecarts, []);
+});
+
+test('sia-data : seuils faux du SIA corrigés (LFQW 26, LFNE 33R, LFMZ 08L/26R)', () => {
+    for (const [icao, d] of [['LFQW', '08/26'], ['LFNE', '15L/33R'], ['LFMZ', '08L/26R']]) {
+        const r = rw.items[icao].find(p => p.d === d);
+        const nord = (r.t2.lat - r.t1.lat) * 111320;
+        const est = (r.t2.lon - r.t1.lon) * 111320 * Math.cos(r.t1.lat * Math.PI / 180);
+        const cap = (Math.atan2(est, nord) * 180 / Math.PI + 360) % 360;
+        assert.ok(Math.abs(Math.hypot(nord, est) / r.len - 1) < 0.03, `${icao} : distance entre seuils`);
+        assert.ok(Math.abs(cap - r.brg) < 3, `${icao} : cap entre seuils ${cap}`);
+    }
+    const [t1, t2] = [rw.items.LFQW[0].t1, rw.items.LFQW[0].t2];
+    assert.deepEqual([t1.altFt, t2.altFt], [1181, 1249], 'LFQW : altitudes en pieds');
+});
+
+test('sia-data : correction de seuil abandonnée dès que le SIA change la valeur', () => {
+    const items = () => Object.fromEntries(CORRECTIONS_SEUILS.map(c => [c.icao, [{ d: c.d, t1: { ...c.publie.t1 }, t2: { ...c.publie.t2 } }]]));
+    const faux = items();
+    assert.equal(corrigerSeuils(faux).corriges.length, 3);
+    assert.equal(faux.LFMZ[0].t1.lon, 2.728964);
+    const change = items();
+    change.LFNE[0].t2.lat = 43.6602;
+    const { corriges, perimes } = corrigerSeuils(change);
+    assert.deepEqual([corriges.length, perimes], [2, ['LFNE 15L/33R']]);
+    assert.equal(change.LFNE[0].t2.lon, 5.015622, 'valeur du SIA laissée telle quelle');
 });

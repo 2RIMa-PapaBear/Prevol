@@ -388,12 +388,15 @@ def main():
         print(f'{code} p{calage["page"]} : {n} {quoi}, écart moyen {rms:.0f} m, rotation {calage["rotDeg"]}°, {calage["mParPt"]} m/pt')
     # Écriture par Node, comme scripts/georef-vac.mjs : même format (JSON.stringify, indentation 2).
     fusion = (
-        "const fs=require('fs');const [f,c,r]=process.argv.slice(1);const d=JSON.parse(fs.readFileSync(f,'utf8'));"
-        "for(const [k,v] of Object.entries(JSON.parse(c))){(d.items[k]??={name:k,patterns:[]}).calage=v;}"
+        "import fs from 'node:fs';import {pathToFileURL} from 'node:url';const [f,c,r,m]=process.argv.slice(1);"
+        "const {appliquerAjustement}=await import(pathToFileURL(m).href);const d=JSON.parse(fs.readFileSync(f,'utf8'));"
+        "for(const [k,v] of Object.entries(JSON.parse(c))){const i=d.items[k]??={name:k,patterns:[]};i.calage=v;"
+        "if(appliquerAjustement(i)==='perime')console.log(k+' : carte VAC changée, ajustement manuel abandonné (à remesurer)');}"
         "for(const k of JSON.parse(r)){if(d.items[k])delete d.items[k].calage;}"
         "fs.writeFileSync(f,JSON.stringify(d,null,2)+String.fromCharCode(10));"
     )
-    subprocess.run(['node', '-e', fusion, chemin, json.dumps(calages), json.dumps(retirer)], check=True)
+    module = os.path.join(ROOT, 'scripts', 'lib', 'ajustement-vac.mjs')
+    subprocess.run(['node', '--input-type=module', '-e', fusion, chemin, json.dumps(calages), json.dumps(retirer), module], check=True)
     if echecs:
         print('Non calées :\n  ' + '\n  '.join(echecs))
 

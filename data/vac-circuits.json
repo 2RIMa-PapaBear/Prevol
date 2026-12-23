@@ -112,12 +112,12 @@
         "page": 1,
         "bounds": [
           [
-            48.336744,
-            -3.003669
+            48.336286,
+            -3.002991
           ],
           [
-            48.673327,
-            -2.645644
+            48.672869,
+            -2.644966
           ]
         ],
         "rotDeg": 0,
@@ -126,7 +126,15 @@
         "confirme": true,
         "vacHash": "6c16c0e30cfdd5f0",
         "airac": "2026-11-26",
-        "pisteVerifiee": false
+        "ajustementM": {
+          "nordM": -51,
+          "estM": 50
+        }
+      },
+      "ajustementM": {
+        "nordM": -51,
+        "estM": 50,
+        "vacHash": "6c16c0e30cfdd5f0"
       }
     },
     "LFAD": {
@@ -325,12 +333,12 @@
         "page": 2,
         "bounds": [
           [
-            43.47265,
-            3.890396
+            43.473135,
+            3.890532
           ],
           [
-            43.605456,
-            4.019512
+            43.605941,
+            4.019648
           ]
         ],
         "rotDeg": 0,
@@ -338,7 +346,16 @@
         "methode": "graduations",
         "confirme": true,
         "vacHash": "e6b49ff3b3fd6d99",
-        "airac": "2026-11-26"
+        "airac": "2026-11-26",
+        "ajustementM": {
+          "nordM": 54,
+          "estM": 11
+        }
+      },
+      "ajustementM": {
+        "nordM": 54,
+        "estM": 11,
+        "vacHash": "e6b49ff3b3fd6d99"
       }
     },
     "LFLC": {
@@ -748,12 +765,12 @@
         "page": 1,
         "bounds": [
           [
-            48.836707,
-            -0.236324
+            48.836222,
+            -0.237964
           ],
           [
-            48.995316,
-            -0.066227
+            48.994831,
+            -0.067867
           ]
         ],
         "rotDeg": 0,
@@ -762,7 +779,15 @@
         "confirme": true,
         "vacHash": "4c3c0a04e4c6070a",
         "airac": "2026-11-26",
-        "pisteVerifiee": false
+        "ajustementM": {
+          "nordM": -54,
+          "estM": -120
+        }
+      },
+      "ajustementM": {
+        "nordM": -54,
+        "estM": -120,
+        "vacHash": "4c3c0a04e4c6070a"
       }
     },
     "LFAT": {
@@ -1589,12 +1614,12 @@
         "page": 1,
         "bounds": [
           [
-            43.509059,
-            2.210329
+            43.509463,
+            2.21023
           ],
           [
-            43.63039,
-            2.328349
+            43.630794,
+            2.32825
           ]
         ],
         "rotDeg": 0.032,
@@ -1602,7 +1627,16 @@
         "methode": "graduations",
         "confirme": true,
         "vacHash": "6a30fba48feb0ab7",
-        "airac": "2026-11-26"
+        "airac": "2026-11-26",
+        "ajustementM": {
+          "nordM": 45,
+          "estM": -8
+        }
+      },
+      "ajustementM": {
+        "nordM": 45,
+        "estM": -8,
+        "vacHash": "6a30fba48feb0ab7"
       }
     },
     "LFCL": {
@@ -1639,12 +1673,12 @@
         "page": 1,
         "bounds": [
           [
-            43.735199,
-            2.883961
+            43.733295,
+            2.881702
           ],
           [
-            44.211379,
-            3.350282
+            44.209475,
+            3.348023
           ]
         ],
         "rotDeg": 0.001,
@@ -1653,7 +1687,15 @@
         "confirme": true,
         "vacHash": "004c59ec2124282e",
         "airac": "2026-11-26",
-        "pisteVerifiee": false
+        "ajustementM": {
+          "nordM": -212,
+          "estM": -181
+        }
+      },
+      "ajustementM": {
+        "nordM": -212,
+        "estM": -181,
+        "vacHash": "004c59ec2124282e"
       }
     },
     "LFCN": {
@@ -2807,21 +2849,29 @@
         "page": 1,
         "bounds": [
           [
-            47.19368,
-            0.63385
+            47.193222,
+            0.633321
           ],
           [
-            47.326331,
-            0.771601
+            47.325873,
+            0.771072
           ]
         ],
         "rotDeg": -0.014,
         "mParPt": 24.81,
         "methode": "graduations",
-        "confirme": false,
+        "confirme": true,
         "vacHash": "a6ada164cd4f4c9a",
         "airac": "2026-11-26",
-        "pisteVerifiee": false
+        "ajustementM": {
+          "nordM": -51,
+          "estM": -40
+        }
+      },
+      "ajustementM": {
+        "nordM": -51,
+        "estM": -40,
+        "vacHash": "a6ada164cd4f4c9a"
       }
     },
     "LFEP": {
@@ -4427,12 +4477,12 @@
         "page": 1,
         "bounds": [
           [
-            46.01861,
-            5.705158
+            46.018772,
+            5.702994
           ],
           [
-            46.207283,
-            5.896968
+            46.207445,
+            5.894804
           ]
         ],
         "rotDeg": 0,
@@ -4441,7 +4491,15 @@
         "confirme": true,
         "vacHash": "e8fb4b131e086739",
         "airac": "2026-11-26",
-        "pisteVerifiee": false
+        "ajustementM": {
+          "nordM": 18,
+          "estM": -167
+        }
+      },
+      "ajustementM": {
+        "nordM": 18,
+        "estM": -167,
+        "vacHash": "e8fb4b131e086739"
       }
     },
     "LFHO": {
@@ -4704,12 +4762,12 @@
         "page": 1,
         "bounds": [
           [
-            44.758,
-            0.927112
+            44.758287,
+            0.927479
           ],
           [
-            44.805533,
-            0.974308
+            44.80582,
+            0.974675
           ]
         ],
         "rotDeg": 0,
@@ -4718,7 +4776,15 @@
         "confirme": true,
         "vacHash": "eb2648e7fb45181f",
         "airac": "2026-11-26",
-        "pisteVerifiee": false
+        "ajustementM": {
+          "nordM": 32,
+          "estM": 29
+        }
+      },
+      "ajustementM": {
+        "nordM": 32,
+        "estM": 29,
+        "vacHash": "eb2648e7fb45181f"
       }
     },
     "LFID": {
@@ -4890,12 +4956,12 @@
         "page": 1,
         "bounds": [
           [
-            42.761105,
-            0.394697
+            42.761267,
+            0.394232
           ],
           [
-            42.838171,
-            0.46872
+            42.838333,
+            0.468255
           ]
         ],
         "rotDeg": 0,
@@ -4903,7 +4969,16 @@
         "methode": "graduations",
         "confirme": true,
         "vacHash": "c82e9278b4d80036",
-        "airac": "2026-11-26"
+        "airac": "2026-11-26",
+        "ajustementM": {
+          "nordM": 18,
+          "estM": -38
+        }
+      },
+      "ajustementM": {
+        "nordM": 18,
+        "estM": -38,
+        "vacHash": "c82e9278b4d80036"
       }
     },
     "LFIR": {
@@ -5294,12 +5369,12 @@
         "page": 1,
         "bounds": [
           [
-            49.264164,
-            3.19905
+            49.264487,
+            3.198636
           ],
           [
-            49.401486,
-            3.347561
+            49.401809,
+            3.347147
           ]
         ],
         "rotDeg": 0,
@@ -5307,7 +5382,16 @@
         "methode": "graduations",
         "confirme": true,
         "vacHash": "0d36771547745bd9",
-        "airac": "2026-11-26"
+        "airac": "2026-11-26",
+        "ajustementM": {
+          "nordM": 36,
+          "estM": -30
+        }
+      },
+      "ajustementM": {
+        "nordM": 36,
+        "estM": -30,
+        "vacHash": "0d36771547745bd9"
       }
     },
     "LFJT": {
@@ -6149,12 +6233,12 @@
         "page": 2,
         "bounds": [
           [
-            45.236739,
-            5.235662
+            45.236434,
+            5.237464
           ],
           [
-            45.430133,
-            5.429547
+            45.429828,
+            5.431349
           ]
         ],
         "rotDeg": 0.589,
@@ -6163,7 +6247,15 @@
         "confirme": true,
         "vacHash": "e0853f1aea6958ef",
         "airac": "2026-11-26",
-        "pisteVerifiee": false
+        "ajustementM": {
+          "nordM": -34,
+          "estM": 141
+        }
+      },
+      "ajustementM": {
+        "nordM": -34,
+        "estM": 141,
+        "vacHash": "e0853f1aea6958ef"
       }
     },
     "LFLT": {
@@ -6609,12 +6701,12 @@
         "page": 1,
         "bounds": [
           [
-            43.205097,
-            5.748007
+            43.205411,
+            5.747723
           ],
           [
-            43.285922,
-            5.826206
+            43.286236,
+            5.825922
           ]
         ],
         "rotDeg": 0,
@@ -6622,7 +6714,16 @@
         "methode": "graduations",
         "confirme": true,
         "vacHash": "ac1ff72b802346bc",
-        "airac": "2026-11-26"
+        "airac": "2026-11-26",
+        "ajustementM": {
+          "nordM": 35,
+          "estM": -23
+        }
+      },
+      "ajustementM": {
+        "nordM": 35,
+        "estM": -23,
+        "vacHash": "ac1ff72b802346bc"
       }
     },
     "LFMR": {
@@ -6784,12 +6885,12 @@
         "page": 2,
         "bounds": [
           [
-            44.043532,
-            5.980712
+            44.043433,
+            5.979837
           ],
           [
-            44.068896,
-            6.005586
+            44.068797,
+            6.004711
           ]
         ],
         "rotDeg": 0,
@@ -6798,7 +6899,15 @@
         "confirme": true,
         "vacHash": "f81bd7169869a656",
         "airac": "2026-11-26",
-        "pisteVerifiee": false
+        "ajustementM": {
+          "nordM": -11,
+          "estM": -70
+        }
+      },
+      "ajustementM": {
+        "nordM": -11,
+        "estM": -70,
+        "vacHash": "f81bd7169869a656"
       }
     },
     "LFMY": {
@@ -6936,8 +7045,7 @@
         "methode": "graduations",
         "confirme": true,
         "vacHash": "265535b3cfd825d1",
-        "airac": "2026-11-26",
-        "pisteVerifiee": false
+        "airac": "2026-11-26"
       }
     },
     "LFNF": {
@@ -6971,12 +7079,12 @@
         "page": 1,
         "bounds": [
           [
-            43.467834,
-            3.966017
+            43.468975,
+            3.967431
           ],
           [
-            43.719403,
-            4.210817
+            43.720544,
+            4.212231
           ]
         ],
         "rotDeg": 0,
@@ -6985,7 +7093,15 @@
         "confirme": true,
         "vacHash": "34b8559b264864b5",
         "airac": "2026-11-26",
-        "pisteVerifiee": false
+        "ajustementM": {
+          "nordM": 127,
+          "estM": 114
+        }
+      },
+      "ajustementM": {
+        "nordM": 127,
+        "estM": 114,
+        "vacHash": "34b8559b264864b5"
       }
     },
     "LFNH": {
@@ -7779,19 +7895,28 @@
         "page": 1,
         "bounds": [
           [
-            47.94734,
-            -0.83292
+            47.948616,
+            -0.834236
           ],
           [
-            48.081618,
-            -0.691449
+            48.082894,
+            -0.692765
           ]
         ],
         "rotDeg": 0,
         "methode": "secours",
         "confirme": true,
         "vacHash": "f3ffe54e90852b32",
-        "airac": "2026-11-26"
+        "airac": "2026-11-26",
+        "ajustementM": {
+          "nordM": 142,
+          "estM": -98
+        }
+      },
+      "ajustementM": {
+        "nordM": 142,
+        "estM": -98,
+        "vacHash": "f3ffe54e90852b32"
       }
     },
     "LFOW": {
@@ -7825,12 +7950,12 @@
         "page": 1,
         "bounds": [
           [
-            48.256537,
-            1.941429
+            48.256214,
+            1.940618
           ],
           [
-            48.47858,
-            2.176979
+            48.478257,
+            2.176168
           ]
         ],
         "rotDeg": 0,
@@ -7839,7 +7964,15 @@
         "confirme": true,
         "vacHash": "fe7ca768154fa9c2",
         "airac": "2026-11-26",
-        "pisteVerifiee": false
+        "ajustementM": {
+          "nordM": -36,
+          "estM": -60
+        }
+      },
+      "ajustementM": {
+        "nordM": -36,
+        "estM": -60,
+        "vacHash": "fe7ca768154fa9c2"
       }
     },
     "LFOY": {
@@ -7873,12 +8006,12 @@
         "page": 1,
         "bounds": [
           [
-            47.787572,
-            2.062603
+            47.787671,
+            2.061973
           ],
           [
-            47.976837,
-            2.261493
+            47.976936,
+            2.260863
           ]
         ],
         "rotDeg": 0,
@@ -7886,7 +8019,16 @@
         "methode": "peigne",
         "confirme": true,
         "vacHash": "ae679e24acb6873e",
-        "airac": "2026-11-26"
+        "airac": "2026-11-26",
+        "ajustementM": {
+          "nordM": 11,
+          "estM": -47
+        }
+      },
+      "ajustementM": {
+        "nordM": 11,
+        "estM": -47,
+        "vacHash": "ae679e24acb6873e"
       }
     },
     "LFPA": {
@@ -7965,12 +8107,12 @@
         "page": 3,
         "bounds": [
           [
-            48.876213,
-            2.776009
+            48.876626,
+            2.776282
           ],
           [
-            48.970612,
-            2.87726
+            48.971025,
+            2.877533
           ]
         ],
         "rotDeg": -0.013,
@@ -7979,7 +8121,15 @@
         "confirme": true,
         "vacHash": "2bef6760a6ebdbb1",
         "airac": "2026-11-26",
-        "pisteVerifiee": false
+        "ajustementM": {
+          "nordM": 46,
+          "estM": 20
+        }
+      },
+      "ajustementM": {
+        "nordM": 46,
+        "estM": 20,
+        "vacHash": "2bef6760a6ebdbb1"
       }
     },
     "LFPF": {
@@ -8576,12 +8726,12 @@
         "page": 1,
         "bounds": [
           [
-            50.429438,
-            2.76646
+            50.429285,
+            2.766883
           ],
           [
-            50.499058,
-            2.84354
+            50.498905,
+            2.843963
           ]
         ],
         "rotDeg": 0.002,
@@ -8590,7 +8740,15 @@
         "confirme": true,
         "vacHash": "336b948db09aa47f",
         "airac": "2026-11-26",
-        "pisteVerifiee": false
+        "ajustementM": {
+          "nordM": -17,
+          "estM": 30
+        }
+      },
+      "ajustementM": {
+        "nordM": -17,
+        "estM": 30,
+        "vacHash": "336b948db09aa47f"
       }
     },
     "LFQM": {
@@ -9081,8 +9239,12 @@
         "methode": "graduations",
         "confirme": true,
         "vacHash": "7e6af2e0dd0b0e48",
-        "airac": "2026-11-26",
-        "pisteVerifiee": false
+        "airac": "2026-11-26"
+      },
+      "ajustementM": {
+        "nordM": 0,
+        "estM": 0,
+        "vacHash": "7e6af2e0dd0b0e48"
       }
     },
     "LFRM": {
@@ -9115,12 +9277,12 @@
         "page": 1,
         "bounds": [
           [
-            48.485302,
-            -3.748488
+            48.486712,
+            -3.743218
           ],
           [
-            48.972538,
-            -3.22791
+            48.973948,
+            -3.22264
           ]
         ],
         "rotDeg": 0.094,
@@ -9129,7 +9291,15 @@
         "confirme": true,
         "vacHash": "8b288bf25ac03920",
         "airac": "2026-11-26",
-        "pisteVerifiee": false
+        "ajustementM": {
+          "nordM": 157,
+          "estM": 387
+        }
+      },
+      "ajustementM": {
+        "nordM": 157,
+        "estM": 387,
+        "vacHash": "8b288bf25ac03920"
       }
     },
     "LFRP": {
@@ -9510,12 +9680,12 @@
         "page": 1,
         "bounds": [
           [
-            46.838951,
-            6.249446
+            46.839364,
+            6.249538
           ],
           [
-            46.958643,
-            6.3729
+            46.959056,
+            6.372992
           ]
         ],
         "rotDeg": 0.002,
@@ -9523,7 +9693,16 @@
         "methode": "graduations",
         "confirme": true,
         "vacHash": "cf67d2142e7ea21b",
-        "airac": "2026-11-26"
+        "airac": "2026-11-26",
+        "ajustementM": {
+          "nordM": 46,
+          "estM": 7
+        }
+      },
+      "ajustementM": {
+        "nordM": 46,
+        "estM": 7,
+        "vacHash": "cf67d2142e7ea21b"
       }
     },
     "LFSS": {
@@ -9790,12 +9969,12 @@
         "page": 1,
         "bounds": [
           [
-            47.666848,
-            -1.251809
+            47.666794,
+            -1.251021
           ],
           [
-            47.792206,
-            -1.120463
+            47.792152,
+            -1.119675
           ]
         ],
         "rotDeg": -0.001,
@@ -9804,7 +9983,15 @@
         "confirme": true,
         "vacHash": "6900a9a41133387b",
         "airac": "2026-11-26",
-        "pisteVerifiee": false
+        "ajustementM": {
+          "nordM": -6,
+          "estM": 59
+        }
+      },
+      "ajustementM": {
+        "nordM": -6,
+        "estM": 59,
+        "vacHash": "6900a9a41133387b"
       }
     },
     "LFTW": {
@@ -10059,12 +10246,12 @@
         "page": 1,
         "bounds": [
           [
-            46.691902,
-            2.921801
+            46.691453,
+            2.921998
           ],
           [
-            46.738453,
-            2.969652
+            46.738004,
+            2.969849
           ]
         ],
         "rotDeg": 0.88,
@@ -10072,7 +10259,16 @@
         "methode": "graduations",
         "confirme": true,
         "vacHash": "b420025c323da3a8",
-        "airac": "2026-11-26"
+        "airac": "2026-11-26",
+        "ajustementM": {
+          "nordM": -50,
+          "estM": 15
+        }
+      },
+      "ajustementM": {
+        "nordM": -50,
+        "estM": 15,
+        "vacHash": "b420025c323da3a8"
       }
     },
     "LFNO": {
@@ -10175,12 +10371,12 @@
         "page": 1,
         "bounds": [
           [
-            50.933347,
-            4.174671
+            50.933904,
+            4.175058
           ],
           [
-            51.465647,
-            4.775678
+            51.466204,
+            4.776065
           ]
         ],
         "rotDeg": -90.001,
@@ -10188,7 +10384,16 @@
         "methode": "graduations-releves",
         "confirme": true,
         "vacHash": "772b4bccb33213d3",
-        "airac": "2026-11-26"
+        "airac": "2026-11-26",
+        "ajustementM": {
+          "nordM": 62,
+          "estM": 27
+        }
+      },
+      "ajustementM": {
+        "nordM": 62,
+        "estM": 27,
+        "vacHash": "772b4bccb33213d3"
       }
     },
     "EBBR": {
@@ -10244,12 +10449,12 @@
         "page": 1,
         "bounds": [
           [
-            50.115117,
-            4.092039
+            50.11615,
+            4.091334
           ],
           [
-            50.780287,
-            4.83107
+            50.78132,
+            4.830365
           ]
         ],
         "rotDeg": -90.006,
@@ -10257,7 +10462,16 @@
         "methode": "graduations-releves",
         "confirme": true,
         "vacHash": "8d6b3ff681dcf933",
-        "airac": "2026-11-26"
+        "airac": "2026-11-26",
+        "ajustementM": {
+          "nordM": 115,
+          "estM": -50
+        }
+      },
+      "ajustementM": {
+        "nordM": 115,
+        "estM": -50,
+        "vacHash": "8d6b3ff681dcf933"
       }
     },
     "EBKH": {
@@ -10359,12 +10573,12 @@
         "page": 1,
         "bounds": [
           [
-            50.654291,
-            2.302074
+            50.656312,
+            2.301214
           ],
           [
-            51.718412,
-            3.503205
+            51.720433,
+            3.502345
           ]
         ],
         "rotDeg": -90.044,
@@ -10372,7 +10586,16 @@
         "methode": "graduations-releves",
         "confirme": true,
         "vacHash": "884af8f353542220",
-        "airac": "2026-11-26"
+        "airac": "2026-11-26",
+        "ajustementM": {
+          "nordM": 225,
+          "estM": -60
+        }
+      },
+      "ajustementM": {
+        "nordM": 225,
+        "estM": -60,
+        "vacHash": "884af8f353542220"
       }
     },
     "EBSP": {

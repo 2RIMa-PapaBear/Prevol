@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import { ok, equal, deepEqual } from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { appliquerAjustement } from '../scripts/lib/ajustement-vac.mjs';
 const pdfjs = await import('../vendor/pdfjs-4.10.38.min.js');
 pdfjs.GlobalWorkerOptions.workerSrc = new URL('../vendor/pdfjs-worker-4.10.38.min.js', import.meta.url).href;
 const { georeferencerVac, lireGraduation, decodeCar } = await import('../js/vac-georef.js');
@@ -225,9 +226,28 @@ test('LFOI, LFCT, LFKA, LFIV, LFKO : piste dessinée posée sur les seuils SIA',
     }
 });
 
-test('LFLS, LFMX, LFCM : piste et fond de carte discordants, calage signalé approximatif', () => {
+test('Terrains recalés à la main : ajustement appliqué, sans mention « calage approximatif »', () => {
     const items = JSON.parse(readFileSync(new URL('../data/vac-circuits.json', import.meta.url), 'utf8')).items;
-    for (const icao of ['LFLS', 'LFMX', 'LFCM']) equal(items[icao].calage.pisteVerifiee, false, icao);
+    for (const icao of ['LFAS', 'LFRT', 'LFOX', 'LFEN', 'LFLS', 'LFMX', 'LFCM', 'LFOV', 'LFJU', 'LFMT', 'EBCI', 'EBAW', 'EBOS']) {
+        const { ajustementM: aj, calage } = items[icao];
+        equal(aj.vacHash, calage.vacHash, icao);
+        deepEqual(calage.ajustementM, { nordM: aj.nordM, estM: aj.estM }, icao);
+        ok(calage.confirme && calage.pisteVerifiee !== false, icao);
+    }
+    // LFRL : seule la carte de transit est publiée, le terrain n'y est pas dessiné. Rien à recaler.
+    ok(items.LFRL.calage.pisteVerifiee !== false, 'LFRL');
+});
+
+test('Ajustement manuel : déplacement en mètres, abandonné quand la carte VAC change', () => {
+    const item = (hash) => ({ calage: { bounds: [[48, 2], [49, 3]], vacHash: 'a', pisteVerifiee: false }, ajustementM: { nordM: 111.32, estM: 0, vacHash: hash } });
+    const bon = item('a');
+    equal(appliquerAjustement(bon), 'applique');
+    deepEqual(bon.calage.bounds, [[48.001, 2], [49.001, 3]]);
+    ok(!('pisteVerifiee' in bon.calage));
+    const vieux = item('b');
+    equal(appliquerAjustement(vieux), 'perime');
+    deepEqual(vieux.calage.bounds, [[48, 2], [49, 3]]);
+    ok(!vieux.ajustementM && vieux.calage.pisteVerifiee === false);
 });
 
 test('data/vac-circuits.json : chaque calage enregistré correspond au PDF VAC présent (npm run vac-georef, npm run vac-georef-be)', async () => {

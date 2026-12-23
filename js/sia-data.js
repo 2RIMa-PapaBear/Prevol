@@ -44,7 +44,7 @@ export async function loadSiaAux() {
             }
         };
         const [rw, af] = await Promise.all([
-            use('sia-runways:v2', 'data/sia-runways.json'),
+            use('sia-runways:v3', 'data/sia-runways.json'),
             use('sia-airfields:v2', 'data/sia-airfields.json'),
         ]);
         _runways = rw?.items || {};
