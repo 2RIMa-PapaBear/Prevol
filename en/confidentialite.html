@@ -42,9 +42,9 @@
 
         <h2>In short</h2>
         <ul>
-            <li><strong>No personal data is sent to a server</strong> by Prévol: no account, no sign-up, no advertising, no audience measurement tool.</li>
-            <li>Your settings and favourites stay <strong>on your device</strong>. If you turn on <strong>synchronisation</strong> (optional), they go to the server as an <strong>encrypted block</strong> that the publisher cannot read.</li>
-            <li>If geolocation is used, <strong>your position never leaves the device</strong>: the search for the nearest airfield is worked out locally.</li>
+            <li><strong>Prévol asks you for no personal data</strong>: no account, no sign-up, no advertising, no audience measurement tool.</li>
+            <li>Your settings, favourites and recorded flights stay <strong>on your device</strong>. If you turn on <strong>synchronisation</strong> (optional), they go to the server as <strong>encrypted blocks</strong> that the publisher cannot read.</li>
+            <li>Your <strong>GPS coordinates stay on the device</strong>: the nearest airfield and the flight tracking are worked out there. They only leave it inside synchronised flights, encrypted.</li>
         </ul>
 
         <h2>What is stored on your device</h2>
@@ -56,32 +56,33 @@
             <tr><td>Last airfield, base map, NOTAM radius, theme</td><td>Your display preferences</td></tr>
             <tr><td>Fleet (weights, arms, fuel)</td><td>The characteristics of the aircraft you enter</td></tr>
             <tr><td>Caches (IndexedDB)</td><td>Airfield database, recent weather data (30 min max), SUP AIP (24 h), terrain profiles, for offline use</td></tr>
-            <tr><td>Current flight (if GPS tracking is on)</td><td>Track and points of your flights, stored locally</td></tr>
+            <tr><td>Recorded flights (if GPS tracking is on)</td><td>Track of your last 50 flights: positions, altitudes, speeds and times</td></tr>
         </table>
         <p>To erase everything: your browser's settings → "Site data" for prevol-vfr.fr → delete.</p>
 
         <h2>Device synchronisation (optional)</h2>
-        <p>If you turn it on (Settings › Sync), your fleet, favourites and display settings are <strong>encrypted on your device</strong> (AES-GCM 256 bits) with a key derived from your secret code, then sent to the hosting provider (Cloudflare, D1 database in Europe). The key and the code never leave your device.</p>
+        <p>If you turn it on (Settings › Sync), your fleet, favourites, display settings and recorded flights (positions, altitudes, speeds and times) are <strong>encrypted on your device</strong> (AES-GCM 256 bits) with a key derived from your secret code, then sent to the hosting provider (Cloudflare, D1 database in Europe). The key and the code never leave your device.</p>
         <table class="gd-t gd-t--texte">
             <tr><th>What the server keeps</th><th>What it cannot know</th></tr>
-            <tr><td>An encrypted block (64 KB at most), a version number and the date of the last change, stored under the hash of an identifier derived from the code</td>
-                <td>The content of the block, your code, your name or your e-mail address (none is asked for)</td></tr>
-            <tr><td>The hash of your IP address, for one minute, to limit the number of requests</td>
-                <td>Your IP address itself (only its hash is kept, then erased)</td></tr>
+            <tr><td>An encrypted block for your settings and one per flight (64 KB at most each), a version number and the dates they were sent and last used, stored under the hash of an identifier derived from the code</td>
+                <td>The content of the blocks, your code, your name or your e-mail address (none is asked for)</td></tr>
+            <tr><td>The hash of your IP address, to limit the number of requests per minute. It is erased at the first request received once the minute is over, from you or another pilot</td>
+                <td>Who you are: the address is kept neither in plain form nor with your blocks</td></tr>
         </table>
-        <p>The block is erased at your request ("Delete from the server") or after 400 days without use. Without your code, neither the publisher nor anyone else can read this data, find it or link it to you; this is also why a lost code cannot be recovered.</p>
+        <p>Your blocks are erased at your request ("Delete from the server") or after 400 days without use. If the database is full, this drops to 180 days, and to 30 days for a code that was never used again. Without your code, neither the publisher nor anyone else can read this data, find it or link it to you; this is also why a lost code cannot be recovered.</p>
+        <p>The publisher copies this database to their computer four times a day, without the IP address hashes, and keeps the copies for 30 days. Cloudflare also keeps the history of the database, hashes included, for up to 30 days. What you erase can therefore remain in these copies for up to 30 days, still encrypted.</p>
 
         <h2>What travels over the network</h2>
-        <p>The app queries public sources with <strong>anonymous</strong> parameters (ICAO codes, coordinates of the airfields and route points you enter, flight levels): never your position, never an identifier. As with any website, your IP address goes through the hosting provider (Cloudflare) and, for some flows (aviation weather, NOTAMs, TEMSI), through a technical relay (Cloudflare Workers) run by the publisher. This relay stores no personal data; Cloudflare keeps technical operating logs (requests, errors) for a limited time, and your IP address is used, without being recorded, to limit the number of NOTAM requests per minute. The fonts are self-hosted: <strong>no request is sent to Google</strong>. Other third-party services contacted, only when the features concerned are used: <strong>openAIP</strong> (aerodrome data, api.core.openaip.net), <strong>LibreWXR</strong> (api.librewxr.net: real-time radar image, EUMETNET OPERA composites), <strong>RainViewer</strong> (radar image, backup source), <strong>Open-Meteo</strong> (winds aloft and 0 °C isotherm), <strong>Nominatim / OpenStreetMap</strong> (nominatim.openstreetmap.org, only if you search for a place by name: this service receives the text entered), <strong>OpenStreetMap / OpenTopoMap / AWS / Esri</strong> (base maps and terrain), and <strong>OurAirports/davidmegginson.github.io</strong> (runway threshold data). The QR code of the share link is generated locally, without an external service. None of these services receives an identifier about you.</p>
+        <p>The app queries public sources with <strong>anonymous</strong> parameters (ICAO codes, coordinates of the airfields and route points you enter, flight levels): never your GPS coordinates, never an identifier. As with any website, your IP address goes through the hosting provider (Cloudflare) and, for some flows (aviation weather, NOTAMs, TEMSI), through a technical relay (Cloudflare Workers) run by the publisher. This relay stores no personal data; Cloudflare keeps technical operating logs (requests, errors) for a limited time, and your IP address is used, without being recorded, to limit the number of requests per minute. The fonts are self-hosted: <strong>no request is sent to Google</strong>. Other third-party services contacted, only when the features concerned are used: <strong>openAIP</strong> (aerodrome data, api.core.openaip.net), <strong>LibreWXR</strong> (api.librewxr.net: real-time radar image, EUMETNET OPERA composites), <strong>RainViewer</strong> (radar image, backup source), <strong>Open-Meteo</strong> (winds aloft and 0 °C isotherm), <strong>Nominatim / OpenStreetMap</strong> (nominatim.openstreetmap.org, only if you search for a place by name: this service receives the text entered), <strong>OpenStreetMap / OpenTopoMap / IGN / AWS / Esri</strong> (base maps and terrain), and <strong>OurAirports/davidmegginson.github.io</strong> (runway threshold data). The QR code of the share link is generated locally, without an external service. None of these services receives an identifier about you.</p>
 
         <h2>Discord server (home page)</h2>
         <p>The home page shows a card of the Prévol Discord server: its channels and the usernames of the members online, as Discord makes them public. This information is read by the technical relay (Cloudflare Workers) described above, without avatars or identifiers: <strong>your browser does not contact Discord</strong> and no Discord cookie is set when the page is displayed. Only the "Join" links (home page, guides, the app's Settings menu) take you to <strong>discord.com</strong>: they go through the same relay, which redirects you to the current invitation without recording anything. Discord then applies its <a href="https://discord.com/privacy" rel="noopener">privacy policy</a>. Joining the server is optional and is done with your own Discord account. The app itself does not show this card, only the link.</p>
 
         <h2>Geolocation</h2>
-        <p>Geolocation is only used if you have given your browser permission, and only to show the nearest airfield and your position on the map. The calculation is done locally; the coordinates are not sent to any service.</p>
+        <p>Geolocation is only used if you have given your browser permission, to find the nearest airfield, show your position on the map and record your flights during GPS tracking. The calculations are done on your device. Your coordinates only leave it if you have turned on synchronisation: they then go out encrypted, inside your recorded flights. As with any online map, the services that provide the base map and the weather see which area is displayed. When the map follows you, it is the one you are in.</p>
 
         <h2>Your rights</h2>
-        <p>As the publisher cannot access the data stored on your device or read the synchronised blocks, there is nothing for them to delete (you erase the synchronised block from the app, "Delete from the server"): you keep full control (clearing the browser's storage, turning off geolocation in the site settings). For any question: <span id="leg-mail"></span>.</p>
+        <p>As the publisher cannot access the data stored on your device or read the synchronised blocks, there is nothing for them to delete (you erase the synchronised blocks from the app, "Delete from the server"): you keep full control (clearing the browser's storage, turning off geolocation in the site settings). For any question: <span id="leg-mail"></span>.</p>
         <p>As with any website, your IP address goes through the hosting provider and the technical relay described above: you therefore also have the right to lodge a complaint with a data protection supervisory authority: in France, the CNIL (<a href="https://www.cnil.fr" rel="noopener">www.cnil.fr</a>).</p>
     </div>
 

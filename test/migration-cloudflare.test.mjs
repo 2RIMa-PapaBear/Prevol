@@ -76,10 +76,23 @@ test('site Pages : en-têtes, page 404 et limites', () => {
     assert.match(enTetes('prod'), /^\/sw\.js\n {2}Cache-Control: no-cache$/m);
     assert.doesNotMatch(enTetes('prod'), /X-Robots-Tag/);
     assert.match(enTetes('test'), /^ {2}X-Robots-Tag: noindex, nofollow$/m);
+    for (const canal of ['prod', 'test']) {
+        const partout = enTetes(canal).split('\n/sw.js')[0];
+        assert.match(partout, /^\/\*\n/);
+        assert.match(partout, /^ {2}Content-Security-Policy: frame-ancestors 'self'$/m, 'Audit 23/12, A-10 : aucun autre site n’encadre Prévol');
+        assert.match(partout, /^ {2}X-Frame-Options: SAMEORIGIN$/m);
+    }
     assert.match(page404(), /<meta name="robots" content="noindex">/);
     assert.deepEqual(controlerLimites(new Map([['a', 10]])), []);
     assert.equal(controlerLimites(new Map([['gros.pdf', LIMITE_OCTETS + 1]])).length, 1);
     assert.equal(controlerLimites(new Map(Array.from({ length: 20001 }, (_, i) => [`f${i}`, 1]))).length, 1);
+});
+
+test('Audit 23/12, C-18 : le navigateur garde la connexion chiffrée 30 jours, sur toutes les pages et pour ce seul domaine', () => {
+    for (const canal of ['prod', 'test']) {
+        const partout = enTetes(canal).split('\n/sw.js')[0];
+        assert.equal(partout.match(/^ {2}Strict-Transport-Security: max-age=(\d+)$/m)?.[1], String(30 * 86400), canal);
+    }
 });
 
 test('site Pages, canal test : versions, cache du SW et nom d’appli distincts de la prod', () => {

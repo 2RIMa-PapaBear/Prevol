@@ -48,6 +48,9 @@ export function enTetes(canal) {
         '/*',
         '  X-Content-Type-Options: nosniff',
         '  Referrer-Policy: strict-origin-when-cross-origin',
+        "  Content-Security-Policy: frame-ancestors 'self'",
+        '  X-Frame-Options: SAMEORIGIN',
+        `  Strict-Transport-Security: max-age=${30 * 86400}`,
     ];
     if (canal === 'test') lignes.push(`  X-Robots-Tag: ${ROBOTS_TEST}`);
     lignes.push('/sw.js', '  Cache-Control: no-cache', '');
