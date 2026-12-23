@@ -419,6 +419,12 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 ## Journal des versions
 <!-- Journal régénéré automatiquement par scripts/update-docs.mjs à chaque `npm run pub`. -->
 <!-- debut journal -->
+- **2026-12-23** — Cartes VAC : LFOI, LFCT, LFKA, LFIV et LFKO recalées sur la piste (61 à 151 m d'écart) ; « calage approximatif » affiché quand la piste…
+- **2026-12-23** — AIRAC: fréquences eAIP + sup AIP (2026-12-23)
+- **2026-12-23** — Annonce Discord programmée : notification pour tous les membres [skip ci]
+- **2026-12-23** — Annonce Discord programmée : message d'essai à la demande [skip ci]
+- **2026-12-23** — Annonce Discord programmée : fin du transfert depuis l'ancienne adresse Free, le 1er mars 2027 [skip ci]
+- **2026-12-23** — Synchronisation : plafond de 1 000 demandes par jour et par connexion, message clair quand il est atteint, page de confidentialité à jour
 - **2026-12-23** — Mise en ligne : outils npm verrouillés, sauvegarde de la synchro sur GitHub retirée, serveur local fermé aux fichiers privés
 - **2026-12-23** — Site : jsPDF 4.2.1, affichage dans un autre site refusé, connexion chiffrée gardée 30 jours, page de confidentialité complétée
 - **2026-12-23** — Synchronisation et relais météo : limite de demandes par réseau, ménage des données abandonnées
@@ -428,14 +434,8 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 - **2026-12-23** — Carte : le tracé du plan de vol passe au-dessus des itinéraires VFR
 - **2026-12-23** — Vol de nuit : hauteur minimale à 8 km, plan de vol et altitudes à garder contrôlés dans le calcul de navigation De nuit, la croisière est…
 - **2026-12-22** — Mise à jour : une version ne s'installe que si tous ses fichiers vont ensemble
-- **2026-12-22** — Verdict : plus de GO quand la longueur de piste est inconnue
-- **2026-12-22** — Données manquantes : vent absent du METAR, isotherme 0 °C et METAR trop anciens signalés au lieu d'être passés sous silence
-- **2026-12-22** — Boutons de la carte : langue changée sans recharger la page, bouton lecture du radar qui passe en pause
-- **2026-12-22** — Vent de la carte en barbules, vent AROME sur la carte et dans le log de nav, vent prévu au-dessus du METAR
-- **2026-12-22** — AIRAC: fréquences eAIP + sup AIP (2026-12-22)
-- **2026-12-22** — Nouveau guide : Choisir un terrain de dégagement
 <!-- fin journal -->
-<!-- docs:lastSha=ad424fd5d2edba9d204f70a62e31f8c640734785 -->
+<!-- docs:lastSha=4ebdcf1a38e3297fa4198736df3681ca1e3f88ed -->
 
 
 

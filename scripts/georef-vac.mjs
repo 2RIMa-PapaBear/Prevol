@@ -26,7 +26,7 @@ const r6 = (v) => Math.round(v * 1e6) / 1e6;
 const demandes = process.argv.slice(2).map(s => s.toUpperCase());
 const codes = demandes.length ? demandes
     : fs.readdirSync(path.join(ROOT, 'data/vac-sia')).filter(f => /^[A-Z0-9]{4}\.pdf$/.test(f)).map(f => f.slice(0, 4)).sort();
-const bilan = { calees: 0, secours: 0, nonConfirmees: [], echecs: [] };
+const bilan = { calees: 0, secours: 0, nonConfirmees: [], nonVerifiees: [], echecs: [] };
 
 for (const code of codes) {
     const buf = fs.readFileSync(path.join(ROOT, 'data/vac-sia', `${code}.pdf`));
@@ -56,9 +56,11 @@ for (const code of codes) {
             page: geo.page, bounds: geo.bounds.map(p => p.map(r6)), rotDeg: Math.round(geo.rotDeg * 1000) / 1000,
             mParPt: Math.round(geo.mParPt * 100) / 100, methode: geo.methode, confirme: geo.confirme, vacHash, airac,
             ...(geo.recalePiste ? { recalePiste: { nordM: Math.round(geo.recalePiste.nordM), estM: Math.round(geo.recalePiste.estM) } } : {}),
+            ...(geo.pisteVerifiee ? {} : { pisteVerifiee: false }),
         };
         bilan.calees++;
         if (!geo.confirme) bilan.nonConfirmees.push(code);
+        if (!geo.pisteVerifiee) bilan.nonVerifiees.push(code);
     } else {
         delete item.calage;
         bilan.echecs.push(code);
@@ -71,6 +73,8 @@ for (const code of codes) {
         const dLat = aj.nordM / 111320, dLon = aj.estM / (111320 * Math.cos((s0 + n0) / 2 * Math.PI / 180));
         item.calage.bounds = [[r6(s0 + dLat), r6(w0 + dLon)], [r6(n0 + dLat), r6(e0 + dLon)]];
         item.calage.ajustementM = { nordM: aj.nordM, estM: aj.estM };
+        delete item.calage.pisteVerifiee;
+        bilan.nonVerifiees = bilan.nonVerifiees.filter(c => c !== code);
     } else if (aj && aj.vacHash !== vacHash) {
         delete item.ajustementM;
         console.log(`  ${code} : carte VAC changée, ajustement manuel abandonné (à remesurer)`);
@@ -81,4 +85,5 @@ if (airac && !(donnees.airac >= airac)) donnees.airac = airac;
 fs.writeFileSync(path.join(ROOT, FICHIER), JSON.stringify(donnees, null, 2) + '\n');
 console.log(`Calage VAC : ${bilan.calees} calées, ${bilan.secours} par ancien calage, ${bilan.echecs.length} sans calage sur ${codes.length}`);
 if (bilan.nonConfirmees.length) console.log(`  non confirmées : ${bilan.nonConfirmees.join(' ')}`);
+if (bilan.nonVerifiees.length) console.log(`  piste non retrouvée sur les seuils SIA, signalées « calage approximatif » (${bilan.nonVerifiees.length}) : ${bilan.nonVerifiees.join(' ')}`);
 if (bilan.echecs.length) console.log(`  sans calage : ${bilan.echecs.join(' ')}`);

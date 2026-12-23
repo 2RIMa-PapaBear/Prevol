@@ -125,7 +125,8 @@
         "methode": "graduations",
         "confirme": true,
         "vacHash": "6c16c0e30cfdd5f0",
-        "airac": "2026-11-26"
+        "airac": "2026-11-26",
+        "pisteVerifiee": false
       }
     },
     "LFAD": {
@@ -498,7 +499,8 @@
         "methode": "peigne",
         "confirme": true,
         "vacHash": "970b1e7f84a775c9",
-        "airac": "2026-11-26"
+        "airac": "2026-11-26",
+        "pisteVerifiee": false
       }
     },
     "LFAG": {
@@ -759,7 +761,8 @@
         "methode": "graduations",
         "confirme": true,
         "vacHash": "4c3c0a04e4c6070a",
-        "airac": "2026-11-26"
+        "airac": "2026-11-26",
+        "pisteVerifiee": false
       }
     },
     "LFAT": {
@@ -805,7 +808,8 @@
         "methode": "graduations",
         "confirme": true,
         "vacHash": "07069240db989366",
-        "airac": "2026-11-26"
+        "airac": "2026-11-26",
+        "pisteVerifiee": false
       }
     },
     "LFAV": {
@@ -1035,7 +1039,8 @@
         "methode": "graduations",
         "confirme": true,
         "vacHash": "0da99ba8bec18c93",
-        "airac": "2026-11-26"
+        "airac": "2026-11-26",
+        "pisteVerifiee": false
       }
     },
     "LFBI": {
@@ -1647,7 +1652,8 @@
         "methode": "graduations",
         "confirme": true,
         "vacHash": "004c59ec2124282e",
-        "airac": "2026-11-26"
+        "airac": "2026-11-26",
+        "pisteVerifiee": false
       }
     },
     "LFCN": {
@@ -1820,12 +1826,12 @@
         "page": 1,
         "bounds": [
           [
-            46.939231,
-            -0.180842
+            46.938216,
+            -0.182158
           ],
           [
-            46.986634,
-            -0.131892
+            46.985619,
+            -0.133208
           ]
         ],
         "rotDeg": 0.017,
@@ -1833,7 +1839,16 @@
         "methode": "graduations",
         "confirme": true,
         "vacHash": "eb8701cac5f16058",
-        "airac": "2026-11-26"
+        "airac": "2026-11-26",
+        "ajustementM": {
+          "nordM": -113,
+          "estM": -100
+        }
+      },
+      "ajustementM": {
+        "nordM": -113,
+        "estM": -100,
+        "vacHash": "eb8701cac5f16058"
       }
     },
     "LFCU": {
@@ -2477,7 +2492,8 @@
         "methode": "graduations",
         "confirme": true,
         "vacHash": "a9c8a2e76475ea2c",
-        "airac": "2026-11-26"
+        "airac": "2026-11-26",
+        "pisteVerifiee": false
       }
     },
     "LFDY": {
@@ -2734,7 +2750,8 @@
         "methode": "graduations",
         "confirme": true,
         "vacHash": "bb1beaeb90921b6e",
-        "airac": "2026-11-26"
+        "airac": "2026-11-26",
+        "pisteVerifiee": false
       }
     },
     "LFEL": {
@@ -2803,7 +2820,8 @@
         "methode": "graduations",
         "confirme": false,
         "vacHash": "a6ada164cd4f4c9a",
-        "airac": "2026-11-26"
+        "airac": "2026-11-26",
+        "pisteVerifiee": false
       }
     },
     "LFEP": {
@@ -2918,7 +2936,8 @@
         "methode": "graduations",
         "confirme": true,
         "vacHash": "7deede5efd36937f",
-        "airac": "2026-11-26"
+        "airac": "2026-11-26",
+        "pisteVerifiee": false
       }
     },
     "LFEU": {
@@ -2991,7 +3010,8 @@
         "methode": "graduations",
         "confirme": true,
         "vacHash": "e9053eaa344fcd2d",
-        "airac": "2026-11-26"
+        "airac": "2026-11-26",
+        "pisteVerifiee": false
       }
     },
     "LFEX": {
@@ -3014,7 +3034,8 @@
         "methode": "graduations",
         "confirme": true,
         "vacHash": "e06511f83e55d7f9",
-        "airac": "2026-11-26"
+        "airac": "2026-11-26",
+        "pisteVerifiee": false
       }
     },
     "LFEY": {
@@ -3060,7 +3081,8 @@
         "methode": "graduations",
         "confirme": true,
         "vacHash": "1bf0cf516d40570a",
-        "airac": "2026-11-26"
+        "airac": "2026-11-26",
+        "pisteVerifiee": false
       }
     },
     "LFFB": {
@@ -3083,7 +3105,8 @@
         "methode": "graduations",
         "confirme": true,
         "vacHash": "ef5c1b975e7960af",
-        "airac": "2026-11-26"
+        "airac": "2026-11-26",
+        "pisteVerifiee": false
       }
     },
     "LFFC": {
@@ -3290,7 +3313,8 @@
         "methode": "graduations",
         "confirme": true,
         "vacHash": "8a47cbdf1e79cce9",
-        "airac": "2026-11-26"
+        "airac": "2026-11-26",
+        "pisteVerifiee": false
       }
     },
     "LFFN": {
@@ -3336,7 +3360,8 @@
         "methode": "graduations",
         "confirme": true,
         "vacHash": "790ef4560dc345ce",
-        "airac": "2026-11-26"
+        "airac": "2026-11-26",
+        "pisteVerifiee": false
       }
     },
     "LFFP": {
@@ -3785,7 +3810,8 @@
         "methode": "peigne",
         "confirme": true,
         "vacHash": "460c43ce05673c18",
-        "airac": "2026-11-26"
+        "airac": "2026-11-26",
+        "pisteVerifiee": false
       }
     },
     "LFGK": {
@@ -4414,7 +4440,8 @@
         "methode": "peigne",
         "confirme": true,
         "vacHash": "e8fb4b131e086739",
-        "airac": "2026-11-26"
+        "airac": "2026-11-26",
+        "pisteVerifiee": false
       }
     },
     "LFHO": {
@@ -4690,7 +4717,8 @@
         "methode": "graduations",
         "confirme": true,
         "vacHash": "eb2648e7fb45181f",
-        "airac": "2026-11-26"
+        "airac": "2026-11-26",
+        "pisteVerifiee": false
       }
     },
     "LFID": {
@@ -4828,7 +4856,8 @@
         "methode": "graduations",
         "confirme": true,
         "vacHash": "942fbf099b376061",
-        "airac": "2026-11-26"
+        "airac": "2026-11-26",
+        "pisteVerifiee": false
       }
     },
     "LFIM": {
@@ -4953,12 +4982,12 @@
         "page": 1,
         "bounds": [
           [
-            45.293206,
-            -1.208892
+            45.292442,
+            -1.208918
           ],
           [
-            45.458284,
-            -1.043271
+            45.45752,
+            -1.043297
           ]
         ],
         "rotDeg": -0.013,
@@ -4966,7 +4995,16 @@
         "methode": "graduations",
         "confirme": true,
         "vacHash": "5d177ae1e710fd19",
-        "airac": "2026-11-26"
+        "airac": "2026-11-26",
+        "ajustementM": {
+          "nordM": -85,
+          "estM": -2
+        }
+      },
+      "ajustementM": {
+        "nordM": -85,
+        "estM": -2,
+        "vacHash": "5d177ae1e710fd19"
       }
     },
     "LFIX": {
@@ -5353,11 +5391,11 @@
         "bounds": [
           [
             45.601944,
-            6.306211
+            6.305325
           ],
           [
             45.649307,
-            6.353941
+            6.353055
           ]
         ],
         "rotDeg": 0,
@@ -5365,7 +5403,16 @@
         "methode": "graduations",
         "confirme": true,
         "vacHash": "f6bafe18b82f8692",
-        "airac": "2026-11-26"
+        "airac": "2026-11-26",
+        "ajustementM": {
+          "nordM": 0,
+          "estM": -69
+        }
+      },
+      "ajustementM": {
+        "nordM": 0,
+        "estM": -69,
+        "vacHash": "f6bafe18b82f8692"
       }
     },
     "LFKB": {
@@ -5566,7 +5613,8 @@
         "methode": "graduations",
         "confirme": true,
         "vacHash": "d333d902b4a3c2ff",
-        "airac": "2026-11-26"
+        "airac": "2026-11-26",
+        "pisteVerifiee": false
       }
     },
     "LFKL": {
@@ -5622,12 +5670,12 @@
         "page": 1,
         "bounds": [
           [
-            41.637774,
-            8.865337
+            41.637711,
+            8.864604
           ],
           [
-            41.685309,
-            8.91018
+            41.685246,
+            8.909447
           ]
         ],
         "rotDeg": 0,
@@ -5635,7 +5683,16 @@
         "methode": "graduations",
         "confirme": true,
         "vacHash": "3090c69d173b31fe",
-        "airac": "2026-11-26"
+        "airac": "2026-11-26",
+        "ajustementM": {
+          "nordM": -7,
+          "estM": -61
+        }
+      },
+      "ajustementM": {
+        "nordM": -7,
+        "estM": -61,
+        "vacHash": "3090c69d173b31fe"
       }
     },
     "LFKP": {
@@ -5658,7 +5715,8 @@
         "methode": "graduations",
         "confirme": true,
         "vacHash": "f6ab880c5172ee4e",
-        "airac": "2026-11-26"
+        "airac": "2026-11-26",
+        "pisteVerifiee": false
       }
     },
     "LFKR": {
@@ -5915,7 +5973,8 @@
         "methode": "peigne",
         "confirme": true,
         "vacHash": "1753e4a087530178",
-        "airac": "2026-11-26"
+        "airac": "2026-11-26",
+        "pisteVerifiee": false
       }
     },
     "LFLL": {
@@ -6103,7 +6162,8 @@
         "methode": "graduations",
         "confirme": true,
         "vacHash": "e0853f1aea6958ef",
-        "airac": "2026-11-26"
+        "airac": "2026-11-26",
+        "pisteVerifiee": false
       }
     },
     "LFLT": {
@@ -6291,7 +6351,8 @@
         "methode": "graduations",
         "confirme": true,
         "vacHash": "dd87ab5fd5747424",
-        "airac": "2026-11-26"
+        "airac": "2026-11-26",
+        "pisteVerifiee": false
       }
     },
     "LFMC": {
@@ -6736,7 +6797,8 @@
         "methode": "graduations",
         "confirme": true,
         "vacHash": "f81bd7169869a656",
-        "airac": "2026-11-26"
+        "airac": "2026-11-26",
+        "pisteVerifiee": false
       }
     },
     "LFMY": {
@@ -6874,7 +6936,8 @@
         "methode": "graduations",
         "confirme": true,
         "vacHash": "265535b3cfd825d1",
-        "airac": "2026-11-26"
+        "airac": "2026-11-26",
+        "pisteVerifiee": false
       }
     },
     "LFNF": {
@@ -6897,7 +6960,8 @@
         "methode": "graduations",
         "confirme": true,
         "vacHash": "8da5c672bd1ed8a6",
-        "airac": "2026-11-26"
+        "airac": "2026-11-26",
+        "pisteVerifiee": false
       }
     },
     "LFNG": {
@@ -6920,7 +6984,8 @@
         "methode": "graduations",
         "confirme": true,
         "vacHash": "34b8559b264864b5",
-        "airac": "2026-11-26"
+        "airac": "2026-11-26",
+        "pisteVerifiee": false
       }
     },
     "LFNH": {
@@ -6966,7 +7031,8 @@
         "methode": "graduations",
         "confirme": true,
         "vacHash": "b71009dfecb27080",
-        "airac": "2026-11-26"
+        "airac": "2026-11-26",
+        "pisteVerifiee": false
       }
     },
     "LFNL": {
@@ -7058,7 +7124,8 @@
         "methode": "graduations",
         "confirme": true,
         "vacHash": "b77642744d776b1d",
-        "airac": "2026-11-26"
+        "airac": "2026-11-26",
+        "pisteVerifiee": false
       }
     },
     "LFNS": {
@@ -7081,7 +7148,8 @@
         "methode": "graduations",
         "confirme": true,
         "vacHash": "774abeba6b246d56",
-        "airac": "2026-11-26"
+        "airac": "2026-11-26",
+        "pisteVerifiee": false
       }
     },
     "LFNT": {
@@ -7121,7 +7189,8 @@
         "methode": "graduations",
         "confirme": true,
         "vacHash": "b8ba9856008a131e",
-        "airac": "2026-11-26"
+        "airac": "2026-11-26",
+        "pisteVerifiee": false
       }
     },
     "LFNU": {
@@ -7236,7 +7305,8 @@
         "methode": "graduations",
         "confirme": true,
         "vacHash": "40a3d8801e01d8ac",
-        "airac": "2026-11-26"
+        "airac": "2026-11-26",
+        "pisteVerifiee": false
       }
     },
     "LFOB": {
@@ -7384,12 +7454,12 @@
         "page": 1,
         "bounds": [
           [
-            50.120119,
-            1.804112
+            50.119176,
+            1.802654
           ],
           [
-            50.1676,
-            1.856327
+            50.166657,
+            1.854869
           ]
         ],
         "rotDeg": 0,
@@ -7397,7 +7467,16 @@
         "methode": "graduations",
         "confirme": true,
         "vacHash": "d10be936faab4aa9",
-        "airac": "2026-11-26"
+        "airac": "2026-11-26",
+        "ajustementM": {
+          "nordM": -105,
+          "estM": -104
+        }
+      },
+      "ajustementM": {
+        "nordM": -105,
+        "estM": -104,
+        "vacHash": "d10be936faab4aa9"
       }
     },
     "LFOJ": {
@@ -7735,7 +7814,8 @@
         "methode": "graduations",
         "confirme": true,
         "vacHash": "ddd821c851905a67",
-        "airac": "2026-11-26"
+        "airac": "2026-11-26",
+        "pisteVerifiee": false
       }
     },
     "LFOX": {
@@ -7758,7 +7838,8 @@
         "methode": "graduations",
         "confirme": true,
         "vacHash": "fe7ca768154fa9c2",
-        "airac": "2026-11-26"
+        "airac": "2026-11-26",
+        "pisteVerifiee": false
       }
     },
     "LFOY": {
@@ -7781,7 +7862,8 @@
         "methode": "graduations",
         "confirme": true,
         "vacHash": "80a5b112597089c3",
-        "airac": "2026-11-26"
+        "airac": "2026-11-26",
+        "pisteVerifiee": false
       }
     },
     "LFOZ": {
@@ -7896,7 +7978,8 @@
         "methode": "graduations",
         "confirme": true,
         "vacHash": "2bef6760a6ebdbb1",
-        "airac": "2026-11-26"
+        "airac": "2026-11-26",
+        "pisteVerifiee": false
       }
     },
     "LFPF": {
@@ -7965,7 +8048,8 @@
         "methode": "graduations",
         "confirme": true,
         "vacHash": "4d810d7e320ab991",
-        "airac": "2026-11-26"
+        "airac": "2026-11-26",
+        "pisteVerifiee": false
       }
     },
     "LFPK": {
@@ -8505,7 +8589,8 @@
         "methode": "graduations",
         "confirme": true,
         "vacHash": "336b948db09aa47f",
-        "airac": "2026-11-26"
+        "airac": "2026-11-26",
+        "pisteVerifiee": false
       }
     },
     "LFQM": {
@@ -8597,7 +8682,8 @@
         "methode": "graduations",
         "confirme": true,
         "vacHash": "7be40b8ad9ac3859",
-        "airac": "2026-11-26"
+        "airac": "2026-11-26",
+        "pisteVerifiee": false
       }
     },
     "LFQQ": {
@@ -8666,7 +8752,8 @@
         "methode": "graduations",
         "confirme": true,
         "vacHash": "f99df288f4c0d23c",
-        "airac": "2026-11-26"
+        "airac": "2026-11-26",
+        "pisteVerifiee": false
       }
     },
     "LFQW": {
@@ -8689,7 +8776,8 @@
         "methode": "graduations",
         "confirme": true,
         "vacHash": "d2fe44e582adef5f",
-        "airac": "2026-11-26"
+        "airac": "2026-11-26",
+        "pisteVerifiee": false
       }
     },
     "LFQX": {
@@ -8735,7 +8823,8 @@
         "methode": "graduations",
         "confirme": true,
         "vacHash": "9f2c57d5023c2a85",
-        "airac": "2026-11-26"
+        "airac": "2026-11-26",
+        "pisteVerifiee": false
       }
     },
     "LFQZ": {
@@ -8781,7 +8870,8 @@
         "methode": "graduations",
         "confirme": true,
         "vacHash": "1fff1a0504dc4e00",
-        "airac": "2026-11-26"
+        "airac": "2026-11-26",
+        "pisteVerifiee": false
       }
     },
     "LFRD": {
@@ -8943,7 +9033,8 @@
         "methode": "graduations",
         "confirme": true,
         "vacHash": "45fbf11062732902",
-        "airac": "2026-11-26"
+        "airac": "2026-11-26",
+        "pisteVerifiee": false
       }
     },
     "LFRK": {
@@ -8990,7 +9081,8 @@
         "methode": "graduations",
         "confirme": true,
         "vacHash": "7e6af2e0dd0b0e48",
-        "airac": "2026-11-26"
+        "airac": "2026-11-26",
+        "pisteVerifiee": false
       }
     },
     "LFRM": {
@@ -9036,7 +9128,8 @@
         "methode": "graduations",
         "confirme": true,
         "vacHash": "8b288bf25ac03920",
-        "airac": "2026-11-26"
+        "airac": "2026-11-26",
+        "pisteVerifiee": false
       }
     },
     "LFRP": {
@@ -9151,7 +9244,8 @@
         "methode": "graduations",
         "confirme": true,
         "vacHash": "8df728db0a67d5ee",
-        "airac": "2026-11-26"
+        "airac": "2026-11-26",
+        "pisteVerifiee": false
       }
     },
     "LFSA": {
@@ -9289,7 +9383,8 @@
         "methode": "graduations",
         "confirme": true,
         "vacHash": "9e256d679b1b3178",
-        "airac": "2026-11-26"
+        "airac": "2026-11-26",
+        "pisteVerifiee": false
       }
     },
     "LFSJ": {
@@ -9335,7 +9430,8 @@
         "methode": "graduations",
         "confirme": true,
         "vacHash": "ce2e96fcb606ffee",
-        "airac": "2026-11-26"
+        "airac": "2026-11-26",
+        "pisteVerifiee": false
       }
     },
     "LFSL": {
@@ -9519,7 +9615,8 @@
         "methode": "graduations",
         "confirme": true,
         "vacHash": "796cbf46f800bbfe",
-        "airac": "2026-11-26"
+        "airac": "2026-11-26",
+        "pisteVerifiee": false
       }
     },
     "LFSW": {
@@ -9542,7 +9639,8 @@
         "methode": "graduations",
         "confirme": true,
         "vacHash": "72375f9ecf2b7b4e",
-        "airac": "2026-11-26"
+        "airac": "2026-11-26",
+        "pisteVerifiee": false
       }
     },
     "LFTA": {
@@ -9657,7 +9755,8 @@
         "methode": "graduations",
         "confirme": true,
         "vacHash": "3732a377b3f9708a",
-        "airac": "2026-11-26"
+        "airac": "2026-11-26",
+        "pisteVerifiee": false
       }
     },
     "LFTP": {
@@ -9680,7 +9779,8 @@
         "methode": "graduations",
         "confirme": true,
         "vacHash": "5001b2233cf5ddb8",
-        "airac": "2026-11-26"
+        "airac": "2026-11-26",
+        "pisteVerifiee": false
       }
     },
     "LFTQ": {
@@ -9703,7 +9803,8 @@
         "methode": "graduations",
         "confirme": true,
         "vacHash": "6900a9a41133387b",
-        "airac": "2026-11-26"
+        "airac": "2026-11-26",
+        "pisteVerifiee": false
       }
     },
     "LFTW": {
@@ -9749,7 +9850,8 @@
         "methode": "graduations",
         "confirme": true,
         "vacHash": "787f6e3651abcbc1",
-        "airac": "2026-11-26"
+        "airac": "2026-11-26",
+        "pisteVerifiee": false
       }
     },
     "LFXA": {
@@ -9922,7 +10024,8 @@
         "methode": "peigne",
         "confirme": true,
         "vacHash": "d295f4f47df94414",
-        "airac": "2026-11-26"
+        "airac": "2026-11-26",
+        "pisteVerifiee": false
       }
     },
     "LFHB": {
@@ -9945,7 +10048,8 @@
         "methode": "peigne",
         "confirme": true,
         "vacHash": "450e9cddebea0a81",
-        "airac": "2026-11-26"
+        "airac": "2026-11-26",
+        "pisteVerifiee": false
       }
     },
     "LFJU": {
@@ -10037,7 +10141,8 @@
         "methode": "graduations",
         "confirme": true,
         "vacHash": "f418810d5e29dc84",
-        "airac": "2026-11-26"
+        "airac": "2026-11-26",
+        "pisteVerifiee": false
       }
     },
     "EBST": {

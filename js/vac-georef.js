@@ -777,6 +777,30 @@ export function decalagePiste(r, d, pistes) {
 }
 
 export const SEUIL_RECALE_PISTE_M = 50;
+
+// Contrôle du calage : un tracé de même cap (à 1,5°) et de même longueur (à 5 %) qu'une piste, posé sur ses
+// seuils SIA. Plus large que decalagePiste : un bord de piste suffit (simple trait, à une demi-largeur de
+// l'axe), car il s'agit de vérifier, pas de déplacer. Le symbole ARP ne suffit pas : à LFCT il est au bon
+// endroit alors que la piste est dessinée à 151 m.
+export function pisteSurSeuils(r, d, pistes) {
+    const cs = Math.cos((r.versLatLon(d.W / 2, d.H / 2)[0]) * RAD);
+    const axes = [...barreaux(d.formes).map(b => ({ a: b.A, b: b.B, bord: false })),
+        ...d.segs.map(s => ({ a: [s[0], s[1]], b: [s[2], s[3]], bord: true }))]
+        .map(t => ({ A: r.versLatLon(...t.a), B: r.versLatLon(...t.b), bord: t.bord }));
+    return (pistes || []).filter(p => [p.t1?.lat, p.t1?.lon, p.t2?.lat, p.t2?.lon].every(Number.isFinite)).some(p => {
+        const lenM = Math.hypot((p.t2.lat - p.t1.lat) * M_PAR_DEG, (p.t2.lon - p.t1.lon) * M_PAR_DEG * cs);
+        const capP = Math.atan2((p.t2.lon - p.t1.lon) * cs, p.t2.lat - p.t1.lat);
+        return axes.some(({ A, B, bord }) => {
+            const L = Math.hypot((B[0] - A[0]) * M_PAR_DEG, (B[1] - A[1]) * M_PAR_DEG * cs);
+            if (Math.abs(L / lenM - 1) > 0.05) return false;
+            const dc = Math.abs(Math.atan2((B[1] - A[1]) * cs, B[0] - A[0]) - capP) / RAD % 180;
+            if (Math.min(dc, 180 - dc) > 1.5) return false;
+            const dN = (p.t1.lat + p.t2.lat - A[0] - B[0]) / 2 * M_PAR_DEG;
+            const dE = (p.t1.lon + p.t2.lon - A[1] - B[1]) / 2 * M_PAR_DEG * cs;
+            return Math.hypot(dN, dE) <= SEUIL_RECALE_PISTE_M + (bord ? (p.wid || 0) / 2 : 0);
+        });
+    });
+}
 export const MAX_RECALE_PISTE_M = 400;
 
 export async function georeferencerVac(pdf, OPS, arp, pistes = [], vrps = [], { surPiste = 'auto' } = {}) {
@@ -839,6 +863,8 @@ export async function georeferencerVac(pdf, OPS, arp, pistes = [], vrps = [], { 
     // au-delà, c'est un autre rectangle pris pour la piste (LFPH, LFFN, LFCZ). true l'impose, false l'interdit.
     let recalePiste = surPiste ? decalagePiste(r, d, pistes) : null;
     if (surPiste === 'auto' && !(recalePiste?.ecartM > SEUIL_RECALE_PISTE_M && recalePiste.ecartM <= MAX_RECALE_PISTE_M)) recalePiste = null;
+    // false : aucune piste dessinée retrouvée sur les seuils SIA, le calage est signalé approximatif.
+    const pisteVerifiee = !!(recalePiste || r.parPiste || r.parCroixPiste) || pisteSurSeuils(r, d, pistes);
     if (recalePiste) {
         centre[0] += recalePiste.nordM / M_PAR_DEG;
         centre[1] += recalePiste.estM / (M_PAR_DEG * Math.cos(centre[0] * RAD));
@@ -861,6 +887,7 @@ export async function georeferencerVac(pdf, OPS, arp, pistes = [], vrps = [], { 
         pageAtt: att,
         preuves: r.preuves,
         recalePiste,
+        pisteVerifiee,
         bounds: [[centre[0] - demiLat, centre[1] - demiLon], [centre[0] + demiLat, centre[1] + demiLon]],
     };
 }

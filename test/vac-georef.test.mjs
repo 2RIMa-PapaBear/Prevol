@@ -201,6 +201,35 @@ test('LFOX : carte au 1/150 000 confirmée par son cercle ARP à 44 m', async ()
     ok(g.ecartSymboleM < 60, `cercle ARP à ${g.ecartSymboleM} m`);
 });
 
+test('Piste dessinée non reconnue sur les seuils SIA : calage signalé comme non vérifié', async () => {
+    // LFOI : piste de 1 253 m dessinée dans un barreau de 1 606 m en partie masqué, à 147 m de la piste réelle.
+    // LFCT : symbole ARP au bon endroit, mais bande dessinée à 151 m. Le symbole ne suffit donc pas.
+    for (const [icao, attendu] of [['LFOI', false], ['LFCT', false], ['LFAC', true], ['LFAR', true]]) {
+        const pdf = await ouvrir(icao);
+        const g = await georeferencerVac(pdf, pdfjs.OPS, AF[icao], RW[icao], vrpPres(AF[icao]));
+        await pdf.destroy();
+        equal(g.pisteVerifiee, attendu, icao);
+    }
+});
+
+test('LFOI, LFCT, LFKA, LFIV, LFKO : piste dessinée posée sur les seuils SIA', () => {
+    const items = JSON.parse(readFileSync(new URL('../data/vac-circuits.json', import.meta.url), 'utf8')).items;
+    // Milieu de la piste principale sur la page, en points PDF (relevé sur le tracé de la carte), format A5.
+    const MILIEUX = { LFOI: [235.4, 290.2], LFCT: [247.6, 313.3], LFKA: [206.3, 289.3], LFIV: [232.5, 280.4], LFKO: [235.4, 308.8] };
+    for (const [icao, [x, y]] of Object.entries(MILIEUX)) {
+        const [[s, w], [n, e]] = items[icao].calage.bounds;
+        const p = RW[icao].find(r => r.main) || RW[icao][0];
+        const d = distM([n - y / 595.276 * (n - s), w + x / 419.528 * (e - w)], [(p.t1.lat + p.t2.lat) / 2, (p.t1.lon + p.t2.lon) / 2]);
+        ok(d < 20, `${icao} : piste dessinée à ${Math.round(d)} m`);
+        ok(items[icao].calage.pisteVerifiee !== false, `${icao} : vérifié`);
+    }
+});
+
+test('LFLS, LFMX, LFCM : piste et fond de carte discordants, calage signalé approximatif', () => {
+    const items = JSON.parse(readFileSync(new URL('../data/vac-circuits.json', import.meta.url), 'utf8')).items;
+    for (const icao of ['LFLS', 'LFMX', 'LFCM']) equal(items[icao].calage.pisteVerifiee, false, icao);
+});
+
 test('data/vac-circuits.json : chaque calage enregistré correspond au PDF VAC présent (npm run vac-georef, npm run vac-georef-be)', async () => {
     const { createHash } = await import('node:crypto');
     const items = JSON.parse(readFileSync(new URL('../data/vac-circuits.json', import.meta.url), 'utf8')).items;

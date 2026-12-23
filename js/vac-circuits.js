@@ -90,7 +90,7 @@ async function _empreinte(bytes) {
 async function _calageEnregistre(code, bytes, cle) {
     const c = (await getCircuitsFor(code))?.[cle];
     if (!c?.bounds || !c.vacHash || c.vacHash !== await _empreinte(bytes)) return null;
-    return { page: c.page || 1, bounds: c.bounds, rotDeg: c.rotDeg || 0, confirme: c.confirme !== false };
+    return { page: c.page || 1, bounds: c.bounds, rotDeg: c.rotDeg || 0, confirme: c.confirme !== false, pisteVerifiee: c.pisteVerifiee !== false };
 }
 
 // Rectangle d'une page tournée d'un nombre impair de quarts de tour autour de son centre : hauteur et largeur
@@ -172,8 +172,9 @@ function _calqueVac(icao, arpRepli) {
             await page.render({ canvasContext: c2, viewport: vp }).promise;
             const blob = await new Promise(res => cv.toBlob(res, 'image/png'));
             if (!blob) return null;
-            // Calage non confirmé et sans calage de secours : la page est posée, mais signalée (audit du 06/12/2026).
-            return { url: URL.createObjectURL(blob), bounds: geo.bounds, rotDeg: geo.rotDeg, page: geo.page, marges: _margesLaterales(c2, cv.width, cv.height), approx: geo.confirme === false };
+            // Calage non confirmé et sans calage de secours, ou piste dessinée non retrouvée sur les seuils SIA
+            // (LFOI, 23/12/2026 : 147 m d'écart sans alerte) : la page est posée, mais signalée.
+            return { url: URL.createObjectURL(blob), bounds: geo.bounds, rotDeg: geo.rotDeg, page: geo.page, marges: _margesLaterales(c2, cv.width, cv.height), approx: geo.confirme === false || geo.pisteVerifiee === false };
         } finally { pdf.destroy?.(); }
     })().catch(e => { console.info('Carte VAC : positionnement impossible —', e?.message || e); return null; });
     p.then(r => { if (!r) _vacCalques.delete(code); });
