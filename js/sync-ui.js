@@ -42,6 +42,8 @@ const lireCode = () => { try { return localStorage.getItem(LS_CODE); } catch { r
 const lireEtat = () => { try { return JSON.parse(localStorage.getItem(LS_ETAT)) || null; } catch { return null; } };
 const ecrireEtat = (e) => { try { e ? localStorage.setItem(LS_ETAT, JSON.stringify(e)) : localStorage.removeItem(LS_ETAT); } catch { } };
 
+const erreurDebit = (r) => t(r.json?.erreur === 'plafond du jour' ? 'syncErrJour' : 'syncErrDebit');
+
 async function appel(methode, id, corps, suite = '') {
     const url = methode === 'POST' ? URL_SERVEUR : `${URL_SERVEUR}?id=${id}${suite}`;
     const res = await fetch(url, {
@@ -84,7 +86,7 @@ async function _synchroniser(choix, essai = 1) {
         try { donneesServeur = (await dechiffrer(code, lu.json.blob)).donnees || {}; }
         catch { return { action: 'erreur', erreur: t('syncErrBloc') }; }
     } else if (lu.status !== 404) {
-        return { action: 'erreur', erreur: lu.status === 429 ? t('syncErrDebit') : t('syncErrServeur') };
+        return { action: 'erreur', erreur: lu.status === 429 ? erreurDebit(lu) : t('syncErrServeur') };
     }
     const empServeur = donneesServeur ? empreinte(donneesServeur) : null;
     let action = decider({ etat: lireEtat(), empreinteLocale: empLocale, revServeur, empreinteServeur: empServeur });
@@ -113,7 +115,7 @@ async function _synchroniser(choix, essai = 1) {
     const env = await appel('POST', id, { id, rev: revServeur, blob });
     if (env.status === 409 && essai < 2) return _synchroniser(choix, essai + 1);
     if (env.status !== 200) {
-        return { action: 'erreur', erreur: env.status === 413 ? t('syncErrTaille') : env.status === 429 ? t('syncErrDebit') : t('syncErrServeur') };
+        return { action: 'erreur', erreur: env.status === 413 ? t('syncErrTaille') : env.status === 429 ? erreurDebit(env) : t('syncErrServeur') };
     }
     ecrireEtat({ rev: env.json.rev, empreinte: empLocale, date: maintenant });
     return { action };

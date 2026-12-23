@@ -66,7 +66,7 @@
             <tr><th>What the server keeps</th><th>What it cannot know</th></tr>
             <tr><td>An encrypted block for your settings and one per flight (64 KB at most each), a version number and the dates they were sent and last used, stored under the hash of an identifier derived from the code</td>
                 <td>The content of the blocks, your code, your name or your e-mail address (none is asked for)</td></tr>
-            <tr><td>The hash of your IP address, to limit the number of requests per minute. It is erased at the first request received once the minute is over, from you or another pilot</td>
+            <tr><td>The hash of your IP address, to limit the number of requests per minute and per day. The one for the minute is erased at the first request received once the minute is over, the one for the day at the first request received after midnight (UTC), from you or another pilot</td>
                 <td>Who you are: the address is kept neither in plain form nor with your blocks</td></tr>
         </table>
         <p>Your blocks are erased at your request ("Delete from the server") or after 400 days without use. If the database is full, this drops to 180 days, and to 30 days for a code that was never used again. Without your code, neither the publisher nor anyone else can read this data, find it or link it to you; this is also why a lost code cannot be recovered.</p>

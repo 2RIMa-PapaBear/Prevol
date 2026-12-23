@@ -3,6 +3,7 @@ import { reseauClient } from './reseau.mjs';
 
 export const TAILLE_MAX = 65536;
 export const REQ_PAR_MINUTE = 30;
+export const REQ_PAR_JOUR = 1000;
 export const OUBLI_JOURS = 400;
 export const BLOCS_MAX = 5000;
 export const PURGE_ABANDON_JOURS = 30;
@@ -104,11 +105,19 @@ function verifier(methode, q, entree) {
     return id;
 }
 
-async function limiterDebit(db, reseau, minute) {
+async function limiterDebit(db, reseau, reseauJour, minute) {
+    const finDuJour = (Math.floor(minute / 1440) + 1) * 1440;
     const { results } = await db.prepare(
-        'INSERT INTO debit (ip, minute, n) VALUES (?1, ?2, 1) ON CONFLICT(ip, minute) DO UPDATE SET n = n + 1 WHERE debit.n < ?3 RETURNING n',
-    ).bind(reseau, minute, REQ_PAR_MINUTE).all();
-    if (!results.length) repondre(429, { erreur: 'trop de requêtes' });
+        `INSERT INTO debit (ip, minute, n) SELECT ?1, ?2, 1
+         WHERE COALESCE((SELECT n FROM debit WHERE ip = ?4 AND minute = ?5), 0) < ?6
+         ON CONFLICT(ip, minute) DO UPDATE SET n = n + 1 WHERE debit.n < ?3 RETURNING n`,
+    ).bind(reseau, minute, REQ_PAR_MINUTE, reseauJour, finDuJour, REQ_PAR_JOUR).all();
+    if (!results.length) {
+        const duJour = await db.prepare('SELECT n FROM debit WHERE ip = ? AND minute = ?').bind(reseauJour, finDuJour).first('n');
+        repondre(429, { erreur: Number(duJour) >= REQ_PAR_JOUR ? 'plafond du jour' : 'trop de requêtes' });
+    }
+    await db.prepare('INSERT INTO debit (ip, minute, n) VALUES (?1, ?2, 1) ON CONFLICT(ip, minute) DO UPDATE SET n = n + 1')
+        .bind(reseauJour, finDuJour).run();
     if (Number(results[0].n) === 1) await db.prepare('DELETE FROM debit WHERE minute < ?').bind(minute).run();
 }
 
@@ -132,9 +141,11 @@ async function traiter(request, db, maintenant, aleatoire) {
     const methode = request.method;
     const entree = methode === 'POST' ? await lireCorps(request) : {};
     const id = verifier(methode, q, entree);
-    const reseau = await sha256Hex('prevol-sync|' + reseauClient(request.headers.get('CF-Connecting-IP')));
+    const client = reseauClient(request.headers.get('CF-Connecting-IP'));
+    const reseau = await sha256Hex('prevol-sync|' + client);
+    const reseauJour = await sha256Hex('prevol-sync|jour|' + client);
     const compter = async () => {
-        await limiterDebit(db, reseau, Math.floor(t / 60));
+        await limiterDebit(db, reseau, reseauJour, Math.floor(t / 60));
         if (aleatoire() < 1 / 50) await purger(db, t);
     };
     await (methode === 'GET' ? compter().catch(sansBloquer) : compter());

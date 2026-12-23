@@ -4,7 +4,7 @@ import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import * as serveurSync from '../serveur/sync.mjs';
-import { traiterSync, BLOCS_MAX, VOLS_PAR_PILOTE, REQ_PAR_MINUTE, OUBLI_JOURS, PURGE_INACTIF_JOURS, PURGE_ABANDON_JOURS, TAILLE_MAX, TAILLE_VOL } from '../serveur/sync.mjs';
+import { traiterSync, BLOCS_MAX, VOLS_PAR_PILOTE, REQ_PAR_MINUTE, REQ_PAR_JOUR, OUBLI_JOURS, PURGE_INACTIF_JOURS, PURGE_ABANDON_JOURS, TAILLE_MAX, TAILLE_VOL } from '../serveur/sync.mjs';
 import { onRequest } from '../functions/sync/[[chemin]].js';
 import { versSql, sqlVersBase, retirerAdresses } from '../scripts/sync-vers-d1.mjs';
 import os from 'node:os';
@@ -132,9 +132,50 @@ test('sync : une fois la limite atteinte, les requêtes refusées n’écrivent 
     const avant = ecritures(db);
     for (let i = 0; i < 50; i++) assert.equal((await c.get(`?id=${ID}`)).code, 429);
     assert.equal(ecritures(db), avant);
-    assert.equal(db.sql.prepare('SELECT COUNT(*) AS n FROM debit').get().n, 1);
+    const parMinute = () => db.sql.prepare('SELECT COUNT(*) AS n FROM debit WHERE minute <= 30000001').get().n;
+    assert.equal(parMinute(), 1);
     assert.equal((await client(db, { t: 1_800_000_000 + 60, adresse: '192.0.2.10' }).get(`?id=${ID}`)).code, 404);
-    assert.equal(db.sql.prepare('SELECT COUNT(*) AS n FROM debit').get().n, 1, 'l’empreinte de la minute précédente est effacée');
+    assert.equal(parMinute(), 1, 'l’empreinte de la minute précédente est effacée');
+});
+
+const MINUIT = Math.floor(1_800_000_000 / 86400) * 86400;
+async function epuiserJour(db, adresse) {
+    for (let i = 0; i < REQ_PAR_JOUR; i++) {
+        const t = MINUIT + 60 * Math.floor(i / REQ_PAR_MINUTE);
+        assert.equal((await client(db, { t, adresse }).get(`?id=${ID}`)).code, 404, `demande ${i + 1}`);
+    }
+    return MINUIT + 60 * Math.ceil(REQ_PAR_JOUR / REQ_PAR_MINUTE);
+}
+
+test('Audit 23/12, C-04 : plafond quotidien par réseau, les demandes en trop n’écrivent plus rien', async () => {
+    const db = baseD1();
+    const apres = await epuiserJour(db, '192.0.2.20');
+    const avant = ecritures(db);
+    for (let i = 0; i < 90; i++) {
+        const refus = await client(db, { t: apres + 60 * i, adresse: '192.0.2.20' }).get(`?id=${ID}`);
+        assert.deepEqual([refus.code, refus.corps.erreur], [429, 'plafond du jour']);
+    }
+    assert.equal((await client(db, { t: apres, adresse: '192.0.2.20' }).post({ id: ID, rev: 0, blob: 'QUJD' })).code, 429);
+    assert.equal(ecritures(db), avant);
+    assert.equal(db.sql.prepare('SELECT COUNT(*) AS n FROM blocs').get().n, 0);
+    assert.equal((await client(db, { t: apres, adresse: '192.0.2.21' }).get(`?id=${ID}`)).code, 404, 'un autre réseau n’est pas touché');
+});
+
+test('Audit 23/12, C-04 : le plafond repart à zéro à minuit UTC et l’empreinte du jour est effacée', async () => {
+    const db = baseD1();
+    await epuiserJour(db, '192.0.2.22');
+    assert.equal((await client(db, { t: MINUIT + 86399, adresse: '192.0.2.22' }).get(`?id=${ID}`)).code, 429);
+    assert.equal((await client(db, { t: MINUIT + 86400, adresse: '192.0.2.22' }).get(`?id=${ID}`)).code, 404);
+    assert.equal((await client(db, { t: MINUIT + 86460, adresse: '192.0.2.23' }).get(`?id=${ID}`)).code, 404);
+    assert.equal(db.sql.prepare('SELECT COUNT(*) AS n FROM debit WHERE minute <= ?').get((MINUIT + 86400) / 60).n, 0);
+});
+
+test('Audit 23/12, C-04 : dépasser la limite par minute ne consomme pas le plafond du jour', async () => {
+    const db = baseD1();
+    for (let i = 0; i < REQ_PAR_JOUR + 50; i++) await client(db, { t: MINUIT, adresse: '192.0.2.24' }).get(`?id=${ID}`);
+    const refus = await client(db, { t: MINUIT, adresse: '192.0.2.24' }).get(`?id=${ID}`);
+    assert.deepEqual([refus.code, refus.corps.erreur], [429, 'trop de requêtes']);
+    assert.equal((await client(db, { t: MINUIT + 60, adresse: '192.0.2.24' }).get(`?id=${ID}`)).code, 404);
 });
 
 test('sync : un corps trop gros est abandonné en cours de lecture, même sans taille annoncée', async () => {
@@ -351,9 +392,9 @@ test('Audit 23/12, C-17 : la page de confidentialité cite les durées et les li
     const ko = TAILLE_MAX / 1024;
     const attendus = {
         'confidentialite.html': [`${ko} Ko au plus chacun`, `${OUBLI_JOURS} jours sans utilisation`, `à ${PURGE_INACTIF_JOURS} jours, et à ${PURGE_ABANDON_JOURS} jours pour un code`,
-            `vos ${vols} derniers vols`, `garde les copies ${copies} jours`],
+            `vos ${vols} derniers vols`, `garde les copies ${copies} jours`, 'par minute et par jour', 'après minuit (heure UTC)'],
         'en/confidentialite.html': [`${ko} KB at most each`, `${OUBLI_JOURS} days without use`, `to ${PURGE_INACTIF_JOURS} days, and to ${PURGE_ABANDON_JOURS} days for a code`,
-            `your last ${vols} flights`, `keeps the copies for ${copies} days`],
+            `your last ${vols} flights`, `keeps the copies for ${copies} days`, 'per minute and per day', 'after midnight (UTC)'],
     };
     for (const [page, phrases] of Object.entries(attendus)) {
         const texte = lire(page).replace(/<[^>]+>/g, '').replace(/\s+/g, ' ');

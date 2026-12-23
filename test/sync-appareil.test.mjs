@@ -86,3 +86,16 @@ test('témoin : une vraie modification venue d’un autre appareil est reçue', 
 test('les textes du serveur vide existent en français et en anglais', () => {
     for (const k of ['syncAbsent', 'syncRenvoyer', 'syncDesactiver']) for (const l of ['fr', 'en']) assert.ok(I18N[l][k], `${l}.${k}`);
 });
+
+test('Audit 23/12, C-04 : plafond du jour atteint, le message le dit et l’appareil garde ses données', async () => {
+    const normal = globalThis.fetch;
+    try {
+        for (const [erreur, cle] of [['plafond du jour', 'syncErrJour'], ['trop de requêtes', 'syncErrDebit']]) {
+            globalThis.fetch = async () => json(429, { erreur });
+            const r = await synchroniser();
+            assert.deepEqual([r.action, r.erreur], ['erreur', I18N.fr[cle]]);
+            assert.ok(I18N.en[cle]);
+        }
+        assert.equal(localStorage.getItem('ac-fleet'), AVION);
+    } finally { globalThis.fetch = normal; }
+});
