@@ -71,7 +71,7 @@ export function cableTraces(c = PLANEUR_COULEUR) {
         + ' M18.4 15.5 L18.4 24.5 L20.6 24.5 Q22.8 24.3 22.8 22.2 Q22.8 20 20.6 19.8 L18.4 19.8 M20.6 19.8 Q22.3 19.6 22.3 17.6 Q22.3 15.7 20.6 15.5 L18.4 15.5'
         + ' M25 15.5 L25 24.5 L28.6 24.5'
         + ' M34.6 15.5 L30.6 15.5 L30.6 24.5 L34.6 24.5 M30.6 19.8 L34 19.8';
-    return `<circle cx="20" cy="20" r="18.4" fill="none" stroke="${c}" stroke-width="2.4"/>`
+    return `<circle cx="20" cy="20" r="18.4" fill="#ffffff"/><circle cx="20" cy="20" r="18.4" fill="none" stroke="${c}" stroke-width="2.4"/>`
         + `<path d="${lettres}" fill="none" stroke="${c}" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>`;
 }
 export const treuilHorsPlaneur = (site) => Array.isArray(site?.act) && site.act.length > 0;

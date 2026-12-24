@@ -7,6 +7,8 @@ import { cableEnClair, cableTraces, cableTaille, treuilHorsPlaneur } from '../js
 import { ACTIVITES_SYMBOLES, ACTIVITES_ORDRE, symboleActivite, activiteCable, placerActivites } from '../js/activites-symboles.js';
 import { collectActivites } from '../js/flight-map-collect.js';
 import { _expandFileItem, _geometryToLatLngs } from '../js/airspaces.js';
+import { computeMapBounds, drawFlightMapPage } from '../js/flight-map-pdf.js';
+import { svgElements } from '../js/pdf-svg.js';
 import { computeRouteAirspaces } from '../js/airspace-profile.js';
 import { zoneFaibleSuperficie } from '../js/rdp-etiquettes.js';
 
@@ -46,6 +48,28 @@ test('sur le PDF, un treuillage de planeurs garde sa mention CABLE', async () =>
     const b = 0.02;
     const pdf = await collectActivites({ minLat: p.lat - b, maxLat: p.lat + b, minLon: p.lon - b, maxLon: p.lon + b }, new Set(['planeur']));
     assert.equal(activiteCable('planeur', pdf.find((a) => a.site.ref === p.ref).site), true);
+});
+
+test('Complément VFR 2/2026 [R191] : fond blanc sous le mot CABLE, le nom des communes ne passe plus à travers', () => {
+    const [fond, contour, lettres] = svgElements(cableTraces('#123456'));
+    assert.deepEqual(fond.fill, [255, 255, 255]);
+    assert.ok(!contour.fill && contour.stroke && !lettres.fill && lettres.stroke);
+});
+
+test('Complément VFR 2/2026 [R191] : sur le PDF, le symbole et son numéro passent par-dessus le trait de route', async () => {
+    globalThis.self ??= globalThis;
+    const module = await import('../vendor/jspdf.umd.min.js');
+    const jsPDF = module.default?.jsPDF || globalThis.jspdf?.jsPDF;
+    const doc = new jsPDF({ unit: 'pt', format: 'a4' });
+    const route = [{ code: 'ZZRA', lat: 47, lon: 1, role: 'dep' }, { code: 'ZZRB', lat: 47.4, lon: 1.6, role: 'dest' }];
+    const journal = [];
+    const texte = doc.text, cercle = doc.circle;
+    doc.text = function (t, ...r) { journal.push(String(t)); return texte.call(this, t, ...r); };
+    doc.circle = function (...r) { journal.push('cercle de route'); return cercle.apply(this, r); };
+    const activites = [{ kind: 'planeur', site: { ref: '902', lat: 47.2, lon: 1.3, act: ['vol libre'] } }];
+    drawFlightMapPage(doc, { isFr: true, routeLabel: 'TEST', bounds: computeMapBounds(route), tiles: null, route, alternates: [], zones: [], activites });
+    assert.ok(journal.includes('902') && journal.includes('cercle de route'));
+    assert.ok(journal.indexOf('902') > journal.indexOf('cercle de route'));
 });
 
 test('activité d’un treuillage lue dans les remarques SIA', () => {

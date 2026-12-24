@@ -370,45 +370,58 @@ function _activitesPdf(doc, activites, xy, area, occupes) {
     }
     const places = placerActivites(ent, { k: K, occupes });
     const boites = [];
+    const dessins = [];
     ent.forEach((e, i) => {
         const p = places[i];
-        const { vb, traces } = ACTIVITES_SYMBOLES[e.kind];
         const ox = e.x + p.left, oy = e.y + p.top;
-        const couleur = couleurActivite(e.kind, e.site);
-        dessinerSvgPdf(doc, traces(couleur), ox, oy, p.h / vb.h, vb);
         const ref = String(e.site.ref ?? '');
         const dedans = ref ? referenceDedans(e.kind, ref, { left: ox, top: oy, w: p.w, h: p.h }, e.ref) : null;
+        let numero = null;
+        if (ref && !dedans) {
+            doc.setFont('helvetica', 'normal');
+            doc.setFontSize(e.ref);
+            const tw = doc.getTextWidth(ref);
+            numero = { x: p.refG ? ox - K - tw : ox + p.w + K, y: oy - 0.45 * e.ref, w: tw, h: e.ref };
+            boites.push(numero);
+        }
+        const cable = activiteCable(e.kind, e.site) ? e.ref * 0.8 : 0;
+        if (cable) {
+            doc.setFont('helvetica', 'italic');
+            doc.setFontSize(cable);
+            const w = doc.getTextWidth('CABLE');
+            boites.push({ x: ox + p.w / 2 - w / 2, y: oy + p.h, w, h: cable });
+        }
+        boites.push({ x: ox, y: oy, w: p.w, h: p.h });
+        dessins.push({ e, p, ox, oy, ref, dedans, numero, cable });
+    });
+    const dessiner = () => dessins.forEach(({ e, p, ox, oy, ref, dedans, numero, cable }) => {
+        const { vb, traces } = ACTIVITES_SYMBOLES[e.kind];
+        const couleur = couleurActivite(e.kind, e.site);
+        dessinerSvgPdf(doc, traces(couleur), ox, oy, p.h / vb.h, vb);
         if (dedans) {
             doc.setFont('helvetica', 'bold');
             doc.setFontSize(dedans.taille);
             doc.setTextColor(..._hexRgb(couleur));
             doc.text(ref, dedans.x, dedans.y + dedans.taille * 0.35, { align: 'center' });
-        } else if (ref) {
+        } else if (numero) {
             doc.setFont('helvetica', 'normal');
             doc.setFontSize(e.ref);
-            const tw = doc.getTextWidth(ref);
-            const tx = p.refG ? ox - K - tw : ox + p.w + K;
-            const ty = oy - 0.45 * e.ref;
             doc.setGState(new doc.GState({ opacity: 0.7 }));
             doc.setFillColor(255, 255, 255);
-            doc.rect(tx - 0.3, ty, tw + 0.6, e.ref, 'F');
+            doc.rect(numero.x - 0.3, numero.y, numero.w + 0.6, e.ref, 'F');
             doc.setGState(new doc.GState({ opacity: 1 }));
             doc.setTextColor(..._hexRgb(couleur));
-            doc.text(ref, tx, ty + e.ref * 0.78);
-            boites.push({ x: tx, y: ty, w: tw, h: e.ref });
+            doc.text(ref, numero.x, numero.y + e.ref * 0.78);
         }
-        if (activiteCable(e.kind, e.site)) {
-            const tc = e.ref * 0.8;
+        if (cable) {
             doc.setFont('helvetica', 'italic');
-            doc.setFontSize(tc);
+            doc.setFontSize(cable);
             doc.setTextColor(..._hexRgb(couleur));
-            doc.text('CABLE', ox + p.w / 2, oy + p.h + tc * 0.85, { align: 'center' });
-            boites.push({ x: ox + p.w / 2 - doc.getTextWidth('CABLE') / 2, y: oy + p.h, w: doc.getTextWidth('CABLE'), h: tc });
+            doc.text('CABLE', ox + p.w / 2, oy + p.h + cable * 0.85, { align: 'center' });
         }
-        boites.push({ x: ox, y: oy, w: p.w, h: p.h });
+        doc.setTextColor(...INK);
     });
-    doc.setTextColor(...INK);
-    return boites;
+    return { boites, dessiner };
 }
 const _hexRgb = (h) => [1, 3, 5].map((i) => parseInt(String(h).slice(i, i + 2), 16));
 function _rectsOverlap(a, b) {
@@ -813,6 +826,7 @@ export function drawFlightMapPage(doc, d) {
     const terrainsOaci = [...rp, ...(d.alternates || [])].filter((p) => p.oaci && p.code
         && Number.isFinite(p.lat) && Number.isFinite(p.lon));
     const aGauche = _oaciEtiquettesAGauche(terrainsOaci.map((p) => ({ id: p, lat: p.lat, lon: p.lon })));
+    let dessinerActivites = null;
     if (d.activites?.length) {
         // Les terrains, leurs étiquettes et les radiophares restent dégagés : les symboles se posent autour.
         const occupes = [...rp, ...(d.alternates || []), ...(d.navaids || [])]
@@ -824,7 +838,9 @@ export function drawFlightMapPage(doc, d) {
             const lb = _oaciLabel3(doc, tag ? { ...p, tag } : p, x, y, aGauche.has(p), true);
             occupes.push({ left: lb.x, top: lb.y, w: lb.w, h: lb.h + (p.diversion && p.divInfo ? 16 : 0) });
         }
-        for (const r of _activitesPdf(doc, d.activites, xy, map, occupes)) place.placed.push(r);
+        const { boites, dessiner } = _activitesPdf(doc, d.activites, xy, map, occupes);
+        place.placed.push(...boites);
+        dessinerActivites = dessiner;
     }
     const _distNm = (a, b) => {
         const toRad = Math.PI / 180;
@@ -915,6 +931,7 @@ export function drawFlightMapPage(doc, d) {
         doc.line(cx + 1.4 * ux, cy + 1.4 * uy, cx - 1.6 * ux + 2.2 * nx, cy - 1.6 * uy + 2.2 * ny);
         doc.line(cx + 1.4 * ux, cy + 1.4 * uy, cx - 1.6 * ux - 2.2 * nx, cy - 1.6 * uy - 2.2 * ny);
     }
+    dessinerActivites?.();
     const poserEtiquettesBranches = () => {
         for (const e of etiquettesBranches) {
             doc.setFont('helvetica', 'bold');
