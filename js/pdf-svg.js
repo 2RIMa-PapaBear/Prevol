@@ -110,6 +110,13 @@ export function svgElements(traces) {
     }
     return out;
 }
+export function lisereTraces(traces, largeur) {
+    return String(traces).replace(/<(path|ellipse|circle|rect)\b([^>]*?)\/?>/g, (_, tag, a) => {
+        const sw = _attr(a, 'stroke') ? +(_attr(a, 'stroke-width') ?? 1) : 0;
+        const forme = a.replace(/\s(?:fill|stroke|stroke-width|stroke-linecap|stroke-linejoin)="[^"]*"/g, '');
+        return `<${tag}${forme} fill="none" stroke="#ffffff" stroke-width="${sw + 2 * largeur}" stroke-linecap="round"/>`;
+    });
+}
 // Dessine le tracé dans doc : le point (vb.x, vb.y) du viewBox va en (ox, oy), échelle s (pt par unité).
 export function dessinerSvgPdf(doc, traces, ox, oy, s, vb = { x: 0, y: 0 }) {
     const X = (u) => ox + (u - vb.x) * s, Y = (v) => oy + (v - vb.y) * s;

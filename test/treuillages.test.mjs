@@ -8,7 +8,7 @@ import { ACTIVITES_SYMBOLES, ACTIVITES_ORDRE, symboleActivite, activiteCable, pl
 import { collectActivites } from '../js/flight-map-collect.js';
 import { _expandFileItem, _geometryToLatLngs } from '../js/airspaces.js';
 import { computeMapBounds, drawFlightMapPage } from '../js/flight-map-pdf.js';
-import { svgElements } from '../js/pdf-svg.js';
+import { svgElements, lisereTraces } from '../js/pdf-svg.js';
 import { computeRouteAirspaces } from '../js/airspace-profile.js';
 import { zoneFaibleSuperficie } from '../js/rdp-etiquettes.js';
 
@@ -71,6 +71,44 @@ test('Complément VFR 2/2026 [R191] : sur le PDF, le symbole et son numéro pass
     assert.ok(journal.includes('902') && journal.includes('cercle de route'));
     assert.ok(journal.indexOf('902') > journal.indexOf('cercle de route'));
 });
+
+test('liseré blanc : même tracé, sans remplissage, élargi de chaque côté', () => {
+    const traces = '<path d="M0 0 L4 0" fill="#123456"/><path d="M1 1 L3 1" stroke="#123456" stroke-width="3" fill="none"/><circle cx="5" cy="5" r="2" fill="#123456"/>';
+    const avant = svgElements(traces), apres = svgElements(lisereTraces(traces, 2));
+    assert.deepEqual(apres.map((e) => e.subs), avant.map((e) => e.subs));
+    assert.deepEqual(apres.map((e) => e.sw), [4, 7, 4]);
+    assert.ok(apres.every((e) => !e.fill && e.stroke.join() === '255,255,255'));
+});
+
+for (const [forme, nom, n] of [['planeur', 'PLANEURS', 3], ['vélisurface', 'Vélisurface', 2]]) {
+    test(`Complément VFR 2/2026 [R191] : sur le PDF, ${forme} cerné de blanc et mention CABLE sur fond blanc`, async () => {
+        globalThis.self ??= globalThis;
+        const module = await import('../vendor/jspdf.umd.min.js');
+        const jsPDF = module.default?.jsPDF || globalThis.jspdf?.jsPDF;
+        const doc = new jsPDF({ unit: 'pt', format: 'a4' });
+        const route = [{ code: 'ZZRA', lat: 47, lon: 1, role: 'dep' }, { code: 'ZZRB', lat: 47.4, lon: 1.6, role: 'dest' }];
+        const journal = [];
+        for (const m of ['text', 'rect', 'setDrawColor', 'setFillColor']) {
+            const origine = doc[m];
+            doc[m] = function (...r) { journal.push([m, ...r]); return origine.apply(this, r); };
+        }
+        const activites = [{ kind: 'planeur', site: { ref: '902', lat: 47.2, lon: 1.3, ...site(nom, 'Treuillage planeurs.') } }];
+        drawFlightMapPage(doc, { isFr: true, routeLabel: 'TEST', bounds: computeMapBounds(route), tiles: null, route, alternates: [], zones: [], activites });
+        const iNumero = journal.findIndex(([m, t]) => m === 'text' && t === '902');
+        const iCable = journal.findIndex(([m, t]) => m === 'text' && t === 'CABLE');
+        assert.ok(iNumero > 0 && iCable > iNumero);
+        const symbole = journal.slice(0, iNumero).filter(([m]) => m === 'setDrawColor' || m === 'setFillColor').map(([, ...c]) => c.join());
+        const blanc = '255,255,255', rouge = '230,57,57';
+        assert.deepEqual(symbole.slice(-2 * n - 1), [...Array(n).fill(blanc), ...Array(n).fill(rouge), blanc]);
+        const [, , x, y] = journal[iCable];
+        const fond = journal.slice(iNumero, iCable).filter(([m]) => m === 'rect').at(-1);
+        assert.ok(fond, 'fond sous CABLE');
+        const [, rx, ry, rw, rh, style] = fond;
+        assert.equal(style, 'F');
+        assert.ok(rx < x && x < rx + rw && ry < y && y < ry + rh);
+        assert.equal(journal.slice(iNumero, iCable).filter(([m]) => m === 'setFillColor').at(-1).slice(1).join(), '255,255,255');
+    });
+}
 
 test('activité d’un treuillage lue dans les remarques SIA', () => {
     assert.deepEqual(activitesTreuil(site('X', 'Treuillage de parachutes ascencionnels selon protocole.')), ['parachutisme ascensionnel']);

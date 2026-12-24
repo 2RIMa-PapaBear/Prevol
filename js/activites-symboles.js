@@ -28,11 +28,11 @@ export const ACTIVITES_SYMBOLES = {
         terrain: (w) => ({ left: -w / 2, top: T }),
     },
     planeur: {
-        vb: PLANEUR_VB, ancre: { x: PLANEUR_VB.cx, y: PLANEUR_VB.cy }, taille: planeurTaille, traces: planeurTraces,
+        vb: PLANEUR_VB, ancre: { x: PLANEUR_VB.cx, y: PLANEUR_VB.cy }, taille: planeurTaille, traces: planeurTraces, lisere: true,
         terrain: (w, h) => ({ left: T, top: -h / 2 }),
     },
     velisurface: {
-        vb: VELISURFACE_VB, ancre: { x: VELISURFACE_VB.cx, y: VELISURFACE_VB.cy }, taille: velisurfaceTaille, traces: velisurfaceTraces,
+        vb: VELISURFACE_VB, ancre: { x: VELISURFACE_VB.cx, y: VELISURFACE_VB.cy }, taille: velisurfaceTaille, traces: velisurfaceTraces, lisere: true,
         terrain: (w, h) => ({ left: T, top: -h / 2 }),
     },
     cable: {

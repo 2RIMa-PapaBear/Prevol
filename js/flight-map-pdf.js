@@ -13,7 +13,7 @@ import { ROSE_KINDS, roseVorGeometrie, declinaisonGeomag } from './rose-vor.js';
 import { oaciSymbolDrawPdf, _oaciEtiquettesAGauche } from './oaci-symbols.js';
 import { _crossSegments2D } from './zone-crosses.js';
 import { ACTIVITES_SYMBOLES, placerActivites, couleurActivite, referenceDedans, symboleActivite, activiteCable } from './activites-symboles.js';
-import { dessinerSvgPdf } from './pdf-svg.js';
+import { dessinerSvgPdf, lisereTraces } from './pdf-svg.js';
 import { placerEtiquettesRdp, RTBA_STYLE } from './rdp-etiquettes.js';
 import { traitsLimite } from './fir-limites.js';
 import { symboleObstacle, etiquettesObstacle, obstacleTraces, vbObstacle, feuTraces, FEU_VB } from './obstacles-symboles.js';
@@ -201,6 +201,7 @@ function _ringPathPts(doc, pts) {
 // Symboles d'activités (parachutage, voltige, ballon, aéromodélisme, planeurs), dessinés comme sur la carte
 // au zoom 10 et à l'échelle du PDF, placés sans se recouvrir ni recouvrir les terrains et radiophares.
 const ACTIVITE_PDF_K = 0.36;
+const ACTIVITE_PDF_LISERE = 0.6;
 const OBST_PDF = { hauteur: 7.6, feu: 6, taille: 5, couleur: '#174294' };
 function _obstaclesPdf(doc, d, xy, map) {
     if (!d) return;
@@ -395,9 +396,12 @@ function _activitesPdf(doc, activites, xy, area, occupes) {
         dessins.push({ e, p, ox, oy, ref, dedans, numero, cable });
     });
     const dessiner = () => dessins.forEach(({ e, p, ox, oy, ref, dedans, numero, cable }) => {
-        const { vb, traces } = ACTIVITES_SYMBOLES[e.kind];
+        const { vb, traces, lisere } = ACTIVITES_SYMBOLES[e.kind];
         const couleur = couleurActivite(e.kind, e.site);
-        dessinerSvgPdf(doc, traces(couleur), ox, oy, p.h / vb.h, vb);
+        const s = p.h / vb.h;
+        doc.setLineJoin('round');
+        if (lisere) dessinerSvgPdf(doc, lisereTraces(traces(couleur), ACTIVITE_PDF_LISERE / s), ox, oy, s, vb);
+        dessinerSvgPdf(doc, traces(couleur), ox, oy, s, vb);
         if (dedans) {
             doc.setFont('helvetica', 'bold');
             doc.setFontSize(dedans.taille);
@@ -416,6 +420,11 @@ function _activitesPdf(doc, activites, xy, area, occupes) {
         if (cable) {
             doc.setFont('helvetica', 'italic');
             doc.setFontSize(cable);
+            const w = doc.getTextWidth('CABLE');
+            doc.setGState(new doc.GState({ opacity: 0.7 }));
+            doc.setFillColor(255, 255, 255);
+            doc.rect(ox + p.w / 2 - w / 2 - 0.3, oy + p.h, w + 0.6, cable, 'F');
+            doc.setGState(new doc.GState({ opacity: 1 }));
             doc.setTextColor(..._hexRgb(couleur));
             doc.text('CABLE', ox + p.w / 2, oy + p.h + cable * 0.85, { align: 'center' });
         }
