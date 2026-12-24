@@ -10361,7 +10361,7 @@
         "methode": "graduations-releves",
         "confirme": true,
         "vacHash": "e2060cfb4329ff99",
-        "airac": "2026-11-26"
+        "airac": "2026-12-24"
       }
     },
     "EBAW": {
@@ -10384,7 +10384,7 @@
         "methode": "graduations-releves",
         "confirme": true,
         "vacHash": "772b4bccb33213d3",
-        "airac": "2026-11-26",
+        "airac": "2026-12-24",
         "ajustementM": {
           "nordM": 62,
           "estM": 27
@@ -10416,7 +10416,7 @@
         "methode": "graduations-releves",
         "confirme": true,
         "vacHash": "02f972ed0cd9b3e1",
-        "airac": "2026-11-26"
+        "airac": "2026-12-24"
       }
     },
     "EBGB": {
@@ -10439,7 +10439,7 @@
         "methode": "graduations-releves",
         "confirme": true,
         "vacHash": "e26aa3cf7d45eb22",
-        "airac": "2026-11-26"
+        "airac": "2026-12-24"
       }
     },
     "EBCI": {
@@ -10462,7 +10462,7 @@
         "methode": "graduations-releves",
         "confirme": true,
         "vacHash": "8d6b3ff681dcf933",
-        "airac": "2026-11-26",
+        "airac": "2026-12-24",
         "ajustementM": {
           "nordM": 115,
           "estM": -50
@@ -10494,7 +10494,7 @@
         "methode": "graduations-releves",
         "confirme": true,
         "vacHash": "e79ea1c6475267f0",
-        "airac": "2026-11-26"
+        "airac": "2026-12-24"
       }
     },
     "EBKT": {
@@ -10517,7 +10517,7 @@
         "methode": "graduations-releves",
         "confirme": true,
         "vacHash": "92bac1600b2d1e70",
-        "airac": "2026-11-26"
+        "airac": "2026-12-24"
       }
     },
     "EBLG": {
@@ -10540,7 +10540,7 @@
         "methode": "graduations-releves",
         "confirme": true,
         "vacHash": "616ab803d7673f2b",
-        "airac": "2026-11-26"
+        "airac": "2026-12-24"
       }
     },
     "EBMO": {
@@ -10563,7 +10563,7 @@
         "methode": "graduations-releves",
         "confirme": true,
         "vacHash": "70bf5c93fbc1670d",
-        "airac": "2026-11-26"
+        "airac": "2026-12-24"
       }
     },
     "EBOS": {
@@ -10586,7 +10586,7 @@
         "methode": "graduations-releves",
         "confirme": true,
         "vacHash": "884af8f353542220",
-        "airac": "2026-11-26",
+        "airac": "2026-12-24",
         "ajustementM": {
           "nordM": 225,
           "estM": -60
@@ -10618,7 +10618,7 @@
         "methode": "graduations-releves",
         "confirme": true,
         "vacHash": "a5e7b9461fb6ce23",
-        "airac": "2026-11-26"
+        "airac": "2026-12-24"
       }
     },
     "ELLX": {
@@ -10641,7 +10641,7 @@
         "methode": "graduations-releves",
         "confirme": true,
         "vacHash": "dceba1fb2b61babc",
-        "airac": "2026-11-26"
+        "airac": "2026-12-24"
       }
     },
     "EBBE": {
@@ -10664,7 +10664,7 @@
         "methode": "points-appui",
         "confirme": true,
         "vacHash": "60a51aaf5604e1bc",
-        "airac": "2026-11-26"
+        "airac": "2026-12-24"
       }
     },
     "EBBL": {
@@ -10687,7 +10687,7 @@
         "methode": "points-appui",
         "confirme": true,
         "vacHash": "984e5382e6d59d90",
-        "airac": "2026-11-26"
+        "airac": "2026-12-24"
       }
     },
     "EBFN": {
@@ -10710,7 +10710,7 @@
         "methode": "points-appui",
         "confirme": true,
         "vacHash": "0fb59194d5470e7b",
-        "airac": "2026-11-26"
+        "airac": "2026-12-24"
       }
     },
     "EBFS": {
@@ -10733,7 +10733,7 @@
         "methode": "points-appui",
         "confirme": true,
         "vacHash": "7e74a586504a9cc6",
-        "airac": "2026-11-26"
+        "airac": "2026-12-24"
       }
     }
   }

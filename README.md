@@ -419,6 +419,11 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 ## Journal des versions
 <!-- Journal régénéré automatiquement par scripts/update-docs.mjs à chaque `npm run pub`. -->
 <!-- debut journal -->
+- **2026-12-24** — AIRAC 2026-12-24 : fréquences, distances déclarées, itinéraires VFR et données de Belgique et du Luxembourg au nouveau cycle
+- **2026-12-23** — Synchronisation et relais météo : limite de demandes par réseau, ménage des données abandonnées
+- **2026-12-23** — Import de plan de vol et transfert depuis l'ancienne adresse : fichier contrôlé, accord demandé avant de remplacer des données
+- **2026-12-23** — Synchronisation : un serveur vidé n'efface plus la flotte, d'anciennes masses ne reviennent plus, un vol reçu est contrôlé
+- **2026-12-23** — CLAUDE.md : consignes remises à jour d'après le code, commandes de publication soumises à accord
 - **2026-12-23** — AIRAC 2026-12-24 : données SIA et 20 cartes VAC mises à jour, tous les treuillages sur la carte et le PDF, cartes VAC récupérées…
 - **2026-12-23** — Cartes VAC : page de travers redressée dans l'image, 22 cartes ne partent plus de 100 m à 20 km de leur terrain
 - **2026-12-23** — Carte : le tracé du plan de vol passe au-dessus des itinéraires VFR
@@ -429,13 +434,8 @@ npm run deploy:test -- --mirror      # supprime aussi les fichiers distants disp
 - **2026-12-23** — Cartes VAC : LFOI, LFCT, LFKA, LFIV et LFKO recalées sur la piste (61 à 151 m d'écart) ; « calage approximatif » affiché quand la piste…
 - **2026-12-23** — AIRAC: fréquences eAIP + sup AIP (2026-12-23)
 - **2026-12-23** — Annonce Discord programmée : notification pour tous les membres [skip ci]
-- **2026-12-23** — Annonce Discord programmée : message d'essai à la demande [skip ci]
-- **2026-12-23** — Annonce Discord programmée : fin du transfert depuis l'ancienne adresse Free, le 1er mars 2027 [skip ci]
-- **2026-12-23** — Synchronisation : plafond de 1 000 demandes par jour et par connexion, message clair quand il est atteint, page de confidentialité à jour
-- **2026-12-23** — Mise en ligne : outils npm verrouillés, sauvegarde de la synchro sur GitHub retirée, serveur local fermé aux fichiers privés
-- **2026-12-23** — Site : jsPDF 4.2.1, affichage dans un autre site refusé, connexion chiffrée gardée 30 jours, page de confidentialité complétée
 <!-- fin journal -->
-<!-- docs:lastSha=913f4e07c80c0df8b3272e56c5cd21255b042c93 -->
+<!-- docs:lastSha=3cf447dfd22d669a86533f5faef8ddf4c940606f -->
 
 
 

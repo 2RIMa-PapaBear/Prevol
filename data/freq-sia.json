@@ -1,10 +1,10 @@
 {
- "generatedAt": "2026-11-26T16:48:15.929Z",
- "airac": "2026-11-26",
+ "generatedAt": "2026-12-24T08:25:20.968Z",
+ "airac": "2026-12-24",
  "source": "SIA eAIP France AD 2.17/2.18",
  "counts": {
   "airports": 141,
-  "frequencies": 1199,
+  "frequencies": 1197,
   "failed": 0
  },
  "airports": {
@@ -1174,8 +1174,8 @@
     "type": "AFIS",
     "name": "ST MARTIN Information",
     "value": "121.830",
-    "hor": "0630-1845 MO",
-    "rem": "0630-1845 MON, TUE, WED, THU 0630-1645 FRI Service non rendu en LVP, horaires indicatifs pouvant être modifiés sans préavis. / Service not provided under LVP, S"
+    "hor": "0630-1845 MON, TUE, WED, THU 0630-1645 FRI",
+    "rem": "Service non rendu en LVP, horaires indicatifs pouvant être modifiés sans préavis. / Service not provided under LVP, SKED are indicative and are subject to chang"
    },
    {
     "type": "VDF",
@@ -3623,6 +3623,13 @@
     "rem": "Secteur Ouest/West sector."
    },
    {
+    "type": "FIS",
+    "name": "NICE Information",
+    "value": "125.580",
+    "hor": "H24",
+    "rem": "Fréquence supplétive/Auxiliary frequency."
+   },
+   {
     "type": "APP",
     "name": "NICE Approche",
     "value": "120.160",
@@ -4241,13 +4248,6 @@
    {
     "type": "PAR",
     "name": "SALON Precision",
-    "value": "142.750",
-    "hor": "HOR ATS",
-    "rem": "Particulière GCA/Particular to GCA"
-   },
-   {
-    "type": "PAR",
-    "name": "SALON Precision",
     "value": "265.900",
     "hor": "HOR ATS",
     "rem": "Commune GCA 1/Common to GCA1"
@@ -4258,20 +4258,6 @@
     "value": "336.100",
     "hor": "HOR ATS",
     "rem": "Commune GCA 2/Common to GCA 2"
-   },
-   {
-    "type": "SRE",
-    "name": "SALON Approche",
-    "value": "232.200",
-    "hor": "HOR ATS",
-    "rem": "Particulière RADAR 2/Particular to RADAR 2"
-   },
-   {
-    "type": "SRE",
-    "name": "SALON Approche",
-    "value": "356.875",
-    "hor": "HOR ATS",
-    "rem": "Particulière RADAR 1/Particular to RADAR 1"
    },
    {
     "type": "TWR",
@@ -7907,15 +7893,15 @@
     "type": "TWR",
     "name": "BRIVE Tour",
     "value": "121.130",
-    "hor": "HO (voir/see",
-    "rem": "HO (voir/see NOTAM)"
+    "hor": "HO (voir/see NOTAM)",
+    "rem": null
    },
    {
     "type": "AFIS",
     "name": "BRIVE Information",
     "value": "121.130",
-    "hor": "HX (voir/see",
-    "rem": "HX (voir/see NOTAM) Extension possible : voir HOR TWR / see TWR SKED"
+    "hor": "HX (voir/see NOTAM)",
+    "rem": "Extension possible : voir HOR TWR / see TWR SKED"
    },
    {
     "type": "A/A",
@@ -9946,18 +9932,11 @@
    "AD_2_LFMH_DATA_01.pdf",
    "AD_2_LFMH_DATA_RWY17_RNP_CODE.pdf",
    "AD_2_LFMH_DATA_RWY17_RNP_FASDB.pdf",
-   "AD_2_LFMH_DATA_RWY17_RNP_X_CODE.pdf",
-   "AD_2_LFMH_DATA_RWY17_RNP_Y_CODE.pdf",
-   "AD_2_LFMH_DATA_RWY17_RNP_Z_CODE.pdf",
-   "AD_2_LFMH_DATA_RWY17_RNP_Z_FASDB.pdf",
    "AD_2_LFMH_DATA_RWY35_RNP_CODE.pdf",
    "AD_2_LFMH_DATA_RWY35_RNP_FASDB.pdf",
    "AD_2_LFMH_DATA_SID_RWY_ALL_RNAV_CODE_01.pdf",
    "AD_2_LFMH_DATA_STAR_RWY_ALL_RNAV_CODE_01.pdf",
    "AD_2_LFMH_IAC_RWY17_RNP.pdf",
-   "AD_2_LFMH_IAC_RWY17_RNP_X.pdf",
-   "AD_2_LFMH_IAC_RWY17_RNP_Y.pdf",
-   "AD_2_LFMH_IAC_RWY17_RNP_Z.pdf",
    "AD_2_LFMH_IAC_RWY35_RNP.pdf",
    "AD_2_LFMH_SID_RWY_ALL_RNAV.pdf",
    "AD_2_LFMH_SID_RWY_ALL_RNAV_INSTR_01.pdf",

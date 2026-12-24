@@ -3,7 +3,7 @@
 // placé dans l'axe de la piste utilisée pour les approches aux instruments (légende SCAN OACI 2026,
 // « AD avec activités IFR (hors espace aérien contrôlé) »). Un seul triangle, du côté qui évite le survol
 // d'une agglomération (choix du pilote, carte OACI 1/500 000).
-// Usage : node scripts/fetch-ifr-triangles.mjs [--xml=XML_SIA_date.xml] [--zip=eaip_date.zip]
+// Usage : node scripts/fetch-ifr-triangles.mjs [--xml=XML_SIA_date.xml] [--zip=eaip_date.zip | --eaip=<dossier des fiches FR-AD-2.*.html> --airac=AAAA-MM-JJ]
 import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
@@ -152,13 +152,22 @@ export function chargerAgglos(bb) {
     return [...out.values()];
 }
 
+export function cartesDesFiches(dossier, airac) {
+    const cartes = new Set();
+    for (const f of fs.readdirSync(dossier).filter(n => /^FR-AD-2\.LF[A-Z0-9]{2}-fr-FR\.html$/.test(n))) {
+        for (const m of fs.readFileSync(path.join(dossier, f), 'utf8').matchAll(/href="(Cartes\/[^"]+\.pdf)"/gi)) cartes.add(`FRANCE/AIRAC-${airac}/html/eAIP/${m[1]}`);
+    }
+    return [...cartes];
+}
+
 function main() {
     const args = Object.fromEntries(process.argv.slice(2).map(a => a.replace(/^--/, '').split('=')));
     const xmlF = args.xml || dernier(/^XML_SIA_.*\.xml$/i);
-    const zipF = args.zip || dernier(/^eaip_.*\.zip$/i);
-    if (!xmlF || !zipF) throw new Error('XML_SIA_*.xml et eaip_*.zip attendus dans « telechargement AIRAC »');
+    const zipF = args.eaip ? null : args.zip || dernier(/^eaip_.*\.zip$/i);
+    if (args.eaip && !args.airac) throw new Error('--airac=AAAA-MM-JJ attendu avec --eaip');
+    if (!xmlF || !(zipF || args.eaip)) throw new Error('XML_SIA_*.xml et eaip_*.zip attendus dans « telechargement AIRAC »');
     const xml = fs.readFileSync(xmlF, 'latin1');
-    const liste = execFileSync(TAR, ['-tf', zipF], { maxBuffer: 64 * 1024 * 1024 }).toString().split(/\r?\n/);
+    const liste = args.eaip ? cartesDesFiches(args.eaip, args.airac) : execFileSync(TAR, ['-tf', zipF], { maxBuffer: 64 * 1024 * 1024 }).toString().split(/\r?\n/);
     const airac = liste.map(l => l.match(/^FRANCE\/AIRAC-(\d{4}-\d{2}-\d{2})\//)?.[1]).find(Boolean);
     const espaces = JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'sia-airspaces.json'), 'utf8')).items;
     const pistes = lirePistes(xml);
@@ -182,7 +191,7 @@ function main() {
         rapport.push(`${ad.icao} ${ad.nom} : QFU ${choix.qfu}`
             + (evalues.length > 1 ? `  (bâti ${evalues.map(e => `${e.qfu}=${e.bati.toFixed(2)} km²`).join(', ')})${CHOIX_PILOTE[ad.icao] ? '  choix pilote' : egalite ? '  ÉGALITÉ' : ''}` : '  (seule piste avec IAC)'));
     }
-    fs.writeFileSync(OUT, JSON.stringify({ airac, source: `${path.basename(xmlF)} + ${path.basename(zipF)}`, longueurNm: LONGUEUR_NM, baseNm: BASE_NM, items }) + '\n');
+    fs.writeFileSync(OUT, JSON.stringify({ airac, source: `${path.basename(xmlF)} + ${zipF ? path.basename(zipF) : `eAIP ${args.airac}`}`, longueurNm: LONGUEUR_NM, baseNm: BASE_NM, items }) + '\n');
     console.log(rapport.join('\n'));
     console.log(`${items.length} triangles → ${path.relative(ROOT, OUT)}`);
 }

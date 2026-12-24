@@ -82,6 +82,10 @@ test('coordonnées, niveaux et noms de l\'AIP belge', () => {
     assert.equal(nomZone('LIÈGE TMA ONE (1)'), 'LIEGE TMA 1');
     assert.equal(nomZone('BRUSSELS CTA EAST FOUR A'), 'BRUSSELS CTA EAST 4A');
     assert.equal(nomZone('EBR04 - ELSENBORN 01'), 'EB-R04 ELSENBORN 01');
+    assert.equal(nomZone('EBR04 ELSENBORN 01'), 'EB-R04 ELSENBORN 01');
+    assert.equal(nomZone('EBR05A HELCHTEREN'), 'EB-R05A HELCHTEREN');
+    for (const [brut, nom] of [['TSA27A LEGLISE', 'TSA27A - LEGLISE'], ['TSA27A - LEGLISE', 'TSA27A - LEGLISE'], ['TRA NA TRA NORTH ALPHA', 'TRA NA - TRA NORTH ALPHA'],
+        ['TRA/TSA N1 BRUSSELS AREA', 'TRA/TSA N1 - BRUSSELS AREA'], ['CBA1LZ CROSS BORDER AREA LOW FBZ', 'CBA1LZ - CROSS BORDER AREA LOW FBZ']]) assert.equal(nomZone(brut), nom);
 });
 
 test('limites latérales : arcs (« centred on », « centred at », « then a clockwise arc … - Q »), cercle', () => {

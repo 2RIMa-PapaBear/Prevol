@@ -1,7 +1,9 @@
+import path from 'node:path';
+import os from 'node:os';
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { lireQfuIac, triangleIfr, relevementDeg, candidats, surfaceBatieKm2, CHOIX_PILOTE, LONGUEUR_NM, BASE_NM } from '../scripts/fetch-ifr-triangles.mjs';
+import { cartesDesFiches, lireQfuIac, triangleIfr, relevementDeg, candidats, surfaceBatieKm2, CHOIX_PILOTE, LONGUEUR_NM, BASE_NM } from '../scripts/fetch-ifr-triangles.mjs';
 import { triangleIfrPoints, IFR_LONGUEUR_NM, IFR_BASE_NM } from '../js/ifr-triangles.js';
 import { roseVorGeometrie, ROSE_GRAD, ROSE_KINDS, ROSE_RAYON_NM } from '../js/rose-vor.js';
 import { styleEspaceControle, espaceControleNonRepresente, _ltaHorsCarte, _expandFileItem, _decodeType } from '../js/airspaces.js';
@@ -110,4 +112,19 @@ describe('Légende SCAN OACI 2026 : espaces contrôlés', () => {
         assert.equal(_ltaHorsCarte(as), false);
         assert.equal(_ltaHorsCarte({ name: 'LTA FRANCE 1', type: 5 }), true);
     });
+});
+
+test('triangles IFR : les cartes IAC se lisent aussi dans les fiches AD 2 en ligne, sans le zip eAIP', () => {
+    const dossier = fs.mkdtempSync(path.join(os.tmpdir(), 'fiches-ad2-'));
+    try {
+        fs.writeFileSync(path.join(dossier, 'FR-AD-2.LFMQ-fr-FR.html'), '<a href="Cartes/LFMQ/AD_2_LFMQ_IAC_RWY12_VPT.pdf">a</a><a href="Cartes/LFMQ/AD_2_LFMQ_IAC_RWY30_RNP.pdf">b</a>');
+        fs.writeFileSync(path.join(dossier, 'FR-menu-fr-FR.html'), '<a href="Cartes/LFXX/AD_2_LFXX_IAC_RWY01_RNP.pdf">c</a>');
+        const cartes = cartesDesFiches(dossier, '2026-12-24');
+        assert.equal(cartes[0], 'FRANCE/AIRAC-2026-12-24/html/eAIP/Cartes/LFMQ/AD_2_LFMQ_IAC_RWY12_VPT.pdf');
+        const qfu = lireQfuIac(cartes);
+        assert.deepEqual([...qfu.keys()], ['LFMQ']);
+        assert.deepEqual([...qfu.get('LFMQ')].sort(), ['12', '30']);
+    } finally {
+        fs.rmSync(dossier, { recursive: true, force: true });
+    }
 });

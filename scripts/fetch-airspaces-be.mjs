@@ -150,7 +150,8 @@ export function nomZone(brut) {
         .replace(/\(\d\)/g, ' ').replace(/\s+/g, ' ').trim().toUpperCase();
     n = n.replace(/\b(ONE|TWO|THREE|FOUR|FIVE|SIX|SEVEN|EIGHT|NINE|TEN|ELEVEN|TWELVE)\b(\s+([A-Z])\b)?/g,
         (_, mot, __, lettre) => `${NOMBRES[mot]}${lettre || ''}`);
-    n = n.replace(/^EB([PRD])(\d+[A-Z]?)\s*-\s*/, 'EB-$1$2 ');
+    n = n.replace(/^EB([PRD])(\d+[A-Z]?)(?:\s*-\s*|\s+)/, 'EB-$1$2 ');
+    n = n.replace(/^((?:TRA\/TSA|TRA|TSA|CBA|ELTSA|HTA|LFA)(?:\d+[A-Z]{0,2}| [A-Z]{1,3}\d?))\s+(?!-)/, '$1 - ');
     return n;
 }
 const ZONE_ENR52 = /^(?:TRA|TSA|CBA|HTA|LFA|ELTSA)/;
