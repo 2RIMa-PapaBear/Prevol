@@ -5,7 +5,7 @@ import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { airacInForce } from '../js/sia-data.js';
-import { urlCarteVac, editionVisee, estPdfComplet, bilanCartes, memeDessin, reporterMesures } from './lib/maj-vac.mjs';
+import { editionVisee, codesADemander, telechargerCartes, bilanCartes, memeDessin, reporterMesures } from './lib/maj-vac.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DIR = path.join(ROOT, 'data', 'vac-sia');
@@ -25,34 +25,10 @@ if (!force && index.airac >= airac) {
     process.exit(0);
 }
 
-async function telecharger(code) {
-    let statut = 'erreur';
-    for (let essai = 0; essai < 3; essai++) {
-        if (essai) await new Promise(r => setTimeout(r, 2000 * essai));
-        try {
-            const res = await fetch(urlCarteVac(airac, code), { signal: AbortSignal.timeout(60000) });
-            statut = res.status;
-            if (statut === 404) return { statut };
-            if (statut !== 200) continue;
-            const buf = Buffer.from(await res.arrayBuffer());
-            if (estPdfComplet(buf)) return { statut, buf };
-            statut = 'PDF incomplet';
-        } catch (e) { statut = e.name; }
-    }
-    return { statut };
-}
-
-const codes = [...new Set([...index.icacos, ...terrains.items.map(t => t.code).filter(c => /^LF[A-Z0-9]{2}$/.test(c))])].sort();
+const codes = codesADemander(index.icacos, terrains.items);
 console.log(`Cartes VAC : édition ${airac}, ${codes.length} terrains à demander au SIA…`);
-const statuts = {}, cartes = {}, file = [...codes];
-await Promise.all(Array.from({ length: PARALLELE }, async () => {
-    while (file.length) {
-        const code = file.shift();
-        const { statut, buf } = await telecharger(code);
-        statuts[code] = statut;
-        if (buf) cartes[code] = buf;
-    }
-}));
+const cartes = {};
+const statuts = await telechargerCartes(airac, codes, { parallele: PARALLELE, surCarte: (code, buf) => { cartes[code] = buf; } });
 
 const bilan = bilanCartes(index.icacos, statuts);
 if (bilan.refus) {

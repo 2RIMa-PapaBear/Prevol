@@ -1,0 +1,54 @@
+name: Contrôle des cartes VAC
+
+on:
+  schedule:
+    - cron: '30 5 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  cartes-vac:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: Version-2.0
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: 24
+
+      - name: Contrôle
+        id: controle
+        run: |
+          code=0
+          node scripts/controle-vac-sia.mjs --sortie=controle-vac.md || code=$?
+          [ -f controle-vac.md ] || exit 1
+          cat controle-vac.md >> "$GITHUB_STEP_SUMMARY"
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+
+      - name: Issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CODE: ${{ steps.controle.outputs.code }}
+        run: |
+          TITRE="Cartes VAC : écart avec le SIA"
+          NUM=$(gh issue list --state open --search "\"$TITRE\" in:title" --json number -q '.[0].number')
+          if [ "$CODE" = "1" ]; then
+            if [ -n "$NUM" ]; then
+              gh issue edit "$NUM" --body-file controle-vac.md
+            else
+              gh issue create --title "$TITRE" --body-file controle-vac.md
+            fi
+          elif [ "$CODE" = "0" ]; then
+            if [ -n "$NUM" ]; then
+              gh issue close "$NUM" --comment "Les cartes sont de nouveau identiques à celles du SIA."
+            fi
+          else
+            echo "::error::Contrôle des cartes VAC incomplet : voir le résumé."
+            exit 1
+          fi
