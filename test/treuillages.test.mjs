@@ -110,6 +110,33 @@ for (const [forme, nom, n] of [['planeur', 'PLANEURS', 3], ['vélisurface', 'Vé
     });
 }
 
+test('Légende SCAN OACI 2026 [R150] : sur le PDF, altitude et hauteur d’un obstacle par-dessus le trait de route et les symboles d’activités, sur fond blanc', async () => {
+    globalThis.self ??= globalThis;
+    const module = await import('../vendor/jspdf.umd.min.js');
+    const jsPDF = module.default?.jsPDF || globalThis.jspdf?.jsPDF;
+    const doc = new jsPDF({ unit: 'pt', format: 'a4' });
+    const route = [{ code: 'ZZRA', lat: 47, lon: 1, role: 'dep' }, { code: 'ZZRB', lat: 47.4, lon: 1.6, role: 'dest' }];
+    const journal = [];
+    for (const m of ['text', 'rect', 'circle', 'setFillColor']) {
+        const origine = doc[m];
+        doc[m] = function (...r) { journal.push([m, ...r]); return origine.apply(this, r); };
+    }
+    const obstacles = { obstacles: [{ lat: 47.2, lon: 1.3, elevFt: 853, hFt: 412, cat: 0, type: 'Eolienne(s)' }], feux: [] };
+    drawFlightMapPage(doc, { isFr: true, routeLabel: 'TEST', bounds: computeMapBounds(route), tiles: null, route, alternates: [], zones: [], obstacles,
+        activites: [{ kind: 'aeromodelisme', site: { ref: '8447', lat: 47.2, lon: 1.3 } }] });
+    const finRoute = journal.findIndex(([m], i) => m === 'circle' && journal[i + 1]?.[0] === 'circle');
+    const activite = journal.findIndex(([m, t]) => m === 'text' && t === '8447');
+    assert.ok(finRoute >= 0 && activite > finRoute);
+    for (const chiffre of ['853', '(412)']) {
+        const i = journal.findIndex(([m, t]) => m === 'text' && t === chiffre);
+        assert.ok(i > activite, `${chiffre} après le trait de route et l’activité`);
+        const [, , x, y] = journal[i];
+        const k = journal.findLastIndex(([m, rx, ry, rw, rh, style], j) => j < i && m === 'rect' && style === 'F' && rx < x && x < rx + rw && ry < y && y < ry + rh);
+        assert.ok(k > finRoute && k < activite, `fond blanc sous ${chiffre}, entre le trait et l’activité`);
+        assert.equal(journal.slice(0, k).filter(([m]) => m === 'setFillColor').at(-1).slice(1).join(), '255,255,255');
+    }
+});
+
 test('activité d’un treuillage lue dans les remarques SIA', () => {
     assert.deepEqual(activitesTreuil(site('X', 'Treuillage de parachutes ascencionnels selon protocole.')), ['parachutisme ascensionnel']);
     assert.deepEqual(activitesTreuil(site('X', 'Treuillage Vol Libre.', 'Parachutisme ascensionnel.')), ['vol libre', 'parachutisme ascensionnel']);

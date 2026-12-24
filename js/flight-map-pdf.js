@@ -204,7 +204,7 @@ const ACTIVITE_PDF_K = 0.36;
 const ACTIVITE_PDF_LISERE = 0.6;
 const OBST_PDF = { hauteur: 7.6, feu: 6, taille: 5, couleur: '#174294' };
 function _obstaclesPdf(doc, d, xy, map) {
-    if (!d) return;
+    if (!d) return null;
     const rgb = [1, 3, 5].map((i) => parseInt(OBST_PDF.couleur.slice(i, i + 2), 16));
     const s = OBST_PDF.hauteur / 32;
     const dedans = (x, y) => x >= map.x && x <= map.x + map.w && y >= map.y && y <= map.y + map.h;
@@ -226,6 +226,7 @@ function _obstaclesPdf(doc, d, xy, map) {
         dessinerSvgPdf(doc, obstacleTraces(sym, OBST_PDF.couleur), ox, oy, s, vb);
         occupes.push([ox, oy, ox + vb.w * s, oy + vb.h * s]);
     }
+    const chiffres = [];
     for (const o of tries) {
         const [x, y] = xy(o.lat, o.lon);
         if (!dedans(x, y)) continue;
@@ -242,9 +243,20 @@ function _obstaclesPdf(doc, d, xy, map) {
         const boite = [lx, haut - 0.3, lx + Math.max(w1, w2), l2 + 1];
         if (!libre(boite)) continue;
         occupes.push(boite);
-        if (e.sommet) _label(doc, e.sommet, lx, l1, { size: OBST_PDF.taille + 0.6, bold: true, italic: true, color: rgb });
-        if (e.hauteur) _label(doc, e.hauteur, lx, l2, { size: OBST_PDF.taille, bold: true, color: rgb });
+        if (e.sommet) chiffres.push({ t: e.sommet, x: lx, y: l1, w: w1, size: OBST_PDF.taille + 0.6, italic: true });
+        if (e.hauteur) chiffres.push({ t: e.hauteur, x: lx, y: l2, w: w2, size: OBST_PDF.taille, italic: false });
     }
+    return {
+        fonds: () => {
+            doc.setGState(new doc.GState({ opacity: 0.7 }));
+            doc.setFillColor(255, 255, 255);
+            for (const c of chiffres) doc.rect(c.x - 0.3, c.y - c.size * 0.78, c.w + 0.6, c.size * 0.95, 'F');
+            doc.setGState(new doc.GState({ opacity: 1 }));
+        },
+        textes: () => {
+            for (const c of chiffres) _label(doc, c.t, c.x, c.y, { size: c.size, bold: true, italic: c.italic, color: rgb });
+        },
+    };
 }
 
 const SURVOL_PDF = { trait: 0.6, pas: 5.5, long: 1.4, rayon: 0.55, symbole: 5.6, taille: 5.6 };
@@ -822,7 +834,7 @@ export function drawFlightMapPage(doc, d) {
         if (cx < map.x + 8 || cx > map.x + map.w - 8 || cy < map.y + 8 || cy > map.y + map.h - 8) continue;
         labelCands.push({ cx, cy, zone, area: (maxX - minX) * (maxY - minY) });
     }
-    _obstaclesPdf(doc, d.obstacles, xy, map);
+    const chiffresObstacles = _obstaclesPdf(doc, d.obstacles, xy, map);
     for (const t of d.trianglesIfr || []) _triangleIfrPdf(doc, t, xy);
     for (const n of d.navaids || []) if (ROSE_KINDS.includes(n.kind)) _roseVorPdf(doc, n, xy);
     const rp = (d.route || []).filter((p) => Number.isFinite(p.lat) && Number.isFinite(p.lon)).map((p) => ({ ...p }));
@@ -940,7 +952,9 @@ export function drawFlightMapPage(doc, d) {
         doc.line(cx + 1.4 * ux, cy + 1.4 * uy, cx - 1.6 * ux + 2.2 * nx, cy - 1.6 * uy + 2.2 * ny);
         doc.line(cx + 1.4 * ux, cy + 1.4 * uy, cx - 1.6 * ux - 2.2 * nx, cy - 1.6 * uy - 2.2 * ny);
     }
+    chiffresObstacles?.fonds();
     dessinerActivites?.();
+    chiffresObstacles?.textes();
     const poserEtiquettesBranches = () => {
         for (const e of etiquettesBranches) {
             doc.setFont('helvetica', 'bold');
