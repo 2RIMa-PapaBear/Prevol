@@ -74,7 +74,8 @@ export const JOURS_SANS_TEST = 28;
 
 export const corpsInspection = (url, site = PROPRIETE_FREE) => ({ inspectionUrl: url, siteUrl: site, languageCode: 'fr' });
 
-export const PAGES_INSPECTEES = [...PAGES.map(p => p.loc), `${SITE}meteo/`];
+export const PAGES_INSPECTEES = [...PAGES.map(p => p.loc), `${SITE}meteo/`, `${SITE}en/meteo/`];
+export const FICHES_INSPECTEES = ['meteo/', 'en/meteo/'].flatMap(d => ['LFPN', 'LFRN', 'LFBD', 'LFLY', 'LFAB'].map(c => `${SITE}${d}${c}`));
 export const ANCIENNES_INSPECTEES = [PROPRIETE_FREE, `${PROPRIETE_FREE}accueil.html`, `${PROPRIETE_FREE}guide-metar.html`];
 
 const indexee = (r) => !!r && ['PASS', 'PARTIAL'].includes(r.verdict);
@@ -82,8 +83,8 @@ const etatTexte = (r) => r ? (r.coverageState || r.verdict || 'état inconnu') :
 const visite = (r) => r?.lastCrawlTime ? r.lastCrawlTime.slice(0, 10) : 'jamais';
 const domaine = (url) => /prevol-vfr\.fr/i.test(url || '') ? 'prevol-vfr.fr' : 'Free';
 
-export function lignesIndexation(pages, anciennes = []) {
-    if (!pages.length && !anciennes.length) return [];
+export function lignesIndexation(pages, anciennes = [], fiches = []) {
+    if (!pages.length && !anciennes.length && !fiches.length) return [];
     const L = ['## Indexation des pages', ''];
     if (pages.length) {
         const vues = pages.filter(x => x.resultat);
@@ -96,6 +97,11 @@ export function lignesIndexation(pages, anciennes = []) {
             for (const x of reste) L.push(`| ${chemin(x.url)} | ${etatTexte(x.resultat).replace(/\|/g, '/')} | ${x.resultat ? visite(x.resultat) : '—'} |`);
             L.push('');
         }
+    }
+    if (fiches.length) {
+        L.push(`Fiches météo (échantillon) : ${fiches.filter(x => indexee(x.resultat)).length} sur ${fiches.length} dans Google.`, '');
+        for (const x of fiches) L.push(`- ${chemin(x.url)} : ${etatTexte(x.resultat)}${x.resultat ? `, dernière visite ${visite(x.resultat)}` : ''}.`);
+        L.push('');
     }
     if (anciennes.length) {
         L.push('Bascule de l’ancienne adresse (Free) : Google doit y voir une redirection et retenir prevol-vfr.fr comme page canonique.', '');
@@ -216,7 +222,7 @@ export function construireRapport({ periodes: p, totaux, requetes, pages, canalT
         `| Taux de clic | ${pourcent(a.ctr)} | ${pourcent(b.ctr)} |`,
         `| Position moyenne | ${pos(a.position)} ${b.position ? ecart(a.position, b.position, -1) : ''} | ${pos(b.position)} |`,
         '',
-        ...lignesIndexation(indexation?.pages || [], indexation?.anciennes || []),
+        ...lignesIndexation(indexation?.pages || [], indexation?.anciennes || [], indexation?.fiches || []),
         ...lignesAncienne(ancienne),
         '## Thèmes suivis',
         '',
@@ -292,6 +298,7 @@ async function principal() {
     try { inspection = await inspecter(acces, CANAL_TEST); } catch (e) { console.warn(`Canal test : ${e.message}`); }
     const indexation = {
         pages: await inspecterTout(acces, PAGES_INSPECTEES, PROPRIETE),
+        fiches: await inspecterTout(acces, FICHES_INSPECTEES, PROPRIETE),
         anciennes: await inspecterTout(acces, ANCIENNES_INSPECTEES, PROPRIETE_FREE),
     };
     let robots = '';

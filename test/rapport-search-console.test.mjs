@@ -2,9 +2,11 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
     PROPRIETE, PROPRIETE_FREE, CANAL_TEST, corpsInspection, chemin, lignesAncienne, construireRapport, etatCanalTest, periodes,
-    PAGES_INSPECTEES, ANCIENNES_INSPECTEES, lignesIndexation, inspecterTout,
+    PAGES_INSPECTEES, ANCIENNES_INSPECTEES, lignesIndexation, inspecterTout, FICHES_INSPECTEES,
 } from '../scripts/rapport-search-console.mjs';
 import { PAGES } from '../scripts/seo-pages.mjs';
+import { chargerTerrains } from '../scripts/pages-meteo.mjs';
+import { fileURLToPath } from 'node:url';
 
 const vide = { clicks: 0, impressions: 0, ctr: 0, position: 0 };
 const base = (extra = {}) => ({
@@ -130,4 +132,23 @@ test('indexation : chaque adresse inspectée sur sa propriété, un refus de Goo
     assert.deepEqual(corps.map(b => b.siteUrl), [PROPRIETE, PROPRIETE, PROPRIETE]);
     assert.deepEqual(r.map(x => x.resultat?.verdict ?? null), ['PASS', null, 'PASS']);
     assert.deepEqual(avertis, ['Inspection de /accueil : inspection refusée (HTTP 429)']);
+});
+
+test('indexation : échantillon de fiches météo existantes, dans les deux langues, compté à part des pages', () => {
+    const codes = new Set(chargerTerrains(fileURLToPath(new URL('..', import.meta.url))).terrains.map(t => t.code));
+    assert.equal(FICHES_INSPECTEES.length, 10);
+    for (const u of FICHES_INSPECTEES) assert.ok(codes.has(u.match(/^https:\/\/prevol-vfr\.fr\/(?:en\/)?meteo\/([A-Z]{4})$/)?.[1]), u);
+    assert.equal(FICHES_INSPECTEES.filter(u => u.includes('/en/')).length, 5);
+    assert.ok(PAGES_INSPECTEES.includes('https://prevol-vfr.fr/en/meteo/'));
+    const fiches = [
+        { url: 'https://prevol-vfr.fr/meteo/LFRN', resultat: { verdict: 'PASS', coverageState: 'Envoyée et indexée', lastCrawlTime: '2026-12-26T10:00:00Z' } },
+        { url: 'https://prevol-vfr.fr/en/meteo/LFRN', resultat: { verdict: 'NEUTRAL', coverageState: 'Détectée, actuellement non indexée' } },
+        { url: 'https://prevol-vfr.fr/meteo/LFAB', resultat: null },
+    ];
+    const md = construireRapport(base({ indexation: { pages: [], anciennes: [], fiches } }));
+    assert.match(md, /Fiches météo \(échantillon\) : 1 sur 3 dans Google\./);
+    assert.match(md, /- \/meteo\/LFRN : Envoyée et indexée, dernière visite 2026-12-26\./);
+    assert.match(md, /- \/en\/meteo\/LFRN : Détectée, actuellement non indexée, dernière visite jamais\./);
+    assert.match(md, /- \/meteo\/LFAB : inspection indisponible\./);
+    assert.doesNotMatch(md, /pages? indexée/);
 });
