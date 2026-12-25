@@ -299,6 +299,17 @@ export function placerEtiquettesRdp(zones, { vue, cadre = vue, occupes = [], mes
     return res;
 }
 
+export function choisirPlaceEchelle(places, { chiffres = [], autres = [], marge = 1 } = {}) {
+    const compte = (r, boites) => boites.filter((b) => _recouvre(r, b, marge)).length;
+    let choix = null, mini = null;
+    for (const r of places) {
+        const s = [compte(r, chiffres), compte(r, autres)];
+        if (!mini || s[0] < mini[0] || (s[0] === mini[0] && s[1] < mini[1])) { mini = s; choix = r; }
+        if (!s[0] && !s[1]) break;
+    }
+    return choix;
+}
+
 const _DECALAGES_ETIQUETTE = [];
 for (let dx = -96; dx <= 96; dx += 8) for (let dy = -45; dy <= 45; dy += 5) _DECALAGES_ETIQUETTE.push([dx, dy]);
 _DECALAGES_ETIQUETTE.sort((a, b) => Math.hypot(...a) - Math.hypot(...b));

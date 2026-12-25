@@ -14,7 +14,7 @@ import { oaciSymbolDrawPdf, _oaciEtiquettesAGauche } from './oaci-symbols.js';
 import { _crossSegments2D } from './zone-crosses.js';
 import { ACTIVITES_SYMBOLES, placerActivites, couleurActivite, referenceDedans, symboleActivite, activiteCable } from './activites-symboles.js';
 import { dessinerSvgPdf, lisereTraces } from './pdf-svg.js';
-import { placerEtiquettesRdp, placerEtiquetteEspace, RTBA_STYLE } from './rdp-etiquettes.js';
+import { placerEtiquettesRdp, placerEtiquetteEspace, choisirPlaceEchelle, RTBA_STYLE } from './rdp-etiquettes.js';
 import { traitsLimite } from './fir-limites.js';
 import { symboleObstacle, etiquettesObstacle, obstacleTraces, vbObstacle, feuTraces, FEU_VB } from './obstacles-symboles.js';
 import { SURVOL_COULEUR, sensInterieur, hauteurSurvolTexte, centreAnneau, anneauxPrn, anneauPrincipal } from './survol-reglemente.js';
@@ -228,6 +228,7 @@ function _obstaclesPdf(doc, d, xy, map) {
     }
     const chiffres = [];
     const boites = [];
+    const symboles = occupes.map(([x0, y0, x1, y1]) => ({ x: x0, y: y0, w: x1 - x0, h: y1 - y0 }));
     for (const o of tries) {
         const [x, y] = xy(o.lat, o.lon);
         if (!dedans(x, y)) continue;
@@ -250,6 +251,7 @@ function _obstaclesPdf(doc, d, xy, map) {
     }
     return {
         boites,
+        symboles,
         fonds: () => {
             doc.setGState(new doc.GState({ opacity: 0.7 }));
             doc.setFillColor(255, 255, 255);
@@ -1151,6 +1153,27 @@ export function drawFlightMapPage(doc, d) {
         _rnAnnotation(doc, n, x, y, freqTxt, (r) => !crossesRoute(r) && place(r));
     }
     if (!hasTiles) place({ x: map.x + map.w / 2 - 125, y: map.y + 4, w: 250, h: 12 });
+    const routeBoites = [];
+    const traitsRoute = rPts.slice(1).map((q, i) => [rPts[i], q]);
+    if (divAlt && destPt) traitsRoute.push([xy(destPt.lat, destPt.lon), xy(divAlt.lat, divAlt.lon)]);
+    for (const [[x1, y1], [x2, y2]] of traitsRoute) {
+        const n = Math.max(1, Math.ceil(Math.hypot(x2 - x1, y2 - y1) / 3));
+        for (let k = 0; k <= n; k++) routeBoites.push({ x: x1 + (x2 - x1) * k / n - 2, y: y1 + (y2 - y1) * k / n - 2, w: 4, h: 4 });
+    }
+    const flecheNord = { x: map.x + map.w - 24, y: map.y + 3, w: 16, h: 34 };
+    const mppPt = groundMPerPx((b.minLat + b.maxLat) / 2, z) / s;
+    const sc = _niceScale(mppPt);
+    const boiteEchelle = (() => {
+        const w = sc.pt + 4, h = 12;
+        const gauche = map.x + 6, droite = map.x + map.w - 6 - w, milieu = map.x + (map.w - w) / 2;
+        const bas = map.y + map.h - 19, haut = map.y + 6;
+        const places = [[gauche, bas], [droite, bas], [gauche, haut], [milieu, bas], [milieu, haut]].map(([x, y]) => ({ x, y, w, h }));
+        return choisirPlaceEchelle(places, {
+            chiffres: chiffresObstacles?.boites,
+            autres: [...(chiffresObstacles?.symboles || []), ...place.placed, ...routeBoites, flecheNord],
+        });
+    })();
+    place.placed.push(boiteEchelle);
     const _prio = (z) => (z.kind === 'CTR' ? 8 : z.kind === 'TMA' ? 5 : 1) * (z.freq ? 3 : 1);
     labelCands.sort((a, b2) => _prio(b2.zone) * b2.area - _prio(a.zone) * a.area);
     let labeled = 0;
@@ -1221,17 +1244,7 @@ export function drawFlightMapPage(doc, d) {
         if (done) labeled++;
     }
     if (rdpZones.length) {
-        // Le trait de route et celui du dégagement restent lisibles : petites boîtes le long de chaque branche.
-        const routeBoites = [];
-        const traits = rPts.slice(1).map((q, i) => [rPts[i], q]);
-        if (divAlt && destPt) traits.push([xy(destPt.lat, destPt.lon), xy(divAlt.lat, divAlt.lon)]);
-        for (const [[x1, y1], [x2, y2]] of traits) {
-            const n = Math.max(1, Math.ceil(Math.hypot(x2 - x1, y2 - y1) / 3));
-            for (let k = 0; k <= n; k++) routeBoites.push({ x: x1 + (x2 - x1) * k / n - 2, y: y1 + (y2 - y1) * k / n - 2, w: 4, h: 4 });
-        }
-        // Flèche du nord (en haut à droite) et échelle (en bas à gauche), dessinées ensuite : places réservées.
-        const reserves = [{ x: map.x + map.w - 24, y: map.y + 3, w: 16, h: 34 }, { x: map.x + 3, y: map.y + map.h - 22, w: 130, h: 19 }];
-        _rdpEtiquettesPdf(doc, rdpZones, map, [...place.placed, ...routeBoites, ...reserves], chiffresObstacles?.boites);
+        _rdpEtiquettesPdf(doc, rdpZones, map, [...place.placed, ...routeBoites, flecheNord], chiffresObstacles?.boites);
     }
     const nx = map.x + map.w - 16;
     const nyTop = map.y + 7, nyBot = map.y + 30;
@@ -1242,10 +1255,7 @@ export function drawFlightMapPage(doc, d) {
     doc.triangle(nx, nyTop, nx - 3.2, nyTop + 6.5, nx + 3.2, nyTop + 6.5, 'F');
     _label(doc, 'N', nx, nyBot + 4, { size: 7, bold: true, align: 'center' });
 
-    const cLat = (b.minLat + b.maxLat) / 2;
-    const mppPt = groundMPerPx(cLat, z) / s;
-    const sc = _niceScale(mppPt);
-    const sx = map.x + 8, sy = map.y + map.h - 10;
+    const sx = boiteEchelle.x + 2, sy = boiteEchelle.y + 9;
     doc.setDrawColor(...INK);
     doc.setLineWidth(0.5);
     doc.rect(sx, sy, sc.pt, 2.4, 'S');

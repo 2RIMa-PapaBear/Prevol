@@ -10,7 +10,7 @@ import { _expandFileItem, _geometryToLatLngs } from '../js/airspaces.js';
 import { computeMapBounds, drawFlightMapPage } from '../js/flight-map-pdf.js';
 import { svgElements, lisereTraces } from '../js/pdf-svg.js';
 import { computeRouteAirspaces } from '../js/airspace-profile.js';
-import { zoneFaibleSuperficie, placerEtiquetteEspace, placerEtiquettesRdp } from '../js/rdp-etiquettes.js';
+import { zoneFaibleSuperficie, placerEtiquetteEspace, placerEtiquettesRdp, choisirPlaceEchelle } from '../js/rdp-etiquettes.js';
 
 const lire = (f) => JSON.parse(fs.readFileSync(new URL(`../data/${f}`, import.meta.url), 'utf8'));
 const site = (nom, ...rem) => ({ nom, volumes: [{ rem }] });
@@ -195,6 +195,36 @@ test('sur le PDF, le nom d’une TMA ne couvre pas l’altitude d’un obstacle'
     const bloc = (p) => ({ x: p.x - 18, y: p.y - 6, w: 36, h: 18 });
     assert.ok(touche(bloc(seul), chiffre), 'sans évitement, l’étiquette couvrirait le chiffre');
     assert.ok(!touche(bloc(lus['TMA TEST']), chiffre));
+});
+
+test('échelle : première place libre, sinon celle qui couvre le moins de chiffres d’obstacles', () => {
+    const places = [0, 100, 200].map((x) => ({ x, y: 0, w: 50, h: 12 }));
+    const dans = (i) => ({ x: i * 100 + 10, y: 2, w: 10, h: 8 });
+    assert.equal(choisirPlaceEchelle(places), places[0]);
+    assert.equal(choisirPlaceEchelle(places, { chiffres: [dans(0)] }), places[1]);
+    assert.equal(choisirPlaceEchelle(places, { chiffres: [dans(0)], autres: [dans(1)] }), places[2]);
+    assert.equal(choisirPlaceEchelle(places, { chiffres: [dans(0), dans(0), dans(1)], autres: [dans(2), dans(2), dans(2)] }), places[2]);
+    assert.equal(choisirPlaceEchelle(places, { chiffres: [dans(0), dans(0), dans(1), dans(2)], autres: [dans(1)] }), places[2]);
+});
+
+test('sur le PDF, l’échelle change de coin quand un obstacle occupe le sien', async () => {
+    globalThis.self ??= globalThis;
+    const module = await import('../vendor/jspdf.umd.min.js');
+    const jsPDF = module.default?.jsPDF || globalThis.jspdf?.jsPDF;
+    const route = [{ code: 'ZZRA', lat: 47, lon: 1, role: 'dep' }, { code: 'ZZRB', lat: 47.4, lon: 1.6, role: 'dest' }];
+    const bounds = computeMapBounds(route);
+    const dessin = (obstacles) => {
+        const doc = new jsPDF({ unit: 'pt', format: 'a4' });
+        const lus = {}, texte = doc.text;
+        doc.text = function (t, x, y, ...r) { lus[/^\d+ NM$/.test(t) ? 'echelle' : t] = { x, y }; return texte.call(this, t, x, y, ...r); };
+        drawFlightMapPage(doc, { isFr: true, routeLabel: 'TEST', bounds, tiles: null, route, alternates: [], zones: [], obstacles });
+        return lus;
+    };
+    const seule = dessin(null).echelle;
+    const lon = bounds.minLon + (bounds.maxLon - bounds.minLon) * -0.2, lat = bounds.minLat + (bounds.maxLat - bounds.minLat) * 0.02;
+    const lus = dessin({ obstacles: [{ lat, lon, elevFt: 855, hFt: 581, cat: 0, type: 'Eolienne(s)' }], feux: [] });
+    assert.ok(Math.abs(lus['855'].x - seule.x) < 80 && Math.abs(lus['855'].y - seule.y) < 15, 'obstacle sous la place habituelle');
+    assert.ok(Math.hypot(lus.echelle.x - seule.x, lus.echelle.y - seule.y) > 100);
 });
 
 test('activité d’un treuillage lue dans les remarques SIA', () => {
